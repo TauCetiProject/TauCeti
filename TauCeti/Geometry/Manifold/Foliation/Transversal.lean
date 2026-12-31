@@ -345,22 +345,29 @@ theorem IsCompleteTransversal.of_le {m' : ℕ∞ω} (h : F.IsCompleteTransversal
   ⟨h.toIsTransversal.of_le hm, h.exists_mem_leaf⟩
 
 /-- **Transversals exist through every point.** On a manifold modelled on a finite-dimensional
-real space without boundary, every point `x` lies on a `C^m` transversal (`1 ≤ m ≤ n`) modelled on
+real space without boundary, every point `x` lies on a `C^m` transversal (`m ≤ n`) modelled on
 an open subset of any space `Q` whose dimension is the codimension of `F`. -/
 theorem exists_isTransversal [FiniteDimensional ℝ E] [I.Boundaryless]
     {Q : Type*} [NormedAddCommGroup Q] [NormedSpace ℝ Q] [FiniteDimensional ℝ Q]
-    (F : Foliation I n M k) {m : ℕ∞} (hm : 1 ≤ m) (hmn : (m : ℕ∞ω) ≤ n)
+    (F : Foliation I n M k) {m : ℕ∞} (hmn : (m : ℕ∞ω) ≤ n)
     (hQ : k + finrank ℝ Q = finrank ℝ E) (x : M) :
     ∃ (U : TopologicalSpace.Opens Q) (ι : U → M) (z : U),
       F.IsTransversal 𝓘(ℝ, Q) m ι ∧ ι z = x := by
-  have : IsManifold I m M := .of_le (n := n + 1) (hmn.trans le_self_add)
-  have hm0 : (m : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m)).ne'
-  obtain ⟨φ, -, hφ, hx, -⟩ := F.exists_isFoliationChart (P := Fin k → ℝ) (Q := Q) hm hmn
+  let m' : ℕ∞ := max 1 m
+  have hm'1 : 1 ≤ m' := le_max_left 1 m
+  have hm'n : (m' : ℕ∞ω) ≤ n := by
+    change ((max 1 m : ℕ∞) : ℕ∞ω) ≤ n
+    rw [WithTop.coe_max, WithTop.coe_one]
+    exact max_le F.one_le hmn
+  have : IsManifold I m' M := .of_le (n := n + 1) (hm'n.trans le_self_add)
+  have hm'0 : (m' : ℕ∞ω) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hm'1 : (1 : ℕ∞ω) ≤ m')).ne'
+  obtain ⟨φ, -, hφ, hx, -⟩ := F.exists_isFoliationChart (P := Fin k → ℝ) (Q := Q) hm'1 hm'n
     (finrank_fin_fun ℝ) (by simpa [finrank_fin_fun] using hQ) x
   let U : TopologicalSpace.Opens Q :=
     ⟨{v | ((φ x).1, v) ∈ φ.target}, φ.open_target.preimage (continuous_const.prodMk continuous_id)⟩
   refine ⟨U, fun v : U ↦ φ.symm ((φ x).1, v.val), ⟨(φ x).2, φ.map_source hx⟩,
-    hφ.isTransversal_slice hm0 _ U (fun v ↦ v.property), ?_⟩
+    (hφ.isTransversal_slice hm'0 _ U (fun v ↦ v.property)).of_le
+      (by exact_mod_cast le_max_right 1 m), ?_⟩
   exact φ.left_inv hx
 
 /-- **`C¹` transversals modelled on `Fin c → ℝ` exist through every point.** On a manifold
@@ -372,7 +379,7 @@ theorem exists_isTransversal_fin [FiniteDimensional ℝ E] [I.Boundaryless]
     ∃ (U : TopologicalSpace.Opens (Fin (finrank ℝ E - k) → ℝ)) (ι : U → M) (z : U),
       F.IsTransversal 𝓘(ℝ, Fin (finrank ℝ E - k) → ℝ) 1 ι ∧ ι z = x := by
   have hk : k ≤ finrank ℝ E := F.finrank_distribution x ▸ Submodule.finrank_le (F.distribution x)
-  exact F.exists_isTransversal (Q := Fin (finrank ℝ E - k) → ℝ) (m := 1) le_rfl F.one_le
+  exact F.exists_isTransversal (Q := Fin (finrank ℝ E - k) → ℝ) (m := 1) F.one_le
     (by rw [finrank_fin_fun, Nat.add_sub_of_le hk]) x
 
 section ofSubmodule

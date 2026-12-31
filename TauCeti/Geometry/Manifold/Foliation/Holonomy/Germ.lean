@@ -359,7 +359,7 @@ theorem holonomyGerm_eq_iff_holonomyGerm_curveConcatIcc_reverse_eq_id [FiniteDim
     (by rw [sub_zero, hγ'₁]) (by rw [sub_self, hγ'₀]) hz₀]
   constructor
   · intro heq
-    exact (Germ.compTendsto'_congr_right _ heq _ _).trans
+    exact (Germ.compTendsto'_congr_right _ heq _).trans
       (holonomyGerm_reverse_compTendsto'_holonomyGerm F.one_le hγ' hι₀ hγ'₀ hz₀ hι₁ hγ'₁ hz₁)
   · intro hcomp
     exact (Germ.eq_of_compTendsto'_eq_id

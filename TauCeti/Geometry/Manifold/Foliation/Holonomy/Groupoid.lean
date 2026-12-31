@@ -278,7 +278,7 @@ theorem curveConcatIcc {γ₁ γ₁' γ₂ γ₂' : ℝ → M} (h₁ : F.Holonom
           hι₂ BoundarylessManifold.isInteriorPoint hz₁' hγ₂₁]
       exact Germ.compTendsto'_congr_right _
         (h₁.holonomyGerm_eq (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-          hι₁ BoundarylessManifold.isInteriorPoint hγ₁₀ hz₁.symm) _ _
+          hι₁ BoundarylessManifold.isInteriorPoint hγ₁₀ hz₁.symm) _
 
 /-- Holonomy equivalence is compatible with path reversal. -/
 theorem reverse {γ γ' : ℝ → M} (h : F.HolonomyEquiv γ γ') :
@@ -353,7 +353,7 @@ theorem curveConcatIcc_assoc {γ₁ γ₂ γ₃ : ℝ → M}
         hι₂ hz₂.symm BoundarylessManifold.isInteriorPoint hι₃ (h₂₃.symm.trans hz₂.symm) hγ₃₁
         BoundarylessManifold.isInteriorPoint
       rw [hc1, hc3, hc4]
-      exact (Germ.compTendsto'_congr_right _ hc2 _ _).trans <|
+      exact (Germ.compTendsto'_congr_right _ hc2 _).trans <|
         (Germ.compTendsto'_assoc _
           (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing)
           (tendsto_holonomyGerm hι₂.isSmoothEmbedding.isEmbedding.isInducing)).symm
@@ -542,9 +542,9 @@ theorem inv_homMk {x y : F.HolonomyGroupoid} {γ : ℝ → M}
 /-- Leafwise homotopic paths represent the same morphism in `F.HolonomyGroupoid`. -/
 theorem homMk_eq_of_isLeafwiseHomotopy {x y : F.HolonomyGroupoid} {Ψ : ℝ → ℝ → M}
     {γ γ' : ℝ → M} (hΨ : F.IsLeafwiseHomotopy Ψ γ γ')
-    {hγ : F.IsLeafwisePath γ} {h₀ : γ 0 = x.as} {h₁ : γ 1 = y.as}
-    {hγ' : F.IsLeafwisePath γ'} {h₀' : γ' 0 = x.as} {h₁' : γ' 1 = y.as} :
-    homMk γ hγ h₀ h₁ = homMk γ' hγ' h₀' h₁' :=
+    {h₀ : γ 0 = x.as} {h₁ : γ 1 = y.as} :
+    homMk γ hΨ.isLeafwisePath_left h₀ h₁ =
+      homMk γ' hΨ.isLeafwisePath_right (hΨ.path_zero_eq.trans h₀) (hΨ.path_one_eq.trans h₁) :=
   homMk_eq_iff.2 (HolonomyEquiv.of_isLeafwiseHomotopy hΨ)
 
 section Germ

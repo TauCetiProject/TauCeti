@@ -105,10 +105,10 @@ theorem compTendsto'_assoc (h : Germ l₃ δ) {g : Germ l₂ γ} {f : Germ l₁ 
   refine inductionOn h fun _ ↦ inductionOn g fun _ ↦ inductionOn f fun _ _ _ ↦ rfl
 
 /-- Changing the inner germ in `Filter.Germ.compTendsto'` along an equality preserves the
-composite, independently of the `Tendsto` proof term. -/
+composite. -/
 theorem compTendsto'_congr_right (g : Germ l₂ γ) {f₁ f₂ : Germ l₁ β} (h : f₁ = f₂)
-    (hf₁ : f₁.Tendsto l₂) (hf₂ : f₂.Tendsto l₂) :
-    g.compTendsto' f₁ hf₁ = g.compTendsto' f₂ hf₂ := by
+    (hf₁ : f₁.Tendsto l₂) :
+    g.compTendsto' f₁ hf₁ = g.compTendsto' f₂ (h ▸ hf₁) := by
   cases h
   rfl
 
@@ -121,7 +121,7 @@ theorem eq_of_compTendsto'_eq_id {f : Germ l₁ β} {g₁ g₂ : Germ l₂ α}
   calc g₁ = g₁.compTendsto' ((id : β → β) : Germ l₂ β) Filter.tendsto_id.germ_tendsto :=
           (compTendsto'_id g₁).symm
     _ = g₁.compTendsto' (f.compTendsto' g₂ hg₂) (hf.compTendsto' hg₂) :=
-          compTendsto'_congr_right g₁ h₂.symm _ _
+          compTendsto'_congr_right g₁ h₂.symm _
     _ = (g₁.compTendsto' f hf).compTendsto' g₂ hg₂ :=
           (compTendsto'_assoc g₁ hg₂ hf).symm
     _ = ((id : α → α) : Germ l₁ α).compTendsto' g₂ hg₂ := by rw [h₁]
