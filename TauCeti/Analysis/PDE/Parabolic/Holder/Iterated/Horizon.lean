@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.LowOrder
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.SpaceIndependent
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Operator
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
-public import TauCeti.Analysis.PDE.Ellipticity.Holder
+import TauCeti.Analysis.PDE.Ellipticity.Holder
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 
 /-!
