@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import TauCeti.Geometry.Euclidean.Volume.Polar
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.JacobianOneDim
-import TauCeti.Analysis.Real.SumSquares
+import TauCeti.Analysis.Real.Sum.Squares
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!

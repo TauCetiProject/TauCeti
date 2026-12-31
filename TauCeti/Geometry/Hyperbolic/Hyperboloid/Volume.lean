@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Euclidean.Volume.Sphere
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Coordinates
-import TauCeti.Analysis.Real.SumSquares
+import TauCeti.Analysis.Real.Sum.Squares
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Euclidean.Volume.Polar
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
