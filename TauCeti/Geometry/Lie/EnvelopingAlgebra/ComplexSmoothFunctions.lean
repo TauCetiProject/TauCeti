@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.Geometry.Lie.Tangent.ComplexDerivation
 public import TauCeti.Geometry.Manifold.GroupAction.SmoothFunctions
 public import TauCeti.RingTheory.Derivation.Lie
@@ -18,7 +20,8 @@ functions on `G` by left-invariant vector fields, that is, by differentiating ri
 This is a Lie module structure, so the enveloping algebra acts through
 `TauCeti.UniversalEnvelopingAlgebra.representation`. Its operators commute with left translation
 `TauCeti.smoothLeftTranslate`. So for a subgroup `Δ` of `G` they preserve
-`TauCeti.smoothLeftInvariant`, the smooth functions on `Δ \ G`.
+`TauCeti.smoothLeftInvariant`, the smooth functions on `Δ \ G`. Right translation
+`TauCeti.smoothRightTranslate` intertwines the action with its twist by the adjoint action.
 
 ## Main results
 
@@ -26,6 +29,9 @@ This is a Lie module structure, so the enveloping algebra acts through
   translation.
 * `TauCeti.Lie.representation_mem_smoothLeftInvariant`: the enveloping algebra preserves left
   invariance.
+* `TauCeti.Lie.smoothRightTranslate_lie`: right translation is covariant for the adjoint action.
+* `TauCeti.Lie.isCenterFinite_smoothRightTranslate`: right translation preserves finiteness under
+  the centre of the enveloping algebra.
 -/
 
 public section
@@ -105,5 +111,36 @@ theorem representation_mem_smoothLeftInvariant {Δ : Subgroup G} {f : C^∞⟮I,
     UniversalEnvelopingAlgebra.representation ℂ _ _ u f ∈ smoothLeftInvariant I Δ := by
   rw [mem_smoothLeftInvariant_iff_smoothLeftTranslate_eq] at hf ⊢
   exact fun δ hδ ↦ by rw [smoothLeftTranslate_representation, hf δ hδ]
+
+/-- **Right translation is covariant for the complexified adjoint representation.** -/
+theorem smoothRightTranslate_lie (g : G) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothRightTranslate I G g ⁅X, f⁆ = ⁅complexAd I G g X, smoothRightTranslate I G g f⁆ := by
+  simp only [lie_eq_complexLeftInvariantDerivation]
+  induction X using TensorProduct.inductionOn with
+  | tmul z X =>
+    rw [complexAd_tmul, TensorProduct.tmul_eq_smul_one_tmul z X,
+      TensorProduct.tmul_eq_smul_one_tmul z (tangentAd (I := I) g X)]
+    simp only [map_smul, smul_apply]
+    congr 1
+    ext x
+    have h : ⇑(smoothRightTranslate I G g f) = f ∘ (· * g) :=
+      funext (smoothRightTranslate_apply g f)
+    rw [smoothRightTranslate_apply, complexLeftInvariantDerivation_one_tmul_apply,
+      complexLeftInvariantDerivation_one_tmul_apply, h,
+      mvfderiv_comp_apply x (f.contMDiff.mdifferentiableAt (by simp))
+        (mdifferentiableAt_mul_right (a := g) (b := x)),
+      mfderiv_mul_right_mulInvariantVectorField, tangentAd_apply,
+      adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
+  | add X Y hX hY => simp only [map_add, add_apply, hX, hY]
+
+/-- Right translation preserves finiteness under the centre of the enveloping algebra. The
+translation may act nontrivially on the centre, if the group is not connected. -/
+theorem isCenterFinite_smoothRightTranslate {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hf : UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) (g : G) :
+    UniversalEnvelopingAlgebra.IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)
+      (smoothRightTranslate I G g f) :=
+  hf.map_of_map_lie ((tangentAd (I := I) g).baseChange ℂ) (smoothRightTranslate I G g)
+    fun X v ↦ by rw [smoothRightTranslate_lie, complexAd_apply]
 
 end TauCeti.Lie

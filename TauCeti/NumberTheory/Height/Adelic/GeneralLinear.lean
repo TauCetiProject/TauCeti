@@ -93,6 +93,18 @@ theorem dualAugmentedHeight_inv (g : GL ι 𝔸[K]) :
     dualAugmentedHeight g⁻¹ = dualAugmentedHeight g := by
   rw [dualAugmentedHeight, entriesAndInv_inv, adelicTupleHeight_comp_equiv, dualAugmentedHeight]
 
+/-- If the finite component of `g` is `1`, the local factors of the height of `g` at the finite
+places are `1`. -/
+theorem supLocalHeight_entriesAndInv_of_map_snd_eq_one {g : GL ι 𝔸[K]}
+    (hg : map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K]) g = 1) (v : HeightOneSpectrum (𝓞 K)) :
+    supLocalHeight (fun s ↦ (g.entriesAndInv s).2 v) = 1 := by
+  have h : (fun s ↦ (g.entriesAndInv s).2 v) =
+      (map (FiniteAdeleRing.proj K v : 𝔸ᶠ[K] →+* v.adicCompletion K)
+        (map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K]) g)).entriesAndInv := by
+    simp only [entriesAndInv_map, funext_iff, Function.comp_apply, RingHom.coe_snd, RingHom.coe_coe,
+      FiniteAdeleRing.proj_apply, implies_true]
+  rw [h, hg, map_one, supLocalHeight_entriesAndInv_one]
+
 /-- **Replacing the finite component by `1` does not increase the height**: every local factor
 of the height is at least `1`. -/
 theorem dualAugmentedHeight_le_of_map_snd_eq_one {g h : GL ι 𝔸[K]}
@@ -101,16 +113,10 @@ theorem dualAugmentedHeight_le_of_map_snd_eq_one {g h : GL ι 𝔸[K]}
     (hfin : map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K]) g = 1) :
     dualAugmentedHeight g ≤ dualAugmentedHeight h := by
   have hi s : (g.entriesAndInv s).1 = (h.entriesAndInv s).1 := by
-    have he := congrFun (congrArg entriesAndInv hinf) s
-    rw [entriesAndInv_map, entriesAndInv_map] at he
-    exact he
-  have hf (v : HeightOneSpectrum (𝓞 K)) :
-      (supLocalHeight fun s ↦ (g.entriesAndInv s).2 v) = 1 := by
-    rw [← supLocalHeight_entriesAndInv_one (ι := ι) (F := v.adicCompletion K),
-      ← map_one (map (n := ι) (FiniteAdeleRing.proj K v : 𝔸ᶠ[K] →+* v.adicCompletion K)), ← hfin,
-      entriesAndInv_map, entriesAndInv_map]
-    exact congrArg _ (funext fun s ↦ (FiniteAdeleRing.proj_apply v _).symm)
-  simp only [dualAugmentedHeight, adelicTupleHeight_def, hi, hf, finprod_one, mul_one]
+    simpa only [entriesAndInv_map, Function.comp_apply, RingHom.coe_fst] using
+      congrFun (congrArg entriesAndInv hinf) s
+  simp only [dualAugmentedHeight, adelicTupleHeight_def, hi,
+    supLocalHeight_entriesAndInv_of_map_snd_eq_one hfin, finprod_one, mul_one]
   exact le_mul_of_one_le_right
     (Finset.prod_nonneg fun _ _ ↦ pow_nonneg (euclideanLocalHeight_pos _).le _)
     (one_le_finprod fun _ ↦ one_le_supLocalHeight _)

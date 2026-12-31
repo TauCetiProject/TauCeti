@@ -46,8 +46,11 @@ invariant, and its component at `0` is `x`. But `f (1, -n) = 2 ^ n` is not bound
 * `TauCeti.HasPolynomialReduction.of_isCompact`: it is enough to move every point over a fixed
   compact set. In particular groups with a compact quotient have polynomial reduction, see
   `TauCeti.HasPolynomialReduction.of_isCompact_of_forall_exists_mul_mem`.
-* `TauCeti.HasPolynomialReduction.of_isOpen`, `TauCeti.HasPolynomialReduction.height_change`: the
-  condition does not depend on the level, on the representatives or on the height.
+* `TauCeti.HasPolynomialReduction.of_isOpen`: if the condition holds for a compact level and
+  finitely many representatives, it holds for every open level and every family that meets all of
+  its double cosets.
+* `TauCeti.HasPolynomialReduction.height_change`: the condition is unchanged when the height is
+  replaced by a polynomially equivalent one.
 * `TauCeti.adelicSmoothFunctions.exists_forall_isBigO_of_forall_slice`: bounds for the components
   give a bound for the function.
 * `TauCeti.adelicSmoothFunctions.hasModerateGrowth_iff_forall_slice`: moderate growth is a condition
@@ -86,6 +89,13 @@ theorem hasPolynomialReduction_iff :
     HasPolynomialReduction K Γ J t ↔ ∃ M : ℝ, 0 ≤ M ∧ ∃ C : ℝ, ∀ p, ∃ i, ∃ γ ∈ Γ,
       (t i)⁻¹ * (γ.2 * p.2) ∈ J ∧ K (γ * p) ≤ C * K p ^ M :=
   Iff.rfl
+
+/-- If polynomial reduction holds, the representatives meet every double coset. -/
+theorem HasPolynomialReduction.exists_mul_mul_eq (h : HasPolynomialReduction K Γ J t) (d : D) :
+    ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d := by
+  obtain ⟨M, -, C, h⟩ := h
+  obtain ⟨i, γ, hγ, hJ, -⟩ := h (1, d)
+  exact ⟨i, γ⁻¹, Γ.inv_mem hγ, _, hJ, by simp [mul_assoc]⟩
 
 /-- It is enough to bound the height of the element of `Γ` that moves `p` over a representative. -/
 theorem HasPolynomialReduction.of_height_le {C M : ℝ}
@@ -145,9 +155,9 @@ theorem HasPolynomialReduction.of_isCompact_of_forall_exists_mul_mem [Continuous
   obtain ⟨γ, hγ, hp⟩ := h p
   exact ⟨γ, hγ, ⟨_, hp, rfl⟩, by simpa using hC (Set.mem_image_of_mem K hp)⟩
 
-/-- **Polynomial reduction does not depend on the level.** If it holds for a compact level and
-finitely many representatives, it holds for every open level and every family that meets all of its
-double cosets. -/
+/-- **Polynomial reduction passes from a compact level to every open level.** If it holds for a
+compact level and finitely many representatives, it holds for every open level and every family that
+meets all of its double cosets. -/
 theorem HasPolynomialReduction.of_isOpen [ContinuousConstSMul D D] [Finite ι]
     (h : HasPolynomialReduction K Γ J t) (hJ : IsCompact (J : Set D)) {κ : Type*} {J' : Subgroup D}
     {t' : κ → D} (hJ' : IsOpen (J' : Set D))
@@ -173,7 +183,7 @@ theorem HasPolynomialReduction.mul_mul [Finite ι] (h : HasPolynomialReduction K
   · rw [mul_assoc, mul_assoc]
     exact (hmul _ ⟨i, rfl⟩ (σ * p)).1.1.trans (mul_le_mul_of_nonneg_left hle hA.le)
 
-/-- **Polynomial reduction does not depend on the height**, up to polynomial equivalence. -/
+/-- **Polynomial reduction is unchanged under polynomial equivalence of heights.** -/
 theorem HasPolynomialReduction.height_change (h : HasPolynomialReduction K Γ J t)
     {K' : GroupHeight (G × D)} (hK : HasModerateGrowth K K') (hK' : HasModerateGrowth K' K) :
     HasPolynomialReduction K' Γ J t := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Height.Adelic.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 
 /-!
 # Reduction theory for `GL_n` over the adeles with a bound for the height
@@ -58,22 +59,27 @@ private theorem two_pow_zpow_le_dualAugmentedHeight {g : GL ι 𝔸[K]} {s : (ι
   rw [← hu, dualAugmentedHeight_def]
   exact coe_ideleNorm_le_adelicTupleHeight (i := s) (h.trans (by simp))
 
-/-- An entry of `D(x) = diag(2_∞ ^ x i)` or of its inverse is `0` or a power `2_∞ ^ k` with
-`|k| = |x i|` for some `i`. -/
-private theorem entriesAndInv_diagonal_twoInf_zpow (x : ι → ℤ) (s : (ι × ι) ⊕ (ι × ι)) :
-    (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i).entriesAndInv s = 0 ∨
-      ∃ i, ∃ k : ℤ, |k| = |x i| ∧
-        (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i).entriesAndInv s =
-          ((twoInf K ^ k : 𝔸[K]ˣ) : 𝔸[K]) := by
-  obtain ⟨i, j⟩ | ⟨i, j⟩ := s <;> obtain rfl | hij := eq_or_ne i j
-  · exact .inr ⟨i, x i, rfl, by
-      rw [entriesAndInv_inl, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply_eq]⟩
-  · exact .inl (by
-      rw [entriesAndInv_inl, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_apply_ne _ hij])
-  · exact .inr ⟨i, -x i, abs_neg _, by
-      rw [entriesAndInv_inr, coe_inv_diagGL_twoInf_zpow, Matrix.diagonal_apply_eq]⟩
-  · exact .inl (by
-      rw [entriesAndInv_inr, coe_inv_diagGL_twoInf_zpow, Matrix.diagonal_apply_ne _ hij])
+/-- The finite component of `D(x) = diag(2_∞ ^ x i)` is `1`. -/
+private theorem map_snd_diagonal_twoInf_zpow (x : ι → ℤ) :
+    map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K])
+      (GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i) = 1 := by
+  simpa only [dyadicDiagonal_def, prodEquiv_apply] using dyadicDiagonal_snd (E := K) x
+
+/-- At the infinite places the entries of `D(x) = diag(2_∞ ^ x i)` and of its inverse are at most
+`2 ^ m` if `|x i| ≤ m` for all `i`. -/
+private theorem norm_entriesAndInv_diagonal_twoInf_zpow_le {x : ι → ℤ} {m : ℤ}
+    (hm : ∀ i, |x i| ≤ m) (s : (ι × ι) ⊕ (ι × ι)) (w : InfinitePlace K) :
+    ‖((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i).entriesAndInv s).1 w‖ ≤ 2 ^ m := by
+  obtain ⟨i, j⟩ | ⟨i, j⟩ := s
+  · have h := norm_coe_dyadicDiagonal_fst_apply_le (E := K) x i j w
+    rw [dyadicDiagonal_def, prodEquiv_apply, GeneralLinearGroup.map_apply, RingHom.coe_fst] at h
+    rw [entriesAndInv_inl]
+    exact h.trans (zpow_le_zpow_right₀ one_le_two ((le_abs_self _).trans (hm i)))
+  · have h := norm_coe_dyadicDiagonal_fst_apply_le (E := K) (-x) i j w
+    rw [dyadicDiagonal_neg, dyadicDiagonal_def, prodEquiv_apply, Prod.fst_inv, ← map_inv,
+      GeneralLinearGroup.map_apply, RingHom.coe_fst] at h
+    rw [entriesAndInv_inr]
+    exact h.trans (zpow_le_zpow_right₀ one_le_two ((neg_le_abs _).trans (hm i)))
 
 /-- The height of `D(x) = diag(2_∞ ^ x i)` is bounded by a constant times any `B ≥ 1` which bounds
 the numbers `(2 ^ [K : ℚ]) ^ |x i|`. -/
@@ -91,27 +97,12 @@ private theorem exists_forall_dualAugmentedHeight_diagonal_twoInf_zpow_le :
   obtain ⟨i₀, hi₀⟩ := Finite.exists_max fun i ↦ |x i|
   set b : ℝ := 2 ^ |x i₀|
   have hb : 1 ≤ b := one_le_zpow₀ one_le_two (abs_nonneg _)
-  have hinf (s) (w : InfinitePlace K) :
-      ‖((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i).entriesAndInv s).1 w‖ ≤ b := by
-    obtain hs | ⟨i, k, hk, hs⟩ := entriesAndInv_diagonal_twoInf_zpow (K := K) x s
-    · rw [hs, Prod.fst_zero, Pi.zero_apply, norm_zero]
-      exact zero_le_one.trans hb
-    · have := norm_fst_twoInf_zpow_mul_apply (K := K) k 1 w
-      rw [mul_one, Prod.fst_one, Pi.one_apply, norm_one, mul_one] at this
-      rw [hs, this]
-      exact zpow_le_zpow_right₀ one_le_two ((le_abs_self k).trans (hk.trans_le (hi₀ i)))
-  have hfin (v) : supLocalHeight (fun s ↦
-      ((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i).entriesAndInv s).2 v) = 1 := by
-    refine supLocalHeight_eq_one_iff_mem_adicCompletionIntegers.2 fun s ↦ ?_
-    obtain hs | ⟨i, k, -, hs⟩ := entriesAndInv_diagonal_twoInf_zpow (K := K) x s
-    · rw [hs]
-      exact zero_mem _
-    · rw [hs, coe_twoInf_zpow]
-      exact one_mem _
   have hloc (w : InfinitePlace K) : euclideanLocalHeight (fun s ↦
       ((GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i).entriesAndInv s).1 w) ≤ c * b := by
     refine (euclideanLocalHeight_le_iff (one_le_mul_of_one_le_of_one_le hc hb)).2 ?_
-    calc _ ≤ ∑ _s : (ι × ι) ⊕ (ι × ι), b ^ 2 := by gcongr with s; exact hinf s w
+    calc _ ≤ ∑ _s : (ι × ι) ⊕ (ι × ι), b ^ 2 := by
+          gcongr with s
+          exact norm_entriesAndInv_diagonal_twoInf_zpow_le hi₀ s w
       _ ≤ c * b ^ 2 := by
         rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
         gcongr
@@ -121,7 +112,8 @@ private theorem exists_forall_dualAugmentedHeight_diagonal_twoInf_zpow_le :
         gcongr
         exact le_self_pow₀ hc two_ne_zero
   rw [dualAugmentedHeight_def, adelicTupleHeight_def]
-  simp only [hfin, finprod_one, mul_one]
+  simp only [supLocalHeight_entriesAndInv_of_map_snd_eq_one (map_snd_diagonal_twoInf_zpow x),
+    finprod_one, mul_one]
   calc _ ≤ ∏ w : InfinitePlace K, (c * b) ^ w.mult :=
         Finset.prod_le_prod₀ (fun w _ ↦ (pow_pos (euclideanLocalHeight_pos _) _).le) fun w _ ↦
           pow_le_pow_left₀ (euclideanLocalHeight_pos _).le (hloc w) _
@@ -169,7 +161,7 @@ theorem exists_isCompact_forall_exists_dualAugmentedHeight_map_mul_le :
   refine ⟨(fun m ↦ map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K]) m⁻¹) '' M, C * B * B,
     hM.image (hsnd.comp continuous_inv), fun y ↦ ?_⟩
   obtain ⟨x, Y, hm, -⟩ := h y
-  set D : GL ι 𝔸[K] := GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i with hDdef
+  set D : GL ι 𝔸[K] := GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i
   set m := y⁻¹ * map (algebraMap K 𝔸[K]) Y * D⁻¹ with hmdef
   have hγ : map (algebraMap K 𝔸[K]) Y⁻¹ * y = D⁻¹ * m⁻¹ := by
     rw [map_inv, hmdef]
@@ -178,11 +170,7 @@ theorem exists_isCompact_forall_exists_dualAugmentedHeight_map_mul_le :
     rw [hmdef]
     group
   have hDsnd : map (RingHom.snd (InfiniteAdeleRing K) 𝔸ᶠ[K]) D⁻¹ = 1 := by
-    rw [map_inv, inv_eq_one]
-    ext i j
-    rw [GeneralLinearGroup.map_apply, hDdef, GeneralLinearGroup.coe_diagonal_apply,
-      Matrix.diagonal_apply, Units.val_one, Matrix.one_apply]
-    split_ifs <;> simp
+    rw [map_inv, map_snd_diagonal_twoInf_zpow, inv_one]
   have hB₀ : 0 ≤ B := (dualAugmentedHeight_pos m).le.trans (hB hm)
   refine ⟨Y⁻¹, ⟨m, hm, by rw [hγ, map_mul, hDsnd, one_mul]⟩, ?_⟩
   calc dualAugmentedHeight (map (algebraMap K 𝔸[K]) Y⁻¹ * y)

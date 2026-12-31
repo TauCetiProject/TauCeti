@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.Action
 public import TauCeti.RepresentationTheory.Automorphic.ClassicalComponents.Growth
 public import TauCeti.RepresentationTheory.Automorphic.Form
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 
 /-!
 # Classical and adelic automorphic forms
@@ -46,6 +47,9 @@ converse.
   forms for `Δ` onto those for `g Δ g⁻¹`. By
   `TauCeti.adelicSmoothFunctions.classicalAutomorphicEquiv_mul_mul` this is the effect of a change
   of representatives.
+* `TauCeti.map_smoothRightTranslate_classicalAutomorphicForms`: right translation by `a` carries the
+  forms for `K` onto those for `a K a⁻¹`. In particular the normalizer of `K` acts on the space of
+  forms, see `TauCeti.classicalAutomorphicFormsSubrepresentation`.
 
 ## References
 
@@ -92,6 +96,20 @@ namespace IsClassicalAutomorphicForm
 theorem zero : IsClassicalAutomorphicForm Δ K height (0 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :=
   ⟨Submodule.zero_mem _, .zero, .zero, .zero⟩
 
+/-- The constant one is a classical automorphic form for every `Δ`, `K` and height. -/
+@[simp]
+theorem one : IsClassicalAutomorphicForm Δ K height (1 : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) where
+  left := mem_smoothLeftInvariant_iff.mpr fun _ _ _ ↦ by simp
+  compactFinite := .of_forall_apply_mem (W := ℂ ∙ 1) fun k ↦ by
+    have h : ((smoothRightTranslate I G).comp K.subtype) k 1 = 1 := by ext; simp
+    rw [h]
+    exact Submodule.mem_span_singleton_self _
+  -- The constant function is a slice of the constant function on `G × Unit`.
+  centerFinite := by
+    simpa using adelicSmoothFunctions.isCenterFinite_slice
+      (adelicSmoothFunctions.isCenterFinite_algebraMap (I := I) (G := G) (D := Unit) 1) 1
+  growth := .const (1 : ℂ)
+
 /-- Two forms for the same `Δ`, `K` and height can be added when the height is at least one. -/
 theorem add (hf : IsClassicalAutomorphicForm Δ K height f)
     (hg : IsClassicalAutomorphicForm Δ K height g) (h : ∀ x, 1 ≤ height x) :
@@ -133,6 +151,30 @@ theorem smoothLeftTranslate (hf : IsClassicalAutomorphicForm Δ K height f) (h :
       map_lie' := Lie.smoothLeftTranslate_lie a _ _ }
   growth := (hf.growth.comp (φ := fun x ↦ a⁻¹ * x) ha h).of_norm_le fun x ↦ by simp
 
+/-- Right translation by `a` takes the forms for `K` and `height` to forms for `a K a⁻¹` and any
+nonnegative height that bounds `x ↦ height (x * a)` polynomially. -/
+theorem smoothRightTranslate (hf : IsClassicalAutomorphicForm Δ K height f) (h : ∀ x, 0 ≤ H' x)
+    (a : G) (ha : HasModerateGrowth H' fun x ↦ height (x * a)) :
+    IsClassicalAutomorphicForm Δ (MulAut.conj a • K) H' (smoothRightTranslate I G a f) where
+  left := smoothRightTranslate_mem_smoothLeftInvariant hf.left a
+  compactFinite := by
+    let e := (Subgroup.equivSMul (MulAut.conj a) K).symm
+    have := (Representation.isGFinite_iff _ f).mp (hf.compactFinite.comp e.toMonoidHom)
+    refine .of_apply_eq (TauCeti.smoothRightTranslate I G a)
+      (u := fun k ↦ ((TauCeti.smoothRightTranslate I G).comp K.subtype).comp e.toMonoidHom k f)
+      fun k ↦ ContMDiffMap.ext fun x ↦ ?_
+    simp [e, Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
+  centerFinite := Lie.isCenterFinite_smoothRightTranslate hf.centerFinite a
+  growth := (hf.growth.comp (φ := fun x ↦ x * a) ha h).of_norm_le fun x ↦ by simp
+
+/-- When `a` normalizes `K`, for instance when `a ∈ K`, right translation by `a` keeps `K`. -/
+theorem smoothRightTranslate_of_mem_normalizer (hf : IsClassicalAutomorphicForm Δ K height f)
+    (h : ∀ x, 0 ≤ H' x) {a : G} (haK : a ∈ Subgroup.normalizer (K : Set G))
+    (ha : HasModerateGrowth H' fun x ↦ height (x * a)) :
+    IsClassicalAutomorphicForm Δ K H' (TauCeti.smoothRightTranslate I G a f) := by
+  simpa only [show MulAut.conj a • K = K from Subgroup.mem_normalizer_iff_map_conj_eq.mp haK] using
+    hf.smoothRightTranslate h a ha
+
 end IsClassicalAutomorphicForm
 
 variable (I Δ K) in
@@ -166,6 +208,45 @@ theorem map_smoothLeftTranslate_classicalAutomorphicForms (h : GroupHeight G) (a
     simpa only [map_inv, inv_smul_smul, SetLike.mem_coe, mem_classicalAutomorphicForms] using
       (mem_classicalAutomorphicForms.mp hf).smoothLeftTranslate h.nonneg a⁻¹ (hh a⁻¹⁻¹)
 
+/-- **Right translation by `a` carries the classical automorphic forms for `K` onto those for
+`a K a⁻¹`.** -/
+theorem map_smoothRightTranslate_classicalAutomorphicForms (h : GroupHeight G) (a : G) :
+    (classicalAutomorphicForms I Δ K h.one_le).map (smoothRightTranslate I G a) =
+      classicalAutomorphicForms I Δ (MulAut.conj a • K) h.one_le := by
+  apply le_antisymm
+  · rintro _ ⟨f, hf, rfl⟩
+    exact (mem_classicalAutomorphicForms.mp hf).smoothRightTranslate h.nonneg a
+      (h.hasModerateGrowth_mul_right a)
+  · intro f hf
+    refine ⟨smoothRightTranslate I G a⁻¹ f, ?_, (smoothRightTranslate I G).self_inv_apply a f⟩
+    simpa only [map_inv, inv_smul_smul, SetLike.mem_coe, mem_classicalAutomorphicForms] using
+      (mem_classicalAutomorphicForms.mp hf).smoothRightTranslate h.nonneg a⁻¹
+        (h.hasModerateGrowth_mul_right a⁻¹)
+
+variable (I Δ K) in
+/-- **Right translation on the space of classical automorphic forms.** The space is stable under the
+normalizer of `K` in `G`, in particular under `K` and the centre of `G`. -/
+def classicalAutomorphicFormsSubrepresentation (h : GroupHeight G) :
+    Subrepresentation
+      ((smoothRightTranslate I G).comp (Subgroup.normalizer (K : Set G)).subtype) where
+  toSubmodule := classicalAutomorphicForms I Δ K h.one_le
+  apply_mem_toSubmodule a _ hf := mem_classicalAutomorphicForms.mpr <|
+    (mem_classicalAutomorphicForms.mp hf).smoothRightTranslate_of_mem_normalizer h.nonneg a.property
+      (h.hasModerateGrowth_mul_right a)
+
+@[simp]
+theorem classicalAutomorphicFormsSubrepresentation_toSubmodule (h : GroupHeight G) :
+    (classicalAutomorphicFormsSubrepresentation I Δ K h).toSubmodule =
+      classicalAutomorphicForms I Δ K h.one_le :=
+  (rfl)
+
+@[simp]
+theorem mem_classicalAutomorphicFormsSubrepresentation {h : GroupHeight G} :
+    f ∈ classicalAutomorphicFormsSubrepresentation I Δ K h ↔
+      IsClassicalAutomorphicForm Δ K h f := by
+  rw [← Subrepresentation.mem_toSubmodule, classicalAutomorphicFormsSubrepresentation_toSubmodule,
+    mem_classicalAutomorphicForms]
+
 end Classical
 
 /-! ### Comparison with adelic automorphic forms -/
@@ -186,21 +267,20 @@ theorem IsAutomorphicForm.slice (hf : IsAutomorphicForm Γ K h f) (hJ : f.val �
     hasModerateGrowth_slice hf.growth d⟩
 
 /-- **Automorphic forms are the functions with classical automorphic components.** Assume
-polynomial reduction with a finite family `t` that meets every double coset, and that the height of
-`(x, u)` bounds that of `(x, 1)` for `u ∈ J`, as it does for a compact level. A left invariant
-function of level `J` is an automorphic form exactly when each component
+polynomial reduction with a finite family `t`, which then meets every double coset, and that the
+height of `(x, u)` bounds that of `(x, 1)` for `u ∈ J`, as it does for a compact level. A left
+invariant function of level `J` is an automorphic form exactly when each component
 `x ↦ f (x, t i)` is a classical automorphic form. -/
 theorem isAutomorphicForm_iff_forall_slice [Finite ι] (hΓ : HasPolynomialReduction h Γ J t)
     (hJ : ∃ C, ∀ x, ∀ u ∈ J, h (x, 1) ≤ C * h (x, u))
-    (ht : ∀ d, ∃ i, ∃ γ ∈ Γ, ∃ u ∈ J, γ.2 * t i * u = d)
     (hf : f ∈ leftInvariantLevel I Γ J) :
     IsAutomorphicForm Γ K h f ↔ ∀ i,
       IsClassicalAutomorphicForm (componentSubgroup Γ J (t i)) K h.restrictFst
         (adelicSmoothFunctions.slice I G (t i) f) :=
   have hf' := mem_leftInvariantLevel_iff.mp hf
   ⟨fun H i ↦ H.slice hf'.2 (t i), fun H ↦ ⟨hf'.1,
-    (isGFinite_iff_forall_slice K.subtype ht hf).mpr fun i ↦ (H i).compactFinite,
-    (isCenterFinite_iff_forall_slice ht hf).mpr fun i ↦ (H i).centerFinite,
+    (isGFinite_iff_forall_slice K.subtype hΓ.exists_mul_mul_eq hf).mpr fun i ↦ (H i).compactFinite,
+    (isCenterFinite_iff_forall_slice hΓ.exists_mul_mul_eq hf).mpr fun i ↦ (H i).centerFinite,
     (hasModerateGrowth_iff_forall_slice hΓ hJ hf).mpr fun i ↦ (H i).growth⟩⟩
 
 variable [Finite ι] (hJ : IsOpen (J : Set D))
@@ -223,8 +303,8 @@ def classicalAutomorphicEquiv :
   map_smul' c f := funext fun i ↦ Subtype.ext (map_smul (slice I G (t i)) c f.val)
   invFun m :=
     let F := (classicalEquiv I Γ J t hJ ht).symm fun i ↦ ⟨m i, (m i).property.left⟩
-    ⟨F, mem_automorphicForms.mpr <| (isAutomorphicForm_iff_forall_slice hΓ hJ'
-      ht.exists_mul_mul_eq F.property).mpr fun i ↦ by
+    ⟨F, mem_automorphicForms.mpr <|
+      (isAutomorphicForm_iff_forall_slice hΓ hJ' F.property).mpr fun i ↦ by
         rw [slice_classicalEquiv_symm]; exact (m i).property, F.property⟩
   left_inv f := Subtype.ext <| eq_of_forall_slice_eq ht.exists_mul_mul_eq
     ((classicalEquiv I Γ J t hJ ht).symm _).property f.property.2
