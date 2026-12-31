@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.WeilDivisor.LinearSystem.FixedPart
 public import TauCeti.FieldTheory.FunctionField.Consequences.Clifford
 public import TauCeti.FieldTheory.FunctionField.Consequences.HighDegree
 public import TauCeti.FieldTheory.FunctionField.Divisor.Conorm
@@ -41,6 +42,8 @@ Riemann–Roch in high degree above it.
   every place some section has the exact pole order prescribed by `D`.
 * `TauCeti.Divisor.IsBasePointFree.le_of_riemannRochSpace_le`: a base-point-free divisor is the
   least divisor whose Riemann–Roch space contains its sections.
+* `TauCeti.Divisor.IsBasePointFree.sub_eq_fixedPart`: subtracting a base-point-free divisor
+  with the same sections gives the fixed part of the complete linear system.
 * `TauCeti.Divisor.IsBasePointFree.exists_eq_riemannRochSpaceTwistEquiv`: a map `f ↦ c σ(f)` of
   a base-point-free linear system onto itself is a twist.
 * `TauCeti.Divisor.riemannRochSpace_sub_ofPoint_eq_of_forall_mem_fieldRange`: if the sections of
@@ -171,6 +174,49 @@ theorem IsBasePointFree.dim_pos (hF : IsFunctionField k F) (hD : IsBasePointFree
     0 < dim D := by
   obtain ⟨P⟩ := Place.nonempty hF
   exact (Nat.zero_le _).trans_lt (hD P)
+
+/-- Among divisors with the same sections as a base-point-free divisor, precisely that
+divisor is base-point-free. -/
+theorem IsBasePointFree.eq_iff_isBasePointFree (hE : E.IsBasePointFree)
+    (h : riemannRochSpace E = riemannRochSpace D) : E = D ↔ D.IsBasePointFree :=
+  ⟨fun he ↦ he ▸ hE, fun hD ↦ le_antisymm (hE.le_of_riemannRochSpace_le h.le)
+    (hD.le_of_riemannRochSpace_le h.ge)⟩
+
+/-- If a base-point-free divisor `E` has the same sections as `D`, the difference `D - E`
+is the fixed part of the complete linear system of `D`. -/
+theorem IsBasePointFree.sub_eq_fixedPart (hF : IsFunctionField k F) (hE : E.IsBasePointFree)
+    (h : riemannRochSpace E = riemannRochSpace D) :
+    D - E = WeilDivisor.fixedPart ((Place.orderSystem hF).completeLinearSystem D)
+      (fun _ => (Place.orderSystem hF).nonneg_of_mem_completeLinearSystem) := by
+  let S := Place.orderSystem hF
+  have hne : (S.completeLinearSystem D).Nonempty := by
+    obtain ⟨A, hA⟩ := (riemannRochSpace_ne_bot_iff hF).mp
+      (h ▸ (one_le_dim_iff_riemannRochSpace_ne_bot hF E).mp (hE.dim_pos hF) :
+        riemannRochSpace D ≠ ⊥)
+    exact ⟨A, S.mem_completeLinearSystem.mpr hA⟩
+  apply le_antisymm
+  · rw [WeilDivisor.le_fixedPart_iff hne]
+    intro A hA
+    obtain ⟨ha, z, hz⟩ := S.mem_completeLinearSystem_iff_exists_principalDivisor.mp hA
+    rw [principalDivisor_eq, add_comm] at hz
+    rw [hz] at ha ⊢
+    have hzD := (mem_riemannRochSpace_units_iff hF (z := z.toMul) (D := D)).mpr ha
+    have hzE := h.ge hzD
+    rw [mem_riemannRochSpace_units_iff hF] at hzE
+    exact sub_le_iff_le_add.mpr (by rw [add_right_comm]; exact le_add_of_nonneg_left hzE)
+  · rw [le_sub_comm]
+    apply hE.le_of_riemannRochSpace_le
+    intro f hf
+    rcases eq_or_ne f 0 with rfl | hf0
+    · exact zero_mem _
+    let z := Units.mk0 f hf0
+    have hmem : principal hF z + D ∈ S.completeLinearSystem D := by
+      refine S.mem_completeLinearSystem_iff_exists_principalDivisor.mpr
+        ⟨(mem_riemannRochSpace_units_iff hF (z := z)).mp (h.le hf), Additive.ofMul z, ?_⟩
+      rw [principalDivisor_eq, toMul_ofMul, add_comm]
+    apply (mem_riemannRochSpace_units_iff hF (z := z)).mpr
+    rw [← add_sub_assoc, sub_nonneg]
+    exact WeilDivisor.fixedPart_le _ hmem
 
 /-- **A map `f ↦ c σ(f)` of a base-point-free linear system onto itself is a twist.** Let `D` be
 base-point-free and let `g` be a surjective linear endomorphism of `L(D)` with `g f = c σ(f)` for

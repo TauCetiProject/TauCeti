@@ -49,6 +49,8 @@ classes of elements of the Weil group by
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.WeilDiscretization.exists_comp_ι_eq_parameterSchemePointsIso_hom_app_iff`:
+  the points of the finite-wild pieces.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.nonempty_isColimit_cofan_parameterScheme`:
   the parameter scheme is the disjoint union of the strata.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.finitePresentation_parameterFiltration`
@@ -169,6 +171,17 @@ theorem parameterSchemePointsIso_hom_app_apply {B : CommAlgCat.{u} k}
           (((parameterFiltration ρ hp).corepresentableBy N).homEquiv.symm ⟨c.val, hc⟩).op ≫
         (parameterFiltration ρ hp).ι N :=
   (parameterFiltration ρ hp).unionPointsIso_hom_app_apply _ hc
+
+/-- **The points of the finite-wild pieces.** The point of the parameter scheme given by a crossed
+cocycle `c` factors through the piece of `N` exactly when `c` is trivial on `N`. -/
+theorem exists_comp_ι_eq_parameterSchemePointsIso_hom_app_iff {B : CommAlgCat.{u} k}
+    (c : (locallyConstantCocycles ρ).toFunctor.obj B) (N : ((wildKer ρ).relOpenNormal)ᵒᵈ) :
+    (∃ g, g ≫ (parameterFiltration ρ hp).ι N = (parameterSchemePointsIso hp hρ).hom.app B c) ↔
+      (N.ofDual : Subgroup (WeilDiscretization Δ)) ≤
+        CrossedCocycle.ker (α := pointsAction ρ B) c.val :=
+  -- By definition, `parameterSchemePointsIso` sends `c` to its image under `unionPointsIso`.
+  ((parameterFiltration ρ hp).exists_comp_ι_eq_unionPointsIso_hom_app_iff _ N).trans <|
+    (mem_wildFiltration_piece_iff _ _ _).trans (and_iff_right (Set.mem_univ _))
 
 include hρ in
 /-- **Quasi-compactness of the parameter scheme.** The parameter scheme is quasi-compact exactly

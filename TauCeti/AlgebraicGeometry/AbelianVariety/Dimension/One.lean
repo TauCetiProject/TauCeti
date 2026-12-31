@@ -58,7 +58,7 @@ theorem nonempty_pointedWeierstrassAtlas_of_dim_eq_one (hA : A.dim = 1) :
   have : (Hom.toSchemeHom (mulBy A n)).IsOver (Spec (.of K)) := ⟨Over.w _⟩
   have h := two_mul_genus_sub_two_eq_finrank_mul_of_etale K (Hom.toSchemeHom (mulBy A n))
     A.zeroPoint
-  rw [← deg_eq_finrank (isIsogeny_of_etale (mulBy A n)), A.deg_mulBy_of_dim_eq_one hA] at h
+  rw [← deg_eq_finrank (isIsogeny_of_etale (mulBy A n)), A.deg_mulBy_of_dim_eq hA, mul_one] at h
   have hn₂ : (1 : ℤ) < (n.natAbs ^ 2 : ℕ) := by exact_mod_cast Nat.one_lt_pow two_ne_zero hn₁
   have hg : A.toScheme.genus K = 1 := by
     have : (2 * (A.toScheme.genus K : ℤ) - 2) = 0 := by

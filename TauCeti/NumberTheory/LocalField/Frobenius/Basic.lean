@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import Mathlib.RingTheory.Frobenius
 import TauCeti.Algebra.Ring.Frobenius.Lift
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Cyclic.Basic
 
 /-!
 # Frobenius in unramified local fields

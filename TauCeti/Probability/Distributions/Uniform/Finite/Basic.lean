@@ -64,7 +64,8 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
 * `MeasureTheory.Measure.uniformOfFinset_univ_eq_smul_count`: the uniform law on a finite type is
-  scaled counting measure.
+  scaled counting measure; `MeasureTheory.Measure.uniformOfFinset_univ_real_singleton`: it gives
+  each point mass `1 / n`, `n` the number of points.
 * `TauCeti.Probability.smulInvariantMeasure_uniformOn`,
   `TauCeti.Probability.vaddInvariantMeasure_uniformOn`: the uniform law on a set that every group
   element maps onto itself is invariant under the group.
@@ -387,6 +388,13 @@ cardinality. -/
 theorem uniformOfFinset_univ_eq_smul_count {γ : Type*} [Fintype γ] [MeasurableSpace γ] :
     uniformOfFinset (Finset.univ : Finset γ) = (Fintype.card γ : ℝ≥0∞)⁻¹ • count := by
   rw [uniformOfFinset, ← Finset.smul_sum, ← sum_fintype, ← count, Finset.card_univ]
+
+/-- The uniform law on a finite type gives each point mass `1 / n`, `n` the number of points. -/
+@[simp]
+theorem uniformOfFinset_univ_real_singleton [Fintype α] (x : α) :
+    (uniformOfFinset (Finset.univ : Finset α)).real {x} = (Fintype.card α : ℝ)⁻¹ := by
+  rw [← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ,
+    TauCeti.Probability.uniformOn_univ_real_singleton]
 
 end MeasureTheory.Measure
 
