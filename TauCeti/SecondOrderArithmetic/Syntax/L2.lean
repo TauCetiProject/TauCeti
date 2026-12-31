@@ -692,9 +692,9 @@ preserving the final witness slot. -/
     Fin.ext (by simp)
   rw [leastWitness_def, leastWitness_def, bindFree_inf, L2.bindFree_allLtN, bindFree_not,
     bindFree_insertN, hnat]
-  change φ.bindFree ⊓ L2.allLtN (&(finSumFinEquiv (Sum.inr (Fin.last n) :
-      Fin p ⊕ Fin (n + 1)))) _ = _
-  rw [hlast]; rfl
+  simp only [Term.relabel, Function.comp_apply, hlast]
+  -- Align `p + n` (from `hlast`/`hnat`) with `Nat.add p n` (from `bindFree`'s index).
+  simp only [Nat.add_eq]
 
 /-- `φ.leastWitness` holds at `xs` iff `φ` holds at `xs` and fails at every smaller value in the
 last bound number slot. -/
