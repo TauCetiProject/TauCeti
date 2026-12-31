@@ -86,12 +86,13 @@ theorem isCenterFinite_iff_fg_range :
         AlgHom.toLinearMap_apply]
     rwa [hker]
 
-/-- A linear map intertwining the Lie actions along an automorphism `e` of the Lie algebra
-intertwines the actions of the centre along the automorphism induced by `e`. -/
-theorem map_centralAction_of_map_lie (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
-    (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (z : Z) (m : M) :
+/-- A linear map intertwining the Lie actions along an isomorphism `e` of Lie algebras intertwines
+the actions of the centres along the isomorphism induced by `e`. -/
+theorem map_centralAction_of_map_lie {L' N' : Type*} [LieRing L'] [LieAlgebra R L']
+    [AddCommGroup N'] [Module R N'] [LieRingModule L' N'] [LieModule R L' N'] (e : L ≃ₗ⁅R⁆ L')
+    (f : M →ₗ[R] N') (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (z : Z) (m : M) :
     f (centralAction R L M z m) =
-      centralAction R L N (Subalgebra.centerCongr (mapEquiv R e) z) (f m) := by
+      centralAction R L' N' (Subalgebra.centerCongr (mapEquiv R e) z) (f m) := by
   have h : (Subalgebra.centerCongr (mapEquiv R e) z : _) = mapEquiv R e z :=
     Subalgebra.centerCongr_apply_coe _ z
   rw [centralAction_apply, centralAction_apply, h,

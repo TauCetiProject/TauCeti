@@ -63,10 +63,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+  ContMDiffMul.boundarylessManifold
 
 /-! ### Derivatives of convolutions -/
 
-variable [I.Boundaryless] [MeasurableSpace G] [OpensMeasurableSpace G] (μ : Measure G)
+variable [MeasurableSpace G] [OpensMeasurableSpace G] (μ : Measure G)
   [IsFiniteMeasureOnCompacts μ]
 
 /-- **Right differentiation acts on the second factor of a convolution**:
@@ -95,11 +96,7 @@ theorem rightDeriv_convolution (X : GroupLieAlgebra I G) (a b : LieTestFunction 
   refine (hasDerivAt_apply_mul_mulInvariantExp_smul_zero X (convolution μ a b) g).unique ?_
   simpa [f, e] using hderiv
 
-section Translates
-
-attribute [local instance] ContMDiffMul.boundarylessManifold
-
-omit [I.Boundaryless] [IsFiniteMeasureOnCompacts μ] in
+omit [IsFiniteMeasureOnCompacts μ] in
 /-- **The derivative of an integral against right translates falls on the test function.** For a
 left-invariant measure `μ` and a locally integrable function `u` on `G`,
 `d/dt|₀ ∫ a(y) u(g exp(tX) y) dμ(y) = ∫ (-L_X a)(y) u(g y) dμ(y)`. -/
@@ -157,9 +154,6 @@ theorem hasDerivAt_integral_mul_apply_mul_mulInvariantExp_smul_zero [MeasurableM
     have hs : t - s + -t = -s := by ring
     simp [e, ← mul_assoc, ← mulInvariantExp_neg, ← mulInvariantExp_add_smul, ← neg_smul, hs]
 
-end Translates
-
-omit [I.Boundaryless] in
 /-- **Left differentiation acts on the first factor of a convolution** for a left-invariant
 measure: `L_X (a * b) = L_X a * b`. -/
 theorem leftDeriv_convolution [MeasurableMul G] [μ.IsMulLeftInvariant] (X : GroupLieAlgebra I G)
@@ -179,7 +173,6 @@ theorem leftDeriv_convolution [MeasurableMul G] [μ.IsMulLeftInvariant] (X : Gro
   refine (hasDerivAt_apply_mulInvariantExp_smul_mul_zero X (convolution μ a b) g).unique ?_
   simpa [convolution_apply, ← mulInvariantExp_neg, mul_assoc] using h
 
-omit [I.Boundaryless] in
 /-- Iterated left differentiation of a convolution acts on its first factor. -/
 theorem leftDerivWord_convolution [MeasurableMul G] [μ.IsMulLeftInvariant]
     (w : List (GroupLieAlgebra I G)) (a b : LieTestFunction I G) :
