@@ -656,9 +656,10 @@ def IsoClass.ramificationPartitions : IsoClass.{u} n → Multiset ℕ × Multise
 
 A branched cover is determined by its unbranched part: every continuous map over the
 thrice-punctured sphere between the unbranched parts of two branched covers extends uniquely to
-their total spaces. At a point `x` over a marked point `q`, the punctured neighbourhoods of `x` are
-connected, so the cluster set of the map at `x` is a connected subset of the finite fibre over `q`:
-a single point, which is the limit. -/
+their total spaces. At a point `x` over a marked point `q`, arbitrarily small punctured
+neighbourhoods of `x` are connected and lie in the unbranched part. The cluster set at `x` is a
+connected subset of the finite fibre over `q`, hence a single point
+(`Dense.continuous_extend_and_comp_eq_of_totallyDisconnected_fibers`). -/
 
 section Extend
 
@@ -672,25 +673,31 @@ private theorem isPreconnectedApproachAt_preimage_range {x : X.Z}
     IsPreconnectedApproachAt (X.π ⁻¹' range toOnePoint) x := by
   rw [isPreconnectedApproachAt_def]
   intro s hs
+  have hA : X.π ⁻¹' range toOnePoint ∈ codiscrete X.Z := by
+    rw [range_toOnePoint, preimage_compl]
+    exact X.finite_preimage_marked.compl_mem_codiscrete
+  have hAx := insert_mem_nhds_iff.2 (mem_codiscrete_iff_forall_mem_nhdsNE.1 hA x)
   obtain ⟨φ, hφ⟩ := X.exists_mem_source x
   obtain ⟨V, hV, hVs, hVconn⟩ := exists_mem_nhds_subset_isConnected_sdiff_singleton_of_mem_source
-    (by rw [Complex.rank_real_complex]; exact Nat.one_lt_ofNat) φ hφ (inter_mem hs
-      (X.finite_preimage_marked.sdiff.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 (mem_singleton x)))
-  refine ⟨V, hV, fun z hz ↦ (hVs hz).1, ?_⟩
-  convert hVconn.isPreconnected using 1
+    (by rw [Complex.rank_real_complex]; exact Nat.one_lt_ofNat) φ hφ (inter_mem hs hAx)
+  refine ⟨V, hV, hVs.trans inter_subset_left, ?_⟩
   -- Within `V`, the only point of a marked fibre is `x` itself.
-  ext z
-  have hz := @hVs z
-  simp only [range_toOnePoint, preimage_compl, mem_compl_iff, mem_preimage, mem_inter_iff,
-    Set.mem_sdiff, mem_singleton_iff] at hx hz ⊢
-  grind
+  have hAV : (X.π ⁻¹' range toOnePoint) ∩ V = V \ {x} :=
+    subset_antisymm (subset_sdiff_singleton inter_subset_right fun hz ↦ hx hz.1)
+      (subset_inter (sdiff_singleton_subset_iff.2 (hVs.trans inter_subset_right)) sdiff_subset)
+  rw [hAV]
+  exact hVconn.isPreconnected
 
-private theorem denseExtend_continuous_and_π_comp
-    (f : C(X.π ⁻¹' range toOnePoint, Y.π ⁻¹' range toOnePoint)) (hπ : ∀ z, Y.π (f z) = X.π z) :
+/-- **Maps of unbranched parts extend over the marked fibres.** The extension by continuity of a
+continuous map over the thrice-punctured sphere from the unbranched part of `X` to that of `Y` is
+continuous on the total space of `X` and commutes with the projections. -/
+private theorem continuous_extend_and_π_comp_extend
+    {f : X.π ⁻¹' range toOnePoint → Y.π ⁻¹' range toOnePoint} (hf : Continuous f)
+    (hπ : ∀ z, Y.π (f z) = X.π z) :
     Continuous (X.dense_preimage_range.extend (Subtype.val ∘ f)) ∧
-      ⇑Y.π ∘ X.dense_preimage_range.extend (Subtype.val ∘ f) = X.π :=
+      Y.π ∘ X.dense_preimage_range.extend (Subtype.val ∘ f) = X.π :=
   X.dense_preimage_range.continuous_extend_and_comp_eq_of_totallyDisconnected_fibers
-    (continuous_subtypeVal.comp f.continuous) isClosed_closure.isCompact
+    (continuous_subtypeVal.comp hf) isClosed_closure.isCompact
     Y.π.continuous X.π.continuous hπ
     (fun x _ ↦ (Y.finite_preimage_singleton (X.π x)).isDiscrete.isTotallyDisconnected)
     (fun _ hx ↦ X.isPreconnectedApproachAt_preimage_range hx)
@@ -702,7 +709,8 @@ private theorem denseExtend_continuous_and_π_comp
 (`TauCeti.TopBranchedCover.eq_extend`). -/
 def extend (f : C(X.π ⁻¹' range toOnePoint, Y.π ⁻¹' range toOnePoint))
     (hπ : ∀ z, Y.π (f z) = X.π z) : C(X.Z, Y.Z) :=
-  ⟨X.dense_preimage_range.extend (Subtype.val ∘ f), (denseExtend_continuous_and_π_comp f hπ).1⟩
+  ⟨X.dense_preimage_range.extend (Subtype.val ∘ f),
+    (continuous_extend_and_π_comp_extend f.continuous hπ).1⟩
 
 variable (f : C(X.π ⁻¹' range toOnePoint, Y.π ⁻¹' range toOnePoint))
   (hπ : ∀ z, Y.π (f z) = X.π z)
@@ -722,7 +730,7 @@ theorem eq_extend {g : C(X.Z, Y.Z)} (hg : ∀ z : X.π ⁻¹' range toOnePoint, 
 @[simp]
 theorem π_extend_apply (x : X.Z) : Y.π (extend f hπ x) = X.π x := by
   simpa only [Function.comp_apply, extend, ContinuousMap.coe_mk] using
-    congrFun (denseExtend_continuous_and_π_comp f hπ).2 x
+    congrFun (continuous_extend_and_π_comp_extend f.continuous hπ).2 x
 
 /-- If `g` is a left inverse of `f` on the unbranched parts, the extension of `g` is a left
 inverse of the extension of `f`. -/
