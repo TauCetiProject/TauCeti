@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Iso
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 import Mathlib.RingTheory.Nakayama
@@ -99,9 +99,15 @@ instance : CoeSort (Bilattice.{w} R K) (Type w) := ⟨carrier⟩
 instance (X : Bilattice.{w} R K) : FiniteDimensional K X :=
   Module.Finite.of_isFullLattice X.lattice₁
 
+instance (X : Bilattice.{w} R K) : Module.Finite R X.lattice₁ :=
+  IsLattice.finite K X.lattice₁
+
 instance [IsDomain R] [ValuationRing R] [FaithfulSMul R K] (X : Bilattice.{w} R K) :
     Module.Free R X.lattice₁ :=
   IsLattice.free_of_valuationRing K X.lattice₁
+
+instance (X : Bilattice.{w} R K) : Module.Finite R X.lattice₂ :=
+  IsLattice.finite K X.lattice₂
 
 instance [IsDomain R] [ValuationRing R] [FaithfulSMul R K] (X : Bilattice.{w} R K) :
     Module.Free R X.lattice₂ :=
@@ -141,6 +147,15 @@ theorem hom_id (X : Bilattice.{w} R K) : (𝟙 X : X ⟶ X).hom = LinearMap.id :
 
 @[simp]
 theorem hom_comp (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom ∘ₗ f.hom := (rfl)
+
+/-- Forget both lattices, retaining the underlying vector space. -/
+@[expose, simps]
+def forgetToModuleCat : Bilattice.{w} R K ⥤ ModuleCat.{w} K where
+  obj X := ModuleCat.of K X
+  map f := ModuleCat.ofHom f.hom
+
+instance : (forgetToModuleCat.{w,u,v} (R := R) (K := K)).Faithful where
+  map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
 
 /-- Bundle a linear map carrying each lattice into the corresponding lattice as a morphism. -/
 abbrev ofHom (f : X →ₗ[K] Y) (h₁ : ∀ x ∈ X.lattice₁, f x ∈ Y.lattice₁)

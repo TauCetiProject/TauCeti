@@ -169,24 +169,6 @@ inclusion of the range of `f`. -/
 theorem range_subtype (h : Exact f g) : Exact (LinearMap.range f).subtype g :=
   LinearMap.exact_iff.2 (by rw [Submodule.range_subtype, h.linearMap_ker_eq])
 
-/-- In a commutative ladder with exact top row, the bottom maps restricted to the
-vertical images are exact if the last vertical map has trivial kernel. -/
-theorem restrict_of_ladder (h : Exact f g) {U V W : Type*}
-    [AddCommMonoid U] [Module R U] [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
-    {i : M →ₗ[R] U} {j : N →ₗ[R] V} {k : P →ₗ[R] W} {a : U →ₗ[R] V} {b : V →ₗ[R] W}
-    {L : Submodule R U} {S : Submodule R V} {T : Submodule R W}
-    (ha : ∀ x ∈ L, a x ∈ S) (hb : ∀ y ∈ S, b y ∈ T)
-    (h₁ : a ∘ₗ i = j ∘ₗ f) (h₂ : b ∘ₗ j = k ∘ₗ g)
-    (hi : LinearMap.range i = L) (hj : LinearMap.range j = S) (hk : LinearMap.ker k = ⊥) :
-    Exact (a.restrict ha) (b.restrict hb) := by
-  rw [LinearMap.exact_iff, LinearMap.ker_restrict, LinearMap.range_restrict]
-  apply Submodule.map_injective_of_injective S.injective_subtype
-  rw [Submodule.map_comap_subtype, Submodule.map_comap_subtype,
-    inf_eq_right.mpr (Submodule.map_le_iff_le_comap.mpr ha)]
-  -- Pull the kernel back along j and compute the image along i.
-  rw [← hi, ← hj, ← Submodule.map_comap_eq, ← LinearMap.ker_comp, ← LinearMap.range_comp]
-  rw [h₁, h₂, LinearMap.ker_comp_of_ker_eq_bot _ hk, h.linearMap_ker_eq, LinearMap.range_comp]
-
 /-- If `M --f--> N --g--> P` is exact at `N` and the scalar `r` kills `P`, then `r` multiplies
 `N` into the range of `f`: it kills the cokernel of `f`. -/
 theorem smul_mem_range (h : Exact f g) {r : R} (hr : ∀ p : P, r • p = 0) (y : N) :
@@ -782,35 +764,6 @@ open Module
 variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [AddCommGroup P] [Module R P] {f : M →ₗ[R] N} {g : N →ₗ[R] P}
 
-/-- Dualizing a short exact sequence with projective quotient gives a short exact
-sequence in reverse order. -/
-theorem shortExact_dualMap_of_projective [Module.Projective R P] (hf : Function.Injective f)
-    (h : Function.Exact f g) (hg : Function.Surjective g) :
-    Function.Injective g.dualMap ∧ Function.Exact g.dualMap f.dualMap ∧
-      Function.Surjective f.dualMap :=
-  ⟨dualMap_injective_of_surjective hg,
-    by simpa only [dualMap_eq_lcomp] using h.lcomp_of_surjective R hg,
-    by simpa only [dualMap_eq_lcomp] using lcomp_surjective_of_exact_of_projective R hf h hg⟩
-
-/-- Maps identified with the transposes of a short exact sequence by linear equivalences
-form a short exact sequence in reverse order when the quotient is projective. -/
-theorem shortExact_of_dualMap_ladder_linearEquiv_of_projective [Module.Projective R P]
-    {M' N' P' : Type*}
-    [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
-    [AddCommMonoid P'] [Module R P'] {f' : N' →ₗ[R] M'} {g' : P' →ₗ[R] N'}
-    {eM : M' ≃ₗ[R] Dual R M} {eN : N' ≃ₗ[R] Dual R N} {eP : P' ≃ₗ[R] Dual R P}
-    (hf : Function.Injective f) (h : Function.Exact f g) (hg : Function.Surjective g)
-    (h₁ : f.dualMap ∘ₗ eN.toLinearMap = eM.toLinearMap ∘ₗ f')
-    (h₂ : g.dualMap ∘ₗ eP.toLinearMap = eN.toLinearMap ∘ₗ g') :
-    Function.Injective g' ∧ Function.Exact g' f' ∧ Function.Surjective f' := by
-  obtain ⟨hi, he, hs⟩ := shortExact_dualMap_of_projective hf h hg
-  refine ⟨.of_comp (f := eN) ?_, (Function.Exact.iff_of_ladder_linearEquiv h₂ h₁).mp he,
-    .of_comp_left (f := eM) ?_ eM.injective⟩
-  · rw [← LinearEquiv.coe_toLinearMap eN, ← coe_comp, ← h₂]
-    exact hi.comp eP.injective
-  · rw [← LinearEquiv.coe_toLinearMap eM, ← coe_comp, ← h₁]
-    exact hs.comp eN.surjective
-
 /-- **Short exactness is detected by the dual sequence.** Let `f : M → N` and `g : N → P` be linear
 maps with `M` and `N` reflexive and with `P` and `M*` projective. Then `0 → P* → N* → M* → 0` is
 exact if and only if `0 → M → N → P → 0` is. This applies to finitely generated projective
@@ -820,12 +773,17 @@ theorem shortExact_dualMap_iff [IsReflexive R M] [IsReflexive R N] [Module.Proje
     (Function.Injective g.dualMap ∧ Function.Exact g.dualMap f.dualMap ∧
         Function.Surjective f.dualMap) ↔
       Function.Injective f ∧ Function.Exact f g ∧ Function.Surjective g := by
-  refine ⟨fun ⟨hg, h, hf⟩ ↦ ?_, fun ⟨hf, h, hg⟩ ↦ shortExact_dualMap_of_projective hf h hg⟩
+  refine ⟨fun ⟨hg, h, hf⟩ ↦ ?_, fun ⟨hf, h, hg⟩ ↦ ⟨dualMap_injective_of_surjective hg,
+    by simpa only [dualMap_eq_lcomp] using h.lcomp_of_surjective R hg,
+    by simpa only [dualMap_eq_lcomp] using lcomp_surjective_of_exact_of_projective R hf h hg⟩⟩
   -- Dualize once more, and map each module to its double dual.
   have hM := bijective_dual_eval R M
   have hN := bijective_dual_eval R N
   have hP := eval_apply_injective R (V := P)
-  obtain ⟨hf', h', hg'⟩ := shortExact_dualMap_of_projective hg h hf
+  have h' : Function.Exact f.dualMap.dualMap g.dualMap.dualMap := by
+    simpa only [dualMap_eq_lcomp] using h.lcomp_of_surjective R hf
+  have hg' : Function.Surjective g.dualMap.dualMap := by
+    simpa only [dualMap_eq_lcomp] using lcomp_surjective_of_exact_of_projective R hg h hf
   have hfM : f.dualMap.dualMap ∘ Dual.eval R M = Dual.eval R N ∘ f :=
     congrArg DFunLike.coe (Dual.eval_naturality f)
   have hgN : g.dualMap.dualMap ∘ Dual.eval R N = Dual.eval R P ∘ g :=
@@ -833,7 +791,7 @@ theorem shortExact_dualMap_iff [IsReflexive R M] [IsReflexive R N] [Module.Proje
   refine ⟨.of_comp (f := Dual.eval R N) ?_,
     (exact_iff_of_surjective_of_bijective_of_injective _ _ _ _ _ _ _ (Dual.eval_naturality f)
       (Dual.eval_naturality g) hM.surjective hN hP).2 h', .of_comp_left (f := Dual.eval R P) ?_ hP⟩
-  · exact hfM ▸ hf'.comp hM.injective
+  · exact hfM ▸ (dualMap_injective_of_surjective hf).comp hM.injective
   · exact hgN ▸ hg'.comp hN.surjective
 
 end Dual

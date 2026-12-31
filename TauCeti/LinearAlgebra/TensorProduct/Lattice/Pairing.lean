@@ -36,20 +36,34 @@ theorem contractLeft_mem_one [CommRing K] [Algebra R K] [Module K V] [IsScalarTo
 
 /-- The canonical coevaluation tensor belongs to the tensor image of any free full lattice
 and its integral dual. -/
-theorem coevaluation_one_mem_map₂_dualLattice [Field K] [Algebra R K] [Module K V]
-    [IsScalarTower R K V] [FiniteDimensional K V] (L : Submodule R V) [L.IsFullLattice K]
+theorem coevaluationTensor_mem_map₂_dualLattice [CommRing K] [Algebra R K] [Module K V]
+    [IsScalarTower R K V] [Module.Finite K V] [Module.Projective K V]
+    (L : Submodule R V) [L.IsFullLattice K]
     [Module.Free R L] :
-    coevaluation K V 1 ∈ map₂ ((TensorProduct.mk K V (Dual K V)).restrictScalars₁₂ R R)
+    TauCeti.coevaluationTensor K V ∈ map₂ ((TensorProduct.mk K V (Dual K V)).restrictScalars₁₂ R R)
       L (L.dualLattice K) := by
   classical
   have := IsLattice.finite K L
   let b := Module.Free.chooseBasis R L
-  rw [TauCeti.coevaluation_apply_one_eq_coevaluationTensor,
-    (b.extendOfIsFullLattice K).coevaluationTensor_eq_sum]
+  rw [(b.extendOfIsFullLattice K).coevaluationTensor_eq_sum]
   refine sum_mem fun i _ ↦ apply_mem_map₂ _ ?_ ?_
   · rw [Basis.extendOfIsFullLattice_apply]
     exact (b i).property
   · rw [b.dualLattice_eq_span_range_dualBasis, Basis.coe_dualBasis]
     exact subset_span (Set.mem_range_self i)
+
+/-- Over a field, coevaluation carries the unit lattice into the tensor lattice of
+a free full lattice and its integral dual. -/
+theorem coevaluation_mem_map₂_dualLattice [Field K] [Algebra R K] [Module K V]
+    [IsScalarTower R K V] [FiniteDimensional K V] (L : Submodule R V) [L.IsFullLattice K]
+    [Module.Free R L] {z : K} (hz : z ∈ span R {1}) :
+    coevaluation K V z ∈ map₂ ((TensorProduct.mk K V (Dual K V)).restrictScalars₁₂ R R)
+      L (L.dualLattice K) := by
+  refine (span_le (p := (map₂ ((TensorProduct.mk K V (Dual K V)).restrictScalars₁₂ R R)
+    L (L.dualLattice K)).comap ((coevaluation K V).restrictScalars R))).mpr
+      (Set.singleton_subset_iff.mpr ?_) hz
+  rw [SetLike.mem_coe, mem_comap, LinearMap.restrictScalars_apply,
+    TauCeti.coevaluation_apply_one_eq_coevaluationTensor]
+  exact L.coevaluationTensor_mem_map₂_dualLattice
 
 end Submodule

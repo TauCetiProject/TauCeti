@@ -221,14 +221,12 @@ theorem one_tmul_coevaluation_mem_lattice_tensorObj :
     ← TauCeti.Module.Dual.distribBaseChange_symm_lTensor_coevaluationTensor (A := B),
     lattice_tensorObj, lattice_dual]
   apply mem_map_of_mem
-  have h := M.lattice.coevaluation_one_mem_map₂_dualLattice (K := B)
-  rw [coevaluation_apply_one_eq_coevaluationTensor] at h
   let e := (baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.toLinearMap
   have he := map_map₂_tensorProductMk M.lattice (M.lattice.dualLattice B) LinearMap.id e
   rw [LinearMap.restrictScalars_id, Submodule.map_id] at he
   rw [LinearMap.lTensor_def]
   apply he.le
-  exact mem_map_of_mem h
+  exact mem_map_of_mem M.lattice.coevaluationTensor_mem_map₂_dualLattice
 
 /-- The dual `M^∨` is a right dual of `M`: the evaluation `M^∨ ⊗ M ⟶ 𝟙`, `ℓ ⊗ x ↦ ℓ x`, and the
 coevaluation `𝟙 ⟶ M ⊗ M^∨`, `1 ↦ ∑ eᵢ ⊗ eᵢ^∨`, are morphisms. The triangle identities are

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.BilinearImage
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.Exact.LinearLadder
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Map
 
 /-!
 # The image of a tensor product of submodules
@@ -27,6 +30,10 @@ For an ideal `I` of `R`, the image of `M ⊗[R] I • N` in `M ⊗[R] N` is `I �
 
 Under `K ⊗[K] V ≃ V`, the elements `1 ⊗ x` with `x ∈ L` span `L` over the image of `R` in `K`
 (`Submodule.mem_span_bot_image_tensorProductMk_iff`).
+
+Exactness descends to the tensor images when the last tensor comparison is injective.
+This applies to left tensoring by a flat submodule and right tensoring a right exact
+sequence by any submodule.
 
 ## Main results
 
@@ -126,5 +133,57 @@ theorem _root_.LinearMap.range_lTensor_subtype_smul_top {R : Type*} (M N : Type*
   rw [h, LinearMap.lTensor_comp, LinearMap.range_comp, LinearMap.range_lTensor_inclusion_smul,
     map_smul'', map_top, LinearMap.range_eq_top.2 (LinearMap.lTensor_surjective M
       topEquiv.surjective)]
+
+section Naturality
+
+variable {R K V W X Y : Type*} [CommRing R] [CommRing K] [Algebra R K]
+  [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V]
+  [AddCommGroup W] [Module K W] [Module R W] [IsScalarTower R K W]
+  [AddCommGroup X] [Module K X] [Module R X] [IsScalarTower R K X]
+  [AddCommGroup Y] [Module K Y] [Module R Y] [IsScalarTower R K Y]
+  {L : Submodule R V} {M : Submodule R W} {N : Submodule R X}
+
+variable {f : V →ₗ[K] W} {g : W →ₗ[K] X}
+
+/-- Left tensoring an exact sequence of submodules by a flat submodule preserves
+exactness on the images if the last tensor comparison is injective. -/
+theorem exact_restrict_lTensor (P : Submodule R Y) [Module.Flat R P]
+    (hinj : Function.Injective (P.tensorProductMap (K := K) N))
+    (hf : ∀ x ∈ L, f x ∈ M) (hg : ∀ y ∈ M, g y ∈ N)
+    (h : Function.Exact ((f.restrictScalars R).restrict hf) ((g.restrictScalars R).restrict hg)) :
+    let hi : ∀ x ∈ P, (LinearMap.id : Y →ₗ[K] Y) x ∈ P := fun _ hx ↦ hx
+    Function.Exact
+      ((f.lTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hi hf))
+      ((g.lTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hi hg)) := by
+  intro hi
+  have hid : ((LinearMap.id : Y →ₗ[K] Y).restrictScalars R).restrict hi = LinearMap.id := (rfl)
+  have h₁ := map_comp_tensorProductMap hi hf
+  have h₂ := map_comp_tensorProductMap hi hg
+  simp only [hid, ← LinearMap.lTensor_def] at h₁ h₂
+  exact (Module.Flat.lTensor_exact P h).restrict_of_ladder _ _ h₁ h₂
+    (range_tensorProductMap _ _) (range_tensorProductMap _ _)
+    (LinearMap.ker_eq_bot_of_injective hinj)
+
+/-- Right tensoring a right exact sequence of submodules by any submodule preserves
+exactness on the tensor images if the last tensor comparison is injective. -/
+theorem exact_restrict_rTensor (P : Submodule R Y)
+    (hinj : Function.Injective (N.tensorProductMap (K := K) P))
+    (hf : ∀ x ∈ L, f x ∈ M) (hg : ∀ y ∈ M, g y ∈ N)
+    (h : Function.Exact ((f.restrictScalars R).restrict hf) ((g.restrictScalars R).restrict hg))
+    (hs : Function.Surjective ((g.restrictScalars R).restrict hg)) :
+    let hi : ∀ x ∈ P, (LinearMap.id : Y →ₗ[K] Y) x ∈ P := fun _ hx ↦ hx
+    Function.Exact
+      ((f.rTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hf hi))
+      ((g.rTensor Y).restrictScalars R |>.restrict (map_mem_map₂_tensorProductMk hg hi)) := by
+  intro hi
+  have hid : ((LinearMap.id : Y →ₗ[K] Y).restrictScalars R).restrict hi = LinearMap.id := (rfl)
+  have h₁ := map_comp_tensorProductMap hf hi
+  have h₂ := map_comp_tensorProductMap hg hi
+  simp only [hid, ← LinearMap.rTensor_def] at h₁ h₂
+  exact (rTensor_exact P h hs).restrict_of_ladder _ _ h₁ h₂
+    (range_tensorProductMap _ _) (range_tensorProductMap _ _)
+    (LinearMap.ker_eq_bot_of_injective hinj)
+
+end Naturality
 
 end Submodule

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import TauCeti.Algebra.Category.Bilattice.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Flat
 
 /-!
 # Tensor products of bilattices
@@ -17,9 +18,10 @@ The unit is `(K, R, R)`. These operations give a symmetric monoidal category. Th
 maps are the usual ones on vector spaces, so a tensor construction on bilattices remembers
 the same comparison maps after forgetting the lattices.
 
-Over a valuation ring, tensoring on either side preserves short exact sequences.
-We use `Submodule.tensorProductEquiv` to compare each lattice sequence with the tensor
-product over `R` of the corresponding integral sequence.
+Tensoring on either side preserves short exact sequences over a valuation ring.
+More generally, it suffices that the lattices in the first tensor factor of the final
+term are flat. This makes the final tensor comparison injective, so exactness over
+`R` descends to the tensor images.
 
 The construction follows Howe and Klevdal, *Admissible pairs and p-adic Hodge structures I*,
 §3.2, <https://arxiv.org/abs/2308.11065>. As in
@@ -37,22 +39,11 @@ open CategoryTheory Submodule
 open MonoidalCategory
 open scoped TensorProduct
 
-universe u v w
+universe u v
 
 namespace TauCeti.Bilattice
 
-variable {R : Type u} {K : Type v} [CommRing R] [Field K] [Algebra R K]
-
-/-- Forget both lattices, retaining the underlying vector space. -/
-@[expose, simps]
-def forgetToModuleCat : Bilattice.{w} R K ⥤ ModuleCat.{w} K where
-  obj X := ModuleCat.of K X
-  map f := ModuleCat.ofHom f.hom
-
-instance : (forgetToModuleCat.{u,v,w} (R := R) (K := K)).Faithful where
-  map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
-
-variable [IsFractionRing R K]
+variable {R : Type u} {K : Type v} [CommRing R] [Field K] [Algebra R K] [IsFractionRing R K]
 
 section Construction
 
@@ -102,6 +93,41 @@ theorem tensorObj_lattice₁ (X Y : Bilattice.{v} R K) :
 theorem tensorObj_lattice₂ (X Y : Bilattice.{v} R K) :
     (X ⊗ Y).lattice₂ = map₂ ((TensorProduct.mk K X Y).restrictScalars₁₂ R R)
       X.lattice₂ Y.lattice₂ := (rfl)
+
+/-- A morphism out of a tensor product is determined by its values on pure tensors. -/
+theorem tensor_ext {f g : X ⊗ Y ⟶ Z}
+    (h : ∀ (x : X) (y : Y), f.hom (x ⊗ₜ[K] y) = g.hom (x ⊗ₜ[K] y)) : f = g :=
+  hom_ext (TensorProduct.ext' h)
+
+section Lift
+
+variable (f : X →ₗ[K] Y →ₗ[K] Z)
+  (h₁ : ∀ x ∈ X.lattice₁, ∀ y ∈ Y.lattice₁, f x y ∈ Z.lattice₁)
+  (h₂ : ∀ x ∈ X.lattice₂, ∀ y ∈ Y.lattice₂, f x y ∈ Z.lattice₂)
+
+/-- Lift a bilinear map preserving each pair of corresponding lattices. -/
+def tensorLift : X ⊗ Y ⟶ Z :=
+  ofHom (TensorProduct.lift f)
+    (map₂_le (r := Z.lattice₁.comap ((TensorProduct.lift f).restrictScalars R)) |>.mpr
+      fun x hx y hy ↦ by simpa using h₁ x hx y hy)
+    (map₂_le (r := Z.lattice₂.comap ((TensorProduct.lift f).restrictScalars R)) |>.mpr
+      fun x hx y hy ↦ by simpa using h₂ x hx y hy)
+
+/-- The underlying linear map of the bilattice lift is the ordinary tensor lift. -/
+theorem hom_tensorLift : (tensorLift f h₁ h₂).hom = TensorProduct.lift f := (rfl)
+
+/-- The lift agrees with the bilinear map on pure tensors. -/
+@[simp]
+theorem tensorLift_tmul (x : X) (y : Y) :
+    (tensorLift f h₁ h₂).hom (x ⊗ₜ[K] y) = f x y := by
+  rw [hom_tensorLift, TensorProduct.lift.tmul]
+
+/-- Agreement on pure tensors characterizes the lift uniquely. -/
+theorem eq_tensorLift (g : X ⊗ Y ⟶ Z)
+    (h : ∀ (x : X) (y : Y), g.hom (x ⊗ₜ[K] y) = f x y) : g = tensorLift f h₁ h₂ :=
+  tensor_ext fun x y ↦ by rw [h, tensorLift_tmul]
+
+end Lift
 
 theorem tensorUnit_eq : 𝟙_ (Bilattice.{v} R K) = unit R K := (rfl)
 
@@ -172,7 +198,7 @@ instance instMonoidalCategory : MonoidalCategory (Bilattice.{v} R K) :=
         simp only [forgetToModuleCat_map, hom_hom_rightUnitor]
         exact TensorProduct.ext rfl }
 
-instance : (forgetToModuleCat.{u,v,v} (R := R) (K := K)).Monoidal :=
+instance : (forgetToModuleCat.{v,u,v} (R := R) (K := K)).Monoidal :=
   Monoidal.fromInducedMonoidal _ _
 
 instance : BraidedCategory (Bilattice.{v} R K) :=
@@ -196,7 +222,7 @@ theorem hom_inv_braiding (X Y : Bilattice.{v} R K) :
     (β_ X Y).inv.hom = (TensorProduct.comm K X Y).symm.toLinearMap :=
   isoMk_inv_hom (X := X ⊗ Y) (Y := Y ⊗ X) _ _ _
 
-instance : (forgetToModuleCat.{u,v,v} (R := R) (K := K)).Braided where
+instance : (forgetToModuleCat.{v,u,v} (R := R) (K := K)).Braided where
 
 instance : SymmetricCategory (Bilattice.{v} R K) := .ofFaithful forgetToModuleCat
 
@@ -243,40 +269,51 @@ theorem surjective_lattice₂Map_tensorHom {f : X ⟶ Y} {g : Z ⟶ W}
   rw [surjective_lattice₂Map_iff] at hf hg ⊢
   rw [hom_tensorHom, tensorObj_lattice₂, tensorObj_lattice₂, map_map₂_tensorProductMk, hf, hg]
 
-variable [IsDomain R] [ValuationRing R] {f : X ⟶ Y} {g : Y ⟶ Z}
+variable {f : X ⟶ Y} {g : Y ⟶ Z}
 
-/-- Tensoring on the left by any bilattice preserves short exact sequences. -/
-theorem ShortExact.whiskerLeft (h : ShortExact f g) (W : Bilattice.{v} R K) :
+/-- Left tensoring by a bilattice with flat lattices preserves short exact sequences. -/
+theorem ShortExact.whiskerLeft (h : ShortExact f g) (W : Bilattice.{v} R K)
+    [Module.Flat R W.lattice₁] [Module.Flat R W.lattice₂] :
     ShortExact (W ◁ f) (W ◁ g) := by
   obtain ⟨hi, he, hs, he₁, hs₁, he₂, hs₂⟩ := h
   refine ⟨Module.Flat.lTensor_preserves_injective_linearMap _ hi,
     lTensor_exact W he hs, LinearMap.lTensor_surjective W hs,
     ?_, ?_, ?_, ?_⟩
   · simp only [Hom.lattice₁Map_def, hom_whiskerLeft] at he₁ ⊢
-    exact exact_restrict_lTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁
+    exact exact_restrict_lTensor W.lattice₁
+      (tensorProductMap_injective_of_flat (nonZeroDivisors R) W.lattice₁ Z.lattice₁)
+      f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁
   · rw [← MonoidalCategory.id_tensorHom]
     exact surjective_lattice₁Map_tensorHom (f := (𝟙 W)) (g := g)
       (by simp [Function.surjective_id]) hs₁
   · simp only [Hom.lattice₂Map_def, hom_whiskerLeft] at he₂ ⊢
-    exact exact_restrict_lTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂
+    exact exact_restrict_lTensor W.lattice₂
+      (tensorProductMap_injective_of_flat (nonZeroDivisors R) W.lattice₂ Z.lattice₂)
+      f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂
   · rw [← MonoidalCategory.id_tensorHom]
     exact surjective_lattice₂Map_tensorHom (f := (𝟙 W)) (g := g)
       (by simp [Function.surjective_id]) hs₂
 
-/-- Tensoring on the right by any bilattice preserves short exact sequences. -/
-theorem ShortExact.whiskerRight (h : ShortExact f g) (W : Bilattice.{v} R K) :
+/-- Tensoring on the right by any bilattice preserves short exact sequences
+when both lattices of the quotient are flat. -/
+theorem ShortExact.whiskerRight (h : ShortExact f g) (W : Bilattice.{v} R K)
+    [Module.Flat R Z.lattice₁] [Module.Flat R Z.lattice₂] :
     ShortExact (f ▷ W) (g ▷ W) := by
   obtain ⟨hi, he, hs, he₁, hs₁, he₂, hs₂⟩ := h
   refine ⟨Module.Flat.rTensor_preserves_injective_linearMap _ hi,
     rTensor_exact W he hs, LinearMap.rTensor_surjective W hs,
     ?_, ?_, ?_, ?_⟩
   · simp only [Hom.lattice₁Map_def, hom_whiskerRight] at he₁ hs₁ ⊢
-    exact exact_restrict_rTensor W.lattice₁ f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁ hs₁
+    exact exact_restrict_rTensor W.lattice₁
+      (tensorProductMap_injective_of_flat (nonZeroDivisors R) Z.lattice₁ W.lattice₁)
+      f.apply_mem_lattice₁ g.apply_mem_lattice₁ he₁ hs₁
   · rw [← MonoidalCategory.tensorHom_id]
     exact surjective_lattice₁Map_tensorHom (f := g) (g := (𝟙 W))
       hs₁ (by simp [Function.surjective_id])
   · simp only [Hom.lattice₂Map_def, hom_whiskerRight] at he₂ hs₂ ⊢
-    exact exact_restrict_rTensor W.lattice₂ f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂ hs₂
+    exact exact_restrict_rTensor W.lattice₂
+      (tensorProductMap_injective_of_flat (nonZeroDivisors R) Z.lattice₂ W.lattice₂)
+      f.apply_mem_lattice₂ g.apply_mem_lattice₂ he₂ hs₂
   · rw [← MonoidalCategory.tensorHom_id]
     exact surjective_lattice₂Map_tensorHom (f := g) (g := (𝟙 W))
       hs₂ (by simp [Function.surjective_id])
