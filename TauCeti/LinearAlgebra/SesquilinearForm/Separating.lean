@@ -39,6 +39,8 @@ target.
 * `LinearMap.eq_of_forall_sesq_eq`: a form definite off the origin separates vectors.
 * `LinearMap.exists_linearMap_forall_apply_eq_apply`: every pairing factors through a separating
   form on a finite-dimensional space.
+* `LinearMap.SeparatingRight.surjective`: through a form separating the vectors of a
+  finite-dimensional space, every linear functional on it is a pairing.
 * `LinearMap.bijective_of_apply_self_ne_zero`: on a finite-dimensional space, a form definite off
   the origin is a bijection onto the dual.
 * `LinearMap.SeparatingLeft.exists_forall_apply_eq`: a left-separating bilinear pairing over a
@@ -158,6 +160,20 @@ theorem exists_linearMap_forall_apply_eq_apply {K V W : Type*} [Field K] [AddCom
     (congrFun (e.apply_symm_apply fun i ↦ S (b i) y) i).symm
   exact LinearMap.congr_fun h x
 
+/-- **Riesz representation for a right-separating form.** If a form `B`, semilinear in the first
+variable for a surjective `I`, separates the vectors of a finite-dimensional space `W`, then every
+linear functional on `W` is `B u` for some `u`. -/
+theorem SeparatingRight.surjective {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [AddCommGroup W] [Module K W] [FiniteDimensional K W] {I : K →+* K} [RingHomSurjective I]
+    {B : V →ₛₗ[I] W →ₗ[K] K} (hB : B.SeparatingRight) : Function.Surjective B := by
+  refine LinearMap.range_eq_top.1 (Submodule.eq_top_of_finrank_eq ?_)
+  have hW := Subspace.finrank_add_finrank_dualCoannihilator_eq (LinearMap.range B)
+  have hbot : (LinearMap.range B).dualCoannihilator = ⊥ :=
+    (Submodule.eq_bot_iff _).2 fun u hu ↦
+      hB u fun v ↦ (Submodule.mem_dualCoannihilator u).1 hu _ ⟨v, rfl⟩
+  rw [hbot, finrank_bot, add_zero] at hW
+  rw [hW, Subspace.dual_finrank_eq]
+
 /-- **Riesz representation for a form definite off the origin.** On a finite-dimensional space
 `V`, a form `B`, semilinear in the first variable for a surjective `I` and with `B x x ≠ 0` for
 `x ≠ 0`, identifies `V` semilinearly with its dual: every linear functional is `B u` for a unique
@@ -166,15 +182,8 @@ theorem bijective_of_apply_self_ne_zero {K V : Type*} [Field K] [AddCommGroup V]
     [FiniteDimensional K V] {I : K →+* K} [RingHomSurjective I] {B : V →ₛₗ[I] V →ₗ[K] K}
     (hdef : ∀ x : V, x ≠ 0 → B x x ≠ 0) : Function.Bijective B := by
   have hdef' (u : V) (hu : B u u = 0) : u = 0 := not_not.1 fun hne ↦ hdef u hne hu
-  refine ⟨(injective_iff_map_eq_zero B).2 fun u hu ↦ hdef' u (congrArg (· u) hu),
-    LinearMap.range_eq_top.1 ?_⟩
-  apply Submodule.eq_top_of_finrank_eq
-  have hW := Subspace.finrank_add_finrank_dualCoannihilator_eq (LinearMap.range B)
-  have hbot : (LinearMap.range B).dualCoannihilator = ⊥ :=
-    (Submodule.eq_bot_iff _).2 fun u hu ↦
-      hdef' u ((Submodule.mem_dualCoannihilator u).1 hu _ ⟨u, rfl⟩)
-  rw [hbot, finrank_bot, add_zero] at hW
-  rw [hW, Subspace.dual_finrank_eq]
+  exact ⟨(injective_iff_map_eq_zero B).2 fun u hu ↦ hdef' u (congrArg (· u) hu),
+    SeparatingRight.surjective fun u hu ↦ hdef' u (hu u)⟩
 
 /-- **Prescribing finitely many pairings through a left-separating pairing.** Over a field, let `B`
 pair `V` with `W` and separate the vectors of `V`. For any finite linearly independent family `v`

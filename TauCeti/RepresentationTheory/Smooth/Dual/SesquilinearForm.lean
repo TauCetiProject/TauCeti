@@ -5,12 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
-public import TauCeti.RepresentationTheory.Smooth.Basic
+public import TauCeti.RepresentationTheory.Smooth.Admissible
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
+import TauCeti.RepresentationTheory.Smooth.Averaging
 
 /-!
-# Fixed linear forms as pairings with fixed vectors
+# Invariant sesquilinear forms on smooth representations
 
 Let `ρ` be a smooth representation over a field with an involution, for instance a unitary
 representation over `ℂ`, and let `B` be a definite invariant sesquilinear form on `ρ`. Let `K` be a
@@ -20,6 +26,11 @@ holds on the fixed vectors by dimension. A linear form fixed by `K` that vanishe
 vectors is zero, because on the finite-dimensional span of a `K`-orbit it is the pairing with a
 fixed vector.
 
+If `ρ` is irreducible and admissible over an algebraically closed field, then a nonzero invariant
+sesquilinear form `B` is unique up to a scalar. It is nondegenerate, and averaging over a small
+compact open subgroup shows that each invariant form is `(x, y) ↦ B (T x) y` for an endomorphism `T`
+of `ρ`, which is a scalar by Schur's lemma.
+
 ## Main results
 
 * `Representation.IsInvariantSesqForm.eq_zero_of_forall_le_stabilizer`: a fixed linear form is
@@ -27,6 +38,10 @@ fixed vector.
 * `Representation.IsInvariantSesqForm.exists_forall_apply_eq`: for a definite invariant
   sesquilinear form on a smooth representation, a linear form fixed by a compact subgroup `K`
   with finite-dimensional space of fixed vectors is the pairing with a vector fixed by `K`.
+* `Representation.IsInvariantSesqForm.exists_eq_smul`: every invariant sesquilinear form on an
+  irreducible admissible representation is a multiple of a given nonzero one.
+* `Representation.IsInvariantSesqForm.exists_pos_eq_smul`: over `ℂ`, two positive definite invariant
+  forms on an irreducible admissible representation differ by a positive scalar.
 
 ## References
 
@@ -96,5 +111,74 @@ theorem exists_forall_apply_eq [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B)
         mem_stabilizer.1 (huK hg)]
     rw [mem_stabilizer, map_sub, hBu, mem_stabilizer.1 (hl hg)]
   · exact sub_eq_zero.2 (LinearMap.congr_fun hu ⟨v, mem_invariants_comp_subtype_iff.2 hv⟩)
+
+/-- **Invariant sesquilinear forms on an irreducible admissible representation are unique up to a
+scalar**, over an algebraically closed field and for a group with a compact open subgroup of
+pro-order invertible in the field: if `B` is a nonzero invariant form, then every invariant form `H`
+is a multiple of `B`. -/
+theorem exists_eq_smul [IsAlgClosed k] [ρ.IsIrreducible] [IsAdmissible ρ]
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧ TauCeti.HasUnitProOrder k U)
+    (hB : IsInvariantSesqForm ρ B) (hB0 : B ≠ 0) {H : V →ₗ⋆[k] V →ₗ[k] k}
+    (hH : IsInvariantSesqForm ρ H) : ∃ c : k, H = c • B := by
+  obtain ⟨hl, hr⟩ := hB.nondegenerate hB0
+  obtain ⟨U, hU, hUk⟩ := hG
+  have hinj : Function.Injective B :=
+    LinearMap.ker_eq_bot.1 (LinearMap.separatingLeft_iff_ker_eq_bot.1 hl)
+  -- Each linear form `H x` is the pairing `B v` with some `v`.
+  have hrange (x : V) : H x ∈ LinearMap.range B := by
+    -- Both `H x` and the pairings with vectors fixed by `J` are determined by their values on the
+    -- finite-dimensional space `F` of vectors fixed by `J`.
+    obtain ⟨J, hJ, hJk, hJx⟩ := exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors ρ hU
+      hUk (IsSmooth.mem_smoothVectors x)
+    have : CompactSpace J.toSubgroup := isCompact_iff_compactSpace.1 hJ
+    have := IsAdmissible.finite_invariants (ρ := ρ) J hJ
+    let σ : Representation k J.toSubgroup V := ρ.comp J.toSubgroup.subtype
+    have : IsSmooth σ := IsSmooth.comp continuous_subtypeVal
+    let e := σ.smoothAverage hJk
+    let F := invariants σ
+    have hBe (y z : V) : B y (e z) = B (e y) z :=
+      σ.isSelfAdjoint_smoothAverage hJk B (fun j y z ↦ hB.apply j y z) z y
+    have heF (z : V) (hz : z ∈ F) : e z = z := σ.smoothAverage_apply_of_mem_invariants hJk hz
+    have hD : (B.domRestrict₁₂ F F).SeparatingRight := fun u hu ↦ Subtype.ext <| hr u fun y ↦ by
+      rw [← heF u u.property, hBe]
+      exact hu ⟨e y, σ.smoothAverage_apply_mem_invariants hJk y⟩
+    obtain ⟨v, hv⟩ := hD.surjective (H x ∘ₗ F.subtype)
+    refine ⟨v, LinearMap.ext fun w ↦ ?_⟩
+    rw [← heF v v.property, ← hBe]
+    refine (LinearMap.congr_fun hv ⟨e w, σ.smoothAverage_apply_mem_invariants hJk w⟩).trans
+      (σ.map_smoothAverage_of_forall_apply_eq hJk (H x) fun j ↦ ?_)
+    exact (congrArg (H · (ρ j w)) (hJx j j.property)).symm.trans (hH.apply j x w)
+  let T : V →ₗ[k] V :=
+    (LinearEquiv.ofInjective B hinj).symm.toLinearMap.comp
+      (H.codRestrict (LinearMap.range B) hrange)
+  have hT (x : V) : B (T x) = H x :=
+    congrArg Subtype.val ((LinearEquiv.ofInjective B hinj).apply_symm_apply ⟨H x, hrange x⟩)
+  obtain ⟨c, hc⟩ := (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible ⟨U, hU⟩).2
+    (T.intertwiningMap_of_isIntertwiningMap ρ ρ fun g x ↦ hinj (LinearMap.ext fun y ↦ by
+      rw [hT, hH.apply_left, hB.apply_left, hT]))
+  refine ⟨starRingEnd k c, LinearMap.ext₂ fun x y ↦ ?_⟩
+  have hx : T x = c • x := by
+    simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hc x).symm
+  rw [← hT, hx, LinearMap.map_smulₛₗ₂, LinearMap.smul_apply, LinearMap.smul_apply]
+
+omit [Field k] [StarRing k] [Module k V] in
+/-- **Positive definite invariant forms on an irreducible admissible complex representation are
+unique up to a positive scalar**, for a group with a compact open subgroup. -/
+theorem exists_pos_eq_smul [Module ℂ V] {ρ : Representation ℂ G V} [ρ.IsIrreducible]
+    [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    {B H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ} [B.IsPosDef] [H.IsPosDef] (hB : IsInvariantSesqForm ρ B)
+    (hH : IsInvariantSesqForm ρ H) : ∃ c : ℝ, 0 < c ∧ H = (c : ℂ) • B := by
+  open scoped ComplexOrder in
+  have := IsIrreducible.nontrivial (ρ := ρ) inferInstance
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  obtain ⟨U, hU⟩ := hG
+  have := isCompact_iff_compactSpace.1 hU
+  have : SeparatelyContinuousMul U := U.toSubgroup.toSubmonoid.separatelyContinuousMul
+  obtain ⟨c, rfl⟩ := hB.exists_eq_smul ⟨U, hU, TauCeti.hasUnitProOrder_of_algebra ℚ⟩
+    (LinearMap.IsPosDef.ne_zero B) hH
+  obtain ⟨c, hc, rfl⟩ := RCLike.pos_iff_exists_ofReal.1 <| pos_of_mul_pos_left
+    (LinearMap.IsPosDef.apply_self_pos (P := c • B) hx)
+    (LinearMap.IsPosDef.apply_self_pos (P := B) hx).le
+  exact ⟨c, hc, rfl⟩
 
 end Representation.IsInvariantSesqForm
