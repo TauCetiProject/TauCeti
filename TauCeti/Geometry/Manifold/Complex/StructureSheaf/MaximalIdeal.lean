@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Coordinate
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Analytic.Hadamard
-import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 
 /-!
 # Local coordinates generate the maximal ideal of a holomorphic stalk
@@ -176,24 +175,22 @@ theorem exists_eq_sum_holomorphicLinearCoordinateGerm_mul [Fintype ι] (hx : x �
   -- The coefficient `G (e y) (b i)` has a holomorphic germ `q i` at `x`.
   have hq (i : ι) : ∃ q : (holomorphicStructureSheaf 𝓘(ℂ, E) X).presheaf.stalk x,
       toFilterGerm 𝓘(ℂ, E) X x (𝓝 x) le_rfl q = (fun y ↦ G (e y) (b i) : X → ℂ) := by
-    have hGb : AnalyticAt ℂ (fun v ↦ G v (b i)) (e x) := by
-      simpa [Function.comp_def] using
-        ((ContinuousLinearMap.apply ℂ ℂ (b i)).analyticAt _).comp hG
-    simpa [Function.comp_def] using
-      exists_toFilterGerm_nhds_eq_comp_extend he hx (by simpa using hGb)
+    have hex : e.extend 𝓘(ℂ, E) x = e x := by simp
+    have hGb : AnalyticAt ℂ (fun v ↦ G v (b i)) (e.extend 𝓘(ℂ, E) x) := by
+      rw [hex]
+      exact ((ContinuousLinearMap.apply ℂ ℂ (b i)).analyticAt _).comp hG
+    simpa [Function.comp_def] using exists_toFilterGerm_nhds_eq_comp_extend he hx hGb
   choose q hq using hq
   refine ⟨q, toFilterGerm_nhds_injective x ?_, fun i ↦ ?_⟩
   · -- Near `x`, Hadamard's identity expands in the basis `b`.
-    have hev : φ =ᶠ[𝓝 x] ∑ i, (fun y ↦ b.coord i (e y - e x)) * fun y ↦ G (e y) (b i) := by
-      filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hGeq]
-        with y hy hyG
-      simp only [Function.comp_apply, e.left_inv hy, e.left_inv hx, hφx, sub_zero] at hyG
-      rw [hyG]
-      conv_lhs => rw [← b.sum_repr (e y - e x)]
-      simp [map_sum, mul_comm]
-    simp only [map_sum, map_mul, toFilterGerm_holomorphicLinearCoordinateGerm, hq, hφ,
-      Germ.coe_eq.2 hev, LinearMap.coe_toContinuousLinearMap', ← Germ.coe_mul]
-    exact map_sum (Germ.coeRingHom (𝓝 x)) _ _
+    rw [hφ, toFilterGerm_sum_mul le_rfl
+      (fun i ↦ toFilterGerm_holomorphicLinearCoordinateGerm e he x _ hx le_rfl) hq, Germ.coe_eq]
+    filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hGeq]
+      with y hy hyG
+    simp only [Function.comp_apply, e.left_inv hy, e.left_inv hx, hφx, sub_zero] at hyG
+    rw [hyG]
+    conv_lhs => rw [← b.sum_repr (e y - e x)]
+    simp [map_sum, mul_comm]
   · rw [eval_eq_of_toFilterGerm_eq (hq i), hGx]
 
 /-! ### The maximal ideal and its square -/

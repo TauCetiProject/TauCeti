@@ -163,10 +163,11 @@ theorem toFilterGerm_evalVertical_sum_monomial {x₀ : E} {w₀ : ℂ} {d : ℕ}
     toFilterGerm 𝓘(ℂ, E × ℂ) (E × ℂ) (x₀, w₀) (𝓝 (x₀, w₀)) le_rfl
         (evalVertical x₀ w₀ (∑ i : Fin d, Polynomial.monomial (i : ℕ) (c i))) =
       (fun p : E × ℂ ↦ ∑ i : Fin d, C i p.1 * (p.2 - w₀) ^ (i : ℕ)) := by
-  simp only [map_sum, evalVertical_monomial, map_mul, map_pow, toFilterGerm_stalkPrecomp, hC,
-    toFilterGerm_germOfContMDiff, Germ.coe_compTendsto, ← Germ.coe_pow, ← Germ.coe_mul]
-  exact (map_sum (Germ.coeAddHom (M := ℂ) (𝓝 (x₀, w₀))) _ Finset.univ).symm.trans
-    (congrArg _ (funext fun _ ↦ by simp [Function.comp_apply]))
+  rw [map_sum]
+  simp only [evalVertical_monomial]
+  exact toFilterGerm_sum_mul le_rfl
+    (fun i ↦ by rw [toFilterGerm_stalkPrecomp, hC, Germ.coe_compTendsto, Function.comp_def])
+    fun i ↦ by rw [map_pow, toFilterGerm_germOfContMDiff, ← Germ.coe_pow, Pi.pow_def]
 
 /-- If `C i` represents `c i` near `x₀`, then `(x, w) ↦ (monicOfCoeff (C · x)).eval (w - w₀)`
 represents `evalVertical x₀ w₀ (monicOfCoeff c)` near `(x₀, w₀)`. -/
