@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Cumulant
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Cumulant.Basic
 
 /-!
 # The recursion for cumulants

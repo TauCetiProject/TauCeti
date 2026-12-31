@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.Analysis.Fourier.Stieltjes
+public import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Cumulant.Recursion
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Hermite.FourierStieltjes
@@ -36,10 +37,11 @@ obtained from `-r_r` by replacing each `Xᵏ` with `Heₖ₋₁`, so that `p_r �
 This file develops the algebra of these polynomials, over a field, and the properties of the
 approximation that a smoothing inequality needs: its limits at `±∞`, its derivative, and the
 integrability, total mass and Fourier–Stieltjes transform of the derivative. The sequence `κ` is
-arbitrary; for a law `P` on `ℝ` it is `cumulantSeq fun k ↦ ∫ x, x ^ k ∂P`.
+arbitrary. For a law `P` on `ℝ` we take `κ = cumulant P`.
 
 ## Main definitions
 
+* `TauCeti.cumulant P`: the cumulant sequence of the moments of `P`.
 * `TauCeti.edgeworthCharPoly κ r`: the polynomial `r_r`, by its recursion.
 * `TauCeti.edgeworthPoly κ r`: the Edgeworth polynomial `p_r`.
 * `TauCeti.edgeworthApproximation p j n`: the function `Φ + φ ∑_{r=1}^j n^(-r/2) p_r` for any
@@ -63,7 +65,8 @@ arbitrary; for a law `P` on `ℝ` it is `cumulantSeq fun k ↦ ∫ x, x ^ k ∂P
   `TauCeti.edgeworthPoly_two`: the first two polynomials of each family.
 * `TauCeti.derivative_edgeworthPoly_sub_X_mul`: `p_r' - X p_r = ∑ₖ cₖ Heₖ` for `r_r = ∑ₖ cₖ Xᵏ`
   and `r ≠ 0`. This is the polynomial factor of `(p_r φ)'`.
-* `TauCeti.fourierStieltjes_edgeworthPoly`: the transform of `(p_r φ)'` is `r_r(i t) exp (-t²/2)`.
+* `TauCeti.fourierStieltjes_edgeworthPoly`: for `r ≠ 0`, the transform of `(p_r φ)'` is
+  `r_r(i t) exp (-t²/2)`.
 * `TauCeti.hasDerivAt_edgeworthApproximation`, `TauCeti.tendsto_edgeworthApproximation_atBot`,
   `TauCeti.tendsto_edgeworthApproximation_atTop`: the derivative of the approximation, and its
   limits `0` and `1`.
@@ -79,6 +82,8 @@ The Edgeworth approximation need not be a distribution function, as its density 
   and (2.13)–(2.16), pp. 44–45.
 * R. N. Bhattacharya and R. Ranga Rao, *Normal Approximation and Asymptotic Expansions*,
   Wiley, 1976, §7.
+* [lean-CKSD](https://github.com/bjbraams/lean-CKSD), `CKSD/Asymptotics/Statistics.lean`,
+  previously formalized the definition of `edgeworthApproximation`. The proofs here are independent.
 -/
 
 public section
@@ -89,6 +94,29 @@ open Filter Finset MeasureTheory Polynomial ProbabilityTheory
 open scoped Nat Topology
 
 namespace TauCeti
+
+/-! ### Cumulants of a real law -/
+
+/-- The cumulants of a law on `ℝ`, computed from its raw moments. For a probability law with
+finite moment of order `k`, the entries through order `k` are its usual cumulants. Higher entries
+may use the value zero assigned to nonintegrable moments. -/
+def cumulant (P : Measure ℝ) : ℕ → ℝ :=
+  cumulantSeq fun k ↦ ∫ x, x ^ k ∂P
+
+/-- Express the cumulants of a law in terms of its moment sequence. -/
+theorem cumulant_def (P : Measure ℝ) :
+    cumulant P = cumulantSeq (fun k ↦ ∫ x, x ^ k ∂P) := by rfl
+
+/-- The zeroth cumulant is zero by convention. -/
+@[simp]
+theorem cumulant_zero (P : Measure ℝ) : cumulant P 0 = 0 :=
+  cumulantSeq_zero _
+
+/-- Compute the next cumulant from the moments and the preceding cumulants. -/
+theorem cumulant_succ (P : Measure ℝ) (n : ℕ) :
+    cumulant P (n + 1) = (∫ x, x ^ (n + 1) ∂P) -
+      ∑ k ∈ range n, (n.choose k : ℝ) * cumulant P (k + 1) * ∫ x, x ^ (n - k) ∂P :=
+  cumulantSeq_succ (fun k ↦ ∫ x, x ^ k ∂P) n
 
 section Field
 
@@ -132,22 +160,23 @@ theorem mk_edgeworthCharPoly [CharZero K] (κ : ℕ → K) :
   have hode : PowerSeries.derivative (PowerSeries.mk (edgeworthCharPoly κ)) =
       a * PowerSeries.mk (edgeworthCharPoly κ) := by
     ext1 n
-    have hn : (C (n + 1 : K) : K[X]) = n + 1 := by simp
-    rw [PowerSeries.coeff_derivative, PowerSeries.coeff_mk, PowerSeries.coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, edgeworthCharPoly_succ, mul_comm, ← hn,
-      ← mul_assoc, ← C_mul, mul_inv_cancel₀ n.cast_add_one_ne_zero, C_1, one_mul]
-    simp only [ha, PowerSeries.coeff_mk]
+    have cancel : C ((n + 1 : K)⁻¹) * (n + 1 : K[X]) = 1 := by
+      simpa using congrArg (C : K →+* K[X]) (inv_mul_cancel₀ (n.cast_add_one_ne_zero (R := K)))
+    simp only [PowerSeries.coeff_derivative, PowerSeries.coeff_mul,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, ha, PowerSeries.coeff_mk,
+      edgeworthCharPoly_succ κ n]
+    rw [mul_right_comm, cancel, one_mul]
   have h := (PowerSeries.derivative_eq_mul_iff (c := 1)).1 ⟨hode, by simp⟩
   rw [map_one, one_mul] at h
   rw [h]
   congr 1
+  symm
+  apply PowerSeries.eq_primitive_iff.mpr
+  refine ⟨?_, by simp⟩
   ext1 k
-  rcases k with _ | k
-  · simp
-  have hk : (C (k + 1 : K) : K[X]) = (k + 1 : ℕ) := by simp
-  rw [PowerSeries.coeff_succ_primitive, PowerSeries.coeff_mk, PowerSeries.coeff_mk,
-    ite_eq_right k.succ_ne_zero, inv_smul_eq_iff₀ (by positivity), ← Nat.cast_add_one (R := ℚ),
-    Nat.cast_smul_eq_nsmul, nsmul_eq_mul, ← hk, mul_div_assoc, C_mul, mul_assoc]
+  simp only [PowerSeries.coeff_derivative, ha, PowerSeries.coeff_mk,
+    Nat.succ_ne_zero, ↓reduceIte, mul_div_assoc, C_mul, C_add, map_natCast, C_1]
+  ac_rfl
 
 /-- Only the powers `X^(r + 2m)` with `m ≤ r` occur in `r_r`. -/
 theorem exists_eq_add_two_mul_of_coeff_edgeworthCharPoly_ne_zero {κ : ℕ → K} {r k : ℕ}
@@ -166,6 +195,7 @@ theorem exists_eq_add_two_mul_of_coeff_edgeworthCharPoly_ne_zero {κ : ℕ → K
     exact ⟨m + 1, by omega, by omega⟩
 
 /-- For `r ≠ 0` the polynomial `r_r` has no constant term. -/
+@[simp]
 theorem coeff_zero_edgeworthCharPoly (κ : ℕ → K) {r : ℕ} (hr : r ≠ 0) :
     (edgeworthCharPoly κ r).coeff 0 = 0 := by
   by_contra h
@@ -434,6 +464,7 @@ theorem integrable_pow_mul_edgeworthDensity (p : ℕ → ℝ[X]) (j n m : ℕ) :
     eval_C, mul_assoc]
 
 /-- The Edgeworth density has total mass `1`. -/
+@[simp]
 theorem integral_edgeworthDensity (p : ℕ → ℝ[X]) (j n : ℕ) :
     ∫ x, edgeworthDensity p j n x = 1 := by
   rw [integral_of_hasDerivAt_of_tendsto (hasDerivAt_edgeworthApproximation p j n)
