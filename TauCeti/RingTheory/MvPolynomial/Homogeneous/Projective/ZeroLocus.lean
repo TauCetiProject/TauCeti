@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Ideal
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.Nullstellensatz
 
 /-!
@@ -35,8 +35,6 @@ ideal: `X i ^ r` does not vanish at a vector with `i`-th coordinate nonzero.
 
 ## Main statements
 
-* `Ideal.IsHomogeneous.aeval_smul_eq_zero`: the zeros of a homogeneous ideal in any commutative
-  algebra are stable under scaling.
 * `Ideal.IsHomogeneous.smul_mem_zeroLocus`: the common zeros of a homogeneous ideal form a cone.
 * `TauCeti.mem_projectiveZeroLocus_iff`: the defining condition.
 * `TauCeti.projectiveZeroLocus_span_range_eq_complexProjectiveZeroLocus`: over `ℂ`, the zero set
@@ -63,17 +61,6 @@ open scoped LinearAlgebra.Projectivization
 namespace Ideal.IsHomogeneous
 
 attribute [local instance] MvPolynomial.gradedAlgebra
-
-/-- If every member of a homogeneous ideal vanishes at a tuple `v` of elements of an algebra, every
-member vanishes at each multiple of `v`. -/
-theorem aeval_smul_eq_zero {σ R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
-    {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
-    {v : σ → A} (hv : ∀ f ∈ I, aeval v f = 0) (c : A) {f : MvPolynomial σ R} (hf : f ∈ I) :
-    aeval (c • v) f = 0 := by
-  rw [← sum_homogeneousComponent f, map_sum]
-  refine Finset.sum_eq_zero fun d _ ↦ ?_
-  rw [(homogeneousComponent_isHomogeneous d f).aeval_smul_of_algebra,
-    hv _ (homogeneousComponent_mem_of_mem hI hf d), smul_zero]
 
 /-- The common zeros of a homogeneous ideal, with coordinates in any field extension, form a
 cone: they are stable under scaling. -/

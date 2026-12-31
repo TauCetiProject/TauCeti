@@ -8,18 +8,19 @@ module
 public import TauCeti.LinearAlgebra.Projectivization.ChartIndex
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.ZeroLocus
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
-import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Localization.Away.Quotient
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Ideal
 
 /-!
 # Multiplicities at projective points
 
 Let `k` be a field and `I` an ideal of `k[x_0, …, x_n]`. The multiplicity for `I` of a point `p` of
-projective `n`-space, `TauCeti.projectivePointMultiplicity I p`, is the multiplicity
+projective `n`-space, `Ideal.projectivePointMultiplicity I p`, is the multiplicity
 `MvPolynomial.pointMultiplicity` of the coordinates of `p` in a standard affine chart `x_i = 1`, for
 the dehomogenization of `I`. The definition takes the first chart that contains `p`,
 `Projectivization.chartIndex p`.
 
-For a homogeneous ideal every chart gives the same value, and one may also use the chart `ℓ = 1` of
+For a homogeneous ideal every chart containing `p` gives the same value. One may use `ℓ = 1` for
 any linear form `ℓ` that does not vanish at the point, keeping all the variables and adding the
 equation `ℓ - 1` to the ideal. The two descriptions agree because the open set `x_i ≠ 0` of the
 chart `ℓ = 1` is isomorphic to the open set `ℓ ≠ 0` of the chart `x_i = 1`, by `x ↦ x / x_i` and
@@ -27,21 +28,22 @@ chart `ℓ = 1` is isomorphic to the open set `ℓ ≠ 0` of the chart `x_i = 1`
 
 ## Main definitions
 
-* `TauCeti.projectivePointMultiplicity I p`: the multiplicity of a projective point.
+* `Ideal.projectivePointMultiplicity I p`: the multiplicity of a projective point.
 
 ## Main statements
 
-* `TauCeti.pointMultiplicity_map_dehomogenize_eq_sup_span`: for a homogeneous ideal, the charts
-  `x_i = 1` and `ℓ = 1` give the same multiplicity.
-* `TauCeti.projectivePointMultiplicity_eq`: for a homogeneous ideal, the multiplicity may be
-  computed in any standard chart that contains the point.
-* `TauCeti.projectivePointMultiplicity_eq_pointMultiplicity_sup_span`: for a homogeneous ideal, it
-  may be computed in the chart of any linear form that does not vanish at the point.
-* `TauCeti.projectivePointMultiplicity_eq_zero_of_notMem`: for a homogeneous ideal, it is `0`
-  outside the projective zero set.
-* `TauCeti.projectivePointMultiplicity_top`, `TauCeti.projectivePointMultiplicity_bot`: it is `0`
-  for the unit ideal and, if `n ≠ 0`, for the zero ideal, whose local rings are
-  infinite-dimensional.
+* `Ideal.IsHomogeneous.pointMultiplicity_map_dehomogenize_eq_sup_span`: for a homogeneous ideal,
+  the charts `x_i = 1` and `ℓ = 1` give the same multiplicity at any point in both charts.
+* `Ideal.IsHomogeneous.projectivePointMultiplicity_eq`: for a homogeneous ideal, the multiplicity
+  may be computed in any standard chart that contains the point.
+* `Ideal.IsHomogeneous.projectivePointMultiplicity_eq_pointMultiplicity_sup_span`: for a
+  homogeneous ideal, it may be computed in the chart of any linear form that does not vanish at
+  the point.
+* `Ideal.IsHomogeneous.projectivePointMultiplicity_eq_zero_of_notMem`: for a homogeneous ideal, it
+  is `0` outside the projective zero set.
+* `Projectivization.projectivePointMultiplicity_top`,
+  `Projectivization.projectivePointMultiplicity_bot`: it is `0` for the unit ideal and, if
+  `n ≠ 0`, for the zero ideal, whose local rings are infinite-dimensional.
 
 ## References
 
@@ -57,7 +59,7 @@ public section
 open MvPolynomial
 open scoped LinearAlgebra.Projectivization
 
-namespace TauCeti
+open TauCeti
 
 variable {k : Type*} [Field k] {n : ℕ}
 
@@ -69,20 +71,6 @@ variable {I : Ideal (MvPolynomial (Fin (n + 1)) k)}
   (hI : I.IsHomogeneous (homogeneousSubmodule (Fin (n + 1)) k))
   {A : Type*} [CommRing A] [Algebra k A] (ψ : MvPolynomial (Fin (n + 1)) k →ₐ[k] A)
   (hψ : ∀ f ∈ I, ψ f = 0)
-
-include hI hψ in
-/-- If `ψ` kills a homogeneous ideal, so does the evaluation at every multiple of the images of the
-variables. -/
-private theorem aeval_smul_comp_X_eq_zero (c : A) {f : MvPolynomial (Fin (n + 1)) k}
-    (hf : f ∈ I) : aeval (c • fun j ↦ ψ (X j)) f = 0 :=
-  hI.aeval_smul_eq_zero (fun g hg ↦ (AlgHom.congr_fun (aeval_unique ψ) g).symm.trans (hψ g hg)) c hf
-
-/-- The value of a linear form at a multiple of the images of the variables under `ψ`. -/
-private theorem aeval_smul_comp_X_of_isHomogeneous_one (c : A)
-    {ℓ : MvPolynomial (Fin (n + 1)) k} (hℓ : ℓ.IsHomogeneous 1) :
-    aeval (c • fun j ↦ ψ (X j)) ℓ = c * ψ ℓ := by
-  rw [hℓ.aeval_smul_of_algebra, pow_one, smul_eq_mul]
-  exact congrArg _ (AlgHom.congr_fun (aeval_unique ψ) ℓ).symm
 
 variable (I) in
 /-- The ring of the open set `x_i ≠ 0` of the zero set of `I` in the chart `ℓ = 1`. -/
@@ -139,21 +127,12 @@ private theorem toStandardChart_eq_zero {f : MvPolynomial (Fin (n + 1)) k} (hf :
 private theorem toStandardChart_X_self : toStandardChart I ℓ i (X i) = 1 := by
   rw [toStandardChart_apply, dehomogenize_X, Fin.insertNth_apply_same, map_one, map_one]
 
-include hI hψ in
-private theorem sup_span_le_ker_aeval (hℓ : ℓ.IsHomogeneous 1) {w : A} (hw : ψ ℓ * w = 1) :
-    I ⊔ Ideal.span {ℓ - 1} ≤ RingHom.ker (aeval (R := k) (w • fun j ↦ ψ (X j)) :
-      MvPolynomial (Fin (n + 1)) k →+* A) := by
-  refine sup_le (fun g hg ↦ aeval_smul_comp_X_eq_zero hI ψ hψ w hg) ?_
-  rw [Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.coe_coe, map_sub, map_one,
-    aeval_smul_comp_X_of_isHomogeneous_one ψ w hℓ, mul_comm, hw, sub_self]
-
 /-- The map `x ↦ ψ(x) / ψ(ℓ)` on the chart `ℓ = 1`. -/
 private noncomputable def linearChartLift (hℓ : ℓ.IsHomogeneous 1) {w : A} (hw : ψ ℓ * w = 1)
     (hi : ψ (X i) = 1) : LinearChart I ℓ i →ₐ[k] A :=
-  IsLocalization.Away.liftAlgHom (Ideal.Quotient.mk (I ⊔ Ideal.span {ℓ - 1}) (X i))
-    (f := Ideal.Quotient.liftₐEquiv k (I ⊔ Ideal.span {ℓ - 1}) ⟨aeval (w • fun j ↦ ψ (X j)),
-      sup_span_le_ker_aeval hI ψ hψ hℓ hw⟩)
-    (by simpa [hi] using IsUnit.of_mul_eq_one_right _ hw)
+  (IsLocalization.Away.quotientAlgHomEquiv (I ⊔ Ideal.span {ℓ - 1}) (X i)).symm
+    ⟨aeval (w • fun j ↦ ψ (X j)), hI.sup_span_le_ker_aeval ψ hψ hℓ hw,
+      by simpa [hi] using IsUnit.of_mul_eq_one_right _ hw⟩
 
 private theorem linearChartLift_toLinearChart (hℓ : ℓ.IsHomogeneous 1) {w : A}
     (hw : ψ ℓ * w = 1) (hi : ψ (X i) = 1) (f : MvPolynomial (Fin (n + 1)) k) :
@@ -166,25 +145,14 @@ private theorem aeval_comp_X_dehomogenize {z : A} (hz : ψ (X i) * z = 1)
       aeval (z • fun j ↦ ψ (X j)) f :=
   aeval_mul_dehomogenize i f (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)
 
-include hI hψ in
-private theorem map_dehomogenize_le_ker_aeval {z : A} (hz : ψ (X i) * z = 1) :
-    I.map (RingHomClass.toRingHom (dehomogenize (R := k) i)) ≤
-      RingHom.ker (aeval (R := k) (fun j ↦ z * ψ (X (i.succAbove j))) :
-        MvPolynomial (Fin n) k →+* A) :=
-  Ideal.map_le_iff_le_comap.mpr fun _ hg ↦ RingHom.mem_ker.mpr
-    ((aeval_comp_X_dehomogenize ψ hz _).trans (aeval_smul_comp_X_eq_zero hI ψ hψ z hg))
-
 /-- The map `x ↦ ψ(x) / ψ(x_i)` on the standard chart `x_i = 1`. -/
 private noncomputable def standardChartLift (hℓ : ℓ.IsHomogeneous 1) {z : A}
     (hz : ψ (X i) * z = 1) (hψℓ : ψ ℓ = 1) : StandardChart I ℓ i →ₐ[k] A :=
-  IsLocalization.Away.liftAlgHom (Ideal.Quotient.mk
-      (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i))) (dehomogenize i ℓ))
-    (f := Ideal.Quotient.liftₐEquiv k (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i)))
-      ⟨aeval fun j ↦ z * ψ (X (i.succAbove j)),
-        map_dehomogenize_le_ker_aeval hI ψ hψ hz⟩)
-    (by
+  (IsLocalization.Away.quotientAlgHomEquiv
+    (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i))) (dehomogenize i ℓ)).symm
+    ⟨aeval fun j ↦ z * ψ (X (i.succAbove j)), hI.map_dehomogenize_le_ker_aeval ψ hψ hz, by
       simpa [-aeval_dehomogenize, aeval_comp_X_dehomogenize ψ hz,
-        aeval_smul_comp_X_of_isHomogeneous_one ψ z hℓ, hψℓ] using IsUnit.of_mul_eq_one_right _ hz)
+        hℓ.aeval_smul_comp_X, hψℓ] using IsUnit.of_mul_eq_one_right _ hz⟩
 
 private theorem standardChartLift_toStandardChart (hℓ : ℓ.IsHomogeneous 1) {z : A}
     (hz : ψ (X i) * z = 1) (hψℓ : ψ ℓ = 1) (f : MvPolynomial (Fin (n + 1)) k) :
@@ -233,30 +201,27 @@ private theorem exists_chartEquiv (hℓ : ℓ.IsHomogeneous 1) :
     simp [G, standardChartLift_toStandardChart]
   -- The scaling factors are inverse to each other: apply `F` to `x_i z = 1` and `G` to `ℓ w = 1`.
   have hFz : F z * w = 1 := by
-    have h := congrArg F hz
-    rwa [map_mul, map_one, hF, toStandardChart_X_self, mul_one, mul_comm] at h
+    rw [mul_comm]
+    simpa only [map_mul, map_one, hF, toStandardChart_X_self, mul_one] using congrArg F hz
   have hGw : G w * z = 1 := by
-    have h := congrArg G hw
-    rwa [map_mul, map_one, standardChartLift_toStandardChart,
-      aeval_smul_comp_X_of_isHomogeneous_one _ _ hℓ, toLinearChart_self, mul_one, mul_comm] at h
+    rw [mul_comm]
+    simpa only [map_mul, map_one, G, standardChartLift_toStandardChart, hℓ.aeval_smul_comp_X,
+      pow_one, toLinearChart_self, mul_one] using congrArg G hw
   refine ⟨AlgEquiv.ofAlgHom F G (standardChart_algHom_ext fun j ↦ ?_)
     (linearChart_algHom_ext fun j ↦ ?_), w, hw, hF⟩
-  · rw [AlgHom.comp_apply, hG, map_mul, hF, ← mul_assoc, hFz, one_mul, AlgHom.id_apply]
-  · rw [AlgHom.comp_apply, hF, map_mul, hG, ← mul_assoc, hGw, one_mul, AlgHom.id_apply]
+  · simp [hG, hF, ← mul_assoc, hFz]
+  · simp [hF, hG, ← mul_assoc, hGw]
 
 /-- Evaluation at a point of the standard chart `x_i = 1` that is a zero of `I` and not of `ℓ`. -/
 private theorem exists_standardChart_eval {a : Fin n → k} (ha : i.insertNth 1 a ∈ zeroLocus k I)
     (hℓa : eval (i.insertNth 1 a) ℓ ≠ 0) :
     ∃ ε : StandardChart I ℓ i →ₐ[k] k,
       ∀ f, ε (toStandardChart I ℓ i f) = eval (i.insertNth 1 a) f := by
-  let ε₀ := Ideal.Quotient.liftₐEquiv k
-    (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i)))
-    ⟨aeval a, mem_zeroLocus_map_dehomogenize_iff.mpr ha⟩
-  have hε₀ (f) : ε₀ (Ideal.Quotient.mk _ (dehomogenize i f)) = eval (i.insertNth 1 a) f := by
-    simp [ε₀, aeval_eq_eval]
-  refine ⟨IsLocalization.Away.liftAlgHom _ (f := ε₀) ((hε₀ ℓ).symm ▸ hℓa.isUnit), fun f ↦ ?_⟩
-  rw [toStandardChart_apply, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq]
-  exact hε₀ f
+  refine ⟨(IsLocalization.Away.quotientAlgHomEquiv
+    (I.map (RingHomClass.toRingHom (dehomogenize (R := k) i))) (dehomogenize i ℓ)).symm
+    ⟨aeval a, fun _ hf ↦ RingHom.mem_ker.mpr (mem_zeroLocus_map_dehomogenize_iff.mpr ha _ hf),
+      by simpa [aeval_eq_eval] using hℓa.isUnit⟩, fun f ↦ ?_⟩
+  simp [toStandardChart_apply, aeval_eq_eval]
 
 end Chart
 
@@ -264,7 +229,7 @@ end Chart
 a linear form, neither of them vanishing at `v`. The multiplicity for the dehomogenized ideal of the
 point of `v` in the standard chart `x_i = 1` equals the multiplicity for `I ⊔ Ideal.span {ℓ - 1}` of
 the multiple of `v` at which `ℓ` takes the value `1`. -/
-theorem pointMultiplicity_map_dehomogenize_eq_sup_span
+theorem Ideal.IsHomogeneous.pointMultiplicity_map_dehomogenize_eq_sup_span
     {I : Ideal (MvPolynomial (Fin (n + 1)) k)}
     (hI : I.IsHomogeneous (homogeneousSubmodule (Fin (n + 1)) k)) {v : Fin (n + 1) → k}
     {i : Fin (n + 1)} (hi : v i ≠ 0) {ℓ : MvPolynomial (Fin (n + 1)) k} (hℓ : ℓ.IsHomogeneous 1)
@@ -296,12 +261,15 @@ theorem pointMultiplicity_map_dehomogenize_eq_sup_span
     simp [hi, mul_assoc]
   · simpa [toStandardChart_apply, div_eq_inv_mul] using hε (X (i.succAbove j))
 
+namespace Ideal
+
 /-- The multiplicity of a point `p` of projective `n`-space for an ideal `I` of the polynomials in
 `n + 1` variables: the multiplicity `MvPolynomial.pointMultiplicity` of the coordinates of `p` in
 the first standard affine chart containing it, for the dehomogenization of `I` in this chart. For a
 homogeneous ideal every other chart containing `p` gives the same value
-(`TauCeti.projectivePointMultiplicity_eq`). As for `MvPolynomial.pointMultiplicity`, the value is
-`0` when the quotient of the local ring of the chart by the ideal is infinite-dimensional. -/
+(`Ideal.IsHomogeneous.projectivePointMultiplicity_eq`). As for `MvPolynomial.pointMultiplicity`,
+the value is `0` when the quotient of the local ring of the chart by the ideal is
+infinite-dimensional. -/
 noncomputable def projectivePointMultiplicity (I : Ideal (MvPolynomial (Fin (n + 1)) k))
     (p : ℙ k (Fin (n + 1) → k)) : ℕ :=
   pointMultiplicity (I.map (RingHomClass.toRingHom (dehomogenize (R := k) p.chartIndex)))
@@ -315,9 +283,13 @@ theorem projectivePointMultiplicity_def (I : Ideal (MvPolynomial (Fin (n + 1)) k
         (Projectivization.affineChart p.chartIndex p) :=
   (rfl)
 
+end Ideal
+
+open Ideal (projectivePointMultiplicity projectivePointMultiplicity_def)
+
 /-- Every point has multiplicity `0` for the unit ideal. -/
 @[simp]
-theorem projectivePointMultiplicity_top (p : ℙ k (Fin (n + 1) → k)) :
+theorem Projectivization.projectivePointMultiplicity_top (p : ℙ k (Fin (n + 1) → k)) :
     projectivePointMultiplicity (⊤ : Ideal (MvPolynomial (Fin (n + 1)) k)) p = 0 := by
   rw [projectivePointMultiplicity_def, Ideal.map_top]
   exact pointMultiplicity_eq_zero_of_notMem (by simp)
@@ -325,11 +297,11 @@ theorem projectivePointMultiplicity_top (p : ℙ k (Fin (n + 1) → k)) :
 /-- In positive dimension every point has multiplicity `0` for the zero ideal, whose local rings are
 infinite-dimensional. -/
 @[simp]
-theorem projectivePointMultiplicity_bot [NeZero n] (p : ℙ k (Fin (n + 1) → k)) :
+theorem Projectivization.projectivePointMultiplicity_bot [NeZero n] (p : ℙ k (Fin (n + 1) → k)) :
     projectivePointMultiplicity (⊥ : Ideal (MvPolynomial (Fin (n + 1)) k)) p = 0 := by
   rw [projectivePointMultiplicity_def, Ideal.map_bot, pointMultiplicity_bot]
 
-section Homogeneous
+namespace Ideal.IsHomogeneous
 
 variable {I : Ideal (MvPolynomial (Fin (n + 1)) k)}
   (hI : I.IsHomogeneous (homogeneousSubmodule (Fin (n + 1)) k))
@@ -371,6 +343,4 @@ theorem projectivePointMultiplicity_eq_zero_of_notMem {p : ℙ k (Fin (n + 1) �
     mk_mem_projectiveZeroLocus_iff hI]
   exact h
 
-end Homogeneous
-
-end TauCeti
+end Ideal.IsHomogeneous

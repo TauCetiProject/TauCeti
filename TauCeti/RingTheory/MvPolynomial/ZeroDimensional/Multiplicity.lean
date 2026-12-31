@@ -39,7 +39,7 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   preimage in `MvPolynomial σ K` is the ideal of `a`, the multiplicity of `a` is
   `Module.finrank K` of the localization of `A` at `P`.
 * `MvPolynomial.pointMultiplicity_eq_finrank_localization_of_isLocalization`: more generally, it may
-  be computed in any localization of `A`.
+  be computed in any localization of `A` admitting a prime over the point.
 * `MvPolynomial.pointMultiplicity_eq_of_algEquiv`: points that correspond under an isomorphism of
   localizations of two such quotients have the same multiplicity.
 * `MvPolynomial.pointMultiplicity_eq_zero_of_notMem`: the multiplicity of a point outside
@@ -180,12 +180,8 @@ theorem pointMultiplicity_eq_of_algEquiv {τ : Type*} {I : Ideal (MvPolynomial �
   rw [← funext ha, ← funext hb]
   refine (pointMultiplicity_eq_finrank_localization_of_isLocalization M P hP).trans
     (.trans ?_ (pointMultiplicity_eq_finrank_localization_of_isLocalization N Q hQ).symm)
-  have hPQ : P.primeCompl.map e = Q.primeCompl := by
-    ext x
-    obtain ⟨y, rfl⟩ := e.surjective x
-    simp [P, Q, Ideal.mem_primeCompl_iff]
-  exact (IsLocalization.algEquivOfAlgEquiv (Localization.AtPrime P) (Localization.AtPrime Q) e
-    hPQ).toLinearEquiv.finrank_eq
+  exact (Localization.localAlgEquiv P Q e
+    (AlgHom.comap_ker ε e.toAlgHom).symm).toLinearEquiv.finrank_eq
 
 /-- The multiplicity of `a` is positive exactly when `a` is a point of `I` and the quotient of
 the local ring at `a` defining it is finite-dimensional over `K`. -/

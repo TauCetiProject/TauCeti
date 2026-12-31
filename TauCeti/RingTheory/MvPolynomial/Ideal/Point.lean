@@ -53,7 +53,7 @@ theorem vanishingIdeal_singleton_eq_ker_eval {σ k : Type*} [Field k] (a : σ �
 be a point of `A` with values in a field `K`. The polynomials whose image under `π` lies in the
 kernel of `ρ` are those vanishing at the point with coordinates `ρ (π Xᵢ)`. -/
 theorem comap_ker_eq_vanishingIdeal_singleton {σ k K A : Type*} [Field k] [Field K] [Algebra k K]
-    [CommSemiring A] [Algebra k A] (π : MvPolynomial σ k →ₐ[k] A) (ρ : A →ₐ[k] K) :
+    [Semiring A] [Algebra k A] (π : MvPolynomial σ k →ₐ[k] A) (ρ : A →ₐ[k] K) :
     (RingHom.ker (ρ : A →+* K)).comap (π : MvPolynomial σ k →+* A) =
       vanishingIdeal k {fun i ↦ ρ (π (X i))} := by
   ext p
@@ -66,7 +66,7 @@ theorem comap_ker_eq_vanishingIdeal_singleton {σ k K A : Type*} [Field k] [Fiel
 be a point of `A` with values in a field `K`. The image under `π` of the vanishing ideal of the
 point with coordinates `ρ (π Xᵢ)` is the kernel of `ρ`. -/
 theorem map_vanishingIdeal_singleton_eq_ker {σ k K A : Type*} [Field k] [Field K] [Algebra k K]
-    [CommRing A] [Algebra k A] {π : MvPolynomial σ k →ₐ[k] A} (hπ : Function.Surjective π)
+    [Semiring A] [Algebra k A] {π : MvPolynomial σ k →ₐ[k] A} (hπ : Function.Surjective π)
     (ρ : A →ₐ[k] K) :
     (vanishingIdeal k {fun i ↦ ρ (π (X i))}).map (π : MvPolynomial σ k →+* A) =
       RingHom.ker (ρ : A →+* K) := by

@@ -158,6 +158,14 @@ theorem aeval_smul_of_algebra {σ R S A : Type*}
   simpa only [_root_.MvPolynomial.aeval_def, Algebra.smul_def, map_pow] using
     hp.eval₂_const_mul (algebraMap R A) g (algebraMap S A a)
 
+/-- Evaluating a form at scaled images of the variables scales its image under the algebra
+map by the corresponding power. -/
+theorem aeval_smul_comp_X {σ R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    {p : MvPolynomial σ R} {d : ℕ} (hp : p.IsHomogeneous d) (ψ : MvPolynomial σ R →ₐ[R] A)
+    (c : A) : MvPolynomial.aeval (c • fun j ↦ ψ (X j)) p = c ^ d * ψ p := by
+  rw [hp.aeval_smul_of_algebra, smul_eq_mul]
+  exact congrArg _ (AlgHom.congr_fun (aeval_unique ψ) p).symm
+
 /-- At the tuple `(C (g i) * X)` of a polynomial ring, a homogeneous polynomial of degree `n`
 takes the value `C (p(g)) * X ^ n`. -/
 theorem aeval_C_mul_X {σ R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]

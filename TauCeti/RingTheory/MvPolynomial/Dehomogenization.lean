@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.Nullstellensatz
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Ideal
 import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
@@ -282,6 +283,22 @@ theorem exists_eval_pderiv_ne_zero_iff_dehomogenize (i : Fin (n + 1))
   simpa only [not_forall] using not_congr
     (forall_eval_pderiv_eq_zero_iff_dehomogenize i hp a ha)
 
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+/-- Normalizing the images of the variables by the `i`-th coordinate gives a zero of the
+dehomogenized ideal whenever the original algebra map kills the homogeneous ideal. -/
+theorem _root_.Ideal.IsHomogeneous.map_dehomogenize_le_ker_aeval
+    {A : Type*} [CommSemiring A] [Algebra R A] {I : Ideal (MvPolynomial (Fin (n + 1)) R)}
+    (hI : I.IsHomogeneous (homogeneousSubmodule (Fin (n + 1)) R))
+    (ψ : MvPolynomial (Fin (n + 1)) R →ₐ[R] A) (hψ : ∀ f ∈ I, ψ f = 0)
+    {i : Fin (n + 1)} {z : A} (hz : ψ (X i) * z = 1) :
+    I.map (RingHomClass.toRingHom (dehomogenize (R := R) i)) ≤
+      RingHom.ker (aeval (R := R) (fun j ↦ z * ψ (X (i.succAbove j))) :
+        MvPolynomial (Fin n) R →+* A) :=
+  Ideal.map_le_iff_le_comap.mpr fun f hf ↦ RingHom.mem_ker.mpr
+    ((aeval_mul_dehomogenize i f (x := fun j ↦ ψ (X j)) ((mul_comm _ _).trans hz)).trans
+      (hI.aeval_smul_comp_X_eq_zero ψ hψ z hf))
+
 end CommSemiring
 
 section CommRing
@@ -353,7 +370,7 @@ theorem mem_zeroLocus_map_dehomogenize_iff {k K : Type*} [Field k] [Field K] [Al
   have hle : I.map (RingHomClass.toRingHom (dehomogenize (R := k) i)) ≤
       RingHom.ker (aeval (R := k) a : _ →+* K) :=
     Ideal.map_le_iff_le_comap.mpr fun g hg ↦ by simpa using h g hg
-  exact hle hf
+  exact RingHom.mem_ker.mp (hle hf)
 
 variable {k K : Type*} [Field k] [Field K] [Algebra k K] [IsAlgClosed K]
 

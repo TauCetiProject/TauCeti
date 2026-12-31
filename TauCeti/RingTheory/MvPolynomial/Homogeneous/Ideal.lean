@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Homogeneous ideals and the origin
@@ -26,7 +27,37 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace Ideal.IsHomogeneous
 
+/-- If every member of a homogeneous ideal vanishes at a tuple `v` of elements of an algebra, every
+member vanishes at each multiple of `v`. -/
+theorem aeval_smul_eq_zero {σ R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
+    {v : σ → A} (hv : ∀ f ∈ I, aeval v f = 0) (c : A) {f : MvPolynomial σ R} (hf : f ∈ I) :
+    aeval (c • v) f = 0 := by
+  rw [← sum_homogeneousComponent f, map_sum]
+  refine Finset.sum_eq_zero fun d _ ↦ ?_
+  rw [(homogeneousComponent_isHomogeneous d f).aeval_smul_of_algebra,
+    hv _ (homogeneousComponent_mem_of_mem hI hf d), smul_zero]
+
 variable {σ : Type*}
+
+/-- Scaling the images of the variables preserves vanishing on a homogeneous ideal. -/
+theorem aeval_smul_comp_X_eq_zero {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
+    (ψ : MvPolynomial σ R →ₐ[R] A) (hψ : ∀ f ∈ I, ψ f = 0) (c : A)
+    {f : MvPolynomial σ R} (hf : f ∈ I) : aeval (c • fun j ↦ ψ (X j)) f = 0 :=
+  hI.aeval_smul_eq_zero (fun g hg ↦ (AlgHom.congr_fun (aeval_unique ψ) g).symm.trans (hψ g hg)) c hf
+
+/-- Normalizing the images of the variables by a linear form kills both the homogeneous
+ideal and the equation setting that form to one. -/
+theorem sup_span_le_ker_aeval {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    {I : Ideal (MvPolynomial σ R)} (hI : I.IsHomogeneous (homogeneousSubmodule σ R))
+    (ψ : MvPolynomial σ R →ₐ[R] A) (hψ : ∀ f ∈ I, ψ f = 0)
+    {ℓ : MvPolynomial σ R} (hℓ : ℓ.IsHomogeneous 1) {w : A} (hw : ψ ℓ * w = 1) :
+    I ⊔ Ideal.span {ℓ - 1} ≤ RingHom.ker (aeval (R := R) (w • fun j ↦ ψ (X j)) :
+      MvPolynomial σ R →+* A) := by
+  refine sup_le (fun _ hg ↦ RingHom.mem_ker.mpr (hI.aeval_smul_comp_X_eq_zero ψ hψ w hg)) ?_
+  simp [RingHom.mem_ker, hℓ.aeval_smul_comp_X, mul_comm w, hw]
+
 
 /-- A proper homogeneous ideal over a semifield vanishes at the origin. -/
 theorem le_idealOfVars {k : Type*} [Semifield k] {I : Ideal (MvPolynomial σ k)}

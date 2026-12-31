@@ -44,12 +44,18 @@ the standard affine open `Projectivization.affineOpen i`. -/
 noncomputable def chartIndex (p : ℙ K (Fin n → K)) : Fin n :=
   Fin.find (fun i ↦ p ∈ affineOpen i) (exists_mem_affineOpen p)
 
+open scoped Classical in
+/-- The defining equation of `chartIndex` as a finite search. -/
+theorem chartIndex_def (p : ℙ K (Fin n → K)) :
+    p.chartIndex = Fin.find (fun i ↦ p ∈ affineOpen i) (exists_mem_affineOpen p) :=
+  (rfl)
+
 /-- The chart index of `p` is `i` exactly when `p` lies in the standard affine open of `i` and in
 none of those with smaller index. -/
 theorem chartIndex_eq_iff {p : ℙ K (Fin n → K)} {i : Fin n} :
     chartIndex p = i ↔ p ∈ affineOpen i ∧ ∀ j < i, p ∉ affineOpen j := by
   classical
-  rw [chartIndex, Fin.find_eq_iff]
+  rw [chartIndex_def, Fin.find_eq_iff]
 
 /-- A point lies in the standard affine open of its chart index. -/
 @[simp]
