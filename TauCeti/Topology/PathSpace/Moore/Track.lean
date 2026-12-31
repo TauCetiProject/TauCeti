@@ -9,13 +9,18 @@ public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Topology.PathSpace.Moore.Between.Basic
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 public import TauCeti.Topology.PathSpace.Moore.Truncate
+import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.PathSpace.Moore.Comparison.Trans
 
 /-!
 # Switching between homotopic maps along a Moore path
 
 Let `H` be a homotopy from `θ₀ : B → X` to `θ₁ : B → X`. The **track** of `H` at a point `b`
 (`ContinuousMap.Homotopy.mooreTrack`) is the path `t ↦ H (t, b)` from `θ₀ b` to `θ₁ b`, as a
-Moore path of length one; it depends continuously on `b`.
+Moore path of length one; it depends continuously on `b`. The reversed homotopy has the reversed
+tracks (`ContinuousMap.Homotopy.mooreTrack_symm`), and the tracks of two homotopies, one after the
+other, are the track of their concatenation, reparametrized from length one to length two
+(`ContinuousMap.Homotopy.mooreTrack_trans_mooreTrack`).
 
 A Moore path `γ` in `B` and a time `τ` give the Moore path in `X`
 
@@ -135,6 +140,12 @@ theorem mooreTrack_symm : H.symm.mooreTrack b = (H.mooreTrack b).symm := by
     simp [NNReal.coe_sub ht, ht']
   · have ht' : (1 : ℝ) ≤ t := by exact_mod_cast ht
     simp [tsub_eq_zero_of_le ht, ht']
+
+/-- The tracks of two homotopies, one after the other, are the track of their concatenation,
+reparametrized from length one to length two. -/
+theorem mooreTrack_trans_mooreTrack {θ₂ : C(B, X)} (K : θ₁.Homotopy θ₂) :
+    (H.mooreTrack b).trans (K.mooreTrack b) (by simp) = ((H.trans K).mooreTrack b).rescale 2 := by
+  simp only [mooreTrack_eq_toMoorePath, evalAt_trans, Path.transMoorePath_eq_rescale]
 
 /-- The tracks of a homotopy precomposed with a map `j` are the tracks at the images under `j`. -/
 @[simp]

@@ -60,6 +60,8 @@ measurable.
 * `MeasureTheory.StronglyMeasurable.integral_measure` — integrating a fixed strongly measurable
   function is strongly measurable in the measure, with the probability-measure specialization
   `MeasureTheory.StronglyMeasurable.integral_probabilityMeasure`.
+* `TauCeti.MeasureTheory.measurable_integral_mul_eval` — the array of the second moments
+  `∫ x, x i * x j ∂P` depends measurably on the law `P` of a random family;
 * `MeasureTheory.StronglyMeasurable.setIntegral_measure` — integrating a fixed strongly
   measurable function over a fixed measurable set is strongly measurable along a measurable family
   of measures.
@@ -246,6 +248,14 @@ theorem MeasureTheory.StronglyMeasurable.integral_probabilityMeasure {α E : Typ
     (hf : StronglyMeasurable f) :
     StronglyMeasurable fun P : ProbabilityMeasure α ↦ ∫ x, f x ∂(P : Measure α) :=
   hf.integral_measure.comp_measurable measurable_subtypeVal
+
+/-- The array of the second moments `∫ x, x i * x j ∂P` of a law `P` on `ι → 𝕜` is a measurable
+function of `P`. The index type `ι` is arbitrary. -/
+theorem TauCeti.MeasureTheory.measurable_integral_mul_eval {ι 𝕜 : Type*} [RCLike 𝕜] :
+    Measurable fun (P : ProbabilityMeasure (ι → 𝕜)) (p : ι × ι) ↦
+      ∫ x, x p.1 * x p.2 ∂(P : Measure (ι → 𝕜)) :=
+  Measurable.of_eval fun p ↦ (StronglyMeasurable.integral_probabilityMeasure
+    (by fun_prop : Measurable fun x : ι → 𝕜 ↦ x p.1 * x p.2).stronglyMeasurable).measurable
 
 /-- Integrating a fixed strongly measurable function over a fixed measurable set is strongly
 measurable along a measurable family of measures, such as a random measure. -/

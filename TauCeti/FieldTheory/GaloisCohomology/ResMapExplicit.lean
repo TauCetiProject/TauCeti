@@ -7,7 +7,9 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
+import TauCeti.FieldTheory.GaloisCohomology.RestrictedCoefficients
 import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
+import TauCeti.RepresentationTheory.Continuous.TopRep.Res
 import TauCeti.RepresentationTheory.Homological.ContCohomology.InnerConjugation
 
 /-!
@@ -81,46 +83,7 @@ theorem explicitMap1_eq_zero_of_resMap_eq_zero
     (hx : (_root_.ContinuousCohomology.resMap φ (𝟙 _) 1).hom (galRepOfModuleH1Equiv R K M x) = 0) :
     explicitMap1 (AbsoluteGaloisGroup K) M (AbsoluteGaloisGroup L) N ψ f
       continuous_of_discreteTopology hf x = 0 := by
-  let X : TopRep R (Field.absoluteGaloisGroup K) := galRepOfModule R K M
-  let e : M ≃+ X.V := galRepOfModuleEquiv R K M
-  -- `Y` is `M` with the action of `G_L` through `φ`. Its carrier is that of `X`, by the definition
-  -- of `TopRep.res`.
-  let Y : TopRep R (Field.absoluteGaloisGroup L) :=
-    TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) X
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology X.V)
-  let e' : M ≃+ Y.V := e
-  -- `G_L` acts on `Y` through `φ`. This holds by the definition of `TopRep.res`.
-  have hY (h : Field.absoluteGaloisGroup L) (y : Y.V) : Y.ρ h y = X.ρ (φ h) y := rfl
-  have hsmul (h : Field.absoluteGaloisGroup L) (m : M) :
-      h • e' m = e' (ψ (absoluteGaloisGroupRestrictEquiv L h) • m) := by
-    rw [TopRep.distribMulAction_smul, ← hφψ, hY]
-    exact (galRepOfModuleEquiv_smul R K M (φ h) m).symm
-  -- By `hY`, the action on `Y` is the composite of `φ` with the action on `X`.
-  have : ContinuousSMul (Field.absoluteGaloisGroup L) Y.V :=
-    ⟨(continuous_smul (M := Field.absoluteGaloisGroup K) (X := X.V)).comp
-      (φ.continuous.prodMap continuous_id)⟩
-  rw [galRepOfModuleH1Equiv_apply] at hx
-  have h0 := Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.injective <|
-    (X.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y φ (𝟙 _)
-      (AddMonoidHom.id X.V) (fun y ↦ TopRep.id_apply Y y) _).symm.trans <|
-        hx.trans (map_zero _).symm
-  -- Push the vanishing class forward along `f`.
-  have hq (g : AbsoluteGaloisGroup L) (y : Y.V) :
-      f (e'.symm ((absoluteGaloisGroupRestrictEquiv L).symm g • y)) = g • f (e'.symm y) := by
-    obtain ⟨m, rfl⟩ := e'.surjective y
-    rw [hsmul, ContinuousMulEquiv.apply_symm_apply, AddEquiv.symm_apply_apply,
-      AddEquiv.symm_apply_apply, hf]
-  have h1 := congrArg (explicitMap1 _ Y.V _ _
-    (absoluteGaloisGroupRestrictEquiv L).symm.toContinuousMonoidHom
-    (f.comp e'.symm.toAddMonoidHom) continuous_of_discreteTopology hq) h0
-  rw [map_zero] at h1
-  refine Eq.trans ?_ h1
-  refine DFunLike.congr_fun ((explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans
-    ((explicitMap1_comp ..).trans (congrArg (AddMonoidHom.comp _) (explicitMap1_comp ..)))) x
-  · refine ContinuousMonoidHom.ext fun g ↦ ?_
-    simp only [ContinuousMonoidHom.comp_toFun, ContinuousMulEquiv.coe_toContinuousMonoidHom,
-      hφψ, ContinuousMulEquiv.apply_symm_apply]
-  · exact AddMonoidHom.ext fun m ↦ (congrArg f (e.symm_apply_apply m)).symm
+  rw [← resH1CoeffMap_resMap R hφψ f hf, hx, map_zero]
 
 /-- **A class of degree one that restricts to zero dies on the explicit local model, along every
 embedding.** Let `L/K` be a field extension and `τ : Kˢ → Lˢ` any embedding over `K`. Let `x` be a
@@ -171,7 +134,7 @@ private theorem explicitMap2_id_eq_zero_of_resMap_eq_zero
   -- `Y` is `M` with the action of `G_L` through `φ`.
   let Y : TopRep R (Field.absoluteGaloisGroup L) :=
     TopRep.res (φ : Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) X
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology X.V)
+  have : DiscreteTopology Y.V := TopRep.discreteTopology_res _ X
   let q : X.V →+ W.V := e'.toAddMonoidHom.comp e.symm.toAddMonoidHom
   have hq (m : M) : q (e m) = e' m := congrArg e' (e.symm_apply_apply m)
   -- The identity of `M` as a morphism of coefficients along `φ`.
