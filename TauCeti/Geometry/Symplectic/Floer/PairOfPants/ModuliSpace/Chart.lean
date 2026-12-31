@@ -200,14 +200,15 @@ theorem IsFloerPairOfPantsChart.floerOperator_eq_zero
   (hu.congr fun z hz ↦ (hΦ.apply_zero z hz).symm).floerOperator_eq_zero hz
 
 /-- The coefficients of the linearized Floer operator along `u`, computed with a torsion-free
-connection, are those of the linearization at the zero section of the Floer equation in a chart. -/
+connection, are those of the linearization at the zero section of the Floer equation in a chart. The
+data need only be `C²` in the perturbation `K` and `C¹` in the structure `J`. -/
 theorem IsFloerPairOfPantsChart.floerFrameConformalJetCoeff_eq
     (hΦ : IsFloerPairOfPantsChart σ K J u Φ r) {x : Puncture → ℝ → M}
     (hu : IsFloerPairOfPants σ K J x u) (hσ : σ.IsNondegenerate)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
         (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
-    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+    (hJ : ∀ α, ContDiffOn ℝ 1 (almostComplexInChartAt I α J)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
     {cov : CovariantDerivative I E (TangentSpace I : M → Type _)} (htor : cov.IsTorsionFree)
     {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) :
@@ -230,11 +231,10 @@ theorem IsFloerPairOfPantsChart.floerFrameConformalJetCoeff_eq
         ⟨hz, h0⟩)).of_le (by simp))
       (eventually_of_mem (isOpen_ball.mem_nhds h0) (hΦ.isInvertible z hz))
       ((contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
-        ((hJ _).of_le (by simp)) (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt
-          one_ne_zero)
-      (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation ((hK z hz _ 1).of_le (by simp)))
-      (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation
-        ((hK z hz _ Complex.I).of_le (by simp))) (hΦ.floerOperator_eq_zero hu z hz)]
+        (hJ _) (isOpen_thricePuncturedSphereReal.mem_nhds hz)).mdifferentiableAt one_ne_zero)
+      (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation (hK z hz _ 1))
+      (hσ.mdifferentiableAt_hamiltonianVectorField_perturbation (hK z hz _ Complex.I))
+      (hΦ.floerOperator_eq_zero hu z hz)]
 
 end Basic
 

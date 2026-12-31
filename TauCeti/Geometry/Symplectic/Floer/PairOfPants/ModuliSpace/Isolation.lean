@@ -103,18 +103,18 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {Φ : ℝ × ℝ → F → M} {r : ℝ}
 
 /-- **A nondegenerate Floer pair of pants is isolated in `C⁰`, uniformly over `S`.** Let `Φ` be a
-chart with uniform coefficients along a Floer pair of pants `u`, for smooth data `(K, J)`, and
-suppose that for a torsion-free connection and some `1 < p < ∞` the linearized operator in the chart
-is injective with closed range on `W^{1,p}_0(S, F)`. Then there is a neighbourhood `D` of the
-diagonal of `M` such that every Floer pair of pants `v`, with any asymptotic loops, for which
-`(u z, v z) ∈ D` for all `z ∈ S`, is equal to `u` on `S`. -/
+chart with uniform coefficients along a Floer pair of pants `u`, for data with `K` of class `C²` and
+`J` of class `C¹`, and suppose that for a torsion-free connection and some `1 < p < ∞` the
+linearized operator in the chart is injective with closed range on `W^{1,p}_0(S, F)`. Then there is
+a neighbourhood `D` of the diagonal of `M` such that every Floer pair of pants `v`, with any
+asymptotic loops, for which `(u z, v z) ∈ D` for all `z ∈ S`, is equal to `u` on `S`. -/
 theorem IsFloerPairOfPantsChart.exists_isOpen_forall_eqOn
     (hΦ : IsFloerPairOfPantsChart σ K J u Φ r) {x : Puncture → ℝ → M}
     (hu : IsFloerPairOfPants σ K J x u) (hσ : σ.IsNondegenerate)
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (⊤ : ℕ∞)
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
         (uncurry fun z x ↦ K (equivRealProdCLM.symm z) x v) (z, x))
-    (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (almostComplexInChartAt I α J)
+    (hJ : ∀ α, ContDiffOn ℝ 1 (almostComplexInChartAt I α J)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
     {cov : CovariantDerivative I E (TangentSpace I : M → Type _)} (htor : cov.IsTorsionFree)
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hpt : p ≠ ∞)
@@ -367,7 +367,8 @@ theorem HasBijectiveFloerLinearization.eventually_nhds_eq
   have : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace I M
   have : LocallyCompactSpace thricePuncturedSphereReal := hS.locallyCompactSpace
   obtain ⟨Φ, r, hΦ, cov, htor, p, _, hp, hpt, hD⟩ := hnu
-  obtain ⟨D, hDo, hdiag, hDu⟩ := hΦ.exists_isOpen_forall_eqOn hu hσ hK hJ htor hp hpt
+  obtain ⟨D, hDo, hdiag, hDu⟩ := hΦ.exists_isOpen_forall_eqOn hu hσ
+    (fun z hz x v ↦ (hK z hz x v).of_le (by simp)) (fun α ↦ (hJ α).of_le (by simp)) htor hp hpt
     ⟨hD.1, by rw [hD.2.range_eq]; exact isClosed_univ⟩
   -- Otherwise there is a sequence of such solutions converging to `u` locally uniformly on `S`.
   by_contra hcon
