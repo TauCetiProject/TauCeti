@@ -130,9 +130,10 @@ theorem ae_tendsto_integral_hilbertKernel_of_tendstoInMeasure {g : ℝ → X}
       volume.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt (0 : ℝ) u.1 u.2
   rwa [← tendsto_nhds_unique (ht.comp hs) hsub]
 
-/-- If the strict annular integrals converge in norm to `H` on canonical `Lᵖ`
-representatives, then every representative has the same norm and almost-everywhere
-limit, with bound given by the operator norm of `H`. -/
+/-- Let `X` be a real UMD Banach space and `1 < p < ∞`. Suppose the strict annular Hilbert
+integrals of every `g` in `Lᵖ(ℝ, X)` converge in norm to `H g`. Then for every representative
+`f` they converge in norm and almost everywhere to a common limit whose `Lᵖ` norm is at most
+`‖H‖` times that of `f`. -/
 theorem exists_memLp_tendsto_eLpNorm_ae_tendsto_integral_hilbertKernel_of_tendsto_eLpNorm :
     letI : Fact (1 ≤ p) := ⟨hp.le⟩
     ∀ H : Lp X p (volume : Measure ℝ) →L[ℝ] Lp X p (volume : Measure ℝ),

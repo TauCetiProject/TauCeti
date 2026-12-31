@@ -38,11 +38,12 @@ namespace TauCeti.MihlinBound
 
 variable {d : Type*} [Fintype d] [DecidableEq d] [Nonempty d] {p : ℝ} {B : ℝ≥0}
 
-/-- **Real scalar Mihlin theorem.** A conjugate-symmetric scalar symbol of Mihlin
-bound `B` admits a unique bounded real operator satisfying both the displayed norm
-bound and the Fourier formula on scalar Schwartz tensors. The Mihlin bound may be
-tested at any positive exponent on any nonzero complex normed space. -/
-theorem existsUnique_real_schwartz_smul
+/-- **Real scalar Mihlin theorem.** Let `X` be a real UMD Banach space and `1 < p < ∞`.
+For a conjugate-symmetric scalar symbol of Mihlin bound `B`, the Fourier formula on
+scalar Schwartz tensors determines a unique bounded real operator on `Lᵖ(ℝᵈ, X)`.
+Its norm is at most `81 * 8^d * H^d * β^2 * B`. The Mihlin bound may be tested at
+any positive exponent on any nonzero complex normed space. -/
+theorem exists_real_schwartz_smul_and_unique
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
     {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z] [Nontrivial Z]
     {q : ℝ} {m : EuclideanSpace ℝ d → ℂ}
@@ -53,13 +54,15 @@ theorem existsUnique_real_schwartz_smul
     letI : Fact (ENNReal.ofReal p ≠ ∞) := ⟨ENNReal.ofReal_ne_top⟩
     let H := fourierMultiplierNorm (.ofReal p) (fun ξ ↦ rieszSymbol (1 : ℝ) ξ •
       ContinuousLinearMap.id ℂ (GaussianComplexification (.ofReal p) X))
-    ∃! T : Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d)) →L[ℝ]
-        Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d)),
-      ‖T‖ₑ ≤ 81 * 8 ^ Fintype.card d * H ^ Fintype.card d * UMD.beta ℝ X (.ofReal p) ^ 2 * B ∧
+    let realizes := fun T : Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d)) →L[ℝ]
+        Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d)) ↦
       ∀ (φ : 𝓢(EuclideanSpace ℝ d, ℝ)) (u : X),
         (T ((φ.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ u)).toLp (.ofReal p) volume) :
           EuclideanSpace ℝ d → X) =ᵐ[volume]
-          fun x ↦ (𝓕⁻ (fun ξ ↦ m ξ * 𝓕 (fun y ↦ (φ y : ℂ)) ξ) x).re • u := by
+          fun x ↦ (𝓕⁻ (fun ξ ↦ m ξ * 𝓕 (fun y ↦ (φ y : ℂ)) ξ) x).re • u
+    ∃ T, realizes T ∧
+      ‖T‖ₑ ≤ 81 * 8 ^ Fintype.card d * H ^ Fintype.card d * UMD.beta ℝ X (.ofReal p) ^ 2 * B ∧
+      ∀ S, realizes S → S = T := by
   have : Fact (1 ≤ ENNReal.ofReal p) := ⟨ENNReal.one_le_ofReal.mpr hp.le⟩
   have : Fact (ENNReal.ofReal p ≠ ∞) := ⟨ENNReal.ofReal_ne_top⟩
   have hG : UMD.beta ℝ (GaussianComplexification (.ofReal p) X) (.ofReal p) ≠ ∞ := by
@@ -67,7 +70,7 @@ theorem existsUnique_real_schwartz_smul
   have h := hm.smul_id (Y := GaussianComplexification (.ofReal p) X) hq hp.le
   have hfin := h.fourierMultiplierNorm_ne_top hp hG hG
   obtain ⟨T, hT, hu⟩ := existsUnique_real_schwartz_smul_of_fourierMultiplierNorm_ne_top hfin hs
-  refine ⟨T, ⟨?_, hT⟩, fun S hS ↦ hu S hS.2⟩
+  refine ⟨T, hT, ?_, hu⟩
   rw [T.enorm_eq_fourierMultiplierNorm_of_real_schwartz_smul hfin hs hT]
   simpa only [min_self, UMD.beta_gaussianComplexification, sq, mul_assoc] using
     h.fourierMultiplierNorm_le_beta_real hp hG hG
