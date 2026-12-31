@@ -196,14 +196,24 @@ private def sobolevReInnerL (hr : finrank ℝ (CoordinateSpace n) < 2 * r) :
 omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
+/-- The defining formula of `sobolevReInnerL`, stated directly because rewriting with its generated
+equation lemma exhausts the heartbeat limit. -/
+private theorem sobolevReInnerL_apply (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
+    (ψ φ : P₂.sobolevSpace r) :
+    sobolevReInnerL P₀ P₂ hr ψ φ = P₀.sobolevInnerL P₂ hr (P₂.sobolevComplexStructureL r ψ) φ :=
+  rfl
+
+omit [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
 /-- On smooth spinors, `sobolevReInnerL` is the pointwise pairing. -/
 private theorem sobolevReInnerL_ofContMDiffSection (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
     (ψ φ : Γ(W⁺)) (f : Cₛ^∞⟮I₀; ℝ, Trivial X ℝ⟯)
     (hf : ∀ x, f x = (⟪Complex.I • ψ x, φ x⟫_ℂ).re) :
     sobolevReInnerL P₀ P₂ hr (P₂.ofContMDiffSection r ψ) (P₂.ofContMDiffSection r φ) =
       P₀.ofContMDiffSection r f := by
-  change P₀.sobolevInnerL P₂ hr (P₂.sobolevComplexStructureL r (P₂.ofContMDiffSection r ψ)) _ = _
-  rw [SquareChartPartition.sobolevComplexStructureL_ofContMDiffSection,
+  rw [sobolevReInnerL_apply,
+    SquareChartPartition.sobolevComplexStructureL_ofContMDiffSection,
     SquareChartPartition.sobolevInnerL_ofContMDiffSection]
   refine congrArg _ (ContMDiffSection.ext fun x ↦ ?_)
   rw [hf, ContMDiffSection.clmApply_apply, ContMDiffSection.clmApply_apply,

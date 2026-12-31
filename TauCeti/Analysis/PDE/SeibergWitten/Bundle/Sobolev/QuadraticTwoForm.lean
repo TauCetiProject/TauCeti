@@ -153,6 +153,7 @@ theorem toDistribution_sobolevQuadraticTwoFormSelfDualPolarL {ψ φ : P.sobolevS
 
 /-- On smooth sections `ψ` and `φ` of `W⁺`, `q'(ψ, φ)` is the smooth section `x ↦ q'(ψ x, φ x)` of
 `Λ⁺`, obtained by applying the smooth section `q'` of `Hom(W⁺, Hom(W⁺, Λ⁺))` to `ψ` and `φ`. -/
+@[simp]
 theorem sobolevQuadraticTwoFormSelfDualPolarL_ofContMDiffSection
     (ψ φ : Cₛ^∞⟮𝓘(ℝ, EX); S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯) :
     s.sobolevQuadraticTwoFormSelfDualPolarL P P' hr (P.ofContMDiffSection r ψ)
