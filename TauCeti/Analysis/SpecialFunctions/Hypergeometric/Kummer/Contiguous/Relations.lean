@@ -209,6 +209,14 @@ theorem Gamma_mul_regularizedHGFun_singleton_contiguous_diagonal (a : ℂ) {b : 
     (a + 1) * z * regularizedHGFun {a + 2} {b + 2} z * hΓ +
     (b + 1) * regularizedHGFun {a} {b} z * Gamma_add_one b hb₀
 
+private lemma Gamma_mul_sub_of_sub_mul {b X Y t Z : ℂ} (hb₀ : b ≠ 0) (hb₁ : b ≠ -1)
+    (h : X - b * Y = t * Z) :
+    b * (b + 1) * (Gamma b * X - Gamma (b + 1) * Y) = t * (Gamma (b + 2) * Z) := by
+  rw [show b + 2 = b + 1 + 1 by ring,
+    Gamma_add_one (b + 1) (by simpa using sub_ne_zero.mpr hb₁),
+    Gamma_add_one b hb₀, sub_eq_iff_eq_add.mp h]
+  ring
+
 /-- The relation `b (b + 1) (M(a, b, z) − M(a, b + 1, z)) = a z M(a + 1, b + 2, z)` for
 `M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `b ≠ 0, −1`, the form of
 `Complex.regularizedHGFun_singleton_sub_mul` for the function `M`. -/
@@ -216,13 +224,8 @@ theorem Gamma_mul_regularizedHGFun_singleton_sub_mul (a : ℂ) {b : ℂ} (hb₀ 
     (hb₁ : b ≠ -1) (z : ℂ) :
     b * (b + 1) * (Gamma b * regularizedHGFun {a} {b} z -
         Gamma (b + 1) * regularizedHGFun {a} {b + 1} z) =
-      a * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) := by
-  have hΓ := Gamma_add_one (b + 1) fun h => hb₁ (by linear_combination h)
-  linear_combination (norm := ring_nf)
-    b * (b + 1) * Gamma b * regularizedHGFun_singleton_sub_mul a b z -
-    a * z * regularizedHGFun {a + 1} {b + 2} z * hΓ -
-    (b * (b + 1) * regularizedHGFun {a} {b + 1} z +
-      a * z * (b + 1) * regularizedHGFun {a + 1} {b + 2} z) * Gamma_add_one b hb₀
+      a * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) :=
+  Gamma_mul_sub_of_sub_mul hb₀ hb₁ (regularizedHGFun_singleton_sub_mul a b z)
 
 /-- The relation `b (b + 1) (M(a, b, z) − M(a + 1, b + 1, z)) = (a − b) z M(a + 1, b + 2, z)` for
 `M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `b ≠ 0, −1`, the form of
@@ -231,13 +234,8 @@ theorem Gamma_mul_regularizedHGFun_singleton_sub_mul_add_one_left (a : ℂ) {b :
     (hb₁ : b ≠ -1) (z : ℂ) :
     b * (b + 1) * (Gamma b * regularizedHGFun {a} {b} z -
         Gamma (b + 1) * regularizedHGFun {a + 1} {b + 1} z) =
-      (a - b) * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) := by
-  have hΓ := Gamma_add_one (b + 1) fun h => hb₁ (by linear_combination h)
-  linear_combination (norm := ring_nf)
-    b * (b + 1) * Gamma b * regularizedHGFun_singleton_sub_mul_add_one_left a b z -
-    (a - b) * z * regularizedHGFun {a + 1} {b + 2} z * hΓ -
-    (b * (b + 1) * regularizedHGFun {a + 1} {b + 1} z +
-      (a - b) * z * (b + 1) * regularizedHGFun {a + 1} {b + 2} z) * Gamma_add_one b hb₀
+      (a - b) * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) :=
+  Gamma_mul_sub_of_sub_mul hb₀ hb₁ (regularizedHGFun_singleton_sub_mul_add_one_left a b z)
 
 /-! ### Derivative formulas -/
 

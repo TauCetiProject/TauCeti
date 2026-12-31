@@ -14,10 +14,14 @@ import Mathlib.Tactic.Abel
 # The head term of a generalized continued fraction
 
 Mathlib's `GenContFract` has a head term `h` and a sequence `s` of pairs of partial numerators and
-denominators. This file compares the continued fraction `⟨h, s⟩` with `⟨0, s⟩`: the denominators
-`Bₙ` agree, the numerators are `Aₙ + Bₙ h`, and hence the convergent of index `n` is increased by
-`h` whenever `Bₙ ≠ 0`. The last condition is needed: if `Bₙ = 0`, both convergents have the junk
-value `0`.
+denominators. Over a division ring, replacing the head term `0` by `h` leaves the denominators
+`Bₙ` unchanged and replaces the numerators `Aₙ` by `Aₙ + Bₙ h`. Over a field, this adds `h` to the
+convergent of index `n` whenever `Bₙ ≠ 0`. If `Bₙ = 0`, both convergents have value `0`.
+
+B. Braams' [lean-DLMF](https://github.com/bjbraams/lean-DLMF) proves the corresponding identities
+for nonterminating fractions `ofFun h a b` in
+`DLMFMathlib/Analysis/ContinuedFraction/ConvergenceCriteria.lean`. Here the sequence `s`
+is arbitrary and may terminate.
 
 ## Main results
 
@@ -45,7 +49,7 @@ theorem contsAux_mk (h : K) (s : Stream'.Seq (Pair K)) (n : ℕ) :
     cases hs : s.get? n with
     | none =>
       have hstable (k : K) : (mk k s).contsAux (n + 2) = (mk k s).contsAux (n + 1) :=
-        contsAux_stable_step_of_terminated (g := mk k s) hs
+        contsAux_stable_step_of_terminated (g := mk k s) (terminatedAt_iff_s_none.2 hs)
       rw [hstable h, hstable 0, ih₁]
     | some p =>
       rw [contsAux_recurrence (g := mk h s) hs ih₀ ih₁,
