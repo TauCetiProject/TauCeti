@@ -257,21 +257,22 @@ private theorem bcDivFrobenius_oneTmul (D : W.submodule.NormalDecomposition I) {
   congr 2
   exact Subtype.ext (projection_add_projection_eq_self D.isCompl y)
 
-private theorem span_range_bcDivFrobenius (D : W.submodule.NormalDecomposition I) :
-    span S' (Set.range (W.bcDivFrobenius f D)) = ⊤ := by
+/-- The elements `1 ⊗ F₁ y`, `y ∈ Q`, span `S' ⊗_{S,f} P`, because the values of `F₁` span `P`. -/
+theorem span_image_oneTmul_divFrobenius :
+    span S' (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) ''
+      Set.range W.divFrobenius) = ⊤ := by
   refine eq_top_iff.mpr ((ModuleCat.ExtendScalars.span_range_oneTmul (f : S →+* S')
     (ModuleCat.of S P)).ge.trans (span_le.mpr ?_))
   rintro _ ⟨x, rfl⟩
-  have hx : x ∈ span S (Set.range W.divFrobenius) := W.span_range_divFrobenius ▸ mem_top
-  induction hx using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨y, rfl⟩ := h
-    rw [← W.bcDivFrobenius_oneTmul f D y.property
-      (oneTmul_mem_extendScalarsFiltration y.property)]
-    exact subset_span ⟨_, rfl⟩
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul s x _ hx => rw [LinearMap.map_smulₛₗ]; exact Submodule.smul_mem _ _ hx
+  exact image_span_subset_span _ _ ⟨x, W.span_range_divFrobenius ▸ mem_top, rfl⟩
+
+private theorem span_range_bcDivFrobenius (D : W.submodule.NormalDecomposition I) :
+    span S' (Set.range (W.bcDivFrobenius f D)) = ⊤ := by
+  rw [eq_top_iff, ← W.span_image_oneTmul_divFrobenius f, span_le]
+  rintro _ ⟨_, ⟨y, rfl⟩, rfl⟩
+  rw [← W.bcDivFrobenius_oneTmul f D y.property
+    (oneTmul_mem_extendScalarsFiltration y.property)]
+  exact subset_span ⟨_, rfl⟩
 
 /-- The *base change* of a window `(P, Q, F, F₁)` along a strict homomorphism of `O`-frames
 `f : (S, I, σ, σ₁) → (S', I', σ', σ₁')`: the window `(S' ⊗_{S,f} P, Q', F', F₁')` with `Q'`
