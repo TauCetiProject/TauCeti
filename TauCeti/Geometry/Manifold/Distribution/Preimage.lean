@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Distribution
-import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.ConstantRank
 import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Annihilator
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Pi
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
@@ -105,25 +105,14 @@ theorem IsContMDiffDistribution.comap_mfderiv_of_sup_eq_top (hD : IsContMDiffDis
   have hφ : ContMDiffOn I' (I'.prod 𝓘(𝕜, E' →L[𝕜] (Fin r → 𝕜))) n
       (fun y ↦ TotalSpace.mk' (E' →L[𝕜] (Fin r → 𝕜))
         (E := fun y ↦ TangentSpace I' y →L[𝕜] Trivial M' (Fin r → 𝕜) y) y (φ y)) (f ⁻¹' U) := by
-    intro y hy
-    rw [contMDiffWithinAt_hom_bundle]
-    refine ⟨contMDiffWithinAt_id, contMDiffWithinAt_clm_apply.mpr fun u ↦
-      contMDiffWithinAt_pi_module_iff.mpr fun j ↦ ?_⟩
+    refine fun y hy ↦ contMDiffWithinAt_pi_clm_bundle contMDiffWithinAt_id fun j ↦ ?_
     -- Each component of the bundle map is the covector field `α j` pulled back along `f`.
     have hΨ : ContMDiffAt I' (I.prod 𝓘(𝕜, E →L[𝕜] 𝕜)) n
         (fun z ↦ TotalSpace.mk' (E →L[𝕜] 𝕜) (E := fun x : M ↦ TangentSpace I x →L[𝕜] 𝕜)
           (f z) (α j (f z))) y :=
       ((hα j).contMDiffAt (hU.mem_nhds hy)).comp y ((hf y).of_le le_self_add)
-    have hpb : ContMDiffAt I' (I'.prod 𝓘(𝕜, E' →L[𝕜] 𝕜)) n
-        (fun z ↦ TotalSpace.mk' (E' →L[𝕜] 𝕜) (E := fun x : M' ↦ TangentSpace I' x →L[𝕜] 𝕜) z
-          ((α j (f z)).comp (mfderiv I' I f z))) y :=
-      CotangentBundle.contMDiffAt_mk_comp_mfderiv (g := fun z ↦ z) (fun _ ↦ rfl) hΨ
-        contMDiffAt_id (hf y) le_rfl
-    have h := ((contMDiffAt_hom_bundle _).mp hpb).2
-    simpa only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-      Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.pi_apply, φ] using
-      (contMDiffAt_clm_apply.mp h u).contMDiffWithinAt
+    exact (CotangentBundle.contMDiffAt_mk_comp_mfderiv (g := fun z ↦ z) (fun _ ↦ rfl) hΨ
+      contMDiffAt_id (hf y) le_rfl).contMDiffWithinAt
   obtain ⟨V, hVS, hV, hy₀V, Y, hY, hYn⟩ := exists_isSubbundleFrameOn_ker_of_surjective hS hφ
     (fun y hy ↦ surjective_pi_comp_mfderiv (hαU _ hy).1 (hαU _ hy).2 (htr y)) hy₀U
   refine ⟨V, hV, hy₀V, ?_⟩
