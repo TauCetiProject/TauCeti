@@ -34,38 +34,6 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti
 
-private lemma gaussian_smul_decomposition {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
-    {ρ : ℝ} (hρ : 0 < ρ) {u : F} (hu : ‖u‖ = 1) :
-    let K : Submodule ℝ F := (ℝ ∙ u)ᗮ
-    let σ : ℝ := Real.sqrt ρ⁻¹
-    let T : (ℝ × K) ≃L[ℝ] F :=
-      (ContinuousLinearEquiv.prodComm ℝ ℝ K).trans (orthogonalLineEquiv u hu)
-    let G : Measure F := (stdGaussian F).map (σ • ·)
-    let G₁ : Measure ℝ := (gaussianReal 0 1).map (σ * ·)
-    let G₂ : Measure K := (stdGaussian K).map (σ • ·)
-    G = (G₁.prod G₂).map T ∧ G₁ = gaussianReal 0 (Real.toNNReal ρ⁻¹) ∧
-      ∀ p, T p = p.1 • u + (p.2 : F) := by
-  let K : Submodule ℝ F := (ℝ ∙ u)ᗮ
-  let σ : ℝ := Real.sqrt ρ⁻¹
-  have hσsq : σ ^ 2 = ρ⁻¹ := Real.sq_sqrt (inv_nonneg.2 hρ.le)
-  let T : (ℝ × K) ≃L[ℝ] F :=
-    (ContinuousLinearEquiv.prodComm ℝ ℝ K).trans (orthogonalLineEquiv u hu)
-  have hT (p : ℝ × K) : T p = p.1 • u + (p.2 : F) := by
-    simp only [T, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.prodComm_apply,
-      Prod.swap]
-    rw [orthogonalLineEquiv_apply, add_comm]
-  let G : Measure F := (stdGaussian F).map (σ • ·)
-  let G₁ : Measure ℝ := (gaussianReal 0 1).map (σ * ·)
-  let G₂ : Measure K := (stdGaussian K).map (σ • ·)
-  have hG₁ : G₁ = gaussianReal 0 (Real.toNNReal ρ⁻¹) :=
-    TauCeti.Probability.gaussianReal_zero_one_map_const_mul σ
-      (by simpa only [Real.toNNReal_of_nonneg (inv_nonneg.2 hρ.le), NNReal.coe_mk] using hσsq)
-  have hG : G = (G₁.prod G₂).map T := by
-    simpa only [G, G₁, G₂, funext hT] using
-      (TauCeti.Probability.map_smul_add_prod_map_smul_stdGaussian hu σ).symm
-  exact ⟨hG, hG₁, hT⟩
-
 private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
     {ρ : ℝ} (hρ : 0 < ρ) {u : F} (hu : ‖u‖ = 1) {Φ : F → ℝ≥0∞}
@@ -87,13 +55,15 @@ private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
   intro K σ T G₁ P Q
   let G : Measure F := (stdGaussian F).map (σ • ·)
   let G₂ : Measure K := (stdGaussian K).map (σ • ·)
-  obtain ⟨hG, -, hT⟩ := gaussian_smul_decomposition hρ hu
+  have hT (p : ℝ × K) : T p = p.1 • u + (p.2 : F) :=
+    (orthogonalLineEquiv_apply u hu p.2 p.1).trans (add_comm _ _)
+  have hG : G = (G₁.prod G₂).map T := by
+    simpa only [← hT] using
+      (TauCeti.Probability.map_smul_add_prod_map_smul_stdGaussian hu σ).symm
   have hP := TauCeti.Probability.normalized_withDensity_map_sqrt_inv_smul_stdGaussian (Φ := Φ) hρ
   have hnorm := TauCeti.Probability.lintegral_map_sqrt_inv_smul_stdGaussian (Φ := Φ) hρ
   let C : ℝ := (2 * Real.pi * σ ^ 2) ^ (-(Module.finrank ℝ F : ℝ) / 2)
-  -- Keep the named decomposition folded; the helper conclusions are definitionally equal.
-  change G = (G₁.prod G₂).map T at hG
-  change ∀ p, T p = p.1 • u + (p.2 : F) at hT
+  -- Fold the named measures in the statements of the density identities.
   change P = (∫⁻ x, Φ x ∂G)⁻¹ • G.withDensity Φ at hP
   change (∫⁻ x, Φ x ∂G) = ENNReal.ofReal C * ∫⁻ x,
     ENNReal.ofReal (Real.exp (-(ρ * ‖x‖ ^ 2 / 2))) * Φ x ∂volume at hnorm
@@ -131,22 +101,6 @@ private lemma normalized_gaussianWeight_prod {F : Type*} [NormedAddCommGroup F]
   constructor
   · rw [hQ]; infer_instance
   · simpa only [hQ] using hPmap
-
-private lemma coordinates_gaussian_smul {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] {u : F} (hu : ‖u‖ = 1) :
-    let K : Submodule ℝ F := (ℝ ∙ u)ᗮ
-    let T : (ℝ × K) ≃L[ℝ] F :=
-      (ContinuousLinearEquiv.prodComm ℝ ℝ K).trans (orthogonalLineEquiv u hu)
-    ((fun x ↦ inner ℝ x u) ∘ T = Prod.fst) ∧
-      ((fun x ↦ x - inner ℝ x u • u) ∘ T = fun p : ℝ × K ↦ (p.2 : F)) := by
-  intro K T
-  constructor
-  · funext p
-    have h := orthogonalLineEquiv_symm_snd u hu (T p)
-    simpa [T, real_inner_comm] using h.symm
-  · funext p
-    have h := orthogonalLineEquiv_symm_fst u hu (T p)
-    simpa [T, real_inner_comm] using h.symm
 
 end TauCeti
 
@@ -191,7 +145,10 @@ theorem gaussianFactor_prod_of_invariant {F : Type*} [NormedAddCommGroup F]
     apply hZ
     rw [hμ, lintegral_smul_measure, h, smul_eq_mul, ENNReal.mul_top hc0]
   have h := normalized_gaussianWeight_prod hρ hu hΦm hΦ hZv0 hZvtop
-  have hG₁ := (gaussian_smul_decomposition hρ hu).2.1
+  have hG₁ : (gaussianReal 0 1).map (Real.sqrt ρ⁻¹ * ·) =
+      gaussianReal 0 (Real.toNNReal ρ⁻¹) :=
+    TauCeti.Probability.gaussianReal_zero_one_map_const_mul _ (by
+      rw [Real.sq_sqrt (inv_nonneg.2 hρ.le), Real.coe_toNNReal _ (inv_nonneg.2 hρ.le)])
   dsimp only at h ⊢
   rw [hG₁] at h
   rw [hμ, Measure.normalized_withDensity_smul_measure (volume : Measure F) _ hc0 hc]
@@ -213,8 +170,16 @@ theorem gaussianFactor_of_invariant {F : Type*} [NormedAddCommGroup F]
       IndepFun (fun x ↦ inner ℝ x u) (fun x ↦ x - inner ℝ x u • u) P := by
   obtain ⟨hQ, hPmap⟩ := μ₀.gaussianFactor_prod_of_invariant hρ hu hΦm hΦ hZ0 hZ
   let _ := hQ
-  have hcoord := (coordinates_gaussian_smul hu).1
-  have hres := (coordinates_gaussian_smul hu).2
+  let T : (ℝ × (ℝ ∙ u)ᗮ) ≃L[ℝ] F :=
+    (ContinuousLinearEquiv.prodComm ℝ ℝ (ℝ ∙ u)ᗮ).trans (orthogonalLineEquiv u hu)
+  have hT (p : ℝ × (ℝ ∙ u)ᗮ) : T p = (p.2 : F) + p.1 • u :=
+    orthogonalLineEquiv_apply u hu p.2 p.1
+  have hinner (p : ℝ × (ℝ ∙ u)ᗮ) : inner ℝ (T p) u = p.1 := by
+    rw [hT, real_inner_comm, inner_add_smul u hu]
+  have hcoord : (fun x ↦ inner ℝ x u) ∘ T = Prod.fst := funext hinner
+  have hres : (fun x ↦ x - inner ℝ x u • u) ∘ T = fun p ↦ (p.2 : F) := by
+    funext p
+    rw [Function.comp_apply, hinner, hT, add_sub_cancel_right]
   dsimp only
   constructor
   · rw [hPmap, Measure.map_map (by fun_prop) (by fun_prop),

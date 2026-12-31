@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Algebra.Module.Pi
+public import Mathlib.Algebra.GroupWithZero.Action.Pi
 public import Mathlib.Basic.ENNReal.Real
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 
@@ -24,16 +24,17 @@ open scoped ENNReal BigOperators
 
 namespace TauCeti
 
-/-- The product of a homogeneous weight over all increasing pairs of `n` particles is
-homogeneous of degree `n.choose 2 * b`. Extended values of the weight are allowed. -/
-theorem prod_pairWeight_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
+/-- If a weight scales with degree `b` under dilation by `q > 0`, then its product over all
+increasing pairs of `n` particles scales with degree `n.choose 2 * b` under the same dilation.
+Extended values of the weight are allowed. -/
+theorem prod_pairWeight_smul {E : Type*} [AddGroup E] [DistribSMul ℝ E]
     {W : E → ℝ≥0∞} {b q : ℝ} (hq : 0 < q)
-    (hW : ∀ (t : ℝ) (x : E), 0 < t → W (t • x) = ENNReal.ofReal (t ^ b) * W x)
+    (hW : ∀ x : E, W (q • x) = ENNReal.ofReal (q ^ b) * W x)
     {n : ℕ} (x : Fin n → E) :
     (∏ p : {p : Fin n × Fin n // p.1 < p.2}, W ((q • x) p.val.1 - (q • x) p.val.2)) =
       ENNReal.ofReal (q ^ (n.choose 2 * b)) *
         ∏ p : {p : Fin n × Fin n // p.1 < p.2}, W (x p.val.1 - x p.val.2) := by
-  simp only [Pi.smul_apply, ← smul_sub, hW q _ hq]
+  simp only [Pi.smul_apply, ← smul_sub, hW]
   rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, card_finStrictUpper,
     ← ENNReal.ofReal_pow (Real.rpow_nonneg hq.le _), ← Real.rpow_mul_natCast hq.le]
   congr 3

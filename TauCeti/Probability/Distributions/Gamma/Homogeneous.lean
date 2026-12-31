@@ -58,7 +58,7 @@ private lemma mgf_homogeneousWeight {E : Type*} [NormedAddCommGroup E] [NormedSp
   have hq : 0 < q := Real.rpow_pos_of_pos h1 _
   have hqa : q ^ a = 1 - t := by
     simpa only [q, one_div] using Real.rpow_inv_rpow h1.le ha
-  have hJ := μ.integral_homogeneousWeight_scale hS hH hq
+  have hJ := μ.integral_homogeneousWeight_scale hq (hS q · hq) (hH q · hq)
   rw [hqa] at hJ
   have htilde (x) : D x * Real.exp (t * S x) = Real.exp (-(1 - t) * S x) * H x := by
     calc
@@ -180,7 +180,7 @@ theorem map_sum_eq_gammaMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     simp only [H, htop]
     split_ifs
     · exact (mul_zero _).symm
-    · rw [TauCeti.prod_pairWeight_smul hq hWhom, ENNReal.toReal_mul,
+    · rw [TauCeti.prod_pairWeight_smul hq (hWhom q · hq), ENNReal.toReal_mul,
         ENNReal.toReal_ofReal (Real.rpow_nonneg hq.le _)]
   have hD (x) : (D x).toReal = Real.exp (-(S x).toReal) * H x := by
     by_cases h : S x = ∞ <;> simp [D, H, h, ENNReal.toReal_mul,

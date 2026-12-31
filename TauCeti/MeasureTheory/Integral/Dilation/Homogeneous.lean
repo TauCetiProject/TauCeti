@@ -22,20 +22,20 @@ open MeasureTheory
 namespace MeasureTheory.Measure
 
 /-- Scaling a homogeneous potential by `q ^ a` rescales its exponentially weighted Haar integral.
-The other factor has degree `B`; the Jacobian contributes the ambient dimension. No integrability
-assumption is needed because the Bochner integral is totalized. -/
+The other factor has degree `B`; the Jacobian contributes the ambient dimension. Homogeneity is
+only needed at the given scale `q`. No integrability assumption is needed because the Bochner
+integral is totalized. -/
 theorem integral_homogeneousWeight_scale {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ} {a B : ℝ}
-    (hS : ∀ (q : ℝ) (x : E), 0 < q → S (q • x) = q ^ a * S x)
-    (hH : ∀ (q : ℝ) (x : E), 0 < q → H (q • x) = q ^ B * H x)
-    {q : ℝ} (hq : 0 < q) :
+    (μ : Measure E) [μ.IsAddHaarMeasure] {S H : E → ℝ} {a B q : ℝ}
+    (hq : 0 < q) (hS : ∀ x : E, S (q • x) = q ^ a * S x)
+    (hH : ∀ x : E, H (q • x) = q ^ B * H x) :
     (∫ x, Real.exp (-(q ^ a) * S x) * H x ∂μ) =
       q ^ (-((Module.finrank ℝ E : ℝ) + B)) * ∫ x, Real.exp (-S x) * H x ∂μ := by
   let D : E → ℝ := fun x ↦ Real.exp (-S x) * H x
   have hleft : ∫ x, D (q • x) ∂μ = q ^ B *
       ∫ x, Real.exp (-(q ^ a) * S x) * H x ∂μ := by
-    simp only [D, hS q _ hq, hH q _ hq, neg_mul]
+    simp only [D, hS, hH, neg_mul]
     simp_rw [mul_left_comm (Real.exp _) (q ^ B)]
     rw [integral_const_mul]
   calc
