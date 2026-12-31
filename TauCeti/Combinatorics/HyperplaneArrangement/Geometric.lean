@@ -677,7 +677,7 @@ theorem charPoly_eq_of_orderIso {K' ι' d' : Type*} [Field K'] [Finite ι'] [Fin
     e.map_bot' IntersectionPoset.space_le IntersectionPoset.space_le
   simp only [charPoly_def]
   refine Finset.sum_equiv e.toEquiv (fun _ ↦ by simp) fun X _ ↦ ?_
-  rw [← hbot, ← RelIso.coe_fn_toEquiv, ← OrderIso.mu_map e,
+  simp only [← hbot, RelIso.coe_fn_toEquiv, ← OrderIso.mu_map e,
     finrank_vectorSpan_eq_of_orderIso A' hd e X]
 
 /-! ### Central arrangements -/
@@ -692,6 +692,7 @@ omit [Finite ι] in
 theorem isCentral_iff_exists (A : Arrangement K ι d) : A.IsCentral ↔ ∃ p, ∀ i, p ∈ A.hyperplane i :=
   Iff.rfl
 
+omit [Finite ι] in
 /-- A finite arrangement is central exactly when the flat of all its indices is nonempty. -/
 theorem isCentral_iff [Fintype ι] (A : Arrangement K ι d) : A.IsCentral ↔ (A.flat univ).Nonempty :=
   ⟨fun ⟨p, hp⟩ ↦ ⟨p, mem_flat.2 fun i _ ↦ mem_hyperplane.1 (hp i)⟩,
@@ -755,7 +756,7 @@ both. -/
 noncomputable def IntersectionPoset.infCentral (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
     A.IntersectionPoset :=
   ofFlat A (A.indicesContaining (ofDual X.val ∪ ofDual Y.val))
-    (IsCentral.nonempty_flat A hA _)
+    (IsCentral.nonempty_flat hA _)
 
 open Classical in
 /-- In a central arrangement, the first of two flats is below their join. -/
@@ -823,7 +824,7 @@ theorem IntersectionPoset.val_infCentral (hA : A.IsCentral) (X Y : A.Intersectio
 
 /-- The intersection poset of a central arrangement is a lattice: the join is the intersection of
 flats, and the meet is the intersection of the hyperplanes containing both. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 noncomputable def latticeOfIsCentral (hA : A.IsCentral) : Lattice A.IntersectionPoset where
   toPartialOrder := inferInstance
   sup := IntersectionPoset.supCentral hA
@@ -882,10 +883,10 @@ theorem normalSpan_inter_eq_sup (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
     -- Orthogonality to the intersection of directions means the dual form lies in the sum of
     -- the annihilators, which are the duals of `N(X)` and `N(Y)`.
     have hdual : A.normalDual i ∈
-        (span K (A.normalDual '' (A.indicesContaining (ofDual X.val) : Set ι)))
-            .dualCoannihilator.dualAnnihilator ⊔
-          (span K (A.normalDual '' (A.indicesContaining (ofDual Y.val) : Set ι)))
-              .dualCoannihilator.dualAnnihilator := by
+        (span K (A.normalDual ''
+          (A.indicesContaining (ofDual X.val) : Set ι))).dualCoannihilator.dualAnnihilator ⊔
+        (span K (A.normalDual ''
+          (A.indicesContaining (ofDual Y.val) : Set ι))).dualCoannihilator.dualAnnihilator := by
       have hflatX : A.flat (A.indicesContaining (ofDual X.val)) = ofDual X.val :=
         flat_indicesContaining X
       have hflatY : A.flat (A.indicesContaining (ofDual Y.val)) = ofDual Y.val :=
@@ -1003,7 +1004,6 @@ theorem toPartialOrder_latticeOfIsCentral (hA : A.IsCentral) :
   -- The lattice was constructed with the existing partial order.
   rfl
 
-open Classical in
 open Classical in
 /-- The intersection poset of a central arrangement is a geometric lattice: it is an atomistic
 upper semimodular lattice extending the existing order, graded by codimension. Its join is the
