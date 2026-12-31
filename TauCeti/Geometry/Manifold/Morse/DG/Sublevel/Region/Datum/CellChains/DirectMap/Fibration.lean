@@ -139,7 +139,7 @@ theorem directHomologyMap_app_totalSpaceHomologyMap :
         Γ₁.totalSpaceHomologyMap p n = Γ₀.totalSpaceHomologyMap p n := by
   rw [totalSpaceHomologyMap_def, totalSpaceHomologyMap_def,
     directHomologyMap_app_fibrationHomologyMap_assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp,
+    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
     MooreOverMap.proj_comp_pullbackSnd_comp_pullbackMap]
 
 /-! ### Serre fibrations: direct maps are maps of pulled-back total spaces -/
@@ -168,12 +168,12 @@ theorem directHomologyMap_app_pullbackHomologyIso_hom_comp_homologyMap_incl
         (j.comp (.ofTrack D₀.evalHomotopy.symm))
   rw [pullbackHomologyIso_hom_comp_homologyMap_incl,
     directHomologyMap_app_fibrationHomologyMap_assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp,
+    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
     ← MooreOverMap.pullbackMap_comp, TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex
       (f := TopCat.ofHom _) (g := TopCat.ofHom _) (h.pullbackMap p).some n,
-    ← homologyMap_normalizedCubicalChainComplex_map_comp,
+    ← homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
     pullbackHomologyIso_hom_comp_homologyMap_incl_assoc,
-    homologyMap_normalizedCubicalChainComplex_map_comp, MooreOverMap.pullbackMap_comp]
+    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap, MooreOverMap.pullbackMap_comp]
 
 /-- **Direct maps are maps of total spaces**, over every commutative ring. Let `g : W₀ → W₁` be a
 map of sublevel regions, `φ₁ : W₁ → Y` a map, `D₀` and `D₁` DG Morse data for `φ₁ ∘ g` and `φ₁`, and
@@ -191,7 +191,8 @@ theorem directHomologyMap_app_pullbackHomologyIso_hom {g : C(W₀, W₁)}
   rw [← cancel_mono (homologyMap ((normalizedCubicalChainComplex k).map
       (TopCat.ofHom (MooreReplacementPullback.incl p φ₁))) n), Category.assoc, Category.assoc,
     directHomologyMap_app_pullbackHomologyIso_hom_comp_homologyMap_incl h₁ _ hp n h₀,
-    homologyMap_normalizedCubicalChainComplex_map_comp, MooreOverMap.pullbackMap_ofComp_comp_incl]
+    homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap,
+    MooreOverMap.pullbackMap_ofComp_comp_incl]
 
 end Serre
 
