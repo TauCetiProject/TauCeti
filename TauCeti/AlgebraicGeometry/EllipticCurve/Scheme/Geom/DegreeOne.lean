@@ -37,12 +37,16 @@ and its formation commutes with arbitrary base change. This file proves, over an
   (`EllipticCurveGeom.zeroIdealSheaf_eq_of_nonvanishingLocus_pushforward_eq_top`),
   so they cut out the same section of `π`
   (`EllipticCurveGeom.zeroLocusSection_eq_of_nonvanishingLocus_pushforward_eq_top`);
-* without a global basis, the zero schemes of the local bases of `π_* M` glue to the divisor
+* every point of `S` has an open neighbourhood over which the pullback of `M` has a basis
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_forall_pullbackSections_fiberι_ne_zero`).
+  Without a global basis, the zero schemes of these local bases of `π_* M` glue to the divisor
   `[P]` of a section `P` of `π`, the section of `M`
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.degreeOneSection`). Over every base change of `E`
   on which a section of the pullback of `M` is nonzero on every fibre, `P` is the section that
   this basis cuts out
-  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.zeroLocusSection_comp_eq_comp_degreeOneSection`).
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.zeroLocusSection_comp_eq_comp_degreeOneSection`),
+  and `P` is the only morphism that locally agrees with the sections cut out by local bases
+  (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.eq_degreeOneSection_of_zeroLocusSection_comp_eq`).
   It commutes with arbitrary base change
   (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.degreeOneSection_pullback_comp`) and only depends on
   the isomorphism class of `M`
@@ -273,11 +277,14 @@ private theorem IsZeroLocusOver.comp {Q : T ⟶ E.carrier} (h : IsZeroLocusOver 
 
 variable (hM) in
 include hM in
--- Around every point of `S` there is an open over which `E` has a morphism cut out by a basis:
--- a local generator of the invertible direct image `π_* M`, pulled back to the base change of `E`
--- to that open.
-private theorem exists_isZeroLocusOver (s : S) :
-    ∃ U : S.Opens, s ∈ U ∧ ∃ Q : U.toScheme ⟶ E.carrier, IsZeroLocusOver hM U.ι Q := by
+/-- **The direct image of a line bundle of fibre degree one has local bases.** Let `M` have degree
+one on every fibre of the elliptic curve `π : E ⟶ S`. Every point `s` of `S` has an open
+neighbourhood `U` such that the pullback of `M` to the base change of `E` to `U` has a section
+nonzero on every fibre, that is, a basis of its direct image. -/
+theorem exists_forall_pullbackSections_fiberι_ne_zero (s : S) :
+    ∃ U : S.Opens, s ∈ U ∧ ∃ σ : Γ(((InvertibleSheaf.pullback
+      ((E.baseChangeIso U.ι).hom ≫ pullback.fst E.structureMap U.ι)).obj M).obj, ⊤),
+      ∀ y : U.toScheme, ((E.baseChange U.ι).structureMap.fiberι y).pullbackSections _ ⊤ σ ≠ 0 := by
   let := E.isInvertible_pushforward_of_forall_eulerDegree_fiber_eq_one hM
   let N := (Scheme.Modules.pushforward E.structureMap).obj M.obj
   obtain ⟨O, σ₀, hs⟩ := Scheme.Modules.exists_mem_nonvanishingLocus N s
@@ -309,8 +316,14 @@ private theorem exists_isZeroLocusOver (s : S) :
   let σ : Γ(((InvertibleSheaf.pullback
     ((E.baseChangeIso U.ι).hom ≫ pullback.fst E.structureMap U.ι)).obj M).obj, ⊤) :=
     φ.hom.app ⊤ σ₁
-  have hσ := ((E.baseChange U.ι).nonvanishingLocus_pushforward_eq_top_iff hM' σ).1 h₂
-  exact ⟨U, hs, _, E.baseChange U.ι, _, H, σ, hσ, rfl⟩
+  exact ⟨U, hs, σ, ((E.baseChange U.ι).nonvanishingLocus_pushforward_eq_top_iff hM' σ).1 h₂⟩
+
+variable (hM) in
+-- Around every point of `S` there is an open over which `E` has a morphism cut out by a basis.
+private theorem exists_isZeroLocusOver (s : S) :
+    ∃ U : S.Opens, s ∈ U ∧ ∃ Q : U.toScheme ⟶ E.carrier, IsZeroLocusOver hM U.ι Q :=
+  have ⟨U, hs, σ, hσ⟩ := exists_forall_pullbackSections_fiberι_ne_zero hM s
+  ⟨U, hs, _, E.baseChange U.ι, _, E.isPullback_baseChange U.ι, σ, hσ, rfl⟩
 
 variable (hM) in
 -- The open cover of `S` by the opens of `exists_isZeroLocusOver`.
@@ -432,6 +445,26 @@ theorem degreeOneSection_eq_zeroLocusSection {σ : Γ(M.obj, ⊤)}
   rw [← key]
   exact (((InvertibleSheaf.pullback (𝟙 E.carrier)).obj M).zeroLocusSection_hom_app _ _ _ α
     he hM).symm.trans (M.zeroLocusSection_congr _ he hM hσ (by rw [hα]))
+
+/-- **The section of a line bundle of fibre degree one is unique.** Let `M` have degree one on
+every fibre of the elliptic curve `π : E ⟶ S`. If a morphism `P : S ⟶ E` agrees, around every point
+of `S`, with the section cut out by a basis of the pullback of `M` to the base change of `E` to an
+open neighbourhood, as provided by `exists_forall_pullbackSections_fiberι_ne_zero`, then `P` is the
+section of `M`. -/
+theorem eq_degreeOneSection_of_zeroLocusSection_comp_eq {P : S ⟶ E.carrier}
+    (hP : ∀ s : S, ∃ U : S.Opens, s ∈ U ∧ ∃ (σ : Γ(((InvertibleSheaf.pullback
+      ((E.baseChangeIso U.ι).hom ≫ pullback.fst E.structureMap U.ι)).obj M).obj, ⊤))
+      (hσ : ∀ y : U.toScheme,
+        ((E.baseChange U.ι).structureMap.fiberι y).pullbackSections _ ⊤ σ ≠ 0),
+      ((InvertibleSheaf.pullback ((E.baseChangeIso U.ι).hom ≫ pullback.fst E.structureMap U.ι)).obj
+        M).zeroLocusSection (E.baseChange U.ι).structureMap hσ
+          (eulerDegree_fiber_pullback_eq_one hM (E.isPullback_baseChange U.ι)) ≫
+        (E.baseChangeIso U.ι).hom ≫ pullback.fst E.structureMap U.ι = U.ι ≫ P) :
+    P = E.degreeOneSection hM :=
+  Scheme.hom_ext_of_forall _ _ fun s ↦
+    have ⟨U, hs, σ, hσ, h⟩ := hP s
+    ⟨U, hs, by
+      rw [← h, zeroLocusSection_comp_eq_comp_degreeOneSection hM (E.isPullback_baseChange U.ι)]⟩
 
 /-- **The section of a line bundle of fibre degree one commutes with base change.** Let
 `g : E' ⟶ E` exhibit the elliptic curve `E'` over `T` as the base change of `E` along `t : T ⟶ S`.
