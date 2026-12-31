@@ -305,6 +305,7 @@ theorem isSkewHermitian_iff_mem_skewAdjoint [AddCommGroup R] [StarAddMonoid R]
     O.IsSkewHermitian ↔ O ∈ skewAdjoint (LocalDecomposition R D L S) :=
   isSkewHermitian_iff_star_eq_neg.trans skewAdjoint.mem_iff.symm
 
+@[simp]
 theorem isHermitian_zero [AddMonoid R] [StarAddMonoid R] :
     (0 : LocalDecomposition R D L S).IsHermitian :=
   fun r h1 hL x => by rw [zero_term]; exact Matrix.isHermitian_zero
@@ -334,9 +335,10 @@ theorem IsHermitian.smul {α : Type*} [Star α] [Star R] [SMul α R] [StarModule
     (c • O).IsHermitian :=
   fun r h1 hL x => by rw [smul_term]; exact (hO r h1 hL x).smul hc
 
-theorem isSkewHermitian_zero [AddGroup R] [StarAddMonoid R] :
+@[simp]
+theorem isSkewHermitian_zero [SubNegZeroMonoid R] [StarAddMonoid R] :
     (0 : LocalDecomposition R D L S).IsSkewHermitian :=
-  fun _ _ _ _ => by simp
+  fun _ _ _ _ => by ext i j; simp
 
 theorem IsSkewHermitian.add [AddCommGroup R] [StarAddMonoid R]
     {O₁ O₂ : LocalDecomposition R D L S} (h₁ : O₁.IsSkewHermitian) (h₂ : O₂.IsSkewHermitian) :
@@ -360,7 +362,7 @@ theorem IsSkewHermitian.sum {ι : Type*} [AddCommGroup R] [StarAddMonoid R] (s :
   isSkewHermitian_iff_mem_skewAdjoint.2 <|
     sum_mem fun i hi => isSkewHermitian_iff_mem_skewAdjoint.1 (hf i hi)
 
-theorem IsSkewHermitian.smul {α : Type*} [Star α] [AddGroup R] [StarAddMonoid R]
+theorem IsSkewHermitian.smul {α : Type*} [Star α] [AddGroup R] [Star R]
     [DistribSMul α R] [StarModule α R] {O : LocalDecomposition R D L S}
     (hO : O.IsSkewHermitian) {c : α} (hc : IsSelfAdjoint c) :
     (c • O).IsSkewHermitian :=
@@ -412,10 +414,12 @@ theorem hermitianPart_add_skewHermitianPart (O : LocalDecomposition ℂ D L S) :
     O.hermitianPart + O.skewHermitianPart = O :=
   StarModule.selfAdjointPart_add_skewAdjointPart ℝ O
 
+@[simp]
 theorem isHermitian_hermitianPart (O : LocalDecomposition ℂ D L S) :
     O.hermitianPart.IsHermitian :=
   isHermitian_iff_isSelfAdjoint.2 (selfAdjointPart ℝ O).property
 
+@[simp]
 theorem isSkewHermitian_skewHermitianPart (O : LocalDecomposition ℂ D L S) :
     O.skewHermitianPart.IsSkewHermitian :=
   isSkewHermitian_iff_mem_skewAdjoint.2 (skewAdjointPart ℝ O).property
@@ -475,8 +479,9 @@ theorem IsHermitian.filter [AddMonoid R] [StarAddMonoid R] {O : LocalDecompositi
     (O.filter p).IsHermitian :=
   isHermitian_iff_star_eq.2 <| by rw [← filter_star, isHermitian_iff_star_eq.1 hO]
 
-theorem IsSkewHermitian.filter [AddGroup R] [StarAddMonoid R] {O : LocalDecomposition R D L S}
-    (hO : O.IsSkewHermitian) (p : ℕ → (Fin D → ZMod L) → Prop) [∀ r x, Decidable (p r x)] :
+theorem IsSkewHermitian.filter [SubNegZeroMonoid R] [StarAddMonoid R]
+    {O : LocalDecomposition R D L S} (hO : O.IsSkewHermitian)
+    (p : ℕ → (Fin D → ZMod L) → Prop) [∀ r x, Decidable (p r x)] :
     (O.filter p).IsSkewHermitian :=
   isSkewHermitian_iff_star_eq_neg.2 <| by
     rw [← filter_star, isSkewHermitian_iff_star_eq_neg.1 hO, filter_neg]
@@ -545,7 +550,7 @@ theorem IsHermitian.restrict [AddMonoid R] [StarAddMonoid R] {O : LocalDecomposi
     (hO : O.IsHermitian) (B : Finset (Fin D → ZMod L)) : (O.restrict B).IsHermitian :=
   hO.filter _
 
-theorem IsSkewHermitian.restrict [AddGroup R] [StarAddMonoid R]
+theorem IsSkewHermitian.restrict [SubNegZeroMonoid R] [StarAddMonoid R]
     {O : LocalDecomposition R D L S} (hO : O.IsSkewHermitian) (B : Finset (Fin D → ZMod L)) :
     (O.restrict B).IsSkewHermitian :=
   hO.filter _
@@ -667,12 +672,12 @@ theorem IsHermitian.tail [AddMonoid R] [StarAddMonoid R] {O : LocalDecomposition
     (hO : O.IsHermitian) (m : ℕ) : (O.tail m).IsHermitian :=
   hO.filter _
 
-theorem IsSkewHermitian.truncate [AddGroup R] [StarAddMonoid R]
+theorem IsSkewHermitian.truncate [SubNegZeroMonoid R] [StarAddMonoid R]
     {O : LocalDecomposition R D L S} (hO : O.IsSkewHermitian) (m : ℕ) :
     (O.truncate m).IsSkewHermitian :=
   hO.filter _
 
-theorem IsSkewHermitian.tail [AddGroup R] [StarAddMonoid R]
+theorem IsSkewHermitian.tail [SubNegZeroMonoid R] [StarAddMonoid R]
     {O : LocalDecomposition R D L S} (hO : O.IsSkewHermitian) (m : ℕ) :
     (O.tail m).IsSkewHermitian :=
   hO.filter _
@@ -716,21 +721,19 @@ theorem padOneCollar_add [CommSemiring R] [Fintype S] [DecidableEq S] [StarRing 
   · simp [padOneCollar_term_of_le _ h3 hL z]
   · simp [padOneCollar_term_of_lt _ h1 hL (by omega) z]
 
+private def padOneCollarAddMonoidHom [CommSemiring R] [Fintype S] [DecidableEq S] [StarRing R] :
+    LocalDecomposition R D L S →+ LocalDecomposition R D L S :=
+  ⟨⟨padOneCollar, padOneCollar_zero⟩, padOneCollar_add⟩
+
 theorem padOneCollar_neg [CommRing R] [Fintype S] [DecidableEq S] [StarRing R]
     (O : LocalDecomposition R D L S) :
-    (-O).padOneCollar = -O.padOneCollar := by
-  ext r h1 hL z
-  by_cases h3 : 3 ≤ r
-  · simp [padOneCollar_term_of_le _ h3 hL z]
-  · simp [padOneCollar_term_of_lt _ h1 hL (by omega) z]
+    (-O).padOneCollar = -O.padOneCollar :=
+  map_neg padOneCollarAddMonoidHom O
 
 theorem padOneCollar_sub [CommRing R] [Fintype S] [DecidableEq S] [StarRing R]
     (O₁ O₂ : LocalDecomposition R D L S) :
-    (O₁ - O₂).padOneCollar = O₁.padOneCollar - O₂.padOneCollar := by
-  ext r h1 hL z
-  by_cases h3 : 3 ≤ r
-  · simp [padOneCollar_term_of_le _ h3 hL z]
-  · simp [padOneCollar_term_of_lt _ h1 hL (by omega) z]
+    (O₁ - O₂).padOneCollar = O₁.padOneCollar - O₂.padOneCollar :=
+  map_sub padOneCollarAddMonoidHom O₁ O₂
 
 theorem padOneCollar_smul {α : Type*} [CommSemiring R] [Fintype S] [DecidableEq S] [StarRing R]
     [SMul α R] [IsScalarTower α R R] (c : α) (O : LocalDecomposition R D L S) :
@@ -806,19 +809,19 @@ theorem toLocalMatrix_add (O₁ O₂ : LocalDecomposition R D L S) (B : Finset (
   refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun x _ => ?_
   split_ifs <;> simp
 
+private def toLocalMatrixAddMonoidHom (B : Finset (Fin D → ZMod L)) :
+    LocalDecomposition R D L S →+ Matrix (B → S) (B → S) R :=
+  ⟨⟨(·.toLocalMatrix B), toLocalMatrix_zero B⟩, fun O₁ O₂ => toLocalMatrix_add O₁ O₂ B⟩
+
 theorem toLocalMatrix_neg {R' : Type*} [CommRing R'] [StarRing R']
     (O : LocalDecomposition R' D L S) (B : Finset (Fin D → ZMod L)) :
-    (-O).toLocalMatrix B = -O.toLocalMatrix B := by
-  simp only [toLocalMatrix_def, neg_term, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun x _ => ?_
-  split_ifs <;> simp
+    (-O).toLocalMatrix B = -O.toLocalMatrix B :=
+  map_neg (toLocalMatrixAddMonoidHom (R := R') B) O
 
 theorem toLocalMatrix_sub {R' : Type*} [CommRing R'] [StarRing R']
     (O₁ O₂ : LocalDecomposition R' D L S) (B : Finset (Fin D → ZMod L)) :
-    (O₁ - O₂).toLocalMatrix B = O₁.toLocalMatrix B - O₂.toLocalMatrix B := by
-  simp only [toLocalMatrix_def, sub_term, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun x _ => ?_
-  split_ifs <;> simp
+    (O₁ - O₂).toLocalMatrix B = O₁.toLocalMatrix B - O₂.toLocalMatrix B :=
+  map_sub (toLocalMatrixAddMonoidHom (R := R') B) O₁ O₂
 
 theorem toLocalMatrix_smul {α : Type*} [SMul α R] [IsScalarTower α R R]
     (c : α) (O : LocalDecomposition R D L S) (B : Finset (Fin D → ZMod L)) :
@@ -835,9 +838,7 @@ theorem toLocalMatrix_smul {α : Type*} [SMul α R] [IsScalarTower α R R]
 theorem toLocalMatrix_sum {ι : Type*} (s : Finset ι) (f : ι → LocalDecomposition R D L S)
     (B : Finset (Fin D → ZMod L)) :
     (∑ i ∈ s, f i).toLocalMatrix B = ∑ i ∈ s, (f i).toLocalMatrix B :=
-  map_sum
-    (⟨⟨fun O : LocalDecomposition R D L S => O.toLocalMatrix B, toLocalMatrix_zero B⟩,
-      fun O₁ O₂ => toLocalMatrix_add O₁ O₂ B⟩ : LocalDecomposition R D L S →+ _) f s
+  map_sum (toLocalMatrixAddMonoidHom B) f s
 
 theorem toLocalMatrix_star (O : LocalDecomposition R D L S) (B : Finset (Fin D → ZMod L)) :
     (star O).toLocalMatrix B = (O.toLocalMatrix B)ᴴ := by

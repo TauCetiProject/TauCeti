@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.Lattice.Fold
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.ZMod.ValMinAbs
+public import TauCeti.Data.Int.Box
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.ZMod.Basic
 import TauCeti.Data.ZMod.Count
@@ -23,14 +21,15 @@ and boundary-crossing counts are uniform in the system size `L`, controlling fin
 local terms passing through a site or crossing a region's boundary, while the integer-box lifts
 relate collared periodic cubes to boxes in `ℤ^D`.
 
-* One-dimensional periodic intervals `TauCeti.periodicInterval`, their cardinalities,
+* One-dimensional periodic intervals `ZMod.periodicInterval`, their cardinalities,
   corner counts, collar characterizations, and overlapping/boundary-crossing counts.
 * Periodic `ℓ∞` and `ℓ¹` distances (`TauCeti.periodicDistInf`,
-  `TauCeti.periodicDistOne`) and diameters (`TauCeti.periodicDiamInf`,
-  `TauCeti.periodicDiamOne`), built from `ZMod.valMinAbs`.
+  `TauCeti.periodicDistOne`) and diameters (`Finset.periodicDiamInf`,
+  `Finset.periodicDiamOne`), built from `ZMod.valMinAbs`.
 * Periodic `D`-dimensional cubes `TauCeti.periodicCube` and `j`-collars
   `TauCeti.periodicCollar`, their volumes, corner counts, diameters, properness
-  criteria, and `ℤ^D`-box lifts (`TauCeti.periodicLift`, `TauCeti.intBox`).
+  criteria, and covering projections from integer boxes (`TauCeti.periodicProjection`,
+  `TauCeti.intBox`).
 * The boundary-crossing corner set `TauCeti.boundaryCrossingCorners` and its uniform
   bound `2 * D * s ^ (D - 1) * p ^ D`.
 
@@ -42,7 +41,7 @@ relate collared periodic cubes to boxes in `ℤ^D`.
 
 public section
 
-namespace TauCeti
+namespace ZMod
 
 /-! ### One-dimensional periodic intervals -/
 
@@ -212,14 +211,15 @@ private theorem add_one_eq_of_notMem_of_add_one_mem_periodicInterval {s : ℕ} {
       rcases (w - x).val_add_one_eq_or with h | h <;> omega)
   exact sub_eq_zero.1 (by rw [show w + 1 - x = w - x + 1 by ring, hzero])
 
-/-- A unit step leaving a proper `periodicInterval L s x` lands on `x + s`. -/
+/-- A unit step leaving `periodicInterval L s x` lands on `x + s`. -/
 private theorem add_one_eq_add_of_mem_of_add_one_notMem_periodicInterval {s : ℕ} {x w : ZMod L}
-    (hsL : s < L) (h1 : w ∈ periodicInterval L s x) (h2 : w + 1 ∉ periodicInterval L s x) :
+    (h1 : w ∈ periodicInterval L s x) (h2 : w + 1 ∉ periodicInterval L s x) :
     w + 1 = x + (s : ZMod L) := by
   have hv1 : (w - x).val < s := mem_periodicInterval.1 h1
   have hv2 : s ≤ (w - x + 1).val := by
     have : ¬ (w - x + 1).val < s := by simpa [show w + 1 - x = w - x + 1 by ring] using h2
     omega
+  have hsL : s < L := hv2.trans_lt (ZMod.val_lt _)
   have hmem : w - x ∈ ({a : ZMod L | a.val < s ∧ s ≤ (a + 1).val} : Set (ZMod L)) := ⟨hv1, hv2⟩
   rw [ZMod.setOf_val_lt_and_le_val_add_one_eq_singleton (by omega) hsL] at hmem
   have hcast : w - x = ((s - 1 : ℕ) : ZMod L) := hmem
@@ -229,10 +229,9 @@ private theorem add_one_eq_add_of_mem_of_add_one_notMem_periodicInterval {s : �
       _ = (s : ZMod L) := by rw [← Nat.cast_add_one, Nat.sub_add_cancel (by omega)]
   exact eq_add_of_sub_eq' hsub
 
-/-- If a proper `p`-interval crosses the boundary of a proper `s`-interval `[x, x + s)`, then it
-contains either `x` or `x + s`. -/
+/-- If a `p`-interval crosses the boundary of an `s`-interval `[x, x + s)`, then it contains
+either `x` or `x + s`. -/
 private theorem exists_mem_periodicInterval_boundary_of_crossing {p s : ℕ} {x z : ZMod L}
-    (hsL : s < L) (hpL : p < L)
     (hnd : ¬ Disjoint (periodicInterval L p z) (periodicInterval L s x))
     (hns : ¬ periodicInterval L p z ⊆ periodicInterval L s x) :
     x ∈ periodicInterval L p z ∨ x + (s : ZMod L) ∈ periodicInterval L p z := by
@@ -242,8 +241,8 @@ private theorem exists_mem_periodicInterval_boundary_of_crossing {p s : ℕ} {x 
   have hk₂ : (y₂ - z).val < p := mem_periodicInterval.1 hy₂p
   let P : ℕ → Prop := fun k => z + (k : ZMod L) ∈ periodicInterval L s x
   have hmem (k : ℕ) (hk : k < p) : z + (k : ZMod L) ∈ periodicInterval L p z := by
-    rw [mem_periodicInterval, add_sub_cancel_left, ZMod.val_natCast_of_lt (hk.trans hpL)]
-    exact hk
+    rw [mem_periodicInterval, add_sub_cancel_left, ZMod.val_natCast]
+    exact (Nat.mod_le k L).trans_lt hk
   have hP1 : P (y₁ - z).val := by simpa [P] using hy₁s
   have hP2 : ¬ P (y₂ - z).val := by simpa [P] using hy₂s
   have hstep (k : ℕ) : z + ((k + 1 : ℕ) : ZMod L) = z + (k : ZMod L) + 1 := by
@@ -254,7 +253,7 @@ private theorem exists_mem_periodicInterval_boundary_of_crossing {p s : ℕ} {x 
       (k := (y₂ - z).val) (fun i => ¬ P i.val)
       (a := ⟨(y₁ - z).val, by omega⟩) (b := ⟨(y₂ - z).val, by omega⟩)
       hlt.le (not_not.2 hP1) hP2
-    have heq := add_one_eq_add_of_mem_of_add_one_notMem_periodicInterval hsL
+    have heq := add_one_eq_add_of_mem_of_add_one_notMem_periodicInterval
       (not_not.1 h1) (by rw [← hstep]; exact h2)
     exact Or.inr (by rw [← heq, ← hstep]; exact hmem (k.val + 1) (by omega))
   · obtain ⟨k, _, _, h1, h2⟩ := Fin.exists_not_castSucc_and_succ_of_le
@@ -271,13 +270,6 @@ theorem card_boundaryCrossing_periodicInterval_le (p s : ℕ) (x : ZMod L) :
     (Finset.univ.filter fun z : ZMod L =>
       ¬ Disjoint (periodicInterval L p z) (periodicInterval L s x) ∧
         ¬ periodicInterval L p z ⊆ periodicInterval L s x).card ≤ 2 * p := by
-  by_cases hs : L ≤ s
-  · simp [periodicInterval_eq_univ_of_le hs]
-  by_cases hp : L ≤ p
-  · calc _ ≤ (Finset.univ : Finset (ZMod L)).card := Finset.card_le_univ _
-      _ = L := ZMod.card L
-      _ ≤ p := hp
-      _ ≤ 2 * p := by omega
   have hsub : (Finset.univ.filter fun z : ZMod L =>
         ¬ Disjoint (periodicInterval L p z) (periodicInterval L s x) ∧
           ¬ periodicInterval L p z ⊆ periodicInterval L s x) ⊆
@@ -285,7 +277,7 @@ theorem card_boundaryCrossing_periodicInterval_le (p s : ℕ) (x : ZMod L) :
         (Finset.univ.filter fun z : ZMod L => x + (s : ZMod L) ∈ periodicInterval L p z) := by
     intro z hz
     obtain ⟨hnd, hns⟩ := (Finset.mem_filter.1 hz).2
-    rcases exists_mem_periodicInterval_boundary_of_crossing (by omega) (by omega) hnd hns with h | h
+    rcases exists_mem_periodicInterval_boundary_of_crossing hnd hns with h | h
     · exact Finset.mem_union_left _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
     · exact Finset.mem_union_right _ (Finset.mem_filter.2 ⟨Finset.mem_univ _, h⟩)
   calc _ ≤ ((Finset.univ.filter fun z : ZMod L => x ∈ periodicInterval L p z) ∪
@@ -300,6 +292,10 @@ theorem card_boundaryCrossing_periodicInterval_le (p s : ℕ) (x : ZMod L) :
     _ = 2 * p := by omega
 
 end Interval
+
+end ZMod
+
+namespace TauCeti
 
 /-! ### Periodic `ℓ∞` and `ℓ¹` distances and diameters -/
 
@@ -399,53 +395,69 @@ theorem periodicDistOne_le_mul_periodicDistInf (x y : Fin D → ZMod L) :
           Finset.le_sup (f := fun j => (x j - y j).valMinAbs.natAbs) (Finset.mem_univ i)
     _ = D * periodicDistInf x y := by simp
 
+end Distance
+
+end TauCeti
+
+namespace Finset
+
+section Diameter
+
+variable {D L : ℕ}
+
 /-- The periodic `ℓ∞` diameter of a finite subset of `(ℤ / Lℤ)^D`. -/
 def periodicDiamInf (A : Finset (Fin D → ZMod L)) : ℕ :=
-  (A ×ˢ A).sup fun p => periodicDistInf p.1 p.2
+  (A ×ˢ A).sup fun p => TauCeti.periodicDistInf p.1 p.2
 
 theorem periodicDiamInf_def (A : Finset (Fin D → ZMod L)) :
-    periodicDiamInf A = (A ×ˢ A).sup fun p => periodicDistInf p.1 p.2 :=
+    A.periodicDiamInf = (A ×ˢ A).sup fun p => TauCeti.periodicDistInf p.1 p.2 :=
   (rfl)
 
 /-- The periodic `ℓ¹` diameter of a finite subset of `(ℤ / Lℤ)^D`. -/
 def periodicDiamOne (A : Finset (Fin D → ZMod L)) : ℕ :=
-  (A ×ˢ A).sup fun p => periodicDistOne p.1 p.2
+  (A ×ˢ A).sup fun p => TauCeti.periodicDistOne p.1 p.2
 
 theorem periodicDiamOne_def (A : Finset (Fin D → ZMod L)) :
-    periodicDiamOne A = (A ×ˢ A).sup fun p => periodicDistOne p.1 p.2 :=
+    A.periodicDiamOne = (A ×ˢ A).sup fun p => TauCeti.periodicDistOne p.1 p.2 :=
   (rfl)
 
 theorem periodicDiamInf_le_iff {A : Finset (Fin D → ZMod L)} {k : ℕ} :
-    periodicDiamInf A ≤ k ↔ ∀ x ∈ A, ∀ y ∈ A, periodicDistInf x y ≤ k := by
+    A.periodicDiamInf ≤ k ↔ ∀ x ∈ A, ∀ y ∈ A, TauCeti.periodicDistInf x y ≤ k := by
   simp only [periodicDiamInf, Finset.sup_le_iff, Finset.mem_product, Prod.forall, and_imp]
   exact ⟨fun h x hx y hy => h x y hx hy, fun h x y hx hy => h x hx y hy⟩
 
 theorem periodicDistInf_le_periodicDiamInf {A : Finset (Fin D → ZMod L)}
     {x y : Fin D → ZMod L} (hx : x ∈ A) (hy : y ∈ A) :
-    periodicDistInf x y ≤ periodicDiamInf A :=
-  Finset.le_sup (f := fun p : (Fin D → ZMod L) × (Fin D → ZMod L) => periodicDistInf p.1 p.2)
+    TauCeti.periodicDistInf x y ≤ A.periodicDiamInf :=
+  Finset.le_sup
+    (f := fun p : (Fin D → ZMod L) × (Fin D → ZMod L) => TauCeti.periodicDistInf p.1 p.2)
     (b := (x, y)) (Finset.mem_product.2 ⟨hx, hy⟩)
 
 theorem periodicDiamOne_le_iff {A : Finset (Fin D → ZMod L)} {k : ℕ} :
-    periodicDiamOne A ≤ k ↔ ∀ x ∈ A, ∀ y ∈ A, periodicDistOne x y ≤ k := by
+    A.periodicDiamOne ≤ k ↔ ∀ x ∈ A, ∀ y ∈ A, TauCeti.periodicDistOne x y ≤ k := by
   simp only [periodicDiamOne, Finset.sup_le_iff, Finset.mem_product, Prod.forall, and_imp]
   exact ⟨fun h x hx y hy => h x y hx hy, fun h x y hx hy => h x hx y hy⟩
 
 theorem periodicDistOne_le_periodicDiamOne {A : Finset (Fin D → ZMod L)}
     {x y : Fin D → ZMod L} (hx : x ∈ A) (hy : y ∈ A) :
-    periodicDistOne x y ≤ periodicDiamOne A :=
-  Finset.le_sup (f := fun p : (Fin D → ZMod L) × (Fin D → ZMod L) => periodicDistOne p.1 p.2)
+    TauCeti.periodicDistOne x y ≤ A.periodicDiamOne :=
+  Finset.le_sup
+    (f := fun p : (Fin D → ZMod L) × (Fin D → ZMod L) => TauCeti.periodicDistOne p.1 p.2)
     (b := (x, y)) (Finset.mem_product.2 ⟨hx, hy⟩)
 
 theorem periodicDiamOne_le_mul_periodicDiamInf (A : Finset (Fin D → ZMod L)) :
-    periodicDiamOne A ≤ D * periodicDiamInf A :=
+    A.periodicDiamOne ≤ D * A.periodicDiamInf :=
   periodicDiamOne_le_iff.2 fun x hx y hy =>
-    (periodicDistOne_le_mul_periodicDistInf x y).trans
+    (TauCeti.periodicDistOne_le_mul_periodicDistInf x y).trans
       (Nat.mul_le_mul_left D (periodicDistInf_le_periodicDiamInf hx hy))
 
-end Distance
+end Diameter
 
-/-! ### Periodic cubes, collars, and `ℤ^D`-lifts -/
+end Finset
+
+namespace TauCeti
+
+/-! ### Periodic cubes, collars, and covering projections -/
 
 section Cube
 
@@ -454,10 +466,10 @@ variable {D L r r₁ r₂ j : ℕ} [NeZero L]
 /-- The **periodic `D`-cube** with corner `x` and side parameter `r` in `(ℤ / Lℤ)^D`: the product
 of the one-dimensional periodic intervals of length parameter `r` at each coordinate `x i`. -/
 def periodicCube (D L r : ℕ) [NeZero L] (x : Fin D → ZMod L) : Finset (Fin D → ZMod L) :=
-  Fintype.piFinset fun i => periodicInterval L r (x i)
+  Fintype.piFinset fun i => ZMod.periodicInterval L r (x i)
 
 theorem periodicCube_def (D L r : ℕ) [NeZero L] (x : Fin D → ZMod L) :
-    periodicCube D L r x = Fintype.piFinset fun i => periodicInterval L r (x i) :=
+    periodicCube D L r x = Fintype.piFinset fun i => ZMod.periodicInterval L r (x i) :=
   (rfl)
 
 @[simp]
@@ -535,14 +547,14 @@ theorem periodicDistInf_le_of_mem_periodicCube {x y₁ y₂ : Fin D → ZMod L}
     (h₁ : y₁ ∈ periodicCube D L r x) (h₂ : y₂ ∈ periodicCube D L r x) :
     periodicDistInf y₁ y₂ ≤ r - 1 :=
   periodicDistInf_le_iff.2 fun i =>
-    natAbs_valMinAbs_sub_le_of_mem_periodicInterval
-      (mem_periodicInterval.2 (mem_periodicCube.1 h₁ i))
-      (mem_periodicInterval.2 (mem_periodicCube.1 h₂ i))
+    ZMod.natAbs_valMinAbs_sub_le_of_mem_periodicInterval
+      (ZMod.mem_periodicInterval.2 (mem_periodicCube.1 h₁ i))
+      (ZMod.mem_periodicInterval.2 (mem_periodicCube.1 h₂ i))
 
 /-- The periodic `ℓ∞` diameter of a periodic `r`-cube is at most `r - 1`. -/
 theorem periodicDiamInf_periodicCube_le (x : Fin D → ZMod L) :
-    periodicDiamInf (periodicCube D L r x) ≤ r - 1 :=
-  periodicDiamInf_le_iff.2 fun _ h₁ _ h₂ => periodicDistInf_le_of_mem_periodicCube h₁ h₂
+    (periodicCube D L r x).periodicDiamInf ≤ r - 1 :=
+  Finset.periodicDiamInf_le_iff.2 fun _ h₁ _ h₂ => periodicDistInf_le_of_mem_periodicCube h₁ h₂
 
 theorem periodicDistOne_le_of_mem_periodicCube {x y₁ y₂ : Fin D → ZMod L}
     (h₁ : y₁ ∈ periodicCube D L r x) (h₂ : y₂ ∈ periodicCube D L r x) :
@@ -552,8 +564,8 @@ theorem periodicDistOne_le_of_mem_periodicCube {x y₁ y₂ : Fin D → ZMod L}
 
 /-- The periodic `ℓ¹` diameter of a periodic `r`-cube is at most `D * (r - 1)`. -/
 theorem periodicDiamOne_periodicCube_le (x : Fin D → ZMod L) :
-    periodicDiamOne (periodicCube D L r x) ≤ D * (r - 1) :=
-  (periodicDiamOne_le_mul_periodicDiamInf _).trans
+    (periodicCube D L r x).periodicDiamOne ≤ D * (r - 1) :=
+  (Finset.periodicDiamOne_le_mul_periodicDiamInf _).trans
     (Nat.mul_le_mul_left D (periodicDiamInf_periodicCube_le x))
 
 /-- The **`j`-layer collar** around `periodicCube D L r x`: the periodic cube with corner
@@ -582,17 +594,18 @@ theorem periodicCollar_one (x : Fin D → ZMod L) :
 distance to `periodicCube D L r x` is at most `j`. -/
 theorem mem_periodicCollar_iff (hr : 1 ≤ r) (x y : Fin D → ZMod L) :
     y ∈ periodicCollar D L r j x ↔ ∃ z ∈ periodicCube D L r x, periodicDistInf y z ≤ j := by
-  have hcoord (i : Fin D) := mem_periodicInterval_collar_iff hr j (x i) (y i)
+  have hcoord (i : Fin D) := ZMod.mem_periodicInterval_collar_iff hr j (x i) (y i)
   constructor
   · intro hy
-    have hall : ∀ i, ∃ zi ∈ periodicInterval L r (x i), (y i - zi).valMinAbs.natAbs ≤ j :=
-      fun i => (hcoord i).1 (mem_periodicInterval.2 (mem_periodicCube.1 hy i))
+    have hall : ∀ i, ∃ zi ∈ ZMod.periodicInterval L r (x i), (y i - zi).valMinAbs.natAbs ≤ j :=
+      fun i => (hcoord i).1 (ZMod.mem_periodicInterval.2 (mem_periodicCube.1 hy i))
     choose z hz hd using hall
-    exact ⟨z, mem_periodicCube.2 fun i => mem_periodicInterval.1 (hz i),
+    exact ⟨z, mem_periodicCube.2 fun i => ZMod.mem_periodicInterval.1 (hz i),
       periodicDistInf_le_iff.2 hd⟩
   · rintro ⟨z, hz, hd⟩
-    refine mem_periodicCube.2 fun i => mem_periodicInterval.1 ((hcoord i).2 ?_)
-    exact ⟨z i, mem_periodicInterval.2 (mem_periodicCube.1 hz i), periodicDistInf_le_iff.1 hd i⟩
+    refine mem_periodicCube.2 fun i => ZMod.mem_periodicInterval.1 ((hcoord i).2 ?_)
+    exact ⟨z i, ZMod.mem_periodicInterval.2 (mem_periodicCube.1 hz i),
+      periodicDistInf_le_iff.1 hd i⟩
 
 /-- Periodic collars are monotone in the collar width `j`. -/
 theorem periodicCollar_mono {j j' : ℕ} (h : j ≤ j') (x : Fin D → ZMod L) :
@@ -641,67 +654,58 @@ theorem periodicCollar_ssubset_univ (hD : 1 ≤ D) (h : r + 2 * j < L) (x : Fin 
   rw [periodicCollar_def, min_eq_left h.le]
   exact periodicCube_ssubset_univ hD h _
 
-/-! ### Integer box lifts -/
+/-! ### Covering projections from integer boxes -/
 
 omit [NeZero L] in
-/-- The covering map `v ↦ x + v (mod L)` from `ℤ^D` onto `(ℤ / Lℤ)^D` anchored at `x`. -/
-def periodicLift (x : Fin D → ZMod L) (v : Fin D → ℤ) : Fin D → ZMod L :=
+/-- The covering projection `v ↦ x + v (mod L)` from `ℤ^D` onto `(ℤ / Lℤ)^D` anchored at `x`. -/
+def periodicProjection (x : Fin D → ZMod L) (v : Fin D → ℤ) : Fin D → ZMod L :=
   fun i => x i + (v i : ZMod L)
 
 omit [NeZero L] in
 @[simp]
-theorem periodicLift_apply (x : Fin D → ZMod L) (v : Fin D → ℤ) (i : Fin D) :
-    periodicLift x v i = x i + (v i : ZMod L) :=
+theorem periodicProjection_apply (x : Fin D → ZMod L) (v : Fin D → ℤ) (i : Fin D) :
+    periodicProjection x v i = x i + (v i : ZMod L) :=
   (rfl)
 
-/-- The integer box `[a, b)^D` in `ℤ^D`. -/
-def intBox (D : ℕ) (a b : ℤ) : Finset (Fin D → ℤ) :=
-  Fintype.piFinset fun _ => Finset.Ico a b
-
 omit [NeZero L] in
-@[simp]
-theorem mem_intBox {a b : ℤ} {v : Fin D → ℤ} :
-    v ∈ intBox D a b ↔ ∀ i, a ≤ v i ∧ v i < b := by
-  simp [intBox]
-
-omit [NeZero L] in
-/-- `periodicLift x` is injective on any integer box `[a, b)^D` of side length `b - a ≤ L`. -/
-theorem injOn_periodicLift_intBox {a b : ℤ} (h : b - a ≤ L) (x : Fin D → ZMod L) :
-    Set.InjOn (periodicLift x) (intBox D a b : Set (Fin D → ℤ)) := by
+/-- `periodicProjection x` is injective on any integer box `[a, b)^D` of side length `b - a ≤ L`.
+-/
+theorem injOn_periodicProjection_intBox {a b : ℤ} (h : b - a ≤ L) (x : Fin D → ZMod L) :
+    Set.InjOn (periodicProjection x) (intBox D a b : Set (Fin D → ℤ)) := by
   intro u hu v hv huv
   ext i
   have hui := mem_intBox.1 hu i
   have hvi := mem_intBox.1 hv i
   have hcast : (u i : ZMod L) = (v i : ZMod L) := by
-    simpa only [periodicLift_apply, add_right_inj] using congrFun huv i
+    simpa only [periodicProjection_apply, add_right_inj] using congrFun huv i
   exact TauCeti.ZMod.eq_of_intCast_eq_of_natAbs_sub_lt (by omega) hcast
 
 /-- For any integer offset `a` and side parameter `r`, the image of the box `[a, a + r)^D` under
-`periodicLift x` is the periodic `r`-cube at corner `x + (a, …, a)`. -/
-theorem image_periodicLift_intBox (a : ℤ) (r : ℕ) (x : Fin D → ZMod L) :
-    (intBox D a (a + r)).image (periodicLift x) =
+`periodicProjection x` is the periodic `r`-cube at corner `x + (a, …, a)`. -/
+theorem image_periodicProjection_intBox (a : ℤ) (r : ℕ) (x : Fin D → ZMod L) :
+    (intBox D a (a + r)).image (periodicProjection x) =
       periodicCube D L r (x + fun _ => (a : ZMod L)) := by
-  have hlift : periodicLift x = fun v i => x i + (v i : ZMod L) := by
-    funext v i; exact periodicLift_apply x v i
-  rw [intBox, hlift, ← Fintype.piFinset_image (fun i (v : ℤ) => x i + (v : ZMod L))
+  have hproj : periodicProjection x = fun v i => x i + (v i : ZMod L) := by
+    funext v i; exact periodicProjection_apply x v i
+  rw [intBox_def, hproj, ← Fintype.piFinset_image (fun i (v : ℤ) => x i + (v : ZMod L))
     (fun _ : Fin D => Finset.Ico a (a + r)), periodicCube_def]
   refine congrArg Fintype.piFinset (funext fun i => ?_)
   rw [Int.Ico_eq_finset_map, show a + (r : ℤ) - a = (r : ℤ) by omega, Int.toNat_natCast,
-    Finset.map_eq_image, Finset.image_image, Pi.add_apply, periodicInterval_eq_image_range]
+    Finset.map_eq_image, Finset.image_image, Pi.add_apply, ZMod.periodicInterval_eq_image_range]
   exact Finset.image_congr fun k _ => by simp [add_assoc]
 
-/-- The image of the nonnegative integer box `[0, r)^D` under `periodicLift x` is
+/-- The image of the nonnegative integer box `[0, r)^D` under `periodicProjection x` is
 `periodicCube D L r x`. No upper bound on `r` is required; for `r ≥ L` the image saturates to the
 full torus. -/
-theorem image_periodicLift_intBox_zero (r : ℕ) (x : Fin D → ZMod L) :
-    (intBox D 0 r).image (periodicLift x) = periodicCube D L r x := by
-  simpa [← Pi.zero_def] using image_periodicLift_intBox (L := L) 0 r x
+theorem image_periodicProjection_intBox_zero (r : ℕ) (x : Fin D → ZMod L) :
+    (intBox D 0 r).image (periodicProjection x) = periodicCube D L r x := by
+  simpa [← Pi.zero_def] using image_periodicProjection_intBox (L := L) 0 r x
 
-/-- The image of the integer box `[-j, r + j)^D` under `periodicLift x` is the `j`-layer collar
-`periodicCollar D L r j x`. No upper bound on `r + 2 * j` is required. -/
-theorem image_periodicLift_intBox_collar (r j : ℕ) (x : Fin D → ZMod L) :
-    (intBox D (-j) (r + j)).image (periodicLift x) = periodicCollar D L r j x := by
-  have h := image_periodicLift_intBox (L := L) (-j) (r + 2 * j) x
+/-- The image of the integer box `[-j, r + j)^D` under `periodicProjection x` is the `j`-layer
+collar `periodicCollar D L r j x`. No upper bound on `r + 2 * j` is required. -/
+theorem image_periodicProjection_intBox_collar (r j : ℕ) (x : Fin D → ZMod L) :
+    (intBox D (-j) (r + j)).image (periodicProjection x) = periodicCollar D L r j x := by
+  have h := image_periodicProjection_intBox (L := L) (-j) (r + 2 * j) x
   have hhi : (-(j : ℤ)) + ((r + 2 * j : ℕ) : ℤ) = (r : ℤ) + j := by push_cast; omega
   have hcorner : x + (fun _ : Fin D => ((-(j : ℤ) : ℤ) : ZMod L)) =
       x - fun _ => (j : ZMod L) := by
@@ -709,11 +713,11 @@ theorem image_periodicLift_intBox_collar (r j : ℕ) (x : Fin D → ZMod L) :
   rw [hhi, hcorner] at h
   simpa [periodicCollar_def] using h
 
-/-- The image of the integer box `[-1, r + 1)^D` under `periodicLift x` is the one-layer collar
-`periodicCube D L (r + 2) (x - 1)`. No upper bound on `r + 2` is required. -/
-theorem image_periodicLift_intBox_neg_one (r : ℕ) (x : Fin D → ZMod L) :
-    (intBox D (-1) (r + 1)).image (periodicLift x) = periodicCube D L (r + 2) (x - 1) := by
-  simpa [periodicCollar_one] using image_periodicLift_intBox_collar (L := L) r 1 x
+/-- The image of the integer box `[-1, r + 1)^D` under `periodicProjection x` is the one-layer
+collar `periodicCube D L (r + 2) (x - 1)`. No upper bound on `r + 2` is required. -/
+theorem image_periodicProjection_intBox_neg_one (r : ℕ) (x : Fin D → ZMod L) :
+    (intBox D (-1) (r + 1)).image (periodicProjection x) = periodicCube D L (r + 2) (x - 1) := by
+  simpa [periodicCollar_one] using image_periodicProjection_intBox_collar (L := L) r 1 x
 
 end Cube
 
@@ -756,35 +760,22 @@ theorem boundaryCrossingCorners_periodicCube_eq_empty_of_le {p s : ℕ} (h : L �
 boundary in coordinate `i`. -/
 private def boundaryCrossingSlice (D L p s : ℕ) [NeZero L]
     (x : Fin D → ZMod L) (i : Fin D) : Finset (Fin D → ZMod L) :=
-  Fintype.piFinset fun j : Fin D =>
-    if j = i then
-      Finset.univ.filter fun c : ZMod L =>
-        ¬ Disjoint (periodicInterval L p c) (periodicInterval L s (x j)) ∧
-          ¬ periodicInterval L p c ⊆ periodicInterval L s (x j)
-    else
-      Finset.univ.filter fun c : ZMod L =>
-        ¬ Disjoint (periodicInterval L p c) (periodicInterval L s (x j))
+  Fintype.piFinset <| Function.update
+    (fun j : Fin D => Finset.univ.filter fun c : ZMod L =>
+      ¬ Disjoint (ZMod.periodicInterval L p c) (ZMod.periodicInterval L s (x j)))
+    i
+    (Finset.univ.filter fun c : ZMod L =>
+      ¬ Disjoint (ZMod.periodicInterval L p c) (ZMod.periodicInterval L s (x i)) ∧
+        ¬ ZMod.periodicInterval L p c ⊆ ZMod.periodicInterval L s (x i))
 
 private theorem mem_boundaryCrossingSlice {p s : ℕ} {x z : Fin D → ZMod L} {i : Fin D} :
     z ∈ boundaryCrossingSlice D L p s x i ↔
-      (∀ j, ¬ Disjoint (periodicInterval L p (z j)) (periodicInterval L s (x j))) ∧
-        ¬ periodicInterval L p (z i) ⊆ periodicInterval L s (x i) := by
-  constructor
-  · intro hz
-    have hcoord := Fintype.mem_piFinset.1 hz
-    refine ⟨fun j => ?_, ?_⟩
-    · specialize hcoord j
-      split_ifs at hcoord with hj
-      · exact (Finset.mem_filter.1 hcoord).2.1
-      · exact (Finset.mem_filter.1 hcoord).2
-    · have hi := hcoord i
-      simp only [ite_true, Finset.mem_filter, Finset.mem_univ, true_and] at hi
-      exact hi.2
-  · rintro ⟨hnd, hi⟩
-    refine Fintype.mem_piFinset.2 fun j => ?_
-    by_cases hji : j = i
-    · subst hji; simp [hnd j, hi]
-    · simp [hji, hnd j]
+      (∀ j, ¬ Disjoint (ZMod.periodicInterval L p (z j)) (ZMod.periodicInterval L s (x j))) ∧
+        ¬ ZMod.periodicInterval L p (z i) ⊆ ZMod.periodicInterval L s (x i) := by
+  rw [boundaryCrossingSlice, Fintype.piFinset_update_eq_filter_piFinset_mem _ i
+    (fun c hc => by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc ⊢; exact hc.1)]
+  simp only [Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_univ, true_and]
+  exact ⟨fun ⟨h1, _, h2⟩ => ⟨h1, h2⟩, fun ⟨h1, h2⟩ => ⟨h1, h1 i, h2⟩⟩
 
 /-- For a fixed coordinate `i`, at most `2 * s ^ (D - 1) * p ^ D` corners lie in
 `boundaryCrossingSlice D L p s x i`. -/
@@ -792,27 +783,21 @@ private theorem card_boundaryCrossingSlice_le (D L p s : ℕ) [NeZero L]
     (x : Fin D → ZMod L) (i : Fin D) :
     (boundaryCrossingSlice D L p s x i).card ≤ 2 * s ^ (D - 1) * p ^ D := by
   rw [boundaryCrossingSlice, Fintype.card_piFinset]
-  have hprod : ∏ j : Fin D, (if j = i then
-        Finset.univ.filter fun c : ZMod L =>
-          ¬ Disjoint (periodicInterval L p c) (periodicInterval L s (x j)) ∧
-            ¬ periodicInterval L p c ⊆ periodicInterval L s (x j)
-      else
-        Finset.univ.filter fun c : ZMod L =>
-          ¬ Disjoint (periodicInterval L p c) (periodicInterval L s (x j))).card ≤
-      ∏ j : Fin D, if j = i then 2 * p else s * p := by
-    refine Finset.prod_le_prod fun j _ => ?_
-    split_ifs
-    · exact card_boundaryCrossing_periodicInterval_le p s (x j)
-    · exact card_not_disjoint_periodicInterval_le p s (x j)
+  simp_rw [Function.apply_update (fun _ (t : Finset (ZMod L)) => t.card)]
+  rw [Finset.prod_update_of_mem (Finset.mem_univ i)]
+  have hprod :
+      (Finset.univ.filter fun c : ZMod L =>
+          ¬ Disjoint (ZMod.periodicInterval L p c) (ZMod.periodicInterval L s (x i)) ∧
+            ¬ ZMod.periodicInterval L p c ⊆ ZMod.periodicInterval L s (x i)).card *
+        ∏ j ∈ Finset.univ \ {i}, (Finset.univ.filter fun c : ZMod L =>
+          ¬ Disjoint (ZMod.periodicInterval L p c) (ZMod.periodicInterval L s (x j))).card ≤
+      (2 * p) * ∏ _j ∈ Finset.univ \ {i}, (s * p) :=
+    Nat.mul_le_mul (ZMod.card_boundaryCrossing_periodicInterval_le p s (x i))
+      (Finset.prod_le_prod fun j _ => ZMod.card_not_disjoint_periodicInterval_le p s (x j))
   refine hprod.trans_eq ?_
-  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
-  have hcard : (Finset.univ.erase i).card = D - 1 := by simp
-  have hrest : ∏ j ∈ Finset.univ.erase i, (if j = i then 2 * p else s * p) =
-      (s * p) ^ (D - 1) := by
-    calc _ = ∏ _j ∈ Finset.univ.erase i, (s * p) :=
-          Finset.prod_congr rfl fun j hj => by simp [Finset.ne_of_mem_erase hj]
-      _ = (s * p) ^ (D - 1) := by rw [Finset.prod_const, hcard]
-  rw [ite_eq_left rfl, hrest, mul_pow]
+  have hcard : (Finset.univ \ ({i} : Finset (Fin D))).card = D - 1 := by
+    rw [Finset.sdiff_singleton_eq_erase]; simp
+  rw [Finset.prod_const, hcard, mul_pow]
   have hD1 : D - 1 + 1 = D := Nat.sub_add_cancel (Fin.pos i)
   calc 2 * p * (s ^ (D - 1) * p ^ (D - 1))
       = 2 * s ^ (D - 1) * (p ^ (D - 1) * p) := by ac_rfl
@@ -826,17 +811,15 @@ private theorem boundaryCrossingCorners_periodicCube_subset_biUnion (D L p s : �
       Finset.univ.biUnion (boundaryCrossingSlice D L p s x) := by
   intro z hz
   obtain ⟨hnd, hns⟩ := mem_boundaryCrossingCorners.1 hz
-  obtain ⟨y₁, hy₁p, hy₁s⟩ := Finset.not_disjoint_iff.1 hnd
-  obtain ⟨y₂, hy₂p, hy₂s⟩ := Finset.not_subset.1 hns
-  have hndj (j : Fin D) : ¬ Disjoint (periodicInterval L p (z j)) (periodicInterval L s (x j)) :=
-    Finset.not_disjoint_iff.2 ⟨y₁ j,
-      mem_periodicInterval.2 (mem_periodicCube.1 hy₁p j),
-      mem_periodicInterval.2 (mem_periodicCube.1 hy₁s j)⟩
-  have hex : ∃ i : Fin D, ¬ periodicInterval L p (z i) ⊆ periodicInterval L s (x i) := by
+  rw [periodicCube_def, periodicCube_def] at hnd hns
+  have hndj (j : Fin D) :
+      ¬ Disjoint (ZMod.periodicInterval L p (z j)) (ZMod.periodicInterval L s (x j)) :=
+    fun hd => hnd (Fintype.piFinset_disjoint_of_disjoint _ _ hd)
+  have hex : ∃ i : Fin D,
+      ¬ ZMod.periodicInterval L p (z i) ⊆ ZMod.periodicInterval L s (x i) := by
     by_contra hall
     push Not at hall
-    exact hy₂s (mem_periodicCube.2 fun i =>
-      mem_periodicInterval.1 (hall i (mem_periodicInterval.2 (mem_periodicCube.1 hy₂p i))))
+    exact hns (Fintype.piFinset_subset _ _ hall)
   obtain ⟨i, hi⟩ := hex
   exact Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, mem_boundaryCrossingSlice.2 ⟨hndj, hi⟩⟩
 
