@@ -325,6 +325,24 @@ theorem wiman_eq_iff {G : Type*} [Group G] [IsCyclic G] {σ : Signature}
     rw [orderOf_eq_zero (not_isOfFinOrder_of_isMulTorsionFree hx1)] at hx
     omega
 
+/-- **The `μ`-form of Wiman's bound.** A finite cyclic group `G` with a generating vector of
+hyperbolic signature `σ` satisfies `μ(σ) ≥ 1/2 - 3/|G|`. This is `TauCeti.wiman` read through the
+Riemann–Hurwitz relation `2g - 2 = |G| μ(σ)`. -/
+theorem wiman_mu_ge {G : Type*} [Group G] [Finite G] [IsCyclic G] {σ : Signature}
+    (v : GenVector G σ) (hσ : σ.IsHyperbolic) :
+    (1 / 2 : ℚ) - 3 / (Nat.card G : ℚ) ≤ σ.mu := by
+  have hw := wiman v hσ
+  have hRH := σ.two_mul_genusOfOrder_sub_two (Nat.card G)
+  have hn : (0 : ℚ) < Nat.card G := by exact_mod_cast Nat.card_pos
+  have h1 : (Nat.card G : ℚ) / 2 - 3 ≤ (Nat.card G : ℚ) * σ.mu := by linarith
+  have h2 : (Nat.card G : ℚ) * (1 / 2 - 3 / (Nat.card G : ℚ)) =
+      (Nat.card G : ℚ) / 2 - 3 := by
+    field_simp [ne_of_gt hn]
+  have h3 : (Nat.card G : ℚ) * (1 / 2 - 3 / (Nat.card G : ℚ)) ≤
+      (Nat.card G : ℚ) * σ.mu := by
+    rw [h2]; exact h1
+  exact (mul_le_mul_iff_of_pos_left hn).mp h3
+
 /-! ### Examples -/
 
 /-- Wiman's bound is attained in every genus `g ≥ 2`: the cyclic group of order `4g + 2` has a
