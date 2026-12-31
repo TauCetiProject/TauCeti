@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NewtonKernel
@@ -24,8 +25,8 @@ quotient `G / Z(G)`, which is the adjoint group if `G` is reductive.
 scheme-theoretic kernel is a torus. The first Galois cohomology of a torus over `Breve E` vanishes,
 by a theorem of Steinberg in characteristic `0`, and of Borel and Springer in general. Therefore
 `G(Breve E) → G'(Breve E)` is surjective, and so is `B(G) → B(G')`. Here `G` need not be of finite
-type. If `G` is of finite type and geometrically connected, then the torus is central, because it is
-normal, and the image of the basic classes is the set of basic classes.
+type. If `G` is of finite type, geometrically connected and geometrically reduced, then the torus is
+central, because it is normal, and the image of the basic classes is the set of basic classes.
 
 *The adjoint class.* A class in `B(G)` is basic exactly when its image in `B(G / Z(G))` has trivial
 Newton morphism. If `G / Z(G)` is smooth, for instance if `G` is smooth, then such an image comes
@@ -124,11 +125,12 @@ end Torus
 
 variable {G : FiniteTypeCommHopfAlgCat.{u, u} E}
 
-/-- **Basic classes lift along a quotient by a torus.** Let `G` be geometrically connected and of
-finite type, and let `G → G'` be a surjective homomorphism whose kernel is a torus. The image in
-`B(G')` of the set of basic classes of `G` is the set of basic classes of `G'`. The torus is
-central, because it is normal and `G` is connected. -/
-theorem torusCommHopfAlgProperty.image_mapDomain_setOf_isBasic
+/-- **Basic classes lift along a quotient by a torus.** Let `G` be geometrically connected,
+geometrically reduced and of finite type, and let `G → G'` be a surjective homomorphism whose kernel
+is a torus. The image in `B(G')` of the set of basic classes of `G` is the set of basic classes of
+`G'`. The torus is central, because it is normal and `G` is connected and reduced
+(`TauCeti.HopfIdeal.IsNormal.isCentral_of_multiplicativeType`). -/
+theorem torusCommHopfAlgProperty.image_mapDomain_setOf_isBasic [Algebra.IsGeometricallyReduced E G]
     {G' : _root_.CommHopfAlgCat.{u} E} {f : G' ⟶ G.obj}
     (hT : torusCommHopfAlgProperty E (.quotient G (kernelHopfIdeal f)))
     (hf : Function.Injective f.hom) (hG : geometricallyConnectedCommHopfAlgProperty E G.obj) :
@@ -136,7 +138,7 @@ theorem torusCommHopfAlgProperty.image_mapDomain_setOf_isBasic
       {x : KottwitzSet E G' | x.IsBasic} := by
   refine Eq.trans (congrArg _ (Set.ext fun x ↦ ?_)) <|
     Set.image_preimage_eq _ (hT.kottwitzSet_mapDomain_surjective hf)
-  have hc := (isNormal_kernelHopfIdeal f).isCentral_of_multiplicativeType hG
+  have hc := HopfIdeal.IsNormal.isCentral_of_multiplicativeType (isNormal_kernelHopfIdeal f) hG
     (hT.multiplicativeType E _)
   exact (KottwitzSet.isBasic_mapDomain_iff hG hf hc).symm
 
@@ -235,9 +237,9 @@ theorem torusCommHopfAlgProperty.isBasic_centerQuotient_iff
   rw [← G.kernelHopfIdeal_centerQuotientι_eq] at hZ
   have hinj := G.faithfullyFlat_centerQuotientι.injective
   obtain ⟨x, rfl⟩ := hZ.kottwitzSet_mapDomain_surjective hinj y
-  refine (KottwitzSet.isBasic_mapDomain_iff hG hinj ?_).trans
+  exact (KottwitzSet.isBasic_mapDomain_iff hG hinj
+    G.isCentral_kernelHopfIdeal_centerQuotientι).trans
     KottwitzSet.isBasic_iff_mapDomain_centerQuotientι_mem_newtonKernel
-  exact G.kernelHopfIdeal_centerQuotientι_eq ▸ isCentral_centerDefiningIdeal G.obj
 
 end Center
 

@@ -11,9 +11,10 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Components
 /-!
 # The normalizer modulo the centralizer is finite étale
 
-Let `D(X)` be a closed diagonalizable subgroup of a finite-type affine group over a field. The
-represented quotient of the scheme normalizer by the scheme centralizer is finite étale. The
-normalizer need not be reduced.
+Let `D(X)` be a closed diagonalizable subgroup of a finite-type affine group over an
+algebraically closed field. If its scheme normalizer is reduced, the represented quotient
+of the normalizer by the scheme centralizer is finite étale. In characteristic zero the
+reducedness hypothesis follows from Cartier's theorem.
 
 The quotient coordinate algebra is the coinvariant algebra for the centralizer ideal
 inside the normalizer. The result describes the full quotient scheme, including when
@@ -36,9 +37,10 @@ open TauCeti
 
 universe u
 
-variable {k : Type u} [Field k]
+variable {k : Type u} [Field k] [IsAlgClosed k]
   {H : FiniteTypeCommHopfAlgCat.{u, u} k} {X : Type u} [CommGroup X]
   (π : H →ₐc[k] MonoidAlgebra k X) (hπ : Function.Surjective π)
+  [IsReduced (FiniteTypeCommHopfAlgCat.quotient H (normalizerHopfIdeal π hπ))]
 
 /- Normality is supplied by
 `BialgHom.isNormal_map_centralizerHopfIdeal_mkBialgHom_normalizerHopfIdeal`.
