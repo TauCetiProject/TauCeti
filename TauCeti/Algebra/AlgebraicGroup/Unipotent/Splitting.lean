@@ -177,7 +177,8 @@ theorem IsNormal.exists_isComplement_of_linearlyReductive {G : _root_.CommHopfAl
   -- The image of the section is the complement.
   have hsurj := Hom.surjective_of_comp_eq_id hq
   have h := (CommHopfAlgCat.coinvariantsι hI).isComplement_kernelHopfIdeal_of_leftInverse
-    q.hom.toAlgHom.toRingHom (fun x ↦ congr($(hq).hom x)) (kerOfSurjective_toIdeal _ hsurj).symm
+    q.hom.toAlgHom.toRingHom (fun x ↦ by simpa using congr($(hq).hom x))
+    (kerOfSurjective_toIdeal _ hsurj).symm
   rw [hker] at h
   exact ⟨_, h⟩
 

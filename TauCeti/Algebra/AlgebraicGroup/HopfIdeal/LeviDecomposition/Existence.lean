@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.LeviDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Connected.Extension
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
 import TauCeti.Algebra.AlgebraicGroup.PseudoReductive.Basic
@@ -28,8 +28,8 @@ decompositions `P = N ⋊ M` as in `TauCeti.HopfIdeal.IsLeviDecomposition`.
 
 If `P` is geometrically connected, the unipotent part `N` is the unipotent radical of `P`: the
 projection `P → N` shows that `N` is connected, and `P ⧸ N ≅ M` is reductive. This holds over every
-field. The reductive part `M` is only unique up to conjugation, which is not treated here. It is
-unique if `P` is reductive (`M = P`) or unipotent (`M = 1`).
+field. The reductive part `M` is unique if `P` is reductive (`M = P`) or unipotent (`M = 1`), but
+not in general. In what sense two choices of `M` are conjugate is not treated here.
 
 In characteristic zero `P` has a Levi decomposition if and only if it is geometrically connected.
 The base field need not be algebraically closed: the quotient of `P` by its unipotent radical is
@@ -40,6 +40,7 @@ split over `k`. In positive characteristic a Levi decomposition need not exist.
 
 * `TauCeti.FiniteTypeCommHopfAlgCat.exists_isComplement_unipotentRadicalDefiningIdeal`: in
   characteristic zero the unipotent radical of a geometrically connected group has a complement.
+* `TauCeti.HopfIdeal.IsLeviDecomposition.reductive_coinvariants`: `P ⧸ N` is reductive.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.geometricallyConnected_iff`: `P` is geometrically connected
   if and only if `N` is, and in characteristic zero both are
   (`TauCeti.HopfIdeal.IsLeviDecomposition.geometricallyConnected`).
@@ -96,14 +97,12 @@ namespace IsLeviDecomposition
 
 /-- The quotient of `P` by the unipotent part of a Levi decomposition is isomorphic to the reductive
 part, so it is reductive. -/
-private theorem reductive_coinvariants (h : P.IsLeviDecomposition N M) :
+theorem reductive_coinvariants (h : P.IsLeviDecomposition N M) :
     reductiveCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.coinvariants (G := FiniteTypeCommHopfAlgCat.quotient G P)
         h.isNormal_map_mkQuotient) :=
   (reductiveCommHopfAlgProperty k).prop_of_iso
-    (ObjectProperty.isoMk _ ((CommHopfAlgCat.mkQuotient G.obj P).quotientIsoQuotientQuotient rfl
-      h.le_right ≪≫ (h.isComplement_map_mkQuotient.coinvariantsIso h.isNormal_map_mkQuotient).symm))
-    h.reductive
+    (ObjectProperty.isoMk _ h.coinvariantsIso.symm) h.reductive
 
 /-- A closed subgroup with a Levi decomposition is geometrically connected if and only if its
 unipotent part is. In positive characteristic both can fail: a finite étale `p`-group is

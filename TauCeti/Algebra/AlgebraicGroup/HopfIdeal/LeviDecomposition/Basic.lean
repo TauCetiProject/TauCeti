@@ -37,7 +37,9 @@ a complement of it.
 * `TauCeti.HopfIdeal.IsLeviDecomposition.left_eq_augmentation_iff` and
   `TauCeti.HopfIdeal.IsLeviDecomposition.right_eq_augmentation_iff`: one part is trivial if and only
   if the other is `P`.
-* `TauCeti.HopfIdeal.IsLeviDecomposition.conjugate`: Levi decompositions are stable under
+* `TauCeti.HopfIdeal.IsLeviDecomposition.coinvariantsIso`: the isomorphism between `P ⧸ N` and `M`.
+* `TauCeti.HopfIdeal.IsLeviDecomposition.conjugate` and
+  `TauCeti.HopfIdeal.isLeviDecomposition_conjugate_iff`: Levi decompositions are stable under
   conjugation by rational points.
 * `TauCeti.HopfIdeal.isLeviDecomposition_augmentation_self` and
   `TauCeti.HopfIdeal.isLeviDecomposition_self_augmentation`: reductive and unipotent subgroups.
@@ -146,24 +148,32 @@ theorem isComplement_map_mkQuotient (h : P.IsLeviDecomposition N M) :
       (M.map (CommHopfAlgCat.mkQuotient G.obj P).hom) :=
   (isLeviDecomposition_iff_isComplement.mp h).2.2.2.2.2
 
+/-- **The Levi quotient.** For a Levi decomposition `P = N ⋊ M`, the composite `M → P → P ⧸ N` is an
+isomorphism of affine groups. This is the isomorphism of coordinate Hopf algebras it induces. -/
+noncomputable def coinvariantsIso (h : P.IsLeviDecomposition N M) :
+    CommHopfAlgCat.coinvariants h.isNormal_map_mkQuotient ≅ CommHopfAlgCat.quotient G.obj M :=
+  h.isComplement_map_mkQuotient.coinvariantsIso h.isNormal_map_mkQuotient ≪≫
+    ((CommHopfAlgCat.mkQuotient G.obj P).quotientIsoQuotientQuotient rfl h.le_right).symm
+
+/-- The isomorphism `M ≅ P ⧸ N` is the composite `M → P → P ⧸ N`. -/
+@[simp]
+theorem coinvariantsIso_hom (h : P.IsLeviDecomposition N M) :
+    h.coinvariantsIso.hom = CommHopfAlgCat.coinvariantsι h.isNormal_map_mkQuotient ≫
+      CommHopfAlgCat.quotientMapOfLe G.obj h.le_right := by
+  rw [coinvariantsIso, Iso.trans_hom, Iso.symm_hom, Iso.comp_inv_eq,
+    IsComplement.coinvariantsIso_hom, Category.assoc]
+  congr 1
+  refine CommHopfAlgCat.mkQuotient_hom_ext ?_
+  rw [← Category.assoc, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe,
+    CommHopfAlgCat.Hom.mkQuotient_comp_quotientIsoQuotientQuotient_hom]
+
 /-- The two parts of a Levi decomposition meet trivially: their Hopf ideals generate the
 augmentation ideal. -/
 theorem sup_eq_augmentation (h : P.IsLeviDecomposition N M) : N ⊔ M = augmentation k G := by
-  refine eq_of_forall_quotientPointsSubgroup_eq (H := G.obj) fun A ↦ ?_
-  rw [CommHopfAlgCat.quotientPointsSubgroup_sup]
-  ext x
-  rw [Subgroup.mem_inf]
-  constructor
-  · rintro ⟨hxN, hxM⟩
-    -- The point `x` is both `x * 1` and `1 * x`.
-    have heq := (h.existsUnique_mul_eq A x
-      (CommHopfAlgCat.quotientPointsSubgroup_le_of_le G.obj h.le_left A hxN)).unique
-        (y₁ := (x, 1)) (y₂ := (1, x)) ⟨hxN, one_mem _, mul_one x⟩ ⟨one_mem _, hxM, one_mul x⟩
-    rw [show x = 1 from congr($(heq).1)]
-    exact one_mem _
-  · intro hx
-    rw [CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation G.obj A hx]
-    exact ⟨one_mem _, one_mem _⟩
+  have hsup := h.isComplement_map_mkQuotient.sup_eq_augmentation
+  rw [← map_sup, CommHopfAlgCat.hom_mkQuotient] at hsup
+  refine (comapOfSurjective_map_mkBialgHom (h.le_left.trans le_sup_left)).symm.trans ?_
+  rw [hsup, comapOfSurjective_augmentation]
 
 /-- The unipotent part of a Levi decomposition of `P` is trivial if and only if the reductive part
 is `P`. -/
@@ -221,6 +231,13 @@ theorem conjugate (h : P.IsLeviDecomposition N M) (g : WithConv (G →ₐ[k] k))
       Equiv.prodCongr_apply, Prod.map, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv]
 
 end IsLeviDecomposition
+
+/-- Conjugation by a rational point preserves and reflects Levi decompositions. -/
+@[simp]
+theorem isLeviDecomposition_conjugate_iff (g : WithConv (G →ₐ[k] k)) :
+    (P.conjugate g).IsLeviDecomposition (N.conjugate g) (M.conjugate g) ↔
+      P.IsLeviDecomposition N M :=
+  ⟨fun h ↦ by simpa only [conjugate_inv_conjugate] using h.conjugate g⁻¹, fun h ↦ h.conjugate g⟩
 
 /-- A connected reductive closed subgroup is its own Levi decomposition: the unipotent part is
 trivial. -/

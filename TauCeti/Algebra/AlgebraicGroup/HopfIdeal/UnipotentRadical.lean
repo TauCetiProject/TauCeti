@@ -142,6 +142,7 @@ theorem smoothUnipotent_unipotentRadical (B : HopfIdeal k G) :
 
 /-- A closed subgroup `B` is its own unipotent radical if and only if it is geometrically connected,
 smooth and unipotent. -/
+@[simp]
 theorem unipotentRadical_eq_self_iff {B : HopfIdeal k G} :
     B.unipotentRadical = B ↔
       geometricallyConnectedCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient G B).obj ∧
@@ -156,6 +157,7 @@ theorem unipotentRadical_eq_self_iff {B : HopfIdeal k G} :
 
 /-- The unipotent radical of a closed subgroup `B` is trivial in the ambient group if and only if it
 is trivial in `B`. -/
+@[simp]
 theorem unipotentRadical_eq_augmentation_iff {B : HopfIdeal k G} :
     B.unipotentRadical = augmentation k G ↔
       FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal

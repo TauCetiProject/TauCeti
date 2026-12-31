@@ -32,7 +32,7 @@ projective, so that their centers are represented.
 
 The center is a characteristic subgroup. In particular the center of a normal closed subgroup `N`
 of `G` is normal in `G` (`TauCeti.HopfIdeal.IsNormal.comapOfSurjective_centerDefiningIdeal`), again
-over any commutative ring.
+over any commutative ring, provided that the coordinate algebra of `N` is projective.
 
 The conjugation-defect argument follows the normal-image proof in
 `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Image`, using triviality of the action rather
