@@ -17,8 +17,11 @@ Let `K` be a complete nondiscrete normed field in which `2 ≠ 0`, let `a ∈ K�
 `U` be a nonempty open subset of the group of quaternions of reduced norm `1` in `ℍ[K,a,b]`. This
 file proves that the reduced traces of the elements of `U` contain a nonempty open subset of `K`
 that avoids `±2` (`QuaternionAlgebra.exists_isOpen_forall_exists_reducedTrace_eq`). The scalars
-`±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. For the
-conjugacy of elements of trace different from `±2` in a simple quaternion algebra see
+`±1` have trace `±2`, and at them the reduced trace is not a submersion on the group. The two steps
+are that the elements of trace different from `±2` are dense in the group
+(`QuaternionAlgebra.exists_mem_reducedTrace_sq_ne_four`) and that the reduced trace on the group is
+open at each of them (`QuaternionAlgebra.image_reducedTrace_mem_nhds`). For the conjugacy of elements
+of trace different from `±2` in a simple quaternion algebra see
 `QuaternionAlgebra.isConj_of_reducedTrace_eq_of_normForm_eq_of_sq_ne` in
 `TauCeti.Algebra.Quaternion.Matching.Basic`.
 
@@ -27,8 +30,8 @@ to `p' + λ q` for `p'` near `p`, where `λ² = (1 - p'²) / (1 - p²)` has a so
 inverse function theorem. An element of trace `±2` is first moved away by multiplying it by a point
 of the rational curve `((1 + aτ²) + 2τ i) / (1 - aτ²)` of quaternions of norm one.
 
-The file states the result for coordinate neighbourhoods, so that it needs no topology on the
-quaternion algebra.
+The two steps are stated for the module topology on the quaternion algebra. The combined result is
+stated for coordinate neighbourhoods, so that it needs no topology there.
 -/
 
 public section
@@ -47,7 +50,7 @@ variable [TopologicalSpace ℍ[K,a,b]] [IsModuleTopology K ℍ[K,a,b]]
 omit [CompleteSpace K] in
 /-- Arbitrarily close to a quaternion of reduced norm `1` there is one whose reduced trace is not
 `±2`. -/
-private theorem exists_mem_nhds_reducedTrace_sq_ne_four (h2 : (2 : K) ≠ 0) (ha : a ≠ 0)
+theorem exists_mem_reducedTrace_sq_ne_four (h2 : (2 : K) ≠ 0) (ha : a ≠ 0)
     {x : ℍ[K,a,b]} (hx : normForm a 0 b x = 1) {V : Set ℍ[K,a,b]} (hV : V ∈ 𝓝 x) :
     ∃ y ∈ V, normForm a 0 b y = 1 ∧ reducedTrace a 0 b y ^ 2 ≠ 4 := by
   by_cases h4 : reducedTrace a 0 b x ^ 2 = 4
@@ -99,12 +102,15 @@ private theorem exists_mem_nhds_reducedTrace_sq_ne_four (h2 : (2 : K) ≠ 0) (ha
     exact mul_ne_zero (mul_ne_zero (mul_ne_zero ha h22) h22)
       (mul_ne_zero (mul_ne_zero hτ h₁) h₂) key
 
+omit [(𝓝[≠] (0 : K)).NeBot] in
 /-- Near a quaternion of reduced norm `1` whose reduced trace is not `±2`, the reduced trace takes
 on the quaternions of reduced norm `1` every value close to the given one. -/
-private theorem setOf_mem_nhds_reducedTrace (h2 : (2 : K) ≠ 0) {x : ℍ[K,a,b]}
-    (hx : normForm a 0 b x = 1) (h4 : reducedTrace a 0 b x ^ 2 ≠ 4) {V : Set ℍ[K,a,b]}
-    (hV : V ∈ 𝓝 x) :
-    {t | ∃ z ∈ V, normForm a 0 b z = 1 ∧ reducedTrace a 0 b z = t} ∈ 𝓝 (reducedTrace a 0 b x) := by
+theorem image_reducedTrace_mem_nhds {x : ℍ[K,a,b]} (hx : normForm a 0 b x = 1)
+    (h4 : reducedTrace a 0 b x ^ 2 ≠ 4) {V : Set ℍ[K,a,b]} (hV : V ∈ 𝓝 x) :
+    reducedTrace a 0 b '' {z ∈ V | normForm a 0 b z = 1} ∈ 𝓝 (reducedTrace a 0 b x) := by
+  have h2 : (2 : K) ≠ 0 := fun h ↦ h4 <| by
+    rw [reducedTrace_apply]
+    linear_combination (2 * x.re ^ 2 - 2) * h
   have hn : 1 - x.re ^ 2 ≠ 0 := fun h ↦ h4 <| by
     rw [reducedTrace_apply]
     linear_combination -4 * h
@@ -125,7 +131,7 @@ private theorem setOf_mem_nhds_reducedTrace (h2 : (2 : K) ≠ 0) {x : ℍ[K,a,b]
     ContinuousAt.preimage_mem_nhds (by fun_prop) (by
       simpa [h2, hn] using hsq ▸ image_mem_map hL)
   filter_upwards [hp, hl] with t ht ⟨l, hlL, hl⟩
-  refine ⟨f (t / 2, l), hPL ⟨ht, hlL⟩, ?_, ?_⟩
+  refine ⟨f (t / 2, l), ⟨hPL ⟨ht, hlL⟩, ?_⟩, ?_⟩
   · rw [eq_div_iff hn] at hl
     rw [normForm_apply_coordinates] at hx ⊢
     simp only [f]
@@ -151,12 +157,12 @@ theorem exists_isOpen_forall_exists_reducedTrace_eq (h2 : (2 : K) ≠ 0) (ha : a
   have hV : equivTuple a 0 b ⁻¹' (Set.univ.pi A) ∈ 𝓝 x :=
     (isHomeomorph_equivTuple a 0 b).continuous.continuousAt.preimage_mem_nhds
       (set_pi_mem_nhds Set.finite_univ fun k _ ↦ hA k)
-  obtain ⟨y, hy, hy1, hy4⟩ := exists_mem_nhds_reducedTrace_sq_ne_four h2 ha hx
+  obtain ⟨y, hy, hy1, hy4⟩ := exists_mem_reducedTrace_sq_ne_four h2 ha hx
     (interior_mem_nhds.2 hV)
-  have h := inter_mem (setOf_mem_nhds_reducedTrace h2 hy1 hy4 (mem_interior_iff_mem_nhds.1 hy))
+  have h := inter_mem (image_reducedTrace_mem_nhds hy1 hy4 (mem_interior_iff_mem_nhds.1 hy))
     ((continuous_pow 2).continuousAt.eventually_ne hy4)
   refine ⟨_, isOpen_interior, ⟨_, mem_interior_iff_mem_nhds.2 h⟩, fun t ht ↦ ?_⟩
-  obtain ⟨⟨z, hz, hz1, hzt⟩, ht4⟩ := interior_subset ht
+  obtain ⟨⟨z, ⟨hz, hz1⟩, hzt⟩, ht4⟩ := interior_subset ht
   exact ⟨ht4, z, fun k ↦ hz k (Set.mem_univ k), hzt, hz1⟩
 
 end QuaternionAlgebra

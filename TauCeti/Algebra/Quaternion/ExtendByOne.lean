@@ -31,7 +31,8 @@ The factor `L` of `R` is presented by a homomorphism `p : R → L` with an addit
   composites with the map induced by `p`.
 * `TauCeti.QuaternionAlgebra.mul_extendByOne_eq_extendByOne_mul`,
   `TauCeti.QuaternionAlgebra.mul_unitsMap_extendByOne_mul_inv`: conjugation of an extension by one.
-* `TauCeti.QuaternionAlgebra.normForm_extendByOne`: its reduced norm.
+* `TauCeti.QuaternionAlgebra.normForm_extendByOne`,
+  `TauCeti.QuaternionAlgebra.reducedTrace_extendByOne`: its reduced norm and its reduced trace.
 -/
 
 public section
@@ -117,11 +118,16 @@ theorem mul_extendByOne_eq_extendByOne_mul {x : ℍ[R,a,b,c]} {y z : ℍ[L,a',b'
     (h : map a b c p ha hb hc x * y = z * map a b c p ha hb hc x) :
     x * extendByOne a b c p s hs hps ha hb hc y =
       extendByOne a b c p s hs hps ha hb hc z * x := by
-  obtain ⟨y, rfl⟩ : ∃ Y, map a b c p ha hb hc Y = y := ⟨_, map_extendByOne hs hps ha hb hc y⟩
-  obtain ⟨z, rfl⟩ : ∃ Z, map a b c p ha hb hc Z = z := ⟨_, map_extendByOne hs hps ha hb hc z⟩
-  rw [← map_mul, ← map_mul, ← section_one_smul_eq_iff_map_eq_map hs hps ha hb hc] at h
-  simp only [extendByOne_map, IsIdempotentElem.cut_apply, mul_add, add_mul, mul_smul_comm,
-    smul_mul_assoc, mul_one, one_mul, h]
+  have he := IsIdempotentElem.section_one hs hps
+  have key (w : ℍ[L,a',b',c']) : he.cut (extendByOne a b c p s hs hps ha hb hc w) =
+      extendByOne a b c p s hs hps ha hb hc w := by
+    rw [← extendByOne_map hs hps ha hb hc, map_extendByOne]
+  -- `x` and the extension by one of its image have the same cut
+  have hx := he.mul_cut_eq_cut_mul_of_cut_eq
+    (h := x) (g := extendByOne a b c p s hs hps ha hb hc (map a b c p ha hb hc x))
+    (y := extendByOne a b c p s hs hps ha hb hc y) (z := extendByOne a b c p s hs hps ha hb hc z)
+    (by rw [key, extendByOne_map]) (by rw [← map_mul, h, map_mul])
+  rwa [key, key] at hx
 
 /-- Conjugating the extension by one of a unit `d` over `L` by a unit `g` over `R` amounts to
 conjugating `d` by the image of `g`. -/
@@ -149,6 +155,18 @@ theorem normForm_extendByOne (x : ℍ[L,a',b',c']) :
     imI_smul, imJ_add, imJ_smul, imK_add, imK_smul, re_one, imI_one, imJ_one, imK_one, smul_eq_mul]
   linear_combination (x.re ^ 2 + b * x.re * x.imI - a * x.imI ^ 2 - c * x.imJ ^ 2 -
     b * c * x.imJ * x.imK + a * c * x.imK ^ 2 - 2 * x.re + 1 - b * x.imI) * he
+
+/-- The reduced trace of the extension by one is the reduced trace on the factor `L`, and `2` on the
+complementary factor. -/
+@[simp]
+theorem reducedTrace_extendByOne (x : ℍ[L,a',b',c']) :
+    reducedTrace a b c (extendByOne a b c p s hs hps ha hb hc x) =
+      s (reducedTrace a' b' c' x) + 2 * (1 - s 1) := by
+  obtain ⟨x, rfl⟩ : ∃ X, map a b c p ha hb hc X = x := ⟨_, map_extendByOne hs hps ha hb hc x⟩
+  have key (t : R) : s (p t) = t * s 1 := by rw [← hs, mul_one]
+  rw [extendByOne_map, reducedTrace_map, key, IsIdempotentElem.cut_apply, map_add, map_smul,
+    map_smul, reducedTrace_one, smul_eq_mul, smul_eq_mul]
+  ring
 
 end QuaternionAlgebra
 

@@ -14,7 +14,6 @@ import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.Algebra.Quaternion.SplittingCriterion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.EuclideanDomain
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.FinTwo
 
 /-!
@@ -114,23 +113,10 @@ theorem ker_units_map_normFormMonoidHom_le_of_one_add_mem {K : Type*} [Field K] 
   · exact absurd (mul_self_eq_zero.1 hn) hn₀
   let E : ℍ[K,c₁,c₂,c₃]ˣ ≃* Matrix.GeneralLinearGroup (Fin 2) K := Units.mapEquiv e.toMulEquiv
   have hEu : (E u).val - 1 = e n := by simp [E, hun]
-  have hEu₁ : E u ≠ 1 := fun h ↦ hn₀ <| e.injective <| by simp [← hEu, h]
-  have hEu₂ : IsNilpotent ((E u).val - 1) := ⟨2, by rw [hEu, pow_two, ← map_mul, hn, map_zero]⟩
-  -- every elementary matrix is conjugate to the image of `u`, and these generate `SL₂(K)`
-  have h : (Matrix.GeneralLinearGroup.det : _ →* Kˣ).ker ≤ N.comap E.symm.toMonoidHom := by
-    rw [← elementarySubgroup_eq_ker_det_of_euclideanDomain, elementarySubgroup_le_iff]
-    intro i j hij a
-    rcases eq_or_ne (transvectionUnit hij a) 1 with ha | ha
-    · rw [ha]
-      exact one_mem _
-    have ha2 : IsNilpotent ((transvectionUnit hij a).val - 1) :=
-      ⟨2, by rw [coe_transvectionUnit_eq_one_add_single, add_sub_cancel_left, pow_two,
-        Matrix.single_mul_single_of_ne _ _ _ _ hij.symm]⟩
-    obtain ⟨g, hg⟩ := isConj_iff.1 <|
-      (Matrix.GeneralLinearGroup.isConj_upperRightHom_one_of_isNilpotent_sub_one hEu₂ hEu₁).trans
-        (Matrix.GeneralLinearGroup.isConj_upperRightHom_one_of_isNilpotent_sub_one ha2 ha).symm
-    rw [Subgroup.mem_comap, ← hg]
-    simpa using ‹N.Normal›.conj_mem u hu (E.symm g)
+  have h := Matrix.GeneralLinearGroup.ker_det_le_of_isNilpotent_sub_one_of_mem
+    (N := N.comap E.symm.toMonoidHom) (g := E u)
+    ⟨2, by rw [hEu, pow_two, ← map_mul, hn, map_zero]⟩
+    (fun h ↦ hn₀ <| e.injective <| by simp [← hEu, h]) (by simpa using hu)
   intro x hx
   have hx2 : E x ∈ (Matrix.GeneralLinearGroup.det : _ →* Kˣ).ker := by
     rw [MonoidHom.mem_ker, Units.ext_iff, Matrix.GeneralLinearGroup.val_det_apply, Units.val_one,

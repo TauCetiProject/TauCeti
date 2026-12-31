@@ -65,7 +65,8 @@ integral at every finite place other than `w`
 * `TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_and_forall_norm_le_one`: additive
   strong approximation away from `w`.
 * `TauCeti.GlobalNumberFields.exists_forall_algebraMap_mem_of_isOpen`: an element of `K` in
-  prescribed open sets at all places but one.
+  prescribed nonempty open sets at all places but one, if these are the local integers at almost all
+  finite places.
 * `TauCeti.GlobalNumberFields.denseRange_algebraMap_integer_pi`: the `S`-integers are dense in the
   product of the completions at a set of places outside them which avoids `w`.
 * `TauCeti.GlobalNumberFields.denseRange_one_tmul_integer_pi`: the same for a finite module over

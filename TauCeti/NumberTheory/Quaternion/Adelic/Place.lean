@@ -39,7 +39,7 @@ at a place embed in the adelic points by the component `1` at every other place.
   `reducedTrace_*` are the analogues for the reduced trace.
 * `TauCeti.QuaternionAlgebra.normForm_finitePlaceEmbedding`,
   `TauCeti.QuaternionAlgebra.normForm_infinitePlaceEmbedding`: the reduced norm of an embedded local
-  point.
+  point. The lemmas `reducedTrace_*` are again the analogues for the reduced trace.
 * `TauCeti.QuaternionAlgebra.equivTuple_evalRestrictedProduct_finitePart`: the component at a finite
   place is the component of the finite part as a quaternion over a restricted product
   (`TauCeti.QuaternionAlgebra.evalRestrictedProduct`).
@@ -394,6 +394,15 @@ theorem evalInfinitePlace_infinitePlaceEmbedding_of_ne {u w : InfinitePlace F} (
     evalInfinitePlace a b u (infinitePlaceEmbedding a b w x) = 1 :=
   map_extendByOne_eq_one _ _ _ _ _ _ (fun y ↦ by classical simp [h]) _ _ _ _
 
+/-- The embedding at an infinite place has finite part `1`. -/
+@[simp]
+theorem finitePart_infinitePlaceEmbedding (w : InfinitePlace F)
+    (x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
+    finitePart a b (infinitePlaceEmbedding a b w x) = 1 :=
+  map_extendByOne_eq_one _ _ _ _ _ _
+    (fun y ↦ by classical
+      rw [AddMonoidHom.coe_ofClass, AdeleRing.infiniteSingle_apply, RingHom.coe_snd]) _ _ _ _
+
 /-- Embedding the component at `v` of `x` gives the cut of `x` along the idempotent at `v`. -/
 @[simp]
 theorem finitePlaceEmbedding_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
@@ -460,12 +469,6 @@ theorem evalFinitePlace_adelicUnitEmbedding (v : HeightOneSpectrum (𝓞 F))
     evalFinitePlace a b v (adelicUnitEmbedding a b y) =
       map (a : F) 0 (b : F) (algebraMap F (v.adicCompletion F)) rfl (map_zero _) rfl y := by
   rw [coe_adelicUnitEmbedding, evalFinitePlace_map]
-
-/-- The finite part of a rational unit. -/
-theorem finitePart_adelicUnitEmbedding (y : ℍ[F,(a : F),(b : F)]ˣ) :
-    finitePart a b (adelicUnitEmbedding a b y) =
-      map (a : F) 0 (b : F) (algebraMap F (FiniteAdeleRing (𝓞 F) F)) rfl (map_zero _) rfl y := by
-  rw [coe_adelicUnitEmbedding, finitePart_map]
 
 /-! ### Units
 
@@ -567,6 +570,39 @@ theorem unitsMap_evalFinitePlace_adelicUnitEmbedding (v : HeightOneSpectrum (�
   ext1
   simp
 
+/-- The finite part of a rational unit, as a unit. -/
+@[simp]
+theorem unitsMap_finitePart_adelicUnitEmbedding (y : ℍ[F,(a : F),(b : F)]ˣ) :
+    Units.map (finitePart a b : _ →* _) (adelicUnitEmbedding a b y) =
+      Units.map (map (a : F) 0 (b : F) (algebraMap F (FiniteAdeleRing (𝓞 F) F)) rfl (map_zero _)
+        rfl).toMonoidHom y := by
+  ext1
+  simp
+
+/-- The embedding of a unit at an infinite place has finite part `1`. -/
+@[simp]
+theorem unitsMap_finitePart_infinitePlaceEmbedding (w : InfinitePlace F)
+    (d : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]ˣ) :
+    Units.map (finitePart a b : _ →*
+      ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)])
+        (Units.map (infinitePlaceEmbedding a b w) d) = 1 := by
+  ext1
+  simp
+
+/-- The component at `v` of the finite part of a unit is the component of the unit. -/
+@[simp]
+theorem unitsMap_map_proj_finitePart (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
+    Units.map (map _ 0 _ (FiniteAdeleRing.proj F v : FiniteAdeleRing (𝓞 F) F →+* v.adicCompletion F)
+      (by rw [RingHom.coe_coe, AlgHomClass.commutes]) (map_zero _)
+      (by rw [RingHom.coe_coe, AlgHomClass.commutes])).toMonoidHom
+        (Units.map (finitePart a b : _ →*
+          ℍ[FiniteAdeleRing (𝓞 F) F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) x) =
+      Units.map (evalFinitePlace a b v : _ →*
+        ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) x := by
+  ext1
+  simp
+
 /-- Embedding the component at `v` of a unit gives its cut along the idempotent at `v`. -/
 theorem unitsMap_finitePlaceEmbedding_evalFinitePlace (v : HeightOneSpectrum (𝓞 F))
     (x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :
@@ -650,6 +686,25 @@ theorem normForm_infinitePlaceEmbedding (w : InfinitePlace F)
     normForm _ 0 _ (infinitePlaceEmbedding a b w x) =
       AdeleRing.infiniteSingle F w (normForm _ 0 _ x) + (1 - AdeleRing.infiniteSingle F w 1) :=
   normForm_extendByOne ..
+
+/-- The reduced trace of the embedding at a finite place `v` is the adele with component the reduced
+trace at `v` and `2` at every other place. -/
+@[simp]
+theorem reducedTrace_finitePlaceEmbedding (v : HeightOneSpectrum (𝓞 F))
+    (x : ℍ[v.adicCompletion F,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
+    reducedTrace _ 0 _ (finitePlaceEmbedding a b v x) =
+      AdeleRing.single F v (reducedTrace _ 0 _ x) + 2 * (1 - AdeleRing.single F v 1) :=
+  reducedTrace_extendByOne ..
+
+/-- The reduced trace of the embedding at an infinite place `w` is the adele with component the
+reduced trace at `w` and `2` at every other place. -/
+@[simp]
+theorem reducedTrace_infinitePlaceEmbedding (w : InfinitePlace F)
+    (x : ℍ[w.Completion,algebraMap F _ (a : F),algebraMap F _ (b : F)]) :
+    reducedTrace _ 0 _ (infinitePlaceEmbedding a b w x) =
+      AdeleRing.infiniteSingle F w (reducedTrace _ 0 _ x) +
+        2 * (1 - AdeleRing.infiniteSingle F w 1) :=
+  reducedTrace_extendByOne ..
 
 /-- The embedding at a finite place preserves reduced norm `1`. -/
 theorem normForm_finitePlaceEmbedding_eq_one {v : HeightOneSpectrum (𝓞 F)}

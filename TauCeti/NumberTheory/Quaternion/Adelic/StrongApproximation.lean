@@ -89,13 +89,6 @@ variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ}
 
 /-! ### Local conjugacy -/
 
-omit [NumberField F] in
-variable (a b) in
-/-- The algebra `D` is simple over every extension of `F` of characteristic zero. -/
-private theorem isSimpleRing_algebraMap {K : Type*} [Field K] [CharZero K] [Algebra F K] :
-    IsSimpleRing ℍ[K,algebraMap F K a,algebraMap F K b] :=
-  isSimpleRing_of_j_sq_mul_discr_ne_zero (by simp [QuadraticAlgebra.discr_def])
-
 /-- A rational quaternion of reduced norm `1` and reduced trace `t ≠ ±2` is conjugate over an
 extension `K` of `F` to every quaternion of reduced norm `1` and reduced trace `t`. -/
 private theorem exists_conj_map_eq {K : Type*} [Field K] [Algebra F K]
@@ -105,7 +98,8 @@ private theorem exists_conj_map_eq {K : Type*} [Field K] [Algebra F K]
     ∃ g : ℍ[K,algebraMap F K a,algebraMap F K b]ˣ,
       g.val * map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y * g⁻¹.val = z := by
   have := charZero_of_injective_algebraMap (algebraMap F K).injective
-  have := isSimpleRing_algebraMap (K := K) a b
+  have : IsSimpleRing ℍ[K,algebraMap F K a,algebraMap F K b] :=
+    isSimpleRing_of_j_sq_mul_discr_ne_zero (by simp [QuadraticAlgebra.discr_def])
   have hx : reducedTrace _ 0 _ (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y) =
       algebraMap F K t := by rw [reducedTrace_map, hy]
   have hx1 : normForm _ 0 _ (map (a : F) 0 (b : F) (algebraMap F K) rfl (map_zero _) rfl y) =
@@ -529,7 +523,8 @@ private theorem ker_le_comap_of_oneAddSMul_mem {L : Type*} [Field L] [CharZero L
     (h : ∀ t : 𝔸[F], Units.oneAddSMul 𝔸[F] hN (.ofAdd t) ∈ H) :
     (Units.map (normFormMonoidHom (algebraMap F L a) 0 (algebraMap F L b))).ker ≤
       H.comap (Units.map J) := by
-  have := isSimpleRing_algebraMap (K := L) a b
+  have : IsSimpleRing ℍ[L,algebraMap F L a,algebraMap F L b] :=
+    isSimpleRing_of_j_sq_mul_discr_ne_zero (by simp [QuadraticAlgebra.discr_def])
   refine ker_units_map_normFormMonoidHom_le_of_one_add_mem
     (n := map (a : F) 0 (b : F) (algebraMap F L) rfl (map_zero _) rfl n)
     ((map_ne_zero_iff _ ((map_injective_iff ..).2 (algebraMap F L).injective)).2 hn0)

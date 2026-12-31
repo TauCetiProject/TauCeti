@@ -36,9 +36,7 @@ variable {k : Type*} [Field k] {a b : k} (S : RealSplitting k a b)
 theorem denseRange_splitting : DenseRange S.splitting := by
   let : TopologicalSpace ℍ[ℝ,S.place a,S.place b] := moduleTopology ℝ _
   have : IsModuleTopology ℝ ℍ[ℝ,S.place a,S.place b] := ⟨rfl⟩
-  have hd : DenseRange S.place :=
-    Dense.mono (Set.range_subset_iff.2 fun q : ℚ ↦ ⟨(q : k), map_ratCast S.place q⟩)
-      Rat.denseRange_cast
+  have hd := S.place.denseRange_of_denseRange_ratCast Rat.denseRange_cast
   have h := S.realAlgEquiv.surjective.denseRange.comp
     (QuaternionAlgebra.denseRange_map a 0 b S.place rfl (map_zero _) rfl hd)
     (IsModuleTopology.continuous_of_linearMap S.realAlgEquiv.toLinearMap)
@@ -49,9 +47,7 @@ theorem denseRange_splitting : DenseRange S.splitting := by
 theorem denseRange_unitsToGL : DenseRange S.unitsToGL := by
   let : TopologicalSpace ℍ[ℝ,S.place a,S.place b] := moduleTopology ℝ _
   have : IsModuleTopology ℝ ℍ[ℝ,S.place a,S.place b] := ⟨rfl⟩
-  have hd : DenseRange S.place :=
-    Dense.mono (Set.range_subset_iff.2 fun q : ℚ ↦ ⟨(q : k), map_ratCast S.place q⟩)
-      Rat.denseRange_cast
+  have hd := S.place.denseRange_of_denseRange_ratCast Rat.denseRange_cast
   let e := Units.map S.realAlgEquiv.toMulEquiv.toMonoidHom
   have he : Function.Surjective e := (Units.mapEquiv S.realAlgEquiv.toMulEquiv).surjective
   have h := he.denseRange.comp

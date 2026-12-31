@@ -171,6 +171,20 @@ section TraceNorm
 
 open _root_.QuaternionAlgebra
 
+omit [NumberField F] in
+/-- The criterion for an element of given reduced trace and reduced norm, after a base change
+`f : F → K`. -/
+private theorem represents_comp_iff_exists {K : Type*} [Field K] [NeZero (2 : K)] (f : F →+* K)
+    (a b t n : F) :
+    (QuadraticMap.weightedSumSquares K fun i ↦ f (![-a, -b, a * b] i)).Represents
+        (f (n - t ^ 2 / 4)) ↔
+      ∃ x : ℍ[K,f a,f b], reducedTrace _ 0 _ x = f t ∧ normForm _ 0 _ x = f n := by
+  rw [exists_reducedTrace_eq_normForm_eq_iff_represents]
+  have h : (fun i ↦ f (![-a, -b, a * b] i)) = ![-f a, -f b, f a * f b] := by
+    ext i
+    fin_cases i <;> simp
+  rw [h, map_sub, map_div₀, map_pow, map_ofNat]
+
 /-- **The local-global principle for the reduced characteristic polynomial.** For a number field `F`
 and `a, b, t, n ∈ F`, the algebra `ℍ[F,a,b]` contains an element of reduced trace `t` and reduced
 norm `n` if and only if it contains one at every finite and every real place. -/
@@ -189,15 +203,9 @@ theorem exists_reducedTrace_eq_normForm_eq_iff_forall (a b t n : F) :
       (fun v ↦ .refl _)]
   refine and_congr (forall_congr' fun v ↦ ?_) (forall_congr' fun w ↦ ?_)
   · have : NeZero (2 : v.adicCompletion F) := ⟨two_ne_zero⟩
-    rw [show (fun i ↦ RingEquiv.refl _ (algebraMap F (v.adicCompletion F) (![-a, -b, a * b] i))) =
-      ![-algebraMap F _ a, -algebraMap F _ b, algebraMap F _ a * algebraMap F _ b] by
-        ext i; fin_cases i <;> simp, RingEquiv.refl_apply,
-      map_sub, map_div₀, map_pow, map_ofNat, exists_reducedTrace_eq_normForm_eq_iff_represents]
-  · rw [show (fun i ↦ embedding_of_isReal w.property (![-a, -b, a * b] i)) =
-      ![-embedding_of_isReal w.property a, -embedding_of_isReal w.property b,
-        embedding_of_isReal w.property a * embedding_of_isReal w.property b] by
-        ext i; fin_cases i <;> simp,
-      map_sub, map_div₀, map_pow, map_ofNat, exists_reducedTrace_eq_normForm_eq_iff_represents]
+    simpa only [RingEquiv.refl_apply] using
+      represents_comp_iff_exists (algebraMap F (v.adicCompletion F)) a b t n
+  · exact represents_comp_iff_exists (InfinitePlace.embedding_of_isReal w.property) a b t n
 
 end TraceNorm
 
