@@ -142,7 +142,7 @@ variable {𝕜 : Type*} [RCLike 𝕜]
 /-- Keeping `2k` of the `N` coordinates after the initial reflection gives a lower
 bound for the real or complex UMD constant at every positive finite exponent.
 The successive increments of this bound are `2 / (2k + 1) - 4 / N`. -/
-theorem odd_harmonic_sum_le_beta_pi (hp : 0 < p) {k : ℕ} (hk : 0 < k)
+theorem sub_add_odd_harmonic_sum_le_beta_pi (hp : 0 < p) {k : ℕ} (hk : 0 < k)
     (hkn : 2 * k ≤ Fintype.card ι) :
     ENNReal.ofReal (1 - 4 * k / (Fintype.card ι : ℝ) +
       ∑ j ∈ range k, 2 / (2 * (j : ℝ) + 1)) ≤ beta 𝕜 (ι → 𝕜) (.ofReal p) := by
@@ -193,7 +193,7 @@ theorem seven_div_three_add_log_div_six_le_beta_pi [Nonempty ι] (hp : 0 < p) :
   have hlo : 4 * k + 2 ≤ Fintype.card ι := by unfold k; omega
   have hhi : Fintype.card ι ≤ 4 * k + 6 := by unfold k; omega
   refine le_trans (ENNReal.ofReal_le_ofReal ?_)
-    (odd_harmonic_sum_le_beta_pi hp (k := k + 1) (by omega) (by omega))
+    (sub_add_odd_harmonic_sum_le_beta_pi hp (k := k + 1) (by omega) (by omega))
   rw [Nat.cast_succ]
   exact seven_div_three_add_log_div_six_le_sub_add_odd_harmonic_sum (by omega)
     (by exact_mod_cast hlo) (by exact_mod_cast hhi)
