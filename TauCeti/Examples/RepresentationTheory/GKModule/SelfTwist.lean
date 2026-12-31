@@ -77,14 +77,16 @@ theorem mem_selfTwists_functions (ω : G →* kˣ) : (1, ω) ∈ (functions Ad G
     refine e.injective (funext fun x ↦ ?_)
     rw [hq, equiv_functions_apply, hq, map_mul, Units.val_mul, CommutingAction.ofTwist_twist_ρ,
       map_smul, Pi.smul_apply, equiv_functions_apply, smul_eq_mul, mul_assoc]
-  let Q : ((GKModule.trivial Ad (G → k)).twist 1).Hom (GKModule.trivial Ad (G → k)) :=
-    ⟨{ q.toLinearMap with map_lie' := h𝔤 _ _ }, hK⟩
-  -- By definition of `Q`, its underlying map is `q`.
-  have hQ (f) : Q f = q f := rfl
-  refine mem_selfTwists.2 <| isEquivalent_iff.2 ⟨Q, ⟨fun g f ↦ ?_⟩, ?_⟩
-  · simp only [LieModuleHom.coe_toLinearMap, Hom.coe_toLieModuleHom, hQ, hG]
-  · rw [funext hQ]
-    exact q.bijective
+  have hop (i f) : q.toLinearMap (((functions Ad G).twist 1 ω).operator i f) =
+      (functions Ad G).operator i (q.toLinearMap f) := by
+    obtain x | a | g := i
+    · simpa using h𝔤 x f
+    · simpa using hK a f
+    · simpa using hG g f
+  exact mem_selfTwists.2 <| isEquivalent_iff.2 ⟨homOfMapOperator _ _ q.toLinearMap hop,
+    isIntertwiningMap_homOfMapOperator _ hop, by
+      rw [coe_homOfMapOperator]
+      exact q.bijective⟩
 
 /-- A self-twist need not be quadratic: a character of order three is a self-twist of the functions
 on `G`. -/

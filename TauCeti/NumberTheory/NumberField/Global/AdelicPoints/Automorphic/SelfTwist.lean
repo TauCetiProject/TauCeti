@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Character
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction.SelfTwist
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CentralWeight
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Schur
 
 /-!
@@ -20,10 +21,11 @@ over `K`, and let `π` be a `(𝔤, L)`-module with a commuting action of the fi
 `π ⊗ (η ∘ χ)`. The Hecke characters with `π ⊗ (η ∘ χ) ≅ π` form a group, the group of self-twists
 of `π` along `χ`.
 
-For `G = GL_n` and `χ = det`, suppose that the finite adelic scalar matrices act on `π` by scalars,
-as they do by Schur's lemma if `π` is irreducible and admissible. Twisting by `η` multiplies the
-scalar of the matrix `a` by `η (a ^ n)`, so a self-twist satisfies `η ^ n = 1`. The archimedean
-places are not needed, as a Hecke character is determined by its restriction to the finite ideles.
+For `G = GL_n` and `χ = det`, suppose that `π` is nonzero and that the finite adelic scalar matrices
+act on it by scalars, as they do by Schur's lemma if `π` is irreducible and admissible. Twisting by
+`η` multiplies the scalar of the matrix `a` by `η (a ^ n)`, so a self-twist satisfies `η ^ n = 1`.
+The archimedean places are not needed, as a Hecke character is determined by its restriction to the
+finite ideles.
 
 For `G = GL₂` the representation `π` is called *non-CM* if it has no nontrivial self-twist. For
 irreducible admissible `π` it suffices to test the quadratic Hecke characters. The condition only
@@ -48,8 +50,9 @@ All in the namespace `TauCeti.GKModule.CommutingAction`:
 * `isAdmissible_heckeTwist_iff`, `isIrreducibleAdmissibleSubquotientOf_heckeTwist_iff`: twisting
   preserves admissibility and irreducible admissible subquotients.
 * `pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center`,
-  `IsIrreducible.pow_eq_one_of_mem_heckeSelfTwists`: self-twists for `GL_n` satisfy `η ^ n = 1`, if
-  the centre acts by scalars, and in particular for irreducible admissible modules.
+  `IsIrreducible.pow_eq_one_of_mem_heckeSelfTwists`: self-twists of a nonzero module for `GL_n`
+  satisfy `η ^ n = 1`, if the centre acts by scalars, and in particular for irreducible admissible
+  modules.
 * `IsIrreducible.sq_eq_one_of_mem_heckeSelfTwists`: the case of `GL₂`.
 * `isNonCM_iff`: the self-twist criterion.
 * `isNonCM_heckeTwist_iff`: invariance under twisting.
@@ -174,8 +177,8 @@ theorem heckeSelfTwists_heckeTwist (χ' : GroupLike K H) (η : HeckeCharacter K)
     (A.heckeTwist χ' η).heckeSelfTwists χ = A.heckeSelfTwists χ :=
   congrArg (Subgroup.comap _) (selfTwists_twist _ _)
 
-/-- A self-twist `η` along `χ` is trivial on the value of `χ` at every finite adelic point that acts
-by a scalar. -/
+/-- A self-twist `η` along `χ` of a nonzero module is trivial on the value of `χ` at every finite
+adelic point that acts by a scalar. -/
 theorem finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_eq_smul
     [Nontrivial V] (hη : η ∈ A.heckeSelfTwists χ) {z : FiniteAdelicPoints (𝓞 K) K H} {c : ℂ}
     (hz : ∀ v, A.ρ z v = c • v) :
@@ -212,8 +215,8 @@ variable {K : Type*} [Field K] [NumberField K] {n : ℕ} {L : Type*} [Monoid L]
     (∀ w, InfiniteLocalPoints K (coordinateHopfAlgebra K n) w)).comp j) V}
   {A : M.CommutingAction (FiniteAdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n))}
 
-/-- **A self-twist `η` for `GL_n` satisfies `η ^ n = 1`** if the centre of the group of finite
-adelic points acts by scalars. -/
+/-- **A self-twist `η` of a nonzero module for `GL_n` satisfies `η ^ n = 1`** if the centre of the
+group of finite adelic points acts by scalars. -/
 theorem pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center [Nontrivial V]
     (hA : ∀ z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n)),
       ∃ c : ℂ, ∀ v, A.ρ z v = c • v)
@@ -221,15 +224,11 @@ theorem pow_eq_one_of_mem_heckeSelfTwists_of_forall_mem_center [Nontrivial V]
     η ^ n = 1 := by
   rw [← HeckeCharacter.finitePart_eq_one_iff]
   refine ContinuousMonoidHom.ext fun a ↦ ?_
-  let z := (pointsMulEquiv (R := K) n).symm (Matrix.GeneralLinearGroup.scalar (Fin n) a)
-  have hz : z ∈ Subgroup.center (FiniteAdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n)) :=
-    Subgroup.mem_center_iff.2 fun g ↦ (pointsMulEquiv n).injective <| by
-      simp [z, Matrix.GeneralLinearGroup.scalar_commute]
-  obtain ⟨c, hc⟩ := hA z hz
+  obtain ⟨c, hc⟩ := hA (scalarTorusPoints n (MultiplicativeGroup.pointsMulEquiv.symm a))
+    (HopfAlgebra.center_le_center (HopfAlgebra.mem_center.2 (scalarTorusPoints_isCentralPoint n _)))
   -- The determinant of the scalar matrix `a` is `a ^ n`.
   have h := finitePart_characterValue_eq_one_of_mem_heckeSelfTwists_of_forall_apply_eq_smul hη hc
-  rw [characterValue_determinantGroupLike, MulEquiv.apply_symm_apply] at h
-  rw [Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin] at h
+  rw [characterValue_determinantGroupLike_scalarTorusPoints, MulEquiv.apply_symm_apply] at h
   rw [map_pow, pow_apply, ← map_pow, h, one_apply]
 
 /-- **A self-twist `η` of an irreducible admissible module for `GL_n` satisfies `η ^ n = 1`.** -/

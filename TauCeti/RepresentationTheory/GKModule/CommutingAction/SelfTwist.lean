@@ -18,9 +18,9 @@ to `A`. The self-twists form a group: it is the stabilizer of the equivalence cl
 action of the group of characters by twisting. It depends only on the equivalence class of `A`, and
 since characters commute, all twists of `A` have the same self-twists.
 
-If an element of `G` acts on `A` by a scalar, then a twist multiplies this scalar by the value of
-the character, so a self-twist is trivial on the element. Suppose that the base field is
-algebraically closed, that `G` has a compact open subgroup and that `A` is irreducible and
+If `A` is nonzero and an element of `G` acts on it by a scalar, then a twist multiplies this scalar
+by the value of the character, so a self-twist is trivial on the element. Suppose that the base
+field is algebraically closed, that `G` has a compact open subgroup and that `A` is irreducible and
 admissible. Then by Schur's lemma this applies to the centre of `G`. For `GL_n` this bounds the
 order of a self-twist of the form `χ ∘ det`, since the determinant of a scalar matrix is an `n`-th
 power. In general a module can have self-twists of any order, but a line has none.
@@ -36,8 +36,8 @@ power. In general a module can have self-twists of any order, but a line has non
 * `TauCeti.GKModule.CommutingAction.selfTwists_eq_bot_of_finrank_eq_one`: a line has no nontrivial
   self-twist.
 * `snd_apply_eq_one_of_mem_selfTwists_of_forall_apply_eq_smul`, in the namespace
-  `TauCeti.GKModule.CommutingAction`: a self-twist is trivial on the elements of `G` that act by
-  scalars.
+  `TauCeti.GKModule.CommutingAction`: a self-twist of a nonzero module is trivial on the elements
+  of `G` that act by scalars.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.snd_apply_eq_one_of_mem_selfTwists`: over an
   algebraically closed field, and if `G` has a compact open subgroup, a self-twist of an irreducible
   admissible module is trivial on the centre of `G`.
@@ -116,17 +116,16 @@ theorem selfTwists_eq_bot_of_finrank_eq_one {K G : Type*} [Group K] [Group G]
 
 variable [Group G] {A : CommutingAction M G} {p : PairCharacter Ad × (G →* kˣ)}
 
-/-- **A self-twist is trivial on every element of `G` that acts by a scalar.** -/
+/-- **A self-twist of a nonzero module is trivial on every element of `G` that acts by a
+scalar.** -/
 theorem snd_apply_eq_one_of_mem_selfTwists_of_forall_apply_eq_smul [Nontrivial V]
     (hp : p ∈ A.selfTwists) {z : G} {c : k} (hz : ∀ v, A.ρ z v = c • v) : p.2 z = 1 := by
-  obtain ⟨q, hq, hb⟩ := isEquivalent_iff.1 (mem_selfTwists.1 hp)
-  obtain ⟨w, hw⟩ := exists_ne (0 : V)
-  obtain ⟨v, rfl⟩ := hb.surjective w
-  have hc : c • q v ≠ 0 := fun h ↦ hw (by simpa using congrArg (A.ρ z⁻¹) ((hz _).trans h))
-  -- On the twist `z` acts by `p.2 z * c`, and `q` identifies the twist with the module.
-  have hv : (A.twist p.1 p.2).ρ z v = (p.2 z : k) • c • v := ofTwist_injective (by simp [hz])
-  have h := hq.isIntertwining_gkModuleHom z v
-  rw [hv, map_smul, map_smul, hz] at h
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have hc : c • v ≠ 0 := fun h ↦ hv (by simpa using congrArg (A.ρ z⁻¹) ((hz v).trans h))
+  -- On the twist `z` acts by `p.2 z * c`, and also by `c`, since the twist is equivalent to `A`.
+  have h := congrArg ofTwist
+    ((mem_selfTwists.1 hp).isSubquotientOf.apply_eq_smul hz (toTwist _ v))
+  rw [ofTwist_twist_ρ, ofTwist_smul, ofTwist_toTwist, hz] at h
   exact Units.ext (smul_left_injective k hc (by simpa using h))
 
 /-- **Self-twists are trivial on the centre.** Let `k` be algebraically closed and let `G` have a
