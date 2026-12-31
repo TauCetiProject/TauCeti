@@ -182,8 +182,7 @@ theorem existsUnique_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDeriva
   existsUnique_of_exists_of_unique
     (ρ.exists_isInnerCorrection_of_mkQ_eq_completedCotangentToOuterDerivation hχ hP hχP f
       (fun g y ↦ hfix g _ (χ y).property) ξ hD)
-    fun _ _ hb hb' ↦ funext fun _ ↦ hb.apply_eq_of_mem_commutator hb' (by simpa using hfix)
-      Group.IsPerfect.mem_commutator
+    fun _ _ hb hb' ↦ hb.unique hb' (by simpa using hfix)
 
 end MaurerCartanAction
 
