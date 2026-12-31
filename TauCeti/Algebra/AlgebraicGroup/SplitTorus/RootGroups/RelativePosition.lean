@@ -277,8 +277,7 @@ theorem eq_of_hasRelativePosition_of_mem_dominantChamber (D : T.RootGroups P) {b
   rw [cocharacter_def, ← coweightCocharacter_eq_toLinearMap] at hgμ hgν
   refine BialgHom.eq_of_hasRelativePosition_of_mem_dominantChamber (X := ULift.{u} (Fin r) →₀ ℤ)
     (hπ := T.surjective) (fun χ hχ ↦ ?_)
-    -- `rfl`: an automorphism of `P` acts on the characters through its action on the weights.
-    (fun i _ ↦ ⟨_, D.reflection_mem_weylGroup i, fun _ ↦ rfl⟩) hμ hν hgμ hgν
+    (fun i _ ↦ D.exists_mem_weylGroup_forall_apply_ofAdd_eq i) hμ hν hgμ hgν
   obtain ⟨i, hi⟩ := D.nontrivialAdjointWeights_subset_range_root hχ
   exact ⟨i, congrArg Multiplicative.toAdd hi⟩
 

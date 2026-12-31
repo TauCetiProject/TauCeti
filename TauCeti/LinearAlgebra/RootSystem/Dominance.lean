@@ -21,7 +21,8 @@ additive map to an ordered group, that is positive on the simple roots is strict
 it (`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`, `RootPairing.map_lt_map_of_rootLE_of_ne`).
 Such a map is also positive on every root on which some dominant additive map is positive
 (`RootPairing.map_root_pos_of_map_root_pos`), and every root on which it is nonnegative is a
-positive root (`RootPairing.mem_posRoots_of_map_root_nonneg`).
+positive root (`RootPairing.mem_posRoots_of_map_root_nonneg`). In particular it does not vanish on
+any root (`RootPairing.map_root_ne_zero_of_forall_mem_support`).
 In a nonempty finite family of vectors, some member does not become another by adding a positive
 root (`RootPairing.exists_forall_ne_add_root`).
 Two weights have a common upper bound exactly when their difference lies in the root lattice
@@ -200,6 +201,17 @@ theorem mem_posRoots_of_map_root_nonneg {A : Type*} [AddCommGroup A] [Preorder A
     (neg_ne_zero.mpr (P.ne_zero i)).symm
   rw [map_zero, map_neg] at h'
   exact (neg_nonpos.mpr h).not_gt h'
+
+/-- **An additive map which is positive on the simple roots is regular**: it does not vanish on any
+root. -/
+theorem map_root_ne_zero_of_forall_mem_support {A : Type*} [AddCommGroup A] [Preorder A]
+    [IsOrderedAddMonoid A] {f : M →+ A} (hf : ∀ i ∈ b.support, 0 < f (P.root i)) (i : ι) :
+    f (P.root i) ≠ 0 := fun h ↦ by
+  -- Otherwise both `α_i` and `-α_i` are positive roots.
+  have h1 := P.mem_posRoots_of_map_root_nonneg b hf h.ge
+  have h2 := P.mem_posRoots_of_map_root_nonneg b hf (i := P.reflectionPerm i i) (by simp [h])
+  exact (not_mem_posRoots_iff_mem_negRoots P b _).mpr
+    ((reflectionPerm_self_mem_negRoots_iff_mem_posRoots P b i).mpr h1) h2
 
 /-- **A root on which a dominant additive map is positive is a positive root**: if `f` is
 nonnegative on the simple roots and `g` is positive on them, then `g` is positive on every root on
