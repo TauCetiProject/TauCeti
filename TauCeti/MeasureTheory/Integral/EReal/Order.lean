@@ -20,7 +20,8 @@ strictly smaller if `f ≠ g` on a set of positive measure and the integrals are
 `⊤`, and Fatou's lemma holds along countably generated filters, for the limit superior of a family
 with a common upper bound and for the limit inferior of a family with a common lower bound.
 
-The bound `g` in Fatou's lemma need not be integrable: for the limit superior only its positive
+The bound `g` in Fatou's lemma is needed only eventually along the filter, and it need not be
+integrable: for the limit superior only its positive
 part must have finite lower integral, and for the limit inferior only its negative part. The
 functions of the family may have integral `⊥`, respectively `⊤`. Measurability is assumed of the
 functions that are compared and of the members of the family, but not of the bound `g`.
@@ -109,11 +110,11 @@ theorem erealIntegral_strict_mono (hμ : μ ≠ 0) (hf : AEMeasurable f μ) (hg 
 /-! ### Fatou's lemma -/
 
 /-- **Fatou's lemma** for the limit superior of extended-real functions along a countably generated
-filter. If the functions `f i` are almost everywhere measurable and bounded above by one function
-whose positive part has finite lower integral, then the limit superior of their integrals is at most
-the integral of their limit superior. -/
+filter. If the functions `f i` are almost everywhere measurable and, eventually along the filter,
+bounded above by one function whose positive part has finite lower integral, then the limit superior
+of their integrals is at most the integral of their limit superior. -/
 theorem limsup_erealIntegral_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
-    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) (hfg : ∀ i, f i ≤ᵐ[μ] g)
+    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) (hfg : ∀ᶠ i in u, f i ≤ᵐ[μ] g)
     (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
     limsup (fun i ↦ erealIntegral μ (f i)) u ≤
       erealIntegral μ (fun x ↦ limsup (fun i ↦ f i x) u) := by
@@ -125,8 +126,8 @@ theorem limsup_erealIntegral_le {ι : Type*} {u : Filter ι} [u.IsCountablyGener
     EReal.liminf_neg
   simp only [Pi.neg_apply, hlim] at hneg
   have hbdd : limsup (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) u ≠ ∞ :=
-    ne_top_of_le_ne_top hg (limsup_le_of_le (h := .of_forall fun i ↦
-      lintegral_mono_ae ((hfg i).mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx)))
+    ne_top_of_le_ne_top hg (limsup_le_of_le (h := hfg.mono fun _ hi ↦
+      lintegral_mono_ae (hi.mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx)))
   have hcoe := EReal.coe_ennreal_strictMono.monotone.map_limsup_of_continuousAt
     (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) (F := u) continuous_coe_ennreal_ereal.continuousAt
   have hcoe' := EReal.coe_ennreal_strictMono.monotone.map_liminf_of_continuousAt
@@ -140,11 +141,11 @@ theorem limsup_erealIntegral_le {ι : Type*} {u : Filter ι} [u.IsCountablyGener
       (EReal.neg_le_neg_iff.2 (hcoe' ▸ EReal.coe_ennreal_le_coe_ennreal_iff.2 hneg))
 
 /-- **Fatou's lemma** for the limit inferior of extended-real functions along a countably generated
-filter. If the functions `f i` are almost everywhere measurable and bounded below by one function
-whose negative part has finite lower integral, then the integral of their limit inferior is at most
-the limit inferior of their integrals. -/
+filter. If the functions `f i` are almost everywhere measurable and, eventually along the filter,
+bounded below by one function whose negative part has finite lower integral, then the integral of
+their limit inferior is at most the limit inferior of their integrals. -/
 theorem erealIntegral_liminf_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
-    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) (hgf : ∀ i, g ≤ᵐ[μ] f i)
+    {f : ι → α → EReal} (hf : ∀ i, AEMeasurable (f i) μ) (hgf : ∀ᶠ i in u, g ≤ᵐ[μ] f i)
     (hg : ∫⁻ x, (-g x).toENNReal ∂μ ≠ ∞) :
     erealIntegral μ (fun x ↦ liminf (fun i ↦ f i x) u) ≤
       liminf (fun i ↦ erealIntegral μ (f i)) u := by
@@ -152,16 +153,15 @@ theorem erealIntegral_liminf_le {ι : Type*} {u : Filter ι} [u.IsCountablyGener
   -- everywhere, but if its integral is `⊥` there is nothing to prove.
   by_cases hbot : erealIntegral μ (fun x ↦ liminf (fun i ↦ f i x) u) = ⊥
   · exact hbot ▸ bot_le
-  have hneg (i : ι) : erealIntegral μ (-f i) = -erealIntegral μ (f i) :=
-    erealIntegral_neg (ne_bot_of_le_ne_bot (erealIntegral_eq_bot_iff.not.2 hg)
-      (erealIntegral_mono_ae (hgf i)))
-  -- Apply the lemma for the limit superior to `-f i`, which is bounded above by `-g`.
+  have hneg : ∀ᶠ i in u, erealIntegral μ (-f i) = -erealIntegral μ (f i) :=
+    hgf.mono fun _ hi ↦ erealIntegral_neg (ne_bot_of_le_ne_bot (erealIntegral_eq_bot_iff.not.2 hg)
+      (erealIntegral_mono_ae hi))
+  -- Apply the lemma for the limit superior to `-f i`, which is eventually bounded above by `-g`.
   have h := limsup_erealIntegral_le (u := u) (f := fun i ↦ -f i) (g := -g) (fun i ↦ (hf i).neg)
-    (fun i ↦ (hgf i).mono fun _ hx ↦ EReal.neg_le_neg_iff.2 hx) hg
+    (hgf.mono fun _ hi ↦ hi.mono fun _ hx ↦ EReal.neg_le_neg_iff.2 hx) hg
   have hlim : (fun x ↦ limsup (fun i ↦ (-f i) x) u) = -fun x ↦ liminf (fun i ↦ f i x) u :=
     funext fun _ ↦ EReal.limsup_neg
-  simp only [hneg] at h
-  rw [hlim, erealIntegral_neg hbot] at h
+  rw [limsup_congr hneg, hlim, erealIntegral_neg hbot] at h
   exact EReal.neg_le_neg_iff.1 (EReal.limsup_neg.symm.trans_le h)
 
 end MeasureTheory

@@ -257,37 +257,41 @@ private theorem limsup_lintegral_nat_le' {f : ℕ → α → ℝ≥0∞} (g : α
     _ = ∫⁻ x, limsup (fun n ↦ f n x) atTop ∂μ :=
       lintegral_congr_ae (hmk.mono fun x hx ↦ by simp only [hx])
 
-/-- **The reverse Fatou lemma** for almost everywhere measurable functions dominated by a function
-of finite integral, along a countably generated filter. Mathlib's `limsup_lintegral_le` is for
-sequences of measurable functions. -/
+/-- **The reverse Fatou lemma** for almost everywhere measurable functions, along a countably
+generated filter `u`. The functions `f i` need only be dominated by the function `g` of finite
+integral eventually along `u`. Mathlib's `limsup_lintegral_le` is for sequences of measurable
+functions. -/
 theorem limsup_lintegral_le' {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
     {f : ι → α → ℝ≥0∞} (g : α → ℝ≥0∞) (hf : ∀ i, AEMeasurable (f i) μ)
-    (h_bound : ∀ i, f i ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
+    (h_bound : ∀ᶠ i in u, f i ≤ᵐ[μ] g) (h_fin : ∫⁻ x, g x ∂μ ≠ ∞) :
     limsup (fun i ↦ ∫⁻ x, f i x ∂μ) u ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ := by
   rcases u.eq_or_neBot with rfl | _
   · simp
-  -- Choose a sequence along which the integrals converge to their limit superior.
+  -- Choose a sequence along which the integrals converge to their limit superior, and drop its first
+  -- `N` terms so that `g` dominates all functions of the sequence.
   obtain ⟨v, hv, hvu⟩ := exists_seq_tendsto_limsup (f := u) (u := fun i ↦ ∫⁻ x, f i x ∂μ)
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hvu.eventually h_bound)
+  have hshift := tendsto_add_atTop_nat N
   calc limsup (fun i ↦ ∫⁻ x, f i x ∂μ) u
-    _ = limsup (fun n ↦ ∫⁻ x, f (v n) x ∂μ) atTop := hv.limsup_eq.symm
-    _ ≤ ∫⁻ x, limsup (fun n ↦ f (v n) x) atTop ∂μ :=
-      limsup_lintegral_nat_le' g (fun n ↦ hf (v n)) (fun n ↦ h_bound (v n)) h_fin
+    _ = limsup (fun n ↦ ∫⁻ x, f (v (n + N)) x ∂μ) atTop := (hv.comp hshift).limsup_eq.symm
+    _ ≤ ∫⁻ x, limsup (fun n ↦ f (v (n + N)) x) atTop ∂μ :=
+      limsup_lintegral_nat_le' g (fun n ↦ hf (v (n + N))) (fun n ↦ hN _ (N.le_add_left n)) h_fin
     _ ≤ ∫⁻ x, limsup (fun i ↦ f i x) u ∂μ :=
-      lintegral_mono fun x ↦ hvu.limsup_comp_le_limsup (u := fun i ↦ f i x)
+      lintegral_mono fun x ↦ (hvu.comp hshift).limsup_comp_le_limsup (u := fun i ↦ f i x)
 
 /-- **The reverse Fatou lemma for positive parts.** If the almost everywhere measurable functions
-`f i : α → EReal` are bounded above by one function whose positive part has finite integral, then,
-along a countably generated filter, the limit superior of the integrals of their positive parts is
-at most the integral of the positive part of their limit superior. -/
+`f i : α → EReal` are, eventually along a countably generated filter, bounded above by one function
+whose positive part has finite integral, then the limit superior of the integrals of their positive
+parts is at most the integral of the positive part of their limit superior. -/
 theorem limsup_lintegral_toENNReal_le {ι : Type*} {u : Filter ι} [u.IsCountablyGenerated]
     {f : ι → α → EReal} {g : α → EReal} (hf : ∀ i, AEMeasurable (f i) μ)
-    (hfg : ∀ i, f i ≤ᵐ[μ] g) (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
+    (hfg : ∀ᶠ i in u, f i ≤ᵐ[μ] g) (hg : ∫⁻ x, (g x).toENNReal ∂μ ≠ ∞) :
     limsup (fun i ↦ ∫⁻ x, (f i x).toENNReal ∂μ) u ≤
       ∫⁻ x, (limsup (fun i ↦ f i x) u).toENNReal ∂μ := by
   rcases u.eq_or_neBot with rfl | _
   · simp
   refine (limsup_lintegral_le' (fun x ↦ (g x).toENNReal) (fun i ↦ (hf i).ereal_toENNReal)
-    (fun i ↦ (hfg i).mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx) hg).trans_eq
+    (hfg.mono fun _ hi ↦ hi.mono fun _ hx ↦ EReal.toENNReal_le_toENNReal hx) hg).trans_eq
     (lintegral_congr fun x ↦ ?_)
   exact (Monotone.map_limsup_of_continuousAt (fun _ _ h ↦ EReal.toENNReal_le_toENNReal h) _
     EReal.continuous_toENNReal.continuousAt).symm

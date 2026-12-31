@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-public import TauCeti.MeasureTheory.Integral.EReal.Log.LikelihoodRatio
+public import TauCeti.MeasureTheory.Integral.EReal.Basic
 import TauCeti.InformationTheory.KullbackLeibler.Integral
 import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 

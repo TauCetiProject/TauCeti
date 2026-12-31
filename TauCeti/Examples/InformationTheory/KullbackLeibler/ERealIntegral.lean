@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.InformationTheory.KullbackLeibler.ERealIntegral
 import TauCeti.InformationTheory.KullbackLeibler.Bernoulli
+import TauCeti.MeasureTheory.Integral.EReal.Log.LikelihoodRatio
 
 /-!
 # Examples: the relative entropy of a coin as an extended integral
