@@ -81,8 +81,7 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_of_isCompactOperator
   refine (VonNeumannAlgebra.mem_commutant_iff.1
     ((hu.restrict (.inr G Gf)).mem_commutant_adjoin_range_iff.2 fun h ↦ ?_) _
     (integratedOperatorCc_mem_adjoin_range _ _ m _)).symm
-  rw [restrict_apply, MonoidHom.inr_apply, ← map_mul, ← map_mul, Prod.mk_mul_mk, Prod.mk_mul_mk,
-    mul_one, one_mul, mul_one, one_mul]
+  simp [restrict_apply, ← map_mul]
 
 /-- **Factorization into archimedean and finite components.** Let `G` be a finite-dimensional Lie
 group and `Gf` a locally profinite group. An irreducible unitary representation `π` of `G × Gf` on

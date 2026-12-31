@@ -158,28 +158,23 @@ theorem isClosed_range_evalLinearMap (hirr : π.IsTopologicallyIrreducible) (hπ
   -- The operators intertwining `π` and `σ` form the closed subspace `S` of invariants of `H →L W`,
   -- on which evaluation at `u` multiplies the norm by `‖u‖`.
   let S := (π.linHom σ).invariants
-  let toMap (A : S) : ContIntertwiningMap π σ :=
-    ⟨A.val, (mem_linHom_invariants_iff_isIntertwining π σ _).1 A.property⟩
-  have htoMap (A : S) (w : H) : toMap A w = A.val w :=
-    (ContIntertwiningMap.toContinuousLinearMap_apply _ w).symm
+  let e : S ≃ₗ[ℂ] ContIntertwiningMap π σ := invariantsEquivContIntertwiningMap π σ
+  have he (A : S) (w : H) : e A w = A.val w := by
+    rw [← ContIntertwiningMap.toContinuousLinearMap_apply, invariantsEquivContIntertwiningMap_apply]
   let ev : S →L[ℂ] W := ContinuousLinearMap.apply ℂ W u ∘L S.subtypeL
   have hev (A : S) : ev A = A.val u := by simp [ev]
   have hbound (A : S) : ‖A‖ ≤ ‖u‖₊⁻¹ * ‖ev A‖ := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-    have h := congrArg (‖·‖) (hirr.inner_apply_apply_mul_inner hπ hσ (toMap A) (toMap A) w w u u)
-    simp only [htoMap, norm_mul, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm,
+    have h := congrArg (‖·‖) (hirr.inner_apply_apply_mul_inner hπ hσ (e A) (e A) w w u u)
+    simp only [he, norm_mul, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm,
       ← mul_pow] at h
     have h' : ‖A.val w‖ * ‖u‖ = ‖A.val u‖ * ‖w‖ :=
       (pow_left_inj₀ (by positivity) (by positivity) two_ne_zero).1 h
     rw [hev, NNReal.coe_inv, coe_nnNorm, mul_assoc, le_inv_mul_iff₀' (norm_pos_iff.2 hu), ← h']
     exact le_rfl
   convert (ev.antilipschitz_of_bound hbound).isClosed_range ev.uniformContinuous
-  ext v
-  constructor
-  · rintro ⟨A, rfl⟩
-    exact ⟨⟨_, toContinuousLinearMap_mem_invariants_linHom π σ A⟩, by simp [hev]⟩
-  · rintro ⟨A, rfl⟩
-    exact ⟨toMap A, by simp [hev, htoMap]⟩
+  rw [LinearMap.coe_range, ← e.surjective.range_comp]
+  exact congrArg Set.range (funext fun A ↦ by simp [hev, he])
 
 /-- A nonzero bounded intertwining map from a unitary representation to a topologically irreducible
 unitary representation is surjective. -/

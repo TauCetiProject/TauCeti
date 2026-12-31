@@ -389,11 +389,12 @@ theorem exists_isTopologicallyIrreducible_of_isCompactOperator_mul (hπ : π.IsU
     exact h0 (star_mul_self_eq_zero.1
       (hAB' ▸ ((A * B).eq_zero_of_forall_hasEigenvalue_eq_zero hABc hABs).1 h))
   have : FiniteDimensional ℂ (End.eigenspace ((A : End ℂ H) * (B : End ℂ H)) μ) :=
-    (A * B).finite_dimensional_eigenspace hABc μ hμ0
+    ContinuousLinearMap.toLinearMap_mul A B ▸ (A * B).finite_dimensional_eigenspace hABc μ hμ0
   -- Its eigenspace contains a common eigenvector of `A` and `B`. The eigenspace `N` of `B` is
   -- invariant under `π`, and it meets that of `A` in finite dimension.
   have hAB₀ : Commute (A : End ℂ H) (B : End ℂ H) :=
     hAB.map ContinuousLinearMap.toLinearMapRingHom
+  rw [ContinuousLinearMap.toLinearMap_mul] at hμ
   obtain ⟨α, β, rfl, hne⟩ := End.HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute hAB₀ hμ
   let N : Subrepresentation π.toRepresentation :=
     ⟨End.eigenspace (B : End ℂ H) β, fun g x hx ↦ End.mapsTo_genEigenspace_of_comm

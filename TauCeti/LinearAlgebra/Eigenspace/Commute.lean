@@ -176,7 +176,8 @@ theorem HasEigenvalue.exists_eigenspace_inf_ne_bot_of_commute {K V : Type*} [Fie
     [FiniteDimensional K ((f * g).eigenspace γ)] (hγ : (f * g).HasEigenvalue γ) :
     ∃ α β, α * β = γ ∧ f.eigenspace α ⊓ g.eigenspace β ≠ ⊥ := by
   -- Take an eigenvector of `f` in `E = (f * g).eigenspace γ`, then one of `g` in the
-  -- intersection of `E` with the eigenspace of `f`.
+  -- intersection of `E` with the eigenspace of `f`. The general theorem on joint eigenvectors in
+  -- `JointEigenvector/Exists.lean` cannot be used, because that file imports this one indirectly.
   have : Nontrivial ((f * g).eigenspace γ) := Submodule.nontrivial_iff_ne_bot.mpr hγ
   obtain ⟨α, hα⟩ := exists_eigenvalue
     (f.restrict (mapsTo_genEigenspace_of_comm ((Commute.refl f).mul_left h.symm) γ 1))

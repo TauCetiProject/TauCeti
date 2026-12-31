@@ -156,12 +156,12 @@ theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompleti
         (hπ.externalTensorCompletion (isUnitary_trivial (𝕜 := ℂ) (G := H) (V := W))) (g, 1) u
   -- Contracting `T` against some vector `w` of `ρ` gives a nonzero intertwining map `σ → π`.
   obtain ⟨w, hw⟩ :
-      ∃ w, ((ContIntertwiningMap.externalTensorInl π ρ w).adjoint hπ hr).comp T ≠ 0 := by
+      ∃ w, ((π.externalTensorInl ρ w).adjoint hπ hr).comp T ≠ 0 := by
     by_contra! h
     refine hT (DFunLike.ext _ _ fun x ↦ eq_zero_of_forall_inner_coe_tmul fun v w ↦ ?_)
-    have hx : (ContIntertwiningMap.externalTensorInl π ρ w).adjoint hπ hr (T x) = 0 := by
+    have hx : (π.externalTensorInl ρ w).adjoint hπ hr (T x) = 0 := by
       simpa using DFunLike.congr_fun (h w) x
-    rw [← ContIntertwiningMap.externalTensorInl_apply π ρ w v,
+    rw [← externalTensorInl_apply π ρ w v,
       ← ContIntertwiningMap.toContinuousLinearMap_apply,
       ← ContinuousLinearMap.adjoint_inner_right, ← ContIntertwiningMap.adjoint_apply _ hπ hr, hx,
       inner_zero_right]
@@ -183,13 +183,15 @@ theorem IsTopologicallyIrreducible.unitarilyEquivalent_of_externalTensorCompleti
     (hirr : ρ.IsTopologicallyIrreducible) (hρ : ρ.IsUnitary)
     {T : τ →ⁱL (π.externalTensorCompletion ρ).restrict (.inr G H)} (hT : T ≠ 0) :
     τ.UnitarilyEquivalent ρ := by
-  obtain ⟨E⟩ :=
-    ((unitarilyEquivalent_externalTensorCompletion_swap π ρ).restrict (.inr G H)).nonempty_equiv
-  let T' : τ →ⁱL (ρ.externalTensorCompletion π).restrict (.inl H G) :=
-    E.toContIntertwiningMap.comp T
-  exact hirrτ.unitarilyEquivalent_of_externalTensorCompletion_inl hτ hirr hρ (T := T')
-    fun h ↦ hT (DFunLike.ext _ _ fun y ↦ E.injective
-      ((DFunLike.congr_fun h y).trans (map_zero E).symm))
+  obtain ⟨e, he⟩ :=
+    unitarilyEquivalent_iff.1 (unitarilyEquivalent_externalTensorCompletion_swap π ρ)
+  have hr : ((π.externalTensorCompletion ρ).restrict (.inr G H)).UnitarilyEquivalent
+      ((ρ.externalTensorCompletion π).restrict (.inl H G)) :=
+    unitarilyEquivalent_iff.2 ⟨e, fun h u ↦ by simpa using he (1, h) u⟩
+  obtain ⟨E⟩ := hr.nonempty_equiv
+  exact hirrτ.unitarilyEquivalent_of_externalTensorCompletion_inl hτ hirr hρ
+    (T := E.toContIntertwiningMap.comp T)
+    fun h ↦ hT (DFunLike.ext _ _ fun y ↦ E.injective (by simpa using DFunLike.congr_fun h y))
 
 /-- **The factors of an irreducible external tensor product are unique.** For irreducible unitary
 representations `σ` and `τ`, an external tensor product `π ⊠̂ ρ` is unitarily equivalent to `σ ⊠̂ τ`
@@ -217,11 +219,11 @@ theorem unitarilyEquivalent_externalTensorCompletion_iff
   have hxy : ((x ⊗ₜ[ℂ] y : X ⊗[ℂ] Y) : Completion (X ⊗[ℂ] Y)) ≠ 0 := by
     simp [← norm_ne_zero_iff, hx, hy]
   refine ⟨hirrσ.unitarilyEquivalent_of_externalTensorCompletion_inl hσ hirrπ hπ
-      (T := E₁.toContIntertwiningMap.comp (.externalTensorInl σ τ y)) fun h0 ↦ hxy ?_,
+      (T := E₁.toContIntertwiningMap.comp (σ.externalTensorInl τ y)) fun h0 ↦ hxy ?_,
     hirrτ.unitarilyEquivalent_of_externalTensorCompletion_inr hτ hirrρ hρ
-      (T := E₂.toContIntertwiningMap.comp (.externalTensorInr σ τ x)) fun h0 ↦ hxy ?_⟩
-  · simpa using E₁.injective ((DFunLike.congr_fun h0 x).trans (map_zero E₁).symm)
-  · simpa using E₂.injective ((DFunLike.congr_fun h0 y).trans (map_zero E₂).symm)
+      (T := E₂.toContIntertwiningMap.comp (σ.externalTensorInr τ x)) fun h0 ↦ hxy ?_⟩
+  · exact E₁.injective (by simpa using DFunLike.congr_fun h0 x)
+  · exact E₂.injective (by simpa using DFunLike.congr_fun h0 y)
 
 end Uniqueness
 

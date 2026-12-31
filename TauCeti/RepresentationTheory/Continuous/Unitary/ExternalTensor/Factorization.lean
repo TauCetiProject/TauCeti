@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Basic
 import Mathlib.Algebra.Module.FunLike
+import TauCeti.RepresentationTheory.Continuous.Basic
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.Restriction
 import TauCeti.RepresentationTheory.Continuous.Unitary.DiscreteDecomposition
@@ -81,19 +82,24 @@ theorem exists_linearIsometry_externalTensorCompletion
   -- `M` consists of the values at the unit vector `u` of the intertwining maps `σ → π|_G`. A value
   -- `A u` determines `A`, and `⟪A w, B w'⟫ = ⟪w, w'⟫ ⟪A u, B u⟫`.
   let ev := FunLike.evalLinearMap ℂ (σ →ⁱL π.restrict (.inl G H)) u
+  have hev (A : σ →ⁱL π.restrict (.inl G H)) : ev A = A u := by simp [ev]
   have hinner (A B : σ →ⁱL π.restrict (.inl G H)) (w w' : W) :
       ⟪A w, B w'⟫_ℂ = ⟪w, w'⟫_ℂ * ⟪A u, B u⟫_ℂ := by
     simpa only [huu, one_mul, mul_comm ⟪u, u⟫_ℂ, mul_one, mul_comm ⟪A u, B u⟫_ℂ] using
       hirr.inner_apply_apply_mul_inner hσ hτ A B w w' u u
-  have hinj : Function.Injective ev := fun _ _ h ↦ hirr.eq_of_apply_eq hu0 h
+  have hinj : Function.Injective ev := fun A B h ↦
+    hirr.eq_of_apply_eq hu0 (by rwa [hev, hev] at h)
   let E := LinearEquiv.ofInjective ev hinj
-  have hE (m : ev.range) : E.symm m u = m := congrArg Subtype.val (E.apply_symm_apply m)
+  have hE (m : ev.range) : E.symm m u = m := by
+    rw [← hev, ← LinearEquiv.ofInjective_apply ev (h := hinj), LinearEquiv.apply_symm_apply]
   -- The operators of `H` act on the intertwining maps, hence on `M`, by composition.
   let M : Subrepresentation (π.restrict (.inr G H)).toRepresentation :=
     { toSubmodule := ev.range
       apply_mem_toSubmodule := by
         rintro h _ ⟨A, rfl⟩
-        exact ⟨(π.inrIntertwiner h).comp A, π.inrIntertwiner_apply h (A u)⟩ }
+        refine ⟨(π.inrIntertwiner h).comp A, ?_⟩
+        rw [toRepresentation_apply, restrict_apply_apply, hev, hev]
+        simp }
   let B : W →ₗ[ℂ] M.toSubmodule →ₗ[ℂ] V := LinearMap.mk₂ ℂ (fun w m ↦ E.symm m w)
     (by simp) (by simp) (by simp) (by simp)
   have hB (w : W) (m : M.toSubmodule) (w' : W) (m' : M.toSubmodule) :
@@ -109,10 +115,10 @@ theorem exists_linearIsometry_externalTensorCompletion
     | tmul w m =>
       have hm : E.symm ((π.restrict (.inr G H)).subrepresentation M.toSubmodule
           M.contRepresentation_apply_mem_toSubmodule p.2 m) =
-            (π.inrIntertwiner p.2).comp (E.symm m) :=
-        E.symm_apply_eq.2 <| Subtype.ext <|
-          (coe_subrepresentation_apply (π := π.restrict (.inr G H)) p.2 m).trans
-            ((congrArg (π (1, p.2)) (hE m)).symm.trans (π.inrIntertwiner_apply p.2 _).symm)
+            (π.inrIntertwiner p.2).comp (E.symm m) := by
+        refine E.symm_apply_eq.2 (Subtype.ext ?_)
+        rw [LinearEquiv.ofInjective_apply, hev]
+        simp [hE]
       simp [B, hm, ContIntertwiningMap.apply_restrict_inl _ p]
 
 /-- **An irreducible unitary representation of `G × H` whose restriction to `G` contains an
