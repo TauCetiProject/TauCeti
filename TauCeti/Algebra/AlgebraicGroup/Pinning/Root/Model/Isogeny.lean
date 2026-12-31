@@ -23,6 +23,8 @@ and `P`, and let `f : P → P'` be a morphism of root data. Consider a homomorph
 restricts to the homomorphism of split maximal tori given by `f`, for example a pinned homomorphism
 over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
 
+* Over a field of characteristic zero, `G' → G` is dominant if `f` is injective on weights, as for
+  `GL₂ → PGL₂`.
 * Over a field of characteristic zero, `G' → G` is a central isogeny if `f` is injective on weights
   and on coweights. The two conditions are exchanged by passing to the dual root data. So if `f`
   comes from a central isogeny `G₁ → G₂`, then the homomorphism of dual groups over `f.flip` is a
@@ -41,6 +43,9 @@ over `f` (`TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom`).
 
 * `TauCeti.SplitMaximalTorus.RootModel.kernelHopfIdeal_eq_kerOfSurjective`: the kernel is the closed
   subgroup `D(X' ⧸ f X)` of the torus.
+* `TauCeti.SplitMaximalTorus.RootModel.injective_of_weightMap_injective` and
+  `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.injective`: a morphism of root data that is
+  injective on weights gives a dominant homomorphism.
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralIsogeny_of_injective` and
   `TauCeti.SplitMaximalTorus.RootModel.IsPinnedHom.isCentralIsogeny`: a morphism of root data that
   is injective on both lattices gives a central isogeny.
@@ -139,6 +144,35 @@ section Field
 variable {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.FiniteType k H'] {f : P.Hom P'} {φ : H ⟶ H'}
 
+omit [CharZero k] in
+/-- The map of characters given by a morphism of root data maps roots to roots. -/
+private theorem characterMap_mem_nontrivialAdjointWeights {T : SplitMaximalTorus k H r}
+    {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
+    (M : T.RootModel B b) (M' : T'.RootModel B' b') {α}
+    (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    (M.characterMap M' f).toMultiplicative α ∈
+      Derivation.nontrivialAdjointWeights T'.coordinateMap.hom := by
+  obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp hα
+  refine (M'.mem_nontrivialAdjointWeights_iff _).mpr ⟨f.indexEquiv i, ?_⟩
+  rw [← M.characterMap_characterEquiv_root M', AddMonoidHom.toMultiplicative_apply_apply,
+    toAdd_ofAdd]
+
+/-- **A morphism of root data that is injective on weights gives a dominant homomorphism.** Over a
+field of characteristic zero, let `Spec H' → Spec H` be a homomorphism of reductive groups that
+restricts to the homomorphism of split maximal tori given by `f : P → P'`. If `f` is injective on
+weights, then the homomorphism is injective on coordinate rings. -/
+theorem injective_of_weightMap_injective {T : SplitMaximalTorus k H r}
+    {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
+    {M : T.RootModel B b} {M' : T'.RootModel B' b'}
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
+    (hφ : T'.coordinateMap.hom.comp φ.hom =
+      (MonoidAlgebra.mapDomainBialgHom k (M.characterMap M' f).toMultiplicative).comp
+        T.coordinateMap.hom)
+    (hf : Function.Injective f.weightMap) : Function.Injective φ.hom :=
+  injective_of_injective_of_forall_mem_nontrivialAdjointWeights hφ (M.characterMap_injective M' hf)
+    hH hH' fun _ ↦ characterMap_mem_nontrivialAdjointWeights M M'
+
 /-- **A morphism of root data that is injective on both lattices gives a central isogeny.** Over a
 field of characteristic zero, let `Spec H' → Spec H` be a homomorphism of reductive groups that
 restricts to the homomorphism of split maximal tori given by `f : P → P'`. If `f` is injective on
@@ -161,19 +195,27 @@ theorem isCentralIsogeny_of_injective {T : SplitMaximalTorus k H r} {T' : SplitM
     rw [M.range_characterMap M' f]
     exact .of_equiv _ (QuotientGroup.quotientKerEquivOfSurjective _
       (M'.quotientCharacter_surjective f.weightMap.range)).symm.toEquiv
-  refine (isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights hφ
-    (M.characterMap_injective M' hf) hH hH' fun α hα ↦ ?_).isCentralIsogeny_of_charZero
-      hH'.geometricallyConnected
-  obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp hα
-  refine (M'.mem_nontrivialAdjointWeights_iff _).mpr ⟨f.indexEquiv i, ?_⟩
-  rw [← M.characterMap_characterEquiv_root M', AddMonoidHom.toMultiplicative_apply_apply,
-    toAdd_ofAdd]
+  exact (isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights hφ
+    (M.characterMap_injective M' hf) hH hH' fun _ ↦
+      characterMap_mem_nontrivialAdjointWeights M M').isCentralIsogeny_of_charZero
+        hH'.geometricallyConnected
 
 variable [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}
   {M : p.torus.RootModel p.borel b} {M' : p'.torus.RootModel p'.borel b'}
   (h : M.IsPinnedHom M' f φ)
-  (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap)
-include h hf hf'
+  (hf : Function.Injective f.weightMap)
+include h hf
+
+/-- A pinned homomorphism over a morphism of root data that is injective on weights is dominant,
+over a field of characteristic zero: it is injective on coordinate rings. -/
+theorem IsPinnedHom.injective : Function.Injective φ.hom :=
+  injective_of_weightMap_injective
+    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p.reductive)
+    (reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty.mp p'.reductive)
+    h.comp_coordinateMap hf
+
+variable (hf' : Function.Injective f.coweightMap)
+include hf'
 
 /-- **Pinned isogenies.** Over a field of characteristic zero, a pinned homomorphism over a morphism
 of root data that is injective on weights and on coweights is a central isogeny. -/

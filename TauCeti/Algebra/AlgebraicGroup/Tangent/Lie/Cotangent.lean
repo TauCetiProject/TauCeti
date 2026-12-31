@@ -107,6 +107,7 @@ theorem cotangentLinearEquiv_bracket
   (cotangentDualLieEquiv (R := R) (H := H)).map_lie f g
 
 /-- The differential of a homomorphism preserves the bracket of the cotangent duals. -/
+@[simp]
 theorem dualCotangentMap_lie {H' : Type*} [CommRing H'] [Bialgebra R H'] (φ : H →ₐc[R] H')
     (f g : Module.Dual R (Bialgebra.CotangentSpace R H')) :
     dualCotangentMap φ ⁅f, g⁆ = ⁅dualCotangentMap φ f, dualCotangentMap φ g⁆ := by

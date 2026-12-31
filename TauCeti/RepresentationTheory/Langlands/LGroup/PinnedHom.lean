@@ -41,8 +41,9 @@ the dual actions by `RootPairing.Base.dualGaloisAction_toHom_comp_flip`.
 * `TauCeti.Langlands.LGroup.pinnedHom_eq`: it depends only on the morphism of root data.
 * `TauCeti.Langlands.LGroup.pinnedHom_comp` and `TauCeti.Langlands.LGroup.mapValue_pinnedHom`:
   compatibility with composition and with change of coefficients.
-* `TauCeti.Langlands.LGroup.pinnedHom_surjective`: over a base field, a pinned isogeny is surjective
-  on L-groups with coefficients in an algebraically closed field.
+* `TauCeti.Langlands.LGroup.pinnedHom_surjective`: over a base field of characteristic zero, a
+  pinned homomorphism is surjective on L-groups with coefficients in an algebraically closed field
+  if the morphism of root data is injective on weights.
 
 ## References
 
@@ -205,7 +206,8 @@ theorem mapValue_pinnedHomKerEquiv {K' : Type*} [CommRing K'] [Algebra R K'] (q 
 
 end Domain
 
-/-- **Pinned isogenies are surjective on L-groups** with coefficients in an algebraically closed
+/-- **Surjectivity on L-groups.** A pinned homomorphism over a morphism of root data that is
+injective on weights is surjective on L-groups with coefficients in an algebraically closed
 field. -/
 theorem pinnedHom_surjective {k : Type u} [Field k] [CharZero k]
     {H H' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] [Algebra.FiniteType k H']
@@ -214,10 +216,8 @@ theorem pinnedHom_surjective {k : Type u} [Field k] [CharZero k]
     {M' : p'.torus.RootModel p'.borel b'} {φ : H ⟶ H'} (h : M.IsPinnedHom M' f φ)
     (L : M.PinnedAction a) (L' : M'.PinnedAction a')
     (ha : ∀ γ, (a' γ : P'.Aut).toHom.comp f = f.comp (a γ : P.Aut).toHom)
-    (hf : Function.Injective f.weightMap) (hf' : Function.Injective f.coweightMap) :
-    Function.Surjective (pinnedHom K h L L' ha) :=
+    (hf : Function.Injective f.weightMap) : Function.Surjective (pinnedHom K h L L' ha) :=
   map_surjective _ _ _ K
-    (CommHopfAlgCat.mapDomain_surjective_of_injective K φ (h.isCentralIsogeny hf hf').injective)
-    Function.surjective_id
+    (CommHopfAlgCat.mapDomain_surjective_of_injective K φ (h.injective hf)) Function.surjective_id
 
 end TauCeti.Langlands.LGroup

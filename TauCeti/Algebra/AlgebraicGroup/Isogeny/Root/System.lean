@@ -13,6 +13,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Isogeny
 import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Surjectivity
 import TauCeti.Algebra.DirectSum.Supported
 
@@ -21,17 +22,21 @@ import TauCeti.Algebra.DirectSum.Supported
 
 Let `G' → G` be a homomorphism of reductive groups over a field of characteristic zero that maps a
 split maximal torus `T' = D(X')` of `G'` to a split maximal torus `T = D(X)` of `G`. It is given on
-the tori by a homomorphism `p : X → X'` of character lattices. If `p` is injective with finite
-cokernel and maps the roots of `T` to roots of `T'`, then `G' → G` is an isogeny. No surjectivity
-or finiteness is assumed for `G' → G` itself.
+the tori by a homomorphism `p : X → X'` of character lattices. If `p` is injective and maps the
+roots of `T` to roots of `T'`, then `G' → G` is dominant. If moreover the cokernel of `p` is finite,
+then `G' → G` is an isogeny. No surjectivity or finiteness is assumed for `G' → G` itself.
 
-The proof shows that the differential `𝔤' → 𝔤` is bijective.
+The proof shows that the differential `𝔤' → 𝔤` is surjective, and bijective if the cokernel is
+finite.
 
-* On the tori it is the differential of the isogeny `T' → T`, which has étale kernel.
-* It is injective on root spaces: if a nonzero root vector `x` goes to zero, then so does the
-  element `h = [x, y]` of `Lie T'` in an `sl₂`-triple, but `h ≠ 0`.
+* On the tori it is the differential of the dominant homomorphism `T' → T`, so it is surjective. If
+  the cokernel is finite, then `T' → T` is an isogeny with étale kernel, and it is bijective.
+* It is nonzero on the root space of `T'` for `p α`: if a nonzero root vector `x` goes to zero, then
+  so does the element `h = [x, y]` of `Lie T'` in an `sl₂`-triple, and then `h` acts by zero on `x`,
+  but `[h, x] = 2x`.
 * The root space of `T` for `α` is a line, and it contains the image of the root space of `T'` for
   `p α`, so it is equal to this image.
+* It is injective on all root spaces if it is so on `Lie T'`, as `h ≠ 0`.
 
 A homomorphism to a connected group with surjective differential is dominant, and one with
 injective differential has finite kernel.
@@ -41,6 +46,8 @@ characteristic zero.
 
 ## Main results
 
+* `TauCeti.SplitMaximalTorus.injective_of_injective_of_forall_mem_nontrivialAdjointWeights`: the
+  criterion for dominant homomorphisms.
 * `TauCeti.SplitMaximalTorus.isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights`: the
   criterion for isogenies.
 
@@ -82,7 +89,7 @@ private theorem dualCotangentMap_symm_derivationComp (e) :
     dualCotangentMap_cotangentLinearEquiv_symm, derivationCompLieHom_apply,
     ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← derivationComp_comp, ← derivationComp_comp, h]
 
-variable (hp : Function.Injective p) [Finite (_ ⧸ p.range)]
+variable (hp : Function.Injective p)
 include hp
 
 /-- The differential maps `Lie T'` onto `Lie T`. -/
@@ -92,9 +99,84 @@ private theorem exists_dualCotangentMap_eq_of_mem_one
     (hx : x ∈ adjointWeightSpace T.coordinateMap.hom 1) :
     ∃ y, dualCotangentMap φ.hom y = x := by
   obtain ⟨e, rfl⟩ := T.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH hx
-  obtain ⟨e', rfl⟩ :=
-    (DiagonalizableGroup.derivationCompLieHom_mapDomainBialgHom_bijective hp).surjective e
+  obtain ⟨e', rfl⟩ := CommHopfAlgCat.Hom.derivationCompLieHom_surjective_of_injective
+    (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom k p))
+    (MonoidAlgebra.mapDomain_injective hp) k e
   exact ⟨_, dualCotangentMap_symm_derivationComp h e'⟩
+
+/-- The differential is injective on the root space for `p α` if `α` is nontrivial. -/
+private theorem eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero
+    (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
+    {α : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)} (hα : α ≠ 1)
+    {x : Dual k (Bialgebra.CotangentSpace k H')}
+    (hx : x ∈ adjointWeightSpace T'.coordinateMap.hom (p α)) (hx₀ : dualCotangentMap φ.hom x = 0) :
+    x = 0 := by
+  by_contra hne
+  -- The coroot vector `c` of an `sl₂`-triple goes to zero, so it acts on `x` by zero.
+  obtain ⟨c, hc, y, -, t⟩ := T'.exists_isSl2Triple_of_mem_adjointWeightSpace hH'
+    (α := (p α).toAdd) (fun h0 ↦ hα ((map_eq_one_iff p hp).mp (toAdd_eq_zero.mp h0))) hx hne
+  obtain ⟨e, rfl⟩ := T'.exists_eq_derivationComp_of_mem_adjointWeightSpace_one hH' hc
+  have he : dualCotangentMap φ.hom
+      (cotangentDualLieEquiv.symm (derivationComp (B := k) T'.coordinateMap.hom e)) = 0 := by
+    rw [← t.lie_e_f, dualCotangentMap_lie, hx₀, zero_lie]
+  rw [dualCotangentMap_symm_derivationComp h, cotangentDualLieEquiv_symm_apply,
+    LinearEquiv.map_eq_zero_iff,
+    map_eq_zero_iff _ (derivationComp_injective_of_surjective _ T.surjective)] at he
+  have heα : Bialgebra.CounitAlgebra.algEquivSelf k _ k (e (MonoidAlgebra.single (p α) 1)) = 0 := by
+    have := congrArg (Bialgebra.CounitAlgebra.algEquivSelf k _ k)
+      (DFunLike.congr_fun he (MonoidAlgebra.single α 1))
+    rw [derivationCompLieHom_apply, algEquivSelf_derivationComp_apply, zero_apply, map_zero] at this
+    simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using this
+  have h2 := t.lie_h_e_nsmul
+  rw [lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx, heα,
+    zero_smul] at h2
+  exact hne ((smul_eq_zero_iff_right two_ne_zero).mp h2.symm)
+
+/-- The differential is surjective if `p` is injective and the roots of `T` go to roots of `T'`. -/
+private theorem dualCotangentMap_surjective
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
+    (hroot : ∀ α ∈ nontrivialAdjointWeights T.coordinateMap.hom,
+      p α ∈ nontrivialAdjointWeights T'.coordinateMap.hom) :
+    Function.Surjective (dualCotangentMap φ.hom) := by
+  rw [← LinearMap.range_eq_top, eq_top_iff,
+    ← sup_iSup_adjointWeightSpace_eq_top T.coordinateMap.hom]
+  refine sup_le (fun x hx ↦ exists_dualCotangentMap_eq_of_mem_one h hp hH hx)
+    (iSup₂_le fun α hα x hx ↦ ?_)
+  have hα₁ : α ≠ 1 := (mem_nontrivialAdjointWeights.mp hα).1
+  obtain ⟨-, hne⟩ := mem_nontrivialAdjointWeights.mp (hroot α hα)
+  obtain ⟨y, hy, hy₀⟩ := (Submodule.ne_bot_iff _).mp hne
+  have hy' := φ.hom.dualCotangentMap_mem_adjointWeightSpace _ _ hy
+  -- As `p` is injective, the weight space of `p α` is that of `α`.
+  let := adjointComodule (R := k) (H := H)
+  rw [h, adjointWeightSpace_eq_weightSpace, BialgHom.comp_toCoalgHom,
+    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _ hp,
+    ← adjointWeightSpace_eq_weightSpace] at hy'
+  obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH (α := α.toAdd)
+    (fun h0 ↦ hα₁ (Multiplicative.toAdd.injective h0)) hy'
+    (fun h0 ↦ hy₀ (eq_zero_of_mem_adjointWeightSpace_of_dualCotangentMap_eq_zero h hp hH' hα₁ hy
+      h0)) hx
+  exact ⟨c • y, map_smul _ _ _⟩
+
+/-- **A criterion for dominance.** Over a field of characteristic zero, let `Spec H' → Spec H` be a
+homomorphism of reductive groups that restricts to `D(p) : D(X') → D(X)` on split maximal tori. If
+`p : X → X'` is injective and maps roots to roots, then the homomorphism is dominant: it is
+injective on coordinate rings. -/
+theorem injective_of_injective_of_forall_mem_nontrivialAdjointWeights
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
+    (hroot : ∀ α ∈ nontrivialAdjointWeights T.coordinateMap.hom,
+      p α ∈ nontrivialAdjointWeights T'.coordinateMap.hom) :
+    Function.Injective φ.hom := by
+  refine CommHopfAlgCat.injective_of_surjective_differential (D := k) hH.geometricallyConnected
+    φ.hom ?_
+  rw [show ⇑(derivationCompLieHom (B := k) φ.hom) = derivationComp φ.hom from
+    funext (derivationCompLieHom_apply φ.hom)]
+  refine φ.hom.cotangentSpaceMap_injective_iff_derivationComp_surjective.mp ?_
+  rw [← LinearMap.dualMap_surjective_iff, ← dualCotangentMap_eq_dualMap]
+  exact dualCotangentMap_surjective h hp hH hH' hroot
+
+variable [Finite (_ ⧸ p.range)]
 
 /-- The differential is injective on `Lie T'`. -/
 private theorem eq_zero_of_mem_one_of_dualCotangentMap_eq_zero
@@ -141,32 +223,6 @@ private theorem dualCotangentMap_injective
   exact congrArg Subtype.val (@hinj ⟨x, htop x⟩ ⟨y, htop y⟩
     (by simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hxy))
 
-/-- The differential is surjective if `T' → T` is an isogeny and the roots of `T` go to roots of
-`T'`. -/
-private theorem dualCotangentMap_surjective
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (hH' : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H'))
-    (hroot : ∀ α ∈ nontrivialAdjointWeights T.coordinateMap.hom,
-      p α ∈ nontrivialAdjointWeights T'.coordinateMap.hom) :
-    Function.Surjective (dualCotangentMap φ.hom) := by
-  rw [← LinearMap.range_eq_top, eq_top_iff,
-    ← sup_iSup_adjointWeightSpace_eq_top T.coordinateMap.hom]
-  refine sup_le (fun x hx ↦ exists_dualCotangentMap_eq_of_mem_one h hp hH hx)
-    (iSup₂_le fun α hα x hx ↦ ?_)
-  have hα₁ : α ≠ 1 := (mem_nontrivialAdjointWeights.mp hα).1
-  obtain ⟨-, hne⟩ := mem_nontrivialAdjointWeights.mp (hroot α hα)
-  obtain ⟨y, hy, hy₀⟩ := (Submodule.ne_bot_iff _).mp hne
-  have hy' := φ.hom.dualCotangentMap_mem_adjointWeightSpace _ _ hy
-  -- As `p` is injective, the weight space of `p α` is that of `α`.
-  let := adjointComodule (R := k) (H := H)
-  rw [h, adjointWeightSpace_eq_weightSpace, BialgHom.comp_toCoalgHom,
-    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp_of_injective _ _ hp,
-    ← adjointWeightSpace_eq_weightSpace] at hy'
-  obtain ⟨c, rfl⟩ := T.exists_smul_eq_of_mem_adjointWeightSpace hH (α := α.toAdd)
-    (fun h0 ↦ hα₁ (Multiplicative.toAdd.injective h0)) hy'
-    (fun h0 ↦ hy₀ (dualCotangentMap_injective h hp hH' (h0.trans (map_zero _).symm))) hx
-  exact ⟨c • y, map_smul _ _ _⟩
-
 /-- **A criterion for isogenies of split reductive groups.** Over a field of characteristic zero,
 let `Spec H' → Spec H` be a homomorphism of reductive groups that restricts to `D(p) : D(X') → D(X)`
 on split maximal tori. If `p : X → X'` is injective with finite cokernel and maps roots to roots,
@@ -184,8 +240,7 @@ theorem isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights
       funext (derivationCompLieHom_apply φ.hom)]
     exact BialgHom.derivationComp_bijective_of_dualCotangentMap_bijective k hd
   exact CommHopfAlgCat.isIsogeny_of_injective_of_derivationCompLieHom_injective
-    (CommHopfAlgCat.injective_of_surjective_differential hH.geometricallyConnected φ.hom
-      hb.surjective) hb.injective
+    (injective_of_injective_of_forall_mem_nontrivialAdjointWeights h hp hH hH' hroot) hb.injective
 
 end Field
 
