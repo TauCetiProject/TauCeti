@@ -16,8 +16,9 @@ Configurations of points in `ℝᵐ` are given by the rows of matrices, and
 `‖Z‖ = (∑ᵢⱼ Zᵢⱼ²)^(1/2)` is the size of a configuration `Z`. The partial Procrustes distance of
 `Z₁` and `Z₂` is the least size of `Z₂ - Z₁ R` over the rotations `R ∈ SO(m)`, and the full
 Procrustes distance is the least size of `Z₂ - β Z₁ R` over the rotations and the scales `β ≥ 0`.
-Both are functions of the sizes and of the Procrustes cosine `cos ρ`. For pre-shapes and `m ≠ 1`
-they are `2 sin (ρ/2)` and `sin ρ`.
+Both depend only on the sizes and `c = procrustesCos Z₁ Z₂`, which can exceed one for arbitrary
+configurations. For pre-shapes, `c = cos ρ` with `ρ = arccos c`. When `m ≠ 1`, the partial and
+full distances of pre-shapes are `2 sin (ρ/2)` and `sin ρ`, respectively.
 
 In dimension `m ≠ 1`, generalized Procrustes analysis superimposes a nonempty family of
 pre-shapes `Zᵢ`, `i ∈ ι`, by scales `βᵢ ≥ 0`
@@ -43,9 +44,9 @@ Each definition has an unfolding lemma: `Matrix.partialProcrustesDist_def`,
 * `Matrix.partialProcrustesDist_comm`: the partial distance is symmetric.
 * `Matrix.fullProcrustesDist_eq_iInf_partialProcrustesDist`: the full distance as an infimum of
   partial distances.
-* `Matrix.procrustesDist_eq`, `Matrix.fullProcrustesDist_sq`: the distances of pre-shapes;
-  `Matrix.fullProcrustesDist_eq_sin` and `Matrix.partialProcrustesDist_eq_two_mul_sin` are the forms
-  with the angle `ρ`.
+* `Matrix.IsPreshape.procrustesDist_eq` and `Matrix.IsPreshape.fullProcrustesDist_sq`
+  give the distances of pre-shapes. `Matrix.IsPreshape.fullProcrustesDist_eq_sin` and
+  `Matrix.IsPreshape.partialProcrustesDist_eq_two_mul_sin` express them in terms of `ρ`.
 * `TauCeti.Matrix.card_smul_gpaMean`, `TauCeti.Matrix.gpaObjective_eq`,
   `TauCeti.Matrix.isPreshape_inv_smul_gpaMean`: the mean and objective of GPA.
 * `TauCeti.Matrix.generalizedProcrustes_spec`: generalized Procrustes analysis.
@@ -126,8 +127,8 @@ private theorem isLeast_sqrt_sub_two_mul_procrustesCos (Z₁ Z₂ : Matrix k m �
     rw [sum_sum_sq_sub_mul _ _ ((mem_orthogonalGroup_iff m ℝ).1 Q.property.1)]
     linarith [hmax ⟨Q, rfl⟩]
 
-/-- The partial Procrustes distance is `(‖Z₁‖² + ‖Z₂‖² - 2 cos ρ)^(1/2)`, for the Procrustes cosine
-`cos ρ` of `Z₁` and `Z₂`. -/
+/-- The partial Procrustes distance is `(‖Z₁‖² + ‖Z₂‖² - 2c)^(1/2)`, where
+`c = procrustesCos Z₁ Z₂`. -/
 theorem partialProcrustesDist_eq_sqrt (Z₁ Z₂ : Matrix k m ℝ) :
     partialProcrustesDist Z₁ Z₂ =
       √(∑ i, ∑ j, Z₁ i j ^ 2 + ∑ i, ∑ j, Z₂ i j ^ 2 - 2 * procrustesCos Z₁ Z₂) :=
@@ -157,7 +158,7 @@ private theorem isLeast_partialProcrustesDist_smul (Z₁ Z₂ : Matrix k m ℝ) 
       √(β ^ 2 * S + ∑ i, ∑ j, Z₂ i j ^ 2 - 2 * (β * c)) := by
     rw [partialProcrustesDist_eq_sqrt, procrustesCos_smul_left hβ, sum_sum_smul_sq]
   have hSc (h : S = 0) : c = 0 := by
-    have hZ : Z₁ = 0 := by_contra fun hZ ↦ (sum_sum_sq_pos hZ).ne' h
+    have hZ : Z₁ = 0 := by_contra fun hZ ↦ (Z₁.sum_sum_sq_pos hZ).ne' h
     rw [hc, hZ, procrustesCos_zero_left]
   refine ⟨⟨⟨max c 0 / S, by positivity⟩, (hd (by positivity)).trans ?_⟩, ?_⟩
   · have hcc : c * max c 0 = max c 0 ^ 2 := by
@@ -179,8 +180,8 @@ private theorem isLeast_partialProcrustesDist_smul (Z₁ Z₂ : Matrix k m ℝ) 
       rw [inv_mul_eq_div] at h₂
       linarith
 
-/-- The full Procrustes distance is `(‖Z₂‖² - max (cos ρ) 0 ² / ‖Z₁‖²)^(1/2)`, for the Procrustes
-cosine `cos ρ` of `Z₁` and `Z₂`. The cosine can be negative only for `m = 1`, see
+/-- The full Procrustes distance is `(‖Z₂‖² - (max c 0)² / ‖Z₁‖²)^(1/2)`, where
+`c = procrustesCos Z₁ Z₂`. Only in dimension one can `c` be negative, by
 `Matrix.procrustesCos_nonneg`. For `Z₁ = 0` the quotient is `0 / 0 = 0`. -/
 theorem fullProcrustesDist_eq_sqrt (Z₁ Z₂ : Matrix k m ℝ) :
     fullProcrustesDist Z₁ Z₂ =
@@ -312,12 +313,12 @@ theorem fullProcrustesDist_mul_right (Z₁ Z₂ : Matrix k m ℝ)
 
 /-! ### Pre-shapes -/
 
-section Preshape
+namespace IsPreshape
 
 variable {Z₁ Z₂ : Matrix k m ℝ}
 
 /-- The full distance is symmetric on pre-shapes in every dimension. -/
-theorem IsPreshape.fullProcrustesDist_comm (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂) :
+theorem fullProcrustesDist_comm (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂) :
     fullProcrustesDist Z₁ Z₂ = fullProcrustesDist Z₂ Z₁ := by
   rw [fullProcrustesDist_eq_sqrt, fullProcrustesDist_eq_sqrt, h₁.sum_sum_sq_eq_one,
     h₂.sum_sum_sq_eq_one, procrustesCos_comm]
@@ -340,7 +341,7 @@ except one. -/
 theorem fullProcrustesDist_sq (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂)
     (hm : Fintype.card m ≠ 1) :
     fullProcrustesDist Z₁ Z₂ ^ 2 = 1 - procrustesCos Z₁ Z₂ ^ 2 := by
-  rw [(procrustesDist_eq h₁ h₂ hm).2.1, Real.sq_sqrt]
+  rw [(h₁.procrustesDist_eq h₂ hm).2.1, Real.sq_sqrt]
   exact sub_nonneg.2 (pow_le_one₀ (procrustesCos_nonneg _ _ hm) (h₁.procrustesCos_le_one h₂))
 
 /-- The full Procrustes distance of two pre-shapes is `sin ρ`, for the angle `ρ ∈ [0, π/2]` whose
@@ -348,7 +349,7 @@ cosine is the Procrustes cosine. The dimension must not be one. -/
 theorem fullProcrustesDist_eq_sin (h₁ : IsPreshape Z₁) (h₂ : IsPreshape Z₂)
     (hm : Fintype.card m ≠ 1) :
     fullProcrustesDist Z₁ Z₂ = Real.sin (Real.arccos (procrustesCos Z₁ Z₂)) := by
-  rw [(procrustesDist_eq h₁ h₂ hm).2.1, Real.sin_arccos]
+  rw [(h₁.procrustesDist_eq h₂ hm).2.1, Real.sin_arccos]
 
 /-- The partial Procrustes distance of two pre-shapes is `2 sin (ρ/2)`, for the angle `ρ ∈ [0, π]`
 whose cosine is the Procrustes cosine. -/
@@ -362,7 +363,7 @@ theorem partialProcrustesDist_eq_two_mul_sin (h₁ : IsPreshape Z₁) (h₂ : Is
     show (1 : ℝ) + 1 - 2 * procrustesCos Z₁ Z₂ = 2 ^ 2 * ((1 - procrustesCos Z₁ Z₂) / 2) by ring,
     Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
 
-end Preshape
+end IsPreshape
 
 /-! ### Generalized Procrustes analysis -/
 
@@ -474,7 +475,7 @@ theorem gpaObjective_mul_right (Z : ι → Matrix k m ℝ) (β : ι → ℝ)
     procrustesCos_mul_right, procrustesCos_self]
 
 /-- For a pre-shape `μ`, some admissible scales and rotations have a mean of squared size at least
-`|ι|⁻¹ ∑ᵢ cos² ρ(Zᵢ, μ)`. -/
+`|ι|⁻¹ ∑ᵢ procrustesCos (Z i) μ ^ 2`. -/
 private theorem exists_sum_procrustesCos_sq_le (hm : Fintype.card m ≠ 1)
     (Z : ι → Matrix k m ℝ) {μ : Matrix k m ℝ} (hμ : IsPreshape μ) :
     ∃ (β : ι → ℝ) (R : ι → specialOrthogonalGroup m ℝ), (∀ i, 0 ≤ β i) ∧
@@ -527,9 +528,10 @@ theorem isPreshape_inv_smul_gpaMean {Z : ι → Matrix k m ℝ} (hZ : ∀ i, IsP
     simp only [Matrix.smul_apply, smul_eq_mul, ← mul_sum, h₁, h₀, mul_zero, sum_const_zero]
   sum_sum_sq_eq_one := by
     rw [sum_sum_smul_sq, inv_pow, Real.sq_sqrt (by positivity),
-      inv_mul_cancel₀ (sum_sum_sq_pos h).ne']
+      inv_mul_cancel₀ ((gpaMean Z β R).sum_sum_sq_pos h).ne']
 
-/-- For scales `βᵢ ≥ 0`, the size of the mean `M` is at most the mean of `βᵢ cos ρ(Zᵢ, M / ‖M‖)`. -/
+/-- For scales `βᵢ ≥ 0`, the size of the mean `M` is at most the mean of
+`βᵢ * procrustesCos (Z i) (‖M‖⁻¹ • M)`. -/
 private theorem card_mul_sqrt_le_sum_mul_procrustesCos (Z : ι → Matrix k m ℝ) {β : ι → ℝ}
     (hβ : ∀ i, 0 ≤ β i) (R : ι → specialOrthogonalGroup m ℝ) :
     Fintype.card ι * √(∑ a, ∑ b, gpaMean Z β R a b ^ 2) ≤ ∑ i, β i * procrustesCos (Z i)
@@ -582,7 +584,7 @@ theorem generalizedProcrustes_spec [Nonempty ι] (hm : Fintype.card m ≠ 1) {Z 
   set s := √(∑ a, ∑ b, gpaMean Z β R a b ^ 2)
   set μ := s⁻¹ • gpaMean Z β R
   have hs₂ : s ^ 2 = ∑ a, ∑ b, gpaMean Z β R a b ^ 2 := Real.sq_sqrt (by positivity)
-  have hs₀ : 0 < s := Real.sqrt_pos.2 (sum_sum_sq_pos hM)
+  have hs₀ : 0 < s := Real.sqrt_pos.2 ((gpaMean Z β R).sum_sum_sq_pos hM)
   set B := ∑ i, β i * procrustesCos (Z i) μ
   -- By the Cauchy–Schwarz inequality, `μ` maximizes the sum of the squared cosines.
   have hA : Fintype.card ι * s ^ 2 ≤ ∑ i, procrustesCos (Z i) μ ^ 2 := by
@@ -593,7 +595,7 @@ theorem generalizedProcrustes_spec [Nonempty ι] (hm : Fintype.card m ≠ 1) {Z 
   refine ⟨hM, fun ν hν ↦ ?_, fun i ↦ ?_⟩
   · have hd {ξ : Matrix k m ℝ} (hξ : IsPreshape ξ) : ∑ i, fullProcrustesDist (Z i) ξ ^ 2 =
         Fintype.card ι - ∑ i, procrustesCos (Z i) ξ ^ 2 := by
-      simp only [fullProcrustesDist_sq (hZ _) hξ hm, sum_sub_distrib, sum_const, card_univ,
+      simp only [(hZ _).fullProcrustesDist_sq hξ hm, sum_sub_distrib, sum_const, card_univ,
         nsmul_eq_mul, mul_one]
     have hν' := hle hν
     rw [← hs₂] at hν'

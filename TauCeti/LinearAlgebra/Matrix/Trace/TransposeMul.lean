@@ -171,7 +171,7 @@ theorem sum_sum_smul_sq [CommSemiring R] (A : Matrix m n R) (r : R) :
 
 /-- The sum of the squared entries of a nonzero matrix is positive. -/
 theorem sum_sum_sq_pos [Semiring R] [LinearOrder R] [IsStrictOrderedRing R] [ExistsAddOfLE R]
-    {A : Matrix m n R} (hA : A ≠ 0) : 0 < ∑ i, ∑ j, A i j ^ 2 := by
+    (A : Matrix m n R) (hA : A ≠ 0) : 0 < ∑ i, ∑ j, A i j ^ 2 := by
   obtain ⟨i, j, hij⟩ : ∃ i j, A i j ≠ 0 := by
     by_contra! h
     exact hA (Matrix.ext h)
