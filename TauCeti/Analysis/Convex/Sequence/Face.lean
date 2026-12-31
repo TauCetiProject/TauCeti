@@ -264,6 +264,29 @@ theorem exists_intercept (hf : IsFiniteFace h σ l u) :
     ∃ c : ℝ, IsSupportingLine h σ c ∧ supportingFace h σ c = Set.Icc l u :=
   hf.2
 
+/-- Shifting a polygon to the right moves both endpoints of a finite face by the
+same amount and preserves its slope. -/
+theorem shift (hf : IsFiniteFace h σ l u) (k : ℕ) :
+    IsFiniteFace (fun n => if k ≤ n then h (n - k) else ⊤) σ (l + k) (u + k) := by
+  obtain ⟨c, hc, hface⟩ := hf.exists_intercept
+  have line (n : ℕ) (hn : k ≤ n) : c - σ * k + σ * n = c + σ * ↑(n - k) := by
+    rw [Nat.cast_sub hn]
+    ring
+  refine isFiniteFace_iff.mpr ⟨Nat.add_le_add_right hf.left_le_right k, c - σ * k, ?_, ?_⟩
+  · intro n
+    dsimp only
+    split_ifs with hn
+    · rw [line n hn]
+      exact hc _
+    · exact le_top
+  · ext n
+    rw [mem_supportingFace, Set.mem_Icc]
+    split_ifs with hn
+    · rw [line n hn, ← mem_supportingFace, hface, Set.mem_Icc]
+      omega
+    · simp only [WithTop.top_ne_coe, false_iff]
+      omega
+
 /-- The line of the face slope through any point of a finite face supports the sequence. -/
 theorem isSupportingLine_untop₀_sub (hf : IsFiniteFace h σ l u) {n : ℕ}
     (hn : n ∈ Set.Icc l u) : IsSupportingLine h σ ((h n).untop₀ - σ * n) := by

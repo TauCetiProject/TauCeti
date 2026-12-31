@@ -57,6 +57,8 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   for every real `t`, and
   `TauCeti.one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq`:
   `(1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2)` for every real `t`.
+* `TauCeti.abs_one_div_sub_one_div_one_sub_exp_neg_le`: `|1 / t - 1 / (1 - exp (-t))| ≤ 1` for
+  every real `t`.
 * `TauCeti.mul_inv_one_sub_exp_neg_le`: `x / (1 - exp (-x)) ≤ 2 ^ x` for `0 < x`.
 * `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
   the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
@@ -74,6 +76,9 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
 * `TauCeti.abs_log_div_le_iff`: `|log (y / x)| ≤ C ↔ exp (-C) * x ≤ y ∧ y ≤ exp C * x` for
   `0 < x` and `0 < y`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
+* `TauCeti.exp_neg_mul_mul_add_div_pow_le`: an exponentially small error is absorbed by an
+  inverse-power one, `exp (-(κ r)) K + K' / rⁿ ≤ (n! / κⁿ K + K') / rⁿ` for `0 < κ`, `0 < r` and
+  `0 ≤ K`.
 * `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
 * `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
   every natural `n`.
@@ -369,6 +374,23 @@ theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
   · exact one_div_le_one_div_of_neg_of_le ht hle
   · exact one_div_le_one_div_of_le (sub_pos.2 (exp_lt_one_iff.2 (neg_lt_zero.2 ht))) hle
 
+/-- For every real `t`, `|1 / t - 1 / (1 - exp (-t))| ≤ 1`: for `t ≠ 0` the difference lies in
+`[-1, 0]`, and at `t = 0` it is `0`. The two bounds are
+`one_div_sub_one_le_exp_neg_div_one_sub_exp_neg` at `t` and at `-t`. -/
+theorem abs_one_div_sub_one_div_one_sub_exp_neg_le (t : ℝ) :
+    |1 / t - 1 / (1 - exp (-t))| ≤ 1 := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  have h₁ := one_div_sub_one_le_exp_neg_div_one_sub_exp_neg t
+  have h₂ := one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (-t)
+  have hne := Real.one_sub_exp_neg_ne_zero ht
+  have hne' := Real.one_sub_exp_neg_ne_zero (neg_ne_zero.2 ht)
+  rw [show exp (-t) / (1 - exp (-t)) = 1 / (1 - exp (-t)) - 1 by field_simp; ring] at h₁
+  rw [show exp (- -t) / (1 - exp (- -t)) = -(1 / (1 - exp (-t))) by
+    rw [← neg_div, div_eq_div_iff hne' hne, mul_sub, ← exp_add, neg_add_cancel, exp_zero]
+    ring, one_div_neg_eq_neg_one_div] at h₂
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
 /-- For every real `t`, `(1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2)`. -/
 theorem one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq (t : ℝ) :
     (1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2) := by
@@ -497,6 +519,17 @@ theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
     exp (-y) ≤ n ! / y ^ n := by
   rw [exp_neg, ← inv_div]
   exact inv_anti₀ (by positivity) (pow_div_factorial_le_exp y hy.le n)
+
+/-- An exponentially small error is absorbed by an inverse-power one:
+`exp (-(κ r)) K + K' / rⁿ ≤ (n! / κⁿ K + K') / rⁿ` for `0 < κ`, `0 < r` and `0 ≤ K`. The constant
+on the right does not depend on `r`. -/
+theorem exp_neg_mul_mul_add_div_pow_le {κ r K : ℝ} (hκ : 0 < κ) (hr : 0 < r) (hK : 0 ≤ K)
+    (K' : ℝ) (n : ℕ) :
+    exp (-(κ * r)) * K + K' / r ^ n ≤ ((n ! : ℝ) / κ ^ n * K + K') / r ^ n := by
+  calc _ ≤ (n ! : ℝ) / (κ * r) ^ n * K + K' / r ^ n := by
+        gcongr
+        exact exp_neg_le_factorial_div_pow (mul_pos hκ hr) n
+    _ = _ := by rw [mul_pow]; field_simp
 
 /-- `nⁿ ≤ n! eⁿ` for every natural `n`: the term `nⁿ / n!` of the exponential series of
 `exp n` is at most `exp n`. -/

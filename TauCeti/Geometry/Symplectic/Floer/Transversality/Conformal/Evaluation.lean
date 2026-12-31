@@ -207,7 +207,6 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
       (ω.floerConformalZerothOrder ρ J (fun z y ↦ Ks z y + δK i z y) Kt z) (Gs' i z y) y)
     (hGs'K : ∀ i z y, ‖Gs' i z y‖ ≤ Ls i) (hGs'u : ∀ i, UniformEquicontinuous (Gs' i))
     (hKs : ∀ z, Differentiable ℝ (Ks z)) (hδK : ∀ i z, Differentiable ℝ (δK i z))
-    (hXs : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) (w z))
     (hXt : ∀ z, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) (w z))
     (hFred : (ω.floerConformalW1pOperator U ρ p J Ks Kt w).IsFredholm)
     (hd : ((ω.floerConformalW1pOperator U ρ p J Ks Kt w).prod (pointEval p hρ z)).range ⊔
@@ -242,7 +241,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSe
   obtain ⟨U', hU', N, hN, hreg⟩ :=
     exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod hρ hp hpt
       hJc hGc hGsc hJ'c hG'c hGs'c hw hwB hJC hJ hJ'K hJ'u hG hG'K hG'u hGs hGs'K hGs'u hKs hδK
-      hXs hXt hFred htotal hγn hγ hind
+      hXt hFred htotal hγn hγ hind
   exact ⟨U', hU', N, hN, fun x c hxc hzero hxg ↦
     hreg x c hxc hzero (hxg.trans (congrArg g h0.symm))⟩
 

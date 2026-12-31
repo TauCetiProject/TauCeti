@@ -46,7 +46,11 @@ second order also asks for infinitesimal data compatible with the lift: comparis
 over `K[ε]/(ε²)` with the self-extensions given by outer derivations of `Û`, with their inner and
 central automorphisms and their equivariance for loops, and comparisons of commutators over
 `K[ε, η]/(ε², η²)`. None of these are part of the types here, so the two conjectures assert less
-than the existence of such a refinement.
+than the existence of such a refinement. One part of the first-order data for a given lift is
+defined in `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: an equivariant comparison
+of the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a
+fixed choice of derivations `D_f`. It does not include the self-extensions, their inner and central
+automorphisms, or compatibility with reduction modulo `ε`.
 
 ## Main results
 
@@ -120,7 +124,9 @@ variable {K : Type u} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K
 
 /-- **The central characters of families of opers over Artinian coefficients**: the character
 `χ_q : Z → R` of the critical center, for the coordinate `q ∈ R⸨X⸩` of the family `p`. -/
-def artinianOperCharacter (R : ArtinLocalAlg K K) (p : (artinianOperGroupoid K).obj R) :
+-- Exposed so that the prescribed fibers over a given `R` are, by definition, the categories
+-- `relativeOperModules` of the coordinates.
+@[expose] def artinianOperCharacter (R : ArtinLocalAlg K K) (p : (artinianOperGroupoid K).obj R) :
     Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₐ[K] (ArtinLocalAlg.forget K K).obj R :=
   specialLinearTwoOperCharacter h ((IsomonodromyGroupoid.objEquiv
     (relativeLaurentSeriesDerivation K ((ArtinLocalAlg.forget K K).obj R)) (operTangent K)).symm p)
@@ -167,8 +173,9 @@ This is the relative lift only: no comparison with extensions given by derivatio
 dual numbers, and no second-order comparison, is part of the data. -/
 abbrev ArtinianOperLift : Type _ :=
   ArtinianLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
-    (fun R g z ↦ baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
-      hΦ hΦs a R g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h)
+    (fun _ g z ↦
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+        hΦ hΦs a g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h)
 
 /-- **Lifts of the critical categories of opers over jets of order `n`**: the data of
 `TauCeti.CurrentAlgebra.ArtinianOperLift` for the algebras `R` whose maximal ideal has `(n + 1)`-st
@@ -176,8 +183,9 @@ power zero. For `n = 2` these are the lifts over two-jets, where the maximal ide
 there, this is the relative lift only, without first-order or second-order comparison data. -/
 abbrev JetOperLift (n : ℕ) : Type _ :=
   JetLift hΦ hΦs a (artinianOperCharacter hΦ hΦs h)
-    (fun R g z ↦ baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
-      hΦ hΦs a R g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h) n
+    (fun _ g z ↦
+      baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+        hΦ hΦs a g 1 z.property) (map_comp_artinianOperCharacter hΦ hΦs h) n
 
 /-- **The value at the point.** A lift over all Artinian coefficients has a value over `K`, a
 coherent system of `K`-linear functors, equivariant for the loops of `SL₂`, between the categories
@@ -185,9 +193,9 @@ of discrete `Û`-modules with central characters `χ_q`, by
 `TauCeti.CurrentAlgebra.residueCharacter_artinianOperCharacter_artinianOper`. -/
 example (L : ArtinianOperLift hΦ hΦs h) :
     PointLift hΦ hΦs a (residueCharacter hΦ hΦs a (artinianOperCharacter hΦ hΦs h))
-      (residueCharacter_comp_centerCongr_symm hΦ hΦs a _ fun R g z ↦
-        baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
-          hΦ hΦs a R g 1 z.property) :=
+      (residueCharacter_comp_centerCongr_symm hΦ hΦs a _ fun _ g z ↦
+        baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center_of_charZero
+          hΦ hΦs a g 1 z.property) :=
   L.toPointLift
 
 /-- **The conjecture over all Artinian coefficients**: the critical categories of `PGL₂`-opers over

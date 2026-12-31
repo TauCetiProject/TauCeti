@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Group.QuasiIsometric
 public import TauCeti.Geometry.Group.WordMetric.Coarse
 public import TauCeti.Geometry.Group.WordMetric.Prod
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.CoarseEmbedding
 public import TauCeti.Topology.MetricSpace.AsymptoticDimension.Product
 public import Mathlib.GroupTheory.Schreier
+import TauCeti.Topology.MetricSpace.AsymptoticDimension.NormedSpace
 
 /-!
 # The asymptotic dimension of a finitely generated group
@@ -41,13 +43,19 @@ asymptotic dimension `0` means that the word metric is bounded.
 * `Group.asdim_eq_of_finite_ker_of_finiteIndex`: equality along homomorphisms with finite kernel and
   image of finite index. Special cases are `Group.asdim_eq_of_surjective`,
   `Subgroup.asdim_eq_of_finiteIndex`, `QuotientGroup.asdim_eq` and `MulEquiv.asdim_eq`.
-* `Group.asdim_eq_of_quasiIsometric`: groups with quasi-isometric word metrics have the same
-  asymptotic dimension.
+* `Group.asdim_eq_of_quasiIsometric`: quasi-isometric groups have the same asymptotic dimension.
 * `Group.asdim_prod_le`: `Group.asdim (G × H) ≤ Group.asdim G + Group.asdim H`.
 * `Group.Generators.asdim_eq_zero_iff_boundedSpace`: a generating family, finite or not, has
   asymptotic dimension `0` if and only if its word metric is bounded.
 * `Group.asdim_eq_zero_iff`: a finitely generated group has asymptotic dimension `0` if and only if
   it is finite.
+* `Group.asdim_eq_metric_asdim`: the asymptotic dimension of a finitely generated group is that of
+  any proper discrete left-invariant metric on it.
+* `AddGroup.asdim_pi_int`, `Group.asdim_multiplicative_pi_int`: the free abelian group `ℤⁿ` has
+  asymptotic dimension `n`.
+* `Group.asdim_eq_top_of_forall_exists_injective`,
+  `AddGroup.asdim_eq_top_of_forall_exists_injective`: a finitely generated group that contains `ℤⁿ`
+  for every `n` has infinite asymptotic dimension.
 
 ## References
 
@@ -138,11 +146,7 @@ finite. -/
 @[to_additive (attr := simp) /-- With a finite generating family, the asymptotic dimension vanishes
 if and only if the additive group is finite. -/]
 theorem asdim_eq_zero_iff [Finite ι] : P.asdim = 0 ↔ Finite G := by
-  rw [P.asdim_eq_zero_iff_boundedSpace, P.toWithWordMetric.toEquiv.finite_iff]
-  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
-  obtain ⟨r, hr⟩ := (isBounded_iff_subset_closedBall (1 : P.WithWordMetric)).1
-    (Bornology.IsBounded.all univ)
-  exact finite_univ_iff.1 ((P.finite_closedBall 1 r).subset hr)
+  rw [P.asdim_eq_zero_iff_boundedSpace, P.boundedSpace_withWordMetric_iff]
 
 end Generators
 
@@ -209,16 +213,15 @@ theorem asdim_eq_of_surjective [IsMulFG G] [IsMulFG H] {f : G →* H} (hf : Surj
   have : f.range.FiniteIndex := by rw [f.range_eq_top.2 hf]; infer_instance
   exact asdim_eq_of_finite_ker_of_finiteIndex hker
 
-/-- **Quasi-isometry invariance.** Finitely generated groups whose word metrics for some finite
-generating families are quasi-isometric have the same asymptotic dimension. -/
-@[to_additive /-- **Quasi-isometry invariance.** Finitely generated additive groups whose word
-metrics for some finite generating families are quasi-isometric have the same asymptotic
-dimension. -/]
-theorem asdim_eq_of_quasiIsometric [IsMulFG G] [IsMulFG H] (P : Generators G ι)
-    (Q : Generators H κ) [Finite ι] [Finite κ]
-    (h : QuasiIsometric P.WithWordMetric Q.WithWordMetric) : asdim G = asdim H := by
+/-- **Quasi-isometry invariance.** Quasi-isometric groups have the same asymptotic dimension. -/
+@[to_additive /-- **Quasi-isometry invariance.** Quasi-isometric additive groups have the same
+asymptotic dimension. -/]
+theorem asdim_eq_of_quasiIsometric [IsMulFG G] [IsMulFG H] (h : QuasiIsometric G H) :
+    asdim G = asdim H := by
+  obtain ⟨_, ⟨P⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG G›
+  obtain ⟨_, ⟨Q⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG H›
   rw [asdim_eq P, asdim_eq Q]
-  exact h.asdim_eq
+  exact ((quasiIsometric_iff P Q).1 h).asdim_eq
 
 /-- **Product theorem.** The asymptotic dimension of a product of finitely generated groups is at
 most the sum of the asymptotic dimensions of the factors. -/
@@ -242,6 +245,49 @@ theorem asdim_eq_zero_iff [IsMulFG G] : asdim G = 0 ↔ Finite G := by
 @[to_additive (attr := simp) /-- A finite additive group has asymptotic dimension `0`. -/]
 theorem asdim_eq_zero_of_finite [Finite G] : asdim G = 0 :=
   asdim_eq_zero_iff.2 ‹_›
+
+/-! ### Free abelian groups -/
+
+/-- The asymptotic dimension of a finitely generated group is that of any norm on the group for
+which it is discrete and proper. -/
+@[to_additive /-- The asymptotic dimension of a finitely generated additive group is that of any
+norm on the group for which it is discrete and proper. -/]
+theorem asdim_eq_metric_asdim (G : Type*) [SeminormedGroup G] [ProperSpace G]
+    [DiscreteTopology G] [IsMulFG G] : asdim G = Metric.asdim G := by
+  obtain ⟨_, ⟨P⟩⟩ := fg_iff_nonempty_finite_generators.1 ‹IsMulFG G›
+  rw [asdim_eq P, P.asdim_def, P.isCoarseEquivalence_toWithWordMetric.asdim_eq]
+
+/-- **The asymptotic dimension of a free abelian group** is its rank. -/
+@[simp]
+theorem _root_.AddGroup.asdim_pi_int (ι : Type*) [Finite ι] :
+    AddGroup.asdim (ι → ℤ) = Nat.card ι := by
+  have := Fintype.ofFinite ι
+  rw [AddGroup.asdim_eq_metric_asdim, Metric.asdim_pi_int, Nat.card_eq_fintype_card]
+
+/-- **The asymptotic dimension of a free abelian group**, written multiplicatively, is its rank. -/
+@[simp]
+theorem asdim_multiplicative_pi_int (ι : Type*) [Finite ι] :
+    asdim (Multiplicative (ι → ℤ)) = Nat.card ι := by
+  have := Fintype.ofFinite ι
+  have h : Isometry (Multiplicative.toAdd : Multiplicative (ι → ℤ) ≃ (ι → ℤ)) := edist_toAdd
+  rw [asdim_eq_metric_asdim, (IsometryEquiv.mk _ h).asdim_eq, Metric.asdim_pi_int,
+    Nat.card_eq_fintype_card]
+
+/-- A finitely generated group that contains free abelian groups of every finite rank has infinite
+asymptotic dimension. -/
+theorem asdim_eq_top_of_forall_exists_injective [IsMulFG G]
+    (h : ∀ n : ℕ, ∃ f : Multiplicative (Fin n → ℤ) →* G, Injective f) : asdim G = ⊤ :=
+  ENat.eq_top_iff_forall_ge.2 fun n ↦ by
+    obtain ⟨f, hf⟩ := h n
+    simpa using asdim_le_of_injective hf
+
+/-- A finitely generated additive group that contains free abelian groups of every finite rank has
+infinite asymptotic dimension. -/
+theorem _root_.AddGroup.asdim_eq_top_of_forall_exists_injective {G : Type*} [AddGroup G]
+    [IsAddFG G] (h : ∀ n : ℕ, ∃ f : (Fin n → ℤ) →+ G, Injective f) : AddGroup.asdim G = ⊤ :=
+  ENat.eq_top_iff_forall_ge.2 fun n ↦ by
+    obtain ⟨f, hf⟩ := h n
+    simpa using AddGroup.asdim_le_of_injective hf
 
 end Group
 

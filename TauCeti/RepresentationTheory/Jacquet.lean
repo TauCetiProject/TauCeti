@@ -43,6 +43,9 @@ unipotent radical `N`, `φ` is the inclusion of a Levi factor.
   `ρ.jacquetRep t (pr_𝒩 v) = pr_𝒩 (ρ (GeneralLinearGroup.diagonal t) v)`.
 * `Representation.ker_jacquetRepMk`, `Representation.ker_jacquetMk`: the kernels of the projections
   are the spans of the vectors `n v - v`, for `n` in `𝒩` and in `N`.
+* `Representation.IntertwiningMap.apply_mul_map_mul_apply`: if an intertwining map `pr` from `V`
+  along `φ : M → G` kills the vectors `n v - v` for `n` in `N`, then `pr` sends `ρ (n φ(m) g) v` to
+  `m (pr (ρ g v))`.
 
 ## References
 
@@ -166,5 +169,23 @@ theorem ker_jacquetMk : LinearMap.ker (ρ.jacquetMk N φ).toLinearMap =
   exact Submodule.ker_mkQ _
 
 end NormalSubgroup
+
+section Coinvariants
+
+variable {A G M V W : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V] [Module A V]
+  [AddCommGroup W] [Module A W] {ρ : Representation A G V} {φ : M →* G} {J : Representation A M W}
+  {N : Subgroup G} (pr : IntertwiningMap (ρ.comp φ) J)
+
+/-- Let `pr` kill the vectors `n v - v` with `n ∈ N`. Then `pr (ρ (n φ(m) g) v) = J m (pr (ρ g v))`
+for `n ∈ N`. -/
+theorem IntertwiningMap.apply_mul_map_mul_apply
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap) {n : G} (hn : n ∈ N)
+    (m : M) (g : G) (v : V) : pr (ρ (n * φ m * g) v) = J m (pr (ρ g v)) := by
+  have hpr : pr (ρ (φ m) (ρ g v)) = J m (pr (ρ g v)) :=
+    IntertwiningMap.isIntertwining _ _ pr m _
+  rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← hpr, ← sub_eq_zero, ← map_sub]
+  exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
+
+end Coinvariants
 
 end Representation

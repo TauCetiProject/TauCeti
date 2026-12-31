@@ -36,7 +36,10 @@ the frontier of `D'`, and they have only `q` in common.
 
 For a finite family of tame discs with finite pairwise intersections of their frontiers, we collect
 crosscuts for all pairs of discs for which they are needed
-(`TauCeti.IsLocallyPlanar.exists_crosscuts`).
+(`TauCeti.IsLocallyPlanar.exists_crosscuts`). They can be chosen to have finite intersections with
+further given closed sets, for instance with the boundary curves of a bordered surface, if these
+can be crossed finitely often and have finite intersections with each other and with the frontiers
+of the discs.
 -/
 
 public section
@@ -331,17 +334,22 @@ private theorem IsLocallyPlanar.exists_crosscut_of_family (hX : IsLocallyPlanar 
       (subset_sUnion_of_mem (Or.inl ⟨E, ⟨hE, hED⟩, rfl⟩)))
 
 /-- **Crosscuts for all pairs of discs.** Let `𝓓` be a finite family of tame discs in a surface such
-that the frontiers of different discs have finite intersections. Then there is a finite family `𝒞`
-of closed sets, which have finite intersections with each other and with the frontiers of the
-discs, and with the following property. Whenever the frontier of `D' ∈ 𝓓` meets the interior of
+that the frontiers of different discs have finite intersections, and let `𝓑` be a finite family of
+closed sets that can be crossed finitely often and have finite intersections with each other and
+with the frontiers. Then there is a finite family `𝒞` of closed sets, which have finite
+intersections with each other, with the members of `𝓑` and with the frontiers of the discs, and with
+the following property. Whenever the frontier of `D' ∈ 𝓓` meets the interior of
 `D ∈ 𝓓`, either the frontiers of `D` and `D'` have at least two common points, or some member of `𝒞`
 is an arc in `D` with endpoints on the frontier of `D` that meets the frontier of `D'` in at least
 two points. -/
-theorem IsLocallyPlanar.exists_crosscuts (hX : IsLocallyPlanar X) {𝓓 : Set (Set X)}
+theorem IsLocallyPlanar.exists_crosscuts (hX : IsLocallyPlanar X) {𝓓 𝓑 : Set (Set X)}
     (h𝓓 : 𝓓.Finite) (htame : ∀ D ∈ 𝓓, IsTameDisc D)
-    (hpw : 𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite) :
+    (hpw : 𝓓.Pairwise fun D D' ↦ (frontier D ∩ frontier D').Finite) (h𝓑 : 𝓑.Finite)
+    (h𝓑c : ∀ B ∈ 𝓑, IsClosed B) (h𝓑f : ∀ B ∈ 𝓑, HasFiniteCrossings B)
+    (h𝓑pw : 𝓑.Pairwise fun B B' ↦ (B ∩ B').Finite)
+    (h𝓑𝓓 : ∀ B ∈ 𝓑, ∀ D ∈ 𝓓, (B ∩ frontier D).Finite) :
     ∃ 𝒞 : Set (Set X), 𝒞.Finite ∧ (∀ σ ∈ 𝒞, IsClosed σ) ∧
-      (𝒞.Pairwise fun σ τ ↦ (σ ∩ τ).Finite) ∧
+      (𝒞.Pairwise fun σ τ ↦ (σ ∩ τ).Finite) ∧ (∀ σ ∈ 𝒞, ∀ B ∈ 𝓑, (σ ∩ B).Finite) ∧
       (∀ σ ∈ 𝒞, ∀ D ∈ 𝓓, (σ ∩ frontier D).Finite) ∧
       ∀ D ∈ 𝓓, ∀ D' ∈ 𝓓, (frontier D' ∩ interior D).Nonempty →
         (frontier D' ∩ frontier D).Nontrivial ∨
@@ -350,34 +358,40 @@ theorem IsLocallyPlanar.exists_crosscuts (hX : IsLocallyPlanar X) {𝓓 : Set (S
   -- Treat the pairs one after the other.
   suffices h : ∀ 𝓟 : Set (Set X × Set X), 𝓟.Finite → 𝓟 ⊆ 𝓓 ×ˢ 𝓓 →
       ∃ 𝒞 : Set (Set X), 𝒞.Finite ∧ (∀ σ ∈ 𝒞, IsClosed σ ∧ HasFiniteCrossings σ) ∧
-        (𝒞.Pairwise fun σ τ ↦ (σ ∩ τ).Finite) ∧
+        (𝒞.Pairwise fun σ τ ↦ (σ ∩ τ).Finite) ∧ (∀ σ ∈ 𝒞, ∀ B ∈ 𝓑, (σ ∩ B).Finite) ∧
         (∀ σ ∈ 𝒞, ∀ D ∈ 𝓓, (σ ∩ frontier D).Finite) ∧
         ∀ P ∈ 𝓟, (frontier P.2 ∩ interior P.1).Nonempty →
           (frontier P.2 ∩ frontier P.1).Nontrivial ∨
             ∃ σ ∈ 𝒞, (∃ a ∈ frontier P.1, ∃ b ∈ frontier P.1, IsArcBetween a b σ) ∧ σ ⊆ P.1 ∧
               (σ ∩ frontier P.2).Nontrivial by
-    obtain ⟨𝒞, h₁, h₂, h₃, h₄, h₅⟩ := h _ (h𝓓.prod h𝓓) subset_rfl
-    exact ⟨𝒞, h₁, fun σ hσ ↦ (h₂ σ hσ).1, h₃, h₄, fun D hD D' hD' ↦ h₅ (D, D') ⟨hD, hD'⟩⟩
+    obtain ⟨𝒞, h₁, h₂, h₃, h₄, h₅, h₆⟩ := h _ (h𝓓.prod h𝓓) subset_rfl
+    exact ⟨𝒞, h₁, fun σ hσ ↦ (h₂ σ hσ).1, h₃, h₄, h₅, fun D hD D' hD' ↦ h₆ (D, D') ⟨hD, hD'⟩⟩
   intro 𝓟 h𝓟
   induction 𝓟, h𝓟 using Set.Finite.induction_on with
-  | empty => exact fun _ ↦ ⟨∅, finite_empty, by simp, pairwise_empty _, by simp, by simp⟩
+  | empty => exact fun _ ↦ ⟨∅, finite_empty, by simp, pairwise_empty _, by simp, by simp, by simp⟩
   | @insert P 𝓟 _ _ ih =>
     intro hsub
-    obtain ⟨𝒞, hfin, hcl, hpw𝒞, h𝒞𝓓, hP𝒞⟩ := ih ((subset_insert P 𝓟).trans hsub)
+    obtain ⟨𝒞, hfin, hcl, hpw𝒞, h𝒞𝓑, h𝒞𝓓, hP𝒞⟩ := ih ((subset_insert P 𝓟).trans hsub)
     obtain ⟨D, D'⟩ := P
     obtain ⟨hD, hD'⟩ : D ∈ 𝓓 ∧ D' ∈ 𝓓 := hsub (mem_insert _ 𝓟)
     -- Nothing has to be done unless the frontiers have at most one common point.
     by_cases hcase : (frontier D' ∩ interior D).Nonempty → (frontier D' ∩ frontier D).Nontrivial
-    · refine ⟨𝒞, hfin, hcl, hpw𝒞, h𝒞𝓓, ?_⟩
+    · refine ⟨𝒞, hfin, hcl, hpw𝒞, h𝒞𝓑, h𝒞𝓓, ?_⟩
       rintro Q (rfl | hQ) hQne
       exacts [Or.inl (hcase hQne), hP𝒞 Q hQ hQne]
     obtain ⟨hne, hnt⟩ := Classical.not_imp.1 hcase
-    obtain ⟨σ, hσc, hσ𝒞, hσ𝓓, hσ⟩ := hX.exists_crosscut_of_family h𝓓 htame hpw hfin hcl hpw𝒞
-      h𝒞𝓓 hD hD' hnt hne
-    refine ⟨insert σ 𝒞, hfin.insert σ, ?_, ?_, ?_, ?_⟩
+    -- The new crosscut also meets the members of `𝓑` finitely often.
+    obtain ⟨σ, hσc, hσ𝒞, hσ𝓓, hσ⟩ := hX.exists_crosscut_of_family (𝒞 := 𝓑 ∪ 𝒞) h𝓓 htame hpw
+      (h𝓑.union hfin) (fun τ hτ ↦ hτ.elim (fun h ↦ ⟨h𝓑c τ h, h𝓑f τ h⟩) (hcl τ))
+      (pairwise_union.2 ⟨h𝓑pw, hpw𝒞, fun B hB τ hτ _ ↦
+        ⟨inter_comm τ B ▸ h𝒞𝓑 τ hτ B hB, h𝒞𝓑 τ hτ B hB⟩⟩)
+      (fun τ hτ ↦ hτ.elim (h𝓑𝓓 τ) (h𝒞𝓓 τ)) hD hD' hnt hne
+    have hσ𝒞' : ∀ τ ∈ 𝒞, (σ ∩ τ).Finite := fun τ hτ ↦ hσ𝒞 τ (Or.inr hτ)
+    refine ⟨insert σ 𝒞, hfin.insert σ, ?_, ?_, forall_mem_insert.2
+      ⟨fun B hB ↦ hσ𝒞 B (Or.inl hB), h𝒞𝓑⟩, ?_, ?_⟩
     · rintro τ (rfl | hτ)
       exacts [hσc, hcl τ hτ]
-    · exact hpw𝒞.insert fun τ hτ _ ↦ ⟨hσ𝒞 τ hτ, inter_comm σ τ ▸ hσ𝒞 τ hτ⟩
+    · exact hpw𝒞.insert fun τ hτ _ ↦ ⟨hσ𝒞' τ hτ, inter_comm σ τ ▸ hσ𝒞' τ hτ⟩
     · rintro τ (rfl | hτ)
       exacts [hσ𝓓, h𝒞𝓓 τ hτ]
     · rintro Q (rfl | hQ) hQne

@@ -42,13 +42,14 @@ need not be injective, the corresponding statements are
 here allow complex scalars and a form that is only bounded below, so that some `λ k` may be
 negative.
 
-The eigenvalues are bounded below, `λ k > -ω`, but they may be negative, and the sums above are
-unconditional sums over the index type. The proof works in the energy space of the shifted form
-`a + ω ⟪j ·, j ·⟫`, a Hilbert space whose norm is equivalent to that of `V`. There the rescaled
-eigenvectors `u k / √(λ k + ω)` are orthonormal, since `a(u k, u l) + ω ⟪j u k, j u l⟫` is
-`(λ k + ω) ⟪b k, b l⟫`, and their span has trivial orthogonal complement: an energy-orthogonal
-`v` has `⟪b k, j v⟫ = 0` for every `k`, so `j v = 0` and `v = 0`. They are therefore a Hilbert
-basis of the energy space, and the expansions above are its Fourier expansions.
+The eigenvalues are bounded below, `λ k > -ω` (`TauCeti.CompactFormPair.add_pos_of_hilbertBasis`),
+but they may be negative, and the sums above are unconditional sums over the index type. The proof
+works in the energy space of the shifted form `a + ω ⟪j ·, j ·⟫`, a Hilbert space whose norm is
+equivalent to that of `V`. There the rescaled eigenvectors `u k / √(λ k + ω)` are orthonormal, since
+`a(u k, u l) + ω ⟪j u k, j u l⟫` is `(λ k + ω) ⟪b k, b l⟫`, and their span has trivial orthogonal
+complement: an energy-orthogonal `v` has `⟪b k, j v⟫ = 0` for every `k`, so `j v = 0` and `v = 0`.
+They are therefore a Hilbert basis of the energy space, and the expansions above are its Fourier
+expansions.
 
 ## References
 
@@ -73,7 +74,7 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSp
 
 /-- An eigenvector `u k` whose image is a basis vector has shifted eigenvalue `λ k + ω > 0`, for a
 shift `ω` in a shifted coercivity bound. -/
-private theorem add_pos_of_hilbertBasis {c ω : ℝ} (hc : 0 < c)
+theorem add_pos_of_hilbertBasis {c ω : ℝ} (hc : 0 < c)
     (hcω : ∀ w, c * ‖w‖ ^ 2 ≤ P.energy w + ω * ‖P.inclusion w‖ ^ 2)
     (hb : ∀ k, P.inclusion (u k) = b k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) (k : ι) :
     0 < lam k + ω := by
