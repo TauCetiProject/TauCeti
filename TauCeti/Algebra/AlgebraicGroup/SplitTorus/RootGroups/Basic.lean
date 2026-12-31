@@ -230,8 +230,11 @@ theorem map_rootHom_reflectionPerm_comp_eq {f g : B →ₐc[S] S ⊗[R] H}
       (Bialgebra.TensorProduct.map (.id S S) (D.rootHom i).hom).comp g) :
     (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp f =
       (Bialgebra.TensorProduct.map (.id S S) (D.rootHom (P.reflectionPerm i i)).hom).comp g := by
-  have h := (D.hasOppositeRootRelation i (LaurentPolynomial S)).baseChange (S := S)
-  rw [← map_one (algebraMap S _), ← Units.val_one (α := S)] at h
+  -- Write the constant `1` as the image of a unit of `S`.
+  have h₁ : (D.rootHom i).hom.HasOppositeRootRelation (D.rootHom (P.reflectionPerm i i)).hom
+      (T.cocharacter P (P.coroot i)) (algebraMap S (LaurentPolynomial S) (1 : Sˣ)) := by
+    simpa only [Units.val_one, map_one] using D.hasOppositeRootRelation i (LaurentPolynomial S)
+  have h := h₁.baseChange (S := S)
   have hl : ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp f =
       ((T.cocharacter P (P.coroot i)).baseChangeCocharacter S).comp g := by
     rw [cocharacter_def, ← BialgHom.cocharacter_id_comp, BialgHom.baseChangeCocharacter_comp,

@@ -250,7 +250,8 @@ theorem exists_comp_cotangentMap_eq_coeff_sub {R H : Type*} [CommRing R] [CommRi
     rw [coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
   obtain rfl | hn := eq_or_ne n 0
   · -- In degree zero both coefficients are the counit.
-    exact ⟨0, LinearMap.ext fun a ↦ by rw [LinearMap.zero_comp, hδ, h₀, h₀, sub_self]; rfl⟩
+    exact ⟨0, LinearMap.ext fun a ↦ by
+      rw [LinearMap.zero_comp, LinearMap.zero_apply, hδ, h₀, h₀, sub_self]⟩
   -- Only the two extreme terms of the product rule for coefficients differ.
   have hmul (a b : H) : δ (a * b) =
       Coalgebra.counit (R := R) a * δ b + Coalgebra.counit (R := R) b * δ a := by
