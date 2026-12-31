@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
-public import TauCeti.Topology.Algebra.PointTopology.Basic
+public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
 # Closed subgroups cut out by Hopf ideals in the point topology
@@ -25,7 +25,13 @@ zero sets of the continuous evaluations at the elements of `I`.
   coordinate algebra agrees with the subspace topology on its image.
 * `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` is a multiplicative
   homeomorphism from the points of the quotient onto the subgroup vanishing on the ideal.
-* `TauCeti.PointTopology.isClosed_quotientPointsSubgroup` gives closedness over a T1 space.
+* `coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv`:
+  under these identifications, the coordinate isomorphism between a closed subgroup and its
+  conjugate by a rational point is conjugation on the points with values in any algebra.
+* `TauCeti.PointTopology.isClosed_quotientPointsSubgroup`: over a T1 ring the points of a closed
+  subgroup are closed.
+* `TauCeti.PointTopology.locallyCompactSpace_quotientPointsSubgroup`: the points of a closed
+  subgroup are locally compact if the points of the quotient Hopf algebra are.
 -/
 
 public section
@@ -110,6 +116,38 @@ theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply_mk
   rw [quotientPointsSubgroupContinuousMulEquiv_symm_apply, liftQuotientPoint_mk]
 
 end
+
+/-- **Conjugation on the points of a closed subgroup.** Let `I` cut out the closed subgroup `N`, and
+let `J` cut out `gNg⁻¹` for a rational point `g`. Precomposition with the coordinate isomorphism
+from `H ⧸ J` to `H ⧸ I` sends a point `x` of `N` to the point `gxg⁻¹` of `gNg⁻¹`, with values in any
+algebra `A`. -/
+theorem coe_quotientPointsSubgroupContinuousMulEquiv_mapDomain_quotientConjugationEquiv {H : Type*}
+    [CommRing H] [HopfAlgebra R H] (I J : HopfIdeal R H) (g : WithConv (H →ₐ[R] R))
+    (hJ : J = I.conjugate g) (x : WithConv (H ⧸ I.toIdeal →ₐ[R] A)) :
+    (quotientPointsSubgroupContinuousMulEquiv A (.of R H) J
+        (BialgHom.mapDomain (I.quotientConjugationEquiv J g hJ).toBialgHom x) :
+          WithConv (H →ₐ[R] A)) =
+      AlgHom.mapValue (Algebra.ofId R A) g *
+        (quotientPointsSubgroupContinuousMulEquiv A (.of R H) I x : WithConv (H →ₐ[R] A)) *
+          (AlgHom.mapValue (Algebra.ofId R A) g)⁻¹ := by
+  have h := congrArg (fun f ↦ BialgHom.mapDomain (A := A) f x)
+    (I.quotientConjugationEquiv_toBialgHom_comp_mkBialgHom J g hJ)
+  simp only [BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    HopfAlgebra.mapDomain_pointConjugationBialgEquiv] at h
+  rw [coe_quotientPointsSubgroupContinuousMulEquiv_apply,
+    coe_quotientPointsSubgroupContinuousMulEquiv_apply, coe_quotientPointsHom,
+    coe_quotientPointsHom, CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_mkQuotient]
+  exact h
+
+/-- The points of a closed subgroup cut out by a Hopf ideal are a locally compact subgroup of the
+ambient points if the points of the quotient Hopf algebra are a locally compact space. This holds,
+for example, over a locally compact T1 topological ring if the closed subgroup is of finite type.
+The ambient group need not be of finite type. -/
+instance locallyCompactSpace_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R)
+    (I : HopfIdeal R H) [LocallyCompactSpace (WithConv ((H ⧸ I.toIdeal) →ₐ[R] A))] :
+    LocallyCompactSpace (quotientPointsSubgroup H I (CommAlgCat.of R A)) :=
+  (quotientPointsSubgroupContinuousMulEquiv A H I).symm.toHomeomorph.isClosedEmbedding
+    |>.locallyCompactSpace
 
 variable [T1Space A]
 

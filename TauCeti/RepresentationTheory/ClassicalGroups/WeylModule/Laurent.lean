@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Character
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Rational
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.FullColumns
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DominantWeight
 
 /-!
 # The character of a rational Weyl module is a Laurent symmetric polynomial
@@ -36,7 +36,7 @@ module of `TauCeti.weightOfShape n ν` has the same character as the Weyl module
 (`TauCeti.char_rationalWeylRep_weightOfShape_diagonal`), even when `ν` has a nonzero `n`-th row
 and the canonical presentation therefore carries a nontrivial determinant twist.  That last
 identity is the representation-theoretic reading of
-`TauCeti.diagramSchurPoly_eq_prod_X_pow_mul_of_rowLen_eq_add`: the full column block that the
+`TauCeti.eval_diagramSchurPoly_shape`: the full column block that the
 canonical presentation strips off the diagram is exactly the determinant character it puts back.
 
 Identifying `TauCeti.rationalWeylRep k n λ` as *the* irreducible of highest weight `λ` belongs to
@@ -124,7 +124,7 @@ theorem char_rationalWeylFDRep_shift_diagonal (l : DominantWeight n) (m : ℤ) (
 module of `TauCeti.weightOfShape n ν` has the torus character of the Weyl module `𝕊^ν(kⁿ)`.  The
 canonical presentation of that weight strips the full column block of height `n` off `ν` and
 records it as a power of the determinant, and
-`TauCeti.diagramSchurPoly_eq_prod_X_pow_mul_of_rowLen_eq_add` says that the two cancel. -/
+`TauCeti.eval_diagramSchurPoly_shape` says that the two cancel. -/
 theorem char_rationalWeylRep_weightOfShape_diagonal {ν : YoungDiagram} (hν : ν.colLen 0 ≤ n)
     (t : Fin n → kˣ) :
     Representation.character
@@ -132,24 +132,9 @@ theorem char_rationalWeylRep_weightOfShape_diagonal {ν : YoungDiagram} (hν : �
         (rationalWeylRep k n (weightOfShape n ν)) (GeneralLinearGroup.diagonal t) =
       Representation.character (V := ↥(weylModuleOfShape k n ν).toSubmodule)
         (weylRepOfShape k n ν) (GeneralLinearGroup.diagonal t) := by
-  set l := weightOfShape n ν
-  obtain ⟨c, hc⟩ : ∃ c : ℕ, l.detShift = (c : ℤ) :=
-    ⟨l.detShift.toNat, (Int.toNat_of_nonneg
-      ((DominantWeight.isPolynomial_iff_zero_le_detShift l).mp
-        (isPolynomial_weightOfShape n ν))).symm⟩
-  have hrow : ∀ j < n, ν.rowLen j = l.detShiftShape.rowLen j + c := by
-    intro j hj
-    have hshape := DominantWeight.rowLen_detShiftShape l ⟨j, hj⟩
-    have hval : l.val ⟨j, hj⟩ = (ν.rowLen j : ℤ) := weightOfShape_apply n ν ⟨j, hj⟩
-    have hle := DominantWeight.detShift_le l ⟨j, hj⟩
-    simp only [hval] at hshape hle
-    omega
   rw [char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly,
     char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly,
-    diagramSchurPoly_eq_prod_X_pow_mul_of_rowLen_eq_add k
-      l.colLen_zero_detShiftShape_le hν hrow,
-    hc, zpow_natCast, eval_mul, eval_pow, eval_prod]
-  simp only [eval_X, Units.val_pow_eq_pow_val, Units.coe_prod]
+    ← eval_diagramSchurPoly_shape (isPolynomial_weightOfShape n ν), shape_weightOfShape hν]
 
 /-- The absence of a determinant twist on the weight of a Young diagram, for the bundled rational
 Weyl module. -/
