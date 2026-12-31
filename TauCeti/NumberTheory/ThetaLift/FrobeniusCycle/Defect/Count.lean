@@ -30,24 +30,26 @@ Packing `m ^ (k * N)` forms (`m = T.q ^ j`) via `powerPacking` and testing their
 coefficients at lower-Iwahori coset representatives of the two-block Levi subgroup
 (`finrank_le_card_mul_card_of_defect_support`) counts occurring exponents inside a shifted copy of
 the Pieri defect cone `T.defectCone a 0` cut by a degree slab
-(`finrank_defectConditions_mul_pow_le`).
+(`finrank_defectConditions_mul_pow_le`), with the **Levi flag index** defined as the relative index
+of the lower Iwahori `parahoricSubgroup id (maximalIdeal W)` in the two-block Levi subgroup
+`leviSubgroup (twoBlockLabel a') W`.
 Letting `j → ∞` turns the lattice-point count into the Lebesgue volume of the convex intersection
 (`exists_finrank_defectConditions_le_volume`). Combining the parahoric-Levi index bound with the
 Pieri share formula (`index_iwahori_mul_volume_real_defectCone_inter_degreeSlab`) and the slab
 volume estimate (`volume_real_degreeSlab_le_choose_pow`) shows that the parahoric index times the
-dimension is at most `(1 + θ) * Fintype.card (Exponent N k n)` whenever
+dimension is at most `(1 + θ) * Fintype.card (Exponent N k n)` whenever `θ ≤ 1` and
 `8 * N * k * t * T.P ^ (2 * a') ≤ θ * n` (`index_mul_finrank_defectConditions_le`).
 
 ## Main results
 
-* `TauCeti.FrobeniusCycle.isClosed_defectCone`: the defect cone `T.defectCone a h` is closed.
 * `TauCeti.FrobeniusCycle.finrank_defectConditions_mul_pow_le`: lattice-point bound for
   `finrank K (T.defectConditions k n a a' ⊥ (3 * t)) * m ^ (k * N)` at `m = T.q ^ j`.
 * `TauCeti.FrobeniusCycle.exists_finrank_defectConditions_le_volume`: volume bound for
   `finrank K (T.defectConditions k n a a' ⊥ (3 * t))` in terms of the Levi flag index and the
   volume of `T.defectCone a 0 ∩ degreeSlab k D`.
-* `TauCeti.FrobeniusCycle.index_mul_finrank_defectConditions_le`: the two-block parahoric index
-  times `finrank K (T.defectConditions k n a a' ⊥ (3 * t))` is at most
+* `TauCeti.FrobeniusCycle.index_mul_finrank_defectConditions_le`: for `θ ≤ 1` and
+  `8 * N * k * t * T.P ^ (2 * a') ≤ θ * n`, the two-block parahoric index times
+  `finrank K (T.defectConditions k n a a' ⊥ (3 * t))` is at most
   `(1 + θ) * Fintype.card (Exponent N k n)`.
 
 ## Provenance
@@ -67,22 +69,6 @@ open Filter Finset Finsupp IsLocalRing MeasureTheory Module Set TauCeti.GeneralL
 open scoped Pointwise
 
 namespace TauCeti.FrobeniusCycle
-
-/-- The defect cone `T.defectCone a h` is closed in `Fin k × ZMod N → ℝ`, being a finite
-intersection of closed half-spaces. -/
-theorem isClosed_defectCone {W R : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {N k : ℕ}
-    (T : FrobeniusCycle W R N) (a : Fin k) (h : ℝ) : IsClosed (T.defectCone a h) := by
-  let := T.neZero
-  have heq : T.defectCone a h =
-      ⋂ (i : ZMod N) (b : Fin k) (b' : Fin k) (_ : b.val + 1 = b'.val),
-        {β | T.defectWeight b b' i ⬝ᵥ β ≤ if b = a then h else 0} := by
-    ext β
-    simp [T.mem_defectCone]
-  rw [heq]
-  refine isClosed_iInter fun i ↦ isClosed_iInter fun b ↦ isClosed_iInter fun b' ↦
-    isClosed_iInter fun _ ↦ isClosed_le ?_ continuous_const
-  unfold dotProduct
-  fun_prop
 
 section CharacteristicP
 
@@ -128,10 +114,12 @@ private theorem shift_div_mem_lattice_of_coeff_powerPacking [CharP K T.p]
   obtain ⟨z, hz⟩ := hσ_int y
   exact ⟨m * (4 * t * z) + α y, by simp [hz]; field_simp⟩
 
-/-- Packing `m ^ (k * N)` forms of `T.defectConditions k n a a' ⊥ (3 * t)` at `m = T.q ^ j`
-bounds `finrank K (T.defectConditions k n a a' ⊥ (3 * t)) * m ^ (k * N)` by the Levi flag index
-times the number of `m⁻¹ ℤ`-lattice points in `T.defectCone a 0 ∩ degreeSlab k D`, where `D` adds
-the per-letter degree of `4 * t • σ` to `n + k + 1`. -/
+/-- In characteristic `T.p`, let `a' = a + 1`, `t ≥ 2 * (k + 1)`, `m = T.q ^ j`, and let `σ ≥ 0`
+be an integer-valued point of `T.defectCone a (-1)`. Then
+`finrank K (T.defectConditions k n a a' ⊥ (3 * t)) * m ^ (k * N)` is at most the Levi flag index
+(the relative index of the lower Iwahori in `leviSubgroup (twoBlockLabel a') W`) times the number
+of `m⁻¹ ℤ`-lattice points in `T.defectCone a 0 ∩ degreeSlab k D`, where `D` adds the per-letter
+degree of `4 * t • σ` to `n + k + 1`. -/
 theorem finrank_defectConditions_mul_pow_le [CharP K T.p]
     {a a' : Fin k} (ha : a.val + 1 = a'.val) (n : ℕ) {t : ℕ} (ht : 2 * (k + 1) ≤ t)
     {m j : ℕ} (hm : m = T.q ^ j)
@@ -236,33 +224,6 @@ theorem exists_finrank_defectConditions_le_volume [CharP K T.p]
     ← Nat.cast_mul, Nat.cast_le]
   exact T.finrank_defectConditions_mul_pow_le ha n ht rfl hσ_cone hσ_nonneg hσ_int
 
-private theorem index_twoBlock_mul_relIndex_le_index_iwahori (r : ℕ) :
-    ((parahoricSubgroup (twoBlockLabel (k := k) r) (maximalIdeal W)).index : ℝ) *
-        ((parahoricSubgroup (id : Fin k → Fin k) (maximalIdeal W)).relIndex
-          (leviSubgroup (twoBlockLabel (k := k) r) W) : ℝ) ≤
-      ((iwahori (Fin k)ᵒᵈ W).index : ℝ) := by
-  have hmono : Monotone (twoBlockLabel (k := k) r) := fun i j hij ↦ by
-    by_contra hlt
-    have h := (twoBlockLabel_lt_iff r j i).mp (not_le.mp hlt)
-    have := Fin.le_def.mp hij
-    omega
-  have hiw : (parahoricSubgroup (id : Fin k → Fin k) (maximalIdeal W)).index =
-      (iwahori (Fin k)ᵒᵈ W).index := by
-    let e : GL (Fin k) W ≃* GL (Fin k)ᵒᵈ W :=
-      Units.mapEquiv (Matrix.reindexAlgEquiv W W OrderDual.toDual).toMulEquiv
-    have hcomap : parahoricSubgroup (id : Fin k → Fin k) (maximalIdeal W) =
-        (iwahori (Fin k)ᵒᵈ W).comap e.toMonoidHom := by
-      ext g
-      rw [Subgroup.mem_comap, iwahori,
-        ← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup,
-        mem_parahoricSubgroup, mem_parahoricSubgroup]
-      exact ⟨fun hg i j hij ↦ hg (OrderDual.ofDual i) (OrderDual.ofDual j) hij,
-        fun hg i j hij ↦ hg (OrderDual.toDual i) (OrderDual.toDual j) hij⟩
-    rw [hcomap]
-    exact Subgroup.index_comap_of_surjective _ e.surjective
-  rw [← Nat.cast_mul, ← hiw]
-  exact_mod_cast index_parahoricSubgroup_mul_relIndex_leviSubgroup_le hmono (maximalIdeal W)
-
 /-- Few forms have bounded defect. In characteristic `T.p`, for `a' = a + 1`, `t ≥ 2 * (k + 1)`,
 `θ ≤ 1`, and `8 * N * k * t * T.P ^ (2 * a') ≤ θ * n`, the index of the two-block parahoric
 subgroup times `finrank K (T.defectConditions k n a a' ⊥ (3 * t))` is at most
@@ -280,16 +241,22 @@ theorem index_mul_finrank_defectConditions_le [CharP K T.p]
   obtain _ | k' := k
   · exact a.elim0
   have hn : 0 < n := by
-    have hpos : 0 < 8 * (N : ℝ) * (k' + 1 : ℕ) * t * (T.P : ℝ) ^ (2 * a'.val) := by
-      have hN : 0 < (N : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero T.neZero.ne)
-      have ht0 : 0 < (t : ℝ) := Nat.cast_pos.mpr (by omega)
-      have hP : 0 < (T.P : ℝ) := Nat.cast_pos.mpr T.P_pos
-      positivity
+    have hN : 0 < (N : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero T.neZero.ne)
+    have ht0 : 0 < (t : ℝ) := Nat.cast_pos.mpr (by omega)
+    have hP : 0 < (T.P : ℝ) := Nat.cast_pos.mpr T.P_pos
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp only [Nat.cast_zero, mul_zero] at hlarge
+      have : 0 < 8 * (N : ℝ) * (k' + 1 : ℕ) * t * (T.P : ℝ) ^ (2 * a'.val) := by positivity
       linarith
     · exact hn
-  have hidx := index_twoBlock_mul_relIndex_le_index_iwahori (W := W) (k := k' + 1) a'.val
+  have hidx : ((parahoricSubgroup (twoBlockLabel (k := k' + 1) a'.val)
+        (maximalIdeal W)).index : ℝ) *
+      ((parahoricSubgroup (id : Fin (k' + 1) → Fin (k' + 1)) (maximalIdeal W)).relIndex
+        (leviSubgroup (twoBlockLabel (k := k' + 1) a'.val) W) : ℝ) ≤
+      ((iwahori (Fin (k' + 1))ᵒᵈ W).index : ℝ) := by
+    rw [← Nat.cast_mul, iwahori, ← index_parahoricSubgroup_id (maximalIdeal W)]
+    exact_mod_cast index_parahoricSubgroup_mul_relIndex_leviSubgroup_le
+      (fun _ _ h ↦ (monotone_twoBlockLabel a'.val).reflect_lt h) (maximalIdeal W)
   set A : ℝ := 4 * (t : ℝ) * (T.P : ℝ) ^ (2 * a'.val)
   have hsmall : 2 * (Fintype.card (ZMod N) : ℝ) * k' * A ≤ θ * n := by
     have hk' : (k' : ℝ) ≤ (k' + 1 : ℕ) := by exact_mod_cast k'.le_succ
