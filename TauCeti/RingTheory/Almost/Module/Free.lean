@@ -76,6 +76,7 @@ def freeMk {I : Type u} (i : I) : (moduleElements S A).obj ((free S A).obj I) :=
   (freeAdj S A).unit.app I i
 
 /-- The unit of the free adjunction sends each index to its generator. -/
+@[simp↓]
 theorem freeAdj_unit_app {I : Type u} (i : I) :
     (freeAdj S A).unit.app I i = freeMk S A i := (rfl)
 
@@ -102,7 +103,7 @@ theorem freeMk_eq {I : Type u} (i : I) :
   exact hi
 
 /-- The universal bijection evaluates a module morphism on the generators. -/
--- Use rw because Functor.comp_obj simplifies the codomain first.
+@[simp↓]
 theorem freeAdj_homEquiv_apply {I : Type u} {M : Mod (Module S) A.X}
     (f : (free S A).obj I ⟶ M) (i : I) :
     (freeAdj S A).homEquiv I M f i = ((moduleElements S A).map f).hom (freeMk S A i) := by
@@ -110,7 +111,7 @@ theorem freeAdj_homEquiv_apply {I : Type u} {M : Mod (Module S) A.X}
   exact types_comp_apply _ _ i
 
 /-- The module morphism corresponding to a function takes the prescribed values on generators. -/
--- Use rw because moduleElements_map_hom_apply converts the left side to composition.
+@[simp↓]
 theorem freeAdj_homEquiv_symm_apply {I : Type u} {M : Mod (Module S) A.X}
     (g : I ⟶ (moduleElements S A ⋙ forget _).obj M) (i : I) :
     ((moduleElements S A).map (((freeAdj S A).homEquiv I M).symm g)).hom
@@ -127,7 +128,7 @@ theorem free_hom_ext {I : Type u} {M : Mod (Module S) A.X}
   exact (freeAdj_homEquiv_apply S A f i).trans ((h i).trans (freeAdj_homEquiv_apply S A g i).symm)
 
 /-- The map induced by a function takes every generator to the corresponding generator. -/
--- Use rw because moduleElements_map_hom_apply converts the left side to composition.
+@[simp↓]
 theorem free_map_apply {I J : Type u} (f : I ⟶ J) (i : I) :
     ((moduleElements S A).map ((free S A).map f)).hom (freeMk S A i) =
       freeMk S A (f i) := by
