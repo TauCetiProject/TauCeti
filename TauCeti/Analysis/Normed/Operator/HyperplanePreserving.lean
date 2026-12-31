@@ -88,11 +88,11 @@ theorem exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff (E : X →ₛₗ
   field_simp
   linear_combination h
 
-/-- If an injective semilinear map `E` sends the kernel of a nonzero continuous functional `f`
-onto the kernel of some continuous functional `g`, then `f` is transported along `E`: there exists
-`g` with `g (E x) = σ (f x)` for all `x`. -/
-theorem exists_strongDual_apply_eq_of_image_ker (E : X →ₛₗ[σ] Y)
-    (hEinj : Function.Injective E) (f : StrongDual 𝕜 X)
+/-- If a semilinear map `E` with `E.ker ≤ f.ker` sends the kernel of a nonzero continuous
+functional `f` onto the kernel of some continuous functional `g`, then `f` is transported along
+`E`: there exists `g` with `g (E x) = σ (f x)` for all `x`. -/
+theorem exists_strongDual_apply_eq_of_image_ker (E : X →ₛₗ[σ] Y) (f : StrongDual 𝕜 X)
+    (hker : E.ker ≤ f.ker)
     (hE : f ≠ 0 → ∃ g : StrongDual 𝕜₂ Y, E '' f.ker = g.ker) :
     ∃ g : StrongDual 𝕜₂ Y, ∀ x, g (E x) = σ (f x) := by
   refine (E.exists_strongDual_apply_eq_iff_exists_apply_eq_zero_iff f).2 ?_
@@ -100,7 +100,11 @@ theorem exists_strongDual_apply_eq_of_image_ker (E : X →ₛₗ[σ] Y)
   · exact ⟨0, fun x ↦ by simp [hf]⟩
   obtain ⟨g, hg⟩ := hE hf
   refine ⟨g, fun x ↦ ?_⟩
-  simpa [LinearMap.mem_ker, hEinj.mem_set_image] using (Set.ext_iff.1 hg (E x)).symm
+  have hxmem : E x ∈ E '' (f.ker : Set X) ↔ x ∈ (f.ker : Set X) := by
+    refine ⟨fun ⟨z, hz, hzx⟩ ↦ ?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
+    have hsub : x - z ∈ E.ker := by rw [LinearMap.mem_ker, map_sub, hzx, sub_self]
+    simpa [sub_add_cancel] using Submodule.add_mem f.ker (hker hsub) hz
+  simpa [LinearMap.mem_ker, hxmem] using (Set.ext_iff.1 hg (E x)).symm
 
 end Transport
 
@@ -201,7 +205,8 @@ continuous inverse. -/
 theorem continuous_and_continuous_symm_of_image_ker (E : X ≃ₛₗ[σ] Y) (hσ : Continuous σ)
     (hE : ∀ f : StrongDual 𝕜 X, f ≠ 0 → ∃ g : StrongDual 𝕜₂ Y, E '' f.ker = g.ker) :
     Continuous E ∧ Continuous E.symm := by
-  have hE' f := (E : X →ₛₗ[σ] Y).exists_strongDual_apply_eq_of_image_ker E.injective f (hE f)
+  have hE' f := (E : X →ₛₗ[σ] Y).exists_strongDual_apply_eq_of_image_ker f
+    (by simp [LinearMap.ker_eq_bot.mpr E.injective]) (hE f)
   exact ⟨LinearMap.continuous_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE',
     E.toEquiv.continuous_symm_iff.mpr
       (LinearMap.isOpenMap_of_forall_exists_strongDual_apply_eq _ hσ E.surjective hE')⟩
@@ -221,7 +226,8 @@ theorem ringHom_eq_id_or_conj_and_continuous_and_continuous_symm (E : X ≃ₛ�
     (hE : ∀ f : StrongDual ℂ X, f ≠ 0 →
       ∃ g : StrongDual ℂ Y, E '' f.ker = g.ker) :
     (σ = RingHom.id ℂ ∨ σ = starRingEnd ℂ) ∧ Continuous E ∧ Continuous E.symm := by
-  have hE' f := (E : X →ₛₗ[σ] Y).exists_strongDual_apply_eq_of_image_ker E.injective f (hE f)
+  have hE' f := (E : X →ₛₗ[σ] Y).exists_strongDual_apply_eq_of_image_ker f
+    (by simp [LinearMap.ker_eq_bot.mpr E.injective]) (hE f)
   have hσ := LinearMap.continuous_ringHom_of_forall_exists_strongDual_apply_eq _ hX hE'
   exact ⟨Complex.ringHom_eq_id_or_conj_of_continuous hσ,
     E.continuous_and_continuous_symm_of_image_ker hσ hE⟩

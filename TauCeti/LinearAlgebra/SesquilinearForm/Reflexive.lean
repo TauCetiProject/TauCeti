@@ -136,21 +136,15 @@ theorem IsRefl.exists_mul_map_eq (hσ : Function.Involutive σ) (hB : B.IsRefl) 
     rcases hB.isSymm_or_isAlt with hS | hA
     · exact ⟨1, one_ne_zero, by simp, fun x y ↦ by simpa using (hS.eq x y).symm⟩
     · exact ⟨-1, neg_ne_zero.mpr one_ne_zero, by simp, fun x y ↦ by simpa using (hA.neg x y).symm⟩
-  by_cases hB0 : B = 0
-  · exact ⟨1, one_ne_zero, by simp, fun x y ↦ by simp [hB0]⟩
-  obtain ⟨z, hz⟩ : ∃ z : K, σ z ≠ z := by
-    by_contra! hz; exact hσid (RingHom.ext hz)
-  have hz' : z - σ z ∈ nonZeroDivisors K :=
-    mem_nonZeroDivisors_of_ne_zero (sub_ne_zero.mpr hz.symm)
-  obtain ⟨p, hp⟩ : ∃ p : V, B p p ≠ 0 := by
-    by_contra! h
-    exact hB0 (eq_zero_of_forall_apply_self_eq_zero hz' h)
-  have hσp : σ (B p p) ≠ 0 := (map_ne_zero_iff σ hσ.injective).mpr hp
-  refine ⟨B p p / σ (B p p), div_ne_zero hp hσp, ?_, fun x y ↦ ?_⟩
+  obtain ⟨α, hα, hsymm⟩ := hB.exists_smul_isSymm hσ hσid
+  have hσα : σ α ≠ 0 := (map_ne_zero_iff σ hσ.injective).mpr hα
+  refine ⟨σ α / α, div_ne_zero hσα hα, ?_, fun x y ↦ ?_⟩
   · simp only [map_div₀, hσ _]
-    field_simp [hp, hσp]
-  · rw [div_mul_eq_mul_div, eq_div_iff hσp, mul_comm (B y x)]
-    exact (hB.apply_self_mul_map_eq hσ p x y).symm
+    field_simp [hα, hσα]
+  · have h := hsymm.eq x y
+    simp only [LinearMap.smul_apply, smul_eq_mul, map_mul] at h
+    rw [div_mul_eq_mul_div, eq_div_iff hα, mul_comm (B y x)]
+    exact h.symm
 
 end Field
 

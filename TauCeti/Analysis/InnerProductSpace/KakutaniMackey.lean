@@ -16,7 +16,6 @@ import Mathlib.Analysis.InnerProductSpace.TwoDim
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Analysis.InnerProductSpace.Variational.EnergySpace
-import TauCeti.Analysis.LocallyConvex.Polar.Basic
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
 import TauCeti.Analysis.Normed.Operator.HyperplanePreserving
@@ -109,16 +108,12 @@ private lemma toSubmodule_closedLine (x : B) : (closedLine 𝕜 x).toSubmodule =
 
 private lemma closedLine_le_iff {x : B} {X : ClosedSubmodule 𝕜 B} :
     closedLine 𝕜 x ≤ X ↔ x ∈ X := by
-  rw [← ClosedSubmodule.toSubmodule_le_toSubmodule]
-  exact Submodule.span_singleton_le_iff_mem x X.toSubmodule
+  rw [← ClosedSubmodule.toSubmodule_le_toSubmodule, toSubmodule_closedLine,
+    Submodule.span_singleton_le_iff_mem, ClosedSubmodule.mem_toSubmodule_iff]
 
 private lemma closedLine_eq_of_mem_of_ne_zero {x y : B} (hy : y ∈ closedLine 𝕜 x) (hy0 : y ≠ 0) :
     closedLine 𝕜 y = closedLine 𝕜 x :=
   ClosedSubmodule.toSubmodule_injective (Submodule.span_singleton_eq_of_mem_of_ne_zero hy hy0)
-
-private lemma closedLine_units_smul (a : 𝕜ˣ) (x : B) :
-    closedLine 𝕜 (a • x) = closedLine 𝕜 x :=
-  ClosedSubmodule.toSubmodule_injective (Submodule.span_singleton_smul_eq a.isUnit x)
 
 /-- **Polarity image formula.** If `perp` is an order-reversing involution on the closed subspaces
 of `B` and `S : B → B*` is a surjective map satisfying `S x y = 0 ↔ y ∈ perp (𝕜 ∙ x)`, then `S`
@@ -167,25 +162,29 @@ private def closedKer (f : StrongDual 𝕜 B) : ClosedSubmodule 𝕜 B :=
 private lemma mem_closedKer_iff {f : StrongDual 𝕜 B} {x : B} : x ∈ closedKer 𝕜 f ↔ f x = 0 :=
   Iff.rfl
 
+private lemma toSubmodule_closedPair (x y : B) :
+    (closedPair 𝕜 x y).toSubmodule = Submodule.span 𝕜 {x, y} := rfl
+
 private lemma toSubmodule_closedKer (f : StrongDual 𝕜 B) :
     (closedKer 𝕜 f).toSubmodule = LinearMap.ker f.toLinearMap := by
   ext x
   simp [closedKer, LinearMap.mem_ker]
 
-private lemma closedKer_units_smul (a : 𝕜ˣ) (f : StrongDual 𝕜 B) :
-    closedKer 𝕜 (a • f) = closedKer 𝕜 f := by
-  apply ClosedSubmodule.toSubmodule_injective
-  ext x
-  simp [mem_closedKer_iff, Units.smul_def, mul_eq_zero, a.ne_zero]
+private lemma closedLine_rep_mk {x : B} (hx : x ≠ 0) :
+    closedLine 𝕜 (Projectivization.mk 𝕜 x hx).rep = closedLine 𝕜 x :=
+  ClosedSubmodule.toSubmodule_injective <| by
+    rw [toSubmodule_closedLine, toSubmodule_closedLine, ← Projectivization.submodule_eq,
+      Projectivization.submodule_mk]
+
+private lemma orthogonalBilin_span_singleton_topDualPairing (f : StrongDual 𝕜 B) :
+    (𝕜 ∙ f).orthogonalBilin (topDualPairing 𝕜 B) = (closedKer 𝕜 f).toSubmodule := by
+  rw [Submodule.orthogonalBilin_span_singleton, toSubmodule_closedKer]
+  simp only [topDualPairing, ContinuousLinearMap.coeLM_apply]
 
 private lemma closedPair_eq_sup (x y : B) : closedPair 𝕜 x y = closedLine 𝕜 x ⊔ closedLine 𝕜 y := by
   apply ClosedSubmodule.toSubmodule_injective
-  rw [ClosedSubmodule.toSubmodule_sup]
-  have hspan : (closedLine 𝕜 x).toSubmodule ⊔ (closedLine 𝕜 y).toSubmodule =
-      Submodule.span 𝕜 {x, y} := by
-    rw [Submodule.span_insert]
-    rfl
-  rw [hspan]
+  rw [ClosedSubmodule.toSubmodule_sup, toSubmodule_closedLine, toSubmodule_closedLine,
+    ← Submodule.span_insert, ← toSubmodule_closedPair]
   exact congrArg ClosedSubmodule.toSubmodule
     (Submodule.closure_eq' (closedPair 𝕜 x y).isClosed').symm
 
@@ -265,29 +264,26 @@ private noncomputable def polarityMap (hanti : ∀ X Y, X ≤ Y → perp Y ≤ p
 private lemma polarityMap_ker (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (hdisj : ∀ X, ∀ v ∈ X, v ∈ perp X → v = 0)
     (x : ℙ 𝕜 B) :
-    perp (closedLine 𝕜 x.rep) = closedKer 𝕜 (polarityMap hanti hinv hdisj x).rep := by
+    (perp (closedLine 𝕜 x.rep)).toSubmodule =
+      (polarityMap hanti hinv hdisj x).submodule.orthogonalBilin (topDualPairing 𝕜 B) := by
   let h := exists_dual_ker_eq_perp_line hanti hinv hdisj x.rep_ne_zero
-  obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep 𝕜 h.choose h.choose_spec.1
-  have hrep : (polarityMap hanti hinv hdisj x).rep = a • h.choose := ha.symm
-  rw [h.choose_spec.2, hrep, closedKer_units_smul]
+  rw [polarityMap, Projectivization.submodule_mk, orthogonalBilin_span_singleton_topDualPairing]
+  exact congrArg ClosedSubmodule.toSubmodule h.choose_spec.2
 
 private lemma polarityMap_surjective (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (hdisj : ∀ X, ∀ v ∈ X, v ∈ perp X → v = 0) :
     Function.Surjective (polarityMap hanti hinv hdisj) := fun q ↦ by
   obtain ⟨x, hx0, hx⟩ := exists_ne_zero_perp_closedKer hanti hinv hdisj q.rep_ne_zero
   let p : ℙ 𝕜 B := Projectivization.mk 𝕜 x hx0
-  obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep 𝕜 x hx0
-  have hp : closedLine 𝕜 p.rep = closedLine 𝕜 x := by
-    rw [show p.rep = a • x from ha.symm, closedLine_units_smul]
-  have hker : closedKer 𝕜 (polarityMap hanti hinv hdisj p).rep = closedKer 𝕜 q.rep := by
-    rw [← polarityMap_ker hanti hinv hdisj p, hp, ← hx, hinv]
-  have hdual_eq (f : StrongDual 𝕜 B) :
-      ((closedKer 𝕜 f).toSubmodule).orthogonalBilin (topDualPairing 𝕜 B).flip = 𝕜 ∙ f := by
-    rw [toSubmodule_closedKer]
-    exact StrongDual.polarSubmodule_ker_eq_span_singleton f
+  have hker : (polarityMap hanti hinv hdisj p).submodule.orthogonalBilin (topDualPairing 𝕜 B) =
+      q.submodule.orthogonalBilin (topDualPairing 𝕜 B) := by
+    rw [← polarityMap_ker hanti hinv hdisj p, closedLine_rep_mk hx0, ← hx, hinv,
+      Projectivization.submodule_eq, orthogonalBilin_span_singleton_topDualPairing]
   refine ⟨p, Projectivization.submodule_injective ?_⟩
-  rw [Projectivization.submodule_eq, Projectivization.submodule_eq,
-    ← hdual_eq (polarityMap hanti hinv hdisj p).rep, ← hdual_eq q.rep, hker]
+  rw [← Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
+      (polarityMap hanti hinv hdisj p).submodule,
+    ← Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
+      q.submodule, hker]
 
 private lemma polarityMap_preservesLines (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (hdisj : ∀ X, ∀ v ∈ X, v ∈ perp X → v = 0) :
@@ -295,40 +291,29 @@ private lemma polarityMap_preservesLines (hanti : ∀ X Y, X ≤ Y → perp Y �
   rw [Projectivization.preservesLines_iff]
   intro x y z
   let κ := polarityMap hanti hinv hdisj
+  let P := topDualPairing 𝕜 B
   let W : Submodule 𝕜 (StrongDual 𝕜 B) := (κ x).submodule ⊔ (κ y).submodule
-  have hW_orth : W.orthogonalBilin (topDualPairing 𝕜 B) =
-      (perp (closedPair 𝕜 x.rep y.rep)).toSubmodule := by
+  have hW_orth : W.orthogonalBilin P = (perp (closedPair 𝕜 x.rep y.rep)).toSubmodule := by
     rw [perp_closedPair hanti hinv, ClosedSubmodule.toSubmodule_inf,
       polarityMap_ker hanti hinv hdisj x, polarityMap_ker hanti hinv hdisj y,
-      toSubmodule_closedKer, toSubmodule_closedKer]
-    simp only [W, Submodule.orthogonalBilin_sup, Projectivization.submodule_eq,
-      Submodule.orthogonalBilin_span_singleton, topDualPairing]
-    rfl
+      Submodule.orthogonalBilin_sup]
   have hW_fd : FiniteDimensional 𝕜 W :=
     inferInstanceAs (FiniteDimensional 𝕜 ↥((κ x).submodule ⊔ (κ y).submodule))
   have hW_bip :=
     Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional W
-  rw [Projectivization.submodule_eq z, Projectivization.submodule_eq x,
-    Projectivization.submodule_eq y, Projectivization.submodule_eq (κ z),
-    Submodule.span_singleton_le_iff_mem (m := (κ z).rep)]
-  have hpair : (closedPair 𝕜 x.rep y.rep).toSubmodule = (𝕜 ∙ x.rep) ⊔ (𝕜 ∙ y.rep) :=
-    Submodule.span_insert _ _
-  calc 𝕜 ∙ z.rep ≤ (𝕜 ∙ x.rep) ⊔ (𝕜 ∙ y.rep)
-      ↔ closedLine 𝕜 z.rep ≤ closedPair 𝕜 x.rep y.rep := by
-        rw [← ClosedSubmodule.toSubmodule_le_toSubmodule, hpair]
-        rfl
+  calc z.submodule ≤ x.submodule ⊔ y.submodule
+      ↔ z.rep ∈ Submodule.span 𝕜 {x.rep, y.rep} :=
+        (Projectivization.rep_mem_span_pair_iff_submodule_le x y z).symm
+    _ ↔ closedLine 𝕜 z.rep ≤ closedPair 𝕜 x.rep y.rep := by
+        rw [closedLine_le_iff, ← ClosedSubmodule.mem_toSubmodule_iff, toSubmodule_closedPair]
     _ ↔ perp (closedPair 𝕜 x.rep y.rep) ≤ perp (closedLine 𝕜 z.rep) :=
         ((perpOrderIso hanti hinv).map_rel_iff).symm
-    _ ↔ ∀ v ∈ W.orthogonalBilin (topDualPairing 𝕜 B), (κ z).rep v = 0 := by
+    _ ↔ W.orthogonalBilin P ≤ (κ z).submodule.orthogonalBilin P := by
         rw [← ClosedSubmodule.toSubmodule_le_toSubmodule, hW_orth,
-          polarityMap_ker hanti hinv hdisj z, toSubmodule_closedKer]
-        exact forall₂_congr fun _ _ ↦ LinearMap.mem_ker
-    _ ↔ (κ z).rep ∈ (W.orthogonalBilin (topDualPairing 𝕜 B)).orthogonalBilin
-          (topDualPairing 𝕜 B).flip := by
-        rw [Submodule.mem_orthogonalBilin]
-        exact forall₂_congr fun _ _ ↦ by
-          rw [LinearMap.flip_apply, topDualPairing_apply]
-    _ ↔ (κ z).rep ∈ W := by rw [hW_bip]
+          polarityMap_ker hanti hinv hdisj z]
+    _ ↔ (κ z).submodule ≤ (W.orthogonalBilin P).orthogonalBilin P.flip :=
+        (Submodule.le_orthogonalBilin_flip_iff_le_orthogonalBilin (B := P)).symm
+    _ ↔ (κ z).submodule ≤ W := by rw [hW_bip]
 
 private lemma polarity_hyperplane (hanti : ∀ X Y, X ≤ Y → perp Y ≤ perp X)
     (hinv : ∀ X, perp (perp X) = X) (hdisj : ∀ X, ∀ v ∈ X, v ∈ perp X → v = 0)
@@ -365,17 +350,13 @@ private lemma exists_polarity_semilinearEquiv (hrank : 3 ≤ Module.rank 𝕜 B)
         ClosedSubmodule.toSubmodule_injective (Submodule.span_singleton_eq_bot.mpr rfl)
       rw [hbot, perp_bot hanti hinv]; simp
     let p : ℙ 𝕜 B := Projectivization.mk 𝕜 x hx
-    have hmk : Projectivization.mk 𝕜 (S x) ((map_ne_zero_iff S hSbij.injective).mpr hx) =
-        Projectivization.mk 𝕜 (κ p).rep (κ p).rep_ne_zero := by
-      have h1 := congrFun hmap p
-      rw [Projectivization.map_mk] at h1
-      simpa only [Projectivization.mk_rep] using h1
-    obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff 𝕜 _ _ _ _).mp hmk
-    obtain ⟨b, hb⟩ := Projectivization.exists_smul_eq_mk_rep 𝕜 x hx
-    have hpx : closedLine 𝕜 p.rep = closedLine 𝕜 x := by
-      rw [show p.rep = b • x from hb.symm, closedLine_units_smul]
-    rw [← hpx, polarityMap_ker hanti hinv hdisj p, ← closedKer_units_smul a (κ p).rep,
-      ha, mem_closedKer_iff]
+    have hsub : 𝕜 ∙ S x = (κ p).submodule := by
+      have h1 := congrArg Projectivization.submodule (congrFun hmap p)
+      dsimp only [p] at h1
+      rwa [Projectivization.map_mk, Projectivization.submodule_mk] at h1
+    have hpx : closedLine 𝕜 p.rep = closedLine 𝕜 x := closedLine_rep_mk hx
+    rw [← ClosedSubmodule.mem_toSubmodule_iff, ← hpx, polarityMap_ker hanti hinv hdisj p, ← hsub,
+      Submodule.orthogonalBilin_span_singleton, LinearMap.mem_ker, topDualPairing_apply]
   have hrefl (x y : B) : S x y = 0 → S y x = 0 := fun h ↦ by
     rw [hSker] at h ⊢
     exact closedLine_le_iff.mp ((le_perp_iff hanti hinv).mp (closedLine_le_iff.mpr h))
