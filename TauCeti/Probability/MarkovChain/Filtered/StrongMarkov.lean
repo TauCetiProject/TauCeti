@@ -6,7 +6,7 @@ Authors: pi
 module
 
 public import TauCeti.Probability.MarkovChain.Filtered.Path
-public import TauCeti.Probability.Process.StoppedValue
+public import TauCeti.Probability.Process.StoppedValue.Basic
 public import TauCeti.MeasureTheory.Integral.Bind
 
 /-!

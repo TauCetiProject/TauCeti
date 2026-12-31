@@ -64,8 +64,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 field with the same bound, whose initial value problem has a solution on `[tmin, tmax]` by
 Picard–Lindelöf. -/
 private theorem exists_approx_hasDerivWithinAt {F : ℝ → E → E} {L : ℝ≥0}
-    (hF : Continuous (uncurry F)) (hL : ∀ t x, ‖F t x‖ ≤ L) {tmin tmax t₀ : ℝ}
-    (ht₀ : t₀ ∈ Icc tmin tmax) (x₀ : E) {ε : ℝ} (hε : 0 < ε) :
+    (hF : Continuous (uncurry F)) (hL : ∀ t x, ‖F t x‖ ≤ L) (tmin tmax t₀ : ℝ) (x₀ : E)
+    {ε : ℝ} (hε : 0 < ε) :
     ∃ h : ℝ → E → E, Continuous (uncurry h) ∧ (∀ t x, ‖h t x‖ ≤ L) ∧
       (∀ t x, ‖h t x - F t x‖ ≤ 2 * ε) ∧ ∃ α : ℝ → E, α t₀ = x₀ ∧
         ∀ t ∈ Icc tmin tmax, HasDerivWithinAt α (h t (α t)) (Icc tmin tmax) t := by
@@ -100,7 +100,7 @@ private theorem exists_approx_hasDerivWithinAt {F : ℝ → E → E} {L : ℝ≥
   refine ⟨h, hh.continuous, hhL, hhF, ?_⟩
   -- Picard–Lindelöf for the bounded, locally Lipschitz field `h`.
   exact LocallyLipschitzOn.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded (v := uncurry h)
-    hh.locallyLipschitz.locallyLipschitzOn ht₀ L (fun t _ x ↦ hhL t x) x₀
+    hh.locallyLipschitz.locallyLipschitzOn L (fun t _ x ↦ hhL t x) x₀
 
 /-- **Peano's theorem for a globally bounded field**, in integral form: a continuous field
 `F : ℝ → E → E` with `‖F‖ ≤ L` everywhere has, on every interval `[tmin, tmax]` containing `t₀`,
@@ -112,7 +112,7 @@ private theorem exists_continuousOn_forall_mem_Icc_eq_picard {F : ℝ → E → 
       ∀ t ∈ Icc tmin tmax, α t = ODE.picard F t₀ x₀ α t := by
   -- Solutions `α n` of fields `h n` within `2 / (n + 1)` of `F`.
   choose h hh hhL hhF α hα₀ hα using fun n : ℕ ↦
-    exists_approx_hasDerivWithinAt hF hL ht₀ x₀ (Nat.one_div_pos_of_nat (n := n))
+    exists_approx_hasDerivWithinAt hF hL tmin tmax t₀ x₀ (Nat.one_div_pos_of_nat (n := n))
   have hαc (n : ℕ) : ContinuousOn (α n) (Icc tmin tmax) := fun t ht ↦
     (hα n t ht).continuousWithinAt
   have hlip (n : ℕ) : LipschitzOnWith L (α n) (Icc tmin tmax) :=

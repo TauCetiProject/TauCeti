@@ -31,6 +31,7 @@ independent (`AlgebraicIndependent.linearIndependent_row`).
   independence of the monomials.
 * `AlgebraicIndependent.linearIndependent_prod_pow`: the monomials in an algebraically independent
   family are linearly independent.
+* `AlgebraicIndependent.units_smul`: rescaling by units preserves algebraic independence.
 * `AlgebraicIndependent.extend_scalars_of_semilinear_eq`: extension of scalars for families fixed by
   a semilinear endomorphism.
 * `AlgebraicIndependent.linearIndependent_row`: algebraic independence of `i ↦ ∑ j, C i j • x j`
@@ -71,6 +72,14 @@ theorem linearIndependent_prod_pow {R A ι : Type*} [CommRing R] [CommRing A]
   have h := (MvPolynomial.basisMonomials ι R).linearIndependent.map_injOn
     (MvPolynomial.aeval x).toLinearMap hx.injOn
   simpa [Function.comp_def, MvPolynomial.aeval_monomial] using h
+
+/-- Rescaling the members of a family by units preserves algebraic independence. -/
+theorem units_smul {R A ι : Type*} [CommRing R] [CommRing A] [Algebra R A] {x : ι → A}
+    (hx : AlgebraicIndependent R x) (w : ι → Rˣ) : AlgebraicIndependent R (w • x) := by
+  rw [TauCeti.algebraicIndependent_iff_linearIndependent_monomial]
+  convert hx.linearIndependent_prod_pow.units_smul fun m ↦ m.prod fun i k ↦ w i ^ k using 1
+  ext m
+  simp [Finsupp.prod, smul_pow, Finset.prod_smul]
 
 /-- If the linear combinations `i ↦ ∑ j, C i j • x j` in an `R`-algebra `A` are algebraically
 independent over `R`, then the rows of `C` are `R`-linearly independent. -/

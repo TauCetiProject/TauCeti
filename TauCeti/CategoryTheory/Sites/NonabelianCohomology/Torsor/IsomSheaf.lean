@@ -267,9 +267,8 @@ lemma isom_ext {U : Cᵒᵖ} {x y : (isomSheaf P Q).obj.obj U}
     (h : ∀ (V : Cᵒᵖ) (f : U ⟶ V) (p : P.sheaf.obj.obj V),
       isomApply ((isomSheaf P Q).obj.map f x) p = isomApply ((isomSheaf P Q).obj.map f y) p) :
     x = y :=
-  P.coversTop.ext_of_sheaf (isomSheaf P Q) fun V f i b ↦ by
-    have p := P.sheaf.obj.map b.op i.property.some
-    rw [← isomMk_isomApply ((isomSheaf P Q).obj.map f.op x) p, h _ f.op p, isomMk_isomApply]
+  P.eq_of_forall_map_eq fun V f p ↦ by
+    rw [← isomMk_isomApply ((isomSheaf P Q).obj.map f x) p, h _ f p, isomMk_isomApply]
 
 /-- Two morphisms to `Isom(P, Q)` are equal if their values are sections with the same values. -/
 lemma hom_isomSheaf_ext {X : Sheaf J (Type w)} {f f' : X ⟶ isomSheaf P Q}

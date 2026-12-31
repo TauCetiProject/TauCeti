@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.TameCoordinate
 public import TauCeti.RepresentationTheory.WeilDeligne.CocycleExponential
-public import TauCeti.RepresentationTheory.WeilDeligne.Local.Crossed
+public import TauCeti.RepresentationTheory.WeilDeligne.Local.Crossed.Basic
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.GroupTheory.CrossedCocycle.Cyclic
 
