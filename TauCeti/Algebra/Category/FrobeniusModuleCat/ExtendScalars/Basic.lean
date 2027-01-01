@@ -132,7 +132,9 @@ theorem extendScalars_map_hom_f {M N : FrobeniusModuleCat σ} (φ : M ⟶ N) :
     ((extendScalars f h).map φ).hom.f = (ModuleCat.extendScalars f).map φ.hom.f :=
   homMk_hom_f _ _
 
+-- `simp↓`: `extendScalars_map_hom_f` would otherwise rewrite the underlying module map first.
 /-- The scalar extension of a horizontal map sends `1 ⊗ x` to `1 ⊗ φ x`. -/
+@[simp↓]
 theorem extendScalars_map_hom_f_oneTmul {X Y : FrobeniusModuleCat σ} (φ : X ⟶ Y)
     (x : X.carrier) :
     ((extendScalars f h).map φ).hom.f.hom (ModuleCat.ExtendScalars.oneTmul f X.carrier x) =

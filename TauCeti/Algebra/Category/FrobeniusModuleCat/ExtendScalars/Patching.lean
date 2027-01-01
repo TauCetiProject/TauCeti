@@ -14,7 +14,6 @@ import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Patching
 import TauCeti.LinearAlgebra.Basis.ToMatrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
-import TauCeti.RingTheory.Patching.ExactSquare
 
 /-!
 # Patching linearized Frobenius modules over a fibre product of rings
@@ -30,6 +29,11 @@ with this pair.
   (`existsUnique_extendScalars_map_eq_and_map_eq`). So the functor from finite projective modules
   over `R₁` to the categorical pullback of the finite projective modules over `R₂` and `R₃` is fully
   faithful (`fullyFaithfulFiniteProjectivePatchingFunctor`).
+* The comparison isomorphism of the image of `M` under this functor is the square comparison of `M`
+  (`finiteProjectivePatchingFunctor_obj_iso_hom_hom`). A pair of maps between the components of two
+  objects is a morphism of the categorical pullback exactly when the underlying horizontal maps
+  form a commutative square (`extendScalarsFiniteProjective_map_comp_iso_hom_eq_iff`, and
+  `finiteProjectivePatchingFunctor_map_comp_iso_hom_eq_iff` for maps out of the image of `M`).
 * An object `T` of the categorical pullback comes from a module over `R₁` as soon as its two
   components have bases which its comparison isomorphism matches
   (`exists_finiteProjectivePatchingFunctor_iso_of_basis`). Equivalently, the matrix `P` of the
@@ -122,17 +126,38 @@ noncomputable abbrev finiteProjectivePatchingFunctor :
     (extendScalarsFiniteProjectiveSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq)
 
 /-- The comparison isomorphism of the image of `M` is the square comparison of `M`. -/
-private theorem finiteProjectivePatchingFunctor_obj_iso_hom_hom
+theorem finiteProjectivePatchingFunctor_obj_iso_hom_hom
     (M : (isFiniteProjective σ₁).FullSubcategory) :
     ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M).iso.hom.hom =
       (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.obj := by
-  rw [patchingFunctor_obj_iso, Iso.app_hom, extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq]
+  rw [patchingFunctor_obj_iso, Iso.app_hom, extendScalarsFiniteProjectiveSquareIso_hom_app_hom]
+
+-- `simp↓`: `extendScalarsSquareIso_hom_app` would otherwise expand the comparison first.
+/-- The underlying module map of the comparison isomorphism of the image of `M` is
+`ModuleCat.extendScalarsSquareIso`. -/
+@[simp↓]
+theorem finiteProjectivePatchingFunctor_obj_iso_hom_hom_hom_f
+    (M : (isFiniteProjective σ₁).FullSubcategory) :
+    ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M).iso.hom.hom.hom.f =
+      (ModuleCat.extendScalarsSquareIso i f' f j hsq).hom.app M.obj.carrier := by
+  rw [finiteProjectivePatchingFunctor_obj_iso_hom_hom, extendScalarsSquareIso_hom_app_hom_f]
+
+-- `simp↓`: `extendScalarsSquareIso_hom_app` would otherwise expand the comparison first.
+/-- The comparison isomorphism of the image of `M` sends `1 ⊗ (1 ⊗ m)` to `1 ⊗ (1 ⊗ m)`. -/
+@[simp↓]
+theorem finiteProjectivePatchingFunctor_obj_iso_hom_oneTmul_oneTmul
+    (M : (isFiniteProjective σ₁).FullSubcategory) (m : M.obj.carrier) :
+    ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M).iso.hom.hom.hom.f.hom
+        (oneTmul f' _ (oneTmul i M.obj.carrier m)) =
+      oneTmul j _ (oneTmul f M.obj.carrier m) := by
+  rw [finiteProjectivePatchingFunctor_obj_iso_hom_hom]
+  exact extendScalarsSquareIso_hom_app_oneTmul_oneTmul hsq M.obj m
 
 variable {T : (extendScalarsFiniteProjective f' hf') ⊡ (extendScalarsFiniteProjective j hj)}
 
 /-- The compatibility of a pair of maps with the comparison isomorphisms of two objects of the
 categorical pullback, in terms of the underlying horizontal maps. -/
-private theorem map_comp_iso_hom_eq_iff
+theorem extendScalarsFiniteProjective_map_comp_iso_hom_eq_iff
     {X Y : (extendScalarsFiniteProjective f' hf') ⊡ (extendScalarsFiniteProjective j hj)}
     (u : X.fst ⟶ Y.fst) (v : X.snd ⟶ Y.snd) :
     (extendScalarsFiniteProjective f' hf').map u ≫ Y.iso.hom =
@@ -146,7 +171,7 @@ private theorem map_comp_iso_hom_eq_iff
 /-- Two maps out of the components of the image of `M` are compatible with the comparison
 isomorphisms exactly when their underlying horizontal maps form a square over the square comparison
 of `M`. -/
-private theorem finiteProjectivePatchingFunctor_map_comp_iso_hom_eq_iff
+theorem finiteProjectivePatchingFunctor_map_comp_iso_hom_eq_iff
     {M : (isFiniteProjective σ₁).FullSubcategory}
     (u : ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M).fst ⟶ T.fst)
     (v : ((finiteProjectivePatchingFunctor hi hf' hf hj hsq).obj M).snd ⟶ T.snd) :
@@ -156,7 +181,7 @@ private theorem finiteProjectivePatchingFunctor_map_comp_iso_hom_eq_iff
       (extendScalars f' hf').map u.hom ≫ T.iso.hom.hom =
         (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.obj ≫
           (extendScalars j hj).map v.hom :=
-  (map_comp_iso_hom_eq_iff u v).trans (Eq.congr_right
+  (extendScalarsFiniteProjective_map_comp_iso_hom_eq_iff u v).trans (Eq.congr_right
     (congrArg (· ≫ _) (finiteProjectivePatchingFunctor_obj_iso_hom_hom hsq M)))
 
 section FullyFaithful
