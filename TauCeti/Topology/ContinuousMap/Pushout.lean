@@ -9,7 +9,6 @@ public import Mathlib.Topology.ContinuousMap.Algebra
 public import TauCeti.RingTheory.MilnorSquare.PatchedModule
 public import TauCeti.RingTheory.Pullback
 public import TauCeti.Topology.Category.TopCat.Pushout
-public import TauCeti.Topology.ContinuousMap.Algebra
 
 /-!
 # Continuous functions on a pushout of topological spaces
@@ -87,8 +86,10 @@ noncomputable def continuousMapRingEquiv :
     ⟨fun f g h ↦ by
       have h' := congrArg Subtype.val h
       rw [RingHom.coe_pullbackLift_apply, RingHom.coe_pullbackLift_apply, Prod.mk.injEq] at h'
-      exact sq.continuousMap_ext (fun y ↦ congr($(h'.1) y)) fun z ↦ congr($(h'.2) z),
-    fun p ↦ ⟨sq.continuousMapDesc p.val.1 p.val.2 fun b ↦ congr($(p.property) b),
+      exact sq.continuousMap_ext (fun y ↦ by simpa using congr($(h'.1) y))
+        fun z ↦ by simpa using congr($(h'.2) z),
+    fun p ↦ ⟨sq.continuousMapDesc p.val.1 p.val.2 fun b ↦ by
+        simpa using congr($(RingHom.pullback_comm_sq_apply _ _ p) b),
       Subtype.ext <| Prod.ext (by ext; simp) (by ext; simp)⟩⟩
 
 /-- `CategoryTheory.IsPushout.continuousMapRingEquiv` sends a function to its restrictions to the

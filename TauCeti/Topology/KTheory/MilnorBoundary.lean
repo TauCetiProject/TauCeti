@@ -49,6 +49,8 @@ the other order it is `-β`. The corresponding statement for the projective line
 
 ## Main results
 
+* `TauCeti.TopologicalKZero.milnorBoundary_mk`: the boundary of the class of an invertible matrix
+  `u` of size `n` is `[E_u] - n`.
 * `TauCeti.TopologicalKZero.milnorBoundary_ofMul`: the boundary is the clutching homomorphism.
 * `TauCeti.TopologicalKZero.milnorBoundary_flip`: exchanging the two sides changes the sign.
 * `TauCeti.TopologicalKZero.milnorBoundary_ofMul_eq_zero_iff`: exactness at `K₁(C(S, 𝕜))`.
@@ -124,6 +126,30 @@ theorem milnorBoundary_ofMul_eq_zero_iff (x : AlgebraicK1 C(S, 𝕜)) :
 
 end Boundary
 
+section Matrix
+
+variable [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
+  (sq : IsPushout m g i j) (hm : IsClosedEmbedding m)
+  (h : Function.Surjective (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom : C(A, 𝕜) →+* C(S, 𝕜)) ∨
+    Function.Surjective (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom : C(B, 𝕜) →+* C(S, 𝕜)))
+
+/-- **The boundary of an invertible matrix.** If `S` is closed in `A`, the boundary of the class of
+an invertible matrix `u` of size `n` is `[E] - n`, for the bundle `E` clutched by `u`. -/
+theorem milnorBoundary_mk (n : ℕ) (u : GL (Fin n) C(S, 𝕜)) :
+    milnorBoundary sq h (.ofMul (AlgebraicK1.mk _ n u)) =
+      SplitK0.of (matrixClutching sq hm u) - n := by
+  apply (kZeroEquiv 𝕜 X).injective
+  rw [kZeroEquiv_milnorBoundary, ← of_trivial_const, map_sub, kZeroEquiv_of_trivial,
+    RingHom.milnorBoundary_mk, map_sub, map_nsmul, KZero.map_of_finiteProjectiveModulesRegular,
+    kZeroEquiv_of]
+  congr 1
+  refine KZero.map_of_semilinearEquiv (o := sq.continuousMapOpRingEquiv 𝕜 𝕜) (by simp) _ _ ?_
+  rw [RingHom.patchedFiniteProjective_obj]
+  -- By definition, `finiteProjectiveSectionFunctor` sends a bundle to its module of sections.
+  exact matrixClutchingSectionEquiv sq hm u
+
+end Matrix
+
 section Clutching
 
 variable [R1Space A] [ParacompactSpace A] [RegularSpace B] [CompactSpace S]
@@ -133,21 +159,13 @@ variable [R1Space A] [ParacompactSpace A] [RegularSpace B] [CompactSpace S]
 
 /-- **The Milnor boundary is the clutching homomorphism.** If `S` is compact and closed in `A`, the
 boundary of a class of the algebraic `K₁(C(S, 𝕜))` depends only on its image in the stable component
-group, and is the value there of the clutching homomorphism `TauCeti.TopologicalKZero.clutchingHom`.
-So the boundary of the class of an invertible matrix `u` of size `n` is `[E] - n`, for the bundle
-`E` clutched by `u`. -/
+group, and is the value there of the clutching homomorphism
+`TauCeti.TopologicalKZero.clutchingHom`. -/
 theorem milnorBoundary_ofMul (x : AlgebraicK1 C(S, 𝕜)) :
     milnorBoundary sq h (.ofMul x) =
       (clutchingHom sq hm (AlgebraicK1.toStableComponentGroup _ x)).toAdd := by
   obtain ⟨n, u, rfl⟩ := x.exists_mk
-  apply (kZeroEquiv 𝕜 X).injective
-  rw [kZeroEquiv_milnorBoundary, AlgebraicK1.toStableComponentGroup_mk, clutchingHom_mk,
-    toAdd_ofAdd, ← of_trivial_const, map_sub, kZeroEquiv_of_trivial, RingHom.milnorBoundary_mk,
-    map_sub, map_nsmul, KZero.map_of_finiteProjectiveModulesRegular, kZeroEquiv_of]
-  congr 1
-  refine KZero.map_of_semilinearEquiv (o := sq.continuousMapOpRingEquiv 𝕜 𝕜) (by simp) _ _ ?_
-  rw [RingHom.patchedFiniteProjective_obj]
-  exact matrixClutchingSectionEquiv sq hm u
+  rw [milnorBoundary_mk sq hm, AlgebraicK1.toStableComponentGroup_mk, clutchingHom_mk, toAdd_ofAdd]
 
 end Clutching
 
@@ -166,10 +184,11 @@ theorem sphereMilnorBoundary_ofMul (x : AlgebraicK1 C(Circle, ℂ)) :
     sphereMilnorBoundary (.ofMul x) =
       circleKOneEquiv (.ofMul ((UnitizationKOne.unitalEquiv ℂ _).symm
         (AlgebraicK1.toStableComponentGroup _ x))) • sphereBottClass := by
-  rw [sphereMilnorBoundary, milnorBoundary_ofMul isPushout_disc
-    (isClosedEmbedding_circleToClosedBall zero_lt_one)]
-  refine congrArg Multiplicative.toAdd (Eq.trans ?_ (sphereClutchingHom_unitalEquiv _))
-  rw [MulEquiv.apply_symm_apply]
+  have hx := sphereClutchingHom_unitalEquiv ((UnitizationKOne.unitalEquiv ℂ _).symm
+    (AlgebraicK1.toStableComponentGroup _ x))
+  rw [MulEquiv.apply_symm_apply] at hx
+  rw [milnorBoundary_ofMul isPushout_disc (isClosedEmbedding_circleToClosedBall zero_lt_one), hx,
+    toAdd_ofAdd]
 
 /-- The boundary of an invertible function `v` on the circle is the winding number of the loop
 `t ↦ v (exp (2πit))` times the Bott class. -/
@@ -187,8 +206,8 @@ theorem sphereMilnorBoundary_ofUnits {v : C(Circle, ℂ)ˣ} {w : C(UnitAddCircle
     sphereMilnorBoundary (.ofMul (AlgebraicK1.ofUnits _ circleCoordinateUnit)) =
       sphereBottClass := by
   rw [milnorBoundary_ofMul isPushout_disc (isClosedEmbedding_circleToClosedBall zero_lt_one),
-    AlgebraicK1.ofUnits_apply, AlgebraicK1.toStableComponentGroup_mk]
-  exact congrArg Multiplicative.toAdd sphereClutchingHom_mk_scalar_circleCoordinateUnit
+    AlgebraicK1.ofUnits_apply, AlgebraicK1.toStableComponentGroup_mk,
+    sphereClutchingHom_mk_scalar_circleCoordinateUnit, toAdd_ofAdd]
 
 /-- **Exchanging the two discs** of the Riemann sphere gives `-β`. -/
 theorem milnorBoundary_flip_ofUnits_circleCoordinateUnit :

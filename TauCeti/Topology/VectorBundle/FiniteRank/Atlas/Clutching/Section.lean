@@ -39,6 +39,9 @@ identification is `TauCeti.ClutchingFrames.sectionsEquiv`.
 
 * `TauCeti.FiniteRankAtlas.mem_patchedSubgroup_matrixClutchingSection_iff`: two sections over the
   sides have coordinates in the patched module exactly when they agree over `S`.
+* `TauCeti.FiniteRankAtlas.pullback_matrixClutchingSectionEquiv_symm_inl` and
+  `TauCeti.FiniteRankAtlas.pullback_matrixClutchingSectionEquiv_symm_inr`: the restrictions to the
+  two sides of the section glued from an element of the patched module.
 
 ## References
 
@@ -62,37 +65,6 @@ section Matrix
 variable [RCLike 𝕜] [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
   (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) {n : ℕ} (u : GL (Fin n) C(S, 𝕜))
 
-/-- In the two trivializations of the bundle clutched by an invertible matrix `u`, a vector over the
-point `s` of the attaching space, read in the two pullbacks, has coordinates that differ by the
-matrix `u(s)`. -/
-theorem mulVec_fiberMap_matrixClutchingPullbackInlIso_hom_eq_iff (s : S)
-    (v : (matrixClutching sq hm u).Fiber (i (m s)))
-    (w : (matrixClutching sq hm u).Fiber (j (g s))) :
-    (u : Matrix (Fin n) (Fin n) C(S, 𝕜)).map (· s) *ᵥ
-        (matrixClutchingPullbackInlIso sq hm u).hom.fiberMap (m s) v =
-      (matrixClutchingPullbackInrIso sq hm u).hom.fiberMap (g s) w ↔
-      (⟨i (m s), v⟩ : TotalSpace Unit (matrixClutching sq hm u).Fiber) = ⟨j (g s), w⟩ := by
-  let E := matrixClutching sq hm u
-  let eA := matrixClutchingPullbackInlIso sq hm u
-  let eB := matrixClutchingPullbackInrIso sq hm u
-  -- The fibres of pullbacks and of trivial bundles agree with those of `E` and with `𝕜ⁿ` only by
-  -- definition, so the formulas below are applied by unification.
-  have hv : (⟨i (m s), v⟩ : TotalSpace Unit E.Fiber) = ⟨j (g s), eB.inv.fiberMap (g s)
-      ((u : Matrix (Fin n) (Fin n) C(S, 𝕜)).map (· s) *ᵥ eA.hom.fiberMap (m s) v)⟩ :=
-    (congrArg (TotalSpace.mk (i (m s)))
-      (eA.finiteRankAtlas_fiberMap_hom_inv_id_apply (m s) v).symm).trans <|
-    ((pullbackMap_comp_hom_app_eq_iff sq.toCommSq.hom_comp_eq).1
-      (pullbackMap_matrixClutchingPullbackInlIso_inv_comp sq hm u) s
-        (eA.hom.fiberMap (m s) v)).trans <|
-    congrArg (fun x ↦ (⟨j (g s), eB.inv.fiberMap (g s) x⟩ : TotalSpace Unit E.Fiber))
-      (LinearMap.congr_fun (fiberMap_trivialMatrixHom u.val s) _)
-  refine Iff.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩ (Eq.congr_left hv).symm
-  · exact congrArg (TotalSpace.mk (j (g s))) <|
-      (congrArg (eB.inv.fiberMap (g s)) h).trans
-        (eB.finiteRankAtlas_fiberMap_hom_inv_id_apply (g s) w)
-  · rw [← (TotalSpace.mk_inj (E := E.Fiber)).1 h]
-    exact (eB.finiteRankAtlas_fiberMap_inv_hom_id_apply (g s) _).symm
-
 /-- The sections over `A` of the bundle clutched by an invertible matrix are the vectors of
 functions on `A`, by the trivialization `matrixClutchingPullbackInlIso`. -/
 noncomputable def matrixClutchingSectionInlEquiv :
@@ -105,6 +77,8 @@ noncomputable def matrixClutchingSectionInrEquiv :
     ((matrixClutching sq hm u).pullback j.hom).Section ≃ₗ[C(B, 𝕜)] (Fin n → C(B, 𝕜)) :=
   (Section.mapEquiv (matrixClutchingPullbackInrIso sq hm u)).trans (trivialConstSectionEquiv n)
 
+-- In the next four lemmas, a vector in a fibre of the trivial bundle of rank `n` is by definition a
+-- function `Fin n → 𝕜`.
 @[simp] theorem matrixClutchingSectionInlEquiv_apply_apply
     (s : ((matrixClutching sq hm u).pullback i.hom).Section) (k : Fin n) (a : A) :
     matrixClutchingSectionInlEquiv sq hm u s k a =
@@ -118,6 +92,22 @@ noncomputable def matrixClutchingSectionInrEquiv :
       (matrixClutchingPullbackInrIso sq hm u).hom.fiberMap b (t b) k :=
   (trivialConstSectionEquiv_apply_apply _ k b).trans <|
     congrFun (Section.mapEquiv_apply_apply (matrixClutchingPullbackInrIso sq hm u) t b) k
+
+/-- The section over `A` with given coordinates, by values. -/
+@[simp] theorem matrixClutchingSectionInlEquiv_symm_apply_apply (y : Fin n → C(A, 𝕜)) (a : A) :
+    (matrixClutchingSectionInlEquiv sq hm u).symm y a =
+      (matrixClutchingPullbackInlIso sq hm u).inv.fiberMap a (fun k ↦ y k a) := by
+  rw [matrixClutchingSectionInlEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    Section.mapEquiv_symm, Section.mapEquiv_apply_apply, Iso.symm_hom]
+  exact congrArg _ (funext fun k ↦ trivialConstSectionEquiv_symm_apply_apply y a k)
+
+/-- The section over `B` with given coordinates, by values. -/
+@[simp] theorem matrixClutchingSectionInrEquiv_symm_apply_apply (z : Fin n → C(B, 𝕜)) (b : B) :
+    (matrixClutchingSectionInrEquiv sq hm u).symm z b =
+      (matrixClutchingPullbackInrIso sq hm u).inv.fiberMap b (fun k ↦ z k b) := by
+  rw [matrixClutchingSectionInrEquiv, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    Section.mapEquiv_symm, Section.mapEquiv_apply_apply, Iso.symm_hom]
+  exact congrArg _ (funext fun k ↦ trivialConstSectionEquiv_symm_apply_apply z b k)
 
 /-- A pair of sections over the two sides lies in the patched module of `u`, in coordinates, exactly
 when the two sections agree over the attaching space. -/
@@ -133,6 +123,9 @@ theorem mem_patchedSubgroup_matrixClutchingSection_iff
   refine Iff.trans ?_ (mulVec_fiberMap_matrixClutchingPullbackInlIso_hom_eq_iff sq hm u x _ _)
   simp only [matrixClutchingSectionInlEquiv_apply_apply,
     matrixClutchingSectionInrEquiv_apply_apply]
+  -- The two sides differ only in the type of the vectors `s (m x)` and `t (g x)`: the fibres of the
+  -- pullbacks at `m x` and `g x` are by definition the fibres of the bundle at `i (m x)` and
+  -- `j (g x)`. This identifies types, so there is no equation of terms to rewrite with.
   exact .rfl
 
 /-- Reading a section in the two trivializations, as a semilinear map to the patched module. -/
@@ -143,6 +136,8 @@ private noncomputable def sectionCoord : (matrixClutching sq hm u).Section →�
   toFun σ := ⟨(matrixClutchingSectionInlEquiv sq hm u (Section.pullback i.hom σ),
     matrixClutchingSectionInrEquiv sq hm u (Section.pullback j.hom σ)), by
       refine (mem_patchedSubgroup_matrixClutchingSection_iff sq hm u).2 fun x ↦ ?_
+      -- `Section.pullback_apply` is applied by unification: the values of a pulled-back section lie
+      -- in the fibres of the pullback, which are those of the bundle only by definition.
       have h := congrArg (fun y ↦ (⟨y, σ y⟩ : TotalSpace Unit (matrixClutching sq hm u).Fiber))
         (sq.w_apply x)
       exact ((congrArg (TotalSpace.mk (i (m x))) (Section.pullback_apply i.hom σ (m x))).trans
@@ -152,23 +147,23 @@ private noncomputable def sectionCoord : (matrixClutching sq hm u).Section →�
     rw [RingHom.patchedSubgroup.coe_smul]
     ext <;> simp [mul_comm]
 
+private theorem coe_sectionCoord (σ : (matrixClutching sq hm u).Section) :
+    (sectionCoord sq hm u σ : (Fin n → C(A, 𝕜)) × (Fin n → C(B, 𝕜))) =
+      (matrixClutchingSectionInlEquiv sq hm u (Section.pullback i.hom σ),
+        matrixClutchingSectionInrEquiv sq hm u (Section.pullback j.hom σ)) := (rfl)
+
 private theorem bijective_sectionCoord : Function.Bijective (sectionCoord sq hm u) := by
   refine ⟨fun σ τ h ↦ ?_, fun p ↦ ?_⟩
-  · obtain ⟨hl, hr⟩ := Prod.mk.inj (congrArg Subtype.val h)
-    refine Section.ext fun x ↦ ?_
-    obtain ⟨a, rfl⟩ | ⟨b, rfl⟩ := (TopCat.range_union_range_of_isPushout sq).ge (Set.mem_univ x)
-    · exact (Section.pullback_apply i.hom σ a).symm.trans <|
-        congr($((matrixClutchingSectionInlEquiv sq hm u).injective hl) a).trans
-          (Section.pullback_apply i.hom τ a)
-    · exact (Section.pullback_apply j.hom σ b).symm.trans <|
-        congr($((matrixClutchingSectionInrEquiv sq hm u).injective hr) b).trans
-          (Section.pullback_apply j.hom τ b)
+  · have h' := congrArg Subtype.val h
+    rw [coe_sectionCoord, coe_sectionCoord, Prod.mk.injEq] at h'
+    exact Section.ext_of_isPushout sq ((matrixClutchingSectionInlEquiv sq hm u).injective h'.1)
+      ((matrixClutchingSectionInrEquiv sq hm u).injective h'.2)
   · obtain ⟨⟨y, z⟩, hp⟩ := p
     obtain ⟨s, rfl⟩ := (matrixClutchingSectionInlEquiv sq hm u).surjective y
     obtain ⟨t, rfl⟩ := (matrixClutchingSectionInrEquiv sq hm u).surjective z
     obtain ⟨σ, rfl, rfl⟩ := exists_section_pullback_eq_of_isPushout sq s t
       ((mem_patchedSubgroup_matrixClutchingSection_iff sq hm u).1 hp)
-    exact ⟨σ, rfl⟩
+    exact ⟨σ, Subtype.ext (coe_sectionCoord sq hm u σ)⟩
 
 /-- **The sections of the bundle clutched by an invertible matrix form the patched module.** Reading
 a section in the two trivializations identifies the sections over `X` of the bundle clutched by `u`
@@ -187,7 +182,27 @@ sides. -/
     (matrixClutchingSectionEquiv sq hm u σ : (Fin n → C(A, 𝕜)) × (Fin n → C(B, 𝕜))) =
       (matrixClutchingSectionInlEquiv sq hm u (Section.pullback i.hom σ),
         matrixClutchingSectionInrEquiv sq hm u (Section.pullback j.hom σ)) :=
-  (rfl)
+  coe_sectionCoord sq hm u σ
+
+/-- Over `A`, the section glued from an element `(a, b)` of the patched module has coordinates
+`a`. -/
+@[simp] theorem pullback_matrixClutchingSectionEquiv_symm_inl
+    (p : (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom : C(A, 𝕜) →+* C(S, 𝕜)).patchedSubgroup
+      (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom : C(B, 𝕜) →+* C(S, 𝕜)) u) :
+    Section.pullback i.hom ((matrixClutchingSectionEquiv sq hm u).symm p) =
+      (matrixClutchingSectionInlEquiv sq hm u).symm p.val.1 := by
+  obtain ⟨σ, rfl⟩ := (matrixClutchingSectionEquiv sq hm u).surjective p
+  simp
+
+/-- Over `B`, the section glued from an element `(a, b)` of the patched module has coordinates
+`b`. -/
+@[simp] theorem pullback_matrixClutchingSectionEquiv_symm_inr
+    (p : (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom : C(A, 𝕜) →+* C(S, 𝕜)).patchedSubgroup
+      (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom : C(B, 𝕜) →+* C(S, 𝕜)) u) :
+    Section.pullback j.hom ((matrixClutchingSectionEquiv sq hm u).symm p) =
+      (matrixClutchingSectionInrEquiv sq hm u).symm p.val.2 := by
+  obtain ⟨σ, rfl⟩ := (matrixClutchingSectionEquiv sq hm u).surjective p
+  simp
 
 end Matrix
 

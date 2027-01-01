@@ -51,6 +51,8 @@ clutched by a matrix, by means of frames.
   trivializations differ over `S` by the matrix, and
   `TauCeti.FiniteRankAtlas.pullbackMap_matrixClutchingPullbackInlIso_inv_comp`, the same for their
   inverses.
+* `TauCeti.FiniteRankAtlas.mulVec_fiberMap_matrixClutchingPullbackInlIso_hom_eq_iff`: the same for
+  the coordinates of a vector over a point of `S`.
 * `TauCeti.FiniteRankAtlas.nonempty_matrixClutching_iso_matrixClutching_iff`: when two matrices
   clutch isomorphic bundles.
 * `TauCeti.FiniteRankAtlas.exists_nonempty_matrixClutching_iso`: bundles that are trivial on the two
@@ -69,7 +71,7 @@ clutched by a matrix, by means of frames.
 
 public section
 
-open CategoryTheory CategoryTheory.Limits Matrix Topology
+open Bundle CategoryTheory CategoryTheory.Limits Matrix Topology
 open scoped CategoryTheory.Limits.CategoricalPullback
 
 namespace TauCeti.FiniteRankAtlas
@@ -196,6 +198,37 @@ theorem pullbackMap_matrixClutchingPullbackInlIso_inv_comp (u : GL (Fin n) C(S, 
     (matrixClutchingData m g u)).trans
       (congrArg (· ≫ pullbackMap g.hom (matrixClutchingPullbackInrIso sq hm u).inv)
         (matrixClutchingData_iso_hom u))
+
+/-- In the two trivializations of the bundle clutched by an invertible matrix `u`, a vector over the
+point `s` of the attaching space, read in the two pullbacks, has coordinates that differ by the
+matrix `u(s)`. -/
+theorem mulVec_fiberMap_matrixClutchingPullbackInlIso_hom_eq_iff (u : GL (Fin n) C(S, 𝕜)) (s : S)
+    (v : (matrixClutching sq hm u).Fiber (i (m s)))
+    (w : (matrixClutching sq hm u).Fiber (j (g s))) :
+    (u : Matrix (Fin n) (Fin n) C(S, 𝕜)).map (· s) *ᵥ
+        (matrixClutchingPullbackInlIso sq hm u).hom.fiberMap (m s) v =
+      (matrixClutchingPullbackInrIso sq hm u).hom.fiberMap (g s) w ↔
+      (⟨i (m s), v⟩ : TotalSpace Unit (matrixClutching sq hm u).Fiber) = ⟨j (g s), w⟩ := by
+  let E := matrixClutching sq hm u
+  let eA := matrixClutchingPullbackInlIso sq hm u
+  let eB := matrixClutchingPullbackInrIso sq hm u
+  -- The fibres of pullbacks and of trivial bundles agree with those of `E` and with `𝕜ⁿ` only by
+  -- definition, so the formulas below are applied by unification.
+  have hv : (⟨i (m s), v⟩ : TotalSpace Unit E.Fiber) = ⟨j (g s), eB.inv.fiberMap (g s)
+      ((u : Matrix (Fin n) (Fin n) C(S, 𝕜)).map (· s) *ᵥ eA.hom.fiberMap (m s) v)⟩ :=
+    (congrArg (TotalSpace.mk (i (m s)))
+      (eA.finiteRankAtlas_fiberMap_hom_inv_id_apply (m s) v).symm).trans <|
+    ((pullbackMap_comp_hom_app_eq_iff sq.toCommSq.hom_comp_eq).1
+      (pullbackMap_matrixClutchingPullbackInlIso_inv_comp sq hm u) s
+        (eA.hom.fiberMap (m s) v)).trans <|
+    congrArg (fun x ↦ (⟨j (g s), eB.inv.fiberMap (g s) x⟩ : TotalSpace Unit E.Fiber))
+      (LinearMap.congr_fun (fiberMap_trivialMatrixHom u.val s) _)
+  refine Iff.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩ (Eq.congr_left hv).symm
+  · exact congrArg (TotalSpace.mk (j (g s))) <|
+      (congrArg (eB.inv.fiberMap (g s)) h).trans
+        (eB.finiteRankAtlas_fiberMap_hom_inv_id_apply (g s) w)
+  · rw [← (TotalSpace.mk_inj (E := E.Fiber)).1 h]
+    exact (eB.finiteRankAtlas_fiberMap_inv_hom_id_apply (g s) _).symm
 
 /-- A bundle clutched by a matrix of size `n` has rank `n`. -/
 @[simp] theorem rank_matrixClutching (u : GL (Fin n) C(S, 𝕜)) :
