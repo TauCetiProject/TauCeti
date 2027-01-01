@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.FinTwo
 public import TauCeti.MeasureTheory.Group.AveragedConstantTerm
 public import TauCeti.MeasureTheory.Measure.Haar.Matrix.Iwasawa
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel

@@ -57,7 +57,7 @@ it is the difference of the boundary values at the two points with `T² + X² = 
 * `TauCeti.GL2.exists_integral_orbitalMeasure_ellipticTransfer`: elliptic orbital integrals.
 * `TauCeti.GL2.integral_orbitalMeasure_ellipticTransfer_eq_zero_of_isHyperbolic`: hyperbolic
   orbital integrals.
-* `TauCeti.GL2.averagedConstantTerm_ellipticTransfer`: the averaged constant term.
+* `TauCeti.GL2.averagedConstantTerm_ellipticTransfer_eq_zero`: the averaged constant term vanishes.
 
 ## References
 
@@ -106,7 +106,7 @@ theorem transferProfile_def (θ : ℂ → E) (T X n : ℝ) : transferProfile θ 
 
 theorem pos_of_transferProfile_ne_zero {T X n : ℝ} (h : transferProfile θ T X n ≠ 0) : 0 < n := by
   by_contra hn
-  exact h (ite_eq_right hn)
+  exact h (by rw [transferProfile, ite_eq_right hn])
 
 theorem ne_zero_of_transferProfile_ne_zero {T X n : ℝ} (h : transferProfile θ T X n ≠ 0) :
     θ ⟨T / 2, X / 2⟩ ≠ 0 := by
@@ -137,7 +137,7 @@ theorem contDiffAt_transferProfile {n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0}�
   · refine (contDiffAt_const (c := (0 : E))).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_lt (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.2.2)
       continuous_const).mem_nhds hn] with q hq
-    exact ite_eq_right (not_lt.2 (le_of_lt hq))
+    rw [transferProfile, ite_eq_right (not_lt.2 (le_of_lt hq))]
   by_cases h0 : p.1 ^ 2 + p.2.1 ^ 2 < 2 * p.2.2
   · refine (contDiffAt_const (c := (0 : E))).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_lt (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.1 ^ 2 + p.2.1 ^ 2)
@@ -160,7 +160,7 @@ theorem contDiffAt_transferProfile {n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0}�
   refine (h2.smul h1).congr_of_eventuallyEq ?_
   filter_upwards [(isOpen_lt (continuous_const (y := (0 : ℝ)))
     (by fun_prop : Continuous fun p : ℝ × ℝ × ℝ ↦ p.2.2)).mem_nhds hn] with q hq
-  exact ite_eq_left hq
+  rw [transferProfile, ite_eq_left hq, Pi.smul_apply']
 
 private theorem contDiff_smul_transferProfile (hθ : ContDiffOn ℝ 1 θ {0}ᶜ) (T : ℝ) {n : ℝ}
     (hn : n ≠ 0) : ContDiff ℝ 1 fun X : ℝ ↦ X • transferProfile θ T X n :=
@@ -325,7 +325,8 @@ theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
 private theorem frequently_transferProfile_ne_zero {M : Matrix (Fin 2) (Fin 2) ℝ}
     (h : ellipticTransfer θ M ≠ 0) :
     ∃ᶠ X in 𝓝 (M.skewCoord), transferProfile θ M.trace X M.det ≠ 0 := by
-  intro h0
+  by_contra h0
+  rw [Filter.not_frequently] at h0
   refine h ?_
   have h1 : (fun X ↦ X • transferProfile θ M.trace X M.det) =ᶠ[𝓝 (M.skewCoord)] fun _ ↦ 0 := by
     filter_upwards [h0] with X hX
@@ -424,7 +425,7 @@ theorem exists_isCompact_support_ellipticTransfer_subset (θ : ℂ → E) :
 
 /-- **The averaged constant term of the transfer vanishes.** At the identity this is the vanishing
 of the unipotent orbital integral. -/
-theorem averagedConstantTerm_ellipticTransfer (hθ : ContDiffOn ℝ 1 θ {0}ᶜ)
+theorem averagedConstantTerm_ellipticTransfer_eq_zero (hθ : ContDiffOn ℝ 1 θ {0}ᶜ)
     (κ : Measure (GLSpecialOrthogonal (Fin 2) ℝ)) (t : Fin 2 → ℝˣ) :
     (finTwoMeasure (volume : Measure ℝ)).averagedConstantTerm κ (fun g : G ↦ ellipticTransfer θ g)
       (GeneralLinearGroup.diagonal t) = 0 := by
