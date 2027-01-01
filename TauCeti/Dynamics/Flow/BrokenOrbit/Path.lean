@@ -8,12 +8,15 @@ module
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Embedding
 public import TauCeti.Topology.PathSpace.Moore
 import Mathlib.Topology.UniformSpace.OfCompactT2
+import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Dynamics.Flow.Lyapunov.Decrease
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.Instances.NNReal.Dist
 import TauCeti.Topology.PathSpace.Moore.Equicontinuous
 import TauCeti.Topology.PathSpace.Moore.Level
+import TauCeti.Topology.PathSpace.Moore.Range
 
 /-!
 # The Moore path of a broken orbit
@@ -31,9 +34,10 @@ broken orbits to the concatenation of Moore paths. Composed with maps out of `X`
 compactified moduli spaces of trajectories into spaces of paths and loops, as in the construction of
 the cocycle of Barraud and Cornea.
 
-The space of broken orbits records a broken orbit by its points on the levels `c i` of `f`. The only
-assumption on the levels is that they separate the values of `f` at the rest points, so finitely
-many levels are enough.
+The space of broken orbits records a broken orbit by its points on the levels `c i` of `f`. For the
+path and its continuity, the only assumption on the levels is that they separate the values of `f`
+at the rest points, so finitely many levels are enough. For the concatenation at a point `r`,
+moreover, no level may be equal to `f r`.
 
 ## Proof
 
@@ -113,12 +117,6 @@ namespace IsOrbitPath
 
 variable {γ δ : MoorePath X}
 
-/-- Every point of the path is its point at some time up to the length. -/
-private theorem exists_le_length {x : X} (hx : x ∈ range γ) : ∃ t ≤ γ.length, γ t = x := by
-  rw [← γ.image_Icc_length] at hx
-  obtain ⟨t, ht, rfl⟩ := hx
-  exact ⟨t, ht.2, rfl⟩
-
 /-- The length of the path is the decrease of `f`. -/
 theorem coe_length (h : IsOrbitPath φ f γ) : (γ.length : ℝ) = f γ.source - f γ.target := by
   rw [MoorePath.target_def, h.apply_eq _ le_rfl, sub_sub_cancel]
@@ -126,7 +124,7 @@ theorem coe_length (h : IsOrbitPath φ f γ) : (γ.length : ℝ) = f γ.source -
 /-- The values of `f` on the path lie between those at its ends. -/
 theorem apply_mem_Icc (h : IsOrbitPath φ f γ) {x : X} (hx : x ∈ range γ) :
     f x ∈ Icc (f γ.target) (f γ.source) := by
-  obtain ⟨t, ht, rfl⟩ := exists_le_length hx
+  obtain ⟨t, ht, rfl⟩ := MoorePath.exists_le_length_apply_eq hx
   have h₁ := h.coe_length
   have h₂ : (t : ℝ) ≤ γ.length := NNReal.coe_le_coe.2 ht
   rw [h.apply_eq t ht]
@@ -135,23 +133,12 @@ theorem apply_mem_Icc (h : IsOrbitPath φ f γ) {x : X} (hx : x ∈ range γ) :
 /-- A point `x` of the path is its point at the time `f (γ 0) - f x`. -/
 theorem apply_toNNReal_sub (h : IsOrbitPath φ f γ) {x : X} (hx : x ∈ range γ) :
     γ (f γ.source - f x).toNNReal = x := by
-  obtain ⟨t, ht, rfl⟩ := exists_le_length hx
+  obtain ⟨t, ht, rfl⟩ := MoorePath.exists_le_length_apply_eq hx
   rw [h.apply_eq t ht, sub_sub_cancel, Real.toNNReal_coe]
 
 /-- The path passes at most once through each level of `f`. -/
 theorem injOn_range (h : IsOrbitPath φ f γ) : InjOn f (range γ) := fun x hx y hy hxy ↦ by
   rw [← h.apply_toNNReal_sub hx, hxy, h.apply_toNNReal_sub hy]
-
-/-- The range of a concatenation is the union of the ranges. -/
-private theorem range_trans (hγδ : γ.target = δ.source) :
-    range (γ.trans δ hγδ) = range γ ∪ range δ := by
-  refine (range_subset_iff.2 fun t ↦ ?_).antisymm (union_subset (range_subset_iff.2 fun t ↦ ?_)
-    (range_subset_iff.2 fun t ↦ ⟨γ.length + t, MoorePath.trans_apply_length_add ..⟩))
-  · rw [MoorePath.trans_apply]
-    split_ifs
-    exacts [.inl (mem_range_self _), .inr (mem_range_self _)]
-  · exact ⟨min t γ.length, by
-      rw [MoorePath.trans_apply_of_le _ _ _ (min_le_right _ _), γ.apply_min_length]⟩
 
 /-- Paths along orbits can be put end to end. -/
 protected theorem trans (h : IsOrbitPath φ f γ) (h' : IsOrbitPath φ f δ)
@@ -165,7 +152,7 @@ protected theorem trans (h : IsOrbitPath φ f γ) (h' : IsOrbitPath φ f δ)
       rw [MoorePath.trans_apply_length_add, h'.apply_eq s ht, ← hγδ, MoorePath.target_def,
         h.apply_eq _ le_rfl, NNReal.coe_add, sub_sub]
   isInvariant_range t := by
-    rw [range_trans]
+    rw [MoorePath.range_trans]
     exact (h.isInvariant_range t).union_union (h'.isInvariant_range t)
 
 /-- The image of a path along orbits under a map that commutes with the flows and preserves the
@@ -267,7 +254,7 @@ theorem IsBrokenOrbit.exists_isOrbitPath {k : ℕ} {y : Fin (k + 1) → X} {z : 
     refine ⟨γ.trans δ hγδ, hγ.trans hδ hγδ, ?_, ?_, fun j t ↦ ?_⟩
     · rw [MoorePath.source_trans, hs, Fin.castSucc_zero]
     · rw [MoorePath.target_trans, ht', Fin.tail, Fin.succ_last]
-    · rw [IsOrbitPath.range_trans]
+    · rw [MoorePath.range_trans]
       induction j using Fin.cases with
       | zero => exact .inl (hz t)
       | succ j => exact .inr (hz' j t)
@@ -281,42 +268,9 @@ section Equicontinuous
 variable {X : Type*} [UniformSpace X] [CompactSpace X] [T2Space X] {φ : _root_.Flow ℝ X}
   {f : X → ℝ}
 
-omit [T2Space X] in
-/-- Points move little under a flow on a compact space during a short time. -/
-private theorem exists_pos_forall_mem (φ : _root_.Flow ℝ X) {W : Set (X × X)} (hW : W ∈ 𝓤 X) :
-    ∃ τ > 0, ∀ t ∈ Icc (-τ) τ, ∀ x, (x, φ t x) ∈ W := by
-  have h : ∀ᶠ t in 𝓝 (0 : ℝ), ∀ x ∈ (univ : Set X), (x, φ t x) ∈ W := by
-    refine isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦ ?_
-    have hc : Continuous fun z : ℝ × X ↦ (z.2, φ z.1 z.2) :=
-      continuous_snd.prodMk (φ.continuous continuous_fst continuous_snd)
-    refine hc.continuousAt.eventually (?_ : W ∈ 𝓝 (x, φ 0 x))
-    rw [φ.map_zero_apply]
-    exact nhds_le_uniformity x hW
-  obtain ⟨ε, hε, hεW⟩ := Metric.eventually_nhds_iff.1 h
-  refine ⟨ε / 2, half_pos hε, fun t ht x ↦ hεW ?_ x (mem_univ x)⟩
-  rw [dist_zero_right, Real.norm_eq_abs]
-  exact (abs_le.2 ht).trans_lt (half_lt_self hε)
-
 variable (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x) (hf : Continuous f)
 
 include hlt hf
-
-omit [CompactSpace X] [T2Space X] in
-/-- On a compact set without rest points, `f` decreases at a definite rate along the orbits. -/
-private theorem exists_pos_forall_le_sub {K : Set X} (hK : IsCompact K)
-    (hKφ : ∀ x ∈ K, ¬∀ t, φ t x = x) {τ : ℝ} (hτ : 0 < τ) :
-    ∃ m > 0, ∀ x ∈ K, m ≤ f x - f (φ τ x) ∧ m ≤ f (φ (-τ) x) - f x := by
-  have hφ (t : ℝ) : Continuous fun x ↦ f (φ t x) :=
-    hf.comp (φ.continuous continuous_const continuous_id)
-  obtain ⟨m, hm, hmK⟩ := hK.exists_forall_le'
-    (f := fun x ↦ min (f x - f (φ τ x)) (f (φ (-τ) x) - f x)) (a := 0)
-    ((hf.sub (hφ τ)).min ((hφ (-τ)).sub hf)).continuousOn fun x hx ↦ by
-      have hanti := strictAnti_apply_of_not_forall_eq hlt (hKφ x hx)
-      have h₁ := hanti hτ
-      have h₂ := hanti (neg_lt_zero.2 hτ)
-      simp only [φ.map_zero_apply] at h₁ h₂
-      exact lt_min (sub_pos.2 h₁) (sub_pos.2 h₂)
-  exact ⟨m, hm, fun x hx ↦ le_min_iff.1 (hmK x hx)⟩
 
 /-- **Moore paths along orbits are uniformly equicontinuous.** On a compact Hausdorff space, let a
 flow have finitely many rest points and let the continuous function `f` decrease strictly along all
@@ -338,8 +292,12 @@ theorem uniformEquicontinuous_isOrbitPath (hfin : {x | ∀ t, φ t x = x}.Finite
     hWU ⟨x, h₁, hWs.symm _ _ h₂⟩
   -- Away from these neighbourhoods `f` decreases by at least `m` during the time `τ`, in which
   -- points move little.
-  obtain ⟨τ, hτ, hτW⟩ := exists_pos_forall_mem φ hW
-  obtain ⟨m, hm, hmK⟩ := exists_pos_forall_le_sub hlt hf
+  obtain ⟨τ, hτ, hτW⟩ : ∃ τ > 0, ∀ t ∈ Icc (-τ) τ, ∀ x, (x, φ t x) ∈ W := by
+    obtain ⟨ε, hε, hεW⟩ := Metric.eventually_nhds_iff.1 (φ.tendstoUniformly_nhds 0 W hW)
+    refine ⟨ε / 2, half_pos hε, fun t ht x ↦ ?_⟩
+    simpa only [φ.map_zero_apply] using hεW (y := t)
+      (by simpa using (abs_le.2 ht).trans_lt (half_lt_self hε)) x
+  obtain ⟨m, hm, hmK⟩ := exists_pos_forall_le_sub_of_isCompact hlt hf
     (isOpen_iUnion fun x : {x | ∀ t, φ t x = x} ↦ hVo x).isClosed_compl.isCompact
     (fun x hx h ↦ hx (mem_iUnion.2 ⟨⟨x, h⟩, hVx x⟩)) hτ
   filter_upwards [Metric.dist_mem_uniformity hm] with ⟨s, t⟩ hst ⟨γ, hγ⟩
@@ -502,13 +460,6 @@ private theorem exists_isOrbitPath_of_mem_brokenOrbitSpace (w : brokenOrbitSpace
   obtain ⟨-, j, t, hjt⟩ := hw i
   exact hjt ▸ hz j t
 
-omit [T2Space X] [CompactSpace X] hlt hf hsep hfin in
-/-- The point of a record on the level `c i` has value `c i`. -/
-private theorem apply_coe_apply (w : brokenOrbitSpace φ f c p q) (i : c ⁻¹' Ioo (f q) (f p)) :
-    f (w.val i) = c i := by
-  obtain ⟨-, _, _, _, -, -, -, hw⟩ := mem_brokenOrbitSpace.1 w.property
-  exact (hw i).1
-
 /-- **The Moore path of a broken orbit**, parametrized by the values of `f`: the broken orbit from
 `p` to `q` is run through at the speed at which `f` decreases, in the time `f p - f q`. It depends
 continuously on the record of the broken orbit on levels that separate the values of `f` at the rest
@@ -519,7 +470,8 @@ noncomputable def brokenOrbitPath : C(brokenOrbitSpace φ f c p q, MoorePath X) 
     have h w := (exists_isOrbitPath_of_mem_brokenOrbitSpace (c := c) (p := p) (q := q) hlt hf
       w).choose_spec
     continuous_of_isOrbitPath hlt hf hsep hfin (fun w ↦ (h w).1) (fun w ↦ (h w).2.1)
-      (fun w ↦ (h w).2.2.1) continuous_subtypeVal apply_coe_apply fun w ↦ (h w).2.2.2
+      (fun w ↦ (h w).2.2.1) continuous_subtypeVal
+      (fun w ↦ apply_eq_of_mem_brokenOrbitSpace w.property) fun w ↦ (h w).2.2.2
 
 private theorem brokenOrbitPath_spec (w : brokenOrbitSpace φ f c p q) :
     IsOrbitPath φ f (brokenOrbitPath hlt hf hsep hfin w) ∧
@@ -566,7 +518,7 @@ theorem brokenOrbitPath_apply_level (w : brokenOrbitSpace φ f c p q)
     brokenOrbitPath hlt hf hsep hfin w (f p - c i).toNNReal = w.val i := by
   have := (isOrbitPath_brokenOrbitPath hlt hf hsep hfin w).apply_toNNReal_sub
     (coe_apply_mem_range_brokenOrbitPath hlt hf hsep hfin w i)
-  rwa [source_brokenOrbitPath, apply_coe_apply w i] at this
+  rwa [source_brokenOrbitPath, apply_eq_of_mem_brokenOrbitSpace w.property i] at this
 
 /-- **The path of a broken orbit is characterized by its record**: it is the only path along orbits
 from `p` to `q`, parametrized by the values of `f`, through the points of the record. -/
@@ -575,9 +527,11 @@ theorem eq_brokenOrbitPath (w : brokenOrbitSpace φ f c p q) {γ : MoorePath X}
     (hw : ∀ i, w.val i ∈ range γ) : γ = brokenOrbitPath hlt hf hsep hfin w :=
   h.eq_of_forall_level hlt hf hsep hfin (isOrbitPath_brokenOrbitPath hlt hf hsep hfin w) hp hq
     (source_brokenOrbitPath hlt hf hsep hfin w) (target_brokenOrbitPath hlt hf hsep hfin w)
-    (apply_coe_apply w) hw (coe_apply_mem_range_brokenOrbitPath hlt hf hsep hfin w)
+    (apply_eq_of_mem_brokenOrbitSpace w.property) hw
+    (coe_apply_mem_range_brokenOrbitPath hlt hf hsep hfin w)
 
-/-- **The path of a concatenation of broken orbits is the concatenation of their paths.** -/
+/-- **The path of a concatenation of broken orbits is the concatenation of their paths**, if no
+level is equal to the value `f r` at the point `r` where they are concatenated. -/
 theorem brokenOrbitPath_concat (hr : ∀ i, c i ≠ f r) (u : brokenOrbitSpace φ f c p r)
     (v : brokenOrbitSpace φ f c r q) :
     brokenOrbitPath hlt hf hsep hfin (brokenOrbitSpaceConcat hlt hf hr (u, v)) =
@@ -586,7 +540,7 @@ theorem brokenOrbitPath_concat (hr : ∀ i, c i ≠ f r) (u : brokenOrbitSpace �
   refine (eq_brokenOrbitPath hlt hf hsep hfin _
     ((isOrbitPath_brokenOrbitPath hlt hf hsep hfin u).trans
       (isOrbitPath_brokenOrbitPath hlt hf hsep hfin v) _) (by simp) (by simp) fun i ↦ ?_).symm
-  rw [coe_brokenOrbitSpaceConcat_apply, IsOrbitPath.range_trans]
+  rw [coe_brokenOrbitSpaceConcat_apply, MoorePath.range_trans]
   exact concatLevelRecords_induction hr u.val v.val (P := fun _ x ↦ x ∈ range _ ∪ range _)
     (fun i ↦ .inl (coe_apply_mem_range_brokenOrbitPath hlt hf hsep hfin u i))
     (fun i ↦ .inr (coe_apply_mem_range_brokenOrbitPath hlt hf hsep hfin v i)) i
@@ -604,39 +558,45 @@ variable {Y ι κ : Type*} [TopologicalSpace Y] {ψ : _root_.Flow ℝ Y} {g : Y 
   (hlt : ∀ x t, 0 < t → φ t x ≠ x → f (φ t x) < f x) (hf : Continuous f)
   (hsep : ∀ x y, (∀ t, φ t x = x) → (∀ t, φ t y = y) → f x < f y → ∃ i, c i ∈ Ioo (f x) (f y))
   (hfin : {x | ∀ t, φ t x = x}.Finite)
-  (hlt' : ∀ y t, 0 < t → ψ t y ≠ y → g (ψ t y) < g y) (hg : Continuous g)
-  (hsep' : ∀ x y, (∀ t, ψ t x = x) → (∀ t, ψ t y = y) → g x < g y → ∃ k, d k ∈ Ioo (g x) (g y))
-  (hfin' : {y | ∀ t, ψ t y = y}.Finite)
 
-/-- **The path of a broken orbit of an embedded flow is the path of its image.** -/
+/-- **The path of a broken orbit of an embedded flow is the path of its image.** The hypotheses on
+the embedded flow follow from those on the larger one. -/
 theorem map_brokenOrbitPath (w : brokenOrbitSpace ψ g d p q) :
-    (brokenOrbitPath hlt' hg hsep' hfin' w).map ⟨e, h.isEmbedding.continuous⟩ =
+    (brokenOrbitPath (h.apply_flow_lt hlt) (h.continuous_of_continuous hf)
+        (h.exists_level_mem_Ioo hsep) (h.finite_setOf_forall_flow_eq hfin) w).map
+          ⟨e, h.isEmbedding.continuous⟩ =
       brokenOrbitPath hlt hf hsep hfin (h.brokenOrbitSpaceHomeomorph p q w) := by
   refine eq_brokenOrbitPath hlt hf hsep hfin _
-    ((isOrbitPath_brokenOrbitPath hlt' hg hsep' hfin' w).map (a := a) h.map_flow h.apply_eq)
+    ((isOrbitPath_brokenOrbitPath _ _ _ _ w).map (a := a) h.map_flow h.apply_eq)
     (by simp) (by simp) fun ⟨i, hi⟩ ↦ ?_
   obtain ⟨k, rfl⟩ := h.mem_range_of_level_mem_Ioo hi
   rw [coe_brokenOrbitSpaceHomeomorph_apply]
-  obtain ⟨t, ht⟩ := coe_apply_mem_range_brokenOrbitPath hlt' hg hsep' hfin' w
-    ⟨k, by simpa [h.level_eq, h.apply_eq] using hi⟩
+  obtain ⟨t, ht⟩ := coe_apply_mem_range_brokenOrbitPath (h.apply_flow_lt hlt)
+    (h.continuous_of_continuous hf) (h.exists_level_mem_Ioo hsep)
+    (h.finite_setOf_forall_flow_eq hfin) w ⟨k, by simpa [h.level_eq, h.apply_eq] using hi⟩
   exact ⟨t, by rw [MoorePath.map_apply, ht, ContinuousMap.coe_mk]⟩
 
 /-- **The path of a concatenation with a broken orbit of the embedded flow in front** is the
-concatenation of the image of its path with the path of the second broken orbit. -/
+concatenation of the image of the path of this broken orbit with the path of the second one, if no
+level is equal to `f (e r)`. -/
 theorem brokenOrbitPath_concatLeft (hr : ∀ i, c i ≠ f (e r)) {x : X}
     (u : brokenOrbitSpace ψ g d p r) (v : brokenOrbitSpace φ f c (e r) x) :
     brokenOrbitPath hlt hf hsep hfin (h.concatLeft hlt hf hr p x (u, v)) =
-      ((brokenOrbitPath hlt' hg hsep' hfin' u).map ⟨e, h.isEmbedding.continuous⟩).trans
-        (brokenOrbitPath hlt hf hsep hfin v) (by simp) := by
+      ((brokenOrbitPath (h.apply_flow_lt hlt) (h.continuous_of_continuous hf)
+        (h.exists_level_mem_Ioo hsep) (h.finite_setOf_forall_flow_eq hfin) u).map
+          ⟨e, h.isEmbedding.continuous⟩).trans (brokenOrbitPath hlt hf hsep hfin v) (by simp) := by
   simp only [h.map_brokenOrbitPath hlt hf hsep hfin, concatLeft_apply, brokenOrbitPath_concat]
 
 /-- **The path of a concatenation with a broken orbit of the embedded flow at the end** is the
-concatenation of the path of the first broken orbit with the image of its path. -/
+concatenation of the path of the first broken orbit with the image of the path of the broken orbit
+of the embedded flow, if no level is equal to `f (e r)`. -/
 theorem brokenOrbitPath_concatRight (hr : ∀ i, c i ≠ f (e r)) {x : X}
     (u : brokenOrbitSpace φ f c x (e r)) (v : brokenOrbitSpace ψ g d r q) :
     brokenOrbitPath hlt hf hsep hfin (h.concatRight hlt hf hr x q (u, v)) =
       (brokenOrbitPath hlt hf hsep hfin u).trans
-        ((brokenOrbitPath hlt' hg hsep' hfin' v).map ⟨e, h.isEmbedding.continuous⟩)
+        ((brokenOrbitPath (h.apply_flow_lt hlt) (h.continuous_of_continuous hf)
+          (h.exists_level_mem_Ioo hsep) (h.finite_setOf_forall_flow_eq hfin) v).map
+            ⟨e, h.isEmbedding.continuous⟩)
         (by simp) := by
   simp only [h.map_brokenOrbitPath hlt hf hsep hfin, concatRight_apply, brokenOrbitPath_concat]
 

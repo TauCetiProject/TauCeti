@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.MooreEvaluation
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Path
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Compactification
-public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.CylinderSpace
 import TauCeti.Order.Interval.Set.Infinite
 
@@ -24,13 +23,14 @@ flow on the Floer cylinders, whose rest points are the one-periodic orbits. This
 into loops, and constructs the twisting cocycle of a twisting chain system on them.
 
 A broken trajectory from `x` to `y`, parametrized by the action, is a Moore path of Floer cylinders
-(`Flow.brokenOrbitPath`). Restricting each cylinder `u` to its loop `u(0, ·)` gives a Moore path in
-the free loop space `C(AddCircle 1, M)` from the loop of `x` to the loop of `y`, of length the
-difference of the actions. To obtain loops, map it by a map `θ` from the free loop space to a space
-`Y` that sends the loops of all the orbits to one point `y₀`, such as the collapse of a tree through
-the orbits. The evaluations into the Moore loops of `Y` are multiplicative along the composition
-maps of the moduli spaces. So the push-forwards of the chains of a twisting chain system on the
-moduli spaces form a twisting cocycle over the cubical chains of the Moore loop space.
+(`Flow.brokenOrbitPath`). Restricting each cylinder `u` to its loop `u(0, ·)`
+(`TauCeti.SmoothTwoForm.floerCylinderLoop`) gives a Moore path in the free loop space
+`C(AddCircle 1, M)` from the loop of `x` to the loop of `y`, of length the difference of the
+actions. To obtain loops, map it by a map `θ` from the free loop space to a space `Y` that sends the
+loops of all the orbits to one point `y₀`, such as the collapse of a tree through the orbits. The
+evaluations into the Moore loops of `Y` are multiplicative along the composition maps of the moduli
+spaces. So the push-forwards of the chains of a twisting chain system on the moduli spaces form a
+twisting cocycle over the cubical chains of the Moore loop space.
 
 The levels of the action on which the broken trajectories are recorded only have to avoid and to
 separate the actions of the orbits in `Q`, so there is a finite set of levels to which all of this
@@ -43,7 +43,6 @@ spaces is not proved here.
 
 ## Main definitions
 
-* `TauCeti.SmoothTwoForm.floerCylinderLoop`: the loop `u(0, ·)` of a Floer cylinder `u`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.IsSeparatedFloerData`: the assumptions on the data, the
   compact set and the levels.
 
@@ -86,23 +85,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Q : Set M} {ι : Type*} {c : ι → ℝ}
-
-/-! ### The loop of a Floer cylinder -/
-
-/-- **The loop `u(0, ·)` of a Floer cylinder `u`**, as a continuous map to the free loop space. -/
-noncomputable def floerCylinderLoop (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
-    (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M) :
-    C(floerCylinderSpace ω H J Q, C(AddCircle (1 : ℝ), M)) :=
-  AddCircle.liftCurry (fun z ↦ z.1.val (0, z.2))
-    (continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
-      (continuous_const.prodMk continuous_snd)))
-    fun u ↦ (mem_floerCylinderSpace.1 u.property).1.apply_add_one 0
-
-/-- The loop of the cylinder `u` is `t ↦ u(0, t)`. -/
-@[simp]
-theorem floerCylinderLoop_apply_coe (u : floerCylinderSpace ω H J Q) (t : ℝ) :
-    floerCylinderLoop ω H J Q u t = u.val (0, t) :=
-  AddCircle.liftCurry_apply_coe ..
 
 /-! ### The data -/
 
@@ -285,6 +267,7 @@ theorem length_brokenCylinderPath (w : floerBrokenCylinderSpace ω α H J Q c p 
 
 /-- The path of a broken trajectory passes through the loop of its record on the level `c i` at the
 time `A_H(p) - c i`. -/
+@[simp]
 theorem brokenCylinderPath_apply_level (w : floerBrokenCylinderSpace ω α H J Q c p q)
     (i : c ⁻¹' Ioo (exactLoopAction α.val H fun t ↦ q.val (0, t))
       (exactLoopAction α.val H fun t ↦ p.val (0, t))) :
@@ -315,7 +298,7 @@ variable {Y : Type*} [TopologicalSpace Y] {θ : C(C(AddCircle (1 : ℝ), M), Y)}
 
 /-- **The evaluation of the compactified moduli spaces into Moore loops**: the Moore path of loops
 of a broken trajectory, mapped by `θ`, which sends the loops of all the orbits to `y₀`. -/
-noncomputable def brokenCylinderEvaluation
+@[expose] noncomputable def brokenCylinderEvaluation
     (x y : {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u}) :
     C(floerBrokenCylinderSpace ω α H J Q c x.val y.val, MooreLoopSpace Y y₀) :=
   mooreLoopEvaluation (e := fun x y ↦ h.brokenCylinderPath x.val y.val)
@@ -346,22 +329,28 @@ variable {R : Type*} [CommRing R]
 
 /-- **The Barraud–Cornea cocycle** of a twisting chain system `S` on the compactified moduli spaces
 of Floer trajectories with values in `Q`, graded by `ind`: the push-forwards of its chains along the
-evaluations into the Moore loops at `y₀`. -/
-noncomputable def barraudCorneaCocycle (S : TwistingChainSystem ind h.brokenCylinderComp R) :
+evaluations into the Moore loops at `y₀`. It is the cocycle
+`TauCeti.TwistingChainSystem.mooreTwistingCocycle` of the evaluations into Moore paths. -/
+@[expose] noncomputable def barraudCorneaCocycle
+    (S : TwistingChainSystem ind h.brokenCylinderComp R) :
     TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
       (cubicalChainDifferential (MooreLoopSpace Y y₀) R)
       {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u} ind :=
-  S.twistingCocycle (h.brokenCylinderEvaluation hθ)
-    (h.brokenCylinderEvaluation_brokenCylinderComp hθ)
+  S.mooreTwistingCocycle (e := fun x y ↦ h.brokenCylinderPath x.val y.val)
+    (c := fun x ↦ floerCylinderLoop ω H J Q x.val) (fun _ _ ↦ h.source_brokenCylinderPath)
+    (fun _ _ ↦ h.target_brokenCylinderPath) hθ h.brokenCylinderPath_brokenCylinderComp
 
-/-- The Barraud–Cornea cocycle is the twisting cocycle of push-forwards along the evaluations into
-Moore loops. -/
-theorem barraudCorneaCocycle_eq_twistingCocycle
+/-- The Barraud–Cornea cocycle is the cocycle `TauCeti.TwistingChainSystem.mooreTwistingCocycle` of
+the evaluations into Moore paths, through which it reaches the general API, such as naturality in
+the target of `θ` (`TauCeti.TwistingChainSystem.map_loopChainMap_mooreTwistingCocycle`). -/
+theorem barraudCorneaCocycle_eq_mooreTwistingCocycle
     (S : TwistingChainSystem ind h.brokenCylinderComp R) :
-    h.barraudCorneaCocycle hθ S = S.twistingCocycle (h.brokenCylinderEvaluation hθ)
-      (h.brokenCylinderEvaluation_brokenCylinderComp hθ) :=
-  (rfl)
+    h.barraudCorneaCocycle hθ S =
+      S.mooreTwistingCocycle (e := fun x y ↦ h.brokenCylinderPath x.val y.val)
+        (c := fun x ↦ floerCylinderLoop ω H J Q x.val) (fun _ _ ↦ h.source_brokenCylinderPath)
+        (fun _ _ ↦ h.target_brokenCylinderPath) hθ h.brokenCylinderPath_brokenCylinderComp :=
+  rfl
 
 /-- The entry of the Barraud–Cornea cocycle at `(x, y)` is the push-forward of the chain of the
 compactified moduli space from `x` to `y`. -/
@@ -370,7 +359,7 @@ theorem barraudCorneaCocycle_m (S : TwistingChainSystem ind h.brokenCylinderComp
     (x y : {u : floerCylinderSpace ω H J Q | ∀ s, floerCylinderFlow ω H J Q s u = u}) :
     (h.barraudCorneaCocycle hθ S).m x y =
       cubicalChainSumMap R (h.brokenCylinderEvaluation hθ x y) (S.chain x y) :=
-  S.twistingCocycle_m ..
+  S.mooreTwistingCocycle_m ..
 
 /-- **The Barraud–Cornea cocycle decreases the action**: its entry from `x` to `y` vanishes when the
 action of `x` is at most that of `y`, since there are no broken trajectories from `x` to `y`. -/

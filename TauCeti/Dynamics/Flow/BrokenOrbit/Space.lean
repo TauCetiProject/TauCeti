@@ -149,6 +149,12 @@ theorem mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X} :
           ∀ i, f (w i) = c i ∧ ∃ j t, φ t (z j) = w i :=
   mem_brokenRecords
 
+/-- The point of a record of a broken orbit on the level `c i` has value `c i`. -/
+theorem apply_eq_of_mem_brokenOrbitSpace {w : c ⁻¹' Ioo (f q) (f p) → X}
+    (hw : w ∈ brokenOrbitSpace φ f c p q) (i : c ⁻¹' Ioo (f q) (f p)) : f (w i) = c i := by
+  obtain ⟨-, _, _, _, -, -, -, hw⟩ := mem_brokenOrbitSpace.1 hw
+  exact (hw i).1
+
 /-- Membership in the boundary of the space of broken orbits. -/
 @[simp]
 theorem mem_brokenOrbitSpaceBoundary {w : brokenOrbitSpace φ f c p q} :

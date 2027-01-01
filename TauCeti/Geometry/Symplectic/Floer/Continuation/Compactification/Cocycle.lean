@@ -29,8 +29,9 @@ coefficients in any DG local system.
 A point of `N(p, q)` is a broken orbit of the translation flow on the space of shifted cylinders
 `(σ, u)`, along which the tilted action `A(σ, u) - m tanh σ` decreases. Parametrized by the tilted
 action it is a Moore path of shifted cylinders (`Flow.brokenOrbitPath`). Restricting each pair
-`(σ, u)` to the loop `u(0, ·)` gives a Moore path in the free loop space from the loop of `p` to the
-loop of `q`. Its length is the difference of the actions of `p` and `q` plus `2m`.
+`(σ, u)` to the loop `u(0, ·)` (`TauCeti.SmoothTwoForm.shiftedCylinderLoop`) gives a Moore path in
+the free loop space from the loop of `p` to the loop of `q`. Its length is the difference of the
+actions of `p` and `q` plus `2m`.
 
 A Floer cylinder `u` of an end has the same loop as its shifted cylinder `(∓∞, u)`, and the tilted
 action over an end is the action of the end up to a constant. So the path of a broken continuation
@@ -44,8 +45,6 @@ The continuation chain system is an input: fundamental chains of the spaces `N(p
 constructed here, and no transversality is assumed.
 
 ## Main definitions
-
-* `TauCeti.SmoothTwoForm.shiftedCylinderLoop`: the loop `u(0, ·)` of a shifted cylinder `(σ, u)`.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsTiltedFloerHomotopy`:
 
@@ -90,34 +89,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {H₀ H₁ : ℝ → M → ℝ} {J₀ J₁ : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {ι₀ ι₁ : Type*} {c₀ : ι₀ → ℝ} {c₁ : ι₁ → ℝ} {m : ℝ}
 
-/-! ### The loop of a shifted cylinder -/
-
-/-- **The loop `u(0, ·)` of a shifted cylinder `(σ, u)`**, as a continuous map to the free loop
-space. -/
-noncomputable def shiftedCylinderLoop (ω : SmoothTwoForm I M) (r : ℝ≥0) (G : ℝ × ℝ → M → ℝ)
-    (J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M) :
-    C(shiftedCylinderSpace ω r G J Q, C(AddCircle (1 : ℝ), M)) :=
-  AddCircle.liftCurry (fun z ↦ z.1.val.2 (0, z.2))
-    (continuous_eval.comp ((continuous_snd.comp (continuous_subtypeVal.comp continuous_fst)).prodMk
-      (continuous_const.prodMk continuous_snd)))
-    fun x ↦ (isShiftedFloerCylinder_val x).apply_add_one 0
-
-/-- The loop of the shifted cylinder `(σ, u)` is `t ↦ u(0, t)`. -/
-@[simp]
-theorem shiftedCylinderLoop_apply_coe (x : shiftedCylinderSpace ω r G J Q) (t : ℝ) :
-    shiftedCylinderLoop ω r G J Q x t = x.val.2 (0, t) :=
-  AddCircle.liftCurry_apply_coe ..
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {hω : ω.IsNondegenerate}
-
-/-- **The loop of a Floer cylinder of an end** is the loop of its shifted cylinder. -/
-@[simp]
-theorem IsNondegenerate.IsFloerHomotopy.shiftedCylinderLoop_endCylinder
-    (h : hω.IsFloerHomotopy r G J) {σ : EReal} {H' : ℝ → M → ℝ}
-    {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hE : IsFloerEnd r G J σ H' J') (u : floerCylinderSpace ω H' J' Q) :
-    shiftedCylinderLoop ω r G J Q (h.endCylinder hE u) = floerCylinderLoop ω H' J' Q u :=
-  TauCeti.AddCircle.continuousMap_ext_coe fun t ↦ by simp
 
 namespace IsNondegenerate.IsTiltedFloerHomotopy
 
@@ -196,6 +168,49 @@ theorem length_brokenContinuationPath (w : h.brokenContinuationSpace p q) :
   congr 1
   ring
 
+/-- The path of a broken continuation cylinder passes through the loop of its record on the level
+`i` of the tilted action at the time `A_{H₀}(p) + m` minus this level, where `A_{H₀}(p) + m` is the
+tilted action of `p`. -/
+@[simp]
+theorem brokenContinuationPath_apply_level (w : h.brokenContinuationSpace p q)
+    (i : tiltedLevels c₀ c₁ m ⁻¹' Ioo (tiltedAction α r G m (h.endCylinder h.right q).val)
+      (tiltedAction α r G m (h.endCylinder h.left p).val)) :
+    h.brokenContinuationPath h₀ h₁ p q w
+        ((exactLoopAction α.val H₀ fun t ↦ p.val (0, t)) + m - tiltedLevels c₀ c₁ m i).toNNReal =
+      shiftedCylinderLoop ω r G J Q (w.val i) := by
+  have := h.compactSpace_shiftedCylinderSpace h.mextDeriv_eq h.isCompact
+  have hp : tiltedAction α r G m (h.endCylinder h.left p).val =
+      (exactLoopAction α.val H₀ fun t ↦ p.val (0, t)) + m := by
+    rw [h.tiltedAction_endCylinder, EReal.tanh_bot]
+    ring
+  rw [h.brokenContinuationPath_apply, MoorePath.map_apply, ← hp]
+  exact congrArg _ (Flow.brokenOrbitPath_apply_level (φ := shiftedCylinderFlow ω r G J Q)
+    (f := fun x ↦ tiltedAction α r G m x.val) _ _ _ _ _ i)
+
+omit [T2Space M] in
+/-- Viewing the Floer cylinders of an end as shifted cylinders does not change their loops. -/
+private theorem shiftedCylinderLoop_comp_endCylinder {σ : EReal} {H' : ℝ → M → ℝ}
+    {J' : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hE : IsFloerEnd r G J σ H' J') (hc : Continuous (h.endCylinder (Q := Q) hE)) :
+    (shiftedCylinderLoop ω r G J Q).comp ⟨h.endCylinder hE, hc⟩ = floerCylinderLoop ω H' J' Q :=
+  ContinuousMap.ext (h.shiftedCylinderLoop_endCylinder hE)
+
+/-- The path of a broken continuation cylinder is the path, restricted to loops, of every broken
+orbit of the flow of shifted cylinders with the same record. -/
+private theorem brokenContinuationPath_eq_map [CompactSpace (shiftedCylinderSpace ω r G J Q)]
+    {w : h.brokenContinuationSpace p q}
+    {w' : Flow.brokenOrbitSpace (shiftedCylinderFlow ω r G J Q)
+      (fun x ↦ tiltedAction α r G m x.val) (tiltedLevels c₀ c₁ m) (h.endCylinder h.left p)
+      (h.endCylinder h.right q)} (hw : w.val = w'.val) :
+    h.brokenContinuationPath h₀ h₁ p q w =
+      (Flow.brokenOrbitPath h.tiltedAction_lt
+        (h.continuous_tiltedAction h.mextDeriv_eq h.isCompact m)
+        (h.exists_tiltedLevels_mem_Ioo h₀.exists_level_mem_Ioo h₁.exists_level_mem_Ioo)
+        (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right h₀.finite h₁.finite) w').map
+          (shiftedCylinderLoop ω r G J Q) := by
+  obtain rfl : ⟨w.val, h.coe_mem_brokenOrbitSpace w⟩ = w' := Subtype.ext hw
+  exact h.brokenContinuationPath_apply h₀ h₁ w
+
 /-- **The path of a composite breaking over `-∞`** is the concatenation of the path of the broken
 Floer trajectory of `(H₀, J₀)` and the path of the broken continuation cylinder. -/
 theorem brokenContinuationPath_brokenContinuationSpaceSourceComp
@@ -210,24 +225,14 @@ theorem brokenContinuationPath_brokenContinuationSpaceSourceComp
   have he := h.isBrokenOrbitEmbedding_left
   have hcont := h.continuous_tiltedAction h.mextDeriv_eq h.isCompact m
   have hz := h.tiltedLevels_ne _ (he.forall_flow_apply_eq_iff.2 z.property)
-  have hloop : (shiftedCylinderLoop ω r G J Q).comp ⟨_, he.isEmbedding.continuous⟩ =
-      floerCylinderLoop ω H₀ J₀ Q :=
-    ContinuousMap.ext fun _ ↦ h.shiftedCylinderLoop_endCylinder h.left _
-  have key := congrArg (MoorePath.map (shiftedCylinderLoop ω r G J Q)) <|
-    he.brokenOrbitPath_concatLeft h.tiltedAction_lt hcont
-      (h.exists_tiltedLevels_mem_Ioo h₀.exists_level_mem_Ioo h₁.exists_level_mem_Ioo)
-      (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right h₀.finite h₁.finite)
-      h₀.exactLoopAction_floerCylinderFlow_lt h₀.continuous_exactLoopAction
-      h₀.exists_level_mem_Ioo_of_forall_eq h₀.finite_setOf_forall_floerCylinderFlow_eq hz
-      u ⟨v.val, h.coe_mem_brokenOrbitSpace v⟩
-  simp only [MoorePath.map_trans, MoorePath.map_map, hloop] at key
-  simp only [h.brokenContinuationPath_apply, h₀.brokenCylinderPath_apply]
-  refine .trans ?_ key
-  -- Both records are the concatenation of the records of `u` and `v`.
-  congr 2
-  refine Subtype.ext ?_
-  rw [he.concatLeft_apply, Flow.coe_brokenOrbitSpaceConcat_apply]
-  exact h.coe_brokenContinuationSpaceSourceComp_apply z (u, v)
+  refine (h.brokenContinuationPath_eq_map h₀ h₁ (w' := he.concatLeft h.tiltedAction_lt hcont hz
+    p (h.endCylinder h.right q) (u, ⟨v.val, h.coe_mem_brokenOrbitSpace v⟩)) ?_).trans ?_
+  · -- Both records are the concatenation of the records of `u` and `v`.
+    rw [he.concatLeft_apply, Flow.coe_brokenOrbitSpaceConcat_apply]
+    exact h.coe_brokenContinuationSpaceSourceComp_apply z (u, v)
+  · simp only [he.brokenOrbitPath_concatLeft, MoorePath.map_trans, MoorePath.map_map,
+      h.shiftedCylinderLoop_comp_endCylinder, h.brokenContinuationPath_apply,
+      h₀.brokenCylinderPath_apply]
 
 /-- **The path of a composite breaking over `+∞`** is the concatenation of the path of the broken
 continuation cylinder and the path of the broken Floer trajectory of `(H₁, J₁)`. -/
@@ -243,24 +248,14 @@ theorem brokenContinuationPath_brokenContinuationSpaceTargetComp
   have he := h.isBrokenOrbitEmbedding_right
   have hcont := h.continuous_tiltedAction h.mextDeriv_eq h.isCompact m
   have hz := h.tiltedLevels_ne _ (he.forall_flow_apply_eq_iff.2 z.property)
-  have hloop : (shiftedCylinderLoop ω r G J Q).comp ⟨_, he.isEmbedding.continuous⟩ =
-      floerCylinderLoop ω H₁ J₁ Q :=
-    ContinuousMap.ext fun _ ↦ h.shiftedCylinderLoop_endCylinder h.right _
-  have key := congrArg (MoorePath.map (shiftedCylinderLoop ω r G J Q)) <|
-    he.brokenOrbitPath_concatRight h.tiltedAction_lt hcont
-      (h.exists_tiltedLevels_mem_Ioo h₀.exists_level_mem_Ioo h₁.exists_level_mem_Ioo)
-      (h.finite_setOf_forall_shiftedCylinderFlow_eq h.left h.right h₀.finite h₁.finite)
-      h₁.exactLoopAction_floerCylinderFlow_lt h₁.continuous_exactLoopAction
-      h₁.exists_level_mem_Ioo_of_forall_eq h₁.finite_setOf_forall_floerCylinderFlow_eq hz
-      ⟨u.val, h.coe_mem_brokenOrbitSpace u⟩ v
-  simp only [MoorePath.map_trans, MoorePath.map_map, hloop] at key
-  simp only [h.brokenContinuationPath_apply, h₁.brokenCylinderPath_apply]
-  refine .trans ?_ key
-  -- Both records are the concatenation of the records of `u` and `v`.
-  congr 2
-  refine Subtype.ext ?_
-  rw [he.concatRight_apply, Flow.coe_brokenOrbitSpaceConcat_apply]
-  exact h.coe_brokenContinuationSpaceTargetComp_apply z (u, v)
+  refine (h.brokenContinuationPath_eq_map h₀ h₁ (w' := he.concatRight h.tiltedAction_lt hcont hz
+    (h.endCylinder h.left p) q (⟨u.val, h.coe_mem_brokenOrbitSpace u⟩, v)) ?_).trans ?_
+  · -- Both records are the concatenation of the records of `u` and `v`.
+    rw [he.concatRight_apply, Flow.coe_brokenOrbitSpaceConcat_apply]
+    exact h.coe_brokenContinuationSpaceTargetComp_apply z (u, v)
+  · simp only [he.brokenOrbitPath_concatRight, MoorePath.map_trans, MoorePath.map_map,
+      h.shiftedCylinderLoop_comp_endCylinder, h.brokenContinuationPath_apply,
+      h₁.brokenCylinderPath_apply]
 
 end Path
 
@@ -278,12 +273,12 @@ the orbits of both ends to `y₀`. -/
 noncomputable def brokenContinuationEvaluation
     (x : {u : floerCylinderSpace ω H₀ J₀ Q | ∀ s, floerCylinderFlow ω H₀ J₀ Q s u = u})
     (y : {u : floerCylinderSpace ω H₁ J₁ Q | ∀ s, floerCylinderFlow ω H₁ J₁ Q s u = u}) :
-    C(h.brokenContinuationSpace x.val y.val, MooreLoopSpace Y y₀) where
-  toFun w := ⟨(h.brokenContinuationPath h₀ h₁ x.val y.val w).map θ,
-    by rw [MoorePath.source_map, source_brokenContinuationPath, hθ₀],
-    by rw [MoorePath.target_map, target_brokenContinuationPath, hθ₁]⟩
-  continuous_toFun := MooreLoopSpace.isEmbedding_toMoorePath.continuous_iff.2 <|
-    (MoorePath.continuous_map θ).comp (h.brokenContinuationPath h₀ h₁ x.val y.val).continuous
+    C(h.brokenContinuationSpace x.val y.val, MooreLoopSpace Y y₀) :=
+  mooreLoopEvaluationBetween (e := fun x y ↦ h.brokenContinuationPath h₀ h₁ x.val y.val)
+    (c := fun x ↦ floerCylinderLoop ω H₀ J₀ Q x.val)
+    (c' := fun y ↦ floerCylinderLoop ω H₁ J₁ Q y.val)
+    (fun _ _ ↦ h.source_brokenContinuationPath h₀ h₁)
+    (fun _ _ ↦ h.target_brokenContinuationPath h₀ h₁) hθ₀ hθ₁ x y
 
 /-- The Moore loop of a broken continuation cylinder is its Moore path of loops, mapped by `θ`. -/
 @[simp]
@@ -293,10 +288,9 @@ theorem toMoorePath_brokenContinuationEvaluation
     (w : h.brokenContinuationSpace x.val y.val) :
     (h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x y w).toMoorePath =
       (h.brokenContinuationPath h₀ h₁ x.val y.val w).map θ :=
-  (rfl)
+  toMoorePath_mooreLoopEvaluationBetween ..
 
-/-- **The evaluation into Moore loops is multiplicative when breaking over `-∞`.** This is the
-hypothesis `hκ` of `TauCeti.ContinuationChainSystem.continuationCocycle`. -/
+/-- **The evaluation into Moore loops is multiplicative when breaking over `-∞`.** -/
 theorem brokenContinuationEvaluation_brokenContinuationSpaceSourceComp
     (x z : {u : floerCylinderSpace ω H₀ J₀ Q | ∀ s, floerCylinderFlow ω H₀ J₀ Q s u = u})
     (y : {u : floerCylinderSpace ω H₁ J₁ Q | ∀ s, floerCylinderFlow ω H₁ J₁ Q s u = u})
@@ -305,13 +299,10 @@ theorem brokenContinuationEvaluation_brokenContinuationSpaceSourceComp
     h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x y
         (h.brokenContinuationSpaceSourceComp x.val z y.val (u, v)) =
       h₀.brokenCylinderEvaluation hθ₀ x z u * h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ z y v :=
-  MooreLoopSpace.ext <| by
-    simp only [MooreLoopSpace.toMoorePath_mul, toMoorePath_brokenContinuationEvaluation,
-      IsSeparatedFloerData.toMoorePath_brokenCylinderEvaluation,
-      brokenContinuationPath_brokenContinuationSpaceSourceComp, MoorePath.map_trans]
+  mooreLoopEvaluationBetween_mul _ _ _ _ _ _ hθ₀ hθ₀ hθ₁
+    (h.brokenContinuationPath_brokenContinuationSpaceSourceComp h₀ h₁ z u v)
 
-/-- **The evaluation into Moore loops is multiplicative when breaking over `+∞`.** This is the
-hypothesis `hκ'` of `TauCeti.ContinuationChainSystem.continuationCocycle`. -/
+/-- **The evaluation into Moore loops is multiplicative when breaking over `+∞`.** -/
 theorem brokenContinuationEvaluation_brokenContinuationSpaceTargetComp
     (x : {u : floerCylinderSpace ω H₀ J₀ Q | ∀ s, floerCylinderFlow ω H₀ J₀ Q s u = u})
     (z y : {u : floerCylinderSpace ω H₁ J₁ Q | ∀ s, floerCylinderFlow ω H₁ J₁ Q s u = u})
@@ -320,10 +311,8 @@ theorem brokenContinuationEvaluation_brokenContinuationSpaceTargetComp
     h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x y
         (h.brokenContinuationSpaceTargetComp x.val z y.val (u, v)) =
       h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x z u * h₁.brokenCylinderEvaluation hθ₁ z y v :=
-  MooreLoopSpace.ext <| by
-    simp only [MooreLoopSpace.toMoorePath_mul, toMoorePath_brokenContinuationEvaluation,
-      IsSeparatedFloerData.toMoorePath_brokenCylinderEvaluation,
-      brokenContinuationPath_brokenContinuationSpaceTargetComp, MoorePath.map_trans]
+  mooreLoopEvaluationBetween_mul _ _ _ _ _ _ hθ₀ hθ₁ hθ₁
+    (h.brokenContinuationPath_brokenContinuationSpaceTargetComp h₀ h₁ z u v)
 
 /-! ### The continuation cocycle -/
 
@@ -348,16 +337,20 @@ noncomputable def continuationCocycle
       (fun x z y ↦ h.brokenContinuationSpaceSourceComp x.val z y.val)
       (fun x z y ↦ h.brokenContinuationSpaceTargetComp x.val z y.val) S₀ S₁) :
     ContinuationCocycle (h₀.barraudCorneaCocycle hθ₀ S₀) (h₁.barraudCorneaCocycle hθ₁ S₁) :=
-  let ν := T.continuationCocycle (h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁)
-    (h₀.brokenCylinderEvaluation_brokenCylinderComp hθ₀)
-    (h₁.brokenCylinderEvaluation_brokenCylinderComp hθ₁)
-    (h.brokenContinuationEvaluation_brokenContinuationSpaceSourceComp h₀ h₁ hθ₀ hθ₁)
-    (h.brokenContinuationEvaluation_brokenContinuationSpaceTargetComp h₀ h₁ hθ₀ hθ₁)
-  { ν := ν.ν
-    mem_graded := ν.mem_graded
-    continuation := fun x y ↦ by
-      simpa only [IsSeparatedFloerData.barraudCorneaCocycle_eq_twistingCocycle] using
-        ν.continuation x y }
+  -- The type ascription postpones the comparison with the Barraud–Cornea cocycles of both ends
+  -- until all the arguments are known.
+  (T.mooreContinuationCocycle (e := fun x y ↦ h₀.brokenCylinderPath x.val y.val)
+    (e' := fun x y ↦ h₁.brokenCylinderPath x.val y.val)
+    (p := fun x y ↦ h.brokenContinuationPath h₀ h₁ x.val y.val)
+    (c := fun x ↦ floerCylinderLoop ω H₀ J₀ Q x.val)
+    (c' := fun y ↦ floerCylinderLoop ω H₁ J₁ Q y.val)
+    (fun _ _ ↦ h₀.source_brokenCylinderPath) (fun _ _ ↦ h₀.target_brokenCylinderPath) hθ₀
+    (fun _ _ ↦ h₁.source_brokenCylinderPath) (fun _ _ ↦ h₁.target_brokenCylinderPath)
+    (fun _ _ ↦ h.source_brokenContinuationPath h₀ h₁)
+    (fun _ _ ↦ h.target_brokenContinuationPath h₀ h₁) hθ₁
+    h₀.brokenCylinderPath_brokenCylinderComp h₁.brokenCylinderPath_brokenCylinderComp
+    (fun _ z _ ↦ h.brokenContinuationPath_brokenContinuationSpaceSourceComp h₀ h₁ z)
+    fun _ z _ ↦ h.brokenContinuationPath_brokenContinuationSpaceTargetComp h₀ h₁ z :)
 
 /-- The entries of the continuation cocycle are the push-forwards of the chains of the continuation
 chain system along the evaluations into Moore loops. -/
@@ -370,7 +363,7 @@ theorem continuationCocycle_ν
     (y : {u : floerCylinderSpace ω H₁ J₁ Q | ∀ s, floerCylinderFlow ω H₁ J₁ Q s u = u}) :
     (h.continuationCocycle h₀ h₁ hθ₀ hθ₁ T).ν x y =
       cubicalChainSumMap R (h.brokenContinuationEvaluation h₀ h₁ hθ₀ hθ₁ x y) (T.chain x y) :=
-  ContinuationChainSystem.continuationCocycle_ν ..
+  T.mooreContinuationCocycle_ν ..
 
 end IsNondegenerate.IsTiltedFloerHomotopy
 
