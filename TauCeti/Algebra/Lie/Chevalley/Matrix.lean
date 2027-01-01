@@ -82,9 +82,11 @@ theorem map_baseChange_cartan {f : A₀ →ₗ⁅K⁆ Matrix n n K}
   induction t with
   | add x y hx hy => simp only [map_add, hx, hy, Matrix.diagonal_add]
   | tmul x y =>
-    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul x, map_smul, hf]
-    ext a a'
-    by_cases h : a = a' <;> simp [h, Matrix.diagonal, mul_comm]
+    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul x, map_smul, hf,
+      ← Matrix.diagonal_smul]
+    congr 1
+    ext a
+    simp [mul_comm]
 
 section IsDomain
 
@@ -216,11 +218,9 @@ theorem reflection_eq_of_weylUnit_apply_ne_zero {f : A₀ →ₗ⁅K⁆ Matrix n
     (by rw [← LieHom.map_lie, tmul_cartan_lie_tmul_root, map_smul])
     (by rw [← LieHom.map_lie, tmul_cartan_lie_tmul_root_reflectionPerm, map_neg, map_smul])
   rw [Units.mul_inv_eq_iff_eq_mul, hf, hf, ← Matrix.diagonal_smul, Matrix.diagonal_sub] at h'
-  have h2 := congrFun (congrFun h' a) a'
-  rw [Matrix.mul_diagonal, Matrix.diagonal_mul, mul_comm] at h2
-  have h3 := mul_right_cancel₀ h h2
+  have h3 := not_imp_comm.mp (apply_eq_zero_of_mul_diagonal_eq_diagonal_mul h') h
   refine Int.cast_injective (α := K) ?_
-  simp [P.reflection_apply, h3, mul_comm]
+  simp [P.reflection_apply, ← h3, mul_comm]
 
 end RootPairing.ChevalleyLieAlgebra
 

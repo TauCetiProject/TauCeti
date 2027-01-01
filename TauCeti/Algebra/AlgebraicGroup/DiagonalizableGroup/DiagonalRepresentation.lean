@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ConjugatesBy.Ba
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.GeneralLinear
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Differential and normalizer of a diagonal representation
@@ -67,7 +68,6 @@ theorem conjugatesBy_diagonalCoordinateMap {G : Type v} [CommGroup G]
     (hg : ∀ i j, (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) B) i j ≠ 0 →
       w (wt i) = wt j) :
     (diagonalCoordinateMap b wt).ConjugatesBy g w := by
-  classical
   rw [BialgHom.conjugatesBy_iff]
   intro t
   have hD (t : WithConv (MonoidAlgebra R G →ₐ[R] MonoidAlgebra B G)) :
@@ -79,12 +79,10 @@ theorem conjugatesBy_diagonalCoordinateMap {G : Type v} [CommGroup G]
   refine (GeneralLinear.pointsMulEquiv n).injective (Units.ext ?_)
   rw [map_mul, map_mul, Units.val_mul, Units.val_mul, hD, hD,
     GeneralLinear.pointsMulEquiv_mapValue]
-  ext1 i j
-  rw [Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.GeneralLinearGroup.map_apply]
-  by_cases h : (GeneralLinear.pointsMulEquiv n g : Matrix (Fin n) (Fin n) B) i j = 0
-  · rw [h, map_zero, zero_mul, mul_zero]
-  · rw [← hg i j h, mul_comm]
-    simp
+  refine mul_diagonal_eq_diagonal_mul_of_apply_eq_zero fun i j hij ↦ ?_
+  rw [Matrix.GeneralLinearGroup.map_apply]
+  by_contra h
+  exact hij (by simp [← hg i j fun h0 ↦ h (by rw [h0, map_zero])])
 
 open TensorProduct in
 /-- A matrix commutes with the image of the diagonal representation of `D(G)` with weights `wt` if
