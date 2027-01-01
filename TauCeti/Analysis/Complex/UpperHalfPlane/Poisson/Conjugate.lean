@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 import TauCeti.Analysis.Complex.NormSq
+import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Fourier
 import TauCeti.Analysis.Fourier.ExpNegAbs
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Fourier.LpSpace.Convolution
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.MeasureTheory.Function.Sign
+import TauCeti.Probability.Distributions.Cauchy.Basic
 
 /-!
 # The conjugate Poisson kernel of the upper half-plane
@@ -29,6 +33,17 @@ For `y ≠ 0` the kernel lies in `Lᵖ` for every `1 < p ≤ ∞`
 inverse Fourier integral of this integrable function, which is `Q_y` at every point, and applies
 Fourier inversion on `L²`.
 
+The semigroup law `P_y ∗ P_s = P_{y + s}` of the Poisson kernels `P_y = cauchyPDFReal 0 y`
+extends to two convolution identities involving the conjugate kernels:
+`Q_y ∗ P_s = Q_{y + s}` and `Q_y ∗ Q_s = -P_{y + s}` at every point, for `y, s > 0`
+(`TauCeti.conjugatePoissonKernel_convolution_cauchyPDFReal`,
+`TauCeti.conjugatePoissonKernel_convolution_conjugatePoissonKernel`). The second identity leaves the
+family of conjugate kernels, so the `Q_y` alone are not closed under convolution. On the Fourier
+side these are the products `e^{-2π y |ξ|} e^{-2π s |ξ|}` multiplied by `-i sign ξ` and by
+`(-i sign ξ)²`, which equals `-1` for `ξ ≠ 0`, hence almost everywhere;
+since `Q_y` is square integrable but not integrable, the convolution is computed by the convolution
+theorem for `L²` functions (`MeasureTheory.MemLp.convolution_eq_integral_fourier_mul_fourier`).
+
 ## Main definitions
 
 * `TauCeti.conjugatePoissonKernel`: `Q_y (x) = π⁻¹ (x / (x² + y²))`.
@@ -43,6 +58,8 @@ Fourier inversion on `L²`.
 * `TauCeti.fourierInv_neg_I_mul_sign_mul_exp_eq_conjugatePoissonKernel`:
   `𝓕⁻ (-i sign ξ e^{-2π y |ξ|}) = Q_y`.
 * `TauCeti.fourier_conjugatePoissonKernel`: `Q_y ∈ L²` and `𝓕 Q_y = -i sign ξ e^{-2π y |ξ|}`.
+* `TauCeti.conjugatePoissonKernel_convolution_cauchyPDFReal`: `Q_y ∗ P_s = Q_{y + s}`.
+* `TauCeti.conjugatePoissonKernel_convolution_conjugatePoissonKernel`: `Q_y ∗ Q_s = -P_{y + s}`.
 
 ## References
 
@@ -58,8 +75,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Complex
-open scoped Real NNReal ENNReal FourierTransform
+open MeasureTheory Complex ProbabilityTheory
+open scoped Real NNReal ENNReal FourierTransform Convolution RealInnerProductSpace
 
 namespace TauCeti
 
@@ -236,5 +253,80 @@ theorem fourier_conjugatePoissonKernel {y : ℝ≥0} (hy : 0 < y) :
   have hL : hQ.toLp _ = 𝓕⁻ (hg₂.toLp g) := Lp.ext (hQ.coeFn_toLp.trans hinv.symm)
   rw [hL, FourierInvPair.fourier_fourierInv_eq]
   exact hg₂.coeFn_toLp
+
+/-! ### Convolution identities extending the Poisson semigroup law -/
+
+/-- **Convolution of a conjugate and a plain Poisson kernel**: `Q_y ∗ P_s = Q_{y + s}` at every
+point, for `y, s > 0`, where `P_s = cauchyPDFReal 0 s` is the Poisson kernel of the upper
+half-plane at height `s`. -/
+theorem conjugatePoissonKernel_convolution_cauchyPDFReal {y s : ℝ≥0} (hy : 0 < y) (hs : 0 < s) :
+    conjugatePoissonKernel y ⋆ cauchyPDFReal 0 s = conjugatePoissonKernel (y + s) := by
+  obtain ⟨hQ, hQF⟩ := fourier_conjugatePoissonKernel hy
+  -- `P_s` is the Poisson kernel of the point `i s`, so it lies in `L²`, and its `L²` Fourier
+  -- transform is `e^{-2π s |ξ|}`.
+  have hk : (fun x ↦ (cauchyPDFReal 0 s x : ℂ)) =
+      fun x ↦ (upperHalfPlanePoissonKernel ((s : ℂ) * I) x : ℂ) := funext fun x ↦ by
+    simpa using congrArg ((↑) : ℝ → ℂ)
+      (upperHalfPlanePoissonKernel_add_mul_I_eq_cauchyPDFReal s.coe_nonneg 0 x).symm
+  have hP : MemLp (fun x ↦ (cauchyPDFReal 0 s x : ℂ)) 2 :=
+    hk ▸ Complex.memLp_upperHalfPlanePoissonKernel_ofReal_of_one_le _
+  have hPF : ⇑(𝓕 (hP.toLp _) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
+      fun ξ ↦ (Real.exp (-(2 * π * s * |ξ|)) : ℂ) := by
+    filter_upwards [(integrable_cauchyPDFReal 0).ofReal.coeFn_fourier_toLp hP] with ξ hξ
+    rw [hξ, hk]
+    exact fourier_upperHalfPlanePoissonKernel_mul_I (NNReal.coe_pos.2 hs) ξ
+  funext x
+  apply ofReal_injective
+  rw [convolution_lsmul, ← integral_complex_ofReal, ← NNReal.coe_add,
+    ← fourierInv_neg_I_mul_sign_mul_exp_eq_conjugatePoissonKernel (by positivity),
+    Real.fourierInv_eq]
+  simp_rw [smul_eq_mul, ofReal_mul]
+  rw [MemLp.convolution_eq_integral_fourier_mul_fourier hQ hP x]
+  refine integral_congr_ae ?_
+  filter_upwards [hQF, hPF] with ξ h₁ h₂
+  rw [h₁, h₂, Circle.smul_def, ofReal_exp, smul_eq_mul]
+  have hexp : cexp (-(2 * π * y * |ξ|)) * cexp (-(2 * π * s * |ξ|)) =
+      cexp (-(2 * π * (y + s) * |ξ|)) := by
+    rw [← Complex.exp_add]
+    ring_nf
+  push_cast
+  linear_combination (-I * Real.sign ξ * (𝐞 ⟪ξ, x⟫ : ℂ)) * hexp
+
+/-- **Convolution of two conjugate Poisson kernels**: `Q_y ∗ Q_s = -P_{y + s}` at every point,
+for `y, s > 0`, where `P_{y + s} = cauchyPDFReal 0 (y + s)` is the Poisson kernel of the upper
+half-plane at height `y + s`. The sign is that of the Fourier multiplier `(-i sign ξ)²`, which
+equals `-1` for `ξ ≠ 0`, hence almost everywhere. -/
+theorem conjugatePoissonKernel_convolution_conjugatePoissonKernel {y s : ℝ≥0} (hy : 0 < y)
+    (hs : 0 < s) :
+    conjugatePoissonKernel y ⋆ conjugatePoissonKernel s = -cauchyPDFReal 0 (y + s) := by
+  obtain ⟨hQy, hQyF⟩ := fourier_conjugatePoissonKernel hy
+  obtain ⟨hQs, hQsF⟩ := fourier_conjugatePoissonKernel hs
+  have hys : y + s ≠ 0 := (add_pos hy hs).ne'
+  funext x
+  apply ofReal_injective
+  -- `P_{y + s}` is the inverse Fourier integral of `e^{-2π (y + s) |ξ|}`.
+  have hP : (cauchyPDFReal 0 (y + s) x : ℂ) =
+      𝓕⁻ (fun ξ : ℝ ↦ (Real.exp (-(2 * π * ↑(y + s) * |ξ|)) : ℂ)) x := by
+    rw [Real.fourierInv_eq_fourier_neg,
+      Probability.fourier_exp_neg_mul_abs_eq_cauchyPDFReal_zero_loc hys, ofReal_inj]
+    simp [cauchyPDFReal_def]
+  rw [convolution_lsmul, Pi.neg_apply, ofReal_neg, hP, Real.fourierInv_eq, ← integral_neg,
+    ← integral_complex_ofReal]
+  simp_rw [smul_eq_mul, ofReal_mul]
+  rw [MemLp.convolution_eq_integral_fourier_mul_fourier hQy hQs x]
+  refine integral_congr_ae ?_
+  filter_upwards [hQyF, hQsF, compl_mem_ae_iff.2 (measure_singleton (0 : ℝ))] with ξ h₁ h₂ h₀
+  rw [h₁, h₂, Circle.smul_def, ofReal_exp, smul_eq_mul]
+  have hsign : (Real.sign ξ : ℂ) ^ 2 = 1 := by
+    rcases Real.sign_apply_eq_of_ne_zero ξ h₀ with h | h <;> simp [h]
+  have hexp : cexp (-(2 * π * y * |ξ|)) * cexp (-(2 * π * s * |ξ|)) =
+      cexp (-(2 * π * (y + s) * |ξ|)) := by
+    rw [← Complex.exp_add]
+    ring_nf
+  push_cast
+  set A := cexp (-(2 * π * y * |ξ|))
+  set B := cexp (-(2 * π * s * |ξ|))
+  set e : ℂ := (𝐞 ⟪ξ, x⟫ : ℂ)
+  linear_combination ((Real.sign ξ : ℂ) ^ 2 * A * B * e) * I_sq - (A * B * e) * hsign - e * hexp
 
 end TauCeti

@@ -291,6 +291,15 @@ noncomputable def firstOrderTransportZero (χ : Subalgebra.center k Λ →ₐ[k]
           simp only [baseChange_zero, firstOrderAlgEquiv_zero, RingEquiv.coe_toRingHom,
             AlgEquiv.coe_toRingEquiv, AlgEquiv.one_apply, RingHom.id_apply])))
 
+/-- The map underlying the unit comparison of transport is that of restrictions of scalars. -/
+theorem firstOrderTransportZero_hom_app_hom
+    (h₀ : (firstOrderAlgEquiv e he (baseChange S (0 : derivationLieAlgebra k Λ))).toRingHom =
+      RingHom.id (S ⊗[k] Λ))
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) :
+    ((firstOrderTransportZero e he χ).hom.app M).hom =
+      (ModuleCat.restrictScalarsId' _ h₀).hom.app M.obj :=
+  (rfl)
+
 /-- The unit comparison of transport is the identity on elements. -/
 theorem firstOrderTransportZero_hom_app_hom_hom_apply
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
@@ -330,6 +339,16 @@ variable (hD : Continuous (D : Module.End k Λ)) (hE : Continuous (E : Module.En
   (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ')
   (h' : (restrictCenter k Λ E).firstOrderCharacter e he χ' = χ'')
   (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj)
+
+/-- The map underlying the comparison for a sum of derivations is that of restrictions of
+scalars. -/
+theorem firstOrderTransportAdd_hom_app_hom
+    (hcomp : (firstOrderAlgEquiv e he (baseChange S (D + E))).toRingHom =
+      (firstOrderAlgEquiv e he (baseChange S D)).toRingHom.comp
+        (firstOrderAlgEquiv e he (baseChange S E)).toRingHom) :
+    ((firstOrderTransportAdd e he hD hE hDE h h').hom.app M).hom =
+      (ModuleCat.restrictScalarsComp' _ _ _ hcomp).hom.app M.obj :=
+  (rfl)
 
 /-- The comparison for a sum of derivations is the identity on elements. -/
 theorem firstOrderTransportAdd_hom_app_hom_hom_apply :

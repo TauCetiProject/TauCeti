@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.LinearAlgebra.Dual.Defs
@@ -17,6 +18,8 @@ import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.TensorProduct.Finite
+import TauCeti.LinearAlgebra.BilinearMap.Saturation
+import TauCeti.LinearAlgebra.Dimension.Localization
 import TauCeti.RingTheory.Ideal.GoingUp
 
 /-!
@@ -44,12 +47,17 @@ the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
 
 ## Main declarations
 
+* `Module.Dual.vectorOfPairings`: the vector of a projective module with prescribed pairings
+  with all functionals, when there is one. `Module.Dual.vectorOfPairings_eq_iff` says that
+  the pairings determine it.
 * `TauCeti.Module.Dual.injective_eval_iff`: `Module.Dual.eval R M` is injective if and only if every
   nonzero element of `M` is not killed by some `R`-linear functional.
 * `TauCeti.Module.Dual.exists_linearMap_fractionRing_ne_zero`: over an integral domain `R`, the
   linear maps into the fraction field separate the points of every torsion-free module.
 * `TauCeti.Module.Dual.injective_eval_of_finite`: over any integral domain `R`, a finitely
   generated torsion-free `R`-module has injective double-dual evaluation.
+* `Submodule.isReflexive_dualCoannihilator`: over an integral domain, the submodule of a finitely
+  generated reflexive module on which given functionals vanish is reflexive.
 * `Submodule.isTorsion_quotient_of_forall_dual_eq_zero`: over an integral domain, if `P ⧸ L` is
   finite and every functional on `P` vanishing on `L` is zero, then `P ⧸ L` is torsion.
 * `TauCeti.exists_linearMap_map_one_ne_zero_of_injective`: a finite algebra with injective
@@ -67,6 +75,60 @@ the existence of a nonzero `f`-semilinear functional `M →ₛₗ[f] k`
 public section
 
 open Module Module.Dual
+
+/-- **The submodule on which given functionals vanish is reflexive**, for a finitely generated
+reflexive module over a domain. The domain need not be Noetherian. -/
+theorem Submodule.isReflexive_dualCoannihilator {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.Finite R M] [IsReflexive R M]
+    (W : Submodule R (Dual R M)) : IsReflexive R W.dualCoannihilator := by
+  refine ⟨fun x y h ↦ Subtype.ext ((bijective_dual_eval R M).injective (LinearMap.ext fun f ↦ by
+    simpa using LinearMap.congr_fun h (f ∘ₗ W.dualCoannihilator.subtype))), fun φ ↦ ?_⟩
+  obtain ⟨x, hx⟩ := (bijective_dual_eval R M).surjective (φ ∘ₗ W.dualCoannihilator.dualRestrict)
+  have hx (f : Dual R M) : f x = φ (W.dualCoannihilator.dualRestrict f) := by
+    simpa using LinearMap.congr_fun hx f
+  have hxW : x ∈ W.dualCoannihilator := (Submodule.mem_dualCoannihilator _).mpr fun f hf ↦ by
+    rw [hx, show W.dualCoannihilator.dualRestrict f = 0 by
+      ext y
+      simpa using (Submodule.mem_dualCoannihilator _).mp y.property f hf, map_zero]
+  refine ⟨⟨x, hxW⟩, LinearMap.ext fun g ↦ ?_⟩
+  -- a nonzero multiple of `g` extends to `M`, because finitely many functionals separate `M`
+  obtain ⟨n, j, hj⟩ := Module.Finite.exists_injective_linearMap_pi_of_isTorsionFree R M
+  obtain ⟨m, hm, hmg⟩ := (LinearMap.id : Dual R W.dualCoannihilator →ₗ[R]
+      Dual R W.dualCoannihilator).exists_smul_mem_span_range_of_forall_eq_zero
+    (v := fun a ↦ W.dualCoannihilator.dualRestrict (LinearMap.proj a ∘ₗ j)) Function.injective_id
+    (x := g) fun y hy ↦ by
+      rw [show y = 0 from Subtype.ext (hj (by ext a; simpa using hy a)), map_zero]
+  obtain ⟨f, hf⟩ : m • g ∈ LinearMap.range W.dualCoannihilator.dualRestrict :=
+    Submodule.span_le.mpr (Set.range_subset_iff.mpr fun a ↦ LinearMap.mem_range_self _ _) hmg
+  refine mul_left_cancel₀ hm ?_
+  calc m * g ⟨x, hxW⟩ = f x := by simpa using (LinearMap.congr_fun hf ⟨x, hxW⟩).symm
+    _ = m * φ g := by rw [hx, hf, map_smul, smul_eq_mul]
+
+namespace Module.Dual
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {Φ : Module.Dual R M → R}
+
+/-- **The vector with prescribed pairings**: a vector `u` with `f u = Φ f` for every functional `f`,
+if there is one. In a projective module it is unique,
+`Module.Dual.vectorOfPairings_eq_iff`. -/
+noncomputable def vectorOfPairings (h : ∃ u : M, ∀ f : Module.Dual R M, f u = Φ f) : M :=
+  h.choose
+
+@[simp]
+theorem apply_vectorOfPairings (h : ∃ u : M, ∀ f : Module.Dual R M, f u = Φ f)
+    (f : Module.Dual R M) : f (vectorOfPairings h) = Φ f :=
+  h.choose_spec f
+
+/-- A vector of a projective module is determined by its pairings with all functionals. -/
+theorem vectorOfPairings_eq_iff [Module.Projective R M]
+    (h : ∃ u : M, ∀ f : Module.Dual R M, f u = Φ f) {u : M} :
+    vectorOfPairings h = u ↔ ∀ f : Module.Dual R M, f u = Φ f := by
+  refine ⟨?_, fun hu ↦ eval_apply_injective R <| LinearMap.ext fun f ↦ ?_⟩
+  · rintro rfl
+    exact apply_vectorOfPairings h
+  · rw [eval_apply, eval_apply, apply_vectorOfPairings, hu]
+
+end Module.Dual
 
 namespace TauCeti.Module.Dual
 

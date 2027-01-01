@@ -17,9 +17,9 @@ as the orbit of the line through `(x, 1)` in the projective completion `P(𝔤 �
 lies in the affine chart `𝔤` (`TauCeti.Comodule.range_projectiveOrbitMap_subset_basicOpen_snd`).
 Its stabilizer is the centralizer `C_G(x)`.
 
-For a reduced group over an algebraically closed field:
+If `G` is geometrically reduced, for instance smooth, the orbit scheme of `x` represents the fppf
+homogeneous quotient `G / C_G(x)`. For a reduced group over an algebraically closed field:
 
-* the orbit scheme of `x` represents the fppf homogeneous quotient `G / C_G(x)`;
 * `dim Oₓ + dim C_G(x) = dim G`;
 * in characteristic zero, where every group of finite type is reduced, `dim Oₓ = dim [𝔤, x]`,
   the rank of `ad x`. Here `[𝔤, x]` is the image of `x` under the differentiated adjoint action,
@@ -58,13 +58,13 @@ attribute [local instance] Derivation.adjointComodule Comodule.prodTrivial
 
 section Quotient
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : _root_.CommHopfAlgCat.{u} k}
-  [Algebra.FiniteType k H] [_root_.IsReduced H]
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Algebra.IsGeometricallyReduced k H]
 
-/-- **The adjoint orbit is the homogeneous space of the centralizer.** For a reduced affine group
-`G` of finite type over an algebraically closed field, the fppf homogeneous quotient `G / C_G(x)`
-is isomorphic to the sheaf of points of the adjoint orbit scheme of `x`, the projective orbit
-scheme of the line through `(x, 1)` in `P(𝔤 × k)`. -/
+/-- **The adjoint orbit is the homogeneous space of the centralizer.** For a geometrically reduced
+affine group `G` of finite type over a field, the fppf homogeneous quotient `G / C_G(x)` is
+isomorphic to the sheaf of points of the adjoint orbit scheme of `x`, the projective orbit scheme of
+the line through `(x, 1)` in `P(𝔤 × k)`. -/
 noncomputable def fppfHomogeneousQuotientIsoAdjointOrbitPoints
     (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
     CommHopfAlgCat.fppfHomogeneousQuotient H (centralizerHopfIdeal H x) ≅

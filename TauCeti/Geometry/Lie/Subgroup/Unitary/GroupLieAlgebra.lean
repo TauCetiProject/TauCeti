@@ -39,6 +39,8 @@ The matrix formulas for the left Maurer–Cartan form and its pullbacks live in
 
 ## Main definitions
 
+* `ClosedSubgroup.matrixInclusionHom`: the inclusion of `G` in the matrices, as a homomorphism of
+  monoids.
 * `ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`: the Lie algebra isomorphism
   `GroupLieAlgebra IG G ≃ₗ⁅ℝ⁆ G.matrixLieAlgebra` given by the differential of the matrix
   inclusion at `1`.
@@ -78,6 +80,16 @@ variable (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
 abbrev modelSpace : Type _ :=
   ↥(lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule
 
+/-- The matrix inclusion of a closed unitary subgroup as a homomorphism of monoids. -/
+def matrixInclusionHom : G →* Matrix n n 𝕜 :=
+  (SubmonoidClass.subtype (Matrix.unitaryGroup n 𝕜)).comp (SubmonoidClass.subtype G)
+
+/-- The matrix inclusion sends an element of `G` to its matrix. -/
+@[simp]
+theorem coe_matrixInclusionHom :
+    ⇑G.matrixInclusionHom = fun g : G ↦ ((g : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) :=
+  (rfl)
+
 /-- The differential at `1` of the inclusion of a closed unitary subgroup into matrices. -/
 def matrixInclusionDeriv : G.modelSpace →L[ℝ] Matrix n n 𝕜 :=
   mvfderiv 𝓘(ℝ, G.modelSpace) (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1
@@ -95,8 +107,7 @@ private def groupLieAlgebraToMatrix :
     GroupLieAlgebra 𝓘(ℝ, G.modelSpace) G →ₗ⁅ℝ⁆ Matrix n n 𝕜 :=
   { G.matrixInclusionDeriv.toLinearMap with
     map_lie' := fun {ξ η} ↦
-      ((SubmonoidClass.subtype (Matrix.unitaryGroup n 𝕜)).comp
-        (SubmonoidClass.subtype G)).mvfderiv_lie
+      G.matrixInclusionHom.mvfderiv_lie
         ((contMDiff_subtypeVal_subtypeVal G).of_le (by simp)) ξ η }
 
 -- The Lie homomorphism keeps the underlying function of the inclusion derivative.
@@ -166,11 +177,9 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap (g :
   erw [G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply,
     G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply]
   have h :=
-    ((SubmonoidClass.subtype (Matrix.unitaryGroup n 𝕜)).comp
-      (SubmonoidClass.subtype G)).mvfderiv_adjointContinuousLinearMap
-      (I := 𝓘(ℝ, G.modelSpace)) g ξ
-  simpa only [MonoidHom.coe_comp, SubmonoidClass.coe_subtype, Function.comp_def,
-    InvMemClass.coe_inv, Matrix.UnitaryGroup.inv_val, matrixInclusionDeriv] using! h
+    G.matrixInclusionHom.mvfderiv_adjointContinuousLinearMap (I := 𝓘(ℝ, G.modelSpace)) g ξ
+  simpa only [coe_matrixInclusionHom, InvMemClass.coe_inv, Matrix.UnitaryGroup.inv_val,
+    matrixInclusionDeriv] using! h
 
 /-- `groupLieAlgebraEquivMatrixLieAlgebra` intertwines `Lie.adjointContinuousLinearMap g` with
 `G.matrixAdjointRepresentation g`. -/

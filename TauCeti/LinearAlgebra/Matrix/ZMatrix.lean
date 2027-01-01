@@ -28,9 +28,9 @@ definite `M` admits no such `δ`, since `δᵀ M δ ≤ 0`, so for a symmetric Z
 `δ` is equivalent to the failure of positive definiteness. Such a vector is the input to growth
 arguments for algebras attached to a graph whose form `2I - A` is not positive definite.
 
-More elementarily, over any linearly ordered commutative ring the positive and negative parts of a
-vector `x = x⁺ - x⁻` pair nonpositively under a Z-matrix `A`: `(x⁺)ᵀ A x⁻ ≤ 0`. Likewise
-replacing `x` by its entrywise absolute value `|x|` does not increase the form, so for a positive
+More elementarily, over any linearly ordered ring the positive and negative parts of a
+vector `x = x⁺ - x⁻` pair nonpositively under a Z-matrix `A`: `(x⁺)ᵀ A x⁻ ≤ 0`. When the ring is
+commutative, replacing `x` by `|x|` does not increase the form, so for a positive
 semidefinite Z-matrix `|x|` is a null vector whenever `x` is. This is how a nonnegative null
 vector of a singular positive semidefinite generalized Cartan matrix is found.
 
@@ -50,6 +50,9 @@ semidefinite Z-matrix with unit determinant has an entrywise nonnegative inverse
   Z-matrix is entrywise nonnegative. Lean's inverse is zero when the determinant is a nonunit.
 * `Matrix.abs_dotProduct_mulVec_abs_le`: the quadratic form of a Z-matrix does not increase when a
   vector is replaced by its entrywise absolute value.
+* `Matrix.PosSemidef.mulVec_posPart_eq_zero`,
+  `Matrix.PosSemidef.posPart_mul_entry_mul_negPart_eq_zero`:
+  the positive part of a null vector is a null vector and each mixed summand vanishes.
 * `Matrix.PosSemidef.mulVec_abs_eq_zero`: for a positive semidefinite Z-matrix, the entrywise
   absolute value of a null vector is a null vector.
 * `Matrix.exists_nonneg_mulVec_nonpos_of_dotProduct_mulVec_nonpos`: a symmetric real Z-matrix
@@ -72,26 +75,26 @@ open Finset
 
 variable {n : Type*} [Fintype n]
 
-/-- The positive and negative parts of a vector pair nonpositively when every off-diagonal entry
-of the matrix is nonpositive: the diagonal terms vanish because the two parts have disjoint
-supports. -/
-theorem posPart_dotProduct_mulVec_negPart_nonpos {R : Type*} [CommRing R]
-    [LinearOrder R] [IsOrderedRing R] {A : Matrix n n R} (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
-    (x : n → R) : x⁺ ⬝ᵥ A *ᵥ x⁻ ≤ 0 := by
-  simp only [dotProduct, mulVec, Finset.mul_sum]
-  refine Finset.sum_nonpos fun i _ ↦ Finset.sum_nonpos fun j _ ↦ ?_
+omit [Fintype n] in
+/-- Each summand pairing the positive and negative parts through a Z-matrix is nonpositive. -/
+theorem posPart_mul_entry_mul_negPart_nonpos {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedRing R] {A : Matrix n n R} (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
+    (x : n → R) (i j : n) : x⁺ i * (A i j * x⁻ j) ≤ 0 := by
   have hp : 0 ≤ x⁺ i := posPart_nonneg x i
   have hn : 0 ≤ x⁻ j := negPart_nonneg x j
   rcases eq_or_ne i j with rfl | hij
-  · have : x⁺ i * x⁻ i = 0 := by
-      simp only [Pi.posPart_apply, Pi.negPart_apply]
-      rcases le_total 0 (x i) with h | h
-      · simp [negPart_eq_zero.mpr h]
-      · simp [posPart_eq_zero.mpr h]
-    calc x⁺ i * (A i i * x⁻ i) = A i i * (x⁺ i * x⁻ i) := by ring
-      _ ≤ 0 := by rw [this, mul_zero]
-  · calc x⁺ i * (A i j * x⁻ j) = A i j * (x⁺ i * x⁻ j) := by ring
-      _ ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (hoff i j hij) (mul_nonneg hp hn)
+  · rcases le_total 0 (x i) with h | h <;> simp [h]
+  · exact mul_nonpos_of_nonneg_of_nonpos hp
+      (mul_nonpos_of_nonpos_of_nonneg (hoff i j hij) hn)
+
+/-- The positive and negative parts of a vector pair nonpositively when every off-diagonal entry
+of the matrix is nonpositive: the diagonal terms vanish because the two parts have disjoint
+supports. -/
+theorem posPart_dotProduct_mulVec_negPart_nonpos {R : Type*} [Ring R]
+    [LinearOrder R] [IsOrderedRing R] {A : Matrix n n R} (hoff : ∀ i j, i ≠ j → A i j ≤ 0)
+    (x : n → R) : x⁺ ⬝ᵥ A *ᵥ x⁻ ≤ 0 := by
+  simp only [dotProduct, mulVec, Finset.mul_sum]
+  exact sum_nonpos fun i _ ↦ sum_nonpos fun j _ ↦ posPart_mul_entry_mul_negPart_nonpos hoff x i j
 
 /-- A positive definite Z-matrix reflects entrywise nonnegativity of vectors. -/
 theorem PosDef.nonneg_of_mulVec_nonneg {R : Type*} [CommRing R] [LinearOrder R]
@@ -150,6 +153,33 @@ theorem PosSemidef.mulVec_abs_eq_zero {R : Type*} [CommRing R] [LinearOrder R]
   rw [← hA.dotProduct_mulVec_zero_iff, star_trivial]
   refine le_antisymm ?_ (by simpa using hA.dotProduct_mulVec_nonneg fun i ↦ |x i|)
   simpa [hx] using abs_dotProduct_mulVec_abs_le hoff x
+
+/-- The positive part of a null vector of a positive semidefinite Z-matrix is a null vector. -/
+theorem PosSemidef.mulVec_posPart_eq_zero {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [StarOrderedRing R] {A : Matrix n n R}
+    (hA : A.PosSemidef) (hoff : ∀ i j, i ≠ j → A i j ≤ 0) {x : n → R} (hx : A *ᵥ x = 0) :
+    A *ᵥ x⁺ = 0 := by
+  have heq : A *ᵥ x⁺ = A *ᵥ x⁻ := by
+    rw [← sub_eq_zero, ← mulVec_sub, posPart_sub_negPart, hx]
+  rw [← hA.dotProduct_mulVec_zero_iff, star_trivial]
+  refine le_antisymm ?_ (by simpa using hA.dotProduct_mulVec_nonneg x⁺)
+  rw [heq]
+  exact posPart_dotProduct_mulVec_negPart_nonpos hoff x
+
+/-- Each summand pairing the positive and negative parts of a null vector of a positive
+semidefinite Z-matrix vanishes. -/
+theorem PosSemidef.posPart_mul_entry_mul_negPart_eq_zero
+    {R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] [StarRing R] [StarOrderedRing R] {A : Matrix n n R}
+    (hA : A.PosSemidef) (hoff : ∀ i j, i ≠ j → A i j ≤ 0) {x : n → R} (hx : A *ᵥ x = 0)
+    (i j : n) : x⁺ i * (A i j * x⁻ j) = 0 := by
+  have hn : A *ᵥ x⁻ = 0 := by
+    have hx' : A *ᵥ (-x) = 0 := by rw [mulVec_neg, hx, neg_zero]
+    simpa only [posPart_neg] using hA.mulVec_posPart_eq_zero hoff hx'
+  have hs : ∑ k, x⁺ i * (A i k * x⁻ k) = 0 := by
+    rw [← mul_sum, ← dotProduct, ← mulVec, hn, Pi.zero_apply, mul_zero]
+  exact (sum_eq_zero_iff_of_nonpos fun k _ ↦
+    posPart_mul_entry_mul_negPart_nonpos hoff x i k).mp hs j (mem_univ j)
 
 /-- **A positive definite matrix is somewhere positive on each nonzero nonnegative vector.** If
 `M` is positive definite over a linearly ordered ring with trivial star, then for every nonzero

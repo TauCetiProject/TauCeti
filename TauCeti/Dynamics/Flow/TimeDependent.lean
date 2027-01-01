@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.ODE.GlobalSolution
 public import TauCeti.Analysis.ODE.Nonautonomous
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
@@ -34,6 +36,8 @@ nonautonomous replacement for the group law of an ordinary `Flow`.
 * `TauCeti.timeDependentSuspension`: the autonomous field `(t, x) ↦ (1, v t x)`.
 * `TauCeti.lipschitzWith_timeDependentSuspension`: a jointly Lipschitz field has a Lipschitz
   suspension.
+* `TauCeti.exists_lipschitzWith_timeDependentSuspension_of_hasCompactSupport_sub`: a compactly
+  supported `C¹` change of a field with Lipschitz suspension gives such a field.
 * `TauCeti.timeDependentFlow`: the global evolution map of a time-dependent field whose
   suspension is globally Lipschitz, specializing `ODE.nonautonomousSolution`.
 * `TauCeti.timeDependentFlow_eq_nonautonomousSolution`: agreement with
@@ -42,6 +46,8 @@ nonautonomous replacement for the group law of an ordinary `Flow`.
   solution of the suspended field.
 * `TauCeti.hasDerivAt_timeDependentFlow`: the evolution solves `x' = v(t, x)`.
 * `TauCeti.timeDependentFlow_trans`: evolution through an intermediate time composes.
+* `TauCeti.isOpen_setOf_forall_timeDependentFlow_mem`: staying in an open set during a compact set
+  of times is an open condition on the initial point.
 * `TauCeti.lipschitzWith_timeDependentFlow`, `TauCeti.norm_fderiv_timeDependentFlow_le`: the
   evolution from time `s` to time `t` is `exp (K |t - s|)`-Lipschitz, and its derivative has norm
   at most `exp (K |t - s|)`.
@@ -109,6 +115,21 @@ theorem lipschitzWith_timeDependentSuspension {v : ℝ → E → E} {K : ℝ≥0
     LipschitzWith K (timeDependentSuspension v) :=
   LipschitzWith.of_dist_le_mul fun p q ↦ by
     simpa [timeDependentSuspension, Prod.dist_eq] using hv.dist_le_mul p q
+
+omit [CompleteSpace E] in
+/-- A field `w` which differs from a field `v` with Lipschitz suspension by a compactly supported
+jointly `C¹` field has a Lipschitz suspension. -/
+theorem exists_lipschitzWith_timeDependentSuspension_of_hasCompactSupport_sub {v w : ℝ → E → E}
+    {K : ℝ≥0} (hv : LipschitzWith K (timeDependentSuspension v))
+    (hvw : ContDiff ℝ 1 fun p : ℝ × E ↦ w p.1 p.2 - v p.1 p.2)
+    (hc : HasCompactSupport fun p : ℝ × E ↦ w p.1 p.2 - v p.1 p.2) :
+    ∃ K' : ℝ≥0, LipschitzWith K' (timeDependentSuspension w) := by
+  obtain ⟨C, hC⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hc hvw one_ne_zero
+  have hv' : LipschitzWith K fun p : ℝ × E ↦ v p.1 p.2 := by
+    rintro ⟨s, x⟩ ⟨t, y⟩
+    simpa only [Function.comp_apply, timeDependentSuspension_apply, one_mul] using
+      (LipschitzWith.prod_snd.comp hv) (s, x) (t, y)
+  exact ⟨K + C, lipschitzWith_timeDependentSuspension (by simpa using hv'.add hC)⟩
 
 /-- The global **time-dependent flow** of `v`.  The value `timeDependentFlow v hv s t x` is the
 value at time `t` of the solution which equals `x` at time `s`, obtained by specializing
@@ -190,6 +211,19 @@ theorem continuous_timeDependentFlow (v : ℝ → E → E) {K : ℝ≥0}
     Continuous fun p : (ℝ × ℝ) × E ↦ timeDependentFlow v hv p.1.1 p.1.2 p.2 :=
   (ODE.continuous_nonautonomousSolution v _ _).comp
     (by fun_prop : Continuous fun p : (ℝ × ℝ) × E ↦ (p.1.1, p.2, p.1.2))
+
+/-- The points whose orbit from time `s` stays in the open set `W` during a compact set `T` of times
+form an open set. -/
+theorem isOpen_setOf_forall_timeDependentFlow_mem {v : ℝ → E → E} {K : ℝ≥0}
+    (hv : LipschitzWith K (timeDependentSuspension v)) {W : Set (ℝ × E)} (hW : IsOpen W)
+    {T : Set ℝ} (hT : IsCompact T) (s : ℝ) :
+    IsOpen {z | ∀ t ∈ T, (t, timeDependentFlow v hv s t z) ∈ W} := by
+  refine isOpen_iff_mem_nhds.2 fun z hz ↦ ?_
+  have hc : Continuous fun q : E × ℝ ↦ (q.2, timeDependentFlow v hv s q.2 q.1) :=
+    continuous_snd.prodMk ((continuous_timeDependentFlow v hv).comp
+      (by fun_prop : Continuous fun q : E × ℝ ↦ ((s, q.2), q.1)))
+  exact hT.eventually_forall_of_forall_eventually fun t ht ↦
+    hc.continuousAt.eventually_mem (hW.mem_nhds (hz t ht))
 
 /-- **The time maps of the time-dependent flow are Lipschitz**: if the suspension of `v` is
 `K`-Lipschitz, the evolution `φ(s, t)` from time `s` to time `t` is `exp (K |t - s|)`-Lipschitz. -/

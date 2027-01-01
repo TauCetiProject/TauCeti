@@ -32,7 +32,7 @@ gives the **Chern identity**
 `r ∫_X (1 - |α|² + |β|²) vol = 4 ⟨[F] ∪ [ω], [X]⟩ + 2 ∫_X ⟨ω, η⟩ vol`
 
 (`TauCeti.SeibergWitten.mul_integralTopForm_one_sub_add_eq`). Combined with the pointwise bound
-`|α|² + |β|² ≤ 1 + C / r`, which gives `r |1 - |α|² - |β|²| ≤ r (1 - |α|² + |β|²) + 2 C`
+`|α|² ≤ 1 + C / r`, which gives `r |1 - |α|² - |β|²| ≤ r (1 - |α|² + |β|²) + 2 C`
 (`TauCeti.SeibergWitten.mul_abs_one_sub_sub_le`), it yields Taubes's **`L¹` defect bound**
 
 `r ∫_X |1 - |χ|²| vol ≤ 4 ⟨[F] ∪ [ω], [X]⟩ + 2 ∫_X ⟨ω, η⟩ vol + 2 C Vol(X)`
@@ -132,7 +132,7 @@ theorem mul_integralTopForm_one_sub_add_eq [SigmaCompactSpace M]
 
 /-- **Taubes's `L¹` defect bound.** On a closed oriented Riemannian four-manifold, let `ω` be a
 closed self-dual two-form, `F` a closed two-form and `η` a two-form, and let `s` and `t ≥ 0` be
-continuous functions with `s + t ≤ 1 + C / r`, where `r > 0` and `C ≥ 0`. If the `ω`-component of
+continuous functions with `s ≤ 1 + C / r`, where `r > 0` and `C ≥ 0`. If the `ω`-component of
 the large-parameter curvature equation `⟨ω, F⟩ / 2 = (r / 8) (1 - s + t) - ⟨ω, η⟩ / 4` holds at
 every point, then
 
@@ -140,10 +140,10 @@ every point, then
 
 For a solution with normalized spinor `χ = α u₀ + β`, `s = |α|²`, `t = |β|²` and `F = i F_a`,
 this bounds `r ∫_M |1 - |χ|²| vol` independently of `r` and of the solution, given the class of
-`F`, the perturbation `η` and the constant `C` of the pointwise bound `|χ|² ≤ 1 + C / r`. -/
+`F`, the perturbation `η` and the constant `C` of the pointwise bound `|α|² ≤ 1 + C / r`. -/
 theorem mul_integralTopForm_abs_one_sub_sub_le [CompactSpace M] {C : ℝ} (hr : 0 < r)
     (hC : 0 ≤ C) (hs : Continuous s) (ht : Continuous t) (ht₀ : ∀ x, 0 ≤ t x)
-    (hst : ∀ x, s x + t x ≤ 1 + C / r) (hω : ω ∈ compactlySupportedClosedForms I M 2)
+    (hsC : ∀ x, s x ≤ 1 + C / r) (hω : ω ∈ compactlySupportedClosedForms I M 2)
     (hω' : ω ∈ SmoothForm.selfDualForms o) (hF : F ∈ closedForms I M 2)
     (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) / 2 =
       r / 8 * (1 - s x + t x) - alternatingFormInner (TangentSpace I x) 2 (ω.val x) (η.val x) / 4) :
@@ -160,7 +160,7 @@ theorem mul_integralTopForm_abs_one_sub_sub_le [CompactSpace M] {C : ℝ} (hr : 
   rw [← integralTopForm_mul_smul_riemannianVolumeForm]
   calc _ ≤ integralTopForm o (fun x ↦ (r * (1 - s x + t x) + 2 * C) • riemannianVolumeForm o x) :=
         integralTopForm_smul_riemannianVolumeForm_mono o (by fun_prop) (by fun_prop)
-          fun x ↦ mul_abs_one_sub_sub_le hr hC (ht₀ x) (hst x)
+          fun x ↦ mul_abs_one_sub_sub_le hr hC (ht₀ x) (hsC x)
     _ = _ := by
       rw [integralTopForm_add_smul_riemannianVolumeForm o (by fun_prop) continuous_const,
         integralTopForm_mul_smul_riemannianVolumeForm, mul_integralTopForm_one_sub_add_eq o hω hω'
@@ -179,7 +179,7 @@ local instance isContinuousRiemannianBundle_tangentSpace :
 /-- **Taubes's `L¹` defect bound against the Riemannian measure.** On a closed oriented Riemannian
 four-manifold, let `ω` be a closed self-dual two-form, `F` a closed two-form and `η` a two-form,
 and let `α`, `β` be sections of families of seminormed groups with `|α|²` and `|β|²` continuous
-and `|α|² + |β|² ≤ 1 + K / r`, where `r > 0` and `K ≥ 0`. If the `ω`-component of the
+and `|α|² ≤ 1 + K / r`, where `r > 0` and `K ≥ 0`. If the `ω`-component of the
 large-parameter curvature equation `⟨ω, F⟩ / 2 = (r / 8) (1 - |α|² + |β|²) - ⟨ω, η⟩ / 4` holds at
 every point, then
 
@@ -190,7 +190,7 @@ forms converted to integrals against the Riemannian volume. -/
 theorem mul_integral_abs_one_sub_sub_le [CompactSpace M] {A B : M → Type*}
     [∀ x, SeminormedAddCommGroup (A x)] [∀ x, SeminormedAddCommGroup (B x)] {α : (x : M) → A x}
     {β : (x : M) → B x} {K : ℝ} (hr : 0 < r) (hK : 0 ≤ K) (hs : Continuous fun x ↦ ‖α x‖ ^ 2)
-    (ht : Continuous fun x ↦ ‖β x‖ ^ 2) (hαβ : ∀ x, ‖α x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r)
+    (ht : Continuous fun x ↦ ‖β x‖ ^ 2) (hαK : ∀ x, ‖α x‖ ^ 2 ≤ 1 + K / r)
     (hω : ω ∈ compactlySupportedClosedForms I M 2) (hω' : ω ∈ SmoothForm.selfDualForms o)
     (hF : F ∈ closedForms I M 2)
     (hFω : ∀ x, alternatingFormInner (TangentSpace I x) 2 (ω.val x) (F.val x) / 2 =
@@ -206,7 +206,7 @@ theorem mul_integral_abs_one_sub_sub_le [CompactSpace M] {A B : M → Type*}
   have : IsManifold I (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) M := by
     simpa using (inferInstance : IsManifold I (⊤ : ℕ∞) M)
   have hωη := (ω.isSmoothForm.contMDiff_alternatingFormInner η.isSmoothForm).continuous
-  have hL := mul_integralTopForm_abs_one_sub_sub_le o hr hK hs ht (fun x ↦ by positivity) hαβ hω
+  have hL := mul_integralTopForm_abs_one_sub_sub_le o hr hK hs ht (fun x ↦ by positivity) hαK hω
     hω' hF hFω
   rwa [integralTopForm_smul_riemannianVolumeForm o
       (f := fun x ↦ |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) (by fun_prop)

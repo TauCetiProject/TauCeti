@@ -21,6 +21,7 @@ public import Mathlib.Topology.LocallyClosed
 public import Mathlib.Topology.LocallyFinite
 
 import Mathlib.GroupTheory.GroupAction.Blocks
+import Mathlib.Topology.Algebra.Group.Basic
 import Mathlib.Topology.Connected.Clopen
 import TauCeti.Algebra.Group.Action.Pointwise.Set
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -53,6 +54,8 @@ Conversely, for a scalar action of a `T₁` topological space `G` with continuou
 finiteness of the translates of any nonempty set forces the topology on `G` to be discrete.
 Likewise, a nonempty open set disjoint from all of its nontrivial translates forces the acting
 group, with any topology for which the orbit maps are continuous, to be discrete.
+A `T₁` topological group is also discrete if, for some point `x` whose orbit map is continuous at
+`1`, only finitely many group elements move `x` into some neighbourhood of `x`.
 
 ## Main results
 
@@ -124,6 +127,9 @@ group, with any topology for which the orbit maps are continuous, to be discrete
 * `TauCeti.discreteTopology_of_disjoint_smul`: if a group acts with continuous orbit maps and a
   nonempty open set is disjoint from every translate by a nonidentity element, then the acting
   group is discrete.
+* `TauCeti.discreteTopology_of_finite_setOf_smul_mem`: if only finitely many elements of a `T₁`
+  topological group move a point into some neighbourhood of it, and the orbit map of the point is
+  continuous at `1`, then the group is discrete.
 -/
 
 public section
@@ -403,6 +409,22 @@ theorem discreteTopology_of_locallyFinite_smul (hcont : ∀ x : X, Continuous fu
   exact isOpen_singleton_of_finite_mem_nhds g₀ (Filter.mem_of_superset hV hVF) hfinite
 
 end LocallyFiniteTranslates
+
+/-- **Discreteness from finitely many returns to a neighbourhood.** A `T₁` topological group is
+discrete if it acts on a topological space with an orbit map at a point `x` which is continuous at
+`1`, and only finitely many of its elements move `x` into some neighbourhood `U` of `x`. No element
+of the group is assumed to act by a continuous map. -/
+@[to_additive
+/-- **Discreteness from finitely many returns to a neighbourhood.** A `T₁` additive topological
+group is discrete if it acts on a topological space with an orbit map at a point `x` which is
+continuous at `0`, and only finitely many of its elements move `x` into some neighbourhood `U` of
+`x`. -/]
+theorem discreteTopology_of_finite_setOf_smul_mem {G X : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [T1Space G] [TopologicalSpace X] [MulAction G X] {x : X} {U : Set X}
+    (hcont : ContinuousAt (fun g : G ↦ g • x) 1) (hU : U ∈ 𝓝 x)
+    (h : {g : G | g • x ∈ U}.Finite) : DiscreteTopology G :=
+  discreteTopology_of_isOpen_singleton_one <|
+    isOpen_singleton_of_finite_mem_nhds 1 (hcont.preimage_mem_nhds (by rwa [one_smul])) h
 
 /-- Any `SetLike` subset of scalars inherits continuity in the point from an ambient continuous
 action. -/

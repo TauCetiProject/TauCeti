@@ -41,6 +41,8 @@ In all of them the parameters are images of elements of `𝔪`.
   same lattices and the same classes.
 * `TauCeti.BosonSystem.E_mem_lattice`, `TauCeti.BosonSystem.flipE_mem_lattice`: the lattices are
   stable under the raising operators.
+* `TauCeti.BosonSystem.lattice_le_span_dividedLeft`: the lattices are spanned by the divided powers
+  `l^(n) z` of vectors `z` of the lattices with `L z = 0`.
 * `TauCeti.BosonSystem.E_mem_smul_lattice_or`, `TauCeti.BosonSystem.flipE_mem_smul_lattice_or`: the
   raising operators on the classes.
 * `TauCeti.BosonSystem.exists_sub_stringVec_mem`: the classes as members of strings.
@@ -562,6 +564,26 @@ variable {β : I →₀ ℕ} (i : I) {x : V}
 **the lattices are stable under the raising operators `Eᵢ`**. -/
 theorem E_mem_lattice (hx : x ∈ S.lattice A (β + single i 1)) : S.E i x ∈ S.lattice A β :=
   (isStable hpA _).E_mem rfl hx
+
+/-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`, which
+acts on `V` through `K`. Then every vector of the lattice of degree `β` is an `A`-combination of
+divided powers `l^(n) z` for the index `i`, where `z` is a vector of the lattice of degree
+`β - n αᵢ` with `L z = 0`. -/
+theorem lattice_le_span_dividedLeft (β : I →₀ ℕ) :
+    S.lattice A β ≤ Submodule.span A {x | ∃ (n : ℕ) (δ : I →₀ ℕ) (z : V), β = δ + single i n ∧
+      z ∈ S.lattice A δ ∧ (S.boson i).removeLeft z = 0 ∧ x = (S.boson i).dividedLeft n z} := by
+  have hN := isStringFamily_lattice (fun γ _ => isStable hpA γ) i (β := β)
+  have h := hN.span_stringSet (hpA i) (S.isStringOperators i) (S.flip_isStringOperators i)
+    (S.isAdLocallyNilpotentOnKer i) (le_refl (β i))
+  simp only [Finsupp.erase_add_single] at h
+  refine h.ge.trans (Submodule.span_mono fun x hx => ?_)
+  obtain ⟨n, s, m, c, hn, hcN, hc, -, hsn, rfl⟩ := mem_stringSet.1 hx
+  refine ⟨n - s, β.erase i + single i (β i - n + s), (S.boson i).adString c s, ?_,
+    hN.adString_mem (hpA i) (S.isStringOperators i) (S.flip_isStringOperators i) hc
+      (adString_eq_zero hc) hcN (by omega),
+    removeLeft_adString hc.removeLeft_eq_zero s, stringVec_of_le hsn⟩
+  rw [add_assoc, ← single_add, show β i - n + s + (n - s) = β i by omega,
+    Finsupp.erase_add_single]
 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. Then
 the lattices are stable under the raising operators `Eᵢ'`. -/

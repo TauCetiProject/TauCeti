@@ -42,6 +42,8 @@ theory.
   limit ordinal.
 * `ZFSet.isSuccPrelimit_iff_forall_singleton_mem_vonNeumann`: a level is closed under singletons
   exactly when it is indexed by `0` or a limit ordinal.
+* `ZFSet.coe_vonNeumann_of_isSuccPrelimit`: at `0` or a limit ordinal `o`, the carrier of `V_ o`
+  is the union of the carriers of `V_ a` for `a < o`.
 * `ZFSet.card_vonNeumann_omega0`, `ZFSet.card_vonNeumann_omega0_add`: `card (V_ ω) = ℵ₀` and
   `card (V_ (ω + α)) = ℶ_ α`.
 * `ZFSet.card_vonNeumann_ord`: `card (V_ κ.ord) = κ` for a regular strong limit cardinal `κ`.
@@ -142,6 +144,12 @@ theorem isSuccPrelimit_iff_forall_singleton_mem_vonNeumann :
   have hmem := mem_vonNeumann.1 (h _ (vonNeumann_mem_of_lt (lt_succ a)))
   rw [rank_singleton, rank_vonNeumann] at hmem
   exact hmem.false
+
+/-- At `0` or a limit ordinal `o`, the carrier of `V_ o` is the union of the carriers of `V_ a`
+for `a < o`. -/
+theorem coe_vonNeumann_of_isSuccPrelimit (ho : IsSuccPrelimit o) :
+    (V_ o : Set ZFSet.{u}) = ⋃ a < o, (V_ a : Set ZFSet.{u}) := by
+  simp only [vonNeumann_of_isSuccPrelimit ho, ZFSet.coe_iUnion, Set.iUnion_coe_set, Set.mem_Iio]
 
 /-! ### Cardinalities -/
 

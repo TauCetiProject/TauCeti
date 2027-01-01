@@ -10,8 +10,8 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.RingTheory.Finiteness.Ideal
-public import TauCeti.RingTheory.Ideal.Maps
 
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.Topology.Discrete
 
@@ -26,9 +26,9 @@ across that equation — the openness, the complementary closedness, and the top
 nilpotence of the elements of `I` — so that a ring satisfying `IsAdic I` may be used directly.
 
 Closedness is the form these are wanted in: an infinite sum all of whose terms lie in `I ^ n`
-again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how a power
-series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
-`TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
+again lies in `I ^ n`, because `I ^ n` is closed and `tsum_mem` applies. That is how the value of a
+power series at arguments of `I ^ n` is confined to `I ^ n`, provided the coefficient map sends its
+constant coefficient into `I ^ n`, in `TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic`.
 
 ## Main results
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.PicardGroup
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
@@ -49,6 +50,7 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.span_range_includeRight`: the tensors `1 ⊗ m` span `B ⊗[A, f] M`.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
+* `TauCeti.TensorAlong.nontrivial`: for faithfully flat `f` and `M ≠ 0`, `B ⊗[A, f] M` is nonzero.
 * `TauCeti.TensorAlong.untwistEquiv_smul`: for bijective `f`, in the same-vector model of
   `B ⊗[A, f] M` the scalar `b` acts on `M` as `f⁻¹ b`.
 * `TauCeti.TensorAlong.rank_eq`, `TauCeti.TensorAlong.finrank_eq`: extension of scalars along an
@@ -99,6 +101,10 @@ instance instModuleFree [Module.Free A M] : Module.Free B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Free B (B ⊗[A] M))
 
+instance instModuleProjective [Module.Projective A M] : Module.Projective B (TensorAlong f M) :=
+  letI := f.toAlgebra
+  (inferInstance : Module.Projective B (B ⊗[A] M))
+
 instance instModuleInvertible [Module.Invertible A M] : Module.Invertible B (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : Module.Invertible B (B ⊗[A] M))
@@ -116,6 +122,15 @@ instance instAddCommGroup {B : Type*} [CommRing B] (f : A →+* B) (M : Type*) [
     [Module A M] : AddCommGroup (TensorAlong f M) :=
   letI := f.toAlgebra
   (inferInstance : AddCommGroup (B ⊗[A] M))
+
+/-- The extension of scalars of a nonzero module along a faithfully flat ring homomorphism is
+nonzero. -/
+theorem nontrivial {A B : Type*} [CommRing A] [CommRing B] {f : A →+* B} (hf : f.FaithfullyFlat)
+    (M : Type*) [AddCommGroup M] [Module A M] [Nontrivial M] : Nontrivial (TensorAlong f M) :=
+  letI := f.toAlgebra
+  have : Module.FaithfullyFlat A B :=
+    RingHom.faithfullyFlat_algebraMap_iff.1 (by rwa [RingHom.algebraMap_toAlgebra])
+  (inferInstance : Nontrivial (B ⊗[A] M))
 
 variable {f : A →+* B} {M : Type*} [AddCommMonoid M] [Module A M]
 
@@ -165,6 +180,12 @@ theorem tmul_smul (b : B) (a : A) (m : M) :
     (tmul b (a • m) : TensorAlong f M) = tmul (f a * b) m :=
   letI := f.toAlgebra
   (TensorProduct.smul_tmul a b m).symm
+
+/-- In an iterated extension of scalars, along `f` and then along `g : B →+* C`, scalars of `B` move
+across the outer tensor sign through `g`. -/
+theorem tmul_tmul {C : Type*} [CommSemiring C] {g : B →+* C} (c : C) (b : B) (m : M) :
+    (tmul c (tmul b m) : TensorAlong g (TensorAlong f M)) = tmul (g b * c) (tmul 1 m) := by
+  rw [← tmul_smul, smul_tmul', smul_eq_mul, mul_one]
 
 /-- **Induction on `B ⊗[A, f] M`**: a property of pure tensors that is closed under sums holds
 everywhere. -/
@@ -323,6 +344,13 @@ def map (g : M →ₗ[A] M') : TensorAlong f M →ₗ[B] TensorAlong f M' :=
 /-- `map f g` is Mathlib's base change `g.baseChange B` for `f.toAlgebra`. -/
 theorem map_def (g : M →ₗ[A] M') : map f g = (letI := f.toAlgebra; g.baseChange B) :=
   (rfl)
+
+/-- Extension of scalars along `f` is additive in the linear map. -/
+@[simp]
+theorem _root_.LinearMap.tensorAlongMap_add (g g' : M →ₗ[A] M') :
+    map f (g + g') = map f g + map f g' :=
+  letI := f.toAlgebra
+  LinearMap.baseChange_add g g'
 
 @[simp]
 theorem map_tmul (g : M →ₗ[A] M') (b : B) (m : M) : map f g (tmul b m) = tmul b (g m) :=

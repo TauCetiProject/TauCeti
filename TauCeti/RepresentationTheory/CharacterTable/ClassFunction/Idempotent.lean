@@ -51,6 +51,8 @@ orthogonal central idempotents. If `|G|` is zero in `k`, these elements are all 
   `TauCeti.Representation.primitiveCentralIdempotent` on representation characters.
 * `TauCeti.Representation.classFunctionIdempotent_coeff_of_mem_virtualCharacters`: over `ℂ`, the
   coefficients of a virtual character's element are `(f 1 / |G|) * star (f g)`.
+* `TauCeti.Representation.isIntegral_natCard_mul_classFunctionIdempotent_coeff`: over any field,
+  the coefficients of a virtual character's element, scaled by `|G|`, are integral over `ℤ`.
 * `TauCeti.Representation.classFunctionIdempotent_mul_classFunctionIdempotent_eq_zero`: over any
   field, the elements attached to distinct irreducible characters are orthogonal.
 * `TauCeti.Representation.classFunctionIdempotent_mul_classFunctionIdempotent`,
@@ -168,6 +170,22 @@ theorem _root_.Representation.classFunctionIdempotentCenter_ofCharacter {V : Typ
   apply Subtype.ext
   rw [classFunctionIdempotentCenter_coe, primitiveCentralIdempotentCenter_coe]
   exact ρ.classFunctionIdempotent_ofCharacter
+
+/-- For a virtual character `f` over a field `k`, multiplying any coefficient of
+`classFunctionIdempotent f` by `|G|` gives an element of `k` that is integral over `ℤ`. -/
+theorem isIntegral_natCard_mul_classFunctionIdempotent_coeff {f : ClassFunction k G}
+    (hf : (f : G → k) ∈ virtualCharacters k G) (g : G) :
+    IsIntegral ℤ ((Nat.card G : k) * (classFunctionIdempotent f).coeff g) := by
+  have hval (x : G) : IsIntegral ℤ (f.val x) := by
+    obtain ⟨A, B, hAB⟩ := exists_eq_character_sub_character hf
+    rw [hAB]
+    exact (A.isIntegral_character x).sub (B.isIntegral_character x)
+  rw [classFunctionIdempotent_coeff]
+  by_cases hG : (Nat.card G : k) = 0
+  · rw [hG, inv_zero, zero_mul]
+    exact isIntegral_zero
+  · rw [mul_assoc, mul_inv_cancel_left₀ hG]
+    exact (hval 1).mul (hval g⁻¹)
 
 end Basic
 

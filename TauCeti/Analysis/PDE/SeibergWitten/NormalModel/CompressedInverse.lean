@@ -210,12 +210,11 @@ theorem starProjection_pairedFrequencyCoupling_compLpL (ξ : ℂ)
 
 variable {x : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- **The slow component of the paired row.** For a continuous field `x` with `L∞` class `a`, let
-`Π` be the orthogonal projection onto the values of the kernel of `L_x` on `H¹`. Then the slow
-component of the paired row of the frozen normal model only sees the slow component of the normal
-slot: `Π (L_x* v + b_P(ξ) u) = b_P(ξ) (Π u)`. -/
-theorem starProjection_snd_sobolevFrequencyNormalModel (ξ : ℂ) (hx : Continuous x)
-    (hax : a =ᵐ[μ⊤] x)
+/-- **The slow component of the paired row.** For any `L∞` coefficient `a`, let `Π` be the
+orthogonal projection onto the values of the kernel of `L_a` on `H¹`. The slow component of the
+paired row depends only on the slow component of the normal slot:
+`Π (L_a* v + b_P(ξ) u) = b_P(ξ) (Π u)`. -/
+theorem starProjection_snd_sobolevFrequencyNormalModel (ξ : ℂ)
     [((Vortex.sobolevGaugeFixedOperator a).ker.map
       Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
     (y : (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) × (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2)) :
@@ -227,8 +226,36 @@ theorem starProjection_snd_sobolevFrequencyNormalModel (ξ : ℂ) (hx : Continuo
           Vortex.sobolevFieldValues.toLinearMap).starProjection
           (Vortex.sobolevFieldValues y.1)) := by
   rw [snd_sobolevFrequencyNormalModel, map_add,
-    Vortex.starProjection_sobolevGaugeFixedAdjoint_eq_zero hx hax, zero_add,
+    Vortex.starProjection_sobolevGaugeFixedAdjoint_eq_zero, zero_add,
     starProjection_pairedFrequencyCoupling_compLpL]
+
+open ContinuousLinearMap in
+/-- **The slow adjoint equation.** For every bounded coefficient with kernel projection `Π`,
+a weak solution satisfies `Π f₁ = b_P(conj ξ) (Π g₂)`. At frequency zero this forces
+the first slot of the datum to be orthogonal to the kernel values. -/
+theorem starProjection_fst_eq_of_forall_inner_sobolevFrequencyNormalModel_eq
+    [((Vortex.sobolevGaugeFixedOperator a).ker.map
+      Vortex.sobolevFieldValues.toLinearMap).HasOrthogonalProjection]
+    {ξ : ℂ} {f g : WithLp 2 (L² × L²)}
+    (h : ∀ y : H¹ × H¹, ⟪sobolevFrequencyNormalModel a ξ y, g⟫ = ⟪sobolevPairValues y, f⟫) :
+    ((Vortex.sobolevGaugeFixedOperator a).ker.map
+      Vortex.sobolevFieldValues.toLinearMap).starProjection f.fst =
+      (pairedFrequencyCoupling (conj ξ)).compLpL 2 μ⊤
+        (((Vortex.sobolevGaugeFixedOperator a).ker.map
+          Vortex.sobolevFieldValues.toLinearMap).starProjection g.snd) := by
+  set K := (Vortex.sobolevGaugeFixedOperator a).ker.map Vortex.sobolevFieldValues.toLinearMap
+  refine ext_inner_left ℝ fun u ↦ ?_
+  obtain ⟨k, hk, hku⟩ := K.starProjection_apply_mem u
+  simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hk hku
+  have ht := h (k, 0)
+  simp only [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd,
+    fst_sobolevFrequencyNormalModel, snd_sobolevFrequencyNormalModel,
+    sobolevPairValues_apply, hk, map_zero,
+    sub_zero, zero_add, inner_zero_left, add_zero, hku] at ht
+  rw [← starProjection_pairedFrequencyCoupling_compLpL,
+    ← Submodule.inner_starProjection_left_eq_right,
+    ← Submodule.inner_starProjection_left_eq_right, ← ht,
+    ← adjoint_inner_right, adjoint_compLpL, adjoint_pairedFrequencyCoupling]
 
 /-! ### The band estimate on `H¹` -/
 
@@ -471,7 +498,7 @@ theorem starProjection_fst_sobolevFrequencyNormalModelEquiv_symm {ξ : ℂ} (hξ
           Vortex.sobolevFieldValues.toLinearMap).starProjection f.snd) := by
   set y := (sobolevFrequencyNormalModelEquiv ξ hx hsol hlim hcov hax hξ).symm f
   rw [← sobolevFrequencyNormalModel_sobolevFrequencyNormalModelEquiv_symm_apply ξ hx hsol hlim hcov
-    hax hξ f, starProjection_snd_sobolevFrequencyNormalModel ξ hx.continuous hax,
+    hax hξ f, starProjection_snd_sobolevFrequencyNormalModel ξ,
     pairedFrequencyCoupling_inv_compLpL_apply hξ]
 
 /-- **The size of the slow part of the inverse.** In the setting of
