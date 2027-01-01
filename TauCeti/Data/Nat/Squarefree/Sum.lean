@@ -10,25 +10,29 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import TauCeti.Algebra.Squarefree
 
 /-!
-# Grouping sums by the largest square divisor
+# Grouping products and sums by the largest square divisor
 
-* `Finset.sum_Icc_eq_sum_squarefree` groups positive integers by their square part.
-* `Finset.sum_Icc_filter_odd_eq_sum_squarefree` restricts both factors to odd integers.
+* `Finset.prod_Icc_eq_prod_squarefree` and `Finset.sum_Icc_eq_sum_squarefree` group
+  positive integers by their square part.
+* `Finset.prod_Icc_filter_odd_eq_prod_squarefree` and `Finset.sum_Icc_filter_odd_eq_sum_squarefree`
+  restrict both factors to odd integers.
 -/
 
 public section
 
 namespace Finset
 
-/-- Group positive integers up to `M` by the largest square dividing them. Its square root
-`r` and the squarefree quotient `k` need not be coprime. -/
-theorem sum_Icc_eq_sum_squarefree {A : Type*} [AddCommMonoid A] (M : ℕ) (f : ℕ → A) :
-    ∑ m ∈ Icc 1 M, f m =
-      ∑ r ∈ Icc 1 M.sqrt,
-        ∑ k ∈ Icc 1 (M / r ^ 2) with Squarefree k, f (r ^ 2 * k) := by
-  rw [sum_sigma']
+/-- Group a product over positive integers up to `M` by their largest square divisor.
+Its square root `r` and the squarefree quotient `k` need not be coprime. -/
+@[to_additive /-- Group a sum over positive integers up to `M` by their largest square divisor.
+Its square root `r` and the squarefree quotient `k` need not be coprime. -/]
+theorem prod_Icc_eq_prod_squarefree {A : Type*} [CommMonoid A] (M : ℕ) (f : ℕ → A) :
+    ∏ m ∈ Icc 1 M, f m =
+      ∏ r ∈ Icc 1 M.sqrt,
+        ∏ k ∈ Icc 1 (M / r ^ 2) with Squarefree k, f (r ^ 2 * k) := by
+  rw [prod_sigma']
   symm
-  refine sum_bij (fun p _ ↦ p.1 ^ 2 * p.2) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+  refine prod_bij (fun p _ ↦ p.1 ^ 2 * p.2) ?_ ?_ ?_ (fun _ _ ↦ rfl)
   · rintro ⟨r, k⟩ h
     simp only [mem_sigma, mem_filter, mem_Icc] at h
     obtain ⟨⟨hr, -⟩, ⟨hk, hle⟩, -⟩ := h
@@ -51,15 +55,18 @@ theorem sum_Icc_eq_sum_squarefree {A : Type*} [AddCommMonoid A] (M : ℕ) (f : �
     rw [← sq]
     exact (Nat.le_mul_of_pos_right _ hk).trans hM
 
-/-- An odd integer has both its squarefree quotient and the root of its square part odd. -/
-theorem sum_Icc_filter_odd_eq_sum_squarefree {A : Type*} [AddCommMonoid A] (M : ℕ)
+/-- Group a product over odd integers by their largest square divisor, keeping both the
+square root and the squarefree quotient odd. -/
+@[to_additive /-- Group a sum over odd integers by their largest square divisor, keeping both
+the square root and the squarefree quotient odd. -/]
+theorem prod_Icc_filter_odd_eq_prod_squarefree {A : Type*} [CommMonoid A] (M : ℕ)
     (f : ℕ → A) :
-    ∑ m ∈ Icc 1 M with Odd m, f m =
-      ∑ r ∈ Icc 1 M.sqrt with Odd r,
-        ∑ k ∈ Icc 1 (M / r ^ 2) with Odd k ∧ Squarefree k, f (r ^ 2 * k) := by
-  rw [sum_filter, sum_Icc_eq_sum_squarefree, sum_filter]
-  refine sum_congr rfl fun r _ ↦ ?_
+    ∏ m ∈ Icc 1 M with Odd m, f m =
+      ∏ r ∈ Icc 1 M.sqrt with Odd r,
+        ∏ k ∈ Icc 1 (M / r ^ 2) with Odd k ∧ Squarefree k, f (r ^ 2 * k) := by
+  rw [prod_filter, prod_Icc_eq_prod_squarefree, prod_filter]
+  refine prod_congr rfl fun r _ ↦ ?_
   by_cases hr : Odd r <;>
-    simp [hr, Nat.odd_mul, Nat.odd_pow_iff, sum_filter, ← ite_and, and_comm]
+    simp [hr, Nat.odd_mul, Nat.odd_pow_iff, prod_filter, ← ite_and, and_comm]
 
 end Finset

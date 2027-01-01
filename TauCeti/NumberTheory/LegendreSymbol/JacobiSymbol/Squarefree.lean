@@ -23,6 +23,17 @@ open Finset
 
 namespace TauCeti
 
+/-- A square factor in the denominator leaves the Jacobi symbol unchanged when its root
+is coprime to the numerator, and makes the symbol vanish otherwise. -/
+theorem jacobiSym_sq_mul_right (a : ℤ) {r k : ℕ} (hr : r ≠ 0) (hk : k ≠ 0) :
+    jacobiSym a (r ^ 2 * k) = if a.gcd r = 1 then jacobiSym a k else 0 := by
+  rw [jacobiSym.mul_right' _ (pow_ne_zero _ hr) hk, jacobiSym.pow_right]
+  split
+  next h => rw [jacobiSym.sq_one h, one_mul]
+  next h =>
+    have : NeZero r := ⟨hr⟩
+    rw [jacobiSym.eq_zero_iff_not_coprime.mpr h, zero_pow (by decide : 2 ≠ 0), zero_mul]
+
 /-- Removing a square factor from the denominator restricts the numerator to indices
 coprime to its root. Neither factor needs to be odd or squarefree. -/
 theorem sum_jacobiSym_sq_mul_smul {R : Type*} [AddCommMonoid R] [SMulWithZero ℤ R]
@@ -31,12 +42,7 @@ theorem sum_jacobiSym_sq_mul_smul {R : Type*} [AddCommMonoid R] [SMulWithZero �
       ∑ n ∈ T with n.Coprime r, jacobiSym n k • a n := by
   rw [sum_filter]
   refine sum_congr rfl fun n _ ↦ ?_
-  rw [jacobiSym.mul_right' _ (pow_ne_zero _ hr) hk, jacobiSym.pow_right]
-  by_cases hn : n.Coprime r
-  · rw [ite_eq_left hn, jacobiSym.sq_one (by rwa [Int.gcd_natCast_natCast]), one_mul]
-  · have : NeZero r := ⟨hr⟩
-    rw [ite_eq_right hn, jacobiSym.eq_zero_iff_not_coprime.mpr (by rwa [Int.gcd_natCast_natCast])]
-    simp
+  rw [jacobiSym_sq_mul_right _ hr hk, Int.gcd_natCast_natCast, ite_smul, zero_smul]
 
 /-- Reduce odd Jacobi denominators to squarefree ones. Taking `F m z = b m * z` gives
 the bilinear decomposition, while `F m z = ‖z‖ ^ 2` gives the second moment.
