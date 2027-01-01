@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.LeftLimProcess
 public import TauCeti.Probability.Process.Projection.Predictable
-import TauCeti.Algebra.Notation.Indicator
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.NullAugmentation
 import TauCeti.Probability.Martingale.PredictableTime
