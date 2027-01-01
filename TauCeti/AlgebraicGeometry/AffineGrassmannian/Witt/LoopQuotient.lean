@@ -367,8 +367,8 @@ private noncomputable def fiberMap [Fintype ι] [DecidableEq ι]
   naturality T T' φ := by
     refine ConcreteCategory.hom_ext _ _ fun t ↦ ?_
     -- The functor on the right is a composite, whose maps `rw` does not unfold; and affine space
-    -- sends `φ` to the composition with `φ`. The ring map underlying a composite of maps of algebras
-    -- is, by definition, the composite of the underlying ring maps.
+    -- sends `φ` to the composition with `φ`. The ring map underlying a composite of maps of
+    -- algebras is, by definition, the composite of the underlying ring maps.
     refine Eq.trans ?_ (wittLoopQuotientFunctor_map_mk
       ((perfectRestrictScalars (algebraMap k S.obj)).map φ) _).symm
     refine congrArg Submodule.Quotient.mk (Eq.trans ?_ (compLeft_fiberPoint _ _ _ _ _).symm)
