@@ -444,7 +444,8 @@ theorem heckeOperator_apply_map_of_isTorsionFree [IsCancelMulZero A] {W' : Type*
     L (ρ.heckeOperator K f v) = ρ'.heckeOperator K f (L v) := by
   by_cases hf : (support fun q : G ⧸ K ↦ f q.out).Finite
   · exact heckeOperator_apply_map hf L hL v
-  rw [heckeOperator_eq_zero_of_infinite_support (ρ := ρ') hf, LinearMap.zero_apply, heckeOperator_def]
+  rw [heckeOperator_eq_zero_of_infinite_support (ρ := ρ') hf, LinearMap.zero_apply,
+    heckeOperator_def]
   by_cases h : (support fun q : G ⧸ K ↦ f q.out • ρ q.out).Finite
   · -- some `f(q) ≠ 0` annihilates `W`, so `L = 0`
     obtain ⟨q, hq, hq'⟩ := Set.Infinite.exists_notMem_finite hf h
