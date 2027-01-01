@@ -12,11 +12,17 @@ import TauCeti.LinearAlgebra.Basis.Semilinear
 /-!
 # Compatible bases in towers of finite projective modules
 
-Applying `LinearMap.exists_basis_coe_eq_of_ker_le_jacobson` in each degree of a tower
-of complexes gives bases indexed by the same set
-at every stage, with transitions acting coordinatewise by the ring maps. These are the
-coordinates used to take termwise limits in the proof of
-[Stacks Project, Tag 0CQF](https://stacks.math.columbia.edu/tag/0CQF).
+In a tower of finite projective modules, `Module.Basis.exists_compatible_of_ker_le_jacobson`
+lifts a chosen basis at stage zero to compatible bases at all stages. The ring maps must be
+surjective and reflect units, and the semilinear module maps must be surjective with kernels
+contained in the Jacobson radicals of their source modules.
+
+`TauCeti.IsRingTowerLimit.exists_basis_coe_eq` shows that a finite family in a module over
+the limit ring is a basis if it projects to a basis at every stage and the module projections
+are compatible and jointly injective.
+
+Applied degree by degree, these results give bases for the terms of the limit complex in the
+proof of [Stacks Project, Tag 0CQF](https://stacks.math.columbia.edu/tag/0CQF).
 -/
 
 public section
