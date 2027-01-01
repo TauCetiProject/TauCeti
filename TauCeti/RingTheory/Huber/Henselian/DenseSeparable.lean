@@ -141,8 +141,8 @@ variable [IsTateRing L]
 omit [IsUniformAddGroup L] [CompleteSpace L] [T2Space L] [IsTateRing L] in
 /-- Rescaling by powers of a pseudouniformiser moves a point and the coefficients of a polynomial
 into a given ring of definition. -/
-private theorem PairOfDefinition.exists_rescale_coeff_mem [IsHuberRing L] (P : PairOfDefinition L)
-    {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) (f : L[X]) (θ : L) :
+private theorem PairOfDefinition.exists_rescale_coeff_mem (P : PairOfDefinition L) {ϖ : L}
+    (hϖ : IsPseudoUniformizer ϖ) (f : L[X]) (θ : L) :
     ∃ m n : ℕ, θ * ϖ ^ n ∈ P.ringOfDefinition ∧
       ∀ i, (rescale (ϖ ^ m) (ϖ ^ n)⁻¹ f).coeff i ∈ P.ringOfDefinition := by
   have h0 := P.isOpen_ringOfDefinition.mem_nhds (zero_mem P.ringOfDefinition)

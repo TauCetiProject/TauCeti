@@ -55,9 +55,8 @@ omit [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A] [IsTateRing A]
 the Jacobian determinant does not vanish. In a given dense subset of `L`, there are points `t`
 which are close enough to `x` for Newton's method to apply at `t` and to lead back to `x`. -/
 private theorem exists_approximation [TopologicalSpace A] [IsTopologicalRing A] [IsTateRing A]
-    {φ : A →+* L} (hφ : Continuous φ) {P : PairOfDefinition A} (hϖ : IsPseudoUniformizer ϖ)
-    {N : ℕ} {G : Fin N → tateSeries N A} (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition)
-    {x : Fin N → L} (hx : ∀ i, x i ∈ V.plus)
+    {φ : A →+* L} (hφ : Continuous φ) (hϖ : IsPseudoUniformizer ϖ)
+    {N : ℕ} {G : Fin N → tateSeries N A} {x : Fin N → L} (hx : ∀ i, x i ∈ V.plus)
     (hx0 : ∀ i, weightedEval φ x (G i : MvPowerSeries (Fin N) A) = 0)
     (hJ : weightedEval φ x (tateSeries.jacobian G : MvPowerSeries (Fin N) A) ≠ 0)
     {D : Set L} (hD : Dense D) :
@@ -178,8 +177,7 @@ dense subfield of `L`. On an affinoid neighbourhood of `ε` there is an approxim
 system which is close to `x` at `ε`. -/
 private theorem exists_approximate_zero (hT : IsSheafyForEveryPresentation T.plus)
     (hε : Dense (Subfield.closure (Set.range ε.toRingHom) : Set L)) (z : Aplus.Hom T)
-    (hϖ : IsPseudoUniformizer ϖ) {P : PairOfDefinition A} {N : ℕ} {G : Fin N → tateSeries N A}
-    (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition) {x : Fin N → L}
+    (hϖ : IsPseudoUniformizer ϖ) {N : ℕ} {G : Fin N → tateSeries N A} {x : Fin N → L}
     (hx : ∀ i, x i ∈ V.plus)
     (hx0 : ∀ i, weightedEval (ε.comp z).toRingHom x (G i : MvPowerSeries (Fin N) A) = 0)
     (hJ : weightedEval (ε.comp z).toRingHom x
@@ -192,7 +190,7 @@ private theorem exists_approximate_zero (hT : IsSheafyForEveryPresentation T.plu
       ∀ i, weightedEval (c.hom.comp z).toRingHom t (G i : MvPowerSeries (Fin N) A) =
         (c.hom.comp z).toRingHom ϖ ^ (2 * k + 1) * r i := by
   obtain ⟨k, t, htD, ht, hxt, htJ, htJV, htG⟩ :=
-    exists_approximation (ε.comp z).continuous_toRingHom hϖ hG hx hx0 hJ hε
+    exists_approximation (ε.comp z).continuous_toRingHom hϖ hx hx0 hJ hε
   obtain ⟨c, τ, hτ⟩ := exists_forall_mem_plus_point_eq hT ε htD ht
   have hcε : c.point.comp (c.hom.comp z) = ε.comp z := by
     rw [← Pair.Hom.comp_assoc, c.point_comp_hom]
@@ -260,7 +258,7 @@ theorem exists_hom_point_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
   rw [P.toRingHom_π χ, hχ] at hJ
   rw [hχ] at hx0
   obtain ⟨c, k, t, r, j, ht, hj, hr, hxt, hjJ, hrG⟩ :=
-    exists_approximate_zero hT hε z hϖ hm (P.toRingHom_π_X_mem_plus χ) hx0 hJ
+    exists_approximate_zero hT hε z hϖ (P.toRingHom_π_X_mem_plus χ) hx0 hJ
   have hcε : c.point.comp (c.hom.comp z) = ε.comp z := by
     rw [← Pair.Hom.comp_assoc, c.point_comp_hom]
   obtain ⟨v, hv, hv0, hvx⟩ := exists_zero_of_approximate_zero hϖ hm (c.hom.comp z) c.point
