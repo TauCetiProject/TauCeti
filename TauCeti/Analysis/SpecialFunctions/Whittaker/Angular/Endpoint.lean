@@ -22,8 +22,8 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- The angular primitive is dominated by the σ power of the sine on a compact set of
-parameters (ε, μ, s, t) with positive t and σ ≤ re s. -/
+/-- On a compact set of parameters (ε, μ, s, t) with positive time and 0 < σ ≤ Re s,
+the angular primitive on (0, π) is bounded by a constant times sin(θ)^σ. -/
 theorem exists_norm_whittakerAngularPrimitive_le_mul_sin_rpow
     {K : Set (ℂ × ℂ × ℂ × ℝ)} (hK : IsCompact K) {σ : ℝ} (hσ : 0 < σ)
     (ht : ∀ p ∈ K, 0 < p.2.2.2) (hs : ∀ p ∈ K, σ ≤ p.2.2.1.re) :
@@ -43,8 +43,9 @@ theorem exists_norm_whittakerAngularPrimitive_le_mul_sin_rpow
       mul_le_mul_of_nonneg_right hB₀ hu.le
     _ = _ := by rw [mul_assoc, ← Real.rpow_add_one hu.ne', sub_add_cancel]
 
-/-- The scaled primitive at each cutoff angle δ and π−δ is uniformly O(δ^σ)
-on compact parameter sets. -/
+/-- For δ ∈ (0, π), the primitive scaled by 2εi/t at δ and π − δ
+is uniformly bounded by a constant times δ^σ on compact parameter sets with
+positive time and 0 < σ ≤ Re s. -/
 theorem exists_norm_const_mul_whittakerAngularPrimitive_cutoff_le
     {K : Set (ℂ × ℂ × ℂ × ℝ)} (hK : IsCompact K) {σ : ℝ} (hσ : 0 < σ)
     (ht : ∀ p ∈ K, 0 < p.2.2.2) (hs : ∀ p ∈ K, σ ≤ p.2.2.1.re) :
@@ -80,8 +81,8 @@ theorem exists_norm_const_mul_whittakerAngularPrimitive_cutoff_le
   rw [norm_mul, mul_assoc (max B 1) C]
   exact mul_le_mul hnormA hG (norm_nonneg _) hB₀.le
 
-/-- The angular primitive tends to zero approaching a zero of the sine through
-the open angular interval. -/
+/-- For positive time and positive real part of s, the angular primitive tends to zero
+along a filter converging to a zero of the sine and eventually in (0, π). -/
 theorem tendsto_whittakerAngularPrimitive_of_eventually_mem_Ioo
     {ε μ s : ℂ} {t x : ℝ} (hs : 0 < s.re) (ht : 0 < t)
     (hx : Real.sin x = 0) {l : Filter ℝ} (hl : l ≤ 𝓝 x)

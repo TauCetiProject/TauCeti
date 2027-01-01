@@ -35,7 +35,7 @@ private noncomputable def angularArgument (t θ : ℝ) : ℂ :=
 noncomputable def whittakerAngularPrimitive (ε μ s : ℂ) (t θ : ℝ) : ℂ :=
   angularPhase ε μ t θ * whittakerM μ (s - 1 / 2) (angularArgument t θ)
 
-/-- The angular Whittaker integrand for sign ε. -/
+/-- The angular Whittaker integrand with phase parameter ε. -/
 noncomputable def whittakerAngularKernel (ε μ s : ℂ) (t θ : ℝ) : ℂ :=
   whittakerAngularPrimitive ε μ s t θ / (Real.sin θ : ℂ)
 
@@ -161,8 +161,8 @@ private theorem whittakerM_deriv_deriv_mul_sin {μ s : ℂ} {t θ : ℝ} (ht : 0
   field_simp [hu, ht₀]
   ring
 
-/-- On the open angular interval, the Whittaker differential expression in time is the
-angular derivative of the scaled numerator. -/
+/-- If ε² = 1 and t > 0, the Whittaker differential expression in time on (0, π)
+is the angular derivative of the numerator scaled by 2εi/t. -/
 theorem hasDerivAt_const_mul_whittakerAngularPrimitive {ε μ s : ℂ} {t θ : ℝ}
     (hε : ε ^ 2 = 1) (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) :
     HasDerivAt (fun v ↦ (2 * ε * I / t) * whittakerAngularPrimitive ε μ s t v)

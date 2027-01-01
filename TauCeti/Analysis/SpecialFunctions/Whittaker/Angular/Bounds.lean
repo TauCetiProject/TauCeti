@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.Angular.Kernel
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 
@@ -23,6 +27,7 @@ The factorization gives uniform bounds on compact sets of parameters.
 public section
 
 open Complex Filter Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -53,7 +58,9 @@ private theorem hasDerivAt_shiftedKummer (μ s : ℂ) (t θ : ℝ) (k : ℕ) :
       ((2 * (Real.sin θ : ℂ)) * (s - μ + k) * shiftedKummer μ s t θ (k + 1)) t := by
   have hz : HasDerivAt (fun v : ℝ ↦ ((2 * v * Real.sin θ : ℝ) : ℂ))
       (2 * (Real.sin θ : ℂ)) t := by
-    simpa using (((hasDerivAt_id t).const_mul 2).mul_const (Real.sin θ)).ofReal_comp
+    have hreal : HasDerivAt (fun v : ℝ ↦ (v : ℂ)) 1 t := ofRealCLM.hasDerivAt
+    simpa only [ofReal_mul, ofReal_ofNat, mul_one] using
+      (hreal.const_mul (2 : ℂ)).mul_const (Real.sin θ : ℂ)
   have h := (hasDerivAt_regularizedHGFun_singleton (s - μ + k) (2 * s + k)
     ((2 * t * Real.sin θ : ℝ) : ℂ)).comp t hz
   convert h using 1
@@ -69,8 +76,7 @@ private theorem hasDerivAt_angularTimeFactor (ε μ s : ℂ) {t : ℝ} (ht : t �
     have h := (Real.hasDerivAt_log ht₂).comp t ((hasDerivAt_id t).const_mul 2)
     have hder : (2 * t)⁻¹ * (2 * (1 : ℝ)) = t⁻¹ := by field_simp [ht]
     exact hder ▸ h
-  have hreal : HasDerivAt (fun v : ℝ ↦ (v : ℂ)) 1 t := by
-    simpa only [id_eq, ofReal_one] using (hasDerivAt_id t).ofReal_comp
+  have hreal : HasDerivAt (fun v : ℝ ↦ (v : ℂ)) 1 t := ofRealCLM.hasDerivAt
   have hphase := ((hreal.mul_const (Real.cos θ : ℂ)).add_const (μ * θ)).const_mul (ε * I)
   have h := (hphase.sub (hreal.mul_const (Real.sin θ : ℂ))).add (hlog.ofReal_comp.const_mul s)
   convert h.cexp using 1
@@ -118,68 +124,59 @@ private theorem whittakerAngularKernel_eq_cpow_mul {ε μ s : ℂ} {t θ : ℝ}
       ((Real.sin θ : ℂ) ^ (s - 1) * Gamma (2 * s)) * angularSmoothKernel ε μ s t θ 0 := by
   have hu := Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2
   have ht₂ : 0 < 2 * t := mul_pos two_pos ht
-  have hp (x : ℝ) (hx : 0 < x) (q : ℂ) :
-      (x : ℂ) ^ q = exp ((Real.log x : ℂ) * q) := by
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.mpr hx.ne'), ← ofReal_log hx.le]
-  have hsin : exp (Real.log (Real.sin θ) : ℂ) = Real.sin θ := by
-    rw [← ofReal_exp, Real.exp_log hu]
-  have hshift : (Real.log (Real.sin θ) : ℂ) * (s - 1) =
-      (Real.log (Real.sin θ) : ℂ) * s - (Real.log (Real.sin θ) : ℂ) := by ring
   have harg : -(((2 * t * Real.sin θ : ℝ) : ℂ) / 2) = -(t * (Real.sin θ : ℂ)) := by
     push_cast
     ring
   have hpow : (((2 * t * Real.sin θ : ℝ) : ℂ) ^ s) =
-      exp ((Real.log (2 * t) : ℂ) * s) * exp ((Real.log (Real.sin θ) : ℂ) * s) := by
-    rw [hp _ (mul_pos ht₂ hu), Real.log_mul ht₂.ne' hu.ne', ofReal_add, add_mul, exp_add]
-  have hpowPred : (Real.sin θ : ℂ) ^ (s - 1) =
-      exp ((Real.log (Real.sin θ) : ℂ) * s) / (Real.sin θ : ℂ) := by
-    rw [hp _ hu, hshift, exp_sub, hsin]
-  rw [whittakerAngularKernel_def, whittakerAngularPrimitive_def, whittakerM_sub_half,
-    hpow, hpowPred, harg]
+      exp ((Real.log (2 * t) : ℂ) * s) * (Real.sin θ : ℂ) ^ s := by
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow ht₂.le,
+      cpow_def_of_ne_zero (ofReal_ne_zero.mpr ht₂.ne'), ← ofReal_log ht₂.le]
+  rw [whittakerAngularKernel_def, whittakerAngularPrimitive_def, whittakerM_sub_half, harg,
+    hpow, Complex.cpow_sub s 1 (ofReal_ne_zero.mpr hu.ne'), Complex.cpow_one]
   simp only [angularSmoothKernel, angularTimeFactor, shiftedKummer, Nat.cast_zero, add_zero,
     exp_add, sub_eq_add_neg, exp_neg]
   ring_nf
 
-private theorem hasDerivAt_whittakerAngularKernel_normalized {ε μ s : ℂ} {t θ : ℝ}
-    (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) :
-    HasDerivAt (fun v ↦ whittakerAngularKernel ε μ s v θ)
-      (((Real.sin θ : ℂ) ^ (s - 1) * Gamma (2 * s)) * angularSmoothKernel ε μ s t θ 1) t := by
-  refine ((hasDerivAt_angularSmoothKernel_zero ε μ s ht.ne' θ).const_mul _).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_gt_nhds ht] with v hv
-  exact whittakerAngularKernel_eq_cpow_mul hv hθ
-
-private theorem hasDerivAt_deriv_whittakerAngularKernel_normalized {ε μ s : ℂ} {t θ : ℝ}
-    (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) :
-    HasDerivAt (deriv fun v ↦ whittakerAngularKernel ε μ s v θ)
-      (((Real.sin θ : ℂ) ^ (s - 1) * Gamma (2 * s)) * angularSmoothKernel ε μ s t θ 2) t := by
-  refine ((hasDerivAt_angularSmoothKernel_one ε μ s ht.ne' θ).const_mul _).congr_of_eventuallyEq ?_
-  filter_upwards [eventually_gt_nhds ht] with v hv
-  exact (hasDerivAt_whittakerAngularKernel_normalized hv hθ).deriv
+private theorem hasDerivAt_angularSmoothKernel (ε μ s : ℂ) {t : ℝ}
+    (ht : t ≠ 0) (θ : ℝ) {n : ℕ} (hn : n < 2) :
+    HasDerivAt (fun v ↦ angularSmoothKernel ε μ s v θ n)
+      (angularSmoothKernel ε μ s t θ (n + 1)) t := by
+  interval_cases n
+  · exact hasDerivAt_angularSmoothKernel_zero ε μ s ht θ
+  · exact hasDerivAt_angularSmoothKernel_one ε μ s ht θ
 
 private theorem iteratedDeriv_whittakerAngularKernel_eq_cpow_mul {ε μ s : ℂ} {t θ : ℝ}
     (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) {n : ℕ} (hn : n ≤ 2) :
     iteratedDeriv n (fun v ↦ whittakerAngularKernel ε μ s v θ) t =
       ((Real.sin θ : ℂ) ^ (s - 1) * Gamma (2 * s)) * angularSmoothKernel ε μ s t θ n := by
-  interval_cases n
-  · simpa only [iteratedDeriv_zero] using whittakerAngularKernel_eq_cpow_mul ht hθ
-  · simpa only [iteratedDeriv_one] using (hasDerivAt_whittakerAngularKernel_normalized ht hθ).deriv
-  · simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using
-      (hasDerivAt_deriv_whittakerAngularKernel_normalized ht hθ).deriv
+  let F (i : ℕ) (v : ℝ) :=
+    ((Real.sin θ : ℂ) ^ (s - 1) * Gamma (2 * s)) * angularSmoothKernel ε μ s v θ i
+  have heq : (fun v ↦ whittakerAngularKernel ε μ s v θ) =ᶠ[𝓝 t] F 0 :=
+    (eventually_gt_nhds ht).mono fun _ hv ↦ whittakerAngularKernel_eq_cpow_mul hv hθ
+  exact (heq.iteratedDeriv_eq n).trans
+    (iteratedDeriv_eqOn_of_derivative_tower (F := F) isOpen_Ioi
+      (fun i hi v (hv : 0 < v) ↦
+        (hasDerivAt_angularSmoothKernel ε μ s hv.ne' θ (hi.trans_le hn)).const_mul _) ht)
 
-/-- The angular kernel has the indicated first and second time derivatives. -/
+/-- At positive time and an angle in (0, π), the time derivative of order n < 2
+has derivative given by order n + 1. -/
 theorem hasDerivAt_iteratedDeriv_whittakerAngularKernel {ε μ s : ℂ} {t θ : ℝ}
     (ht : 0 < t) (hθ : θ ∈ Ioo 0 Real.pi) {n : ℕ} (hn : n < 2) :
     HasDerivAt (iteratedDeriv n fun v ↦ whittakerAngularKernel ε μ s v θ)
       (iteratedDeriv (n + 1) (fun v ↦ whittakerAngularKernel ε μ s v θ) t) t := by
   rw [iteratedDeriv_whittakerAngularKernel_eq_cpow_mul ht hθ (by omega : n + 1 ≤ 2)]
-  interval_cases n
-  · simpa only [iteratedDeriv_zero] using hasDerivAt_whittakerAngularKernel_normalized ht hθ
-  · simpa only [iteratedDeriv_one] using hasDerivAt_deriv_whittakerAngularKernel_normalized ht hθ
+  refine HasDerivAt.congr_of_eventuallyEq
+    ((hasDerivAt_angularSmoothKernel ε μ s ht.ne' θ hn).const_mul _) ?_
+  exact (eventually_gt_nhds ht).mono fun _ hv ↦
+    iteratedDeriv_whittakerAngularKernel_eq_cpow_mul hv hθ hn.le
 
 private abbrev AngularParameter := ℂ × ℂ × ℂ × ℝ
 
 private def angularParameterDomain : Set (AngularParameter × ℝ) :=
   {p | 0 < p.1.2.2.2}
+
+private theorem mem_angularParameterDomain {p : AngularParameter × ℝ} :
+    p ∈ angularParameterDomain ↔ 0 < p.1.2.2.2 := Iff.rfl
 
 private theorem continuousOn_angularTimeFactor :
     ContinuousOn (fun p : AngularParameter × ℝ ↦
@@ -190,7 +187,7 @@ private theorem continuousOn_angularTimeFactor :
   have hlog : ContinuousOn (fun p : AngularParameter × ℝ ↦
       (Real.log (2 * t p) : ℂ)) angularParameterDomain := by
     intro p hp
-    have htp : 0 < t p := hp
+    have htp : 0 < t p := mem_angularParameterDomain.mp hp
     have hl : ContinuousAt (Real.log ∘ fun q : AngularParameter × ℝ ↦ 2 * t q) p :=
       (Real.continuousAt_log (mul_pos two_pos htp).ne').tendsto.comp (hc.tendsto p)
     exact (continuous_ofReal.continuousAt.comp hl).continuousWithinAt
@@ -223,7 +220,7 @@ private theorem continuousOn_angularSmoothKernel (n : ℕ) :
   have hP := continuousOn_angularTimeFactor
   have htC : Continuous (fun p : AngularParameter × ℝ ↦ (t p : ℂ)) := by fun_prop
   have ht₀ (p : AngularParameter × ℝ) (hp : p ∈ D) : (t p : ℂ) ≠ 0 :=
-    ofReal_ne_zero.mpr (show 0 < t p from hp).ne'
+    ofReal_ne_zero.mpr (mem_angularParameterDomain.mp hp).ne'
   have hr₀ : Continuous (fun p : AngularParameter × ℝ ↦
       ε p * I * (Real.cos p.2 : ℂ) - (Real.sin p.2 : ℂ)) := by fun_prop
   have hr : ContinuousOn (fun p : AngularParameter × ℝ ↦
@@ -252,11 +249,13 @@ private theorem continuousOn_angularSmoothKernel_angle (ε μ s : ℂ) {t : ℝ}
     angularSmoothKernel p.1.1 p.1.2.1 p.1.2.2.1 p.1.2.2.2 p.2 n
   have hH : ContinuousOn H angularParameterDomain := continuousOn_angularSmoothKernel n
   have hc : Continuous pack := continuous_const.prodMk continuous_id
-  have hm : MapsTo pack (Ioo 0 Real.pi) angularParameterDomain := fun _ _ ↦ ht
+  have hm : MapsTo pack (Ioo 0 Real.pi) angularParameterDomain :=
+    fun _ _ ↦ mem_angularParameterDomain.mpr ht
   have h : ContinuousOn (H ∘ pack) (Ioo 0 Real.pi) := hH.comp hc.continuousOn hm
   exact h
 
-/-- The first three time derivative orders are continuous in the interior angle. -/
+/-- At positive time, the kernel and its first two time derivatives
+are continuous in θ on (0, π). -/
 theorem continuousOn_iteratedDeriv_whittakerAngularKernel {ε μ s : ℂ} {t : ℝ}
     (ht : 0 < t) {n : ℕ} (hn : n ≤ 2) :
     ContinuousOn (fun θ ↦ iteratedDeriv n (fun v ↦ whittakerAngularKernel ε μ s v θ) t)
@@ -284,18 +283,17 @@ private theorem exists_bound_angularSmoothKernel {K : Set AngularParameter}
   let B (p : AngularParameter × ℝ) (i : ℕ) :=
     ‖Gamma (2 * p.1.2.2.1) * angularSmoothKernel p.1.1 p.1.2.1 p.1.2.2.1 p.1.2.2.2 p.2 i‖
   let F (p : AngularParameter × ℝ) := B p 0 + B p 1 + B p 2
-  have hsub : D ⊆ angularParameterDomain := fun p hp ↦ (hpos p.1 hp.1).1
+  have hsub : D ⊆ angularParameterDomain := fun p hp ↦
+    mem_angularParameterDomain.mpr (hpos p.1 hp.1).1
   have hΓ : ContinuousOn (fun p : AngularParameter × ℝ ↦ Gamma (2 * p.1.2.2.1)) D := by
     intro p hp
     have hr : 0 < p.1.2.2.1.re := (hpos p.1 hp.1).2
-    have hpole (k : ℕ) : 2 * p.1.2.2.1 ≠ -(k : ℂ) := by
-      intro hk
-      have hre := congrArg Complex.re hk
-      simp at hre
-      linarith
+    have hre : 0 < (2 * p.1.2.2.1).re := by
+      simpa [Complex.mul_re] using mul_pos (by norm_num : (0 : ℝ) < 2) hr
     have hc : Continuous (fun p : AngularParameter × ℝ ↦ 2 * p.1.2.2.1) := by fun_prop
     have hcomp : ContinuousAt (Gamma ∘ fun q : AngularParameter × ℝ ↦ 2 * q.1.2.2.1) p :=
-      (differentiableAt_Gamma _ hpole).continuousAt.tendsto.comp (hc.tendsto p)
+      (differentiableAt_Gamma _ (Complex.ne_neg_natCast_of_re_pos hre)).continuousAt.tendsto.comp
+        (hc.tendsto p)
     exact hcomp.continuousWithinAt
   have hB (n : ℕ) : ContinuousOn (fun p ↦ B p n) D :=
     (hΓ.mul ((continuousOn_angularSmoothKernel n).mono hsub)).norm
@@ -310,8 +308,8 @@ private theorem exists_bound_angularSmoothKernel {K : Set AngularParameter}
   dsimp only [F] at h
   interval_cases n <;> linarith
 
-/-- On a compact parameter set, the angular kernel and its first two time derivatives
-are uniformly dominated by the same power of the sine. The tuple is (ε, μ, s, t). -/
+/-- On a compact set of tuples (ε, μ, s, t) with t > 0 and 0 < σ ≤ Re s, one constant
+bounds the kernel and its first two time derivatives on (0, π) by a multiple of sin(θ)^(σ − 1). -/
 theorem exists_norm_iteratedDeriv_whittakerAngularKernel_le
     {K : Set (ℂ × ℂ × ℂ × ℝ)} (hK : IsCompact K) {σ : ℝ} (hσ : 0 < σ)
     (ht : ∀ p ∈ K, 0 < p.2.2.2) (hs : ∀ p ∈ K, σ ≤ p.2.2.1.re) :
@@ -335,9 +333,9 @@ theorem exists_norm_iteratedDeriv_whittakerAngularKernel_le
         (norm_nonneg _) (Real.rpow_nonneg hu.le _)
     _ = _ := mul_comm _ _
 
-/-- At fixed complex parameters, a compact time interval bounded away from zero
-gives a single integrable sine-power bound on the first three time derivative orders. -/
-theorem exists_norm_iteratedDeriv_whittakerAngularKernel_le_of_mem_Icc {ε μ s : ℂ} {a b : ℝ}
+/-- For 0 < a and 0 < Re s, one sine-power bound holds on [a, b] and (0, π) for
+the angular kernel and its first two time derivatives. -/
+theorem exists_norm_iteratedDeriv_whittakerAngularKernel_le_on_Icc {ε μ s : ℂ} {a b : ℝ}
     (ha : 0 < a) (hs : 0 < s.re) :
     ∃ C > (0 : ℝ), ∀ t ∈ Icc a b, ∀ θ ∈ Ioo 0 Real.pi, ∀ n : ℕ, n ≤ 2 →
       ‖iteratedDeriv n (fun v ↦ whittakerAngularKernel ε μ s v θ) t‖ ≤
