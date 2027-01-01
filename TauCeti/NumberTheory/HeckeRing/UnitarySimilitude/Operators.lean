@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Generators
 public import TauCeti.NumberTheory.HeckeRing.UnitarySimilitude.SplitPrime
 
+import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Commutativity
+import TauCeti.RingTheory.PiTensorProduct.FiniteType
+
 /-!
 # Hecke operators of unitary similitude groups at a completely split prime
 
@@ -70,55 +73,55 @@ variable {W : Type*} [DecidableEq W] (m q : ℕ) [Fact q.Prime] (R : Type*) [Com
 that is `diag(q, …, q, 1, …, 1)`, with `r` entries `q`, at `w` and the identity elsewhere. -/
 noncomputable def unitaryOperator (w : W) (r : ℕ) : UnitaryHeckeRing W m q R :=
   HeckeCosetModule.single R (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q)
-    ⟨Pi.mulSingle w (padicHeckeMatrix m q r), Submonoid.mem_top _⟩) 1
+    ⟨Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r), Submonoid.mem_top _⟩) 1
 
 /-- **The Hecke operator of the unitary group at the conjugate of the place `w`**: the double coset
 of the element that is the inverse of `diag(q, …, q, 1, …, 1)`, with `r` entries `q`, at `w` and the
 identity elsewhere. -/
 noncomputable def unitaryOperatorInv (w : W) (r : ℕ) : UnitaryHeckeRing W m q R :=
   HeckeCosetModule.single R (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q)
-    ⟨Pi.mulSingle w (padicHeckeMatrix m q r)⁻¹, Submonoid.mem_top _⟩) 1
+    ⟨Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r)⁻¹, Submonoid.mem_top _⟩) 1
 
 /-- **The Hecke operator `T_{r,w}` of the similitude group**: the double coset of the element of
 similitude `1` that is `diag(q, …, q, 1, …, 1)`, with `r` entries `q`, at `w` and the identity at
 the other places. -/
 noncomputable def similitudeOperator (w : W) (r : ℕ) : SimilitudeHeckeRing W m q R :=
   HeckeCosetModule.single R (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
-    ⟨(Pi.mulSingle w (padicHeckeMatrix m q r), 1), Submonoid.mem_top _⟩) 1
+    ⟨(Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r), 1), Submonoid.mem_top _⟩) 1
 
 /-- **The Hecke operator `T_{r,w}'` of the similitude group**, at the conjugate of the place `w`:
 the double coset of the element of similitude `1` that is the inverse of `diag(q, …, q, 1, …, 1)`,
 with `r` entries `q`, at `w` and the identity at the other places. -/
 noncomputable def similitudeOperatorInv (w : W) (r : ℕ) : SimilitudeHeckeRing W m q R :=
   HeckeCosetModule.single R (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
-    ⟨(Pi.mulSingle w (padicHeckeMatrix m q r)⁻¹, 1), Submonoid.mem_top _⟩) 1
+    ⟨(Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r)⁻¹, 1), Submonoid.mem_top _⟩) 1
 
 /-- Defining equation for `unitaryOperator`. -/
 theorem unitaryOperator_def (w : W) (r : ℕ) :
     unitaryOperator m q R w r = HeckeCosetModule.single R
       (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q)
-        ⟨Pi.mulSingle w (padicHeckeMatrix m q r), Submonoid.mem_top _⟩) 1 :=
+        ⟨Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r), Submonoid.mem_top _⟩) 1 :=
   (rfl)
 
 /-- Defining equation for `unitaryOperatorInv`. -/
 theorem unitaryOperatorInv_def (w : W) (r : ℕ) :
     unitaryOperatorInv m q R w r = HeckeCosetModule.single R
       (HeckeCoset.mk (unitaryInt W m q) (unitaryInt W m q)
-        ⟨Pi.mulSingle w (padicHeckeMatrix m q r)⁻¹, Submonoid.mem_top _⟩) 1 :=
+        ⟨Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r)⁻¹, Submonoid.mem_top _⟩) 1 :=
   (rfl)
 
 /-- Defining equation for `similitudeOperator`. -/
 theorem similitudeOperator_def (w : W) (r : ℕ) :
     similitudeOperator m q R w r = HeckeCosetModule.single R
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
-        ⟨(Pi.mulSingle w (padicHeckeMatrix m q r), 1), Submonoid.mem_top _⟩) 1 :=
+        ⟨(Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r), 1), Submonoid.mem_top _⟩) 1 :=
   (rfl)
 
 /-- Defining equation for `similitudeOperatorInv`. -/
 theorem similitudeOperatorInv_def (w : W) (r : ℕ) :
     similitudeOperatorInv m q R w r = HeckeCosetModule.single R
       (HeckeCoset.mk (similitudeInt W m q) (similitudeInt W m q)
-        ⟨(Pi.mulSingle w (padicHeckeMatrix m q r)⁻¹, 1), Submonoid.mem_top _⟩) 1 :=
+        ⟨(Pi.mulSingle w (minusculeDiag (padicPrimeUnit q) m r)⁻¹, 1), Submonoid.mem_top _⟩) 1 :=
   (rfl)
 
 variable [Finite W]
@@ -225,54 +228,18 @@ private theorem factorAlgHom_single_mk (w : W) (g : (⊤ : Submonoid (GL (Fin m)
   refine (congrArg (fun z ↦ piUnitaryAlgEquiv W m q R (PiTensorProduct.tprod R z)) h).trans ?_
   rw [piUnitaryAlgEquiv_tprod_single_mk, Finset.prod_const_one]
 
-/-- A subalgebra of the unitary Hecke ring that contains the Hecke ring of every place contains
-every pure tensor. -/
-private theorem piUnitaryAlgEquiv_tprod_mem {A : Subalgebra R (UnitaryHeckeRing W m q R)}
-    (hA : ∀ w f, factorAlgHom m q R w f ∈ A) (S : Finset W) :
-    ∀ f : W → 𝕋 (⊤ : Submonoid (GL (Fin m) ℚ_[q])) (GLPadicInt (Fin m) q) R,
-      (∀ w ∉ S, f w = 1) → piUnitaryAlgEquiv W m q R (PiTensorProduct.tprod R f) ∈ A := by
-  induction S using Finset.induction_on with
-  | empty =>
-    intro f hf
-    have h1 : PiTensorProduct.tprod R f = 1 :=
-      congrArg (PiTensorProduct.tprod R) (funext fun w ↦ hf w (Finset.notMem_empty w))
-    rw [h1, map_one]
-    exact one_mem A
-  | insert w S hw ih =>
-    intro f hf
-    have hmul : f = Pi.mulSingle w (f w) * Function.update f w 1 := by
-      funext v
-      obtain rfl | hv := eq_or_ne v w
-      · simp
-      · simp [hv]
-    -- the two axioms on scalars, for the module structure in the type of the tensor product
-    have : SMulCommClass R (𝕋 (⊤ : Submonoid (GL (Fin m) ℚ_[q])) (GLPadicInt (Fin m) q) R)
-      (𝕋 (⊤ : Submonoid (GL (Fin m) ℚ_[q])) (GLPadicInt (Fin m) q) R) := Algebra.to_smulCommClass
-    have : IsScalarTower R (𝕋 (⊤ : Submonoid (GL (Fin m) ℚ_[q])) (GLPadicInt (Fin m) q) R)
-      (𝕋 (⊤ : Submonoid (GL (Fin m) ℚ_[q])) (GLPadicInt (Fin m) q) R) := IsScalarTower.right
-    have ht : PiTensorProduct.tprod R f = PiTensorProduct.tprod R (Pi.mulSingle w (f w)) *
-        PiTensorProduct.tprod R (Function.update f w 1) :=
-      (congrArg (PiTensorProduct.tprod R) hmul).trans (PiTensorProduct.tprod_mul_tprod _ _).symm
-    rw [ht, map_mul]
-    refine mul_mem (hA w (f w)) (ih _ fun v hv ↦ ?_)
-    obtain rfl | hvw := eq_or_ne v w
-    · exact Function.update_self ..
-    · rw [Function.update_of_ne hvw]
-      exact hf v (by simp [hvw, hv])
-
+attribute [local instance] commSemiringPadicRationalHeckeRing in
 /-- A subalgebra of the unitary Hecke ring that contains the Hecke ring of every place is the whole
 ring. -/
 private theorem eq_top_of_factorAlgHom_mem {A : Subalgebra R (UnitaryHeckeRing W m q R)}
     (hA : ∀ w f, factorAlgHom m q R w f ∈ A) : A = ⊤ := by
+  have hU : A.comap (piUnitaryAlgEquiv W m q R).toAlgHom = ⊤ :=
+    PiTensorProduct.eq_top_of_forall_range_singleAlgHom_le fun w ↦ by
+      rintro _ ⟨f, rfl⟩
+      exact hA w f
   refine top_le_iff.mp fun z _ ↦ ?_
   obtain ⟨t, rfl⟩ := (piUnitaryAlgEquiv W m q R).surjective z
-  induction t using PiTensorProduct.induction_on with
-  | add x y hx hy =>
-    rw [map_add]
-    exact add_mem (hx trivial) (hy trivial)
-  | smul_tprod r f =>
-    rw [map_smul]
-    exact A.smul_mem (piUnitaryAlgEquiv_tprod_mem m q R hA Finset.univ f (by simp)) r
+  exact (Subalgebra.mem_comap _ _ _).mp (hU ▸ Algebra.mem_top)
 
 private theorem factorAlgHom_padicHeckeOperator (w : W) (r : ℕ) :
     factorAlgHom m q R w (padicHeckeOperator m q R r) = unitaryOperator m q R w r := by
@@ -304,7 +271,7 @@ omit [Finite W] in
 theorem similitudeOperator_zero (w : W) : similitudeOperator m q R w 0 = 1 := by
   rw [similitudeOperator, HeckeCosetModule.one_def, HeckeCoset.one_def]
   exact congrArg (HeckeCosetModule.single R · 1) (HeckeCoset.mk_congr_val
-    (by rw [padicHeckeMatrix_zero, Pi.mulSingle_one, Prod.mk_one_one]))
+    (by rw [minusculeDiag_zero, Pi.mulSingle_one, Prod.mk_one_one]))
 
 /-- **The inverse double cosets**: `T_{r,w}' T_{m,w} = T_{m-r,w}`. With
 `heckeLinearEquiv_inv_similitudeOperator`, this computes inversion on the operators as
@@ -351,6 +318,8 @@ theorem closure_unitaryOperator :
     · change factorAlgHom m q ℤ w _ ∈ A
       rw [factorAlgHom_padicHeckeOperator]
       exact Subring.subset_closure (Or.inl ⟨(w, k), rfl⟩)
+  -- `subalgebraOfSubring A` is for the algebra structure `Ring.toIntAlgebra`, which is not
+  -- definitionally the one of the Hecke ring
   let B : Subalgebra ℤ (UnitaryHeckeRing W m q ℤ) :=
     { A.toSubsemiring with
       algebraMap_mem' := fun r ↦ (eq_intCast (algebraMap ℤ (UnitaryHeckeRing W m q ℤ)) r).symm ▸
