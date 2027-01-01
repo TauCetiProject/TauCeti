@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
-import TauCeti.MeasureTheory.Group.Units
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.LocalHomeomorph
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
@@ -151,7 +151,7 @@ theorem isHaarMeasure_comap_withDensity_inv_normalizedAbsoluteValue_algebraNorm 
       (ae_of_all _ fun h ↦ ENNReal.coe_ne_zero.2 (inv_ne_zero (hN h)))).isOpenPosMeasure
   -- Left translation by `g` is multiplication by the unit `ι g` in the coordinates of `B`.
   have : ((lam.withDensity w).comap ι).IsMulLeftInvariant :=
-    hm.isMulLeftInvariant_comap_of_map_mul_left_eq_self fun g ↦ by
+    isMulLeftInvariant_comap_of_map_mul_left_eq_self fun g ↦ by
       simpa only [Units.smul_def, smul_eq_mul, MonoidHom.coe_toHomUnits] using
         map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm lam (ι.toHomUnits g)
   exact { }

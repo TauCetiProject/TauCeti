@@ -213,7 +213,7 @@ private theorem exists_partition [MeasurableSpace Aˣ] [BorelSpace Aˣ] {P : A �
       exact isUnit_map_one hP⟩
   have hVs (g : Aˣ) (s : E.toSubmonoid.units) (x : Aˣ) : s • x ∈ V g ↔ x ∈ V g := by
     rw [mem_ofPred_eq, projection_smul_mul hPl]
-    exact (E.isUnit_unitsHom s).unit.isUnit_units_mul _
+    exact (E.isUnit_unitsHom s).mul_left_iff
   refine ⟨disjointed fun n ↦ V (g n), fun n ↦ g n,
     MeasurableSet.disjointed fun n ↦ (hV _).measurableSet, fun n s x ↦ ?_,
     fun n x hx ↦ disjointed_subset _ n hx, fun F x ↦ ?_⟩

@@ -72,7 +72,6 @@ theorem isOpen_units_subgroupOf_normalizer [IsOpenUnits K] {E : Subalgebra K A}
         Set (Subgroup.normalizer (E.toSubmonoid.units : Set Aˣ))) := by
   obtain ⟨P, hP, hPl, hPr⟩ := E.exists_bimodule_projection ht
   have : IsTopologicalRing A := IsModuleTopology.isTopologicalRing K A
-  have : IsModuleTopology K E := inferInstanceAs (IsModuleTopology K E.toSubmodule)
   have : ContinuousAdd E := IsModuleTopology.toContinuousAdd K E
   have : ContinuousSMul K E := IsModuleTopology.toContinuousSMul K E
   have hPc : Continuous P := IsModuleTopology.continuous_of_linearMap P

@@ -124,7 +124,6 @@ variable {K A : Type*} [Field K] [TopologicalSpace K] [IsTopologicalRing K] [Rin
 /-- A subalgebra of a finite-dimensional algebra over a topological field with open units has open
 units, for the subspace topology. -/
 theorem isOpenUnits [IsOpenUnits K] : IsOpenUnits E :=
-  have : IsModuleTopology K E := inferInstanceAs (IsModuleTopology K E.toSubmodule)
   IsModuleTopology.isOpenUnits K E
 
 /-- Over a topological field with open units, the group of the units that lie in a subalgebra `E` of
@@ -145,6 +144,8 @@ omit [FiniteDimensional K A] in
 /-- The group of units of a subalgebra of an algebra over a Hausdorff topological field is closed in
 the group of units of the algebra, for the module topology. -/
 theorem isClosed_units [T2Space K] : IsClosed (E.toSubmonoid.units : Set Aˣ) :=
-  Submonoid.isClosed_units (S := E.toSubmonoid) E.toSubmodule.isClosed_of_isModuleTopology
+  Submonoid.isClosed_units <| by
+    rw [E.coe_toSubmonoid, E.coe_toSubsemiring, ← E.coe_toSubmodule]
+    exact E.toSubmodule.isClosed_of_isModuleTopology
 
 end Subalgebra

@@ -160,6 +160,7 @@ theorem exists_bimodule_projection [IsMulCommutative E] {t : E.toSubmonoid.units
   have h : IsCompl E.toSubmodule (LinearMap.range δ) :=
     (Submodule.isCompl_iff_disjoint _ _ (by
       rw [← hker, add_comm, LinearMap.finrank_range_add_finrank_ker])).2 hdisj
+  -- `E` and `E.toSubmodule` are the same module by definition, so this is a map to `E`.
   let P : A →ₗ[K] E := E.toSubmodule.projectionOnto _ h
   have hP (e : E) (a : A) : P (e + δ a) = e := by
     rw [map_add, Submodule.projectionOnto_apply_left h e,
@@ -197,7 +198,8 @@ theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [IsMulCommutative E] {P : A
     congr 1
     ext a
     simp [mul_sub, mul_assoc]
-  -- The norm from `A` is the norm from `E` times the determinant on `A ⧸ E`.
+  -- The norm from `A` is the norm from `E` times the determinant on `A ⧸ E`. The restriction to
+  -- `E.toSubmodule` is an endomorphism of `E`, which is the same module by definition.
   have hnorm : Algebra.norm K (t : Aˣ).val = Algebra.norm K (E.unitsHom t) *
       LinearMap.det (E.toSubmodule.mapQ E.toSubmodule _ hmul) := by
     have hres : (LinearMap.mulLeft K (t : Aˣ).val).restrict hmul =

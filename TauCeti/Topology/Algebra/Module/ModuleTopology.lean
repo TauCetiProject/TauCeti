@@ -55,7 +55,8 @@ topology for the subspace topology (`LinearMap.isStrictMap_of_isModuleTopology_r
 
 A submodule with a linear retraction carries the module topology as its subspace topology
 (`IsModuleTopology.submodule_of_retraction`); over a division ring every subspace does
-(`IsModuleTopology.instSubmodule`).
+(`IsModuleTopology.instSubmodule`), and so does every subalgebra of an algebra over a field
+(`IsModuleTopology.instSubalgebra`).
 
 Restriction of scalars along a finite algebra carrying the module topology preserves the
 module topology (`IsModuleTopology.restrictScalars`). No finiteness of the module is needed.
@@ -345,6 +346,13 @@ instance instSubmodule {K V : Type*} [DivisionRing K] [TopologicalSpace K]
     (P : Submodule K V) : IsModuleTopology K P :=
   have ⟨p, hp⟩ := P.exists_isCompl
   submodule_of_retraction P (P.projectionOnto p hp) (P.projectionOnto_apply_left hp)
+
+/-- A subalgebra of an algebra over a field with the module topology carries the module topology as
+its subspace topology. -/
+instance instSubalgebra {K A : Type*} [Field K] [TopologicalSpace K] [Ring A] [Algebra K A]
+    [TopologicalSpace A] [IsModuleTopology K A] (E : Subalgebra K A) : IsModuleTopology K E :=
+  -- `E` and `E.toSubmodule` have the same elements, topology and module structure by definition.
+  inferInstanceAs (IsModuleTopology K E.toSubmodule)
 
 end IsModuleTopology
 
