@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.SesquilinearForm.Doubling.Siegel.Parabolic
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.LinearAlgebra.Determinant.Semilinear
 
 /-!
 # Levi coordinates of the doubled hermitian space
@@ -58,6 +56,10 @@ theorem siegelWeyl_apply (v : M × M) : siegelWeyl R M v = (v.1, -v.2) := (rfl)
 theorem siegelWeyl_inv : (siegelWeyl R M)⁻¹ = siegelWeyl R M := by
   rw [inv_eq_iff_mul_eq_one]
   ext v <;> simp [mul_apply_eq_comp]
+
+@[simp]
+theorem siegelWeyl_symm : (siegelWeyl R M).symm = siegelWeyl R M :=
+  siegelWeyl_inv
 
 /-- Conjugation by the Weyl representative swaps the two Levi blocks. -/
 theorem siegelWeyl_mul_siegelLeviHom_mul_inv [Invertible (2 : R)] (a d : M ≃ₗ[R] M) :
@@ -139,20 +141,11 @@ variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
 /-- The determinant of the antidiagonal block is the multiplier to the power of the rank
 times the conjugate inverse determinant of the diagonal block. -/
 @[simp]
-theorem det_siegelLeviAntidiag [Module.Free K V] [Module.Finite K V] (d : V ≃ₗ[K] V) (k : Kˣ) :
+theorem det_siegelLeviAntidiag [Module.Free K V] (d : V ≃ₗ[K] V) (k : Kˣ) :
     LinearEquiv.det (H.siegelLeviAntidiag hH d k) =
       k ^ Module.finrank K V * (Units.map (σ : K →* K) (LinearEquiv.det d))⁻¹ := by
-  have hd : LinearEquiv.det d.symm.dualMap = LinearEquiv.det d.symm :=
-    Units.ext <| by
-      rw [LinearEquiv.coe_det, LinearEquiv.coe_det, LinearEquiv.dualMap, LinearMap.det_dualMap]
   rw [siegelLeviAntidiag_def, map_mul, LinearEquiv.det_eq_pow_of_forall_eq_smul _ k
-    (fun x ↦ LinearEquiv.smulOfUnit_apply k x)]
-  let e := LinearEquiv.ofBijective H.form.flip.flip (by simpa only [LinearMap.flip_flip] using hH)
-  rw [LinearMap.pairingContragredient_def]
-  congr 1
-  simpa only [LinearEquiv.symm_symm, LinearEquiv.contragredientHom_apply, hd,
-    LinearEquiv.det_symm, map_inv] using
-    LinearEquiv.det_conjₛₗ d.symm.dualMap e.symm
+    (fun x ↦ LinearEquiv.smulOfUnit_apply k x), LinearMap.det_pairingContragredient]
 
 variable [Invertible (2 : K)] (S : Type*) [CommSemiring S] [Algebra S K]
   (hS : ∀ c : Sˣ, σ (algebraMap S K c) = algebraMap S K c)
@@ -282,7 +275,7 @@ When `2` is invertible this is conjugation by `siegelWeyl` in Levi coordinates, 
 noncomputable def siegelLeviWeyl : MulAut ((V ≃ₗ[K] V) × Sˣ) where
   toEquiv := Equiv.prodCongrLeft fun c ↦
     (H.siegelLeviAntidiag_involutive hH S c (hS c)).toPerm _
-  map_mul' p q := Prod.ext (by simp [siegelLeviAntidiag_mul]) rfl
+  map_mul' p q := Prod.ext (by simp) rfl
 
 omit [Invertible (2 : K)] in
 /-- The Weyl action replaces the diagonal block by the antidiagonal block and fixes `c`. -/

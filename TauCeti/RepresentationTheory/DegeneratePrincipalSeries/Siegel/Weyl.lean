@@ -55,7 +55,7 @@ theorem siegelInducingCharacter_siegelLeviSection (v : F →*₀ ℝ≥0) (χ : 
   apply Units.ext
   simp [Complex.cpow_neg]
 
-variable [Module.Free E V] [Module.Finite E V]
+variable [Module.Free E V]
   (hdeg : finrank F E = 2) (hfix : ∀ x : F, star (algebraMap F E x) = algebraMap F E x)
 
 private theorem siegelInducingCharacter_siegelLeviWeyl_of_norm_eq

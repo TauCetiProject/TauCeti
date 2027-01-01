@@ -685,6 +685,7 @@ theorem siegelLeviAntidiag_one : H.siegelLeviAntidiag hH 1 1 = 1 := by
 
 omit [Invertible (2 : K)] in
 /-- The antidiagonal block is multiplicative in the pair of Levi coordinates. -/
+@[simp]
 theorem siegelLeviAntidiag_mul (d d' : V ≃ₗ[K] V) (k k' : Kˣ) :
     H.siegelLeviAntidiag hH (d * d') (k * k') =
       H.siegelLeviAntidiag hH d k * H.siegelLeviAntidiag hH d' k' := by

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.Dual.Contragredient.Basic
 
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.LinearAlgebra.Determinant.Semilinear
 
 /-!
 # Contragredients for sesquilinear pairings
@@ -107,5 +109,24 @@ theorem pairingContragredient_smulOfUnit (a : Rˣ) :
   apply (p.eq_pairingContragredient_iff hp _ _).2
   intro x y
   simp [LinearEquiv.smulOfUnit_apply]
+
+/-- The determinant of the contragredient for a pairing is the inverse determinant
+transported by the inverse scalar map. -/
+@[simp]
+theorem det_pairingContragredient {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [AddCommGroup N] [Module R N] {σ σ' : R →+* R} [RingHomInvPair σ σ']
+    (p : M →ₗ[R] N →ₛₗ[σ] R) (hp : Function.Bijective p.flip) (g : M ≃ₗ[R] M) :
+    LinearEquiv.det (p.pairingContragredient hp g) = (Units.map σ' (LinearEquiv.det g))⁻¹ := by
+  have hd : LinearEquiv.det g.symm.dualMap = LinearEquiv.det g.symm := by
+    apply Units.ext
+    rw [LinearEquiv.coe_det, LinearEquiv.coe_det, LinearEquiv.dualMap]
+    by_cases h : Module.Finite R M
+    · exact det_dualMap _
+    · rw [det_eq_one_of_not_module_finite (mt (Module.finite_dual_iff R).mp h),
+        det_eq_one_of_not_module_finite h]
+  let := RingHomInvPair.symm σ σ'
+  let e := LinearEquiv.ofBijective p.flip hp
+  simpa only [pairingContragredient, LinearEquiv.symm_symm, LinearEquiv.contragredientHom_apply,
+    hd, LinearEquiv.det_symm, map_inv] using LinearEquiv.det_conjₛₗ g.symm.dualMap e.symm
 
 end LinearMap
