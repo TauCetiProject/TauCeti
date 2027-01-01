@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
+public import TauCeti.Topology.Homeomorph.PreservingSet
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Ambient
 import TauCeti.Topology.Homotopy.AmbientIsotopyConj
 
@@ -26,9 +27,8 @@ namespace TauCeti
 variable {X : Type*} [TopologicalSpace X]
 
 /-- Endpoints of ambient isotopies that fix the subset pointwise throughout. -/
-def ambientIsotopicToIdFixingSubgroup (B : Set X) :
-    Subgroup (fixingSubgroup (X ≃ₜ X) B) where
-  carrier := {f | ∃ Φ : AmbientIsotopy X, Φ.finalHomeomorph = f.val ∧
+def ambientIsotopicToIdFixing (B : Set X) : Subgroup (X ≃ₜ X) where
+  carrier := {f | ∃ Φ : AmbientIsotopy X, Φ.finalHomeomorph = f ∧
     ∀ t, EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id B}
   one_mem' := ⟨AmbientIsotopy.refl X, AmbientIsotopy.finalHomeomorph_refl,
     fun t x _ ↦ AmbientIsotopy.refl_apply (t, x)⟩
@@ -37,35 +37,59 @@ def ambientIsotopicToIdFixingSubgroup (B : Set X) :
     refine ⟨Ψ.trans Φ, ?_, fun t x hx ↦ ?_⟩
     · rw [AmbientIsotopy.finalHomeomorph_trans, hΦ, hΨ]
       ext x
-      simp only [Homeomorph.trans_apply, Subgroup.coe_mul, Homeomorph.mul_apply]
+      simp only [Homeomorph.trans_apply, Homeomorph.mul_apply]
     · simp only [AmbientIsotopy.trans_apply, hΨB t hx, id_eq, hΦB t hx]
   inv_mem' := by
     rintro f ⟨Φ, hΦ, hΦB⟩
     refine ⟨Φ.symm, ?_, fun t x hx ↦ Φ.symm_apply_eq_self_iff.mpr (hΦB t hx)⟩
     rw [AmbientIsotopy.finalHomeomorph_symm, hΦ]
     ext x
-    simp only [Subgroup.coe_inv, Homeomorph.inv_apply]
+    exact (Homeomorph.inv_apply f x).symm
 
 /-- Relative isotopy to the identity requires pointwise fixation at every time. -/
+@[simp]
+theorem mem_ambientIsotopicToIdFixing {B : Set X} {f : X ≃ₜ X} :
+    f ∈ ambientIsotopicToIdFixing B ↔
+      ∃ Φ : AmbientIsotopy X, Φ.finalHomeomorph = f ∧
+        ∀ t, EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id B :=
+  Iff.rfl
+
+/-- Conjugating by a homeomorphism preserving the subset preserves relative isotopy to the
+identity. -/
+theorem homeomorphPreservingSet_le_normalizer_ambientIsotopicToIdFixing (B : Set X) :
+    homeomorphPreservingSet B ≤ Subgroup.normalizer (ambientIsotopicToIdFixing B) := by
+  rw [Subgroup.le_normalizer_iff]
+  intro g hg f hf
+  obtain ⟨Φ, hΦ, hfix⟩ := mem_ambientIsotopicToIdFixing.mp hf
+  refine mem_ambientIsotopicToIdFixing.mpr ⟨Φ.conj g, by rw [Φ.finalHomeomorph_conj, hΦ], ?_⟩
+  intro t x hx
+  have hpre := Set.ext_iff.mp
+    (preimage_eq_of_mem_homeomorphPreservingSet (⟨g, hg⟩ : homeomorphPreservingSet B)⁻¹) x
+  simp only [Subgroup.coe_inv, mem_preimage, Homeomorph.inv_apply] at hpre
+  simp only [AmbientIsotopy.conj_apply, hfix t (hpre.mpr hx), id_eq, Homeomorph.apply_symm_apply]
+
+/-- Endpoints of isotopies fixing the subset, viewed in its pointwise fixing subgroup. -/
+def ambientIsotopicToIdFixingSubgroup (B : Set X) :
+    Subgroup (fixingSubgroup (X ≃ₜ X) B) :=
+  (ambientIsotopicToIdFixing B).subgroupOf (fixingSubgroup (X ≃ₜ X) B)
+
+/-- A homeomorphism fixing the subset represents the relative identity class exactly when
+it is the endpoint of an isotopy fixing the subset throughout. -/
 @[simp]
 theorem mem_ambientIsotopicToIdFixingSubgroup {B : Set X}
     {f : fixingSubgroup (X ≃ₜ X) B} :
     f ∈ ambientIsotopicToIdFixingSubgroup B ↔
       ∃ Φ : AmbientIsotopy X, Φ.finalHomeomorph = f.val ∧
         ∀ t, EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id B :=
-  Iff.rfl
+  mem_ambientIsotopicToIdFixing
 
-instance {B : Set X} : (ambientIsotopicToIdFixingSubgroup B).Normal where
-  conj_mem f hf g := by
-    obtain ⟨Φ, hΦ, hΦB⟩ := mem_ambientIsotopicToIdFixingSubgroup.mp hf
-    refine mem_ambientIsotopicToIdFixingSubgroup.mpr ⟨Φ.conj g.val, ?_, fun t x hx ↦ ?_⟩
-    · rw [Φ.finalHomeomorph_conj, hΦ]
-      simp only [Subgroup.coe_mul, Subgroup.coe_inv]
-    · have hg := (mem_fixingSubgroup_iff (X ≃ₜ X)).mp g.prop x hx
-      rw [Homeomorph.smul_def] at hg
-      have hginv : g.val.symm x = x := g.val.symm_apply_eq.mpr hg.symm
-      simp only [AmbientIsotopy.conj_apply, hginv, hΦB t hx, id_eq]
-      exact hg
+instance {B : Set X} : (ambientIsotopicToIdFixingSubgroup B).Normal := by
+  apply Subgroup.normal_subgroupOf_of_le_normalizer
+  apply le_trans _ (homeomorphPreservingSet_le_normalizer_ambientIsotopicToIdFixing B)
+  intro g hg
+  apply mem_homeomorphPreservingSet.mpr
+  exact EqOn.image_eq_self (by
+    simpa only [mem_fixingSubgroup_iff, Homeomorph.smul_def, EqOn, id_eq] using hg)
 
 /-- Ambient mapping classes fixing a subset pointwise, with isotopies relative to it. -/
 abbrev AmbientMappingClassGroupFixing (B : Set X) :=
