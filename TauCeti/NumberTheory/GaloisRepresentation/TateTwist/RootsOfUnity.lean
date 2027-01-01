@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.TateTwist
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
 /-!
 # `ℤ_ℓ(1)` as the Tate module of roots of unity
@@ -22,9 +21,9 @@ packages this action as a continuous representation
 
 Since `G_F` acts on `PadicTateTwist ℓ F^alg` by multiplication by the cyclotomic character, every
 `ℤ_ℓ`-linear equivalence `ℤ_ℓ ≃ PadicTateTwist ℓ F^alg` is `G_F`-equivariant. It is also a
-homeomorphism, as a finitely generated Hausdorff topological module over the compact ring `ℤ_ℓ`
-carries the module topology (`TauCeti.isModuleTopology_of_finite_of_compactSpace`), so it is an
-isomorphism of continuous representations (`TauCeti.ContinuousRep.Iso.ofEquiv`)
+homeomorphism, as a Tate module that is finitely generated over `ℤ_ℓ` carries the module topology
+(`TauCeti.TateModule.instIsModuleTopologyPadicInt`), so it is an isomorphism of
+continuous representations (`TauCeti.ContinuousRep.Iso.ofEquiv`)
 (`TauCeti.ContinuousRep.cyclotomicLineIsoPadicTateTwist`). Such an equivalence is the choice of a
 compatible system of primitive `ℓ^n`-th roots of unity, the levels of the generator. When
 `ℓ ≠ char F` such equivalences exist, so `ℤ_ℓ(1) ≅ PadicTateTwist ℓ F^alg`
@@ -98,8 +97,6 @@ the compatible system of primitive `ℓ^n`-th roots of unity given by the levels
 def cyclotomicLineIsoPadicTateTwist (e : ℤ_[ℓ] ≃ₗ[ℤ_[ℓ]] PadicTateTwist ℓ (AlgebraicClosure F)) :
     Iso (cyclotomicLine ℓ F) (padicTateTwist ℓ F) :=
   have : Module.Finite ℤ_[ℓ] (PadicTateTwist ℓ (AlgebraicClosure F)) := .equiv e
-  have := isModuleTopology_of_finite_of_compactSpace (R := ℤ_[ℓ])
-    (M := PadicTateTwist ℓ (AlgebraicClosure F))
   Iso.ofEquiv (.mk e fun σ ↦ LinearMap.ext fun a ↦ by simp [← smul_eq_mul])
 
 @[simp]
