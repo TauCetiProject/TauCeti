@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Fourier.Torus.Bernstein
@@ -25,8 +24,9 @@ A function on the torus with values in a complex Banach space whose Fourier coef
 outside the ball `‖n‖ ≤ R`, `R ≥ 1`, satisfies
 `‖f‖_r ≤ C R ^ (d (1/p - 1/r)) ‖f‖_p` for all `0 < p ≤ r ≤ ∞`, with `C` depending only
 on `d` and `p`. This extends the case `1 ≤ p` of
-`TauCeti.UnitAddTorus.exists_eLpNorm_le_of_mFourierCoeff_eq_zero_of_lt_norm` and is used to embed
-approximation spaces and to obtain continuous representatives.
+`TauCeti.UnitAddTorus.exists_eLpNorm_le_of_mFourierCoeff_eq_zero_of_lt_norm`
+and, for `p < 1`, is what embeds
+approximation spaces with small exponents into `L^r`.
 
 For `p < 1`, Bernstein's inequality in `L^∞` makes the continuous representative Lipschitz. Near a
 point where its norm is maximal it therefore remains at least half as large, which bounds the
@@ -86,31 +86,11 @@ private lemma mul_pow_le_lintegral_of_cube {a : d → ℝ} {δ : ℝ} (hδ : δ 
     _ = ∫⁻ y : d → ℝ in F, H fun i ↦ (y i : UnitAddCircle) :=
       lintegral_indicator hF _
 
--- Differentiation of a trigonometric polynomial along a line.
-private lemma hasDerivAt_sum_mFourier_line {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (S : Finset (d → ℤ)) (c : (d → ℤ) → E) (a w : d → ℝ) (t : ℝ) :
-    HasDerivAt
-      (fun s : ℝ ↦ ∑ n ∈ S,
-        mFourier n (fun i ↦ ((a i + s * w i : ℝ) : UnitAddCircle)) • c n)
-      (∑ n ∈ S, mFourier n (fun i ↦ ((a i + t * w i : ℝ) : UnitAddCircle)) •
-        ((2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * w i) • c n)) t := by
-  simp_rw [mFourier_coe_apply]
-  refine HasDerivAt.fun_sum fun n _ ↦ ?_
-  have hlin : HasDerivAt
-      (fun s : ℝ ↦ 2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * ((a i + s * w i : ℝ) : ℂ))
-      (2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * w i) t := by
-    apply HasDerivAt.const_mul
-    refine HasDerivAt.fun_sum fun i _ ↦ ?_
-    apply HasDerivAt.const_mul
-    simpa using (((hasDerivAt_id t).mul_const (w i)).const_add (a i)).ofReal_comp
-  refine (hlin.cexp.smul_const (c n)).congr_deriv ?_
-  rw [mul_smul]
-
 -- Bernstein's inequality between the exponents `∞` and `∞` gives a Lipschitz bound.
 private lemma exists_norm_sum_mFourier_sub_le :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ {E : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
       [CompleteSpace E]
-      (S : Finset (d → ℤ)) (c : (d → ℤ) → E) {R M : ℝ}, 1 ≤ R → 0 ≤ M →
+      (S : Finset (d → ℤ)) (c : (d → ℤ) → E) {R M : ℝ}, 1 ≤ R →
       (∀ n ∈ S, R < ‖n‖ → c n = 0) →
       (∀ x : UnitAddTorus d, ‖∑ n ∈ S, mFourier n x • c n‖ ≤ M) →
       ∀ a w : d → ℝ,
@@ -120,7 +100,8 @@ private lemma exists_norm_sum_mFourier_sub_le :
   classical
   obtain ⟨B, hB, hbern⟩ := exists_eLpNorm_le_of_mFourierCoeff_eq_prod_smul.{u} (d := d)
   refine ⟨B, hB, ?_⟩
-  intro E _ _ _ S c R M hR hM hS hPM a w
+  intro E _ _ _ S c R M hR hS hPM a w
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hPM 0)
   have := isProbabilityMeasure_volume (d := d)
   have _hR0 : 0 < R := one_pos.trans_le hR
   let lam (n : d → ℤ) : ℂ := 2 * Real.pi * Complex.I * ∑ i, (n i : ℂ) * w i
@@ -223,16 +204,21 @@ private lemma max_le_eLpNorm_of_local {E : Type*} [NormedAddCommGroup E]
     refine mul_pow_le_lintegral_of_cube (a := a) hδ1 fun y hy ↦ ?_
     rw [← ofReal_norm]
     exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hloc y hy)) hp0.le
-  have hroot := ENNReal.rpow_le_rpow hint (one_div_nonneg.mpr hp0.le)
-  have hlhs : (ENNReal.ofReal (M / 2) ^ p.toReal *
-      ENNReal.ofReal δ ^ Fintype.card d) ^ (1 / p.toReal) =
-      ENNReal.ofReal ((M / 2) * δ ^ α) := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.mpr hp0.le), ← ENNReal.rpow_mul,
-      mul_one_div_cancel hp0.ne', ENNReal.rpow_one, ← ENNReal.ofReal_pow hδ.le,
-      ENNReal.ofReal_rpow_of_nonneg (by positivity) (one_div_nonneg.mpr hp0.le),
-      ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul hδ.le]
-    simp only [hα, div_eq_mul_inv, one_mul]
-  rw [hlhs, ← eLpNorm_eq_lintegral_rpow_eNorm_toReal hp.ne' hpt hP.aestronglyMeasurable] at hroot
+  have hroot : ENNReal.ofReal ((M / 2) * δ ^ α) ≤ eLpNorm P p volume := by
+    rw [← ENNReal.rpow_le_rpow_iff hp0]
+    have hδpow : (δ ^ α) ^ p.toReal = δ ^ Fintype.card d := by
+      rw [← Real.rpow_mul hδ.le, hα, div_mul_cancel₀ _ hp0.ne', Real.rpow_natCast]
+    calc
+      ENNReal.ofReal ((M / 2) * δ ^ α) ^ p.toReal
+          = ENNReal.ofReal (M / 2) ^ p.toReal * ENNReal.ofReal δ ^ Fintype.card d := by
+            rw [ENNReal.ofReal_mul (by positivity), ENNReal.mul_rpow_of_nonneg _ _ hp0.le]
+            congr 1
+            rw [ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg hδ.le _) hp0.le, hδpow,
+              ENNReal.ofReal_pow hδ.le]
+      _ ≤ ∫⁻ x, ‖P x‖ₑ ^ p.toReal ∂volume := hint
+      _ = eLpNorm P p volume ^ p.toReal := by
+            rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp.ne' hpt hP.aestronglyMeasurable,
+              ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
   have hprod : (2 * (B ^ 2 + 1)) * R * δ = 1 := by
     rw [hδdef, mul_one_div, div_self (by positivity)]
   have hreal : M = ((2 * (2 * (B ^ 2 + 1)) ^ α) * R ^ α) * ((M / 2) * δ ^ α) := by
@@ -246,45 +232,6 @@ private lemma max_le_eLpNorm_of_local {E : Type*} [NormedAddCommGroup E]
       rw [← ENNReal.ofReal_mul (by positivity), ← hreal]
     _ ≤ _ := by gcongr
 
--- Interpolation between a uniform bound and the norm in `Lᵖ`.
-private lemma eLpNorm_le_rpow_mul_of_bounded {E : Type*} [NormedAddCommGroup E]
-    {P : UnitAddTorus d → E} (hP : Continuous P) {p r : ℝ≥0∞} (hp : 0 < p) (hpr : p ≤ r)
-    (hrt : r ≠ ∞) {K : ℝ≥0∞} {M : ℝ} (hPM : ∀ x, ‖P x‖ ≤ M)
-    (hmax : ENNReal.ofReal M ≤ K * eLpNorm P p volume) :
-    eLpNorm P r volume ≤ K ^ (1 - p.toReal / r.toReal) * eLpNorm P p volume := by
-  set θ : ℝ := 1 - p.toReal / r.toReal with hθ
-  have hr0 : 0 < r := hp.trans_le hpr
-  have hrR : 0 < r.toReal := ENNReal.toReal_pos hr0.ne' hrt
-  have hprR : p.toReal ≤ r.toReal := ENNReal.toReal_mono hrt hpr
-  have hratio : p.toReal / r.toReal ≤ 1 := (div_le_one hrR).2 hprR
-  have hθ0 : 0 ≤ θ := sub_nonneg.2 hratio
-  have hθeq : (r.toReal - p.toReal) * (1 / r.toReal) = θ := by
-    rw [hθ]
-    field_simp
-  have hinterp := eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le
-    (μ := volume) (C := ENNReal.ofReal M) hP.aestronglyMeasurable hp.ne' hpr hrt
-    (.of_forall fun x ↦ by rw [← ofReal_norm]; exact ENNReal.ofReal_le_ofReal (hPM x))
-  have hroot := ENNReal.rpow_le_rpow hinterp (one_div_nonneg.mpr hrR.le)
-  rw [← ENNReal.rpow_mul, mul_one_div_cancel hrR.ne', ENNReal.rpow_one,
-    ENNReal.mul_rpow_of_nonneg _ _ (one_div_nonneg.mpr hrR.le), ← ENNReal.rpow_mul,
-    ← ENNReal.rpow_mul, hθeq] at hroot
-  have hratio' : p.toReal * (1 / r.toReal) = p.toReal / r.toReal := by ring
-  rw [hratio'] at hroot
-  have hcombined : eLpNorm P r volume ≤
-      K ^ θ * eLpNorm P p volume := by
-    calc
-      eLpNorm P r volume
-          ≤ ENNReal.ofReal M ^ θ * eLpNorm P p volume ^ (p.toReal / r.toReal) := hroot
-      _ ≤ (K * eLpNorm P p volume) ^ θ *
-            eLpNorm P p volume ^ (p.toReal / r.toReal) := by gcongr
-      _ = K ^ θ *
-            (eLpNorm P p volume ^ θ * eLpNorm P p volume ^ (p.toReal / r.toReal)) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hθ0, mul_assoc]
-      _ = _ := by
-        rw [← ENNReal.rpow_add_of_nonneg _ _ hθ0 (by positivity), hθ, sub_add_cancel,
-          ENNReal.rpow_one]
-  exact hcombined
-
 -- Interpolation between a bound on the maximum and the `L^p` norm.
 private lemma eLpNorm_le_of_max_le {E : Type*} [NormedAddCommGroup E]
     {P : UnitAddTorus d → E} (hP : Continuous P) {p r : ℝ≥0∞} (hp : 0 < p) (hpr : p ≤ r)
@@ -297,37 +244,49 @@ private lemma eLpNorm_le_of_max_le {E : Type*} [NormedAddCommGroup E]
         eLpNorm P p volume := by
   have hR0 : 0 < R := one_pos.trans_le hR
   have hp0 : 0 < p.toReal := ENNReal.toReal_pos hp.ne' hpt
-  set α : ℝ := (Fintype.card d : ℝ) / p.toReal with hα
+  set θ : ℝ := 1 - p.toReal / r.toReal with hθ
   set C : ℝ := max 1 C₁
   have hC1 : 1 ≤ C := le_max_left _ _
-  by_cases hrt : r = ∞
-  · subst hrt
-    have hexp : (Fintype.card d : ℝ) * (p.toReal⁻¹ - (∞ : ℝ≥0∞).toReal⁻¹) = α := by
-      simp [hα, div_eq_mul_inv]
-    rw [hexp, eLpNorm_exponent_top hP.aestronglyMeasurable]
-    refine (eLpNormEssSup_le_of_ae_bound (.of_forall hPM)).trans (hmax.trans ?_)
-    gcongr
-    exact le_max_right _ _
-  · set θ : ℝ := 1 - p.toReal / r.toReal with hθ
-    have hrR : 0 < r.toReal := ENNReal.toReal_pos (hp.trans_le hpr).ne' hrt
-    have hθ0 : 0 ≤ θ := sub_nonneg.2 ((div_le_one hrR).2 (ENNReal.toReal_mono hrt hpr))
-    have hθ1 : θ ≤ 1 := by
-      have : 0 ≤ p.toReal / r.toReal := by positivity
-      linarith
-    have hcombined := eLpNorm_le_rpow_mul_of_bounded hP hp hpr hrt hPM hmax
-    have hCθ : C₁ ^ θ ≤ C := by
-      calc
-        C₁ ^ θ ≤ C ^ θ := Real.rpow_le_rpow hC₁ (le_max_right _ _) hθ0
-        _ ≤ C ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hC1 hθ1
-        _ = C := Real.rpow_one C
-    have hexp : α * θ = (Fintype.card d : ℝ) * (p.toReal⁻¹ - r.toReal⁻¹) := by
-      rw [hα, hθ]
+  have hratio : p.toReal / r.toReal ≤ 1 := by
+    rcases eq_or_ne r ∞ with rfl | hrt
+    · simp
+    · exact (div_le_one (ENNReal.toReal_pos (hp.trans_le hpr).ne' hrt)).2
+        (ENNReal.toReal_mono hrt hpr)
+  have hθ0 : 0 ≤ θ := sub_nonneg.2 hratio
+  have hθ1 : θ ≤ 1 := by
+    have : 0 ≤ p.toReal / r.toReal := by positivity
+    linarith
+  have hbound : ∀ᵐ x ∂volume, ‖P x‖ₑ ≤ ENNReal.ofReal M :=
+    .of_forall fun x ↦ by
+      rw [← ofReal_norm]
+      exact ENNReal.ofReal_le_ofReal (hPM x)
+  have hCθ : C₁ ^ θ ≤ C :=
+    (Real.rpow_le_rpow hC₁ (le_max_right _ _) hθ0).trans
+      ((Real.rpow_le_rpow_of_exponent_le hC1 hθ1).trans_eq (Real.rpow_one C))
+  have hexp : (Fintype.card d : ℝ) / p.toReal * θ =
+      (Fintype.card d : ℝ) * (p.toReal⁻¹ - r.toReal⁻¹) := by
+    rcases eq_or_ne r ∞ with rfl | hrt
+    · simp [hθ, div_eq_mul_inv]
+    · have : r.toReal ≠ 0 := (ENNReal.toReal_pos (hp.trans_le hpr).ne' hrt).ne'
+      rw [hθ]
       field_simp
-    refine hcombined.trans ?_
-    gcongr
-    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hθ0,
-      Real.mul_rpow hC₁ (by positivity), ← Real.rpow_mul hR0.le, hexp]
-    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hCθ (by positivity))
+  calc
+    eLpNorm P r volume
+        ≤ ENNReal.ofReal M ^ θ * eLpNorm P p volume ^ (p.toReal / r.toReal) :=
+          eLpNorm_le_rpow_one_sub_mul_rpow_of_ae_le hP.aestronglyMeasurable hp.ne' hpr hbound
+    _ ≤ (ENNReal.ofReal (C₁ * R ^ ((Fintype.card d : ℝ) / p.toReal)) *
+          eLpNorm P p volume) ^ θ * eLpNorm P p volume ^ (p.toReal / r.toReal) := by
+          gcongr
+    _ = ENNReal.ofReal (C₁ * R ^ ((Fintype.card d : ℝ) / p.toReal)) ^ θ *
+          eLpNorm P p volume := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hθ0, mul_assoc,
+            ← ENNReal.rpow_add_of_nonneg _ _ hθ0 (by positivity), hθ, sub_add_cancel,
+            ENNReal.rpow_one]
+    _ ≤ _ := by
+          gcongr
+          rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hθ0,
+            Real.mul_rpow hC₁ (by positivity), ← Real.rpow_mul hR0.le, hexp]
+          exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right hCθ (by positivity))
 
 -- The inequality for trigonometric polynomials and finite positive exponents.
 private lemma exists_eLpNorm_sum_mFourier_le {p : ℝ≥0∞} (hp : 0 < p) (hpt : p ≠ ∞) :
@@ -350,34 +309,8 @@ private lemma exists_eLpNorm_sum_mFourier_le {p : ℝ≥0∞} (hp : 0 < p) (hpt 
   obtain ⟨a, ha, -, -⟩ := _root_.UnitAddTorus.exists_coe_pi_eq x₀
   have hmax := max_le_eLpNorm_of_local hPc hp hpt (B := B) (a := a) hR
     (half_le_norm_of_lipschitz hR (by rw [ha])
-      (hlip S c hR (norm_nonneg _) hS hPM a))
+      (hlip S c hR hS hPM a))
   exact eLpNorm_le_of_max_le hPc hp hpr hpt (by positivity) hR hPM hmax
-
--- The frequencies of a function with spectrum in `‖n‖ ≤ R` lie in a finite box.
-private lemma mFourierCoeff_eq_zero_of_notMem_box {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] [DecidableEq d] {f : UnitAddTorus d → E} {R : ℝ}
-    (hspec : ∀ n, R < ‖n‖ → mFourierCoeff f n = 0) :
-    ∀ n ∉ Fintype.piFinset (fun _ : d ↦ Finset.Icc (-⌈R⌉ : ℤ) ⌈R⌉),
-      mFourierCoeff f n = 0 := by
-  intro n hn
-  apply hspec
-  rw [Fintype.mem_piFinset] at hn
-  push Not at hn
-  obtain ⟨i, hi⟩ := hn
-  have hi' : (⌈R⌉ : ℤ) < |n i| := by
-    rw [Finset.mem_Icc, not_and_or] at hi
-    rcases hi with h | h
-    · rw [lt_abs]
-      right
-      linarith
-    · rw [lt_abs]
-      left
-      linarith
-  have h1 : R ≤ (⌈R⌉ : ℝ) := Int.le_ceil R
-  have h2 : (⌈R⌉ : ℝ) < |(n i : ℝ)| := by exact_mod_cast hi'
-  have h3 : ‖n i‖ ≤ ‖n‖ := norm_le_pi_norm n i
-  have h4 : ‖n i‖ = |(n i : ℝ)| := by simp [Int.norm_eq_abs]
-  linarith
 
 /-- **Nikol'skii's inequality for positive exponents.** There is a constant `C`, depending only on
 the dimension and on `p > 0`, such that every integrable function on the torus with values in a
@@ -400,7 +333,8 @@ theorem exists_eLpNorm_le_of_mFourierCoeff_eq_zero_of_pos {p : ℝ≥0∞} (hp :
     intro E _ _ _ r hpr R hR f hf hspec
     let S : Finset (d → ℤ) := Fintype.piFinset fun _ : d ↦ Finset.Icc (-⌈R⌉ : ℤ) ⌈R⌉
     have hae : f =ᵐ[volume] fun x ↦ ∑ n ∈ S, mFourier n x • mFourierCoeff f n :=
-      hf.ae_eq_sum_mFourier_smul_mFourierCoeff (mFourierCoeff_eq_zero_of_notMem_box hspec)
+      hf.ae_eq_sum_mFourier_smul_mFourierCoeff
+        (fun n hn ↦ hspec n (lt_norm_of_notMem_piFinset_Icc_ceil hn))
     rw [eLpNorm_congr_ae hae, eLpNorm_congr_ae (p := p) hae]
     exact h hpr hR S (mFourierCoeff f) fun n _ hn ↦ hspec n hn
 

@@ -62,6 +62,8 @@ coefficients.
   points, so a family on `ι → ℤ` that vanishes outside a ball is summable
   (`TauCeti.summable_of_forall_lt_norm_latticePoint`).
 * `TauCeti.card_le_of_forall_norm_latticePoint_le`: the bound `(e (1 + √π R / √n))ⁿ`.
+* `TauCeti.lt_norm_of_notMem_piFinset_Icc_ceil`: an integer vector outside the box
+  `[-⌈R⌉, ⌈R⌉]^ι` has supremum norm greater than `R`.
 * `TauCeti.exists_finset_le_card_and_forall_norm_latticePoint_mem`: conversely, for
   `R ≥ 8 √n` the annulus `3R/4 ≤ ‖latticePoint p‖ ≤ R` contains at least `(R / (8 √n))ⁿ` lattice
   points.
@@ -227,6 +229,17 @@ theorem norm_smul_latticePoint_floor_sub_le {ε : ℝ} (hε : 0 < ε) (ξ : Eucl
         simp
     _ = √(Fintype.card ι) * ε := by
         rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hε.le]
+
+/-- An integer vector outside the box `[-⌈R⌉, ⌈R⌉]^ι` has supremum norm greater than `R`. -/
+theorem lt_norm_of_notMem_piFinset_Icc_ceil [DecidableEq ι] {R : ℝ} {n : ι → ℤ}
+    (hn : n ∉ Fintype.piFinset fun _ : ι ↦ Icc (-⌈R⌉ : ℤ) ⌈R⌉) : R < ‖n‖ := by
+  simp only [Fintype.mem_piFinset, not_forall] at hn
+  obtain ⟨i, hi⟩ := hn
+  rw [mem_Icc, ← abs_le, not_le] at hi
+  have h : (⌈R⌉ : ℝ) < |(n i : ℝ)| := by exact_mod_cast hi
+  calc R < |(n i : ℝ)| := (Int.le_ceil _).trans_lt h
+    _ = ‖n i‖ := (Int.norm_eq_abs _).symm
+    _ ≤ ‖n‖ := norm_le_pi_norm n i
 
 /-- The supremum norm of an integer vector is at most the Euclidean norm of its lattice point. -/
 theorem norm_le_norm_latticePoint (j : ι → ℤ) : ‖j‖ ≤ ‖latticePoint j‖ :=
