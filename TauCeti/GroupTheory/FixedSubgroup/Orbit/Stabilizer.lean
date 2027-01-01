@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.FixedSubgroup.Orbit.Basic
-public import TauCeti.GroupTheory.GroupAction.Hom
+public import TauCeti.GroupTheory.GroupAction.Stabilizer.Map
 public import TauCeti.GroupTheory.TwistedConjClasses
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.GroupTheory.FixedSubgroup.Orbit.Fiber
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Fixed points in an orbit, classified by the stabilizer
@@ -59,8 +60,8 @@ identified with the twisted fixed points of `N(T₀)`.
 
 ## Main declarations
 
-* `MulActionHom.mk_stabilizerMap_eq_mk_iff`: the Lang values of `g` and `h` are twisted conjugate
-  in the stabilizer exactly when `g • x₀` and `h • x₀` lie in one orbit of `G^σ`.
+* `MulActionHom.twistedConjClassesMk_eq_mk_iff_exists_smul_eq`: the Lang values of `g` and `h` are
+  twisted conjugate in the stabilizer exactly when `g • x₀` and `h • x₀` lie in one orbit of `G^σ`.
 * `MulActionHom.fixedPointsClass`: the class in `H¹(σ, S)` of a `G^σ`-orbit of fixed points in the
   orbit of `x₀`, with its value `MulActionHom.fixedPointsClass_mk` and its injectivity
   `MulActionHom.fixedPointsClass_injective`, obtained from `MulActionHom.fixedPointsFiberEquiv`.
@@ -191,7 +192,7 @@ theorem fixedPointsClass_injective (hx₀ : φ x₀ = x₀) :
 `h • x₀` be translates of `x₀` whose Lang values lie in the stabilizer of `x₀`. These Lang values
 are twisted conjugate in the stabilizer exactly when some element fixed by `σ` carries `h • x₀` to
 `g • x₀`. -/
-theorem mk_stabilizerMap_eq_mk_iff (hx₀ : φ x₀ = x₀) {g h : G}
+theorem twistedConjClassesMk_eq_mk_iff_exists_smul_eq (hx₀ : φ x₀ = x₀) {g h : G}
     (hg : g⁻¹ * σ g ∈ stabilizer G x₀) (hh : h⁻¹ * σ h ∈ stabilizer G x₀) :
     TwistedConjClasses.mk (φ.stabilizerMap hx₀) ⟨g⁻¹ * σ g, hg⟩ =
         TwistedConjClasses.mk (φ.stabilizerMap hx₀) ⟨h⁻¹ * σ h, hh⟩ ↔

@@ -28,9 +28,7 @@ unrecorded: the unique equivariant map to the one-point space `PUnit`, and the c
 map whose value is a fixed point. The range of an equivariant map is an invariant subset of the
 target. Equivariant maps along equal maps of scalars are equivalent (`MulActionHom.ofEqEquiv`).
 For a group action, translation by `g` is equivariant along conjugation by `g`
-(`MulActionHom.conjSMul`). A map equivariant along a homomorphism `σ` of groups sends the
-stabilizer of a point into the preimage under `σ` of the stabilizer of its image, so `σ` restricts
-to a homomorphism of stabilizers (`MulActionHom.stabilizerMap`).
+(`MulActionHom.conjSMul`).
 
 For group actions, the stabilizer of the preimage of a set of values of an equivariant map is the
 stabilizer of the set; in particular the stabilizer of the image of a point is the stabilizer of
@@ -68,8 +66,6 @@ equivariant functions on the `G ⧸ U`-set of `U`-orbits of `X`.
 * `MulActionHom.range`: the range of an equivariant map, as an invariant subset.
 * `MulActionHom.ofEqEquiv`: equivariant maps along equal maps of scalars, as an equivalence.
 * `MulActionHom.conjSMul`: translation by `g`, equivariant along conjugation by `g`.
-* `MulActionHom.stabilizerMap`: the homomorphism of stabilizers induced by a map equivariant along
-  a homomorphism of groups.
 * `TauCeti.MulAction.stabilizer_preimage_of_subset_range`: the stabilizer of the preimage of a set
   of values is the stabilizer of the set.
 * `TauCeti.MulAction.stabilizer_eq_of_injective`, `TauCeti.MulAction.stabilizer_eq_of_injOn`,
@@ -205,36 +201,6 @@ theorem innerTwist_apply {σ : G →* G} (φ : X →ₑ[σ] X) (g : G) (x : X) :
   conjSMul_apply g (φ x)
 
 end Conj
-
-section StabilizerMap
-
-variable {G H X Y : Type*} [Group G] [Group H] [MulAction G X] [MulAction H Y] {σ : G →* H}
-
-/-- A map equivariant along `σ` sends the stabilizer of a point into the preimage under `σ` of the
-stabilizer of its image. -/
-theorem stabilizer_le_comap_stabilizer (f : X →ₑ[σ] Y) (x : X) :
-    stabilizer G x ≤ (stabilizer H (f x)).comap σ := fun g hg ↦ by
-  rw [Subgroup.mem_comap, mem_stabilizer_iff, ← map_smulₛₗ, mem_stabilizer_iff.mp hg]
-
-/-- The homomorphism of stabilizers induced by `σ`, for a map `f` equivariant along `σ` and a point
-`x` with `f x = y`. -/
-def stabilizerMap (f : X →ₑ[σ] Y) {x : X} {y : Y} (h : f x = y) :
-    stabilizer G x →* stabilizer H y :=
-  (σ.comp (stabilizer G x).subtype).codRestrict (stabilizer H y) fun g ↦
-    h ▸ f.stabilizer_le_comap_stabilizer x g.property
-
-/-- The homomorphism of stabilizers induced by `σ` is `σ` on the underlying elements. -/
-@[simp]
-theorem coe_stabilizerMap_apply (f : X →ₑ[σ] Y) {x : X} {y : Y} (h : f x = y)
-    (g : stabilizer G x) : (f.stabilizerMap h g : H) = σ g :=
-  (rfl)
-
-/-- The inclusions of the stabilizers intertwine the homomorphism of stabilizers with `σ`. -/
-theorem subtype_comp_stabilizerMap (f : X →ₑ[σ] Y) {x : X} {y : Y} (h : f x = y) :
-    (stabilizer H y).subtype.comp (f.stabilizerMap h) = σ.comp (stabilizer G x).subtype :=
-  MonoidHom.ext fun g ↦ f.coe_stabilizerMap_apply h g
-
-end StabilizerMap
 
 end MulActionHom
 
