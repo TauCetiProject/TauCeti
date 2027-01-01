@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.KottwitzHom
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.NormCoinvariants
+public import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
 
 /-!
 # The Kottwitz homomorphism of a torus over `Breve E`
@@ -32,17 +32,21 @@ isomorphism `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv` for `B(T
 
 ## Main results
 
+* `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_def`: `κ_T` is the general Kottwitz homomorphism
+  `TauCeti.MultiplicativeType.kottwitzHom` for the normalized valuation of `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_galoisNorm`: the value of `κ_T` at a norm.
 * `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_galoisNorm_pointOfCocharacter`: the value at
   `N(λ(u))` for `u` in `Lˣ` whose norm is a uniformizer is the class of `λ`.
+* `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_eq_ofAdd_mk_cocharacterOfPoint`: the value at a
+  point of a torus that splits over `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_surjective`: `κ_T` is surjective.
 * `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_eq_one_iff`: the kernel of `κ_T`.
-* `TauCeti.MaxUnramifiedCompletion.toAdd_apply_ofMul_of_torusKottwitzHom_eq`: a representative of
+* `TauCeti.MaxUnramifiedCompletion.apply_ofMul_eq_toAdd_of_torusKottwitzHom_eq`: a representative of
   `κ_T(b)` pairs with a character defined over `Breve E` to the valuation of its value at `b`.
 * `TauCeti.MaxUnramifiedCompletion.normalizedValuation_eq_one_of_torusKottwitzHom_eq_one`: the
   characters defined over `Breve E` take unit values on the kernel of `κ_T`.
-* `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_mapValue_frobenius_galoisNorm`: compatibility
-  with the Frobenius.
+* `TauCeti.MaxUnramifiedCompletion.torusKottwitzHom_mapValue_frobenius`: compatibility with the
+  Frobenius.
 * `TauCeti.MaxUnramifiedCompletion.torusNormKottwitzMulEquiv_mk`: Kottwitz's isomorphism for `B(T)`
   is induced by `κ_T`.
 * `TauCeti.MaxUnramifiedCompletion.compMap_torusKottwitzHom_of_tower`: `κ_T` does not change if `L`
@@ -85,6 +89,14 @@ noncomputable def torusKottwitzHom :
     (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F L)
     (valuation (Breve E)).normalizedValuation
 
+/-- The Kottwitz homomorphism over `Breve E` is the general Kottwitz homomorphism
+`TauCeti.MultiplicativeType.kottwitzHom` for the normalized valuation of `Breve E`. -/
+theorem torusKottwitzHom_def :
+    torusKottwitzHom (L := L) hsplit = kottwitzHom hsplit
+      (fun F ↦ norm_surjective_of_isAlgClosed_residueField_of_tower 𝒪[Breve E] (Breve E) F L)
+      (valuation (Breve E)).normalizedValuation :=
+  (rfl)
+
 /-- The Kottwitz homomorphism sends the norm of a point `t` with values in `L` to the class of the
 cocharacter `χ ↦ v(N(χ(t)))`. Every point of `T(Breve E)` is such a norm, by
 `galoisNorm_surjective`. -/
@@ -105,6 +117,16 @@ theorem torusKottwitzHom_galoisNorm_pointOfCocharacter {u : Lˣ}
       .ofAdd (Coinvariants.mk _ l) :=
   kottwitzHom_galoisNorm_pointOfCocharacter hsplit _ _ hu l
 
+/-- **The Kottwitz homomorphism of a torus that splits over `Breve E`.** If `M` maps to `Breve E`,
+compatibly with `L`, the value of `κ_T` at a point `b` of `T(Breve E)` is the class of the
+cocharacter `χ ↦ v(χ(b))` of `b`. For `T = G_m` this says that `κ_T = v`. -/
+theorem torusKottwitzHom_eq_ofAdd_mk_cocharacterOfPoint [Algebra M (Breve E)]
+    [IsScalarTower E M (Breve E)] [IsScalarTower M (Breve E) L] (b : WithConv (H →ₐ[E] Breve E)) :
+    torusKottwitzHom (L := L) hsplit b =
+      .ofAdd (Coinvariants.mk _
+        (cocharacterOfPoint hsplit (valuation (Breve E)).normalizedValuation b).toAdd) :=
+  kottwitzHom_eq_ofAdd_mk_cocharacterOfPoint hsplit _ _ b
+
 /-- **The Kottwitz homomorphism is surjective.** -/
 theorem torusKottwitzHom_surjective : Surjective (torusKottwitzHom (L := L) hsplit) :=
   kottwitzHom_surjective hsplit _ (Valuation.normalizedValuation_surjective _)
@@ -121,8 +143,9 @@ theorem torusKottwitzHom_eq_one_iff {b : WithConv (H →ₐ[E] Breve E)} :
 
 /-- **The Kottwitz homomorphism on characters defined over `Breve E`.** Let `χ` be a character
 over `M` which is fixed by `Gal(L/Breve E)`, and let `u` be the value of `χ` at a point `b` of
-`T(Breve E)`. Every cocharacter that represents `κ_T(b)` pairs with `χ` to `v(u)`. -/
-theorem toAdd_apply_ofMul_of_torusKottwitzHom_eq {b : WithConv (H →ₐ[E] Breve E)}
+`T(Breve E)`, which exists by `exists_splitPointsMulEquiv_mapValue_toAlgHom_eq_algebraMap`. Every
+cocharacter that represents `κ_T(b)` pairs with `χ` to `v(u)`. -/
+theorem apply_ofMul_eq_toAdd_of_torusKottwitzHom_eq {b : WithConv (H →ₐ[E] Breve E)}
     {l : CocharacterGroup E M H}
     (hl : torusKottwitzHom (L := L) hsplit b = .ofAdd (Coinvariants.mk _ l))
     {χ : CharacterGroup E M H}
@@ -131,11 +154,11 @@ theorem toAdd_apply_ofMul_of_torusKottwitzHom_eq {b : WithConv (H →ₐ[E] Brev
       (AlgHom.mapValue (IsScalarTower.toAlgHom E (Breve E) L) b) χ : L) =
         algebraMap (Breve E) L u) :
     l (.ofMul χ) = ((valuation (Breve E)).normalizedValuation u).toAdd :=
-  toAdd_apply_ofMul_of_kottwitzHom_eq hsplit _ _ hl hχ hu
+  apply_ofMul_eq_toAdd_of_kottwitzHom_eq hsplit _ _ hl hχ hu
 
-/-- **The kernel of the Kottwitz homomorphism is bounded.** If `κ_T(b) = 1`, then every character
-over `M` which is fixed by `Gal(L/Breve E)` takes a unit of the valuation ring as its value at
-`b`. -/
+/-- **Characters defined over `Breve E` have valuation zero on the kernel of the Kottwitz
+homomorphism.** If `κ_T(b) = 1`, then every character over `M` which is fixed by `Gal(L/Breve E)`
+takes a unit of the valuation ring as its value at `b`. -/
 theorem normalizedValuation_eq_one_of_torusKottwitzHom_eq_one {b : WithConv (H →ₐ[E] Breve E)}
     (hb : torusKottwitzHom (L := L) hsplit b = 1) {χ : CharacterGroup E M H}
     (hχ : ∀ γ : Gal(L/Breve E), restrictRestrictAlgEquivMapHom E M (Breve E) L γ • χ = χ)
@@ -157,6 +180,19 @@ theorem torusKottwitzHom_mapValue_frobenius_galoisNorm {φ : L ≃ₐ[E] L}
         (cocharacterOfPoint hsplit ((valuation (Breve E)).normalizedValuation.comp
           (Algebra.normUnits (Breve E))) t).toAdd)) :=
   kottwitzHom_mapValue_galoisNorm hsplit _ _ hφ normalizedValuation_comp_frobenius t
+
+/-- **Compatibility with the Frobenius, for an arbitrary point.** Let `φ` extend the Frobenius `σ`
+of `Breve E` to `L`. If the cocharacter `λ` represents `κ_T(b)`, then its image under `φ` represents
+`κ_T(σ(b))`. -/
+theorem torusKottwitzHom_mapValue_frobenius {φ : L ≃ₐ[E] L}
+    (hφ : ∀ x, φ (algebraMap (Breve E) L x) = algebraMap (Breve E) L (frobenius E x))
+    {b : WithConv (H →ₐ[E] Breve E)} {l : CocharacterGroup E M H}
+    (hl : torusKottwitzHom (L := L) hsplit b = .ofAdd (Coinvariants.mk _ l)) :
+    torusKottwitzHom (L := L) hsplit
+        (AlgHom.mapValue (frobenius E : Breve E →ₐ[E] Breve E) b) =
+      .ofAdd (Coinvariants.mk _
+        (cocharacterRepresentation E M H (AlgEquiv.restrictNormalHom M φ) l)) :=
+  kottwitzHom_mapValue hsplit _ _ hφ normalizedValuation_comp_frobenius hl
 
 /-- **Kottwitz's isomorphism for `B(T)` is induced by `κ_T`.** The isomorphism
 `torusNormKottwitzMulEquiv` sends the class of `b` in `B(T)` to the image of `κ_T(b)` under the map

@@ -9,10 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.NormCoinvariants
 public import TauCeti.RepresentationTheory.Coinvariants.MonoidHom
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.Galois.Trace
-import TauCeti.RingTheory.Norm.Equiv
+import TauCeti.RepresentationTheory.Dual
 
 /-!
 # The Kottwitz homomorphism of a torus
@@ -40,15 +39,18 @@ quotients `γ(c) / c` for `γ ∈ Gal(L/K)`, whose cocharacters `γ λ - λ` van
   `T(L)`.
 * `TauCeti.MultiplicativeType.kottwitzHom_surjective`: `κ_T` is surjective if `o` is.
 * `TauCeti.MultiplicativeType.kottwitzHom_eq_one_iff`: the kernel of `κ_T` consists of the norms of
-  the points of `T(L)` whose cocharacter vanishes, for instance the points with values in the
-  units of the valuation ring of `L`.
-* `TauCeti.MultiplicativeType.toAdd_apply_ofMul_of_kottwitzHom_eq`: every class representing
+  the points of `T(L)` whose cocharacter vanishes. If `K` is henselian and `o` is its normalized
+  valuation, these are the points with values in the units of the valuation ring of `L`.
+* `TauCeti.MultiplicativeType.kottwitzHom_eq_ofAdd_mk_cocharacterOfPoint`: if `T` splits over `K`,
+  then `κ_T(b)` is the class of the cocharacter `χ ↦ o (χ(b))`.
+* `TauCeti.MultiplicativeType.apply_ofMul_eq_toAdd_of_kottwitzHom_eq`: every class representing
   `κ_T(b)` pairs with a character `χ` that is fixed by `Gal(L/K)` to `o (χ(b))`. For `T = G_m`
   this says that `κ_T = o`.
 * `TauCeti.MultiplicativeType.eq_one_of_kottwitzHom_eq_one`: on the kernel of `κ_T`, the
   characters that are fixed by `Gal(L/K)` take values in the kernel of `o`.
-* `TauCeti.MultiplicativeType.kottwitzHom_mapValue_galoisNorm`: compatibility with an automorphism
-  `σ` of `K` that preserves `o`, for instance the Frobenius.
+* `TauCeti.MultiplicativeType.kottwitzHom_mapValue`: compatibility with an automorphism `σ` of `K`
+  that preserves `o`, for instance the Frobenius. If `λ` represents `κ_T(b)`, then `φ λ` represents
+  `κ_T(σ(b))`, for every extension `φ` of `σ` to `L`.
 * `TauCeti.MultiplicativeType.twistedConjClassesNormMulEquivCoinvariants_mk`: the isomorphism from
   the `σ`-conjugacy classes in `T(K)` to the coinvariants of `Gal(M/k)` is induced by `κ_T`.
 * `TauCeti.MultiplicativeType.compMap_kottwitzHom_of_tower`: `κ_T` does not change if `L` is
@@ -77,28 +79,7 @@ universe u
 variable {k K : Type*} {M L H : Type u} [Field k] [Field K] [Field M] [Field L] [CommRing H]
   [HopfAlgebra k H] [Algebra k K] [Algebra k M] [Algebra k L] [Algebra K L] [Algebra M L]
   [IsScalarTower k K L] [IsScalarTower k M L] [Normal k M] (hsplit : SplitsOver k M H)
-
-section Cocharacter
-
-variable (o : Kˣ →* Multiplicative ℤ)
-
-/-- The cocharacter of the quotient `γ(s) / s`, for `γ ∈ Gal(L/K)`, is `γ λ - λ` for the
-cocharacter `λ` of `s`, where `γ` acts on cocharacters over `M` through its restriction to `M`. -/
-theorem toAdd_cocharacterOfPoint_normUnits_mapValue_gal_div (γ : Gal(L/K))
-    (s : WithConv (H →ₐ[k] L)) :
-    (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K))
-        (AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars k) s / s)).toAdd =
-      (cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L) γ
-          (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) s).toAdd -
-        (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) s).toAdd := by
-  rw [← AlgEquiv.toAlgHom_restrictScalars, toAdd_cocharacterOfPoint_mapValue_gal_div hsplit
-    (g := γ.restrictScalars k) (γ.comp_normUnits_comp_unitsMap o), MonoidHom.comp_apply,
-    restrictRestrictAlgEquivMapHom_eq_restrictNormal,
-    AlgEquiv.restrictNormalHom_apply_eq_restrictNormal]
-
-end Cocharacter
-
-variable [Coalgebra.IsCocomm k H] [FiniteDimensional K L] [IsGalois K L]
+  [Coalgebra.IsCocomm k H] [FiniteDimensional K L] [IsGalois K L]
   [Group.FG (CharacterGroup k M H)] [IsMulTorsionFree (CharacterGroup k M H)]
   (hN : ∀ F : IntermediateField K L, Surjective (Algebra.norm F : L → F))
   (o : Kˣ →* Multiplicative ℤ)
@@ -108,7 +89,7 @@ section Definition
 include hN in
 /-- The class of the cocharacter of a point of `T(L)` in the coinvariants of `Gal(L/K)` depends
 only on the norm of the point. -/
-theorem ker_galoisNorm_le_ker_toCoinvariants :
+private theorem ker_galoisNorm_le_ker_toCoinvariants :
     (galoisNorm K : WithConv (H →ₐ[k] L) →* WithConv (H →ₐ[k] K)).ker ≤
       ((cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K))).toCoinvariants
         ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))).ker := by
@@ -128,8 +109,7 @@ cocharacter `χ ↦ o (N(χ(t)))`; see `kottwitzHom_galoisNorm`. -/
 noncomputable def kottwitzHom :
     WithConv (H →ₐ[k] K) →* Multiplicative (Representation.Coinvariants
       ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :=
-  (galoisNorm K).liftOfRightInverse (surjInv (galoisNorm_surjective hsplit hN))
-    (rightInverse_surjInv _)
+  (galoisNorm K).liftOfSurjective (galoisNorm_surjective hsplit hN)
     ⟨_, ker_galoisNorm_le_ker_toCoinvariants hsplit hN o⟩
 
 /-- The Kottwitz homomorphism sends the norm of a point `t` with values in `L` to the class of the
@@ -152,50 +132,31 @@ theorem kottwitzHom_galoisNorm_pointOfCocharacter {u : Lˣ}
   rw [kottwitzHom_galoisNorm, cocharacterOfPoint_pointOfCocharacter hsplit (o := o.comp _) hu,
     toAdd_ofAdd]
 
+/-- **The Kottwitz homomorphism of a torus that splits over `K`.** If `M` maps to `K`, compatibly
+with `L`, the value of `κ_T` at a point `b` of `T(K)` is the class of the cocharacter `χ ↦ o (χ(b))`
+of `b`. For `T = G_m` this says that `κ_T = o`. -/
+theorem kottwitzHom_eq_ofAdd_mk_cocharacterOfPoint [Algebra M K] [IsScalarTower k M K]
+    [IsScalarTower M K L] (b : WithConv (H →ₐ[k] K)) :
+    kottwitzHom (L := L) hsplit hN o b =
+      .ofAdd (Coinvariants.mk _ (cocharacterOfPoint hsplit o b).toAdd) := by
+  obtain ⟨t, rfl⟩ := galoisNorm_surjective hsplit hN b
+  rw [kottwitzHom_galoisNorm, cocharacterOfPoint_galoisNorm]
+
 variable {o}
 
 /-- **The Kottwitz homomorphism is surjective** if `o` is. -/
 theorem kottwitzHom_surjective (hsurj : Surjective o) : Surjective (kottwitzHom hsplit hN o) := by
   intro c
-  have hsurj' : Surjective (o.comp (Algebra.normUnits K : Lˣ →* Kˣ)) :=
-    hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits
   obtain ⟨t, ht⟩ := MonoidHom.toCoinvariants_surjective
     (ρ := (cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))
-    (cocharacterOfPoint_surjective hsplit hsurj') c
+    (cocharacterOfPoint_surjective hsplit (comp_normUnits_surjective hN hsurj)) c
   refine ⟨galoisNorm K t, Multiplicative.toAdd.injective ?_⟩
   rw [← ht, MonoidHom.toAdd_toCoinvariants_apply, kottwitzHom_galoisNorm, toAdd_ofAdd]
 
-omit [Group.FG (CharacterGroup k M H)] [IsMulTorsionFree (CharacterGroup k M H)] in
-include hsplit hN in
-/-- A cocharacter whose class in the coinvariants of `Gal(L/K)` vanishes is the cocharacter of a
-point of `T(L)` with norm `1`. -/
-private theorem ofAdd_mem_map_ker_galoisNorm (hsurj : Surjective o) {l : CocharacterGroup k M H}
-    (hl : l ∈ Coinvariants.ker
-      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :
-    .ofAdd l ∈ (galoisNorm K : WithConv (H →ₐ[k] L) →* WithConv (H →ₐ[k] K)).ker.map
-      (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K))) := by
-  set S := (galoisNorm K : WithConv (H →ₐ[k] L) →* WithConv (H →ₐ[k] K)).ker.map
-    (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)))
-  suffices h : Coinvariants.ker
-      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L)) ≤
-      AddSubgroup.toIntSubmodule (Subgroup.toAddSubgroup' S) by
-    simpa only [AddSubgroup.mem_toIntSubmodule, Subgroup.mem_toAddSubgroup'] using h hl
-  refine Submodule.span_le.2 ?_
-  rintro _ ⟨⟨γ, l⟩, rfl⟩
-  have hsurj' : Surjective (o.comp (Algebra.normUnits K : Lˣ →* Kˣ)) :=
-    hsurj.comp (norm_bot_surjective_iff.1 (hN ⊥)).normUnits
-  obtain ⟨s, hs⟩ := cocharacterOfPoint_surjective hsplit hsurj' (.ofAdd l)
-  refine ⟨AlgHom.mapValue ((γ : L →ₐ[K] L).restrictScalars k) s / s, ?_,
-    Multiplicative.toAdd.injective ?_⟩
-  · rw [SetLike.mem_coe, MonoidHom.mem_ker, map_div, AlgEquiv.galoisNorm_mapValue_gal, div_self']
-  · rw [toAdd_cocharacterOfPoint_normUnits_mapValue_gal_div, hs, toAdd_ofAdd]
-    -- The two sides differ only by the identification of `Additive (Multiplicative _)`.
-    rfl
-
 /-- **The kernel of the Kottwitz homomorphism.** If `o` is surjective, a point `b` of `T(K)` lies in
 the kernel of `κ_T` exactly when it is the norm of a point of `T(L)` whose cocharacter vanishes.
-For the normalized valuation `o`, these are the points with values in the units of the valuation
-ring of `L`. -/
+If `K` is henselian and `o` is its normalized valuation, these are the points with values in the
+units of the valuation ring of `L`. -/
 theorem kottwitzHom_eq_one_iff (hsurj : Surjective o) {b : WithConv (H →ₐ[k] K)} :
     kottwitzHom hsplit hN o b = 1 ↔ ∃ t : WithConv (H →ₐ[k] L),
       cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) t = 1 ∧ galoisNorm K t = b := by
@@ -223,16 +184,21 @@ private theorem apply_ofMul_eq_zero_of_mem_ker {χ : CharacterGroup k M H}
     {l : CocharacterGroup k M H} (hl : l ∈ Coinvariants.ker
       ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :
     l (.ofMul χ) = 0 := by
-  refine (Submodule.span_le (p := LinearMap.ker (Module.Dual.eval ℤ _ (.ofMul χ)))).2 ?_ hl
-  rintro _ ⟨⟨γ, l⟩, rfl⟩
-  rw [SetLike.mem_coe, LinearMap.mem_ker, Module.Dual.eval_apply, LinearMap.sub_apply,
-    MonoidHom.comp_apply, AlgEquiv.cocharacterRepresentation_apply_ofMul, ← map_inv, hχ, sub_self]
+  have h : Module.Dual.eval ℤ _ (.ofMul χ) ∈ (Representation.dual
+      ((cocharacterRepresentation k M H).comp
+        (restrictRestrictAlgEquivMapHom k M K L))).invariants :=
+    TauCeti.Representation.mem_invariants_dual_iff.2 fun γ l ↦ by
+      rw [Module.Dual.eval_apply, Module.Dual.eval_apply, MonoidHom.comp_apply,
+        AlgEquiv.cocharacterRepresentation_apply_ofMul, ← map_inv, hχ]
+  exact (Submodule.mem_dualAnnihilator _).1 ((dualAnnihilator_coinvariantsKer _).ge h) l hl
 
 /-- **The Kottwitz homomorphism on characters defined over `K`.** Let `χ` be a character over `M`
 which is fixed by `Gal(L/K)`, so that its value at a point `b` of `T(K)` is the image of a unit `u`
-of `K`. Then every cocharacter `λ` that represents `κ_T(b)` pairs with `χ` to `o(u)`. For `T = G_m`
-and the identity character this says that `κ_T = o`. -/
-theorem toAdd_apply_ofMul_of_kottwitzHom_eq {b : WithConv (H →ₐ[k] K)} {l : CocharacterGroup k M H}
+of `K`, which exists by `exists_splitPointsMulEquiv_mapValue_toAlgHom_eq_algebraMap`. Then every
+cocharacter `λ` that represents `κ_T(b)` pairs with `χ` to `o(u)`. For `T = G_m` and the identity
+character this says that `κ_T = o`. -/
+theorem apply_ofMul_eq_toAdd_of_kottwitzHom_eq {b : WithConv (H →ₐ[k] K)}
+    {l : CocharacterGroup k M H}
     (hl : kottwitzHom hsplit hN o b = .ofAdd (Coinvariants.mk _ l)) {χ : CharacterGroup k M H}
     (hχ : ∀ γ : Gal(L/K), restrictRestrictAlgEquivMapHom k M K L γ • χ = χ) {u : Kˣ}
     (hu : (splitPointsMulEquiv L hsplit (AlgHom.mapValue (IsScalarTower.toAlgHom k K L) b) χ : L) =
@@ -256,16 +222,17 @@ theorem toAdd_apply_ofMul_of_kottwitzHom_eq {b : WithConv (H →ₐ[k] K)} {l : 
   -- The action of `γ` on units is `γ` on their values, by definition.
   rfl
 
-/-- **The kernel of the Kottwitz homomorphism is bounded.** If `κ_T(b) = 1`, then `o(χ(b)) = 0`
-for every character `χ` over `M` which is fixed by `Gal(L/K)`: for the normalized valuation `o`,
-the characters defined over `K` take unit values at `b`. -/
+/-- **Characters defined over `K` have valuation zero on the kernel of the Kottwitz homomorphism.**
+If `κ_T(b) = 1`, then `o(χ(b)) = 0` for every character `χ` over `M` which is fixed by `Gal(L/K)`.
+The value `χ(b)` is the image of a unit `u` of `K` by
+`exists_splitPointsMulEquiv_mapValue_toAlgHom_eq_algebraMap`. -/
 theorem eq_one_of_kottwitzHom_eq_one {b : WithConv (H →ₐ[k] K)}
     (hb : kottwitzHom hsplit hN o b = 1) {χ : CharacterGroup k M H}
     (hχ : ∀ γ : Gal(L/K), restrictRestrictAlgEquivMapHom k M K L γ • χ = χ) {u : Kˣ}
     (hu : (splitPointsMulEquiv L hsplit (AlgHom.mapValue (IsScalarTower.toAlgHom k K L) b) χ : L) =
       algebraMap K L u) :
     o u = 1 := by
-  rw [← toAdd_eq_zero, ← toAdd_apply_ofMul_of_kottwitzHom_eq hsplit hN o (l := 0)
+  rw [← toAdd_eq_zero, ← apply_ofMul_eq_toAdd_of_kottwitzHom_eq hsplit hN o (l := 0)
     (by rw [hb, map_zero, ofAdd_zero]) hχ hu, LinearMap.zero_apply]
 
 end Character
@@ -281,8 +248,48 @@ theorem kottwitzHom_mapValue_galoisNorm {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L
       .ofAdd (Coinvariants.mk _ (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ)
         (cocharacterOfPoint hsplit (o.comp (Algebra.normUnits K)) t).toAdd)) := by
   rw [← AlgEquiv.galoisNorm_mapValue_algEquiv σ φ hφ, kottwitzHom_galoisNorm,
-    toAdd_cocharacterOfPoint_mapValue_gal hsplit (σ.toRingEquiv.comp_normUnits_comp_unitsMap
-      φ.toRingEquiv (RingHom.ext fun x ↦ (hφ x).symm) ho)]
+    toAdd_cocharacterOfPoint_mapValue_gal hsplit (comp_normUnits_comp_unitsMap hφ ho)]
+
+omit [Coalgebra.IsCocomm k H] [FiniteDimensional K L] [IsGalois K L]
+  [Group.FG (CharacterGroup k M H)] [IsMulTorsionFree (CharacterGroup k M H)] in
+/-- If `φ` extends an automorphism of `K`, it normalizes `Gal(L/K)`, so its action on cocharacters
+preserves the coinvariant kernel of `Gal(L/K)`. -/
+private theorem cocharacterRepresentation_restrictNormalHom_mem_ker {σ : K ≃ₐ[k] K}
+    {φ : L ≃ₐ[k] L} (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
+    {l : CocharacterGroup k M H} (hl : l ∈ Coinvariants.ker
+      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L))) :
+    cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ) l ∈ Coinvariants.ker
+      ((cocharacterRepresentation k M H).comp (restrictRestrictAlgEquivMapHom k M K L)) := by
+  set ρ := cocharacterRepresentation k M H
+  set f := restrictRestrictAlgEquivMapHom k M K L
+  refine (Submodule.span_le (p := (Coinvariants.ker (ρ.comp f)).comap
+    (ρ (AlgEquiv.restrictNormalHom M φ)))).2 ?_ hl
+  rintro _ ⟨⟨γ, l⟩, rfl⟩
+  have h : AlgEquiv.restrictNormalHom M φ * f γ =
+      f (RingEquiv.algAutCongr σ.toRingEquiv φ.toRingEquiv hφ γ) *
+        AlgEquiv.restrictNormalHom M φ :=
+    AlgEquiv.ext fun x ↦ (algebraMap M L).injective <| by
+      simp [f, AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes]
+  rw [SetLike.mem_coe, Submodule.mem_comap, map_sub, MonoidHom.comp_apply,
+    ← mul_apply_eq_comp, ← map_mul, h, map_mul, mul_apply_eq_comp, ← MonoidHom.comp_apply]
+  exact Coinvariants.sub_mem_ker _ _
+
+/-- **Compatibility with an automorphism of `K`, for an arbitrary point.** Let `σ` be an
+automorphism of `K` over `k` that preserves `o`, for instance the Frobenius, and let `φ` extend `σ`
+to `L`. If the cocharacter `λ` represents `κ_T(b)`, then its image under `φ` represents `κ_T(σ(b))`.
+-/
+theorem kottwitzHom_mapValue {σ : K ≃ₐ[k] K} {φ : L ≃ₐ[k] L}
+    (hφ : ∀ x, φ (algebraMap K L x) = algebraMap K L (σ x))
+    (ho : o.comp (Units.map (σ : K →* K)) = o) {b : WithConv (H →ₐ[k] K)}
+    {l : CocharacterGroup k M H} (hl : kottwitzHom hsplit hN o b = .ofAdd (Coinvariants.mk _ l)) :
+    kottwitzHom hsplit hN o (AlgHom.mapValue (σ : K →ₐ[k] K) b) =
+      .ofAdd (Coinvariants.mk _
+        (cocharacterRepresentation k M H (AlgEquiv.restrictNormalHom M φ) l)) := by
+  obtain ⟨t, rfl⟩ := galoisNorm_surjective hsplit hN b
+  rw [kottwitzHom_galoisNorm, EmbeddingLike.apply_eq_iff_eq, Coinvariants.mk_eq_iff] at hl
+  rw [kottwitzHom_mapValue_galoisNorm hsplit hN o hφ ho, EmbeddingLike.apply_eq_iff_eq,
+    Coinvariants.mk_eq_iff, ← map_sub]
+  exact cocharacterRepresentation_restrictNormalHom_mem_ker hφ hl
 
 section Classes
 
