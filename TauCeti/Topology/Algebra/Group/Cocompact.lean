@@ -15,11 +15,11 @@ import Mathlib.Topology.Algebra.Monoid
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.GroupTheory.Commensurable
-import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.Quotient.SubgroupOf
 import TauCeti.Topology.Algebra.GroupAction.FiniteGeneration
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.Proper.Basic
@@ -66,6 +66,8 @@ Lie group with semisimple Lie algebra has finite fundamental group.
 
 * `QuotientGroup.isProperMap_mk_of_isCompact`: the projection `G → G ⧸ N` is proper when `N` is
   compact.
+* `QuotientGroup.isProperMap_mk_comp_subtypeVal`: the map `H → G ⧸ N` is proper when `H` is an open
+  subgroup and `H ⊓ N` is compact.
 * `Subgroup.compactSpace_of_compactSpace_subgroup`: if `Γ` and `G ⧸ Γ` are compact, `G` is
   compact.
 * `Subgroup.compactSpace_map_quotient_subgroupOf`: if `N ⧸ (Γ ∩ N)` is compact, so is
@@ -109,6 +111,30 @@ theorem isProperMap_mk_of_isCompact {G : Type*} [Group G] [TopologicalSpace G]
   isProperMap_iff_isClosedMap_and_compact_fibers.mpr ⟨continuous_mk, isClosedMap_coe hN,
     mk_surjective.forall.mpr fun g ↦ by
       simpa [← image_singleton, preimage_image_mk_eq_mul] using isCompact_singleton.mul hN⟩
+
+/-- **An open subgroup is proper over a coset space whose stabilizer it meets in a compact
+subgroup.** If `H` is an open subgroup of `G` and `H ⊓ N` is compact, then the map `H → G ⧸ N` is
+proper: it is the composite of the projection `H → H ⧸ (H ⊓ N)` and a closed embedding. -/
+theorem isProperMap_mk_comp_subtypeVal {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] {H N : Subgroup G} (hH : IsOpen (H : Set G))
+    (hHN : IsCompact ((H ⊓ N : Subgroup G) : Set G)) :
+    IsProperMap ((mk : G → G ⧸ N) ∘ ((↑) : H → G)) := by
+  let ι := Subgroup.quotientSubgroupOfToQuotient N H
+  have hι : Continuous ι := Subgroup.continuous_quotientSubgroupOfToQuotient N H
+  have hcomp : (mk : G → G ⧸ N) ∘ ((↑) : H → G) = ι ∘ mk :=
+    (Subgroup.quotientSubgroupOfToQuotient_comp_mk N H).symm
+  have hopen : IsOpenMap ι := .of_comp continuous_mk mk_surjective
+    (hcomp ▸ isOpenMap_coe.comp hH.isOpenMap_subtypeVal)
+  have hclosed : IsClosed (range ι) := by
+    rw [← mk_surjective.range_comp, ← hcomp, range_comp, Subtype.range_coe]
+    exact (OpenSubgroup.isClopen_image_mk (N := N) ⟨H, hH⟩).isClosed
+  have hc : IsCompact ((N.subgroupOf H : Subgroup H) : Set H) := by
+    convert (H.isClosed_of_isOpen hH).isClosedEmbedding_subtypeVal.isCompact_preimage hHN using 1
+    ext h
+    simp [Subgroup.mem_subgroupOf]
+  have hemb : IsClosedEmbedding ι := ⟨(IsOpenEmbedding.of_continuous_injective_isOpenMap hι
+    (Subgroup.quotientSubgroupOfToQuotient_injective N H) hopen).isEmbedding, hclosed⟩
+  exact hcomp ▸ hemb.isProperMap.comp (isProperMap_mk_of_isCompact hc)
 
 end QuotientGroup
 
