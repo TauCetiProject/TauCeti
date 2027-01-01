@@ -120,8 +120,8 @@ theorem mapSemilinearOfRingHom_D (f : R →+* R') (g : A →+* B)
   have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' rfl
   have : IsScalarTower R R' B := IsScalarTower.of_algebraMap_eq' hg
   rw [mapSemilinearOfRingHom,
-    congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) (D R A x)]
-  exact KaehlerDifferential.map_D R R' A B x
+    congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) (D R A x),
+    KaehlerDifferential.map_D, RingHom.algebraMap_toAlgebra]
 
 /-- Along the identity square, `mapSemilinearOfRingHom` is the identity map. -/
 theorem mapSemilinearOfRingHom_id :
@@ -209,8 +209,11 @@ theorem mapSemilinearOfRingHom_toRingHom (f : A →ₐ[R] B)
 
 /-- `mapSemilinear f` sends `D x` to `D (f x)`. -/
 @[simp]
-theorem mapSemilinear_D (f : A →ₐ[R] B) (x : A) : mapSemilinear f (D R A x) = D R B (f x) :=
-  mapSemilinearOfRingHom_D (RingHom.id R) f.toRingHom _ x
+theorem mapSemilinear_D (f : A →ₐ[R] B) (x : A) : mapSemilinear f (D R A x) = D R B (f x) := by
+  have hf : f.toRingHom.comp (algebraMap R A) = (algebraMap R B).comp (RingHom.id R) :=
+    f.comp_algebraMap.trans (RingHom.comp_id _).symm
+  rw [← mapSemilinearOfRingHom_toRingHom f hf, mapSemilinearOfRingHom_D,
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- The semilinearity law of `mapSemilinear`, stated with `f` applied rather than
 `f.toRingHom`.
@@ -225,8 +228,13 @@ theorem mapSemilinear_smul (f : A →ₐ[R] B) (a : A) (ω : Ω[A⁄R]) :
 
 /-- The map along the identity is the identity, as (plainly linear) maps. -/
 theorem mapSemilinear_id :
-    (mapSemilinear (AlgHom.id R A) : Ω[A⁄R] →ₗ[A] Ω[A⁄R]) = LinearMap.id :=
-  mapSemilinearOfRingHom_id
+    (mapSemilinear (AlgHom.id R A) : Ω[A⁄R] →ₗ[A] Ω[A⁄R]) = LinearMap.id := by
+  have hid : (AlgHom.id R A).toRingHom.comp (algebraMap R A) =
+      (algebraMap R A).comp (RingHom.id R) :=
+    (AlgHom.id R A).comp_algebraMap.trans (RingHom.comp_id _).symm
+  rw [← mapSemilinearOfRingHom_toRingHom (AlgHom.id R A) hid]
+  -- `(AlgHom.id R A).toRingHom` is definitionally `RingHom.id A`.
+  exact mapSemilinearOfRingHom_id
 
 /-- The map along the identity fixes every differential. -/
 @[simp]
@@ -236,7 +244,17 @@ theorem mapSemilinear_id_apply (ω : Ω[A⁄R]) : mapSemilinear (AlgHom.id R A) 
 /-- Functoriality of `mapSemilinear`, at map level. -/
 theorem mapSemilinear_comp (f : B →ₐ[R] C) (g : A →ₐ[R] B) :
     mapSemilinear (f.comp g) = (mapSemilinear f).comp (mapSemilinear g) := by
+  have hfg : (f.comp g).toRingHom.comp (algebraMap R A) = (algebraMap R C).comp (RingHom.id R) :=
+    (f.comp g).comp_algebraMap.trans (RingHom.comp_id _).symm
+  have hf : f.toRingHom.comp (algebraMap R B) = (algebraMap R C).comp (RingHom.id R) :=
+    f.comp_algebraMap.trans (RingHom.comp_id _).symm
+  have hg : g.toRingHom.comp (algebraMap R A) = (algebraMap R B).comp (RingHom.id R) :=
+    g.comp_algebraMap.trans (RingHom.comp_id _).symm
+  rw [← mapSemilinearOfRingHom_toRingHom (f.comp g) hfg,
+    ← mapSemilinearOfRingHom_toRingHom f hf,
+    ← mapSemilinearOfRingHom_toRingHom g hg]
   let : RingHomCompTriple g.toRingHom f.toRingHom (f.comp g).toRingHom := ⟨rfl⟩
+  -- `(RingHom.id R).comp (RingHom.id R)` is definitionally `RingHom.id R`.
   exact mapSemilinearOfRingHom_comp (f := RingHom.id R) (f' := RingHom.id R) _ _
 
 /-- `mapSemilinear` is functorial: mapping along `f.comp g` is mapping along `g`, then along
@@ -322,8 +340,15 @@ theorem nonempty_linearEquiv_pi_of_algEquiv {ι : Type*} (e : A ≃ₐ[R] B)
 homomorphisms. -/
 @[simp]
 theorem mapSemilinear_toAlgHom_apply [Algebra A B] [IsScalarTower R A B] (ω : Ω[A⁄R]) :
-    mapSemilinear (IsScalarTower.toAlgHom R A B) ω = KaehlerDifferential.map R R A B ω :=
-  mapSemilinearOfRingHom_algebraMap_apply (R := R) (R' := R) (A := A) (B := B) ω
+    mapSemilinear (IsScalarTower.toAlgHom R A B) ω = KaehlerDifferential.map R R A B ω := by
+  have h : (IsScalarTower.toAlgHom R A B).toRingHom.comp (algebraMap R A) =
+      (algebraMap R B).comp (RingHom.id R) :=
+    (IsScalarTower.toAlgHom R A B).comp_algebraMap.trans (RingHom.comp_id _).symm
+  rw [← mapSemilinearOfRingHom_toRingHom (IsScalarTower.toAlgHom R A B) h]
+  -- `RingHom.id R` is definitionally `algebraMap R R` (`Algebra.algebraMap_self`), and
+  -- `(IsScalarTower.toAlgHom R A B).toRingHom` is definitionally `algebraMap A B`
+  -- (`IsScalarTower.coe_toAlgHom`); dependent typing of the square proof blocks rewriting.
+  exact mapSemilinearOfRingHom_algebraMap_apply (R := R) (R' := R) (A := A) (B := B) ω
 
 end AlgHom
 
