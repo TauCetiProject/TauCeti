@@ -149,10 +149,7 @@ theorem stableMsymmBasis_repr_macdonaldOmega_of_stableMacdonaldQ
         (macdonaldOmega K q t (DirectSum.of _ n (stableMacdonaldQ q t lam)) n) μ =
       (stableMacdonaldPBasis (isUnit_eigenvalue_one_sub_of_strictlyDominates hinj)).repr
         (stableEsymmPart K μ) lam := by
-  rw [← stableHallInner_stableHsymmPart_left, ← hallInner_of_of, of_macdonaldOmega_of]
-  rw [macdonaldOmega_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← hallInner_omega_left,
-    omega_of_stableHsymmPart, hallInner_psumScale_right]
-  rw [← macdonaldHallInner_of_of_stableMacdonaldQ hq ht hinj, macdonaldHallInner_def]
+  rw [stableMsymmBasis_repr_macdonaldOmega_of, macdonaldHallInner_of_of_stableMacdonaldQ hq ht hinj]
 
 variable {q t : Kˣ} (hq : ∀ r, 0 < r → (q : K) ^ r ≠ 1)
   (ht : ∀ r, 0 < r → (t : K) ^ r ≠ 1)
