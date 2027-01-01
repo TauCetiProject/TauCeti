@@ -67,12 +67,17 @@ for any subgroups `U_i` fixing `v_i`.
   `Representation.IntertwiningMap.finite_asModule_ker_res_iff`: a representation, or the kernel of
   an intertwining map, is finitely generated exactly when its restriction to a subgroup of finite
   index is.
+* `Representation.finite_asModule_comp_subtype_of_forall_apply_eq_smul`: if a subgroup `Z`, such as
+  the centre, acts by scalars, then the restriction of a finitely generated representation to a
+  subgroup `H` with `H ⊔ Z` of finite index is finitely generated.
 * `Representation.finite_asModule_directSum`: a finite direct sum of finitely generated
   representations is finitely generated.
 * `Representation.finite_asModule_ofMulAction`: a permutation representation `A[X]` with finitely
   many `G`-orbits on `X` is finitely generated; in particular so is `A[G ⧸ U]`.
 * `Representation.span_biUnion_range_apply_eq_top`: the translates of a generating set over `A[G]`
   span the representation over `A`.
+* `Representation.finite_asModule_of_forall_eq_top`: a representation is finitely generated if some
+  finite set of vectors lies in no proper subrepresentation.
 * `Representation.exists_span_range_apply_eq_top`: a finitely generated representation is spanned
   over `A` by the translates of finitely many vectors.
 * `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
@@ -144,6 +149,31 @@ theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : Inte
     ((IntertwiningMap.equivLinearMapAsModule_surjective_iff f).2 hf)
 
 variable (ρ) in
+/-- **Finite generation ascends along a homomorphism.** If the restriction of `ρ` along
+`f : H →* G` is finitely generated over `A[H]`, then `ρ` is finitely generated over `A[G]`, by the
+same vectors: their `f(H)`-translates already span `V` over `A`. -/
+theorem finite_asModule_of_finite_asModule_comp {H : Type*} [Monoid H] (f : H →* G)
+    [Module.Finite A[H] (asModule (ρ.comp f))] : Module.Finite A[G] ρ.asModule := by
+  let φ := MonoidAlgebra.mapDomainRingHom A f
+  let : Module A[H] A[G] := φ.toModule
+  let : Module A[H] ρ.asModule := Module.compHom _ φ
+  have : IsScalarTower A[H] A[G] ρ.asModule := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
+  have : Module.Finite A[H] ρ.asModule :=
+    .equiv (ρ.linearEquivAsModuleComp f (fun _ _ ↦ rfl) (LinearEquiv.refl _ _)).symm
+  exact .of_restrictScalars_finite A[H] A[G] ρ.asModule
+
+/-- **Finite generation in terms of subrepresentations.** If some finite set of vectors lies in no
+subrepresentation other than `⊤`, then `ρ` is finitely generated over `A[G]`. -/
+theorem finite_asModule_of_forall_eq_top (ρ : Representation A G V) {s : Set V} (hs : s.Finite)
+    (h : ∀ Y : Subrepresentation ρ, s ⊆ Y.toSubmodule → Y = ⊤) : Module.Finite A[G] ρ.asModule := by
+  -- The restriction of `ρ` along `FreeMonoid G →* G` is already finitely generated.
+  have hρ : ρ.comp (FreeMonoid.lift id) = FreeMonoid.lift ρ := FreeMonoid.hom_eq fun g ↦ by simp
+  have : Module.Finite A[FreeMonoid G] (asModule (ρ.comp (FreeMonoid.lift id))) :=
+    hρ ▸ finite_asModule_lift ρ hs fun P hsP hP ↦
+      congr(Subrepresentation.toSubmodule $(h ⟨P, fun g _ hx ↦ hP g _ hx⟩ hsP))
+  exact ρ.finite_asModule_of_finite_asModule_comp (FreeMonoid.lift id)
+
+variable (ρ) in
 /-- **Finite generation along a homomorphism.** Let `f : H →* G`, and suppose that the orbit of each
 vector lies in the union of the `f(H)`-orbits of finitely many vectors. If `ρ` is finitely generated
 over `A[G]`, then its restriction along `f` is finitely generated over `A[H]`. -/
@@ -151,24 +181,15 @@ theorem finite_asModule_comp_of_forall_exists_finite {H : Type*} [Monoid H] (f :
     (hf : ∀ v, ∃ T : Set V, T.Finite ∧ ∀ g, ∃ h, ∃ w ∈ T, ρ g v = ρ (f h) w)
     [Module.Finite A[G] ρ.asModule] : Module.Finite A[H] (asModule (ρ.comp f)) := by
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[G]) (M := ρ.asModule)
-  let σ : Representation A H V := ρ.comp f
   choose O hO hOf using hf
-  let T : Set σ.asModule := σ.asModuleEquiv.symm ''
-    ⋃ v ∈ (s : Set ρ.asModule), O (ρ.asModuleEquiv v)
-  have hT : T.Finite := (s.finite_toSet.biUnion fun v _ ↦ hO _).image _
-  refine ⟨Submodule.fg_def.2 ⟨T, hT, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
-  -- The `A[H]`-span of `T` contains the `G`-translates of the generators, which span `V` over `A`.
-  let N : Submodule A[H] σ.asModule := Submodule.span A[H] T
-  let Y : Subrepresentation σ := .ofSubmodule' N
-  have hY : ⊤ ≤ Y.toSubmodule := by
-    rw [← ρ.span_biUnion_range_apply_eq_top hs, Submodule.span_le]
-    refine Set.iUnion₂_subset fun v hv ↦ Set.range_subset_iff.2 fun g ↦ ?_
-    obtain ⟨h, w, hw, e⟩ := hOf (ρ.asModuleEquiv v) g
-    rw [e]
-    refine Y.apply_mem_toSubmodule h ((Subrepresentation.mem_ofSubmodule'_iff (N := N)).2 ?_)
-    exact Submodule.subset_span ⟨w, Set.mem_biUnion hv hw, asModuleEquiv_symm_apply w⟩
-  have hx : σ.asModuleEquiv x ∈ Y := hY Submodule.mem_top
-  rwa [Subrepresentation.mem_ofSubmodule'_iff, asModuleEquiv_apply] at hx
+  refine finite_asModule_of_forall_eq_top (ρ.comp f)
+    (s.finite_toSet.biUnion fun v _ ↦ hO (ρ.asModuleEquiv v)) fun Y hY ↦
+      Subrepresentation.toSubmodule_injective (eq_top_iff.2 ?_)
+  -- `Y` contains the `G`-translates of the generators, which span `V` over `A`.
+  rw [← ρ.span_biUnion_range_apply_eq_top hs, Submodule.span_le]
+  refine Set.iUnion₂_subset fun v hv ↦ Set.range_subset_iff.2 fun g ↦ ?_
+  obtain ⟨h, w, hw, e⟩ := hOf (ρ.asModuleEquiv v) g
+  exact e ▸ Y.apply_mem_toSubmodule h (hY (Set.mem_biUnion hv hw))
 
 variable (ρ) in
 /-- **Finite generation along a homomorphism with representatives.** Let `f : H →* G` and let `C` be
@@ -201,20 +222,6 @@ theorem finite_asModule_toCoinvariants_comp {A P M V : Type*} [CommRing A] [Grou
     simpa only [Set.mem_singleton_iff, MonoidHom.comp_apply, Subgroup.subtype_apply] using
       isTrivial_apply ((ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
 
-variable (ρ) in
-/-- **Finite generation ascends along a homomorphism.** If the restriction of `ρ` along
-`f : H →* G` is finitely generated over `A[H]`, then `ρ` is finitely generated over `A[G]`, by the
-same vectors: their `f(H)`-translates already span `V` over `A`. -/
-theorem finite_asModule_of_finite_asModule_comp {H : Type*} [Monoid H] (f : H →* G)
-    [Module.Finite A[H] (asModule (ρ.comp f))] : Module.Finite A[G] ρ.asModule := by
-  let φ := MonoidAlgebra.mapDomainRingHom A f
-  let : Module A[H] A[G] := φ.toModule
-  let : Module A[H] ρ.asModule := Module.compHom _ φ
-  have : IsScalarTower A[H] A[G] ρ.asModule := ⟨fun r s x ↦ mul_smul (φ r) s x⟩
-  have : Module.Finite A[H] ρ.asModule :=
-    .equiv (ρ.linearEquivAsModuleComp f (fun _ _ ↦ rfl) (LinearEquiv.refl _ _)).symm
-  exact .of_restrictScalars_finite A[H] A[G] ρ.asModule
-
 /-- **Finite generation and restriction to a subgroup of finite index.** A representation of a
 group is finitely generated over `A[G]` exactly when its restriction to a subgroup `S` of finite
 index is finitely generated over `A[S]`: the translates of generators by representatives of the
@@ -228,6 +235,34 @@ theorem finite_asModule_comp_subtype_iff {G : Type*} [Group G] (ρ : Representat
   -- `g⁻¹ = q.out * k` for `q` the coset of `g⁻¹` and some `k ∈ S`, so `g = k * q.out⁻¹`.
   obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul S g⁻¹
   exact ⟨k, _, ⟨((g⁻¹ : G) : G ⧸ S), rfl⟩, by simp only [Subgroup.subtype_apply, hk]; group⟩
+
+/-- **Finite generation and restriction to a subgroup of finite index modulo scalars.** If `ρ` is
+finitely generated, a subgroup `Z`, for instance the centre, acts by scalars, and `H ⊔ Z` has finite
+index in `G`, then the restriction of `ρ` to `H` is finitely generated. -/
+theorem finite_asModule_comp_subtype_of_forall_apply_eq_smul {G : Type*} [Group G]
+    (ρ : Representation A G V) [Module.Finite A[G] ρ.asModule] (H : Subgroup G) {Z : Subgroup G}
+    [(H ⊔ Z).FiniteIndex] (hρ : ∀ z ∈ Z, ∃ c : A, ∀ v, ρ z v = c • v) :
+    Module.Finite A[H] (asModule (ρ.comp H.subtype)) := by
+  have := (finite_asModule_comp_subtype_iff ρ (H ⊔ Z)).2 ‹_›
+  obtain ⟨n, x, hx⟩ := exists_span_range_apply_eq_top (ρ.comp (H ⊔ Z).subtype)
+  refine finite_asModule_of_forall_eq_top (ρ.comp H.subtype) (Set.finite_range x) fun Y hY ↦ ?_
+  -- An `H`-stable subspace `Y` that contains the `x i` is also stable under `Z`.
+  have hYg (g : G) (hg : g ∈ H ⊔ Z) : ∀ v ∈ Y.toSubmodule, ρ g v ∈ Y.toSubmodule := by
+    have hYs (g : G) (hg : g ∈ (H : Set G) ∪ Z) (v : V) (hv : v ∈ Y.toSubmodule) :
+        ρ g v ∈ Y.toSubmodule := by
+      rcases hg with hg | hg
+      · exact Y.apply_mem_toSubmodule ⟨g, hg⟩ hv
+      · obtain ⟨c, hc⟩ := hρ g hg
+        exact hc v ▸ Y.toSubmodule.smul_mem c hv
+    rw [Subgroup.sup_eq_closure] at hg
+    induction hg using Subgroup.closure_induction'' with
+    | mem g hg => exact hYs g hg
+    | inv_mem g hg => exact hYs g⁻¹ (hg.imp H.inv_mem Z.inv_mem)
+    | one => simp
+    | mul g h _ _ ihg ihh => exact fun v hv ↦ by simpa using ihg _ (ihh v hv)
+  refine Subrepresentation.toSubmodule_injective (eq_top_iff.2 ?_)
+  rw [← hx, Submodule.span_le, Set.range_subset_iff]
+  exact fun ⟨g, i⟩ ↦ hYg g g.property _ (hY (Set.mem_range_self i))
 
 /-- **Kernels of finite type and restriction to a subgroup of finite index.** The kernel of an
 intertwining map `f` of representations of a group is finitely generated over `A[G]` exactly when
