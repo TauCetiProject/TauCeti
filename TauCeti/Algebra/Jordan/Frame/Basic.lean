@@ -7,7 +7,7 @@ module
 
 -- Supply the torsion-free instance to callers over fields.
 public import Mathlib.Algebra.Module.Torsion.Field
-public import TauCeti.Algebra.Jordan.Spectral
+public import TauCeti.Algebra.Jordan.Spectral.Basic
 public import TauCeti.RingTheory.Idempotents.Primitive.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
