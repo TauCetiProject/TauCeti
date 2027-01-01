@@ -133,19 +133,16 @@ theorem isCompactOperator_relativeHodgeInclusion_top
   rw [heq]
   exact h
 
-/-- A bi-Lipschitz homeomorphism carrying one open set onto another preserves
-compactness of the relative Hodge inclusion in every positive degree. -/
-theorem isCompactOperator_relativeHodgeInclusion_iff_of_image_eq (hkl : k + 1 + l = n)
-    {U : Opens (EuclideanSpace ℝ (Fin n))}
-    (e : EuclideanSpace ℝ (Fin n) ≃ₜ EuclideanSpace ℝ (Fin n))
-    {K L : ℝ≥0} (he : LipschitzOnWith K e Ω) (hi : LipschitzOnWith L e.symm U)
-    (h : e '' (Ω : Set (EuclideanSpace ℝ (Fin n))) = U) :
-    IsCompactOperator (o.relativeHodgeInclusion Ω hkl) ↔
-      IsCompactOperator (o.relativeHodgeInclusion U hkl) := by
+/-- A bi-Lipschitz chart between open sets preserves compactness of the relative Hodge
+inclusion in every positive degree. -/
+theorem isCompactOperator_relativeHodgeInclusion_source_iff_target (hkl : k + 1 + l = n)
+    (e : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)))
+    {K L : ℝ≥0} (he : LipschitzOnWith K e e.source) (hi : LipschitzOnWith L e.symm e.target) :
+    IsCompactOperator (o.relativeHodgeInclusion ⟨e.source, e.open_source⟩ hkl) ↔
+      IsCompactOperator (o.relativeHodgeInclusion ⟨e.target, e.open_target⟩ hkl) := by
   rw [isCompactOperator_relativeHodgeInclusion_iff_compactProperty,
     isCompactOperator_relativeHodgeInclusion_iff_compactProperty]
-  let f := e.toOpenPartialHomeomorphOfImageEq Ω Ω.isOpen U h
-  exact f.compactProperty_weakExtDerivPMap₀_iff he hi k
+  exact e.compactProperty_weakExtDerivPMap₀_iff he hi k
 
 variable (o : Orientation ℝ (EuclideanSpace ℝ (Fin (n + 1))) (Fin (n + 1)))
   {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -191,7 +188,8 @@ theorem isCompactOperator_relativeHodgeInclusion_of_cube (hkl : k + l = n + 1)
       · simpa only [Set.iUnion_subtype, V, Opens.coe_mk] using hc
       obtain ⟨-, -, -, -, Φ, r, -, hΦ, hi, heq⟩ := hU x x.property
       rw [Set.inter_comm] at heq
-      exact (o.isCompactOperator_relativeHodgeInclusion_iff_of_image_eq hkl Φ
-        hΦ.lipschitzOnWith hi.lipschitzOnWith heq).mp (hQ (by omega) (by omega))
+      let e := Φ.toOpenPartialHomeomorphOfImageEq _ (boxDomain 0 1).isOpen _ heq
+      exact (o.isCompactOperator_relativeHodgeInclusion_source_iff_target hkl e
+        hΦ.lipschitzOnWith hi.lipschitzOnWith).mp (hQ (by omega) (by omega))
 
 end Orientation
