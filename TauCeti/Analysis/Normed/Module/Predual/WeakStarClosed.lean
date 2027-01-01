@@ -22,9 +22,10 @@ with `e w x = 0` for all `w` (`LinearIsometry.quotientKerFlipEquiv`). If `X` is 
 this space of functionals is a predual of `W` (`LinearIsometry.isPredual_range_flip`). No closure is
 needed.
 
-In particular, if `P` is a predual of `V` and `W` is a subspace of `V` that is closed for pointwise
-convergence on `P`, then the restrictions to `W` of the functionals in `P` form a predual of `W`
-(`Submodule.IsPredual.map_precomp_subtypeL`).
+In particular, if `P` is a predual of `V` and `i` is a linear isometry of `W` into `V` whose range
+is closed for pointwise convergence on `P`, then the functionals `φ ∘ i`, for `φ` in `P`, form a
+predual of `W` (`Submodule.IsPredual.map_precomp`). For a subspace `W` of `V` these are the
+restrictions to `W`.
 
 ## References
 
@@ -92,10 +93,10 @@ private theorem exists_dual_quotient_ker_flip_equiv :
     convert he
     ext
     simp
-  -- As linear maps `e` and `e.toContinuousLinearMap` agree by definition.
   have hker : (LinearMap.range e.toLinearMap).orthogonalBilin (topDualPairing 𝕜 X) =
-      LinearMap.ker e.toContinuousLinearMap.flip.toLinearMap :=
-    e.toContinuousLinearMap.orthogonalBilin_range_topDualPairing_eq_ker_flip
+      LinearMap.ker e.toContinuousLinearMap.flip.toLinearMap := by
+    rw [← e.toLinearMap_toContinuousLinearMap,
+      e.toContinuousLinearMap.orthogonalBilin_range_topDualPairing_eq_ker_flip]
   rw [← hker]
   refine ⟨((Submodule.dualQuotientEquivOfIsClosed _ hG).trans e.equivRange.symm), fun x ↦ ?_⟩
   ext w
@@ -129,8 +130,8 @@ def quotientKerFlipEquiv :
 theorem coe_quotientKerFlipEquiv_mk (x : X) :
     (e.quotientKerFlipEquiv he (Submodule.Quotient.mk x) : StrongDual 𝕜 W) =
       e.toContinuousLinearMap.flip x := by
-  rw [quotientKerFlipEquiv]
-  exact LinearMap.quotKerEquivRange_apply_mk _ x
+  rw [quotientKerFlipEquiv, LinearIsometryEquiv.coe_mk, LinearMap.quotKerEquivRange_apply_mk,
+    ContinuousLinearMap.coe_coe]
 
 /-- The functional `w ↦ e w x` corresponds to the class of `x`. -/
 @[simp]
@@ -147,19 +148,20 @@ end LinearIsometry
 namespace Submodule
 
 variable {𝕜 : Type*} [RCLike 𝕜] {V : Type*} [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-  {P : Submodule 𝕜 (StrongDual 𝕜 V)}
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] {P : Submodule 𝕜 (StrongDual 𝕜 V)}
 
-/-- If `P` is a predual of `V` and the subspace `W` of `V` is closed for pointwise convergence on
-`P`, then the restrictions to `W` of the functionals in `P` form a predual of `W`. -/
-theorem IsPredual.map_precomp_subtypeL (hP : P.IsPredual) (W : Submodule 𝕜 V)
-    (hW : IsClosed ((fun v ↦ StrongDual.toWeakDual (P.evalOn v)) '' W)) :
-    (P.map (W.subtypeL.precomp 𝕜).toLinearMap).IsPredual := by
+/-- If `P` is a predual of `V` and `i` is a linear isometry of `W` into `V` whose range is closed
+for pointwise convergence on `P`, then the functionals `φ ∘ i`, for `φ` in `P`, form a predual of
+`W`. For a subspace `W` of `V` and `i = W.subtypeₗᵢ` these are the restrictions to `W`. -/
+theorem IsPredual.map_precomp (hP : P.IsPredual) (i : W →ₗᵢ[𝕜] V)
+    (hi : IsClosed (Set.range fun w ↦ StrongDual.toWeakDual (P.evalOn (i w)))) :
+    (P.map (i.toContinuousLinearMap.precomp 𝕜).toLinearMap).IsPredual := by
   have : CompleteSpace P := hP.isClosed.completeSpace_coe
   let e : W →ₗᵢ[𝕜] P.SubspaceDual :=
-    ⟨P.evalOn.toLinearMap ∘ₗ W.subtype, fun w ↦ hP.norm_evalOn w⟩
-  convert e.isPredual_range_flip (by rwa [Set.image_eq_range] at hW)
+    ⟨P.evalOn.toLinearMap ∘ₗ i.toLinearMap, fun w ↦ by simpa using hP.norm_evalOn (i w)⟩
+  have he (w : W) : e w = P.evalOn (i w) := by simp [e]
+  convert e.isPredual_range_flip (by simpa only [he] using hi)
   ext χ
-  have h (φ : P) (w : W) : e w φ = (φ : StrongDual 𝕜 V) w := P.evalOn_apply w φ
-  simp [h, ContinuousLinearMap.ext_iff]
+  simp [he, ContinuousLinearMap.ext_iff]
 
 end Submodule

@@ -65,6 +65,8 @@ up to coboundaries on cocycles induce the same product on cohomology
   one.
 * `LinearMap.cohomology_mk_eq_zero_iff`, `LinearMap.cohomology_mk_eq_mk_iff`: when the class of
   a cocycle vanishes, and when two classes are equal.
+* `LinearMap.cohomology_mk_eq_zero_iff_of_eq_zero`: for the zero endomorphism, only the zero cocycle
+  has vanishing class.
 * `LinearMap.apply_mem_cocycles`, `LinearMap.apply_mem_coboundaries_of_left`,
   `LinearMap.apply_mem_coboundaries_of_right`: products of cocycles are cocycles, and products
   with a coboundary are coboundaries.
@@ -161,6 +163,14 @@ theorem cohomology_mk_eq_mk_iff {a b : D.cocycles G i} :
     (Submodule.Quotient.mk a : D.cohomology G i) = Submodule.Quotient.mk b ↔
       (a - b : M) ∈ D.coboundaries G i :=
   Submodule.Quotient.eq _
+
+/-- For the zero endomorphism, the class of a cocycle vanishes in cohomology exactly when the
+cocycle is zero. -/
+theorem cohomology_mk_eq_zero_iff_of_eq_zero (h : D = 0) {a : D.cocycles G i} :
+    (Submodule.Quotient.mk a : D.cohomology G i) = 0 ↔ a = 0 := by
+  subst h
+  rw [cohomology_mk_eq_zero_iff, coboundaries, Submodule.map_zero, Submodule.mem_bot,
+    ZeroMemClass.coe_eq_zero]
 
 end Ring
 
