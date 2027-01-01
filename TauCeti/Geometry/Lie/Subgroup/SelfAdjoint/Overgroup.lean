@@ -6,15 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
-import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Matrix
 import TauCeti.Geometry.Lie.Subgroup.DynamicUnipotent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Basic
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Bruhat
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Chamber
-import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
@@ -87,13 +84,11 @@ private abbrev normalizerImage (G : Subgroup (GL m ℝ)) (𝔞 : Submodule ℝ (
     (Q : Subgroup (GL m ℝ)) : Subgroup (𝔞 ≃ₗ[ℝ] 𝔞) :=
   (Q.subgroupOf (G.orthogonalNormalizer 𝔞)).map (G.orthogonalNormalizerToLinearEquiv 𝔞)
 
-/-- `k ∈ N_K(𝔞)` commutes with `X ∈ 𝔞` if and only if its action fixes `X`. -/
-private theorem commute_iff_orthogonalNormalizerToLinearEquiv_apply_eq
-    (k : G.orthogonalNormalizer 𝔞) (X : 𝔞) :
-    Commute ((k : GL m ℝ) : Matrix m m ℝ) X ↔ G.orthogonalNormalizerToLinearEquiv 𝔞 k X = X := by
-  rw [← TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup
-    (mem_orthogonalNormalizer.1 k.property).2.1, Subtype.ext_iff,
-    orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply]
+/-- The Lie algebra of a transpose-stable `G` is transpose-stable, in the form used below. -/
+private theorem transpose_mem_of_star_mem (hstar : ∀ g ∈ G, star g ∈ G) :
+    ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra := fun _ hX ↦
+  mem_linearLieSubalgebra_iff.1
+    (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
 
 namespace IsMaximalAbelianSymmetric
 
@@ -211,17 +206,15 @@ private theorem dynamicParabolic_le_of_forall_reflection_mem {X : 𝔞}
         (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ) ∈
           normalizerImage G 𝔞 Q) :
     G.dynamicParabolic (X : Matrix m m ℝ) ≤ Q := by
-  have hstar' : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra := fun _ hX ↦
-    mem_linearLieSubalgebra_iff.1
-      (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
   have hexp := hcomp.expUnit_smul_mem hG hstar
   intro g hg
   obtain ⟨k, hk, hkX, hgk⟩ := (h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀
     (h𝔞.isSymm X X.property) hPX).1 hg
   -- `k` acts by an element of `W(Σ)` fixing `X`, so as some `k' ∈ Q`, and `k'⁻¹ * k ∈ M ≤ Q`.
   obtain ⟨k', hk', hkk'⟩ := mem_map.1 <| h𝔞.mem_of_mem_restrictedWeylGroup_of_apply_eq_self
-    hstar' h (((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le ⟨⟨k, hk⟩, rfl⟩)
-    ((commute_iff_orthogonalNormalizerToLinearEquiv_apply_eq ⟨k, hk⟩ X).1 hkX)
+    (transpose_mem_of_star_mem hstar) h
+    (((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le ⟨⟨k, hk⟩, rfl⟩)
+    (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff.2 hkX)
   have hM : (k' : GL m ℝ)⁻¹ * k ∈ Q := hPQ <| orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀ <|
     orthogonalNormalizerToLinearEquiv_eq_one_iff (k := k'⁻¹ * ⟨k, hk⟩) |>.1 <| by
       rw [map_mul, map_inv, hkk', inv_mul_cancel]
@@ -236,9 +229,7 @@ theorem exists_eq_dynamicParabolic_of_le {Q : Subgroup (GL m ℝ)} (hQ : Q ≤ G
     (hPQ : G.minimalParabolic 𝔞 H₀ ≤ Q) : ∃ X ∈ 𝔞, Q = G.dynamicParabolic X := by
   have hexp := hcomp.expUnit_smul_mem hG hstar
   lift H₀ to 𝔞 using hH₀.mem
-  have hstar' : ∀ X ∈ G.linearLieAlgebra, Xᵀ ∈ G.linearLieAlgebra := fun _ hX ↦
-    mem_linearLieSubalgebra_iff.1
-      (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
+  have hstar' := transpose_mem_of_star_mem hstar
   have hW : normalizerImage G 𝔞 Q ≤ G.restrictedWeylGroup 𝔞 :=
     (map_le_range _ _).trans
       ((h𝔞.linearComponentCondition_iff_range_eq hG hstar hexp).1 hcomp).le
@@ -254,7 +245,7 @@ theorem exists_eq_dynamicParabolic_of_le {Q : Subgroup (GL m ℝ)} (hQ : Q ≤ G
   -- `k ∈ Q` acts by an element of `W_Q`, which fixes `X`.
   obtain ⟨p, hp, p', hp', rfl⟩ := DoubleCoset.mem_doubleCoset.1 hgk
   have hkQ : k ∈ Q := (mul_mem_cancel_left (hPQ hp)).1 ((mul_mem_cancel_right (hPQ hp')).1 hg)
-  exact (commute_iff_orthogonalNormalizerToLinearEquiv_apply_eq ⟨k, hk⟩ X).2
+  exact (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff (k := ⟨k, hk⟩)).1
     (hfix _ (mem_map.2 ⟨⟨k, hk⟩, mem_subgroupOf.2 hkQ, rfl⟩))
 
 /-- Under the component condition, every subgroup of `G` containing the minimal parabolic subgroup
@@ -284,28 +275,25 @@ theorem dynamicParabolic_le_iff {X Y : Matrix m m ℝ} (hX : X ∈ 𝔞) (hY : Y
       exact inf_le_inf h (map_mono h)
     refine (TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ ?_).symm
     rw [← TauCeti.expUnit_coe]
-    refine (mem_dynamicLevi.1 (hL (mem_dynamicLevi.2 ⟨mem_linearLieAlgebra_iff.1 hZ t, ?_⟩))).2.symm
-    rw [TauCeti.expUnit_coe]
-    exact (hZX.smul_left t).exp_left
+    exact (mem_dynamicLevi.1 (hL (expUnit_smul_mem_dynamicLevi_of_commute hZ hZX t))).2.symm
   · intro h
     lift X to 𝔞 using hX
     lift Y to 𝔞 using hY
     refine h𝔞.dynamicParabolic_le_of_forall_reflection_mem hG hstar hcomp hH₀ hPX hPY
       fun μ hμ hμ0 hμX ↦ ?_
-    -- The reflection in `μ` is the action of some `k ∈ N_K(𝔞)`, and it fixes `Y`, as `μ Y = 0`.
+    -- As `μ Y = 0`, a root vector of `μ` and its transpose lie in the Lie algebra of
+    -- `G.dynamicParabolic Y`.
     obtain ⟨-, Z, hZ, hZ0⟩ := mem_restrictedRoots_iff_exists.1 hμ
     obtain ⟨hZG, hZμ⟩ := mem_restrictedRootSpace.1 hZ
     have hμY := (apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 Y).2
       (h Z hZG ((apply_eq_zero_iff_commute_of_mem_restrictedRootSpace hZ hZ0 X).1 hμX).symm).symm
-    obtain ⟨-, k, -, -, hk⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hμ0 hZG
-      (mem_linearLieSubalgebra_iff.1 (transpose_mem_linearLieSubalgebra_l2_opNorm hstar
-        (mem_linearLieSubalgebra_iff.2 hZG))) hZ0 hZμ
-    have hk' := LinearEquiv.toLinearMap_injective
-      ((coe_orthogonalNormalizerToLinearEquiv k).trans hk)
-    refine mem_map.2 ⟨k, mem_subgroupOf.2 (dynamicLevi_le_dynamicParabolic G _ (mem_dynamicLevi.2
-      ⟨(mem_orthogonalNormalizer.1 k.property).1,
-        (commute_iff_orthogonalNormalizerToLinearEquiv_apply_eq k Y).2 ?_⟩)), hk'⟩
-    rw [hk', reflection_apply, hμY, zero_smul, sub_zero]
+    have hZTμ := (h𝔞.isSymm Y Y.property).mul_transpose_sub_transpose_mul_eq_neg_smul (hZμ Y)
+    rw [← neg_smul] at hZTμ
+    exact h𝔞.reflection_mem_normalizerImage (dynamicParabolic_le _ _) hμ0 hZ0 hZμ
+      ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZG hZ0 (hZμ Y)).2 hμY.ge)
+      ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul
+        (transpose_mem_of_star_mem hstar Z hZG) (transpose_eq_zero.not.2 hZ0) hZTμ).2
+          (by simp [hμY]))
 
 /-- **The dynamic parabolic subgroups containing `P` are determined by centralizers**: let `G` be a
 closed transpose-stable subgroup of `GL m ℝ` satisfying the component condition. Let `X, Y ∈ 𝔞`

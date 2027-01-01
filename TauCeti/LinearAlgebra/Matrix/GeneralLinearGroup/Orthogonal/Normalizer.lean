@@ -80,6 +80,8 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 * `Subgroup.orthogonalNormalizer_eq_inf_conjStabilizer`,
   `Subgroup.orthogonalNormalizer_le_inf_conjStabilizer`: `N_K(𝔞)` is the orthogonal part of the
   conjugation stabilizer `G ⊓ 𝔞.conjStabilizer` of `𝔞` in `G`.
+* `Subgroup.orthogonalNormalizerToLinearEquiv_apply_eq_self_iff`: an element of `N_K(𝔞)` fixes
+  `H ∈ 𝔞` if and only if it commutes with `H`.
 * `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`;
   `Subgroup.ker_orthogonalNormalizerToLinearEquiv` is the same for the homomorphism to the linear
   automorphisms.
@@ -296,6 +298,13 @@ theorem coe_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) 
 theorem orthogonalNormalizerToLinearEquiv_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
     G.orthogonalNormalizerToLinearEquiv 𝔞 k H = G.orthogonalNormalizerRepresentation 𝔞 k H :=
   LinearMap.congr_fun (coe_orthogonalNormalizerToLinearEquiv k) H
+
+/-- An element `k` of `N_K(𝔞)` fixes `H ∈ 𝔞` if and only if it commutes with `H`. -/
+theorem orthogonalNormalizerToLinearEquiv_apply_eq_self_iff {k : G.orthogonalNormalizer 𝔞} {H : 𝔞} :
+    G.orthogonalNormalizerToLinearEquiv 𝔞 k H = H ↔ Commute ((k : GL m ℝ) : Matrix m m ℝ) H := by
+  rw [← TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup
+    (mem_orthogonalNormalizer.1 k.property).2.1, Subtype.ext_iff,
+    orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply]
 
 /-- The elements of `N_K(𝔞)` acting trivially on `𝔞` are those of `M = Z_K(𝔞)`. -/
 theorem ker_orthogonalNormalizerToLinearEquiv (G : Subgroup (GL m ℝ))

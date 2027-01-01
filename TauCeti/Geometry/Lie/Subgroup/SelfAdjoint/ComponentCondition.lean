@@ -17,7 +17,6 @@ import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.IdentityComponent
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # The component condition for a self-adjoint linear group
@@ -303,25 +302,24 @@ theorem linearComponentCondition_iff_smul_minimalParabolic_le (hG : IsClosed (G 
     exact (mem_orthogonalCentralizer.1 h2).2.2 H hH
 
 /-- **Under the component condition the dynamic parabolic subgroup of a regular element is the
-minimal parabolic subgroup**: let `G` be a closed transpose-stable subgroup of `GL m ℝ` that
-contains `exp (t x)` for every real `t` whenever it contains `exp x` with `x` symmetric, and let
-`H₀ ∈ 𝔞` be regular. -/
+minimal parabolic subgroup**: let `G` be a closed transpose-stable subgroup of `GL m ℝ` satisfying
+the component condition, and let `H₀ ∈ 𝔞` be regular. -/
 theorem dynamicParabolic_eq_minimalParabolic (hG : IsClosed (G : Set (GL m ℝ)))
-    (hstar : ∀ g ∈ G, star g ∈ G)
-    (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
-      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G)
-    (hcomp : G.LinearComponentCondition 𝔞) {H₀ : Matrix m m ℝ} (hH₀ : G.IsRegularElement 𝔞 H₀) :
-    G.dynamicParabolic H₀ = G.minimalParabolic 𝔞 H₀ := by
+    (hstar : ∀ g ∈ G, star g ∈ G) (hcomp : G.LinearComponentCondition 𝔞) {H₀ : Matrix m m ℝ}
+    (hH₀ : G.IsRegularElement 𝔞 H₀) : G.dynamicParabolic H₀ = G.minimalParabolic 𝔞 H₀ := by
+  have hexp := hcomp.expUnit_smul_mem hG hstar
   refine le_antisymm (fun g hg ↦ ?_) (h𝔞.minimalParabolic_le_dynamicParabolic hH₀.mem)
   obtain ⟨k, hk, hkH, hgk⟩ :=
     (h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀ (h𝔞.isSymm H₀ hH₀.mem)
       (h𝔞.minimalParabolic_le_dynamicParabolic hH₀.mem)).1 hg
   obtain ⟨hkG, hkU, -⟩ := mem_orthogonalNormalizer.1 hk
   -- `k` commutes with `H₀`, so it normalizes `N`.
+  have hkH₀ := congrArg Subtype.val <| (orthogonalNormalizerToLinearEquiv_apply_eq_self_iff
+    (k := ⟨k, hk⟩) (H := ⟨H₀, hH₀.mem⟩)).2 hkH
+  rw [orthogonalNormalizerToLinearEquiv_apply,
+    coe_orthogonalNormalizerRepresentation_eq_smul] at hkH₀
   have h1 := (h𝔞.linearComponentCondition_iff hG hstar hexp hH₀).1 hcomp k hk (by
-    rw [← dynamicUnipotent_smul (le_normalizer hkG),
-      TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hkU,
-      (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hkU H₀).2 hkH])
+    rw [← dynamicUnipotent_smul (le_normalizer hkG), hkH₀])
   have hkP := orthogonalCentralizer_le_minimalParabolic G 𝔞 H₀
     (mem_orthogonalCentralizer.2 ⟨hkG, hkU, h1⟩)
   obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.1 hgk

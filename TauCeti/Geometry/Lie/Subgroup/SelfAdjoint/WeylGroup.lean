@@ -11,7 +11,6 @@ import TauCeti.Analysis.InnerProductSpace.Projection.FixedPoint
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.RegularCentralizer
 import TauCeti.LinearAlgebra.BilinearForm.Coroot.ReflectionGroup
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
 /-!
@@ -216,8 +215,8 @@ theorem mem_orthogonalCentralizer_of_forall_pos {H₀ : 𝔞}
       exact h1.ne
     · exact (hH μ (.inl ⟨hμ, h⟩)).ne'
   have hc : Commute ((k : GL m ℝ) : Matrix m m ℝ) H := by
-    rw [← TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hkU,
-      ← coe_orthogonalNormalizerRepresentation_apply, hkH]
+    rw [← orthogonalNormalizerToLinearEquiv_apply_eq_self_iff,
+      orthogonalNormalizerToLinearEquiv_apply, hkH]
   exact mem_orthogonalCentralizer.2 ⟨hkG, hkU, fun A hA ↦
     hHreg.commute_of_mem_ambientConnectedComponentOfOne h𝔞.isSymm h𝔞.mem_linearLieAlgebra hk hc hA⟩
 

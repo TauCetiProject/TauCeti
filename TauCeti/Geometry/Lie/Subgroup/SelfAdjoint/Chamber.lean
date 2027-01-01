@@ -131,10 +131,8 @@ theorem linearLieSubalgebra_dynamicParabolic (hs : ∀ H ∈ 𝔞, H.IsSymm)
     have h𝔞 (H : Matrix m m ℝ) (hH : H ∈ 𝔞) :
         H ∈ (G.dynamicParabolic (X : Matrix m m ℝ)).linearLieSubalgebra :=
       mem_linearLieSubalgebra_iff.2 <| mem_linearLieAlgebra_iff.2 fun t ↦
-        dynamicLevi_le_dynamicParabolic G _ <| mem_dynamicLevi.2
-          ⟨mem_linearLieAlgebra_iff.1 (hle H hH) t, by
-            rw [TauCeti.expUnit_coe]
-            exact ((hc H hH X X.property).smul_left t).exp_left⟩
+        dynamicLevi_le_dynamicParabolic G _ <|
+          expUnit_smul_mem_dynamicLevi_of_commute (hle H hH) (hc H hH X X.property) t
     rw [← Submodule.iSup_inf_restrictedRootSpace hs hc
       (G.dynamicParabolic (X : Matrix m m ℝ)).linearLieSubalgebra.toSubmodule fun H hH Z hZ ↦
         (G.dynamicParabolic (X : Matrix m m ℝ)).linearLieSubalgebra.lie_mem (h𝔞 H hH) hZ]
@@ -219,18 +217,12 @@ theorem pos_of_minimalParabolic_le {H₀ H₁ : 𝔞}
   -- `-H₁`, so in `M * exp 𝔞`. Hence `Z` commutes with `𝔞`, and `μ = 0`.
   have hneg (t : ℝ) :
       TauCeti.expUnit (t • Z) ∈ (⊤ : Subgroup (GL m ℝ)).dynamicParabolic (-H₁) := by
-    refine dynamicParabolic_mono (le_top : G ≤ ⊤) _ ?_
     have h2 : (-(H₁ : Matrix m m ℝ)) * Z - Z * -(H₁ : Matrix m m ℝ) = (-μ H₁) • Z := by
       rw [neg_smul, ← hZμ H₁, neg_mul, mul_neg]
       abel
-    rcases h1.lt_or_eq with h1 | h1
-    · exact dynamicUnipotent_le_dynamicParabolic G _
-        (expUnit_smul_mem_dynamicUnipotent hZG (neg_pos.2 h1) h2 t)
-    · rw [h1, neg_zero, zero_smul, sub_eq_zero] at h2
-      refine dynamicLevi_le_dynamicParabolic G _ (mem_dynamicLevi.2
-        ⟨mem_linearLieAlgebra_iff.1 hZG t, ?_⟩)
-      rw [TauCeti.expUnit_coe]
-      exact (((commute_iff_eq _ _).2 h2.symm).smul_left t).exp_left
+    exact dynamicParabolic_mono (le_top : G ≤ ⊤) _ (mem_linearLieAlgebra_iff.1
+      ((mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul hZG hZ0 h2).2
+        (neg_nonneg.2 h1)) t)
   refine hμ0 (eq_zero_of_forall_commute_of_mem_restrictedRootSpace hZ hZ0 fun H hH ↦
     TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ ?_)
   obtain ⟨k, hk, A, hA, hkA⟩ := h𝔞.exists_mul_expUnit_eq_of_mem_dynamicParabolic_neg
