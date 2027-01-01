@@ -88,11 +88,13 @@ private theorem whitney_core_bounds [DecidableEq d]
 /-- For `1 < p < ∞` on a complex UMD space, suppose each component of `D` cuts out a
 group of Whitney cubes at one scale on the inverse Fourier core. A shape may occur in
 different groups only at distinct scales. If finite sums of the component ranges are dense,
-then `D` reconstructs unconditionally. With one independent uniform phase per group the
-series converges in product `Lᵖ` with two-sided bounds independent of the grouping. -/
+then `D` reconstructs unconditionally. For any realization of independent uniform phases,
+one per group, the series converges in product `Lᵖ` with bounds independent of the grouping. -/
 theorem ProjectionFamily.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
     [DecidableEq d] {ι : Type*}
     (D : ProjectionFamily ι ℂ (Lp X (.ofReal p) (volume : Measure (EuclideanSpace ℝ d))))
+    {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω} {r : ι → Ω → Circle}
+    (hr : IndependentPhases ν r)
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞)
     (k : ι → ℤ) (S : ι → Finset (d → Fin 4)) (hS : ∀ i, S i ⊆ dyadicWhitneyShapes)
     (hk : ∀ s ∈ dyadicWhitneyShapes, InjOn k {i | s ∈ S i})
@@ -106,16 +108,14 @@ theorem ProjectionFamily.unconditional_and_exists_steinhausSeries_of_biUnion_dya
     let K := N * (9 * fourierMultiplierNorm P
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) ^ Fintype.card d *
         UMD.beta ℂ X P)
-    let ν := Measure.infinitePi fun _ : ι ↦ (volume : Measure (AddCircle (1 : ℝ)))
     let μ := (volume : Measure (EuclideanSpace ℝ d))
     D.Unconditional ∧ ∀ f, ∃ F : Lp X P (ν.prod μ),
       Tendsto (fun s : Finset ι ↦ eLpNorm (fun z ↦
-        (∑ k ∈ s, AddCircle.fourier (1 : ℤ) (z.1 k) • D.component k f z.2) - F z)
+        (∑ k ∈ s, (r k z.1 : ℂ) • D.component k f z.2) - F z)
           P (ν.prod μ)) atTop (𝓝 0) ∧ ‖F‖ₑ ≤ K * ‖f‖ₑ ∧ ‖f‖ₑ ≤ K * ‖F‖ₑ := by
-  intro P N K ν μ
+  intro P N K μ
   obtain ⟨hβ, hB, hH, h⟩ := cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
-  have hr := independentPhases_infinitePi_addCircle (ι := ι)
   have hm (i : ι) := hr.memLp_comp i (f := fun z ↦ (z : ℂ)) (by fun_prop) P
   have ha (i : ι) := (hm i).coeFn_toLp
   let L : ℝ≥0 := (dyadicWhitneyShapes (ι := d)).card * (9 * (fourierMultiplierNorm P
@@ -133,10 +133,8 @@ theorem ProjectionFamily.unconditional_and_exists_steinhausSeries_of_biUnion_dya
   refine ⟨hu, fun f ↦ ?_⟩
   obtain ⟨G, hG, h₁, h₂⟩ := hs f
   refine ⟨(Lp.curryEquiv ℂ X ν μ ENNReal.ofReal_ne_top).symm G, ?_, ?_⟩
-  · simp only [AddCircle.fourier_one]
-    exact HasSum.tendsto_eLpNorm_sum_smul_prod (f := fun k ↦ D.component k f)
-      (r := fun i (ω : ι → AddCircle (1 : ℝ)) ↦ ((ω i).toCircle : ℂ))
-      hG ENNReal.ofReal_ne_top ha
+  · exact HasSum.tendsto_eLpNorm_sum_smul_prod (f := fun k ↦ D.component k f)
+      (r := fun i ω ↦ (r i ω : ℂ)) hG ENNReal.ofReal_ne_top ha
   · rw [← hL, LinearIsometryEquiv.eNorm_map]
     simpa only [ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal,
       ofReal_norm] using
@@ -170,12 +168,16 @@ theorem exists_unconditional_dyadicFrequencyShell_steinhausSeries [Nonempty d]
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   obtain ⟨D, -, hD, hd⟩ := exists_dyadicFrequencyShellProjectionFamily (d := d) h
     (ENNReal.one_lt_ofReal.mpr hp) ENNReal.ofReal_ne_top
-  refine ⟨D, hD, D.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
-    hp hX id (fun _ ↦ dyadicWhitneyShapes)
-    (fun _ ↦ Finset.Subset.refl _) (fun _ _ ↦ injOn_id _) hd ?_⟩
-  intro k a ha hap
-  rw [id_eq, ← dyadicFrequencyShell_eq_biUnion]
-  simpa only [dyadicFrequencyShellProjectionSymbol_apply_eq_indicator] using hD k a ha hap
+  have hseries := D.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
+    (independentPhases_infinitePi_addCircle (ι := ℤ)) hp hX id (fun _ ↦ dyadicWhitneyShapes)
+    (fun _ ↦ Finset.Subset.refl _) (fun _ _ ↦ injOn_id _) hd (by
+      intro k a ha hap
+      rw [id_eq, ← dyadicFrequencyShell_eq_biUnion]
+      simpa only [dyadicFrequencyShellProjectionSymbol_apply_eq_indicator] using hD k a ha hap)
+  refine ⟨D, hD, hseries.1, fun f ↦ ?_⟩
+  obtain ⟨F, hF, hK⟩ := hseries.2 f
+  refine ⟨F, ?_, hK⟩
+  simpa only [AddCircle.fourier_one] using hF
 
 /-- **Homogeneous Whitney cube Littlewood–Paley theorem.** In positive dimension and for
 `1 < p < ∞`, the cube projections reconstruct every Bochner input unconditionally on a
@@ -205,12 +207,15 @@ theorem exists_unconditional_dyadicWhitney_steinhausSeries [DecidableEq d] [None
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   obtain ⟨D, -, hD, hd⟩ := exists_dyadicWhitneyProjectionFamily (d := d) h
     (ENNReal.one_lt_ofReal.mpr hp) ENNReal.ofReal_ne_top
-  refine ⟨D, hD, D.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
-    hp hX Prod.fst (fun i ↦ {i.2.val})
-    (fun i ↦ Finset.singleton_subset_iff.mpr i.2.property) ?_ hd ?_⟩
-  · intro s _ i hi j hj hij
-    exact Prod.ext hij (Subtype.ext ((Finset.mem_singleton.mp hi).symm.trans
-      (Finset.mem_singleton.mp hj)))
-  · simpa using hD
+  have hseries := D.unconditional_and_exists_steinhausSeries_of_biUnion_dyadicWhitney
+    (independentPhases_infinitePi_addCircle (ι := I)) hp hX Prod.fst (fun i ↦ {i.2.val})
+    (fun i ↦ Finset.singleton_subset_iff.mpr i.2.property) (by
+      intro s _ i hi j hj hij
+      exact Prod.ext hij (Subtype.ext ((Finset.mem_singleton.mp hi).symm.trans
+        (Finset.mem_singleton.mp hj)))) hd (by simpa using hD)
+  refine ⟨D, hD, hseries.1, fun f ↦ ?_⟩
+  obtain ⟨F, hF, hK⟩ := hseries.2 f
+  refine ⟨F, ?_, hK⟩
+  simpa only [AddCircle.fourier_one] using hF
 
 end TauCeti

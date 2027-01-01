@@ -57,7 +57,7 @@ theorem fourierInv_biUnion_dyadicWhitney {g : EuclideanSpace ℝ d → Y}
       (PiLp.continuous_ofLp 2 _).measurable)).2
     exact hg.mono_set (preimage_mono (subset_iUnion₂_of_subset s hs Subset.rfl))
   simp only [preimage_iUnion]
-  rw [Real.fourierInv_indicator_biUnion S Q hd hi, Finset.sum_apply]
+  rw [Real.fourierInv_indicator_biUnion S Q hd.aedisjoint hi, Finset.sum_apply]
 
 /-- At every spatial point, summing over all scales and noncentral shapes recovers
 the inverse Fourier integral. The half-open Whitney cubes assign each nonzero frequency
