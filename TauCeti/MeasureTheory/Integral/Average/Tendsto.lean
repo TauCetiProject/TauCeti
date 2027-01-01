@@ -10,6 +10,9 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Topology.ShrinkingCompactNhds
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Convergence of averages along sets
@@ -28,6 +31,14 @@ zero, for any measure. For an extended nonnegative function, upper semicontinuit
 the upper limit of the averages over sets shrinking to the point by the value there, for any
 measure, and lower semicontinuity bounds the lower limit from below by the value, for a measure
 that is positive and finite on these sets.
+
+On a linear order with a first-countable order topology whose open sets are measurable, let `h` be
+integrable on an interval `(a, t]` of finite measure, with `a < t`. If `{t}` has positive mass, then
+the averages of `h` over the intervals `(s, t]` converge to its average over `{t}` as `s` increases
+to `t`. If `h` has values in a Banach space, this average is `h t`. If moreover the order topology
+is second countable, then for a σ-finite measure and almost every `t`, if `t` has an immediate
+predecessor `p`, then `(p, t] = {t}` and the average of `h` over `(p, t]` is `h t`, with no
+integrability assumption.
 
 ## Main results
 
@@ -53,6 +64,13 @@ that is positive and finite on these sets.
 * `TauCeti.tendsto_measureReal_inter_of_monotone`, `TauCeti.tendsto_setAverage_inter_of_monotone`:
   along an increasing sequence of sets covering `s`, the measures of and averages over the pieces
   of `s` converge to those over `s`.
+* `MeasureTheory.IntegrableOn.tendsto_setAverage_Ioc_nhdsLT`: on a linear order with a
+  first-countable order topology, convergence of the averages over `(s, t]` to the average over
+  `{t}`, for a function integrable on some `(a, t]` of finite measure, with `a < t`, and `{t}` of
+  positive mass.
+* `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`: for a σ-finite measure on a linear order with a
+  second-countable order topology, the average over `(p, t]` of a function with values in a Banach
+  space is the value at `t`, for almost every `t` with an immediate predecessor `p`.
 -/
 
 public section
@@ -134,6 +152,56 @@ theorem tendsto_setAverage_inter_of_monotone (hV : Monotone V) (hsV : s ⊆ ⋃ 
 end Exhaustion
 
 end TauCeti
+
+namespace MeasureTheory
+
+open Filter Set
+open scoped ENNReal Topology
+
+variable {R E : Type*} [MeasurableSpace R] {μ : Measure R} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {h : R → E} {a t : R}
+
+variable [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
+
+/-- **Averages over `(s, t]` at an atom.** On a linear order with a first-countable order topology
+whose open sets are measurable, let `h` be integrable on an interval `(a, t]` of finite measure,
+with `a < t`. If `t` is an atom, then the averages of `h` over `(s, t]` converge to its average over
+`{t}` as `s` increases to `t`. If `h` has values in a Banach space, the limit is `h t`, by
+`MeasureTheory.setAverage_singleton`. -/
+theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT [OpensMeasurableSpace R]
+    [FirstCountableTopology R] (hh : IntegrableOn h (Ioc a t) μ) (hat : a < t)
+    (hfin : μ (Ioc a t) ≠ ∞) (h0 : μ {t} ≠ 0) :
+    Tendsto (fun s ↦ ⨍ u in Ioc s t, h u ∂μ) (𝓝[<] t) (𝓝 (⨍ u in {t}, h u ∂μ)) := by
+  have htop : μ {t} ≠ ∞ :=
+    measure_ne_top_of_subset (singleton_subset_iff.2 (right_mem_Ioc.2 hat)) hfin
+  simp only [setAverage_eq]
+  refine Tendsto.smul (Tendsto.inv₀ ?_ ((measureReal_ne_zero_iff htop).2 h0)) ?_
+  · exact (ENNReal.tendsto_toReal htop).comp (tendsto_measure_Ioc_nhdsLT ⟨a, hat, hfin⟩)
+  · have hlim := (hh.mono_set Ioo_subset_Ioc_self).tendsto_integral_Ioc_nhdsLT.const_sub
+      (∫ u in Ioc a t, h u ∂μ)
+    have hsplit := setIntegral_union (f := h) (μ := μ) (s := Ioo a t) (t := {t})
+      (by simp) (measurableSet_singleton t) (hh.mono_set Ioo_subset_Ioc_self)
+      (hh.mono_set (by simpa using hat))
+    rw [Ioo_union_right hat] at hsplit
+    rw [hsplit, add_sub_cancel_left, ← hsplit] at hlim
+    refine hlim.congr' ?_
+    filter_upwards [Ioo_mem_nhdsLT hat] with s hs
+    rw [sub_eq_iff_eq_add', setIntegral_Ioc_add_setIntegral_Ioc hs.1.le hs.2.le hh]
+
+/-- **Averages over the gaps of a linear order.** Let `μ` be a σ-finite measure on a linear order
+with a second-countable order topology, and let `h` have values in a complete space. For almost
+every point `t`, if `t` has an immediate predecessor `p`, then the average of `h` over
+`(p, t] = {t}` is `h t`. Only the singletons need to be measurable. -/
+theorem ae_setAverage_Ioc_eq_of_covBy [SecondCountableTopology R] [MeasurableSingletonClass R]
+    [SigmaFinite μ] [CompleteSpace E] (h : R → E) :
+    ∀ᵐ t ∂μ, ∀ p, p ⋖ t → ⨍ u in Ioc p t, h u ∂μ = h t := by
+  have hnull : μ ({t | 𝓝[<] t = ⊥} ∩ {t | μ {t} = 0}) = 0 :=
+    (measure_null_iff_singleton (countable_setOfPred_isolated_left.mono inter_subset_left)).2
+      fun t ht ↦ ht.2
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with t ht p hp
+  rw [hp.Ioc_eq, setAverage_singleton h (fun h0 ↦ ht ⟨hp.nhdsLT, h0⟩) measure_singleton_lt_top.ne]
+
+end MeasureTheory
 
 open MeasureTheory Filter
 open scoped Topology
