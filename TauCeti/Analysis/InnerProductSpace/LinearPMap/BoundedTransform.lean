@@ -260,7 +260,8 @@ private theorem norm_bjMulRes_commutator_le (hA : IsSelfAdjoint A) {T C : H →L
   have hs0 : bjShift r ≠ 0 := (bjShift_pos r).ne'
   have hs2 : bjShift r ^ 2 = 1 + r := sq_bjShift_of_nonneg hr
   have hn_pos : ‖A.resolvent (Complex.I * bjShift r)‖ ≤ (bjShift r)⁻¹ := by
-    simpa only [abs_of_pos (bjShift_pos r)] using hA.norm_resolvent_I_mul_le hs0
+    simpa only [abs_of_pos (bjShift_pos r)] using
+      hA.isFormalAdjoint.norm_resolvent_I_mul_le hs0
   have hn_neg : ‖A.resolvent (-Complex.I * bjShift r)‖ ≤ (bjShift r)⁻¹ := by
     simpa only [← adjoint_resolvent_I_bjShift hA r, ContinuousLinearMap.adjoint.norm_map] using
       hn_pos
@@ -347,7 +348,8 @@ private theorem commutator_boundedTransform_eq_integral (h : A.HasCompactResolve
     {T C : H →L[ℂ] H} (hTC : SylvesterEquation A A T C) :
     A.boundedTransform hA * T - T * A.boundedTransform hA =
       ∫ r in Ioi (0 : ℝ), bjIntegrand A T r := by
-  obtain ⟨_, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨_, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   have hint := integrableOn_bjIntegrand hA hTC
   refine b.ext_inner_apply b fun i j ↦ ?_

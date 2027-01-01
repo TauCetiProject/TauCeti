@@ -1192,7 +1192,7 @@ theorem _root_.Bundle.ContMDiffRiemannianMetric.exists_hilbertBasis_toLp_eq
     hm₀.le hP hPe hm₀ hPP
   -- Its eigenbasis consists of smooth eigensections, and its eigenvalues are discrete.
   obtain ⟨s, B, lam, -, hB⟩ :=
-    hT.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hK
+    hT.isFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hK
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hB
   choose hBk hBT using hB
   choose u hPu hu using fun k ↦ g.exists_toLp_eq_of_realRealization_eq_smul hμ hc ψ _ ρ hρ _ hψ

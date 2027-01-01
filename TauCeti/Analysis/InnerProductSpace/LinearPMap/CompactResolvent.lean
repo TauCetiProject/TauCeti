@@ -23,7 +23,7 @@ On a complex Hilbert space the bounded inverse `K = (1 + D²)⁻¹` of `LinearPM
 `R(i)* R(i)`, a positive injective operator, and it is compact when `D` has compact resolvent.
 Mathlib's spectral theorem for compact self-adjoint operators then applies to `K`: its eigenspaces
 for nonzero eigenvalues are finite-dimensional
-(`LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq`) and, since `ker K = 0`,
+(`IsCompactOperator.finiteDimensional_eigenspace`) and, since `ker K = 0`,
 they span a dense subspace of the Hilbert space. Each of them lies in every iterated domain `D(Dⁿ)`
 and is invariant under `D` (`LinearPMap.eigenspace_invOneAddSq_le_domainPow`,
 `LinearPMap.apply_mem_eigenspace_invOneAddSq`), so they reduce `D` to finite-dimensional pieces. An

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.DomainPow
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # The bounded inverse of `1 + A²`
@@ -42,10 +43,9 @@ of `A` for the eigenvalue `c` is an eigenvector of `(1 + A²)⁻¹` for `(1 + c�
 * `LinearPMap.invOneAddSq_add_apply_apply`, `LinearPMap.invOneAddSq_apply_add_apply`:
   `(1 + A²)⁻¹` is a two-sided inverse of `1 + A²`.
 * `LinearPMap.HasCompactResolvent.isCompactOperator_invOneAddSq`: for an operator with compact
-  resolvent, `(1 + A²)⁻¹` is compact.
-* `LinearPMap.HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq`: for compact
-  resolvent on a Hausdorff space, the eigenspaces of `(1 + A²)⁻¹` for nonzero eigenvalues are
-  finite-dimensional.
+  resolvent, `(1 + A²)⁻¹` is compact. Hence, on a Hausdorff topological vector space, its
+  eigenspaces for nonzero eigenvalues are finite-dimensional
+  (`IsCompactOperator.finiteDimensional_eigenspace`).
 * `LinearPMap.eigenspace_invOneAddSq_le_domainPow`: eigenvectors of `(1 + A²)⁻¹` for nonzero
   eigenvalues lie in every `D(Aⁿ)`.
 * `LinearPMap.apply_mem_eigenspace_invOneAddSq`: `A` preserves the eigenspaces of `(1 + A²)⁻¹`.
@@ -161,13 +161,6 @@ theorem HasCompactResolvent.isCompactOperator_invOneAddSq [IsTopologicalAddGroup
     IsCompactOperator A.invOneAddSq := by
   rw [invOneAddSq_def, ContinuousLinearMap.coe_comp]
   exact (h.isCompactOperator_resolvent I).clm_comp _
-
-/-- For an operator with compact resolvent on a Hausdorff topological vector space, the eigenspaces
-of the compact operator `(1 + A²)⁻¹` for nonzero eigenvalues are finite-dimensional. -/
-theorem HasCompactResolvent.finiteDimensional_eigenspace_invOneAddSq [T2Space X]
-    [IsTopologicalAddGroup X] [ContinuousSMul ℂ X] (h : A.HasCompactResolvent) {μ : ℂ}
-    (hμ : μ ≠ 0) : FiniteDimensional ℂ (eigenspace (A.invOneAddSq : End ℂ X) μ) :=
-  h.isCompactOperator_invOneAddSq.finiteDimensional_eigenspace hμ
 
 variable (hp : I ∈ A.continuousResolventSet) (hm : -I ∈ A.continuousResolventSet)
 include hp hm

@@ -22,7 +22,7 @@ nonzero spectral value `μ` of `R(c)` corresponds to the spectral value `c - μ�
 is real because `A` is self-adjoint; the gap forces `|μ⁻¹| ≥ s`, that is `|μ| ≤ s⁻¹`.
 
 This runs in the opposite direction to the lower-bound criterion
-`IsSelfAdjoint.norm_resolvent_le_of_norm_le`, which produces a resolvent bound from a lower bound
+`LinearPMap.norm_resolvent_le_of_norm_le`, which produces a resolvent bound from a lower bound
 for the shift. Such shifted inverses turn spectral separation into the operator estimates used in
 perturbation bounds for spectral subspaces.
 
@@ -85,7 +85,7 @@ theorem _root_.IsSelfAdjoint.norm_resolvent_le_of_spectrum_gap (hA : IsSelfAdjoi
   have hc : (c : ℂ) ∈ A.continuousResolventSet := by
     simpa using hgap c (by simpa using hs)
   have hR : IsSelfAdjoint (A.resolvent (c : ℂ)) :=
-    hA.isSelfAdjoint_resolvent (by simp)
+    hA.isFormalAdjoint.isSelfAdjoint_resolvent (by simp)
   rw [← hR.toReal_spectralRadius_complex_eq_norm]
   refine ENNReal.toReal_le_of_le_ofReal (inv_nonneg.mpr hs.le) ?_
   rw [spectralRadius]

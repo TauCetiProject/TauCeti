@@ -33,7 +33,7 @@ their Cayley transforms.
 
 Two results do not assume that `-i` is a resolvent point. At a resolvent point `z`, the denominator
 `(z - i) - (z + i) w` of the symbol `w ↦ (1 - w) / ((z - i) - (z + i) w)` vanishes nowhere on the
-spectrum of `U`. If `i` is a resolvent point, the Cayley transform is surjective.
+spectrum of `U`. If `i - A` is surjective, then so is the Cayley transform.
 
 The isometry and unitarity of the Cayley transform of a symmetric or self-adjoint operator are in
 `TauCeti.Analysis.InnerProductSpace.LinearPMap.Cayley.Basic`.
@@ -56,7 +56,7 @@ The isometry and unitarity of the Cayley transform of a symmetric or self-adjoin
 * `LinearPMap.sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley`,
   `LinearPMap.continuousOn_one_sub_div_sub_I_sub_add_I_mul`: at a resolvent point `z`, the symbol
   `w ↦ (1 - w) / ((z - i) - (z + i) w)` has no pole on the spectrum of `U`.
-* `LinearPMap.cayley_surjective`: `U` is surjective when `i` is a resolvent point.
+* `LinearPMap.cayley_surjective`: `U` is surjective when `i - A` maps `dom A` onto the space.
 * `LinearPMap.intertwines_iff_comp_cayley_eq`: `X A ⊆ B X` exactly when `X U_A = U_B X`, when `-i`
   is a resolvent point of both `A` and `B`.
 
@@ -169,8 +169,10 @@ theorem mem_spectrum_cayley_iff (h : -I ∈ A.continuousResolventSet) {z : ℂ} 
   simpa [LinearPMap.mem_spectrum_iff] using
     (LinearPMap.notMem_spectrum_resolvent_iff h hw).not
 
-/-- At a resolvent point `z`, the denominator `(z - i) - (z + i) w` of the resolvent symbol of the
-Cayley transform does not vanish on its spectrum. -/
+/-- At a resolvent point `z` of `A`, the denominator `(z - i) - (z + i) w` of the rational symbol
+`w ↦ (1 - w) / ((z - i) - (z + i) w)` does not vanish on the spectrum of the Cayley transform. The
+symbol represents the resolvent `R(z)` only if `-i` is a resolvent point as well: otherwise the
+Cayley transform is `1`, where the symbol is `0`. -/
 theorem sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley
     {z w : ℂ} (hz : z ∈ A.continuousResolventSet) (hw : w ∈ _root_.spectrum ℂ A.cayley) :
     z - I - (z + I) * w ≠ 0 := by
@@ -190,21 +192,23 @@ theorem sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley
     rw [eq_div_iff (sub_ne_zero.mpr (Ne.symm h1))]
     linear_combination h0
 
-/-- At a resolvent point `z`, the resolvent symbol `w ↦ (1 - w) / ((z - i) - (z + i) w)` is
-continuous on the spectrum of the Cayley transform. -/
+/-- At a resolvent point `z` of `A`, the rational symbol `w ↦ (1 - w) / ((z - i) - (z + i) w)` is
+continuous on the spectrum of the Cayley transform. Recovering the resolvent `R(z)` from this symbol
+requires `-i` to be a resolvent point as well: otherwise the Cayley transform is `1`, where the
+symbol is `0`. -/
 theorem continuousOn_one_sub_div_sub_I_sub_add_I_mul {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     ContinuousOn (fun w => (1 - w) / (z - I - (z + I) * w)) (_root_.spectrum ℂ A.cayley) :=
   ContinuousOn.div (by fun_prop) (by fun_prop) fun _ hw =>
     sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley hz hw
 
-/-- The Cayley transform is surjective when `i` is a resolvent point. If `-i` is not a resolvent
-point, the Cayley transform is the identity. -/
-theorem cayley_surjective (hp : I ∈ A.continuousResolventSet) : Function.Surjective A.cayley := by
+/-- The Cayley transform is surjective when the shift `i - A` is, for instance when `i` is a
+resolvent point. If `-i` is not a resolvent point, the Cayley transform is the identity. -/
+theorem cayley_surjective (hA : Function.Surjective fun x : A.domain => I • (x : E) - A x) :
+    Function.Surjective A.cayley := by
   intro y
   by_cases hm : -I ∈ A.continuousResolventSet
-  · exact ⟨-I • A.resolvent I y - A ⟨A.resolvent I y, A.resolvent_mem_domain I y⟩,
-      (cayley_neg_I_smul_sub_apply hm ⟨A.resolvent I y, A.resolvent_mem_domain I y⟩).trans
-        (smul_sub_apply_resolvent hp y)⟩
+  · obtain ⟨x, hx⟩ := hA y
+    exact ⟨-I • (x : E) - A x, (cayley_neg_I_smul_sub_apply hm x).trans hx⟩
   · exact ⟨y, by rw [cayley_of_notMem_continuousResolventSet hm, one_apply_eq_self]⟩
 
 section Intertwining

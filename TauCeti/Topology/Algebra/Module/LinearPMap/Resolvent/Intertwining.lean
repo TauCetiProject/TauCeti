@@ -14,7 +14,8 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 
 A domain-aware intertwiner of two partial operators intertwines their continuous
 resolvents at every common resolvent point; if the two operators agree, it commutes with the
-resolvent at every scalar. Conversely, intertwining at just one common
+resolvent at every scalar. In particular, the resolvents of one operator commute with each other
+(`LinearPMap.resolvent_comm`). Conversely, intertwining at just one common
 resolvent point recovers both domain transport and the operator identity. Thus bounded
 resolvents characterize an intertwining relation between possibly unbounded operators.
 
@@ -159,6 +160,14 @@ theorem Intertwines.commute_resolvent {X : E →L[𝕜] E} (h : A.Intertwines A 
       h.comp_eq_of_isResolventAt (isResolventAt_resolvent hz) (isResolventAt_resolvent hz)
   · rw [resolvent_of_notMem_continuousResolventSet hz]
     exact Commute.zero_right X
+
+/-- Resolvents at any two scalars commute: the resolvent at one scalar intertwines the operator with
+itself. -/
+theorem resolvent_comm (A : E →ₗ.[𝕜] E) (lambda mu : 𝕜) :
+    A.resolvent lambda ∘L A.resolvent mu = A.resolvent mu ∘L A.resolvent lambda := by
+  have h : A.Intertwines A (A.resolvent lambda) :=
+    ⟨fun x ↦ A.resolvent_mem_domain lambda x, A.resolvent_apply_comm lambda⟩
+  simpa only [ContinuousLinearMap.mul_def] using (h.commute_resolvent mu).eq
 
 /-- At one actual resolvent point, a continuous endomorphism intertwines a partial
 operator with itself exactly when it commutes with that resolvent. -/

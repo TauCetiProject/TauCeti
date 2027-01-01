@@ -44,8 +44,8 @@ potential spaces, `TauCeti.CompatibleCouple.besselPotentialSpaceComplexMethodEqu
 place of the Fourier transform.
 
 `A` has a Hilbert basis `bₖ` of eigenvectors, `A bₖ = λₖ bₖ` with `λₖ > 0`
-(`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`), on which
-`A^{-s}` acts by `λₖ ^ (-s)`.
+(`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`), on
+which `A^{-s}` acts by `λₖ ^ (-s)`.
 
 * `dom A^θ ⊆ [H, dom A]_θ`. For a finite combination `y = ∑ cₖ bₖ`, the function
   `z ↦ ∑ cₖ λₖ ^ (-z) bₖ` is entire. On the line `re z = 0` its values have norm `‖y‖`, since
@@ -484,7 +484,8 @@ private theorem exists_linearIsometryEquiv (hθ : θ ≤ 1) :
     ∃ e : (A.domainCouple hA h hpos hker).ComplexMethodSpace θ ≃ₗᵢ[ℂ] H,
       ∀ u, A.negPow hA h θ (e u) =
         (A.domainCouple hA h hpos hker).sumSpaceEmbed (ComplexMethodSpace.toSum u) := by
-  obtain ⟨κ, b, lam, hbA⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hbA⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   simp only [RCLike.ofReal_eq_complex_ofReal] at hbA
   have hlam : ∀ k, 0 < lam k := fun k ↦ by
     obtain ⟨hk, hAk⟩ := hbA k

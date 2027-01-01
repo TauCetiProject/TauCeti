@@ -1019,7 +1019,7 @@ theorem inv_sq_le_of_mem_spectrum_mixedOperator_laplacian (hΓ : Disjoint Γ Ome
 theorem isSelfAdjoint_resolvent_mixedOperator_laplacian (hΓ : Disjoint Γ Omega) (kappa : ℝ) :
     IsSelfAdjoint ((mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
       (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent kappa) :=
-  IsSelfAdjoint.isSelfAdjoint_resolvent (isSelfAdjoint_mixedOperator_laplacian hΓ)
+  (isSelfAdjoint_mixedOperator_laplacian hΓ).isFormalAdjoint.isSelfAdjoint_resolvent
     RCLike.im_to_real
 
 /-! ### The bottom of the spectrum of the mixed Laplacian -/

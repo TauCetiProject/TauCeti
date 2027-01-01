@@ -237,7 +237,8 @@ private theorem exists_value_eq_resolvent_dirichletSemigroup {U : Opens (Euclide
     simpa only [dirichletSemigroup_generator] using
       (dirichletSemigroup _ hcoercive).mem_continuousResolventSet_generator one_pos
   set y := LinearPMap.resolvent (-L) 1 z
-  have hy : y ∈ L.domain := (-L).resolvent_mem_domain 1 z
+  have hy : y ∈ L.domain := by
+    simpa only [LinearPMap.neg_domain] using (-L).resolvent_mem_domain 1 z
   -- The generator is `-L`, so `-L y = y - z`, that is `L y = z - y`.
   have hLy : L ⟨y, hy⟩ = z - y := by
     have h := LinearPMap.apply_resolvent hres z

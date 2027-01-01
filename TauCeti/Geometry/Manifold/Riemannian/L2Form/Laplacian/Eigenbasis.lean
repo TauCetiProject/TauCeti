@@ -23,8 +23,8 @@ of the Hodge Laplacian; its eigenforms for the eigenvalue `0` are the harmonic f
 
 * **The eigenbasis.** `Δ` is self-adjoint (`TauCeti.L2Form.isSelfAdjoint_hodgeLaplacian`) and has
   compact resolvent (`TauCeti.L2Form.hasCompactResolvent_hodgeLaplacian`), so there is a Hilbert
-  basis of eigenvectors in its domain
-  (`IsSelfAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent`).
+  basis of eigenvectors in its domain, by
+  `LinearPMap.IsFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent`.
 * **The eigenvalues.** They are nonnegative since `⟪Δ u, u⟫ ≥ 0`
   (`TauCeti.L2Form.inner_hodgeLaplacian_self_nonneg`), and only finitely many basis vectors have
   eigenvalue at most any given bound, since the resolvent is compact
@@ -109,7 +109,7 @@ theorem exists_hilbertBasis_hodgeLaplacian_eq_smul [CompactSpace M] (hkl : k + 1
           SmoothForm.hodgeLaplacian o (by omega : k + 1 + (l + 1) = m) α = lam i • α := by
   have hc := hasCompactResolvent_hodgeLaplacian o hkl
   obtain ⟨s, b, lam, hb, hev⟩ := (isSelfAdjoint_hodgeLaplacian o hkl)
-    |>.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hc
+    |>.isFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hc
   have hev' (i : s) : ∃ hi : b i ∈ (hodgeLaplacian o hkl).domain,
       hodgeLaplacian o hkl ⟨b i, hi⟩ = lam i • b i := by
     simpa using hev i

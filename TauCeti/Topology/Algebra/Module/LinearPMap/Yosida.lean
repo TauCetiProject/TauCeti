@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # Yosida approximations of partial linear maps on topological modules

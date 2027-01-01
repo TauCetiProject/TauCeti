@@ -35,24 +35,23 @@ This file gives the graph characterization, the two inverse identities, the fact
 resolvent set is not an eigenvalue, and the fact that an operator has no proper extension sharing a
 resolvent point. An approximate solution of `(lambda • I - A) x = y` determines the resolvent up to
 the resolvent of its error (`LinearPMap.resolvent_apply_eq_sub_of_smul_sub_apply_eq`). Over rings,
-resolvents commute unconditionally (`LinearPMap.resolvent_comm`), the pointwise first resolvent
-identity holds at any pair of resolvent points, and at any common resolvent point `z` the second
-resolvent identity `R_B(z) - R_A(z) = R_B(z) (B - A) R_A(z)` holds whenever `dom A ⊆ dom B`
-(`LinearPMap.resolvent_sub_resolvent_apply_of_domain_le`), with the perturbation form
-`R_{A+V}(z) - R_A(z) = R_{A+V}(z) V R_A(z)` (`LinearPMap.resolvent_add_sub_apply`). The bundled
-first resolvent identity for continuous linear maps (`LinearPMap.resolvent_sub_resolvent`) holds at
-any pair of resolvent points over any ring with `[SMulCommClass 𝕜 𝕜 X]`,
-`[IsTopologicalAddGroup X]`, and `[ContinuousConstSMul 𝕜 X]`. Over division rings, at a resolvent
-point `lambda`, the resolvent acts on an eigenvector for the eigenvalue `c` as multiplication by
-`(lambda - c)⁻¹`. For topological additive groups and `lambda` in the resolvent set of `A`, `lambda`
-lies in the resolvent set of `B + A` exactly when `1 - B R_A(lambda)` is invertible
+the resolvent commutes with `A` on `D(A)` (`LinearPMap.resolvent_apply_comm`), the pointwise first
+resolvent identity holds at any pair of resolvent points, and at any common resolvent point `z` the
+second resolvent identity `R_B(z) - R_A(z) = R_B(z) (B - A) R_A(z)` holds whenever `dom A ⊆ dom B`
+(`LinearPMap.resolvent_sub_resolvent_apply_of_domain_le`), with the perturbation form `R_{A+V}(z) -
+R_A(z) = R_{A+V}(z) V R_A(z)` (`LinearPMap.resolvent_add_sub_apply`). The bundled first resolvent
+identity for continuous linear maps (`LinearPMap.resolvent_sub_resolvent`) holds at any pair of
+resolvent points over any ring with `[SMulCommClass 𝕜 𝕜 X]`, `[IsTopologicalAddGroup X]`, and
+`[ContinuousConstSMul 𝕜 X]`. Over division rings, at a resolvent point `lambda`, the resolvent acts
+on an eigenvector for the eigenvalue `c` as multiplication by `(lambda - c)⁻¹`. For topological
+additive groups and `lambda` in the resolvent set of `A`, `lambda` lies in the resolvent set of `B +
+A` exactly when `1 - B R_A(lambda)` is invertible
 (`ContinuousLinearMap.mem_continuousResolventSet_vadd_iff_isUnit`), and the resolvent is then
 `R_A(lambda) (1 - B R_A(lambda))⁻¹` (`ContinuousLinearMap.resolvent_vadd`). Both resolvents are
 related by the fixed-point identity `R_{B+A}(lambda) y = R_A(lambda) (y + B R_{B+A}(lambda) y)`
-(`ContinuousLinearMap.resolvent_vadd_apply_eq`). Over
-commutative rings with continuous scalar multiplication by constants, the resolvent set, spectrum,
-and resolvent of an everywhere defined continuous linear operator agree with Mathlib's algebraic
-ones.
+(`ContinuousLinearMap.resolvent_vadd_apply_eq`). Over commutative rings with continuous scalar
+multiplication by constants, the resolvent set, spectrum, and resolvent of an everywhere defined
+continuous linear operator agree with Mathlib's algebraic ones.
 
 On normed spaces over nontrivially normed fields the continuous linear inverse is bounded;
 Neumann perturbations and openness of the resolvent set are developed in
@@ -245,8 +244,10 @@ def compResolvent {𝕜₂ G : Type*} [Ring 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [
 @[simp]
 theorem compResolvent_apply {𝕜₂ G : Type*} [Ring 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [AddCommGroup G]
     [Module 𝕜₂ G] {V : X →ₛₗ.[σ] G} (hV : A.domain ≤ V.domain) (lambda : 𝕜) (y : X) :
-    compResolvent hV lambda y = V ⟨A.resolvent lambda y, hV (A.resolvent_mem_domain lambda y)⟩ :=
-  (rfl)
+    compResolvent hV lambda y =
+      V ⟨A.resolvent lambda y, hV (A.resolvent_mem_domain lambda y)⟩ := by
+  rw [compResolvent, LinearMap.comp_apply, toFun_eq_coe]
+  exact congrArg V (Subtype.ext (by rw [LinearMap.codRestrict_apply, ContinuousLinearMap.coe_coe]))
 
 /-- Off the resolvent set, the composite of the resolvent with a partial semilinear map is `0`. -/
 @[simp]
@@ -333,8 +334,11 @@ resolvent sets of both `A` and `A + V`, then `R_{A+V}(z) - R_A(z) = R_{A+V}(z) V
 theorem resolvent_add_sub_apply {V : X →ₗ.[𝕜] X} (h : A.domain ≤ V.domain)
     (hz : z ∈ A.continuousResolventSet) (hz' : z ∈ (A + V).continuousResolventSet) (y : X) :
     (A + V).resolvent z y - A.resolvent z y = (A + V).resolvent z (compResolvent h z y) := by
-  rw [resolvent_sub_resolvent_apply_of_domain_le (le_inf le_rfl h) hz hz' y, compResolvent_apply,
-    add_apply, add_sub_cancel_left]
+  have hdom : A.domain ≤ (A + V).domain := by
+    rw [add_domain]
+    exact le_inf le_rfl h
+  rw [resolvent_sub_resolvent_apply_of_domain_le hdom hz hz' y, compResolvent_apply, add_apply,
+    add_sub_cancel_left]
 
 /-- Pointwise form of the **resolvent identity**
 `R(lambda) - R(mu) = (mu - lambda) R(lambda) R(mu)`. -/
@@ -361,21 +365,6 @@ theorem resolvent_sub_resolvent [IsTopologicalAddGroup X] [SMulCommClass 𝕜 �
       = (mu - lambda) • (A.resolvent lambda ∘L A.resolvent mu) := by
   ext y
   simpa using resolvent_sub_resolvent_apply hl hm y
-
-/-- Resolvents at any two scalars commute. -/
-theorem resolvent_comm (A : X →ₗ.[𝕜] X) (lambda mu : 𝕜) :
-    A.resolvent lambda ∘L A.resolvent mu = A.resolvent mu ∘L A.resolvent lambda := by
-  by_cases hm : mu ∈ A.continuousResolventSet
-  · ext y
-    have hv := A.resolvent_mem_domain lambda (A.resolvent mu y)
-    have hkey : mu • A.resolvent lambda (A.resolvent mu y) -
-        A ⟨A.resolvent lambda (A.resolvent mu y), hv⟩ = A.resolvent lambda y := by
-      rw [← A.resolvent_apply_comm lambda ⟨_, A.resolvent_mem_domain mu y⟩,
-        ← ContinuousLinearMap.map_smul, ← ContinuousLinearMap.map_sub,
-        smul_sub_apply_resolvent hm]
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← hkey]
-    exact (resolvent_smul_sub_apply hm ⟨_, hv⟩).symm
-  · simp [hm]
 
 end Basic
 

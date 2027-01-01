@@ -425,7 +425,8 @@ private theorem re_inner_eq_integral_and_norm_sq_eq_integral (hA : IsSelfAdjoint
   have him : ∫ w, (w : ℂ).im ∂A.cayley.diagMeasure v = (⟪v, A.cayley v⟫_ℂ).im := by
     simpa [hUint] using integral_im hint
   have hself : ⟪A.cayley v, A.cayley v⟫_ℂ = ⟪v, v⟫_ℂ := by
-    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, hA.norm_cayley_apply v]
+    rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K,
+      hA.isFormalAdjoint.norm_cayley_apply v]
   constructor
   · rw [integral_const_mul, him, hAx, hx, inner_smul_left, inner_add_left,
       inner_sub_right, inner_sub_right, hself]
@@ -823,7 +824,7 @@ theorem _root_.IsSelfAdjoint.norm_resolvent_restrict_range_spectralPVM_proj_le
       (hB.inter measurableSet_Ioo) = 0) :
     ‖(A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem).resolvent
       (c : ℂ)‖ ≤ δ⁻¹ :=
-  (hA.isSelfAdjoint_restrict_range_spectralPVM_proj B hB).norm_resolvent_le_of_norm_le hδ
+  norm_resolvent_le_of_norm_le hδ
     (mul_norm_le_norm_smul_sub_restrict_range_spectralPVM_proj hA hB hgap)
 
 /-! ### The spectrum as the support of the spectral measure -/

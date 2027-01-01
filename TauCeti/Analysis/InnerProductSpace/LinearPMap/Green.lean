@@ -108,7 +108,8 @@ nonzero eigenvalue, `c` can be taken to be the least absolute value of one. -/
 theorem _root_.IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker
     (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) :
     ∃ c > 0, ∀ u : A.domain, (u : H) ∈ A.kerᗮ → c * ‖(u : H)‖ ≤ ‖A u‖ := by
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   obtain ⟨c, hc, hgap⟩ := h.exists_pos_mul_norm_le_norm_apply b hA.isFormalAdjoint hb
   refine ⟨c, hc, fun u hu ↦ hgap u fun k hk ↦ ?_⟩
   obtain ⟨hk', hbk⟩ := hb k

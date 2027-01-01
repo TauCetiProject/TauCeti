@@ -171,7 +171,8 @@ and a positive eigenvalue has a least positive eigenvalue, its first positive ei
 theorem _root_.IsSelfAdjoint.isLeast_firstPositiveEigenvalue (hA : IsSelfAdjoint A)
     (h : A.HasCompactResolvent) (hne : ∃ μ : ℝ, 0 < μ ∧ (μ : ℂ) ∈ A.pointSpectrum) :
     IsLeast {μ : ℝ | 0 < μ ∧ (μ : ℂ) ∈ A.pointSpectrum} A.firstPositiveEigenvalue := by
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   simp only [← RCLike.ofReal_eq_complex_ofReal] at hne ⊢
   refine h.isLeast_firstPositiveEigenvalue_of_hilbertBasis b hA.isFormalAdjoint hb ?_
   obtain ⟨μ, hμ, hμA⟩ := hne
@@ -187,7 +188,8 @@ theorem _root_.IsSelfAdjoint.exists_pos_mem_pointSpectrum_iff_ker_ne_top (hA : I
     (∃ μ : ℝ, 0 < μ ∧ (μ : ℂ) ∈ A.pointSpectrum) ↔ A.ker ≠ ⊤ := by
   refine ⟨fun ⟨μ, hμ, hμA⟩ hker ↦ hμ.ne' (Complex.ofReal_eq_zero.1
     (eq_zero_of_mem_pointSpectrum_of_ker_eq_top hker hμA)), fun hker ↦ ?_⟩
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   -- Some eigenvalue `λ k` is nonzero: otherwise the closed kernel contains the dense span of `b`.
   obtain ⟨k, hk⟩ : ∃ k, lam k ≠ 0 := by
     by_contra! hzero
@@ -225,7 +227,8 @@ theorem _root_.IsSelfAdjoint.firstPositiveEigenvalue_mul_norm_sq_le_re_inner
     (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent)
     (hpos : ∀ u : A.domain, 0 ≤ re ⟪A u, (u : H)⟫_ℂ) (u : A.domain) (hu : (u : H) ∈ A.kerᗮ) :
     A.firstPositiveEigenvalue * ‖(u : H)‖ ^ 2 ≤ re ⟪A u, (u : H)⟫_ℂ := by
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   refine hA.isFormalAdjoint.mul_norm_sq_le_re_inner_of_hilbertBasis b hb u fun k hk ↦ ?_
   have hmem := mem_pointSpectrum_of_hilbertBasis b hb k
   obtain ⟨hk', hAk⟩ := hb k

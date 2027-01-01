@@ -41,11 +41,11 @@ open scoped Topology
 
 namespace LinearPMap
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 variable {A : H →ₗ.[ℂ] H}
 
-/-- The normalized imaginary resolvent is a contraction. -/
-theorem _root_.IsSelfAdjoint.norm_smul_resolvent_I_mul_le_one (hA : IsSelfAdjoint A) (r : ℝ) :
+/-- The normalized imaginary resolvent of a symmetric operator is a contraction. -/
+theorem IsFormalAdjoint.norm_smul_resolvent_I_mul_le_one (hA : A.IsFormalAdjoint A) (r : ℝ) :
     ‖(I * (r : ℂ)) • A.resolvent (I * r)‖ ≤ 1 := by
   by_cases hr : r = 0
   · simp [hr]
@@ -57,13 +57,15 @@ theorem _root_.IsSelfAdjoint.norm_smul_resolvent_I_mul_le_one (hA : IsSelfAdjoin
       exact hA.norm_resolvent_I_mul_le hr
     _ = 1 := mul_inv_cancel₀ (abs_ne_zero.mpr hr)
 
-/-- The imaginary-shift approximation has norm at most `2 |r|`. -/
-theorem _root_.IsSelfAdjoint.norm_imaginaryYosidaApproximation_le
-    (hA : IsSelfAdjoint A) (r : ℝ) : ‖A.imaginaryYosidaApproximation r‖ ≤ 2 * |r| := by
+/-- The imaginary-shift approximation of a symmetric operator has norm at most `2 |r|`. -/
+theorem IsFormalAdjoint.norm_imaginaryYosidaApproximation_le
+    (hA : A.IsFormalAdjoint A) (r : ℝ) : ‖A.imaginaryYosidaApproximation r‖ ≤ 2 * |r| := by
   have hres := hA.norm_smul_resolvent_I_mul_le_one r
   rw [norm_smul] at hres
   simpa [imaginaryYosidaApproximation_eq_yosidaApproximation] using
     (LinearPMap.norm_yosidaApproximation_le hres)
+
+variable [CompleteSpace H]
 
 /-- The approximations at opposite imaginary shifts are adjoints of one another. -/
 theorem _root_.IsSelfAdjoint.adjoint_imaginaryYosidaApproximation
@@ -91,11 +93,11 @@ theorem _root_.IsSelfAdjoint.tendsto_smul_resolvent_I_mul_apply
     by simpa using (isCompact_singleton (x := (0 : ℝ))).compl_mem_cocompact
   apply LinearPMap.tendsto_smul_resolvent_apply
     (hn.mono fun _ hr => hA.mem_continuousResolventSet_I_mul hr) _
-    (.of_forall (hA.norm_smul_resolvent_I_mul_le_one)) hA.dense_domain x
+    (.of_forall hA.isFormalAdjoint.norm_smul_resolvent_I_mul_le_one) hA.dense_domain x
   apply squeeze_zero' (.of_forall fun _ => norm_nonneg _) _
     (tendsto_norm_cocompact_atTop (E := ℝ)).inv_tendsto_atTop
   filter_upwards [hn] with r hr
-  simpa using hA.norm_resolvent_I_mul_le hr
+  simpa using hA.isFormalAdjoint.norm_resolvent_I_mul_le hr
 
 /-- Imaginary-shift Yosida approximations converge to the original operator on its domain,
 for both positive and negative shifts escaping to infinity. -/

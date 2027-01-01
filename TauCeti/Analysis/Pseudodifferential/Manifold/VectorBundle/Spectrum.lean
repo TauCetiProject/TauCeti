@@ -55,15 +55,15 @@ sections of `E`.
   (`TauCeti.IsSectionClassicalElliptic.finrank_ker_sectionChartSobolevRealization`).
 * **The eigenbasis.** A self-adjoint operator with compact resolvent has a Hilbert basis of
   eigenvectors with real eigenvalues
-  (`IsSelfAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`). For a
-  formally self-adjoint elliptic `P` of positive order and a smooth Hermitian metric, these
+  (`LinearPMap.IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent`).
+  For a formally self-adjoint elliptic `P` of positive order and a smooth Hermitian metric, these
   eigenvectors are smooth eigensections of `P`
-  (`TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`). For any orthonormal family
-  of eigensections, the eigenvalues in a bounded set are finitely many
-  (`TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`), since the compact resolvent
-  at a point `ζ` multiplies the eigensection for `λ` by `(ζ - λ)⁻¹` and sends an orthonormal
-  family to a relatively compact set. So each eigenvalue has finite multiplicity, and the
-  eigenvalues of `P` form a discrete subset of `ℂ`
+  (`TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`). For any orthonormal family of
+  eigensections, the eigenvalues in a bounded set are finitely many
+  (`TauCeti.northcott_norm_of_orthonormal_contMDiffSection_toLp`), since the compact resolvent at a
+  point `ζ` multiplies the eigensection for `λ` by `(ζ - λ)⁻¹` and sends an orthonormal family to a
+  relatively compact set. So each eigenvalue has finite multiplicity, and the eigenvalues of `P`
+  form a discrete subset of `ℂ`
   (`TauCeti.IsSectionClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`).
 
 The proofs of `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq` and
@@ -534,7 +534,8 @@ theorem IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq
   obtain ⟨N, c, hc, ψ, t, _, ρ, hρ, hψ, hρψ, hA, hK⟩ :=
     hPe.exists_sectionChartSobolevRealization hμ hE hP hm hPP
   -- Its eigenbasis consists of smooth eigensections.
-  obtain ⟨κ, B, lam, hB⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
+  obtain ⟨κ, B, lam, hB⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent hK
   simp only [RCLike.ofReal_eq_complex_ofReal] at hB
   choose hBk hBP using hB
   choose u hPu hu using fun k ↦

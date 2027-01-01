@@ -75,21 +75,16 @@ theorem IsFormalAdjoint.norm_cayley_apply (hA : A.IsFormalAdjoint A) (x : E) :
 
 variable [CompleteSpace E]
 
-/-- The Cayley transform of a self-adjoint partial linear map preserves norms. -/
-theorem _root_.IsSelfAdjoint.norm_cayley_apply (hA : IsSelfAdjoint A) (x : E) :
-    ‖A.cayley x‖ = ‖x‖ :=
-  hA.isFormalAdjoint.norm_cayley_apply x
-
 /-- The Cayley transform of a self-adjoint partial linear map is surjective. -/
 theorem _root_.IsSelfAdjoint.cayley_surjective (hA : IsSelfAdjoint A) :
     Function.Surjective A.cayley :=
-  LinearPMap.cayley_surjective hA.I_mem_continuousResolventSet
+  LinearPMap.cayley_surjective (smul_sub_bijective hA.I_mem_continuousResolventSet).surjective
 
 /-- **The Cayley transform of a self-adjoint partial linear map is unitary.** -/
 theorem _root_.IsSelfAdjoint.cayley_mem_unitary (hA : IsSelfAdjoint A) :
     A.cayley ∈ unitary (E →L[ℂ] E) :=
   (Unitary.linearIsometryEquiv.symm <| LinearIsometryEquiv.ofSurjective
-    ⟨A.cayley.toLinearMap, hA.norm_cayley_apply⟩ hA.cayley_surjective).property
+    ⟨A.cayley.toLinearMap, hA.isFormalAdjoint.norm_cayley_apply⟩ hA.cayley_surjective).property
 
 /-- The Cayley transform of a self-adjoint partial linear map is star-normal. -/
 theorem _root_.IsSelfAdjoint.isStarNormal_cayley (hA : IsSelfAdjoint A) :

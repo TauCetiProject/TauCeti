@@ -68,7 +68,10 @@ noncomputable def resolventEquivDomain (hz : z ∈ A.continuousResolventSet) :
     (A.smulSub z)
     (LinearMap.ext fun x ↦ Subtype.ext (by simp [resolvent_smul_sub_apply hz x]))
     (LinearMap.ext fun y ↦ by
-      rw [LinearMap.comp_apply, LinearMap.id_apply, smulSub_apply]
+      have hy : (A.resolvent z : X →ₗ[𝕜] X).codRestrict A.domain (A.resolvent_mem_domain z) y =
+          ⟨A.resolvent z y, A.resolvent_mem_domain z y⟩ :=
+        Subtype.ext (by rw [LinearMap.codRestrict_apply, ContinuousLinearMap.coe_coe])
+      rw [LinearMap.comp_apply, LinearMap.id_apply, smulSub_apply, hy]
       exact smul_sub_apply_resolvent hz y)
 
 /-- The equivalence `LinearPMap.resolventEquivDomain` acts as the resolvent. -/

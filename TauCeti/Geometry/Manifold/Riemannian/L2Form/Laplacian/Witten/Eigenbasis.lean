@@ -26,8 +26,8 @@ theory counts the low-lying eigenvalues of `Δ_t` as `t → ∞`.
 
 * **The eigenbasis.** `Δ_t` is self-adjoint (`TauCeti.L2Form.isSelfAdjoint_wittenLaplacian`) and has
   compact resolvent (`TauCeti.L2Form.hasCompactResolvent_wittenLaplacian`), so there is a Hilbert
-  basis of eigenvectors in its domain
-  (`IsSelfAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent`).
+  basis of eigenvectors in its domain, by
+  `LinearPMap.IsFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent`.
 * **The eigenvalues.** They are nonnegative since `⟪Δ_t u, u⟫ ≥ 0`
   (`TauCeti.L2Form.inner_wittenLaplacian_self_nonneg`), and only finitely many basis vectors have
   eigenvalue at most any given bound, since the resolvent is compact
@@ -121,7 +121,7 @@ theorem exists_hilbertBasis_wittenLaplacian_eq_smul [CompactSpace M] (hkl : k + 
             b i ∧ TauCeti.wittenLaplacian o f t hkl α = lam i • α := by
   have hc := hasCompactResolvent_wittenLaplacian o f t hkl
   obtain ⟨s, b, lam, hb, hev⟩ := (isSelfAdjoint_wittenLaplacian o f t hkl)
-    |>.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hc
+    |>.isFormalAdjoint.exists_hilbertBasis_set_forall_apply_eq_smul_of_hasCompactResolvent hc
   have hev' (i : s) : ∃ hi : b i ∈ (wittenLaplacian o f t hkl).domain,
       wittenLaplacian o f t hkl ⟨b i, hi⟩ = lam i • b i := by
     simpa using hev i

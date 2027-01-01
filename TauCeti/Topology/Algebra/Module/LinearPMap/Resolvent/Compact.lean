@@ -10,11 +10,10 @@ public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
-import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
-import TauCeti.Analysis.Normed.Operator.Compact.Separable
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SmulSub
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 
 /-!
@@ -64,12 +63,10 @@ identity.
   finite-dimensional kernel.
 * `LinearPMap.HasCompactResolvent.isClosed_range`: an operator with compact resolvent on a normed
   space has closed range.
-* `LinearPMap.HasCompactResolvent.separableSpace`: a topological vector space over a nontrivially
-  normed field that carries a densely defined operator with compact resolvent is separable.
 * `LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top`: on a Hausdorff topological
   vector space over a complete nontrivially normed field, a continuous linear operator defined on
   the entire space has compact resolvent only in finite dimensions.
-* `LinearPMap.HasCompactResolvent.countable_spectrum`: on a normed space, an operator with compact
+* `LinearPMap.HasCompactResolvent.countable_spectrum`: on a Banach space, an operator with compact
   resolvent has countable spectrum. A point `w` of the spectrum of `A` is `z - μ⁻¹` for the point
   `μ = (z - w)⁻¹` of the spectrum of the compact operator `R(z)`
   (`LinearPMap.notMem_spectrum_resolvent_iff`), whose spectrum is countable
@@ -89,8 +86,6 @@ identity.
 public section
 
 noncomputable section
-
-open Filter Topology Pointwise
 
 namespace LinearPMap
 
@@ -185,45 +180,17 @@ variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] 
 theorem HasCompactResolvent.isClosed_range (h : A.HasCompactResolvent) :
     _root_.IsClosed (LinearMap.range A.toFun : Set X) := by
   -- At a point `lambda` of the resolvent set, the range of `A` is the range of the compact
-  -- perturbation `1 - lambda R(lambda)` of the identity, which is closed: for `x` in the domain,
-  -- `A x = (1 - lambda R(lambda)) (A x - lambda x)`, and
-  -- `(1 - lambda R(lambda)) z = A (-R(lambda) z)`.
+  -- perturbation `1 - lambda R(lambda)` of the identity, which is closed.
   obtain ⟨lambda, hl, hc⟩ := h
   have hK : IsCompactOperator (lambda • A.resolvent lambda) := by
     rw [FunLike.coe_smul]
     exact hc.smul lambda
-  convert hK.isClosed_range_one_sub using 1
-  ext y
-  simp only [SetLike.mem_coe, LinearMap.mem_range]
-  constructor
-  · rintro ⟨x, rfl⟩
-    refine ⟨A x - lambda • (x : X), ?_⟩
-    have hx : A.resolvent lambda (A x - lambda • (x : X)) = -(x : X) := by
-      rw [← neg_sub, _root_.map_neg, resolvent_smul_sub_apply hl]
-    simp [hx]
-  · rintro ⟨z, rfl⟩
-    refine ⟨-⟨_, A.resolvent_mem_domain lambda z⟩, ?_⟩
-    rw [toFun_eq_coe, map_neg, apply_resolvent hl, neg_sub]
-    simp
+  have hrange := range_one_sub_smul_resolvent hl 0
+  rw [sub_zero, range_smulSub, subScalar_zero] at hrange
+  rw [← hrange]
+  exact hK.isClosed_range_one_sub
 
 end ClosedRange
-
-section Separable
-
-variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup X] [TopologicalSpace X]
-  [Module 𝕜 X] [IsTopologicalAddGroup X] [ContinuousSMul 𝕜 X] {A : X →ₗ.[𝕜] X}
-
-/-- A topological vector space over a nontrivially normed field that carries a densely defined
-operator with compact resolvent is separable. No norm, completeness or separation axiom is
-assumed. -/
-theorem HasCompactResolvent.separableSpace (h : A.HasCompactResolvent)
-    (hd : Dense (A.domain : Set X)) : TopologicalSpace.SeparableSpace X := by
-  obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
-  refine IsCompactOperator.separableSpace_of_denseRange_self (R := (A.resolvent z : X →ₗ[𝕜] X))
-    (by rwa [ContinuousLinearMap.coe_coe]) (hd.mono fun x hx ↦ ⟨z • x - A ⟨x, hx⟩, ?_⟩)
-  rw [ContinuousLinearMap.coe_coe, resolvent_smul_sub_apply hz ⟨x, hx⟩]
-
-end Separable
 
 section Neg
 
@@ -313,10 +280,10 @@ end FiniteDimensional
 section Spectrum
 
 variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {A : E →ₗ.[𝕜] E}
+  [CompleteSpace E] {A : E →ₗ.[𝕜] E}
 
-/-- **The spectrum of an operator with compact resolvent is countable**, on a normed space over a
-nontrivially normed field. No completeness is assumed. -/
+/-- **The spectrum of an operator with compact resolvent is countable**, on a Banach space over a
+nontrivially normed field. -/
 theorem HasCompactResolvent.countable_spectrum (h : A.HasCompactResolvent) :
     A.spectrum.Countable := by
   obtain ⟨z, hz, hc⟩ := hasCompactResolvent_def.1 h
@@ -335,9 +302,9 @@ section RealShift
 
 variable {𝕜 K : Type*} [RCLike 𝕜] [NormedAddCommGroup K] [NormedSpace 𝕜 K] {A : K →ₗ.[𝕜] K} {z : 𝕜}
 
-/-- An operator with compact resolvent on a normed space over `ℝ` or `ℂ` has a resolvent point in
-every nonempty open real interval. No completeness is assumed. -/
-theorem HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet
+/-- An operator with compact resolvent on a Banach space over `ℝ` or `ℂ` has a resolvent point in
+every nonempty open real interval. -/
+theorem HasCompactResolvent.exists_mem_Ioo_ofReal_mem_continuousResolventSet [CompleteSpace K]
     (h : A.HasCompactResolvent) {a b : ℝ} (hab : a < b) :
     ∃ s ∈ Set.Ioo a b, (s : 𝕜) ∈ A.continuousResolventSet := by
   -- Otherwise the interval lies in the spectrum, which is countable.

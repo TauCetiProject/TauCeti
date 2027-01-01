@@ -51,6 +51,15 @@ theorem IsResolventAt.norm_le_inv {R : E →L[𝕜] E} (hR : IsResolventAt A z R
   rw [hR.smul_sub_apply] at h
   exact (le_inv_mul_iff₀ hc).mpr h
 
+/-- A domainwise lower bound for a shift bounds the resolvent. It holds at every `z`: off the
+resolvent set the resolvent is `0`. -/
+theorem norm_resolvent_le_of_norm_le (hc : 0 < c)
+    (hbound : ∀ x : A.domain, c * ‖(x : E)‖ ≤ ‖z • (x : E) - A x‖) : ‖A.resolvent z‖ ≤ c⁻¹ := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact (isResolventAt_resolvent hz).norm_le_inv hc hbound
+  · rw [resolvent_of_notMem_continuousResolventSet hz, norm_zero]
+    positivity
+
 /-- A resolvent of a shift is bounded by `c⁻¹` exactly when the shift is bounded below by `c` on
 the domain: `‖R‖ ≤ c⁻¹ ↔ ∀ x ∈ D(A), c * ‖x‖ ≤ ‖z • x - A x‖`. -/
 theorem IsResolventAt.norm_le_inv_iff {R : E →L[𝕜] E}

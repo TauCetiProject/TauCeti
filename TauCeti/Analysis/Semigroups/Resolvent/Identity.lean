@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Semigroups.Resolvent.Basic
 public import TauCeti.Analysis.Normed.Operator.Resolvent.Unbounded
 public import TauCeti.Analysis.Semigroups.Generator.OrbitDerivative
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Intertwining
 
 /-!
 # The Laplace-transform resolvent is the resolvent of the generator

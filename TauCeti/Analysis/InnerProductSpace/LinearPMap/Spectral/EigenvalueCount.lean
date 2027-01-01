@@ -102,7 +102,8 @@ window `[-R, R]`, the span of the eigenvectors with eigenvalue in the window. -/
 theorem eigenvalueCount_eq_finrank_pointSpectralSubspace (hA : IsSelfAdjoint A)
     (h : A.HasCompactResolvent) (R : ℝ) :
     A.eigenvalueCount hA R = Module.finrank ℂ (A.pointSpectralSubspace (Set.Icc (-R) R)) := by
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   have hb' := hb
   simp only [RCLike.ofReal_eq_complex_ofReal] at hb'
   have hfin : {k | |lam k| ≤ R}.Finite := by
@@ -146,7 +147,8 @@ theorem lt_eigenvalueCount_iff (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent
     (hR : 0 ≤ R) (n : ℕ) :
     n < A.eigenvalueCount hA R ↔
       (√(1 + R ^ 2))⁻¹ ≤ ((A.resolvent I).singularValue n : ℝ) := by
-  obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨κ, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   have hnorm (k : κ) : ‖(lam k : ℂ)‖ = |lam k| := by simp
   have hfin (r : ℝ) : {k | |lam k| ≤ r}.Finite := by

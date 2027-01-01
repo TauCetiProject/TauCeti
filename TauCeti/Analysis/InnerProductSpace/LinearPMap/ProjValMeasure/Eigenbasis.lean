@@ -135,7 +135,8 @@ theorem mul_spectralPVM_integral_of_anticommute (hA : IsSelfAdjoint A) (h : A.Ha
     (hγA : ∀ x : A.domain, γ (A x) = -A ⟨γ x, hγdom x x.property⟩)
     (g : BoundedBorelFunction ℝ) (hodd : ∀ t, g (-t) = -g t) :
     γ * (A.spectralPVM hA).integral g = -((A.spectralPVM hA).integral g * γ) := by
-  obtain ⟨_, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  obtain ⟨_, b, lam, hb⟩ :=
+    hA.isFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
   simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   refine b.ext_inner_apply b fun i j ↦ ?_
   obtain ⟨hj, hAj⟩ := hb j

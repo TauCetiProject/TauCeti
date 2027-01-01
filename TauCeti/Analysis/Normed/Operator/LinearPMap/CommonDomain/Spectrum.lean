@@ -10,7 +10,6 @@ public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
-import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
