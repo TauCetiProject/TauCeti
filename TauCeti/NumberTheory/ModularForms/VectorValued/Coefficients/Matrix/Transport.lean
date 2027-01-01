@@ -75,24 +75,22 @@ theorem Matrix.mulVecCoefficients_mul (A : Matrix L J ℂ) (B : Matrix M L ℂ)
   let shift (j : J) : ℤ := ⌊(r j - t m).re⌋
   have shift_eq (j : J) (z : ℤ) (hz : r j = t m + z) : shift j = z := by
     simp [shift, hz, Complex.intCast_re]
+  let v (j : J) : ℂ := c j (n - shift j)
   calc
-    _ = ∑ j, ∑ l, (B m l * A l j) * c j (n - e m l - d l j) := by
-      simp only [mulVecCoefficients_apply, Finset.mul_sum, mul_assoc]
-      exact Finset.sum_comm
-    _ = ∑ j, ∑ l, (B m l * A l j) * c j (n - shift j) := by
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      refine Finset.sum_smul_congr_of_ne_zero Finset.univ (fun l ↦ B m l * A l j)
-        _ _ fun l _ h ↦ ?_
+    _ = (B *ᵥ (A *ᵥ v)) m := by
+      simp only [mulVecCoefficients_apply, Matrix.mulVec_apply_eq_sum]
+      refine Finset.sum_smul_congr_of_ne_zero Finset.univ (B m) _ _ fun l _ hB ↦ ?_
+      refine Finset.sum_smul_congr_of_ne_zero Finset.univ (A l) _ _ fun j _ hA ↦ ?_
       have hsum : shift j = e m l + d l j := by
         apply shift_eq
-        rw [hd l j (right_ne_zero_of_mul h), he m l (left_ne_zero_of_mul h),
-          Int.cast_add, add_assoc]
+        rw [hd l j hA, he m l hB, Int.cast_add, add_assoc]
+      change c j (n - e m l - d l j) = c j (n - shift j)
       rw [hsum, sub_sub]
-    _ = ∑ j, (B * A) m j * c j (n - shift j) := by
-      simp only [Matrix.mul_apply, Finset.sum_mul]
+    _ = ((B * A) *ᵥ v) m := congrFun (Matrix.mulVec_mulVec v B A) m
     _ = _ := by
-      rw [mulVecCoefficients_apply]
+      rw [Matrix.mulVec_apply_eq_sum, mulVecCoefficients_apply]
       refine Finset.sum_smul_congr_of_ne_zero Finset.univ ((B * A) m) _ _ fun j _ h ↦ ?_
+      change c j (n - shift j) = c j (n - f m j)
       rw [shift_eq j _ (hf m j h)]
 
 end

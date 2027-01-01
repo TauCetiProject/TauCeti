@@ -47,10 +47,11 @@ theorem mulVecCoefficients_mul_actualExponent {A : Matrix L J ℂ}
     (g : ℂ → ℂ) (c : J → ℤ → ℂ) (l : L) (n : ℤ) :
     mulVecCoefficients A d (fun j i ↦ g (actualExponent (r j) i) * c j i)
         l n = g (actualExponent (s l) n) * mulVecCoefficients A d c l n := by
-  simp only [mulVecCoefficients_apply, Finset.mul_sum]
-  simp_rw [mul_left_comm (g (actualExponent (s l) n))]
+  simp only [mulVecCoefficients_apply]
+  refine Eq.trans ?_ (dotProduct_smul (g (actualExponent (s l) n)) (A l)
+    (fun j ↦ c j (n - d l j)))
   refine Finset.sum_smul_congr_of_ne_zero Finset.univ (A l) _ _ fun j _ h ↦ ?_
-  rw [hd l j h, actualExponent_add_intCast, sub_add_cancel]
+  rw [Pi.smul_apply, smul_eq_mul, hd l j h, actualExponent_add_intCast, sub_add_cancel]
 
 /-- An injective matrix transport preserves and reflects agreement on a set of actual exponents
 when each nonzero matrix entry matches the source and target lifts. -/
