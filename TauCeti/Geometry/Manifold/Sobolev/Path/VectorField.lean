@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorField.Chart.Related
 import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Vector fields read in a tube around a path
@@ -42,12 +43,17 @@ the linearization of the field on `N` at this zero.
 * `TauCeti.IsPathTube.hasMFDerivAt_snd_apply_iff`: the integral curves of the two fields correspond.
 * `TauCeti.IsPathTube.hasDerivAt_symm_apply_snd`: a trajectory on the manifold, read in a tube
   containing its graph, is a trajectory of the field in the tube.
+* `TauCeti.IsPathTube.pathTubeField_sub_pathTubeField`,
+  `TauCeti.IsPathTube.hasMFDerivAt_iff_hasDerivAt_symm`: the difference of two fields in a tube, and
+  the velocity of any path read in a tube.
 * `TauCeti.IsPathTube.pathTubeField_transition`: the transformation law under a change of tube.
 * `TauCeti.IsPathTube.exists_forall_isStationaryAtEnds_pathTubeField`: the field in a tube is
   stationary near `±∞` and vanishes at the origin there.
 * `TauCeti.IsPathTube.eventually_atBot_exists_vectorFieldChartDerivative_apply_eq`,
   `TauCeti.IsPathTube.eventually_atTop_exists_vectorFieldChartDerivative_apply_eq`: its derivative
   at the origin near `±∞` is conjugate to the linearization of the field on the manifold.
+* `TauCeti.IsPathTube.contDiffOn_pathTubeTangentCoord_apply`: the coordinates in a tube of a field
+  on the manifold are as regular as the field.
 
 ## References
 
@@ -112,6 +118,29 @@ theorem pathTubeField_eq_of_mfderiv_apply_eq (h : IsPathTube J x y Θ) {z : ℝ 
       timeDependentSuspensionField X (Θ z)) : pathTubeField J Θ X z = v := by
   have hinj := ((h.isLocalDiffeomorphAt hz).isInvertible_mfderiv (by simp)).injective
   exact congrArg Prod.snd (hinj ((h.mfderiv_apply_pathTubeField hz).trans hv.symm))
+
+/-- **The difference of two fields in a tube** is the difference of the fields on the manifold, in
+the coordinates of the tube on tangent vectors. The derivative in time of the space component of the
+tube, which enters each field in the tube, does not depend on the field on the manifold, so it
+cancels. -/
+theorem pathTubeField_sub_pathTubeField (h : IsPathTube J x y Θ)
+    (X X' : ℝ → (n : N) → TangentSpace J n) {s : ℝ} {v : E} (hv : (s, v) ∈ Θ.source) :
+    pathTubeField J Θ X (s, v) - pathTubeField J Θ X' (s, v) =
+      pathTubeTangentCoord J Θ s (Θ (s, v)).2 (X s (Θ (s, v)).2 - X' s (Θ (s, v)).2) := by
+  have key := (map_sub (mfderiv (𝓘(ℝ, ℝ).prod 𝓘(ℝ, E)) (𝓘(ℝ, ℝ).prod J) Θ (s, v))
+    (1, pathTubeField J Θ X (s, v)) (1, pathTubeField J Θ X' (s, v))).trans
+      (congrArg₂ (· - ·) (h.mfderiv_apply_pathTubeField hv) (h.mfderiv_apply_pathTubeField hv))
+  have hz : ((0 : ℝ), pathTubeField J Θ X (s, v) - pathTubeField J Θ X' (s, v)) =
+      (1, pathTubeField J Θ X (s, v)) - (1, pathTubeField J Θ X' (s, v)) := by simp
+  refine (h.pathTubeTangentCoord_mfderiv_apply hv _).symm.trans (congrArg _ ?_)
+  have hsnd (X : ℝ → (n : N) → TangentSpace J n) :
+      (timeDependentSuspensionField X (Θ (s, v))).2 = X s (Θ (s, v)).2 := by
+    rw [timeDependentSuspensionField_snd, h.fst_apply hv]
+  -- The tangent space of `ℝ × N` at a point is by definition the product `ℝ × E`, so the second
+  -- component of a difference of tangent vectors is the difference of their second components.
+  -- `Prod.snd_sub` cannot be rewritten here, since the subtraction is that of the tangent space.
+  exact (congrArg Prod.snd ((congrArg _ hz).trans key)).trans
+    (congrArg₂ (· - ·) (hsnd X) (hsnd X'))
 
 /-- **The field in a tube is as regular as the field on the manifold.** -/
 theorem contDiffOn_pathTubeField [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube J x y Θ)
@@ -201,6 +230,39 @@ theorem hasDerivAt_symm_apply_snd (h : IsPathTube J x y Θ) {β : ℝ → N}
     exact hβ s
   exact (h.hasMFDerivAt_snd_apply_iff (ξ := fun t ↦ (Θ.symm (t, β t)).2) (.of_forall hmem)).1
     (key _ (funext hval))
+
+/-- **The velocity of a path, read in a tube.** Let the graph of `β : ℝ → N` lie in the image of the
+tube near the time `s`, and let `X` be any time-dependent field on `N`. The path `β` has velocity
+`V` at `s` exactly when its coordinate expression `t ↦ (Θ⁻¹ (t, β t)).2` has as derivative at `s`
+the field `X` in the tube plus the coordinates of the tangent vector `V - X s (β s)`. -/
+theorem hasMFDerivAt_iff_hasDerivAt_symm (h : IsPathTube J x y Θ)
+    (X : ℝ → (n : N) → TangentSpace J n) {β : ℝ → N} {s : ℝ}
+    (hβ : ∀ᶠ t in 𝓝 s, (t, β t) ∈ Θ.target) (V : TangentSpace J (β s)) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) J β s ((1 : ℝ →L[ℝ] ℝ).smulRight V) ↔
+      HasDerivAt (fun t ↦ (Θ.symm (t, β t)).2) (pathTubeField J Θ X (s, (Θ.symm (s, β s)).2) +
+        pathTubeTangentCoord J Θ s (β s) (V - X s (β s))) s := by
+  classical
+  have hsource : ∀ᶠ t in 𝓝 s, (t, (Θ.symm (t, β t)).2) ∈ Θ.source := by
+    filter_upwards [hβ] with t ht
+    simpa using (Θ.slice (fun _ hz ↦ h.fst_apply hz) t).map_target (by simpa using ht)
+  have hval : (fun t ↦ (Θ (t, (Θ.symm (t, β t)).2)).2) =ᶠ[𝓝 s] β := by
+    filter_upwards [hβ] with t ht
+    simpa using (Θ.slice (fun _ hz ↦ h.fst_apply hz) t).right_inv (by simpa using ht)
+  have hs : (Θ (s, (Θ.symm (s, β s)).2)).2 = β s := hval.self_of_nhds
+  -- Apply the criterion for integral curves to a field with value `V` at the point `β s`.
+  let X' : ℝ → (n : N) → TangentSpace J n := fun _ ↦ Function.update 0 (β s) V
+  have hX' : X' s (β s) = V := Function.update_self ..
+  have hsub := h.pathTubeField_sub_pathTubeField X' X hsource.self_of_nhds
+  rw [hs, hX', sub_eq_iff_eq_add'] at hsub
+  rw [← hsub, ← h.hasMFDerivAt_snd_apply_iff (X := X') hsource]
+  -- The base points `(Θ (s, (Θ⁻¹ (s, β s)).2)).2` and `β s` are equal, but not by definition. The
+  -- tangent spaces there are both `E` by definition, so the two velocities are compared in `E`.
+  have hL : (1 : ℝ →L[ℝ] ℝ).smulRight (X' s (Θ (s, (Θ.symm (s, β s)).2)).2 : E) =
+      (1 : ℝ →L[ℝ] ℝ).smulRight (V : E) := by
+    rw [hs, hX']
+  -- `hL` serves here as an equality of linear maps into the tangent space at either base point.
+  exact ⟨fun H ↦ (H.congr_of_eventuallyEq_abuse hval).congr_mfderiv hL.symm,
+    fun H ↦ (H.congr_of_eventuallyEq_abuse hval.symm).congr_mfderiv hL⟩
 
 /-- Where a tube does not depend on the time, the derivative of its time slice sends the field in
 the tube to the field on the manifold. -/
@@ -418,6 +480,21 @@ theorem pathTubeField_transition (h : IsPathTube J x y Θ) (h' : IsPathTube J x 
   -- typed at `Θ (s, v)`, so `ContinuousLinearMap.comp_apply` does not rewrite here. Both tangent
   -- spaces are by definition `ℝ × E`, and evaluating the composite is definitional.
   rfl
+
+/-! ### Varying the field -/
+
+/-- The coordinates in a tube of a `C^n` field on the manifold are a `C^n` function. -/
+theorem contDiffOn_pathTubeTangentCoord_apply [IsManifold J 1 N] {n : ℕ∞} (h : IsPathTube J x y Θ)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent n
+      fun z : ℝ × N ↦ (⟨z.2, X z.1 z.2⟩ : TangentBundle J N)) :
+    ContDiffOn ℝ n (fun z : ℝ × E ↦ pathTubeTangentCoord J Θ z.1 (Θ z).2 (X z.1 (Θ z).2))
+      Θ.source := by
+  have h₀ : ContMDiff (𝓘(ℝ, ℝ).prod J) J.tangent n
+      fun z : ℝ × N ↦ (⟨z.2, 0⟩ : TangentBundle J N) :=
+    (Bundle.contMDiff_zeroSection ℝ (TangentSpace J : N → Type _)).comp contMDiff_snd
+  refine ((h.contDiffOn_pathTubeField hX).sub
+    (h.contDiffOn_pathTubeField (X := fun _ _ ↦ 0) h₀)).congr fun z hz ↦ ?_
+  rw [h.pathTubeField_sub_pathTubeField X (fun _ _ ↦ 0) hz, sub_zero]
 
 end IsPathTube
 

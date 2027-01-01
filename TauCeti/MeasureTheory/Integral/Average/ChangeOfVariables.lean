@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Averages under changes of variables and scalar multiples of measures
+# Averages under changes of variables, scalar multiples and products of measures
 
 Averages are unchanged when the measure is multiplied by a positive finite scalar. They are also
 unchanged by a change of variables that rescales the measure by a constant factor, such as an
@@ -16,7 +17,8 @@ affine homothety of a finite-dimensional space with its Haar measure: if a measu
 `e` pushes `μ` forward to `a • ν` with `0 < a < ∞`, then the average of `f ∘ e` over `e ⁻¹' s`
 with respect to `μ` is the average of `f` over `s` with respect to `ν`. Similarly, for a measurable
 set `s`, the average of `g` over `s` with respect to the push-forward of `μ` by a measurable map `f`
-is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`.
+is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`. The average of an integrable function
+over a rectangle `s ×ˢ t` with respect to a product measure is an iterated average.
 
 ## Main results
 
@@ -32,6 +34,7 @@ is the average of `g ∘ f` over `f ⁻¹' s` with respect to `μ`.
 * `TauCeti.laverage_smul_measure`, `TauCeti.average_smul_measure`,
   `TauCeti.setLAverage_smul_measure`, `TauCeti.setAverage_smul_measure`: averages are unchanged
   when the measure is multiplied by a positive finite scalar.
+* `TauCeti.setAverage_prod`: the average over a rectangle is an iterated average.
 -/
 
 public section
@@ -157,5 +160,20 @@ theorem setAverage_map {f : X → Y} (hf : AEMeasurable f μ) {g : Y → F}
     Measure.map_apply_of_aemeasurable hf hs]
 
 end Map
+
+section Prod
+
+variable {X Y F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+  [SFinite μ] [SFinite ν] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Fubini for averages.** The average over a rectangle `s ×ˢ t` of an integrable function is the
+average over `s` of its averages over `t`. -/
+theorem setAverage_prod {f : X × Y → F} {s : Set X} {t : Set Y}
+    (hf : IntegrableOn f (s ×ˢ t) (μ.prod ν)) :
+    ⨍ z in s ×ˢ t, f z ∂μ.prod ν = ⨍ x in s, ⨍ y in t, f (x, y) ∂ν ∂μ := by
+  simp only [setAverage_eq, setIntegral_prod f hf, measureReal_prod_prod, integral_smul, smul_smul,
+    mul_inv]
+
+end Prod
 
 end TauCeti

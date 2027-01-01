@@ -161,6 +161,7 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `Complex.re_mul_exp_mul_I_pos_of_mem_uIcc`: polar formula `(z * e^{iy}).re = ‖z‖ cos (arg z + y)`,
   bisecting-ray positivity on `slitPlane`, and angular convexity of `{θ | 0 < (z * e^{iθ}).re}`
   on intervals of length at most `π`.
+* `Complex.arg_exp_of_im_mem_Ioc`: `arg (exp z) = z.im` for `-π < z.im ≤ π`.
 * `Complex.exp_mem_slitPlane_of_abs_im_lt`: `exp x` lies in the slit plane when `|im x| < π`.
 * `Complex.re_exp_pos_of_abs_im_lt`: `exp x` has positive real part when `|im x| < π / 2`.
 * `Complex.abs_arg_le_pi_div_two_mul_norm_sub_one`: on the unit circle, `|arg z| ≤ (π / 2) ‖z - 1‖`.
@@ -813,6 +814,11 @@ theorem exists_mem_nhds_slitPlane_norm_and_arg_lt {w₀ : ℂ} {α : ℝ}
     r₀, r₁, α', by positivity, by dsimp [α']; linarith, ?_⟩
   rintro w ⟨⟨⟨hslit, hlo⟩, hhi⟩, harg'⟩
   exact ⟨hslit, le_of_lt hlo, le_of_lt hhi, le_of_lt harg'⟩
+
+/-- On the principal strip `-π < im z ≤ π`, the argument of `exp z` is `im z`. -/
+theorem arg_exp_of_im_mem_Ioc {z : ℂ} (hz : z.im ∈ Set.Ioc (-π) π) :
+    arg (exp z) = z.im := by
+  rw [← log_im, log_exp hz.1 hz.2]
 
 /-- The exponential of a point of the horizontal strip `|im x| < π` lies in the slit plane. -/
 theorem exp_mem_slitPlane_of_abs_im_lt {x : ℂ} (hx : |x.im| < π) : exp x ∈ slitPlane := by

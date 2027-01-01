@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.Real.Sqrt.Image
 
 /-!
 # An integral related to the arithmetic-geometric mean

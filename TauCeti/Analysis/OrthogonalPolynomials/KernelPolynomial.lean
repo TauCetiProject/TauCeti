@@ -87,6 +87,11 @@ theorem natDegree_kernelPolynomial_le (μ : Measure ℝ) (hp : ∀ ℓ ≤ n, (p
   have hℓn := mem_range_succ_iff.1 hℓ
   exact (natDegree_C_mul_le _ _).trans ((hp ℓ hℓn).trans hℓn)
 
+/-- The kernel polynomial `K_n(·, a)` of the monic system has degree less than `n + 1`. -/
+theorem natDegree_kernelPolynomial_monic_lt (a : ℝ) (μ : Measure ℝ) (n : ℕ) :
+    (kernelPolynomial μ (monic μ) a n).natDegree < n + 1 :=
+  Nat.lt_succ_of_le (natDegree_kernelPolynomial_le μ (fun ℓ _ ↦ (natDegree_monic μ ℓ).le) a)
+
 /-- The coefficient of `xⁿ` in the kernel polynomial `q_n` is `p_n(y) k_n / h_n`, where `k_n` is the
 leading coefficient of `p_n`, if `p_ℓ` has degree `ℓ` for every `ℓ ≤ n`. -/
 theorem coeff_kernelPolynomial (μ : Measure ℝ) (hp : ∀ ℓ ≤ n, (p ℓ).natDegree = ℓ) (y : ℝ) :

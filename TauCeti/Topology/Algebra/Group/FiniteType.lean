@@ -14,7 +14,8 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
 # Finite class sets of compact quotients
 
 For an open subgroup `K`, a compact set meets only finitely many right `K`-cosets. Consequently,
-if `G ⧸ Γ` is compact, the double coset set `Γ \ G / K` is finite. Conversely, when `K` is
+if `G ⧸ Γ` is compact, the double coset set `Γ \ G / K` is finite; equivalently, `K` has finitely
+many orbits on `G ⧸ Γ` (`QuotientGroup.finite_orbitRel_quotient`). Conversely, when `K` is
 compact, finiteness of that class set gives a compact set whose left `Γ`-translates cover `G`.
 
 If `Γ` is discrete, compactness of `K` also makes every stabilizer `Γ ∩ g K g⁻¹` finite.
@@ -72,6 +73,13 @@ theorem finite_doubleCoset_of_compactSpace_quotient [SeparatelyContinuousMul G]
     refine ⟨((k * g)⁻¹ * q.out⁻¹)⁻¹, Γ.inv_mem hγ, k⁻¹, K.inv_mem hk, ?_⟩
     simp [mul_inv_rev, mul_assoc]
   exact finite_univ_iff.mp (himage ▸ S.finite_toSet.image _)
+
+/-- An open subgroup of `G` has finitely many orbits on a compact coset space `G ⧸ Γ`. -/
+instance _root_.QuotientGroup.finite_orbitRel_quotient [SeparatelyContinuousMul G]
+    (Γ : Subgroup G) [CompactSpace (G ⧸ Γ)] (K : OpenSubgroup G) :
+    Finite (MulAction.orbitRel.Quotient (K : Subgroup G) (G ⧸ Γ)) :=
+  have := Γ.finite_doubleCoset_of_compactSpace_quotient K K.isOpen
+  .of_equiv _ (TauCeti.doubleCosetQuotientEquivOrbitRelQuotient Γ K)
 
 variable [IsTopologicalGroup G]
 

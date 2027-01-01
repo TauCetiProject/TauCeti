@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
-import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 
 /-!
 # Detecting Weyl transformations over an extension algebra
@@ -42,21 +42,16 @@ theorem mem_weylGroup_of_conj_mapDomain_eq
     simpa only [pointsMap, mapDomain_mapValue_apply] using
       h (AlgHom.mapValue (Algebra.ofId k R) t)
   have := Algebra.FiniteType.of_surjective π.toAlgHom hπ
-  have sep {x y : WithConv (H →ₐ[k] MonoidAlgebra k X)}
-      (he : ∀ f : MonoidAlgebra k X →ₐ[k] k, AlgHom.mapValue f x = AlgHom.mapValue f y) :
-      x = y := by
-    apply WithConv.ofConv_injective
-    refine AlgHom.ext fun z ↦ eq_of_forall_algHom_apply_eq (k := k) (K := k) fun f ↦ ?_
-    have hf := he f
-    rw [AlgHom.mapValue_apply, AlgHom.mapValue_apply] at hf
-    simpa only [AlgHom.comp_apply] using DFunLike.congr_fun (WithConv.toConv_injective hf) z
   refine (mem_weylGroup_iff_exists_conjugatesBy π hπ).mpr ⟨q, ?_⟩
   rw [conjugatesBy_iff]
   intro t
   rw [Subsingleton.elim (IsScalarTower.toAlgHom k k (MonoidAlgebra k X)) (Algebra.ofId k _)]
-  refine sep fun f ↦ ?_
+  refine WithConv.ofConv_injective
+    (HopfIdeal.algHom_ext_of_forall_comp_eq HopfIdeal.vanishingIdeal_top fun f _ ↦ ?_)
+  apply WithConv.toConv_injective
+  rw [← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply]
   simpa only [map_mul, AlgHom.mapValue_mapValue_ofId, Algebra.ofId_self, AlgHom.mapValue_id,
     MonoidHom.id_apply, pointsMap, mapDomain_mapValue_apply] using
-    hqt (AlgHom.mapValue f t)
+    hqt (AlgHom.mapValue f.ofConv t)
 
 end BialgHom

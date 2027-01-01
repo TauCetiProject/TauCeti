@@ -17,13 +17,18 @@ Let `U_k` be the specialization of Lusztig's integral form over a field `k`, and
 `U_k`-module which is the sum of subspaces `M_μ` that satisfy the weight laws of a type-1 module.
 This file shows that the linear forms that vanish on `M_λ` for every `λ ≠ μ` satisfy the weight laws
 for `μ` in the contravariant dual of `M`. In the dual formed with the antipode they do so for `-μ`.
-These spaces of linear forms need not span the contravariant dual.
+These spaces of linear forms need not span the contravariant dual. They do if `M` is the direct sum
+of the `M_μ` and only finitely many `M_μ` are nonzero, and then the contravariant dual is type-1.
 
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.contravariantDual`: if the `M_μ` satisfy
   the weight laws and span `M`, then the spaces `contravariantDualPiece` satisfy the weight laws in
   the contravariant dual.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.isTypeOne_contravariantDual`: the
+  contravariant dual of a type-1 module with finitely many weights is type-1.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne.contravariantDual`: the contravariant dual of a
+  finite-dimensional type-1 module is type-1.
 
 ## Provenance
 
@@ -77,5 +82,21 @@ theorem SatisfiesWeightLaws.contravariantDual {w : X → Submodule k M}
     exact Submodule.apply_map_eq_zero_of_map_mem_add (T := (specializedDividedE D k i r • ·))
       (d := r • D.root i) (mem_contravariantDualPiece.1 hφ)
       (fun _ _ hm => h.dividedE_smul_mem hm i r) hν hm
+
+/-- The contravariant dual of a type-1 module `M` with finitely many weights is type-1. The weights
+are finitely many if only finitely many pieces of the grading of `M` are nonzero. -/
+theorem SatisfiesWeightLaws.isTypeOne_contravariantDual [DecidableEq X] {G : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) (hG : {μ | G.piece μ ≠ ⊥}.Finite) :
+    IsTypeOne D k (ContravariantDual D k M) := by
+  have hD := G.finite_dualPiece_ne_bot hG
+  refine SatisfiesWeightLaws.isTypeOne (G := contravariantDualGrading D G hD) ?_
+  rw [funext (contravariantDualGrading_piece (D := D) G hD)]
+  exact h.contravariantDual G.isInternal.submodule_iSup_eq_top
+
+/-- **The contravariant dual of a finite-dimensional type-1 module is type-1.** -/
+theorem IsTypeOne.contravariantDual [DecidableEq X] [Module.Finite k M] (hM : IsTypeOne D k M) :
+    IsTypeOne D k (ContravariantDual D k M) := by
+  obtain ⟨G, hG⟩ := isTypeOne_iff.1 hM
+  exact hG.isTypeOne_contravariantDual G.finite_piece_ne_bot
 
 end TauCeti.QuantizedEnvelopingAlgebra

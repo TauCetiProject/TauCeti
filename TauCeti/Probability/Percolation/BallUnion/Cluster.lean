@@ -324,6 +324,15 @@ theorem zero_mem_originCluster_iff : 0 ∈ μ.originCluster ↔ 0 ∈ μ.ballUni
 theorem originCluster_subset_ballUnion (μ : Measure (E × ℝ)) : μ.originCluster ⊆ μ.ballUnion :=
   connectedComponentIn_subset _ _
 
+/-- If the balls `ball c r` with `‖c‖ + s < r` have positive mass, then the cluster of the origin
+contains `ball 0 s`, which lies in each of them. -/
+theorem ball_subset_originCluster [NormedSpace ℝ E] {s : ℝ} (h : μ {p | ‖p.1‖ + s < p.2} ≠ 0) :
+    ball 0 s ⊆ μ.originCluster := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [ball_eq_empty.2 hs]
+  · exact (convex_ball 0 s).isPreconnected.subset_connectedComponentIn (mem_ball_self hs)
+      (ball_subset_ballUnion (by simpa using h))
+
 @[simp]
 theorem originCluster_zero : (0 : Measure (E × ℝ)).originCluster = ∅ := by simp
 
@@ -376,6 +385,21 @@ theorem clusterBallCount_mono (h : μ ≤ ν) : μ.clusterBallCount ≤ ν.clust
 theorem CrossesAnnulus.mono {r : ℝ} (hμ : μ.CrossesAnnulus r) (h : μ ≤ ν) : ν.CrossesAnnulus r :=
   let ⟨x, y, hx, hy, hxy⟩ := hμ
   ⟨x, y, hx, hy, connectedComponentIn_ballUnion_mono h x hxy⟩
+
+/-- In a real seminormed space with nontrivial topology, the union of the balls crosses the annulus
+between the spheres of radii `r ≥ 0` and `2 * r` when the balls `ball c ρ` with `‖c‖ + 2 * r < ρ`,
+which contain `closedBall 0 (2 * r)`, have positive mass. -/
+theorem crossesAnnulus_of_measure_ne_zero [NormedSpace ℝ E] [NontrivialTopology E] {r : ℝ}
+    (hr : 0 ≤ r) (h : μ {p | ‖p.1‖ + 2 * r < p.2} ≠ 0) : μ.CrossesAnnulus r := by
+  have hsub : closedBall (0 : E) (2 * r) ⊆ μ.ballUnion := fun y hy ↦ by
+    refine mem_ballUnion_iff.2 fun h0 ↦ h (measure_mono_null (fun p hp ↦ ?_) h0)
+    rw [mem_ofPred_eq] at hp ⊢
+    linarith [dist_le_norm_add_norm y p.1, mem_closedBall_zero_iff.1 hy]
+  obtain ⟨x, hx⟩ := exists_norm_eq E hr
+  obtain ⟨y, hy⟩ := exists_norm_eq E (by positivity : 0 ≤ 2 * r)
+  refine crossesAnnulus_iff.2 ⟨x, y, hx, hy, ?_⟩
+  exact (convex_closedBall (0 : E) _).isPreconnected.subset_connectedComponentIn
+    (mem_closedBall_zero_iff.2 (by linarith)) hsub (mem_closedBall_zero_iff.2 hy.le)
 
 /-- Percolation is an upper set of configurations: it persists when balls are added. -/
 theorem isUpperSet_setOf_percolates : IsUpperSet {μ : Measure (E × ℝ) | μ.Percolates} :=
