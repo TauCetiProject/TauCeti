@@ -17,9 +17,11 @@ Two étale algebras over `(A, A⁺)` with the same completed residue field at a 
 near that point. This file proves this for all morphisms of Huber pairs which satisfy the lifting
 property of étale algebras for field-valued points: a point lifts to a morphism on an affinoid
 neighbourhood, and the lift is unique on a smaller one
-(`TauCeti.AdicSpace.HasUniqueLocalLifts`). The property holds for finite étale morphisms and for
-affinoid open subspaces and is stable under composition, so it holds for the composites
-"finite étale after rational after finite étale" that occur in composing étale morphisms.
+(`TauCeti.AdicSpace.HasUniqueLocalLifts`). The property holds for finite étale morphisms over a
+complete Hausdorff Tate ring. It also holds for affinoid open subspaces over a complete Hausdorff
+ring when `Spa(L, L⁺)` has a point to which all others specialize. It is stable under composition,
+so it holds for the composites "finite étale after rational after finite étale" that occur in
+composing étale morphisms.
 
 ## Main definitions and results
 
@@ -33,7 +35,6 @@ affinoid open subspaces and is stable under composition, so it holds for the com
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   §8.2, Lemma 8.2.17.
-* TauCetiRoadmap, AdicEtaleGeometry, A1.5, *etale-composition*.
 -/
 
 public section
@@ -96,8 +97,9 @@ theorem comp {f : S.Hom T} {g : T.Hom U} (hg : HasUniqueLocalLifts V g)
       (by simpa only [← Pair.Hom.comp_assoc, c.point_comp_hom] using hε)
     exact ⟨c.trans d, by simpa only [Pair.Hom.comp_assoc] using hd⟩
 
-/-- The structure morphism of an affinoid neighbourhood of a field-valued point has unique local
-lifts of points. -/
+/-- If `A` is complete and Hausdorff and every point of `Spa(L, L⁺)` specializes to `p`, then the
+structure morphism of an affinoid neighbourhood of an `(L, L⁺)`-valued point has unique local lifts
+of points. -/
 theorem of_pointedChart [CompleteSpace A] [T2Space A]
     {hS : IsSheafyForEveryPresentation S.plus} {ε₀ : S.Hom V} (c : PointedChart hS ε₀)
     {p : spa V.plus} (hp : ∀ w, w ⤳ p) :
@@ -144,20 +146,6 @@ theorem of_isFiniteEtale {A : Type u} [CommRing A] [UniformSpace A]
   obtain ⟨P⟩ := StandardEtalePresentation.nonempty_of_finite_etale S hϖ B
   have : P.toBasePairHom = f := Pair.Hom.ext (P.toBasePairHom_toRingHom.trans hfA.symm)
   exact this ▸ of_standardEtalePresentation P V
-
-/-- A section `g` over an open subspace `i` of a morphism `b` which is a factor of an open immersion
-`b ≫ a` is an open immersion: it is the base change of `i` along the monomorphism `b`. -/
-private theorem isOpenImmersion_of_comp_eq {E D X Y : AdicSpace.{u}} {g : E ⟶ D} {b : D ⟶ X}
-    {i : E ⟶ X} {a : X ⟶ Y} {w : D ⟶ Y} (hg : g ≫ b = i) (hw : b ≫ a = w)
-    [PreAdicSpace.IsOpenImmersion i.hom] [PreAdicSpace.IsOpenImmersion w.hom] :
-    PreAdicSpace.IsOpenImmersion g.hom := by
-  have : Mono (b ≫ a) := hw ▸ inferInstance
-  have := mono_of_mono b a
-  refine isOpenImmersion_fst_of_isPullback (q := 𝟙 _) (f := b) (i := i)
-    ⟨⟨by rw [hg, Category.id_comp]⟩, ⟨Limits.PullbackCone.IsLimit.mk _ (fun s ↦ s.snd)
-      (fun s ↦ ?_) (fun s ↦ Category.comp_id _) fun s m _ hm ↦ ?_⟩⟩
-  · rw [← cancel_mono b, Category.assoc, hg, s.condition]
-  · rw [← hm, Category.comp_id]
 
 omit [IsUniformAddGroup A] in
 /-- **Two algebras with unique local lifts of points are locally isomorphic at a common point.**
@@ -213,7 +201,9 @@ theorem exists_isOpenImmersion [CompleteSpace B] [T2Space B] [CompleteSpace C]
   have hi : PreAdicSpace.IsOpenImmersion i.hom := e.isOpenImmersion
   have hwi : PreAdicSpace.IsOpenImmersion w.hom := d.isOpenImmersion
   have hci := c.isOpenImmersion
-  have hgi : PreAdicSpace.IsOpenImmersion g.hom := isOpenImmersion_of_comp_eq hgb hw
+  have : Mono b := mono_of_mono_fac hw
+  have : PreAdicSpace.IsOpenImmersion (g ≫ b).hom := hgb ▸ hi
+  have hgi : PreAdicSpace.IsOpenImmersion g.hom := isOpenImmersion_of_comp_of_mono g b
   refine ⟨_, g ≫ w, i ≫ comapOfPair hU c.isSheafy c.hom, inferInstanceAs
     (PreAdicSpace.IsOpenImmersion (_ ≫ _)), inferInstanceAs (PreAdicSpace.IsOpenImmersion (_ ≫ _)),
     ⟨(ofPairHomeomorph _ e.isSheafy).symm (e.point.spaComap p), ?_⟩, ?_⟩

@@ -35,7 +35,6 @@ this algebra and the composite have a common open subspace containing the point.
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   §8.2, Lemma 8.2.17.
-* TauCetiRoadmap, AdicEtaleGeometry, A1.5, *etale-composition*.
 -/
 
 public section
@@ -47,18 +46,6 @@ namespace TauCeti.AdicSpace
 open Huber PreAdicSpace ValuationSpectrum
 
 universe u
-
-/-- The image of `A` generates a dense subfield of the completed residue field at a point of
-`Spa(A, A⁺)`. -/
-private theorem dense_closure_range_residueFieldCompletionHom {A : Type u} [CommRing A]
-    [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A] (S : Pair A) (x : spa S.plus)
-    [IsHuberRing (residueFieldValuation x.val).Completion] :
-    Dense (Subfield.closure (Set.range (residueFieldCompletionHom S x).toRingHom) :
-      Set (residueFieldValuation x.val).Completion) := by
-  refine (dense_setOf_mul_residueFieldCompletionMap_eq x.val).mono ?_
-  rintro k ⟨a, s, hs, h⟩
-  rw [residueFieldCompletionHom_toRingHom, SetLike.mem_coe, eq_div_of_mul_eq hs.ne_zero h]
-  exact div_mem (Subfield.subset_closure ⟨a, rfl⟩) (Subfield.subset_closure ⟨s, rfl⟩)
 
 section Affinoid
 
@@ -82,7 +69,6 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
     (hg : g.IsFiniteEtale) :
     IsEtaleLocalDescription (comapOfPair hS hU (g.comp (c.hom.comp f))) := by
   have : IsTateRing B := .of_continuous f.continuous_toRingHom
-  have := c.isTateRing
   have : IsTateRing C := .of_continuous g.continuous_toRingHom
   refine (isEtaleLocalDescription_iff _).mpr ⟨.ofPair S hS, .ofPair U hU, fun x ↦ ?_⟩
   -- Work with points valued in the completed residue field at `x`.
@@ -98,7 +84,7 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
   -- The residue field of `y` is, up to closure, separable over that of its image in `Spa(A, A⁺)`.
   have h₁ : (Subfield.closure (Set.range (ε.comp g).toRingHom)).HasDenseSeparableGenerator := by
     rw [Pair.Hom.toRingHom_comp]
-    refine .of_finite_etale hg.finite hg.etale _ <|
+    refine .of_finite_formallyUnramified hg.finite hg.etale.formallyUnramified _ <|
       Subfield.hasDenseSeparableGenerator_of_topologicalClosure_eq_top ?_
     exact SetLike.coe_injective hε.closure_eq
   have h₂ : (Subfield.closure
@@ -109,12 +95,11 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
     rintro _ ⟨b, rfl⟩
     exact ⟨c.hom.toRingHom b, by simp only [Pair.Hom.toRingHom_comp, RingHom.comp_apply]⟩
   have h₃ : (Subfield.closure (Set.range η.toRingHom)).HasDenseSeparableGenerator := by
-    have := h₂.of_finite_etale hf.finite hf.etale
+    have := h₂.of_finite_formallyUnramified hf.finite hf.etale.formallyUnramified
     rwa [← Pair.Hom.toRingHom_comp, Pair.Hom.comp_assoc] at this
   -- Compare with a finite étale algebra over a neighbourhood which has the same residue field.
   obtain ⟨d, D, _, _, _, _, _, _, _, W, hW, k, ζ, hk, hζ, hζd⟩ :=
     PointedChart.exists_isFiniteEtale_dense_point hS hA η h₃
-  have := d.isTateRing
   have hζη : ζ.comp (k.comp d.hom) = η := by
     rw [← Pair.Hom.comp_assoc, hζ, d.point_comp_hom]
   obtain ⟨E, u₁, u₂, hu₁, hu₂, hx, hu⟩ := HasUniqueLocalLifts.exists_isOpenImmersion
@@ -132,15 +117,6 @@ private theorem isEtaleLocalDescription_comapOfPair (hS : IsSheafyForEveryPresen
 end Affinoid
 
 variable {X Y Z : AdicSpace.{u}}
-
-/-- The open subspace of the target in an affinoid factorization of `f` around `y` contains
-`f y`. -/
-private theorem IsEtaleLocalDescription.AffinoidFactorization.mem_range_i {f : Y ⟶ X} {y : Y.obj}
-    (F : AffinoidFactorization f y) : f.hom.base y ∈ Set.range F.i.hom.base := by
-  obtain ⟨q, hq⟩ := F.mem
-  have h := congrArg (fun t : F.U ⟶ X ↦ t.hom.base q) F.fac
-  simp only [comp_hom_base_apply, hq] at h
-  exact ⟨_, h.symm⟩
 
 /-- **Changing the base of an affinoid factorization of an étale morphism.** Let `F` be a local
 factorization of `f : Y ⟶ X` around `y` through a finite étale morphism of affinoids, and let

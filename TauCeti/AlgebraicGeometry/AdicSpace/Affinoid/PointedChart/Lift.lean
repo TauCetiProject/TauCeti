@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.PointedChart.Basic
 public import TauCeti.RingTheory.Huber.StandardEtale.Basic
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.ApproximateZero
+import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Eval
 
 /-!
 # Lifting field-valued points of étale algebras to affinoid neighbourhoods
@@ -31,7 +32,6 @@ and the extension is unique on a small enough neighbourhood.
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   §8.2, Lemma 8.2.17.
-* TauCetiRoadmap, AdicEtaleGeometry, A1.5, *etale-composition*.
 -/
 
 public section
@@ -165,32 +165,6 @@ private theorem exists_zero_of_approximate_zero (hϖ : IsPseudoUniformizer ϖ)
 
 end Zeros
 
-section Rescaling
-
-variable (P : StandardEtalePresentation Aplus ϖ Cplus) (m : Fin P.N → ℕ)
-
-/-- After rescaling the equations of a standard étale algebra by powers of the pseudouniformiser,
-the Jacobian determinant is still a unit. -/
-private theorem isUnit_π_jacobian_smul :
-    IsUnit (P.π (tateSeries.jacobian fun i ↦ ϖ ^ m i • P.F i)) := by
-  rw [tateSeries.jacobian_smul, map_smul, Algebra.smul_def, ← P.jacobian_def]
-  exact ((IsUnit.prod_univ_iff.mpr fun i ↦ P.isPseudoUniformizer.isUnit.pow (m i)).map _).mul
-    P.isUnit_π_jacobian
-
-/-- The images of the coordinates of a standard étale algebra are zeros of the rescaled
-equations. -/
-private theorem weightedEval_smul_F_of_hom {W : Type*} [CommRing W] [UniformSpace W]
-    [IsUniformAddGroup W] [IsTopologicalRing W] [IsHuberRing W] [CompleteSpace W] [T2Space W]
-    {Wplus : Pair W} (h : Cplus.Hom Wplus) (i : Fin P.N) :
-    weightedEval (h.comp P.toBasePairHom).toRingHom
-      (fun l ↦ h.toRingHom (P.π (tateSeries.X P.N A l)))
-      (↑(ϖ ^ m i • P.F i) : MvPowerSeries (Fin P.N) A) = 0 := by
-  rw [weightedEval_smul_tateSeries (h.comp P.toBasePairHom).continuous_toRingHom fun l ↦
-    Wplus.isRingOfIntegralElements.isPowerBounded_of_mem (P.toRingHom_π_X_mem_plus h l),
-    P.weightedEval_F_of_hom h i, mul_zero]
-
-end Rescaling
-
 namespace PointedChart
 
 variable {R : Type u} [CommRing R] [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
@@ -266,7 +240,6 @@ private theorem exists_approximate_zero (hT : IsSheafyForEveryPresentation T.plu
   obtain ⟨k, t, htD, ht, hxt, htJ, htJV, htG⟩ :=
     exists_approximation (ε.comp z).continuous_toRingHom hϖ hG hx hx0 hJ hε
   obtain ⟨c, τ, hτ⟩ := exists_forall_mem_plus_point_eq hT ε htD ht
-  have := c.isTateRing
   have hcε : c.point.comp (c.hom.comp z) = ε.comp z := by
     rw [← Pair.Hom.comp_assoc, c.point_comp_hom]
   have hev (g : tateSeries N A) : c.point.toRingHom
@@ -328,8 +301,8 @@ theorem exists_hom_point_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
   -- Rescale the equations so that their coefficients lie in a ring of definition.
   choose m hm using fun i ↦ exists_pow_smul_mem_tateSeriesPlus Q.isOpen_ringOfDefinition
     hϖ.isTopologicallyNilpotent (P.F i)
-  have hx0 := weightedEval_smul_F_of_hom P m χ
-  have hJ := ((isUnit_π_jacobian_smul P m).map χ.toRingHom).ne_zero
+  have hx0 := P.weightedEval_smul_F_of_hom m χ
+  have hJ := ((P.isUnit_π_jacobian_smul m).map χ.toRingHom).ne_zero
   rw [P.toRingHom_π χ, hχ] at hJ
   rw [hχ] at hx0
   obtain ⟨c, k, t, r, j, ht, hj, hr, hxt, hjJ, hrG⟩ :=
@@ -368,7 +341,7 @@ theorem exists_hom_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
     hϖ.isTopologicallyNilpotent (P.F i)
   let q := (α.comp P.toBasePairHom).toRingHom ϖ
   -- The inverse of the rescaled Jacobian determinant at `α` is bounded by a power of `ϖ`.
-  have hJ := (isUnit_π_jacobian_smul P m).map α.toRingHom
+  have hJ := (P.isUnit_π_jacobian_smul m).map α.toRingHom
   obtain ⟨k, hk⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent
     (hϖ.map hφ).isTopologicallyNilpotent (T.isRingOfIntegralElements.isOpen.mem_nhds (zero_mem _))
     (↑hJ.unit⁻¹ : R)
@@ -403,7 +376,7 @@ theorem exists_hom_comp_eq (P : StandardEtalePresentation Aplus ϖ Cplus)
       rw [hqc, Pair.Hom.toRingHom_comp, RingHom.comp_apply,
         Pair.Hom.toRingHom_comp, RingHom.comp_apply, ← this]
       ring)
-    (weightedEval_smul_F_of_hom P m _) (hAc ▸ weightedEval_smul_F_of_hom P m (c.hom.comp β))
+    (P.weightedEval_smul_F_of_hom m _) (hAc ▸ P.weightedEval_smul_F_of_hom m (c.hom.comp β))
   refine Pair.Hom.ext <| P.ringHom_ext_of_continuous (c.hom.comp α).continuous_toRingHom
     (c.hom.comp β).continuous_toRingHom (fun x ↦ ?_) (congrFun key)
   rw [← P.toBasePairHom_toRingHom, ← RingHom.comp_apply, ← Pair.Hom.toRingHom_comp,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.WeightedEval.Hom
+public import TauCeti.RingTheory.Huber.WeightedEval.Map
 public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Basic
 
 /-!
@@ -20,7 +21,10 @@ power-bounded tuples.
 * `TauCeti.Huber.weightedEval_tateSeries_jacobian`: evaluation of the formal Jacobian determinant
   `tateSeries.jacobian F` commutes with `weightedEval` at power-bounded tuples.
 * `TauCeti.Huber.map_weightedEval_tateSeries`: compatibility of `weightedEval` on `tateSeries`
-  with continuous ring homomorphisms.
+  with continuous ring homomorphisms, and `TauCeti.Huber.map_weightedEval_tateSeries_comp`: the
+  same along a continuous homomorphism on coefficients.
+* `TauCeti.Huber.weightedEval_smul_tateSeries`: evaluation commutes with multiplication by
+  constants.
 -/
 
 public section
@@ -72,6 +76,34 @@ theorem map_weightedEval_tateSeries
   symm
   rw [weightedEval_def]
   exact hsum'.tsum_eq
+
+section Coefficients
+
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [NonarchimedeanRing A]
+  {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [NonarchimedeanRing C]
+  [CompleteSpace C] {φ : A →+* C} {N : ℕ} {x : Fin N → C}
+
+/-- Continuous ring homomorphisms commute with the evaluation of restricted series at tuples of
+power-bounded elements, along any continuous homomorphism on coefficients. -/
+theorem map_weightedEval_tateSeries_comp
+    {C' : Type*} [CommRing C'] [TopologicalSpace C'] [NonarchimedeanRing C'] [T2Space C']
+    {ψ : C →+* C'} (hφ : Continuous φ) (hψ : Continuous ψ)
+    (hx : ∀ i, IsPowerBounded (x i)) (g : tateSeries N A) :
+    ψ (weightedEval φ x (g : MvPowerSeries (Fin N) A)) =
+      weightedEval (ψ.comp φ) (fun i ↦ ψ (x i)) (g : MvPowerSeries (Fin N) A) := by
+  simpa only [tateSeries.coe_mapRingHom, weightedEval_map, RingHomCompTriple.comp_eq,
+    RingHom.id_comp] using map_weightedEval_tateSeries hψ hx (tateSeries.mapRingHom hφ g)
+
+/-- Evaluation of restricted series is linear over the coefficient ring. -/
+theorem weightedEval_smul_tateSeries [T2Space C] (hφ : Continuous φ)
+    (hx : ∀ i, IsPowerBounded (x i)) (a : A) (g : tateSeries N A) :
+    weightedEval φ x (↑(a • g) : MvPowerSeries (Fin N) A) =
+      φ a * weightedEval φ x (g : MvPowerSeries (Fin N) A) := by
+  have hb := (isWeightBounded_one_weight_iff_forall_isPowerBounded φ x).mpr hx
+  rw [← coe_weightedEvalHom isWeightFamily_one_weight hφ.continuousAt hb, Algebra.smul_def,
+    map_mul, coe_weightedEvalHom, coe_weightedEvalHom, tateSeries.coe_algebraMap, weightedEval_C]
+
+end Coefficients
 
 end TauCeti.Huber
 

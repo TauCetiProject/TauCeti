@@ -19,9 +19,10 @@ Let `(A, A⁺)` be a sheafy Huber pair and `ε : (A, A⁺) → (L, L⁺)` a poin
 topological field, for instance the canonical map to the completed residue field at a point of
 `Spa(A, A⁺)`. An affinoid neighbourhood of `ε` (`TauCeti.AdicSpace.PointedChart`) is an affinoid
 open subspace `Spa(R, R⁺)` of `Spa(A, A⁺)` with an extension of `ε` to `(R, R⁺)`. Germs at `ε` are
-handled by passing to smaller affinoid neighbourhoods, which exist inside every open set containing
-the point, and on which finitely many fractions `t / s` with `ε(t) / ε(s) ∈ L⁺` become integral
-elements.
+handled by passing to smaller affinoid neighbourhoods. If every point of `Spa(L, L⁺)` specializes to
+`z`, as for the completed residue field at a point, they exist inside every open set containing the
+image of `z`. Over a Tate ring there are affinoid neighbourhoods on which finitely many fractions
+`t / s` with `ε(t) / ε(s) ∈ L⁺` become integral elements.
 
 ## Main definitions and results
 
@@ -36,7 +37,6 @@ elements.
 
 * R. Huber, *A generalization of formal schemes and rigid analytic varieties*, Math. Z. 217 (1994),
   §1.
-* TauCetiRoadmap, AdicEtaleGeometry, A1.5, *etale-composition*.
 -/
 
 public section
@@ -122,6 +122,22 @@ abbrev repoint (c : PointedChart hS ε) {K : Type u} [Field K] [TopologicalSpace
   range_subset := c.range_subset
   isStablySheafyRing := c.isStablySheafyRing
 
+section repoint
+
+variable (c : PointedChart hS ε) {K : Type u} [Field K] [TopologicalSpace K]
+  [IsTopologicalDivisionRing K] [IsHuberRing K] {W : Pair K} (η : c.pair.Hom W)
+
+@[simp]
+theorem repoint_pair : (c.repoint η).pair = c.pair := rfl
+
+@[simp]
+theorem repoint_hom : (c.repoint η).hom = c.hom := rfl
+
+@[simp]
+theorem repoint_point : (c.repoint η).point = η := rfl
+
+end repoint
+
 /-- An affinoid neighbourhood of the point of an affinoid neighbourhood of `ε` is an affinoid
 neighbourhood of `ε`. -/
 abbrev trans (c : PointedChart hS ε) (d : PointedChart c.isSheafy c.point) : PointedChart hS ε where
@@ -141,6 +157,21 @@ abbrev trans (c : PointedChart hS ε) (d : PointedChart c.isSheafy c.point) : Po
     simpa only [Pair.Hom.comp_assoc] using c.range_subset (η.comp d.hom)
   isStablySheafyRing h := d.isStablySheafyRing (c.isStablySheafyRing h)
 
+section trans
+
+variable (c : PointedChart hS ε) (d : PointedChart c.isSheafy c.point)
+
+@[simp]
+theorem trans_pair : (c.trans d).pair = d.pair := rfl
+
+@[simp]
+theorem trans_hom : (c.trans d).hom = d.hom.comp c.hom := rfl
+
+@[simp]
+theorem trans_point : (c.trans d).point = d.point := rfl
+
+end trans
+
 /-- If the image of `A` generates a dense subfield of `L`, then so does the coordinate ring of an
 affinoid neighbourhood. -/
 theorem dense_point (c : PointedChart hS ε)
@@ -151,7 +182,7 @@ theorem dense_point (c : PointedChart hS ε)
     exact ⟨_, c.point_hom a⟩
 
 /-- The coordinate ring of an affinoid neighbourhood over a Tate ring is a Tate ring. -/
-theorem isTateRing {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
+instance isTateRing {A : Type u} [CommRing A] [UniformSpace A] [IsUniformAddGroup A]
     [IsTopologicalRing A] [IsTateRing A] {S : Pair A} {hS : IsSheafyForEveryPresentation S.plus}
     {ε : S.Hom V} (c : PointedChart hS ε) : IsTateRing c.Ring :=
   .of_continuous c.hom.continuous_toRingHom
@@ -240,7 +271,7 @@ theorem exists_range_subset (hS : IsSheafyForEveryPresentation S.plus) (ε : S.H
     ((hz w).map ε.continuous_spaComap).mem_open (spaBasicOpen S.plus F s).isOpen hx
   exact ⟨c, hc.trans_subset hFO⟩
 
-/-- Affinoid neighbourhoods exist. -/
+/-- If every point of `Spa(L, L⁺)` specializes to `z`, then affinoid neighbourhoods of `ε` exist. -/
 theorem nonempty (hS : IsSheafyForEveryPresentation S.plus) (ε : S.Hom V)
     {z : spa V.plus} (hz : ∀ w, w ⤳ z) : Nonempty (PointedChart hS ε) :=
   let ⟨c, _⟩ := exists_range_subset hS ε hz (O := ⊤) trivial
@@ -313,7 +344,9 @@ theorem exists_isUnit_and_mul_eq (hS : IsSheafyForEveryPresentation S.plus)
   exact ⟨c, hsc, _, Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hsc hc'
     (t := t) (by simp [F]), by simp [mul_assoc]⟩
 
-/-- **Realising finitely many fractions.** -/
+/-- **Realising finitely many fractions.** Over a Tate ring, let `sᵢ` and `tᵢ` be finitely many
+elements with `ε(sᵢ) ≠ 0` and `ε(tᵢ) / ε(sᵢ) ∈ L⁺`. On some affinoid neighbourhood of `ε`, every
+`sᵢ` is invertible and every `tᵢ / sᵢ` lies in the ring of integral elements. -/
 theorem exists_forall_isUnit_and_mul_eq {ι : Type*} [Finite ι]
     (hS : IsSheafyForEveryPresentation S.plus) (ε : S.Hom V) {s t : ι → A}
     (hs : ∀ i, ε.toRingHom (s i) ≠ 0) (ht : ∀ i, ε.toRingHom (t i) / ε.toRingHom (s i) ∈ V.plus) :
@@ -331,7 +364,6 @@ theorem exists_forall_isUnit_and_mul_eq {ι : Type*} [Finite ι]
     exact ⟨c, by simp⟩
   | insert i I _ ih =>
     obtain ⟨c, hc⟩ := ih
-    have := c.isTateRing
     obtain ⟨d, hd, r, hr, hrd⟩ := exists_isUnit_and_mul_eq c.isSheafy c.point
       (s := c.hom.toRingHom (s i)) (t := c.hom.toRingHom (t i)) (by simpa using hs i)
       (by simpa using ht i)

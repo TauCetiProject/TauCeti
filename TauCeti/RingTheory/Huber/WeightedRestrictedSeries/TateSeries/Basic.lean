@@ -51,6 +51,8 @@ Huber pair `S.weighted isWeightFamily_one_weight`, whose plus ring equals
   polynomials.
 * `TauCeti.Huber.tateSeries.jacobian_algebraMap_mul_X_sub_algebraMap`: the Jacobian of the system
   `aᵢ Tᵢ - bᵢ` is the product of the `aᵢ`.
+* `TauCeti.Huber.tateSeries.jacobian_smul`: rescaling the equations rescales the Jacobian
+  determinant.
 * `TauCeti.Huber.mem_tateSeriesPlus_iff`: `f ∈ tateSeriesPlus N A Aplus` iff every coefficient of
   `f` lies in `Aplus`.
 * `TauCeti.Huber.tateSeries.pderiv_mem_tateSeriesPlus` and
@@ -289,6 +291,16 @@ noncomputable def tateSeries.jacobian (F : Fin N → tateSeries N A) : tateSerie
 theorem tateSeries.jacobian_def (F : Fin N → tateSeries N A) :
     tateSeries.jacobian F = (tateSeries.jacobianMatrix F).det :=
   (rfl)
+
+/-- Rescaling the equations rescales the Jacobian determinant by the product of the factors. -/
+theorem tateSeries.jacobian_smul (a : Fin N → A) (F : Fin N → tateSeries N A) :
+    tateSeries.jacobian (fun i ↦ a i • F i) = (∏ i, a i) • tateSeries.jacobian F := by
+  rw [tateSeries.jacobian_def, tateSeries.jacobian_def, Algebra.smul_def, map_prod,
+    ← Matrix.det_mul_column]
+  congr 1
+  ext1 i j
+  rw [tateSeries.jacobianMatrix_apply, map_smul, Matrix.of_apply, tateSeries.jacobianMatrix_apply,
+    Algebra.smul_def]
 
 /-- The formal Jacobian determinant depends continuously on the equations. -/
 theorem tateSeries.continuous_jacobian :

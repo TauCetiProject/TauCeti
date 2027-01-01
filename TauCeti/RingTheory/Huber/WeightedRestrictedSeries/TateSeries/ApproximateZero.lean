@@ -29,15 +29,11 @@ at which the Jacobian determinant divides a power of a pseudouniformiser, and at
 * `TauCeti.Huber.exists_weightedEval_tateSeries_eq_zero`: existence of a zero near an approximate
   zero.
 * `TauCeti.Huber.eq_of_weightedEval_tateSeries_eq_zero`: its uniqueness.
-* `TauCeti.Huber.map_weightedEval_tateSeries_comp`, `weightedEval_smul_tateSeries` and
-  `tateSeries.jacobian_smul`: evaluation commutes with continuous homomorphisms and with
-  multiplication by constants, and rescaling the equations rescales the Jacobian determinant.
 
 ## References
 
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of Mathematics
   E30, Vieweg (1996), §1.7.
-* TauCetiRoadmap, AdicEtaleGeometry, A1.5, *etale-composition*.
 -/
 
 public section
@@ -110,39 +106,6 @@ theorem continuousAt_weightedEval_tateSeries {g : tateSeries N A}
   rw [Set.mem_preimage, ← sub_add_cancel (weightedEval φ t _) (weightedEval φ x _), add_comm, ← h]
   exact this
 
-omit [IsTateRing A] [T2Space C] in
-/-- Continuous ring homomorphisms commute with the evaluation of restricted series at tuples of
-power-bounded elements, along any continuous homomorphism on coefficients. -/
-theorem map_weightedEval_tateSeries_comp [IsHuberRing A]
-    {C' : Type*} [CommRing C'] [TopologicalSpace C'] [NonarchimedeanRing C'] [T2Space C']
-    {ψ : C →+* C'} (hφ : Continuous φ) (hψ : Continuous ψ) {x : Fin N → C}
-    (hx : ∀ i, IsPowerBounded (x i)) (g : tateSeries N A) :
-    ψ (weightedEval φ x (g : MvPowerSeries (Fin N) A)) =
-      weightedEval (ψ.comp φ) (fun i ↦ ψ (x i)) (g : MvPowerSeries (Fin N) A) := by
-  simpa only [tateSeries.coe_mapRingHom, weightedEval_map, RingHomCompTriple.comp_eq,
-    RingHom.id_comp] using map_weightedEval_tateSeries hψ hx (tateSeries.mapRingHom hφ g)
-
-omit [IsTateRing A] in
-/-- Evaluation of restricted series is linear over the coefficient ring. -/
-theorem weightedEval_smul_tateSeries [IsHuberRing A] (hφ : Continuous φ) {x : Fin N → C}
-    (hx : ∀ i, IsPowerBounded (x i)) (a : A) (g : tateSeries N A) :
-    weightedEval φ x (↑(a • g) : MvPowerSeries (Fin N) A) =
-      φ a * weightedEval φ x (g : MvPowerSeries (Fin N) A) := by
-  have hb := (isWeightBounded_one_weight_iff_forall_isPowerBounded φ x).mpr hx
-  rw [← coe_weightedEvalHom isWeightFamily_one_weight hφ.continuousAt hb, Algebra.smul_def,
-    map_mul, coe_weightedEvalHom, coe_weightedEvalHom, tateSeries.coe_algebraMap, weightedEval_C]
-
-omit [IsTateRing A] in
-/-- Rescaling the equations rescales the Jacobian determinant by the product of the factors. -/
-theorem tateSeries.jacobian_smul [IsHuberRing A] (a : Fin N → A) (F : Fin N → tateSeries N A) :
-    tateSeries.jacobian (fun i ↦ a i • F i) = (∏ i, a i) • tateSeries.jacobian F := by
-  rw [tateSeries.jacobian_def, tateSeries.jacobian_def, Algebra.smul_def, map_prod,
-    ← Matrix.det_mul_column]
-  congr 1
-  ext1 i j
-  rw [tateSeries.jacobianMatrix_apply, map_smul, Matrix.of_apply, tateSeries.jacobianMatrix_apply,
-    Algebra.smul_def]
-
 variable {P} {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {G : Fin N → tateSeries N A}
   (hG : ∀ i, G i ∈ tateSeriesPlus N A P.ringOfDefinition)
 
@@ -174,7 +137,10 @@ private theorem adjugate_mul_jacobian {Q : PairOfDefinition C}
     RingHomCompTriple.comp_eq]
 
 include hφ hϖ hG in
-/-- **Newton's method at an approximate zero.** -/
+/-- **Newton's method at an approximate zero.** Let `t` be a tuple of power-bounded elements and
+suppose that `d * J(t) = ϖ ^ k` for the Jacobian determinant `J` of `G` and a power-bounded `d`, and
+that `Gᵢ(t) = ϖ ^ e * rᵢ` with `rᵢ` power-bounded and `2 * k + 1 ≤ e`. Then the system `G` has a
+zero `t + ϖ ^ (e - k) * s` with `s` a tuple of power-bounded elements. -/
 theorem exists_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, IsPowerBounded (t i))
     {d : C} (hd : IsPowerBounded d) {k e : ℕ} (hke : 2 * k + 1 ≤ e)
     (hJ : d * weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) = φ ϖ ^ k)
@@ -209,7 +175,10 @@ theorem exists_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, Is
     this
 
 include hφ hϖ hG in
-/-- **Local uniqueness of zeros near a point with invertible Jacobian.** -/
+/-- **Local uniqueness of zeros near a point with invertible Jacobian.** Let `t` be a tuple of
+power-bounded elements with `d * J(t) = ϖ ^ k` for the Jacobian determinant `J` of `G` and a
+power-bounded `d`. Then the system `G` has at most one zero of the form `t + ϖ ^ (k + 1) * r` with
+`r` a tuple of power-bounded elements. -/
 theorem eq_of_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, IsPowerBounded (t i))
     {d : C} (hd : IsPowerBounded d) {k : ℕ}
     (hJ : d * weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) = φ ϖ ^ k)

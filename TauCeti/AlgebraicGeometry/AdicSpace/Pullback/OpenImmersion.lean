@@ -43,6 +43,8 @@ base-change arguments to open affinoid charts.
   `TauCeti.AdicSpace.range_fst_of_isPullback`,
   `TauCeti.AdicSpace.range_pullback_snd_of_isOpenImmersion_left` and
   `TauCeti.AdicSpace.range_pullback_fst_of_isOpenImmersion_right`.
+* `TauCeti.AdicSpace.isOpenImmersion_of_comp_of_mono`: a morphism whose composite with a
+  monomorphism is an open immersion is an open immersion.
 
 ## References
 
@@ -188,6 +190,17 @@ theorem isOpenImmersion_fst_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶
     [PreAdicSpace.IsOpenImmersion i.hom] (hs : IsPullback p q f i) :
     PreAdicSpace.IsOpenImmersion p.hom :=
   isOpenImmersion_snd_of_isPullback hs.flip
+
+/-- **Cancellation of a monomorphism**: if `f ≫ g` is an open immersion of adic spaces and `g` is a
+monomorphism, then `f` is an open immersion, being the base change of `f ≫ g` along `g`. This
+generalizes `isOpenImmersion_of_comp`, where `g` is an open immersion. -/
+theorem isOpenImmersion_of_comp_of_mono (f : X ⟶ Y) (g : Y ⟶ S) [Mono g]
+    [PreAdicSpace.IsOpenImmersion (f ≫ g).hom] : PreAdicSpace.IsOpenImmersion f.hom := by
+  refine isOpenImmersion_fst_of_isPullback (q := 𝟙 X) (f := g) (i := f ≫ g)
+    ⟨⟨(Category.id_comp _).symm⟩, ⟨PullbackCone.IsLimit.mk _ (fun s ↦ s.snd)
+      (fun s ↦ ?_) (fun s ↦ Category.comp_id _) fun s m _ hm ↦ ?_⟩⟩
+  · rw [← cancel_mono g, Category.assoc, s.condition]
+  · rw [← hm, Category.comp_id]
 
 /-- Open immersions in `AdicSpace` are stable under pullback on the left. -/
 instance isOpenImmersion_pullback_snd_of_left (i : X ⟶ S) [PreAdicSpace.IsOpenImmersion i.hom]

@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.SeparableDegree
-public import Mathlib.RingTheory.RingHom.Etale
+public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.Topology.Algebra.Field
 public import TauCeti.RingTheory.Huber.Basic
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.RingTheory.Henselian.Newton
 import TauCeti.RingTheory.Huber.Henselian.Basic
 import TauCeti.RingTheory.Huber.RingOfDefinition
+import TauCeti.RingTheory.Huber.Subring
 import TauCeti.RingTheory.Huber.UnitGroup
 
 /-!
@@ -36,18 +36,20 @@ with Newton's method over a ring of definition.
 
 ## Main definitions and results
 
-* `TauCeti.Huber.PairOfDefinition.exists_isRoot_add_mul_of_eval_eq_mul`: Newton's lemma for a
-  polynomial over a ring of definition of a complete Huber ring.
+* `TauCeti.Huber.PairOfDefinition.eventually_mem_subfield_of_isRoot`: Krasner's lemma: closed
+  subfields containing a point close to a simple root of a polynomial over them contain the root.
+* `TauCeti.Huber.PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent`: local uniqueness of
+  simple roots.
+* `TauCeti.Huber.PairOfDefinition.exists_aeval_eq_zero_mem_nhds`: continuity of simple roots.
 * `Subfield.HasDenseSeparableGenerator`: the condition above.
 * `Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure`: it passes to dense subfields.
-* `Subfield.HasDenseSeparableGenerator.of_finite_etale`: it passes to the image of `A`, for
-  `A → B` finite étale.
+* `Subfield.HasDenseSeparableGenerator.of_finite_formallyUnramified`: it passes to the image of `A`,
+  for `A → B` finite and formally unramified, in particular for `A → B` finite étale.
 
 ## References
 
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   §8.2, Lemma 8.2.17.
-* TauCetiRoadmap, AdicEtaleGeometry, A1.5, *etale-composition*.
 -/
 
 public section
@@ -56,40 +58,6 @@ open Polynomial Topology Filter Pointwise
 open scoped TensorProduct
 
 namespace TauCeti.Huber
-
-section Newton
-
-variable {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [CompleteSpace A] [T2Space A]
-
-omit [IsTopologicalRing A] in
-/-- **Newton's lemma over a ring of definition.** Let `f` be a polynomial over a complete Hausdorff
-Huber ring with coefficients in a ring of definition `A₀`, let `y ∈ A₀`, and suppose
-`f(y) = f'(y) ^ 2 * c` with `c ∈ A₀` topologically nilpotent. Then `f` has a root
-`y + f'(y) * c * s` with `s ∈ A₀`. -/
-theorem PairOfDefinition.exists_isRoot_add_mul_of_eval_eq_mul (P : PairOfDefinition A) {f : A[X]}
-    (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {y c : A} (hy : y ∈ P.ringOfDefinition)
-    (hc : c ∈ P.ringOfDefinition) (hcn : IsTopologicallyNilpotent c)
-    (h : f.eval y = f.derivative.eval y ^ 2 * c) :
-    ∃ s ∈ P.ringOfDefinition, f.IsRoot (y + f.derivative.eval y * c * s) := by
-  obtain ⟨g, rfl⟩ : ∃ g : P.ringOfDefinition[X], g.map P.ringOfDefinition.subtype = f :=
-    (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hf i)
-  have : HenselianRing P.ringOfDefinition (Ideal.span {⟨c, hc⟩}) := P.henselianRing fun x hx ↦ by
-    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hx
-    exact (P.isBounded_ringOfDefinition.isPowerBounded_of_mem
-      a.property).isTopologicallyNilpotent_mul hcn
-  have key (z : P.ringOfDefinition) (p : P.ringOfDefinition[X]) :
-      (p.map P.ringOfDefinition.subtype).eval (z : A) = (p.eval z : P.ringOfDefinition) :=
-    eval_map_apply P.ringOfDefinition.subtype z
-  obtain ⟨s, -, hs⟩ := HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul (f := g)
-    (J := Ideal.span {⟨c, hc⟩}) (a := ⟨y, hy⟩) (c := ⟨c, hc⟩) (Ideal.mem_span_singleton_self _)
-    (Subtype.ext (by simpa [derivative_map, ← key] using h))
-  refine ⟨s, s.property, ?_⟩
-  have := congrArg Subtype.val hs
-  rw [← key] at this
-  simpa [derivative_map, ← key] using this
-
-end Newton
 
 section Field
 
@@ -121,8 +89,10 @@ private theorem PairOfDefinition.derivative_eval_add_ne_zero [IsHuberRing L]
   field_simp
   ring
 
-/-- **Local uniqueness of simple roots.** -/
-private theorem PairOfDefinition.eq_of_isRoot [IsHuberRing L]
+/-- **Local uniqueness of simple roots.** Let `f` be a polynomial with coefficients in a ring of
+definition `A₀`, and let `y, z ∈ A₀` be roots of `f`, the root `y` being simple. If
+`(z - y) / f'(y)` is topologically nilpotent, then `z = y`. -/
+theorem PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent [IsHuberRing L]
     (P : PairOfDefinition L) {f : L[X]} (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {y z : L}
     (hy : y ∈ P.ringOfDefinition) (hz : z ∈ P.ringOfDefinition) (hfy : f.IsRoot y)
     (hfz : f.IsRoot z) (hd : f.derivative.eval y ≠ 0)
@@ -159,28 +129,6 @@ private theorem tendsto_div_sq {ι : Type*} {l : Filter ι} {u v : ι → L} {d 
     simpa [Pi.div_def] using hu.div (hv.pow 2) (pow_ne_zero 2 hd)
   exact ⟨h, by simpa using hv.mul h⟩
 
-omit [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L] [T2Space L]
-  [IsTateRing L] in
-/-- A subfield of `L` which contains a pseudouniformiser of `L` is a Tate ring, with the trace of a
-ring of definition of `L` as a ring of definition. -/
-private theorem PairOfDefinition.exists_subfield (P : PairOfDefinition L) {ϖ : L}
-    (hϖ : IsPseudoUniformizer ϖ) {M : Subfield L} [IsTopologicalRing M] (hϖM : ϖ ∈ M) :
-    IsTateRing M ∧ ∃ Q : PairOfDefinition M,
-      ∀ x : M, x ∈ Q.ringOfDefinition ↔ (x : L) ∈ P.ringOfDefinition := by
-  let B : Subring M := P.ringOfDefinition.comap M.subtype
-  have hBo : IsOpen (B : Set M) := P.isOpen_ringOfDefinition.preimage continuous_subtypeVal
-  have hBb : IsBounded (B : Set M) :=
-    IsBounded.of_image_of_isInducing (f := M.subtype) .subtypeVal
-      (P.isBounded_ringOfDefinition.subset (Set.image_preimage_subset _ _))
-  have hn : IsTopologicallyNilpotent (⟨ϖ, hϖM⟩ : M) := by
-    rw [IsTopologicallyNilpotent, Topology.IsInducing.subtypeVal.tendsto_nhds_iff]
-    simpa [IsTopologicallyNilpotent, Function.comp_def] using hϖ.isTopologicallyNilpotent
-  have : IsTateRing M := IsTateRing.of_isOpen_isBounded B hBo hBb (ϖ := ⟨ϖ, hϖM⟩)
-    (isPseudoUniformizer_iff.mpr ⟨isUnit_iff_ne_zero.mpr fun h ↦
-      hϖ.isUnit.ne_zero (congrArg Subtype.val h), hn⟩)
-  obtain ⟨Q, hQ⟩ := exists_pairOfDefinition_ringOfDefinition_eq B hBo hBb
-  exact ⟨this, Q, fun x ↦ by rw [hQ, Subring.mem_comap, Subfield.subtype_apply]⟩
-
 /-- **Newton's method in a closed subfield.** Let `θ` be a simple root of a polynomial `f`, and let
 `y` be so close to `θ` that Newton's method starting at `y` converges to `θ`. A closed subfield
 which contains a pseudouniformiser, the coefficients of `f`, and `y`, contains `θ`. -/
@@ -199,7 +147,13 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
   have : CompleteSpace M := hM.completeSpace_coe
   have : IsTopologicalRing M := inferInstanceAs (IsTopologicalRing M.toSubring)
   have : IsUniformAddGroup M := inferInstanceAs (IsUniformAddGroup M.toSubring.toAddSubgroup)
-  obtain ⟨_, Q, hQ⟩ := P.exists_subfield hϖ hϖM
+  obtain ⟨Q, hQ'⟩ : ∃ Q : PairOfDefinition M,
+      Q.ringOfDefinition = P.ringOfDefinition.comap M.toSubring.subtype :=
+    M.toSubring.exists_pairOfDefinition_ringOfDefinition_eq_comap hϖ.isUnit.unit hϖ hϖM
+      (by simpa using M.inv_mem hϖM) P
+  have hQ (x : M) : x ∈ Q.ringOfDefinition ↔ (x : L) ∈ P.ringOfDefinition := by
+    rw [hQ', Subring.mem_comap]
+    exact Iff.rfl
   obtain ⟨g, rfl⟩ : ∃ g : M[X], g.map M.subtype = f :=
     (mem_lifts _).mp ((lifts_iff_coeff_lifts _).mpr fun i ↦ by simpa using hfM i)
   have key (z : M) (p : M[X]) : (p.map M.subtype).eval (z : L) = (p.eval z : M) :=
@@ -223,7 +177,7 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
     refine (hQ _).mp (add_mem ((hQ _).mpr hy) (mul_mem ((hQ _).mpr ?_) hs))
     simpa using h₃
   have : (z : L) = θ := by
-    refine P.eq_of_isRoot hf hθ hz' hfθ ?_ hd ?_
+    refine P.eq_of_isRoot_of_isTopologicallyNilpotent hf hθ hz' hfθ ?_ hd ?_
     · rw [IsRoot, key, hroot.eq_zero, ZeroMemClass.coe_zero]
     · convert isTopologicallyNilpotent_add h₁ ((P.isBounded_ringOfDefinition.isPowerBounded_of_mem
         ((hQ _).mp hs)).isTopologicallyNilpotent_mul h₂) using 1
@@ -233,9 +187,10 @@ private theorem PairOfDefinition.mem_subfield_of_isRoot (P : PairOfDefinition L)
   exact this ▸ z.property
 
 /-- **Krasner's lemma for a closed subfield.** Let `θ` be a simple root of a polynomial `f` over a
-complete Tate field `L`. Every `y` close enough to `θ` has this property: a closed subfield of `L`
-which contains a pseudouniformiser of `L`, the coefficients of `f`, and `y`, contains `θ`. -/
-private theorem PairOfDefinition.eventually_mem_subfield (P : PairOfDefinition L) {f : L[X]}
+complete Tate field `L`, where `θ` and the coefficients of `f` lie in a ring of definition. Every
+`y` close enough to `θ` has this property: a closed subfield of `L` which contains a given
+pseudouniformiser of `L`, the coefficients of `f`, and `y`, contains `θ`. -/
+theorem PairOfDefinition.eventually_mem_subfield_of_isRoot (P : PairOfDefinition L) {f : L[X]}
     (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
     (hfθ : f.IsRoot θ) (hd : f.derivative.eval θ ≠ 0) {ϖ : L} (hϖ : IsPseudoUniformizer ϖ) :
     ∀ᶠ y in 𝓝 θ, ∀ M : Subfield L, IsClosed (M : Set L) → ϖ ∈ M → (∀ i, f.coeff i ∈ M) → y ∈ M →
@@ -258,9 +213,10 @@ private theorem PairOfDefinition.eventually_mem_subfield (P : PairOfDefinition L
   exact P.mem_subfield_of_isRoot hf hθ hfθ hd hϖ hy hdy hcn hcP h₁ h₂ h₃ hM hϖM hfM hyM
 
 /-- **Continuity of a simple root.** Let `θ` be a simple root of a polynomial `f` over a complete
-Tate field `L` whose coefficients lie in the closure of a subfield `k`. Arbitrarily close to `θ`
-there is a simple root of a polynomial with coefficients in `k`. -/
-private theorem PairOfDefinition.exists_isRoot_mem_nhds (P : PairOfDefinition L) {f : L[X]}
+Tate field `L`, where `θ` and the coefficients of `f` lie in a ring of definition, and suppose that
+the coefficients of `f` lie in the closure of a subfield `k`. Arbitrarily close to `θ` there is a
+simple root of a polynomial with coefficients in `k`. -/
+theorem PairOfDefinition.exists_aeval_eq_zero_mem_nhds (P : PairOfDefinition L) {f : L[X]}
     (hf : ∀ i, f.coeff i ∈ P.ringOfDefinition) {θ : L} (hθ : θ ∈ P.ringOfDefinition)
     (hfθ : f.IsRoot θ) (hd : f.derivative.eval θ ≠ 0) {k : Subfield L}
     (hk : ∀ i, f.coeff i ∈ k.topologicalClosure) {W : Set L} (hW : W ∈ 𝓝 θ) :
@@ -305,7 +261,8 @@ private theorem PairOfDefinition.exists_isRoot_mem_nhds (P : PairOfDefinition L)
   rw [hG'] at hroot
   let g₀ : k[X] := ∑ i : Fin n, C ⟨q i, hqk i trivial⟩ * X ^ (i : ℕ)
   have hg₀ : g₀.map (algebraMap k L) = g := by
-    simp [g₀, g, Polynomial.map_sum]; rfl
+    simp only [g₀, g, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow, map_X,
+      Algebra.algebraMap_ofSubsemiring_apply]
   refine ⟨g₀, _, hVW (Set.mul_mem_mul hqV hs), ?_, ?_⟩
   · rw [← eval_map_algebraMap, hg₀]; exact hroot
   · rw [← eval_map_algebraMap, ← derivative_map, hg₀]
@@ -391,8 +348,7 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure {k k
   set f : L[X] := C (ϖ ^ m) * (minpoly k' η).map (algebraMap k' L)
   have hfc (i : ℕ) : f.coeff i = ((minpoly k' η).coeff i : L) * ϖ ^ m := by
     simp only [f]
-    rw [coeff_C_mul, coeff_map, mul_comm]
-    rfl
+    rw [coeff_C_mul, coeff_map, mul_comm, Algebra.algebraMap_ofSubsemiring_apply]
   have hfP (i : ℕ) : f.coeff i ∈ P₀.ringOfDefinition := by
     rw [hfc]
     by_cases hi : i ∈ (minpoly k' η).support
@@ -403,8 +359,8 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure {k k
   have hfd : f.derivative.eval η ≠ 0 := by
     have := hη.aeval_derivative_ne_zero (minpoly.aeval k' η)
     simpa [f, derivative_map, eval_map_algebraMap, hϖ.isUnit.ne_zero] using this
-  obtain ⟨g, y, hy, hgy, hgd⟩ := P₀.exists_isRoot_mem_nhds hfP hn hfη hfd (fun i ↦ hk (hfk i))
-    (P₀.eventually_mem_subfield hfP hn hfη hfd hϖ)
+  obtain ⟨g, y, hy, hgy, hgd⟩ := P₀.exists_aeval_eq_zero_mem_nhds hfP hn hfη hfd
+    (fun i ↦ hk (hfk i)) (P₀.eventually_mem_subfield_of_isRoot hfP hn hfη hfd hϖ)
   have hg0 : g ≠ 0 := by rintro rfl; simp at hgd
   have hyint : IsIntegral k y := (show IsAlgebraic k y from ⟨g, hg0, hgy⟩).isIntegral
   refine ⟨y, (separable_iff_derivative_ne_zero (minpoly.irreducible hyint)).mpr fun h0 ↦ hgd ?_,
@@ -416,17 +372,18 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure {k k
 
 omit [IsUniformAddGroup L] [IsTopologicalDivisionRing L] [CompleteSpace L] [T2Space L]
   [IsTateRing L] in
-/-- **Dense separable generators descend along finite étale ring homomorphisms.** Let `φ : A → B`
-be a finite étale ring homomorphism and `ε : B → L` a homomorphism to a topological field. If the
-subfield of `L` generated by the image of `B` has a dense separable generator, then so does the
-subfield generated by the image of `A`. -/
-theorem _root_.Subfield.HasDenseSeparableGenerator.of_finite_etale {A B : Type*} [CommRing A]
-    [CommRing B] {φ : A →+* B} (hφ : φ.Finite) (hφ' : φ.Etale) (ε : B →+* L)
+/-- **Dense separable generators descend along finite unramified ring homomorphisms.** Let
+`φ : A → B` be a finite and formally unramified ring homomorphism, for instance a finite étale one,
+and `ε : B → L` a homomorphism to a topological field. If the subfield of `L` generated by the image
+of `B` has a dense separable generator, then so does the subfield generated by the image of `A`. -/
+theorem _root_.Subfield.HasDenseSeparableGenerator.of_finite_formallyUnramified {A B : Type*}
+    [CommRing A] [CommRing B] {φ : A →+* B} (hφ : φ.Finite)
+    (hφ' : φ.FormallyUnramified) (ε : B →+* L)
     (h : (Subfield.closure (Set.range ε)).HasDenseSeparableGenerator) :
     (Subfield.closure (Set.range (ε.comp φ))).HasDenseSeparableGenerator := by
   let := φ.toAlgebra
   have : Module.Finite A B := hφ
-  have : Algebra.Etale A B := hφ'
+  have : Algebra.FormallyUnramified A B := hφ'
   set k := Subfield.closure (Set.range (ε.comp φ))
   let := (ε.comp φ).toAlgebra
   let := ((ε.comp φ).codRestrict k fun a ↦ Subfield.subset_closure ⟨a, rfl⟩).toAlgebra

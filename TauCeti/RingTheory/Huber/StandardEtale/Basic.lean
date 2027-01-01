@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Pair.Polydisc
 import Mathlib.Topology.Algebra.Group.Neighborhood
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.FirstCountable
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.GaussValuation
+import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.TateSeries.Eval
 import TauCeti.Topology.Algebra.IsUniformGroup.Quotient
 
 /-!
@@ -48,6 +49,9 @@ of `C⁺`, and `k` feeds into `TauCeti.Huber.existsUnique_weightedEval_tateSerie
   `weightedEval_F_of_hom`, `ringHom_ext_of_continuous`, and `lift_unique`: coordinate-evaluation
   description and uniqueness of Huber-pair and continuous base-algebra homomorphisms out of a
   presented Huber ring from their values on the coordinates `P.π (tateSeries.X P.N A i)`.
+* `TauCeti.Huber.StandardEtalePresentation.isUnit_π_jacobian_smul` and
+  `weightedEval_smul_F_of_hom`: the Jacobian criterion and the equations after rescaling the
+  equations by powers of the pseudouniformiser.
 
 ## References
 
@@ -139,6 +143,14 @@ theorem isUnit_π_jacobian (P : StandardEtalePresentation Aplus ϖ Cplus) :
     IsUnit (P.π P.jacobian) := by
   obtain ⟨u, hu, -⟩ := P.exists_unit_π_jacobian
   exact hu ▸ u.isUnit
+
+/-- After rescaling the equations of a standard étale presentation by powers of the
+pseudouniformiser, the image in `C` of the Jacobian determinant is still a unit. -/
+theorem isUnit_π_jacobian_smul (P : StandardEtalePresentation Aplus ϖ Cplus) (m : Fin P.N → ℕ) :
+    IsUnit (P.π (tateSeries.jacobian fun i ↦ ϖ ^ m i • P.F i)) := by
+  rw [tateSeries.jacobian_smul, map_smul, Algebra.smul_def, ← P.jacobian_def]
+  exact ((IsUnit.prod_univ_iff.mpr fun i ↦ P.isPseudoUniformizer.isUnit.pow (m i)).map _).mul
+    P.isUnit_π_jacobian
 
 /-- Each defining series `P.F i` vanishes in `C` under `P.π`. -/
 @[simp]
@@ -385,6 +397,17 @@ theorem weightedEval_F_of_hom (P : StandardEtalePresentation Aplus ϖ Cplus)
       (fun j ↦ h.toRingHom (P.π (tateSeries.X P.N A j)))
       (P.F i : MvPowerSeries (Fin P.N) A) = 0 := by
   rw [← P.toRingHom_π h (P.F i), P.π_F i, map_zero]
+
+/-- The coordinate images under a Huber-pair morphism out of a standard étale presentation also
+solve the equations rescaled by powers of the pseudouniformiser. -/
+theorem weightedEval_smul_F_of_hom (P : StandardEtalePresentation Aplus ϖ Cplus)
+    (m : Fin P.N → ℕ) (h : Pair.Hom Cplus Uplus) (i : Fin P.N) :
+    weightedEval (h.comp P.toBasePairHom).toRingHom
+      (fun j ↦ h.toRingHom (P.π (tateSeries.X P.N A j)))
+      (↑(ϖ ^ m i • P.F i) : MvPowerSeries (Fin P.N) A) = 0 := by
+  rw [weightedEval_smul_tateSeries (h.comp P.toBasePairHom).continuous_toRingHom fun j ↦
+    Uplus.isRingOfIntegralElements.isPowerBounded_of_mem (P.toRingHom_π_X_mem_plus h j),
+    P.weightedEval_F_of_hom h i, mul_zero]
 
 /-- **Universal coordinate lift for a standard étale presentation:** given a base morphism
 `z : Pair.Hom Aplus Uplus` into a complete Hausdorff Huber pair and a tuple `u : Fin P.N → U`
