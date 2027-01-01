@@ -131,6 +131,19 @@ end Map
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [CompleteSpace V] (φ : ContDiffBump (0 : E))
 
+omit [FiniteDimensional ℝ V] in
+/-- The distribution of a function in `L^q(E; V)`, read with values in `V_ℂ`, is real. -/
+private theorem conjPostcompCLM_compLp_complexificationOfRealₗᵢ (f : Lp V q (volume : Measure E)) :
+    conjPostcompCLM (complexificationConj V)
+        ((complexificationOfRealₗᵢ V).toContinuousLinearMap.compLp f :
+          𝓢'(E, WithLp 2 (Complexification V))) =
+      ((complexificationOfRealₗᵢ V).toContinuousLinearMap.compLp f :
+        𝓢'(E, WithLp 2 (Complexification V))) := by
+  rw [conjPostcompCLM_toTemperedDistribution_eq_self_iff]
+  filter_upwards [(complexificationOfRealₗᵢ V).toContinuousLinearMap.coeFn_compLp f] with x hx
+  rw [hx, LinearIsometry.coe_toContinuousLinearMap, complexificationOfRealₗᵢ_apply,
+    complexificationConj_toLp_ofReal]
+
 /-- **The energy space `\dot H^1(E; V)` in the real homogeneous Sobolev space**: the bounded map
 that sends `u ∈ L^q(E; V)` with `∇u ∈ L²` to itself, as a real element of `\dot W^{1,2}(E; V_ℂ)`. -/
 def toRealSubmodule (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
@@ -139,11 +152,7 @@ def toRealSubmodule (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0�
   (toHomogeneousSobolevSpace φ hq hexp
     (complexificationOfRealₗᵢ V).toContinuousLinearMap).codRestrict _ fun u ↦ by
       rw [HomogeneousSobolevSpace.mem_realSubmodule_iff_toDistr, toDistr_toHomogeneousSobolevSpace,
-        conjPostcompCLM_toTemperedDistribution_eq_self_iff]
-      filter_upwards [(complexificationOfRealₗᵢ V).toContinuousLinearMap.coeFn_compLp
-        (valueTopL volume V q 2 u)] with x hx
-      rw [hx, LinearIsometry.coe_toContinuousLinearMap, complexificationOfRealₗᵢ_apply,
-        complexificationConj_toLp_ofReal]
+        conjPostcompCLM_compLp_complexificationOfRealₗᵢ]
 
 /-- The distribution of `toRealSubmodule u` is the function `u ∈ L^q(E; V)`, with values in
 `V_ℂ`. -/
@@ -383,20 +392,31 @@ private theorem realSobolevDualL_apply_of_eq_laplacian (hq : q ≠ ∞)
     (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).1 hF.symm, inner_neg_left,
     Complex.neg_re, integral_hilbertSchmidtInner_weakFDerivTopL (φ := φ) hq hexp]
 
-private theorem realSobolevDualL_surjective (hq : q ≠ ∞)
-    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
-    Function.Surjective (realSobolevDualL V φ hq hexp) := by
-  intro Λ
+/-- **The weak Poisson equation.** Every functional on `\dot H^1(E; V)` is the functional of `Δ u`
+for some `u ∈ \dot H^1(E; V)`. -/
+private theorem exists_toDistr_eq_laplacian_and_realSobolevDualL_eq (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
+    (Λ : StrongDual ℝ (VectorD1p (volume : Measure E) ⊤ V q 2)) :
+    ∃ (u : VectorD1p (volume : Measure E) ⊤ V q 2)
+      (F : HomogeneousSobolevSpace.realSubmodule V φ (-1) 2),
+      F.val.toDistr = Δ (toRealSubmodule φ hq hexp u).val.toDistr ∧
+        realSobolevDualL V φ hq hexp F = Λ := by
   have hd := two_lt_of_inv_add_inv_eq_inv_two hq hexp
   have : Fact (1 ≤ (finrank ℝ E : ℝ≥0∞)) := ⟨by exact_mod_cast (one_lt_two.trans hd).le⟩
   have : ENNReal.HolderTriple (finrank ℝ E : ℝ≥0∞) q 2 := ⟨(add_comm _ _).trans hexp⟩
-  -- Solve the weak Poisson equation `Δ u = Λ`, a covariant Laplace equation without potential.
+  -- This is a covariant Laplace equation without potential.
   obtain ⟨u, hu⟩ := covariantLaplacian_surjective (E := E) (μ := volume) (U := ℝ) (V := V)
     (r := (finrank ℝ E : ℝ≥0∞)) (ρ := 0) (by simp) hq hexp 0 Λ
   obtain ⟨F, hF⟩ := exists_realSubmodule_toDistr_eq_laplacian (φ := φ) hq hexp u
-  refine ⟨F, ContinuousLinearMap.ext fun w ↦ ?_⟩
+  refine ⟨u, F, hF, ContinuousLinearMap.ext fun w ↦ ?_⟩
   rw [realSobolevDualL_apply_of_eq_laplacian hq hexp hF, ← hu, covariantLaplacian_apply_apply,
     covariantDerivL_zero]
+
+private theorem realSobolevDualL_surjective (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
+    Function.Surjective (realSobolevDualL V φ hq hexp) := fun Λ ↦
+  let ⟨_, F, _, hF⟩ := exists_toDistr_eq_laplacian_and_realSobolevDualL_eq hq hexp Λ
+  ⟨F, hF⟩
 
 variable (V φ) in
 /-- **The dual of the energy space.** The real elements of `\dot W^{-1,2}(E; V_ℂ)` are the dual of
@@ -472,19 +492,12 @@ private theorem toRealSubmodule_surjective (hq : q ≠ ∞)
     (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) :
     Function.Surjective (toRealSubmodule (V := V) φ hq hexp) := by
   intro G
-  have : Fact (1 ≤ (finrank ℝ E : ℝ≥0∞)) := ⟨by
-    exact_mod_cast (one_lt_two.trans (two_lt_of_inv_add_inv_eq_inv_two hq hexp)).le⟩
-  have : ENNReal.HolderTriple (finrank ℝ E : ℝ≥0∞) q 2 := ⟨(add_comm _ _).trans hexp⟩
   obtain ⟨F, hF⟩ := HomogeneousSobolevSpace.exists_realSubmodule_toDistr_eq_laplacian (t := -1)
     (by norm_num) (neg_one_lt_finrank_mul_inv_two hq hexp) G
-  obtain ⟨u, hu⟩ := covariantLaplacian_surjective (E := E) (μ := volume) (U := ℝ) (V := V)
-    (r := (finrank ℝ E : ℝ≥0∞)) (ρ := 0) (by simp) hq hexp 0 (realSobolevDualEquiv V φ hq hexp F)
-  obtain ⟨F', hF'⟩ := exists_realSubmodule_toDistr_eq_laplacian (φ := φ) hq hexp u
-  -- `Δ u` and `Δ G` define the same functional on `\dot H^1(E; V)`.
-  obtain rfl : F' = F := (realSobolevDualEquiv V φ hq hexp).injective <|
-    ContinuousLinearMap.ext fun w ↦ by
-      rw [realSobolevDualEquiv_apply_of_toDistr_eq_laplacian hq hexp hF', ← hu,
-        covariantLaplacian_apply_apply, covariantDerivL_zero]
+  -- Choose `u` so that `Δ u` and `Δ G` define the same functional on `\dot H^1(E; V)`.
+  obtain ⟨u, F', hF', h⟩ :=
+    exists_toDistr_eq_laplacian_and_realSobolevDualL_eq hq hexp (realSobolevDualL V φ hq hexp F)
+  obtain rfl := realSobolevDualL_injective hq hexp h
   refine ⟨u, Subtype.ext (HomogeneousSobolevSpace.rieszDeriv_injective (neg_injective ?_))⟩
   rw [← (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).1 hF'.symm,
     ← (HomogeneousSobolevSpace.laplacian_toDistr_eq_iff (by norm_num)).1 hF.symm]
@@ -508,6 +521,19 @@ theorem realSobolevEquiv_apply (hq : q ≠ ∞) (hexp : q⁻¹ + (finrank ℝ E 
     (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
     realSobolevEquiv V φ hq hexp u = toRealSubmodule φ hq hexp u := (rfl)
 
+@[simp]
+theorem realSobolevEquiv_symm_toRealSubmodule (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹) (u : VectorD1p (volume : Measure E) ⊤ V q 2) :
+    (realSobolevEquiv V φ hq hexp).symm (toRealSubmodule φ hq hexp u) = u :=
+  (realSobolevEquiv V φ hq hexp).symm_apply_apply u
+
+@[simp]
+theorem toRealSubmodule_realSobolevEquiv_symm (hq : q ≠ ∞)
+    (hexp : q⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = 2⁻¹)
+    (G : HomogeneousSobolevSpace.realSubmodule V φ 1 2) :
+    toRealSubmodule φ hq hexp ((realSobolevEquiv V φ hq hexp).symm G) = G :=
+  (realSobolevEquiv V φ hq hexp).apply_symm_apply G
+
 /-- Every real `G ∈ \dot W^{1,2}(E; V_ℂ)` is a function in `L^q(E; V)`, `1/q + 1/n = 1/2`: the value
 of the corresponding element of `\dot H^1(E; V)`. -/
 @[simp]
@@ -518,7 +544,7 @@ theorem toTemperedDistribution_compLpₗᵢ_valueTopL_realSobolevEquiv_symm (hq 
       (valueTopL volume V q 2 ((realSobolevEquiv V φ hq hexp).symm G)) :
         𝓢'(E, WithLp 2 (Complexification V))) = G.val.toDistr := by
   rw [← LinearIsometry.toContinuousLinearMap_compLp, ← toDistr_toRealSubmodule φ hq hexp,
-    ← realSobolevEquiv_apply, ContinuousLinearEquiv.apply_symm_apply]
+    toRealSubmodule_realSobolevEquiv_symm]
 
 /-! ### The energy space is the real space `\dot B^1_{2,2}` -/
 
@@ -568,8 +594,7 @@ theorem exists_norm_le_mul_norm_toHomogeneousBesovSpace {F : Type*} [NormedAddCo
     refine HomogeneousSobolevSpace.ext ?_
     rw [toDistr_toHomogeneousSobolevSpace, toDistr_toRealSubmodule]
   calc ‖u‖ = ‖e (toRealSubmodule φ hq hexp u)‖ := by
-        rw [← realSobolevEquiv_apply, ContinuousLinearEquiv.coe_coe,
-          ContinuousLinearEquiv.symm_apply_apply]
+        rw [ContinuousLinearEquiv.coe_coe, realSobolevEquiv_symm_toRealSubmodule]
     _ ≤ ‖e‖ * ‖R (P (toHomogeneousBesovSpace φ hq hexp T u))‖ := by
         rw [hP, hR]
         exact e.le_opNorm _
@@ -630,12 +655,9 @@ theorem mem_range_valueTopL_iff_memHomogeneousBesov (φ : ContDiffBump (0 : E)) 
     obtain ⟨u, hu⟩ := (mem_range_toHomogeneousBesovSpace_iff hq hexp
       (w := hf.toHomogeneousBesovSpace)).2 <| by
         rw [MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace]
-        refine ⟨?_, (conjPostcompCLM_toTemperedDistribution_eq_self_iff _ _).2 ?_⟩
-        · rw [← mem_vanishingAtLowFrequenciesLp, vanishingAtLowFrequenciesLp_eq_top φ hq]
-          exact Submodule.mem_top
-        · filter_upwards [ι.coeFn_compLp f] with x hx
-          rw [hx, LinearIsometry.coe_toContinuousLinearMap, complexificationOfRealₗᵢ_apply,
-            complexificationConj_toLp_ofReal]
+        refine ⟨?_, conjPostcompCLM_compLp_complexificationOfRealₗᵢ f⟩
+        rw [← mem_vanishingAtLowFrequenciesLp, vanishingAtLowFrequenciesLp_eq_top φ hq]
+        exact Submodule.mem_top
     have h := congrArg HomogeneousBesovSpace.toDistr hu
     rw [toDistr_toHomogeneousBesovSpace, MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace] at h
     exact ⟨u, ι.compLp_injective (complexificationOfRealₗᵢ V).injective <|
