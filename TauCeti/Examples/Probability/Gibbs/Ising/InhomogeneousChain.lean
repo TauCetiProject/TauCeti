@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
 public import TauCeti.Probability.Gibbs.Potential.FiniteRange
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import Mathlib.Order.Filter.AtTopBot.Interval
+import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -76,12 +77,6 @@ namespace TauCeti.Examples.InhomogeneousChain
 
 /-! ### The potential -/
 
-/-- The bond `{i, i + 1}` of the integer line determines `i`. -/
-private theorem bond_injective : Injective fun i : ℤ ↦ ({i, i + 1} : Finset ℤ) := by
-  intro i j h
-  have h' := Set.pair_eq_pair_iff.1 (by simpa using congrArg (SetLike.coe (B := ℤ)) h)
-  omega
-
 /-- The nearest-neighbour potential of the Ising chain on `ℤ` with couplings `J` and no field: the
 bond `{i, i + 1}` has energy `-J i σ_i σ_{i+1}`, and every other set has energy `0`. The sum over
 `i ∈ B` has at most one nonzero term. -/
@@ -105,7 +100,7 @@ theorem chainPotential_apply (J : ℤ → ℝ) (B : Finset ℤ) (ω : ℤ → Bo
 theorem chainPotential_pair (J : ℤ → ℝ) (i : ℤ) (ω : ℤ → Bool) :
     chainPotential J {i, i + 1} ω = -J i * (spin ω i * spin ω (i + 1)) := by
   rw [chainPotential_apply, Finset.sum_eq_single_of_mem i (by simp), ite_eq_left rfl]
-  exact fun j _ hj ↦ ite_eq_right fun h ↦ hj (bond_injective h).symm
+  exact fun j _ hj ↦ ite_eq_right fun h ↦ hj (Int.finset_pair_add_one_injective h).symm
 
 /-- A finite set that is not a bond has energy `0`. -/
 theorem chainPotential_eq_zero (J : ℤ → ℝ) {B : Finset ℤ} (hB : ∀ i, B ≠ {i, i + 1}) :
@@ -139,7 +134,7 @@ theorem hamiltonian_chainPotential (J : ℤ → ℝ) (Λ : Finset ℤ) (ω : ℤ
   rw [Potential.hamiltonian_def,
     tsum_subtype {B : Finset ℤ | ¬Disjoint B Λ} (fun B ↦ chainPotential J B ω),
     tsum_eq_sum (s := (Λ ∪ Λ.image (· - 1)).image fun i ↦ {i, i + 1}),
-    Finset.sum_image bond_injective.injOn]
+    Finset.sum_image Int.finset_pair_add_one_injective.injOn]
   · refine Finset.sum_congr rfl fun i hi ↦ ?_
     rw [indicator_of_mem (s := {B : Finset ℤ | ¬Disjoint B Λ}) ((hmem i).1 hi),
       chainPotential_pair]
@@ -189,8 +184,8 @@ private theorem hamiltonian_flipIoc (J : ℤ → ℝ) {Λ : Finset ℤ} {j i : �
   have hj' : j ∈ Λ ∪ Λ.image (· - 1) :=
     Finset.mem_union_right _ (Finset.mem_image.2 ⟨j + 1, hj, by ring⟩)
   rw [hamiltonian_chainPotential, hamiltonian_chainPotential,
-    Finset.sum_congr rfl fun m _ ↦ hterm m, Finset.sum_add_distrib, Finset.sum_add_distrib,
-    Finset.sum_ite_eq' _ i, Finset.sum_ite_eq' _ j, ite_eq_left hi', ite_eq_left hj', mul_add]
+    Finset.sum_congr rfl fun m _ ↦ hterm m]
+  simp [Finset.sum_add_distrib, hi', hj', mul_add]
 
 /-- Let `j < i`, and let the finite volume `Λ` contain the sites in `(j, i]`. Under the Gibbs
 distribution of the chain in `Λ`, with any boundary condition, the spins disagree across both bonds
@@ -296,31 +291,6 @@ theorem exists_isGibbs_chainPotential_forall_le (J : ℤ → ℝ) (s : Bool) :
     (gibbsDistribution_chainPotential_setOf_ne_le J (Finset.mem_Icc.2 (by omega)) rfl rfl)
   simpa using hx
 
-/-- The bound `(∑_{i ≥ k} e^{-2 J i}) (∑_{j < k} e^{-2 J j})` tends to `0` as `k → ± ∞` when
-`∑ e^{-2 J i}` converges. -/
-private theorem tendsto_tsum_Ici_mul_tsum_Iio (hJ : Summable fun i ↦ Real.exp (-2 * J i)) :
-    Tendsto (fun k : ℤ ↦ (∑' i : Ici k, ENNReal.ofReal (Real.exp (-2 * J i))) *
-      ∑' j : Iio k, ENNReal.ofReal (Real.exp (-2 * J j))) cofinite (𝓝 0) := by
-  set f : ℤ → ℝ≥0∞ := fun i ↦ ENNReal.ofReal (Real.exp (-2 * J i))
-  have hf : ∑' i : (univ : Set ℤ), f i ≠ ∞ := by
-    rw [tsum_univ]
-    exact hJ.tsum_ofReal_ne_top
-  have hlim {l : Filter ℤ} (S : ℤ → Set ℤ) (S₀ : Set ℤ) (h : ∀ i, ∀ᶠ k in l, i ∈ S k ↔ i ∈ S₀) :
-      Tendsto (fun k ↦ ∑' i : S k, f i) l (𝓝 (∑' i : S₀, f i)) :=
-    ENNReal.tendsto_tsum_subtype_of_ne_top hf h (Eventually.of_forall fun _ ↦ subset_univ _)
-  rw [Int.cofinite_eq, tendsto_sup]
-  constructor
-  · have h₁ := hlim (l := atBot) Ici univ fun i ↦
-      (eventually_le_atBot i).mono fun k hk ↦ by simpa using hk
-    have h₂ := hlim (l := atBot) Iio ∅ fun i ↦
-      (eventually_le_atBot i).mono fun k hk ↦ by simpa using hk
-    simpa only [tsum_empty, mul_zero] using ENNReal.Tendsto.mul h₁ (.inr (by simp)) h₂ (.inr hf)
-  · have h₁ := hlim (l := atTop) Ici ∅ fun i ↦
-      (eventually_gt_atTop i).mono fun k hk ↦ by simpa using hk
-    have h₂ := hlim (l := atTop) Iio univ fun i ↦
-      (eventually_gt_atTop i).mono fun k hk ↦ by simpa using hk
-    simpa only [tsum_empty, zero_mul] using ENNReal.Tendsto.mul h₁ (.inr hf) h₂ (.inr (by simp))
-
 /-- **Long-range order in the chain.** If `∑ e^{-2 J i}` converges over `ℤ`, then for each spin
 value `s` the chain has a Gibbs probability measure under which the spin at `k` differs from `s`
 with probability tending to `0` as `k → ± ∞`. -/
@@ -331,7 +301,7 @@ theorem exists_isGibbs_chainPotential_tendsto (hJ : Summable fun i ↦ Real.exp 
       Tendsto (fun k : ℤ ↦ μ {x | x.val k ≠ s}) cofinite (𝓝 0) := by
   obtain ⟨μ, hμ, hγ, hle⟩ := exists_isGibbs_chainPotential_forall_le Γ J s
   exact ⟨μ, hμ, hγ, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (tendsto_tsum_Ici_mul_tsum_Iio hJ) (fun _ ↦ zero_le) hle⟩
+    (ENNReal.tendsto_tsum_Ici_mul_tsum_Iio hJ.tsum_ofReal_ne_top) (fun _ ↦ zero_le) hle⟩
 
 /-- **An Ising chain with a phase transition.** If `∑ e^{-2 J i}` converges over `ℤ`, the
 nearest-neighbour chain with couplings `J` does not have a unique Gibbs probability measure. -/
@@ -360,9 +330,6 @@ theorem exists_finiteRange_int_not_existsUnique_isGibbs :
           (Potential.isAbsSummable_of_finiteRange_int hR)).IsGibbs μ := by
   refine ⟨chainPotential fun i ↦ |(i : ℝ)|, chainPotential_eq_zero_of_one_lt_abs_sub _,
     not_existsUnique_isGibbs_chainPotential Γ ?_⟩
-  have h : Summable fun n : ℕ ↦ Real.exp (-2 * |((n : ℤ) : ℝ)|) := by
-    refine (Real.summable_exp_nat_mul_iff.2 (show (-2 : ℝ) < 0 by norm_num)).congr fun n ↦ ?_
-    simp [mul_comm]
-  exact .of_nat_of_neg h (h.congr fun n ↦ by simp)
+  simpa only [neg_mul] using TauCeti.summable_exp_neg_mul_abs_int (a := 2) (by norm_num)
 
 end TauCeti.Examples.InhomogeneousChain

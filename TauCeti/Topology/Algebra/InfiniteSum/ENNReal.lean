@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Topology.Instances.Int
 import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.Antidiag.Pi
@@ -258,6 +259,28 @@ theorem ENNReal.tendsto_tsum_subtype_of_ne_top {α ι : Type*} {l : Filter α} {
   rw [← key hS₀]
   refine Tendsto.congr' (hB.mono fun u hu ↦ key hu) (ENNReal.tendsto_ofReal ?_)
   exact (ENNReal.summable_toReal hφ).tendsto_tsum_subtype (φ := fun s ↦ (φ s).toReal) hS hB
+
+open Set in
+/-- For a finite sum over the integers, the product of the masses on the two sides of a
+cut tends to zero as the cut goes to either end of the line. -/
+theorem ENNReal.tendsto_tsum_Ici_mul_tsum_Iio {f : ℤ → ℝ≥0∞} (hf : ∑' i, f i ≠ ∞) :
+    Tendsto (fun k : ℤ ↦ (∑' i : Ici k, f i) * ∑' j : Iio k, f j) cofinite (𝓝 0) := by
+  have hu : ∑' i : (univ : Set ℤ), f i ≠ ∞ := by rwa [tsum_univ]
+  have hlim {l : Filter ℤ} (S : ℤ → Set ℤ) (S₀ : Set ℤ) (h : ∀ i, ∀ᶠ k in l, i ∈ S k ↔ i ∈ S₀) :
+      Tendsto (fun k ↦ ∑' i : S k, f i) l (𝓝 (∑' i : S₀, f i)) :=
+    ENNReal.tendsto_tsum_subtype_of_ne_top hu h (Eventually.of_forall fun _ ↦ subset_univ _)
+  rw [Int.cofinite_eq, tendsto_sup]
+  constructor
+  · have h₁ := hlim (l := atBot) Ici univ fun i ↦
+      (eventually_le_atBot i).mono fun k hk ↦ by simpa using hk
+    have h₂ := hlim (l := atBot) Iio ∅ fun i ↦
+      (eventually_le_atBot i).mono fun k hk ↦ by simpa using hk
+    simpa only [tsum_empty, mul_zero] using ENNReal.Tendsto.mul h₁ (.inr (by simp)) h₂ (.inr hu)
+  · have h₁ := hlim (l := atTop) Ici ∅ fun i ↦
+      (eventually_gt_atTop i).mono fun k hk ↦ by simpa using hk
+    have h₂ := hlim (l := atTop) Iio univ fun i ↦
+      (eventually_gt_atTop i).mono fun k hk ↦ by simpa using hk
+    simpa only [tsum_empty, zero_mul] using ENNReal.Tendsto.mul h₁ (.inr hu) h₂ (.inr (by simp))
 
 /-- Summing the indicator of a set with value one counts its elements. -/
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :
