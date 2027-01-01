@@ -95,7 +95,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 section MatrixCoeff
 
-variable (K : Type) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
+variable (K : Type*) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
   [ContinuousSMul ℚ_[p] K] {n : ℕ} (G : Subgroup (SpecialLinearGroup (Fin n) ℤ_[p])) (k : ℕ)
 
 /-- The trace of `A ∘ Symᵏ(g)` depends continuously on `g`: in the basis of pure symmetric tensors
@@ -215,7 +215,7 @@ end MatrixCoeff
 
 section FinTwo
 
-variable (K : Type) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
+variable (K : Type*) [Field K] [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K]
   [ContinuousSMul ℚ_[p] K] {G : Subgroup (SpecialLinearGroup (Fin 2) ℤ_[p])}
 
 omit [Algebra ℚ_[p] K] [TopologicalSpace K] [IsTopologicalRing K] [ContinuousSMul ℚ_[p] K] in

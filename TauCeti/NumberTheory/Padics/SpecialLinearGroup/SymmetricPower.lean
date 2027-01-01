@@ -72,7 +72,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 section
 
-variable {K : Type} [Field K] [CharZero K] [Algebra ℤ_[p] K]
+variable {K : Type*} [Field K] [CharZero K] [Algebra ℤ_[p] K]
 
 /-- **`Symᵏ(K²)` is absolutely irreducible on an open subgroup of `SL₂(ℤ_p)`.** For a field `K` of
 characteristic zero with a ring homomorphism `ℤ_p → K` and an open subgroup `H` of `SL₂(ℤ_p)`, the
@@ -155,7 +155,7 @@ end
 
 section SubgroupRep
 
-variable (K : Type) [Field K] [Algebra ℚ_[p] K]
+variable (K : Type*) [Field K] [Algebra ℚ_[p] K]
 
 /-- The representation `g ↦ Symᵏ(g)` of a subgroup `G` of `SL_n(ℤ_p)` on `Symᵏ(Kⁿ)`, through
 `SL_n(ℤ_p) → GL_n(K)`. -/

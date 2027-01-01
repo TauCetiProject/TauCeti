@@ -118,7 +118,7 @@ theorem continuous_symPowerMatrix [Fintype ι] [DecidableEq ι] :
 
 /-- Over `K`, the integral form of the action becomes the matrix of `⨂ᵢ Sym^{kᵢ}(hᵢ)` acting on
 `⨂ᵢ Sym^{kᵢ}(Kⁿ)`. -/
-theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type) [CommRing K]
+theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type*) [CommRing K]
     [Algebra ℤ_[p] K] (h : H) :
     (symPowerMatrix H k h).map (algebraMap ℤ_[p] K) =
       LinearMap.toMatrix (Basis.piTensorProduct fun i ↦
@@ -129,7 +129,7 @@ theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type) [CommRing K]
   simp only [symPowerMatrix_apply, map_kroneckerPi,
     PiTensorProduct.toMatrix_map, SpecialLinearGroup.toGL_map, toMatrix_symPowerRep_map]
 
-variable [CompactSpace H] (K : Type) [CommRing K] [Algebra ℤ_[p] K]
+variable [CompactSpace H] (K : Type*) [CommRing K] [Algebra ℤ_[p] K]
 
 /-- **The Iwasawa algebra acts on `W_k = ⨂ᵢ Sym^{kᵢ}(Kⁿ)`.** For a compact subgroup `H` of
 `SL_n(ℤ_p)^ι`, `ι` finite, and a commutative `ℤ_p`-algebra `K`, the action of `h ∈ H` on `W_k` by
@@ -188,7 +188,7 @@ of `SL₂(ℤ_p)^ι` and a field `K` of characteristic zero, `symPowerIwasawaAlg
 theorem symPowerIwasawaAlgHom_surjective {ι : Type*} [Fintype ι] [DecidableEq ι]
     {H : Subgroup (ι → SpecialLinearGroup (Fin 2) ℤ_[p])} [CompactSpace H]
     (hH : IsOpen (H : Set (ι → SpecialLinearGroup (Fin 2) ℤ_[p]))) (k : ι → ℕ)
-    {K : Type} [Field K] [CharZero K] [Algebra ℤ_[p] K] :
+    {K : Type*} [Field K] [CharZero K] [Algebra ℤ_[p] K] :
     Function.Surjective (symPowerIwasawaAlgHom H k K) :=
   surjective_of_apply_one_tmul_of_eq_piTensorProduct_map hH k _
     (symPowerIwasawaAlgHom_one_tmul_of H k K)
@@ -204,7 +204,7 @@ homomorphism extending the action is surjective. -/
 theorem exists_surjective_algHom_end_symPower {ι : Type*} [Finite ι]
     {H : Subgroup (ι → SpecialLinearGroup (Fin 2) ℤ_[p])}
     (hH : IsOpen (H : Set (ι → SpecialLinearGroup (Fin 2) ℤ_[p]))) (k : ι → ℕ)
-    (K : Type) [Field K] [CharZero K] [Algebra ℤ_[p] K] :
+    (K : Type*) [Field K] [CharZero K] [Algebra ℤ_[p] K] :
     ∃ Φ : K ⊗[ℤ_[p]] completedGroupAlgebra ℤ_[p] H →ₐ[K]
         Module.End K (⨂[K] i, Sym[K]^(k i)(Fin 2 → K)),
       (∀ h : H, Φ (1 ⊗ₜ completedGroupAlgebra.of ℤ_[p] H h) =
