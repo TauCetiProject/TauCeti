@@ -23,8 +23,8 @@ The count is purely algebraic and requires neither completeness nor a topology. 
 subtracting the numbers of classes in two successive ideal powers, computed using the third
 isomorphism theorem and the cardinality of the quotient by an ideal power.
 
-The classes in a translate of an ideal power are counted in the same way: for a uniformizer `ϖ`,
-there are `q ^ (r - s)` classes `e` such that `ϖ ^ s` divides `e + c`
+The classes in a translate of an ideal power are counted in the same way: for a uniformizer `ϖ` and
+`s ≤ r`, there are `q ^ (r - s)` classes `e` modulo `𝓂 ^ r` such that `ϖ ^ s` divides `e + c`
 (`TauCeti.card_filter_pow_dvd_out_add`).
 
 ## References

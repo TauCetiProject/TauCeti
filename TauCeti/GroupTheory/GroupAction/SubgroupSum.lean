@@ -16,11 +16,20 @@ finite group of permutations of `X`. This file studies the sum of `f (σ x)` ove
 `σ` of `X` which come from `H` (`Subgroup.actionSum`), an unnormalized average of `f` over the orbit
 `H x`.
 
-The main result is a criterion to evaluate `∑ x, f x` when the action is transitive. Suppose that
-`f` is constant on the orbit `H x₀`, and that the averages of `f` over `H` do not change under a set
-of generators of `G`. Then the averages are constant, and `∑ x, f x = |X| f x₀`. To check the
-hypothesis for a generator `s` outside `H`, one can use an overgroup of `H` containing `s`, or a
-finite family of elements of `H` for which the sums of `f (s u x)` and of `f (v x)` agree.
+The main result is a criterion to evaluate `∑ x, f x` when the action is transitive and the
+multiplication by every nonzero natural number on `V` is injective (`HasUniqueDiv V`). Suppose that
+`f` is constant on the orbit `H x₀`, and that the function `A : x ↦ H.actionSum f x` satisfies
+`A (s x) = A x` for all `x` and all `s` in a set of generators of `G`. Then `A` is constant, and
+`∑ x, f x = |X| f x₀`.
+
+For a generator `s` outside `H` the condition `A (s x) = A x` can be checked in two steps, again
+under `HasUniqueDiv V`. They concern a different invariance, in the function: that the translate
+`y ↦ f (p y)` has the same sums over `H` as `f`.
+* If there is a nonempty finite family of pairs `u i`, `v i` in `H` for which the sums over `i` of
+  `f (s (u i) x)` and of `f ((v i) x)` agree for all `x`, then the translate of `f` by `s` has the
+  same sums over `H` as `f`. This alone does not give `A (s x) = A x`.
+* If the translates of `f` by all elements `p` of a subgroup `P` which contains `H` have the same
+  sums over `H` as `f`, then `A (p x) = A x` for all `p` in `P`.
 
 ## Main definitions
 
@@ -31,7 +40,7 @@ finite family of elements of `H` for which the sums of `f (s u x)` and of `f (v 
 * `Subgroup.actionSum_smul`, `Subgroup.actionSum_comp_smul`: invariance under `H`, in the point and
   in the function.
 * `Subgroup.actionSum_smul_of_le`: if `H ≤ P` and the sums over `H` do not change when `f` is
-  translated by `P`, then they are invariant under `P`.
+  translated by `P`, then they are constant on the orbits of `P`.
 * `Subgroup.actionSum_comp_smul_of_sum_eq`: a criterion for a translate of `f` to have the same sums
   over `H` as `f`.
 * `Subgroup.sum_eq_card_smul_of_actionSum_smul`: the evaluation of `∑ x, f x`.

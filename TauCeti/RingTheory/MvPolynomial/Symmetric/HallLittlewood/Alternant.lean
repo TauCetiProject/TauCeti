@@ -21,16 +21,18 @@ vector `λ` of natural numbers, then `R_λ` is the Vandermonde alternant times `
 where `P_λ` is the Hall–Littlewood polynomial and `v_λ(t)` is the product of the `t`-factorials of
 the multiplicities of `λ`.
 
-For two consecutive indices `i < j` and `s` their transposition, the values of `R` satisfy the
-linear relation
+Suppose that all the `x_i` are nonzero. For two consecutive indices `i < j` and `s` their
+transposition, the values of `R` satisfy the linear relation
 
 `t (R_{a + e_i} + R_{s a + e_i}) = R_{a + e_j} + R_{s a + e_j}`,
 
-since the factor `x_{w i} - t x_{w j}` is all that distinguishes `i` from `j`. Summing it over a
-string `a, a + α, …, a + d α` with `α = e_j - e_i` and `a_i - a_j = d` gives the vanishing of
+since the factor `x_{w i} - t x_{w j}` is all that distinguishes `i` from `j`. If moreover the image
+of `t` in the field is nonzero, then summing the relation over a string `a, a + α, …, a + d α` with
+`α = e_j - e_i` and `a_i - a_j = d ≥ 0` gives the vanishing of
 `∑_{k < d} t ^ k (F (a + (k + 1) α) - F (a + k α))` for the twist `F a = t ^ (∑_{i < j} a_i) R_a`.
-This is the relation which characterizes the functions on exponents that come from eigenfunctions
-of the spherical Hecke algebra of `GL_n`.
+For `t = q⁻¹` this is a sufficient condition on the values `F a` at the matrices `ϖ ^ a` for the
+averaging argument in the proof of Macdonald's formula for `GL_n` over a field with residue
+cardinality `q`.
 
 ## Main definitions
 
@@ -39,8 +41,9 @@ of the spherical Hecke algebra of `GL_n`.
 ## Main results
 
 * `TauCeti.mul_hallLittlewoodAlternant_add_eq`, `TauCeti.mul_hallLittlewoodAlternant_add_single_eq`:
-  the relation for a covering pair `i ⋖ j`, and its half if `a_i = a_j`.
-* `TauCeti.sum_range_pow_mul_sub_eq_zero`: the relation for a string of exponents.
+  the relation for a covering pair `i ⋖ j`, and its half if `a_i = a_j`, at nonzero `x_i`.
+* `TauCeti.sum_range_pow_mul_sub_eq_zero`: the relation for a string of exponents, at nonzero `x_i`
+  and for `t` with nonzero image.
 * `TauCeti.hallLittlewoodAlternant_natCast`: the factorization for a decreasing vector of natural
   numbers.
 
@@ -107,9 +110,9 @@ private theorem prod_zpow_mul_swap (x : Fin n → L) (a : Fin n → ℤ) (i j : 
     ∏ l, x ((w * swap i j) l) ^ a l = ∏ l, x (w l) ^ (a ∘ swap i j) l :=
   Fintype.prod_equiv (swap i j) _ _ fun l ↦ by simp
 
-/-- **The rank one relation.** For a covering pair `i ⋖ j`, the alternating sums at `a + e_i`,
-`a + e_j` and at the vectors obtained from them by exchanging the entries `a_i` and `a_j` of `a`
-satisfy a linear relation with coefficients `t` and `1`. -/
+/-- **The rank one relation.** Let all the `x_i` be nonzero. For a covering pair `i ⋖ j`, the
+alternating sums at `a + e_i`, `a + e_j` and at the vectors obtained from them by exchanging the
+entries `a_i` and `a_j` of `a` satisfy a linear relation with coefficients `t` and `1`. -/
 theorem mul_hallLittlewoodAlternant_add_eq {t : R} {x : Fin n → L} (hx : ∀ i, x i ≠ 0)
     {i j : Fin n} (hij : i ⋖ j) (a : Fin n → ℤ) :
     algebraMap R L t * (hallLittlewoodAlternant t x (a + Pi.single i 1) +
@@ -126,9 +129,10 @@ theorem mul_hallLittlewoodAlternant_add_eq {t : R} {x : Fin n → L} (hx : ∀ i
   simp only [smul_add, sum_add_distrib, ← h] at key
   linear_combination key
 
-/-- **The rank one relation at a fixed point.** For a covering pair `i ⋖ j` and a vector `a` with
-`a_i = a_j`, the alternating sum at `a + e_j` is `t` times the one at `a + e_i`. This is half of the
-relation `TauCeti.mul_hallLittlewoodAlternant_add_eq`, also in characteristic two. -/
+/-- **The rank one relation at a fixed point.** Let all the `x_i` be nonzero. For a covering pair
+`i ⋖ j` and a vector `a` with `a_i = a_j`, the alternating sum at `a + e_j` is `t` times the one at
+`a + e_i`. This is half of the relation `TauCeti.mul_hallLittlewoodAlternant_add_eq`, also in
+characteristic two. -/
 theorem mul_hallLittlewoodAlternant_add_single_eq {t : R} {x : Fin n → L} (hx : ∀ i, x i ≠ 0)
     {i j : Fin n} (hij : i ⋖ j) {a : Fin n → ℤ} (ha : a i = a j) :
     algebraMap R L t * hallLittlewoodAlternant t x (a + Pi.single i 1) =
@@ -139,7 +143,7 @@ theorem mul_hallLittlewoodAlternant_add_single_eq {t : R} {x : Fin n → L} (hx 
   have hcomp : a ∘ swap i j = a := funext fun l ↦ apply_swap_eq_self ha l
   rw [hQ, prod_zpow_mul_swap, hcomp]
 
-/-- Moving `k` units from `a i` to `a j`, for `i ⋖ j`, lowers `∑_{k < l} a k` by `k`. -/
+/-- Moving `k` units from `a i` to `a j`, for `i ⋖ j`, lowers `∑_{l < m} a l` by `k`. -/
 private theorem sum_filter_lt_add_smul_single_sub_single {i j : Fin n} (hij : i ⋖ j) (a : Fin n → ℤ)
     (k : ℤ) :
     ∑ p : Fin n × Fin n with p.1 < p.2, (a + k • (Pi.single j 1 - Pi.single i 1) : Fin n → ℤ) p.1 =
@@ -156,10 +160,10 @@ private theorem sum_filter_lt_add_smul_single_sub_single {i j : Fin n} (hij : i 
   push_cast
   ring
 
-/-- **The rank one relation along a string.** Let `F a = t ^ (∑_{k < l} a_k) R_a(x)` be the twisted
-alternating sums. For a covering pair `i ⋖ j` and `a_i - a_j = d`, the differences of `F` at
-consecutive points of `a, a + α, …, a + d α`, where `α = e_j - e_i`, sum to zero with the weights
-`1, t, …, t ^ (d - 1)`. -/
+/-- **The rank one relation along a string.** Let all the `x_i` and the image of `t` be nonzero, and
+let `F a = t ^ (∑_{k < l} a_k) R_a(x)` be the twisted alternating sums. For a covering pair `i ⋖ j`
+and `a_i - a_j = d`, the differences of `F` at consecutive points of `a, a + α, …, a + d α`, where
+`α = e_j - e_i`, sum to zero with the weights `1, t, …, t ^ (d - 1)`. -/
 theorem sum_range_pow_mul_sub_eq_zero {t : R} {x : Fin n → L}
     (hx : ∀ i, x i ≠ 0) (ht : algebraMap R L t ≠ 0) {i j : Fin n} (hij : i ⋖ j) {a : Fin n → ℤ}
     {d : ℕ} (hd : a i = a j + d) {F : (Fin n → ℤ) → L}

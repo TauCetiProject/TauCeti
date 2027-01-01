@@ -15,10 +15,11 @@ import TauCeti.RingTheory.DiscreteValuationRing.Sphere
 # The rank one step in the evaluation of spherical averages
 
 Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and a residue field
-with `q` elements. Let `Ψ` be a function on `GL_m(K)` which is left invariant under the upper
-unitriangular matrices and right invariant under `GL_m(R)`. Fix consecutive indices `i < j`, and let
-`s` be the permutation matrix of their transposition, `u(x)` the transvection with entry `x` at
-`(i, j)` and `v(x)` the one with entry `x` at `(j, i)`. Suppose that
+with `q` elements. Let `Ψ` be a function on `GL_m(K)`, with values in a field, which is left
+invariant under the upper unitriangular matrices and right invariant under `GL_m(R)`. Fix
+consecutive indices `i < j`, and let `s` be the permutation matrix of their transposition, `u(x)`
+the transvection with entry `x` at `(i, j)` and `v(x)` the one with entry `x` at `(j, i)`. Suppose
+that
 
 `∑_{k < d} q ^ (-k) (Ψ (ϖ ^ (μ + (k + 1) α)) - Ψ (ϖ ^ (μ + k α))) = 0`, where `α = e_j - e_i`,
 
@@ -26,14 +27,15 @@ whenever `μ_i - μ_j = d ≥ 0`. Then for every `y` in `GL_m(K)` the sums
 
 `∑_e Ψ (s u(e) y)` and `∑_e Ψ (v(ϖ e) y)`, over representatives `e` of `R ⧸ ϖ ^ M`,
 
-agree if `M` is large (`HeckeRing.GLn.exists_forall_sum_apply_swap_mul_eq`). So the average of `Ψ`
-over the Iwahori subgroup does not change under `s`.
+agree if `M` is large (`HeckeRing.GLn.exists_forall_sum_apply_swap_mul_eq`). If the field of values
+has characteristic zero, then it follows that the averages of `Ψ` over the Iwahori subgroup do not
+change when `Ψ` is translated by `s`.
 
 By the Iwasawa decomposition one can take `y = u(c) ϖ ^ μ` or `y = v(ϖ c) ϖ ^ μ`. For `c ≠ 0` of
 valuation `k < μ_i - μ_j`, the rank one relation gives `Ψ (s u(c) ϖ ^ μ) = Ψ (ϖ ^ (μ + k α))`. The
-number of residue classes modulo `ϖ ^ M` in which `e + c` is divisible by `ϖ ^ k` is `q ^ (M - k)`
-(`TauCeti.card_filter_pow_dvd_out_add`).
-Hence both sums are `q ^ M` times the value of `Ψ` at one and the same matrix `ϖ ^ μ'`.
+number of residue classes `e` modulo `ϖ ^ M` for which `e + c` is divisible by `ϖ ^ k`, where
+`k ≤ M`, is `q ^ (M - k)` (`TauCeti.card_filter_pow_dvd_out_add`). Hence both sums are `q ^ M` times
+the value of `Ψ` at one and the same matrix `ϖ ^ μ'`.
 
 ## Main results
 

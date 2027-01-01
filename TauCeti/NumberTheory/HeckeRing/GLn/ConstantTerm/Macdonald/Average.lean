@@ -17,10 +17,11 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.P
 # Spherical averages of functions invariant under unitriangular matrices
 
 Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` and a residue field
-with `q` elements. Let `Ψ` be a function on `GL_n(K)` which is left invariant under the upper
-unitriangular matrices `N(K)` and right invariant under `GL_n(R)`, so that it is determined by its
-values at the matrices `ϖ ^ μ`. Suppose that for every pair of consecutive indices `i < j` and every
-`μ` with `μ_i - μ_j = d ≥ 0` these values satisfy
+with `q` elements. Let `Ψ` be a function on `GL_n(K)`, with values in a field of characteristic
+zero, which is left invariant under the upper unitriangular matrices `N(K)` and right invariant
+under `GL_n(R)`, so that it is determined by its values at the matrices `ϖ ^ μ`. Suppose that for
+every pair of consecutive indices `i < j` and every `μ` with `μ_i - μ_j = d ≥ 0` these values
+satisfy
 
 `∑_{k < d} q ^ (-k) (Ψ (ϖ ^ (μ + (k + 1) α)) - Ψ (ϖ ^ (μ + k α))) = 0`, where `α = e_j - e_i`.
 
@@ -145,10 +146,11 @@ private theorem actionSum_swap_smul [Finite (ResidueField R)] [Field V] [CharZer
   · simpa only [← mul_smul, hf, map_mul, map_transvectionUnit, map_permutationGL, mul_assoc]
       using hM y _ (le_sup (mem_univ y))
 
-/-- Let `Ψ` be left invariant under the upper unitriangular matrices, right invariant under
-`GL_n(R)`, and suppose that its values at the matrices `ϖ ^ μ` satisfy the rank one relation for all
-pairs of consecutive indices. For a decreasing `λ`, the sum of `Ψ` over the finite set `X` of left
-cosets of `GL_n(R)` in `GL_n(R) ϖ ^ λ GL_n(R)` is `|X| Ψ (ϖ ^ λ)`. -/
+/-- Let `Ψ` have values in a field of characteristic zero, be left invariant under the upper
+unitriangular matrices and right invariant under `GL_n(R)`, and suppose that its values at the
+matrices `ϖ ^ μ` satisfy the rank one relation for all pairs of consecutive indices. For a
+decreasing `λ`, the sum of `Ψ` over the finite set `X` of left cosets of `GL_n(R)` in
+`GL_n(R) ϖ ^ λ GL_n(R)` is `|X| Ψ (ϖ ^ λ)`. -/
 theorem finsum_mem_apply_out_eq_card_nsmul [Finite (ResidueField R)] [Field V] [CharZero V]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     (hN : ∀ u ∈ upperUnitriangularGroup (Fin n) K, ∀ g, Ψ (u * g) = Ψ g)

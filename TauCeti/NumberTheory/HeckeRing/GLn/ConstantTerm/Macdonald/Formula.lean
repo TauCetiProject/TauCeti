@@ -38,15 +38,17 @@ invertible.
 
 ## Proof
 
-Let `t = q⁻¹`, let `R_a(x)` be the alternating sum `TauCeti.hallLittlewoodAlternant`, and let `Ψ` be
-the function on `GL_n(K)`, left invariant under `N(K)` and right invariant under `GL_n(R)`, with the
-values `t ^ (∑_{i < j} a_i) R_a(x)` at `ϖ ^ a`. These values satisfy the rank one relations, so the
-average of `Ψ` over `GL_n(R) ϖ ^ λ GL_n(R)` is `Ψ (ϖ ^ λ)`. On the other hand, by the Iwasawa
-decomposition the sum of `Ψ` over this double coset is the sum over `a` of the constant terms times
-`Ψ (ϖ ^ a)`. The constant terms multiplied by `t ^ (∑_{i < j} a_i)` are the coefficients of a
-symmetric polynomial `P`, so this sum is `P(x) R_0(x)`. Since `R_λ` is a multiple of the Vandermonde
-alternant times `P_λ(x; t)`, it follows that `P` is a scalar multiple of `P_λ(x; t)`. Finally, both
-the coefficient of `P_λ` and the constant term at the increasing rearrangement of `λ` are `1`.
+Let `t = q⁻¹`, let `x` be the vector of the variables in the field `ℚ(x₀, …, x_{n-1})`, let `R_a(x)`
+be the alternating sum `TauCeti.hallLittlewoodAlternant`, and let `Ψ` be the function on `GL_n(K)`,
+left invariant under `N(K)` and right invariant under `GL_n(R)`, with the values
+`t ^ (∑_{i < j} a_i) R_a(x)` at `ϖ ^ a`. These values satisfy the rank one relations, so the average
+of `Ψ` over `GL_n(R) ϖ ^ λ GL_n(R)` is `Ψ (ϖ ^ λ)`. On the other hand, by the Iwasawa decomposition
+the sum of `Ψ` over this double coset is the sum over `a` of the constant terms times `Ψ (ϖ ^ a)`.
+The constant terms multiplied by `t ^ (∑_{i < j} a_i)` are the coefficients of a symmetric
+polynomial `P`, so this sum is `P(x) R_0(x)`. Since `R_λ` and `R_0` are nonzero scalar multiples of
+the Vandermonde alternant times `P_λ(x; t)` and times `P_0 = 1`, it follows that `P` is a scalar
+multiple of `P_λ(x; t)`. Finally, both the coefficient of `P_λ` and the constant term at the
+increasing rearrangement of `λ` are `1`.
 
 ## References
 
