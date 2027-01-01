@@ -74,9 +74,9 @@ one factor after the other.
 * `Matrix.transpose_mul_scalar_mul_mul_scalar`: `(M a)ᵀ A (M a) = a² Mᵀ A M` for a scalar `a`.
 * `Matrix.transpose_mul_fromBlocks_zero_mul`: the congruate of `fromBlocks A 0 0 0` by `g`
   in terms of the first block row of `g`.
-* `Matrix.map_map_algebraMap`, `Matrix.map_algebraMap_map_algHom`,
-  `Matrix.map_transpose_mul_mul_sub_smul` and `Matrix.map_transpose_mul_mul_sub`: a
-  matrix over `R` read in an `R`-algebra, and the defect `gᵀ M g - c M`, under an algebra morphism.
+* `Matrix.map_map_algebraMap`, `Matrix.map_transpose_mul_mul_sub_smul` and
+  `Matrix.map_transpose_mul_mul_sub`: a matrix over `R` read in an `R`-algebra, and the defect
+  `gᵀ M g - c M`, under an algebra morphism.
 
 ## References
 
@@ -369,12 +369,6 @@ theorem map_map_algebraMap {m n : Type*} [Semiring A] [Algebra R A] [Semiring B]
     (M.map (algebraMap R A)).map phi = M.map (algebraMap R B) := by
   rw [Matrix.map_map]
   exact congrArg _ (funext phi.commutes)
-
-/-- Reading a matrix over `R` in an `R`-algebra `A` and then mapping it by an algebra morphism
-`phi : A → R` gives the matrix back. -/
-theorem map_algebraMap_map_algHom {m n : Type*} [Semiring A] [Algebra R A] (phi : A →ₐ[R] R)
-    (M : Matrix m n R) : (M.map (algebraMap R A)).map phi = M := by
-  rw [map_map_algebraMap, Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id]
 
 variable {n : Type*} [Fintype n] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
 

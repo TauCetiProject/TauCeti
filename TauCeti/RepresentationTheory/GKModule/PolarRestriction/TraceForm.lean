@@ -115,8 +115,7 @@ private theorem charpoly_coeff_mem_symmetricAlgebraInvariants [Infinite k] (hB :
     have hy (x) : B.toDual hB (Ad g y) (Ad g x) = B y x := by
       rw [LinearMap.BilinForm.toDual_def, hBinv]
     rw [genericMatrix_map_map_lift hB hBs hy, Matrix.map_mul, Matrix.map_mul, hU, hU',
-      Matrix.map_algebraMap_map_algHom,
-      Matrix.map_algebraMap_map_algHom,
+      Matrix.map_map_algebraMap, Matrix.map_map_algebraMap,
       genericMatrix_map_lift hB hBs (y := Ad g y) fun x ↦ B.toDual_def hB, hu]
     simp [mul_assoc]
   rw [symmetricAlgebra_apply, Matrix.map_charpoly_coeff, h, Matrix.coe_units_inv,
@@ -171,8 +170,8 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
     obtain ⟨y, hy, hfy⟩ := hdual f
     have h := congr_arg φ (h𝔞 y hy x x.property)
     rw [LieHom.map_lie, LieRing.of_associative_ring_bracket, map_zero, sub_eq_zero] at h
-    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy,
-      Matrix.map_algebraMap_map_algHom, h]
+    rw [Matrix.map_mul, Matrix.map_mul, hA hy hfy, Matrix.map_map_algebraMap]
+    simpa using h
   have hprod : IsIntegral J (A * C) :=
     IsIntegral.of_mem_of_fg _ (Set.Finite.fg_adjoin_of_pairwise_commute (s := {A, C})
       (by simp) (by simp [Set.pairwise_insert, hcomm, hcomm.symm]) (by simp [hAint, hCint])) _
@@ -181,7 +180,8 @@ private theorem isIntegral_ι_of_charpoly_coeff_mem [Infinite k] (hB : B.Nondege
   refine eq_of_forall_lift_apply_eq fun f ↦ ?_
   obtain ⟨y, hy, hfy⟩ := hdual f
   rw [SymmetricAlgebra.lift_ι_apply, hfy, hφB, AddMonoidHom.map_trace, Matrix.map_mul,
-    hA hy hfy, Matrix.map_algebraMap_map_algHom]
+    hA hy hfy, Matrix.map_map_algebraMap]
+  simp
 
 omit [FiniteDimensional k 𝔤] in
 /-- **Polar restrictions from a trace form.** Let `φ` be a matrix representation of `𝔤` over an
