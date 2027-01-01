@@ -58,6 +58,32 @@ canonical one of `S` over itself, so the lemmas of this section keep the two rin
 variable {K₁ K₂ : Type*} [CommRing K₁] [CommRing K₂] [Algebra R K₁] [Algebra R K₂]
   {l : K₁ ⊗[R] H →ₐc[K₁] LaurentPolynomial K₁} {l' : K₂ ⊗[R] H →ₐc[K₂] LaurentPolynomial K₂}
 
+/-- Regard `K₂` as a `K₁`-algebra by `e`. Then transport along `e` is base change followed by the
+tower comparison, for Hopf ideals, and also for cocharacters if `l'` arises from `l` by applying `e`
+to the coefficients. -/
+private theorem exists_algebra_mapBaseChangeHopfIdeal_eq (e : K₁ ≃ₐ[R] K₂)
+    (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
+    ∃ (_ : Algebra K₁ K₂) (_ : IsScalarTower R K₁ K₂),
+      (∀ I : HopfIdeal K₁ (K₁ ⊗[R] H),
+        CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) e I =
+          (CommHopfAlgCat.baseChangeHopfIdeal (H := .of K₁ (K₁ ⊗[R] H)) (K := K₂)
+            I).comapOfSurjective
+              (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.toBialgHom
+              (by
+                rw [BialgEquiv.coe_toBialgHom]
+                exact EquivLike.surjective
+                  (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm)) ∧
+      (l.baseChangeCocharacter K₂).comp
+        (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.toBialgHom = l' := by
+  let _ : Algebra K₁ K₂ := e.toRingEquiv.toRingHom.toAlgebra
+  have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
+  refine ⟨_, this, fun I ↦ ?_, l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ ?_⟩
+  · -- The structure map of `K₂` over `K₁` is `e` by definition.
+    exact CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv
+      (H := .of R H) e (fun _ ↦ rfl) I
+  · ext n
+    simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra]
+
 /-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `e : K₁ ≃ₐ[R] K₂` to
 the coefficients, then transport along `e` carries the dynamic parabolic subgroup of `l` to that of
 `l'`. -/
@@ -66,13 +92,8 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_parabolicDefiningHopfIdeal_of_app
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) e (parabolicDefiningHopfIdeal l) =
       parabolicDefiningHopfIdeal l' := by
-  let _ : Algebra K₁ K₂ := e.toRingEquiv.toRingHom.toAlgebra
-  have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  -- The structure map of `K₂` over `K₁` is `e` by definition.
-  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ by
-      ext n; simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra],
-    baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
+  obtain ⟨_, _, hI, rfl⟩ := exists_algebra_mapBaseChangeHopfIdeal_eq e h
+  rw [hI, baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
     BialgHom.comapOfSurjective_parabolicDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
 
@@ -84,13 +105,8 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_unipotentDefiningHopfIdeal_of_app
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) e l.unipotentDefiningHopfIdeal =
       l'.unipotentDefiningHopfIdeal := by
-  let _ : Algebra K₁ K₂ := e.toRingEquiv.toRingHom.toAlgebra
-  have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  -- The structure map of `K₂` over `K₁` is `e` by definition.
-  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ by
-      ext n; simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra],
-    baseChangeHopfIdeal_unipotentDefiningHopfIdeal,
+  obtain ⟨_, _, hI, rfl⟩ := exists_algebra_mapBaseChangeHopfIdeal_eq e h
+  rw [hI, baseChangeHopfIdeal_unipotentDefiningHopfIdeal,
     BialgHom.comapOfSurjective_unipotentDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
 
@@ -102,13 +118,8 @@ theorem _root_.AlgEquiv.mapBaseChangeHopfIdeal_leviDefiningHopfIdeal_of_apply_on
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapRingEquiv ℤ e.toRingEquiv (l (1 ⊗ₜ x))) :
     CommHopfAlgCat.mapBaseChangeHopfIdeal (H := .of R H) e (leviDefiningHopfIdeal l) =
       leviDefiningHopfIdeal l' := by
-  let _ : Algebra K₁ K₂ := e.toRingEquiv.toRingHom.toAlgebra
-  have : IsScalarTower R K₁ K₂ := .of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  -- The structure map of `K₂` over `K₁` is `e` by definition.
-  rw [CommHopfAlgCat.mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e
-    fun _ ↦ rfl, ← l.baseChangeCocharacter_tower_eq_of_apply_one_tmul l' fun x ↦ by
-      ext n; simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra],
-    baseChangeHopfIdeal_leviDefiningHopfIdeal,
+  obtain ⟨_, _, hI, rfl⟩ := exists_algebra_mapBaseChangeHopfIdeal_eq e h
+  rw [hI, baseChangeHopfIdeal_leviDefiningHopfIdeal,
     BialgHom.comapOfSurjective_leviDefiningHopfIdeal_of_injective _ _
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
 

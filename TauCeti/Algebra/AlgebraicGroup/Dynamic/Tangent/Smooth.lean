@@ -392,6 +392,17 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra
   [ConnectedSpace (PrimeSpectrum H)] {X : Type u} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
   {ι : Type*} {s : Finset ι} {ψ : ι → X →* Multiplicative ℤ} {I : HopfIdeal k H}
 
+/-- If the cocharacters `ψ i` have the same dynamic parabolic subgroup, then their pairings with a
+nontrivial adjoint weight are all nonnegative or all negative. -/
+private theorem forall_pairing_nonneg_or_forall_pairing_neg
+    (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) {χ : X}
+    (hχ : χ ∈ Derivation.nontrivialAdjointWeights π) :
+    (∀ i ∈ s, 0 ≤ DiagonalizableGroup.pairing χ (ψ i)) ∨
+      ∀ i ∈ s, DiagonalizableGroup.pairing χ (ψ i) < 0 := by
+  by_contra! ⟨⟨i, hi, hneg⟩, j, hj, hpos⟩
+  exact hneg.not_ge ((parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ i)).mp
+    ((h i hi).trans (h j hj).symm).le χ hχ hpos)
+
 /-- **The dynamic parabolic subgroup of a product of cocharacters.** Let `ψ i`, for `i` in a
 nonempty finite set, be cocharacters of a diagonalizable group `D(X)` with a homomorphism
 `D(X) → G`, for a smooth connected affine group `G` over a field. If they all have the same dynamic
@@ -400,18 +411,17 @@ theorem parabolicDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
     (h : ∀ i ∈ s, parabolicDefiningHopfIdeal (π.cocharacter (ψ i)) = I) :
     parabolicDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) = I := by
   obtain ⟨i, hi⟩ := hs
-  have hle {j j'} (hj : j ∈ s) (hj' : j' ∈ s) :=
-    (parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ j')).mp
-      ((h j' hj').trans (h j hj).symm).le
+  have key (χ) (hχ : χ ∈ Derivation.nontrivialAdjointWeights π) :
+      0 ≤ DiagonalizableGroup.pairing χ (∏ i ∈ s, ψ i) ↔
+        0 ≤ DiagonalizableGroup.pairing χ (ψ i) := by
+    rw [DiagonalizableGroup.pairing_prod_right]
+    obtain hsign | hsign := forall_pairing_nonneg_or_forall_pairing_neg h hχ
+    · exact iff_of_true (Finset.sum_nonneg hsign) (hsign i hi)
+    · exact iff_of_false (Finset.sum_neg hsign ⟨i, hi⟩).not_ge (hsign i hi).not_ge
   rw [← h i hi]
-  refine le_antisymm ?_ ?_ <;> rw [parabolicDefiningHopfIdeal_cocharacter_le_iff] <;>
-    intro χ hχ h0
-  · rw [DiagonalizableGroup.pairing_prod_right]
-    exact Finset.sum_nonneg fun j hj ↦ hle hi hj χ hχ h0
-  · rw [DiagonalizableGroup.pairing_prod_right] at h0
-    by_contra! hneg
-    exact h0.not_gt (Finset.sum_neg
-      (fun j hj ↦ not_le.mp fun h' ↦ hneg.not_ge (hle hj hi χ hχ h')) ⟨i, hi⟩)
+  exact le_antisymm
+    ((parabolicDefiningHopfIdeal_cocharacter_le_iff ..).mpr fun χ hχ ↦ (key χ hχ).mpr)
+    ((parabolicDefiningHopfIdeal_cocharacter_le_iff ..).mpr fun χ hχ ↦ (key χ hχ).mp)
 
 /-- **The centralizer of a product of cocharacters.** Let `ψ i`, for `i` in a nonempty finite set,
 be cocharacters of a diagonalizable group `D(X)` with a homomorphism `D(X) → G`, for a smooth
@@ -423,24 +433,17 @@ theorem leviDefiningHopfIdeal_cocharacter_prod_eq (hs : s.Nonempty)
     (hM : ∀ i ∈ s, leviDefiningHopfIdeal (π.cocharacter (ψ i)) = M) :
     leviDefiningHopfIdeal (π.cocharacter (∏ i ∈ s, ψ i)) = M := by
   obtain ⟨i, hi⟩ := hs
-  have hP {j j'} (hj : j ∈ s) (hj' : j' ∈ s) :=
-    (parabolicDefiningHopfIdeal_cocharacter_le_iff π (ψ j) (ψ j')).mp
-      ((h j' hj').trans (h j hj).symm).le
-  have hZ {j} (hj : j ∈ s) :=
-    (leviDefiningHopfIdeal_cocharacter_le_iff π (ψ i) (ψ j)).mp
-      ((hM j hj).trans (hM i hi).symm).le
   rw [← hM i hi]
   refine le_antisymm ?_ ?_ <;> rw [leviDefiningHopfIdeal_cocharacter_le_iff] <;>
     intro χ hχ h0
   · rw [DiagonalizableGroup.pairing_prod_right]
-    exact Finset.sum_eq_zero fun j hj ↦ hZ hj χ hχ h0
+    exact Finset.sum_eq_zero fun j hj ↦ (leviDefiningHopfIdeal_cocharacter_le_iff π (ψ i) (ψ j)).mp
+      ((hM j hj).trans (hM i hi).symm).le χ hχ h0
   · -- All the pairings `⟨χ, ψ j⟩` have the same sign, so their sum vanishes only if they do.
     rw [DiagonalizableGroup.pairing_prod_right] at h0
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hneg | hpos
-    · exact (Finset.sum_neg
-        (fun j hj ↦ not_le.mp fun h' ↦ hneg.not_ge (hP hj hi χ hχ h')) ⟨i, hi⟩).ne h0
-    · exact (Finset.sum_pos' (fun j hj ↦ hP hi hj χ hχ hpos.le) ⟨i, hi, hpos⟩).ne' h0
+    obtain hsign | hsign := forall_pairing_nonneg_or_forall_pairing_neg h hχ
+    · exact (Finset.sum_eq_zero_iff_of_nonneg hsign).mp h0 i hi
+    · exact absurd h0 (Finset.sum_neg hsign ⟨i, hi⟩).ne
 
 end Prod
 
