@@ -53,8 +53,8 @@ open scoped ENNReal
 
 /-- The extended norm on a finite product of seminormed groups is at most `r` exactly when every
 coordinate has extended norm at most `r`. -/
-@[to_additive pi_eNorm_le_iff /-- The extended norm on a finite product of seminormed additive groups
-is at most `r` exactly when every coordinate has extended norm at most `r`. -/]
+@[to_additive pi_eNorm_le_iff /-- The extended norm on a finite product of seminormed additive
+groups is at most `r` exactly when every coordinate has extended norm at most `r`. -/]
 theorem pi_eNorm_le_iff' {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, SeminormedGroup (E i)]
     {f : ∀ i, E i} {r : ℝ≥0∞} : ‖f‖ₑ ≤ r ↔ ∀ i, ‖f i‖ₑ ≤ r := by
   induction r with
