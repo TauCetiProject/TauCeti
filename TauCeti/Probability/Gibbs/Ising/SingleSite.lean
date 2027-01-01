@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Ising.Basic
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 
 /-!
 # The single-site kernels of the Ising model
@@ -69,12 +70,13 @@ theorem hamiltonian_isingPotential_singleton (i : Site d) (ω : Site d → Bool)
     simpa using hB
   rw [Potential.hamiltonian_def,
     tsum_subtype {B : Finset (Site d) | ¬Disjoint B {i}} (fun B ↦ isingPotential d β h B ω),
-    tsum_eq_sum hzero, sum_insert hP, sum_image hinj,
-    Set.indicator_of_mem (hmem (mem_singleton_self i)), isingPotential_singleton,
-    sum_congr rfl fun j hj ↦ by
+    tsum_eq_sum hzero]
+  rw [sum_insert hP, sum_image hinj, Set.indicator_of_mem (hmem (mem_singleton_self i)),
+    isingPotential_singleton]
+  rw [sum_congr rfl fun j hj ↦ by
       rw [Set.indicator_of_mem (hmem (mem_insert_self i {j})),
-        isingPotential_pair ((SimpleGraph.mem_neighborFinset _ _ _).1 hj)],
-    ← mul_sum, ← mul_sum]
+        isingPotential_pair ((SimpleGraph.mem_neighborFinset _ _ _).1 hj)]]
+  simp only [← mul_sum]
   ring
 
 /-- **The single-site kernel of the Ising model.** Given the other spins, the spin at `i` is `+1`
@@ -96,38 +98,31 @@ theorem measureReal_isingKernel_singleton_plusOn (i : Site d) (ω : IsingConfig 
     simp
   have htrue : spin (update ω.val i true) i = -1 := spin_of_true (update_self ..)
   have hfalse : spin (update ω.val i false) i = 1 := spin_of_false (update_self ..)
-  rw [measureReal_def, isingKernel_def, hset, Potential.gibbsKernel_apply_preimage,
-    Potential.gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ (MeasurableSet.of_discrete),
-    sum_singleton, Fintype.sum_bool, ENNReal.toReal_ofReal (by positivity), hH, hH, htrue, hfalse,
-    Real.tanh_eq]
+  rw [measureReal_def, isingKernel_def, hset, Potential.gibbsKernel_apply_preimage]
+  rw [Potential.gibbsDistribution_singleton_apply_setOf_mem _ _ _ _ (MeasurableSet.of_discrete),
+    sum_singleton, Fintype.sum_bool, ENNReal.toReal_ofReal (by positivity)]
   have := (add_pos (Real.exp_pos (β * S + h)) (Real.exp_pos (-(β * S + h)))).ne'
-  simp only [mul_one, mul_neg, neg_neg]
+  simp only [hH, htrue, hfalse, mul_one, mul_neg, neg_neg, Real.tanh_eq]
   field_simp
   ring
 
-/-- The spin at `i` takes two values, so under two probability measures the masses of an event
-that depends only on this spin differ by at most as much as the probabilities of the
+/-- For finite measures of equal mass, the masses of any event
+that depends only on the spin at `i` differ by at most as much as the masses of the
 spin `+1`. -/
 theorem _root_.MeasureTheory.Measure.abs_real_setOf_apply_mem_sub_le_plusOn
-    (μ ν : Measure (IsingConfig d)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (μ ν : Measure (IsingConfig d)) [IsFiniteMeasure μ] (h : μ Set.univ = ν Set.univ)
     (i : Site d) (A : Set Bool) :
     |μ.real {x | x.val i ∈ A} - ν.real {x | x.val i ∈ A}| ≤
       |μ.real (plusOn {i}) - ν.real (plusOn {i})| := by
-  by_cases hf : false ∈ A <;> by_cases ht : true ∈ A
-  · have : {x : IsingConfig d | x.val i ∈ A} = Set.univ :=
-      Set.eq_univ_of_forall fun x ↦ by cases hx : x.val i <;> simp [hx, hf, ht]
-    simp [this]
-  · have : {x : IsingConfig d | x.val i ∈ A} = plusOn {i} := by
-      ext x
-      cases hx : x.val i <;> simp [hx, hf, ht]
-    rw [this]
-  · have : {x : IsingConfig d | x.val i ∈ A} = (plusOn {i})ᶜ := by
-      ext x
-      cases hx : x.val i <;> simp [hx, hf, ht]
-    rw [this, probReal_compl_eq_one_sub (measurableSet_plusOn _),
-      probReal_compl_eq_one_sub (measurableSet_plusOn _), sub_sub_sub_cancel_left, abs_sub_comm]
-  · have : {x : IsingConfig d | x.val i ∈ A} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun x ↦ by cases hx : x.val i <;> simp [hx, hf, ht]
-    simp [this]
+  let f := fun x : IsingConfig d ↦ !(x.val i)
+  have hf : Measurable f :=
+    (measurable_of_countable Bool.not).comp ((measurable_pi_apply i).comp measurable_subtypeVal)
+  have hm : μ.map f Set.univ = ν.map f Set.univ := by
+    simp only [Measure.map_apply hf MeasurableSet.univ, Set.preimage_univ, h]
+  have he : f ⁻¹' (Bool.not ⁻¹' A) = {x | x.val i ∈ A} := by ext; simp [f]
+  have hp : f ⁻¹' {true} = plusOn {i} := by ext; simp [f]
+  have ht := abs_measureReal_sub_le_tvDist_div_two hm (Bool.not ⁻¹' A)
+  rw [tvDist_eq_two_mul_abs_measureReal_true hm, mul_div_cancel_left₀ _ two_ne_zero] at ht
+  simpa only [map_measureReal_apply hf .of_discrete, he, hp] using ht
 
 end TauCeti

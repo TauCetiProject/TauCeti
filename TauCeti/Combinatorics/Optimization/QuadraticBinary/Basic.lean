@@ -225,10 +225,30 @@ theorem sum_bit_eq_card_filter (s : Finset ι) (x : ι → Bool) :
 
 /-- The sum of the spins over `s` is the number of elements of `s` minus twice the number of spins
 `-1` in `s`. In particular it has the parity of the number of elements. -/
-theorem sum_spin_eq_card_sub_two_mul_card_filter (s : Finset ι) (x : ι → Bool) :
+theorem _root_.Finset.sum_spin_eq_card_sub_two_mul_card_filter (s : Finset ι) (x : ι → Bool) :
     ∑ i ∈ s, spin x i = #s - 2 * #{i ∈ s | x i} := by
   simp only [spin_eq_one_sub_two_mul_bit, sum_sub_distrib, ← mul_sum, sum_bit_eq_card_filter,
     sum_const, nsmul_eq_mul, mul_one]
+
+/-- An odd number of spins has sum of absolute value at least one. -/
+theorem _root_.Odd.one_le_abs_sum_spin {s : Finset ι} (hs : Odd #s) (x : ι → Bool) :
+    1 ≤ |∑ i ∈ s, spin x i| := by
+  obtain ⟨n, hn⟩ := hs
+  rw [s.sum_spin_eq_card_sub_two_mul_card_filter]
+  have h : (1 : ℤ) ≤ |(#s : ℤ) - 2 * #{i ∈ s | x i}| := Int.one_le_abs (by omega)
+  exact_mod_cast h
+
+/-- On an odd number of sites one can choose spins with sum one. -/
+theorem _root_.Odd.exists_sum_spin_eq_one {s : Finset ι} (hs : Odd #s) :
+    ∃ x : ι → Bool, ∑ i ∈ s, spin x i = 1 := by
+  classical
+  obtain ⟨n, hn⟩ := hs
+  obtain ⟨t, ht, hcard⟩ := exists_subset_card_eq (s := s) (n := n) (by omega)
+  refine ⟨fun i ↦ decide (i ∈ t), ?_⟩
+  simp only [sum_spin_eq_card_sub_two_mul_card_filter, decide_eq_true_eq]
+  rw [filter_mem_eq_inter, inter_eq_right.2 ht, hcard, hn]
+  push_cast
+  ring
 
 /-- The total spin of a configuration is the number of sites minus twice the number of spins
 `-1`, that is, of the sites where the configuration is `true`. -/

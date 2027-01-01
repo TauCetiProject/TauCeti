@@ -36,7 +36,7 @@ for distance-support estimates, comparing the matched hyperbolic and linear prof
 
 For the hyperbolic tangent, `tanh (a + b) - tanh (a - b) = 2 sinh (2 b) / (cosh (2 a) + cosh (2 b))`
 (`Real.tanh_add_sub_tanh_sub`), and so `|tanh (a + b) - tanh (a - b)| ≤ tanh (2 |b|)` if `|b| ≤ |a|`
-(`Real.abs_tanh_add_sub_tanh_sub_le`), with equality if `|b| = |a|`. For
+(`Real.abs_tanh_add_sub_tanh_sub_le`). For
 `x ≥ 0`, `tanh (2 x) ≤ 2 tanh x` (`Real.tanh_two_mul_le`).
 
 At a nonnegative argument, `sinh x` is at least `x + x ^ 3 / 6`
@@ -150,23 +150,8 @@ theorem exp_add_exp_le_two_mul_exp (x y : ℝ) :
         rw [mul_assoc, ← exp_add]
         ring_nf
 
-/-- The increment of the hyperbolic tangent over the interval from `a - b` to `a + b` is
-`2 sinh (2 b) / (cosh (2 a) + cosh (2 b))`. -/
-theorem tanh_add_sub_tanh_sub (a b : ℝ) :
-    tanh (a + b) - tanh (a - b) = 2 * sinh (2 * b) / (cosh (2 * a) + cosh (2 * b)) := by
-  have hs : sinh (a + b) * cosh (a - b) - cosh (a + b) * sinh (a - b) = sinh (2 * b) := by
-    rw [← sinh_sub]
-    congr 1
-    ring
-  have hc : cosh (2 * a) + cosh (2 * b) = 2 * (cosh (a + b) * cosh (a - b)) := by
-    rw [show 2 * a = a + b + (a - b) by ring, show 2 * b = a + b - (a - b) by ring, cosh_add,
-      cosh_sub (a + b)]
-    ring
-  rw [tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh, div_sub_div _ _ (cosh_pos _).ne'
-    (cosh_pos _).ne', hs, hc, mul_div_mul_left _ _ two_ne_zero]
-
 /-- If `|b| ≤ |a|`, the hyperbolic tangent changes by at most `tanh (2 |b|)` between `a - b` and
-`a + b`. The bound is attained for `|b| = |a|`. -/
+`a + b`. -/
 theorem abs_tanh_add_sub_tanh_sub_le {a b : ℝ} (h : |b| ≤ |a|) :
     |tanh (a + b) - tanh (a - b)| ≤ tanh (2 * |b|) := by
   have hcosh : cosh (2 * b) ≤ cosh (2 * a) := by
@@ -174,9 +159,12 @@ theorem abs_tanh_add_sub_tanh_sub_le {a b : ℝ} (h : |b| ≤ |a|) :
     gcongr
   have hb := cosh_pos (2 * b)
   have hsum : 0 < cosh (2 * a) + cosh (2 * b) := add_pos (cosh_pos _) hb
-  rw [tanh_add_sub_tanh_sub, show 2 * |b| = |2 * b| by rw [abs_mul, abs_two], ← abs_tanh,
-    tanh_eq_sinh_div_cosh, abs_div, abs_div, abs_of_pos hb, abs_of_pos hsum, abs_mul, abs_two,
-    div_le_div_iff₀ hsum hb]
+  have ht : tanh (2 * |b|) = |sinh (2 * b)| / cosh (2 * b) := by
+    rw [show 2 * |b| = |2 * b| by simp [abs_mul], ← abs_tanh,
+      tanh_eq_sinh_div_cosh, abs_div, abs_of_pos hb]
+  rw [tanh_add_sub_tanh_sub, ht]
+  simp only [abs_div, abs_mul, abs_two, abs_of_pos hsum]
+  rw [div_le_div_iff₀ hsum hb]
   nlinarith [mul_le_mul_of_nonneg_left hcosh (abs_nonneg (sinh (2 * b)))]
 
 /-- For `x ≥ 0` the hyperbolic tangent of `2 x` is at most `2 tanh x`. -/
