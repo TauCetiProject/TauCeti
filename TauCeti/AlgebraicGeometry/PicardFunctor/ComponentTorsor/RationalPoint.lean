@@ -229,10 +229,11 @@ theorem picardComponentRepresentableBy_homEquiv_picardComponentIdEquivOfSection_
     ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv
         ((picardComponentIdEquivOfSection hx₀ d).symm a)).val =
       picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (.ofMul a.val) := by
-  -- The inverse lifts the given class through the representing equivalence.
-  change ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv
-    ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.symm _)).val = _
-  rw [Equiv.apply_symm_apply]
+  exact congrArg Subtype.val
+    ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.apply_symm_apply
+      ⟨picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (.ofMul a.val),
+        (picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff
+          a.val).2 a.prop⟩)
 
 end IdentityDegree
 
@@ -337,6 +338,8 @@ def picardComponentZeroIdAddEquiv :
       ofLineBundleClass_picardComponentIdEquivOfSection,
       ofLineBundleClass_picardComponentIdEquivOfSection,
       picardComponentRepresentableBy_homEquiv_mul_val]
+    -- Addition in `picardSheafPoints` at the identity point is definitionally
+    -- the section addition used by `picardComponentRepresentableBy_homEquiv_mul_val`.
     rfl
 
 /-- `picardComponentZeroIdAddEquiv` sends a rational point to the line-bundle class given by
