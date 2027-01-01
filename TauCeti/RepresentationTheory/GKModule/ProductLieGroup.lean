@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.Pi
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Pi
-public import TauCeti.RepresentationTheory.GKModule.PiTensorProduct
+public import TauCeti.RepresentationTheory.GKModule.PiTensorProduct.Basic
 
 /-!
 # The product of the pairs at infinity

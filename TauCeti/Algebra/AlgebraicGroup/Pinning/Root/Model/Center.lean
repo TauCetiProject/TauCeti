@@ -9,11 +9,16 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Adj
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Characterization
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.Group.Equiv.Pow
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 
 /-!
 # The centre of a split group in terms of its root datum
@@ -31,7 +36,9 @@ centre. For a reductive group over a field of characteristic zero it holds by
 `TauCeti.SplitMaximalTorus.definingIdeal_le_of_isCentral`.
 
 The restriction map `centerCoordinateMap` to the intersection of the kernels of the roots is defined
-over any base ring with connected spectrum. The results on the centre need a field.
+over any base ring with connected spectrum. The description of the scheme-theoretic centre needs a
+field. For a flat group over a domain whose generic fibre is connected, for example a reductive
+group, a `k`-point of the torus is central exactly when all simple roots take the value `1` at it.
 
 If `G` is the dual group of a reductive group, then `X` is the cocharacter lattice and `ℤΦ` the
 coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental group.
@@ -51,6 +58,11 @@ coroot lattice of that group, so `X ⧸ ℤΦ` is its algebraic fundamental grou
 
 * `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`: a point of the torus is
   central exactly when all roots take the value `1` at it.
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff_forall_mem_support`: over a
+  domain `k`, a `k`-point of the torus is central exactly when the simple roots take the value `1`
+  at it.
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_cocharacterPoints_twoWeylVector`: the point
+  `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.
 * `TauCeti.SplitMaximalTorus.RootModel.kerOfSurjective_centerCoordinateMap`: the centre is the
   intersection of the kernels of the roots.
 * `TauCeti.SplitMaximalTorus.RootModel.moduleFinite_centerCoordinate_iff`: the centre is finite
@@ -161,6 +173,60 @@ theorem mapDomain_centerCoordinateMap {A : Type*} [CommRing A] [Algebra k A]
 
 end CommRing
 
+section IsDomain
+
+open scoped TensorProduct
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+  {k : Type u} [CommRing k] [IsDomain k] {H : _root_.CommHopfAlgCat.{u} k}
+  [Algebra.FiniteType k H] [Module.Projective k (Bialgebra.CotangentSpace k H)] [Module.Flat k H]
+  [ConnectedSpace (PrimeSpectrum (FractionRing k ⊗[k] H))] {r : ℕ}
+  {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
+  (M : T.RootModel B b)
+
+/-- **A `k`-point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root
+`α_i`.** The group is flat with connected generic fibre over a domain; for a reductive group see
+`TauCeti.reductiveCommHopfAlgPropertyOver.connectedSpace_baseChange`. For points over an algebra
+over a field, and with all roots, this is
+`TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`. -/
+theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X →* kˣ) :
+    HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
+  -- Centrality can be tested over the fraction field, where it is a condition on the roots.
+  let K := FractionRing k
+  let s : WithConv (MonoidAlgebra K (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[K] K) :=
+    DiagonalizableGroup.pointsMulEquiv.symm ((Units.map (algebraMap k K : k →* K)).comp
+      (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv t)))
+  have hs : AlgHom.pointsBaseChange K (M.torusPoints t) =
+      BialgHom.mapDomain (T.baseChange K).coordinateMap.hom s := by
+    rw [torusPoints_eq_mapDomain, ← BialgHom.mapDomain_pointsBaseChange,
+      SplitMaximalTorus.hom_baseChange_coordinateMap, BialgHom.monoidAlgebraBaseChange_def,
+      BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+    refine congrArg _ (DiagonalizableGroup.baseChangePointsMulEquiv.injective ?_)
+    rw [DiagonalizableGroup.baseChangePointsMulEquiv_pointsBaseChange,
+      DiagonalizableGroup.baseChangePointsMulEquiv_mapDomain_scalarTensorBialgEquiv,
+      MulEquiv.apply_symm_apply]
+  have hroot (i : ι) : DiagonalizableGroup.charOfPoint s.ofConv
+      (.ofAdd (M.characterEquiv (P.root i))) = 1 ↔ t (.ofAdd (P.root i)) = 1 := by
+    simpa [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv] using
+      (Units.map_injective (f := (algebraMap k K : k →* K))
+        (FaithfulSMul.algebraMap_injective k K)).eq_iff' (map_one _)
+  rw [← HopfAlgebra.isCentralPoint_pointsBaseChange_iff (K := K), hs,
+    BialgHom.isCentralPoint_mapDomain_iff, nontrivialAdjointWeights_baseChange, ← M.range_root_eq,
+    Set.forall_mem_range]
+  exact ⟨fun h i _ ↦ (hroot i).mp (h i), fun h i ↦ (hroot i).mpr (b.apply_ofAdd_root_eq_one h i)⟩
+
+/-- **The point `2ρ^∨(ε)` is central if `ε ^ 2 = 1`.** For `GL_2` and `ε = -1` it is `-1`. -/
+theorem isCentralPoint_cocharacterPoints_twoWeylVector {ε : kˣ} (hε : ε ^ 2 = 1) :
+    haveI := M.finite_index
+    HopfAlgebra.IsCentralPoint (M.cocharacterPoints (twoWeylVector P.flip b.flip) ε) := by
+  have := M.finite_index
+  rw [M.cocharacterPoints_apply, M.isCentralPoint_torusPoints_iff_forall_mem_support]
+  intro i hi
+  rw [RootPairing.cocharacterHom_apply, toAdd_ofAdd, P.toLinearMap_root_twoWeylVector_flip b hi,
+    zpow_ofNat, hε]
+
+end IsDomain
+
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field k]
   {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {T : SplitMaximalTorus k H r} {B : HopfIdeal k H}
@@ -171,14 +237,9 @@ over a `k`-algebra is central exactly when every root takes the value `1` at it.
 theorem isCentralPoint_torusPoints_iff [ConnectedSpace (PrimeSpectrum H)] {A : Type*} [CommRing A]
     [Algebra k A] (t : Multiplicative X →* Aˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i, t (.ofAdd (P.root i)) = 1 := by
-  have ht : M.torusPoints t =
-      BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
-    ext f
-    simp
-  rw [ht, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq, Set.forall_mem_range]
-  refine forall_congr' fun i ↦ ?_
-  rw [← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
-    LinearEquiv.symm_apply_apply]
+  rw [torusPoints_eq_mapDomain, BialgHom.isCentralPoint_mapDomain_iff, ← M.range_root_eq,
+    Set.forall_mem_range]
+  exact forall_congr' fun i ↦ by rw [charOfPoint_torusPointsMulEquiv_characterEquiv]
 
 /-- In a connected group, the point of the split maximal torus given by a homomorphism
 `X ⧸ ℤΦ → Aˣ` is central. If the torus contains the centre, every central point has this form: see
@@ -211,53 +272,32 @@ contains the centre: the coordinate ring of the scheme-theoretic centre is the g
 `X ⧸ ℤΦ`. -/
 def centerCoordinateBialgEquiv : (H ⧸ (CommHopfAlgCat.centerDefiningIdeal H).toIdeal) ≃ₐc[k]
     MonoidAlgebra k (Multiplicative (X ⧸ P.rootSpan ℤ)) :=
-  have hker : RingHom.ker M.centerCoordinateMap.toAlgHom.toRingHom =
-      (CommHopfAlgCat.centerDefiningIdeal H).toIdeal :=
-    (HopfIdeal.kerOfSurjective_toIdeal _ M.centerCoordinateMap_surjective).symm.trans
-      (congrArg HopfIdeal.toIdeal (M.kerOfSurjective_centerCoordinateMap hZ))
-  .ofBijective (Bialgebra.Quotient.liftBialgHom _ M.centerCoordinateMap hker.ge)
-    ⟨Bialgebra.Quotient.liftBialgHom_injective _ _ _ hker.le, fun y ↦ by
-      obtain ⟨f, hf⟩ := M.centerCoordinateMap_surjective y
-      exact ⟨Ideal.Quotient.mk _ f, (Bialgebra.Quotient.liftBialgHom_mk _ _ _ f).trans hf⟩⟩
+  HopfIdeal.kerLiftBialgEquivOfEq M.centerCoordinateMap
+    M.centerCoordinateMap_surjective (M.kerOfSurjective_centerCoordinateMap hZ)
 
 /-- The identification of the coordinate ring of the centre sends the restriction of a function to
 its image under `centerCoordinateMap`. -/
 @[simp]
 theorem centerCoordinateBialgEquiv_mk (f : H) :
     M.centerCoordinateBialgEquiv hZ (Ideal.Quotient.mk _ f) = M.centerCoordinateMap f :=
-  -- By definition the equivalence is the map that `centerCoordinateMap` induces on the quotient.
-  Bialgebra.Quotient.liftBialgHom_mk _ _ _ f
+  HopfIdeal.kerLiftBialgEquivOfEq_mk _ _ _ f
 
 /-- **The centre is finite exactly when the root lattice has finite index in the character
 lattice**, if the split maximal torus contains the centre. -/
 theorem moduleFinite_centerCoordinate_iff :
     Module.Finite k (CommHopfAlgCat.centerCoordinateHopfAlgebra H) ↔
-      Finite (X ⧸ P.rootSpan ℤ) := by
-  let e := (M.centerCoordinateBialgEquiv hZ).toAlgEquiv.toLinearEquiv.trans
-    (MonoidAlgebra.coeffLinearEquiv k)
-  refine (e.toLinearMap.finite_iff_of_bijective e.bijective).trans ?_
-  simp [Module.finite_finsupp_self_iff, not_subsingleton k, Multiplicative.toAdd.finite_iff]
+      Finite (X ⧸ P.rootSpan ℤ) :=
+  (DiagonalizableGroup.moduleFinite_quotient_iff_finite _ _
+    (M.kerOfSurjective_centerCoordinateMap hZ)).trans Multiplicative.toAdd.finite_iff
 
 /-- **The centre is a torus exactly when `X ⧸ ℤΦ` is torsion-free**, if the split maximal torus
 contains the centre. -/
 theorem torusCommHopfAlgProperty_quotient_centerDefiningIdeal_iff :
     torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
-      (CommHopfAlgCat.centerDefiningIdeal H)) ↔ IsAddTorsionFree (X ⧸ P.rootSpan ℤ) := by
-  -- A copy of the character group of the centre in the universe of `k`.
-  let N := M.centerCharacter.ker
-  let G := FGCommGrpCat.of ((Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N)
-  let e : (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) ⧸ N ≃* Multiplicative (X ⧸ P.rootSpan ℤ) :=
-    QuotientGroup.quotientKerEquivOfSurjective _ M.centerCharacter_surjective
-  let i : FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H)
-      (CommHopfAlgCat.centerDefiningIdeal H) ≅ DiagonalizableGroup.coordinateRing k G :=
-    ObjectProperty.isoMk _ (_root_.CommHopfAlgCat.isoMk
-      ((M.centerCoordinateBialgEquiv hZ).trans (MonoidAlgebra.domCongrBialgEquiv k k e.symm)))
-  rw [(torusCommHopfAlgProperty k).prop_iff_of_iso i,
-    torus_iff_isMulTorsionFree_of_baseChange_iso_coordinateRing G
-      (DiagonalizableGroup.baseChangeCoordinateRingIso k (AlgebraicClosure k) G).symm,
-    e.isMulTorsionFree_iff]
-  exact ⟨fun _ ↦ (AddEquiv.additiveMultiplicative (X ⧸ P.rootSpan ℤ)).isAddTorsionFree_iff.mp
-    inferInstance, fun _ ↦ inferInstance⟩
+      (CommHopfAlgCat.centerDefiningIdeal H)) ↔ IsAddTorsionFree (X ⧸ P.rootSpan ℤ) :=
+  (DiagonalizableGroup.torus_quotient_iff_isMulTorsionFree (H := FiniteTypeCommHopfAlgCat.of k H)
+    _ _ (M.kerOfSurjective_centerCoordinateMap hZ)).trans
+      isMulTorsionFree_multiplicative_iff
 
 /-- **The points of the centre.** If the split maximal torus contains the centre, the central
 `A`-points of the group are the homomorphisms `X ⧸ ℤΦ → Aˣ`. The point attached to `χ` is computed
