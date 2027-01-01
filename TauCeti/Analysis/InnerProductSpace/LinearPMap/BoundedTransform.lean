@@ -389,13 +389,7 @@ theorem isCompactOperator_commutator_boundedTransform (h : A.HasCompactResolvent
     {T C : H →L[ℂ] H} (hTC : SylvesterEquation A A T C) :
     IsCompactOperator ⇑(A.boundedTransform hA * T - T * A.boundedTransform hA) := by
   rw [commutator_boundedTransform_eq_integral hA h hTC]
-  have hset : (compactOperator (RingHom.id ℂ) H H : Set (H →L[ℂ] H)) =
-      {S : H →L[ℂ] H | IsCompactOperator S} := Set.ext fun _ ↦ TauCeti.mem_compactOperator
-  have hclosed : _root_.IsClosed (compactOperator (RingHom.id ℂ) H H : Set (H →L[ℂ] H)) := by
-    rw [hset]
-    exact isClosed_setOfPred_isCompactOperator
-  refine TauCeti.mem_compactOperator.1 <| MeasureTheory.integral_mem_of_isClosed hclosed
-    (.of_forall fun r ↦ TauCeti.mem_compactOperator.2 ?_)
+  refine ContinuousLinearMap.isCompactOperator_integral (.of_forall fun r ↦ ?_)
   have hcomm : IsCompactOperator ⇑(bjMulRes A r * T - T * bjMulRes A r) := by
     rw [FunLike.coe_sub]
     exact ((isCompactOperator_bjMulRes h r).mul_right T).sub
