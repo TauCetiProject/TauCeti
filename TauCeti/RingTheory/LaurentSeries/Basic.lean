@@ -73,7 +73,7 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
 * `TauCeti.LaurentSeries.mem_range_ofPowerSeries_iff`: the Laurent series coming from power series
   are those with no negative exponents.
 * `LaurentSeries.sub_truncLT_zero_mem_range_ofPowerSeries`: removing the polar part of a
-  Laurent series leaves a power series, which is a unit if the constant coefficient is one
+  Laurent series leaves a power series, which is a unit if the constant coefficient is a unit
   (`LaurentSeries.exists_units_ofPowerSeries_eq_sub_truncLT_zero`).
 * `TauCeti.LaurentSeries.ringHom_ext` and `TauCeti.LaurentSeries.algHom_ext`: homomorphisms out of
   `R⸨X⸩` are determined by their values on power series.
