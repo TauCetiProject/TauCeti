@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Intrinsic
-public import TauCeti.Geometry.Convex.Cone.Indicator
+public import TauCeti.Geometry.Convex.Cone.FlagCone
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
 /-!
@@ -17,7 +17,7 @@ it admits a presentation with every coefficient positive. The generators may be 
 The cone is the linear image of the nonnegative orthant, so this is an application of
 `LinearMap.intrinsicInterior_image` (Rockafellar, *Convex Analysis*, Theorem 6.6).
 
-For indicator cones, this identifies the relative interior with the positive indicator
+For flag cones, this identifies the relative interior with the positive indicator
 sums on the entire family. In the closed cone the coefficients may vanish.
 -/
 
@@ -58,18 +58,18 @@ theorem PointedCone.mem_intrinsicInterior_hull_range_iff {ι E : Type*} [Fintype
     TauCeti.intrinsicInterior_Ici_zero_pi]
   simp only [mem_image, mem_ofPred_eq, Fintype.linearCombination_apply]
 
-/-- Membership in the relative interior of an indicator cone uses positive coefficients
+/-- Membership in the relative interior of a flag cone uses positive coefficients
 on the whole family. -/
-theorem Finset.mem_intrinsicInterior_indicatorCone_iff {α : Type*} {𝓕 : Finset (Set α)}
+theorem TauCeti.mem_intrinsicInterior_flagCone_iff {α : Type*} {𝓕 : Finset (Set α)}
     {w : α → ℝ} :
-    w ∈ intrinsicInterior ℝ (𝓕.indicatorCone ℝ : Set (α → ℝ)) ↔
+    w ∈ intrinsicInterior ℝ (flagCone ℝ 𝓕 : Set (α → ℝ)) ↔
       ∃ c : Set α → ℝ, (∀ F ∈ 𝓕, 0 < c F) ∧ (∑ F ∈ 𝓕, F.indicator fun _ ↦ c F) = w := by
   have hsum (c : Set α → ℝ) :
       ∑ F : 𝓕, c F.val • F.val.indicator (1 : α → ℝ) =
         ∑ F ∈ 𝓕, F.indicator fun _ ↦ c F := by
     rw [Finset.sum_coe_sort 𝓕 (fun F ↦ c F • F.indicator (1 : α → ℝ))]
     exact Finset.sum_congr rfl fun F _ ↦ funext (Set.smul_indicator_one_apply F (c F))
-  rw [indicatorCone_def, image_eq_range, PointedCone.mem_intrinsicInterior_hull_range_iff]
+  rw [flagCone_def, image_eq_range, PointedCone.mem_intrinsicInterior_hull_range_iff]
   constructor
   · rintro ⟨b, hb, rfl⟩
     obtain ⟨c, rfl⟩ := Subtype.val_injective.surjective_comp_right b

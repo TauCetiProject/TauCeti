@@ -32,6 +32,8 @@ The real inner product structure `InnerProductSpace.complexToReal` is enabled lo
 * `TauCeti.sum_re_leviForm_apply_self`: the trace of the Levi form is `Δ f x / 4`.
 * `TauCeti.sum_relEigenvalues_two_smul_leviForm`: the relative eigenvalues of `2 L_f(x)` sum to
   `Δ f x / 2`.
+* `TauCeti.laplacian_comp_add_smul`: the Laplacian of the restriction of a function to a complex
+  line is four times its Levi form in the direction of the line.
 * `TauCeti.laplacian_norm_sq_nonneg`: the squared norm of a map that is complex `C²` at `x` has
   nonnegative Laplacian at `x`.
 -/
@@ -72,6 +74,23 @@ theorem sum_relEigenvalues_two_smul_leviForm {n : ℕ} (hn : finrank ℂ E = n)
     im_ofNat, zero_mul, sub_zero]
   rw [← Finset.mul_sum, sum_re_leviForm_apply_self]
   ring
+
+/-- **The Laplacian along a complex line.** For a function `f` on a complex normed space, the
+restriction `s ↦ f (x + s • v)` of `f` to the complex line through `x` in the direction `v` has
+Laplacian `4 Re (leviForm f (x + t • v) v v)` at every `t` such that `f` is `C²` at `x + t • v`. In
+particular it is subharmonic where the Levi form of `f` is positive semidefinite. -/
+theorem laplacian_comp_add_smul {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] {f : V → ℝ}
+    {x v : V} {t : ℂ} (hf : ContDiffAt ℝ 2 f (x + t • v)) :
+    Δ (fun s : ℂ ↦ f (x + s • v)) t = 4 * (leviForm f (x + t • v) v v).re := by
+  have hd : HasFDerivAt (fun s : ℂ ↦ x + s • v) ((ContinuousLinearMap.id ℂ ℂ).smulRight v) t :=
+    ((hasFDerivAt_id t).smul_const v).const_add x
+  have hL := leviForm_comp_apply (g := fun s : ℂ ↦ x + s • v) hf (by fun_prop) 1 1
+  rw [hd.fderiv] at hL
+  have h := sum_re_leviForm_apply_self (f := f ∘ fun s : ℂ ↦ x + s • v) (x := t)
+    (OrthonormalBasis.singleton Unit ℂ)
+  simp only [Finset.univ_unique, Finset.sum_singleton, OrthonormalBasis.singleton_apply, hL,
+    ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply, one_smul] at h
+  rw [h, mul_div_cancel₀ _ four_ne_zero, Function.comp_def]
 
 /-- If `g`, with values in a complex inner product space, is complex `C²` at `x`, then the
 Laplacian of `‖g‖²` at `x` is nonnegative. -/
