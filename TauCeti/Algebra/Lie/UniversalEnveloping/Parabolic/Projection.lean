@@ -288,8 +288,10 @@ theorem map_parabolicSymbolMap_mem_lieInvariants
     map_zero]
 
 /-- The algebra homomorphism `S(L)^L → S(M)^M` induced by the symbol map, for a homomorphism
-`q : B → M` for which every element of `M` lifts to an element of `B` normalizing `A`. It is the
-associated graded map of `TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom`. -/
+`q : B → M` for which every element of `M` lifts to an element of `B` normalizing `A`. Over a
+`ℚ`-algebra, with `A` and `B` free, it is the associated graded map of
+`TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom` for the PBW filtrations, see
+`TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom_lieInvariantsCenterEquiv_sub_mem`. -/
 noncomputable def parabolicInvariantsHom
     (hq : ∀ m, ∃ b : B, q b = m ∧ ∀ x ∈ A, ⁅(b : L), x⁆ ∈ A) :
     SymmetricAlgebra.lieInvariants R L L →ₐ[R] SymmetricAlgebra.lieInvariants R M M :=

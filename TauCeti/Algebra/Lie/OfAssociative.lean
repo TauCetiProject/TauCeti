@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.RingTheory.Nilpotent.Lemmas
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.LinearAlgebra.Transvection
 
 /-!
@@ -62,8 +63,9 @@ If `x * x = c • 1` is a scalar, then `ad x` satisfies the cubic `(ad x)³ = 4 
 * `LieAlgebra.ad_comp_ad`: `ad x ∘ ad y` expanded into left and right multiplications.
 * `LieAlgebra.mul_mem_eigenspace_ad_add`, `LieAlgebra.eigenspace_ad_mul_le`: `ad a` is a
   derivation of the product, so the eigenvalues of `ad a` add on products.
-* `AlgHom.apply_eq_self_of_lie_eq_zero`: an endomorphism which is the identity modulo negative
-  eigenvalues of `ad a` on generators fixes the elements commuting with `a`.
+* `AlgHom.apply_eq_self_of_lie_eq_zero`: if `A` has no additive torsion, an endomorphism whose
+  values on generators commute with `a`, and which is the identity on them modulo negative
+  eigenvalues of `ad a`, fixes the elements commuting with `a`.
 * `LieAlgebra.ad_pow_three_eq_smul_ad`: `(ad x)³ = 4 c • ad x` when `x * x = c • 1`.
 * `LieSubalgebra.ad_pow_three_eq_smul_ad`: the same cubic for `ad x` on a Lie subalgebra.
 * `LieSubalgebra.commute_coe_iff`: two elements of a Lie subalgebra of `A` commute in `A` exactly
@@ -196,12 +198,12 @@ theorem eigenspace_ad_mul_le (a : A) (μ ν : R) :
     (ad R A a).eigenspace μ * (ad R A a).eigenspace ν ≤ (ad R A a).eigenspace (μ + ν) :=
   Submodule.mul_le.mpr fun _ hx _ hy ↦ mul_mem_eigenspace_ad_add hx hy
 
-/-- Let `A` be a torsion-free algebra over a domain of characteristic zero, and `s` an endomorphism
-of `A` whose values on a set of generators commute with `a`. If `x - s x` is a sum of eigenvectors
-of `ad a` with negative integer eigenvalues for every generator `x`, then `s` fixes every element
-commuting with `a`. -/
-theorem _root_.AlgHom.apply_eq_self_of_lie_eq_zero [IsDomain R] [CharZero R]
-    [Module.IsTorsionFree R A] {a : A} (s : A →ₐ[R] A) {S : Set A} (hS : Algebra.adjoin R S = ⊤)
+/-- Let `A` be an algebra without additive torsion, for example over a field of characteristic zero,
+and `s` an endomorphism of `A` whose values on a set of generators commute with `a`. If `x - s x` is
+a sum of eigenvectors of `ad a` with negative integer eigenvalues for every generator `x`, then `s`
+fixes every element commuting with `a`. -/
+theorem _root_.AlgHom.apply_eq_self_of_lie_eq_zero [HasUniqueDiv A] {a : A}
+    (s : A →ₐ[R] A) {S : Set A} (hS : Algebra.adjoin R S = ⊤)
     (h0 : ∀ x ∈ S, ⁅a, s x⁆ = 0)
     (hneg : ∀ x ∈ S, x - s x ∈ ⨆ (n : ℤ) (_ : n < 0), (ad R A a).eigenspace (n : R))
     {u : A} (hu : ⁅a, u⁆ = 0) : s u = u := by
@@ -239,7 +241,7 @@ theorem _root_.AlgHom.apply_eq_self_of_lie_eq_zero [IsDomain R] [CharZero R]
         (hNN (Submodule.mul_mem_mul hx.2 hy.2)) (hN0 (Submodule.mul_mem_mul hx.2 hy.1)))
           (h0N (Submodule.mul_mem_mul hx.1 hy.2))⟩
   have hd : Disjoint (E 0) N :=
-    ((ad R A a).eigenspaces_iSupIndep.comp Int.cast_injective 0).mono_right
+    ((ad R A a).iSupIndep_eigenspace_intCast 0).mono_right
       (iSup₂_le fun n hn ↦ le_iSup₂_of_le n hn.ne le_rfl)
   exact (sub_eq_zero.1 (Submodule.disjoint_def.1 hd _ (sub_mem (hE0.2 hu) (key u).1)
     (key u).2)).symm

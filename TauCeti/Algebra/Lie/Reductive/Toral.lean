@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Lie.Weights.RootSystem
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Killing.JordanDecomposition.Representation
-import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 
 /-!
 # Toral subalgebras of a reductive Lie algebra
@@ -26,14 +25,8 @@ element commuting with one fixed `ad`-semisimple `t`. The Lie algebra of a maxim
 reductive group has this property. The one-dimensionality of the root spaces of `[L, L]` then
 bounds the joint eigenspaces of `z(L) ⊕ H` in `L`.
 
-Over any field of characteristic zero, the subalgebras `z(L) ⊕ H` are exactly the Cartan subalgebras
-of `L`: a Cartan subalgebra `C` of `L` is the preimage of its image in `[L, L]`, and this image is a
-Cartan subalgebra.
-
 ## Main declarations
 
-* `LieSubalgebra.isCartanSubalgebra_map_derivedSeriesProj`: the image in `[L, L]` of a Cartan
-  subalgebra of `L` is a Cartan subalgebra.
 * `LieHom.exists_isCartanSubalgebra_eq_comap`: the criterion for an abelian subalgebra to be
   `z(L) ⊕ H`.
 * `LieSubalgebra.finrank_le_one_of_forall_exists_lie_eq_smul`: a nonzero joint weight space of
@@ -52,21 +45,6 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace TauCeti
 
 open _root_.LieAlgebra LieModule Module
-
-section Cartan
-
-variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-  [FiniteDimensional K L] [LieAlgebra.HasCentralRadical K L]
-
-/-- **The Cartan subalgebras of `L` come from those of `[L, L]`**: the image of a Cartan
-subalgebra `C` of `L` under the projection `L → [L, L]` along the centre is a Cartan subalgebra. By
-`LieSubalgebra.comap_map_of_ker_le_center`, `C` is its preimage. -/
-instance _root_.LieSubalgebra.isCartanSubalgebra_map_derivedSeriesProj (C : LieSubalgebra K L)
-    [C.IsCartanSubalgebra] : (C.map (derivedSeriesProj K L)).IsCartanSubalgebra :=
-  C.isCartanSubalgebra_map_of_ker_le_center (ker_derivedSeriesProj K L).le
-    (derivedSeriesProj_surjective K L)
-
-end Cartan
 
 variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [LieAlgebra.HasCentralRadical K L]

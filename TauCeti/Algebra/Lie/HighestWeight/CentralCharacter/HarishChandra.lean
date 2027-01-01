@@ -139,8 +139,8 @@ private theorem map_borelCartanProjection_map_positiveNilradical (e : U (positiv
     UniversalEnvelopingAlgebra.map K (borelCartanProjection b)
       (UniversalEnvelopingAlgebra.map K
         (LieSubalgebra.inclusion (positiveNilradical_le_borelSubalgebra H b)) e) =
-      algebraMap K (U H) (Coalgebra.counit (R := K) e) := by
-  rw [← AlgHom.comp_apply]
+      Coalgebra.counit (R := K) e • 1 := by
+  rw [← AlgHom.comp_apply, ← Algebra.algebraMap_eq_smul_one]
   refine UniversalEnvelopingAlgebra.apply_eq_algebraMap_counit_of_ι_eq_zero _ (fun x ↦ ?_) e
   rw [AlgHom.comp_apply, UniversalEnvelopingAlgebra.map_ι, UniversalEnvelopingAlgebra.map_ι,
     borelCartanProjection_apply, LieSubalgebra.coe_inclusion,
@@ -159,9 +159,9 @@ theorem cartanProjection_mul_mul (f : U (negativeNilradical H b)) (h : U H)
   rw [← UniversalEnvelopingAlgebra.map_incl_comp_map_inclusion K (le_borelSubalgebra H b),
     ← UniversalEnvelopingAlgebra.map_incl_comp_map_inclusion K
       (positiveNilradical_le_borelSubalgebra H b), AlgHom.comp_apply, AlgHom.comp_apply, mul_assoc,
-    ← map_mul, cartanProjection_def, UniversalEnvelopingAlgebra.parabolicProjection_mul, map_mul,
-    map_borelCartanProjection_map_cartan, map_borelCartanProjection_map_positiveNilradical,
-    ← Algebra.commutes, ← Algebra.smul_def, smul_smul]
+    ← map_mul, cartanProjection_def, UniversalEnvelopingAlgebra.parabolicProjection_mul]
+  simp [map_borelCartanProjection_map_cartan,
+    map_borelCartanProjection_map_positiveNilradical, mul_smul]
 
 /-- **The Cartan projection restricts to the identity on `U(H)`.** -/
 @[simp]

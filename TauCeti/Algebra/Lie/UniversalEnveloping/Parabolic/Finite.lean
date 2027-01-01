@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Parabolic.Graded
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
+public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Center
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Reductive.ChevalleyRestriction
 import TauCeti.Algebra.Lie.Reductive.Toral
 import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Center
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Product
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 import TauCeti.LinearAlgebra.SymmetricAlgebra.DegreeFiltration
@@ -41,6 +41,8 @@ subalgebra, which is a finite module over the Noetherian ring `S(𝔤)^𝔤`.
 
 ## Main results
 
+* `TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom_lieInvariantsCenterEquiv_sub_mem`: the
+  leading term of the relative Harish-Chandra homomorphism is the map of rings of invariants.
 * `TauCeti.UniversalEnvelopingAlgebra.finite_parabolicCenterHom`: a relative Harish-Chandra
   homomorphism is finite if the map of invariants `S(L)^L → S(M)^M` is.
 * `TauCeti.finite_gradedCenterHom`: `Z(U(𝔪))` is a finite module over `Z(U(𝔤))`.
@@ -75,6 +77,18 @@ variable {R L M : Type*} [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R 
 
 local notation "𝒜" => Subalgebra.grading (lieInvariants R M M) (homogeneousSubmodule R M)
 
+/-- **The leading term of the relative Harish-Chandra homomorphism**: on the symmetrization of a Lie
+invariant `p` of degree at most `n` it agrees with the symmetrization of the image of `p` under
+`S(L)^L → S(M)^M` up to PBW degree below `n`. -/
+theorem parabolicCenterHom_lieInvariantsCenterEquiv_sub_mem {n : ℕ}
+    {p : lieInvariants R L L}
+    (hp : (p : SymmetricAlgebra R L) ∈ Algebra.wordFiltration (SymmetricAlgebra.ι R L) n) :
+    parabolicCenterHom hAB q hq (lieInvariantsCenterEquiv R L p) -
+        lieInvariantsCenterEquiv R M (parabolicInvariantsHom hAB q hq p) ∈
+      centerPBWFiltrationPrevious R M n := by
+  rw [mem_centerPBWFiltrationPrevious]
+  simpa using parabolicProjection_pbwSymmetrizationMap_sub_mem_pbwFiltrationPrevious hAB q hp
+
 /-- The symmetrization of `σ(a) g` and the product of the relative Harish-Chandra homomorphism at
 the symmetrization of `a` with the symmetrization of `g` have the same leading term. -/
 private theorem lieInvariantsCenterEquiv_mul_sub_mem {i j : ℕ} {a : lieInvariants R L L}
@@ -88,7 +102,8 @@ private theorem lieInvariantsCenterEquiv_mul_sub_mem {i j : ℕ} {a : lieInvaria
   have h₁ := pbwSymmetrizationMap_mul_sub_mem_pbwFiltrationPrevious R M
     (map_mem_wordFiltration (parabolicSymbolMap hAB q) ha) hg
   have h₂ := mul_mem_pbwFiltrationPrevious_left R M
-    (parabolicProjection_pbwSymmetrizationMap_sub_mem_pbwFiltrationPrevious hAB q ha)
+    (mem_centerPBWFiltrationPrevious.1
+      (parabolicCenterHom_lieInvariantsCenterEquiv_sub_mem hAB q hq ha))
     (pbwSymmetrizationMap_mem_pbwFiltration R M hg)
   rw [mem_centerPBWFiltrationPrevious]
   convert sub_mem h₁ h₂ using 1
@@ -159,12 +174,15 @@ private theorem lieInvariantsCenterEquiv_component_mem {T : Set (lieInvariants R
       RingHom.coe_coe, ← mul_assoc, ← map_mul]
     exact hx (a * b)
 
-/-- **The relative Harish-Chandra homomorphism is finite if its associated graded map is.** -/
+/-- **The relative Harish-Chandra homomorphism is finite if its associated graded map is.** Over a
+`ℚ`-algebra, with `A` and `B` free, `Z(U(M))` is finite over `Z(U(L))` if `S(M)^M` is finite over
+`S(L)^L`. -/
 theorem finite_parabolicCenterHom (h : (parabolicInvariantsHom hAB q hq).Finite) :
     (parabolicCenterHom hAB q hq).Finite := by
   let _ := (parabolicInvariantsHom hAB q hq).toAlgebra
   let _ := (parabolicCenterHom hAB q hq).toAlgebra
-  have : Module.Finite (lieInvariants R L L) (lieInvariants R M M) := h
+  have : Module.Finite (lieInvariants R L L) (lieInvariants R M M) := by
+    rwa [← RingHom.finite_algebraMap, RingHom.algebraMap_toAlgebra]
   -- finitely many homogeneous invariants generate the module of invariants
   obtain ⟨G, hG, hspan⟩ := GradedModule.exists_finset_homogeneous_span
     (B := lieInvariants R L L) 𝒜
@@ -186,7 +204,7 @@ theorem finite_parabolicCenterHom (h : (parabolicInvariantsHom hAB q hq).Finite)
       obtain ⟨n, hn⟩ := exists_mem_centerPBWFiltration R M z
       rw [← (lieInvariantsCenterEquiv R M).apply_symm_apply z] at hn ⊢
       exact H n _ (lieInvariantsCenterEquiv_mem_centerPBWFiltration_iff R M |>.1 hn)
-    exact this
+    rwa [← RingHom.finite_algebraMap, RingHom.algebraMap_toAlgebra] at this
   intro n
   induction n using Nat.strong_induction_on with | ind n ih =>
   have hprev {z} (hz : z ∈ centerPBWFiltrationPrevious R M n) : z ∈ Y := by
@@ -232,6 +250,7 @@ subalgebra of nonnegative degrees. Then `Z(U(𝔪))` is a finite module over `Z(
 `TauCeti.gradedCenterHom`. -/
 theorem finite_gradedCenterHom [IsAlgClosed K] : (gradedCenterHom ℒ).Finite := by
   have := hasCentralRadical_gradedLevi hh
+  have : HasUniqueDiv L := .of_isTorsionFree K L
   have hAB := isCompl_gradedNilradical_gradedOppositeParabolic ℒ
   rw [gradedCenterHom_def]
   refine UniversalEnvelopingAlgebra.finite_parabolicCenterHom _ _ _ ?_

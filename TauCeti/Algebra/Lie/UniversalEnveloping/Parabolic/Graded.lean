@@ -19,7 +19,7 @@ relative Harish-Chandra homomorphism `TauCeti.UniversalEnvelopingAlgebra.parabol
 parabolic decomposition `𝔤 = 𝔫 ⊕ (𝔪 ⊕ 𝔫⁻)` of `TauCeti.Algebra.Lie.Graded.Parabolic`, as
 `TauCeti.gradedCenterHom : Z(U(𝔤)) → Z(U(𝔪))`.
 
-Suppose that the base is a field of characteristic zero and that there is a grading element `h`,
+Suppose that the base ring has no additive torsion and that there is a grading element `h`,
 with `⁅h, x⁆ = n x` for `x` of degree `n`. A central element `z` commutes with `h`, so it has no
 component of negative degree, and `z` is congruent to its image in `U(𝔪)` modulo `𝔫 U(𝔤)`. Hence
 a linear map from a `𝔤`-module to an `𝔪`-module which intertwines the actions of `𝔪` and factors
@@ -56,7 +56,25 @@ open _root_.LieAlgebra _root_.TauCeti.UniversalEnvelopingAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-section CommRing
+/-- A free module over a ring without additive torsion has no additive torsion. -/
+private theorem hasUniqueDiv_of_free (R M : Type*) [CommRing R] [HasUniqueDiv R] [AddCommGroup M]
+    [Module R M] [Module.Free R M] : HasUniqueDiv M :=
+  Function.Injective.hasUniqueDiv (Module.Free.chooseBasis R M).repr.toAddMonoidHom
+    (Module.Free.chooseBasis R M).repr.injective
+
+private theorem hasUniqueDiv_of_isCompl {R M : Type*} [CommRing R] [HasUniqueDiv R]
+    [AddCommGroup M] [Module R M] {A B : Submodule R M} [Module.Free R A] [Module.Free R B]
+    (h : IsCompl A B) : HasUniqueDiv M :=
+  have : Module.Free R M := .of_equiv (Submodule.prodEquivOfIsCompl A B h)
+  hasUniqueDiv_of_free R M
+
+private theorem hasUniqueDiv_universalEnvelopingAlgebra (R L : Type*) [CommRing R] [HasUniqueDiv R]
+    [LieRing L] [LieAlgebra R L] [Module.Free R L] :
+    HasUniqueDiv (_root_.UniversalEnvelopingAlgebra R L) :=
+  let _ : LinearOrder (Module.Free.ChooseBasisIndex R L) := IsWellOrder.linearOrder WellOrderingRel
+  have : Module.Free R (_root_.UniversalEnvelopingAlgebra R L) :=
+    .of_basis (Module.Free.chooseBasis R L).pbwBasis
+  hasUniqueDiv_of_free R _
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] (ℒ : ℤ → Submodule R L)
   [GradedLieAlgebra ℒ]
@@ -153,25 +171,21 @@ theorem gradedCenterHom_def :
       (gradedLeviProj ℒ) (exists_gradedLeviProj_eq ℒ) :=
   (rfl)
 
-end CommRing
-
-variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L] {ℒ : ℤ → Submodule K L}
-  [GradedLieAlgebra ℒ] [CharZero K] {h : L} (hh : ∀ n : ℤ, ∀ x ∈ ℒ n, ⁅h, x⁆ = (n : K) • x)
-
-local notation "U" => _root_.UniversalEnvelopingAlgebra K
-local notation "ιᵤ" => _root_.UniversalEnvelopingAlgebra.ι K
+variable {ℒ} [HasUniqueDiv R] {h : L} (hh : ∀ n : ℤ, ∀ x ∈ ℒ n, ⁅h, x⁆ = (n : R) • x)
 
 include hh
 
 /-- An element of `U(𝔪 ⊕ 𝔫⁻)` which commutes with the grading element lies in `U(𝔪)`. -/
 private theorem map_inclusion_gradedLeviProj (h' : gradedOppositeParabolic ℒ) (hh' : (h' : L) = h)
     {u : U (gradedOppositeParabolic ℒ)} (hu : ⁅ιᵤ h', u⁆ = 0) :
-    map K (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic)
-      (map K (gradedLeviProj ℒ) u) = u := by
+    map R (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic)
+      (map R (gradedLeviProj ℒ) u) = u := by
+  have := hasUniqueDiv_of_isCompl (isCompl_gradedNilradical_gradedOppositeParabolic ℒ)
+  have := hasUniqueDiv_universalEnvelopingAlgebra R (gradedOppositeParabolic ℒ)
   refine AlgHom.apply_eq_self_of_lie_eq_zero (a := ιᵤ h')
-    ((map K (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic)).comp
-      (map K (gradedLeviProj ℒ)))
-    (adjoin_range_ι K _) ?_ ?_ hu
+    ((map R (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic)).comp
+      (map R (gradedLeviProj ℒ)))
+    (adjoin_range_ι R _) ?_ ?_ hu
   · rintro _ ⟨x, rfl⟩
     rw [AlgHom.comp_apply, map_ι, map_ι, ← LieHom.map_lie]
     have : ⁅h', LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic
@@ -206,16 +220,17 @@ private theorem map_inclusion_gradedLeviProj (h' : gradedOppositeParabolic ℒ) 
 
 /-- **The defining congruence of the Harish-Chandra homomorphism**, `z ≡ μ(z)` modulo `𝔫 U(𝔤)`: a
 linear map on `U(𝔤)` which vanishes on `𝔫 U(𝔤)` takes the same value at a central element `z` and at
-its image in `U(𝔪)`. Here the grading of `𝔤` is given by the eigenvalues of `ad h`, over a field of
-characteristic zero. -/
-theorem apply_map_incl_gradedCenterHom {P : Type*} [AddCommMonoid P] [Module K P]
-    (f : U L →ₗ[K] P) (hf : ∀ x ∈ gradedNilradical ℒ, ∀ u, f (ιᵤ x * u) = 0)
-    (z : Subalgebra.center K (U L)) :
-    f (map K (gradedLevi ℒ).incl (gradedCenterHom ℒ z)) = f z := by
+its image in `U(𝔪)`. Here the grading of `𝔤` is given by the eigenvalues of `ad h`, over a ring
+without additive torsion. -/
+theorem apply_map_incl_gradedCenterHom {P : Type*} [AddCommMonoid P] [Module R P]
+    (f : U L →ₗ[R] P) (hf : ∀ x ∈ gradedNilradical ℒ, ∀ u, f (ιᵤ x * u) = 0)
+    (z : Subalgebra.center R (U L)) :
+    f (map R (gradedLevi ℒ).incl (gradedCenterHom ℒ z)) = f z := by
   have hAB := isCompl_gradedNilradical_gradedOppositeParabolic ℒ
   rw [coe_gradedCenterHom, gradedParabolicProjection_def, ← map_parabolicProjection_id,
-    ← apply_map_incl_parabolicProjection_id hAB f hf z, ← map_incl_comp_map_inclusion K
+    ← apply_map_incl_parabolicProjection_id hAB f hf z, ← map_incl_comp_map_inclusion R
       (gradedLevi_le_gradedOppositeParabolic (ℒ := ℒ)), AlgHom.comp_apply]
+  have := hasUniqueDiv_of_isCompl hAB
   have hm : h ∈ gradedLevi ℒ := (mem_gradedLevi_iff_lie_eq_zero hh).2 (lie_self h)
   let h' : gradedOppositeParabolic ℒ := ⟨h, gradedLevi_le_gradedOppositeParabolic hm⟩
   rw [map_inclusion_gradedLeviProj hh h' rfl]
@@ -227,24 +242,24 @@ theorem apply_map_incl_gradedCenterHom {P : Type*} [AddCommMonoid P] [Module K P
   exact h2
 
 /-- **The centre acts through the Harish-Chandra homomorphism on `𝔫`-coinvariants.** Let
-`𝔤` be graded by the eigenvalues of `ad h`, over a field of characteristic zero, and `r : V → W` a
+`𝔤` be graded by the eigenvalues of `ad h`, over a ring without additive torsion, and `r : V → W` a
 linear map from a `𝔤`-module to an `𝔪`-module which intertwines the actions of `𝔪` and kills `𝔫 V`.
 Then `r` intertwines the action of `z ∈ Z(U(𝔤))` with that of its image in `Z(U(𝔪))`. -/
-theorem map_centralAction_eq_gradedCenterHom {V W : Type*} [AddCommGroup V] [Module K V]
-    [LieRingModule L V] [LieModule K L V] [AddCommGroup W] [Module K W]
-    [LieRingModule (gradedLevi ℒ) W] [LieModule K (gradedLevi ℒ) W] {r : V →ₗ[K] W}
+theorem map_centralAction_eq_gradedCenterHom {V W : Type*} [AddCommGroup V] [Module R V]
+    [LieRingModule L V] [LieModule R L V] [AddCommGroup W] [Module R W]
+    [LieRingModule (gradedLevi ℒ) W] [LieModule R (gradedLevi ℒ) W] {r : V →ₗ[R] W}
     (hr : ∀ x ∈ gradedNilradical ℒ, ∀ v, r ⁅x, v⁆ = 0)
     (hr' : ∀ (m : gradedLevi ℒ) (v : V), r ⁅(m : L), v⁆ = ⁅m, r v⁆)
-    (z : Subalgebra.center K (U L)) (v : V) :
-    r (centralAction K L V z v) =
-      centralAction K (gradedLevi ℒ) W (gradedCenterHom ℒ z) (r v) := by
-  have h := apply_map_incl_gradedCenterHom hh (r ∘ₗ (representation K L V).toLinearMap.flip v)
-    (fun x hx u ↦ by simpa using hr x hx (representation K L V u v)) z
+    (z : Subalgebra.center R (U L)) (v : V) :
+    r (centralAction R L V z v) =
+      centralAction R (gradedLevi ℒ) W (gradedCenterHom ℒ z) (r v) := by
+  have h := apply_map_incl_gradedCenterHom hh (r ∘ₗ (representation R L V).toLinearMap.flip v)
+    (fun x hx u ↦ by simpa using hr x hx (representation R L V u v)) z
   simp only [LinearMap.comp_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply] at h
   rw [centralAction_apply, centralAction_apply, ← h]
-  let r' : V →ₗ⁅K, gradedLevi ℒ⁆ W := { r with map_lie' := fun {m v} ↦ hr' m v }
+  let r' : V →ₗ⁅R, gradedLevi ℒ⁆ W := { r with map_lie' := fun {m v} ↦ hr' m v }
   exact (congrArg r (_root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie
-    (gradedLevi ℒ).incl (LinearMap.id : V →ₗ[K] V) (by simp) _ v).symm).trans
-      (map_representation K _ V W r' _ v)
+    (gradedLevi ℒ).incl (LinearMap.id : V →ₗ[R] V) (by simp) _ v).symm).trans
+      (map_representation R _ V W r' _ v)
 
 end TauCeti

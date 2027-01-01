@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Graded.Sign
 public import TauCeti.Algebra.Lie.Reductive.Basic
 import TauCeti.Algebra.Lie.Reductive.Centralizer
+import TauCeti.LinearAlgebra.Eigenspace.IntCast
 import TauCeti.Order.SupIndep
 
 /-!
@@ -19,9 +20,9 @@ degree. With the sum `𝔫⁻` of the pieces of negative degree, `𝔤 = 𝔫 �
 subalgebra of a reductive Lie algebra, with a choice of Levi factor, arises in this way as `𝔪 ⊕ 𝔫`:
 the grading is given by the eigenvalues of `ad h` for a suitable element `h` of the centre of `𝔪`.
 
-A grading element is an `h` with `⁅h, x⁆ = n x` for `x` of degree `n`. In characteristic zero the
-pieces are then the eigenspaces of `ad h`, and `𝔪` is the centralizer of `h`. If moreover `𝔤` is
-reductive, then so is `𝔪`.
+A grading element is an `h` with `⁅h, x⁆ = n x` for `x` of degree `n`. If `𝔤` has no additive
+torsion, the pieces are then the eigenspaces of `ad h`, and `𝔪` is the centralizer of `h`. If
+moreover `𝔤` is reductive, finite-dimensional over a field of characteristic zero, then so is `𝔪`.
 
 ## Main definitions
 
@@ -236,20 +237,19 @@ include hh
 
 section TorsionFree
 
-variable [IsDomain R] [CharZero R] [Module.IsTorsionFree R L]
+variable [HasUniqueDiv L]
 
-/-- Over a domain of characteristic zero, if `L` is torsion-free, the pieces of the grading are the
-eigenspaces of the grading element. -/
+/-- If `L` has no additive torsion, the pieces of the grading are the eigenspaces of the grading
+element. -/
 theorem lie_eq_smul_iff_mem {n : ℤ} {x : L} : ⁅h, x⁆ = (n : R) • x ↔ x ∈ ℒ n := by
   have hind : iSupIndep fun n : ℤ ↦ (ad R L h).eigenspace (n : R) :=
-    (ad R L h).eigenspaces_iSupIndep.comp Int.cast_injective
+    (ad R L h).iSupIndep_eigenspace_intCast
   have heq := (hind.le_iff_eq_of_iSup_eq_top
     (DirectSum.Decomposition.isInternal ℒ).submodule_iSup_eq_top).1 fun n x hx ↦
       Module.End.mem_eigenspace_iff.2 (hh n x hx)
   rw [congrFun heq n, Module.End.mem_eigenspace_iff, ad_apply]
 
-/-- Over a domain of characteristic zero, if `L` is torsion-free, the Levi factor is the
-centralizer of the grading element. -/
+/-- If `L` has no additive torsion, the Levi factor is the centralizer of the grading element. -/
 theorem mem_gradedLevi_iff_lie_eq_zero {x : L} : x ∈ gradedLevi ℒ ↔ ⁅h, x⁆ = 0 := by
   rw [mem_gradedLevi, ← lie_eq_smul_iff_mem hh, Int.cast_zero, zero_smul]
 
@@ -276,6 +276,7 @@ element is reductive, then so is the Levi factor of its parabolic subalgebra of 
 degrees. -/
 theorem hasCentralRadical_gradedLevi [CharZero K] [FiniteDimensional K L] [HasCentralRadical K L] :
     HasCentralRadical K (gradedLevi ℒ) :=
+  have : HasUniqueDiv L := .of_isTorsionFree K L
   hasCentralRadical_of_forall_mem_iff_lie_eq_zero (isSemisimple_ad_of_forall_lie_eq_smul hh) _
     fun _ ↦ mem_gradedLevi_iff_lie_eq_zero hh
 
