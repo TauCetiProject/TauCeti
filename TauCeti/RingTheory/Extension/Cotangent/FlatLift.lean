@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Kaehler
+public import Mathlib.RingTheory.RingHom.StandardSmooth
 import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.Smooth.Lifting
 
 /-!
 # Injectivity of conormal maps through flat lifts
@@ -34,6 +36,10 @@ for the flat lift `C → B`, take `P'` to be the composite presentation.
   map of Mathlib's `tensorCotangent`.
 * `Algebra.Extension.Hom.liftBaseChange_mapKer_bijective_of_flat_of_ker_eq_map`: flat extension
   morphisms with extended kernel identify `E.Ring ⊗ I` with the kernel of `E`.
+* `Algebra.Extension.Hom.isBaseChange_cotangentMap_of_flat_of_ker_eq_map`: for such morphisms, the
+  conormal module of `E` is the base change of that of `P`.
+* `Algebra.Extension.exists_hom_isStandardSmooth_isBaseChange_cotangentMap`: a presentation of `A`
+  has such a morphism to a presentation of any standard smooth `A`-algebra.
 * `Algebra.Extension.Hom.liftBaseChange_injective_of_bijective_liftBaseChange_mapKer_of_comp_eq`:
   conormal maps through a factorization of such a morphism are injective after base change.
 * `Algebra.Generators.liftBaseChange_injective_of_flat_lift`: the case of a composite
@@ -91,6 +97,29 @@ theorem Hom.liftBaseChange_mapKer_bijective_of_flat_of_ker_eq_map
     simp [halg]
   rw [h, ← LinearMap.comp_liftBaseChange, LinearMap.coe_comp]
   exact (LinearEquiv.bijective _).comp (Ideal.liftBaseChange_idealMap_bijective E.Ring P.ker)
+
+/-- If `f : P → E` is a flat map of extensions such that the kernel of `E` is extended from that of
+`P`, then the map of conormal modules induced by `f` is a base change along `A → B`. -/
+theorem Hom.isBaseChange_cotangentMap_of_flat_of_ker_eq_map (f : P.Hom E)
+    [Algebra P.Ring E.Ring] [Module.Flat P.Ring E.Ring]
+    (halg : algebraMap P.Ring E.Ring = f.toRingHom)
+    (hker : E.ker = P.ker.map (algebraMap P.Ring E.Ring)) :
+    IsBaseChange B (Cotangent.map f) :=
+  .of_equiv (tensorCotangent f halg
+    (f.liftBaseChange_mapKer_bijective_of_flat_of_ker_eq_map halg hker)) fun x ↦ by
+      rw [tensorCotangent_tmul, one_smul]
+
+/-- Let `B` be a standard smooth `A`-algebra. A presentation `P` of `A` maps to a presentation `E`
+of `B` such that `E` is standard smooth over `P` and the conormal module of `E` is the base change
+of that of `P`. -/
+theorem exists_hom_isStandardSmooth_isBaseChange_cotangentMap [IsScalarTower R A B]
+    (P : Extension.{w} R A) [IsStandardSmooth A B] :
+    ∃ (E : Extension.{w} R B) (f : P.Hom E),
+      f.toRingHom.IsStandardSmooth ∧ IsBaseChange B (Cotangent.map f) := by
+  obtain ⟨E, f, hf, hker⟩ := P.exists_hom_isStandardSmooth (T := B)
+  let := f.toRingHom.toAlgebra
+  have : IsStandardSmooth P.Ring E.Ring := hf
+  exact ⟨E, f, hf, f.isBaseChange_cotangentMap_of_flat_of_ker_eq_map rfl hker⟩
 
 /-- Let `f : P → E` be a map of extensions such that `E.Ring ⊗[P.Ring] I → J'` is bijective, so
 that `B ⊗[A] I/I² ≅ J'/J'²` (`Algebra.Extension.tensorCotangent`). If `f` factors through an

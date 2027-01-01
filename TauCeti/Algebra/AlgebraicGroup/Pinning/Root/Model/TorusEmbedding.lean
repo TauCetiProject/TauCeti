@@ -13,7 +13,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 
 This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
-Each coweight gives an algebraic cocharacter over the original base ring.
+Each coweight gives an algebraic cocharacter over the original base ring, and distinct coweights
+give distinct cocharacters (`SplitMaximalTorus.RootModel.cocharacter_injective`).
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 
@@ -26,6 +27,8 @@ isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 public section
 
 noncomputable section
+
+open WithConv
 
 namespace TauCeti
 
@@ -89,6 +92,13 @@ theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
   rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
 
+/-- The points of the maximal torus, in the coordinates of the root datum, are its points in the
+original split coordinates. -/
+theorem range_torusPoints :
+    (M.torusPoints (R := R)).range = (T.coordinateMap.hom.mapDomain (A := R)).range := by
+  rw [torusPoints, MonoidHom.range_comp,
+    MonoidHom.range_eq_top.mpr M.torusPointsMulEquiv.surjective, ← MonoidHom.range_eq_map]
+
 /-- The inclusion of the maximal torus is injective on `R`-points. Distinct homomorphisms
 from the character lattice to `Rˣ` give distinct points of the ambient group. -/
 theorem torusPoints_injective : Function.Injective (M.torusPoints (R := R)) :=
@@ -146,6 +156,28 @@ theorem cocharacter_def (y : Y) :
       T.coordinateMap.hom.cocharacter (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative :=
   (rfl)
 
+/-- Distinct elements of the cocharacter lattice give distinct cocharacters of the group. -/
+theorem cocharacter_injective : Function.Injective M.cocharacter := fun y y' h ↦ by
+  have : Nontrivial k := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+  rw [cocharacter_def, cocharacter_def] at h
+  -- The type ascription spells the character group of the split torus as a lattice.
+  have h : (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative =
+      (M.cocharacterEquiv y').toAddMonoidHom.toMultiplicative :=
+    BialgHom.cocharacter_injective T.surjective h
+  exact M.cocharacterEquiv.injective <| LinearMap.toAddMonoidHom_injective <|
+    AddMonoidHom.toMultiplicative.injective h
+
+/-- The pairing of a weight and a coweight, viewed as a character and a cocharacter of the split
+torus, is the pairing of the root datum. -/
+-- The priority is high because `SplitTorus.pairing_eq_dotPairing` also matches and would expand the
+-- pairing in coordinates.
+@[simp high]
+theorem pairing_characterEquiv_cocharacterEquiv (x : X) (y : Y) :
+    DiagonalizableGroup.pairing (.ofAdd (M.characterEquiv x))
+      (M.cocharacterEquiv y).toAddMonoidHom.toMultiplicative = P.toLinearMap x y := by
+  rw [DiagonalizableGroup.pairing_def]
+  simp [M.cocharacterEquiv_apply]
+
 /-- Evaluation of the algebraic cocharacter is the lattice formula on points. -/
 @[simp]
 theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u : Aˣ) :
@@ -162,6 +194,14 @@ theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u 
   rw [RootPairing.cocharacterHom_apply] at h
   -- The tags `ofAdd` and `toAdd` cancel on the split character and its lattice coordinate.
   exact h.symm
+
+/-- The cocharacter of `y`, as a point of the group with values in `k[T, T⁻¹]`, is its value at the
+unit `T`. -/
+theorem toConv_cocharacter (y : Y) :
+    toConv (M.cocharacter y).toAlgHom =
+      M.cocharacterPoints y (LaurentPolynomial.genericUnit k) := by
+  rw [← M.pointsHom_cocharacter, ← Cocharacter.genericPoint_eq_pointsHom,
+    BialgHom.genericPoint_self]
 
 end SplitMaximalTorus.RootModel
 

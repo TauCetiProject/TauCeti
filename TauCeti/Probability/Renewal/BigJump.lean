@@ -14,6 +14,7 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
+import TauCeti.Basic.NNReal.Interval
 import TauCeti.Probability.Independence.DistinguishedSummand
 import TauCeti.Probability.Renewal.LargeDeviation
 
@@ -91,13 +92,9 @@ private theorem exists_mul_measureReal_convolutionPower_Ioc_le (F : Measure ℝ�
   have hn0 : (0 : ℝ) < n := by positivity
   have hle : a (n + 1) ≤ K * a n := hK (n + 1) n ⟨(one_le_div hn0).2 (by simp),
     (div_le_iff₀ hn0).2 (by exact_mod_cast (by omega : n + 1 ≤ 2 * n))⟩
-  have hsub : {p : ℝ≥0 | (p : ℝ) ∈ Ioc (y - h) y} ⊆
-      Icc (y - h).toNNReal ((y - h).toNNReal + h.toNNReal) := fun q hq ↦ by
-    refine ⟨Real.toNNReal_le_iff_le_coe.2 hq.1.le, NNReal.coe_le_coe.1 ?_⟩
-    rw [NNReal.coe_add, Real.coe_toNNReal h hh]
-    linarith [hq.2, Real.le_coe_toNNReal (y - h)]
   have hwin : a n * p ≤ C * (1 + h) := by
-    refine (mul_le_mul_of_nonneg_left (measureReal_mono hsub) (hpos n hn).le).trans ?_
+    refine (mul_le_mul_of_nonneg_left (measureReal_mono
+      (NNReal.preimage_coe_Ioc_sub_subset_Icc y h)) (hpos n hn).le).trans ?_
     simpa only [Real.coe_toNNReal h hh] using hC n (y - h).toNNReal h.toNNReal
   calc a (n + 1) * p ≤ K * (a n * p) := by
         rw [← mul_assoc]

@@ -62,6 +62,8 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
   `AdjointableMap A E F` is complete when `E` and `F` are complete, and `AdjointableMap A E E` is a
   unital C⋆-algebra with its spectral `PartialOrder`, `StarOrderedRing`, and continuous functional
   calculus.
+* `TauCeti.AdjointableMap.norm_inner_starHom_apply_le`: `‖⟪x, φ b y⟫_A‖ ≤ ‖x‖ ‖b‖ ‖y‖` for a
+  `*`-homomorphism `φ` from a C⋆-algebra into `AdjointableMap A E E`.
 * `TauCeti.AdjointableMap.exists_coe_eq_iff` and
   `TauCeti.AdjointableMap.mem_range_toContinuousLinearMap_iff`: a plain function (respectively a
   bounded complex-linear map) is adjointable if and only if it admits a plain adjoint function.
@@ -725,6 +727,14 @@ theorem continuous_comp :
     (isometry_toContinuousLinearMap.continuous.comp continuous_fst).clm_comp
       (isometry_toContinuousLinearMap.continuous.comp continuous_snd)
 
+/-- The composition of two continuous families of adjointable operators is continuous for the
+operator norm. -/
+@[fun_prop]
+theorem _root_.Continuous.adjointableMap_comp {X : Type*} [TopologicalSpace X]
+    {S : X → AdjointableMap A F G} {T : X → AdjointableMap A E F} (hS : Continuous S)
+    (hT : Continuous T) : Continuous fun x ↦ (S x).comp (T x) :=
+  continuous_comp.comp (hS.prodMk hT)
+
 /-- Evaluation at a vector is continuous for the operator norm on `AdjointableMap A E F`. -/
 instance instContinuousEvalConst : ContinuousEvalConst (AdjointableMap A E F) E F :=
   .of_continuous_forget isometry_toContinuousLinearMap.continuous
@@ -950,6 +960,17 @@ end Complete
 a complete Hilbert C⋆-module `E` (including the zero module). -/
 noncomputable instance instCStarAlgebra [CompleteSpace E] :
     CStarAlgebra (AdjointableMap A E E) where
+
+/-- The estimate `‖⟪x, φ b y⟫_A‖ ≤ ‖x‖ ‖b‖ ‖y‖` for a `*`-homomorphism `φ` from a C⋆-algebra into
+the adjointable operators on a complete Hilbert C⋆-module. -/
+theorem norm_inner_starHom_apply_le [CompleteSpace E] {B : Type*} [NonUnitalCStarAlgebra B]
+    (φ : B →⋆ₙₐ[ℂ] AdjointableMap A E E) (b : B) (x y : E) :
+    ‖inner A x (φ b y)‖ ≤ ‖x‖ * (‖b‖ * ‖y‖) :=
+  (CStarModule.norm_inner_le E).trans <| by
+    gcongr
+    exact (le_opNorm _ _).trans <| by
+      gcongr
+      exact NonUnitalStarAlgHom.norm_apply_le φ b
 
 /-- The spectral partial order on `AdjointableMap A E E` for a complete Hilbert C⋆-module `E`. -/
 noncomputable instance instPartialOrder [CompleteSpace E] : PartialOrder (AdjointableMap A E E) :=
