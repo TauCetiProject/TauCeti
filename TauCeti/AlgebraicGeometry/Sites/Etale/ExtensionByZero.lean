@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 public import TauCeti.CategoryTheory.Sites.Point.Comap
+import TauCeti.CategoryTheory.Adjunction.Mates
 
 /-!
 # Extension by zero on the small étale site
@@ -39,6 +40,9 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZero`: extension by zero `j_!`.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroAdjunction`: `j_! ⊣ j^*`.
+* `AlgebraicGeometry.Scheme.Hom.conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id` and
+  `AlgebraicGeometry.Scheme.Hom.conjugateEquiv_sheafAdjunctionContinuous_smallEtaleMap_id`: the
+  comparison of `j_! ⊣ j^*` with the adjunction of `j_!` with restriction along `j.smallEtaleMap`.
 * `AlgebraicGeometry.Scheme.Hom.isRightAdjoint_sheafPushforwardContinuous_smallEtaleMap`: `j_!`
   exists for every étale `j`.
 * `AlgebraicGeometry.Scheme.Hom.preservesFiniteLimits_smallEtaleExtensionByZero`: `j_!` is exact
@@ -106,6 +110,28 @@ theorem smallEtaleExtensionByZeroAdjunction_def :
       (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X)
         (smallEtaleTopology Y)).ofNatIsoRight (j.smallEtalePullbackIsoMapPushforward A).symm :=
   (rfl)
+
+/-- Passing from `j_! ⊣ j^*` to the adjunction of `j_!` with restriction along `j.smallEtaleMap`
+is the identification of `j^*` with that restriction. -/
+@[simp]
+theorem conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id :
+    conjugateEquiv (j.smallEtaleExtensionByZeroAdjunction A)
+        (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
+        (𝟙 (j.smallEtaleExtensionByZero A)) =
+      (j.smallEtalePullbackIsoMapPushforward A).hom := by
+  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_ofNatIsoRight_self,
+    Iso.symm_inv]
+
+/-- Passing from the adjunction of `j_!` with restriction along `j.smallEtaleMap` to `j_! ⊣ j^*`
+is the inverse of the identification of `j^*` with that restriction. -/
+@[simp]
+theorem conjugateEquiv_sheafAdjunctionContinuous_smallEtaleMap_id :
+    conjugateEquiv
+        (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
+        (j.smallEtaleExtensionByZeroAdjunction A) (𝟙 (j.smallEtaleExtensionByZero A)) =
+      (j.smallEtalePullbackIsoMapPushforward A).inv := by
+  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_self_ofNatIsoRight,
+    Iso.symm_hom]
 
 end Definition
 

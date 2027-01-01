@@ -88,29 +88,6 @@ theorem smallEtaleExtensionByZeroId_def (X : Scheme.{u}) :
     smallEtaleExtensionByZeroId A X =
       Functor.sheafPullbackId' (smallEtaleMapId X) A (smallEtaleTopology X) := (rfl)
 
-/-- Passing from `j_! ⊣ j^*` to the adjunction of `j_!` with restriction along `j.smallEtaleMap`
-is the identification of `j^*` with that restriction. -/
-private theorem conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id (j : X ⟶ Y) [Etale j]
-    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
-      (smallEtaleTopology Y)).IsRightAdjoint] :
-    conjugateEquiv (j.smallEtaleExtensionByZeroAdjunction A)
-        (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
-        (𝟙 (j.smallEtaleExtensionByZero A)) =
-      (j.smallEtalePullbackIsoMapPushforward A).hom := by
-  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_ofNatIsoRight_self,
-    Iso.symm_inv]
-
-/-- The inverse of `conjugateEquiv_smallEtaleExtensionByZeroAdjunction_id`. -/
-private theorem conjugateEquiv_sheafAdjunctionContinuous_smallEtaleMap_id (j : X ⟶ Y) [Etale j]
-    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
-      (smallEtaleTopology Y)).IsRightAdjoint] :
-    conjugateEquiv
-        (j.smallEtaleMap.sheafAdjunctionContinuous A (smallEtaleTopology X) (smallEtaleTopology Y))
-        (j.smallEtaleExtensionByZeroAdjunction A) (𝟙 (j.smallEtaleExtensionByZero A)) =
-      (j.smallEtalePullbackIsoMapPushforward A).inv := by
-  rw [smallEtaleExtensionByZeroAdjunction_def, Adjunction.conjugateEquiv_self_ofNatIsoRight,
-    Iso.symm_hom]
-
 /-- Under the adjunctions, the comparison `(𝟙 X)_! ≅ 𝟭` corresponds to the inverse of
 `(𝟙 X)^* ≅ 𝟭`. -/
 @[simp]
@@ -415,6 +392,8 @@ noncomputable def smallEtaleExtensionByZeroBaseChangeMap (w : g' ≫ j = j' ≫ 
     (j'.smallEtaleExtensionByZeroAdjunction A)).symm (g.smallEtalePullbackSquareIso j g' j' A w).hom
 
 /-- The mate of the base-change map for extension by zero is the comparison of inverse images. -/
+-- High priority, as Mathlib's `mateEquiv_apply` would otherwise unfold the left-hand side.
+@[simp high]
 theorem mateEquiv_smallEtaleExtensionByZeroBaseChangeMap (w : g' ≫ j = j' ≫ g) :
     mateEquiv (j.smallEtaleExtensionByZeroAdjunction A) (j'.smallEtaleExtensionByZeroAdjunction A)
         (j.smallEtaleExtensionByZeroBaseChangeMap A g j' g' w) =
