@@ -47,6 +47,11 @@ plane.
 
 ## Main results
 
+* `Flow.Transversal.mem_arc_iff_exists_eq_box`, `Flow.Transversal.bijOn_coord_arc`: the arc is
+  parametrized by its coordinate, which maps it bijectively onto the interval.
+* `Flow.Transversal.isClosed_preimage_val_arc`,
+  `Flow.Transversal.isConnected_range_box_inter_preimage_height`: the arc is closed in the box, and
+  the upper and lower halves of the box are connected.
 * `Flow.Transversal.exists_continuousOn_hittingTime`: **hitting time.** Every orbit near a point
   of the arc crosses the arc exactly once in a short time, at a time depending continuously on
   the point, from negative to positive height.
@@ -102,7 +107,9 @@ namespace Transversal
 
 variable {ψ : Flow ℝ Y} {j : Y → X} (S : ψ.Transversal j)
 
-private theorem zero_mem_Ioo : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+/-- The height `0` lies in the interval `(-1, 1)` of heights, so that `⟨0, zero_mem_Ioo⟩` is the
+first box coordinate of the points of the arc. -/
+theorem zero_mem_Ioo : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
 
 private theorem nonempty_domain : Nonempty (Ioo (-1 : ℝ) 1 × S.interval) :=
   ⟨(⟨0, zero_mem_Ioo⟩, ⟨_, S.nonempty_interval.some_mem⟩)⟩
@@ -190,10 +197,71 @@ theorem mem_arc_iff {x : X} : x ∈ S.arc ↔ x ∈ range S.box ∧ S.height x =
 theorem arc_subset_range_box : S.arc ⊆ range S.box :=
   fun _ hx ↦ (S.mem_arc_iff.1 hx).1
 
+/-- A box point lies on the arc exactly when its first box coordinate is `0`. -/
+@[simp]
+theorem box_mem_arc_iff (q : Ioo (-1 : ℝ) 1 × S.interval) : S.box q ∈ S.arc ↔ (q.1 : ℝ) = 0 := by
+  simp [mem_arc_iff]
+
+/-- The point of the arc with coordinate `s`. -/
+theorem box_zero_mem_arc (s : S.interval) : S.box (⟨0, zero_mem_Ioo⟩, s) ∈ S.arc :=
+  (S.box_mem_arc_iff _).2 rfl
+
+/-- The arc is parametrized by the coordinate: its points are the box points `box (0, s)` with `s`
+in the interval. -/
+theorem mem_arc_iff_exists_eq_box {x : X} :
+    x ∈ S.arc ↔ ∃ s : S.interval, x = S.box (⟨0, zero_mem_Ioo⟩, s) := by
+  constructor
+  · rintro ⟨⟨r, s⟩, hr, rfl⟩
+    exact ⟨s, congrArg (fun r ↦ S.box (r, s)) (Subtype.ext hr)⟩
+  · rintro ⟨s, rfl⟩
+    exact S.box_zero_mem_arc s
+
 /-- The coordinate orders the arc: two points of the arc with the same coordinate are equal. -/
 theorem injOn_coord_arc : InjOn S.coord S.arc := fun _ hx _ hx' hc ↦
   S.eq_of_height_eq_of_coord_eq (S.arc_subset_range_box hx) (S.arc_subset_range_box hx')
     (by rw [(S.mem_arc_iff.1 hx).2, (S.mem_arc_iff.1 hx').2]) hc
+
+/-- The coordinate maps the arc bijectively onto the interval. -/
+theorem bijOn_coord_arc : BijOn S.coord S.arc S.interval :=
+  ⟨fun _ hx ↦ S.coord_mem_interval (S.arc_subset_range_box hx), S.injOn_coord_arc,
+    fun s hs ↦ ⟨_, S.box_zero_mem_arc ⟨s, hs⟩, by simp⟩⟩
+
+/-- The arc is closed in the box. -/
+theorem isClosed_preimage_val_arc : IsClosed (((↑) : range S.box → X) ⁻¹' S.arc) := by
+  have heq : ((↑) : range S.box → X) ⁻¹' S.arc = (range S.box).domRestrict S.height ⁻¹' {0} := by
+    ext x
+    simp [mem_arc_iff]
+  rw [heq]
+  exact isClosed_singleton.preimage S.continuousOn_height.domRestrict
+
+/-- The points of the box whose height lies in an order-connected set form a preconnected set. -/
+theorem isPreconnected_range_box_inter_preimage_height {W : Set ℝ} (hW : W.OrdConnected) :
+    IsPreconnected (range S.box ∩ S.height ⁻¹' W) := by
+  have heq : range S.box ∩ S.height ⁻¹' W =
+      S.box '' ((((↑) : Ioo (-1 : ℝ) 1 → ℝ) ⁻¹' W) ×ˢ univ) := by
+    ext x
+    constructor
+    · rintro ⟨⟨q, rfl⟩, hq⟩
+      exact ⟨q, by simpa using hq, rfl⟩
+    · rintro ⟨q, hq, rfl⟩
+      exact ⟨mem_range_self q, by simpa using hq⟩
+  have hheight : IsPreconnected (((↑) : Ioo (-1 : ℝ) 1 → ℝ) ⁻¹' W) := by
+    rw [← IsInducing.subtypeVal.isPreconnected_image, Subtype.image_preimage_coe]
+    exact (ordConnected_Ioo.inter hW).isPreconnected
+  have : PreconnectedSpace S.interval :=
+    Subtype.preconnectedSpace S.ordConnected_interval.isPreconnected
+  rw [heq]
+  exact (hheight.prod isPreconnected_univ).image _ S.isOpenEmbedding_box.continuous.continuousOn
+
+/-- The points of the box whose height lies in an order-connected set that contains a height of
+the box form a connected set. For the sets `Ioi 0` and `Iio 0` these are the upper and lower halves
+of the box. -/
+theorem isConnected_range_box_inter_preimage_height {W : Set ℝ} (hW : W.OrdConnected)
+    (hne : (Ioo (-1 : ℝ) 1 ∩ W).Nonempty) : IsConnected (range S.box ∩ S.height ⁻¹' W) := by
+  obtain ⟨r, hr, hrW⟩ := hne
+  obtain ⟨s, hs⟩ := S.nonempty_interval
+  exact ⟨⟨S.box (⟨r, hr⟩, ⟨s, hs⟩), mem_range_self _, by simpa using hrW⟩,
+    S.isPreconnected_range_box_inter_preimage_height hW⟩
 
 /-- The transversality condition in terms of the height: near a point mapped onto the arc, for a
 short time the orbits are carried into the box with strictly increasing height. -/
@@ -249,11 +317,36 @@ variable {I : Set ℝ} {hIo : IsOpen I} {hIc : I.OrdConnected} {hIn : I.Nonempty
 theorem interval_ofHeight : (ofHeight I hIo hIc hIn box hbox h hh htr).interval = I :=
   (rfl)
 
-@[simp]
 theorem box_ofHeight (q : Ioo (-1 : ℝ) 1 × (ofHeight I hIo hIc hIn box hbox h hh htr).interval) :
     (ofHeight I hIo hIc hIn box hbox h hh htr).box q =
       box (q.1, ⟨q.2, by simpa using q.2.property⟩) :=
   (rfl)
+
+@[simp]
+theorem range_box_ofHeight : range (ofHeight I hIo hIc hIn box hbox h hh htr).box = range box :=
+  (rfl)
+
+/-- On the box, the height of a transversal built from `h` is `h`. -/
+theorem height_ofHeight {x : X} (hx : x ∈ range box) :
+    (ofHeight I hIo hIc hIn box hbox h hh htr).height x = h x := by
+  rw [← range_box_ofHeight (hIo := hIo) (hIc := hIc) (hIn := hIn) (hbox := hbox) (hh := hh)
+    (htr := htr)] at hx
+  obtain ⟨q, rfl⟩ := hx
+  rw [height_box, box_ofHeight, hh]
+
+@[simp]
+theorem coord_ofHeight (q : Ioo (-1 : ℝ) 1 × I) :
+    (ofHeight I hIo hIc hIn box hbox h hh htr).coord (box q) = q.2 := by
+  have hq := coord_box (ofHeight I hIo hIc hIn box hbox h hh htr) (q.1, ⟨q.2, by simp⟩)
+  rwa [box_ofHeight] at hq
+
+/-- The arc of a transversal built from `h` is the part of the box where `h` vanishes. -/
+@[simp]
+theorem arc_ofHeight :
+    (ofHeight I hIo hIc hIn box hbox h hh htr).arc = range box ∩ h ⁻¹' {0} := by
+  ext x
+  rw [mem_arc_iff, range_box_ofHeight, mem_inter_iff, mem_preimage, mem_singleton_iff]
+  exact and_congr_right fun hx ↦ by rw [height_ofHeight hx]
 
 end ofHeight
 
@@ -388,7 +481,7 @@ theorem isDiscrete_setOf_mem_arc (x : Y) : IsDiscrete {t : ℝ | j (ψ t x) ∈ 
   have heq : S.height (j (ψ (t - t₀) (ψ t₀ x))) = S.height (j (ψ 0 (ψ t₀ x))) := by
     rw [← map_add, sub_add_cancel, map_zero_apply, (S.mem_arc_iff.1 hta).2,
       (S.mem_arc_iff.1 ht₀).2]
-  exact (sub_eq_zero.1 (hmono.injOn ht' h0 heq) :)
+  exact mem_singleton_iff.2 (sub_eq_zero.1 (hmono.injOn ht' h0 heq))
 
 /-- The part of the arc with coordinates in a compact subset of the interval is compact. -/
 theorem isCompact_arc_inter_preimage_coord {K : Set ℝ} (hK : IsCompact K)
@@ -540,7 +633,6 @@ variable (hj : Continuous j) (hIo : IsOpen I) (hIc : I.OrdConnected) (hIn : I.No
 theorem interval_restrict : (S.restrict hj hIo hIc hIn hIS hρ hρ1).interval = I :=
   (rfl)
 
-@[simp]
 theorem box_restrict (q : Ioo (-1 : ℝ) 1 × (S.restrict hj hIo hIc hIn hIS hρ hρ1).interval) :
     (S.restrict hj hIo hIc hIn hIS hρ hρ1).box q =
       S.box (⟨ρ * q.1, by constructor <;> nlinarith [q.1.property.1, q.1.property.2]⟩,
@@ -643,7 +735,6 @@ def reverse : ψ.reverse.Transversal j where
 theorem interval_reverse : S.reverse.interval = S.interval :=
   (rfl)
 
-@[simp]
 theorem box_reverse (q : Ioo (-1 : ℝ) 1 × S.reverse.interval) :
     S.reverse.box q =
       S.box (⟨-q.1, by constructor <;> linarith [q.1.property.1, q.1.property.2]⟩,
@@ -653,7 +744,7 @@ theorem box_reverse (q : Ioo (-1 : ℝ) 1 × S.reverse.interval) :
 @[simp]
 theorem range_box_reverse : range S.reverse.box = range S.box := by
   refine Subset.antisymm (range_subset_iff.2 fun q ↦ by rw [box_reverse]; exact mem_range_self _)
-    (range_subset_iff.2 fun q ↦ ⟨(⟨-q.1, neg_mem_Ioo q.1.property⟩, q.2), by simp⟩)
+    (range_subset_iff.2 fun q ↦ ⟨(⟨-q.1, neg_mem_Ioo q.1.property⟩, q.2), by simp [box_reverse]⟩)
 
 theorem height_reverse {x : X} (hx : x ∈ range S.box) : S.reverse.height x = -S.height x := by
   rw [← range_box_reverse] at hx
@@ -716,7 +807,7 @@ theorem hasTransversal_constantVelocityFlow (p : ℝ × ℝ) :
       (isOpen_Ioo.isOpenEmbedding_subtypeVal.prodMap isOpen_univ.isOpenEmbedding_subtypeVal)
   refine (Transversal.ofHeight univ isOpen_univ ordConnected_univ univ_nonempty β hβ
     (fun x ↦ x.1 - p.1) (fun q ↦ by simp [β]) fun y₀ ⟨q₀, hq₀, hy₀⟩ ↦ ?_).hasTransversal
-    ⟨(⟨0, by norm_num, by norm_num⟩, ⟨p.2, trivial⟩), rfl, by simp [β]⟩
+    (by simpa using ⟨0, Transversal.zero_mem_Ioo, p.2, by simp [β]⟩)
   have hy₀₁ : y₀.1 = p.1 := by
     have := congrArg Prod.fst hy₀
     simp only [β, id] at this
