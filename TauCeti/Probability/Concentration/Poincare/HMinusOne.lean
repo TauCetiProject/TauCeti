@@ -41,8 +41,12 @@ variance of `‖x‖²` (Barthe and Klartag), and Chen and Klartag bound their s
   duality inequality for that class, for any measure in finite dimension.
 * `MeasureTheory.Measure.hMinusOneNorm_eq_top_of_integral_ne_zero`: for a finite measure in
   finite dimension, the norm is infinite unless `∫ f dμ = 0`, since constants have zero energy.
-  The norm is therefore used on mean-zero functions, where it is a seminorm:
-  `MeasureTheory.Measure.hMinusOneNorm_const_smul` and `MeasureTheory.Measure.hMinusOneNorm_add_le`.
+  The norm can therefore be finite only on mean-zero functions.
+* `MeasureTheory.Measure.hMinusOneNorm_const_smul`: the norm is absolutely homogeneous, for
+  every `f`.
+* `MeasureTheory.Measure.hMinusOneNorm_add_le`: the triangle inequality, when one summand is
+  locally integrable and open sets are measurable. So the norm is a seminorm, with values in
+  `[0, ∞]`, on locally integrable functions.
 * `MeasureTheory.Measure.hMinusOneNorm_sq_eq_iSup`: the variational formula
   `‖f‖²_{H⁻¹(μ)} = sup_{g ∈ C_c^∞(E)} (2 ∫ f g dμ - ∫ ‖∇g‖² dμ)`.
 
