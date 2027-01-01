@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Determina
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Restriction
 public import TauCeti.RepresentationTheory.Langlands.HeckeSatake
 public import TauCeti.RepresentationTheory.Langlands.SatakeParameter.FiniteAdeleRing
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.NumberTheory.NumberField.FinitePlace.AbsNorm
@@ -51,8 +52,8 @@ Hecke character along that homomorphism.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_diagonal_iff`: the same statement for
   Satake parameters as conjugacy classes: `diag(z₀, …, zₙ)` is a Satake parameter of `μ ∘ det`
   exactly when `μ` is unramified at `v` and the `zⱼ` are the parameters of the block.
-* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: the Satake parameter of
-  the Hecke character `μ` of `GL₁`.
+* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: for `n = 1`, the Satake
+  parameter of `μ` at an unramified place is its value at the prime idele class.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
@@ -196,9 +197,9 @@ theorem hasSatakeParameterAt_detRepresentation_diagonal_iff {z : Fin (n + 1) →
   simp only [v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K),
     Nat.add_sub_cancel, Multiset.map_map, Function.comp_apply, Finset.prod_map_val]
 
-/-- **The Satake parameter of a Hecke character.** As a representation of `GL₁`, the Hecke character
+/-- **The Satake parameter of a Hecke character**: as a representation of `GL₁`, the Hecke character
 `μ` has the Satake parameter `t` at `v` exactly if it is unramified at `v` and `t` is its value at
-the prime idele class. -/
+the prime idele class at `v`. -/
 @[simp]
 theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {t : GL (Fin 1) ℂ} :
     (μ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔

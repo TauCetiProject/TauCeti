@@ -101,7 +101,7 @@ when the source is preconnected. -/]
 theorem ker_le_center_of_isLocalHomeomorph [PreconnectedSpace G] (f : G →* K)
     (hf : IsLocalHomeomorph f) : f.ker ≤ Subgroup.center G :=
   have := f.discreteTopology_ker_of_isLocalHomeomorph hf
-  f.ker.le_center_of_discreteTopology
+  f.ker.le_center_of_totallyDisconnectedSpace
 
 end MonoidHom
 

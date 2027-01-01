@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Langlands.LHom.Product.GeneralLinear
-public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift
+public import TauCeti.RepresentationTheory.Langlands.LHom.WeakLift.Basic
 import TauCeti.Algebra.Group.Conj.Prod
 
 /-!

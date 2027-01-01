@@ -202,11 +202,10 @@ instance a Bezout domain, when the group is flat over `R`. -/
 theorem flat_grassmannianOrbitClosureToSpec [IsDomain R]
     (hR : ∀ s : Spec (.of R), ValuationRing ((Spec (.of R)).presheaf.stalk s))
     [Module.Flat R H] (W : G(k, M; R)) : Flat (grassmannianOrbitClosureToSpec H W) := by
-  have : Flat ((grassmannianOrbitMap H W).toImage ≫ grassmannianOrbitClosureToSpec H W) := by
-    rw [Scheme.Hom.toImage_imageι_assoc, grassmannianOrbitMap_toSpec]
+  have : Flat (grassmannianOrbitMap H W ≫ toSpec R M k) := by
+    rw [grassmannianOrbitMap_toSpec]
     exact Flat.SpecMap_iff.2 (RingHom.flat_algebraMap_iff.2 ‹_›)
-  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp hR
-    (grassmannianOrbitMap H W).toImage _
+  exact (grassmannianOrbitMap H W).flat_imageι_comp_of_flat_comp hR _
 
 /-- If `W` is fixed by the group, that is, the universal point of `Spec H` maps `W` into
 `H ⊗[R] W`, then the orbit closure of `W` is the base `Spec R`. -/

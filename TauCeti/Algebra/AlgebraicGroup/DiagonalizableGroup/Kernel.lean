@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 
 /-!
@@ -124,12 +125,10 @@ theorem moduleFinite_kernelCoordinate_iff [Nontrivial R] :
       (CommHopfAlgCat.quotient (CommHopfAlgCat.of R (MonoidAlgebra R N))
         (CommHopfAlgCat.kernelHopfIdeal
           (CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom R p)))) ↔
-      Finite (N ⧸ p.range) := by
-  let e := (CommHopfAlgCat.ofIso (kernelCoordinateIso R p)).toAlgEquiv.toLinearEquiv
-  rw [e.toLinearMap.finite_iff_of_bijective e.bijective]
-  let c := MonoidAlgebra.coeffLinearEquiv R (S := R) (M := N ⧸ p.range)
-  rw [c.toLinearMap.finite_iff_of_bijective c.bijective]
-  simp [Module.finite_finsupp_self_iff, not_subsingleton R]
+      Finite (N ⧸ p.range) :=
+  moduleFinite_quotient_iff_finite _ _
+    (kernelHopfIdeal_mapDomainBialgHom_of_range_eq_ker R p _
+      (QuotientGroup.mk'_surjective p.range) (QuotientGroup.ker_mk' p.range).symm).symm
 
 /-- The finrank of the kernel coordinate algebra equals the natural cardinality of the
 character cokernel. In particular, this computes the rank of every finite kernel even when

@@ -45,6 +45,8 @@ adapted from
   `SheafOfModules.sheafification_map_pushforward_map_comp_counit` describe the comparison through
   the counits of the sheafification adjunctions;
 * `SheafOfModules.overSheafificationIso` is its specialization to a slice site;
+* `CategoryTheory.Sheaf.overMapIteratedSliceIso` compares restriction along a map with
+  restriction through the iterated slice.
 * `Sheaf.iteratedSliceEquivalence` identifies restriction to an iterated slice
   with restriction to the underlying object, with
   `Sheaf.iteratedSliceEquivalenceUnitSheafIso` and
@@ -99,6 +101,45 @@ theorem _root_.Sheaf.iteratedSliceEquivalence_inverse
     (Sheaf.iteratedSliceEquivalence R Y).inverse =
       _root_.SheafOfModules.pushforward.{v} (F := (Over.iteratedSliceEquiv Y).inverse) (𝟙 _) :=
   (rfl)
+
+section OverMap
+
+variable (R : Sheaf J RingCat.{u}) {X Y : C} (i : X ⟶ Y)
+
+/-- Restriction to the iterated slice followed by transport back to the slice over
+`X` agrees with restriction along `i`. -/
+noncomputable def _root_.CategoryTheory.Sheaf.overMapIteratedSliceIso :
+    _root_.SheafOfModules.pushforward.{v} (F := Over.forget (Over.mk i))
+      (𝟙 ((R.over Y).over (Over.mk i))) ⋙
+      (Sheaf.iteratedSliceEquivalence R (Over.mk i)).inverse ≅ overMap R i := by
+  rw [Sheaf.iteratedSliceEquivalence_inverse]
+  -- By Over.iteratedSliceBackward_forget the composite site functor is definitionally
+  -- Over.map i. Both coefficient maps are the identity on sections.
+  exact pushforwardComp (F := (Over.iteratedSliceEquiv (Over.mk i)).inverse)
+    (G := Over.forget (Over.mk i)) (S := R.over (Over.mk i).left)
+    (R := (R.over Y).over (Over.mk i)) (R' := R.over Y) (𝟙 _) (𝟙 _) ≪≫
+    pushforwardCongr (F := Over.map i) (ψ := (Sheaf.pushforwardOverMapIso R i).inv)
+      (by
+        ext : 3
+        rename_i x
+        exact Category.id_comp (𝟙 (R.obj.obj (Opposite.op x.unop.left))))
+
+-- As for pushforwardComp, the component types simplify before these equations can apply.
+/-- The comparison identifies sections by transport along the inverse functor equality. -/
+lemma _root_.CategoryTheory.Sheaf.overMapIteratedSliceIso_hom_app_val_app
+    (M : SheafOfModules.{v} (R.over Y)) (U x) :
+    ((R.overMapIteratedSliceIso i).hom.app M).val.app U x =
+      cast (by rw [Sheaf.iteratedSliceEquivalence_inverse R (Over.mk i)]; rfl) x :=
+  (rfl)
+
+/-- The inverse comparison identifies sections by transport along the inverse functor equality. -/
+lemma _root_.CategoryTheory.Sheaf.overMapIteratedSliceIso_inv_app_val_app
+    (M : SheafOfModules.{v} (R.over Y)) (U x) :
+    ((R.overMapIteratedSliceIso i).inv.app M).val.app U x =
+      cast (by rw [Sheaf.iteratedSliceEquivalence_inverse R (Over.mk i)]; rfl) x :=
+  (rfl)
+
+end OverMap
 
 /-- The comparison of *unit sheaves* (each structure sheaf as a module over itself) used when
 transporting generating sections off an iterated slice: the unit sheaf on the slice over `Y.left`
