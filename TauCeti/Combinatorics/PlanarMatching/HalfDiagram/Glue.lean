@@ -40,12 +40,6 @@ def defectOrderIso (B : HalfDiagram n k) (T : HalfDiagram m k) :
       [Fintype.card_subtype] using B.property.2)).symm.trans
     (Fintype.orderIsoFinOfCardEq _ (by simpa only [Fintype.card_subtype] using T.property.2))
 
-/-- The inverse of the order-preserving correspondence between defects is the correspondence in
-the opposite direction. -/
-theorem defectOrderIso_symm (B : HalfDiagram n k) (T : HalfDiagram m k) :
-    (B.defectOrderIso T).symm = T.defectOrderIso B :=
-  Subsingleton.elim _ _
-
 private def partner (B : HalfDiagram n k) (T : HalfDiagram m k) :
     Fin n ⊕ Fin m → Fin n ⊕ Fin m
   | .inl i => if h : B.val i = i then .inr (B.defectOrderIso T ⟨i, h⟩).val else .inl (B.val i)

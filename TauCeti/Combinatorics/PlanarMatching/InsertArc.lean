@@ -46,8 +46,6 @@ followed by the diagram with an arc inserted at `i + 1`, is the diagram with the
 * `TauCeti.TLDiagram.matching_e_val_apply_eq_add_one_iff`: the points that a generator joins to the
   next point.
 
-* `TauCeti.TLDiagram.through_tensor_id_one`: adding a straight strand on the right adds one
-  through strand.
 
 ## References
 
@@ -339,7 +337,7 @@ theorem matching_e_val_apply_eq_add_one_iff (n : ℕ) (i : Fin (n + 1)) {p : ℕ
 
 /-- The partners in a diagram `f : n → m` with a straight strand added on its right.
 A boundary point `i` before `n` keeps its label, and a point from `n` on moves up by two. -/
-theorem coe_tensor_id_one_matching_val_apply (f : TLDiagram n m) (i : Fin (n + m))
+private theorem coe_tensor_id_one_matching_val_apply (f : TLDiagram n m) (i : Fin (n + m))
     (x : Fin ((n + 1) + (m + 1)))
     (hx : (x : ℕ) = if (i : ℕ) < n then (i : ℕ) else (i : ℕ) + 2) :
     ((f.tensor (id 1)).matching.val.val x : ℕ) =
@@ -355,7 +353,7 @@ theorem coe_tensor_id_one_matching_val_apply (f : TLDiagram n m) (i : Fin (n + m
 
 /-- A straight strand added on the right of `f : n → m` joins the new bottom-right point
 `n` to the new top-right point, whose cyclic label is `n + 1`. -/
-theorem coe_tensor_id_one_matching_val_apply_last_bottom (f : TLDiagram n m) :
+private theorem coe_tensor_id_one_matching_val_apply_last_bottom (f : TLDiagram n m) :
     ((f.tensor (id 1)).matching.val.val ⟨n, by omega⟩ : ℕ) = n + 1 := by
   let a : Fin (n + m + 1) := ⟨n, by omega⟩
   have he : (⟨n, by omega⟩ : Fin ((n + 1) + (m + 1))) =
@@ -365,49 +363,13 @@ theorem coe_tensor_id_one_matching_val_apply_last_bottom (f : TLDiagram n m) :
 
 /-- The added rightmost straight strand, read from its top endpoint, returns to its bottom
 endpoint. -/
-theorem coe_tensor_id_one_matching_val_apply_last_top (f : TLDiagram n m) :
+private theorem coe_tensor_id_one_matching_val_apply_last_top (f : TLDiagram n m) :
     ((f.tensor (id 1)).matching.val.val ⟨n + 1, by omega⟩ : ℕ) = n := by
   let a : Fin (n + m + 1) := ⟨n, by omega⟩
   have he : (⟨n + 1, by omega⟩ : Fin ((n + 1) + (m + 1))) =
       Fin.cast (show n + m + 2 = (n + 1) + (m + 1) by omega) a.succ := Fin.ext rfl
   rw [matching_tensor_id_one, he, cast_apply_val_apply, Fin.val_cast,
     insertArc_val_succ, Fin.val_castSucc]
-
-/-- Adding a straight strand on the right adds one through strand. -/
-@[simp]
-theorem through_tensor_id_one (f : TLDiagram n m) :
-    (f.tensor (id 1)).through = f.through + 1 := by
-  classical
-  rw [through_def, through_def]
-  let s : Finset (Fin n) := {i : Fin n | n ≤ (f.matching.val.val (i.castAdd m) : ℕ)}
-  have hs : ({i : Fin (n + 1) |
-      n + 1 ≤ ((f.tensor (id 1)).matching.val.val (i.castAdd (m + 1)) : ℕ)} :
-        Finset (Fin (n + 1))) = insert (Fin.last n) (s.map Fin.castSuccEmb) := by
-    ext i
-    refine Fin.lastCases ?_ (fun j => ?_) i
-    · have hlast : (Fin.last n).castAdd (m + 1) =
-          (⟨n, by omega⟩ : Fin ((n + 1) + (m + 1))) := Fin.ext rfl
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert_self,
-        iff_true]
-      rw [hlast, coe_tensor_id_one_matching_val_apply_last_bottom]
-    · have hj := j.isLt
-      have h := coe_tensor_id_one_matching_val_apply f (j.castAdd m) (j.castSucc.castAdd (m + 1))
-        (by simp [hj])
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_map, Fin.castSuccEmb_apply, Fin.castSucc_ne_last, false_or, s]
-      rw [h]
-      constructor
-      · intro hh
-        refine ⟨j, ?_, rfl⟩
-        split_ifs at hh <;> omega
-      · rintro ⟨z, hz, he⟩
-        have hzj : z = j := Fin.castSucc_injective n he
-        subst z
-        split_ifs <;> omega
-  rw [hs, Finset.card_insert_of_notMem, Finset.card_map]
-  simp only [Finset.mem_map, Fin.castSuccEmb_apply, not_exists, not_and]
-  intro a _ h
-  exact Fin.castSucc_ne_last a h
 
 /-- Adding a straight strand on the right makes the new last bottom point a defect. -/
 @[simp]
