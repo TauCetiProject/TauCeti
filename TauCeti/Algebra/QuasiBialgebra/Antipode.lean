@@ -17,11 +17,13 @@ in evaluation and coevaluation. The four identities are tensor contractions,
 so they require neither a choice of decomposition nor invertibility of either
 element. We keep the laws on the coproduct and associator separate.
 
-`QuasiAntipode.transport` carries all four laws across an algebra equivalence.
+`QuasiAntipode.transport` carries all four laws across an algebra equivalence
+and respects identities, composition and inverses.
 `QuasiAntipode.changeBy` changes the dual action by conjugation. The mixed dual
 triangle recovers its parameter. For a trivial associator the two elements are
 mutual inverses. If the data also satisfy `IsQuasiBialgebra`, normalization
-gives an ordinary Hopf algebra. Conversely,
+gives an ordinary Hopf algebra. On ordinary Hopf algebra data,
+`QuasiAntipode.toHopfAlgebra_ofBialgebra` recovers the original Hopf algebra and
 `QuasiAntipode.existsUnique_changeBy_ofHopfAlgebra` classifies the quasi-antipodes
 on an ordinary Hopf algebra by its units.
 
@@ -119,7 +121,8 @@ structure QuasiAntipode (q : QuasiData k H) where
 
 namespace QuasiAntipode
 
-attribute [simp] eval_comul coeval_comul triangle_Φ dualTriangle_inv_Φ
+-- Contract before simplifying the projections of a changed, transported or normalized antipode.
+attribute [simp↓] eval_comul coeval_comul triangle_Φ dualTriangle_inv_Φ
 
 variable {q : QuasiData k H} (a : QuasiAntipode q) (t u : Hˣ)
 
@@ -256,14 +259,45 @@ def transport : QuasiAntipode (q.transport e) where
 
 @[simp] theorem transport_β : (a.transport e).β = e a.β := (rfl)
 
+private theorem ext_of_eq {r : QuasiData k H} {a : QuasiAntipode q} {b : QuasiAntipode r}
+    (h : q = r) (hS : a.S = b.S) (hα : a.α = b.α) (hβ : a.β = b.β) :
+    (h ▸ a : QuasiAntipode r) = b := by
+  subst r
+  exact QuasiAntipode.ext hS hα hβ
+
+@[simp] theorem transport_refl :
+    (q.transport_refl ▸ a.transport AlgEquiv.refl : QuasiAntipode q) = a := by
+  refine ext_of_eq _ ?_ (by simp) (by simp)
+  ext x
+  simp
+
+/-- Transport along a composite agrees with the two successive transports. -/
+theorem transport_trans {L : Type*} [Semiring L] [Algebra k L] (d : K ≃ₐ[k] L) :
+    (q.transport_trans e d ▸ a.transport (e.trans d) :
+      QuasiAntipode ((q.transport e).transport d)) = (a.transport e).transport d := by
+  refine ext_of_eq _ ?_ (by simp) (by simp)
+  ext x
+  simp
+
+@[simp] theorem transport_transport_symm :
+    (q.transport_transport_symm e ▸ (a.transport e).transport e.symm : QuasiAntipode q) = a := by
+  refine ext_of_eq _ ?_ (by simp) (by simp)
+  ext x
+  simp
+
+@[simp] theorem transport_symm_transport {r : QuasiData k K} (b : QuasiAntipode r)
+    (e : H ≃ₐ[k] K) :
+    (r.transport_symm_transport e ▸ (b.transport e.symm).transport e : QuasiAntipode r) = b := by
+  simpa only [AlgEquiv.symm_symm] using b.transport_transport_symm e.symm
+
 /-- When the associator is trivial, evaluation and coevaluation are inverse units. -/
 def evalUnit (hΦ : q.Φ = 1) : Hˣ where
   val := a.α
   inv := a.β
   val_inv := by
-    simpa [hΦ, Algebra.TensorProduct.one_def] using a.dualTriangle_inv_Φ
+    simpa [hΦ, Algebra.TensorProduct.one_def, -dualTriangle_inv_Φ] using a.dualTriangle_inv_Φ
   inv_val := by
-    simpa [hΦ, Algebra.TensorProduct.one_def] using a.triangle_Φ
+    simpa [hΦ, Algebra.TensorProduct.one_def, -triangle_Φ] using a.triangle_Φ
 
 @[simp] theorem val_evalUnit (hΦ : q.Φ = 1) : (a.evalUnit hΦ : H) = a.α := (rfl)
 
@@ -337,15 +371,18 @@ def ofHopfAlgebra : QuasiAntipode (QuasiData.ofBialgebra k H) where
 
 variable {k H} (b : QuasiAntipode (QuasiData.ofBialgebra k H))
 
+/-- On ordinary Hopf algebra data, every quasi-antipode gives back the original Hopf algebra. -/
+@[simp] theorem toHopfAlgebra_ofBialgebra :
+    b.toHopfAlgebra (QuasiData.isQuasiBialgebra_ofBialgebra k H)
+      (QuasiData.ofBialgebra_Φ k H) = ‹HopfAlgebra k H› :=
+  HopfAlgebra.toBialgebra_injective (QuasiData.toBialgebra_ofBialgebra k H)
+
 /-- Normalization on an ordinary Hopf algebra recovers its given antipode. -/
 @[simp] theorem normalize_eq_ofHopfAlgebra :
     b.normalize (QuasiData.ofBialgebra_Φ k H) = ofHopfAlgebra k H := by
-  have E : b.toHopfAlgebra (QuasiData.isQuasiBialgebra_ofBialgebra k H)
-      (QuasiData.ofBialgebra_Φ k H) = ‹HopfAlgebra k H› :=
-    HopfAlgebra.toBialgebra_injective (QuasiData.toBialgebra_ofBialgebra k H)
   ext x
   · have h := congrArg (fun p : HopfAlgebra k H =>
-      @HopfAlgebra.antipode k H _ _ p.toHopfAlgebraStruct x) E
+      @HopfAlgebra.antipode k H _ _ p.toHopfAlgebraStruct x) b.toHopfAlgebra_ofBialgebra
     simpa using congrArg op h
   · simp
   · simp
