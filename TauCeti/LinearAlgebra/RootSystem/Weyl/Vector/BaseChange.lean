@@ -66,7 +66,8 @@ theorem toLinearMap_weylVector_baseChange_eq_zero_of_mem_corootKer [Module.Free 
     [Module.Finite R M] [Invertible (2 : S)] {x : S ⊗[R] N}
     (hx : x ∈ (P.flip.baseChange S).corootKer) :
     (P.baseChange S).toLinearMap (weylVector (P.baseChange S) (b.baseChange S)) x = 0 := by
-  refine toLinearMap_weylVector_eq_zero_of_mem_corootKer_flip _ (mem_corootKer.2 fun i ↦ ?_)
+  refine (b.baseChange S).toLinearMap_weylVector_eq_zero_of_mem_corootKer_flip
+    (mem_corootKer.2 fun i ↦ ?_)
   have hroot : (P.flip.baseChange S).coroot' i = (P.baseChange S).flip.coroot' i := by
     ext y
     simp [coroot']

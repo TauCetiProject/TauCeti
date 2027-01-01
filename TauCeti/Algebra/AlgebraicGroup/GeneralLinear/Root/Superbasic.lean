@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.VirtualDimension
+import Mathlib.Algebra.Order.Floor.BigOperators
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.CoxeterReduction
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Defect
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Dominance
@@ -38,6 +39,10 @@ therefore `ℓ(x) + (⟨2ρ, λ⟩ - n) / 2`.
 
 ## Main results
 
+* `TauCeti.GeneralLinear.sum_toAdd_superbasicIwahoriWeylElement_left`: its translation part has the
+  sum `-m`.
+* `TauCeti.GeneralLinear.superbasicIwahoriWeylElement_add`: the element of slope `(m + n) / h` is
+  the product of those of slopes `m / h` and `n / h`.
 * `TauCeti.GeneralLinear.isCycleOn_superbasicIwahoriWeylElement_right`: its permutation is a cycle
   on all indices if `m` is prime to `h`.
 * `TauCeti.GeneralLinear.dominantNewtonPoint_mem_corootKer_of_isCycleOn`: the Newton point of `v` is
@@ -74,7 +79,6 @@ def superbasicIwahoriWeylElement (h m : ℕ) [NeZero h] :
   ⟨fun i ↦ .ofAdd (-(((i - Fin.ofNat h m : Fin h) + m) / h : ℕ)), Equiv.addRight (Fin.ofNat h m)⟩
 
 /-- The translation part of the superbasic element. -/
-@[simp]
 theorem superbasicIwahoriWeylElement_left_apply (h m : ℕ) [NeZero h] (i : Fin h) :
     (superbasicIwahoriWeylElement h m).left i =
       .ofAdd (-(((i - Fin.ofNat h m : Fin h) + m) / h : ℕ)) :=
@@ -85,6 +89,50 @@ theorem superbasicIwahoriWeylElement_left_apply (h m : ℕ) [NeZero h] (i : Fin 
 theorem superbasicIwahoriWeylElement_right (h m : ℕ) [NeZero h] :
     (superbasicIwahoriWeylElement h m).right = Equiv.addRight (Fin.ofNat h m) :=
   (rfl)
+
+/-- The translation part of the superbasic element of slope `m / h` has the sum `-m`. -/
+@[simp]
+theorem sum_toAdd_superbasicIwahoriWeylElement_left (h m : ℕ) [NeZero h] :
+    ∑ i, ((superbasicIwahoriWeylElement h m).left i).toAdd = -m := by
+  simp only [superbasicIwahoriWeylElement_left_apply, toAdd_ofAdd, Finset.sum_neg_distrib, neg_inj]
+  rw [← Equiv.sum_comp (Equiv.addRight (Fin.ofNat h m))]
+  simpa [add_comm, Finset.sum_range] using Int.sum_range_add_ediv m (NeZero.pos h)
+
+/-- The superbasic element of slope `0` is the identity. -/
+@[simp]
+theorem superbasicIwahoriWeylElement_zero (h : ℕ) [NeZero h] :
+    superbasicIwahoriWeylElement h 0 = 1 := by
+  ext i : 2
+  · simp [superbasicIwahoriWeylElement_left_apply, Nat.div_eq_of_lt]
+  · simp
+
+/-- The superbasic element of slope `(m + n) / h` is the product of those of slopes `m / h` and
+`n / h`. -/
+theorem superbasicIwahoriWeylElement_add (h m n : ℕ) [NeZero h] :
+    superbasicIwahoriWeylElement h (m + n) =
+      superbasicIwahoriWeylElement h m * superbasicIwahoriWeylElement h n := by
+  have hadd : Fin.ofNat h (m + n) = Fin.ofNat h n + Fin.ofNat h m := by
+    ext
+    simp [Fin.val_add, Nat.add_comm]
+  refine SemidirectProduct.ext (funext fun i ↦ ?_) ?_
+  · obtain ⟨j, rfl⟩ : ∃ j, i = j + Fin.ofNat h n + Fin.ofNat h m :=
+      ⟨i - Fin.ofNat h m - Fin.ofNat h n, by rw [sub_add_cancel, sub_add_cancel]⟩
+    have hdiv : ((j : ℕ) + (m + n)) / h =
+        ((j + Fin.ofNat h n : Fin h) + m) / h + ((j : ℕ) + n) / h := by
+      rw [Fin.val_add, Fin.val_ofNat, Nat.add_mod_mod, ← Nat.add_mul_div_left _ _ (NeZero.pos h)]
+      congr 1
+      have := Nat.mod_add_div (j + n) h
+      omega
+    have hj : (superbasicIwahoriWeylElement h m).right⁻¹ • (j + Fin.ofNat h n + Fin.ofNat h m) =
+        j + Fin.ofNat h n := by
+      rw [inv_smul_eq_iff, Perm.smul_def, superbasicIwahoriWeylElement_right, Equiv.coe_addRight]
+    rw [PermutationWreathProduct.mul_left, hj, superbasicIwahoriWeylElement_left_apply,
+      superbasicIwahoriWeylElement_left_apply, superbasicIwahoriWeylElement_left_apply,
+      add_sub_cancel_right, add_sub_cancel_right, add_assoc, hadd, add_sub_cancel_right, hdiv,
+      Nat.cast_add, neg_add, ofAdd_add]
+  · rw [SemidirectProduct.mul_right, superbasicIwahoriWeylElement_right,
+      superbasicIwahoriWeylElement_right, superbasicIwahoriWeylElement_right, hadd,
+      Equiv.addRight_add]
 
 /-- If `m` is prime to `h`, the permutation of the superbasic element of slope `m / h` is a cycle on
 all indices. -/
