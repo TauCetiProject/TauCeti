@@ -180,6 +180,34 @@ variable [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F] [InnerProd
   {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
   {Ks Kt : ℝ × ℝ → M → ℝ} {Φ : ℝ × ℝ → F → M} {r : ℝ}
 
+omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
+/-- Where the frame carries `i` to `J` along `w ↦ Φ w 0`, the structure of the chart is
+multiplication by `i`. -/
+private theorem fiberChartStructure_zero_apply {z : ℝ × ℝ}
+    (hi : (fiberChartFrame I Φ z 0).IsInvertible) (hJΦ : ∀ v,
+      J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v)) (v : F) :
+    fiberChartStructure J Φ z 0 v = Complex.I • v :=
+  congr($((fiberChartStructure_eq_iff J hi (T := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)).2 hJΦ) v)
+
+omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
+/-- Where the frame carries `i` to `J` along `w ↦ Φ w 0`, the structure of the chart has norm at
+most `1`. -/
+private theorem norm_fiberChartStructure_zero_le_one {z : ℝ × ℝ}
+    (hi : (fiberChartFrame I Φ z 0).IsInvertible) (hJΦ : ∀ v,
+      J z (Φ z 0) (fiberChartFrame I Φ z 0 v) = fiberChartFrame I Φ z 0 (Complex.I • v)) :
+    ‖fiberChartStructure J Φ z 0‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    rw [fiberChartStructure_zero_apply hi hJΦ, norm_smul, Complex.norm_I]
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] in
+/-- The zeroth-order term in the orthonormal frame vanishes where `w ↦ Φ w 0` solves the Floer
+equation. -/
+private theorem inv_sqrt_smul_fiberChartZerothOrder_zero {z : ℝ × ℝ}
+    (hi : (fiberChartFrame I Φ z 0).IsInvertible)
+    (hF : ω.floerOperator J Ks Kt (fun w ↦ Φ w 0) z = 0) :
+    (√(ρ z))⁻¹ • ω.fiberChartZerothOrder J Ks Kt Φ z 0 = 0 := by
+  rw [(ω.fiberChartZerothOrder_eq_zero_iff J Ks Kt hi).2 hF, smul_zero]
+
 variable (hω : ω.IsNondegenerate) (htor : cov.IsTorsionFree) (hρ : HasBoundedGeometry U ρ)
   (hr : 0 < r) (hi : ∀ z ∈ U, ∀ y ∈ ball 0 r, (fiberChartFrame I Φ z y).IsInvertible)
   (hJ : ∀ z ∈ U, MDiffAt (fun x ↦ TotalSpace.mk' (E →L[ℝ] E)
@@ -215,16 +243,6 @@ private theorem memLp_floerFrameConformalJetCoeff_fiberChart
       (hΦ.contMDiffAt ((hρ.isWeight.isOpen.prod isOpen_ball).mem_nhds ⟨hz, h0⟩))
       (eventually_of_mem (isOpen_ball.mem_nhds h0) (hi z hz)) (hJ z hz) (hXs z hz) (hXt z hz)
       (hF z hz)]
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℂ F] htor hρ hr hi hJ hXs hXt hF in
-/-- The frame of a `C²` fibre chart along `w ↦ Φ w 0` is continuous. -/
-private theorem continuousOn_fiberChartFrame_zero_apply (hU : IsOpen U) (hr : 0 < r)
-    (hΦ : ContMDiffOn 𝓘(ℝ, (ℝ × ℝ) × F) I 2 (uncurry Φ) (U ×ˢ ball 0 r)) (v : F) :
-    ContinuousOn (fun z ↦ (⟨Φ z 0, fiberChartFrame I Φ z 0 v⟩ : TangentBundle I M)) U := by
-  have : IsManifold I 1 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
-  exact fun z hz ↦ ((contMDiffAt_fiberChartFrame_apply (m := 1)
-    (hΦ.contMDiffAt ((hU.prod isOpen_ball).mem_nhds ⟨hz, mem_ball_self hr⟩)) (by norm_num)
-      v).continuousAt.comp (f := fun z : ℝ × ℝ ↦ (z, (0 : F))) (by fun_prop)).continuousWithinAt
 
 /-- The linearized operator along `w ↦ Φ w 0`, in the frame of the chart, is
 `h_s + A(z, 0) h_t + ρ^(-1/2) ∂_y G(z, 0) h`, with the coefficients read in the chart. -/
@@ -274,7 +292,8 @@ private theorem exists_hamiltonianVariations_sup_span_range_eq_top [T2Space M] {
   have : IsManifold I 1 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
   have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
   have hspan := hω.sup_span_conformalFrameHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem hM hO
-    hOne hOU (fun v ↦ (continuousOn_fiberChartFrame_zero_apply hρ.isOpen hr hΦ v).mono hOU)
+    hOne hOU (fun v ↦ (continuousOn_fiberChartFrame_apply hρ.isOpen isOpen_ball
+      (hΦ.of_le one_le_two) h0 v).mono hOU)
     (fun z hz ↦ hi z (hOU hz) 0 h0) (W := W ∩ O ×ˢ univ)
     (fun z hz ↦ inter_mem (hW z hz) ((hO.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)) hp hpt hρ
     hρ.isOpen hUc subset_rfl (by simp) hD.isClosed_range hD.finite_coker
@@ -398,18 +417,14 @@ theorem IsNondegenerate.exists_hamiltonianVariations_isNowhereDense_forall_exist
   have hg i := hω.isUniformlyContDiffOn_neg_inv_sqrt_smul_inverse_hamiltonianVectorField
     hρ.isWeight hΦ hi hr' ((hδK i).1.of_le (by exact_mod_cast le_top)) (hδK i).2.1
     ((hδK i).2.2.1.trans fun q hq ↦ ⟨hOU hq.2.1, mem_univ _⟩)
-  have hstr (z : ℝ × ℝ) (hz : z ∈ U) (v : F) : fiberChartStructure J Φ z 0 v = Complex.I • v :=
-    congr($((fiberChartStructure_eq_iff J (hi z hz 0 h0)
-      (T := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)).2 (hJΦ z hz)) v)
   obtain ⟨U', hU', N, hN, hreg⟩ := exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_eq
     (C := 1) (e := continuousValue p hρ) (fst_ae_eq_continuousValue hρ hp hpt)
     (ae_areaMeasure_mem hUm) (half_pos hr) (hA.mono hsub)
-    (fun z hz ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
-      rw [hstr z hz, norm_smul, Complex.norm_I])
-    (hG.mono hsub) (fun z hz ↦ by
-      rw [(ω.fiberChartZerothOrder_eq_zero_iff J Ks Kt (hi z hz 0 h0)).2 (hF z hz), smul_zero]) hg
+    (fun z hz ↦ norm_fiberChartStructure_zero_le_one (hi z hz 0 h0) (hJΦ z hz))
+    (hG.mono hsub) (fun z hz ↦ inv_sqrt_smul_fiberChartZerothOrder_zero (hi z hz 0 h0) (hF z hz)) hg
     (fun i ↦ (hδK i).2.2.2) (coeFn_jetOperator_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi
-      hJ hXs hXt hF hΦ₂ hG₁ hstr) hD hind hspan
+      hJ hXs hXt hF hΦ₂ hG₁ fun z hz ↦ fiberChartStructure_zero_apply (hi z hz 0 h0) (hJΦ z hz)) hD
+    hind hspan
   refine ⟨n, δK, fun i ↦ ⟨(hδK i).1, (hδK i).2.1, (hδK i).2.2.1.trans inter_subset_left⟩, U', hU',
     N, hN, fun ξ c hξc ↦ ?_⟩
   obtain ⟨hξ, hreg⟩ := hreg ξ c hξc

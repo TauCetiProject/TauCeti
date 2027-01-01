@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.Embedding
 import TauCeti.Analysis.Sobolev.Conformal.Superposition
 import TauCeti.Analysis.Sobolev.QuasilinearSection.Parametric
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
-import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.DenseRange
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 import all TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
 
@@ -214,25 +214,17 @@ private theorem sup_range_comp_supportedInCarrierMap_eq_top [I.Boundaryless]
     (hW : W ⊆ {q | (q.1, e q.2) ∈ interior (C : Set ((ℝ × ℝ) × V))})
     (hR : R ⊔ Submodule.span ℝ (ω.conformalFrameHamiltonianVariationsOn U ρ p Ψ W) = ⊤) :
     R ⊔ (T.comp (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C)).range = ⊤ := by
-  set S := R ⊔ (T.comp (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C)).range
-  -- The closure of `S` contains `R` and, the carrier being dense, every variation.
-  have hS : S.topologicalClosure = ⊤ := by
-    refine top_le_iff.1 (hR ▸ sup_le (le_sup_left.trans S.le_topologicalClosure)
-      (Submodule.span_le.2 fun g hg ↦ ?_))
-    obtain ⟨δK, hδK, hc, hs, hae⟩ := mem_conformalFrameHamiltonianVariationsOn_iff.1 hg
-    obtain ⟨h, hh⟩ := exists_contDiffMapSupportedIn_comp_eq he hδK hc fun q hq ↦ hW (hs hq)
-    have hgT : g = T h := by
-      refine Lp.ext ?_
-      filter_upwards [hae, hT h, ae_areaMeasure_mem hU] with z h₁ h₂ hz
-      refine (hΨi z hz).injective ?_
-      rw [h₁, h₂, funext (hh z), map_neg, map_smul, (hΨi z hz).self_apply_inverse]
-    rw [hgT]
-    exact map_mem_closure T.continuous (denseRange_supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h)
-      (t := (S : Set _)) fun _ ⟨q, hq⟩ ↦ hq ▸ Submodule.mem_sup_right ⟨q, rfl⟩
-  -- `R` is closed of finite codimension, so its sum with the dense subspace `S` is everything.
   have : FiniteDimensional ℝ (_ ⧸ R) := hRf
-  exact top_le_iff.1 ((Submodule.sup_eq_top_of_dense hRc
-    (Submodule.dense_iff_topologicalClosure_eq_top.2 hS)).ge.trans (sup_le le_sup_left le_rfl))
+  refine Submodule.sup_range_comp_eq_top_of_denseRange hRc
+    (denseRange_supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C)
+    (top_le_iff.1 (hR ▸ sup_le_sup_left (Submodule.span_le.2 fun g hg ↦ ?_) R))
+  -- Every variation is the restriction to `M` of a function supported in `C`.
+  obtain ⟨δK, hδK, hc, hs, hae⟩ := mem_conformalFrameHamiltonianVariationsOn_iff.1 hg
+  obtain ⟨h, hh⟩ := he.exists_contDiffMapSupportedIn_comp_eq hδK hc fun q hq ↦ hW (hs hq)
+  refine ⟨h, show T h = g from Lp.ext ?_⟩
+  filter_upwards [hae, hT h, ae_areaMeasure_mem hU] with z h₁ h₂ hz
+  refine (hΨi z hz).injective ?_
+  rw [h₁, h₂, funext (hh z), map_neg, map_smul, (hΨi z hz).self_apply_inverse]
 
 end Variation
 
@@ -322,8 +314,8 @@ private theorem exists_variation [I.Boundaryless] (hρ : HasBoundedGeometry U ρ
   have : T2Space M := he.isEmbedding.t2Space
   have hUo := hρ.isWeight.isOpen
   have h0 : (0 : F) ∈ ball 0 r := mem_ball_self hr
-  have hΦ₂ := hΦ.of_le (n := m + 1) (m := 2) (by exact_mod_cast Nat.succ_le_succ hm.bot_lt)
-  have hfr := continuousOn_fiberChartFrame_zero_apply (I := I) hUo hr hΦ₂
+  have : IsManifold I 1 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
+  have hfr := continuousOn_fiberChartFrame_apply (I := I) hUo isOpen_ball (hΦ.of_le (by simp)) h0
   have hu : ContinuousOn (fun z ↦ Φ z 0) U := hΦ.continuousOn.comp (f := fun z ↦ (z, (0 : F)))
     (by fun_prop) fun z hz ↦ ⟨hz, h0⟩
   obtain ⟨N, hN⟩ := exists_contDiffAt_superposition (p := p) (n := m)
@@ -345,9 +337,9 @@ private theorem exists_variation [I.Boundaryless] (hρ : HasBoundedGeometry U ρ
   have hNT (h) : N (0, h) = T (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h) := by
     refine Lp.ext ((hN0 h).2.1.trans (.trans (.of_forall fun z ↦ ?_) (hT _).symm))
     have hz : continuousValue p hρ (0 : W1p F U ρ p) z = 0 := by simp
-    simp only
-    generalize continuousValue p hρ (0 : W1p F U ρ p) z = y at hz
-    rw [hz, smul_neg]
+    exact (congrArg (fun y ↦ (√(ρ z))⁻¹ • -(fiberChartFrame I Φ z y).inverse
+      (ω.hamiltonianVectorField (fun x ↦ supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C h (z, e x))
+        (Φ z y))) hz).trans (smul_neg _ _)
   have hd : (fderiv ℝ N 0).comp (ContinuousLinearMap.inr ℝ _ _) =
       T.comp (supportedInCarrierMap ((ℝ × ℝ) × V) ℝ ⊤ C) :=
     ((((hN0 0).1.differentiableAt (by exact_mod_cast hm)).hasFDerivAt.comp _
@@ -435,19 +427,14 @@ theorem IsNondegenerate.exists_isNowhereDense_supportedInCarrier_forall_exists_l
   have hM := memLp_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi hJ hXs hXt hF hΦ₂ hG₁
   obtain ⟨N, hN, hN0, hspan, hNx⟩ := exists_variation hω hρ he hCU hC hr hi
     (ENNReal.one_lt_two.trans hp) hpt hUc hm hΦ hM hD
-  have hstr (z : ℝ × ℝ) (hz : z ∈ U) (v : F) : fiberChartStructure J Φ z 0 v = Complex.I • v :=
-    congr($((fiberChartStructure_eq_iff J (hi z hz 0 h0)
-      (T := ContinuousLinearMap.lsmul ℝ ℂ Complex.I)).2 (hJΦ z hz)) v)
   obtain ⟨U', hU', Z, hZ, hreg⟩ :=
     exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_add_eq
       (C := 1) (e := continuousValue p hρ) (fst_ae_eq_continuousValue hρ hp hpt)
       (ae_areaMeasure_mem hUm) hr hA
-      (fun z hz ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
-        rw [hstr z hz, norm_smul, Complex.norm_I])
-      hG (fun z hz ↦ by
-        rw [(ω.fiberChartZerothOrder_eq_zero_iff J Ks Kt (hi z hz 0 h0)).2 (hF z hz), smul_zero])
+      (fun z hz ↦ norm_fiberChartStructure_zero_le_one (hi z hz 0 h0) (hJΦ z hz))
+      hG (fun z hz ↦ inv_sqrt_smul_fiberChartZerothOrder_zero (hi z hz 0 h0) (hF z hz))
       hN hN0 (coeFn_jetOperator_floerFrameConformalJetCoeff_fiberChart htor hρ hr hi hJ hXs hXt hF
-        hΦ₂ hG₁ hstr) hD hind hspan
+        hΦ₂ hG₁ fun z hz ↦ fiberChartStructure_zero_apply (hi z hz 0 h0) (hJΦ z hz)) hD hind hspan
   have hVo : ∀ᶠ q : W1p F U ρ p × SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C in 𝓝 0,
       ‖continuousValue p hρ q.1‖ < r :=
     (continuous_fst.tendsto' 0 0 rfl).eventually (eventually_norm_continuousValue_lt hρ hr)

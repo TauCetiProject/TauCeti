@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Existence
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CompactCore
+import all TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Parametric
 import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Carrier
 
 /-!
@@ -207,28 +208,16 @@ theorem IsFloerPairOfPants.exists_isNowhereDense_supportedInCarrier_forall_exist
   refine ⟨Φ, r, hΦ, ?_⟩
   obtain ⟨cov, _, htor⟩ := exists_contMDiffCovariantDerivative_isTorsionFree I M
   obtain ⟨hD, hDind⟩ := hfred cov htor hp.le hpt
-  have hslice (z : ℝ × ℝ) (y : M) : ContMDiffAt I (𝓘(ℝ, ℝ × ℝ).prod I) (⊤ : ℕ∞)
-      (fun y : M ↦ (z, y)) y := contMDiffAt_const.prodMk contMDiffAt_id
-  have hσ' := hσ.isNondegenerate
+  obtain ⟨hJd, hXs, hXt, hF₀, hΦ₂, hA, hG, hKs⟩ := hΦ.regularity hu hσ.isNondegenerate hK₀s hJ
   obtain ⟨U', hU', N, hN, hreg⟩ :=
-    hσ'.exists_isNowhereDense_supportedInCarrier_forall_exists_linearization_eq
+    hσ.isNondegenerate.exists_isNowhereDense_supportedInCarrier_forall_exists_linearization_eq
       htor hasBoundedGeometry_cylindricalWeight he hCS (by
         obtain ⟨z, hz, hzC⟩ := hC
-        exact ⟨z, hz, by rwa [hΦ.apply_zero z hz]⟩) hΦ.pos hΦ.isInvertible
-      (fun z hz ↦ (contMDiffAt_mk_apply_of_contDiffOn_almostComplexInChartAt (n := 1)
-        ((hJ _).of_le (by simp)) hz).mdifferentiableAt one_ne_zero)
-      (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
-        ((hK₀s z hz _ 1).of_le (by simp)))
-      (fun z hz ↦ hσ'.mdifferentiableAt_hamiltonianVectorField_perturbation
-        ((hK₀s z hz _ Complex.I).of_le (by simp)))
-      (hΦ.floerOperator_eq_zero hu)
-      hp hpt isConnected_thricePuncturedSphereReal.isPreconnected (m := 1) (hΦ.contMDiffOn.of_le
-        (by simp)) (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_structure)
-      (isUniformlyContDiffOn_one_iff.2 hΦ.isUniformlyC1On_zerothOrder) hΦ.apply_I_smul
-      (fun z hz y _ ↦ ((hK₀s z hz _ 1).comp _ (hslice z _)).mdifferentiableAt (by simp)) hD
+        exact ⟨z, hz, by rwa [hΦ.apply_zero z hz]⟩) hΦ.pos hΦ.isInvertible hJd hXs hXt hF₀ hp hpt
+      isConnected_thricePuncturedSphereReal.isPreconnected (m := 1) hΦ₂ hA hG hΦ.apply_I_smul hKs hD
       ((Int.toNat_eq_zero.2 (hDind.trans_le hind)).trans_lt one_pos)
   -- Translate from perturbations `h - h₀` of `K₀` to perturbations `h` of `K`.
-  have hKs (h : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) :
+  have hKₕ (h : SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C) :
       (fun z x ↦ K₀ (equivRealProdCLM.symm z) x 1 + f (h - h₀) (z, e x)) =
         fun z x ↦ K (equivRealProdCLM.symm z) x 1 + f h (z, e x) := by
     ext z x
@@ -243,7 +232,7 @@ theorem IsFloerPairOfPants.exists_isNowhereDense_supportedInCarrier_forall_exist
   · rw [IsNowhereDense, ← Homeomorph.preimage_closure, ← Homeomorph.preimage_interior, hN,
       preimage_empty]
   · have := hreg ξ (h - h₀) hξh
-    rw [hKs h, hKt] at this
+    rw [hKₕ h, hKt] at this
     exact this
 
 end TauCeti.SmoothTwoForm
