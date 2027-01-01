@@ -12,12 +12,11 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Basic
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.PointTopology.Group
 public import TauCeti.Topology.Algebra.PointTopology.Separation
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
-import TauCeti.AlgebraicGeometry.GroupScheme.Equidimensional
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
+import TauCeti.Geometry.Lie.Haar.LocalField
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
-import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Haar
+import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.LieAlgebra
 
 /-!
 # The modulus of an automorphism of a smooth affine group over a local field
@@ -30,11 +29,9 @@ the modulus is the normalized absolute value of the determinant of the different
 identity. Applied to conjugation on a smooth closed subgroup, this computes its conjugation modulus
 `Subgroup.conjModulus` in terms of the adjoint representation.
 
-The first statement is deduced from the theorem
-`mulEquivHaarChar_eq_normalizedAbsoluteValue_det_dualCotangentMap` in the namespace
-`TauCeti.SchemePointTopology`. That theorem is about the points of `G` as morphisms of schemes, for
-a smooth group of a given relative dimension over a normed local field. Here the points are algebra
-homomorphisms, no dimension is given, and the topology is that of a valuative local field.
+The first statement is deduced from `TauCeti.Lie.mulEquivHaarChar_eq_normalizedAbsoluteValue_det`,
+the same formula for an analytic Lie group over a normed local field. Here the topology is that of a
+valuative local field.
 
 ## Main results
 
@@ -54,47 +51,31 @@ homomorphisms, no dimension is given, and the topology is that of a valuative lo
 
 public section
 
-open AlgebraicGeometry CategoryTheory MeasureTheory TauCeti TauCeti.PointTopology
-open scoped TauCeti.SchemePointTopology
+open MeasureTheory TauCeti TauCeti.PointTopology
+open scoped ContDiff Manifold
 
 universe u
 
 variable {K H : Type u} [CommRing H]
 
-/-- The modulus formula over a normed local field, from the formula for the points of the group
-scheme `Spec H`. -/
+/-- The modulus formula over a normed local field, from the formula for analytic Lie groups. -/
 private theorem BialgEquiv.modulus_mapDomainContinuousMulEquiv_of_normed
     [NontriviallyNormedField K] [ValuativeRel K] [IsNonarchimedeanLocalField K]
     [HopfAlgebra K H] [Algebra.Smooth K H] (φ : H ≃ₐc[K] H) :
     ContinuousAut.modulus (WithConv (H →ₐ[K] K)) (φ.mapDomainContinuousMulEquiv (R := K)) =
       normalizedAbsoluteValue K (LinearMap.det (Derivation.dualCotangentMap φ.toBialgHom)) := by
-  let G := (Spec (.of H)).asOver (Spec (.of K))
-  -- The structure morphism of `G` is `Spec.algebraMap K H` by definition.
-  have hs : Smooth G.hom := smooth_Spec_algebraMap_iff.2 ‹Algebra.Smooth K H›
-  obtain ⟨n, hn, -⟩ := GroupScheme.exists_smoothOfRelativeDimension G
-  let e := SchemePointTopology.affineContinuousMulEquiv (k := K) (R := K) H
-  -- By definition `hopfSpec` sends `H` to the group object `G` (`TauCeti.hopfSpec_obj_eq_asOver`),
-  -- so `g`, its multiplicativity and the formula `hg` for its scheme morphism typecheck for `G`.
-  let g : G ⟶ G := ((hopfSpec (.of K)).map (CommHopfAlgCat.ofHom φ.toBialgHom).op).hom.hom
-  have : IsMonHom g :=
-    ((hopfSpec (.of K)).map (CommHopfAlgCat.ofHom φ.toBialgHom).op).hom.isMonHom_hom
-  have hg : g.left = Spec.map (CommRingCat.ofHom (φ.toBialgHom : H →+* H)) :=
-    hopfSpec_map_hom_hom_left _
-  let ψ := ContinuousAut.congr e (φ.mapDomainContinuousMulEquiv (R := K))
-  have : LocallyCompactSpace (SchemePointTopology.Points (R := K) G.hom) :=
-    e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
-  have : TotallyDisconnectedSpace (SchemePointTopology.Points (R := K) G.hom) :=
-    e.toHomeomorph.totallyDisconnectedSpace
-  have : T2Space (SchemePointTopology.Points (R := K) G.hom) := e.toHomeomorph.t2Space
-  borelize (SchemePointTopology.Points (R := K) G.hom)
-  have h := SchemePointTopology.mulEquivHaarChar_eq_normalizedAbsoluteValue_det_dualCotangentMap
-    (n := n) φ.toBialgHom g hg ψ fun x ↦ by
-      obtain ⟨x, rfl⟩ := e.surjective x
-      rw [ContinuousAut.congr_apply_apply, e.symm_apply_apply,
-        BialgEquiv.mapDomainContinuousMulEquiv_apply, SchemePointTopology.mapMonoidHom_apply,
-        SchemePointTopology.map_affineContinuousMulEquiv φ.toBialgHom g hg]
-  rw [mulEquivHaarChar_eq_modulus] at h
-  rw [← e.modulus_congr]
+  let ψ := φ.mapDomainContinuousMulEquiv (R := K)
+  have hψ : (ψ : WithConv (H →ₐ[K] K) →* WithConv (H →ₐ[K] K)) =
+      BialgHom.mapDomain φ.toBialgHom := MonoidHom.ext φ.mapDomainContinuousMulEquiv_apply
+  have han : ContMDiff 𝓘(K, ModelSpace K H K) 𝓘(K, ModelSpace K H K) ω ψ := by
+    rw [φ.coe_mapDomainContinuousMulEquiv]
+    exact φ.toBialgHom.contMDiff_mapDomain K
+  borelize (WithConv (H →ₐ[K] K))
+  have h := Lie.mulEquivHaarChar_eq_normalizedAbsoluteValue_det ψ han.contMDiffAt
+  rw [mulEquivHaarChar_eq_modulus, hψ,
+    LinearMap.det_eq_of_comp_eq (g := Derivation.dualCotangentMap φ.toBialgHom)
+      (groupLieAlgebraEquiv K H) (LinearMap.ext fun v ↦
+        groupLieAlgebraEquiv_groupLieAlgebraMap φ.toBialgHom v)] at h
   exact_mod_cast h
 
 /-- **The modulus of an algebraic automorphism of a smooth affine group over a local field**: let

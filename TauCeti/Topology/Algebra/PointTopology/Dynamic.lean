@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
@@ -22,17 +23,26 @@ by the counit. Evaluation of points is continuous, so `U(λ)(A)` is closed in `G
 Over rings, `U(λ)` is a closed subgroup scheme, and `U(λ)(A)` is locally compact if the space of
 `A`-points of this scheme is.
 
+For `p` in the dynamic parabolic subgroup `P(λ)(A)`, the conjugates `λ(t) p λ(t)⁻¹` are the values
+at `t` of a point with polynomial coordinates, so they converge as `t` tends to `0`. In particular
+`U(λ)(A)` is contracted to the identity by the powers of `λ(t)` if `t` is topologically nilpotent.
+
 ## Main results
 
 * `BialgHom.continuous_pointsHom`: a cocharacter is continuous on points.
 * `BialgHom.isClosed_unipotent`: `U(λ)(A)` is closed in `G(A)`.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
+* `BialgHom.secondCountableTopology_unipotent`: the same for second countability.
+* `BialgHom.tendsto_pointsHom_mul_mul_inv`: for `p ∈ P(λ)(A)`, the limit of `λ(t) p λ(t)⁻¹` as `t`
+  tends to `0` is the algebraic limit.
+* `BialgHom.tendsto_pointsHom_pow_mul_mul_inv`: powers of `λ(t)` contract `U(λ)(A)` to the identity
+  if `t` is topologically nilpotent.
 -/
 
 public section
 
-open TauCeti TauCeti.Cocharacter TauCeti.PointTopology
+open Filter Polynomial TauCeti TauCeti.Cocharacter TauCeti.PointTopology Topology
 
 namespace BialgHom
 
@@ -46,6 +56,36 @@ theorem continuous_pointsHom {R H A : Type*} [CommSemiring R] [Semiring H] [Bial
       rw [pointsHom_apply, Function.comp_apply,
         MultiplicativeGroup.pointsContinuousMulEquiv_symm_apply,
         MultiplicativeGroup.pointsMulEquiv_symm_apply]
+
+/-- **Limits along a cocharacter are limits in the point topology.** For a point `p` of the dynamic
+parabolic subgroup `P(λ)` with values in a topological semiring, `λ(t) p λ(t)⁻¹` tends to the
+algebraic limit `TauCeti.Cocharacter.limit A l p` as the unit `t` tends to `0`. -/
+theorem tendsto_pointsHom_mul_mul_inv {R H A : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] [CommSemiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A]
+    {l : H →ₐc[R] LaurentPolynomial R} (p : parabolic A l) :
+    Tendsto (fun t : Aˣ ↦ pointsHom A l t * p * (pointsHom A l t)⁻¹) (comap Units.val (𝓝 0))
+      (𝓝 (limit A l p)) := by
+  refine ((isHomeomorph_ofConv.isEmbedding.isInducing.tendsto_nhds_iff).trans
+    (isEmbedding_coeFn.isInducing.tendsto_nhds_iff.trans tendsto_pi_nhds)).2 fun h ↦ ?_
+  have hc := ((extend A l p).ofConv h).continuous_aeval.tendsto (0 : A)
+  have h₀ : aeval (0 : A) ((extend A l p).ofConv h) = (limit A l p).ofConv h := by
+    rw [limit_apply, evalZeroPoint_apply]
+    rfl
+  rw [h₀] at hc
+  refine (hc.comp tendsto_comap).congr fun t ↦ ?_
+  simp [← toConv_aeval_unit_comp_extend p t]
+
+/-- **Powers of `λ(t)` contract `U(λ)(A)` to the identity**, for a topologically nilpotent unit `t`
+of a topological semiring `A`. -/
+theorem tendsto_pointsHom_pow_mul_mul_inv {R H A : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] [CommSemiring A] [Algebra R A] [TopologicalSpace A] [IsTopologicalSemiring A]
+    {l : H →ₐc[R] LaurentPolynomial R} {t : Aˣ} (ht : IsTopologicallyNilpotent (t : A))
+    {n : WithConv (H →ₐ[R] A)} (hn : n ∈ unipotent A l) :
+    Tendsto (fun k : ℕ ↦ pointsHom A l t ^ k * n * (pointsHom A l t ^ k)⁻¹) atTop (𝓝 1) := by
+  obtain ⟨hnP, hn⟩ := mem_unipotent_iff.1 hn
+  have h := (tendsto_pointsHom_mul_mul_inv ⟨n, hnP⟩).comp
+    (f := fun k : ℕ ↦ t ^ k) (tendsto_comap_iff.2 (ht.congr fun k ↦ (t.val_pow_eq_pow_val k).symm))
+  simpa only [hn, Function.comp_def, map_pow] using h
 
 /-- The points of the dynamic unipotent subgroup with values in a T1 algebra are closed in the
 points of the ambient group. -/
@@ -77,5 +117,16 @@ instance locallyCompactSpace_unipotent {R H A : Type*} [CommRing R] [CommRing H]
     LocallyCompactSpace (unipotent A l) := by
   rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact locallyCompactSpace_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
+
+/-- The points of a dynamic unipotent subgroup are a second countable space if the points of its
+coordinate ring are. This holds, for example, over a second countable topological ring if the
+dynamic unipotent subgroup is of finite type. The ambient group need not be of finite type. -/
+instance secondCountableTopology_unipotent {R H A : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommRing A] [Algebra R A] [TopologicalSpace A]
+    (l : H →ₐc[R] LaurentPolynomial R)
+    [SecondCountableTopology (WithConv ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) →ₐ[R] A))] :
+    SecondCountableTopology (unipotent A l) := by
+  rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
+  exact secondCountableTopology_quotientPointsSubgroup A (.of R H) l.unipotentDefiningHopfIdeal
 
 end BialgHom
