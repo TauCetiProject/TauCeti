@@ -71,10 +71,7 @@ variable [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ F V)
 
-local instance instIsContinuousRiemannianBundleTangentSpaceBesselPotentialMetricPairing :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, E)) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable (s p) in
 /-- **The `L²` pairing of `H^{s,p}` with smooth sections.** For a smooth fibre metric `g` on `V`
