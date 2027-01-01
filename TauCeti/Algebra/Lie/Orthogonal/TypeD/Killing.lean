@@ -68,22 +68,13 @@ private theorem lie_sumRootGenerator_negSumRootGenerator (i j : ι) (hij : i ≠
 
 private theorem typeDDiagonalEquiv_sub_ne_zero [Nontrivial K] (i j : ι) (hij : i ≠ j) :
     (typeDDiagonalEquiv (K := K) (Pi.single i 1 - Pi.single j 1) :
-      typeDDiagonalCartan K ι) ≠ 0 := by
-  intro hzero
-  apply_fun (typeDDiagonalEquiv (K := K) (ι := ι)).symm at hzero
-  have hfun : (Pi.single i (1 : K) : ι → K) - Pi.single j 1 = 0 := by simpa using hzero
-  have := congrFun hfun i
-  simp [hij] at this
+      typeDDiagonalCartan K ι) ≠ 0 :=
+  typeDDiagonalEquiv.map_ne_zero_iff.mpr fun h => by simpa [hij] using congrFun h i
 
 private theorem typeDDiagonalEquiv_add_neg_ne_zero [Nontrivial K] (i j : ι) (hij : i ≠ j) :
     (typeDDiagonalEquiv (K := K) (Pi.single i (-1) + Pi.single j (-1)) :
-      typeDDiagonalCartan K ι) ≠ 0 := by
-  intro hzero
-  apply_fun (typeDDiagonalEquiv (K := K) (ι := ι)).symm at hzero
-  have hfun : (Pi.single i (-1 : K) : ι → K) + Pi.single j (-1) = 0 := by
-    simpa using hzero
-  have := congrFun hfun i
-  simp [hij] at this
+      typeDDiagonalCartan K ι) ≠ 0 :=
+  typeDDiagonalEquiv.map_ne_zero_iff.mpr fun h => by simpa [hij] using congrFun h i
 
 end CommRing
 

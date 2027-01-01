@@ -344,15 +344,11 @@ theorem apply_eq_zero_of_mem_genWeightSpace {chi : L → R} {v : M} (hv : v ∈ 
     (x : L) (φ : M →ₗ[R] N) {c : R} (hφ : ∀ m, φ ⁅x, m⁆ = c • φ m)
     (hreg : IsSMulRegular N (c - chi x)) : φ v = 0 := by
   obtain ⟨k, hk⟩ := (mem_genWeightSpace M chi v).mp hv x
-  have key : ∀ n : ℕ, φ (((toEnd R L M x - chi x • 1) ^ n) v) = (c - chi x) ^ n • φ v := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, map_sub, toEnd_apply_apply, hφ,
-        LinearMap.smul_apply, one_apply_eq_self, map_smul, ih, pow_succ']
-      module
-  exact (hreg.pow k).right_eq_zero_of_smul (by rw [← key k, hk, map_zero])
+  have h : ((c - chi x) • (1 : Module.End R N)) ∘ₗ φ = φ ∘ₗ (toEnd R L M x - chi x • 1) := by
+    ext m
+    simp [hφ, sub_smul]
+  refine (hreg.pow k).right_eq_zero_of_smul ?_
+  simpa [smul_pow, hk] using LinearMap.congr_fun (Module.End.commute_pow_left_of_commute h k) v
 
 /-- **A linear map on which an element acts by a scalar reads off a generalized weight.** If
 `φ ⁅x, m⁆ = c • φ m` for every `m`, with `φ` taking values in a torsion-free module over a ring

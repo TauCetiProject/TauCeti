@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Weights.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.Algebra.Lie.Weights.Basic
 
 /-!
 # Weight spaces for finitely semisimple actions
@@ -55,9 +56,6 @@ theorem genWeightSpace_eq_weightSpace_of_injective {M' : Type*} [AddCommGroup M'
     [LieRingModule L M'] [LieModule R L M'] {f : M →ₗ⁅R,L⁆ M'} (hf : Function.Injective f)
     {χ : L → R} (h : genWeightSpace M' χ = weightSpace M' χ) :
     genWeightSpace M χ = weightSpace M χ := by
-  refine le_antisymm (fun m hm ↦ (mem_weightSpace χ m).mpr fun x ↦ hf ?_)
-    (weightSpace_le_genWeightSpace M χ)
-  have hfm : f m ∈ weightSpace M' χ := h ▸ map_genWeightSpace_le f (LieSubmodule.mem_map_of_mem hm)
-  rw [f.map_lie, map_smul, (mem_weightSpace χ _).mp hfm x]
+  rw [← comap_genWeightSpace_eq_of_injective hf, h, comap_weightSpace_eq_of_injective χ hf]
 
 end TauCeti

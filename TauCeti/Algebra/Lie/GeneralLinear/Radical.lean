@@ -311,19 +311,18 @@ variable {K : Type*} [Field K]
 reductive.
 
 Every solvable Lie ideal consists of scalar matrices, since an ideal containing a non-central matrix
-contains the non-solvable `sl n K` (`LieIdeal.slIdeal_le_of_notMem_center`), and conversely the
+contains the non-solvable `sl n K` (`LieIdeal.slIdeal_le_or_le_center`), and conversely the
 centre is itself a solvable ideal. -/
 theorem radical_matrix_eq_center (htwo : (2 : K) ≠ 0) :
     radical K (Matrix n n K) = LieAlgebra.center K (Matrix n n K) := by
   refine le_antisymm (sSup_le ?_) (center_le_radical K (Matrix n n K))
   intro I hI
   rw [Set.mem_ofPred_eq] at hI
-  by_contra hIc
-  obtain ⟨x, hxI, hx⟩ := not_le_iff_exists_mem_notMem.mp hIc
   rcases subsingleton_or_nontrivial n with hn | hn
-  · simp only [center_matrix_eq_top, LieSubmodule.mem_top, not_true_eq_false] at hx
-  exact not_isSolvable_slIdeal (isUnit_iff_ne_zero.mpr htwo)
-    (LieAlgebra.le_solvable_ideal_solvable (I.slIdeal_le_of_notMem_center htwo hxI hx) hI)
+  · exact center_matrix_eq_top (R := K) (n := n) ▸ le_top
+  exact (I.slIdeal_le_or_le_center htwo).resolve_left fun hle ↦
+    not_isSolvable_slIdeal (isUnit_iff_ne_zero.mpr htwo)
+      (LieAlgebra.le_solvable_ideal_solvable hle hI)
 
 /-- **`gl n K` is reductive**, for any field in which `2 ≠ 0`. -/
 theorem hasCentralRadical_matrix (htwo : (2 : K) ≠ 0) :
@@ -344,18 +343,6 @@ section SpecialLinear
 variable (K : Type*) [Field K]
 variable (n : Type*) [Fintype n] [DecidableEq n]
 
-/-- If the size of nonempty matrices is invertible, the inclusion of an ideal of `sl n` into `gl n`
-has ideal range. Scalar matrices commute with the image, while the `sl n` summand preserves the
-ideal. -/
-private theorem slIncl_isIdealMorphism [CommRing R]
-    (hn : Nonempty n → IsUnit (Fintype.card n : R)) (J : LieIdeal R (SpecialLinear.sl n R)) :
-    ((SpecialLinear.sl n R).incl.comp J.incl).IsIdealMorphism := by
-  rw [LieHom.isIdealMorphism_iff]
-  intro A y
-  obtain ⟨X, r, rfl⟩ := exists_sl_add_smul_one_eq hn A
-  refine ⟨⟨⁅X, (y : SpecialLinear.sl n R)⁆, J.lie_mem y.property⟩, ?_⟩
-  simp [LieRing.of_associative_ring_bracket, add_mul, mul_add]
-
 /-- **The special linear Lie algebra has trivial radical.** If `2` and, for nonempty `n`, the
 cardinality of `n` are nonzero, a solvable ideal of `sl n` maps to a solvable ideal of `gl n`,
 hence lies in the scalar matrices. Its image also lies in the complementary derived ideal `sl n`,
@@ -368,7 +355,8 @@ theorem hasTrivialRadical_sl (htwo : (2 : K) ≠ 0)
   rw [eq_bot_iff]
   intro x hx
   let f : J →ₗ⁅K⁆ Matrix n n K := (SpecialLinear.sl n K).incl.comp J.incl
-  have hf : f.IsIdealMorphism := slIncl_isIdealMorphism n (fun h ↦ isUnit_iff_ne_zero.mpr (hn h)) J
+  have hf : f.IsIdealMorphism :=
+    SpecialLinear.isIdealMorphism_incl_comp_incl (fun h ↦ isUnit_iff_ne_zero.mpr (hn h)) J
   have hsolv : LieAlgebra.IsSolvable f.idealRange := by
     let _ : LieAlgebra.IsSolvable J := hJ
     -- The Lie structure of a Lie ideal is by definition that of its underlying subalgebra

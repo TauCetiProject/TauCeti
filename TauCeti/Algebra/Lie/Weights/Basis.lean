@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Weights.FormalCharacter
+import TauCeti.Algebra.Lie.Weights.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 
 /-!
@@ -46,11 +47,9 @@ include hb
 /-- A module with a basis of weight vectors is triangularizable: every basis vector is an
 eigenvector of each element of `L`. -/
 theorem isTriangularizable_of_weight_basis : IsTriangularizable R L M where
-  maxGenEigenspace_eq_top x := by
-    rw [eq_top_iff, ← b.span_eq, Submodule.span_le]
-    rintro _ ⟨i, rfl⟩
-    exact Submodule.mem_iSup_of_mem (μ i x) (Module.End.eigenspace_le_maxGenEigenspace
-      (Module.End.mem_eigenspace_iff.mpr (by simpa using hb i x)))
+  maxGenEigenspace_eq_top x :=
+    eq_top_mono (iSup_mono fun _ => Module.End.eigenspace_le_maxGenEigenspace)
+      (b.iSup_eigenspace_eq_top (f := toEnd R L M x) (a := fun i => μ i x) fun i => hb i x)
 
 /-- The weight of a basis vector is a weight of the module: its generalized weight space contains
 that basis vector. -/
@@ -64,21 +63,9 @@ theorem genWeightSpace_ne_bot_of_weight_basis [Nontrivial R] [LieRing.IsNilpoten
 theorem weightSpace_eq_span_singleton_of_weight_basis [NoZeroDivisors R]
     (hμ : Function.Injective μ) (i : ι) :
     (weightSpace M (μ i : L → R)).toSubmodule = R ∙ b i := by
-  classical
-  refine le_antisymm (fun m hm => ?_) ?_
-  · have hm' := (mem_weightSpace _ m).mp hm
-    have hsupp : (b.repr m).support ⊆ {i} := by
-      intro j hj
-      by_contra hji
-      have hne : (μ j : L → R) ≠ μ i := fun h =>
-        hji (Finset.mem_singleton.mpr (hμ (DFunLike.coe_injective h)))
-      exact Finsupp.mem_support_iff.mp hj
-        (b.repr_eq_zero_of_weight_ne (f := toEnd R L M)
-          (a := fun i => (μ i : L → R)) hb hm' hne)
-    rw [b.eq_smul_of_repr_support_subset_singleton hsupp]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  · rw [Submodule.span_singleton_le_iff_mem]
-    exact (mem_weightSpace _ _).mpr (hb i)
+  rw [toSubmodule_weightSpace, b.iInf_eigenspace_eq_span_image (f := toEnd R L M)
+    (a := fun i => (μ i : L → R)) hb]
+  simp [DFunLike.coe_injective.eq_iff, hμ.eq_iff]
 
 end CommRing
 
@@ -141,44 +128,27 @@ variable {R : Type u} [CommRing R] [NoZeroDivisors R] {L : Type v} [LieRing L] [
 
 include hb
 
-/-- A basis of weight vectors gives linear generalized weights vanishing on brackets. -/
-theorem linearWeights_of_weight_basis : LinearWeights R L M := by
-  have := b.isTorsionFree
-  have aux (χ : L → R) (hχ : genWeightSpace M χ ≠ ⊥) :
-      ∃ m : M, m ≠ 0 ∧ ∀ x, ⁅x, m⁆ = χ x • m := by
-    obtain ⟨m, hm, hm₀⟩ := (⟨χ, hχ⟩ : Weight R L M).exists_ne_zero
-    rw [b.genWeightSpace_eq_weightSpace_of_weight_basis hb] at hm
-    exact ⟨m, hm₀, (mem_weightSpace _ _).mp hm⟩
-  refine ⟨?_, ?_, ?_⟩
-  · intro χ hχ x y
-    obtain ⟨m, hm, hw⟩ := aux χ hχ
-    apply smul_left_injective R hm
-    simpa only [hw, add_smul] using (add_lie x y m)
-  · intro χ hχ t x
-    obtain ⟨m, hm, hw⟩ := aux χ hχ
-    apply smul_left_injective R hm
-    simpa only [hw, smul_assoc] using (smul_lie t x m)
-  · intro χ hχ x y
-    obtain ⟨m, hm, hw⟩ := aux χ hχ
-    apply smul_left_injective R hm
-    simpa only [hw, lie_smul, smul_smul, mul_comm, sub_self, zero_smul] using (lie_lie x y m)
-
 /-- **The weights of a module with a basis of weight vectors are the basis weights.** The
 generalized weight space at `χ` is nonzero exactly when `χ` is the weight of some basis vector. -/
 theorem genWeightSpace_ne_bot_iff_of_weight_basis [Nontrivial R] (χ : L → R) :
     genWeightSpace M χ ≠ ⊥ ↔ ∃ i, (μ i : L → R) = χ := by
-  constructor
-  · intro hχ
-    obtain ⟨m, hm, hm₀⟩ := (⟨χ, hχ⟩ : Weight R L M).exists_ne_zero
-    rw [b.genWeightSpace_eq_weightSpace_of_weight_basis hb] at hm
-    obtain ⟨i, hi⟩ : ∃ i, b.repr m i ≠ 0 := by
-      by_contra! h
-      exact hm₀ (b.repr.injective (Finsupp.ext fun i => by simp [h i]))
-    by_contra! hne
-    exact hi (b.repr_eq_zero_of_weight_ne (f := toEnd R L M) (a := fun i => (μ i : L → R)) hb
-      ((mem_weightSpace _ _).mp hm) (hne i))
-  · rintro ⟨i, rfl⟩
-    exact b.genWeightSpace_ne_bot_of_weight_basis hb i
+  rw [b.genWeightSpace_eq_weightSpace_of_weight_basis hb, ne_eq,
+    ← LieSubmodule.toSubmodule_eq_bot, toSubmodule_weightSpace,
+    b.iInf_eigenspace_eq_span_image (f := toEnd R L M) (a := fun i => (μ i : L → R)) hb]
+  simp [Submodule.span_eq_bot, b.ne_zero]
+
+/-- A basis of weight vectors gives linear generalized weights vanishing on brackets. -/
+theorem linearWeights_of_weight_basis : LinearWeights R L M := by
+  cases subsingleton_or_nontrivial R
+  · exact ⟨fun _ _ _ _ => Subsingleton.elim _ _, fun _ _ _ _ => Subsingleton.elim _ _,
+      fun _ _ _ _ => Subsingleton.elim _ _⟩
+  have := b.isTorsionFree
+  refine ⟨fun χ hχ => ?_, fun χ hχ => ?_, fun χ hχ x y => ?_⟩ <;>
+    obtain ⟨i, rfl⟩ := (b.genWeightSpace_ne_bot_iff_of_weight_basis hb χ).mp hχ
+  · exact map_add (μ i)
+  · exact map_smul (μ i)
+  · refine (smul_eq_zero.mp ?_).resolve_right (b.ne_zero i)
+    rw [← hb, lie_lie, hb, hb, lie_smul, lie_smul, hb, hb, smul_comm, sub_self]
 
 end NoZeroDivisors
 
