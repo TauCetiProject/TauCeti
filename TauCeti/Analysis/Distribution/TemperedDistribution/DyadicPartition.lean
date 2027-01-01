@@ -49,6 +49,7 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
   bounds.
 * `TauCeti.IsDyadicFamily.blockLp`: the blocks as bounded operators on `Lᵖ`, with
   `TauCeti.IsDyadicFamily.exists_norm_blockLp_le`, their uniform bound,
+  `TauCeti.IsDyadicFamily.blockLp_toLp`, their action on Schwartz functions,
   `TauCeti.IsDyadicFamily.blockLp_mem_closure_range_toLp`, their action on the `Lᵖ` closure of the
   Schwartz functions, and `TauCeti.IsDyadicFamily.blockLp_ae_eq_fourierMultiplierCLM`, their
   agreement with the `L²` Fourier multipliers on `Lᵖ ∩ L²`. They are the case `σ = ψⱼ` of
@@ -200,6 +201,14 @@ theorem exists_norm_blockLp_le [CompleteSpace F] (hψ : IsDyadicFamily ψ) :
   have h (p : ℝ≥0∞) [Fact (1 ≤ p)] (j : ℕ) : ‖hψ.blockLp F p j‖ ≤ C :=
     (SchwartzMap.norm_fourierMultiplierLp_le F p _).trans (by rw [coe_toSchwartzMap]; exact hC j)
   exact ⟨C, (norm_nonneg _).trans (h 1 0), h⟩
+
+/-- On Schwartz functions, the block `ψⱼ(D)` on `Lᵖ` is the Fourier multiplier with symbol `ψⱼ` on
+Schwartz space. -/
+@[simp]
+theorem blockLp_toLp [CompleteSpace F] (hψ : IsDyadicFamily ψ) {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ)
+    (g : 𝓢(E, F)) : hψ.blockLp F p j (g.toLp p) =
+      (SchwartzMap.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) g).toLp p := by
+  rw [blockLp, SchwartzMap.fourierMultiplierLp_toLp, coe_toSchwartzMap]
 
 /-- **The blocks of a dyadic family preserve the `Lᵖ` closure of the Schwartz functions.** -/
 theorem blockLp_mem_closure_range_toLp [CompleteSpace F] (hψ : IsDyadicFamily ψ) {p : ℝ≥0∞}
