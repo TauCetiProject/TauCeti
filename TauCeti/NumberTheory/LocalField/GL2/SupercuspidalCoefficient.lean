@@ -98,8 +98,8 @@ theorem integral_orbitalMeasure_diagonal_matrixCoefficient_eq_zero
 
 end MatrixCoefficient
 
-/-- **The unipotent integral of a supercuspidal matrix coefficient vanishes** at `s = 0`. Here `ρ` is
-compact modulo the centre and without coinvariants under `N`, and the coefficient is
+/-- **The unipotent integral of a supercuspidal matrix coefficient vanishes** at `s = 0`. Here `ρ`
+is compact modulo the centre and without coinvariants under `N`, and the coefficient is
 `g ↦ l(ρ(g) v)` for a smooth linear form `l` and a vector `v`. -/
 theorem unipotentIntegral_matrixCoefficient_apply_zero_eq_zero
     (κ : Measure (integralGL 𝒪[F] F (Fin 2))) [IsFiniteMeasure κ] {V : Type*} [AddCommGroup V]
