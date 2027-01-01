@@ -109,6 +109,8 @@ finite quotients of `G_K` through which `⁅P_K, P_K⁆` dies by tuples of a fix
   finsets with exactly `n ≥ 2` elements fails, already for the trivial quotient `G_K ⧸ G_K`.
 * `TauCeti.map_wildInertiaSubgroup_restrictNormalHom`: the image of `P_K` in the Galois group of a
   finite Galois subextension `L` is the first lower ramification group `G_1` of `L/K`.
+* `TauCeti.map_wildInertiaSubgroup_restrictNormalHom_finiteGalois`: the same surjection onto `G_1`,
+  stated for `FiniteGaloisIntermediateField` with its induced local-field structure.
 * `TauCeti.le_maximalTameExtension_iff`: a finite separable subextension `L` lies in `K^{t}` exactly
   when `L/K` is tamely ramified.
 * `TauCeti.mem_wildInertiaSubgroup_iff_of_isUniformizer`: `σ ∈ P_K` exactly when `σ ∈ I_K` and `σ`
@@ -741,6 +743,8 @@ theorem not_forall_exists_finset_card_generating_quotient {n : ℕ} (hn : 2 ≤ 
 
 /-! ### The image of wild inertia at finite level -/
 
+section IntermediateField
+
 variable {K}
 variable (L : IntermediateField K (AlgebraicClosure K)) [Module.Finite K L] [IsGalois K L]
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
@@ -827,5 +831,45 @@ theorem le_maximalTameExtension_iff [Algebra.IsSeparable K L] :
   have : ValuativeExtension L N := .of_isScalarTower (K := K)
   rw [← normalClosure_le_iff_of_normal, le_maximalTameExtension_iff_of_isGalois N]
   exact ⟨fun h ↦ h.tower_bot (L := L), fun h ↦ h.normalClosure⟩
+
+end IntermediateField
+
+/-! ### Finite Galois coordinates -/
+
+section FiniteGaloisIntermediateField
+
+variable {K} (L : FiniteGaloisIntermediateField K (AlgebraicClosure K))
+
+/-- **Wild inertia maps onto `G_1(L/K)`**, for the local-field structure on a finite Galois
+subextension `L` induced from `K`. -/
+@[simp]
+theorem map_wildInertiaSubgroup_restrictNormalHom_finiteGalois :
+    (wildInertiaSubgroup K).map (AlgEquiv.restrictNormalHom L) =
+      finiteGaloisLowerRamificationGroup K L 1 := by
+  let := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) L.toIntermediateField
+  let := finiteIntermediateFieldTopology K (AlgebraicClosure K) L.toIntermediateField
+  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L.toIntermediateField
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K)
+    L.toIntermediateField
+  rw [finiteGaloisLowerRamificationGroup_def]
+  exact map_wildInertiaSubgroup_restrictNormalHom L.toIntermediateField
+
+variable {L}
+
+/-- For finite Galois subextensions `L ⊆ L'`, restriction to `L` maps `G_1(L'/K)` into
+`G_1(L/K)`. -/
+theorem restrictNormalHom_inclusion_mem_finiteGaloisLowerRamificationGroup_one
+    {L' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hLL' : L ≤ L') {τ : Gal(L'/K)}
+    (hτ : τ ∈ finiteGaloisLowerRamificationGroup K L' 1) :
+    (IntermediateField.inclusion
+      ((FiniteGaloisIntermediateField.le_iff L L').mp hLL')).restrictNormalHom τ ∈
+        finiteGaloisLowerRamificationGroup K L 1 := by
+  rw [← map_wildInertiaSubgroup_restrictNormalHom_finiteGalois] at hτ
+  obtain ⟨σ, hσ, rfl⟩ := hτ
+  rw [IntermediateField.restrictNormalHom_inclusion]
+  exact mem_wildInertiaSubgroup_iff_forall_restrictNormal_mem_finiteGaloisLowerRamificationGroup.1
+    hσ L
+
+end FiniteGaloisIntermediateField
 
 end TauCeti

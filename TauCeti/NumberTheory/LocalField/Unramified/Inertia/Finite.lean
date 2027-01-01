@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LocalField.FiniteGalois
 public import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Basic
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Conjugation
 
@@ -29,6 +30,8 @@ the `q`-th power map, so conjugation by `σ_L` raises the tame character of `G_0
 ## Main results
 
 * `TauCeti.map_inertiaSubgroup_restrictNormalHom`: the image of `I_K` in `Gal(L/K)` is `G_0`.
+* `TauCeti.map_inertiaSubgroup_restrictNormalHom_finiteGalois`: the same surjection, stated for
+  `FiniteGaloisIntermediateField` with its induced local-field structure.
 * `TauCeti.exists_mem_inertiaSubgroup_restrictNormal_eq`: every element of `G_0` lifts to `I_K`.
 * `TauCeti.IsArithFrobeniusLift.tameCharacter_conj_restrictNormal`: the finite-level Frobenius
   twist of the tame character.
@@ -48,6 +51,9 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
+
+section IntermediateField
+
 variable (L : IntermediateField K (AlgebraicClosure K)) [Module.Finite K L] [IsGalois K L]
   [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
 
@@ -121,5 +127,51 @@ theorem IsArithFrobeniusLift.tameCharacter_conj_restrictNormal {σ : Gal(Algebra
     IsLocalRing.tameCharacter Gal(L/K) 𝒪[L] (MulAut.conjNormal (AlgEquiv.restrictNormal σ L) τ) =
       IsLocalRing.tameCharacter Gal(L/K) 𝒪[L] τ ^ Nat.card 𝓀[K] :=
   tameCharacter_conj_of_smul_eq_pow (hσ.restrictNormal_smul_residueField_eq_pow L) τ
+
+end IntermediateField
+
+/-! ### Finite Galois coordinates -/
+
+section FiniteGaloisIntermediateField
+
+variable (L : FiniteGaloisIntermediateField K (AlgebraicClosure K))
+
+/-- **Inertia maps onto `G_0(L/K)`**, for the local-field structure on a finite Galois subextension
+`L` induced from `K`. -/
+@[simp]
+theorem map_inertiaSubgroup_restrictNormalHom_finiteGalois :
+    (inertiaSubgroup K).map (AlgEquiv.restrictNormalHom L) =
+      finiteGaloisLowerRamificationGroup K L 0 := by
+  let := finiteIntermediateFieldValuativeRel K (AlgebraicClosure K) L.toIntermediateField
+  let := finiteIntermediateFieldTopology K (AlgebraicClosure K) L.toIntermediateField
+  have := finiteIntermediateField_valuativeExtension K (AlgebraicClosure K) L.toIntermediateField
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (AlgebraicClosure K)
+    L.toIntermediateField
+  rw [finiteGaloisLowerRamificationGroup_def]
+  exact map_inertiaSubgroup_restrictNormalHom L.toIntermediateField
+
+variable {L}
+
+/-- The restriction to `L` of an element of inertia lies in `G_0(L/K)`. -/
+theorem restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_zero
+    {σ : Field.absoluteGaloisGroup K} (hσ : σ ∈ inertiaSubgroup K) :
+    AlgEquiv.restrictNormalHom L σ ∈ finiteGaloisLowerRamificationGroup K L 0 := by
+  rw [← map_inertiaSubgroup_restrictNormalHom_finiteGalois]
+  exact ⟨σ, hσ, rfl⟩
+
+/-- For finite Galois subextensions `L ⊆ L'`, restriction to `L` maps `G_0(L'/K)` into
+`G_0(L/K)`. -/
+theorem restrictNormalHom_inclusion_mem_finiteGaloisLowerRamificationGroup_zero
+    {L' : FiniteGaloisIntermediateField K (AlgebraicClosure K)} (hLL' : L ≤ L') {τ : Gal(L'/K)}
+    (hτ : τ ∈ finiteGaloisLowerRamificationGroup K L' 0) :
+    (IntermediateField.inclusion
+      ((FiniteGaloisIntermediateField.le_iff L L').mp hLL')).restrictNormalHom τ ∈
+        finiteGaloisLowerRamificationGroup K L 0 := by
+  rw [← map_inertiaSubgroup_restrictNormalHom_finiteGalois] at hτ
+  obtain ⟨σ, hσ, rfl⟩ := hτ
+  rw [IntermediateField.restrictNormalHom_inclusion]
+  exact restrictNormalHom_mem_finiteGaloisLowerRamificationGroup_zero hσ
+
+end FiniteGaloisIntermediateField
 
 end TauCeti
