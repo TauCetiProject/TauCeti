@@ -176,7 +176,8 @@ theorem torusPoints_zpow_mul_mul_inv_mem_map_closure {f : A →+* B} {I : Ideal 
   suffices h : (Subgroup.closure {g | ∃ γ ∈ P, ∃ a ∈ I,
       D.rootSubgroupPoints γ A (ofAdd a) = g}).map
         ((D.pointsPresentation A).map (D.pointsPresentation B) f) ≤ Subgroup.comap
-          (MulAut.conj (D.torusPoints B fun i ↦ π ^ l i)).toMonoidHom (Subgroup.map _ _) from h hg
+          (MulAut.conj (D.torusPoints B fun i ↦ π ^ l i)).toMonoidHom (Subgroup.map _ _) from by
+    simpa only [Subgroup.mem_comap, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using h hg
   rw [Subgroup.map_le_iff_le_comap, Subgroup.closure_le]
   rintro _ ⟨γ, hγ, a, ha, rfl⟩
   obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (hl γ hγ)

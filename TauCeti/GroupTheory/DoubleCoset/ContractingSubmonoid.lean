@@ -129,7 +129,8 @@ theorem mem_contractingSubmonoid_of_forall_exists_eq_mul {M : Type*} [Group M] {
     (h : ∀ c ∈ K, ∃ n ∈ K ⊓ N, ∃ m ∈ K.comap φ, ∃ n' ∈ K ⊓ N', c = n * φ m * n') {a : M}
     (ha : a ∈ K.positiveSubmonoid N N' φ) (haK : ∀ m ∈ K.comap φ, a⁻¹ * m * a ∈ K.comap φ)
     (haN : φ a ∈ normalizer (N : Set G)) : φ a ∈ contractingSubmonoid K N := by
-  refine ⟨haN, fun u hu ↦ ((mem_positiveSubmonoid_iff.mp ha).1 u hu).1, fun k hk ↦ ?_⟩
+  refine mem_contractingSubmonoid_iff.mpr
+    ⟨haN, fun u hu ↦ ((mem_positiveSubmonoid_iff.mp ha).1 u hu).1, fun k hk ↦ ?_⟩
   obtain ⟨n, hn, y, rfl, hy⟩ := exists_eq_mul_forall_inv_pow_mul_mul_mem h (fun _ hl ↦ hl.1) haK
     (mem_positiveSubmonoid_iff.mp ha).2 hk
   exact ⟨n, hn, by simpa using hy 1⟩
