@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.DiagonalCartan
 public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ComponentCondition
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Examples.Geometry.Lie.Subgroup.SelfAdjoint.GeneralLinear
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.ParabolicConjugacy
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -26,6 +27,12 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
   does not (`TauCeti.Examples.ComponentCondition.not_linearComponentCondition_unitaryGroupOf`). For
   the line `𝔞` spanned by `diag(1, -1)`, the elements of `M` are `diag(a, b)` with `a b = 1`, of
   determinant `1`, while `J ∈ O(1, 1)` has determinant `-1`.
+* In `O(1, 1)` the whole Lie algebra commutes with `Y = diag(1, -1)`, as it does with `0`, but the
+  dynamic parabolic subgroup of `Y` is smaller than that of `0`
+  (`TauCeti.Examples.ComponentCondition.dynamicParabolic_unitaryGroupOf_lt`). So the component
+  condition cannot be dropped from
+  `Subgroup.IsMaximalAbelianSymmetric.dynamicParabolic_eq_iff`, which compares such subgroups
+  through centralizers.
 -/
 
 public section
@@ -148,5 +155,41 @@ theorem not_linearComponentCondition_unitaryGroupOf {𝔞 : Submodule ℝ (Matri
   rw [Units.val_mul, det_mul, coe_units_inv, det_nonsing_inv, hdk] at hpos
   simp [g, GeneralLinearGroup.mkOfDetNeZero, det_fin_two] at hpos
   norm_num at hpos
+
+/-- **Centralizers do not determine dynamic parabolic subgroups in `O(1, 1)`**: every element of its
+Lie algebra commutes with `Y = diag(1, -1)`, as with `0`, but the dynamic parabolic subgroup of `Y`
+is properly contained in that of `0`, which is `O(1, 1)`. -/
+theorem dynamicParabolic_unitaryGroupOf_lt :
+    (∀ Z ∈ (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).linearLieAlgebra,
+      Commute Z (diagonal ![(1 : ℝ), -1])) ∧
+    (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).dynamicParabolic (diagonal ![(1 : ℝ), -1]) <
+      (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).dynamicParabolic 0 := by
+  have h0 {g : GL (Fin 2) ℝ} (hg : g ∈ unitaryGroupOf !![(0 : ℝ), 1; 1, 0]) :
+      g ∈ (unitaryGroupOf !![(0 : ℝ), 1; 1, 0]).dynamicParabolic 0 :=
+    Subgroup.dynamicLevi_le_dynamicParabolic _ _
+      (Subgroup.mem_dynamicLevi.2 ⟨hg, Commute.zero_right _⟩)
+  refine ⟨fun Z hZ ↦ ?_, lt_of_le_of_ne (fun g hg ↦ h0 (Subgroup.dynamicParabolic_le _ _ hg))
+    fun h ↦ ?_⟩
+  · -- `Zᵀ * J = -J * Z`, so the entries of `Z` off the diagonal vanish.
+    have h : Zᵀ * !![(0 : ℝ), 1; 1, 0] = !![(0 : ℝ), 1; 1, 0] * (-Z) := by
+      refine (mul_eq_mul_iff_forall_exp_smul_mul_eq_mul_exp_smul (𝕜 := ℝ)).2 fun t ↦ ?_
+      have h1 := mem_iff.1 (Subgroup.mem_linearLieAlgebra_iff.1 hZ t)
+      rw [expUnit_coe] at h1
+      rw [← transpose_smul, exp_transpose, smul_neg]
+      nth_rw 2 [← h1]
+      rw [mul_assoc, Matrix.exp_mul_exp_neg, mul_one]
+    have h1 := congrFun₂ h 0 0
+    have h2 := congrFun₂ h 1 1
+    simp [Matrix.mul_apply, Fin.sum_univ_two] at h1 h2
+    refine (commute_diagonal_iff.2 fun i j hij ↦ ?_).symm
+    fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> linarith
+  · -- The element `J` lies in `O(1, 1)`, but its entry `(1, 0)` is not zero.
+    let g : GL (Fin 2) ℝ := GeneralLinearGroup.mkOfDetNeZero !![0, 1; 1, 0] (by simp [det_fin_two])
+    have hg : g ∈ unitaryGroupOf !![(0 : ℝ), 1; 1, 0] := mem_iff.2 (by
+      ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [g, GeneralLinearGroup.mkOfDetNeZero, Matrix.mul_apply])
+    have h1 := (Subgroup.mem_dynamicParabolic_diagonal_iff.1 (h.ge (h0 hg))).2 1 0 (by norm_num)
+    simp [g, GeneralLinearGroup.mkOfDetNeZero] at h1
 
 end TauCeti.Examples.ComponentCondition

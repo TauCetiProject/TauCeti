@@ -31,6 +31,9 @@ The logarithm series commutes with conjugation. So for `u ∈ N` the logarithm o
   of `ad X` in `𝔤` lies in the Lie algebra of `N` exactly when its eigenvalue is positive.
 * `Subgroup.expUnit_smul_mem_dynamicUnipotent`: the eigenvectors of `ad X` in `𝔤` with positive
   eigenvalue exponentiate into `N`.
+* `Subgroup.mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul`: a nonzero eigenvector
+  of `ad X` in `𝔤` lies in the Lie algebra of the dynamic parabolic subgroup of `X` exactly when its
+  eigenvalue is non-negative.
 * `Subgroup.mem_dynamicUnipotent_iff_exists_expUnit`: `N` is the image under `exp` of its Lie
   algebra, for closed `G` normalized by every `exp (t X)`.
 
@@ -136,6 +139,36 @@ theorem expUnit_smul_mem_dynamicUnipotent (hZ : Z ∈ G.linearLieAlgebra) {c : �
   · simp only [smul_zero, TauCeti.expUnit_zero, one_mem]
   · exact mem_linearLieAlgebra_iff.1
       ((mem_linearLieAlgebra_dynamicUnipotent_iff_of_commutator_eq_smul hZ hZ0 h).2 hc) t
+
+/-- **Eigenvectors of `ad X` in the Lie algebra of the dynamic parabolic subgroup**: a nonzero `Z`
+in the Lie algebra of `G` with `X * Z - Z * X = c • Z` lies in the Lie algebra of
+`G.dynamicParabolic X` if and only if `c ≥ 0`. -/
+theorem mem_linearLieAlgebra_dynamicParabolic_iff_of_commutator_eq_smul
+    (hZ : Z ∈ G.linearLieAlgebra) (hZ0 : Z ≠ 0) {c : ℝ} (h : X * Z - Z * X = c • Z) :
+    Z ∈ (G.dynamicParabolic X).linearLieAlgebra ↔ 0 ≤ c := by
+  constructor
+  · intro hZQ
+    by_contra! hc
+    -- For `c < 0`, every `exp (t Z)` lies in the intersection `1` with the group `N` of `-X`.
+    have h1 : (-X) * Z - Z * (-X) = (-c) • Z := by rw [neg_smul, ← h, neg_mul, mul_neg]; abel
+    have h2 (t : ℝ) : TauCeti.expUnit (t • Z) = 1 := by
+      rw [← mem_bot, ← dynamicParabolic_inf_dynamicUnipotent_neg G X]
+      exact mem_inf.2 ⟨mem_linearLieAlgebra_iff.1 hZQ t,
+        expUnit_smul_mem_dynamicUnipotent hZ (neg_pos.2 hc) h1 t⟩
+    have h3 : Commute X Z := TauCeti.forall_commute_exp_smul_iff.1 fun t ↦ by
+      rw [← TauCeti.expUnit_coe, h2, Units.val_one]
+      exact Commute.one_right X
+    rw [h3.eq, sub_self, eq_comm, smul_eq_zero] at h
+    exact h.elim hc.ne hZ0
+  · intro hc
+    refine mem_linearLieAlgebra_iff.2 fun t ↦ ?_
+    rcases hc.eq_or_lt with rfl | hc
+    · rw [zero_smul, sub_eq_zero] at h
+      refine dynamicLevi_le_dynamicParabolic G X
+        (mem_dynamicLevi.2 ⟨mem_linearLieAlgebra_iff.1 hZ t, ?_⟩)
+      rw [TauCeti.expUnit_coe]
+      exact (((commute_iff_eq _ _).2 h.symm).smul_left t).exp_left
+    · exact dynamicUnipotent_le_dynamicParabolic G X (expUnit_smul_mem_dynamicUnipotent hZ hc h t)
 
 /-- **The dynamic unipotent subgroup is the exponential of its Lie algebra.** Let `G` be a closed
 subgroup of `GL m ℝ` normalized by `exp (t X)` for every real `t`, for instance one containing

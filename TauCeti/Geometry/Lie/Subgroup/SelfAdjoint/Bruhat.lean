@@ -55,8 +55,8 @@ All in the namespace `Subgroup.IsMaximalAbelianSymmetric`:
   them meet, or are equal, only when `k⁻¹ * k' ∈ M`.
 * `existsUnique_dynamicUnipotent_mul_mul_minimalParabolic`: the coordinates `(u, p)` on `P * k * P`.
 * `mem_dynamicParabolic_iff_exists_mem_doubleCoset`, `dynamicParabolic_eq_iUnion_doubleCoset`: the
-  dynamic parabolic subgroup of `H₀` is the union of the `P * k * P` with `k ∈ N_K(𝔞)` commuting
-  with `H₀`.
+  dynamic parabolic subgroup of `X`, if it contains `P`, is the union of the `P * k * P` with
+  `k ∈ N_K(𝔞)` commuting with `X`. This applies to `X = H₀`.
 
 ## References
 
@@ -336,54 +336,55 @@ theorem existsUnique_dynamicUnipotent_mul_mul_minimalParabolic
     simpa only [mul_assoc, mul_right_inj] using he₁.trans he.symm)
   exact Prod.ext (mul_left_cancel (mul_right_cancel h1)) h2
 
-/-! ### The dynamic parabolic subgroup of a regular element -/
+/-! ### The dynamic parabolic subgroups containing `P` -/
 
-/-- **The dynamic parabolic subgroup of `H₀`** is the union of the double cosets `P * k * P` over
-the `k ∈ N_K(𝔞)` commuting with `H₀`. For disconnected `G` these need not all lie in `M`. -/
+/-- **The dynamic parabolic subgroup of `X`**, for a symmetric `X` such that it contains `P`, is the
+union of the double cosets `P * k * P` over the `k ∈ N_K(𝔞)` commuting with `X`. This applies to
+`X = H₀`. For disconnected `G` the `k` commuting with `H₀` need not all lie in `M`. -/
 theorem mem_dynamicParabolic_iff_exists_mem_doubleCoset (hG : IsClosed (G : Set (GL m ℝ)))
     (hstar : ∀ g ∈ G, star g ∈ G)
     (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G)
-    (hH₀ : G.IsRegularElement 𝔞 H₀) {g : GL m ℝ} :
-    g ∈ G.dynamicParabolic H₀ ↔ ∃ k ∈ G.orthogonalNormalizer 𝔞, Commute (k : Matrix m m ℝ) H₀ ∧
+    (hH₀ : G.IsRegularElement 𝔞 H₀) {X : Matrix m m ℝ} (hX : X.IsSymm)
+    (hPQ : G.minimalParabolic 𝔞 H₀ ≤ G.dynamicParabolic X) {g : GL m ℝ} :
+    g ∈ G.dynamicParabolic X ↔ ∃ k ∈ G.orthogonalNormalizer 𝔞, Commute (k : Matrix m m ℝ) X ∧
       g ∈ DoubleCoset.doubleCoset k (G.minimalParabolic 𝔞 H₀) (G.minimalParabolic 𝔞 H₀) := by
-  have hPQ := h𝔞.minimalParabolic_le_dynamicParabolic hH₀.mem
   constructor
   · intro hg
     obtain ⟨k, hk, hgk⟩ := h𝔞.exists_mem_doubleCoset_minimalParabolic hG hstar hexp hH₀
       (dynamicParabolic_le _ _ hg)
     refine ⟨k, hk, ?_, hgk⟩
     obtain ⟨p, hp, p', hp', rfl⟩ := DoubleCoset.mem_doubleCoset.1 hgk
-    have hkQ : k ∈ G.dynamicParabolic H₀ :=
+    have hkQ : k ∈ G.dynamicParabolic X :=
       (mul_mem_cancel_left (hPQ hp)).1 ((mul_mem_cancel_right (hPQ hp')).1 hg)
     -- `k` is its own inverse transpose, so it lies in the Levi subgroup.
     have hθ : inverseTranspose k = k :=
       (TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq_self k).1
         (mem_orthogonalNormalizer.1 hk).2.1
-    have hkL : k ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi H₀ := by
-      rw [← dynamicParabolic_inf_map_inverseTranspose (fun _ _ ↦ mem_top _)
-        (h𝔞.isSymm H₀ hH₀.mem)]
-      have h := dynamicParabolic_mono le_top H₀ hkQ
+    have hkL : k ∈ (⊤ : Subgroup (GL m ℝ)).dynamicLevi X := by
+      rw [← dynamicParabolic_inf_map_inverseTranspose (fun _ _ ↦ mem_top _) hX]
+      have h := dynamicParabolic_mono le_top X hkQ
       exact mem_inf.2 ⟨h, mem_map.2 ⟨k, h, hθ⟩⟩
     exact (mem_dynamicLevi.1 hkL).2
-  · rintro ⟨k, hk, hkH, hg⟩
-    exact Submonoid.mem_of_mem_doubleCoset (Δ := (G.dynamicParabolic H₀).toSubmonoid) hPQ hPQ
-      (dynamicLevi_le_dynamicParabolic G H₀
-        (mem_dynamicLevi.2 ⟨(mem_orthogonalNormalizer.1 hk).1, hkH⟩)) hg
+  · rintro ⟨k, hk, hkX, hg⟩
+    exact Submonoid.mem_of_mem_doubleCoset (Δ := (G.dynamicParabolic X).toSubmonoid) hPQ hPQ
+      (dynamicLevi_le_dynamicParabolic G X
+        (mem_dynamicLevi.2 ⟨(mem_orthogonalNormalizer.1 hk).1, hkX⟩)) hg
 
-/-- The dynamic parabolic subgroup of `H₀` is the union of the double cosets `P * k * P` over the
-`k ∈ N_K(𝔞)` commuting with `H₀`, as an equality of sets. -/
+/-- If the dynamic parabolic subgroup of a symmetric `X` contains `P`, it is the union of the double
+cosets `P * k * P` over the `k ∈ N_K(𝔞)` commuting with `X`, as an equality of sets. -/
 theorem dynamicParabolic_eq_iUnion_doubleCoset (hG : IsClosed (G : Set (GL m ℝ)))
     (hstar : ∀ g ∈ G, star g ∈ G)
     (hexp : ∀ x : Matrix m m ℝ, IsSelfAdjoint x → TauCeti.expUnit x ∈ G →
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G)
-    (hH₀ : G.IsRegularElement 𝔞 H₀) :
-    (G.dynamicParabolic H₀ : Set (GL m ℝ)) =
-      ⋃ k ∈ {k | k ∈ G.orthogonalNormalizer 𝔞 ∧ Commute (k : Matrix m m ℝ) H₀},
+    (hH₀ : G.IsRegularElement 𝔞 H₀) {X : Matrix m m ℝ} (hX : X.IsSymm)
+    (hPQ : G.minimalParabolic 𝔞 H₀ ≤ G.dynamicParabolic X) :
+    (G.dynamicParabolic X : Set (GL m ℝ)) =
+      ⋃ k ∈ {k | k ∈ G.orthogonalNormalizer 𝔞 ∧ Commute (k : Matrix m m ℝ) X},
         DoubleCoset.doubleCoset k (G.minimalParabolic 𝔞 H₀) (G.minimalParabolic 𝔞 H₀) := by
   ext g
   simp only [SetLike.mem_coe, Set.mem_iUnion, Set.mem_ofPred, exists_prop, and_assoc,
-    h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀]
+    h𝔞.mem_dynamicParabolic_iff_exists_mem_doubleCoset hG hstar hexp hH₀ hX hPQ]
 
 end IsMaximalAbelianSymmetric
 
