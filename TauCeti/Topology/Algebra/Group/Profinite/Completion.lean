@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Category.ProfiniteGrp.Completion
 public import TauCeti.Algebra.Group.Subgroup.Ker
 public import TauCeti.Topology.Algebra.Group.Profinite.FiniteQuotients
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # The universal property of profinite completion
@@ -511,12 +512,9 @@ theorem familyKernel_le_center {𝒩 : Set (FiniteIndexNormalSubgroup G)}
   have haN : a ∈ N.toSubgroup := by
     rw [← QuotientGroup.eq_one_iff, ← hx' inf_le_right]
     exact mem_familyKernel_iff.1 hx N hN
-  have hab : (↑(b * a) : G ⧸ M.toSubgroup) = ↑(a * b) :=
-    QuotientGroup.eq_iff_div_mem.2 <| by
-      simpa only [commutatorElement_def, div_eq_mul_inv, _root_.mul_inv_rev, mul_assoc] using
-        hNM (Subgroup.commutator_mem_commutator (Subgroup.mem_top b) haN)
   rw [hx' inf_le_left, ← hb]
-  rwa [QuotientGroup.mk_mul, QuotientGroup.mk_mul] at hab
+  exact Subgroup.mem_center_iff.1 (Subgroup.map_mk'_le_center_iff.2 hNM
+    (Subgroup.mem_map_of_mem (QuotientGroup.mk' M.toSubgroup) haN)) b
 
 end FamilyKernel
 

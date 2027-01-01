@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.TwoSidedIdeal.Double
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.RingTheory.StableRange.Relative
+import TauCeti.RingTheory.StableRange.Double
 
 /-!
 # The relative commutator formula

@@ -22,13 +22,13 @@ import TauCeti.RingTheory.MennickeSymbol.RelativeK1.Kubota
 # The congruence subgroup property for `SLₙ` over arithmetic rings
 
 Let `K` be a number field, `A` a nonzero localization of `𝓞 K`, for instance the ring of
-`S`-integers for a set `S` of primes, and `n ≥ 3`. The group `SLₙ(A)` has the **congruence subgroup property** if each
-of its subgroups of finite index contains the principal congruence subgroup of some nonzero level.
-By `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff`, this means that the congruence kernel
-of `SLₙ(A)` is trivial. This file proves the theorem of Bass, Milnor and Serre that decides when
-the property holds: exactly when `K` has a real place or some prime of `𝓞 K` generates the unit
-ideal of `A`. For the ring of `S`-integers the second condition says that `S` is not empty. For
-example, `SLₙ(ℤ)` has the property, and `SLₙ(ℤ[i])` does not.
+`S`-integers for a set `S` of primes, and `n ≥ 3`. The group `SLₙ(A)` has the **congruence subgroup
+property** if each of its subgroups of finite index contains the principal congruence subgroup of
+some nonzero level. By `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff`, this means that the
+congruence kernel of `SLₙ(A)` is trivial. This file proves the theorem of Bass, Milnor and Serre
+that decides when the property holds: exactly when `K` has a real place or some prime of `𝓞 K`
+generates the unit ideal of `A`. For the ring of `S`-integers the second condition says that `S` is
+not empty. For example, `SLₙ(ℤ)` has the property, and `SLₙ(ℤ[i])` does not.
 
 *The property holds.* A subgroup of finite index contains the relative elementary subgroup
 `Eₙ(A, I)` of some nonzero ideal `I`. Under either condition the universal Mennicke group `C_I` is
