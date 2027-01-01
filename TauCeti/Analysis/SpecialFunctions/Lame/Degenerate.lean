@@ -28,28 +28,22 @@ open scoped Real Topology
 
 namespace TauCeti
 
-open TauCeti.Real (jacobiSn jacobiCn jacobiDn)
+open TauCeti.Real (jacobiSn)
 
 variable {k h : ℝ} {n : ℕ} {s c d : Bool} {P : ℝ[X]}
 
 /-! ### Moduli with `k² ≥ 1` -/
 
 /-- For `k² ≥ 1` the functions `sn`, `cn`, `dn` have the values `sin`, `cos` and `√(1 - k² sin²)`.
-Where the radicand is positive, the square of `sn^s cn^c dn^d P(sn²)` is a polynomial in `sin²`. -/
+For a nonnegative radicand, the square of `sn^s cn^c dn^d P(sn²)` is a polynomial in `sin²`. -/
 private theorem sq_eq_eval_of_one_le_sq (hk : 1 ≤ k ^ 2) (P : ℝ[X]) {z : ℝ}
-    (hz : 0 < 1 - k ^ 2 * Real.sin z ^ 2) :
+    (hz : 0 ≤ 1 - k ^ 2 * Real.sin z ^ 2) :
     (lameTypeFactor k s c d z * P.eval (jacobiSn k z ^ 2)) ^ 2 =
       (lameTypeFactorSq k s c d * P ^ 2).eval (Real.sin z ^ 2) := by
   have hsn : jacobiSn k z = Real.sin z := by
     rw [Real.jacobiSn_def, Real.jacobiAm_of_one_le_sq hk, id]
-  have hcn : jacobiCn k z = Real.cos z := by
-    rw [Real.jacobiCn_def, Real.jacobiAm_of_one_le_sq hk, id]
-  have hdn : jacobiDn k z ^ 2 = 1 - k ^ 2 * Real.sin z ^ 2 := by
-    rw [Real.jacobiDn_def, hsn, Real.sq_sqrt hz.le]
-  rw [eval_mul, eval_pow, mul_pow, hsn]
-  congr 1
-  cases s <;> cases c <;> cases d <;>
-    simp [lameTypeFactor_def, lameTypeFactorSq_def, mul_pow, hsn, hcn, hdn, Real.cos_sq']
+  rw [← hsn] at hz ⊢
+  rw [eval_mul, eval_pow, mul_pow, lameTypeFactor_sq_of_nonneg hz]
 
 /-- For `k² ≥ 1` the equation satisfied by the square `U(sin²)` of a Lamé polynomial is an identity
 between polynomials. -/
@@ -64,7 +58,7 @@ private theorem two_mul_X_mul_derivative_sq_add_eq (hk : 1 ≤ k ^ 2)
   have hV : IsOpen {z : ℝ | 0 < 1 - k ^ 2 * Real.sin z ^ 2} :=
     isOpen_lt continuous_const (by fun_prop)
   have hsq {z : ℝ} (hz : 0 < 1 - k ^ 2 * Real.sin z ^ 2) : u z ^ 2 = U.eval (Real.sin z ^ 2) :=
-    hU ▸ sq_eq_eval_of_one_le_sq hk P hz
+    hU ▸ sq_eq_eval_of_one_le_sq hk P hz.le
   have hd₁ (z : ℝ) : HasDerivAt u (deriv u z) z :=
     (hu.differentiable two_ne_zero z).hasDerivAt
   have hd₂ (z : ℝ) : HasDerivAt (deriv u) (deriv (deriv u) z) z :=
@@ -175,13 +169,14 @@ theorem IsLamePolynomial.eq_zero_and_eq_zero_of_one_le_sq (hk : 1 ≤ k ^ 2)
 
 /-! ### Modulus zero -/
 
-/-- At `k = 0` the eigenvalue of a Lamé polynomial is determined by its type and degree. -/
-theorem IsLamePolynomial.eigenvalue_eq_sq_of_modulus_zero
-    (hP : IsLamePolynomial n 0 h s c d P) :
+/-- At zero modulus the eigenvalue of the Lamé polynomial operator depends only on the
+degree of the eigenvector and the exponents of `sn` and `cn`, for any real order. -/
+theorem _root_.Module.End.HasEigenvector.lame_eigenvalue_eq_sq_of_modulus_zero {ν : ℝ}
+    (hP : Module.End.HasEigenvector (lamePolynomialOperator ν 0 s c d) h P) :
     h = (2 * P.natDegree + s.toNat + c.toNat) ^ 2 := by
   have hL := congrArg (fun Q : ℝ[X] ↦ Q.coeff P.natDegree)
-    ((isLamePolynomial_iff (by norm_num)).1 hP).2.apply_eq_smul
-  have h0 : P.coeff P.natDegree ≠ 0 := leadingCoeff_ne_zero.2 hP.ne_zero
+    hP.apply_eq_smul
+  have h0 : P.coeff P.natDegree ≠ 0 := leadingCoeff_ne_zero.2 hP.2
   have h1 : P.coeff (P.natDegree + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
   refine mul_right_cancel₀ h0 ?_
   cases hm : P.natDegree with
@@ -195,5 +190,11 @@ theorem IsLamePolynomial.eigenvalue_eq_sq_of_modulus_zero
     rw [add_assoc, one_add_one_eq_two] at h1
     rw [← hL, h1]
     cases s <;> cases c <;> simp only [Bool.toNat_true, Bool.toNat_false] <;> push_cast <;> ring
+
+/-- At `k = 0` the eigenvalue of a Lamé polynomial is determined by its type and degree. -/
+theorem IsLamePolynomial.eigenvalue_eq_sq_of_modulus_zero
+    (hP : IsLamePolynomial n 0 h s c d P) :
+    h = (2 * P.natDegree + s.toNat + c.toNat) ^ 2 :=
+  ((isLamePolynomial_iff (by norm_num)).1 hP).2.lame_eigenvalue_eq_sq_of_modulus_zero
 
 end TauCeti

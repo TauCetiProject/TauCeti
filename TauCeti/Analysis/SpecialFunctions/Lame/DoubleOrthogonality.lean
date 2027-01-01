@@ -11,8 +11,10 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.RingTheory.Polynomial.Wronskian
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Data.Nat.MulSucc
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.EllipticIntegral.Elementary
+import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -241,8 +243,8 @@ private theorem sub_mul_integral_eval_eq (hP : lamePolynomialOperator n k s c d 
 
 private theorem mul_add_one_sub_ne_zero (hn : n ≠ n') :
     (n * (n + 1) - n' * (n' + 1) : ℝ) ≠ 0 := by
-  rw [show (n * (n + 1) - n' * (n' + 1) : ℝ) = (n - n') * (n + n' + 1) by ring]
-  exact mul_ne_zero (sub_ne_zero.2 (Nat.cast_injective.ne hn)) (by positivity)
+  apply sub_ne_zero.2
+  exact_mod_cast Nat.strictMono_mul_succ.injective.ne hn
 
 namespace IsLamePolynomial
 
@@ -265,10 +267,11 @@ theorem sub_mul_integral_mul_eq (hP : IsLamePolynomial n k h s c d P)
   refine sub_mul_integral_eval_eq (σ := 1) ((isLamePolynomial_iff hk).1 hP).2.apply_eq_smul
     ((isLamePolynomial_iff hk).1 hP').2.apply_eq_smul one_ne_zero
     (Real.hasDerivAt_jacobiSn_sq hk) (fun z ↦ ?_) (fun z ↦ ?_) (by simp) (by simp [hk])
-  · refine (((Real.hasDerivAt_jacobiSn hk z).const_mul 2).mul
-      (Real.hasDerivAt_jacobiCn_mul_jacobiDn hk z)).congr_deriv ?_
+  · have hderiv := Real.hasDerivAt_deriv_jacobiSn_sq hk z
+    rw [funext fun v ↦ (Real.hasDerivAt_jacobiSn_sq hk v).deriv] at hderiv
+    refine hderiv.congr_deriv ?_
     simp [lameTypeFactorSq_def, -map_pow]
-    linear_combination 2 * Real.jacobiCn_mul_jacobiDn_sq hk.le z
+    ring
   · simp [lameTypeFactorSq_def, -map_pow]
     linear_combination 4 * jacobiSn k z ^ 2 * Real.jacobiCn_mul_jacobiDn_sq hk.le z
 
@@ -422,25 +425,17 @@ theorem lame_double_orthogonal (hP : IsLamePolynomial n k h s c d P)
         (lameTypeFactorVertical k s c d t * P'.eval (jacobiDn √(1 - k ^ 2) t ^ 2)⁻¹) := by
     simp_rw [vertical_mul_eq_eval_lameTypeFactorSq hk₀ hk.le]
     exact ((Polynomial.continuous _).comp hη).const_mul _
-  have hdet := intervalIntegral.integral_integral_apply_sub_apply_mul_mul
+  have hdet := IntervalIntegrable.integral_integral_apply_sub_apply_mul_mul
     (𝕜 := ℝ) (μ := MeasureTheory.volume) (ν := MeasureTheory.volume)
     (hE.intervalIntegrable 0 (legendreK k)) ((hξ.mul hE).intervalIntegrable _ _)
     (hV.intervalIntegrable 0 (legendreK √(1 - k ^ 2))) ((hη.mul hV).intervalIntegrable _ _)
   refine Eq.trans (intervalIntegral.integral_congr fun x _ ↦
     intervalIntegral.integral_congr fun t _ ↦ by ring) (hdet.trans ?_)
   -- The two vectors of integrals are orthogonal to `(h - h*, -(n(n + 1) - n*(n* + 1)) k²) ≠ 0`.
-  rw [← Matrix.det_fin_two_of]
-  refine Matrix.exists_mulVec_eq_zero_iff.1
-    ⟨![h - h', -((n * (n + 1) - n' * (n' + 1)) * k ^ 2)], fun h0 ↦ ?_, ?_⟩
-  · have hn : n = n' := by
-      by_contra hn
-      exact mul_ne_zero (mul_add_one_sub_ne_zero hn) (pow_ne_zero 2 hk₀)
-        (neg_eq_zero.1 (congrFun h0 1))
-    exact hne (Prod.ext hn (sub_eq_zero.1 (congrFun h0 0)))
-  · refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩) <;>
-      simp only [Matrix.mulVec, Matrix.of_apply, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Pi.zero_apply]
-    · linear_combination h₁
-    · linear_combination h₂
+  refine sub_eq_zero.2 (mul_eq_mul_of_common_ratio ?_ h₁ h₂)
+  by_cases hh : h = h'
+  · have hn : n ≠ n' := fun he ↦ hne (Prod.ext he hh)
+    exact Or.inr (mul_ne_zero (mul_add_one_sub_ne_zero hn) (pow_ne_zero 2 hk₀))
+  · exact Or.inl (sub_ne_zero.2 hh)
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Lame.Basic
+import TauCeti.Data.Nat.MulSucc
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.RealDeriv
@@ -720,12 +721,11 @@ private theorem lameSubdiag_eq_zero {n m : ℕ} (hm : 2 * m + lameTypeDegree s c
 private theorem lameSubdiag_ne_zero (hk₀ : k ≠ 0) {n i : ℕ}
     (hi : 2 * i + lameTypeDegree s c d ≠ n) : lameSubdiag n k s c d (i + 1) ≠ 0 := by
   refine mul_ne_zero (pow_ne_zero 2 hk₀) fun h ↦ hi ?_
-  have h' : ((2 * i + lameTypeDegree s c d : ℕ) - n : ℝ) *
-      ((2 * i + lameTypeDegree s c d : ℕ) + n + 1) = 0 := by
-    push_cast at h ⊢
-    linear_combination h
-  have hpos : (0 : ℝ) < (2 * i + lameTypeDegree s c d : ℕ) + n + 1 := by positivity
-  exact_mod_cast sub_eq_zero.1 ((mul_eq_zero.1 h').resolve_right hpos.ne')
+  apply Nat.strictMono_mul_succ.injective
+  apply Nat.cast_injective (R := ℝ)
+  dsimp
+  push_cast at h ⊢
+  linear_combination h
 
 /-- For `k ≠ 0`, `k² < 1` and `2i + t < n`, the product `aᵢ cᵢ₊₁` of opposite off-diagonal entries
 is positive: both factors are negative. -/
@@ -891,16 +891,23 @@ theorem lameTypeFactorSq_def (k : ℝ) (s c d : Bool) :
       (if s then X else 1) * (if c then 1 - X else 1) *
         (if d then 1 - C (k ^ 2) * X else 1) := (rfl)
 
-/-- For `k² ≤ 1`, the square of the type factor `sn^s cn^c dn^d` at `z` is the value of
-`ξ^s (1 - ξ)^c (1 - k²ξ)^d` at `ξ = sn² z`. -/
-theorem lameTypeFactor_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z : ℝ) :
+/-- The square of the type factor is polynomial in `sn² z` wherever the radicand of `dn`
+is nonnegative. -/
+theorem lameTypeFactor_sq_of_nonneg {k z : ℝ} (hz : 0 ≤ 1 - k ^ 2 * jacobiSn k z ^ 2)
+    (s c d : Bool) :
     lameTypeFactor k s c d z ^ 2 = (lameTypeFactorSq k s c d).eval (jacobiSn k z ^ 2) := by
   have hcn : jacobiCn k z ^ 2 = 1 - jacobiSn k z ^ 2 := by
     linear_combination Real.jacobiSn_sq_add_jacobiCn_sq k z
   have hdn : jacobiDn k z ^ 2 = 1 - k ^ 2 * jacobiSn k z ^ 2 := by
-    linear_combination Real.jacobiDn_sq_add_sq_mul_jacobiSn_sq hk z
+    rw [Real.jacobiDn_def, Real.sq_sqrt hz]
   cases s <;> cases c <;> cases d <;>
     simp [lameTypeFactor_def, lameTypeFactorSq, mul_pow, hcn, hdn]
+
+/-- For `k² ≤ 1`, the square of the type factor `sn^s cn^c dn^d` at `z` is the value of
+`ξ^s (1 - ξ)^c (1 - k²ξ)^d` at `ξ = sn² z`. -/
+theorem lameTypeFactor_sq {k : ℝ} (hk : k ^ 2 ≤ 1) (s c d : Bool) (z : ℝ) :
+    lameTypeFactor k s c d z ^ 2 = (lameTypeFactorSq k s c d).eval (jacobiSn k z ^ 2) :=
+  lameTypeFactor_sq_of_nonneg (Real.one_sub_sq_mul_jacobiSn_sq_nonneg hk z) s c d
 
 /-- The value of `ξ^s (1 - ξ)^c (1 - k²ξ)^d P(ξ)²` at `ξ = sn² z` is the square of
 `sn^s cn^c dn^d P(sn²)` at `z`. -/

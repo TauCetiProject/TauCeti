@@ -62,13 +62,8 @@ open scoped Topology
   rw [Real.legendreK_def, Real.legendreF_def]
   refine intervalIntegral.integral_undef (not_intervalIntegrable_of_sub_inv_isBigO_punctured
     (c := π / 2) (Asymptotics.IsBigO.of_bound 1 ?_) (by positivity) right_mem_uIcc)
-  have hcos : ∀ᶠ θ in 𝓝[≠] (π / 2), 0 < |Real.cos θ| := by
-    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds
-      (Ioo_mem_nhds (by positivity : 0 < π / 2) (by linarith [Real.pi_pos] : π / 2 < π))]
-      with θ hne hθ
-    refine abs_pos.2 fun h ↦ hne <|
-      Real.injOn_cos ⟨hθ.1.le, hθ.2.le⟩ ⟨by positivity, by linarith [Real.pi_pos]⟩ ?_
-    rw [h, Real.cos_pi_div_two]
+  have hcos : ∀ᶠ θ in 𝓝[≠] (π / 2), 0 < |Real.cos θ| :=
+    ((Real.hasDerivAt_cos (π / 2)).eventually_ne (c := 0) (by simp)).mono fun _ h ↦ abs_pos.2 h
   filter_upwards [hcos] with θ hθ
   rw [legendreF_integrand_eq_inv_sqrt]
   simp only [one_pow, one_mul, ← cos_sq', sqrt_sq_eq_abs,

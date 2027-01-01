@@ -100,7 +100,7 @@ not belong to any particular application.
 * `TauCeti.tendsto_intervalIntegral_atTop_atBot`: the accumulated integral of a locally
   integrable function bounded below almost everywhere by a positive constant tends to `+∞` at
   `+∞` and to `-∞` at `-∞`.
-* `TauCeti.intervalIntegral.integral_integral_apply_sub_apply_mul_mul`: the double integral
+* `IntervalIntegrable.integral_integral_apply_sub_apply_mul_mul`: the double integral
   `∫_u^v ∫_{u'}^{v'} (g(t) - f(s)) F(s) G(t) dt ds` is `(∫ F) (∫ g G) - (∫ f F) (∫ G)`.
 * `TauCeti.intervalIntegral.integral_mul_comp_mul_neg`: for an even `f : ℂ → ℂ`, the integral
   `∫ t in a..b, z f(tz)` is odd in `z`; `TauCeti.intervalIntegral.integral_mul_comp_mul_conj`:
@@ -893,7 +893,7 @@ theorem tendsto_intervalIntegral_atTop_atBot {w : ℝ → ℝ}
 
 /-- The double integral `∫ᵤᵛ ∫ᵤ'ᵛ' (g(t) - f(s)) F(s) G(t) dt ds` is the determinant
 `(∫ᵤᵛ F) (∫ᵤ'ᵛ' g G) - (∫ᵤᵛ f F) (∫ᵤ'ᵛ' G)`, if these four integrands are interval integrable. -/
-theorem intervalIntegral.integral_integral_apply_sub_apply_mul_mul {𝕜 : Type*} [RCLike 𝕜]
+theorem _root_.IntervalIntegrable.integral_integral_apply_sub_apply_mul_mul {𝕜 : Type*} [RCLike 𝕜]
     {μ ν : Measure ℝ}
     {f g F G : ℝ → 𝕜} {u v u' v' : ℝ} (hF : IntervalIntegrable F μ u v)
     (hfF : IntervalIntegrable (fun s ↦ f s * F s) μ u v) (hG : IntervalIntegrable G ν u' v')
