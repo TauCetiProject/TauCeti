@@ -149,8 +149,8 @@ def relativeQuadraticPairingComplexMap (α : Arrow.mk f ⟶ Arrow.mk f₁) :
   homotopyCofiber.mapArrowHom _ _ (fun j ↦ ⟨j + 1, rfl⟩)
     (Arrow.homMk (J.quadraticPairingComplexMap (J.formDualComplexMap α.left))
       (J.quadraticPairingComplexMap (J.formDualComplexMap α.right)) (by
-        simp only [Arrow.mk_hom, ← quadraticPairingComplexMap_comp, ← formDualComplexMap_comp]
-        exact congrArg _ (congrArg _ α.w)))
+        simp only [Arrow.mk_hom, ← quadraticPairingComplexMap_comp, ← formDualComplexMap_comp,
+          Arrow.w_mk]))
 
 /-- On the quadratic structures on `C'`, the map of relative complexes induced by `α` is the
 pullback along the dual of `C' ⟶ B'`. -/

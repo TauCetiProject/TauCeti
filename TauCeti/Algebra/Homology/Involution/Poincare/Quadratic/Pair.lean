@@ -117,7 +117,7 @@ condition. -/
 theorem isRelativeQuadraticPoincare_of_isZero (hK : IsZero K) (hK' : IsZero K') (g : K' ⟶ K)
     (hmn : (down ℤ).Rel m n) (η : (J.relativeQuadraticPairingComplex g).homology m) :
     IsRelativeQuadraticPoincare g hmn η :=
-  isRelativePoincare_of_isZero hK hK' _ _ _
+  (isRelativeQuadraticPoincare_iff _ _ _).2 (isRelativePoincare_of_isZero hK hK' _ _ _)
 
 /-- **Homotopy invariance** of the relative Poincaré condition under maps of pairs whose components
 are homotopy equivalences. -/
@@ -204,7 +204,7 @@ map. -/
   form := (homologyMap (J.relativeSymmetrization _) ((n : ℤ) + 1)).hom P.form
   homologyδ_form := by
     exact (J.homologyδ_homologyMap_relativeSymmetrization _ _ P.form).trans
-      (congrArg _ P.homologyδ_form)
+      ((congrArg _ P.homologyδ_form).trans P.boundary.symmetrize_form.symm)
   isRelativePoincare := (isRelativeQuadraticPoincare_iff _ _ _).1 P.isRelativePoincare
 
 /-- The boundary of the symmetrization is the symmetrization of the boundary. -/
@@ -341,11 +341,13 @@ theorem orthogonalSum_form :
 @[simp]
 theorem symmetrize_zero : (0 : J.QuadraticPoincarePair n).symmetrize = 0 :=
   SymmetricPoincarePair.ext QuadraticPoincareComplex.symmetrize_zero rfl HEq.rfl
-    (heq_of_eq (map_zero _))
+    (heq_of_eq (by simp))
 
 /-- Symmetrization commutes with negation of Poincaré pairs. -/
 @[simp]
 theorem symmetrize_neg : (-P).symmetrize = -P.symmetrize :=
+  -- By definition, the relative structures of the two sides are the images of `-P.form` and the
+  -- negative of the image of `P.form` under relative symmetrization.
   SymmetricPoincarePair.ext P.boundary.symmetrize_neg rfl HEq.rfl (heq_of_eq (map_neg _ _))
 
 /-- Symmetrization preserves orthogonal sums of Poincaré pairs. -/
@@ -378,8 +380,9 @@ theorem exists_boundary_eq_orthogonalSum_neg {X Y : J.QuadraticPoincareComplex n
   refine ⟨⟨X.orthogonalSum (-Y), Y.complex, fun i hi ↦ Y.isZero_X i (by omega), Y.finite,
     Y.projective, biprod.desc e.hom (𝟙 _), η, hη, ?_⟩, rfl, rfl⟩
   -- Negation does not change the underlying complex, so `e` is also an equivalence to that of `-Y`.
-  refine SymmetricPoincarePair.isRelativePoincare_biprod_desc
-    (X := X.symmetrize) (Y := (-Y).symmetrize) e _ ?_
+  refine (isRelativeQuadraticPoincare_iff _ _ _).2 <|
+    SymmetricPoincarePair.isRelativePoincare_biprod_desc
+      (X := X.symmetrize) (Y := (-Y).symmetrize) e _ ?_
   exact (J.homologyδ_homologyMap_relativeSymmetrization _ _ η).trans <| (congrArg _ hη).trans <|
     X.homologyMap_symmetrization_orthogonalSum_form (-Y)
 
