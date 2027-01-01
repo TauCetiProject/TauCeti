@@ -30,14 +30,35 @@ matrix `TauCeti.SymplecticForm.signedPairOfPantsMatrix` at `(z, (x, y))` is the 
 the solutions with inputs `x`, `y` and output `z`, if `deg x + deg y = deg z + n`, for `2n` the
 dimension, and zero otherwise.
 
-* Orientations exist if the orbits in `B` are nondegenerate
+**Standing assumptions.** The count, the matrix and the product are defined for any data on a
+symplectic vector space. The results below assume that the perturbation `K` and the almost complex
+structures `J(z, x)` are smooth on `S` and cylindrical on the ends: far out on the end `q`, `K` is
+`H_q(t) dt` for a Hamiltonian `H_q` of period one in `t`, and `J(z, x)` depends only on `t` and `x`.
+Except for the comparison of two choices of orientations, they also assume that the symplectic
+vector space is a complex inner product space with `ω = Im ⟪·, ·⟫`, that `J` is compatible with `ω`,
+that the one-periodic orbits of the `H_q` in `B` are nondegenerate, and that the suspended
+Hamiltonian vector fields `(t, x) ↦ (1, X_{H_q(t)}(x))` are globally Lipschitz, so that the
+evolutions of the `H_q` are defined for all times. This excludes, for example, Hamiltonians of
+superquadratic growth. All results about the solutions themselves, that is the finiteness of the
+sums, the identification of solutions with asymptotic maps and the reductions modulo two, assume
+moreover that `B` is compact.
+
+**Regular data.** The pairs of pants are *regular* if the linearized operator of every finite-energy
+Floer pair of pants in `B` is surjective (the hypothesis `hreg`), and the ends are *regular* if that
+of every nonstationary connecting trajectory in `B` for `(H_q, J_q)` is surjective, at every end `q`
+(the hypothesis `hregC`). Finiteness needs both, and the reductions modulo two need only the former.
+
+* Orientations exist under these assumptions, without compactness of `B` or regularity
   (`TauCeti.SymplecticForm.nonempty_pairOfPantsOrientations`).
-* Two choices of orientations give the same entries up to sign
+* For `K` and `J` smooth on `S` and cylindrical on the ends, two choices of orientations give the
+  same entries up to sign
   (`TauCeti.SymplecticForm.signedPairOfPantsMatrix_apply_eq_or_eq_neg`), and changing them by signs
   `σ x * τ y * υ z` multiplies the matrix by diagonal matrices of signs
   (`TauCeti.SymplecticForm.signedPairOfPantsMatrix_eq_diagonal_mul_mul_diagonal`).
-* For regular data the solutions counted are finite in number and each has sign `1` or `-1`, so the
-  integral matrix and the integral product reduce modulo two to the mod-two ones
+* If the pairs of pants and the ends are regular, the solutions counted are finite in number
+  (`TauCeti.SymplecticForm.finite_setOfPred_coe_mem_floerPairsOfPantsWithEnds`).
+* If the pairs of pants are regular, each solution counted has sign `1` or `-1`, so the integral
+  matrix and the integral product reduce modulo two to the mod-two ones
   (`TauCeti.SymplecticForm.signedPairOfPantsMatrix_map_castRingHom`,
   `TauCeti.SymplecticForm.intCast_signedPairOfPantsProduct_apply`).
 
@@ -90,8 +111,8 @@ abbrev PairOfPantsOrientations : Type _ :=
 `o` of the linearized Floer operators along the maps asymptotic to `x`: the sum of the signs
 `Module.Ray.detLineSign` of `o` at the solutions. A solution whose linearized operator is
 not bijective has sign zero. The sum is a `finsum`, which is zero if infinitely many solutions have
-a nonzero sign; for smooth regular data and ends for which the solutions have index zero there are
-finitely many solutions
+a nonzero sign; if the pairs of pants and the ends are regular and the solutions have index zero,
+there are finitely many solutions
 (`TauCeti.SymplecticForm.finite_setOfPred_coe_mem_floerPairsOfPantsWithEnds`). -/
 def signedPairOfPantsCount (x : ∀ r, ω.periodicOrbitsIn (H r) B)
     (o : PairOfPantsAsymptoticMap.FloerOrientation ω K J
@@ -303,11 +324,12 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 variable {T₀ : ℝ} {Je : Puncture → ℝ → V → AlmostComplexStructure V} {L : Puncture → ℝ≥0}
 
-/-- **Floer pairs of pants are asymptotic maps.** For smooth data, cylindrical on the ends and
-tamed by `ω`, and a compact set `B` in which the one-periodic orbits are nondegenerate, a Floer pair
-of pants in `B` with ends `x` agrees on `S` with a map of the space
-`TauCeti.Floer.PairOfPantsAsymptoticMap` over the loops `x`: its first derivatives converge
-uniformly along the ends, by exponential decay. -/
+/-- **Floer pairs of pants are asymptotic maps.** Let `K` and `J` be smooth on `S` and cylindrical
+on the ends, with end structures tamed by `ω` over a compact set `B`. Suppose that the suspended
+Hamiltonian vector fields of the end Hamiltonians are globally Lipschitz and that their one-periodic
+orbits in `B` are nondegenerate. Then a Floer pair of pants in `B` with ends `x` agrees on `S` with
+a map of the space `TauCeti.Floer.PairOfPantsAsymptoticMap` over the loops `x`: its first
+derivatives converge uniformly along the ends, by exponential decay. -/
 theorem exists_eqOn_of_mem_floerPairsOfPantsWithEnds
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -326,11 +348,14 @@ theorem exists_eqOn_of_mem_floerPairsOfPantsWithEnds
     (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
       (thricePuncturedSphereReal ×ˢ univ))
-    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
     {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → V}
     (hu : u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x) :
     ∃ w : PairOfPantsAsymptoticMap fun r t ↦ (x r).val (r.endSign * t),
       EqOn w u thricePuncturedSphereReal := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) :=
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hHp q)
+      (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
   obtain ⟨⟨E, hE⟩, hux⟩ := mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hu
   have hS (r : Puncture) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
       positiveEndChart r ζ ∈ thricePuncturedSphereReal :=
@@ -391,12 +416,17 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 include hω hKH hH hJeq hnd hKs hKt hJ hJc
 
-/-- **Orientations exist.** If the one-periodic orbits in `B` of the end Hamiltonians are
-nondegenerate, the linearized Floer operators along the maps of the pair of pants asymptotic to `x`
-have a continuous orientation, for every choice `x` of orbits in `B` at the ends. -/
-theorem nonempty_pairOfPantsOrientations (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) :
-    Nonempty (ω.PairOfPantsOrientations K H J B) :=
-  ⟨fun x ↦ (PairOfPantsAsymptoticMap.FloerOrientation.nonempty hω hKH hH
+/-- **Orientations exist.** Under the standing assumptions of this file, in particular for `J`
+compatible with `ω = Im ⟪·, ·⟫`, globally Lipschitz suspended Hamiltonian vector fields of the end
+Hamiltonians `H_q` and nondegenerate one-periodic orbits of the `H_q` in `B`, the linearized Floer
+operators along the maps of the pair of pants asymptotic to `x` have a continuous orientation, for
+every choice `x` of orbits in `B` at the ends. The set `B` need not be compact. -/
+theorem nonempty_pairOfPantsOrientations : Nonempty (ω.PairOfPantsOrientations K H J B) := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) :=
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
+      (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
+  exact ⟨fun x ↦ (PairOfPantsAsymptoticMap.FloerOrientation.nonempty hω hKH hH
     (Je := fun r t ↦ Je r (r.endSign * t)) hJeq hKs hKt hJ hJc
     (fun r ↦ lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian (hL r))
     (fun r ↦ hasDerivAt_comp_endSign_mul_positiveEndHamiltonian (periodicOrbitsIn.hasDerivAt (x r)))
@@ -405,14 +435,13 @@ theorem nonempty_pairOfPantsOrientations (hHs : ∀ q, ContDiff ℝ 2 (uncurry (
       (hHs r) (hH r) (hL r) _ (hnd r)
       (periodic_comp_endSign_mul (periodicOrbitsIn.periodic (x r)))
       (hasDerivAt_comp_endSign_mul_positiveEndHamiltonian (periodicOrbitsIn.hasDerivAt (x r)))
-      fun _ ↦ periodicOrbitsIn.apply_mem (x r) _) hHs).some⟩
+      fun _ ↦ periodicOrbitsIn.apply_mem (x r) _)).some⟩
 
 include hB
 
 omit hω in
 /-- The Floer pairs of pants with given ends correspond to their restrictions to `S`. -/
-private theorem bijective_domRestrict (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
-    (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
+private theorem bijective_domRestrict (x : ∀ r, ω.periodicOrbitsIn (H r) B) :
     Bijective fun u : {u : PairOfPantsAsymptoticMap fun r t ↦ (x r).val (r.endSign * t) //
         ⇑u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x} ↦
       (⟨thricePuncturedSphereReal.domRestrict u.val, mem_image_of_mem _ u.property⟩ :
@@ -425,7 +454,7 @@ private theorem bijective_domRestrict (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q
   have hend (r : Puncture) := contDiff_and_periodic_and_compatible_endData hKH hH hJeq hKs hKt hJ
     hJc r
   obtain ⟨w, hw⟩ := exists_eqOn_of_mem_floerPairsOfPantsWithEnds hKH hH hB
-    (fun r t x _ ↦ ((hend r).2.2.2 t x).tames) hJeq hL hnd hKs hKt hJ hHs hv
+    (fun r t x _ ↦ ((hend r).2.2.2 t x).tames) hJeq hL hnd hKs hKt hJ hv
   exact ⟨⟨w, (mem_floerPairsOfPantsWithEnds_congr hw).2 hv⟩,
     Subtype.ext (domRestrict_eq_domRestrict_iff.2 hw)⟩
 
@@ -437,8 +466,11 @@ variable (hreg : ∀ E b, ∀ u ∈ ω.floerPairsOfPants K J H B E b, Surjective
 
 include hreg
 
-/-- **The signed sums are finite.** For regular data, if `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`,
-there are finitely many solutions in the sum `TauCeti.SymplecticForm.signedPairOfPantsCount`. -/
+/-- **The signed sums are finite.** Under the standing assumptions of this file, let `B` be compact,
+and let the linearized operators of the finite-energy Floer pairs of pants in `B` (`hreg`) and those
+of the nonstationary connecting trajectories in `B` at every end (`hregC`) be surjective. If
+`deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`, there are finitely many solutions in the sum
+`TauCeti.SymplecticForm.signedPairOfPantsCount`. -/
 theorem finite_setOfPred_coe_mem_floerPairsOfPantsWithEnds
     (hregC : ∀ r y₀ y₁ v, ω.IsConnectingTrajectory (H r) (Je r) B y₀ y₁ v →
       (∃ s t, v (s, t) ≠ v (0, t)) → Surjective (ω.floerSobolevOperator 2
@@ -452,27 +484,13 @@ theorem finite_setOfPred_coe_mem_floerPairsOfPantsWithEnds
   have := (finite_image_domRestrict_floerPairsOfPantsWithEnds hω hKH hH hB hJeq hL hnd hKs hKt hJ
     hJc hreg hregC hdeg).to_subtype
   finite_coe_iff.1 <| Finite.of_injective _
-    (bijective_domRestrict hKH hH hB hJeq hL hnd hKs hKt hJ hJc hHs x).injective
+    (bijective_domRestrict hKH hH hB hJeq hL hnd hKs hKt hJ hJc x).injective
 
-/-- **The linearized operator of a regular pair of pants of index zero is bijective.** -/
-theorem bijective_floerConformalSobolevOperator_of_mem_floerPairsOfPantsWithEnds
-    {x : ∀ r, ω.periodicOrbitsIn (H r) B}
-    (hdeg : floerDegree (hHs zero) (x zero) + floerDegree (hHs one) (x one) =
-      floerDegree (hHs inf) (x inf) + Module.finrank ℂ F) {u : ℝ × ℝ → F}
-    (hu : u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x) :
-    Bijective (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) := by
-  obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 hu).1
-  have hs := hreg E _ u hE
-  obtain ⟨hf, hi⟩ := isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds (hHs := hHs) hω hKH hH
-    hB hJeq hL hnd hKs hKt hJ hJc hu
-  exact ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hf.finite_ker hs
-    (by rw [hi, hdeg, add_sub_cancel_left, sub_self])
-
-/-- **The signed number of pairs of pants reduces modulo two to their number**, for regular data and
-every orientation, if `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`. -/
+/-- **The signed number of pairs of pants reduces modulo two to their number**, for every
+orientation, if `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`. Besides the standing assumptions of this
+file, this needs `B` to be compact and the linearized operators of the finite-energy Floer pairs of
+pants in `B` to be surjective (`hreg`), but no regularity of the connecting trajectories at the
+ends. -/
 theorem intCast_signedPairOfPantsCount
     {x : ω.periodicOrbitsIn (H zero) B} {y : ω.periodicOrbitsIn (H one) B}
     {z : ω.periodicOrbitsIn (H inf) B}
@@ -486,9 +504,10 @@ theorem intCast_signedPairOfPantsCount
       ((Puncture.rec x y z : ∀ r, ω.periodicOrbitsIn (H r) B) r).val (r.endSign * t) //
         ⇑u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart (Puncture.rec x y z)}) :
       ∃ s : ℤˣ, ((o u.val).detLineSign : ℤ) = s := by
+    obtain ⟨E, hE⟩ := (mem_floerPairsOfPantsWithEnds_positiveEndChart.1 u.property).1
     have h0 : (o u.val).detLineSign ≠ 0 := fun h ↦ (Module.Ray.detLineSign_eq_zero_iff _).1 h
       (bijective_floerConformalSobolevOperator_of_mem_floerPairsOfPantsWithEnds (hHs := hHs) hω hKH
-        hH hB hJeq hL hnd hKs hKt hJ hJc hreg hdeg u.property)
+        hH hB hJeq hL hnd hKs hKt hJ hJc u.property (hreg E _ _ hE) hdeg)
     rcases SignType.trichotomy (o u.val).detLineSign with h | h | h
     · exact ⟨-1, by simp [h]⟩
     · exact absurd h h0
@@ -496,10 +515,12 @@ theorem intCast_signedPairOfPantsCount
   choose s hs using hsign
   rw [signedPairOfPantsCount_def, finsum_congr hs, Int.cast_finsum_units_eq_natCard,
     pairOfPantsCount_def, ← Nat.card_coe_set_eq, Nat.card_congr (Equiv.ofBijective _
-      (bijective_domRestrict hKH hH hB hJeq hL hnd hKs hKt hJ hJc hHs (Puncture.rec x y z)))]
+      (bijective_domRestrict hKH hH hB hJeq hL hnd hKs hKt hJ hJc (Puncture.rec x y z)))]
 
-/-- **The integral product matrix reduces modulo two to the mod-two product matrix**, for regular
-data and every choice of orientations. -/
+/-- **The integral product matrix reduces modulo two to the mod-two product matrix**, for every
+choice of orientations, under the assumptions of
+`TauCeti.SymplecticForm.intCast_signedPairOfPantsCount`: compact `B` and surjective linearized
+operators of the pairs of pants (`hreg`). -/
 theorem signedPairOfPantsMatrix_map_castRingHom (o : ω.PairOfPantsOrientations K H J B) :
     (ω.signedPairOfPantsMatrix hHs o).map (Int.castRingHom (ZMod 2)) =
       ω.pairOfPantsMatrix K J positiveEndChart hHs := by
@@ -510,8 +531,9 @@ theorem signedPairOfPantsMatrix_map_castRingHom (o : ω.PairOfPantsOrientations 
     exact intCast_signedPairOfPantsCount hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hreg h _
   · simp
 
-/-- **The integral product reduces modulo two to the mod-two product**, for regular data and every
-choice of orientations. -/
+/-- **The integral product reduces modulo two to the mod-two product**, for every choice of
+orientations, under the assumptions of `TauCeti.SymplecticForm.intCast_signedPairOfPantsCount`:
+compact `B` and surjective linearized operators of the pairs of pants (`hreg`). -/
 theorem intCast_signedPairOfPantsProduct_apply [Fintype (ω.periodicOrbitsIn (H zero) B)]
     [Fintype (ω.periodicOrbitsIn (H one) B)] (o : ω.PairOfPantsOrientations K H J B)
     (a : ω.periodicOrbitsIn (H zero) B → ℤ) (b : ω.periodicOrbitsIn (H one) B → ℤ)

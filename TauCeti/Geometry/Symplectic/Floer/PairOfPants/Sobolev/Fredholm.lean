@@ -139,10 +139,8 @@ transferred sections up to a compact operator `K_i` and an operator `E_i`:
 
 `D (β_i · (Q_i h ∘ ψ)) = φ'_(q i)-transfer of (β_i(φ'_(q i)) h + K_i h + E_i h)`.
 
-If `∑ ‖E_i‖ < 1`, then `D` has a right parametrix modulo compact operators. For the readings `h_i`
-of `g` in the charts, `P g = ∑ β_i · (Q_i h_i ∘ ψ_i)` satisfies `D P = 1 + K + E` with `K` compact
-and `‖E‖ < 1`, and the error `E` is removed by
-`ContinuousLinearMap.exists_isCompactOperator_comp_sub_one_of_comp_eq_one_add_add`. -/
+If `∑ ‖E_i‖ < 1`, then `D` has a right parametrix modulo compact operators: a bounded operator `P`
+with `D P - 1` compact. -/
 theorem exists_isCompactOperator_jetOperator_comp_subtypeL_comp_sub_one_of_sum_eq_one
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} {ι : Type*} [Fintype ι] (q : ι → Puncture)
     {β : ι → ℝ × ℝ → ℝ} (hβ : ∀ i, ContDiff ℝ 2 (β i))

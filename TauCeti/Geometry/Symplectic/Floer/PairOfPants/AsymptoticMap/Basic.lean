@@ -8,10 +8,12 @@ module
 public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
+import Mathlib.Analysis.Calculus.UniformLimitsDeriv
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Compact
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
 import TauCeti.Topology.Instances.Real.Periodic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -23,16 +25,18 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 Let `S = ℂ ∖ {0, 1}` be the pair of pants, with the positive end charts `φ'_q(s, t)` of its ends
 `q = 0, 1, ∞`, and let `y_q` be loops in a normed space `V`. This file studies the `C¹` maps
 `u : S → V` for which `u ∘ φ'_q(s, ·)` converges to `y_q` as `s → ∞`, together with its first
-derivatives, uniformly in `t` (`TauCeti.Floer.PairOfPantsAsymptoticMap`). These are the maps along
-which the linearized Floer operator is Fredholm when the loops `y_q` are nondegenerate orbits; they
-need not solve the Floer equation, and the Floer pairs of pants with ends `y_q` are among them.
+derivatives, uniformly in `t` (`TauCeti.Floer.PairOfPantsAsymptoticMap`). If there is such a map,
+the loops `y_q` are `C¹` (`TauCeti.Floer.PairOfPantsAsymptoticMap.contDiff_end`) and have period one
+(`TauCeti.Floer.PairOfPantsAsymptoticMap.periodic_end`). These are the maps along which the
+linearized Floer operator is Fredholm when the loops `y_q` are nondegenerate orbits; they need not
+solve the Floer equation, and the Floer pairs of pants with ends `y_q` are among them.
 
 The space of these maps carries the topology of uniform convergence on `S` of `u` and of its
 derivative measured in the cylindrical metric `ρ (ds² + dt²)`, for the cylindrical weight `ρ` of `S`
 (`TauCeti.Floer.cylindricalWeight`), which controls the coefficients of the linearized operator. If
 it is not empty it is contractible, since the segment between two such maps consists of such maps
-(`TauCeti.Floer.PairOfPantsAsymptoticMap.contractibleSpace`). If the loops `y_q` are `C¹`, the maps
-which are equal to `y_q(t)` far out on every end are dense
+(`TauCeti.Floer.PairOfPantsAsymptoticMap.contractibleSpace`). The maps which are equal to `y_q(t)`
+far out on every end are dense
 (`TauCeti.Floer.PairOfPantsAsymptoticMap.dense_setOfPred_forall_positiveEndChart_eq`).
 
 ## Main definitions
@@ -149,19 +153,28 @@ theorem differentiableAt_comp_positiveEndChart (q : Puncture) {ζ : ℝ × ℝ} 
 /-! ### The asymptotic loops -/
 
 include u in
+/-- The asymptotic loops are differentiable. -/
+theorem hasDerivAt_end (q : Puncture) (t : ℝ) : HasDerivAt (y q) (deriv (y q) t) t := by
+  have h : TendstoUniformly (fun s t ↦ fderiv ℝ (u ∘ positiveEndChart q) (s, t) (0, 1))
+      (deriv (y q)) atTop := by
+    simpa [comp_def] using
+      (ContinuousLinearMap.apply ℝ V ((0 : ℝ), (1 : ℝ))).uniformContinuous.comp_tendstoUniformly
+        (u.tendstoUniformly_fderiv q)
+  refine hasDerivAt_of_tendstoUniformly h ?_ (fun t ↦ (u.tendstoUniformly q).tendsto_at t) t
+  filter_upwards [eventually_gt_atTop 0] with s hs t
+  exact (u.differentiableAt_comp_positiveEndChart q (ζ := (s, t)) hs).hasFDerivAt.comp_hasDerivAt t
+    ((hasDerivAt_const t s).prodMk (hasDerivAt_id t))
+
+include u in
 /-- The asymptotic loops are continuous. -/
-theorem continuous_end (q : Puncture) : Continuous (y q) := by
-  refine (u.tendstoUniformly q).continuous (Eventually.frequently ?_)
-  filter_upwards [eventually_gt_atTop 0] with s hs
-  exact continuous_iff_continuousAt.2 fun t ↦
-    (u.differentiableAt_comp_positiveEndChart q (ζ := (s, t)) hs).continuousAt.comp
-      (Continuous.prodMk_right s).continuousAt
+theorem continuous_end (q : Puncture) : Continuous (y q) :=
+  continuous_iff_continuousAt.2 fun t ↦ (u.hasDerivAt_end q t).continuousAt
 
 include u in
 /-- The asymptotic loops have period one. -/
-theorem periodic_end (q : Puncture) : Periodic (y q) 1 := fun t ↦
-  tendsto_nhds_unique ((u.tendstoUniformly q).tendsto_at (t + 1))
-    (by simpa only [positiveEndChart_add_one] using (u.tendstoUniformly q).tendsto_at t)
+theorem periodic_end (q : Puncture) : Periodic (y q) 1 :=
+  .of_tendsto (.of_forall fun s t ↦ congrArg u (positiveEndChart_add_one q s t))
+    (u.tendstoUniformly q).tendsto_at
 
 include u in
 /-- The derivatives of the asymptotic loops are continuous. -/
@@ -173,6 +186,12 @@ theorem continuous_deriv_end (q : Puncture) : Continuous (deriv (y q)) := by
       (isOpen_Ioi.prod isOpen_univ) le_rfl).comp_continuous (Continuous.prodMk_right s)
         fun _ ↦ ⟨hs, mem_univ _⟩
   simpa using h.clm_apply (continuous_const (y := ((0 : ℝ), (1 : ℝ))))
+
+include u in
+/-- The asymptotic loops are `C¹`. -/
+theorem contDiff_end (q : Puncture) : ContDiff ℝ 1 (y q) :=
+  contDiff_one_iff_deriv.2
+    ⟨fun t ↦ (u.hasDerivAt_end q t).differentiableAt, u.continuous_deriv_end q⟩
 
 /-! ### Bounds -/
 
@@ -237,9 +256,15 @@ def lineMap (u v : PairOfPantsAsymptoticMap y) (r : ℝ) : PairOfPantsAsymptotic
     refine tendstoUniformlyOn_univ.1 (((hu.fun_add ((hv.fun_sub hu).const_smul r)).congr_right
       fun t _ ↦ by simp).congr ?_)
     filter_upwards [eventually_gt_atTop 0] with s hs t _
-    have hu' := (u.differentiableAt_comp_positiveEndChart q (ζ := (s, t)) hs).hasFDerivAt
-    have hv' := (v.differentiableAt_comp_positiveEndChart q (ζ := (s, t)) hs).hasFDerivAt
-    exact (hu'.add ((hv'.sub hu').const_smul r)).fderiv.symm
+    rw [Pi.add_comp, Pi.smul_comp, Pi.sub_comp]
+    exact ContinuousLinearMap.ext fun w ↦ (fderiv_add_smul_sub_apply
+      (u.differentiableAt_comp_positiveEndChart q (ζ := (s, t)) hs)
+      (v.differentiableAt_comp_positiveEndChart q (ζ := (s, t)) hs) r w).symm
+
+/-- The function underlying a point of the line through two asymptotic maps. -/
+theorem coe_lineMap (u v : PairOfPantsAsymptoticMap y) (r : ℝ) :
+    ⇑(lineMap u v r) = ⇑u + r • (⇑v - ⇑u) :=
+  (rfl)
 
 /-- The values of a point of the line through two asymptotic maps. -/
 @[simp]
@@ -261,8 +286,9 @@ theorem lineMap_one (u v : PairOfPantsAsymptoticMap y) : lineMap u v 1 = v :=
 theorem fderiv_lineMap (u v : PairOfPantsAsymptoticMap y) (r : ℝ) {z : ℝ × ℝ}
     (hz : z ∈ thricePuncturedSphereReal) :
     fderiv ℝ (lineMap u v r) z = fderiv ℝ u z + r • (fderiv ℝ v z - fderiv ℝ u z) := by
-  have hu := (u.differentiableAt hz).hasFDerivAt
-  exact (hu.add (((v.differentiableAt hz).hasFDerivAt.sub hu).const_smul r)).fderiv
+  rw [coe_lineMap]
+  exact ContinuousLinearMap.ext fun w ↦
+    fderiv_add_smul_sub_apply (u.differentiableAt hz) (v.differentiableAt hz) r w
 
 /-- The points of the line from a fixed asymptotic map to `v` depend continuously on `v` and on the
 parameter in `[0, 1]`. -/
@@ -271,12 +297,12 @@ theorem continuous_lineMap (u : PairOfPantsAsymptoticMap y) :
   refine continuous_iff_continuousAt.2 fun ⟨r₀, v₀⟩ ↦ tendsto_nhds_iff.2 ?_
   obtain ⟨C, hC⟩ := u.exists_forall_norm_le
   obtain ⟨C₀, hC₀⟩ := v₀.exists_forall_norm_le
-  -- The weighted jet of `u + r (v - u)` is `c + r • (b - c)`, for those `b` of `v` and `c` of `u`.
   have hr : Tendsto (fun p : I × PairOfPantsAsymptoticMap y ↦ (p.1 : ℝ)) (𝓝 (r₀, v₀)) (𝓝 r₀) :=
     (continuous_subtypeVal.comp continuous_fst).tendsto (r₀, v₀)
-  have hu := tendstoUniformlyOn_const (fun z ↦ (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z))
-    (𝓝 (r₀, v₀)) thricePuncturedSphereReal
-  have hv := (tendsto_nhds_iff.1 (continuous_snd.tendsto (r₀, v₀))).fun_sub hu
+  have h := (tendsto_nhds_iff.1 (continuous_snd.tendsto (r₀, v₀))).add_smul_sub_of_isBounded hr
+    (isBounded_iff_forall_norm_le.2 ⟨C₀, forall_mem_image.2 hC₀⟩)
+    (isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_image.2 hC⟩)
+  -- The weighted jet of `u + r (v - u)` is `c + r • (b - c)`, for those `b` of `v` and `c` of `u`.
   have hseg (v : PairOfPantsAsymptoticMap y) (r : ℝ) {z : ℝ × ℝ}
       (hz : z ∈ thricePuncturedSphereReal) :
       (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) +
@@ -287,11 +313,7 @@ theorem continuous_lineMap (u : PairOfPantsAsymptoticMap y) :
     refine Prod.ext (by simp) ?_
     simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sub]
     module
-  refine ((hu.fun_add ((hr.tendstoUniformlyOn_const _).smul₀_of_isBounded hv
-    (Bornology.isBounded_singleton.subset (image_subset_iff.2 fun _ _ ↦ rfl)) ?_)).congr
-      (.of_forall fun p z hz ↦ hseg p.2 p.1 hz)).congr_right fun z hz ↦ hseg v₀ r₀ hz
-  exact isBounded_iff_forall_norm_le.2 ⟨C₀ + C, forall_mem_image.2 fun z hz ↦
-    (norm_sub_le _ _).trans (add_le_add (hC₀ z hz) (hC z hz))⟩
+  exact (h.congr (.of_forall fun p z hz ↦ hseg p.2 p.1 hz)).congr_right fun z hz ↦ hseg v₀ r₀ hz
 
 /-- **The space of maps of the pair of pants with fixed asymptotics is contractible**, unless it
 is empty. The lines through a fixed map give a contraction. -/
@@ -306,173 +328,172 @@ theorem contractibleSpace [Nonempty (PairOfPantsAsymptoticMap y)] :
 
 /-! ### Maps equal to the asymptotic loops far out -/
 
-/-- The map `u` moved to the loops `y_q` beyond the height `R` of every end: at the positive end
-coordinates `(s, t)` of the end `q` it is `u + β(s - R) (y_q(t) - u)`, for the smooth transition
-function `β`. -/
-private def truncate (u : PairOfPantsAsymptoticMap y) (R : ℝ) : ℝ × ℝ → V :=
-  thricePuncturedSphereReal.indicator fun z ↦ u z + ∑ q,
-    Real.smoothTransition ((positiveEndCoord q z).1 - R) • (y q (positiveEndCoord q z).2 - u z)
+/-- The map `u` moved to the loop `y_q` beyond the height `R` of the end `q`: the map `u` pre-glued
+at the end `q` to the stationary cylinder `(s, t) ↦ y_q(t)`. -/
+private def truncateEnd (q : Puncture) {R : ℝ} (hR : 1 < R) : PairOfPantsAsymptoticMap y where
+  toFun := preglueEnd q (y q) u (fun ζ ↦ y q ζ.2) R
+  contDiffOn' := contDiffOn_preglueEnd (n := 1) (u.contDiff_end q) (u.periodic_end q) u.contDiffOn
+    ((u.contDiff_end q).comp contDiff_snd) (fun _ ↦ u.periodic_end q) hR.le
+  apply_of_notMem' z hz := by
+    rw [preglueEnd_of_le, u.apply_of_notMem hz]
+    have := not_lt.1 fun h : 0 < (positiveEndCoord q z).1 ↦
+      hz (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord h)
+    linarith
+  tendstoUniformly' p := by
+    rcases eq_or_ne p q with rfl | hpq
+    · refine tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_const (y p) _ _).congr ?_)
+      filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
+      exact (preglueEnd_positiveEndChart_of_add_one_le (v := fun ζ ↦ y p ζ.2) (u.periodic_end p)
+        (fun _ ↦ u.periodic_end p) (by linarith) hs t).symm
+    · refine tendstoUniformlyOn_univ.1
+        ((tendstoUniformlyOn_univ.2 (u.tendstoUniformly p)).congr ?_)
+      filter_upwards [eventually_gt_atTop 0] with s hs t _
+      exact (preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne hpq (ζ := (s, t)) hs
+        hR).eq_of_nhds.symm
+  tendstoUniformly_fderiv' p := by
+    rcases eq_or_ne p q with rfl | hpq
+    · refine tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_const _ _ _).congr ?_)
+      filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
+      dsimp only
+      rw [(preglueEnd_comp_positiveEndChart_eventuallyEq (v := fun ζ ↦ y p ζ.2) (u.periodic_end p)
+        (fun _ ↦ u.periodic_end p) (by linarith) (ζ := (s, t)) hs).fderiv_eq]
+      simp only [Prod.snd_sub, sub_zero]
+      exact (u.hasDerivAt_end p t).hasFDerivAt_comp_snd (z := (s, t)) |>.fderiv.symm
+    · refine tendstoUniformlyOn_univ.1
+        ((tendstoUniformlyOn_univ.2 (u.tendstoUniformly_fderiv p)).congr ?_)
+      filter_upwards [eventually_gt_atTop 0] with s hs t _
+      exact (preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne hpq (ζ := (s, t)) hs
+        hR).fderiv_eq.symm
 
-/-- The truncated map is `C¹` on the pair of pants. -/
-private theorem contDiffOn_truncate (hy : ∀ q, ContDiff ℝ 1 (y q)) (R : ℝ) :
-    ContDiffOn ℝ 1 (truncate u R) thricePuncturedSphereReal := by
-  refine ContDiffOn.congr (fun z hz ↦ ContDiffAt.contDiffWithinAt ?_)
-    fun z hz ↦ indicator_of_mem hz _
-  refine (u.contDiffAt hz).add (ContDiffAt.sum fun q _ ↦ ?_)
-  refine (Real.smoothTransition.contDiff.contDiffAt.comp z
-    ((contDiffAt_fst_positiveEndCoord_of_mem q hz).sub contDiffAt_const)).smul
-      (ContDiffAt.sub ?_ (u.contDiffAt hz))
-  exact contDiffAt_comp_positiveEndCoord q ((hy q).comp contDiff_snd)
-    (fun p ↦ by simpa using u.periodic_end q p.2)
-    (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)
+/-- The function underlying the map moved to the loop `y_q` beyond the height `R` of the end `q`. -/
+private theorem coe_truncateEnd (q : Puncture) {R : ℝ} (hR : 1 < R) :
+    ⇑(u.truncateEnd q hR) = preglueEnd q (y q) u (fun ζ ↦ y q ζ.2) R :=
+  rfl
 
-/-- The truncated map in the positive end chart of an end, at positive heights. -/
-private theorem truncate_positiveEndChart {R : ℝ} (hR : 0 ≤ R) (q : Puncture) {ζ : ℝ × ℝ}
-    (hζ : 0 < ζ.1) : truncate u R (positiveEndChart q ζ) = (u ∘ positiveEndChart q) ζ +
-      Real.smoothTransition (ζ.1 - R) • (y q ζ.2 - (u ∘ positiveEndChart q) ζ) := by
-  have hyq : y q (positiveEndCoord q (positiveEndChart q ζ)).2 = y q ζ.2 :=
-    congrFun (comp_positiveEndCoord_positiveEndChart (ξ := fun ζ ↦ y q ζ.2)
-      (fun _ ↦ u.periodic_end q) q) ζ
-  rw [truncate, indicator_of_mem (positiveEndChart_mem_thricePuncturedSphereReal hζ),
-    Finset.sum_eq_single q (fun r _ hr ↦ ?_) (by simp), fst_positiveEndCoord_positiveEndChart, hyq,
-    comp_apply]
-  -- On the other ends the point is at a nonpositive height.
-  rw [Real.smoothTransition.zero_of_nonpos, zero_smul]
-  linarith [(positiveEndChart_mem_and_fst_positiveEndCoord_nonpos hr.symm hζ).2]
+/-- At a point of positive height on the end `q`, the map `u.truncateEnd q hR` and its derivative in
+the end chart are as close to those of the stationary cylinder over `y_q` as those of `u` are, up to
+a bound of the derivative of the cutoff. -/
+private theorem norm_truncateEnd_sub_le (q : Puncture) {R L δ : ℝ} (hR : 1 < R)
+    (hL : ∀ s, |deriv pregluingCutoff s| ≤ L) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1)
+    (h₀ : ‖(u ∘ positiveEndChart q) ζ - y q ζ.2‖ ≤ δ)
+    (h₁ : ‖fderiv ℝ (u ∘ positiveEndChart q) ζ -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (y q) ζ.2)‖ ≤ δ) :
+    ‖(u.truncateEnd q hR ∘ positiveEndChart q) ζ - y q ζ.2‖ ≤ δ ∧
+      ‖fderiv ℝ (u.truncateEnd q hR ∘ positiveEndChart q) ζ -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (y q) ζ.2)‖ ≤ (L + 1) * δ := by
+  have hy := (u.hasDerivAt_end q (ζ - (R, 0) - (R, 0)).2).hasFDerivAt_comp_snd
+  rw [coe_truncateEnd, preglueEnd_comp_positiveEndChart (u.periodic_end q)
+    (fun _ ↦ u.periodic_end q) hR.le, fderiv_comp_sub]
+  have hv := norm_preglue_sub_le (x := y q) (u := u ∘ positiveEndChart q) (v := fun ζ ↦ y q ζ.2)
+    (R := R) (z := ζ - (R, 0))
+  have hd := norm_fderiv_preglue_sub_le (x := y q) (u := u ∘ positiveEndChart q)
+    (v := fun ζ ↦ y q ζ.2) (R := R) (z := ζ - (R, 0)) (u.hasDerivAt_end q _)
+    (by simpa using u.differentiableAt_comp_positiveEndChart q hζ) hy.differentiableAt
+  rw [hy.fderiv] at hd
+  simp only [sub_add_cancel, Prod.snd_sub, sub_zero, sub_self, norm_zero, add_zero, mul_zero]
+    at hv hd
+  refine ⟨hv.trans h₀, hd.trans ?_⟩
+  rw [add_mul, one_mul]
+  exact add_le_add (mul_le_mul (hL _) h₀ (norm_nonneg _) ((abs_nonneg _).trans (hL 0))) h₁
 
-/-- The derivative of the truncated map in the positive end chart of an end, at positive heights. -/
-private theorem hasFDerivAt_truncate_comp_positiveEndChart (hy : ∀ q, ContDiff ℝ 1 (y q)) {R : ℝ}
-    (hR : 0 ≤ R) (q : Puncture) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
-    HasFDerivAt (truncate u R ∘ positiveEndChart q) (fderiv ℝ (u ∘ positiveEndChart q) ζ +
-      (Real.smoothTransition (ζ.1 - R) • ((ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (deriv (y q) ζ.2) - fderiv ℝ (u ∘ positiveEndChart q) ζ) +
-      (deriv Real.smoothTransition (ζ.1 - R) • ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight
-        (y q ζ.2 - (u ∘ positiveEndChart q) ζ))) ζ := by
-  have hU := (u.differentiableAt_comp_positiveEndChart q hζ).hasFDerivAt
-  have hβ : HasFDerivAt (fun ζ : ℝ × ℝ ↦ Real.smoothTransition (ζ.1 - R))
-      (deriv Real.smoothTransition (ζ.1 - R) • ContinuousLinearMap.fst ℝ ℝ ℝ) ζ :=
-    HasDerivAt.comp_hasFDerivAt (f := fun ζ : ℝ × ℝ ↦ ζ.1 - R) ζ
-      ((Real.smoothTransition.contDiff (n := 1)).differentiable one_ne_zero (ζ.1 - R)).hasDerivAt
-      (hasFDerivAt_fst.sub_const R)
-  have hyq := (((hy q).differentiable one_ne_zero ζ.2).hasDerivAt).hasFDerivAt_comp_snd (z := ζ)
-  refine (hU.add (hβ.smul (hyq.sub hU))).congr_of_eventuallyEq ?_
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hζ] with η hη
-  exact u.truncate_positiveEndChart hR q hη
-
-/-- Beyond the height `R + 1` of an end the truncated map is the asymptotic loop. -/
-private theorem truncate_positiveEndChart_of_le {R : ℝ} (hR : 0 ≤ R) (q : Puncture) {ζ : ℝ × ℝ}
-    (hζ : R + 1 ≤ ζ.1) : truncate u R (positiveEndChart q ζ) = y q ζ.2 := by
-  rw [u.truncate_positiveEndChart hR q (by linarith),
-    Real.smoothTransition.one_of_one_le (by linarith), one_smul, add_sub_cancel]
-
-/-- The truncated map, as an asymptotic map. -/
-private def truncation (hy : ∀ q, ContDiff ℝ 1 (y q)) {R : ℝ} (hR : 0 ≤ R) :
-    PairOfPantsAsymptoticMap y where
-  toFun := truncate u R
-  contDiffOn' := u.contDiffOn_truncate hy R
-  apply_of_notMem' _ hz := indicator_of_notMem hz _
-  tendstoUniformly' q := by
-    refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-    filter_upwards [eventually_ge_atTop (R + 1)] with s hs t
-    rwa [u.truncate_positiveEndChart_of_le hR q (ζ := (s, t)) hs, dist_self]
-  tendstoUniformly_fderiv' q := by
-    refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-    filter_upwards [eventually_gt_atTop (R + 1)] with s hs t
-    have h : truncate u R ∘ positiveEndChart q =ᶠ[𝓝 (s, t)] fun ζ ↦ y q ζ.2 := by
-      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hs] with η hη
-      exact u.truncate_positiveEndChart_of_le hR q hη.le
-    rwa [h.fderiv_eq, (((hy q).differentiable one_ne_zero
-      t).hasDerivAt.hasFDerivAt_comp_snd (z := (s, t))).fderiv, dist_self]
-
-/-- At a point beyond the height `R` of an end `q`, the truncated map and its derivative in the
-cylindrical metric are as close to those of `u` as `u` is to `y_q` in `C¹` beyond `R`. -/
-private theorem norm_truncation_sub_le_of_le (hy : ∀ q, ContDiff ℝ 1 (y q)) {R L δ : ℝ}
-    (hR : 0 < R) (hL : ∀ τ, ‖deriv Real.smoothTransition τ‖ ≤ L) (q : Puncture) {ζ : ℝ × ℝ}
-    (hζ : R ≤ ζ.1) (h₀ : ‖y q ζ.2 - (u ∘ positiveEndChart q) ζ‖ ≤ δ)
-    (h₁ : ‖(ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (y q) ζ.2) -
-      fderiv ℝ (u ∘ positiveEndChart q) ζ‖ ≤ δ) :
-    ‖(u.truncation hy hR.le (positiveEndChart q ζ),
+/-- At a point of positive height on the end `q`, the map `u.truncateEnd q hR` and its derivative in
+the cylindrical metric are as close to those of `u` as `u` is to `y_q` in `C¹`, up to a bound of the
+derivative of the cutoff. -/
+private theorem norm_jet_truncateEnd_sub_le (q : Puncture) {R L δ : ℝ} (hR : 1 < R)
+    (hL : ∀ s, |deriv pregluingCutoff s| ≤ L) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1)
+    (h₀ : ‖(u ∘ positiveEndChart q) ζ - y q ζ.2‖ ≤ δ)
+    (h₁ : ‖fderiv ℝ (u ∘ positiveEndChart q) ζ -
+      (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (y q) ζ.2)‖ ≤ δ) :
+    ‖(u.truncateEnd q hR (positiveEndChart q ζ),
         (√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
-          fderiv ℝ (u.truncation hy hR.le) (positiveEndChart q ζ)) -
+          fderiv ℝ (u.truncateEnd q hR) (positiveEndChart q ζ)) -
       (u (positiveEndChart q ζ), (√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ •
-        fderiv ℝ u (positiveEndChart q ζ))‖ ≤ (1 + L) * δ := by
-  have hζ₀ : 0 < ζ.1 := hR.trans_le hζ
-  have hδ : 0 ≤ δ := (norm_nonneg _).trans h₀
-  have hL₀ : 0 ≤ L := (norm_nonneg _).trans (hL 0)
-  have hβ : ‖Real.smoothTransition (ζ.1 - R)‖ ≤ 1 := by
-    rw [Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
-    exact Real.smoothTransition.le_one _
-  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ₀
-  have hw := (u.truncation hy hR.le).differentiableAt hS
-  have hu := u.differentiableAt hS
+        fderiv ℝ u (positiveEndChart q ζ))‖ ≤ (L + 2) * δ := by
+  obtain ⟨hw₀, hw₁⟩ := u.norm_truncateEnd_sub_le q hR hL hζ h₀ h₁
+  have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ
+  have hw := (u.truncateEnd q hR).differentiableAt hz
+  have hu := u.differentiableAt hz
   rw [Prod.mk_sub_mk, ← smul_sub (√(cylindricalWeight (positiveEndChart q ζ)))⁻¹
-    (fderiv ℝ (u.truncation hy hR.le) (positiveEndChart q ζ))]
+    (fderiv ℝ (u.truncateEnd q hR) (positiveEndChart q ζ))]
   refine norm_prod_le_iff.2 ⟨?_, ?_⟩
-  · have h : u.truncation hy hR.le (positiveEndChart q ζ) - u (positiveEndChart q ζ) =
-        Real.smoothTransition (ζ.1 - R) • (y q ζ.2 - (u ∘ positiveEndChart q) ζ) := by
-      rw [sub_eq_iff_eq_add']
-      exact u.truncate_positiveEndChart hR.le q hζ₀
-    rw [h, norm_smul]
-    nlinarith [norm_nonneg (Real.smoothTransition (ζ.1 - R)),
-      norm_nonneg (y q ζ.2 - (u ∘ positiveEndChart q) ζ)]
+  · have hL₀ : 0 ≤ L := (abs_nonneg _).trans (hL 0)
+    have hδ : 0 ≤ δ := (norm_nonneg _).trans h₀
+    refine (norm_sub_le_norm_sub_add_norm_sub _ (y q ζ.2) _).trans ?_
+    rw [norm_sub_rev (y q ζ.2)]
+    exact (add_le_add hw₀ h₀).trans (by nlinarith)
   · -- Read the derivative of the difference in the end chart.
     have h := inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi q (hw.sub hu)
-    have hd := ((u.hasFDerivAt_truncate_comp_positiveEndChart hy hR.le q hζ₀).sub
-      (u.differentiableAt_comp_positiveEndChart q hζ₀).hasFDerivAt).fderiv
-    rw [add_sub_cancel_left] at hd
-    have hd' : ‖fderiv ℝ ((⇑(u.truncation hy hR.le) - ⇑u) ∘ positiveEndChart q) ζ‖ ≤
-        (1 + L) * δ := by
-      refine (congrArg norm hd).trans_le ((norm_add_le _ _).trans ?_)
-      rw [add_mul, norm_smul, ContinuousLinearMap.norm_smulRight_apply, norm_smul]
-      gcongr
-      · exact (hL _).trans' (mul_le_of_le_one_right (norm_nonneg _)
-          (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ))
-    rw [fderiv_sub hw hu] at h
+    rw [fderiv_sub hw hu, Pi.sub_comp,
+      fderiv_sub ((u.truncateEnd q hR).differentiableAt_comp_positiveEndChart q hζ)
+        (u.differentiableAt_comp_positiveEndChart q hζ)] at h
     rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-    exact h.trans ((div_le_self (norm_nonneg _) (by linarith [Real.two_le_pi])).trans hd')
+    refine h.trans ((div_le_self (norm_nonneg _) (by linarith [Real.two_le_pi])).trans ?_)
+    refine (norm_sub_le_norm_sub_add_norm_sub _
+      ((ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (y q) ζ.2)) _).trans ?_
+    rw [norm_sub_rev ((ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (y q) ζ.2))]
+    exact (add_le_add hw₁ h₁).trans_eq (by ring)
 
-/-- **Maps equal to their asymptotic loops far out are dense.** If the loops `y_q` are `C¹`, every
-asymptotic map is a limit of asymptotic maps which are `y_q(t)` beyond some height of every end
-`q`. -/
-theorem dense_setOfPred_forall_positiveEndChart_eq (hy : ∀ q, ContDiff ℝ 1 (y q)) :
-    Dense {w : PairOfPantsAsymptoticMap y |
-      ∃ R, ∀ q, ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → w (positiveEndChart q ζ) = y q ζ.2} := fun u ↦ by
-  obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
-  have hL₀ : 0 ≤ L := (norm_nonneg _).trans (hL 0)
-  -- Truncate beyond heights tending to infinity.
-  refine mem_closure_of_tendsto (b := atTop)
-    (f := fun R : ℝ ↦ u.truncation hy (le_max_right R 0)) (tendsto_nhds_iff.2
-      (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)) (Eventually.of_forall fun R ↦
-        ⟨max R 0 + 1, fun q ζ hζ ↦ u.truncate_positiveEndChart_of_le (le_max_right R 0) q hζ⟩)
-  have hδ : 0 < ε / (2 * (1 + L)) := by positivity
-  filter_upwards [eventually_gt_atTop 0, eventually_forall_ge_atTop.2 (eventually_all.2 fun q ↦
-      Metric.tendstoUniformly_iff.1 (u.tendstoUniformly q) _ hδ),
-    eventually_forall_ge_atTop.2 (eventually_all.2 fun q ↦
-      Metric.tendstoUniformly_iff.1 (u.tendstoUniformly_fderiv q) _ hδ)] with R hR h₀ h₁ z hz
-  have hR' : 0 < max R 0 := lt_max_of_lt_left hR
-  rw [dist_comm, dist_eq_norm]
-  by_cases hzR : ∃ q, max R 0 ≤ (positiveEndCoord q z).1
-  · obtain ⟨q, hq⟩ := hzR
-    have hRq := (le_max_left R 0).trans hq
-    have h := u.norm_truncation_sub_le_of_le hy hR' hL q hq
-      ((dist_eq_norm _ _).symm.trans_le (h₀ _ hRq q _).le)
-      ((dist_eq_norm _ _).symm.trans_le (h₁ _ hRq q _).le)
-    rw [positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (hR'.trans_le hq)] at h
-    refine h.trans_lt ?_
-    rw [show (1 + L) * (ε / (2 * (1 + L))) = ε / 2 by field_simp]
+/-- Moving an asymptotic map to the loop `y_q` beyond the height `R` of the end `q` changes it
+little in the topology of the asymptotic maps when `R` is large. -/
+private theorem tendsto_truncateEnd (q : Puncture) :
+    Tendsto (fun R : ℝ ↦ u.truncateEnd q (lt_max_of_lt_right one_lt_two : 1 < max R 2)) atTop
+      (𝓝 u) := by
+  obtain ⟨L, hL⟩ := exists_abs_deriv_pregluingCutoff_le
+  have hL₀ : 0 ≤ L := (abs_nonneg _).trans (hL 0)
+  refine tendsto_nhds_iff.2 (Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_)
+  have hδ : 0 < ε / (2 * (L + 2)) := by positivity
+  have hδε : (L + 2) * (ε / (2 * (L + 2))) < ε := by
+    rw [show (L + 2) * (ε / (2 * (L + 2))) = ε / 2 by field_simp]
     exact half_lt_self hε
-  · -- Below the height `R` of every end nothing changes.
-    push Not at hzR
-    have h : ⇑(u.truncation hy (le_max_right R 0)) =ᶠ[𝓝 z] u := by
-      filter_upwards [(isOpen_setOf_forall_fst_positiveEndCoord_lt (max R 0)).mem_nhds ⟨hz, hzR⟩]
-        with w hw
-      have hw' : truncate u (max R 0) w = u w := by
-        rw [truncate, indicator_of_mem hw.1]
-        refine add_eq_left.2 (Finset.sum_eq_zero fun q _ ↦ ?_)
-        rw [Real.smoothTransition.zero_of_nonpos (by linarith [hw.2 q]), zero_smul]
-      exact hw'
-    rw [h.fderiv_eq, h.eq_of_nhds, sub_self, norm_zero]
-    exact hε
+  filter_upwards [(tendsto_atTop_add_const_right _ (-1) tendsto_id).eventually
+      (eventually_forall_ge_atTop.2 (Metric.tendstoUniformly_iff.1 (u.tendstoUniformly q) _ hδ)),
+    (tendsto_atTop_add_const_right _ (-1) tendsto_id).eventually (eventually_forall_ge_atTop.2
+      (Metric.tendstoUniformly_iff.1 (u.tendstoUniformly_fderiv q) _ hδ))] with R h₀ h₁ z hz
+  have hR : 1 < max R 2 := lt_max_of_lt_right one_lt_two
+  rw [dist_eq_norm']
+  rcases lt_or_ge (positiveEndCoord q z).1 (max R 2 - 1) with hzR | hzR
+  · -- Below the height `R - 1` of the end `q` nothing changes.
+    have h : ⇑(u.truncateEnd q hR) =ᶠ[𝓝 z] u := by
+      rw [coe_truncateEnd]
+      exact preglueEnd_eventuallyEq_of_lt (ne_endCenter hz q) hzR
+    rwa [h.fderiv_eq, h.eq_of_nhds, sub_self, norm_zero]
+  · obtain ⟨ζ, hζ⟩ : ∃ ζ, positiveEndCoord q z = ζ := ⟨_, rfl⟩
+    rw [hζ] at hzR
+    have hζ₀ : 0 < ζ.1 := by linarith
+    have hRζ : R + -1 ≤ ζ.1 := by linarith [le_max_left R 2]
+    obtain rfl : positiveEndChart q ζ = z := by
+      rw [← hζ]
+      exact positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by rwa [hζ])
+    exact (u.norm_jet_truncateEnd_sub_le q hR hL hζ₀
+      ((dist_eq_norm' _ _).symm.trans_lt (h₀ ζ.1 hRζ ζ.2)).le
+      ((dist_eq_norm' _ _).symm.trans_lt (h₁ ζ.1 hRζ ζ.2)).le).trans_lt hδε
+
+/-- **Maps equal to their asymptotic loops far out are dense.** Every asymptotic map is a limit of
+asymptotic maps which are `y_q(t)` beyond some height of every end `q`. -/
+theorem dense_setOfPred_forall_positiveEndChart_eq :
+    Dense {w : PairOfPantsAsymptoticMap y |
+      ∃ R, ∀ q, ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → w (positiveEndChart q ζ) = y q ζ.2} := by
+  -- Move the map to the loops on one end after the other.
+  suffices h : ∀ A : Finset Puncture, Dense {w : PairOfPantsAsymptoticMap y |
+      ∃ R, ∀ q ∈ A, ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → w (positiveEndChart q ζ) = y q ζ.2} by
+    simpa using h Finset.univ
+  intro A
+  induction A using Finset.induction_on with
+  | empty => simp
+  | insert q A _ hA =>
+    refine Dense.of_closure (hA.mono fun w hw ↦ ?_)
+    obtain ⟨R₀, hR₀⟩ := hw
+    refine mem_closure_of_tendsto (w.tendsto_truncateEnd q)
+      (.of_forall fun R ↦ ⟨max R₀ (max R 2 + 1), fun p hp ζ hζ ↦ ?_⟩)
+    have hR : 1 < max R 2 := lt_max_of_lt_right one_lt_two
+    have hζR : max R 2 + 1 ≤ ζ.1 := (le_max_right _ _).trans hζ
+    rw [coe_truncateEnd]
+    rcases eq_or_ne p q with rfl | hpq
+    · exact preglueEnd_positiveEndChart_of_add_one_le (v := fun ζ ↦ y p ζ.2) (w.periodic_end p)
+        (fun _ ↦ w.periodic_end p) (by linarith) hζR ζ.2
+    · exact (preglueEnd_comp_positiveEndChart_eventuallyEq_of_ne hpq (by linarith)
+        hR).eq_of_nhds.trans (hR₀ p ((Finset.mem_insert.1 hp).resolve_left hpq) ζ
+          ((le_max_left _ _).trans hζ))
 
 end PairOfPantsAsymptoticMap
 

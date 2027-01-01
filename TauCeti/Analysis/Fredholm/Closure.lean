@@ -31,11 +31,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] {E F
 
 /-- **A limit of Fredholm operators with a right parametrix is Fredholm.** Let `T` be in the closure
 of the set of Fredholm operators, and let `S` be a bounded operator for which `T ∘ S` is Fredholm.
-Then `T` is Fredholm. Indeed for a Fredholm operator `T'` close to `T` the operator `T' ∘ S` is
-still Fredholm, so `S` is Fredholm, and so is `T`. -/
+Then `T` is Fredholm. -/
 theorem IsFredholm.of_mem_closure_of_comp {T : E →L[𝕜] F} {S : G →L[𝕜] E}
     (hT : T ∈ closure {T : E →L[𝕜] F | T.IsFredholm}) (hTS : (T ∘L S).IsFredholm) :
     T.IsFredholm := by
+  -- For a Fredholm operator `T'` close to `T` the operator `T' ∘ S` is still Fredholm, so `S` is
+  -- Fredholm, and so is `T`.
   have hcont : Continuous fun T' : E →L[𝕜] F ↦ T' ∘L S := by fun_prop
   obtain ⟨T', hT'S, hT'⟩ := mem_closure_iff_nhds.1 hT _
     (hcont.continuousAt.eventually hTS.eventually_nhds)

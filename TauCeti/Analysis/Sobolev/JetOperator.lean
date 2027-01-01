@@ -81,7 +81,9 @@ continuously on `A` and `C` (`TauCeti.continuousAt_firstOrderJetCoeff`). For an 
 bounded `C(z)`, the field of `∂s + A ∂t + C(z)` is in `L^∞`
 (`TauCeti.memLp_top_firstOrderJetCoeff`; for `C(s, t) = -λ(s)` with `λ` bounded and measurable,
 `TauCeti.memLp_top_firstOrderJetCoeff_neg_smul`). The field `(J, J'(·) b + G)` of a linearized
-operator is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`).
+operator is bounded by `1 + ‖J‖ + ‖J'‖ ‖b‖ + ‖G‖` (`TauCeti.norm_firstOrderJetCoeff_flip_add_le`),
+and it changes little when `J`, `J'`, `b` and `G` do
+(`TauCeti.norm_firstOrderJetCoeff_flip_add_sub_le`).
 Composed with bounded coefficients, continuous on a set
 carrying almost all of the measure, along an almost everywhere strongly measurable map, the field
 `(J(z, u z), J'(z, u z)(·) b(z) + G'(z, u z))` is in `L^∞` for essentially bounded `b`
@@ -763,6 +765,29 @@ theorem norm_firstOrderJetCoeff_flip_add_le {J G : V →L[ℝ] V} {J' : V →L[�
   refine (J'.flip.le_opNorm _).trans ?_
   rw [ContinuousLinearMap.opNorm_flip]
   exact mul_le_mul hJ' hb (norm_nonneg _) ((norm_nonneg J').trans hJ')
+
+/-- The coefficient fields `(A, T(·) a + S)` and `(A', T'(·) b + S')` on jets of two linearized
+operators differ by at most `η + (L η + η C + η)` when `‖A - A'‖`, `‖T - T'‖`, `‖S - S'‖` and
+`‖a - b‖` are at most `η`, `‖T‖ ≤ L` and `‖b‖ ≤ C`. -/
+theorem norm_firstOrderJetCoeff_flip_add_sub_le {A A' S S' : V →L[ℝ] V}
+    {T T' : V →L[ℝ] V →L[ℝ] V} {a b : V} {η L C : ℝ} (hA : ‖A - A'‖ ≤ η) (hT : ‖T - T'‖ ≤ η)
+    (hS : ‖S - S'‖ ≤ η) (hL : ‖T‖ ≤ L) (hab : ‖a - b‖ ≤ η) (hb : ‖b‖ ≤ C) :
+    ‖firstOrderJetCoeff A (T.flip a + S) - firstOrderJetCoeff A' (T'.flip b + S')‖ ≤
+      η + (L * η + η * C + η) := by
+  have hsplit : T.flip a + S - (T'.flip b + S') =
+      T.flip (a - b) + (T - T').flip b + (S - S') := by
+    ext x
+    simp only [sub_apply, add_apply, ContinuousLinearMap.flip_apply, map_sub]
+    abel
+  have hflip (T : V →L[ℝ] V →L[ℝ] V) (c : V) : ‖T.flip c‖ ≤ ‖T‖ * ‖c‖ :=
+    (T.flip.le_opNorm c).trans_eq (by rw [ContinuousLinearMap.opNorm_flip])
+  have hη : 0 ≤ η := (norm_nonneg _).trans hA
+  have hL₀ : 0 ≤ L := T.opNorm_nonneg.trans hL
+  refine (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans ?_
+  rw [hsplit]
+  refine add_le_add hA ((norm_add₃_le).trans (add_le_add (add_le_add ?_ ?_) hS))
+  · exact (hflip _ _).trans (by gcongr)
+  · exact (hflip _ _).trans (by gcongr)
 
 /-- **Jet coefficient fields of linearized operators are essentially bounded.** Let `U` carry almost
 all of `μ`, let `J`, `J'`, `G'` be continuous in `(z, y)` on `U × V`, and let `u` be an almost

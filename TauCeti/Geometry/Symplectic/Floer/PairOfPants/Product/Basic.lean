@@ -47,7 +47,10 @@ rule. No result of this file assumes the bound.
 
 * **Index.** The linearized operator of a solution with ends `x`, `y` and `z` has index
   `deg x + deg y - deg z - n`, for the degrees `TauCeti.SymplecticForm.floerDegree`
-  (`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`).
+  (`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`). If the index
+  is zero and the operator is surjective, it is bijective
+  (`bijective_floerConformalSobolevOperator_of_mem_floerPairsOfPantsWithEnds`, in the same
+  namespace).
 * **Finiteness.** The energy of a solution is the action of its inputs minus the action of its
   output, up to the integrated curvature of `K`, which is bounded over `B`. So the solutions with
   given ends have bounded energy, and for regular data there are finitely many of them if the index
@@ -557,6 +560,29 @@ theorem floerDegree_add_finrank_le_of_mem_floerPairsOfPantsWithEnds
     hJeq hL hnd hKs hKt hJ hJc hu).2
   rw [ContinuousLinearMap.index_of_surjective _ hsurj] at h
   omega
+
+/-- **The linearized operator of a regular pair of pants of index zero is bijective.** Under the
+assumptions of
+`TauCeti.SymplecticForm.isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds`, if the
+linearized operator of a Floer pair of pants with inputs `x_0` and `x_1` and output `x_∞` is
+surjective and `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`, then it is bijective. -/
+theorem bijective_floerConformalSobolevOperator_of_mem_floerPairsOfPantsWithEnds
+    {x : ∀ r, ω.periodicOrbitsIn (H r) B} {u : ℝ × ℝ → F}
+    (hu : u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x)
+    (hsurj : Surjective (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u))
+    (hdeg : floerDegree (hHs zero) (x zero) + floerDegree (hHs one) (x one) =
+      floerDegree (hHs inf) (x inf) + Module.finrank ℂ F) :
+    Bijective (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) := by
+  obtain ⟨hf, hi⟩ := isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds (hHs := hHs) hω hKH hH
+    hB hJeq hL hnd hKs hKt hJ hJc hu
+  exact ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hf.finite_ker hsurj
+    (by rw [hi, hdeg, add_sub_cancel_left, sub_self])
 
 variable (hreg : ∀ E b, ∀ u ∈ ω.floerPairsOfPants K J H B E b, Surjective
   (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight

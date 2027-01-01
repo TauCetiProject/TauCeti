@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Algebra
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Analysis.Normed.Group.Bounded
+import Mathlib.Analysis.Normed.Group.Pointwise
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -41,7 +42,9 @@ have norm at most `c + 1` there (`TendstoUniformlyOn.eventually_forall_norm_le_a
 
 Scalar multiplication is uniformly continuous on bounded sets only, so a product `F i • G i` of
 uniformly convergent families converges uniformly when both limits are bounded
-(`TendstoUniformlyOn.smul₀_of_isBounded`).
+(`TendstoUniformlyOn.smul₀_of_isBounded`). In particular the points `c + r i • (G i - c)` of the
+lines from `c` to `G i` converge uniformly when `c` and the limit of `G` are bounded
+(`TendstoUniformlyOn.add_smul_sub_of_isBounded`).
 
 A sequence of maps continuous on a compact set `K` and converging uniformly on `K` is uniformly
 bounded on `K` (`TendstoUniformlyOn.exists_forall_norm_le_of_isCompact`): far out, every term is
@@ -209,6 +212,22 @@ theorem TendstoUniformlyOn.smul₀_of_isBounded {ι X α β : Type*} [PseudoMetr
       (fun x hx ↦ Metric.self_subset_thickening one_pos _ (hfg x hx)) h
   filter_upwards [Metric.tendstoUniformlyOn_iff.1 h 1 one_pos] with i hi x hx
   exact Metric.mem_thickening_iff.2 ⟨_, hfg x hx, (dist_comm _ _).trans_lt (hi x hx)⟩
+
+/-- If `G i → g` uniformly on `s` and `r i → r₀`, and `g` and `c` are bounded on `s`, then the
+points `c + r i • (G i - c)` of the lines from `c` to `G i` converge to `c + r₀ • (g - c)`,
+uniformly on `s`. -/
+theorem TendstoUniformlyOn.add_smul_sub_of_isBounded {ι X 𝕜 E : Type*} [PseudoMetricSpace 𝕜]
+    [Zero 𝕜] [SeminormedAddCommGroup E] [SMul 𝕜 E] [IsBoundedSMul 𝕜 E] {s : Set X}
+    {G : ι → X → E} {g c : X → E} {r : ι → 𝕜} {r₀ : 𝕜} {l : Filter ι}
+    (hG : TendstoUniformlyOn G g l s) (hr : Tendsto r l (𝓝 r₀))
+    (hg : Bornology.IsBounded (g '' s)) (hc : Bornology.IsBounded (c '' s)) :
+    TendstoUniformlyOn (fun i x ↦ c x + r i • (G i x - c x)) (fun x ↦ c x + r₀ • (g x - c x)) l
+      s := by
+  have hc' := TauCeti.tendstoUniformlyOn_const c l s
+  refine hc'.fun_add ((hr.tendstoUniformlyOn_const s).smul₀_of_isBounded (hG.fun_sub hc')
+    (Bornology.isBounded_singleton.subset (image_subset_iff.2 fun _ _ ↦ rfl))
+    ((hg.sub hc).subset (image_subset_iff.2 fun x hx ↦
+      sub_mem_sub (mem_image_of_mem g hx) (mem_image_of_mem c hx))))
 
 /-- A sequence of maps continuous on a compact set `K` that converges uniformly on `K` is uniformly
 bounded on `K`. No continuity of the limit is needed. -/

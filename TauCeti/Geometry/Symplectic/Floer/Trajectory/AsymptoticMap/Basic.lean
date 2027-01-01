@@ -239,22 +239,18 @@ theorem continuous_lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap 
   refine continuous_iff_continuousAt.2 fun ⟨r₀, v₀⟩ ↦ tendsto_nhds_iff.2 ?_
   obtain ⟨C, hC⟩ := u.exists_forall_norm_le hH
   obtain ⟨C₀, hC₀⟩ := v₀.exists_forall_norm_le hH
-  -- The value and `t`-derivative of `u + r (v - u)` are `c + r • (b - c)`, for those `b` of `v`
-  -- and `c` of `u`.
   have hr : Tendsto (fun p : I × AsymptoticMap ω H x₀ x₁ ↦ (p.1 : ℝ)) (𝓝 (r₀, v₀)) (𝓝 r₀) :=
     (continuous_subtypeVal.comp continuous_fst).tendsto (r₀, v₀)
-  have hu := tendstoUniformlyOn_const (fun z ↦ (u z, fderiv ℝ u z (0, 1))) (𝓝 (r₀, v₀))
-    (univ ×ˢ Icc (0 : ℝ) 1)
-  have hv := (tendsto_nhds_iff.1 (continuous_snd.tendsto (r₀, v₀))).fun_sub hu
+  have h := (tendsto_nhds_iff.1 (continuous_snd.tendsto (r₀, v₀))).add_smul_sub_of_isBounded hr
+    (isBounded_iff_forall_norm_le.2 ⟨C₀, forall_mem_image.2 hC₀⟩)
+    (isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_image.2 hC⟩)
+  -- The value and `t`-derivative of `u + r (v - u)` are `c + r • (b - c)`, for those `b` of `v`
+  -- and `c` of `u`.
   have hseg (v : AsymptoticMap ω H x₀ x₁) (r : ℝ) (z : ℝ × ℝ) :
       (u z, fderiv ℝ u z (0, 1)) + r • ((v z, fderiv ℝ v z (0, 1)) - (u z, fderiv ℝ u z (0, 1))) =
         (lineMap hH u v r z, fderiv ℝ (lineMap hH u v r) z (0, 1)) := by
     ext <;> simp [fderiv_lineMap_apply]
-  refine ((hu.fun_add ((hr.tendstoUniformlyOn_const _).smul₀_of_isBounded hv
-    (Bornology.isBounded_singleton.subset (image_subset_iff.2 fun _ _ ↦ rfl)) ?_)).congr
-      (.of_forall fun p z _ ↦ hseg p.2 p.1 z)).congr_right fun z _ ↦ hseg v₀ r₀ z
-  exact isBounded_iff_forall_norm_le.2 ⟨C₀ + C, forall_mem_image.2 fun z hz ↦
-    (norm_sub_le _ _).trans (add_le_add (hC₀ z hz) (hC z hz))⟩
+  exact (h.congr (.of_forall fun p z _ ↦ hseg p.2 p.1 z)).congr_right fun z _ ↦ hseg v₀ r₀ z
 
 /-- **The space of maps with fixed asymptotics is contractible**, unless it is empty. The
 lines through a fixed map give a contraction. -/

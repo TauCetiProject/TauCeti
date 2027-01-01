@@ -14,15 +14,21 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AsymptoticMap.Fredho
 Let `S = ℂ ∖ {0, 1}` be the pair of pants and let `y_q` be loops in a symplectic vector space, one
 for each of the ends `q = 0, 1, ∞`. This file orients the determinant lines of the linearized Floer
 operators `D_u : W^{1,2}_0(S) → L²(S)` along all maps `u` of the pair of pants asymptotic to the
-loops `y_q` at once, continuously in `u`.
+loops `y_q` at once, continuously in `u`. The operators are those of a perturbation `K` and almost
+complex structures `J(z, x)`, smooth on `S`, which are cylindrical far out on every end `q`: there
+`K` is `H_q(t) dt` for a Hamiltonian `H_q` of period one in `t`, and `J(z, x)` read in the positive
+end chart depends only on `t` and `x`. These assumptions are made throughout the following.
 
 The operator `D_u` depends continuously on `u` in the operator norm
 (`TauCeti.Floer.PairOfPantsAsymptoticMap.continuous_floerConformalSobolevOperator`), and it is
-Fredholm if the loops `y_q` are nondegenerate one-periodic orbits of the end Hamiltonians
+Fredholm if moreover `J` is compatible with the symplectic form `ω = Im ⟪·, ·⟫` of a complex inner
+product space, the suspended Hamiltonian vector fields of the end Hamiltonians are globally
+Lipschitz and the loops `y_q` are nondegenerate one-periodic orbits of the end Hamiltonians
 (`TauCeti.Floer.PairOfPantsAsymptoticMap.isFredholm_floerConformalSobolevOperator_and_index_eq`).
-The space of the maps `u` is contractible or empty, so there is a continuous orientation of the
-determinant lines, and any two are equal or opposite. Such an orientation, for every choice of
-orbits at the three ends, is the datum from which Floer pairs of pants are counted with signs.
+The space of the maps `u` is contractible or empty, so in this case there is a continuous
+orientation of the determinant lines. Any two are equal or opposite. Such an orientation, for every
+choice of orbits at the three ends, is the datum from which Floer pairs of pants are counted with
+signs.
 
 No relation is required here between the orientations for different loops `y_q`. Orientations
 compatible with the gluing of cylinders to the ends are called coherent.
@@ -35,7 +41,7 @@ compatible with the gluing of cylinders to the ends are called coherent.
 ## Main results
 
 * `TauCeti.Floer.PairOfPantsAsymptoticMap.FloerOrientation.nonempty`: an orientation exists when the
-  loops `y_q` are nondegenerate orbits.
+  loops `y_q` are nondegenerate orbits, under the assumptions above.
 * `TauCeti.Floer.PairOfPantsAsymptoticMap.FloerOrientation.eq_or_eq_neg`: two orientations are equal
   or opposite.
 
@@ -80,8 +86,10 @@ abbrev FloerOrientation : Type _ :=
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u
 
-/-- **There are at most two continuous orientations** of the linearized Floer operators along the
-maps of the pair of pants with given asymptotic loops: any two are equal or opposite. -/
+/-- **There are at most two continuous orientations.** If the perturbation `K` and the structures
+`J` are smooth on `S` and cylindrical on the ends, with end Hamiltonians `H_q` of period one in `t`,
+then any two continuous orientations of the linearized Floer operators along the maps of the pair
+of pants with given asymptotic loops are equal or opposite. -/
 theorem FloerOrientation.eq_or_eq_neg
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -137,12 +145,15 @@ theorem FloerOrientation.nonempty
     (hy : ∀ q t, HasDerivAt (y q)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
     (hnd : ∀ q, IsNondegenerateFixedPt 𝓘(ℝ, F)
-      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hL q) 0 1) (y q 0))
-    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) :
+      (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hL q) 0 1) (y q 0)) :
     Nonempty (FloerOrientation ω K J y) := by
   rcases isEmpty_or_nonempty (PairOfPantsAsymptoticMap y) with h | h
   · exact ⟨.ofIsDetLineCoherentOn (fun u ↦ h.elim u) (isDetLineCoherentOn_iff.2 fun u ↦ h.elim u)⟩
-  · have := contractibleSpace (y := y)
+  · have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+    have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) :=
+      contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
+        (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
+    have := contractibleSpace (y := y)
     exact DetLineFamilyOrientation.nonempty_of_contractibleSpace
       (continuous_floerConformalSobolevOperator hKH hH hJeq hKs hKt hJ) fun u ↦
         (isFredholm_floerConformalSobolevOperator_and_index_eq hω hKH hH hJeq hKs hKt hJ hJc hL hy

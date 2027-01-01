@@ -53,6 +53,12 @@ function of `u`.
   asymptotics.
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on the Fredholm theory for surfaces with cylindrical ends.
+
+## Provenance
+
+The continuity of `D_u` in `u`, through the uniform closeness of the coefficient fields of nearby
+maps, is adapted from the formalization for the cylinder in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Orientation`.
 -/
 
 public section
@@ -69,29 +75,6 @@ open scoped ENNReal NNReal Manifold
 namespace TauCeti.Floer.PairOfPantsAsymptoticMap
 
 section Continuity
-
-/-- The coefficients `(A, T(·) a + S)` of the linearized operator depend continuously on the value
-`A` of the structures, on their derivative `T`, on the derivative `a` of the map and on `S`. -/
-private theorem norm_firstOrderJetCoeff_flip_add_sub_le {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {A A' S S' : V →L[ℝ] V} {T T' : V →L[ℝ] V →L[ℝ] V} {a b : V} {η L C : ℝ}
-    (hA : ‖A - A'‖ ≤ η) (hT : ‖T - T'‖ ≤ η) (hS : ‖S - S'‖ ≤ η) (hL : ‖T‖ ≤ L)
-    (hab : ‖a - b‖ ≤ η) (hb : ‖b‖ ≤ C) :
-    ‖firstOrderJetCoeff A (T.flip a + S) - firstOrderJetCoeff A' (T'.flip b + S')‖ ≤
-      η + (L * η + η * C + η) := by
-  have hsplit : T.flip a + S - (T'.flip b + S') =
-      T.flip (a - b) + (T - T').flip b + (S - S') := by
-    ext x
-    simp only [sub_apply, add_apply, ContinuousLinearMap.flip_apply, map_sub]
-    abel
-  have hflip (T : V →L[ℝ] V →L[ℝ] V) (c : V) : ‖T.flip c‖ ≤ ‖T‖ * ‖c‖ :=
-    (T.flip.le_opNorm c).trans_eq (by rw [ContinuousLinearMap.opNorm_flip])
-  have hη : 0 ≤ η := (norm_nonneg _).trans hA
-  have hL₀ : 0 ≤ L := T.opNorm_nonneg.trans hL
-  refine (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans ?_
-  rw [hsplit]
-  refine add_le_add hA ((norm_add₃_le).trans (add_le_add (add_le_add ?_ ?_) hS))
-  · exact (hflip _ _).trans (by gcongr)
-  · exact (hflip _ _).trans (by gcongr)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
@@ -309,7 +292,6 @@ coefficient field of the linearized Floer operator along an asymptotic map, read
 chart, is uniformly close to the end model of the structures `J_q(t, y_q(t))` and the linearized
 vector fields `dX_{H'_q(t)}(y_q(t))`. -/
 private theorem eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
-    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
     (hy : ∀ q t, HasDerivAt (y q)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
     (u : PairOfPantsAsymptoticMap y) (q : Puncture) {ε : ℝ} (hε : 0 < ε) :
@@ -323,16 +305,16 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff
         endModelCoeff q (fun t ↦ Je q t (y q t))
           (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) (y q t))
           (s, t)‖ < ε := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  have hHs (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) :=
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH q) (hH q)
+      (hKs.of_le (hle (n := 2))) (hKt.of_le (hle (n := 2)))
   obtain ⟨τ, hτ₀, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
-  have hyc (q : Puncture) : ContDiff ℝ 1 (y q) := contDiff_one_of_hasDerivAt
-    (X := fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t))
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1)
-      (contDiff_uncurry_positiveEndHamiltonian (hHs q))).continuous (hy q)
   -- Compare `u` with a close map `w` equal to the orbits far out.
   have hclose := eventually_forall_norm_floerConformalJetCoeff_sub_lt (ω := ω) hKH hH hJeq hKs hKt
     hJ u (by positivity : 0 < ε / (2 * (τ + 1)))
   obtain ⟨w, ⟨R, hR⟩, hw⟩ :=
-    ((dense_setOfPred_forall_positiveEndChart_eq hyc).inter_nhds_nonempty hclose)
+    ((dense_setOfPred_forall_positiveEndChart_eq (y := y)).inter_nhds_nonempty hclose)
   have hmodel := eventually_forall_norm_comp_transferCoeff_sub_lt_of_forall_positiveEndChart_eq
     (ω := ω) hKH hH hJeq hJ hHs hy hR q (half_pos hε)
   filter_upwards [hmodel, eventually_ge_atTop 2] with s hs hsT t ht
@@ -446,7 +428,7 @@ private theorem exists_isCompactOperator_floerConformalSobolevOperator_comp_sub_
       hJec hJy hJp) fun ε hε ↦ ?_
   obtain ⟨T, hT⟩ := eventually_atTop.1
     (eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt (ω := ω) hKH hH hJeq
-      hKs hKt hJ hHs₂ hy u q hε)
+      hKs hKt hJ hy u q hε)
   refine ⟨T, (ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)).mono fun ζ hζ hTζ ↦ ?_⟩
   exact (hT ζ.1 hTζ.le ζ.2 hζ.2).le
 
@@ -513,12 +495,8 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u).index : ℝ) =
       ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
           (continuous_iff_continuousAt.2 fun t ↦ (hy r t).continuousAt) - Module.finrank ℂ F := by
-  have hyc (q : Puncture) : ContDiff ℝ 1 (y q) := contDiff_one_of_hasDerivAt
-    (X := fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t))
-    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1)
-      (contDiff_uncurry_positiveEndHamiltonian (hHs q))).continuous (hy q)
   have hcont := continuous_floerConformalSobolevOperator (ω := ω) (y := y) hKH hH hJeq hKs hKt hJ
-  have hdense := dense_setOfPred_forall_positiveEndChart_eq hyc
+  have hdense := dense_setOfPred_forall_positiveEndChart_eq (y := y)
   have hend (w : PairOfPantsAsymptoticMap y)
       (hw : ∃ R, ∀ q, ∀ ζ : ℝ × ℝ, R ≤ ζ.1 → w (positiveEndChart q ζ) = y q ζ.2) :=
     isFredholm_and_index_eq_of_forall_positiveEndChart_eq hω hKH hH hJeq hKs hKt hJ hJc hL hy hnd
@@ -533,8 +511,8 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq
   obtain ⟨w, hw, hwi⟩ := hdense.inter_nhds_nonempty
     (hcont.continuousAt.eventually hF.eventually_nhds_index_eq)
   have h := (hend w hw).2
-  rw [ContinuousLinearMap.index_def, show LinearMap.index _ = _ from hwi,
-    ← ContinuousLinearMap.index_def] at h
+  simp only [mem_ofPred_eq] at hwi
+  rw [ContinuousLinearMap.index_def, hwi, ← ContinuousLinearMap.index_def] at h
   exact ⟨hF, h⟩
 
 end Fredholm
