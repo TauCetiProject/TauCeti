@@ -163,8 +163,8 @@ variable (hφ : ∀ b y, SF (φ b y) = φ (γB b) (SF y))
   rw [← ofTensor_tmul, grading_ofTensor, gradingMap_tmul, ofTensor_tmul]
 
 variable [CompleteSpace F] in
-/-- The adjoint of `T_x = (x ⊗ ·)` intertwines the gradings: `T_x* (S_E ⊗ S_F) = S_F T_{S_E x}*`.
--/
+/-- The adjoints of the maps `T_x = (x ⊗ ·)` transform under the gradings by
+`T_x* (S_E ⊗ S_F) = S_F T_{S_E x}*`. -/
 theorem adjoint_tmulLeft_grading (x : E) (z : InteriorTensorProduct E φ) :
     (tmulLeft φ x).adjoint (grading SE SF hφ z) = SF ((tmulLeft φ (SE x)).adjoint z) := by
   refine CStarModule.ext_inner_left (A := A) fun w ↦ ?_

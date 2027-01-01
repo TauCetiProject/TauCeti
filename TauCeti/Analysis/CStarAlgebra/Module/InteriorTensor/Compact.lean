@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.InteriorTensor.TmulLeft
-import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Module.Factorization
 
 /-!
@@ -25,11 +25,12 @@ possible.
 
 * `TauCeti.InteriorTensorProduct.rTensor_rankOne`: the factorization
   `θ_{x, y} ⊗ 1 = (x ⊗ ·) (y ⊗ ·)*`, and `rTensor_rankOne_op_smul` for `θ_{x b, y} ⊗ 1`.
-* `TauCeti.InteriorTensorProduct.tendsto_rTensor_apply_of_eventually_norm_le`: `T ↦ T ⊗ 1` is
-  strongly continuous on norm-bounded sets, and `hasSum_rTensor_rankOne_apply`:
-  `∑ i, θ_{ξ i, ξ i} ⊗ 1` converges strongly to the identity when `∑ i, θ_{ξ i, ξ i}` does.
+* `TauCeti.InteriorTensorProduct.hasSum_rTensor_rankOne_apply`: `∑ i, θ_{ξ i, ξ i} ⊗ 1` converges
+  strongly to the identity when `∑ i, θ_{ξ i, ξ i}` does.
 * `TauCeti.InteriorTensorProduct.tmulLeft_comp_mem_compactOperator`: `(x ⊗ ·) K` is
   module-compact when every `φ(b) K` is.
+* `TauCeti.InteriorTensorProduct.forall_comp_tmulLeft_mem_compactOperator_iff`: `H (x ⊗ ·)` is
+  module-compact for every `x` if and only if `H (k ⊗ 1)` is for every module-compact `k`.
 * `TauCeti.InteriorTensorProduct.rTensor_mem_compactOperator`: `T ⊗ 1` is module-compact when `T`
   is and `B` acts by module-compact operators.
 
@@ -74,27 +75,6 @@ theorem rTensor_rankOne_op_smul (b : B) (x : E') (x' : E) :
       (tmulLeft φ x).comp ((φ b).comp (tmulLeft φ x').adjoint) := by
   rw [rTensor_rankOne, tmulLeft_op_smul, AdjointableMap.comp_assoc]
 
-omit [CompleteSpace F] in
-open Filter Topology in
-/-- If a norm-bounded family of operators `f i` converges strongly to `T`, then `f i ⊗ 1` converges
-strongly to `T ⊗ 1`. -/
-theorem tendsto_rTensor_apply_of_eventually_norm_le {ι : Type*} {l : Filter ι}
-    {f : ι → AdjointableMap Bᵐᵒᵖ E E'} {T : AdjointableMap Bᵐᵒᵖ E E'} {C : ℝ}
-    (hC : ∀ᶠ i in l, ‖f i‖ ≤ C) (hf : ∀ x, Tendsto (fun i ↦ f i x) l (𝓝 (T x)))
-    (z : InteriorTensorProduct E φ) :
-    Tendsto (fun i ↦ rTensor φ (f i) z) l (𝓝 (rTensor φ T z)) := by
-  refine ContinuousLinearMap.tendsto_apply_of_dense (denseRange_ofTensor E φ)
-    (f := fun i ↦ (rTensor φ (f i)).toContinuousLinearMap)
-    (g := (rTensor φ T).toContinuousLinearMap)
-    (hC.mono fun i hi ↦ (norm_rTensor_le _).trans hi) ?_ z
-  rintro _ ⟨t, rfl⟩
-  induction t using TensorProduct.inductionOn with
-  | add t₁ t₂ h₁ h₂ => simpa only [map_add] using h₁.add h₂
-  | tmul x y =>
-    simpa only [AdjointableMap.toContinuousLinearMap_apply, ofTensor_tmul, rTensor_tmul,
-      Function.comp_def, tmulRight_apply] using
-      ((tmulRight E' φ y).continuous.tendsto (T x)).comp (hf x)
-
 omit [CompleteSpace E'] [CompleteSpace F] in
 open Filter Topology in
 /-- If `∑ i, θ_{ξ i, ξ i}` converges strongly to the identity of `E`, then
@@ -130,6 +110,30 @@ theorem tmulLeft_comp_mem_compactOperator {G : Type*} [NormedAddCommGroup G] [No
     (Eventually.of_forall fun a ↦ ?_)
   rw [← op_unop a, tmulLeft_op_smul, AdjointableMap.comp_assoc]
   exact AdjointableMap.comp_mem_compactOperator_left _ (h _)
+
+omit [CompleteSpace E'] in
+/-- `H (x ⊗ ·)` is module-compact for every `x` if and only if `H (k ⊗ 1)` is module-compact for
+every module-compact `k`. -/
+theorem forall_comp_tmulLeft_mem_compactOperator_iff {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
+    {H : AdjointableMap A (InteriorTensorProduct E φ) G} :
+    (∀ x : E, H.comp (tmulLeft φ x) ∈ AdjointableMap.compactOperator A F G) ↔
+      ∀ k ∈ AdjointableMap.compactOperator Bᵐᵒᵖ E E,
+        H.comp (rTensor φ k) ∈ AdjointableMap.compactOperator A (InteriorTensorProduct E φ) G := by
+  refine ⟨fun h k hk ↦ ?_, fun h x ↦ ?_⟩
+  · let R := (rTensorStarAlgHom E φ).toNonUnitalStarAlgHom.toContinuousLinearMap
+    simpa [R] using AdjointableMap.map_mem_compactOperator
+      ((AdjointableMap.compL H).comp R).toLinearMap ((AdjointableMap.compL H).comp R).continuous
+      (fun x y ↦ by
+        simpa [R, rTensor_rankOne, ← AdjointableMap.comp_assoc] using
+          AdjointableMap.comp_mem_compactOperator_right (h x) _) hk
+  obtain ⟨u, hu, -⟩ := CStarModule.existsUnique_inner_self_smul_eq (A := Bᵐᵒᵖ) x
+  have e : AdjointableMap.rankOne Bᵐᵒᵖ u u u = x := by
+    rw [AdjointableMap.rankOne_apply, hu]
+  rw [← e, ← rTensor_comp_tmulLeft (AdjointableMap.rankOne Bᵐᵒᵖ u u) u,
+    ← AdjointableMap.comp_assoc]
+  exact AdjointableMap.comp_mem_compactOperator_right
+    (h _ (AdjointableMap.rankOne_mem_compactOperator u u)) _
 
 /-- **Compactness of `T ⊗ 1`.** If `B` acts on `F` by module-compact operators, `T ⊗ 1` is
 module-compact for every module-compact operator `T : E → E'`. -/

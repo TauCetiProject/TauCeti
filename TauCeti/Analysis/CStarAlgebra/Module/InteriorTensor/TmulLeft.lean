@@ -116,6 +116,7 @@ theorem tmulLeft_smul (c : ℂ) (x : E) : tmulLeft φ (c • x) = c • tmulLeft
 theorem tmulLeft_zero : tmulLeft φ (0 : E) = 0 :=
   AdjointableMap.ext fun y ↦ by simp
 
+@[simp]
 theorem tmulLeft_neg (x : E) : tmulLeft φ (-x) = -tmulLeft φ x :=
   AdjointableMap.ext fun y ↦ by simp [neg_tmul]
 

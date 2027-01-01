@@ -58,6 +58,9 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
 * `TauCeti.CStarModuleGrading.ofSelfAdjointUnitary`: the grading `x ↦ u x` of a module over the
   trivially graded `A` by a self-adjoint unitary adjointable operator `u`, whose grading of the
   adjointable operators is the inner grading by `u` (`operatorGrading_ofSelfAdjointUnitary`).
+* `TauCeti.StarGrading.adjoint_mul_sub_mul_adjoint_mem_compactOperator`: if the graded
+  commutators `T φ(d) - φ(γ d) T` of an adjointable operator `T` with a `⋆`-homomorphism
+  `φ : D → L_A(F)` are module-compact, so are those of `T*`.
 
 ## References
 
@@ -654,5 +657,27 @@ theorem operatorGrading_ofSelfAdjointUnitary [StarOrderedRing A]
 end SelfAdjointUnitary
 
 end CStarModuleGrading
+
+/-! ### Graded commutators with a left action -/
+
+namespace StarGrading
+
+variable {A D F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalRing D] [StarRing D] [Module ℂ D]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  {γ : StarGrading D} {φ : D →⋆ₙₐ[ℂ] AdjointableMap A F F} {T : AdjointableMap A F F}
+
+/-- If the graded commutators `T φ(d) - φ(γ d) T` of an adjointable operator `T` with a
+`⋆`-homomorphism `φ : D → L_A(F)` are module-compact, so are those of `T*`. -/
+theorem adjoint_mul_sub_mul_adjoint_mem_compactOperator
+    (hT : ∀ d, T * φ d - φ (γ d) * T ∈ AdjointableMap.compactOperator A F F) (d : D) :
+    T.adjoint * φ d - φ (γ d) * T.adjoint ∈ AdjointableMap.compactOperator A F F := by
+  have h := AdjointableMap.adjoint_mem_compactOperator (hT (γ (star d)))
+  simp only [← AdjointableMap.star_eq_adjoint, star_sub, star_mul, ← map_star, star_star,
+    γ.apply_apply] at h
+  rw [← AdjointableMap.star_eq_adjoint, ← neg_sub]
+  exact neg_mem h
+
+end StarGrading
 
 end TauCeti
