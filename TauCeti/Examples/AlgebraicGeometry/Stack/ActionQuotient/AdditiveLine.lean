@@ -20,7 +20,8 @@ fppf sheaf of groups of points of `𝔾_a`
 `TauCeti.CategoryTheory.AddModObj.actionGroupoid.quotientEquivalenceClassifying`. Over an
 `S`-scheme `T`, the automorphisms of the trivial torsor in `B𝔾_a` are the global functions on `T`,
 with composition corresponding to addition
-(`TauCeti.AdditiveLineQuotientExample.endTrivialEquiv`).
+(`TauCeti.AdditiveLineQuotientExample.endTrivialEquiv`, evaluated by
+`TauCeti.AdditiveLineQuotientExample.endTrivialEquiv_apply`).
 
 ## References
 
@@ -59,5 +60,27 @@ def endTrivialEquiv (T : Over S) :
       AddEquiv.toMultiplicative <|
         (AffineSpace.homAsOverRingEquiv (n := PUnit.{u + 1}) T).toAddEquiv.trans
           (AddEquiv.funUnique PUnit.{u + 1} Γ(T.left, ⊤))
+
+/-- The function on `T` given by an automorphism `φ` of the trivial `𝔾_a`-torsor is the coordinate
+of the point of `𝔾_a` over `T` by which `φ` acts. -/
+lemma endTrivialEquiv_apply (T : Over S)
+    (φ : End (Stack.classifying.trivial (Scheme.fppfTopology.over S)
+      ((Scheme.fppfTopology.over S).yonedaAddGrpObjToGrp (𝔸(PUnit.{u + 1}; S).asOver S)) T)) :
+    endTrivialEquiv T φ = .ofAdd (AffineSpace.homAsOverEquiv T
+      (GrothendieckTopology.yonedaAddGrpObjToGrpObjEquiv _ _
+        (Stack.classifying.endTrivialEquiv _ _ T φ)).toAdd PUnit.unit) := by
+  rw [← AffineSpace.homAsOverRingEquiv_apply]
+  -- both sides are the composite of the equivalences defining `endTrivialEquiv`
+  rfl
+
+/-- The automorphism of the trivial `𝔾_a`-torsor given by a function `a` on `T` acts by the point
+of `𝔾_a` over `T` with coordinate `a`. -/
+lemma endTrivialEquiv_symm_apply (T : Over S) (a : Multiplicative Γ(T.left, ⊤)) :
+    (endTrivialEquiv T).symm a = (Stack.classifying.endTrivialEquiv _ _ T).symm
+      ((GrothendieckTopology.yonedaAddGrpObjToGrpObjEquiv _ _).symm
+        (.ofAdd ((AffineSpace.homAsOverEquiv T).symm fun _ ↦ a.toAdd))) := by
+  rw [← AffineSpace.homAsOverRingEquiv_symm_apply]
+  -- both sides are the composite of the inverses of the equivalences defining `endTrivialEquiv`
+  rfl
 
 end TauCeti.AdditiveLineQuotientExample
