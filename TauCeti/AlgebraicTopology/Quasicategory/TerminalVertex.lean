@@ -137,7 +137,7 @@ lemma exists_extension_unionJoin_of_isTerminalVertex {S T X : SSet.{u}} (A : S.S
   have hv : (join S T).map (SimplexCategory.const ⦋0⦌ ⦋d⦌ (Fin.last d)).op z.simplex ∈
       (Subcomplex.range (join.inr S T)).obj _ := by
     rw [join.range_inr, ← join.univ_p]
-    exact join.vertex_mem_joinFiber _ _ 1 hy
+    exact vertex_mem_joinFiber _ 1 _ _ (by rwa [join.univ_p])
   obtain ⟨w, hw⟩ := hv
   refine ⟨(Subcomplex.unionJoin.ι₁ A B).app _ ((join.inr A T).app _ w), ?_, hf w⟩
   rw [← hw, ← NatTrans.comp_app_apply, Subcomplex.unionJoin.ι₁_ι]
