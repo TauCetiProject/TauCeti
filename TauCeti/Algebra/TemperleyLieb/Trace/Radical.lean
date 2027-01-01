@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.QuantumDimension
 public import TauCeti.RingTheory.TraceFunctional.Radical
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.QuantumGroups.QuantumInteger.OfReal
 import TauCeti.QuantumGroups.QuantumInteger.Order
 
 /-!
@@ -358,11 +359,8 @@ variable {δ : ℝ} {tr : ∀ n : ℕ, TemperleyLieb ℂ (δ : ℂ) n →ₗ[ℂ
 are positive at `δ : ℝ`, the trace radical of every Markov trace on `n` strands is zero. -/
 theorem traceRadical_eq_bot_of_qInt_pos (htr : IsMarkovTrace ℂ (δ : ℂ) tr) {n : ℕ}
     (hq : ∀ j ∈ Finset.Icc 1 (n + 1), 0 < qInt ℝ δ j) :
-    (tr n).traceRadical (htr.map_mul_comm n) = ⊥ := by
-  refine htr.traceRadical_eq_bot_of_isUnit_qInt fun j hj ↦ ?_
-  have hmap : (qInt ℝ δ j : ℂ) = qInt ℂ (δ : ℂ) j := Complex.ofRealHom.map_qInt δ j
-  rw [← hmap]
-  exact (Complex.ofReal_ne_zero.mpr (hq j hj).ne').isUnit
+    (tr n).traceRadical (htr.map_mul_comm n) = ⊥ :=
+  htr.traceRadical_eq_bot_of_isUnit_qInt fun j hj ↦ isUnit_qInt_ofReal_of_pos (hq j hj)
 
 /-- **The trace radical vanishes for `δ ≥ 2`.** For `δ ≥ 2`, the trace radical of every Markov
 trace is zero on every number of strands. -/
@@ -394,10 +392,11 @@ theorem restrictScalars_traceRadical_eq_span_jonesWenzl_of_qInt_eq_zero {n : ℕ
     (htr.traceRadical n).restrictScalars R = R ∙ jonesWenzl δ n := by
   apply le_antisymm
   · intro x hx
+    rw [Submodule.restrictScalars_mem] at hx
     exact Submodule.mem_span_singleton.mpr
       ⟨aug x, (htr.eq_aug_smul_jonesWenzl_of_mem_traceRadical h hx).symm⟩
-  · exact (Submodule.span_singleton_le_iff_mem ..).mpr
-      ((htr.jonesWenzl_mem_traceRadical_iff h).mpr hz)
+  · rw [Submodule.span_singleton_le_iff_mem, Submodule.restrictScalars_mem]
+    exact (htr.jonesWenzl_mem_traceRadical_iff h).mpr hz
 
 /-- Adding a last strand preserves the algebraic normalized trace for a unit `δ`. -/
 @[simp↓]
