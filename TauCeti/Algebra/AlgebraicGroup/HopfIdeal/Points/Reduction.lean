@@ -27,6 +27,16 @@ universe u v w
 
 variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{v} R)
 
+/-- A Hopf ideal consisting of nilpotents imposes no conditions on reduced-algebra points. This is
+`CommHopfAlgCat.quotientPointsHom_bijective_of_le_nilradical` for unbundled algebras. -/
+theorem _root_.TauCeti.HopfIdeal.mapDomain_mkBialgHom_bijective_of_le_nilradical {H : Type v}
+    [CommRing H] [HopfAlgebra R H] {I : HopfIdeal R H} (hI : I.toIdeal ≤ nilradical H) (A : Type w)
+    [CommRing A] [Algebra R A] [IsReduced A] :
+    Function.Bijective
+      (BialgHom.mapDomain (A := A) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
+  rw [← hom_mkQuotient (.of R H) I, ← coe_quotientPointsHom (.of R H) I (.of R A)]
+  exact quotientPointsHom_bijective_of_le_nilradical (.of R H) I hI (.of R A)
+
 variable [IsReduced R] [IsReduced ((H ⧸ nilradical H) ⊗[R] (H ⧸ nilradical H))]
 variable (A : Type w) [CommRing A] [Algebra R A] [IsReduced A]
 

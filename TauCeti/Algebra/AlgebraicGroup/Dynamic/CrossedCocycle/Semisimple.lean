@@ -56,6 +56,9 @@ when `k` is an algebraically closed field and the identity component of `G` is r
 * `TauCeti.CrossedCocycle.isSemisimple_of_isCocomm`: the case of a commutative group `G`.
 * `TauCeti.CrossedCocycle.isSemisimple_iff_isGCompletelyReducible_range`: the case of the trivial
   action.
+* `TauCeti.CrossedCocycle.forall_exists_mem_unipotent_smul_eq_iff_isGCompletelyReducible_range`:
+  for the trivial action, the criterion by limits is complete reducibility of the image, for every
+  monoid `Q`.
 
 ## References
 
@@ -249,11 +252,16 @@ theorem isSemisimple_of_isCocomm [Coalgebra.IsCocomm k H]
     rw [unipotent_eq_bot, Subgroup.mem_bot, mul_inv_eq_one] at h
     rw [one_smul, h]⟩
 
-/-- **Trivial action.** If `Γ` acts trivially on `G`, then a crossed cocycle is a homomorphism
-`φ : Γ → G(k)`, and it is semisimple exactly when the image of `φ` is completely reducible. -/
-theorem isSemisimple_iff_isGCompletelyReducible_range (hρ : ρ.comp η = 1)
-    {φ : Γ →* WithConv (H →ₐ[k] k)} (hφ : ∀ γ, c γ = φ γ) :
-    c.IsSemisimple ↔ φ.range.IsGCompletelyReducible := by
+/-- **The criterion by limits for the trivial action.** If `Γ` acts trivially on `G`, then a crossed
+cocycle `c` is a homomorphism `φ : Γ → G(k)`. Each limit of `c` along a cocharacter `λ` of `G` is
+the gauge transform of `c` by a point of `U(λ)` exactly when the image of `φ` is completely
+reducible. The group through which `Γ` acts does not matter, so here it can be any monoid. -/
+theorem forall_exists_mem_unipotent_smul_eq_iff_isGCompletelyReducible_range {Q : Type*} [Monoid Q]
+    {ρ : Q →* Aut H} {η : Γ →* Q} {c : CrossedCocycle ((pointsAction ρ k).comp η)}
+    (hρ : ρ.comp η = 1) {φ : Γ →* WithConv (H →ₐ[k] k)} (hφ : ∀ γ, c γ = φ γ) :
+    (∀ (l : H →ₐc[k] LaurentPolynomial k) (d : CrossedCocycle ((pointsAction ρ k).comp η)),
+      IsCocharacterLimit l c d → ∃ u ∈ unipotent k l, u • c = d) ↔
+        φ.range.IsGCompletelyReducible := by
   have hρ' (γ : Γ) : ρ (η γ) = 1 := DFunLike.congr_fun hρ γ
   have hl (l : H →ₐc[k] LaurentPolynomial k) (γ : Γ) :
       l.comp ((ρ (η γ))⁻¹).asIso.hom.hom = l := by
@@ -264,8 +272,7 @@ theorem isSemisimple_iff_isGCompletelyReducible_range (hρ : ρ.comp η = 1)
       ext
       simp [hρ']
     simp [hu, hφ]
-  rw [isSemisimple_iff_exists_smul_eq,
-    Subgroup.isGCompletelyReducible_iff_exists_unipotent_limit_eq_conj]
+  rw [Subgroup.isGCompletelyReducible_iff_exists_unipotent_limit_eq_conj]
   refine forall_congr' fun l ↦ ⟨fun h hΓ ↦ ?_, fun h d hd ↦ ?_⟩
   · obtain ⟨d, hd⟩ := exists_isCocharacterLimit_of_comp_eq (c := c) (hl l) fun γ ↦
       hφ γ ▸ hΓ ⟨γ, rfl⟩
@@ -278,5 +285,13 @@ theorem isSemisimple_iff_isGCompletelyReducible_range (hρ : ρ.comp η = 1)
     simp only [hφ] at hd
     obtain ⟨u, hu, hlim⟩ := h (by rintro _ ⟨γ, rfl⟩; exact (hd γ).1)
     exact ⟨u, hu, ext fun γ ↦ by rw [hsmul, ← (hd γ).2, hlim _ ⟨γ, rfl⟩]⟩
+
+/-- **Trivial action.** If `Γ` acts trivially on `G`, then a crossed cocycle is a homomorphism
+`φ : Γ → G(k)`, and it is semisimple exactly when the image of `φ` is completely reducible. -/
+theorem isSemisimple_iff_isGCompletelyReducible_range (hρ : ρ.comp η = 1)
+    {φ : Γ →* WithConv (H →ₐ[k] k)} (hφ : ∀ γ, c γ = φ γ) :
+    c.IsSemisimple ↔ φ.range.IsGCompletelyReducible :=
+  isSemisimple_iff_exists_smul_eq.trans
+    (forall_exists_mem_unipotent_smul_eq_iff_isGCompletelyReducible_range hρ hφ)
 
 end TauCeti.CrossedCocycle

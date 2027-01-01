@@ -47,19 +47,8 @@ theorem conjugate_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R)
     conjugate A l.oppositeCocharacter g =
       AlgHom.mapValue (LaurentPolynomial.invert.toAlgHom.restrictScalars R)
         (conjugate A l g) := by
-  rw [mapValue_conjugate]
-  have hu : Units.map (LaurentPolynomial.invert.toAlgHom.restrictScalars R).toMonoidHom
-      (LaurentPolynomial.genericUnit A) = (LaurentPolynomial.genericUnit A)⁻¹ := by
-    ext
-    simp [LaurentPolynomial.genericUnit_val, LaurentPolynomial.genericUnit_inv]
-  have hc : (LaurentPolynomial.invert.toAlgHom.restrictScalars R).comp
-      (IsScalarTower.toAlgHom R A (LaurentPolynomial A)) =
-      IsScalarTower.toAlgHom R A (LaurentPolynomial A) := by
-    ext a : 1
-    exact LaurentPolynomial.invert_C a
-  rw [hu, hc, map_inv, conjugate_apply, genericPoint_oppositeCocharacter,
-    genericPoint_eq_pointsHom, inv_inv]
-  rw [constPoint_apply, AlgHom.mapValue_apply]
+  simp only [conjugate_apply, map_mul, map_inv, BialgHom.mapValue_invert_genericPoint,
+    WithConv.mapValue_invert_constPoint]
 
 -- `simp↓`, because `conjugate_apply` would otherwise unfold the conjugation family first.
 /-- The `n`-th coefficient of the conjugation family of the opposite cocharacter is the `(-n)`-th
