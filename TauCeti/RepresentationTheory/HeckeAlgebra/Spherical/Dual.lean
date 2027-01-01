@@ -193,6 +193,7 @@ theorem hasSphericalCharacter_smoothDual_comp_dualCharacter_iff (hK : IsCompact 
     simp only [mem_weightSpace_comp_subgroup_subtype_one_iff, MonoidHom.comp_apply] at hv
     by_contra hv0
     obtain ⟨l, hl⟩ := ρ.exists_smoothDual_apply_ne_zero hU hUA hv0
+    rw [← hB] at hl
     refine hl ((map_smoothAverage_of_forall_apply_eq (V := ρ.dual.smoothVectors.toSubmodule) σ hKA
       (B v) (v := l) ?_).symm.trans <| h0 _ <|
         mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦ by
@@ -206,6 +207,7 @@ theorem hasSphericalCharacter_smoothDual_comp_dualCharacter_iff (hK : IsCompact 
     refine Subtype.ext <| LinearMap.ext fun v ↦ ?_
     rw [← map_smoothAverage_of_forall_apply_eq (ρ.comp (K.map ι).subtype) hKA l.val (v := v) (by
       rintro ⟨_, k, hk, rfl⟩
+      rw [MonoidHom.comp_apply, Subgroup.subtype_apply]
       exact mem_stabilizer_smoothDual_iff.1 (mem_stabilizer.2 (hl k hk)) v)]
     rw [← hB, Submodule.coe_zero, LinearMap.zero_apply]
     exact h0 _ <| mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun k hk ↦ by

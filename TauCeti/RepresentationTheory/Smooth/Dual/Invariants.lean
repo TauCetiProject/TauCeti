@@ -207,7 +207,8 @@ theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubg
   -- A linear form `l` with `l v ≠ 0`, precomposed with the average over `U`, is smooth.
   obtain ⟨l, hl⟩ := Module.Projective.exists_dual_ne_zero A hv
   refine ⟨⟨_, ρ.comp_smoothAverage_mem_smoothVectors_dual U hU l⟩, ?_⟩
-  rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU fun u ↦ hUv u u.property]
+  rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU <|
+    mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 (hUv u hu)]
 
 section Field
 
