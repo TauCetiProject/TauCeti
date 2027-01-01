@@ -289,8 +289,10 @@ theorem algWeightInvActionEquivCharTwistSymPowerRep_apply (n : ι → ℕ) (s : 
     (P : algWeightModule K n) :
     algWeightInvActionEquivCharTwistSymPowerRep K n s P =
       symPowerRep K 2 (n default) (SpecialLinearGroup.mapGL K ModularGroup.S)
-        (algWeightSymPowerEquiv K n P) :=
-  (rfl)
+        (algWeightSymPowerEquiv K n P) := by
+  simp only [algWeightInvActionEquivCharTwistSymPowerRep, Representation.Equiv.mk_apply,
+    LinearEquiv.trans_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+    Representation.asGroupHom_apply]
 
 end Twist
 
