@@ -20,7 +20,7 @@ import TauCeti.RingTheory.LocalProperties.Fiber
 Let `D(X) → G` be a homomorphism from a diagonalizable group to an affine group `G` over a
 commutative ring `R` whose cotangent space at the identity is finite, and let `x i : 𝔾ₐ → G` be
 finitely many homomorphisms which `D(X)` normalizes through distinct nontrivial characters `α i`.
-Suppose that each of these homomorphisms is surjective on cotangent spaces at the identity, as
+Suppose that `D(X) → G` and every `x i` are surjective on cotangent spaces at the identity, as
 closed immersions are (`TauCeti.Bialgebra.cotangentSpaceMap_surjective`). This file proves that the
 restriction map from the cotangent space of `G` at the identity to the product of those of `D(X)`
 and of the copies of `𝔾ₐ` is surjective. So these subgroups are independent to first order. The
@@ -135,9 +135,9 @@ end BaseChange
 /-- **Additive subgroups of distinct weights are independent to first order.** Let `D(X) → G` be a
 homomorphism to an affine group over a commutative ring whose cotangent space at the identity is
 finite, and let `x i : 𝔾ₐ → G` be finitely many homomorphisms which `D(X)` normalizes through
-distinct nontrivial characters `α i`. If each of them is surjective on cotangent spaces at the
-identity, for instance a closed immersion, then the cotangent space of `G` at the identity maps onto
-the product of those of `D(X)` and of the copies of `𝔾ₐ`. -/
+distinct nontrivial characters `α i`. If `D(X) → G` and every `x i` are surjective on cotangent
+spaces at the identity, for instance closed immersions, then the cotangent space of `G` at the
+identity maps onto the product of those of `D(X)` and of the copies of `𝔾ₐ`. -/
 theorem cotangentSpaceFamilyMap_surjective_of_hasConjugationWeight {R : Type u} {H : Type v}
     {X : Type w} [CommRing R] [CommRing H] [HopfAlgebra R H]
     [Module.Finite R (CotangentSpace R H)] [CommGroup X]

@@ -22,12 +22,12 @@ import TauCeti.GroupTheory.Divisible.FiniteKernel
 /-!
 # Isogenies and split maximal tori
 
-Let `f : G → G'` be an isogeny of affine groups over a commutative ring, and let `T` be a split
-maximal torus of `G` which is its own centralizer on geometric points. If `f` restricts to a
-homomorphism from `T` to a split torus `T'` in `G'`, then `T'` is a split maximal torus of `G'`. For
-the proof, let `g` be a geometric point of `G` such that `f g` centralizes `T'`. The geometric
-points of `T` form a divisible group and the kernel of `f` is finite, so `g` centralizes `T`
-(`MonoidHom.commute_of_commute_map_of_isRootableBy`), and `g` is in `T`.
+Let `f : G → G'` be an isogeny of affine groups of finite type over a commutative ring, and let `T`
+be a split maximal torus of `G` which is its own centralizer on geometric points. If `f` restricts
+to a homomorphism from `T` to a split torus `T'` in `G'`, then `T'` is a split maximal torus of
+`G'`. For the proof, let `g` be a geometric point of `G` such that `f g` centralizes `T'`. The
+geometric points of `T` form a divisible group and the kernel of `f` is finite, so `g` centralizes
+`T` (`MonoidHom.commute_of_commute_map_of_isRootableBy`), and `g` is in `T`.
 
 Over a field of characteristic zero, let `G' → G` be an isogeny from a connected group to a
 reductive group. It induces an isomorphism of Lie algebras, so the Lie algebra does not see its
@@ -95,11 +95,11 @@ private theorem mem_range_mapDomain_of_isIsogeny (k : Type u) [Field k] [Algebra
 
 variable [Algebra.FiniteType R K]
 
-/-- **The image of a split maximal torus under an isogeny.** Let `f : G → G'` be an isogeny, and let
-`T` be a split maximal torus of `G` which is its own centralizer on the points over every
-algebraically closed field. Let `T'` be a split torus in `G'`, given by the restriction of functions
-`π`, such that `f` restricts to a homomorphism `T → T'`, given by the homomorphism `p` of
-characters. Then `T'` is a split maximal torus of `G'`. -/
+/-- **The image of a split maximal torus under an isogeny.** Let `f : G → G'` be an isogeny of
+affine groups of finite type, and let `T` be a split maximal torus of `G` which is its own
+centralizer on the points over every algebraically closed field. Let `T'` be a split torus in `G'`,
+given by the restriction of functions `π`, such that `f` restricts to a homomorphism `T → T'`, given
+by the homomorphism `p` of characters. Then `T'` is a split maximal torus of `G'`. -/
 noncomputable def SplitMaximalTorus.ofIsogeny : SplitMaximalTorus R K n :=
   .ofCentralizer π hπ (mem_range_mapDomain_of_isIsogeny T hcent hf π p h)
 
