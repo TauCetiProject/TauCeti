@@ -98,6 +98,13 @@ theorem hallCoeff_oneOne_one_one {p : ℕ} (hp : p.Prime) :
     natCard_addSubgroup_addEquiv_toGroup_ones hp]
   simp [gaussianBinomial_succ_succ, add_comm]
 
+/-- `G^{(1,1)}_{(1)(1)}(p)` is `3`, `4` and `6` at `p = 2, 3, 5`. -/
+example : hallCoeff 2 (columnClass 2) (columnClass 1) (columnClass 1) = 3 ∧
+    hallCoeff 3 (columnClass 2) (columnClass 1) (columnClass 1) = 4 ∧
+    hallCoeff 5 (columnClass 2) (columnClass 1) (columnClass 1) = 6 :=
+  ⟨hallCoeff_oneOne_one_one Nat.prime_two, hallCoeff_oneOne_one_one Nat.prime_three,
+    hallCoeff_oneOne_one_one Nat.prime_five⟩
+
 /-- `G^{(3)}_{(1)(2)}(p) = 1`. -/
 theorem hallCoeff_three_one_two {p : ℕ} (hp : p.Prime) :
     hallCoeff p ⟨3, .indiscrete 3⟩ (columnClass 1) ⟨2, .indiscrete 2⟩ = 1 := by

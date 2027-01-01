@@ -37,6 +37,7 @@ coordinates have sum at most `1`.
 * `TauCeti.Fence.mem_chainPolytope_iff`: the inequalities of the chain polytope of a fence.
 * `TauCeti.Fence.volume_orderPolytope`, `TauCeti.Fence.volume_chainPolytope`: the two polytopes of
   the fence with `n` elements have volume `E_n / n!`.
+* `TauCeti.Fence.volume_chainPolytope_three`: the chain polytope of `a < b > c` has volume `1 / 3`.
 * `TauCeti.Fence.volume_setOf_add_le_one`: the volume of the set of points of the cube `[0, 1]ⁿ` in
   which consecutive coordinates have sum at most `1`.
 * `TauCeti.Fence.mk_volume_real_chainPolytope`: the generating function of the volumes of the chain
@@ -100,6 +101,13 @@ theorem volume_chainPolytope (n : ℕ) :
     volume (chainPolytope (Fence n)) = ENNReal.ofReal (zigzag n / n !) := by
   rw [TauCeti.volume_chainPolytope, volume_orderPolytope]
 
+/-- The chain polytope of the fence `a < b > c` has volume `E₃ / 3! = 1 / 3`. -/
+theorem volume_chainPolytope_three : volume (chainPolytope (Fence 3)) = 3⁻¹ := by
+  have h : zigzag 3 = 2 := by
+    simp [zigzag_succ, Finset.sum_filter, Finset.sum_range_succ]
+  rw [volume_chainPolytope, h, show ((2 : ℕ) : ℝ) / 3! = 3⁻¹ by norm_num [Nat.factorial],
+    ENNReal.ofReal_inv_of_pos three_pos, ENNReal.ofReal_ofNat]
+
 /-- The set of points of the unit cube `[0, 1]ⁿ` in which any two consecutive coordinates have sum
 at most `1` has volume `E_n / n!`, where `E_n` is the Euler zigzag number. -/
 theorem volume_setOf_add_le_one (n : ℕ) :
@@ -137,8 +145,7 @@ integral over the value `t` at `b` of the area `(1 - t)²` of the square of the 
 example : volume.real (chainPolytope (Fence 3)) = 1 / 3 ∧
     ∫ t in (0 : ℝ)..1, (1 - t) ^ 2 = 1 / 3 := by
   constructor
-  · rw [Measure.real, volume_chainPolytope, ENNReal.toReal_ofReal (by positivity)]
-    norm_num [zigzag_succ, Finset.sum_filter, Finset.sum_range_succ, Nat.odd_iff, Nat.factorial]
+  · simp [Measure.real, volume_chainPolytope_three]
   · rw [intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ t ^ 2) 1]
     norm_num [integral_pow]
 

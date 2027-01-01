@@ -36,6 +36,10 @@ such as a product of linear factors over zeros near `z₀`.
 A holomorphic map on a preconnected open set whose norm is at most `C`, and less than `C` at one
 point, has norm less than `C` everywhere: it maps the set into `ball 0 C`.
 
+Applied to `exp (-g)`, this gives the strict minimum principle for the real part of a holomorphic
+function `g` on a bounded preconnected open set, continuous on its closure. If `re ∘ g` is
+nonnegative on the frontier and positive at one point of the set, it is positive on the set.
+
 The file then gives the maximum modulus principle on a closed disc with the bound read as the
 supremum of `‖f‖` over the boundary circle, and the boundedness of `‖f‖` on a sphere that makes
 this supremum usable with `le_ciSup`.
@@ -68,6 +72,7 @@ closure (`Complex.tendstoUniformlyOn_closure_of_frontier`).
 * `DiffContOnCl.one_le_of_forall_mem_sphere_norm_le_mul`
 * `Complex.norm_le_of_forall_mem_sphere_norm_mul_le`
 * `Complex.mapsTo_ball_of_forall_norm_le`
+* `DiffContOnCl.re_pos_of_forall_mem_frontier_re_nonneg`
 * `ContinuousOn.bddAbove_range_norm_sphere`
 * `DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall`
 * `Complex.re_nonpos_of_forall_mem_frontier_sdiff_re_nonpos`
@@ -196,6 +201,78 @@ theorem Complex.mapsTo_ball_of_forall_norm_le {E F : Type*} [NormedAddCommGroup 
     simpa [Function.comp_def, heq] using hle w hw
   have hconst := Complex.norm_eqOn_of_isPreconnected_of_isMaxOn hc ho hd hz hmax hcU
   exact hfc.ne (hconst.trans heq)
+
+/-- **Strict minimum principle for the real part.** Let `g` be complex differentiable on a bounded,
+preconnected open set `U` and continuous on its closure. If `re ∘ g` is nonnegative on the frontier
+of `U` and positive at one point of `U`, then it is positive on `U`. -/
+theorem DiffContOnCl.re_pos_of_forall_mem_frontier_re_nonneg {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {g : E → ℂ} {U : Set E} (hg : DiffContOnCl ℂ g U)
+    (hUb : Bornology.IsBounded U) (hUo : IsOpen U) (hUc : IsPreconnected U)
+    (hfr : ∀ w ∈ frontier U, 0 ≤ (g w).re)
+    {c : E} (hcU : c ∈ U) (hc : 0 < (g c).re) {z : E} (hz : z ∈ U) : 0 < (g z).re := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · rwa [Subsingleton.elim z c]
+  -- `‖exp (-g)‖ = exp (-re g)` is at most `1` on `U`, and less than `1` at `c`
+  have hnorm (w : E) : ‖Complex.exp (-g w)‖ = Real.exp (-(g w).re) := by
+    rw [Complex.norm_exp, Complex.neg_re]
+  have h := Complex.mapsTo_ball_of_forall_norm_le (f := fun w => Complex.exp (-g w)) (C := 1)
+    hUc hUo hg.differentiableOn.neg.cexp (fun w hw => ?_) hcU (by simpa [hnorm] using hc) hz
+  · simpa [hnorm] using h
+  · have := Complex.norm_le_re_of_forall_mem_frontier_norm_le_re (f := fun _ : E => (0 : ℂ)) hUb
+      diffContOnCl_const hg (by simpa using hfr) (subset_closure hw)
+    simpa [hnorm] using this
+
+open Complex in
+open scoped ComplexConjugate in
+/-- Let `f` be holomorphic on the open rectangle `|Re z| < a`, `|Im z| < b` with `0 < Re f(0)`.
+Assume that on its closure `f` is continuous, even and commutes with conjugation.
+If `0 ≤ Re f` on the upper and the right side of the rectangle `[0, a] × [0, b]`, then `0 < Re f`
+on the open rectangle `|Re z| < a`, `|Im z| < b`. -/
+theorem DiffContOnCl.re_pos_of_even_of_conj {f : ℂ → ℂ} {a b : ℝ}
+    (hf : DiffContOnCl ℂ f (Ioo (-a) a ×ℂ Ioo (-b) b))
+    (heven : ∀ z ∈ Icc (-a) a ×ℂ Icc (-b) b, f (-z) = f z)
+    (hconj : ∀ z ∈ Icc (-a) a ×ℂ Icc (-b) b, f (conj z) = conj (f z))
+    (h0 : 0 < (f 0).re) (htop : ∀ x ∈ Icc 0 a, 0 ≤ (f (x + b * I)).re)
+    (hright : ∀ y ∈ Ico 0 b, 0 ≤ (f (a + y * I)).re) {z : ℂ} (hre : |z.re| < a)
+    (him : |z.im| < b) : 0 < (f z).re := by
+  have ha : 0 < a := (abs_nonneg _).trans_lt hre
+  have hb : 0 < b := (abs_nonneg _).trans_lt him
+  have hconn : IsPreconnected (Ioo (-a) a ×ℂ Ioo (-b) b) :=
+    (((convex_Ioo (-a) a).linear_preimage reLm).inter
+      ((convex_Ioo (-b) b).linear_preimage imLm)).isPreconnected
+  refine hf.re_pos_of_forall_mem_frontier_re_nonneg
+    ((Metric.isBounded_Ioo _ _).reProdIm (Metric.isBounded_Ioo _ _))
+    (isOpen_Ioo.reProdIm isOpen_Ioo) hconn
+    (fun w hw ↦ ?_) (c := 0) (by simp [mem_reProdIm, ha, hb]) h0
+    (mem_reProdIm.2 ⟨abs_lt.1 hre, abs_lt.1 him⟩)
+  have hw' := frontier_subset_closure hw
+  rw [closure_reProdIm, closure_Ioo (by linarith), closure_Ioo (by linarith)] at hw'
+  -- Reflect the boundary point into the first quadrant.
+  have hsymm : (f w).re = (f (|w.re| + |w.im| * I)).re := by
+    rcases abs_choice w.re with h | h <;> rcases abs_choice w.im with h' | h'
+    · rw [h, h', re_add_im]
+    · rw [h, h', ← conj_im w, ← conj_re w, re_add_im, hconj w hw', conj_re]
+    · have hc : conj w ∈ Icc (-a) a ×ℂ Icc (-b) b := by
+        rw [mem_reProdIm, conj_re, conj_im]
+        exact ⟨hw'.1, abs_le.mp (by rw [abs_neg]; exact abs_le.mpr hw'.2)⟩
+      have heq := re_add_im (-conj w)
+      simp only [neg_re, neg_im, conj_re, conj_im, neg_neg] at heq
+      rw [h, h', heq, heven _ hc, hconj w hw', conj_re]
+    · rw [h, h', ← neg_re w, ← neg_im w, re_add_im, heven w hw']
+  rw [frontier_reProdIm, closure_Ioo (by linarith), closure_Ioo (by linarith),
+    frontier_Ioo (by linarith), frontier_Ioo (by linarith), mem_union, mem_reProdIm,
+    mem_reProdIm] at hw
+  have habs {c x : ℝ} (hc : 0 < c) (hx : x ∈ ({-c, c} : Set ℝ)) : |x| = c := by
+    rcases hx with rfl | rfl <;> simp [hc.le]
+  rw [hsymm]
+  rcases hw with ⟨hw₁, hw₂⟩ | ⟨hw₁, hw₂⟩
+  · rw [habs hb hw₂]
+    exact htop _ ⟨abs_nonneg _, abs_le.2 hw₁⟩
+  · rw [habs ha hw₁]
+    rcases (abs_le.2 hw₂).eq_or_lt with h | h
+    · rw [h]
+      exact htop a ⟨ha.le, le_rfl⟩
+    · exact hright _ ⟨abs_nonneg _, h⟩
 
 /-- The norm of a function that is continuous on a sphere of a proper space is bounded there:
 the family `w ↦ ‖f w‖` indexed by the sphere is bounded above. This is the hypothesis of

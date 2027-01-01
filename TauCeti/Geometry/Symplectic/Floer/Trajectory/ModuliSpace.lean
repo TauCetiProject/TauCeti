@@ -7,24 +7,25 @@ module
 
 public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Dynamics.Flow.Translation
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.FiniteEnergyCylinder
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Convergence
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.FreeLoop.Basic
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 import Mathlib.Topology.Metrizable.ContinuousMap
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Data.Fin.StrictAnti
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Basic
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Levels
-import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Velocity
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
-import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Sequences
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # Moduli spaces of Floer trajectories in a closed weakly exact manifold
@@ -93,8 +94,6 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `C¹`, whether or not `ω` is weakly exact.
 * `IsFloerTrajectory.comp_neg`: `(s, t) ↦ u(-s, -t)` is a trajectory of `-H(-t)` between the ends
   run backwards.
-* `IsFloerTrajectory.tendstoUniformly_atBot`, `IsFloerTrajectory.tendstoUniformly_atTop`: the loops
-  of a trajectory converge uniformly to its ends.
 * `IsFloerTrajectory.setIntegral_floerEnergyDensity_pos_of_exists_ne`: a trajectory which depends
   on `s` has positive energy.
 * `IsFloerTrajectory.setIntegral_floerEnergyDensity`: the energy of a trajectory is the difference
@@ -145,81 +144,31 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 loop `x₁`, for the Hamiltonian `H` and the almost complex structures `J_t`: it is `C¹`, of period
 one in `t`, solves `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`, has finite energy and contractible loops
 `u(s, ·)`, and its loops converge to `x₀` as `s → -∞` and to `x₁` as `s → ∞`, locally uniformly. For
-smooth data such a map is smooth (`TauCeti.SmoothTwoForm.IsFloerTrajectory.contMDiff`). -/
+smooth data such a map is smooth (`TauCeti.SmoothTwoForm.IsFloerTrajectory.contMDiff`).
+
+So a Floer trajectory is a Floer trajectory between free loops
+(`TauCeti.SmoothTwoForm.IsFreeLoopFloerTrajectory`) with finite energy and contractible loops. It is
+also a continuation cylinder with contractible loops for the data `(s, t) ↦ (H_t, J_t)`, which do
+not depend on `s` (`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder`). -/
 structure IsFloerTrajectory (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
     (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (x₀ x₁ : ℝ → M)
-    (u : ℝ × ℝ → M) : Prop where
-  /-- The map is `C¹`. -/
-  contMDiff_one : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u
-  /-- The map has period one in `t`. -/
-  apply_add_one : ∀ s t, u (s, t + 1) = u (s, t)
-  /-- The map solves the Floer equation, `(du - X_H dt)^{0,1} = 0`. -/
-  isComplexLinearMap : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-    (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap
-  /-- The energy density is integrable over the strip `ℝ × [0, 1)`. -/
-  integrableOn : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u)
-    (univ ×ˢ Ico 0 1)
+    (u : ℝ × ℝ → M) : Prop
+    extends IsFreeLoopFloerTrajectory ω H J x₀ x₁ u,
+      IsFiniteEnergyContinuationCylinder ω (fun z ↦ H z.2) (fun z ↦ J z.2) x₀ x₁ u where
   /-- Some loop `u(s, ·)` is contractible: it has a cap. Hence every one is, for smooth data
   (`TauCeti.SmoothTwoForm.IsFloerTrajectory.exists_isCap_apply`). -/
   exists_isCap : ∃ s w, IsCap I w fun t ↦ u (s, t)
-  /-- The loops converge to `x₀` as `s → -∞`, locally uniformly in `t`. -/
-  tendsto_atBot : ∀ t, Tendsto u (atBot ×ˢ 𝓝 t) (𝓝 (x₀ t))
-  /-- The loops converge to `x₁` as `s → ∞`, locally uniformly in `t`. -/
-  tendsto_atTop : ∀ t, Tendsto u (atTop ×ˢ 𝓝 t) (𝓝 (x₁ t))
 
 variable {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {x₀ x₁ : ℝ → M} {u : ℝ × ℝ → M}
 
 namespace IsFloerTrajectory
 
-/-- The loops of a Floer trajectory converge pointwise to `x₀` as `s → -∞`. -/
-theorem tendsto_apply_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u) (t : ℝ) :
-    Tendsto (fun s ↦ u (s, t)) atBot (𝓝 (x₀ t)) :=
-  (hu.tendsto_atBot t).comp (tendsto_id.prodMk tendsto_const_nhds)
-
-/-- The loops of a Floer trajectory converge pointwise to `x₁` as `s → ∞`. -/
-theorem tendsto_apply_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) (t : ℝ) :
-    Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (x₁ t)) :=
-  (hu.tendsto_atTop t).comp (tendsto_id.prodMk tendsto_const_nhds)
-
-/-- A Floer trajectory determines the loop from which it starts. -/
-theorem left_unique [T2Space M] {y₀ y₁ : ℝ → M} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
-    (hu' : IsFloerTrajectory ω H J y₀ y₁ u) : x₀ = y₀ :=
-  funext fun t ↦ tendsto_nhds_unique (hu.tendsto_apply_atBot t) (hu'.tendsto_apply_atBot t)
-
-/-- A Floer trajectory determines the loop at which it ends. -/
-theorem right_unique [T2Space M] {y₀ y₁ : ℝ → M} (hu : IsFloerTrajectory ω H J x₀ x₁ u)
-    (hu' : IsFloerTrajectory ω H J y₀ y₁ u) : x₁ = y₁ :=
-  funext fun t ↦ tendsto_nhds_unique (hu.tendsto_apply_atTop t) (hu'.tendsto_apply_atTop t)
-
-/-- The loops of a Floer trajectory converge to `x₀` uniformly as `s → -∞`, after any continuous
-map `e` to a uniform space. -/
-theorem tendstoUniformly_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u)
-    {F : Type*} [UniformSpace F] {e : M → F} (he : Continuous e) :
-    TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x₀) atBot :=
-  tendstoUniformly_of_forall_tendsto_prod (u := e ∘ u) one_pos
-    (fun s t ↦ congrArg e (hu.apply_add_one s t))
-    fun t ↦ (he.tendsto _).comp (hu.tendsto_atBot t)
-
-/-- The loops of a Floer trajectory converge to `x₁` uniformly as `s → ∞`, after any continuous
-map `e` to a uniform space. -/
-theorem tendstoUniformly_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u)
-    {F : Type*} [UniformSpace F] {e : M → F} (he : Continuous e) :
-    TendstoUniformly (fun s t ↦ e (u (s, t))) (e ∘ x₁) atTop :=
-  tendstoUniformly_of_forall_tendsto_prod (u := e ∘ u) one_pos
-    (fun s t ↦ congrArg e (hu.apply_add_one s t))
-    fun t ↦ (he.tendsto _).comp (hu.tendsto_atTop t)
-
 /-- The translates `(s, t) ↦ u (s + c, t)` of a Floer trajectory are Floer trajectories between the
 same loops, since the data do not depend on `s`. -/
 theorem comp_add (hu : IsFloerTrajectory ω H J x₀ x₁ u) (c : ℝ) :
     IsFloerTrajectory ω H J x₀ x₁ fun z ↦ u (z + (c, 0)) where
-  contMDiff_one := hu.contMDiff_one.comp
-    ((contDiff_id.add contDiff_const).contMDiff.of_le le_top)
-  apply_add_one s t := by simpa using hu.apply_add_one (s + c) t
-  isComplexLinearMap z := ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp) <| by
-    have h := hu.isComplexLinearMap (z + (c, 0))
-    rwa [Prod.snd_add, add_zero] at h
+  toIsFreeLoopFloerTrajectory := hu.toIsFreeLoopFloerTrajectory.comp_add c
   integrableOn := by
     -- The strip `ℝ × [0, 1)` is invariant under the translations along `s`.
     have hS : (· + ((c, 0) : ℝ × ℝ)) ⁻¹' (univ ×ˢ Ico 0 1) = univ ×ˢ Ico 0 1 := by ext; simp
@@ -228,29 +177,6 @@ theorem comp_add (hu : IsFloerTrajectory ω H J x₀ x₁ u) (c : ℝ) :
   exists_isCap := by
     obtain ⟨s, w, hw⟩ := hu.exists_isCap
     exact ⟨s - c, w, by simpa using hw⟩
-  tendsto_atBot t := (hu.tendsto_atBot t).comp <|
-    ((tendsto_atBot_add_const_right atBot c tendsto_id).prodMap tendsto_id).congr fun z ↦
-      Prod.ext (by simp) (by simp)
-  tendsto_atTop t := (hu.tendsto_atTop t).comp <|
-    ((tendsto_atTop_add_const_right atTop c tendsto_id).prodMap tendsto_id).congr fun z ↦
-      Prod.ext (by simp) (by simp)
-
-/-- A Floer trajectory which does not depend on `s` starts and ends at the same loop, and is the
-stationary cylinder over it. -/
-theorem eq_of_forall_apply_eq [T2Space M] (hu : IsFloerTrajectory ω H J x₀ x₁ u)
-    (hst : ∀ s t, u (s, t) = u (0, t)) :
-    x₀ = x₁ ∧ u = fun z ↦ x₀ z.2 := by
-  have h₀ (t : ℝ) : x₀ t = u (0, t) := tendsto_nhds_unique (hu.tendsto_apply_atBot t)
-    (tendsto_const_nhds.congr fun s ↦ (hst s t).symm)
-  have h₁ (t : ℝ) : x₁ t = u (0, t) := tendsto_nhds_unique (hu.tendsto_apply_atTop t)
-    (tendsto_const_nhds.congr fun s ↦ (hst s t).symm)
-  exact ⟨funext fun t ↦ (h₀ t).trans (h₁ t).symm, funext fun z ↦ (hst z.1 z.2).trans (h₀ z.2).symm⟩
-
-/-- A Floer trajectory between different loops depends on `s`. -/
-theorem exists_apply_ne [T2Space M] (hu : IsFloerTrajectory ω H J x₀ x₁ u) (hne : x₀ ≠ x₁) :
-    ∃ s t, u (s, t) ≠ u (0, t) := by
-  by_contra! hst
-  exact hne (hu.eq_of_forall_apply_eq hst).1
 
 /-- The lower integral of the energy density of a Floer trajectory over `ℝ × [0, 1]` is its energy,
 the integral over the strip `ℝ × [0, 1)`. -/
@@ -259,11 +185,9 @@ theorem setLIntegral_ofReal_floerEnergyDensity_eq (hω : ω.IsNondegenerate)
     ∫⁻ z in univ ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
       ENNReal.ofReal
-        (∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) := by
-  have hae : ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Ico 0 1 :=
-    Measure.set_prod_ae_eq .rfl Ico_ae_eq_Icc.symm
-  rw [setLIntegral_congr hae, ← ofReal_integral_eq_lintegral_ofReal hu.integrableOn
-    (.of_forall fun z ↦ floerEnergyDensity_nonneg hω (hJt z.2 _) (hu.isComplexLinearMap z))]
+        (∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) :=
+  hu.toIsFiniteEnergyContinuationCylinder.setLIntegral_ofReal_floerEnergyDensity_eq hω
+    fun z ↦ hJt z.2
 
 /-- **A Floer trajectory which depends on `s` has positive energy.** -/
 theorem setIntegral_floerEnergyDensity_pos_of_exists_ne [FiniteDimensional ℝ E]
@@ -300,9 +224,7 @@ theorem mem_floerTrajectorySpace {u : C(ℝ × ℝ, M)} :
 theorem isInvariant_translationFlow_floerTrajectorySpace :
     IsInvariant (translationFlow ((1, 0) : ℝ × ℝ)) (floerTrajectorySpace ω H J x₀ x₁) := by
   intro c u hu
-  have h : ⇑(translationFlow ((1, 0) : ℝ × ℝ) c u) = fun z ↦ u (z + (c, 0)) :=
-    funext fun z ↦ by simp
-  rw [mem_floerTrajectorySpace, h]
+  rw [mem_floerTrajectorySpace, ContinuousMap.coe_translationFlow_one_zero]
   exact hu.comp_add c
 
 /-- The **moduli space of Floer trajectories** from `x₀` to `x₁`: the quotient of the space of Floer
@@ -319,13 +241,6 @@ theorem FloerModuliSpace.mk_eq_mk_iff {u v : floerTrajectorySpace ω H J x₀ x�
       ∃ s : ℝ, translationFlow ((1, 0) : ℝ × ℝ) s v.val = u.val :=
   Quotient.eq.trans (Flow.orbitRelOn_apply _ _)
 
-/-- The ends of a Floer trajectory differ when some action lies strictly between theirs. -/
-private theorem ne_of_mem_Ioo_contractibleLoopAction {c : ℝ}
-    (hc : c ∈ Ioo (contractibleLoopAction ω.val H x₁) (contractibleLoopAction ω.val H x₀)) :
-    x₀ ≠ x₁ := by
-  rintro rfl
-  exact (hc.1.trans hc.2).false
-
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 /-- **The stationary trajectory.** The stationary cylinder `(s, t) ↦ x t` over a contractible
@@ -334,26 +249,21 @@ theorem isFloerTrajectory_comp_snd (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry H)) {x : ℝ → M}
     (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1)
     (hcap : ∃ w, IsCap I w x) : IsFloerTrajectory ω H J x x fun z ↦ x z.2 where
-  contMDiff_one := (hω.contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField 0
-    (by simpa using hH) (mem_periodicSolutions.1 hx).1).comp contDiff_snd.contMDiff
-  apply_add_one _ t := periodic_of_mem_periodicSolutions hx t
-  isComplexLinearMap z :=
-    isComplexLinearMap_perturbedMFDeriv_comp_snd_of_mem_periodicSolutions hx z _
+  toIsFreeLoopFloerTrajectory := isFreeLoopFloerTrajectory_comp_snd hω hH hx
   integrableOn := by
     simp only [funext fun z ↦ floerEnergyDensity_comp_snd (ω := ω) (H := H) (x := x) (z := z)]
     exact integrableOn_zero
   exists_isCap := ⟨0, hcap⟩
-  tendsto_atBot t := ((continuous_of_mem_periodicSolutions hx).tendsto t).comp tendsto_snd
-  tendsto_atTop t := ((continuous_of_mem_periodicSolutions hx).tendsto t).comp tendsto_snd
 
-/-- **Floer trajectories are smooth**, for smooth `H` and `J`, by elliptic regularity. -/
+/-- **Floer trajectories are smooth**, for smooth `H` and `J`, since they are Floer cylinders. This
+is stated with the data `H` and `J` themselves, whereas
+`TauCeti.SmoothTwoForm.IsFiniteEnergyContinuationCylinder.contMDiff` is about continuation data. -/
 theorem IsFloerTrajectory.contMDiff (hω : ω.IsNondegenerate)
     (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (⊤ : ℕ∞) (uncurry H))
     (hJ : ∀ α, ContDiffOn ℝ (⊤ : ℕ∞) (Floer.almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target)) (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u :=
-  hω.contMDiff_of_isComplexLinearMap_perturbedMFDeriv_cylindrical (n := ⊤) hH hJ
-    hu.contMDiff_one hu.isComplexLinearMap
+  hu.toIsFloerCylinder.contMDiff hω hH hJ
 
 /-- Every loop `u(s, ·)` of a Floer trajectory is contractible, for smooth `H` and `J`: it has a
 cap. -/
@@ -381,23 +291,6 @@ namespace IsFloerTrajectory
 
 include hω hH hHper hJ hJper hJt
 
-/-- The positive end of a Floer trajectory: `x₁` is an orbit, and the derivatives of `u` converge
-to those of the stationary cylinder over it. -/
-private theorem asymptotics_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 ∧
-      ∀ (t : ℝ) (w : ℝ × ℝ), Tendsto (fun z ↦ (⟨u z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z w⟩ :
-        TangentBundle I M)) (atTop ×ˢ 𝓝 t)
-          (𝓝 ⟨x₁ t, w.2 • ω.hamiltonianVectorField (H t) (x₁ t)⟩) := by
-  have hH₃ : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H) := hH.of_le (by norm_num)
-  have hJ₂ (α : M) := (hJ α).of_le (m := 2) (by norm_num)
-  have hu' : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (Ioi 0 ×ˢ univ) :=
-    (hu.contMDiff hω hH hJ).contMDiffOn
-  have hint := hu.integrableOn.mono_set (prod_mono_left (subset_univ (Ici (0 : ℝ))))
-  exact ⟨hω.mem_periodicSolutions_of_floer_of_tendsto_atTop hH₃ hHper hJ₂ hJt hJper hu'
-      hu.apply_add_one (fun z _ ↦ hu.isComplexLinearMap z) hint hu.tendsto_apply_atTop,
-    hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH₃ hHper hJ₂ hJt hJper hu'
-      hu.apply_add_one (fun z _ ↦ hu.isComplexLinearMap z) hint hu.tendsto_apply_atTop⟩
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] hω hH hHper hJ hJper hJt
 in
 /-- **Reflecting a Floer trajectory.** If `u` is a Floer trajectory of `H` and `J` from `x₀` to
@@ -406,24 +299,17 @@ both run backwards. -/
 theorem comp_neg (hHper : Periodic H 1) (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
     IsFloerTrajectory ω (fun t x ↦ -H (-t) x) (fun t ↦ J (-t)) (fun t ↦ x₁ (-t))
       (fun t ↦ x₀ (-t)) fun z ↦ u (-z) where
-  contMDiff_one := hu.contMDiff_one.comp contDiff_neg.contMDiff
-  apply_add_one s := Periodic.comp_neg (f := fun t ↦ u (-s, t)) (hu.apply_add_one (-s))
-  isComplexLinearMap z := (ω.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff u z _
-    (by simp) fun _ _ ↦ rfl).2 (hu.isComplexLinearMap (-z))
-  integrableOn := (ω.integrableOn_floerEnergyDensity_comp_neg_univ_prod_Ico_iff u (by simp)
-    (fun _ _ ↦ rfl) hu.apply_add_one (fun _ _ ↦ rfl) fun _ t ↦ hHper t).2 hu.integrableOn
+  toIsFiniteEnergyContinuationCylinder :=
+    hu.toIsFiniteEnergyContinuationCylinder.comp_neg fun _ t ↦ hHper t
   exists_isCap := by
     obtain ⟨s, w, hw⟩ := hu.exists_isCap
     exact ⟨-s, _, by simpa using hw.comp_prodMap_id_one_sub⟩
-  tendsto_atBot t := (hu.tendsto_atTop (-t)).comp
-    (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto t))
-  tendsto_atTop t := (hu.tendsto_atBot (-t)).comp
-    (tendsto_neg_atTop_atBot.prodMap (continuous_neg.tendsto t))
 
 /-- A Floer trajectory ends at a one-periodic orbit. -/
 theorem right_mem_periodicSolutions (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
     x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
-  (hu.asymptotics_atTop hω hH hHper hJ hJper hJt).1
+  hu.toIsFiniteEnergyContinuationCylinder.right_mem_periodicSolutions
+    (isContinuationData_comp_snd hω hH hHper hJ hJper hJt)
 
 /-- **Floer trajectories converge to their orbits in `C¹` as `s → ∞`**: the derivatives of `u`
 converge in the tangent bundle to those of the stationary cylinder over `x₁`, jointly as `s → ∞` and
@@ -431,30 +317,14 @@ in `t`. By definition only the loops of `u` converge, in `C⁰`. -/
 theorem tendsto_tangentBundle_mfderiv_atTop (hu : IsFloerTrajectory ω H J x₀ x₁ u) (t : ℝ)
     (w : ℝ × ℝ) : Tendsto (fun z ↦ (⟨u z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z w⟩ : TangentBundle I M))
       (atTop ×ˢ 𝓝 t) (𝓝 ⟨x₁ t, w.2 • ω.hamiltonianVectorField (H t) (x₁ t)⟩) :=
-  (hu.asymptotics_atTop hω hH hHper hJ hJper hJt).2 t w
-
-/-- The positive end of the reflected trajectory: `t ↦ x₀ (-t)` is a one-periodic orbit of the
-reflected Hamiltonian, and the derivatives of `z ↦ u (-z)` converge to those of the stationary
-cylinder over it. -/
-private theorem asymptotics_comp_neg (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    (fun t ↦ x₀ (-t)) ∈
-        periodicSolutions (fun t ↦ ω.hamiltonianVectorField fun x ↦ -H (-t) x) 1 ∧
-      ∀ (t : ℝ) (w : ℝ × ℝ), Tendsto
-        (fun z ↦ (⟨u (-z), mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (-z)) z w⟩ : TangentBundle I M))
-          (atTop ×ˢ 𝓝 t)
-          (𝓝 ⟨x₀ (-t), w.2 • ω.hamiltonianVectorField (fun x ↦ -H (-t) x) (x₀ (-t))⟩) := by
-  obtain ⟨hH', hHper', hJ'⟩ :=
-    Floer.contMDiff_and_periodic_and_contDiffOn_almostComplexInChartAt_neg hH hHper
-      (J := fun z ↦ J z.2) (a := 0) fun α ↦ Floer.contDiffOn_almostComplexInChartAt_comp
-        (f := Prod.snd) (hJ α) contDiff_snd fun _ hp ↦ ⟨mem_univ _, hp.2⟩
-  exact (hu.comp_neg hHper).asymptotics_atTop hω hH' hHper' hJ' (Periodic.comp_neg hJper)
-    fun t ↦ hJt (-t)
+  hu.toIsFiniteEnergyContinuationCylinder.tendsto_tangentBundle_mfderiv_atTop
+    (isContinuationData_comp_snd hω hH hHper hJ hJper hJt) t w
 
 /-- A Floer trajectory starts at a one-periodic orbit. -/
 theorem left_mem_periodicSolutions (hu : IsFloerTrajectory ω H J x₀ x₁ u) :
-    x₀ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 := by
-  simpa only [neg_neg] using (ω.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff H).2
-    (hu.asymptotics_comp_neg hω hH hHper hJ hJper hJt).1
+    x₀ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1 :=
+  hu.toIsFiniteEnergyContinuationCylinder.left_mem_periodicSolutions
+    (isContinuationData_comp_snd hω hH hHper hJ hJper hJt)
 
 /-- The orbit at which a Floer trajectory ends is contractible, in every closed manifold: the loops
 of the trajectory are freely homotopic to it. -/
@@ -486,25 +356,9 @@ converge in the tangent bundle to those of the stationary cylinder over `x₀`, 
 and in `t`. -/
 theorem tendsto_tangentBundle_mfderiv_atBot (hu : IsFloerTrajectory ω H J x₀ x₁ u) (t : ℝ)
     (w : ℝ × ℝ) : Tendsto (fun z ↦ (⟨u z, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z w⟩ : TangentBundle I M))
-      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x₀ t, w.2 • ω.hamiltonianVectorField (H t) (x₀ t)⟩) := by
-  have h := ((hu.asymptotics_comp_neg hω hH hHper hJ hJper hJt).2 (-t) (-w)).comp
-    (tendsto_neg_atBot_atTop.prodMap (continuous_neg.tendsto t))
-  have hlim : (⟨x₀ (- -t), (-w).2 • ω.hamiltonianVectorField (fun x ↦ -H (- -t) x) (x₀ (- -t))⟩ :
-      TangentBundle I M) = ⟨x₀ t, w.2 • ω.hamiltonianVectorField (H t) (x₀ t)⟩ := by
-    rw [neg_neg]
-    have hX : ω.hamiltonianVectorField (fun x ↦ -H t x) (x₀ t) =
-        -ω.hamiltonianVectorField (H t) (x₀ t) := hamiltonianVectorField_neg (f := H t) _
-    rw [hX, Prod.snd_neg, neg_smul_neg]
-  rw [hlim] at h
-  refine h.congr fun z ↦ ?_
-  -- The derivative of the reflected map at `-z` on `-w` is that of `u` at `z` on `w`.
-  have hz (y : ℝ × ℝ) : (⟨u (-y), mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (-z)) y (-w)⟩ :
-      TangentBundle I M) = ⟨u (-y), mfderiv 𝓘(ℝ, ℝ × ℝ) I u (-y) w⟩ := by
-    refine congrArg (Bundle.TotalSpace.mk _) ?_
-    rw [mfderiv_comp_neg]
-    exact neg_eq_iff_eq_neg.2 (map_neg (mfderiv 𝓘(ℝ, ℝ × ℝ) I u (-y)) w)
-  refine (hz (-z)).trans ?_
-  rw [neg_neg]
+      (atBot ×ˢ 𝓝 t) (𝓝 ⟨x₀ t, w.2 • ω.hamiltonianVectorField (H t) (x₀ t)⟩) :=
+  hu.toIsFiniteEnergyContinuationCylinder.tendsto_tangentBundle_mfderiv_atBot
+    (isContinuationData_comp_snd hω hH hHper hJ hJper hJt) t w
 
 end IsFloerTrajectory
 
@@ -758,7 +612,7 @@ theorem subsingleton_floerTrajectorySpace_of_le
     (floerTrajectorySpace ω H J x₀ x₁).Subsingleton := by
   have key {u : C(ℝ × ℝ, M)} (hu : u ∈ floerTrajectorySpace ω H J x₀ x₁) :
       ⇑u = fun z ↦ x₀ z.2 := by
-    refine (IsFloerTrajectory.eq_of_forall_apply_eq hu ?_).2
+    refine (hu.toIsFreeLoopFloerTrajectory.eq_of_forall_apply_eq ?_).2
     by_contra! hns
     exact (IsFloerTrajectory.contractibleLoopAction_lt_of_exists_ne hω hωe hH hHper hJ hJper hJt
       hJ₀ hu hns).not_ge h
@@ -794,7 +648,7 @@ private theorem exists_translationFlow_eq {u : C(ℝ × ℝ, M)}
     ∃ s, contractibleLoopAction ω.val H (fun t ↦
       translationFlow ((1, 0) : ℝ × ℝ) s u (0, t)) = c := by
   have h := (IsFloerTrajectory.range_contractibleLoopAction hω hωe hH hHper hJ hJper hJt hJ₀ hu
-    (ne_of_mem_Ioo_contractibleLoopAction hc)).symm ▸ hc
+    (ne_of_mem_Ioo_apply hc)).symm ▸ hc
   simpa using h
 
 /-- **The space of Floer trajectories is a product.** For a value `c` strictly between the actions
@@ -805,8 +659,7 @@ noncomputable def floerTrajectorySpaceHomeomorphProd :
       {u | contractibleLoopAction ω.val H (fun t ↦ u (0, t)) = c}) :=
   Flow.homeomorphProdLevelSlice isInvariant_translationFlow_floerTrajectorySpace
     (continuousOn_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ 0)
-    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt
-      (ne_of_mem_Ioo_contractibleLoopAction hc) hu)
+    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc) hu)
     (fun _ hu ↦ exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc hu)
 
 /-- The inverse of `floerTrajectorySpaceHomeomorphProd` translates a trajectory of the level slice
@@ -858,8 +711,7 @@ noncomputable def floerModuliSpaceHomeomorph :
       {u | contractibleLoopAction ω.val H (fun t ↦ u (0, t)) = c}) :=
   Flow.orbitQuotientHomeomorphLevelSlice isInvariant_translationFlow_floerTrajectorySpace
     (continuousOn_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ hJper hJt hJ₀ 0)
-    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt
-      (ne_of_mem_Ioo_contractibleLoopAction hc) hu)
+    (fun _ hu ↦ strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc) hu)
     (fun _ hu ↦ exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc hu)
 
 /-- The inverse of `floerModuliSpaceHomeomorph` sends a trajectory of the level slice to its
@@ -924,31 +776,21 @@ theorem exists_tendsto_translationFlow_of_contractibleLoopAction_eq {y₀ y₁ :
       Tendsto w l (𝓝 (translationFlow ((1, 0) : ℝ × ℝ) s g)) := by
   set S := floerTrajectorySpace ω H J x₀ x₁ ∪ floerTrajectorySpace ω H J y₀ y₁
   set f := fun u : C(ℝ × ℝ, M) ↦ contractibleLoopAction ω.val H fun t ↦ u (0, t)
-  -- The translates cross the level at times that depend continuously on the point of `S`.
+  -- The action decreases strictly along the trajectories in `S`, which all cross the level.
   have hanti : ∀ u ∈ S, StrictAnti fun s ↦ f (translationFlow ((1, 0) : ℝ × ℝ) s u) :=
     fun u hu ↦ hu.elim
-      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_contractibleLoopAction hc))
-      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_contractibleLoopAction hc'))
+      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc))
+      (strictAnti_translationFlow hω hωe hH hJ hJt (ne_of_mem_Ioo_apply hc'))
   have hex : ∀ u ∈ S, ∃ s, f (translationFlow ((1, 0) : ℝ × ℝ) s u) = c := fun u hu ↦ hu.elim
     (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc)
     (exists_translationFlow_eq hω hωe hH hHper hJ hJper hJt hJ₀ hc')
-  have hcont := Flow.continuousOn_levelCrossingTime
+  exact Flow.exists_tendsto_flow_of_apply_eq_of_mem
     (fun t ↦ (isInvariant_translationFlow_floerTrajectorySpace t).union_union
       (isInvariant_translationFlow_floerTrajectorySpace t))
     (fun u _ ↦ (continuousWithinAt_contractibleLoopAction_floerTrajectorySpace hω hωe hH hHper hJ
       hJper hJt hJ₀ u 0).union (continuousWithinAt_contractibleLoopAction_floerTrajectorySpace hω
-        hωe hH hHper hJ hJper hJt hJ₀ u 0)) hanti hex
-  have hgS : g ∈ S := .inr hg
-  refine ⟨_, Flow.apply_flow_levelCrossingTime (hex g hgS), ?_⟩
-  have hτ : Tendsto (fun a ↦ Flow.levelCrossingTime (translationFlow ((1, 0) : ℝ × ℝ)) f c (v a)) l
-      (𝓝 (Flow.levelCrossingTime (translationFlow ((1, 0) : ℝ × ℝ)) f c g)) :=
-    (hcont g hgS).tendsto.comp (tendsto_nhdsWithin_iff.2 ⟨hlim, .of_forall fun a ↦ .inl (hv a)⟩)
-  refine ((((translationFlow ((1, 0) : ℝ × ℝ)).continuous continuous_fst continuous_snd).tendsto
-    (_, g)).comp (hτ.prodMk_nhds hlim)).congr fun a ↦ ?_
-  obtain ⟨hwc, s, hs⟩ := hw a
-  have hsτ := (Flow.eq_levelCrossingTime_iff (hanti _ (.inl (hv a))) (hex _ (.inl (hv a)))).2
-    (show f (translationFlow ((1, 0) : ℝ × ℝ) s (v a)) = c from hs ▸ hwc)
-  simp only [Function.comp_apply, ← hsτ, hs]
+        hωe hH hHper hJ hJper hJt hJ₀ u 0)) hanti hex (.inr hg) (.of_forall fun a ↦ .inl (hv a))
+    hlim hw
 
 end Slice
 
@@ -1058,30 +900,18 @@ theorem compactSpace_floerModuliSpace
       (x₀ := x₀) le_rfl).coe_sort
     infer_instance
   have := metrizableSpace_floerModuliSpace hω hωe hH hHper hJ hJper hJt hJ₀ (x₀ := x₀) (x₁ := x₁)
-  let := metrizableSpaceMetric (FloerModuliSpace ω H J x₀ x₁)
-  refine compactSpace_iff_seqCompactSpace.2 ⟨fun q _ ↦ ?_⟩
-  choose u hu using fun k ↦ Quotient.exists_rep (q k)
+  refine Flow.compactSpace_quotient_orbitRelOn isInvariant_translationFlow_floerTrajectorySpace
+    fun u ↦ ?_
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy0, hyl, hanti, hg, hconv, -⟩ :=
     exists_subseq_forall_tendsto_translationFlow hω hωe hH hHper hJ hJper hJt hJ₀ hnd hne
       fun k ↦ (u k).property
   -- A second level would start at an orbit of intermediate action.
-  obtain rfl : ℓ = 0 := by
-    by_contra hℓ
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hℓ
-    refine hgap (y (Fin.succ 0)) ((hg 0).right_mem_periodicSolutions hω hH hHper hJ hJper hJt)
-      ((hg 0).exists_isCap_right hω hH hHper hJ hJper hJt) ⟨?_, ?_⟩
-    · rw [← hyl]
-      exact hanti (by simp [Fin.lt_def])
-    · rw [← hy0]
-      exact hanti (by simp)
-  have hg₀ : g 0 ∈ floerTrajectorySpace ω H J x₀ x₁ := by simpa [← hy0, ← hyl] using hg 0
-  refine ⟨Quotient.mk _ ⟨g 0, hg₀⟩, mem_univ _, φ, hφ, ?_⟩
-  -- Translating a representative does not change its class.
-  have hq (n : ℕ) : q (φ n) = Quotient.mk _ ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
-      isInvariant_translationFlow_floerTrajectorySpace (τ 0 n) (u (φ n))) := by
-    rw [← hu, Flow.quotient_mk_restrict_apply]
-  simp only [Function.comp_def, hq]
-  exact (continuous_quotient_mk'.tendsto _).comp (tendsto_subtype_rng.2 (hconv 0))
+  obtain rfl : ℓ = 0 := hanti.eq_zero_of_apply_one_notMem_Ioo (by
+    rw [← Fin.succ_zero_eq_one']
+    simpa only [hy0, hyl] using
+      hgap (y (Fin.succ 0)) ((hg 0).right_mem_periodicSolutions hω hH hHper hJ hJper hJt)
+        ((hg 0).exists_isCap_right hω hH hHper hJ hJper hJt))
+  exact ⟨φ, hφ, τ 0, ⟨g 0, by simpa [← hy0, ← hyl] using hg 0⟩, hconv 0⟩
 
 /-- Under the hypotheses of `compactSpace_floerModuliSpace`, the Floer trajectories from `x₀` to
 `x₁` whose loop at `s = 0` has a given action `c` strictly between those of `x₁` and `x₀` form a
