@@ -61,6 +61,8 @@ notions of completeness agree, as they do for `I = (f)` and `S` the powers of `f
   unit `M ⟶ Λ_I M`.
 * `TauCeti.isIso_derivedCompletionUnit_app_iff`: the unit is an isomorphism exactly on derived
   `I`-complete objects.
+* `TauCeti.isZero_derivedCompletion_obj_iff`: `Λ_I M` vanishes exactly when `M` has no nonzero map
+  to a derived `I`-complete object.
 * `TauCeti.derivedCompletionUnit_app_derivedCompletion_obj`: idempotence, `Λ_I Λ_I M ≅ Λ_I M`
   through either unit, and the two units agree.
 * `TauCeti.exists_derivedCompletion_iso_adicCompletion_of_iso`: if the derived completion of a
@@ -155,6 +157,12 @@ objects. -/
 theorem isIso_derivedCompletionUnit_app_iff (M : DerivedCategory (ModuleCat.{u} A)) :
     IsIso ((derivedCompletionUnit I hI).app M) ↔ derivedComplete I M :=
   ObjectProperty.isIso_unit_app_iff (derivedCompletionAdjunction I hI) M
+
+/-- The derived completion of `M` along `I` vanishes if and only if `M` has no nonzero map to a
+derived `I`-complete object. -/
+theorem isZero_derivedCompletion_obj_iff (M : DerivedCategory (ModuleCat.{u} A)) :
+    IsZero ((derivedCompletion I hI).obj M) ↔ (derivedComplete I).leftOrthogonal M :=
+  ObjectProperty.isZero_ι_obj_leftAdjoint_obj_iff (derivedCompletionAdjunction I hI)
 
 /-- **Idempotence of derived completion.** On `Λ_I M`, the unit of `Λ_I` agrees with `Λ_I` applied
 to the unit of `M`; both are isomorphisms `Λ_I M ≅ Λ_I Λ_I M`

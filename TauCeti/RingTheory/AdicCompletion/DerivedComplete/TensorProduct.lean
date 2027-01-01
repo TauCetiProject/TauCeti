@@ -30,8 +30,10 @@ the factors first does not change the completed tensor product:
 `L_S(M ⊗^L N) ≅ L_S(L_S M ⊗^L L_S N)`, naturally in `M` and `N`
 (`TauCeti.completedDerivedTensorAtCompletionIso`). The reason is that `RHom_A(L, N)` is derived
 `S`-complete whenever `N` is (`TauCeti.derivedCompleteAt.derivedHom`), because `S` acts invertibly
-on `S⁻¹A ⊗^L L`. By the tensor–Hom adjunction, tensoring with `L` then preserves the maps that
-induce bijections into all derived `S`-complete objects, such as `M ⟶ L_S M`
+on `S⁻¹A ⊗^L L`. The same holds for completeness along an ideal
+(`TauCeti.derivedComplete.derivedHom`). By the tensor–Hom adjunction, tensoring with `L` then
+preserves the maps that induce bijections into all derived `S`-complete objects, such as
+`M ⟶ L_S M`
 (`TauCeti.isLocal_derivedTensor_map_app`, `TauCeti.isLocal_derivedTensor_obj_map`).
 
 On derived `S`-complete objects, the completed tensor product has the completion of `A` as a unit on
@@ -145,6 +147,18 @@ theorem derivedCompleteAt.derivedHom (L : DerivedCategory (ModuleCat.{u} A))
   derivedCompleteAt_le_inverseImage_of_adj
     (derivedTensorHomAdj (derivedTensor (ModuleCat.{u} A)) (derivedTensorCounit _) L)
     (fun _ hX _ hN φ ↦ hN.derivedTensor_obj_Q_obj_hom_eq_zero hX L φ) N hN
+
+/-- **Derived Hom into a complete object is complete.** If `N` is derived `I`-complete, then so is
+`RHom_A(L, N)` for every `L`. The ideal need not be finitely generated. -/
+theorem derivedComplete.derivedHom {I : Ideal A} (L : DerivedCategory (ModuleCat.{u} A))
+    {N : DerivedCategory (ModuleCat.{u} A)} (hN : derivedComplete I N) :
+    derivedComplete I (((TauCeti.derivedHom A (ModuleCat.{u} A)).obj (op L)).obj N) := by
+  refine derivedComplete_iff_le.2 fun f hf ↦ ?_
+  have h : derivedCompleteAt (.powers f) N := by
+    rw [derivedCompleteAt_powers]
+    exact derivedComplete_antitone ((Ideal.span_singleton_le_iff_mem I).2 hf) _ hN
+  have h' := h.derivedHom L
+  rwa [derivedCompleteAt_powers, derivedComplete_iff_le, Ideal.span_singleton_le_iff_mem] at h'
 
 variable {M M' : DerivedCategory (ModuleCat.{u} A)} {f : M ⟶ M'}
 
