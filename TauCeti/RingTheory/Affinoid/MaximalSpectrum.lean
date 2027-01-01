@@ -22,9 +22,11 @@ field is finite over the ground field. Consequently, an algebra map into an affi
 contracts maximal ideals to maximal ideals, even when its source is not affinoid. This gives the
 contravariant map on maximal spectra used for classical points of affinoid spaces, which is
 surjective for integral injective maps; so residue fields of an integral subalgebra of an affinoid
-algebra are finite over the ground field as well. Every affinoid
-algebra is moreover a Jacobson ring, so its maximal ideals, the classical points, determine every
-radical ideal: each prime ideal is the intersection of the maximal ideals containing it. In
+algebra are finite over the ground field as well. A maximal ideal `x` of the source has empty
+fibre exactly when it generates the unit ideal of the target
+(`TauCeti.IsAffinoidAlgebra.map_asIdeal_eq_top_iff`). Every affinoid algebra is moreover a
+Jacobson ring, so its maximal ideals, the classical points, determine every radical ideal: each
+prime ideal is the intersection of the maximal ideals containing it. In
 particular, `Sp A` is Zariski connected if and only if `A` is nontrivial and has only trivial
 idempotents (`TauCeti.IsAffinoidAlgebra.connectedSpace_maximalSpectrum_iff_idempotent`).
 
@@ -107,6 +109,29 @@ theorem maximalSpectrumComap_injective (hB : IsAffinoidAlgebra K B) (f : A →�
   apply MaximalSpectrum.ext
   exact Ideal.comap_injective_of_surjective (f : A →+* B) hf
     (congrArg MaximalSpectrum.asIdeal hxy)
+
+/-- A maximal ideal `y` of an affinoid algebra `B` lies over a maximal ideal `x` of `A` under an
+algebra map `f : A → B` if and only if `y` contains the extended ideal `x B`. -/
+theorem maximalSpectrumComap_eq_iff (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
+    {x : MaximalSpectrum A} {y : MaximalSpectrum B} :
+    hB.maximalSpectrumComap f y = x ↔ x.asIdeal.map (f : A →+* B) ≤ y.asIdeal := by
+  rw [Ideal.map_le_iff_le_comap]
+  refine ⟨fun h ↦ ?_, fun h ↦ MaximalSpectrum.ext ?_⟩
+  · rw [← h, maximalSpectrumComap_asIdeal]
+  · rw [maximalSpectrumComap_asIdeal]
+    exact (x.isMaximal.eq_of_le (Ideal.comap_ne_top _ y.isMaximal.ne_top) h).symm
+
+/-- **Empty fibres of maps of maximal spectra.** For an algebra map `f : A → B` into an affinoid
+algebra and a maximal ideal `x` of `A`, the extended ideal `x B` is the unit ideal if and only if
+no maximal ideal of `B` lies over `x`. -/
+theorem map_asIdeal_eq_top_iff (hB : IsAffinoidAlgebra K B) (f : A →ₐ[K] B)
+    (x : MaximalSpectrum A) :
+    x.asIdeal.map (f : A →+* B) = ⊤ ↔ x ∉ Set.range (hB.maximalSpectrumComap f) := by
+  refine ⟨fun h ⟨y, hy⟩ ↦ y.isMaximal.ne_top (top_le_iff.mp ?_), fun h ↦ by_contra fun hne ↦ ?_⟩
+  · exact h ▸ (hB.maximalSpectrumComap_eq_iff f).mp hy
+  · -- A maximal ideal containing `x B` lies over `x`.
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+    exact h ⟨⟨m, hm⟩, (hB.maximalSpectrumComap_eq_iff f).mpr hle⟩
 
 /-- An integral injective algebra map into an affinoid algebra induces a surjective map on maximal
 spectra. -/
