@@ -16,6 +16,12 @@ of the monomials under the slash operator are the coefficients of
 `j ∏ i, (1 - w i * X i)⁻¹`. Here the `X i` are formal variables indexing the input
 columns. The coefficients lie in the Tate algebra in the output variables, so each
 column can be read off without evaluating the functions at points.
+
+## References
+
+* D. Jacobs, *Slopes of Compact Hecke Operators*, PhD thesis, Imperial College London (2003),
+  §2.1, Proposition 2.6, p. 29, gives the one-variable generating function for the slash
+  matrix. His `y` indexes the input columns and his `x` indexes the output rows.
 -/
 
 public section
