@@ -180,7 +180,8 @@ theorem exists_foldl_rowInsert_appendToRow {b : α} {s : ℕ} {xs : List α}
     obtain ⟨hx, hb⟩ := forall_mem_cons.mp hb
     have hle := le_length_rowInsert x hs
     simp only [foldl_cons]
-    rw [rowInsert_appendToRow hx h]
+    rw [rowInsert_appendToRow hx (fun _ _ z hz => h z (mem_flatten_of_mem_getD hz))
+      fun z hz => (h z (mem_flatten_of_mem_getD hz)).le]
     by_cases hi : rowInsertIndex x rows = s
     · rw [ite_eq_left hi] at hle ⊢
       obtain ⟨hlen, heq⟩ :=

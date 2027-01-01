@@ -769,7 +769,8 @@ theorem rowInsertIndex_of_forall_le {k : α} {rows : List (List α)}
 
 /-- Insertion past a larger letter, computing both the new tableau and its new cell. -/
 private theorem rowInsert_appendToRow_and_rowInsertIndex_appendToRow {x k : α} {s : ℕ}
-    {rows : List (List α)} (hx : x < k) (h : ∀ z ∈ rows.flatten, z < k) (hs : s ≤ rows.length) :
+    {rows : List (List α)} (hx : x < k) (h : ∀ i < s, ∀ z ∈ rows.getD i [], z < k)
+    (hk : ∀ z ∈ rows.getD (s + 1) [], z ≤ k) (hs : s ≤ rows.length) :
     rowInsert x (appendToRow k s rows) =
         appendToRow k (if rowInsertIndex x rows = s then s + 1 else s) (rowInsert x rows) ∧
       rowInsertIndex x (appendToRow k s rows) =
@@ -781,7 +782,6 @@ private theorem rowInsert_appendToRow_and_rowInsertIndex_appendToRow {x k : α} 
     rw [appendToRow_nil, rowInsert_cons_of_eq_some [] hb, rowInsertIndex_cons_of_eq_some [] hb]
     simp [rowBump_cons_of_lt _ hx]
   | cons row rows ih =>
-    have hrows : ∀ z ∈ rows.flatten, z < k := fun z hz => h z (by simp_all)
     cases s with
     | zero =>
       cases hb : (rowBump x row).2 with
@@ -790,12 +790,13 @@ private theorem rowInsert_appendToRow_and_rowInsertIndex_appendToRow {x k : α} 
         have hbk : (rowBump x (row ++ [k])).2 = some k := by
           rw [rowBump_append x row [k] hle]
           simp [hx]
-        have hk : ∀ z ∈ rows.headD [], z ≤ k := fun z hz =>
-          (hrows z (by cases rows <;> simp_all)).le
+        have hle' : ∀ z ∈ rows.headD [], z ≤ k := by
+          rw [headD_eq_getD]
+          simpa using hk
         simp [rowInsert_cons_of_eq_some rows hbk, rowInsertIndex_cons_of_eq_some rows hbk,
           rowInsert_cons_of_eq_none rows hb, rowInsertIndex_cons_of_eq_none rows hb,
-          rowInsert_of_forall_le hk, rowInsertIndex_of_forall_le hk, rowBump_append x row [k] hle,
-          rowBump_of_forall_le x row hle, hx]
+          rowInsert_of_forall_le hle', rowInsertIndex_of_forall_le hle',
+          rowBump_append x row [k] hle, rowBump_of_forall_le x row hle, hx]
       | some y =>
         have hb' : (rowBump x (row ++ [k])).2 = some y := by
           rw [rowBump_append_of_snd_eq_some hb]
@@ -807,27 +808,29 @@ private theorem rowInsert_appendToRow_and_rowInsertIndex_appendToRow {x k : α} 
       | none =>
         simp [rowInsert_cons_of_eq_none _ hb, rowInsertIndex_cons_of_eq_none _ hb]
       | some y =>
-        have hy : y < k := h y (mem_flatten_of_mem mem_cons_self (mem_of_rowBump_snd_eq_some hb))
-        obtain ⟨ih₁, ih₂⟩ := ih hy hrows (by simpa using hs)
+        have hy : y < k := h 0 s.succ_pos y (mem_of_rowBump_snd_eq_some hb)
+        obtain ⟨ih₁, ih₂⟩ := ih hy (fun i hi => h (i + 1) (Nat.succ_lt_succ hi)) hk
+          (by simpa using hs)
         simp only [appendToRow_succ_cons, rowInsert_cons_of_eq_some _ hb,
           rowInsertIndex_cons_of_eq_some _ hb, ih₁, ih₂]
         constructor <;> split_ifs <;> simp_all
 
-/-- **Insertion past a larger letter.** Let `k` be strictly larger than `x` and than every entry
-of `rows`, and append `k` to row `s`. Inserting `x` then gives the insertion of `x` into `rows`
-with `k` appended to row `s`, unless the insertion of `x` into `rows` ends in row `s`: in that
-case `x`'s bumping path displaces `k`, which moves to the end of row `s + 1`. A row `s` past the
-last row is read as the row just below it. -/
+/-- **Insertion past a larger letter.** Let `k` be strictly larger than `x` and than every entry of
+the rows above row `s`, and at least every entry of row `s + 1`. Append `k` to row `s`. Inserting
+`x` then gives the insertion of `x` into `rows` with `k` appended to row `s`, unless the insertion
+of `x` into `rows` ends in row `s`: in that case `x`'s bumping path displaces `k`, which moves to
+the end of row `s + 1`. A row `s` past the last row is read as the row just below it. -/
 theorem rowInsert_appendToRow {x k : α} {s : ℕ} {rows : List (List α)} (hx : x < k)
-    (h : ∀ z ∈ rows.flatten, z < k) :
+    (h : ∀ i < s, ∀ z ∈ rows.getD i [], z < k) (hk : ∀ z ∈ rows.getD (s + 1) [], z ≤ k) :
     rowInsert x (appendToRow k s rows) =
       appendToRow k (if rowInsertIndex x rows = s then s + 1 else s) (rowInsert x rows) := by
   by_cases hs : s ≤ rows.length
-  · exact (rowInsert_appendToRow_and_rowInsertIndex_appendToRow hx h hs).1
+  · exact (rowInsert_appendToRow_and_rowInsertIndex_appendToRow hx h hk hs).1
   -- Past the last row, appending to row `s` starts a new row, exactly as for `s = rows.length`.
   have hle := rowInsertIndex_le_length x rows
   have hlen := length_rowInsert x rows
-  have h1 := (rowInsert_appendToRow_and_rowInsertIndex_appendToRow hx h (le_refl rows.length)).1
+  have h1 := (rowInsert_appendToRow_and_rowInsertIndex_appendToRow hx
+    (fun i hi => h i (by omega)) (by simp) (le_refl rows.length)).1
   have hL : appendToRow k s rows = appendToRow k rows.length rows := by
     rw [appendToRow_of_length_le k (by omega : rows.length ≤ s), appendToRow_of_length_le k le_rfl]
   have hne : rowInsertIndex x rows ≠ s := by omega
@@ -851,10 +854,11 @@ theorem rowInsert_appendToRow_of_rowInsertIndex_lt {x : α} (k : α) {s : ℕ} {
 `TauCeti.rowInsert_appendToRow`, the new cell is in the same row as for the insertion of `x` into
 `rows`, unless that row is `s`, in which case it is the cell of `k` at the end of row `s + 1`. -/
 theorem rowInsertIndex_appendToRow {x k : α} {s : ℕ} {rows : List (List α)} (hx : x < k)
-    (h : ∀ z ∈ rows.flatten, z < k) (hs : s ≤ rows.length) :
+    (h : ∀ i < s, ∀ z ∈ rows.getD i [], z < k) (hk : ∀ z ∈ rows.getD (s + 1) [], z ≤ k)
+    (hs : s ≤ rows.length) :
     rowInsertIndex x (appendToRow k s rows) =
       if rowInsertIndex x rows = s then s + 1 else rowInsertIndex x rows :=
-  (rowInsert_appendToRow_and_rowInsertIndex_appendToRow hx h hs).2
+  (rowInsert_appendToRow_and_rowInsertIndex_appendToRow hx h hk hs).2
 
 /-! ### Insertion preserves tableaux -/
 

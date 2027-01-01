@@ -11,7 +11,8 @@ public import Mathlib.Algebra.Group.Idempotent
 /-!
 # Basic identities for finite products and sums in monoids and groups
 
-This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with four identities:
+This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with identities over
+arbitrary finsets:
 
 * `Finset.mul_prod_congr` (`Finset.add_sum_congr`): if `a * f i = a * g i` for every `i ∈ s`, then
   `a * ∏ i ∈ s, f i = a * ∏ i ∈ s, g i`.
@@ -23,6 +24,10 @@ This file complements `Mathlib.Algebra.BigOperators.Group.Finset.Basic` with fou
   `(∏ i ∈ t, b i) / (∏ i ∈ t, a i) = ∏ i ∈ s, (b i / a i)`.
 * `Finset.prod_pair_of_isIdempotentElem`: if `f a` is idempotent, then
   `∏ i ∈ {a, b}, f i = f a * f b`, also when `a = b`.
+* `Finset.sum_count_eq_countP_mem`: the multiplicities in a list of the elements of a finset `s` add
+  up to the number of entries of the list lying in `s`. In Mathlib's
+  `Finset.sum_filter_count_eq_countP` the sum is over the entries of the list which satisfy a
+  predicate.
 -/
 
 public section
@@ -74,5 +79,13 @@ theorem prod_pair_of_isIdempotentElem {ι M : Type*} [CommMonoid M] [DecidableEq
   obtain rfl | hab := eq_or_ne a b
   · rw [pair_eq_singleton, prod_singleton, ha.eq]
   · exact prod_pair hab
+
+/-- The multiplicities in a list `l` of the elements of a finset `s` add up to the number of
+entries of `l` lying in `s`. -/
+theorem sum_count_eq_countP_mem {ι : Type*} [DecidableEq ι] (s : Finset ι) (l : List ι) :
+    ∑ x ∈ s, l.count x = l.countP (· ∈ s) := by
+  rw [← sum_filter_count_eq_countP]
+  refine (sum_subset (fun x hx ↦ (mem_filter.mp hx).2) fun x hx hxl ↦ ?_).symm
+  exact List.count_eq_zero.mpr fun h ↦ hxl (mem_filter.mpr ⟨List.mem_toFinset.mpr h, hx⟩)
 
 end Finset

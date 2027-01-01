@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.Schensted.Basic
 public import TauCeti.Data.List.Transpose
 public import Mathlib.Combinatorics.Young.YoungDiagram
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Combinatorics.Young.FillingRows
 import TauCeti.Data.List.GetD
 
 /-!
@@ -16,9 +17,10 @@ import TauCeti.Data.List.GetD
 
 A list of rows satisfying `List.IsTableauRows` has weakly decreasing positive row lengths, so it
 determines a Young diagram `List.tableauShape`. Its row lengths are the lengths of the rows
-(`List.rowLens_tableauShape`), its column lengths are those of the rows of the transpose
-(`List.colLen_tableauShape`, `List.rowLens_transpose_tableauShape`), and its number of cells is the
-number of entries (`List.card_tableauShape`).
+(`List.rowLens_tableauShape`, `List.rowLen_tableauShape`), its column lengths are those of the rows
+of the transpose (`List.colLen_tableauShape`, `List.rowLens_transpose_tableauShape`), the first one
+being the number of rows (`List.colLen_zero_tableauShape`), and its number of cells is the number of
+entries (`List.card_tableauShape`).
 -/
 
 public section
@@ -39,6 +41,21 @@ theorem rowLens_tableauShape {α : Type*} [Preorder α]
   intro k hk
   obtain ⟨row, hrow, rfl⟩ := mem_map.mp hk
   exact List.length_pos_iff.mpr fun hnil => hrows.nil_notMem (hnil ▸ hrow)
+
+/-- Row `i` of the shape inferred from tableau rows is as long as the `i`-th of those rows, rows
+beyond the last one being read as empty. -/
+@[simp]
+theorem rowLen_tableauShape {α : Type*} [Preorder α]
+    (rows : List (List α)) (hrows : rows.IsTableauRows) (i : ℕ) :
+    (tableauShape rows hrows).rowLen i = (rows.getD i []).length :=
+  (YoungDiagram.length_getD_of_map_length_eq_rowLens (rowLens_tableauShape rows hrows).symm i).symm
+
+/-- The first column of the shape inferred from tableau rows has as many cells as there are
+rows. -/
+theorem colLen_zero_tableauShape {α : Type*} [Preorder α]
+    (rows : List (List α)) (hrows : rows.IsTableauRows) :
+    (tableauShape rows hrows).colLen 0 = rows.length := by
+  rw [← YoungDiagram.length_rowLens, rowLens_tableauShape, length_map]
 
 /-- The number of cells in the shape inferred from tableau rows is the length of their
 flattening. -/
