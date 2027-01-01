@@ -35,14 +35,17 @@ coordinate derivatives `∂ᵢ`, a symmetric tensor `x` splits as `∑ᵢ bᵢ �
 ## Main results
 
 * `SymmetricPower.comulLeft_tprod`: the formula on pure symmetric tensors.
-* `SymmetricPower.comulLeft_consMul`: the Leibniz rule.
-* `SymmetricPower.comulLeft_tprod_const`, `SymmetricPower.exists_comulLeft_consMul_tprod_const`: the
-  splittings of `xⁿ⁺¹` and of `y xⁿ`.
+* `SymmetricPower.comulLeft_consMul`, `SymmetricPower.comulLeft_consMul_zero`: the Leibniz rule, in
+  positive degree and in degree zero.
+* `SymmetricPower.comulLeft_tprod_const`: the splitting of `xⁿ⁺¹`.
 * `SymmetricPower.comulLeft_mapₛₗ`, `SymmetricPower.comulLeft_map`: naturality.
 * `SymmetricPower.comulLeft_eq_sum`: the splitting in a finite basis.
 * `SymmetricPower.toSymmetricAlgebra_pderiv`: the derivative is `SymmetricAlgebra.pderiv`.
-* `SymmetricPower.pderiv_consMul`, `SymmetricPower.pderiv_map`, `SymmetricPower.pderiv_comm`: the
-  Leibniz rule, the chain rule and the commutation of derivatives.
+* `SymmetricPower.pderiv_consMul`, `SymmetricPower.pderiv_consMul_zero`: the Leibniz rule for
+  derivatives, in positive degree and in degree zero.
+* `SymmetricPower.pderiv_tprod_const`: the derivative of `xⁿ⁺¹`.
+* `SymmetricPower.pderiv_map`, `SymmetricPower.pderiv_comm`: the chain rule and the commutation of
+  derivatives.
 -/
 
 public section
@@ -86,27 +89,22 @@ theorem comulLeft_consMul (m : M) (x : Sym[R]^(n + 1)M) :
   refine SymmetricPower.ext fun v ↦ ?_
   simp [Fin.sum_univ_succ (n := n + 1), Fin.removeNth_succ_cons]
 
+/-- **The Leibniz rule in degree zero**: for `x` of degree zero, the only factor to split off `m x`
+is `m`. -/
+@[simp]
+theorem comulLeft_consMul_zero (m : M) (x : Sym[R]^0M) :
+    comulLeft R M 0 (consMul R M 0 m x) = m ⊗ₜ[R] x := by
+  suffices h : comulLeft R M 0 ∘ₗ consMul R M 0 m = TensorProduct.mk R M _ m from
+    LinearMap.congr_fun h x
+  refine SymmetricPower.ext fun v ↦ ?_
+  simp [Subsingleton.elim _ v]
+
 /-- Splitting a factor off an `(n + 1)`-st power. This closed form is preferred to the sum of
 `SymmetricPower.comulLeft_tprod`. -/
 @[simp high]
 theorem comulLeft_tprod_const (u : M) :
     comulLeft R M n (⨂ₛ[R] _, u) = (n + 1) • (u ⊗ₜ[R] (⨂ₛ[R] _, u)) := by
   simp [comulLeft_tprod, Fin.removeNth]
-
-/-- Splitting a factor off `y xⁿ` splits off `y`, or splits off `x`. -/
-theorem exists_comulLeft_consMul_tprod_const (x y : M) (n : ℕ) :
-    ∃ t : Sym[R]^n M, comulLeft R M n (consMul R M n y (⨂ₛ[R] _, x)) =
-      y ⊗ₜ[R] (⨂ₛ[R] _, x) + x ⊗ₜ[R] t := by
-  cases n with
-  | zero =>
-    refine ⟨0, ?_⟩
-    rw [consMul_tprod, comulLeft_tprod, Fin.sum_univ_one, Fin.cons_zero, TensorProduct.tmul_zero,
-      add_zero]
-    congr 2
-  | succ n =>
-    refine ⟨(n + 1) • consMul R M n y (⨂ₛ[R] _, x), ?_⟩
-    rw [comulLeft_consMul, comulLeft_tprod_const, map_nsmul, LinearMap.lTensor_tmul,
-      TensorProduct.tmul_smul]
 
 /-- **Naturality of splitting** for semilinear maps. -/
 @[simp]
@@ -144,12 +142,25 @@ theorem pderiv_tprod (φ : Module.Dual R M) (v : Fin (n + 1) → M) :
     pderiv n φ (⨂ₛ[R] i, v i) = ∑ i, φ (v i) • ⨂ₛ[R] j, i.removeNth v j := by
   simp [pderiv_apply]
 
+/-- The derivative of an `(n + 1)`-st power along a linear form. This closed form is preferred to
+the sum of `SymmetricPower.pderiv_tprod`. -/
+@[simp high]
+theorem pderiv_tprod_const (φ : Module.Dual R M) (u : M) :
+    pderiv n φ (⨂ₛ[R] _, u) = (n + 1) • φ u • (⨂ₛ[R] _, u) := by
+  simp [pderiv_apply]
+
 /-- **The Leibniz rule** for the derivative along `φ`. -/
 @[simp]
 theorem pderiv_consMul (φ : Module.Dual R M) (m : M) (x : Sym[R]^(n + 1)M) :
     pderiv (n + 1) φ (consMul R M (n + 1) m x) =
       φ m • x + consMul R M n m (pderiv n φ x) := by
   simp [pderiv_apply, ← LinearMap.lTensor_rTensor_comm]
+
+/-- **The Leibniz rule in degree zero** for the derivative along `φ`. -/
+@[simp]
+theorem pderiv_consMul_zero (φ : Module.Dual R M) (m : M) (x : Sym[R]^0M) :
+    pderiv 0 φ (consMul R M 0 m x) = φ m • x := by
+  simp [pderiv_apply]
 
 /-- In the symmetric algebra, the derivative along `φ` is `SymmetricAlgebra.pderiv φ`. -/
 @[simp]

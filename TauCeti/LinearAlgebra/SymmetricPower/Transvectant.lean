@@ -63,8 +63,9 @@ coefficients through this map, applied to a coefficient and its index, a binary 
   `2 d (d + 1)` must be a unit in the source ring.
 * `SymmetricPower.secondTransvectant_map_self`, `SymmetricPower.normalizedTransvectant_map_self`:
   the twist by `(det f)²` on a free module of rank two.
-* `SymmetricPower.secondTransvectant_highestWeight`,
-  `SymmetricPower.normalizedTransvectant_highestWeight`: the values on the highest-weight vector.
+* `SymmetricPower.secondTransvectant_highestWeightVector`,
+  `SymmetricPower.normalizedTransvectant_highestWeightVector`: the values on the highest-weight
+  vector.
 * `Nat.isUnit_two_mul_add_two_mul_add_three_of_lt`: the condition in prime characteristic `p`.
 
 ## References
@@ -293,13 +294,29 @@ theorem secondTransvectant_tmul_eq_of_basis (b : Module.Basis (Fin 2) R M) (f : 
 
 /-! ### The highest-weight vector -/
 
+/-- Splitting a factor off `y xᵏ⁺¹`. -/
+private theorem comulLeft_consMul_tprod_const (x y : M) (k : ℕ) :
+    comulLeft R M (k + 1) (consMul R M (k + 1) y (⨂ₛ[R] _, x)) =
+      x ⊗ₜ[R] ((k + 1) • consMul R M k y (⨂ₛ[R] _, x)) + y ⊗ₜ[R] (⨂ₛ[R] _, x) := by
+  rw [add_comm (x ⊗ₜ[R] _), comulLeft_consMul, comulLeft_tprod_const, map_nsmul,
+    LinearMap.lTensor_tmul, TensorProduct.tmul_smul]
+
+/-- Splitting a factor off `y xᵏ` splits off `y` or `x`. The cofactor `t` of `x` is `k y xᵏ⁻¹`; its
+value is not needed below, since `x ∧ x = 0`. -/
+private theorem exists_comulLeft_consMul_tprod_const (x y : M) (k : ℕ) :
+    ∃ t : Sym[R]^k M, comulLeft R M k (consMul R M k y (⨂ₛ[R] _, x)) =
+      x ⊗ₜ[R] t + y ⊗ₜ[R] (⨂ₛ[R] _, x) := by
+  cases k with
+  | zero => exact ⟨0, by rw [comulLeft_consMul_zero, TensorProduct.tmul_zero, zero_add]⟩
+  | succ k => exact ⟨_, comulLeft_consMul_tprod_const x y k⟩
+
 /-- The Omega process on `y xᵏ ⊗ xʲ⁺¹`. -/
 private theorem cayleyOmega_consMul_tmul_tprod_const (x y : M) (k j : ℕ) :
     cayleyOmega R M k j (consMul R M k y (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) =
       ιMulti R 2 ![x, y] ⊗ₜ (-(j + 1 : R) • (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) := by
   obtain ⟨t, ht⟩ := exists_comulLeft_consMul_tprod_const (R := R) x y k
   rw [cayleyOmega_tmul_of_comulLeft_eq (A := t) (B := ⨂ₛ[R] _, x) (C := (j + 1) • ⨂ₛ[R] _, x)
-    (D := 0) (by rw [ht, add_comm]) (by simp)]
+    (D := 0) ht (by simp)]
   congr 1
   simp only [TensorProduct.tmul_zero, TensorProduct.tmul_smul]
   module
@@ -310,7 +327,7 @@ private theorem cayleyOmega_tprod_const_tmul_consMul (x y : M) (k j : ℕ) :
       ιMulti R 2 ![x, y] ⊗ₜ ((k + 1 : R) • (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x)) := by
   obtain ⟨t, ht⟩ := exists_comulLeft_consMul_tprod_const (R := R) x y j
   rw [cayleyOmega_tmul_of_comulLeft_eq (A := (k + 1) • ⨂ₛ[R] _, x) (B := 0) (C := t)
-    (D := ⨂ₛ[R] _, x) (u := x) (w := y) (by simp) (by rw [ht, add_comm])]
+    (D := ⨂ₛ[R] _, x) (u := x) (w := y) (by simp) ht]
   congr 1
   simp only [TensorProduct.zero_tmul, ← TensorProduct.smul_tmul']
   module
@@ -336,18 +353,15 @@ private theorem cayleyOmega_consMul_tmul_consMul (x y : M) (k j : ℕ) :
         (consMul R M (k + 1) y (⨂ₛ[R] _, x) ⊗ₜ consMul R M (j + 1) y (⨂ₛ[R] _, x)) =
       ιMulti R 2 ![x, y] ⊗ₜ ((k + 1 : R) • consMul R M k y (⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, x) +
         (-(j + 1) : R) • (⨂ₛ[R] _, x) ⊗ₜ consMul R M j y (⨂ₛ[R] _, x)) := by
-  have h (i : ℕ) : comulLeft R M (i + 1) (consMul R M (i + 1) y (⨂ₛ[R] _, x)) =
-      x ⊗ₜ ((i + 1) • consMul R M i y (⨂ₛ[R] _, x)) + y ⊗ₜ (⨂ₛ[R] _, x) := by
-    rw [add_comm (x ⊗ₜ[R] _), comulLeft_consMul, comulLeft_tprod_const, map_nsmul,
-      LinearMap.lTensor_tmul, TensorProduct.tmul_smul]
-  rw [cayleyOmega_tmul_of_comulLeft_eq (h k) (h j)]
+  rw [cayleyOmega_tmul_of_comulLeft_eq (comulLeft_consMul_tprod_const x y k)
+    (comulLeft_consMul_tprod_const x y j)]
   congr 1
   simp only [TensorProduct.tmul_smul, ← TensorProduct.smul_tmul']
   module
 
 /-- **The second transvectant of the highest-weight vector**: for `d = n + 2` it sends
 `xᵈ ⊗ y² - 2 xᵈ⁻¹ y ⊗ x y + xᵈ⁻² y² ⊗ x²` to `2 d (d + 1) xᵈ⁻² ⊗ (x ∧ y)²`. -/
-theorem secondTransvectant_highestWeight (x y : M) :
+theorem secondTransvectant_highestWeightVector (x y : M) :
     secondTransvectant R M n 0 ((⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, y) -
         2 • consMul R M (n + 1) y (⨂ₛ[R] _, x) ⊗ₜ consMul R M 1 y (⨂ₛ[R] _, x) +
         consMul R M (n + 1) y (consMul R M n y (⨂ₛ[R] _, x)) ⊗ₜ (⨂ₛ[R] _, x)) =
@@ -493,14 +507,15 @@ theorem smul_normalizedTransvectant_tprod_const_tmul_tprod_const
 /-- **The highest-weight vector.** For `d = n + 2` the normalized transvectant sends
 `xᵈ ⊗ y² - 2 xᵈ⁻¹ y ⊗ x y + xᵈ⁻² y² ⊗ x²` to `xᵈ⁻² ⊗ (x ∧ y)²`. This is what the factor
 `2 d (d + 1)` normalizes. -/
-theorem normalizedTransvectant_highestWeight (hn : IsUnit (2 * (n + 2) * (n + 3) : R)) (x y : M) :
+theorem normalizedTransvectant_highestWeightVector (hn : IsUnit (2 * (n + 2) * (n + 3) : R))
+    (x y : M) :
     normalizedTransvectant R M n ((⨂ₛ[R] _, x) ⊗ₜ (⨂ₛ[R] _, y) -
         2 • consMul R M (n + 1) y (⨂ₛ[R] _, x) ⊗ₜ consMul R M 1 y (⨂ₛ[R] _, x) +
         consMul R M (n + 1) y (consMul R M n y (⨂ₛ[R] _, x)) ⊗ₜ (⨂ₛ[R] _, x)) =
       (⨂ₛ[R] (_ : Fin n), x) ⊗ₜ[R] (ιMulti R 2 ![x, y] ⊗ₜ[R] ιMulti R 2 ![x, y]) := by
   apply hn.smul_left_cancel.mp
   rw [smul_normalizedTransvectant hn]
-  refine (secondTransvectant_highestWeight x y).trans ?_
+  refine (secondTransvectant_highestWeightVector x y).trans ?_
   module
 
 end SymmetricPower
