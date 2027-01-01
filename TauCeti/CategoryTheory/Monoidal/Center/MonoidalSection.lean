@@ -36,13 +36,14 @@ because it lies over the identity functor.
 
 ## Main declarations
 
-* `TauCeti.MonoidalSection`: monoidal sections of the forgetful functor;
-* `TauCeti.MonoidalSection.toBraidedCategory`: the braiding given by a section;
-* `CategoryTheory.BraidedCategory.toMonoidalSection`: the section `ofBraided C` given by a
+* `TauCeti.CenterSection`: monoidal sections of the forgetful functor;
+* `TauCeti.CenterSection.toBraidedCategory`: the braiding given by a section;
+* `TauCeti.CenterSection.braided`: a section is a braided functor for the braiding it gives;
+* `CategoryTheory.BraidedCategory.toCenterSection`: the section `ofBraided C` given by a
   braiding;
-* `TauCeti.braidedCategoryEquivMonoidalSection`: the bijection between braidings on `C` and
+* `TauCeti.braidedCategoryEquivCenterSection`: the bijection between braidings on `C` and
   monoidal sections of `Center.forget C`;
-* `CategoryTheory.BraidedCategory.toMonoidalSection_reverseBraiding_toFunctor`: the section of the
+* `CategoryTheory.BraidedCategory.toCenterSection_reverseBraiding_toFunctor`: the section of the
   reverse braiding is `ofBraidedRev C`.
 
 ## References
@@ -58,7 +59,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory BraidedCategory Functor.LaxMonoidal
+open CategoryTheory MonoidalCategory BraidedCategory Functor.LaxMonoidal Functor.OplaxMonoidal
 
 universe v u
 
@@ -70,7 +71,7 @@ variable (C : Type u) [Category.{v} C] [MonoidalCategory C]
 functor `s : C ⥤ Center C` such that `s ⋙ forget C = 𝟭 C` as monoidal functors. Since the
 comparison maps of `forget C` are identities, this says that `s` lies over the identity functor
 and that the underlying morphisms of its unit and tensor comparison maps are identities. -/
-structure MonoidalSection where
+structure CenterSection where
   /-- The underlying functor `C ⥤ Center C` of a monoidal section. -/
   toFunctor : C ⥤ Center C
   /-- The monoidal structure of a monoidal section. -/
@@ -86,11 +87,11 @@ structure MonoidalSection where
       (Functor.congr_obj toFunctor_comp_forget Y)).trans
         (Functor.congr_obj toFunctor_comp_forget (X ⊗ Y)).symm)
 
-namespace MonoidalSection
+namespace CenterSection
 
 attribute [instance] monoidal
 
-attribute [simp] toFunctor_comp_forget
+attribute [simp] toFunctor_comp_forget ε_f μ_f
 
 variable {C}
 
@@ -110,7 +111,7 @@ private theorem eqToHom_comp_braiding {A B P Q X Y : C} (a : HalfBraiding A) (hA
 
 end Adapters
 
-variable (s : MonoidalSection C)
+variable (s : CenterSection C)
 
 /-- The functor of a monoidal section sends each object `X` to `X` with a half-braiding. -/
 @[simp]
@@ -123,6 +124,28 @@ theorem toFunctor_map_f {X Y : C} (f : X ⟶ Y) :
     (s.toFunctor.map f).f =
       eqToHom (s.toFunctor_obj_fst X) ≫ f ≫ eqToHom (s.toFunctor_obj_fst Y).symm :=
   Functor.congr_hom s.toFunctor_comp_forget f
+
+/-- The inverse unit comparison map of a monoidal section has underlying morphism the
+identity. -/
+@[simp]
+theorem η_f : (η s.toFunctor).f = eqToHom (s.toFunctor_obj_fst (𝟙_ C)) := by
+  have h := congrArg Center.Hom.f (Functor.Monoidal.ε_η s.toFunctor)
+  rw [Center.comp_f, ε_f] at h
+  rw [(eqToHom_comp_iff _ _ _).1 h, Center.id_f, Category.comp_id]
+  -- The two sides differ only in how the unit object of `Center C` is unfolded.
+  rfl
+
+/-- The inverse tensor comparison maps of a monoidal section have underlying morphisms the
+identities. -/
+@[simp]
+theorem δ_f (X Y : C) : (δ s.toFunctor X Y).f =
+    eqToHom ((s.toFunctor_obj_fst (X ⊗ Y)).trans
+      (congrArg₂ (· ⊗ ·) (s.toFunctor_obj_fst X) (s.toFunctor_obj_fst Y)).symm) := by
+  have h := congrArg Center.Hom.f (Functor.Monoidal.μ_δ s.toFunctor X Y)
+  rw [Center.comp_f, μ_f] at h
+  rw [(eqToHom_comp_iff _ _ _).1 h, Center.id_f, Category.comp_id]
+  -- The two sides differ only in how the tensor product of `Center C` is unfolded.
+  rfl
 
 /-- The functor of a monoidal section is faithful, since it lies over the identity functor. -/
 instance faithful : s.toFunctor.Faithful :=
@@ -149,7 +172,7 @@ theorem braiding_inv (X Y : C) :
 
 /-- Two monoidal sections with the same braiding are equal. -/
 @[ext]
-theorem ext {s t : MonoidalSection C}
+theorem ext {s t : CenterSection C}
     (h : ∀ X Y : C, (s.braiding X Y).hom = (t.braiding X Y).hom) : s = t := by
   have hobj (X : C) : s.toFunctor.obj X = t.toFunctor.obj X :=
     Center.obj_eq_of_ofIso_β_hom_eq (s.toFunctor_obj_fst X) (t.toFunctor_obj_fst X) (h X)
@@ -167,25 +190,37 @@ theorem ext {s t : MonoidalSection C}
     · exact (μ₁ _ _).trans (μ₂ _ _).symm
   rfl
 
+/-- A monoidal section `s` sends the braiding of `s` to the braiding of the centre, since both
+have underlying morphism the half-braiding of `s.toFunctor.obj X`. -/
+theorem μ_comp_map_braiding_hom (X Y : C) :
+    μ s.toFunctor X Y ≫ s.toFunctor.map (s.braiding X Y).hom =
+      (β_ (s.toFunctor.obj X) (s.toFunctor.obj Y)).hom ≫ μ s.toFunctor Y X := by
+  ext
+  rw [Center.comp_f, Center.comp_f, μ_f, μ_f, toFunctor_map_f, braiding_hom,
+    Center.braiding_hom_f']
+  exact eqToHom_comp_braiding _ _ (s.toFunctor_obj_fst Y) (s.toFunctor_obj_fst (X ⊗ Y))
+    (s.toFunctor_obj_fst (Y ⊗ X))
+
 /-- The braiding on `C` given by a monoidal section `s` of `Center.forget C`. It is obtained from
 `BraidedCategory.ofFaithful` applied to `s`, which is faithful since it lies over the identity
-functor: `s` sends the braiding of `s` to the braiding of the centre, since both have underlying
-morphism the half-braiding of `s.toFunctor.obj X`. -/
+functor, using `CenterSection.μ_comp_map_braiding_hom`. -/
 @[instance_reducible]
 def toBraidedCategory : BraidedCategory C :=
-  .ofFaithful s.toFunctor s.braiding fun X Y ↦ by
-    ext
-    rw [Center.comp_f, Center.comp_f, μ_f, μ_f, toFunctor_map_f, braiding_hom,
-      Center.braiding_hom_f']
-    exact eqToHom_comp_braiding _ _ (s.toFunctor_obj_fst Y) (s.toFunctor_obj_fst (X ⊗ Y))
-      (s.toFunctor_obj_fst (Y ⊗ X))
+  .ofFaithful s.toFunctor s.braiding s.μ_comp_map_braiding_hom
 
 @[simp]
 theorem toBraidedCategory_braiding (X Y : C) :
     s.toBraidedCategory.braiding X Y = s.braiding X Y :=
   (rfl)
 
-end MonoidalSection
+/-- A monoidal section `s` is a braided functor from `C`, with the braiding
+`s.toBraidedCategory`, to the centre. -/
+@[instance_reducible]
+def braided : @Functor.Braided C _ _ s.toBraidedCategory (Center C) _ _ _ s.toFunctor :=
+  @Functor.Braided.mk C _ _ s.toBraidedCategory (Center C) _ _ _ s.toFunctor s.monoidal
+    s.μ_comp_map_braiding_hom
+
+end CenterSection
 
 end TauCeti
 
@@ -197,55 +232,55 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-- The monoidal section `Center.ofBraided C` of `Center.forget C` given by a braiding on `C`: it
 sends `X` to `X` with the half-braiding `β_ X -`. -/
-def toMonoidalSection (B : BraidedCategory C) : MonoidalSection C where
+def toCenterSection (B : BraidedCategory C) : CenterSection C where
   toFunctor := @Center.ofBraided _ _ _ B
   toFunctor_comp_forget := by rfl
   ε_f := (eqToHom_refl _ _).symm
   μ_f _ _ := (eqToHom_refl _ _).symm
 
 @[simp]
-theorem toMonoidalSection_toFunctor (B : BraidedCategory C) :
-    B.toMonoidalSection.toFunctor = Center.ofBraided C :=
+theorem toCenterSection_toFunctor (B : BraidedCategory C) :
+    B.toCenterSection.toFunctor = Center.ofBraided C :=
   (rfl)
 
 @[simp]
-theorem toMonoidalSection_braiding [B : BraidedCategory C] (X Y : C) :
-    B.toMonoidalSection.braiding X Y = β_ X Y := by
+theorem toCenterSection_braiding (B : BraidedCategory C) (X Y : C) :
+    B.toCenterSection.braiding X Y = B.braiding X Y := by
   ext
-  rw [MonoidalSection.braiding_hom]
+  rw [CenterSection.braiding_hom]
   -- The section `ofBraided C` stores `β_ X -` and lies over `X` by definition.
   change eqToHom rfl ▷ Y ≫ (β_ X Y).hom ≫ Y ◁ eqToHom rfl = _
   simp
 
 /-- The monoidal section given by the reverse braiding `(β_ Y X)⁻¹` of a braided category is
 `Center.ofBraidedRev C`, which sends `X` to `X` with the half-braiding `(β_ - X)⁻¹`. -/
-theorem toMonoidalSection_reverseBraiding_toFunctor [BraidedCategory C] :
-    (reverseBraiding C).toMonoidalSection.toFunctor = Center.ofBraidedRev C :=
+theorem toCenterSection_reverseBraiding_toFunctor [BraidedCategory C] :
+    (reverseBraiding C).toCenterSection.toFunctor = Center.ofBraidedRev C :=
   (rfl)
 
 /-- The braiding given by the section of a braiding `B` is `B`. -/
 @[simp]
-theorem toBraidedCategory_toMonoidalSection (B : BraidedCategory C) :
-    B.toMonoidalSection.toBraidedCategory = B :=
+theorem toBraidedCategory_toCenterSection (B : BraidedCategory C) :
+    B.toCenterSection.toBraidedCategory = B :=
   BraidedCategory.ext fun X Y ↦ by
-    rw [MonoidalSection.toBraidedCategory_braiding, @toMonoidalSection_braiding _ _ _ B]
+    rw [CenterSection.toBraidedCategory_braiding, toCenterSection_braiding B]
 
 end CategoryTheory.BraidedCategory
 
 namespace TauCeti
 
-namespace MonoidalSection
+namespace CenterSection
 
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (s : MonoidalSection C)
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (s : CenterSection C)
 
 /-- The section of the braiding given by a section `s` is `s`. -/
 @[simp]
-theorem toMonoidalSection_toBraidedCategory :
-    s.toBraidedCategory.toMonoidalSection = s :=
+theorem toCenterSection_toBraidedCategory :
+    s.toBraidedCategory.toCenterSection = s :=
   ext fun X Y ↦ by
-    rw [@toMonoidalSection_braiding _ _ _ s.toBraidedCategory, toBraidedCategory_braiding]
+    rw [toCenterSection_braiding s.toBraidedCategory, toBraidedCategory_braiding]
 
-end MonoidalSection
+end CenterSection
 
 variable (C : Type u) [Category.{v} C] [MonoidalCategory C]
 
@@ -254,20 +289,20 @@ variable (C : Type u) [Category.{v} C] [MonoidalCategory C]
 as monoidal functors. A braiding `β` gives the section `Center.ofBraided C`, `X ↦ (X, β_ X -)`, and
 a section `s` gives the braiding whose component at `(X, Y)` is the half-braiding of `s.obj X`
 at `Y`. -/
-def braidedCategoryEquivMonoidalSection : BraidedCategory C ≃ MonoidalSection C where
-  toFun := BraidedCategory.toMonoidalSection
+def braidedCategoryEquivCenterSection : BraidedCategory C ≃ CenterSection C where
+  toFun := BraidedCategory.toCenterSection
   invFun s := s.toBraidedCategory
-  left_inv := BraidedCategory.toBraidedCategory_toMonoidalSection
-  right_inv := MonoidalSection.toMonoidalSection_toBraidedCategory
+  left_inv := BraidedCategory.toBraidedCategory_toCenterSection
+  right_inv := CenterSection.toCenterSection_toBraidedCategory
 
 @[simp]
-theorem braidedCategoryEquivMonoidalSection_apply (B : BraidedCategory C) :
-    braidedCategoryEquivMonoidalSection C B = B.toMonoidalSection :=
+theorem braidedCategoryEquivCenterSection_apply (B : BraidedCategory C) :
+    braidedCategoryEquivCenterSection C B = B.toCenterSection :=
   (rfl)
 
 @[simp]
-theorem braidedCategoryEquivMonoidalSection_symm_apply (s : MonoidalSection C) :
-    (braidedCategoryEquivMonoidalSection C).symm s = s.toBraidedCategory :=
+theorem braidedCategoryEquivCenterSection_symm_apply (s : CenterSection C) :
+    (braidedCategoryEquivCenterSection C).symm s = s.toBraidedCategory :=
   (rfl)
 
 end TauCeti
