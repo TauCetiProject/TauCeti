@@ -139,8 +139,8 @@ variable [Finite ι] {X X' : Type*} [AddCommMonoid X] [Module R X] [AddCommMonoi
 
 include hs in
 /-- Let the right transversal `s i` be finite. An element of `X ⊗ C`, that is, a function on `L`
-with values in `X`, lies in the image of `X' ⊗ f.cosetSubmodule s S`, for a linear map `p : X' → X`, if and only if its restrictions to all
-`N * s i` lie in the image of `X' ⊗ S`. -/
+with values in `X`, lies in the image of `X' ⊗ f.cosetSubmodule s S`, for a linear map
+`p : X' → X`, if and only if its restrictions to all `N * s i` lie in the image of `X' ⊗ S`. -/
 theorem mem_range_map_subtype_cosetSubmodule_iff_forall_lTensor (p : X' →ₗ[R] X) {t : X ⊗[R] C} :
     t ∈ LinearMap.range (map p (f.cosetSubmodule s S).subtype) ↔
       ∀ i, (f.restrictMulRight (s i)).toLinearMap.lTensor X t ∈

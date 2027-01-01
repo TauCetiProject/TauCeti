@@ -85,11 +85,9 @@ theorem restrictMulRight_extendByZero [DecidableEq Γ] (γ : Γ) (y : D) :
     f.restrictMulRight (s γ) (h.extendByZero y) = if γ = 1 then y else 0 := by
   refine (h.isRightTransversal.restrictMulRight_algEquiv_symm _ γ).trans ?_
   rw [LinearMap.single_apply]
-  split_ifs with hγ
-  all_goals let := Classical.decEq Γ
-  · subst hγ
-    exact Pi.single_eq_same ..
-  · exact Pi.single_eq_of_ne hγ _
+  -- `extendByZero` uses the classical decidability of equality on `Γ`; `convert` identifies it with
+  -- the given one.
+  convert Pi.single_apply 1 y γ
 
 /-- The restrictions of `extendByZero y` to the translates of `N`, as linear maps in `y`. -/
 theorem restrictMulRight_comp_extendByZero [DecidableEq Γ] (γ : Γ) :

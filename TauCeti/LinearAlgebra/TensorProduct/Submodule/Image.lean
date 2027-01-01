@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Operations
-public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 
@@ -27,10 +25,6 @@ flat submodule `L` and a flat `K`-module `W` when `K` is a localization of `R`
 For an ideal `I` of `R`, the image of `M ⊗[R] I • N` in `M ⊗[R] N` is `I • (M ⊗[R] N)`
 (`LinearMap.range_lTensor_subtype_smul_top`).
 
-Algebra maps `f : A → C` and `g : B → C` into a commutative algebra give `f ⊗ g : A ⊗[R] B → C`. It
-maps the image of `S ⊗[R] T` onto the product of the images of `S` and `T`
-(`AlgHom.map_productMap_range_mapIncl`).
-
 Under `K ⊗[K] V ≃ V`, the elements `1 ⊗ x` with `x ∈ L` span `L` over the image of `R` in `K`
 (`Submodule.mem_span_bot_image_tensorProductMk_iff`).
 
@@ -40,7 +34,6 @@ Under `K ⊗[K] V ≃ V`, the elements `1 ⊗ x` with `x ∈ L` span `L` over th
 * `Submodule.tensorProductEquivOfInjective`: the isomorphism of `L ⊗[R] M` with the image.
 * `Submodule.free_map₂_tensorProductMk_of_injective`: the image is free if `L` and `M` are.
 * `LinearMap.range_lTensor_subtype_smul_top`: the image of `M ⊗[R] I • N` in `M ⊗[R] N`.
-* `AlgHom.map_productMap_range_mapIncl`: the image of `S ⊗[R] T` under `a ⊗ b ↦ f a * g b`.
 * `Submodule.mem_span_bot_image_tensorProductMk_iff`: under `K ⊗[K] V ≃ V`, the span of `1 ⊗ L`
   over the image of `R` in `K` is `L`.
 -/
@@ -133,17 +126,5 @@ theorem _root_.LinearMap.range_lTensor_subtype_smul_top {R : Type*} (M N : Type*
   rw [h, LinearMap.lTensor_comp, LinearMap.range_comp, LinearMap.range_lTensor_inclusion_smul,
     map_smul'', map_top, LinearMap.range_eq_top.2 (LinearMap.lTensor_surjective M
       topEquiv.surjective)]
-
-/-- The algebra map `a ⊗ b ↦ f a * g b` maps the image of `S ⊗ T` onto the product of the images of
-`S` and `T`. -/
-theorem _root_.AlgHom.map_productMap_range_mapIncl {R A B C : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [Semiring B] [Algebra R B] [CommSemiring C] [Algebra R C] (f : A →ₐ[R] C)
-    (g : B →ₐ[R] C) (S : Submodule R A) (T : Submodule R B) :
-    (LinearMap.range (TensorProduct.mapIncl S T)).map
-        (Algebra.TensorProduct.productMap f g).toLinearMap =
-      S.map f.toLinearMap * T.map g.toLinearMap := by
-  rw [TensorProduct.range_mapIncl, map_map₂, mul_eq_map₂, map₂_map_map]
-  exact congrArg (map₂ · S T) <| LinearMap.ext₂ fun a b ↦
-    Algebra.TensorProduct.productMap_apply_tmul f g a b
 
 end Submodule

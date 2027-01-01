@@ -101,6 +101,8 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `AlgHom.productMap_comp_includeLeft_includeRight`: an algebra map `g` out of `H₁ ⊗[R] H₂` is
   the `productMap` of its restrictions along the two canonical inclusions; `H₁` and `H₂` need not
   be commutative.
+* `AlgHom.map_productMap_range_mapIncl`: the image of `S ⊗[R] T`, for submodules `S` and `T`, under
+  `a ⊗ b ↦ f a * g b` is the product of the images of `S` and `T`.
 * `Algebra.TensorProduct.mulLeft_map`, `Algebra.TensorProduct.mulLeft_map_includeRight`:
   naturality of tensor multiplication and cancellation of an inserted middle factor `1`.
 * `Algebra.TensorProduct.map_rTensor_eq_rTensor_lTensor`: `g ⊗ φ` after `f ⊗ id` is
@@ -889,6 +891,18 @@ theorem productMap_comp_includeLeft_includeRight (g : H₁ ⊗[R] H₂ →ₐ[R]
     Algebra.TensorProduct.productMap (g.comp Algebra.TensorProduct.includeLeft)
         (g.comp Algebra.TensorProduct.includeRight) = g :=
   Algebra.TensorProduct.ext' fun _ _ ↦ by simp [← map_mul]
+
+/-- The algebra map `a ⊗ b ↦ f a * g b` maps the image of `S ⊗ T` onto the product of the images of
+`S` and `T`. -/
+theorem map_productMap_range_mapIncl (f : H₁ →ₐ[R] A) (g : H₂ →ₐ[R] A) (S : Submodule R H₁)
+    (T : Submodule R H₂) :
+    (LinearMap.range (TensorProduct.mapIncl S T)).map
+        (Algebra.TensorProduct.productMap f g).toLinearMap =
+      S.map f.toLinearMap * T.map g.toLinearMap := by
+  rw [TensorProduct.range_mapIncl, Submodule.map_map₂, Submodule.mul_eq_map₂,
+    Submodule.map₂_map_map]
+  exact congrArg (Submodule.map₂ · S T) <| LinearMap.ext₂ fun a b ↦
+    Algebra.TensorProduct.productMap_apply_tmul f g a b
 
 end ProductMap
 

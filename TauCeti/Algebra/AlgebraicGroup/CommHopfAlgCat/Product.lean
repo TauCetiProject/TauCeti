@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 public import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Submodule.Image
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Tensor products of commutative Hopf algebras
