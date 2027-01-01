@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import Mathlib.RingTheory.QuotSMulTop
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 
 /-!
 # Quotients by global functions
@@ -19,6 +21,9 @@ and compatibly with reduction, and multiplication by `f` is zero on `M/fM`.
 The power quotients `M/fⁿM` and their reductions are specializations of these constructions.
 These constructions do not require regularity of the functions or sheaf cohomology.
 
+For quasi-coherent `M`, sections over an affine open `U` commute with these quotients: reduction
+identifies `Γ(U, M/fM)` with `Γ(U, M)/fΓ(U, M)` (`sectionsScalarQuotientEquiv`).
+
 For a nilpotent `f`, Nakayama's lemma holds in the form that a morphism `N ⟶ M` which is an
 epimorphism modulo `f` is an epimorphism (`epi_of_isNilpotent_of_epi_comp_cokernel_π`). Pullback
 along a morphism `g` of schemes commutes with these quotients, `g^*(M/fM) ≅ g^*M/(g^♯ f)`
@@ -30,7 +35,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry Pointwise
 
 universe u
 
@@ -196,6 +201,55 @@ theorem epi_of_isNilpotent_of_epi_comp_cokernel_π {N : X.Modules} (φ : N ⟶ M
   rw [hn, globalSectionsSmul_zero] at hzero
   exact Abelian.epi_of_cokernel_π_eq_zero _
     ((@IsZero.of_epi_zero _ _ _ (cokernel φ) (cokernel φ) hzero).eq_of_tgt _ _)
+
+section Sections
+
+/-- On sections over an open `U`, the range of multiplication by a global function `r` is
+`rΓ(U, M)`. -/
+theorem range_sectionsFunctor_map_globalSectionsSmul (r : Γ(X, ⊤)) (U : X.Opens) :
+    LinearMap.range ((sectionsFunctor U).map (M.globalSectionsSmul r)).hom =
+      X.presheaf.map U.leTop.op r • (⊤ : Submodule Γ(X, U) Γ(M, U)) := by
+  refine Submodule.ext fun (s : Γ(M, U)) ↦ ?_
+  -- The left side is a submodule of `(sectionsFunctor U).obj M`, so state membership in the right
+  -- side with its module `Γ(M, U)` fixed.
+  have h : s ∈ X.presheaf.map U.leTop.op r • (⊤ : Submodule Γ(X, U) Γ(M, U)) ↔
+      ∃ t ∈ (⊤ : Submodule _ _), X.presheaf.map U.leTop.op r • t = s :=
+    Submodule.mem_smul_pointwise_iff_exists _ _ _
+  refine LinearMap.mem_range.trans (Iff.trans (exists_congr fun (t : Γ(M, U)) ↦ ?_) h.symm)
+  rw [sectionsFunctor_map_hom_apply, globalSectionsSmul_app_apply]
+  exact (and_iff_right Submodule.mem_top).symm
+
+variable {U : X.Opens} [M.IsQuasicoherent]
+
+/-- For a quasi-coherent sheaf `M`, a global function `r` and an affine open `U`, reduction
+identifies the sections of `M/rM` over `U` with `Γ(U, M)/rΓ(U, M)`, linearly over the functions
+on `U`. -/
+def sectionsScalarQuotientEquiv (r : Γ(X, ⊤)) (hU : IsAffineOpen U) :
+    Γ(M.scalarQuotient r, U) ≃ₗ[Γ(X, U)] QuotSMulTop (X.presheaf.map U.leTop.op r) Γ(M, U) :=
+  sectionsCokernelEquiv (M.globalSectionsSmul r) hU ≪≫ₗ
+    Submodule.quotEquivOfEq _ _ (M.range_sectionsFunctor_map_globalSectionsSmul r U)
+
+/-- Under `sectionsScalarQuotientEquiv`, the reduction of a section of `M` is its residue
+class. -/
+@[simp]
+theorem sectionsScalarQuotientEquiv_π_app (r : Γ(X, ⊤)) (hU : IsAffineOpen U) (s : Γ(M, U)) :
+    M.sectionsScalarQuotientEquiv r hU ((cokernel.π (M.globalSectionsSmul r)).app U s) =
+      Submodule.Quotient.mk s :=
+  -- `sectionsCokernelEquiv` types sections as `(sectionsFunctor U).obj M` rather than `Γ(M, U)`,
+  -- so we compose the two named lemmas instead of rewriting.
+  (congrArg (Submodule.quotEquivOfEq _ _ (M.range_sectionsFunctor_map_globalSectionsSmul r U))
+    (sectionsCokernelEquiv_π_app (M.globalSectionsSmul r) hU s)).trans
+    (Submodule.quotEquivOfEq_mk _ _ _ _)
+
+/-- Under the inverse of `sectionsScalarQuotientEquiv`, the residue class of a section of `M` is
+its reduction. -/
+@[simp]
+theorem sectionsScalarQuotientEquiv_symm_mk (r : Γ(X, ⊤)) (hU : IsAffineOpen U) (s : Γ(M, U)) :
+    (M.sectionsScalarQuotientEquiv r hU).symm (Submodule.Quotient.mk s) =
+      (cokernel.π (M.globalSectionsSmul r)).app U s := by
+  rw [LinearEquiv.symm_apply_eq, sectionsScalarQuotientEquiv_π_app]
+
+end Sections
 
 section Pullback
 
