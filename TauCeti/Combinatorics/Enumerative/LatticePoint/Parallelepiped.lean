@@ -328,24 +328,13 @@ then the simplicial monoid of `α` is contained in that of `β`. -/
 theorem simplicialMonoid_le_of_smul (f : κ → κ') {q : κ → ℚ}
     (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (f k) i : ℚ)) :
     simplicialMonoid α ≤ simplicialMonoid β := by
-  have key (x y : ι → ℕ) (r : ℚ) (hr : 0 ≤ r) (hxy : ∀ i, (x i : ℚ) = r * (y i : ℚ)) :
-      ∃ n m : ℕ, 0 < n ∧ n • x = m • y := by
-    obtain ⟨n, c, hn, hc⟩ :=
-      exists_nat_mul_eq_natCast (Finset.univ : Finset Unit) (x := fun _ => r) (fun _ _ => hr)
-    refine ⟨n, c (), hn, funext fun i => ?_⟩
-    have hc0 : (n : ℚ) * r = (c () : ℚ) := hc () (Finset.mem_univ _)
-    exact_mod_cast (show ((n • x) i : ℚ) = ((c () • y) i : ℚ) by
-      simp only [Pi.smul_apply, smul_eq_mul, Nat.cast_mul]
-      rw [hxy i, ← mul_assoc, hc0])
   refine (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2 fun k => ?_
   rcases le_or_gt 0 (q k) with hqk | hqk
-  · obtain ⟨n, m, hn, hnm⟩ := key (α k) (β (f k)) (q k) hqk
-      (fun i => by simpa using congrFun (h k) i)
-    rw [simplicialMonoid_eq_nsmulSaturation, AddSubmonoid.mem_nsmulSaturation]
-    refine ⟨n, hn, ?_⟩
-    rw [hnm]
-    exact (AddSubmonoid.closure (Set.range β)).nsmul_mem
-      (AddSubmonoid.subset_closure ⟨f k, rfl⟩) m
+  · have hmem : α k ∈ simplicialMonoid (fun _ : Unit => β (f k)) := by
+      rw [← SetLike.mem_coe, coe_simplicialMonoid]
+      exact ⟨fun _ => q k, fun _ => hqk, fun i => by simpa using congrFun (h k) i⟩
+    exact (simplicialMonoid_le_iff (nsmulSaturated_simplicialMonoid β)).2
+      (fun _ => apply_mem_simplicialMonoid β (f k)) hmem
   · -- A negative multiple of a natural vector is natural only when it is zero.
     have hα : α k = 0 := by
       ext i
