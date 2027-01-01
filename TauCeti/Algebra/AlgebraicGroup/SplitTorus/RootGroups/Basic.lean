@@ -44,6 +44,8 @@ exponential maps of a choice of paired generators of the root spaces of `α_i` a
 * `TauCeti.SplitMaximalTorus.RootGroups.pointsHom_cocharacter_mul_rootPoints`: the cocharacter of a
   coweight acts on a root group through the pairing of the root with the coweight.
 * `TauCeti.SplitMaximalTorus.RootGroups.corootPoints_mul_rootPoints`: the case of a coroot.
+* `TauCeti.SplitMaximalTorus.RootGroups.conjugate_rootPoints`: conjugation by the generic point of
+  the cocharacter of `ψ` multiplies the parameter of `x_i` by the power `t ^ ⟨α_i, ψ⟩`.
 * `TauCeti.SplitMaximalTorus.RootGroups.hasOppositeRootRelation` and
   `TauCeti.SplitMaximalTorus.RootGroups.rootPoints_mul_opposite`: the relation between opposite root
   groups, for algebras in any universe.
@@ -152,6 +154,16 @@ theorem corootPoints_mul_rootPoints (i j : ι) (c : Aˣ) (a : A) :
     T.corootPoints P j c * D.rootPoints i (.ofAdd a) =
       D.rootPoints i (.ofAdd (↑(c ^ P.pairing i j) * a)) * T.corootPoints P j c := by
   rw [corootPoints_def, pointsHom_cocharacter_mul_rootPoints, P.root_coroot_eq_pairing]
+
+/-- **Conjugation of a root group by a cocharacter of the torus.** If `λ` is the cocharacter of `ψ`,
+then `λ(t) x_i(a) λ(t)⁻¹ = x_i(t ^ ⟨α_i, ψ⟩ a)` over Laurent polynomials in `t`. -/
+theorem conjugate_rootPoints (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ)
+    (i : ι) (a : A) :
+    Cocharacter.conjugate A (T.coordinateMap.hom.cocharacter ψ) (D.rootPoints i (.ofAdd a)) =
+      D.rootPoints i (.ofAdd (LaurentPolynomial.T
+        (DiagonalizableGroup.pairing (.ofAdd (P.root i)) ψ) * LaurentPolynomial.C a)) := by
+  rw [rootPoints_ofAdd, rootPoints_ofAdd]
+  exact (D.hasConjugationWeight i).conjugate_mapDomain ψ a
 
 /-- The root groups are natural in the ring of values. -/
 -- Not `@[simp]`: `AlgHom.mapValue_apply` already simplifies the left-hand side.
