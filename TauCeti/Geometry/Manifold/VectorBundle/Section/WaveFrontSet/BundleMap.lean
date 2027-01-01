@@ -33,7 +33,12 @@ Hörmander I, §8.1, for bundle maps; multiplication by smooth functions is
 `TauCeti.BundleTest.waveFrontSet_smulLeftDualCLM_subset`. The same holds for the `H^s` wave front
 set and the singular support
 (`TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap_subset`,
-`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap_subset`).
+`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap_subset`,
+`TauCeti.BundleDistribution.sobolevWaveFrontSet_mapCLM_subset`,
+`TauCeti.BundleDistribution.singularSupport_mapCLM_subset`). If `A` has a smooth fibrewise left
+inverse, all three are preserved (`TauCeti.BundleDistribution.waveFrontSet_mapCLM`,
+`TauCeti.BundleDistribution.sobolevWaveFrontSet_mapCLM`,
+`TauCeti.BundleDistribution.singularSupport_mapCLM`).
 
 If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
 isomorphism, then `T = (T ∘ ϕ) ∘ ψ`, so the transpose changes no invariant notion of microlocal
@@ -351,5 +356,84 @@ theorem waveFrontSet_mapCLM_subset {𝕜 : Type} [NormedField 𝕜] [NormedAlgeb
     waveFrontSet I (mapCLM hA T) ⊆ waveFrontSet I T := by
   rw [mapCLM_eq_localOperatorDualCLM]
   exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T
+
+section
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- **Smooth bundle maps do not enlarge `H^s` wave front sets** of distributional sections: for a
+smooth section `A` of the hom bundle `Hom(V₁, W)` and a distributional section `T` of `V₁`,
+`WF_s(A T) ⊆ WF_s(T)`. -/
+theorem sobolevWaveFrontSet_mapCLM_subset {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (s : ℝ) (T : BundleDistribution I M F₁ V₁ 𝕜) :
+    sobolevWaveFrontSet I s (mapCLM hA T) ⊆ sobolevWaveFrontSet I s T := by
+  rw [mapCLM_eq_localOperatorDualCLM]
+  exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ s T
+
+/-- **Smooth bundle maps do not enlarge singular supports** of distributional sections: the
+singular support of `A T` lies in that of `T`, for a smooth section `A` of the hom bundle
+`Hom(V₁, W)` and a distributional section `T` of `V₁`. -/
+theorem singularSupport_mapCLM_subset {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (T : BundleDistribution I M F₁ V₁ 𝕜) :
+    singularSupport I (mapCLM hA T) ⊆ singularSupport I T := by
+  rw [mapCLM_eq_localOperatorDualCLM]
+  exact singularSupport_localOperatorDualCLM_mapLinearMap_subset _ T
+
+end
+
+/-! ### Bundle maps with a smooth left inverse -/
+
+section LeftInverse
+
+variable [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul ℝ (V₁ x)]
+
+/-- **Bundle maps with a smooth left inverse preserve wave front sets** of distributional sections:
+if the smooth section `A` of `Hom(V₁, W)` has a smooth fibrewise left inverse `B`, for instance if
+`A` is a smooth bundle isomorphism or the inclusion of a direct summand, then `WF(A T) = WF(T)`. -/
+theorem waveFrontSet_mapCLM
+    {B : ∀ x, W x →L[ℝ] V₁ x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F₁)) ∞
+      (fun x ↦ TotalSpace.mk' (G →L[ℝ] F₁) (E := fun x ↦ W x →L[ℝ] V₁ x) x (B x)))
+    (hBA : ∀ x, Function.LeftInverse (B x) (A x))
+    {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+    (T : BundleDistribution I M F₁ V₁ 𝕜) :
+    waveFrontSet I (mapCLM hA T) = waveFrontSet I T :=
+  (waveFrontSet_mapCLM_subset hA T).antisymm <| by
+    simpa only [mapCLM_mapCLM_of_leftInverse hA hB hBA] using
+      waveFrontSet_mapCLM_subset hB (mapCLM hA T)
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- **Bundle maps with a smooth left inverse preserve `H^s` wave front sets** of distributional
+sections: `WF_s(A T) = WF_s(T)` if `A` has a smooth fibrewise left inverse. -/
+theorem sobolevWaveFrontSet_mapCLM
+    {B : ∀ x, W x →L[ℝ] V₁ x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F₁)) ∞
+      (fun x ↦ TotalSpace.mk' (G →L[ℝ] F₁) (E := fun x ↦ W x →L[ℝ] V₁ x) x (B x)))
+    (hBA : ∀ x, Function.LeftInverse (B x) (A x))
+    {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+    (s : ℝ) (T : BundleDistribution I M F₁ V₁ 𝕜) :
+    sobolevWaveFrontSet I s (mapCLM hA T) = sobolevWaveFrontSet I s T :=
+  (sobolevWaveFrontSet_mapCLM_subset hA s T).antisymm <| by
+    simpa only [mapCLM_mapCLM_of_leftInverse hA hB hBA] using
+      sobolevWaveFrontSet_mapCLM_subset hB s (mapCLM hA T)
+
+/-- **Bundle maps with a smooth left inverse preserve singular supports** of distributional
+sections: `A T` and `T` have the same singular support if `A` has a smooth fibrewise left
+inverse. -/
+theorem singularSupport_mapCLM
+    {B : ∀ x, W x →L[ℝ] V₁ x}
+    (hB : ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] F₁)) ∞
+      (fun x ↦ TotalSpace.mk' (G →L[ℝ] F₁) (E := fun x ↦ W x →L[ℝ] V₁ x) x (B x)))
+    (hBA : ∀ x, Function.LeftInverse (B x) (A x))
+    {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
+    (T : BundleDistribution I M F₁ V₁ 𝕜) :
+    singularSupport I (mapCLM hA T) = singularSupport I T := by
+  rw [← proj_image_waveFrontSet, ← proj_image_waveFrontSet, waveFrontSet_mapCLM hA hB hBA]
+
+end LeftInverse
 
 end TauCeti.BundleDistribution

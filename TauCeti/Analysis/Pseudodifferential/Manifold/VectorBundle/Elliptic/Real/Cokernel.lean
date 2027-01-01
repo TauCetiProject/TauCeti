@@ -38,7 +38,10 @@ index of `D` is `dim ker D - dim ker D'`
 (`TauCeti.IsSectionElliptic.index_eq_finrank_sub_of_isFormalAdjoint`).
 The kernel of `D` is finite-dimensional as well (`TauCeti.IsSectionElliptic.finiteDimensional_ker`),
 and so is its cokernel `Γ(W) ⧸ D Γ(V)` for any real elliptic `D`, with no measure, metric or formal
-adjoint (`TauCeti.IsSectionElliptic.finiteDimensional_coker`).
+adjoint (`TauCeti.IsSectionElliptic.finiteDimensional_coker`). Both hold more generally for a real
+operator whose complexification is an elliptic classical pseudodifferential operator
+(`TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_of_complexifyLinearMap`,
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker_of_complexifyLinearMap`).
 The same splitting `Γ(W) = D Γ(V) ⊕ ker D'` holds when only `D' ∘ D` is elliptic and formally
 self-adjoint, provided the range of `D` meets `ker D'` trivially and the range of `D'` meets
 `ker D` trivially (`TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`), for instance for a
@@ -107,6 +110,10 @@ instances of the linear algebra of `TauCeti.LinearAlgebra.LinearMap.HodgeDecompo
   has the dimension of the cokernel of `D`.
 * `TauCeti.IsSectionElliptic.index_eq_finrank_sub_of_isFormalAdjoint`: the index of `D` on
   smooth sections is `dim ker D - dim ker D'`.
+* `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_of_complexifyLinearMap`,
+  `TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker_of_complexifyLinearMap`: `ker D` and
+  `Γ(W) ⧸ D Γ(V)` are finite-dimensional for a real operator `D` whose complexification is an
+  elliptic classical pseudodifferential operator.
 * `TauCeti.IsSectionElliptic.finiteDimensional_ker`: `ker D` is finite-dimensional.
 * `TauCeti.IsSectionElliptic.finiteDimensional_coker`: `Γ(W) ⧸ D Γ(V)` is finite-dimensional.
 * `TauCeti.IsSectionElliptic.isCompl_range_ker_of_disjoint`: `Γ(W) = D Γ(V) ⊕ ker D'` when only
@@ -159,16 +166,48 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
+section Classical
+
+variable [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)] [∀ x, IsComplexificationTopology (W x)] {m : ℝ}
+
+/-- **The kernel of a real elliptic pseudodifferential operator is finite-dimensional.** On a
+compact manifold, if the complexification of a real operator `D : Γ(V) → Γ(W)` is an elliptic
+classical pseudodifferential operator, the smooth solutions of `D u = 0` form a finite-dimensional
+real vector space. The operator `D` need not be a differential operator. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_ker_of_complexifyLinearMap
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) :
+    FiniteDimensional ℝ (LinearMap.ker D) :=
+  ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap
+    (hDe.finiteDimensional_ker_restrictScalars hD)
+
+/-- **The cokernel of a real elliptic pseudodifferential operator is finite-dimensional.** On a
+compact manifold, if the complexification of a real operator `D : Γ(V) → Γ(W)` is an elliptic
+classical pseudodifferential operator, the cokernel `Γ(W) ⧸ D Γ(V)` of `D` acting on smooth sections
+is finite-dimensional. This is the real form of
+`TauCeti.IsSectionClassicalElliptic.finiteDimensional_coker`. -/
+theorem IsSectionClassicalElliptic.finiteDimensional_coker_of_complexifyLinearMap
+    (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
+    (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D)) :
+    FiniteDimensional ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) := by
+  have := hDe.finiteDimensional_coker hD
+  have : FiniteDimensional ℝ (_ ⧸ LinearMap.range (complexifyLinearMap D)) :=
+    Module.Finite.trans ℂ _
+  exact finiteDimensional_quotient_range_of_complexifyLinearMap
+    (Submodule.Quotient.restrictScalarsEquiv ℝ _).symm.finiteDimensional
+
+end Classical
+
 /-- **The kernel of a real elliptic operator is finite-dimensional.** On a compact manifold, the
 smooth solutions of `D u = 0` for a real elliptic differential operator `D : Γ(V) → Γ(W)` form a
 finite-dimensional real vector space. -/
 theorem IsSectionElliptic.finiteDimensional_ker
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
     (hDe : IsSectionElliptic ⟨D, hD⟩) : FiniteDimensional ℝ (LinearMap.ker D) :=
-  finiteDimensional_ker_of_complexifyLinearMap <|
-    ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
-      hDe).finiteDimensional_ker_restrictScalars
-      (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
+  ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
+    hDe).finiteDimensional_ker_of_complexifyLinearMap
+    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
 
 /-- **The cokernel of a real elliptic operator is finite-dimensional.** On a compact manifold, the
 cokernel `Γ(W) ⧸ D Γ(V)` of a real elliptic differential operator `D : Γ(V) → Γ(W)` acting on
@@ -178,13 +217,10 @@ formal adjoint. -/
 theorem IsSectionElliptic.finiteDimensional_coker
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
     (hDe : IsSectionElliptic ⟨D, hD⟩) :
-    FiniteDimensional ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) := by
-  have := ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2 hDe).finiteDimensional_coker
+    FiniteDimensional ℝ (Cₛ^∞⟮I₀; G, W⟯ ⧸ LinearMap.range D) :=
+  ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
+    hDe).finiteDimensional_coker_of_complexifyLinearMap
     (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
-  have : FiniteDimensional ℝ (_ ⧸ LinearMap.range (complexifyLinearMap D)) :=
-    Module.Finite.trans ℂ _
-  exact finiteDimensional_quotient_range_of_complexifyLinearMap
-    (Submodule.Quotient.restrictScalarsEquiv ℝ _).symm.finiteDimensional
 
 end Kernel
 
