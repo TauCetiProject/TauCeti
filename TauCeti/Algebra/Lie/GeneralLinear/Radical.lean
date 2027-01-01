@@ -44,14 +44,16 @@ bracket again, all the remaining units.
 
 ## Main results
 
-* `LieIdeal.slIdeal_le_of_notMem_center`: **a Lie ideal of `gl n K` containing a non-central matrix
-  contains `sl n K`**; equivalently `LieIdeal.slIdeal_le_or_le_center`, every Lie ideal of `gl n K`
-  either contains `sl n K` or consists of scalar matrices.
+Here `K` is a field and `R` a commutative ring.
+
+* `LieIdeal.slIdeal_le_of_notMem_center`: if `2 ≠ 0` in `K`, **a Lie ideal of `gl n K` containing a
+  non-central matrix contains `sl n K`**; equivalently `LieIdeal.slIdeal_le_or_le_center`, every
+  Lie ideal of `gl n K` either contains `sl n K` or consists of scalar matrices.
 * `TauCeti.lie_slIdeal_slIdeal`: **`sl n R` is perfect**, `⁅sl n R, sl n R⁆ = sl n R`, whenever `2`
   is invertible in `R`, whence `TauCeti.not_isSolvable_slIdeal`: it is not solvable when `R` is
   nontrivial and there are at least two indices.
-* `TauCeti.radical_matrix_eq_center` and `TauCeti.hasCentralRadical_matrix`: **`gl n K` is
-  reductive**, its radical being its centre.
+* `TauCeti.radical_matrix_eq_center` and `TauCeti.hasCentralRadical_matrix`: if `2 ≠ 0` in `K`,
+  **`gl n K` is reductive**, its radical being its centre.
 * `TauCeti.hasTrivialRadical_sl`: **`sl n K` has trivial radical** when `2` and the nonempty
   matrix size are nonzero; the characteristic-zero case is a named instance.
 

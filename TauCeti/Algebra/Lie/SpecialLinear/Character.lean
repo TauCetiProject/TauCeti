@@ -61,7 +61,7 @@ matrices.
   `TauCeti.formalCharacter_specialLinear_adjoint`: the characters of the standard module, its dual
   and the adjoint module of `sl (Fin (r + 1)) K`, with their supports
   `TauCeti.coe_support_formalCharacter_specialLinear_pi`,
-  `TauCeti.coe_support_formalCharacter_specialLinear_dual` and
+  `TauCeti.coe_support_formalCharacter_specialLinear_dual` and, for `r ≠ 0`,
   `TauCeti.coe_support_formalCharacter_specialLinear_adjoint`.
 * `TauCeti.coeff_formalCharacter_specialLinear_adjoint_zero`: the weight `0` of the adjoint module
   has multiplicity the rank `r`, unless `r = 1` and `2 = 0`.

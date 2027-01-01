@@ -44,9 +44,11 @@ then forces the two diagonal blocks to be negatives of one another.
 
 ## Main results
 
-* `TauCeti.typeDDiagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
-* `TauCeti.instIsCartanSubalgebraTypeDDiagonalCartan`: it is a Cartan subalgebra.
-* `TauCeti.finrank_typeDDiagonalCartan`: its dimension is `Fintype.card ι`.
+* `TauCeti.typeDDiagonalCartan_normalizer_eq_self`: when `2` is regular, the diagonal Cartan is
+  self-normalizing.
+* `TauCeti.instIsCartanSubalgebraTypeDDiagonalCartan`: when `2` is regular, it is a Cartan
+  subalgebra.
+* `TauCeti.finrank_typeDDiagonalCartan`: over a nontrivial ring, its rank is `Fintype.card ι`.
 
 ## References
 

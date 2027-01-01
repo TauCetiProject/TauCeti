@@ -37,7 +37,7 @@ here, and the Cartan subalgebra has to be produced by hand.
 * `TauCeti.diagonalEquiv R n`: the linear equivalence `(n → R) ≃ₗ[R] diagonalCartan R n` given by
   `Matrix.diagonal`.
 * `TauCeti.diagonalCartanBasis R n`: the basis of `diagonalCartan R n` by the diagonal matrix
-  units, whence `TauCeti.finrank_diagonalCartan`.
+  units, whence its rank over a nontrivial ring (`TauCeti.finrank_diagonalCartan`).
 * `TauCeti.glWeightEquiv R n`: the linear equivalence between `n`-tuples and weights, sending
   `μ : n → R` to the functional `A ↦ ∑ i, μ i * A i i` on the diagonal Cartan.
 * `TauCeti.glWeightSub R n i j`: the weight `εᵢ - εⱼ` of `gl n R`.
@@ -66,12 +66,17 @@ here, and the Cartan subalgebra has to be produced by hand.
 
 ## Implementation notes
 
-Every statement about weight spaces below comes from the commutator formulas for diagonal matrices
-in `TauCeti.Algebra.Lie.Matrix.Diagonal`. The Cartan subalgebra, coordinate, weight, and Lie-module
-results hold over an arbitrary commutative ring `R`; no field, characteristic, or algebraic closure
-hypothesis is used. The index type `n` is finite, with a linear order additionally required for the
-height operator. The height operator `glHeightMatrix` requires only `[Zero R] [IntCast R]` (and
-`[AddCommGroupWithOne R]` for its expansion in diagonal matrix units), `glHeight` requires only
+The root vectors of `gl n R` (`TauCeti.single_mem_rootSpace`) and the lemmas on shifted eigenvector
+equations come from the commutator formulas for diagonal matrices in
+`TauCeti.Algebra.Lie.Matrix.Diagonal`. The criterion `TauCeti.mem_weightSpace_glWeightEquiv_iff` for
+an arbitrary Lie module uses no commutator formula: it tests the action on the basis
+`TauCeti.diagonalCartanBasis`.
+
+The Cartan subalgebra, coordinate, weight, and Lie-module results hold over an arbitrary commutative
+ring `R`, which has to be nontrivial only for the rank; no field, characteristic, or algebraic
+closure hypothesis is used. The index type `n` is finite, with a linear order additionally required
+for the height operator. The height operator `glHeightMatrix` requires only `[Zero R] [IntCast R]`
+(and `[AddCommGroupWithOne R]` for its expansion in diagonal matrix units), `glHeight` requires only
 `[Semiring R] [IntCast R]`, and `lie_glHeightMatrix_eq_smul` works over an arbitrary ring `R`. The
 self-normalizing argument needs only the single matrix unit `Eᵢᵢ` as a test element, and abelianness
 is `Matrix.IsDiag.lie_eq_zero`.
@@ -127,7 +132,9 @@ theorem single_self_mem_diagonalCartan (i : n) (c : R) : single i i c ∈ diagon
   exact diagonal_mem_diagonalCartan _
 
 instance : IsLieAbelian (diagonalCartan R n) where
-  trivial A B := Subtype.ext (by simpa using Matrix.IsDiag.lie_eq_zero A.property B.property)
+  trivial A B := Subtype.ext <| by
+    simpa using (mem_diagonalCartan_iff_isDiag.mp A.property).lie_eq_zero
+      (mem_diagonalCartan_iff_isDiag.mp B.property)
 
 /-! ### Raising and shifting eigenvectors of the diagonal -/
 

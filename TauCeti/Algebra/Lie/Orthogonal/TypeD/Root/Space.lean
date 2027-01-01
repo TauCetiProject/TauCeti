@@ -421,10 +421,12 @@ theorem rootSpace_typeDDiagonalCartan_apply_eq_zero_of_isRegular
     (hX : X ∈ LieAlgebra.rootSpace (typeDDiagonalCartan K ι) chi)
     (a b : ι ⊕ ι) (A : typeDDiagonalCartan K ι)
     (hreg : IsRegular (typeDMatrixWeight a b A - chi A)) :
-    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b = 0 :=
-  apply_eq_zero_of_mem_genWeightSpace hX A
-    ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeD ι K).incl.toLinearMap)
-    (fun Y => entryLinearMap_comp_incl_typeDDiagonalCartan_lie A Y a b) hreg.left.isSMulRegular
+    (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b = 0 := by
+  simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+    entryLinearMap_apply] using
+    apply_eq_zero_of_mem_genWeightSpace hX A
+      ((entryLinearMap K K a b).comp (LieAlgebra.Orthogonal.typeD ι K).incl.toLinearMap)
+      (fun Y => entryLinearMap_comp_incl_typeDDiagonalCartan_lie A Y a b) hreg.left.isSMulRegular
 
 /-- A type-`D` matrix supported on entries of weight `χ` belongs to the `χ` root space. -/
 theorem mem_rootSpace_typeDDiagonalCartan_of_forall
@@ -438,7 +440,10 @@ theorem mem_rootSpace_typeDDiagonalCartan_of_forall
       (φ := fun p : (ι ⊕ ι) × (ι ⊕ ι) =>
         (entryLinearMap K K p.1 p.2).comp (LieAlgebra.Orthogonal.typeD ι K).incl.toLinearMap)
       (fun p A Y => entryLinearMap_comp_incl_typeDDiagonalCartan_lie A Y p.1 p.2)
-      (fun _ hm => Subtype.ext (Matrix.ext fun a b => by simpa using hm (a, b))) fun p => h p.1 p.2
+      (fun _ hm => Subtype.ext (Matrix.ext fun a b => by simpa using hm (a, b)))
+      fun p hp => by
+        simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieSubalgebra.coe_incl,
+          entryLinearMap_apply] using h p.1 p.2 hp
 
 /-- For `[NoZeroDivisors K]`, a matrix in the split type-`D` Lie algebra belongs to the root space
 of `χ` exactly when all entries whose signed coordinate difference is not `χ` vanish. -/

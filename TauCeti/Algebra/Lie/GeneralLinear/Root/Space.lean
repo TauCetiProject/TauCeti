@@ -173,7 +173,8 @@ theorem mem_rootSpace_diagonalCartan_of_forall {χ : diagonalCartan R n → R} {
   LieModule.weightSpace_le_genWeightSpace _ _ <|
     mem_weightSpace_of_forall_apply_eq_zero (φ := fun p : n × n => entryLinearMap R R p.1 p.2)
       (fun p A Y => entryLinearMap_diagonalCartan_lie A Y p.1 p.2)
-      (fun _ hm => Matrix.ext fun a b => by simpa using hm (a, b)) fun p => h p.1 p.2
+      (fun _ hm => Matrix.ext fun a b => by simpa using hm (a, b))
+      fun p hp => by simpa only [entryLinearMap_apply] using h p.1 p.2 hp
 
 /-- An entry of a generalized root vector vanishes when its weight difference from the root is
 regular at some element of the diagonal Cartan subalgebra. No reducedness or domain hypothesis is
@@ -181,9 +182,10 @@ needed. -/
 theorem rootSpace_diagonalCartan_apply_eq_zero_of_isRegular
     {χ : diagonalCartan R n → R} {B : Matrix n n R}
     (hB : B ∈ LieAlgebra.rootSpace (diagonalCartan R n) χ) (a b : n) (A : diagonalCartan R n)
-    (hreg : IsRegular (glWeightSub R n a b A - χ A)) : B a b = 0 :=
-  apply_eq_zero_of_mem_genWeightSpace hB A (entryLinearMap R R a b)
-    (fun Y => entryLinearMap_diagonalCartan_lie A Y a b) hreg.left.isSMulRegular
+    (hreg : IsRegular (glWeightSub R n a b A - χ A)) : B a b = 0 := by
+  simpa only [entryLinearMap_apply] using
+    apply_eq_zero_of_mem_genWeightSpace hB A (entryLinearMap R R a b)
+      (fun Y => entryLinearMap_diagonalCartan_lie A Y a b) hreg.left.isSMulRegular
 
 /-- **The weight spaces of `gl n R`, without zero divisors**: for `[NoZeroDivisors R]`, a matrix
 lies in the root space of a function `χ` on the diagonal Cartan subalgebra exactly when its

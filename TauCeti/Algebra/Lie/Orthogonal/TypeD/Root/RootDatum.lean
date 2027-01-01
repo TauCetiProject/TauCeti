@@ -30,8 +30,9 @@ exhausts every nonzero concrete root.
   the corresponding classical root vector.
 * `TauCeti.TypeDStd.typeDRootWeight_apply_cartanGenerator`: its coordinates on the numbered
   Cartan generators are the coordinates of the corresponding abstract root.
-* `TauCeti.TypeDStd.rootSpace_typeDDiagonalCartan_ne_bot_iff_exists_eq_typeDRootWeight`: every
-  nonzero root of the concrete diagonal Cartan occurs exactly in this enumeration.
+* `TauCeti.TypeDStd.rootSpace_typeDDiagonalCartan_ne_bot_iff_exists_eq_typeDRootWeight`: over
+  a ring without zero divisors, a nonzero function on the concrete diagonal Cartan is a root exactly
+  when it occurs in this enumeration.
 
 ## References
 

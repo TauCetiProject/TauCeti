@@ -26,9 +26,11 @@ self-normalizing, and so a Cartan subalgebra of `𝔰𝔭(2n, R)`.
 * `LieAlgebra.Symplectic.lie_apply_of_mem_diagonalSubalgebra`: the entries of `[H, X]`.
 * `LieAlgebra.Symplectic.diagonalSubalgebraElement`: the elements `H_i` of `𝔞`.
 * `LieAlgebra.Symplectic.diagonalSubalgebraBasis`: the `H_i` are a basis of `𝔞`, so `𝔞` has rank
-  `n` (`LieAlgebra.Symplectic.finrank_diagonalSubalgebra`).
-* `LieAlgebra.Symplectic.diagonalSubalgebra_normalizer_eq_self`: `𝔞` is self-normalizing.
-* `LieAlgebra.Symplectic.instIsCartanSubalgebraDiagonalSubalgebra`: `𝔞` is a Cartan subalgebra.
+  `n` over a nontrivial ring (`LieAlgebra.Symplectic.finrank_diagonalSubalgebra`).
+* `LieAlgebra.Symplectic.diagonalSubalgebra_normalizer_eq_self`: when `2` is regular, `𝔞` is
+  self-normalizing.
+* `LieAlgebra.Symplectic.instIsCartanSubalgebraDiagonalSubalgebra`: when `2` is regular, `𝔞` is a
+  Cartan subalgebra.
 -/
 
 public section

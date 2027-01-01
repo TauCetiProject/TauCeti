@@ -308,7 +308,7 @@ theorem specialLinearDiagonalCartan_normalizer_eq_self (h : r ≠ 1 ∨ IsRegula
           (X : Matrix (Fin (r + 1)) (Fin (r + 1)) A) a b = 0 := by
     have hmem := ((specialLinearDiagonalCartan r A).mem_normalizer_iff X).mp hX
       (singleSubSingle a c 1)
-      (singleSubSingle_mem_specialLinearDiagonal r A a c 1)
+      (singleSubSingle_mem_specialLinearDiagonalCartan a c 1)
     have h := (mem_specialLinearDiagonalCartan_iff r A _).mp hmem hab
     rw [← lie_skew, NegMemClass.coe_neg, Matrix.neg_apply, neg_eq_zero,
       lie_apply_of_mem_specialLinearDiagonal

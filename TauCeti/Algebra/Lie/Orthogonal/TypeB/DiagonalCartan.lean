@@ -44,9 +44,11 @@ also needs decidable equality on the index type; neither construction needs a fi
 
 ## Main results
 
-* `TauCeti.typeBDiagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
-* `TauCeti.instIsCartanSubalgebraTypeBDiagonalCartan`: it is a Cartan subalgebra.
-* `TauCeti.finrank_typeBDiagonalCartan`: its dimension is `Fintype.card ι`.
+* `TauCeti.typeBDiagonalCartan_normalizer_eq_self`: when `2` is regular, the diagonal Cartan is
+  self-normalizing.
+* `TauCeti.instIsCartanSubalgebraTypeBDiagonalCartan`: when `2` is regular, it is a Cartan
+  subalgebra.
+* `TauCeti.finrank_typeBDiagonalCartan`: over a nontrivial ring, its rank is `Fintype.card ι`.
 
 ## References
 
@@ -245,7 +247,7 @@ def typeBDiagonalEquiv : (ι → K) ≃ₗ[K] typeBDiagonalCartan K ι where
   invFun A i := (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) (.inr (.inl i)) (.inr (.inl i))
   left_inv d := by simp [typeBDiagonalMatrix]
   right_inv A := by
-    obtain ⟨d, hd⟩ := A.property
+    obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
     have hcoord : (fun i =>
         (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)
           (.inr (.inl i)) (.inr (.inl i))) = d := by
@@ -276,8 +278,8 @@ theorem typeBDiagonalEquiv_symm_apply (A : typeBDiagonalCartan K ι) (i : ι) :
 
 instance : IsLieAbelian (typeBDiagonalCartan K ι) where
   trivial A B := by
-    obtain ⟨d, hd⟩ := A.property
-    obtain ⟨e, he⟩ := B.property
+    obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
+    obtain ⟨e, he⟩ := mem_typeBDiagonalCartan_iff.mp B.property
     apply Subtype.ext
     apply Subtype.ext
     rw [LieSubalgebra.coe_bracket, LieSubalgebra.coe_bracket, ZeroMemClass.coe_zero,
@@ -347,7 +349,8 @@ theorem mem_typeBDiagonalCartan_iff_isDiag (h2 : IsRegular (2 : K))
     A ∈ typeBDiagonalCartan K ι ↔
       (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K).IsDiag := by
   constructor
-  · rintro ⟨d, hd⟩
+  · intro hA
+    obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp hA
     exact hd ▸ isDiag_typeBDiagonalMatrix d
   · intro hdiag
     refine mem_typeBDiagonalCartan_iff.mpr ⟨fun i =>

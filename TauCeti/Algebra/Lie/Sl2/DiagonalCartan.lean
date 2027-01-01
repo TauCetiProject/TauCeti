@@ -19,30 +19,47 @@ import TauCeti.Algebra.Lie.SpecialLinear.Root.Base
 /-!
 # The diagonal Cartan subalgebra and the positive base of `sl₂`
 
-The rank-one model of the Cartan decomposition. For `L = sl (Fin 2) K`, with standard basis
-`e = E₀₁`, `f = E₁₀`, `h = E₀₀ - E₁₁`, the diagonal matrices are a Cartan subalgebra `H` spanned by
-`h`, and `L = H ⊕ K e ⊕ K f` is its root decomposition: the only roots are `±α`, where `α` takes a
-diagonal matrix to twice its top entry, so `α(h) = 2`. The single root `α` is a base of the root
-system. This pins down a concrete instance of the data `(H, b)` that the general highest-weight
-theory is stated over, so that it can be evaluated in rank one.
+The rank-one model of the Cartan decomposition. Let `R` be a commutative ring and
+`L = sl (Fin 2) R`, with standard basis `e = E₀₁`, `f = E₁₀`, `h = E₀₀ - E₁₁`. The diagonal matrices
+`H` of `L` form the line spanned by `h`.
 
-The diagonal matrices, their triangularizable action, the root `α` and the base are the rank-one
-cases of `TauCeti.specialLinearDiagonalCartan`,
+* Over every commutative ring, `H` is abelian and acts triangularizably on `L`. It is a Cartan
+  subalgebra when `2` is regular.
+* Over a nontrivial commutative ring, the weight `α` takes a diagonal matrix to twice its top entry,
+  so `α(h) = 2`. The matrix `e` lies in the root space of `α`, and `f` in that of `-α`. The weight
+  `α` is nonzero, that is, a root, when `2 ≠ 0`.
+* Over a field `K` of characteristic zero, the only roots are `±α`, the coroot of `α` is `h`, and
+  the single root `α` is a base of the root system. This pins down a concrete instance of the data
+  `(H, b)` that the general highest-weight theory is stated over, so that it can be evaluated in
+  rank one.
+
+No algebraic closure is assumed. The diagonal matrices, their triangularizable action, the root `α`
+and the base are the rank-one cases of `TauCeti.specialLinearDiagonalCartan`,
 `TauCeti.instIsTriangularizableSpecialLinearDiagonalCartan`, `TauCeti.specialLinearRoot` and
-`TauCeti.specialLinearPositiveBase`. All but the base are available over every nontrivial
-commutative ring; no algebraic closure is assumed.
+`TauCeti.specialLinearPositiveBase`.
 
 ## Main definitions
 
 * `TauCeti.slTwoDiagonalCartan`: the diagonal matrices of `sl (Fin 2) R`.
 * `TauCeti.slTwoCartanGenerator`: the element `h` of the diagonal Cartan.
 * `TauCeti.slTwoWeight`: the weight taking the value `t` at `h`.
-* `TauCeti.slTwoRoot`: the weight `α`, with index `TauCeti.slTwoRootIndex` in the root system.
-* `TauCeti.slTwoPositiveBase`: the base `{α}` of the root system.
+* `TauCeti.slTwoRoot`: the weight `α`, for nontrivial `R`.
+* `TauCeti.slTwoRootIndex`: the index of `α` in the root system, over a field of characteristic
+  zero.
+* `TauCeti.slTwoPositiveBase`: the base `{α}` of the root system, over a field of characteristic
+  zero.
 
 ## Main results
 
+Over a commutative ring `R`:
+
 * `TauCeti.mem_slTwoDiagonalCartan_iff`: the diagonal Cartan is the line spanned by `h`.
+* `TauCeti.slTwoDiagonalCartan_isCartan`: it is a Cartan subalgebra when `2` is regular.
+* `TauCeti.slTwoDiagonalCartan_isTriangularizable`: it acts triangularizably on `sl (Fin 2) R`.
+* `TauCeti.slTwoRoot_isNonZero`: for nontrivial `R`, `α` is nonzero when `2 ≠ 0`.
+
+Over a field of characteristic zero:
+
 * `TauCeti.eq_slTwoRoot_or_eq_neg_slTwoRoot`: the nonzero weights of the adjoint action are `±α`.
 * `TauCeti.slTwoPositiveBase_positive_generator`: the base selects `e` as positive.
 * `TauCeti.coroot_slTwoRoot`: the coroot of `α` is `h`.

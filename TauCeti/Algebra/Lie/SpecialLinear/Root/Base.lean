@@ -27,15 +27,20 @@ highest-weight theory is stated, so that it can be evaluated on `sl (Fin (r + 1)
 * The signed matrix units together with the simple coroots form a basis of `H`-weight vectors
   (`TauCeti.lie_specialLinearDiagonalCartan_specialLinearRootBasis`), so `L` is triangularizable
   over `H` over every commutative ring, with no algebraic closure assumed.
-* The roots are the weights `εᵢ - εⱼ` for `i ≠ j` (`TauCeti.specialLinearRoot`), with root vector
-  the matrix unit `Eᵢⱼ`, and every nonzero weight is one of them. The coroot of `εᵢ - εⱼ` is
-  `Eᵢᵢ - Eⱼⱼ`, the `h` of the standard `sl₂` triple `TauCeti.isSl2Triple_single`.
-* The simple roots `αₖ = εₖ - εₖ₊₁`, `k < r`, form a base `TauCeti.specialLinearPositiveBase` of the
-  root system. Relative to it `εᵢ - εⱼ` has height `j - i`, so it is positive exactly when `i < j`:
-  the positive root vectors are the strictly upper triangular matrix units, and the simple coroots
-  are the basis `TauCeti.specialLinearDiagonalCartanBasis` of `H`.
+* For `i ≠ j`, `εᵢ - εⱼ` is a weight over every nontrivial commutative ring
+  (`TauCeti.specialLinearRoot`), with weight vector the matrix unit `Eᵢⱼ`. It is nonzero, and so a
+  root, when `2 ≠ 0`. Over a domain, every nonzero weight is one of them.
+* Over a field of characteristic zero, the coroot of `εᵢ - εⱼ` is `Eᵢᵢ - Eⱼⱼ`, the `h` of the
+  standard `sl₂` triple `TauCeti.isSl2Triple_single`.
+* Over a field of characteristic zero, the simple roots `αₖ = εₖ - εₖ₊₁`, `k < r`, form a base
+  `TauCeti.specialLinearPositiveBase` of the root system. Relative to it `εᵢ - εⱼ` has height
+  `j - i`, so it is positive exactly when `i < j`: the positive root vectors are the strictly
+  upper triangular matrix units, and the simple coroots are the basis
+  `TauCeti.specialLinearDiagonalCartanBasis` of `H`.
 
 ## Main definitions
+
+The first needs a nontrivial commutative ring, the others a field of characteristic zero.
 
 * `TauCeti.specialLinearRoot`: the root `εᵢ - εⱼ`, for `i ≠ j`, as a weight of `L`.
 * `TauCeti.specialLinearRootIndex`: the same root as an index of the root system.
@@ -43,6 +48,8 @@ highest-weight theory is stated, so that it can be evaluated on `sl (Fin (r + 1)
 * `TauCeti.specialLinearPositiveBase`: the base of simple roots.
 
 ## Main results
+
+The first is over a domain, the others over a field of characteristic zero.
 
 * `TauCeti.exists_eq_specialLinearRoot`: every nonzero weight of `L` is a root `εᵢ - εⱼ`.
 * `TauCeti.coe_coroot_specialLinearRoot`: the coroot of `εᵢ - εⱼ` is `Eᵢᵢ - Eⱼⱼ`.

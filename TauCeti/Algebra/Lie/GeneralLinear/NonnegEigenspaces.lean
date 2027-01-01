@@ -27,9 +27,11 @@ symmetric matrix in the sum of the eigenspaces of `ad X` with non-negative eigen
 
 ## Main results
 
-* `Matrix.mem_nonnegEigenspaces_ad_diagonal_iff`: the sum for a diagonal matrix.
+* `Matrix.mem_nonnegEigenspaces_ad_diagonal_iff`: the sum for a diagonal matrix, over a linearly
+  ordered commutative ring.
 * `Matrix.IsSymm.commute_of_mem_nonnegEigenspaces_ad`: a symmetric matrix in the sum for a symmetric
-  matrix `X` commutes with `X`.
+  matrix `X` commutes with `X`, over a commutative domain with a partial order that addition
+  respects.
 -/
 
 public section

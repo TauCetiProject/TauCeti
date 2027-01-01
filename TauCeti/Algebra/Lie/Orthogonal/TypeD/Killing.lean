@@ -26,6 +26,8 @@ action of those generators.
 
 ## Main results
 
+Both are for `4 ≤ n` over a field of characteristic zero.
+
 * `TauCeti.TypeDStd.isSimple_typeD`: the split type-`D` Lie algebra is simple.
 * `TauCeti.TypeDStd.isKilling_typeD`: its Killing form is nondegenerate.
 

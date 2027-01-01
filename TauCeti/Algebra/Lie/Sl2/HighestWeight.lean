@@ -33,6 +33,9 @@ read in the coordinate `t = λ(h)` through `TauCeti.slTwoWeight`.
   `TauCeti.isotypicMultiplicity_irreducibleQuotient_of_isHighestWeightVector`, which rests on every
   endomorphism of a cyclic highest weight module being a scalar rather than on Schur's lemma.
 
+Here `K` is a field of characteristic zero. The weights of the `vᵢ` and triangularizability need
+only a commutative ring, and the formal character only a field.
+
 These are the inputs that let the general toolkit of characters and isotypic multiplicities be
 evaluated on concrete `sl₂`-modules built from `V(n)`.
 
@@ -40,8 +43,11 @@ evaluated on concrete `sl₂`-modules built from `V(n)`.
 
 * `TauCeti.Sl2Std.lie_basis_of_slTwoDiagonalCartan`: `vᵢ` has weight `n - 2i`.
 * `TauCeti.Sl2Std.isTriangularizable_slTwoDiagonalCartan`: `V(n)` is triangularizable for the
-  diagonal Cartan.
-* `TauCeti.Sl2Std.formalCharacter_eq_sum`: the formal character of `V(n)`.
+  diagonal Cartan. This and the previous result hold over every commutative ring.
+* `TauCeti.Sl2Std.formalCharacter_eq_sum`: the formal character of `V(n)`, over every field.
+
+The remaining results are over a field of characteristic zero.
+
 * `TauCeti.Sl2Std.isHighestWeightVector_basis_zero`: `v₀` is a highest weight vector of weight `n`.
 * `TauCeti.Sl2Std.nonempty_lieModuleEquiv_irreducibleQuotient`: `V(n) ≅ L(n)`.
 * `TauCeti.finiteDimensional_irreducibleQuotient_slTwoWeight` and

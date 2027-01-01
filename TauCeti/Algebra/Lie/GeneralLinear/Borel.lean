@@ -100,7 +100,7 @@ than being read off `LinearOrder.toDecidableEq`, exactly as in Mathlib's
 `Matrix.BlockTriangular.det`: the ring structure on `Matrix n n R` and the matrix units depend on it
 as data, so pinning it to the one the order carries would leave everything here inapplicable in the
 ambient `[DecidableEq n]` contexts of `TauCeti.Algebra.Lie.GeneralLinear.Basic`, `.DiagonalCartan`
-and `.RootSpace`, which this file continues and consumes. Upper triangularity is Mathlib's
+and `.Root.Space`, which this file continues and consumes. Upper triangularity is Mathlib's
 `Matrix.BlockTriangular _ id`, and `TauCeti.upperTriangular` is literally Mathlib's associative
 subalgebra `Matrix.blockTriangularSubalgebra` read as a Lie subalgebra along
 `lieSubalgebraOfSubalgebra`. Strict upper triangularity is not a `Matrix.BlockTriangular` condition
