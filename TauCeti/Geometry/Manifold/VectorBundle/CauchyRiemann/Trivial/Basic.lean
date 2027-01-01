@@ -13,7 +13,6 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap.Bilinear
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
@@ -253,10 +252,9 @@ theorem dbarFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
     j.dbarFunction (f • σ) x =
       f x • j.dbarFunction σ x + (j.dbarFunction f x).smulRight (σ x) := by
   ext v
-  have h := j.dbarFunction_of_bilinear (ContinuousLinearMap.lsmul ℂ ℂ) hf hσ v
-  simp only [ContinuousLinearMap.lsmul_apply] at h
-  rw [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_comm]
-  exact h
+  rw [Pi.smul_def', add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_comm]
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    j.dbarFunction_of_bilinear (ContinuousLinearMap.lsmul ℂ ℂ) hf hσ v
 
 /-- `∂bar` on functions is the `(0,1)`-part of the canonical connection of the trivial bundle. -/
 theorem dbarFunction_eq_zeroOnePart_trivial :
@@ -466,10 +464,9 @@ theorem delFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
     j.delFunction (f • σ) x =
       f x • j.delFunction σ x + (j.delFunction f x).smulRight (σ x) := by
   ext v
-  have h := j.delFunction_of_bilinear (ContinuousLinearMap.lsmul ℂ ℂ) hf hσ v
-  simp only [ContinuousLinearMap.lsmul_apply] at h
-  rw [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_comm]
-  exact h
+  rw [Pi.smul_def', add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, add_comm]
+  simpa only [ContinuousLinearMap.lsmul_apply] using
+    j.delFunction_of_bilinear (ContinuousLinearMap.lsmul ℂ ℂ) hf hσ v
 
 /-- Conjugation exchanges `∂` and `∂bar`: `∂ (conj f) = conj (∂bar f)` for a complex valued function
 `f`. -/
@@ -477,8 +474,9 @@ theorem delFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
 theorem delFunction_conj (f : M → ℂ) (x : M) (v : TangentSpace I x) :
     j.delFunction (fun z ↦ starRingEnd ℂ (f z)) x v = starRingEnd ℂ (j.dbarFunction f x v) := by
   have hd (w : TangentSpace I x) : mvfderiv I (fun z ↦ starRingEnd ℂ (f z)) x w =
-      starRingEnd ℂ (mvfderiv I f x w) :=
-    Complex.conjCLE.mvfderiv_comp_apply f x w
+      starRingEnd ℂ (mvfderiv I f x w) := by
+    simpa only [Function.comp_def, Complex.conjCLE_apply] using
+      Complex.conjCLE.mvfderiv_comp_apply f x w
   rw [delFunction_apply, dbarFunction_apply, hd, hd]
   simp [sub_eq_add_neg, Complex.conj_ofNat]
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
-public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Riemannian
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
 
 /-!

@@ -100,10 +100,9 @@ theorem IsChernConnection.apply_bilinear (hU : IsChernConnection j DU covU)
     have hev : (fun y ↦ ⟪m y (a y) (b y), m y (s y) (t y)⟫_ℂ) =ᶠ[𝓝 x]
         (fun y ↦ ⟪a y, s y⟫_ℂ) • fun y ↦ ⟪b y, t y⟫_ℂ :=
       hinner.mono fun y hy ↦ hy ..
-    rw [hev.delFunction_eq]
-    exact DFunLike.congr_fun
-      (j.delFunction_smul (MDifferentiableAt.inner_bundle_complex ha hs)
-        (MDifferentiableAt.inner_bundle_complex hb ht)) v
+    rw [hev.delFunction_eq, j.delFunction_smul (MDifferentiableAt.inner_bundle_complex ha hs)
+      (MDifferentiableAt.inner_bundle_complex hb ht)]
+    simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul]
   have h := hU.inner_complex_apply (hm ha hb) (hm hs ht) v
   rw [h, hdel, hD ha hb, hD hs ht]
   simp only [inner_add_left, inner_add_right, hinner.self_of_nhds, hV.inner_complex_apply ha hs,

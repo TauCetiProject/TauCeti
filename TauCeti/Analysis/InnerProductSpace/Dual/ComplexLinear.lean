@@ -54,9 +54,7 @@ part of `φ`. -/
 @[simp]
 theorem inner_real_I_smul_toDual_symm (φ : E →L[ℂ] ℂ) (v : E) :
     inner ℝ (Complex.I • (toDual ℂ E).symm φ) v = (φ v).im := by
-  rw [TauCeti.inner_real_eq_re_inner ℂ, inner_smul_left, toDual_symm_apply,
-    RCLike.re_eq_complex_re]
-  simp
+  rw [← TauCeti.im_inner_eq_real_inner_I_smul, toDual_symm_apply]
 
 /-- For a Hermitian inner product and a real inner product with the same norm, the gradient of the
 real part of a complex linear functional `φ` is the vector which represents `φ`. -/
