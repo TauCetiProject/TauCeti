@@ -147,9 +147,8 @@ theorem enorm_truncation_le_mul_mul_of_momentBound (h : BiorthogonalAt a a p μ)
     (ha : ∀ i : t, HasLaw (a i) ν μ) {A B : ℝ≥0} (hA : MomentBound ν E p' p A)
     (hB : MomentBound (ν.map star) (StrongDual 𝕜 E) p'.conjExponent p.conjExponent B) :
     ‖h'.truncation E t‖ₑ ≤ A * B * ‖h.truncation E t‖ₑ :=
-  h.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi ha h' hi ha t.equivFin.symm t.equivFin.symm
-    (fun x ↦ by simpa only [lawNorm_def] using momentBound_iff.1 hA t.card x)
-    fun y ↦ by simpa only [lawNorm_def] using momentBound_iff.1 hB t.card y
+  h.enorm_truncation_le_mul_mul_of_forall_lawNorm_le hi ha h' hi ha (.refl t) (.refl t)
+    (fun x ↦ hA.lawNorm_le x) fun y ↦ hB.lawNorm_le y
 
 /-- Both comparisons with unit coordinates. For empty index sets the projections vanish; otherwise
 the laws of the coordinates are probability measures and their random sums can be compared. -/

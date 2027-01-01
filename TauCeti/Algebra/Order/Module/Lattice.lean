@@ -17,8 +17,9 @@ import Mathlib.Algebra.Order.Module.Basic
 
 Absolute value commutes with scalar multiplication over an ordered field.
 This shows that principal order ideals are closed under scalar multiplication.
-Over an ordered ring, a finite combination `∑ i, b i • x i` moves by at most `δ • ∑ i, |x i|`
-when each coefficient moves by at most `δ` (`Finset.sum_smul_le_sum_smul_add_smul_sum_abs`), which
+Over an ordered ring, a finite combination `∑ i, b i • x i` is at most `∑ i, |b i| • |x i|`
+(`Finset.sum_smul_le_sum_abs_smul_abs`). Hence it moves by at most `δ • ∑ i, |x i|` when each
+coefficient moves by at most `δ` (`Finset.sum_smul_le_sum_smul_add_smul_sum_abs`), which
 lets finitely many coefficient vectors approximate the suprema of combinations over a bounded
 coefficient set. A linear map between vector lattices that commutes with absolute values commutes
 with binary suprema (`LinearMap.map_sup_of_map_abs`), since `x ⊔ y = 2⁻¹ • (x + y + |y - x|)`.
@@ -47,6 +48,19 @@ protected theorem abs_smul (c : 𝕜) (x : E) : |c • x| = |c| • |x| := by
 
 end TauCeti
 
+/-- A finite combination of vectors is at most the combination of their absolute values with the
+absolute values of the coefficients. -/
+theorem Finset.sum_smul_le_sum_abs_smul_abs {𝕜 E ι : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsOrderedRing 𝕜] [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [Module 𝕜 E]
+    [PosSMulMono 𝕜 E] (s : Finset ι) (b : ι → 𝕜) (x : ι → E) :
+    ∑ i ∈ s, b i • x i ≤ ∑ i ∈ s, |b i| • |x i| := by
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rcases le_total 0 (b i) with hb | hb
+  · rw [abs_of_nonneg hb]
+    exact smul_le_smul_of_nonneg_left (le_abs_self _) hb
+  · rw [abs_of_nonpos hb, ← neg_smul_neg]
+    exact smul_le_smul_of_nonneg_left (neg_le_abs _) (neg_nonneg.2 hb)
+
 /-- Perturbing the coefficients of a finite combination by at most `δ` each raises it by at most
 `δ` times the sum of the absolute values of the vectors. -/
 theorem Finset.sum_smul_le_sum_smul_add_smul_sum_abs {𝕜 E ι : Type*} [Ring 𝕜] [LinearOrder 𝕜]
@@ -54,17 +68,10 @@ theorem Finset.sum_smul_le_sum_smul_add_smul_sum_abs {𝕜 E ι : Type*} [Ring �
     [PosSMulMono 𝕜 E] (s : Finset ι) {b c : ι → 𝕜} {δ : 𝕜} (hbc : ∀ i ∈ s, |b i - c i| ≤ δ)
     (x : ι → E) : ∑ i ∈ s, b i • x i ≤ ∑ i ∈ s, c i • x i + δ • ∑ i ∈ s, |x i| := by
   rw [← sub_le_iff_le_add', ← Finset.sum_sub_distrib, Finset.smul_sum]
-  refine Finset.sum_le_sum fun i hi ↦ ?_
-  rw [← sub_smul]
-  calc (b i - c i) • x i ≤ |b i - c i| • |x i| := by
-        rcases le_total 0 (b i - c i) with hd | hd
-        · rw [abs_of_nonneg hd]
-          exact smul_le_smul_of_nonneg_left (le_abs_self _) hd
-        · rw [abs_of_nonpos hd, ← neg_smul_neg]
-          exact smul_le_smul_of_nonneg_left (neg_le_abs _) (neg_nonneg.2 hd)
-    _ ≤ δ • |x i| := by
-      rw [← sub_nonneg, ← sub_smul]
-      exact smul_nonneg (sub_nonneg.2 (hbc i hi)) (abs_nonneg _)
+  simp only [← sub_smul]
+  refine (s.sum_smul_le_sum_abs_smul_abs _ x).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+  rw [← sub_nonneg, ← sub_smul]
+  exact smul_nonneg (sub_nonneg.2 (hbc i hi)) (abs_nonneg _)
 
 /-- A linear map between vector lattices that commutes with absolute values commutes with binary
 suprema. -/
