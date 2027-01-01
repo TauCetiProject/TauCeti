@@ -51,9 +51,15 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
    yielding `TwoSidedIdeal.isQuasicentralApproximateUnit_quasicentralApproximateUnit`,
    `TwoSidedIdeal.exists_isQuasicentralApproximateUnit` and
    `TwoSidedIdeal.quasicentralSet_nonempty`.
-4. For a σ-unital ideal and a separable set `D ⊆ A`, with no separability assumption on `A` or
-   `I`, a recursion along a sequence enumerating a countable set whose closure contains `D` gives
-   a monotone sequential approximate unit of `I` asymptotically commuting with `D`
+4. At each step one can prescribe a finite subset of the ideal, a finite subset of `A` and two
+   positive tolerances independently. Starting at zero, choose a positive strict contraction in
+   the ideal above its predecessor that approximates a left identity on the first set and almost
+   commutes with the second
+   (`TwoSidedIdeal.exists_seq_monotone_norm_mul_sub_lt_norm_commutator_lt`).
+   For a σ-unital ideal and a separable set `D ⊆ A`, take the first set to consist of a strictly
+   positive element of the ideal and the second to exhaust a countable set whose closure
+   contains `D`. With both tolerances tending to zero, this gives a monotone sequential
+   approximate unit of the ideal asymptotically commuting with `D`
    (`TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`).
    Taking `D = Set.univ` in a separable `A` gives
    `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit`.
@@ -82,6 +88,10 @@ increasing quasicentral approximate unit filter `TwoSidedIdeal.quasicentralAppro
 * `TwoSidedIdeal.isQuasicentralApproximateUnit_quasicentralApproximateUnit`,
   `TwoSidedIdeal.exists_isQuasicentralApproximateUnit`, and
   `TwoSidedIdeal.quasicentralSet_nonempty`: Arveson's existence theorems.
+* `TwoSidedIdeal.exists_seq_monotone_norm_mul_sub_lt_norm_commutator_lt`: a monotone sequence
+  in a closed ideal starting at zero, with approximation bounds on finite subsets of the ideal and
+  commutator bounds on arbitrary finite subsets of `A` at each step. This requires neither
+  σ-unitality nor separability.
 * `TwoSidedIdeal.exists_seq_isQuasicentralApproximateUnit`: monotone sequential quasicentral
   approximate units in separable C⋆-algebras.
 * `TwoSidedIdeal.exists_seq_monotone_tendsto_mul_tendsto_commutator_of_isSeparable`: monotone
@@ -549,9 +559,10 @@ theorem quasicentralSet_nonempty (G : Finset I) (F : Finset A) {ε : ℝ} (hε :
   (exists_isQuasicentralApproximateUnit_iff_forall_finset I).mp
     I.exists_isQuasicentralApproximateUnit G F ε hε
 
-/-- At step `n + 1`, the positive strict contraction `v (n + 1)` approximates a left identity
-on `H n` within `ε n` and commutes with `X n` within `η n`. The sequence starts at zero and
-is increasing. Neither the ideal nor the ambient algebra needs to be separable. -/
+/-- For finite subsets `H n` of the closed ideal `I` and arbitrary finite subsets `X n` of `A`,
+there is an increasing sequence with `v 0 = 0` of positive strict contractions `v n ∈ I`. At
+step `n + 1`, `v (n + 1)` approximates a left identity on `H n` within `ε n` and commutes with
+`X n` within `η n`. This requires neither σ-unitality nor separability. -/
 theorem exists_seq_monotone_norm_mul_sub_lt_norm_commutator_lt
     (H X : ℕ → Finset A) (hH : ∀ n, ∀ b ∈ H n, b ∈ I)
     {ε η : ℕ → ℝ} (hε : ∀ n, 0 < ε n) (hη : ∀ n, 0 < η n) :
@@ -607,7 +618,7 @@ private theorem exists_seq_monotone_estimates (dA : ℕ → A) (h : I.toNonUnita
       (hc n _ (Finset.mem_image_of_mem dA (Finset.mem_range.mpr (Nat.lt_succ_of_le hkn)))).le⟩
 
 /-- **Quasicentral approximate units with estimates on a separable set.** Let `I` be a closed
-two-sided ideal of a C⋆-algebra `A` that is σ-unital, i.e. has a strictly positive element, and
+σ-unital two-sided ideal of a C⋆-algebra `A`, so that `I` has a strictly positive element, and
 let `D ⊆ A` be separable. Then `I` has a monotone increasing sequential approximate unit of
 positive strict contractions `u n` that asymptotically commutes with every element of `D`.
 
