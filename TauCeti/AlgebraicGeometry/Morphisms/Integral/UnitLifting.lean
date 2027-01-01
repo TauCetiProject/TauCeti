@@ -52,9 +52,8 @@ theorem exists_open_mem_unit_lift [IsIntegralHom f] [IsClosedImmersion i]
   let V : Z.Opens := Z.basicOpen s.val
   let ρX := X.presheaf.map (homOfLE (f.preimage_mono (Z.basicOpen_le s.val))).op
   let ρW := W.presheaf.map (homOfLE (i.preimage_mono (f.preimage_mono (Z.basicOpen_le s.val)))).op
-  have hs : IsUnit (ρX (f.app U₀ s.val)) := by
-    apply X.isUnit_res_of_le_basicOpen (f.app U₀ s.val)
-    rw [← f.preimage_basicOpen]
+  have hs : IsUnit (ρX (f.app U₀ s.val)) :=
+    (X.isUnit_res_iff_le_basicOpen _ (f.app U₀ s.val)).mpr (f.preimage_basicOpen s.val).le
   dsimp only [s] at hs
   simp only [map_mul, IsUnit.mul_iff] at hs
   obtain ⟨⟨hu₁, hu₂⟩, hu₃⟩ := hs

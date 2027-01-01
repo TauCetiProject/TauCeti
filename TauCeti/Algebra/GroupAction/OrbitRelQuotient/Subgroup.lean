@@ -41,6 +41,8 @@ on `X ⧸ N`, as the orbits of the image of `H` in `G ⧸ N`.
   the orbits of `K ⧸ H` on `X ⧸ H` are the fibres of `X ⧸ H → X ⧸ K`, and the action is free if
   `H` contains the stabilizers in `K` of all points of `X`. So each fibre is then a torsor under
   `K ⧸ H`.
+* `Subgroup.orbitRel_mk_mul_of_mem`: left multiplication by an element of `H` does not change the
+  class in `H \ G`.
 * `Subgroup.mk_mem_orbit_map_mk'_iff`: two `N`-orbits lie in one orbit of the image of `H` in
   `G ⧸ N` exactly when their representatives lie in one `H`-orbit.
 -/
@@ -183,6 +185,13 @@ end TauCeti
 namespace Subgroup
 
 variable {G X : Type*} [Group G] [MulAction G X]
+
+/-- For `h ∈ H`, the elements `h * g` and `g` of `G` have the same class in `H \ G`. -/
+@[to_additive (attr := simp)
+/-- For `h ∈ H`, the elements `h + g` and `g` of `G` have the same class in `H \ G`. -/]
+theorem orbitRel_mk_mul_of_mem (H : Subgroup G) {h : G} (hh : h ∈ H) (g : G) :
+    Quotient.mk (MulAction.orbitRel H G) (h * g) = Quotient.mk (MulAction.orbitRel H G) g := by
+  rw [← smul_eq_mul, ← mk_smul h hh, MulAction.orbitRel.Quotient.quotient_smul_eq]
 
 /-- **Orbits of a subgroup of the quotient group on normal-subgroup orbits.** For a normal subgroup
 `N` of `G` and a subgroup `H` containing it, the `N`-orbits of `x` and `y` lie in one orbit of the

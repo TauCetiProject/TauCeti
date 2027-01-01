@@ -228,7 +228,7 @@ theorem col_cellRep_murphyCellularBasis_seminormalPathIdempotent
         rw [card_ofPartition] at h
         simpa only [unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val,
           isUnit_iff_ne_zero] using hn d hd h.le) s u hsu.ne
-    exact ⟨Fin.cast (card_ofPartition (ofDual p)) j, by simpa using hj⟩
+    exact ⟨Fin.cast (card_ofPartition (ofDual p)) j, hj.isRegular.left⟩
   · rw [Matrix.col_apply, ht (lt_irrefl s), diagonal_apply_eq, ite_eq_left rfl]
   · intro u hsu
     rw [Matrix.col_apply, ht (u := u) (fun hlt ↦ hsu hlt.le),

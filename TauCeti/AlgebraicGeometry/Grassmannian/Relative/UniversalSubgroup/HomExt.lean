@@ -25,9 +25,12 @@ This file proves that this closed subscheme determines `f`
 (`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`). This is the injectivity half of the
 classification of the finite locally free closed subgroup schemes of rank `k` of the base changes
 of `G` by the points of `L`. Over an affine base the whole classification is
-`Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`; the existence half over a general
-base, that every such subgroup scheme of `G ×_X T` is the inverse image of `Z` along some
-morphism `T ⟶ L` over `X`, is not proved here.
+`Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`. Over a general base, the existence
+half for `T = X`, that every such subgroup scheme of `G` is the inverse image of `Z` along a section
+of `L`, is
+`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`, and
+the existence half for a general `X`-scheme `T`, with the resulting bijection, is
+`CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv`.
 
 The universal family is the base change to `L` of the universal quotient closed subscheme
 `Q ⊆ G(k, π_* 𝒪_G) ×_X G` (`AlgebraicGeometry.Scheme.Hom.grassmannianUniversalIdeal`), so its
@@ -53,6 +56,9 @@ factors through `L`.
 
 ## Main results
 
+* `CategoryTheory.Over.comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left`: along a morphism to
+  `G ×_X L`, the universal family pulls back to the inverse image of the universal quotient closed
+  subscheme along the two projections.
 * `CategoryTheory.Over.eq_of_comap_grassmannianUniversalIdeal_eq`: two morphisms
   `T ⟶ G(k, π_* 𝒪_G)` over `X`, the first of which factors through the Hopf-ideal locus, that pull
   the universal quotient closed subscheme back to the same closed subscheme of `G ×_X T` are
@@ -144,6 +150,22 @@ theorem eq_of_comap_grassmannianUniversalIdeal_eq {T : Scheme.{u}} {g : T ⟶ X}
     exact Ideal.subset_span hx)
   rw [← hN₁, ← hN₂, hN]
 
+/-- Along a morphism `χ : Y ⟶ G ×_X L`, the universal family over the Hopf-ideal locus `L` pulls
+back to the inverse image of the universal quotient closed subscheme of `G(k, π_* 𝒪_G) ×_X G` along
+the morphism `Y ⟶ G(k, π_* 𝒪_G) ×_X G` given by the two projections of `χ`. -/
+theorem comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left {Y : Scheme.{u}}
+    (χ : Y ⟶ Limits.pullback G.hom ((G.grassmannianHopfIdealLocus k).subschemeι ≫
+      Scheme.Modules.grassmannianToBase _ k)) :
+    (G.grassmannianHopfIdealLocusFamilyToGrp k).left.ker.comap χ =
+      (G.hom.grassmannianUniversalIdeal k).comap
+        (pullback.lift (χ ≫ pullback.snd _ _ ≫ (G.grassmannianHopfIdealLocus k).subschemeι)
+          (χ ≫ pullback.fst _ _) (by simp [pullback.condition])) := by
+  -- the family lives on `(G.grassmannianHopfIdealLocusGrp k).X.left`, which is `G ×_X L`
+  refine (congrArg (fun J ↦ Scheme.IdealSheafData.comap J χ)
+    (ker_grassmannianHopfIdealLocusFamilyToGrp_left G k)).trans
+    ((comap_comp _ _ _).symm.trans (congrArg _ ?_))
+  exact pullback.hom_ext (by simp) (by simp)
+
 /-- **A morphism to the Hopf-ideal locus is determined by the subgroup scheme it classifies.** Let
 `L` be the closed subscheme of Hopf ideals of `G(k, π_* 𝒪_G)` and `g : T ⟶ X`. If two morphisms
 `f₁ f₂ : T ⟶ L` over `X` pull the universal family over `L` back to the same closed subscheme of
@@ -169,13 +191,9 @@ theorem grassmannianHopfIdealLocus_hom_ext {T : Scheme.{u}} {g : T ⟶ X}
       (G.hom.grassmannianUniversalIdeal k).comap
         (pullback.lift (pullback.snd G.hom g ≫ f ≫ (G.grassmannianHopfIdealLocus k).subschemeι)
           (pullback.fst G.hom g)
-          (by rw [Category.assoc, Category.assoc, hf, pullback.condition])) := by
-    intro f hf
-    refine (congrArg (fun J ↦ Scheme.IdealSheafData.comap J
-      (pullback.map G.hom g G.hom _ (𝟙 _) f (𝟙 _) (by simp) (by simp [hf])))
-      (ker_grassmannianHopfIdealLocusFamilyToGrp_left G k)).trans
-      ((comap_comp _ _ _).symm.trans (congrArg _ ?_))
-    exact pullback.hom_ext (by simp) (by simp)
+          (by rw [Category.assoc, Category.assoc, hf, pullback.condition])) := fun f hf ↦
+    (comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left _).trans
+      (congrArg _ (pullback.hom_ext (by simp) (by simp)))
   rw [hcomp f₁ hf₁, hcomp f₂ hf₂] at h
   refine eq_of_comap_grassmannianUniversalIdeal_eq (g := g) (by rwa [Category.assoc])
     (by rwa [Category.assoc]) ((ker_subschemeι _).symm.trans_le (Scheme.Hom.le_ker_comp _ _))

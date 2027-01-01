@@ -16,8 +16,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 Let the coefficients of a random series be independent with a common essentially bounded law
 that admits the moment multipliers `K √(q - 1)` from the second to the `q`-th moment, for every
 `q ≥ 2`. If the series converges in `L²`, its limit has every exponential square moment.
-Real signs admit these multipliers with `K = 1`, and uniform phases with `K = 4`. The target
-may be incomplete.
+Real signs and uniform phases admit these multipliers with `K = 1`. The target may be incomplete.
 
 Hypercontractivity passes from finite interval sums to each remaining tail of the series, whose
 second moment tends to zero. Thus any prescribed exponential square moment is finite for a

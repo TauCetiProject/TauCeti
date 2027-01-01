@@ -30,8 +30,9 @@ at two points `x`, `y` is `⟨a, x y⟩ ⟨a, x⟩⁻¹ ⟨a, y⟩⁻¹`. A triv
 multiplicative in its second argument (`LineBundleClass.pairing_mul_right_of_cubeClass_eq_one`).
 
 On an abelian scheme the cube class of every line bundle is trivial by the theorem of the cube
-(`LineBundleClass.cubeClass_eq_one` over a field); the results below are stated for an arbitrary
-monoid scheme under this hypothesis, as for `TauCeti.GroupScheme.mumfordPicardHom`.
+(`LineBundleClass.cubeClass_eq_one` over a locally Noetherian base); the results below are stated
+for an arbitrary monoid scheme under this hypothesis, as for
+`TauCeti.GroupScheme.mumfordPicardHom`.
 
 ## Main results
 
@@ -42,7 +43,10 @@ monoid scheme under this hypothesis, as for `TauCeti.GroupScheme.mumfordPicardHo
 * `TauCeti.GroupScheme.mumfordPicardZeroHom`: on `T`-points, the homomorphism `φ_L` to `Pic⁰(T)`,
   natural in `T` (`TauCeti.GroupScheme.rigidifiedPicardZeroFunctor_map_mumfordPicardZeroHom`).
 * `TauCeti.GroupScheme.ker_mumfordPicardZeroHom`: on a group scheme its kernel is the kernel
-  `K(L)` of the pairing of `L`.
+  `K(L)` of the pairing of `L`; pointwise this is
+  `TauCeti.GroupScheme.mumfordPicardZeroHom_eq_one_iff`.
+* `TauCeti.GroupScheme.isLocallySurjective_mumfordPicardZeroMap_iff`: local surjectivity of `φ_L`
+  in terms of the homomorphisms on `T`-points.
 
 ## References
 
@@ -150,6 +154,38 @@ theorem ker_mumfordPicardZeroHom {G : Over S} [GrpObj G] {L : InvertibleSheaf G.
   rw [MonoidHom.mem_ker, ← mumfordPicardMap_app_eq_one_iff L a,
     ← (rigidifiedPicardZeroFunctorι_app_injective G (op T)).eq_iff, map_one,
     mumfordPicardZeroHom_apply, rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app]
+
+/-- On a group scheme, `φ_L(a)` is trivial in `Pic⁰(T)` exactly when the point `a` lies in the
+kernel `K(L)` of the pairing of `L`. -/
+theorem mumfordPicardZeroHom_eq_one_iff {G : Over S} [GrpObj G] {L : InvertibleSheaf G.left}
+    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a : T ⟶ G) :
+    mumfordPicardZeroHom hc T a = 1 ↔
+      a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T := by
+  rw [← ker_mumfordPicardZeroHom hc, MonoidHom.mem_ker]
+
+/-- **Local surjectivity of `φ_L` on points.** For a Grothendieck topology on the schemes over `S`,
+the Mumford map to `Pic⁰` is locally surjective exactly when every section of `Pic⁰` over a test
+scheme `T` becomes, on the members of a covering sieve of `T`, a value of the Mumford
+homomorphism. -/
+theorem isLocallySurjective_mumfordPicardZeroMap_iff (J : GrothendieckTopology (Over S))
+    {L : InvertibleSheaf G.left} (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) :
+    Presheaf.IsLocallySurjective J (mumfordPicardZeroMap hc) ↔
+      ∀ ⦃T : Over S⦄ (s : (rigidifiedPicardZeroFunctor G).obj (op T)),
+        ∃ R ∈ J T, ∀ ⦃U : Over S⦄ (g : U ⟶ T), R g →
+          ∃ a : U ⟶ G, mumfordPicardZeroHom hc U a =
+            (rigidifiedPicardZeroFunctor G).map g.op s := by
+  -- the image sieve of `s` consists of the `g` along which `s` becomes a value of the Mumford
+  -- homomorphism
+  have hs {T U : Over S} (s : (rigidifiedPicardZeroFunctor G).obj (op T)) (g : U ⟶ T) :
+      Presheaf.imageSieve (mumfordPicardZeroMap hc) s g ↔
+        ∃ a : U ⟶ G, mumfordPicardZeroHom hc U a = (rigidifiedPicardZeroFunctor G).map g.op s := by
+    simp only [Presheaf.imageSieve_apply, mumfordPicardZeroHom_apply, Functor.comp_map,
+      ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk]
+    -- the points of `uliftYoneda.obj G` are by definition the lifts `⟨a⟩` of points `a` of `G`
+    exact ULift.exists
+  refine ⟨fun h T s ↦ ⟨_, h.imageSieve_mem s, fun U g ↦ (hs s g).mp⟩, fun h ↦ ⟨fun {T} s ↦ ?_⟩⟩
+  obtain ⟨R, hR, hRs⟩ := h s
+  exact J.superset_covering (fun U g hg ↦ (hs s g).mpr (hRs g hg)) hR
 
 end
 
