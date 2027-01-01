@@ -15,7 +15,8 @@ import TauCeti.NumberTheory.NumberField.Countable
 
 Let `K` be a number field and `G = Spec H` an affine group of finite type over `K`. The rational
 points `G(K)` are a discrete subgroup of the adelic points `G(𝔸_K)` and of the norm-one group
-`G(𝔸_K)^1`. So they have a Borel fundamental domain for left multiplication on each of these groups.
+`G(𝔸_K)^1`. So they have a measurable fundamental domain for left multiplication on each of these
+groups, for every σ-algebra containing the Borel sets. For the Borel σ-algebra it is a Borel set.
 
 Both `G(K)\G(𝔸_K)` and `G(K)\G(𝔸_K)^1` have an invariant measure, without any hypothesis on `G`. The
 modular character of `G(𝔸_K)` is the modulus `‖det Ad‖`, which is trivial on `G(K)` by the product
@@ -34,8 +35,8 @@ multiplication, and right translation by `g` is the action of `MulOpposite.op g`
 ## Main results
 
 * `MeasureTheory.Measure.exists_isFundamentalDomain_range_adelicPointsDiagonal`,
-  `MeasureTheory.Measure.exists_isFundamentalDomain_rationalSubgroupOfNormOne`: Borel fundamental
-  domains for `G(K)` on `G(𝔸_K)` and on `G(𝔸_K)^1`.
+  `MeasureTheory.Measure.exists_isFundamentalDomain_rationalSubgroupOfNormOne`: measurable
+  fundamental domains for `G(K)` on `G(𝔸_K)` and on `G(𝔸_K)^1`.
 * `MeasureTheory.Measure.smulInvariantMeasure_range_adelicPointsDiagonal`,
   `MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne`: right Haar measures on
   `G(𝔸_K)` and on `G(𝔸_K)^1` are invariant under left multiplication by `G(K)`.
@@ -65,7 +66,7 @@ variable {K H : Type*} [Field K] [NumberField K] [CommRing H] [HopfAlgebra K H]
   [Algebra.FiniteType K H]
 
 /-- **A fundamental domain for the rational points.** The action of `G(K)` on `G(𝔸_K)` by left
-multiplication has a Borel fundamental domain, for every measure on `G(𝔸_K)`. -/
+multiplication has a measurable fundamental domain, for every measure on `G(𝔸_K)`. -/
 theorem _root_.MeasureTheory.Measure.exists_isFundamentalDomain_range_adelicPointsDiagonal
     [MeasurableSpace (AdelicPoints (𝓞 K) K H)] [OpensMeasurableSpace (AdelicPoints (𝓞 K) K H)]
     (μ : Measure (AdelicPoints (𝓞 K) K H)) :
@@ -73,7 +74,7 @@ theorem _root_.MeasureTheory.Measure.exists_isFundamentalDomain_range_adelicPoin
   (diagonal (𝓞 K) K H).range.exists_isFundamentalDomain_mul_left μ
 
 /-- **A fundamental domain for the rational points in the norm-one group.** The action of `G(K)` on
-`G(𝔸_K)^1` by left multiplication has a Borel fundamental domain, for every measure on
+`G(𝔸_K)^1` by left multiplication has a measurable fundamental domain, for every measure on
 `G(𝔸_K)^1`. -/
 theorem _root_.MeasureTheory.Measure.exists_isFundamentalDomain_rationalSubgroupOfNormOne
     [MeasurableSpace (normOne K H)] [OpensMeasurableSpace (normOne K H)]

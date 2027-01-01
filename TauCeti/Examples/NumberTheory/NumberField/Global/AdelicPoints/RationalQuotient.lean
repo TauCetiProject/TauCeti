@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.Basic
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.Center
 import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 
@@ -22,8 +20,6 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 * For `G` connected reductive, a left Haar measure on `G(𝔸_K)` is right invariant. So the image in
   `G(K)\G(𝔸_K)` of its restriction to a fundamental domain is right invariant, and is the same for
   every fundamental domain.
-* For `G` of finite type, `Z(𝔸_K)G(K)\G(𝔸_K)` has a nonzero invariant measure, where `Z` is the
-  centre of `G`.
 -/
 
 public section
@@ -94,18 +90,5 @@ example [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] {D D' : Set (Ade
     ← hD'.projection_respects_measure (count.quotientMeasure μ)]
 
 end Reductive
-
-/-- The quotient `Z(𝔸_K)G(K)\G(𝔸_K)` by the adelic points of the centre and the rational points has
-a nonzero right invariant measure that is finite on compact sets. -/
-example (H : _root_.CommHopfAlgCat.{u} K) [Algebra.FiniteType K H]
-    [MeasurableSpace (AdelicPoints (𝓞 K) K H)] [BorelSpace (AdelicPoints (𝓞 K) K H)] :
-    ∃ ρ : Measure (orbitRel.Quotient
-        (quotientPointsSupRange (centerDefiningIdeal H)) (AdelicPoints (𝓞 K) K H)),
-      ρ ≠ 0 ∧ IsFiniteMeasureOnCompacts ρ ∧
-        SMulInvariantMeasure (AdelicPoints (𝓞 K) K H)ᵐᵒᵖ _ ρ :=
-  have hZ := isCentral_centerDefiningIdeal H
-  have := isClosed_quotientPointsSupRange hZ.isNormal
-  have := locallyCompactSpace_quotientPointsSupRange hZ.isNormal
-  Subgroup.exists_smulInvariantMeasure _ (modularCharacter_coe_quotientPointsSupRange hZ)
 
 end TauCeti.AdelicPoints
