@@ -140,23 +140,17 @@ theorem exists_finset_forall_mul_mem_localPoints_iff (l : H →ₐc[K] LaurentPo
       u ∈ unipotent (v.adicCompletion K) l → z ∈ levi (v.adicCompletion K) l →
         (u * z ∈ M.localPoints v hv ↔ u ∈ M.localPoints v hv ∧ z ∈ M.localPoints v hv) := by
   obtain ⟨S₀, hS₀⟩ := M.exists_finset_exists_baseChangeCocharacter_enlarge l
-  let T : Set (HeightOneSpectrum R) := ↑S₀ ∪ S
-  have hST : S ⊆ T := Set.subset_union_right
-  let _ := (Subalgebra.inclusion (Set.integer_mono K hST)).toAlgebra
-  have : IsScalarTower (S.integer K) (T.integer K) K :=
-    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hST) K
-  obtain ⟨m, hm⟩ := hS₀ T Set.subset_union_left
-  refine ⟨S₀, fun v hv₀ hv u z hu hz ↦ ?_⟩
-  have hvT : v ∉ T := by
-    rintro (h | h)
-    exacts [hv₀ h, hv h]
+  refine M.exists_finset_forall_localPoints_of_enlarge (P := fun v U ↦ ∀ {u z}, u ∈ unipotent _ l →
+    z ∈ levi _ l → (u * z ∈ U ↔ u ∈ U ∧ z ∈ U)) S₀ fun T hT _ _ ↦ ?_
+  obtain ⟨m, hm⟩ := hS₀ T hT
+  refine ⟨∅, fun v _ hv u z hu hz ↦ ?_⟩
   let e := (M.enlarge T).genericFiberEquiv
-  let O := v.adicCompletionIntegersSubalgebra K hvT
-  have hmem (g : LocalPoints R K H v) : g ∈ M.localPoints v hv ↔
+  let O := v.adicCompletionIntegersSubalgebra K hv
+  have hmem (g : LocalPoints R K H v) : g ∈ (M.enlarge T).localPoints v hv ↔
       e.restrictPointsMulEquiv (v.adicCompletion K) g ∈
         (AlgHom.mapValue (H := (M.enlarge T).coord) O.val).range := by
-    rw [← M.localPoints_enlarge T v hvT hv, mem_localPoints_iff, MonoidHom.mem_range,
-      ← MonoidHom.mem_mrange, AlgHom.mem_mrange_mapValue_iff Subtype.val_injective]
+    rw [mem_localPoints_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange,
+      AlgHom.mem_mrange_mapValue_iff Subtype.val_injective]
     simp [e, O]
   rw [hmem, hmem, hmem, map_mul]
   exact mul_mem_range_mapValue_iff Subtype.val_injective
@@ -211,15 +205,12 @@ private theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux
       (Subalgebra.algebraMap_mem _ x)).toAlgebra
   have : IsScalarTower (S.integer K) O (v.adicCompletion K) := .of_algebraMap_eq fun _ ↦ rfl
   have hu : IsUnit (algebraMap (S.integer K) O a) := by
-    have hv' : algebraMap K (v.adicCompletion K) (a : K)⁻¹ ∈ v.adicCompletionIntegers K :=
-      (v.algebraMap_mem_adicCompletionIntegers_iff _).mpr
-        (hS₀ {v}ᶜ (by simpa using hv₀) (by simp) v (by simp))
-    refine .of_mul_eq_one ⟨_, hv'⟩ (Subtype.ext ?_)
     have hcoe : (algebraMap (S.integer K) O a : v.adicCompletion K) =
         algebraMap K (v.adicCompletion K) a :=
       (IsScalarTower.algebraMap_apply (S.integer K) O (v.adicCompletion K) a).symm
-    rw [MulMemClass.coe_mul, hcoe, OneMemClass.coe_one, ← map_mul,
-      mul_inv_cancel₀ (by simpa using ha), map_one]
+    rw [Submonoid.isUnit_iff_of_ne_zero (by simpa [hcoe] using ha), hcoe, ← map_inv₀]
+    exact (v.algebraMap_mem_adicCompletionIntegers_iff _).mpr
+      (hS₀ {v}ᶜ (by simpa using hv₀) (by simp) v (by simp))
   obtain ⟨w, q, hq, hwq⟩ := h O (v.adicCompletion K) hu (e.restrictPointsMulEquiv _ g)
   refine ⟨(e.restrictPointsMulEquiv _).symm (AlgHom.mapValue (IsScalarTower.toAlgHom _ O _) w), ?_,
     (e.restrictPointsMulEquiv _).symm q, ?_, ?_⟩
@@ -248,32 +239,16 @@ theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ [Algebra.Smooth K
     .of_equiv (M.genericFiberEquiv : K ⊗[S.integer K] M.coord ≃ₐ[K] H).symm
   obtain ⟨r, hr, hsm⟩ := exists_ne_zero_forall_smooth_tensorProduct (S.integer K) M.coord K
   obtain ⟨S₁, hS₁⟩ := M.exists_finset_exists_baseChangeCocharacter_enlarge l
-  obtain ⟨S₂, hS₂⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(r : K)⁻¹}
-  let T : Set (HeightOneSpectrum R) := ↑(S₁ ∪ S₂) ∪ S
-  have hST : S ⊆ T := Set.subset_union_right
-  have h₁ : (S₁ : Set (HeightOneSpectrum R)) ⊆ T :=
-    (Finset.coe_subset.mpr Finset.subset_union_left).trans Set.subset_union_left
-  have h₂ : (S₂ : Set (HeightOneSpectrum R)) ⊆ T :=
-    (Finset.coe_subset.mpr Finset.subset_union_right).trans Set.subset_union_left
-  let _ := (Subalgebra.inclusion (Set.integer_mono K hST)).toAlgebra
-  have : IsScalarTower (S.integer K) (T.integer K) K :=
-    Subalgebra.inclusion.isScalarTower_right (Set.integer_mono K hST) K
-  obtain ⟨m, hm⟩ := hS₁ T h₁
-  have : Algebra.Smooth (T.integer K) (M.enlarge T).coord := by
-    refine hsm (T.integer K) ?_
-    refine .of_mul_eq_one ⟨(r : K)⁻¹, hS₂ T h₂ (by simp)⟩ (Subtype.ext ?_)
-    have hcoe : (algebraMap (S.integer K) (T.integer K) r : K) = r :=
-      (IsScalarTower.algebraMap_apply (S.integer K) (T.integer K) K r).symm
-    rw [MulMemClass.coe_mul, hcoe, OneMemClass.coe_one]
-    exact mul_inv_cancel₀ (by simpa using hr)
-  obtain ⟨S₃, hS₃⟩ := (M.enlarge T).exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux hl hm
-  refine ⟨S₁ ∪ S₂ ∪ S₃, fun v hv₀ hv ↦ ?_⟩
-  rw [Finset.notMem_union] at hv₀
-  have hvT : v ∉ T := by
-    rintro (h | h)
-    exacts [hv₀.1 h, hv h]
-  rw [← M.localPoints_enlarge T v hvT hv]
-  exact hS₃ v hv₀.2 hvT
+  obtain ⟨S₂, hS₂⟩ := exists_finset_forall_isUnit_algebraMap_integer (R := R) (K := K) (a := r)
+    (by simpa using hr)
+  refine M.exists_finset_forall_localPoints_of_enlarge (P := fun v U ↦
+    (U : Set (LocalPoints R K H v)) *
+      (parabolic (v.adicCompletion K) l : Set (LocalPoints R K H v)) = Set.univ)
+    (S₁ ∪ S₂) fun T hT _ _ ↦ ?_
+  rw [Finset.coe_union, Set.union_subset_iff] at hT
+  obtain ⟨m, hm⟩ := hS₁ T hT.1
+  have : Algebra.Smooth (T.integer K) (M.enlarge T).coord := hsm (T.integer K) (hS₂ T hT.2)
+  exact (M.enlarge T).exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux hl hm
 
 /-- **The Iwasawa decomposition at almost all places**, for the restricting subgroups of an integral
 model: `G(K_v) = M.level v * P(l)(K_v)` for almost all `v`. -/
@@ -304,11 +279,14 @@ theorem exists_finset_forall_productLevel_mul_parabolic_eq_univ [Algebra.Smooth 
         (parabolic (FiniteAdeleRing R K) l : Set (FiniteAdelicPoints R K H)) = Set.univ := by
   have h := eventually_cofinite.mp (M.eventually_level_mul_parabolic_eq_univ hl)
   refine ⟨h.toFinset, fun U hUM hU ↦ M.productLevel_mul_parabolic_eq_univ
-    (h.subset fun v hv ↦ by_contra fun hv' ↦ hv (hUM v (by simpa using hv'))) fun v ↦ ?_⟩
+    (h.subset fun v hv ↦ of_not_not fun hv' ↦ hv (hUM v (h.mem_toFinset.not.mpr hv'))) fun v ↦ ?_⟩
   by_cases hv : v ∈ h.toFinset
   · exact hU v hv
-  · refine Set.univ_subset_iff.mp (Eq.trans_subset ?_ (Set.mul_subset_mul_right (hUM v hv)))
-    simpa using Eq.symm (by simpa using hv)
+  · -- Outside the finite set the decomposition holds for `M.level v`, hence for `U v`.
+    have hMv : (M.level v : Set (LocalPoints R K H v)) *
+        (parabolic (v.adicCompletion K) l : Set (LocalPoints R K H v)) = Set.univ := by
+      rwa [h.mem_toFinset, Set.mem_ofPred_eq, not_not] at hv
+    exact Set.univ_subset_iff.mp (hMv.ge.trans (Set.mul_subset_mul_right (hUM v hv)))
 
 end Iwasawa
 

@@ -110,16 +110,12 @@ theorem exists_finset_forall_isReductive_enlarge [CharZero K] [Algebra.FiniteTyp
         (M.enlarge S').IsReductive := by
   obtain ⟨a, ha, h⟩ := exists_ne_zero_forall_reductive_baseChange K M.finiteTypeCoord
     ((reductiveCommHopfAlgProperty K).prop_of_iso M.finiteTypeGenericFiberIso.symm hH)
-  -- It suffices that the inverse of `a` is an `S'`-integer.
-  obtain ⟨T, hT⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(a : K)⁻¹}
+  -- It suffices that `a` is a unit in the `S'`-integers.
+  obtain ⟨T, hT⟩ := exists_finset_forall_isUnit_algebraMap_integer (R := R) (K := K) (a := a)
+    (by simpa using ha)
   refine ⟨T, fun S' hS' _ _ ↦ (isReductive_def _).mpr ?_⟩
   rw [M.finiteTypeCoord_enlarge]
-  refine h (S'.integer K) ?_
-  refine .of_mul_eq_one ⟨(a : K)⁻¹, hT S' hS' (by simp)⟩ (Subtype.ext ?_)
-  have hcoe : (algebraMap (S.integer K) (S'.integer K) a : K) = a :=
-    (IsScalarTower.algebraMap_apply (S.integer K) (S'.integer K) K a).symm
-  rw [MulMemClass.coe_mul, hcoe, OneMemClass.coe_one]
-  exact mul_inv_cancel₀ (by simpa using ha)
+  exact h (S'.integer K) (hT S' hS')
 
 /-- **A connected reductive group has a reductive model outside finitely many places.** Over the
 fraction field `K` of a Dedekind domain, of characteristic zero, for instance over a number field, a

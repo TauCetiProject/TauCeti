@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
+import Mathlib.RingTheory.Ideal.Nonunits
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 
 /-!
@@ -16,6 +17,9 @@ Every finite subset of the fraction field `K` of a Dedekind domain `R` lies in t
 for all `S` containing a suitable finite set of places
 (`Finset.exists_finset_forall_subset_integer`), since each element of `K` is integral away from
 finitely many places (`IsDedekindDomain.HeightOneSpectrum.Support.finite`).
+
+Applied to the inverse of a nonzero element, this shows that the element is a unit of the
+`S`-integers for all such `S` (`IsDedekindDomain.exists_finset_forall_isUnit_algebraMap_integer`).
 -/
 
 public section
@@ -40,3 +44,25 @@ theorem exists_finset_forall_subset_integer (F : Finset K) :
   exact hv (hS (Finset.mem_biUnion.mpr ⟨f, hf, by simpa [HeightOneSpectrum.Support] using h⟩))
 
 end Finset
+
+namespace IsDedekindDomain
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K]
+
+/-- An element of a ring `A` over which `K` is an algebra, for instance of a ring of integers of
+`K`, whose image in `K` is nonzero becomes a unit in the `S`-integers for all `S` containing a
+suitable finite set of places. -/
+theorem exists_finset_forall_isUnit_algebraMap_integer {A : Type*} [CommSemiring A] [Algebra A K]
+    {a : A} (ha : algebraMap A K a ≠ 0) :
+    ∃ S₀ : Finset (HeightOneSpectrum R), ∀ S : Set (HeightOneSpectrum R), (S₀ : Set _) ⊆ S →
+      ∀ [Algebra A (S.integer K)] [IsScalarTower A (S.integer K) K],
+        IsUnit (algebraMap A (S.integer K) a) := by
+  obtain ⟨S₀, hS₀⟩ := Finset.exists_finset_forall_subset_integer (R := R) {(algebraMap A K a)⁻¹}
+  refine ⟨S₀, fun S hS _ _ ↦ ?_⟩
+  have hcoe : (algebraMap A (S.integer K) a : K) = algebraMap A K a := by
+    rw [← Subalgebra.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+  rw [Submonoid.isUnit_iff_of_ne_zero (hcoe ▸ ha), hcoe]
+  exact hS₀ S hS (by simp)
+
+end IsDedekindDomain
