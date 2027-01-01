@@ -68,16 +68,18 @@ theorem hasSphericalCharacter_cyclicSubrepresentation (ρ : Representation A G V
     rw [Submodule.map_span, Submodule.map_subtype_top, ← Set.range_comp]
     exact Eq.trans (by simp [Function.comp_def, S, w]) (toSubmodule_cyclicSubrepresentation v).symm
   have hsmooth : IsSmooth σ := isSmooth_cyclicSubrepresentation_comp ρ ι hι <|
-    mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (fun k hk ↦ mem_stabilizer.2 (hv k hk)) hKo)
+    mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (fun k hk ↦ mem_stabilizer.2 <| by
+      simpa using hv k hk) hKo)
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   have hθw (g : H) : σ.doubleCosetOperator K g w = θ (indicatorDoubleCoset K A g) • w := by
     refine Subtype.ext ?_
-    exact (doubleCosetOperator_apply_map (ρ := σ) (ρ' := ρ.comp ι) S.toSubmodule.subtype
-      (fun _ _ _ ↦ by simp [σ, S]) w).trans (hθ g)
+    simpa only [w, Submodule.subtype_apply, Submodule.coe_smul, ← hθ g] using
+      doubleCosetOperator_apply_map (ρ := σ) (ρ' := ρ.comp ι) S.toSubmodule.subtype
+        (fun _ _ _ ↦ by simp [σ, S]) w
   refine (hasSphericalCharacter_iff_doubleCosetOperator _ _ _).2 ⟨?_, fun g x hx ↦ ?_⟩
   · rw [weightSpace_one]
-    exact ⟨⟨w, hw⟩, 0, fun h ↦
-      hv0 (congrArg (fun x : invariants (σ.comp K.subtype) ↦ (x.val : V)) h)⟩
+    exact ⟨⟨w, hw⟩, 0, fun h ↦ hv0 <| by
+      simpa [w] using congrArg (fun x : invariants (σ.comp K.subtype) ↦ (x.val : V)) h⟩
   · rw [weightSpace_one] at hx
     -- the `K`-fixed vectors are spanned by the vectors `z U_h w`, and `U_h w` is a multiple of `w`
     refine LinearMap.eqOn_span (f := σ.doubleCosetOperator K g)

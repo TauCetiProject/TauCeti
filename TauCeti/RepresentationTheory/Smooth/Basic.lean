@@ -578,8 +578,8 @@ theorem isSmooth_cyclicSubrepresentation_comp {A V Γ : Type*} [CommSemiring A]
     exact IntertwiningMap.apply_mem_smoothVectors (ρ := ρ.comp ι) (σ := ρ.comp ι)
       ⟨ρ z, fun k ↦ ((hz k).map ρ).eq⟩
       (apply_mem_smoothVectors hv g)
-  exact Subgroup.isOpen_mono (fun g hg ↦ mem_stabilizer.2 (Subtype.ext (mem_stabilizer.1 hg)))
-    (mem_smoothVectors_iff.1 (Subrepresentation.mem_toSubmodule.1 hx))
+  rw [stabilizer_comp, Subrepresentation.stabilizer_toRepresentation, ← stabilizer_comp]
+  exact mem_smoothVectors_iff.1 (Subrepresentation.mem_toSubmodule.1 hx)
 
 /-- `V^∞` is smooth. -/
 instance : IsSmooth ρ.smoothVectors.toRepresentation :=

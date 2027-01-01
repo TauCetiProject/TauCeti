@@ -212,11 +212,9 @@ theorem IsAdelicLift.mul_scalar_level0 {k : ℤ} {χ : (ZMod N)ˣ →* ℂˣ} {f
     (h : IsAdelicLift (level0 ℚ (Ideal.span {(N : ℤ)})) (levelCharacter N χ) k f φ)
     (x : GL (Fin 2) (AdeleRing ℤ ℚ)) (z : (AdeleRing ℤ ℚ)ˣ) :
     φ (x * GeneralLinearGroup.scalar (Fin 2) z) =
-      centralCharacter (levelCharacter N χ) (map_scalar_integralUnits_le_level0 ℚ _) z * φ x := by
-  have hN : Ideal.span {(N : ℤ)} ≠ ⊥ := Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)
-  refine h.mul_scalar ?_ ?_ _ x z
-  · exact Subgroup.isOpen_mono (level1_le_level0 ℚ _) (isOpen_level1 ℚ hN)
-  · exact (map_det_level1 ℚ _).ge.trans (Subgroup.map_mono (level1_le_level0 ℚ _))
+      centralCharacter (levelCharacter N χ) (map_scalar_integralUnits_le_level0 ℚ _) z * φ x :=
+  h.mul_scalar (isOpen_level0 ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+    (map_det_level0 ℚ _).ge _ x z
 
 /-- **The central character with nebentypus `χ`** is `v ↦ χ(v mod N)⁻¹` on `Ô^×`. -/
 theorem centralCharacter_levelCharacter (χ : (ZMod N)ˣ →* ℂˣ) (ε : (integralAdeles ℤ ℚ)ˣ) :
