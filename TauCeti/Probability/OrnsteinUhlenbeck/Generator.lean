@@ -36,6 +36,8 @@ linearity on twice differentiable functions.
 * `TauCeti.Probability.ouGenerator_eq_gibbsGenerator`: `L` is the generator of the Gibbs law of
   `‖x‖² / 2`.
 * `TauCeti.Probability.ouGenerator_eq_sum`: `L f x = ∑ i, (∂ᵢ² f x - xᵢ ∂ᵢ f x)`.
+* `TauCeti.Probability.ouGenerator_comp_eval`: `L` maps a function `h (x i)` of one coordinate to
+  `h'' (x i) - x i * h' (x i)`.
 * `TauCeti.Probability.ouGenerator_add`, `TauCeti.Probability.ouGenerator_smul`,
   `TauCeti.Probability.ouGenerator_neg`, `TauCeti.Probability.ouGenerator_sub`: linearity on
   twice differentiable functions.
@@ -52,7 +54,7 @@ linearity on twice differentiable functions.
 
 public section
 
-open InnerProductSpace Laplacian
+open InnerProductSpace Laplacian Topology
 open scoped Gradient InnerProductSpace RealInnerProductSpace
 
 namespace TauCeti.Probability
@@ -97,6 +99,24 @@ theorem ouGenerator_eq_sum [DecidableEq ι] (f : EuclideanSpace ℝ ι → ℝ)
   rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_eq_iteratedFDeriv_orthonormalBasis f b, hx,
     ← Finset.sum_sub_distrib]
   simp [b, iteratedFDeriv_two_apply]
+
+/-- The Ornstein–Uhlenbeck generator acts on a function of one coordinate as the one-dimensional
+operator: `L (h (x i)) = h'' (x i) - x i * h' (x i)`. -/
+theorem ouGenerator_comp_eval {h h' : ℝ → ℝ} {h'' : ℝ} {i : ι} {x : EuclideanSpace ℝ ι}
+    (hh : ∀ᶠ y in 𝓝 (x i), HasDerivAt h (h' y) y) (hh' : HasDerivAt h' h'' (x i)) :
+    ouGenerator (fun y ↦ h (y i)) x = h'' - x i * h' (x i) := by
+  classical
+  let p : EuclideanSpace ℝ ι →L[ℝ] ℝ := EuclideanSpace.proj i
+  have h₁ : fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ h (y i)) =ᶠ[𝓝 x] fun y ↦ h' (y i) • p :=
+    (p.continuous.continuousAt.eventually hh).mono fun y hy ↦
+      (hy.comp_hasFDerivAt y p.hasFDerivAt).fderiv
+  have h₂ : fderiv ℝ (fun y : EuclideanSpace ℝ ι ↦ h' (y i) • p) x = (h'' • p).smulRight p :=
+    ((HasDerivAt.comp_hasFDerivAt x (f := p) hh' p.hasFDerivAt).smul_const p).fderiv
+  rw [ouGenerator_eq_sum, h₁.fderiv_eq, h₁.eq_of_nhds, h₂, Finset.sum_eq_single i]
+  · simp [p]
+  · intro j _ hj
+    simp [p, hj.symm]
+  · simp
 
 /-- The Ornstein–Uhlenbeck generator annihilates constants. -/
 @[simp]

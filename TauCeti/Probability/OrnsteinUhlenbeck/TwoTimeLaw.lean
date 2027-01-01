@@ -25,6 +25,27 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- The Schur complement of the stationary two-time covariance is the noise covariance. -/
+private theorem one_sub_exp_neg_smul_one_mul_self (t : ℝ) :
+    1 - Real.exp (-t) • (1 : Matrix ι ι ℝ) * Real.exp (-t) • (1 : Matrix ι ι ℝ) =
+      (1 - Real.exp (-2 * t)) • (1 : Matrix ι ι ℝ) := by
+  rw [← sq, sub_smul, one_smul]
+  simp only [smul_pow, one_pow, Real.exp_neg_sq]
+
+omit [Fintype ι] in
+/-- For `t ≥ 0` the covariance matrix of the stationary law at times `0` and `t` is positive
+semidefinite. -/
+theorem posSemidef_fromBlocks_one_exp_neg_smul_one [Finite ι] {t : ℝ} (ht : 0 ≤ t) :
+    (fromBlocks (1 : Matrix ι ι ℝ) (Real.exp (-t) • 1) (Real.exp (-t) • 1)
+      (1 : Matrix ι ι ℝ)).PosSemidef := by
+  cases nonempty_fintype ι
+  have hB : (Real.exp (-t) • (1 : Matrix ι ι ℝ))ᴴ = Real.exp (-t) • 1 := by simp
+  let : Invertible (1 : Matrix ι ι ℝ) := invertibleOne
+  have h := PosDef.fromBlocks₂₂ 1 (Real.exp (-t) • (1 : Matrix ι ι ℝ))
+    (PosDef.one (n := ι) (R := ℝ))
+  rw [hB, inv_one, Matrix.mul_one, one_sub_exp_neg_smul_one_mul_self] at h
+  exact h.mpr (PosSemidef.one.smul (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith))))
+
 -- We use `EuclideanSpace.map_snd_fst_multivariateGaussian` to condition on the second block.
 -- The Schur complement gives the noise covariance, and reversibility puts the two blocks in
 -- chronological order.
@@ -39,15 +60,9 @@ theorem stdGaussian_compProd_ouKernel {t : ℝ} (ht : 0 ≤ t) :
           EuclideanSpace.sumEquivProd := by
   let B := Real.exp (-t) • (1 : Matrix ι ι ℝ)
   let S := fromBlocks 1 B B 1
-  have hSchur : 1 - B * B = (1 - Real.exp (-2 * t)) • (1 : Matrix ι ι ℝ) := by
-    rw [← sq, sub_smul, one_smul]
-    simp only [B, smul_pow, one_pow, Real.exp_neg_sq]
-  have hS : S.PosSemidef := by
-    have hB : Bᴴ = B := by simp [B]
-    let : Invertible (1 : Matrix ι ι ℝ) := invertibleOne
-    have h := PosDef.fromBlocks₂₂ 1 B (PosDef.one (n := ι) (R := ℝ))
-    rw [hB, inv_one, Matrix.mul_one, hSchur] at h
-    exact h.mpr (PosSemidef.one.smul (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by linarith))))
+  have hSchur : 1 - B * B = (1 - Real.exp (-2 * t)) • (1 : Matrix ι ι ℝ) :=
+    one_sub_exp_neg_smul_one_mul_self t
+  have hS : S.PosSemidef := posSemidef_fromBlocks_one_exp_neg_smul_one ht
   have h₂₂ : (S.submatrix Sum.inr Sum.inr).PosDef := by
     simp [S, ← toBlocks₂₂_eq_submatrix, PosDef.one]
   have hk : EuclideanSpace.gaussianCondKernel 0 S = ouKernel t := by
