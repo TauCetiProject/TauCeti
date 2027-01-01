@@ -41,9 +41,10 @@ controller uses Heun's increment `ButcherTableau.heun.increment f`.
 * `TauCeti.heunEulerRun_completion`: completion of the run with the clipped I-controller of
   exponent `2` for an indicator `0 ≤ w ≤ c ‖Δ‖`, when `‖k₂ - k₁‖ ≤ C h` at every admissible trial
   of every state the run reaches.
-* `TauCeti.heunEulerRun_completion_of_lipschitzWith`: the same conclusion with `C = Cf` when every
-  `f t` is `K`-Lipschitz, the time moduli satisfy `‖f (t + h) u - f t u‖ ≤ M h` along the run,
-  and `M + K ‖f t u‖ ≤ Cf` at the states the run reaches before the final time.
+* `TauCeti.heunEulerRun_completion_of_lipschitzOnWith`: the same conclusion with `C = Cf` when, at
+  every admissible trial of the `n`-th state `(t, u)`, `f (t + h)` is `K n`-Lipschitz on a set
+  containing `u` and `u + h • f t u` and `‖f (t + h) u - f t u‖ ≤ M n h`, with
+  `M n + K n ‖f t u‖ ≤ Cf` at the states the run reaches before the final time.
 
 ## References
 
@@ -90,20 +91,32 @@ theorem norm_heunEulerPair_highOutput_sub_lowOutput_le {S : Set E} {M : ℝ} (hh
 variable {Φ : ℝ → E → ℝ → E} {w : ℝ → E → ℝ → ℝ} {θ T Hmax : ℝ} {s₀ : AdaptiveState E} {n : ℕ}
 
 /-- **Completion of the embedded Heun–Euler controller.** Let `w` be an indicator with
-`0 ≤ w t u h ≤ c ‖Δ‖`, where `Δ` is the difference of the two outputs of the Heun–Euler pair and
-`c > 0`; for instance `w = ‖Δ‖ / tol`. Run the clipped I-controller
-`TauCeti.indicatorProposal w σ gmin gmax 2`, with `σ > 0`, `0 < gmin ≤ gmax` and `gmax ≥ 1`, with
-rejection factor `0 < θ < 1` and any step `Φ`, from a state at a time at most `T` with
-`0 < s₀.proposal ≤ Hmax`. Suppose that at every state `(t, u)` the run reaches, every admissible
-trial `0 < h ≤ Hmax` with `h ≤ T - t` satisfies `‖f (t + h) (u + h • f t u) - f t u‖ ≤ C h`, with
-`C > 0`. Then the run reaches `T` after `⌈(T - s₀.time) / m⌉₊` accepted steps, where
-`m = min s₀.proposal (min θ (gmin σ) * √(2 / (c C)))`. -/
+`0 ≤ w t u h ≤ c ‖Δ‖` at every admissible trial of every state the run reaches, where `Δ` is the
+difference of the two outputs of the Heun–Euler pair and `c > 0`; for instance `w = ‖Δ‖ / tol`.
+Run the clipped I-controller `TauCeti.indicatorProposal w σ gmin gmax 2`, with `σ > 0`,
+`gmin > 0` and `gmax ≥ 1`, with rejection factor `0 < θ < 1` and any step `Φ`, from a state
+at a time at most `T` with `0 < s₀.proposal ≤ Hmax`. Suppose that at every state `(t, u)` the run
+reaches, every admissible trial `0 < h ≤ Hmax` with `h ≤ T - t` satisfies
+`‖f (t + h) (u + h • f t u) - f t u‖ ≤ C h`, with `C > 0`. Then the run reaches `T` after
+`⌈(T - s₀.time) / m⌉₊` accepted steps, where `m = min s₀.proposal (min θ (gmin σ) * √(2 / (c C)))`.
+-/
 theorem heunEulerRun_completion {σ gmin gmax c C : ℝ} (hθ : 0 < θ) (hθ1 : θ < 1) (hσ : 0 < σ)
-    (hgmin : 0 < gmin) (hg : gmin ≤ gmax) (hgmax : 1 ≤ gmax) (hc : 0 < c) (hC : 0 < C)
+    (hgmin : 0 < gmin) (hgmax : 1 ≤ gmax) (hc : 0 < c) (hC : 0 < C)
     (h₀ : s₀.time ≤ T) (hp₀ : 0 < s₀.proposal) (hH₀ : s₀.proposal ≤ Hmax)
-    (hw₀ : ∀ t u h, 0 ≤ w t u h)
-    (hw : ∀ t u h,
-      w t u h ≤ c * ‖heunEulerPair.highOutput f t u h - heunEulerPair.lowOutput f t u h‖)
+    (hw₀ : ∀ n h, 0 < h → h ≤ Hmax →
+      h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
+      0 ≤ w (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+        (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h)
+    (hw : ∀ n h, 0 < h → h ≤ Hmax →
+      h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
+      w (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+          (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h ≤
+        c * ‖heunEulerPair.highOutput f
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h -
+            heunEulerPair.lowOutput f
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h‖)
     (hk : ∀ n h, 0 < h → h ≤ Hmax →
       h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
       ‖f ((adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time + h)
@@ -114,37 +127,75 @@ theorem heunEulerRun_completion {σ gmin gmax c C : ℝ} (hθ : 0 < θ) (hθ1 : 
           (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value‖ ≤ C * h)
     (hn : ⌈(T - s₀.time) / min s₀.proposal (min θ (gmin * σ) * √(2 / (c * C)))⌉₊ ≤ n) :
     (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time = T := by
+  -- For `gmax < gmin` the clipped factor is constantly `gmax`, as it is for the limits
+  -- `gmax ≤ gmax` with the safety factor `gmin * σ / gmax`.
+  obtain ⟨g, σ', hg₀, hσ', hg, hgσ, hP⟩ : ∃ g σ' : ℝ, 0 < g ∧ 0 < σ' ∧ g ≤ gmax ∧
+      g * σ' = gmin * σ ∧ indicatorProposal w σ' g gmax 2 = indicatorProposal w σ gmin gmax 2 := by
+    rcases le_or_gt gmin gmax with hg | hg
+    · exact ⟨gmin, σ, hgmin, hσ, hg, rfl, rfl⟩
+    refine ⟨gmax, gmin * σ / gmax, by linarith, by positivity, le_rfl, by field_simp, ?_⟩
+    funext t u h
+    simp only [indicatorProposal_def]
+    by_cases hx : w t u h = 0
+    · simp [hx]
+    rw [proposalFactor_of_ne_zero _ _ _ _ hx, proposalFactor_of_ne_zero _ _ _ _ hx,
+      min_eq_left (le_max_left _ _), min_eq_left (hg.le.trans (le_max_left _ _))]
+  rw [← hP] at hw₀ hw hk ⊢
+  rw [← hgσ] at hn
   have hsqrt (x : ℝ) : x ^ ((2 : ℕ) : ℝ)⁻¹ = √x := by
     rw [Real.sqrt_eq_rpow, Nat.cast_ofNat, one_div]
   have hm : min (θ * (1 / (c * C / 2)) ^ ((2 : ℕ) : ℝ)⁻¹)
-      (gmin * (σ ^ 2 / (c * C / 2)) ^ ((2 : ℕ) : ℝ)⁻¹) = min θ (gmin * σ) * √(2 / (c * C)) := by
+      (g * (σ' ^ 2 / (c * C / 2)) ^ ((2 : ℕ) : ℝ)⁻¹) = min θ (g * σ') * √(2 / (c * C)) := by
     have h₁ : 1 / (c * C / 2) = 2 / (c * C) := by field_simp
-    have h₂ : σ ^ 2 / (c * C / 2) = σ ^ 2 * (2 / (c * C)) := by field_simp
-    rw [hsqrt, hsqrt, h₁, h₂, Real.sqrt_mul (sq_nonneg σ), Real.sqrt_sq hσ.le, ← mul_assoc,
+    have h₂ : σ' ^ 2 / (c * C / 2) = σ' ^ 2 * (2 / (c * C)) := by field_simp
+    rw [hsqrt, hsqrt, h₁, h₂, Real.sqrt_mul (sq_nonneg σ'), Real.sqrt_sq hσ'.le, ← mul_assoc,
       min_mul_of_nonneg _ _ (Real.sqrt_nonneg _)]
-  refine indicatorRun_completion (Cw := c * C / 2) hθ hθ1 hσ hgmin hg hgmax two_ne_zero
-    (by positivity) h₀ hp₀ hH₀ (fun _ _ _ _ _ ↦ hw₀ _ _ _) (fun n h hh hhH hhT ↦ ?_) (hm ▸ hn)
-  refine (hw _ _ _).trans ?_
+  refine indicatorRun_completion (Cw := c * C / 2) hθ hθ1 hσ' hg₀ hg hgmax two_ne_zero
+    (by positivity) h₀ hp₀ hH₀ hw₀ (fun n h hh hhH hhT ↦ ?_) (hm ▸ hn)
+  refine (hw n h hh hhH hhT).trans ?_
   rw [norm_heunEulerPair_highOutput_sub_lowOutput, abs_of_pos hh]
   calc c * (h / 2 * ‖_‖) ≤ c * (h / 2 * (C * h)) := by
         gcongr
         exact hk n h hh hhH hhT
     _ = c * C / 2 * h ^ 2 := by ring
 
-/-- **Completion of the embedded Heun–Euler controller for a Lipschitz field.** Under the
-hypotheses of `TauCeti.heunEulerRun_completion` on the controller and the indicator, suppose every
-`f t` is `K`-Lipschitz, and that at the `n`-th state `(t, u)` of the run every admissible trial
-`0 < h ≤ Hmax` with `h ≤ T - t` satisfies `‖f (t + h) u - f t u‖ ≤ M n * h`, where
-`M n + K ‖f t u‖ ≤ Cf` whenever `t < T`, with `Cf > 0`. Then the run reaches `T` after
+/-- **Completion of the embedded Heun–Euler controller for a locally Lipschitz field.** Under the
+hypotheses of `TauCeti.heunEulerRun_completion` on the controller and the indicator, suppose that
+at the `n`-th state `(t, u)` of the run every admissible trial `0 < h ≤ Hmax` with `h ≤ T - t`
+satisfies the following: `f (t + h)` is `K n`-Lipschitz on a set `S n` containing `u` and the Euler
+endpoint `u + h • f t u`, and `‖f (t + h) u - f t u‖ ≤ M n * h`. Suppose also that
+`M n + K n ‖f t u‖ ≤ Cf` whenever `t < T`, with `Cf > 0`. Then the run reaches `T` after
 `⌈(T - s₀.time) / m⌉₊` accepted steps, where
 `m = min s₀.proposal (min θ (gmin σ) * √(2 / (c Cf)))`. -/
-theorem heunEulerRun_completion_of_lipschitzWith {σ gmin gmax c Cf : ℝ} {M : ℕ → ℝ} (hθ : 0 < θ)
-    (hθ1 : θ < 1) (hσ : 0 < σ) (hgmin : 0 < gmin) (hg : gmin ≤ gmax) (hgmax : 1 ≤ gmax)
-    (hc : 0 < c) (hCf : 0 < Cf) (h₀ : s₀.time ≤ T) (hp₀ : 0 < s₀.proposal)
-    (hH₀ : s₀.proposal ≤ Hmax) (hw₀ : ∀ t u h, 0 ≤ w t u h)
-    (hw : ∀ t u h,
-      w t u h ≤ c * ‖heunEulerPair.highOutput f t u h - heunEulerPair.lowOutput f t u h‖)
-    (hf : ∀ t, LipschitzWith K (f t))
+theorem heunEulerRun_completion_of_lipschitzOnWith {σ gmin gmax c Cf : ℝ} {M : ℕ → ℝ}
+    {K : ℕ → ℝ≥0} {S : ℕ → Set E} (hθ : 0 < θ) (hθ1 : θ < 1) (hσ : 0 < σ) (hgmin : 0 < gmin)
+    (hgmax : 1 ≤ gmax) (hc : 0 < c) (hCf : 0 < Cf) (h₀ : s₀.time ≤ T) (hp₀ : 0 < s₀.proposal)
+    (hH₀ : s₀.proposal ≤ Hmax)
+    (hw₀ : ∀ n h, 0 < h → h ≤ Hmax →
+      h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
+      0 ≤ w (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+        (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h)
+    (hw : ∀ n h, 0 < h → h ≤ Hmax →
+      h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
+      w (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+          (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h ≤
+        c * ‖heunEulerPair.highOutput f
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h -
+            heunEulerPair.lowOutput f
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+              (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value h‖)
+    (hf : ∀ n h, 0 < h → h ≤ Hmax →
+      h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
+      LipschitzOnWith (K n)
+        (f ((adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time + h)) (S n))
+    (hu : ∀ n, (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time < T →
+      (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value ∈ S n)
+    (huh : ∀ n h, 0 < h → h ≤ Hmax →
+      h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
+      (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value +
+        h • f (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+          (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value ∈ S n)
     (hM : ∀ n h, 0 < h → h ≤ Hmax →
       h ≤ T - (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time →
       ‖f ((adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time + h)
@@ -152,15 +203,17 @@ theorem heunEulerRun_completion_of_lipschitzWith {σ gmin gmax c Cf : ℝ} {M : 
         f (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
           (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value‖ ≤ M n * h)
     (hMC : ∀ n, (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time < T →
-      M n + K * ‖f (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
+      M n + K n * ‖f (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time
         (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).value‖ ≤ Cf)
     (hn : ⌈(T - s₀.time) / min s₀.proposal (min θ (gmin * σ) * √(2 / (c * Cf)))⌉₊ ≤ n) :
     (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time = T := by
-  refine heunEulerRun_completion hθ hθ1 hσ hgmin hg hgmax hc hCf h₀ hp₀ hH₀ hw₀ hw
+  refine heunEulerRun_completion hθ hθ1 hσ hgmin hgmax hc hCf h₀ hp₀ hH₀ hw₀ hw
     (fun n h hh hhH hhT ↦ ?_) hn
+  have hT : (adaptiveRun Φ w (indicatorProposal w σ gmin gmax 2) θ T Hmax s₀ n).time < T := by
+    linarith
   rw [norm_sub_rev]
-  refine (norm_euler_residual_le hh.le ((hf _).lipschitzOnWith (s := Set.univ)) trivial trivial
+  refine (norm_euler_residual_le hh.le (hf n h hh hhH hhT) (hu n hT) (huh n h hh hhH hhT)
     (hM n h hh hhH hhT)).trans ?_
-  exact mul_le_mul_of_nonneg_right (hMC n (by linarith)) hh.le
+  exact mul_le_mul_of_nonneg_right (hMC n hT) hh.le
 
 end TauCeti

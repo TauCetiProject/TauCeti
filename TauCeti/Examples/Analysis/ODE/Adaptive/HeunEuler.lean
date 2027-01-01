@@ -17,9 +17,9 @@ on the time, so `TauCeti.norm_heunEulerPair_highOutput_sub_lowOutput_le` applies
 difference is `(h² / 2) • u`, so the bound is an equality.
 
 For `y' = sin y` the field is `1`-Lipschitz, does not depend on the time and is bounded by `1`, so
-`TauCeti.heunEulerRun_completion_of_lipschitzWith` applies with `M = 0`, `K = 1` and `Cf = 1` at
-every state, whatever states the run reaches: the Heun method controlled by the clipped
-I-controller on the indicator `‖Δ‖ / tol` reaches every final time `T ≥ 0`.
+`TauCeti.heunEulerRun_completion_of_lipschitzOnWith` applies on the whole line with `M = 0`,
+`K = 1` and `Cf = 1` at every state, whatever states the run reaches: the Heun method controlled
+by the clipped I-controller on the indicator `‖Δ‖ / tol` reaches every final time `T ≥ 0`.
 -/
 
 public section
@@ -28,18 +28,10 @@ namespace TauCeti.Examples.HeunEulerIndicator
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- For `f t u = u`, the bound `TauCeti.norm_heunEulerPair_highOutput_sub_lowOutput_le` with the
-time modulus `M = 0` and the Lipschitz constant `K = 1` is `‖u‖ h² / 2`. -/
-theorem norm_highOutput_sub_lowOutput_le (t : ℝ) (u : E) {h : ℝ} (hh : 0 ≤ h) :
-    ‖heunEulerPair.highOutput (fun _ v ↦ v) t u h - heunEulerPair.lowOutput (fun _ v ↦ v) t u h‖ ≤
-      ‖u‖ * h ^ 2 / 2 := by
-  simpa using norm_heunEulerPair_highOutput_sub_lowOutput_le (M := 0) (K := 1)
-    (f := fun _ v ↦ v) (t := t) (u := u) hh LipschitzWith.id.lipschitzOnWith (Set.mem_univ u)
-    (Set.mem_univ _) (by simp)
-
 /-- For `f t u = u`, the difference of the two outputs of the Heun–Euler pair has norm exactly
-`‖u‖ h² / 2`, so the bound `TauCeti.Examples.HeunEulerIndicator.norm_highOutput_sub_lowOutput_le`
-is attained for every step `h ≥ 0`. -/
+`‖u‖ h² / 2`. This is the bound `TauCeti.norm_heunEulerPair_highOutput_sub_lowOutput_le` with the
+time modulus `M = 0` and the Lipschitz constant `K = 1`, so that bound is attained for every step
+`h ≥ 0`. -/
 theorem norm_highOutput_sub_lowOutput (t : ℝ) (u : E) (h : ℝ) :
     ‖heunEulerPair.highOutput (fun _ v ↦ v) t u h - heunEulerPair.lowOutput (fun _ v ↦ v) t u h‖ =
       ‖u‖ * h ^ 2 / 2 := by
@@ -59,10 +51,12 @@ theorem exists_sin_adaptiveRun_time_eq {tol H T : ℝ} (htol : 0 < tol) (hH : 0 
       (indicatorProposal (fun t u h ↦ ‖heunEulerPair.highOutput (fun _ ↦ Real.sin) t u h -
         heunEulerPair.lowOutput (fun _ ↦ Real.sin) t u h‖ / tol) 1 (1 / 2) 2 2)
       (1 / 2) T H ⟨0, u₀, H⟩ N).time = T :=
-  ⟨_, heunEulerRun_completion_of_lipschitzWith (K := 1) (M := 0) (c := 1 / tol) (Cf := 1)
-    (by norm_num) (by norm_num) one_pos (by norm_num) (by norm_num) (by norm_num)
-    (by positivity) one_pos hT hH le_rfl (fun _ _ _ ↦ by positivity)
-    (fun _ _ _ ↦ by rw [one_div_mul_eq_div]) (fun _ ↦ Real.lipschitzWith_sin)
-    (fun _ _ _ _ _ ↦ by simp) (fun _ _ ↦ by simpa using Real.abs_sin_le_one _) le_rfl⟩
+  ⟨_, heunEulerRun_completion_of_lipschitzOnWith (K := fun _ ↦ 1) (S := fun _ ↦ Set.univ)
+    (M := 0) (c := 1 / tol) (Cf := 1) (by norm_num) (by norm_num) one_pos (by norm_num)
+    (by norm_num) (by positivity) one_pos hT hH le_rfl
+    (fun _ _ _ _ _ ↦ by positivity) (fun _ _ _ _ _ ↦ by rw [one_div_mul_eq_div])
+    (fun _ _ _ _ _ ↦ Real.lipschitzWith_sin.lipschitzOnWith) (fun _ _ ↦ Set.mem_univ _)
+    (fun _ _ _ _ _ ↦ Set.mem_univ _) (fun _ _ _ _ _ ↦ by simp)
+    (fun _ _ ↦ by simpa using Real.abs_sin_le_one _) le_rfl⟩
 
 end TauCeti.Examples.HeunEulerIndicator
