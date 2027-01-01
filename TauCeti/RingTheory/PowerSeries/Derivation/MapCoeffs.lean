@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Operator
 import TauCeti.Data.Nat.Factorial.Field
@@ -18,6 +19,9 @@ This is the formal power series analogue of `Derivation.mapCoeffs` in
 
 A derivation of the coefficient algebra extends coefficientwise to the entire formal power
 series algebra. The extension satisfies the Leibniz rule and commutes with formal differentiation.
+It is linear in the derivation and preserves brackets (`Derivation.mapCoeffsPowerSeries_lie`). If
+`ι` and `ι + ε D` are homomorphisms of algebras, then they also differ by the extension of `D` on
+power series (`Derivation.mapAlgHom_eq_add_C_mul`).
 It is the action of a constant power series of operators (`Derivation.endEquiv_C_apply`).
 The extension requires no convergence, rank, or characteristic assumption.
 
@@ -96,6 +100,36 @@ theorem constantCoeff_mapCoeffsPowerSeries (D : Derivation R A A) (f : PowerSeri
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_mapCoeffsPowerSeries,
     coeff_zero_eq_constantCoeff_apply]
 
+/-- The coefficientwise extension of the zero derivation is zero. -/
+@[simp]
+theorem mapCoeffsPowerSeries_zero : (0 : Derivation R A A).mapCoeffsPowerSeries = 0 := by
+  ext f n
+  simp
+
+/-- The coefficientwise extension is additive in the derivation. -/
+@[simp]
+theorem mapCoeffsPowerSeries_add (D E : Derivation R A A) :
+    (D + E).mapCoeffsPowerSeries = D.mapCoeffsPowerSeries + E.mapCoeffsPowerSeries := by
+  ext f n
+  simp
+
+/-- The coefficientwise extension is linear in the derivation, for the scalars of every commutative
+semiring `S` over which `A` is an algebra, for example `S = R` or `S = A`. -/
+@[simp]
+theorem mapCoeffsPowerSeries_smul {S : Type*} [CommSemiring S] [Algebra S A] (r : S)
+    (D : Derivation R A A) :
+    (r • D).mapCoeffsPowerSeries = r • D.mapCoeffsPowerSeries := by
+  ext f n
+  simp
+
+/-- The coefficientwise extension preserves the bracket of derivations. -/
+@[simp]
+theorem mapCoeffsPowerSeries_lie {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (D E : Derivation R A A) :
+    ⁅D, E⁆.mapCoeffsPowerSeries = ⁅D.mapCoeffsPowerSeries, E.mapCoeffsPowerSeries⁆ := by
+  ext f n
+  simp [commutator_apply]
+
 /-- Coefficientwise derivation commutes with differentiation in the formal variable. -/
 theorem mapCoeffsPowerSeries_derivative (D : Derivation R A A) (f : PowerSeries A) :
     D.mapCoeffsPowerSeries (derivative f) = derivative (D.mapCoeffsPowerSeries f) := by
@@ -103,6 +137,23 @@ theorem mapCoeffsPowerSeries_derivative (D : Derivation R A A) (f : PowerSeries 
   simp only [coeff_mapCoeffsPowerSeries, coeff_derivative]
   simp only [← Nat.cast_add_one]
   rw [mul_comm, ← nsmul_eq_mul, map_nsmul, nsmul_eq_mul, mul_comm]
+
+/-- Coefficientwise derivation and differentiation in the formal variable are commuting
+derivations. -/
+@[simp]
+theorem lie_derivative_mapCoeffsPowerSeries {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    (D : Derivation R A A) :
+    ⁅(derivative.restrictScalars R : Derivation R A⟦X⟧ A⟦X⟧), D.mapCoeffsPowerSeries⁆ = 0 := by
+  ext1 F
+  simp [commutator_apply, D.mapCoeffsPowerSeries_derivative]
+
+/-- If the homomorphisms `ι` and `φ` of algebras satisfy `φ = ι + ε D`, then the same relation holds
+for their coefficientwise extensions to power series. -/
+theorem mapAlgHom_eq_add_C_mul {B : Type*} [Semiring B] [Algebra R B] {D : Derivation R A A}
+    {ι φ : A →ₐ[R] B} {ε : B} (hφ : ∀ a, φ a = ι a + ε * ι (D a)) (F : A⟦X⟧) :
+    mapAlgHom φ F = mapAlgHom ι F + C ε * mapAlgHom ι (D.mapCoeffsPowerSeries F) := by
+  ext n
+  simp [mapAlgHom_apply, hφ]
 
 /-- **The chain rule for the exponential series** `exp (a X)`, with the derivation acting on the
 coefficients: `D (exp (a X)) = D a X exp (a X)`. -/

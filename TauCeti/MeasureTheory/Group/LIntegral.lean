@@ -56,6 +56,9 @@ of representations `x = a * b` with `a ∈ A`, `b ∈ B` depend measurably on `x
 integrate against `ν` to `ρ A * ν B` (`MeasureTheory.lintegral_measure_inter_smul_inv`), where both
 factors may be infinite.
 Both integrals are cases of `MeasureTheory.lintegral_measure_smul_mem`.
+More generally, if `ρ` is s-finite, then the integral of `ρ (A ∩ x • B⁻¹)` over a set `P` that is
+null measurable for `ν` is the product measure of the pairs `(a, b) ∈ A ×ˢ B` with `a * b ∈ P`
+(`MeasureTheory.setLIntegral_measure_inter_smul_inv`).
 
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
@@ -272,6 +275,41 @@ theorem lintegral_measure_inter_smul_inv (ν ρ : Measure G) [SFinite ν] [ν.Is
   exact lintegral_measure_smul_mem ρ (f := fun a : G ↦ a⁻¹) A
     (hB.preimage (.prod_of_right (by fun_prop) <| .of_forall fun a ↦ (h a).quasiMeasurePreserving))
     (.of_forall h) hB
+
+/-- Let `ν` and `ρ` be s-finite measures with `ν` left invariant, `A` an arbitrary set, and `B` and
+`P` null measurable sets for `ν`. The measures `ρ (A ∩ x • B⁻¹)` of the sets of representations
+`x = a * b` with `a ∈ A` and `b ∈ B`, integrated over `x ∈ P` against `ν`, give the measure of the
+set of pairs `(a, b) ∈ A ×ˢ B` with `a * b ∈ P`. -/
+@[to_additive /-- Let `ν` and `ρ` be s-finite measures with `ν` left invariant, `A` an arbitrary
+set, and `B` and `P` null measurable sets for `ν`. The measures `ρ (A ∩ (x +ᵥ -B))` of the sets of
+representations `x = a + b` with `a ∈ A` and `b ∈ B`, integrated over `x ∈ P` against `ν`, give the
+measure of the set of pairs `(a, b) ∈ A ×ˢ B` with `a + b ∈ P`. -/]
+theorem setLIntegral_measure_inter_smul_inv (ν ρ : Measure G) [SFinite ν] [ν.IsMulLeftInvariant]
+    [SFinite ρ] (A : Set G) (hB : NullMeasurableSet B ν) {P : Set G} (hP : NullMeasurableSet P ν) :
+    ∫⁻ x in P, ρ (A ∩ x • B⁻¹) ∂ν = (ρ.prod ν) (A ×ˢ B ∩ {p | p.1 * p.2 ∈ P}) := by
+  have h (a : G) := measurePreserving_mul_left ν a
+  have hS : NullMeasurableSet {p : G × G | p.1 * p.2 ∈ P} (ρ.prod ν) :=
+    hP.preimage (.prod_of_right (by fun_prop) <| .of_forall fun a ↦ (h a).quasiMeasurePreserving)
+  have hS' := hS.mono_ac (Measure.restrict_le_self (s := A ×ˢ B)).absolutelyContinuous
+  have hE : NullMeasurableSet {p : G × G | p.1⁻¹ * p.2 ∈ B} ((ρ.restrict A).prod ν) :=
+    hB.preimage (.prod_of_right (by fun_prop) <| .of_forall fun a ↦ (h a⁻¹).quasiMeasurePreserving)
+  simp_rw [inter_smul_inv_eq]
+  -- Exchange the integrals, and then translate the slice at `a` by `a⁻¹`.
+  refine (lintegral_measure_sep_smul_mem (f := fun a : G ↦ a⁻¹)
+    (hE.mono_ac (.prod .rfl Measure.restrict_le_self.absolutelyContinuous))).trans ?_
+  have hr : (ρ.prod ν).restrict (A ×ˢ B) = (ρ.restrict A).prod (ν.restrict B) :=
+    (Measure.prod_restrict A B).symm
+  rw [inter_comm, ← Measure.restrict_apply₀ hS', hr, Measure.prod_apply₀ (hr ▸ hS')]
+  refine lintegral_congr fun a ↦ ?_
+  have hSa : NullMeasurableSet {b | a * b ∈ P} ν := hP.preimage (h a).quasiMeasurePreserving
+  calc ν.restrict P ((a⁻¹ * ·) ⁻¹' B) = ν ((a⁻¹ * ·) ⁻¹' ({b | a * b ∈ P} ∩ B)) := by
+        rw [Measure.restrict_apply₀' hP]
+        congr 1
+        ext x
+        simp [and_comm]
+    _ = ν.restrict B {b | a * b ∈ P} := by
+        rw [(h a⁻¹).measure_preimage (hSa.inter hB), Measure.restrict_apply₀
+          (hSa.mono_ac Measure.restrict_le_self.absolutelyContinuous)]
 
 end InterSmulInv
 

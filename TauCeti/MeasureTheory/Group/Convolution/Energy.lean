@@ -43,15 +43,23 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
 ## Main declarations
 
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_apply`:
-  `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)` whenever `A ∩ x • B⁻¹` is null-measurable.
+  `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)` whenever `A ∩ x • B⁻¹` is null-measurable;
+  `MeasureTheory.indicator_one_mconvolution_indicator_one_eq` is the equality of functions for
+  measurable `A` and `B`.
 * `MeasureTheory.support_indicator_one_mconvolution_indicator_one_subset`: the convolution of
   indicators is supported in `A * B`.
+* `MeasureTheory.indicator_one_mconvolution_indicator_one_le_measureReal`,
+  `MeasureTheory.indicator_one_mconvolution_indicator_one_le_measureReal_right`: it is at most
+  `μ.real A` and, if `μ` is also inversion-invariant, at most `μ.real B`.
 * `MeasureTheory.integral_indicator_one_mconvolution_indicator_one`: the integral of
   `1_A ⋆ₘ[ν] 1_B` against `μ` is `ν.real A * μ.real B`, for null-measurable sets with `ν A`
   finite.
 * `MeasureTheory.integrable_indicator_one_mconvolution_indicator_one`,
   `MeasureTheory.memLp_indicator_one_mconvolution_indicator_one`: for null-measurable sets with
   `ν A` and `μ B` finite, `1_A ⋆ₘ[ν] 1_B` is `μ`-integrable and in `Lᵖ(μ)` for every `1 ≤ p`.
+* `MeasureTheory.integrable_measureReal_inter_smul_inv`,
+  `MeasureTheory.integral_measureReal_inter_smul_inv`: the integrability and the integral, stated
+  for the function `x ↦ ν.real (A ∩ x • B⁻¹)` and measurable sets.
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_subgroup`: for a null-measurable
   subgroup `H`, `1_H ⋆ₘ[μ] 1_H = μ.real H • 1_H`.
 * `MeasureTheory.Measure.mulEnergy`: the multiplicative energy `μ.mulEnergy A B`.
@@ -111,6 +119,14 @@ theorem ofReal_indicator_one_mconvolution_indicator_one (A B : Set G) (μ : Meas
     by_cases hy : y ∈ S <;> simp [hy]
   rw [← h A, ← h B, mconvolution_ofReal]
 
+/-- The convolution of the indicators of measurable sets `A` and `B` is the function
+`x ↦ μ.real (A ∩ x • B⁻¹)`. -/
+theorem indicator_one_mconvolution_indicator_one_eq [MeasurableMul G] [MeasurableInv G]
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1 = fun x ↦ (μ.real (A ∩ x • B⁻¹) : 𝕜) :=
+  funext fun x ↦ indicator_one_mconvolution_indicator_one_apply
+    (hA.inter (hB.inv.const_smul x)).nullMeasurableSet
+
 /-- The convolution of the indicators of `A` and `B` is supported in the product set `A * B`. -/
 theorem support_indicator_one_mconvolution_indicator_one_subset (A B : Set G) (μ : Measure G) :
     support (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) ⊆ A * B :=
@@ -132,6 +148,18 @@ theorem indicator_one_mconvolution_indicator_one_le_measureReal (hAfin : μ A �
   exact integral_le_measureReal hAfin
     (.of_forall (indicator_le_indicator_of_subset inter_subset_left fun _ ↦ zero_le_one))
 
+/-- The convolution of the indicators of sets `A` and `B`, where `B` has finite (outer) measure,
+is at most `μ.real B` for a measure invariant under left translation and inversion. Neither set
+needs to be measurable. -/
+theorem indicator_one_mconvolution_indicator_one_le_measureReal_right [MeasurableMul G]
+    [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (hBfin : μ B ≠ ∞) (x : G) :
+    (A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1) x ≤ μ.real B := by
+  have hxB : μ (x • B⁻¹) = μ B := by rw [measure_smul, measure_inv]
+  rw [mconvolution_def, indicator_one_mul_indicator_one_inv_mul,
+    show μ.real B = μ.real (x • B⁻¹) by rw [measureReal_def, measureReal_def, hxB]]
+  exact integral_le_measureReal (hxB ▸ hBfin)
+    (.of_forall (indicator_le_indicator_of_subset inter_subset_right fun _ ↦ zero_le_one))
+
 variable [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant]
 
 /-- For sets `A` and `B`, null-measurable for `ν` and `μ` respectively, with `ν A` and `μ B` finite,
@@ -144,6 +172,15 @@ theorem integrable_indicator_one_mconvolution_indicator_one (hA : NullMeasurable
   rw [indicator_mconvolution hA]
   exact (integrable_const 1).mconvolution
     ((integrable_indicator_iff₀ hB).2 (integrableOn_const hBfin))
+
+/-- For measurable sets `A` and `B` with `ν A` and `μ B` finite, the function
+`x ↦ ν.real (A ∩ x • B⁻¹)` is integrable with respect to the s-finite left-invariant measure `μ`.
+The measure `ν` is arbitrary. -/
+theorem integrable_measureReal_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) : Integrable (fun x ↦ ν.real (A ∩ x • B⁻¹)) μ := by
+  simpa [indicator_one_mconvolution_indicator_one_eq hA hB] using
+    integrable_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA.nullMeasurableSet
+      hB.nullMeasurableSet hAfin hBfin
 
 /-- For sets `A` and `B`, null-measurable for `ν` and `μ` respectively, with `ν A` and `μ B` finite,
 the convolution `1_A ⋆ₘ[ν] 1_B` is in `Lᵖ(μ)` for every `1 ≤ p`, where `μ` is s-finite and left
@@ -178,6 +215,15 @@ theorem integral_indicator_one_mconvolution_indicator_one (hA : NullMeasurableSe
     (.of_forall fun x ↦ measure_lt_top _ _),
     lintegral_measure_inter_smul_inv μ (ν.restrict A) univ hB'.nullMeasurableSet,
     restrict_apply_univ, measure_toMeasurable, ENNReal.toReal_mul, RCLike.ofReal_mul]
+
+/-- For measurable sets `A` and `B` with `ν A` finite, the integral of the function
+`x ↦ ν.real (A ∩ x • B⁻¹)` with respect to the s-finite left-invariant measure `μ` is
+`ν.real A * μ.real B`. The measure `ν` is arbitrary. When `μ B = ∞` both sides are `0`. -/
+theorem integral_measureReal_inter_smul_inv (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hAfin : ν A ≠ ∞) : ∫ x, ν.real (A ∩ x • B⁻¹) ∂μ = ν.real A * μ.real B := by
+  simpa [indicator_one_mconvolution_indicator_one_eq hA hB] using
+    integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA.nullMeasurableSet
+      hB.nullMeasurableSet hAfin
 
 end Indicator
 

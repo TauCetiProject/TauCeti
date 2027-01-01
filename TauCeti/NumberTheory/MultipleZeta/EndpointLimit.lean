@@ -258,8 +258,9 @@ theorem intervalIntegrable_kernel_mul_iteratedIntegral (c : Bool) (u : List Bool
     (ha : a ∈ Set.Ioo 0 1) (hb : b ∈ Set.Ioo 0 1) :
     IntervalIntegrable (fun s ↦ kernel c s * iteratedIntegral kernel a s u) MeasureTheory.volume
       a b :=
-  ContinuousOn.intervalIntegrable (((continuousOn_kernel c).mul (continuousOn_iteratedIntegral
-    isOpen_Ioo ordConnected_Ioo continuousOn_kernel ha u)).mono
+  ContinuousOn.intervalIntegrable (((continuousOn_kernel c).mul
+    (ordConnected_Ioo.continuousOn_iteratedIntegral u fun c _ ↦
+      (continuousOn_kernel c).locallyIntegrableOn measurableSet_Ioo)).mono
       (ordConnected_Ioo.uIcc_subset ha hb))
 
 /-- For an index word `c :: u` and `0 ≤ b < 1`, the integrand `κ_c(s) I_{0,s}(u)` of
@@ -359,11 +360,11 @@ theorem tendsto_iteratedIntegral_kernel_nhdsGT_zero {w : List Bool} (hw : IsInde
     refine Tendsto.congr' (eventually_of_mem hIoo fun a ha ↦ (hF a ha).symm) ?_
     refine intervalIntegral.tendsto_integral_filter_of_dominated_convergence _ ?_ ?_
       (intervalIntegrable_kernel_mul_iteratedIntegral_of_nonneg hw le_rfl hb₀.le hb₁) ?_
-    · filter_upwards [hIoo] with a ha
+    · refine .of_forall fun a ↦ ?_
       rw [uIoc_of_le hb₀.le]
       refine (ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioc).indicator measurableSet_Ioc
-      exact ((continuousOn_kernel c).mul (continuousOn_iteratedIntegral isOpen_Ioo
-        ordConnected_Ioo continuousOn_kernel ⟨ha.1, ha.2.trans hb₁⟩ u)).mono
+      exact ((continuousOn_kernel c).mul (ordConnected_Ioo.continuousOn_iteratedIntegral u
+        fun c _ ↦ (continuousOn_kernel c).locallyIntegrableOn measurableSet_Ioo)).mono
         (Ioc_subset_Ioo_right hb₁)
     · filter_upwards [hIoo] with a ha
       refine .of_forall fun s hs ↦ ?_

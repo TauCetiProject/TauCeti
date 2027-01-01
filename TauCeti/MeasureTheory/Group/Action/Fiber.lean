@@ -22,7 +22,9 @@ bounded from above, `S` itself must be null measurable too. The set `B` in the b
 and the action need not be jointly measurable.
 
 If the set of pairs is measurable, the measure of the fiber also depends measurably on the point
-(`MeasureTheory.measurable_measure_sep_smul_mem`); this needs no invariance of `μ`.
+(`MeasureTheory.measurable_measure_sep_smul_mem`). The integral of the measures of the fibers is the
+integral over `D` of the measures of the preimages of `S`
+(`MeasureTheory.lintegral_measure_sep_smul_mem`). Both statements need no invariance of `μ`.
 -/
 
 public section
@@ -76,10 +78,15 @@ private theorem aemeasurable_measure_sep_smul_mem {Z G X : Type*} [MeasurableSpa
   have ⟨_, hT, _, h⟩ := exists_measurableSet_ae_measure_sep_smul_mem hg
   ⟨_, measurable_measure_prodMk_right hT, h⟩
 
-/-- Tonelli's theorem for `ν.restrict D` and `μ`: the measures of the parameters in `D` that send
-`x` into `S` and the measures of the preimages of `S` have the same integral. -/
-@[to_additive]
-private theorem lintegral_measure_sep_smul_mem {Z G X : Type*} [MeasurableSpace Z]
+/-- Let `ν` be s-finite on the arbitrary set `D` and `μ` s-finite. If the set of pairs `(z, x)` with
+`f z • x ∈ S` is null measurable for the product measure, then the integral over `μ` of the
+`ν`-measure of the parameters in `D` that send `x` into `S` is the integral over `D` of the
+`μ`-measures of the preimages of `S`. -/
+@[to_additive /-- Let `ν` be s-finite on the arbitrary set `D` and `μ` s-finite. If the set of pairs
+`(z, x)` with `f z +ᵥ x ∈ S` is null measurable for the product measure, then the integral over `μ`
+of the `ν`-measure of the parameters in `D` that send `x` into `S` is the integral over `D` of the
+`μ`-measures of the preimages of `S`. -/]
+theorem lintegral_measure_sep_smul_mem {Z G X : Type*} [MeasurableSpace Z]
     [MeasurableSpace X] [SMul G X] {ν : Measure Z} {μ : Measure X} [SFinite μ] {f : Z → G}
     {S : Set X} {D : Set Z} [SFinite (ν.restrict D)]
     (hg : NullMeasurableSet {u : Z × X | f u.1 • u.2 ∈ S} ((ν.restrict D).prod μ)) :
