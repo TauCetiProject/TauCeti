@@ -25,8 +25,9 @@ So a diagram in `∀ i, C i` has a colimit when
 all its components do (`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`). A functor
 into `∀ i, C i` preserves the limits and colimits that all its components preserve
 (`CategoryTheory.Functor.preservesLimitsOfShape_pi'`,
-`CategoryTheory.Functor.preservesColimitsOfShape_pi'`); a product of functors also preserves
-colimits that all its components preserve (`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
+`CategoryTheory.Functor.preservesColimitsOfShape_pi'`). The same holds for a product of functors
+(`CategoryTheory.Functor.preservesLimitsOfShape_pi`,
+`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
 -/
 
 public section
@@ -162,6 +163,14 @@ instance Functor.preservesColimitsOfShape_pi' {I : Type w} {C : I → Type u}
   -- By definition of `Functor.pi'`, component `i` of `(Functor.pi' F).mapCocone c` is
   -- `(F i).mapCocone c`.
   exact ⟨((Functor.pi' F).mapCocone c).isColimitOfPiEval fun i => isColimitOfPreserves (F i) hc⟩
+
+/-- A product of functors that preserve limits of a given shape preserves them as well. -/
+instance Functor.preservesLimitsOfShape_pi {I : Type w} {C : I → Type u} {D : I → Type u'}
+    [∀ i, Category.{v} (C i)] [∀ i, Category.{v'} (D i)] (F : ∀ i, C i ⥤ D i)
+    (J : Type*) [Category* J] [∀ i, PreservesLimitsOfShape J (F i)] :
+    PreservesLimitsOfShape J (Functor.pi F) :=
+  -- By definition `Functor.pi F` is the functor with components `Pi.eval C i ⋙ F i`.
+  inferInstanceAs (PreservesLimitsOfShape J (Functor.pi' fun i => Pi.eval C i ⋙ F i))
 
 /-- A product of functors that preserve colimits of a given shape preserves them as well. -/
 instance Functor.preservesColimitsOfShape_pi {I : Type w} {C : I → Type u} {D : I → Type u'}
