@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Simple
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Limit
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration
 public import TauCeti.Algebra.Coalgebra.Subcomodule.BigCell
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Pi
 import TauCeti.Algebra.Coalgebra.Subcomodule.Core
 
 /-!
@@ -343,11 +344,8 @@ theorem exists_bijective_apply_eq_of_lTensor_coact_eq_tmul {L L' : Type*} [AddCo
     (hf' : (f ∘ₗ conjugationCoeff (π.cocharacter ψ) 0).lTensor L' (Comodule.coact v') =
       v' ⊗ₜ[k] d) (hv₀ : v ≠ 0) (hv₀' : v' ≠ 0) :
     ∃ φ : Comodule.Hom k H L L', Function.Bijective φ ∧ φ v = v' := by
-  -- The pair `(v, v')` is the sum of the images of `v` and `v'` in the direct sum.
   have hpx : (v, v') ∈ weightSpace (L × L') π.toCoalgHom x :=
-    Comodule.prodInl_add_prodInr (R := k) (C := H) v v' ▸
-      add_mem (map_mem_weightSpace _ Comodule.prodInl hv)
-        (map_mem_weightSpace _ Comodule.prodInr hv')
+    (weightSpace_prod _ _).ge ⟨hv, hv'⟩
   exact exists_bijective_apply_eq_of_inf_weightSpace_le_span (Subcomodule.self_mem_cyclic _)
     (cyclic_inf_weightSpace_le_span_of_cocharacter π ψ hfg hpx
       (Comodule.lTensor_coact_prodMk_eq_tmul hg hg') (Comodule.lTensor_coact_prodMk_eq_tmul hf hf'))

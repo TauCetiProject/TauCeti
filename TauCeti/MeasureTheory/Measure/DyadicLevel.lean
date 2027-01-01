@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.MeasureTheory.Measure.Partition
 import TauCeti.Order.Disjoint
 
@@ -51,6 +52,8 @@ filtration keeps the refinement inside that level.
 * `TauCeti.dyadicLevel_bot`: the trivial σ-algebra is a dyadic level of a probability measure.
 * `TauCeti.DyadicLevel.exists_refinement_measure_biUnion_diff_lt`: a dyadic level refines to a
   dyadic level in which finitely many given sets are approximated from inside.
+* `TauCeti.DyadicLevel.exists_refinement_not_le_eventuallyMeasurableSpace`: a dyadic level refines
+  to a dyadic level that is strictly finer, even up to null sets.
 
 ## References
 
@@ -208,6 +211,36 @@ theorem DyadicLevel.exists_refinement_measure_diff_lt (hb : b ≤ m)
       _ = 2⁻¹ ^ r := by
           rw [sum_fin_two_pow_const, pow_add, ← mul_assoc, two_pow_mul_inv_two_pow, one_mul]
       _ < η := hr
+
+/-- **Strict refinement of a dyadic level.** Suppose that every set of a sub-σ-algebra `b` contains
+sets of `b` of every smaller measure. Then a dyadic level `a ≤ b` of `μ` refines to a dyadic level
+`H ≤ b` that contains a set not almost everywhere equal to any set of `a`. -/
+theorem DyadicLevel.exists_refinement_not_le_eventuallyMeasurableSpace (hb : b ≤ m)
+    (hdiv : ∀ A, MeasurableSet[b] A → ∀ t ≤ μ A, ∃ B ⊆ A, MeasurableSet[b] B ∧ μ B = t)
+    (hab : a ≤ b) (hdy : DyadicLevel μ a) :
+    ∃ H : MeasurableSpace Ω, a ≤ H ∧ H ≤ b ∧ DyadicLevel μ H ∧
+      ¬ H ≤ eventuallyMeasurableSpace a (ae μ) := by
+  obtain ⟨k, D, hD, -, -, hDae⟩ := dyadicLevel_iff.1 hdy
+  have hk0 : (2⁻¹ : ℝ≥0∞) ^ k ≠ 0 := by simp
+  have hk : (2⁻¹ : ℝ≥0∞) ^ k ≠ ∞ := by simp
+  -- Refine towards half of a cell `D i₀`, so closely that the approximating set `G` is not null.
+  let i₀ : Fin (2 ^ k) := ⟨0, by positivity⟩
+  obtain ⟨B, -, hB, hBμ⟩ := hdiv (D i₀) (hab _ (hD i₀).1) (2⁻¹ ^ k / 2)
+    ((hD i₀).2.symm ▸ ENNReal.half_le_self)
+  obtain ⟨H, haH, hHb, hH, G, hG, hGB, hGμ⟩ := hdy.exists_refinement_measure_diff_lt hb hdiv hab hB
+    (hBμ.symm ▸ (ENNReal.half_pos hk0).ne' : μ B ≠ 0)
+  refine ⟨H, haH, hHb, hH, fun hle ↦ ?_⟩
+  -- A set of `a` is null or has at least the mass of a cell, and `G` has a mass in between.
+  obtain ⟨A, hA, hGA⟩ := eventuallyMeasurableSet_iff.1 (hle G hG)
+  obtain ⟨I, hI⟩ := hDae A hA
+  have hGI := measure_congr (hGA.trans hI)
+  rcases I.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+  · refine hGμ.ne (measure_sdiff_null (by simpa using hGI))
+  · refine (ENNReal.half_lt_self hk0 hk).not_ge ?_
+    calc (2⁻¹ : ℝ≥0∞) ^ k = μ (D i) := (hD i).2.symm
+      _ ≤ μ G := hGI ▸ measure_mono (subset_biUnion_of_mem hi)
+      _ ≤ μ B := measure_mono hGB
+      _ = 2⁻¹ ^ k / 2 := hBμ
 
 /-- **Refining a dyadic level towards finitely many sets.** Suppose that every set of a
 sub-σ-algebra `b` contains sets of `b` of every smaller measure. Then a dyadic level `a ≤ b` of

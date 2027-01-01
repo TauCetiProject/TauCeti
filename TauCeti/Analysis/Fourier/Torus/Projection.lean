@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.UnitCube
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
 # The projection from Euclidean space onto the torus
@@ -120,6 +120,13 @@ theorem proj_eq_coe (x : EuclideanSpace ℝ d) :
     proj x = fun i ↦ (x i : UnitAddCircle) :=
   funext (proj_apply x)
 
+/-- A function on the torus is continuous exactly when its lift through the projection is. -/
+theorem continuous_comp_proj_iff {X : Type*} [TopologicalSpace X] {f : UnitAddTorus d → X} :
+    Continuous (fun x ↦ f (proj x)) ↔ Continuous f :=
+  ⟨fun hf ↦ continuous_comp_coe_iff.1 <| by
+      simpa only [Function.comp_def, proj_eq_coe] using hf.comp (PiLp.continuous_toLp 2 _),
+    fun hf ↦ hf.comp proj.continuous⟩
+
 /-- The kernel of the projection is the lattice `ℤᵈ`. -/
 theorem proj_eq_zero_iff {v : EuclideanSpace ℝ d} :
     proj v = 0 ↔ ∃ n : d → ℤ, latticePoint n = v := by
@@ -187,7 +194,7 @@ theorem proj_surjective : Function.Surjective (proj (d := d)) :=
 theorem _root_.UnitAddTorus.measurableEmbedding_toEuclideanSpaceIoc [Countable d] :
     MeasurableEmbedding (toEuclideanSpaceIoc (d := d)) :=
   (MeasurableEquiv.toLp 2 (d → ℝ)).measurableEmbedding.comp
-    measurableEmbedding_coe_measurableEquivPiIoc
+    (measurableEmbedding_coe_measurableEquivPiIoc 0)
 
 /-- The representative map, centred and scaled to `t ↦ R • (toEuclideanSpaceIoc t - (1/2, …, 1/2))`,
 is measurable. -/
@@ -214,7 +221,9 @@ theorem _root_.UnitAddTorus.measurePreserving_toEuclideanSpaceIoc [Fintype d] :
     ext x
     simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
   rw [hpre] at h
-  exact h.comp measurePreserving_coe_measurableEquivPiIoc
+  have hT := measurePreserving_coe_measurableEquivPiIoc (0 : d → ℝ)
+  simp only [Pi.zero_apply, zero_add] at hT
+  exact h.comp hT
 
 /-- **The torus as a cube of side `R`.** For `R > 0`, the representative map, centred and scaled
 to `t ↦ R • (toEuclideanSpaceIoc t - (1/2, …, 1/2))`, carries the volume of the torus to `R⁻ᵈ`

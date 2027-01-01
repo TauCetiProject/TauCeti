@@ -329,11 +329,11 @@ theorem integral_inner_lerayProjectionLp_left_eq_right [p.HolderConjugate q] (hp
   suffices h : (Lp.memLp (lerayProjectionLp hp₁ hp u)).innerLpCLM ℝ (q' := q) =
       (Lp.memLp u).innerLpCLM ℝ (q' := q) ∘L lerayProjectionLp hq₁ hq by
     simpa using DFunLike.congr_fun h v
-  refine Lp.continuousLinearMap_ext_of_memLp hq (r := 2) fun v hv ↦ ?_
+  refine Lp.continuousLinearMap_ext_of_memLp (absurd · hq) (r := 2) fun v hv ↦ ?_
   suffices h : (Lp.memLp v).innerLpCLM ℝ (q' := p) ∘L lerayProjectionLp hp₁ hp =
       (Lp.memLp (lerayProjectionLp hq₁ hq v)).innerLpCLM ℝ (q' := p) by
     simpa [real_inner_comm] using DFunLike.congr_fun h u
-  refine Lp.continuousLinearMap_ext_of_memLp hp (r := 2) fun u hu ↦ ?_
+  refine Lp.continuousLinearMap_ext_of_memLp (absurd · hp) (r := 2) fun u hu ↦ ?_
   simpa [real_inner_comm] using integral_inner_lerayProjectionLp_of_memLp_two hp₁ hp hq₁ hq hu hv
 
 /-- **The Helmholtz decomposition of `Lᵖ`**: the kernel of the Leray projection is the closure in

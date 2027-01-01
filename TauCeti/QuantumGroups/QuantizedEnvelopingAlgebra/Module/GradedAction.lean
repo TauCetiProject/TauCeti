@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
 import Mathlib.Data.Finsupp.Interval
+import TauCeti.Algebra.Group.Action.List
 
 /-!
 # The graded actions of the two halves on modules
@@ -37,11 +38,18 @@ degree `γ`.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf_smul_eq_zero_of_e_smul_e_smul_eq_zero`: the
+  components of degree other than `0` and `αᵢ` kill a vector `m` with `Eⱼ m = 0` for `j ≠ i` and
+  `Eⱼ Eᵢ m = 0` for all `j`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalf_smul_mem_weightSpace`: `(f_γ)⁻ M_μ ⊆ M_(μ - γ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf_smul_mem_weightSpace`: `(f_γ)⁺ M_μ ⊆ M_(μ + γ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.isPositiveLocallyFinite`,
   `IsTypeOneWeightModule.isPositiveLocallyFinite_of_forall_exists_add_eq`: local finiteness of the
   positive half from the two conditions on weights.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsPositiveLocallyFinite.of_surjective`: local finiteness
+  passes to quotients.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsPositiveLocallyFinite.exists_list_prod_e_smul_eq_zero`: if
+  the positive half acts locally finitely, each vector is killed by all `E`-words of some length.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_eq_top`: local finiteness can
   be checked on a spanning set.
 * `isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero`: for finitely many simple
@@ -89,6 +97,35 @@ theorem isPositiveLocallyFinite_iff : IsPositiveLocallyFinite D q M ↔
     ∀ m : M, {γ : ι →₀ ℕ | ∃ x ∈ halfGradedPiece _ (cartanBraiding_symm D q) γ,
       positiveHalf D q x • m ≠ 0}.Finite :=
   Iff.rfl
+
+variable {D q} in
+/-- Local finiteness of the action of the positive half passes to quotients. -/
+theorem IsPositiveLocallyFinite.of_surjective {M N : Type*} [AddCommGroup M]
+    [Module (QuantizedEnvelopingAlgebra D q) M] [AddCommGroup N]
+    [Module (QuantizedEnvelopingAlgebra D q) N]
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (hg : Function.Surjective g)
+    (h : IsPositiveLocallyFinite D q M) : IsPositiveLocallyFinite D q N := fun n => by
+  obtain ⟨m, rfl⟩ := hg n
+  exact (h m).subset fun γ ⟨x, hx, hxm⟩ =>
+    ⟨x, hx, fun h0 => hxm (by rw [← map_smul, h0, map_zero])⟩
+
+variable {D q M} in
+/-- If the positive half acts locally finitely, then each vector is killed by all `E`-words of some
+length. There may be infinitely many simple roots. For finitely many simple roots the converse is
+`isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero`. -/
+theorem IsPositiveLocallyFinite.exists_list_prod_e_smul_eq_zero (h : IsPositiveLocallyFinite D q M)
+    (m : M) : ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0 := by
+  obtain ⟨L, hL⟩ := ((isPositiveLocallyFinite_iff.mp h m).image Finsupp.degree).bddAbove
+  refine ⟨L + 1, fun w hw => by_contra fun hwm => ?_⟩
+  -- The word is the image of an element of `f` of degree `L + 1`.
+  have hmem := SetLike.list_prod_map_mem_graded (A := 𝒢) w (fun i => Finsupp.single i 1)
+    (halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q))
+    fun i _ => halfGenerator_mem_halfGradedPiece _ _ i
+  have hle := hL (Set.mem_image_of_mem Finsupp.degree ⟨_, hmem, by
+    simpa [map_list_prod, Function.comp_def] using hwm⟩)
+  have hdeg : (w.map fun i => Finsupp.single i 1).sum.degree = w.length := by
+    simp [map_list_sum, Function.comp_def]
+  lia
 
 end LocallyFinite
 
@@ -143,6 +180,30 @@ theorem positiveHalf_smul_mem_of_forall_words {m : M} {S : Submodule K M} {γ : 
     positiveHalf D q x • m ∈ S :=
   smul_mem_of_forall_words (fun w h => by
     simpa [map_list_prod, Function.comp_def] using hw w h) hx
+
+omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
+/-- If every `Eⱼ` with `j ≠ i` kills `m`, and every `Eⱼ` kills `Eᵢ m`, then the components of the
+positive half of degree other than `0` and `αᵢ` kill `m`. -/
+theorem positiveHalf_smul_eq_zero_of_e_smul_e_smul_eq_zero {m : M} {i : ι}
+    (h1 : ∀ j ≠ i, e D q j • m = 0) (h2 : ∀ j, e D q j • e D q i • m = 0) {γ : ι →₀ ℕ}
+    (hγ : γ ≠ 0) (hγ' : γ ≠ Finsupp.single i 1) {x : H}
+    (hx : x ∈ halfGradedPiece (cartanBraiding D q) (cartanBraiding_symm D q) γ) :
+    positiveHalf D q x • m = 0 := by
+  -- `K` acts on `M` through `U`.
+  let := Module.compHom M (algebraMap K (QuantizedEnvelopingAlgebra D q))
+  have : IsScalarTower K (QuantizedEnvelopingAlgebra D q) M := .of_algebraMap_smul fun _ _ => rfl
+  refine (Submodule.mem_bot K).mp (positiveHalf_smul_mem_of_forall_words (fun w hw => ?_) hx)
+  rw [Submodule.mem_bot]
+  induction w using List.reverseRecOn with
+  | nil => exact absurd hw.symm (by simpa using hγ)
+  | append_singleton w j _ =>
+    rw [List.map_append, List.prod_append, mul_smul, List.map_singleton, List.prod_singleton]
+    by_cases hj : j = i
+    · subst hj
+      induction w using List.reverseRecOn with
+      | nil => exact absurd hw.symm (by simpa using hγ')
+      | append_singleton w l _ => simp [mul_smul, h2]
+    · rw [h1 j hj, smul_zero]
 
 /-- The component of degree `γ` of the positive half maps `M_μ` into `M_(μ + γ)`. -/
 theorem positiveHalf_smul_mem_weightSpace {mu nu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
@@ -221,7 +282,8 @@ theorem isPositiveLocallyFinite_of_forall_exists_list_prod_e_smul_eq_zero [Finit
   refine hxm ((Submodule.mem_bot K).mp (positiveHalf_smul_mem_of_forall_words (fun w hw => ?_) hx))
   have hlen : γ.degree = w.length := by
     simp [← hw, map_list_sum, Function.comp_def]
-  exact (Submodule.mem_bot K).mpr (list_prod_map_e_smul_eq_zero_of_le hl (hlen ▸ (not_le.mp hγ).le))
+  exact (Submodule.mem_bot K).mpr
+    (list_prod_map_smul_eq_zero_of_le_length hl (hlen ▸ (not_le.mp hγ).le))
 
 /-- For finitely many simple roots, the positive half acts locally finitely on a module in
 `O_int`. -/

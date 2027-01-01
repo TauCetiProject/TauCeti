@@ -849,6 +849,14 @@ theorem cubicalChainModulePhantomEquiv_apply (x : cubicalChainModule Y G R) :
       cubicalChainModuleLinearMap R (ContinuousMap.id Y) x :=
   (rfl)
 
+/-- The change of phantom monoid sends a homogeneous chain to the same chain. -/
+@[simp]
+theorem cubicalChainModulePhantomEquiv_lof {n : ℕ} (c : NormalizedCubicalChain Y R n) :
+    cubicalChainModulePhantomEquiv Y G G' R (cubicalChainModuleLof Y G R n c) =
+      cubicalChainModuleLof Y G' R n c := by
+  rw [cubicalChainModulePhantomEquiv_apply, cubicalChainModuleLinearMap_lof,
+    NormalizedCubicalChain.map_id, LinearMap.id_apply]
+
 /-- The inverse of the change of phantom monoid is the change back. -/
 @[simp]
 theorem cubicalChainModulePhantomEquiv_symm :

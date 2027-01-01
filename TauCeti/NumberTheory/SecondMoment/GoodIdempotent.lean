@@ -34,6 +34,8 @@ elements are orthogonal idempotents, so `e₀` is idempotent; under the same hyp
 * `TauCeti.SecondMoment.finite_setOf_natDegree_eq_and_forall_isGoodTuple_fiber`: there are only
   finitely many good tuples of degree `r`.
 * `TauCeti.SecondMoment.goodIdempotent_mem_center`: `e₀` is central.
+* `TauCeti.SecondMoment.isIntegral_natCard_mul_goodIdempotent_coeff`: the coefficients of `e₀`
+  scaled by the order of the group are algebraic integers.
 * `TauCeti.SecondMoment.isIdempotentElem_goodIdempotent`: `e₀` is idempotent.
 * `TauCeti.SecondMoment.tupleIdempotent_mul_goodIdempotent`,
   `TauCeti.SecondMoment.goodIdempotent_mul_tupleIdempotent`: `e₀` absorbs the tuple element of a
@@ -98,6 +100,15 @@ theorem goodIdempotent_mem_center (T : ∀ w, MulChar (K w) ℂ) (n : Type*) [Fi
     [DecidableEq n] (π : ι → J) (M : ℕ) :
     goodIdempotent T n π M ∈ Subalgebra.center ℂ (MonoidAlgebra ℂ (∀ w, GL n (k w))) :=
   Subalgebra.sum_mem _ fun c _ ↦ tupleIdempotent_mem_center T n c
+
+/-- When each `K w` is algebraically closed, multiplying any coefficient of the good idempotent by
+the order of `∏_w GL n (k w)` gives an algebraic integer. No injectivity of the `T w` is needed. -/
+theorem isIntegral_natCard_mul_goodIdempotent_coeff [∀ w, IsAlgClosed (K w)]
+    (T : ∀ w, MulChar (K w) ℂ) {n : Type*} [Fintype n] [DecidableEq n] (π : ι → J) (M : ℕ)
+    (g : ∀ w, GL n (k w)) :
+    IsIntegral ℤ ((Nat.card (∀ w, GL n (k w)) : ℂ) * (goodIdempotent T n π M).coeff g) := by
+  rw [goodIdempotent_def, MonoidAlgebra.coeff_sum, sum_apply, Finset.mul_sum]
+  exact IsIntegral.sum _ fun c _ ↦ isIntegral_natCard_mul_tupleIdempotent_coeff T c g
 
 /-- When each `K w` is algebraically closed and each `T w` is injective on the
 `(|k w| ^ deg P - 1)`-th roots of unity for irreducible `P` of degree at most `|n|`, the good

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.Homeomorph
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Perturbation
+import TauCeti.RingTheory.Huber.LocalizationTopology.Valuation
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
 /-!
@@ -33,6 +34,10 @@ its preimage in `Spa(S, S⁺)`, so the presentation in `A` is one of a rational 
 member of the rational family `spaRationalFamily`. To obtain Proposition 8.2(2) in full, one must
 still pass from `A(T/s)` to the completed localization `A⟨T/s⟩`.
 
+Separately, suppose the ring of definition of a pair of definition lies in `A⁺` and the
+denominator power condition holds for `T/s`. Then `R(T/s)` belongs to the rational family
+of `Spa(A, A⁺)` without assuming that `T` spans an open ideal.
+
 ## Main results
 
 * `TauCeti.ValuationSpectrum.exists_map_span_eq_and_comap_preimage_basicOpenFinset_eq`: a rational
@@ -43,6 +48,10 @@ still pass from `A(T/s)` to the completed localization `A⟨T/s⟩`.
   member of the rational family of `Spa(A, A⁺)`.
 * `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_spaLocalizationHomeomorph_preimage_eq`:
   the same statement through the localization homeomorphism.
+* Under the two hypotheses above,
+  `TauCeti.Huber.PairOfDefinition.
+  val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower`
+  gives membership in the rational family.
 
 ## References
 
@@ -53,6 +62,40 @@ still pass from `A(T/s)` to the completed localization `A⟨T/s⟩`.
 -/
 
 public section
+
+namespace TauCeti.Huber.PairOfDefinition
+
+open TauCeti.ValuationSpectrum
+
+open scoped Classical in
+/-- The preimage of `R(T/s)` belongs to the rational family of `Spa(A, A⁺)` if the ring
+of definition of `P` lies in `A⁺` and `P` satisfies the denominator power condition. -/
+theorem val_preimage_rationalSubset_mem_spaRationalFamily_of_hasDenominatorPower
+    {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+    (P : PairOfDefinition A) (Aplus : Subring A) (hP : P.ringOfDefinition ≤ Aplus)
+    (T : Finset A) (s : A) (L : Type*) [CommRing L] [Algebra A L] [IsLocalization.Away s L]
+    (hden : P.HasDenominatorPower T s L) :
+    Subtype.val ⁻¹' rationalSubset Aplus T s ∈ spaRationalFamily Aplus := by
+  have _ : IsHuberRing A := ⟨⟨P⟩⟩
+  obtain ⟨N, hN⟩ := (P.hasDenominatorPower_iff T s L).mp hden
+  obtain ⟨F, hF, hopen⟩ := Huber.exists_finset_subset_isOpen_span
+    ((P.isOpen_idealImage N).mem_nhds (P.idealImage N).zero_mem)
+  refine mem_spaRationalFamily_iff.mpr ⟨T ∪ F, s, ?_, ?_⟩
+  · exact Ideal.isOpen_of_isOpen_subideal
+      (Ideal.span_mono fun x hx ↦ Finset.mem_union_right T hx) hopen
+  rw [rationalSubset_union_of_forall_vle]
+  intro t ht v hv
+  obtain ⟨b, hb, rfl⟩ := (P.mem_idealImage N).mp (hF ht)
+  have hs := valuation_ne_zero_of_mem_rationalSubset hv
+  have hA₀ : ∀ a ∈ P.ringOfDefinition, v.valuation a ≤ 1 := fun a ha ↦
+    valuation_le_one_of_mem_spa (rationalSubset_subset_spa Aplus T s hv) (hP ha)
+  have hT : ∀ a ∈ T, v.valuation a ≤ v.valuation s := fun a ha ↦
+    (valuation_le_iff v a s).mpr (((mem_rationalSubset_iff Aplus T s v).mp hv).2.1 a ha)
+  have hle := P.extendToLocalization_le_one_of_mem_locSubring L T s hs hA₀ hT (hN b hb)
+  rwa [Valuation.extendToLocalization_divBy, mul_inv_le_iff₀ (pos_of_ne_zero hs), one_mul,
+    valuation_le_iff] at hle
+
+end TauCeti.Huber.PairOfDefinition
 
 namespace TauCeti.ValuationSpectrum
 

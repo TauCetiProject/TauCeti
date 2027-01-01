@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
+import TauCeti.Data.Matrix.DotProduct.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.TensorPower.Basic
 
 /-!
@@ -60,9 +61,8 @@ Hermitian forms of the factors. -/
 theorem tensorPowerForm_tprod_tprod (x y : Fin d → Fin n → 𝕜) :
     tensorPowerForm n d (PiTensorProduct.tprod 𝕜 x) (PiTensorProduct.tprod 𝕜 y) =
       ∏ i, star (x i) ⬝ᵥ y i := by
-  simp only [tensorPowerForm_apply, tensorPowerBasis_def, Basis.piTensorProduct_repr_tprod_apply,
-    dotProduct, Finset.prod_univ_sum, Fintype.piFinset_univ, star_prod, ← Finset.prod_mul_distrib]
-  simp
+  rw [← prod_dotProduct_prod]
+  simp [tensorPowerForm_apply, tensorPowerBasis_def, dotProduct]
 
 /-- The standard form of a tensor power is Hermitian. -/
 theorem isSymm_tensorPowerForm : (tensorPowerForm (𝕜 := 𝕜) n d).IsSymm where

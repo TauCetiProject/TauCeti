@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
-import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # The highest weight of a simple representation
@@ -44,7 +43,20 @@ the sense of `BialgHom.IsHighestWeight`. Representations are comodules over `H`,
   (`BialgHom.exists_eq_smul_id_of_isSimpleOrder`). A simple representation is finite-dimensional
   by `TauCeti.Comodule.finite_of_isSimpleOrder`.
 * Two simple representations are isomorphic exactly when they have the same highest weight
-  (`BialgHom.IsHighestWeight.iff_exists_bijective`).
+  (`BialgHom.IsHighestWeight.iff_exists_bijective`). A finite-dimensional representation with a
+  highest weight vector of the same weight as a simple one, and of no larger dimension, is
+  isomorphic to it
+  (`BialgHom.IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le`).
+* A highest weight vector of a simple representation `L`, of a weight fixed by an endomorphism `σ`
+  of `G` that maps `U(l)` into itself, is fixed by a morphism from `L` to its twist by `σ`
+  (`BialgHom.IsHighestWeightVector.exists_rTensor_comp_coact_eq`).
+
+Two facts about the opposite dynamic parabolic subgroup `P(-l)` are used throughout. The big cell
+`P(-l) × U(l) → G` is dense
+(`BialgHom.injective_map_parabolic_cocharacter_inv_unipotent_comp_comul`). And for a function `f`
+on `G`, the function `p ↦ f(lim p)` on `P(-l)`, with the limit taken under `-l`, depends linearly on
+the restriction of `f` to `D(X)`
+(`BialgHom.exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero`).
 
 The existence of highest weights and their behaviour under tensor products need no hypothesis on
 `G`; they are in `TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Vector`. The proofs apply the
@@ -69,59 +81,6 @@ universe u
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] {X : Type*} [CommGroup X]
   {π : H →ₐc[k] MonoidAlgebra k X} {ψ : X →* Multiplicative ℤ}
-
-/-! ### The opposite parabolic -/
-
-section Opposite
-
-variable (π ψ)
-
-/-- The restriction of functions on `G` to the opposite dynamic parabolic subgroup `P(-l)`, for
-`l = π.cocharacter ψ`. -/
-private noncomputable abbrev oppositeRestriction :
-    H →ₗ[k] H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal :=
-  (Ideal.Quotient.mkₐ k _).toLinearMap
-
-/-- Restriction of functions to `P(-l)` kills its defining ideal. -/
-private theorem oppositeRestriction_eq_zero (h : H)
-    (hh : h ∈ parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)) :
-    oppositeRestriction π ψ h = 0 :=
-  Ideal.Quotient.eq_zero_iff_mem.mpr hh
-
-/-- **The big cell `P(-l) × U(l)` is dense**, with `P(-l)` written as the dynamic parabolic of
-the inverse cocharacter `ψ⁻¹`. -/
-private theorem injective_map_oppositeRestriction_comp_comul [Algebra.Smooth k H]
-    [ConnectedSpace (PrimeSpectrum H)] :
-    Function.Injective (TensorProduct.map (oppositeRestriction π ψ)
-      (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-        Coalgebra.comul) := by
-  -- The quotient by the ideal of `P(-l)` depends on the cocharacter, so substitute a variable.
-  have key (m : H →ₐc[k] LaurentPolynomial k) (hm : m = (π.cocharacter ψ).oppositeCocharacter) :
-      Function.Injective (TensorProduct.map
-        (Ideal.Quotient.mkₐ k (parabolicDefiningHopfIdeal m).toIdeal).toLinearMap
-        (Ideal.Quotient.mkₐ k (π.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-          Coalgebra.comul) := by
-    subst hm
-    exact (π.cocharacter ψ).injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul
-  exact key _ (π.cocharacter_inv ψ)
-
-variable {π ψ}
-
-/-- When the scheme-theoretic image of `D(X)` contains `Z(l)`, the restriction to `P(-l)` of the
-constant coefficient of conjugation by `-l` factors `k`-linearly through `π`: it is `δ ∘ π` for a
-`k`-linear map `δ` on `k[X]`. The map `δ` need not be multiplicative, so this gives no factorization
-of the points of `P(-l)`, or of their limits, through `D(X)`. -/
-private theorem exists_comp_eq_oppositeRestriction_comp_conjugationCoeff
-    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) :
-    ∃ δ : MonoidAlgebra k X →ₗ[k] H ⧸ (parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal,
-      δ ∘ₗ π.toCoalgHom.toLinearMap =
-        oppositeRestriction π ψ ∘ₗ conjugationCoeff (π.cocharacter ψ⁻¹) 0 := by
-  refine (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).mpr
-    (ker_le_ker_comp_conjugationCoeff_zero (fun h hh ↦ ?_) (oppositeRestriction_eq_zero π ψ))
-  rw [cocharacter_inv, leviDefiningHopfIdeal_oppositeCocharacter]
-  exact hψ h hh
-
-end Opposite
 
 namespace IsHighestWeightVector
 
@@ -148,8 +107,8 @@ theorem pairing_le_of_cyclic_inf_weightSpace_ne_bot_of_forall_pos {X : Type u} [
     rw [pairing_inv_right, pairing_inv_right, Left.nonneg_neg_iff, Left.nonneg_neg_iff]
     exact fun h ↦ not_lt.mp fun h' ↦ (hψ χ hχ h').not_ge h
   have hle := BialgHom.pairing_le_of_cyclic_inf_weightSpace_ne_bot π ψ'⁻¹
-    (injective_map_oppositeRestriction_comp_comul π ψ)
-    (fun h hh ↦ oppositeRestriction_eq_zero π ψ h (hP hh))
+    (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ)
+    (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (hP hh))
     hv.mem_weightSpace hv.lTensor_coact_eq_tmul_one hy
   rwa [pairing_inv_right, pairing_inv_right, neg_le_neg_iff] at hle
 
@@ -175,9 +134,9 @@ theorem cyclic_inf_weightSpace_eq_span_singleton
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ))
     (hv : π.IsHighestWeightVector ψ x v) :
     (Subcomodule.cyclic k H v).toSubmodule ⊓ weightSpace V π.toCoalgHom x = k ∙ v := by
-  obtain ⟨δ, hδ⟩ := exists_comp_eq_oppositeRestriction_comp_conjugationCoeff hψ
+  obtain ⟨δ, hδ⟩ := exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero hψ
   refine le_antisymm (cyclic_inf_weightSpace_le_span_of_cocharacter π ψ⁻¹
-    (injective_map_oppositeRestriction_comp_comul π ψ) hv.mem_weightSpace
+    (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ) hv.mem_weightSpace
     hv.lTensor_coact_eq_tmul_one (lTensor_coact_eq_tmul_of_comp_eq hδ hv.mem_weightSpace)) ?_
   exact (Submodule.span_singleton_le_iff_mem _ _).mpr
     ⟨Subcomodule.self_mem_cyclic v, hv.mem_weightSpace⟩
@@ -191,9 +150,10 @@ theorem pairing_lt_of_cyclic_inf_weightSpace_ne_bot
     (hv : π.IsHighestWeightVector ψ x v) {y : X} (hyx : y ≠ x)
     (hy : (Subcomodule.cyclic k H v).toSubmodule ⊓ weightSpace V π.toCoalgHom y ≠ ⊥) :
     pairing y ψ < pairing x ψ := by
-  obtain ⟨δ, hδ⟩ := exists_comp_eq_oppositeRestriction_comp_conjugationCoeff hψ
+  obtain ⟨δ, hδ⟩ := exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero hψ
   have hle := pairing_le_of_cyclic_inf_weightSpace_ne_bot π ψ⁻¹
-    (injective_map_oppositeRestriction_comp_comul π ψ) (oppositeRestriction_eq_zero π ψ)
+    (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ)
+    (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh)
     hv.mem_weightSpace hv.lTensor_coact_eq_tmul_one hy
   rw [pairing_inv_right, pairing_inv_right, neg_le_neg_iff] at hle
   refine hle.lt_of_ne fun heq ↦ ?_
@@ -203,7 +163,7 @@ theorem pairing_lt_of_cyclic_inf_weightSpace_ne_bot
   rw [pairing_inv_right, heq, ← pairing_inv_right] at hwl
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp <|
     cyclic_inf_cocharacterWeightSpace_le_span _
-      (injective_map_oppositeRestriction_comp_comul π ψ)
+      (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ)
       (π.weightSpace_le_cocharacterWeightSpace_cocharacter V ψ⁻¹ x hv.mem_weightSpace)
       hv.lTensor_coact_eq_tmul_one (lTensor_coact_eq_tmul_of_comp_eq hδ hv.mem_weightSpace)
       ⟨hwN, hwl⟩
@@ -279,9 +239,10 @@ theorem IsHighestWeightVector.iff_of_isSimpleOrder
     (hv : π.IsHighestWeightVector ψ x v) :
     π.IsHighestWeightVector ψ y w ↔ y = x ∧ w ≠ 0 ∧ w ∈ k ∙ v := by
   refine ⟨fun hw ↦ ?_, ?_⟩
-  · obtain ⟨δ, hδ⟩ := exists_comp_eq_oppositeRestriction_comp_conjugationCoeff hψ
+  · obtain ⟨δ, hδ⟩ := exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero hψ
     have hmem := mem_span_singleton_of_lTensor_coact_eq_tmul π ψ⁻¹
-      (injective_map_oppositeRestriction_comp_comul π ψ) (oppositeRestriction_eq_zero π ψ)
+      (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ)
+      (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh)
       hv.mem_weightSpace hw.mem_weightSpace hv.lTensor_coact_eq_tmul_one
       hw.lTensor_coact_eq_tmul_one (lTensor_coact_eq_tmul_of_comp_eq hδ hv.mem_weightSpace)
       hv.ne_zero hw.ne_zero
@@ -344,9 +305,10 @@ theorem IsHighestWeightVector.exists_bijective_apply_eq
     (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) {v : L} {v' : L'}
     (hv : π.IsHighestWeightVector ψ x v) (hv' : π.IsHighestWeightVector ψ x v') :
     ∃ φ : Comodule.Hom k H L L', Function.Bijective φ ∧ φ v = v' := by
-  obtain ⟨δ, hδ⟩ := exists_comp_eq_oppositeRestriction_comp_conjugationCoeff hψ
+  obtain ⟨δ, hδ⟩ := exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero hψ
   exact exists_bijective_apply_eq_of_lTensor_coact_eq_tmul π ψ⁻¹
-    (injective_map_oppositeRestriction_comp_comul π ψ) hv.mem_weightSpace hv'.mem_weightSpace
+    (injective_map_parabolic_cocharacter_inv_unipotent_comp_comul π ψ)
+    hv.mem_weightSpace hv'.mem_weightSpace
     hv.lTensor_coact_eq_tmul_one hv'.lTensor_coact_eq_tmul_one
     (lTensor_coact_eq_tmul_of_comp_eq hδ hv.mem_weightSpace)
     (lTensor_coact_eq_tmul_of_comp_eq hδ hv'.mem_weightSpace) hv.ne_zero hv'.ne_zero
@@ -366,6 +328,61 @@ theorem IsHighestWeight.iff_exists_bijective
   obtain ⟨v', hv'⟩ := isHighestWeight_iff.mp hx'
   obtain ⟨φ, hφ, -⟩ := hv.exists_bijective_apply_eq hψ hv'
   exact ⟨φ, hφ⟩
+
+/-- **A representation with the highest weight of a simple one, and no larger, is isomorphic to
+it.** Let `G` be smooth and connected over a field, and let the image of `D(X)` contain the
+centralizer `Z(l)` of the cocharacter `l` given by `ψ`. Let `v` and `v'` be highest weight vectors
+of the same weight in a simple representation `L` and in a finite-dimensional representation `L'`
+with `dim L' ≤ dim L`. Then there is a bijective morphism `L → L'` taking `v` to `v'`. -/
+theorem IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le {L' : Type*}
+    [AddCommGroup L'] [Module k L'] [comoduleL' : Comodule k H L'] [Module.Finite k L']
+    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) {v : L} {v' : L'}
+    (hv : π.IsHighestWeightVector ψ x v) (hv' : π.IsHighestWeightVector ψ x v')
+    (hle : Module.finrank k L' ≤ Module.finrank k L) :
+    ∃ φ : Comodule.Hom k H L L', Function.Bijective φ ∧ φ v = v' := by
+  have := Comodule.finite_of_isSimpleOrder (R := k) (C := H) (M := L)
+  -- The subrepresentation `N` generated by `v'` has a quotient isomorphic to `L`.
+  obtain ⟨K, -, hK, hKv⟩ := hv'.exists_isGreatest_isSimpleOrder_quotient hψ
+  obtain ⟨θ, hθ, hθv⟩ := hKv.exists_bijective_apply_eq hψ hv
+  let N := Subcomodule.cyclic k H v'
+  let q : Comodule.Hom k H N L := θ.comp K.mkQ
+  have hq : Function.Surjective q := hθ.2.comp K.mkQ_surjective
+  -- So the dimensions of `N`, `L` and `L'` agree.
+  have hLN := LinearMap.finrank_le_finrank_of_surjective (f := q.toLinearMap) hq
+  have hNL := N.toSubmodule.finrank_le
+  have hq' : Function.Bijective q :=
+    ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := q.toLinearMap)
+      (hNL.trans hle |>.antisymm hLN)).mpr hq, hq⟩
+  have hN : N.toSubmodule = ⊤ := Submodule.eq_top_of_finrank_eq (hNL.antisymm (hle.trans hLN))
+  have hφ (n : N) : (N.subtype.comp (q.inverse hq')) (q n) = n := by simp
+  have hqv : q ⟨v', Subcomodule.self_mem_cyclic v'⟩ = v := by
+    rw [Comodule.Hom.coe_comp, Function.comp_apply, hθv]
+  refine ⟨N.subtype.comp (q.inverse hq'), ⟨?_, fun w ↦ ⟨_, hφ ⟨w, hN.ge trivial⟩⟩⟩, ?_⟩
+  · rw [Comodule.Hom.coe_comp]
+    exact N.subtype_injective.comp (q.inverse_bijective hq').1
+  · rw [← hqv, hφ]
+
+/-- **A highest weight vector of `σ`-fixed weight extends to an intertwiner with the twist.** Let
+`G` be smooth and connected over a field, and let the image of `D(X)` contain the centralizer `Z(l)`
+of the cocharacter `l` given by `ψ`. Let `L` be a simple representation with a highest weight vector
+`v` of weight `x`, and let `σ` be an endomorphism of `G` that acts on `D(X)` through `f`, where
+`f x = x`, and that maps the dynamic unipotent subgroup `U(l)` into itself. Then there is an
+endomorphism `F` of `L` with `F ∘ g = σ(g) ∘ F` for all points `g` of `G`, and `F v = v`. -/
+theorem IsHighestWeightVector.exists_rTensor_comp_coact_eq {σ : H →ₐc[k] H} {f : X →* X}
+    (hσ : π.comp σ = (MonoidAlgebra.mapDomainBialgHom k f).comp π)
+    (hU : ∀ h ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal,
+      σ h ∈ (π.cocharacter ψ).unipotentDefiningHopfIdeal)
+    (hψ : ∀ h, π h = 0 → h ∈ leviDefiningHopfIdeal (π.cocharacter ψ)) (hx : f x = x) {v : L}
+    (hv : π.IsHighestWeightVector ψ x v) :
+    ∃ F : Module.End k L, F.rTensor H ∘ₗ Comodule.coact (R := k) (C := H) (M := L) =
+      Comodule.corestrictCoact (M := L) σ.toCoalgHom ∘ₗ F ∧ F v = v := by
+  have hv' := hv.corestrict hσ hU
+  rw [hx] at hv'
+  have := Comodule.finite_of_isSimpleOrder (R := k) (C := H) (M := L)
+  -- The target is `L` with the twisted coaction, which instance search would not choose.
+  obtain ⟨⟨F, hF⟩, -, hFv⟩ := IsHighestWeightVector.exists_bijective_apply_eq_of_finrank_le
+    (comoduleL' := Comodule.Corestrict σ.toCoalgHom) hψ hv hv' le_rfl
+  exact ⟨F, by simpa only [LinearMap.rTensor_def, Comodule.corestrict_coact] using hF, hFv⟩
 
 end Simple
 

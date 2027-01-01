@@ -42,7 +42,9 @@ sequence is degreewise bounded:
   `CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfComplete` in the classical
   cohomological indexing of a decreasing filtration), in particular for a complete first-quadrant
   decreasing filtration on every page `r` with `p < r` and `q + 1 < r`
-  (`CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant`);
+  (`CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant`), where
+  `CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant_hom_naturality`
+  is the naturality in morphisms of filtered complexes;
 * a morphism of complete exhaustive filtered complexes which is an isomorphism on some page
   induces an isomorphism in cohomology
   (`CochainComplex.isIso_homologyMap_of_isIso_spectralSequence_page_of_complete`, Weibel's
@@ -343,6 +345,36 @@ noncomputable def decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadr
       refine IsZero.of_iso ?_ ((HomologicalComplex.homologyFunctor _ _ _).mapIso
         (Subobject.cokernelOfLEIsoOfEq (hF_top (j + 1) (by lia)) (hF_top j (by lia)) _ le_rfl))
       exact Subobject.isZero_homology_cokernel_ofLE_of_eq rfl _
+
+/-- **Strong convergence for complete first-quadrant decreasing filtrations is natural.** Let
+`f : K ⟶ L` send each stage `F^p` of a decreasing filtration of `K` into the stage `G^p` of a
+decreasing filtration of `L`, both satisfying the hypotheses of
+`CochainComplex.decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant`. Through these
+isomorphisms, on every page `r ≥ 1` with `p < r` and `q + 1 < r`, the morphism of spectral
+sequences induced by `f` is, on the object at `(p, q)`, the map induced by `f` on the graded pieces
+`F^p H^{p+q} / F^{p+1} H^{p+q}` of the filtrations of the cohomology. -/
+@[reassoc]
+theorem decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant_hom_naturality
+    {L : CochainComplex (ModuleCat.{v} R) ℤ} (G : ℤ → Subobject L) (hG : Antitone G) (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (hF₀ : F 0 = ⊤) (hG₀ : G 0 = ⊤)
+    (hFc : ∀ n, TauCeti.IsCompleteFiltration fun k : ℕ ↦ LinearMap.range ((F k).arrow.f n).hom)
+    (hGc : ∀ n, TauCeti.IsCompleteFiltration fun k : ℕ ↦ LinearMap.range ((G k).arrow.f n).hom)
+    (hFq : ∀ j, 0 ≤ j → ∀ n, n < j →
+      IsZero ((cokernel (Subobject.ofLE (F (j + 1)) (F j) (hF (by lia)))).homology n))
+    (hGq : ∀ j, 0 ≤ j → ∀ n, n < j →
+      IsZero ((cokernel (Subobject.ofLE (G (j + 1)) (G j) (hG (by lia)))).homology n))
+    (r : ℤ) (hr : 1 ≤ r) (p q : ℤ) (hp : p < r) (hqr : q + 1 < r) :
+    ((decreasingFiltrationSpectralSequenceMap hF hG f hf).hom r hr).f (p, q) ≫
+        (decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant G hG hG₀ hGc hGq r hr
+          p q hp hqr).hom =
+      (decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant F hF hF₀ hFc hFq r hr
+          p q hp hqr).hom ≫
+        abutmentGradedMap
+          (spectralObjectMap (filtrationFunctorMap (hF.comp fun _ _ h ↦ neg_le_neg h)
+            (hG.comp fun _ _ h ↦ neg_le_neg h) f fun t ↦ hf (-t))) (-p - 1) (p + q) := by
+  rw [decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant,
+    decreasingFiltrationSpectralSequencePageXIsoGradedOfFirstQuadrant,
+    decreasingFiltrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality]
 
 end Decreasing
 

@@ -453,7 +453,7 @@ theorem bott_of_mk {k : ℕ} {e : Matrix (Fin k) (Fin k) (Unitization ℂ A)}
     bott A (GrothendieckAddGroup.of (ProjectionMonoid.mk e he)) =
       Additive.ofMul (StableComponentGroup.mk _ k
         (Unitary.toUnits ⟨e.suspensionBottLoop, he.suspensionBottLoop_mem_unitary⟩)) := by
-  rw [bott, GrothendieckAddGroup.lift_apply_of]
+  rw [bott, GrothendieckAddGroup.lift_of]
   exact ProjectionMonoid.lift_mk _ _ he
 
 /-- The positive Bott map vanishes on classes of scalar projections. -/
@@ -529,6 +529,12 @@ theorem bott_comp_map (φ : A →⋆ₙₐ[ℂ] B) :
   simp only [AddMonoidHom.comp_apply] at h
   simp only [AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
     UnitizationKOne.coe_map, coe_toMul_bott, coe_map, h]
+
+/-- **Naturality of the positive Bott map**, elementwise: `b_B (φ_* x) = (Sφ)_* (b_A x)`. -/
+theorem bott_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKZero ℂ A) :
+    bott (map φ x) =
+      (MonoidHom.toAdditive (UnitizationKOne.map (CStarSuspension.map φ))) (bott x) :=
+  DFunLike.congr_fun (bott_comp_map φ) x
 
 end UnitizationKZero
 

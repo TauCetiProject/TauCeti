@@ -56,8 +56,12 @@ Consequently, a map on points natural in the algebra is induced by a morphism of
 * `Module.Grassmannian.toSchemeHom_chartHomEquiv_id`: `chartι R x` classifies the universal point
   of `ChartAlgebra R x`.
 * `Module.Grassmannian.toSchemeHom_map`: naturality of `toSchemeHom` in the algebra.
+* `Module.Grassmannian.toSchemeHom_comp_eqToHom`: the identification of the Grassmannian schemes of
+  two equal ranks, on points.
 * `Module.Grassmannian.map_sectionsPoint`: the points classified by the restrictions of a
-  morphism to nested affine opens are related by restriction of functions.
+  morphism to nested affine opens are related by restriction of functions
+  (`Module.Grassmannian.toSubmodule_sectionsPoint_eq_span`: the smaller one is spanned by the image
+  of the larger one).
 * `Module.Grassmannian.toSchemeHom_sectionsPoint_comp`: the points classified by the restrictions
   of `g ≫ f` are those of `f` pulled back along `g`.
 * `Module.Grassmannian.toSchemeHom_injective` and `Module.Grassmannian.exists_toSchemeHom_eq`:
@@ -357,6 +361,16 @@ theorem toSchemeHom_toSpec (N : G(k, A ⊗[R] M; A)) :
       ext r
       simp [← IsScalarTower.algebraMap_apply]
 
+/-- If the ranks `k` and `k'` are equal, the identification of `G(k, M)` with `G(k', M)` sends the
+point classifying `N` to the point classifying `N'`, for `N` and `N'` with the same underlying
+submodule. -/
+@[reassoc]
+theorem toSchemeHom_comp_eqToHom {k' : ℕ} (hk : k = k') {N : G(k, A ⊗[R] M; A)}
+    {N' : G(k', A ⊗[R] M; A)} (h : N.toSubmodule = N'.toSubmodule) :
+    toSchemeHom N ≫ eqToHom (congrArg (scheme R M) hk) = toSchemeHom N' := by
+  subst hk
+  rw [eqToHom_refl, Category.comp_id, Module.Grassmannian.ext h]
+
 /-- Distinct points are classified by distinct morphisms. -/
 theorem toSchemeHom_injective :
     Function.Injective (toSchemeHom : G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ scheme R M k)) := by
@@ -552,6 +566,18 @@ theorem map_sectionsPoint {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOp
   rw [toSchemeHom_map, ← AlgHom.toRingHom_eq_coe, Scheme.Hom.resₐ_toRingHom,
     CommRingCat.ofHom_hom, toSchemeHom_sectionsPoint, toSchemeHom_sectionsPoint]
   exact hU.map_fromSpec_assoc hV (homOfLE h).op f
+
+/-- For affine opens `V ≤ U`, the point classified by the restriction of `f` to `V` is spanned by
+the image of the point classified by the restriction of `f` to `U`. -/
+theorem toSubmodule_sectionsPoint_eq_span {U V : X.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen V) (h : V ≤ U) :
+    letI := π.sectionsAlgebra U
+    letI := π.sectionsAlgebra V
+    (sectionsPoint f hf hV).toSubmodule = Submodule.span Γ(X, V)
+      ((π.resₐ h).toLinearMap.rTensor M '' (sectionsPoint f hf hU).toSubmodule) := by
+  let := π.sectionsAlgebra U
+  let := π.sectionsAlgebra V
+  rw [← map_sectionsPoint f hf hU hV h, map_toSubmodule_eq_span]
 
 /-- **Naturality of the classified points.** For a morphism `g : Z ⟶ X` and affine opens `U` of
 `X` and `V ≤ g⁻¹ U` of `Z`, the restriction of `g ≫ f` to `V` is the restriction of `f` to `U`

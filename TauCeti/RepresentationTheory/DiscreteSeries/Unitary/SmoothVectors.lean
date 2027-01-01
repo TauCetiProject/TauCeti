@@ -31,6 +31,13 @@ Neither completeness of `V` nor unitarity or strong continuity of `π` is used. 
 strongly continuous and `V` is a complex Banach space, the smooth vectors are dense
 (`ContRepresentation.dense_lieSmoothVectors`).
 
+For a strongly continuous unitary representation `π` on a complex inner product space,
+`TauCeti.DiscreteSeries.isUnitaryRep_of_isUnitary` and
+`ContRepresentation.isDerivedAction_unitaryDerivedAction` together say that `π` is a unitary
+representation of exponent `0` whose invariant form is the inner product, with this module as its
+derivative along the inclusion of the smooth vectors; by
+`ContRepresentation.isDerivedAction_subtype_comp_iff` this module is the only such derivative.
+
 ## Main definitions
 
 * `ContRepresentation.unitaryDerivedAction I π hJ hJJ`: the `𝔤𝔩_n`-module of smooth vectors.
@@ -42,6 +49,9 @@ strongly continuous and `V` is a complex Banach space, the smooth vectors are de
   extension of the derived action of `𝔲(J)`.
 * `ContRepresentation.isDerivedAction_unitaryDerivedAction`: it is the derivative of `π` along
   the inclusion of the smooth vectors.
+* `ContRepresentation.isDerivedAction_subtype_comp_iff`: a linear map `κ` into the smooth vectors
+  carries a derivative of `π` along `κ` to this module, and conversely; in particular this module
+  is the only derivative of `π` along the inclusion of the smooth vectors.
 * `ContIntertwiningMap.mapLieSmoothVectors_unitaryDerivedAction`: a continuous intertwiner
   commutes with it.
 
@@ -129,6 +139,26 @@ theorem isDerivedAction_unitaryDerivedAction :
     (unitaryLieAlgebraOfEquiv I J Y)
   simp only [← map_smul, lieExp_unitaryLieAlgebraOfEquiv] at h
   simpa [ContRepresentation.toMonoidHom_apply] using h
+
+variable {I π} in
+/-- **Derivatives along maps into the smooth vectors.** For a `𝔤𝔩_n`-module `ρ` on `M` and a
+linear map `κ` from `M` to the smooth vectors of `π`, `ρ` is the derivative of `π` along `κ`
+followed by the inclusion if and only if `κ (ρ Z v) = π.unitaryDerivedAction I hJ hJJ Z (κ v)` for
+all complex matrices `Z` and all `v`. For `κ` the identity: the `𝔤𝔩_n`-module of smooth vectors
+is the only derivative of `π` along their inclusion. -/
+theorem isDerivedAction_subtype_comp_iff {M : Type*} [AddCommGroup M] [Module ℂ M]
+    {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M} {κ : M →ₗ[ℂ] lieSmoothVectors I π} :
+    IsDerivedAction π.toMonoidHom ((lieSmoothVectors I π).subtype ∘ₗ κ) ρ ↔
+      ∀ (Z : Matrix n n ℂ) (v : M), κ (ρ Z v) = π.unitaryDerivedAction I hJ hJJ Z (κ v) := by
+  have hd := π.isDerivedAction_unitaryDerivedAction I hJ hJJ
+  -- Forward: `IsDerivedAction.unique` at `κ v`, whose image in `V` is that of `v` along the
+  -- composite, gives the equality of the underlying vectors in `V`.
+  refine ⟨fun h Z v ↦ Subtype.ext (h.unique hJ hJJ hd rfl Z), fun h ↦ ?_⟩
+  -- Backward: for `Y ∈ 𝔲(J)` the derivative at the smooth vector `κ v` is
+  -- `π.unitaryDerivedAction I hJ hJJ Y (κ v)`, which is `κ (ρ Y v)` by `h`.
+  refine isDerivedAction_iff.2 fun Y v ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, h]
+  exact isDerivedAction_iff.1 hd Y (κ v)
 
 /-- The `𝔤𝔩_n`-module of smooth vectors of the trivial representation is zero. -/
 @[simp]

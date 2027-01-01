@@ -9,13 +9,15 @@ public import Mathlib.Algebra.Lie.Character
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.Algebra.Lie.Weights.Span
+public import TauCeti.LinearAlgebra.RootSystem.Neg
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.InvariantForm.Basic
+import TauCeti.Algebra.Lie.Quotient
 import TauCeti.Algebra.Lie.Subalgebra.Complement
 import TauCeti.Algebra.Lie.Submodule.Finrank
-import TauCeti.Algebra.Lie.Weights.Basic
+import TauCeti.Algebra.Lie.Weights.Root.String
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
@@ -48,6 +50,8 @@ function.
 * `TauCeti.borelSubalgebra H b`: the Borel subalgebra `𝔟 = H + n⁺`.
 * `TauCeti.negativeNilradicalBasis H b`: a basis of `n⁻` indexed by the positive roots, whose
   vector of index `α` is a root vector of weight `-α`.
+* `TauCeti.borelQuotientBasis H b`: the basis of the `𝔟`-module `L/𝔟` made of the classes of the
+  vectors of `TauCeti.negativeNilradicalBasis H b`.
 * `TauCeti.borelCharacter H b lam`: the character `h + n ↦ lam h` of `𝔟`, for a linear form `lam`
   on `H`.
 
@@ -60,6 +64,15 @@ function.
 * `TauCeti.mem_positiveNilradical_of_mem_rootSpace` and
   `TauCeti.mem_negativeNilradical_of_mem_rootSpace` say the nilradicals contain the root spaces
   they are built from.
+* `TauCeti.rootSpace_induction_of_mem_posRoots` and `TauCeti.rootSpace_induction_of_mem_negRoots`: a
+  property that is closed under brackets passes from the root spaces of the simple roots, or of
+  their negatives, to those of the positive, or negative, roots.
+* `RootPairing.Base.positiveNilradical_eq_lieSpan_of_mem_rootSpace` and
+  `RootPairing.Base.negativeNilradical_eq_lieSpan_of_mem_rootSpace`: nonzero vectors in the root
+  spaces of the simple roots, or of their negatives, generate the positive, or negative, nilradical.
+* `TauCeti.positiveNilradical_map_neg` and `TauCeti.negativeNilradical_map_neg`: passing to the
+  opposite base, the image of `b` under the automorphism `-1` of the root system, exchanges the two
+  nilradicals.
 * `TauCeti.lie_mem_rootSpaceSpan`: the span of a set `S` of roots is stable under the bracket with
   the span of the weight spaces at a set `T` of weights when the root spaces at the sums of
   members of `T` and of `S` lie in the span of `S`.
@@ -95,6 +108,9 @@ function.
 * `TauCeti.disjoint_cartan_positiveNilradical`: `H ∩ n⁺ = 0`, so `𝔟 = H ⊕ n⁺`.
 * `TauCeti.negativeNilradicalBasis_mem_rootSpace` and `TauCeti.lie_negativeNilradicalBasis`: the
   basis vector of index `α` lies in `L_{-α}`, so the Cartan subalgebra acts on it through `-α`.
+* `TauCeti.borelQuotientBasis_apply` and `TauCeti.lie_borelQuotientBasis`: the basis vector of
+  `L/𝔟` of index `α` is the class of a root vector of weight `-α`, so the Cartan subalgebra acts
+  on it through `-α`.
 * `TauCeti.borelCharacter_apply_of_mem_cartan` and
   `TauCeti.borelCharacter_apply_of_mem_positiveNilradical`: the character of weight `lam` is `lam`
   on `H` and vanishes on `n⁺`.
@@ -112,8 +128,10 @@ for free that `⁅H, n⁺⁆ ≤ n⁺`, which is exactly what makes `H + n⁺` a
 of a Lie subalgebra is a plain submodule, so the passage to `Submodule K L` happens at the last
 moment, in `TauCeti.rootSpaceSubalgebra` and `TauCeti.borelSubalgebra`.
 
-The root space product `⁅Lα, Lβ⁆ ≤ L(α + β)` enters the file only through
-`TauCeti.lie_mem_rootSpaceSpan`; everything else about the bracket is derived from that lemma.
+The inclusion `⁅Lα, Lβ⁆ ≤ L(α + β)` enters the file only through `TauCeti.lie_mem_rootSpaceSpan`.
+The passage from simple to positive root spaces in `TauCeti.rootSpace_induction_of_mem_posRoots`
+also needs the converse, that every element of `L(α + β)` is a bracket when `α`, `β` and `α + β` are
+roots. This is `TauCeti.exists_mem_rootSpace_lie_eq`.
 
 The two nilradicals are *not* obtained from one another by a symmetry of the base, Mathlib's
 `RootPairing.Base` having no negation; instead both are instances of `TauCeti.rootSpaceSubalgebra`,
@@ -122,7 +140,8 @@ reflection `P.reflectionPerm i i`.
 
 ## References
 
-* J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, §10.1.
+* J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, GTM 9, §10.1, and §10
+  for the generation of the positive roots by the simple ones.
 -/
 
 public section
@@ -355,13 +374,9 @@ theorem exists_nat_root_apply_eq_neg_of_mem_negRoots {x : H}
     ∃ n : ℕ, (i : Weight K H L) x = -n := by
   obtain ⟨n, hn⟩ := exists_nat_root_apply_of_mem_posRoots hx
     ((reflectionPerm_self_mem_posRoots_iff_mem_negRoots (IsKilling.rootSystem H) b i).mpr hi)
-  refine ⟨n, ?_⟩
-  have hroot : (IsKilling.rootSystem H).root ((IsKilling.rootSystem H).reflectionPerm i i) =
-      -(IsKilling.rootSystem H).root i := by
-    rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_self]
-  have hval := congr($hroot x)
-  simp only [IsKilling.rootSystem_root_apply, Weight.toLinear_apply, LinearMap.neg_apply] at hval
-  rw [← hn, hval, neg_neg]
+  rw [IsKilling.rootSystem_reflectionPerm_self_eq_neg, IsKilling.val_neg_root, Weight.coe_neg,
+    Pi.neg_apply] at hn
+  exact ⟨n, neg_eq_iff_eq_neg.1 hn⟩
 
 /-- A sum over all roots is the sum, over the positive roots, of the terms at each root and its
 negative. -/
@@ -505,6 +520,24 @@ theorem mem_negativeNilradical (x : L) :
     x ∈ negativeNilradical H b ↔ x ∈ rootSpaceSpan H (negRoots (IsKilling.rootSystem H) b) :=
   Iff.rfl
 
+/-- The positive nilradical of the opposite base, the image of `b` under the automorphism `-1` of
+the root system, is the negative nilradical of `b`. -/
+@[simp]
+theorem positiveNilradical_map_neg :
+    positiveNilradical H (b.map (RootPairing.Equiv.neg (IsKilling.rootSystem H))) =
+      negativeNilradical H b := by
+  ext x
+  simp [← image_reflectionPerm_self_posRoots]
+
+/-- The negative nilradical of the opposite base, the image of `b` under the automorphism `-1` of
+the root system, is the positive nilradical of `b`. -/
+@[simp]
+theorem negativeNilradical_map_neg :
+    negativeNilradical H (b.map (RootPairing.Equiv.neg (IsKilling.rootSystem H))) =
+      positiveNilradical H b := by
+  ext x
+  simp [← image_reflectionPerm_self_negRoots]
+
 /-- The positive nilradical contains the root space of every positive root. -/
 theorem mem_positiveNilradical_of_mem_rootSpace {α : H.root}
     (hα : α ∈ posRoots (IsKilling.rootSystem H) b) {x : L}
@@ -530,6 +563,81 @@ theorem negativeNilradical_le_iff {K' : LieSubalgebra K L} :
     negativeNilradical H b ≤ K' ↔
       ∀ α ∈ negRoots (IsKilling.rootSystem H) b, ∀ x ∈ rootSpace H (α : H → K), x ∈ K' :=
   rootSpaceSubalgebra_le_iff (isSpecialClosedRootSet_negRoots b)
+
+variable {H b} in
+/-- **Induction from the simple root spaces.** A property of elements of `L` that is closed under
+brackets and holds on the root space of every simple root holds on the root space of every positive
+root. -/
+theorem rootSpace_induction_of_mem_posRoots {p : L → Prop} (hlie : ∀ x y, p x → p y → p ⁅x, y⁆)
+    (hp : ∀ i ∈ b.support, ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), p x) {k : H.root}
+    (hk : k ∈ posRoots (IsKilling.rootSystem H) b) :
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), p x := by
+  refine RootPairing.Base.IsPos.induction_on_add (p := fun k : H.root ↦
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), p x)
+    ((mem_posRoots _ b k).mp hk) hp fun i j k hijk hi hj x hx ↦ ?_
+  have hfun : ⇑(k : Weight K H L) = ⇑(i : Weight K H L) + ⇑(j : Weight K H L) := by
+    ext h
+    simpa using LinearMap.congr_fun hijk h
+  -- `x` is the bracket of a fixed root vector of `αᵢ` with a root vector of the simple root `αⱼ`
+  obtain ⟨a, ha, ha0⟩ := (i : Weight K H L).exists_ne_zero
+  rw [hfun] at hx
+  obtain ⟨c, hc, rfl⟩ := exists_mem_rootSpace_lie_eq (H.isNonZero_coe_root i)
+    (H.isNonZero_coe_root j) (by rw [← hfun]; exact H.isNonZero_coe_root k)
+    (by rw [← hfun]; exact (k : Weight K H L).genWeightSpace_ne_bot) ha ha0 hx
+  exact hlie a c (hi a ha) (hp j hj c hc)
+
+variable {H} in
+/-- **Simple root vectors generate the positive nilradical.** The positive nilradical of a base is
+the Lie subalgebra generated by nonzero vectors in the root spaces of the simple roots. -/
+theorem _root_.RootPairing.Base.positiveNilradical_eq_lieSpan_of_mem_rootSpace
+    {e : b.support → L} (he : ∀ i : b.support, e i ∈ rootSpace H ((i : H.root) : Weight K H L))
+    (he0 : ∀ i, e i ≠ 0) : positiveNilradical H b = LieSubalgebra.lieSpan K L (Set.range e) := by
+  refine le_antisymm ((positiveNilradical_le_iff H b).2 fun α hα ↦ ?_) ?_
+  · refine rootSpace_induction_of_mem_posRoots (fun _ _ ↦ LieSubalgebra.lie_mem _)
+      (fun i hi x hx ↦ ?_) hα
+    have hspan := IsKilling.toSubmodule_rootSpace_eq_span (i : Weight K H L)
+      (H.isNonZero_coe_root i) (e ⟨i, hi⟩) (he0 ⟨i, hi⟩) (he ⟨i, hi⟩)
+    rw [← LieSubmodule.mem_toSubmodule, hspan, Submodule.mem_span_singleton] at hx
+    obtain ⟨c, rfl⟩ := hx
+    exact SMulMemClass.smul_mem c (LieSubalgebra.subset_lieSpan ⟨(⟨i, hi⟩ : b.support), rfl⟩)
+  · rw [LieSubalgebra.lieSpan_le, Set.range_subset_iff]
+    exact fun i ↦ mem_positiveNilradical_of_mem_rootSpace H b
+      (support_subset_posRoots (IsKilling.rootSystem H) b i.property) (he i)
+
+variable {H b} in
+/-- **Induction from the root spaces of the negatives of the simple roots.** A property of elements
+of `L` that is closed under brackets and holds on the root space of `-α` for every simple root `α`
+holds on the root space of every negative root. -/
+theorem rootSpace_induction_of_mem_negRoots {p : L → Prop} (hlie : ∀ x y, p x → p y → p ⁅x, y⁆)
+    (hp : ∀ i ∈ b.support, ∀ x ∈ rootSpace H (-((i : Weight K H L) : H → K)), p x) {k : H.root}
+    (hk : k ∈ negRoots (IsKilling.rootSystem H) b) :
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), p x := by
+  classical
+  -- These are the positive roots of the opposite base.
+  let e := RootPairing.Equiv.neg (IsKilling.rootSystem H)
+  refine rootSpace_induction_of_mem_posRoots (b := b.map e) hlie (fun i hi ↦ ?_) ?_
+  · obtain ⟨j, rfl⟩ := e.indexEquiv.surjective i
+    rw [RootPairing.Base.support_map_eq, e.indexEquiv.injective.mem_finset_image] at hi
+    simpa [e, IsKilling.rootSystem_reflectionPerm_self_eq_neg] using hp j hi
+  · rwa [posRoots_map, Set.image_congr fun i _ ↦ RootPairing.Equiv.neg_indexEquiv_apply _ i,
+      image_reflectionPerm_self_posRoots]
+
+variable {H} in
+/-- **Negative simple root vectors generate the negative nilradical.** The negative nilradical of a
+base is the Lie subalgebra generated by nonzero vectors in the root spaces of the negatives of the
+simple roots. -/
+theorem _root_.RootPairing.Base.negativeNilradical_eq_lieSpan_of_mem_rootSpace
+    {f : b.support → L}
+    (hf : ∀ i : b.support, f i ∈ rootSpace H (-(((i : H.root) : Weight K H L) : H → K)))
+    (hf0 : ∀ i, f i ≠ 0) : negativeNilradical H b = LieSubalgebra.lieSpan K L (Set.range f) := by
+  classical
+  let e := RootPairing.Equiv.neg (IsKilling.rootSystem H)
+  let σ : b.support ≃ (b.map e).support := e.indexEquiv.subtypeEquiv fun i ↦ by
+    rw [RootPairing.Base.support_map_eq, e.indexEquiv.injective.mem_finset_image]
+  rw [← positiveNilradical_map_neg, ← σ.symm.surjective.range_comp f]
+  refine (b.map e).positiveNilradical_eq_lieSpan_of_mem_rootSpace (fun i ↦ ?_) fun i ↦ hf0 _
+  obtain ⟨i, rfl⟩ := σ.surjective i
+  simpa [σ, e, IsKilling.rootSystem_reflectionPerm_self_eq_neg] using hf i
 
 variable {H b} in
 /-- **The positive eigenspaces of a dominant element lie in the positive nilradical.** If every
@@ -812,6 +920,39 @@ theorem lie_negativeNilradicalBasis (i : posRoots (IsKilling.rootSystem H) b) (h
   rw [← LieSubalgebra.coe_bracket_of_module,
     IsKilling.lie_eq_smul_of_mem_rootSpace (negativeNilradicalBasis_mem_rootSpace b i) h]
   simp
+
+variable (H) in
+/-- The classes of the root vectors of the negative nilradical form a basis of the `𝔟`-module
+`L/𝔟`, indexed by the positive roots: `n⁻` is a complement of `𝔟`
+(`TauCeti.isCompl_negativeNilradical_borelSubalgebra`). -/
+noncomputable def borelQuotientBasis :
+    Basis (posRoots (IsKilling.rootSystem H) b) K
+      (L ⧸ LieSubalgebra.toLieSubmodule (borelSubalgebra H b)) :=
+  (negativeNilradicalBasis H b).map
+    ((borelSubalgebra H b).toLieSubmodule.quotientEquivOfIsCompl
+      (negativeNilradical H b : Submodule K L)
+      (isCompl_negativeNilradical_borelSubalgebra H b).symm).symm
+
+/-- The basis vector of `L/𝔟` of index `α` is the class of the root vector of weight `-α`. -/
+@[simp]
+theorem borelQuotientBasis_apply (i : posRoots (IsKilling.rootSystem H) b) :
+    borelQuotientBasis H b i = LieSubmodule.Quotient.mk (negativeNilradicalBasis H b i : L) := by
+  rw [borelQuotientBasis, Basis.map_apply]
+  exact LieSubmodule.quotientEquivOfIsCompl_symm_apply _ (negativeNilradical H b : Submodule K L)
+    _ (negativeNilradicalBasis H b i)
+
+variable {b} in
+/-- An element `h` of the Cartan subalgebra, seen in `𝔟`, acts on the basis vector of `L/𝔟` of
+index `α` by `-α h`. -/
+theorem lie_borelQuotientBasis (y : borelSubalgebra H b) (hy : (y : L) ∈ H)
+    (i : posRoots (IsKilling.rootSystem H) b) :
+    ⁅y, borelQuotientBasis H b i⁆ =
+      -(IsKilling.rootSystem H).root i ⟨y, hy⟩ • borelQuotientBasis H b i := by
+  have h : ⁅(y : L), (negativeNilradicalBasis H b i : L)⁆ = _ :=
+    lie_negativeNilradicalBasis b i ⟨y, hy⟩
+  rw [borelQuotientBasis_apply, ← LieSubmodule.Quotient.mk'_apply, ← LieModuleHom.map_lie,
+    LieSubmodule.Quotient.mk'_apply, LieSubalgebra.coe_bracket_of_module, h,
+    ← LieSubmodule.Quotient.mk'_apply, map_smul]
 
 end NegativeNilradicalBasis
 

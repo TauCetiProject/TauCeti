@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.PolarDecomposition
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import Mathlib.MeasureTheory.Measure.WithDensity
 
@@ -138,16 +138,11 @@ theorem integral_divergenceCLM_mul_eq_neg_integral_inner_acDerivativeDensity_sub
       -(∫ x, ⟪φ x, acDerivativeDensity μ Ω u ν x⟫ ∂ν) -
         ∫ x : Ω, ⟪φ x, polarDensity μ Ω u x⟫ ∂(variationMeasure μ Ω u).singularPart ν := by
   have := Ω.isOpen.locallyCompactSpace
-  let lam := variationMeasure μ Ω u
   have hint := φ.integrable_inner_subtype (𝕜 := ℝ)
     (locallyIntegrable_polarDensity (μ := μ) (Ω := Ω) (u := u))
-  have hsplit := congrArg
-    (fun m : Measure Ω => ∫ x : Ω, ⟪φ x, polarDensity μ Ω u x⟫ ∂m)
-    (Measure.rnDeriv_add_singularPart lam ν)
-  rw [TauCeti.MeasureTheory.integral_withDensity_add (Measure.measurable_rnDeriv _ _).aemeasurable
-    (Measure.rnDeriv_lt_top lam ν) (by rwa [Measure.rnDeriv_add_singularPart])] at hsplit
-  rw [integral_divergenceCLM_mul_eq_neg_integral_inner_polarDensity hu hfin, ← hsplit]
-  simp only [acDerivativeDensity_def, inner_smul_right, smul_eq_mul, neg_add, sub_eq_add_neg, lam]
+  rw [integral_divergenceCLM_mul_eq_neg_integral_inner_polarDensity hu hfin,
+    hint.integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := ν)]
+  simp only [acDerivativeDensity_def, inner_smul_right, smul_eq_mul, neg_add, sub_eq_add_neg]
 
 /-- **Uniqueness of the absolutely continuous derivative density.** Any locally integrable
 `g` representing `Du` together with a locally integrable density against a measure singular

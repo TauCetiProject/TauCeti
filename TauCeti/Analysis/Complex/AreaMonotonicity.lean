@@ -9,14 +9,13 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Analysis.Calculus.ParametricIntegral
-import TauCeti.Analysis.Calculus.PowerGrowth
+import TauCeti.Analysis.Complex.CauchyRiemann.AreaMonotonicity
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.MeasureTheory.Integral.SublevelGrowth
 import TauCeti.Analysis.Analytic.Order
+import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -48,15 +47,14 @@ least that of a flat disc through the centre, once the preimage of the ball is r
 The proof has three steps.
 
 * **The monotonicity identity** (`TauCeti.setIntegral_mul_norm_deriv_sq_eq`). For a `C¹` cutoff `φ`,
-  integrating by parts against the compactly supported radial field
-  `φ(‖u - x₀‖²) ⟪u - x₀, u'⟫` gives
-  `∫_U φ(‖u - x₀‖²) ‖u'‖² = -∫_U φ'(‖u - x₀‖²) |⟪u - x₀, u'⟫|²`,
-  because the antiholomorphic Wirtinger derivative `(∂/∂x + i ∂/∂y) / 2` of `⟪u - x₀, u'⟫` is
-  `‖u'‖²` for holomorphic `u`. For nonincreasing `φ`, the Cauchy–Schwarz inequality
-  `|⟪u - x₀, u'⟫| ≤ ‖u - x₀‖ ‖u'‖` turns this into an inequality.
-* **Monotonicity** (`TauCeti.monotoneOn_setIntegral_mul_norm_deriv_sq_div_sq`). Applied to the
-  cutoffs `χ(· / t²)`, the inequality is the Euler inequality `2 I(t) ≤ t I'(t)` for the weighted
-  area `I(t) = ∫_U χ(‖u - x₀‖² / t²) ‖u'‖²`, so `I(t) / t²` is nondecreasing.
+  `∫_U φ(‖u - x₀‖²) ‖u'‖² = -∫_U φ'(‖u - x₀‖²) |⟪u - x₀, u'⟫|²`.
+  This is the cut-off Stokes identity `TauCeti.setIntegral_mul_re_inner_I_smul_fderiv_eq` for
+  arbitrary `C²` maps, with the Cauchy–Riemann equation `∂u/∂y = i u'` inserted.
+* **Monotonicity** (`TauCeti.monotoneOn_setIntegral_mul_norm_deriv_sq_div_sq`). The weighted area
+  `I(t) = ∫_U χ(‖u - x₀‖² / t²) ‖u'‖²` satisfies `2 I(t) ≤ t I'(t)`, so `I(t) / t²` is
+  nondecreasing.
+  This is `TauCeti.monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_one_sq_div_sq`, a statement about
+  maps holomorphic up to a controlled error, when the error vanishes.
 * **The blow-up limit.** Near `z₀`, `u - u z₀ = (z - z₀) ^ m • g` with `g z₀ ≠ 0`. Rescaling by
   `z = z₀ + s ζ` and `t = s ^ m`, the normalized weighted areas `I(s ^ m) / s ^ (2 m)` converge as
   `s → 0` to the weighted area of the model branched cover `ζ ↦ ζ ^ m • g z₀`, which is
@@ -96,24 +94,6 @@ open scoped Real InnerProductSpace
 
 namespace TauCeti
 
-/-- A function vanishing on `(ρ, ∞)` has vanishing derivative there. -/
-private theorem deriv_eq_zero_of_lt {φ : ℝ → ℝ} {ρ s : ℝ} (hφρ : ∀ s, ρ < s → φ s = 0)
-    (hs : ρ < s) : deriv φ s = 0 :=
-  (eventuallyEq_of_mem (Ioi_mem_nhds hs) fun x hx ↦ hφρ x hx).deriv_eq.trans (deriv_const _ _)
-
-/-- A point of `U` outside the sublevel set `{z ∈ U | f z ≤ ρ}` lies above level `ρ`. -/
-private theorem lt_of_notMem_sep {U : Set ℂ} {f : ℂ → ℝ} {ρ : ℝ} {z : ℂ} (hz : z ∈ U)
-    (hzK : z ∉ {z ∈ U | f z ≤ ρ}) : ρ < f z :=
-  not_le.1 fun h ↦ hzK ⟨hz, h⟩
-
-/-- Beyond radius `t`, the squared ratio `a ^ 2 / t ^ 2` exceeds `1`. -/
-private theorem one_lt_sq_div_sq {a t : ℝ} (ht : 0 < t) (h : t < a) : 1 < a ^ 2 / t ^ 2 :=
-  (one_lt_div (by positivity)).2 (pow_lt_pow_left₀ h ht.le two_ne_zero)
-
-/-- From radius `t` on, the squared ratio `a ^ 2 / t ^ 2` is at least `1`. -/
-private theorem one_le_sq_div_sq {a t : ℝ} (ht : 0 < t) (h : t ≤ a) : 1 ≤ a ^ 2 / t ^ 2 :=
-  (one_le_div (by positivity)).2 (pow_le_pow_left₀ ht.le h 2)
-
 /-- A nonincreasing cutoff vanishing on `(1, ∞)` is nonnegative. -/
 private theorem cutoff_nonneg {χ : ℝ → ℝ} (hχa : Antitone χ) (hχ1 : ∀ s, 1 < s → χ s = 0)
     (x : ℝ) : 0 ≤ χ x :=
@@ -124,167 +104,15 @@ private theorem eventually_pow_lt {m : ℕ} (hm : m ≠ 0) {t : ℝ} (ht : 0 < t
     ∀ᶠ s in 𝓝 (0 : ℝ), s ^ m < t :=
   ((continuous_pow m).tendsto' 0 0 (zero_pow hm)).eventually (gt_mem_nhds ht)
 
-/-- A function continuous on `U` that vanishes off a compact subset `K ⊆ U` is integrable on
-`U`. -/
-private theorem integrableOn_of_sdiff_eq_zero {U K : Set ℂ} {f : ℂ → ℝ} (hU : MeasurableSet U)
-    (hf : ContinuousOn f U) (hKU : K ⊆ U) (hK : IsCompact K) (h0 : ∀ z ∈ U \ K, f z = 0) :
-    IntegrableOn f U :=
-  ((hf.mono hKU).integrableOn_compact hK).of_forall_sdiff_eq_zero hU h0
-
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
 
-/-- The radial field `φ (‖u‖²) ⟪u, u'⟫` of a holomorphic map `u`, cut off by `φ`. Integration by
-parts against it gives the monotonicity identity. -/
-private def radialField (φ : ℝ → ℝ) (u : ℂ → E) (z : ℂ) : ℂ :=
-  ((φ (‖u z‖ ^ 2) : ℝ) : ℂ) * ⟪u z, deriv u z⟫_ℂ
-
-/-- The derivative of `TauCeti.radialField φ u` at `z` in the direction `v`. -/
-private def radialFieldDeriv (φ : ℝ → ℝ) (u : ℂ → E) (v z : ℂ) : ℂ :=
-  (((deriv φ (‖u z‖ ^ 2) * (2 * re ⟪u z, v • deriv u z⟫_ℂ)) : ℝ) : ℂ) * ⟪u z, deriv u z⟫_ℂ +
-    ((φ (‖u z‖ ^ 2) : ℝ) : ℂ) *
-      (v * ⟪u z, deriv (deriv u) z⟫_ℂ + (starRingEnd ℂ) v * ((‖deriv u z‖ ^ 2 : ℝ) : ℂ))
-
-/-- The derivatives of the radial field at the points where `u` is holomorphic. -/
-private theorem hasLineDerivAt_radialField {U : Set ℂ} {u : ℂ → E} {φ : ℝ → ℝ}
-    (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hφ : ContDiff ℝ 1 φ) {z : ℂ} (hz : z ∈ U)
-    (v : ℂ) : HasLineDerivAt ℝ (radialField φ u) (radialFieldDeriv φ u v z) z v := by
-  have hγ : HasDerivAt (fun t : ℝ ↦ z + t • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add z
-  have hdu : DifferentiableAt ℂ u z := hu.differentiableAt (hU.mem_nhds hz)
-  have hddu : DifferentiableAt ℂ (deriv u) z :=
-    ((hu.analyticOnNhd hU).deriv z hz).differentiableAt
-  have h1 : HasDerivAt (fun t : ℝ ↦ u (z + t • v)) (v • deriv u z) 0 := by
-    have hdu' : HasDerivAt u (deriv u z) (z + (0 : ℝ) • v) := by simpa using hdu.hasDerivAt
-    simpa [Function.comp_def] using hdu'.scomp (0 : ℝ) hγ
-  have h2 : HasDerivAt (fun t : ℝ ↦ deriv u (z + t • v)) (v • deriv (deriv u) z) 0 := by
-    have hddu' : HasDerivAt (deriv u) (deriv (deriv u) z) (z + (0 : ℝ) • v) := by
-      simpa using hddu.hasDerivAt
-    simpa [Function.comp_def] using hddu'.scomp (0 : ℝ) hγ
-  have hn : HasDerivAt (fun t : ℝ ↦ ‖u (z + t • v)‖ ^ 2) (2 * re ⟪u z, v • deriv u z⟫_ℂ) 0 := by
-    have := reCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (h1.inner ℂ h1)
-    convert this using 1
-    · ext t
-      simp [inner_self_eq_norm_sq_to_K, ← ofReal_pow]
-    · rw [← inner_conj_symm (v • deriv u z) (u (z + (0 : ℝ) • v))]
-      simp only [zero_smul, add_zero, reCLM_apply, map_add, conj_re]
-      ring
-  have hφ' : HasDerivAt (fun t : ℝ ↦ φ (‖u (z + t • v)‖ ^ 2))
-      (deriv φ (‖u z‖ ^ 2) * (2 * re ⟪u z, v • deriv u z⟫_ℂ)) 0 := by
-    have hφz : HasDerivAt φ (deriv φ (‖u z‖ ^ 2)) (‖u (z + (0 : ℝ) • v)‖ ^ 2) := by
-      simpa using ((hφ.differentiable one_ne_zero) (‖u z‖ ^ 2)).hasDerivAt
-    simpa [Function.comp_def] using hφz.comp (0 : ℝ) hn
-  have hi : HasDerivAt (fun t : ℝ ↦ ⟪u (z + t • v), deriv u (z + t • v)⟫_ℂ)
-      (v * ⟪u z, deriv (deriv u) z⟫_ℂ + (starRingEnd ℂ) v * ((‖deriv u z‖ ^ 2 : ℝ) : ℂ)) 0 := by
-    have := h1.inner ℂ h2
-    simpa [inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K, add_comm] using this
-  have := hφ'.ofReal_comp.mul hi
-  simp only [zero_smul, add_zero] at this
-  rw [HasLineDerivAt]
-  unfold radialField radialFieldDeriv
-  exact this
-
-/-- The radial field, cut off by a function `φ` vanishing on `(ρ, ∞)`, vanishes on `U` outside
-the compact sublevel set `K = {z ∈ U | ‖u z‖² ≤ ρ}`. So, extended by zero outside `K`, it has
-the line derivatives of `TauCeti.radialField` on `K` and vanishing ones off `K`. -/
-private theorem hasLineDerivAt_indicator_radialField {U : Set ℂ} {u : ℂ → E} {φ : ℝ → ℝ}
-    {ρ : ℝ} (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hφ : ContDiff ℝ 1 φ)
-    (hφρ : ∀ s, ρ < s → φ s = 0) (hK : IsCompact {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}) (v z : ℂ) :
-    HasLineDerivAt ℝ ({z ∈ U | ‖u z‖ ^ 2 ≤ ρ}.indicator (radialField φ u))
-      ({z ∈ U | ‖u z‖ ^ 2 ≤ ρ}.indicator (radialFieldDeriv φ u v) z) z v := by
-  set K := {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}
-  by_cases hzK : z ∈ K
-  · rw [indicator_of_mem hzK]
-    refine (hasLineDerivAt_radialField hU hu hφ hzK.1 v).congr_of_eventuallyEq ?_
-    filter_upwards [hU.mem_nhds hzK.1] with w hw
-    by_cases hwK : w ∈ K
-    · exact indicator_of_mem hwK _
-    · simp [indicator_of_notMem hwK, radialField, hφρ _ (lt_of_notMem_sep hw hwK)]
-  · rw [indicator_of_notMem hzK]
-    have h0 : HasLineDerivAt ℝ (fun _ ↦ (0 : ℂ)) 0 z v := by
-      simpa using (hasFDerivAt_const (𝕜 := ℝ) (0 : ℂ) z).hasLineDerivAt v
-    refine h0.congr_of_eventuallyEq ?_
-    filter_upwards [hK.isClosed.isOpen_compl.mem_nhds hzK] with w hw using
-      indicator_of_notMem hw _
-
-/-- The derivatives of the cut-off radial field integrate to zero: it is compactly supported. -/
-private theorem integral_indicator_radialFieldDeriv {U : Set ℂ} {u : ℂ → E} {φ : ℝ → ℝ}
-    {ρ : ℝ} (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hφ : ContDiff ℝ 1 φ)
-    (hφρ : ∀ s, ρ < s → φ s = 0) (hK : IsCompact {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}) (v : ℂ) :
-    Integrable ({z ∈ U | ‖u z‖ ^ 2 ≤ ρ}.indicator (radialFieldDeriv φ u v)) ∧
-      ∫ z, {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}.indicator (radialFieldDeriv φ u v) z = 0 := by
-  set K := {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}
-  have hKU : K ⊆ U := fun z hz ↦ hz.1
-  have hKm : MeasurableSet K := hK.isClosed.measurableSet
-  have hcu : ContinuousOn u U := hu.continuousOn
-  have hcdu : ContinuousOn (deriv u) U := (hu.analyticOnNhd hU).deriv.continuousOn
-  have hcddu : ContinuousOn (deriv (deriv u)) U := (hu.analyticOnNhd hU).deriv.deriv.continuousOn
-  have hcφ : Continuous φ := hφ.continuous
-  have hint : Integrable (K.indicator (radialFieldDeriv φ u v)) := by
-    refine (integrable_indicator_iff hKm).2 (ContinuousOn.integrableOn_compact hK ?_)
-    exact ContinuousOn.mono (by unfold radialFieldDeriv; fun_prop) hKU
-  have hPint : Integrable (K.indicator (radialField φ u)) := by
-    refine (integrable_indicator_iff hKm).2 (ContinuousOn.integrableOn_compact hK ?_)
-    exact ContinuousOn.mono (by unfold radialField; fun_prop) hKU
-  refine ⟨hint, ?_⟩
-  -- Integration by parts against the constant `1`.
-  have := integral_bilinear_hasLineDerivAt_right_eq_neg_left_of_integrable
-    (μ := volume) (f := fun _ ↦ (1 : ℂ)) (f' := fun _ ↦ 0) (g := K.indicator (radialField φ u))
-    (g' := K.indicator (radialFieldDeriv φ u v)) (v := v) (B := ContinuousLinearMap.mul ℝ ℂ)
-    (by simp) (by simpa using hint) (by simpa using hPint)
-    (fun z _ ↦ by simpa using (hasFDerivAt_const (𝕜 := ℝ) (1 : ℂ) z).hasLineDerivAt v)
-    (fun z _ ↦ hasLineDerivAt_indicator_radialField hU hu hφ hφρ hK v z)
-  simpa using this
-
 omit [CompleteSpace E] in
-/-- The complex combination `D₁ + i Dᵢ` of the derivatives of the radial field in the directions
-`1` and `i`, that is twice its antiholomorphic Wirtinger derivative, is twice the real expression
-of the monotonicity identity. -/
-private theorem radialFieldDeriv_add_I_mul (φ : ℝ → ℝ) (u : ℂ → E) (z : ℂ) :
-    radialFieldDeriv φ u 1 z + I * radialFieldDeriv φ u I z =
-      ((2 * (deriv φ (‖u z‖ ^ 2) * ‖⟪u z, deriv u z⟫_ℂ‖ ^ 2 +
-        φ (‖u z‖ ^ 2) * ‖deriv u z‖ ^ 2) : ℝ) : ℂ) := by
-  simp only [radialFieldDeriv, inner_smul_right]
-  apply Complex.ext <;>
-    simp [Complex.sq_norm, normSq_apply, mul_re, mul_im] <;> ring
-
-/-- **The monotonicity identity at the origin**, on the compact sublevel set. -/
-private theorem setIntegral_mul_norm_deriv_sq_eq_aux {U : Set ℂ} {u : ℂ → E} {φ : ℝ → ℝ} {ρ : ℝ}
-    (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hφ : ContDiff ℝ 1 φ)
-    (hφρ : ∀ s, ρ < s → φ s = 0) (hK : IsCompact {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}) :
-    ∫ z in {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}, φ (‖u z‖ ^ 2) * ‖deriv u z‖ ^ 2 =
-      -∫ z in {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}, deriv φ (‖u z‖ ^ 2) * ‖⟪u z, deriv u z⟫_ℂ‖ ^ 2 := by
-  set K := {z ∈ U | ‖u z‖ ^ 2 ≤ ρ}
-  have hKU : K ⊆ U := fun z hz ↦ hz.1
-  have hKm : MeasurableSet K := hK.isClosed.measurableSet
-  have hcu : ContinuousOn u U := hu.continuousOn
-  have hcdu : ContinuousOn (deriv u) U := (hu.analyticOnNhd hU).deriv.continuousOn
-  have hcφ : Continuous φ := hφ.continuous
-  obtain ⟨hint1, hzero1⟩ := integral_indicator_radialFieldDeriv hU hu hφ hφρ hK 1
-  obtain ⟨hintI, hzeroI⟩ := integral_indicator_radialFieldDeriv hU hu hφ hφρ hK I
-  have hsum : ∫ z, K.indicator (fun z ↦ 2 * (deriv φ (‖u z‖ ^ 2) * ‖⟪u z, deriv u z⟫_ℂ‖ ^ 2 +
-      φ (‖u z‖ ^ 2) * ‖deriv u z‖ ^ 2)) z = 0 := by
-    have : (∫ z, K.indicator (radialFieldDeriv φ u 1) z) +
-        I * ∫ z, K.indicator (radialFieldDeriv φ u I) z = 0 := by
-      rw [hzero1, hzeroI, mul_zero, add_zero]
-    rw [← integral_const_mul, ← integral_add hint1 (hintI.const_mul I)] at this
-    have hcomb : ∀ z, K.indicator (radialFieldDeriv φ u 1) z +
-        I * K.indicator (radialFieldDeriv φ u I) z =
-        ((K.indicator (fun z ↦ 2 * (deriv φ (‖u z‖ ^ 2) * ‖⟪u z, deriv u z⟫_ℂ‖ ^ 2 +
-          φ (‖u z‖ ^ 2) * ‖deriv u z‖ ^ 2)) z : ℝ) : ℂ) := by
-      intro z
-      by_cases hz : z ∈ K
-      · simp only [indicator_of_mem hz]
-        exact radialFieldDeriv_add_I_mul φ u z
-      · simp [indicator_of_notMem hz]
-    rw [integral_congr_ae (Eventually.of_forall hcomb), integral_complex_ofReal] at this
-    exact_mod_cast this
-  rw [integral_indicator hKm] at hsum
-  have hA : IntegrableOn (fun z ↦ deriv φ (‖u z‖ ^ 2) * ‖⟪u z, deriv u z⟫_ℂ‖ ^ 2) K :=
-    ContinuousOn.integrableOn_compact hK (ContinuousOn.mono (by fun_prop) hKU)
-  have hB : IntegrableOn (fun z ↦ φ (‖u z‖ ^ 2) * ‖deriv u z‖ ^ 2) K :=
-    ContinuousOn.integrableOn_compact hK (ContinuousOn.mono (by fun_prop) hKU)
-  rw [integral_const_mul, integral_add hA hB] at hsum
-  linarith
+/-- A holomorphic map satisfies the Cauchy–Riemann equation with zero defect. -/
+private theorem norm_fderiv_add_I_smul_le {U : Set ℂ} {u : ℂ → E} {x₀ : E} (hU : IsOpen U)
+    (hu : DifferentiableOn ℂ u U) : ∀ z ∈ U, ‖fderiv ℝ u z 1 + I • fderiv ℝ u z I‖ ≤
+      0 * ‖u z - x₀‖ * ‖fderiv ℝ u z 1‖ := fun z hz ↦ by
+  have hd := (hu.differentiableAt (hU.mem_nhds hz)).fderiv_restrictScalars_eq_smul_deriv ℝ
+  simp [hd, smul_smul]
 
 /-- **The monotonicity identity for holomorphic curves.** Let `u` be holomorphic on an open set
 `U ⊆ ℂ` with values in a complex inner product space, `x₀` a point, and `φ` a `C¹` cutoff
@@ -299,52 +127,17 @@ theorem setIntegral_mul_norm_deriv_sq_eq {U : Set ℂ} {u : ℂ → E} {x₀ : E
     (hφρ : ∀ s, ρ < s → φ s = 0) (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ^ 2 ≤ ρ}) :
     ∫ z in U, φ (‖u z - x₀‖ ^ 2) * ‖deriv u z‖ ^ 2 =
       -∫ z in U, deriv φ (‖u z - x₀‖ ^ 2) * ‖⟪u z - x₀, deriv u z⟫_ℂ‖ ^ 2 := by
-  have hu' : DifferentiableOn ℂ (fun z ↦ u z - x₀) U := hu.sub_const x₀
-  have hd : deriv (fun z ↦ u z - x₀) = deriv u := funext fun z ↦ deriv_sub_const x₀
-  have key := setIntegral_mul_norm_deriv_sq_eq_aux hU hu' hφ hφρ hK
-  rw [hd] at key
-  have hKU : {z ∈ U | ‖u z - x₀‖ ^ 2 ≤ ρ} ⊆ U := fun z hz ↦ hz.1
-  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hU.measurableSet hKU
-      (fun z hz ↦ by simp [hφρ _ (lt_of_notMem_sep hz.1 hz.2)]),
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hU.measurableSet hKU
-      (fun z hz ↦ by simp [deriv_eq_zero_of_lt hφρ (lt_of_notMem_sep hz.1 hz.2)])]
-  exact key
-
-/-- The monotonicity inequality: for a nonincreasing cutoff, the weighted area is at most
-`-∫_U φ'(‖u - x₀‖²) ‖u - x₀‖² ‖u'‖²`, by the Cauchy–Schwarz inequality
-`|⟪u - x₀, u'⟫| ≤ ‖u - x₀‖ ‖u'‖` in `TauCeti.setIntegral_mul_norm_deriv_sq_eq`. -/
-private theorem setIntegral_mul_norm_deriv_sq_le {U : Set ℂ} {u : ℂ → E} {x₀ : E} {φ : ℝ → ℝ}
-    {ρ : ℝ} (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hφ : ContDiff ℝ 1 φ)
-    (hφa : Antitone φ) (hφρ : ∀ s, ρ < s → φ s = 0)
-    (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ^ 2 ≤ ρ}) :
-    ∫ z in U, φ (‖u z - x₀‖ ^ 2) * ‖deriv u z‖ ^ 2 ≤
-      -∫ z in U, deriv φ (‖u z - x₀‖ ^ 2) * ‖u z - x₀‖ ^ 2 * ‖deriv u z‖ ^ 2 := by
-  rw [setIntegral_mul_norm_deriv_sq_eq hU hu hφ hφρ hK, neg_le_neg_iff]
-  have hKU : {z ∈ U | ‖u z - x₀‖ ^ 2 ≤ ρ} ⊆ U := fun z hz ↦ hz.1
-  have hcu : ContinuousOn u U := hu.continuousOn
-  have hcdu : ContinuousOn (deriv u) U := (hu.analyticOnNhd hU).deriv.continuousOn
-  refine setIntegral_mono_on ?_ ?_ hU.measurableSet fun z _ ↦ ?_
-  iterate 2
-    exact integrableOn_of_sdiff_eq_zero hU.measurableSet (by fun_prop) hKU hK
-      fun z hz ↦ by simp [deriv_eq_zero_of_lt hφρ (lt_of_notMem_sep hz.1 hz.2)]
-  have hφ' : deriv φ (‖u z - x₀‖ ^ 2) ≤ 0 := hφa.deriv_nonpos
-  rw [mul_assoc]
-  refine mul_le_mul_of_nonpos_left ?_ hφ'
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm _ _) 2
-
-/-- The derivative of `t ↦ χ (a / t²)`. -/
-private theorem hasDerivAt_comp_div_sq {χ : ℝ → ℝ} (hχ : ContDiff ℝ 1 χ) (a : ℝ) {t : ℝ}
-    (ht : t ≠ 0) :
-    HasDerivAt (fun t ↦ χ (a / t ^ 2)) (deriv χ (a / t ^ 2) * (-2 * a / t ^ 3)) t := by
-  have h1 : HasDerivAt (fun t : ℝ ↦ a / t ^ 2) (-2 * a / t ^ 3) t := by
-    have := ((hasDerivAt_pow 2 t).inv (pow_ne_zero 2 ht)).const_mul a
-    convert this using 1
-    · ext t
-      simp [div_eq_mul_inv]
-    · field_simp
-      ring
-  exact ((hχ.differentiable one_ne_zero) _).hasDerivAt.comp t h1
+  have hd {z : ℂ} (hz : z ∈ U) :=
+    (hu.differentiableAt (hU.mem_nhds hz)).fderiv_restrictScalars_eq_smul_deriv ℝ
+  rw [← setIntegral_congr_fun hU.measurableSet (f := fun z ↦ φ (‖u z - x₀‖ ^ 2) *
+      re ⟪I • fderiv ℝ u z 1, fderiv ℝ u z I⟫_ℂ) fun z hz ↦ ?_,
+    setIntegral_mul_re_inner_I_smul_fderiv_eq hU ((hu.contDiffOn hU).restrict_scalars ℝ) hφ hφρ hK,
+    neg_inj]
+  · refine setIntegral_congr_fun hU.measurableSet fun z hz ↦ ?_
+    simp only [hd hz, one_smul, inner_smul_left, inner_smul_right,
+      Complex.sq_norm, normSq_apply]
+    simp
+  · simp [hd hz, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow, norm_smul]
 
 /-- The cutoff area density `χ(‖u - x₀‖² / t²) ‖u'‖²` is integrable on `U` when the sublevel set
 `{z ∈ U | ‖u z - x₀‖ ≤ t}` is compact. -/
@@ -354,107 +147,7 @@ private theorem integrableOn_cutoff {U : Set ℂ} {u : ℂ → E} {x₀ : E} {χ
     IntegrableOn (fun z ↦ χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2) U := by
   have hcu : ContinuousOn u U := hu.continuousOn
   have hcdu : ContinuousOn (deriv u) U := (hu.analyticOnNhd hU).deriv.continuousOn
-  have hKU : {z ∈ U | ‖u z - x₀‖ ≤ t} ⊆ U := fun z hz ↦ hz.1
-  refine integrableOn_of_sdiff_eq_zero hU.measurableSet (by fun_prop) hKU hK ?_
-  rintro z ⟨hz, hzK⟩
-  simp [hχ1 _ (one_lt_sq_div_sq ht (lt_of_notMem_sep hz hzK))]
-
-omit [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] in
-/-- The bound on the `t`-derivative `χ'(f / t²) (-2 f / t³) N` of the weighted area density, for
-`0 ≤ f ≤ ρ²`, `|N| ≤ M` and `t₀ / 2 < t`, given a bound `C` for `χ'` on `[0, ρ² / (t₀ / 2)²]`. -/
-private theorem abs_deriv_cutoff_le {χ : ℝ → ℝ} {C M ρ t₀ t f N : ℝ} (ht₀ : 0 < t₀)
-    (ht : t₀ / 2 < t) (hf : 0 ≤ f) (hfρ : f ≤ ρ ^ 2) (hN : |N| ≤ M)
-    (hC : ∀ x ∈ Icc 0 (ρ ^ 2 / (t₀ / 2) ^ 2), ‖deriv χ x‖ ≤ C) :
-    |deriv χ (f / t ^ 2) * (-2 * f / t ^ 3) * N| ≤ C * (2 * ρ ^ 2 / (t₀ / 2) ^ 3) * M := by
-  have ht0 : 0 < t := by linarith
-  have hΛ : f / t ^ 2 ∈ Icc 0 (ρ ^ 2 / (t₀ / 2) ^ 2) :=
-    ⟨by positivity, div_le_div₀ (by positivity) hfρ (by positivity)
-      (pow_le_pow_left₀ (by positivity) ht.le 2)⟩
-  have h1 : |deriv χ (f / t ^ 2)| ≤ C := by simpa using hC _ hΛ
-  have h2 : |-2 * f / t ^ 3| ≤ 2 * ρ ^ 2 / (t₀ / 2) ^ 3 := by
-    rw [abs_div, abs_mul, abs_neg, abs_two, abs_of_nonneg hf, abs_of_pos (by positivity)]
-    exact div_le_div₀ (by positivity) (by linarith) (by positivity)
-      (pow_le_pow_left₀ (by positivity) ht.le 3)
-  have hC0 : 0 ≤ C := (abs_nonneg _).trans h1
-  rw [abs_mul, abs_mul]
-  exact mul_le_mul (mul_le_mul h1 h2 (abs_nonneg _) hC0) hN (abs_nonneg _)
-    (mul_nonneg hC0 (by positivity))
-
-/-- The weighted area `t ↦ ∫_U χ(‖u - x₀‖² / t²) ‖u'‖²` is differentiable on `(0, r)`. -/
-private theorem hasDerivAt_integral_cutoff {U : Set ℂ} {u : ℂ → E} {x₀ : E} {χ : ℝ → ℝ}
-    {r : ℝ} (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hχ : ContDiff ℝ 1 χ)
-    (hχ1 : ∀ s, 1 < s → χ s = 0)
-    (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) {t₀ : ℝ} (ht₀ : t₀ ∈ Ioo 0 r) :
-    HasDerivAt (fun t ↦ ∫ z in U, χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2)
-      (∫ z in U, deriv χ (‖u z - x₀‖ ^ 2 / t₀ ^ 2) * (-2 * ‖u z - x₀‖ ^ 2 / t₀ ^ 3) *
-        ‖deriv u z‖ ^ 2) t₀ := by
-  obtain ⟨ht₀, ht₀r⟩ := ht₀
-  have hcu : ContinuousOn u U := hu.continuousOn
-  have hcdu : ContinuousOn (deriv u) U := (hu.analyticOnNhd hU).deriv.continuousOn
-  have hcχ : Continuous χ := hχ.continuous
-  have hcdχ : Continuous (deriv χ) := hχ.continuous_deriv le_rfl
-  -- Dominate the `t`-derivative for `t` near `t₀`, on the compact sublevel set at level `ρ`.
-  set ρ := (t₀ + r) / 2
-  have hρ₀ : t₀ < ρ := by simp only [ρ]; linarith
-  have hρr : ρ < r := by simp only [ρ]; linarith
-  set K := {z ∈ U | ‖u z - x₀‖ ≤ ρ}
-  have hKc : IsCompact K := hK ρ hρr
-  obtain ⟨M, hM⟩ := hKc.exists_bound_of_continuousOn
-    (f := fun z ↦ ‖deriv u z‖ ^ 2) (ContinuousOn.mono (by fun_prop) fun z hz ↦ hz.1)
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := 0) (b := ρ ^ 2 / (t₀ / 2) ^ 2))
-    |>.exists_bound_of_continuousOn hcdχ.continuousOn
-  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict U)
-    (F := fun t z ↦ χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2) (x₀ := t₀)
-    (s := Ioo (t₀ / 2) ρ) (bound := K.indicator fun _ ↦ C * (2 * ρ ^ 2 / (t₀ / 2) ^ 3) * M)
-    (Ioo_mem_nhds (by linarith) hρ₀)
-    (Eventually.of_forall fun t ↦
-      ContinuousOn.aestronglyMeasurable (by fun_prop) hU.measurableSet)
-    (integrableOn_cutoff hU hu hcχ hχ1 ht₀ (hK t₀ ht₀r))
-    (ContinuousOn.aestronglyMeasurable (by fun_prop) hU.measurableSet) ?_
-    ((integrable_indicator_iff hKc.measurableSet).2 (integrableOn_const hKc.measure_ne_top)
-      |>.restrict)
-    (Eventually.of_forall fun z t ht ↦
-      (hasDerivAt_comp_div_sq hχ _ (by linarith [ht.1] : (0 : ℝ) < t).ne').mul_const _)).2
-  refine (ae_restrict_mem hU.measurableSet).mono fun z hz t ht ↦ ?_
-  by_cases hzK : z ∈ K
-  · rw [indicator_of_mem hzK, Real.norm_eq_abs]
-    exact abs_deriv_cutoff_le ht₀ ht.1 (sq_nonneg _) (pow_le_pow_left₀ (norm_nonneg _) hzK.2 2)
-      (by simpa using hM z hzK) hC
-  · -- Outside `K`, `‖u - x₀‖ > ρ > t`, so `χ'` is evaluated beyond `1`, where it vanishes.
-    have h1 : 1 < ‖u z - x₀‖ ^ 2 / t ^ 2 :=
-      one_lt_sq_div_sq (by linarith [ht.1]) (ht.2.trans (lt_of_notMem_sep hz hzK))
-    simp [indicator_of_notMem hzK, deriv_eq_zero_of_lt hχ1 h1]
-
-/-- The weighted area satisfies the Euler inequality `2 I(t) ≤ t I'(t)`: this is the monotonicity
-inequality `TauCeti.setIntegral_mul_norm_deriv_sq_le` for the cutoff `χ (· / t²)`. -/
-private theorem two_mul_integral_cutoff_le {U : Set ℂ} {u : ℂ → E} {x₀ : E} {χ : ℝ → ℝ}
-    {t : ℝ} (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hχ : ContDiff ℝ 1 χ)
-    (hχa : Antitone χ) (hχ1 : ∀ s, 1 < s → χ s = 0) (ht : 0 < t)
-    (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
-    2 * ∫ z in U, χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2 ≤
-      t * ∫ z in U, deriv χ (‖u z - x₀‖ ^ 2 / t ^ 2) * (-2 * ‖u z - x₀‖ ^ 2 / t ^ 3) *
-        ‖deriv u z‖ ^ 2 := by
-  have hφ : ContDiff ℝ 1 fun s ↦ χ (s / t ^ 2) := hχ.comp (contDiff_id.div_const _)
-  have hφa : Antitone fun s ↦ χ (s / t ^ 2) :=
-    hχa.comp_monotone fun a b hab ↦ div_le_div_of_nonneg_right hab (by positivity)
-  have hdφ : ∀ s, deriv (fun s ↦ χ (s / t ^ 2)) s = deriv χ (s / t ^ 2) / t ^ 2 := by
-    intro s
-    have := ((hχ.differentiable one_ne_zero) (s / t ^ 2)).hasDerivAt.comp s
-      ((hasDerivAt_id s).div_const (t ^ 2))
-    exact this.deriv.trans (by simp [div_eq_mul_inv])
-  have key := setIntegral_mul_norm_deriv_sq_le (x₀ := x₀) hU hu hφ hφa
-    (ρ := t ^ 2) (fun s hs ↦ hχ1 _ ((one_lt_div (by positivity)).2 hs))
-    (by simpa [pow_le_pow_iff_left₀ (norm_nonneg _) ht.le two_ne_zero] using hK)
-  simp_rw [hdφ] at key
-  have : t * ∫ z in U, deriv χ (‖u z - x₀‖ ^ 2 / t ^ 2) * (-2 * ‖u z - x₀‖ ^ 2 / t ^ 3) *
-        ‖deriv u z‖ ^ 2 =
-      2 * -∫ z in U, deriv χ (‖u z - x₀‖ ^ 2 / t ^ 2) / t ^ 2 * ‖u z - x₀‖ ^ 2 *
-        ‖deriv u z‖ ^ 2 := by
-    rw [← integral_const_mul, ← integral_neg, ← integral_const_mul]
-    refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-    field_simp
-  rw [this]
-  linarith
+  exact integrableOn_comp_sq_div_sq_mul hU.measurableSet (by fun_prop) (by fun_prop) hχ hχ1 ht hK
 
 /-- **Monotonicity of the weighted area of a holomorphic curve.** Let `u` be holomorphic on an
 open set `U ⊆ ℂ` and `x₀` a point such that the sublevel sets `{z ∈ U | ‖u z - x₀‖ ≤ t}`,
@@ -468,28 +161,14 @@ theorem monotoneOn_setIntegral_mul_norm_deriv_sq_div_sq {U : Set ℂ} {u : ℂ �
     (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
     MonotoneOn (fun t ↦ (∫ z in U, χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2) / t ^ 2)
       (Ioo 0 r) := by
-  have h := fun t (ht : t ∈ Ioo 0 r) ↦ hasDerivAt_integral_cutoff hU hu hχ hχ1 hK ht
-  have := monotoneOn_div_rpow_of_mul_le_mul_deriv (α := 2) (convex_Ioo 0 r)
-    (fun t ht ↦ ht.1) (fun t ht ↦ (h t ht).continuousAt.continuousWithinAt)
-    (by simpa using h) (by simpa using fun t (ht : t ∈ Ioo 0 r) ↦
-      two_mul_integral_cutoff_le hU hu hχ hχa hχ1 ht.1 (hK t ht.2))
-  simpa [Real.rpow_two] using this
-
-omit [InnerProductSpace ℂ E] [CompleteSpace E] in
-/-- The preimage `{z ∈ U | ‖u z - x₀‖ < t}` of an open ball is measurable. -/
-private theorem measurableSet_sep_norm_sub_lt {U : Set ℂ} {u : ℂ → E} {x₀ : E} (hU : IsOpen U)
-    (hu : ContinuousOn u U) (t : ℝ) : MeasurableSet {z ∈ U | ‖u z - x₀‖ < t} := by
-  have : {z ∈ U | ‖u z - x₀‖ < t} = U ∩ (fun z ↦ ‖u z - x₀‖) ⁻¹' Iio t := by ext; simp
-  rw [this]
-  exact (ContinuousOn.isOpen_inter_preimage (by fun_prop) hU isOpen_Iio).measurableSet
-
-omit [InnerProductSpace ℂ E] [CompleteSpace E] in
-/-- A point of `U` outside the preimage `{z ∈ U | ‖u z - x₀‖ < t}` of the open ball of radius
-`t > 0` satisfies `1 ≤ ‖u z - x₀‖² / t²`. -/
-private theorem one_le_sq_div_sq_of_notMem {U : Set ℂ} {u : ℂ → E} {x₀ : E} {t : ℝ} {z : ℂ}
-    (ht : 0 < t) (hz : z ∈ U) (hzS : z ∉ {z ∈ U | ‖u z - x₀‖ < t}) :
-    1 ≤ ‖u z - x₀‖ ^ 2 / t ^ 2 :=
-  one_le_sq_div_sq ht (not_lt.1 fun h ↦ hzS ⟨hz, h⟩)
+  refine (monotoneOn_exp_mul_setIntegral_mul_norm_fderiv_one_sq_div_sq hU
+    ((hu.contDiffOn hU).restrict_scalars ℝ) le_rfl (norm_fderiv_add_I_smul_le hU hu) hχ hχa hχ1
+    hK).congr fun t _ ↦ ?_
+  simp only [mul_zero, zero_mul, Real.exp_zero, one_mul]
+  congr 1
+  exact setIntegral_congr_fun hU.measurableSet fun z hz ↦ by
+    simp only [(hu.differentiableAt (hU.mem_nhds hz)).fderiv_restrictScalars_eq_smul_deriv ℝ,
+      one_smul]
 
 /-- The area density `‖u'‖²` of a holomorphic map `u` is integrable on the preimage
 `{z ∈ U | ‖u z - x₀‖ < t}` of the open ball of radius `t` around `x₀` when the sublevel set
@@ -497,9 +176,7 @@ private theorem one_le_sq_div_sq_of_notMem {U : Set ℂ} {u : ℂ → E} {x₀ :
 theorem integrableOn_norm_deriv_sq_sep_norm_sub_lt {U : Set ℂ} {u : ℂ → E} {x₀ : E} {t : ℝ}
     (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
     IntegrableOn (fun z ↦ ‖deriv u z‖ ^ 2) {z ∈ U | ‖u z - x₀‖ < t} :=
-  ((((hu.analyticOnNhd hU).deriv.continuousOn.norm.pow 2).mono
-    fun z (hz : z ∈ {z ∈ U | ‖u z - x₀‖ ≤ t}) ↦ hz.1).integrableOn_compact hK).mono_set
-    fun z (hz : z ∈ {z ∈ U | ‖u z - x₀‖ < t}) ↦ ⟨hz.1, hz.2.le⟩
+  ((hu.analyticOnNhd hU).deriv.continuousOn.norm.pow 2).integrableOn_sep_lt hK
 
 /-- When the sublevel set `{z ∈ U | ‖u z - x₀‖ ≤ t}` is compact, the area `∫ ‖u'‖²` of a
 holomorphic map `u` over the preimage of the open ball of radius `t` around `x₀` agrees with the
@@ -514,94 +191,6 @@ theorem ofReal_setIntegral_norm_deriv_sq_eq_setLIntegral_enorm_deriv_sq {U : Set
     (Eventually.of_forall fun _ ↦ sq_nonneg _)]
   simp_rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
-/-- The area density restricted to the preimage `{z ∈ U | ‖u z - x₀‖ < t}` of an open ball is
-integrable on `U` when the sublevel set `{z ∈ U | ‖u z - x₀‖ ≤ t}` is compact. -/
-private theorem integrableOn_indicator_norm_deriv_sq {U : Set ℂ} {u : ℂ → E} {x₀ : E} {t : ℝ}
-    (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
-    IntegrableOn ({z ∈ U | ‖u z - x₀‖ < t}.indicator fun z ↦ ‖deriv u z‖ ^ 2) U :=
-  (integrableOn_norm_deriv_sq_sep_norm_sub_lt hU hu hK).integrable_indicator
-    (measurableSet_sep_norm_sub_lt hU hu.continuousOn t) |>.integrableOn
-
-omit [CompleteSpace E] in
-/-- The integral over `U` of the area density restricted to `{z ∈ U | ‖u z - x₀‖ < t}` is the
-area over that set. -/
-private theorem setIntegral_indicator_norm_deriv_sq {U : Set ℂ} {u : ℂ → E} {x₀ : E}
-    (hU : IsOpen U) (hu : ContinuousOn u U) (t : ℝ) :
-    ∫ z in U, {z ∈ U | ‖u z - x₀‖ < t}.indicator (fun z ↦ ‖deriv u z‖ ^ 2) z =
-      ∫ z in {z ∈ U | ‖u z - x₀‖ < t}, ‖deriv u z‖ ^ 2 := by
-  rw [setIntegral_indicator (measurableSet_sep_norm_sub_lt hU hu t),
-    inter_eq_right.2 fun z (hz : z ∈ {z ∈ U | ‖u z - x₀‖ < t}) ↦ hz.1]
-
-omit [CompleteSpace E] in
-/-- At each point of `U`, the area density weighted by `χ(‖u - x₀‖² / t²)`, for a cutoff `χ ≤ 1`
-vanishing on `[1, ∞)`, is at most the area density restricted to the preimage of the open ball of
-radius `t`. -/
-private theorem cutoff_mul_norm_deriv_sq_le_indicator {U : Set ℂ} {u : ℂ → E} {x₀ : E}
-    {χ : ℝ → ℝ} {t : ℝ} {z : ℂ} (hχle : ∀ x, χ x ≤ 1) (hχ1 : ∀ s, 1 ≤ s → χ s = 0)
-    (ht : 0 < t) (hz : z ∈ U) :
-    χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2 ≤
-      {z ∈ U | ‖u z - x₀‖ < t}.indicator (fun z ↦ ‖deriv u z‖ ^ 2) z := by
-  by_cases hzS : z ∈ {z ∈ U | ‖u z - x₀‖ < t}
-  · rw [indicator_of_mem hzS]
-    exact mul_le_of_le_one_left (sq_nonneg _) (hχle _)
-  · rw [indicator_of_notMem hzS, hχ1 _ (one_le_sq_div_sq_of_notMem ht hz hzS), zero_mul]
-
-/-- For a cutoff `0 ≤ χ ≤ 1` vanishing on `[1, ∞)`, the area weighted by `χ(‖u - x₀‖² / t²)` is
-at most the area over the preimage of the open ball of radius `t`. -/
-private theorem setIntegral_cutoff_le_setIntegral {U : Set ℂ} {u : ℂ → E} {x₀ : E} {χ : ℝ → ℝ}
-    {t : ℝ} (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (hχ : Continuous χ)
-    (hχle : ∀ x, χ x ≤ 1) (hχ1 : ∀ s, 1 ≤ s → χ s = 0) (ht : 0 < t)
-    (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
-    ∫ z in U, χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2 ≤
-      ∫ z in {z ∈ U | ‖u z - x₀‖ < t}, ‖deriv u z‖ ^ 2 := by
-  rw [← setIntegral_indicator_norm_deriv_sq hU hu.continuousOn]
-  refine setIntegral_mono_on (integrableOn_cutoff hU hu hχ (fun s hs ↦ hχ1 s hs.le) ht hK)
-    (integrableOn_indicator_norm_deriv_sq hU hu hK) hU.measurableSet
-    fun z hz ↦ cutoff_mul_norm_deriv_sq_le_indicator hχle hχ1 ht hz
-
-/-- The cutoffs `x ↦ smoothTransition ((1 - x) * (n + 1))` vanish on `[1, ∞)`. -/
-private theorem smoothTransition_one_sub_mul_eq_zero (n : ℕ) {x : ℝ} (hx : 1 ≤ x) :
-    Real.smoothTransition ((1 - x) * (n + 1)) = 0 :=
-  Real.smoothTransition.zero_of_nonpos
-    (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity))
-
-/-- The areas weighted by the cutoffs `x ↦ smoothTransition ((1 - x) * (n + 1))` at radius `t`
-converge, as `n → ∞`, to the area over the preimage of the open ball of radius `t`. -/
-private theorem tendsto_setIntegral_smoothTransition {U : Set ℂ} {u : ℂ → E} {x₀ : E} {t : ℝ}
-    (hU : IsOpen U) (hu : DifferentiableOn ℂ u U) (ht : 0 < t)
-    (hK : IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
-    Tendsto (fun n : ℕ ↦ ∫ z in U,
-        Real.smoothTransition ((1 - ‖u z - x₀‖ ^ 2 / t ^ 2) * (n + 1)) * ‖deriv u z‖ ^ 2) atTop
-      (𝓝 (∫ z in {z ∈ U | ‖u z - x₀‖ < t}, ‖deriv u z‖ ^ 2)) := by
-  rw [← setIntegral_indicator_norm_deriv_sq hU hu.continuousOn]
-  refine tendsto_integral_of_dominated_convergence _
-    (fun n ↦ (integrableOn_cutoff hU hu (χ := fun x ↦ Real.smoothTransition ((1 - x) * (n + 1)))
-      (by fun_prop) (fun s hs ↦ smoothTransition_one_sub_mul_eq_zero n hs.le) ht
-      hK).aestronglyMeasurable)
-    (integrableOn_indicator_norm_deriv_sq hU hu hK)
-    (fun n ↦ ae_restrict_of_forall_mem hU.measurableSet fun z hz ↦ ?_)
-    (ae_restrict_of_forall_mem hU.measurableSet fun z hz ↦ ?_)
-  · rw [Real.norm_eq_abs,
-      abs_of_nonneg (mul_nonneg (Real.smoothTransition.nonneg _) (sq_nonneg _))]
-    exact cutoff_mul_norm_deriv_sq_le_indicator
-      (χ := fun x ↦ Real.smoothTransition ((1 - x) * (n + 1)))
-      (fun _ ↦ Real.smoothTransition.le_one _)
-      (fun x hx ↦ smoothTransition_one_sub_mul_eq_zero n hx) ht hz
-  · by_cases hzS : z ∈ {z ∈ U | ‖u z - x₀‖ < t}
-    · rw [indicator_of_mem hzS]
-      have hlt : ‖u z - x₀‖ ^ 2 / t ^ 2 < 1 :=
-        (div_lt_one (by positivity)).2 (pow_lt_pow_left₀ hzS.2 (norm_nonneg _) two_ne_zero)
-      refine tendsto_const_nhds.congr' ((tendsto_natCast_atTop_atTop.eventually_ge_atTop
-        (1 / (1 - ‖u z - x₀‖ ^ 2 / t ^ 2))).mono fun n hn ↦ ?_)
-      dsimp only
-      rw [Real.smoothTransition.one_of_one_le, one_mul]
-      rw [div_le_iff₀ (sub_pos.2 hlt)] at hn
-      nlinarith
-    · rw [indicator_of_notMem hzS]
-      exact tendsto_const_nhds.congr fun n ↦ by
-        rw [smoothTransition_one_sub_mul_eq_zero n (one_le_sq_div_sq_of_notMem ht hz hzS),
-          zero_mul]
-
 /-- **Monotonicity of the area of a holomorphic curve.** Let `u` be holomorphic on an open set
 `U ⊆ ℂ` and `x₀` a point such that the sublevel sets `{z ∈ U | ‖u z - x₀‖ ≤ t}`, `t < r`, are
 compact. Then the area `∫ ‖u'‖²` of `u` over the preimage of the open ball of radius `t` around
@@ -611,24 +200,15 @@ theorem monotoneOn_setIntegral_norm_deriv_sq_div_sq {U : Set ℂ} {u : ℂ → E
     (hK : ∀ t < r, IsCompact {z ∈ U | ‖u z - x₀‖ ≤ t}) :
     MonotoneOn (fun t ↦ (∫ z in {z ∈ U | ‖u z - x₀‖ < t}, ‖deriv u z‖ ^ 2) / t ^ 2)
       (Ioo 0 r) := by
-  intro s hs t ht hst
-  -- Let the cutoffs increase to the indicator of `(-∞, 1)` in the weighted monotonicity.
-  have hprof : ∀ n : ℕ,
-      (∫ z in U, Real.smoothTransition ((1 - ‖u z - x₀‖ ^ 2 / s ^ 2) * (n + 1)) *
-        ‖deriv u z‖ ^ 2) / s ^ 2 ≤
-      (∫ z in U, Real.smoothTransition ((1 - ‖u z - x₀‖ ^ 2 / t ^ 2) * (n + 1)) *
-        ‖deriv u z‖ ^ 2) / t ^ 2 := fun n ↦
-    monotoneOn_setIntegral_mul_norm_deriv_sq_div_sq
-      (χ := fun x ↦ Real.smoothTransition ((1 - x) * (n + 1))) hU hu
-      (Real.smoothTransition.contDiff.comp (by fun_prop))
-      (fun a b hab ↦ Real.smoothTransition.monotone
-        (mul_le_mul_of_nonneg_right (by linarith) (by positivity)))
-      (fun x hx ↦ smoothTransition_one_sub_mul_eq_zero n hx.le) hK hs ht hst
-  exact le_of_tendsto' ((tendsto_setIntegral_smoothTransition hU hu hs.1 (hK s hs.2)).div_const
-    _) fun n ↦ (hprof n).trans (div_le_div_of_nonneg_right
-      (setIntegral_cutoff_le_setIntegral hU hu (by fun_prop)
-        (fun _ ↦ Real.smoothTransition.le_one _)
-        (fun x hx ↦ smoothTransition_one_sub_mul_eq_zero n hx) ht.1 (hK t ht.2)) (by positivity))
+  refine (monotoneOn_exp_mul_setIntegral_norm_fderiv_one_sq_div_sq hU
+    ((hu.contDiffOn hU).restrict_scalars ℝ) le_rfl (norm_fderiv_add_I_smul_le hU hu)
+    hK).congr fun t _ ↦ ?_
+  simp only [mul_zero, zero_mul, Real.exp_zero, one_mul]
+  congr 1
+  exact setIntegral_congr_fun ((hu.continuousOn.sub
+    continuousOn_const).norm.measurableSet_sep_lt hU.measurableSet t) fun z hz ↦ by
+    simp only [(hu.differentiableAt (hU.mem_nhds hz.1)).fderiv_restrictScalars_eq_smul_deriv ℝ,
+      one_smul]
 
 omit [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E] in
 /-- The area of the model branched cover `ζ ↦ ζ ^ m • c`, weighted by a radial cutoff:
@@ -951,7 +531,8 @@ private theorem ofReal_integral_cutoff_le_lintegral {U : Set ℂ} {u : ℂ → E
       ∫⁻ z in {z ∈ U | ‖u z - x₀‖ < r}, ‖deriv u z‖ₑ ^ 2 := by
   set S := {z ∈ U | ‖u z - x₀‖ < r}
   have hcu : ContinuousOn u U := hu.continuousOn
-  have hS : MeasurableSet S := measurableSet_sep_norm_sub_lt hU hcu r
+  have hS : MeasurableSet S :=
+    (hcu.sub continuousOn_const).norm.measurableSet_sep_lt hU.measurableSet r
   rw [ofReal_integral_eq_lintegral_ofReal (integrableOn_cutoff hU hu hχ hχ1 ht.1 hK)
     (Eventually.of_forall fun z ↦ mul_nonneg (hχ0 _) (sq_nonneg _))]
   calc ∫⁻ z in U, ENNReal.ofReal (χ (‖u z - x₀‖ ^ 2 / t ^ 2) * ‖deriv u z‖ ^ 2)
@@ -963,7 +544,8 @@ private theorem ofReal_integral_cutoff_le_lintegral {U : Set ℂ} {u : ℂ → E
         · have hlt : t < ‖u z - x₀‖ := by
             simp only [S, mem_ofPred_eq, not_and, not_lt] at hzS
             exact ht.2.trans_le (hzS hz)
-          simp [hχ1 _ (one_lt_sq_div_sq ht.1 hlt)]
+          simp [hχ1 _ ((one_lt_div (pow_pos ht.1 2)).2
+            (pow_lt_pow_left₀ hlt ht.1.le two_ne_zero))]
     _ = ∫⁻ z in S, ‖deriv u z‖ₑ ^ 2 := by
         rw [lintegral_indicator hS, Measure.restrict_restrict hS,
           inter_eq_left.2 fun z (hz : z ∈ S) ↦ hz.1]

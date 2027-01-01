@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.Martingale.Completion
 public import TauCeti.Probability.Martingale.CountableStopping
-public import TauCeti.Probability.Martingale.Local.Centering
 public import TauCeti.Probability.Martingale.Local.Dominated
 public import TauCeti.Probability.Process.CountableLevelLocalizer
+import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Descent of continuous local martingales to smaller filtrations
@@ -25,11 +25,10 @@ The time index is any second-countable conditionally complete linear order with 
 the order topology. The condition on covering pairs is void on a densely ordered index such as
 `ℝ≥0`. In general, together with continuity, it says that the paths are càdlàg without jumps.
 
-Centering at the initial value preserves native locality without any initial moment assumption.
-Countable-range level localizers constructed in the smaller filtration bound the centered
-stopped stages. Countable-range stopping preserves native local martingales; boundedness then
-makes these stages true martingales in the larger filtration, and their adaptedness gives the
-smaller-filtration martingale identities. The centering dictionary then restores the initial value.
+Localizing times with countable ranges constructed in the smaller filtration bound the stopped
+stages, without any moment assumption on the initial value. Countable-range stopping preserves
+native local martingales; boundedness then makes these stages true martingales in the larger
+filtration, and their adaptedness gives the smaller-filtration martingale identities.
 A second theorem allows the larger filtration to live on the completed ambient space, using
 `ProbabilityTheory.Locally.martingale_completion_iff` to transfer the resulting raw localizers
 back unchanged.
@@ -62,42 +61,18 @@ theorem StronglyAdapted.locally_martingale_of_le (hX : StronglyAdapted ℱ X)
     (hFG : ∀ t, ℱ t ≤ 𝒢 t)
     (hlocal : Locally (fun Y ↦ Martingale Y 𝒢 P) 𝒢 X P) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ X P := by
-  classical
-  -- The centering dictionary handles arbitrary initial values without extra cutoffs here.
-  apply ((hX ⊥).locally_martingale_sub_initialValue_iff (P := P) (ℱ := ℱ) (X := X)).mp
-  let Y (t : ι) (ω : Ω) := X t ω - X ⊥ ω
-  have hY : StronglyAdapted ℱ Y := fun t ↦ (hX t).sub ((hX ⊥).mono (ℱ.mono bot_le))
-  have hcY : ∀ᵐ ω ∂P, Continuous (Y · ω) :=
-    hc.mono fun ω hω ↦ hω.sub continuous_const
-  have hcovY : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → Y t ω = Y s ω :=
-    hcov.mono fun ω hω s t hst ↦ by simp only [Y, hω s t hst]
-  obtain ⟨η, hη, hcount, _, hbound⟩ :=
-    hY.exists_isLocalizingSequence_countable_range_level hcY hcovY
-  let Z (n : ℕ) := stopIndicator (η n) Y
-  have hZF (n : ℕ) : StronglyAdapted ℱ (Z n) := by
-    intro t
-    simp only [Z, stopIndicator_eq_indicator]
-    exact ((hY.stoppedProcess_of_countable_range (hη.isStoppingTime n) (hcount n)) t).indicator
-      (ℱ.mono bot_le _ (by
-        simpa only [WithTop.coe_bot] using (hη.isStoppingTime n).measurableSet_gt ⊥))
-  have hZbound (n : ℕ) : ∀ᵐ ω ∂P, ∀ t, ‖Z n t ω‖ ≤ (n : ℝ) + 1 := by
-    filter_upwards [hbound] with ω hω t
-    simp only [Z, stopIndicator_eq_indicator, Set.indicator_apply]
-    split_ifs
-    · simpa only [Y, sub_self, sub_zero] using (hω n).2 t
-    · simp only [norm_zero]
-      positivity
+  obtain ⟨η, hη, hcount, hbound⟩ :=
+    hX.exists_isLocalizingSequence_countable_range_norm_stopIndicator_le hc hcov
   refine locally_iff_stopIndicator.mpr ⟨η, hη, fun n ↦ ?_⟩
+  have hZF := hX.stopIndicator_of_countable_range (hη.isStoppingTime n) (hcount n)
   -- Upgrade in the larger filtration, then restrict the martingale test events.
-  have hηG := (hη.isStoppingTime n).mono_filtration hFG
-  have hZG : StronglyAdapted 𝒢 (Z n) := fun t ↦ (hZF n t).mono (hFG t)
-  have hm : Martingale (Z n) 𝒢 P :=
-    hZG.martingale_of_locally_martingale_of_bounded
-      (hlocal.martingale_sub_initialValue.martingale_stopIndicator_of_countable_range
-        hηG (hcount n))
-      (fun _ ↦ ⟨(n : ℝ) + 1, (hZbound n).mono fun ω hω t _ ↦ hω t⟩)
-  exact ((hZF n).martingale_iff_setIntegral_eq (fun t ↦ hm.integrable t)).2
-    (fun s t hst B hB ↦ hm.setIntegral_eq hst (hFG s _ hB))
+  have hm : Martingale (stopIndicator (η n) X) 𝒢 P :=
+    StronglyAdapted.martingale_of_locally_martingale_of_bounded (fun t ↦ (hZF t).mono (hFG t))
+      (hlocal.martingale_stopIndicator_of_countable_range
+        ((hη.isStoppingTime n).mono_filtration hFG) (hcount n))
+      fun _ ↦ ⟨_, hbound.mono fun ω hω t _ ↦ (hω n t).2⟩
+  exact (hZF.martingale_iff_setIntegral_eq fun t ↦ hm.integrable t).2
+    fun s t hst B hB ↦ hm.setIntegral_eq hst (hFG s _ hB)
 
 /-- On a finite measure space, a process strongly adapted to `ℱ` whose paths are `P`-almost surely
 continuous, with the same value at a time as at any time it covers, is a native local martingale for

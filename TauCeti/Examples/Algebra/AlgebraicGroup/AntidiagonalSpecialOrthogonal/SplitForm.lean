@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.Even
-public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootSubgroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.Root.Subgroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Basic
 public import TauCeti.Examples.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.ShortRootSubgroup
 
 /-!
@@ -21,6 +22,9 @@ and on its comparison with `SO_l^J` for the standard split form `q_l`
   `𝔽₂` is trivial, while `O(x²) = μ₂` there.
 * For `l = 2`, `q₂ = x₀x₁`: over a ring in which `2` is invertible, the points of
   `ker(det) ⊆ O(q₂) = SO_2^J` are the diagonal matrices `diag(t, t⁻¹)`, the points of `𝔾_m`.
+  Over every ring these matrices are the upper triangular points: the Borel subgroup of
+  `SO(q₂) = 𝔾_m` is the whole group. In characteristic two `ker(det)` also contains the swap of the
+  coordinates, which is not upper triangular.
 * For `l = 3`, `q₃ = x₀x₂ + x₁²`: the root map `x_{ε₁}(a) = I + 2a E₀₁ - a E₁₂ - a² E₀₂` has
   determinant one and preserves `q₃` over every ring
   (`TauCeti.AntidiagonalSpecialOrthogonal.splitFormRootMatrix`), and over a ring in which `2` is
@@ -88,6 +92,45 @@ example {A : Type*} [CommRing A] [Invertible (2 : A)] (g : GL (Fin 2) A) :
     · linear_combination M 0 0 * hcd - M 1 0 * had
   · rintro ⟨hb, hc, had⟩
     simp [hb, hc, had]
+
+/-- **The upper triangular points of `ker(det) ⊆ O(q₂)` are `diag(t, t⁻¹)`**, over every ring, with
+no assumption on `2`. -/
+example {A : Type*} [CommRing A] (g : GL (Fin 2) A) :
+    g ∈ SplitFormUpperTriangular.pointsSubgroup 2 A ↔
+      (g : Matrix (Fin 2) (Fin 2) A) 0 1 = 0 ∧ (g : Matrix (Fin 2) (Fin 2) A) 1 0 = 0 ∧
+        (g : Matrix (Fin 2) (Fin 2) A) 0 0 * (g : Matrix (Fin 2) (Fin 2) A) 1 1 = 1 := by
+  rw [SplitFormUpperTriangular.mem_pointsSubgroup_iff, det_fin_two]
+  set M := (g : Matrix (Fin 2) (Fin 2) A)
+  have hq (x : Fin 2 → A) : splitForm A 2 x = x 0 * x 1 := by
+    rw [QuadraticForm.splitForm_two, QuadraticMap.proj_apply]
+  simp only [hq, mulVec, dotProduct, Fin.sum_univ_two]
+  constructor
+  · rintro ⟨⟨h, hdet⟩, hM⟩
+    have hc : M 1 0 = 0 := hM (show (0 : Fin 2) < 1 by decide)
+    have h1 := h ![0, 1]
+    simp only [cons_val_zero, cons_val_one, mul_zero, mul_one, zero_add] at h1
+    rw [hc, mul_zero, sub_zero] at hdet
+    exact ⟨by linear_combination M 0 0 * h1 - M 0 1 * hdet, hc, hdet⟩
+  · rintro ⟨hb, hc, had⟩
+    refine ⟨⟨fun x ↦ ?_, by rw [hb, zero_mul, sub_zero, had]⟩, fun i j hij ↦ ?_⟩
+    · rw [hb, hc]
+      linear_combination x 0 * x 1 * had
+    · fin_cases i <;> fin_cases j <;> first | exact hc | simp at hij
+
+/-- **In characteristic two, `ker(det) ⊆ O(q₂)` is larger than its upper triangular subgroup**: it
+contains the swap of the two coordinates. -/
+example : ∃ g ∈ QuadraticOrthogonal.detKernelPointsSubgroup (ZMod 2) 2 (splitForm (ZMod 2) 2)
+    (ZMod 2), g ∉ SplitFormUpperTriangular.pointsSubgroup 2 (ZMod 2) := by
+  have hdet : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) (ZMod 2)).det = 1 := by decide
+  refine ⟨Matrix.GeneralLinearGroup.mk'' !![0, 1; 1, 0] (hdet ▸ isUnit_one), ?_, fun h ↦ ?_⟩
+  · refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_splitForm_iff _).mpr ⟨fun x ↦ ?_, hdet⟩
+    rw [QuadraticForm.splitForm_two]
+    -- The matrix of the unit is the swap by definition.
+    change (!![0, 1; 1, 0] *ᵥ x) 0 * (!![0, 1; 1, 0] *ᵥ x) 1 = x 0 * x 1
+    simp [mulVec, dotProduct, Fin.sum_univ_two, mul_comm]
+  · exact one_ne_zero (α := ZMod 2) <|
+      ((SplitFormUpperTriangular.mem_pointsSubgroup_iff _).mp h).2
+        (show (0 : Fin 2) < 1 by decide)
 
 /-! ### `l = 3`: the root map `x_{ε₁}` -/
 

@@ -40,6 +40,8 @@ in `TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic`).
 * `TauCeti.ContinuousRep.ofFramed ρ`: the continuous representation on `n → A` of a framed
   representation `ρ : Γ →ₜ* GL_n(A)`, with underlying linear representation `Representation.ofGL ρ`.
 * `TauCeti.ContinuousRep.frame b ρ`: the frame of a continuous representation in a basis `b`.
+* `TauCeti.ContinuousRep.ofFramedIsoOfEqToMatrix`: the coordinate isomorphism for a continuous
+  matrix homomorphism which gives the action in a finite basis.
 * `TauCeti.ContinuousRep.ofFramedFrameIso b ρ`: `ofFramed (frame b ρ) ≅ ρ`.
 * `TauCeti.ContinuousRep.framedMap f hf ρ`: entrywise coefficient change along a continuous
   `f : A →+* B`.
@@ -140,6 +142,37 @@ theorem det_ofFramed (ρ : Γ →ₜ* GL n A) :
 end Group
 
 
+section Coordinates
+
+variable {M : Type*} [AddCommGroup M] [Module A M] [TopologicalSpace M] [IsModuleTopology A M]
+  (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (r : Γ →ₜ* GL n A)
+  (hr : ∀ g, (r g : Matrix n n A) = LinearMap.toMatrix b b (ρ g))
+
+/-- If the continuous matrix homomorphism `r` gives the action of `ρ` in the finite basis `b`,
+then the coordinate equivalence identifies `ofFramed r` with `ρ`. -/
+def ofFramedIsoOfEqToMatrix : Iso (ofFramed r) ρ :=
+  Iso.ofEquiv (.mk b.equivFun.symm fun g => LinearMap.ext fun v => b.equivFun.injective <| by
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
+      coe_toRepresentation, ofFramed_apply, hr]
+    -- The matrix of `ρ g` in `b` acts on the coordinates `v` of `b.equivFun.symm v`.
+    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b,
+      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply])
+
+/-- The coordinate isomorphism sends a vector of coordinates to the corresponding vector. -/
+@[simp]
+theorem ofFramedIsoOfEqToMatrix_apply (v : n → A) :
+    ofFramedIsoOfEqToMatrix b ρ r hr v = b.equivFun.symm v :=
+  Iso.ofEquiv_apply _ _
+
+/-- The inverse coordinate isomorphism gives the coordinates of a vector in the basis. -/
+@[simp]
+theorem ofFramedIsoOfEqToMatrix_symm_apply (x : M) :
+    (ofFramedIsoOfEqToMatrix b ρ r hr).symm x = b.equivFun x := by
+  rw [← b.equivFun.apply_symm_apply ((ofFramedIsoOfEqToMatrix b ρ r hr).symm x),
+    ← ofFramedIsoOfEqToMatrix_apply b ρ r hr, Iso.apply_symm_apply]
+
+end Coordinates
+
 section Frame
 
 variable {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [ContinuousInv Γ] {M : Type*}
@@ -185,24 +218,18 @@ theorem frame_eq_mul_mul {n' : Type*} [Fintype n'] [DecidableEq n'] (b : Module.
 isomorphism `n → A ≃ M` of the basis `b` is an isomorphism `ofFramed (frame b ρ) ≅ ρ`. -/
 def ofFramedFrameIso (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) :
     Iso (ofFramed (frame b ρ)) ρ :=
-  Iso.ofEquiv (.mk b.equivFun.symm fun g => LinearMap.ext fun v => b.equivFun.injective <| by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-      coe_toRepresentation, ofFramed_apply, coe_frame_apply]
-    -- The matrix of `ρ g` in `b` acts on the coordinates `v` of `b.equivFun.symm v`.
-    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b,
-      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply])
+  ofFramedIsoOfEqToMatrix b ρ (frame b ρ) (coe_frame_apply b ρ)
 
 @[simp]
 theorem ofFramedFrameIso_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (v : n → A) :
     ofFramedFrameIso b ρ v = b.equivFun.symm v :=
-  Iso.ofEquiv_apply _ _
+  ofFramedIsoOfEqToMatrix_apply b ρ _ (coe_frame_apply b ρ) v
 
 /-- The inverse of `ofFramedFrameIso b ρ` takes `x : M` to its coordinates in `b`. -/
 @[simp]
 theorem ofFramedFrameIso_symm_apply (b : Module.Basis n A M) (ρ : ContinuousRep Γ A M) (x : M) :
-    (ofFramedFrameIso b ρ).symm x = b.equivFun x := by
-  rw [← b.equivFun.apply_symm_apply ((ofFramedFrameIso b ρ).symm x), ← ofFramedFrameIso_apply b ρ,
-    Iso.apply_symm_apply]
+    (ofFramedFrameIso b ρ).symm x = b.equivFun x :=
+  ofFramedIsoOfEqToMatrix_symm_apply b ρ _ (coe_frame_apply b ρ) x
 
 end Frame
 

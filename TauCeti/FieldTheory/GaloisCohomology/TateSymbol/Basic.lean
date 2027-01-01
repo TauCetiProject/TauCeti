@@ -8,11 +8,15 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Adic
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Two
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Steinberg
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.NumberTheory.Padics.PadicInt.ModuleTopology
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Quotient
 
 /-!
 # The adic Tate symbol `K₂(K) → H²(G_K, ℤ_ℓ(2))`
@@ -43,6 +47,12 @@ of `h_K` to level `ℓʳ` is the Galois symbol modulo `ℓʳ`. No finiteness con
 
 * `TauCeti.adicKummerCup_eq_zero_of_add_eq_one`: the **Steinberg relation** in `H²(G_K, ℤ_ℓ(2))`.
 * `TauCeti.adicTateSymbol_symbol`: `h_K {a, b} = (a) ⌣ (b)`.
+* `TauCeti.tateTwistTwoProj_surjective`, `TauCeti.tateTwistTwoProj_eq_zero_iff`: the reduction
+  `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is surjective with kernel `ℓʳ ℤ_ℓ(2)`.
+* `TauCeti.explicitCoeff2_kummerCoeffPow_explicitCoeff2_tateTwistTwoProj`: the reductions of a class
+  in `H²(G_K, ℤ_ℓ(2))` are compatible with the change of level.
+* `TauCeti.explicitCoeff2_tateTwistTwoProj_explicitCup11`: the reduction of the cup product along
+  `ℤ_ℓ(1) × ℤ_ℓ(1) → ℤ_ℓ(2)` to level `ℓʳ`.
 * `TauCeti.explicitH2AddEquivContinuousCohomology_explicitCoeff2_adicTateSymbol`: the reduction of
   `h_K` to level `ℓʳ` is the Galois symbol `TauCeti.galoisSymbol` in degree two.
 
@@ -162,11 +172,110 @@ theorem tateTwistTwoProj_tmul (r : ℕ) (x y : PadicTateTwist ℓ (SeparableClos
   (PadicTateTwistTwo.lift_tmul _ _ x y).trans <| by
     simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply]
 
+/-- The reductions `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` are compatible with the tensor squares of the power maps
+`μ_{ℓˢ} → μ_{ℓʳ}`, `ζ ↦ ζ ^ (ℓˢ / ℓʳ)`, for `r ≤ s`. -/
+@[simp]
+theorem map_kummerCoeffPow_tateTwistTwoProj {r s : ℕ} (h : r ≤ s)
+    (z : PadicTateTwistTwo ℓ (SeparableClosure K)) :
+    DiagonalTensorPower.map (AbsoluteGaloisGroup K) (AbsoluteGaloisGroup K) 2
+        (kummerCoeffPow K (pow_dvd_pow ℓ h) :
+          KummerCoeff K (ℓ ^ s) →+ KummerCoeff K (ℓ ^ r)) (tateTwistTwoProj ℓ K s z) =
+      tateTwistTwoProj ℓ K r z := by
+  induction z using PadicTateTwistTwo.induction_on with
+  | tmul x y =>
+    rw [tateTwistTwoProj_tmul, tateTwistTwoProj_tmul, map_tmulPairing,
+      DistribMulActionHom.coe_fn_coe,
+      kummerCoeffPow_padicTateTwistProj h, kummerCoeffPow_padicTateTwistProj h]
+  | add z w hz hw => rw [map_add, map_add, map_add, hz, hw]
+
 /-- The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is continuous. -/
 theorem continuous_tateTwistTwoProj (r : ℕ) : Continuous (tateTwistTwoProj ℓ K r) :=
   (PadicInt.isLocallyConstant_of_pow_nsmul_eq_zero (r := r)
     (DiagonalTensorPower.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _) two_ne_zero)
     (tateTwistTwoProj ℓ K r).toAddMonoidHom).continuous
+
+/-- **The reductions of a class in `H²(G_K, ℤ_ℓ(2))` are compatible with the change of level**: for
+`r ≤ s`, the tensor square of the power map `μ_{ℓˢ} → μ_{ℓʳ}` sends its image in
+`H²(G_K, μ_{ℓˢ}^{⊗2})` to its image in `H²(G_K, μ_{ℓʳ}^{⊗2})`. -/
+@[simp]
+theorem explicitCoeff2_kummerCoeffPow_explicitCoeff2_tateTwistTwoProj {r s : ℕ} (h : r ≤ s)
+    (x : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))) :
+    explicitCoeff2 _ _ (mapDistribMulActionHom 2 (kummerCoeffPow K (pow_dvd_pow ℓ h)))
+        continuous_of_discreteTopology
+        (explicitCoeff2 _ _ (tateTwistTwoProj ℓ K s) (continuous_tateTwistTwoProj s) x) =
+      explicitCoeff2 _ _ (tateTwistTwoProj ℓ K r) (continuous_tateTwistTwoProj r) x := by
+  have hc : (mapDistribMulActionHom 2 (kummerCoeffPow K (pow_dvd_pow ℓ h))).comp
+      (tateTwistTwoProj ℓ K s) = tateTwistTwoProj ℓ K r :=
+    DistribMulActionHom.ext fun z ↦ (mapDistribMulActionHom_apply _ _).trans
+      (map_kummerCoeffPow_tateTwistTwoProj h z)
+  rw [← AddMonoidHom.comp_apply, ← explicitCoeff2_comp]
+  simp only [hc]
+
+/-- **The reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is surjective.** If `ℓ = 0` in `K`, both sides vanish. -/
+theorem tateTwistTwoProj_surjective (r : ℕ) :
+    Function.Surjective (tateTwistTwoProj ℓ K r) := fun t ↦ by
+  rcases eq_or_ne (ℓ : K) 0 with h | h
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+    have := expChar_of_injective_algebraMap (algebraMap K (SeparableClosure K)).injective ℓ
+    have := subsingleton_rootsOfUnity_prime_pow (R := SeparableClosure K) ℓ r
+    refine ⟨0, ?_⟩
+    rw [map_zero, ← one_nsmul t]
+    exact (DiagonalTensorPower.nsmul_eq_zero (fun _ ↦ Subsingleton.elim _ _) two_ne_zero t).symm
+  have : NeZero (ℓ : K) := ⟨h⟩
+  obtain ⟨x, hx⟩ := PadicTateTwist.exists_span_singleton_eq_top ℓ (SeparableClosure K)
+  obtain ⟨y, rfl⟩ := (tmulPairing_bijective (PadicTateTwist.mem_zmultiples_proj hx r)).surjective t
+  obtain ⟨y, rfl⟩ := PadicTateTwist.proj_surjective r y
+  exact ⟨_, tateTwistTwoProj_tmul r x y⟩
+
+/-- **The kernel of the reduction `ℤ_ℓ(2) → μ_{ℓʳ}^{⊗2}` is `ℓʳ ℤ_ℓ(2)`.** -/
+theorem tateTwistTwoProj_eq_zero_iff {r : ℕ} {z : PadicTateTwistTwo ℓ (SeparableClosure K)} :
+    tateTwistTwoProj ℓ K r z = 0 ↔ ∃ w, ℓ ^ r • w = z := by
+  rcases eq_or_ne (ℓ : K) 0 with h | h
+  · have : CharP K ℓ := (CharP.charP_iff_prime_eq_zero Fact.out).2 h
+    have := expChar_of_injective_algebraMap (algebraMap K (SeparableClosure K)).injective ℓ
+    have := PadicTateTwist.subsingleton_of_expChar ℓ (SeparableClosure K)
+    have := (PadicTateTwistTwo.equivTensorProduct ℓ (SeparableClosure K)).toEquiv.subsingleton
+    exact ⟨fun _ ↦ ⟨0, Subsingleton.elim _ _⟩, fun _ ↦ by rw [Subsingleton.elim z 0, map_zero]⟩
+  have : NeZero (ℓ : K) := ⟨h⟩
+  constructor
+  · obtain ⟨x, hx⟩ := PadicTateTwist.exists_span_singleton_eq_top ℓ (SeparableClosure K)
+    -- every element of `ℤ_ℓ(2)` is of the form `x ⊗ y`, for the generator `x` of `ℤ_ℓ(1)`
+    obtain ⟨y, hy⟩ := TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hx
+      (PadicTateTwistTwo.equivTensorProduct ℓ _ z)
+    obtain rfl : PadicTateTwistTwo.tmul ℓ _ x y = z :=
+      (PadicTateTwistTwo.equivTensorProduct ℓ _).injective (by simp [hy])
+    rw [tateTwistTwoProj_tmul,
+      map_eq_zero_iff _ (tmulPairing_bijective (PadicTateTwist.mem_zmultiples_proj hx r)).injective,
+      PadicTateTwist.proj_eq_zero_iff]
+    rintro ⟨w, rfl⟩
+    exact ⟨_, (map_nsmul _ _ _).symm⟩
+  · rintro ⟨w, rfl⟩
+    rw [map_nsmul]
+    exact DiagonalTensorPower.nsmul_eq_zero (nsmul_additive_rootsOfUnity_eq_zero _) two_ne_zero _
+
+/-- **The cup product along `ℤ_ℓ(1) × ℤ_ℓ(1) → ℤ_ℓ(2)` reduces to the cup product along
+`μ_{ℓʳ} × μ_{ℓʳ} → μ_{ℓʳ}^{⊗2}`** at every level `ℓʳ`. -/
+theorem explicitCoeff2_tateTwistTwoProj_explicitCup11 (r : ℕ)
+    (x y : H1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))) :
+    explicitCoeff2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))
+        (tateTwistTwoProj ℓ K r) (continuous_tateTwistTwoProj r)
+        (explicitCup11 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
+          (PadicTateTwist ℓ (SeparableClosure K)) (PadicTateTwistTwo ℓ (SeparableClosure K))
+          (PadicTateTwistTwo.tmul ℓ (SeparableClosure K)) PadicTateTwistTwo.continuous_tmul
+          (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm) x y) =
+      explicitCup11 (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r)) (KummerCoeff K (ℓ ^ r))
+        (DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r)) 2)
+        (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
+        smul_tmulPairing
+        (explicitCoeff1 _ _ (tateTwistProj ℓ K r) (continuous_tateTwistProj r) x)
+        (explicitCoeff1 _ _ (tateTwistProj ℓ K r) (continuous_tateTwistProj r) y) :=
+  explicitCoeff2_explicitCup11 _ _ _ _ _ _ _ (PadicTateTwistTwo.tmul ℓ (SeparableClosure K))
+    PadicTateTwistTwo.continuous_tmul (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm)
+    (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
+    smul_tmulPairing (tateTwistProj ℓ K r)
+    (tateTwistProj ℓ K r) (tateTwistTwoProj ℓ K r) (continuous_tateTwistProj r)
+    (continuous_tateTwistProj r) (continuous_tateTwistTwoProj r)
+    (fun x y ↦ by simp only [tateTwistTwoProj_tmul, tateTwistProj_apply]) x y
 
 /-- **The adic cup product reduces to the cup product of finite Kummer classes** of every level
 `ℓʳ`. -/
@@ -178,16 +287,9 @@ theorem explicitCoeff2_tateTwistTwoProj_adicKummerCup (hℓ : IsUnit (ℓ : K)) 
         (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
         smul_tmulPairing (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) a).toAdd
         (kummerMap K (ℓ ^ r) (hℓ.natCast_pow r) b).toAdd := by
-  rw [← explicitCoeff1_tateTwistProj_padicTateTwistKummerMap,
-    ← explicitCoeff1_tateTwistProj_padicTateTwistKummerMap, adicKummerCup]
-  exact explicitCoeff2_explicitCup11 _ _ _ _ _ _ _ (PadicTateTwistTwo.tmul ℓ (SeparableClosure K))
-    PadicTateTwistTwo.continuous_tmul (fun σ x y ↦ (PadicTateTwistTwo.galois_smul_tmul σ x y).symm)
-    (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K (ℓ ^ r))) continuous_of_discreteTopology
-    smul_tmulPairing (tateTwistProj ℓ K r)
-    (tateTwistProj ℓ K r) (tateTwistTwoProj ℓ K r) (continuous_tateTwistProj r)
-    (continuous_tateTwistProj r) (continuous_tateTwistTwoProj r)
-    (fun x y ↦ by simp only [tateTwistTwoProj_tmul, tateTwistProj_apply])
-    (padicTateTwistKummerMap ℓ K hℓ a).toAdd (padicTateTwistKummerMap ℓ K hℓ b).toAdd
+  rw [adicKummerCup_def, explicitCoeff2_tateTwistTwoProj_explicitCup11,
+    explicitCoeff1_tateTwistProj_padicTateTwistKummerMap,
+    explicitCoeff1_tateTwistProj_padicTateTwistKummerMap]
 
 /-- **The adic Tate symbol reduces to the Galois symbol** of every level `ℓʳ`: the reduction
 `H²(G_K, ℤ_ℓ(2)) → H²(G_K, μ_{ℓʳ}^{⊗2})` carries `h_K` to the degree-two Galois symbol modulo

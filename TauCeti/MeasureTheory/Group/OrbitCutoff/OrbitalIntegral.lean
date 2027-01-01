@@ -5,11 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.MeasureTheory.Group.Coset.Conjugacy
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Scaling
+public import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
 public import TauCeti.MeasureTheory.Group.Conjugation
 public import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
+import TauCeti.Topology.LocallyConstant.Basic
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Orbital integrals with centralizer Haar measure
@@ -20,7 +25,8 @@ pushing the quotient measure on `H ∖ G` forward along `H x ↦ x⁻¹ γ x`. I
 one may take `H` to be the points of the connected algebraic centralizer, even if the
 full centralizer contains further components.
 
-The quotient measure here is the projection of `ν.cutoffMeasure μ` to the right cosets.
+The quotient measure here is `ν.quotientMeasure μ` (`MeasureTheory.Measure.quotientMeasure`), the
+projection of `ν.cutoffMeasure μ` to the right cosets.
 Suppose inversion on `H` and the action of `H` on `G` are measurable, both measures are
 s-finite, `ν` is inversion invariant and `μ` is `H`-invariant. Given an orbit cutoff for `ν`,
 `MeasureTheory.measurePreserving_cutoffMeasure` fixes the normalization by unfolding
@@ -31,9 +37,18 @@ subgroup of a second countable locally compact Hausdorff group, such a cutoff ex
 
 With bi-invariant ambient Haar and unimodular centralizer Haar, the resulting orbital
 measure is invariant under conjugation. Scaling the centralizer Haar measure by a
-positive finite scalar scales the orbital measure by its inverse. Integrating against this
+positive finite scalar scales the orbital measure by its inverse. For a discrete subgroup `Γ` of
+`H`, the orbital measure of `Γ ∖ G` is `vol(Γ ∖ H)` times that of `H ∖ G`. Integrating against this
 measure gives the unweighted orbital integral. Its support in `G` is the closure of
 the conjugacy class.
+
+If `H` is central, it centralizes every `γ`, and one can vary `γ` with `H` and the two measures
+fixed. The orbital integral of a function is then a class function of `γ`
+(`MeasureTheory.Measure.orbitalMeasure_conj_of_mem_centralizer`), translating `γ` by a central
+element translates the orbital measure (`MeasureTheory.Measure.orbitalMeasure_mul_of_mem_center`),
+and, if `G ⧸ H` is compact, the orbital integral of a locally constant function is locally constant
+in `γ` (`MeasureTheory.Measure.isLocallyConstant_integral_orbitalMeasure`). This is the case of the
+units of a quaternion division algebra over a local field, with its centre.
 
 ## References
 
@@ -52,18 +67,20 @@ open _root_.Subgroup (conj_smul_eq_of_le_centralizer)
 variable {G : Type*} [Group G] {H : Subgroup G} {γ : G} [MeasurableSpace G]
 
 /-- The orbital measure for `γ` obtained from the quotient by `H`, with `μ` the ambient
-measure and `ν` the subgroup measure. The definition uses the chosen weight `ν.orbitCutoff`.
+measure and `ν` the subgroup measure: the image of `ν.quotientMeasure μ` under `H x ↦ x⁻¹ γ x`.
+Its domain is stated with `rightRel H`, which is by definition `MulAction.orbitRel H G`.
 Unfolding gives the normalization when `ν` admits an orbit cutoff, inversion on `H` and
 the action of `H` on `G` are measurable, both measures are s-finite, `ν` is inversion
 invariant and `μ` is `H`-invariant. -/
 noncomputable def orbitalMeasure (μ : Measure G) (ν : Measure H)
     (hH : H ≤ Subgroup.centralizer {γ}) : Measure G :=
-  ((ν.cutoffMeasure μ).map (Quotient.mk (rightRel H))).map (H.conjugacyOrbitMap hH)
+  Measure.map (α := MulAction.orbitRel.Quotient H G) (H.conjugacyOrbitMap hH) (ν.quotientMeasure μ)
 
-/-- The orbital measure is the image of the measure on right cosets. -/
+/-- The orbital measure is the image of the quotient measure on right cosets. -/
 theorem orbitalMeasure_def (μ : Measure G) (ν : Measure H) (hH : H ≤ Subgroup.centralizer {γ}) :
     μ.orbitalMeasure ν hH =
-      ((ν.cutoffMeasure μ).map (Quotient.mk (rightRel H))).map (H.conjugacyOrbitMap hH) :=
+      Measure.map (α := MulAction.orbitRel.Quotient H G) (H.conjugacyOrbitMap hH)
+        (ν.quotientMeasure μ) :=
   (rfl)
 
 /-- Orbital measure is s-finite when the ambient measure is s-finite. -/
@@ -96,7 +113,11 @@ theorem orbitalMeasure_top_eq_dirac (ν : Measure (⊤ : Subgroup G)) [HasOrbitC
     | _ x =>
       rw [Subgroup.conjugacyOrbitMap_mk]
       exact (Subgroup.mem_centralizer_singleton_iff.mp (hγ (Subgroup.mem_top x))).inv_mul_cancel
-  rw [orbitalMeasure_def, hconst, map_const, map_apply measurable_quotient_mk'' MeasurableSet.univ,
+  have hmap : Measure.map (α := MulAction.orbitRel.Quotient (⊤ : Subgroup G) G)
+      ((⊤ : Subgroup G).conjugacyOrbitMap hγ) (ν.quotientMeasure (ν.map Subtype.val)) =
+        (ν.quotientMeasure (ν.map Subtype.val)).map fun _ ↦ γ :=
+    congrArg (Measure.map · _) hconst
+  rw [orbitalMeasure_def, hmap, map_const, quotientMeasure_apply _ _ MeasurableSet.univ,
     Set.preimage_univ, hmass, one_smul]
 
 section MeasurableGroup
@@ -107,9 +128,11 @@ variable [MeasurableMul₂ G] [MeasurableInv G] (μ : Measure G) (ν : Measure H
 /-- On representatives the orbital measure is the law of `x⁻¹ γ x` for the cutoff measure. -/
 theorem orbitalMeasure_eq_map :
     μ.orbitalMeasure ν hH = (ν.cutoffMeasure μ).map fun x : G ↦ x⁻¹ * γ * x := by
-  rw [orbitalMeasure_def,
-    map_map (Subgroup.measurable_conjugacyOrbitMap hH) measurable_quotient_mk'']
-  simp only [Function.comp_def, Subgroup.conjugacyOrbitMap_mk]
+  -- `rightRel H`, used by `conjugacyOrbitMap`, is `MulAction.orbitRel H G` by definition.
+  have h_mk : Measurable (Quotient.mk (MulAction.orbitRel H G)) := measurable_quotient_mk''
+  rw [orbitalMeasure_def, quotientMeasure_def,
+    map_map (Subgroup.measurable_conjugacyOrbitMap hH) h_mk]
+  exact congrArg (Measure.map · _) (funext (H.conjugacyOrbitMap_mk hH))
 
 /-- The orbital mass of a measurable set is the cutoff mass of its preimage under conjugation. -/
 @[simp]
@@ -129,6 +152,56 @@ theorem integral_orbitalMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace 
     ∫ z, f z ∂μ.orbitalMeasure ν hH = ∫ x, f (x⁻¹ * γ * x) ∂ν.cutoffMeasure μ := by
   rw [orbitalMeasure_eq_map] at hf ⊢
   exact integral_map (by fun_prop) hf
+
+/-- A measurable property of all the conjugates of `γ` holds almost everywhere for the orbital
+measure. -/
+theorem ae_orbitalMeasure {p : G → Prop} (hp : MeasurableSet {z | p z})
+    (h : ∀ x : G, p (x⁻¹ * γ * x)) : ∀ᵐ z ∂μ.orbitalMeasure ν hH, p z := by
+  rw [orbitalMeasure_eq_map, ae_map_iff (by fun_prop) hp]
+  exact .of_forall h
+
+/-- **A function which is constant on the conjugacy class of `γ` factors out of the orbital
+integral at `γ`.** -/
+theorem integral_smul_const_orbitalMeasure_of_forall_conj_eq {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E] (ζ : G → 𝕜)
+    {Φ : G → E}
+    (hΦ : ∀ x : G, Φ (x⁻¹ * γ * x) = Φ γ) (hm : MeasurableSet {z | Φ z = Φ γ}) :
+    ∫ z, ζ z • Φ z ∂μ.orbitalMeasure ν hH = (∫ z, ζ z ∂μ.orbitalMeasure ν hH) • Φ γ := by
+  rw [← integral_smul_const]
+  exact integral_congr_ae <| (ae_orbitalMeasure μ ν hH hm hΦ).mono fun z hz ↦ congrArg (ζ z • ·) hz
+
+/-- The orbital measure of `z * γ`, for a central element `z`, is the translate by `z` of the
+orbital measure of `γ`. -/
+theorem orbitalMeasure_mul_of_mem_center {z : G} (hz : z ∈ Subgroup.center G)
+    (hzH : H ≤ Subgroup.centralizer {z * γ}) :
+    μ.orbitalMeasure ν hzH = (μ.orbitalMeasure ν hH).map (z * ·) := by
+  rw [orbitalMeasure_eq_map, orbitalMeasure_eq_map, map_map (by fun_prop) (by fun_prop)]
+  congr 1 with x
+  simp only [Function.comp_apply, ← mul_assoc, Subgroup.mem_center_iff.1 hz x⁻¹]
+
+/-- **Orbital integrals over a cocompact central subgroup are locally constant.** If `H` is a
+central subgroup with `G ⧸ H` compact, then the orbital integral at `γ` of a locally constant
+function is a locally constant function of `γ`. -/
+theorem isLocallyConstant_integral_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G]
+    [BorelSpace G] [SecondCountableTopology G] [CompactSpace (G ⧸ H)] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : G → E} (hf : IsLocallyConstant f)
+    (hc : H ≤ Subgroup.center G) :
+    IsLocallyConstant fun γ : G ↦
+      ∫ z, f z ∂μ.orbitalMeasure ν (hc.trans (Subgroup.center_le_centralizer {γ})) := by
+  -- `f (x⁻¹ * γ * x)` is a locally constant function `F` of `(x H, γ)`; below we use that
+  -- `F (x H, γ) = f (x⁻¹ * γ * x)` holds by definition of the lift to the quotient
+  let F (p : (G ⧸ H) × G) : E := Quotient.liftOn' p.1 (fun x ↦ f (x⁻¹ * p.2 * x)) fun x y hxy ↦ by
+    obtain ⟨n, rfl⟩ : ∃ n : H, y = x * n := ⟨⟨_, QuotientGroup.leftRel_apply.1 hxy⟩, by simp⟩
+    simpa [Subgroup.smul_def, mul_assoc] using congrArg f (conj_smul_eq_of_le_centralizer
+      (hc.trans (Subgroup.center_le_centralizer {x⁻¹ * p.2 * x})) n 1).symm
+  have hF : IsLocallyConstant F :=
+    ((QuotientGroup.isOpenQuotientMap_mk (N := H)).prodMap
+      .id).isQuotientMap.isLocallyConstant_comp_iff.1
+        (hf.comp_continuous (f := fun p : G × G ↦ p.1⁻¹ * p.2 * p.1) (by fun_prop))
+  have h := IsLocallyConstant.of_uncurry (f := fun γ q ↦ F (q, γ))
+    (hF.comp_continuous continuous_swap)
+  convert h.comp fun φ : G ⧸ H → E ↦ ∫ x, φ (x : G ⧸ H) ∂ν.cutoffMeasure μ using 2 with γ
+  exact integral_orbitalMeasure _ _ _ hf.continuous.aestronglyMeasurable
 
 /-- Orbital measure is additive in the ambient measure. -/
 @[simp]
@@ -189,6 +262,20 @@ theorem orbitalMeasure_conj [μ.IsMulLeftInvariant] (y : G) :
     (conj_smul_eq_of_le_centralizer (Subgroup.map_conj_le_centralizer hH y))
   simpa [orbitalMeasure_eq_map, e, Function.comp_def, mul_assoc] using hdist.map_eq.symm
 
+/-- **Conjugating the representative by an element which centralizes `H` preserves the orbital
+measure**, for fixed `H` and fixed measures. For a central subgroup `H` this applies to every `y`.
+For an arbitrary `y`, see `MeasureTheory.Measure.orbitalMeasure_conj`. -/
+theorem orbitalMeasure_conj_of_mem_centralizer [μ.IsMulLeftInvariant] {y : G}
+    (hy : y ∈ Subgroup.centralizer (H : Set G)) (hyH : H ≤ Subgroup.centralizer {y * γ * y⁻¹}) :
+    μ.orbitalMeasure ν hyH = μ.orbitalMeasure ν hH := by
+  have htrans (h : H) (x : G) : y⁻¹ * (h • x) = h • (y⁻¹ * x) := by
+    simp only [Subgroup.smul_def, smul_eq_mul, ← mul_assoc,
+      Subgroup.mem_centralizer_iff.1 (inv_mem hy) h h.property]
+  have hdist := identDistrib_cutoffMeasure_comp (ν := ν) (μ := μ) (MeasurePreserving.id ν)
+    (measurePreserving_mul_left μ y⁻¹) htrans (F := fun x : G ↦ x⁻¹ * γ * x) (by fun_prop)
+    (conj_smul_eq_of_le_centralizer hH)
+  simpa [orbitalMeasure_eq_map, Function.comp_def, mul_assoc] using hdist.map_eq
+
 end MeasurableGroup
 
 /-- If the inversion-invariant subgroup measure admits an orbit cutoff and the `H`-invariant
@@ -212,5 +299,38 @@ theorem support_orbitalMeasure [TopologicalSpace G] [IsTopologicalGroup G] [Bore
     simp only [Function.comp_def, Subgroup.conjugacyOrbitMap_mk, F]
   rw [orbitalMeasure_eq_map, ← hrange, ← μ.support_map_eq_closure_range μ.support_eq_univ hF,
     hlaw, support_smul_measure _ _ hν]
+
+/-- **From a discrete subgroup of the centralizer to a larger one.** Let `H` be a closed unimodular
+subgroup of the centralizer of `γ`, and let `Γ ≤ H` be discrete. The orbital measure of `Γ \ G` is
+`vol(Γ \ H)` times that of `H \ G`. -/
+theorem orbitalMeasure_count_eq_smul [TopologicalSpace G] [IsTopologicalGroup G]
+    [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [BorelSpace G] (μ : Measure G)
+    [μ.IsHaarMeasure] {Γ : Subgroup G} [IsClosed (H : Set G)] [DiscreteTopology Γ]
+    (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
+    (hH : H ≤ Subgroup.centralizer {γ}) (hΓ : Γ ≤ H) :
+    μ.orbitalMeasure (count : Measure Γ) (hΓ.trans hH) =
+      (Γ.subgroupOf H).cutoffMeasure ν Set.univ • μ.orbitalMeasure ν hH := by
+  have : LocallyCompactSpace H := ‹IsClosed (H : Set G)›.locallyCompactSpace
+  have : DiscreteTopology (Γ.subgroupOf H) := Subgroup.discreteTopology_subgroupOf Γ H
+  have hmap : (Γ.subgroupOf H).map H.subtype = Γ := by simpa using hΓ
+  ext s hs
+  have hs' : MeasurableSet ((fun x : G ↦ x⁻¹ * γ * x) ⁻¹' s) :=
+    (by fun_prop : Measurable fun x : G ↦ x⁻¹ * γ * x) hs
+  let F : G → ℝ≥0∞ := ((fun x : G ↦ x⁻¹ * γ * x) ⁻¹' s).indicator 1
+  have hF (h : H) (x : G) : F (H.subtype h * x) = F x := by
+    have := Subgroup.conj_smul_eq_of_le_centralizer hH h x
+    simp only [Subgroup.smul_def, smul_eq_mul] at this
+    exact Set.indicator_eq_indicator
+      (by simp only [Set.mem_preimage, Subgroup.subtype_apply, this]) rfl
+  have key := (Γ.subgroupOf H).lintegral_cutoffMeasure_eq_lintegral_cosetMeasure μ ν
+    (i := H.subtype) ‹IsClosed (H : Set G)›.isClosedEmbedding_subtypeVal
+    (F := F) (measurable_one.indicator hs') fun l x ↦ hF l x
+  simp only [hF, lintegral_const] at key
+  rw [lintegral_mul_const _ (measurable_one.indicator hs'), hmap, lintegral_indicator_one hs',
+    lintegral_indicator_one hs', cosetMeasure_def] at key
+  rw [orbitalMeasure_apply _ _ _ hs, smul_apply, orbitalMeasure_apply _ _ _ hs, smul_eq_mul,
+    mul_comm]
+  -- The action of `H` on `G` through `H.subtype` is by definition the action by multiplication.
+  exact key
 
 end MeasureTheory.Measure

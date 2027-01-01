@@ -57,6 +57,9 @@ so the score of `N(m, v • 1)` is `-(y - m) / v`.
   that derivative is at most `(1 + v⁻¹) (1 + ‖z‖)² φ(z)`.
 * `TauCeti.Probability.integral_multivariateGaussian_smul_one_eq_heatKernel_convolution`: the
   expectation of `g` under `N(m, v • 1)` is the heat-kernel convolution `(K_{v/2} ⋆ g)(m)`.
+* `TauCeti.Probability.map_sqrt_smul_stdGaussian_eq_withDensity_heatKernel`: on every
+  finite-dimensional real inner-product space, the standard Gaussian law scaled by `√v` is Lebesgue
+  measure weighted by `heatKernel (v / 2)`.
 -/
 
 public section
@@ -302,5 +305,17 @@ theorem integral_multivariateGaussian_smul_one_eq_heatKernel_convolution
   dsimp only
   rw [← neg_sub m z, heatKernel_neg, ENNReal.toReal_ofReal (heatKernel_pos (half_pos hv) _).le,
     ContinuousLinearMap.lsmul_apply]
+
+/-- For `v > 0`, the standard Gaussian law of a finite-dimensional real inner-product space, scaled
+by `√v`, is Lebesgue measure weighted by the heat kernel at time `v / 2`. -/
+theorem map_sqrt_smul_stdGaussian_eq_withDensity_heatKernel {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {v : ℝ}
+    (hv : 0 < v) :
+    (stdGaussian E).map (√v • ·) =
+      volume.withDensity fun x ↦ ENNReal.ofReal (heatKernel (v / 2) x) := by
+  rw [map_smul_stdGaussian_eq_withDensity_norm E (Real.sqrt_pos.2 hv).ne']
+  refine congrArg _ (funext fun x ↦ ?_)
+  rw [heatKernel_apply, Real.sq_sqrt hv.le]
+  congr 3 <;> ring
 
 end TauCeti.Probability

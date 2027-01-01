@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Torus
+import TauCeti.Data.Fin.Rev
 
 /-!
 # The diagonal torus of `SO_l^J`
@@ -34,7 +35,10 @@ commutative base ring; contravariantly, the torus is a closed subgroup of `SO_l^
 ## Main declarations
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusWeight`: the weights of the diagonal
-  entries.
+  entries, which are pairwise distinct
+  (`TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusWeight_injective`).
+* `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusWeight_dotProduct`: the dot products of the
+  weights.
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusCoordinateMap` and
   `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorus`: the coordinate morphism and the
   group-scheme morphism from the rank-`l / 2` split torus to `SO_l^J`.
@@ -131,6 +135,52 @@ theorem diagonalTorusWeight_eq_zero_of_rev_eq {i : Fin l} (h : Fin.rev i = i) :
   · omega
   · rw [h]
     omega
+
+/-- **The weights of the diagonal torus are pairwise distinct**: they are `±ε_i`, and
+`0` for the middle index. -/
+theorem diagonalTorusWeight_injective :
+    Function.Injective (diagonalTorusWeight.{u} l) := by
+  -- Two indices with the same weight, one of them not the middle index, are equal.
+  have key (i j : Fin l) (hi : (i : ℕ) ≠ i.rev)
+      (h : diagonalTorusWeight.{u} l i = diagonalTorusWeight.{u} l j) : i = j := by
+    have hrev := Fin.val_rev i
+    have hrevj := Fin.val_rev j
+    have := i.isLt
+    have := j.isLt
+    by_cases hlt : (i : ℕ) < l / 2
+    · have h' := congrFun h (ULift.up ⟨i, hlt⟩)
+      simp only [diagonalTorusWeight_apply] at h'
+      apply Fin.ext
+      split_ifs at h' <;> omega
+    · have h' := congrFun h (ULift.up ⟨i.rev, by omega⟩)
+      simp only [diagonalTorusWeight_apply] at h'
+      apply Fin.ext
+      split_ifs at h' <;> omega
+  intro i j h
+  by_cases hi : (i : ℕ) = i.rev
+  · by_cases hj : (j : ℕ) = j.rev
+    · rw [Fin.val_rev] at hi hj
+      exact Fin.ext (by omega)
+    · exact (key j i hj h.symm).symm
+  · exact key i j hi h
+
+/-- **The dot products of the weights of the diagonal torus**: `w_i · w_j` is `1` if `i = j`, `-1`
+if `i` is the mirror image of `j`, and `0` otherwise. For the middle index both terms cancel. -/
+theorem diagonalTorusWeight_dotProduct (i j : Fin l) :
+    diagonalTorusWeight.{u} l i ⬝ᵥ diagonalTorusWeight.{u} l j =
+      (if i = j then 1 else 0) - (if i = j.rev then 1 else 0) := by
+  have key (k : Fin (l / 2)) : diagonalTorusWeight.{u} l i ⬝ᵥ
+      diagonalTorusWeight.{u} l (Fin.castLE (Nat.div_le_self l 2) k) =
+        (if i = Fin.castLE (Nat.div_le_self l 2) k then 1 else 0) -
+          (if i = (Fin.castLE (Nat.div_le_self l 2) k).rev then 1 else 0) := by
+    rw [diagonalTorusWeight_castLE, dotProduct_single, mul_one, diagonalTorusWeight_apply]
+    congr 2
+    · simp only [Fin.ext_iff, Fin.val_castLE]
+    · rw [← Fin.rev_eq_iff, Fin.ext_iff, Fin.val_castLE]
+  rcases Fin.exists_castLE_eq_or_rev_castLE_eq_or_rev_eq j with ⟨k, rfl⟩ | ⟨k, rfl⟩ | hj
+  · exact key k
+  · rw [diagonalTorusWeight_rev, dotProduct_neg, key, Fin.rev_rev, neg_sub]
+  · rw [diagonalTorusWeight_eq_zero_of_rev_eq hj, dotProduct_zero, hj, sub_self]
 
 /-- The weights of the diagonal torus sum to zero. -/
 theorem sum_diagonalTorusWeight_eq_zero : ∑ i, diagonalTorusWeight.{u} l i = 0 := by

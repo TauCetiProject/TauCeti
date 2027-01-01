@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.MorphismProperty.Composition
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.FunctionField
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RingTheory.Flat.Localization
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.RingTheory.Flat.Tower
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Flat morphisms: restrictions, stalkwise descent and generic points
@@ -41,6 +44,8 @@ Instance search does not find this from Mathlib's instance for properties of rin
 * `TauCeti.flat_respectsIso`: flat morphisms of schemes respect isomorphisms.
 * `TauCeti.flat_specAlgebraMap`, `TauCeti.surjective_specAlgebraMap`: if `S` is flat, resp.
   faithfully flat, over `R`, then `Spec S ⟶ Spec R` is flat, resp. surjective.
+* `AlgHom.faithfullyFlat_range_of_comp_eq`: `B` is faithfully flat over the image of `A` if
+  `Spec B ⟶ Spec A` is a flat surjective morphism followed by a closed immersion.
 * `AlgebraicGeometry.Scheme.Hom.flat_restrict_iff`: the stalk criterion for flatness of a
   restriction.
 * `AlgebraicGeometry.flat_stalkMap_iff`: on affine opens `x ∈ V ⊆ f⁻¹ U`, the stalk map at `x` is
@@ -98,6 +103,30 @@ instance surjective_specAlgebraMap (R S : Type u) [CommRing R] [CommRing S] [Alg
     [Module.FaithfullyFlat R S] : Surjective (Spec.algebraMap R S) :=
   ((flat_and_surjective_SpecMap_iff _).mpr
     (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)).2
+
+open CategoryTheory in
+/-- Let the morphism `Spec B ⟶ Spec A` of an algebra homomorphism `f : A →ₐ[R] B` factor as a flat
+surjective morphism `g`, followed by a closed immersion `i`. Then `B` is faithfully flat over the
+image of `f`. -/
+theorem _root_.AlgHom.faithfullyFlat_range_of_comp_eq {R : Type*} {A B : Type u} [CommRing R]
+    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B) {Z : Scheme.{u}}
+    (g : Spec (.of B) ⟶ Z) (i : Z ⟶ Spec (.of A)) [Flat g] [Surjective g] [IsClosedImmersion i]
+    (h : g ≫ i = Spec.map (CommRingCat.ofHom (f : A →+* B))) : Module.FaithfullyFlat f.range B := by
+  -- The closed subscheme `Z` is `Spec (A ⧸ I)`, and `f` factors through a homomorphism `p`.
+  obtain ⟨I, e, rfl⟩ := IsClosedImmersion.Spec_iff.1 ‹IsClosedImmersion i›
+  obtain ⟨p, hp⟩ := Spec.map_surjective (g ≫ e.hom)
+  have hpf : p.hom.comp (Ideal.Quotient.mk I) = f := by
+    rw [← Category.assoc, ← hp, ← Spec.map_comp] at h
+    exact congrArg CommRingCat.Hom.hom (Spec.map_injective h)
+  let p' : A ⧸ I →ₐ[R] B :=
+    { p.hom with commutes' r := (RingHom.congr_fun hpf (algebraMap R A r)).trans (f.commutes r) }
+  have hr : f.range = p'.range := by
+    have hp' : p'.comp (Ideal.Quotient.mkₐ R I) = f := AlgHom.ext (RingHom.congr_fun hpf)
+    rw [← hp', AlgHom.range_comp, (AlgHom.range_eq_top _).2 (Ideal.Quotient.mkₐ_surjective R I),
+      Algebra.map_top]
+  rw [hr]
+  exact RingHom.FaithfullyFlat.range (f := p')
+    ((flat_and_surjective_SpecMap_iff p).1 (hp ▸ ⟨inferInstance, inferInstance⟩))
 
 /-- A flat morphism between irreducible schemes sends the generic point to the generic point. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.genericPoint_eq_of_flat {X Y : Scheme.{u}} (f : X ⟶ Y)

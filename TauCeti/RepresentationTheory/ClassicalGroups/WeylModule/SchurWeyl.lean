@@ -135,7 +135,8 @@ theorem char_weylRepOfShape_ofPartition_eq_sum_spechtChar {d : ℕ} (μ : d.Part
       (YoungTableau.weylRepEquivOfShape k n t),
     YoungTableau.char_weylRep_eq_sum_character,
     factorial_inv_mul_sum_permCongr (card_ofPartition μ)]
-  simp_rw [← Int.cast_smul_eq_zsmul ℚ, spechtChar_cast, character_spechtModule_apply]
+  refine congrArg ((d.factorial : k)⁻¹ * ·) (Finset.sum_congr rfl fun σ _ => ?_)
+  rw [← Int.cast_smul_eq_zsmul ℚ, spechtChar_cast, character_spechtModule_apply]
 
 /-- **The character of the bundled Weyl module of a partition through the Specht character**: the
 `FDRep` form of `TauCeti.char_weylRepOfShape_ofPartition_eq_sum_spechtChar`. -/

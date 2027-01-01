@@ -28,6 +28,10 @@ so it is elliptic when the three terms are nonzero, in particular for a triple o
 nontrivial primitive solution of `∏ (n + i d) = y^ℓ`. For such a solution the gcd `g` is prime to
 every prime `p` at least the length, so `ℓ` divides the valuation of `Δ` at `p`.
 
+Since `a` and `c` are coprime, at an odd prime the discriminant or `c₄` is a unit, so the equation
+is minimal there, with good reduction away from `a b c` and multiplicative reduction at the primes
+dividing `a b c`. This is the input to level lowering at the odd primes of the triple.
+
 ## Main definitions
 
 * `TauCeti.ProgressionPowers.tripleGcd`: the normalizing gcd `g = gcd(tᵢ, 2 tⱼ, tₕ)`.
@@ -49,6 +53,12 @@ every prime `p` at least the length, so `ℓ` divides the valuation of `Δ` at `
   `v_p(Δ) = 2 (v_p(a) + v_p(b) + v_p(c))`.
 * `dvd_padicValRat_progressionFreyCurve_Δ`: at a prime at least the length, `ℓ` divides the
   valuation of the discriminant.
+* `hasGoodReduction_progressionFreyCurve_iff`: good reduction exactly at the primes not dividing
+  `2 a b c`.
+* `hasMultiplicativeReduction_progressionFreyCurve_iff`: at an odd prime, multiplicative reduction
+  exactly when the prime divides `a b c`.
+* `hasGoodReduction_or_hasMultiplicativeReduction_progressionFreyCurve`,
+  `isMinimal_progressionFreyCurve`: the equation is minimal and semistable at every odd prime.
 
 ## References
 
@@ -351,5 +361,67 @@ theorem dvd_padicValRat_progressionFreyCurve_Δ (hgcd : n.gcd d = 1)
   · simp [progressionFreyCurve_Δ hm'.2.2.2.2, h0]
   rw [padicValRat_progressionFreyCurve_Δ hm'.2.2.2.2 hp2 h0]
   exact dvd_mul_of_dvd_right (dvd_add (dvd_add ha hb) hc) _
+
+/-! ### Reduction at odd primes -/
+
+section Reduction
+
+open IsDedekindDomain
+
+variable {v : HeightOneSpectrum ℤ}
+
+/-- A prime ideal of `ℤ` contains the discriminant of the integral Frey curve of a progression
+triple exactly when it contains `2 a b c`. -/
+private theorem freyCurve_tripleCoeff_Δ_mem_iff (hs : i + h = 2 * j) {P : Ideal ℤ} [P.IsPrime] :
+    (freyCurve (tripleCoeffA n d i j h) (tripleCoeffC n d i j h)).Δ ∈ P ↔
+      2 * (tripleCoeffA n d i j h * tripleCoeffB n d i j h * tripleCoeffC n d i j h) ∈ P := by
+  rw [freyCurve_Δ_eq_mul_sq, tripleCoeffB_eq_neg_add hs, show (16 : ℤ) = 2 ^ 4 by norm_num]
+  have hP : P.IsPrime := ‹_›
+  simp only [hP.mul_mem_iff_mem_or_mem, hP.pow_mem_iff_mem 2 two_pos,
+    hP.pow_mem_iff_mem 4 (by norm_num), mul_neg, neg_mul, neg_mem_iff]
+  tauto
+
+/-- **The Frey curve of a progression triple has good reduction at a prime exactly when the prime
+divides none of `2`, `a`, `b`, `c`.** -/
+theorem hasGoodReduction_progressionFreyCurve_iff (hs : i + h = 2 * j) :
+    (progressionFreyCurve n d i j h).HasGoodReduction (Localization.AtPrime v.asIdeal) ↔
+      2 * (tripleCoeffA n d i j h * tripleCoeffB n d i j h * tripleCoeffC n d i j h) ∉
+        v.asIdeal := by
+  rw [progressionFreyCurve_eq_baseChange, hasGoodReduction_baseChange_iff_Δ_notMem,
+    freyCurve_tripleCoeff_Δ_mem_iff hs]
+
+/-- **At an odd prime, the Frey curve of a progression triple has multiplicative reduction exactly
+when the prime divides `a b c`**, unless the three terms vanish. -/
+theorem hasMultiplicativeReduction_progressionFreyCurve_iff (hs : i + h = 2 * j)
+    (hg : tripleGcd n d i j h ≠ 0) (hv : (2 : ℤ) ∉ v.asIdeal) :
+    (progressionFreyCurve n d i j h).HasMultiplicativeReduction (Localization.AtPrime v.asIdeal) ↔
+      tripleCoeffA n d i j h * tripleCoeffB n d i j h * tripleCoeffC n d i j h ∈ v.asIdeal := by
+  have hΔ := freyCurve_tripleCoeff_Δ_mem_iff hs (n := n) (d := d) (P := v.asIdeal)
+  rw [v.isPrime.mul_mem_iff_mem_or_mem, or_iff_right hv] at hΔ
+  rw [progressionFreyCurve_eq_baseChange,
+    hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem, hΔ, and_iff_left_iff_imp]
+  exact fun habc ↦ (freyCurve_Δ_notMem_or_c₄_notMem (isCoprime_tripleCoeffA_tripleCoeffC hs hg)
+    hv).resolve_left (not_not.mpr (hΔ.mpr habc))
+
+/-- **The Frey curve of a progression triple is semistable at every odd prime**: its reduction there
+is good or multiplicative, unless the three terms vanish. -/
+theorem hasGoodReduction_or_hasMultiplicativeReduction_progressionFreyCurve (hs : i + h = 2 * j)
+    (hg : tripleGcd n d i j h ≠ 0) (hv : (2 : ℤ) ∉ v.asIdeal) :
+    (progressionFreyCurve n d i j h).HasGoodReduction (Localization.AtPrime v.asIdeal) ∨
+      (progressionFreyCurve n d i j h).HasMultiplicativeReduction
+        (Localization.AtPrime v.asIdeal) := by
+  rw [progressionFreyCurve_eq_baseChange]
+  exact (hasGoodReduction_or_hasMultiplicativeReduction_baseChange_iff_Δ_notMem_or_c₄_notMem _).2
+    (freyCurve_Δ_notMem_or_c₄_notMem (isCoprime_tripleCoeffA_tripleCoeffC hs hg) hv)
+
+/-- **The Frey curve of a progression triple is minimal at every odd prime**, unless the three
+terms vanish. -/
+theorem isMinimal_progressionFreyCurve (hs : i + h = 2 * j) (hg : tripleGcd n d i j h ≠ 0)
+    (hv : (2 : ℤ) ∉ v.asIdeal) :
+    IsMinimal (Localization.AtPrime v.asIdeal) (progressionFreyCurve n d i j h) :=
+  (hasGoodReduction_or_hasMultiplicativeReduction_progressionFreyCurve hs hg hv).elim
+    (·.toIsMinimal) (·.toIsMinimal)
+
+end Reduction
 
 end TauCeti.ProgressionPowers

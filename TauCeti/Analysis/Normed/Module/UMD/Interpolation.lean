@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Symmetry
 import TauCeti.Analysis.Normed.Module.UMD.Dyadic
 import TauCeti.Probability.Martingale.PaleyWalsh.FiniteFiltration
 import TauCeti.Probability.Martingale.Transform.Interpolation
@@ -83,7 +82,7 @@ private theorem cubeBound_of_eLpNorm_scalarTransform_le {E : Type*} [NormedAddCo
     (martingale_paleyWalshProcess_min hr hind hfair (0 : E) v)
   rw [scalarTransform_paleyWalshProcess_min r v c n, Nat.min_self] at ht
   simp_rw [eLpNorm_paleyWalshProcess_eq_cube (E := E) (μ := uniformOn univ) 0 _ n p .of_discrete
-    (map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton hr
+    (map_bitPrefix_eq_uniformOn_of_measure_preimage_singleton (fun i ↦ (hr i).aemeasurable)
       (measure_bitPrefix_preimage_singleton hind hfair le_rfl))] at ht
   exact ht
 

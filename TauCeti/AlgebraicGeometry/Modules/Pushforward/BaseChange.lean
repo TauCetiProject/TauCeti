@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # The base change morphism for the pushforward of modules
@@ -21,7 +23,9 @@ restricted to an open `W' ⊆ g⁻¹ W`, to the pullback of `s` along `g'` restr
 That the base change morphism is an isomorphism for quasi-coherent sheaves, a cartesian square,
 quasi-compact quasi-separated `f` and flat `g` is
 `Scheme.Modules.isIso_pushforwardBaseChange_app`, in
-`TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange`.
+`TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange`. When `g` is an open
+immersion, no hypothesis on `f` or on the sheaf is needed
+(`Scheme.Modules.isIso_pushforwardBaseChange_app_of_isOpenImmersion`).
 
 ## Main declarations
 
@@ -38,6 +42,9 @@ quasi-compact quasi-separated `f` and flat `g` is
   characterization through the units of the adjunctions, and
   `AlgebraicGeometry.Scheme.Modules.pushforwardBaseChange_app_app_pullbackSectionsLE`, its effect on
   pulled-back sections;
+* `AlgebraicGeometry.Scheme.Modules.pullbackSections_pushforward_eq_zero_iff`: when the base
+  change morphism is an isomorphism at `M`, a section of `f_* M` pulls back to zero along `g`
+  exactly when it pulls back to zero along `g'`;
 * `CategoryTheory.CommSq.pullback_map_unitToPushforwardObjUnit_comp_pushforwardBaseChange`:
   the comparison respects the maps from the structure sheaves.
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_unit_comp_pushforwardBaseChange_app`: on a pullback
@@ -222,6 +229,21 @@ lemma pushforwardBaseChange_app_app_pullbackSections (w : CommSq g' f' f g) (M :
   exact (congrArg _ (Scheme.Hom.pullbackSections_apply g _ W s)).trans
     (h.trans (congrArg _ (Scheme.Hom.pullbackSections_apply g' M (f ⁻¹ᵁ W) s).symm))
 
+/-- **Pullbacks of sections of a direct image under an isomorphic base change.** For a
+commutative square `g' : X' ⟶ X`, `f' : X' ⟶ S'` over `f : X ⟶ S`, `g : S' ⟶ S` whose base change
+morphism `g^* f_* M ⟶ f'_* g'^* M` is an isomorphism, a global section `σ` of `M`, viewed as a
+section of `f_* M`, pulls back to zero along `g` exactly when it pulls back to zero along `g'`. -/
+theorem pullbackSections_pushforward_eq_zero_iff (w : CommSq g' f' f g) (M : X.Modules)
+    [IsIso ((pushforwardBaseChange w).app M)] (σ : Γ(M, ⊤)) :
+    g.pullbackSections ((pushforward f).obj M) ⊤ σ = 0 ↔ g'.pullbackSections M ⊤ σ = 0 := by
+  have hinj : Function.Injective
+      (((pushforwardBaseChange w).app M).app (g ⁻¹ᵁ ⊤)) :=
+    (ConcreteCategory.bijective_of_isIso _).1
+  rw [← hinj.eq_iff, pushforwardBaseChange_app_app_pullbackSections w M ⊤ σ, map_zero]
+  -- The remaining restriction is along an equality of opens, so it is injective; the two
+  -- pullbacks of `σ` along `g'`, over `f⁻¹ ⊤` and over `⊤`, are the same section.
+  exact map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso _).1
+
 /-- The base change morphism sends the pullback along `g` of a section `s` of `f_* M` over an open
 `W` of `S`, restricted to an open `W' ⊆ g⁻¹ W` of `S'`, to the pullback of `s` along `g'` restricted
 to `f'⁻¹ W'`. -/
@@ -238,6 +260,28 @@ lemma pushforwardBaseChange_app_app_pullbackSectionsLE (w : CommSq g' f' f g) (M
   refine (congrArg _ (pushforwardBaseChange_app_app_pullbackSections w M W s)).trans ?_
   refine Eq.trans ?_ (Scheme.Hom.pullbackSectionsLE_apply g' M _ _ _ s).symm
   exact (((pullback g').obj M).presheaf.map_comp_apply _ _ _).symm
+
+/-- **Direct images commute with restriction to an open subscheme.** For a cartesian square
+`g' ≫ f = f' ≫ g` in which `g` is an open immersion, the base change morphism
+`g^* f_* M ⟶ f'_* g'^* M` is an isomorphism for every sheaf of modules `M` on `X`. -/
+theorem isIso_pushforwardBaseChange_app_of_isOpenImmersion (H : IsPullback g' f' f g)
+    [IsOpenImmersion g] (M : X.Modules) :
+    IsIso ((pushforwardBaseChange H.toCommSq).app M) := by
+  have : IsOpenImmersion g' := MorphismProperty.of_isPullback H.flip ‹_›
+  -- Every open of `S'` is the preimage of its image, an open contained in the image of `g`.
+  refine Hom.isIso_of_isBasis (B := fun V : S'.Opens ↦ g ⁻¹ᵁ (g ''ᵁ V)) _ ?_ fun V ↦ ?_
+  · exact TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {V x} hx ↦
+      ⟨V, ⟨V, g.preimage_image_eq V⟩, hx, le_rfl⟩
+  have hV : g ''ᵁ V ≤ g.opensRange := g.image_le_opensRange V
+  have hV' : f ⁻¹ᵁ g ''ᵁ V ≤ g'.opensRange :=
+    (f.preimage_mono hV).trans (preimage_opensRange_of_isPullback H.flip).le
+  refine (ConcreteCategory.isIso_iff_bijective _).mpr ?_
+  refine (Function.Bijective.of_comp_iff _
+    (g.bijective_pullbackSections_of_le_opensRange ((pushforward f).obj M) _ hV)).mp ?_
+  rw [Function.comp_def,
+    funext (pushforwardBaseChange_app_app_pullbackSections H.toCommSq M (g ''ᵁ V))]
+  exact (ConcreteCategory.bijective_of_isIso _).comp
+    (g'.bijective_pullbackSections_of_le_opensRange M _ hV')
 
 /-- Transposing base change for the structure sheaf, followed by the canonical
 identification of its pullback, gives pushforward of pullback of regular functions. -/

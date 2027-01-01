@@ -26,12 +26,17 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 * `PerfectRing.of_dvd`: bijectivity of the `n`-th power map passes to the divisors of `n`.
 * `MulEquiv.perfectRing`: a multiplicative equivalence preserves bijectivity of the
   `p`-th power map.
+* `PerfectRing.of_forall_eq_iff`: an intersection of perfect monoids is perfect.
 * `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
   submonoid of a perfect monoid.
+* `PerfectRing.mem_of_pow_mem`: a perfect submonoid of a perfect monoid is closed under
+  `p ^ k`-th roots.
 * `AlgHom.perfectRing_range`: the range of an algebra homomorphism between perfect rings is
   perfect.
 * `Subalgebra.perfectRing_saturation`: the saturation of a perfect subalgebra of a perfect ring
   by any submonoid contained in it is perfect.
+* `TauCeti.zpow_powMulEquiv_neg_add_one_pow`: in a perfect monoid, the `p`-th power of the
+  `(i + 1)`-st iterated `p`-th root is the `i`-th one, for `i : ℤ`.
 * `TauCeti.iterateFrobeniusEquiv_symm_pow`: the `p ^ n`-th power of the `p ^ n`-th root of `x`
   is `x`.
 * `TauCeti.iterateFrobeniusEquiv_symm_add_pow`: the `p ^ n`-th power of the `p ^ (m + n)`-th root
@@ -44,6 +49,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   `((frobeniusEquiv R p).symm^[n]) x`.
 * `RingHom.map_iterateFrobeniusEquiv_symm`: ring homomorphisms between perfect rings commute with
   inverse iterated Frobenius.
+* `TauCeti.iterateFrobenius_comp_surjective`: every ring homomorphism to a perfect ring factors
+  through each power of its Frobenius.
 * `Subring.coe_iterateFrobeniusEquiv_symm`: coercion from a perfect subring commutes with
   inverse iterated Frobenius.
 * `TauCeti.iterateFrobeniusEquiv_symm_dvd_of_le`: deeper roots of `x` divide shallower ones.
@@ -112,12 +119,43 @@ theorem MulEquiv.perfectRing {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N)
   rw [hcomm]
   exact e.bijective.comp PerfectRing.bijective_frobenius
 
+/-- **Intersections of perfect monoids are perfect.** Let `α : N → K` and `β : N → L` be the
+pullback of `φ : K → M` and `ψ : L → M`, with `α` injective. If `K` and `L` are perfect and the
+`p`-th power map is injective on `M`, then `N` is perfect. -/
+theorem PerfectRing.of_forall_eq_iff {N K L M : Type*} [Monoid N] [Monoid K] [Monoid L] [Monoid M]
+    {p : ℕ} [PerfectRing K p] [PerfectRing L p] {α : N →* K} {β : N →* L} {φ : K →* M}
+    {ψ : L →* M} (hα : Function.Injective α) (hM : Function.Injective fun x : M ↦ x ^ p)
+    (h : ∀ a b, φ a = ψ b ↔ ∃ c, α c = a ∧ β c = b) : PerfectRing N p := by
+  have hK := PerfectRing.bijective_frobenius (R := K) (p := p)
+  have hL := PerfectRing.bijective_frobenius (R := L) (p := p)
+  refine ⟨fun a b hab ↦ hα (hK.1 (by simpa using congrArg α hab)), fun a ↦ ?_⟩
+  obtain ⟨b, hb⟩ := hK.2 (α a)
+  obtain ⟨c, hc⟩ := hL.2 (β a)
+  obtain ⟨d, rfl, rfl⟩ := (h b c).1 <| hM <| by
+    simpa [← map_pow, hb, hc] using (h _ _).2 ⟨a, rfl, rfl⟩
+  exact ⟨d, hα (by simpa using hb)⟩
+
 /-- The `p`-th power map is injective on any submonoid of a perfect monoid. -/
 theorem PerfectRing.injective_pow_of_submonoidClass {A T : Type*} [Monoid A]
     [SetLike T A] [SubmonoidClass T A] {p : ℕ} [PerfectRing A p] (t : T) :
     Function.Injective fun x : t ↦ x ^ p := fun _ _ h ↦
   Subtype.ext <| (PerfectRing.bijective_frobenius (R := A) (p := p)).injective <| by
     simpa only [SubmonoidClass.coe_pow] using congrArg Subtype.val h
+
+/-- A perfect submonoid `S` of a perfect monoid is closed under `p ^ k`-th roots: if `x ^ p ^ k`
+lies in `S`, so does `x`. -/
+theorem PerfectRing.mem_of_pow_mem {A T : Type*} [Monoid A] [SetLike T A] [SubmonoidClass T A]
+    {p : ℕ} [PerfectRing A p] (S : T) [PerfectRing S p] (k : ℕ) {x : A} (hx : x ^ p ^ k ∈ S) :
+    x ∈ S := by
+  induction k with
+  | zero => simpa using hx
+  | succ k ih =>
+    rw [pow_succ, pow_mul] at hx
+    obtain ⟨z, hz⟩ := (PerfectRing.bijective_frobenius (R := S) (p := p)).surjective ⟨_, hx⟩
+    have hz' : (z : A) ^ p = (x ^ p ^ k) ^ p := by
+      simpa only [SubmonoidClass.coe_pow] using congrArg Subtype.val hz
+    have hzx := (PerfectRing.bijective_frobenius (R := A) (p := p)).injective hz'
+    exact ih (hzx ▸ z.property)
 
 /-- The range of an algebra homomorphism between perfect rings is perfect. -/
 instance AlgHom.perfectRing_range {S R A : Type*} [CommSemiring S] [CommSemiring R]
@@ -154,6 +192,12 @@ instance Subalgebra.perfectRing_saturation {S A : Type*} [CommSemiring S] [CommS
       exact ⟨⟨y, m, hm, hty ▸ ht⟩, Subtype.ext (SubmonoidClass.coe_pow _ p)⟩
 
 namespace TauCeti
+
+/-- In a perfect monoid, the `p`-th power of the `(i + 1)`-st iterated `p`-th root is the `i`-th
+one, for `i : ℤ`. -/
+theorem zpow_powMulEquiv_neg_add_one_pow {M : Type*} [CommMonoid M] {p : ℕ} [PerfectRing M p]
+    (a : M) (i : ℤ) : ((powMulEquiv M p ^ (-(i + 1))) a) ^ p = (powMulEquiv M p ^ (-i)) a := by
+  rw [← powMulEquiv_apply, ← MulAut.mul_apply, ← zpow_one_add, neg_add_rev, add_neg_cancel_left]
 
 variable {R : Type*} [CommSemiring R] {p : ℕ} [ExpChar R p] [PerfectRing R p]
 
@@ -197,6 +241,14 @@ theorem _root_.RingHom.map_iterateFrobeniusEquiv_symm {S : Type*} [CommSemiring 
     f ((iterateFrobeniusEquiv R p n).symm x) = (iterateFrobeniusEquiv S p n).symm (f x) := by
   rw [iterateFrobeniusEquiv_symm_apply_eq_iterate, iterateFrobeniusEquiv_symm_apply_eq_iterate,
     RingHom.map_iterate_frobeniusEquiv_symm]
+
+/-- Every ring homomorphism from `A` to a perfect ring `K` factors through the `n`-th power of the
+Frobenius of `K`. -/
+theorem iterateFrobenius_comp_surjective (A K : Type*) [NonAssocSemiring A] [CommSemiring K]
+    (p : ℕ) [ExpChar K p] [PerfectRing K p] (n : ℕ) :
+    Function.Surjective fun ψ : A →+* K ↦ (iterateFrobenius K p n).comp ψ := fun ψ ↦
+  ⟨((iterateFrobeniusEquiv K p n).symm : K →+* K).comp ψ,
+    RingHom.ext fun x ↦ (iterateFrobeniusEquiv K p n).apply_symm_apply (ψ x)⟩
 
 /-- Coercion from a perfect subring commutes with taking `p ^ n`-th roots. -/
 @[simp, norm_cast]

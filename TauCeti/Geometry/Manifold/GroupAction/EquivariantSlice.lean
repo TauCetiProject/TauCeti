@@ -13,8 +13,8 @@ import TauCeti.Geometry.Manifold.GroupAction.CompactLinearization
 import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Logic.Equiv.PartialEquiv
 import TauCeti.RepresentationTheory.Compact.Semisimple
-import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
@@ -52,6 +52,9 @@ proved here.
 
 * `TauCeti.isSemisimpleRepresentation_tangentRepresentation_of_isCompact_stabilizer`: the tangent
   representation of a compact stabilizer is semisimple.
+* `TauCeti.exists_isCompl_contRepresentation_of_isCompact_stabilizer`: a subspace of `T_x M`
+  invariant under the compact stabilizer of `x` has a complement on which the tangent
+  representation restricts to a continuous representation.
 * `TauCeti.exists_isCompl_orbitTangent_of_isCompact_stabilizer`: the orbit tangent space at a
   point with compact stabilizer has a complement invariant under the stabilizer.
 * `TauCeti.exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer`: the same
@@ -60,6 +63,8 @@ proved here.
   complement as a linear slice, with a smooth action of the stabilizer when it is a Lie group.
 * `TauCeti.exists_equivariant_contMDiff_chart_of_isCompact_stabilizer`: a smooth chart at such
   a point in which the stabilizer acts by its tangent representation.
+* `TauCeti.exists_smul_slice_of_isCompact_stabilizer`: an equivariant slice along any subspace of
+  `T_x M` on which the stabilizer acts by its tangent representation.
 * `TauCeti.exists_equivariant_slice_of_isCompact_stabilizer`: the equivariant linear slice and
   the differential of its slice map.
 * `ProperSMul.exists_equivariant_slice`: the same at every point of a proper smooth action.
@@ -111,32 +116,30 @@ theorem isSemisimpleRepresentation_tangentRepresentation_of_isCompact_stabilizer
   exact ρ.isSemisimpleRepresentation_of_continuous (continuous_tangentRepresentation I hd)
 
 variable (I) in
-/-- **Invariant complements of orbit tangent spaces.** If the stabilizer `G_x` of `x` is compact,
-the orbit tangent space `𝔤 · x` has a complement `V` in `T_x M` that is invariant under the
-tangent representation `h ↦ dh_x` of `G_x`. -/
-theorem exists_isCompl_orbitTangent_of_isCompact_stabilizer [CompleteSpace E]
-    [FiniteDimensional ℝ E'] {x : M} (hx : IsCompact (stabilizer G x : Set G)) :
-    ∃ V : Submodule ℝ E',
-      IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) V ∧
-        ∀ g ∈ stabilizer G x, ∀ v ∈ V, mfderiv I' I' (fun y : M ↦ g • y) x v ∈ V := by
+include I in
+/-- **Invariant complements in tangent spaces.** If the stabilizer `G_x` of `x` is compact, every
+subspace `W` of `T_x M` preserved by the tangent representation `h ↦ dh_x` of `G_x` has a complement
+`V` invariant under it, and the restriction of the tangent representation to `V` is a continuous
+representation of `G_x`. -/
+theorem exists_isCompl_contRepresentation_of_isCompact_stabilizer [FiniteDimensional ℝ E']
+    {x : M} (hGx : IsCompact (stabilizer G x : Set G)) {W : Submodule ℝ E'}
+    (hW : ∀ g ∈ stabilizer G x, ∀ v ∈ W, mfderiv I' I' (fun y : M ↦ g • y) x v ∈ W) :
+    ∃ (V : Submodule ℝ E') (ρ : ContRepresentation ℝ (stabilizer G x) V), Continuous ρ ∧
+      IsCompl W V ∧
+      ∀ g v, (ρ g v : E') = mfderiv I' I' (fun y : M ↦ (g : G) • y) x (v : E') := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.mp hx
+  have : CompactSpace (stabilizer G x) := isCompact_iff_compactSpace.mp hGx
   have hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
-    fun g _ ↦ ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g) x).mdifferentiableAt
-      (by simp)
+    fun g _ ↦ ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g x
   -- The tangent representation, on the model space `E'` of `T_x M`.
-  let ρ : ContRepresentation ℝ (stabilizer G x) E' := tangentRepresentation hd
-  -- The tangent representation of the compact group `G_x` is completely reducible.
-  have hss : ρ.toRepresentation.IsSemisimpleRepresentation :=
-    isSemisimpleRepresentation_tangentRepresentation_of_isCompact_stabilizer I hx hd
-  -- The orbit tangent space is a subrepresentation.
-  let W : Subrepresentation ρ.toRepresentation :=
-    { toSubmodule := (InfinitesimalAction.fundamental I G I' M).orbitTangent x
-      apply_mem_toSubmodule g _ hv := tangentRepresentation_mem_orbitTangent_fundamental hd g hv }
-  obtain ⟨V, hV⟩ := exists_isCompl W
-  refine ⟨V.toSubmodule, Subrepresentation.isCompl_toSubmodule.mpr hV, fun g hg v hv ↦ ?_⟩
-  rw [← tangentRepresentation_apply hd ⟨g, hg⟩]
-  exact V.apply_mem_toSubmodule ⟨g, hg⟩ hv
+  let π : ContRepresentation ℝ (stabilizer G x) E' := tangentRepresentation hd
+  -- `TangentSpace I' x` is the model space `E'`, so `π g` is `dg_x` by definition.
+  have hπ (g : stabilizer G x) (v : E') : π g v = mfderiv I' I' (fun y : M ↦ (g : G) • y) x v :=
+    congr($(tangentRepresentation_apply hd g) v)
+  obtain ⟨V, ρ, hρ, hV, hρπ⟩ := π.exists_isCompl_contRepresentation_of_continuous
+    (continuous_tangentRepresentation I hd) (W := W)
+    fun g v hv ↦ (hπ g v).symm ▸ hW g g.property v hv
+  exact ⟨V, ρ, hρ, hV, fun g v ↦ (hρπ g v).trans (hπ g v)⟩
 
 variable (I) in
 /-- **Invariant complements of orbit tangent spaces, as representations.** If the stabilizer `G_x`
@@ -148,21 +151,22 @@ theorem exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer [
     ∃ (V : Submodule ℝ E') (ρV : ContRepresentation ℝ (stabilizer G x) V), Continuous ρV ∧
       IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) V ∧
       ∀ (k : stabilizer G x) (v : V),
-        (ρV k v : E') = mfderiv I' I' (fun y : M ↦ (k : G) • y) x (v : E') := by
-  obtain ⟨V, hVc, hVinv⟩ := exists_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I') I hx
-  have hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
-    fun g _ ↦ ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g) x).mdifferentiableAt
-      (by simp)
-  -- The tangent representation, on the model space `E'` of `T_x M`.
-  let ρ : ContRepresentation ℝ (stabilizer G x) E' := tangentRepresentation hd
-  have hρk (k : stabilizer G x) : ρ k = mfderiv I' I' (fun y : M ↦ (k : G) • y) x :=
-    tangentRepresentation_apply hd k
-  refine ⟨V, ρ.subrepresentation V fun k v hv ↦ by rw [hρk]; exact hVinv k k.property v hv,
-    ContRepresentation.continuous_subrepresentation (continuous_tangentRepresentation I hd), hVc,
-    fun k v ↦ ?_⟩
-  rw [ContRepresentation.coe_subrepresentation_apply, hρk]
-  -- `TangentSpace I' x` is the model space `E'`, so the two sides agree by definition.
-  rfl
+        (ρV k v : E') = mfderiv I' I' (fun y : M ↦ (k : G) • y) x (v : E') :=
+  exists_isCompl_contRepresentation_of_isCompact_stabilizer (E' := E') I hx
+    fun _ hg _ hv ↦ mfderiv_smul_mem_orbitTangent_fundamental hg hv
+
+variable (I) in
+/-- **Invariant complements of orbit tangent spaces.** If the stabilizer `G_x` of `x` is compact,
+the orbit tangent space `𝔤 · x` has a complement `V` in `T_x M` that is invariant under the
+tangent representation `h ↦ dh_x` of `G_x`. -/
+theorem exists_isCompl_orbitTangent_of_isCompact_stabilizer [CompleteSpace E]
+    [FiniteDimensional ℝ E'] {x : M} (hx : IsCompact (stabilizer G x : Set G)) :
+    ∃ V : Submodule ℝ E',
+      IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) V ∧
+        ∀ g ∈ stabilizer G x, ∀ v ∈ V, mfderiv I' I' (fun y : M ↦ g • y) x v ∈ V := by
+  obtain ⟨V, ρV, -, hV, hρV⟩ :=
+    exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer (I' := I') I hx
+  exact ⟨V, hV, fun g hg v hv ↦ hρV ⟨g, hg⟩ ⟨v, hv⟩ ▸ (ρV ⟨g, hg⟩ ⟨v, hv⟩).property⟩
 
 variable (I) in
 /-- **Smooth linear slices at points with compact stabilizer.** Let the stabilizer `K = G_x` of
@@ -228,6 +232,36 @@ theorem exists_equivariant_contMDiff_chart_of_isCompact_stabilizer [FiniteDimens
   exact ⟨h₁, h₂.trans (by rw [hσ]; rfl)⟩
 
 variable (I) in
+include I in
+/-- **Equivariant slices along an invariant subspace.** Let the stabilizer `G_x` of `x` be compact,
+and let `ρ` be a representation of `G_x` on a subspace `V` of `T_x M` by the differentials `dg_x`.
+Restricting to `V` the inverse of an equivariant chart at `x`
+(`TauCeti.exists_equivariant_contMDiff_chart_of_isCompact_stabilizer`) gives a slice `σ : V → M`
+with `σ 0 = x` and differential the inclusion of `V` at `0`, which is smooth on an open
+neighbourhood `t` of `0` in `V`. The set `t` is `G_x`-invariant, and `σ (ρ g v) = g • σ v` for
+`g ∈ G_x` and `v ∈ t`. -/
+theorem exists_smul_slice_of_isCompact_stabilizer [FiniteDimensional ℝ E] [CompleteSpace E']
+    [I'.Boundaryless] {x : M} (hGx : IsCompact (stabilizer G x : Set G)) {V : Submodule ℝ E'}
+    {ρ : ContRepresentation ℝ (stabilizer G x) V}
+    (hρ : ∀ g v, (ρ g v : E') = mfderiv I' I' (fun y : M ↦ (g : G) • y) x (v : E')) :
+    ∃ (σ : V → M) (t : Set V), IsOpen t ∧ 0 ∈ t ∧ σ 0 = x ∧
+      (∀ v : V, mfderiv 𝓘(ℝ, V) I' σ 0 v = (v : E')) ∧ ContMDiffOn 𝓘(ℝ, V) I' ∞ σ t ∧
+      ∀ g, ∀ v ∈ t, ρ g v ∈ t ∧ σ (ρ g v) = (g : G) • σ v := by
+  obtain ⟨e, hxe, hex, -, hes, hderiv, hequiv⟩ :=
+    exists_equivariant_contMDiff_chart_of_isCompact_stabilizer (I' := I') I hGx
+  have h0 : (0 : E') ∈ e.target := hex ▸ e.map_source hxe
+  refine ⟨fun v ↦ e.symm (v : E'), (↑) ⁻¹' e.target, e.open_target.preimage continuous_subtypeVal,
+    mem_preimage.2 (by rwa [Submodule.coe_zero]), ?_,
+    e.mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id hxe hex
+      ((hes.contMDiffAt (e.open_target.mem_nhds h0)).mdifferentiableAt (by simp)) hderiv V,
+    hes.comp V.subtypeL.contMDiff.contMDiffOn fun _ hv ↦ hv, fun g v hv ↦ ?_⟩
+  · dsimp only
+    rw [Submodule.coe_zero, ← hex, e.left_inv hxe]
+  · -- The chart intertwines `g` with `dg_x`, so its inverse does too.
+    simp only [mem_preimage, hρ]
+    exact e.toPartialEquiv.symm_map_of_intertwines (hequiv g g.property) hv
+
+variable (I) in
 /-- **Equivariant linear slices at points with compact stabilizer.** Let the stabilizer `G_x` of
 `x` be compact. There are a complement `V` of the orbit tangent space `𝔤 · x` in `T_x M` and a
 smooth chart `e` at `x`, with smooth inverse, `e x = 0` and derivative the identity at `x`, such
@@ -272,25 +306,17 @@ theorem exists_equivariant_slice_of_isCompact_stabilizer [FiniteDimensional ℝ 
   -- at `x`.
   have hsd : MDifferentiableAt 𝓘(ℝ, E') I' e.symm 0 :=
     (hes.contMDiffAt (e.open_target.mem_nhds h0)).mdifferentiableAt (by simp)
-  have hL := e.mfderiv_symm_apply_of_hasMFDerivAt_id hxe hex hsd hderiv
   -- The slice `σ v = e.symm v` on `V` has derivative the inclusion of `V` at `0`.
   set σ : V → M := fun v ↦ e.symm (v : E') with hσ
   have hσd : MDifferentiableAt 𝓘(ℝ, V) I' σ 0 :=
     hsd.comp (0 : V) V.subtypeL.mdifferentiableAt
-  have hσL (v : V) : mfderiv 𝓘(ℝ, V) I' σ 0 v = (v : E') := by
-    have h := mfderiv_comp_apply (I := 𝓘(ℝ, V)) (I' := 𝓘(ℝ, E')) (I'' := I') (f := V.subtypeL)
-      (g := e.symm) (0 : V) hsd V.subtypeL.mdifferentiableAt v
-    rw [V.subtypeL.mfderiv_eq] at h
-    exact h.trans (hL v)
+  have hσL := e.mfderiv_symm_comp_subtype_apply_of_hasMFDerivAt_id hxe hex hsd hderiv V
   have hσ0 : σ 0 = x := by simp [hσ, hsymm0]
-  refine ⟨V, e, hV, hxe, hex, he, hes, hderiv, hequiv, hVinv, fun g hg v hv ↦ ?_, hσL,
+  -- The chart intertwines each `g ∈ G_x` with `dg_x`, so `e.symm` does too.
+  exact ⟨V, e, hV, hxe, hex, he, hes, hderiv, hequiv, hVinv,
+    fun g hg v hv ↦ e.toPartialEquiv.symm_map_of_intertwines (hequiv g hg) hv, hσL,
     surjective_mfderiv_smul_slice hV.sup_eq_top hσd hσ0 hσL,
     mfderiv_smul_slice_eq_zero_iff hV.disjoint hσd hσ0 hσL⟩
-  -- The chart intertwines `g` with `dg_x`, so `e.symm` does too.
-  obtain ⟨h₁, h₂⟩ := hequiv g hg (e.symm v) (e.map_target hv)
-  rw [e.right_inv hv] at h₂
-  rw [← h₂]
-  exact ⟨e.map_source h₁, e.left_inv h₁⟩
 
 variable (I) in
 /-- **Equivariant linear slices of proper actions.** At every point `x` of a proper smooth action,
@@ -339,7 +365,6 @@ theorem exists_equivariant_contMDiff_mfderiv_eq [CompleteSpace E'] [I'.Boundaryl
     ∃ ι : EZ → M, ContMDiff 𝓘(ℝ, EZ) I' ∞ ι ∧ ι 0 = p ∧ mfderiv 𝓘(ℝ, EZ) I' ι 0 = L ∧
       ∀ (k : K) (z : EZ), ι (k • z) = k • ι z := by
   have : IsTopologicalGroup K := topologicalGroup_of_lieGroup IK ∞
-  have : T2Space K := ModelWithCorners.t2Space_of_lieGroup (I := IK) ∞
   -- A Bochner chart `e` at `p`, in which `K` acts by `k ↦ dk_p`.
   obtain ⟨σ, e, -, hpe, hep, -, hes, hequiv, hσ, hderiv⟩ :=
     exists_equivariant_contMDiff_chart_of_compactSpace (I := I') (n := ⊤) IK le_top hp

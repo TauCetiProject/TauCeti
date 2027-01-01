@@ -50,9 +50,9 @@ invertible affine map `x ↦ c + A x` pushes it to its multiple by `|det A|⁻¹
 
 A function bounded by `K s ^ μ` on the closed ball of radius `s r` about the origin and vanishing
 off it has `∫ ‖f‖ ≤ K rⁿ |B(0, 1)| s ^ (μ + n)`, since that ball has measure `(s r)ⁿ |B(0, 1)|`.
-A bounded set closed under passing to vectors of smaller norm lies between the open and closed
-balls about `0` whose radius is the supremum of its norms, so it is almost everywhere that open
-ball.
+A set closed under passing to vectors of smaller norm is almost everywhere the largest open ball
+about `0` inside it, whose radius may be infinite; if the set is bounded, it is almost everywhere a
+ball of real radius.
 
 For a continuous linear equivalence `L` and a scale `t`, the rescaled coordinate
 `t⁻¹ • L (y - x)` turns integrals of functions of it into integrals over the target scaled by
@@ -111,6 +111,8 @@ gives a set of measure one.
   radius, including trivial spaces.
 * `MeasureTheory.Measure.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt`:
   closed and open annuli agree up to a Haar-null set.
+* `MeasureTheory.Measure.addHaar_setOf_le_norm_sub_le_ae_eq_interior`:
+  a closed annulus and its interior agree up to a Haar-null set, including in a trivial space.
 * `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball`,
   `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball_of_ne_zero`: the part of a
   set in a closed ball has the measure of its part in the open ball.
@@ -201,6 +203,8 @@ gives a set of measure one.
   closed under passing to vectors of smaller norm.
 * `TauCeti.bddAbove_norm_image_of_measure_ne_top`: a set of finite measure closed under passing to
   vectors of smaller norm is bounded.
+* `TauCeti.ae_eq_eball_sSup`: a set closed under passing to vectors of smaller norm is almost
+  everywhere the largest open ball about `0` inside it.
 * `TauCeti.exists_ae_eq_ball_zero`: a bounded set closed under passing to vectors of smaller norm
   is almost everywhere an open ball about `0`.
 * `TauCeti.integral_comp_rescale_eq`: integrals of functions of the rescaled coordinate are the
@@ -703,6 +707,22 @@ theorem addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt
     simp [dist_eq_norm, and_comm]
   rw [hclosed, hopen]
   exact (mu.addHaar_closedBall_ae_eq_ball c b).diff (mu.addHaar_closedBall_ae_eq_ball c a).symm
+
+/-- A closed annulus and its interior agree up to an additive Haar null set. -/
+theorem addHaar_setOf_le_norm_sub_le_ae_eq_interior
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure] (c : E) (a b : ℝ) :
+    {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} =ᵐ[mu]
+      interior {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · exact Filter.EventuallyEqSet.of_eq (isOpen_discrete _).interior_eq.symm
+  · let U := {z : E | a < ‖z - c‖ ∧ ‖z - c‖ < b}
+    have hn : Continuous fun z : E ↦ ‖z - c‖ := (continuous_id.sub continuous_const).norm
+    have hopen : IsOpen U := (isOpen_lt continuous_const hn).inter (isOpen_lt hn continuous_const)
+    have hsub : U ⊆ interior {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} :=
+      interior_maximal (fun _ hz ↦ ⟨hz.1.le, hz.2.le⟩) hopen
+    filter_upwards [mu.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt c a b] with z hz
+    exact ⟨fun h ↦ hsub (hz.mp h), fun h ↦ interior_subset h⟩
 
 /-- In a nontrivial finite-dimensional space, restricting an additive Haar measure to a closed
 ball or to the open ball of the same radius gives the same measure. -/
@@ -1301,31 +1321,56 @@ theorem bddAbove_norm_image_of_measure_ne_top {E : Type*} [NormedAddCommGroup E]
     exact hA y hy z hlt.le
   exact hμA (by rw [huniv, measure_univ_of_isAddLeftInvariant])
 
+open scoped ENNReal in
+/-- For an additive Haar measure, a set that is closed under passing to vectors of smaller norm is
+almost everywhere equal to the largest open ball about `0` that it contains. The radius of that ball
+lies in `[0, ∞]`. -/
+theorem ae_eq_eball_sSup {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+    [μ.IsAddHaarMeasure] {A : Set E} (hA : ∀ y ∈ A, ∀ z, ‖z‖ ≤ ‖y‖ → z ∈ A) :
+    A =ᵐ[μ] eball (0 : E) (sSup {s : ℝ≥0∞ | eball (0 : E) s ⊆ A}) := by
+  set r : ℝ≥0∞ := sSup {s : ℝ≥0∞ | eball (0 : E) s ⊆ A}
+  have hsub : eball 0 r ⊆ A := fun y hy => by
+    obtain ⟨s, hs, hys⟩ := lt_sSup_iff.1 (mem_eball.1 hy)
+    exact hs (mem_eball.2 hys)
+  have hle (y : E) (hy : y ∈ A) : edist y 0 ≤ r := le_sSup fun z hz => hA y hy z (by
+    simpa only [mem_eball, edist_zero_right, eNorm_le_iff_norm_le] using (mem_eball.1 hz).le)
+  -- The difference lies in the sphere of radius `r`, which is null unless `E` is trivial.
+  refine ae_eq_set.2 ⟨?_, by rw [Set.sdiff_eq_empty.2 hsub, measure_empty]⟩
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hempty : A \ eball 0 r = ∅ := by
+      refine Set.sdiff_eq_empty.2 fun y hy => ?_
+      have htop : r = ∞ := top_le_iff.1 (le_sSup fun z _ => Subsingleton.elim y z ▸ hy)
+      rw [htop, eball_top]
+      exact Set.mem_univ y
+    rw [hempty, measure_empty]
+  · refine measure_mono_null (fun y hy => ?_) (Measure.addHaar_sphere μ 0 r.toReal)
+    have hyr : edist y 0 = r := (hle y hy.1).antisymm (not_lt.1 hy.2)
+    rw [mem_sphere, dist_edist, hyr]
+
 /-- For an additive Haar measure, a set that is closed under passing to vectors of smaller norm
 and has bounded norms is almost everywhere equal to an open ball about `0`. -/
 theorem exists_ae_eq_ball_zero {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] {A : Set E} (hA : ∀ y ∈ A, ∀ z, ‖z‖ ≤ ‖y‖ → z ∈ A)
     (hAb : BddAbove (norm '' A)) : ∃ r : ℝ, A =ᵐ[μ] ball (0 : E) r := by
-  rcases A.eq_empty_or_nonempty with rfl | hne
-  · exact ⟨0, by simp⟩
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- On the zero space every nonempty set is the whole space, which is `B(0, 1)`.
-    have hball : ball (0 : E) 1 = Set.univ :=
-      Set.eq_univ_of_forall fun y => by simp [Subsingleton.elim y 0]
-    exact ⟨1, by rw [hne.eq_univ, hball]⟩
-  -- Otherwise `A` lies between the open and closed balls of radius `sSup ‖A‖`, and spheres are
-  -- null.
-  set R := sSup (norm '' A)
-  have hball : ball (0 : E) R ⊆ A := fun z hz => by
-    obtain ⟨_, ⟨y, hy, rfl⟩, hzy⟩ :=
-      exists_lt_of_lt_csSup (hne.image _) (mem_ball_zero_iff.1 hz)
-    exact hA y hy z hzy.le
-  have hclosed : A ⊆ closedBall (0 : E) R := fun y hy =>
-    mem_closedBall_zero_iff.2 (le_csSup hAb (Set.mem_image_of_mem _ hy))
-  refine ⟨R, (ae_eq_of_subset_of_measure_ge hball ?_ measurableSet_ball.nullMeasurableSet
-    ((measure_mono hclosed).trans_lt measure_closedBall_lt_top).ne).symm⟩
-  exact (measure_mono hclosed).trans (Measure.addHaar_closedBall_eq_addHaar_ball μ 0 R).le
+  obtain ⟨C, hC⟩ := hAb
+  have hAC : A ⊆ ball 0 (C + 1) := fun y hy =>
+    mem_ball_zero_iff.2 ((hC (Set.mem_image_of_mem _ hy)).trans_lt (lt_add_one C))
+  -- Intersecting the largest open ball about `0` inside `A` with `B(0, C + 1)` makes its radius
+  -- finite.
+  set R := sSup {s | eball (0 : E) s ⊆ A}
+  have hfin : min R (ENNReal.ofReal (C + 1)) ≠ ⊤ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (min_le_right _ _)
+  have hball : eball (0 : E) R ∩ ball 0 (C + 1) =
+      ball 0 (min R (ENNReal.ofReal (C + 1))).toReal := by
+    rw [← eball_ofReal, ← eball_ofReal, ENNReal.ofReal_toReal hfin]
+    ext y
+    simp only [Set.mem_inter_iff, mem_eball, lt_min_iff]
+  have h : A ∩ ball 0 (C + 1) =ᵐ[μ] eball (0 : E) R ∩ ball 0 (C + 1) :=
+    ae_eq_set_inter (ae_eq_eball_sSup hA) .rfl
+  rw [Set.inter_eq_left.2 hAC, hball] at h
+  exact ⟨_, h⟩
 
 section Rescale
 

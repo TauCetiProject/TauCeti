@@ -60,7 +60,15 @@ theorem sum_sum_mul_max_eq_rieszSum [MulOneClass H] (π : G →* H) (B : Finset 
           (B.card : ℝ) * ((if π (g n) = c then w n else 0) *
             (max (a / n - a / x) 0 - max (a / n - a / X) 0)) := by
     simp_rw [apply_ite (fun u : ℝ ↦ max (a / n - u) 0)]
-    rw [← mul_sum, π.sum_ite_mul_mem_over_ker B hB, nsmul_eq_mul, nsmul_eq_mul]
+    have hcard : (B.filter fun b ↦ π b = π (g n)).card = if π (g n) = c then B.card else 0 := by
+      split_ifs with h
+      · rw [filter_true_of_mem fun b hb ↦ (hB b hb).trans h.symm]
+      · rw [filter_false_of_mem fun b hb heq ↦ h (heq.symm.trans (hB b hb)), card_empty]
+    have hAcard : Fintype.card π.ker = A.card := by
+      rw [Fintype.card_subtype]
+      exact congrArg Finset.card (filter_congr fun t _ ↦ π.mem_ker)
+    rw [← mul_sum, sum_subtype A (p := (· ∈ π.ker)) (fun t ↦ by simp [A, π.mem_ker]),
+      π.sum_ite_mul_mem_over_ker B, hAcard, hcard, nsmul_eq_mul, nsmul_eq_mul]
     split_ifs <;> ring
   rw [sum_congr rfl (fun n _ ↦ hs n)]
   simp only [sum_add_distrib, ← mul_sum]

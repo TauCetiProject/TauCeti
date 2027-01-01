@@ -178,19 +178,11 @@ which is ind-étale over `R`. If the localization of `R` at the prime under the 
 @[stacks 06DI "for local rings ind-étale over a normal ring"]
 theorem isIntegrallyClosed_of_isLocalRing : IsIntegrallyClosed A := by
   have := isDomain_of_isLocalRing R A
-  refine (isIntegrallyClosed_iff (FractionRing A)).mpr fun {x} ⟨p, hp, hpx⟩ ↦ ?_
-  obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := A) x
-  -- Clearing denominators in `p (a / b) = 0` gives `(p.scaleRoots b)(a) = 0` in `A`.
-  have hab : (p.scaleRoots b).eval a = 0 := by
-    apply IsFractionRing.injective A (FractionRing A)
-    rw [← eval₂_hom, map_zero]
-    exact scaleRoots_eval₂_eq_zero_of_eval₂_div_eq_zero (IsFractionRing.injective A _) hpx hb
+  refine TauCeti.isIntegrallyClosed_iff_forall_dvd_of_eval_scaleRoots_eq_zero.mpr
+    fun {p} hp {a b} _ hab ↦ ?_
   -- The equation already holds at an étale stage `g : D → A`, where it is resolved.
   obtain ⟨D, _, _, _, g, q, u, v, hq, rfl, rfl, huv⟩ :=
     exists_etale_eval_scaleRoots_eq_zero (R := R) hp hab
-  obtain ⟨c, hc⟩ := map_dvd_map_of_eval_scaleRoots_eq_zero g hq huv
-  refine ⟨c, ?_⟩
-  rw [eq_div_iff (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb), ← map_mul, hc,
-    mul_comm]
+  exact map_dvd_map_of_eval_scaleRoots_eq_zero g hq huv
 
 end TauCeti.Algebra.IndEtale

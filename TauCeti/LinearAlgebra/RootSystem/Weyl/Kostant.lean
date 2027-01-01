@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Parabolic.RightCoset
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi.Basic
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.MinimalCosetRep
 

@@ -304,8 +304,8 @@ theorem singularChains_d_cubicalToSingularGen (n : ℕ) :
     ((singularChains k).obj (cubeModel.{u} (n + 1))).d (n + 1) n
         (cubicalToSingularGen k (n + 1)) =
       ∑ i : Fin (n + 1), ((-1 : k) ^ (i : ℕ)) •
-        (cubicalToSingularSubcube k (n + 1) (SingularCube.face i 0 (ContinuousMap.id _)) -
-          cubicalToSingularSubcube k (n + 1) (SingularCube.face i 1 (ContinuousMap.id _))) := by
+        (cubicalToSingularSubcube k (n + 1) (SingularCube.face i 1 (ContinuousMap.id _)) -
+          cubicalToSingularSubcube k (n + 1) (SingularCube.face i 0 (ContinuousMap.id _))) := by
   unfold cubicalToSingularGen cubicalToSingularSubcube
   refine (singularChains_d_cubicalToSingular n _).trans ?_
   rw [NormalizedCubicalChain.boundary_ofCube]

@@ -53,9 +53,17 @@ the lower bound `1 - ‖q‖ ≤ ‖1 - qⁿ‖` for `‖q‖ ≤ 1` and `n ≠ 
 and `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ` for `‖b‖ ≤ 1` and `‖c‖ ≤ 1`
 (`TauCeti.eNorm_mul_sub_mul_le`), which bounds the change of a product of two factors.
 
+Under a multiplicative norm, multiplication by an element of norm `1` maps each punctured ball
+about `0` to itself (`TauCeti.mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one`).
+
 Multiplying by elements of norm at most one on the left, on the right or on both sides does not
 increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 `TauCeti.norm_mul_le_of_norm_le_one_right`, `TauCeti.norm_mul_mul_le_of_norm_le_one`).
+
+In a seminormed commutative ring, `Finset.prod_mul_norm_le_norm_prod_mul` multiplies
+lower bounds for multiplication. If `0 ≤ b i` and `b i * ‖x‖ ≤ ‖f i * x‖`
+for all `x` and each `i ∈ s`, the product of the constants gives the corresponding bound for
+multiplication by the product of the factors.
 
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
@@ -70,6 +78,16 @@ pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), as for a `π`-adic
 public section
 
 namespace TauCeti
+
+/-- In a non-unital normed ring with multiplicative norm, multiplication by an element of norm `1`
+maps each punctured ball about `0` to itself. -/
+theorem mul_mem_ball_zero_sdiff_singleton_of_norm_eq_one {𝕜 : Type*} [NonUnitalNormedRing 𝕜]
+    [NormMulClass 𝕜]
+    {r : ℝ} {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (w : ↥(Metric.ball (0 : 𝕜) r \ {0})) :
+    ζ * w ∈ Metric.ball (0 : 𝕜) r \ {0} := by
+  have h : ‖ζ * w‖ = ‖(w : 𝕜)‖ := by rw [norm_mul, hζ, one_mul]
+  refine ⟨mem_ball_zero_iff.2 (h.trans_lt (mem_ball_zero_iff.1 w.property.1)), ?_⟩
+  exact norm_ne_zero_iff.1 (h.trans_ne (norm_ne_zero_iff.2 w.property.2))
 
 /-- If `‖u‖ ≤ ρ`, then `w₀ - w₁ * u` lies in the closed ball of radius `‖w₁‖ * ρ` about `w₀`. -/
 theorem sub_mul_mem_closedBall_of_norm_le {R : Type*} [NonUnitalSeminormedRing R]
@@ -126,19 +144,6 @@ theorem norm_mul_sub_le_right {R : Type*} [NonUnitalSeminormedRing R] (e a b c :
   rw [← sub_add_sub_cancel (a * e) (b * e) c, ← sub_mul]
   exact (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) le_rfl)
 
-/-- Replacing the factors `b` and `d` of `b * d` by `a` and `c` changes the product by at most the
-sum of the two changes, `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ`, when `‖b‖ ≤ 1` and `‖c‖ ≤ 1`.
-This is the normed counterpart of `TauCeti.abs_mul_sub_mul_le`. -/
-theorem eNorm_mul_sub_mul_le {R : Type*} [NonUnitalSeminormedRing R] {a b c d : R}
-    (hb : ‖b‖ ≤ 1) (hc : ‖c‖ ≤ 1) : ‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ := by
-  have h : ‖a * c - b * d‖ ≤ ‖a - b‖ + ‖c - d‖ := by
-    rw [← sub_add_sub_cancel (a * c) (b * c) (b * d), ← sub_mul, ← mul_sub]
-    exact norm_add_le_of_le ((norm_mul_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hc))
-      ((norm_mul_le _ _).trans (mul_le_of_le_one_left (norm_nonneg _) hb))
-  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _)
-    (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal h
-
 section NormLeOne
 
 variable {R : Type*} [NonUnitalSeminormedRing R] {p q : R}
@@ -157,7 +162,24 @@ theorem norm_mul_mul_le_of_norm_le_one (hp : ‖p‖ ≤ 1) (hq : ‖q‖ ≤ 1)
     ‖p * x * q‖ ≤ ‖x‖ :=
   (norm_mul_le_of_norm_le_one_right hq _).trans (norm_mul_le_of_norm_le_one_left hp x)
 
+/-- Changing both factors of a product costs at most the sum of the changes
+when the intermediate product has both factors in the closed unit ball. -/
+theorem norm_mul_sub_mul_le {a b c d : R} (hb : ‖b‖ ≤ 1) (hc : ‖c‖ ≤ 1) :
+    ‖a * c - b * d‖ ≤ ‖a - b‖ + ‖c - d‖ := by
+  rw [← sub_add_sub_cancel (a * c) (b * c) (b * d), ← sub_mul, ← mul_sub]
+  exact norm_add_le_of_le (norm_mul_le_of_norm_le_one_right hc _)
+    (norm_mul_le_of_norm_le_one_left hb _)
+
 end NormLeOne
+
+/-- Replacing the factors `b` and `d` of `b * d` by `a` and `c` changes the product by at most the
+sum of the two changes, `‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ`, when `‖b‖ ≤ 1` and `‖c‖ ≤ 1`.
+This is the normed counterpart of `TauCeti.abs_mul_sub_mul_le`. -/
+theorem eNorm_mul_sub_mul_le {R : Type*} [NonUnitalSeminormedRing R] {a b c d : R}
+    (hb : ‖b‖ ≤ 1) (hc : ‖c‖ ≤ 1) : ‖a * c - b * d‖ₑ ≤ ‖a - b‖ₑ + ‖c - d‖ₑ := by
+  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _)
+    (norm_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal (norm_mul_sub_mul_le hb hc)
 
 /-- For `‖q‖ < 1` also `‖qⁿ‖ < 1` for every `n ≠ 0`. -/
 theorem norm_pow_lt_one {R : Type*} [SeminormedRing R] {q : R} (hq : ‖q‖ < 1) {n : ℕ}
@@ -326,6 +348,21 @@ theorem _root_.Units.exists_lt_norm_zpow_lt {R : Type*} [NormedRing R] [Nontrivi
       have heq : w + 1 + (k : ℤ) = w + ((k + 1 : ℕ) : ℤ) := by push_cast; ring
       rwa [heq]
     · exact ⟨w, haw, ((hstep w).trans (mul_le_mul_of_nonneg_right hle hM.le)).trans_lt hab⟩
+
+/-- In a seminormed commutative ring, suppose `0 ≤ b i` and `b i * ‖x‖ ≤ ‖f i * x‖` for every
+`i ∈ s` and every `x`. Then multiplication by the product of the `f i` has lower bound
+`∏ i ∈ s, b i`. -/
+theorem _root_.Finset.prod_mul_norm_le_norm_prod_mul {ι A : Type*} [SeminormedCommRing A]
+    (s : Finset ι) (f : ι → A) (b : ι → ℝ) (hb : ∀ i ∈ s, 0 ≤ b i)
+    (h : ∀ i ∈ s, ∀ x, b i * ‖x‖ ≤ ‖f i * x‖) (x : A) :
+    (∏ i ∈ s, b i) * ‖x‖ ≤ ‖(∏ i ∈ s, f i) * x‖ := by
+  rw [← s.prod_attach b, ← s.prod_attach f]
+  refine Finset.prod_hom_rel (s := s.attach) (f := fun i : s ↦ b i.val)
+    (g := fun i : s ↦ f i.val)
+    (r := fun d a ↦ d * ‖x‖ ≤ ‖a * x‖) (by simp) ?_
+  intro i d a ih
+  rw [mul_assoc, mul_assoc]
+  exact (mul_le_mul_of_nonneg_left ih (hb i i.property)).trans (h i i.property _)
 
 /-- Without the normalisation `‖1‖ = 1`, a product with a finite product of powers still
 satisfies `‖b * ∏_{s ∈ S} (a s) ^ (e s)‖ ≤ ‖b‖ * ∏_{s ∈ S} ‖a s‖ ^ (e s)`, including empty `S`
