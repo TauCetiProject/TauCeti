@@ -41,8 +41,9 @@ the image under a monotone map of a finite set of such a preorder is bounded abo
 that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
 If two families agree with a third one at all but finitely many indices, then they agree with each
-other at all but finitely many indices (`Set.Finite.setOf_ne_trans`). The family with one entry `x`
-and identities elsewhere is the identity at all but finitely many indices
+other at all but finitely many indices (`Set.Finite.setOf_ne_trans`). Replacing finitely many
+entries of a family changes it at finitely many indices only (`Set.Finite.setOf_piecewise_ne`). The
+family with one entry `x` and identities elsewhere is the identity at all but finitely many indices
 (`Pi.finite_setOf_mulSingle_ne_one`).
 
 A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
@@ -157,16 +158,21 @@ theorem setOf_ne_trans {δ : α → Type*} {f u v : ∀ i, δ i} (h : {i | f i �
     (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
   (h.union h').subset fun _ hi ↦ not_and_or.1 fun hn ↦ hi (hn.1.trans hn.2)
 
+/-- Replacing the entries of a dependent function at finitely many indices preserves agreement with
+another function outside a finite set. -/
+theorem setOf_piecewise_ne {δ : α → Type*} {f w : ∀ i, δ i} (hf : {i | f i ≠ w i}.Finite)
+    (s : Finset α) [∀ i, Decidable (i ∈ s)] (g : ∀ i, δ i) :
+    {i | s.piecewise g f i ≠ w i}.Finite :=
+  setOf_ne_trans (s.finite_toSet.subset fun _ hi ↦ by_contra fun h ↦
+    hi (s.piecewise_eq_of_notMem g f h)) hf
+
 /-- Updating a dependent function at one index preserves agreement with another
 function outside a finite set. -/
 theorem setOf_update_ne [DecidableEq α] {δ : α → Type*} {f w : ∀ i, δ i}
     (hf : {i | f i ≠ w i}.Finite) (j : α) (x : δ j) :
     {i | Function.update f j x i ≠ w i}.Finite := by
-  refine (hf.insert j).subset fun i hi ↦ ?_
-  by_cases e : i = j
-  · exact mem_insert_iff.mpr (Or.inl e)
-  · apply mem_insert_of_mem
-    simpa only [mem_ofPred_eq, Function.update_of_ne e] using hi
+  simpa only [Finset.piecewise_singleton, Function.update_self] using
+    hf.setOf_piecewise_ne {j} (Function.update f j x)
 
 /-- The family `Pi.mulSingle i x` differs from the identity at finitely many indices. -/
 theorem _root_.Pi.finite_setOf_mulSingle_ne_one {ι : Type*} [DecidableEq ι] {M : ι → Type*}
