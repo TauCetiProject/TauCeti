@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Sphere
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Boundary
 
 /-!
@@ -25,17 +26,25 @@ namespace TauCeti.Radial
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private theorem sphere_inter_realEnds :
-    sphere 0 1 ∩ ({1, -1} : Set ℂ) = {1, -1} := by
-  apply inter_eq_right.mpr
-  simp [insert_subset_iff]
+/-- On the max-norm unit sphere, either factor can supply the unit direction. -/
+theorem productStop_eq_union_faces {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (s : Set E) (t : Set F) :
+    productStop s t =
+      (sphere 0 1 ∩ s) ×ˢ (closedBall 0 1 ∩ relativeSkeleton t) ∪
+      (closedBall 0 1 ∩ relativeSkeleton s) ×ˢ (sphere 0 1 ∩ t) := by
+  rw [productStop_def, sphere_prod, union_inter_distrib_right, prod_inter_prod,
+    prod_inter_prod]
+  simp only [Prod.fst_zero, Prod.snd_zero, sphere_inter_relativeSkeleton]
 
-private theorem relativeSkeleton_realEnds :
+/-- The radial skeleton of the plane stopped at the two real ends is the real axis. -/
+@[simp]
+theorem relativeSkeleton_realEnds :
     relativeSkeleton ({1, -1} : Set ℂ) = range Complex.ofReal := by
   rw [← relativeLiouvilleSkeleton_dilation_sphere_inter (c := 1) zero_lt_one,
     sphere_inter_realEnds, relativeLiouvilleSkeleton_dilation_realAxis zero_lt_one]
 
 /-- Stabilizing by the real axis amounts to taking the product stop with its two ends. -/
+@[simp]
 theorem boundaryDirections_prod_realAxis {c : ℝ} (hc : 0 < c) (s : Set E) :
     boundaryDirections hc (relativeSkeleton s ×ˢ range Complex.ofReal) =
       productStop s ({1, -1} : Set ℂ) := by
@@ -51,10 +60,6 @@ theorem productStop_realAxis_eq_union (s : Set E) :
     rw [← image_preimage_eq_inter_range, ← Real.closedBall_zero_eq_Icc]
     congr 1
     simpa only [Complex.ofReal_zero] using Complex.isometry_ofReal.preimage_closedBall 0 1
-  rw [productStop_def, sphere_prod, union_inter_distrib_right, prod_inter_prod,
-    prod_inter_prod]
-  simp only [Prod.fst_zero, Prod.snd_zero, sphere_inter_relativeSkeleton,
-    sphere_inter_realEnds]
-  rw [relativeSkeleton_realEnds, h]
+  rw [productStop_eq_union_faces, relativeSkeleton_realEnds, sphere_inter_realEnds, h]
 
 end TauCeti.Radial

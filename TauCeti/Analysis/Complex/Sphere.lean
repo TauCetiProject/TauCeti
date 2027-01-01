@@ -38,4 +38,11 @@ theorem infinite_sphere_re_mem_Ioo {c : ℂ} {r s t : ℝ} (hr : 0 < r) (hst : s
   simp only [add_sub_cancel_left, Real.sq_sqrt h]
   ring
 
+/-- Both real unit directions belong to the complex unit circle. -/
+@[simp]
+theorem sphere_inter_realEnds :
+    sphere 0 1 ∩ ({1, -1} : Set ℂ) = {1, -1} := by
+  apply inter_eq_right.mpr
+  simp [insert_subset_iff]
+
 end TauCeti
