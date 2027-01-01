@@ -43,13 +43,18 @@ theorem exists_pi_le_dist_of_isometry_at_vertex
   let p : U := ⟨mk r z, hA (mem_ball.mpr (by rw [hd hr.le]; linarith))⟩
   let q : U := ⟨mk (r + r) z, hA (mem_ball.mpr (by rw [hd (by positivity)]; linarith))⟩
   -- The isometry `x ↦ (f p -ᵥ x) +ᵥ f o` swaps `f o` and `f p`; it sends `f q` to an antipode.
+  have hdist (x y : U) :
+      dist ((f p -ᵥ f x) +ᵥ f o) ((f p -ᵥ f y) +ᵥ f o) =
+        dist (x : EuclideanCone Z) (y : EuclideanCone Z) := by
+    simp only [dist_vadd_cancel_right, dist_vsub_cancel_left, hf.dist_eq, Subtype.dist_eq]
+  have hqp : dist (q : EuclideanCone Z) (p : EuclideanCone Z) = r := by
+    rw [dist_mk_mk_same (by positivity) hr.le, add_sub_cancel_right, abs_of_pos hr]
   have ho : dist ((f p -ᵥ f q) +ᵥ f o) (f o) = r := by
-    rw [dist_vadd_left, ← dist_eq_norm_vsub, hf.dist_eq, Subtype.dist_eq,
-      dist_mk_mk_same hr.le (by positivity), sub_add_cancel_left, abs_neg, abs_of_pos hr]
+    simpa only [vsub_self, zero_vadd] using (hdist q p).trans hqp
   have hp : dist (f p) ((f p -ᵥ f q) +ᵥ f o) = r + r := by
-    nth_rw 1 [← vsub_vadd (f p) (f o)]
-    rw [dist_vadd_cancel_right, dist_vsub_cancel_left, dist_comm, hf.dist_eq, Subtype.dist_eq,
-      hd (by positivity)]
+    have hoq : dist (o : EuclideanCone Z) (q : EuclideanCone Z) = r + r :=
+      (dist_comm _ _).trans (hd (add_nonneg hr.le hr.le))
+    simpa only [vsub_vadd] using (hdist o q).trans hoq
   obtain ⟨y, hy⟩ := hB (mem_ball.mpr (ho.trans_lt hrb))
   rw [← hy, hf.dist_eq, Subtype.dist_eq] at ho hp
   let : Nonempty Z := ⟨z⟩
