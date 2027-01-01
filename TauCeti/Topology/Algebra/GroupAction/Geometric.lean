@@ -121,6 +121,27 @@ theorem isCoboundedAction_iff_exists_closedBall (x₀ : X) :
   · rintro ⟨r, hr⟩
     exact ⟨closedBall x₀ r, isBounded_closedBall, hr⟩
 
+/-- A metrically proper action has only finitely many elements moving a given point by at most a
+given distance. -/
+@[to_additive /-- A metrically proper additive action has only finitely many elements moving a
+given point by at most a given distance. -/]
+theorem IsMetricallyProperAction.finite_setOf_dist_smul_le (h : IsMetricallyProperAction G X)
+    (x : X) (K : ℝ) : {g : G | dist (g • x) x ≤ K}.Finite :=
+  (h.finite_image_inter_nonempty (isBounded_closedBall : IsBounded (closedBall x K))).subset
+    fun g (hg : dist (g • x) x ≤ K) ↦
+      ⟨g • x, ⟨x, mem_closedBall_self (dist_nonneg.trans hg), rfl⟩, hg⟩
+
+/-- For a cobounded isometric action, every point lies within a uniform distance of the orbit of
+any given point. -/
+@[to_additive /-- For a cobounded isometric additive action, every point lies within a uniform
+distance of the orbit of any given point. -/]
+theorem IsCoboundedAction.exists_dist_smul_le [IsIsometricSMul G X] (h : IsCoboundedAction G X)
+    (x₀ : X) : ∃ R : ℝ, ∀ x : X, ∃ g : G, dist (g • x₀) x ≤ R := by
+  obtain ⟨R, hR⟩ := (isCoboundedAction_iff_exists_closedBall x₀).mp h
+  refine ⟨R, fun x ↦ ?_⟩
+  obtain ⟨g, b, hb, rfl⟩ := hR x
+  exact ⟨g, by rw [dist_smul]; exact mem_closedBall'.mp hb⟩
+
 /-- A cocompact action on a pseudometric space is cobounded. -/
 @[to_additive IsCocompactAddAction.isCoboundedAddAction /-- A cocompact additive action on a
 pseudometric space is cobounded. -/]
