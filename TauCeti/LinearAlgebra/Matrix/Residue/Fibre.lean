@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Ratio
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
@@ -29,9 +29,8 @@ TauCetiProject/TauCeti#50938 by sqrt-of-2.
 ## Main declarations
 
 * `Matrix.residueMatrixAction ι`: the action `(b, a) • X = b X a⁻¹` through `ι`.
-* `Matrix.detRatio red`: the character `(b, a) ↦ det b' / det a'` with values in `Sˣ`
-  (`Matrix.detRatio_apply`).
-* `Matrix.residueMatrixRep ι red ψ`: the twisted action, from `Representation.funLeft`.
+* `Matrix.residueMatrixRep ι red ψ`: the action twisted by `ψ` of the determinant ratio
+  `Matrix.detRatio red`, from `Representation.funLeft`.
 * `Matrix.residuePointDatum ι red P`: the indicator of the image of the fibre over `P`.
 * `Matrix.residueMatrixRep_residuePointDatum`: the transport law `P ↦ b' P a'⁻¹`.
 * `Matrix.residueMatrixRep_residuePointDatum_fromRows_one_zero`: the coordinate inclusion.
@@ -103,17 +102,6 @@ theorem residueMatrixAction_smul (ι : R →+* L) (g : GL m R × GL n R) (X : Ma
   (rfl)
 
 variable [CommRing S]
-
-/-- The determinant ratio `det b' / det a'` of a pair, after reduction by `red`. -/
-def detRatio (red : R →+* S) : GL m R × GL n R →* Sˣ :=
-  (Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom)).comp (MonoidHom.fst _ _) /
-    (Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom)).comp (MonoidHom.snd _ _)
-
-/-- The value of the determinant ratio: the unit `det b'` divided by the unit `det a'`. -/
-theorem detRatio_apply (red : R →+* S) (b : GL m R) (a : GL n R) :
-    detRatio red (b, a) = Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom) b /
-      Units.map (detMonoidHom.comp red.mapMatrix.toMonoidHom) a :=
-  (rfl)
 
 variable [CommSemiring k]
 

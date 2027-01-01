@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.AbsDet
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Determinant
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -46,14 +47,9 @@ variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι] [DecidableEq ι]
 
 /-- **The product formula for `GL_ι(K)`**: the determinant of a rational matrix has idele norm
 `1`. -/
-@[simp]
 theorem ideleNorm_det_map (Y : GL ι K) :
     ideleNorm (det (map (algebraMap K 𝔸[K]) Y)) = 1 := by
-  have h : det (map (algebraMap K 𝔸[K]) Y) = IdeleGroup.unitEmbedding (𝓞 K) K (det Y) := by
-    refine Units.ext ?_
-    rw [GeneralLinearGroup.map_det, Units.coe_map, IdeleGroup.val_unitEmbedding_apply,
-      MonoidHom.coe_ofClass]
-  rw [h, ideleNorm_unitEmbedding]
+  rw [det_map_eq_unitEmbedding, ideleNorm_unitEmbedding]
 
 /-- On `GL_ι(𝔸)` the factor by which `det g` scales Haar measures of `𝔸` is its idele norm. -/
 theorem absDet_eq_ideleNorm_det (g : GL ι 𝔸[K]) : absDet g = ideleNorm (det g) := by
