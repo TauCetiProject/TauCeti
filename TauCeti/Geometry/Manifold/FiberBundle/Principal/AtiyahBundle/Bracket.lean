@@ -140,6 +140,16 @@ def invariantLieSubalgebra :
     simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
       LieAlgebroid.coe_tangent_sectionsEquiv_lie] using mfderiv_op_smul_mlieBracket hX hY g x
 
+/-- A section of the tangent Lie algebroid lies in the Lie subalgebra of invariant vector fields
+exactly when its vector field is invariant. -/
+@[simp]
+theorem mem_invariantLieSubalgebra_iff
+    {X : (LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).Sections} :
+    X ∈ invariantLieSubalgebra IB IG G P ↔
+      (LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv X ∈
+        invariantVectorFields IB IG G P :=
+  Iff.rfl
+
 end Invariant
 
 /-! ### The Lie algebra of sections of the Atiyah bundle -/
@@ -155,6 +165,33 @@ def invariantLieSubalgebraEquiv :
       Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯ :=
   (((LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv.restrictScalars
     ℝ).ofSubmodule' (invariantVectorFields IB IG G P)).trans (invariantVectorFieldsEquiv IB IG G P)
+
+/-- The section of the Atiyah bundle of an invariant vector field `Z`, read in the Lie subalgebra
+of invariant vector fields, is the section of the invariant vector field `Z`. -/
+@[simp]
+theorem invariantLieSubalgebraEquiv_apply (Z : invariantLieSubalgebra IB IG G P) :
+    invariantLieSubalgebraEquiv IB IG G P Z = invariantVectorFieldsEquiv IB IG G P
+      ⟨(LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv Z.val,
+        mem_invariantLieSubalgebra_iff.1 Z.property⟩ := by
+  -- `invariantLieSubalgebraEquiv` is `ofSubmodule'` followed by `invariantVectorFieldsEquiv`,
+  -- and `ofSubmodule'` applies `sectionsEquiv` to the value (`LinearEquiv.ofSubmodule'_apply`,
+  -- proved by `rfl`).
+  rw [invariantLieSubalgebraEquiv]
+  rfl
+
+/-- The vector field of the element of the Lie subalgebra of invariant vector fields corresponding
+to a section `s` of the Atiyah bundle is the invariant field of `s`. -/
+@[simp]
+theorem sectionsEquiv_invariantLieSubalgebraEquiv_symm_apply
+    (s : Cₛ^∞⟮IB; EB × AdjointModule IG G, AtiyahBundle IB IG G P⟯) :
+    (LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv
+        ((invariantLieSubalgebraEquiv IB IG G P).symm s).val =
+      ((invariantVectorFieldsEquiv IB IG G P).symm s).val := by
+  -- The inverse applies the inverse of `invariantVectorFieldsEquiv`, then the inverse of
+  -- `sectionsEquiv` to the value (`LinearEquiv.ofSubmodule'_symm_apply`, proved by `rfl`).
+  rw [invariantLieSubalgebraEquiv]
+  exact ((LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv.restrictScalars
+    ℝ).apply_symm_apply _
 
 /-- The **Lie ring of smooth sections of the Atiyah bundle**, transported from the Lie subalgebra of
 invariant vector fields: the invariant field of `⁅s, t⁆` is the Lie bracket of the invariant fields
@@ -174,15 +211,19 @@ theorem _root_.ContMDiffSection.coe_invariantVectorFieldsEquiv_symm_lie
     ⇑((invariantVectorFieldsEquiv IB IG G P).symm ⁅s, t⁆).val =
       mlieBracket (IB.prod IG) ((invariantVectorFieldsEquiv IB IG G P).symm s).val
         ((invariantVectorFieldsEquiv IB IG G P).symm t).val := by
-  -- The invariant field of the section of `Z` is `Z`, read as a vector field.
-  have he (Z : invariantLieSubalgebra IB IG G P) :
-      ((invariantVectorFieldsEquiv IB IG G P).symm
-          ((invariantLieSubalgebraEquiv IB IG G P).symm.toAddEquiv.symm Z)).val =
-        (LieAlgebroid.tangent (IB.prod IG) (ManifoldTotalSpace G P)).sectionsEquiv Z.val :=
-    congrArg Subtype.val ((invariantVectorFieldsEquiv IB IG G P).symm_apply_apply _)
-  rw [AddEquiv.bracket_def, he, LieSubalgebra.coe_bracket,
-    LieAlgebroid.coe_tangent_sectionsEquiv_lie, ← he, ← he, AddEquiv.symm_apply_apply,
-    AddEquiv.symm_apply_apply]
+  -- The bracket is transported along the additive equivalence underlying the inverse of
+  -- `invariantLieSubalgebraEquiv`, whose inverse is `invariantLieSubalgebraEquiv` itself.
+  have hsymm (Z : invariantLieSubalgebra IB IG G P) :
+      (invariantLieSubalgebraEquiv IB IG G P).symm.toAddEquiv.symm Z =
+        invariantLieSubalgebraEquiv IB IG G P Z := by
+    rw [AddEquiv.symm_apply_eq, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+      LinearEquiv.symm_apply_apply]
+  rw [AddEquiv.bracket_def, hsymm, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    LinearEquiv.coe_addEquiv_apply, invariantLieSubalgebraEquiv_apply,
+    LinearEquiv.symm_apply_apply, Subtype.coe_mk,
+    LieSubalgebra.coe_bracket, LieAlgebroid.coe_tangent_sectionsEquiv_lie,
+    sectionsEquiv_invariantLieSubalgebraEquiv_symm_apply,
+    sectionsEquiv_invariantLieSubalgebraEquiv_symm_apply]
 
 /-- The bracket of two sections takes at `π x` the class of the bracket of their invariant fields
 at `x`. -/
