@@ -41,6 +41,8 @@ perfections of the base changes to `R` of the affine charts of the scheme.
 * `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.sieve_mem_perfectZariskiTopology`: a point whose
   images over perfect fields lie in open charts lies in these charts Zariski-locally. In particular
   charts which contain every point over a perfect field cover `F` Zariski-locally.
+* `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.hom_ext`: maps from `F` to a Zariski separated
+  presheaf are determined on such a family of charts.
 * `TauCeti.FunctorOfPoints.Perfect.IsOpenChart.isFieldwiseEmbedding`: open charts are fieldwise
   embeddings.
 * `TauCeti.FunctorOfPoints.Perfect.isLocallyCorepresentable_of_isCorepresentable`: corepresentable
@@ -160,6 +162,26 @@ theorem IsOpenChart.sieve_mem_perfectZariskiTopology {ι : Type*} {E : ι → Pe
   refine ⟨a, ham, fun B φ hφ ↦ ?_⟩
   obtain ⟨χ, hχ⟩ := (hI φ).2 (Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ haI) hφ)
   exact hS φ i χ hχ
+
+/-- **Maps are determined on open charts.** Let `x i` be open charts of `F` through which every
+point over a perfect field factors. Two maps from `F` to a Zariski separated presheaf `G` agree if
+they agree at the points `x i`. -/
+theorem IsOpenChart.hom_ext {ι : Type*} {E : ι → PerfectFpAlgCat.{u} p R} {x : ∀ i, F.obj (E i)}
+    (hx : ∀ i, IsOpenChart (x i))
+    (hcov : ∀ (K : PerfectFpAlgCat.{u} p R), IsField K.obj → ∀ y : F.obj K,
+      ∃ (i : ι) (φ : E i ⟶ K), F.map φ (x i) = y)
+    {G : PerfectFpAlgCat.{u} p R ⥤ Type u}
+    (hG : Presieve.IsSeparated (perfectZariskiTopology p R) (unopUnop _ ⋙ G)) {η θ : F ⟶ G}
+    (h : ∀ i, η.app (E i) (x i) = θ.app (E i) (x i)) : η = θ := by
+  refine NatTrans.ext <| funext fun A ↦ ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  -- Both images of `y` agree wherever `y` factors through a chart, and this is a covering of `A`.
+  refine (hG (Presheaf.equalizerSieve (F := unopUnop _ ⋙ G) (X := .op (.op A)) (η.app A y)
+    (θ.app A y)) (sieve_mem_perfectZariskiTopology hx y (fun K hK φ ↦ hcov K hK _)
+      fun B φ i ψ hψ ↦ ?_)).ext fun _ _ h ↦ h
+  have key (ζ : F ⟶ G) : G.map φ (ζ.app A y) = G.map ψ (ζ.app _ (x i)) :=
+    (NatTrans.naturality_apply ζ _ _).symm.trans <|
+      (congrArg _ hψ.symm).trans (NatTrans.naturality_apply ζ _ _)
+  exact (key η).trans <| (congrArg _ (h i)).trans (key θ).symm
 
 /-! ### Restriction of schemes to perfect algebras -/
 

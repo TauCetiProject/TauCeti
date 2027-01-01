@@ -33,7 +33,11 @@ provides the `R`-module structure on horizontal sections and horizontal maps:
   horizontal sections. `TauCeti.ModuleConnection.IsSemilinearHorizontal.apply_eq_zero` is the
   statement for semilinear maps.
 * `TauCeti.ModuleConnection.IsHorizontal.mapHorizontalSections`: the `R`-linear map on horizontal
-  sections induced by a horizontal map, with identity and composition laws.
+  sections induced by a horizontal map. `TauCeti.ModuleConnection.mapHorizontalSections_id` and
+  `TauCeti.ModuleConnection.IsHorizontal.mapHorizontalSections_comp` give its functoriality laws.
+* `TauCeti.ModuleConnection.mapHorizontalSections_zero` and
+  `TauCeti.ModuleConnection.IsHorizontal.mapHorizontalSections_add`, `_smul`, `_neg`, `_sub`:
+  compatibility with linear operations on horizontal maps.
 * `TauCeti.ModuleConnection.IsHorizontal.of_comp_injective`, `.of_comp_surjective`,
   `isHorizontal_comp_iff_of_injective`, `isHorizontal_comp_iff_of_surjective`: cancellation
   criteria for horizontality.
@@ -153,12 +157,14 @@ theorem IsHorizontal.coe_mapHorizontalSections [Module R M] [IsScalarTower R A M
     (hf.mapHorizontalSections m : N) = f m :=
   (rfl)
 
+/-- The identity horizontal map induces the identity on horizontal sections. -/
 @[simp]
 theorem mapHorizontalSections_id [Module R M] [IsScalarTower R A M] (c : ModuleConnection d M) :
     (isHorizontal_id c).mapHorizontalSections = LinearMap.id := by
   ext m
   exact (isHorizontal_id c).coe_mapHorizontalSections m
 
+/-- The induced maps on horizontal sections commute with composition. -/
 theorem IsHorizontal.mapHorizontalSections_comp [Module R M] [IsScalarTower R A M]
     [Module R N] [IsScalarTower R A N] [Module R P] [IsScalarTower R A P]
     {c : ModuleConnection d M} {c' : ModuleConnection d N} {c'' : ModuleConnection d P}
@@ -167,6 +173,30 @@ theorem IsHorizontal.mapHorizontalSections_comp [Module R M] [IsScalarTower R A 
       hg.mapHorizontalSections.comp hf.mapHorizontalSections := by
   ext m
   simp only [LinearMap.comp_apply, IsHorizontal.coe_mapHorizontalSections]
+
+/-- The zero horizontal map induces zero on horizontal sections. -/
+@[simp]
+theorem mapHorizontalSections_zero [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] (c : ModuleConnection d M) (c' : ModuleConnection d N) :
+    (isHorizontal_zero c c').mapHorizontalSections = 0 := by
+  ext m
+  simp
+
+/-- The map induced by a sum of horizontal maps is the sum of the induced maps. -/
+theorem IsHorizontal.mapHorizontalSections_add [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f g : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hg : c.IsHorizontal c' g) :
+    (hf.add hg).mapHorizontalSections = hf.mapHorizontalSections + hg.mapHorizontalSections := by
+  ext m
+  simp
+
+/-- Scaling a horizontal map scales the induced map on horizontal sections. -/
+theorem IsHorizontal.mapHorizontalSections_smul [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (r : R) :
+    (hf.smul r).mapHorizontalSections = r • hf.mapHorizontalSections := by
+  ext m
+  simp
 
 /-- When `g` is horizontal and `g ⊗ id_Ω` is injective, `g ∘ f` is horizontal iff `f` is. -/
 theorem isHorizontal_comp_iff_of_injective {c : ModuleConnection d M} {c' : ModuleConnection d N}
@@ -204,5 +234,29 @@ theorem IsHorizontal.sub {c : ModuleConnection d M} {c' : ModuleConnection d N}
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
 end Neg
+
+section SectionsNeg
+
+variable {R A Ω : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid Ω] [Module A Ω] [Module R Ω] {d : Derivation R A Ω}
+  {M N : Type*} [AddCommMonoid M] [Module A M] [AddCommGroup N] [Module A N]
+
+/-- Negating a horizontal map negates the induced map on horizontal sections. -/
+theorem IsHorizontal.mapHorizontalSections_neg [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) :
+    hf.neg.mapHorizontalSections = -hf.mapHorizontalSections := by
+  ext m
+  simp
+
+/-- The map induced by a difference of horizontal maps is the difference of the induced maps. -/
+theorem IsHorizontal.mapHorizontalSections_sub [Module R M] [IsScalarTower R A M]
+    [Module R N] [IsScalarTower R A N] {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {f g : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (hg : c.IsHorizontal c' g) :
+    (hf.sub hg).mapHorizontalSections = hf.mapHorizontalSections - hg.mapHorizontalSections := by
+  ext m
+  simp
+
+end SectionsNeg
 
 end TauCeti.ModuleConnection
