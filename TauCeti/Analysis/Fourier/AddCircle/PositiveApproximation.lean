@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.AddCircle.VectorValued
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
@@ -149,10 +150,8 @@ theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {μ : Measure (AddCircle T)}
     rw [max_eq_left hx] at h
     simpa [hg_apply, Real.norm_eq_abs] using h
   -- A strictly positive trigonometric polynomial within `δ` of `g` at every point, where `δ` is
-  -- small enough that `δ * μ univ ^ p.toReal⁻¹ < η`.
-  obtain ⟨δ, hδ, hδη⟩ := ENNReal.exists_nnreal_pos_mul_lt
-    (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.mpr ENNReal.toReal_nonneg)
-      (measure_ne_top μ Set.univ)) hη.ne'
+  -- small enough that functions bounded by `δ` have `Lᵖ` seminorm less than `η`.
+  obtain ⟨δ, hδ, hδη⟩ := exists_pos_forall_eLpNorm_lt_of_ae_eNorm_le (E := ℝ) μ p hη.ne'
   obtain ⟨s, a, hsa⟩ :=
     (g + ContinuousMap.const _ ((δ : ℝ) / 2)).exists_abs_re_sum_fourier_sub_lt
       (half_pos (NNReal.coe_pos.mpr hδ))
@@ -165,11 +164,9 @@ theorem exists_pos_re_sum_fourier_eLpNorm_sub_lt {μ : Measure (AddCircle T)}
     ?_⟩
   have hgu : eLpNorm (fun x ↦ g x - (∑ n ∈ s, a n * AddCircle.fourier n x).re) p
       μ ≤ η := by
-    refine (eLpNorm_le_of_ae_bound (C := (δ : ℝ)) (by fun_prop) (.of_forall fun x ↦ ?_)).trans ?_
-    · rw [Real.norm_eq_abs, abs_le]
-      constructor <;> linarith [hbd x]
-    · rw [ENNReal.ofReal_coe_nnreal, mul_comm]
-      exact hδη.le
+    refine (hδη _ (by fun_prop) (.of_forall fun x ↦ eNorm_le_coe.2 ?_)).le
+    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hbd x]
   have hsum := hηε _ _ hfg hgu
   rwa [show (f - ⇑g) + (fun x ↦ g x - (∑ n ∈ s, a n * AddCircle.fourier n x).re) =
     f - fun x ↦ (∑ n ∈ s, a n * AddCircle.fourier n x).re by ext x; simp] at hsum
