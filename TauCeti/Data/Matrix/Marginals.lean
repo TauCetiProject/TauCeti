@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Matrix.Block
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -43,6 +44,10 @@ Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a 
 function on `α × β`, for arbitrary types `α` and `β`, vanishes outside the rows and columns whose
 sum is nonzero. So counting the finitely supported matrices with prescribed row and column sums
 reduces to finite matrices (`Finsupp.marginsEquivMatrix`).
+
+Read as a vector indexed by the cells `ι × κ`, a table is sent to its row sums and its column sums
+by one matrix, `TauCeti.tableMarginMatrix ι κ R`, so having marginals `r` and `s` is the linear
+system `TauCeti.tableMarginMatrix_mulVec_eq_sumElim_iff`.
 
 ## References
 
@@ -267,6 +272,77 @@ theorem HasMarginals.sum_sum_add_mul [NonUnitalNonAssocSemiring R] {Q : Matrix �
   simp only [← Finset.mul_sum, hQ.2]
 
 end Matrix
+
+namespace TauCeti
+
+open Function Matrix
+
+variable {ι κ R : Type*} [DecidableEq ι] [DecidableEq κ]
+
+section Entries
+
+variable [Zero R] [One R]
+
+variable (ι κ R) in
+/-- The matrix of the margins of `ι × κ` tables with entries in `R`: its rows are indexed by the
+rows and the columns of the table, its columns by the cells, and it sends a table to its row sums
+and its column sums. -/
+def tableMarginMatrix : Matrix (ι ⊕ κ) (ι × κ) R :=
+  fromRows (of fun a p => if p.1 = a then 1 else 0) (of fun b p => if p.2 = b then 1 else 0)
+
+variable (ι κ R) in
+/-- The margin matrix consists of a block for the row sums above a block for the column sums. -/
+theorem tableMarginMatrix_def :
+    tableMarginMatrix ι κ R =
+      fromRows (of fun a p => if p.1 = a then 1 else 0) (of fun b p => if p.2 = b then 1 else 0) :=
+  (rfl)
+
+/-- The row of the margin matrix for the row `a` of the table. -/
+@[simp]
+theorem tableMarginMatrix_inl (a : ι) (p : ι × κ) :
+    tableMarginMatrix ι κ R (.inl a) p = if p.1 = a then 1 else 0 :=
+  (rfl)
+
+/-- The row of the margin matrix for the column `b` of the table. -/
+@[simp]
+theorem tableMarginMatrix_inr (b : κ) (p : ι × κ) :
+    tableMarginMatrix ι κ R (.inr b) p = if p.2 = b then 1 else 0 :=
+  (rfl)
+
+end Entries
+
+section MulVec
+
+variable [Fintype ι] [Fintype κ] [NonAssocSemiring R]
+
+/-- The margin matrix sends a table to its row sums. -/
+@[simp]
+theorem tableMarginMatrix_mulVec_inl (x : ι × κ → R) (a : ι) :
+    (tableMarginMatrix ι κ R *ᵥ x) (.inl a) = ∑ b, x (a, b) := by
+  simp [mulVec, dotProduct, Fintype.sum_prod_type_right]
+
+/-- The margin matrix sends a table to its column sums. -/
+@[simp]
+theorem tableMarginMatrix_mulVec_inr (x : ι × κ → R) (b : κ) :
+    (tableMarginMatrix ι κ R *ᵥ x) (.inr b) = ∑ a, x (a, b) := by
+  simp [mulVec, dotProduct, Fintype.sum_prod_type]
+
+/-- The margin matrix sends a table to `(r, s)` exactly when the table has row sums `r` and column
+sums `s`. -/
+theorem tableMarginMatrix_mulVec_eq_sumElim_iff {x : ι × κ → R} {r : ι → R} {s : κ → R} :
+    tableMarginMatrix ι κ R *ᵥ x = Sum.elim r s ↔ (of (curry x)).HasMarginals r s := by
+  simp [funext_iff, curry]
+
+/-- The margin matrix sends a table to zero exactly when the rows and the columns of the table sum
+to zero. -/
+theorem tableMarginMatrix_mulVec_eq_zero_iff {x : ι × κ → R} :
+    tableMarginMatrix ι κ R *ᵥ x = 0 ↔
+      (∀ a, ∑ b, x (a, b) = 0) ∧ ∀ b, ∑ a, x (a, b) = 0 := by
+  simp [funext_iff]
+
+end MulVec
+
+end TauCeti
 
 namespace Finsupp
 
