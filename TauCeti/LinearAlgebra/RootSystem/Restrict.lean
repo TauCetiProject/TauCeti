@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Restricting a root pairing to a reflection-stable set of roots
@@ -136,17 +137,17 @@ instance [P.flip.IsReduced] : (P.restrictIdx p hp).flip.IsReduced := by
 weights through elements of the Weyl group of `P`. -/
 theorem exists_weylGroup_smul_eq_restrictIdx (v : (P.restrictIdx p hp).weylGroup) :
     ∃ w : P.weylGroup, ∀ x : M, w • x = v • x := by
-  obtain ⟨v, hv⟩ := v
-  induction hv using weylGroup.induction with
-  | mem i =>
-    exact ⟨weylGroup.ofIdx P i, fun x ↦ by
-      rw [weylGroup.ofIdx_smul, Subgroup.mk_smul, Equiv.reflection_smul, Equiv.reflection_smul,
-        restrictIdx_reflection]⟩
-  | one => exact ⟨1, fun x ↦ by rw [one_smul, Subgroup.mk_smul, one_smul]⟩
-  | mul v v' _ _ hv hv' =>
-    obtain ⟨w, hw⟩ := hv
-    obtain ⟨w', hw'⟩ := hv'
-    exact ⟨w * w', fun x ↦ by rw [mul_smul, hw', hw]; simp only [Subgroup.mk_smul, mul_smul]⟩
+  have hv : Equiv.weightHom _ v.val ∈ ((Equiv.weightHom P).domRestrict P.weylGroup).range := by
+    rw [range_weylGroup_weightHom]
+    have hsub : Set.range (P.restrictIdx p hp).reflection ⊆ Set.range P.reflection :=
+      Set.range_subset_iff.mpr fun i ↦ ⟨i, (P.restrictIdx_reflection p hp i).symm⟩
+    refine Subgroup.closure_mono hsub ?_
+    rw [← range_weylGroup_weightHom]
+    exact ⟨v, MonoidHom.domRestrict_apply ..⟩
+  obtain ⟨w, hw⟩ := hv
+  refine ⟨w, fun x ↦ ?_⟩
+  rw [Subgroup.smul_def, Subgroup.smul_def, ← Equiv.weightHom_apply_eq_smul,
+    ← Equiv.weightHom_apply_eq_smul, ← hw, MonoidHom.domRestrict_apply]
 
 /-! ### Automorphisms -/
 

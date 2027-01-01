@@ -111,32 +111,18 @@ theorem map_adjointWeightSpace_standardLeviTorusCoordinateMap {i : ι} (hi : i �
         (dualCotangentMap (H.mkQuotient (M.standardLeviHopfIdeal J)).hom) =
       adjointWeightSpace T.coordinateMap.hom (.ofAdd (M.characterEquiv (P.root i))) := by
   obtain ⟨ψ, hJ, hψ⟩ := M.exists_standardLeviHopfIdeal_eq_and_pairing_eq_zero_iff J
-  have key {I : HopfIdeal k H} (hI : I = leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))
-      (h : I.toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom) :
-      (adjointWeightSpace (Bialgebra.Quotient.liftBialgHom I.toIdeal T.coordinateMap.hom h)
-          (.ofAdd (M.characterEquiv (P.root i)))).map
-          (dualCotangentMap (Bialgebra.Quotient.mkBialgHom I.toIdeal)) =
-        adjointWeightSpace T.coordinateMap.hom (.ofAdd (M.characterEquiv (P.root i))) := by
-    subst hI
-    exact map_adjointWeightSpace_liftBialgHom_leviDefiningHopfIdeal _ ((hψ i).mpr hi)
   rw [hom_standardLeviTorusCoordinateMap, hom_mkQuotient]
-  exact key hJ _
+  exact map_adjointWeightSpace_liftBialgHom_of_eq_leviDefiningHopfIdeal hJ _ ((hψ i).mpr hi)
 
 /-- **The roots of a standard Levi subgroup** are the roots in the span of `J`. -/
 theorem nontrivialAdjointWeights_standardLeviTorusCoordinateMap :
     nontrivialAdjointWeights (M.standardLeviTorusCoordinateMap J).hom =
       Set.range fun i : leviRoots P b J ↦ Multiplicative.ofAdd (M.characterEquiv (P.root i)) := by
   obtain ⟨ψ, hJ, hψ⟩ := M.exists_standardLeviHopfIdeal_eq_and_pairing_eq_zero_iff J
-  have key {I : HopfIdeal k H} (hI : I = leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))
-      (h : I.toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom) (χ) :
-      χ ∈ nontrivialAdjointWeights
-          (Bialgebra.Quotient.liftBialgHom I.toIdeal T.coordinateMap.hom h) ↔
-        χ ∈ nontrivialAdjointWeights T.coordinateMap.hom ∧
-          DiagonalizableGroup.pairing χ ψ = 0 := by
-    subst hI
-    exact mem_nontrivialAdjointWeights_liftBialgHom_leviDefiningHopfIdeal_iff _ ψ
   ext χ
-  rw [hom_standardLeviTorusCoordinateMap, key hJ, M.mem_nontrivialAdjointWeights_iff]
+  rw [hom_standardLeviTorusCoordinateMap,
+    mem_nontrivialAdjointWeights_liftBialgHom_iff_of_eq_leviDefiningHopfIdeal hJ,
+    M.mem_nontrivialAdjointWeights_iff]
   constructor
   · rintro ⟨⟨i, rfl⟩, h⟩
     exact ⟨⟨i, (hψ i).mp h⟩, rfl⟩
@@ -160,15 +146,9 @@ private theorem mem_weylGroup_standardLeviTorusCoordinateMap_iff_of_eq {y : Y}
   have hχ (χ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) :
       ∃ x, Multiplicative.ofAdd (M.characterEquiv x) = χ :=
     (M.characterEquiv.surjective χ.toAdd).imp fun _ h ↦ congrArg Multiplicative.ofAdd h
-  have key {I : HopfIdeal k H} (hI : I = leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ))
-      (h : I.toIdeal ≤ RingHom.ker T.coordinateMap.hom.toAlgHom.toRingHom) (h') :
-      w ∈ BialgHom.weylGroup
-          (Bialgebra.Quotient.liftBialgHom I.toIdeal T.coordinateMap.hom h) h' ↔
-        w ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective ∧ ψ.comp w.toMonoidHom = ψ := by
-    subst hI
-    exact mem_weylGroup_liftBialgHom_leviDefiningHopfIdeal_iff T.surjective
   simp only [hom_standardLeviTorusCoordinateMap]
-  rw [key (hy.trans (by rw [cocharacter_def]))]
+  rw [mem_weylGroup_liftBialgHom_iff_of_eq_leviDefiningHopfIdeal T.surjective
+    (hy.trans (by rw [cocharacter_def]))]
   constructor
   · rintro ⟨hw, hfix⟩
     have hu (x : X) : w (.ofAdd (M.characterEquiv x)) =

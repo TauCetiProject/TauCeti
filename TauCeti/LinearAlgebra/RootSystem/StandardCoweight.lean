@@ -246,9 +246,9 @@ theorem exists_isStandardCoweight [LinearOrder R] [IsStrictOrderedRing R] (b : P
 standard for `J`. An element `w` of the Weyl group of `P` fixes `y`, in the sense that
 `⟨w x, y⟩ = ⟨x, y⟩` for all weights `x`, exactly when it acts on the weights as an element of the
 Weyl group of the standard Levi subgroup of `J`. -/
-theorem IsStandardCoweight.exists_weylGroup_leviPairing_smul_eq_iff [LinearOrder R]
-    [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic] {b : P.Base} {J : Set b.support}
-    {y : N} (hy : b.IsStandardCoweight J y) (w : P.weylGroup) :
+theorem IsStandardCoweight.exists_weylGroup_leviPairing_smul_eq_iff [CharZero R] [IsDomain R]
+    [PartialOrder R] [IsOrderedAddMonoid R] [Finite ι] [P.IsCrystallographic] {b : P.Base}
+    {J : Set b.support} {y : N} (hy : b.IsStandardCoweight J y) (w : P.weylGroup) :
     (∃ v : (b.leviPairing J).weylGroup, ∀ x : M, v • x = w • x) ↔
       ∀ x, P.toLinearMap (w • x) y = P.toLinearMap x y := by
   have := b.isReduced
@@ -269,27 +269,24 @@ theorem IsStandardCoweight.exists_weylGroup_leviPairing_smul_eq_iff [LinearOrder
       exact (P.toLinearMap_smul_weylGroupFlipEquiv_smul w x y).trans (h x).symm
     have hmem : weylGroupFlipEquiv P w ∈ Subgroup.closure (wallReflections P.flip b.flip (-y)) :=
       stabilizer_eq_closure_wallReflections P.flip b.flip hy.neg_mem_dominantChamber ▸ hfix
-    obtain ⟨u, rfl⟩ := (weylGroupFlipEquiv P).symm.surjective w
-    rw [MulEquiv.apply_symm_apply] at hmem
-    clear h hfix
     -- The simple reflections which fix `y` are those of `J`, and they lie in the Levi subgroup.
-    induction hmem using Subgroup.closure_induction with
-    | mem u hu =>
+    have hle : Subgroup.closure (wallReflections P.flip b.flip (-y)) ≤
+        ((Equiv.weightHom (b.leviPairing J)).domRestrict (b.leviPairing J).weylGroup).range.comap
+          (((Equiv.weightHom P).domRestrict P.weylGroup).comp
+            (weylGroupFlipEquiv P).symm.toMonoidHom) := by
+      refine (Subgroup.closure_le _).mpr fun u hu ↦ ?_
       obtain ⟨i, _, hzero, rfl⟩ := mem_wallReflections.mp hu
       have hiJ : i ∈ leviRoots P b J := hy.root'_eq_zero_iff.mp (by simpa using hzero)
       have hs : (weylGroupFlipEquiv P).symm (weylGroup.ofIdx P.flip i) = weylGroup.ofIdx P i := by
         rw [MulEquiv.symm_apply_eq]
         exact Subtype.ext (by simp)
-      refine ⟨weylGroup.ofIdx _ ⟨i, hiJ⟩, fun x ↦ ?_⟩
-      rw [hs, weylGroup.ofIdx_smul, weylGroup.ofIdx_smul, Equiv.reflection_smul,
-        Equiv.reflection_smul, leviPairing_reflection]
-    | one => exact ⟨1, fun x ↦ by simp⟩
-    | mul u u' _ _ hu hu' =>
-      obtain ⟨v, hv⟩ := hu
-      obtain ⟨v', hv'⟩ := hu'
-      exact ⟨v * v', fun x ↦ by rw [map_mul, mul_smul, mul_smul, hv', hv]⟩
-    | inv u _ hu =>
-      obtain ⟨v, hv⟩ := hu
-      exact ⟨v⁻¹, fun x ↦ by rw [map_inv, inv_smul_eq_iff, hv, smul_inv_smul]⟩
+      refine ⟨weylGroup.ofIdx _ ⟨i, hiJ⟩, ?_⟩
+      simp [hs]
+    obtain ⟨v, hv⟩ := hle hmem
+    refine ⟨v, fun x ↦ ?_⟩
+    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+      MonoidHom.domRestrict_apply, MonoidHom.domRestrict_apply] at hv
+    rw [Subgroup.smul_def, Subgroup.smul_def, ← Equiv.weightHom_apply_eq_smul, hv,
+      Equiv.weightHom_apply_eq_smul]
 
 end RootPairing.Base
