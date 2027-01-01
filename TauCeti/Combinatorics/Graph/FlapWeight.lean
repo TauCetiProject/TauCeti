@@ -50,7 +50,7 @@ open Set
 
 namespace Graph
 
-variable {V E : Type*} {G : Graph V E} {w : V → ℝ} {X Y : Set V} {a b : ℝ}
+variable {V E : Type*} {G : Graph V E} {w : V → ℝ} {X Y : Set V} {a b c : ℝ}
 
 /-- The total weight of the vertices of `G`. -/
 noncomputable def totalWeight (G : Graph V E) (w : V → ℝ) : ℝ := ∑ᶠ v ∈ V(G), w v
@@ -66,6 +66,11 @@ theorem totalWeight_eq_finsum_coe (G : Graph V E) (w : V → ℝ) :
 /-- The total weight is nonnegative when the weight of every vertex of `G` is. -/
 theorem totalWeight_nonneg (hw : ∀ v ∈ V(G), 0 ≤ w v) : 0 ≤ G.totalWeight w :=
   finsum_nonneg fun v ↦ finsum_nonneg (hw v)
+
+/-- Multiplying the weights by a constant multiplies the total weight by it. -/
+theorem totalWeight_const_mul (G : Graph V E) (w : V → ℝ) (c : ℝ) :
+    G.totalWeight (fun v ↦ c * w v) = c * G.totalWeight w :=
+  (mul_finsum_mem w c).symm
 
 /-- Every component of `G - X` has weight at most `a`. The components are those of the simple graph
 underlying `G - X`. -/
@@ -96,6 +101,12 @@ theorem flapsWeighAtMost_iff : G.FlapsWeighAtMost w X a ↔
 theorem FlapsWeighAtMost.mono (h : G.FlapsWeighAtMost w X a) (hab : a ≤ b) :
     G.FlapsWeighAtMost w X b :=
   fun C ↦ (h C).trans hab
+
+/-- Multiplying the weights and the bound by a positive constant does not change the condition on
+the components. -/
+theorem flapsWeighAtMost_const_mul_iff (hc : 0 < c) :
+    G.FlapsWeighAtMost (fun v ↦ c * w v) X (c * a) ↔ G.FlapsWeighAtMost w X a := by
+  simp only [flapsWeighAtMost_def, ← mul_finsum_mem, mul_le_mul_iff_right₀ hc]
 
 /-- For nonnegative weights on a finite vertex set, deleting more vertices does not increase the
 greatest weight of a component. -/

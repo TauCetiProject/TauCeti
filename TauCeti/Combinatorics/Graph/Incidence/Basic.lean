@@ -5,9 +5,12 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Graph.Delete
 public import Mathlib.Combinatorics.Graph.Simple
 public import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Data.Set.Card.Arithmetic
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Incidence counts for multigraphs
@@ -131,6 +134,32 @@ theorem finite_incidenceSet [Finite G.edgeSet] (x : α) : (G.incidenceSet x).Fin
 /-- The loop set of a vertex is finite when the graph has finitely many actual edges. -/
 theorem finite_loopSet [Finite G.edgeSet] (x : α) : (G.loopSet x).Finite :=
   (G.finite_incidenceSet x).subset (G.loopSet_subset_incidenceSet x)
+
+/-- The number of edges that are not loops and have an end in `X` is at most the sum over `X` of the
+numbers of nonloop edges at a vertex. Parallel edges are counted separately. -/
+theorem ncard_biUnion_incidenceSet_sdiff_loopSet_le (X : Set α) :
+    (⋃ x ∈ X, G.incidenceSet x \ G.loopSet x).ncard ≤ ∑ᶠ x ∈ X, G.nonloopIncidenceCount x := by
+  set F := ⋃ x ∈ X, G.incidenceSet x \ G.loopSet x with hF
+  obtain hinf | hfin := F.finite_or_infinite.symm
+  · simp [hinf.ncard]
+  -- Only the finitely many vertices of `X` with a nonloop edge contribute.
+  let Y := {x ∈ X | (G.incidenceSet x \ G.loopSet x).Nonempty}
+  have hY : Y.Finite := by
+    have hends (e : β) : {x | G.Inc e x}.Finite := by
+      by_cases he : e ∈ E(G)
+      · obtain ⟨y, z, hyz⟩ := G.exists_isLink_of_mem_edgeSet he
+        exact (toFinite {y, z}).subset fun x hx ↦ hx.eq_or_eq_of_isLink hyz
+      · exact finite_empty.subset fun x hx ↦ he hx.edge_mem
+    refine (hfin.biUnion fun e _ ↦ hends e).subset fun x ⟨hxX, e, he⟩ ↦ ?_
+    exact mem_biUnion (mem_biUnion hxX he) he.1
+  have hFY : F = ⋃ x ∈ Y, G.incidenceSet x \ G.loopSet x := by
+    ext e
+    simp only [hF, mem_iUnion, exists_prop]
+    exact exists_congr fun x ↦ ⟨fun h ↦ ⟨⟨h.1, e, h.2⟩, h.2⟩, fun h ↦ ⟨h.1.1, h.2⟩⟩
+  calc F.ncard ≤ ∑ᶠ x ∈ Y, G.nonloopIncidenceCount x := hFY ▸ hY.ncard_biUnion_le _
+    _ = ∑ᶠ x ∈ X, G.nonloopIncidenceCount x :=
+      finsum_mem_inter_support_eq' _ _ _ fun x hx ↦
+        ⟨fun h ↦ h.1, fun h ↦ ⟨h, nonempty_of_ncard_ne_zero hx⟩⟩
 
 /-- When the incidence set is finite, the incident edges split into the nonloop incident edges and
 the loops at the vertex. -/

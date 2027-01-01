@@ -91,6 +91,12 @@ theorem anti_right (hKH : K ≤ H) (hHG : H ≤ G) (h : K.IsConnectedComponentOf
   ⟨⟨h.isClosedSubgraph.anti_right hKH hHG, h.nonempty⟩, fun _ ⟨hK'H, hK'ne⟩ hK'K ↦
     h.le_of_le ⟨(hK'H.anti_right hK'K hKH).trans h.isClosedSubgraph, hK'ne⟩ hK'K⟩
 
+/-- A component of a closed subgraph of `G` is a component of `G`. -/
+theorem of_isClosedSubgraph (h : K.IsConnectedComponentOf H) (hHG : H ≤c G) :
+    K.IsConnectedComponentOf G :=
+  ⟨⟨h.isClosedSubgraph.trans hHG, h.nonempty⟩, fun _ ⟨hK'G, hK'ne⟩ hK'K ↦
+    h.le_of_le ⟨hK'G.anti_right (hK'K.trans h.le) hHG.le, hK'ne⟩ hK'K⟩
+
 end IsConnectedComponentOf
 
 /-- A multigraph is connected when it is a connected component of itself.  In particular, the

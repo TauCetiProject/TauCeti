@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import TauCeti.Combinatorics.SimpleGraph.Minor
 import Mathlib.Data.Fintype.EquivFin
 
 /-!
 # Coveys
 
 A *covey* in a graph is a finite family of pairwise disjoint connected sets of vertices, any two of
-them joined by an edge. A covey with `h` members is the same as a system of branch sets of a
-complete minor on `h` vertices.
+them joined by an edge. The members of a covey with `h` members are the branch sets of a complete
+minor on `h` vertices.
 
 ## Main definitions
 
@@ -21,8 +21,10 @@ complete minor on `h` vertices.
 
 ## Main results
 
-* `SimpleGraph.exists_isCovey_card_eq_iff`: a graph has a covey with `h` members if and only if it
-  has a system of branch sets, indexed by `Fin h`, of a complete minor on `h` vertices.
+* `SimpleGraph.exists_isCovey_card_eq_iff`: a graph has a covey with `h` members if and only if the
+  complete graph on `h` vertices is a minor of it.
+* `SimpleGraph.IsCovey.isMinor`: a graph with at most as many vertices as a covey has members is a
+  minor.
 
 ## References
 
@@ -86,34 +88,38 @@ theorem insert [DecidableEq (Set V)] (h𝒞 : G.IsCovey 𝒞) (hD : (G.induce D)
       exact ⟨y, hy, x, hx, hxy.symm⟩
     · exact h𝒞.exists_adj hB hB' hne
 
+/-- A graph whose vertices embed into the members of a covey in `G` is a minor of `G`. -/
+theorem isMinor {W : Type*} {H : SimpleGraph W} (h𝒞 : G.IsCovey 𝒞) (f : W ↪ 𝒞) : G.IsMinor H := by
+  have hf {w w' : W} (h : w ≠ w') : (f w : Set V) ≠ f w' :=
+    Subtype.val_injective.ne (f.injective.ne h)
+  let M : G.MinorModel H :=
+    { branch := fun w ↦ f w
+      pairwise_disjoint := fun _ _ h ↦ h𝒞.disjoint (f _).property (f _).property (hf h)
+      connected := fun w ↦ h𝒞.connected (f w).property
+      exists_adj := fun _ _ h ↦ h𝒞.exists_adj (f _).property (f _).property (hf h.ne) }
+  exact M.isMinor
+
 end IsCovey
 
-/-- A graph has a covey with `h` members if and only if it has `h` pairwise disjoint connected sets
-of vertices `branch i`, any two of them joined by an edge. The latter are the branch sets of a
-complete minor on `h` vertices. -/
-theorem exists_isCovey_card_eq_iff {h : ℕ} : (∃ 𝒞, G.IsCovey 𝒞 ∧ 𝒞.card = h) ↔
-    ∃ branch : Fin h → Set V, Pairwise (Function.onFun Disjoint branch) ∧
-      (∀ i, (G.induce (branch i)).Connected) ∧
-      ∀ i j, i ≠ j → ∃ x ∈ branch i, ∃ y ∈ branch j, G.Adj x y := by
+/-- A graph has a covey with `h` members if and only if the complete graph on `h` vertices is a
+minor of it. -/
+theorem exists_isCovey_card_eq_iff {h : ℕ} :
+    (∃ 𝒞, G.IsCovey 𝒞 ∧ 𝒞.card = h) ↔ G.IsMinor (⊤ : SimpleGraph (Fin h)) := by
   classical
   constructor
   · rintro ⟨𝒞, h𝒞, hcard⟩
-    let e := (𝒞.equivFinOfCardEq hcard).symm
-    have hne {i j : Fin h} (hij : i ≠ j) : (e i : Set V) ≠ e j :=
-      fun h ↦ hij (e.injective (Subtype.ext h))
-    exact ⟨fun i ↦ e i, fun i j hij ↦ h𝒞.disjoint (e i).property (e j).property (hne hij),
-      fun i ↦ h𝒞.connected (e i).property,
-      fun i j hij ↦ h𝒞.exists_adj (e i).property (e j).property (hne hij)⟩
-  · rintro ⟨branch, hdis, hconn, hadj⟩
-    have hinj : Function.Injective branch := fun i j hij ↦ by
-      by_contra hne
-      have := hdis hne
-      rw [Function.onFun, hij, disjoint_self] at this
-      exact (nonempty_coe_sort.mp (hconn j).nonempty).ne_empty this
-    refine ⟨Finset.univ.image branch, ⟨by simpa using hconn, ?_, ?_⟩,
+    exact h𝒞.isMinor (𝒞.equivFinOfCardEq hcard).symm.toEmbedding
+  · intro hG
+    obtain ⟨M⟩ := isMinor_iff_nonempty.mp hG
+    have hinj : Function.Injective M.branch := fun i j hij ↦ by
+      obtain ⟨x, hx⟩ := M.nonempty_branch i
+      exact M.eq_of_mem_branch hx (hij ▸ hx)
+    refine ⟨Finset.univ.image M.branch, ⟨by simpa using M.connected, ?_, ?_⟩,
       by simp [Finset.card_image_of_injective _ hinj]⟩ <;>
     · simp only [Finset.mem_image, Finset.mem_univ, true_and]
       rintro _ _ ⟨i, rfl⟩ ⟨j, rfl⟩ hij
-      first | exact hdis (ne_of_apply_ne _ hij) | exact hadj i j (ne_of_apply_ne _ hij)
+      first
+        | exact M.pairwise_disjoint (ne_of_apply_ne _ hij)
+        | exact M.exists_adj i j (ne_of_apply_ne _ hij)
 
 end SimpleGraph
