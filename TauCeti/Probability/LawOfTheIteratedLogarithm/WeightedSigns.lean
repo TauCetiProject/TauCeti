@@ -23,7 +23,7 @@ the squared weights. The size of the last weight relative to this clock matters.
 * `khinchin_lil_rpow` gives the resulting almost sure upper and lower limits for these weights.
 
 For `α < -1/2` the variances stay bounded. The law then fails for `α = -1`: the variances stay
-below `π ^ 2 / 6 < exp 1`, so the normalisation `√(2 * B n * log (log (B n)))` vanishes and every
+below `π ^ 2 / 6 < exp 1`, so the normalisation `iteratedLogScale (B n)` vanishes and every
 quotient is `0`.
 
 See `TauCeti.Examples.Probability.LawOfTheIteratedLogarithm` for the counterexample with
@@ -47,7 +47,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → 
 
 /-- For independent random signs, suppose the sum `B n` of the squared weights tends to
 infinity and `w k / √(B (k + 1) / log log B (k + 1))` tends to zero. Then almost surely the
-weighted sums divided by `√(2 B n log log B n)` have upper limit `1` and lower limit `-1`.
+weighted sums divided by `iteratedLogScale (B n)` have upper limit `1` and lower limit `-1`.
 The weights may change sign. -/
 theorem weighted_khinchin_lil (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P)
     (hindep : iIndepFun X P) {w : ℕ → ℝ} (hB : ∀ n, B n = ∑ i ∈ range n, w i ^ 2)
@@ -55,9 +55,9 @@ theorem weighted_khinchin_lil (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P)
     (hm : Tendsto (fun k ↦ w k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0)) :
     ∀ᵐ ω ∂P,
       limsup (fun n ↦ (((∑ i ∈ range n, w i * X i ω) /
-        √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = 1 ∧
+        iteratedLogScale (B n) : ℝ) : EReal)) atTop = 1 ∧
       liminf (fun n ↦ (((∑ i ∈ range n, w i * X i ω) /
-        √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = -1 := by
+        iteratedLogScale (B n) : ℝ) : EReal)) atTop = -1 := by
   have hi : iIndepFun (fun k ω ↦ w k * X k ω) P :=
     hindep.comp (fun k x ↦ w k * x) (by intro k; fun_prop)
   refine hi.kolmogorov_lil (m := fun k ↦ |w k|)
@@ -126,9 +126,9 @@ theorem khinchin_lil_rpow (hlaw : ∀ k, HasLaw (X k) rademacherMeasure P)
     (hB : ∀ n, B n = ∑ i ∈ range n, ((i : ℝ) + 1) ^ (α * 2)) :
     ∀ᵐ ω ∂P,
       limsup (fun n ↦ (((∑ i ∈ range n, ((i : ℝ) + 1) ^ α * X i ω) /
-        √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = 1 ∧
+        iteratedLogScale (B n) : ℝ) : EReal)) atTop = 1 ∧
       liminf (fun n ↦ (((∑ i ∈ range n, ((i : ℝ) + 1) ^ α * X i ω) /
-        √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop = -1 := by
+        iteratedLogScale (B n) : ℝ) : EReal)) atTop = -1 := by
   obtain ⟨htop, hm⟩ :=
     tendsto_sum_rpow_atTop_and_tendsto_rpow_div_sqrt_div_log_log_zero hα hB
   refine weighted_khinchin_lil hlaw hindep ?_ htop hm
