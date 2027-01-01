@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.Algebra.Module.Submodule.Pointwise.SMulTop
+import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Regular.IsSMulRegular
@@ -110,6 +111,8 @@ domain, an element `r` not divisible by a prime `π` is regular on `R ⧸ (π ^ 
   quotienting by `I` and by `y` may be done in either order.
 * `QuotSMulTop.natCard_eq_pow_finrank`: a finite free `R`-module `M` has
   `#(M ⧸ r M) = #(R ⧸ (r)) ^ finrank R M`.
+* `QuotSMulTop.finite_of_finite_quotient_span_singleton`, `QuotSMulTop.finite`: finiteness of
+  `QuotSMulTop r N` when `N` is a finite `A`-module and `A ⧸ (algebraMap R A r)` is finite.
 * `TauCeti.natCard_quotient_span_singleton_algebraMap`: an `R`-algebra `S` that is finite free as
   an `R`-module has `#(S ⧸ (r)) = #(R ⧸ (r)) ^ finrank R S`.
 * `Ideal.isSMulRegular_quotient_smul_top_congr` and
@@ -712,6 +715,19 @@ noncomputable def restrictScalarsEquiv (r : R) :
 theorem restrictScalarsEquiv_mk (r : R) (x : N) :
     restrictScalarsEquiv (A := A) r (Submodule.Quotient.mk x) = Submodule.Quotient.mk x := by
   simp [restrictScalarsEquiv]
+
+/-- If `N` is a finite `A`-module and `A ⧸ (algebraMap R A r)` is finite, then the reduction
+`QuotSMulTop r N` is finite. -/
+theorem finite_of_finite_quotient_span_singleton [Module.Finite A N] (r : R)
+    [Finite (A ⧸ Ideal.span {algebraMap R A r})] : Finite (QuotSMulTop r N) :=
+  Finite.of_equiv _
+    ((quotSpanSingletonSMulTopEquiv (algebraMap R A r) N).toEquiv.trans
+      (restrictScalarsEquiv (A := A) r).toEquiv)
+
+/-- If `M` is a finite `R`-module and `R ⧸ (r)` is finite, then `QuotSMulTop r M` is finite. -/
+instance finite {M : Type*} [AddCommGroup M] [Module R M] [Module.Finite R M] (r : R)
+    [Finite (R ⧸ Ideal.span {r})] : Finite (QuotSMulTop r M) :=
+  finite_of_finite_quotient_span_singleton (A := R) r
 
 /-- **The reduction of a finite free module.** A finite free `R`-module `M` reduces modulo `r` to
 `(R ⧸ (r)) ^ finrank R M`, so `M ⧸ r M` has `#(R ⧸ (r)) ^ finrank R M` elements. -/
