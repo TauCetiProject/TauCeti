@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.HigherDirectImage
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.Detection
 
 import TauCeti.CategoryTheory.Abelian.RightDerived
+import TauCeti.CategoryTheory.Sites.CoverLifting
 
 /-!
 # Higher direct images with universe-lifted coefficients
@@ -40,12 +41,9 @@ sequence (`AlgebraicGeometry.Scheme.Hom.bigLerayFiveTermMap`) passes.
 
 ## Main declarations
 
-* `TauCeti.CategoryTheory.uliftCohomologyPresheaf`: the presheaf `V ↦ Hⁿ(V, F)` for coefficients in
-  the universe `max w v`.
-* `TauCeti.CategoryTheory.ULiftHomSite.uliftCohomologyPresheafIso`: it is the restriction to `C` of
-  the cohomology presheaf of the corresponding sheaf on `ULiftHom.{w} C`.
-* `TauCeti.CategoryTheory.ULiftHomSite.presheafToSheafIso`: sheafification on `C` is sheafification
-  on `ULiftHom.{w} C`, transported along the equivalence.
+* `TauCeti.CategoryTheory.ULiftHomSite.uliftCohomologyPresheafIso`: the presheaf
+  `TauCeti.CategoryTheory.uliftCohomologyPresheaf` is the restriction to `C` of the cohomology
+  presheaf of the corresponding sheaf on `ULiftHom.{w} C`.
 * `CategoryTheory.Functor.sheafHigherDirectImageObjIsoSheafifyUliftCohomologyPresheaf`: `Rⁱu_* F` is
   the sheafification of `U ↦ Hⁱ(u(U), F)`.
 
@@ -62,42 +60,6 @@ open CategoryTheory Limits Opposite Abelian
 namespace TauCeti.CategoryTheory
 
 universe w v
-
-section Presheaf
-
-variable {C : Type w} [Category.{v} C] (J : GrothendieckTopology C)
-
-/-- The cohomology presheaf `V ↦ Hⁿ(V, F) = Extⁿ(ℤ[ULift (yoneda.obj V)], F)` of an abelian sheaf
-`F` with values in `AddCommGrpCat.{max w v}` on a site whose objects live in `Type w` and whose
-morphisms live in `Type v`. A morphism `f : U ⟶ V` acts by precomposition with the map of free
-sheaves `ℤ[ULift (yoneda.obj U)] ⟶ ℤ[ULift (yoneda.obj V)]`.
-
-Its values are `Ext` groups by definition, as for `AlgebraicGeometry.Scheme.fppfCohomology`, so that
-classes are elements of the presheaf; the body is exposed for this reason. -/
-@[expose]
-def uliftCohomologyPresheaf (F : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) :
-    Cᵒᵖ ⥤ AddCommGrpCat.{max w v} :=
-  (uliftFreeYonedaSheafFunctor.{w} J).op ⋙ (extFunctor.{max w v} n).flip.obj F
-
-variable {J}
-
-/-- The value of `uliftCohomologyPresheaf` at `V` is `Extⁿ(ℤ[ULift (yoneda.obj V)], F)`. -/
-@[simp]
-lemma uliftCohomologyPresheaf_obj (F : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) (V : Cᵒᵖ) :
-    (uliftCohomologyPresheaf J F n).obj V =
-      AddCommGrpCat.of (Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj V.unop) F n) :=
-  (rfl)
-
-/-- Restriction in `uliftCohomologyPresheaf` along `f : U ⟶ V` is precomposition with the map of
-free sheaves induced by `f`. -/
-@[simp]
-lemma uliftCohomologyPresheaf_map_apply (F : Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) {U V : C}
-    (f : U ⟶ V) (x : Ext.{max w v} ((uliftFreeYonedaSheafFunctor.{w} J).obj V) F n) :
-    (uliftCohomologyPresheaf J F n).map f.op x =
-      (Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map f)).comp x (zero_add n) :=
-  (rfl)
-
-end Presheaf
 
 namespace ULiftHomSite
 
@@ -125,17 +87,6 @@ lemma uliftCohomologyPresheafIso_hom_app_apply (F : Sheaf J AddCommGrpCat.{max w
       (((sheafEquiv J).functor.obj F).H'AddEquivExt n (ULiftHom.objUp V.unop)).symm
         (extEquiv F V.unop n x) :=
   (rfl)
-
-variable (J) in
-/-- **Sheafification along `ULiftHom`.** Sheafifying a presheaf on `ULiftHom.{w} C` and
-transporting the result to `C` is the sheafification on `C` of its restriction along
-`ULiftHom.up`. Both functors are left adjoint to taking the underlying presheaf on `C`. -/
-def presheafToSheafIso (P : (ULiftHom.{w} C)ᵒᵖ ⥤ AddCommGrpCat.{max w v}) :
-    (sheafEquiv J).inverse.obj ((presheafToSheaf (topology J) AddCommGrpCat.{max w v}).obj P) ≅
-      (presheafToSheaf J AddCommGrpCat.{max w v}).obj (ULiftHom.up.op ⋙ P) :=
-  (((sheafificationAdjunction J AddCommGrpCat.{max w v}).leftAdjointUniq
-    ((ULiftHom.equiv (C := C)).transportSheafificationAdjunction J (topology J)
-      AddCommGrpCat.{max w v})).app (ULiftHom.up.op ⋙ P)).symm
 
 end ULiftHomSite
 
@@ -187,7 +138,8 @@ def sheafHigherDirectImageObjIsoSheafifyUliftCohomologyPresheaf
           e i).app F ≪≫
         u'.sheafHigherDirectImageObjIsoSheafify (topology J) (topology K)
           ((sheafEquiv K).functor.obj F) i) ≪≫
-    presheafToSheafIso J (u'.op ⋙ ((sheafEquiv K).functor.obj F).cohomologyPresheaf i) ≪≫
+    (ULiftHom.equiv (C := C)).functor.sheafPushforwardContinuousPresheafToSheafIso J (topology J)
+      (u'.op ⋙ ((sheafEquiv K).functor.obj F).cohomologyPresheaf i) ≪≫
     (presheafToSheaf J AddCommGrpCat.{max w v}).mapIso
       (isoWhiskerLeft u.op (uliftCohomologyPresheafIso F i).symm)
 

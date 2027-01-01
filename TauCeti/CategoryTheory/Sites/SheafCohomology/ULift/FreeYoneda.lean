@@ -49,7 +49,9 @@ which composes the sheafification adjunction, the coefficient adjunction, and Ma
 * `TauCeti.CategoryTheory.mono_uliftFreeYonedaSheafFunctor_map`: a monomorphism of site objects
   induces a monomorphism of free sheaves;
 * `TauCeti.CategoryTheory.extZeroUliftFreeYonedaSheafEquiv`: degree-zero `Ext` out of
-  `ℤ[ULift (yoneda U)]` is the group of sections over `U`, again naturally in both variables.
+  `ℤ[ULift (yoneda U)]` is the group of sections over `U`, again naturally in both variables;
+* `TauCeti.CategoryTheory.uliftCohomologyPresheaf`: the cohomology presheaf
+  `V ↦ Extⁿ(ℤ[ULift (yoneda V)], F)`.
 -/
 
 public section
@@ -246,6 +248,37 @@ lemma extZeroUliftFreeYonedaSheafEquiv_naturality_right
       g.hom.app (op U) (extZeroUliftFreeYonedaSheafEquiv F U x) := by
   rw [extZeroUliftFreeYonedaSheafEquiv_apply, ext_addEquiv₀_comp_mk₀,
     uliftFreeYonedaSheafSectionsEquiv_naturality_right, extZeroUliftFreeYonedaSheafEquiv_apply]
+
+variable (J) in
+/-- The cohomology presheaf `V ↦ Hⁿ(V, F) = Extⁿ(ℤ[ULift (yoneda.obj V)], F)` of an abelian sheaf
+`F` with values in `AddCommGrpCat.{max w v}`. A morphism `f : U ⟶ V` acts by precomposition with
+the map of free sheaves `ℤ[ULift (yoneda.obj U)] ⟶ ℤ[ULift (yoneda.obj V)]`. This is the model of
+Mathlib's `CategoryTheory.Sheaf.cohomologyPresheaf` for universe-lifted coefficients.
+
+Its values are `Ext` groups by definition, as for `AlgebraicGeometry.Scheme.fppfCohomology`, so that
+classes are elements of the presheaf; the body is exposed for this reason. -/
+@[expose]
+def uliftCohomologyPresheaf (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}) (n : ℕ) :
+    Cᵒᵖ ⥤ AddCommGrpCat.{w'} :=
+  (uliftFreeYonedaSheafFunctor.{w} J).op ⋙ (Abelian.extFunctor.{w'} n).flip.obj F
+
+/-- The value of `uliftCohomologyPresheaf` at `V` is `Extⁿ(ℤ[ULift (yoneda.obj V)], F)`. -/
+@[simp]
+lemma uliftCohomologyPresheaf_obj (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v})
+    (n : ℕ) (V : Cᵒᵖ) :
+    (uliftCohomologyPresheaf.{w'} J F n).obj V =
+      AddCommGrpCat.of (Abelian.Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj V.unop) F n) :=
+  (rfl)
+
+/-- Restriction in `uliftCohomologyPresheaf` along `f : U ⟶ V` is precomposition with the map of
+free sheaves induced by `f`. -/
+@[simp]
+lemma uliftCohomologyPresheaf_map_apply (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v})
+    (n : ℕ) {U V : C} (f : U ⟶ V)
+    (x : Abelian.Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj V) F n) :
+    (uliftCohomologyPresheaf.{w'} J F n).map f.op x =
+      (Abelian.Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map f)).comp x (zero_add n) :=
+  (rfl)
 
 end Ext
 

@@ -318,14 +318,15 @@ variable (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))
 as a covariant functor on commutative `R`-algebras. Its value at `A` is the `n`-th `Ext` group,
 in abelian fppf sheaves on affine `R`-schemes, from the sheafified free abelian sheaf on the
 (universe-lifted) representable presheaf of `Spec A` to `coefficientSheaf G`. An algebra map
-`A → A'` acts through the induced map of free sheaves.
+`A → A'` acts through the induced map of free sheaves. It is the cohomology presheaf
+`TauCeti.CategoryTheory.uliftCohomologyPresheaf` of `coefficientSheaf G`, read covariantly.
 
 The body is exposed so that classes in `Hⁿ_fppf(A, G)` can be manipulated as `Ext` classes, as
 for Mathlib's `CategoryTheory.Sheaf.cohomologyPresheafFunctor`. -/
 @[expose]
 noncomputable def flatCohomology (n : ℕ) : CommAlgCat.{u} R ⥤ AddCommGrpCat.{w} :=
-  opOp (CommAlgCat.{u} R) ⋙ (uliftFreeYonedaSheafFunctor.{u + 1} (CommAlgCat.fppfTopology R)).op ⋙
-    (Abelian.extFunctor n).flip.obj (coefficientSheaf G)
+  opOp (CommAlgCat.{u} R) ⋙
+    uliftCohomologyPresheaf.{w, u + 1} (CommAlgCat.fppfTopology R) (coefficientSheaf G) n
 
 /-- The value of flat cohomology at `A` is `Ext` from the free abelian sheaf on `Spec A` to the
 coefficient sheaf. -/
@@ -378,7 +379,7 @@ lemma flatCohomologyMap_comp
     {G' G'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ G')
     (g : G' ⟶ G'') (n : ℕ) :
     flatCohomologyMap (f ≫ g) n = flatCohomologyMap f n ≫ flatCohomologyMap g n := by
-  simp [flatCohomologyMap, flatCohomology]
+  simp [flatCohomologyMap, flatCohomology, uliftCohomologyPresheaf]
 
 variable (G) in
 /-- **Degree-zero flat cohomology is the group of points**: `H⁰_fppf(A, G)` is the universe lift

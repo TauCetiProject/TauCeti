@@ -86,13 +86,12 @@ variable {C : Type w} [Category.{v} C] {J : GrothendieckTopology C}
 Stacks, Lemmas 21.7.1 and 21.7.4, its sheafification for `J.over Y` is the higher direct image
 `Rⁿ f_* (F|_X)` along the morphism of localized sites `C/X ⟶ C/Y`.
 
-It is the composite of `CategoryTheory.Over.pullback f`, the free abelian sheaf functor and
-`CategoryTheory.Abelian.extFunctor n`. Like Mathlib's `CategoryTheory.Sheaf.cohomologyPresheaf`,
-this is an abbreviation, so that a section over `V` is literally a class in
-`Extⁿ(ℤ_{V ×_Y X}, F)`. -/
+It is the restriction of the cohomology presheaf
+`TauCeti.CategoryTheory.uliftCohomologyPresheaf J F n` along `V ↦ V ×_Y X`. Like Mathlib's
+`CategoryTheory.Sheaf.cohomologyPresheaf`, this is an abbreviation, so that a section over `V` is
+literally a class in `Extⁿ(ℤ_{V ×_Y X}, F)`. -/
 abbrev higherDirectImagePresheaf : (Over Y)ᵒᵖ ⥤ AddCommGrpCat.{max w v} :=
-  (Over.pullback f ⋙ Over.forget X ⋙ uliftFreeYonedaSheafFunctor.{w} J).op ⋙
-    (Abelian.extFunctor.{max w v} n).flip.obj F
+  (Over.pullback f ⋙ Over.forget X).op ⋙ uliftCohomologyPresheaf.{max w v} J F n
 
 /-- The restriction maps of `higherDirectImagePresheaf` are precomposition with the maps
 `V' ×_Y X ⟶ V ×_Y X` of free sheaves. -/
