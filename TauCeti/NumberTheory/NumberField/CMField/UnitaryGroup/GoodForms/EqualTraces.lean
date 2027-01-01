@@ -15,6 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Determinant
 import TauCeti.LinearAlgebra.End.Restrict
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.OffLevelSeries
+import TauCeti.RepresentationTheory.AsAlgebraHom
 
 /-!
 # Equal traces, dimensions, and off-level series determinants on good forms
@@ -234,34 +235,20 @@ theorem trace_mul_tupleIdempotent_eq (hn : 2 ≤ Fintype.card ι)
   have hf_cusp : IsCuspidalAt (hconj x x) (convIndicator ℂ U hU f).val :=
     isCuspidalAt_convIndicator_tupleIdempotent (fun i hi ↦ fun h ↦ hi (hw h)) (hconj x) hU rfl
       hs_eq T hirr hT b
+  -- `A * τ(e_c)` acts on the invariants as `f`, for any action compatible with `ρ k` along `s`.
   have hact {k : κ}
       (σ_res : Representation ℂ (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
         (invariants ((ρ k).comp (residueLevel E ι w ⊥).subtype)))
-      (hσ : ∀ (g : integralAdelicUnitaryGroup E ι),
-        (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) →
-        ∀ v : invariants ((ρ k).comp (residueLevel E ι w ⊥).subtype),
-        (σ_res (residuePi E ι w g) v : V k) = ρ k (g : finiteAdelicUnitaryGroup E ι) v)
+      (hσ : ∀ g y, (σ_res g y : V k) = ρ k (s g : finiteAdelicUnitaryGroup E ι) y)
       (y : invariants ((ρ k).comp U.toSubgroup.subtype)) :
       ((A.val k * σ_res.asAlgebraHom (HallAlgebra.tupleIdempotent T ι c)) y).val =
         (ρ k).asAlgebraHom f y.val := by
-    have hres : ∀ e : MonoidAlgebra ℂ (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))),
-        (σ_res.asAlgebraHom e y).val =
-          (ρ k).asAlgebraHom
-            (mapDomain ((integralAdelicUnitaryGroup E ι).subtype ∘ s) e) y.val := by
-      intro e
-      induction e using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add e₁ e₂ he₁ he₂ =>
-        simp only [mapDomain_add, map_add, LinearMap.add_apply, Submodule.coe_add, he₁, he₂]
-      | single g r =>
-        simp only [mapDomain_single, Function.comp_apply, Subgroup.coe_subtype, asAlgebraHom_single,
-          LinearMap.smul_apply, Submodule.coe_smul]
-        congr 1
-        simpa only [hs_eq g] using hσ (s g) (hs_supp g) y
-    rw [mul_apply_eq_comp, ← ha k, Subgroup.coe_sphericalAction_apply, hres, map_mul,
-      mul_apply_eq_comp]
+    rw [mul_apply_eq_comp, ← ha k, Subgroup.coe_sphericalAction_apply, map_mul, mul_apply_eq_comp]
+    exact congrArg _ (map_asAlgebraHom_apply_eq_asAlgebraHom_mapDomain σ_res (ρ k)
+      (Submodule.subtype _) fun g _ ↦ hσ g y)
   exact trace_eq_of_forall_hasSimpleZero hn cV hcV cV' hcV' h_fin h_fin' h_trace hU hf_mem hf_cusp
-    (hact τ hτ) (hact τ' hτ')
+    (hact τ fun g y ↦ by simpa only [hs_eq g] using hτ (s g) (hs_supp g) y)
+    (hact τ' fun g y ↦ by simpa only [hs_eq g] using hτ' (s g) (hs_supp g) y)
 
 include hτ hτ' hw hconj in
 /-- **Equal traces of spherical Hecke operators on good forms.** Suppose `ρ j` and `ρ j'` are
