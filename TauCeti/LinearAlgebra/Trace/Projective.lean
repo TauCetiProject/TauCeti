@@ -44,6 +44,7 @@ the identity of `M` has projective trace `e` and Mathlib trace `0`
 * `LinearMap.projectiveTrace_restrict_of_le`,
   `LinearMap.projectiveTrace_restrict_eq_of_forall_mem`: the trace of an endomorphism with image in
   a finite projective submodule may be taken on that submodule.
+* `LinearMap.projectiveTrace_dualMap`: a transpose has the same trace.
 * `LinearMap.projectiveTrace_eq_trace`: on finite free modules the projective trace is Mathlib's
   `LinearMap.trace`.
 * `LinearMap.projectiveTrace_baseChange`: the trace commutes with extension of scalars.
@@ -145,6 +146,18 @@ theorem projectiveTrace_conj {N : Type*} [AddCommMonoid N] [Module R N] [Module.
     [Module.Projective R N] (f : M →ₗ[R] M) (e : M ≃ₗ[R] N) :
     projectiveTrace R N (e.conj f) = projectiveTrace R M f := by
   rw [e.conj_apply, ← projectiveTrace_cyclic, ← comp_assoc, e.symm_comp, id_comp]
+
+/-- An endomorphism of a finite projective module and its transpose have the same trace. -/
+@[simp]
+theorem projectiveTrace_dualMap (f : M →ₗ[R] M) :
+    projectiveTrace R (Dual R M) f.dualMap = projectiveTrace R M f := by
+  induction f using induction_on_smulRight with
+  | smulRight φ m =>
+    have : (φ.smulRight m).dualMap = (Dual.eval R M m).smulRight φ := by ext; simp [mul_comm]
+    simp [this]
+  | add f g hf hg =>
+    have : (f + g).dualMap = f.dualMap + g.dualMap := by ext; simp
+    simp [this, hf, hg]
 
 /-- The trace of an endomorphism of `R` is its value at `1`. -/
 @[simp]
