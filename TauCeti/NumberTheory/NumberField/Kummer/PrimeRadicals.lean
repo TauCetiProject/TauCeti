@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Finsupp
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.Data.Nat.Squarefree
 public import Mathlib.GroupTheory.FiniteAbelian.Basic
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.NumberTheory.NumberField.Basic
@@ -17,8 +16,8 @@ public import TauCeti.FieldTheory.Kummer.Pairing
 /-!
 # Radicals of primes over abelian number fields
 
-Let `K` be a finite abelian extension of `ℚ`, let `r` be squarefree, and suppose that `K` contains
-a primitive `r ^ 2`-th root of unity. Roots `α p ^ (r ^ 2) = p` of finitely many primes in a Galois
+Let `K` be a finite abelian extension of `ℚ` which contains a primitive `r ^ 2`-th root of unity,
+with `r ≠ 0`. Roots `α p ^ (r ^ 2) = p` of finitely many primes in a Galois
 extension of `K` can be moved simultaneously: for every `r`-th root of unity `η` of `K` some
 automorphism over `K` multiplies all of them by `η`.
 
@@ -95,9 +94,9 @@ theorem NumberField.exists_rat_pow_eq_sq_of_pow_eq {K : Type*} [Field K] [Number
   refine ⟨b, (algebraMap ℚ K).injective ?_⟩
   rw [map_pow, map_pow, hb, ← hγ, ← pow_mul, ← pow_mul, mul_comm]
 
-/-- Let `r` be squarefree and let `S` be a finite set of primes. If the square of a monomial
+/-- Let `S` be a finite set of primes. If the square of a monomial
 `∏ p ∈ S, p ^ e p` is an `r ^ 2`-th power of a rational number, then `r` divides every `e p`. -/
-theorem Rat.dvd_of_pow_sq_eq_sq_prod_zpow {r : ℕ} (hr : Squarefree r) {S : Finset ℕ}
+theorem Rat.dvd_of_pow_sq_eq_sq_prod_zpow {r : ℕ} {S : Finset ℕ}
     (hS : ∀ p ∈ S, p.Prime) (e : ℕ → ℤ) {b : ℚ}
     (h : b ^ r ^ 2 = (∏ p ∈ S, (p : ℚ) ^ e p) ^ 2) {p : ℕ} (hp : p ∈ S) : (r : ℤ) ∣ e p := by
   have : Fact p.Prime := ⟨hS p hp⟩
@@ -124,19 +123,13 @@ theorem Rat.dvd_of_pow_sq_eq_sq_prod_zpow {r : ℕ} (hr : Squarefree r) {S : Fin
     have := congrArg (padicValRat p) h
     rw [padicValRat.pow, padicValRat.pow, hval S subset_rfl, ite_eq_left hp] at this
     exact_mod_cast this
-  have h2 : r ^ 2 ∣ 2 * (e p).natAbs := by
-    have := Int.natAbs_dvd_natAbs.mpr (Dvd.intro _ hv)
-    rwa [Int.natAbs_natCast, Int.natAbs_mul] at this
-  rw [← Int.dvd_natAbs, Int.natCast_dvd_natCast, ← Nat.prod_primeFactors_of_squarefree hr]
-  refine Finset.prod_primes_dvd _ (fun l hl ↦ (Nat.prime_of_mem_primeFactors hl).prime)
-    fun l hl ↦ ?_
-  have hlp := Nat.prime_of_mem_primeFactors hl
-  have hl2 : l ^ 2 ∣ 2 * (e p).natAbs :=
-    (pow_dvd_pow_of_dvd (Nat.dvd_of_mem_primeFactors hl) 2).trans h2
-  by_contra hcon
-  have := Nat.le_of_dvd two_pos
-    (((hlp.coprime_iff_not_dvd.mpr hcon).pow_left 2).dvd_of_dvd_mul_right hl2)
-  nlinarith [hlp.two_le]
+  obtain ⟨s, rfl⟩ | ⟨s, hs⟩ := Nat.even_or_odd r
+  · refine ⟨s * padicValRat p b, ?_⟩
+    push_cast at hv ⊢
+    linarith
+  · have hcop : IsCoprime (r : ℤ) 2 := ⟨1, -s, by rw [hs]; push_cast; ring⟩
+    refine hcop.dvd_of_dvd_mul_left (hv ▸ ?_)
+    exact_mod_cast (dvd_pow_self r two_ne_zero).natCast.mul_right (padicValRat p b)
 
 /-- **Moving Kummer radicals simultaneously.** Let `K` contain the `n`-th roots of unity, let
 `α i ^ n = u i` in a normal extension `F` of `K`, and let `η i` be `n`-th roots of unity. Suppose
@@ -200,15 +193,15 @@ theorem TauCeti.exists_algEquiv_forall_apply_eq_mul_of_forall_pow_eq_prod_zpow {
   rwa [hτβ, map_mul] at this
 
 /-- **Simultaneous moving of radicals of primes.** Let `K` be an abelian number field containing a
-primitive `r ^ 2`-th root of unity, with `r` squarefree, and let `α p` be `r ^ 2`-th roots of the
+primitive `r ^ 2`-th root of unity, with `r ≠ 0`, and let `α p` be `r ^ 2`-th roots of the
 primes `p` of a finite set `S` in a normal extension `F` of `K`. For every `r`-th root of unity `η`
 of `K`, some automorphism of `F` over `K` sends every `α p` to `η * α p`. -/
 theorem NumberField.exists_algEquiv_forall_apply_eq_mul_of_pow_sq_eq_prime {K F : Type*} [Field K]
     [NumberField K] [IsAbelianGalois ℚ K] [Field F] [Algebra K F] [Normal K F] {r : ℕ}
-    (hr : Squarefree r) {ζ : K} (hζ : IsPrimitiveRoot ζ (r ^ 2)) {S : Finset ℕ}
+    (hr : r ≠ 0) {ζ : K} (hζ : IsPrimitiveRoot ζ (r ^ 2)) {S : Finset ℕ}
     (hS : ∀ p ∈ S, p.Prime) {α : ℕ → F} (hα : ∀ p ∈ S, α p ^ r ^ 2 = p) {η : K}
     (hη : η ^ r = 1) : ∃ σ : F ≃ₐ[K] F, ∀ p ∈ S, σ (α p) = algebraMap K F η * α p := by
-  have : NeZero (r ^ 2) := ⟨pow_ne_zero 2 hr.ne_zero⟩
+  have : NeZero (r ^ 2) := ⟨pow_ne_zero 2 hr⟩
   have : HasEnoughRootsOfUnity K (r ^ 2) := ⟨⟨ζ, hζ⟩, rootsOfUnity.isCyclic K (r ^ 2)⟩
   let u (p : S) : Kˣ := Units.mk0 ((p : ℕ) : K) (Nat.cast_ne_zero.mpr (hS p p.property).ne_zero)
   let ηu : rootsOfUnity (r ^ 2) K :=
@@ -229,7 +222,7 @@ theorem NumberField.exists_algEquiv_forall_apply_eq_mul_of_pow_sq_eq_prime {K F 
     refine Finset.prod_eq_one fun p _ ↦ ?_
     obtain ⟨b, hb⟩ := exists_rat_pow_eq_sq_of_pow_eq hζ (Finset.prod_pos fun q hq ↦
       zpow_pos (Nat.cast_pos.mpr (hS q hq).pos) _) hya
-    obtain ⟨m, hm⟩ := he' p ▸ Rat.dvd_of_pow_sq_eq_sq_prod_zpow hr hS e' hb p.property
+    obtain ⟨m, hm⟩ := he' p ▸ Rat.dvd_of_pow_sq_eq_sq_prod_zpow hS e' hb p.property
     rw [hm, zpow_mul, zpow_natCast, hηu, one_zpow]
   obtain ⟨σ, hσ⟩ := TauCeti.exists_algEquiv_forall_apply_eq_mul_of_forall_pow_eq_prod_zpow u
     (α := fun p : S ↦ α p) hu (fun _ ↦ ηu) hrel
