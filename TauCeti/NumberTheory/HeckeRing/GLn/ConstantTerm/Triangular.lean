@@ -180,7 +180,8 @@ noncomputable def constantTermMonotoneEquiv [Ring.HasFiniteQuotients R]
   ((isTriangularFamily_diagGL_zpow hϖ hπ).constantTermEquiv
     (fun b _ ↦ (finite_setOf_majorizes b).subset fun _ ha ↦ ha.2) fun _ _ ↦ by
       rw [Subgroup.toConjAct_smul_eq_mulAut_conj_smul]
-      exact Subgroup.Commensurable.commensurator_eq_top_iff.1 commensurator_integralGL_eq_top _).trans
+      exact Subgroup.Commensurable.commensurator_eq_top_iff.1
+        commensurator_integralGL_eq_top _).trans
     (Finsupp.domLCongr (Equiv.subtypeEquivRight fun _ ↦ Set.mem_ofPred))
 
 /-- The value of `constantTermMonotoneEquiv` at `a` is the constant term at `a`. -/
