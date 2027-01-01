@@ -26,7 +26,9 @@ normalizing points over `S` than over `R`. The corresponding comparison of the a
 
 ## Main results
 
-* `BialgHom.conj_mem_weylGroup_of_baseChange`: the Weyl group under base change.
+* `BialgHom.conj_mem_weylGroup_of_baseChange`: the Weyl group under base change and relabelling.
+* `BialgHom.mem_weylGroup_monoidAlgebraBaseChange`: the Weyl group under base change, for the same
+  characters.
 
 ## References
 
@@ -73,5 +75,16 @@ theorem conj_mem_weylGroup_of_baseChange
   simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, BialgHom.coe_toAlgHom,
     AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.includeRight_apply, ← map_inv,
     TauCeti.HopfAlgebra.pointConjugationAlgHom_pointsBaseChange_tmul, h, hx, hy]
+
+/-- **The Weyl group under base change.** An automorphism of `M` in the Weyl group of `π` lies in
+the Weyl group of the base change of `π` to `S`. -/
+theorem mem_weylGroup_monoidAlgebraBaseChange (S : Type*) [CommRing S] [Algebra R S]
+    [ConnectedSpace (PrimeSpectrum S)] {π : H →ₐc[R] MonoidAlgebra R M}
+    (hπ : Function.Surjective π) {w : MulAut M} (hw : w ∈ weylGroup π hπ) :
+    w ∈ weylGroup (π.monoidAlgebraBaseChange S) (monoidAlgebraBaseChange_surjective S hπ) := by
+  convert conj_mem_weylGroup_of_baseChange hπ (monoidAlgebraBaseChange_surjective S hπ)
+    (.refl _) (by simp) hw using 1
+  ext
+  simp
 
 end BialgHom

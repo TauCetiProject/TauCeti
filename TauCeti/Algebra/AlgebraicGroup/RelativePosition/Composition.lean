@@ -214,22 +214,6 @@ section RootDatum
 variable [AddCommGroup X] {ι Y : Type*} [Finite ι] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
   {b : P.Base}
 
-omit [Finite ι] in
-/-- If the Weyl group of `D(X)` in `G` induces the simple reflections, then so does the Weyl group
-of the base change of `D(X)` to `S`. -/
-private theorem exists_mem_weylGroup_monoidAlgebraBaseChange {R : Type*} [CommRing R]
-    [ConnectedSpace (PrimeSpectrum R)] [HopfAlgebra R H]
-    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative X)} (hπ : Function.Surjective π)
-    (hW : ∀ i ∈ b.support, ∃ σ ∈ weylGroup π hπ,
-      ∀ x : X, σ (.ofAdd x) = .ofAdd (P.reflection i x))
-    (S : Type*) [CommRing S] [ConnectedSpace (PrimeSpectrum S)] [Algebra R S] :
-    ∀ i ∈ b.support, ∃ σ ∈ weylGroup (π.monoidAlgebraBaseChange S)
-      (monoidAlgebraBaseChange_surjective S hπ),
-      ∀ x : X, σ (.ofAdd x) = .ofAdd (P.reflection i x) := fun i hi ↦ by
-  obtain ⟨σ, hσ, h⟩ := hW i hi
-  exact ⟨_, conj_mem_weylGroup_of_baseChange hπ (monoidAlgebraBaseChange_surjective S hπ)
-    (.refl _) (by simp) hσ, by simpa using h⟩
-
 /-- The case `R = O` of `BialgHom.ratLE_sum_of_hasRelativePosition_list_prod`, where the highest
 weight theory of the generic fibre applies. -/
 private theorem ratLE_sum_of_hasRelativePosition_list_prod_self [HopfAlgebra O H]
@@ -248,7 +232,7 @@ private theorem ratLE_sum_of_hasRelativePosition_list_prod_self [HopfAlgebra O H
   have hf (y : Y) (x : X) : f y x = P.toLinearMap x y := by simp [f]
   obtain ⟨c, hc, hsum⟩ := exists_nonneg_eq_add_sum_coroot'_of_forall_isHighestWeight
     (monoidAlgebraBaseChange_surjective K hπ) b
-    (exists_mem_weylGroup_monoidAlgebraBaseChange hπ hW K)
+    (fun i hi ↦ (hW i hi).imp fun _ h ↦ ⟨mem_weylGroup_monoidAlgebraBaseChange K hπ h.1, h.2⟩)
     (ν := (Int.castAddHom ℚ).comp (f μ)) (ν' := (Int.castAddHom ℚ).comp (f μs.sum))
     fun ψ hψ V _ _ _ _ x hx ↦ by
       have hle := hx.pairing_le_sum_of_hasRelativePosition_list_prod (φ := P.coweightCocharacter μ)
@@ -296,7 +280,7 @@ theorem ratLE_sum_of_hasRelativePosition_list_prod {gs : List (WithConv (H →�
     exact hasRelativePosition_baseChangeCocharacter_iff O
   refine ratLE_sum_of_hasRelativePosition_list_prod_self (π := π.monoidAlgebraBaseChange O)
     (hπ := monoidAlgebraBaseChange_surjective O hπ) (gs := gs.map e) ?_
-    (exists_mem_weylGroup_monoidAlgebraBaseChange hπ hW O) ?_ ?_
+    (fun i hi ↦ (hW i hi).imp fun _ h ↦ ⟨mem_weylGroup_monoidAlgebraBaseChange O hπ h.1, h.2⟩) ?_ ?_
   · rwa [nontrivialAdjointWeights_baseChange_of_preconnectedSpace π _ (by simp)]
   · simpa only [List.forall₂_map_left_iff, he] using h
   · rwa [← map_list_prod, he]
