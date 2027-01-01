@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Recursive
 public import TauCeti.Geometry.RealAlgebraic.SignDetermination.Sparse
 public import TauCeti.LinearAlgebra.Matrix.Echelon.PivotColumns
+import Mathlib.Basic.Sign.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
@@ -22,6 +23,11 @@ and the pivots of the transposed matrix on the positive columns select the next 
 The table records the distinct oracle inputs. Agreement on these inputs suffices to replay
 the whole computation, including its row choices. For moments of a sample of size `r` the
 table gives the occurrence counts and uses at most `1 + 2sr` queries for `s` tests.
+Matching moments on the recorded inputs force matching counts
+(`exists_finset_card_le_forall_occCount_eq`). For samples of monoid homomorphisms,
+it suffices to match the sums of signs of the corresponding products
+(`exists_finset_card_le_forall_occCount_sign_eq`).
+
 This is a mathematical recursion, noncomputable because it uses finite enumerations and
 matrix inversion. The pivot selection itself works with any supplied enumerations.
 
@@ -205,12 +211,18 @@ theorem extend_count : (T.extend v).count = T.nextCount v := (rfl)
 @[simp]
 theorem extend_queries : (T.extend v).queries = T.nextQueries := (rfl)
 
-/-- Each retained row extends an old row, and its saved value comes from that exact
-position in the vector of candidate moments. -/
-theorem extend_rows_values (i : {σ // 0 < (T.extend v).count σ}) :
-    let p := T.pivots v ⟨i.val, by rw [← T.extend_count v]; exact i.property⟩
-    (T.extend v).rows i = Fin.cons p.1 (T.rows p.2) ∧ (T.extend v).values i = v p :=
-  ⟨rfl, rfl⟩
+/-- Each retained row extends the old row at the selected pivot. -/
+@[simp]
+theorem extend_rows (i : {σ // 0 < (T.extend v).count σ}) :
+    (T.extend v).rows i =
+      Fin.cons (T.pivots v ⟨i.val, by simpa only [extend_count] using i.property⟩).1
+        (T.rows (T.pivots v ⟨i.val, by simpa only [extend_count] using i.property⟩).2) := (rfl)
+
+/-- The saved moment is the candidate answer at the selected pivot. -/
+@[simp]
+theorem extend_values (i : {σ // 0 < (T.extend v).count σ}) :
+    (T.extend v).values i =
+      v (T.pivots v ⟨i.val, by simpa only [extend_count] using i.property⟩) := (rfl)
 
 /-- Candidate moments from the saved values and the oracle on nonzero extensions. -/
 def answers (Q : (Fin (s + 1) → Fin 3) → ℚ) (p : Fin 3 × {σ // 0 < T.count σ}) : ℚ :=
@@ -280,9 +292,7 @@ theorem adaptiveTable_values (Q : (Fin s → Fin 3) → ℚ)
     revert i
     rw [adaptiveTable_succ]
     intro i
-    let T := adaptiveTable s (Q ∘ Fin.cons (α := fun _ => Fin 3) 0)
-    obtain ⟨hr, hv⟩ := T.extend_rows_values (T.answers Q) i
-    rw [hv, hr, AdaptiveTable.answers_apply]
+    rw [AdaptiveTable.extend_values, AdaptiveTable.extend_rows, AdaptiveTable.answers_apply]
     split
     · rename_i ha
       rw [ha]
@@ -400,6 +410,46 @@ theorem card_adaptiveTable_queries_le (obs : X → Fin s → SignType)
     rw [adaptiveTable_succ, AdaptiveTable.extend_queries, AdaptiveTable.card_nextQueries]
     refine (add_le_add (ih _ hq) (Nat.mul_le_mul_left 2 (card_adaptiveTable_pos_le _ hq))).trans ?_
     exact le_of_eq (by ring)
+
+end Sample
+
+/-- **The `1 + 2sr` query bound.** For a family of sign words of length `s` indexed by `r`
+points, there is a set of at most `1 + 2sr` exponent words such that every finite family with
+the same moments on that set has the same count table. -/
+theorem exists_finset_card_le_forall_occCount_eq {X : Type*} [Fintype X]
+    (obs : X → Fin s → SignType) :
+    ∃ T : Finset (Fin s → Fin 3), T.card ≤ 1 + 2 * s * Fintype.card X ∧
+      ∀ {Y : Type*} [Fintype Y] (obs' : Y → Fin s → SignType),
+        (∀ e ∈ T, ∑ y, ∏ j, (obs' y j : ℚ) ^ (e j).val = ∑ x, ∏ j, (obs x j : ℚ) ^ (e j).val) →
+          occCount obs' = occCount obs := by
+  let Q := fun e : Fin s → Fin 3 => ∑ x, ∏ j, (obs x j : ℚ) ^ (e j).val
+  refine ⟨(adaptiveTable s Q).queries, card_adaptiveTable_queries_le obs (fun _ _ => rfl),
+    fun obs' h => funext fun σ => ?_⟩
+  have h' := adaptiveTable_count_eq_occCount (Q := Q) obs' (fun e he => (h e he).symm) σ
+  exact_mod_cast h'.symm.trans (adaptiveTable_count_eq_occCount obs (fun _ _ => rfl) σ)
+
+section Sample
+
+variable {S B R : Type*} [Fintype S] [CommMonoid B] [CommRing R] [LinearOrder R]
+  [IsStrictOrderedRing R]
+
+/-- **The `1 + 2sr` query bound for samples.** For `s` tests on `r` sample points, there is a
+set of at most `1 + 2sr` exponent words such that every finite sample of monoid homomorphisms
+and tests with the same sums of signs at these words has the same sign word counts. -/
+theorem exists_finset_card_le_forall_occCount_sign_eq (ev : S → B →* R) (q : Fin s → B) :
+    ∃ T : Finset (Fin s → Fin 3), T.card ≤ 1 + 2 * s * Fintype.card S ∧
+      ∀ {S' B' R' : Type*} [Fintype S'] [CommMonoid B'] [CommRing R'] [LinearOrder R']
+        [IsStrictOrderedRing R'] (ev' : S' → B' →* R') (q' : Fin s → B'),
+        (∀ e ∈ T, ∑ a, (SignType.sign (ev' a (∏ j, q' j ^ (e j).val)) : ℤ) =
+          ∑ a, (SignType.sign (ev a (∏ j, q j ^ (e j).val)) : ℤ)) →
+        occCount (fun a j => SignType.sign (ev' a (q' j))) =
+          occCount (fun a j => SignType.sign (ev a (q j))) := by
+  obtain ⟨T, hT, hdet⟩ :=
+    exists_finset_card_le_forall_occCount_eq fun a j => SignType.sign (ev a (q j))
+  refine ⟨T, hT, fun ev' q' h => hdet _ fun e he => ?_⟩
+  have h' := congrArg (Int.cast : ℤ → ℚ) (h e he)
+  simp only [Int.cast_sum, SignType.intCast_cast] at h'
+  rwa [sum_sign_prod_pow, sum_sign_prod_pow] at h'
 
 end Sample
 

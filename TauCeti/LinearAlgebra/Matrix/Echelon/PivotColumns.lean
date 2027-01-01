@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Echelon.Span
-import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Selecting a nonsingular minor by Gauss–Jordan elimination
@@ -39,16 +38,16 @@ theorem submatrix_pivotColumn_mul_rowReduceMatrix {F : Type*} [DivisionRing F] [
   simpa only [submatrix_apply, id_eq, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
     row_apply] using (congrFun h j).symm
 
-variable {F ι κ : Type*} [Field F] [DecidableEq F]
-
 /-- Keeping only the pivot columns preserves the rank of the original matrix. -/
 @[simp]
-theorem rank_submatrix_pivotColumn (A : Matrix (Fin m) (Fin n) F) :
+theorem rank_submatrix_pivotColumn {F : Type*} [Field F] [DecidableEq F]
+    (A : Matrix (Fin m) (Fin n) F) :
     (A.submatrix id (pivotColumn (List.ofFn A))).rank = A.rank := by
   refine (rank_submatrix_le_of_finite_width _ _ _).antisymm ?_
   exact (congrArg Matrix.rank A.submatrix_pivotColumn_mul_rowReduceMatrix).symm.trans_le
     (rank_mul_le_left (A.submatrix id (pivotColumn (List.ofFn A))) (rowReduceMatrix (List.ofFn A)))
 
+variable {F ι κ : Type*} [DivisionRing F] [DecidableEq F]
 variable (A : Matrix ι κ F) (r : Fin m ≃ ι) (c : Fin n ≃ κ)
   (h : LinearIndependent F A.row)
 
@@ -56,10 +55,19 @@ include h in
 /-- For independent rows there is one pivot per original row, in any enumerations. -/
 theorem length_rowReduce_submatrix_eq :
     (rowReduce (List.ofFn (A.submatrix r c))).length = m := by
-  let := Fintype.ofEquiv _ r
-  let := Fintype.ofEquiv _ c
-  rw [length_rowReduce_ofFn, rank_submatrix, h.rank_matrix, ← Fintype.card_congr r,
-    Fintype.card_fin]
+  let B := A.submatrix r c
+  have hB : LinearIndependent F B.row :=
+    (h.comp r r.injective).map' (LinearMap.funLeft F F c)
+      (LinearMap.ker_eq_bot.mpr (LinearMap.funLeft_injective_of_surjective F F _ c.surjective))
+  have hR : LinearIndependent F (rowReduceMatrix (List.ofFn B)).row := by
+    refine Fintype.linearIndependent_iff.mpr fun w hw i => ?_
+    simpa [Finset.sum_apply, row_apply] using congrFun hw (pivotColumn (List.ofFn B) i)
+  have hrows : Set.range B.row = {v | v ∈ List.ofFn B} :=
+    Set.ext fun v => (List.mem_ofFn' B v).symm
+  have heq := finrank_span_eq_card hR
+  rw [range_row_rowReduceMatrix, span_rowReduce, ← hrows, finrank_span_eq_card hB,
+    Fintype.card_fin, Fintype.card_fin] at heq
+  exact heq.symm
 
 /-- The pivot columns of a full row rank matrix in the supplied enumerations, indexed
 by the original row type. -/
@@ -78,15 +86,19 @@ theorem pivotColumnEmbedding_apply (i : ι) :
 /-- The pivot columns of a full row rank matrix give an invertible square restriction. -/
 theorem isUnit_submatrix_pivotColumnEmbedding [Fintype ι] [DecidableEq ι] :
     IsUnit (A.submatrix id (A.pivotColumnEmbedding r c h)) := by
-  let := Fintype.ofEquiv _ c
   let B := A.submatrix r c
-  let e := finCongr (A.length_rowReduce_submatrix_eq r c h).symm
-  have heq : (A.submatrix id (A.pivotColumnEmbedding r c h)).submatrix r r =
-      (B.submatrix id (pivotColumn (List.ofFn B))).submatrix (Equiv.refl _) e := by
+  let e := r.symm.trans (finCongr (A.length_rowReduce_submatrix_eq r c h).symm)
+  let R := (rowReduceMatrix (List.ofFn B)).submatrix e c.symm
+  have hfactor : A.submatrix id (A.pivotColumnEmbedding r c h) * R = A := by
+    have heq : A.submatrix id (A.pivotColumnEmbedding r c h) =
+        (B.submatrix id (pivotColumn (List.ofFn B))).submatrix r.symm e := by
+      ext i j
+      simp [B, e]
+    rw [heq, submatrix_mul_equiv, submatrix_pivotColumn_mul_rowReduceMatrix]
     ext i j
-    simp [B, e]
-  rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, ← rank_eq_card_iff_det_ne_zero,
-    ← rank_submatrix _ r r, heq, rank_submatrix, rank_submatrix_pivotColumn]
-  exact (A.rank_submatrix r c).trans h.rank_matrix
+    simp [B]
+  refine linearIndependent_row_iff_isUnit.mp (vecMul_injective_iff.mp fun v w hvw => ?_)
+  apply vecMul_injective_iff.mpr h
+  simpa only [vecMul_vecMul, hfactor] using congrArg (fun u => u ᵥ* R) hvw
 
 end Matrix
