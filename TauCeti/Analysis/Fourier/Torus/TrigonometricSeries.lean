@@ -26,10 +26,11 @@ series `t ↦ ∑ₙ eₙ(t) cₙ` on the torus `𝕋ᵈ` is then continuous
 (`TauCeti.UnitAddTorus.tendsto_eLpNorm_sum_mFourier_smul`), and removing its zero mode subtracts
 the constant term `c₀` (`UnitAddTorus.tsum_mFourier_smul_ite_eq_sub`). A single mode
 `eₙ z` has `Lᵖ` norm `‖z‖` (`TauCeti.UnitAddTorus.eLpNorm_mFourier_smul`), so `z ↦ eₙ z` is a linear
-isometry `Z → Lᵖ(𝕋ᵈ; Z)` (`TauCeti.UnitAddTorus.mFourierSMulLp`). For conjugate exponents, pairing
-a mode with a function evaluates a Fourier coefficient of the function
-(`MeasureTheory.Lp.bochnerDualMap_mFourierSMulLp_right`,
-`TauCeti.UnitAddTorus.bochnerDualMap_mFourierSMulLp_left`). A trigonometric polynomial has `Lᵖ`
+isometry `Z → Lᵖ(𝕋ᵈ; Z)` (`TauCeti.UnitAddTorus.mFourierModeLp`), and `eₙ z` is the scalar monomial
+`eₙ` tensored with `z` (`TauCeti.UnitAddTorus.mFourierModeLp_apply`). For conjugate exponents,
+pairing a mode with a function evaluates a Fourier coefficient of the function
+(`MeasureTheory.Lp.bochnerDualMap_mFourierModeLp_right`,
+`TauCeti.UnitAddTorus.bochnerDualMap_mFourierModeLp_left`). A trigonometric polynomial has `Lᵖ`
 norm at most the sum of the norms of its coefficients
 (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_le_sum_eNorm`), and changing its coefficients
 changes its `Lᵖ` seminorm by at most the sum of the norms of the changes
@@ -117,7 +118,7 @@ theorem eLpNorm_mFourier_smul (hp : p ≠ 0) (n : d → ℤ) (z : Z) :
 variable (p) in
 /-- The mode `z ↦ (t ↦ eₙ(t) z)` of frequency `n`, as a linear isometry from the coefficient space
 `Z` into `Lᵖ(𝕋ᵈ; Z)`, `1 ≤ p ≤ ∞`. -/
-noncomputable def mFourierSMulLp [Fact (1 ≤ p)] (n : d → ℤ) :
+noncomputable def mFourierModeLp [Fact (1 ≤ p)] (n : d → ℤ) :
     Z →ₗᵢ[ℂ] Lp Z p (volume : Measure (UnitAddTorus d)) where
   toFun z := ContinuousMap.toLp (E := Z) p volume ℂ ⟨fun t ↦ mFourier n t • z, by fun_prop⟩
   map_add' z w := by
@@ -133,48 +134,73 @@ noncomputable def mFourierSMulLp [Fact (1 ≤ p)] (n : d → ℤ) :
       eLpNorm_mFourier_smul hp, toReal_eNorm]
 
 /-- The mode `eₙ z` in `Lᵖ(𝕋ᵈ; Z)` is represented by `t ↦ eₙ(t) z`. -/
-theorem coeFn_mFourierSMulLp [Fact (1 ≤ p)] (n : d → ℤ) (z : Z) :
-    mFourierSMulLp p n z =ᵐ[volume] fun t ↦ mFourier n t • z :=
+theorem coeFn_mFourierModeLp [Fact (1 ≤ p)] (n : d → ℤ) (z : Z) :
+    mFourierModeLp p n z =ᵐ[volume] fun t ↦ mFourier n t • z :=
   ContinuousMap.coeFn_toLp volume _
+
+/-- The mode `eₙ z` in `Lᵖ(𝕋ᵈ; Z)` is the scalar monomial `eₙ` in `Lᵖ(𝕋ᵈ)` tensored with `z`. The
+monomial is written as `ContinuousMap.toLp p volume ℂ (mFourier n)`, the formula that defines
+Mathlib's `mFourierLp p n`, because `mFourierLp` lives on `Lᵖ` for the product of the Haar measures.
+That measure equals the volume used here (`TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle`), but
+not by definition. -/
+theorem mFourierModeLp_apply [Fact (1 ≤ p)] (n : d → ℤ) (z : Z) :
+    mFourierModeLp p n z = (ContinuousLinearMap.toSpanSingleton ℂ z).compLp
+      (ContinuousMap.toLp (E := ℂ) p volume ℂ (mFourier n)) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_mFourierModeLp (p := p) n z,
+    (ContinuousLinearMap.toSpanSingleton ℂ z).coeFn_compLp
+      (ContinuousMap.toLp (E := ℂ) p volume ℂ (mFourier n)),
+    ContinuousMap.coeFn_toLp (E := ℂ) (p := p) (𝕜 := ℂ) volume (mFourier n)] with t h₁ h₂ h₃
+  rw [h₁, h₂, h₃, ContinuousLinearMap.toSpanSingleton_apply]
+
+/-- The scalar mode of amplitude `c` is the multiple `c • eₙ` of the monomial `eₙ` in `Lᵖ(𝕋ᵈ)`,
+written as in `TauCeti.UnitAddTorus.mFourierModeLp_apply`. -/
+theorem mFourierModeLp_eq_smul_toLp [Fact (1 ≤ p)] (n : d → ℤ) (c : ℂ) :
+    mFourierModeLp p n c = c • ContinuousMap.toLp (E := ℂ) p volume ℂ (mFourier n) := by
+  refine Lp.ext ?_
+  filter_upwards [coeFn_mFourierModeLp (p := p) n c,
+    Lp.coeFn_smul c (ContinuousMap.toLp (E := ℂ) p volume ℂ (mFourier n)),
+    ContinuousMap.coeFn_toLp (E := ℂ) (p := p) (𝕜 := ℂ) volume (mFourier n)] with t h₁ h₂ h₃
+  rw [h₁, h₂, Pi.smul_apply, h₃, smul_eq_mul, smul_eq_mul, mul_comm]
 
 /-- A finite sum of modes in `Lᵖ(𝕋ᵈ; Z)` is represented by the trigonometric polynomial with the
 same frequencies and coefficients. The frequencies `k i` may repeat. -/
-theorem _root_.Finset.coeFn_sum_mFourierSMulLp [Fact (1 ≤ p)] {ι : Type*} (s : Finset ι)
+theorem _root_.Finset.coeFn_sum_mFourierModeLp [Fact (1 ≤ p)] {ι : Type*} (s : Finset ι)
     (k : ι → d → ℤ) (c : ι → Z) :
-    ⇑(∑ i ∈ s, mFourierSMulLp p (k i) (c i)) =ᵐ[volume]
+    ⇑(∑ i ∈ s, mFourierModeLp p (k i) (c i)) =ᵐ[volume]
       fun t ↦ ∑ i ∈ s, mFourier (k i) t • c i := by
-  filter_upwards [Lp.coeFn_finsetSum s fun i ↦ mFourierSMulLp p (k i) (c i),
-    (ae_ball_iff s.countable_toSet).2 fun i _ ↦ coeFn_mFourierSMulLp (p := p) (k i) (c i)]
+  filter_upwards [Lp.coeFn_finsetSum s fun i ↦ mFourierModeLp p (k i) (c i),
+    (ae_ball_iff s.countable_toSet).2 fun i _ ↦ coeFn_mFourierModeLp (p := p) (k i) (c i)]
     with t h₁ h₂
   rw [h₁, Finset.sum_apply]
   exact Finset.sum_congr rfl h₂
 
 /-- The Fourier coefficients of the mode `eₙ z` are `z` at `n` and zero elsewhere. -/
 @[simp]
-theorem mFourierCoeff_mFourierSMulLp [DecidableEq (d → ℤ)] [CompleteSpace Z] [Fact (1 ≤ p)]
-    (n : d → ℤ) (z : Z) : mFourierCoeff (mFourierSMulLp p n z) = Pi.single n z := by
-  rw [mFourierCoeff_congr_ae ((coeFn_mFourierSMulLp n z).filter_mono
+theorem mFourierCoeff_mFourierModeLp [DecidableEq (d → ℤ)] [CompleteSpace Z] [Fact (1 ≤ p)]
+    (n : d → ℤ) (z : Z) : mFourierCoeff (mFourierModeLp p n z) = Pi.single n z := by
+  rw [mFourierCoeff_congr_ae ((coeFn_mFourierModeLp n z).filter_mono
     (ae_mono volume_eq_pi_haarAddCircle.ge))]
   funext m
   simpa [Pi.single_apply] using mFourierCoeff_sum_mFourier_smul {n} (fun _ ↦ z) m
 
 /-- Pairing `g ∈ L^q(𝕋ᵈ; Z⋆)` with the mode `eₙ z` in `Lᵖ(𝕋ᵈ; Z)`, for conjugate exponents,
 evaluates the Fourier coefficient `ĝ(-n)` at `z`. -/
-theorem _root_.MeasureTheory.Lp.bochnerDualMap_mFourierSMulLp_right [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+theorem _root_.MeasureTheory.Lp.bochnerDualMap_mFourierModeLp_right [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     [q.HolderConjugate p] (g : Lp (StrongDual ℂ Z) q (volume : Measure (UnitAddTorus d)))
     (n : d → ℤ) (z : Z) :
-    bochnerDualMap ℂ Z volume p q g (mFourierSMulLp p n z) = mFourierCoeff g (-n) z := by
-  rw [bochnerDualMap_apply_of_ae_eq .rfl (coeFn_mFourierSMulLp n z)]
+    bochnerDualMap ℂ Z volume p q g (mFourierModeLp p n z) = mFourierCoeff g (-n) z := by
+  rw [bochnerDualMap_apply_of_ae_eq .rfl (coeFn_mFourierModeLp n z)]
   simpa using ((ContinuousLinearMap.id ℂ (StrongDual ℂ Z)).finsupp_sum_apply_mFourierCoeff
     ((Lp.memLp g).integrable Fact.out) (Finsupp.single (-n) z)).symm
 
 /-- Pairing the mode `eₙ ξ`, `ξ ∈ Z⋆`, in `L^q(𝕋ᵈ; Z⋆)` with `f ∈ Lᵖ(𝕋ᵈ; Z)`, for conjugate
 exponents, evaluates `ξ` at the Fourier coefficient `f̂(-n)`. -/
-theorem bochnerDualMap_mFourierSMulLp_left [CompleteSpace Z] [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+theorem bochnerDualMap_mFourierModeLp_left [CompleteSpace Z] [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     [q.HolderConjugate p] (n : d → ℤ) (ξ : StrongDual ℂ Z)
     (f : Lp Z p (volume : Measure (UnitAddTorus d))) :
-    bochnerDualMap ℂ Z volume p q (mFourierSMulLp q n ξ) f = ξ (mFourierCoeff f (-n)) := by
-  rw [bochnerDualMap_apply_of_ae_eq (coeFn_mFourierSMulLp n ξ) .rfl]
+    bochnerDualMap ℂ Z volume p q (mFourierModeLp q n ξ) f = ξ (mFourierCoeff f (-n)) := by
+  rw [bochnerDualMap_apply_of_ae_eq (coeFn_mFourierModeLp n ξ) .rfl]
   simpa using ((ContinuousLinearMap.id ℂ (StrongDual ℂ Z)).flip.finsupp_sum_apply_mFourierCoeff
     ((Lp.memLp f).integrable Fact.out) (Finsupp.single (-n) ξ)).symm
 
