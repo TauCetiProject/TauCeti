@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Lie.Reductive.Enveloping.Center
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Lie.Reductive.WithCentralWeight
+public import TauCeti.Algebra.Lie.UniversalEnveloping.ComplementaryIdeals.Specialization
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Specializing the centre of a reductive enveloping algebra to a central weight
@@ -21,7 +22,9 @@ extends to an algebra homomorphism `Sym(z(L)) → K`, and tensoring it with the 
 
 `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ : U(L) → U([L, L])`,
 
-which sends a central element `z` to the scalar `ζ z` and is the identity on `U([L, L])`.
+which sends a central element `z` to the scalar `ζ z` and is the identity on `U([L, L])`. It is the
+case of the complementary ideals `z(L)` and `[L, L]` of
+`TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl`.
 
 Restriction of scalars along it is the module-theoretic form of
 `TauCeti.WithCentralWeight`: a `U([L, L])`-module restricted along `centralWeightHom ζ` is a
@@ -44,8 +47,8 @@ such as the Bernstein–Gelfand–Gelfand complex of the derived ideal, into com
 
 * `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom_ι`: the value on a generator `x`, the scalar
   `ζ` of its central component plus its component in the derived ideal.
-* `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom_map_incl_derivedSeries`: `centralWeightHom ζ`
-  is a retraction of the inclusion `U([L, L]) → U(L)`; in particular it is surjective.
+* `UniversalEnvelopingAlgebra.centralWeightHom_map_incl_derivedSeries`: `centralWeightHom ζ` is a
+  retraction of the inclusion `U([L, L]) → U(L)`; in particular it is surjective.
 * `TauCeti.UniversalEnvelopingAlgebra.restrictScalars_centralWeightHom_ι_center_smul`: the centre
   acts through `ζ` on every module restricted along `centralWeightHom ζ`.
 * `TauCeti.WithCentralWeight.asModule_smul_of`: on `WithCentralWeight ζ M`, an element `u` of
@@ -80,21 +83,26 @@ local notation "UD" => _root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)
 
 /-- **Specializing the centre to a central weight**: the algebra homomorphism `U(L) → U([L, L])`
 which sends a central element `z` to the scalar `ζ z` and is the identity on `U([L, L])`. It is
-`ζ ⊗ id` on `U(L) ≃ Sym(z(L)) ⊗ U([L, L])`
+`TauCeti.UniversalEnvelopingAlgebra.specializationOfIsCompl` for the central/derived splitting, that
+is, `ζ ⊗ id` on `U(L) ≃ Sym(z(L)) ⊗ U([L, L])`
 (`TauCeti.UniversalEnvelopingAlgebra.reductiveEnveloping`), followed by `K ⊗ U([L, L]) ≃ U([L, L])`.
 -/
 noncomputable def centralWeightHom : UL →ₐ[K] UD :=
-  ((Algebra.TensorProduct.lid K UD).toAlgHom.comp
-    (Algebra.TensorProduct.map (SymmetricAlgebra.lift ζ) (AlgHom.id K UD))).comp
-    (reductiveEnveloping K L).toAlgHom
+  specializationOfIsCompl K (center K L) (derivedSeries K L 1) (isCompl_center_derivedSeries K L) ζ
+
+/-- The definition of `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom`, for use outside this
+module. -/
+theorem centralWeightHom_def :
+    centralWeightHom K L ζ = specializationOfIsCompl K (center K L) (derivedSeries K L 1)
+      (isCompl_center_derivedSeries K L) ζ :=
+  (rfl)
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` sends a generator `x` to the scalar `ζ`
 of its central component plus its component in the derived ideal. -/
 theorem centralWeightHom_ι (x : L) :
     centralWeightHom K L ζ (ι K x) =
       algebraMap K UD (ζ (centerDerivedEquiv K L x).1) + ι K (centerDerivedEquiv K L x).2 := by
-  rw [centralWeightHom, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, reductiveEnveloping_ι]
-  simp [Algebra.smul_def]
+  rw [centralWeightHom, specializationOfIsCompl_ι, centerDerivedEquiv_def]
 
 /-- The `simp`-normal form of `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom_ι`, stated for
 the canonical generators as `simp` writes them. -/
@@ -111,28 +119,24 @@ theorem centralWeightHom_ι' (x : L) :
 scalar `ζ z`. -/
 theorem centralWeightHom_ι_center (z : center K L) :
     centralWeightHom K L ζ (ι K (z : L)) = algebraMap K UD (ζ z) := by
-  rw [centralWeightHom_ι, centerDerivedEquiv_center, map_zero, add_zero]
+  rw [centralWeightHom, specializationOfIsCompl_ι_left]
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is the identity on the generators of the
 derived ideal. -/
 theorem centralWeightHom_ι_derivedSeries (d : derivedSeries K L 1) :
     centralWeightHom K L ζ (ι K (d : L)) = ι K d := by
-  rw [centralWeightHom_ι, centerDerivedEquiv_derivedSeries, map_zero, map_zero, zero_add]
+  rw [centralWeightHom, specializationOfIsCompl_ι_right]
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is a retraction of the inclusion
 `U([L, L]) → U(L)`. -/
 @[simp]
-theorem centralWeightHom_map_incl_derivedSeries (u : UD) :
-    centralWeightHom K L ζ (map K (derivedSeries K L 1).incl u) = u := by
-  induction u using induction_ι with
-  | ι d => rw [map_ι, LieIdeal.incl_apply, centralWeightHom_ι_derivedSeries]
-  | algebraMap r => rw [AlgHom.commutes, AlgHom.commutes]
-  | add u v hu hv => rw [map_add, map_add, hu, hv]
-  | mul u v hu hv => rw [map_mul, map_mul, hu, hv]
+theorem _root_.UniversalEnvelopingAlgebra.centralWeightHom_map_incl_derivedSeries (u : UD) :
+    centralWeightHom K L ζ (map K (derivedSeries K L 1).incl u) = u :=
+  u.specializationOfIsCompl_map_incl_right K _ _ (isCompl_center_derivedSeries K L) ζ
 
 /-- `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is surjective. -/
 theorem centralWeightHom_surjective : Function.Surjective (centralWeightHom K L ζ) :=
-  fun u ↦ ⟨_, centralWeightHom_map_incl_derivedSeries K L ζ u⟩
+  specializationOfIsCompl_surjective K _ _ _ ζ
 
 variable {K L} in
 /-- **The centre acts through `ζ` on a module restricted along
@@ -140,10 +144,8 @@ variable {K L} in
 `ζ z`. -/
 theorem restrictScalars_centralWeightHom_ι_center_smul {N : ModuleCat.{w} UD} (z : center K L)
     (x : (ModuleCat.restrictScalars.{w} (centralWeightHom K L ζ : UL →+* UD)).obj N) :
-    (ι K (z : L) : UL) • x = algebraMap K UL (ζ z) • x := by
-  rw [ModuleCat.restrictScalars.smul_def, ModuleCat.restrictScalars.smul_def]
-  congr 1
-  simp only [RingHom.coe_coe, centralWeightHom_ι_center, AlgHom.commutes]
+    (ι K (z : L) : UL) • x = algebraMap K UL (ζ z) • x :=
+  restrictScalars_specializationOfIsCompl_ι_left_smul _ ζ z x
 
 end UniversalEnvelopingAlgebra
 
@@ -154,7 +156,6 @@ open _root_.TauCeti.UniversalEnvelopingAlgebra
 variable {K : Type u} [Field K] [CharZero K] {L : Type v} [LieRing L] [LieAlgebra K L]
   [FiniteDimensional K L] [HasCentralRadical K L] (ζ : Module.Dual K (center K L))
   {M : Type w} [AddCommGroup M] [Module K M] [LieRingModule (derivedSeries K L 1) M]
-  [LieModule K (derivedSeries K L 1) M]
   [Module (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) M]
   [IsScalarTower K (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) M]
 
@@ -169,17 +170,20 @@ theorem asModule_smul_of
     (hM : ∀ (d : derivedSeries K L 1) (m : M),
       _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆)
     (u : UL) (m : M) :
+    letI := lieModule_of_ι_smul hM
     letI := asModule K L (WithCentralWeight ζ M)
     u • of ζ m = of ζ (centralWeightHom K L ζ u • m) := by
+  let := lieModule_of_ι_smul hM
   let := asModule K L (WithCentralWeight ζ M)
   have := isScalarTower_asModule K L (WithCentralWeight ζ M)
-  induction u using induction_ι generalizing m with
-  | ι x =>
-    rw [asModule_ι_smul, lie_of_eq_derivedSeriesProj, centralWeightHom_ι, add_smul,
-      algebraMap_smul, hM, derivedSeriesProj_apply]
-  | algebraMap r => rw [algebraMap_smul, AlgHom.commutes, algebraMap_smul, map_smul]
-  | add u v hu hv => rw [add_smul, hu, hv, map_add, add_smul, map_add]
-  | mul u v hu hv => rw [mul_smul, hv, hu, map_mul, mul_smul]
+  -- `U(L)` acts on `M` through `centralWeightHom ζ`; for this action `of ζ` is `U(L)`-linear, as
+  -- it is equivariant for the generators.
+  let : Module UL M := Module.compHom M (centralWeightHom K L ζ).toRingHom
+  have := (centralWeightHom K L ζ).isScalarTower_compHom (M := M)
+  refine (map_smul_of_map_ι_smul (of (M := M) ζ).toLinearMap (fun x m ↦ ?_) u m).symm
+  rw [LinearEquiv.coe_toLinearMap, asModule_ι_smul, lie_of_eq_derivedSeriesProj,
+    derivedSeriesProj_apply, ← hM, ← algebraMap_smul UD, ← add_smul, ← centralWeightHom_ι]
+  simp [MulAction.compHom_smul_def]
 
 /-- **`WithCentralWeight ζ M` is the restriction of scalars of `M` along
 `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ`**: the identification
@@ -189,21 +193,16 @@ structure `TauCeti.UniversalEnvelopingAlgebra.asModule` of `WithCentralWeight ζ
 noncomputable def restrictScalarsIso
     (hM : ∀ (d : derivedSeries K L 1) (m : M),
       _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆) :
+    letI := lieModule_of_ι_smul hM
     letI := asModule K L (WithCentralWeight ζ M)
     (ModuleCat.restrictScalars.{w} (centralWeightHom K L ζ : UL →+* UD)).obj
         (ModuleCat.of (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) M) ≅
       ModuleCat.of UL (WithCentralWeight ζ M) :=
+  letI := lieModule_of_ι_smul hM
   letI := asModule K L (WithCentralWeight ζ M)
-  LinearEquiv.toModuleIso (X₁ := (ModuleCat.restrictScalars.{w}
-      (centralWeightHom K L ζ : UL →+* UD)).obj
-        (ModuleCat.of (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) M))
-    (m₁ := ModuleCat.isModule _)
-    { toFun m := of (M := M) ζ m
-      invFun m := (of (M := M) ζ).symm m
-      map_add' := map_add (of (M := M) ζ)
-      map_smul' u m := (asModule_smul_of (M := M) ζ hM u m).symm
-      left_inv := (of (M := M) ζ).symm_apply_apply
-      right_inv := (of (M := M) ζ).apply_symm_apply }
+  RingHom.restrictScalarsIsoOfAddEquiv (centralWeightHom K L ζ : UL →+* UD)
+    (Z := ModuleCat.of UD M) (W := ModuleCat.of UL (WithCentralWeight ζ M))
+    (of (M := M) ζ).toAddEquiv fun u m ↦ (asModule_smul_of ζ hM u m).symm
 
 /-- `TauCeti.WithCentralWeight.restrictScalarsIso` is `TauCeti.WithCentralWeight.of`. -/
 @[simp]
@@ -211,9 +210,11 @@ theorem restrictScalarsIso_hom_apply
     (hM : ∀ (d : derivedSeries K L 1) (m : M),
       _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆)
     (m : M) :
+    letI := lieModule_of_ι_smul hM
     letI := asModule K L (WithCentralWeight ζ M)
-    (restrictScalarsIso ζ hM).hom m = of ζ m :=
-  (rfl)
+    (restrictScalarsIso ζ hM).hom m = of ζ m := by
+  rw [restrictScalarsIso]
+  exact RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _
 
 /-- The inverse of `TauCeti.WithCentralWeight.restrictScalarsIso` is the inverse of
 `TauCeti.WithCentralWeight.of`. -/
@@ -222,14 +223,16 @@ theorem restrictScalarsIso_inv_apply
     (hM : ∀ (d : derivedSeries K L 1) (m : M),
       _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆)
     (m : WithCentralWeight ζ M) :
+    letI := lieModule_of_ι_smul hM
     letI := asModule K L (WithCentralWeight ζ M)
-    (restrictScalarsIso ζ hM).inv m = (of ζ).symm m :=
-  (rfl)
+    (restrictScalarsIso ζ hM).inv m = (of ζ).symm m := by
+  rw [restrictScalarsIso]
+  exact RingHom.restrictScalarsIsoOfAddEquiv_inv_apply _ _ _ _
 
 section DirectSum
 
 variable {ι : Type x} (M : ι → Type w) [∀ j, AddCommGroup (M j)] [∀ j, Module K (M j)]
-  [∀ j, LieRingModule (derivedSeries K L 1) (M j)] [∀ j, LieModule K (derivedSeries K L 1) (M j)]
+  [∀ j, LieRingModule (derivedSeries K L 1) (M j)]
   [∀ j, Module (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) (M j)]
   [∀ j, IsScalarTower K (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) (M j)]
 
@@ -237,18 +240,13 @@ private theorem congrLinearEquiv_of_smul
     (hM : ∀ j (d : derivedSeries K L 1) (m : M j),
       _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆)
     (u : UL) (x : ⨁ j, M j) :
+    letI (j : ι) := lieModule_of_ι_smul (hM j)
     letI (j : ι) := asModule K L (WithCentralWeight ζ (M j))
     DirectSum.congrLinearEquiv (fun j ↦ of (M := M j) ζ) (centralWeightHom K L ζ u • x) =
-      u • DirectSum.congrLinearEquiv (fun j ↦ of (M := M j) ζ) x := by
-  classical
-  let := fun j ↦ asModule K L (WithCentralWeight ζ (M j))
-  induction x using DirectSum.induction_on with
-  | zero => rw [smul_zero, map_zero, smul_zero]
-  | of j m =>
-    rw [← DirectSum.of_smul, DirectSum.coe_congrLinearEquiv, DirectSum.lmap_of,
-      DirectSum.lmap_of, ← DirectSum.of_smul, LinearEquiv.coe_toLinearMap,
-      asModule_smul_of ζ (hM j)]
-  | add x y hx hy => rw [smul_add, map_add, map_add, hx, hy, smul_add]
+      u • DirectSum.congrLinearEquiv (fun j ↦ of (M := M j) ζ) x :=
+  DirectSum.ext fun j ↦ by
+    simp only [DirectSum.coe_congrLinearEquiv, DirectSum.lmap_apply, DirectSum.smul_apply,
+      LinearEquiv.coe_toLinearMap, asModule_smul_of ζ (hM j)]
 
 /-- **A direct sum restricted along `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ` is the
 direct sum of the modules with central weight `ζ`**: the identifications
@@ -259,17 +257,17 @@ Lie actions. -/
 noncomputable def restrictScalarsDirectSumIso
     (hM : ∀ j (d : derivedSeries K L 1) (m : M j),
       _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆) :
+    letI (j : ι) := lieModule_of_ι_smul (hM j)
     letI (j : ι) := asModule K L (WithCentralWeight ζ (M j))
     (ModuleCat.restrictScalars.{max w x} (centralWeightHom K L ζ : UL →+* UD)).obj
         (ModuleCat.of (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) (⨁ j, M j)) ≅
       ModuleCat.of UL (⨁ j, WithCentralWeight ζ (M j)) :=
+  letI (j : ι) := lieModule_of_ι_smul (hM j)
   letI (j : ι) := asModule K L (WithCentralWeight ζ (M j))
-  LinearEquiv.toModuleIso (X₁ := (ModuleCat.restrictScalars.{max w x}
-      (centralWeightHom K L ζ : UL →+* UD)).obj
-        (ModuleCat.of (_root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)) (⨁ j, M j)))
-    (m₁ := ModuleCat.isModule _)
-    { toAddEquiv := (DirectSum.congrLinearEquiv fun j ↦ of (M := M j) ζ).toAddEquiv
-      map_smul' u x := congrLinearEquiv_of_smul ζ M hM u x }
+  RingHom.restrictScalarsIsoOfAddEquiv (centralWeightHom K L ζ : UL →+* UD)
+    (Z := ModuleCat.of UD (⨁ j, M j)) (W := ModuleCat.of UL (⨁ j, WithCentralWeight ζ (M j)))
+    (DirectSum.congrLinearEquiv fun j ↦ of (M := M j) ζ).toAddEquiv
+      (congrLinearEquiv_of_smul ζ M hM)
 
 /-- `TauCeti.WithCentralWeight.restrictScalarsDirectSumIso` is `TauCeti.WithCentralWeight.of` on
 each component. -/
@@ -278,9 +276,32 @@ theorem restrictScalarsDirectSumIso_hom_apply
     (hM : ∀ j (d : derivedSeries K L 1) (m : M j),
       _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆)
     (x : ⨁ j, M j) (j : ι) :
+    letI (j : ι) := lieModule_of_ι_smul (hM j)
     letI (j : ι) := asModule K L (WithCentralWeight ζ (M j))
-    (restrictScalarsDirectSumIso ζ M hM).hom x j = of ζ (x j) :=
-  (rfl)
+    (restrictScalarsDirectSumIso ζ M hM).hom x j = of ζ (x j) := by
+  have h : DirectSum.congrLinearEquiv (fun j ↦ of (M := M j) ζ) x j = of ζ (x j) := by
+    rw [DirectSum.coe_congrLinearEquiv, DirectSum.lmap_apply, LinearEquiv.coe_toLinearMap]
+  rw [restrictScalarsDirectSumIso]
+  exact (congrArg (fun y : ⨁ j, WithCentralWeight ζ (M j) ↦ y j)
+    (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _)).trans h
+
+/-- The inverse of `TauCeti.WithCentralWeight.restrictScalarsDirectSumIso` is the inverse of
+`TauCeti.WithCentralWeight.of` on each component. -/
+@[simp]
+theorem restrictScalarsDirectSumIso_inv_apply
+    (hM : ∀ j (d : derivedSeries K L 1) (m : M j),
+      _root_.UniversalEnvelopingAlgebra.ι K d • m = ⁅d, m⁆)
+    (x : ⨁ j, WithCentralWeight ζ (M j)) (j : ι) :
+    letI (j : ι) := lieModule_of_ι_smul (hM j)
+    letI (j : ι) := asModule K L (WithCentralWeight ζ (M j))
+    DFunLike.coe (F := ⨁ j, M j) ((restrictScalarsDirectSumIso ζ M hM).inv x) j =
+      (of ζ).symm (x j) := by
+  let (j : ι) := lieModule_of_ι_smul (hM j)
+  let (j : ι) := asModule K L (WithCentralWeight ζ (M j))
+  rw [LinearEquiv.eq_symm_apply]
+  exact (restrictScalarsDirectSumIso_hom_apply ζ M hM _ j).symm.trans
+    (congrArg (fun y : ⨁ j, WithCentralWeight ζ (M j) ↦ y j)
+      (Iso.inv_hom_id_apply (restrictScalarsDirectSumIso ζ M hM) x))
 
 end DirectSum
 

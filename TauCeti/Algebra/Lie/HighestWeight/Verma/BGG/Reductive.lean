@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
-public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import TauCeti.Algebra.Lie.HighestWeight.Verma.BGG
-public import TauCeti.Algebra.Lie.HighestWeight.Verma.Reductive
-public import TauCeti.Algebra.Lie.Reductive.Enveloping.CentralWeight
+public import TauCeti.Algebra.Lie.HighestWeight.Verma.Reductive.RestrictScalars
 
 /-!
 # The Bernstein–Gelfand–Gelfand complex of a reductive Lie algebra
@@ -45,8 +43,11 @@ augmented complex is exact in degree zero.
   `TauCeti.IsDominantIntegral.reductiveBGGComplex_d`.
 * `TauCeti.IsDominantIntegral.reductiveBGGAugmentation`: its augmentation.
 * `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso`: its term of degree `i` is the direct sum of
-  the `M(ζ, w·lam)` over the `w` of length `i`.
-* `TauCeti.reductiveIrreducibleQuotientIso`: the target of the augmentation is `L(ζ, lam)`.
+  the `M(ζ, w·lam)` over the `w` of length `i`, with its values
+  `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso_hom_apply` and
+  `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso_inv_apply` on components.
+
+The target of the augmentation is `L(ζ, lam)` by `TauCeti.reductiveIrreducibleQuotientIso`.
 
 ## Main results
 
@@ -83,24 +84,6 @@ variable {K : Type u} [Field K] [CharZero K] {L : Type v} [LieRing L] [LieAlgebr
 
 local notation "UL" => _root_.UniversalEnvelopingAlgebra K L
 local notation "UD" => _root_.UniversalEnvelopingAlgebra K (derivedSeries K L 1)
-
-/-! ### The irreducible quotient as a restriction of scalars -/
-
-section Modules
-
-variable (b lam)
-
-/-- **The irreducible quotient `L(ζ, lam)` is the irreducible quotient `L(lam)` of the derived ideal
-with scalars restricted along `TauCeti.UniversalEnvelopingAlgebra.centralWeightHom ζ`**, for the
-canonical `U(L)`-module structure of `L(ζ, lam)`. -/
-noncomputable def reductiveIrreducibleQuotientIso :
-    letI := asModule K L (ReductiveIrreducibleQuotient b ζ lam)
-    (ModuleCat.restrictScalars.{max u v} (centralWeightHom K L ζ : UL →+* UD)).obj
-        (ModuleCat.of UD (irreducibleQuotient b lam)) ≅
-      ModuleCat.of UL (ReductiveIrreducibleQuotient b ζ lam) :=
-  WithCentralWeight.restrictScalarsIso ζ (asModule_ι_smul K _ _)
-
-end Modules
 
 /-! ### The complex -/
 
@@ -139,7 +122,8 @@ theorem IsDominantIntegral.reductiveBGGComplex_d (hlam : IsDominantIntegral b la
     (hlam.reductiveBGGComplex ζ hε).d i j = eqToHom (hlam.reductiveBGGComplex_X hε i) ≫
       (ModuleCat.restrictScalars.{max u v} (centralWeightHom K L ζ : UL →+* UD)).map
         ((hlam.bggComplex hε).d i j) ≫ eqToHom (hlam.reductiveBGGComplex_X hε j).symm :=
-  (rfl)
+  (conj_eqToHom_iff_heq _ _ (hlam.reductiveBGGComplex_X hε i) (hlam.reductiveBGGComplex_X hε j)).mpr
+    (heq_of_eq (by simp only [reductiveBGGComplex, Functor.mapHomologicalComplex_obj_d]))
 
 /-- **The BGG complex of `L` is exact in a degree exactly when the BGG complex of the derived ideal
 is**, since restriction of scalars does not change the underlying maps. -/
@@ -173,6 +157,42 @@ noncomputable def IsDominantIntegral.reductiveBGGComplexXIso (hlam : IsDominantI
       (eqToIso (hlam.bggComplex_X hε i)) ≪≫
     WithCentralWeight.restrictScalarsDirectSumIso ζ _ fun _ ↦ cyclicModule_ι_smul _
 
+/-- `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso` is `TauCeti.WithCentralWeight.of` on each
+component, after the identifications `TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and
+`TauCeti.IsDominantIntegral.bggComplex_X` of the terms. -/
+@[simp]
+theorem IsDominantIntegral.reductiveBGGComplexXIso_hom_apply (hlam : IsDominantIntegral b lam)
+    (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε) (i : ℕ)
+    (x : (hlam.reductiveBGGComplex ζ hε).X i)
+    (w : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i}) :
+    letI (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+    (hlam.reductiveBGGComplexXIso hε i).hom x w =
+      WithCentralWeight.of ζ ((eqToHom (hlam.bggComplex_X hε i)).hom
+        ((eqToHom (hlam.reductiveBGGComplex_X hε i)).hom x) w) := by
+  -- The term of `reductiveBGGComplex` is the restriction of scalars of the term of `bggComplex`, so
+  -- its `eqToHom` is the identity, and restriction of scalars does not change the underlying map of
+  -- the `eqToHom` of `bggComplex_X`.
+  unfold reductiveBGGComplexXIso reductiveBGGComplex
+  exact WithCentralWeight.restrictScalarsDirectSumIso_hom_apply ζ _ _ _ w
+
+/-- The inverse of `TauCeti.IsDominantIntegral.reductiveBGGComplexXIso` is the inverse of
+`TauCeti.WithCentralWeight.of` on each component, after the identifications
+`TauCeti.IsDominantIntegral.reductiveBGGComplex_X` and `TauCeti.IsDominantIntegral.bggComplex_X` of
+the terms. -/
+@[simp]
+theorem IsDominantIntegral.reductiveBGGComplexXIso_inv_apply (hlam : IsDominantIntegral b lam)
+    (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε) (i : ℕ)
+    (x : ⨁ w : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i},
+      ReductiveVermaModule b ζ (dotAction (IsKilling.rootSystem H) b w lam))
+    (w : {w // (weylCoxeterSystem (IsKilling.rootSystem H) b).length w = i}) :
+    letI (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+    (eqToHom (hlam.bggComplex_X hε i)).hom ((eqToHom (hlam.reductiveBGGComplex_X hε i)).hom
+        ((hlam.reductiveBGGComplexXIso hε i).inv x)) w =
+      (WithCentralWeight.of ζ).symm (x w) := by
+  let (μ : Dual K H) := asModule K L (ReductiveVermaModule b ζ μ)
+  rw [LinearEquiv.eq_symm_apply, ← hlam.reductiveBGGComplexXIso_hom_apply hε i,
+    Iso.inv_hom_id_apply]
+
 /-! ### The augmentation -/
 
 /-- **The augmentation of the BGG complex of `L`**, from its term of degree zero onto `L(lam)` with
@@ -196,7 +216,8 @@ theorem IsDominantIntegral.reductiveBGGAugmentation_eq (hlam : IsDominantIntegra
     hlam.reductiveBGGAugmentation ζ hε = eqToHom (hlam.reductiveBGGComplex_X hε 0) ≫
       (ModuleCat.restrictScalars.{max u v} (centralWeightHom K L ζ : UL →+* UD)).map
         (hlam.bggAugmentation hε) :=
-  (rfl)
+  eq_of_heq ((heq_of_eq (by rw [reductiveBGGAugmentation])).trans
+    (eqToHom_comp_heq _ (hlam.reductiveBGGComplex_X hε 0)).symm)
 
 /-- The augmentation of the BGG complex of `L` vanishes on the image of the differential out of
 degree one, so that the augmented complex `ChainComplex.augment` can be formed. -/
@@ -205,9 +226,9 @@ theorem IsDominantIntegral.reductiveBGGComplex_d_comp_reductiveBGGAugmentation
     (hlam : IsDominantIntegral b lam)
     (hε : (weylCoxeterSystem (IsKilling.rootSystem H) b).IsBalancedSign ε) :
     (hlam.reductiveBGGComplex ζ hε).d 1 0 ≫ hlam.reductiveBGGAugmentation ζ hε = 0 := by
-  rw [reductiveBGGComplex_d, reductiveBGGAugmentation_eq, Category.assoc, Category.assoc,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, ← Functor.map_comp,
-    bggComplex_d_comp_bggAugmentation, Functor.map_zero, Limits.comp_zero]
+  unfold reductiveBGGComplex reductiveBGGAugmentation
+  simp only [Functor.mapHomologicalComplex_obj_d, ← Functor.map_comp,
+    bggComplex_d_comp_bggAugmentation, Functor.map_zero]
 
 /-- **The augmented BGG complex of `L` is exact in degree zero**: for `lam` dominant integral, the
 kernel of the augmentation onto `L(ζ, lam)` is the image of the differential out of degree one. -/
