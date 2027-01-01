@@ -35,6 +35,10 @@ equivariant section of the map `f ↦ ρ(f)` from `C_c^∞(G)` to `End(V)^∞`
 projective, `ρ` is admissible and there is such a subgroup, and the section property holds if
 moreover `μ` is bi-invariant.
 
+Existence and nonvanishing of the formal degree, its value for compact `G`, the section property and
+the splitting of `C_c^∞(G)` are proved for Hausdorff `G`. Uniqueness, and the irreducibility and
+admissibility of a representation with a formal degree, hold for every topological group `G`.
+
 The formal degree here is defined algebraically and takes values in the coefficients.
 `ContRepresentation.formalDegree` is the formal degree, a real number, of a unitary representation
 on an inner product space.

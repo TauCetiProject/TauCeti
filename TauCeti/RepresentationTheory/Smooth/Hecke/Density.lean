@@ -14,11 +14,11 @@ import TauCeti.RepresentationTheory.Smooth.CompactSupport.Level.Algebra
 /-!
 # Density for the Hecke algebra at a fixed level
 
-Let `ρ` be a smooth irreducible representation over a field `k` of a topological group `G` on `V`,
-with scalar endomorphisms only, let `μ` be a `k`-valued Haar measure on `G`, and let `K` be a
-compact open subgroup of nonzero volume such that `V^K` is finite-dimensional. This file shows that
-test functions act on `V` by all endomorphisms `T` with `T ∘ ρ(u) = T` for `u ∈ K`, and that the
-`K`-bi-invariant test functions act on `V^K` by all of `End(V^K)`.
+Let `ρ` be a smooth irreducible representation over a field `k` of a Hausdorff topological group `G`
+on `V`, with scalar endomorphisms only, let `μ` be a `k`-valued Haar measure on `G`, and let `K` be
+a compact open subgroup of nonzero volume such that `V^K` is finite-dimensional. This file shows
+that test functions act on `V` by all endomorphisms `T` with `T ∘ ρ(u) = T` for `u ∈ K`, and that
+the `K`-bi-invariant test functions act on `V^K` by all of `End(V^K)`.
 
 The proof replaces Burnside's theorem for the Hecke algebra of `K` by Jacobson density for the group
 algebra: `T` agrees on the finite-dimensional space `V^K` with some `a ∈ k[G]`, and then

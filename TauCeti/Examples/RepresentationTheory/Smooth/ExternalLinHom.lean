@@ -17,12 +17,13 @@ import TauCeti.RepresentationTheory.Smooth.Admissible.IntertwiningMap
   operators of a line on which `G` acts by a character `χ` the pair `(b, a)` acts by `χ(a) / χ(b)`.
 * *Smooth operators.* `End(V)^∞` is zero for `V = 0` and is all of `End(V)` for a trivial
   representation, of any dimension.
-* *Formal degree.* For a compact group and a Haar measure with `μ(G) ≠ 0`, the trivial line has
-  formal degree `μ(G)⁻¹`.
-* *Complex coefficients.* Let `G` have a compact open subgroup and let `μ` be a nonzero bi-invariant
-  Haar measure. For an irreducible admissible complex representation, `C_c^∞(G)` maps onto
-  `End(V)^∞`. If the matrix coefficients of an irreducible complex representation are compactly
-  supported, it is admissible and the formal degree gives an equivariant section.
+* *Formal degree.* For a compact Hausdorff group and a Haar measure with `μ(G) ≠ 0`, the trivial
+  line has formal degree `μ(G)⁻¹`.
+* *Complex coefficients.* Let `G` be a Hausdorff group with a compact open subgroup and let `μ` be a
+  nonzero bi-invariant Haar measure. For an irreducible admissible complex representation,
+  `C_c^∞(G)` maps onto `End(V)^∞`. If the matrix coefficients of an irreducible complex
+  representation are compactly supported, it is admissible and the formal degree gives an
+  equivariant section.
 -/
 
 public section
