@@ -12,9 +12,11 @@ public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Support
 # The essential order on fixed strata
 
 Project the supports of standards and proper costandards along the map of labels
-to strata before taking the reflexive transitive closure. For embeddings of the
-labelled simples into injectives, the resulting relation is contained in any
-order making the map monotone. It is then antisymmetric on partially ordered strata.
+to strata before taking the reflexive transitive closure. If each labelled simple embeds
+in its ambient injective, every preorder on strata making the map monotone
+bounds the resulting relation. The embeddings may differ from the marks used to
+define the proper costandards. On partially ordered strata the relation is then
+antisymmetric.
 
 The construction follows the support description of `essentialLE` in
 `AdaptedOrder.Essential`, using proper costandards and allowing several labels
@@ -73,6 +75,8 @@ theorem stratumEssentialLE_trans {a b c : Λ} (h : stratumEssentialLE D ι ρ a 
     (k : stratumEssentialLE D ι ρ b c) : stratumEssentialLE D ι ρ a c :=
   ReflTransGen.trans h k
 
+variable (D)
+
 /-- A simple occurring in a standard gives an essential inequality. -/
 theorem stratumEssentialLE_of_standardQuotient {i j : I}
     (f : D.P i ⟶ standardQuotient D.P j) (hf : f ≠ 0) :
@@ -100,38 +104,42 @@ section Bounds
 
 variable [Preorder I] [∀ i, Injective (E i)] {ρ : I → Λ}
 
-/-- For embeddings of the simples into injectives, the order on the strata bounds
-the projected relation whenever the labelling map is monotone. -/
+variable (D)
+
+/-- A preorder on strata bounds the projected relation whenever the labelling map
+is monotone and each simple embeds into its ambient injective. The marks `ι`
+are arbitrary. -/
 theorem stratumEssentialLE_le [Preorder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, Mono (ι i)) : stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
-  apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
+    (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) : stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
+  apply (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mpr
   have hsub (j : I) : Set.Iic j ⊆ {i | ρ i ≤ ρ j} := fun _ h ↦ hρ h
   exact ⟨fun j ↦ (D.supportedOn_le_supportedOn_iff _ _).mpr (hsub j) _
       (supportedOn_standardQuotient D j),
     fun j ↦ (D.supportedOn_le_supportedOn_iff _ _).mpr (hsub j) _
-      (supportedOn_properCostandard_of_mono j (fun i _ ↦ ⟨ι i, hι i⟩)
+      (supportedOn_properCostandard_of_mono j (fun i _ ↦ hu i)
         (fun _ _ ↦ inferInstance))⟩
 
 /-- Antisymmetry on strata follows even if the labels themselves form only a preorder. -/
 theorem stratumEssentialLE_antisymm [PartialOrder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, Mono (ι i)) {a b : Λ}
+    (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) {a b : Λ}
     (hab : stratumEssentialLE D ι ρ a b) (hba : stratumEssentialLE D ι ρ b a) : a = b :=
-  le_antisymm (stratumEssentialLE_le hρ hι _ _ hab) (stratumEssentialLE_le hρ hι _ _ hba)
+  le_antisymm (stratumEssentialLE_le D (ι := ι) hρ hu _ _ hab)
+    (stratumEssentialLE_le D (ι := ι) hρ hu _ _ hba)
 
 /-- The essential partial order on the fixed strata. -/
 @[instance_reducible] def stratumEssentialOrder [PartialOrder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, Mono (ι i)) : PartialOrder Λ where
+    (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) : PartialOrder Λ where
   le := stratumEssentialLE D ι ρ
   lt i j := stratumEssentialLE D ι ρ i j ∧ ¬ stratumEssentialLE D ι ρ j i
   le_refl := stratumEssentialLE_refl
   le_trans _ _ _ := stratumEssentialLE_trans
-  le_antisymm _ _ := stratumEssentialLE_antisymm hρ hι
+  le_antisymm _ _ := stratumEssentialLE_antisymm D (ι := ι) hρ hu
 
 /-- The underlying relation of the essential order on strata. -/
 @[simp]
 theorem stratumEssentialOrder_le [PartialOrder Λ] (hρ : Monotone ρ)
-    (hι : ∀ i, Mono (ι i)) :
-    (stratumEssentialOrder hρ hι).le = stratumEssentialLE D ι ρ :=
+    (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) :
+    (stratumEssentialOrder D (ι := ι) hρ hu).le = stratumEssentialLE D ι ρ :=
   (rfl)
 
 end Bounds

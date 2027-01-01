@@ -41,15 +41,25 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I]
 namespace IsPrestandardlyStratified
 
 variable {E : I → ModuleCat.{v} R} {ι : ∀ k, D.L k ⟶ E k}
-  [∀ k, Injective (E k)]
 
-/-- Standards and proper costandards are orthogonal in every positive degree. -/
-theorem ext_standardQuotient_properCostandard_eq_zero (h : IsPrestandardlyStratified D)
-    (hι : ∀ k, IsEssentialMono (ι k)) {n : ℕ}
-    (x : Ext.{t} (standardQuotient D.P i) (properCostandard ι j) (n + 1)) :
+/-- Standards are orthogonal in every positive degree to the proper costandard
+at `j` if the labels outside the strict lower set of `j` have injective envelopes. -/
+theorem ext_standardQuotient_properCostandard_eq_zero_of_not_lt
+    (h : IsPrestandardlyStratified D)
+    (hι : ∀ k, ¬ k < j → IsEssentialMono (ι k)) (hE : ∀ k, ¬ k < j → Injective (E k))
+    {n : ℕ} (x : Ext.{t} (standardQuotient D.P i) (properCostandard ι j) (n + 1)) :
     x = 0 :=
   h.ext_eq_zero_of_isUpperSet isUpperSet_univ
-    (fun _ _ ↦ h.isAdapted.ext_standardQuotient_properCostandard_eq_zero hι) (Set.mem_univ i) x
+    (fun _ _ ↦ h.isAdapted.ext_standardQuotient_properCostandard_eq_zero hι hE) (Set.mem_univ i) x
+
+/-- For a family of injective envelopes, standards and proper costandards are
+orthogonal in every positive degree. -/
+theorem ext_standardQuotient_properCostandard_eq_zero [∀ k, Injective (E k)]
+    (h : IsPrestandardlyStratified D) (hι : ∀ k, IsEssentialMono (ι k)) {n : ℕ}
+    (x : Ext.{t} (standardQuotient D.P i) (properCostandard ι j) (n + 1)) :
+    x = 0 :=
+  h.ext_standardQuotient_properCostandard_eq_zero_of_not_lt
+    (fun k _ ↦ hι k) (fun _ _ ↦ inferInstance) x
 
 end IsPrestandardlyStratified
 

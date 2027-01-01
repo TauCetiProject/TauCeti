@@ -7,14 +7,16 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.CommonFactor
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Essential
-import Mathlib.Order.Preorder.Finite
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
 /-!
 # Comparing adapted preorders on fixed strata
 
-An adapted preorder with the same labelled standards bounds the essential
-relation on strata. A maximal label in the support of a proper costandard
+Use injective envelopes for the marked maps. The preorder on strata `Λ` bounds
+the projected essential relation when
+`ρ : I → Λ` is monotone for the competing adapted preorder
+on the labels `I` and the labelled standards agree up to isomorphism.
+A maximal label in the support of a proper costandard
 for the original preorder supplies a nonzero map from the competing standard.
 Off-diagonal vanishing determines that label. Only the set of simple labels
 needs to be finite.
@@ -43,9 +45,9 @@ variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)]
 variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
-/-- If the labelled standards agree, the competing adapted preorder bounds
-the essential relation of the original preorder `r`. Only the competing
-preorder needs to make the map to strata monotone. -/
+/-- The preorder on `Λ` bounds the projected essential relation of `r` if `ρ` is
+monotone for the competing adapted preorder `s` on `I` and
+the standards for `r` and `s` are isomorphic at each label. -/
 theorem IsAdapted.stratumEssentialLE_le_of_iso_standardQuotient
     (hs : IsAdapted D) (hι : ∀ i, IsEssentialMono (ι i))
     (hρ : Monotone ρ) (r : Preorder I)
@@ -53,10 +55,10 @@ theorem IsAdapted.stratumEssentialLE_le_of_iso_standardQuotient
       (letI := s.toLE; standardQuotient D.P i))) :
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
-  have hΔ := ((stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mp
-    (stratumEssentialLE_le hρ (fun i ↦ (hι i).mono))).1
+  have hΔ := ((stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mp
+    (stratumEssentialLE_le D (ι := ι) hρ (fun i ↦ ⟨ι i, (hι i).mono⟩))).1
   let := r
-  apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
+  apply (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hΔ j), fun j ↦ ?_⟩
   let M := properCostandard ι j
   let := s

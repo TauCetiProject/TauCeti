@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Basic
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
-import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 import TauCeti.Algebra.Module.LinearMap.Defs
@@ -152,6 +150,7 @@ open CategoryTheory.Limits
 variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} {i j : I}
 
+variable (D) in
 /-- The quotient of a proper costandard by the marked image has strict lower
 support, tested on an individual projective cover. Any embedding of the excluded
 simple into its ambient injective suffices. -/
@@ -171,7 +170,7 @@ theorem hom_cokernel_properCostandardSocle_eq_zero [LT I] [Injective (E i)]
     (hi : IsEssentialMono (ι i)) (hij : ¬ i < j)
     (f : D.P i ⟶ cokernel (properCostandardSocle ι j)) : f = 0 := by
   have := hi.mono
-  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono (ι i) hij f
+  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono D (ι i) hij f
 
 /-- The weak support bound only needs injectives containing the labelled simples at
 excluded labels. The marked image at `j` is supported at `j`, and its cokernel has strict
@@ -185,7 +184,7 @@ theorem supportedOn_properCostandard_of_mono [Preorder I] (j : I)
   refine (D.supportedOn_iff _ _).mpr fun i hi ↦ ?_
   obtain ⟨u, hmono⟩ := hu i hi
   have := hE i hi
-  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono u (fun h ↦ hi h.le)
+  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono D u (fun h ↦ hi h.le)
 
 /-- A proper costandard is supported on the weak lower set of its label. -/
 theorem supportedOn_properCostandard [Preorder I] [∀ k, Injective (E k)]

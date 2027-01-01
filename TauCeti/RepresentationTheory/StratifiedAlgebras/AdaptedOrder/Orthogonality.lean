@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Criterion
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Ext
-import TauCeti.CategoryTheory.Abelian.Projective.Cover
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Standard.Hom
 
 /-!
@@ -19,14 +18,15 @@ at the source is projective relative to the target, and adaptedness identifies
 the pseudostandard with the standard.
 
 First extensions from a quotient of a standard to a proper costandard outside
-the support of the original standard also vanish. Suppose the allowed standards
-in a flag are supported on the chosen set of labels. Maps to the excluded
-proper costandards then detect support on quotients of the filtered module,
-even when the standards have infinite length.
+the support of the kernel also vanish. Suppose the allowed standards in a flag
+are supported on the chosen set of labels. Maps to the excluded proper
+costandards then detect support on any module with a flag by quotients of
+these standards, even when the standards have infinite length.
 
-For an adapted partial order, a module with a standard flag for any exact
-structure admits a nonzero map to a costandard exactly when it admits one
-to the corresponding proper costandard.
+At a singleton target stratum, assume the marks outside the strict lower set
+of the target give injective envelopes. For an adapted preorder, a module with
+a standard flag for any exact structure admits a nonzero map to the costandard
+exactly when it admits one to the corresponding proper costandard.
 
 ## References
 
@@ -55,50 +55,92 @@ variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
 
 namespace IsAdapted
 
-variable {E : I → ModuleCat.{v} R} {ι : ∀ k, D.L k ⟶ E k}
-  [∀ k, Injective (E k)]
+variable [Preorder I] {E : I → ModuleCat.{v} R} {ι : ∀ k, D.L k ⟶ E k}
 
 section
 
-variable [Preorder I] [HasExt.{t} (ModuleCat.{v} R)] {i j : I}
+variable [HasExt.{t} (ModuleCat.{v} R)] {i j : I}
 
 /-- For an adapted preorder, standards and proper costandards are orthogonal
-in degree one, without a flag hypothesis on projectives. -/
+in degree one. Only the labels outside the strict lower set of the target
+need injective envelopes. -/
 theorem ext_standardQuotient_properCostandard_eq_zero (h : IsAdapted D)
-    (hι : ∀ k, IsEssentialMono (ι k))
+    (hι : ∀ k, ¬ k < j → IsEssentialMono (ι k)) (hE : ∀ k, ¬ k < j → Injective (E k))
     (x : Ext.{t} (standardQuotient D.P i) (properCostandard ι j) 1) : x = 0 := by
   by_cases hij : i < j
-  · exact ext_standardQuotient_properCostandard_eq_zero_of_lt hι hij x
+  · have := hE j (lt_irrefl j)
+    exact ext_standardQuotient_properCostandard_eq_zero_of_lt hι hij x
   have := h.isIso_pseudostandardComparison i
   refine ext_eq_zero_of_iso (asIso (pseudostandardComparison D.P i)).symm ?_ x
   -- No label in the target support is strictly above the source.
   refine @ext_standardQuotient_eq_zero_of_supportedOn R _ I (LE.ofLT I) i _ _ D ?_
-  refine (D.supportedOn_le_supportedOn_iff _ _).mpr ?_ _ (supportedOn_properCostandard hι j)
+  refine (D.supportedOn_le_supportedOn_iff _ _).mpr ?_ _ (supportedOn_properCostandard_of_mono j
+    (fun k hk ↦ ⟨ι k, (hι k (fun h ↦ hk h.le)).mono⟩) (fun k hk ↦ hE k (fun h ↦ hk h.le)))
   exact fun k hk ↦ LE.ofLT_le_iff.mpr fun hik ↦ hij (lt_of_lt_of_le hik hk)
 
 /-- Quotients of a standard have no first extensions to proper costandards
-outside the support of the standard. -/
+outside the support of the kernel of the quotient map. -/
 theorem ext_properCostandard_eq_zero_of_epi_standardQuotient
     (h : IsAdapted D) {s : Set I}
-    (hι : ∀ i, IsEssentialMono (ι i)) (hi : i ∉ s)
-    (hΔ : D.supportedOn s (standardQuotient D.P j))
-    {M : ModuleCat.{v} R} (q : standardQuotient D.P j ⟶ M) [Epi q]
+    (hι : ∀ k, ¬ k < i → IsEssentialMono (ι k)) (hE : ∀ k, ¬ k < i → Injective (E k))
+    (hi : i ∉ s) {M : ModuleCat.{v} R} (q : standardQuotient D.P j ⟶ M) [Epi q]
+    (hK : D.supportedOn s (kernel q))
     (x : Ext.{t} M (properCostandard ι i) 1) : x = 0 := by
   obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ (kernelSequence_shortExact q) _ x
-    (h.ext_standardQuotient_properCostandard_eq_zero hι _) (add_zero 1)
-  have hy0 := D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
-    ((D.supportedOn s).prop_of_mono (kernel.ι q) hΔ) hi (Ext.addEquiv₀ y)
+    (h.ext_standardQuotient_properCostandard_eq_zero hι hE _) (add_zero 1)
+  have hy0 := D.hom_eq_zero_of_supportedOn
+    (isEssentialMono_properCostandardSocle ι i (hι i (lt_irrefl i))) hK hi (Ext.addEquiv₀ y)
   have hy' : y = 0 := Ext.addEquiv₀.map_eq_zero_iff.mp hy0
   rw [hy', Ext.comp_zero] at hy
   exact hy.symm
 
-omit [HasExt.{t} (ModuleCat.{v} R)] in
+end
+
+/-- For any exact structure, maps to the excluded proper costandards detect
+support on a module with a flag by quotients of standards. Only standards
+whose labels are allowed need to satisfy the support bound. -/
+theorem supportedOn_of_hom_properCostandard_eq_zero_of_hasFiniteFlag
+    (h : IsAdapted D) {s r : Set I}
+    (hι : ∀ i, i ∉ s → ∀ k, ¬ k < i → IsEssentialMono (ι k))
+    (hE : ∀ i, i ∉ s → ∀ k, ¬ k < i → Injective (E k))
+    (hΔ : ∀ k ∈ r, k ∈ s → D.supportedOn s (standardQuotient D.P k))
+    {B : ExactStructure (ModuleCat.{v} R)} {M : ModuleCat.{v} R}
+    (hM : B.hasFiniteFlag (fun Y ↦ ∃ k ∈ r, ∃ q : standardQuotient D.P k ⟶ Y, Epi q) M)
+    (hh : ∀ i, i ∉ s → ∀ f : M ⟶ properCostandard ι i, f = 0) : D.supportedOn s M := by
+  let := HasExt.standard (ModuleCat.{v} R)
+  refine hM.induction_on (motive := fun Y ↦
+    (∀ i, i ∉ s → ∀ f : Y ⟶ properCostandard ι i, f = 0) → D.supportedOn s Y)
+    (fun hZ _ ↦ (D.supportedOn s).prop_of_isZero hZ) ?_ hh
+  rintro S hS ih ⟨k, hk, q, hq⟩ h₂
+  have hs := B.shortExact_of_conflation hS
+  by_cases hn : q = 0
+  · have := hs.isIso_f_iff.mpr (IsZero.of_epi_eq_zero q hn)
+    exact (D.supportedOn s).prop_of_iso (asIso S.f)
+      (ih fun i hi f ↦ zero_of_epi_comp (inv S.f) (h₂ i hi _))
+  -- A nonzero quotient retains the simple head, so its label is allowed.
+  obtain ⟨p, -, he⟩ := (isEssentialEpi_standardHead D k le_rfl).exists_comp_eq_of_epi q hn
+  have := he.epi
+  have := hs.epi_g
+  have hks : k ∈ s := by
+    by_contra hks
+    have := (isEssentialMono_properCostandardSocle ι k (hι k hks k (lt_irrefl k))).mono
+    exact Simple.not_isZero _ (IsZero.of_mono_eq_zero (properCostandardSocle ι k)
+      (zero_of_epi_comp (S.g ≫ p) (h₂ k hks _)))
+  refine (D.supportedOn s).prop_X₂_of_shortExact hs (ih ?_)
+    ((D.supportedOn s).prop_of_epi q (hΔ k hk hks))
+  intro i hi f
+  obtain ⟨g, hg⟩ := hs.exists_f_comp_eq_of_ext_eq_zero
+    (h.ext_properCostandard_eq_zero_of_epi_standardQuotient (hι i hi) (hE i hi) hi q
+      ((D.supportedOn s).prop_of_mono (kernel.ι q) (hΔ k hk hks))) f
+  rw [← hg, h₂ i hi g, comp_zero]
+
 /-- Detect support on a quotient of a standard-filtered module by testing maps
 to excluded proper costandards. Only the allowed standards in the flag need
 the support bound. -/
-theorem supportedOn_of_hom_properCostandard_eq_zero
-    (h : IsAdapted D) (hι : ∀ i, IsEssentialMono (ι i))
-    {s r : Set I} (hΔ : ∀ k ∈ r, k ∈ s → D.supportedOn s (standardQuotient D.P k))
+theorem supportedOn_of_hom_properCostandard_eq_zero (h : IsAdapted D) {s r : Set I}
+    (hι : ∀ i, i ∉ s → ∀ k, ¬ k < i → IsEssentialMono (ι k))
+    (hE : ∀ i, i ∉ s → ∀ k, ¬ k < i → Injective (E k))
+    (hΔ : ∀ k ∈ r, k ∈ s → D.supportedOn s (standardQuotient D.P k))
     {X M : ModuleCat.{v} R}
     (hX : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P r) X)
     (π : X ⟶ M) [Epi π]
@@ -114,45 +156,23 @@ theorem supportedOn_of_hom_properCostandard_eq_zero
     · intro A hA
       obtain ⟨k, hk, ⟨e⟩⟩ := (standardObjects_iff D.P).mp hA
       exact ⟨k, hk, e.inv, inferInstance⟩
-  let := HasExt.standard (ModuleCat.{v} R)
-  refine hM.induction_on (motive := fun Y ↦
-    (∀ i, i ∉ s → ∀ f : Y ⟶ properCostandard ι i, f = 0) → D.supportedOn s Y)
-    (fun hZ _ ↦ (D.supportedOn s).prop_of_isZero hZ) ?_ hh
-  rintro S hS ih ⟨k, hk, q, hq⟩ h₂
-  have hs := (ExactStructure.abelian_conflation S).mp hS
-  by_cases hn : q = 0
-  · have := hs.isIso_f_iff.mpr (IsZero.of_epi_eq_zero q hn)
-    exact (D.supportedOn s).prop_of_iso (asIso S.f)
-      (ih fun i hi f ↦ zero_of_epi_comp (inv S.f) (h₂ i hi _))
-  -- A nonzero quotient retains the simple head, so its label is allowed.
-  obtain ⟨p, -, he⟩ := (isEssentialEpi_standardHead D k le_rfl).exists_comp_eq_of_epi q hn
-  have := he.epi
-  have := hs.epi_g
-  have hks : k ∈ s := by
-    by_contra hks
-    have := (isEssentialMono_properCostandardSocle ι k (hι k)).mono
-    exact Simple.not_isZero _ (IsZero.of_mono_eq_zero (properCostandardSocle ι k)
-      (zero_of_epi_comp (S.g ≫ p) (h₂ k hks _)))
-  refine (D.supportedOn s).prop_X₂_of_shortExact hs (ih ?_)
-    ((D.supportedOn s).prop_of_epi q (hΔ k hk hks))
-  intro i hi f
-  obtain ⟨g, hg⟩ := hs.exists_f_comp_eq_of_ext_eq_zero
-    (h.ext_properCostandard_eq_zero_of_epi_standardQuotient hι hi (hΔ k hk hks) q) f
-  rw [← hg, h₂ i hi g, comp_zero]
+  exact h.supportedOn_of_hom_properCostandard_eq_zero_of_hasFiniteFlag
+    hι hE hΔ hM hh
 
-end
-
-variable [PartialOrder I]
-
-/-- On a standard flag for any exact structure, a nonzero map to a costandard
-exists precisely when there is one to its proper costandard. -/
-theorem exists_hom_properCostandard_ne_zero_iff (h : IsAdapted D)
-    (hι : ∀ i, IsEssentialMono (ι i)) {B : ExactStructure (ModuleCat.{v} R)}
-    {s : Set I} {M : ModuleCat.{v} R} (hM : B.hasFiniteFlag (standardObjects D.P s) M)
-    (j : I) : (∃ f : M ⟶ properCostandard ι j, f ≠ 0) ↔ ∃ f : M ⟶ costandard E j, f ≠ 0 := by
+/-- At a singleton stratum, a module with a standard flag for any exact structure
+admits a nonzero map to the costandard exactly when it admits one to the proper
+costandard. Other strata may have several labels. -/
+theorem exists_hom_properCostandard_ne_zero_iff (h : IsAdapted D) (j : I)
+    (hι : ∀ k, ¬ k < j → IsEssentialMono (ι k)) (hE : ∀ k, ¬ k < j → Injective (E k))
+    (hsingle : ∀ k, k ≤ j → j ≤ k → k = j)
+    {B : ExactStructure (ModuleCat.{v} R)} {s : Set I} {M : ModuleCat.{v} R}
+    (hM : B.hasFiniteFlag (standardObjects D.P s) M) :
+    (∃ f : M ⟶ properCostandard ι j, f ≠ 0) ↔ ∃ f : M ⟶ costandard E j, f ≠ 0 := by
   constructor
   · rintro ⟨f, hf⟩
-    let m := properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι j)
+    have hj : D.supportedOn {k | k ≤ j} (D.L j) := (D.supportedOn_simple_iff _ _).mpr le_rfl
+    let m := properCostandardToCostandard (ι := ι) (i := j) fun k hk f ↦
+      D.hom_eq_zero_of_supportedOn (hι k (fun h ↦ hk h.le)) hj hk (ι j ≫ f)
     exact ⟨f ≫ m, fun hz ↦ hf (zero_of_comp_mono m hz)⟩
   contrapose!
   let := HasExt.standard (ModuleCat.{v} R)
@@ -166,7 +186,7 @@ theorem exists_hom_properCostandard_ne_zero_iff (h : IsAdapted D)
   have hkj : k ≠ j := by
     rintro rfl
     have := hs.epi_g
-    have := (hι k).mono
+    have := (hι k (lt_irrefl k)).mono
     exact Simple.not_isZero _ (IsZero.of_mono_eq_zero (properCostandardSocle ι k)
       (zero_of_epi_comp (S.g ≫ e.hom ≫ standardHead D k le_rfl) (hz _)))
   -- Maps to the proper costandard extend from the preceding stage.
@@ -174,11 +194,13 @@ theorem exists_hom_properCostandard_ne_zero_iff (h : IsAdapted D)
     refine ih ?_ _
     intro f
     obtain ⟨u, hu⟩ := hs.exists_f_comp_eq_of_ext_eq_zero
-      (ext_eq_zero_of_iso e (h.ext_standardQuotient_properCostandard_eq_zero hι)) f
+      (ext_eq_zero_of_iso e (h.ext_standardQuotient_properCostandard_eq_zero hι hE)) f
     rw [← hu, hz u, comp_zero]
   have pair := B.isKernelCokernelPair S hS
   have hd : pair.desc g hf = 0 := zero_of_epi_comp e.inv
-    (hom_standardQuotient_costandard_eq_zero hι hkj _)
+    (hom_standardQuotient_costandard_eq_zero (i := k) (j := j) (E := E) D
+      (fun _ ↦ ⟨ι j, hι j (lt_irrefl j)⟩) (fun hk ↦ ⟨ι k, (hι k (fun h ↦ hk h.le)).mono⟩)
+      (fun hk ↦ hE k (fun h ↦ hk h.le)) (fun h ↦ hkj (hsingle k h.1 h.2)) _)
   rw [← pair.g_desc g hf, hd, comp_zero]
 
 end IsAdapted

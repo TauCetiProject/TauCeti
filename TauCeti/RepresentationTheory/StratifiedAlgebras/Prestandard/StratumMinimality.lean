@@ -14,11 +14,13 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard
 /-!
 # Comparing prestandard stratifications on fixed strata
 
-Agreement of the labelled proper costandards suffices for the competing
-prestandard stratification to bound the original essential relation.
+Use injective envelopes for the marked maps. The preorder on strata `Λ` bounds
+the projected essential relation when
+`ρ : I → Λ` is monotone for the competing prestandardly stratified preorder
+on the labels `I` and the labelled proper costandards agree up to isomorphism.
 Filter each original standard by quotients of competing standards, then
-test support by maps to the competing proper costandards. The comparison
-using labelled standards only requires adaptedness and is proved in
+test support by maps to the competing proper costandards. The analogous comparison
+using labelled standards assumes adaptedness in place of prestandard stratification. See
 `AdaptedOrder.StratumMinimality`.
 
 ## References
@@ -50,8 +52,9 @@ variable {R : Type u} [Ring R] {D : LabelledCovers.{u, v} R I}
 
 variable [s : Preorder I] [Preorder Λ] {ρ : I → Λ}
 
-/-- If the labelled proper costandards agree, the competing prestandard
-stratification bounds the essential relation of `r` without length assumptions. -/
+/-- The preorder on `Λ` bounds the projected essential relation of `r` if `ρ` is
+monotone for the competing prestandardly stratified preorder `s` on `I` and
+the proper costandards for `r` and `s` are isomorphic at each label. -/
 theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
     (hs : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
     (hρ : Monotone ρ) (r : Preorder I)
@@ -59,17 +62,17 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
       (letI := s.toLT; properCostandard ι i))) :
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
-  obtain ⟨hΔ, hC⟩ := (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mp
-    (stratumEssentialLE_le hρ (fun i ↦ (hι i).mono))
+  obtain ⟨hΔ, hC⟩ := (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mp
+    (stratumEssentialLE_le D (ι := ι) hρ (fun i ↦ ⟨ι i, (hι i).mono⟩))
   let := r
-  apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
+  apply (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ ?_, fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hC j)⟩
   -- The original quotient inherits a flag by quotients of competing standards.
   let π := standardQuotientπ D.P j
   have : Epi π := inferInstanceAs (Epi (standardQuotientπ D.P j))
   let := s
-  refine hs.isAdapted.supportedOn_of_hom_properCostandard_eq_zero hι ?_
-    (hs.hasFiniteFlag_P j) π ?_
+  refine hs.isAdapted.supportedOn_of_hom_properCostandard_eq_zero
+    (fun _ _ k _ ↦ hι k) (fun _ _ _ _ ↦ inferInstance) ?_ (hs.hasFiniteFlag_P j) π ?_
   · intro k _ hk
     refine (D.supportedOn_le_supportedOn_iff _ _).mpr ?_ _ (hΔ k)
     exact fun i hi ↦ le_trans hi hk

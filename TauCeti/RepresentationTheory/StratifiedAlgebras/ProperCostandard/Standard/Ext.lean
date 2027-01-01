@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.RelativeProjective
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.RelativeInjective
 
 /-!
@@ -41,27 +41,29 @@ variable [Preorder I] {D : LabelledCovers.{u, v} R I} {ι : ∀ k, D.L k ⟶ E k
 variable [HasExt.{t} (ModuleCat.{v} R)]
 
 /-- If `i < j`, every first extension from the standard at `i` to the proper
-costandard at `j` vanishes. -/
+costandard at `j` vanishes. Only labels outside the strict lower set of
+`j` need essential embeddings. -/
 theorem ext_standardQuotient_properCostandard_eq_zero_of_lt [Injective (E j)]
-    (hι : ∀ k, IsEssentialMono (ι k)) (hij : i < j)
+    (hι : ∀ k, ¬ k < j → IsEssentialMono (ι k)) (hij : i < j)
     (x : Ext.{t} (standardQuotient D.P i) (properCostandard ι j) 1) : x = 0 := by
   have hS := (standardKernel D.P i).shortExact_quotientShortComplex
   exact hS.ext_eq_zero_of_exists_f_comp_eq
     (exists_comp_properCostandard_of_shortExact ι hS
-      (fun k hk ↦ D.hom_eq_zero_of_supportedOn (hι k) (supportedOn_standardQuotient D i)
+      (fun k hk ↦ D.hom_eq_zero_of_supportedOn (hι k hk) (supportedOn_standardQuotient D i)
         (fun h ↦ hk (lt_of_le_of_lt h hij)))) x
-
-variable [∀ k, Injective (E k)]
 
 /-- First extensions vanish for comparable labels even without a stratification.
 In particular this suffices for a total preorder, including tied labels. -/
 theorem ext_standardQuotient_properCostandard_eq_zero_of_comparable
-    (hι : ∀ k, IsEssentialMono (ι k)) (hij : i ≤ j ∨ j ≤ i)
+    (hι : ∀ k, ¬ k < j → IsEssentialMono (ι k)) (hE : ∀ k, ¬ k < j → Injective (E k))
+    (hij : i ≤ j ∨ j ≤ i)
     (x : Ext.{t} (standardQuotient D.P i) (properCostandard ι j) 1) : x = 0 := by
   by_cases h : j ≤ i
   · exact ext_standardQuotient_eq_zero_of_supportedOn
       ((D.supportedOn_le_supportedOn_iff _ _).mpr (fun _ hk ↦ le_trans hk h) _
-        (supportedOn_properCostandard hι j)) x
+        (supportedOn_properCostandard_of_mono j (fun k hk ↦ ⟨ι k, (hι k (fun h ↦ hk h.le)).mono⟩)
+          (fun k hk ↦ hE k (fun h ↦ hk h.le)))) x
+  have := hE j (lt_irrefl j)
   exact ext_standardQuotient_properCostandard_eq_zero_of_lt hι
     (lt_of_le_not_ge (hij.resolve_right h) h) x
 

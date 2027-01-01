@@ -12,7 +12,7 @@ import Mathlib.CategoryTheory.Linear.Basic
 /-!
 # Maps from standards to costandards
 
-Off the diagonal all maps vanish for a partial order. With division standard
+All maps vanish between distinct strata of a preorder. With division standard
 endomorphisms the diagonal is the additive group of simple endomorphisms.
 -/
 
@@ -26,21 +26,29 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} {E : I → ModuleCat.{v} R}
 
-variable [PartialOrder I] {D : LabelledCovers.{u, v} R I}
-  {ι : ∀ i, D.L i ⟶ E i} [∀ i, Injective (E i)] {i j : I}
+variable {D : LabelledCovers.{u, v} R I} {ι : ∀ i, D.L i ⟶ E i} {i j : I}
 
-/-- For a partial order the off-diagonal Hom groups vanish without a division condition. -/
-theorem hom_standardQuotient_costandard_eq_zero
-    (hι : ∀ k, IsEssentialMono (ι k)) (hne : i ≠ j)
+/-- A standard has no nonzero maps to a costandard in another stratum.
+If the source label is allowed in the costandard, an essential embedding at the
+target suffices. Otherwise only the source needs an injective containing its simple. -/
+theorem hom_standardQuotient_costandard_eq_zero [LE I] (D : LabelledCovers.{u, v} R I)
+    (hι : i ≤ j → ∃ t : D.L j ⟶ E j, IsEssentialMono t)
+    (hu : ¬ i ≤ j → ∃ u : D.L i ⟶ E i, Mono u)
+    (hE : ¬ i ≤ j → Injective (E i)) (hne : ¬ (i ≤ j ∧ j ≤ i))
     (f : standardQuotient D.P i ⟶ costandard E j) : f = 0 := by
   by_cases hij : i ≤ j
-  · exact Limits.zero_of_comp_mono (costandardι E j)
-      (D.hom_eq_zero_of_supportedOn (hι j) (supportedOn_standardQuotient D i)
-        (fun hji ↦ hne (le_antisymm hij hji)) _)
-  · apply (Limits.comp_eq_zero_iff_of_epi (standardQuotientπ D.P i)).mp
-    exact (D.supportedOn_iff _ _).mp (supportedOn_costandard hι j) i hij _
+  · obtain ⟨t, ht⟩ := hι hij
+    exact Limits.zero_of_comp_mono (costandardι E j)
+      (D.hom_eq_zero_of_supportedOn ht (supportedOn_standardQuotient D i)
+        (fun hji ↦ hne ⟨hij, hji⟩) _)
+  · obtain ⟨u, hu⟩ := hu hij
+    have := hE hij
+    apply (Limits.comp_eq_zero_iff_of_epi (standardQuotientπ D.P i)).mp
+    exact hom_costandard_eq_zero_of_mono D u hij _
 
 namespace HasDivisionStandardEnds
+
+variable [PartialOrder I] [∀ i, Injective (E i)]
 
 /-- The diagonal Hom group is additively equivalent to the endomorphisms
 of the simple. -/
