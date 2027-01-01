@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.PowerDescent
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.PowerDescent
 
 /-!
 # Rational subsets descend along dense maps of Huber rings
@@ -21,16 +22,7 @@ image statement follows when `spaComap φ` is surjective, by injectivity of prei
 Neither ring is assumed complete, and the plus rings `A⁺ ⊆ A` and `B⁺ ⊆ B` are arbitrary subrings
 with `φ(A⁺) ⊆ B⁺`.
 
-For a multiplicative map from a monoid `R` into a Huber ring `A` with dense range, every rational
-subset of `Spa(A, A⁺)` has defining functions from `R`, with `u ^ n` among the numerators for any
-`u` whose image is topologically nilpotent. No topology or addition on `R` is required.
-This applies in particular to polynomial subrings of Tate algebras.
-
 ## Main results
-
-* `TauCeti.ValuationSpectrum.exists_pow_mem_rationalSubset_image_eq_of_denseRange`: defining
-  functions in a dense monoid, with a power of an element whose image is topologically nilpotent
-  among the numerators.
 
 * `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange`: every
   member of the rational family of `Spa(B, B⁺)` is the preimage under `spaComap φ` of a member of
@@ -86,35 +78,6 @@ open Topology TauCeti.Huber
 
 variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
-
-section DenseMonoid
-
-variable {R : Type*} [Monoid R] {F : Type*} [FunLike F R A] [MulHomClass F R A]
-
-open scoped Classical in
-/-- For a dense multiplicative map from a monoid to a Huber ring, any rational presentation with
-open numerator ideal has an equivalent presentation using images of monoid elements. The numerators
-can include a power of any prescribed element whose image is topologically nilpotent. -/
-theorem exists_pow_mem_rationalSubset_image_eq_of_denseRange [IsHuberRing A]
-    (φ : F) (hφ : DenseRange φ) {u : R}
-    (hnu : IsTopologicallyNilpotent (φ u)) (Aplus : Subring A)
-    (T : Finset A) (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (s : A) :
-    ∃ (n : ℕ) (G : Finset R) (p : R), u ^ n ∈ G ∧
-      rationalSubset Aplus (G.image φ) (φ p) = rationalSubset Aplus T s := by
-  classical
-  have hpow (n : ℕ) (hn : 0 < n) : φ (u ^ n) = φ u ^ n := by
-    induction n, hn using Nat.le_induction with
-    | base => simp
-    | succ n _ ih => rw [pow_succ, map_mul, ih, pow_succ]
-  obtain ⟨n, G, p, hG, heq⟩ :=
-    exists_subset_rationalSubset_image_eq_of_denseRange hφ (fun n : ℕ ↦ {u ^ n}) (by
-      intro V hV
-      have hV' : ∀ᶠ n : ℕ in Filter.atTop, φ u ^ n ∈ V := hnu hV
-      obtain ⟨n, hn, h0⟩ := (hV'.and (Filter.eventually_gt_atTop 0)).exists
-      exact ⟨n, by simpa [hpow n h0] using hn⟩) Aplus T hT s
-  exact ⟨n, G, p, Finset.singleton_subset_iff.mp hG, heq⟩
-
-end DenseMonoid
 
 /-- **Rational subsets descend along a dense map (a generalization of the rational half of
 Wedhorn Proposition 7.48).** If `φ : A → B` is a continuous homomorphism of Huber rings with dense

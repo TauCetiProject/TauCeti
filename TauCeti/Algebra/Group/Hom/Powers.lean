@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.GroupTheory.Congruence.Hom
 import Mathlib.Order.Preorder.Finite
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Ring.Powers
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
@@ -129,15 +130,10 @@ theorem MulHom.exists_pos_forall_pow_mem_range {A B F : Type*} [Mul A] [Monoid B
     [MulHomClass F A B] (f : F) (D : Finset B)
     (hD : ∀ x ∈ D, ∃ n : ℕ, 0 < n ∧ x ^ n ∈ Set.range f) :
     ∃ m : ℕ, 0 < m ∧ ∀ x ∈ D, x ^ m ∈ Set.range f := by
-  have hpow {b : B} (hb : b ∈ Set.range f) {k : ℕ} (hk : 0 < k) : b ^ k ∈ Set.range f := by
-    induction k, hk using Nat.le_induction with
-    | base => simpa using hb
-    | succ k _ ih =>
-      obtain ⟨⟨x, hx⟩, y, hy⟩ := And.intro ih hb
-      exact ⟨x * y, by rw [map_mul, hx, hy, pow_succ]⟩
   choose! n hn using hD
   have hm : 0 < ∏ x ∈ D, n x := Finset.prod_pos fun x hx ↦ (hn x hx).1
   refine ⟨_, hm, fun x hx ↦ ?_⟩
   obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem n hx
-  rw [hc, pow_mul]
-  exact hpow (hn x hx).2 (Nat.pos_of_mul_pos_left (hc ▸ hm))
+  obtain ⟨y, hy⟩ := (hn x hx).2
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.pos_of_mul_pos_left (hc ▸ hm)).ne'
+  exact ⟨TauCeti.powSucc y k, by rw [TauCeti.map_powSucc, TauCeti.powSucc_eq_pow, hy, hc, pow_mul]⟩
