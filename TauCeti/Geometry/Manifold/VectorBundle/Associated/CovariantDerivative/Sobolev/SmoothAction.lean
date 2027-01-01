@@ -93,14 +93,27 @@ theorem sobolevGaugeTransform_ofContMDiffSection (u : gaugeGroup G P 𝓘(ℝ, E
     sobolevGaugeTransform hΘ B s u
         (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
       B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugeTransform hΘ u η)) := by
-  rw [sobolevGaugeTransform, SquareChartPartition.sobolevMapCLM_ofContMDiffSection,
+  rw [sobolevGaugeTransform, SquareChartPartition.sobolevMapCLM_contMDiff_ofContMDiffSection,
+    clmApply_gaugeActionOneForm_adTensorialOneFormsEquivSection,
     gaugeTransform_eq_gaugePullback_inv_add hΘ u η, LinearEquiv.map_add, LinearMap.map_add]
-  refine congrArg (fun σ ↦ B.ofContMDiffSection s σ + _) ?_
-  refine ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext fun X ↦ ?_
-  refine (DFunLike.congr_fun (ContMDiffSection.clmApply_apply
-    (gaugeActionOneForm (AdjointModule IG G) u) (adTensorialOneFormsEquivSection η) x) X).trans ?_
-  exact (gaugeActionOneForm_apply_apply u x _ X).trans
-    (adTensorialOneFormsEquivSection_gaugePullback_inv u η x X).symm
+
+/-- For `u` in the stabilizer of `Θ` the gauge transform `a ↦ u • (Θ + a) - Θ` is linear: it is the
+gauge action `ρ(u) ∘ a` on one-forms. -/
+theorem sobolevGaugeTransform_eq_sobolevMapCLM_of_mem_gaugeStabilizer
+    {u : gaugeGroup G P 𝓘(ℝ, E) IG} (hu : u ∈ gaugeStabilizer Θ) (a : B.sobolevSpace s) :
+    sobolevGaugeTransform hΘ B s u a =
+      B.sobolevMapCLM B (gaugeActionOneForm (AdjointModule IG G) u).contMDiff s a := by
+  rw [sobolevGaugeTransform, (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, LinearEquiv.map_zero,
+    LinearMap.map_zero, add_zero]
+
+/-- An element `u` of the stabilizer of `Θ` acts on smooth one-forms by `Φ_{u⁻¹}^*`. -/
+theorem sobolevGaugeTransform_ofContMDiffSection_of_mem_gaugeStabilizer
+    {u : gaugeGroup G P 𝓘(ℝ, E) IG} (hu : u ∈ gaugeStabilizer Θ)
+    (η : adTensorialForms G P 𝓘(ℝ, E) IG 1) :
+    sobolevGaugeTransform hΘ B s u (B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) =
+      B.ofContMDiffSection s (adTensorialOneFormsEquivSection (gaugePullback u⁻¹ η)) := by
+  rw [sobolevGaugeTransform_ofContMDiffSection, gaugeTransform_eq_gaugePullback_inv_add,
+    (gaugeTransform_zero_eq_zero_iff hΘ).2 hu, add_zero]
 
 /-- A smooth gauge transformation acts continuously on the connections of class `H^s`. -/
 theorem continuous_sobolevGaugeTransform (u : gaugeGroup G P 𝓘(ℝ, E) IG) :

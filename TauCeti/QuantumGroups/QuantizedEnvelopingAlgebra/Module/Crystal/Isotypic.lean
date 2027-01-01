@@ -7,11 +7,13 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.HighestWeight.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
-public import TauCeti.RepresentationTheory.Crystal.Basis.Isotypic
+public import TauCeti.RepresentationTheory.Crystal.Basis.Basic
+public import TauCeti.RepresentationTheory.Crystal.IsotypicLattice
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.DirectSum.Submodule
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.CompleteReducibility
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Isotypic
+import TauCeti.RepresentationTheory.Crystal.Basis.Isotypic.Equiv
 
 /-!
 # Decomposition of a crystal basis of a module in `O_int`
@@ -26,9 +28,9 @@ and let `L_λ` be its span over a local ring `O` with fraction field `K`.
 We show that every crystal basis `(L, B)` of `M` over `O` is a direct sum of copies of the pairs
 `(L_λ, β_λ)`: there is a `U`-linear isomorphism `Φ : ⨁ V(λ_m) ≃ M` that maps `⨁ L_(λ_m)` onto `L`
 and the members of the `β_(λ_m)` to the members of `B`, modulo `𝔪 L`. As in
-`TauCeti.IsCrystalBasis.exists_basis_of_isotypic`, we assume that `O` is a principal ideal ring and
-that its quotient map to the residue field has a section, or that the spaces of highest-weight
-vectors of `M` are finite-dimensional.
+`TauCeti.IsCrystalBasis.exists_basis_of_isotypicEquiv`, which we apply to the isotypic decomposition
+of `M`, we assume that `O` is a principal ideal ring and that its quotient map to the residue field
+has a section, or that the spaces of highest-weight vectors of `M` are finite-dimensional.
 
 ## Main results
 
@@ -62,76 +64,15 @@ variable [IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) M] (hM : InOint D 
   {β : ∀ lam, Basis (J lam) K (IrreducibleIntegrable D q lam.val)} {wt : ∀ lam, J lam → X}
   {u : ∀ lam, J lam}
 
-section Coordinates
-
-variable [DecidableEq X]
-
 include hM hq in
-/-- The isotypic decomposition of `M` as a `K`-linear map to `⨁ V(λ) ⊗ Hom_U(V(λ), M)`: it sends
-`a x`, for `a : V(λ) → M`, to `x ⊗ a`. -/
-private theorem exists_linearEquiv_isotypic :
-    ∃ ψ : M ≃ₗ[K] ⨁ lam : Λ, V lam.val ⊗[K] (V lam.val →ₗ[U] M),
-      ∀ (lam : Λ) (a : V lam.val →ₗ[U] M) x, ψ (a x) =
-        lof K Λ (fun lam => V lam.val ⊗[K] (V lam.val →ₗ[U] M)) lam (x ⊗ₜ a) :=
-  ⟨((hM.isotypicEquiv hq).restrictScalars K).symm, fun _ a x =>
-    hM.isotypicEquiv_symm_apply_apply hq a x⟩
-
-variable (ψ : M ≃ₗ[K] ⨁ lam : {lam : X // D.IsDominant lam},
-    IrreducibleIntegrable D q lam.val ⊗[K]
-      (IrreducibleIntegrable D q lam.val →ₗ[QuantizedEnvelopingAlgebra D q] M))
-  (hψ : ∀ (lam : {lam : X // D.IsDominant lam})
-    (a : IrreducibleIntegrable D q lam.val →ₗ[QuantizedEnvelopingAlgebra D q] M) x, ψ (a x) =
-      lof K {lam : X // D.IsDominant lam} (fun lam => IrreducibleIntegrable D q lam.val ⊗[K]
-        (IrreducibleIntegrable D q lam.val →ₗ[QuantizedEnvelopingAlgebra D q] M)) lam (x ⊗ₜ a))
-include hψ
-
-omit [IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) M] in
-include hq in
-/-- The isotypic decomposition sends the vectors of weight `μ` to the elements of weight `μ` of
-`⨁ V(λ) ⊗ Hom_U(V(λ), M)`, for bases of weight vectors of the `V(λ)`. -/
-private theorem apply_mem_isotypicWeightSpace
-    (hwt : ∀ lam j, β lam j ∈ weightSpace D q (V lam.val) (wt lam j)) {μ : X} {m : M}
-    (hm : m ∈ weightSpace D q M μ) :
-    ψ m ∈ isotypicWeightSpace (fun lam : Λ => V lam.val →ₗ[U] M) β wt μ := by
-  let G (ν : X) := (isotypicWeightSpace (fun lam : Λ => V lam.val →ₗ[U] M) β wt ν).comap
-    ψ.toLinearMap
-  have hG (N : Submodule K M) (m : M)
-      (h : ∀ lam j, isotypicCoord β lam j (ψ m) (β lam j) ∈ N) : m ∈ N := by
-    have := mem_of_forall_lof_tmul_isotypicCoord_mem β (x := ψ m)
-      (A := (N.comap ψ.symm.toLinearMap).toAddSubmonoid) fun lam j => by
-        rw [Submodule.mem_toAddSubmonoid, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, ← hψ,
-          ψ.symm_apply_apply]
-        exact h lam j
-    simpa using this
-  have hk (ν : X) (y : Y) (m : M) (hm : m ∈ G ν) : k D q y • m = q ^ D.pairing ν y • m := by
-    refine mem_weightSpace.mp (hG _ m fun lam j => ?_) y
-    by_cases hj : wt lam j = ν
-    · exact map_mem_weightSpace _ (hj ▸ hwt lam j)
-    · have h0 : isotypicCoord β lam j (ψ m) = 0 := mem_isotypicWeightSpace_iff.mp hm lam j hj
-      rw [h0, LinearMap.zero_apply]
-      exact zero_mem _
-  have htop : ⨆ ν, G ν = ⊤ := Submodule.eq_top_iff'.mpr fun m => hG _ m fun lam j => by
-    refine Submodule.mem_iSup_of_mem (wt lam j) ?_
-    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, hψ, ← isotypicIncl_apply]
-    exact isotypicIncl_mem_isotypicWeightSpace β wt lam j _
-  rw [← eq_weightSpace_of_iSup_eq_top hq htop hk] at hm
-  exact hm
-
-omit [IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) M] in
-/-- The isotypic decomposition intertwines operators on `M` with operators on the `V(λ)` if every
-`U`-linear map `V(λ) → M` does. -/
-private theorem apply_end_eq_isotypicMap {g : ∀ lam : Λ, End K (V lam.val)} {g' : End K M}
-    (hg : ∀ (lam : Λ) (a : V lam.val →ₗ[U] M) (x : V lam.val), a (g lam x) = g' (a x)) (m : M) :
-    ψ (g' m) = isotypicMap (fun lam : Λ => V lam.val →ₗ[U] M) g (ψ m) := by
-  suffices h : g' ∘ₗ ψ.symm.toLinearMap =
-      ψ.symm.toLinearMap ∘ₗ isotypicMap (fun lam : Λ => V lam.val →ₗ[U] M) g by
-    simpa [ψ.eq_symm_apply] using LinearMap.congr_fun h (ψ m)
-  refine DirectSum.linearMap_ext K fun lam => TensorProduct.ext' fun v a => ?_
-  simp only [LinearMap.comp_apply, isotypicMap_lof_tmul]
-  rw [← hψ, ← hψ]
-  simp [hg]
-
-end Coordinates
+/-- The isotypic decomposition of `M` as a `K`-linear map from `⨁ V(λ) ⊗ Hom_U(V(λ), M)`: it sends
+`x ⊗ a` to `a x`. -/
+private theorem exists_linearEquiv_isotypic [DecidableEq X] :
+    ∃ e : (⨁ lam : Λ, V lam.val ⊗[K] (V lam.val →ₗ[U] M)) ≃ₗ[K] M,
+      ∀ (lam : Λ) (a : V lam.val →ₗ[U] M) x,
+        e (lof K Λ (fun lam => V lam.val ⊗[K] (V lam.val →ₗ[U] M)) lam (x ⊗ₜ a)) = a x :=
+  ⟨(hM.isotypicEquiv hq).restrictScalars K, fun _ a x =>
+    ((hM.isotypicEquiv hq).symm_apply_eq.mp (hM.isotypicEquiv_symm_apply_apply hq a x)).symm⟩
 
 section Bases
 
@@ -144,7 +85,7 @@ include hM hq
 private theorem linearIndependent_apply_highestVector :
     LinearIndependent K fun p : Σ lam, α lam => t p.1 p.2 (highestVector D q p.1.val) := by
   classical
-  obtain ⟨ψ, hψ⟩ := exists_linearEquiv_isotypic hM hq
+  obtain ⟨e, he⟩ := exists_linearEquiv_isotypic hM hq
   -- Coordinates for bases of the `V(λ)` that contain `u_λ`.
   have hne (lam : Λ) : highestVector D q lam.val ≠ 0 :=
     highestVector_ne_zero hq.ne_zero lam.property
@@ -154,11 +95,11 @@ private theorem linearIndependent_apply_highestVector :
     ⟨highestVector D q lam.val, (hs lam).subset_extend _ rfl⟩
   have hb (lam : Λ) : b lam (j lam) = highestVector D q lam.val := Basis.extend_apply_self _ _
   let φ (p : Σ lam, α lam) : M →ₗ[K] K := (t p.1).coord p.2 ∘ₗ isotypicCoord b p.1 (j p.1) ∘ₗ
-    ψ.toLinearMap
+    e.symm.toLinearMap
   have hφ (p r : Σ lam, α lam) : φ p (t r.1 r.2 (highestVector D q r.1.val)) =
       (t p.1).repr (isotypicCoord (H := fun lam : Λ => V lam.val →ₗ[U] M) b p.1 (j p.1)
         (isotypicIncl b r.1 (j r.1) (t r.1 r.2))) p.2 := by
-    rw [isotypicIncl_apply, hb, ← hψ]
+    rw [isotypicIncl_apply, hb, ← e.symm_apply_eq.mpr (he _ _ _).symm]
     rfl
   refine .of_pairwise_dual_eq_zero_one _ φ (fun p r hpr => ?_) fun p => ?_
   · obtain ⟨lam, a⟩ := p
@@ -220,7 +161,8 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Algebra O K] [Module O M] [Is
 
 /-- The decomposition of a pair `(L, B)` that is given by bases of the spaces `Hom_U(V(λ), M)`. -/
 private theorem exists_directSum_linearEquiv_of_span_eq [DecidableEq M]
-    (hL : Submodule.span O {x | ∃ lam j a, t lam a (β lam j) = x} = L)
+    (hL : Submodule.span O (Set.range fun p : Σ lam, J lam × α lam =>
+      t p.1 p.2.2 (β p.1 p.2.1)) = L)
     (hB : ∀ lam j a, ∃ b ∈ B, t lam a (β lam j) - b ∈ maximalIdeal O • L)
     (hB' : ∀ b ∈ B, ∃ lam j a, t lam a (β lam j) - b ∈ maximalIdeal O • L) :
     ∃ (s : Set M) (lam : s → Λ) (Φ : (⨁ m, V (lam m).val) ≃ₗ[U] M),
@@ -242,10 +184,10 @@ private theorem exists_directSum_linearEquiv_of_span_eq [DecidableEq M]
     refine le_antisymm (iSup_le fun m => ?_) (Submodule.span_le.mpr ?_)
     · rw [Submodule.map_span, Submodule.map_span, Submodule.span_le]
       rintro _ ⟨_, ⟨_, ⟨j, rfl⟩, rfl⟩, rfl⟩
-      refine Submodule.subset_span ⟨_, j, (σ.symm m).2, ?_⟩
+      refine Submodule.subset_span ⟨⟨_, j, (σ.symm m).2⟩, ?_⟩
       rw [DirectSum.lof_eq_lof O U]
       exact (hΦt m _).symm
-    · rintro _ ⟨lam, j, a, rfl⟩
+    · rintro _ ⟨⟨lam, j, a⟩, rfl⟩
       obtain ⟨m, hm⟩ := σ.symm.surjective ⟨lam, a⟩
       obtain ⟨j', hj'⟩ := hj j a hm
       refine Submodule.mem_iSup_of_mem m ⟨_, ⟨_, Submodule.subset_span ⟨j', rfl⟩, rfl⟩, ?_⟩
@@ -262,91 +204,6 @@ private theorem exists_directSum_linearEquiv_of_span_eq [DecidableEq M]
     exact ⟨m, j', by rwa [hΦt, hj']⟩
 
 end Bases
-
-section Transport
-
-variable {O : Type*} [CommRing O] [IsLocalRing O] [Algebra O K] [Module O M] [IsScalarTower O K M]
-  {L : Submodule O M} {B : Set M}
-
-omit [IsSemisimpleModule (QuantizedEnvelopingAlgebra D q) M] [IsLocalRing O] in
-/-- The isotypic decomposition maps the span of the vectors `t a (b)`, for members `b` of `β_λ`, to
-the span of the elements `b ⊗ t a`. -/
-private theorem map_span_eq_span_isotypicIncl [DecidableEq X]
-    (ψ : M ≃ₗ[K] ⨁ lam : Λ, V lam.val ⊗[K] (V lam.val →ₗ[U] M))
-    (hψ : ∀ (lam : Λ) (a : V lam.val →ₗ[U] M) (x : V lam.val), ψ (a x) =
-      lof K Λ (fun lam => V lam.val ⊗[K] (V lam.val →ₗ[U] M)) lam (x ⊗ₜ a))
-    {α : Λ → Type*} (t : ∀ lam : Λ, α lam → (V lam.val →ₗ[U] M)) :
-    (Submodule.span O {x | ∃ lam j a, t lam a (β lam j) = x}).map
-        (ψ.restrictScalars O).toLinearMap =
-      Submodule.span O {x | ∃ (lam : Λ) (j : J lam) (a : α lam),
-        isotypicIncl (H := fun lam : Λ => V lam.val →ₗ[U] M) β lam j (t lam a) = x} := by
-  have h (lam : Λ) (j : J lam) (a : α lam) : ψ (t lam a (β lam j)) =
-      isotypicIncl (H := fun lam : Λ => V lam.val →ₗ[U] M) β lam j (t lam a) := by
-    rw [hψ, isotypicIncl_apply]
-  rw [Submodule.map_span]
-  congr 1
-  ext x
-  constructor
-  · rintro ⟨_, ⟨lam, j, a, rfl⟩, rfl⟩
-    exact ⟨lam, j, a, (h lam j a).symm⟩
-  · rintro ⟨lam, j, a, rfl⟩
-    exact ⟨_, ⟨lam, j, a, rfl⟩, h lam j a⟩
-
-include hM hq in
-/-- A crystal basis of `M` comes from bases of the spaces `Hom_U(V(λ), M)`. -/
-private theorem exists_basis_hom_of_isCrystalBasis
-    {κ : Type*} {F E : κ → End K M}
-    (h : IsCrystalBasis F E (weightSpace D q M) L B)
-    {F₀ E₀ : ∀ lam : Λ, κ → End K (V lam.val)}
-    (hF : ∀ (lam : Λ) k (g : V lam.val →ₗ[U] M) (x : V lam.val), g (F₀ lam k x) = F k (g x))
-    (hE : ∀ (lam : Λ) k (g : V lam.val →ₗ[U] M) (x : V lam.val), g (E₀ lam k x) = E k (g x))
-    {shift : κ → X → X}
-    (hβ : ∀ lam, IsRaisingBasis O (F₀ lam) (E₀ lam) shift (β lam) (wt lam) (u lam))
-    (hwt : ∀ lam j, β lam j ∈ weightSpace D q (V lam.val) (wt lam j))
-    (hinj : Function.Injective fun lam => wt lam (u lam))
-    (hO : (IsPrincipalIdealRing O ∧
-        ∃ σ : O ⧸ maximalIdeal O →+* O, ∀ a, Ideal.Quotient.mk (maximalIdeal O) (σ a) = a) ∨
-      ∀ μ, FiniteDimensional K (highestWeightSpace D q M μ)) :
-    ∃ (α : Λ → Set (⨁ lam : Λ, V lam.val ⊗[K] (V lam.val →ₗ[U] M)))
-      (t : ∀ lam : Λ, Basis (α lam) K (V lam.val →ₗ[U] M)),
-      Submodule.span O {x | ∃ lam j a, t lam a (β lam j) = x} = L ∧
-      (∀ lam j a, ∃ b ∈ B, t lam a (β lam j) - b ∈ maximalIdeal O • L) ∧
-      ∀ b ∈ B, ∃ lam j a, t lam a (β lam j) - b ∈ maximalIdeal O • L := by
-  classical
-  let _ (lam : Λ) : Module O (V lam.val →ₗ[U] M) := .compHom _ (algebraMap O K)
-  have (lam : Λ) : IsScalarTower O K (V lam.val →ₗ[U] M) := .of_algebraMap_smul fun _ _ => rfl
-  obtain ⟨ψ, hψ⟩ := exists_linearEquiv_isotypic hM hq
-  -- Instance search does not find the group structure on the direct sum without this one.
-  let _ (lam : Λ) : AddCommGroup (V lam.val ⊗[K] (V lam.val →ₗ[U] M)) := inferInstance
-  have hψwt (μ : X) (x : M) (hx : x ∈ weightSpace D q M μ) :
-      ψ x ∈ isotypicWeightSpace (fun lam : Λ => V lam.val →ₗ[U] M) β wt μ :=
-    apply_mem_isotypicWeightSpace hq ψ hψ hwt hx
-  have h' := h.map (W := ⨁ lam : Λ, V lam.val ⊗[K] (V lam.val →ₗ[U] M)) ψ
-    (fun k => apply_end_eq_isotypicMap ψ hψ (g := fun lam => F₀ lam k) fun lam => hF lam k)
-    (fun k => apply_end_eq_isotypicMap ψ hψ (g := fun lam => E₀ lam k) fun lam => hE lam k)
-    hψwt
-  have hsmul (x : M) : ψ x ∈ maximalIdeal O • L.map (ψ.restrictScalars O).toLinearMap ↔
-      x ∈ maximalIdeal O • L := by
-    rw [← Submodule.map_smul'']
-    exact ψ.injective.mem_set_image
-  obtain ⟨t, htL, -, htB, htB'⟩ := h'.exists_basis_of_isotypic hβ hinj <|
-    hO.imp_right fun hO (lam : Λ) =>
-      have : FiniteDimensional K (highestWeightSpace D q M lam.val) := hO lam.val
-      (hM.isIntegrable.homEquivHighestWeightSpace
-        (fun i => hq.pow (D.symmetrizer_pos i)) lam.val).symm.finiteDimensional
-  refine ⟨_, t, ?_, fun lam j a => ?_, fun b hb => ?_⟩
-  · refine Submodule.map_injective_of_injective (f := (ψ.restrictScalars O).toLinearMap)
-      ψ.injective ?_
-    exact (map_span_eq_span_isotypicIncl ψ hψ fun lam => t lam).trans
-      (span_isotypicIncl_eq hβ hinj h'.F_mem h'.E_mem h'.le_iSup htL)
-  · obtain ⟨_, ⟨b, hb, rfl⟩, hbt⟩ := htB lam j a
-    refine ⟨b, hb, (hsmul _).mp ?_⟩
-    rwa [map_sub, hψ]
-  · obtain ⟨lam, j, a, hbt⟩ := htB' _ (Set.mem_image_of_mem ψ hb)
-    refine ⟨lam, j, a, (hsmul _).mp ?_⟩
-    rwa [map_sub, hψ]
-
-end Transport
 
 include hM hq in
 /-- **Crystal bases are direct sums of crystal bases of modules `V(λ)`.** Let `q` be generic and
@@ -391,8 +248,28 @@ theorem InOint.exists_directSum_linearEquiv_of_isCrystalBasis [DecidableEq M]
       highestVector_mem_weightSpace (j := u nu) (by simp [← hu])
     rw [← hw lam, ← hw mu]
     exact hlm
-  obtain ⟨_, t, hL, hB, hB'⟩ :=
-    exists_basis_hom_of_isCrystalBasis hM hq h hF hE hβ hwt hinj hO
+  obtain ⟨e, he⟩ := exists_linearEquiv_isotypic hM hq
+  have he' (lam : Λ) (j : J lam) (a : V lam.val →ₗ[U] M) :
+      e (isotypicIncl (H := fun lam : Λ => V lam.val →ₗ[U] M) β lam j a) = a (β lam j) := by
+    rw [isotypicIncl_apply, he]
+  -- The isotypic decomposition intertwines the operators.
+  have hop {g : ∀ lam : Λ, End K (V lam.val)} {g' : End K M}
+      (hg : ∀ (lam : Λ) (a : V lam.val →ₗ[U] M) (x : V lam.val), a (g lam x) = g' (a x)) (x) :
+      e (isotypicMap (fun lam : Λ => V lam.val →ₗ[U] M) g x) = g' (e x) := by
+    refine LinearMap.congr_fun (f := e.toLinearMap ∘ₗ isotypicMap _ g)
+      (g := g' ∘ₗ e.toLinearMap) (DirectSum.linearMap_ext K fun lam =>
+        TensorProduct.ext' fun v a => ?_) x
+    simp only [LinearMap.comp_apply, isotypicMap_lof_tmul, LinearEquiv.coe_toLinearMap, he, hg]
+  have hO' : (IsPrincipalIdealRing O ∧
+        ∃ σ : O ⧸ maximalIdeal O →+* O, ∀ a, Ideal.Quotient.mk (maximalIdeal O) (σ a) = a) ∨
+      ∀ lam : Λ, FiniteDimensional K (V lam.val →ₗ[U] M) := hO.imp_right fun hO lam =>
+    have : FiniteDimensional K (highestWeightSpace D q M lam.val) := hO lam.val
+    (hM.isIntegrable.homEquivHighestWeightSpace
+      (fun i => hq.pow (D.symmetrizer_pos i)) lam.val).symm.finiteDimensional
+  obtain ⟨t, hL, -, hB, hB'⟩ := h.exists_basis_of_isotypicEquiv hβ hinj (iSupIndep_weightSpace hq)
+    (fun lam j a => he' lam j a ▸ map_mem_weightSpace a (hwt lam j))
+    (fun k => hop fun lam => hF lam k) (fun k => hop fun lam => hE lam k) hO'
+  simp only [he'] at hL hB hB'
   exact exists_directSum_linearEquiv_of_span_eq hM hq t hL hB hB'
 
 end TauCeti.QuantizedEnvelopingAlgebra

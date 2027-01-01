@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Spatial.Kriging.Simple
 import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 
 /-!
@@ -14,7 +15,7 @@ import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 
 This file treats the prediction of a random field with an unknown linear trend. The field is
 `Z_β(t) = f(t) ⬝ β + ε(t)`, with known regressors `f : T → Fin p → ℝ`, an unknown parameter
-`β : Fin p → ℝ` and a centred second-order residual field `ε`. From the observations `Z_β(xᵢ)`
+`β : Fin p → ℝ` and a residual field `ε`. From the observations `Z_β(xᵢ)`
 at the sites `x : ι → T` one predicts `Z_β(x₀)` by an affine combination `c + ∑ wᵢ Z_β(xᵢ)`.
 Write `𝐅 = designMatrix f x` for the matrix with rows `f(xᵢ)`, `𝐊 = obsCov P ε x` for the
 covariance matrix of the residuals at the sites, and `𝐤 = crossCov P ε x x₀` for their
@@ -33,10 +34,18 @@ covariances with `ε(x₀)`.
 
 ## Main results
 
-* `TauCeti.isUnbiasedPredictor_iff`: `c + wᵀ𝐙` is unbiased if and only if `c = 0` and
-  `𝐅ᵀw = f(x₀)`; `TauCeti.isUnbiasedPredictor_iff_of_integrable` is the same statement for an
-  integrable centred residual field, and `TauCeti.exists_isUnbiasedPredictor_iff` says that an
-  unbiased predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
+* `TauCeti.isUnbiasedPredictor_iff_of_integrable` characterizes unbiasedness for
+  integrable residuals without assuming centring. The weights reproduce the regressors and
+  the intercept compensates for the difference in residual integrals.
+* `TauCeti.isUnbiasedPredictor_one_iff` specializes this criterion to ordinary kriging. With
+  a single constant regressor equal to one and a constant residual integral, unbiasedness
+  is equivalent to a zero intercept and weights summing to one.
+* `TauCeti.isUnbiasedPredictor_iff` treats centred second-order residuals. The predictor
+  `c + wᵀ𝐙` is unbiased if and only if `c = 0` and `𝐅ᵀw = f(x₀)`.
+  `TauCeti.isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero` gives the same criterion
+  for integrable centred residuals.
+* `TauCeti.exists_isUnbiasedPredictor_iff` applies to integrable residuals without centring.
+  An unbiased affine predictor exists if and only if `f(x₀)` lies in the column space of `𝐅ᵀ`.
 * `TauCeti.transpose_designMatrix_mulVec`: `𝐅ᵀw = ∑ wᵢ f(xᵢ)`.
 * `TauCeti.ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq`: for weights with
   `𝐅ᵀw = f(x₀)` the mean squared error does not depend on `β`.
@@ -48,14 +57,14 @@ covariances with `ε(x₀)`.
 * `TauCeti.isBLUP_of_krigingSystem`: every solution of the kriging system gives a best linear
   unbiased predictor, also under the zero measure; `TauCeti.ukMSE_eq_of_krigingSystem`: its mean
   squared error is `k₀ − wᵀ𝐤 − μᵀf(x₀)`.
-* `TauCeti.isBLUP_blupWeights`: the chosen weights are best whenever `f(x₀)` lies in the column
-  space of `𝐅ᵀ`.
-* `TauCeti.IsBLUP.ae_eq`: any two best linear unbiased predictors agree almost surely, for
-  every `β`.
+* `TauCeti.isBLUP_blupWeights`: under a finite measure with a centred second-order residual
+  field, the chosen weights are best whenever `f(x₀)` lies in the column space of `𝐅ᵀ`.
+* `TauCeti.IsBLUP.ae_eq`: under a finite measure with a second-order residual field, any two
+  best linear unbiased predictors agree almost surely for every `β`.
 
 The unbiasedness criteria assume a finite nonzero measure and an integrable residual field.
-The kriging-system and optimality theorems assume a finite measure and a second-order residual
-field, and require a nonzero measure where stated. The algebraic identities for `ukMSE` impose
+The kriging-system theorems assume a finite measure and a second-order residual
+field, with centring and a nonzero measure where stated. The algebraic identities for `ukMSE` impose
 no measure or integrability assumptions. A probability measure is the case of interest; for a
 non-integrable square the Bochner integral is the junk value `0`.
 
@@ -224,53 +233,87 @@ private theorem memLp_ukError [IsFiniteMeasure P] (hε : IsSecondOrderField ε P
   (((memLp_const _).add (hε.memLp x₀)).sub (memLp_const c)).sub
     (memLp_finsetSum _ fun i _ ↦ ((memLp_const _).add (hε.memLp (x i))).const_mul (w i))
 
-/-- The mean of the error of an affine predictor, for an integrable centred residual field:
-`P(Ω) ((f(x₀) − 𝐅ᵀw) ⬝ β − c)`. -/
+/-- The integrated prediction error splits into trend and residual terms. -/
 private theorem integral_ukError [IsFiniteMeasure P] (hε : ∀ t, Integrable (ε t) P)
-    (hc : ∀ t, P[ε t] = 0) (β : Fin p → ℝ) (c : ℝ) (w : ι → ℝ) :
+    (β : Fin p → ℝ) (c : ℝ) (w : ι → ℝ) :
     ∫ ω, (f x₀ ⬝ᵥ β + ε x₀ ω - c - ∑ i, w i * (f (x i) ⬝ᵥ β + ε (x i) ω)) ∂P =
-      P.real Set.univ * ((f x₀ - (designMatrix f x)ᵀ *ᵥ w) ⬝ᵥ β - c) := by
+      P.real Set.univ * ((f x₀ - (designMatrix f x)ᵀ *ᵥ w) ⬝ᵥ β - c) +
+        (P[ε x₀] - w ⬝ᵥ (fun i ↦ P[ε (x i)])) := by
   have hS : Integrable (fun ω ↦ ∑ i, w i * ε (x i) ω) P :=
     integrable_finsetSum _ fun i _ ↦ (hε (x i)).const_mul (w i)
   have hE : Integrable (fun ω ↦ ε x₀ ω - ∑ i, w i * ε (x i) ω) P := (hε x₀).sub hS
   simp only [ukError_eq]
   rw [integral_add (integrable_const _) hE, integral_const, integral_sub (hε x₀) hS,
-    integral_sum_mul (fun i ↦ hε (x i)) w, hc x₀]
-  simp [hc]
+    integral_sum_mul (fun i ↦ hε (x i)) w, smul_eq_mul]
 
 /-! ### Unbiasedness -/
 
-/-- **Unbiasedness** for an integrable centred residual field: `c + ∑ wᵢ Z_β(xᵢ)` is an
-unbiased predictor of `Z_β(x₀)` if and only if `c = 0` and `𝐅ᵀw = f(x₀)`. -/
+/-- For integrable residuals, possibly non-centred, `c + ∑ wᵢ Z_β(xᵢ)` predicts `Z_β(x₀)`
+without bias for every `β` if and only if `𝐅ᵀw = f(x₀)` and
+`P(Ω) c = P[ε(x₀)] − ∑ wᵢ P[ε(xᵢ)]`. -/
 theorem isUnbiasedPredictor_iff_of_integrable [IsFiniteMeasure P] [NeZero P]
-    (hε : ∀ t, Integrable (ε t) P) (hc : ∀ t, P[ε t] = 0) (c : ℝ) (w : ι → ℝ) :
-    IsUnbiasedPredictor P ε f x x₀ c w ↔ c = 0 ∧ (designMatrix f x)ᵀ *ᵥ w = f x₀ := by
-  simp only [isUnbiasedPredictor_iff_forall_integral_eq_zero, integral_ukError x x₀ hε hc,
-    mul_eq_zero, measureReal_univ_ne_zero, false_or]
+    (hε : ∀ t, Integrable (ε t) P) (c : ℝ) (w : ι → ℝ) :
+    IsUnbiasedPredictor P ε f x x₀ c w ↔ (designMatrix f x)ᵀ *ᵥ w = f x₀ ∧
+      P.real Set.univ * c = P[ε x₀] - w ⬝ᵥ (fun i ↦ P[ε (x i)]) := by
+  simp only [isUnbiasedPredictor_iff_forall_integral_eq_zero, integral_ukError x x₀ hε]
   constructor
   · intro h
-    have hc0 : c = 0 := by simpa using h 0
-    refine ⟨hc0, funext fun j ↦ ?_⟩
-    have hj := h (Pi.single j 1)
-    rw [hc0, sub_zero, dotProduct_single_one, Pi.sub_apply, sub_eq_zero] at hj
-    exact hj.symm
-  · rintro ⟨rfl, hw⟩ β
-    rw [hw, sub_self, zero_dotProduct, sub_zero]
+    have hc := h 0
+    simp only [dotProduct_zero, zero_sub, mul_neg, neg_add_eq_zero] at hc
+    refine ⟨(sub_eq_zero.mp (dotProduct_eq_zero _ fun β ↦ ?_)).symm, hc⟩
+    have hβ := h β
+    rw [mul_sub, ← hc, sub_add_cancel] at hβ
+    exact (mul_eq_zero.mp hβ).resolve_left measureReal_univ_ne_zero
+  · rintro ⟨hw, hc⟩ β
+    simp [hw, ← hc]
+
+/-- With the single constant regressor, reproducing the design means the weights sum to one. -/
+@[simp]
+theorem transpose_designMatrix_one_mulVec_eq_one_iff (w : ι → ℝ) :
+    (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = (fun _ ↦ 1) ↔
+      ∑ i, w i = 1 := by
+  rw [transpose_designMatrix_mulVec, funext_iff]
+  simp [Finset.sum_apply]
+
+/-- In the model `Z_β(t) = β + ε(t)` with constant residual integral, the same coefficients
+`c, w` predict `Z_β(x₀)` without bias for every `β` iff `c = 0` and the weights sum to one. -/
+theorem isUnbiasedPredictor_one_iff [IsFiniteMeasure P] [NeZero P]
+    (hε : ∀ t, Integrable (ε t) P) (hm : ∀ s t, P[ε s] = P[ε t]) (c : ℝ) (w : ι → ℝ) :
+    IsUnbiasedPredictor P ε (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x x₀ c w ↔
+      c = 0 ∧ ∑ i, w i = 1 := by
+  rw [isUnbiasedPredictor_iff_of_integrable x x₀ hε,
+    transpose_designMatrix_one_mulVec_eq_one_iff, @and_comm (c = 0) _]
+  refine and_congr_right fun hw ↦ ?_
+  simp [hm _ x₀, hw, measureReal_univ_ne_zero]
+
+/-- **Unbiasedness** for an integrable centred residual field: `c + ∑ wᵢ Z_β(xᵢ)` is an
+unbiased predictor of `Z_β(x₀)` if and only if `c = 0` and `𝐅ᵀw = f(x₀)`. -/
+theorem isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero [IsFiniteMeasure P] [NeZero P]
+    (hε : ∀ t, Integrable (ε t) P) (hc : ∀ t, P[ε t] = 0) (c : ℝ) (w : ι → ℝ) :
+    IsUnbiasedPredictor P ε f x x₀ c w ↔ c = 0 ∧ (designMatrix f x)ᵀ *ᵥ w = f x₀ := by
+  rw [isUnbiasedPredictor_iff_of_integrable x x₀ hε, and_comm]
+  simp [hc, measureReal_univ_ne_zero]
 
 /-- **Unbiasedness**: for a centred second-order residual field, `c + ∑ wᵢ Z_β(xᵢ)` is an
 unbiased predictor of `Z_β(x₀)` if and only if `c = 0` and `𝐅ᵀw = f(x₀)`. -/
 theorem isUnbiasedPredictor_iff [IsFiniteMeasure P] [NeZero P] (hε : IsSecondOrderField ε P)
     (hc : ∀ t, P[ε t] = 0) (c : ℝ) (w : ι → ℝ) :
     IsUnbiasedPredictor P ε f x x₀ c w ↔ c = 0 ∧ (designMatrix f x)ᵀ *ᵥ w = f x₀ :=
-  isUnbiasedPredictor_iff_of_integrable x x₀ (fun t ↦ (hε.memLp t).integrable one_le_two) hc c w
+  isUnbiasedPredictor_iff_of_integrable_of_integral_eq_zero x x₀
+    (fun t ↦ (hε.memLp t).integrable one_le_two) hc c w
 
-/-- An unbiased affine predictor exists if and only if `f(x₀)` lies in the column space of
-`𝐅ᵀ`. -/
+/-- For integrable residuals, an unbiased affine predictor exists if and only if `f(x₀)`
+lies in the column space of `𝐅ᵀ`. The intercept can compensate for nonzero residual means. -/
 theorem exists_isUnbiasedPredictor_iff [IsFiniteMeasure P] [NeZero P]
-    (hε : ∀ t, Integrable (ε t) P) (hc : ∀ t, P[ε t] = 0) :
+    (hε : ∀ t, Integrable (ε t) P) :
     (∃ c w, IsUnbiasedPredictor P ε f x x₀ c w) ↔ ∃ w, (designMatrix f x)ᵀ *ᵥ w = f x₀ := by
-  simp only [isUnbiasedPredictor_iff_of_integrable x x₀ hε hc]
-  exact ⟨fun ⟨_, w, _, hw⟩ ↦ ⟨w, hw⟩, fun ⟨w, hw⟩ ↦ ⟨0, w, rfl, hw⟩⟩
+  simp only [isUnbiasedPredictor_iff_of_integrable x x₀ hε]
+  constructor
+  · rintro ⟨_, w, hw, _⟩
+    exact ⟨w, hw⟩
+  · rintro ⟨w, hw⟩
+    exact ⟨(P[ε x₀] - w ⬝ᵥ (fun i ↦ P[ε (x i)])) / P.real Set.univ, w, hw,
+      mul_div_cancel₀ _ measureReal_univ_ne_zero⟩
 
 /-! ### The mean squared error of unbiased weights -/
 
@@ -283,6 +326,26 @@ theorem ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq (P : Measure Ω) 
   rw [ukMSE_def, affineMSE_def]
   simp only [ukError_eq]
   simp only [hw, sub_self, zero_dotProduct, sub_zero, zero_add]
+
+/-- Suppose `c + ∑ vᵢ Z_β(xᵢ)` is unbiased for every `β` if and only if `c = 0` and `v` is
+feasible. Suppose also that for feasible `v` and zero intercept the mean squared error equals
+`obj v` for every `β`. Then `w` gives a best linear unbiased predictor if and only if `w` is
+feasible and minimizes `obj` over the feasible weights. -/
+theorem isBLUP_iff_isMinOn_of_ukMSE_eq {feasible : (ι → ℝ) → Prop} {obj : (ι → ℝ) → ℝ}
+    (hu : ∀ c v, IsUnbiasedPredictor P ε f x x₀ c v ↔ c = 0 ∧ feasible v)
+    (hmse : ∀ v, feasible v → ∀ β, ukMSE P ε f x x₀ β 0 v = obj v) (w : ι → ℝ) :
+    IsBLUP P ε f x x₀ w ↔ feasible w ∧ IsMinOn obj {v | feasible v} w := by
+  simp only [isBLUP_iff_isUnbiasedPredictor_and_forall_le, hu, true_and,
+    isMinOn_iff, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨hw, hmin⟩
+    refine ⟨hw, fun v hv ↦ ?_⟩
+    simpa only [hmse w hw, hmse v hv] using hmin 0 v ⟨rfl, hv⟩ 0
+  · rintro ⟨hw, hmin⟩
+    refine ⟨hw, ?_⟩
+    rintro _ v ⟨rfl, hv⟩ β
+    rw [hmse w hw, hmse v hv]
+    exact hmin v hv
 
 /-! ### The kriging system -/
 
@@ -299,19 +362,8 @@ theorem isBLUP_iff_isMinOn [IsFiniteMeasure P] [NeZero P] (hε : IsSecondOrderFi
     rw [ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P ε hv β,
       affineMSE_zero_eq_of_integral_eq_zero x x₀ hε hc]
     ring
-  rw [isBLUP_iff_isUnbiasedPredictor_and_forall_le, isUnbiasedPredictor_iff x x₀ hε hc,
-    isMinOn_iff]
-  constructor
-  · rintro ⟨⟨-, hw⟩, hmin⟩
-    refine ⟨hw, fun v hv ↦ ?_⟩
-    have h := hmin 0 v ((isUnbiasedPredictor_iff x x₀ hε hc 0 v).2 ⟨rfl, hv⟩) 0
-    rw [hR w hw, hR v hv] at h
-    exact le_of_add_le_add_left h
-  · rintro ⟨hw, hmin⟩
-    refine ⟨⟨rfl, hw⟩, fun c' w' hu β ↦ ?_⟩
-    obtain ⟨rfl, hw'⟩ := (isUnbiasedPredictor_iff x x₀ hε hc c' w').1 hu
-    rw [hR w hw, hR w' hw']
-    exact add_le_add_right (hmin w' hw') _
+  rw [isBLUP_iff_isMinOn_of_ukMSE_eq x x₀ (isUnbiasedPredictor_iff x x₀ hε hc) hR]
+  simp only [isMinOn_iff, add_le_add_iff_left]
 
 /-- **The kriging system**: for a centred second-order residual field, `w` gives a best linear
 unbiased predictor if and only if the bordered system `𝐊w + 𝐅μ = 𝐤`, `𝐅ᵀw = f(x₀)` has a

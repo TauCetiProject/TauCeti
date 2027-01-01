@@ -71,6 +71,16 @@ def gasKernel (s : ℝ) (x : E) : EReal :=
   else if s = 0 then ((-Real.log ‖x‖ : ℝ) : EReal)
   else ((‖x‖ ^ (-s) / s : ℝ) : EReal)
 
+/-- The gas kernel is measurable, including at the pole. -/
+@[fun_prop] theorem measurable_gasKernel [MeasurableSpace E] [OpensMeasurableSpace E]
+    [MeasurableSingletonClass E] (s : ℝ) :
+    Measurable (gasKernel s : E → EReal) := by
+  classical
+  unfold gasKernel
+  refine Measurable.ite ((MeasurableSet.const _).inter (measurableSet_singleton 0))
+    measurable_const ?_
+  by_cases hs : s = 0 <;> simp only [hs, ite_true, ite_false] <;> fun_prop
+
 /-- For `0 ≤ s`, the kernel is `⊤` at `0`. -/
 @[simp]
 theorem gasKernel_apply_zero_of_nonneg {s : ℝ} (hs : 0 ≤ s) : gasKernel s (0 : E) = ⊤ := by

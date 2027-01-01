@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.Lazy
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Probability.Kernel.Irreducible
 public import Mathlib.Probability.Martingale.Convergence
@@ -89,6 +90,9 @@ measure are unique up to a constant.
   respect to the counting measure and with one recurrent state has the Liouville property
   (`ProbabilityTheory.Kernel.IsRecurrent.hasLiouvilleProperty`); in particular, so does one with a
   nonzero finite invariant measure (`ProbabilityTheory.Kernel.Invariant.hasLiouvilleProperty`).
+  Since the Liouville property makes the invariant σ-algebra trivial, the stationary chain of such
+  a kernel, started from an invariant probability, is ergodic for the shift
+  (`ProbabilityTheory.Kernel.Invariant.ergodic_shift_markovChainLaw`).
 * Without irreducibility, on a space with measurable singletons, the Liouville property holds for a
   chain with a recurrent state `y` exactly when the chain almost surely visits `y` infinitely often
   from every start
@@ -194,22 +198,13 @@ theorem hasLiouvilleProperty_lazyKernel_iff :
   simp only [hasLiouvilleProperty_iff]
   exact forall₃_congr fun _ hu _ => by rw [isHarmonic_lazyKernel_iff hu]
 
-/-- A harmonic function, integrable for every `n`-step law from a state `x`, is its own average `n`
+/-- A harmonic function, integrable for the `n`-step law from a state `x`, is its own average `n`
 steps ahead from `x`. -/
-theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u) {x : α}
-    (hui : ∀ n, Integrable u ((κ ^ n) x)) (n : ℕ) :
-    ∫ y, u y ∂(κ ^ n) x = u x := by
-  induction n with
-  | zero =>
-    have h := hui 0
-    rw [pow_zero, Kernel.one_def, Kernel.id_apply] at h ⊢
-    rw [integral_congr_ae (ae_eq_dirac₀ h.aemeasurable (measurableSet_singleton _))]
-    simp
-  | succ n ih =>
-    have h := hui (n + 1)
-    rw [pow_succ', Kernel.mul_def] at h ⊢
-    rw [Kernel.integral_comp h]
-    exact (integral_congr_ae (ae_of_all _ fun y => (hu y).symm)).trans ih
+theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u) {x : α} {n : ℕ}
+    (hui : Integrable u ((κ ^ n) x)) :
+    ∫ y, u y ∂(κ ^ n) x = u x :=
+  (eq_integral_pow_of_eq_integral_succ (Λ := fun _ => u) (n := 0)
+    (fun _ => isHarmonic_iff.1 hu) hui).symm
 
 /-- **A nonnegative harmonic function vanishing at one state vanishes almost everywhere** for a
 measure `φ` with respect to which `κ` is irreducible (every `φ`-positive set of states is reached
@@ -221,7 +216,7 @@ theorem IsHarmonic.ae_eq_zero_of_nonneg_of_eq_zero {φ : Measure α}
     u =ᵐ[φ] 0 :=
   -- The average of the nonnegative `u` over the `n`-step law from `o` is `u o = 0`.
   ae_of_forall_ae_pow_apply fun n =>
-    (integral_eq_zero_iff_of_nonneg hnn (hui n)).1 ((hu.integral_pow_apply hui n).trans ho)
+    (integral_eq_zero_iff_of_nonneg hnn (hui n)).1 ((hu.integral_pow_apply (hui n)).trans ho)
 
 variable [IsMarkovKernel κ]
 
@@ -235,7 +230,7 @@ theorem IsHarmonic.apply_eq_of_forall_le_of_reaches (hu : κ.IsHarmonic u) {x y 
   -- `u` is at most `u x` and has mean `u x` for the `n`-step law from `x`, which charges `y`.
   have h : u =ᵐ[(κ ^ n) x] fun _ => u x :=
     (integral_eq_iff_of_ae_le (hui n) (integrable_const _) (ae_of_all _ hmax)).1 (by
-      rw [hu.integral_pow_apply hui n]
+      rw [hu.integral_pow_apply (hui n)]
       simp)
   exact h.self_of_ae_of_measure_singleton_ne_zero hn.ne'
 
@@ -357,8 +352,8 @@ theorem integral_limsup (hub : ∃ C, ∀ x, |u x| ≤ C) (x : α) :
   have hconst : ∀ n, ∫ ω, u (ω n) ∂P = u x := fun n => by
     rw [← integral_map (measurable_pi_apply n).aemeasurable hum.aestronglyMeasurable,
       Measure.markovChainLaw_map_eval, Measure.dirac_bind (Kernel.measurable _)]
-    exact hu.integral_pow_apply (fun n => .of_mem_Icc _ _ hum.aemeasurable
-      (ae_of_all _ fun z => abs_le.1 (hC z))) n
+    exact hu.integral_pow_apply (.of_mem_Icc _ _ hum.aemeasurable
+      (ae_of_all _ fun z => abs_le.1 (hC z)))
   have htends := tendsto_integral_of_dominated_convergence (μ := P) (fun _ => C)
     (fun n => (hum.comp (measurable_pi_apply n)).aestronglyMeasurable) (integrable_const C)
     (fun n => ae_of_all _ fun ω => (Real.norm_eq_abs _).trans_le (hC _))
@@ -746,6 +741,23 @@ theorem Invariant.hasLiouvilleProperty [IsFiniteMeasure μ] [NeZero μ] (hμ : �
     κ.HasLiouvilleProperty := by
   rintro u hum hub hu x
   exact (hμ.isPositiveRecurrent x).isRecurrent.hasLiouvilleProperty u hum hub hu x
+
+/-- **The stationary chain is ergodic.** Let `κ` be irreducible with respect to the counting
+measure, with an invariant probability `μ`. Started from `μ`, the chain has a shift-invariant law
+(`ProbabilityTheory.Kernel.Invariant.measurePreserving_shift_markovChainLaw`), and every
+shift-invariant event has probability `0` or `1`: the shift is ergodic for `markovChainLaw μ κ`.
+
+Aperiodicity is not needed. Irreducibility is: for the identity kernel on two states and `μ`
+uniform, the event that the path is eventually at the first state is shift-invariant, of
+probability `1 / 2`. -/
+theorem Invariant.ergodic_shift_markovChainLaw [IsProbabilityMeasure μ] (hμ : κ.Invariant μ) :
+    Ergodic (shift α) (markovChainLaw μ κ) := by
+  have hmp := hμ.measurePreserving_shift_markovChainLaw
+  refine ⟨hmp, PreErgodic.of_preimage_eq_of_measurable measurable_shift
+    hmp.quasiMeasurePreserving fun s hs hss => ?_⟩
+  rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]
+  exact (invariants_trivial_of_hasLiouvilleProperty hμ.hasLiouvilleProperty μ
+    (MeasurableSpace.measurableSet_invariants.2 ⟨hs, hss⟩)).imp_right (prob_compl_eq_zero_iff hs).2
 
 /-- **Integrable solutions of the Poisson equation are unique up to a constant.** Let `κ` be
 irreducible with respect to the counting measure, with a nonzero finite invariant measure `μ`, for

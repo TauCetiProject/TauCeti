@@ -121,6 +121,14 @@ theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
     DFunLike.congr_fun (AddMonoidAlgebra.toRingHom_mapRingEquiv σ.toRingEquiv) p
   rw [hσ, hσ, AddMonoidAlgebra.mapRingHom_mapDomain]
 
+/-- The action of `σ` on cocharacters commutes with passing to the opposite cocharacter. -/
+@[simp]
+theorem scalarConjCocharacter_oppositeCocharacter (σ : S ≃ₐ[R] S)
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) :
+    l.oppositeCocharacter.scalarConjCocharacter σ =
+      (l.scalarConjCocharacter σ).oppositeCocharacter := by
+  rw [← powCocharacter_neg_one, scalarConjCocharacter_powCocharacter, powCocharacter_neg_one]
+
 /-- The automorphisms of the coefficients act on the cocharacters of a commutative group by
 homomorphisms. -/
 @[simp]
@@ -265,7 +273,7 @@ private theorem baseChangePointsMulEquiv_symm_genericPoint_mul_constPoint_mul_eq
     have h := congrArg (fun x ↦ e₀ (pointsHom L l' u⁻¹ * x)) hg
     simpa [e₀, ← mul_assoc, ← map_mul (pointsHom L l')] using h
   have hopp : l'.oppositeCocharacter.scalarConjCocharacter σ = l'.oppositeCocharacter := by
-    rw [← BialgHom.powCocharacter_neg_one, BialgHom.scalarConjCocharacter_powCocharacter, hl']
+    rw [BialgHom.scalarConjCocharacter_oppositeCocharacter, hl']
   have hcomm := (l'.oppositeCocharacter.constPoint_pointsHom_commute_genericPoint u).map
     (AlgHom.baseChangePointsMulEquiv (k := E)).symm
   rw [baseChangePointsMulEquiv_symm_constPoint] at hcomm

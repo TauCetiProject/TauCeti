@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Matroid.Loop
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 public import Mathlib.Combinatorics.Matroid.Rank.Finite
@@ -60,6 +61,8 @@ its lattice of flats.
   `Matroid.Flat.coe_sup`, `Matroid.Flat.coe_bot`, `Matroid.Flat.coe_top`,
   `Matroid.Flat.coe_sInf`, `Matroid.Flat.coe_sSup`, `Matroid.Flat.coe_iInf` and
   `Matroid.Flat.coe_iSup` describing its operations.
+* `Matroid.Flat.mem_Ioo_bot_top_iff`: the flats strictly between the least and the greatest one are
+  those other than `M.loops` and `M.E`.
 * `Matroid.Flat.covBy_iff`: `F ⋖ G` if and only if `G` is the closure of `insert e F` for some
   `e ∈ M.E \ F`.
 * `Matroid.Flat.instIsUpperModularLattice`: the lattice of flats is upper semimodular.
@@ -78,6 +81,7 @@ its lattice of flats.
   join exactly when finite bases of the two are disjoint with independent union.
 * `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le_eRk_add_eRk`: the flat of loops is the
   only flat of rank zero, and the rank is subadditive on joins.
+* `Matroid.Flat.bot_eq_top_iff`: the lattice of flats is trivial exactly in rank zero.
 * `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
   of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
   and the ranks read as natural numbers add up on a join whenever the extended ranks do.
@@ -214,6 +218,11 @@ lemma closure_le_iff {F : M.Flat} (hX : X ⊆ M.E := by aesop_mat) :
     Flat.closure M X ≤ F ↔ X ⊆ F :=
   ⟨(M.subset_closure X).trans, closure_le_of_subset⟩
 
+/-- The flats above the closure of a ground element are exactly the flats containing it. -/
+lemma Ici_closure_singleton (he : e ∈ M.E) :
+    Ici (Flat.closure M {e}) = {F : M.Flat | e ∈ F} :=
+  Set.ext fun _ ↦ (Flat.closure_le_iff (singleton_subset_iff.2 he)).trans singleton_subset_iff
+
 /-- The closure of a set is the least flat containing its part in the ground set; this is the
 Galois insertion of the lattice of flats into the subsets of the ground set. -/
 @[expose] def gi (M : Matroid α) :
@@ -276,6 +285,14 @@ lemma bot_eq_closure_empty : (⊥ : M.Flat) = Flat.closure M ∅ := (rfl)
 @[simp] lemma mem_top : e ∈ (⊤ : M.Flat) ↔ e ∈ M.E := (Iff.rfl)
 
 @[simp] lemma mem_bot : e ∈ (⊥ : M.Flat) ↔ e ∈ M.loops := (Iff.rfl)
+
+/-- A sum over the flats containing an element `i` of the ground set splits off the top flat. -/
+lemma finsum_mem_eq_add_finsum_mem_ne_top [Finite M.Flat] {N : Type*}
+    [AddCommMonoid N] {i : α} (hi : i ∈ M.E) (f : M.Flat → N) :
+    ∑ᶠ F ∈ {F : M.Flat | i ∈ F}, f F = f ⊤ + ∑ᶠ F ∈ {F : M.Flat | i ∈ F ∧ F ≠ ⊤}, f F := by
+  have h : (⊤ : M.Flat) ∈ {F : M.Flat | i ∈ F} := mem_top.2 hi
+  rw [← finsum_mem_add_sdiff (singleton_subset_iff.2 h) (toFinite _), finsum_mem_singleton]
+  simp only [mem_sdiff, mem_ofPred_eq, mem_singleton_iff]
 
 /-- The flats of a matroid form a complete lattice under inclusion. It is lifted along the Galois
 insertion `Matroid.Flat.gi`, and copied so that its operations are the ones described above. -/
@@ -385,6 +402,10 @@ lemma covBy_iff_le_and_eRk_eq {F G : M.Flat} (hF : M.IsRkFinite F) :
 @[simp]
 lemma eRk_eq_zero_iff {F : M.Flat} : M.eRk F = 0 ↔ F = ⊥ := by
   rw [M.eRk_eq_zero_iff F.coe_subset_ground, ← coe_bot, SetLike.coe_subset_coe, le_bot_iff]
+
+/-- The flat of loops is the whole ground set exactly when the matroid has rank zero. -/
+lemma bot_eq_top_iff : (⊥ : M.Flat) = ⊤ ↔ M.eRank = 0 := by
+  rw [eq_comm, ← eRk_eq_zero_iff, coe_top, eRk_ground]
 
 /-- The rank of the join of two flats is at most the sum of their ranks. -/
 lemma eRk_sup_le_eRk_add_eRk (F G : M.Flat) : M.eRk (F ⊔ G : M.Flat) ≤ M.eRk F + M.eRk G := by
@@ -524,6 +545,13 @@ instance instRankFinite [Finite M.Flat] : M.RankFinite := by
 /-- The lattice of flats of a finite matroid is locally finite. -/
 noncomputable instance instLocallyFiniteOrder [M.Finite] : LocallyFiniteOrder M.Flat :=
   .ofFiniteIcc fun _ _ ↦ Set.toFinite _
+
+/-- A flat lies strictly between the least and the greatest flat exactly when its underlying set is
+neither the set of loops nor the ground set. -/
+lemma mem_Ioo_bot_top_iff [LocallyFiniteOrder M.Flat] {F : M.Flat} :
+    F ∈ Finset.Ioo (⊥ : M.Flat) ⊤ ↔ (F : Set α) ≠ M.loops ∧ (F : Set α) ≠ M.E := by
+  simp only [Finset.mem_Ioo, bot_lt_iff_ne_bot, lt_top_iff_ne_top, ← coe_bot, ← coe_top, ne_eq,
+    SetLike.coe_set_eq]
 
 end Flat
 

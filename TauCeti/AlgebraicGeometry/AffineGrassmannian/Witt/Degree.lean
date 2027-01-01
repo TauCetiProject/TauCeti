@@ -11,7 +11,9 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.SchubertBound
 public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Degree
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
+import TauCeti.CategoryTheory.Subfunctor.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.RingTheory.Localization.Away.NatCast.Map
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.WittVector.FractionRing
@@ -56,6 +58,8 @@ perfect, and it fails over other reduced rings: over `A = 𝔽_p(t)` the lattice
   on `Spec A`.
 * `TauCeti.AffineGrassmannian.wittDegreeHom`: the degree as a natural transformation.
 * `TauCeti.AffineGrassmannian.wittDegreeSubfunctor p n d`: the lattices of constant degree `d`.
+* `TauCeti.AffineGrassmannian.perfectAlgebraWittDegreeSubfunctor p n k d`: the same subfunctor on
+  perfect `k`-algebras.
 * `TauCeti.AffineGrassmannian.wittOrd`: the order homomorphism on the units of `W(A)[1/p]`.
 * `TauCeti.AffineGrassmannian.perfectWittLatticeFunctorOneIso`: on perfect rings, the functor of
   lattices of rank one is isomorphic to `A ↦ LocallyConstant (Spec A) ℤ`.
@@ -73,6 +77,8 @@ perfect, and it fails over other reduced rings: over `A = 𝔽_p(t)` the lattice
   (`TauCeti.AffineGrassmannian.exists_isLocallyClosed_length_quotient_iInf_eq_iff`).
 * `TauCeti.AffineGrassmannian.map_mem_wittDegreeSubfunctor_iff`: the lattices of degree `d` form an
   open and closed subfunctor.
+* `TauCeti.AffineGrassmannian.mem_perfectAlgebraWittDegreeSubfunctor_field_iff`: over a perfect
+  field `K`, the lattices of constant degree `d` are the lattices over `W(K)` of degree `d`.
 * `TauCeti.AffineGrassmannian.schubertWittLatticeSubfunctor_le_wittDegreeSubfunctor`: the lattices
   in `Gr_{≤μ}` have degree `∑ i, μ i`.
 * `TauCeti.AffineGrassmannian.wittOrd_surjective`, `TauCeti.AffineGrassmannian.ker_wittOrd`: the
@@ -526,6 +532,57 @@ theorem schubertWittLatticeSubfunctor_le_wittDegreeSubfunctor (μ : Fin n → �
   fun _ _ hΛ ↦ mem_wittDegreeSubfunctor_iff_forall_perfectField.mpr fun _ _ _ _ φ ↦
     ((mem_schubertWittLatticeSubfunctor.mp hΛ).2 φ).degree_eq
 
+variable (p n) in
+/-- **The degree `d` part of the lattice functor on perfect `k`-algebras**: the lattices whose
+degree is constant with value `d`. This is `TauCeti.AffineGrassmannian.wittDegreeSubfunctor` with
+the `k`-algebra structure forgotten. -/
+noncomputable def perfectAlgebraWittDegreeSubfunctor (k : Type v) [CommRing k] (d : ℤ) :
+    Subfunctor (perfectAlgebraWittLatticeFunctor.{v, u} p n k) :=
+  ((wittDegreeSubfunctor p n d).whiskerLeft
+    (ObjectProperty.ιOfLE isPerfectFpAlgebra_le_isReducedFpAlgebra)).whiskerLeft _
+
+section PerfectAlgebra
+
+variable {k : Type v} [CommRing k]
+  {S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory}
+
+/-- The degree `d` part over a perfect `k`-algebra `S` is that over the reduced ring `S`. -/
+theorem perfectAlgebraWittDegreeSubfunctor_obj :
+    (perfectAlgebraWittDegreeSubfunctor p n k d).obj S =
+      (wittDegreeSubfunctor p n d).obj ⟨CommRingCat.of S.obj,
+        isReducedFpAlgebra_iff.mpr ⟨inferInstance, S.property.natCast_eq_zero⟩⟩ :=
+  (Subfunctor.whiskerLeft_obj _ _ S).trans (Subfunctor.whiskerLeft_obj _ _ _)
+
+/-- A lattice over a perfect `k`-algebra lies in the degree `d` part exactly when its base change to
+every perfect field has degree `d`. This is a `simp↓` lemma so that it fires before `simp` unfolds
+the functor in the type of the membership. -/
+@[simp↓]
+theorem mem_perfectAlgebraWittDegreeSubfunctor
+    {Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
+      (Fin n → Localization.Away (p : 𝕎 S.obj))} :
+    Λ ∈ (perfectAlgebraWittDegreeSubfunctor p n k d).obj S ↔
+      ∀ ⦃K : Type u⦄ [Field K] [CharP K p] [PerfectRing K p] (φ : S.obj →+* K),
+        (Λ.awayNatCastBaseChange (WittVector.map φ)).degree = d :=
+  (iff_of_eq (congrArg (Λ ∈ ·) perfectAlgebraWittDegreeSubfunctor_obj)).trans
+    mem_wittDegreeSubfunctor_iff_forall_perfectField
+
+/-- Over a perfect field `K` the degree `d` part consists of the lattices over `W(K)` of
+degree `d`. -/
+theorem mem_perfectAlgebraWittDegreeSubfunctor_field_iff {K : Type u} [Field K]
+    [Algebra k K] {hK : CommAlgCat.isPerfectFpAlgebra p (CommAlgCat.of k K)}
+    {Λ : ProjectiveLattice (𝕎 K) (Localization.Away (p : 𝕎 K))
+      (Fin n → Localization.Away (p : 𝕎 K))} :
+    Λ ∈ (perfectAlgebraWittDegreeSubfunctor p n k d).obj ⟨CommAlgCat.of k K, hK⟩ ↔
+      Λ.degree = d := by
+  have : CharP K p := hK.charP_of_nontrivial
+  have : PerfectRing K p := hK.perfectRing
+  refine (iff_of_eq (congrArg (Λ ∈ ·) perfectAlgebraWittDegreeSubfunctor_obj)).trans <|
+    mem_wittDegreeSubfunctor.trans ?_
+  rw [wittDegree_eq_const_degree]
+  exact ⟨fun h ↦ LocallyConstant.congr_fun h ⊥, congrArg _⟩
+
+end PerfectAlgebra
+
 end ConstantDegree
 
 section Order
@@ -609,19 +666,14 @@ theorem wittOrd_surjective : Function.Surjective (wittOrd (p := p) (A := A)) := 
       fun K _ _ _ φ ↦ ?_⟩
   have hK := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)
   -- At the point of `φ` only the summand of the value `a = d (ker φ)` survives.
-  have hpow (a : ℤ) : Localization.awayNatCastMap p (WittVector.map φ)
-      (hA.unit ^ a).val = (hK.unit ^ a).val := by
-    have h : Units.map (Localization.awayNatCastMap p (WittVector.map φ)).toMonoidHom hA.unit =
-        hK.unit := Units.ext (by simp)
-    rw [← h, ← map_zpow, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass]
   classical
   have hterm (a : ℤ) : Localization.awayNatCastMap p (WittVector.map φ) ((hA.unit ^ a).val •
       algebraMap (𝕎 A.obj) (Localization.Away (p : 𝕎 A.obj))
         (WittVector.teichmuller p (PrimeSpectrum.fiberIdempotent hd a))) =
         if d.toAdd (PrimeSpectrum.comap φ ⊥) = a then (hK.unit ^ a).val else 0 := by
-    rw [smul_eq_mul, map_mul, hpow, Localization.awayNatCastMap_algebraMap,
-      WittVector.map_teichmuller, PrimeSpectrum.map_fiberIdempotent_eq_ite]
+    rw [smul_eq_mul, map_mul, Localization.awayNatCastMap_val_unit_zpow p _ hA hK,
+      Localization.awayNatCastMap_algebraMap, WittVector.map_teichmuller,
+      PrimeSpectrum.map_fiberIdempotent_eq_ite]
     simp only [LocallyConstant.toFun_eq_coe]
     split_ifs <;> simp
   refine (toAdd_wittOrd_comap_bot_eq_iff φ _ _ hK).mpr ⟨1, ?_⟩

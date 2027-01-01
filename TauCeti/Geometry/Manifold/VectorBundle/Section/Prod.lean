@@ -61,6 +61,8 @@ complex with two even and two odd terms (longer complexes need iterated block de
   `E₂`.
 * `ContMDiffSection.blockLinearMap`: the operator between direct sums with a given matrix of
   operators.
+* `ContMDiffSection.prodCongr`: the direct sum of two isomorphisms of sections which are linear over
+  the functions on the base.
 -/
 
 public section
@@ -436,6 +438,56 @@ theorem blockLinearMap_comp_blockLinearMap
       blockLinearMap (Q₁₁ ∘ₗ P₁₁ + Q₁₂ ∘ₗ P₂₁) (Q₁₁ ∘ₗ P₁₂ + Q₁₂ ∘ₗ P₂₂)
         (Q₂₁ ∘ₗ P₁₁ + Q₂₂ ∘ₗ P₂₁) (Q₂₁ ∘ₗ P₁₂ + Q₂₂ ∘ₗ P₂₂) := by
   ext s x <;> simp <;> abel
+
+/-! ### Isomorphisms of direct sums -/
+
+section ProdCongr
+
+variable (e₁ : Cₛ^n⟮I; F₁, E₁⟯ ≃ₗ[C^n⟮I, B; 𝕜⟯] Cₛ^n⟮I; G₁, Z₁⟯)
+  (e₂ : Cₛ^n⟮I; F₂, E₂⟯ ≃ₗ[C^n⟮I, B; 𝕜⟯] Cₛ^n⟮I; G₂, Z₂⟯)
+
+/-- **The direct sum of two isomorphisms of sections.** Isomorphisms `e₁ : Γ(E₁) ≃ Γ(Z₁)` and
+`e₂ : Γ(E₂) ≃ Γ(Z₂)`, linear over the functions on the base, give the isomorphism
+`Γ(E₁ ×ᵇ E₂) ≃ Γ(Z₁ ×ᵇ Z₂)`, linear over the functions, which acts by `e₁` and `e₂` on the two
+components. -/
+def prodCongr : Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯ ≃ₗ[C^n⟮I, B; 𝕜⟯]
+    Cₛ^n⟮I; G₁ × G₂, Z₁ ×ᵇ Z₂⟯ :=
+  ((prodLinearEquiv 𝕜 I F₁ F₂ n E₁ E₂).toAddEquiv.trans
+    ((e₁.prodCongr e₂).toAddEquiv.trans
+      (prodLinearEquiv 𝕜 I G₁ G₂ n Z₁ Z₂).symm.toAddEquiv)).toLinearEquiv fun f s ↦ by
+    have h₁ : fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ (f • s) = f • fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s :=
+      TauCeti.mem_differentialOperators_zero_iff.1 fstLinearMap_mem_differentialOperators_zero f s
+    have h₂ : sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ (f • s) = f • sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s :=
+      TauCeti.mem_differentialOperators_zero_iff.1 sndLinearMap_mem_differentialOperators_zero f s
+    ext x <;> simp [h₁, h₂]
+
+/-- The value of a direct sum of isomorphisms of sections at a point. -/
+@[simp]
+theorem prodCongr_apply (s : Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯) (x : B) :
+    prodCongr e₁ e₂ s x =
+      (e₁ (fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s) x, e₂ (sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s) x) := by
+  simp [prodCongr]
+
+/-- The inverse of a direct sum of isomorphisms of sections is the direct sum of the inverses. -/
+@[simp]
+theorem prodCongr_symm : (prodCongr e₁ e₂).symm = prodCongr e₁.symm e₂.symm :=
+  (rfl)
+
+@[simp]
+theorem fstLinearMap_prodCongr (s : Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯) :
+    fstLinearMap 𝕜 I G₁ G₂ n Z₁ Z₂ (prodCongr e₁ e₂ s) =
+      e₁ (fstLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s) := by
+  ext x
+  simp
+
+@[simp]
+theorem sndLinearMap_prodCongr (s : Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯) :
+    sndLinearMap 𝕜 I G₁ G₂ n Z₁ Z₂ (prodCongr e₁ e₂ s) =
+      e₂ (sndLinearMap 𝕜 I F₁ F₂ n E₁ E₂ s) := by
+  ext x
+  simp
+
+end ProdCongr
 
 end Block
 

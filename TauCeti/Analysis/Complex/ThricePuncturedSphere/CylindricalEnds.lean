@@ -179,6 +179,22 @@ theorem deriv_cylindricalEndLift_ne_zero (q : Puncture) (z : ℂ) :
   have hp : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   cases q <;> simp [hp, Complex.exp_ne_zero]
 
+/-- **Linear maps which agree along an end lift agree.** Two continuous `ℝ`-linear maps on `ℂ`
+which agree on the image `a (φ_q'(z) v)` of every tangent vector `v` of the end of `q` under the
+derivative at `z` of the end lift `w ↦ c + a φ_q(w)`, `a ≠ 0`, agree: every tangent vector of `ℂ`
+is such an image. This compares two one-forms at a point of an end through their pullbacks along
+the end lift. -/
+theorem eq_of_forall_apply_mul_deriv_cylindricalEndLift {F : Type*} [AddCommMonoid F] [Module ℝ F]
+    [TopologicalSpace F] {f g : ℂ →L[ℝ] F} {q : Puncture} {a : ℂ} (ha : a ≠ 0) {z : ℂ}
+    (h : ∀ v, f (a * (deriv q.cylindricalEndLift z * v)) =
+      g (a * (deriv q.cylindricalEndLift z * v))) :
+    f = g := by
+  have hd : a * deriv q.cylindricalEndLift z ≠ 0 :=
+    mul_ne_zero ha (q.deriv_cylindricalEndLift_ne_zero z)
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simpa only [← mul_assoc, mul_div_cancel₀ v hd] using
+    h (v / (a * deriv q.cylindricalEndLift z))
+
 /-- The holomorphic lifts are open maps: each is an affine function of `z ↦ exp (-2πz)`. -/
 theorem isOpenMap_cylindricalEndLift (q : Puncture) : IsOpenMap (cylindricalEndLift q) := by
   have hexp : IsOpenMap fun z : ℂ ↦ Complex.exp (-(2 * (Real.pi : ℂ)) * z) :=

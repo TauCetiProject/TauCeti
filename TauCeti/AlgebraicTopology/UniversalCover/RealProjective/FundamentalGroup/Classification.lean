@@ -38,7 +38,8 @@ fundamental group.
 
 ## References
 
-* A. Hatcher, *Algebraic Topology*, Section 1.1 and Corollary 1.15.
+* A. Hatcher, *Algebraic Topology*, Theorem 1.7 for the circle, and Example 1.43 for `RPⁿ` with
+  `2 ≤ n`.
 -/
 
 public section

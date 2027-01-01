@@ -9,7 +9,7 @@ public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Probability.OptimalStopping.Odds.LastSuccess
 public import TauCeti.Probability.OptimalStopping.Odds.Threshold
 import TauCeti.Probability.Independence.Filtration
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Bruss's odds theorem

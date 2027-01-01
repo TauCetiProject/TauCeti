@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.RegularFunctions
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
@@ -59,7 +60,9 @@ spectra of commutative rings:
 Packaging stability under `f_*` on the full subcategory `FiniteLocallyFreeSheaf` gives the direct
 image functor `FiniteLocallyFreeSheaf.pushforward f`, its adjunction
 `FiniteLocallyFreeSheaf.pullbackPushforwardAdjunction f` with `FiniteLocallyFreeSheaf.pullback f`,
-and its additivity and identity and composition comparisons.
+and its additivity and identity and composition comparisons. The direct image `f_* 𝒪_X` is a monoid
+object of `FiniteLocallyFreeSheaf Y`, with the unit and multiplication of the algebra of regular
+functions `Scheme.Hom.pushforwardStructureAlgebra f`.
 
 ## Main declarations
 
@@ -77,6 +80,9 @@ and its additivity and identity and composition comparisons.
   `pullbackPushforwardAdjunction`, `pushforwardId`, and `pushforwardComp`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackPushforwardIso`: the base change
   isomorphism for the direct image along a finite locally free morphism;
+* `AlgebraicGeometry.Scheme.Hom.monObjPushforwardUnit`: the monoid structure on `f_* 𝒪_X`,
+  with underlying unit and multiplication `one_pushforward_unit_hom` and
+  `mul_pushforward_unit_hom`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_pushforward_apply`: if `E` has rank `n` at
   all points over `y`, the rank of `f_* E` at `y` is `n` times Mathlib's rank
   `Scheme.Hom.finrank f y` of `f`. Over an affine open `U ∋ y` this is the tower formula for the
@@ -559,6 +565,51 @@ theorem pushforwardComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z) [IsFinite f] [Fl
         eqToHom (pushforwardComp_obj_obj f g E).symm := by
   simp only [pushforwardComp, NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv,
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv, Category.assoc]
+
+section Monoid
+
+open scoped MonObj
+
+variable (f : X ⟶ Y) [IsFinite f] [Flat f] [LocallyOfFinitePresentation f]
+
+/-- For a finite locally free morphism `f : X ⟶ Y`, the direct image `f_* 𝒪_X` is a monoid
+object of vector bundles on `Y`: its multiplication and unit are those of the algebra of regular
+functions `AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra f`. -/
+instance _root_.AlgebraicGeometry.Scheme.Hom.monObjPushforwardUnit :
+    MonObj ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))) :=
+  letI : MonObj ((Scheme.Modules.isFiniteLocallyFree Y).ι.obj
+      ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)))) :=
+    MonObj.ofIso (M := f.pushforwardStructureAlgebra.X)
+      (eqToIso (pushforward_obj_obj f (𝟙_ (FiniteLocallyFreeSheaf X))).symm)
+  (Scheme.Modules.isFiniteLocallyFree Y).fullyFaithfulι.monObj _
+
+-- The next two lemmas are not `simp` lemmas: `simp` already unfolds their left-hand sides through
+-- the reducible `Functor.FullyFaithful.monObj`, to the unit and multiplication of `MonObj.ofIso`.
+/-- On underlying modules, the unit of `f_* 𝒪_X` is that of the algebra of regular functions
+`AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra f`, which is the map `𝒪_Y ⟶ f_* 𝒪_X` on
+regular functions induced by `f`
+(`AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra_one`). -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.one_pushforward_unit_hom :
+    η[(pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))].hom =
+      η[f.pushforwardStructureAlgebra.X] ≫
+        eqToHom (f.pushforwardStructureAlgebra_X.trans (pushforward_obj_obj f (𝟙_ _)).symm) :=
+  -- The unit comparison of the inclusion into all modules is by definition the identity, and
+  -- `MonObj.ofIso` composes the unit of the function algebra with the given isomorphism.
+  ((Scheme.Modules.isFiniteLocallyFree Y).fullyFaithfulι.map_preimage _).trans (Category.id_comp _)
+
+/-- On underlying modules, the multiplication of `f_* 𝒪_X` is that of the algebra of regular
+functions `AlgebraicGeometry.Scheme.Hom.pushforwardStructureAlgebra f`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mul_pushforward_unit_hom :
+    μ[(pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X))].hom =
+      (eqToHom ((pushforward_obj_obj f (𝟙_ _)).trans f.pushforwardStructureAlgebra_X.symm) ⊗ₘ
+          eqToHom ((pushforward_obj_obj f (𝟙_ _)).trans f.pushforwardStructureAlgebra_X.symm)) ≫
+        μ[f.pushforwardStructureAlgebra.X] ≫
+          eqToHom (f.pushforwardStructureAlgebra_X.trans (pushforward_obj_obj f (𝟙_ _)).symm) :=
+  -- The tensor comparison of the inclusion into all modules is by definition the identity, and
+  -- `MonObj.ofIso` conjugates the multiplication of the function algebra by the given isomorphism.
+  ((Scheme.Modules.isFiniteLocallyFree Y).fullyFaithfulι.map_preimage _).trans (Category.id_comp _)
+
+end Monoid
 
 /-- **The rank of a direct image.** Let `f : X ⟶ Y` be finite, flat and locally of finite
 presentation, and let `E` be a finite locally free sheaf on `X` that has rank `n` at all points over

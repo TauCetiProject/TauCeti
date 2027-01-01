@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Janko.Three.Basic
 import TauCeti.Data.Nat.Bit.Field
+import TauCeti.Data.Nat.Bit.Pack
 import TauCeti.Data.Nat.Bitwise
 import TauCeti.Data.Set.Card
 import TauCeti.GroupTheory.GroupAction.Closure
@@ -225,8 +226,7 @@ private noncomputable def info (x : ℕ) : ℕ :=
 /-- The row of `85` fields of width `13` whose entries are the images under `g` of the entries of
 the row `r`. -/
 private noncomputable def mapRow (g : ℕ → ℕ) (r : ℕ) : ℕ :=
-  Nat.rec (motive := fun _ ↦ ℕ) 0
-    (fun j acc ↦ Nat.lor acc (Nat.shiftLeft (g (Nat.readField 13 r j)) (Nat.mul 13 j))) 85
+  Nat.packRow 13 (fun j ↦ g (Nat.readField 13 r j)) 85
 
 /-- The rows of the points, by recursion on the number of steps from the point `0` in the tree of
 `treeTable`: with `n` steps left, the row of a point `y < 6156` is the image, under the generator

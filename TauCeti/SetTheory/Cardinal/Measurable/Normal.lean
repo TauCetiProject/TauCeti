@@ -126,21 +126,9 @@ theorem IsNormal.eventually_cof_Iio_le_mk (hU : U.IsNormal) {s : Set α} (hs : I
 that is regressive on one of its sets is constant on one of its sets. -/
 theorem isNormal_iff_forall_regressive :
     U.IsNormal ↔ (∀ a, Ioi a ∈ U) ∧
-      ∀ g : α → α, (∀ᶠ a in U, g a < a) → ∃ b, ∀ᶠ a in U, g a = b := by
-  refine ⟨fun hU ↦ ⟨hU.Ioi_mem, fun g hg ↦ ?_⟩, fun ⟨hI, hreg⟩ ↦ ⟨hI, fun f hf ↦ ?_⟩⟩
-  · by_contra hne
-    have hne' (b : α) : ∀ᶠ a in U, g a ≠ b := eventually_not.mpr (not_exists.mp hne b)
-    have hdiag := hU.diag_mem (fun b ↦ {a | g a ≠ b}) hne'
-    obtain ⟨a, ha, hga⟩ := U.nonempty_of_mem (U.inter_mem hdiag hg)
-    exact ha (g a) hga rfl
-  · by_contra hdiag
-    have hc : ∀ᶠ a in U, ∃ b < a, a ∉ f b := by
-      filter_upwards [compl_mem_iff_notMem.mpr hdiag] with a ha
-      simpa using ha
-    choose! g hg using fun a (ha : ∃ b < a, a ∉ f b) ↦ ha
-    obtain ⟨b, hb⟩ := hreg g (hc.mono fun a ha ↦ (hg a ha).1)
-    obtain ⟨a, ⟨hac, hab⟩, haf⟩ := ((hc.and hb).and (hf b)).exists
-    exact (hg a hac).2 (hab ▸ haf)
+      ∀ g : α → α, (∀ᶠ a in U, g a < a) → ∃ b, ∀ᶠ a in U, g a = b :=
+  (isNormal_iff U).trans <| and_congr_right fun _ ↦
+    (forall_exists_eventually_eq_iff_forall_diag_mem (· < ·)).symm
 
 /-- A function that is regressive on a set of a normal ultrafilter is constant on a set of it. -/
 theorem IsNormal.exists_eventually_eq (hU : U.IsNormal) {g : α → α}

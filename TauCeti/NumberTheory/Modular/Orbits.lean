@@ -306,11 +306,8 @@ theorem im_smul_eq_or_le_inv (g : SL(2, ℤ)) (z : ℍ) :
 is `c ^ 2 + d ^ 2`. -/
 theorem normSq_denom_I (g : SL(2, ℤ)) :
     Complex.normSq (denom g UpperHalfPlane.I) = ((g 1 0 ^ 2 + g 1 1 ^ 2 : ℤ) : ℝ) := by
-  rw [denom_apply, UpperHalfPlane.coe_I, Complex.normSq_apply]
-  simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.I_re,
-    Complex.I_im, Complex.intCast_re, Complex.intCast_im]
-  push_cast
-  ring
+  rw [Matrix.GeneralLinearGroup.normSq_denom_I]
+  simp
 
 /-- The imaginary part of the translate of `i` by `g = (a, b; c, d)` in `SL(2, ℤ)` is
 `1 / (c ^ 2 + d ^ 2)`. -/

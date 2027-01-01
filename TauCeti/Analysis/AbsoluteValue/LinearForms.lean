@@ -79,8 +79,9 @@ theorem apply_dotProduct_le_mul_of_isNonarchimedean {R S ι : Type*} [Semiring R
     (hy : ∀ j, v (y j) ≤ a) (hx : ∀ j, v (x j) ≤ b) :
     v (y ⬝ᵥ x) ≤ a * b := by
   rw [dotProduct]
-  refine (v.apply_sum_le_pow_mul (c := 1) le_rfl (fun u w ↦ by simpa only [one_mul] using hv u w)
-    Finset.univ _ (mul_nonneg ha hb) fun j _ ↦ ?_).trans_eq (by simp)
+  refine (v.apply_sum_le_pow_mul (c := 1) zero_le_one
+    (fun u w ↦ by simpa only [one_mul] using hv u w) Finset.univ _ (mul_nonneg ha hb)
+    fun j _ ↦ ?_).trans_eq (by simp)
   rw [map_mul]
   exact mul_le_mul (hy j) (hx j) (v.nonneg _) ha
 

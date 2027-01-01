@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # The partition generating function on the unit disc
@@ -44,7 +45,10 @@ coefficients are determined by the formal identity `(∑ p(n) Xⁿ) ∏_{k ≥ 1
 * `TauCeti.partitionGenFun_eq_exp_tsum`: there `P(q) = exp (∑_{k ≥ 1} qᵏ / (k (1 - qᵏ)))`.
 * `TauCeti.summable_norm_coeff_partCountGenFun_smul_pow`: the formal series `∑ p(n) Xⁿ` is
   absolutely summable on the open unit disc.
+* `TauCeti.tendsto_card_partition_add_mul_pow`: `p(n + m) xⁿ → 0` as `n → ∞`, for `|x| < 1`.
 * `TauCeti.norm_partitionGenFun_le`: `‖P(q)‖ ≤ ‖P(‖q‖)‖`.
+* `TauCeti.inv_one_sub_le_re_partitionGenFun`, `TauCeti.tendsto_re_partitionGenFun_nhdsLT_one`:
+  `(1 - x)⁻¹ ≤ P(x)` on `[0, 1)`, so `P(x) → +∞` as `x → 1⁻`.
 * `TauCeti.norm_partitionGenFun_sub_one_le`: `‖P(q) - 1‖ ≤ exp (‖q‖ / (1 - ‖q‖)²) - 1` on the
   open unit disc.
 * `TauCeti.norm_partitionGenFun_exp_neg_le`: `‖P(e^{-t})‖ ≤ exp (π² / (6t))`.
@@ -160,6 +164,20 @@ theorem hasSum_partitionGenFun_ofReal {x : ℝ} (hx : |x| < 1) :
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_re]
   exact hs.hasSum
 
+open scoped Topology in
+/-- **Partition numbers grow subexponentially.** For `|x| < 1` and a fixed `m`, the products
+`p(n + m) xⁿ` tend to zero as `n → ∞`. -/
+theorem tendsto_card_partition_add_mul_pow {x : ℝ} (hx : |x| < 1) (m : ℕ) :
+    Tendsto (fun n : ℕ ↦ (Fintype.card (n + m).Partition : ℝ) * x ^ n) atTop (𝓝 0) := by
+  rcases eq_or_ne x 0 with rfl | hx₀
+  · refine tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦ ?_)
+    simp only [zero_pow hn, mul_zero]
+  · have h := ((tendsto_add_atTop_iff_nat m).2
+      (hasSum_partitionGenFun_ofReal hx).summable.tendsto_atTop_zero).mul_const (x ^ m)⁻¹
+    rw [zero_mul] at h
+    refine h.congr fun n ↦ ?_
+    rw [pow_add, ← mul_assoc, mul_inv_cancel_right₀ (pow_ne_zero m hx₀)]
+
 /-- For `‖q‖ < 1` the formal partition series `∑ p(n) Xⁿ` is absolutely summable at `q`. -/
 theorem summable_norm_coeff_partCountGenFun_smul_pow {q : ℂ} (hq : ‖q‖ < 1) :
     Summable fun n : ℕ ↦ ‖PowerSeries.coeff n (Nat.Partition.partCountGenFun (1 : ℂ)) • q ^ n‖ := by
@@ -178,6 +196,31 @@ theorem partitionGenFun_ofReal {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
     (partitionGenFun x).im = 0 ∧ 1 ≤ (partitionGenFun x).re := by
   refine ⟨?_, by simpa using card_partition_mul_pow_le_re_partitionGenFun h0 h1 0⟩
   rw [partitionGenFun_ofReal_eq_tsum, Complex.ofReal_im]
+
+/-- On `[0, 1)` the partition generating function dominates the geometric series:
+`(1 - x)⁻¹ ≤ Re P(x)`, because every partition number `p(n)` is at least `1`. For `x ≥ 1` both
+sides are at most `0`. -/
+theorem inv_one_sub_le_re_partitionGenFun {x : ℝ} (h0 : 0 ≤ x) :
+    (1 - x)⁻¹ ≤ (partitionGenFun x).re := by
+  rcases lt_or_ge x 1 with h1 | h1
+  · exact hasSum_le (fun n ↦ le_mul_of_one_le_left (by positivity) (mod_cast Fintype.card_pos))
+      (hasSum_geometric_of_lt_one h0 h1)
+      (hasSum_partitionGenFun_ofReal (by rwa [abs_of_nonneg h0]))
+  · rw [partitionGenFun_eq_zero_of_one_le_norm (by rwa [Complex.norm_real, norm_of_nonneg h0]),
+      Complex.zero_re]
+    exact inv_nonpos.2 (sub_nonpos.2 h1)
+
+open scoped Topology in
+/-- The partition generating function, which is real on `[0, 1)`, tends to `+∞` there as
+`x → 1⁻`. -/
+theorem tendsto_re_partitionGenFun_nhdsLT_one :
+    Tendsto (fun x : ℝ ↦ (partitionGenFun x).re) (𝓝[<] 1) atTop := by
+  have hinv : Tendsto (fun x : ℝ ↦ (1 - x)⁻¹) (𝓝[<] 1) atTop := by
+    simpa only [pow_one] using
+      (tendsto_inv_pow_sub_nhdsLT_iff (a := (1 : ℝ)) (k := 1)).2 one_ne_zero
+  refine tendsto_atTop_mono' _ ?_ hinv
+  filter_upwards [Ioo_mem_nhdsLT one_pos] with x hx
+  exact inv_one_sub_le_re_partitionGenFun hx.1.le
 
 /-- The modulus of the partition generating function at `q` is at most its modulus at `‖q‖`. Outside
 the open unit disc both are `0`. -/

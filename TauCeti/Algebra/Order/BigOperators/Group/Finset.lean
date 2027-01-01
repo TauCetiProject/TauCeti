@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.Fintype.Pi
 import TauCeti.Algebra.Order.Group.Lattice
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Algebra.Order.Group.Int.Sum
 import Mathlib.Algebra.Order.Ring.Canonical
 import Mathlib.Data.Nat.Cast.Order.Basic
@@ -52,6 +53,12 @@ disjoint block sums.
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
 * `Fintype.exists_eq_ite_of_sum_eq_one`: a family of natural numbers summing to `1` is the
   indicator of a single index.
+* `Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one`: if a nonnegative integer and a finite family
+  of nonnegative integers add up to `1`, exactly one of them is `1` and the others vanish.
+* `Fintype.sum_sum_nonneg_and_eq_empty_of_le`: weights of at least `ε ≥ 0` at the points of finitely
+  many finsets have a nonnegative total, and if the total is less than `ε` the finsets are empty.
+* `Fintype.sum_sum_nonneg_and_eq_empty_of_pos`: positive weights at the points of finitely many
+  finsets have a nonnegative total, and if the total is at most `0` the finsets are empty.
 * `Finset.prod_pow_self_le_sum_pow_sum`: `∏ i ∈ s, a i ^ a i ≤ (∑ i ∈ s, a i) ^ (∑ i ∈ s, a i)`
   for natural numbers `a`.
 * `Finset.card_filter_odd_le_sum`: at most `∑ i ∈ s, d i` of the natural numbers `d i` are odd.
@@ -279,6 +286,49 @@ theorem exists_eq_ite_of_sum_eq_one {ι : Type*} [Fintype ι] [DecidableEq ι] {
   · subst hik
     omega
   · exact Finset.sum_eq_zero_iff.mp (by omega) i (Finset.mem_erase.mpr ⟨hik, Finset.mem_univ i⟩)
+
+/-- If a nonnegative integer `b` and finitely many nonnegative integers `ν p` add up to `1`, then
+either `b` is `1` and all `ν p` vanish, or `b` is `0`, one of the `ν p` is `1`, and the others
+vanish. The case `b = 0` is the integer form of `Fintype.exists_eq_ite_of_sum_eq_one`. -/
+theorem eq_one_or_exists_eq_one_of_add_sum_eq_one {ι : Type*} [Fintype ι] {b : ℤ} {ν : ι → ℤ}
+    (hb : 0 ≤ b) (hν : ∀ p, 0 ≤ ν p) (h : b + ∑ p, ν p = 1) :
+    (b = 1 ∧ ∀ p, ν p = 0) ∨ (b = 0 ∧ ∃ p, ν p = 1 ∧ ∀ r ≠ p, ν r = 0) := by
+  classical
+  by_cases h₀ : ∀ p, ν p = 0
+  · exact .inl ⟨by simpa [h₀] using h, h₀⟩
+  obtain ⟨p, hp⟩ := not_forall.1 h₀
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p)] at h
+  have hs := Finset.sum_nonneg fun r (_ : r ∈ Finset.univ.erase p) ↦ hν r
+  have hp₀ := hν p
+  refine .inr ⟨by lia, p, by lia, fun r hr ↦ ?_⟩
+  exact (Finset.sum_eq_zero_iff_of_nonneg fun r _ ↦ hν r).1 (by lia) r
+    (Finset.mem_erase.2 ⟨hr, Finset.mem_univ r⟩)
+
+/-- Weights `μ i z ≥ ε` at the points `z` of finitely many finsets `Z i`, for some `ε ≥ 0`, have a
+nonnegative total, and if the total is less than `ε`, then all the `Z i` are empty. -/
+theorem sum_sum_nonneg_and_eq_empty_of_le {ι α R : Type*} [Fintype ι] [AddCommMonoid R]
+    [PartialOrder R] [IsOrderedAddMonoid R] {ε : R} (hε : 0 ≤ ε) {Z : ι → Finset α}
+    {μ : ι → α → R} (hμ : ∀ i, ∀ z ∈ Z i, ε ≤ μ i z) :
+    0 ≤ ∑ i, ∑ z ∈ Z i, μ i z ∧ (∑ i, ∑ z ∈ Z i, μ i z < ε → ∀ i, Z i = ∅) := by
+  have h₀ (i : ι) (z : α) (hz : z ∈ Z i) : 0 ≤ μ i z := hε.trans (hμ i z hz)
+  have h (i : ι) : 0 ≤ ∑ z ∈ Z i, μ i z := Finset.sum_nonneg (h₀ i)
+  refine ⟨Finset.sum_nonneg fun i _ ↦ h i, fun hlt i ↦
+    Finset.eq_empty_of_forall_notMem fun z hz ↦ ?_⟩
+  exact (((hμ i z hz).trans (Finset.single_le_sum (h₀ i) hz)).trans
+    (Finset.single_le_sum (fun i _ ↦ h i) (Finset.mem_univ i))).not_gt hlt
+
+/-- Positive weights `μ i z` at the points `z` of finitely many finsets `Z i` have a nonnegative
+total, and if the total is at most `0`, then all the `Z i` are empty. Compared with
+`Fintype.sum_sum_nonneg_and_eq_empty_of_le`, the weights need no common positive lower bound. -/
+theorem sum_sum_nonneg_and_eq_empty_of_pos {ι α R : Type*} [Fintype ι] [AddCommMonoid R]
+    [PartialOrder R] [IsOrderedAddMonoid R] {Z : ι → Finset α} {μ : ι → α → R}
+    (hμ : ∀ i, ∀ z ∈ Z i, 0 < μ i z) :
+    0 ≤ ∑ i, ∑ z ∈ Z i, μ i z ∧ (∑ i, ∑ z ∈ Z i, μ i z ≤ 0 → ∀ i, Z i = ∅) := by
+  have h (i : ι) : 0 ≤ ∑ z ∈ Z i, μ i z := Finset.sum_nonneg fun z hz ↦ (hμ i z hz).le
+  refine ⟨Finset.sum_nonneg fun i _ ↦ h i, fun hle i ↦
+    Finset.eq_empty_of_forall_notMem fun z hz ↦ ?_⟩
+  exact (((hμ i z hz).trans_le (Finset.single_le_sum (fun z hz ↦ (hμ i z hz).le) hz)).trans_le
+    (Finset.single_le_sum (fun i _ ↦ h i) (Finset.mem_univ i))).not_ge hle
 
 end Fintype
 

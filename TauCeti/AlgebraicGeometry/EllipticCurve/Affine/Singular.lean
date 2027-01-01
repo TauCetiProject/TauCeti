@@ -30,7 +30,9 @@ accurate for fields".
 Over a general commutative ring uniqueness is not available, but the cube of the difference of the
 `x`-coordinates and the fourth power of the difference of the `y`-coordinates vanish, so the two
 points differ by a nilpotent in each coordinate; reducedness is exactly what turns that into
-equality. Every statement here holds in any characteristic, including two and three.
+equality. The statements here hold in any characteristic, including two and three, except
+`exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero`, which assumes that `2` and `3` are
+invertible instead of assuming that the field is perfect.
 
 ## Main definitions
 
@@ -80,7 +82,8 @@ equality. Every statement here holds in any characteristic, including two and th
 * `WeierstrassCurve.Affine.exists_isSingular_of_Δ_notMem_sq`: if a maximal ideal `p` contains the
   discriminant but `p²` does not, the reduction modulo `p` has a rational singular point.
 * `WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero`: over a perfect field, vanishing of the
-  discriminant produces a rational singular point.
+  discriminant produces a rational singular point. If `2` and `3` are invertible, perfectness is not
+  needed (`WeierstrassCurve.Affine.exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero`).
 * `WeierstrassCurve.Affine.Δ_eq_zero_iff_exists_isSingular`: the resulting characterization of
   singular Weierstrass models over a perfect field.
 * `WeierstrassCurve.Affine.exists_isSingular_and_tangent_root_of_Δ_eq_zero`: over an algebraically
@@ -606,24 +609,32 @@ theorem exists_isSingular_of_Δ_notMem_sq {p : Ideal R} [p.IsMaximal] (hΔ : W.�
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
   exact ⟨x, y, h⟩
 
+/-- **A Weierstrass model of discriminant zero over a field in which `2` and `3` are invertible has
+a rational singular point.** The field need not be perfect. -/
+theorem exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) (h2 : (2 : F) ≠ 0) (h3 : (3 : F) ≠ 0) (hΔ : W.Δ = 0) :
+    ∃ x y : F, W.IsSingular x y := by
+  by_cases hc₄ : W.c₄ = 0
+  · have hc₆ : W.c₆ = 0 := by
+      have h := W.c_relation
+      rw [hΔ, hc₄] at h
+      apply (pow_eq_zero_iff two_ne_zero).mp
+      simpa using (congrArg Neg.neg h).symm
+    exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_ne_zero W h2 h3 hc₄ hc₆
+  · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W hΔ hc₄
+
 /-- **A Weierstrass model of discriminant zero over a perfect field has a rational singular
 point.** The perfectness hypothesis is used only for the inseparable residual cases in
 characteristics two and three; in particular, the theorem applies to every finite field. -/
 theorem exists_isSingular_of_Δ_eq_zero {F : Type*} [Field F] [PerfectField F]
     (W : WeierstrassCurve.Affine F) (hΔ : W.Δ = 0) : ∃ x y : F, W.IsSingular x y := by
-  classical
-  by_cases h2 : (2 : F) = 0
-  · exact exists_isSingular_of_Δ_eq_zero_of_two_eq_zero W h2 hΔ
-  · by_cases hc₄ : W.c₄ = 0
-    · have hc₆ : W.c₆ = 0 := by
-        have h := W.c_relation
-        rw [hΔ, hc₄] at h
-        apply (pow_eq_zero_iff two_ne_zero).mp
-        simpa using (congrArg Neg.neg h).symm
-      by_cases h3 : (3 : F) = 0
-      · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_eq_zero W h2 h3 hc₄ hΔ
-      · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_ne_zero W h2 h3 hc₄ hc₆
-    · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W hΔ hc₄
+  by_cases hc₄ : W.c₄ = 0
+  · by_cases h2 : (2 : F) = 0
+    · exact exists_isSingular_of_Δ_eq_zero_of_two_eq_zero W h2 hΔ
+    by_cases h3 : (3 : F) = 0
+    · exact exists_isSingular_of_Δ_eq_zero_of_c₄_eq_zero_of_three_eq_zero W h2 h3 hc₄ hΔ
+    · exact exists_isSingular_of_Δ_eq_zero_of_two_ne_zero_of_three_ne_zero W h2 h3 hΔ
+  · exact exists_isSingular_of_Δ_eq_zero_of_c₄_ne_zero W hΔ hc₄
 
 /-- **Over a perfect field, a Weierstrass model is singular exactly when its discriminant
 vanishes.** -/

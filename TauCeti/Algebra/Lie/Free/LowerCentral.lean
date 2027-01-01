@@ -37,7 +37,7 @@ Adapted from `Mei/Algebra/Lie/Free/LowerCentral.lean` in
 
 ## References
 
-* `TauCeti.lie_lowerCentralSeries_le`: bracket estimate for lower central terms.
+* `TauCeti.LieFiltration.lieTreeEval_mem_layer`: weight estimate for Lie trees in a filtration.
 -/
 
 public section
@@ -54,15 +54,10 @@ attribute [local instance] LieRing.ofAssociativeRing
 /-- A bracketed word of length `n` belongs to lower-central order `n - 1`. -/
 theorem word_mem_lowerCentralSeries (w : FreeMagma S) :
     word R w ∈ LieModule.lowerCentralSeries R F F (w.length - 1) := by
-  induction w with
-  | ih1 s => simp only [FreeMagma.length, Nat.sub_self, LieModule.lowerCentralSeries_zero]; trivial
-  | ih2 u v hu hv =>
-    have h := TauCeti.lie_lowerCentralSeries_le F (u.length - 1) (v.length - 1)
-      (LieSubmodule.lie_mem_lie hu hv)
-    have hp := u.length_pos
-    have hq := v.length_pos
-    have he : u.length - 1 + (v.length - 1) + 1 = (u.length + v.length) - 1 := by omega
-    simpa only [word_mul, FreeMagma.length, he] using h
+  have h := (LieFiltration.lowerCentral R F).lieTreeEval_mem_layer
+    (v := _root_.FreeLieAlgebra.of R) (w := fun _ => 1) (t := w) (by simp)
+  rwa [← word_def, FreeMagma.weight_const, smul_eq_mul, mul_one,
+    LieFiltration.lowerCentral_layer_eq_toSubmodule, LieSubmodule.mem_toSubmodule] at h
 
 private theorem lie_mem_span_words_above {k l : ℕ} {x y : F}
     (hx : x ∈ Submodule.span R (word R '' {w : FreeMagma S | k < w.length}))

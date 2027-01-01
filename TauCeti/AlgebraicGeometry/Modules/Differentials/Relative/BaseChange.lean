@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Base change of the relative differentials of a morphism
@@ -25,6 +26,9 @@ identify the two comparisons.
   cartesian square is an isomorphism.
 * `CategoryTheory.IsPullback.relativeDifferentialsBaseChangeIso`: the resulting isomorphism
   `g'^* Ω_{X/Y} ≅ Ω_{X'/Y'}`.
+
+* `PresheafOfModulesOfCommRing.Derivation'.d_app_eq_zero_of_isPullback`: a relative derivation
+  killing functions from the original scheme kills functions from its base change.
 
 ## References
 
@@ -77,19 +81,16 @@ private lemma isIso_pullback_map_relativeDifferentialsPullbackHom (H : IsPullbac
   have outer := P'.paste_horiz H
   rw [← hU.SpecMap_appLE_fromSpec g hV e] at outer
   have K := outer.of_right' P
-  -- Both ways around the cube, the canonical morphism to the differentials of the chart agree.
-  have h := (K.toCommSq.horiz_comp P.toCommSq).relativeDifferentialsPullbackHom_congr
-    (P'.toCommSq.horiz_comp H.toCommSq) (P.lift_fst _ _ _)
+  -- The general base-change naturality compares the two pasted squares around the cube.
+  have h := CommSq.relativeDifferentialsPullbackHom_naturality (hp := P'.toCommSq)
+    (hq := P.toCommSq)
+    (hf := (P.lift_fst _ _ _).symm) (hleft := H.toCommSq) (hleft' := K.toCommSq)
   have := K.isIso_relativeDifferentialsPullbackHom_of_Spec
   have := P.toCommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion
     hU.fromSpec.isZero_relativeDifferentials_of_isOpenImmersion
   have := P'.toCommSq.isIso_relativeDifferentialsPullbackHom_of_isOpenImmersion
     hV.fromSpec.isZero_relativeDifferentials_of_isOpenImmersion
-  rw [P'.toCommSq.relativeDifferentialsPullbackHom_comp H.toCommSq,
-    K.toCommSq.relativeDifferentialsPullbackHom_comp P.toCommSq] at h
-  rw [← IsIso.eq_inv_comp, ← IsIso.eq_inv_comp, ← IsIso.eq_comp_inv] at h
-  rw [h]
-  infer_instance
+  exact IsIso.of_isIso_fac_right h
 
 /-- **Relative differentials commute with base change.** For a cartesian square, the canonical
 morphism `g'^* Ω_{X/Y} ⟶ Ω_{X'/Y'}` is an isomorphism. There is no condition on `f` or `g`. -/
@@ -142,5 +143,39 @@ theorem relativeDifferentialsBaseChangeIso_inv_app_d (H : IsPullback g' f' f g)
       (g'.pullbackSectionsLE_self f.relativeDifferentials U _)
 
 end CategoryTheory.IsPullback
+
+open Opposite PresheafOfModulesOfCommRing in
+/-- If a derivation on `Z` over `Y'` kills pullbacks from `X`, it kills pullbacks from
+`X' = X ×_Y Y'` along any morphism `F : Z ⟶ X'` over `Y'`. -/
+theorem _root_.PresheafOfModulesOfCommRing.Derivation'.d_app_eq_zero_of_isPullback
+    {Z : Scheme.{u}} {M : Z.Modules} {q : Z ⟶ Y'}
+    (D : Derivation' (R := Z.presheaf) M.val q.inverseImageStructurePresheafHom)
+    (H : IsPullback g' f' f g) (F : Z ⟶ X')
+    (hF : ∀ (U : X.Opens) (a : Γ(X, U)), D.d (X := op ((F ≫ g') ⁻¹ᵁ U)) ((F ≫ g').app U a) = 0)
+    (V : X'.Opens) (b : Γ(X', V)) (e : F ≫ f' = q := by rfl) :
+    D.d (X := op (F ⁻¹ᵁ V)) (F.app V b) = 0 := by
+  subst q
+  let ψ := (f'.relativeDifferentialsHomEquiv _).symm (f'.relativePushforwardDerivation F D)
+  have hψ (W : X'.Opens) (c : Γ(X', W)) : ψ.app W (f'.universalDerivation.d (X := op W) c) =
+      D.d (X := op (F ⁻¹ᵁ W)) (F.app W c) :=
+    (Modules.Hom.app_apply _ W _).trans ((f'.relativeDifferentialsHomEquiv_symm_app_d _ c).trans
+      (f'.relativePushforwardDerivation_d F D W c))
+  have := H.isIso_relativeDifferentialsPullbackHom
+  have hz {A : Scheme.{u}} (N P : A.Modules) (W : A.Opens) (x : Γ(N, W)) :
+      (0 : N ⟶ P).app W x = 0 := by
+    rw [Modules.Hom.zero_app]
+    exact zero_apply _
+  have h0 : ψ = 0 := by
+    rw [← cancel_epi H.toCommSq.relativeDifferentialsPullbackHom, comp_zero]
+    apply f.pullback_relativeDifferentials_hom_ext
+    intro U a
+    have happ : (F ≫ g').app U a = F.app (g' ⁻¹ᵁ U) (g'.app U a) :=
+      (ConcreteCategory.congr_hom (Scheme.Hom.comp_app F g' U) a).trans
+        (CommRingCat.comp_apply _ _ _)
+    rw [Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+      H.toCommSq.relativeDifferentialsPullbackHom_app_pullbackSections_d, hψ, ← happ]
+    exact (hF U a).trans (hz ((Modules.pullback g').obj f.relativeDifferentials)
+      ((Modules.pushforward F).obj M) (g' ⁻¹ᵁ U) _).symm
+  exact (hψ V b).symm.trans (by rw [h0]; exact hz _ _ _ _)
 
 end

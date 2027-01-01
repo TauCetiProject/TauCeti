@@ -12,9 +12,11 @@ import TauCeti.Probability.BrownianMotion.Level.Window
 # Examples for the zeros of Brownian motion in a time window
 
 The probability `(2 / π) arctan √(ε / a)` of a zero in `[a, a + ε]` depends only on the ratio
-`ε / a`. It is `1 / 2` on `[a, 2a]`, `2 / 3` on `[a, 4a]` and `1 / 3` on `[a, 4a / 3]`. The formula
-needs `a ≠ 0`: a window starting at time `0` contains a zero almost surely, while the right-hand
-side is `0` there, by the convention `ε / 0 = 0`.
+`ε / a`. It is `1 / 2` on `[a, 2a]`, `2 / 3` on `[a, 4a]` and `1 / 3` on `[a, 4a / 3]`. It is also
+`(2 / π) arccos √(a / (a + ε))`, the form in which the arcsine law of the last zero gives it. That
+form holds for every `a`, but the formulas with `ε / a` need `a ≠ 0`: a window starting at time `0`
+contains a zero almost surely, while the right-hand side is `0` there, by the convention
+`ε / 0 = 0`.
 -/
 
 public section
@@ -52,8 +54,23 @@ example (hB : IsBrownianReal B P) {a : ℝ≥0} (ha : a ≠ 0) :
   field_simp
   norm_num
 
+/-- The probability of a zero in `[a, a + ε]`, written with the arccosine. No condition on `a`
+is needed: at `a = 0` both sides are `1`. -/
+example (hB : IsBrownianReal B P) (a ε : ℝ≥0) :
+    P {ω | ∃ t ∈ Icc a (a + ε), B t ω = 0} =
+      ENNReal.ofReal (2 / π * arccos √(a / (a + ε))) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    have h : ∀ᵐ ω ∂P, ∃ t ∈ Icc 0 (0 + ε), B t ω = 0 :=
+      hB.eval_zero_ae_eq_zero.mono fun _ h ↦ ⟨0, ⟨le_rfl, zero_le⟩, h⟩
+    rw [measure_congr (Filter.eventuallyEqSet_univ.2 h), measure_univ]
+    simp
+  have h : 1 + (ε : ℝ) / a = ((a : ℝ) / (a + ε))⁻¹ := by field_simp
+  rw [hB.measure_exists_mem_Icc_eq_zero_eq ha, arctan_eq_arccos (sqrt_nonneg _),
+    sq_sqrt (by positivity), h, sqrt_inv, inv_inv]
+
 /-- A window starting at time `0` contains a zero almost surely, so the hypothesis `a ≠ 0` cannot be
-dropped. -/
+dropped from the formulas with `ε / a`. -/
 example (hB : IsBrownianReal B P) (ε : ℝ≥0) :
     ∀ᵐ ω ∂P, ∃ t ∈ Icc 0 (0 + ε), B t ω = 0 :=
   hB.eval_zero_ae_eq_zero.mono fun _ h ↦ ⟨0, ⟨le_rfl, zero_le⟩, h⟩

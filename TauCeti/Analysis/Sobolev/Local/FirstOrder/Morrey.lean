@@ -16,7 +16,7 @@ import TauCeti.Analysis.Sobolev.Morrey.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.LpSeminorm.Cauchy
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.UniformSpace.UniformConvergence.Complete
@@ -78,9 +78,9 @@ of constant maps to `ℓ²`, bounded in `W^{1,p}` of every ball, with no converg
   inequality for smooth functions, extended by smooth approximation. The proofs here follow this
   route.
 * W. Arendt, M. Kreuter, [*Mapping theorems for Sobolev-spaces of vector-valued
-  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 6.2:
-  Hölder estimates for vector-valued functions, by a different route (transferring the scalar
-  estimates by functionals) that this file does not follow.
+  functions*](https://arxiv.org/abs/1611.06161), Studia Math. 240 (2018), 275–299, Theorem 5.2
+  (Theorem 6.2 in the arXiv version): Hölder estimates for vector-valued functions, by a different
+  route (transferring the scalar estimates by functionals) that this file does not follow.
 -/
 
 public section
@@ -162,7 +162,7 @@ private theorem ae_ae_enorm_sub_le (h : HasWeakFDerivOn μ Ω u Du) {z : E} {r :
     (((h.mono (Ω' := ⟨_, isOpen_ball⟩) (ball_subset_closedBall.trans (hclosed k))).congr_ae
       (ae_restrict_of_forall_mem measurableSet_ball fun w hw =>
         (indicator_of_mem hw u).symm)).eLpNorm_fderiv_normed_convolution_ball_le (ρ i) subset_rfl
-          (mod_cast hq1) ENNReal.coe_ne_top (by linarith)).trans
+          (mod_cast hq1) (by linarith)).trans
       (eLpNorm_mono_measure _ (Measure.restrict_mono
         (ball_subset_ball (by linarith [hδ k])) le_rfl))
   have hpos : 0 ≤ r - 2 * δ k := dist_nonneg.trans hxk.le
@@ -496,8 +496,9 @@ theorem MemW1pLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact
   simp only [ENNReal.div_top, tsub_zero, ENNReal.toNNReal_one] at hC
   exact ⟨C, holderOnWith_one.1 hC⟩
 
-/-- **Continuity of maps in `W^{1,p}_loc` for `p` above the dimension.** The precise representative
-of a map in `W^{1,p}_loc(Ω; F)`, which agrees with the map almost everywhere on `Ω`
+/-- **Continuity of maps in `W^{1,p}_loc` for `p` above the dimension.** If `p` exceeds the
+dimension of `E`, the precise representative of a map in `W^{1,p}_loc(Ω; F)`, for a real Banach
+space `F`, which agrees with the map almost everywhere on `Ω`
 (`TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative`), is continuous on `Ω`. -/
 theorem MemW1pLoc.continuousOn_preciseRepresentative
     (hp : (finrank ℝ E : ℝ≥0∞) < p) (hu : MemW1pLoc p Ω u μ) :

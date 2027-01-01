@@ -9,7 +9,7 @@ public import TauCeti.MeasureTheory.Integral.Entropy.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
-import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
+import TauCeti.MeasureTheory.Function.LpSeminorm.Moment.Transfer
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 
 /-!
@@ -28,6 +28,10 @@ squared norms of functions with values in any normed additive commutative group.
 
 The argument uses Fatou's lemma for the nonnegative functions `g log g + 1`; convergence of
 the integrals controls the normalization term in entropy.
+
+For a bounded function, entropy is moreover continuous under adding a constant that tends to zero
+(`MeasureTheory.Measure.tendsto_entropy_add_const`). This removes the positive shift from
+inequalities proved for `f² + a` with `a > 0`.
 -/
 
 public section
@@ -132,5 +136,18 @@ theorem integrable_norm_sq_mul_log_norm_sq_and_entropy_le_of_tendsto_eLpNorm
     (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hs)
     (tendsto_integral_of_L1' _ (hF.mono fun _ hn ↦ hn.integrable_norm_pow' (p := 2)) hs)
     hbound hB
+
+/-- The entropy of a bounded function `f` is the limit of the entropies of `f + a` as `a → 0`. The
+function need not be nonnegative. -/
+theorem tendsto_entropy_add_const {f : Ω → ℝ} (hf : AEStronglyMeasurable f μ) {M : ℝ}
+    (hM : ∀ᵐ x ∂μ, |f x| ≤ M) :
+    Tendsto (fun a : ℝ ↦ μ.entropy fun x ↦ f x + a) (𝓝 0) (𝓝 (μ.entropy f)) := by
+  have hbd : ∀ᶠ a : ℝ in 𝓝 0, ∀ᵐ x ∂μ, |f x + a| ≤ M + 1 := by
+    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) one_pos] with a ha
+    have ha : |a| < 1 := by simpa using ha
+    exact hM.mono fun x hx ↦ (abs_add_le _ _).trans (add_le_add hx ha.le)
+  exact tendsto_entropy_of_dominated (fun _ ↦ M + 1) (.of_forall fun a ↦ hf.add_const a) hbd
+    (integrable_const _) (integrable_const _)
+    (.of_forall fun x ↦ Continuous.tendsto' (by fun_prop) 0 _ (add_zero _))
 
 end MeasureTheory.Measure

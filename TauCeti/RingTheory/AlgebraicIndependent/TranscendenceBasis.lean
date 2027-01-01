@@ -8,6 +8,8 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
+public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
+public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Algebraic.Cardinality
@@ -35,6 +37,12 @@ transcendence degree of at least `n` provides `n` algebraically independent elem
   preserves transcendence degree in any commutative algebra over the larger base.
 * `TauCeti.lift_trdeg_eq_of_isAlgebraic_top` and `TauCeti.trdeg_eq_of_isAlgebraic_top`: an
   injective algebraic extension of domains preserves transcendence degree over any base ring.
+* `TauCeti.exists_transcendental_of_lift_trdeg_lt` and `TauCeti.exists_transcendental_of_trdeg_lt`:
+  a domain contains an element transcendental over any subring of smaller transcendence degree.
+* `Ideal.trdeg_residueField`: the residue field of a prime `p` of `A` has the transcendence degree
+  of `A ⧸ p`.
+* `TauCeti.iSup_toENat_trdeg_residueField`: the transcendence degree of a domain is the supremum of
+  those of its residue fields.
 * `TauCeti.lift_trdeg_int_eq_lift_trdeg_rat`: a domain of characteristic zero has the same
   transcendence degree over `ℤ` as its fraction field over `ℚ`.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
@@ -136,6 +144,42 @@ theorem trdeg_eq_of_isAlgebraic_top {A : Type v} [CommRing A] [Algebra S A] [Alg
     [IsScalarTower R S A] [NoZeroDivisors A] [FaithfulSMul S A] [Algebra.IsAlgebraic S A] :
     Algebra.trdeg R S = Algebra.trdeg R A := by
   simpa only [Cardinal.lift_id] using lift_trdeg_eq_of_isAlgebraic_top (R := R) (S := S) (A := A)
+
+/-- Let `S → A` be an injective extension of domains, compatible with maps from a commutative ring
+`R`. If `S` has smaller transcendence degree over `R` than `A`, then `A` contains an element
+transcendental over `S`. The cardinal lifts allow `S` and `A` to lie in different universes. -/
+theorem exists_transcendental_of_lift_trdeg_lt [NoZeroDivisors A] [FaithfulSMul S A]
+    (h : Cardinal.lift.{w} (Algebra.trdeg R S) < Cardinal.lift.{v} (Algebra.trdeg R A)) :
+    ∃ x : A, Transcendental S x := by
+  by_contra! hx
+  have : Algebra.IsAlgebraic S A := ⟨hx⟩
+  exact h.ne lift_trdeg_eq_of_isAlgebraic_top
+
+/-- Let `S → A` be an injective extension of domains in the same universe, compatible with maps from
+a commutative ring `R`. If `S` has smaller transcendence degree over `R` than `A`, then `A` contains
+an element transcendental over `S`. -/
+theorem exists_transcendental_of_trdeg_lt {A : Type v} [CommRing A] [Algebra S A] [Algebra R A]
+    [IsScalarTower R S A] [NoZeroDivisors A] [FaithfulSMul S A]
+    (h : Algebra.trdeg R S < Algebra.trdeg R A) : ∃ x : A, Transcendental S x :=
+  exists_transcendental_of_lift_trdeg_lt (R := R) (by simpa only [Cardinal.lift_id] using h)
+
+/-- The transcendence degree over `R` of the residue field `κ(p)` is that of the domain `A ⧸ p`. -/
+theorem _root_.Ideal.trdeg_residueField (R : Type*) {A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] (p : Ideal A) [p.IsPrime] :
+    Algebra.trdeg R p.ResidueField = Algebra.trdeg R (A ⧸ p) :=
+  (trdeg_eq_of_isAlgebraic_top (S := A ⧸ p)).symm
+
+/-- The supremum of the transcendence degrees over `R` of the residue fields of a domain `A` is the
+transcendence degree of `A`. It is attained at the prime ideal `⊥`. -/
+theorem iSup_toENat_trdeg_residueField (R A : Type*) [CommRing R] [CommRing A] [IsDomain A]
+    [Algebra R A] :
+    ⨆ P : PrimeSpectrum A, ((Algebra.trdeg R P.asIdeal.ResidueField).toENat : WithBot ℕ∞) =
+      (Algebra.trdeg R A).toENat := by
+  simp only [Ideal.trdeg_residueField]
+  refine le_antisymm (iSup_le fun P ↦ WithBot.coe_le_coe.2 <| Cardinal.toENat.monotone' <|
+    trdeg_le_of_surjective _ (Ideal.Quotient.mkₐ_surjective R P.asIdeal))
+      (le_iSup_of_le ⟨⊥, Ideal.isPrime_bot⟩ ?_)
+  rw [(AlgEquiv.quotientBot R A).trdeg_eq]
 
 variable [Nontrivial R] [FaithfulSMul R S] [FaithfulSMul S A]
 
