@@ -48,7 +48,7 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
 * `TauCeti.leftMulRepresentation u`: the representation on `∏_x M_n(A)` by left multiplication by
   `(u_x(g))_x`, for a family of homomorphisms `u_x : Γ →* GL_n(A)`.
 * `Representation.ofGL_comp`: `Representation.ofGL` commutes with precomposition.
-* `Representation.ker_ofGL` and `Representation.injective_ofGL_iff`: `Representation.ofGL ρ` has
+* `MonoidHom.ker_ofGL` and `Representation.injective_ofGL_iff`: `Representation.ofGL ρ` has
   the same kernel as `ρ`, and is faithful exactly when `ρ` is.
 * `Representation.nonempty_equiv_iff_exists_matrix`: in bases, an equivalence of representations is
   an invertible matrix which intertwines their matrices.
@@ -107,7 +107,8 @@ theorem injective_ofGL_iff {ρ : Γ →* GL n A} :
 
 /-- The representation `ofGL ρ` of a group has the same kernel as `ρ`. -/
 @[simp]
-theorem ker_ofGL {G : Type*} [Group G] (ρ : G →* GL n A) : (ofGL ρ).ker = ρ.ker :=
+theorem _root_.MonoidHom.ker_ofGL {G : Type*} [Group G] (ρ : G →* GL n A) :
+    (ofGL ρ).ker = ρ.ker :=
   MonoidHom.ker_comp_of_injective ρ _
     (Matrix.toLinAlgEquiv'.injective.comp Units.coeHom_injective)
 

@@ -109,7 +109,8 @@ theorem isPGroup_iff_le_ker_diag_comp {G R : Type*} [Group G] [CommRing R] [IsRe
   refine ⟨β.le_ker_diag_comp_of_isPGroup, fun h g ↦
     ⟨1, Subtype.ext (hβ (SetLike.coe_mem _) N.one_mem ?_)⟩⟩
   obtain ⟨b, hb⟩ := (mem_ker_diag_iff (β g)).1 (h g.property)
-  simp [hb]
+  simp only [pow_one, SubmonoidClass.coe_pow, map_pow, hb, AddChar.pow_char_eq_one,
+    OneMemClass.coe_one, map_one]
 
 end TauCeti.GL2Borel
 
@@ -154,7 +155,7 @@ theorem hasInvariantLine_of_isPGroup [ExpChar K p] {N : Subgroup G} [N.Normal]
     (hN : IsPGroup p N) (hne : ¬ N ≤ ρ.ker) : ρ.HasInvariantLine := by
   obtain ⟨L, ⟨hL, hs⟩, -⟩ :=
     (Representation.ofGL ρ).existsUnique_stable_line_normalizer_of_isPGroup (by simp) hN
-      (by rwa [ne_eq, Representation.comp_subtype_eq_trivial_iff, Representation.ker_ofGL])
+      (by rwa [ne_eq, Representation.comp_subtype_eq_trivial_iff, ker_ofGL])
   rw [Subgroup.normalizer_eq_top] at hs
   exact hasInvariantLine_iff.2 ⟨L, hL, fun g v hv ↦ by simpa using hs g (Subgroup.mem_top g) hv⟩
 
