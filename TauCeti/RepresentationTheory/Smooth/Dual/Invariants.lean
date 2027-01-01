@@ -206,6 +206,15 @@ theorem exists_smoothDual_apply_ne_zero [Module.Projective A V] {U₀ : OpenSubg
   rwa [LinearMap.comp_apply, smoothAverage_apply_of_mem_invariants _ hU <|
     mem_invariants_comp_subtype_iff.2 fun u hu ↦ mem_stabilizer.2 (hUv u hu)]
 
+/-- The smooth dual of a nonzero smooth representation on a projective module is nonzero if some
+compact open subgroup has invertible pro-order. -/
+theorem nontrivial_smoothDual [Module.Projective A V] [Nontrivial V] {U₀ : OpenSubgroup G}
+    (hU₀ : IsCompact (U₀ : Set G)) (hA : TauCeti.HasUnitProOrder A U₀) :
+    Nontrivial ρ.dual.smoothVectors.toSubmodule := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨l, hlv⟩ := ρ.exists_smoothDual_apply_ne_zero hU₀ hA hv
+  exact ⟨l, 0, fun h ↦ hlv (by simp [h])⟩
+
 section Field
 
 variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G]

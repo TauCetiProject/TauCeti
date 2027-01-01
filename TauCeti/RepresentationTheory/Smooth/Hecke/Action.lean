@@ -74,6 +74,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
   subgroup, `f` acts by one finite linear combination of the operators `ρ(g)`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`:
   `(λ_g f) · v = ρ(g) (f · v)`.
+* `TauCeti.HaarMeasureWithValues.map_integratedAction_of_forall_apply_eq`: a linear map constant on
+  the vectors `ρ(g) v` for `g` in the support of `f` sends `f · v` to that value times `∫ f dμ`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_rightTranslation_conjAct`: conjugating the test
   function and right translating the Haar measure by `g` conjugates the operator `f · -` by `ρ(g)`.
 * `TauCeti.HaarMeasureWithValues.le_stabilizer_integratedAction`: if `f` is invariant under left
@@ -165,6 +167,21 @@ theorem integratedAction_trivial (f : compactlySupported A G A) (v : V) :
   ext g
   simp
 
+variable {ρ} in
+/-- If a linear map `T` takes the constant value `w` on the vectors `ρ(g) v` for `g` in the support
+of `f`, then `T (f · v) = (∫ f dμ) • w`. -/
+theorem map_integratedAction_of_forall_apply_eq {W : Type*} [AddCommMonoid W] [Module A W]
+    (T : V →ₗ[A] W) {f : compactlySupported A G A} {v : V} {w : W}
+    (h : ∀ g ∈ support f.val, T (ρ g v) = w) :
+    T (integratedAction μ ρ f v) = μ.integral f • w := by
+  rw [← integratedAction_trivial, integratedAction_apply, integratedAction_apply,
+    ← CompactOpensAddContent.integral_comp_comm]
+  congr 1
+  ext g
+  by_cases hg : f.val g = 0
+  · simp [hg]
+  · simp [h g hg]
+
 /-- The integrated action is additive in the Haar measure. -/
 @[simp]
 theorem integratedAction_add_measure (ν : HaarMeasureWithValues A G)
@@ -179,6 +196,13 @@ theorem integratedAction_smul_measure (c : A) (f : compactlySupported A G A) (v 
     integratedAction (c • μ) ρ f v = c • integratedAction μ ρ f v := by
   rw [integratedAction_apply, integratedAction_apply, toCompactOpensAddContent_smul,
     CompactOpensAddContent.integral_smul_measure]
+
+/-- The integrated action for the zero Haar measure is zero. -/
+@[simp]
+theorem integratedAction_zero_measure :
+    integratedAction (0 : HaarMeasureWithValues A G) ρ = 0 := by
+  ext f v
+  simpa using integratedAction_smul_measure (0 : HaarMeasureWithValues A G) ρ 0 f v
 
 /-- Intertwining maps commute with the integrated action. -/
 theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]

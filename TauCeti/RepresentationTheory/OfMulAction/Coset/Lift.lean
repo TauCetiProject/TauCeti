@@ -51,6 +51,7 @@ multiplications.
   cosets.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
+* `Representation.cosetLift_apply`: the coset lift as a sum over coset representatives.
 * `Representation.cosetLift_mapDomain_quotientMapₑ`: the coset lift is compatible with restriction
   along a group homomorphism.
 * `Representation.cosetLift_mapDomain_quotientMapOfLE`: the coset lifts of a vector from
