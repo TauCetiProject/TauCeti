@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.ConditionalProbability
 
 /-!
@@ -27,8 +28,8 @@ This file provides:
   left invariance and `s`-finiteness of `μ`, no inversion invariance).
 * **Averaging against a weight.** If `∫ w = 1` and `h (y⁻¹ * x)` is within `δ` of `h x` for almost
   every `y` with `w y ≠ 0`, then `(w ⋆ₘ[μ] h) x` is within `δ * ∫ ‖w‖` of `h x`
-  (`MeasureTheory.norm_mconvolution_sub_le`). The normalised indicator `μ_X` is such a weight
-  (`MeasureTheory.integral_measureReal_inv_smul_indicator_one`).
+  (`MeasureTheory.norm_mconvolution_sub_le`). The normalised indicator `μ_X` is such a weight, by
+  `MeasureTheory.integral_measureReal_inv_smul_indicator_one`.
 * **Averaging identity and bounds.** For a null-measurable set `X` with `0 < μ X < ∞`, if the
   translated slice `x ↦ h (x⁻¹ * y)` is integrable on `X`, then `(μ_X ⋆ₘ[μ] h) y - h y` equals the
   average of `h (x⁻¹ * y) - h y` over `x ∈ X`
@@ -55,13 +56,6 @@ namespace MeasureTheory
 open Measure
 
 variable {G E 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜]
-
-/-- The normalised indicator `μ_A = (μ.real A)⁻¹ • A.indicator 1` of a null-measurable set `A` with
-`0 < μ A < ∞` has integral one. -/
-theorem integral_measureReal_inv_smul_indicator_one {μ : Measure G} {A : Set G}
-    (hA : NullMeasurableSet A μ) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
-    ∫ x, ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜)) x ∂μ = 1 := by
-  simp [integral_smul, integral_indicator₀ hA, (measureReal_ne_zero_iff hA₁).2 hA₀]
 
 /-- Convolving a normalised indicator `μ_A = (μ.real A)⁻¹ • A.indicator 1` with `f` computes the
 expectation of `y ↦ f (y⁻¹ * x)` under the conditional measure `μ[|A]`. -/

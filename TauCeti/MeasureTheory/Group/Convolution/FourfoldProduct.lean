@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Group.Convolution.AlmostPeriods
 import TauCeti.MeasureTheory.Group.Convolution.CrootSisask
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.TypeTags
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
