@@ -40,6 +40,11 @@ to `x` and `-x`.
   `Matrix.eventually_eigenvalues₀_card_sub_one_lt_of_tendsto_spectralMeasure`: the largest
   eigenvalue eventually exceeds every `c` below a point of the support, and the smallest is
   eventually below every `c` above one.
+* `Filter.Tendsto.card_eigenvalues₀_mem_atTop_of_spectralMeasure`: if the sizes tend to infinity,
+  then so does the number of eigenvalues in every neighbourhood of a point of the support. The
+  one-sided forms `Filter.Tendsto.card_lt_eigenvalues₀_atTop_of_spectralMeasure` and
+  `Filter.Tendsto.card_eigenvalues₀_lt_atTop_of_spectralMeasure` count the eigenvalues above every
+  `c` below a point of the support, and below every `c` above one.
 * `Matrix.tendsto_eigenvalues₀_zero_iff_of_tendsto_spectralMeasure`,
   `Matrix.tendsto_eigenvalues₀_card_sub_one_iff_of_tendsto_spectralMeasure`: convergence of the
   largest or smallest eigenvalue to a point of the support reduces to a one-sided bound.
@@ -56,7 +61,7 @@ to `x` and `-x`.
 
 public section
 
-open Filter MeasureTheory
+open Filter Finset MeasureTheory
 open scoped Topology Matrix.Norms.L2Operator
 
 namespace Matrix
@@ -85,6 +90,49 @@ theorem eventually_lt_eigenvalues₀_zero_of_tendsto_spectralMeasure
   filter_upwards [eventually_exists_eigenvalues₀_mem_of_tendsto_spectralMeasure h hx
     (Ioi_mem_nhds hc)] with i ⟨k, hk⟩
   exact hk.out.trans_le ((hA i).eigenvalues₀_antitone (Fin.mk_le_mk.2 k.val.zero_le))
+
+/-- **The number of eigenvalues near a point of the limiting spectrum.** If the empirical spectral
+measures of Hermitian matrices whose sizes tend to infinity converge weakly to `μ`, then the number
+of eigenvalues in every neighbourhood of a point of the support of `μ` tends to infinity. -/
+theorem _root_.Filter.Tendsto.card_eigenvalues₀_mem_atTop_of_spectralMeasure
+    (h : Tendsto (fun i ↦ (A i).spectralMeasure (hA i)) l (𝓝 μ)) (hx : x ∈ (μ : Measure ℝ).support)
+    (hn : Tendsto (fun i ↦ Fintype.card (n i)) l atTop) {U : Set ℝ} [DecidablePred (· ∈ U)]
+    (hU : U ∈ 𝓝 x) : Tendsto (fun i ↦ #{j | (hA i).eigenvalues₀ j ∈ U}) l atTop := by
+  classical
+  obtain ⟨V, hVU, hV, hxV⟩ := mem_nhds_iff.1 hU
+  refine tendsto_atTop_mono (fun i ↦ card_le_card (monotone_filter_right _ fun _ _ hj ↦ hVU hj)) ?_
+  -- The proportion of eigenvalues in the open set `V` is eventually bounded below by some `ε > 0`.
+  obtain ⟨ε, hε, hεμ⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1
+    ((Measure.mem_support_iff_forall x).1 hx V (hV.mem_nhds hxV))
+  have hε : 0 < (ε : ℝ) := by exact_mod_cast hε
+  refine tendsto_natCast_atTop_iff.1 (tendsto_atTop_mono' l ?_
+    ((tendsto_natCast_atTop_iff (R := ℝ).2 hn).const_mul_atTop hε))
+  filter_upwards [eventually_lt_of_lt_liminf
+    (hεμ.trans_le (ProbabilityMeasure.le_liminf_measure_open_of_tendsto h hV))] with i hi
+  have hcard : (0 : ℝ) < Fintype.card (n i) := by exact_mod_cast Fintype.card_pos
+  rw [← le_div_iff₀ hcard, ← (hA i).spectralMeasure_real_apply V]
+  exact ((ENNReal.lt_ofReal_iff_toReal_lt ENNReal.coe_ne_top).1
+    (by rwa [Measure.real, ENNReal.ofReal_toReal (measure_ne_top _ _)])).le
+
+/-- If the empirical spectral measures of Hermitian matrices whose sizes tend to infinity converge
+weakly to `μ`, and `x` lies in the support of `μ`, then for every `c < x` the number of eigenvalues
+above `c` tends to infinity. -/
+theorem _root_.Filter.Tendsto.card_lt_eigenvalues₀_atTop_of_spectralMeasure
+    (h : Tendsto (fun i ↦ (A i).spectralMeasure (hA i)) l (𝓝 μ)) (hx : x ∈ (μ : Measure ℝ).support)
+    (hn : Tendsto (fun i ↦ Fintype.card (n i)) l atTop) {c : ℝ} (hc : c < x) :
+    Tendsto (fun i ↦ #{j | c < (hA i).eigenvalues₀ j}) l atTop := by
+  simpa only [Set.mem_Ioi] using
+    h.card_eigenvalues₀_mem_atTop_of_spectralMeasure hx hn (Ioi_mem_nhds hc)
+
+/-- If the empirical spectral measures of Hermitian matrices whose sizes tend to infinity converge
+weakly to `μ`, and `x` lies in the support of `μ`, then for every `c > x` the number of eigenvalues
+below `c` tends to infinity. -/
+theorem _root_.Filter.Tendsto.card_eigenvalues₀_lt_atTop_of_spectralMeasure
+    (h : Tendsto (fun i ↦ (A i).spectralMeasure (hA i)) l (𝓝 μ)) (hx : x ∈ (μ : Measure ℝ).support)
+    (hn : Tendsto (fun i ↦ Fintype.card (n i)) l atTop) {c : ℝ} (hc : x < c) :
+    Tendsto (fun i ↦ #{j | (hA i).eigenvalues₀ j < c}) l atTop := by
+  simpa only [Set.mem_Iio] using
+    h.card_eigenvalues₀_mem_atTop_of_spectralMeasure hx hn (Iio_mem_nhds hc)
 
 /-- **Upper bound for the smallest eigenvalue from a weak spectral limit.** If the empirical
 spectral measures converge weakly to `μ` and `x` lies in the support of `μ`, then for every
