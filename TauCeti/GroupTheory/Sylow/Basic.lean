@@ -29,10 +29,16 @@ Finally, a Sylow `p`-subgroup is normal as soon as every maximal subgroup has in
 
 * `Sylow.exists_isConj_of_orderOf_dvd_pow`: an element of prime-power order has a conjugate
   in any chosen Sylow subgroup.
+* `Sylow.exists_isConj_of_orderOf_eq`: an element of order `p` is conjugate to an element of
+  order `p` of any chosen Sylow `p`-subgroup.
+* `Sylow.isConj_of_subsingleton_orderOf_eq`: if a Sylow `p`-subgroup has at most one element of
+  order `p`, then all elements of order `p` are conjugate.
 * `Sylow.not_dvd_relIndex_of_le_normalizer`: a Sylow `p`-subgroup `P` meets every subgroup `N` that
   it normalizes, for instance every normal subgroup, in a Sylow `p`-subgroup of `N`.
 * `Sylow.card_eq_of_dvd_of_not_sq_dvd`: a Sylow `p`-subgroup has order `p` when `p` divides the
   order of the group but `p ^ 2` does not.
+* `Sylow.card_map_subtype`: a Sylow `p`-subgroup of a finite subgroup `H` of `G`, read in `G`, has
+  order the largest power of `p` dividing `|H|`.
 * `Sylow.mul_card_sylow_dvd_card`: if `p` divides the order of the group, then so does `p` times
   the number of Sylow `p`-subgroups.
 * `Sylow.normal_of_forall_isCoatom_index_le`: if every maximal subgroup has index at most `p`, then
@@ -71,6 +77,25 @@ theorem exists_isConj_of_orderOf_dvd_pow [Finite (Sylow p G)]
     exact Subgroup.smul_mem_pointwise_smul _ _ _ (hQ (Subgroup.mem_zpowers g))
   exact ⟨⟨c * g * c⁻¹, hmem⟩, (isConj_iff.mpr ⟨c, rfl⟩).symm⟩
 
+/-- Every element of prime order `p` is conjugate to an element of order `p` of any chosen Sylow
+`p`-subgroup. Only finiteness of the set of Sylow subgroups is needed. -/
+theorem exists_isConj_of_orderOf_eq [Finite (Sylow p G)] (P : Sylow p G) {g : G}
+    (hg : orderOf g = p) : ∃ x : P, orderOf x = p ∧ IsConj (x : G) g := by
+  obtain ⟨x, hx⟩ := P.exists_isConj_of_orderOf_dvd_pow (g := g) (n := 1) (by rw [hg, pow_one])
+  obtain ⟨c, hc⟩ := hx
+  exact ⟨x, (Subgroup.orderOf_coe x).symm.trans ((hc.orderOf_eq (c : G)).trans hg), c, hc⟩
+
+/-- If a Sylow `p`-subgroup `P` has at most one element of order `p`, and there are finitely many
+Sylow `p`-subgroups (for instance, the group is finite), then any two elements of order `p` are
+conjugate. For `p = 2`: all involutions are conjugate. -/
+theorem isConj_of_subsingleton_orderOf_eq [Finite (Sylow p G)] (P : Sylow p G)
+    (hP : {x : P | orderOf x = p}.Subsingleton) {g h : G} (hg : orderOf g = p)
+    (hh : orderOf h = p) : IsConj g h := by
+  obtain ⟨x, hx, hxg⟩ := P.exists_isConj_of_orderOf_eq hg
+  obtain ⟨y, hy, hyh⟩ := P.exists_isConj_of_orderOf_eq hh
+  rw [hP hx hy] at hxg
+  exact hxg.symm.trans hyh
+
 /-- If a Sylow `p`-subgroup `P` normalizes `N`, then `p` does not divide `[N : P ⊓ N]`, so `P ⊓ N`
 is a Sylow `p`-subgroup of `N`. For normal `N` the hypothesis is
 `Subgroup.le_normalizer_of_normal`. -/
@@ -90,6 +115,12 @@ theorem card_eq_of_dvd_of_not_sq_dvd (P : Sylow p G) (hdvd : p ∣ Nat.card G)
   -- `p` divides `|G|` but `p ^ 2` does not, so `p` occurs exactly once in `|G|`.
   have hfac : (Nat.card G).factorization p = 1 := by omega
   rw [P.card_eq_multiplicity, hfac, pow_one]
+
+/-- A Sylow `p`-subgroup of a finite subgroup `H` of `G`, read in `G`, has order the largest power
+of `p` dividing `|H|`. -/
+theorem card_map_subtype {H : Subgroup G} [Finite H] (S : Sylow p H) :
+    Nat.card ((S : Subgroup H).map H.subtype) = p ^ (Nat.card H).factorization p :=
+  (Subgroup.card_map_of_injective H.subtype_injective).trans S.card_eq_multiplicity
 
 /-- If a prime `p` divides the order of a group, then so does `p` times the number of
 Sylow `p`-subgroups. -/
