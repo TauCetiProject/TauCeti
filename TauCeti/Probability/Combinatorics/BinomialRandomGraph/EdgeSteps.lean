@@ -46,6 +46,8 @@ with `m` edges is equally likely to be the graph at step `m`.
 
 * `TauCeti.RandomGraph.atStep_ncard_edgeSet_atTime`: the graph at time `t`, when it has
   finitely many edges, is the graph at the step given by its number of edges.
+* `TauCeti.RandomGraph.range_atStep`: on a finite vertex type, when no pair of distinct vertices
+  arrives at time zero, the graphs at the various steps are the graphs at the various times.
 * `TauCeti.RandomGraph.atTime_le_atStep` and `TauCeti.RandomGraph.atStep_le_atTime`: the graph
   at time `t` is below the graph at step `m` if it has at most `m` edges, and above it if it has at
   least `m`, possibly infinitely many.
@@ -189,6 +191,13 @@ theorem exists_atTime_eq_atStep [Finite V] (hU : ∀ e : Sym2 V, ¬ e.IsDiag →
       exact ⟨(encard_setOf_lt_le hd.1).trans_lt he.1, hd.2⟩
     · rw [edgeSet_atTime]
       exact ⟨hmax d hd, (mem_edgeSet_atStep.1 hd).2⟩
+
+/-- **The processes by time and by edge count run through the same graphs**, on a finite vertex type
+when no pair of distinct vertices arrives at time zero. -/
+theorem range_atStep [Finite V] (hU : ∀ e : Sym2 V, ¬ e.IsDiag → 0 < U e) :
+    range (atStep U) = range (atTime U) :=
+  Subset.antisymm (range_subset_iff.2 (exists_atTime_eq_atStep hU))
+    (range_subset_iff.2 fun _ => ⟨_, atStep_ncard_edgeSet_atTime (toFinite _)⟩)
 
 /-- If the graph at time `t` has at most `m` edges, then the graph at step `m` contains it. -/
 theorem atTime_le_atStep {t : I} (hm : (atTime U t).edgeSet.encard ≤ m) :
