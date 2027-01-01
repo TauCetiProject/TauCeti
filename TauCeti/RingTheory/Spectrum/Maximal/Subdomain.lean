@@ -26,7 +26,8 @@ For `P` the affinoid algebras this is `TauCeti.IsAffinoidSubdomainMap`, and for 
 algebras it is `TauCeti.Dagger.IsDaggerSubdomainMap`. This file proves the consequences of the
 universal property common to both. Those describing the points and infinitesimal neighbourhoods of
 `U` assume that `A` satisfies `P` and that `P` passes to quotients, since they apply the universal
-property to the test algebras `A ⧸ I` and `B ⧸ I B`.
+property to the test algebras `A ⧸ I` and `B ⧸ I B`. Transitivity makes the same assumptions, since
+it uses the injectivity of `Sp B → Sp A`.
 
 ## Main definitions
 

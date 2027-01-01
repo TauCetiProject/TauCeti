@@ -34,9 +34,7 @@ def quotientMapAlgEquivOfLift (φ : A →ₐ[R] B) (I : Ideal A) (χ : B →ₐ[
   -- `χ` vanishes on `I B`, since `χ ∘ φ` vanishes on `I`.
   have hχI (b : B) (hb : b ∈ I.map (φ : A →+* B)) : χ b = 0 := by
     refine (Ideal.map_le_iff_le_comap.mpr (fun a ha ↦ ?_) hb : b ∈ RingHom.ker (χ : B →+* A ⧸ I))
-    rw [Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, RingHom.coe_coe, ← AlgHom.comp_apply, hχ,
-      Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
-    exact ha
+    simpa [Ideal.Quotient.eq_zero_iff_mem.mpr ha] using DFunLike.congr_fun hχ a
   AlgEquiv.ofAlgHom (Ideal.quotientMapₐ _ φ Ideal.le_comap_map) (Ideal.Quotient.liftₐ _ χ hχI)
     (Ideal.Quotient.algHom_ext R <| hext _ _ <| by
       -- Both composites `B → B ⧸ I B` restrict along `φ` to the residue map of `φ`.

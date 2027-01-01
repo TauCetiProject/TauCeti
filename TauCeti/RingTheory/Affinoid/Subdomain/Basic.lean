@@ -32,9 +32,12 @@ quotient represents the empty set, for every idempotent `e ∈ A` the quotient `
 represents the clopen Zariski subset `D(e)`, and representing maps compose: if `φ` represents `U`
 and `φ' : B → C` represents `V ⊆ Sp B`, then `φ' ∘ φ` represents the image of `V` in `Sp A`.
 
-These formal consequences hold for any class of test algebras closed under quotients, and are proved
-in that generality for `TauCeti.IsSubdomainMap` in `TauCeti.RingTheory.Spectrum.Maximal.Subdomain`.
-Here they are specialised to affinoid algebras through `TauCeti.isAffinoidSubdomainMap_iff`.
+The result for `D(e)` is proved here, for affinoid algebras only. The other formal consequences are
+proved for an arbitrary class `P` of test algebras, as statements about `TauCeti.IsSubdomainMap` in
+`TauCeti.RingTheory.Spectrum.Maximal.Subdomain`, and are specialised here to affinoid algebras
+through `TauCeti.isAffinoidSubdomainMap_iff`. In that generality, the statements about points and
+infinitesimal neighbourhoods, and transitivity, assume that `P` passes to quotients and that `A`
+satisfies `P`.
 
 ## Main definitions
 
