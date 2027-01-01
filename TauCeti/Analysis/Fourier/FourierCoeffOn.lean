@@ -13,7 +13,7 @@ import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.HausdorffYoung.AddCircle
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.SineCosineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 

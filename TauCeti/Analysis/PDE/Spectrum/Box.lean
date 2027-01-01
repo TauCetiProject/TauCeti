@@ -14,7 +14,8 @@ import TauCeti.Analysis.Calculus.Deriv.Second
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.Fourier.SineCosineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries.Basic
+import TauCeti.MeasureTheory.Measure.Haar.Box
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.LinearAlgebra.QuadraticForm.IntegerPoints
@@ -310,20 +311,6 @@ theorem isDirichletEigenvalue_laplacian_boxDomain {a b : ι → ℝ}
   exact ne_zero_of_ae_eq_boxSineMode hab hk hu (by rw [← W1p0.valueL_apply, h0, map_zero])
 
 omit [DecidableEq ι] in
-/-- The identification `ι → ℝ ≃ EuclideanSpace ℝ ι` carries the product of the intervals
-`(aᵢ, bᵢ)` onto the box, preserving volume. -/
-private theorem measurePreserving_toLp_boxDomain (a b : ι → ℝ) :
-    MeasurePreserving (MeasurableEquiv.toLp 2 (ι → ℝ))
-      (volume.restrict (univ.pi fun i => Ioo (a i) (b i)))
-      (volume.restrict (boxDomain a b : Set (EuclideanSpace ℝ ι))) := by
-  have hpre : MeasurableEquiv.toLp 2 (ι → ℝ) ⁻¹' (boxDomain a b : Set (EuclideanSpace ℝ ι)) =
-      univ.pi fun i => Ioo (a i) (b i) := by
-    ext y
-    simp
-  rw [← hpre]
-  exact (PiLp.volume_preserving_toLp ι).restrict_preimage (boxDomain a b).isOpen.measurableSet
-
-omit [DecidableEq ι] in
 /-- **Completeness of the separated modes on a box.** A function integrable on a box and
 orthogonal to every separated sine mode with positive indices vanishes almost everywhere on the
 box. -/
@@ -343,6 +330,7 @@ theorem ae_eq_zero_of_forall_setIntegral_mul_boxSineMode_eq_zero {a b : ι → �
   -- Read `g` on `ι → ℝ`, where the product sine system is complete.
   let T := MeasurableEquiv.toLp 2 (ι → ℝ)
   have hTΩ := measurePreserving_toLp_boxDomain a b
+  rw [← Measure.restrict_pi_pi, ← volume_pi] at hTΩ
   have hzero := ae_eq_zero_of_forall_setIntegral_mul_prod_sin_eq_zero (g := g ∘ T)
     (hTΩ.integrable_comp_emb T.measurableEmbedding |>.2 hg) fun k hk => by
       have hk' := h k hk
@@ -504,7 +492,7 @@ theorem setIntegral_boxSineMode_mul_boxSineMode_eq_zero {a b : ι → ℝ} {k l 
     integral_smul_nnreal_measure, smul_eq_zero]
   right
   -- Read the integral on `ι → ℝ`, where the box is a product of intervals.
-  rw [← (measurePreserving_toLp_boxDomain a b).integral_comp', volume_pi, Measure.restrict_pi_pi]
+  rw [← (measurePreserving_toLp_boxDomain a b).integral_comp']
   simp only [MeasurableEquiv.coe_toLp, boxSineMode_def, ← Finset.prod_mul_distrib]
   refine (integral_fintype_prod_eq_prod (fun j t ↦
     Real.sin ((k j * Real.pi / (b j - a j)) * (t - a j)) *

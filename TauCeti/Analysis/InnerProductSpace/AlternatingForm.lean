@@ -146,6 +146,13 @@ theorem alternatingFormEquiv_ιMulti_apply_eq_zero_of_forall_inner_eq_zero {k : 
   rw [alternatingFormEquiv_ιMulti_apply]
   exact Matrix.det_eq_zero_of_row_eq_zero i fun j ↦ by simp [h]
 
+/-- The form of a wedge vanishes if a factor `uⱼ` is orthogonal to every argument `vᵢ`. -/
+theorem alternatingFormEquiv_ιMulti_apply_eq_zero_of_forall_inner_eq_zero_left {k : ℕ}
+    (u v : Fin k → V) {j : Fin k} (h : ∀ i, ⟪u j, v i⟫ = 0) :
+    alternatingFormEquiv V k (ιMulti ℝ k u) v = 0 := by
+  rw [alternatingFormEquiv_ιMulti_apply]
+  exact Matrix.det_eq_zero_of_column_eq_zero j fun i ↦ by simp [h]
+
 /-- The form of a wedge of vectors is the alternatization of the product of the covectors
 `⟪uⱼ, ·⟫`. -/
 private theorem alternatingFormEquiv_ιMulti_toAlternatingMap {k : ℕ} (u : Fin k → V) :
@@ -625,10 +632,7 @@ theorem alternatingFormInner_eq_sum {ι : Type*} [Fintype ι] [LinearOrder ι]
         β (b ∘ powersetCard.ofFinEmbEquiv.symm s) := by
   rw [alternatingFormInner_apply, ← (b.exteriorPower k).sum_inner_mul_inner]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hs : b.exteriorPower k s = ιMulti ℝ k (b ∘ powersetCard.ofFinEmbEquiv.symm s) := by
-    rw [← OrthonormalBasis.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower, basis_apply,
-      ιMulti_family, OrthonormalBasis.coe_toBasis]
-  rw [hs, real_inner_comm ((alternatingFormEquiv V k).symm β),
+  rw [b.exteriorPower_apply, real_inner_comm ((alternatingFormEquiv V k).symm β),
     inner_alternatingFormEquiv_symm_ιMulti, inner_alternatingFormEquiv_symm_ιMulti]
 
 /-- **The inner product of `0`-forms** is the product of their values: a `0`-form is a constant,

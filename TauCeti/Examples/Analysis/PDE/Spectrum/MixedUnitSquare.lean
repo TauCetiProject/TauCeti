@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.SquareBoundaryPa
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
-import TauCeti.Analysis.Fourier.SineCosineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries.Basic
 import TauCeti.Analysis.PDE.Spectrum.CompleteFamily
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary

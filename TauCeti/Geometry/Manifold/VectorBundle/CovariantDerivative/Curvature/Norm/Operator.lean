@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ExteriorSquare.Basic
+import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 
 /-!
@@ -46,13 +47,7 @@ theorem abs_inner_curvatureEndomorphism_exteriorPower_le {ι : Type*}
     (i j : Set.powersetCard ι 2) :
     |⟪cov.curvatureEndomorphism hcov x (b.exteriorPower 2 i), b.exteriorPower 2 j⟫| ≤
       cov.riemannCurvatureNorm x := by
-  have hbi (s : Set.powersetCard ι 2) :
-      b.exteriorPower 2 s = exteriorPower.ιMulti ℝ 2
-        (b ∘ Set.powersetCard.ofFinEmbEquiv.symm s) := by
-    rw [← OrthonormalBasis.coe_toBasis, OrthonormalBasis.toBasis_exteriorPower,
-      exteriorPower.coe_basis]
-    simp only [exteriorPower.ιMulti_family, OrthonormalBasis.coe_toBasis]
-  simp only [hbi, cov.inner_curvatureEndomorphism_ιMulti,
+  simp only [b.exteriorPower_apply, cov.inner_curvatureEndomorphism_ιMulti,
     ← riemannCurvatureTensor_apply]
   simpa only [Function.comp_apply, b.orthonormal.1, mul_one] using
     cov.abs_riemannCurvatureTensor_le x
