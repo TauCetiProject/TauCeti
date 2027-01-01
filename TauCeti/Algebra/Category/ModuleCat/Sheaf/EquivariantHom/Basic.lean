@@ -121,6 +121,10 @@ variable {hT c ι φ hφ F} {U : Cᵒᵖ}
 
 namespace equivariantHomSheaf
 
+-- By definition a section of `equivariantHomSheaf` is a section of `semilinearMapSheaf` whose
+-- underlying map is equivariant, with the same addition and restriction. The proofs below that are
+-- terms about `semilinearMapSheafSectionsEquiv` use this.
+
 /-- The section of the sheaf of equivariant maps given by an equivariant map. -/
 def mk (g : M →ₛₗ[B.obj.coefficientHom hT c U] B.obj.obj U)
     (hg : ∀ m, φ.hom.app U (g m) = g (F m)) :
@@ -225,6 +229,7 @@ theorem coe_equivariantHomSheafMap_app (f : M' →ₗ[L] M) (hf : ∀ m, f (F' m
     (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     equivariantHomSheaf.coe ((equivariantHomSheafMap hT c ι φ hφ f hf).val.app U g) =
       (equivariantHomSheaf.coe g).comp f :=
+  -- by definition the component of `equivariantHomSheafMap` at `U` sends `g` to `mk ((coe g).comp f)`
   equivariantHomSheaf.coe_mk (hφ := hφ) ((equivariantHomSheaf.coe g).comp f) fun m ↦ by simp [hf]
 
 /-- Morphisms into a sheaf of equivariant maps agree if they do on underlying maps. -/

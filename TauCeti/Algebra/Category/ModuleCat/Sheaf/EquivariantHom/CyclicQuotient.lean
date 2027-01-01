@@ -151,8 +151,9 @@ theorem equivariantHomSheafRestrict_equivariantHomSheafMap_app {M' : Type v} [Ad
     equivariantHomSheafRestrict w c F' hVU ((equivariantHomSheafMap.{v} isTerminalTop c (sheafMap q)
         (pushforwardSheafEnd w) (sheafMap_comp_pushforwardSheafEnd w) f hf).val.app (op U) g) =
       (equivariantHomSheafRestrict w c F hVU g).comp f :=
-  LinearMap.ext fun m ↦ (equivariantHomSheafRestrict_apply_apply hVU _ m).trans
-    congr(pushforwardSheafRestrict q hVU ($(coe_equivariantHomSheafMap_app.{v} f hf g) m))
+  LinearMap.ext fun m ↦ (equivariantHomSheafRestrict_apply_apply hVU _ m).trans <|
+    congr(pushforwardSheafRestrict q hVU ($(coe_equivariantHomSheafMap_app.{v} f hf g) m)).trans
+      (equivariantHomSheafRestrict_apply_apply hVU g (f m)).symm
 
 variable [IsIso φ] {e : X ≃ₜ X}
 

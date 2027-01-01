@@ -18,17 +18,13 @@ of rings (`CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRin
 large sites such as the big sites of schemes, on which `forget₂ CommRingCat RingCat` is not known
 to preserve the limits that the sheaf condition involves. The sheafification lift of a map
 to a sheaf of commutative rings also induces a map of the underlying ring sheaves.
-
-A ring homomorphism `c` from a semiring `L` to the global sections of a presheaf of commutative
-rings, its sections over a terminal object, makes `L` act on the sections over every object, through
-`CategoryTheory.Functor.coefficientHom`.
 -/
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits
 
-universe u w
+universe u
 
 /-- Sheaves of commutative rings are sheaves of rings, on any site. This includes large sites such
 as the big sites of schemes, on which `forget₂ CommRingCat RingCat` is not known to preserve the
@@ -48,48 +44,6 @@ instance CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingC
     have : Small.{u} (((S.arrows.diagram.op ⋙ P) ⋙ forget₂ CommRingCat RingCat) ⋙
       forget RingCat).sections := this
     exact isLimitOfPreserves (forget₂ CommRingCat RingCat) hc
-
-/-! ### Coefficients -/
-
-namespace CategoryTheory.Functor
-
-variable {C : Type*} [Category* C] {P : Cᵒᵖ ⥤ CommRingCat.{u}}
-  {L : Type w} [Semiring L] {T : C} (hT : IsTerminal T) (c : L →+* P.obj (op T))
-
-variable (P) in
-/-- The ring homomorphism from `L` to the sections of the presheaf `P` over `U` given by a ring
-homomorphism `c` from `L` to the global sections of `P`. -/
-def coefficientHom (U : Cᵒᵖ) : L →+* P.obj U :=
-  (P.map (hT.from U.unop).op).hom.comp c
-
-theorem coefficientHom_apply (U : Cᵒᵖ) (a : L) :
-    P.coefficientHom hT c U a = P.map (hT.from U.unop).op (c a) :=
-  (rfl)
-
-/-- Over the terminal object, the coefficients are given by `c`. -/
-@[simp]
-theorem coefficientHom_self : P.coefficientHom hT c (op T) = c := by
-  ext a
-  rw [coefficientHom_apply, hT.hom_ext (hT.from _) (𝟙 T), op_id, P.map_id, CommRingCat.id_apply]
-
-/-- The coefficients are compatible with restriction. -/
-@[simp]
-theorem map_coefficientHom {U V : Cᵒᵖ} (f : U ⟶ V) (a : L) :
-    P.map f (P.coefficientHom hT c U a) = P.coefficientHom hT c V a := by
-  rw [coefficientHom_apply, coefficientHom_apply, ← CommRingCat.comp_apply, ← P.map_comp,
-    show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
-
-variable {c} in
-/-- If an endomorphism `φ` of `P` acts on the coefficients through `σ` on global sections, then it
-does so on the sections over every object. -/
-theorem app_coefficientHom {φ : P ⟶ P} {σ : L → L} (hc : ∀ a, φ.app (op T) (c a) = c (σ a))
-    (U : Cᵒᵖ) (a : L) :
-    φ.app U (P.coefficientHom hT c U a) = P.coefficientHom hT c U (σ a) := by
-  rw [coefficientHom_apply, coefficientHom_apply, NatTrans.naturality_apply, hc]
-
-end CategoryTheory.Functor
-
-/-! ### Lifts to the sheafification -/
 
 namespace CategoryTheory.Sheaf
 

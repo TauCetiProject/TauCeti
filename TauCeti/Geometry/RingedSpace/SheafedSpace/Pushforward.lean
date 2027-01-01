@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Geometry.RingedSpace.SheafedSpace
-public import TauCeti.CategoryTheory.Sites.CommRingCat
+public import TauCeti.Algebra.Category.Ring.Presheaf.Coefficients
 public import TauCeti.Geometry.RingedSpace.BasicOpen
 public import TauCeti.Geometry.RingedSpace.PresheafedSpace.Basic
 

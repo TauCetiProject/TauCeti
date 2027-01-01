@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
-public import TauCeti.CategoryTheory.Sites.CommRingCat
+public import TauCeti.Algebra.Category.Ring.Presheaf.Coefficients
 
+import Mathlib.Algebra.Category.Ring.Adjunctions
 import TauCeti.Algebra.Category.Grp.IsSheafFor
 
 /-!
