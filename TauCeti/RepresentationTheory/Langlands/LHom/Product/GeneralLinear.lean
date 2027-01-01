@@ -235,7 +235,7 @@ end Forms
 
 section Admissible
 
-variable {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalRing E] [CharZero E]
+variable {E : Type u} [Field E] [TopologicalSpace E] [IsTopologicalSemiring E] [CharZero E]
   [Fintype ι] [DecidableEq ι]
 
 /-- The direct sum is an admissible L-homomorphism. -/

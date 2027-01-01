@@ -14,8 +14,9 @@ public import TauCeti.RepresentationTheory.Langlands.LHom.Product.WeakLift
 Let `χ i` be finitely many Hecke characters of a number field `K`, as representations of
 `GL₁(𝔸ᶠ)`. At almost all places `v` the Satake parameter of `χ i` is its value `χ i (ϖ_v)` at the
 prime idele class. So `P` is a weak lift of the family along the direct sum `∏ i, GL₁ → GL_m`
-exactly if its Satake parameter at almost all `v` is the diagonal matrix of the `χ i (ϖ_v)`, and the
-product of the `χ i` is their weak lift along the tensor product `∏ i, GL₁ → GL₁`.
+exactly if, at almost all `v` with Frobenius elements, its Satake parameter is the diagonal matrix
+of the `χ i (ϖ_v)`, and the product of the `χ i` is a weak lift of the family along the tensor
+product `∏ i, GL₁ → GL₁`.
 
 The one-dimensional representation `μ ∘ det` of `GL_{n + 1}` is a weak lift along the direct sum of
 the characters `μ ‖·‖ ^ (j - n / 2)` for `0 ≤ j ≤ n`. For `n = 1` these are `μ ‖·‖ ^ (-1 / 2)` and
@@ -45,14 +46,6 @@ variable {K : Type} [Field K] [NumberField K] {W : Type*} [Group W] [Topological
   {ι : Type*} {V : Type*} [AddCommGroup V] [Module ℂ V]
   {Φ : HeightOneSpectrum (𝓞 K) → Set W}
 
-/-- At almost all places the value at the prime idele class is a Satake parameter of each of
-finitely many Hecke characters. -/
-private theorem eventually_hasSatakeParameterAt [Finite ι] (χ : ι → HeckeCharacter K) :
-    ∀ᶠ v in cofinite, ∀ i, ((χ i).detRepresentation (Fin 1)).HasSatakeParameterAt v
-      (GeneralLinearGroup.diagonal fun _ ↦ χ i (primeIdeleClass K v)) :=
-  eventually_all.2 fun i ↦ (χ i).eventually_conductorExponent_eq_zero.mono fun v hv ↦
-    hasSatakeParameterAt_detRepresentation_diagonal_iff.2 ⟨hv, by simp⟩
-
 /-- **Weak lifts of Hecke characters along the direct sum.** The representation `P` of `GL_m(𝔸ᶠ)`
 is a weak lift of the Hecke characters `χ i` along the direct sum exactly if, at almost all places
 `v` with Frobenius elements, its Satake parameter is the diagonal matrix of the values of the `χ i`
@@ -63,7 +56,8 @@ theorem isPiWeakLift_blockDiagonal_detRepresentation_iff {χ : Fin m → HeckeCh
         (fun i ↦ (χ i).detRepresentation (Fin 1)) P ↔
       ∀ᶠ v in cofinite, (Φ v).Nonempty → P.HasSatakeParameterAt v
         (GeneralLinearGroup.diagonal fun i ↦ χ i (primeIdeleClass K v)) := by
-  rw [isPiWeakLift_iff_of_eventually (eventually_hasSatakeParameterAt χ)]
+  rw [isPiWeakLift_iff_of_eventually <| eventually_all.2 fun i ↦
+    eventually_hasSatakeParameterAt_detRepresentation_fin_one (χ i)]
   refine eventually_congr <| .of_forall fun v ↦ ?_
   have h (w : W) : (blockDiagonal ℂ W (Equiv.sigmaUnique (Fin m) fun _ ↦ Fin 1)).piGeneralLinearHom
       (fun i ↦ GeneralLinearGroup.diagonal fun _ ↦ χ i (primeIdeleClass K v), w) =
@@ -80,14 +74,12 @@ theorem isPiWeakLift_blockDiagonal_detRepresentation (μ : HeckeCharacter K) (n 
   refine isPiWeakLift_blockDiagonal_detRepresentation_iff.2 <|
     μ.eventually_conductorExponent_eq_zero.mono fun v hv _ ↦
       hasSatakeParameterAt_detRepresentation_diagonal_iff.2 ⟨hv, ?_⟩
+  have hexp (j : Fin (n + 1)) : -((((n : ℤ) - 2 * j : ℤ) : ℂ) / 2) = j - n / 2 := by
+    push_cast
+    ring
   rw [heckeSatake_singleton_eq_heckeSatake_map_normPow, heckeSatake_map_degree_one,
-    Multiset.map_map, twistString_def, Multiset.map_map, ← Finset.range_val,
-    ← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, Finset.map_val, Multiset.map_map]
-  refine Multiset.map_congr rfl fun j _ ↦ ?_
-  simp only [Function.comp_apply, Fin.valEmbedding_apply]
-  congr 4
-  push_cast
-  ring
+    twistString_eq_map_univ]
+  simp only [Multiset.map_map, Function.comp_def, hexp]
 
 /-- **Products of Hecke characters are weak lifts along the tensor product**: the Hecke character
 `∏ i, χ i` is a weak lift of the family `χ` along the tensor product `∏ i, GL₁ → GL₁`. -/
@@ -95,9 +87,11 @@ theorem isPiWeakLift_kronecker_detRepresentation [Fintype ι] [DecidableEq ι]
     (χ : ι → HeckeCharacter K) :
     (kronecker ℂ W (Equiv.ofUnique (ι → Fin 1) (Fin 1))).IsPiWeakLift Φ
       (fun i ↦ (χ i).detRepresentation (Fin 1)) ((∏ i, χ i).detRepresentation (Fin 1)) := by
-  refine (isPiWeakLift_iff_of_eventually (eventually_hasSatakeParameterAt χ)).2 ?_
-  filter_upwards [eventually_hasSatakeParameterAt fun _ : Unit ↦ ∏ i, χ i] with v hv w _
-  convert hv () using 1
+  refine (isPiWeakLift_iff_of_eventually <| eventually_all.2 fun i ↦
+    eventually_hasSatakeParameterAt_detRepresentation_fin_one (χ i)).2 ?_
+  filter_upwards [eventually_hasSatakeParameterAt_detRepresentation_fin_one (∏ i, χ i)]
+    with v hv w _
+  convert hv using 1
   refine Units.ext ?_
   ext i j
   simp [Subsingleton.elim i j]

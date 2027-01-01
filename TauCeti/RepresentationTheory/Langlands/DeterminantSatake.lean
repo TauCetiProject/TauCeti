@@ -51,6 +51,8 @@ Hecke character along that homomorphism.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_diagonal_iff`: the same statement for
   Satake parameters as conjugacy classes: `diag(z₀, …, zₙ)` is a Satake parameter of `μ ∘ det`
   exactly when `μ` is unramified at `v` and the `zⱼ` are the parameters of the block.
+* `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: the Satake parameter of
+  the Hecke character `μ` of `GL₁`.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
@@ -178,8 +180,7 @@ theorem glnHeckePolynomial_detRepresentation_eq_prod_iff
 
 /-- **Diagonal Satake parameters of `μ ∘ det`.** The matrix `diag(z₀, …, zₙ)` is a Satake parameter
 of the representation `μ ∘ det` of `GL_{n + 1}` at `v` exactly when `μ` is unramified at `v` and the
-`zⱼ` are the parameters of the block `(μ, n)`, in any order. For `n = 0` this is the Satake
-parameter of the Hecke character `μ` of `GL₁`. -/
+`zⱼ` are the parameters of the block `(μ, n)`, in any order. -/
 theorem hasSatakeParameterAt_detRepresentation_diagonal_iff {z : Fin (n + 1) → ℂˣ} :
     (μ.detRepresentation (Fin (n + 1))).HasSatakeParameterAt v (GeneralLinearGroup.diagonal z) ↔
       μ.conductorExponent v = 0 ∧
@@ -187,13 +188,33 @@ theorem hasSatakeParameterAt_detRepresentation_diagonal_iff {z : Fin (n + 1) →
   obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit
     (v.adicCompletionIntegers K) (v.adicCompletion K)
   rw [Representation.hasSatakeParameterAt_iff,
-    Representation.hasSatakeParameter_diagonal_iff_glnHeckePolynomial_eq_prod hϖ hπ,
-    v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K), Nat.add_sub_cancel,
-    ← μ.exists_hasSphericalCharacter_detRepresentation_iff (ι := Fin (n + 1)) v, ← exists_and_right]
+    Representation.hasSatakeParameter_diagonal_iff_glnHeckePolynomial_eq_prod hϖ hπ]
+  simp only [← μ.exists_hasSphericalCharacter_detRepresentation_iff (ι := Fin (n + 1)) v,
+    ← exists_and_right]
   refine exists_congr fun θ ↦ and_congr_right fun hθ ↦ ?_
-  rw [← glnHeckePolynomial_detRepresentation_eq_prod_iff hθ hϖ hπ, Multiset.map_map,
-    Finset.prod_map_val]
-  simp only [Function.comp_apply]
+  rw [← glnHeckePolynomial_detRepresentation_eq_prod_iff hθ hϖ hπ]
+  simp only [v.natCard_residueField_adicCompletionIntegers_eq_absNorm (K := K),
+    Nat.add_sub_cancel, Multiset.map_map, Function.comp_apply, Finset.prod_map_val]
+
+/-- **The Satake parameter of a Hecke character.** As a representation of `GL₁`, the Hecke character
+`μ` has the Satake parameter `t` at `v` exactly if it is unramified at `v` and `t` is its value at
+the prime idele class. -/
+@[simp]
+theorem hasSatakeParameterAt_detRepresentation_fin_one_iff {t : GL (Fin 1) ℂ} :
+    (μ.detRepresentation (Fin 1)).HasSatakeParameterAt v t ↔
+      μ.conductorExponent v = 0 ∧ GeneralLinearGroup.det t = μ (primeIdeleClass K v) := by
+  have ht : t = GeneralLinearGroup.diagonal fun _ ↦ GeneralLinearGroup.det t :=
+    Units.ext (by ext i j; simp [Subsingleton.elim i 0, Subsingleton.elim j 0])
+  rw [ht, hasSatakeParameterAt_detRepresentation_diagonal_iff]
+  simp [Units.ext_iff]
+
+/-- At almost all places the value of a Hecke character at the prime idele class is its Satake
+parameter as a representation of `GL₁`. -/
+theorem eventually_hasSatakeParameterAt_detRepresentation_fin_one (μ : HeckeCharacter K) :
+    ∀ᶠ v in cofinite, (μ.detRepresentation (Fin 1)).HasSatakeParameterAt v
+      (GeneralLinearGroup.diagonal fun _ ↦ μ (primeIdeleClass K v)) :=
+  μ.eventually_conductorExponent_eq_zero.mono fun v hv ↦
+    hasSatakeParameterAt_detRepresentation_fin_one_iff.2 ⟨hv, Units.ext (by simp)⟩
 
 /-- **The parameters of `μ ∘ det` are not scalar.** For `n ≥ 1`, at no finite place `v` does the
 representation `μ ∘ det` of `GL_{n + 1}` have a spherical character with Satake parameters

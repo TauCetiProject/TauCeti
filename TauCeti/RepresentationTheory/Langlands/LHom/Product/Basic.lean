@@ -124,10 +124,9 @@ theorem mapDomain_includeFactor_pi_cocycle (φ : ∀ i, LHom σ (τ i)) (w : W) 
 @[simp]
 theorem piProj_pointHom_pi (φ : ∀ i, LHom σ (τ i)) (x : LGroup σ E) (i : ι) :
     LGroup.piProj τ E i ((pi φ).pointHom x) = (φ i).pointHom x := by
+  have h : includeFactor.{u, u} E B i ≫ (pi φ).hom = (φ i).hom := by simp
   refine SemidirectProduct.ext ?_ (by simp)
-  rw [LGroup.piProj_left, pointHom_left, map_mul, mapDomain_includeFactor_pi_cocycle, pi_hom,
-    ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp,
-    includeFactor_iteratedTensorProductDesc, pointHom_left]
+  simp [pointHom_left, ← h, BialgHom.mapDomain_comp, -BialgHom.mapDomain_apply, -pi_hom]
 
 /-- An L-homomorphism to the L-group of a product is determined by its composites with the
 projections. -/

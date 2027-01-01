@@ -57,16 +57,6 @@ private def factorMatrix (i : ι) :
     Matrix (Fin (n i)) (Fin (n i)) (coordinateHopfAlgebraPi R n) :=
   (genericMatrix R (n i)).map (includeGLFactor R n i).hom
 
-private theorem map_comul_factorMatrix (i : ι) :
-    (factorMatrix (R := R) (n := n) i).map (Bialgebra.comulAlgHom R _) =
-      (factorMatrix i).map (Algebra.TensorProduct.includeLeft (R := R) (S := R)) *
-        (factorMatrix i).map (Algebra.TensorProduct.includeRight (R := R)) :=
-  Comodule.map_comul_map R (genericMatrix R (n i)) _ (map_comul_genericMatrix R (n i))
-
-private theorem map_counit_factorMatrix (i : ι) :
-    (factorMatrix (R := R) (n := n) i).map (Bialgebra.counitAlgHom R _) = 1 :=
-  Comodule.map_counit_map R (genericMatrix R (n i)) _ (map_counit_genericMatrix R (n i))
-
 private theorem map_factorMatrix {A : Type*} [CommRing A] [Algebra R A] (i : ι)
     (x : WithConv (coordinateHopfAlgebraPi R n →ₐ[R] A)) :
     (factorMatrix i).map x.ofConv =
@@ -85,10 +75,11 @@ def blockDiagonalBialgHom (e : (Σ i, Fin (n i)) ≃ Fin l) :
   coordinateBialgHomOfMultiplicative R l (reindex e e (blockDiagonal' factorMatrix))
     (by
       simp only [reindex_apply, ← submatrix_map, blockDiagonal'_map _ _ (map_zero _),
-        map_comul_factorMatrix, blockDiagonal'_mul, submatrix_mul_equiv])
+        factorMatrix, Matrix.map_map, map_comul_map_genericMatrix, blockDiagonal'_mul,
+        submatrix_mul_equiv])
     (by
       simp only [reindex_apply, ← submatrix_map, blockDiagonal'_map _ _ (map_zero _),
-        map_counit_factorMatrix]
+        factorMatrix, Matrix.map_map, map_counit_map_genericMatrix]
       simp [← Pi.one_def])
 
 /-- The direct sum maps the generic matrix of `GLₗ` to the block diagonal matrix of the generic
@@ -123,10 +114,11 @@ def kroneckerBialgHom (e : (∀ i, Fin (n i)) ≃ Fin l) :
     coordinateHopfAlgebra R l →ₐc[R] coordinateHopfAlgebraPi R n :=
   coordinateBialgHomOfMultiplicative R l (reindex e e (kroneckerPi factorMatrix))
     (by
-      simp only [reindex_apply, ← submatrix_map, map_kroneckerPi,
-        map_comul_factorMatrix, kroneckerPi_mul, submatrix_mul_equiv])
+      simp only [reindex_apply, ← submatrix_map, map_kroneckerPi, factorMatrix,
+        Matrix.map_map, map_comul_map_genericMatrix, kroneckerPi_mul, submatrix_mul_equiv])
     (by
-      simp only [reindex_apply, ← submatrix_map, map_kroneckerPi, map_counit_factorMatrix]
+      simp only [reindex_apply, ← submatrix_map, map_kroneckerPi, factorMatrix,
+        Matrix.map_map, map_counit_map_genericMatrix]
       simp)
 
 /-- The tensor product maps the generic matrix of `GLₗ` to the Kronecker product of the generic
