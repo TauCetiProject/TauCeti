@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -42,6 +43,10 @@ indices that occur are finite.
   back `ρ` along `ι` preserves semisimplicity in any characteristic
   (`Representation.isSemisimpleRepresentation_comp_of_normal_range`): factor `ι` through its
   normal range and combine `isSemisimpleRepresentation_comp_subtype` with surjective pullback.
+* **Cyclic image.** If the operators of `ρ` are the powers of the operator of one element `g₀`, then
+  `ρ` is semisimple if this operator is
+  (`Representation.isSemisimpleRepresentation_of_forall_exists_zpow`). Here `ρ` need not be
+  finite-dimensional.
 
 ## References
 
@@ -53,6 +58,43 @@ public section
 namespace Representation
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+
+/-- **A representation with cyclic image is semisimple if a generator acts semisimply.** The space
+need not be finite-dimensional: if a submodule `q` is invariant under a semisimple injective
+operator `T`, then `T` maps `q` onto itself, so that `q` is invariant under `T⁻¹` too. -/
+theorem isSemisimpleRepresentation_of_forall_exists_zpow (ρ : Representation k G V) {g₀ : G}
+    (h : ∀ g, ∃ n : ℤ, ρ g = ρ (g₀ ^ n)) (hss : Module.End.IsSemisimple (ρ g₀)) :
+    ρ.IsSemisimpleRepresentation := by
+  rw [Module.End.isSemisimple_iff] at hss
+  have hinj : Function.Injective (ρ g₀) := (ρ.apply_bijective g₀).1
+  have hmap (q : Submodule k V) (hq : q ≤ q.comap (ρ g₀)) : q ≤ q.map (ρ g₀) := by
+    have hq' : q.map (ρ g₀) ≤ q := Submodule.map_le_iff_le_comap.2 hq
+    obtain ⟨r, hr, hqr⟩ := hss (q.map (ρ g₀)) (Submodule.map_le_iff_le_comap.1 <|
+      Submodule.map_mono hq')
+    -- The part of the complement `r` in `q` is mapped into `r` and into the image of `q`.
+    have hbot : r ⊓ q = ⊥ := (Submodule.eq_bot_iff _).2 fun x hx ↦ hinj <| by
+      rw [map_zero]
+      exact Submodule.disjoint_def.1 hqr.disjoint _ (Submodule.mem_map_of_mem hx.2) (hr hx.1)
+    calc q = (q.map (ρ g₀) ⊔ r) ⊓ q := by rw [hqr.sup_eq_top, top_inf_eq]
+      _ = q.map (ρ g₀) := by rw [sup_inf_assoc_of_le _ hq', hbot, sup_bot_eq]
+      _ ≤ _ := le_rfl
+  refine ⟨fun U ↦ ?_⟩
+  obtain ⟨q, hq, hUq⟩ := hss U.toSubmodule (U.apply_mem_toSubmodule g₀)
+  have hpow (n : ℤ) : ∀ x ∈ q, ρ (g₀ ^ n) x ∈ q := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      intro x hx
+      rw [zpow_add_one, map_mul, mul_apply_eq_comp]
+      exact ih _ (hq hx)
+    | pred n ih =>
+      intro x hx
+      obtain ⟨y, hy, rfl⟩ := hmap q hq hx
+      rw [← mul_apply_eq_comp, ← map_mul, zpow_sub_one, inv_mul_cancel_right]
+      exact ih y hy
+  refine ⟨⟨q, fun g x hx ↦ ?_⟩, Subrepresentation.isCompl_toSubmodule.1 hUq⟩
+  obtain ⟨n, hn⟩ := h g
+  exact hn ▸ hpow n x hx
 
 /-- **Restriction to a normal subgroup preserves semisimplicity.** The restriction of a
 finite-dimensional semisimple representation to a normal subgroup is semisimple, in any
