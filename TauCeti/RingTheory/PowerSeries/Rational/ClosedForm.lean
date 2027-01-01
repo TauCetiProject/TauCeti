@@ -115,11 +115,9 @@ theorem eventually_eq_sum_eval_mul_pow_iff (hs : ∀ γ ∈ s, γ ≠ 0) (hQ : Q
       simp [Polynomial.coeff_zero_eq_eval_zero, hs γ hγ]
   -- Both `g` and `e` are annihilated by a polynomial in the shift, with nonzero constant term. So
   -- `g - e` is, and it vanishes from `N` on.
-  have hg : Polynomial.aeval (LinearMap.funLeft K K Nat.succ) Q.reverse g = 0 := by
-    rw [Polynomial.reverse]
-    refine (aeval_funLeft_succ_reflect_tail_eq_zero_iff le_rfl (mk_sub_coeff_div_mul_coe hf) 0).2 ?_
-    rw [add_zero, ← Polynomial.degree_eq_natDegree hQ]
-    exact Polynomial.degree_mod_lt P hQ
+  have hg : Polynomial.aeval (LinearMap.funLeft K K Nat.succ) Q.reverse g = 0 :=
+    (aeval_funLeft_succ_reverse_eq_zero_iff hQ (mk_sub_coeff_div_mul_coe hf)).2
+      (Polynomial.degree_mod_lt P hQ)
   have he : Polynomial.aeval (LinearMap.funLeft K K Nat.succ) A e = 0 :=
     TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero
       (fun γ _ ↦ Polynomial.degree_le_natDegree.trans_lt (by exact_mod_cast Nat.lt_succ_self _))

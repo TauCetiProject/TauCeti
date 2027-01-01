@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundlePushforward.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ConstSMul
 
 /-!
@@ -25,7 +25,9 @@ the functional `s ↦ T (c s)`,
   `(f_* T)_ℂ = f_* (T_ℂ)` (`TauCeti.BundleTest.Pullback.extendComplexCLM_pushforward`).
 
 The same statements hold for the pushforwards `f_* (χ T)` with a smooth compactly supported
-cutoff `χ`.
+cutoff `χ`. The second one also holds for the pushforward `f_*^ϕ T = f_* (T ∘ ϕ)` through a smooth
+family of complex-linear maps `ϕ x : V (f x) → U x`, for a complex bundle `U` over `X`
+(`TauCeti.BundleTest.Pullback.extendComplexCLM_mapPushforward`).
 
 When `V = B*` is the dual of a complex bundle `B → Y`, the real functionals on the tests of `V` are
 the distribution densities with values in `B`, and those on the tests of `f*V` are the distribution
@@ -161,6 +163,29 @@ theorem extendComplexCLM_pushforward [FiniteDimensional ℝ E] [T2Space X] {f : 
     pushforward_apply_eq_cutoffCompCLM hT s hχc hχ,
     pushforward_apply_eq_cutoffCompCLM hT' s hχc (by rwa [dsupport_extendComplexCLM]),
     extendComplexCLM_apply]
+
+/-- **The pushforward through a complex-linear bundle morphism commutes with the passage to
+complex-linear functionals**: `(f_*^ϕ T)_ℂ = f_*^ϕ (T_ℂ)` for a real functional `T` on the tests of
+a complex bundle `U` over `X` and a smooth family of complex-linear maps `ϕ x : V (f x) → U x`. -/
+theorem extendComplexCLM_mapPushforward [FiniteDimensional ℝ E] [T2Space X] {G : Type*}
+    [NormedAddCommGroup G] [NormedSpace ℂ G] {U : X → Type*} [∀ x, AddCommGroup (U x)]
+    [∀ x, Module ℝ (U x)] [∀ x, Module ℂ (U x)] [∀ x, IsScalarTower ℝ ℂ (U x)]
+    [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)] [FiberBundle G U]
+    [VectorBundle ℝ G U] [VectorBundle ℂ G U] [ContMDiffVectorBundle ∞ G U I]
+    {f : C^∞⟮I, X; J, Y⟯} {ϕ : ∀ x, ((ContinuousMap.ofClass f) *ᵖ V) x →ₗ[ℝ] U x}
+    (hϕ : ContMDiff (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, G)) ∞
+      (fun p : TotalSpace F ((ContinuousMap.ofClass f) *ᵖ V) ↦
+        (⟨p.proj, ϕ p.proj p.snd⟩ : TotalSpace G U)))
+    (hϕI : ∀ x v, ϕ x (Complex.I • v) = Complex.I • ϕ x v)
+    {T : BundleTest I G U →L_c[ℝ] ℝ} (hT : IsProperOnSupport ⇑T f)
+    (hT' : IsProperOnSupport ⇑(extendComplexCLM T) f :=
+      isProperOnSupport_extendComplexCLM_iff.2 hT) :
+    extendComplexCLM (mapPushforward ϕ hϕ T hT) =
+      mapPushforward ϕ hϕ (extendComplexCLM T) hT' := by
+  simp only [mapPushforward_eq_pushforward]
+  refine (extendComplexCLM_pushforward _).trans ?_
+  congr 1
+  exact extendComplexCLM_precompCompactConvergenceCLM_mapCLM hϕ hϕI T
 
 end Complex
 

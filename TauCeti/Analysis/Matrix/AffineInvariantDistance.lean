@@ -551,6 +551,50 @@ theorem eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul {A B X : Matrix n n 𝕜} (
     _ = TauCeti.wgm t A B := by
         rw [hX'eq, hB.posSemidef.wgm_eq_conjTranspose_mul_rpow_mul, hT.eq]
 
+/-- A positive definite `X` with `δ(A, X) = t δ(A, B)` and `δ(X, B) = (t - 1) δ(A, B)` is
+`A #ₜ B`. -/
+private theorem eq_wgm_of_riemDist_eq_sub_one_mul {A B X : Matrix n n 𝕜} (hA : A.PosDef)
+    (hB : B.PosDef) (hX : X.PosDef) {t : ℝ} (hAX : riemDist A X = t * riemDist A B)
+    (hXB : riemDist X B = (t - 1) * riemDist A B) : X = TauCeti.wgm t A B := by
+  obtain ht | ht := le_or_gt t 1
+  · -- The distance `(t - 1) δ(A, B)` is nonnegative, so it is `0`.
+    have h₁ : 0 ≤ (1 - t) * riemDist A B := mul_nonneg (sub_nonneg.2 ht) (riemDist_nonneg A B)
+    have h₂ := riemDist_nonneg X B
+    exact eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul hA hB hX hAX (by linarith)
+  -- For `t > 1`, `B` lies on the geodesic from `A` to `X`.
+  have ht₀ : t ≠ 0 := by linarith
+  have hB' : B = TauCeti.wgm t⁻¹ A X := by
+    refine eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul hA hX hB ?_ ?_
+    · rw [hAX, inv_mul_cancel_left₀ ht₀]
+    · rw [riemDist_comm hB hX, hXB, hAX]
+      field_simp
+  conv_rhs => rw [hB', TauCeti.wgm_wgm _ _ hA.isStrictlyPositive hX.isStrictlyPositive,
+    inv_mul_cancel₀ ht₀, TauCeti.wgm_one hA.isStrictlyPositive hX.isHermitian.isSelfAdjoint]
+
+/-- For every real `t`, a positive definite `X` with the prescribed distances
+`δ(A, X) = |t| δ(A, B)` and `δ(X, B) = |1 - t| δ(A, B)` is `A #ₜ B`. For distinct
+endpoints this identifies a point on the geodesic line. For `t ∈ [0, 1]` this is
+`Matrix.eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul`. -/
+theorem eq_wgm_of_riemDist_eq_abs_mul_of_riemDist_eq_abs_mul {A B X : Matrix n n 𝕜}
+    (hA : A.PosDef) (hB : B.PosDef) (hX : X.PosDef) {t : ℝ}
+    (hAX : riemDist A X = |t| * riemDist A B) (hXB : riemDist X B = |1 - t| * riemDist A B) :
+    X = TauCeti.wgm t A B := by
+  obtain ht | ht := lt_or_ge t 0
+  · rw [abs_of_neg ht] at hAX
+    rw [abs_of_pos (by linarith)] at hXB
+    rw [TauCeti.wgm_symm t hA.isStrictlyPositive hB.isStrictlyPositive]
+    refine eq_wgm_of_riemDist_eq_sub_one_mul hB hA hX ?_ ?_
+    · rw [riemDist_comm hB hX, riemDist_comm hB hA, hXB]
+    · rw [riemDist_comm hX hA, riemDist_comm hB hA, hAX]
+      ring
+  obtain ht₁ | ht₁ := le_or_gt t 1
+  · rw [abs_of_nonneg ht] at hAX
+    rw [abs_of_nonneg (sub_nonneg.2 ht₁)] at hXB
+    exact eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul hA hB hX hAX hXB
+  · rw [abs_of_nonneg ht] at hAX
+    rw [abs_of_neg (by linarith), neg_sub] at hXB
+    exact eq_wgm_of_riemDist_eq_sub_one_mul hA hB hX hAX hXB
+
 /-! ### Length minimization and the metric axioms -/
 
 /-- **Congruence invariance of path length**: `pathLength (Xᴴ γ X) = pathLength γ` for an
