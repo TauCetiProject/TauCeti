@@ -301,6 +301,7 @@ theorem isIso_pullback_map_unitToPushforwardObjUnit {p : Z ⟶ X} {k : Z ⟶ Y} 
       rw [← homEquiv_pullbackObjUnitIso_hom]
       exact Equiv.symm_apply_apply _ _
     exact IsIso.of_isIso_fac_right h
+  -- a composite of functors acts on morphisms by applying one after the other, by definition
   exact (NatIso.isIso_map_iff (pullbackComp p i) _).1
     (inferInstanceAs (IsIso ((pullback p).map ((pullback i).map _))))
 

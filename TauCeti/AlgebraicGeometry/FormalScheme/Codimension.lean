@@ -59,9 +59,12 @@ Without the Cohen–Macaulay hypothesis the inequality can be strict. In
 * `TauCeti.FormalScheme.localCodim_comp`: the local codimension of a composite of morphisms that do
   not raise the dimensions of the local rings is the sum of the local codimensions;
   `TauCeti.FormalScheme.localCodim_comp_of_isClosedImmersion` is the case of closed immersions.
-* `TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq`: if the codimension of `W` in `X` is
-  the sum of `n` and that of a closed formal subscheme `Z` containing `W`, then the codimension of
-  `W` in `Z` is `n`.
+* `TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq`: for `W ⟶ Z ⟶ X`, if the local
+  codimension of `W` in `X` is the sum of `n` and that of `Z`, the local ring of `X` has a maximal
+  ideal of finite height, for instance because it is noetherian, and `Z ⟶ X` does not raise the
+  dimension of the local rings, then the local codimension of `W` in `Z` is `n`;
+  `TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq_of_isClosedImmersion` is the case of a
+  closed immersion `Z ⟶ X`.
 * `TauCeti.FormalScheme.codim_eq_top_iff`: over a locally noetherian formal scheme, the
   codimension is `⊤` exactly for an empty source.
 * `TauCeti.FormalScheme.codim_le_codim_comp`: precomposing with a morphism that is surjective on
@@ -186,17 +189,17 @@ theorem localCodim_comp_of_isClosedImmersion (g : Z ⟶ Y) (f : Y ⟶ X)
     (LocallyRingedSpace.IsClosedImmersion.ringKrullDim_stalk_le f.hom _)
 
 /-- **Cancellation of local codimensions.** Let `q : W ⟶ Z` be any morphism and `j : Z ⟶ X` a
-closed immersion. If the local codimension of `q ≫ j` at `w` is the sum of `n` and that of `j` at
-`q(w)`, then the local codimension of `q` at `w` is `n`. For closed formal subschemes `Y` and `Z` of
-`X` with intersection `W`, take for `n` the codimension of `Y` in `X`: if the codimension of `W` in
-`X` is the sum of those of `Y` and `Z`, then that of `W` in `Z` is that of `Y` in `X`. -/
+morphism that does not raise the dimension of the local rings at `q(w)`. Suppose that the maximal
+ideal of the local ring of `X` at `j(q(w))` has finite height, for instance because this local ring
+is noetherian. If the local codimension of `q ≫ j` at `w` is the sum of `n` and that of `j` at
+`q(w)`, then the local codimension of `q` at `w` is `n`. -/
 theorem localCodim_eq_of_add_localCodim_eq {W : FormalScheme.{u}} {q : W ⟶ Z} {j : Z ⟶ X} {w : W}
-    {n : ℕ∞} [LocallyRingedSpace.IsClosedImmersion j.hom]
-    [(maximalIdeal (X.presheaf.stalk (j.hom.base (q.hom.base w)))).FiniteHeight]
+    {n : ℕ∞} [(maximalIdeal (X.presheaf.stalk (j.hom.base (q.hom.base w)))).FiniteHeight]
+    (hj : ringKrullDim (Z.presheaf.stalk (q.hom.base w)) ≤
+      ringKrullDim (X.presheaf.stalk (j.hom.base (q.hom.base w))))
     (hd : n + localCodim j (q.hom.base w) = localCodim (q ≫ j) w) : localCodim q w = n := by
-  have hle := LocallyRingedSpace.IsClosedImmersion.ringKrullDim_stalk_le j.hom (q.hom.base w)
   rw [← maximalIdeal_height_eq_ringKrullDim, ← maximalIdeal_height_eq_ringKrullDim,
-    WithBot.coe_le_coe] at hle
+    WithBot.coe_le_coe] at hj
   have htop : (maximalIdeal (X.presheaf.stalk (j.hom.base (q.hom.base w)))).height ≠ ⊤ :=
     Ideal.height_ne_top_of_isPrime
   rw [localCodim_def (q ≫ j), localCodim_def j, InducedCategory.comp_hom,
@@ -206,6 +209,20 @@ theorem localCodim_eq_of_add_localCodim_eq {W : FormalScheme.{u}} {q : W ⟶ Z} 
   generalize (maximalIdeal (Z.presheaf.stalk (q.hom.base w))).height = b at *
   generalize (maximalIdeal (W.presheaf.stalk w)).height = c at *
   enat_to_nat <;> grind
+
+/-- **Cancellation of local codimensions along a closed immersion.** Let `q : W ⟶ Z` be any morphism
+and `j : Z ⟶ X` a closed immersion. Suppose that the maximal ideal of the local ring of `X` at
+`j(q(w))` has finite height, for instance because this local ring is noetherian. If the local
+codimension of `q ≫ j` at `w` is the sum of `n` and that of `j` at `q(w)`, then the local
+codimension of `q` at `w` is `n`. For closed formal subschemes `Y` and `Z` of `X` with intersection
+`W`, take for `n` the codimension of `Y` in `X`: if the codimension of `W` in `X` is the sum of
+those of `Y` and `Z`, then that of `W` in `Z` is that of `Y` in `X`. -/
+theorem localCodim_eq_of_add_localCodim_eq_of_isClosedImmersion {W : FormalScheme.{u}} {q : W ⟶ Z}
+    {j : Z ⟶ X} {w : W} {n : ℕ∞} [LocallyRingedSpace.IsClosedImmersion j.hom]
+    [(maximalIdeal (X.presheaf.stalk (j.hom.base (q.hom.base w)))).FiniteHeight]
+    (hd : n + localCodim j (q.hom.base w) = localCodim (q ≫ j) w) : localCodim q w = n :=
+  localCodim_eq_of_add_localCodim_eq
+    (LocallyRingedSpace.IsClosedImmersion.ringKrullDim_stalk_le j.hom _) hd
 
 /-- In a commuting square with vertical open immersions `j : Z' ⟶ Z` and `i : X' ⟶ X`,
 the local codimension of the top arrow at `z` equals that of the bottom arrow at `j(z)`. -/

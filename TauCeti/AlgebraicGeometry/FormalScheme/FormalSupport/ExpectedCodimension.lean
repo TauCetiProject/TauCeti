@@ -60,7 +60,7 @@ automatic.
 
 That `W ⟶ Z` is a regular immersion of the local codimension of `Y ⟶ X` is
 `TauCeti.FormalScheme.IsRegularImmersionAt.of_localCodim_add_localCodim_le` and
-`TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq`. The identification
+`TauCeti.FormalScheme.localCodim_eq_of_add_localCodim_eq_of_isClosedImmersion`. The identification
 `i_* 𝒪_Y ⊗ j_* 𝒪_Z ≅ k_* 𝒪_W` is `TauCeti.FormalScheme.Modules.tensorPushforwardUnitIso`.
 
 ## References
@@ -134,7 +134,9 @@ theorem isZero_derivedTor_succ_pushforward_unit (n : ℕ) :
     refine (e.toAddEquiv.isWeaklyRegular_congr (List.forall₂_map_right_iff.2
       (List.forall₂_same.2 fun r _ t ↦ ?_))).2 hreg.toIsWeaklyRegular
     obtain ⟨t, rfl⟩ := Ideal.Quotient.mk_surjective t
-    exact map_mul (j.hom.stalkMap (q.hom.base w)).hom r t
+    rw [smul_eq_mul, Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
+    simp only [e, RingEquiv.toAddEquiv_eq_coe, RingEquiv.coe_toAddEquiv, map_mul,
+      RingHom.quotientKerEquivOfSurjective_apply_mk]
   · -- away from `W`, one of the two stalks vanishes, as the local ring is local
     have htop : (ker i).stalkIdeal (R := X.sheaf) x ⊔ (ker j).stalkIdeal (R := X.sheaf) x = ⊤ := by
       rw [← SheafOfModules.Submodule.stalkIdeal_sup, eq_top_iff,
@@ -153,7 +155,8 @@ theorem isZero_derivedTor_succ_pushforward_unit (n : ℕ) :
     · have := Ideal.Quotient.subsingleton_iff.2 h
       exact Functor.map_isZero _ (ModuleCat.isZero_of_subsingleton _)
 
-/-- **Tor vanishing in the expected codimension**, for the Tor bifunctor of coherent modules. -/
+/-- **Tor vanishing in the expected codimension**, for the Tor bifunctor of coherent modules, if the
+structure sheaf of `X` is coherent. -/
 theorem Coh.isZero_tor_succ_pushforward_unit [X.sheaf.IsCoherentRing] (n : ℕ) :
     IsZero (((Coh.tor X (n + 1)).obj ((Coh.pushforward i).obj (𝟙_ Y.Coh))).obj
       ((Coh.pushforward j).obj (𝟙_ Z.Coh))) :=
@@ -169,8 +172,8 @@ section Class
 variable [IsClosedImmersion i] [IsClosedImmersion j] [HasDerivedCategory.{w} X.Modules]
   (hp : p ≫ i = k) (hq : q ≫ j = k)
 
-/-- On every formal scheme `W` over `Y` and `Z`, the inverse image of `Tor₀(i_* 𝒪_Y, j_* 𝒪_Z)` is
-the structure sheaf of `W`. -/
+/-- If the structure sheaf of `X` is coherent, then on every formal scheme `W` over `Y` and `Z` the
+inverse image of `Tor₀(i_* 𝒪_Y, j_* 𝒪_Z)` is the structure sheaf of `W`. -/
 noncomputable def Coh.pullbackTorZeroPushforwardUnitIso [X.sheaf.IsCoherentRing] :
     (Coh.pullback k).obj (((Coh.tor X 0).obj ((Coh.pushforward i).obj (𝟙_ Y.Coh))).obj
       ((Coh.pushforward j).obj (𝟙_ Z.Coh))) ≅ 𝟙_ W.Coh :=
@@ -192,11 +195,12 @@ theorem Coh.pullbackTorZeroPushforwardUnitIso_hom_hom [X.sheaf.IsCoherentRing] :
   congrArg (fun f ↦ (Modules.pullback k).map f ≫ _) (Coh.torZeroIso_hom_app_app_hom _ _)
 
 include hp hq in
-/-- **The Tor class without higher Tor.** Let `W` be a locally noetherian formal scheme over `Y` and
-`Z`, for instance an open formal subscheme of `Y ∩ Z`. If `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all
-`n > 0`, then the finite Tor class `∑ n ∈ s, (-1)ⁿ [Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)]`, restricted to `W`, is
-`[𝒪_W]` in `K′₀(W)`, for every finite set `s` of degrees containing `0`. No finiteness of the
-dimension of `X` is needed. -/
+/-- **The Tor class without higher Tor.** Let the structure sheaf of `X` be coherent, and let `W` be
+a locally noetherian formal scheme over `Y` and `Z`, for instance an open formal subscheme of
+`Y ∩ Z` if `X` is locally noetherian. If `Tor_n(i_* 𝒪_Y, j_* 𝒪_Z) = 0` for all `n > 0`, then the
+finite Tor class `∑ n ∈ s, (-1)ⁿ [Tor_n(i_* 𝒪_Y, j_* 𝒪_Z)]`, restricted to `W`, is `[𝒪_W]` in
+`K′₀(W)`, for every finite set `s` of degrees containing `0`. No finiteness of the dimension of `X`
+is needed. -/
 theorem sum_cohK0_of_pullback_tor_eq_of_tensorUnit [X.sheaf.IsCoherentRing] [W.IsLocallyNoetherian]
     [EssentiallySmall.{w₁} W.Coh]
     (hTor : ∀ n, IsZero (((derivedTor X.Modules (n + 1)).obj
