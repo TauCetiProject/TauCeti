@@ -17,7 +17,7 @@ from `ρ` onto it, the analogue of `Submodule.mkQ`; it is surjective and, with t
 `Subrepresentation.subtype`, forms the short exact sequence `0 → W' → W → W ⧸ W' → 0`. An
 intertwining map vanishing on `W'` descends to the quotient (`Subrepresentation.liftQ`). For
 subrepresentations `S ≤ T` of `ρ`, the subquotient `T ⧸ S` is `(S.comap T.subtype).quotient`; it
-is irreducible when nothing lies strictly between `S` and `T`.
+is irreducible when `T` covers `S`, that is, when `S < T` and nothing lies strictly between them.
 
 ## The quotient by a subrepresentation with a complement
 
@@ -51,7 +51,7 @@ complement.
 * `Subrepresentation.mkQ_comap_subtype_eq_zero_iff`: a vector of `T` has zero class in the
   subquotient `T ⧸ (S ⊓ T)` exactly when it lies in `S`.
 * `Subrepresentation.isSimpleOrder_quotient_comap_subtype_of_covBy`: if `T` covers `S`, then the
-  subquotient `T ⧸ S` has no proper nonzero subrepresentation.
+  subquotient `T ⧸ S` is nonzero and has no proper nonzero subrepresentation.
 * `Subrepresentation.quotient_hom_ext`: maps out of a quotient are determined by their composites
   with the quotient map.
 * `Subrepresentation.ker_le_ker_quotient`: elements acting trivially also act trivially on each

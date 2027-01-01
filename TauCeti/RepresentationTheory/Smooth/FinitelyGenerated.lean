@@ -215,12 +215,13 @@ theorem exists_isOpen_forall_apply_eq_of_forall_mem [SeparatelyContinuousMul G] 
   exact LinearMap.congr_fun (hS s hs) _
 
 variable (ρ) in
-/-- **Finitely generated smooth representations of a compact group are finite.** Each vector has
-finitely many translates, so the translates of finitely many generators over `A[G]` are finitely
-many generators over `A`. -/
+/-- **Finitely generated smooth representations of a compact group are finite modules.** A smooth
+representation of a compact group that is finitely generated over `A[G]` is finitely generated as an
+`A`-module. -/
 theorem finite_of_finite_asModule_of_compactSpace [ContinuousConstSMul G G] [CompactSpace G]
     [IsSmooth ρ] [Module.Finite A[G] ρ.asModule] : Module.Finite A V := by
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[G]) (M := ρ.asModule)
+  -- Each generator has finitely many translates, and all these translates span `V` over `A`.
   exact ⟨Submodule.fg_def.2 ⟨_, s.finite_toSet.biUnion fun v _ ↦
     (ρ.isLocallyConstant_orbit _).range_finite, ρ.span_biUnion_range_apply_eq_top hs⟩⟩
 

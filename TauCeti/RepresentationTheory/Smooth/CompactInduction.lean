@@ -583,7 +583,8 @@ theorem IntertwiningMap.range_comp_compactInductionMap_mono {S T : Subrepresenta
       (f.comp (compactInductionMap T.subtype)).range := by
   rintro _ ⟨v, rfl⟩
   refine ⟨compactInductionMap (S.subtype.codRestrict T fun x ↦ by
-    simpa only [Subrepresentation.coe_subtype] using! h x.property) v, ?_⟩
+    simpa only [Subrepresentation.coe_subtype] using
+      Subrepresentation.toSubmodule_le_toSubmodule.2 h x.property) v, ?_⟩
   simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply]
   congr 1
   exact Subtype.ext (Subtype.ext (funext fun x ↦ by simp))
