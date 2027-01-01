@@ -90,7 +90,7 @@ theorem map_smul_withDensity_inv_normalizedAbsoluteValue_algebraNorm (lam : Meas
       (u.isUnit.map (Algebra.norm K)).ne_zero)
   have hdet : LinearMap.det (DistribSMul.toLinearMap K B u) = Algebra.norm K u.val := by
     rw [Algebra.norm_apply]
-    exact congrArg LinearMap.det (LinearMap.ext fun _ ↦ Units.smul_def _ _)
+    exact congrArg LinearMap.det (LinearMap.ext fun _ ↦ by simp [Units.smul_def])
   refine map_smul_withDensity lam u fun b ↦ ?_
   have hmul : ((normalizedAbsoluteValue K (Algebra.norm K (u • b)) : ℝ≥0) : ℝ≥0∞) =
       (normalizedAbsoluteValue K (Algebra.norm K u.val) : ℝ≥0) *

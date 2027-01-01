@@ -207,8 +207,8 @@ theorem det_add_mulLeft_sub_mulRight_mul_algebraNorm [IsMulCommutative E] {P : A
     rw [Algebra.norm_apply, Algebra.norm_apply, TauCeti.Algebra.lmul_eq_mulLeft,
       TauCeti.Algebra.lmul_eq_mulLeft, LinearMap.det_eq_det_mul_det E.toSubmodule _ hmul, hres]
   rw [add_comm, LinearMap.det_add_eq_det_mapQ (p := E.toSubmodule)
-      (fun a ha ↦ sub_eq_zero.2 (setLike_mul_comm (s := E) ht ha)) (fun a ↦ (P a).property)
-      (fun a ha ↦ congrArg Subtype.val (hP ⟨a, ha⟩)) hle, hmapQ,
+      (fun a ha ↦ by simpa [sub_eq_zero] using setLike_mul_comm (s := E) ht ha)
+      (fun a ↦ (P a).property) (fun a ha ↦ congrArg Subtype.val (hP ⟨a, ha⟩)) hle, hmapQ,
     LinearMap.det_comp, ← weylDiscriminant_def, hnorm]
   ring
 
@@ -227,8 +227,14 @@ theorem weylDiscriminant_conj_of_mem_conjStabilizer (hn : n ∈ E.toSubmodule.co
   have he' (a : A) : e.symm a = (n⁻¹ : Aˣ) * a * n := by
     rw [LinearEquiv.symm_apply_eq, he]
     simp [mul_assoc]
-  have hmap : E.toSubmodule.map (e : A →ₗ[K] A) = E.toSubmodule :=
-    MulAction.mem_stabilizer_iff.1 (Submodule.mem_conjStabilizer_iff_toConjAct.1 hn)
+  have hcoe : (e : A →ₗ[K] A) = DistribSMul.toLinearMap K A (ConjAct.toConjAct n) :=
+    LinearMap.ext fun a ↦ by
+      rw [LinearEquiv.coe_toLinearMap, DistribMulAction.toLinearEquiv_apply,
+        DistribSMul.toLinearMap_apply]
+  have hmap : E.toSubmodule.map (e : A →ₗ[K] A) = E.toSubmodule := by
+    rw [hcoe]
+    exact Submodule.mem_stabilizer_submodule_iff_map_eq.1
+      (Submodule.mem_conjStabilizer_iff_toConjAct.1 hn)
   rw [weylDiscriminant_def, weylDiscriminant_def]
   refine Eq.trans (congrArg _ (Submodule.linearMap_qext _ (LinearMap.ext fun a ↦ ?_)))
     (LinearMap.det_conj _ (Submodule.Quotient.equiv E.toSubmodule E.toSubmodule e hmap))

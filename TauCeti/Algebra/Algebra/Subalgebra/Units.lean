@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Group.Submonoid.Units
-public import Mathlib.RingTheory.Artinian.Algebra
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
 import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.RingTheory.Adjoin.Unit
@@ -16,9 +15,9 @@ import TauCeti.RingTheory.Adjoin.Unit
 # The group of units of a subalgebra
 
 The units of an algebra `A` that lie in a subalgebra `E` together with their inverse form the
-subgroup `E.toSubmonoid.units` of `Aˣ`. If `A` is integral over an Artinian ring, for instance a
-finite-dimensional algebra over a field, the condition on the inverse is automatic. If `E` is
-commutative, so is its group of units.
+subgroup `E.toSubmonoid.units` of `Aˣ`. If `A` is integral over the base ring, for instance a
+finite algebra, the condition on the inverse is automatic. If `E` is commutative, so is its group of
+units.
 
 ## Main definitions
 
@@ -26,8 +25,8 @@ commutative, so is its group of units.
 
 ## Main results
 
-* `Subalgebra.mem_units_iff_val_mem`: in an integral algebra over an Artinian ring, a unit belongs
-  to the group of units of `E` exactly when it lies in `E`.
+* `Subalgebra.mem_units_iff_val_mem`: in an integral algebra, a unit belongs to the group of units
+  of `E` exactly when it lies in `E`.
 * `Subalgebra.unitsHom_injective`, `Subalgebra.isUnit_iff_exists_unitsHom_eq`: the homomorphism
   `Subalgebra.unitsHom` is injective, and its image consists of the units of `E`.
 * `Subalgebra.isMulCommutative_units`: the units of a commutative subalgebra commute.
@@ -37,16 +36,16 @@ public section
 
 namespace Subalgebra
 
-/-- A unit of an integral algebra over an Artinian ring, for instance of a finite-dimensional
-algebra over a field, belongs to the group of units of a subalgebra `E` exactly when it lies in `E`.
-Its inverse then lies in `E` as well. -/
+/-- A unit of an integral algebra, for instance of a finite algebra over a commutative ring, belongs
+to the group of units of a subalgebra `E` exactly when it lies in `E`. Its inverse then lies in `E`
+as well. -/
 @[simp]
-theorem mem_units_iff_val_mem {R A : Type*} [CommRing R] [IsArtinianRing R] [Ring A] [Algebra R A]
+theorem mem_units_iff_val_mem {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     [Algebra.IsIntegral R A] (E : Subalgebra R A) {x : Aˣ} :
     x ∈ E.toSubmonoid.units ↔ (x : A) ∈ E :=
   ⟨E.val_mem_of_mem_units, fun h ↦ E.mem_units_of_val_mem_inv_val_mem h
     (Algebra.adjoin_le (Set.singleton_subset_iff.2 h)
-      (x.inv_mem_adjoin (Algebra.IsIntegral.isIntegral (R := R) (x : A))))⟩
+      (x.inv_mem_adjoin_of_isIntegral_inv (Algebra.IsIntegral.isIntegral (R := R) _)))⟩
 
 /-- The inclusion in a subalgebra `E` of the group of the units of the algebra that lie in `E`
 together with their inverse. -/
