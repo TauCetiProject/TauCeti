@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.Order.KrullDimension
+import TauCeti.Data.Nat.Factorization.Basic
 
 /-!
 # The prime-chain index of cyclotomic descent
@@ -252,5 +253,66 @@ theorem krullDim_le_one (m : ℕ) : Order.krullDim (vertices m) ≤ 1 := by
   rcases height_one S.property T.property U.property hST.le hTU with h | h
   · exact absurd (Subtype.ext h) hST.ne
   · exact (Subtype.ext h).ge
+
+/-- A nontrivial subset of a vertex lies on a prime chain, with the prime dividing the level
+and the starting order prime to it. -/
+theorem exists_primeChain_of_subset_vertex {S T : Finset ℕ} (hS : S.Nontrivial)
+    (hT : T ∈ vertices m) (h : S ⊆ T) :
+    ∃ p ∈ m.primeFactors, ∃ d ∈ m.divisors, ¬p ∣ d ∧ T = primeChain m d p := by
+  refine (mem_vertices.1 hT).resolve_left ?_
+  rintro ⟨d, -, rfl⟩
+  exact hS.not_subset_singleton h
+
+/-- Two vertices sharing at least two orders agree, even when the shared orders are
+not consecutive along either chain. -/
+theorem eq_of_nontrivial_subset {S T U : Finset ℕ} (hS : S.Nontrivial)
+    (hT : T ∈ vertices m) (hU : U ∈ vertices m) (ht : S ⊆ T) (hu : S ⊆ U) : T = U := by
+  obtain ⟨p, hp, d, -, hpd, rfl⟩ := exists_primeChain_of_subset_vertex hS hT ht
+  obtain ⟨q, hq, e, he, hqe, rfl⟩ := exists_primeChain_of_subset_vertex hS hU hu
+  have hp' := Nat.prime_of_mem_primeFactors hp
+  have hq' := Nat.prime_of_mem_primeFactors hq
+  obtain ⟨x, hx, y, hy, hxy⟩ := hS
+  obtain ⟨i, -, rfl⟩ := mem_primeChain.1 (ht hx)
+  obtain ⟨j, -, rfl⟩ := mem_primeChain.1 (ht hy)
+  obtain ⟨k, -, hk⟩ := mem_primeChain.1 (hu hx)
+  obtain ⟨l, -, hl⟩ := mem_primeChain.1 (hu hy)
+  -- Only the exponent of the chain prime can vary between the two shared orders.
+  have hpq : q = p := by
+    by_contra hne
+    have he0 := (Nat.pos_of_mem_divisors he).ne'
+    have hval : (d * p ^ i).factorization p = (d * p ^ j).factorization p := by
+      rw [← hk, ← hl, mul_comm e, mul_comm e]
+      simp only [hq'.factorization_pow_mul_apply _ he0, hne, ↓reduceIte]
+    rw [mul_comm d, mul_comm d, hp'.factorization_pow_mul_of_not_dvd i hpd,
+      hp'.factorization_pow_mul_of_not_dvd j hpd] at hval
+    exact hxy (by rw [hval])
+  subst q
+  have hed : e = d := by
+    rw [← Nat.ordCompl_pow_mul_of_not_dvd k hp' hqe, mul_comm (p ^ k), hk, mul_comm d,
+      Nat.ordCompl_pow_mul_of_not_dvd i hp' hpd]
+  rw [hed]
+
+/-- A nonempty family of divisors lying in a single infinite prime chain is contained in a
+vertex. The chain may start at an order divisible by the prime. -/
+theorem exists_vertex_of_subset_range_mul_pow {S : Finset ℕ} (hS : S.Nonempty)
+    (hdiv : S ⊆ m.divisors) (hp : p.Prime)
+    (h : (S : Set ℕ) ⊆ Set.range fun i ↦ d * p ^ i) :
+    ∃ T ∈ vertices m, S ⊆ T := by
+  obtain ⟨x, hx⟩ := hS
+  obtain ⟨i, rfl⟩ := h hx
+  obtain ⟨hdm, hm⟩ := Nat.mem_divisors.1 (hdiv hx)
+  have hd := (dvd_mul_right d _).trans hdm
+  have hd0 := ne_zero_of_dvd_ne_zero hm hd
+  refine ⟨primeChain m (ordCompl[p] d) p, primeChain_mem_vertices hm
+    ((Nat.ordCompl_dvd d p).trans hd) (Nat.not_dvd_ordCompl hp hd0), ?_⟩
+  intro y hy
+  have hym := Nat.dvd_of_mem_divisors (hdiv hy)
+  have hle := (Nat.factorization_le_iff_dvd (ne_zero_of_dvd_ne_zero hm hym) hm).2 hym p
+  refine mem_primeChain.2 ⟨_, hle, ?_⟩
+  have heq : ordCompl[p] y = ordCompl[p] d := by
+    obtain ⟨j, rfl⟩ := h hy
+    dsimp only
+    rw [mul_comm, Nat.ordCompl_self_pow_mul _ _ hp]
+  rw [← heq, mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
 
 end TauCeti.CyclotomicIndex

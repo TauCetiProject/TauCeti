@@ -24,7 +24,8 @@ condition can be replaced by conditions on the open normal subgroups of index `p
 one-relator pro-`p` group `G` with `d(G) > 1` is Demushkin if and only if `cd_p G = 2` and
 `dim H²(N, 𝔽_p) = 1` for every open normal subgroup `N`, if and only if `cd_p G = 2` and
 `d(N) - 2 = [G : N] (d(G) - 2)` for every open normal subgroup `N`; in both criteria `N` may
-range over the open normal subgroups of index `p` only.
+range over the open normal subgroups of index `p` only. NSW state their criteria for all open
+subgroups, where the results here need only the open normal ones.
 
 The two implications towards `IsDemushkin`, in the namespace `TauCeti.CohomologicalDimensionLE`,
 are:
@@ -59,10 +60,11 @@ which excludes `ℤ/2`, the finite Demushkin group, whose `cd_2` is infinite.
 ## Main results
 
 * `TauCeti.CohomologicalDimensionLE.natCard_H2_sq_le_natCard_H2_ker`: a surjective character that
-  cups trivially with `H¹(G, 𝔽_p)` has `|H²(G, 𝔽_p)|² ≤ |H²(ker χ, 𝔽_p)|`, when `cd_p G ≤ 2`.
+  cups trivially with `H¹(G, 𝔽_p)` has `|H²(G, 𝔽_p)|² ≤ |H²(ker χ, 𝔽_p)|`, when `cd_p G ≤ 2` and
+  `H²(ker χ, 𝔽_p)` is finite.
 * `exists_cupFp_ne_zero_of_finrank_cohomFp_two_openSubgroup_index_eq`, in the same namespace: under
-  `dim H²(G, 𝔽_p) = 1` and `dim H²(U, 𝔽_p) = 1` for the subgroups of index `p`, no nonzero class
-  of `H¹(G, 𝔽_p)` cups trivially with all of `H¹(G, 𝔽_p)`.
+  `cd_p G ≤ 2`, `dim H²(G, 𝔽_p) = 1` and `dim H²(U, 𝔽_p) = 1` for the open normal subgroups of index
+  `p`, no nonzero class of `H¹(G, 𝔽_p)` cups trivially with all of `H¹(G, 𝔽_p)`.
 * `TauCeti.CohomologicalDimensionLE.isDemushkin_of_finrank_cohomFp_two_openSubgroup_index_eq`:
   the recognition criterion through `dim H²` of the open normal subgroups of index `p`.
 * `isDemushkin_of_topologicalGeneratorRankNat_openSubgroup_index_eq`, in the same namespace: the
@@ -274,7 +276,7 @@ theorem exists_cupFp_ne_zero_of_finrank_cohomFp_two_openSubgroup_index_eq
   nlinarith
 
 /-- **Recognition of Demushkin groups by `H²` of the subgroups of index `p`** (NSW (3.9.15), the
-implication from (ii) to (i), in the sharpened form over the subgroups of index `p`). Let `G` be a
+implication from (v) to (i); in a pro-`p` group a subgroup of index `p` is normal). Let `G` be a
 topologically finitely generated pro-`p` group with `cd_p G ≤ 2` and `dim H²(G, 𝔽_p) = 1`. If
 `dim H²(U, 𝔽_p) = 1` for every open normal subgroup `U` of index `p`, then `G` is a Demushkin
 group. -/
@@ -294,11 +296,11 @@ theorem isDemushkin_of_finrank_cohomFp_two_openSubgroup_index_eq (hG : IsProP p 
         obtain ⟨a, ha⟩ := hsep b hb
         exact ⟨a, fun h ↦ ha ((cupFp_eq_zero_comm p G a b).1 h)⟩ }
 
-/-- **Recognition of Demushkin groups by the ranks of the subgroups of index `p`** (NSW (3.9.15),
-the implication from (iii) to (i), in the sharpened form over the subgroups of index `p`). Let `G`
-be a topologically finitely generated pro-`p` group with `cd_p G ≤ 2` and `dim H²(G, 𝔽_p) = 1`. If
-`d(U) - 2 = [G : U] (d(G) - 2)` for every open normal subgroup `U` of index `p`, where `d` is the
-topological generator rank, then `G` is a Demushkin group. -/
+/-- **Recognition of Demushkin groups by the ranks of the subgroups of index `p`**. Let `G` be a
+topologically finitely generated pro-`p` group with `cd_p G ≤ 2` and `dim H²(G, 𝔽_p) = 1`. If
+`d(U) - 2 = p (d(G) - 2)` for every open normal subgroup `U` of index `p`, where `d` is the
+topological generator rank, then `G` is a Demushkin group. This is the implication from (vi) to (i)
+of NSW (3.9.15) under the additional hypothesis `cd_p G ≤ 2`, which NSW do not assume in (vi). -/
 theorem isDemushkin_of_topologicalGeneratorRankNat_openSubgroup_index_eq (hG : IsProP p G)
     (hfg : IsTopologicallyFinitelyGenerated G) (h2 : Module.finrank (ZMod p) (cohomFp p G 2) = 1)
     (hU : ∀ U : OpenSubgroup G, (U : Subgroup G).Normal → (U : Subgroup G).index = p →
@@ -338,10 +340,11 @@ include hG hfg hn
 
 omit h2 in
 /-- **Recognition of Demushkin groups by `H²` of the open normal subgroups, as an equivalence**
-(NSW (3.9.15), (i) ⇔ (ii)). A topologically finitely generated pro-`p` group `G` with `d(G) > 1`
-is a Demushkin group if and only if `cd_p G = 2` and `dim H²(U, 𝔽_p) = 1` for every open normal
-subgroup `U`. The one-relator hypothesis `dim H²(G, 𝔽_p) = 1` of NSW's statement is the case
-`U = ⊤` of the right-hand side, so it is not assumed here. -/
+(NSW (3.9.15), (i) ⇔ (iii), over the open normal subgroups only). A topologically finitely generated
+pro-`p` group `G` with `d(G) > 1` is a Demushkin group if and only if `cd_p G = 2` and
+`dim H²(U, 𝔽_p) = 1` for every open normal subgroup `U`. The one-relator hypothesis
+`dim H²(G, 𝔽_p) = 1` of NSW's statement is the case `U = ⊤` of the right-hand side, so it is not
+assumed here. -/
 theorem isDemushkin_iff_finrank_cohomFp_two_openSubgroup :
     IsDemushkin p G ↔ cohomologicalDimensionAt.{u} p G = 2 ∧
       ∀ U : OpenSubgroup G, (U : Subgroup G).Normal →
@@ -361,9 +364,9 @@ theorem isDemushkin_iff_finrank_cohomFp_two_openSubgroup :
 include h2
 
 /-- **Recognition of Demushkin groups by `H²` of the subgroups of index `p`, as an equivalence**
-(NSW (3.9.15), (i) ⇔ (ii), in the sharpened form over the subgroups of index `p`). A topologically
-finitely generated one-relator pro-`p` group `G` with `d(G) > 1` is a Demushkin group if and only
-if `cd_p G = 2` and `dim H²(U, 𝔽_p) = 1` for every open normal subgroup `U` of index `p`. -/
+(NSW (3.9.15), (i) ⇔ (v)). A topologically finitely generated one-relator pro-`p` group `G` with
+`d(G) > 1` is a Demushkin group if and only if `cd_p G = 2` and `dim H²(U, 𝔽_p) = 1` for every open
+normal subgroup `U` of index `p`. -/
 theorem isDemushkin_iff_finrank_cohomFp_two_openSubgroup_index_eq :
     IsDemushkin p G ↔ cohomologicalDimensionAt.{u} p G = 2 ∧
       ∀ U : OpenSubgroup G, (U : Subgroup G).Normal → (U : Subgroup G).index = p →
@@ -375,9 +378,9 @@ theorem isDemushkin_iff_finrank_cohomFp_two_openSubgroup_index_eq :
   exact ⟨hcd, fun U hUn _ ↦ hU U hUn⟩
 
 /-- **Recognition of Demushkin groups by the ranks of the open normal subgroups, as an
-equivalence** (NSW (3.9.15), (i) ⇔ (iii)). A topologically finitely generated one-relator pro-`p`
-group `G` with `d(G) > 1` is a Demushkin group if and only if `cd_p G = 2` and
-`d(U) - 2 = [G : U] (d(G) - 2)` for every open normal subgroup `U`. -/
+equivalence** (NSW (3.9.15), (i) ⇔ (iv), over the open normal subgroups only). A topologically
+finitely generated one-relator pro-`p` group `G` with `d(G) > 1` is a Demushkin group if and only if
+`cd_p G = 2` and `d(U) - 2 = [G : U] (d(G) - 2)` for every open normal subgroup `U`. -/
 theorem isDemushkin_iff_topologicalGeneratorRankNat_openSubgroup :
     IsDemushkin p G ↔ cohomologicalDimensionAt.{u} p G = 2 ∧
       ∀ U : OpenSubgroup G, (U : Subgroup G).Normal →
@@ -397,10 +400,10 @@ theorem isDemushkin_iff_topologicalGeneratorRankNat_openSubgroup :
   exact h
 
 /-- **Recognition of Demushkin groups by the ranks of the subgroups of index `p`, as an
-equivalence** (NSW (3.9.15), (i) ⇔ (iii), in the sharpened form over the subgroups of index `p`).
-A topologically finitely generated one-relator pro-`p` group `G` with `d(G) > 1` is a Demushkin
-group if and only if `cd_p G = 2` and `d(U) - 2 = p (d(G) - 2)` for every open normal subgroup
-`U` of index `p`. -/
+equivalence**. A topologically finitely generated one-relator pro-`p` group `G` with `d(G) > 1` is a
+Demushkin group if and only if `cd_p G = 2` and `d(U) - 2 = p (d(G) - 2)` for every open normal
+subgroup `U` of index `p`. This is weaker than (i) ⇔ (vi) of NSW (3.9.15), where the rank condition
+alone, without `cd_p G = 2`, is equivalent to (i). -/
 theorem isDemushkin_iff_topologicalGeneratorRankNat_openSubgroup_index_eq :
     IsDemushkin p G ↔ cohomologicalDimensionAt.{u} p G = 2 ∧
       ∀ U : OpenSubgroup G, (U : Subgroup G).Normal → (U : Subgroup G).index = p →

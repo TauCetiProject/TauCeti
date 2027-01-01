@@ -100,6 +100,16 @@ public section
 
 open Set Topology
 
+/-- Closed sets that meet the same open sets are equal. -/
+theorem IsClosed.eq_of_inter_nonempty_iff {X : Type*} [TopologicalSpace X] {s t : Set X}
+    (hs : IsClosed s) (ht : IsClosed t)
+    (h : ∀ U, IsOpen U → ((s ∩ U).Nonempty ↔ (t ∩ U).Nonempty)) : s = t := by
+  ext x
+  rw [← hs.closure_eq, ← ht.closure_eq]
+  simp only [mem_closure_iff]
+  exact forall_congr' fun U ↦ forall_congr' fun hU ↦ forall_congr' fun _ ↦ by
+    simpa only [inter_comm U] using h U hU
+
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]

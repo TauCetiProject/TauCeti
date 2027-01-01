@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
+public import TauCeti.RingTheory.FormalGroup.InvariantDerivation
 
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -17,10 +17,10 @@ ordinary derivative. Iterating this identity expresses the exponential's factori
 coefficients as integral coefficients. This supplies the denominator estimate needed to
 evaluate formal exponentials over p-adic fields.
 
-The iterated-derivation argument follows `PowerSeries.constantCoeff_iterate_mahlerDerivation`,
-with the invariant derivation in place of the multiplicative group's Mahler derivation. Both
-use the weighted chain rule and coefficient-extraction lemmas in
-`TauCeti.RingTheory.PowerSeries.Derivative`.
+The substitution formulas specialize the pullback along a formal group homomorphism to the
+strict exponential from the additive formal group. The coefficient argument follows
+`PowerSeries.constantCoeff_iterate_mahlerDerivation`, using the invariant derivation in place
+of the multiplicative group's Mahler derivation and the same coefficient-extraction lemma.
 
 ## References
 
@@ -42,15 +42,15 @@ derivative. -/
 theorem derivative_subst_exp (g : PowerSeries R) :
     PowerSeries.derivative (PowerSeries.subst F.exp g) =
       PowerSeries.subst F.exp (F.invariantDerivation g) := by
-  rw [F.invariantDerivation_apply]
-  exact PowerSeries.derivative_subst_of_derivative_eq_subst
-    (PowerSeries.HasSubst.of_constantCoeff_zero' F.constantCoeff_exp) F.derivative_exp g
+  simpa only [expHom_toPowerSeries, coeff_one_exp, invariantDerivation_𝔾ₐ, one_smul] using
+    F.expHom.invariantDerivation_subst g
 
 /-- The iterated chain rule for substitution of the formal exponential. -/
 theorem iterate_derivative_subst_exp (g : PowerSeries R) (n : ℕ) :
     PowerSeries.derivative^[n] (PowerSeries.subst F.exp g) =
       PowerSeries.subst F.exp (F.invariantDerivation^[n] g) := by
-  exact PowerSeries.iterate_derivative_subst F.derivative_subst_exp g n
+  simpa only [expHom_toPowerSeries, coeff_one_exp, invariantDerivation_𝔾ₐ, one_pow, one_smul] using
+    F.expHom.iterate_invariantDerivation_subst g n
 
 /-- The constant coefficient of an iterated invariant derivative recovers a factorial-scaled
 coefficient after exponential substitution. -/

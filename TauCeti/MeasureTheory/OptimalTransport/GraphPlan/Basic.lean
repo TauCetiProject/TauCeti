@@ -11,7 +11,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 
 import Mathlib.MeasureTheory.Measure.Module
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.AEMeasurable
 
 /-!
 # Graph plans: the transport plan induced by a transport map
@@ -77,8 +77,10 @@ with measurable singletons.
 * `TauCeti.ae_eq_comp_of_map_prodMk_eq_graphPlan` — a pair `(U, t)` of random variables whose
   joint law is the graph plan of `S` satisfies `t = S ∘ U` almost everywhere, with
   `TauCeti.ae_eq_comp_of_map_swap_map_prodMk_eq_graphPlan` its form for the law of `(t, U)`;
-* `TauCeti.eq_dirac_of_hasLaw_dirac` — a transport map out of a Dirac measure forces the target
-  to be a Dirac measure, so the unique plan out of an atom is deterministic only in that case.
+* `TauCeti.graphPlan_dirac` — the graph plan of an a.e. measurable map at a Dirac measure is the
+  Dirac measure at the graph point. A transport map out of a Dirac measure forces the target to be
+  a Dirac measure (`TauCeti.Probability.hasLaw_dirac_source_iff`), so the unique plan out of an
+  atom is deterministic only in that case.
 
 ## Implementation notes
 
@@ -460,31 +462,27 @@ theorem isCoupling_smul_graphPlan_add_graphPlan {T₁ T₂ : X → Y} (hT₁ : A
 /-- **An average of two distinct graph plans is no graph plan.** If two a.e. measurable maps differ
 on a set of positive `μ`-measure, the average of their graph plans over `μ` is the graph plan of no
 map. -/
-theorem smul_graphPlan_add_graphPlan_ne_graphPlan [MeasurableSingletonClass X] {T₁ T₂ : X → Y}
+theorem smul_graphPlan_add_graphPlan_ne_graphPlan {T₁ T₂ : X → Y}
     (hT₁ : AEMeasurable T₁ μ) (hT₂ : AEMeasurable T₂ μ) {A : Set X} (hA : μ A ≠ 0)
     (hne : ∀ x ∈ A, T₁ x ≠ T₂ x) (T : X → Y) :
     (2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ) ≠ graphPlan T μ := by
   intro hT
-  have hfst : ((2⁻¹ : ℝ≥0∞) • (graphPlan T₁ μ + graphPlan T₂ μ)).fst = μ :=
-    (isCoupling_smul_graphPlan_add_graphPlan hT₁ hT₂).fst_eq
-  have hTm : AEMeasurable T μ := by
-    -- Otherwise the graph plan, hence `μ`, is a Dirac mass, for which every map is almost
-    -- everywhere measurable.
-    by_contra h
-    have hμ0 : μ ≠ 0 := fun h0 => hA (by simp [h0])
-    have hπd := hT.trans (graphPlan_def T μ)
-    rw [Measure.map_of_not_aemeasurable_of_ne_zero
-      (fun h' : AEMeasurable (fun x => (x, T x)) μ => h (measurable_snd.comp_aemeasurable h'))
-      hμ0] at hπd
-    rw [← hfst, hπd, Measure.fst, Measure.map_dirac' measurable_fst] at h
-    exact h aemeasurable_dirac
-  -- Both graph plans are carried by the graph of `T`, so `T₁ = T = T₂` almost everywhere.
-  have hae := hT ▸ ae_snd_eq_graphPlan hTm
-  rw [Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top),
-    ae_add_measure_iff] at hae
-  have h₁₂ : T₁ =ᵐ[μ] T₂ :=
-    ((ae_snd_eq_graphPlan_iff hT₁).1 hae.1).trans ((ae_snd_eq_graphPlan_iff hT₂).1 hae.2).symm
-  exact hA (measure_mono_null (fun x hx => hne x hx) (ae_iff.1 h₁₂))
+  -- If the plan is carried by the graph of some `S`, then `T₁ = S = T₂` almost everywhere.
+  suffices h : ∃ S : X → Y, ∀ᵐ z ∂graphPlan T μ, z.2 = S z.1 by
+    obtain ⟨S, hS⟩ := h
+    rw [← hT, Measure.ae_ennreal_smul_measure_iff (ENNReal.inv_ne_zero.2 ENNReal.ofNat_ne_top),
+      ae_add_measure_iff] at hS
+    have h₁₂ : T₁ =ᵐ[μ] T₂ :=
+      ((ae_snd_eq_graphPlan_iff hT₁).1 hS.1).trans ((ae_snd_eq_graphPlan_iff hT₂).1 hS.2).symm
+    exact hA (measure_mono_null (fun x hx => hne x hx) (ae_iff.1 h₁₂))
+  by_cases hd : ∃ z, graphPlan T μ = Measure.dirac z
+  · -- A Dirac mass is carried by the graph of a constant map.
+    obtain ⟨z, hz⟩ := hd
+    rw [hz]
+    exact ⟨fun _ => z.2, ae_eq_dirac' measurable_snd⟩
+  · have hm := Measure.aemeasurable_of_forall_map_ne_dirac (μ := μ) (f := fun x => (x, T x))
+      (by simpa only [graphPlan_def, not_exists] using hd)
+    exact ⟨T, ae_snd_eq_graphPlan hm.snd⟩
 
 /-- **Inverse graph plans come from inverse maps.** If exchanging the coordinates of the graph
 plan of `T : X → Y` over `μ` gives the graph plan of `R : Y → X` over `ν`, then `R ∘ T = id`
@@ -536,20 +534,14 @@ end Determinism
 
 section Dirac
 
-/-- A transport map out of a Dirac measure forces the target to be the Dirac measure at its
-value. So the unique coupling of `Measure.dirac x` with a non-Dirac probability measure `ν`,
-namely the pushforward of `ν` along `y ↦ (x, y)`, is not a graph plan: the Monge problem out of
-an atom is infeasible unless the target is an atom too. -/
-theorem eq_dirac_of_hasLaw_dirac {x : X} (h : HasLaw T ν (Measure.dirac x)) :
-    ν = Measure.dirac (T x) := by
-  rw [← h.map_eq, Measure.map_dirac_of_aemeasurable h.aemeasurable]
-
 /-- The graph plan of an a.e. measurable map at a Dirac measure is the Dirac measure at the
-graph point. -/
+graph point. For a probability measure `ν` that is not a Dirac measure, the unique coupling of
+`Measure.dirac x` with `ν` is thus not a graph plan: the Monge problem out of an atom is infeasible
+unless the target is an atom too (`TauCeti.Probability.hasLaw_dirac_source_iff`). -/
 @[simp]
 theorem graphPlan_dirac {x : X} (hT : AEMeasurable T (Measure.dirac x)) :
     graphPlan T (Measure.dirac x) = Measure.dirac (x, T x) :=
-  Measure.map_dirac_of_aemeasurable (aemeasurable_prodMk_self hT)
+  Measure.map_dirac₀ (aemeasurable_prodMk_self hT)
 
 end Dirac
 

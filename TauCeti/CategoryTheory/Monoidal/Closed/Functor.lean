@@ -233,8 +233,9 @@ theorem map_pre_app_comp_ihomComparison_app {A A' : C} [Closed A] [Closed A']
   simpa only [TwoSquare.whiskerTop_app, TwoSquare.whiskerBottom_app] using
     congrArg (fun s ↦ s.app B) (F.ihomComparison_whiskerLeft f).symm
 
-/-- A lax monoidal functor sends internal-Hom precomposition by an arrow with epimorphic
-image to a monomorphism, provided the internal-Hom comparison for its target is monic. -/
+/-- A lax monoidal functor to a braided monoidal closed category sends internal-Hom precomposition
+`(A ⟶[C] B) ⟶ (A' ⟶[C] B)` by an arrow `f : A' ⟶ A` with epimorphic image to a monomorphism,
+provided the component at `B` of the internal-Hom comparison for `A` is monic. -/
 theorem mono_map_pre_app [BraidedCategory D] [MonoidalClosed D]
     {A A' : C} [Closed A] [Closed A'] (f : A' ⟶ A) [Epi (F.map f)] (B : C)
     [Mono ((F.ihomComparison A).app B)] : Mono (F.map ((pre f).app B)) :=
@@ -246,13 +247,14 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
 
 /-- If target comparisons to a common object `T` are compatible with the image of the
-source tensor comparison, then the internal Hom comparison is an isomorphism.
+source tensor comparison, then the internal Hom comparison for `A` is an isomorphism at `B`.
 
 The hypothesis is the evaluation equation for the transported target comparison.  It is
 the precise compatibility needed when a functor transports a chosen duality structure; it
-is not supplied by arbitrary closed objects alone.  The common target `T` is arbitrary; the
-tensor object `F.obj A ⊗ F.obj B` is the natural choice when the target comparisons are
-described through the tensorator. -/
+is not supplied by arbitrary closed objects alone.  The common target `T` is arbitrary.  When
+`A` has a left dual `X` and `F` is strong monoidal, the natural choice is `F.obj X ⊗ F.obj B`:
+both internal Homs are tensor products with the left dual, and the comparison on the source
+side goes through the inverse of the tensorator at `X` and `B`. -/
 theorem ihomComparison_isIso_of_tensor_comparison
     (F : C ⥤ D) [F.LaxMonoidal] (A B : C) [Closed A] [Closed (F.obj A)] {T : D}
     (t : (ihom (F.obj A)).obj (F.obj B) ≅ T)

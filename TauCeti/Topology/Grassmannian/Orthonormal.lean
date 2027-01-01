@@ -422,6 +422,14 @@ namespace finiteGrassmannian
 
 variable {𝕜 r N}
 
+/-- The standard plane is the span of the standard orthonormal frame. -/
+theorem standardPlane_eq_frameSpan (h : r ≤ N) :
+    standardPlane 𝕜 h = frameSpan (finiteOrthonormalFrame.standard 𝕜 h).toFullRankFrame := by
+  rw [standardPlane_eq_frameSpan_basisFun]
+  congr 1
+  apply Subtype.ext
+  simp [Function.comp_def, Pi.basisFun_apply]
+
 /-- Gram-Schmidt orthonormalization does not change the span of a frame. -/
 @[simp] theorem frameSpan_toFullRankFrame_orthonormalize (f : finiteFullRankFrame 𝕜 r N) :
     frameSpan f.orthonormalize.toFullRankFrame = frameSpan f := by

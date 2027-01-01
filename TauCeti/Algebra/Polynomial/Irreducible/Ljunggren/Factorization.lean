@@ -263,9 +263,9 @@ theorem IsLjunggrenExceptional.isRelPrime_mirror (hmn : m < n)
     · rw [hq, ← C_1]
       exact monic_X_pow_add_C_mul_X_pow_add_C (by omega) _ _
     · exact monic_X_pow_add_C_mul_X_pow_add_C hmn _ _
-  refine hgmon.isPrimitive.isRelPrime_of_isCoprime_map (algebraMap ℤ ℂ)
+  refine hgmon.isPrimitive.isRelPrime_of_isRelPrime_map (algebraMap ℤ ℂ)
     (by simp [hgmon.leadingCoeff])
-    ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ _ _).2 fun z ↦ ?_)
+    ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ _ _).2 fun z ↦ ?_).isRelPrime
   rw [aeval_map_algebraMap, aeval_map_algebraMap]
   by_contra! hz
   -- A common root of `g` and `g*` would lie on `q`, hence be a double root of `f`.

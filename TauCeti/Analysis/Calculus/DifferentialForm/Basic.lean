@@ -78,6 +78,10 @@ theorem extDeriv_zero_of_not_differentiableAt (h : ¬ DifferentiableAt 𝕜 ω x
   rw [extDeriv, fderiv_zero_of_not_differentiableAt h,
     ← ContinuousAlternatingMap.alternatizeUncurryFinCLM_apply, map_zero]
 
+/-- The exterior derivative of a form vanishes at a point where the derivative of the form does. -/
+theorem extDeriv_eq_zero_of_fderiv_eq_zero (h : fderiv 𝕜 ω x = 0) : extDeriv ω x = 0 := by
+  rw [extDeriv, h, ← ContinuousAlternatingMap.alternatizeUncurryFinCLM_apply, map_zero]
+
 /-- **The exterior derivative under an affine dilation of the domain.** Precomposing the
 coefficients of a form with `z ↦ x₀ + c • z` multiplies its exterior derivative by `c`. No
 differentiability is needed: both sides use the junk value `0` of `fderiv` at the same points. -/

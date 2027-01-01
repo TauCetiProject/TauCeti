@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FreeModule.Basic
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Basis
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction

@@ -37,7 +37,9 @@ The clauses on classes are stated here on cocycles: the even classes through the
 outside `ℓ` that vanishes at `a` and on `s` (`Submodule.IsDetectedBy`).
 
 A prime triangle gives the triangle cost of the Tate twists
-(`TauCeti.GaloisRep.IsPrimeTriangle.hasTriangleCost`, for `e ≠ 0`, on cocycles). Let
+(`TauCeti.GaloisRep.IsPrimeTriangle.hasTriangleCost`, for `0 < e < t`, on cocycles; for `e = 0`,
+a tame generator family suffices and gives
+`TauCeti.GaloisRep.IsTameGeneratorFamily.hasTriangleCost_zero`). Let
 `0 < e < t`, `Z` a module of cocycles in `(O/ℓ^ν)(−e)` unramified outside `ℓ` and the `w j`,
 `conj (w j)`, whose members unramified outside `ℓ` have their value at `a` killed by `χ(a)^e − 1`.
 If the length of `Z` modulo its members vanishing on the local set above `ℓ`, plus the length of the
@@ -61,6 +63,8 @@ all `τ j`, `τ' j` being unramified outside `ℓ`
   opposite values at `τ j^c`, `φ j^c` and their inverses.
 * `TauCeti.GaloisRep.IsTameGeneratorFamily.mem_cocycleSelmerModule_of_forall_apply_eq_zero`: a
   cocycle vanishing at all the `τ j`, `(τ j^c)⁻¹` is unramified outside `ℓ`.
+* `TauCeti.GaloisRep.IsTameGeneratorFamily.hasTriangleCost_zero`: the triangle cost for the trivial
+  twist (`e = 0`).
 * `TauCeti.GaloisRep.IsPrimeTriangle.pow_smul_apply_eq`: the triangle clause for cocycles.
 * `TauCeti.GaloisRep.IsPrimeTriangle.hasTriangleCost`: the triangle cost of the Tate twists.
 
@@ -204,6 +208,35 @@ theorem IsTameGeneratorFamily.mem_cocycleSelmerModule_of_forall_apply_eq_zero
         (T := {w j, (w j).conjPlace} \ {v | (ℓ : 𝓞 E) ∈ v.asIdeal}) (fun v hv ↦ hv.2) hg]
       simp)
     hz (fun j _ ↦ (hτ j).1) fun j _ ↦ (hτ j).2
+
+/-- **The triangle cost for the trivial twist (`e = 0`).** In a tame generator family, let `Z` be a
+module of locally constant cocycles in `(O/ℓ^ν)(0)` unramified outside `ℓ` and the `w j`,
+`conj (w j)`. If the length of `Z` modulo its members unramified above `ℓ`, plus the length of the
+everywhere unramified homomorphisms (`oddCocycles ℓ hc O 0 ν`), is at most `b`, then `Z` has
+triangle cost `(∅, C, b)` for `τ`, `j ↦ (τ j^c)⁻¹`, and any `φ₁, φ₂`. -/
+theorem IsTameGeneratorFamily.hasTriangleCost_zero (hw : IsTameGeneratorFamily ℓ ν w τ φ)
+    {φ₁ φ₂ : J → Gal(AlgebraicClosure E/E)} {C : O}
+    {Z : Submodule O (Gal(AlgebraicClosure E/E) → O ⧸ Ideal.span {(ℓ : O) ^ ν})}
+    (hZ : Z ≤ cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν})
+      (tateTwistChar ℓ E (AlgebraicClosure E) O 0)
+      (inertiaAbove E (AlgebraicClosure E)
+        ({v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∪ Set.range w ∪ HeightOneSpectrum.conjPlace '' Set.range w)ᶜ)
+      ∅)
+    {b : ℕ∞}
+    (hb : Module.length O (Z ⧸ (Submodule.pi
+        (inertiaAbove E (AlgebraicClosure E) {v | (ℓ : 𝓞 E) ∈ v.asIdeal})
+        fun _ ↦ ⊥).comap Z.subtype) + Module.length O (oddCocycles ℓ hc O 0 ν) ≤ b) :
+    Z.HasTriangleCost τ (fun j ↦ ((complexConj E).toRingEquiv.algAutCongr c hc (τ j))⁻¹) φ₁ φ₂
+      ∅ C b := by
+  refine Submodule.hasTriangleCost_iff.mpr
+    ⟨inertiaAbove E (AlgebraicClosure E) {v | (ℓ : 𝓞 E) ∈ v.asIdeal}, by simp,
+      fun Z₁ hZ₁ hτ₁ _ ↦ hb.trans' (add_le_add le_rfl ?_)⟩
+  have hle : Z₁ ≤ oddCocycles ℓ hc O 0 ν := fun z hz ↦ by
+    have hunr := hw.mem_cocycleSelmerModule_of_forall_apply_eq_zero hc (hZ (hZ₁ hz).1) (hτ₁ z hz)
+    simp only [oddCocycles_def, ↓reduceIte, mem_cocycleSelmerModule_union_iff]
+    exact ⟨hunr, fun g hg ↦ (hZ₁ hz).2 g hg⟩
+  exact (Module.length_le_of_surjective (Submodule.mkQ _) (Submodule.mkQ_surjective _)).trans
+    (Submodule.length_mono hle)
 
 variable (hcc : ∀ x, c (c x) = x)
 include hcc

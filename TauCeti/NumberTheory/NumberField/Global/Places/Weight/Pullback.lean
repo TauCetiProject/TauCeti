@@ -15,7 +15,13 @@ public import TauCeti.NumberTheory.NumberField.Global.Places.LocalDegree
 For a number field extension, the sum of the local degrees above each finite or infinite
 place is the extension degree (`mapDomain_localDegree`). Thus weighted pullback multiplies
 total degree by the extension degree and restricts to the injective map
-`degreeZeroPullback` on integral families of degree zero.
+`degreeZeroPullback` on integral families of degree zero. More generally,
+`weightedPullback_localDegree_injective` gives injectivity over a semiring with
+`HasUniqueDiv`. For towers with number fields at the top and middle,
+`weightedPullback_localDegree_comp` gives composition over any semiring and
+`degreeZeroPullback_degreeZeroPullback` gives it for integral families of degree zero.
+For a number field,
+`degreeZeroPullback_self` gives the identity.
 
 In Kottwitz’s global construction the degree-zero integral families form the character
 group. For an extension `L/K`, `degreeZeroPullback` is the transition map used in inflation.
@@ -44,6 +50,27 @@ variable [NumberField L] (K L)
   simpa only [Finsupp.degree_apply, Finsupp.sum] using
     sum_weightedPullback R _ _ (mapDomain_localDegree K L) x
 
+/-- For an extension with number field target, pullback with local degrees is injective
+over any semiring in which division by positive natural numbers is unique. -/
+theorem weightedPullback_localDegree_injective (R : Type*) [Semiring R] [HasUniqueDiv R] :
+    Function.Injective (weightedPullback R (under K : Place L → Place K) (localDegree K)) := by
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
+  exact weightedPullback_injective R (under K : Place L → Place K) (localDegree K)
+    (fun v ↦ by rw [mapDomain_localDegree]; exact Module.finrank_pos)
+
+/-- For a tower with number fields at the top and middle, pulling back twice with local
+degrees agrees with direct pullback over any semiring. -/
+theorem weightedPullback_localDegree_comp (F R : Type*) [Field F] [Semiring R]
+    [Algebra F K] [Algebra F L] [IsScalarTower F K L] [NumberField K] :
+    weightedPullback R (under K : Place L → Place K) (localDegree K) ∘ₗ
+      weightedPullback R (under F : Place K → Place F) (localDegree F) =
+        weightedPullback R (under F : Place L → Place F) (localDegree F) := by
+  rw [← weightedPullback_comp]
+  congr 1
+  · exact funext (under_under F K)
+  · exact funext fun w ↦ by rw [localDegree_tower F K w, Nat.mul_comm]
+
 /-- For an extension `L/K` of number fields, pull back integral families of degree zero
 from the places of `K` to those of `L`. At a place `w` above `v`, the new coefficient is
 the old coefficient at `v` multiplied by `[L_w : K_v]` (Kottwitz 2014, §10.3). -/
@@ -66,11 +93,20 @@ noncomputable def degreeZeroPullback :
 
 /-- Pullback on the degree-zero integral families is injective. -/
 theorem degreeZeroPullback_injective : Function.Injective (degreeZeroPullback K L) := by
-  have : CharZero K := (algebraMap K L).charZero
-  have : NumberField K := NumberField.of_tower ℚ L K
   unfold degreeZeroPullback
   apply AddMonoidHom.restrict_injective
-  exact weightedPullback_injective ℤ (under K : Place L → Place K) (localDegree K)
-    (fun v ↦ by rw [mapDomain_localDegree]; exact Module.finrank_pos)
+  exact weightedPullback_localDegree_injective K L ℤ
+
+/-- In a tower with number fields at the top and middle, integral pullbacks compose. -/
+@[simp] theorem degreeZeroPullback_degreeZeroPullback
+    (F : Type*) [Field F] [Algebra F K] [Algebra F L] [IsScalarTower F K L] [NumberField K]
+    (x : (Finsupp.degree : (Place F →₀ ℤ) →+ ℤ).ker) :
+    degreeZeroPullback K L (degreeZeroPullback F K x) = degreeZeroPullback F L x := by
+  exact Subtype.ext (DFunLike.congr_fun (weightedPullback_localDegree_comp K L F ℤ) x.val)
+
+/-- Pullback over the same number field fixes each integral family of degree zero. -/
+@[simp] theorem degreeZeroPullback_self (x : (Finsupp.degree : (Place L →₀ ℤ) →+ ℤ).ker) :
+    degreeZeroPullback L L x = x :=
+  degreeZeroPullback_injective L L (degreeZeroPullback_degreeZeroPullback L L L x)
 
 end TauCeti.GlobalNumberFields.Place

@@ -36,7 +36,8 @@ Isomorphisms of finite étale covers descend along such limits
 (`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`, from the descent of
 isomorphisms of finitely presented schemes,
 `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`, Stacks 01ZM and 081E), which applies
-to the base change of the limit to the quasi-compact open `W` (`IsLimit.pullbackOver`). So the two
+to the base change of the limit to the retrocompact open `W` (`IsLimit.pullbackOver`): `W` itself
+need not be quasi-compact, but its preimage in each affine stage is. So the two
 covers agree over `W ∩ D(f')` for a smaller principal open `D(f')` of `x`, and they glue along it
 (`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback`).
 
@@ -52,11 +53,12 @@ extends it to an open strictly larger than `W`, a contradiction.
 
 * `TauCeti.FiniteEtaleScheme.exists_pullback_localizationAwaySpecCone_iso`: a finite étale cover
   of `Spec (M⁻¹R)` is the base change of one over some principal localization `Spec R[1/∏ s]`.
-* `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: spreading out a
-  finite étale cover from `Spec 𝒪_{X,x}` to an open neighbourhood of `x`.
+* `TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`: a finite étale
+  cover of `Spec 𝒪_{X,x}` and a finite étale cover of a retrocompact open `W` that agree over the
+  overlap spread out to an open containing `W` and `x`.
 * `TauCeti.FiniteEtaleScheme.exists_essImage_pullback_homOfLE_of_fromSpecStalk`: a finite étale
-  cover of `W` whose restriction to the preimage of `W` in `Spec 𝒪_{X,x}` extends to
-  `Spec 𝒪_{X,x}` extends to an open containing `W` and `x`.
+  cover of a retrocompact open `W` whose restriction to the preimage of `W` in `Spec 𝒪_{X,x}`
+  extends to `Spec 𝒪_{X,x}` extends to an open containing `W` and `x`.
 * `TauCeti.FiniteEtaleScheme.essSurj_pullback_ι_of_purityHolds`: on a scheme with Noetherian
   underlying topological space, if purity holds for the local rings at all points outside an open
   `U`, every finite étale cover of `U` extends to `X`.

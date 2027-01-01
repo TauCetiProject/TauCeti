@@ -10,9 +10,8 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
 public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
+public import TauCeti.Topology.Algebra.Group.LocallyConstant.BiInvariantSupport
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import TauCeti.Topology.Algebra.Group.LocallyConstant
-import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 
 /-!
@@ -90,49 +89,9 @@ variable (I H) in
 `Gf` to the Schwartz functions on `G` that vanish outside `C` and are invariant under left and right
 translation by `J`. As a subspace of `Gf → LieSchwartzFunction I H` it carries the topology of
 pointwise convergence in the space of Schwartz functions. -/
-def adelicSchwartzStage (C : Set Gf) (J : Subgroup Gf) :
-    Submodule ℂ (Gf → LieSchwartzFunction I H) where
-  carrier := {φ | (∀ h ∉ C, φ h = 0) ∧ ∀ u ∈ J, ∀ h, φ (u * h) = φ h ∧ φ (h * u) = φ h}
-  add_mem' hφ hψ := ⟨fun h hh ↦ by simp [hφ.1 h hh, hψ.1 h hh], fun u hu h ↦ by
-    simp [(hφ.2 u hu h).1, (hφ.2 u hu h).2, (hψ.2 u hu h).1, (hψ.2 u hu h).2]⟩
-  zero_mem' := by simp
-  smul_mem' c φ hφ := ⟨fun h hh ↦ by simp [hφ.1 h hh], fun u hu h ↦ by
-    simp [(hφ.2 u hu h).1, (hφ.2 u hu h).2]⟩
-
-theorem mem_adelicSchwartzStage {C : Set Gf} {J : Subgroup Gf}
-    {φ : Gf → LieSchwartzFunction I H} :
-    φ ∈ adelicSchwartzStage I H C J ↔
-      (∀ h ∉ C, φ h = 0) ∧ ∀ u ∈ J, ∀ h, φ (u * h) = φ h ∧ φ (h * u) = φ h :=
-  Iff.rfl
-
-/-- A larger support and a smaller level give a larger stage. Since all stages carry the topology
-of the product, this inclusion is a topological embedding. -/
-theorem adelicSchwartzStage_mono {C C' : Set Gf} {J J' : Subgroup Gf} (hC : C ⊆ C')
-    (hJ : J' ≤ J) : adelicSchwartzStage I H C J ≤ adelicSchwartzStage I H C' J' :=
-  fun _ hφ ↦ ⟨fun h hh ↦ hφ.1 h (notMem_subset hC hh), fun u hu ↦ hφ.2 u (hJ hu)⟩
-
-/-- **Every stage is a closed subspace of the product.** -/
-theorem isClosed_adelicSchwartzStage (C : Set Gf) (J : Subgroup Gf) :
-    IsClosed (adelicSchwartzStage I H C J : Set (Gf → LieSchwartzFunction I H)) := by
-  have h : (adelicSchwartzStage I H C J : Set (Gf → LieSchwartzFunction I H)) =
-      (⋂ h ∈ Cᶜ, {φ | φ h = 0}) ∩
-        ⋂ u ∈ J, ⋂ h, {φ | φ (u * h) = φ h} ∩ {φ | φ (h * u) = φ h} := by
-    ext φ
-    simp [mem_adelicSchwartzStage]
-  rw [h]
-  exact (isClosed_biInter fun h _ ↦ isClosed_eq (continuous_apply h) continuous_const).inter <|
-    isClosed_biInter fun u _ ↦ isClosed_iInter fun h ↦
-      (isClosed_eq (continuous_apply (u * h)) (continuous_apply h)).inter
-        (isClosed_eq (continuous_apply (h * u)) (continuous_apply h))
-
-/-- If the Schwartz functions on `G` form a complete space, so does every stage. -/
-instance adelicSchwartzStage.instCompleteSpace [CompleteSpace (LieSchwartzFunction I H)]
-    (C : Set Gf) (J : Subgroup Gf) : CompleteSpace (adelicSchwartzStage I H C J) :=
-  (isClosed_adelicSchwartzStage C J).isComplete.completeSpace_coe
-
-instance adelicSchwartzStage.instLocallyConvexSpace (C : Set Gf) (J : Subgroup Gf) :
-    LocallyConvexSpace ℝ (adelicSchwartzStage I H C J) :=
-  .induced ((adelicSchwartzStage I H C J).subtype.restrictScalars ℝ)
+abbrev adelicSchwartzStage (C : Set Gf) (J : Subgroup Gf) :
+    Submodule ℂ (Gf → LieSchwartzFunction I H) :=
+  biInvariantSupportedIn ℂ (LieSchwartzFunction I H) C J
 
 /-! ### The space of adelic Schwartz functions -/
 
@@ -147,8 +106,8 @@ def adelicSchwartzSubmodule : Submodule ℂ (Gf → LieSchwartzFunction I H) whe
   add_mem' := by
     rintro φ ψ ⟨C, J, hφ⟩ ⟨C', J', hψ⟩
     exact ⟨C ⊔ C', J ⊓ J', add_mem
-      (adelicSchwartzStage_mono (by simp) (by simp) hφ)
-      (adelicSchwartzStage_mono (by simp) (by simp) hψ)⟩
+      (biInvariantSupportedIn_mono (by simp) (by simp) hφ)
+      (biInvariantSupportedIn_mono (by simp) (by simp) hψ)⟩
   zero_mem' := ⟨⊥, ⊤, zero_mem _⟩
   smul_mem' c φ := fun ⟨C, J, hφ⟩ ↦ ⟨C, J, Submodule.smul_mem _ c hφ⟩
 
@@ -165,16 +124,8 @@ theorem adelicSchwartzStage_le_adelicSchwartzSubmodule (C : Compacts Gf) (J : Op
 to the Schwartz functions on `G`: such a function has an open two-sided level. -/
 theorem mem_adelicSchwartzSubmodule_iff_isLocallyConstant_and_hasCompactSupport
     [IsTopologicalGroup Gf] {φ : Gf → LieSchwartzFunction I H} :
-    φ ∈ adelicSchwartzSubmodule I H Gf ↔ IsLocallyConstant φ ∧ HasCompactSupport φ := by
-  constructor
-  · rintro ⟨C, J, hφ⟩
-    have hlc : IsLocallyConstant φ := isLocallyConstant_of_le_rightTranslationStabilizer J.isOpen
-      fun u hu ↦ mem_rightTranslationStabilizer.2 fun h ↦ (hφ.2 u hu h).2
-    exact ⟨hlc, hlc.hasCompactSupport_of_support_subset C.isCompact fun h hh ↦
-      by_contra fun hC ↦ hh (hφ.1 h hC)⟩
-  · rintro ⟨hlc, hc⟩
-    obtain ⟨J, hJ⟩ := LocallyConstant.exists_openSubgroup_forall_mul_eq (f := ⟨φ, hlc⟩) hc
-    exact ⟨⟨tsupport φ, hc⟩, J, fun h hh ↦ image_eq_zero_of_notMem_tsupport hh, hJ⟩
+    φ ∈ adelicSchwartzSubmodule I H Gf ↔ IsLocallyConstant φ ∧ HasCompactSupport φ :=
+  mem_adelicSchwartzSubmodule.trans exists_mem_biInvariantSupportedIn_iff
 
 variable (I H Gf) in
 /-- The space of **adelic Schwartz functions** on `G × Gf`, for a real Lie group `G` with a height
@@ -262,15 +213,18 @@ instance instIsSMulApplyComplex : IsSMulApply ℂ (AdelicSchwartzFunction I H Gf
 /-- An adelic Schwartz function vanishes outside a compact set of finite variables. -/
 theorem exists_compacts_forall_eq_zero (Φ : AdelicSchwartzFunction I H Gf) :
     ∃ C : Compacts Gf, ∀ g, ∀ h ∉ C, Φ (g, h) = 0 := by
-  obtain ⟨C, _, hΦ⟩ := slices_mem Φ
+  obtain ⟨C, _, hΦ⟩ := mem_adelicSchwartzSubmodule.1 (slices_mem Φ)
+  rw [mem_biInvariantSupportedIn] at hΦ
   exact ⟨C, fun g h hh ↦ by rw [← slices_apply_apply, hΦ.1 h hh, zero_apply]⟩
 
 /-- **Common level.** An adelic Schwartz function is invariant under left and right translation of
 the finite variable by an open subgroup. -/
 theorem exists_openSubgroup_forall_eq (Φ : AdelicSchwartzFunction I H Gf) :
     ∃ J : OpenSubgroup Gf, ∀ u ∈ J, ∀ g h, Φ (g, u * h) = Φ (g, h) ∧ Φ (g, h * u) = Φ (g, h) := by
-  obtain ⟨_, J, hΦ⟩ := slices_mem Φ
-  exact ⟨J, fun u hu g h ↦ by simp only [← slices_apply_apply, hΦ.2 u hu h, and_self]⟩
+  obtain ⟨_, J, hΦ⟩ := mem_adelicSchwartzSubmodule.1 (slices_mem Φ)
+  rw [mem_biInvariantSupportedIn] at hΦ
+  exact ⟨J, fun u hu g h ↦ by
+    simp only [← slices_apply_apply, hΦ.2.mul_left h hu, hΦ.2.mul_right h hu, and_self]⟩
 
 /-! ### The inclusions of the stages -/
 
@@ -358,19 +312,13 @@ theorem topology_eq_of_cofinal {ι : Type*} (C : ι → Compacts Gf) (J : ι →
     (h : ∀ C₀ J₀, ∃ i, C₀ ≤ C i ∧ J i ≤ J₀) :
     finalLocallyConvexTopology (fun i ↦ stageFamily I H Gf (C i, J i)) =
       (instTopologicalSpace : TopologicalSpace (AdelicSchwartzFunction I H Gf)) := by
-  let t := finalLocallyConvexTopology (fun i ↦ stageFamily I H Gf (C i, J i))
-  refine le_antisymm ((FinalLocallyConvexTopology.le_iff _ _).2 fun i ↦ continuous_ofStage _ _)
-    ((FinalLocallyConvexTopology.le_iff (stageFamily I H Gf) t).2 fun k ↦ ?_)
+  refine FinalLocallyConvexTopology.comp_eq_of_factor (stageFamily I H Gf) (fun i ↦ (C i, J i))
+    fun k ↦ ?_
   obtain ⟨i, hC, hJ⟩ := h k.1 k.2
-  have hk : ⇑(stageFamily I H Gf k) =
-      stageFamily I H Gf (C i, J i) ∘ Submodule.inclusion (adelicSchwartzStage_mono hC hJ) :=
-    funext fun φ ↦ slices_injective <| by
+  exact ⟨i, Submodule.inclusion (biInvariantSupportedIn_mono hC hJ),
+    continuous_inclusion (biInvariantSupportedIn_mono hC hJ), funext fun φ ↦ slices_injective <| by
       rw [comp_apply, coe_stageFamily, coe_stageFamily, slices_ofStage, slices_ofStage,
-        Submodule.coe_inclusion]
-  rw [hk]
-  exact (FinalLocallyConvexTopology.continuous
-    (fun i ↦ stageFamily I H Gf (C i, J i)) i).comp
-      (continuous_inclusion (adelicSchwartzStage_mono hC hJ))
+        Submodule.coe_inclusion]⟩
 
 /-- On a weakly locally compact nonarchimedean group `Gf`, the stages of the compact open levels
 define the topology. -/

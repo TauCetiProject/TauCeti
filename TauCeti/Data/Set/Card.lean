@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
 import TauCeti.Data.Set.Function
@@ -177,6 +178,9 @@ A union of at most `a` sets indexed by a finset, each with at most `b` elements,
 
 For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the sum of the
 `Set.ncard`s of the sets (`List.set_ncard_biUnion`).
+
+An infimum of `Set.encard` over sets satisfying a predicate is at most `k : ℕ` exactly when a
+`Finset` of cardinality at most `k` satisfies the predicate (`Set.iInf_encard_le_natCast_iff`).
 -/
 
 public section
@@ -204,6 +208,14 @@ theorem ncard_eq_ncard_preimage_add_one (hf : f.Injective) (hrange : range f = {
 end Function.Injective
 
 namespace Set
+
+/-- A set with at least `n` elements contains a finset of exactly `n` elements. -/
+theorem exists_finset_subset_card_eq_of_le_encard {α : Type*} {s : Set α} {n : ℕ}
+    (h : n ≤ s.encard) : ∃ t : Finset α, ↑t ⊆ s ∧ t.card = n := by
+  obtain ⟨u, hus, hu⟩ := exists_subset_encard_eq h
+  obtain ⟨t, rfl⟩ := (finite_of_encard_eq_coe hu).exists_finset_coe
+  rw [encard_coe_eq_coe_finsetCard] at hu
+  exact ⟨t, hus, by exact_mod_cast hu⟩
 
 /-- Two maps that identify the same pairs of indices in `I` take equally many values on `I`. -/
 theorem encard_image_eq_encard_image_of_eq_iff {ι α β : Type*} {f : ι → α} {g : ι → β}
@@ -1012,3 +1024,20 @@ theorem Set.eq_of_forall_encard_inter_Ici_eq {α : Type*} [PartialOrder α] {S T
   have hagree (c : α) (hbc : b < c) : c ∈ S ↔ c ∈ T :=
     by_contra fun hc ↦ hb.not_gt ⟨hc, hb.prop.2.trans hbc.le⟩ hbc
   exact hb.prop.1 ⟨key (hS b) (h b) hagree, key (hT b) (h b).symm fun c hc ↦ (hagree c hc).symm⟩
+
+/-- An infimum of `Set.encard` over sets satisfying `P` is at most a natural number `k` if and
+only if there is a `Finset` of cardinality at most `k` satisfying `P`. -/
+theorem Set.iInf_encard_le_natCast_iff {α : Type*} {P : Set α → Prop} {k : ℕ} :
+    (⨅ (S : Set α) (_ : P S), S.encard) ≤ k ↔ ∃ S : Finset α, S.card ≤ k ∧ P S := by
+  constructor
+  · intro h
+    have hlt : (⨅ (S : Set α) (_ : P S), S.encard) < (k : ℕ∞) + 1 :=
+      (ENat.lt_add_one_iff (ENat.natCast_ne_top k)).2 h
+    simp only [iInf_lt_iff] at hlt
+    obtain ⟨S, hS, hcard⟩ := hlt
+    rw [ENat.lt_add_one_iff (ENat.natCast_ne_top k), Set.encard_le_coe_iff_finite_ncard_le] at hcard
+    obtain ⟨hfin, hle⟩ := hcard
+    refine ⟨hfin.toFinset, ?_, by simpa using hS⟩
+    rwa [← Set.ncard_coe_finset, hfin.coe_toFinset]
+  · rintro ⟨S, hcard, hS⟩
+    exact (iInf₂_le (S : Set α) hS).trans (by simpa using hcard)

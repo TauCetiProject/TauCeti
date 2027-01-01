@@ -9,10 +9,9 @@ public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.Combinatorics.NoncrossingPartition.Catalan
 import Mathlib.Algebra.Polynomial.Coeff
 import TauCeti.Algebra.BigOperators.Finset.Range
-import Mathlib.Data.Nat.Choose.Basic
+import TauCeti.Data.Nat.Choose.IntIndex
 import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 
@@ -67,77 +66,34 @@ open Finset
 
 namespace TauCeti.NoncrossingPartition
 
+open Nat (binom binom_def binom_of_neg binom_natCast binom_succ add_one_mul_binom)
+
 variable {α : Type*} [LinearOrder α] {s : Finset α}
 
 /-- The polynomial variable `t` marking the parts of a partition. -/
 local notation "τ" => (Polynomial.X : Polynomial ℚ)
 
-/-! ### Rational binomial coefficients with an integer lower index -/
-
-/-- The binomial coefficient `C(n, r)` as a rational number, for an integer `r`; it is `0` for
-negative `r`. -/
-private def bin (n : ℕ) (r : ℤ) : ℚ :=
-  if 0 ≤ r then (n.choose r.toNat : ℚ) else 0
-
-private theorem bin_natCast (n m : ℕ) : bin n (m : ℤ) = n.choose m := by
-  simp [bin]
-
-private theorem bin_of_neg (n : ℕ) {r : ℤ} (hr : r < 0) : bin n r = 0 := by
-  simp [bin, not_le.2 hr]
-
-/-- The Pascal rule for `bin`. -/
-private theorem bin_succ (n : ℕ) (r : ℤ) : bin (n + 1) r = bin n r + bin n (r - 1) := by
-  rcases lt_or_ge r 0 with h | h
-  · rw [bin_of_neg _ h, bin_of_neg _ h, bin_of_neg _ (by omega)]
-    simp
-  · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le h
-    cases m with
-    | zero => simp [bin]
-    | succ m =>
-      have : ((m + 1 : ℕ) : ℤ) - 1 = m := by push_cast; ring
-      rw [this, bin_natCast, bin_natCast, bin_natCast, Nat.choose_succ_succ', add_comm]
-      push_cast
-      ring
-
-/-- The identity `(r + 1) C(n, r + 1) = (n - r) C(n, r)` for `bin`. -/
-private theorem bin_ratio (n : ℕ) (r : ℤ) :
-    ((r : ℚ) + 1) * bin n (r + 1) = ((n : ℚ) - r) * bin n r := by
-  rcases lt_or_ge r (-1) with h | h
-  · rw [bin_of_neg _ (by omega), bin_of_neg _ (by omega)]
-    simp
-  · rcases eq_or_lt_of_le h with rfl | h
-    · rw [bin_of_neg n (by omega : (-1 : ℤ) < 0)]
-      simp
-    · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ r)
-      have : ((m : ℤ) + 1) = ((m + 1 : ℕ) : ℤ) := by push_cast; ring
-      rw [this, bin_natCast, bin_natCast]
-      rcases le_or_gt m n with hmn | hmn
-      · have h := congrArg (Nat.cast (R := ℚ)) (Nat.choose_succ_right_eq n m)
-        push_cast [Nat.cast_sub hmn] at h
-        push_cast
-        linarith
-      · rw [Nat.choose_eq_zero_of_lt hmn, Nat.choose_eq_zero_of_lt (by omega)]
-        simp
-
 /-- The algebraic identity behind the recurrence for the coefficients of the powers of the
 generating series. -/
 private theorem key_identity (n : ℕ) (hn : 1 ≤ n) (K : ℕ) (M : ℤ) :
-    (K : ℚ) / (n + 1) * bin (n + 1) M * bin (n + 1) (M - K) =
-      ((K : ℚ) - 1) / n * bin n (M - 1) * bin n (M - K) + K / n * bin n M * bin n (M - K) +
-        K / n * bin n (M - 1) * bin n (M - K - 1) + (K + 1) / n * bin n M * bin n (M - K - 1) := by
+    (K : ℚ) / (n + 1) * binom (n + 1) M * binom (n + 1) (M - K) =
+      ((K : ℚ) - 1) / n * binom n (M - 1) * binom n (M - K) + K / n * binom n M * binom n (M - K) +
+        K / n * binom n (M - 1) * binom n (M - K - 1) +
+        (K + 1) / n * binom n M * binom n (M - K - 1) := by
   have hn0 : (n : ℚ) ≠ 0 := by positivity
   have hn1 : (n : ℚ) + 1 ≠ 0 := by positivity
-  have R1 := bin_ratio n (M - 1)
-  have R2 := bin_ratio n (M - K - 1)
+  have R1 := add_one_mul_binom (R := ℚ) n (M - 1)
+  have R2 := add_one_mul_binom (R := ℚ) n (M - K - 1)
   rw [sub_add_cancel] at R1
   rw [sub_add_cancel] at R2
   push_cast at R1 R2
-  rw [bin_succ n M, bin_succ n (M - K)]
-  have hD : (n : ℚ) * K * (bin n M + bin n (M - 1)) * (bin n (M - K) + bin n (M - K - 1)) =
-      (n + 1) * ((K - 1) * bin n (M - 1) * bin n (M - K) + K * bin n M * bin n (M - K) +
-        K * bin n (M - 1) * bin n (M - K - 1) + (K + 1) * bin n M * bin n (M - K - 1)) := by
-    linear_combination (-bin n (M - K) - bin n (M - K - 1)) * R1 +
-      (bin n M + bin n (M - 1)) * R2
+  rw [binom_succ n M, binom_succ n (M - K)]
+  push_cast
+  have hD : (n : ℚ) * K * (binom n M + binom n (M - 1)) * (binom n (M - K) + binom n (M - K - 1)) =
+      (n + 1) * ((K - 1) * binom n (M - 1) * binom n (M - K) + K * binom n M * binom n (M - K) +
+        K * binom n (M - 1) * binom n (M - K - 1) + (K + 1) * binom n M * binom n (M - K - 1)) := by
+    linear_combination (-(binom n (M - K) : ℚ) - binom n (M - K - 1)) * R1 +
+      ((binom n M : ℚ) + binom n (M - 1)) * R2
   field_simp
   linear_combination hD
 
@@ -297,7 +253,7 @@ private theorem coeff_succ_pow (k n : ℕ) :
 /-- The closed form of the coefficients of the powers of the generating series: for `n ≥ 1`,
 `[z ^ n t ^ m] A ^ k = (k / n) C(n, m) C(n, m - k)`. -/
 private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
-    (PowerSeries.coeff n (𝔸 ^ k)).coeff m = (k : ℚ) / n * bin n m * bin n ((m : ℤ) - k) := by
+    (PowerSeries.coeff n (𝔸 ^ k)).coeff m = (k : ℚ) / n * binom n m * binom n ((m : ℤ) - k) := by
   induction n, hn using Nat.le_induction generalizing k m with
   | base =>
     cases k with
@@ -307,16 +263,16 @@ private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
       cases k with
       | zero =>
         rcases m with _ | _ | m
-        · simp [bin_of_neg]
-        · simp [bin]
-        · simp [Polynomial.coeff_X, bin, Nat.choose_eq_zero_of_lt]
+        · simp [binom_of_neg]
+        · simp [binom_def]
+        · simp [Polynomial.coeff_X, binom_def, Nat.choose_eq_zero_of_lt]
       | succ k =>
-        have hR : ((k + 1 + 1 : ℕ) : ℚ) / ((1 : ℕ) : ℚ) * bin 1 m *
-            bin 1 ((m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ)) = 0 := by
+        have hR : ((k + 1 + 1 : ℕ) : ℚ) / ((1 : ℕ) : ℚ) * binom 1 m *
+            binom 1 ((m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ)) = 0 := by
           rcases lt_or_ge m 2 with hm | hm
-          · rw [bin_of_neg 1 (by omega : (m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ) < 0)]
+          · rw [binom_of_neg 1 (by omega : (m : ℤ) - ((k + 1 + 1 : ℕ) : ℤ) < 0)]
             simp
-          · rw [bin_natCast, Nat.choose_eq_zero_of_lt (by omega)]
+          · rw [binom_natCast, Nat.choose_eq_zero_of_lt (by omega)]
             simp
         refine Eq.trans ?_ hR.symm
         simp
@@ -326,8 +282,8 @@ private theorem coeff_coeff_pow {n : ℕ} (hn : 1 ≤ n) (k m : ℕ) :
     | succ k =>
       rw [coeff_succ_pow, Polynomial.coeff_add, Polynomial.coeff_add, Polynomial.coeff_add]
       rcases m with _ | m
-      · have h0 : ∀ (j i : ℕ), bin j (((0 : ℕ) : ℤ) - ((i + 1 : ℕ) : ℤ)) = 0 := fun j i =>
-          bin_of_neg _ (by omega)
+      · have h0 : ∀ (j i : ℕ), binom j (((0 : ℕ) : ℤ) - ((i + 1 : ℕ) : ℤ)) = 0 := fun j i =>
+          binom_of_neg _ (by omega)
         rw [Polynomial.coeff_X_mul_zero, Polynomial.coeff_X_mul_zero, ih (k + 1) 0, ih (k + 2) 0,
           h0, h0, h0]
         simp
@@ -367,7 +323,7 @@ theorem card_mul_card_parts_eq (s : Finset α) (j : ℕ) :
     rw [pow_one, coeff_narayanaSeries, ite_eq_right hn.ne', ← blockPoly_eq_narayanaPoly,
       coeff_blockPoly] at h
     have e : ((j + 1 : ℕ) : ℤ) - ((1 : ℕ) : ℤ) = (j : ℕ) := by push_cast; ring
-    rw [e, bin_natCast, bin_natCast] at h
+    rw [e, binom_natCast, binom_natCast] at h
     have hn' : (#s : ℚ) ≠ 0 := by positivity
     have h' : ((#s * #{P : NoncrossingPartition s | #P.val.parts = j + 1} : ℕ) : ℚ) =
         (((#s).choose (j + 1) * (#s).choose j : ℕ) : ℚ) := by

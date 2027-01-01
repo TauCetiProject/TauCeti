@@ -12,6 +12,9 @@ import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Algebra.Order.Floor.Semiring
+import TauCeti.Order.Fin.Adjacent
 
 /-!
 # Uniform meshes and cell indexing
@@ -32,6 +35,9 @@ even after shifting one of them by an integer multiple of the period. On each ha
   cover `[a, a + N * h]`.
 * `TauCeti.abs_div_sub_le_one_div_of_mul_mem_Icc`: if `c * p ∈ [x, x + 1]` with `c > 0`, then `p` is
   within `1 / c` of `x / c` and of `(x + 1) / c`.
+* `TauCeti.exists_code_abs_sub_lt`: coding sequences `Fin k → K` with increments in `[a, a + b]`
+  into `Fin k → ℕ` with alphabet size `⌊b / σ⌋₊ + 2` so that equal codes on sequences sharing an
+  initial value force coordinatewise agreement within `σ`.
 -/
 
 public section
@@ -101,5 +107,108 @@ theorem abs_div_sub_le_one_div_of_mul_mem_Icc {c x p : ℝ} (hc : 0 < c)
     exact div_le_div_of_nonneg_right hy hc.le
   exact ⟨key x (abs_le.2 ⟨by linarith [hp.2], by linarith [hp.1]⟩),
     key (x + 1) (abs_le.2 ⟨by linarith [hp.2], by linarith [hp.1]⟩)⟩
+
+section StepCode
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
+
+/-- Discretized excess-increment code of a finite sequence `s : Fin k → K` relative to step `a` and
+mesh size `σ`. -/
+private noncomputable def stepCode {k : ℕ} (a σ : K) (s : Fin k → K) : Fin k → ℕ :=
+  let q (i : Fin k) : ℕ :=
+    ⌊(s i - s ⟨0, Nat.zero_lt_of_lt i.isLt⟩ - (i.val : K) * a) / σ⌋₊
+  fun i ↦ if h : 0 < i.val then q i - q ⟨i.val - 1, by omega⟩ else 0
+
+private theorem stepCode_lt {k : ℕ} {a b σ : K} (hσ : 0 < σ) {s : Fin k → K}
+    (hup : ∀ i : Fin k, ∀ h : i.val + 1 < k, s ⟨i.val + 1, h⟩ ≤ s i + a + b) (i : Fin k) :
+    stepCode a σ s i < ⌊b / σ⌋₊ + 2 := by
+  unfold stepCode
+  dsimp only
+  split_ifs with h
+  · let j : Fin k := ⟨i.val - 1, by omega⟩
+    have hj1 : j.val + 1 < k := by dsimp [j]; omega
+    have hij : (⟨j.val + 1, hj1⟩ : Fin k) = i := by ext; dsimp [j]; omega
+    have hstep := hup j hj1
+    rw [hij] at hstep
+    have hcast : (i.val : K) = (j.val : K) + 1 := by
+      exact_mod_cast (show i.val = j.val + 1 by dsimp [j]; omega)
+    have hdiv : (s i - s ⟨0, Nat.zero_lt_of_lt i.isLt⟩ - (i.val : K) * a) / σ ≤
+        (s j - s ⟨0, Nat.zero_lt_of_lt j.isLt⟩ - (j.val : K) * a) / σ + b / σ := by
+      rw [← add_div]
+      refine div_le_div_of_nonneg_right ?_ hσ.le
+      rw [hcast]
+      linarith
+    have hfl := (Nat.floor_mono hdiv).trans (Nat.floor_add_le_floor_add_floor_add_one _ _)
+    dsimp only [j] at hfl
+    omega
+  · omega
+
+private theorem abs_sub_lt_of_stepCode_eq {k : ℕ} {a σ : K} (hσ : 0 < σ) {s s' : Fin k → K}
+    (h0 : ∀ i : Fin k, i.val = 0 → s i = s' i)
+    (hlo : ∀ i : Fin k, ∀ h : i.val + 1 < k, s i + a ≤ s ⟨i.val + 1, h⟩)
+    (hlo' : ∀ i : Fin k, ∀ h : i.val + 1 < k, s' i + a ≤ s' ⟨i.val + 1, h⟩)
+    (heq : stepCode a σ s = stepCode a σ s') (i : Fin k) :
+    |s i - s' i| < σ := by
+  let d (t : Fin k → K) (j : Fin k) : K :=
+    t j - t ⟨0, Nat.zero_lt_of_lt j.isLt⟩ - (j.val : K) * a
+  have hmono {t : Fin k → K}
+      (ht : ∀ j : Fin k, ∀ h : j.val + 1 < k, t j + a ≤ t ⟨j.val + 1, h⟩) :
+      Monotone (d t) :=
+    Fin.monotone_iff_le_mk_add_one.2 fun j hj ↦ by
+      dsimp only [d]; push_cast; linarith [ht j hj]
+  have hnonneg {t : Fin k → K}
+      (ht : ∀ j : Fin k, ∀ h : j.val + 1 < k, t j + a ≤ t ⟨j.val + 1, h⟩) (j : Fin k) :
+      0 ≤ d t j := by
+    have hbase : d t ⟨0, Nat.zero_lt_of_lt j.isLt⟩ = 0 := by simp [d]
+    exact hbase ▸ hmono ht (Nat.zero_le j.val)
+  have hqeq (m : Fin k) : ⌊d s m / σ⌋₊ = ⌊d s' m / σ⌋₊ := by
+    induction hn : m.val generalizing m with
+    | zero =>
+      rw [show m = ⟨0, Nat.zero_lt_of_lt m.isLt⟩ from Fin.ext hn]
+      simp [d]
+    | succ r ih =>
+      let j : Fin k := ⟨r, by omega⟩
+      have hpos : 0 < m.val := by omega
+      have hcode := congrFun heq m
+      simp only [stepCode, hpos, ↓reduceDIte,
+        show m.val - 1 = j.val by dsimp [j]; omega, Fin.eta] at hcode
+      have hle₁ : ⌊d s j / σ⌋₊ ≤ ⌊d s m / σ⌋₊ :=
+        Nat.floor_mono (div_le_div_of_nonneg_right
+          (hmono hlo (show j ≤ m by exact Nat.le_of_lt (by dsimp [j]; omega))) hσ.le)
+      have hle₂ : ⌊d s' j / σ⌋₊ ≤ ⌊d s' m / σ⌋₊ :=
+        Nat.floor_mono (div_le_div_of_nonneg_right
+          (hmono hlo' (show j ≤ m by exact Nat.le_of_lt (by dsimp [j]; omega))) hσ.le)
+      have hj := ih j rfl
+      dsimp only [d] at hj hle₁ hle₂ ⊢
+      omega
+  have hlt := TauCeti.abs_sub_lt_one_div_of_natFloor_mul_eq (inv_pos.2 hσ)
+    (hnonneg hlo i) (hnonneg hlo' i) (by simpa only [div_eq_mul_inv] using hqeq i)
+  rw [one_div, inv_inv] at hlt
+  have hsub : d s i - d s' i = s i - s' i := by
+    dsimp only [d]
+    rw [h0 ⟨0, Nat.zero_lt_of_lt i.isLt⟩ rfl]
+    ring
+  rwa [hsub] at hlt
+
+/-- **Finite-mesh coding for sequences with bounded increments.** Given a mesh size `σ > 0`
+and increment bounds `a` and `a + b`, sequences `s : Fin k → K` can be coded into `Fin k → ℕ`
+so that:
+* whenever `s (i + 1) ≤ s i + a + b` at every step, every code entry is less than `⌊b / σ⌋₊ + 2`;
+* whenever two sequences with the same initial value and lower step bound `s i + a ≤ s (i + 1)`
+  receive the same code, they agree within `σ` at every coordinate. -/
+theorem exists_code_abs_sub_lt {k : ℕ} (a b : K) {σ : K} (hσ : 0 < σ) :
+    ∃ code : (Fin k → K) → Fin k → ℕ,
+      (∀ s : Fin k → K,
+        (∀ i : Fin k, ∀ h : i.val + 1 < k, s ⟨i.val + 1, h⟩ ≤ s i + a + b) →
+        ∀ i, code s i < ⌊b / σ⌋₊ + 2) ∧
+      (∀ s s' : Fin k → K,
+        (∀ i : Fin k, i.val = 0 → s i = s' i) →
+        (∀ i : Fin k, ∀ h : i.val + 1 < k, s i + a ≤ s ⟨i.val + 1, h⟩) →
+        (∀ i : Fin k, ∀ h : i.val + 1 < k, s' i + a ≤ s' ⟨i.val + 1, h⟩) →
+        code s = code s' → ∀ i, |s i - s' i| < σ) :=
+  ⟨stepCode a σ, fun _ hup ↦ stepCode_lt hσ hup,
+    fun _ _ h0 hlo hlo' heq ↦ abs_sub_lt_of_stepCode_eq hσ h0 hlo hlo' heq⟩
+
+end StepCode
 
 end TauCeti

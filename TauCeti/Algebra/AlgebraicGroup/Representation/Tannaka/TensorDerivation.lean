@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.LinearAlgebra.End.DualNumber
+public import Mathlib.Algebra.Lie.OfAssociative
 
 /-!
 # Tensor derivations of scalar extension and first-order tensor automorphisms
@@ -36,12 +37,22 @@ noetherian ring by `TauCeti.Tannaka.fgPointTensorIsoEquiv`, this kernel is the k
 reduction on points, the tangent space at the identity; the tensor derivations then describe it
 from the fiber functor.
 
+When `B` is a ring, the componentwise commutator `D D' - D' D` of two tensor derivations is again
+a tensor derivation (`TauCeti.Tannaka.commutator_mem_tensorDerivations`), since `D ⊗ 1` commutes
+with `1 ⊗ D'`. This makes the tensor derivations a Lie algebra over `B`, which is identified with
+the Lie algebra of the group in
+`TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Tangent`.
+
 ## Main declarations
 
 * `TauCeti.Tannaka.tensorDerivations`: the tensor derivations of scalar extension to `B`.
 * `TauCeti.Tannaka.firstOrderTensorAut`: the tensor automorphism `1 + ε D` over `B[ε]`.
 * `TauCeti.Tannaka.tensorDerivationsMulEquivKer`: tensor derivations are the tensor automorphisms
   over `B[ε]` reducing to the identity.
+* `TauCeti.Tannaka.commutator_mem_tensorDerivations`: the commutator of two tensor derivations is
+  a tensor derivation.
+* `TauCeti.Tannaka.instLieAlgebraTensorDerivations`: the Lie algebra of tensor derivations, with
+  the componentwise commutator `TauCeti.Tannaka.tensorDerivations_bracket_apply`.
 -/
 
 public section
@@ -246,6 +257,77 @@ theorem tensorDerivationsMulEquivKer_symm_apply_apply
     ((tensorDerivationsMulEquivKer R H B).symm η).toAdd.val M =
       Module.End.firstOrderCoeff (scalarExtensionComponent R H B[ε] η M) := by
   simp [tensorDerivationsMulEquivKer]
+
+section Lie
+
+variable {R H B}
+
+/-- The commutator `D D' - D' D` of two tensor derivations, taken componentwise, is a tensor
+derivation: the Leibniz rule for it follows from those for `D` and `D'`, since `D ⊗ 1` commutes
+with `1 ⊗ D'`. -/
+theorem commutator_mem_tensorDerivations
+    {D D' : ∀ M : FGComoduleCat.{u, v, u} R H, Module.End B (B ⊗[R] M)}
+    (hD : D ∈ tensorDerivations R H B) (hD' : D' ∈ tensorDerivations R H B) :
+    (fun M ↦ D M * D' M - D' M * D M) ∈ tensorDerivations R H B := by
+  -- The proofs are elementwise in `B ⊗[R] M`: when `M` is only an additive monoid, group
+  -- lemmas about the endomorphisms of `B ⊗[R] M` do not match by rewriting.
+  refine ⟨fun {M N} g ↦ LinearMap.ext fun x ↦ ?_, fun M N ↦ TensorProduct.ext' fun x y ↦ ?_,
+    LinearMap.ext fun x ↦ ?_⟩
+  · have h := LinearMap.congr_fun (hD.1 g)
+    have h' := LinearMap.congr_fun (hD'.1 g)
+    simp only [LinearMap.comp_apply] at h h'
+    simp only [LinearMap.comp_apply, LinearMap.sub_apply, mul_apply_eq_comp, map_sub, h, h']
+  · -- The Leibniz rule of a tensor derivation on a pure tensor.
+    have hL {F : ∀ M : FGComoduleCat.{u, v, u} R H, Module.End B (B ⊗[R] M)}
+        (hF : F ∈ tensorDerivations R H B) (x : B ⊗[R] M) (y : B ⊗[R] N) :
+        F (M ⊗ N : FGComoduleCat R H)
+            ((AlgebraTensorModule.distribBaseChange R B M N).symm (x ⊗ₜ y)) =
+          (AlgebraTensorModule.distribBaseChange R B M N).symm (F M x ⊗ₜ y + x ⊗ₜ F N y) := by
+      simpa using (LinearMap.congr_fun (hF.2.1 M N) (x ⊗ₜ y)).symm
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.add_apply,
+      LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, LinearMap.sub_apply, mul_apply_eq_comp,
+      hL hD, hL hD', map_add, TensorProduct.sub_tmul, TensorProduct.tmul_sub, map_sub]
+    abel
+  · simp [hD.2.2, hD'.2.2]
+
+/-- The tensor derivations form an additive group. Instance search does not find this through
+`Submodule.addCommGroup`: it does not unify the additive monoid `B ⊗[R] M`, whose left factor
+`B` is a ring but whose right factor `M` is only an additive monoid, with the pattern of
+`TensorProduct.addCommGroup`, so the additive groups of the endomorphisms are given here. -/
+instance instAddCommGroupTensorDerivations : AddCommGroup (tensorDerivations R H B) :=
+  @Submodule.addCommGroup B _ _ (@Pi.addCommGroup _ _ fun _ ↦ LinearMap.addCommGroup) _ _
+
+/-- The bracket of tensor derivations is the componentwise commutator. -/
+instance instBracketTensorDerivations :
+    Bracket (tensorDerivations R H B) (tensorDerivations R H B) where
+  bracket D D' :=
+    ⟨fun M ↦ D.val M * D'.val M - D'.val M * D.val M,
+      commutator_mem_tensorDerivations D.property D'.property⟩
+
+/-- The component of the bracket of two tensor derivations is the commutator of their
+components. -/
+@[simp]
+theorem tensorDerivations_bracket_apply (D D' : tensorDerivations R H B)
+    (M : FGComoduleCat.{u, v, u} R H) :
+    (⁅D, D'⁆ : tensorDerivations R H B).val M = D.val M * D'.val M - D'.val M * D.val M :=
+  rfl
+
+-- The Lie axioms below are those of the commutator on each `Module.End B (B ⊗[R] M)`.
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The tensor derivations form a Lie ring under the componentwise commutator. -/
+instance instLieRingTensorDerivations : LieRing (tensorDerivations R H B) where
+  add_lie D₁ D₂ D₃ := Subtype.ext <| funext fun M ↦ add_lie (D₁.val M) (D₂.val M) (D₃.val M)
+  lie_add D₁ D₂ D₃ := Subtype.ext <| funext fun M ↦ lie_add (D₁.val M) (D₂.val M) (D₃.val M)
+  lie_self D := Subtype.ext <| funext fun M ↦ lie_self (D.val M)
+  leibniz_lie D₁ D₂ D₃ :=
+    Subtype.ext <| funext fun M ↦ LieRing.leibniz_lie (D₁.val M) (D₂.val M) (D₃.val M)
+
+/-- The tensor derivations form a Lie algebra over `B` under the componentwise commutator. -/
+instance instLieAlgebraTensorDerivations : LieAlgebra B (tensorDerivations R H B) where
+  lie_smul b D D' := Subtype.ext <| funext fun M ↦ lie_smul b (D.val M) (D'.val M)
+
+end Lie
 
 end CommRing
 

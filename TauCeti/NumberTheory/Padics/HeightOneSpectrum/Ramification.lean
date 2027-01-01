@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
 # Adic valuations of rational numbers in extensions of `ℤ`
@@ -26,6 +27,8 @@ the ramification index of `w` over `ℤ`.
   rational at a prime of an extension of `ℤ`.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_algebraMap_natCast_zpow`: the valuation of a power
   of `p` at a prime above `p`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_two_eq_one`: `2` is a unit at the primes above an
+  odd prime number.
 -/
 
 public section
@@ -71,5 +74,12 @@ theorem valuation_algebraMap_natCast_zpow (w : HeightOneSpectrum B) {p : ℕ} [h
     w.valuation L (algebraMap ℚ L ((p : ℚ) ^ k)) = exp (-(w.asIdeal.ramificationIdx ℤ * k)) := by
   rw [w.valuation_algebraMap_rat (p := p) (zpow_ne_zero _ (Nat.cast_ne_zero.mpr hp.out.ne_zero)),
     padicValRat.zpow, padicValRat.self hp.out.one_lt, mul_one]
+
+omit [Algebra ℚ L] in
+/-- The element `2` is a unit at the primes above an odd prime number. -/
+theorem valuation_two_eq_one (w : HeightOneSpectrum B) {p : ℕ} [hp : Fact p.Prime]
+    [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] (hp2 : p ≠ 2) : w.valuation L 2 = 1 := by
+  rw [← map_ofNat (algebraMap B L) 2]
+  exact w.valuation_eq_one_iff_notMem.mpr (w.asIdeal.two_notMem_of_liesOver hp.out hp2)
 
 end IsDedekindDomain.HeightOneSpectrum

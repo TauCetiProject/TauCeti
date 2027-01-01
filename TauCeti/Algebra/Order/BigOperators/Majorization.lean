@@ -59,6 +59,9 @@ with the same total is majorized by every vector.
   vectors.
 * `TauCeti.Majorizes.smul`, `TauCeti.WeaklyMajorizes.smul`: scaling both vectors by a
   nonnegative scalar.
+* `StrictMono.majorizes_comp_iff`, `StrictMono.weaklyMajorizes_comp_iff`: a strictly monotone
+  additive map, such as the inclusion of the integers in the rationals, preserves and reflects
+  majorization and weak majorization.
 * `TauCeti.WeaklyMajorizes.mono_left`, `TauCeti.WeaklyMajorizes.mono_right`,
   `TauCeti.WeaklyMajorizes.of_le`: in an ordered additive monoid, weak majorization is antitone
   in the smaller and monotone in the larger vector, and coordinatewise order implies it.
@@ -194,6 +197,21 @@ theorem WeaklyMajorizes.smul (h : WeaklyMajorizes a b) (hr : 0 ≤ r) :
       exact smul_le_smul_of_nonneg_left (h.sums i) hr⟩
 
 end SMul
+
+/-- **Strictly monotone additive maps preserve and reflect majorization**: applying such a map to
+the entries of both vectors does not change whether one majorizes the other. -/
+theorem _root_.StrictMono.majorizes_comp_iff {N : Type*} [AddCommMonoid N]
+    [LinearOrder N] {f : M →+ N} (hf : StrictMono f) :
+    Majorizes (f ∘ a) (f ∘ b) ↔ Majorizes a b := by
+  simp only [majorizes_iff, hf.monotone.maxSubsetSum_comp, hf.le_iff_le, Function.comp_apply,
+    ← map_sum, hf.injective.eq_iff]
+
+/-- Strictly monotone additive maps preserve and reflect weak majorization. -/
+theorem _root_.StrictMono.weaklyMajorizes_comp_iff {N : Type*} [AddCommMonoid N]
+    [LinearOrder N] {f : M →+ N} (hf : StrictMono f) :
+    WeaklyMajorizes (f ∘ a) (f ∘ b) ↔ WeaklyMajorizes a b := by
+  simp only [weaklyMajorizes_iff, hf.monotone.maxSubsetSum_comp, hf.le_iff_le, Function.comp_apply,
+    ← map_sum]
 
 /-- Majorization is invariant under reindexing both vectors along an equivalence. -/
 theorem majorizes_comp_equiv_iff (e : κ ≃ ι) : Majorizes (a ∘ e) (b ∘ e) ↔ Majorizes a b := by
@@ -536,6 +554,27 @@ theorem majorizes_const_sum_div_card {K : Type*} [Semifield K] [LinearOrder K]
   have h := nsmul_sum_le_card_nsmul_maxSubsetSum i b
   rw [maxSubsetSum_const, nsmul_eq_mul, mul_div_assoc', div_le_iff₀' hcard]
   rwa [nsmul_eq_mul, nsmul_eq_mul] at h
+
+/-- A vector in `[0, 1]^ι` whose entries sum to `#s` is majorized by the indicator of `s`. -/
+theorem majorizes_indicator_one {A : Type*} [AddCommMonoidWithOne A] [LinearOrder A]
+    [IsOrderedAddMonoid A] {d : ι → A} (h0 : 0 ≤ d) (h1 : d ≤ 1) {s : Finset ι}
+    (hd : ∑ i, d i = #s) : Majorizes d ((s : Set ι).indicator 1) := by
+  classical
+  have hsum (t : Finset ι) : ∑ i ∈ t, (s : Set ι).indicator (1 : ι → A) i = #(t ∩ s) := by
+    simp [Set.indicator_apply]
+  refine majorizes_iff.2 ⟨by rw [hd, hsum, univ_inter], fun m ↦ maxSubsetSum_le_iff.2 fun t ht ↦ ?_⟩
+  -- Compare with a set of the same size that is contained in `s` or contains `s`.
+  obtain ⟨u, hu, hle⟩ : ∃ u : Finset ι, #u = #t ∧ ∑ i ∈ t, d i ≤ #(u ∩ s) := by
+    rcases le_total #t #s with h | h
+    · obtain ⟨u, hus, hu⟩ := exists_subset_card_eq h
+      refine ⟨u, hu, ?_⟩
+      rw [inter_eq_left.2 hus, hu]
+      simpa using sum_le_card_nsmul t d 1 fun i _ ↦ h1 i
+    · obtain ⟨u, hsu, hu⟩ := exists_superset_card_eq h t.card_le_univ
+      refine ⟨u, hu, ?_⟩
+      rw [inter_eq_right.2 hsu, ← hd]
+      exact sum_le_univ_sum_of_nonneg h0
+  exact (hle.trans_eq (hsum u).symm).trans (sum_le_maxSubsetSum (hu.trans ht))
 
 end Majorizes
 
