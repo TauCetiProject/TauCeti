@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
-public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.Probability.Moments.Variance
