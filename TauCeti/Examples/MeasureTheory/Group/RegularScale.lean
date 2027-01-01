@@ -52,7 +52,7 @@ example {K κ ρ : ℝ} (h : IsRegularScale (fun t ↦ μ.real (closedBall (0 : 
       2 * (K * κ) * μ.real (closedBall (0 : E) ρ) :=
   h.measureReal_symmDiff_vadd_le (fun _ _ _ _ hst ↦ closedBall_subset_closedBall hst)
     (fun s t hs ht ↦ by rw [closedBall_add_closedBall hs ht, add_zero])
-    (fun _ ↦ measurableSet_closedBall.nullMeasurableSet) (fun _ ↦ measure_closedBall_lt_top.ne)
-    hK hρ hκ hKκ (by simpa using hy) (by simpa using hy)
+    measurableSet_closedBall.nullMeasurableSet measurableSet_closedBall.nullMeasurableSet
+    measure_closedBall_lt_top.ne hK hρ hκ hKκ (by simpa using hy) (by simpa using hy)
 
 end TauCeti.Examples.RegularScale

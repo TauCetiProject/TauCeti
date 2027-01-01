@@ -74,13 +74,18 @@ theorem MonotoneOn.exists_measure_forall_sub_le_measure_Icc {f : ℝ → ℝ} {a
       ∀ u ∈ Icc a b, ∀ v ∈ Icc a b, ENNReal.ofReal (f v - f u) ≤ ν (Icc u v) := by
   -- Extend `f` by constants, and let `g` be the Stieltjes function of the extension.
   let F : ℝ → ℝ := IccExtend hab ((Icc a b).domRestrict f)
-  have hFf {x : ℝ} (hx : x ∈ Icc a b) : F x = f x := IccExtend_of_mem hab _ hx
-  have hFa {x : ℝ} (hx : x ≤ a) : F x = f a := IccExtend_of_le_left hab _ hx
-  have hFb {x : ℝ} (hx : b ≤ x) : F x = f b := IccExtend_of_right_le hab _ hx
+  have hFf {x : ℝ} (hx : x ∈ Icc a b) : F x = f x :=
+    (IccExtend_of_mem hab _ hx).trans (domRestrict_apply ..)
+  have hFa {x : ℝ} (hx : x ≤ a) : F x = f a :=
+    (IccExtend_of_le_left hab _ hx).trans (domRestrict_apply ..)
+  have hFb {x : ℝ} (hx : b ≤ x) : F x = f b :=
+    (IccExtend_of_right_le hab _ hx).trans (domRestrict_apply ..)
   have hF : Monotone F := (monotoneOn_iff_monotone.1 hf).IccExtend hab
   let g := hF.stieltjesFunction
-  have hFg (x : ℝ) : F x ≤ g x := hF.le_rightLim le_rfl
-  have hgF {x y : ℝ} (hxy : x < y) : g x ≤ F y := hF.rightLim_le hxy
+  have hFg (x : ℝ) : F x ≤ g x :=
+    (hF.le_rightLim le_rfl).trans_eq (hF.stieltjesFunction_eq x).symm
+  have hgF {x y : ℝ} (hxy : x < y) : g x ≤ F y :=
+    (hF.stieltjesFunction_eq x).trans_le (hF.rightLim_le hxy)
   refine ⟨g.measure, ?_, fun u hu v hv ↦ ?_⟩
   · refine g.measure_univ (tendsto_const_nhds.congr' ?_) (tendsto_const_nhds.congr' ?_)
     · filter_upwards [Iio_mem_atBot a] with x hx
