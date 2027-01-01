@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Probability.Malliavin.Chaos.Basic
 public import TauCeti.Probability.Malliavin.Exponential
+public import TauCeti.Probability.Malliavin.Wick.Exponential
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.Probability.Malliavin.Wick.Coordinates
 
 /-!
 # The Wiener–Itô chaos decomposition
@@ -104,6 +107,15 @@ theorem hasSum_toL2_wickPower_div_factorial (hW : IsIsonormal W P) (h : H) :
     simpa only [hω] using hsum.tendsto_sum_nat
   rwa [← Lp.toL2_coeFn S, toL2_congr_ae (tendstoInMeasure_ae_unique h₁ h₂)] at hS
 
+/-- The chaos component of order `n` of the Wick exponential `exp (W h - ‖h‖² / 2)` is
+`:W(h)ⁿ: / n!`. -/
+theorem chaosProj_toL2_wickExp (hW : IsIsonormal W P) (n : ℕ) (h : H) :
+    chaosProj W P n (toL2 P (wickExp W h)) = (n ! : ℝ)⁻¹ • toL2 P (wickPower W n h) := by
+  have hmem (m : ℕ) : (m ! : ℝ)⁻¹ • toL2 P (wickPower W m h) ∈ wienerChaos W P m :=
+    Submodule.smul_mem _ _ (toL2_wickPower_mem_wienerChaos W P m h)
+  simpa only [← wickExp_def] using
+    hW.chaosProj_of_hasSum (hW.hasSum_toL2_wickPower_div_factorial h) hmem n
+
 /-- **The Wiener–Itô decomposition.** For an isonormal process, the Wiener chaoses span a dense
 subspace of the square-integrable functionals of `W`. -/
 theorem closure_iSup_wienerChaos (hW : IsIsonormal W P) :
@@ -174,11 +186,9 @@ theorem summable_smul_chaosProj_of_abs_le (hW : IsIsonormal W P) {a : ℕ → �
 /-- A convergent series `∑ₙ aₙ Jₙ F` has the chaos components `aₘ Jₘ F`. -/
 theorem chaosProj_tsum_smul (hW : IsIsonormal W P) {a : ℕ → ℝ} {F : Lp ℝ 2 P}
     (h : Summable fun n ↦ a n • chaosProj W P n F) (m : ℕ) :
-    chaosProj W P m (∑' n, a n • chaosProj W P n F) = a m • chaosProj W P m F := by
-  rw [ContinuousLinearMap.map_tsum _ h, tsum_eq_single m fun n hn ↦ ?_, map_smul,
-    chaosProj_eq_self_iff.2 (chaosProj_apply_mem W P m F)]
-  rw [map_smul, hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hn.symm
-    (chaosProj_apply_mem W P n F), smul_zero]
+    chaosProj W P m (∑' n, a n • chaosProj W P n F) = a m • chaosProj W P m F :=
+  hW.chaosProj_of_hasSum h.hasSum
+    (fun n ↦ Submodule.smul_mem _ _ (chaosProj_apply_mem W P n F)) m
 
 /-- The sum of a series `∑ₙ aₙ Jₙ F` is a functional of `W`. -/
 theorem tsum_smul_chaosProj_mem_gaussianL2 (hW : IsIsonormal W P) (a : ℕ → ℝ) (F : Lp ℝ 2 P) :
@@ -221,6 +231,39 @@ theorem eq_of_forall_chaosProj_eq (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
     (hF : F ∈ gaussianL2 W P) (hG : G ∈ gaussianL2 W P)
     (h : ∀ n, chaosProj W P n F = chaosProj W P n G) : F = G :=
   (hW.hasSum_chaosProj hF).unique (by simpa only [h] using hW.hasSum_chaosProj hG)
+
+open ProbabilityTheory
+
+/-- Pullback along an orthonormal family of Gaussian coordinates commutes with the
+projection onto the Wiener chaos of order `n`. -/
+theorem chaosProj_compMeasurePreserving (hW : IsIsonormal W P)
+    {ι : Type*} [Fintype ι] {k : ι → H}
+    (hk : Orthonormal ℝ k) (n : ℕ)
+    (g : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι))) :
+    chaosProj W P n (Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
+        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)) g) =
+      Lp.compMeasurePreservingₗᵢ ℝ (wVec W k)
+        ((hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k))
+        (chaosProj (fun v x : EuclideanSpace ℝ ι ↦ ⟪v, x⟫) (stdGaussian _) n g) := by
+  have hV := (hW.hasLaw_wVec hk).measurePreserving (hW.measurable_wVec k)
+  set K : Lp ℝ 2 (stdGaussian (EuclideanSpace ℝ ι)) →ₗᵢ[ℝ] Lp ℝ 2 P :=
+    Lp.compMeasurePreservingₗᵢ ℝ (wVec W k) hV with hK
+  set W' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι → ℝ := fun v x ↦ ⟪v, x⟫
+  have hW' : IsIsonormal W' (stdGaussian _) := isIsonormal_inner_stdGaussian
+  have hsum : HasSum (fun m ↦ K (chaosProj W' (stdGaussian _) m g)) (K g) :=
+    (hW'.hasSum_chaosProj (F := g) (by simp [W'])).mapL K.toContinuousLinearMap
+  refine hW.chaosProj_of_hasSum hsum (fun m ↦ ?_) n
+  -- Pullback preserves each chaos since it sends Wick powers to Wick powers of the same order.
+  refine wienerChaos_le (K := (wienerChaos W P m).comap K.toLinearMap)
+    ((isClosed_wienerChaos W P m).preimage K.continuous) (fun u ↦ ?_)
+    (chaosProj_apply_mem W' _ m g)
+  have hw := hW'.memLp_wickPower m u (p := 2) ENNReal.ofNat_ne_top
+  have hKw : K (toL2 _ (wickPower W' m u)) = toL2 P (wickPower W m (∑ i, u i • k i)) := by
+    rw [← toL2_congr_ae (hW.isLinearRandomField.wickPower_inner_wVec_ae_eq hk m u)]
+    rw [hK, Lp.compMeasurePreservingₗᵢ_apply]
+    exact hw.aestronglyMeasurable.compMeasurePreserving_toL2 hV
+  rw [Submodule.mem_comap]
+  exact hKw ▸ toL2_wickPower_mem_wienerChaos W P m _
 
 end IsIsonormal
 

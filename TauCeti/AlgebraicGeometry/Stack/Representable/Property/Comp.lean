@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.SchemeLocal
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Composites of morphisms with a property representable by algebraic spaces
@@ -40,7 +41,7 @@ algebraic spaces.
 
 public section
 
-open CategoryTheory Bicategory
+open CategoryTheory Bicategory MorphismProperty
 open scoped Pseudofunctor.StrongTrans
 
 namespace TauCeti.AlgebraicGeometry
@@ -62,16 +63,8 @@ theorem representableProperty_iff_forall_fst {f : X ⟶ Y} :
     ⟨(isRepresentableBySpaces_iff _).2 fun T y ↦
       (h y).isRepresentableBySpaces.isRepresentableBySpace (isRepresentableBySpace_ofScheme T),
     fun T y F φ α hφ hα ↦ ?_⟩⟩
-  -- A presentation `φ` of `T ×_Y X` gives the presentation `s` of its base change along `𝟙 T`,
-  -- with the same projection to `T`.
-  let q := twoFiberProduct.fst.{u + 1, u} y f
-  let s := twoFiberProduct.lift.{u + 1, u} (𝟙 _) q (φ ≫ q) φ (ρ_ _)
-  have hs (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (s.app S).toFunctor.IsEquivalence :=
-    Pseudofunctor.StrongTrans.isEquivalence_app_of_comp_iso s (twoFiberProduct.snd.{u + 1, u} _ q)
-      (twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _) S
-  -- Isomorphic morphisms to the stack of a scheme are equal, since its fibres are discrete.
-  exact (h y).prop (𝟙 _) s α (hα ▸ Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _))
+  exact StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+    ((representableProperty_iff_of_sourceEquiv φ (eqToIso hα.symm)).2 (h y))
 
 section Comp
 
@@ -125,11 +118,11 @@ private theorem RepresentableProperty.comp_of_ofScheme {T : Scheme.{u}} {a : X �
   refine (representableProperty_iff_of_sourceEquiv φ ?_).1
     ((StackInGroupoids.representableProperty_ofSheafMap_iff_of_isAlgebraicSpace hF (.yoneda_obj T)
       (η ≫ ζ)).2 (P.comp_mem _ _ hPη hPζ))
-  -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations, and `E.hom`
-  -- with `γ`.
+  -- `rfl` identifies `vcomp` with the composition `≫` of strong transformations. By definition,
+  -- `E.hom` is `γ`.
   exact StackInGroupoids.ofSheafMapComp η ζ ≪≫ eqToIso (by rw [← hη, ← hζ]; rfl) ≪≫
     α_ _ _ _ ≪≫ whiskerLeftIso φ (α_ _ _ _ ≪≫
-      whiskerLeftIso a ((α_ _ _ _).symm ≪≫ whiskerRightIso E.counit b ≪≫ λ_ b))
+      whiskerLeftIso a (E.invCompCompIso b))
 
 /-- **Composites of morphisms with a representable property.** Let `P` respect isomorphisms, be
 stable under composition and be tested on schemes over the target. If `f : X ⟶ Y` and `g : Y ⟶ Z`

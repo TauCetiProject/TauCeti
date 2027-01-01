@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Completion
+public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.InnerProductSpace.Conjugation
 import TauCeti.Analysis.InnerProductSpace.Dual
@@ -101,6 +102,41 @@ evaluation at `x`. -/
   rw [← inner_conj_symm, inner_innerSL_left]
 
 end Seminormed
+
+/-- The strong dual of a normed inner product space is an inner product space, for the seminormed
+group underlying the normed group `ContinuousLinearMap.toNormedAddCommGroup`. This is the instance
+`InnerProductSpace.instStrongDual`. Found through that instance, it needs a nested search inside a
+unification problem, for the seminormed group and the inner product of `E`. The search for the inner
+product or the topology of a tensor product with `StrongDual 𝕜 E` as a factor already solves a
+pending instance, so it exceeds the default `maxSynthPendingDepth` and fails without this
+shortcut. -/
+instance instStrongDualOfNormedAddCommGroup {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] :
+    @InnerProductSpace 𝕜 (StrongDual 𝕜 E) _
+      ContinuousLinearMap.toNormedAddCommGroup.toSeminormedAddCommGroup :=
+  inferInstance
+
+section TensorProduct
+
+open scoped TensorProduct
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- The tensor product `E ⊗ StrongDual 𝕜 F` is a normed group, a shortcut like
+`InnerProductSpace.instStrongDualOfNormedAddCommGroup`. With
+`InnerProductSpace.instTensorProductStrongDual` it makes the norm and the inner product available
+on tensor products with `E ⊗ StrongDual 𝕜 F` as a factor. -/
+instance instNormedAddCommGroupTensorProductStrongDual :
+    NormedAddCommGroup (E ⊗[𝕜] StrongDual 𝕜 F) :=
+  inferInstance
+
+/-- The tensor product `E ⊗ StrongDual 𝕜 F` is an inner product space, a shortcut like
+`InnerProductSpace.instStrongDualOfNormedAddCommGroup`. -/
+instance instTensorProductStrongDual : InnerProductSpace 𝕜 (E ⊗[𝕜] StrongDual 𝕜 F) :=
+  inferInstance
+
+end TensorProduct
 
 /-- On a Hilbert space, the inner product of two functionals is that of their Riesz
 representatives, in the opposite order. -/

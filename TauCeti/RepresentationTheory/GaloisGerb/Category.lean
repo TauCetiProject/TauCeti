@@ -12,6 +12,14 @@ public import TauCeti.RepresentationTheory.GaloisGerb.Basic
 
 Morphisms preserve the weights in addition to commuting with the action.
 This condition is explicit because band points need not separate weights.
+
+`gradedIsoOfSymm` lifts an equivariant linear equivalence whose inverse preserves weights.
+The two projection lemmas identify its underlying linear maps.
+`isIso_of_bijective` shows that a morphism with bijective underlying linear map is an isomorphism.
+
+## References
+
+* `EquivariantModuleCat.isoMk` and `LinearMap.IsHomogeneous.linearEquiv_symm`.
 -/
 
 public section
@@ -68,6 +76,78 @@ theorem id_hom (V : GerbRep.{f, k, x, e, v} S rho) :
 
 @[simp]
 theorem comp_hom (f : V ⟶ W) (g : W ⟶ U) : (f ≫ g).hom = f.hom ≫ g.hom := (rfl)
+
+/-- Lift an equivariant equivalence whose inverse preserves weights. -/
+noncomputable def gradedIsoOfSymm {A B : GerbRep.{f, k, x, e, v} S rho} :
+    letI := MulSemiringAction.compHom K S.rightHom
+    ∀ u : A.toEquivariant ≃ₗ[K] B.toEquivariant,
+      (∀ (g : E) (x : A.toEquivariant), u (g • x) = g • u x) →
+      LinearMap.IsHomogeneous u.symm.toLinearMap B.grading.piece A.grading.piece 0 → (A ≅ B) := by
+  letI := MulSemiringAction.compHom K S.rightHom
+  intro u hu h
+  let i := EquivariantModuleCat.isoMk (X := A.toEquivariant) (Y := B.toEquivariant) u hu
+  refine ⟨⟨i.hom, ?_⟩, ⟨i.inv, ?_⟩, hom_ext i.hom_inv_id, hom_ext i.inv_hom_id⟩
+  · intro n z hz
+    dsimp only [i]
+    rw [EquivariantModuleCat.isoMk_hom_hom]
+    have hm := h.linearEquiv_symm.map_mem hz
+    rw [add_zero] at hm
+    exact hm
+  · intro n z hz
+    dsimp only [i]
+    rw [EquivariantModuleCat.isoMk_inv_hom]
+    have hm := h.map_mem hz
+    rw [add_zero] at hm
+    exact hm
+
+/-- The forward linear map of the lift of an equivariant linear equivalence
+whose inverse preserves weights. -/
+@[simp]
+theorem gradedIsoOfSymm_hom_hom_hom {A B : GerbRep.{f, k, x, e, v} S rho} :
+    letI := MulSemiringAction.compHom K S.rightHom
+    ∀ (u : A.toEquivariant ≃ₗ[K] B.toEquivariant)
+      (hu : ∀ (g : E) (x : A.toEquivariant), u (g • x) = g • u x)
+      (h : LinearMap.IsHomogeneous u.symm.toLinearMap B.grading.piece A.grading.piece 0),
+      (gradedIsoOfSymm (A := A) (B := B) u hu h).hom.hom.hom = u.toLinearMap := by
+  let := MulSemiringAction.compHom K S.rightHom
+  intro u hu h
+  dsimp only [gradedIsoOfSymm]
+  exact EquivariantModuleCat.isoMk_hom_hom (X := A.toEquivariant) (Y := B.toEquivariant) u hu
+
+/-- The inverse linear map of the lift of an equivariant linear equivalence
+whose inverse preserves weights. -/
+@[simp]
+theorem gradedIsoOfSymm_inv_hom_hom {A B : GerbRep.{f, k, x, e, v} S rho} :
+    letI := MulSemiringAction.compHom K S.rightHom
+    ∀ (u : A.toEquivariant ≃ₗ[K] B.toEquivariant)
+      (hu : ∀ (g : E) (x : A.toEquivariant), u (g • x) = g • u x)
+      (h : LinearMap.IsHomogeneous u.symm.toLinearMap B.grading.piece A.grading.piece 0),
+      (gradedIsoOfSymm (A := A) (B := B) u hu h).inv.hom.hom = u.symm.toLinearMap := by
+  let := MulSemiringAction.compHom K S.rightHom
+  intro u hu h
+  dsimp only [gradedIsoOfSymm]
+  exact EquivariantModuleCat.isoMk_inv_hom (X := A.toEquivariant) (Y := B.toEquivariant) u hu
+
+/-- A bijective morphism of gerb representations is an isomorphism. -/
+theorem isIso_of_bijective (c : V ⟶ W) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    Function.Bijective c.hom.hom → IsIso c := by
+  let := MulSemiringAction.compHom K S.rightHom
+  intro hc
+  let u := LinearEquiv.ofBijective c.hom.hom hc
+  let j := gradedIsoOfSymm (A := V) (B := W) u c.hom.comm
+    (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)
+  have hj : j.hom = c := by
+    apply hom_ext
+    apply EquivariantModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    dsimp only [j]
+    rw [gradedIsoOfSymm_hom_hom_hom (A := V) (B := W) u c.hom.comm
+      (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)]
+    exact LinearEquiv.ofBijective_apply c.hom.hom (hf := hc) x
+  rw [← hj]
+  infer_instance
 
 variable (S rho)
 

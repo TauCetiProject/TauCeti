@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.Vacuum.Center
+public import TauCeti.Algebra.Lie.Current.Vacuum.Symbol
 public import TauCeti.Algebra.Lie.Current.Vacuum.VectorField
 public import TauCeti.LinearAlgebra.Matrix.Manin
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
@@ -76,6 +76,11 @@ acting on a module.
   `S₂ = φ(1)₋₂ |0⟩ + ∑ᵢⱼ φ(Eᵢⱼ)₋₁ φ(Eⱼᵢ)₋₁ |0⟩`.
 * `TauCeti.CurrentAlgebra.traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator`: `Sₘ` has
   conformal weight `m`.
+* `TauCeti.CurrentAlgebra.traceSugawaraVacuum_mem_vacuumDegreePiece`: over a field, `Sₘ`
+  lies in the degree `m` piece of the vacuum module.
+* `TauCeti.CurrentAlgebra.hasVacuumSymbol_traceSugawaraVacuum`: over a field, the symbol of `Sₘ` in
+  degree `m` is the trace of the `m`-th power of the matrix of the `φ(Eᵢⱼ)` over `S(L)`, evaluated
+  at the origin of the arcs of `L*`.
 * `TauCeti.CurrentAlgebra.ncoeff_zero_currentField_traceSugawaraVacuum_eq_zero`: the zeroth modes
   kill `Sₘ`, at every level.
 * `TauCeti.CurrentAlgebra.ncoeff_currentField_traceSugawaraVacuum_eq_zero`: all nonnegative modes
@@ -582,33 +587,106 @@ theorem traceSugawaraVacuum_two :
   simp only [translationCurrentMatrix_apply, LinearMap.add_apply, sum_add_distrib,
     DFunLike.ite_apply, LinearMap.zero_apply, sum_ite_eq, mem_univ, ↓reduceIte]
 
-/-- **The state `Sₘ` has conformal weight `m`**, at every level. -/
-theorem traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator (m : ℕ) :
-    traceSugawaraVacuum Φ hΦ hΦs a φ m ∈ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (m : R) := by
-  suffices h : ∀ i j, (𝓜 ^ m) i j (vacuum Φ hΦ hΦs a) ∈
-      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (m : R) by
+/-- A family of submodules `S d` contains the states `Sₘ ∈ S m` if it contains the vacuum in `S 0`,
+and the translation and the current modes of index `-1` map `S d` to `S (d + 1)`. -/
+private theorem traceSugawaraVacuum_mem_of_forall_mem
+    (S : ℕ → Submodule R (VacuumModule Φ hΦ hΦs a)) (h₀ : vacuum Φ hΦ hΦs a ∈ S 0)
+    (hT : ∀ d, ∀ v ∈ S d, vacuumTranslation Φ hΦ hΦs a v ∈ S (d + 1))
+    (hJ : ∀ x d, ∀ v ∈ S d, ((J x)[[-1]]) v ∈ S (d + 1)) (m : ℕ) :
+    traceSugawaraVacuum Φ hΦ hΦs a φ m ∈ S m := by
+  suffices h : ∀ i j, (𝓜 ^ m) i j (vacuum Φ hΦ hΦs a) ∈ S m by
     rw [traceSugawaraVacuum_def, trace, LinearMap.sum_apply]
     exact Submodule.sum_mem _ fun i _ ↦ h i i
   induction m with
   | zero =>
     intro i j
-    rw [pow_zero, Matrix.one_apply, Nat.cast_zero]
+    rw [pow_zero, Matrix.one_apply]
     split_ifs
-    · exact vacuum_mem_eigenspace_vacuumDegreeOperator
+    · exact h₀
     · exact Submodule.zero_mem _
   | succ m ih =>
     intro i j
-    rw [pow_succ', Matrix.mul_apply, LinearMap.sum_apply, Nat.cast_succ]
+    rw [pow_succ', Matrix.mul_apply, LinearMap.sum_apply]
     refine Submodule.sum_mem _ fun k _ ↦ ?_
     rw [translationCurrentMatrix_apply, mul_apply_eq_comp, LinearMap.add_apply]
-    refine Submodule.add_mem _ ?_ ?_
-    · split_ifs
-      · exact vacuumTranslation_mem_eigenspace_vacuumDegreeOperator (ih k j)
-      · exact Submodule.zero_mem _
-    · simpa [-ncoeff_currentField] using
-        ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator (φ (single i k 1)) (-1)
-          (ih k j)
+    refine Submodule.add_mem _ ?_ (hJ _ _ _ (ih k j))
+    split_ifs
+    · exact hT _ _ (ih k j)
+    · exact Submodule.zero_mem _
+
+/-- **The state `Sₘ` has conformal weight `m`**, at every level. -/
+theorem traceSugawaraVacuum_mem_eigenspace_vacuumDegreeOperator (m : ℕ) :
+    traceSugawaraVacuum Φ hΦ hΦs a φ m ∈
+      (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (m : R) := by
+  refine traceSugawaraVacuum_mem_of_forall_mem φ
+    (fun d ↦ (vacuumDegreeOperator Φ hΦ hΦs a).eigenspace (d : R)) ?_ (fun d v hv ↦ ?_)
+    (fun x d v hv ↦ ?_) m
+  · simpa only [Nat.cast_zero] using vacuum_mem_eigenspace_vacuumDegreeOperator
+  · simpa only [Nat.cast_succ] using vacuumTranslation_mem_eigenspace_vacuumDegreeOperator hv
+  · simpa [-ncoeff_currentField] using
+      ncoeff_currentField_apply_mem_eigenspace_vacuumDegreeOperator x (-1) hv
 
 end Affine
+
+/-! ### Symbols of the trace states -/
+
+section Symbol
+
+open HasseSchmidtAlgebra
+
+variable {K L n : Type*} [Field K] [LieRing L] [LieAlgebra K L] [Fintype n] [DecidableEq n]
+  {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+  (φ : Matrix n n K →ₗ⁅K⁆ L)
+
+/-- **The state `Sₘ` lies in the degree `m` piece of the vacuum module**, at every level and in
+every characteristic. -/
+theorem traceSugawaraVacuum_mem_vacuumDegreePiece (m : ℕ) :
+    traceSugawaraVacuum Φ hΦ hΦs a φ m ∈ vacuumDegreePiece Φ hΦ hΦs a m := by
+  refine traceSugawaraVacuum_mem_of_forall_mem φ (vacuumDegreePiece Φ hΦ hΦs a) ?_
+    (fun _ _ hv ↦ vacuumTranslation_mem_vacuumDegreePiece Φ hΦ hΦs a hv) (fun x d v hv ↦ ?_) m
+  · rw [vacuumDegreePiece_zero_eq_span]
+    exact Submodule.mem_span_singleton_self _
+  · simpa [add_comm] using envelopingι_single_smul_mem_vacuumDegreePiece Φ hΦ hΦs a 0 d x hv
+
+/-- **Symbols of the powers of `T + E₋₁`.** The entries of `(T + E₋₁) ^ m`, applied to the vacuum,
+have as symbols in degree `m` the entries of the `m`-th power of the matrix of the `φ(Eᵢⱼ)` over
+`S(L)`, evaluated at the origin of the arcs of `L*`. The translation operator does not contribute,
+since it preserves the filtration degree. -/
+theorem hasVacuumSymbol_translationCurrentMatrix_pow_apply_vacuum (m : ℕ) (i j : n) :
+    HasVacuumSymbol Φ hΦ hΦs a m
+      ((translationCurrentMatrix Φ hΦ hΦs a φ ^ m) i j (vacuum Φ hΦ hΦs a))
+      (jetCoord K ⊤ ((of (fun k l ↦ SymmetricAlgebra.ι K L (φ (single k l 1))) ^ m) i j) 0) := by
+  induction m generalizing i with
+  | zero =>
+    obtain rfl | hij := eq_or_ne i j
+    · simpa using HasVacuumSymbol.vacuum Φ hΦ hΦs a
+    · simp [hij]
+  | succ m ih =>
+    rw [pow_succ', pow_succ', Matrix.mul_apply, Matrix.mul_apply, LinearMap.sum_apply,
+      ← universalDerivation_apply, map_sum]
+    refine .sum _ fun k _ ↦ ?_
+    have hT : HasVacuumSymbol Φ hΦ hΦs a (m + 1)
+        ((if i = k then vacuumTranslation Φ hΦ hΦs a else 0)
+          ((translationCurrentMatrix Φ hΦ hΦs a φ ^ m) k j (vacuum Φ hΦ hΦs a))) 0 := by
+      split_ifs
+      · exact (ih k).translation.of_lt m.lt_succ_self
+      · exact .zero Φ hΦ hΦs a _
+    have hJ := (ih k).envelopingι_smul (φ (single i k 1)) (m := -1) (by norm_num)
+    rw [add_comm] at hJ
+    convert hT.add hJ using 1
+    · simp [translationCurrentMatrix_apply, envelopingAction_apply]
+    · simp
+
+/-- **The symbol of the trace state `Sₘ`** in degree `m` is the trace of the `m`-th power of the
+matrix of the `φ(Eᵢⱼ)` over `S(L)`, evaluated at the origin of the arcs of `L*`, at every level. -/
+theorem hasVacuumSymbol_traceSugawaraVacuum (m : ℕ) :
+    HasVacuumSymbol Φ hΦ hΦs a m (traceSugawaraVacuum Φ hΦ hΦs a φ m)
+      (jetCoord K ⊤ (of (fun k l ↦ SymmetricAlgebra.ι K L (φ (single k l 1))) ^ m).trace 0) := by
+  rw [traceSugawaraVacuum_def, trace, trace, LinearMap.sum_apply, ← universalDerivation_apply,
+    map_sum]
+  simp only [diag_apply, universalDerivation_apply]
+  exact .sum _ fun i _ ↦ hasVacuumSymbol_translationCurrentMatrix_pow_apply_vacuum φ m i i
+
+end Symbol
 
 end TauCeti.CurrentAlgebra

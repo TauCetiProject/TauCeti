@@ -20,6 +20,8 @@ A family of indices whose successive values differ by one is a run of consecutiv
 
 ## Main results
 
+* `Fin.apply_eq_of_val_eq`: reading `x` at equal indices and finite ordinals with equal underlying
+  values gives the same value.
 * `Fin.apply_cast_eq_apply_cast`: reading `x` at equal indices through casts gives the same value.
 * `Fin.heq_apply`: a length-dependent family respects equal lengths and numerical indices.
 * `Fin.castLE_eq_castAdd`: `Fin.castLE` on an element below `q` agrees with `Fin.castAdd`.
@@ -35,14 +37,20 @@ public section
 
 namespace Fin
 
+/-- Evaluating a dependent family `x : ∀ i, Fin (f i) → α` at equal outer indices `a = b` and
+finite ordinals with equal underlying values produces the same value. -/
+theorem apply_eq_of_val_eq {ι α : Sort*} {f : ι → ℕ} (x : ∀ i, Fin (f i) → α) {a b : ι}
+    (hab : a = b) {j₁ : Fin (f a)} {j₂ : Fin (f b)} (hj : j₁.val = j₂.val) :
+    x a j₁ = x b j₂ := by
+  subst hab
+  exact congrArg (x a) (Fin.ext hj)
+
 /-- Reading a family of tuples at equal indices, through casts of the coordinate to the lengths of
 the tuples, gives the same value. -/
 theorem apply_cast_eq_apply_cast {ι α : Sort*} {f : ι → ℕ} (x : ∀ i, Fin (f i) → α) {a b : ι}
     (hab : a = b) {n : ℕ} (ha : n = f a) (hb : n = f b) (j : Fin n) :
-    x a (Fin.cast ha j) = x b (Fin.cast hb j) := by
-  subst hab
-  -- The two casts now have the same source and target, so they agree by proof irrelevance.
-  rfl
+    x a (Fin.cast ha j) = x b (Fin.cast hb j) :=
+  apply_eq_of_val_eq x hab (by simp)
 
 /-- Casting an index `⟨b.val, hb⟩ : Fin m` into `Fin (q + n)` via `Fin.castLE` agrees with
 `Fin.castAdd n b`. -/

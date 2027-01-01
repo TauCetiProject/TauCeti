@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.Bordism
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Topology.Instances.Shrink
-import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.ModelWithCorners.Small
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
@@ -41,6 +40,6 @@ theorem SingularManifold.exists_diffeomorph_comp_eq {X : Type*} [TopologicalSpac
   have := e.pullback_isManifold I k
   have := e.symm.compactSpace
   have : BoundarylessManifold I (Shrink.{v} s.M) :=
-    ⟨fun x ↦ (e.isInteriorPoint_iff I x).1 BoundarylessManifold.isInteriorPoint⟩
-  exact ⟨⟨_, s.f ∘ e, s.hf.comp e.continuous⟩, e.pullbackDiffeomorph I k,
+    (e.pullbackDiffeomorph I 1).symm.boundarylessManifold one_ne_zero
+  exact ⟨s.comap e.continuous, e.pullbackDiffeomorph I k,
     congrArg (s.f ∘ ·) (e.coe_pullbackDiffeomorph I k)⟩

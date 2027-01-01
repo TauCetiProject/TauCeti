@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Torsor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Orbit
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.QuotientSheaf.Slice
-import TauCeti.AlgebraicGeometry.Descent.Fppf
+import TauCeti.AlgebraicGeometry.Descent.Fppf.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over

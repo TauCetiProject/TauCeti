@@ -249,6 +249,14 @@ theorem IsDetLineCoherentWithinAt.comp {Y : Type*} [TopologicalSpace Y] {f : Y �
   obtain ⟨hv0, S, hS, G, hG, q, h₀, hev⟩ := hv
   exact ⟨hv0, S, hS, G, hG, q, h₀, hf.eventually hev⟩
 
+/-- Coherence on a set pulls back along maps continuous on the parameter set: if `v` is coherent on
+`s`, and `f` is continuous on `t` and maps `t` into `s`, then `y ↦ v (f y)` is coherent on `t` for
+the family `T ∘ f`. -/
+theorem IsDetLineCoherentOn.comp {Y : Type*} [TopologicalSpace Y] {f : Y → X} {t : Set Y}
+    (hv : IsDetLineCoherentOn T v s) (hf : ContinuousOn f t) (hts : MapsTo f t s) :
+    IsDetLineCoherentOn (T ∘ f) (fun y ↦ v (f y)) t :=
+  fun y hy ↦ (hv (f y) (hts hy)).comp ((hf y hy).tendsto_nhdsWithin hts)
+
 variable [CompleteSpace E]
 
 /-- **Changing the kernel chart in which a family is read.** Let `(D₂, q)` and `(D₂', q')` be kernel
