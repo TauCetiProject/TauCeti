@@ -46,7 +46,7 @@ metric is comparable with the norm.
 * `TauCeti.norm_fderivWithin_wordMap_le`: the derivative of `F_u` within `Δ` has norm at most
   `8 (d + 1)² ρ^|u|`.
 * `TauCeti.eventual_contraction`: there are `D ≥ 1` and `0 < ρ < 1` with
-  `‖D F_u (x)‖ ≤ D ρ^|u|` for all words `u` and all `x ∈ Δ`.
+  `‖D F_u (x)‖ ≤ D ρ^|u|` for all words `u` and evaluation points `x`.
 * `TauCeti.norm_fderivWithin_wordDelay_le_sum`, `TauCeti.norm_fderivWithin_wordDelay_le`: the
   derivative of the delay `T_u` within `Δ` is bounded by a partial geometric sum and, uniformly in
   `u`, by a constant depending only on `d`.
@@ -430,11 +430,38 @@ private theorem hilbertProjectiveDist_simplexLift_le {x x' : Fin d → ℝ}
 
 /-! ### Uniform contraction -/
 
+/-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps on the ordered simplex in
+dimension `d`. -/
+noncomputable def contractionRatio (d : ℕ) : ℝ := (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)
+
+/-- The contraction ratio of the word maps in dimension `d` as a rational expression. -/
+theorem contractionRatio_def (d : ℕ) :
+    contractionRatio d = (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41) :=
+  (rfl)
+
+/-- The contraction ratio of the word maps is positive. -/
+theorem contractionRatio_pos (d : ℕ) : 0 < contractionRatio d := by
+  rw [contractionRatio_def]
+  positivity
+
+/-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps is less than one. -/
+theorem contractionRatio_lt_one (d : ℕ) :
+    contractionRatio d < 1 := by
+  rw [contractionRatio_def, div_lt_one (by positivity)]
+  linarith
+
 /-- **Uniform contraction of words**: on the ordered simplex the word map `F_u` is Lipschitz with
 constant `8 (d + 1)² ρ^|u|`, where `ρ = (40 d + 39) / (40 d + 41) < 1`. -/
 theorem lipschitzOnWith_wordMap (u : List (ℕ × Fin d)) :
-    LipschitzOnWith (8 * (d + 1) ^ 2 * ((40 * d + 39) / (40 * d + 41)) ^ u.length) (wordMap u)
+    LipschitzOnWith (8 * (d + 1) ^ 2 * (contractionRatio d).toNNReal ^ u.length) (wordMap u)
       (orderedSimplex d) := by
+  have hratio : (contractionRatio d).toNNReal =
+      (40 * (d : ℝ≥0) + 39) / (40 * (d : ℝ≥0) + 41) := by
+    apply NNReal.eq
+    rw [Real.coe_toNNReal _ (contractionRatio_pos d).le, contractionRatio_def]
+    push_cast
+    rfl
+  rw [hratio]
   intro x hx x' hx'
   have hC : ((8 * (d + 1) ^ 2 * ((40 * d + 39) / (40 * d + 41)) ^ u.length : ℝ≥0) : ℝ≥0∞) =
       ENNReal.ofReal ((40 * d + 39) / (40 * d + 41)) ^ u.length *
@@ -463,40 +490,27 @@ theorem lipschitzOnWith_wordMap (u : List (ℕ × Fin d)) :
         gcongr
         exact hilbertProjectiveDist_simplexLift_le hx hx'
 
-/-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps on the ordered simplex in
-dimension `d`. -/
-noncomputable def contractionRatio (d : ℕ) : ℝ := (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)
-
-theorem contractionRatio_def (d : ℕ) :
-    contractionRatio d = (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41) :=
-  (rfl)
-
-/-- The contraction ratio of the word maps is positive. -/
-theorem contractionRatio_pos (d : ℕ) : 0 < contractionRatio d := by
-  rw [contractionRatio_def]
-  positivity
-
-/-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps is less than one. -/
-theorem contractionRatio_lt_one (d : ℕ) :
-    contractionRatio d < 1 := by
-  rw [contractionRatio_def, div_lt_one (by positivity)]
-  linarith
-
 /-- The derivative of the word map `F_u` within the ordered simplex has norm at most
 `8 (d + 1)² ρ^|u|`, where `ρ = contractionRatio d < 1`. -/
-theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
-    (hx : x ∈ orderedSimplex d) :
+theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ} :
     ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤
       8 * (d + 1) ^ 2 * contractionRatio d ^ u.length := by
-  rw [contractionRatio_def]
-  simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
-    (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
+  by_cases hx : x ∈ orderedSimplex d
+  · simpa [Real.coe_toNNReal _ (contractionRatio_pos d).le] using
+      (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
+        (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
+  · have hnot : x ∉ closure (orderedSimplex d) := by
+      simpa only [(isCompact_orderedSimplex d).isClosed.closure_eq] using hx
+    rw [fderivWithin_zero_of_notMem_closure hnot, norm_zero]
+    have hρ := (contractionRatio_pos d).le
+    positivity
 
 /-- The uniform bound `2 · 8 (d + 1)² / (1 - contractionRatio d)` for the derivatives of word delays
 on the ordered simplex in dimension `d`. -/
 noncomputable def wordDelayDerivBound (d : ℕ) : ℝ :=
   2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d)
 
+/-- The uniform word-delay derivative bound in terms of the word-map contraction ratio. -/
 theorem wordDelayDerivBound_def (d : ℕ) :
     wordDelayDerivBound d = 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d) :=
   (rfl)
@@ -509,57 +523,61 @@ theorem wordDelayDerivBound_nonneg (d : ℕ) :
 
 /-- **Eventual uniform contraction** (Gamburd–Magee–Ronan 2019, Proposition 45): there are `D ≥ 1`
 and `0 < ρ < 1`, depending only on `d`, such that the derivative within the ordered simplex of every
-word map `F_u` has norm at most `D ρ^|u|`. Explicit constants are given in
+word map `F_u` has norm at most `D ρ^|u|` at every evaluation point. Explicit constants are given in
 `TauCeti.norm_fderivWithin_wordMap_le`. -/
 theorem eventual_contraction (d : ℕ) :
-    ∃ D ρ : ℝ, 1 ≤ D ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ (u : List (ℕ × Fin d)), ∀ x ∈ orderedSimplex d,
+    ∃ D ρ : ℝ, 1 ≤ D ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ (u : List (ℕ × Fin d)) (x : Fin d → ℝ),
       ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤ D * ρ ^ u.length := by
   refine ⟨8 * (d + 1) ^ 2, contractionRatio d, ?_,
     contractionRatio_pos d, ?_,
-    fun u x hx => norm_fderivWithin_wordMap_le u hx⟩
+    fun u x => norm_fderivWithin_wordMap_le (x := x) u⟩
   · nlinarith [(d.cast_nonneg : (0 : ℝ) ≤ d)]
   · exact contractionRatio_lt_one d
 
 /-- The derivative within the ordered simplex of the delay of a word is bounded by a partial
 geometric sum whose ratio comes from the contraction of the word maps. -/
-theorem norm_fderivWithin_wordDelay_le_sum (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
-    (hx : x ∈ orderedSimplex d) :
+theorem norm_fderivWithin_wordDelay_le_sum (u : List (ℕ × Fin d)) {x : Fin d → ℝ} :
     ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
       2 * (8 * ((d : ℝ) + 1) ^ 2) * ∑ j ∈ Finset.range u.length, contractionRatio d ^ j := by
-  induction u using List.reverseRecOn with
-  | nil =>
-    have hnil : wordDelay ([] : List (ℕ × Fin d)) = fun _ => 0 := funext wordDelay_nil
-    rw [hnil]
-    simp
-  | append_singleton u a ih =>
-    have hux := wordMap_mem_orderedSimplex u hx
-    have hT := ((contDiffOn_wordDelay u 1).differentiableOn one_ne_zero x hx).hasFDerivWithinAt
-    have hF := ((contDiffOn_wordMap u 1).differentiableOn one_ne_zero x hx).hasFDerivWithinAt
-    have ha :=
-      ((contDiffOn_branchDelay a (n := 1)).differentiableOn one_ne_zero _ hux).hasFDerivWithinAt
-    have heq : wordDelay (u ++ [a]) = wordDelay u + branchDelay a ∘ wordMap u := by
-      funext y
+  by_cases hx : x ∈ orderedSimplex d
+  · induction u using List.reverseRecOn with
+    | nil =>
+      have hnil : wordDelay ([] : List (ℕ × Fin d)) = fun _ => 0 := funext wordDelay_nil
+      rw [hnil]
       simp
-    rw [heq, (hT.add (ha.comp x hF (mapsTo_wordMap u))).fderivWithin
-      (uniqueDiffOn_orderedSimplex d x hx)]
-    have hcomp :
-        ‖(fderivWithin ℝ (branchDelay a) (orderedSimplex d) (wordMap u x)).comp
-          (fderivWithin ℝ (wordMap u) (orderedSimplex d) x)‖ ≤
-          2 * ((8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length) :=
-      (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
-        mul_le_mul (norm_fderivWithin_branchDelay_le_two a hux)
-          (norm_fderivWithin_wordMap_le u hx) (norm_nonneg _) (by norm_num)
-    refine (norm_add_le _ _).trans ?_
-    simp only [List.length_append, List.length_singleton, Finset.sum_range_succ]
-    linarith
+    | append_singleton u a ih =>
+      have hux := wordMap_mem_orderedSimplex u hx
+      have hT := ((contDiffOn_wordDelay u 1).differentiableOn one_ne_zero x hx).hasFDerivWithinAt
+      have hF := ((contDiffOn_wordMap u 1).differentiableOn one_ne_zero x hx).hasFDerivWithinAt
+      have ha :=
+        ((contDiffOn_branchDelay a (n := 1)).differentiableOn one_ne_zero _ hux).hasFDerivWithinAt
+      have heq : wordDelay (u ++ [a]) = wordDelay u + branchDelay a ∘ wordMap u := by
+        funext y
+        simp
+      rw [heq, (hT.add (ha.comp x hF (mapsTo_wordMap u))).fderivWithin
+        (uniqueDiffOn_orderedSimplex d x hx)]
+      have hcomp :
+          ‖(fderivWithin ℝ (branchDelay a) (orderedSimplex d) (wordMap u x)).comp
+            (fderivWithin ℝ (wordMap u) (orderedSimplex d) x)‖ ≤
+            2 * ((8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length) :=
+        (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
+          mul_le_mul (norm_fderivWithin_branchDelay_le_two (x := wordMap u x) a)
+            (norm_fderivWithin_wordMap_le (x := x) u) (norm_nonneg _) (by norm_num)
+      refine (norm_add_le _ _).trans ?_
+      simp only [List.length_append, List.length_singleton, Finset.sum_range_succ]
+      linarith
+  · have hnot : x ∉ closure (orderedSimplex d) := by
+      simpa only [(isCompact_orderedSimplex d).isClosed.closure_eq] using hx
+    rw [fderivWithin_zero_of_notMem_closure hnot, norm_zero]
+    have hρ := (contractionRatio_pos d).le
+    positivity
 
 /-- On the ordered simplex, the derivatives of the delays of all words are bounded by one
 constant, depending only on the dimension. -/
-theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
-    (hx : x ∈ orderedSimplex d) :
+theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ} :
     ‖fderivWithin ℝ (wordDelay u) (orderedSimplex d) x‖ ≤
       wordDelayDerivBound d := by
-  refine (norm_fderivWithin_wordDelay_le_sum u hx).trans ?_
+  refine (norm_fderivWithin_wordDelay_le_sum (x := x) u).trans ?_
   have hg := geom_sum_Ico_le_of_lt_one (m := 0) (n := u.length)
     (x := contractionRatio d)
     (contractionRatio_pos d).le (contractionRatio_lt_one d)

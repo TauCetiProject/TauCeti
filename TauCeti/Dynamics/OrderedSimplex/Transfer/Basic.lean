@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecificLimits.ReciprocalSeries
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.RealParameter
 
 /-!
 # The countable transfer operator on continuous functions
@@ -54,6 +55,9 @@ spectral gap on vertical lines govern the renewal count `TauCeti.wordCount`.
 * `TauCeti.transferOp_iterate_apply`, `TauCeti.norm_transferOp_iterate_le_of_bound`: powers are
   word sums, `L_s^m f (w) = ∑_{|u| = m} exp (-s T_u (w)) f (F_u w)` over the words of length `m`
   read chronologically, with the geometric bound on their norms.
+* `TauCeti.transferOp_iterate_ofReal`, `TauCeti.summable_exp_neg_mul_wordDelay_mul_norm`:
+  for a real parameter greater than one, the real word series for bounded inputs on `Δ`
+  and summability of the real weights times their norms at points of `Δ`.
 * `TauCeti.norm_transferOp_iterate_le`: for `1 < Re s`, the domination
   `|L_s^m f| ≤ L_{Re s}^m |f|` on `Δ`, for `f` bounded on `Δ`.
 * `TauCeti.continuousOn_transferOp`: for `1 < Re s` the operator maps functions continuous on `Δ`
@@ -349,6 +353,22 @@ theorem norm_transferOp_iterate_le_of_bound {s : ℂ} (hs : 1 < s.re) {f : (Fin 
   rw [heq]
   exact (norm_tsum_le_tsum_norm hsum).trans hle
 
+/-- At a point of the ordered simplex, the real word weights at `σ > 1` times the
+norms of a function into a seminormed additive group form a summable family if the function
+is bounded on the simplex. -/
+theorem summable_exp_neg_mul_wordDelay_mul_norm {E : Type*} [SeminormedAddGroup E] {σ : ℝ}
+    (hσ : 1 < σ) {f : (Fin d → ℝ) → E} {C : ℝ}
+    (hf : ∀ y ∈ orderedSimplex d, ‖f y‖ ≤ C) (m : ℕ) {w : Fin d → ℝ}
+    (hw : w ∈ orderedSimplex d) :
+    Summable fun u : Fin m → ℕ × Fin d =>
+      Real.exp (-σ * wordDelay (List.ofFn u) w) * ‖f (wordMap (List.ofFn u) w)‖ := by
+  refine (summable_norm_exp_wordDelay_mul (s := (σ : ℂ)) (f := fun y => (‖f y‖ : ℂ))
+    (C := C) (by simpa only [Complex.ofReal_re] using hσ) (fun y hy => ?_) m hw).congr ?_
+  · simpa only [Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)] using hf y hy
+  · intro u
+    rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re, Complex.ofReal_re,
+      Complex.norm_real, Real.norm_of_nonneg (norm_nonneg _)]
+
 /-- For `1 < σ`, on the ordered simplex, iterates of the transfer operator at the real parameter
 `σ`, applied to a bounded real function, are given by a real series over words. -/
 theorem transferOp_iterate_ofReal {σ : ℝ} (hσ : 1 < σ)
@@ -378,8 +398,7 @@ theorem norm_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re) {f : (Fin d → ℝ
     transferOp_iterate_apply hs hf m hw]
   refine (norm_tsum_le_tsum_norm (summable_norm_exp_wordDelay_mul hs hf m hw)).trans_eq ?_
   refine tsum_congr fun u => ?_
-  rw [norm_mul, Complex.norm_exp]
-  simp
+  rw [norm_mul, Complex.norm_exp_mul_ofReal, Complex.neg_re]
 
 /-! ### Continuity -/
 
