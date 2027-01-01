@@ -9,10 +9,10 @@ public import Mathlib.GroupTheory.FiniteAbelian.Basic
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.Torsion.Basic
+public import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.QuotSMulTop
 public import Mathlib.LinearAlgebra.FreeModule.ModN
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
@@ -21,7 +21,8 @@ import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 # Torsion and reduction of abelian groups
 
 For an integer `n ≠ 0`, the `n`-torsion of a torsion-free abelian group `M`, such as `ℤ`, is zero,
-and the reduction `M ⧸ nM = QuotSMulTop n M` of a finitely generated abelian group is finite. These
+and the reduction `M ⧸ nM = QuotSMulTop n M` of a finitely generated abelian group is finite (via
+`Ring.HasFiniteQuotients.finite_quotSMulTop`). These
 are recorded as instances, so that such groups meet the finiteness hypotheses of constructions that
 take both the `n`-torsion and the reduction mod `n` of a `ℤ`-module. The reduction `M ⧸ 2M` is
 moreover a vector space over `ZMod 2`, whose dimension is the rank of `M` when `M` is finite free;
@@ -38,7 +39,9 @@ is zero.
   by `n` has the same order as the `n`-torsion submodule.
 * `TauCeti.subsingleton_torsionBy_int`: the `n`-torsion of a torsion-free abelian group is zero for
   `n ≠ 0`.
-* `TauCeti.finite_quotSMulTop_int`: `M ⧸ nM` is finite for `n ≠ 0` and `M` finitely generated.
+* `Int.subsingleton_torsionBy_of_noZeroDivisors`,
+  `Nat.subsingleton_torsionBy_natCast_of_noZeroDivisors`: a ring without zero divisors has no
+  `n`-torsion when `n` is nonzero in the ring.
 * `TauCeti.instModuleZModTwoQuotSMulTop`: `M ⧸ 2M` is a vector space over `ZMod 2`.
 * `TauCeti.finrank_zmod_quotSMulTop_two`: its dimension is the rank of a finite free `M`.
 * `TauCeti.mem_torsion_int_iff`: the torsion submodule of an abelian group over `ℤ` consists of
@@ -99,6 +102,20 @@ theorem natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy (M : Type*) [AddCommG
   rw [ker_nsmulAddMonoidHom_eq_torsionBy]
   rfl
 
+/-- A ring without zero divisors has no `n`-torsion when `n : ℤ` is nonzero in the ring. -/
+instance _root_.Int.subsingleton_torsionBy_of_noZeroDivisors {R : Type*} [NonAssocRing R]
+    [NoZeroDivisors R] (n : ℤ) [NeZero (n : R)] :
+    Subsingleton (Submodule.torsionBy ℤ R n) :=
+  Submodule.subsingleton_torsionBy_iff_smul_right_injective.mpr <| by
+    simpa only [zsmul_eq_mul] using mul_right_injective₀ (NeZero.ne (n : R))
+
+/-- A ring without zero divisors has no `n`-torsion when `n : ℕ` is nonzero in the ring. -/
+instance _root_.Nat.subsingleton_torsionBy_natCast_of_noZeroDivisors {R : Type*} [NonAssocRing R]
+    [NoZeroDivisors R] (n : ℕ) [NeZero (n : R)] :
+    Subsingleton (Submodule.torsionBy ℤ R (n : ℤ)) :=
+  have : NeZero ((n : ℤ) : R) := by simpa only [Int.cast_natCast] using ‹NeZero (n : R)›
+  Int.subsingleton_torsionBy_of_noZeroDivisors (n : ℤ)
+
 variable (n : ℤ) [NeZero n] (M : Type*) [AddCommGroup M]
 
 /-- A torsion-free abelian group, such as `ℤ`, has no nonzero `n`-torsion for `n ≠ 0`. -/
@@ -106,13 +123,6 @@ instance subsingleton_torsionBy_int [HasUniqueDiv M] :
     Subsingleton (Submodule.torsionBy ℤ M n) :=
   Submodule.subsingleton_iff_eq_bot.mpr <|
     (isSMulRegular_iff_torsionBy_eq_bot M n).mp (.of_ne_zero (NeZero.ne n))
-
-/-- The reduction `M ⧸ nM` of a finitely generated abelian group, such as `ℤ ⧸ nℤ`, is finite for
-`n ≠ 0`. -/
-instance finite_quotSMulTop_int [Module.Finite ℤ M] : Finite (QuotSMulTop n M) :=
-  Module.finite_of_fg_torsion _ fun x ↦
-    ⟨⟨n, mem_nonZeroDivisors_of_ne_zero (NeZero.ne n)⟩,
-      Module.mem_annihilator.mp (QuotSMulTop.mem_annihilator M n) x⟩
 
 /-- The reduction `M ⧸ 2M` of an abelian group is a vector space over `ZMod 2`, since twice each
 of its elements vanishes. Like every `ZMod 2`-module structure on an abelian group, it is unique,
