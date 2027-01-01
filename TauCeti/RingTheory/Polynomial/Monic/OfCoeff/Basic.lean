@@ -33,6 +33,9 @@ a *free* tuple rather than as the data of a polynomial subtype.
 * `TauCeti.Polynomial.monic_monicOfCoeff`, `TauCeti.Polynomial.natDegree_monicOfCoeff`,
   `TauCeti.Polynomial.natDegree_eq_of_map_eq_monicOfCoeff`, `TauCeti.Polynomial.eval_monicOfCoeff`:
   its monicity, its degree and its values.
+* `TauCeti.Polynomial.map_eval_monicOfCoeff` and
+  `TauCeti.Polynomial.map_eval_derivative_monicOfCoeff`: a ring hom applied to its value, or to the
+  value of its derivative, maps the coefficients and the argument.
 * `TauCeti.Polynomial.star_eval_monicOfCoeff`: over a commutative star ring, conjugating its value
   conjugates the coefficients and the argument.
 * `TauCeti.Polynomial.monicOfCoeff_eq_X_pow_add`: it is `X ^ n` plus the polynomial of degree
@@ -170,6 +173,21 @@ coefficients. -/
 theorem map_monicOfCoeff {S : Type*} [CommSemiring S] (φ : R →+* S) (c : Fin n → R) :
     (monicOfCoeff c).map φ = monicOfCoeff (fun i ↦ φ (c i)) := by
   simp [monicOfCoeff, Polynomial.map_sum]
+
+/-- A ring hom sends the value of the monic polynomial with prescribed lower coefficients to the
+value, at the image point, of the polynomial with the image coefficients. -/
+theorem map_eval_monicOfCoeff {S : Type*} [CommSemiring S] (φ : R →+* S) (c : Fin n → R) (z : R) :
+    φ ((monicOfCoeff c).eval z) = (monicOfCoeff fun i ↦ φ (c i)).eval (φ z) := by
+  rw [← eval_map_apply, map_monicOfCoeff]
+
+/-- A ring hom sends the value of the derivative of the monic polynomial with prescribed lower
+coefficients to the value, at the image point, of the derivative of the polynomial with the image
+coefficients. -/
+theorem map_eval_derivative_monicOfCoeff {S : Type*} [CommSemiring S] (φ : R →+* S)
+    (c : Fin n → R) (z : R) :
+    φ ((monicOfCoeff c).derivative.eval z) =
+      (monicOfCoeff fun i ↦ φ (c i)).derivative.eval (φ z) := by
+  rw [← eval_map_apply, ← derivative_map, map_monicOfCoeff]
 
 /-- Conjugating the value of the monic polynomial with prescribed lower coefficients conjugates
 its coefficients and its argument. -/
