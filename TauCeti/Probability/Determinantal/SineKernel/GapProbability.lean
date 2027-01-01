@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Determinantal.Kernel.Gram
 
@@ -105,17 +106,15 @@ private theorem integral_rankOne_Ioo (ha : Continuous a)
       G (π * t) := by
   have hc : Continuous fun x ↦ rankOne ℝ (a x) (a x) :=
     ((rankOne ℝ).continuous.comp ha).clm_apply ha
-  have hc' : Continuous fun x ↦ rankOne ℝ (a (-x)) (a (-x)) := hc.comp continuous_neg
   have hce : Continuous fun x ↦ ∑ j, rankOne ℝ (e j (π * x)) (e j (π * x)) := by
     simp only [← hae]
-    exact hc'.add hc
+    exact (hc.comp continuous_neg).add hc
+  have h := intervalIntegral.integral_sub_integral_eq_integral_comp_neg_add (T := 0)
+    (hc.intervalIntegrable (-t) t) (hc.intervalIntegrable _ _)
+  rw [neg_zero, intervalIntegral.integral_same, sub_zero] at h
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by linarith),
     intervalIntegral.integral_comp_sub_right (fun x ↦ rankOne ℝ (a x) (a x)),
-    sub_sub_cancel_left, add_sub_cancel_left,
-    ← intervalIntegral.integral_add_adjacent_intervals (hc.intervalIntegrable _ 0)
-      (hc.intervalIntegrable _ _), ← neg_zero (G := ℝ), ← intervalIntegral.integral_comp_neg,
-    neg_zero, ← intervalIntegral.integral_add (hc'.intervalIntegrable _ _)
-      (hc.intervalIntegrable _ _)]
+    sub_sub_cancel_left, add_sub_cancel_left, h]
   simp only [hae]
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ ↦ hasDerivAt_comp_pi_mul hG x)
     (hce.intervalIntegrable _ _), mul_zero, hG0, sub_zero]
@@ -133,14 +132,10 @@ private theorem fredholmDet_inner_Ioo (ha : Continuous a) (he : ∀ j, Continuou
         (1 - G (π * t))⁻¹ʳ (e j (π * t))⟫) := by
   have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
   have ham : Continuous fun x ↦ a (x - m) := by fun_prop
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := m - T) (b := m + T)).exists_bound_of_continuousOn
-    ham.continuousOn
-  have hL : MemLp (fun x ↦ a (x - m)) 2 (volume.restrict (Ioo (m - T) (m + T))) :=
-    MemLp.of_bound ham.aestronglyMeasurable C
-      (ae_restrict_of_forall_mem measurableSet_Ioo fun x hx ↦ hC x (Ioo_subset_Icc_self hx))
   have h := fredholmDet_inner_eq_mul_exp (μ := 0) (G := fun t ↦ G (π * t)) (α := 0) (β := T)
-    (c := fun j t ↦ e j (π * t)) (d := fun j t ↦ e j (π * t)) memLp_measure_zero hL
-    (by simp [hG0]) (integral_rankOne_Ioo ha hG hG0 hae m hT).symm (fun t _ ↦ hG1 _)
+    (c := fun j t ↦ e j (π * t)) (d := fun j t ↦ e j (π * t)) memLp_measure_zero
+    (ham.memLp_restrict_of_isBounded (Metric.isBounded_Ioo _ _) 2) (by simp [hG0])
+    (integral_rankOne_Ioo ha hG hG0 hae m hT).symm (fun t _ ↦ hG1 _)
     (fun j ↦ by fun_prop) (fun j ↦ by fun_prop)
     fun t _ ↦ (hasDerivAt_comp_pi_mul hG t).hasDerivWithinAt
   rw [h, fredholmDet_zero_measure, one_mul]

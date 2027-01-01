@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.Analysis.Normed.Operator.Spectrum
+import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.MeasureTheory.Integral.RankOne
 import TauCeti.Probability.Determinantal.Kernel.Gram
 
@@ -112,12 +113,13 @@ variable [CompleteSpace E]
 
 private theorem continuousOn_inner_resolvent (hac : Continuous a)
     (ha : MemLp a 2 (volume.restrict (Ioi s))) (hs : ‖tailGram a s‖ < 1) :
-    ContinuousOn (fun t ↦ ⟪a t, (1 - tailGram a t)⁻¹ʳ (a t)⟫) (Ici s) := fun t ht ↦ by
-  have hG := (hasDerivWithinAt_tailGram hac ha ht).continuousWithinAt
-  have hu := isUnit_one_sub_of_norm_lt_one ((norm_tailGram_le ha ht).trans_lt hs)
-  have hinv := (NormedRing.inverse_continuousAt hu.unit).comp_continuousWithinAt
-    (f := fun t ↦ 1 - tailGram a t) (continuousWithinAt_const.sub hG)
-  exact hac.continuousWithinAt.inner (𝕜 := ℝ) (hinv.clm_apply hac.continuousWithinAt)
+    ContinuousOn (fun t ↦ ⟪a t, (1 - tailGram a t)⁻¹ʳ (a t)⟫) (Ici s) := by
+  have hG : ContinuousOn (tailGram a) (Ici s) := fun t ht ↦
+    (hasDerivWithinAt_tailGram hac ha ht).continuousWithinAt
+  have hinv : ContinuousOn (fun t ↦ (1 - tailGram a t)⁻¹ʳ) (Ici s) :=
+    NormedRing.continuousOn_inverse.comp (continuousOn_const.sub hG) fun t ht ↦
+      isUnit_one_sub_of_norm_lt_one ((norm_tailGram_le ha ht).trans_lt hs)
+  exact hac.continuousOn.inner (𝕜 := ℝ) (hinv.clm_apply hac.continuousOn)
 
 private theorem integrableOn_inner_resolvent (hac : Continuous a)
     (ha : MemLp a 2 (volume.restrict (Ioi s))) (hs : ‖tailGram a s‖ < 1) :

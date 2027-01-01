@@ -433,6 +433,29 @@ theorem sineResolventAntidiag_def (x : ℝ) : sineResolventAntidiag x =
 
 theorem sineKernelSigma_def (x : ℝ) : sineKernelSigma x = -(x * sineResolventDiag x) := (rfl)
 
+/-! ### Smoothness -/
+
+private theorem contDiff_inner_resolvent {n : ℕ∞} {f : ℝ → L2I} (hf : ContDiff ℝ n f) :
+    ContDiff ℝ n fun x ↦ ⟪f (x / 2), (1 - sineKernelGram (x / 2))⁻¹ʳ (f (x / 2))⟫ :=
+  (hf.inner ℝ (contDiff_ringInverse_one_sub_sineKernelGram.clm_apply hf)).comp
+    (contDiff_id.div_const 2)
+
+/-- The diagonal resolvent `R` is smooth on `ℝ`. -/
+theorem contDiff_sineResolventDiag {n : ℕ∞} : ContDiff ℝ n sineResolventDiag :=
+  contDiff_const.mul
+    ((contDiff_inner_resolvent contDiff_cosLp).add (contDiff_inner_resolvent contDiff_sinLp))
+
+/-- The off-diagonal resolvent `r` is smooth on `ℝ`. -/
+theorem contDiff_sineResolventAntidiag {n : ℕ∞} : ContDiff ℝ n sineResolventAntidiag :=
+  contDiff_const.mul
+    ((contDiff_inner_resolvent contDiff_cosLp).sub (contDiff_inner_resolvent contDiff_sinLp))
+
+/-- The function `σ` is smooth on `ℝ`. -/
+theorem contDiff_sineKernelSigma {n : ℕ∞} : ContDiff ℝ n sineKernelSigma :=
+  (contDiff_id.mul contDiff_sineResolventDiag).neg
+
+/-! ### The resolvent kernel in terms of the boundary values -/
+
 private theorem sineResolventDiag_eq (x : ℝ) :
     sineResolventDiag x = (resU (x / 2) + resV (x / 2)) / 2 := by
   rw [sineResolventDiag, resU, resV, cosRes, sinRes, mul_inv]
@@ -509,11 +532,6 @@ private theorem hasDerivAt_mul_sineResolventAntidiag (x : ℝ) :
     (hasDerivAt_comp_half (hasDerivAt_edgeP (x / 2)))).const_mul _ |>.congr_deriv ?_
   ring
 
-private theorem differentiable_sineResolventAntidiag : Differentiable ℝ sineResolventAntidiag := by
-  rw [funext sineResolventAntidiag_eq]
-  exact fun x ↦ (((hasDerivAt_comp_half (hasDerivAt_resU (x / 2))).sub
-    (hasDerivAt_comp_half (hasDerivAt_resV (x / 2)))).div_const 2).differentiableAt
-
 private theorem hasDerivAt_edgeQ_sq_add_edgeP_sq (x : ℝ) :
     HasDerivAt (fun x ↦ π⁻¹ * (edgeQ (x / 2) ^ 2 + edgeP (x / 2) ^ 2))
       (2 * sineResolventAntidiag x *
@@ -529,7 +547,7 @@ private theorem sineResolventDiag_add (x : ℝ) :
       π⁻¹ * (edgeQ (x / 2) ^ 2 + edgeP (x / 2) ^ 2) := by
   have hL (x : ℝ) : HasDerivAt (fun x ↦ sineResolventDiag x + x * sineResolventAntidiag x ^ 2 -
       π⁻¹ * (edgeQ (x / 2) ^ 2 + edgeP (x / 2) ^ 2)) 0 x := by
-    have hr := (differentiable_sineResolventAntidiag x).hasDerivAt
+    have hr := ((contDiff_sineResolventAntidiag (n := 1)).differentiable one_ne_zero x).hasDerivAt
     have h := (((hasDerivAt_id' x).mul hr).unique (hasDerivAt_mul_sineResolventAntidiag x)).symm
     refine (((hasDerivAt_sineResolventDiag x).add ((hasDerivAt_id' x).mul (hr.fun_pow 2))).sub
       (hasDerivAt_edgeQ_sq_add_edgeP_sq x)).congr_deriv ?_
@@ -602,27 +620,6 @@ theorem sineKernelSigma_jimboMiwaMoriSato (x : ℝ) :
   linear_combination 4 * (x * sineResolventAntidiag x) ^ 2 *
     mul_sineResolventAntidiag_sq_add_deriv_sq x
 
-/-! ### Smoothness -/
-
-private theorem contDiff_inner_resolvent {n : ℕ∞} {f : ℝ → L2I} (hf : ContDiff ℝ n f) :
-    ContDiff ℝ n fun x ↦ ⟪f (x / 2), (1 - sineKernelGram (x / 2))⁻¹ʳ (f (x / 2))⟫ :=
-  (hf.inner ℝ (contDiff_ringInverse_one_sub_sineKernelGram.clm_apply hf)).comp
-    (contDiff_id.div_const 2)
-
-/-- The diagonal resolvent `R` is smooth on `ℝ`. -/
-theorem contDiff_sineResolventDiag {n : ℕ∞} : ContDiff ℝ n sineResolventDiag :=
-  contDiff_const.mul
-    ((contDiff_inner_resolvent contDiff_cosLp).add (contDiff_inner_resolvent contDiff_sinLp))
-
-/-- The off-diagonal resolvent `r` is smooth on `ℝ`. -/
-theorem contDiff_sineResolventAntidiag {n : ℕ∞} : ContDiff ℝ n sineResolventAntidiag :=
-  contDiff_const.mul
-    ((contDiff_inner_resolvent contDiff_cosLp).sub (contDiff_inner_resolvent contDiff_sinLp))
-
-/-- The function `σ` is smooth on `ℝ`. -/
-theorem contDiff_sineKernelSigma {n : ℕ∞} : ContDiff ℝ n sineKernelSigma :=
-  (contDiff_id.mul contDiff_sineResolventDiag).neg
-
 /-! ### The integral formula and the behaviour at `0` -/
 
 /-- The diagonal resolvent is determined by the off-diagonal one: `R(x) = π⁻¹ + ∫₀ˣ r(u)² du`. -/
@@ -630,7 +627,7 @@ theorem sineResolventDiag_eq_integral (x : ℝ) :
     sineResolventDiag x = π⁻¹ + ∫ u in 0..x, sineResolventAntidiag u ^ 2 := by
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := 0) (b := x)
     (fun u _ ↦ hasDerivAt_sineResolventDiag u)
-    ((differentiable_sineResolventAntidiag.continuous.pow 2).intervalIntegrable _ _)
+    (((contDiff_sineResolventAntidiag (n := 0)).continuous.pow 2).intervalIntegrable _ _)
   rw [h, sineResolventDiag_zero]
   ring
 

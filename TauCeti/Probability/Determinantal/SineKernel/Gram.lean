@@ -10,11 +10,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Analytic.IsolatedZeros
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Fourier.PaleyWiener
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Compact
@@ -22,10 +22,13 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.Analysis.InnerProductSpace.RankOne
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.ContinuousFunctions
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 import TauCeti.MeasureTheory.Integral.OddSymmetric
-import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.MeasureTheory.Measure.Comap
 
 /-!
 # The sine kernel as an operator on `L²(-1, 1)`
@@ -72,8 +75,8 @@ its norm is attained and is less than `1`.
 
 public noncomputable section
 
-open MeasureTheory Set InnerProductSpace Filter
-open scoped Real RealInnerProductSpace Ring Topology Interval
+open MeasureTheory Set InnerProductSpace
+open scoped Real RealInnerProductSpace Ring Interval
 
 namespace TauCeti
 
@@ -83,8 +86,8 @@ local notation "λ₁" => Measure.comap (Subtype.val : Icc (-1 : ℝ) 1 → ℝ)
 /-- `L²(-1, 1)`. -/
 local notation "L2I" => Lp ℝ 2 λ₁
 
-private instance : IsFiniteMeasure λ₁ :=
-  Measure.isFiniteMeasure_comap_subtype_coe volume measure_Icc_lt_top.ne
+/-- The inclusion of `[-1, 1]` in `ℝ`, as a continuous map. -/
+local notation "ι₁" => ContinuousMap.subtypeVal (Icc (-1 : ℝ) 1)
 
 /-! ### The functions `cos (t x)` and `sin (t x)` -/
 
@@ -92,13 +95,9 @@ private def cosMap (t : ℝ) : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ Real.cos
 
 private def sinMap (t : ℝ) : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x ↦ Real.sin (t * x), by fun_prop⟩
 
-private def idMap : C(Icc (-1 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
-
 private theorem cosMap_apply (t : ℝ) (x : Icc (-1 : ℝ) 1) : cosMap t x = Real.cos (t * x) := rfl
 
 private theorem sinMap_apply (t : ℝ) (x : Icc (-1 : ℝ) 1) : sinMap t x = Real.sin (t * x) := rfl
-
-private theorem idMap_apply (x : Icc (-1 : ℝ) 1) : idMap x = x := rfl
 
 /-- The function `x ↦ cos (t x)` in `L²(-1, 1)`. -/
 def cosLp (t : ℝ) : L2I := ContinuousMap.toLp 2 λ₁ ℝ (cosMap t)
@@ -107,7 +106,7 @@ def cosLp (t : ℝ) : L2I := ContinuousMap.toLp 2 λ₁ ℝ (cosMap t)
 def sinLp (t : ℝ) : L2I := ContinuousMap.toLp 2 λ₁ ℝ (sinMap t)
 
 /-- Multiplication by `x` on `L²(-1, 1)`. -/
-def mulIdLp : L2I →L[ℝ] L2I := continuousMapMultiplication λ₁ idMap
+def mulIdLp : L2I →L[ℝ] L2I := continuousMapMultiplication λ₁ ι₁
 
 /-- `cosLp t` is represented by `x ↦ cos (t x)`. -/
 theorem coeFn_cosLp (t : ℝ) : cosLp t =ᵐ[λ₁] fun x ↦ Real.cos (t * x) :=
@@ -119,23 +118,17 @@ theorem coeFn_sinLp (t : ℝ) : sinLp t =ᵐ[λ₁] fun x ↦ Real.sin (t * x) :
 
 /-- `mulIdLp f` is represented by `x ↦ x f(x)`. -/
 theorem coeFn_mulIdLp (f : L2I) : mulIdLp f =ᵐ[λ₁] fun x ↦ x * f x :=
-  coeFn_continuousMapMultiplication λ₁ idMap f
+  coeFn_continuousMapMultiplication λ₁ ι₁ f
 
 /-- Multiplication by `x` is symmetric. -/
 theorem inner_mulIdLp_left (f g : L2I) : ⟪mulIdLp f, g⟫ = ⟪f, mulIdLp g⟫ := by
-  rw [L2.inner_def, L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_mulIdLp f, coeFn_mulIdLp g] with x hf hg
-  simp only [hf, hg, RCLike.inner_apply, conj_trivial]
-  ring
+  rw [mulIdLp, continuousMapMultiplication_apply, Lp.inner_multiplicationOperator_left,
+    star_trivial]
 
 private theorem mulIdLp_toLp (f : C(Icc (-1 : ℝ) 1, ℝ)) :
-    mulIdLp (ContinuousMap.toLp 2 λ₁ ℝ f) = ContinuousMap.toLp 2 λ₁ ℝ (idMap * f) := by
-  refine Lp.ext ?_
-  filter_upwards [coeFn_mulIdLp (ContinuousMap.toLp 2 λ₁ ℝ f),
-    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) λ₁ f,
-    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) λ₁ (idMap * f)] with x h1 h2 h3
-  rw [h1, h2, h3, mul_apply, idMap_apply]
+    mulIdLp (ContinuousMap.toLp 2 λ₁ ℝ f) = ContinuousMap.toLp 2 λ₁ ℝ (ι₁ * f) := by
+  rw [mulIdLp, continuousMapMultiplication_apply, Lp.multiplicationOperator_apply,
+    ContinuousMap.toLp_smul_toLp, smul_eq_mul]
 
 @[simp]
 theorem cosLp_neg (t : ℝ) : cosLp (-t) = cosLp t := by
@@ -160,26 +153,27 @@ theorem sinLp_zero : sinLp 0 = 0 := by
 
 /-- The derivative of `t ↦ cos (t x)` in `L²(-1, 1)` is `-x sin (t x)`. -/
 theorem hasDerivAt_cosLp (t : ℝ) : HasDerivAt cosLp (-mulIdLp (sinLp t)) t := by
-  have h : HasDerivAt cosMap (-(idMap * sinMap t)) t := by
-    refine ContinuousMap.hasDerivAt_of_apply (f' := fun t ↦ -(idMap * sinMap t))
+  have h : HasDerivAt cosMap (-(ι₁ * sinMap t)) t := by
+    refine ContinuousMap.hasDerivAt_of_apply (f' := fun t ↦ -(ι₁ * sinMap t))
       (.of_forall fun u x ↦ ?_) ?_
-    · simpa [cosMap_apply, sinMap_apply, idMap_apply, mul_comm] using
+    · simpa [cosMap_apply, sinMap_apply, mul_comm] using
         ((hasDerivAt_id u).mul_const (x : ℝ)).cos
     · refine (ContinuousMap.continuous_of_continuous_uncurry _ ?_).continuousAt
-      simp only [Function.uncurry_def, neg_apply, mul_apply, idMap_apply, sinMap_apply]
+      simp only [Function.uncurry_def, neg_apply, mul_apply, ContinuousMap.subtypeVal_apply,
+        sinMap_apply]
       fun_prop
   refine ((ContinuousMap.toLp 2 λ₁ ℝ).hasFDerivAt.comp_hasDerivAt t h).congr_deriv ?_
   rw [sinLp, mulIdLp_toLp, map_neg]
 
 /-- The derivative of `t ↦ sin (t x)` in `L²(-1, 1)` is `x cos (t x)`. -/
 theorem hasDerivAt_sinLp (t : ℝ) : HasDerivAt sinLp (mulIdLp (cosLp t)) t := by
-  have h : HasDerivAt sinMap (idMap * cosMap t) t := by
-    refine ContinuousMap.hasDerivAt_of_apply (f' := fun t ↦ idMap * cosMap t)
+  have h : HasDerivAt sinMap (ι₁ * cosMap t) t := by
+    refine ContinuousMap.hasDerivAt_of_apply (f' := fun t ↦ ι₁ * cosMap t)
       (.of_forall fun u x ↦ ?_) ?_
-    · simpa [cosMap_apply, sinMap_apply, idMap_apply, mul_comm] using
+    · simpa [cosMap_apply, sinMap_apply, mul_comm] using
         ((hasDerivAt_id u).mul_const (x : ℝ)).sin
     · refine (ContinuousMap.continuous_of_continuous_uncurry _ ?_).continuousAt
-      simp only [Function.uncurry_def, mul_apply, idMap_apply, cosMap_apply]
+      simp only [Function.uncurry_def, mul_apply, ContinuousMap.subtypeVal_apply, cosMap_apply]
       fun_prop
   refine ((ContinuousMap.toLp 2 λ₁ ℝ).hasFDerivAt.comp_hasDerivAt t h).congr_deriv ?_
   rw [cosLp, mulIdLp_toLp]
@@ -207,7 +201,8 @@ theorem continuous_cosLp : Continuous cosLp := (contDiff_cosLp (n := 0)).continu
 @[fun_prop]
 theorem continuous_sinLp : Continuous sinLp := (contDiff_sinLp (n := 0)).continuous
 
-private theorem integral_comap_eq (f : ℝ → ℝ) : ∫ x, f x ∂λ₁ = ∫ x in (-1 : ℝ)..1, f x := by
+private theorem integral_comap_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) : ∫ x, f x ∂λ₁ = ∫ x in (-1 : ℝ)..1, f x := by
   rw [integral_subtype_comap measurableSet_Icc, intervalIntegral.integral_of_le (by norm_num),
     integral_Icc_eq_integral_Ioc]
 
@@ -376,9 +371,8 @@ theorem sineKernelGram_neg (t : ℝ) : sineKernelGram (-t) = -sineKernelGram t :
 private def extend (f : L2I) (x : ℝ) : ℂ := (f (projIcc (-1) 1 (by norm_num) x) : ℝ)
 
 private theorem memLp_extend (f : L2I) : MemLp (extend f) 2 (volume.restrict (Ioc (-1) 1)) := by
-  rw [restrict_Ioc_eq_restrict_Icc, ← map_comap_subtypeVal measurableSet_Icc,
-    (MeasurableEmbedding.subtypeVal measurableSet_Icc).memLp_map_measure_iff]
-  simpa [Function.comp_def, extend, projIcc_val] using (Lp.memLp f).ofReal (K := ℂ)
+  rw [restrict_Ioc_eq_restrict_Icc, memLp_restrict_iff_comap_subtypeVal measurableSet_Icc]
+  simpa [extend, projIcc_val] using (Lp.memLp f).ofReal (K := ℂ)
 
 private theorem integral_norm_extend_sq (f : L2I) :
     ∫ x in (-1 : ℝ)..1, ‖extend f x‖ ^ 2 = ‖f‖ ^ 2 := by
@@ -387,23 +381,15 @@ private theorem integral_norm_extend_sq (f : L2I) :
 
 private theorem ofReal_inner_cosLp (f : L2I) (t : ℝ) :
     (⟪cosLp t, f⟫ : ℂ) = ∫ x in (-1 : ℝ)..1, extend f x * Real.cos (t * x) := by
-  have h : ⟪cosLp t, f⟫ =
-      ∫ x in (-1 : ℝ)..1, f (projIcc (-1) 1 (by norm_num) x) * Real.cos (t * x) := by
-    rw [← integral_comap_eq, L2.inner_def]
-    refine integral_congr_ae ((coeFn_cosLp t).mono fun x hx ↦ ?_)
-    simp [hx, projIcc_val]
-  rw [h, ← intervalIntegral.integral_ofReal]
-  simp [extend]
+  rw [real_inner_comm, cosLp, L2.inner_toLp_continuousMap, ← integral_comap_eq,
+    ← integral_complex_ofReal]
+  simp [cosMap_apply, extend, projIcc_val, mul_comm]
 
 private theorem ofReal_inner_sinLp (f : L2I) (t : ℝ) :
     (⟪sinLp t, f⟫ : ℂ) = ∫ x in (-1 : ℝ)..1, extend f x * Real.sin (t * x) := by
-  have h : ⟪sinLp t, f⟫ =
-      ∫ x in (-1 : ℝ)..1, f (projIcc (-1) 1 (by norm_num) x) * Real.sin (t * x) := by
-    rw [← integral_comap_eq, L2.inner_def]
-    refine integral_congr_ae ((coeFn_sinLp t).mono fun x hx ↦ ?_)
-    simp [hx, projIcc_val]
-  rw [h, ← intervalIntegral.integral_ofReal]
-  simp [extend]
+  rw [real_inner_comm, sinLp, L2.inner_toLp_continuousMap, ← integral_comap_eq,
+    ← integral_complex_ofReal]
+  simp [sinMap_apply, extend, projIcc_val, mul_comm]
 
 private theorem paleyWienerFunction_extend (f : L2I) (t : ℝ) :
     paleyWienerFunction 1 (extend f) t = ⟪cosLp t, f⟫ + ⟪sinLp t, f⟫ * Complex.I := by
@@ -425,14 +411,8 @@ private theorem norm_paleyWienerFunction_extend_sq (f : L2I) (t : ℝ) :
 
 private theorem eq_zero_of_paleyWienerFunction_extend {f : L2I} {t : ℝ}
     (h : ∀ u, t < u → paleyWienerFunction 1 (extend f) u = 0) : f = 0 := by
-  have han : AnalyticOnNhd ℂ (paleyWienerFunction 1 (extend f)) univ :=
-    (differentiable_paleyWienerFunction _ _).differentiableOn.analyticOnNhd isOpen_univ
-  have h0 : paleyWienerFunction 1 (extend f) = 0 := by
-    refine han.eq_of_frequently_eq (g := 0) (fun _ _ ↦ analyticAt_const) (z₀ := (t : ℂ)) ?_
-    have hlim : Tendsto (fun u : ℝ ↦ (u : ℂ)) (𝓝[>] t) (𝓝[≠] (t : ℂ)) :=
-      tendsto_nhdsWithin_iff.2 ⟨(Complex.continuous_ofReal.tendsto t).mono_left nhdsWithin_le_nhds,
-        eventually_mem_nhdsWithin.mono fun u hu ↦ by simpa using (ne_of_gt hu)⟩
-    exact hlim.frequently (eventually_mem_nhdsWithin.mono fun u hu ↦ h u hu).frequently
+  have h0 : paleyWienerFunction 1 (extend f) = 0 :=
+    (differentiable_paleyWienerFunction _ _).eq_of_ofReal_gt_eq (differentiable_const 0) h
   have h1 := integral_norm_paleyWienerFunction_sq zero_le_one (memLp_extend f)
   simpa [h0, integral_norm_extend_sq, Real.pi_ne_zero] using h1
 
@@ -506,11 +486,8 @@ theorem isUnit_one_sub_sineKernelGram (t : ℝ) : IsUnit (1 - sineKernelGram t) 
 
 /-- The resolvent `(1 - sineKernelGram t)⁻¹` is a smooth function of `t`. -/
 theorem contDiff_ringInverse_one_sub_sineKernelGram {n : ℕ∞} :
-    ContDiff ℝ n fun t ↦ (1 - sineKernelGram t)⁻¹ʳ := by
-  refine contDiff_iff_contDiffAt.2 fun t ↦ ?_
-  obtain ⟨u, hu⟩ := isUnit_one_sub_sineKernelGram t
-  exact (hu ▸ contDiffAt_ringInverse ℝ u).comp t
-    (contDiff_const.sub contDiff_sineKernelGram).contDiffAt
+    ContDiff ℝ n fun t ↦ (1 - sineKernelGram t)⁻¹ʳ :=
+  (contDiff_const.sub contDiff_sineKernelGram).inverse isUnit_one_sub_sineKernelGram
 
 /-! ### Parity of the resolvents -/
 
