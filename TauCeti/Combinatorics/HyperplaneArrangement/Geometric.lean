@@ -288,6 +288,7 @@ variable [Finite ι]
 
 open Classical in
 /-- A nonempty flat is the intersection of the hyperplanes that contain it. -/
+@[simp]
 theorem flat_indicesContaining (X : A.IntersectionPoset) :
     A.flat (A.indicesContaining (ofDual X.val)) = ofDual X.val := by
   obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
@@ -789,41 +790,41 @@ protected theorem IntersectionPoset.le_inf {X Y Z : A.IntersectionPoset}
     refine hpinf i (mem_indicesContaining.2 ?_)
     exact (union_subset (le_iff.1 hX) (le_iff.1 hY)).trans (mem_indicesContaining.1 hi)
 
+/-- The intersection poset of a finite arrangement has meets, given by the hyperplanes
+containing both flats. -/
+noncomputable instance : SemilatticeInf A.IntersectionPoset where
+  toPartialOrder := inferInstance
+  inf := IntersectionPoset.inf
+  inf_le_left := IntersectionPoset.inf_le_left
+  inf_le_right := IntersectionPoset.inf_le_right
+  le_inf := fun _ _ _ ↦ IntersectionPoset.le_inf
+
 open Classical in
 /-- The meet of two flats is the intersection of all hyperplanes
 containing both flats. -/
 @[simp]
 theorem IntersectionPoset.val_inf (X Y : A.IntersectionPoset) :
-    ofDual (IntersectionPoset.inf X Y).val =
+    ofDual (X ⊓ Y).val =
       A.flat (A.indicesContaining (ofDual X.val ∪ ofDual Y.val)) := by
+  -- The semilattice meet is defined by IntersectionPoset.inf.
+  change ofDual (IntersectionPoset.inf X Y).val = _
   rw [IntersectionPoset.inf, val_ofFlat, ofDual_toDual]
 
 /-- The intersection poset of a central arrangement is a lattice: the join is the intersection of
 flats, and the meet is the intersection of the hyperplanes containing both. -/
 @[expose, instance_reducible]
 noncomputable def latticeOfIsCentral (hA : A.IsCentral) : Lattice A.IntersectionPoset where
-  toPartialOrder := inferInstance
+  toSemilatticeInf := inferInstance
   sup := IntersectionPoset.supCentral hA
   le_sup_left := IntersectionPoset.le_supCentral_left hA
   le_sup_right := IntersectionPoset.le_supCentral_right hA
   sup_le := fun _ _ _ ↦ IntersectionPoset.supCentral_le hA
-  inf := IntersectionPoset.inf
-  inf_le_left := IntersectionPoset.inf_le_left
-  inf_le_right := IntersectionPoset.inf_le_right
-  le_inf := fun _ _ _ ↦ IntersectionPoset.le_inf
 
 /-- The join operation of the lattice of a central arrangement is the join of flats. -/
 theorem latticeOfIsCentral_sup (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
     letI := latticeOfIsCentral hA
     X ⊔ Y = IntersectionPoset.supCentral hA X Y :=
   -- The lattice was constructed with sup := supCentral hA.
-  rfl
-
-/-- The meet operation of the lattice of a central arrangement is the meet of flats. -/
-theorem latticeOfIsCentral_inf (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
-    letI := latticeOfIsCentral hA
-    X ⊓ Y = IntersectionPoset.inf X Y :=
-  -- The lattice was constructed with the infimum given by IntersectionPoset.inf.
   rfl
 
 /-- In the lattice of a central arrangement, the join of two flats is their intersection as sets. -/
@@ -833,16 +834,6 @@ theorem val_latticeOfIsCentral_sup (hA : A.IsCentral) (X Y : A.IntersectionPoset
     ofDual (X ⊔ Y).val = ofDual X.val ∩ ofDual Y.val := by
   let := latticeOfIsCentral hA
   rw [latticeOfIsCentral_sup, IntersectionPoset.val_supCentral]
-
-/-- In the lattice of a central arrangement, the meet of two flats is cut out by the hyperplanes
-containing both. -/
-@[simp]
-theorem val_latticeOfIsCentral_inf (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
-    letI := latticeOfIsCentral hA
-    ofDual (X ⊓ Y).val =
-      A.flat (A.indicesContaining (ofDual X.val ∪ ofDual Y.val)) := by
-  let := latticeOfIsCentral hA
-  rw [latticeOfIsCentral_inf, IntersectionPoset.val_inf]
 
 end FiniteIndices
 
@@ -877,22 +868,22 @@ theorem normalSpan_inter_eq_sup {X Y : A.IntersectionPoset}
 
 /-- The normals of the hyperplanes containing the meet of two flats lie in `N(X) ∩ N(Y)`. -/
 theorem normalSpan_inf_le (X Y : A.IntersectionPoset) :
-    A.normalSpan (ofDual (IntersectionPoset.inf X Y).val) ≤
+    A.normalSpan (ofDual (X ⊓ Y).val) ≤
       A.normalSpan (ofDual X.val) ⊓ A.normalSpan (ofDual Y.val) :=
   le_inf
-    (A.normalSpan_antitone (IntersectionPoset.le_iff.1 (IntersectionPoset.inf_le_left X Y)))
-    (A.normalSpan_antitone (IntersectionPoset.le_iff.1 (IntersectionPoset.inf_le_right X Y)))
+    (A.normalSpan_antitone (IntersectionPoset.le_iff.1 inf_le_left))
+    (A.normalSpan_antitone (IntersectionPoset.le_iff.1 inf_le_right))
 
 /-- Codimension is submodular on the lattice of a central arrangement. -/
 theorem codim_supCentral_add_codim_inf_le (hA : A.IsCentral) (X Y : A.IntersectionPoset) :
     IntersectionPoset.codim (IntersectionPoset.supCentral hA X Y) +
-      IntersectionPoset.codim (IntersectionPoset.inf X Y) ≤
+      IntersectionPoset.codim (X ⊓ Y) ≤
       IntersectionPoset.codim X + IntersectionPoset.codim Y := by
   have hsup : IntersectionPoset.codim (IntersectionPoset.supCentral hA X Y) =
       finrank K ↥(A.normalSpan (ofDual X.val) ⊔ A.normalSpan (ofDual Y.val)) := by
     rw [IntersectionPoset.codim_eq_finrank_normalSpan, IntersectionPoset.val_supCentral,
       normalSpan_inter_eq_sup (nonempty_inter_of_isCentral hA X Y)]
-  have hinf : IntersectionPoset.codim (IntersectionPoset.inf X Y) ≤
+  have hinf : IntersectionPoset.codim (X ⊓ Y) ≤
       finrank K ↥(A.normalSpan (ofDual X.val) ⊓ A.normalSpan (ofDual Y.val)) := by
     rw [IntersectionPoset.codim_eq_finrank_normalSpan]
     exact Submodule.finrank_mono (normalSpan_inf_le X Y)
@@ -907,7 +898,7 @@ theorem isUpperModularLattice_of_isCentral (hA : A.IsCentral) :
     @IsUpperModularLattice A.IntersectionPoset (latticeOfIsCentral hA) := by
   let := latticeOfIsCentral hA
   exact isUpperModularLattice_iff_isSubmodular_grade.2 ((isSubmodular_def _).2 fun X Y ↦ by
-    rw [latticeOfIsCentral_sup hA, latticeOfIsCentral_inf hA, grade_eq_codim, grade_eq_codim,
+    rw [latticeOfIsCentral_sup hA, grade_eq_codim, grade_eq_codim,
       grade_eq_codim, grade_eq_codim]
     exact codim_supCentral_add_codim_inf_le hA X Y)
 
@@ -935,7 +926,7 @@ theorem exists_geometricLattice_of_isCentral (hA : A.IsCentral) :
       (∀ X : A.IntersectionPoset, Order.height X = IntersectionPoset.codim X) :=
   ⟨latticeOfIsCentral hA, toPartialOrder_latticeOfIsCentral hA,
     val_latticeOfIsCentral_sup hA,
-    val_latticeOfIsCentral_inf hA,
+    IntersectionPoset.val_inf,
     IntersectionPoset.isAtomistic, isUpperModularLattice_of_isCentral hA, height_eq_codim⟩
 
 end FiniteIndices
