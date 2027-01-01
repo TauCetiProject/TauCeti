@@ -12,11 +12,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent.Hull.Commutative
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Differential
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Torus.Differential
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.Lie.AdjointAction.JordanChevalley
@@ -102,7 +102,8 @@ theorem IsMaximalTorus.mem_lieSubalgebra_of_isSemisimple_differential
   have hJ := torusCommHopfAlgProperty_quotient_algebraicHullHopfIdeal (H := .of k H) hS hM <| by
     rintro x (rfl | hx)
     · exact hs
-    · exact hT.isSemisimple_differential_of_mem_lieSubalgebra (G := .of k H) hx
+    · exact (hT.multiplicativeType k _).isSemisimple_differential_of_mem_lieSubalgebra
+        (G := .of k H) hx
   have hSJ : S ⊆ S.algebraicHullHopfIdeal.lieSubalgebra (B := k) :=
     S.subset_lieSubalgebra_algebraicHullHopfIdeal
   have hJI : S.algebraicHullHopfIdeal ≤ I :=
@@ -172,14 +173,14 @@ theorem IsMaximalTorus.baseChange_of_charZero (hI : IsMaximalTorus k H I) :
     I x).mpr <| LieSubalgebra.mem_baseChange_of_isSemisimple_toEnd (V := M) (fun s hs ↦ ?_)
       (fun y hy ↦ ?_) (fun y hy ↦ e.injective ?_) ?_
   · rw [← Comodule.differential_tangentBaseChangeScalarLieEquiv]
-    exact hTK.isSemisimple_differential_of_mem_lieSubalgebra (ht hs)
+    exact (hTK.multiplicativeType K _).isSemisimple_differential_of_mem_lieSubalgebra (ht hs)
   · simpa only [Comodule.toEnd_eq_differential] using
       hI.exists_mem_isNilpotent_differential_sub hM hy
   · exact (LieEquiv.map_lie e _ x).trans <|
       (lie_eq_zero_of_mem_lieSubalgebra (lieSubalgebra_antitone hJI (ht hy)) hd).trans
         (map_zero e).symm
   · rw [← Comodule.differential_tangentBaseChangeScalarLieEquiv]
-    exact hJ.isSemisimple_differential_of_mem_lieSubalgebra hd
+    exact (hJ.multiplicativeType K _).isSemisimple_differential_of_mem_lieSubalgebra hd
 
 variable (k H) in
 /-- **Existence of geometrically maximal tori in characteristic zero.** An affine group of finite
