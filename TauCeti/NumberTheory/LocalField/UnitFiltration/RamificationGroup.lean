@@ -68,8 +68,6 @@ separable because `𝓀[L]` is finite).
 * `TauCeti.isCyclic_ramificationGroupGraded_zero` and
   `TauCeti.card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one`: the tame quotient
   is cyclic, of order dividing `q - 1`.
-* `TauCeti.coe_tameCharacter_eq_neg_one_of_sq_eq_one`: for a faithful action, an involution in
-  `G_0` has tame character `-1`.
 * `TauCeti.isPGroup_ramificationGroupGraded_natCast_succ` and
   `TauCeti.isPGroup_ramificationGroup`: the positive-depth graded pieces, and, for a faithful
   action with finite `G_0`, the positive-depth ramification groups, are `p`-groups.
@@ -393,14 +391,6 @@ theorem card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one :
     Nat.card (RamificationGroupGraded G 𝒪[L] (0 : ℤ)) ∣ Nat.card 𝓀[L] - 1 :=
   IsLocalRing.card_ramificationGroupGraded_zero_dvd_card_residueField_sub_one G 𝒪[L]
     (FixedPoints.subalgebra ℤ 𝒪[L] G)
-
-/-- **An involution in inertia has tame character `-1`**: for a faithful action, if `σ ∈ G_0`
-satisfies `σ ^ 2 = 1` and `σ ≠ 1`, then `θ_0(σ) = -1`, in every residue characteristic. This is
-the local-field case of `TauCeti.IsLocalRing.coe_tameCharacter_eq_neg_one_of_sq_eq_one`. -/
-theorem coe_tameCharacter_eq_neg_one_of_sq_eq_one [FaithfulSMul G 𝒪[L]]
-    {σ : ramificationGroup G 𝒪[L] 0} (hσ2 : σ ^ 2 = 1) (hσ1 : σ ≠ 1) :
-    (tameCharacter G 𝒪[L] σ : 𝓀[L]) = -1 :=
-  IsLocalRing.coe_tameCharacter_eq_neg_one_of_sq_eq_one (FixedPoints.subalgebra ℤ 𝒪[L] G) hσ2 hσ1
 
 /-! ### Wild inertia is a `p`-group -/
 

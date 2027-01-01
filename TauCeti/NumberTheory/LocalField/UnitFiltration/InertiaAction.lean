@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.GaloisAction
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.RamificationGroup
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.LocalField.RamificationGroup
 
 /-!
@@ -29,7 +30,7 @@ and `c ≡ θ_0(σ)` modulo `𝓂[L]`. This is the unit-group counterpart of the
 
 When `θ_0(σ)` is the image of an integer `m`, the action can be stated without coordinates:
 `σ x ≡ x ^ (m ^ i)` modulo `U(L,i+1)`. The main case is an involution `σ` in inertia, whose tame
-character is `-1` (`TauCeti.coe_tameCharacter_eq_neg_one_of_sq_eq_one`): it acts on
+character is `-1` (`TauCeti.IsLocalRing.coe_tameCharacter_eq_neg_one_of_sq_eq_one`): it acts on
 `U(L,i) / U(L,i+1)` as `x ↦ x ^ ((-1) ^ i)`. In particular, the nontrivial automorphism of a
 ramified quadratic extension acts on the graded pieces of the unit filtration by the signs
 `(-1) ^ i`, in every residue characteristic. Through local reciprocity, which is equivariant for
@@ -95,12 +96,7 @@ theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_smul (n 
           (Additive.ofMul (x : UnitFiltrationGraded L (n + 1))) := by
   set g : L ≃ₐ[K] L := (σ : L ≃ₐ[K] L)
   -- Write `x = 1 + y π ^ (n + 1)` in `𝒪[L]` and `σ π = π c`.
-  have hx : ((unitFiltrationToIntegerUnits (n + 1) x : 𝒪[L]ˣ) : 𝒪[L]) - 1 ∈
-      𝓂[L] ^ (n + 1) := by
-    have h := (unitFiltrationEquivInteger (n + 1) x).property
-    rwa [TauCeti.IsLocalRing.mem_unitFiltration_iff, coe_unitFiltrationEquivInteger] at h
-  rw [hπ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton'] at hx
-  obtain ⟨y, hy⟩ := hx
+  obtain ⟨y, hy⟩ := exists_coe_unitFiltrationToIntegerUnits_sub_one_eq_mul_pow n hπ x
   have hgπ : Irreducible (g • π) := hπ.map (MulSemiringAction.toRingAut (L ≃ₐ[K] L) 𝒪[L] g)
   set c : 𝒪[L] := (uniformizerChangeUnit π (g • π) hπ hgπ : 𝒪[L])
   have hc : π * c = g • π := mul_uniformizerChangeUnit π _ hπ hgπ
@@ -115,10 +111,10 @@ theorem unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_smul (n 
           rw [← MulSemiringAction.toRingHom_apply, ← MulSemiringAction.toRingHom_apply, map_sub,
             map_one]
       _ = (g • y * c ^ (n + 1)) * π ^ (n + 1) := by
-          rw [← hy, smul_mul', smul_pow', ← hc]
+          rw [hy, smul_mul', smul_pow', ← hc]
           ring
   rw [unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue n π hπ _ _ hgx,
-    unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue n π hπ _ _ hy.symm,
+    unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue n π hπ _ _ hy,
     map_mul, map_pow, residue_smul_eq_of_mem_ramificationGroup_zero _ _ σ.property,
     coe_tameCharacter_of_smul_eq_mul hπ hc.symm, mul_comm]
 
@@ -160,17 +156,10 @@ theorem mk_smul_unitFiltration_eq_zpow_neg_one_pow_of_finrank_eq_two
     (i : ℕ) (x : unitFiltration L i) :
     ((σ • x : unitFiltration L i) : UnitFiltrationGraded L i) =
       (x : UnitFiltrationGraded L i) ^ ((-1 : ℤ) ^ i) := by
-  -- The automorphism group has at most two elements and contains `σ ≠ 1`, so it has exactly
-  -- two: `L/K` is Galois and `σ ^ 2 = 1`.
-  have hcard : Nat.card (L ≃ₐ[K] L) = 2 := by
-    have hle : Nat.card (L ≃ₐ[K] L) ≤ 2 := by
-      rw [Nat.card_eq_fintype_card, ← hd]
-      exact AlgEquiv.card_le
-    have : Nontrivial (L ≃ₐ[K] L) := nontrivial_of_ne σ 1 hσ
-    have hlt : 1 < Nat.card (L ≃ₐ[K] L) := Finite.one_lt_card
-    omega
-  have : IsGalois K L := IsGalois.of_card_aut_eq_finrank K L (hcard.trans hd.symm)
-  have hσ2 : σ ^ 2 = 1 := hcard ▸ pow_card_eq_one'
+  -- A quadratic extension with a nontrivial automorphism is Galois, and `σ ^ 2 = 1`.
+  have : Algebra.IsQuadraticExtension K L := ⟨hd⟩
+  have : IsGalois K L := Algebra.IsQuadraticExtension.isGalois_of_algEquiv_ne_one K L hσ
+  have hσ2 : σ ^ 2 = 1 := by rw [sq, Algebra.IsQuadraticExtension.algEquiv_mul_self]
   -- Since `L/K` is totally ramified, every automorphism lies in the inertia group.
   have hmem : σ ∈ ramificationGroup (L ≃ₐ[K] L) 𝒪[L] 0 := by
     rw [← LocalFieldsRamification.lowerRamificationGroup_def,

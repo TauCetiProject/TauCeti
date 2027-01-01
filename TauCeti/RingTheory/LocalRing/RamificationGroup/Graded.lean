@@ -114,8 +114,8 @@ faithful then `G_0` is cyclic.
   `TauCeti.IsLocalRing.not_dvd_index_ramificationGroup_one`: a finite `G_0 / G_1` is cyclic,
   divides `#k - 1`, and is of order prime to a positive residue characteristic `p` (with
   `¬ p ∣ [G_0 : G_1]` in all characteristics).
-* `TauCeti.IsLocalRing.coe_tameCharacter_eq_neg_one_of_sq_eq_one`: for a faithful action and a
-  separable residue extension, an involution in `G_0` has tame character `-1`.
+* `TauCeti.IsLocalRing.coe_tameCharacter_eq_neg_one_of_sq_eq_one`: for a faithful action, an
+  involution in `G_0` has tame character `-1`.
 * `TauCeti.IsLocalRing.ker_tameCharacter_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacterGraded_injective_of_charZero`,
   `TauCeti.IsLocalRing.tameCharacter_injective_of_charZero`, and
@@ -694,14 +694,13 @@ theorem not_dvd_index_ramificationGroup_one (R : Type*) [CommRing R] [IsLocalRin
   · rw [zero_dvd_iff]
     exact Nat.card_pos.ne'
 
-/-- **An involution in inertia has tame character `-1`.** If `G` acts faithfully, the residue
-extension over a local base `R` fixed by `G_0` is separable, and `σ ∈ G_0` satisfies `σ ^ 2 = 1`
-and `σ ≠ 1`, then `θ_0(σ) = -1`. No hypothesis on the residue characteristic is needed: when `2`
-is nonzero in the residue field, `σ` does not lie in `G_1`, where an element of order prime to the
-residue characteristic acts trivially; in residue characteristic two, `-1 = 1`. -/
-theorem coe_tameCharacter_eq_neg_one_of_sq_eq_one (R : Type*) [CommRing R] [IsLocalRing R]
-    [Algebra R S] [IsLocalHom (algebraMap R S)] [SMulCommClass (ramificationGroup G S 0) R S]
-    [Algebra.IsSeparable (ResidueField R) (ResidueField S)] [FaithfulSMul G S]
+/-- **An involution in inertia has tame character `-1`.** If `G` acts faithfully and `σ ∈ G_0`
+satisfies `σ ^ 2 = 1` and `σ ≠ 1`, then `θ_0(σ) = -1`. No hypothesis on the residue extension or
+the residue characteristic is needed. In residue characteristic two, `-1 = 1`. Otherwise, if
+`θ_0(σ) = 1` and `σ π = π c`, then `π (1 + c)` is a uniformizer fixed by `σ`, so every `z` with
+`σ z = -z` lies in `𝔪 ^ 2`; applied to `z = σ x - x`, this puts `σ` in `G_1`, where an element of
+order prime to the residue characteristic acts trivially. -/
+theorem coe_tameCharacter_eq_neg_one_of_sq_eq_one [FaithfulSMul G S]
     {σ : ramificationGroup G S 0} (hσ2 : σ ^ 2 = 1) (hσ1 : σ ≠ 1) :
     (tameCharacter G S σ : ResidueField S) = -1 := by
   have hsq : (tameCharacter G S σ : ResidueField S) * tameCharacter G S σ = 1 := by
@@ -709,15 +708,40 @@ theorem coe_tameCharacter_eq_neg_one_of_sq_eq_one (R : Type*) [CommRing R] [IsLo
   obtain h | h := mul_self_eq_one_iff.mp hsq
   swap
   · exact h
-  -- If `θ_0(σ) = 1`, then either `2 = 0` in the residue field, so that `1 = -1`, or `σ` lies in
-  -- `ker θ_0 = G_1` with order `2` prime to the residue characteristic, so it acts trivially.
   by_cases h2 : (2 : ResidueField S) = 0
   · rw [h]
     linear_combination h2
-  have hker : σ ∈ (tameCharacter G S).ker := MonoidHom.mem_ker.mpr (Units.ext h)
-  rw [ker_tameCharacter R, Subgroup.mem_subgroupOf] at hker
   have hpow : (σ : G) ^ 2 = 1 := by rw [← Subgroup.coe_pow, hσ2, Subgroup.coe_one]
-  have htriv := mem_ker_toRingAut_of_mem_ramificationGroup_one_of_pow_eq_one hker
+  have hσσ (x : S) : (σ : G) • (σ : G) • x = x := by rw [← mul_smul, ← sq, hpow, one_smul]
+  -- With `σ π = π c` and `c ≡ 1`, the uniformizer `π' = π (1 + c)` is fixed by `σ`.
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible S
+  obtain ⟨c, hc⟩ := dvd_smul_of_irreducible hπ (σ : G)
+  have hu : IsUnit (1 + c) := by
+    rw [← residue_ne_zero_iff_isUnit, map_add, map_one, ← coe_tameCharacter_of_smul_eq_mul hπ hc,
+      h, one_add_one_eq_two]
+    exact h2
+  have hπ' : Irreducible (π * (1 + c)) := (irreducible_mul_isUnit hu).mpr hπ
+  have hσπ' : (σ : G) • (π * (1 + c)) = π * (1 + c) := by
+    rw [mul_one_add, ← hc, smul_add, hσσ, add_comm]
+  -- Every `z` with `σ z = -z` lies in `𝔪`, since `σ` acts trivially on the residue field.
+  have hanti {z : S} (hz : (σ : G) • z = -z) : z ∈ maximalIdeal S := by
+    have hr := congrArg (residue S) hz
+    rw [residue_smul_eq_of_mem_ramificationGroup_zero G S σ.property, map_neg] at hr
+    rw [← residue_eq_zero_iff]
+    exact (mul_eq_zero.mp (by linear_combination hr : (2 : ResidueField S) * residue S z = 0)
+      ).resolve_left h2
+  -- Hence, dividing by `π'`, every such `z` lies in `𝔪 ^ 2`, and `σ ∈ G_1`.
+  have hmem : (σ : G) ∈ ramificationGroup G S 1 := by
+    refine (mem_ramificationGroup_natCast_iff (n := 1)).mpr fun x ↦ ?_
+    have hz : (σ : G) • ((σ : G) • x - x) = -((σ : G) • x - x) := by
+      rw [smul_sub, hσσ, neg_sub]
+    obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp (hπ'.maximalIdeal_eq ▸ hanti hz)
+    have hσy : (σ : G) • y = -y := by
+      refine mul_right_cancel₀ hπ'.ne_zero ?_
+      rw [← hσπ', ← smul_mul', hσπ', hy, hz, ← hy, neg_mul]
+    rw [← hy, pow_two]
+    exact Ideal.mul_mem_mul (hanti hσy) ((mem_maximalIdeal _).mpr hπ'.not_isUnit)
+  have htriv := mem_ker_toRingAut_of_mem_ramificationGroup_one_of_pow_eq_one hmem
     (m := 2) (by exact_mod_cast h2) hpow
   rw [TauCeti.MulSemiringAction.ker_toRingAut_eq_bot, Subgroup.mem_bot] at htriv
   exact absurd (Subtype.ext htriv) hσ1

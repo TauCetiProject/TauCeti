@@ -537,18 +537,10 @@ theorem exists_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGraded
         residue 𝒪[K] b := by
   set y : unitFiltration K (t + 1) := ⟨Algebra.normUnits K (x : Lˣ),
     map_normUnits_unitFiltration_psiNat_le K L (t + 1) (Subgroup.mem_map_of_mem _ x.property)⟩
-  obtain ⟨b, hb⟩ : ∃ b : 𝒪[K], b * Algebra.norm 𝒪[K] π ^ (t + 1) =
-      (unitFiltrationToIntegerUnits (t + 1) y : 𝒪[K]) - 1 := by
-    have hspan : 𝓂[K] ^ (t + 1) = Ideal.span {Algebra.norm 𝒪[K] π ^ (t + 1)} := by
-      rw [(IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hπK, Ideal.span_singleton_pow]
-    have hyMem : (unitFiltrationToIntegerUnits (t + 1) y : 𝒪[K]) - 1 ∈ 𝓂[K] ^ (t + 1) := by
-      simpa using
-        TauCeti.IsLocalRing.mem_unitFiltration_iff.1
-          (unitFiltrationEquivInteger (t + 1) y).property
-    exact Ideal.mem_span_singleton'.1 (hspan ▸ hyMem)
+  obtain ⟨b, hb⟩ := exists_coe_unitFiltrationToIntegerUnits_sub_one_eq_mul_pow t hπK y
   refine ⟨b, ?_, ?_⟩
   · apply Subtype.ext
-    have hb' := congrArg (fun z : 𝒪[K] ↦ (z : K)) hb
+    have hb' := congrArg (fun z : 𝒪[K] ↦ (z : K)) hb.symm
     simp only [AddSubgroupClass.coe_sub, OneMemClass.coe_one, coe_unitFiltrationToIntegerUnits,
       y, Algebra.coe_normUnits] at hb'
     have hx : ((1 + a * π ^ (t + 1) : 𝒪[L]) : L) = ((x : Lˣ) : L) := by
@@ -561,7 +553,7 @@ theorem exists_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGraded
     linear_combination -hb'
   · rw [normGradedMap_mk]
     exact unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_ofMul_mk_eq_residue
-      t _ hπK y b hb.symm
+      t _ hπK y b hb
 
 /-- **The graded norm at the break, in coordinates.** Let `L/K` be a Galois extension of
 nonarchimedean local fields of prime degree `ℓ` with `G_{t+1} = Gal(L/K)`, and let
