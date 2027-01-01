@@ -25,8 +25,9 @@ equations on it, which are the solutions of `TauCeti.SmoothTwoForm.IsFloerPunctu
 single center `0`, with contractible one-periodic orbits `x` at the input and `y` at the output. It
 attaches to `u` and cap classes `κ` of `x` and `κ'` of `y`
 
-* the class `A` of `u` in the spherical period group: the cap class of `y` glued along `u` from `κ`
-  and the constant cap at `u(1)` is `A + κ'`;
+* the class `A` of `u` in the spherical period group: the cap class of the orbit `y` glued along `u`
+  from `κ` and the constant cap at `u(1)` is `(-A) + κ'`, for the action of the period group on
+  `TauCeti.Floer.OrbitCapClass`;
 * the index `2 c₁(A) + μ(x, κ) - μ(y, κ')`, for the gradings `μ` of capped orbits, which is the
   expected dimension of the space of solutions near `u`. It does not depend on the caps.
 
@@ -176,9 +177,12 @@ theorem tendsto_endChart_zero_orbitLoop (t : unitInterval) :
 
 /-- **The class of a Floer solution on the capped plane** relative to cap classes `κ` and `κ'` of
 its contractible orbits `x` and `y`. At the capped puncture `1` the solution `u` extends, so its
-loops there converge to the constant loop at `u(1)`, which has the constant cap. The class is the
-element of the spherical period group which carries `κ'` to the cap class of `y` glued along `u`
-from `κ` and this constant cap. -/
+loops there converge to the constant loop at `u(1)`, which has the constant cap. The class `A` is
+the difference of the cap class of `y` glued along `u` from `κ` and this constant cap, and `κ'`. The
+difference is taken in the cap classes of loops (`TauCeti.Floer.SphericalCapClass`), where the
+glued class is `A + κ'`. The period group acts on the cap classes of orbits with the opposite sign
+(`TauCeti.Floer.OrbitCapClass.toSphericalCapClass_vadd`), so there the glued class is `(-A) + κ'`,
+that is, `κ'` is obtained from it by recapping with `A`. -/
 noncomputable def cappingClass (κ : OrbitCapClass a ch x) (κ' : OrbitCapClass a ch y) :
     SphericalPeriodGroup a ch :=
   SphericalCapClass.pairOfPantsGlue hu.continuousOn_thricePuncturedSphereReal
