@@ -11,12 +11,10 @@ public import TauCeti.FieldTheory.IsCi.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.Adjoin
 import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.Algebra.MvPolynomial.Degrees
-import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.FieldTheory.IsCi.LangNagata
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.MvPolynomial.Box
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The Tsen–Lang theorem
@@ -79,28 +77,19 @@ theorem IsCi.exists_ne_zero_eval_eq_zero_mvPolynomial (hF : IsCi i F) {σ ι : T
   obtain ⟨s, hs⟩ := ((Finset.univ : Finset (Fin (d ^ i))).eventually_sum_pow_lt_mul_pow
     (fun _ ↦ d) c (n := Nat.card σ) (by simpa [pow_add] using hι)).exists
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hs
-  -- The generic point `W`: its coordinates are polynomials on the box with unknown coefficients.
-  let U := ι × (σ → Fin (s + 1))
-  let W (j : ι) : MvPolynomial U (MvPolynomial σ F) :=
-    ∑ e : σ → Fin (s + 1), C (monomial (boxMonomial (fun _ ↦ s) e) 1) * X (j, e)
-  have hG : (aeval W f).IsHomogeneous d := by
-    simpa using hf.aeval W fun j ↦ IsHomogeneous.sum _ _ _ fun e _ ↦ isHomogeneous_C_mul_X _ _
-  -- The equations: the coefficients of the value of `f` at `W`, on the box of size `c + d s`.
-  let g (m : σ → Fin (c + d * s + 1)) : MvPolynomial U F :=
-    AddMonoidAlgebra.map (lcoeff F (boxMonomial (fun _ ↦ c + d * s) m)).toAddMonoidHom (aeval W f)
-  have hcard : Fintype.card (σ → Fin (c + d * s + 1)) * d ^ i < Fintype.card U := by
-    simpa [U, Nat.card_eq_fintype_card, mul_comm] using hs
-  obtain ⟨y, hy0, hy⟩ := hF.exists_ne_zero_forall_eval_eq_zero (f := g) hd
-    (fun m ↦ hG.addMonoidAlgebra_map _) hcard
+  -- The unknowns are the coefficients of the coordinates on the box of size `s`, and the equations
+  -- are the coefficients of the value of `f` on the box of size `c + d s`.
+  have hcard : Fintype.card (σ → Fin (c + d * s + 1)) * d ^ i <
+      Fintype.card (ι × (σ → Fin (s + 1))) := by
+    simpa [Nat.card_eq_fintype_card, mul_comm] using hs
+  obtain ⟨y, hy0, hy⟩ := hF.exists_ne_zero_forall_linearMap_eval_sum_smul_eq_zero hd hf
+    (fun e : σ → Fin (s + 1) ↦ monomial (boxMonomial (fun _ ↦ s) e) (1 : F))
+    (fun m : σ → Fin (c + d * s + 1) ↦ lcoeff F (boxMonomial (fun _ ↦ c + d * s) m)) hcard
   -- The zero `w` has the coefficients `y`.
   let w (j : ι) : MvPolynomial σ F := ofBox (fun _ ↦ s) fun e ↦ y (j, e)
-  have hW : eval (C ∘ y) (aeval W f) = eval w f := by
-    have hC : (eval (C ∘ y)).comp (algebraMap (MvPolynomial σ F) (MvPolynomial U _)) =
-        RingHom.id _ := by
-      ext <;> simp
-    rw [aeval_def, eval₂_comp_left, hC, eval₂_id]
-    refine congrArg (fun z ↦ eval z f) (funext fun j ↦ ?_)
-    simp [W, w, ofBox_apply, mul_comm _ (C _), C_mul_monomial]
+  have hw : (fun j ↦ ∑ e, y (j, e) • monomial (boxMonomial (fun _ ↦ s) e) (1 : F)) = w :=
+    funext fun j ↦ by simp [w, ofBox_apply, smul_monomial]
+  rw [hw] at hy
   have hdeg (x : σ) : degreeOf x (eval w f) ≤ c + d * s := by
     rw [← eval₂_id]
     refine (degreeOf_eval₂_le x f _ (fun m hm ↦ hc m hm x) fun j _ ↦
@@ -110,12 +99,7 @@ theorem IsCi.exists_ne_zero_eval_eq_zero_mvPolynomial (hF : IsCi i F) {σ ι : T
   refine ⟨w, fun h0 ↦ hy0 (funext fun ⟨j, e⟩ ↦ ?_), ?_⟩
   · simpa [w] using congrArg (·.coeff (boxMonomial (fun _ ↦ s) e)) (congrFun h0 j)
   · rw [← ofBox_coeff hdeg]
-    refine (congrArg _ (funext fun m ↦ ?_)).trans (map_zero _)
-    have h := eval_addMonoidAlgebra_map (lcoeff F (boxMonomial (fun _ ↦ c + d * s) m))
-      (aeval W f) y
-    rw [Algebra.algebraMap_self, RingHom.coe_id, Function.id_comp, algebraMap_eq, hW] at h
-    rw [Pi.zero_apply, ← lcoeff_apply, ← h]
-    exact hy m
+    exact (congrArg _ (funext fun m ↦ hy m)).trans (map_zero _)
 
 /-- **The Tsen–Lang theorem for rational function fields.** If `F` is a `C_i` field and `σ` is a
 finite type with `n` elements, then the field of fractions of `F[X_σ]` is `C_{i+n}`. -/
