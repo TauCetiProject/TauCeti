@@ -95,6 +95,8 @@ noncomputable def leviDescent (b : m → α) (δ : leviSubgroup b K →* A)
     (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1) :
     (integralGL R K m).HeckeFunctionAlgebra A →ₗ[A]
       ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A :=
+  -- The level `(GL_m(R)).comap M.subtype` of the general construction is `GL_m(R).subgroupOf M` by
+  -- definition of `Subgroup.subgroupOf`, and `M.subtype g` is `(g : GL m K)` by definition.
   parabolicDescent (φ := (leviSubgroup b K).subtype) (N := unitriangularSubgroup b K)
     (fun g ↦ leviSubgroup_le_normalizer_unitriangularSubgroup K b g.property)
     (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup g.property hu) δ hδ
@@ -122,10 +124,7 @@ theorem leviDescent_const_apply (c : α) {δ : leviSubgroup (fun _ : m ↦ c) K 
     (hδ : ∀ g : leviSubgroup (fun _ : m ↦ c) K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
     (f : (integralGL R K m).HeckeFunctionAlgebra A) (g : leviSubgroup (fun _ : m ↦ c) K) :
     leviDescent (fun _ ↦ c) δ hδ f g = δ g * f g := by
-  have key := (parabolicDescent_apply _ _ _ _ _ _).symm.trans
-    (parabolicDescent_bot_apply (φ := (leviSubgroup (fun _ : m ↦ c) K).subtype) δ hδ f g)
-  simp only [Subgroup.coe_subtype] at key
-  rw [leviDescent_apply, unitriangularSubgroup_const, key]
+  rw [leviDescent_apply, unitriangularSubgroup_const, Subgroup.finsum_apply_mul_out_bot]
 
 end DecidableEq
 
@@ -180,9 +179,8 @@ theorem leviDescentLevi_self_apply {b : m → β} {δ : leviSubgroup b K →* A}
     (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
     (f : ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A)
     (g : leviSubgroup b K) : leviDescentLevi (fun _ _ ↦ id) δ hδ f g = δ g * f g := by
-  have key := (parabolicDescent_apply _ _ _ _ _ _).symm.trans (parabolicDescent_bot_apply
-    (φ := Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq fun _ _ ↦ id)) δ hδ f g)
-  rw [leviDescentLevi_apply, unitriangularSubgroup_subgroupOf_leviSubgroup_self, key]
+  rw [leviDescentLevi_apply, unitriangularSubgroup_subgroupOf_leviSubgroup_self,
+    Subgroup.finsum_apply_mul_out_bot]
   exact congrArg (δ g * f ·) (Subtype.ext (Subgroup.coe_inclusion _ _))
 
 /-- **Descent between standard Levi subgroups in stages.** Let `b'` be a ranking whose partition is
@@ -292,6 +290,7 @@ noncomputable def leviDescentAlgHom (b : m → α) (δ : leviSubgroup b F →* A
     (hδ : ∀ g : leviSubgroup b F, (g : GL m F) ∈ integralGL R F m → δ g = 1) :
     (integralGL R F m).HeckeFunctionAlgebra A →ₐ[A]
       ((integralGL R F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A :=
+  -- As in `leviDescent`, `Subgroup.subgroupOf` identifies the levels.
   parabolicDescentAlgHom (φ := (leviSubgroup b F).subtype)
     (fun g ↦ leviSubgroup_le_normalizer_unitriangularSubgroup F b g.property)
     (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup g.property hu) δ hδ

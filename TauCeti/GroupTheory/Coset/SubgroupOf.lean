@@ -32,7 +32,8 @@ If a right `K`-invariant function on `G` is supported on finitely many left cose
 every translate `g H` it is supported on finitely many cosets of `K.subgroupOf H`
 (`Subgroup.finite_support_apply_mul_out`). The sum of a right `K`-invariant function over `g H`,
 modulo `H ∩ K`, does not change when `g` is multiplied on the right by an element of `K` that
-normalizes `H` (`Subgroup.finsum_apply_mul_mul_out_of_mem_normalizer`).
+normalizes `H` (`Subgroup.finsum_apply_mul_mul_out_of_mem_normalizer`). For `H = 1` it is the value
+at `g` (`Subgroup.finsum_apply_mul_out_bot`).
 
 Let `φ : M →* G` be a homomorphism whose image normalizes a subgroup `N`, as for the Levi subgroup
 and the unipotent radical of a parabolic subgroup, and suppose that `φ m * n ∈ K` only if `φ m ∈ K`.
@@ -133,6 +134,14 @@ theorem finite_support_apply_mul_out {A : Type*} [Zero A] {K : Subgroup G}
   have hout := QuotientGroup.apply_out_mk (H := K) (f := fun x ↦ f (g * x))
     (fun x k hk ↦ by rw [← mul_assoc, hf _ k hk]) (h.out : G)
   simpa only [Set.mem_preimage, Function.mem_support, inv_inv, hout] using hh
+
+/-- A sum over the cosets of a subgroup of the trivial group has one term: the sum of `f (g * u)` is
+`f g`. -/
+theorem finsum_apply_mul_out_bot {A : Type*} [AddCommMonoid A] (L : Subgroup (⊥ : Subgroup G))
+    (f : G → A) (g : G) : ∑ᶠ u : (⊥ : Subgroup G) ⧸ L, f (g * u.out) = f g := by
+  have hu (u : (⊥ : Subgroup G) ⧸ L) : (u.out : G) = 1 := mem_bot.1 u.out.property
+  rw [finsum_eq_single _ ((1 : (⊥ : Subgroup G)) : _ ⧸ L)
+    fun u h ↦ (h (by rw [← u.out_eq', Subsingleton.elim u.out 1])).elim, hu, mul_one]
 
 /-- Let `f` be right `K`-invariant. The sum of `f` over `g H`, modulo `H ∩ K`, does not change when
 `g` is multiplied on the right by an element of `K` that normalizes the subgroup `H`. -/

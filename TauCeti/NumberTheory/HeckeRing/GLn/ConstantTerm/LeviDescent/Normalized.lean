@@ -85,13 +85,14 @@ private theorem halfModulus_apply (s : Aˣ) (g : leviSubgroup b F) : halfModulus
 
 private theorem halfModulus_eq_one (s : Aˣ) (g : leviSubgroup b F)
     (hg : (g : GL m F) ∈ integralGL 𝒪[F] F m) : halfModulus b s g = 1 := by
-  rw [halfModulus_apply, Units.blockModulusChar_eq_one_of_mem_range_map s hg, Units.val_one]
+  rw [halfModulus_apply, Units.blockModulusChar_eq_one_of_mem_range_map s
+    (by rwa [Subgroup.coe_inclusion]), Units.val_one]
 
 /-- The weight is trivial on block upper unitriangular matrices for any ranking. -/
 private theorem halfModulus_eq_one_of_mem_unitriangularSubgroup (s : Aˣ) (g : leviSubgroup b F)
     (hg : (g : GL m F) ∈ unitriangularSubgroup b' F) : halfModulus b s g = 1 := by
-  rw [halfModulus_apply, Units.blockModulusChar_def, Subgroup.modulusChar_apply_eq_one _ _ _ s
-    (conjModulus_unitriangularSubgroup_eq_one_of_mem (b' := b') hg), Units.val_one]
+  rw [halfModulus_apply, Units.blockModulusChar_eq_one_of_mem_unitriangularSubgroup (b' := b') s
+    (by rwa [Subgroup.coe_inclusion]), Units.val_one]
 
 /-- The weight `δ_{Q ∩ M}^{1/2}` of the normalized descent from the Levi subgroup `M` of `b`, on the
 Levi subgroup of a finer ranking `b'` with parabolic subgroup `Q`, for the unit `s`. -/
@@ -122,9 +123,9 @@ private theorem halfModulus_eq_mul (h : ∀ i j, b i < b j → b' i < b' j) (s :
 private theorem halfModulusLevi_eq_one (h : ∀ i j, b i < b j → b' i < b' j) (s : Aˣ)
     (g : leviSubgroup b' F) (hg : (g : GL m F) ∈ integralGL 𝒪[F] F m) :
     (halfModulusLevi h s g : A) = 1 := by
-  have key := halfModulus_eq_mul (A := A) h s g
-  rw [halfModulus_eq_one s g hg, halfModulus_eq_one (b := b) s _ hg, one_mul] at key
-  exact key.symm
+  rw [halfModulusLevi_apply,
+    modulusChar_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_one_of_mem_range_map h s hg,
+    Units.val_one]
 
 /-- **Normalized descent of spherical functions on `GL_m(F)` to a standard Levi subgroup**, as a
 homomorphism of algebras: a Hecke function `f` of level `GL_m(𝒪)` is sent to the Hecke function
@@ -226,7 +227,8 @@ theorem normalizedLeviDescentLevi_normalizedLeviDescentLevi {γ : Type*} [Linear
   refine leviDescentLevi_leviDescentLevi_apply _ h' _ (fun g hg ↦ ?_) _ (fun g ↦ ?_) f g
   · have key := halfModulus_eq_mul (A := A) h s g
     rw [halfModulus_eq_one_of_mem_unitriangularSubgroup s g hg,
-      halfModulus_eq_one_of_mem_unitriangularSubgroup (b := b) (b' := b'') s _ hg, one_mul] at key
+      halfModulus_eq_one_of_mem_unitriangularSubgroup (b := b) (b' := b'') s _
+        (by rwa [Subgroup.coe_inclusion]), one_mul] at key
     exact key.symm
   · -- Multiply by the weight for `b`, which is a unit: both sides are the weight for `b''`.
     have key := halfModulus_eq_mul (A := A) (fun i j hij ↦ h' i j (h i j hij)) s g

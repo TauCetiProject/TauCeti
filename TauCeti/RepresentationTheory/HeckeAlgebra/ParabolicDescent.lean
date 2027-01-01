@@ -114,9 +114,7 @@ theorem parabolicDescent_bot_apply (f : K.HeckeFunctionAlgebra A) (m : M) :
     parabolicDescent (φ := φ) (N := ⊥)
       (fun _ ↦ (Subgroup.normalizer_eq_top (⊥ : Subgroup G)).ge (Subgroup.mem_top _))
       (fun _ _ hn h ↦ by simpa [Subgroup.mem_bot.1 hn] using h) δ hδ f m = δ m * f (φ m) := by
-  rw [parabolicDescent_apply, finsum_eq_single _ ((1 : (⊥ : Subgroup G)) : _ ⧸ _)
-    fun u hu ↦ (hu (by rw [← u.out_eq', Subsingleton.elim u.out 1])).elim,
-    f.apply_mul_out_subgroupOf, OneMemClass.coe_one, mul_one]
+  rw [parabolicDescent_apply, Subgroup.finsum_apply_mul_out_bot]
 
 /-- Descent sends the unit of the algebra of Hecke functions to the unit. -/
 @[simp]
@@ -218,6 +216,8 @@ theorem parabolicDescent_parabolicDescent_apply {ψ : M' →* M} {N' : Subgroup 
     rw [MonoidHom.coe_comp, Set.range_comp, coe_subtype, coe_subtype, Subtype.range_coe,
       Subtype.range_coe, hNN, Subgroup.coe_mul_of_left_le_normalizer_right _ _
         (Subgroup.map_le_iff_le_comap.2 fun n _ ↦ hN n), Subgroup.coe_map]
+  -- The conditions for `φ.comp N'.subtype` and the level `(K.comap φ).subgroupOf N'` are those for
+  -- `φ`, by definition of `MonoidHom.comp`, `Subgroup.subtype` and `Subgroup.subgroupOf`.
   have key := Subgroup.finsum_finsum_map_out_mul_out (φ := φ.comp N'.subtype) (N := N) (K := K)
     (J := (K.comap φ).subgroupOf N') (θ := N''.subtype) (L := K.subgroupOf N'')
     (F := fun g ↦ f (φ (ψ m) * g)) (fun n ↦ hN n) (fun _ ↦ id) (fun n ↦ hK n) (fun _ ↦ Iff.rfl)

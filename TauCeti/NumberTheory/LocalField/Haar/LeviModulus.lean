@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.Haar.ParabolicModulus
 public import TauCeti.Order.Compare
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.StrictlyTriangular
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
@@ -33,6 +32,8 @@ is defined over every ring with a chosen square root of `q`, as for `P` and `Q`.
   is block upper unitriangular for some ranking has modulus `1` on the unipotent radical of `P`.
 * `TauCeti.blockModulusChar_eq_mul_modulusChar`: on the Levi subgroup of `Q`, the modulus character
   of `Q` is the product of those of `P` and of `Q ∩ M`, also for a square root of `q`.
+* `TauCeti.modulusChar_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_one_of_mem_range_map`: the
+  modulus character of `Q ∩ M` is trivial at the integral elements of the Levi subgroup of `Q`.
 -/
 
 public section
@@ -92,13 +93,8 @@ theorem conjModulus_unitriangularSubgroup_eq_one_of_mem {p : blockTriangularGrou
     (unitriangularSubgroup b F).conjModulus
       (Subgroup.inclusion (blockTriangularGroup_le_normalizer_unitriangularSubgroup F b) p) =
         1 := by
-  -- The diagonal blocks of `p` for `b` are block upper unitriangular for `b'`.
-  have hdet (a : α) : GeneralLinearGroup.det (BlockTriangularGroup.diagBlock b a p) = 1 := by
-    refine Units.ext ?_
-    rw [GeneralLinearGroup.val_det_apply, BlockTriangularGroup.coe_diagBlock]
-    exact (((mem_unitriangularSubgroup b').1 hp).toSquareBlockProp (b · = a)).det_eq_one
-  rw [conjModulus_unitriangularSubgroup_eq_zpow, blockRadicalAdDet_eq_prod]
-  simp [hdet]
+  simp [conjModulus_unitriangularSubgroup_eq_zpow,
+    blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup p hp]
 
 /-- **The modulus character in stages.** Let `b'` be a ranking finer than `b`, with parabolic
 subgroups `Q ≤ P`, and let `M` be the Levi subgroup of `P`. On the Levi subgroup of `Q`, the modulus
@@ -129,5 +125,22 @@ theorem blockModulusChar_eq_mul_modulusChar (h : ∀ i j, b i < b j → b' i < b
     (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
     (one_lt_natCard_residueField (K := F) (R := ℕ)) _ _ _ u rfl
     (Subtype.ext (coe_leviSubgroupLeviInclusion h g) |>.trans (leviProjection_inclusion _).symm)
+
+/-- Let `b'` be a ranking finer than `b`, with parabolic subgroups `Q ≤ P`, and let `M` be the Levi
+subgroup of `P`. The modulus character of the parabolic subgroup `Q ∩ M` of `M`, and its square
+roots, are trivial at the elements of the Levi subgroup of `Q` in `GL_m(𝒪)`. -/
+theorem modulusChar_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_one_of_mem_range_map
+    (h : ∀ i j, b i < b j → b' i < b' j) {A : Type*} [Monoid A] (u : Aˣ) {g : leviSubgroup b' F}
+    (hg : (g : GL m F) ∈ (GeneralLinearGroup.map (n := m) (algebraMap 𝒪[F] F)).range) :
+    ((unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)).modulusChar
+      (blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b')
+      (one_lt_natCard_residueField (K := F) (R := ℕ))
+      (exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow h) u
+      (leviSubgroupLeviInclusion F h g) = 1 := by
+  have key := blockModulusChar_eq_mul_modulusChar h u g
+  rw [Units.blockModulusChar_eq_one_of_mem_range_map u (by rwa [Subgroup.coe_inclusion]),
+    Units.blockModulusChar_eq_one_of_mem_range_map u
+      (by rwa [Subgroup.coe_inclusion, Subgroup.coe_inclusion]), one_mul] at key
+  exact key.symm
 
 end TauCeti

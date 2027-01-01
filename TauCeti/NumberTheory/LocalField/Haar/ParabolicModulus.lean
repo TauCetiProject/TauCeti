@@ -193,9 +193,11 @@ theorem blockModulusChar_apply (u : Aˣ) (p : blockTriangularGroup F b) :
   Subgroup.modulusChar_apply_of_conjModulus_eq _ _ _ u
     (conjModulus_unitriangularSubgroup_eq_zpow p)
 
-/-- The modulus character is trivial on the unipotent radical. -/
-theorem blockModulusChar_eq_one_of_mem_unitriangularSubgroup (u : Aˣ)
-    {p : blockTriangularGroup F b} (hp : (p : GL m F) ∈ unitriangularSubgroup b F) :
+/-- The modulus character is trivial on the unipotent radical, and more generally at every element
+of the parabolic subgroup that is block upper unitriangular for some ranking `b'`. -/
+theorem blockModulusChar_eq_one_of_mem_unitriangularSubgroup {β : Type*} [LinearOrder β]
+    {b' : m → β} (u : Aˣ) {p : blockTriangularGroup F b}
+    (hp : (p : GL m F) ∈ unitriangularSubgroup b' F) :
     blockModulusChar F b u p = 1 := by
   simp [blockModulusChar_apply, blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup p hp]
 
