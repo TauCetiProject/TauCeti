@@ -226,7 +226,7 @@ variable {ι : Type v} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {G : ι 
 that of its image in the direct limit, naturally in the index. -/
 private noncomputable def directLimitHomologyIso (hf : ∀ i j h, Function.Injective (f i j h))
     (n : ℕ) : GrpCat.directLimitDiagram.{u, v} G f ⋙ trivialFunctor k V n ≅
-      (DirectLimit.Monoid.monotone_range_of.{u, v} G f).functor ⋙
+      (DirectLimit.Monoid.monotone_range_of G f).functor ⋙
         Rep.subgroupHomologyFunctor (Rep.trivial k (_root_.DirectLimit G f) V) n :=
   NatIso.ofComponents (fun i ↦ mapIso (A := Rep.trivial k (G i) V)
       (B := Rep.res (DirectLimit.Monoid.of G f i).range.subtype
@@ -245,7 +245,7 @@ private noncomputable def directLimitHomologyIso (hf : ∀ i j h, Function.Injec
     ext x
     -- all the coefficient maps are the identity of `V`
     exact (Rep.resInclusionHom_hom_apply (Rep.trivial k (_root_.DirectLimit G f) V)
-      (DirectLimit.Monoid.monotone_range_of.{u, v} G f (leOfHom g)) x).symm
+      (DirectLimit.Monoid.monotone_range_of G f (leOfHom g)) x).symm
 
 /-- **Group homology commutes with direct limits along injective homomorphisms.** For a directed
 system of groups `G i` with injective transition maps and trivial coefficients in a `k`-module `V`,
@@ -257,7 +257,7 @@ noncomputable def isColimitMapCoconeDirectLimitCocone
   -- the legs of `directLimitCocone` are, by definition, the canonical maps
   .ofIsoColimit ((IsColimit.precomposeHomEquiv (directLimitHomologyIso k V hf n) _).symm
     (Rep.isColimitSubgroupHomologyCocone (Rep.trivial k (_root_.DirectLimit G f) V) n
-      (DirectLimit.Monoid.monotone_range_of.{u, v} G f)
+      (DirectLimit.Monoid.monotone_range_of G f)
       (GrpCat.iSup_range_eq_top_of_isColimit (GrpCat.directLimitIsColimit.{u, v} G f)))) <|
     Cocone.ext (Iso.refl _) fun i ↦ by
       simp only [Iso.refl_hom, Cocone.precompose_obj_ι, NatTrans.comp_app, Cocone.whisker_ι,

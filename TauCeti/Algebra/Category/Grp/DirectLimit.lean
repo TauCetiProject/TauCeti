@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
-public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.Limits.IsLimit
 public import TauCeti.Algebra.Colimit.DirectLimit
-import TauCeti.Algebra.Category.Grp.Colimits
 
 /-!
 # The direct limit of groups is a colimit in `GrpCat`
@@ -30,11 +28,6 @@ concrete model of the colimit of a directed system of groups.
 * `TauCeti.GrpCat.directLimitIsColimit G f`: this cocone is a colimit.
 
 This follows `ModuleCat.directLimitIsColimit`, the corresponding statement for modules.
-
-## Main results
-
-* `TauCeti.DirectLimit.Monoid.monotone_range_of`: the images of the components in a direct limit of
-  groups increase with the index.
 -/
 
 public section
@@ -102,12 +95,5 @@ noncomputable def directLimitIsColimit : IsColimit (directLimitCocone G f) where
         (fun j => (s.ι.app j).hom) _ i).symm
 
 end GrpCat
-
-/-- The images of the components in a direct limit of groups increase with the index. -/
-theorem DirectLimit.Monoid.monotone_range_of {ι : Type v} [Preorder ι] [IsDirectedOrder ι]
-    [Nonempty ι] (G : ι → Type (max u v)) [∀ i, Group (G i)] (f : ∀ i j, i ≤ j → G i →* G j)
-    [DirectedSystem G (f · · ·)] : Monotone fun i => (DirectLimit.Monoid.of G f i).range :=
-  -- the legs of `directLimitCocone` are, by definition, the canonical maps
-  fun _ _ hij => GrpCat.range_le_range (GrpCat.directLimitCocone.{u, v} G f) (homOfLE hij)
 
 end TauCeti

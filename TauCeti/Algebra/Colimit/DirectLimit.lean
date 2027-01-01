@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Fintype.Order
 
@@ -39,6 +40,8 @@ many elements at a time pass to direct limits.
   in the image of a single component.
 * `TauCeti.DirectLimit.Monoid.of_injective`: the canonical maps into a direct limit of monoids are
   injective when the transition maps are.
+* `TauCeti.DirectLimit.Monoid.monotone_range_of`: the images of the components in a direct limit of
+  groups increase with the index.
 * `TauCeti.DirectLimit.Algebra.of_comp_f`: the canonical maps into a direct limit of algebras are
   compatible with the transition maps. This is the algebra version of
   `TauCeti.Ring.DirectLimit.of_comp_f` in `TauCeti/Algebra/Colimit/Ring/Basic.lean`.
@@ -132,6 +135,13 @@ theorem of_injective (hf : ∀ i j h, Function.Injective (f i j h)) (i : ι) :
   intro x y hxy
   rw [of_apply, of_apply] at hxy
   exact mk_injective (f · · ·) hf i hxy
+
+/-- The images of the components in a direct limit of groups increase with the index. -/
+theorem monotone_range_of (H : ι → Type*) [∀ i, Group (H i)] (f : ∀ i j (h : i ≤ j), T h)
+    [∀ i j (h : i ≤ j), FunLike (T h) (H i) (H j)] [DirectedSystem H (f · · ·)]
+    [∀ i j h, MonoidHomClass (T h) (H i) (H j)] : Monotone fun i ↦ (of H f i).range := by
+  rintro i j hij _ ⟨x, rfl⟩
+  exact ⟨f i j hij x, of_f hij x⟩
 
 end DirectLimit.Monoid
 
