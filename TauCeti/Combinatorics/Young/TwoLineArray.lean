@@ -8,7 +8,9 @@ module
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
 # Two-line arrays and matrices of natural numbers
@@ -18,9 +20,10 @@ which is weakly increasing in the lexicographic order; these are the inputs of t
 Robinson--Schensted--Knuth correspondence (`TauCeti.robinsonSchenstedKnuthEquiv`). When `α` and `β`
 are finite, a two-line array is the same thing as a matrix of natural numbers indexed by `α` and
 `β`: the entry at `(i, j)` is the number of occurrences of the pair `(i, j)`
-(`TauCeti.twoLineArrayEquivMatrix`). Under this correspondence the bottom letters of the array
-are counted by the column sums of the matrix, and the array is unchanged, up to order, by
-swapping its two lines exactly when the matrix is symmetric.
+(`TauCeti.twoLineArrayEquivMatrix`). Under this correspondence the top letters of the array are
+counted by the row sums of the matrix, the bottom letters by its column sums and the pairs of equal
+letters by its trace, and the array is unchanged, up to order, by swapping its two lines exactly
+when the matrix is symmetric.
 
 ## Main definitions
 
@@ -29,8 +32,11 @@ swapping its two lines exactly when the matrix is symmetric.
 
 ## Main statements
 
-* `TauCeti.count_map_snd_eq_sum_twoLineArrayEquivMatrix`: the number of occurrences of a bottom
-  letter is the corresponding column sum.
+* `TauCeti.count_map_fst_eq_sum_twoLineArrayEquivMatrix`,
+  `TauCeti.count_map_snd_eq_sum_twoLineArrayEquivMatrix`: the number of occurrences of a top or
+  bottom letter is the corresponding row or column sum.
+* `TauCeti.countP_fst_eq_snd_eq_trace_twoLineArrayEquivMatrix`: the number of pairs of equal letters
+  is the trace.
 * `TauCeti.perm_map_swap_iff_twoLineArrayEquivMatrix_eq_transpose`: swapping the two lines
   corresponds to transposing the matrix.
 * `TauCeti.perm_map_swap_iff_isSymm_twoLineArrayEquivMatrix`: symmetric two-line arrays
@@ -89,12 +95,30 @@ column sum of its matrix. -/
 theorem count_map_snd_eq_sum_twoLineArrayEquivMatrix
     (ws : {ws : List (α × β) // (ws.map toLex).SortedLE}) (j : β) :
     (ws.val.map Prod.snd).count j = ∑ i, twoLineArrayEquivMatrix ws i j := by
-  simp only [twoLineArrayEquivMatrix_apply]
-  induction ws.val with
-  | nil => simp
-  | cons p l ih =>
-    simp only [map_cons, count_cons, ih, Finset.sum_add_distrib, beq_iff_eq, Prod.ext_iff]
-    by_cases h : p.2 = j <;> simp [h]
+  have h := Finset.sum_count_eq_countP_mem (Finset.univ.map (.sectL α j)) ws.val
+  simp only [Finset.sum_map, Function.Embedding.sectL_apply] at h
+  simp only [twoLineArrayEquivMatrix_apply, h]
+  rw [count_eq_countP, countP_map]
+  exact countP_congr fun ⟨_, _⟩ _ => by simp [eq_comm (a := j)]
+
+/-- The number of occurrences of `i` among the top letters of a two-line array is the `i`-th
+row sum of its matrix. -/
+theorem count_map_fst_eq_sum_twoLineArrayEquivMatrix
+    (ws : {ws : List (α × β) // (ws.map toLex).SortedLE}) (i : α) :
+    (ws.val.map Prod.fst).count i = ∑ j, twoLineArrayEquivMatrix ws i j := by
+  have h := Finset.sum_count_eq_countP_mem (Finset.univ.map (.sectR i β)) ws.val
+  simp only [Finset.sum_map, Function.Embedding.sectR_apply] at h
+  simp only [twoLineArrayEquivMatrix_apply, h]
+  rw [count_eq_countP, countP_map]
+  exact countP_congr fun ⟨_, _⟩ _ => by simp [eq_comm (a := i)]
+
+/-- The number of pairs `(i, i)` in a two-line array is the trace of its matrix. -/
+theorem countP_fst_eq_snd_eq_trace_twoLineArrayEquivMatrix
+    (ws : {ws : List (α × α) // (ws.map toLex).SortedLE}) :
+    ws.val.countP (fun w => w.1 = w.2) = (twoLineArrayEquivMatrix ws).trace := by
+  have h := Finset.sum_count_eq_countP_mem Finset.univ.diag ws.val
+  rw [Finset.sum_diag] at h
+  simpa [Matrix.trace] using h.symm
 
 /-- One two-line array is obtained from another, up to order, by swapping the two lines exactly when
 its matrix is the transpose of the matrix of the other. -/

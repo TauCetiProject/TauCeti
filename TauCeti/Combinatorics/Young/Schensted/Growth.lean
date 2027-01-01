@@ -240,7 +240,10 @@ private theorem rskGrowth_square (σ : Equiv.Perm (Fin n)) (i k : Fin n) :
       · exact rowLen_wordShape_append_singleton _ x j
       · rw [rowLen_wordShape, rowLen_wordShape, heq, length_getD_appendToRow k hs]
       · rw [rowLen_wordShape_append_singleton, heq, rowInsertIndex_appendToRow hxk
-            (fun _ => lt_of_mem_flatten_robinsonSchensted_filter_lt) hs]
+            (fun _ _ _ hz =>
+              lt_of_mem_flatten_robinsonSchensted_filter_lt (mem_flatten_of_mem_getD hz))
+            (fun _ hz =>
+              (lt_of_mem_flatten_robinsonSchensted_filter_lt (mem_flatten_of_mem_getD hz)).le) hs]
     · exact .inl (by simp [hfilter hk])
   · refine .inl ⟨rfl, ?_⟩
     have h0 : rowInsertIndex x (robinsonSchensted (u.filter (· < x))).1 = 0 :=
