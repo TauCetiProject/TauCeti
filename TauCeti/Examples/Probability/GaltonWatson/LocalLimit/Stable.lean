@@ -24,7 +24,7 @@ of the offspring law is `w + c (1 - w) ^ α + o(|1 - w| ^ α)`.
   `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount`.
 * For `1 < α < 2`, the offspring law with generating function `w + (1 - w) ^ α / α`: the span is
   `1` and the limit is `α ^ (1 / α) / (α Γ(1 - 1 / α))`. This law charges every `k ≥ 2` and has
-  infinite variance.
+  mean one and infinite variance.
 -/
 
 public section
@@ -197,6 +197,13 @@ theorem isProbabilityMeasure_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
 theorem tendsto_pgf_stableOffspring_sub_div_rpow (hα : α ∈ Set.Ioc 1 2) :
     Tendsto (fun s ↦ (pgf id (stableOffspring α) s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 (1 / α)) :=
   tendsto_pgf_sub_div_rpow_of_pgf_eq fun _ ↦ pgf_stableOffspring hα
+
+/-- For `1 < α ≤ 2`, `stableOffspring α` has mean one. -/
+theorem offspringMean_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
+    (stableOffspring α).offspringMean = 1 := by
+  have := isProbabilityMeasure_stableOffspring hα
+  exact offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow hα.1
+    (tendsto_pgf_stableOffspring_sub_div_rpow hα)
 
 /-- For `1 < α < 2`, `stableOffspring α` has infinite variance. -/
 theorem evariance_stableOffspring (hα : α ∈ Set.Ioo 1 2) :

@@ -246,12 +246,6 @@ theorem tendsto_pgf_sub_div_rpow_of_pgf_eq {d : ℝ}
   rw [hν s (abs_le.2 ⟨hs.1.le, hs.2.le⟩), add_sub_cancel_left]
   field_simp
 
-private theorem tendsto_one_sub_rpow_nhdsLT_one (hα : 0 < α) :
-    Tendsto (fun s : ℝ ↦ (1 - s) ^ α) (𝓝[<] 1) (𝓝 0) := by
-  have h : ContinuousAt (fun s : ℝ ↦ (1 - s) ^ α) 1 :=
-    (continuousAt_const.sub continuousAt_id).rpow_const (Or.inr hα.le)
-  simpa [Real.zero_rpow hα.ne'] using h.tendsto.mono_left nhdsWithin_le_nhds
-
 variable [IsFiniteMeasure ν]
 
 /-- A finite measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as
@@ -259,9 +253,11 @@ variable [IsFiniteMeasure ν]
 theorem isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (hα : 0 < α)
     (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
     IsProbabilityMeasure ν := by
+  have hpow : Tendsto (fun s : ℝ ↦ (1 - s) ^ α) (𝓝[<] 1) (𝓝 0) :=
+    (((continuous_sub_left 1).tendsto' 1 0 (sub_self 1)).rpow_const_nhds_zero hα).mono_left
+      nhdsWithin_le_nhds
   have hzero : Tendsto (fun s ↦ pgf id ν s - s) (𝓝[<] 1) (𝓝 0) := by
-    refine (by simpa using hν.mul (tendsto_one_sub_rpow_nhdsLT_one hα) :
-      Tendsto _ _ (𝓝 (0 : ℝ))).congr' ?_
+    refine (by simpa using hν.mul hpow : Tendsto _ _ (𝓝 (0 : ℝ))).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with s hs
     exact div_mul_cancel₀ _ (Real.rpow_pos_of_pos (sub_pos.2 hs) α).ne'
   have hone : Tendsto (fun s ↦ pgf id ν s - s) (𝓝[<] 1) (𝓝 (pgf id ν 1 - 1)) :=
@@ -277,7 +273,9 @@ theorem offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow (hα : 1 < α)
     (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
     ν.offspringMean = 1 := by
   have := isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (zero_lt_one.trans hα) hν
-  have hpow := tendsto_one_sub_rpow_nhdsLT_one (sub_pos.2 hα)
+  have hpow : Tendsto (fun s : ℝ ↦ (1 - s) ^ (α - 1)) (𝓝[<] 1) (𝓝 0) :=
+    (((continuous_sub_left 1).tendsto' 1 0 (sub_self 1)).rpow_const_nhds_zero
+      (sub_pos.2 hα)).mono_left nhdsWithin_le_nhds
   have hlim : Tendsto (fun s ↦ ENNReal.ofReal ((pgf id ν 1 - pgf id ν s) / (1 - s))) (𝓝[<] 1)
       (𝓝 1) := by
     have h := ENNReal.tendsto_ofReal ((hν.mul hpow).const_sub 1)
