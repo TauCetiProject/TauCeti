@@ -88,11 +88,8 @@ instance TauCeti.FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Fie
   have : ExpChar F p :=
     expChar_of_injective_algebraMap (algebraMap (FixedPoints.subfield G F) F).injective p
   have : PerfectRing F p := PerfectField.toPerfectRing p
-  -- The `p`-th root in `F` of a fixed element is fixed.
-  have : PerfectRing (FixedPoints.subfield G F) p := PerfectRing.ofSurjective _ p fun x ↦
-    ⟨⟨(frobeniusEquiv F p).symm x, fun g ↦ by
-        rw [← MulSemiringAction.frobeniusEquiv_symm_smul, x.property g]⟩,
-      Subtype.ext (frobenius_apply_frobeniusEquiv_symm F p x)⟩
+  have : PerfectRing (FixedPoints.subfield G F) p :=
+    MulSemiringAction.perfectRing_fixedPoints (G := G) (S := F) p
   exact PerfectRing.toPerfectField _ p
 
 /-- An irreducible polynomial over a perfect field has no repeated roots in any domain over that
