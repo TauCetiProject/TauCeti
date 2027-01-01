@@ -35,7 +35,7 @@ its first jump, with positive probability on `[0, t]`, and a line through the or
 sign (`TauCeti.IsLevyProcess.gaussVar_pos_or_levyMeasure_univ_eq_top_of_ae_exists_neg_and_pos`).
 Such a process spends no time at zero
 (`TauCeti.IsLevyProcess.diffuseTime_of_ae_exists_neg_and_pos`). The hypothesis is unchanged when
-`X` is replaced by `-X`, so this also applies to `-X` once `-X` is known to be a Lévy process.
+`X` is replaced by `-X`, so this also applies to `-X` whenever `-X` is a Lévy process.
 
 For a Lévy process the level `0` can be replaced by any other: if `X` spends no time at zero, then
 for every `a`, `P (X t = a) = 0` for almost every `t`
@@ -174,8 +174,8 @@ theorem nullSingletonClass_map_of_ae_exists_neg_and_pos (hX : IsLevyProcess X P)
 
 /-- **A Lévy process changing sign near zero spends no time at zero.** If almost every path of the
 Lévy process `X` takes both a negative and a positive value on `[0, t]`, then `X` spends no time at
-zero. The hypothesis is symmetric in the sign of `X`, so this also applies to `-X` once `-X` is
-known to be a Lévy process. -/
+zero. The hypothesis is symmetric in the sign of `X`, so this also applies to `-X` whenever `-X`
+is a Lévy process. -/
 theorem diffuseTime_of_ae_exists_neg_and_pos (hX : IsLevyProcess X P) {t : ℝ≥0}
     (h : ∀ᵐ ω ∂P, (∃ s ≤ t, X s ω < 0) ∧ ∃ s ≤ t, 0 < X s ω) : DiffuseTime X P :=
   have ⟨_, hT⟩ := hX.exists_hasLevyTriplet
