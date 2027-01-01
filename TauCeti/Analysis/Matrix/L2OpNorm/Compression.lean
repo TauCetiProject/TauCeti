@@ -17,6 +17,10 @@ compressions `Vᴴ X W` of a matrix `X` by matrices `V` and `W` of bounded norm.
 
 * `Matrix.l2_opNorm_mul_le_of_le`: `‖X Y‖ ≤ c d` from bounds for the factors.
 * `Matrix.l2_opNorm_conjTranspose_mul_mul_le`: `‖Vᴴ X W‖ ≤ d c d'` from bounds for the factors.
+* `Filter.Tendsto.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self`: matrices with
+  convergent Gram matrices are eventually bounded in norm.
+* `Filter.Eventually.tendsto_conjTranspose_mul_zero`: products `Vᴴ Y` of bounded matrices `V` and
+  matrices `Y` of norm tending to `0` tend to `0`.
 * `Filter.Eventually.tendsto_conjTranspose_mul_mul_zero`: compressions of matrices of norm tending
   to `0` by bounded matrices tend to `0`.
 -/
@@ -44,6 +48,26 @@ theorem l2_opNorm_conjTranspose_mul_mul_le {n' m' : Type*} [Fintype n'] [Decidab
   classical
   exact l2_opNorm_mul_le_of_le
     (l2_opNorm_mul_le_of_le ((l2_opNorm_conjTranspose V).trans_le hV) hX) hW
+
+/-- If the Gram matrices `(V k)ᴴ * V k` of matrices with a fixed column type converge, then the
+matrices `V k` are eventually bounded in norm. -/
+theorem _root_.Filter.Tendsto.exists_eventually_l2_opNorm_le_of_conjTranspose_mul_self {κ : Type*}
+    {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)] {V : ∀ k, Matrix (ι k) m 𝕜}
+    {C : Matrix m m 𝕜} (h : Tendsto (fun k ↦ (V k)ᴴ * V k) l (𝓝 C)) :
+    ∃ c, ∀ᶠ k in l, ‖V k‖ ≤ c := by
+  refine ⟨√(‖C‖ + 1), (h.norm.eventually_le_const (lt_add_one _)).mono fun k hk ↦ ?_⟩
+  exact Real.le_sqrt_of_sq_le (by rwa [sq, ← l2_opNorm_conjTranspose_mul_self])
+
+/-- Let matrices `V k` with a fixed column type be bounded in norm. If the norms of the matrices
+`Y k`, also with a fixed column type, tend to `0`, then `(V k)ᴴ * Y k` tends to `0`. -/
+theorem _root_.Filter.Eventually.tendsto_conjTranspose_mul_zero {κ m' : Type*} [Fintype m']
+    [DecidableEq m'] {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)]
+    {V : ∀ k, Matrix (ι k) m 𝕜} {d : ℝ} (hV : ∀ᶠ k in l, ‖V k‖ ≤ d) {Y : ∀ k, Matrix (ι k) m' 𝕜}
+    (hY : Tendsto (fun k ↦ ‖Y k‖) l (𝓝 0)) : Tendsto (fun k ↦ (V k)ᴴ * Y k) l (𝓝 0) := by
+  classical
+  exact squeeze_zero_norm' (hV.mono fun k hk ↦
+    l2_opNorm_mul_le_of_le ((l2_opNorm_conjTranspose _).trans_le hk) le_rfl)
+    (mul_zero d ▸ hY.const_mul d)
 
 /-- Let matrices `V k` and `W k` with fixed column types be bounded in norm. If the norms of the
 matrices `X k` tend to `0`, then the compressions `(V k)ᴴ (X k) (W k)` tend to `0`. -/

@@ -10,8 +10,6 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Moments.SubGaussian
 public import TauCeti.Analysis.Matrix.SampleCovariance.Spike
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
-import Mathlib.Probability.StrongLaw
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Resolvent.Companion
 import TauCeti.Analysis.Matrix.SampleCovariance.OperatorNorm
@@ -363,29 +361,6 @@ private lemma ae_tendsto_quadraticForm_sub_normalizedResolventTrace
   rw [Set.mem_ofPred_eq, dist_zero_right] at hω
   exact (half_lt_self hε).trans_le hω
 
-/-- The squared norm of the row `0` divided by `√n` is almost surely eventually at most `2`. -/
-private lemma ae_eventually_sum_norm_sq_spikeVector_le (hx : ∀ ij, HasLaw (x ij) ν P)
-    (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
-    ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ∑ j, ‖spikeVector (fun ij ↦ x ij ω) n j‖ ^ 2 ≤ 2 := by
-  have hint : Integrable (fun z : ℂ ↦ ‖z‖ ^ 2) ν := integrable_of_integral_eq_one hvar
-  have hY (j : ℕ) : HasLaw (fun ω ↦ ‖x (0, j) ω‖ ^ 2) (ν.map fun z ↦ ‖z‖ ^ 2) P :=
-    (hasLaw_map (X := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop)).fun_comp (hx (0, j))
-  filter_upwards [strong_law_ae_real (fun j ω ↦ ‖x (0, j) ω‖ ^ 2)
-    ((hx (0, 0)).integrable_comp hint)
-    (fun i j hij ↦ (hindep.indepFun (i := (0, i)) (j := (0, j)) (by simpa using hij)).comp
-      (φ := fun z : ℂ ↦ ‖z‖ ^ 2) (ψ := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop) (by fun_prop))
-    fun j ↦ (hY j).identDistrib (hY 0)] with ω hω
-  have h1 : ∫ ω, ‖x (0, 0) ω‖ ^ 2 ∂P = 1 :=
-    ((hx (0, 0)).integral_comp (f := fun z ↦ ‖z‖ ^ 2) (by fun_prop)).trans hvar
-  rw [h1] at hω
-  filter_upwards [hω.eventually (ge_mem_nhds one_lt_two)] with n hn
-  refine le_of_eq_of_le ?_ hn
-  rw [Finset.sum_range, Finset.sum_div]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [spikeVector, norm_mul, norm_star, Complex.norm_real, Real.norm_eq_abs, mul_pow, sq_abs,
-    inv_pow, Real.sq_sqrt n.cast_nonneg]
-  ring
-
 /-- **The isotropic law for the companion in the direction of the independent row `0`.** Almost
 surely, `uᴴ (A - t)⁻¹ u` tends to the companion transform of `MP_y` at every real `t` above the
 edge, where `A` is the companion of the rows `1, …, q n` and `uᴴ` is the row `0` over `√n`. -/
@@ -410,8 +385,8 @@ private lemma ae_tendsto_quadraticForm_bulkCompanion [∀ n, NeZero (q n)]
     · filter_upwards [ae_tendsto_quadraticForm_sub_normalizedResolventTrace hx hindep hvar hsub q
         hz] with ω hω _ using hω
   filter_upwards [hD, ae_tendsto_iSup_eigenvalues_bulkCompanion hx hindep hmean hvar h4 hy hq,
-    ae_tendsto_normalizedResolventTrace_bulkCompanion hx hindep hmean hvar hy hq,
-    ae_eventually_sum_norm_sq_spikeVector_le hx hindep hvar] with ω hωD hedge htrace hnorm t ht
+    ae_tendsto_normalizedResolventTrace_bulkCompanion hx hindep hmean hvar hy hq]
+    with ω hωD hedge htrace t ht
   -- Pass from the upper half-plane to the real axis above the edge.
   let U : Set ℂ := {z | 0 < z.im}
   have hU : IsOpen U := isOpen_lt continuous_const Complex.continuous_im
@@ -429,7 +404,7 @@ private lemma ae_tendsto_quadraticForm_bulkCompanion [∀ n, NeZero (q n)]
   rw [← marchenkoPasturCompanion_ofReal]
   refine tendsto_star_dotProduct_inv_sub_smul_one_mulVec_of_le_nhds
     (fun n ↦ isHermitian_bulkCompanion (fun ij ↦ x ij ω) (q n) n) (l' := 𝓝[U ∩ D] (t : ℂ))
-    hnorm (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hedge) ht nhdsWithin_le_nhds
+    (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hedge) ht nhdsWithin_le_nhds
     (eventually_nhdsWithin_of_forall fun z hz ↦ ?_)
     (hcont.tendsto.mono_left nhdsWithin_le_nhds)
   simpa using (hωD z hz.2 (ne_of_gt hz.1)).add (htrace z (ne_of_gt hz.1))

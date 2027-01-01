@@ -56,6 +56,8 @@ and strictly increasing. These are the facts behind the outliers of spiked Wigne
   equation off the support.
 * `TauCeti.Probability.eq_resolventTransform_semicircleReal_iff`: in the upper half-plane, `m(z)`
   is the only root of the quadratic with positive imaginary part.
+* `TauCeti.Probability.mul_normSq_resolventTransform_semicircleReal_lt_one`: the bound
+  `v |m(z)|² < 1` in the upper half-plane.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal`: the derivative
   `m'(z) = -m(z) / (2 v m(z) + (z - a))` off the support, whose denominator does not vanish
   (`TauCeti.Probability.two_mul_mul_resolventTransform_semicircleReal_add_ne_zero`).
@@ -270,6 +272,22 @@ theorem eq_resolventTransform_semicircleReal_iff (hz : 0 < z.im) {w : ℂ} :
       (normSq_nonneg _)
   linarith
 
+/-- In the upper half-plane, the resolvent transform `m` of `semicircleReal a v` satisfies
+`v * |m| ^ 2 < 1`. -/
+theorem mul_normSq_resolventTransform_semicircleReal_lt_one (hz : 0 < z.im) :
+    v * normSq (resolventTransform (semicircleReal a v) z) < 1 := by
+  have hmim := im_resolventTransform_pos (μ := semicircleReal a v)
+    (IsProbabilityMeasure.ne_zero _) hz
+  have hm := ((eq_resolventTransform_semicircleReal_iff hz (a := a) (v := v)).1 rfl).2
+  set m := resolventTransform (semicircleReal a v) z
+  -- The imaginary part of the quadratic equation times the conjugate of `m`.
+  have h : m.im * (1 - v * normSq m) = z.im * normSq m := by
+    have h := congrArg Complex.im (congrArg (starRingEnd ℂ m * ·) hm)
+    simp [normSq_apply] at h ⊢
+    linear_combination -h
+  have hpos : 0 < z.im * normSq m := mul_pos hz (normSq_pos.2 fun h ↦ by simp [h] at hmim)
+  linarith [pos_of_mul_pos_right (h ▸ hpos) hmim.le]
+
 /-- On the closed upper half-plane of candidate values, the error from the semicircle
 transform is controlled by the quadratic residual at a nonreal upper-half-plane parameter. -/
 theorem norm_sub_resolventTransform_semicircleReal_le
@@ -469,24 +487,9 @@ private theorem standard_boundary_identities (x ε : ℝ) (hε : 0 < ε) :
 
 private theorem standard_boundary_normSq_lt_one {x ε : ℝ} (hε : 0 < ε) :
     standardSemicircleResolventNormSq x ε < 1 := by
-  let b : ℝ := (standardSemicircleResolventAt x ε).im
-  let q : ℝ := standardSemicircleResolventNormSq x ε
-  have hids := standard_boundary_identities x ε hε
-  have himag : b * (1 - q) = ε * q := by simpa [b, q] using hids.2
-  have hb : 0 < b := im_resolventTransform_pos (μ := semicircleReal 0 1)
-    (IsProbabilityMeasure.ne_zero _) (by simpa using hε)
-  have hq : 0 < q := by
-    dsimp only [q, standardSemicircleResolventNormSq]
-    apply Complex.normSq_pos.mpr
-    intro hm
-    have hm_im := congrArg Complex.im hm
-    exact hb.ne' (by simpa [b] using hm_im)
-  by_contra h
-  have hle : 1 - q ≤ 0 := by linarith
-  have hnonpos := mul_nonpos_of_nonneg_of_nonpos hb.le hle
-  have hpos : 0 < ε * q := mul_pos hε hq
-  rw [himag] at hnonpos
-  linarith
+  simpa [standardSemicircleResolventNormSq, standardSemicircleResolventAt] using
+    mul_normSq_resolventTransform_semicircleReal_lt_one (a := 0) (v := 1)
+      (z := x + ε * Complex.I) (by simpa using hε)
 
 /-- If `0 < q < 1`, `q * (1 - q) ^ 2 ≤ b ^ 2 * (q + 1) ^ 2` and `b * (1 - q) = ε * q` with
 `0 < ε`, then `(1 - q) ^ 2 ≤ 2 * ε`. -/

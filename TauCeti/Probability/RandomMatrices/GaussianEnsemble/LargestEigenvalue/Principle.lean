@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenvalue.UpperBound
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.OperatorNorm
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Probability.Distributions.BetaGas.OneParticle
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.SubGaussian.Gaussian.Real
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.EdgeLimit
@@ -72,6 +74,8 @@ almost surely, whatever the coupling of the arrays across `N`.
   largest eigenvalue of the GOE and GUE.
 * `TauCeti.Probability.ae_tendsto_iSup_eigenvalues_gaussianEnsemble`: the largest eigenvalue of
   the GOE and GUE tends to `2` almost surely, for any coupling of the arrays across `N`.
+* `TauCeti.Probability.ae_tendsto_iInf_eigenvalues_gaussianEnsemble`: likewise the smallest
+  eigenvalue tends to `-2`.
 
 ## References
 
@@ -309,5 +313,24 @@ theorem ae_tendsto_iSup_eigenvalues_gaussianEnsemble {β : ℕ} {Ω : Type*} [Me
   simp only [div_inv_eq_mul]
   exact Real.summable_exp_nat_mul_of_ge (f := fun n ↦ (n : ℝ) + 1) (neg_neg_of_pos hc)
     fun n ↦ by linarith
+
+/-- **The smallest eigenvalue of the GOE and GUE tends to `-2` almost surely.** This is the limit of
+the largest eigenvalue for the arrays `-G n`, which have the same laws. No relation between the
+arrays for different `n` is assumed. -/
+theorem ae_tendsto_iInf_eigenvalues_gaussianEnsemble {β : ℕ} {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
+    (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦
+      ⨅ i, (isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues i) atTop (𝓝 (-2)) := by
+  have hlaw (n : ℕ) : HasLaw (-G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P :=
+    (HasLaw.mk (by fun_prop) (Measure.map_neg_eq_self _)).comp (hG n)
+  filter_upwards [ae_tendsto_iSup_eigenvalues_gaussianEnsemble (β := β) hlaw] with ω hω
+  refine hω.neg.congr fun n ↦ ?_
+  have hH := isHermitian_gaussianEnsemble β (n + 1) (G n ω)
+  rw [(isHermitian_gaussianEnsemble β (n + 1) _).iSup_eigenvalues_eq_eigenvalues₀,
+    hH.iInf_eigenvalues_eq_eigenvalues₀,
+    Matrix.IsHermitian.eigenvalues₀_congr (gaussianEnsemble_neg (G n ω)) _ hH.neg,
+    hH.eigenvalues₀_neg, neg_neg]
+  congr 1
 
 end TauCeti.Probability
