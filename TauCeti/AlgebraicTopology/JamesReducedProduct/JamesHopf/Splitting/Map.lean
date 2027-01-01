@@ -47,6 +47,8 @@ to homotopy, although the collapse itself in general does not extend over `J X`.
 * `TauCeti.JamesReducedProduct.exists_filtrationWedge_eq_zero_iff`: if the basepoint of `X` is the
   zero set of a continuous function `X → ℝ≥0`, then so is the wedge point of
   `⋁ᵣ J_(r+1) X / J_r X`, so that `suspensionSplittingMap` exists.
+* `TauCeti.JamesReducedProduct.isClosed_singleton_of_filtrationWedge_eq_zero_iff`: if the wedge
+  point is the zero set of a continuous function, the basepoint of `X` is closed.
 * `reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_π` and
   `reducedSuspensionMap_proj_comp_suspensionSplittingMap_comp_subtypeVal_homotopicRel_const`:
   the projections of the splitting map on the suspended stages.
@@ -155,6 +157,34 @@ end Lengths
 section Splitting
 
 variable (u : C(FiltrationWedge X x₀, ℝ≥0)) (hu : ∀ z, u z = 0 ↔ z = filtrationWedgeBase X x₀)
+
+include u hu in
+/-- If the wedge point of `⋁ᵣ J_(r+1) X / J_r X` is the zero set of a continuous function to `ℝ≥0`,
+the basepoint of `X` is closed. -/
+theorem isClosed_singleton_of_filtrationWedge_eq_zero_iff : IsClosed ({x₀} : Set X) := by
+  have hb : IsClosed {filtrationWedgeBase X x₀} := by
+    convert isClosed_singleton.preimage u.continuous (t := {0})
+    ext z
+    exact (hu z).symm
+  have h₀ := (TopPair.isClosed_singleton_ordinaryPairQuotientBasepoint_iff _).1
+    (WedgeSum.isClosed_singleton_base_iff.1 hb 0)
+  rw [TopPair.range_ofSubset_map] at h₀
+  refine isClosed_of_closure_subset fun y hy ↦ by_contra fun hne ↦ ?_
+  -- As `y` is in the closure of `x₀`, the map which is `y` at `0` and `x₀` elsewhere is continuous.
+  classical
+  let U : Set unitInterval := {0}ᶜ
+  let g : unitInterval → X := U.piecewise (fun _ ↦ x₀) fun _ ↦ y
+  have hg : Continuous g := isOpen_compl_singleton.continuous_piecewise_of_specializes
+    continuous_const continuous_const fun _ ↦ specializes_iff_mem_closure.2 hy
+  have hc : IsClosed {t | g t = x₀} := by
+    convert h₀.preimage (f := fun t ↦ (⟨letter (g t), letter_mem_filtration_one _⟩ :
+      filtration X x₀ 1)) ((continuous_letter hg).subtype_mk _) using 1
+    ext t
+    simp [letter_eq_one_iff]
+  have hd : Dense {t | g t = x₀} :=
+    (dense_compl_singleton 0).mono fun _ ht ↦ piecewise_eq_of_mem U _ _ ht
+  have h0 : g 0 = x₀ := (hc.closure_eq ▸ hd 0 :)
+  exact hne ((piecewise_eq_of_notMem U _ _ (by simp [U])).symm.trans h0)
 
 /-- The **splitting map** `Σ(J X) → Σ(⋁ᵣ J_(r+1) X / J_r X)`, the adjoint of the total James–Hopf
 map. The function `u` prescribes the lengths of the meridians; up to based homotopy the map does not

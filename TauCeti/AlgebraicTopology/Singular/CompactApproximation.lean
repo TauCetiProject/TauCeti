@@ -67,11 +67,11 @@ noncomputable section
 
 open CategoryTheory Limits AlgebraicTopology TopCat
 
-universe w
+universe w v
 
 namespace TauCeti
 
-variable {A : Type w} [Ring A] (M : ModuleCat.{w} A) (n : ℕ) {J : Type*} [Category J]
+variable {A : Type v} [Ring A] (M : ModuleCat.{w} A) (n : ℕ) {J : Type*} [Category J]
   {F : J ⥤ TopCat.{w}} (c : Cocone F)
 
 /-- **Classes of an approximated space come from the approximations.** Let `c` be a cocone over a

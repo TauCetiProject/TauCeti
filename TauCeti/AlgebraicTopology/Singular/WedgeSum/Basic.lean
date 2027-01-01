@@ -8,10 +8,12 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.WedgeSum
-import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.AlgebraicTopology.Singular.Additivity
 import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.RelativeHomeomorphism
+import TauCeti.CategoryTheory.Limits.Shapes.Products
+import TauCeti.Topology.Homotopy.Sigma
 
 /-!
 # The reduced homology of a wedge sum
@@ -79,33 +81,29 @@ private theorem isHomeomorph_restrictPreimage_sigmaPairMap (hx : ∀ i, IsClosed
   have hfst : ⇑(TopPair.Hom.fst (sigmaPairMap x)) = f :=
     funext fun p ↦ sigmaPairMap_fst_apply p.1 p.2
   rw [hfst]
-  refine ⟨hf.restrictPreimage, fun O hO ↦ ?_, ?_, ?_⟩
-  · have hb : IsOpen ({base x} : Set (WedgeSum x))ᶜ :=
-      (isClosed_singleton_base_iff.2 hx).isOpen_compl
-    have hO' := isOpen_sigma_iff.1 ((hb.preimage hf).isOpenMap_subtypeVal _ hO)
-    have h : Subtype.val '' (({base x} : Set (WedgeSum x))ᶜ.restrictPreimage f '' O) =
-        ⋃ i : ULift.{w} ι, incl x i.down '' (Sigma.mk (β := fun i : ULift.{w} ι ↦ X i.down) i ⁻¹'
-          (Subtype.val '' O)) := by
-      ext w
-      simp only [mem_image, mem_iUnion, mem_preimage, exists_exists_and_eq_and]
-      refine ⟨?_, ?_⟩
-      · rintro ⟨⟨⟨i, y⟩, hy⟩, hp, rfl⟩
-        exact ⟨i, y, ⟨_, hp, rfl⟩, rfl⟩
-      · rintro ⟨i, y, ⟨p, hp, hpy⟩, rfl⟩
-        exact ⟨p, hp, congrArg f hpy⟩
-    refine hb.isOpenEmbedding_subtypeVal.isOpen_iff_image_isOpen.2 (h ▸ isOpen_iUnion fun i ↦
-      isOpen_image_incl (hO' i) ?_)
-    rintro ⟨p, -, hp⟩
-    exact p.property (incl_eq_base_iff.2 rfl |> (congrArg f hp).trans)
+  refine isHomeomorph_iff_isQuotientMap_injective.2 ⟨?_, ?_⟩
+  · cases isEmpty_or_nonempty ι with
+    | inl h =>
+      have : IsEmpty ↥({base x} : Set (WedgeSum x))ᶜ := ⟨fun w ↦ w.property (Subsingleton.elim _ _)⟩
+      have : IsEmpty ↥(f ⁻¹' ({base x} : Set (WedgeSum x))ᶜ) := ⟨fun p ↦ h.false p.val.1.down⟩
+      convert (Homeomorph.empty : ↥(f ⁻¹' ({base x} : Set (WedgeSum x))ᶜ) ≃ₜ
+        ↥({base x} : Set (WedgeSum x))ᶜ).isQuotientMap
+    | inr h =>
+      -- The wedge point is the image of a basepoint, so the summands alone cover the wedge sum.
+      let i₀ := Classical.arbitrary ι
+      let r : Unit ⊕ (Σ i, X i) → Σ i : ULift.{w} ι, X i.down :=
+        Sum.elim (fun _ ↦ ⟨⟨i₀⟩, x i₀⟩) fun q ↦ ⟨⟨q.1⟩, q.2⟩
+      have hr : Continuous r := continuous_const.sumElim (continuous_sigma fun i ↦
+        (continuous_sigmaMk : Continuous (Sigma.mk (β := fun i : ULift.{w} ι ↦ X i.down) ⟨i⟩)))
+      have hfr : f ∘ r = Sum.elim (fun _ ↦ base x) fun q : Σ i, X i ↦ incl x q.1 q.2 :=
+        funext (Sum.rec (fun _ ↦ incl_apply_self i₀) fun _ ↦ rfl)
+      exact (IsQuotientMap.of_comp hr hf (hfr ▸ isQuotientMap_sumElim)).restrictPreimage_isOpen
+        (isClosed_singleton_base_iff.2 hx).isOpen_compl
   · rintro ⟨⟨⟨i⟩, y⟩, hy⟩ ⟨⟨⟨j⟩, z⟩, hz⟩ h
     obtain h | h := incl_eq_incl_iff.1 (congrArg Subtype.val h)
     · exact (hy (incl_eq_base_iff.2 h.1)).elim
     · cases h
       rfl
-  · rintro ⟨w, hw⟩
-    induction w using ind with
-    | base => exact (hw rfl).elim
-    | incl i y => exact ⟨⟨⟨⟨i⟩, y⟩, hw⟩, rfl⟩
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{max w' w} C] [Abelian C] (R : C)
 
@@ -113,11 +111,13 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{max w' w} C] [Abelian C] 
 private theorem isIso_singularHomologyMap_sigmaPairMap (hx : ∀ i, IsClosed {x i})
     (N : ∀ i, NeighborhoodDeformation ({x i} : Set (X i))) (n : ℕ) :
     IsIso (TopPair.singularHomologyMap (sigmaPairMap x) R n) := by
-  let H : C(I × (Σ i : ULift.{w} ι, X i.down), Σ i : ULift.{w} ι, X i.down) :=
-    (ContinuousMap.uncurry (ContinuousMap.sigma fun i ↦ (((ContinuousMap.sigmaMk i).comp
-      (N i.down).deformation).comp .prodSwap).curry)).comp .prodSwap
+  let F (i : ULift.{w} ι) := (ContinuousMap.Homotopy.refl (ContinuousMap.sigmaMk
+    (X := fun i : ULift.{w} ι ↦ X i.down) i)).comp (N i.down).homotopy
+  let H := (ContinuousMap.Homotopy.sigma F).toContinuousMap
   have hH (t : I) (i : ULift.{w} ι) (y : X i.down) :
-      H (t, ⟨i, y⟩) = ⟨i, (N i.down).deformation (t, y)⟩ := rfl
+      H (t, ⟨i, y⟩) = ⟨i, (N i.down).deformation (t, y)⟩ :=
+    (ContinuousMap.Homotopy.sigma_apply F t i y).trans
+      (congrArg (Sigma.mk i) ((N i.down).homotopy_apply (t, y)))
   have hr := TopPair.range_ofSubset_map (B := ({base x} : Set (TopCat.of (WedgeSum x))))
   obtain ⟨N', hN'⟩ : ∃ N' : NeighborhoodDeformation (range
       (TopPair.ofSubset (X := TopCat.of (WedgeSum x)) {base x}).map),
@@ -137,8 +137,8 @@ private theorem isIso_singularHomologyMap_sigmaPairMap (hx : ∀ i, IsClosed {x 
     exact (hH 0 i y).trans (congrArg (Sigma.mk i) ((N i.down).deformation_zero y))
   · rintro t ⟨i, y⟩
     rw [hN', sigmaPairMap_fst_apply]
-    exact (sigmaPairMap_fst_apply i _).trans
-      (neighborhoodDeformation_deformation_incl N t i.down y).symm
+    exact (congrArg _ (hH t i y)).trans ((sigmaPairMap_fst_apply i _).trans
+      (neighborhoodDeformation_deformation_incl N t i.down y).symm)
 
 /-- The composite of the maps of pairs `(X i, {x i}) ⟶ (Σ i, X i, {x i}) ⟶ (⋁ᵢ X i, {*})` acts on
 reduced homology by the inclusion of the summand. -/
@@ -174,41 +174,25 @@ def isColimitCofanReducedSingularHomology [HasColimitsOfShape (Discrete ι) C]
     (Discrete.equivalence Equiv.ulift.{w} : Discrete (ULift.{w} ι) ≌ Discrete ι).symm
   let Q := TopPair.ofSubset (X := TopCat.of (WedgeSum x)) {base x}
   have (i : ULift.{w} ι) : IsIso ((basePair x i).reducedSingularHomologyπ R n) :=
-    TopPair.isIso_reducedSingularHomologyπ_ofSubset R (X := TopCat.of (X i.down)) {x i.down} n
+    TopPair.isIso_reducedSingularHomologyπ_ofSubset_of_contractibleSpace R _ n
   have : IsIso (Q.reducedSingularHomologyπ R n) :=
-    TopPair.isIso_reducedSingularHomologyπ_ofSubset R (X := TopCat.of (WedgeSum x)) {base x} n
+    TopPair.isIso_reducedSingularHomologyπ_ofSubset_of_contractibleSpace R _ n
   -- Reduced homology is the homology relative to the basepoint, and the relative homology of the
   -- disjoint union of the pairs `(X i, {x i})` is the coproduct.
   have hP := TopPair.isColimitCofanSingularHomology (basePair x) C R n
-  let e : Discrete.functor (fun i ↦ (basePair x i).singularHomology R n) ≅ Discrete.functor
-      fun i : ULift.{w} ι ↦ (reducedSingularHomologyFunctor R n).obj (TopCat.of (X i.down)) :=
-    Discrete.natIso fun i ↦ (asIso ((basePair x i.as).reducedSingularHomologyπ R n)).symm
-  have hQ : IsColimit (Cofan.mk ((reducedSingularHomologyFunctor R n).obj (TopCat.of (WedgeSum x)))
-      fun i : ULift.{w} ι ↦
-        (reducedSingularHomologyFunctor R n).map (TopCat.ofHom (incl x i.down))) := by
-    refine ((IsColimit.precomposeInvEquiv e _).symm hP).ofIsoColimit (Cofan.ext
+  let e (i : ULift.{w} ι) := asIso ((basePair x i).reducedSingularHomologyπ R n)
+  refine (Cofan.isColimitOfEquiv _ hP Equiv.ulift.symm fun i ↦ e ⟨i⟩).ofIsoColimit (Cofan.ext
       (asIso (TopPair.singularHomologyMap (sigmaPairMap x) R n) ≪≫
         (asIso (Q.reducedSingularHomologyπ R n)).symm) fun i ↦ ?_)
-    -- The legs of the cofans are by definition the composites in the previous lemma.
-    exact (Category.assoc _ _ _).symm.trans ((IsIso.comp_inv_eq _).2
-      (reducedSingularHomologyπ_comp_sigmaι_comp_sigmaPairMap R i n))
-  exact Cofan.IsColimit.mk _ (fun s ↦ Cofan.IsColimit.desc hQ fun i ↦ s.inj i.down)
-    (fun s i ↦ Cofan.IsColimit.fac hQ _ ⟨i⟩)
-    fun s m hm ↦ Cofan.IsColimit.hom_ext hQ _ _ fun i ↦
-      (hm i.down).trans (Cofan.IsColimit.fac hQ (fun i ↦ s.inj i.down) i).symm
+  -- The legs of the cofans are by definition the composites in the previous lemma.
+  exact (Category.assoc _ _ _).symm.trans ((IsIso.comp_inv_eq _).2
+    (reducedSingularHomologyπ_comp_sigmaι_comp_sigmaPairMap R ⟨i⟩ n))
 
 section Module
 
 open DirectSum
 
-variable {k : Type (max w' w)} [Ring k] (M : ModuleCat.{max w' w} k)
-
-variable (ι k) in
-/-- Coproducts of modules indexed by a type in a smaller universe are exact. -/
-private local instance hasExactColimitsOfShape_moduleCat :
-    HasExactColimitsOfShape (Discrete ι) (ModuleCat.{max w' w} k) :=
-  .of_domain_equivalence _ (Discrete.equivalence Equiv.ulift.{w} :
-    Discrete (ULift.{w} ι) ≌ Discrete ι)
+variable {k : Type v} [Ring k] (M : ModuleCat.{max w' w} k)
 
 variable (x) in
 /-- **The reduced homology of a wedge sum with module coefficients is the direct sum of the reduced
@@ -232,6 +216,8 @@ theorem reducedSingularHomologyEquivDirectSum_symm_lof [DecidableEq ι] (hx : �
       (reducedSingularHomologyFunctor M n).map (TopCat.ofHom (incl x i)) y := by
   obtain rfl : ‹DecidableEq ι› = Classical.decEq ι := Subsingleton.elim _ _
   let := Classical.decEq ι
+  -- By definition the isomorphism is the comparison of two colimit cofans, whose legs are `lof` and
+  -- the maps induced by `incl`.
   exact ConcreteCategory.congr_hom
     ((isColimitCofanReducedSingularHomology x M hx hN n).comp_coconePointUniqueUpToIso_inv
       (ModuleCat.coproductCoconeIsColimit _) ⟨i⟩) y
@@ -253,12 +239,13 @@ theorem reducedSingularHomologyEquivDirectSum_apply (hx : ∀ i, IsClosed {x i})
     rw [← lof_eq_of k, reducedSingularHomologyEquivDirectSum_symm_lof,
       ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← TopCat.ofHom_comp]
     obtain rfl | hij := eq_or_ne j i
-    · rw [proj_comp_incl, TopCat.ofHom_id, CategoryTheory.Functor.map_id, lof_apply]
-      rfl
+    · rw [proj_comp_incl, TopCat.ofHom_id, CategoryTheory.Functor.map_id, lof_apply,
+        ModuleCat.id_apply]
     · have hc : (proj x i).comp (incl x j) = .const _ (x i) :=
         ContinuousMap.ext fun z ↦ proj_incl_of_ne hij z
-      rw [hc, reducedSingularHomologyFunctor_map_const, lof_eq_of, of_eq_of_ne _ _ _ hij.symm]
-      rfl
+      rw [hc, reducedSingularHomologyFunctor_map_const_eq_zero, lof_eq_of,
+        of_eq_of_ne _ _ _ hij.symm]
+      simp
 
 end Module
 

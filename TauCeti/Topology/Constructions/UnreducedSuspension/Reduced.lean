@@ -139,11 +139,8 @@ theorem toReduced_eq_basepoint_iff {z : UnreducedSuspension X} :
 /-- The base arc is closed when the base point is closed. -/
 theorem isClosed_baseArc (hx₀ : IsClosed ({x₀} : Set X)) : IsClosed (baseArc x₀) := by
   rw [← isQuotientMap_mk.isClosed_preimage]
-  have h : mk X ⁻¹' baseArc x₀ = Prod.fst ⁻¹' {x₀} ∪ Prod.snd ⁻¹' {0, 1} := by
-    ext p
-    simp
-  rw [h]
-  exact (hx₀.preimage continuous_fst).union ((toFinite _).isClosed.preimage continuous_snd)
+  convert isClosed_reducedSuspensionLocus hx₀ using 1
+  exact Set.ext fun _ ↦ mk_mem_baseArc_iff
 
 /-- The base arc is an arc: `t ↦ [x₀, t]` is a homeomorphism from the unit interval, with inverse
 the height. -/
@@ -174,13 +171,18 @@ the map is `0` near `0` and `1` near `1`. -/
 private def spread : C(I × I, I) :=
   ⟨fun p ↦ projIcc 0 1 zero_le_one (p.2 + p.1 * (2 * p.2 - 1) : ℝ), by fun_prop⟩
 
-private theorem spread_zero_left (t : I) : spread (0, t) = t := by simp [spread]
+private theorem spread_apply (s t : I) :
+    spread (s, t) = projIcc 0 1 zero_le_one (t + s * (2 * t - 1) : ℝ) := rfl
 
-private theorem spread_zero_right (s : I) : spread (s, 0) = 0 :=
-  projIcc_of_le_left zero_le_one (by simpa using s.property.1)
+private theorem spread_zero_left (t : I) : spread (0, t) = t := by simp [spread_apply]
 
-private theorem spread_one_right (s : I) : spread (s, 1) = 1 :=
-  projIcc_of_right_le zero_le_one (by norm_num; exact s.property.1)
+private theorem spread_zero_right (s : I) : spread (s, 0) = 0 := by
+  rw [spread_apply]
+  exact projIcc_of_le_left zero_le_one (by simpa using s.property.1)
+
+private theorem spread_one_right (s : I) : spread (s, 1) = 1 := by
+  rw [spread_apply]
+  exact projIcc_of_right_le zero_le_one (by push_cast; linarith [s.property.1])
 
 /-- The path `s ↦ [x', t']` of a point `[x, t]` of the unreduced suspension, where `x'` is the image
 of `x` under a neighbourhood deformation at time `s` and `t'` is the image of `t` under `spread`. -/
@@ -224,8 +226,10 @@ private theorem preimage_baseArcTrack_one_mem_nhdsSet
       (mk_mem_baseArc_iff.2 (mem_reducedSuspensionLocus.2 ?_)))
     rcases h with h | h | h
     · exact .inl (by simpa using interior_subset h)
-    · exact .inr (.inl (projIcc_of_le_left zero_le_one (by norm_num; linarith)))
-    · exact .inr (.inr (projIcc_of_right_le zero_le_one (by norm_num; linarith)))
+    · exact .inr (.inl ((spread_apply 1 t).trans
+        (projIcc_of_le_left zero_le_one (by push_cast; linarith))))
+    · exact .inr (.inr ((spread_apply 1 t).trans
+        (projIcc_of_right_le zero_le_one (by push_cast; linarith))))
 
 /-- A deformation of a neighbourhood of the basepoint of `X` gives one of a neighbourhood of the
 base arc in the unreduced suspension. At time `s` it sends `[x, t]` to `[x', t']`, where `x'` is the
@@ -242,6 +246,18 @@ def baseArcNeighborhoodDeformation (N : NeighborhoodDeformation ({x₀} : Set X)
         (mem_reducedSuspensionLocus.2 (.inl (N.mapsTo_deformation s (mem_singleton x₀)))))
   preimage_deformation_one_mem_nhdsSet := preimage_baseArcTrack_one_mem_nhdsSet N
 
+/-- The deformation of the base arc applies that of `X` to the first coordinate and pushes the
+second one away from the middle of the interval. -/
+@[simp]
+theorem baseArcNeighborhoodDeformation_deformation_mk (N : NeighborhoodDeformation ({x₀} : Set X))
+    (s : I) (p : X × I) :
+    (baseArcNeighborhoodDeformation N).deformation (s, mk X p) =
+      mk X (N.deformation (s, p.1),
+        projIcc 0 1 zero_le_one (p.2 + s * (2 * p.2 - 1) : ℝ)) := by
+  rw [← spread_apply]
+  -- The deformation is by definition `baseArcTrack`.
+  exact baseArcTrack_mk N s p
+
 /-- The base arc has the homotopy extension property in the unreduced suspension when the base
 point is closed and has it in the space. -/
 theorem hasHomotopyExtensionProperty_baseArc
@@ -256,8 +272,7 @@ theorem hasHomotopyExtensionProperty_baseArc
   · rw [hL]
     exact h.prod_univ_union_univ_prod hx₀ hasHomotopyExtensionProperty_zero_one
       (toFinite _).isClosed
-  · rw [hL]
-    exact (hx₀.prod isClosed_univ).union (isClosed_univ.prod (toFinite _).isClosed)
+  · exact isClosed_reducedSuspensionLocus hx₀
   · rw [← ReducedSuspension.mk_eq_mk_iff, ← toReduced_mk, ← toReduced_mk, hpq]
 
 /-- **The reduced and the unreduced suspension are homotopy equivalent** when the base point is

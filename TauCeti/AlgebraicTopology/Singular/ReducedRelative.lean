@@ -239,7 +239,7 @@ theorem reducedSingularHomologyπ_naturality {P P' : TopPair.{w}} (f : P ⟶ P')
   simp [reducedSingularHomologyπ, h]
 
 @[reassoc (attr := simp)]
-theorem reducedSingularHomologyFunctor_map_comp_π (k : ℕ) :
+theorem reducedSingularHomologyFunctor_map_comp_reducedSingularHomologyπ (k : ℕ) :
     (reducedSingularHomologyFunctor R k).map P.map ≫ P.reducedSingularHomologyπ R k = 0 := by
   simp [reducedSingularHomologyπ, map_comp_π]
 
@@ -259,7 +259,8 @@ theorem reducedSingularHomologyδ_comp_map (k : ℕ) :
 
 /-- **The reduced sequence of a pair is exact at `H~ₖ(X)`.** -/
 theorem reducedSingularHomology_exact_space (k : ℕ) :
-    (ShortComplex.mk _ _ (P.reducedSingularHomologyFunctor_map_comp_π R k)).Exact := by
+    (ShortComplex.mk _ _
+      (P.reducedSingularHomologyFunctor_map_comp_reducedSingularHomologyπ R k)).Exact := by
   refine (ShortComplex.exact_iff_exact_up_to_refinements _).2 fun T x hx ↦ ?_
   have hS : (ShortComplex.mk _ _ (P.map_comp_π R k)).Exact := P.singularHomology_exact_space R k
   obtain ⟨T', p, hp, y, hy⟩ := hS.exact_up_to_refinements
@@ -313,14 +314,11 @@ a multiple of the class of a point of `A`. -/
 instance epi_reducedSingularHomologyπ_zero [Nonempty P.snd] :
     Epi (P.reducedSingularHomologyπ R 0) := by
   let a := Classical.arbitrary P.snd
-  let s := singularHomology₀Section R (P.map a)
-  have hs : s ≫ P.π R 0 = 0 := P.singularHomology₀Section_comp_singularHomologyπ R a
-  let r : ((AlgebraicTopology.singularHomologyFunctor A 0).obj R).obj P.fst ⟶
-      (reducedSingularHomologyFunctor R 0).obj P.fst :=
-    kernel.lift _ (𝟙 _ - P.fst.singularHomology₀ε R ≫ s) (by simp [s]) ≫
-      eqToHom (reducedSingularHomologyFunctor_zero_obj R P.fst).symm
-  have hr : r ≫ P.reducedSingularHomologyπ R 0 = P.π R 0 := by
-    simp [r, reducedSingularHomologyπ, hs]
+  have hs : singularHomology₀Section R (P.map a) ≫ P.π R 0 = 0 :=
+    P.singularHomology₀Section_comp_singularHomologyπ R a
+  have hr : ((singularHomology₀SplitIso R (P.map a)).hom ≫ biprod.fst) ≫
+      P.reducedSingularHomologyπ R 0 = P.π R 0 := by
+    simp [reducedSingularHomologyπ, hs]
   have : Epi (P.π R 0) := inferInstanceAs (Epi (P.singularHomologyπ R 0))
   exact epi_of_epi_fac hr
 

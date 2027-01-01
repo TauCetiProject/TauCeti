@@ -7,9 +7,11 @@ module
 
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.CompactApproximation
+public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.Category.TopCat.Limits.Basic
 public import TauCeti.Topology.Homotopy.Extension.NeighborhoodDeformation
 public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
+import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.Topology.Semicontinuity.Basic
 
 /-!
@@ -60,8 +62,9 @@ colimit of the groups `Hₙ(J_r X; M)`
   deforms into it when a neighbourhood of the basepoint deforms into the basepoint.
 * `TauCeti.JamesReducedProduct.isColimitSingularHomologyFiltration`: if a neighbourhood of the
   basepoint deforms into it, `Hₙ(J X; M)` is the colimit of the groups `Hₙ(J_r X; M)`.
-* `TauCeti.JamesReducedProduct.exists_singularHomologyMap_subtypeVal_filtration_eq`: in that case
-  every homology class of `J X` comes from a stage.
+* `TauCeti.JamesReducedProduct.exists_singularHomologyMap_subtypeVal_filtration_eq`,
+  `TauCeti.JamesReducedProduct.exists_reducedSingularHomologyFunctor_map_subtypeVal_filtration_eq`:
+  in that case every homology class and every reduced homology class of `J X` comes from a stage.
 
 ## References
 
@@ -78,7 +81,7 @@ noncomputable section
 open CategoryTheory Limits Set Topology
 open scoped Topology.Homotopy
 
-universe u
+universe u v
 
 namespace TauCeti.JamesReducedProduct
 
@@ -188,7 +191,7 @@ variable (X x₀) in
 /-- **The homology of the James reduced product is the colimit of the homology of its stages**, when
 the basepoint has a neighbourhood that deforms into it. The space `X` need not be `T₁`. -/
 def isColimitSingularHomologyFiltration (hx₀ : Nonempty (NeighborhoodDeformation ({x₀} : Set X)))
-    {k : Type u} [Ring k] (M : ModuleCat.{u} k) (n : ℕ) :
+    {k : Type v} [Ring k] (M : ModuleCat.{u} k) (n : ℕ) :
     IsColimit (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj M).mapCocone
       (TopCat.subspaceCocone (filtration_monotone (X := X) (x₀ := x₀)))) := by
   refine isColimitMapCoconeSingularHomologyOfCompactApprox M n _ (fun K hK ↦ ?_)
@@ -232,6 +235,24 @@ theorem exists_singularHomologyMap_subtypeVal_filtration_eq (k : Type u) [Ring k
   -- The legs of the cocone are by definition the maps induced by `ContinuousMap.subtypeVal`.
   exact Concrete.isColimit_exists_rep _
     (isColimitSingularHomologyFiltration X x₀ hN (ModuleCat.of k k) n) c
+
+/-- **Every reduced homology class of `J X` comes from a stage `J_r X` of the word-length
+filtration**, with coefficients in any module, when a neighbourhood of the basepoint deforms into
+it. -/
+theorem exists_reducedSingularHomologyFunctor_map_subtypeVal_filtration_eq {k : Type v} [Ring k]
+    (M : ModuleCat.{u} k) (hN : Nonempty (NeighborhoodDeformation ({x₀} : Set X))) (n : ℕ)
+    (c : (reducedSingularHomologyFunctor M n).obj (TopCat.of (JamesReducedProduct X x₀))) :
+    ∃ r y, (reducedSingularHomologyFunctor M n).map
+      (TopCat.ofHom (.subtypeVal (filtration X x₀ r))) y = c := by
+  have : PreservesFilteredColimitsOfSize.{0, 0} (forget (ModuleCat.{u} k)) :=
+    preservesSmallestFilteredColimits_of_preservesFilteredColimits _
+  -- The legs of the cocone are by definition the maps induced by `ContinuousMap.subtypeVal`.
+  obtain ⟨r, y, hy⟩ := Concrete.isColimit_exists_rep _
+    (isColimitSingularHomologyFiltration X x₀ hN M n) ((reducedSingularHomologyι M n).app _ c)
+  -- Reduced homology is the pullback of homology.
+  obtain ⟨z, hz, -⟩ := Types.exists_of_isPullback ((isPullback_reducedSingularHomologyι M
+    (TopCat.ofHom (.subtypeVal (filtration X x₀ r))) n).map (forget _)) c y hy.symm
+  exact ⟨r, z, hz⟩
 
 end Homology
 

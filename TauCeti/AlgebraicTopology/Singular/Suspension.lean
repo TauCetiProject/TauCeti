@@ -7,10 +7,10 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.Topology.Constructions.UnreducedSuspension.Reduced
-import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Reduced
+public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Reduced
+public import TauCeti.Topology.Constructions.UnreducedSuspension.Cones
 import TauCeti.AlgebraicTopology.Singular.Contractible
 import TauCeti.AlgebraicTopology.Singular.RelativeHomeomorphism
-import TauCeti.Topology.Constructions.UnreducedSuspension.Cones
 
 /-!
 # The suspension isomorphism in singular homology
@@ -84,11 +84,16 @@ def reducedSingularHomologyIso (k : ℕ) :
       (reducedSingularHomologyFunctor R k).obj (TopCat.of X) :=
   asIso (connecting R X k) ≪≫ ((interConesHomotopyEquiv X).reducedSingularHomologyIso R k).symm
 
-private theorem reducedSingularHomologyIso_hom (k : ℕ) :
-    (reducedSingularHomologyIso R X k).hom = connecting R X k ≫
+/-- The suspension isomorphism is the Mayer–Vietoris connecting morphism of the cover of `SX` by its
+two open cones, followed by the map induced by the projection of their intersection onto `X`. -/
+theorem reducedSingularHomologyIso_hom (k : ℕ) :
+    (reducedSingularHomologyIso R X k).hom =
+      ((reducedSingularHomologySuccIso R k).hom.app _ ≫
+        TopCat.reducedMayerVietorisδ R (X := TopCat.of (UnreducedSuspension X))
+          isOpen_lowerCone isOpen_upperCone lowerCone_union_upperCone k) ≫
       (reducedSingularHomologyFunctor R k).map
         (TopCat.ofHom (interConesHomotopyEquiv X).invFun) := by
-  simp [reducedSingularHomologyIso]
+  simp [reducedSingularHomologyIso, connecting]
 
 /-- The suspension isomorphism is natural. -/
 @[reassoc]
@@ -113,6 +118,7 @@ theorem reducedSingularHomologyIso_hom_naturality (f : C(X, Y)) (k : ℕ) :
       have hgz : g ⟨UnreducedSuspension.mk X p, hz⟩ =
           ⟨UnreducedSuspension.mk Y (f p.1, p.2), by simpa using hU.inter_inter hV hz⟩ :=
         Subtype.ext (map_mk f p.1 p.2)
+      -- The map underlying `symm` is by definition `invFun`.
       exact (congrArg f (interConesHomotopyEquiv_symm_mk p hz)).trans
         ((interConesHomotopyEquiv_symm_mk (f p.1, p.2) _).symm.trans
           (congrArg (interConesHomotopyEquiv Y).symm hgz.symm))
@@ -125,13 +131,15 @@ theorem reducedSingularHomologyIso_hom_naturality (f : C(X, Y)) (k : ℕ) :
       (reducedSingularHomologyFunctor R (k + 1)).map (TopCat.ofHom (map f)) ≫
         (reducedSingularHomologySuccIso R k).hom.app (TopCat.of (UnreducedSuspension Y)) :=
     ((reducedSingularHomologySuccIso R k).hom.naturality (TopCat.ofHom (map f))).symm
+  -- By definition `connecting` is the composite of this identification with the Mayer–Vietoris
+  -- morphism. The objects in the middle agree only by definition, so `rw` does not apply.
   have hδ : connecting R X k ≫ (reducedSingularHomologyFunctor R k).map (TopCat.ofHom g) =
       (reducedSingularHomologyFunctor R (k + 1)).map (TopCat.ofHom (map f)) ≫ connecting R Y k :=
     (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h).trans <|
       (Category.assoc _ _ _).symm.trans <|
         (congrArg (· ≫ _) hι).trans (Category.assoc _ _ _)
-  rw [reducedSingularHomologyIso_hom, reducedSingularHomologyIso_hom, Category.assoc, hg',
-    reassoc_of% hδ]
+  rw [reducedSingularHomologyIso_hom, reducedSingularHomologyIso_hom, ← connecting, ← connecting,
+    Category.assoc, hg', reassoc_of% hδ]
 
 end UnreducedSuspension
 
@@ -147,6 +155,11 @@ def reducedSingularHomologySuspension (x₀ : X) (k : ℕ) :
       (reducedSingularHomologyFunctor R (k + 1)).obj (TopCat.of (ReducedSuspension X x₀)) :=
   (UnreducedSuspension.reducedSingularHomologyIso R X k).inv ≫
     (reducedSingularHomologyFunctor R (k + 1)).map (TopCat.ofHom (toReduced x₀))
+
+theorem reducedSingularHomologySuspension_def (x₀ : X) (k : ℕ) :
+    reducedSingularHomologySuspension R x₀ k =
+      (UnreducedSuspension.reducedSingularHomologyIso R X k).inv ≫
+        (reducedSingularHomologyFunctor R (k + 1)).map (TopCat.ofHom (toReduced x₀)) := (rfl)
 
 /-- The suspension homomorphism is natural in based maps. -/
 @[reassoc]
@@ -168,13 +181,13 @@ basepoint is closed and a neighbourhood of it deforms into it. -/
 theorem isIso_reducedSingularHomologyFunctor_map_toReduced {x₀ : X}
     (hx₀ : IsClosed ({x₀} : Set X)) (N : NeighborhoodDeformation ({x₀} : Set X)) (n : ℕ) :
     IsIso ((reducedSingularHomologyFunctor R n).map (TopCat.ofHom (toReduced x₀))) :=
-  TopPair.isIso_reducedSingularHomologyFunctor_map_of_isQuotientMap R
+  TopPair.isIso_reducedSingularHomologyFunctor_map_of_isQuotientMap_of_contractibleSpace R
     (TopCat.ofHom (toReduced x₀)) (UnreducedSuspension.isQuotientMap_toReduced x₀)
     (fun _ ↦ UnreducedSuspension.toReduced_eq_basepoint_iff x₀)
     (fun _ hz _ _ h ↦ (UnreducedSuspension.toReduced_eq_toReduced_iff.1 h).resolve_right
       fun h ↦ hz h.1)
     (UnreducedSuspension.isClosed_baseArc x₀ hx₀)
-    (UnreducedSuspension.baseArcNeighborhoodDeformation N) n
+    ⟨UnreducedSuspension.baseArcNeighborhoodDeformation N⟩ n
 
 /-- **The suspension isomorphism for the reduced suspension.** The suspension homomorphism
 `H~ₖ(X) ⟶ H~ₖ₊₁(ΣX)` is an isomorphism when the basepoint is closed and a neighbourhood of it

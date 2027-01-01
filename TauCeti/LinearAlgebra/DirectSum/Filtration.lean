@@ -159,13 +159,15 @@ theorem surjective_of_filtration [∀ j, AddCommMonoid (Q j)] [∀ j, Module R (
         · exact (DFinsupp.erase_ne hi.ne').trans (he i hi)
     obtain ⟨y, hy⟩ := h (f x) (hzero (j + 1) x hx)
     obtain ⟨z, hz⟩ := h d hd
-    have hfx : of Q j (d j) + f y = f x := by
-      rw [hy, ← hxd]
-      exact DFinsupp.single_add_erase j (f x)
-    refine ⟨x - y + z, ?_⟩
-    rw [map_add, sub_eq_add_neg, map_add, ← hfx, add_assoc (of Q j (d j)), ← map_add,
-      add_neg_cancel, map_zero, add_zero, hz]
-    exact DFinsupp.single_add_erase j d
+    have hsplit {e e' : ⨁ j, Q j} (h : e' = DFinsupp.erase j e) : of Q j (e j) + e' = e := by
+      rw [h]
+      -- The inclusion `of` of a summand is by definition `DFinsupp.single`.
+      exact DFinsupp.single_add_erase j e
+    have hxy : f (x - y) = of Q j (d j) := calc
+      f (x - y) = of Q j (d j) + f y + f (-y) := by
+        rw [← hxd, hsplit hy, sub_eq_add_neg, map_add]
+      _ = of Q j (d j) := by simp [add_assoc, ← map_add]
+    exact ⟨x - y + z, by rw [map_add, hxy, hsplit hz]⟩
 
 end ToDirectSum
 
