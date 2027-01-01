@@ -8,9 +8,14 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 
 /-!
-# Algebra homomorphisms from commutative algebras into opposites
+# Algebra homomorphisms and linear maps on opposite algebras
 
 Package `AlgHom.toOpposite` when commutativity of the domain supplies its commutation hypothesis.
+
+A linear endomorphism `d` of `A` induces the endomorphism `op ∘ d ∘ unop` of `Aᵐᵒᵖ`, its conjugate
+by `MulOpposite.opLinearEquiv`. It vanishes at `b` exactly when `d` vanishes at `unop b`
+(`LinearMap.conj_opLinearEquiv_apply_eq_zero_iff`), and `AlgEquiv.opOp` intertwines `d` with the
+endomorphism induced on the double opposite (`LinearMap.conj_conj_opLinearEquiv_opOp`).
 -/
 
 public section
@@ -27,3 +32,23 @@ def AlgHom.toOppositeOfComm (f : L →ₐ[K] A) : L →ₐ[K] Aᵐᵒᵖ :=
 theorem AlgHom.toOppositeOfComm_apply (f : L →ₐ[K] A) (x : L) :
     f.toOppositeOfComm x = MulOpposite.op (f x) :=
   (rfl)
+
+open MulOpposite
+
+/-- The map `op ∘ d ∘ unop` induced by `d` on `Aᵐᵒᵖ` vanishes at `b` exactly when `d` vanishes at
+`unop b`. For instance, elements of `Aᵐᵒᵖ` are cycles for the induced differential exactly when
+their unopposed elements are cycles for `d`. -/
+theorem LinearMap.conj_opLinearEquiv_apply_eq_zero_iff {R A : Type*} [CommSemiring R]
+    [AddCommMonoid A] [Module R A] (d : A →ₗ[R] A) {b : Aᵐᵒᵖ} :
+    (opLinearEquiv R).conj d b = 0 ↔ d (unop b) = 0 := by
+  simp [LinearEquiv.conj_apply_apply]
+
+/-- The differential `op ∘ (op ∘ d ∘ unop) ∘ unop` of `Aᵐᵒᵖᵐᵒᵖ` is `d` read through
+`AlgEquiv.opOp`: a right module over the double opposite of `(A, d)` restricts along
+`AlgEquiv.opOp` to a right module over `(A, d)`. -/
+theorem LinearMap.conj_conj_opLinearEquiv_opOp {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] (d : A →ₗ[R] A) (a : A) :
+    (opLinearEquiv R).conj ((opLinearEquiv R).conj d) ((AlgEquiv.opOp R A).toAlgHom a) =
+      (AlgEquiv.opOp R A).toAlgHom (d a) := by
+  simp only [LinearEquiv.conj_apply_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.opOp_apply,
+    coe_opLinearEquiv_symm, coe_opLinearEquiv, unop_op]
