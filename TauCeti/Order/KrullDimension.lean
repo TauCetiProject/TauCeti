@@ -86,6 +86,9 @@ In a finite preorder all heights and coheights are finite, and the lemmas on `(h
   dimensions.
 * `Order.krullDim_fin_succ`: the chain `Fin (n + 1)` has Krull dimension `n`.
 * `Order.height_lt_card`: in a finite preorder, each height is less than the number of elements.
+* `Set.Finite.height_lt_top`: every point of a finite set has finite height in the set.
+* `Order.natCast_succ_le_height_iff`: an element has height at least `k + 1` exactly when some
+  smaller element has height at least `k`.
 * `Order.natCast_toNat_height`, `Order.toNat_height_strictMono`, `StrictMono.toNat_height_le`: in a
   finite preorder the height is a strictly monotone map to `ℕ`, and it is the least one.
 * `Order.sum_toNat_height_le_choose_two`: the heights of a finite preorder with `p` elements add up
@@ -344,6 +347,13 @@ theorem height_lt_card [Fintype α] (x : α) : height x < Fintype.card α :=
   (height_le fun p _ ↦ ENat.natCast_le_natCast.mpr (Nat.le_sub_one_of_lt p.length_lt_card)).trans_lt
     (ENat.natCast_lt_natCast.mpr (Nat.sub_one_lt_of_lt (Fintype.card_pos_iff.mpr ⟨x⟩)))
 
+/-- An element has height at least `k + 1` exactly when some smaller element has height at least
+`k`. -/
+theorem natCast_succ_le_height_iff {x : α} {k : ℕ} :
+    (k + 1 : ℕ) ≤ height x ↔ ∃ y < x, k ≤ height y := by
+  rw [Nat.cast_add_one, ENat.add_one_le_iff (ENat.natCast_ne_top k), ← not_le, height_le_coe_iff]
+  simp
+
 section ToNat
 
 open Finset
@@ -442,6 +452,12 @@ theorem existsUnique_coheight_eq_of_krullDim_eq {α : Type*} [LinearOrder α] {d
   exact ⟨a, hai, fun b hb ↦ hinj (congrArg ENat.toNat (hb.trans hai.symm))⟩
 
 end Order
+
+/-- Every point of a finite set has finite height in the set. -/
+theorem Set.Finite.height_lt_top {α : Type*} [Preorder α] {s : Set α} (hs : s.Finite) (x : s) :
+    Order.height x < ⊤ :=
+  have := hs.fintype
+  (Order.height_lt_card x).trans (ENat.natCast_lt_top _)
 
 /-- A finite poset has a chain with `k + 1` elements exactly when `Order.krullDim P`, the length of
 its longest chain, is at least `k`. -/

@@ -140,6 +140,10 @@ noncomputable def isTerminalSelf : IsTerminal (CommHopfAlgCat.of R R : CommHopfA
   IsTerminal.ofUniqueHom (fun A => CommHopfAlgCat.ofHom (Bialgebra.counitBialgHom R A))
     (fun _ _ => CommHopfAlgCat.hom_ext (Bialgebra.ext_to_ring _ _))
 
+/-- There is only one homomorphism from the trivial affine group to an affine group. -/
+instance instSubsingletonHomSelf (A : CommHopfAlgCat.{u} R) : Subsingleton (A ⟶ .of R R) :=
+  ⟨isTerminalSelf.hom_ext⟩
+
 /-- `CommHopfAlgCat R` has finite coproducts in the base-ring universe: binary coproducts are
 tensor products, and the base ring is the empty coproduct. -/
 instance instHasFiniteCoproducts : HasFiniteCoproducts (CommHopfAlgCat.{u} R) :=

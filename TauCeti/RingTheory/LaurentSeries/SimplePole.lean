@@ -32,6 +32,8 @@ instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`, where `a` is a 
   `TauCeti.LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one_of_isRoot_cyclotomic`: if `m` is a
   unit and `ζ` is a root of the cyclotomic polynomial `Φ_m`, then `(ζ + X) ^ a - 1` is a unit power
   series for `m ∤ a`, and a unit of the ring of Laurent series for every unit `a`.
+* `PowerSeries.C_add_X_pow_sub_one_dvd_X_of_isRoot_cyclotomic`: under the same hypotheses, if `a` is
+  a unit then `(ζ + X) ^ a - 1` divides `X`.
 -/
 
 public section
@@ -97,6 +99,20 @@ theorem _root_.PowerSeries.isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic {R : 
     (ha : ¬m ∣ a) : IsUnit ((PowerSeries.C ζ + X) ^ a - 1) :=
   isUnit_iff_constantCoeff.2 (by
     simpa using Polynomial.isUnit_pow_sub_one_of_isRoot_cyclotomic hm hζ ha)
+
+/-- If `ζ` is a root of the cyclotomic polynomial `Φ_m` and `m` and `a` are units, then
+`(ζ + X) ^ a - 1` divides `X` in the ring of power series: it is `X` times a unit if `m ∣ a`, and a
+unit otherwise. -/
+theorem _root_.PowerSeries.C_add_X_pow_sub_one_dvd_X_of_isRoot_cyclotomic {R : Type*}
+    [CommRing R] {ζ : R} {m a : ℕ} (hm : IsUnit (m : R))
+    (hζ : (Polynomial.cyclotomic m R).IsRoot ζ) (ha : IsUnit (a : R)) :
+    (PowerSeries.C ζ + X) ^ a - 1 ∣ X := by
+  by_cases h : m ∣ a
+  · obtain ⟨v, hv, -, hX⟩ := exists_C_add_X_pow_sub_one_eq_X_mul ha (orderOf_dvd_iff_pow_eq_one.1
+      ((orderOf_dvd_of_pow_eq_one (Polynomial.pow_eq_one_of_isRoot_cyclotomic hζ)).trans h))
+    rw [hX]
+    exact ⟨↑hv.unit⁻¹, by rw [mul_assoc, IsUnit.mul_val_inv, mul_one]⟩
+  · exact (isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic hm hζ h).dvd
 
 /-- If `ζ` is a root of the cyclotomic polynomial `Φ_m` and `m` and `a` are units, then
 `(ζ + X) ^ a - 1` is a unit of the ring of Laurent series, whether or not `ζ ^ a = 1`. -/

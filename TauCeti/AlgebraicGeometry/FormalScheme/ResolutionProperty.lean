@@ -117,8 +117,7 @@ theorem exists_quasiIso_of_isFinitePresentation [X.sheaf.IsCoherentRing] [X.IsRe
     (hb : CochainComplex.bounded X.Modules K) (hK : ∀ i, (K.X i).IsFinitePresentation) :
     ∃ (E : CochainComplex X.Modules ℤ) (f : E ⟶ K), CochainComplex.bounded X.Modules E ∧
       (∀ i, SheafOfModules.isFiniteLocallyFree X.ringCatSheaf (E.X i)) ∧ QuasiIso f := by
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, X.dim ≤ d :=
-    (not_forall.mp (mt ENat.WithBot.eq_top_iff_forall_ge.mpr hX.ne)).imp fun _ h ↦ (not_le.mp h).le
+  obtain ⟨d, hd⟩ := dim_lt_top_iff.mp hX
   let D := stalkwiseProjectiveDimensionLE X
   have hD : D 0 = SheafOfModules.isFiniteLocallyFree X.ringCatSheaf := by
     ext F

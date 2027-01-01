@@ -28,8 +28,10 @@ The other properties of a Cartan involution follow from these:
   automorphism of its model (`TauCeti.Lie.CartanInvolution.coe_θ`);
 * its fixed subgroup `K` (`TauCeti.Lie.CartanInvolution.fixedSubgroup`) is `π⁻¹(H ∩ O(N))`, a
   maximal compact subgroup of `G`
-  (`TauCeti.Lie.CartanInvolution.maximal_isCompact_fixedSubgroup`), and its identity component
-  contains `exp X` for `X ∈ 𝔨`
+  (`TauCeti.Lie.CartanInvolution.maximal_isCompact_fixedSubgroup`), it meets every connected
+  component of `G`
+  (`TauCeti.Lie.CartanInvolution.connectedComponentOfOne_sup_fixedSubgroup_eq_top`), and its
+  identity component contains `exp X` for `X ∈ 𝔨`
   (`TauCeti.Lie.CartanInvolution.lieExp_mem_ambientConnectedComponentOfOne`);
 * its differential `dθ` (`TauCeti.Lie.CartanInvolution.differential`) is a reductive Cartan
   involution of the Lie algebra
@@ -162,6 +164,10 @@ theorem isCompact_fixedSubgroup : IsCompact (D.fixedSubgroup : Set G) := by
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.isCompact_compactSubgroup
 
+/-- The fixed subgroup of a Cartan involution is a compact space. -/
+instance compactSpace_fixedSubgroup : CompactSpace D.fixedSubgroup :=
+  isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
+
 /-- The fixed subgroup of a Cartan involution is closed. -/
 theorem isClosed_fixedSubgroup : IsClosed (D.fixedSubgroup : Set G) :=
   have := I.t2Space_of_lieGroup (G := G) ∞
@@ -173,6 +179,18 @@ theorem maximal_isCompact_fixedSubgroup :
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   rw [fixedSubgroup_eq_compactSubgroup]
   exact D.model.maximal_isCompact_compactSubgroup
+
+/-- **The fixed subgroup `K` of a Cartan involution meets every connected component of `G`**: the
+identity component and `K` generate `G`. -/
+theorem connectedComponentOfOne_sup_fixedSubgroup_eq_top [IsTopologicalGroup G] :
+    Subgroup.connectedComponentOfOne G ⊔ D.fixedSubgroup = ⊤ := by
+  -- In the Cartan decomposition of the model, the second factor lies in the identity component.
+  refine eq_top_iff.2 fun g _ ↦ ?_
+  obtain ⟨⟨k, X⟩, rfl⟩ := D.model.cartanHomeomorph.surjective g
+  rw [FiniteCartanMatrixModel.cartanHomeomorph_apply, fixedSubgroup_eq_compactSubgroup]
+  refine mul_mem (Subgroup.mem_sup_right k.property) (Subgroup.mem_sup_left ?_)
+  rw [Subgroup.mem_connectedComponentOfOne_iff, ← D.model.coverExp_zero]
+  exact D.model.continuous_coverExp.mapsTo_connectedComponent 0 (by simp)
 
 /-! ### The datum of a model -/
 

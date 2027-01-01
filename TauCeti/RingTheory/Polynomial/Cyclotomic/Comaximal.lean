@@ -89,6 +89,8 @@ and `Φ_2` are not coprime.
 * `TauCeti.cyclotomic_mul_prime_pow_mem_span`: `Φ_{n p ^ e} ∈ (p, Φ_n)`.
 * `TauCeti.natCast_cycloAdjIndex_dvd_mk_cyclotomic`: if `m` does not divide `n`, then modulo
   `Φ_n` the polynomial `Φ_m` is a multiple of the adjacency index of `n` and `m`.
+* `TauCeti.mk_cyclotomic_dvd_natCast_cycloAdjIndex`: modulo `Φ_n` the polynomial `Φ_m` divides the
+  adjacency index of `m` and `n`.
 * `TauCeti.natCast_prod_dvd_mk_of_cyclotomic_dvd`: over a domain of characteristic zero, a
   polynomial divisible by `Φ_n ^ k` and by `Φ_m` for finitely many orders `m ≠ n`, with `Φ_m` a
   multiple of `P m` modulo `Φ_n`, is divisible by `∏ P m` modulo `Φ_n ^ (k + 1)`.
@@ -398,6 +400,16 @@ theorem natCast_cycloAdjIndex_mem_span_cyclotomic (m n : ℕ) :
       exact Ideal.subset_span (by simp)
     · rw [span_cyclotomic_mul_prime_pow_eq m hp ha.ne']
       exact Ideal.subset_span (by simp)
+
+/-- For all orders `m`, `n`, modulo `Φ_n` the cyclotomic polynomial `Φ_m` divides the adjacency
+index of `m` and `n`. -/
+theorem mk_cyclotomic_dvd_natCast_cycloAdjIndex (m n : ℕ) :
+    AdjoinRoot.mk _ (cyclotomic m R) ∣ (cycloAdjIndex m n : AdjoinRoot (cyclotomic n R)) := by
+  obtain ⟨a, b, hab⟩ :=
+    Ideal.mem_span_pair.1 (natCast_cycloAdjIndex_mem_span_cyclotomic (R := R) m n)
+  refine ⟨AdjoinRoot.mk _ a, ?_⟩
+  rw [← map_natCast (AdjoinRoot.mk (cyclotomic n R)), ← hab, map_add, map_mul, map_mul,
+    AdjoinRoot.mk_self, mul_zero, add_zero, mul_comm]
 
 /-- For `n ≠ 0`, a prime `p` and `e ≠ 0`, the polynomials `Φ_n` and `Φ_{n p ^ e}` are coprime
 exactly when `p` is a unit of `R`. -/

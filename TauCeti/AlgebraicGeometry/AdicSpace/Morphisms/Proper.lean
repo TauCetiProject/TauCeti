@@ -41,6 +41,8 @@ is proper, so properness is partial properness together with quasi-compactness
   `TauCeti.AdicSpace.IsProper.universallyClosed`,
   `TauCeti.AdicSpace.IsProper.isWeaklyFiniteType`: the conditions making up properness, and their
   consequences.
+* `TauCeti.AdicSpace.IsProper.comp` and `TauCeti.AdicSpace.IsPartiallyProper.comp`: proper
+  morphisms compose, as do partially proper morphisms.
 * `TauCeti.AdicSpace.IsProper.isClosedMap`: a proper morphism to a locally stably sheafy adic space
   has closed underlying map.
 * `TauCeti.AdicSpace.IsPartiallyProper.specializingMap`: a partially proper morphism to a locally
@@ -71,6 +73,7 @@ is proper, so properness is partial properness together with quasi-compactness
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), §1.2, Definition 1.2.1 and Proposition 1.2.2, and §1.3, Definitions
   1.3.2 and 1.3.3 and Lemma 1.3.4.
+* [Stacks, Tag 01W3] for composition of proper morphisms of schemes.
 * [Stacks, Tag 01W4] for the base change of proper morphisms of schemes.
 -/
 
@@ -181,6 +184,18 @@ theorem IsProper.of_isEmpty (f : X ⟶ Y) [IsEmpty X.obj] : IsProper f :=
   ⟨QuasiCompact.of_isEmpty f, (LocallyOfFiniteType.of_isEmpty f).locallyOfPlusWeaklyFiniteType,
     IsSeparated.of_isEmpty f, UniversallyClosed.of_isEmpty f⟩
 
+/-- The composite of two proper morphisms of adic spaces is proper. -/
+theorem IsProper.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : IsProper f) (hg : IsProper g) : IsProper (f ≫ g) :=
+  (isProper_iff _).mpr ⟨QuasiCompact.isMultiplicative.comp_mem _ _ hf.quasiCompact hg.quasiCompact,
+    hf.locallyOfPlusWeaklyFiniteType.comp hg.locallyOfPlusWeaklyFiniteType,
+    hf.isSeparated.comp hg.isSeparated, hf.universallyClosed.comp hg.universallyClosed⟩
+
+/-- Properness is stable under composition. -/
+instance IsProper.isStableUnderComposition :
+    MorphismProperty.IsStableUnderComposition IsProper.{u} where
+  comp_mem _ _ hf hg := hf.comp hg
+
 /-- **Properness descends along surjections**: let `f : X ⟶ Y` be surjective on points and let
 `g : Y ⟶ Z` be separated, quasi-compact and locally of +weakly finite type. If `f ≫ g` is
 universally closed, then `g` is proper. -/
@@ -244,6 +259,17 @@ theorem IsPartiallyProper.isAdic {f : X ⟶ Y} (hf : IsPartiallyProper f) : IsAd
 theorem IsPartiallyProper.isLocallyStablySheafy {f : X ⟶ Y} (hf : IsPartiallyProper f) :
     X.IsLocallyStablySheafy :=
   hf.isSeparated.isLocallyStablySheafy
+
+/-- The composite of two partially proper morphisms of adic spaces is partially proper. -/
+theorem IsPartiallyProper.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : IsPartiallyProper f) (hg : IsPartiallyProper g) : IsPartiallyProper (f ≫ g) :=
+  ⟨hf.locallyOfPlusWeaklyFiniteType.comp hg.locallyOfPlusWeaklyFiniteType,
+    hf.isSeparated.comp hg.isSeparated, hf.universallySpecializing.comp hg.universallySpecializing⟩
+
+/-- Partial properness is stable under composition. -/
+instance IsPartiallyProper.isStableUnderComposition :
+    MorphismProperty.IsStableUnderComposition IsPartiallyProper.{u} where
+  comp_mem _ _ hf hg := hf.comp hg
 
 /-- **A partially proper morphism is specializing**: if `f : X ⟶ Y` is partially proper and `Y`
 is locally stably sheafy, then the underlying map of `f` is specializing. -/

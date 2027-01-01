@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocyc
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Character
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Product
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.LowDegree
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.ZeroLeft
 import TauCeti.RepresentationTheory.Rep.TensorInvariant
 
@@ -45,6 +46,10 @@ cocycle is the cocycle of two-periodicity (`TauCeti.ContCohomology.characterCarr
 
 ## Main results
 
+* `TauCeti.groupCohomology.H2π_characterCarryCocycles₂_of_eq_sum`: for a `2`-cocycle `a`, the carry
+  class of `χ` and `∑ h, a(h, g)` is a multiple of the class of `a`.
+* `TauCeti.groupCohomology.map_H2π_characterCarryCocycles₂`: carry classes are functorial in the
+  group and in the representation.
 * `TauCeti.TateCohomology.characterConnectingClass_eq_H2π`: `δχ` is the class of the integer
   carry cocycle of `χ`.
 * `TauCeti.TateCohomology.cup_characterConnectingClass_eq_H2π`: `a ∪ δχ` is the class of the
@@ -81,6 +86,36 @@ theorem characterCarryCocycles₂_apply (χ : Additive G →+ AddCircle (1 : ℚ
     (a : A.ρ.invariants) (g h : G) :
     characterCarryCocycles₂ χ A a (g, h) = ContCohomology.characterCarry χ g h • (a : A) :=
   (rfl)
+
+/-- **The carry class at a sum of cocycle values.** Let `a` be a `2`-cocycle of a finite group `G`
+with values in `A`, and suppose that `x = ∑ h, a(h, g)` is invariant. Then the class of the carry
+cocycle of a character `χ` and `x` is the multiple of the class of `a` by the sum of the carries of
+`χ` against `g`, which is `#G * χ'(g)` (`TauCeti.ContCohomology.intCast_sum_characterCarry`). -/
+theorem H2π_characterCarryCocycles₂_of_eq_sum [Fintype G]
+    (χ : Additive G →+ AddCircle (1 : ℚ)) {A : Rep ℤ G} (a : cocycles₂ A) (g : G)
+    {x : A.ρ.invariants} (hx : (x : A) = ∑ h, a (h, g)) :
+    H2π A (characterCarryCocycles₂ χ A x) =
+      (∑ h, ContCohomology.characterCarry χ h g) • H2π A a := by
+  have hc (s t : G) : characterCarryCocycles₂ χ (Rep.trivial ℤ G ℤ) ⟨(1 : ℤ), fun _ ↦ rfl⟩ (s, t) =
+      ContCohomology.characterCarry χ s t := by
+    rw [characterCarryCocycles₂_apply, smul_eq_mul, mul_one]
+  rw [H2π_eq_sum_smul_H2π a _ g fun s t ↦ by
+    rw [characterCarryCocycles₂_apply, hc, hx]; exact (int_smul_eq_zsmul _ _ _).symm]
+  simp only [hc]
+  exact int_smul_eq_zsmul _ _ _
+
+/-- **Functoriality of carry classes.** Let `f : H →* G` and let `φ : A ⟶ B` be a map of
+representations along `f` that sends the invariant `a` to the invariant `b`. The induced map
+`H²(G, A) → H²(H, B)` sends the carry class of `χ` and `a` to the carry class of `χ ∘ f` and `b`. -/
+theorem map_H2π_characterCarryCocycles₂ {H : Type} [Group H] (χ : Additive G →+ AddCircle (1 : ℚ))
+    {A : Rep ℤ G} {B : Rep ℤ H} (f : H →* G) (φ : Rep.res f A ⟶ B) {a : A.ρ.invariants}
+    {b : B.ρ.invariants} (hab : φ.hom (a : A) = b) :
+    groupCohomology.map f φ 2 (H2π A (characterCarryCocycles₂ χ A a)) =
+      H2π B (characterCarryCocycles₂ (χ.comp f.toAdditive) B b) := by
+  rw [H2π_comp_map_apply]
+  refine congrArg _ (cocycles₂_ext fun g h ↦ ?_)
+  rw [mapCocycles₂_apply, characterCarryCocycles₂_apply, characterCarryCocycles₂_apply, map_zsmul,
+    ContCohomology.characterCarry_comp, hab]
 
 end TauCeti.groupCohomology
 
@@ -143,17 +178,16 @@ theorem cup_characterConnectingClass_eq_H2π
     ((_root_.TateCohomology.isoGroupCohomology 2).inv.naturality φ) (H2π _ c₁)
   have hmap : groupCohomology.map (MonoidHom.id G) φ 2 (H2π _ c₁) =
       H2π A (TauCeti.groupCohomology.characterCarryCocycles₂ χ' A a) := by
-    rw [H2π_comp_map_apply]
-    congr 1
-    refine Subtype.ext (funext fun q ↦ ?_)
-    have hq : (mapCocycles₂ (MonoidHom.id G) φ c₁ : G × G → A) q =
-        TauCeti.groupCohomology.characterCarryCocycles₂ χ' A a q := by
-      rw [TauCeti.groupCohomology.mapCocycles₂_apply, hc₁,
-        TauCeti.groupCohomology.characterCarryCocycles₂_apply]
-      -- The scalar action of `ℤ` on `A` is its module structure, which agrees with `zsmul`.
-      exact (TauCeti.Rep.tensorInvariant_braiding_rightUnitor_hom_apply a _).trans
-        (int_smul_eq_zsmul _ _ _)
-    exact hq
+    -- The scalar action of `ℤ` on `A` is its module structure, which agrees with `zsmul`.
+    have hφ : φ.hom (1 : ℤ) = (a : A) :=
+      (TauCeti.Rep.tensorInvariant_braiding_rightUnitor_hom_apply a 1).trans
+        ((int_smul_eq_zsmul _ _ _).trans (one_zsmul _))
+    have hχ' : χ'.comp (MonoidHom.id G).toAdditive = χ' := AddMonoidHom.ext fun _ ↦ by simp
+    -- The values of `φ` and `χ'` are no longer needed, and unfolding them is slow.
+    clear_value φ χ'
+    have key := TauCeti.groupCohomology.map_H2π_characterCarryCocycles₂ χ' (A := Rep.trivial ℤ G ℤ)
+      (a := ⟨(1 : ℤ), fun _ ↦ rfl⟩) (b := a) (MonoidHom.id G) φ hφ
+    rwa [hχ'] at key
   refine h.symm.trans ?_
   rw [← hmap]
   -- The left side evaluates a composite of morphisms, and the functor `groupCohomology.functor`

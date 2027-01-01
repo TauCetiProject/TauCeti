@@ -27,6 +27,8 @@ independence assumptions.
 
 * `Finset.invOf_card_smul_sum_const`: `⅟#s • ∑ _i ∈ s, v = v`.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
+* `Finset.eq_inv_card_smul_sum_iff`: a point is the average of a finite family if and only if the
+  deviations from it sum to zero.
 * `Finset.expect_le_sup'`: the mean over a nonempty finset is at most its `Finset.sup'`.
 * `Fintype.expect_le_ciSup`: the mean of a nonempty finite family is at most its supremum.
 * `Finset.invOf_card_mul_sum_sub_sq`: the squared deviation as a double sum over any ring in which
@@ -55,6 +57,14 @@ theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [h : Invertible (Fintype.
   exact Finset.invOf_card_smul_sum_const (R := R) Finset.univ v
 
 end Invertible
+
+/-- A point is the average of a finite family if and only if the deviations from it sum to zero,
+over a division ring in which `(#s : R) ≠ 0`. -/
+theorem Finset.eq_inv_card_smul_sum_iff {ι R M : Type*} [DivisionRing R] [AddCommGroup M]
+    [Module R M] {s : Finset ι} (hs : (s.card : R) ≠ 0) {x : M} {f : ι → M} :
+    x = (s.card : R)⁻¹ • ∑ i ∈ s, f i ↔ ∑ i ∈ s, (f i - x) = 0 := by
+  rw [eq_inv_smul_iff₀ hs, Finset.sum_sub_distrib, Finset.sum_const, Nat.cast_smul_eq_nsmul,
+    sub_eq_zero, eq_comm]
 
 section Expect
 
