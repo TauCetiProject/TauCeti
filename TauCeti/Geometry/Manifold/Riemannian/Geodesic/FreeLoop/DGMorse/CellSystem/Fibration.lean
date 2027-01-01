@@ -11,7 +11,6 @@ import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomotopyEquiv
 import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.MooreReplacement
 import TauCeti.CategoryTheory.Limits.Sequential
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Fibration
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.Fibration
 
 /-!
 # The fibration theorem for the free loop space over every commutative ring
@@ -76,21 +75,11 @@ public section
 
 noncomputable section
 
-open AlgebraicTopology Bundle CategoryTheory CategoryTheory.Limits HomologicalComplex Metric Set
+open AlgebraicTopology Bundle CategoryTheory CategoryTheory.Limits HomologicalComplex Metric
 open TauCeti.DGMorseRegionDatum.CellChains
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.FreeLoopDGMorseCellSystem
-
-/-- Normalized cubical homology in degree `m`, as a functor. -/
-private abbrev cubicalHomology (k : Type) [CommRing k] (m : ℕ) : TopCat.{0} ⥤ ModuleCat.{0} k :=
-  normalizedCubicalChainComplex k ⋙ HomologicalComplex.homologyFunctor _ _ m
-
-/-- The functor `cubicalHomology` sends a map of spaces to the map of homology of the map which it
-induces on normalized cubical chains. -/
-private theorem cubicalHomology_map (k : Type) [CommRing k] (m : ℕ) {X Y : TopCat.{0}} (f : X ⟶ Y) :
-    (cubicalHomology k m).map f = homologyMap ((normalizedCubicalChainComplex k).map f) m := by
-  rw [Functor.comp_map, homologyFunctor_map]
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -191,10 +180,10 @@ private theorem stageHomologyIso_hom_comp_map (hp : ∀ z, p z ∈ pathComponent
       (MooreOverMap.homotopic_replacementPullbackMap_ofHomotopy (.refl _) _ (fun x ↦ by
         rw [repeatFirstVertexHomotopy_apply, ← freeLoopRegionMap_comp_repeatFirstVertex,
           ContinuousMap.comp_apply, ContinuousMap.Homotopy.refl_apply]) p).some m
-  rw [stageHomologyIso_hom, stageHomologyIso_hom,
-    directHomologyMap_app_homotopyPullbackHomologyMap_assoc,
-    Category.assoc, ← cubicalHomology_map, Functor.comp_map _ (cubicalHomology k m), h,
-    ← Functor.map_comp, ← Functor.map_comp, freeLoopRegionPullbackIso_hom_comp_map]
+  simp only [stageHomologyIso_hom, directHomologyMap_app_homotopyPullbackHomologyMap_assoc,
+    Category.assoc, ← cubicalHomology_map, Functor.comp_map _ (cubicalHomology k m)]
+  rw [h]
+  simp only [← Functor.map_comp, freeLoopRegionPullbackIso_hom_comp_map]
 
 /-- **The fibration theorem for the free loop space**, over every commutative ring. Let
 `p : Z → 𝓛M` map to the path component of `γ₀`. The fibration comparison is an isomorphism from the
@@ -229,9 +218,9 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
 end Component
 
 /-- The map of DG Morse homology induced by the inclusion of the part of `Z` over the path component
-of `γ₀` is an isomorphism. -/
-instance isIso_homologyFunctor_map_subtypeVal :
-    IsIso ((S.homologyFunctor m).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
+of `γ₀` is an isomorphism, in every integer degree. -/
+instance isIso_homologyFunctor_map_subtypeVal (q : ℤ) :
+    IsIso ((S.homologyFunctor q).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)) := by
   classical
   exact isIso_directLimitHomology_map (isQuasiIso_fibrationLocalSystemMap_subtypeVal k p γ₀
@@ -287,21 +276,20 @@ theorem homologyFunctor_map_fibrationHomologyIso_hom {Z' : Type} [TopologicalSpa
     (hl : q.comp l = p) :
     (S.homologyFunctor m).map (fibrationLocalSystemMap k l hl) ≫ (S.fibrationHomologyIso q m).hom =
       (S.fibrationHomologyIso p m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (l.mapsToRestrict (show MapsTo l (p ⁻¹' pathComponent γ₀)
-          (q ⁻¹' pathComponent γ₀) from fun z hz ↦
-            mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz))))) m := by
+        (TopCat.ofHom (restrictPreimageMap (pathComponent γ₀) hl))) m := by
   classical
-  have h : MapsTo l (p ⁻¹' pathComponent γ₀) (q ⁻¹' pathComponent γ₀) := fun z hz ↦
-    mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz)
-  have hl' : (q.comp (ContinuousMap.subtypeVal _)).comp (l.mapsToRestrict h) =
-      p.comp (ContinuousMap.subtypeVal _) := by
-    rw [ContinuousMap.comp_assoc, ContinuousMap.subtypeVal_comp_mapsToRestrict,
-      ← ContinuousMap.comp_assoc, hl]
+  have h : (ContinuousMap.subtypeVal (q ⁻¹' pathComponent γ₀)).comp
+      (restrictPreimageMap (pathComponent γ₀) hl) =
+        l.comp (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) :=
+    ContinuousMap.ext (coe_restrictPreimageMap (pathComponent γ₀) hl)
+  have hl' : (q.comp (ContinuousMap.subtypeVal _)).comp
+      (restrictPreimageMap (pathComponent γ₀) hl) = p.comp (ContinuousMap.subtypeVal _) := by
+    rw [ContinuousMap.comp_assoc, h, ← ContinuousMap.comp_assoc, hl]
   have hmap : fibrationLocalSystemMap k (b := γ₀) (ContinuousMap.subtypeVal _) rfl ≫
         fibrationLocalSystemMap k l hl =
-      fibrationLocalSystemMap k (l.mapsToRestrict h) hl' ≫
+      fibrationLocalSystemMap k (restrictPreimageMap _ hl) hl' ≫
         fibrationLocalSystemMap k (ContinuousMap.subtypeVal _) rfl := by
-    simp only [← fibrationLocalSystemMap_comp, ContinuousMap.subtypeVal_comp_mapsToRestrict]
+    simp only [← fibrationLocalSystemMap_comp, h]
   rw [← cancel_epi ((S.homologyFunctor m).map (fibrationLocalSystemMap k
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)), ← Functor.map_comp_assoc, hmap,
     Functor.map_comp_assoc, homologyFunctor_map_subtypeVal_comp_fibrationHomologyIso_hom,

@@ -30,10 +30,13 @@ natural in `Z`, and compatible with the maps of direct limits induced by maps ov
 sequences of regions. In particular, the isomorphism between the direct limits for two choices of DG
 Morse data and cell chains carries one comparison to the other.
 
-Whether it is an isomorphism depends on the sequence: the spaces `Wₙ ×_Y Z'` have to exhaust `Z` in
-homology. This holds for the finite approximations of the free loop space of a closed Riemannian
-manifold, by
-`TauCeti.Manifold.FreeLoopDGMorseCellSystem.isIso_fibrationHomologyMap`.
+Whether it is an isomorphism depends on the sequence and on `p`: the spaces `Wₙ ×_Y Z'` have to
+exhaust `Z` in homology. For the finite approximations of the free loop space of a closed Riemannian
+manifold at a free loop `γ₀`, which only see the path component of `γ₀`, this holds if
+`p z ∈ pathComponent γ₀` for all `z`
+(`TauCeti.Manifold.FreeLoopDGMorseCellSystem.isIso_fibrationHomologyMap`). For arbitrary `p`, the
+direct limit is isomorphic to the homology of `p ⁻¹' pathComponent γ₀` instead of that of `Z`
+(`TauCeti.Manifold.FreeLoopDGMorseCellSystem.fibrationHomologyIso`).
 
 ## Main definitions
 
@@ -91,10 +94,7 @@ def directLimitFibrationHomologyMap :
       homologyMap ((normalizedCubicalChainComplex k).map (TopCat.ofHom
         ((MooreReplacement.proj p).comp
           (ContinuousMap.pullbackSnd (φ n) (MooreReplacement.endpoint p))))) m)
-    fun n ↦ by
-      rw [directHomologyMap_app_homotopyPullbackHomologyMap_assoc, ← homologyMap_comp,
-        ← Functor.map_comp, ← TopCat.ofHom_comp,
-        MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
+    fun _ ↦ directHomologyMap_app_homotopyPullbackHomologyMap_comp_proj _ _ _ _ p m
 
 /-- On a region, the fibration comparison of the direct limit is the comparison of the DG Morse
 datum with the homology of the homotopy pullback of `p`, followed by the map induced by the
@@ -163,9 +163,7 @@ theorem directLimitHomologyMap_app_directLimitFibrationHomologyMap
   rw [← NatTrans.comp_app_assoc, toDirectLimitHomology_comp_map, NatTrans.comp_app_assoc,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap,
     toDirectLimitHomology_app_directLimitFibrationHomologyMap,
-    directHomologyMap_app_homotopyPullbackHomologyMap_assoc, ← homologyMap_comp,
-    ← Functor.map_comp, ← TopCat.ofHom_comp,
-    MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
+    directHomologyMap_app_homotopyPullbackHomologyMap_comp_proj]
 
 end Map
 

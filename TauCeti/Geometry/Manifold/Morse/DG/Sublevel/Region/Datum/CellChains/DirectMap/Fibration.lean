@@ -68,8 +68,9 @@ In the namespace `TauCeti.DGMorseRegionDatum.CellChains`:
 * `directHomologyMap_app_fibrationHomologyMap` and
   `directHomologyMap_app_homotopyPullbackHomologyMap`: the two squares, for the direct map in
   homology.
-* `directHomologyMap_app_fibrationHomologyMap_comp_proj`: compatibility with the maps to the
-  homology of `Z`.
+* `directHomologyMap_app_fibrationHomologyMap_comp_proj` and
+  `directHomologyMap_app_homotopyPullbackHomologyMap_comp_proj`: compatibility with the maps to the
+  homology of `Z`, for the two squares.
 * `isIso_directHomologyMap_app_iff`: when the direct map is an isomorphism.
 
 In the namespace `TauCeti.DGMorseRegionDatum.DirectMapDatum`:
@@ -205,6 +206,23 @@ theorem directHomologyMap_app_fibrationHomologyMap_comp_proj :
             (ContinuousMap.pullbackSnd D₀.eval (MooreReplacement.endpoint p))))) n := by
   rw [directHomologyMap_app_fibrationHomologyMap_assoc, ← homologyMap_comp, ← Functor.map_comp,
     ← TopCat.ofHom_comp, MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
+
+/-- **Direct maps lie over the total space, for the given maps.** The comparison of a datum with the
+homology of the homotopy pullback of `p : Z → Y` along the given map, followed by the projection
+`(w, (z, γ)) ↦ z`, maps the DG Morse homology with coefficients in the DG local system of `p` to the
+homology of `Z`. All direct maps are compatible with these maps. -/
+@[reassoc]
+theorem directHomologyMap_app_homotopyPullbackHomologyMap_comp_proj :
+    (Γ₀.directHomologyMap Γ₁ h₁ j (-n)).app (fibrationLocalSystem k p y₀) ≫
+        Γ₁.homotopyPullbackHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+          (TopCat.ofHom ((MooreReplacement.proj p).comp
+            (ContinuousMap.pullbackSnd φ₁ (MooreReplacement.endpoint p))))) n =
+      Γ₀.homotopyPullbackHomologyMap p n ≫ homologyMap ((normalizedCubicalChainComplex k).map
+          (TopCat.ofHom ((MooreReplacement.proj p).comp
+            (ContinuousMap.pullbackSnd φ₀ (MooreReplacement.endpoint p))))) n := by
+  rw [directHomologyMap_app_homotopyPullbackHomologyMap_assoc, ← homologyMap_comp,
+    ← Functor.map_comp, ← TopCat.ofHom_comp,
+    MooreOverMap.proj_comp_pullbackSnd_comp_replacementPullbackMap]
 
 /-- **When a direct map is an isomorphism**: for a map `j` over `Y` between sublevel regions, the
 direct map with coefficients in the DG local system of `p : Z → Y` is an isomorphism in degree `-n`

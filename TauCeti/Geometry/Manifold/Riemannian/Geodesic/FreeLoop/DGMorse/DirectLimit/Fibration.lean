@@ -63,7 +63,7 @@ public section
 
 noncomputable section
 
-open Bundle CategoryTheory HomologicalComplex Metric Set
+open Bundle CategoryTheory HomologicalComplex Metric
 open TauCeti.DGMorseRegionDatum.CellChains
 open scoped ContDiff Manifold
 
@@ -146,12 +146,12 @@ theorem isIso_fibrationHomologyMap (hp : ∀ z, p z ∈ pathComponent γ₀) :
   infer_instance
 
 /-- The map of DG Morse homology induced by the inclusion of the part of `Z` over the path component
-of `γ₀` is an isomorphism. -/
-instance isIso_homologyFunctor_map_subtypeVal :
-    IsIso ((S.homologyFunctor m).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
+of `γ₀` is an isomorphism, in every integer degree. -/
+instance isIso_homologyFunctor_map_subtypeVal (q : ℤ) :
+    IsIso ((S.homologyFunctor q).map (fibrationLocalSystemMap k (b := γ₀) (p' := p)
       (ContinuousMap.subtypeVal (p ⁻¹' pathComponent γ₀)) rfl)) :=
-  (NatIso.isIso_map_iff (S.homologyFunctorIsoCellSystem m) _).2
-    (S.toCellSystem.isIso_homologyFunctor_map_subtypeVal p m)
+  (NatIso.isIso_map_iff (S.homologyFunctorIsoCellSystem q) _).2
+    (S.toCellSystem.isIso_homologyFunctor_map_subtypeVal p q)
 
 /-- **The DG Morse homology of the free loop space with coefficients in a fibration.** For a map
 `p : Z → 𝓛M`, the DG Morse homology of the free loop space over the path component of `γ₀`, with
@@ -206,9 +206,7 @@ theorem homologyFunctor_map_fibrationHomologyIso_hom {Z' : Type} [TopologicalSpa
     (hl : q.comp l = p) :
     (S.homologyFunctor m).map (fibrationLocalSystemMap k l hl) ≫ (S.fibrationHomologyIso q m).hom =
       (S.fibrationHomologyIso p m).hom ≫ homologyMap ((normalizedCubicalChainComplex k).map
-        (TopCat.ofHom (l.mapsToRestrict (show MapsTo l (p ⁻¹' pathComponent γ₀)
-          (q ⁻¹' pathComponent γ₀) from fun z hz ↦
-            mem_preimage.2 ((DFunLike.congr_fun hl z).symm ▸ hz))))) m := by
+        (TopCat.ofHom (restrictPreimageMap (pathComponent γ₀) hl))) m := by
   rw [← homologyFunctorIsoCellSystem_hom_app_fibrationHomologyIso_hom,
     ← homologyFunctorIsoCellSystem_hom_app_fibrationHomologyIso_hom, NatTrans.naturality_assoc,
     FreeLoopDGMorseCellSystem.homologyFunctor_map_fibrationHomologyIso_hom, Category.assoc]

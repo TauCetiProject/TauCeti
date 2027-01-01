@@ -27,6 +27,7 @@ a functor, with the normalization quotient a natural chain map onto the normaliz
 
 * `TauCeti.normalizedCubicalChainComplex R`: the functor sending a space to its normalized cubical
   chain complex with coefficients in `R`.
+* `TauCeti.cubicalHomology R n`: normalized cubical homology in degree `n`, as a functor.
 * `TauCeti.rawCubicalChainComplex k`: the raw cubical chain complex functor.
 * `TauCeti.rawCubicalChainComplexπ k`: the normalization quotient, a natural chain map to the
   normalized cubical chains.
@@ -78,6 +79,17 @@ def normalizedCubicalChainComplex : TopCat.{u} ⥤ ChainComplex (ModuleCat.{u} R
   map_comp f g := by
     ext n x
     simp [normalizedCubicalChainComplexObj, NormalizedCubicalChain.map_comp]
+
+/-- **Normalized cubical homology** in degree `n`, with coefficients in `R`, as a functor. -/
+abbrev cubicalHomology (n : ℕ) : TopCat.{u} ⥤ ModuleCat.{u} R :=
+  normalizedCubicalChainComplex R ⋙ HomologicalComplex.homologyFunctor _ _ n
+
+/-- The functor `cubicalHomology` sends a map of spaces to the map of homology of the map which it
+induces on normalized cubical chains. -/
+theorem cubicalHomology_map (n : ℕ) {X Y : TopCat.{u}} (f : X ⟶ Y) :
+    (cubicalHomology R n).map f =
+      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map f) n := by
+  rw [Functor.comp_map, HomologicalComplex.homologyFunctor_map]
 
 variable {R}
 
