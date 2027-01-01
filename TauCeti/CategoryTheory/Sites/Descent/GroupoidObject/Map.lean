@@ -71,17 +71,8 @@ lemma toPseudofunctor_mapComp_hom_app_arr {a b c : LocallyDiscrete Cᵒᵖ} (f :
   rw [← mapComp'_eq_mapComp, toPseudofunctor_mapComp', eqToIso.hom]
   exact (congrArg Fiber.Hom.arr (Cat.eqToHom_app _ _ _ x)).trans (toPseudofunctor_eqToHom_arr _)
 
-/-- The flexible unit comparisons of the pseudofunctor of `G` are identity arrows. -/
-@[simp]
-lemma toPseudofunctor_mapId'_hom_app_arr {a : LocallyDiscrete Cᵒᵖ} (u : a ⟶ a) (hu : u = 𝟙 a)
-    (x : (toPseudofunctor.{w'} G).obj a) :
-    (((toPseudofunctor.{w'} G).mapId' u hu).hom.toNatTrans.app x).arr =
-      G.e.app a.as (((toPseudofunctor.{w'} G).map u).toFunctor.obj x).as := by
-  subst hu
-  rw [mapId'_eq_mapId]
-  exact toPseudofunctor_mapId_hom_app_arr x
-
-/-- The flexible composition comparisons of the pseudofunctor of `G` are identity arrows. -/
+/-- The composition comparisons `mapComp'` of the pseudofunctor of `G` along a morphism equal to a
+composite are identity arrows. -/
 @[simp]
 lemma toPseudofunctor_mapComp'_hom_app_arr {a b c : LocallyDiscrete Cᵒᵖ} (f : a ⟶ b) (g : b ⟶ c)
     (fg : a ⟶ c) (h : f ≫ g = fg) (x : (toPseudofunctor.{w'} G).obj a) :
