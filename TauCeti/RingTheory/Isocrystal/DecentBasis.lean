@@ -268,7 +268,7 @@ theorem HasNewtonSlopes.exists_eq_neg_log_of_eq_smul {v : Valuation L ℤᵐ⁰}
   obtain ⟨i, hi⟩ := Finsupp.ne_iff.1 ((map_ne_zero_iff f.repr f.repr.injective).2 hx)
   have h := not_imp_comm.1 (repr_eq_zero_of_iterate_eq_smul hv hf hd) hi
   have hlog := congrArg WithZero.log (h.trans (MonoidHom.map_twistedNorm_eq_pow v hv n c))
-  rw [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_pow, WithZero.log_exp, smul_eq_mul,
+  simp only [map_zpow₀, hvπ, WithZero.log_zpow, WithZero.log_pow, WithZero.log_exp, smul_eq_mul,
     nsmul_eq_mul] at hlog
   refine ⟨i, mul_left_cancel₀ (Nat.cast_ne_zero.2 hn.ne') ((hb i).symm.trans ?_)⟩
   exact_mod_cast show b i = n * -WithZero.log (v c) by linarith

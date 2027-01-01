@@ -53,6 +53,8 @@ descends to a subrepresentation `N` of `V` over `E`, because `E` is the fixed fi
 
 * `TauCeti.Comodule.exists_eigenvector_exteriorPower`: the determinant of a stable subspace is an
   eigenvector in an exterior power.
+* `TauCeti.IsWeaklyAdmissiblePair.le_neg_log_of_towerWeightFiltration_eq_top`: the condition on
+  eigenvectors is necessary at every point.
 * `TauCeti.isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective`: the criterion at a generic
   point.
 * `TauCeti.IsWeaklyAdmissiblePair.conjCocharacter_of_injective`: if some conjugate of `l` is weakly
@@ -144,6 +146,23 @@ private theorem apply_one_tmul_eq_T_of_forall_le_neg_log
     GroupLike.val_characterValue, map_inv₀, WithZero.log_inv] at h2
   rw [hn, le_antisymm h1 (by omega)]
 
+omit [IsScalarTower L F K] in
+/-- **The necessary condition on eigenvectors.** Let `σ'` be an endomorphism of `L` which preserves
+the valuation `v`, let `l` be a cocharacter of `G` over `F`, and suppose that `b` and the conjugate
+of `l` by some point `g` of `G` over `K` form a weakly admissible pair. If step `i` of the
+filtration defined by `l` on a finite-dimensional representation `V` is everything, then `i` is at
+most the additive valuation of every eigenvalue of `b ∘ (σ' ⊗ id)` on `L ⊗[E] V`. -/
+theorem IsWeaklyAdmissiblePair.le_neg_log_of_towerWeightFiltration_eq_top {σ' : L →ₐ[E] L}
+    {l : F ⊗[E] H →ₐc[F] LaurentPolynomial F} {g : WithConv (H →ₐ[E] K)}
+    (h : IsWeaklyAdmissiblePair v σ' b (((l.baseChangeCocharacter K).comp
+      (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv E F H K).symm.toBialgHom).conjCocharacter
+        (AlgHom.baseChangePointsMulEquiv g)))
+    (hv : ∀ x, v (σ' x) = v x) {V : Type*} [AddCommGroup V] [Module E V] [FiniteDimensional E V]
+    [Comodule E H V] {i : ℤ} (hi : l.towerWeightFiltration L V i = ⊤) {x : L ⊗[E] V} (hx : x ≠ 0)
+    {c : L} (hc : Comodule.semilinearEndOfPoint V σ' b x = c • x) : i ≤ -WithZero.log (v c) :=
+  h.le_neg_log_of_eq_smul hv hx hc
+    (BialgHom.towerWeightFiltration_conjCocharacter_eq_top g hi ▸ Submodule.mem_top)
+
 /-- **Weak admissibility at a generic point.** Let `σ` be an automorphism of `L` with fixed field
 `E` which preserves the valuation `v`, let `l` be a cocharacter of `G` over `F`, and let `g` be a
 point of `G` over `K` which is generic over `F`. The point `b ∈ G(L)` and the conjugate of `l` by
@@ -161,8 +180,8 @@ theorem isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective (hv : ∀ x, v (
         (i : ℤ) (x : L ⊗[E] V) (c : L), l.towerWeightFiltration L V i = ⊤ → x ≠ 0 →
           Comodule.semilinearEndOfPoint V (σ : L →ₐ[E] L) b x = c • x →
             i ≤ -WithZero.log (v c) := by
-  refine ⟨fun hadm V _ _ _ _ i x c hi hx hc ↦ hadm.le_neg_log_of_eq_smul hv hx hc
-    (BialgHom.towerWeightFiltration_conjCocharacter_eq_top g hi ▸ Submodule.mem_top), fun h ↦ ?_⟩
+  refine ⟨fun h _ _ _ _ _ _ _ _ hi hx hc ↦
+    h.le_neg_log_of_towerWeightFiltration_eq_top hv hi hx hc, fun h ↦ ?_⟩
   have hchar := apply_one_tmul_eq_T_of_forall_le_neg_log h
   refine isWeaklyAdmissiblePair_iff.2 fun n _ ↦
     ⟨hodgeNumber_towerWeightFiltration_eq_newtonNumber hv (fun χ ↦ ?_) _, fun P hP ↦ ?_⟩
@@ -197,8 +216,7 @@ theorem IsWeaklyAdmissiblePair.conjCocharacter_of_injective {K' : Type*} [Field 
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv E F H K).symm.toBialgHom).conjCocharacter
         (AlgHom.baseChangePointsMulEquiv g)) :=
   (isWeaklyAdmissiblePair_conjCocharacter_iff_of_injective hv hσ l hg).2
-    fun _ _ _ _ _ _ _ _ hi hx hc ↦ h.le_neg_log_of_eq_smul hv hx hc
-      (BialgHom.towerWeightFiltration_conjCocharacter_eq_top g' hi ▸ Submodule.mem_top)
+    fun _ _ _ _ _ _ _ _ hi hx hc ↦ h.le_neg_log_of_towerWeightFiltration_eq_top hv hi hx hc
 
 section FunctionField
 

@@ -156,10 +156,9 @@ theorem cancelBaseChange_mem_weightFiltration_iff {T : Type*} [CommSemiring T] [
   let f : Comodule.Hom T (T ⊗[R] H) (T ⊗[S] (S ⊗[R] V)) (T ⊗[R] V) :=
     { toLinearMap := c.toLinearMap
       map_coact := LinearMap.ext fun x ↦ by
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        simp only [c, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           Comodule.coact_cancelBaseChange, Comodule.corestrict_coact_apply, he,
-          ← LinearMap.comp_apply (TensorProduct.map _ _), ← TensorProduct.map_comp,
-          LinearMap.comp_id, LinearMap.id_comp] }
+          TensorProduct.map_map, LinearMap.comp_id, LinearMap.id_comp] }
   have hf (y) : f y = c y := rfl -- by definition of `f`
   rw [← hT, l'.weightFiltration_eq_comap_of_injective f c.injective a, Submodule.mem_comap,
     Comodule.Hom.coe_toLinearMap, hf]
