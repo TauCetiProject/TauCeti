@@ -285,9 +285,11 @@ def cohomologyZeroScalarQuotientEquivOfIsAffine :
   letI : Algebra R Γ(X, ⊤) := (baseRingToGlobalSections R X).toAlgebra
   haveI (N : X.Modules) : IsScalarTower R Γ(X, ⊤) Γ(N, ⊤) :=
     .of_algebraMap_smul fun r s ↦ (base_smul_globalSections R X N r s).symm
+  -- `quotEquivOfEq` passes from `baseRingToGlobalSections R X a` to `algebraMap R Γ(X, ⊤) a`.
   (cohomologyZeroBaseLinearEquiv R X _).trans
-    (((M.sectionsScalarQuotientEquiv (algebraMap R Γ(X, ⊤) a) (isAffineOpen_top X) ≪≫ₗ
-      Submodule.quotEquivOfEq _ _ (map_leTop_top_smul_top M _)).restrictScalars R).trans
+    (((M.sectionsScalarQuotientEquiv (baseRingToGlobalSections R X a) (isAffineOpen_top X) ≪≫ₗ
+      Submodule.quotEquivOfEq _ (algebraMap R Γ(X, ⊤) a • ⊤)
+        (by rw [map_leTop_top_smul_top, RingHom.algebraMap_toAlgebra])).restrictScalars R).trans
       (QuotSMulTop.restrictScalarsEquiv a))
 
 /-- Under `cohomologyZeroScalarQuotientEquivOfIsAffine`, the reduction of a class of `H⁰(X, M)` is
@@ -302,11 +304,9 @@ theorem cohomologyZeroScalarQuotientEquivOfIsAffine_cohomologyMap (x : Cohomolog
     .of_algebraMap_smul fun r s ↦ (base_smul_globalSections R X N r s).symm
   rw [cohomologyZeroScalarQuotientEquivOfIsAffine, LinearEquiv.trans_apply,
     cohomologyZeroBaseLinearEquiv_apply, cohomologyZeroEquiv_cohomologyMap,
-    LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, LinearEquiv.trans_apply]
-  refine (congrArg (fun t ↦ QuotSMulTop.restrictScalarsEquiv a
-    (Submodule.quotEquivOfEq _ _ (map_leTop_top_smul_top M _) t))
-    (M.sectionsScalarQuotientEquiv_π_app _ (isAffineOpen_top X) _)).trans ?_
-  rw [Submodule.quotEquivOfEq_mk, QuotSMulTop.restrictScalarsEquiv_mk]
+    LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply, LinearEquiv.trans_apply,
+    sectionsScalarQuotientEquiv_π_app, Submodule.quotEquivOfEq_mk,
+    QuotSMulTop.restrictScalarsEquiv_mk]
 
 /-- Under the inverse of `cohomologyZeroScalarQuotientEquivOfIsAffine`, the residue class of a
 global section is the reduction of the corresponding class of `H⁰(X, M)`. -/
