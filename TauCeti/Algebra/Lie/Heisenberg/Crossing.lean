@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.Lie.Heisenberg.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Crossing.Basic
-import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 
 /-!
 # The crossing algebra as a quotient of an enveloping algebra
@@ -39,7 +38,8 @@ scales `e i` by a unit `c i` and `f i` by its inverse.
 
 * `TauCeti.HeisenbergSum.toCrossingAlgebra_surjective` and
   `TauCeti.HeisenbergSum.ker_toCrossingAlgebra`: the map to the crossing algebra is surjective with
-  kernel the ideal above.
+  kernel the ideal above; `TauCeti.HeisenbergSum.toCrossingAlgebra_eq_zero_iff` is the elementwise
+  form.
 * `TauCeti.HeisenbergSum.toCrossingAlgebra_comp_map`: equivariance for the torus action. The
   generators of the ideal are invariant (`TauCeti.HeisenbergSum.map_ι_of_heisenbergZ`,
   `TauCeti.HeisenbergSum.map_ι_of_heisenbergX_mul_ι_of_heisenbergY`).
@@ -99,13 +99,14 @@ private theorem lie_of_heisenbergX_of_heisenbergY (i : J) : ⁅e[i], f[i]⁆ = h
 
 /-- Algebra maps out of the enveloping algebra of a sum of Heisenberg Lie algebras are determined
 by the images of the generators `e i` and `f i`. -/
-theorem algHom_ext {A : Type*} [Ring A] [Algebra R A] {φ ψ : U𝔥 →ₐ[R] A}
+theorem algHom_ext {A : Type*} [Semiring A] [Algebra R A] {φ ψ : U𝔥 →ₐ[R] A}
     (he : ∀ i, φ (ι e[i]) = ψ (ι e[i])) (hf : ∀ i, φ (ι f[i]) = ψ (ι f[i])) : φ = ψ := by
   have hh (i : J) : φ (ι h[i]) = ψ (ι h[i]) := by
-    rw [← lie_of_heisenbergX_of_heisenbergY, LieHom.map_lie, LieRing.of_associative_ring_bracket]
-    simp only [map_sub, map_mul, he, hf]
-  refine _root_.UniversalEnvelopingAlgebra.hom_ext R (LieHom.ext fun v ↦ ?_)
-  simp only [LieHom.comp_apply, AlgHom.coe_toLieHom]
+    rw [← AlgHom.mem_equalizer, ← lie_of_heisenbergX_of_heisenbergY, LieHom.map_lie,
+      LieRing.of_associative_ring_bracket]
+    exact sub_mem (mul_mem (he i) (hf i)) (mul_mem (hf i) (he i))
+  refine AlgHom.ext_of_adjoin_eq_top (UniversalEnvelopingAlgebra.adjoin_range_ι R 𝔥) ?_
+  rintro _ ⟨v, rfl⟩
   induction v using DirectSum.induction_on with
   | zero => simp only [map_zero]
   | add v w hv hw => simp only [map_add, hv, hw]
@@ -147,8 +148,8 @@ private theorem toCrossingAlgebra_ι_of (i : J) (A : heisenberg R) :
   rw [toCrossingAlgebra, _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
   exact DirectSum.toModule_lof (M := fun _ : J ↦ heisenberg R) R i A
 
--- The next three lemmas are not `simp` lemmas: `simp` unfolds `ι` through Mathlib's
--- `UniversalEnvelopingAlgebra.ι_apply`.
+-- The `simp`-normal forms of the next three lemmas are the primed versions below, since `simp`
+-- unfolds `ι` through Mathlib's `UniversalEnvelopingAlgebra.ι_apply`.
 /-- The generator `e i` maps to `x i`. -/
 theorem toCrossingAlgebra_ι_of_heisenbergX (i : J) :
     toCrossingAlgebra R J (ι e[i]) = CrossingAlgebra.x R i := by
@@ -165,6 +166,32 @@ theorem toCrossingAlgebra_ι_of_heisenbergY (i : J) :
 theorem toCrossingAlgebra_ι_of_heisenbergZ (i : J) : toCrossingAlgebra R J (ι h[i]) = 0 := by
   rw [toCrossingAlgebra_ι_of, ← heisenbergBasis_two, summandHom_basis]
   simp
+
+/-- The `simp`-normal form of `toCrossingAlgebra_ι_of_heisenbergX`, stated for the canonical
+generators as `simp` writes them. -/
+@[simp]
+theorem toCrossingAlgebra_ι_of_heisenbergX' (i : J) :
+    toCrossingAlgebra R J
+      (_root_.UniversalEnvelopingAlgebra.mkAlgHom R 𝔥 (TensorAlgebra.ι R e[i])) =
+      CrossingAlgebra.x R i := by
+  simpa using toCrossingAlgebra_ι_of_heisenbergX (R := R) i
+
+/-- The `simp`-normal form of `toCrossingAlgebra_ι_of_heisenbergY`, stated for the canonical
+generators as `simp` writes them. -/
+@[simp]
+theorem toCrossingAlgebra_ι_of_heisenbergY' (i : J) :
+    toCrossingAlgebra R J
+      (_root_.UniversalEnvelopingAlgebra.mkAlgHom R 𝔥 (TensorAlgebra.ι R f[i])) =
+      CrossingAlgebra.y R i := by
+  simpa using toCrossingAlgebra_ι_of_heisenbergY (R := R) i
+
+/-- The `simp`-normal form of `toCrossingAlgebra_ι_of_heisenbergZ`, stated for the canonical
+generators as `simp` writes them. -/
+@[simp]
+theorem toCrossingAlgebra_ι_of_heisenbergZ' (i : J) :
+    toCrossingAlgebra R J
+      (_root_.UniversalEnvelopingAlgebra.mkAlgHom R 𝔥 (TensorAlgebra.ι R h[i])) = 0 := by
+  simpa using toCrossingAlgebra_ι_of_heisenbergZ (R := R) i
 
 variable (R J) in
 /-- The map to the crossing algebra is surjective. -/
@@ -186,53 +213,35 @@ private noncomputable def quotientMk : U𝔥 →ₐ[R] (crossingIdeal R J).ringC
 private theorem quotientMk_eq_zero_iff {u : U𝔥} : quotientMk u = 0 ↔ u ∈ crossingIdeal R J := by
   exact (RingCon.eq _).trans (TwoSidedIdeal.mem_iff _ _).symm
 
-/-- Modulo the ideal the enveloping algebra is commutative: brackets are combinations of the
-central generators. -/
-private theorem commute_quotientMk_ι (v w : 𝔥) :
-    Commute (quotientMk (ι v)) (quotientMk (ι w)) := by
+/-- The ideal contains all brackets: they are combinations of the central generators. -/
+private theorem quotientMk_ι_lie (v w : 𝔥) : quotientMk (ι ⁅v, w⁆) = 0 := by
   classical
-  rw [commute_iff_lie_eq, LieRing.of_associative_ring_bracket, ← map_mul quotientMk,
-    ← map_mul quotientMk, ← map_sub, ← LieRing.of_associative_ring_bracket, ← LieHom.map_lie,
-    ← DirectSum.sum_support_of ⁅v, w⁆, map_sum, map_sum]
+  rw [← DirectSum.sum_support_of ⁅v, w⁆, map_sum, map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [DirectSum.bracket_apply, lie_eq_smul_heisenbergZ, DirectSum.of_smul, map_smul, map_smul,
     quotientMk_eq_zero_iff.2 (ι_of_heisenbergZ_mem_crossingIdeal i), smul_zero]
 
-/-- The classes of the generators `e i` and `f i`, indexed like the variables of the crossing
-algebra. -/
-private noncomputable def generatorClass : J ⊕ J → (crossingIdeal R J).ringCon.Quotient :=
-  Sum.elim (fun i ↦ quotientMk (ι e[i])) fun i ↦ quotientMk (ι f[i])
-
-private theorem commute_generatorClass (v w : J ⊕ J) :
-    Commute (generatorClass (R := R) v) (generatorClass w) := by
-  rcases v with i | i <;> rcases w with j | j <;> exact commute_quotientMk_ι _ _
-
-private theorem generatorClass_inl_mul_generatorClass_inr (i : J) :
-    generatorClass (R := R) (Sum.inl i) * generatorClass (Sum.inr i) = 0 := by
-  rw [generatorClass, Sum.elim_inl, Sum.elim_inr, ← map_mul quotientMk]
-  exact quotientMk_eq_zero_iff.2 (ι_of_heisenbergX_mul_ι_of_heisenbergY_mem_crossingIdeal i)
+/-- Modulo the ideal the enveloping algebra is commutative. -/
+private theorem commute_quotientMk_ι (v w : 𝔥) :
+    Commute (quotientMk (ι v)) (quotientMk (ι w)) :=
+  commute_iff_lie_eq.2 <|
+    (((quotientMk (R := R) (J := J)).toLieHom.comp ι).map_lie v w).symm.trans (quotientMk_ι_lie v w)
 
 /-- The inverse of the isomorphism, from the crossing algebra to the quotient. -/
 private noncomputable def ofCrossingAlgebra :
     CrossingAlgebra R J →ₐ[R] (crossingIdeal R J).ringCon.Quotient :=
-  Ideal.Quotient.liftₐ _ (MvPolynomial.aevalOfCommute generatorClass commute_generatorClass) <| by
-    have hle : TauCeti.crossingIdeal R J ≤ RingHom.ker
-        (MvPolynomial.aevalOfCommute (R := R) (generatorClass (R := R) (J := J))
-          commute_generatorClass).toRingHom := by
-      rw [TauCeti.crossingIdeal_def, Ideal.span_le]
-      rintro _ ⟨i, rfl⟩
-      simp [generatorClass_inl_mul_generatorClass_inr]
-    exact fun p hp ↦ hle hp
+  CrossingAlgebra.liftOfCommute (fun i ↦ quotientMk (ι e[i])) (fun i ↦ quotientMk (ι f[i]))
+    (by rintro (i | i) (j | j) <;> exact commute_quotientMk_ι _ _) fun i ↦ by
+      rw [← map_mul, quotientMk_eq_zero_iff]
+      exact ι_of_heisenbergX_mul_ι_of_heisenbergY_mem_crossingIdeal i
 
 private theorem ofCrossingAlgebra_x (i : J) :
-    ofCrossingAlgebra (CrossingAlgebra.x R i) = quotientMk (ι e[i]) := by
-  rw [← CrossingAlgebra.mk_X_inl]
-  exact MvPolynomial.aevalOfCommute_X _ commute_generatorClass (Sum.inl i)
+    ofCrossingAlgebra (CrossingAlgebra.x R i) = quotientMk (ι e[i]) :=
+  CrossingAlgebra.liftOfCommute_x _ _ _ _ i
 
 private theorem ofCrossingAlgebra_y (i : J) :
-    ofCrossingAlgebra (CrossingAlgebra.y R i) = quotientMk (ι f[i]) := by
-  rw [← CrossingAlgebra.mk_X_inr]
-  exact MvPolynomial.aevalOfCommute_X _ commute_generatorClass (Sum.inr i)
+    ofCrossingAlgebra (CrossingAlgebra.y R i) = quotientMk (ι f[i]) :=
+  CrossingAlgebra.liftOfCommute_y _ _ _ _ i
 
 private theorem ofCrossingAlgebra_comp_toCrossingAlgebra :
     ofCrossingAlgebra.comp (toCrossingAlgebra R J) = quotientMk := by
@@ -240,7 +249,9 @@ private theorem ofCrossingAlgebra_comp_toCrossingAlgebra :
   · rw [AlgHom.comp_apply, toCrossingAlgebra_ι_of_heisenbergX, ofCrossingAlgebra_x]
   · rw [AlgHom.comp_apply, toCrossingAlgebra_ι_of_heisenbergY, ofCrossingAlgebra_y]
 
-private theorem toCrossingAlgebra_eq_zero_iff {u : U𝔥} :
+/-- An element of the enveloping algebra maps to zero in the crossing algebra exactly when it lies
+in the two-sided ideal generated by the `h i` and the `e i * f i`. -/
+theorem toCrossingAlgebra_eq_zero_iff {u : U𝔥} :
     toCrossingAlgebra R J u = 0 ↔ u ∈ crossingIdeal R J := by
   refine ⟨fun hu ↦ ?_, fun hu ↦ ?_⟩
   · rw [← quotientMk_eq_zero_iff, ← ofCrossingAlgebra_comp_toCrossingAlgebra, AlgHom.comp_apply,
@@ -264,27 +275,44 @@ theorem ker_toCrossingAlgebra : TwoSidedIdeal.ker (toCrossingAlgebra R J) = cros
 end Kernel
 
 variable (R J) in
+private theorem crossingIdeal_ringCon_eq_ker :
+    (crossingIdeal R J).ringCon = RingCon.ker (toCrossingAlgebra R J).toRingHom := by
+  rw [← ker_toCrossingAlgebra]
+  ext u v
+  exact (TwoSidedIdeal.ker_ringCon _).trans (RingCon.ker_apply _).symm
+
+variable (R J) in
 /-- **The crossing algebra as a quotient of an enveloping algebra.** The quotient of the enveloping
 algebra of a sum of Heisenberg Lie algebras by the two-sided ideal generated by the central
 generators `h i` and the products `e i * f i` is the crossing algebra. -/
 noncomputable def quotientCrossingIdealEquiv :
     (crossingIdeal R J).ringCon.Quotient ≃ₐ[R] CrossingAlgebra R J :=
   .ofBijective
-    ((crossingIdeal R J).ringCon.liftₐ (toCrossingAlgebra R J) (by
-      rw [← ker_toCrossingAlgebra]
-      exact fun _ _ huv ↦ huv)) <| by
-    refine ⟨(injective_iff_map_eq_zero _).2 fun z hz ↦ ?_, fun a ↦ ?_⟩
-    · obtain ⟨u, rfl⟩ := (crossingIdeal R J).ringCon.mkₐ_surjective (α := R) z
-      exact quotientMk_eq_zero_iff.2 (toCrossingAlgebra_eq_zero_iff.1 hz)
-    · obtain ⟨u, rfl⟩ := toCrossingAlgebra_surjective R J a
-      exact ⟨(u : (crossingIdeal R J).ringCon.Quotient), rfl⟩
+    ((crossingIdeal R J).ringCon.liftₐ (toCrossingAlgebra R J)
+      (crossingIdeal_ringCon_eq_ker R J).le)
+    (RingCon.lift_bijective_iff.2
+      ⟨crossingIdeal_ringCon_eq_ker R J, toCrossingAlgebra_surjective R J⟩)
 
 /-- On representatives, `quotientCrossingIdealEquiv` is `toCrossingAlgebra`. -/
 @[simp]
 theorem quotientCrossingIdealEquiv_coe (u : U𝔥) :
     quotientCrossingIdealEquiv R J (u : (crossingIdeal R J).ringCon.Quotient) =
       toCrossingAlgebra R J u :=
-  (rfl)
+  (AlgEquiv.ofBijective_apply _ _ _).trans (RingCon.liftₐ_mk _ _ _ _)
+
+/-- The inverse of `quotientCrossingIdealEquiv` sends `x i` to the class of `e i`. -/
+@[simp]
+theorem quotientCrossingIdealEquiv_symm_x (i : J) :
+    (quotientCrossingIdealEquiv R J).symm (CrossingAlgebra.x R i) =
+      ((ι e[i] : U𝔥) : (crossingIdeal R J).ringCon.Quotient) := by
+  rw [AlgEquiv.symm_apply_eq, quotientCrossingIdealEquiv_coe, toCrossingAlgebra_ι_of_heisenbergX]
+
+/-- The inverse of `quotientCrossingIdealEquiv` sends `y i` to the class of `f i`. -/
+@[simp]
+theorem quotientCrossingIdealEquiv_symm_y (i : J) :
+    (quotientCrossingIdealEquiv R J).symm (CrossingAlgebra.y R i) =
+      ((ι f[i] : U𝔥) : (crossingIdeal R J).ringCon.Quotient) := by
+  rw [AlgEquiv.symm_apply_eq, quotientCrossingIdealEquiv_coe, toCrossingAlgebra_ι_of_heisenbergY]
 
 /-! ### Equivariance -/
 
@@ -293,17 +321,20 @@ fixes the generators `h i` of the ideal. -/
 theorem map_ι_of_heisenbergZ {c : J → Rˣ} {σ : 𝔥 →ₗ⁅R⁆ 𝔥}
     (he : ∀ i, σ e[i] = c i • e[i]) (hf : ∀ i, σ f[i] = (c i)⁻¹ • f[i]) (i : J) :
     UniversalEnvelopingAlgebra.map R σ (ι h[i]) = ι h[i] := by
-  rw [UniversalEnvelopingAlgebra.map_ι, ← lie_of_heisenbergX_of_heisenbergY, LieHom.map_lie, he, hf,
-    Units.smul_def, Units.smul_def, lie_smul_of_heisenbergX_smul_of_heisenbergY, Units.mul_inv,
-    one_smul, lie_of_heisenbergX_of_heisenbergY]
+  have h : σ h[i] = h[i] := by
+    simp only [← lie_of_heisenbergX_of_heisenbergY, LieHom.map_lie, he, hf, Units.smul_def,
+      lie_smul_of_heisenbergX_smul_of_heisenbergY]
+    rw [Units.mul_inv, one_smul]
+  rw [UniversalEnvelopingAlgebra.map_ι, h]
 
 /-- If a Lie algebra endomorphism scales each `e i` by a unit and each `f i` by its inverse, then it
 fixes the generators `e i * f i` of the ideal. -/
 theorem map_ι_of_heisenbergX_mul_ι_of_heisenbergY {c : J → Rˣ} {σ : 𝔥 →ₗ⁅R⁆ 𝔥}
     (he : ∀ i, σ e[i] = c i • e[i]) (hf : ∀ i, σ f[i] = (c i)⁻¹ • f[i]) (i : J) :
     UniversalEnvelopingAlgebra.map R σ (ι e[i] * ι f[i]) = ι e[i] * ι f[i] := by
-  rw [map_mul, UniversalEnvelopingAlgebra.map_ι, UniversalEnvelopingAlgebra.map_ι, he, hf,
-    Units.smul_def, Units.smul_def, map_smul, map_smul, smul_mul_smul_comm, Units.mul_inv, one_smul]
+  simp only [map_mul, UniversalEnvelopingAlgebra.map_ι, he, hf, Units.smul_def, map_smul,
+    smul_mul_smul_comm]
+  rw [Units.mul_inv, one_smul]
 
 /-- **Equivariance.** If a Lie algebra endomorphism scales each `e i` by a unit `c i` and each
 `f i` by its inverse, then the map to the crossing algebra intertwines it with the action of `c`
@@ -312,14 +343,10 @@ theorem toCrossingAlgebra_comp_map {c : J → Rˣ} {σ : 𝔥 →ₗ⁅R⁆ 𝔥
     (he : ∀ i, σ e[i] = c i • e[i]) (hf : ∀ i, σ f[i] = (c i)⁻¹ • f[i]) :
     (toCrossingAlgebra R J).comp (UniversalEnvelopingAlgebra.map R σ) =
       (CrossingAlgebra.torusAction R J c : _ →ₐ[R] _).comp (toCrossingAlgebra R J) := by
-  refine algHom_ext (fun i ↦ ?_) fun i ↦ ?_
-  · rw [AlgHom.comp_apply, AlgHom.comp_apply, UniversalEnvelopingAlgebra.map_ι, he,
-      toCrossingAlgebra_ι_of_heisenbergX, Units.smul_def, map_smul, map_smul,
-      toCrossingAlgebra_ι_of_heisenbergX]
-    exact (CrossingAlgebra.torusAction_x c i).symm
-  · rw [AlgHom.comp_apply, AlgHom.comp_apply, UniversalEnvelopingAlgebra.map_ι, hf,
-      toCrossingAlgebra_ι_of_heisenbergY, Units.smul_def, map_smul, map_smul,
-      toCrossingAlgebra_ι_of_heisenbergY]
-    exact (CrossingAlgebra.torusAction_y c i).symm
+  refine algHom_ext (fun i ↦ ?_) fun i ↦ ?_ <;>
+    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, UniversalEnvelopingAlgebra.map_ι, he, hf,
+      Units.smul_def, map_smul, toCrossingAlgebra_ι_of_heisenbergX,
+      toCrossingAlgebra_ι_of_heisenbergY, CrossingAlgebra.torusAction_x,
+      CrossingAlgebra.torusAction_y]
 
 end TauCeti.HeisenbergSum

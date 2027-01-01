@@ -35,7 +35,7 @@ of `J`: the spectrum of `A` is a union of coordinate subspaces.
 ## Main results
 
 * `TauCeti.CrossingAlgebra.iInf_componentIdeal`: the component ideals intersect in zero.
-* `TauCeti.CrossingAlgebra.exists_componentIdeal_le`: every prime contains a component ideal.
+* `Ideal.exists_componentIdeal_le`: every prime contains a component ideal.
 * `TauCeti.CrossingAlgebra.minimalPrimes_eq_range_componentIdeal`: over a domain the minimal primes
   are the component ideals.
 -/
@@ -104,7 +104,7 @@ theorem iInf_componentIdeal : ⨅ s : Set J, componentIdeal R s = ⊥ := by
   · exact ⟨i, hi, hi'⟩
 
 /-- Every prime ideal of the crossing algebra contains a component ideal. -/
-theorem exists_componentIdeal_le (p : Ideal (CrossingAlgebra R J)) [hp : p.IsPrime] :
+theorem _root_.Ideal.exists_componentIdeal_le (p : Ideal (CrossingAlgebra R J)) [hp : p.IsPrime] :
     ∃ s : Set J, componentIdeal R s ≤ p := by
   refine ⟨{i | x R i ∈ p}, Ideal.span_le.2 ?_⟩
   rintro _ (⟨i, hi, rfl⟩ | ⟨i, hi, rfl⟩)
@@ -147,16 +147,17 @@ theorem toComponent_y_of_notMem (hi : i ∉ s) : toComponent R s (y R i) = 0 := 
 private noncomputable def quotientToComponent (s : Set J) :
     (CrossingAlgebra R J ⧸ componentIdeal R s) →ₐ[R] MvPolynomial J R :=
   Ideal.Quotient.liftₐ _ (toComponent R s) <| by
-    have hle : componentIdeal R s ≤ RingHom.ker (toComponent R s).toRingHom := by
+    have hle : componentIdeal R s ≤ RingHom.ker (toComponent R s : _ →+* MvPolynomial J R) := by
       rw [componentIdeal_def, Ideal.span_le]
       rintro _ (⟨i, hi, rfl⟩ | ⟨i, hi, rfl⟩)
       · exact toComponent_x_of_mem hi
       · exact toComponent_y_of_notMem hi
-    exact fun _ hz ↦ hle hz
+    exact fun _ hz ↦ by simpa only [RingHom.mem_ker, RingHom.coe_coe] using hle hz
 
 private theorem quotientToComponent_mk (s : Set J) (z : CrossingAlgebra R J) :
-    quotientToComponent s (Ideal.Quotient.mk _ z) = toComponent R s z :=
-  rfl
+    quotientToComponent s (Ideal.Quotient.mk _ z) = toComponent R s z := by
+  rw [quotientToComponent, ← Ideal.Quotient.mkₐ_eq_mk R, ← AlgHom.comp_apply,
+    Ideal.Quotient.liftₐ_comp]
 
 open scoped Classical in
 variable (R) in
@@ -179,8 +180,8 @@ noncomputable def quotientComponentIdealEquiv (s : Set J) :
 /-- On representatives, `quotientComponentIdealEquiv` is `toComponent`. -/
 @[simp]
 theorem quotientComponentIdealEquiv_mk (s : Set J) (z : CrossingAlgebra R J) :
-    quotientComponentIdealEquiv R s (Ideal.Quotient.mk _ z) = toComponent R s z :=
-  (rfl)
+    quotientComponentIdealEquiv R s (Ideal.Quotient.mk _ z) = toComponent R s z := by
+  rw [quotientComponentIdealEquiv, AlgEquiv.ofAlgHom_apply, quotientToComponent_mk]
 
 /-- For `i ∈ s` the inverse of `quotientComponentIdealEquiv` sends `Z_i` to the class of `y i`. -/
 @[simp]
@@ -264,11 +265,11 @@ theorem minimalPrimes_eq_range_componentIdeal [IsDomain R] :
   constructor
   · intro hp
     have := hp.prop
-    obtain ⟨s, hs⟩ := exists_componentIdeal_le p
+    obtain ⟨s, hs⟩ := p.exists_componentIdeal_le
     exact ⟨s, hp.eq_of_le inferInstance hs⟩
   · rintro ⟨s, rfl⟩
     refine ⟨inferInstance, fun q hq hqs ↦ ?_⟩
-    obtain ⟨t, ht⟩ := exists_componentIdeal_le q
+    obtain ⟨t, ht⟩ := q.exists_componentIdeal_le
     rwa [componentIdeal_le_componentIdeal_iff.1 (ht.trans hqs)] at ht
 
 end TauCeti.CrossingAlgebra

@@ -8,24 +8,26 @@ module
 public import TauCeti.RingTheory.CohenMacaulay.Ring
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Crossing.Basic
 public import TauCeti.RingTheory.Syntomic.StandardSyntomic
+import TauCeti.Algebra.MvPolynomial.Monomial.Quadratic
 import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.MvPolynomial.Quotient.Crossing.MinimalPrimes
-import TauCeti.RingTheory.MvPolynomial.RegularSequence
+import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.Syntomic.CohenMacaulay
 
 /-!
 # The crossing algebra is a complete intersection
 
 Let `J` be a finite type and `A = R[X_i, Y_i : i ∈ J] / (X_i Y_i : i ∈ J)` the crossing algebra
-`TauCeti.CrossingAlgebra R J`. The `|J|` relations `X_i Y_i` form a regular sequence in the
-polynomial ring in `2 |J|` variables, and `A` has Krull dimension `dim R + |J|` over a noetherian
-ring `R`. So `A` is a relative global complete intersection over `R` of relative dimension `|J|`,
-and it is Cohen–Macaulay when `R` is.
+`TauCeti.CrossingAlgebra R J`. The `|J|` relations `X_i Y_i` form a weakly regular sequence in the
+polynomial ring in `2 |J|` variables, which is regular when `R` is nontrivial, and `A` has Krull
+dimension `dim R + |J|` over a noetherian ring `R`. So `A` is a relative global complete
+intersection over `R` of relative dimension `|J|`, and it is Cohen–Macaulay when `R` is.
 
 ## Main results
 
 * `TauCeti.isWeaklyRegular_map_X_inl_mul_X_inr`, `TauCeti.isRegular_map_X_inl_mul_X_inr`: the
-  products `X_i Y_i`, for distinct indices, form a regular sequence.
+  products `X_i Y_i`, for distinct indices, form a weakly regular sequence, and a regular sequence
+  when `R` is nontrivial.
 * `TauCeti.CrossingAlgebra.ringKrullDim_eq_add`: the Krull dimension is `dim R + |J|`, and
   `TauCeti.CrossingAlgebra.ringKrullDim_eq_of_field`: over a field it is `|J|`.
 * `TauCeti.CrossingAlgebra.isStandardSyntomicOfRelativeDimension`: the crossing algebra is a
@@ -61,8 +63,7 @@ theorem isSMulRegular_X_inl_mul_X_inr {s : Set J} {i : J} (hi : i ∉ s) :
   intro m hm
   -- The monomial `m` of `f` gives the monomial `m X_i Y_i` of `X_i Y_i f`.
   obtain ⟨j, hj, hj'⟩ := hf (Finsupp.single (Sum.inl i) 1 + Finsupp.single (Sum.inr i) 1 + m) <| by
-    rw [mem_support_iff, smul_eq_mul, X, X, monomial_mul_monomial, coeff_monomial_mul, one_mul,
-      one_mul]
+    rw [mem_support_iff, smul_eq_mul, X_mul_X_eq_monomial, coeff_monomial_mul, one_mul]
     exact mem_support_iff.1 hm
   have hij : i ≠ j := fun h ↦ hi (h ▸ hj)
   exact ⟨j, hj, by simpa [Finsupp.single_apply, hij] using hj'⟩
@@ -71,37 +72,24 @@ theorem isSMulRegular_X_inl_mul_X_inr {s : Set J} {i : J} (hi : i ∉ s) :
 sequence. -/
 theorem isWeaklyRegular_map_X_inl_mul_X_inr {l : List J} (hl : l.Nodup) :
     IsWeaklyRegular (MvPolynomial (J ⊕ J) R)
-      (l.map fun i ↦ (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) := by
-  refine ⟨fun j hj ↦ ?_⟩
-  have hj' : j < l.length := by simpa using hj
-  have hnot : l[j] ∉ l.take j := by
-    have h := hl.take (i := j + 1)
-    rw [List.take_succ_eq_append_getElem hj', List.pairwise_append] at h
-    exact fun hm ↦ h.2.2 _ hm _ (by simp) rfl
-  have hI : Ideal.ofList ((l.map fun i ↦
-        (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)).take j) =
-      Ideal.span ((fun i : J ↦ X (Sum.inl i) * X (Sum.inr i)) '' {i | i ∈ l.take j}) := by
-    rw [Ideal.ofList, ← List.map_take]
-    congr 1
-    ext p
-    simp only [List.mem_map, Set.mem_ofPred_eq, Set.mem_image]
-  rw [hI, Ideal.smul_eq_mul, Ideal.mul_top, List.getElem_map]
-  exact isSMulRegular_X_inl_mul_X_inr hnot
+      (l.map fun i ↦ (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) :=
+  isWeaklyRegular_map_of_nodup (fun s _ i hi ↦ by
+    rw [Ideal.smul_eq_mul, Ideal.mul_top]
+    exact isSMulRegular_X_inl_mul_X_inr hi) hl
 
 /-- **The relations of the crossing algebra form a regular sequence.** Over a nontrivial ring the
 products `X_i Y_i`, for `i` in a list of distinct indices, form a regular sequence. -/
 theorem isRegular_map_X_inl_mul_X_inr [Nontrivial R] {l : List J} (hl : l.Nodup) :
     RingTheory.Sequence.IsRegular (MvPolynomial (J ⊕ J) R)
       (l.map fun i ↦ (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) := by
-  refine ⟨isWeaklyRegular_map_X_inl_mul_X_inr hl, ?_⟩
-  rw [Ideal.smul_eq_mul, Ideal.mul_top]
+  refine isRegular_ring_iff.2 ⟨isWeaklyRegular_map_X_inl_mul_X_inr hl, ?_⟩
   have hle : Ideal.ofList (l.map fun i ↦
       (X (Sum.inl i) * X (Sum.inr i) : MvPolynomial (J ⊕ J) R)) ≤ crossingIdeal R J := by
     rw [Ideal.ofList, Ideal.span_le, crossingIdeal_def]
     intro p hp
     obtain ⟨i, _, rfl⟩ := List.mem_map.1 hp
     exact Ideal.subset_span ⟨i, rfl⟩
-  exact (ne_top_of_le_ne_top (Ideal.Quotient.nontrivial_iff.1 inferInstance) hle).symm
+  exact ne_top_of_le_ne_top (Ideal.Quotient.nontrivial_iff.1 inferInstance) hle
 
 namespace CrossingAlgebra
 
@@ -115,7 +103,7 @@ theorem ringKrullDim_eq_add [IsNoetherianRing R] [Finite J] :
   rw [← ringKrullDim_of_isNoetherianRing_of_finite]
   refine le_antisymm (ringKrullDim_le_of_forall_ringKrullDim_quotient_le fun p _ ↦ ?_)
     (ringKrullDim_le_of_surjective _ (toComponent_surjective R (∅ : Set J)))
-  obtain ⟨s, hs⟩ := exists_componentIdeal_le p
+  obtain ⟨s, hs⟩ := p.exists_componentIdeal_le
   exact ringKrullDim_le_of_surjective
     ((Ideal.Quotient.factor hs).comp (quotientComponentIdealEquiv R s).symm.toRingHom)
     ((Ideal.Quotient.factor_surjective hs).comp (quotientComponentIdealEquiv R s).symm.surjective)
