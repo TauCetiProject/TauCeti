@@ -180,7 +180,7 @@ theorem tsum_kernel_subsystemPoints {κ : (D.points K ⧸ G₀) → (D.points K 
     (fun q ↦ ?_) (fun f hf hf' ↦ O.tsum_quotient_out_eq_ennAbs_mul ha hf hf') fun q ↦ ?_
   · rw [D.inv_rootSubgroupPoints_mul_mul_eq]
     have hc := D.commutatorElement_mem_subsystemPoints_of_degree degree (fun _ h ↦ h)
-      (hS₀ γ hγ) (mem_erase_of_lt_degree degree hS hmin hγ) (inv_mem hu)
+      (hS₀ γ hγ).le (mem_erase_of_lt_degree degree hS hmin hγ) (inv_mem hu)
       (ofAdd (-(((torusCharacter s (D.coordinateRoot γ))⁻¹ : Kˣ) * q)))
     exact ⟨_, (Subgroup.mem_normalizer_iff''.mp
       (hnorm (hxγ ((1 - ((torusCharacter s (D.coordinateRoot γ))⁻¹ : Kˣ)) * q))) _).mp hc, by group⟩

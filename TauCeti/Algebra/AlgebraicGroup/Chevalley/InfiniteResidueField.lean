@@ -11,9 +11,9 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.WeightDegree
 import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
-import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
