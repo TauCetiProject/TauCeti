@@ -40,7 +40,7 @@ In the Galton–Watson process with offspring law `ν`, `c` individuals have `2 
 probability `C(c + k - 1, k) (1/4)^c (3/4)^k`, a negative binomial law shifted by `2 c`
 (`gwKernel_crossingLaw`, `gwKernel_crossingLaw_real_singleton`). In particular they have at least
 `2 c` children, so generation `n` has at least `2 ^ n * j` individuals when the process starts from
-`j` (`ae_two_pow_mul_le_gwKernel_pow_crossingLaw`).
+`j` (`ae_two_pow_mul_le_gwKernel_pow_crossingLaw`, `gwKernel_pow_crossingLaw_singleton_of_lt`).
 
 ## References
 
@@ -227,6 +227,14 @@ theorem ae_two_mul_le_gwKernel_crossingLaw (c : ℕ) :
 theorem ae_two_pow_mul_le_gwKernel_pow_crossingLaw (n j : ℕ) :
     ∀ᵐ t ∂(crossingLaw.gwKernel ^ n) j, 2 ^ n * j ≤ t :=
   Measure.ae_pow_mul_le_gwKernel_pow ae_two_le_crossingLaw n j
+
+/-- Generation `n` has fewer than `2 ^ n * j` individuals with probability `0` when the process
+starts from `j`. In particular, no generation is empty when `j ≠ 0`. -/
+theorem gwKernel_pow_crossingLaw_singleton_of_lt {n j t : ℕ} (ht : t < 2 ^ n * j) :
+    (crossingLaw.gwKernel ^ n) j {t} = 0 :=
+  measure_eq_zero_iff_ae_notMem.2 <| by
+    filter_upwards [ae_two_pow_mul_le_gwKernel_pow_crossingLaw n j] with k hk hkt
+    exact (hk.trans_eq hkt).not_gt ht
 
 /-- The probability that generation `n + 1` has `t` individuals when the process starts from `j`, as
 a sum over the number `c` of individuals of generation `n`. As `c` individuals have at least `2 c`
