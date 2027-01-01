@@ -133,10 +133,12 @@ private theorem isDomain_and_isIntegrallyClosed_localization_atPrime (q : Ideal 
   have hd : Disjoint (M : Set S) (q : Set S) :=
     (Ideal.disjoint_map_primeCompl_iff_comap_le (f := algebraMap A S) (p := p) (I := q)).mpr
       le_rfl |>.symm
-  obtain ⟨P, _, -, ⟨f⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime M C q hd
+  obtain ⟨P, _, -, ⟨f⟩⟩ :=
+    M.exists_algEquiv_localization_atPrime C (Localization.AtPrime q) q hd
   have := isDomain_localization_atPrime_of_isIntegrallyClosed Ap P
   have := isIntegrallyClosed_localization_atPrime_of_isIntegrallyClosed Ap P
-  exact ⟨f.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv (R := Localization.AtPrime P) f.symm⟩
+  exact ⟨f.toMulEquiv.isDomain _,
+    IsIntegrallyClosed.of_equiv (R := Localization.AtPrime P) f.symm.toRingEquiv⟩
 
 variable (A) in
 /-- **Local rings of an étale algebra over integrally closed local rings of the base are
@@ -189,8 +191,8 @@ private theorem isDomain_and_isIntegrallyClosed_localization_atPrime (q : Ideal 
     IsDomain (Localization.AtPrime q) ∧ IsIntegrallyClosed (Localization.AtPrime q) := by
   -- Some `S_f` with `f ∉ q` is étale over `A`, and `S_q` is a localization of it at a prime `P`.
   obtain ⟨f, hfq, _⟩ := _root_.Algebra.exists_etale_of_isEtaleAt (R := A) q
-  obtain ⟨P, _, hP, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime
-    (Submonoid.powers f) (Localization.Away f) q
+  obtain ⟨P, _, hP, ⟨e⟩⟩ := (Submonoid.powers f).exists_algEquiv_localization_atPrime
+    (Localization.Away f) (Localization.AtPrime q) q
     ((Ideal.disjoint_powers_iff_notMem_of_isPrime f).mpr hfq)
   subst hP
   -- The prime `(P.under S).under A` is `P.under A`, as `A → S_f` factors through `S`.
@@ -202,7 +204,7 @@ private theorem isDomain_and_isIntegrallyClosed_localization_atPrime (q : Ideal 
       using 3 <;> exact (Ideal.under_under P).symm
   have := Etale.isDomain_localization_atPrime_of_localization_under A P
   have := Etale.isIntegrallyClosed_localization_atPrime_of_localization_under A P
-  exact ⟨e.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e.symm⟩
+  exact ⟨e.toMulEquiv.isDomain _, IsIntegrallyClosed.of_equiv e.symm.toRingEquiv⟩
 
 variable (A) in
 /-- **Local rings at étale points are domains.** Let `S` be finitely presented over `A` and étale

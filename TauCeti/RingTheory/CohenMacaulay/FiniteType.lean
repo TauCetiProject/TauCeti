@@ -116,6 +116,7 @@ theorem Algebra.FiniteType.exists_isMaximal_isCohenMacaulay_localization
     (this.out (Ideal.radical_isRadical ⊥)) a (mt mem_nilradical.mp ha)
   have := hm.isPrime
   -- `A_m` is a localization of the Cohen–Macaulay ring `A[1/a]`.
-  obtain ⟨P, _, -, ⟨e⟩⟩ := IsLocalization.exists_ringEquiv_localization_atPrime (.powers a)
-    (Localization.Away a) m ((Ideal.disjoint_powers_iff_notMem a hm.isPrime.isRadical).mpr ham)
-  exact ⟨m, hm, e.isCohenMacaulay_self_iff.mpr (hCM.isCohenMacaulay_localization P)⟩
+  obtain ⟨P, _, -, ⟨e⟩⟩ := (Submonoid.powers a).exists_algEquiv_localization_atPrime
+    (Localization.Away a) (Localization.AtPrime m) m
+    ((Ideal.disjoint_powers_iff_notMem a hm.isPrime.isRadical).mpr ham)
+  exact ⟨m, hm, e.toRingEquiv.isCohenMacaulay_self_iff.mpr (hCM.isCohenMacaulay_localization P)⟩
