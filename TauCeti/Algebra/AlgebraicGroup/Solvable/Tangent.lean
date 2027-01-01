@@ -80,13 +80,7 @@ theorem isSolvable_lieAlgebra_of_isSolvable_points
     exact Function.Injective.lieAlgebra_isSolvable (R := k)
       (f := derivationCompLieHom (B := k) f.hom)
       (derivationCompLieHom_injective_of_surjective (B := k) f.hom hf)
-  let I := HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)
-  have hI : I.lieSubalgebra (B := k) = ⊤ :=
-    HopfIdeal.lieSubalgebra_identityComponentHopfIdeal_eq_top
-  have hsub : LieAlgebra.IsSolvable (I.lieSubalgebra (B := k)) :=
-    (LieAlgebra.solvable_iff_equiv_solvable (HopfIdeal.quotientLieEquiv (B := k) I)).mp hQ
-  exact (LieAlgebra.solvable_iff_equiv_solvable
-    ((LieEquiv.ofEq _ _ (by rw [hI])).trans LieSubalgebra.topEquiv)).mp hsub
+  exact (LieAlgebra.solvable_iff_equiv_solvable (H.identityComponentLieEquiv k)).mp hQ
 
 /-- The Lie algebra of a geometrically reduced solvable affine group of finite type is solvable,
 over every field. -/

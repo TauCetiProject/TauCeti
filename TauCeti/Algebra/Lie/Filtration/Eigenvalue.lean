@@ -78,12 +78,9 @@ of `ad h` at the integers `j ≥ i`. -/
 def ofEigenspaceAd (h : L) : LieFiltration ℤ R L where
   layer i := ⨆ (j : ℤ) (_ : i ≤ j), (ad R L h).eigenspace (j : R)
   antitone _ _ hij := iSup₂_mono' fun j hj ↦ ⟨j, hij.trans hj, le_rfl⟩
-  lie_mem hx hy := lie_mem_of_mem_iSup _ _ _ (fun i j _ hx _ hy ↦
-    lie_mem_of_mem_iSup _ _ _ (fun hi hj x hx y hy ↦ Submodule.mem_iSup_of_mem (i + j)
-      (Submodule.mem_iSup_of_mem (add_le_add hi hj)
-        (by
-          rw [ad_eq_toEnd] at hy ⊢
-          simpa using lie_mem_eigenspace_toEnd_add hx hy))) hx hy) hx hy
+  lie_mem hx hy := by
+    rw [ad_eq_toEnd] at hy ⊢
+    exact lie_mem_iSup_eigenspace_toEnd_add hx hy
 
 /-- Layer `i` is the sum of the eigenspaces of `ad h` at the integers `j ≥ i`. -/
 theorem ofEigenspaceAd_layer (h : L) (i : ℤ) :

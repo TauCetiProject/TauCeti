@@ -49,6 +49,8 @@ polynomial of `F` splits and each of its roots satisfies some predicate of the f
 * `Module.End.iSupIndep_ker_aeval_rootsFactor`, `Module.End.iSup_ker_aeval_rootsFactor_eq_top`:
   independence for predicates disjoint on the characteristic roots, and spanning for predicates
   covering the roots of a split characteristic polynomial.
+* `Module.End.iSup_maxGenEigenspace_eq_top_iff_splits_charpoly`: the generalized eigenspaces span
+  `V` exactly when the characteristic polynomial splits.
 * `Module.End.HasEigenvector.mem_ker_aeval_rootsFactor_iff`: the eigenvectors in the kernel.
 * `Module.End.ker_aeval_rootsFactor_smul`, `Module.End.ker_aeval_rootsFactor_pow`: the kernels for a
   scalar multiple and for a power of `F`.
@@ -159,6 +161,14 @@ theorem ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace :
     exact ker_aeval_le_ker_aeval_of_isCoprime (hB ▸ F.aeval_self_charpoly)
       (((isCoprime_X_sub_C_iff_isUnit_eval _).2 (isUnit_iff_ne_zero.2
         (eval_ne_zero_of_eq_rootsFactor_mul F.charpoly_monic.ne_zero hB hα))).pow_left)
+
+/-- The generalized eigenspaces of an endomorphism of a finite-dimensional space span the whole
+space if and only if its characteristic polynomial splits. -/
+theorem iSup_maxGenEigenspace_eq_top_iff_splits_charpoly :
+    ⨆ μ, F.maxGenEigenspace μ = ⊤ ↔ F.charpoly.Splits := by
+  have h := ker_aeval_rootsFactor_eq_top_iff_splits_and (F := F) (P := fun _ ↦ True)
+  rw [ker_aeval_rootsFactor_eq_iSup_maxGenEigenspace] at h
+  simpa using h
 
 /-- **Scalar multiples.** If `b ≠ 0` and `b * α` satisfies `P` exactly when `α` satisfies `Q`, the
 part of `b • F` cut out by `P` is the part of `F` cut out by `Q`. -/

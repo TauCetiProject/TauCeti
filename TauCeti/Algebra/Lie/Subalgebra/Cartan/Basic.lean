@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.CartanSubalgebra
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Subalgebra.Normalizer
 
 /-!
 # Cartan subalgebras, equivalences and ideals
@@ -36,19 +37,6 @@ namespace LieSubalgebra
 
 variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
   [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') (H : LieSubalgebra R L)
-
-/-- An equivalence of Lie algebras carries the normalizer of a Lie subalgebra to the normalizer of
-its image. -/
-theorem normalizer_map_lieEquiv :
-    (H.map (e : L →ₗ⁅R⁆ L')).normalizer = H.normalizer.map (e : L →ₗ⁅R⁆ L') := by
-  ext x
-  rw [mem_map_submodule, Submodule.mem_map_equiv, mem_toSubmodule,
-    mem_normalizer_iff, mem_normalizer_iff]
-  have hsymm (y : L') : e.toLinearEquiv.symm y = e.symm y := rfl
-  simp only [mem_map_submodule, Submodule.mem_map_equiv, mem_toSubmodule, hsymm]
-  refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ ?_⟩
-  · simpa [LieEquiv.map_lie] using h (e y) (by simpa using hy)
-  · simpa [LieEquiv.map_lie] using h _ hy
 
 /-- **Cartan subalgebras are preserved by Lie algebra equivalences.** The image of a Lie subalgebra
 `H` under an equivalence of Lie algebras is a Cartan subalgebra exactly when `H` is. -/
