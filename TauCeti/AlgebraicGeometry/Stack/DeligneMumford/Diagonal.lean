@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Unramified
 public import TauCeti.AlgebraicGeometry.Stack.AutomorphismGroupSpace.Property
 public import TauCeti.AlgebraicGeometry.Stack.DeligneMumford
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Diagonal
-import TauCeti.AlgebraicGeometry.Stack.Representable.Cancel
 
 /-!
 # The diagonal of a Deligne-Mumford stack is unramified
@@ -54,12 +53,9 @@ variable {X : StackInGroupoids.{u}}
 @[stacks 06N3 "a Deligne-Mumford stack has an unramified diagonal"]
 theorem unramifiedSpace_diagonal (hX : IsDeligneMumford X) :
     RepresentableProperty Spaces.UnramifiedSpace (StackInGroupoids.diagonal X) := by
-  obtain ⟨U, a, ha⟩ := hX.atlas
-  -- `U ×_X U ⟶ U × U ⟶ U` is étale, so its first factor is unramified.
-  have h := (StackInGroupoids.representableProperty_fst_prodMap_comp_fst_iff a a).2
-    ((ha.etale.baseChange a).of_le fun _ _ _ ↦ Spaces.UnramifiedSpace.of_etale)
-  exact (ha.smoothAtlas.representableProperty_diagonal_iff hX.diagonal).2
-    (.of_postcomp (.ofSheafMap (.yoneda_obj _) (.yoneda_obj _) _) h)
+  obtain ⟨_, _, ha⟩ := hX.atlas
+  exact ha.smoothAtlas.representableProperty_diagonal hX.diagonal
+    (ha.etale.of_le fun _ _ _ ↦ Spaces.UnramifiedSpace.of_etale)
 
 /-- **Automorphism group spaces are unramified.** For an object `x` over a scheme `T` of a
 Deligne-Mumford stack, the automorphism group space `G_x ⟶ T` is unramified. -/
