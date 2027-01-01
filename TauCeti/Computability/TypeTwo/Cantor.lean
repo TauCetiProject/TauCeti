@@ -94,7 +94,7 @@ theorem cantorComputableIn_iff {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ →
 
 /-- The answers of the joined oracle below `m`, for the advice values `P` and the word `w`. -/
 private def answers (P : List ℕ) (w : List Bool) (m : ℕ) : List ℕ :=
-  (List.range m).map fun z => if z % 2 = 0 then P.getD (z / 2) 0 else (w.getD (z / 2) false).toNat
+  P.interleaveGetD (w.map Bool.toNat) m 0
 
 /-- The test at length `m`: on every binary word of length `m` (`List.allBoolLists m`), the run at
 fuel `m` succeeds. -/
@@ -112,11 +112,11 @@ private theorem answers_getElem? {p : ℕ → ℕ} {w : List Bool} {x : ℕ → 
     (hz : z < m) (hx : ∀ i < m, w.getD i false = x i) :
     (answers ((List.range m).map p) w m)[z]? = some (join p (toBaire x) z) := by
   have hzm : z / 2 < m := by omega
-  simp only [answers, List.getElem?_map, List.getElem?_range hz, Option.map_some, Option.some_inj,
-    join_apply]
+  rw [answers, List.getElem?_interleaveGetD, ite_eq_left hz, Option.some_inj, join_apply]
   split_ifs
   · simp [List.getD_eq_getElem?_getD, hzm]
-  · rw [hx _ hzm, toBaire_apply]
+  · rw [← Bool.toNat_false, List.getD_map (l := w) (n := z / 2) (d := false) (f := Bool.toNat),
+      hx _ hzm, toBaire_apply]
 
 /-- **Soundness of the test.** If the test at length `m` passes, the `n`-th output is determined
 by the input below `m`. -/
@@ -197,14 +197,11 @@ private theorem exists_test {p : ℕ → ℕ} {F : (ℕ → Bool) → ℕ → Bo
 
 private theorem primrec_answers :
     Primrec fun q : List ℕ × List Bool × ℕ => answers q.1 q.2.1 q.2.2 :=
-  Primrec.list_map (Primrec.list_range.comp (Primrec.snd.comp Primrec.snd))
-    (Primrec.ite (Primrec.eq.comp (Primrec.nat_mod.comp Primrec.snd (Primrec.const 2))
-        (Primrec.const 0))
-      ((Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst)
-        (Primrec.nat_div.comp Primrec.snd (Primrec.const 2)))
-      (Primrec.bool_toNat.comp ((Primrec.list_getD false).comp
-        (Primrec.fst.comp (Primrec.snd.comp Primrec.fst))
-        (Primrec.nat_div.comp Primrec.snd (Primrec.const 2))))).to₂
+  Primrec.list_interleaveGetD.comp
+    (Primrec.pair Primrec.fst
+      (Primrec.pair
+        (Primrec.list_map (Primrec.fst.comp Primrec.snd) (Primrec.bool_toNat.comp Primrec.snd).to₂)
+        (Primrec.pair (Primrec.snd.comp Primrec.snd) (Primrec.const 0))))
 
 private theorem primrec_test (e : Code) :
     Primrec fun q : ℕ × ℕ × List ℕ => test e q.1 q.2.1 q.2.2 :=
@@ -233,7 +230,7 @@ theorem CantorComputableIn.exists_modulus {p : ℕ → ℕ} {F : (ℕ → Bool) 
   have hex := exists_test he
   refine ⟨fun n => Nat.find (hex n), ?_, fun x y n hxy => eq_of_test he (Nat.find_spec (hex n)) hxy⟩
   -- the search for the first passing length is one program relative to `p`
-  obtain ⟨c, hc⟩ := Code.exists_code_rfindOpt_answers (primrec_searchStage e)
+  obtain ⟨c, hc⟩ := Code.exists_code_rfindOpt_answers (primrec_searchStage e).to_comp
   have hμ : Code.eval (p : ℕ →. ℕ) c = ((fun n => Nat.find (hex n) : ℕ → ℕ) : ℕ →. ℕ) := by
     funext n
     rw [hc, PFun.coe_val, Part.eq_some_iff, Nat.rfindOpt]

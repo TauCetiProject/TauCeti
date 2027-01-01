@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Alcove
-public import TauCeti.Combinatorics.Young.ColumnDiagram
+public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.Combinatorics.Young.Rect.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -58,10 +58,10 @@ theorem wenzlDimension_eq_of_rowLen_eq_add {d : ℕ}
 /-- Passing to the reduced label (discarding columns of height `k` in a diagram
 with at most `k` rows) preserves Wenzl's dimension. -/
 @[simp]
-theorem wenzlDimension_columnDiagram_columnMultiplicity (μ : YoungDiagram) (k l : ℕ) :
-    (columnDiagram k μ.columnMultiplicity).wenzlDimension k l = μ.wenzlDimension k l :=
+theorem wenzlDimension_ofColCounts_columnMultiplicity (μ : YoungDiagram) (k l : ℕ) :
+    (ofColCounts k μ.columnMultiplicity).wenzlDimension k l = μ.wenzlDimension k l :=
   (wenzlDimension_eq_of_rowLen_eq_add (d := μ.rowLen (k - 1))
-    (fun _ hi ↦ μ.rowLen_eq_rowLen_columnDiagram_add hi) l).symm
+    (fun _ hi ↦ μ.rowLen_eq_rowLen_ofColCounts_add hi) l).symm
 
 private theorem denominator_pos {i j : ℕ} (hij : i < j) (hjl : j < l) :
     0 < sin (((j - i : ℕ) : ℝ) * π / l) :=

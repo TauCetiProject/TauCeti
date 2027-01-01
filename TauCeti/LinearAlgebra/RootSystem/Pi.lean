@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 import TauCeti.LinearAlgebra.Pi.SigmaSingle
+import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 
 /-!
 # Orthogonal sums of root pairings
@@ -26,6 +27,9 @@ factor is.
 ## Main declarations
 
 * `RootPairing.pi`: the orthogonal sum of a finite family of root pairings.
+* `RootPairing.Equiv.weightEquiv_single_root` and
+  `RootPairing.Equiv.coweightEquiv_symm_single_coroot`: the roots and coroots of a root pairing
+  isomorphic to the orthogonal sum, in terms of those of the factors.
 * `RootPairing.flip_pi`: the dual of an orthogonal sum is the orthogonal sum of the duals.
 * `RootPairing.pairing_pi_mk_mk` and `RootPairing.pairing_pi_of_ne`: a pairing of two roots of
   one factor is their pairing there, and roots of different factors are orthogonal.
@@ -110,6 +114,34 @@ theorem coe_root_pi : ⇑(pi P).root = fun i ↦ Pi.single i.1 ((P i.1).root i.2
 theorem coe_coroot_pi : ⇑(pi P).coroot = fun i ↦ Pi.single i.1 ((P i.1).coroot i.2) :=
   funext (coroot_pi P)
 
+section Hom
+
+variable {P} {ι' M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+  {Q : RootPairing ι' R M' N'}
+
+/-- A homomorphism `f` from the orthogonal sum to a root pairing `Q` takes a root of one factor,
+extended by zero, to the root of `Q` with the corresponding index. -/
+@[simp]
+theorem Hom.weightMap_single_root (f : (pi P).Hom Q) (k : κ) (i : ι k) :
+    f.weightMap (Pi.single k ((P k).root i)) = Q.root (f.indexEquiv ⟨k, i⟩) := by
+  rw [← root_pi P ⟨k, i⟩, Hom.root_weightMap_apply]
+
+/-- An isomorphism `e` from the orthogonal sum to a root pairing `Q` takes a root of one factor,
+extended by zero, to the root of `Q` with the corresponding index. -/
+@[simp↓]
+theorem Equiv.weightEquiv_single_root (e : (pi P).Equiv Q) (k : κ) (i : ι k) :
+    e.weightEquiv (Pi.single k ((P k).root i)) = Q.root (e.indexEquiv ⟨k, i⟩) := by
+  rw [Equiv.weightEquiv_apply, Hom.weightMap_single_root]
+
+/-- An isomorphism `e` from the orthogonal sum to a root pairing `Q` identifies a coroot of one
+factor, extended by zero, with the coroot of `Q` with the corresponding index. -/
+@[simp]
+theorem Equiv.coweightEquiv_symm_single_coroot (e : (pi P).Equiv Q) (k : κ) (i : ι k) :
+    e.coweightEquiv.symm (Pi.single k ((P k).coroot i)) = Q.coroot (e.indexEquiv ⟨k, i⟩) := by
+  rw [← coroot_pi P ⟨k, i⟩, Equiv.coweightEquiv_symm_coroot]
+
+end Hom
+
 /-- A weight in one factor pairs with a coweight through the pairing of that factor. -/
 @[simp high]
 theorem toLinearMap_pi_single_left (k : κ) (x : M k) (y : ∀ k, N k) :
@@ -183,14 +215,22 @@ theorem coreflection_pi_apply (i : Σ k, ι k) (y : ∀ k, N k) :
   · simp [coreflection_apply]
   · simp [Pi.single_eq_of_ne hl, update_of_ne hl]
 
+/-- If the roots of every factor span its weights, then the roots of the orthogonal sum span the
+weights. -/
+theorem rootSpan_pi_eq_top (h : ∀ k, (P k).rootSpan R = ⊤) : (pi P).rootSpan R = ⊤ := by
+  rw [rootSpan, coe_root_pi]
+  exact span_range_sigma_single_eq_top h
+
+/-- If the coroots of every factor span its coweights, then the coroots of the orthogonal sum span
+the coweights. -/
+theorem corootSpan_pi_eq_top (h : ∀ k, (P k).corootSpan R = ⊤) : (pi P).corootSpan R = ⊤ := by
+  rw [corootSpan, coe_coroot_pi]
+  exact span_range_sigma_single_eq_top h
+
 /-- The orthogonal sum of root systems is a root system. -/
 instance [∀ k, (P k).IsRootSystem] : (pi P).IsRootSystem where
-  span_root_eq_top := by
-    rw [coe_root_pi]
-    exact span_range_sigma_single_eq_top fun _ ↦ IsRootSystem.span_root_eq_top
-  span_coroot_eq_top := by
-    rw [coe_coroot_pi]
-    exact span_range_sigma_single_eq_top fun _ ↦ IsRootSystem.span_coroot_eq_top
+  span_root_eq_top := rootSpan_pi_eq_top P fun _ ↦ IsRootSystem.span_root_eq_top
+  span_coroot_eq_top := corootSpan_pi_eq_top P fun _ ↦ IsRootSystem.span_coroot_eq_top
 
 section IsValuedIn
 

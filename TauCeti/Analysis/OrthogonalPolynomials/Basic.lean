@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Lagrange
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Function.L2Space.Integral
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Support.Stieltjes
@@ -112,9 +113,59 @@ variable {μ : Measure ℝ} {p q : ℝ[X]}
 theorem pairing_def (μ : Measure ℝ) (p q : ℝ[X]) :
     pairing μ p q = ∫ x, p.eval x * q.eval x ∂μ := (rfl)
 
+/-- The pairing of `μ + ν` is the sum of the pairings of `μ` and of `ν`, at two polynomials whose
+product is integrable for both measures. -/
+theorem pairing_add_measure {ν : Measure ℝ}
+    (hμ : Integrable (fun x ↦ p.eval x * q.eval x) μ)
+    (hν : Integrable (fun x ↦ p.eval x * q.eval x) ν) :
+    pairing (μ + ν) p q = pairing μ p q + pairing ν p q := by
+  simp only [pairing_def, integral_add_measure hμ hν]
+
+open scoped ENNReal in
+/-- The pairing of the weighted point mass `c δ_a` is `c p(a) q(a)`; for `c = ∞` it is the junk
+value `0`. -/
+@[simp]
+theorem pairing_smul_dirac (c : ℝ≥0∞) (a : ℝ) (p q : ℝ[X]) :
+    pairing (c • Measure.dirac a) p q = c.toReal * (p.eval a * q.eval a) := by
+  rw [pairing_def, integral_smul_measure, integral_dirac, smul_eq_mul]
+
+/-- The sum of an orthogonality measure and a measure with finite moments is an orthogonality
+measure. -/
+theorem IsOrthogonalityMeasure.add {ν : Measure ℝ}
+    (hμ : IsOrthogonalityMeasure μ)
+    (hν : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) ν) : IsOrthogonalityMeasure (μ + ν) where
+  integrable_pow k := (hμ.integrable_pow k).add_measure (hν k)
+  support_infinite := by
+    rw [Measure.support_add]
+    exact hμ.support_infinite.mono Set.subset_union_left
+
 /-! ## The pairing -/
 
 section Pairing
+
+/-- The inner product of the classes of two real polynomials is their pairing. -/
+theorem inner_eq_pairing {𝕜 : Type*} [RCLike 𝕜] {q r : ℝ[X]} {u v : Lp 𝕜 2 μ}
+    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x))
+    (hv : v =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (r.eval x)) :
+    inner 𝕜 u v = (pairing μ q r : 𝕜) := by
+  rw [L2.inner_eq_integral_algebraMap_mul hu, pairing_def, ← integral_ofReal]
+  refine integral_congr_ae ?_
+  filter_upwards [hv] with x hx
+  simp [hx]
+
+/-- When every monomial lies in `L²(μ)`, the `L²` inner product of the classes of two polynomials
+is their pairing. -/
+@[simp] theorem inner_polynomialEvalLp (hmom : ∀ k : ℕ, MemLp (fun x : ℝ => x ^ k) 2 μ)
+    (𝕜 : Type*) [RCLike 𝕜] (p q : ℝ[X]) :
+    inner 𝕜 (polynomialEvalLp 𝕜 hmom p) (polynomialEvalLp 𝕜 hmom q) = (pairing μ p q : 𝕜) :=
+  inner_eq_pairing (coeFn_polynomialEvalLp 𝕜 hmom p) (coeFn_polynomialEvalLp 𝕜 hmom q)
+
+/-- The squared norm of the class of a real polynomial is its pairing with itself. -/
+theorem norm_sq_eq_pairing {𝕜 : Type*} [RCLike 𝕜] {q : ℝ[X]} {u : Lp 𝕜 2 μ}
+    (hu : u =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 (q.eval x)) : ‖u‖ ^ 2 = pairing μ q q := by
+  have h := inner_eq_pairing hu hu
+  rw [inner_self_eq_norm_sq_to_K] at h
+  exact_mod_cast h
 
 theorem pairing_comm (μ : Measure ℝ) (p q : ℝ[X]) : pairing μ p q = pairing μ q p := by
   simp only [pairing_def, mul_comm]
@@ -176,6 +227,15 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
     Integrable (fun x => p.eval x * q.eval x) μ := by
   simpa only [eval_mul, id] using
     TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
+
+open scoped ENNReal NNReal in
+/-- With finite moments, the pairing of `μ + M δ_a` is `⟨p, q⟩ + M p(a) q(a)`. -/
+theorem pairing_add_smul_dirac (a : ℝ) (M : ℝ≥0) (p q : ℝ[X]) :
+    pairing (μ + (M : ℝ≥0∞) • Measure.dirac a) p q =
+      pairing μ p q + M * (p.eval a * q.eval a) := by
+  rw [pairing_add_measure (integrable_eval_mul_eval hint p q)
+    (integrable_eval_mul_eval (integrable_pow_smul_dirac M a) p q), pairing_smul_dirac,
+    ENNReal.coe_toReal]
 
 /-- With finite moments, every polynomial lies in `Lᵖ(μ)` for every finite exponent `p`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=

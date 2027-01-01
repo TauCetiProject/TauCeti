@@ -48,6 +48,8 @@ description determines a well-defined homomorphism on idele classes.
 * `TauCeti.GlobalNumberFields.rayClassQuotient_surjective`: the map is surjective.
 * `TauCeti.GlobalNumberFields.ker_rayClassQuotient`: its kernel is `raySubgroup 𝔪`.
 * `TauCeti.GlobalNumberFields.finiteIndex_raySubgroup`: hence the ray subgroup has finite index.
+* `TauCeti.GlobalNumberFields.IdeleClassGroup.finiteIndex_of_isOpen`: every open subgroup of the
+  idele class group has finite index.
 * `TauCeti.GlobalNumberFields.classMap_comp_rayClassQuotient`: the maps are compatible with the
   transition maps between ray class groups.
 * `TauCeti.GlobalNumberFields.raySubgroup_le_raySubgroup_iff`: for `𝔪 ∣ 𝔫`, the ray subgroup of
@@ -344,6 +346,13 @@ onto the finite ray class group. -/
 instance finiteIndex_raySubgroup (𝔪 : Modulus K) : (raySubgroup 𝔪).FiniteIndex := by
   rw [← ker_rayClassQuotient]
   infer_instance
+
+/-- Every open subgroup of the idele class group has finite index, because it contains a ray
+subgroup. -/
+theorem IdeleClassGroup.finiteIndex_of_isOpen {U : Subgroup (IdeleClassGroup (𝓞 K) K)}
+    (hU : IsOpen (U : Set (IdeleClassGroup (𝓞 K) K))) : U.FiniteIndex :=
+  have ⟨_, h⟩ := exists_raySubgroup_le_of_isOpen U hU
+  Subgroup.finiteIndex_of_le h
 
 /-- **The ray class maps are compatible with the transition maps**: for `𝔪 ∣ 𝔫`, the ray class of
 an idele class modulo `𝔫`, carried to the ray class group of `𝔪`, is its ray class modulo `𝔪`. -/

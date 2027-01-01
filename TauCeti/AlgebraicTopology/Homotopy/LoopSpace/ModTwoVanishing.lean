@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ReducedHomology
 public import TauCeti.AlgebraicTopology.Homotopy.ModTwoVanishing
 public import TauCeti.AlgebraicTopology.Singular.ModuleChains.Contractible
 
+import TauCeti.Algebra.Module.ZMod.TensorProduct
+
 /-!
 # Mod-two vanishing for the contractible loops of a space
 
@@ -64,6 +66,8 @@ mod-two kernel of `i_{Q*}` is
 * `TauCeti.exists_nontrivial_reducedSingularHomology_doubleLoopSpace`,
   `TauCeti.exists_nontrivial_reducedSingularHomology_doubleMooreLoopSpace`: if `π₂(X, x) ≠ 0` or
   some `πₙ₊₃(X, x) ⊗ ℤ/2 ≠ 0`, the double loop space has nonzero reduced mod-two homology.
+* `TauCeti.exists_nontrivial_reducedSingularHomology_zmod_two_doubleLoopSpace`: the same if
+  squaring is not onto some `πₙ₊₃(X, x)`.
 
 ## References
 
@@ -155,6 +159,20 @@ theorem exists_nontrivial_reducedSingularHomology_doubleLoopSpace
   exact not_nontrivial_iff_subsingleton.2
     (isUniquelyTwoDivisible_homotopyGroup_of_subsingleton_singularHomology_doubleLoopSpace x hX'
       n).subsingleton_tensorProduct_zmod_two hn
+
+/-- **The mod-two reduced homology of the double loop space is nonzero** in some degree, if
+`π₂(X, x)` is nontrivial or squaring is not surjective on some `π_{ℓ+3}(X, x)`. -/
+theorem exists_nontrivial_reducedSingularHomology_zmod_two_doubleLoopSpace
+    (h : Nontrivial (π_ 2 X x) ∨
+      ∃ ℓ : ℕ, ¬ Function.Surjective fun a : π_ (ℓ + 3) X x ↦ a ^ 2) :
+    ∃ i, Nontrivial ((reducedSingularHomologyFunctor (ModuleCat.of (ZMod 2) (ZMod 2)) i).obj
+      (TopCat.of (Ω (Ω X x) (Path.refl x)))) :=
+  -- Squaring not onto `π_{ℓ+3}` says that `π_{ℓ+3} ⊗ ℤ/2` is nonzero.
+  exists_nontrivial_reducedSingularHomology_doubleLoopSpace x <|
+    h.imp_right fun ⟨ℓ, hℓ⟩ ↦ ⟨ℓ, not_subsingleton_iff_nontrivial.1 fun hs ↦ hℓ fun a ↦ by
+      obtain ⟨b, hb⟩ := (subsingleton_tensorProduct_zmod_iff 2).1 hs (Additive.ofMul a)
+      beta_reduce at hb ⊢
+      exact ⟨b.toMul, by rw [← zpow_natCast, ← toMul_zsmul, hb, toMul_ofMul]⟩⟩
 
 /-- **Mod-two vanishing for the double Moore loop space.** If `π₂(X, x)` is trivial and the
 double Moore loop space has no mod-two homology in positive degrees, then every homotopy group

@@ -28,7 +28,8 @@ Examples 6.13 and 6.14, transposed to Lie algebras.
 * `TauCeti.LieFiltration.prod` and `TauCeti.LieFiltration.pi`: the layerwise product
   filtrations on `L × L'` and on `∀ k, L k`.
 * `TauCeti.LieFiltration.baseChange`: the layerwise base change `A ⊗[R] F_i` to an
-  `R`-algebra `A`, a filtration of the Lie algebra `A ⊗[R] L` over `A`.
+  `R`-algebra `A`, a filtration of the Lie algebra `A ⊗[R] L` over `A`. For elements this is
+  `TauCeti.LieFiltration.lie_mem_baseChange_layer`.
 * `TauCeti.LieFiltration.rescale`: for a natural-number filtration and `m : ℕ`, the
   filtration `i ↦ F_{⌈i / m⌉}`; for `m ≥ 1` it keeps a full degree-one layer and takes
   degree at most `s` to degree at most `m * s`.
@@ -205,6 +206,13 @@ def baseChange (F : LieFiltration I R L) : LieFiltration I A (A ⊗[R] L) where
 /-- The layers of a base-changed filtration are base changes of layers. -/
 @[simp] theorem baseChange_layer (F : LieFiltration I R L) (i : I) :
     (F.baseChange A).layer i = (F.layer i).baseChange A := (rfl)
+
+/-- The bracket of elements of the base changes of layers `i` and `j` lies in the base change of
+every layer `k ≤ i + j`. -/
+theorem lie_mem_baseChange_layer {A : Type*} [CommRing A] [Algebra R A] (F : LieFiltration I R L)
+    {i j k : I} (hk : k ≤ i + j) {x y : A ⊗[R] L} (hx : x ∈ (F.layer i).baseChange A)
+    (hy : y ∈ (F.layer j).baseChange A) : ⁅x, y⁆ ∈ (F.layer k).baseChange A :=
+  (F.baseChange A).antitone hk ((F.baseChange A).lie_mem hx hy)
 
 /-- Base change keeps a vanishing layer zero. -/
 theorem baseChange_layer_eq_bot (F : LieFiltration I R L) {i : I} (hi : F.layer i = ⊥) :

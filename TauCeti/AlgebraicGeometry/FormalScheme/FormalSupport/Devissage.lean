@@ -66,7 +66,7 @@ ideal sheaf `ker i` of `Y`. For `𝒥 = ker i` the hypothesis is `rfl`, and for 
 
 public section
 
-universe w w' w'' u
+universe w w' w'' w''' u
 
 open CategoryTheory Limits AlgebraicGeometry
 open TauCeti.ExactStructure
@@ -119,7 +119,7 @@ variable [X.sheaf.IsCoherentRing] [Y.IsLocallyNoetherian] [CompactSpace Y]
   [Y'.IsLocallyNoetherian] [CompactSpace Y'] [EssentiallySmall.{w} Y.Coh]
   [EssentiallySmall.{w''} Y'.Coh] {𝒥 𝒥' : X.IdealSheafData}
   [EssentiallySmall.{w'} 𝒥.cohSupported.FullSubcategory]
-  [EssentiallySmall.{w'} 𝒥'.cohSupported.FullSubcategory]
+  [EssentiallySmall.{w'''} 𝒥'.cohSupported.FullSubcategory]
 
 section
 
@@ -138,7 +138,7 @@ noncomputable def cohK0EquivCohSupported :
   AbelianK0.devissageEquivFullSubcategory (Coh.ι Y ⋙ Modules.pushforward i) 𝒥.cohSupported
     (fun G ↦ cohSupported_pushforward i h.le G.obj) fun F hF ↦ by
       obtain ⟨hF, hs⟩ := IdealSheafData.cohSupported_iff.mp hF
-      have hi := IsClosedImmersion.isClosedEmbedding i
+      have hi := LocallyRingedSpace.IsClosedImmersion.isClosedEmbedding i.hom
       -- the underlying space of `Y` is by definition that of its presheafed space
       have : CompactSpace Y.toPresheafedSpace := ‹CompactSpace Y›
       rw [← h, IdealSheafData.formallySupported_iff_exists_pow_le_annihilator_of_isCompact
@@ -254,7 +254,8 @@ theorem cohK0Pushforward_bijective_of_formallySupported_eq (j : Y ⟶ Y') (i : Y
     Function.Bijective (cohK0Pushforward j : CohK0 Y →+ CohK0 Y') :=
   -- the underlying space of `Y'` is by definition that of its presheafed space
   have : CompactSpace Y'.toPresheafedSpace := ‹CompactSpace Y'›
-  have : CompactSpace Y := (IsClosedImmersion.isClosedEmbedding j).compactSpace
+  have : CompactSpace Y :=
+    (LocallyRingedSpace.IsClosedImmersion.isClosedEmbedding j.hom).compactSpace
   funext (cohK0EquivOfFormallySupportedEq_comp_eq_cohK0Pushforward j i h) ▸
     (cohK0EquivOfFormallySupportedEq (j ≫ i) i h).bijective
 

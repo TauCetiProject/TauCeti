@@ -39,6 +39,8 @@ Pullback along a surjective ring homomorphism commutes with colon of ideals.
   `(N : x)` of `S`.
 * `Ideal.comap_colon_of_surjective`: pullback along a surjective ring homomorphism commutes with
   colon of ideals.
+* `Ideal.annihilator_map_of_surjective`: along a surjective ring homomorphism `f`, the annihilator
+  of the image of `I` is the image of `(ker f : I)`.
 * `Ideal.inf_span_singleton_eq_span_singleton_mul_colon`: `I ∩ (f) = f · (I : f)`.
 * `Ideal.colon_singleton_eq_of_inf_span_singleton_eq`: for regular `f`, if `I ∩ (f) = f · J`
   then `(I : f) = J`.
@@ -137,6 +139,18 @@ theorem comap_colon_of_surjective {R S F : Type*} [Semiring R] [Semiring S]
   · simpa only [map_mul] using h (f y) hy
   · obtain ⟨z, rfl⟩ := hf y
     simpa only [map_mul] using h z hy
+
+/-- Along a surjective ring homomorphism `f`, the annihilator of the image of an ideal `I` is the
+image of the colon ideal `(ker f : I)`. For the quotient map by an ideal `J`, the annihilator of the
+image of `I` in `R ⧸ J` is the image of `(J : I)`. -/
+theorem annihilator_map_of_surjective {R S : Type*} [Semiring R] [Semiring S]
+    {f : R →+* S} (hf : Function.Surjective f) (I : Ideal R) :
+    (I.map f).annihilator = ((RingHom.ker f).colon (I : Set R)).map f := by
+  rw [← map_comap_of_surjective f hf (I.map f).annihilator]
+  congr 1
+  ext r
+  simp [Submodule.mem_annihilator, Submodule.mem_colon, mem_map_iff_of_surjective f hf,
+    RingHom.mem_ker]
 
 variable {R : Type*} [CommSemiring R] {I J : Ideal R} {f : R}
 

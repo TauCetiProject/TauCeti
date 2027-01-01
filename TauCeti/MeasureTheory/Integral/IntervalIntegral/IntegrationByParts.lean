@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
 import Mathlib.MeasureTheory.Integral.Prod
@@ -20,6 +22,12 @@ On an interval of nonnegative reals the map `x ↦ x²` is monotone with derivat
 Mathlib's change of variables `intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg` applies
 to any integrand `g` with values in a real normed space, with no continuity or integrability
 hypothesis on `g`: `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u`.
+
+For a positive real `p`, the substitution `u = t^p` works between any nonnegative endpoints.
+With the inverse power weight and `R ≥ 0`, it gives
+`∫ u in 0..R^p, u^(1/p - 1) • g u = p • ∫ t in 0..R, g (t^p)`.
+If the weighted integral tends to `L` as its upper endpoint tends to infinity, then
+`∫ t in 0..R, g (t^p)` tends to `p⁻¹ • L` as `R → ∞`.
 
 In an iterated interval integral whose outer variable `s` enters the integrand only through a
 monotone `C¹` change of variables `β s` and its derivative, exchanging the two integrals (Fubini)
@@ -40,8 +48,14 @@ Integrating by parts against a nondecreasing weight `W`, which need not be diffe
 Stieltjes form the omitted term `-∫ F dW` is nonpositive. The proof uses Mathlib's second mean
 value theorem in place of the Stieltjes integral.
 
+The substitution for arbitrary positive real powers adapts B. Braams's `integral_comp_pow`
+from `lean-DLMF`, `DLMF/Gamma/IntegralRepresentations/PrymAndOscillatory.lean`.
+
 ## Main declarations
 
+* `TauCeti.intervalIntegral.integral_mul_rpow_smul_comp_rpow`
+* `TauCeti.intervalIntegral.integral_rpow_smul_eq_integral_comp_rpow`
+* `TauCeti.intervalIntegral.tendsto_integral_comp_rpow`
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
 * `TauCeti.intervalIntegral.integral_mul_deriv_le_integral_of_le_comp`
@@ -58,15 +72,25 @@ namespace TauCeti
 
 namespace intervalIntegral
 
+/-- Substitute `u = t^p` between nonnegative endpoints for any positive real exponent.
+No integrability assumption on `g` is needed. -/
+theorem integral_mul_rpow_smul_comp_rpow {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {p a b : ℝ} (hp : 0 < p) (ha : 0 ≤ a) (hb : 0 ≤ b) (g : ℝ → E) :
+    ∫ t in a..b, (p * t ^ (p - 1)) • g (t ^ p) = ∫ u in a ^ p..b ^ p, g u :=
+  _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg
+    (f := fun t ↦ t ^ p) (f' := fun t ↦ p * t ^ (p - 1))
+    (Real.continuous_rpow_const hp.le).continuousOn
+    (fun _ ht ↦ Real.hasDerivAt_rpow_const (.inl ((le_min ha hb).trans_lt ht.1).ne'))
+    fun _ ht ↦ mul_nonneg hp.le (Real.rpow_nonneg ((le_min ha hb).trans ht.1.le) _)
+
 /-- **Substituting `u = x²`.** For `0 ≤ a` and `0 ≤ b`,
 `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u` for every `g` with values in a real normed
 space. -/
 theorem integral_two_mul_smul_comp_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (g : ℝ → E) :
     ∫ x in a..b, (2 * x) • g (x ^ 2) = ∫ u in a ^ 2..b ^ 2, g u :=
-  _root_.intervalIntegral.integral_deriv_smul_comp_of_deriv_nonneg (f := fun x => x ^ 2)
-    (f' := fun x => 2 * x) (by fun_prop) (fun x _ => by simpa using hasDerivAt_pow 2 x)
-    fun x hx => by linarith [(le_min ha hb).trans_lt hx.1]
+  by simpa [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num] using
+    integral_mul_rpow_smul_comp_rpow zero_lt_two ha hb g
 
 /-- **Substituting in an iterated interval integral.** If `β` has a derivative `β'` at every point
 of `[a, b]`, with `β'` continuous on `[a, b]` and nonnegative on `(a, b)`, then for every `K`
@@ -198,6 +222,36 @@ theorem integral_mul_deriv_le_of_monotoneOn {W F F' : ℝ → ℝ} {a b : ℝ} (
     exact _root_.intervalIntegral.integral_congr fun x _ => by ring
   rw [hsplit, hξeq, hFTC hξ, hFTC ha]
   nlinarith [hF0 ξ hξ, sub_nonneg.2 (hW ha hb hab)]
+
+open Filter
+open scoped Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The substitution `u = t^p` between nonnegative endpoints, with the weight
+`u^(1/p - 1)` cancelling the power in the derivative. -/
+theorem integral_rpow_smul_eq_integral_comp_rpow {p a b : ℝ} (hp : 0 < p) (ha : 0 ≤ a)
+    (hb : 0 ≤ b) (g : ℝ → E) :
+    ∫ u in a ^ p..b ^ p, u ^ (1 / p - 1) • g u =
+      p • ∫ t in a..b, g (t ^ p) := by
+  rw [← integral_mul_rpow_smul_comp_rpow hp ha hb, ← intervalIntegral.integral_smul]
+  refine intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ ?_)
+  have ht0 : 0 < t := (le_min ha hb).trans_lt ht.1
+  have h1 : (t ^ p) ^ (1 / p - 1) * t ^ (p - 1) = 1 := by
+    rw [← Real.rpow_mul ht0.le, ← Real.rpow_add ht0,
+      show p * (1 / p - 1) + (p - 1) = 0 by field_simp; ring, Real.rpow_zero]
+  rw [smul_smul, mul_assoc, mul_comm _ ((t ^ p) ^ _), h1, mul_one]
+
+/-- For `p > 0`, if `∫₀^R t^(1/p - 1) • g t dt → L`, then `∫₀^R g(t^p) dt → (1/p) • L`. -/
+theorem tendsto_integral_comp_rpow {p : ℝ} (hp : 0 < p) {g : ℝ → E} {L : E}
+    (hg : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, t ^ (1 / p - 1) • g t) atTop (𝓝 L)) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, g (t ^ p)) atTop (𝓝 (p⁻¹ • L)) := by
+  refine ((hg.comp (tendsto_rpow_atTop hp)).const_smul p⁻¹).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with R hR
+  have h := integral_rpow_smul_eq_integral_comp_rpow hp le_rfl hR g
+  rw [Real.zero_rpow hp.ne'] at h
+  rw [Function.comp_apply, h,
+    inv_smul_smul₀ (by positivity)]
 
 end intervalIntegral
 

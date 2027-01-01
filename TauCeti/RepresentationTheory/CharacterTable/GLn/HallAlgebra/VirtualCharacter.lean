@@ -101,8 +101,9 @@ theorem toClassFunction_rankPart_mul_rankPart_mem_virtualCharacters {F H : HallA
   by_cases hrm : r ≤ m
   · classical
     let _ := Fintype.ofFinite k
-    have hcard0 := card_twoBlockPartition_zero hrm
-    have hcard1 := card_twoBlockPartition_one hrm
+    have hcard0 : Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r :=
+      (card_twoBlockPartition_zero m r).trans (min_eq_right hrm)
+    have hcard1 := card_twoBlockPartition_one m r
     have hind := toClassFunction_prod_rankPart_eq_indClassFun (twoBlockPartition m r) ![F, H]
       (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
     simp only [Fin.prod_univ_two, hcard0, hcard1, Matrix.cons_val_zero, Matrix.cons_val_one] at hind

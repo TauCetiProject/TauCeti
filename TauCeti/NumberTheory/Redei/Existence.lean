@@ -170,9 +170,8 @@ theorem _root_.Squarefree.exists_isMinRamifiedOf (ha : Squarefree a) (hb : Squar
     (y := t * Y) (z := t * Z) (by simpa [ht0, hq] using hne)
     (by linear_combination (t : ℚ) ^ 2 * (by exact_mod_cast hpt' :
       (X : ℚ) ^ 2 - a * (Y : ℚ) ^ 2 - b * (Z : ℚ) ^ 2 = 0))
-  have : CharZero F := algebraRat.charZero F
+  have := hF.numberField
   obtain rfl : ‹Algebra ℚ F› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
-  have : NumberField F := { to_finiteDimensional := hF.finiteDimensional }
   exact ⟨F, _, this, h F hF⟩
 
 /-- **Existence of minimally ramified fields.** For squarefree integers `a, b ≠ 1`, some number

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Analysis.Normed.Affine.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.Sphere.Ray
-import TauCeti.Topology.Homeomorph.FixedPoint
+import TauCeti.Topology.Retraction.FixedPoint
 
 /-!
 # The no-retraction theorem and Brouwer's fixed-point theorem
