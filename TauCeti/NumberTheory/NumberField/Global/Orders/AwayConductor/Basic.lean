@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import Mathlib.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.ClassGroup.CoprimeRepresentative
 import TauCeti.RingTheory.FractionalIdeal.Operations
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 
 /-!
