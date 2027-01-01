@@ -349,16 +349,12 @@ theorem mem_coinvariants_iff_forall_mul :
   -- Test against the two canonical points of `H ⊗ (H ⧸ I)`.
   let A : CommAlgCat.{v} R := CommAlgCat.of R (H ⊗[R] (H ⧸ I.toIdeal))
   let n' : H ⧸ I.toIdeal →ₐ[R] A := Algebra.TensorProduct.includeRight
-  have hlift : Algebra.TensorProduct.lift (Algebra.TensorProduct.includeLeft : H →ₐ[R] A) n'
-      (fun _ _ ↦ .all _ _) = AlgHom.id R A :=
-    Algebra.TensorProduct.lift_includeLeft_includeRight
   have key := hmul A (toConv Algebra.TensorProduct.includeLeft)
     (CommHopfAlgCat.quotientPointsHom H I A (toConv n'))
     (CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup H I A _)
-  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv, AlgHom.convMul_toConv_comp_apply,
-    hlift, AlgHom.id_apply] at key
+  rw [CommHopfAlgCat.quotientPointsHom_apply, ofConv_toConv] at key
   rw [coinvariants_eq_rightInvariants]
-  exact AlgHom.mem_rightInvariants.mpr key
+  exact AlgHom.mem_rightInvariants_iff_convMul_includeLeft_includeRight.mpr key
 
 /-- Points agreeing on the coinvariants still agree there after left multiplication by any point:
 the coinvariants form a left coideal, so `(f * g)(h)` only involves the values of `g` on
