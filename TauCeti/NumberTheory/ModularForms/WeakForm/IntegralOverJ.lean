@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import Mathlib.RingTheory.Polynomial.IsIntegral
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 import TauCeti.Analysis.Meromorphic.BivariatePolynomial
 import TauCeti.Analysis.Polynomial.Monic.RootBound
@@ -78,16 +79,6 @@ open scoped Manifold MatrixGroups ModularForm Polynomial.Bivariate
 namespace TauCeti
 
 variable {Γ : Subgroup SL(2, ℤ)} {f g : ℍ → ℂ}
-
-/-- If every root `r i` lies in a subring `W`, so does every coefficient of `∏ (X - C (r i))`. -/
-private theorem coeff_prod_X_sub_C_mem {ι A : Type*} [CommRing A] (W : Subring A) {s : Finset ι}
-    {r : ι → A} (h : ∀ i ∈ s, r i ∈ W) (k : ℕ) : (∏ i ∈ s, (X - C (r i))).coeff k ∈ W := by
-  have hlift : (∏ i ∈ s, (X - C (r i))) ∈ liftsRing W.subtype := prod_mem fun i hi ↦
-    sub_mem ((lifts_iff_liftsRing _ _).mp (X_mem_lifts _))
-      ((lifts_iff_liftsRing _ _).mp (C_mem_lifts W.subtype ⟨_, h i hi⟩))
-  obtain ⟨a, ha⟩ := (lifts_iff_coeff_lifts _).mp ((lifts_iff_liftsRing _ _).mpr hlift) k
-  rw [← ha]
-  exact a.property
 
 /-- **Weight-zero weak forms are integral over `ℂ[j]`.** A weak form `f` of weight `0` on a
 finite-index subgroup `Γ` is a root of a monic polynomial over `ℂ[j]`, the product of `Y - g` over
