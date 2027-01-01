@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Induction.FiniteDimensional.Basic
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 
 /-!
 # Scalar extension of induction
