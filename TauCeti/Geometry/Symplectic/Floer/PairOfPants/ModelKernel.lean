@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Operator
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
-import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.ExpWeighted
-import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Integral
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.SmoothTransitionIntegral
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Quadratic
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
@@ -82,18 +81,6 @@ open Floer ThricePuncturedSphere ThricePuncturedSphere.Puncture
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
 /-! ### The weight conjugating the model operator to the Cauchy–Riemann operator -/
-
-omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The pair-of-pants perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, evaluated on a tangent
-vector `v` of `S`, is `a ‖y‖²` for a scalar `a` depending on the point of `S`. -/
-private theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (w v : ℂ) :
-    (fun y : F ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
-      (∑ q, smoothTransition (q.endSign * (q.endCoord w).re - 1) * (c q / 2) *
-        q.endAngularForm w v) * ‖y‖ ^ 2 := by
-  funext y
-  simp only [pairOfPantsPerturbation_def, FunLike.coe_sum, Finset.sum_apply,
-    FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-  exact Finset.sum_congr rfl fun q _ ↦ by ring
 
 /-- The exponent `g = ∑ q, ±c_q G(±s_q - 1)` of the weight `e^{-g}` that conjugates the model
 operator to the Cauchy–Riemann operator, in the coordinate `w` of `S`, where `s_q` is the
@@ -250,67 +237,6 @@ private theorem floerLinearizationCoeff_eq_modelSlope (c : Puncture → ℝ) (z 
   simp only [mul_one, I_mul_I, map_neg, neg_neg]
   module
 
-omit [FiniteDimensional ℂ F] in
-/-- The perturbation data of the model operator are smooth on `S`, jointly in the point of `S`
-and the target point. -/
-private theorem contDiffAt_uncurry_modelPerturbation (c : Puncture → ℝ) (v : ℂ) {n : ℕ∞}
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) (x : F) :
-    ContDiffAt ℝ n (uncurry (modelPerturbation c v)) (z, x) := by
-  have hP := contDiffAt_pairOfPantsPerturbation_prod (n := n)
-    (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) (fun _ ↦ fun _ ↦ rfl)
-    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ c q) contDiff_const) hz x
-  have hm : ContDiffAt ℝ n (fun p : (ℝ × ℝ) × F ↦ (equivRealProdCLM.symm p.1, p.2)) (z, x) :=
-    ((equivRealProdCLM.symm : ℝ × ℝ →L[ℝ] ℂ).contDiff.comp contDiff_fst).prodMk
-      contDiff_snd |>.contDiffAt
-  have h2 := ContDiffAt.comp (g := fun p : ℂ × F ↦ pairOfPantsPerturbation
-      (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) p.1 p.2) (z, x) hP hm
-  exact (ContinuousLinearMap.apply ℝ ℝ v).contDiff.contDiffAt.comp (z, x) h2
-
-/-- The constant map `0` is a solution for the model data: its perturbed derivative vanishes. -/
-private theorem perturbedFDeriv_model (c : Puncture → ℝ) (z : ℝ × ℝ) :
-    (imInnerSymplecticForm F).perturbedFDeriv (modelPerturbation c 1) (modelPerturbation c I)
-      (fun _ ↦ 0) z = 0 := by
-  have h (v : ℂ) : (imInnerSymplecticForm F).hamiltonianVectorField
-      (fun y ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
-        (equivRealProdCLM.symm z) y v) 0 = 0 := by
-    rw [pairOfPantsPerturbation_div_two_mul_norm_sq,
-      hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-    exact smul_zero _
-  rw [perturbedFDeriv_fun_const, neg_eq_zero]
-  ext <;> simp [hamiltonianOneForm_apply, h]
-
-/-- Along the constant orbit `0`, the slice defect of the end Hamiltonian vanishes. -/
-private theorem sliceDefect_model (c : Puncture → ℝ) (q : Puncture) (ζ : ℝ × ℝ) :
-    sliceDefect (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField
-      (positiveEndHamiltonian (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) q t))
-      ((fun _ ↦ (0 : F)) ∘ positiveEndChart q) ζ = 0 := by
-  have hH : positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q =
-      fun _ y ↦ q.endSign * c q / 2 * ‖y‖ ^ 2 := by
-    funext t y
-    rw [positiveEndHamiltonian_apply]
-    ring
-  rw [sliceDefect_def, hH, hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
-  simp [Function.comp_def]
-
-/-- The coefficient field of the quadratic model operator on conformal jets is essentially
-bounded. -/
-private theorem memLp_floerConformalJetCoeff_model (c : Puncture → ℝ) :
-    MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
-      modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
-      (volume.restrict thricePuncturedSphereReal) :=
-  memLp_floerConformalJetCoeff_pairOfPants (imInnerSymplecticForm F)
-    (H := fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) (fun _ _ ↦ rfl)
-    (fun q ↦ contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ c q) contDiff_const)
-    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ ↦ contDiffAt_const)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c 1 hz 0)
-    (fun _ hz ↦ contDiffAt_uncurry_modelPerturbation c I hz 0) contDiffOn_const
-    (Jq := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const) le_rfl
-    (fun _ _ _ ↦ rfl) (fun _ _ _ ↦ ⟨rfl, rfl⟩)
-    (fun _ ζ _ ↦ by
-      rw [perturbedFDeriv_model, ContinuousLinearMap.toLinearMap_zero]
-      exact isComplexLinearMap_zero _ _) (Cu := 0) (Cδ := 0)
-    (fun _ _ _ _ ↦ by simp) (fun q ζ _ _ ↦ by rw [sliceDefect_model, norm_zero])
-
 /-! ### Kernel elements -/
 
 /-- The zeroth-order part `C` of the model operator is smooth on `S`. -/
@@ -319,8 +245,10 @@ private theorem contDiffOn_floerLinearizationCoeff_model (c : Puncture → ℝ) 
       modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0))
       thricePuncturedSphereReal := fun _ hz ↦
   ((imInnerSymplecticForm F).contDiffAt_floerLinearizationCoeff (n := 1) contDiffAt_const
-    ((contDiffAt_uncurry_modelPerturbation c 1 hz (0 : F) (n := 3)).of_le (by norm_num))
-    ((contDiffAt_uncurry_modelPerturbation c I hz (0 : F) (n := 3)).of_le (by norm_num))
+    ((contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c 1 hz (0 : F)
+      (n := 3)).of_le (by norm_num))
+    ((contDiffAt_uncurry_pairOfPantsPerturbation_div_two_mul_norm_sq c I hz (0 : F)
+      (n := 3)).of_le (by norm_num))
     contDiffAt_const).contDiffWithinAt
 
 omit [FiniteDimensional ℂ F] in
@@ -374,7 +302,7 @@ theorem injective_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq
   -- The statement spells out the private abbreviation `modelOperator F c`.
   change Injective (modelOperator F c)
   refine injective_floerConformalSobolevOperator_of_eqOn_zero isWeight_cylindricalWeight
-    (memLp_floerConformalJetCoeff_model c) contDiffOn_const
+    (memLp_floerConformalJetCoeff_pairOfPants_div_two_mul_norm_sq c) contDiffOn_const
     (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self)
     (contDiffOn_floerLinearizationCoeff_model c)
     fun ξ hξ hD hi ↦ eqOn_zero_of_modelSlope hc₀ hc₁ hc hξ (fun z hz ↦ ?_) hi
