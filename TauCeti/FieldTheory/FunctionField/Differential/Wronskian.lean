@@ -167,7 +167,8 @@ private lemma det_normalized {n : ℕ} {f : Fin n → F} (hf : ∀ j, f j ≠ 0)
     ext i j
     exact (residue_eq_iff_sub_mem_filtration_one P).mpr (by simpa [N'] using hentry i j)
   have hc : ((c.det : ℤ) : k) ≠ 0 := by
-    -- The reduction of `c` is the transpose of a Vandermonde matrix in the orders.
+    -- The reduction of `c` is the matrix of falling factorials of the orders, which has the same
+    -- determinant as the transposed Vandermonde matrix of the orders.
     have h := RingHom.map_det (Int.castRingHom k) c
     rw [eq_intCast] at h
     rw [h]
