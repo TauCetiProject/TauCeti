@@ -16,9 +16,9 @@ For a Galois extension of number fields, the places above one place form an orbi
 If conjugation permutes a finite family of weights with their multiplicities, the sum of
 their values divided by the local degree depends only on the place downstairs.
 For rational global weights one takes the value of each weight at the chosen place.
-For finitely supported coefficients and any section of restriction,
+For finitely supported coefficients and any map of places with finite fibres,
 `hasFiniteSupport_sum_div_localDegree` gives finite support of the local totals.
-Under the same permutation hypothesis, over a division semiring of characteristic zero,
+For a section of restriction, under the same permutation hypothesis and in characteristic zero,
 `finrank_mul_finsum_sum_div_localDegree` identifies the extension degree times their sum
 with the weighted sum of the degrees upstairs. For global weights this gives the product
 formula `finsum_sum_div_localDegree_eq_zero` for every such section.
@@ -55,16 +55,17 @@ theorem sum_div_localDegree_eq_of_under_eq {ι R : Type*} [Fintype ι]
 variable {ι : Type*} [Fintype ι] {w : Place K → Place L}
 
 omit [IsGalois K L] in
-/-- For an injective choice of places, a finite family of finitely supported coefficients
+/-- For a map of places with finite fibres, a finite family of finitely supported coefficients
 has finitely supported local slope totals with arbitrary natural multiplicities. -/
 theorem hasFiniteSupport_sum_div_localDegree {R : Type*} [DivisionSemiring R]
-    (a : ι → Place L →₀ R) (m : ι → ℕ) (hw : Function.Injective w) :
+    (a : ι → Place L →₀ R) (m : ι → ℕ) [Filter.TendstoCofinite w] :
     Function.HasFiniteSupport fun u ↦ ∑ i, m i • (a i (w u) / localDegree K (w u)) := by
   simp only [div_eq_mul_inv, nsmul_eq_mul]
   apply Function.HasFiniteSupport.sum
   intro i
-  exact Function.HasFiniteSupport.mul_right _ <|
-    ((a i).hasFiniteSupport.fun_comp_of_injective hw).mul_left _
+  have h : Function.HasFiniteSupport (fun u ↦ a i (w u)) :=
+    Filter.TendstoCofinite.finite_preimage w (a i).hasFiniteSupport
+  exact Function.HasFiniteSupport.mul_right _ (h.mul_left _)
 
 open Filter.TendstoCofinite in
 /-- For finitely supported coefficients permuted with their multiplicities by conjugation,
@@ -79,23 +80,14 @@ theorem finrank_mul_finsum_sum_div_localDegree {R : Type*} [DivisionSemiring R] 
       ∑ i, m i • (a i).degree := by
   classical
   -- Keep the coefficient calculation with the degree comparison to share the local family x.
-  have h := hasFiniteSupport_sum_div_localDegree a m hw.injective
+  have : Filter.TendstoCofinite w := Filter.tendstoCofinite_of_injective hw.injective
+  have h := hasFiniteSupport_sum_div_localDegree (w := w) a m
   rw [Function.HasFiniteSupport] at h
   let x := Finsupp.ofSupportFinite _ h
   have he : weightedPullback R (under K) (localDegree K) x = ∑ i, m i • a i := by
     ext v
-    have hd : (localDegree K v : R) ≠ 0 := by
-      apply Nat.cast_ne_zero.mpr
-      cases v with
-      | inl p =>
-        have : CharZero K := (algebraMap K L).charZero
-        have : NumberField K := NumberField.of_tower ℚ L K
-        rw [localDegree_inl]
-        exact (NumberField.FinitePlace.localDegree_pos (K := K) _).ne'
-      | inr v =>
-        exact right_ne_zero_of_mul (by
-          rw [mult_mul_localDegree_inr]
-          exact NumberField.InfinitePlace.mult_pos.ne')
+    have hd : (localDegree K v : R) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (localDegree_pos K v).ne'
     rw [weightedPullback_apply, sum_apply]
     simp only [x, Finsupp.ofSupportFinite_coe]
     rw [sum_div_localDegree_eq_of_under_eq (fun i ↦ a i) m hinv (hw (under K v)),
