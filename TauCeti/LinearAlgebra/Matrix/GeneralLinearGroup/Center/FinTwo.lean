@@ -36,11 +36,11 @@ a ring has no central element of order `p`. For `p = 2` it has no normal subgrou
 
 * `Matrix.GeneralLinearGroup.mem_center_iff_entries`: an element of `GL (Fin 2) R` is central
   exactly when its off-diagonal entries vanish and its two diagonal entries agree.
-* `MonoidHom.isMulCommutative_of_mem_center_of_orderOf_eq`: a faithful two-dimensional
+* `TauCeti.isMulCommutative_of_mem_center_of_orderOf_eq_fin_two`: a faithful two-dimensional
   representation in characteristic `p` of a group with a central element of order `p` has
   commutative source.
-* `MonoidHom.isMulCommutative_of_normal_of_natCard_eq_two`: the consequence for normal subgroups of
-  order two in characteristic two.
+* `TauCeti.isMulCommutative_of_normal_of_natCard_eq_two_fin_two`: the consequence for normal
+  subgroups of order two in characteristic two.
 -/
 
 public section
@@ -59,9 +59,9 @@ theorem mem_center_iff_entries :
 
 end Matrix.GeneralLinearGroup
 
-namespace MonoidHom
+namespace TauCeti
 
-open Matrix TauCeti
+open Matrix
 
 variable {G R : Type*} [Group G] [CommRing R] [NoZeroDivisors R] {ρ : G →* GL (Fin 2) R} {p : ℕ}
 
@@ -69,7 +69,7 @@ variable {G R : Type*} [Group G] [CommRing R] [NoZeroDivisors R] {ρ : G →* GL
 faithful two-dimensional representation over a commutative ring without zero divisors of
 characteristic `p`, then it is commutative: the central element acts by a nonscalar matrix, and
 matrices commuting with that matrix commute. -/
-theorem isMulCommutative_of_mem_center_of_orderOf_eq [Fact p.Prime] [CharP R p]
+theorem isMulCommutative_of_mem_center_of_orderOf_eq_fin_two [Fact p.Prime] [CharP R p]
     (hρ : Function.Injective ρ) {z : G} (hz : z ∈ Subgroup.center G) (hp : orderOf z = p) :
     IsMulCommutative G := by
   have hz1 : z ≠ 1 := fun h ↦ (Fact.out : p.Prime).ne_one (by rw [← hp, h, orderOf_one])
@@ -89,15 +89,15 @@ theorem isMulCommutative_of_mem_center_of_orderOf_eq [Fact p.Prime] [CharP R p]
 
 /-- In characteristic two, a group with a faithful two-dimensional representation over a
 commutative ring without zero divisors and a normal subgroup of order two is commutative. -/
-theorem isMulCommutative_of_normal_of_natCard_eq_two [CharP R 2] (hρ : Function.Injective ρ)
+theorem isMulCommutative_of_normal_of_natCard_eq_two_fin_two [CharP R 2] (hρ : Function.Injective ρ)
     {H : Subgroup G} [H.Normal] (hH : Nat.card H = 2) : IsMulCommutative G := by
   -- The nontrivial element of `H` is the only one, so every conjugation fixes it.
   obtain ⟨z, hz, huniq⟩ := (Nat.card_eq_two_iff' (1 : H)).1 hH
-  refine isMulCommutative_of_mem_center_of_orderOf_eq (p := 2) hρ (z := z)
+  refine isMulCommutative_of_mem_center_of_orderOf_eq_fin_two (p := 2) hρ (z := z)
     (Subgroup.mem_center_iff.2 fun g ↦ ?_) ?_
   · have h := congrArg Subtype.val (huniq (MulAut.conjNormal g z) (by simpa using hz))
     rwa [MulAut.conjNormal_apply, mul_inv_eq_iff_eq_mul] at h
   · rw [Subgroup.orderOf_coe]
     exact orderOf_eq_prime (by rw [← hH, pow_card_eq_one']) hz
 
-end MonoidHom
+end TauCeti

@@ -12,8 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 # An example of a central element of order two in `GL₂(𝔽₃)`
 
 The order of the central element must be the characteristic in
-`MonoidHom.isMulCommutative_of_mem_center_of_orderOf_eq`: the scalar `-1` is central of order two in
-the noncommutative group `GL₂(𝔽₃)`.
+`TauCeti.isMulCommutative_of_mem_center_of_orderOf_eq_fin_two`: the scalar `-1` is central of
+order two in the noncommutative group `GL₂(𝔽₃)`.
 -/
 
 public section
