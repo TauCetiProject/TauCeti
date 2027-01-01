@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.PurelyInseparable.BaseChange
 import TauCeti.FieldTheory.Separable.BaseChange
 import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.LocalRing.Localization
 import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Length
 import TauCeti.RingTheory.TensorProduct.Reduced
 
@@ -109,18 +110,15 @@ private theorem ramificationIdx_mul_finInsepDegree_of_isPurelyInseparable {S L T
     TauCeti.IntermediateField.isPurelyInseparable_of_adjoin_image_eq_top S
       (Q.adjoin_image_algebraMap_residueField_eq_top (IntermediateField.adjoin_univ S E))
   -- `T` is local with maximal ideal `Q`, so it is its own localization at `Q`.
-  have hQ : ∀ x ∈ Q.primeCompl, IsUnit x := fun x hx ↦ by
-    by_contra h
-    obtain ⟨m, hm, hxm⟩ := exists_max_ideal_of_mem_nonunits h
-    obtain rfl : m = Q := congrArg PrimeSpectrum.asIdeal
-      (Subsingleton.elim (⟨m, hm.isPrime⟩ : PrimeSpectrum T) ⟨Q, ‹_›⟩)
-    exact hx hxm
-  let i := (IsLocalization.atUnits T Q.primeCompl
-    (S := Localization.AtPrime Q) hQ).restrictScalars L
+  have : IsLocalRing T := (Algebra.IsPushout.equiv S L E T).toRingEquiv.isLocalRing
+  obtain rfl : Q = IsLocalRing.maximalIdeal T := congrArg PrimeSpectrum.asIdeal
+    (Subsingleton.elim (⟨Q, ‹_›⟩ : PrimeSpectrum T) (IsLocalRing.closedPoint T))
+  let i := IsLocalRing.algEquivLocalizationAtMaximalIdeal L T
   rw [← Field.finInsepDegree_mul_finInsepDegree_of_isAlgebraic F' L,
     Algebra.IsSeparable.finInsepDegree_eq, one_mul, IsPurelyInseparable.finInsepDegree_eq,
     ramificationIdx_eq_length_of_field]
-  exact (TauCeti.finrank_eq_length_mul_finrank_residueField L (Localization.AtPrime Q) _).symm.trans
+  exact (TauCeti.finrank_eq_length_mul_finrank_residueField L
+    (Localization.AtPrime (IsLocalRing.maximalIdeal T)) _).symm.trans
     (i.toLinearEquiv.finrank_eq.symm.trans
       ((Algebra.IsPushout.equiv S L E T).toLinearEquiv.finrank_eq.symm.trans
         Module.finrank_baseChange))
