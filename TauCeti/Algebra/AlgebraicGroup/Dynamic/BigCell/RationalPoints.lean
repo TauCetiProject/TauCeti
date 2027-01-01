@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.Algebra.Hom.Interpolation
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Parabolic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
@@ -77,14 +77,14 @@ theorem exists_forall_exists_unipotent_mul_levi_mul_unipotent_eq
     let l' := Bialgebra.Quotient.liftBialgHom I.toIdeal l fun f hf ↦
       hl f (HopfIdeal.mem_toIdeal.1 hf)
     have hl' : l'.comp q = l := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ _ _
-    obtain ⟨f, hf, h⟩ := l'.exists_forall_exists_unipotent_mul_parabolic_eq (B := k) (one_mem _)
-      (one_mem _)
+    obtain ⟨f, hf, h⟩ := l'.exists_forall_isUnit_exists_unipotent_mul_parabolic_eq_of_mem (B := k)
+      (one_mem _) (one_mem _)
     obtain ⟨f, rfl⟩ := hq f
     refine ⟨f, ?_, fun x hx ↦ ?_⟩
     · simpa using hf
     · obtain ⟨y, rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.2 fun f hf ↦
         (HopfIdeal.mem_vanishingIdeal _ f).1 hf ⟨x, Subgroup.mem_top x⟩
-      obtain ⟨u, hu, p, hp, rfl⟩ := h y (by simpa [q] using hx)
+      obtain ⟨u, hu, p, hp, rfl⟩ := h y (.mk0 _ (by simpa [q] using hx))
       obtain ⟨z, hz, v, hv, rfl⟩ : ∃ z ∈ levi k l'.oppositeCocharacter,
         ∃ v ∈ unipotent k l'.oppositeCocharacter, p = z * v := ⟨_, limit_mem_levi ⟨p, hp⟩, _,
           limit_inv_mul_mem_unipotent hp, (mul_inv_cancel_left _ _).symm⟩
