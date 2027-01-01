@@ -296,18 +296,17 @@ theorem formallySupported_sup_derivedTor (hF : 𝒥.formallySupported F)
 formally supported on `Y ∩ Z = V(𝒥 ⊔ 𝒦)`. This fails for `Tor₀(F, 𝒪_X ⧸ 𝒥) = F ⧸ 𝒥 F`. -/
 theorem formallySupported_sup_derivedTor_succ_cokernel_ι (h : 𝒦 * 𝒥 = ⊥) (F : X.Modules) (n : ℕ) :
     (𝒥 ⊔ 𝒦).formallySupported (((derivedTor X.Modules (n + 1)).obj F).obj (cokernel 𝒥.ι)) := by
-  have h𝒥 : 𝒥.formallySupported (cokernel 𝒥.ι) :=
-    formallySupported_of_pow_le_annihilator (n := 1) <|
-      (pow_one 𝒥).trans_le (SheafOfModules.annihilator_cokernel_ι (R := X.sheaf) 𝒥).ge
+  have h𝒥 := formallySupported_cokernel_pow_ι 𝒥 1
+  rw [pow_one] at h𝒥
   have h𝒦 : 𝒦.formallySupported 𝒥.toSheafOfModules :=
     formallySupported_of_pow_le_annihilator (n := 1) <| (pow_one 𝒦).trans_le
       ((SheafOfModules.le_annihilator_toSheafOfModules_iff (R := X.sheaf)).mpr h)
   have hS : (ShortComplex.mk 𝒥.ι (cokernel.π 𝒥.ι) (cokernel.condition _)).ShortExact :=
     ⟨ShortComplex.exact_cokernel 𝒥.ι⟩
   -- `Tor_{n+1}(F, 𝒪_X ⧸ 𝒥)` embeds into `Tor_n(F, 𝒥)`, because `𝒪_X` is flat
-  have : Mono (hS.derivedTorδ₂ F n) := (hS.exact_derivedTor_map_g_derivedTorδ₂ F n).mono_g
-    ((SheafOfModules.isZero_derivedTor_succ_of_isFiniteLocallyFree_right (R := X.sheaf) F
-      X.isFiniteLocallyFree_unit n).eq_of_src _ _)
+  have := SheafOfModules.preservesLimits_tensorLeft_of_isFiniteLocallyFree (R := X.sheaf) _
+    X.isFiniteLocallyFree_unit
+  have : Mono (hS.derivedTorδ₂ F n) := hS.mono_derivedTorδ₂ F n
   rw [formallySupported_sup]
   exact ⟨formallySupported_derivedTor_right F h𝒥 _, 𝒦.formallySupported.prop_of_mono
     (hS.derivedTorδ₂ F n) (formallySupported_derivedTor_right F h𝒦 n)⟩

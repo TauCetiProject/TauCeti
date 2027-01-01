@@ -342,8 +342,8 @@ theorem formallySupported_extension_mono {𝒥 𝒦 : Y.IdealSheafData}
     (𝒥.extension f).formallySupported ≤ (𝒦.extension f).formallySupported :=
   formallySupported_le_of_forall_exists_pow_le fun x ↦ by
     -- a power of `𝒦` kills `𝒪_Y ⧸ 𝒥` near `f x`, so it lies in `𝒥`
-    have h𝒥 : 𝒥.formallySupported (cokernel 𝒥.ι) := formallySupported_of_pow_le_annihilator
-      (n := 1) ((pow_one 𝒥).trans_le (SheafOfModules.annihilator_cokernel_ι (R := Y.sheaf) 𝒥).ge)
+    have h𝒥 := formallySupported_cokernel_pow_ι 𝒥 1
+    rw [pow_one] at h𝒥
     obtain ⟨U, hxU, n, hn⟩ := formallySupported_iff.mp (h _ h𝒥) (f.hom.base x)
     rw [SheafOfModules.annihilator_cokernel_ι (R := Y.sheaf)] at hn
     refine ⟨(Opens.map f.hom.base).obj U, hxU, n, (ofOpen_mul_le_iff (R := X.sheaf) _ _ _).mp ?_⟩
