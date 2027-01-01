@@ -9,10 +9,8 @@ public import Mathlib.FieldTheory.IntermediateField.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IsTensorProduct
-import Mathlib.LinearAlgebra.Basis.Submodule
-import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.FieldTheory.IntermediateField.Algebraic
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.LinearAlgebra.Basis.Algebra
 
 /-!
 # Finite fields of definition for finite-dimensional algebras
@@ -23,7 +21,7 @@ products of basis vectors are finitely many elements of `L`.
 
 ## Main result
 
-* `Algebra.exists_finiteDimensional_subalgebra_baseChange`: for `L / K` algebraic, a
+* `TauCeti.Algebra.exists_finiteDimensional_subalgebra_baseChange`: for `L / K` algebraic, a
   finite-dimensional `L`-algebra `A` has a finite-dimensional `E`-subalgebra `B` whose inclusion
   in `A` is the base change to `L`, for some intermediate field `E` of `L / K` that is finite over
   `K`. In particular `L ⊗[E] B ≃ₐ[L] A`, by `IsBaseChange.algEquiv`.
@@ -38,7 +36,7 @@ public section
 
 open Module
 
-namespace Algebra
+namespace TauCeti.Algebra
 
 /-- **A finite-dimensional algebra over an algebraic extension is defined over a finite
 subextension.** If `L / K` is algebraic and `A` is a finite-dimensional `L`-algebra, then there are
@@ -54,21 +52,10 @@ theorem exists_finiteDimensional_subalgebra_baseChange (K L A : Type*) [Field K]
     Sum.elim (fun p ↦ b.repr (b p.1.1 * b p.1.2) p.2) (b.repr 1)
   obtain ⟨E, hE, y, hy⟩ := IntermediateField.exists_finiteDimensional_val_comp_eq (F := K) x
     fun i ↦ (Algebra.IsAlgebraic.isAlgebraic (x i)).isIntegral
-  -- The `E`-span of the basis is a subalgebra.
-  let M := Submodule.span E (Set.range b)
-  have hone : (1 : A) ∈ M := (b.mem_span_iff_repr_mem E 1).mpr fun i ↦
-    ⟨y (.inr i), congrFun hy (.inr i)⟩
-  have hmul : M * M ≤ M := by
-    rw [Submodule.span_mul_span, Submodule.span_le]
-    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
-    exact (b.mem_span_iff_repr_mem E _).mpr fun k ↦
-      ⟨y (.inl ((i, j), k)), congrFun hy (.inl ((i, j), k))⟩
-  let B := M.toSubalgebra hone fun _ _ hx hy ↦ hmul (Submodule.mul_mem_mul hx hy)
-  -- The same vectors are a basis of `B` over `E` and of `A` over `L`.
-  have hB : M = Subalgebra.toSubmodule B := (M.toSubalgebra_toSubmodule hone _).symm
-  let c : Basis _ E B := (b.restrictScalars E).map
-    ((LinearEquiv.ofEq _ _ hB).trans B.toSubmoduleEquiv)
-  have hc (i) : B.val (c i) = b i := by simp [c]
-  exact ⟨E, B, hE, .of_basis c, c.isBaseChange_of_map_basis b B.val.toLinearMap hc⟩
+  have h₁ (i) : b.repr 1 i ∈ Set.range (algebraMap E L) := ⟨y (.inr i), congrFun hy (.inr i)⟩
+  have hmul (i j k) : b.repr (b i * b j) k ∈ Set.range (algebraMap E L) :=
+    ⟨y (.inl ((i, j), k)), congrFun hy (.inl ((i, j), k))⟩
+  exact ⟨E, b.descendSubalgebra E h₁ hmul, hE, .of_basis (b.descendBasis E h₁ hmul),
+    b.isBaseChange_descendSubalgebra E h₁ hmul⟩
 
-end Algebra
+end TauCeti.Algebra

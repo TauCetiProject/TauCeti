@@ -49,7 +49,7 @@ theorem exists_finiteDimensional_mem_range_baseChange (K : Type*) {L : Type u} [
     ∃ E : IntermediateField K L, FiniteDimensional K E ∧ x ∈ (baseChange E L).range := by
   induction x using BrauerGroup.inductionOn with
   | h A =>
-    obtain ⟨E, B, hE, _, hB⟩ := Algebra.exists_finiteDimensional_subalgebra_baseChange K L A
+    obtain ⟨E, B, hE, _, hB⟩ := TauCeti.Algebra.exists_finiteDimensional_subalgebra_baseChange K L A
     let e : L ⊗[E] B ≃ₐ[L] A := hB.algEquiv
     have : Algebra.IsCentral L (L ⊗[E] B) := .of_algEquiv' L e.symm
     have : IsSimpleRing (L ⊗[E] B) := .of_ringEquiv e.symm.toRingEquiv inferInstance
