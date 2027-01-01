@@ -16,7 +16,6 @@ import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Conjugacy
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Levi
 import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Normalizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # The Tits system of a self-adjoint linear group
@@ -96,6 +95,12 @@ private abbrev rootReflection {μ : Dual ℝ 𝔞} (hμ : μ ≠ 0) : 𝔞 ≃�
   reflection (LinearMap.BilinForm.apply_coroot
     (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ)
 
+omit h𝔞 in
+/-- Conjugation by `w` determines the image of `H`. -/
+private theorem eq_of_semiconjBy {w : GL m ℝ} {H A B : 𝔞}
+    (hA : SemiconjBy (w : Matrix m m ℝ) H A) (hB : SemiconjBy (w : Matrix m m ℝ) H B) : A = B :=
+  Subtype.ext ((Units.mul_left_inj w).1 (hA.eq.symm.trans hB.eq))
+
 /-- `Y` lies in the closed chamber of `H₀` and on the kernel of the restricted root `β`, and the
 restricted roots vanishing at `Y` are multiples of `β`. This is the condition of
 `TauCeti.IsChamberWall` on a given point `Y`. -/
@@ -146,13 +151,6 @@ private theorem IsWallPoint.apply_rootReflection {H₀ Y : 𝔞} {β : Dual ℝ 
   rw [reflection_apply, map_sub, map_smul, LinearMap.BilinForm.apply_coroot h.ne_zero, smul_eq_mul]
   ring
 
-omit h𝔞 in
-/-- The Lie algebra of a transpose-stable group is stable under transposition. -/
-private theorem transpose_mem_linearLieAlgebra_of_star_mem (hstar : ∀ g ∈ G, star g ∈ G)
-    (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) : Xᵀ ∈ G.linearLieAlgebra :=
-  mem_linearLieSubalgebra_iff.1
-    (transpose_mem_linearLieSubalgebra_l2_opNorm hstar (mem_linearLieSubalgebra_iff.2 hX))
-
 /-- **The elements of `W(Σ)` fixing a point of a wall on no other hyperplane** are the identity and
 the reflection in this wall. -/
 private theorem eq_one_or_eq_rootReflection
@@ -169,7 +167,7 @@ private theorem eq_one_or_eq_rootReflection
       have h1 := (pos_iff_pos_of_mul_pos ((h.nonneg μ hμ).lt_of_ne (mul_ne_zero hμY h0.ne').symm)).2
         h0
       exact h.pos h𝔞 hH₀ hμv (by simpa [hvY] using h1)
-  have hs := reflection_mem_restrictedWeylGroup_of_mem_restrictedRoots h.ne_zero h.mem
+  have hs := reflection_mem_restrictedWeylGroup h.ne_zero h.mem
   have hβw := h𝔞.apply_ne_zero (h𝔞.isRegularElement_restrictedWeylGroup_apply hstar hw hH₀) h.mem
   rcases lt_or_gt_of_ne (mul_ne_zero hβw (h𝔞.apply_ne_zero hH₀ h.mem)) with hlt | hgt
   · right
@@ -285,7 +283,8 @@ private theorem mul_mem_doubleCoset_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : I
     (hl : l ∈ G.dynamicLevi (Y : Matrix m m ℝ)) :
     (∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀, l * n = p * n * q) ∨
       ∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀, l * n = p * (k * n) * q := by
-  have hstar' := transpose_mem_linearLieAlgebra_of_star_mem hstar
+  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) :=
+    transpose_mem_linearLieAlgebra_l2_opNorm hstar hX
   have hLG := dynamicLevi_le G (Y : Matrix m m ℝ)
   have hYs := h𝔞.isSymm Y Y.property
   have h𝔞L := h𝔞.dynamicLevi Y.property
@@ -298,9 +297,8 @@ private theorem mul_mem_doubleCoset_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : I
   obtain ⟨haL, haU, ha𝔞⟩ := mem_orthogonalNormalizer.1 ha
   obtain ⟨haG, haY⟩ := mem_dynamicLevi.1 haL
   let a' : G.orthogonalNormalizer 𝔞 := ⟨a, mem_orthogonalNormalizer.2 ⟨haG, haU, ha𝔞⟩⟩
-  have haY' : G.orthogonalNormalizerToLinearEquiv 𝔞 a' Y = Y := Subtype.ext <| by
-    rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply]
-    exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup haU _).2 haY
+  have haY' : G.orthogonalNormalizerToLinearEquiv 𝔞 a' Y = Y :=
+    eq_of_semiconjBy (semiconjBy_orthogonalNormalizerToLinearEquiv a' Y) haY
   have hq' := h𝔞.inv_mul_mul_mem_minimalParabolic hG h n hn hq
   -- `a` acts on `𝔞` by an element of `W(Σ)` fixing `Y`.
   rcases h𝔞.eq_one_or_eq_rootReflection hstar' hH₀ h
@@ -324,11 +322,10 @@ private theorem mul_mul_mem_union {Y : 𝔞} {β : Dual ℝ 𝔞} (h : IsWallPoi
     (∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀,
         k * b * n = p * (k * n) * q) ∨
       ∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀, k * b * n = p * n * q := by
-  obtain ⟨hkG, hkU, -⟩ := mem_orthogonalNormalizer.1 k.property
-  have hkL : (k : GL m ℝ) ∈ G.dynamicLevi (Y : Matrix m m ℝ) := mem_dynamicLevi.2 ⟨hkG, by
-    rw [← TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hkU,
-      ← coe_orthogonalNormalizerRepresentation_apply, ← orthogonalNormalizerToLinearEquiv_apply, hk,
-      h.rootReflection_apply_self]⟩
+  have hkY := semiconjBy_orthogonalNormalizerToLinearEquiv k Y
+  rw [hk, h.rootReflection_apply_self] at hkY
+  have hkL : (k : GL m ℝ) ∈ G.dynamicLevi (Y : Matrix m m ℝ) :=
+    mem_dynamicLevi.2 ⟨(mem_orthogonalNormalizer.1 k.property).1, hkY⟩
   obtain ⟨v, hv, l, hl, rfl⟩ := h𝔞.exists_dynamicUnipotent_mul_dynamicLevi_eq hG h hb
   have hv' : (k : GL m ℝ) * v * (k : GL m ℝ)⁻¹ ∈ G.minimalParabolic 𝔞 H₀ :=
     h𝔞.dynamicUnipotent_le_of_isWallPoint hG hH₀ h
@@ -376,7 +373,7 @@ include hstar hexp in
 private theorem exists_mul_eq_of_mem_conjStabilizer {w : GL m ℝ} (hw : w ∈ G)
     (hwN : w ∈ 𝔞.conjStabilizer) : ∃ k : G.orthogonalNormalizer 𝔞,
       ∃ a ∈ G.minimalParabolic 𝔞 H₀, a ∈ 𝔞.conjStabilizer ∧ k * a = w ∧
-        ∀ H : 𝔞, (G.orthogonalNormalizerToLinearEquiv 𝔞 k H : Matrix m m ℝ) * w = w * H := by
+        ∀ H : 𝔞, SemiconjBy (w : Matrix m m ℝ) H (G.orthogonalNormalizerToLinearEquiv 𝔞 k H) := by
   obtain ⟨k, hk, X, hX, rfl⟩ :=
     (h𝔞.exists_mul_expUnit_eq_iff_mem_conjStabilizer hstar hexp hw).2 hwN
   refine ⟨⟨k, hk⟩, _, expUnit_mem_minimalParabolic hX, h𝔞.expUnit_mem_conjStabilizer hX, rfl,
@@ -384,9 +381,7 @@ private theorem exists_mul_eq_of_mem_conjStabilizer {w : GL m ℝ} (hw : w ∈ G
   have hc : Commute ((TauCeti.expUnit X : GL m ℝ) : Matrix m m ℝ) H := by
     rw [TauCeti.expUnit_coe]
     exact (h𝔞.commute X hX H H.property).exp_left
-  rw [orthogonalNormalizerToLinearEquiv_apply, coe_orthogonalNormalizerRepresentation_apply,
-    ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup (mem_orthogonalNormalizer.1 hk).2.1,
-    Units.val_mul, mul_assoc, Units.inv_mul_cancel_left, mul_assoc, mul_assoc, hc.eq]
+  exact (semiconjBy_orthogonalNormalizerToLinearEquiv ⟨k, hk⟩ H).mul_left hc
 
 /-! ### The Tits system -/
 
@@ -394,11 +389,22 @@ omit h𝔞 in
 /-- `w` acts on `𝔞` by the reflection in a restricted root whose kernel is a wall of the chamber of
 `H₀`. -/
 private def IsWallReflection (G : Subgroup (GL m ℝ)) (H₀ : 𝔞) (w : GL m ℝ) : Prop :=
-  ∃ β : G.restrictedRoots 𝔞,
+  ∃ (β : G.restrictedRoots 𝔞) (hβ0 : (β : Dual ℝ 𝔞) ≠ 0),
     TauCeti.IsChamberWall (fun ν : G.restrictedRoots 𝔞 ↦ (ν : Dual ℝ 𝔞)) H₀ β ∧
-      ∀ H : 𝔞, (w : Matrix m m ℝ) * H * ((w⁻¹ : GL m ℝ) : Matrix m m ℝ) =
-        ((H - (β : Dual ℝ 𝔞) H • (TauCeti.reTraceForm ℝ m m).coroot
-          (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic (β : Dual ℝ 𝔞) : 𝔞) : Matrix m m ℝ)
+      ∀ H : 𝔞, SemiconjBy (w : Matrix m m ℝ) H (rootReflection hβ0 H)
+
+omit h𝔞 in
+/-- `IsWallReflection` with the reflection written out. -/
+private theorem isWallReflection_iff {H₀ : 𝔞} {w : GL m ℝ} :
+    IsWallReflection G H₀ w ↔ ∃ β : G.restrictedRoots 𝔞,
+      TauCeti.IsChamberWall (fun ν : G.restrictedRoots 𝔞 ↦ (ν : Dual ℝ 𝔞)) H₀ β ∧
+        ∀ H : 𝔞, (w : Matrix m m ℝ) * H * ((w⁻¹ : GL m ℝ) : Matrix m m ℝ) =
+          ((H - (β : Dual ℝ 𝔞) H • (TauCeti.reTraceForm ℝ m m).coroot
+            (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic (β : Dual ℝ 𝔞) : 𝔞) :
+              Matrix m m ℝ) := by
+  refine exists_congr fun β ↦ ?_
+  simp only [(mem_restrictedRoots_iff_exists.1 β.property).1, ne_eq, not_false_eq_true,
+    exists_true_left, SemiconjBy, reflection_apply, Units.mul_inv_eq_iff_eq_mul]
 
 omit h𝔞 in
 /-- The point of a wall on no other hyperplane, in terms of the restricted roots. -/
@@ -420,26 +426,18 @@ private theorem exists_isWallReflection
   obtain ⟨hXG, hXβ⟩ := mem_restrictedRootSpace.1 hX
   obtain ⟨-, k, -, -, hk⟩ := h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hβ0
     hXG (hstar X hXG) hX0 hXβ
-  refine ⟨k, LinearEquiv.toLinearMap_injective
-    ((coe_orthogonalNormalizerToLinearEquiv k).trans hk), β, hβ, fun H ↦ ?_⟩
-  have h1 := congrArg Subtype.val (LinearMap.congr_fun hk H)
-  rwa [coe_orthogonalNormalizerRepresentation_apply,
-    ← TauCeti.coe_inv_eq_transpose_of_mem_unitarySubgroup
-      (mem_orthogonalNormalizer.1 k.property).2.1, LinearEquiv.coe_toLinearMap,
-    reflection_apply] at h1
+  have hk' : G.orthogonalNormalizerToLinearEquiv 𝔞 k = rootReflection hβ0 :=
+    LinearEquiv.toLinearMap_injective ((coe_orthogonalNormalizerToLinearEquiv k).trans hk)
+  exact ⟨k, hk', β, hβ0, hβ, fun H ↦ hk' ▸ semiconjBy_orthogonalNormalizerToLinearEquiv k H⟩
 
 include hstar hexp in
 /-- The square of an element acting by the reflection in a wall lies in `P`. -/
 private theorem IsWallReflection.mul_self_mem {w : GL m ℝ} (h : IsWallReflection G H₀ w)
     (hw : w ∈ G) : w * w ∈ G.minimalParabolic 𝔞 H₀ := by
-  obtain ⟨β, -, hwβ⟩ := h
-  have hβ0 := (mem_restrictedRoots_iff_exists.1 β.property).1
-  have hc (H : 𝔞) : (w : Matrix m m ℝ) * H = (rootReflection hβ0 H : Matrix m m ℝ) * w := by
-    rw [reflection_apply, ← hwβ H, Units.inv_mul_cancel_right]
+  obtain ⟨β, hβ0, -, hwβ⟩ := h
   refine h𝔞.mem_minimalParabolic_of_forall_commute hstar hexp (mul_mem hw hw) fun H hH ↦ ?_
-  have h1 := hc (rootReflection hβ0 ⟨H, hH⟩)
-  rw [involutive_reflection (LinearMap.BilinForm.apply_coroot hβ0) ⟨H, hH⟩] at h1
-  rw [commute_iff_eq, Units.val_mul, mul_assoc, hc ⟨H, hH⟩, ← mul_assoc, h1, mul_assoc]
+  have h1 := (hwβ (rootReflection hβ0 ⟨H, hH⟩)).mul_left (hwβ ⟨H, hH⟩)
+  rwa [involutive_reflection (LinearMap.BilinForm.apply_coroot hβ0) ⟨H, hH⟩] at h1
 
 include hG hstar hexp hcomp hH₀ in
 /-- An element acting by the reflection in a wall does not conjugate `P` into itself. -/
@@ -447,8 +445,7 @@ private theorem IsWallReflection.exists_notMem {w : GL m ℝ} (h : IsWallReflect
     (hw : w ∈ G) (hwN : w ∈ 𝔞.conjStabilizer) :
     ∃ b ∈ G.minimalParabolic 𝔞 H₀, w * b * w⁻¹ ∉ G.minimalParabolic 𝔞 H₀ := by
   by_contra! hle
-  obtain ⟨β, -, hwβ⟩ := h
-  have hβ0 := (mem_restrictedRoots_iff_exists.1 β.property).1
+  obtain ⟨β, hβ0, -, hwβ⟩ := h
   have hwP := (h𝔞.linearComponentCondition_iff_smul_minimalParabolic_le hG hstar hexp hH₀).1 hcomp
     w hw fun g hg ↦ by simpa [mul_assoc] using hle _ (mem_conjAct_smul_iff.1 hg)
   have hwc := ((h𝔞.mem_minimalParabolic_inf_conjStabilizer_iff hstar hexp H₀.property).1
@@ -457,10 +454,8 @@ private theorem IsWallReflection.exists_notMem {w : GL m ℝ} (h : IsWallReflect
   set c := (TauCeti.reTraceForm ℝ m m).coroot (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic
     (β : Dual ℝ 𝔞)
   have hβc : (β : Dual ℝ 𝔞) c = 2 := LinearMap.BilinForm.apply_coroot hβ0
-  have h1 := hwβ c
-  rw [(hwc c c.property).eq, Units.mul_inv_cancel_right] at h1
-  have h2 := congrArg (β : Dual ℝ 𝔞) (Subtype.ext h1)
-  rw [map_sub, map_smul, hβc] at h2
+  have h2 := congrArg (β : Dual ℝ 𝔞) (eq_of_semiconjBy (hwc c c.property) (hwβ c))
+  rw [reflection_apply_self, map_neg, hβc] at h2
   norm_num at h2
 
 include hG hstar hexp hcomp hH₀ in
@@ -470,15 +465,14 @@ private theorem IsWallReflection.mul_mul_mem {r w b : GL m ℝ} (h : IsWallRefle
     (hb : b ∈ G.minimalParabolic 𝔞 H₀) :
     (∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀, r * b * w = p * (r * w) * q) ∨
       ∃ p ∈ G.minimalParabolic 𝔞 H₀, ∃ q ∈ G.minimalParabolic 𝔞 H₀, r * b * w = p * w * q := by
-  obtain ⟨β, hβ, hrβ⟩ := h
+  obtain ⟨β, hβ0, hβ, hrβ⟩ := h
   obtain ⟨Y, hY⟩ := exists_isWallPoint hβ
   obtain ⟨k, a, ha, haN, rfl, hk⟩ :=
     h𝔞.exists_mul_eq_of_mem_conjStabilizer hstar hexp (H₀ := H₀) hr hrN
   obtain ⟨n, c, hc, -, rfl, -⟩ :=
     h𝔞.exists_mul_eq_of_mem_conjStabilizer hstar hexp (H₀ := H₀) hw hwN
   have hk' : G.orthogonalNormalizerToLinearEquiv 𝔞 k = rootReflection hY.ne_zero :=
-    LinearEquiv.ext fun H ↦ Subtype.ext <| by
-      rw [reflection_apply, ← hrβ H, ← hk H, Units.mul_inv_cancel_right]
+    LinearEquiv.ext fun H ↦ eq_of_semiconjBy (hk H) (hrβ H)
   rcases h𝔞.mul_mul_mem_union hG hstar hexp hcomp hH₀ hY hk' n (mul_mem ha hb) with
     ⟨p, hp, q, hq, he⟩ | ⟨p, hp, q, hq, he⟩
   · refine .inl ⟨p, hp, ((n * c : GL m ℝ)⁻¹ * a * (n * c))⁻¹ * (c⁻¹ * q * c),
@@ -524,7 +518,8 @@ private theorem closure_image_mk_eq_top :
     closure ((QuotientGroup.mk : _ → _ ⧸ ((G.minimalParabolic 𝔞 H₀).subgroupOf G).subgroupOf
       (𝔞.conjStabilizer.subgroupOf G)) '' {n | IsWallReflection G H₀ ((n : G) : GL m ℝ)}) = ⊤ := by
   have := h𝔞.normal_subgroupOf_subgroupOf (H₀ := H₀) hstar hexp
-  have hstar' := transpose_mem_linearLieAlgebra_of_star_mem hstar
+  have hstar' (X : Matrix m m ℝ) (hX : X ∈ G.linearLieAlgebra) :=
+    transpose_mem_linearLieAlgebra_l2_opNorm hstar hX
   intro _
   have hKN := orthogonalNormalizer_le_inf_conjStabilizer G 𝔞
   -- The classes of the elements of `N_K(𝔞)`.
@@ -572,17 +567,14 @@ private theorem mk_mem_image_iff (n : 𝔞.conjStabilizer.subgroupOf G) :
           {n : 𝔞.conjStabilizer.subgroupOf G | IsWallReflection G H₀ ((n : G) : GL m ℝ)} ↔
       IsWallReflection G H₀ ((n : G) : GL m ℝ) := by
   refine ⟨?_, fun h ↦ ⟨n, h, rfl⟩⟩
-  rintro ⟨r, ⟨β, hβ, hr⟩, hrn⟩
-  refine ⟨β, hβ, fun H ↦ ?_⟩
+  rintro ⟨r, ⟨β, hβ0, hβ, hr⟩, hrn⟩
+  refine ⟨β, hβ0, hβ, fun H ↦ ?_⟩
   -- `a = r⁻¹ * n` lies in `P ∩ N_G(𝔞)`, so it commutes with `𝔞`.
   obtain ⟨a, rfl⟩ : ∃ a, n = r * a := ⟨r⁻¹ * n, by group⟩
   have ha := mem_subgroupOf.1 (mem_subgroupOf.1 (QuotientGroup.eq.1 hrn))
   rw [inv_mul_cancel_left] at ha
-  have hc := ((h𝔞.mem_minimalParabolic_inf_conjStabilizer_iff hstar hexp H₀.property).1
-    ⟨ha, mem_subgroupOf.1 a.property⟩).2 H H.property
-  rw [← hr H]
-  simp only [coe_mul, Units.val_mul, _root_.mul_inv_rev]
-  rw [← mul_assoc, mul_assoc _ _ (H : Matrix m m ℝ), hc.eq, ← mul_assoc, Units.mul_inv_cancel_right]
+  exact (hr H).mul_left (((h𝔞.mem_minimalParabolic_inf_conjStabilizer_iff hstar hexp
+    H₀.property).1 ⟨ha, mem_subgroupOf.1 a.property⟩).2 H H.property)
 
 /-- **The Tits system of a self-adjoint linear group**: let `G` be a closed transpose-stable
 subgroup of `GL m ℝ` containing the line `t ↦ exp (t x)` through every symmetric `x` with
@@ -659,7 +651,7 @@ theorem mk_mem_titsSystem_simple_iff (n : (h𝔞.titsSystem hG hstar hexp hcomp 
             ((H - (β : Dual ℝ 𝔞) H • (TauCeti.reTraceForm ℝ m m).coroot
               (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic (β : Dual ℝ 𝔞) : 𝔞) :
                 Matrix m m ℝ) :=
-  h𝔞.mk_mem_image_iff hstar hexp n
+  (h𝔞.mk_mem_image_iff hstar hexp n).trans isWallReflection_iff
 
 end
 

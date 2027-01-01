@@ -83,15 +83,6 @@ namespace Subgroup
 variable {m : Type*} [Fintype m] [DecidableEq m] {G : Subgroup (GL m ℝ)}
   {𝔞 : Submodule ℝ (Matrix m m ℝ)}
 
-/-- The reflection in a restricted root lies in the restricted Weyl group. -/
-theorem reflection_mem_restrictedWeylGroup_of_mem_restrictedRoots {μ : Dual ℝ 𝔞} (hμ0 : μ ≠ 0)
-    (hμ : μ ∈ G.restrictedRoots 𝔞) :
-    reflection (LinearMap.BilinForm.apply_coroot
-      (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hμ0) ∈
-        G.restrictedWeylGroup 𝔞 :=
-  LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff.1 (restrictedWeylGroup_def G 𝔞).ge
-    μ hμ0 hμ
-
 namespace IsMaximalAbelianSymmetric
 
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
@@ -153,7 +144,7 @@ theorem exists_mem_restrictedWeylGroup_forall_pos_iff
         (hB := (TauCeti.posDef_reTraceForm_restrict 𝔞).anisotropic) hγ0,
         fun _ ↦ LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero
           (TauCeti.isSymm_reTraceForm ℝ m m),
-        ⟨_, reflection_mem_restrictedWeylGroup_of_mem_restrictedRoots hγ0 hγ⟩, by simp⟩) y x
+        ⟨_, reflection_mem_restrictedWeylGroup hγ0 hγ⟩, by simp⟩) y x
   have hreg := isRegularElement_iff_forall_restrictedRoots_apply_ne_zero h𝔞.isSymm h𝔞.commute
     h𝔞.mem_linearLieAlgebra
   refine ⟨w, hw, fun μ hμ ↦ ?_⟩
@@ -240,7 +231,7 @@ theorem restrictedWeylGroup_le_of_isChamberWall
   have := (G.finite_restrictedRoots 𝔞).to_subtype
   have hne (μ : G.restrictedRoots 𝔞) := (mem_restrictedRoots_iff_exists.1 μ.property).1
   let s (μ : G.restrictedRoots 𝔞) : G.restrictedWeylGroup 𝔞 :=
-    ⟨_, reflection_mem_restrictedWeylGroup_of_mem_restrictedRoots (hne μ) μ.property⟩
+    ⟨_, reflection_mem_restrictedWeylGroup (hne μ) μ.property⟩
   have htop := Representation.closure_image_isChamberWall_eq_top
     (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (G.restrictedWeylGroup 𝔞).subtype)
     (α := fun μ : G.restrictedRoots 𝔞 ↦ (μ : Dual ℝ 𝔞)) (x₀ := H₀) (s := s)
