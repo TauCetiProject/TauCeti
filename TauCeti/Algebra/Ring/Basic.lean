@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.Group.Basic
 
 /-!
-# Elementary identities in semirings
+# Elementary identities in semirings and rings
 
 In a semiring, `4 ^ n = 2 ^ (2 * n)`.
 
@@ -17,10 +18,14 @@ In a semiring without zero divisors, if `p₀ p₁ = 0`, `q₀ q₁ = 0`, `p₀ 
 `p₁ + q₁ = 1`, then `(p₀, p₁, q₀, q₁)` is `(1, 0, 0, 1)` or `(0, 1, 1, 0)`: one factor of each
 product vanishes, and the sums force the other entries.
 
+In a ring, a left inverse `a` of `b` differs from an approximate right inverse `c` by `-a` times the
+error `b c - 1`.
+
 ## Main results
 
 * `TauCeti.four_pow_eq_two_pow_two_mul`: `4 ^ n = 2 ^ (2 * n)`.
 * `TauCeti.eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero`: the two solutions above.
+* `TauCeti.sub_eq_neg_mul_mul_sub_one_of_mul_eq_one`: if `a b = 1`, then `a - c = -a (b c - 1)`.
 -/
 
 public section
@@ -45,5 +50,11 @@ theorem eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero {R : Type*} [Non
   · obtain rfl : q₁ = 1 := by simpa using h₁
     obtain rfl : q₀ = 0 := by simpa using hq
     exact Or.inl ⟨by simpa using h₀, rfl, rfl, rfl⟩
+
+/-- If `a` is a left inverse of `b`, then `a - c = -a (b c - 1)` for every `c`: the difference of
+`a` and an approximate right inverse `c` of `b` is controlled by the error `b c - 1`. -/
+theorem sub_eq_neg_mul_mul_sub_one_of_mul_eq_one {R : Type*} [Ring R] {a b : R} (h : a * b = 1)
+    (c : R) : a - c = -(a * (b * c - 1)) := by
+  rw [mul_sub, ← mul_assoc, h, one_mul, mul_one, neg_sub]
 
 end TauCeti

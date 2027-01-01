@@ -82,28 +82,26 @@ theorem exists_isPolyhomogeneous_sub_expansionRightNormalizedResolventParametrix
         b.coefficient - (expansionRightNormalizedResolventParametrix p hp a N).coefficient =
           c.coefficient ∧
         ∀ q r, c'.coefficient q r = r • c.coefficient q r := by
-  -- The terms `r qₖ`, of frequency orders `-k - d`.
+  -- The remainders `c N` of the decaying sum `b`, with `c' N = r c N`, and the terms `t k = r qₖ`.
+  obtain ⟨b, hb⟩ :=
+    exists_isDecayingAsymptoticSum_expansionRightNormalizedResolventTerms (hp := hp) (a := a)
+  choose c hcd hc using isDecayingAsymptoticSum_iff.1 hb
+  choose c' hc' using fun N ↦ hasParameterDecay_iff.1 (hcd N)
   choose t ht using fun k ↦
     hasParameterDecay_iff.1 (hasParameterDecay_expansionRightNormalizedResolventTerms hp a k)
-  have hlim : Filter.Tendsto (fun k : ℕ ↦ -(k : ℝ)) Filter.atTop Filter.atBot :=
-    Filter.tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
-  have hanti : Antitone fun k : ℕ ↦ -(k : ℝ) := fun _ _ h ↦ neg_le_neg (Nat.cast_le.2 h)
-  obtain ⟨b, b', hb, hb', hbb'⟩ := exists_isAsymptoticSum_and_coefficient_eq_smul hanti hlim
-    (fun _ _ h ↦ sub_le_sub_right (hanti h) d) (Filter.tendsto_atBot_add_const_right _ (-d) hlim)
-    (expansionRightNormalizedResolventTerms p hp a) t id ht
   have hq k := (isQuasiHomogeneousAbove_expansionRightNormalizedResolventTerms (hp := hp) hpd had
     (lt_add_one ρ) k)
-  refine ⟨inclusion (by simp) le_rfl b, inclusion (by simp) le_rfl b',
+  have hb0 : b.coefficient = (c 0).coefficient := by simpa using hc 0
+  have hb' : IsAsymptoticSum (m := fun k : ℕ ↦ -(k : ℝ) - d) (c' 0) t :=
+    isAsymptoticSum_iff.2 fun N ↦ ⟨c' N, funext fun q ↦ funext fun r ↦ by
+      simp [hc', ht, ← hb0, ← hc N, smul_sub, Finset.smul_sum]⟩
+  exact ⟨inclusion (by simp) le_rfl b, inclusion (by simp) le_rfl (c' 0),
     (isPolyhomogeneous_of_isAsymptoticSum_expansionRightNormalizedResolventTerms hpd had
-      hb).inclusion _,
-    (hb'.isPolyhomogeneous (m := -d) (fun k ↦ by linarith) (fun k ↦
-      ((hq k).of_coefficient_eq_smul (ht k)).congr_degree (by ring)) (by simp)),
-    by simpa using hbb', fun N ↦ ?_⟩
-  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 hb N
-  obtain ⟨c', hc'⟩ := isAsymptoticSum_iff.1 hb' N
-  refine ⟨c, inclusion (by linarith) le_rfl c', by simpa using hc, fun q r ↦ ?_⟩
-  rw [coefficient_inclusion, ← hc, ← hc']
-  simp [hbb', ht, smul_sub, Finset.smul_sum]
+      hb.isAsymptoticSum).inclusion _,
+    hb'.isPolyhomogeneous (fun k ↦ by linarith) (fun k ↦
+      ((hq k).of_coefficient_eq_smul (ht k)).congr_degree (by ring)) (by simp),
+    by simp [hc', hb0], fun N ↦ ⟨c N, inclusion (by linarith) le_rfl (c' N),
+      by simpa using hc N, by simpa using hc' N⟩⟩
 
 end WeakParameterSymbol
 

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Polyhomogeneous.Basic
+import TauCeti.Algebra.Ring.Basic
+import TauCeti.Analysis.Complex.Cone
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.Basic
@@ -29,7 +31,7 @@ homogeneous expansions of degree `0`
 `(r Q(r))` has frequency order `-d`, its symbols have weakly homogeneous expansions of degree `-d`
 (`TauCeti.smul_mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_mul_one_sub_smul_eq_one`).
 For two-sided inverses and `d > 0`, both hypotheses follow from uniform bounds between two Sobolev
-spaces
+spaces if `R` contains from each of its points a segment of a fixed length
 (`TauCeti.mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one`,
 `TauCeti.smul_mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one`).
 
@@ -41,8 +43,10 @@ polyhomogeneous family `G` whose remainder `E(r) = (1 - r P) G(r) - 1` has every
 (`TauCeti.exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem`).
 Comparison with the truncations shows that `E(r)` is smoothing uniformly in `r`, and
 `TauCeti.mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chartReading_le` extends
-this to its parameter derivatives. Then `Q(r) - G(r) = -Q(r) E(r)` has every frequency order too,
-and `Q` inherits the expansions of `G`.
+this to its parameter derivatives. That step needs a segment of a fixed length in the parameter set
+from each of its points, so `G` is constructed on an open sector containing `R` and restricted to
+`R`. Then `Q(r) - G(r) = -Q(r) E(r)` has every frequency order too, and `Q` inherits the expansions
+of `G`.
 
 ## Main results
 
@@ -127,18 +131,9 @@ end Patched
 section Resolvent
 
 variable [CompactSpace M] {P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-  {δ c : ℝ} (hδ : 0 < δ)
-  (hseg : ∀ r ∈ R, ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) δ, r + t * v ∈ R)
-  (hc : c < 1) (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖)
+  {c : ℝ} (hc : c < 1) (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖)
   (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
     0 < classicalPrincipalSymbol d P x ξ)
-
-include hpos in
-/-- An operator with positive principal symbol on a compact manifold is classical. -/
-private theorem mem_classicalPseudodifferentialOperators_of_pos :
-    P ∈ classicalPseudodifferentialOperators d :=
-  (isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦
-    (hpos x ξ hξ).ne').mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
 
 include hc hR hpos in
 /-- Weakly polyhomogeneous right parametrices of `1 - r P` whose remainders gain any number of
@@ -199,25 +194,14 @@ private theorem exists_parametrix {ι : Type*} [Fintype ι]
     refine patchedSymbolQuantization_congr he φ θ fun i ↦ funext fun q ↦ ?_
     simp [Ψ, ← hC i, Symbol.coefficient_add]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] in
-/-- If `Q` is a left inverse of `1 - r P`, then `Q - G = -Q E`, with `E = (1 - r P) G - 1`. -/
-private theorem sub_eq_neg_comp_of_mul_one_sub_smul_eq_one
-    {Q : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {r : ℂ}
-    (hl : Q * (1 - r • P) = 1) (G : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    Q - G = -(Q ∘ₗ (G - r • P ∘ₗ G - LinearMap.id)) := by
-  have h : Q * (G - r • (P * G)) = G := by
-    rw [← smul_mul_assoc, ← one_sub_mul, ← mul_assoc, hl, one_mul]
-  change Q - G = -(Q * (G - r • (P * G) - 1))
-  rw [mul_sub _ _ 1, h, mul_one, neg_sub]
-
-include hδ hseg hc hR hpos
+include hc hR hpos
 
 /-- **Weakly polyhomogeneous parametrices of `1 - r P` modulo order `-∞`.** Let `P` have a positive
 principal symbol of order `d` on a compact manifold `M` of positive dimension, and let `R` be an
-open set of parameters which lies in a sector `re r ≤ c |r|`, `c < 1`, and contains from each of its
-points a segment of a fixed length `δ`. Then there is a weakly polyhomogeneous pseudodifferential
-operator `(G(r))` of frequency order and degree `0`, with `(r G(r))` weakly polyhomogeneous of
-frequency order and degree `-d`, such that `(1 - r P) G(r) - 1` has every frequency order. -/
+open set of parameters which lies in a sector `re r ≤ c |r|`, `c < 1`. Then there is a weakly
+polyhomogeneous pseudodifferential operator `(G(r))` of frequency order and degree `0`, with
+`(r G(r))` weakly polyhomogeneous of frequency order and degree `-d`, such that
+`(1 - r P) G(r) - 1` has every frequency order. -/
 theorem
     exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem
     [NeZero n] :
@@ -229,14 +213,31 @@ theorem
   obtain ⟨N, x, φ, hφ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
     (E := CoordinateSpace n) (M := M)
   replace hφ y := hφ y (mem_univ y)
-  obtain ⟨G, hG, hrG, hE⟩ := exists_parametrix hc hR hpos _ hφ
-  refine ⟨G, hG, hrG, fun ν ↦
-    mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chartReading_le hδ hseg hφ
-      (sub_smul_comp_sub_id_mem_weakParameterPseudodifferentialOperators
-        (const_mem_weakParameterPseudodifferentialOperators
-          (mem_classicalPseudodifferentialOperators_of_pos hpos))
-        (weaklyPolyhomogeneousPseudodifferentialOperators_le hG)
-        (weaklyPolyhomogeneousPseudodifferentialOperators_le hrG)) (fun s ↦ ?_) ν⟩
+  -- Construct `G` on an open sector `R' ⊇ R`, which contains a ray from each of its points.
+  obtain ⟨c', hc', hRc'⟩ := exists_forall_re_lt_mul_norm R.isOpen hc hR
+  let R' : Opens ℂ := ⟨{r | r.re < c' * ‖r‖},
+    isOpen_lt Complex.continuous_re (continuous_const.mul continuous_norm)⟩
+  have hRR' : R ≤ R' := hRc'
+  have hray (r : ℂ) (hr : r ∈ R') : ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) 1, r + t * v ∈ R' := by
+    obtain ⟨v, hv, h⟩ := exists_forall_add_mul_mem_of_forall_mul_mem (S := R') (by simp [R'])
+      (fun z (hz : z.re < c' * ‖z‖) t ht ↦ show (t * z : ℂ).re < c' * ‖(t * z : ℂ)‖ by
+        rw [Complex.re_ofReal_mul, norm_mul, Complex.norm_of_nonneg ht.le, mul_left_comm]
+        exact mul_lt_mul_of_pos_left hz ht) hr
+    exact ⟨v, hv, fun t ht ↦ h t ht.1⟩
+  obtain ⟨G, hG, hrG, hE⟩ := exists_parametrix (R := R') hc' (fun _ hr ↦ le_of_lt hr) hpos _ hφ
+  have hle (m μ : ℝ) :=
+    weaklyPolyhomogeneousPseudodifferentialOperators_le_weakParameterPseudodifferentialOperators
+      (n := n) (M := M) (R := R') (d := d) (m := m) (μ := μ)
+  refine ⟨fun r ↦ G ⟨r, hRR' r.property⟩,
+    restrict_mem_weaklyPolyhomogeneousPseudodifferentialOperators hRR' hG,
+    restrict_mem_weaklyPolyhomogeneousPseudodifferentialOperators hRR' hrG, fun ν ↦
+      restrict_mem_weakParameterPseudodifferentialOperators hRR' <|
+        mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chartReading_le one_pos
+          hray hφ (sub_smul_comp_sub_id_mem_weakParameterPseudodifferentialOperators
+            (const_mem_weakParameterPseudodifferentialOperators
+              (mem_classicalPseudodifferentialOperators_of_pos hpos))
+            (hle _ _ hG) (hle _ _ hrG))
+          (fun s ↦ ?_) ν⟩
   -- The remainder gains `K + 1 ≥ 2 s` orders.
   obtain ⟨K, hK⟩ := exists_nat_ge (2 * s)
   obtain ⟨D, hD⟩ := hE (K + 1) K.succ_ne_zero (-s)
@@ -255,23 +256,24 @@ symbol of order `d` on a compact manifold `M`, and let `Q(r)`, `r ∈ R`, be lef
 `(Q(r))` is weakly polyhomogeneous of degree `0`: its symbol in every chart has an expansion into
 terms homogeneous of degrees `0, -1, -2, …` under `(ξ, r) ↦ (t ξ, t ^ (-d) r)` at large frequencies.
 
-The set `R` is open, lies in the sector `re r ≤ c |r|`, and from each of its points it contains a
-segment of a fixed length `δ`. For two-sided inverses and `d > 0`, a uniform bound between two
-Sobolev spaces suffices for the hypothesis on `Q`, by
+The set `R` is open and lies in the sector `re r ≤ c |r|`, `c < 1`. For two-sided inverses and
+`d > 0`, if `R` also contains from each of its points a segment of a fixed length, a uniform bound
+between two Sobolev spaces suffices for the hypothesis on `Q`, by
 `TauCeti.mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one`. -/
 theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_mul_one_sub_smul_eq_one
     (hQ : Q ∈ weakParameterPseudodifferentialOperators R d 0) :
     Q ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d 0 0 := by
   obtain hn | hn := eq_or_ne n 0
-  · exact weakParameterPseudodifferentialOperators_le_of_dim_eq_zero hn hQ
+  · exact mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_dim_eq_zero hn hQ
   have : NeZero n := ⟨hn⟩
   obtain ⟨G, hG, -, hE⟩ :=
-    exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem hδ
-      hseg hc hR hpos
+    exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem hc
+      hR hpos
   refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_sub_mem hG fun ν ↦ ?_
   convert neg_mem (comp_mem_weakParameterPseudodifferentialOperators_of_forall_mem_right hQ hE ν)
     using 1
-  exact funext fun r ↦ sub_eq_neg_comp_of_mul_one_sub_smul_eq_one (hl r) (G r)
+  refine funext fun r ↦ LinearMap.ext fun u ↦ ?_
+  simpa [one_sub_mul] using congr($(sub_eq_neg_mul_mul_sub_one_of_mul_eq_one (hl r) (G r)) u)
 
 /-- **The weakly homogeneous expansion of the exact resolvent, with its decay in the parameter.**
 Let `P` have a positive principal symbol of order `d` on a compact manifold `M`, and let `Q(r)`,
@@ -283,25 +285,26 @@ degree `-d`: its symbol in every chart has an expansion into terms homogeneous o
 
 The set `R` is as in
 `TauCeti.mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_mul_one_sub_smul_eq_one`. For
-two-sided inverses and `d > 0`, a uniform bound of `r Q(r)` between two Sobolev spaces suffices for
-the hypothesis on `Q`, by
+two-sided inverses and `d > 0`, if `R` also contains from each of its points a segment of a fixed
+length, a uniform bound of `r Q(r)` between two Sobolev spaces suffices for the hypothesis on
+`Q`, by
 `TauCeti.smul_mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one`. -/
 theorem smul_mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_mul_one_sub_smul_eq_one
     (hQ : (fun r : R ↦ (r : ℂ) • Q r) ∈ weakParameterPseudodifferentialOperators R d (-d)) :
     (fun r : R ↦ (r : ℂ) • Q r) ∈
       weaklyPolyhomogeneousPseudodifferentialOperators R d (-d) (-d) := by
   obtain hn | hn := eq_or_ne n 0
-  · exact weakParameterPseudodifferentialOperators_le_of_dim_eq_zero hn hQ
+  · exact mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_dim_eq_zero hn hQ
   have : NeZero n := ⟨hn⟩
   obtain ⟨G, -, hrG, hE⟩ :=
-    exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem hδ
-      hseg hc hR hpos
+    exists_mem_weaklyPolyhomogeneousPseudodifferentialOperators_sub_smul_comp_sub_id_mem hc
+      hR hpos
   refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_sub_mem hrG fun ν ↦ ?_
   convert neg_mem (comp_mem_weakParameterPseudodifferentialOperators_of_forall_mem_right hQ hE ν)
     using 1
   refine funext fun r ↦ LinearMap.ext fun u ↦ ?_
-  simpa [smul_sub] using
-    congr((r : ℂ) • $(sub_eq_neg_comp_of_mul_one_sub_smul_eq_one (hl r) (G r)) u)
+  simpa [one_sub_mul, smul_sub] using
+    congr((r : ℂ) • $(sub_eq_neg_mul_mul_sub_one_of_mul_eq_one (hl r) (G r)) u)
 
 end Resolvent
 

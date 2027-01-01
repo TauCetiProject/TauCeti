@@ -21,8 +21,10 @@ the symbols of its compressions to the charts of the maximal atlas have weakly h
 expansions in the sense of Grubb and Seeley
 (`TauCeti.WeakParameterSymbol.IsPolyhomogeneous`): the `k`-th term has frequency order `m - k` and
 is homogeneous of degree `μ - k` under the dilations `(ξ, r) ↦ (t ξ, t ^ (-d) r)` at large
-frequencies. Here `m` is the frequency order and `d` the anisotropy of the family. These are the
-operators whose traces and kernels have complete expansions in powers of the spectral parameter.
+frequencies. Here `m` is the frequency order and `d` the anisotropy of the family. For such
+operators of sufficiently low order, Grubb and Seeley derive expansions of the traces and of the
+kernels on the diagonal in powers of the spectral parameter and powers times its logarithm; these
+are not proved here.
 
 The definition quantifies over all charts of the maximal atlas, so it is independent of any choices
 and invariant under diffeomorphisms. Operators are constructed in the class by quantizing weakly
@@ -46,6 +48,10 @@ weakly parametric operator is weakly polyhomogeneous of every degree.
 * `TauCeti.mulLeft_comp_mem_weaklyPolyhomogeneousPseudodifferentialOperators`,
   `TauCeti.comp_mulLeft_mem_weaklyPolyhomogeneousPseudodifferentialOperators`: multiplication by
   smooth functions on either side.
+* `TauCeti.mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_mulLeft_comp_mem`: the
+  class is local.
+* `TauCeti.mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff_forall_isCompact`: membership is
+  decided on the functions supported in compact sets.
 * `TauCeti.conj_mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff`: invariance under
   diffeomorphisms.
 * `TauCeti.patchedSymbolQuantization_mem_weaklyPolyhomogeneousPseudodifferentialOperators`:
@@ -79,29 +85,9 @@ and `ψ` with compact supports in the chart target, are the quantizations of one
 parameter-dependent symbol of these orders which is weakly polyhomogeneous of degree `μ`. -/
 def weaklyPolyhomogeneousPseudodifferentialOperators (R : Opens ℂ) (d m μ : ℝ) :
     Submodule ℂ (R → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) where
-  carrier := {P | IsUniformlyProperlySupported P ∧
-    ∀ (e : OpenPartialHomeomorph M (CoordinateSpace n))
-      (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-      (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)),
-      ∃ a : WeakParameterSymbol n R ℂ ℂ d m, a.IsPolyhomogeneous μ ∧
-        ∀ (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
-          quantizeSchwartzValue (a.toSymbol r.property).coefficient u x =
-            e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x}
-  zero_mem' := ⟨isProperlySupported_zero.isUniformlyProperlySupported_const, fun _ _ _ _ ↦
-    ⟨0, WeakParameterSymbol.isPolyhomogeneous_zero, fun r u x ↦ by
-      simp [Symbol.coefficient_zero]⟩⟩
-  add_mem' {P Q} hP hQ := ⟨hP.1.add hQ.1, fun e he φ ψ ↦
-    let ⟨a, haμ, ha⟩ := hP.2 e he φ ψ
-    let ⟨b, hbμ, hb⟩ := hQ.2 e he φ ψ
-    ⟨a + b, haμ.add hbμ, fun r u x ↦ by
-      rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add, ha, hb, Pi.add_apply, map_add,
-        LinearMap.add_apply, ContMDiffMap.coe_add, Pi.add_apply]⟩⟩
-  smul_mem' c P hP := ⟨hP.1.smul c, fun e he φ ψ ↦
-    let ⟨a, haμ, ha⟩ := hP.2 e he φ ψ
-    ⟨c • a, haμ.smul c, fun r u x ↦ by
-      rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul, ha, Pi.smul_apply, map_smul,
-        LinearMap.smul_apply, ContMDiffMap.complex_smul_apply, smul_eq_mul]⟩⟩
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :=
+  weakParameterPseudodifferentialOperatorsOfSymbols
+    (WeakParameterSymbol.polyhomogeneousSubmodule n R ℂ ℂ d m μ)
 
 variable {R : Opens ℂ} {d m m' μ : ℝ}
   {P : R → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
@@ -117,33 +103,34 @@ theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff :
           ∀ (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
             quantizeSchwartzValue (a.toSymbol r.property).coefficient u x =
               e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
-  Iff.rfl
+  mem_weakParameterPseudodifferentialOperatorsOfSymbols_iff.trans <| by
+    simp only [WeakParameterSymbol.mem_polyhomogeneousSubmodule_iff]
 
 /-- A weakly polyhomogeneous pseudodifferential operator is a weakly parametric pseudodifferential
 operator of the same frequency order and anisotropy. -/
-theorem weaklyPolyhomogeneousPseudodifferentialOperators_le :
+theorem
+    weaklyPolyhomogeneousPseudodifferentialOperators_le_weakParameterPseudodifferentialOperators :
     weaklyPolyhomogeneousPseudodifferentialOperators (n := n) (M := M) R d m μ ≤
       weakParameterPseudodifferentialOperators R d m :=
-  fun _ hP ↦ mem_weakParameterPseudodifferentialOperators_iff.2
-    ⟨hP.1, fun e he φ ψ ↦ (hP.2 e he φ ψ).imp fun _ ha ↦ ha.2⟩
+  weakParameterPseudodifferentialOperatorsOfSymbols_le_weakParameterPseudodifferentialOperators _
 
 /-- **Inclusion of orders.** Raising the frequency order keeps weak polyhomogeneity and its
 degree. -/
 theorem weaklyPolyhomogeneousPseudodifferentialOperators_mono (hm : m ≤ m') :
     weaklyPolyhomogeneousPseudodifferentialOperators (n := n) (M := M) R d m μ ≤
       weaklyPolyhomogeneousPseudodifferentialOperators R d m' μ :=
-  fun _ hP ↦ mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff.2 ⟨hP.1, fun e he φ ψ ↦
-    let ⟨a, haμ, ha⟩ := hP.2 e he φ ψ
-    ⟨WeakParameterSymbol.inclusion hm le_rfl a, haμ.inclusion hm, fun r u x ↦ by
-      rw [WeakParameterSymbol.toSymbol_inclusion, Symbol.coefficient_inclusion, ha]⟩⟩
+  fun _ hP ↦ restrict_mem_weakParameterPseudodifferentialOperatorsOfSymbols le_rfl
+    (fun a ha ↦ ⟨WeakParameterSymbol.inclusion hm le_rfl a,
+      WeakParameterSymbol.mem_polyhomogeneousSubmodule_iff.2
+        ((WeakParameterSymbol.mem_polyhomogeneousSubmodule_iff.1 ha).inclusion hm), fun _ _ ↦ by
+        rw [WeakParameterSymbol.toSymbol_inclusion, Symbol.coefficient_inclusion]⟩) hP
 
 /-- In dimension `0` every weakly parametric pseudodifferential operator is weakly polyhomogeneous,
 of every degree: there are no large frequencies. -/
-theorem weakParameterPseudodifferentialOperators_le_of_dim_eq_zero (hn : n = 0) :
-    weakParameterPseudodifferentialOperators (n := n) (M := M) R d m ≤
-      weaklyPolyhomogeneousPseudodifferentialOperators R d m μ := by
+theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_dim_eq_zero (hn : n = 0)
+    (hP : P ∈ weakParameterPseudodifferentialOperators R d m) :
+    P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ := by
   subst hn
-  refine fun _ hP ↦ ?_
   rw [mem_weakParameterPseudodifferentialOperators_iff] at hP
   refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff.2
     ⟨hP.1, fun e he φ ψ ↦ (hP.2 e he φ ψ).imp fun a ha ↦ ⟨?_, ha⟩⟩
@@ -158,11 +145,10 @@ theorem restrict_mem_weaklyPolyhomogeneousPseudodifferentialOperators {R' : Open
     (hP : P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ) :
     (fun r : R' ↦ P ⟨r, h r.property⟩) ∈
       weaklyPolyhomogeneousPseudodifferentialOperators R' d m μ :=
-  mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff.2
-    ⟨hP.1.comp_index _, fun e he φ ψ ↦
-      let ⟨a, haμ, ha⟩ := hP.2 e he φ ψ
-      ⟨a.restrict h, haμ.restrict h, fun r u x ↦ by
-        rw [WeakParameterSymbol.toSymbol_restrict, ← ha]⟩⟩
+  restrict_mem_weakParameterPseudodifferentialOperatorsOfSymbols h
+    (fun a ha ↦ ⟨a.restrict h, WeakParameterSymbol.mem_polyhomogeneousSubmodule_iff.2
+      ((WeakParameterSymbol.mem_polyhomogeneousSubmodule_iff.1 ha).restrict h), fun _ _ ↦ by
+        rw [WeakParameterSymbol.toSymbol_restrict]⟩) hP
 
 /-- **Classical operators as constant families.** A classical pseudodifferential operator of order
 `m`, viewed as a family that does not depend on the parameter, is weakly polyhomogeneous of
@@ -171,13 +157,32 @@ theorem const_mem_weaklyPolyhomogeneousPseudodifferentialOperators
     {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hP : P ∈ classicalPseudodifferentialOperators m) :
-    (fun _ : R ↦ P) ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m m := by
-  rw [mem_classicalPseudodifferentialOperators_iff] at hP
-  refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff.2
-    ⟨hP.1.isUniformlyProperlySupported_const, fun e he φ ψ ↦ ?_⟩
-  obtain ⟨a, ha⟩ := hP.2 e he φ ψ
-  exact ⟨WeakParameterSymbol.ofSymbol a.toSymbol, WeakParameterSymbol.isPolyhomogeneous_ofSymbol a,
-    fun r u x ↦ by rw [WeakParameterSymbol.toSymbol_ofSymbol, ha]⟩
+    (fun _ : R ↦ P) ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m m :=
+  const_mem_weakParameterPseudodifferentialOperatorsOfSymbols
+    (fun a ↦ WeakParameterSymbol.mem_polyhomogeneousSubmodule_iff.2
+      (WeakParameterSymbol.isPolyhomogeneous_ofSymbol a)) hP
+
+/-- **The class is local.** A uniformly properly supported family `P` is a weakly polyhomogeneous
+pseudodifferential operator as soon as for every compact set `K` there is a smooth function `g`
+equal to `1` on `K` such that `u ↦ g · P(r) u` is one, of the same orders and degree. -/
+theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_mulLeft_comp_mem
+    (hP : IsUniformlyProperlySupported P)
+    (h : ∀ K : Set M, IsCompact K → ∃ g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      EqOn (⇑g) 1 K ∧ (fun r ↦ LinearMap.mulLeft ℂ g ∘ₗ P r) ∈
+        weaklyPolyhomogeneousPseudodifferentialOperators R d m μ) :
+    P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ :=
+  mem_weakParameterPseudodifferentialOperatorsOfSymbols_of_forall_mulLeft_comp_mem hP h
+
+/-- **Membership is decided on compactly supported inputs.** A family `P` is a weakly
+polyhomogeneous pseudodifferential operator exactly when it is uniformly properly supported and, for
+every compact set `K`, it agrees on the functions supported in `K` with some weakly polyhomogeneous
+pseudodifferential operator `Q` of the same orders and degree, which may depend on `K`. -/
+theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff_forall_isCompact :
+    P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ ↔ IsUniformlyProperlySupported P ∧
+      ∀ K : Set M, IsCompact K → ∃ Q ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ,
+        ∀ (r : R) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+          tsupport f ⊆ K → P r f = Q r f :=
+  mem_weakParameterPseudodifferentialOperatorsOfSymbols_iff_forall_isCompact
 
 /-- **Invariance under diffeomorphisms.** Transporting a weakly polyhomogeneous pseudodifferential
 operator on `M` to `N` along a diffeomorphism `Φ : N → M`, by conjugation
@@ -188,12 +193,8 @@ theorem conj_mem_weaklyPolyhomogeneousPseudodifferentialOperators
     (Φ : N ≃ₘ⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)
     (hP : P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ) :
     (fun r ↦ Φ.compRightComplexAlgEquiv.toLinearEquiv.conj (P r)) ∈
-      weaklyPolyhomogeneousPseudodifferentialOperators R d m μ := by
-  rw [mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff] at hP ⊢
-  refine ⟨hP.1.conj Φ, fun e he φ ψ ↦ ?_⟩
-  obtain ⟨a, haμ, ha⟩ := hP.2 _ (Φ.symm.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl he) φ ψ
-  exact ⟨a, haμ, fun r u x ↦ (ha r u x).trans (DFunLike.congr_fun
-    (LinearMap.congr_fun (e.complexChartCompression_conj he Φ φ ψ (P r)) _) x).symm⟩
+      weaklyPolyhomogeneousPseudodifferentialOperators R d m μ :=
+  conj_mem_weakParameterPseudodifferentialOperatorsOfSymbols Φ hP
 
 /-- **Invariance under diffeomorphisms.** For a diffeomorphism `Φ : N → M`, a family `P` of
 operators on `M` is a weakly polyhomogeneous pseudodifferential operator if and only if its
@@ -204,11 +205,8 @@ theorem conj_mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff
     (Φ : N ≃ₘ⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M) :
     (fun r ↦ Φ.compRightComplexAlgEquiv.toLinearEquiv.conj (P r)) ∈
         weaklyPolyhomogeneousPseudodifferentialOperators R d m μ ↔
-      P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ := by
-  refine ⟨fun h ↦ ?_, conj_mem_weaklyPolyhomogeneousPseudodifferentialOperators Φ⟩
-  have h' := conj_mem_weaklyPolyhomogeneousPseudodifferentialOperators Φ.symm h
-  simpa only [← Diffeomorph.compRightComplexAlgEquiv_symm, AlgEquiv.toLinearEquiv_symm,
-    LinearEquiv.conj_symm_conj] using h'
+      P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ :=
+  conj_mem_weakParameterPseudodifferentialOperatorsOfSymbols_iff Φ
 
 /-- **Multiplication on the left.** If `P` is a weakly polyhomogeneous pseudodifferential operator,
 then so is `u ↦ g · P(r) u` for every complex-valued smooth function `g`, with the same orders and
@@ -217,15 +215,8 @@ theorem mulLeft_comp_mem_weaklyPolyhomogeneousPseudodifferentialOperators
     (hP : P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ)
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     (fun r ↦ LinearMap.mulLeft ℂ g ∘ₗ P r) ∈
-      weaklyPolyhomogeneousPseudodifferentialOperators R d m μ := by
-  refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff.2
-    ⟨hP.1.mulLeft_comp g, fun e he φ ψ ↦ ?_⟩
-  obtain ⟨a₁, haμ₁, ha₁⟩ := hP.2 e he (chartPartCutoff he g Complex.reCLM φ) ψ
-  obtain ⟨a₂, haμ₂, ha₂⟩ := hP.2 e he (chartPartCutoff he g Complex.imCLM φ) ψ
-  refine ⟨a₁ + Complex.I • a₂, haμ₁.add (haμ₂.smul _), fun r u x ↦ ?_⟩
-  rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add,
-    WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul,
-    complexChartCompression_mulLeft_comp]
+      weaklyPolyhomogeneousPseudodifferentialOperators R d m μ :=
+  mulLeft_comp_mem_weakParameterPseudodifferentialOperatorsOfSymbols hP g
 
 /-- **Multiplication on the right.** If `P` is a weakly polyhomogeneous pseudodifferential operator,
 then so is `u ↦ P(r) (g u)` for every complex-valued smooth function `g`, with the same orders and
@@ -234,15 +225,8 @@ theorem comp_mulLeft_mem_weaklyPolyhomogeneousPseudodifferentialOperators
     (hP : P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ)
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     (fun r ↦ P r ∘ₗ LinearMap.mulLeft ℂ g) ∈
-      weaklyPolyhomogeneousPseudodifferentialOperators R d m μ := by
-  refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff.2
-    ⟨hP.1.comp_mulLeft g, fun e he φ ψ ↦ ?_⟩
-  obtain ⟨a₁, haμ₁, ha₁⟩ := hP.2 e he φ (chartPartCutoff he g Complex.reCLM ψ)
-  obtain ⟨a₂, haμ₂, ha₂⟩ := hP.2 e he φ (chartPartCutoff he g Complex.imCLM ψ)
-  refine ⟨a₁ + Complex.I • a₂, haμ₁.add (haμ₂.smul _), fun r u x ↦ ?_⟩
-  rw [WeakParameterSymbol.quantizeSchwartzValue_toSymbol_add,
-    WeakParameterSymbol.quantizeSchwartzValue_toSymbol_smul, ha₁, ha₂, smul_eq_mul,
-    complexChartCompression_comp_mulLeft]
+      weaklyPolyhomogeneousPseudodifferentialOperators R d m μ :=
+  comp_mulLeft_mem_weakParameterPseudodifferentialOperatorsOfSymbols hP g
 
 /-- **Quantizations in charts are weakly polyhomogeneous.** Let `Aᵢ` be weakly parameter-dependent
 symbols of frequency order `m` and anisotropy `d` on open sets `Rᵢ`, weakly polyhomogeneous of
@@ -273,6 +257,7 @@ theorem mem_weaklyPolyhomogeneousPseudodifferentialOperators_of_forall_sub_mem
     (h : ∀ ν : ℝ, P - G ∈ weakParameterPseudodifferentialOperators R d ν) :
     P ∈ weaklyPolyhomogeneousPseudodifferentialOperators R d m μ := by
   simp only [mem_weakParameterPseudodifferentialOperators_iff] at h
+  rw [mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff] at hG
   rw [← add_sub_cancel G P]
   refine mem_weaklyPolyhomogeneousPseudodifferentialOperators_iff.2
     ⟨hG.1.add (h m).1, fun e he φ ψ ↦ ?_⟩

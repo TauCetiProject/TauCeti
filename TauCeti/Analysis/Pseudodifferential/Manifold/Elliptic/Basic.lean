@@ -59,6 +59,9 @@ the complexification of `1 - Δ`
 
 * `TauCeti.isClassicalElliptic_of_mem_slitPlane`: an operator whose principal symbol lies in the
   slit plane `ℂ \ (-∞, 0]` at nonzero covectors is elliptic.
+* `TauCeti.isClassicalElliptic_of_pos`, `TauCeti.mem_classicalPseudodifferentialOperators_of_pos`:
+  an operator with positive principal symbol is elliptic, and on a compact manifold it has order
+  `m`.
 * `TauCeti.isClassicalEllipticAt_add_iff`, `TauCeti.isClassicalEllipticAt_smul_iff`: ellipticity
   is unchanged by perturbations of order `m - 1` and by nonzero scalars.
 * `TauCeti.IsClassicalEllipticAt.mem`, `TauCeti.IsClassicalEllipticAt.notMem_sub_one`: in positive
@@ -98,7 +101,7 @@ public section
 noncomputable section
 
 open Bundle Filter Set
-open scoped ContDiff Manifold Distributions SchwartzMap Topology
+open scoped ContDiff Manifold Distributions SchwartzMap Topology ComplexOrder
 
 namespace TauCeti
 
@@ -138,6 +141,11 @@ theorem isClassicalElliptic_of_mem_slitPlane
     IsClassicalElliptic m P :=
   isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦
     Complex.slitPlane_ne_zero (h x ξ hξ)
+
+/-- An operator whose principal symbol is positive at nonzero covectors is elliptic. -/
+theorem isClassicalElliptic_of_pos (h : ∀ x ξ, ξ ≠ 0 → 0 < classicalPrincipalSymbol m P x ξ) :
+    IsClassicalElliptic m P :=
+  isClassicalElliptic_iff.2 fun x ↦ isClassicalEllipticAt_iff.2 fun ξ hξ ↦ (h x ξ hξ).ne'
 
 /-- **Ellipticity ignores lower order terms.** Adding an operator of order `m - 1` does not change
 ellipticity at a point. -/
@@ -196,6 +204,13 @@ theorem IsClassicalElliptic.mem_of_isProperlySupported (hPe : IsClassicalEllipti
   · exact mem_classicalPseudodifferentialOperators_of_dim_eq_zero hn hPs m
   · have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
     exact (hPe x).mem
+
+/-- On a compact manifold, an operator whose principal symbol of order `m` is positive at nonzero
+covectors is a classical pseudodifferential operator of order `m`. -/
+theorem mem_classicalPseudodifferentialOperators_of_pos [CompactSpace M]
+    (h : ∀ x ξ, ξ ≠ 0 → 0 < classicalPrincipalSymbol m P x ξ) :
+    P ∈ classicalPseudodifferentialOperators m :=
+  (isClassicalElliptic_of_pos h).mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
 
 /-- **An elliptic operator has exact order `m`.** Over a manifold of positive dimension, an operator
 elliptic at some point is not of order `m - 1`, since its principal symbol would vanish. -/

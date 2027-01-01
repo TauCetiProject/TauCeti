@@ -33,6 +33,7 @@ The terms are required to be quasi-homogeneous above one radius common to all of
 ## Main declarations
 
 * `TauCeti.WeakParameterSymbol.IsPolyhomogeneous a μ`: `a` is weakly polyhomogeneous of degree `μ`.
+* `TauCeti.WeakParameterSymbol.polyhomogeneousSubmodule`: the space of these symbols.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.isPolyhomogeneous`: asymptotic sums of
   quasi-homogeneous symbols are weakly polyhomogeneous.
 * `TauCeti.WeakParameterSymbol.IsAsymptoticSum.isPolyhomogeneous_of_forall_isAsymptoticSum`: it is
@@ -142,6 +143,20 @@ theorem IsPolyhomogeneous.sum {ι : Type*} {s : Finset ι} {f : ι → WeakParam
     (hf : ∀ i ∈ s, (f i).IsPolyhomogeneous μ) : (∑ i ∈ s, f i).IsPolyhomogeneous μ :=
   Finset.sum_induction f (fun a ↦ a.IsPolyhomogeneous μ) (fun _ _ ha hb ↦ ha.add hb)
     isPolyhomogeneous_zero hf
+
+variable (n R V W d m μ) in
+/-- The space of the weakly parameter-dependent symbols of frequency order `m` and anisotropy `d`
+which are weakly polyhomogeneous of degree `μ`. -/
+def polyhomogeneousSubmodule : Submodule ℂ (WeakParameterSymbol n R V W d m) where
+  carrier := {a | a.IsPolyhomogeneous μ}
+  zero_mem' := isPolyhomogeneous_zero
+  add_mem' ha hb := ha.add hb
+  smul_mem' z _ ha := ha.smul z
+
+@[simp]
+theorem mem_polyhomogeneousSubmodule_iff {a : WeakParameterSymbol n R V W d m} :
+    a ∈ polyhomogeneousSubmodule n R V W d m μ ↔ a.IsPolyhomogeneous μ :=
+  Iff.rfl
 
 /-- Raising the frequency order keeps weak polyhomogeneity and its degree. -/
 theorem IsPolyhomogeneous.inclusion {a : WeakParameterSymbol n R V W d m}

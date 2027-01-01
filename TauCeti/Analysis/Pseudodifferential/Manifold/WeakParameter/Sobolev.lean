@@ -116,6 +116,18 @@ private theorem exists_norm_schwartzCompression_le_of_quantize_eq
     rw [Symbol.quantizeUniformCLM_apply, hb]
   exact h ▸ hC u
 
+/-- If the quantization of a weakly parameter-dependent symbol at the parameter `r` is a chart
+compression, then its coefficient at `r` is the wave packet symbol of the compression. -/
+private theorem coefficient_eq_wavePacketSymbol_schwartzCompression {R : Opens ℂ} {d : ℝ}
+    {θ : 𝓢(CoordinateSpace n, ℂ)} (hθ : ∀ y ∈ tsupport χ, θ y = 1)
+    {a : WeakParameterSymbol n R ℂ ℂ d m} {r : ℂ} (hr : r ∈ R)
+    (ha : ∀ u x, quantizeSchwartzValue (a.toSymbol hr).coefficient u x =
+      c.schwartzCompression hc φ χ P u x) :
+    (a.coefficient · r) = (c.schwartzCompression hc φ χ P).wavePacketSymbol θ :=
+  (funext fun p ↦ (a.coefficient_toSymbol hr p).symm).trans
+    (coefficient_eq_wavePacketSymbol (exists_norm_schwartzCompression_le_of_quantize_eq ha)
+      fun u x ↦ by rw [ha, schwartzCompression_smulLeftCLM_of_eq_one hc φ χ _ hθ])
+
 variable (hc φ χ)
 
 variable {R : Opens ℂ} {ι : Type*} [Fintype ι] {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
@@ -187,11 +199,8 @@ private theorem exists_norm_mixedDeriv_wavePacketSymbol_sub_le {θ : 𝓢(Coordi
       c.schwartzCompression hc φ χ (G ⟨r, hr⟩) u x := fun u x ↦ by
     rw [schwartzCompression_apply]; exact hb ⟨r, hr⟩ u x
   have hGT := exists_norm_schwartzCompression_le_of_quantize_eq hbr
-  have hσ : (b.coefficient · r) = (c.schwartzCompression hc φ χ (G ⟨r, hr⟩)).wavePacketSymbol θ :=
-    (funext fun p ↦ (b.coefficient_toSymbol hr p).symm).trans
-      (coefficient_eq_wavePacketSymbol hGT fun u x ↦ by
-        rw [hbr, schwartzCompression_smulLeftCLM_of_eq_one hc φ χ _ hθ])
-  rw [hσ, ← mixedDeriv_sub (contDiff_wavePacketSymbol (hA r hr)) (contDiff_wavePacketSymbol hGT),
+  rw [coefficient_eq_wavePacketSymbol_schwartzCompression hθ hr hbr,
+    ← mixedDeriv_sub (contDiff_wavePacketSymbol (hA r hr)) (contDiff_wavePacketSymbol hGT),
     ← LinearMap.wavePacketSymbol_sub]
   refine (hD _ (fun s ↦ exists_norm_toBesselPotentialSpaceCLM_sub_le (hA r hr s) (hGT s))
     (D₁ * |C|) (by positivity) ?_ x hx ξ).trans ?_
@@ -303,11 +312,8 @@ theorem mem_weakParameterPseudodifferentialOperators_of_forall_exists_norm_chart
       c.schwartzCompression hc φ χ (A r) u x := fun u x ↦ by
     rw [schwartzCompression_apply, hA r hr]; exact ha ⟨r, hr⟩ u x
   have hT (r : ℂ) (hr : r ∈ R) := exists_norm_schwartzCompression_le_of_quantize_eq (har r hr)
-  have hσ (r : ℂ) (hr : r ∈ R) :
-      (a.coefficient · r) = (c.schwartzCompression hc φ χ (A r)).wavePacketSymbol θ :=
-    (funext fun p ↦ (a.coefficient_toSymbol hr p).symm).trans
-      (coefficient_eq_wavePacketSymbol (hT r hr) fun u x ↦ by
-        rw [har, schwartzCompression_smulLeftCLM_of_eq_one hc φ χ _ hθ])
+  have hσ (r : ℂ) (hr : r ∈ R) :=
+    coefficient_eq_wavePacketSymbol_schwartzCompression hθ hr (har r hr)
   obtain ⟨b, hb⟩ := exists_weakParameterSymbol_of_forall_exists_norm_sub_le (d := d) (m := m')
     (σ := fun j r p ↦ iteratedDeriv j (a.coefficient p) r) hδ hR a.contDiff_iteratedDeriv
     (fun j α β x ξ r hr ↦ a.hasDerivAt_mixedDeriv_iteratedDeriv_coefficient j α β x ξ hr)
