@@ -19,7 +19,7 @@ All definitions are expressed directly in terms of `TauCeti.SecondOrder.CodedSet
 `L2`-coding predicates (`L2.IsSeqCode`, `L2.IsBinarySeqCode`, `L2.IsSeqPrefix`, `L2.ExtendsSeq`,
 `L2.SeqAt`). Internal tree infiniteness is defined as having a node of every length
 (`∀ k, ∃ s ∈ T, IsSeqCode s k`), distinguishing it from Mathlib's ambient `Set.Infinite`; it
-implies unboundedness of node codes in `N` (`IsInfiniteNatTree.unbounded`), though unboundedness
+implies unboundedness of node codes in `N` (`IsInfiniteNatTree.infinite`), though unboundedness
 alone does not imply infiniteness for general coded trees.
 
 ## Main definitions
@@ -37,8 +37,8 @@ alone does not imply infiniteness for general coded trees.
 
 ## Main results
 
-* `TauCeti.SecondOrder.CodedSet.IsInfiniteNatTree.unbounded` and `not_bounded_lt`: every infinite
-  coded tree is unbounded in `N`.
+* `TauCeti.SecondOrder.CodedSet.IsInfiniteNatTree.infinite`: the node codes of an infinite tree
+  form an internally infinite coded set.
 * `TauCeti.SecondOrder.CodedSet.IsBinaryTree.isFinitelyBranchingTree`: every binary tree is
   finitely branching.
 * `TauCeti.SecondOrder.CodedSet.IsNatPath.isInfiniteNatTree`, `IsPath.isInfiniteBinaryTree`, and
@@ -183,17 +183,11 @@ theorem IsInfiniteNatTree.zero_mem (hB : M ⊨ basicAxioms)
       fun i _ hi => absurd hi (L2.not_lt_zero hB i)⟩)
 
 /-- Every infinite coded tree is unbounded in `N`. -/
-theorem IsInfiniteNatTree.unbounded (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} (hT : T.IsInfiniteNatTree) (a : N) : ∃ s ∈ T, L2.lt a s := by
+theorem IsInfiniteNatTree.infinite (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+    {T : CodedSet M} (hT : T.IsInfiniteNatTree) : T.Infinite := by
+  refine T.infinite_def.mpr fun a => ?_
   obtain ⟨s, hs, hsl⟩ := hT.2 (L2.add a L2.one)
   exact ⟨s, hs, (L2.add_one_le_iff hB hI).mp (hsl.le_self hB hI)⟩
-
-/-- No infinite coded tree is bounded above under `L2.lt`. -/
-theorem IsInfiniteNatTree.not_bounded_lt (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {T : CodedSet M} (hT : T.IsInfiniteNatTree) : ¬ Set.Bounded L2.lt (T : Set N) := by
-  rintro ⟨a, ha⟩
-  obtain ⟨s, hs, hlt⟩ := hT.unbounded hB hI a
-  exact L2.lt_asymm hB hI hlt (ha s hs)
 
 /-- The underlying coded tree of a finitely branching coded tree. -/
 theorem IsFinitelyBranchingTree.isNatTree {T : CodedSet M} (hT : T.IsFinitelyBranchingTree) :
