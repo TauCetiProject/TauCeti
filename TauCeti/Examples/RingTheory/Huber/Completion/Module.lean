@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.ModuleTopology.CompletedScalars
 public import TauCeti.RingTheory.Huber.Adic
 public import Mathlib.Data.ZMod.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Checks for completed scalars on finite modules

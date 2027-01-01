@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import TauCeti.RingTheory.Huber.Pair.Uniform
 import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Completeness of rings of integral elements

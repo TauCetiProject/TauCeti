@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.Algebra.Ring.Submonoid
 public import TauCeti.RingTheory.Huber.Bounded
-public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.RingTheory.Ideal.Maps
@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Algebra.Algebra.Equiv
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
