@@ -186,6 +186,16 @@ theorem mem_tateUnitSubgroup {u : S.unit F} (w : S.unit F)
     (h : ((u : Fˣ) : F) = 1 + π * (w : Fˣ)) : u ∈ tateUnitSubgroup S π :=
   Subgroup.subset_closure ⟨w, h⟩
 
+/-- **Relations between `S`-units.** If `a`, `b` and `w` are `S`-units with `a - b = π w`, then
+`a / b` lies in `U₁`. -/
+theorem div_mem_tateUnitSubgroup {a b : S.unit F} (w : S.unit F)
+    (h : ((a : Fˣ) : F) - (b : Fˣ) = π * (w : Fˣ)) : a / b ∈ tateUnitSubgroup S π := by
+  refine mem_tateUnitSubgroup (w / b) ?_
+  have hb := (b : Fˣ).ne_zero
+  simp only [Subgroup.coe_div, Units.val_div_eq_div_val]
+  field_simp
+  linear_combination h
+
 /-- A subgroup of the `S`-units contains `U₁` exactly when it contains the `S`-units `1 + π w` with
 `w` an `S`-unit. -/
 theorem tateUnitSubgroup_le_iff {H : Subgroup (S.unit F)} :

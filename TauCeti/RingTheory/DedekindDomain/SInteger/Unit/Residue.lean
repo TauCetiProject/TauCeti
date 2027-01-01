@@ -23,6 +23,8 @@ and let `v ∉ S`. The `S`-units are units at `v`, so they have residues in the 
 
 * `Set.unitResidue_eq_unitResidue_iff`: two `S`-units have the same residue at `v` if and only if
   they are congruent modulo `v`.
+* `Set.unitResidue_eq_one_iff_sub_one_mem`: if an `S`-unit lies in `R`, its residue is `1` if and
+  only if it is congruent to `1` modulo the ideal `v`.
 * `Set.coe_unitResidue_of_algebraMap_eq`: if an `S`-unit lies in `R`, its residue is its class in
   `R ⧸ v`.
 -/
@@ -62,6 +64,13 @@ theorem unitResidue_eq_unitResidue_iff (hv : v ∉ S) {u w : S.unit K} :
 theorem unitResidue_eq_one_iff (hv : v ∉ S) {u : S.unit K} :
     unitResidue hv u = 1 ↔ v.valuation K ((u : Kˣ) - 1 : K) < 1 := by
   rw [← map_one (unitResidue hv), unitResidue_eq_unitResidue_iff, Subgroup.coe_one, Units.val_one]
+
+/-- An `S`-unit that is the image of `x ∈ R` has residue `1` at `v ∉ S` if and only if
+`x - 1 ∈ v`. -/
+theorem unitResidue_eq_one_iff_sub_one_mem (hv : v ∉ S) {u : S.unit K} {x : R}
+    (hx : algebraMap R K x = (u : Kˣ)) : unitResidue hv u = 1 ↔ x - 1 ∈ v.asIdeal := by
+  rw [unitResidue_eq_one_iff, ← hx, ← map_one (algebraMap R K), ← map_sub,
+    v.valuation_lt_one_iff_mem]
 
 /-- If an `S`-unit is the image of `x ∈ R`, its residue at `v ∉ S` is the class of `x` under the
 identification of `R ⧸ v` with the residue field of `v`. -/

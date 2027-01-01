@@ -28,6 +28,8 @@ conjugation.
 * `QuadraticAlgebra.aeval_star`: `p(star z) = star (p(z))` for a polynomial `p` over `R`.
 * `QuadraticAlgebra.star_mem_aroots`: the roots of a polynomial over `R` are closed under
   conjugation.
+* `QuadraticAlgebra.dvd_iff_norm_dvd`: if the norm of `z` is regular, then `z` divides `x` exactly
+  when the norm of `z` divides both coordinates of `x * star z`.
 * `AlgHom.eq_or_eq_comp_starAlgEquiv`: two `R`-algebra maps from `QuadraticAlgebra R a b` into a
   commutative `R`-algebra without zero divisors agree, or agree after precomposing one of them
   with conjugation.
@@ -51,6 +53,18 @@ variable {R : Type*} [CommRing R] {a b : R}
 may coincide with `ω`. -/
 @[simp] theorem star_omega : star (ω : QuadraticAlgebra R a b) = algebraMap R _ b - ω := by
   rw [star_eq, trace_omega]
+
+/-- **Divisibility in a quadratic algebra.** If the norm of `z` is regular, then `z` divides `x`
+exactly when the norm of `z` divides both coordinates of `x * star z`. -/
+theorem dvd_iff_norm_dvd {z x : QuadraticAlgebra R a b} (hz : IsRegular (norm z)) :
+    z ∣ x ↔ norm z ∣ (x * star z).re ∧ norm z ∣ (x * star z).im := by
+  rw [← algebraMap_dvd_iff, algebraMap_norm_eq_mul_star]
+  refine ⟨fun h ↦ mul_dvd_mul_right h _, fun ⟨c, hc⟩ ↦ ⟨c, ?_⟩⟩
+  have h : norm z • x = norm z • (z * c) := by
+    rw [Algebra.smul_def, Algebra.smul_def, algebraMap_norm_eq_mul_star]
+    linear_combination z * hc
+  exact QuadraticAlgebra.ext (hz.left (by simpa using congrArg re h))
+    (hz.left (by simpa using congrArg im h))
 
 /-- The quadratic involution as an algebra automorphism is its own inverse. -/
 @[simp] theorem starAlgEquiv_symm :
