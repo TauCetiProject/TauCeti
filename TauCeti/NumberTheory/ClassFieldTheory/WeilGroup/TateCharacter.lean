@@ -7,9 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Norm
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
 public import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
-import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
+import TauCeti.Algebra.Ring.Card
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The Tate character of the Weil group
@@ -31,8 +31,9 @@ For another unit `u` in the place of `q`, the character `w ↦ u ^ (-deg w)` is
 `TauCeti.GaloisRep.weilUnramifiedHom K u`, see
 `TauCeti.GaloisRep.weilUnramifiedHom_apply_eq_zpow_neg`.
 
-The Tate character is trivial on wild inertia. So its restriction to a discretized Weil group
-`W_K⁰`, attached to a subgroup `Δ` of the tame quotient, descends to `Δ`.
+The Tate character is trivial on wild inertia. Let `Δ` be a subgroup of the tame quotient that
+consists of classes of elements of `W_K`. Then the restriction of the Tate character to the
+discretized Weil group `W_K⁰` attached to `Δ` descends to `Δ`.
 
 ## Main definitions
 
@@ -47,13 +48,16 @@ The Tate character is trivial on wild inertia. So its restriction to a discretiz
 * `TauCeti.ClassFieldTheory.eq_weilTateCharacter`: the Tate character is the only homomorphism that
   is trivial on inertia and has the value `q` at an arithmetic Frobenius lift.
 * `TauCeti.ClassFieldTheory.weilTateCharacter_comp_weilTransfer`: the Tate character of `K`
-  restricts to the Tate character of a finite extension of `K`.
+  restricts to the Tate character of a finite separable extension of `K`, along an embedding into the
+  separable closure of `K`.
 * `TauCeti.ClassFieldTheory.weilTateCharacter_padicInt`: over `ℤ_ℓ` the Tate character is the
   cyclotomic character.
 * `TauCeti.ClassFieldTheory.coe_weilAbsNorm_eq_weilTateCharacter`: over `ℝ` it is the Weil norm.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.tateCharacter_eq_of_coe_eq`: the values of the Tate
-  character of `Δ`. They show that it satisfies the conditions on the character in the duality
-  `TauCeti.ClassFieldTheory.WeilDiscretization.derivedDualityIsoQuotient`.
+  character of `Δ`. So it is an admissible character in the duality
+  `TauCeti.ClassFieldTheory.WeilDiscretization.derivedDualityIsoQuotient` if the isomorphism of `Δ`
+  with the tame group used there takes `F` to the class of an arithmetic Frobenius lift and `τ` to
+  the class of an element of inertia.
 
 ## References
 
@@ -90,6 +94,14 @@ def weilTateCharacter (hq : IsUnit (Nat.card 𝓀[K] : Λ)) : WeilGroup K →* �
 theorem weilTateCharacter_eq_weilUnramifiedHom :
     weilTateCharacter K hq = weilUnramifiedHom K hq.unit :=
   (rfl)
+
+/-- The Tate character is the composite of the negative of the geometric degree with the
+homomorphism `n ↦ q ^ n`. So it commutes with precomposition, by `MonoidHom.comp_assoc` and
+`MonoidHom.inv_comp`. -/
+theorem weilTateCharacter_eq_zpowersHom_comp :
+    weilTateCharacter K hq = (zpowersHom Λˣ hq.unit).comp (weilGeometricDegree K)⁻¹ := by
+  ext w
+  simp [weilTateCharacter_eq_weilUnramifiedHom]
 
 /-- The defining formula of the Tate character, for the geometric degree. -/
 theorem weilTateCharacter_apply (w : WeilGroup K) :
@@ -160,9 +172,10 @@ theorem map_comp_weilTateCharacter {Λ' : Type*} [Semiring Λ'] (f : Λ →+* Λ
   ext
   simp
 
-/-- **Restriction to a finite extension.** The Tate character of `K` restricts to the Tate character
-of a finite extension `L` of `K`: the degree is multiplied by the residue degree `f`, and the
-residue field of `L` has `q ^ f` elements. -/
+/-- **Restriction to a finite separable extension.** Let `L` be a finite separable extension of `K`
+with an embedding `ι` into the separable closure of `K`. The Tate character of `K` restricts along
+`ι` to the Tate character of `L`: the degree is multiplied by the residue degree `f`, and the residue
+field of `L` has `q ^ f` elements. -/
 theorem weilTateCharacter_comp_weilTransfer {L : Type*} [Field L] [ValuativeRel L]
     [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
     (ι : L →ₐ[K] SeparableClosure K) (hq' : IsUnit (Nat.card 𝓀[L] : Λ)) :
@@ -191,15 +204,12 @@ is a unit of `ℤ_ℓ`, that is, if `ℓ` is not the residue characteristic. -/
 theorem weilTateCharacter_padicInt {ℓ : ℕ} [Fact ℓ.Prime] (hq : IsUnit (Nat.card 𝓀[K] : ℤ_[ℓ])) :
     weilTateCharacter K hq =
       (localCyclotomicCharacter ℓ K : _ →* ℤ_[ℓ]ˣ).comp (weilToAbsolute K) := by
-  have hℓ : ℓ.Coprime (ringChar 𝓀[K]) := by
-    have h : ℓ.Coprime (Nat.card 𝓀[K]) :=
-      PadicInt.norm_natCast_eq_one_iff.1 (PadicInt.isUnit_iff.1 hq)
-    exact h.coprime_dvd_right (ringChar.dvd (by rw [← nsmul_one, card_nsmul_eq_zero']))
-  obtain ⟨w, hw⟩ := exists_isArithFrobeniusLift_weilToAbsolute K
-  refine (eq_weilTateCharacter hq (fun σ ↦ ?_) hw ?_).symm
-  · simpa [-localCyclotomicCharacter_apply] using
-      localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ σ.property
-  · simpa [-localCyclotomicCharacter_apply] using hw.coe_localCyclotomicCharacter ℓ hℓ
+  have hℓ : ℓ.Coprime (ringChar 𝓀[K]) :=
+    (PadicInt.norm_natCast_eq_one_iff.1 (PadicInt.isUnit_iff.1 hq)).coprime_dvd_right
+      (ringChar_dvd_natCard 𝓀[K])
+  refine MonoidHom.ext fun w ↦ Units.ext (PadicInt.ext ?_)
+  refine Eq.trans ?_ (coe_localCyclotomicCharacter_weilToAbsolute hℓ w).symm
+  simp [weilTateCharacter_eq_weilUnramifiedHom, PadicInt.coe_units_zpow]
 
 variable (K) in
 /-- **Over `ℝ` the Tate character is the Weil norm.** -/

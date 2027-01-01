@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
 public import TauCeti.FieldTheory.WeilGroup.Basic
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.GeometricDegree
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.FieldTheory.Finite.Galois.ZHat
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
@@ -33,9 +33,12 @@ Weil map**
 The reason is that the constants of `E`, the elements algebraic over `k`, are unramified over `L`.
 If the residue field of `L` has `(#k) ^ d` elements, the arithmetic Frobenius of the maximal
 unramified extension of `L` acts on the constants as the `d`-th power of the Frobenius
-`x ↦ x ^ #k`. So the local Weil map multiplies degrees by `d`, for the geometric degree
-`TauCeti.ClassFieldTheory.weilGeometricDegree` of `W_L`. The degree `TauCeti.weilSubgroup.degree` of
-`W_F` is also normalized by geometric Frobenius elements.
+`x ↦ x ^ #k`. So an element of `W_L` of geometric degree `n`
+(`TauCeti.ClassFieldTheory.weilGeometricDegree`) is mapped to an element of Weil degree `d n`
+(`TauCeti.HasWeilDegree`), which is also normalized by geometric Frobenius elements. If `E` has
+infinitely many constants, the Weil degree of an element is unique and gives the homomorphism
+`TauCeti.weilSubgroup.degree` from `W_F` to `ℤ`. In this case the local Weil map multiplies
+geometric degrees by `d`.
 
 Every element of `Gal(E/F)` is the product of an element of the image of `G_L` and one of `W_F`.
 Hence the local Weil maps along two embeddings differ by conjugation by an element of `W_F` and one
@@ -48,11 +51,12 @@ which need not lie in `W_F`.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.hasWeilDegree_restrictAbsoluteGaloisGroup`,
-  `TauCeti.ClassFieldTheory.degree_localWeilMap`: the local Weil map multiplies geometric
-  degrees by `d`.
-* `TauCeti.ClassFieldTheory.comap_localWeilMap_ker_degree`: the elements of `W_L` whose image has
-  degree `0` are those of the inertia group.
+* `TauCeti.ClassFieldTheory.hasWeilDegree_restrictAbsoluteGaloisGroup`: the image of an element of
+  geometric degree `n` has Weil degree `d n`.
+* `TauCeti.ClassFieldTheory.degree_localWeilMap`: if `E` has infinitely many constants, the local
+  Weil map multiplies geometric degrees by `d`.
+* `TauCeti.ClassFieldTheory.comap_localWeilMap_ker_degree`: if `E` has infinitely many constants,
+  the elements of `W_L` whose image has degree `0` are those of the inertia group.
 * `TauCeti.ClassFieldTheory.exists_restrictAbsoluteGaloisGroup_mul_eq`: `Gal(E/F)` is the product of
   the image of `G_L` and `W_F`.
 * `TauCeti.ClassFieldTheory.exists_localWeilMap_eq_conj_comp`: the effect of another choice of `j`.
@@ -155,7 +159,7 @@ section Degree
 variable [Infinite (algebraicClosure k E)]
 
 /-- **The local Weil map multiplies geometric degrees by `d`**, if the residue field of `L` has
-`(#k) ^ d` elements. -/
+`(#k) ^ d` elements and `E` has infinitely many constants. -/
 theorem degree_localWeilMap (hd : Nat.card 𝓀[L] = Fintype.card k ^ d)
     (j : E →ₐ[F] AlgebraicClosure L) (w : WeilGroup L) :
     weilSubgroup.degree k F E (localWeilMap k j w) = weilGeometricDegree L w ^ d :=

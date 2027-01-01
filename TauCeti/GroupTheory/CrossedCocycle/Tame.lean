@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.CrossedCocycle.Cyclic
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.GroupTheory.CrossedCocycle.Presented
 import TauCeti.GroupTheory.PresentedGroup
+import TauCeti.GroupTheory.SpecificGroups.TameGroup
 
 /-!
 # Crossed cocycles on the discrete tame group
@@ -154,16 +155,6 @@ section GeometricFrobenius
 
 variable {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H}
 
-/-- The equation of a crossed cocycle on the tame group, for the values `x` at `τ` and `y` at `F`,
-is equivalent to the equation for `x` and the value `F⁻¹ y⁻¹` at `F⁻¹`. Here `t` and `θ` are the
-actions of `τ` and `F`. -/
-private theorem mul_apply_eq_iff_of_mul_mul_inv_eq {t θ : MulAut H} (h : θ * t * θ⁻¹ = t ^ q)
-    (x y n : H) :
-    y * θ x = n * (t ^ q) y ↔ x * t (θ⁻¹ y⁻¹) = θ⁻¹ y⁻¹ * θ⁻¹ n := by
-  rw [← h, ← θ.injective.eq_iff (b := θ⁻¹ y⁻¹ * θ⁻¹ n)]
-  simp only [map_mul, map_inv, MulAut.mul_apply, MulAut.apply_inv_self]
-  rw [mul_inv_eq_iff_eq_mul, mul_assoc, eq_inv_mul_iff_mul_eq]
-
 /-- **Crossed cocycles on the discrete tame group in terms of the geometric Frobenius.** Let
 `σ = F⁻¹` be the inverse of the Frobenius generator `F = PresentedGroup.of true`, so that
 `σ⁻¹ * τ * σ = τ ^ q` for the inertia generator `τ = PresentedGroup.of false`. The crossed cocycles
@@ -176,10 +167,14 @@ noncomputable def tameEquivTwistedNormGeometric :
     ((Equiv.refl H).prodCongr
       ((Equiv.inv H).trans (α (.of true)).symm.toEquiv)).subtypeEquiv fun p ↦ by
     have hα : α (.of true) * α (.of false) * (α (.of true))⁻¹ = α (.of false) ^ q := by
-      have h := baumslagSolitarRelator_relation (q : ℤ) 1
-      rw [zpow_one, zpow_natCast] at h
-      rw [← map_inv, ← map_mul, ← map_mul, h, map_pow]
-    simpa [← MulAut.inv_def] using mul_apply_eq_iff_of_mul_mul_inv_eq hα p.1 p.2 _
+      simpa using TameGroup.map_arithFrob_mul_map_τ_mul_inv
+        (α.comp (TameGroup.presentedGroupEquiv q).symm.toMonoidHom)
+    -- Apply `(α F)⁻¹` to the equation for the values at `τ` and `F`.
+    rw [← hα, ← (α (.of true)).symm.injective.eq_iff]
+    simp only [Equiv.prodCongr_apply, Prod.map, Equiv.refl_apply, Equiv.trans_apply,
+      Equiv.inv_apply, MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, map_mul, map_inv,
+      MulAut.mul_apply, MulAut.inv_def, MulEquiv.symm_apply_apply]
+    rw [mul_inv_eq_iff_eq_mul, mul_assoc, eq_inv_mul_iff_mul_eq]
 
 @[simp]
 theorem coe_tameEquivTwistedNormGeometric_apply (c : CrossedCocycle α) :

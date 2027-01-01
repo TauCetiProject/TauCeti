@@ -15,18 +15,19 @@ Let `F` be a function field over a finite field `k` and `P` a place of `F` with 
 field. The completion `F_P` is a nonarchimedean local field, and an embedding `j` of a normal
 extension `E/F`, usually an algebraic closure, into an algebraic closure of `F_P` gives the local
 Weil map `TauCeti.ClassFieldTheory.localWeilMap k j` from the Weil group of `F_P` to that of `F`.
-This file reads its properties in terms of the place: it multiplies geometric degrees by the degree
-of `P`, and it is injective if `E` is separably closed.
+This file reads its properties in terms of the place. If `E` has infinitely many constants, so that
+the degree of an element of the Weil group of `F` is an integer, the local Weil map multiplies
+geometric degrees by the degree of `P`. It is injective if `E` is separably closed.
 
-For instance, at a place of degree `2` the degrees of the elements of the image are the even
-integers.
+For instance, if `E` has infinitely many constants, then at a place of degree `2` the degrees of the
+elements of the image are the even integers.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.degree_localWeilMap_completion`: the local Weil map at `P` multiplies
-  geometric degrees by `deg P`.
-* `TauCeti.ClassFieldTheory.range_degree_comp_localWeilMap_completion`: the degrees of the elements
-  of its image are the multiples of `deg P`.
+* `TauCeti.ClassFieldTheory.degree_localWeilMap_completion`: if `E` has infinitely many constants,
+  the local Weil map at `P` multiplies geometric degrees by `deg P`.
+* `TauCeti.ClassFieldTheory.range_degree_comp_localWeilMap_completion`: if `E` has infinitely many
+  constants, the degrees of the elements of its image are the multiples of `deg P`.
 * `TauCeti.ClassFieldTheory.injective_localWeilMap_completion`: the local Weil map at `P` is
   injective if `E` is separably closed.
 -/
@@ -47,7 +48,8 @@ private theorem natCard_residueField_completion :
   have : Module.Finite k P.ResidueField := .of_finite
   rw [P.natCard_valuativeResidueField, Nat.card_eq_fintype_card]
 
-/-- **The local Weil map at a place `P` multiplies geometric degrees by `deg P`.** -/
+/-- **The local Weil map at a place `P` multiplies geometric degrees by `deg P`**, if `E` has
+infinitely many constants. -/
 theorem degree_localWeilMap_completion [Infinite (algebraicClosure k E)]
     (j : E →ₐ[F] AlgebraicClosure P.Completion) (w : WeilGroup P.Completion) :
     weilSubgroup.degree k F E (localWeilMap k j w) =

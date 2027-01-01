@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.TameGroup
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.GeometricDegree
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup

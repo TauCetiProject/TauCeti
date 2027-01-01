@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.GeometricDegree
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
