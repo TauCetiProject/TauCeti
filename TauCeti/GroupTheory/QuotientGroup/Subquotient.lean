@@ -113,6 +113,11 @@ theorem _root_.MonoidHom.comapSubquotientEquivOfSurjective_mk (f : G →* Q)
 `K, H` of `G`, the homomorphism `f` induces a bijection between the left coset spaces
 `H ⧸ (K ⊔ f.ker).subgroupOf H` and `H.map f ⧸ (K.map f).subgroupOf (H.map f)`. Neither subgroup
 need be normal. -/
+@[to_additive
+  /-- **Pushing a coset space forward along an additive group homomorphism.** For `f : G →+ Q`
+  and additive subgroups `K, H` of `G`, the homomorphism `f` induces a bijection between the left
+  coset spaces `H ⧸ (K ⊔ f.ker).addSubgroupOf H` and
+  `H.map f ⧸ (K.map f).addSubgroupOf (H.map f)`. Neither subgroup need be normal. -/]
 noncomputable def _root_.MonoidHom.mapSubquotientEquiv (f : G →* Q) (K H : Subgroup G) :
     (H ⧸ (K ⊔ f.ker).subgroupOf H) ≃ (H.map f ⧸ (K.map f).subgroupOf (H.map f)) :=
   have hcomap : (K ⊔ f.ker).subgroupOf H =
@@ -126,11 +131,12 @@ noncomputable def _root_.MonoidHom.mapSubquotientEquiv (f : G →* Q) (K H : Sub
       (QuotientGroup.mk_surjective.comp (f.subgroupMap_surjective H)))
 
 /-- Evaluation of `MonoidHom.mapSubquotientEquiv` on coset representatives. -/
-@[simp]
+@[to_additive (attr := simp)
+  /-- Evaluation of `AddMonoidHom.mapSubquotientEquiv` on coset representatives. -/]
 theorem _root_.MonoidHom.mapSubquotientEquiv_mk (f : G →* Q) (K H : Subgroup G) (x : H) :
     f.mapSubquotientEquiv K H (QuotientGroup.mk x) = QuotientGroup.mk (f.subgroupMap H x) := by
-  simp only [MonoidHom.mapSubquotientEquiv, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
-    TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk]
+  rw [MonoidHom.mapSubquotientEquiv, Equiv.trans_apply]
+  exact TauCeti.QuotientGroup.congrComapOfSurjectiveMk_mk _ _ _ x
 
 /-- Pushing forward `K.subgroupOf H` along `H.equivMapOfInjective M.subtype M.subtype_injective`
 yields `(K.map M.subtype).subgroupOf (H.map M.subtype)`. -/
