@@ -182,25 +182,10 @@ theorem scalarConjCocharacter_eq_self_iff_exists_baseChangeCocharacter {σ : S �
         (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l := by
   constructor
   · intro h
-    let ι : LaurentPolynomial K →ₐ[R] LaurentPolynomial S :=
-      AddMonoidAlgebra.mapAlgHom ℤ (IsScalarTower.toAlgHom R K S)
-    have hfun : ⇑ι = AddMonoidAlgebra.map (algebraMap K S : K →+ S) := by
-      ext p n
-      simp [ι]
-    have hι : Function.Injective ι := hfun ▸ AddMonoidAlgebra.map_injective _ hK
-    have hrange : {p | AddMonoidAlgebra.mapAlgHom ℤ (σ : S →ₐ[R] S) p = p} = Set.range ι := by
-      rw [hfun, AddMonoidAlgebra.range_map]
-      ext p
-      simp [← hσ, AddMonoidAlgebra.ext_iff, Finsupp.ext_iff]
-    -- The generic point of `l` is fixed by `σ`, so it has coefficients in `K`.
-    obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff_mapValue_eq hι hrange).2
-      ((mapValue_baseChangePointsMulEquiv_symm_genericPoint σ l).trans (by rw [h]))
-    refine exists_baseChangeCocharacter_comp_eq hK l f.ofConv fun x ↦ ?_
-    have hx : ι (f.ofConv x) = l (1 ⊗ₜ x) := by
-      simpa [genericPoint_ofConv] using DFunLike.congr_fun (congrArg ofConv hf) x
-    rw [← hx]
-    ext n
-    simp [ι, Algebra.ofId_apply]
+    -- The coefficients of `l` are fixed by `σ`, so they lie in `K`.
+    refine exists_baseChangeCocharacter_comp_eq_of_adjoin_eq_top hK l (Algebra.adjoin_univ R H)
+      fun x _ n ↦ hσ.le ?_
+    simpa using congr(($h (1 ⊗ₜ x)).coeff n)
   · rintro ⟨l₀, rfl⟩
     rw [scalarConjCocharacter_baseChangeCocharacter_tower K (τ := 1)
       fun x ↦ hσ.ge (Set.mem_range_self x), scalarConjCocharacter_one]

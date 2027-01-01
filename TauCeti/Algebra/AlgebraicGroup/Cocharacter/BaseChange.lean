@@ -31,8 +31,9 @@ base change.
 Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` of a cocharacter `l` of
 `Spec (S ⊗[R] H)` have coefficients in `K`, then `l` is the base change of a cocharacter of
 `Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
-(`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
-with automorphisms of `K` that extend to `S`, for the action described next
+(`BialgHom.baseChangeCocharacter_tower_injective`). It suffices to consider generators `h` of `H`
+(`BialgHom.exists_baseChangeCocharacter_comp_eq_of_adjoin_eq_top`). The base change from `K` to `S`
+is compatible with automorphisms of `K` that extend to `S`, for the action described next
 (`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`). For an injective scalar extension
 `R → S`, a cocharacter over `S` of a closed subgroup is the base change of one over `R` as soon as
 its composite with the inclusion is a base change
@@ -143,6 +144,35 @@ theorem exists_baseChangeCocharacter_comp_eq {K : Type*} [CommSemiring K] [Algeb
   refine ⟨ofBaseChange hK f' F hF, ?_⟩
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simp [f', hf]
+
+variable {S} in
+/-- **Descent of a cocharacter along its coefficients on generators.** Let `S` be an algebra over
+`K` with `K → S` injective. A cocharacter `l` of `Spec (S ⊗[R] H)` is the base change of a
+cocharacter of `Spec (K ⊗[R] H)` if, for `h` in a set of generators of the algebra `H`, the Laurent
+polynomial `l (1 ⊗ h)` has coefficients in `K`. -/
+theorem exists_baseChangeCocharacter_comp_eq_of_adjoin_eq_top {K : Type*} [CommSemiring K]
+    [Algebra R K] [Algebra K S] [IsScalarTower R K S] (hK : Function.Injective (algebraMap K S))
+    (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) {s : Set H} (hs : Algebra.adjoin R s = ⊤)
+    (h : ∀ x ∈ s, ∀ n, (l (1 ⊗ₜ x)).coeff n ∈ Set.range (algebraMap K S)) :
+    ∃ l₀ : K ⊗[R] H →ₐc[K] LaurentPolynomial K, (l₀.baseChangeCocharacter S).comp
+      (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom = l := by
+  let P : H →ₐ[R] LaurentPolynomial S :=
+    ((l : S ⊗[R] H →ₐ[S] LaurentPolynomial S).restrictScalars R).comp
+      Algebra.TensorProduct.includeRight
+  let φ : LaurentPolynomial K →ₐ[R] LaurentPolynomial S :=
+    (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId K S)).restrictScalars R
+  have hfun : ⇑φ = AddMonoidAlgebra.map (algebraMap K S : K →+ S) := by
+    ext p n
+    simp [φ, Algebra.ofId_apply]
+  have hP : ⊤ ≤ φ.range.comap P := by
+    rw [← hs, Algebra.adjoin_le_iff]
+    intro x hx
+    rw [Subalgebra.coe_comap, Set.mem_preimage, AlgHom.coe_range, hfun, AddMonoidAlgebra.range_map]
+    exact h x hx
+  obtain ⟨f, hf⟩ := (AlgHom.mem_mrange_mapValue_iff (hfun ▸ AddMonoidAlgebra.map_injective _ hK)
+    (f := .toConv P)).mpr fun _ ↦ hP trivial
+  exact exists_baseChangeCocharacter_comp_eq hK l f.ofConv fun x ↦ by
+    simpa [φ, P] using congr(($hf).ofConv x)
 
 variable {S} in
 /-- **Descent of a cocharacter along a closed immersion.** Let `f` be a surjective homomorphism of

@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.SpreadingOut
 import TauCeti.Topology.Algebra.PointTopology.Separation
+import TauCeti.Topology.Algebra.RestrictedProduct.Box
 import TauCeti.Topology.Algebra.RestrictedProduct.ProductLevel
 
 /-!
@@ -29,10 +32,11 @@ in both directions, and `U` differs from a product at finitely many places only.
 The condition at almost all places is stated with the restricting subgroups
 `IntegralModel.SIntegerModel.level` of the model: the integral points `𝓗(𝒪_v)` for `v ∉ S`
 (`IntegralModel.SIntegerModel.level_of_notMem`) and all of `G(K_v)` for `v ∈ S`. As `S` is finite,
-these are the integral points at almost all places. Two results are proved for a model away from an
-arbitrary set `S`: the openness of `∏_v U_v`, where the condition also concerns the places of `S`,
-and that the components of the points of a compact set lie in these subgroups at almost all places,
-which says nothing at the places of `S`.
+these are the integral points at almost all places. Three results are proved for a model away from
+an arbitrary set `S`: the openness of `∏_v U_v` and the assembly of local decompositions
+`G(K_v) = U_v Q_v`, where the condition on `U_v` also concerns the places of `S`, and that the
+components of the points of a compact set lie in these subgroups at almost all places, which says
+nothing at the places of `S`.
 
 That any two compact open subgroups of `G(𝔸_{K,f})` are commensurable holds in every topological
 group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
@@ -40,12 +44,18 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 ## Main declarations
 
 * `TauCeti.AdelicPoints.productLevel`: the subgroup `∏_v U_v` of `G(𝔸_{K,f})`.
+* `TauCeti.AdelicPoints.quotientPointsSubgroup_finiteAdeleRing_eq_productLevel`: the finite adelic
+  points of a closed subgroup scheme are the product level of its local points.
 * `TauCeti.AdelicPoints.isOpen_productLevel_of_mem_nhds`: a product level is open if its factors
   are open and at almost all places contain the components of a neighbourhood of `1`.
 * `TauCeti.IntegralModel.SIntegerModel.isOpen_productLevel`,
   `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel`,
   `TauCeti.IntegralModel.SIntegerModel.isCompact_productLevel_iff`: openness and compactness of a
   product level.
+* `TauCeti.IntegralModel.SIntegerModel.mem_productLevel_mul_productLevel_iff`: the set
+  `(∏_v U_v) (∏_v Q_v)` consists of the points with components in `U_v Q_v`, if `U_v` contains the
+  restricting subgroup `M.level v` of an integral model at almost all places. So decompositions
+  `G(K_v) = U_v Q_v` at all places `v` give `G(𝔸_{K,f}) = (∏_v U_v) (∏_v Q_v)`.
 * `TauCeti.IntegralModel.SIntegerModel.openProductLevel`: the product level of a family of open
   subgroups `U_v` which are the integral points at almost all places, as an open subgroup.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedProductOfLevelsContinuousMulEquiv`: the
@@ -76,7 +86,7 @@ group: it is `Subgroup.Commensurable.of_isCompact_of_isOpen`.
 public section
 
 open IsDedekindDomain Filter
-open scoped RestrictedProduct Topology
+open scoped Pointwise RestrictedProduct Topology
 
 namespace TauCeti
 
@@ -100,6 +110,17 @@ theorem mem_productLevel {U : ∀ v, Subgroup (LocalPoints R K H v)}
     {x : FiniteAdelicPoints R K H} :
     x ∈ productLevel U ↔ ∀ v, finiteLocalProjection R K H v x ∈ U v := by
   simp [productLevel, Subgroup.mem_iInf]
+
+/-- **The finite adelic points of a closed subgroup scheme are the product of its local points**, in
+the sense of product levels: they are the finite adelic points of `G` whose component at every
+finite place `v` is a `K_v`-point of the subgroup scheme. -/
+theorem quotientPointsSubgroup_finiteAdeleRing_eq_productLevel {H : _root_.CommHopfAlgCat.{u} K}
+    (I : HopfIdeal K H) :
+    CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K (FiniteAdeleRing R K)) =
+      productLevel fun v ↦
+        CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of K (v.adicCompletion K)) :=
+  Subgroup.ext fun _ ↦
+    (mem_quotientPointsSubgroup_iff_forall_finiteLocalProjection I).trans mem_productLevel.symm
 
 /-- The component at `v` of the product level `∏_v U_v` is its factor `U_v`. -/
 @[simp]
@@ -250,6 +271,38 @@ theorem isCompact_productLevel_iff (hS : S.Finite) {U : ∀ v, Subgroup (LocalPo
       (∀ v, IsCompact (U v : Set (LocalPoints R K H v))) ∧ ∀ᶠ v in cofinite, U v ≤ M.level v := by
   rw [← M.comap_integralSubgroupOf_level hS, ← isCompact_integralSubgroupOf_iff M.isOpen_level]
   exact (M.restrictedProductContinuousMulEquiv hS).toHomeomorph.isCompact_preimage
+
+/-- **Assembling local decompositions.** Let `U_v` and `Q_v` be subgroups of `G(K_v)`. If at almost
+all `v` the subgroup `U_v` contains the restricting subgroup `M.level v` of an integral model `M`
+away from a set `S` of places, then a finite adelic point lies in `(∏_v U_v) (∏_v Q_v)` exactly when
+its component at every `v` lies in `U_v Q_v`. The set `S` may be infinite, and nothing is assumed
+about the integrality of the subgroups `Q_v`. -/
+theorem mem_productLevel_mul_productLevel_iff {U Q : ∀ v, Subgroup (LocalPoints R K H v)}
+    (hMU : ∀ᶠ v in cofinite, M.level v ≤ U v) {g : FiniteAdelicPoints R K H} :
+    g ∈ (productLevel U : Set (FiniteAdelicPoints R K H)) *
+        (productLevel Q : Set (FiniteAdelicPoints R K H)) ↔
+      ∀ v, finiteLocalProjection R K H v g ∈
+        (U v : Set (LocalPoints R K H v)) * (Q v : Set (LocalPoints R K H v)) := by
+  -- The finite adelic points are the restricted product for a model `N` away from no place.
+  have := M.finiteType
+  obtain ⟨N⟩ := nonempty (K := K) (H := H) (∅ : Set (HeightOneSpectrum R))
+  have hNU : ∀ᶠ v in cofinite, (N.level v : Set (LocalPoints R K H v)) ⊆ U v := by
+    obtain ⟨S₀, h⟩ := N.exists_finset_forall_localPoints_le M
+    filter_upwards [hMU, S₀.finite_toSet.eventually_cofinite_notMem] with v hv hv₀
+    refine SetLike.coe_subset_coe.mpr (le_trans ?_ hv)
+    by_cases hvS : v ∈ S
+    · simp [hvS]
+    · rw [N.level_of_notMem (Set.notMem_empty v), M.level_of_notMem hvS]
+      exact h v hv₀ _ hvS
+  have he : Function.Injective
+      (N.restrictedProductContinuousMulEquiv Set.finite_empty).toMulEquiv.toMonoidHom :=
+    (N.restrictedProductContinuousMulEquiv Set.finite_empty).injective
+  rw [← N.comap_integralSubgroupOf_level Set.finite_empty,
+    ← N.comap_integralSubgroupOf_level Set.finite_empty, Subgroup.coe_comap, Subgroup.coe_comap,
+    ← Set.preimage_mul _ he (by simp) (by simp),
+    coe_integralSubgroupOf_eq_box, coe_integralSubgroupOf_eq_box,
+    RestrictedProduct.box_mul_box hNU (.of_forall fun v ↦ one_mem (Q v))]
+  simp
 
 section OpenSubgroup
 

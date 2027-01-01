@@ -53,6 +53,15 @@ variable {R}
     TauCeti.AlgHom.baseChangePointsMulEquiv_symm_apply,
     mapDomainMulEquiv_apply, BialgHom.mapDomain_apply_apply, BialgEquiv.coe_toBialgHom]
 
+/-- The restriction of a point `x` to the original coordinate algebra, extended by scalar linearity,
+is `x` composed with the isomorphism `e`. -/
+@[simp]
+theorem baseChangePointsMulEquiv_restrictPointsMulEquiv (x : WithConv (B →ₐ[K] R)) :
+    TauCeti.AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (e.restrictPointsMulEquiv R x) =
+      BialgHom.mapDomain e.toBialgHom x := by
+  rw [restrictPointsMulEquiv, MulEquiv.trans_apply, MulEquiv.apply_symm_apply,
+    mapDomainMulEquiv_apply]
+
 variable (R) in
 @[simp] theorem restrictPointsMulEquiv_refl :
     (BialgEquiv.refl K (K ⊗[k] A)).restrictPointsMulEquiv R =
