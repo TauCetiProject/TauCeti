@@ -435,8 +435,8 @@ def isColimitCyclicQuotientAdicCofork :
     IsColimit (Cofork.ofπ (f := 𝟙 _) (g := ObjectProperty.homMk φ)
       (toCyclicQuotientAdicHom hq hX hφ hX')
       ((Category.id_comp _).trans (homMk_comp_toCyclicQuotientAdicHom hq hX hφ hX').symm)) :=
-  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits; by definition
-  -- of `toCyclicQuotientAdicHom`, it maps the projection to `toCyclicQuotient`
+  -- the inclusion of `(Adic)` into `𝒱^pre` is fully faithful, so it reflects colimits; by
+  -- definition of `toCyclicQuotientAdicHom`, it maps the projection to `toCyclicQuotient`
   isColimitOfIsColimitCoforkMap isAdic.ι _ (isColimitCyclicQuotientCofork hq hX hφ)
 
 end TauCeti.PreAdicSpace
