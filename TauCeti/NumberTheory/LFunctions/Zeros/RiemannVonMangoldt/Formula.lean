@@ -183,8 +183,8 @@ private theorem abs_zeroCountingFunction_sub_le_of_avoid {C T : ℝ}
   refine le_of_eq_of_le (congrArg abs (by ring)) (h.trans (by linarith))
 
 /-- The main term (t / 2π) log (t / 2πe) + 7/8 of the Riemann–von Mangoldt formula has
-derivative (1 / 2π) log (x / 2π) at every x > 0. -/
-theorem hasDerivAt_div_mul_log_div_add {x : ℝ} (hx : 0 < x) :
+derivative (1 / 2π) log (x / 2π) at every nonzero x. -/
+theorem hasDerivAt_div_mul_log_div_add {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun t : ℝ ↦ t / (2 * π) * Real.log (t / (2 * π * Real.exp 1)) + 7 / 8)
       (1 / (2 * π) * Real.log (x / (2 * π))) x := by
   have hden : 0 < 2 * π * Real.exp 1 := by positivity
@@ -193,13 +193,13 @@ theorem hasDerivAt_div_mul_log_div_add {x : ℝ} (hx : 0 < x) :
   have h2 : HasDerivAt (fun t : ℝ ↦ Real.log (t / (2 * π * Real.exp 1)))
       (1 / x) x := by
     have h := ((hasDerivAt_id x).div_const (2 * π * Real.exp 1)).log
-      (div_ne_zero hx.ne' hden.ne')
+      (div_ne_zero hx hden.ne')
     refine h.congr_deriv ?_
     dsimp
     field_simp
   convert (h1.mul h2).add_const (7 / 8) using 1
   have he : Real.log (x / (2 * π * Real.exp 1)) = Real.log (x / (2 * π)) - 1 := by
-    rw [← div_div, Real.log_div (div_ne_zero hx.ne' (by positivity)) (Real.exp_ne_zero _),
+    rw [← div_div, Real.log_div (div_ne_zero hx (by positivity)) (Real.exp_ne_zero _),
       Real.log_exp]
   rw [he]
   field_simp

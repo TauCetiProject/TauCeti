@@ -91,6 +91,50 @@ private lemma eq_add_measureReal_univ_of_measure {a b : ℝ} (hab : a ≤ b) {φ
     exact iff_of_true ht.1 (mem_univ t)
   exact measureReal_congr he
 
+private lemma continuousWithinAt_Icc_neg_of_eq_add_measureReal_Ioi {a b : ℝ} {φ : ℝ → ℝ}
+    {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hrep : ∀ x ∈ Icc a b, φ x = φ b + μ.real (Ioi x)) :
+    ∀ x ∈ Icc a b, ContinuousWithinAt (fun y ↦ -φ y) (Icc x b) x := by
+  intro x hx
+  have ht : ContinuousWithinAt (fun y ↦ μ (Ioi y)) (Ici x) x := by
+    -- Express the open ray as the set in the measure continuity theorem.
+    change ContinuousWithinAt (fun y ↦ μ {t | y < t}) (Ici x) x
+    simpa only [id_eq] using Measure.continuousWithinAt_Ici_measure_setOf_lt μ (f := id)
+  have hr : ContinuousWithinAt (fun y ↦ μ.real (Ioi y)) (Icc x b) x := by
+    simp only [measureReal_def]
+    exact (ENNReal.tendsto_toReal (measure_ne_top μ (Ioi x))).comp
+      (ht.mono Icc_subset_Ici_self)
+  exact ((continuousWithinAt_const.add hr).neg).congr
+    (fun y hy ↦ congrArg Neg.neg (hrep y ⟨hx.1.trans hy.1, hy.2⟩))
+    (congrArg Neg.neg (hrep x hx))
+
+private lemma toSignedMeasure_eq_vectorMeasureIcc_of_eq_add_measureReal_Ioi
+    {a b : ℝ} (hab : a ≤ b) {φ : ℝ → ℝ} {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hμ : ∀ᵐ t ∂μ, t ∈ Ioc a b)
+    (hrep : ∀ x ∈ Icc a b, φ x = φ b + μ.real (Ioi x))
+    (hφbv : BoundedVariationOn (fun x ↦ -φ x) (Icc a b)) :
+    μ.toSignedMeasure = hφbv.vectorMeasureIcc hab := by
+  have htail (x : ℝ) : μ.real (Ioi x) = μ.real (Ioc x b) := by
+    refine measureReal_congr (hμ.mono fun t ht ↦ ?_)
+    exact (⟨fun h ↦ ⟨h, ht.2⟩, fun h ↦ h.1⟩ : t ∈ Ioi x ↔ t ∈ Ioc x b)
+  refine (hφbv.eq_vectorMeasureIcc_iff hab
+      (continuousWithinAt_Icc_neg_of_eq_add_measureReal_Ioi hrep) _).2 ⟨?_, fun x hx ↦ ?_⟩
+  · rw [Measure.toSignedMeasure_restrict_eq_restrict_toSignedMeasure μ _ measurableSet_Ioc,
+      Measure.toSignedMeasure_congr (Measure.restrict_eq_self_of_ae_mem hμ)]
+  · have h := measureReal_union (μ := μ) (s₁ := Ioc a x) (s₂ := Ioc x b)
+      (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
+    rw [Ioc_union_Ioc_eq_Ioc hx.1 hx.2, ← htail a, ← htail x] at h
+    rw [Measure.toSignedMeasure_apply_measurable measurableSet_Ioc, hrep a ⟨le_rfl, hab⟩,
+      hrep x hx]
+    linarith
+
+private lemma integrable_of_hasDerivAt_of_ae_mem_Ioc {a b : ℝ} {G g : ℝ → ℝ}
+    {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : ∀ᵐ t ∂μ, t ∈ Ioc a b)
+    (hG : ∀ x ∈ Icc a b, HasDerivAt G (g x) x) : Integrable G μ :=
+  integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
+    (mem_ae_iff.1 (hμ.mono fun _ h ↦ Ioc_subset_Icc_self h))
+    (fun x hx ↦ (hG x hx).continuousAt.continuousWithinAt)
+
 /-- **Integration by parts for a tail measure.** If φ(x) = φ(b) + μ{t | x < t} on [a, b]
 for a finite measure μ concentrated on (a, b], and G has integrable derivative g on [a, b],
 then ∫_a^b φ(x) g(x) dx = φ(b) G(b) - φ(a) G(a) + ∫ G dμ. The measure μ may have atoms,
@@ -109,32 +153,8 @@ theorem integral_mul_deriv_eq_mul_sub_mul_add_integral {a b : ℝ} (hab : a ≤ 
     have h := hmono.eVariationOn_eq (left_mem_Icc.mpr hab) (right_mem_Icc.mpr hab)
     rw [inter_self] at h
     exact h.trans_ne ENNReal.ofReal_ne_top
-  have hright : ∀ x ∈ Icc a b, ContinuousWithinAt (fun y ↦ -φ y) (Icc x b) x := by
-    intro x hx
-    have ht : ContinuousWithinAt (fun y ↦ μ (Ioi y)) (Ici x) x := by
-      -- Express the open ray as the set in the measure continuity theorem.
-      change ContinuousWithinAt (fun y ↦ μ {t | y < t}) (Ici x) x
-      simpa only [id_eq] using Measure.continuousWithinAt_Ici_measure_setOf_lt μ (f := id)
-    have hr : ContinuousWithinAt (fun y ↦ μ.real (Ioi y)) (Icc x b) x := by
-      simp only [measureReal_def]
-      exact (ENNReal.tendsto_toReal (measure_ne_top μ (Ioi x))).comp
-        (ht.mono Icc_subset_Ici_self)
-    exact ((continuousWithinAt_const.add hr).neg).congr
-      (fun y hy ↦ congrArg Neg.neg (hrep y ⟨hx.1.trans hy.1, hy.2⟩))
-      (congrArg Neg.neg (hrep x hx))
-  have htail (x : ℝ) : μ.real (Ioi x) = μ.real (Ioc x b) := by
-    refine measureReal_congr (hμ.mono fun t ht ↦ ?_)
-    exact (⟨fun h ↦ ⟨h, ht.2⟩, fun h ↦ h.1⟩ : t ∈ Ioi x ↔ t ∈ Ioc x b)
-  have hν : μ.toSignedMeasure = hφbv.vectorMeasureIcc hab := by
-    refine (hφbv.eq_vectorMeasureIcc_iff hab hright _).2 ⟨?_, fun x hx ↦ ?_⟩
-    · rw [Measure.toSignedMeasure_restrict_eq_restrict_toSignedMeasure μ _ measurableSet_Ioc,
-        Measure.toSignedMeasure_congr (Measure.restrict_eq_self_of_ae_mem hμ)]
-    · have h := measureReal_union (μ := μ) (s₁ := Ioc a x) (s₂ := Ioc x b)
-        (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-      rw [Ioc_union_Ioc_eq_Ioc hx.1 hx.2, ← htail a, ← htail x] at h
-      rw [Measure.toSignedMeasure_apply_measurable measurableSet_Ioc, hrep a ⟨le_rfl, hab⟩,
-        hrep x hx]
-      linarith
+  have hν := toSignedMeasure_eq_vectorMeasureIcc_of_eq_add_measureReal_Ioi hab hμ hrep hφbv
+  -- Express the primitive in the bounded-variation identity using G.
   have hprim : ∀ x ∈ Icc a b, (∫ t in a..x, g t) = G x - G a := by
     intro x hx
     refine intervalIntegral.integral_eq_sub_of_hasDerivAt (fun y hy ↦ hG y ?_)
@@ -142,10 +162,8 @@ theorem integral_mul_deriv_eq_mul_sub_mul_add_integral {a b : ℝ} (hab : a ≤ 
     rw [uIcc_of_le hx.1] at hy
     exact ⟨hy.1, hy.2.trans hx.2⟩
   have hibp := hφbv.intervalIntegral_smul_eq_sub (k := g) hab hg
-  have hGμ : Integrable G μ :=
-    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
-      (mem_ae_iff.1 (hμ.mono fun _ h ↦ Ioc_subset_Icc_self h))
-    (fun x hx ↦ (hG x hx).continuousAt.continuousWithinAt)
+  have hGμ := integrable_of_hasDerivAt_of_ae_mem_Ioc hμ hG
+  -- Convert the vector-measure integral to the integral against μ.
   rw [← hν, hprim b ⟨hab, le_rfl⟩] at hibp
   simp only [smul_eq_mul, mul_neg, intervalIntegral.integral_neg] at hibp
   have he : (fun x ↦ ∫ t in a..x, g t) =ᵐ[μ] fun x ↦ G x - G a :=
@@ -219,6 +237,33 @@ private lemma abs_avg_cumulative_sub_le {ι : Type*} (s : Finset ι) (m γ : ι 
   rw [abs_le]
   constructor <;> linarith
 
+private lemma sum_integral_mul_lt_eq {ι : Type*} (s : Finset ι) (m γ w : ι → ℝ)
+    {a b : ℝ} {μ : Measure ℝ} [IsFiniteMeasure μ] (hμ : ∀ᵐ t ∂μ, t ∈ Ioc a b)
+    (hw : ∀ i, w i =
+      (((if γ i ≤ b then 1 else 0) + (if γ i < b then 1 else 0)) / 2 -
+       ((if γ i ≤ a then 1 else 0) + (if γ i < a then 1 else 0)) / 2 : ℝ)) :
+    (∑ i ∈ s, ∫ t, m i * w i * (if γ i < t then (1 : ℝ) else 0) ∂μ) =
+    ∫ t, cumulativeLeft s m γ t -
+      (cumulative s m γ a + cumulativeLeft s m γ a) / 2 ∂μ := by
+  have hwt (i : ι) (t : ℝ) (ht : t ∈ Ioc a b) :
+      w i * (if γ i < t then 1 else 0) =
+        (if γ i < t then (1 : ℝ) else 0) -
+        ((if γ i ≤ a then 1 else 0) + (if γ i < a then 1 else 0)) / 2 := by
+    rw [hw]
+    simp only [mem_Ioc] at ht
+    split_ifs <;> grind
+  rw [← integral_finsetSum _ fun i _ ↦ by
+    have hi : Integrable ((Ioi (γ i)).indicator fun _ ↦ (1 : ℝ)) μ :=
+      (integrable_const _).indicator measurableSet_Ioi
+    simpa [indicator] using hi.const_mul (m i * w i)]
+  apply integral_congr_ae
+  filter_upwards [hμ] with t ht
+  simp only [cumulativeLeft, cumulative, ← Finset.sum_add_distrib, Finset.sum_div,
+    ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [mul_assoc, hwt i t ht]
+  split_ifs <;> ring
+
 private lemma sum_weighted_eq {ι : Type*} (s : Finset ι) (m γ : ι → ℝ) {a b : ℝ}
     (hab : a < b) {φ : ℝ → ℝ} {μ : Measure ℝ} [IsFiniteMeasure μ]
     (hμ : ∀ᵐ t ∂μ, t ∈ Ioc a b)
@@ -235,14 +280,8 @@ private lemma sum_weighted_eq {ι : Type*} (s : Finset ι) (m γ : ι → ℝ) {
        ((if γ i ≤ a then 1 else 0) + (if γ i < a then 1 else 0)) / 2 : ℝ) := by
     simp only [w, mem_Icc]
     split_ifs <;> grind
-  have hwt (i : ι) (t : ℝ) (ht : t ∈ Ioc a b) :
-      w i * (if γ i < t then 1 else 0) =
-        (if γ i < t then (1 : ℝ) else 0) -
-        ((if γ i ≤ a then 1 else 0) + (if γ i < a then 1 else 0)) / 2 := by
-    rw [hw]
-    simp only [mem_Ioc] at ht
-    split_ifs <;> grind
   have hmass := eq_add_measureReal_univ_of_measure hab.le hμ hrep
+  -- Expand the tail representation at each weighted point.
   have hi (i : ι) :
       (if γ i ∈ Icc a b then
         m i * (if γ i = a ∨ γ i = b then 1 / 2 else 1) * φ (γ i) else 0) =
@@ -256,20 +295,8 @@ private lemma sum_weighted_eq {ι : Type*} (s : Finset ι) (m γ : ι → ℝ) {
       simp only [w, ite_eq_left h]
       ring
     · simp only [w, h, ↓reduceIte, mul_zero, zero_mul, integral_zero, add_zero]
-  have hsumint : (∑ i ∈ s, ∫ t, m i * w i * (if γ i < t then (1 : ℝ) else 0) ∂μ) =
-      ∫ t, cumulativeLeft s m γ t -
-        (cumulative s m γ a + cumulativeLeft s m γ a) / 2 ∂μ := by
-    rw [← integral_finsetSum _ fun i _ ↦ by
-      have hi : Integrable ((Ioi (γ i)).indicator fun _ ↦ (1 : ℝ)) μ :=
-        (integrable_const _).indicator measurableSet_Ioi
-      simpa [indicator] using hi.const_mul (m i * w i)]
-    apply integral_congr_ae
-    filter_upwards [hμ] with t ht
-    simp only [cumulativeLeft, cumulative, ← Finset.sum_add_distrib, Finset.sum_div,
-      ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_assoc, hwt i t ht]
-    split_ifs <;> ring
+  -- Sum the kernels and collect the two endpoint contributions.
+  have hsumint := sum_integral_mul_lt_eq s m γ w hμ hw
   have hconst : (∑ i ∈ s, m i * w i * φ b) =
       φ b * ((cumulative s m γ b + cumulativeLeft s m γ b) / 2 -
         (cumulative s m γ a + cumulativeLeft s m γ a) / 2) := by
@@ -348,10 +375,7 @@ theorem sum_weighted_sub_integral_eq {ι : Type*} (s : Finset ι) (m γ : ι →
       ∫ t, ((∑ i ∈ s, if γ i < t then m i else 0) - G t) ∂μ := by
   have hS := sum_weighted_eq s m γ hab hμ hrep
   have hI := integral_mul_deriv_eq_mul_sub_mul_add_integral hab.le hμ hrep hG hg
-  have hGμ : Integrable G μ :=
-    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
-      (mem_ae_iff.1 (hμ.mono fun _ h ↦ Ioc_subset_Icc_self h))
-    (fun x hx ↦ (hG x hx).continuousAt.continuousWithinAt)
+  have hGμ := integrable_of_hasDerivAt_of_ae_mem_Ioc hμ hG
   rw [hS, hI]
   have hsub : (∫ t, ((∑ i ∈ s, if γ i < t then m i else 0) - G t) ∂μ) =
       (∫ t, cumulativeLeft s m γ t ∂μ) - ∫ t, G t ∂μ :=
@@ -369,10 +393,7 @@ private lemma abs_integral_cumulativeLeft_sub_le {ι : Type*} (s : Finset ι) (m
     (hbound : ∀ t, T₀ ≤ t → t ≤ b → |cumulative s m γ t - G t| ≤ E t) :
     |∫ t, (cumulativeLeft s m γ t - G t) ∂μ| ≤
       (∫ x in a..b, φ x * e x) - φ b * E b + φ a * E a := by
-  have hEμ : Integrable E μ :=
-    integrable_of_continuousOn_of_measure_compl_eq_zero isCompact_Icc
-      (mem_ae_iff.1 (hμ.mono fun _ h ↦ Ioc_subset_Icc_self h))
-    (fun x hx ↦ (hE x hx).continuousAt.continuousWithinAt)
+  have hEμ := integrable_of_hasDerivAt_of_ae_mem_Ioc hμ hE
   have hint : |∫ t, (cumulativeLeft s m γ t - G t) ∂μ| ≤ ∫ t, E t ∂μ := by
     rw [← Real.norm_eq_abs]
     apply norm_integral_le_of_norm_le hEμ
