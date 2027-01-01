@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.MultipleZeta.Basic
 public import Mathlib.Data.Bool.Count
+public import TauCeti.Data.List.Shuffle
 
 /-!
 # Index words for multiple zeta values
@@ -16,6 +17,9 @@ A positive descending index `[k₁, …, k_r]` is encoded by the two-letter word
 This identifies positive indices with the empty word together with words ending in one.
 Admissible indices correspond to the empty word together with words starting in zero and
 ending in one. The word length is the index weight, and the number of ones is its depth.
+Both classes of words are closed under concatenation and under shuffles
+(`TauCeti.MultipleZeta.IsIndexWord.of_mem_shuffles`,
+`TauCeti.MultipleZeta.IsAdmissibleWord.of_mem_shuffles`).
 
 The decoder counts the zeros preceding each one and discards trailing zeros. Its inverse
 laws therefore have explicit domain restrictions: zero entries are excluded from indices,
@@ -152,6 +156,22 @@ theorem IsIndexWord.append {w v : List Bool} (hw : IsIndexWord w) (hv : IsIndexW
   rcases hv with rfl | hv
   · simpa using hw
   · exact Or.inr (by simp [List.getLast?_append, hv])
+
+/-- Every shuffle of two index words (empty or ending in `1`) is an index word. -/
+theorem IsIndexWord.of_mem_shuffles {u v w : List Bool} (hu : IsIndexWord u) (hv : IsIndexWord v)
+    (hw : w ∈ List.shuffles u v) : IsIndexWord w := by
+  induction u generalizing v w with
+  | nil => simp_all
+  | cons a u ihu =>
+    induction v generalizing w with
+    | nil => simp_all
+    | cons b v ihv =>
+      simp only [List.shuffles_cons_cons, List.mem_append, List.mem_map] at hw
+      rcases hw with ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩
+      · have hne : w ≠ [] := List.ne_nil_of_length_pos (by simp [List.length_of_mem_shuffles hw])
+        exact (isIndexWord_cons hne).mpr (ihu hu.of_cons.1 hv hw)
+      · have hne : w ≠ [] := List.ne_nil_of_length_pos (by simp [List.length_of_mem_shuffles hw])
+        exact (isIndexWord_cons hne).mpr (ihv hv.of_cons.1 hw)
 
 /-- Encoding produces an index word, including when the supplied index contains zero. -/
 @[simp] theorem isIndexWord_encode (k : List ℕ) : IsIndexWord (encode k) := by
@@ -293,6 +313,22 @@ theorem IsAdmissibleWord.append {w v : List Bool}
   rcases hv with rfl | ⟨_, hv⟩
   · simpa [IsAdmissibleWord] using Or.inr ⟨hh, ht⟩
   · exact Or.inr ⟨by simp [List.head?_append, hh], by simp [List.getLast?_append, hv]⟩
+
+/-- Every shuffle of two admissible words (empty, or starting in `0` and ending in `1`) is an
+admissible word. -/
+theorem IsAdmissibleWord.of_mem_shuffles {u v w : List Bool} (hu : IsAdmissibleWord u)
+    (hv : IsAdmissibleWord v) (hw : w ∈ List.shuffles u v) : IsAdmissibleWord w := by
+  rcases u with _ | ⟨a, u⟩
+  · simpa [List.eq_of_mem_singleton (by simpa using hw)] using hv
+  rcases v with _ | ⟨b, v⟩
+  · simpa [List.eq_of_mem_singleton (by simpa using hw)] using hu
+  have hw' := IsIndexWord.of_mem_shuffles hu.isIndexWord hv.isIndexWord hw
+  obtain ⟨rfl, -, -⟩ := (isAdmissibleWord_cons a u).mp hu
+  obtain ⟨rfl, -, -⟩ := (isAdmissibleWord_cons b v).mp hv
+  simp only [List.shuffles_cons_cons, List.mem_append, List.mem_map] at hw
+  rcases hw with ⟨w, hw, rfl⟩ | ⟨w, hw, rfl⟩ <;>
+  · have hne : w ≠ [] := List.ne_nil_of_length_pos (by simp [List.length_of_mem_shuffles hw])
+    exact (isAdmissibleWord_cons _ _).mpr ⟨rfl, hne, (isIndexWord_cons hne).mp hw'⟩
 
 /-- A nonempty encoded index starts in zero exactly when its first entry is at least two. -/
 theorem head?_encode_cons_eq_some_false_iff (a : ℕ) (k : List ℕ) :
