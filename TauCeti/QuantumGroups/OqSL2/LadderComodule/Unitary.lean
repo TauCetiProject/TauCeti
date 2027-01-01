@@ -94,9 +94,9 @@ private theorem basisForm_smul (hβ : star (β : ℂ) = (q : ℂ)⁻¹ * (β : �
       ⇑(b.repr (x • u)) = LinearMap.toMatrix b b (LadderModule.rep (q : ℂ) m 1 x) *ᵥ
         ⇑(b.repr u) := by
     rw [LadderModule.smul_def, LinearMap.toMatrix_mulVec_repr]
-  -- In coordinates, `basisForm b` is the dot product `star x ⬝ᵥ y`, by unfolding `dotProduct`.
+  -- In coordinates, `basisForm b` is the dot product `star x ⬝ᵥ y`.
   rw [basisForm, toLinearMapₛₗ₂_one_apply, toLinearMapₛₗ₂_one_apply]
-  change star ⇑(b.repr (a • v)) ⬝ᵥ ⇑(b.repr w) = star ⇑(b.repr v) ⬝ᵥ ⇑(b.repr (star a • w))
+  simp only [starRingEnd_apply, ← Pi.star_apply ⇑(b.repr _), ← dotProduct.eq_1]
   rw [hrepr, hrepr, hX, hX, toMatrix_pairedAction_star hq β hβ _ hb, star_mulVec,
     dotProduct_mulVec]
 
@@ -119,6 +119,7 @@ private theorem exists_basisForm_eq_smul (hβ : star (β : ℂ) = (q : ℂ)⁻¹
     simp [LadderModule.vec_eq_zero_iff]
   have hc : 0 < c := by
     rw [hc_def, basisForm, toLinearMapₛₗ₂_one_apply]
+    simp only [starRingEnd_apply, ← Pi.star_apply ⇑(b.repr _), ← dotProduct.eq_1]
     exact dotProduct_star_self_pos_iff.mpr hv
   obtain ⟨hre, him⟩ := Complex.pos_iff.mp hc
   refine ⟨c.re, hre, ?_⟩
