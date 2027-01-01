@@ -11,7 +11,9 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Sym.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Set.PowersetCard
+import Mathlib.Data.Finsupp.Multiset
 import Mathlib.Data.Sym.Card
+import TauCeti.Algebra.Order.Antidiag.Moments
 
 /-!
 # Counting multisets of a fixed size with a side condition
@@ -81,25 +83,16 @@ all unordered `n`-tuples of elements of a type `α` with `r` elements, a given `
 theorem sum_count {α : Type*} [Fintype α] [DecidableEq α] (n : ℕ) (a : α) :
     ∑ s : Sym α n, (s : Multiset α).count a =
       (Fintype.card α + n - 1).choose (Fintype.card α) := by
-  -- All elements occur equally often, and there are `n` entries in each tuple.
-  have hsymm (b : α) : ∑ s : Sym α n, (s : Multiset α).count b =
-      ∑ s : Sym α n, (s : Multiset α).count a :=
-    Fintype.sum_equiv (Sym.equivCongr (Equiv.swap a b)) _ _ fun s ↦ by
-      simpa [Sym.equivCongr] using
-        (Multiset.count_map_eq_count' _ (s : Multiset α) (Equiv.swap a b).injective b).symm
-  have hsum : Fintype.card α * ∑ s : Sym α n, (s : Multiset α).count a =
-      n * (Fintype.card α + n - 1).choose n := by
-    rw [← Sym.card_sym_eq_choose, ← smul_eq_mul, ← Finset.card_univ, ← Finset.sum_const,
-      ← Finset.sum_congr rfl fun b _ ↦ hsymm b, Finset.sum_comm]
-    simp [mul_comm]
-  have hα : 0 < Fintype.card α := Fintype.card_pos_iff.2 ⟨a⟩
-  refine Nat.eq_of_mul_eq_mul_left hα (hsum.trans ?_)
-  obtain ⟨r, hr⟩ := Nat.exists_eq_add_one.2 hα
-  cases n with
-  | zero => simp [Nat.choose_eq_zero_of_lt (Nat.sub_lt hα one_pos)]
-  | succ m =>
-    rw [hr, show r + 1 + (m + 1) - 1 = r + m + 1 by omega, mul_comm, mul_comm (r + 1),
-      ← Nat.add_one_mul_choose_eq, ← Nat.add_one_mul_choose_eq, Nat.choose_symm_add]
+  -- The multiplicities in the tuples are the functions `α → ℕ` with sum `n`.
+  have h := Finset.sum_piAntidiag_choose (Finset.mem_univ a) n 1
+  rw [Finset.card_univ, Nat.add_sub_cancel_left, Nat.add_comm n] at h
+  rw [← h]
+  refine Finset.sum_bij (fun s _ ↦ (Sym.equivNatSumOfFintype α n s : α → ℕ)) (fun s _ ↦ ?_)
+    (fun s _ t _ hst ↦ (Sym.equivNatSumOfFintype α n).injective (Subtype.ext hst))
+    (fun P hP ↦ ?_) fun s _ ↦ by simp
+  · exact Finset.mem_piAntidiag.2 ⟨(Sym.equivNatSumOfFintype α n s).property, by simp⟩
+  · exact ⟨(Sym.equivNatSumOfFintype α n).symm ⟨P, (Finset.mem_piAntidiag.1 hP).1⟩,
+      Finset.mem_univ _, by rw [Equiv.apply_symm_apply]⟩
 
 /-- **The product of all monomials of degree `n`** in the values of `f` on a type with `r` elements
 is the power of `∏ a, f a` with exponent `(r + n - 1).choose r`. -/

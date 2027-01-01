@@ -17,19 +17,22 @@ import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
 /-!
 # Symmetric powers of matrices
 
-Let `A` be a square matrix over a commutative semiring `R`, with rows and columns indexed by `κ`.
-Its `n`-th symmetric power is the matrix of `Sym^n A` on `Sym^n (R^κ)` in the basis of monomials,
-which is indexed by the unordered `n`-tuples `Sym κ n`. It is multiplicative in `A` and commutes
+Let `A` be a matrix over a commutative semiring `R`, with rows indexed by `ι` and columns indexed by
+`κ`. Its `n`-th symmetric power is the matrix of `Sym^n A : Sym^n (R^κ) → Sym^n (R^ι)` in the bases
+of monomials, which are indexed by the unordered `n`-tuples `Sym κ n` and `Sym ι n`. It is
+multiplicative in `A` and commutes
 with ring homomorphisms, so its entries are polynomials in those of `A` with natural coefficients
 that do not depend on `R`.
 
 ## Main definitions
 
-* `Matrix.symmetricPower`: the `n`-th symmetric power of a square matrix.
+* `Matrix.symmetricPower`: the `n`-th symmetric power of a matrix.
 
 ## Main results
 
 * `Matrix.symmetricPower_apply_ofFn`: its entries.
+* `Module.Basis.toMatrix_symmetricPower_map`: the matrix of `Sym^n f`, for a linear map `f` between free
+  modules, is the symmetric power of the matrix of `f`.
 * `Matrix.symmetricPower_one`, `Matrix.symmetricPower_mul`, `Matrix.symmetricPower_map`,
   `Matrix.symmetricPower_smul`: the identity, products, ring homomorphisms and scalar multiples.
 * `Matrix.symmetricPower_diagonal`: the symmetric power of a diagonal matrix is diagonal.
@@ -53,37 +56,45 @@ namespace Matrix
 
 section CommSemiring
 
-variable {R κ : Type*} [CommSemiring R] [Fintype κ] [DecidableEq κ]
+variable {R ι κ ν : Type*} [CommSemiring R] [Finite ι] [Fintype κ] [DecidableEq κ] [Fintype ν]
+  [DecidableEq ν]
 
-/-- **The symmetric power of a square matrix** `A`: the matrix of the endomorphism `Sym^n A` of
-`Sym^n (R^κ)` in the basis of monomials, indexed by the unordered `n`-tuples of indices. -/
-noncomputable def symmetricPower (A : Matrix κ κ R) (n : ℕ) : Matrix (Sym κ n) (Sym κ n) R :=
-  LinearMap.toMatrix ((Pi.basisFun R κ).symmetricPower n) ((Pi.basisFun R κ).symmetricPower n)
+/-- **The symmetric power of a matrix** `A`: the matrix of the linear map `Sym^n A` from
+`Sym^n (R^κ)` to `Sym^n (R^ι)` in the bases of monomials, indexed by the unordered `n`-tuples of
+indices. -/
+noncomputable def symmetricPower (A : Matrix ι κ R) (n : ℕ) : Matrix (Sym ι n) (Sym κ n) R :=
+  LinearMap.toMatrix ((Pi.basisFun R κ).symmetricPower n) ((Pi.basisFun R ι).symmetricPower n)
     (SymmetricPower.map (ι := Fin n) A.mulVecLin)
 
-variable (A B : Matrix κ κ R) (n : ℕ)
+variable (A : Matrix ι κ R) (B : Matrix κ ν R) (n : ℕ)
 
-/-- The symmetric power of `A` is the matrix of `Sym^n A` in the basis of monomials. -/
+/-- The symmetric power of `A` is the matrix of `Sym^n A` in the bases of monomials. -/
 theorem symmetricPower_def : A.symmetricPower n =
-    LinearMap.toMatrix ((Pi.basisFun R κ).symmetricPower n) ((Pi.basisFun R κ).symmetricPower n)
+    LinearMap.toMatrix ((Pi.basisFun R κ).symmetricPower n) ((Pi.basisFun R ι).symmetricPower n)
       (SymmetricPower.map (ι := Fin n) A.mulVecLin) :=
   (rfl)
 
 /-- **The entries of a symmetric power.** For any ordering `q` of an unordered tuple `t`, the entry
 at `(s, t)` is the sum, over the orderings `p` of `s`, of the products of the entries of `A` at
 `(p i, q i)`. -/
-theorem symmetricPower_apply_ofFn (s : Sym κ n) (q : Fin n → κ) :
+theorem symmetricPower_apply_ofFn {ι : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix ι κ R) (n : ℕ)
+    (s : Sym ι n) (q : Fin n → κ) :
     A.symmetricPower n s (Sym.ofFn q) =
-      ∑ p ∈ Finset.univ.filter (fun p : Fin n → κ ↦ Sym.ofFn p = s), ∏ i, A (p i) (q i) := by
-  -- The formula is known for one ordering of `t`, and `q` is a permutation `σ` of that one.
-  have hq := Function.surjInv_eq Sym.ofFn_surjective (Sym.ofFn q)
-  rw [symmetricPower_def, Basis.linearMap_toMatrix_symmetricPower_map_apply]
-  generalize Function.surjInv Sym.ofFn_surjective (Sym.ofFn q) = r at hq ⊢
-  obtain ⟨σ, rfl⟩ := Sym.ofFn_eq_ofFn_iff.1 hq
-  refine Finset.sum_equiv (σ.symm.arrowCongr (.refl κ)) (fun p ↦ ?_) fun p _ ↦ ?_
-  · simp [Equiv.arrowCongr, Sym.ofFn_comp_perm]
-  · rw [← Equiv.prod_comp σ]
-    simp [LinearMap.toMatrix_eq_toMatrix']
+      ∑ p ∈ Finset.univ.filter (fun p : Fin n → ι ↦ Sym.ofFn p = s), ∏ i, A (p i) (q i) := by
+  simp [symmetricPower_def, Basis.linearMap_toMatrix_symmetricPower_map_apply_ofFn,
+    LinearMap.toMatrix_eq_toMatrix']
+
+/-- **The matrix of `Sym^n f`** in the bases induced by `b` and `c` is the symmetric power of the
+matrix of `f` in the bases `b` and `c`. -/
+theorem _root_.Module.Basis.toMatrix_symmetricPower_map {M N : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] (b : Basis κ R M) (c : Basis ι R N) (f : M →ₗ[R] N) (n : ℕ) :
+    LinearMap.toMatrix (b.symmetricPower n) (c.symmetricPower n)
+        (SymmetricPower.map (ι := Fin n) f) = (LinearMap.toMatrix b c f).symmetricPower n := by
+  classical
+  have := Fintype.ofFinite ι
+  ext s t
+  obtain ⟨q, rfl⟩ := Sym.ofFn_surjective t
+  rw [b.linearMap_toMatrix_symmetricPower_map_apply_ofFn, symmetricPower_apply_ofFn]
 
 @[simp]
 theorem symmetricPower_one : (1 : Matrix κ κ R).symmetricPower n = 1 := by
@@ -99,8 +110,8 @@ theorem symmetricPower_mul :
 /-- The symmetric powers of matrices commute with ring homomorphisms. -/
 theorem symmetricPower_map {S F : Type*} [CommSemiring S] [FunLike F R S] [RingHomClass F R S]
     (f : F) : (A.map f).symmetricPower n = (A.symmetricPower n).map f :=
-  ((f : R →+* S).map_linearMap_toMatrix_symmetricPower_map (Pi.basisFun R κ) (Pi.basisFun S κ)
-    A.mulVecLin (A.map f).mulVecLin (by simp [LinearMap.toMatrix_eq_toMatrix']) n).symm
+  ((f : R →+* S).map_linearMap_toMatrix_symmetricPower_map (Pi.basisFun R κ) (Pi.basisFun R ι)
+    (Pi.basisFun S κ) (Pi.basisFun S ι) A.mulVecLin (A.map f).mulVecLin (by simp [LinearMap.toMatrix_eq_toMatrix']) n).symm
 
 @[simp]
 theorem symmetricPower_smul (c : R) : (c • A).symmetricPower n = c ^ n • A.symmetricPower n := by
@@ -120,9 +131,9 @@ theorem symmetricPower_diagonal (d : κ → R) :
     Finsupp.single_apply]
   aesop
 
-/-- The zeroth symmetric power of a matrix is the identity matrix of size one. -/
+/-- The zeroth symmetric power of a square matrix is the identity matrix of size one. -/
 @[simp]
-theorem symmetricPower_zero_right : A.symmetricPower 0 = 1 := by
+theorem symmetricPower_zero_right (A : Matrix κ κ R) : A.symmetricPower 0 = 1 := by
   ext s t
   obtain rfl := Subsingleton.elim s (Sym.ofFn Fin.elim0)
   obtain rfl := Subsingleton.elim t (Sym.ofFn Fin.elim0)
@@ -132,6 +143,8 @@ theorem symmetricPower_zero_right : A.symmetricPower 0 = 1 := by
 @[simp]
 theorem symmetricPower_one_right :
     A.symmetricPower 1 = reindex Sym.oneEquiv Sym.oneEquiv A := by
+  classical
+  have := Fintype.ofFinite ι
   ext s t
   obtain ⟨i, rfl⟩ := Sym.oneEquiv.surjective s
   obtain ⟨j, rfl⟩ := Sym.oneEquiv.surjective t

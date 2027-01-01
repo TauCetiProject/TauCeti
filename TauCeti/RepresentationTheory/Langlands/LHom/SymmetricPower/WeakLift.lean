@@ -22,9 +22,13 @@ parameter of `π`, then those of the Satake parameter of `P` are
 `a ^ k, a ^ (k - 1) b, …, b ^ k`.
 
 The existence of an automorphic weak lift `P` of every automorphic `π` is a case of functoriality
-and is not proved here. We prove what a weak lift must satisfy, and treat the cases where it can be
-written down: the degrees `0` and `1`, and the one-dimensional representations `μ ∘ det` of `GL₂`
-for a Hecke character `μ`, which lift to `μ ^ k ∘ det` on `GL_{k + 1}`.
+and is not proved here. We prove what a weak lift must satisfy, and treat two cases where it can be
+written down: the degree `0`, and the one-dimensional representations `μ ∘ det` of `GL₂` for a Hecke
+character `μ`, which lift to `μ ^ k ∘ det` on `GL_{k + 1}`.
+
+The results that are not particular to `GL₂` are stated for a representation `π` of `GL_n(𝔸ᶠ)` and
+its weak lifts to `GL_m(𝔸ᶠ)` along `Sym^k` (`TauCeti.Langlands.LHom.symmetricPower`), where `m` is
+the number of monomials of degree `k` in `n` variables.
 
 As in `TauCeti.Langlands.LHom.IsWeakLift`, there is a set `Φ v` of Frobenius elements for every
 place `v`. The L-homomorphism `Sym^k` does not depend on them, so they only matter through the
@@ -35,8 +39,8 @@ condition that `Φ v` be nonempty.
 * `TauCeti.Langlands.LHom.isWeakLift_symmetricPower_iff`,
   `TauCeti.Langlands.LHom.isWeakLift_symmetricPowerFinTwo_iff`: weak symmetric power lifts in terms
   of the eigenvalues of the Satake parameters.
-* `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_pow_of_symmetricPower`: if `π` has the
-  central character `ω` and there are Frobenius elements at almost all places, then the central
+* `TauCeti.Langlands.LHom.IsWeakLift.eventually_apply_eq_pow_of_symmetricPower`: if the
+  representation `π` of `GL_n(𝔸ᶠ)` has the central character `ω` and there are Frobenius elements at almost all places, then the central
   character of a weak symmetric power lift of degree `k`, if it has one, is
   `ω ^ (n + k - 1).choose n` on the uniformizers at almost all places.
 * `TauCeti.Langlands.LHom.isWeakLift_symmetricPower_zero_iff`: the trivial character of `GL₁` is a
