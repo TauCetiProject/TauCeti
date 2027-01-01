@@ -177,6 +177,15 @@ theorem hasSum_weight (p : MilnorTotalSpace G) : HasSum (fun i ↦ weight i p) 1
   (tsum_eq_finsum (L := SummationFilter.unconditional ℕ) (finite_support_weight p)).symm.trans
     (tsum_weight p)
 
+/-- If the weights of `p` are at most those of `q`, then they are equal, since both families sum
+to `1`. -/
+theorem weight_eq_of_forall_weight_le {p q : MilnorTotalSpace G}
+    (h : ∀ i, weight i p ≤ weight i q) (i : ℕ) : weight i p = weight i q := by
+  have h0 : HasSum (fun i ↦ weight i q - weight i p) 0 := by
+    simpa using (hasSum_weight q).sub (hasSum_weight p)
+  have := congrFun ((hasSum_zero_iff_of_nonneg fun i ↦ sub_nonneg.2 (h i)).1 h0) i
+  exact (sub_eq_zero.1 this).symm
+
 theorem weight_le_one (i : ℕ) (p : MilnorTotalSpace G) : weight i p ≤ 1 :=
   le_hasSum (hasSum_weight p) i fun j _ ↦ weight_nonneg j p
 

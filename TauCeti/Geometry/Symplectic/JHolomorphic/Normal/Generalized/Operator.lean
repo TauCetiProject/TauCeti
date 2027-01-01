@@ -58,6 +58,9 @@ differentiable at `x`.
 
 * `TauCeti.fiberEquiv_generalizedNormalCauchyRiemannOperator_apply`: `D_u^N ν x = [D_u ξ x]` for
   every lift `ξ` of `ν` that is `C¹` near `x`.
+* `TauCeti.generalizedNormalProjection_comp_linearizedCauchyRiemannOperator`: the projection to
+  `N_u` carries `D_u ξ` to `D_u^N` of the projection of `ξ`, for sections `ξ` of `u^*(TN, J)` that
+  are `C¹` near the point.
 * `TauCeti.isRealCauchyRiemannOperator_generalizedNormalCauchyRiemannOperator`: `D_u^N` is a real
   Cauchy–Riemann operator on `(N_u, J_N)`.
 * `TauCeti.contMDiffCovariantDerivativeOn_generalizedNormalCauchyRiemannOperator`: `D_u^N` sends
@@ -255,6 +258,39 @@ theorem fiberEquiv_generalizedNormalCauchyRiemannOperator_apply
     DFunLike.congr_fun hsum v
   rw [fiberEquiv_generalizedNormalCauchyRiemannOperator_apply_lift]
   exact (Submodule.Quotient.eq _).2 (by rw [sub_eq_iff_eq_add'.2 hv]; exact hmem)
+
+/-- **The projection intertwines `D_u` and `D_u^N`.** For a section `ξ` of `u^*(TN, J)` that is
+`C¹` near `x`, the projection of `D_u ξ x` to the generalized normal bundle is `D_u^N` of the
+projection of `ξ`, at `x`. -/
+theorem generalizedNormalProjection_comp_linearizedCauchyRiemannOperator
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+    [Fact (finrank ℝ E = 2 * finrank ℂ G)] {ξ : Π x, (J.pullbackComplexStructure u).Fiber x} {x : S}
+    (hξ : letI := VectorBundle.restrictScalars ℝ ℂ G (J.pullbackComplexStructure u).Fiber
+      ∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, G)) 1
+        (fun y ↦ TotalSpace.mk' G y (ξ y)) y) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    ((generalizedNormalProjection hJu hne x).restrictScalars ℝ).comp
+        (linearizedCauchyRiemannOperator u J ξ x) =
+      generalizedNormalCauchyRiemannOperator hJu hne
+        (fun y ↦ generalizedNormalProjection hJu hne y (ξ y)) x := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  let := (generalizedNormalPrebundle hJu hne).toVectorBundle
+  let := VectorBundle.restrictScalars ℝ ℂ G (J.pullbackComplexStructure u).Fiber
+  -- The underlying section of `u*TN` is `C¹` near `x`, and its class is the projection of `ξ`.
+  have hξV : ∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
+      (fun y ↦ TotalSpace.mk' E (E := V) y ((J.pullbackComplexStructure u).fiberEquiv y (ξ y))) y :=
+    hξ.mono fun y hy ↦ contMDiffWithinAt_univ.1
+      ((J.pullbackComplexStructure u).contMDiffWithinAt_section_fiberEquiv G
+        ((J.contMDiffAt_pullbackComplexStructure (u.contMDiff y)).of_le
+          (by simp)).contMDiffWithinAt hy.contMDiffWithinAt)
+  refine ContinuousLinearMap.ext fun v ↦ ((K).fiberEquiv x).injective ?_
+  rw [fiberEquiv_generalizedNormalCauchyRiemannOperator_apply hJu hne hξV
+      (.of_forall fun y ↦ (fiberEquiv_generalizedNormalProjection hJu hne y (ξ y)).symm),
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    fiberEquiv_generalizedNormalProjection, fiberEquiv_linearizedCauchyRiemannOperator_apply]
 
 variable (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ G)]

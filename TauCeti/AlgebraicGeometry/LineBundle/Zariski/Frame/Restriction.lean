@@ -109,7 +109,7 @@ theorem map_unitsSectionRestriction_restrict_mk_smallFrameTorsor (L : Invertible
         (preimage_preimage_of_comp_eq_id g hi U).ge (preimage_preimage_of_comp_eq_id g hi V).ge p)
   let I := {U : X.Opens // Nonempty ((P.restrict J F).sheaf.obj.obj (op U))}
   let p (U : I) : P.sheaf.obj.obj (op (g ⁻¹ᵁ U.val)) := U.property.some
-  obtain ⟨a, -⟩ := (P'.map ψ).exists_hom_app_eq_of_sdiv_eq (Q := Q')
+  obtain ⟨a, -⟩ := (P'.map ψ).exists_hom_app_eq_of_sdiv_eq (Q := Q') Q'.sheaf.property
     (P.restrict J F).coversTop (fun U : I ↦ s U.val (p U)) (fun U : I ↦ t U.val (p U))
     (by
       intro U A B f f'

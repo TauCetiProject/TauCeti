@@ -56,7 +56,7 @@ fields from `r` on are zero. -/
 @[simp]
 theorem bitField_packRow {w r : ℕ} {f : ℕ → ℕ} (hf : ∀ j < r, f j < 2 ^ w) (i : ℕ) :
     bitField w (packRow w f r) i = if i < r then f i else 0 := by
-  rw [packRow_eq_sum, bitField, pow_mul, sum_range_mul_pow_div_pow_mod hf]
+  rw [packRow_eq_sum, bitField_eq_div_mod, pow_mul, sum_range_mul_pow_div_pow_mod hf]
 
 /-- The natural number with the fields `f 0, …, f (r * m - 1)` of width `w`, for values `f i`
 below `2 ^ w`, written as `m` rows of `r` fields. -/
@@ -92,7 +92,7 @@ theorem bitField_packRows {w r m k : ℕ} {f : ℕ → ℕ} (hf : ∀ i < r * m,
   -- field `k` of the table is field `k % r` of row `k / r`
   have h : bitField w (bitField (w * r) (packRows w r m f) (k / r)) (k % r) =
       bitField w (packRows w r m f) k := by
-    simpa only [bitField, ← pow_mul, hkr] using
+    simpa only [bitField_eq_div_mod, ← pow_mul, hkr] using
       div_pow_pow_mod_pow_div_pow_mod (2 ^ w) (packRows w r m f) (k / r) hj
   rw [← h, packRows_def, bitField_packRow (packRow_row_lt hf), ite_eq_left hi,
     bitField_packRow (fun j hj ↦ hf _ ?_), ite_eq_left hj, hkr]

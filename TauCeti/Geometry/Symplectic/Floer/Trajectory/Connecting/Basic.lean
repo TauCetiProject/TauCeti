@@ -515,8 +515,8 @@ theorem IsConnectingTrajectory.hasDerivAt_ends {V : Type*} [NormedAddCommGroup V
     exact lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)
   -- The part `s > 0` of the trajectory is a half-cylinder asymptotic to `x₁`.
   have hc : ω.IsFloerHalfCylinder H J K _ 0 x₁ u :=
-    ⟨h.contDiff.contDiffOn, fun s _ ↦ h.periodic s, fun _ _ _ ↦ h.mem _,
-      fun z _ ↦ h.isComplexLinearMap z, hE, h.tendstoUniformly_atTop⟩
+    ⟨⟨h.contDiff.contDiffOn, fun s _ ↦ h.periodic s, fun _ _ _ ↦ h.mem _,
+      fun z _ ↦ h.isComplexLinearMap z, hE⟩, h.tendstoUniformly_atTop⟩
   -- Along a sequence tending to `-∞`, the loops converge to an orbit, which is the end `x₀`.
   obtain ⟨c, hc', M, hcM⟩ :=
     exists_pos_forall_mul_norm_sq_le_and_norm_le hK hJ.continuousOn hJper hJt

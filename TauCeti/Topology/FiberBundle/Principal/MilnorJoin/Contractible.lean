@@ -36,10 +36,23 @@ def contractionToVertex (a : G) :
     (ContinuousMap.id (MilnorTotalSpace G)).Homotopy
       (ContinuousMap.const _ (vertex 0 a)) :=
   (reindexHomotopy ⟨Nat.succ, Nat.succ_injective⟩ Nat.lt_succ_self).trans <|
-    lineHomotopy _ _ fun p i ↦ by
-      rcases eq_or_ne i 0 with rfl | hi
-      · exact .inl (weight_reindex_of_notMem_range _ (by simp) p)
-      · exact .inr (by simp [hi])
+    lineHomotopy _ _ fun p i hp hv ↦ by
+      obtain rfl : i = 0 := by
+        by_contra h
+        simp [h] at hv
+      simp [weight_reindex_of_notMem_range] at hp
+
+/-- The contraction `TauCeti.MilnorTotalSpace.contractionToVertex` first moves the coordinate at
+each index `i` to `i + 1`, and then follows the segments to the vertex. -/
+theorem contractionToVertex_def (a : G)
+    (h : ∀ p i, reindex ⟨Nat.succ, Nat.succ_injective⟩ p ∈ coordSet G i →
+      ContinuousMap.const (MilnorTotalSpace G) (vertex 0 a) p ∈ coordSet G i →
+      label i (reindex ⟨Nat.succ, Nat.succ_injective⟩ p) =
+        label i (ContinuousMap.const (MilnorTotalSpace G) (vertex 0 a) p)) :
+    contractionToVertex a =
+      (reindexHomotopy ⟨Nat.succ, Nat.succ_injective⟩ Nat.lt_succ_self).trans
+        (lineHomotopy _ _ h) :=
+  (rfl)
 
 /-- The strong-coordinate Milnor join of any nonempty space is contractible. -/
 instance instContractibleSpace [Nonempty G] : ContractibleSpace (MilnorTotalSpace G) :=

@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.PunctualWeight.Basic
+public import TauCeti.RepresentationTheory.Subrepresentation.TensorProduct
+
+/-!
+# Weight filtrations of tensor products and duals
+
+Let `ρ` and `σ` be finite-dimensional representations over a field of characteristic zero with
+weight filtrations `Fil` and `Fil'` with respect to a family of elements `Φ x` of degrees `d x`
+(`Representation.IsWeightFiltration`). We show that
+
+* `n ↦ ∑ₐ Fil a ⊗ Fil' (n - a)` (`Subrepresentation.tprodFiltration`) is a weight filtration of
+  `ρ ⊗ σ`;
+* `a ↦ (Fil (-a - 1))^⊥` is a weight filtration of the dual of `ρ`.
+
+For a nonempty family these are the only weight filtrations, so they compute
+`Representation.weightFiltration` of these representations.
+
+## Main results
+
+* `Representation.IsWeightFiltration.tprod`, `Representation.IsWeightFiltration.dual`: the weight
+  filtrations of tensor products and duals.
+
+## References
+
+* P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2.
+-/
+
+public section
+
+open Module TauCeti
+
+namespace Representation.IsWeightFiltration
+
+variable {K G V W X : Type*} [Field K] [Algebra ℚ K] [AddCommGroup V] [Module K V]
+  [FiniteDimensional K V] [AddCommGroup W] [Module K W] [FiniteDimensional K W] {q : ℝ}
+  {Φ : X → G} {d : X → ℕ+}
+
+section Monoid
+
+variable [Monoid G] {ρ : Representation K G V} {σ : Representation K G W}
+  {Fil : ℤ → Subrepresentation ρ} {Fil' : ℤ → Subrepresentation σ}
+
+/-- **Tensor products.** The tensor product of weight filtrations of `ρ` and `σ` is a weight
+filtration of `ρ ⊗ σ`. -/
+theorem tprod (h : IsWeightFiltration q Φ d Fil) (h' : IsWeightFiltration q Φ d Fil') :
+    IsWeightFiltration q Φ d (Subrepresentation.tprodFiltration Fil Fil') where
+  monotone := Subrepresentation.tprodFiltration_mono h'.monotone
+  exists_eq_bot := by
+    obtain ⟨a, ha⟩ := h.exists_eq_bot
+    obtain ⟨b, hb⟩ := h'.exists_eq_bot
+    exact ⟨_, Subrepresentation.tprodFiltration_eq_bot h.monotone h'.monotone ha hb le_rfl⟩
+  exists_eq_top := by
+    obtain ⟨a, ha⟩ := h.exists_eq_top
+    obtain ⟨b, hb⟩ := h'.exists_eq_top
+    exact ⟨_, Subrepresentation.tprodFiltration_eq_top ha hb⟩
+  isGradedPure x := by
+    simpa only [Subrepresentation.toSubmodule_tprodFiltration, tprod_apply, add_zero] using
+      (h.isGradedPure x).tensorProduct (h'.isGradedPure x)
+
+end Monoid
+
+section Group
+
+variable [Group G] {ρ : Representation K G V} {Fil : ℤ → Subrepresentation ρ}
+
+/-- **Duals.** If `Fil` is a weight filtration of `ρ`, then `a ↦ (Fil (-a - 1))^⊥` is a weight
+filtration of the dual of `ρ`. -/
+theorem dual (h : IsWeightFiltration q Φ d Fil) :
+    IsWeightFiltration q Φ d fun a ↦ (Fil (-a - 1)).dualAnnihilator where
+  monotone a b hab := by
+    simp only [← Subrepresentation.toSubmodule_le_toSubmodule,
+      Subrepresentation.toSubmodule_dualAnnihilator]
+    exact Submodule.dualAnnihilator_anti <|
+      Subrepresentation.toSubmodule_le_toSubmodule.2 (h.monotone (by omega))
+  exists_eq_bot := by
+    obtain ⟨b, hb⟩ := h.exists_eq_top
+    refine ⟨-b - 1, Subrepresentation.toSubmodule_injective ?_⟩
+    rw [Subrepresentation.toSubmodule_dualAnnihilator, show -(-b - 1) - 1 = b by ring, hb,
+      Subrepresentation.toSubmodule_top, Submodule.dualAnnihilator_top,
+      Subrepresentation.toSubmodule_bot]
+  exists_eq_top := by
+    obtain ⟨a, ha⟩ := h.exists_eq_bot
+    refine ⟨-a - 1, Subrepresentation.toSubmodule_injective ?_⟩
+    rw [Subrepresentation.toSubmodule_dualAnnihilator, show -(-a - 1) - 1 = a by ring, ha,
+      Subrepresentation.toSubmodule_bot, Submodule.dualAnnihilator_bot,
+      Subrepresentation.toSubmodule_top]
+  isGradedPure x := by
+    simpa only [Subrepresentation.toSubmodule_dualAnnihilator, dual_apply, LinearMap.dualMap_def,
+      neg_zero] using
+      (h.isGradedPure x).dualMap (ψ := ρ (Φ x)⁻¹) (by rw [← map_mul, inv_mul_cancel, map_one])
+
+end Group
+
+end Representation.IsWeightFiltration

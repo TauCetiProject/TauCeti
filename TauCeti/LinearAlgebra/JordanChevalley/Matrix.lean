@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
+import TauCeti.LinearAlgebra.JordanChevalley.Prod
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 

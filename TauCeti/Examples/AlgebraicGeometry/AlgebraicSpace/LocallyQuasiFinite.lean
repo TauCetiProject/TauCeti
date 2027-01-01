@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.LocallyQuasiFinite
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Unramified
 import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.RingTheory.Jacobson.DimensionLEOne

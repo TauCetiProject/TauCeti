@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.Incidence
 public import TauCeti.AlgebraicTopology.Homotopy.CellAttachment
 public import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.Absolute
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The homotopy group of a wedge of spheres in its dimension
@@ -420,23 +421,10 @@ theorem sphereWedge_homotopyGroup_hom_ext {G : Type*} [Monoid G]
     {φ ψ : HomotopyGroup (Fin (n + 2)) (sphereWedge ι (n + 2)) (sphereWedgeBase ι (n + 2)) →* G}
     (h : ∀ i, φ (⟦sphereWedgeLoop ι (n + 2) i⟧ : HomotopyGroup (Fin (n + 2)) _ _) =
       ψ ⟦sphereWedgeLoop ι (n + 2) i⟧) : φ = ψ := by
-  refine MonoidHom.eq_of_eqOn_dense
-    (G := HomotopyGroup (Fin (n + 2)) (sphereWedge ι (n + 2)) (sphereWedgeBase ι (n + 2)))
-    ((Subgroup.eq_top_iff' _).2 fun a ↦ ?_) (Set.forall_mem_range.2 h)
-  -- The classes of the spheres form a basis, so the subgroup they generate contains everything.
-  refine Submodule.span_induction (p := fun b _ ↦ b.toMul ∈ Subgroup.closure _) ?_ ?_ ?_ ?_
-    ((sphereWedgeHomotopyGroupBasis ι n).mem_span (Additive.ofMul a))
-  · rintro _ ⟨i, rfl⟩
-    rw [sphereWedgeHomotopyGroupBasis_apply]
-    exact Subgroup.subset_closure (Set.mem_range_self i)
-  · rw [toMul_zero]
-    exact one_mem _
-  · intro _ _ _ _ hx hy
-    rw [toMul_add]
-    exact mul_mem hx hy
-  · intro k b _ hb
-    rw [toMul_zsmul]
-    exact zpow_mem hb k
+  -- The classes of the spheres form a basis, so they generate the group.
+  have hgen := (sphereWedgeHomotopyGroupBasis ι n).subgroupClosure_range_toMul_eq_top
+  simp only [sphereWedgeHomotopyGroupBasis_apply] at hgen
+  exact MonoidHom.eq_of_eqOn_dense hgen (Set.forall_mem_range.2 h)
 
 variable {Z : TopCat.{0}} {z : Z}
 

@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Analysis.Asymptotics.DifferenceEquation.Comparison
 import TauCeti.Analysis.Asymptotics.DiscreteVolterra
-import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
@@ -392,7 +392,7 @@ private theorem exists_solution_of_tail_bounds {f g u : ℕ → ℂ} {R γ a t C
     rw [show m + n₀ + 2 = m + 2 + n₀ by omega, show m + n₀ + 1 = m + 1 + n₀ by omega] at h
     exact weight_mul_le (by linarith [hcast m]) hR hγ h
   have hsumm : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (e - 2) :=
-    (summable_nat_add_iff n₀).2 (Real.summable_nat_rpow.2 (by linarith))
+    Real.summable_nat_add_rpow_iff.2 (by linarith)
   have hE : 0 ≤ E := by positivity
   have hr' : Summable fun m ↦ Q m * ‖u (m + 2 + n₀) + f (m + n₀) * u (m + 1 + n₀) +
       g (m + n₀) * u (m + n₀)‖ :=
@@ -401,8 +401,7 @@ private theorem exists_solution_of_tail_bounds {f g u : ℕ → ℂ} {R γ a t C
     (g := fun k ↦ g (k + n₀)) (u := fun k ↦ u (k + n₀)) hu' hg' hQ hK hr'
   -- the tails of the weighted residual decay like `(n + 1 + n₀) ^ e`
   set S := ∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-2 : ℝ)
-  have htail := tsum_Ioi_le_of_le_rpow hE ht one_lt_two
-    (fun m ↦ mul_nonneg (hQ m) (norm_nonneg _)) hres
+  have htail (n : ℕ) := tsum_Ioi_le_of_le_rpow hE ht one_lt_two (fun m _ ↦ hres m) (n := n)
   have hpow_le (n : ℕ) : ((n + 1 + n₀ : ℕ) : ℝ) ^ e ≤ 1 :=
     Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (by omega)) ht
   have hh (n : ℕ) : ‖h n‖ ≤ E * S * Real.exp (E * S) * ((n + 1 + n₀ : ℕ) : ℝ) ^ e := by

@@ -5,22 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Basic
+public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Reindex
 public import TauCeti.Topology.UnitInterval
 public import Mathlib.Topology.Homotopy.Basic
 
 /-!
 # Homotopies of maps to Milnor's join
 
-Two continuous maps `f` and `g` to Milnor's join `TauCeti.MilnorTotalSpace G`, such that no index
-has positive weight in both `f x` and `g x`, are homotopic along the segments from `f x` to `g x`
-(`TauCeti.MilnorTotalSpace.lineHomotopy`). Every map can be moved away from a given one: an
-injection `τ : ℕ ↪ ℕ` moves the coordinates of the join (`TauCeti.MilnorTotalSpace.reindex`), and
-for `i < τ i` this is homotopic to the identity (`TauCeti.MilnorTotalSpace.reindexHomotopy`). Both
-homotopies commute with the right action of `G`.
+Let `f` and `g` be continuous maps to Milnor's join `TauCeti.MilnorTotalSpace G`, whose labels agree
+at every index at which both `f x` and `g x` have positive weight. Then `f` and `g` are homotopic
+along the segments from `f x` to `g x` (`TauCeti.MilnorTotalSpace.lineHomotopy`). The homotopy
+commutes with the right action of `G` if `f` and `g` do. The condition holds in particular if no
+index has positive weight in both.
 
-The contraction of the join and the uniqueness of equivariant maps to it up to equivariant homotopy
-are obtained by composing the two.
+This can be reached for any two maps, by moving both so that they use disjoint sets of indices. An
+injection `τ : ℕ ↪ ℕ` moves the coordinates of the join (`TauCeti.MilnorTotalSpace.reindex`), and
+for `i < τ i` this is homotopic to the identity by a homotopy that commutes with the right action
+(`TauCeti.MilnorTotalSpace.reindexHomotopy`). Hence any two equivariant maps to the join are
+homotopic through equivariant maps (`TauCeti.MilnorTotalSpace.homotopicWith_of_equivariant`). The
+contraction of the join is obtained in the same way.
 
 ## References
 
@@ -45,8 +48,9 @@ section Combine
 variable (p q : MilnorTotalSpace G) (a b : ℕ → ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
   (h : HasSum (fun i ↦ a i * weight i p + b i * weight i q) 1)
 
-/-- The point with weights `a i * weight i p + b i * weight i q`. Its label at `i` is that of `p` if
-`p` contributes to the weight at `i`, and that of `q` otherwise. -/
+/-- The point with weights `a i * weight i p + b i * weight i q`. Its label at an
+index `i` where this weight is positive is that of `p` if `p` contributes to it, and that of `q`
+otherwise. -/
 private def combine : MilnorTotalSpace G :=
   open Classical in
   ofFinsetCoord ((finite_support_weight p).toFinset ∪ (finite_support_weight q).toFinset)
@@ -74,22 +78,32 @@ private theorem label_combine {i : ℕ} (hi : 0 < a i * weight i p + b i * weigh
   rw [Finset.mem_union, not_or] at hS
   simp [weight_eq_zero_of_notMem hS.1, weight_eq_zero_of_notMem hS.2] at hi
 
-/-- A combination is `p` if its weights are those of `p` and the remaining part vanishes. -/
-private theorem combine_eq_left (hp : ∀ i, a i * weight i p = weight i p)
-    (hq : ∀ i, b i * weight i q = 0) : combine p q a b ha hb h = p := by
-  have hw (i) : weight i (combine p q a b ha hb h) = weight i p := by
-    rw [weight_combine, hp, hq, add_zero]
-  refine ext_coord hw fun i hi ↦ ?_
+/-- A combination is `p` if `p` contributes all of its weights, since then nothing is left for
+`q`. -/
+private theorem combine_eq_left (hp : ∀ i, a i * weight i p = weight i p) :
+    combine p q a b ha hb h = p := by
+  have hw (i) : weight i p = weight i (combine p q a b ha hb h) :=
+    weight_eq_of_forall_weight_le (fun i ↦ by
+      rw [weight_combine, hp]
+      exact le_add_of_nonneg_right (mul_nonneg (hb i) (weight_nonneg i q))) i
+  refine ext_coord (fun i ↦ (hw i).symm) fun i hi ↦ ?_
+  have hi' : 0 < weight i p := (hw i).symm ▸ mem_coordSet_iff.1 hi
   rw [mem_coordSet_iff, weight_combine] at hi
-  rw [label_combine _ _ _ _ _ _ _ hi, ite_eq_left (by simpa [hq] using hi)]
+  rw [label_combine _ _ _ _ _ _ _ hi, ite_eq_left (by rwa [hp])]
 
-private theorem combine_eq_right (hp : ∀ i, a i * weight i p = 0)
-    (hq : ∀ i, b i * weight i q = weight i q) : combine p q a b ha hb h = q := by
-  have hw (i) : weight i (combine p q a b ha hb h) = weight i q := by
-    rw [weight_combine, hp, hq, zero_add]
-  refine ext_coord hw fun i hi ↦ ?_
+private theorem combine_eq_right (hq : ∀ i, b i * weight i q = weight i q) :
+    combine p q a b ha hb h = q := by
+  have hw (i) : weight i q = weight i (combine p q a b ha hb h) :=
+    weight_eq_of_forall_weight_le (fun i ↦ by
+      rw [weight_combine, hq]
+      exact le_add_of_nonneg_left (mul_nonneg (ha i) (weight_nonneg i p))) i
+  refine ext_coord (fun i ↦ (hw i).symm) fun i hi ↦ ?_
+  have h0 : a i * weight i p = 0 := by
+    have := hw i
+    rw [weight_combine, hq] at this
+    linarith
   rw [mem_coordSet_iff, weight_combine] at hi
-  rw [label_combine _ _ _ _ _ _ _ hi, ite_eq_right (hp i).not_gt]
+  rw [label_combine _ _ _ _ _ _ _ hi, ite_eq_right h0.not_gt]
 
 private theorem combine_op_smul [Monoid G] (g : G)
     (h' : HasSum (fun i ↦ a i * weight i (op g • p) + b i * weight i (op g • q)) 1) :
@@ -109,13 +123,15 @@ private theorem combine_op_smul [Monoid G] (g : G)
 
 end Combine
 
-/-- Combinations of two continuous families are continuous if no index gets weight from both. -/
+/-- Combinations of two continuous families are continuous if the labels of the two points agree at
+every index that gets weight from both. -/
 private theorem continuous_combine [TopologicalSpace G] {Z : Type*} [TopologicalSpace Z]
     {f g : Z → MilnorTotalSpace G} (hf : Continuous f) (hg : Continuous g) {a b : Z → ℕ → ℝ}
     (ha : ∀ z, 0 ≤ a z) (hb : ∀ z, 0 ≤ b z)
     (h : ∀ z, HasSum (fun i ↦ a z i * weight i (f z) + b z i * weight i (g z)) 1)
     (hac : ∀ i, Continuous fun z ↦ a z i) (hbc : ∀ i, Continuous fun z ↦ b z i)
-    (hab : ∀ z i, a z i * weight i (f z) = 0 ∨ b z i * weight i (g z) = 0) :
+    (hab : ∀ z i, 0 < a z i * weight i (f z) → 0 < b z i * weight i (g z) →
+      label i (f z) = label i (g z)) :
     Continuous fun z ↦ combine (f z) (g z) (a z) (b z) (ha z) (hb z) (h z) := by
   have hfc (i) : Continuous fun z ↦ a z i * weight i (f z) := by fun_prop
   have hgc (i) : Continuous fun z ↦ b z i * weight i (g z) := by fun_prop
@@ -131,11 +147,15 @@ private theorem continuous_combine [TopologicalSpace G] {Z : Type*} [Topological
   · exact ((continuousOn_label i).comp hf.continuousOn fun z hz ↦
       mem_coordSet_iff.2 (pos_of_mul_pos_right hz (ha z i))).congr fun z hz ↦ ite_eq_left hz
   · exact ((continuousOn_label i).comp hg.continuousOn fun z hz ↦
-      mem_coordSet_iff.2 (pos_of_mul_pos_right hz (hb z i))).congr fun z hz ↦
-        ite_eq_right ((hab z i).resolve_right (ne_of_gt hz)).not_gt
-  · rcases hab z i with h0 | h0
-    · exact .inr (by simpa [h0] using hz)
-    · exact .inl (by simpa [h0] using hz)
+      mem_coordSet_iff.2 (pos_of_mul_pos_right hz (hb z i))).congr fun z hz ↦ by
+        split_ifs with hz'
+        exacts [hab z i hz' hz, rfl]
+  · by_contra h0
+    rw [mem_union, not_or] at h0
+    have hz' : 0 < a z i * weight i (f z) + b z i * weight i (g z) := hz
+    have h1 : ¬0 < a z i * weight i (f z) := h0.1
+    have h2 : ¬0 < b z i * weight i (g z) := h0.2
+    linarith
 
 /-! ### The homotopy along segments -/
 
@@ -146,18 +166,21 @@ private theorem hasSum_line (p q : MilnorTotalSpace G) (s : I) :
   simpa using ((hasSum_weight p).mul_left (1 - (s : ℝ))).add ((hasSum_weight q).mul_left (s : ℝ))
 
 variable [TopologicalSpace G] {X : Type*} [TopologicalSpace X] (f g : C(X, MilnorTotalSpace G))
-  (hfg : ∀ x i, weight i (f x) = 0 ∨ weight i (g x) = 0)
+  (hfg : ∀ x i, f x ∈ coordSet G i → g x ∈ coordSet G i → label i (f x) = label i (g x))
 
-/-- **The homotopy along segments.** If no index has positive weight in both `f x` and `g x`, then
-`f` and `g` are homotopic: at time `s` the weight at `i` is `(1 - s) * t_i (f x) + s * t_i (g x)`,
-and each label comes from the one of the two points that has positive weight there. -/
+/-- **The homotopy along segments.** If the labels of `f x` and `g x` agree at every index at which
+both have positive weight, then `f` and `g` are homotopic: at time `s` the weight at `i` is
+`(1 - s) * t_i (f x) + s * t_i (g x)`, and where it is positive the label is that of a point among
+`f x` and `g x` that has positive weight there. -/
 def lineHomotopy : f.Homotopy g where
   toFun z := combine (f z.2) (g z.2) (fun _ ↦ 1 - z.1) (fun _ ↦ z.1)
     (fun _ ↦ one_sub_nonneg z.1) (fun _ ↦ nonneg z.1) (hasSum_line _ _ _)
   continuous_toFun := continuous_combine (by fun_prop) (by fun_prop) _ _ _ (fun _ ↦ by fun_prop)
-    (fun _ ↦ by fun_prop) fun z i ↦ (hfg z.2 i).imp (fun h ↦ by simp [h]) (fun h ↦ by simp [h])
-  map_zero_left x := combine_eq_left _ _ _ _ _ _ _ (by simp) (by simp)
-  map_one_left x := combine_eq_right _ _ _ _ _ _ _ (by simp) (by simp)
+    (fun _ ↦ by fun_prop) fun z i hf hg ↦ hfg z.2 i
+      (mem_coordSet_iff.2 (pos_of_mul_pos_right hf (one_sub_nonneg z.1)))
+      (mem_coordSet_iff.2 (pos_of_mul_pos_right hg (nonneg z.1)))
+  map_zero_left x := combine_eq_left _ _ _ _ _ _ _ (by simp)
+  map_one_left x := combine_eq_right _ _ _ _ _ _ _ (by simp)
 
 private theorem lineHomotopy_apply (s : I) (x : X) :
     lineHomotopy f g hfg (s, x) = combine (f x) (g x) (fun _ ↦ 1 - s) (fun _ ↦ s)
@@ -169,21 +192,30 @@ theorem weight_lineHomotopy (i : ℕ) (s : I) (x : X) :
     weight i (lineHomotopy f g hfg (s, x)) = (1 - s) * weight i (f x) + s * weight i (g x) := by
   rw [lineHomotopy_apply, weight_combine]
 
-/-- Where `f x` has positive weight, the labels along `lineHomotopy` are those of `f x`. -/
+/-- At an index at which both `f x` and the point at time `s` have positive weight, the label along
+`lineHomotopy` is that of `f x`. -/
+@[simp]
 theorem label_lineHomotopy_left {i : ℕ} {s : I} {x : X}
     (h : lineHomotopy f g hfg (s, x) ∈ coordSet G i) (hf : f x ∈ coordSet G i) :
     label i (lineHomotopy f g hfg (s, x)) = label i (f x) := by
   rw [mem_coordSet_iff, weight_lineHomotopy] at h
-  rw [lineHomotopy_apply, label_combine _ _ _ _ _ _ _ h, ite_eq_left]
-  simpa [(hfg x i).resolve_left (mem_coordSet_iff.1 hf).ne'] using h
+  rw [lineHomotopy_apply, label_combine _ _ _ _ _ _ _ h]
+  split_ifs with h'
+  · rfl
+  · exact (hfg x i hf (mem_coordSet_iff.2
+      (pos_of_mul_pos_right (by linarith : 0 < (s : ℝ) * weight i (g x)) (nonneg s)))).symm
 
-/-- Where `g x` has positive weight, the labels along `lineHomotopy` are those of `g x`. -/
+/-- At an index at which both `g x` and the point at time `s` have positive weight, the label along
+`lineHomotopy` is that of `g x`. -/
+@[simp]
 theorem label_lineHomotopy_right {i : ℕ} {s : I} {x : X}
     (h : lineHomotopy f g hfg (s, x) ∈ coordSet G i) (hg : g x ∈ coordSet G i) :
     label i (lineHomotopy f g hfg (s, x)) = label i (g x) := by
   rw [mem_coordSet_iff, weight_lineHomotopy] at h
-  rw [lineHomotopy_apply, label_combine _ _ _ _ _ _ _ h, ite_eq_right]
-  simp [(hfg x i).resolve_right (mem_coordSet_iff.1 hg).ne']
+  rw [lineHomotopy_apply, label_combine _ _ _ _ _ _ _ h]
+  split_ifs with h'
+  · exact hfg x i (mem_coordSet_iff.2 (pos_of_mul_pos_right h' (one_sub_nonneg s))) hg
+  · rfl
 
 /-- If `f` and `g` are equivariant for a right action of `G`, then so is `lineHomotopy f g`. -/
 theorem lineHomotopy_op_smul [Monoid G] [SMul Gᵐᵒᵖ X]
@@ -200,122 +232,7 @@ section Reindex
 
 variable (τ : ℕ ↪ ℕ)
 
-private def reindexPt (p : MilnorTotalSpace G) : MilnorTotalSpace G :=
-  ofFinsetCoord ((finite_support_weight p).toFinset.map τ) (extend τ (weight · p) 0)
-    (extend τ (label · p) (label · p))
-    (fun i hi ↦ by
-      obtain ⟨j, -, rfl⟩ := Finset.mem_map.1 hi
-      rw [τ.injective.extend_apply]
-      exact weight_nonneg j p)
-    (by simp [τ.injective.extend_apply,
-      sum_weight_of_support_subset fun _ ↦ weight_eq_zero_of_notMem])
-
-private theorem weight_reindexPt (p : MilnorTotalSpace G) (i : ℕ) :
-    weight i (reindexPt τ p) = extend τ (weight · p) 0 i := by
-  rw [reindexPt, weight_ofFinsetCoord]
-  split_ifs with hi
-  · rfl
-  by_cases h : ∃ j, τ j = i
-  · obtain ⟨j, rfl⟩ := h
-    rw [τ.injective.extend_apply, weight_eq_zero_of_notMem (by simpa using hi)]
-  · rw [extend_apply' _ _ _ h, Pi.zero_apply]
-
-private theorem label_reindexPt {p : MilnorTotalSpace G} {i : ℕ} (hi : 0 < weight i p) :
-    label (τ i) (reindexPt τ p) = label i p := by
-  rw [reindexPt, label_ofFinsetCoord _ _ _ _ _ (by simpa using hi.ne')
-    (by rwa [τ.injective.extend_apply]), τ.injective.extend_apply]
-
 variable [TopologicalSpace G]
-
-/-- **Moving the coordinates of the join** along an injection `τ` of the indices: the weight and the
-label of `p` at `i` become those of `reindex τ p` at `τ i`, and the weights outside the range of `τ`
-are zero. -/
-def reindex : C(MilnorTotalSpace G, MilnorTotalSpace G) where
-  toFun := reindexPt τ
-  continuous_toFun := by
-    refine continuous_iff.2 ⟨fun i ↦ ?_, fun i ↦ ?_⟩ <;> simp only [weight_reindexPt] <;>
-      by_cases h : ∃ j, τ j = i
-    · obtain ⟨j, rfl⟩ := h
-      simpa only [τ.injective.extend_apply] using continuous_weight j
-    · simpa only [extend_apply' _ _ _ h] using continuous_const
-    · obtain ⟨j, rfl⟩ := h
-      simp only [τ.injective.extend_apply]
-      exact ((continuousOn_label j).mono fun p ↦ mem_coordSet_iff.2).congr fun p ↦
-        label_reindexPt τ
-    · simp [extend_apply' _ _ _ h]
-
-/-- The weight of `reindex τ p` at `τ i` is the weight of `p` at `i`. -/
-@[simp]
-theorem weight_reindex (i : ℕ) (p : MilnorTotalSpace G) :
-    weight (τ i) (reindex τ p) = weight i p :=
-  (weight_reindexPt τ p _).trans (τ.injective.extend_apply _ _ _)
-
-/-- The weights of `reindex τ p` outside the range of `τ` are zero. -/
-theorem weight_reindex_of_notMem_range {i : ℕ} (hi : i ∉ range τ) (p : MilnorTotalSpace G) :
-    weight i (reindex τ p) = 0 :=
-  (weight_reindexPt τ p _).trans (extend_apply' _ _ _ hi)
-
-/-- The label of `reindex τ p` at `τ i` is the label of `p` at `i`, if the weight there is
-positive. -/
-@[simp]
-theorem label_reindex {i : ℕ} {p : MilnorTotalSpace G} (hi : p ∈ coordSet G i) :
-    label (τ i) (reindex τ p) = label i p :=
-  label_reindexPt τ (mem_coordSet_iff.1 hi)
-
-/-- The point `reindex τ p` is determined by its weights and by its labels at the indices `τ i` for
-which `p` has positive weight at `i`. -/
-theorem eq_reindex {p q : MilnorTotalSpace G} (hw : ∀ i, weight (τ i) q = weight i p)
-    (h0 : ∀ i ∉ range τ, weight i q = 0)
-    (hl : ∀ i, p ∈ coordSet G i → label (τ i) q = label i p) : q = reindex τ p := by
-  refine ext_coord (fun i ↦ ?_) fun i hi ↦ ?_ <;> by_cases h : i ∈ range τ
-  · obtain ⟨j, rfl⟩ := h
-    rw [hw, weight_reindex]
-  · rw [h0 i h, weight_reindex_of_notMem_range τ h]
-  · obtain ⟨j, rfl⟩ := h
-    have hj : p ∈ coordSet G j := by simpa [hw] using hi
-    rw [hl j hj, label_reindex τ hj]
-  · simp [h0 i h] at hi
-
-/-- Moving the coordinates along the identity changes nothing. -/
-@[simp]
-theorem reindex_refl : reindex (.refl ℕ) = ContinuousMap.id (MilnorTotalSpace G) :=
-  ContinuousMap.ext fun _ ↦ (eq_reindex _ (by simp) (by simp) (by simp)).symm
-
-/-- Moving the coordinates along `τ` and then along `ρ` is moving them along the composite. -/
-theorem reindex_trans (ρ : ℕ ↪ ℕ) :
-    reindex (G := G) (τ.trans ρ) = (reindex ρ).comp (reindex τ) := by
-  refine ContinuousMap.ext fun p ↦ (eq_reindex _ (fun i ↦ ?_) (fun i hi ↦ ?_) fun i hi ↦ ?_).symm
-  · simp
-  · by_cases h : i ∈ range ρ
-    · obtain ⟨j, rfl⟩ := h
-      rw [ContinuousMap.comp_apply, weight_reindex, weight_reindex_of_notMem_range]
-      rintro ⟨k, rfl⟩
-      exact hi ⟨k, rfl⟩
-    · exact weight_reindex_of_notMem_range ρ h _
-  · have hi' : reindex τ p ∈ coordSet G (τ i) := by simpa using hi
-    rw [Embedding.trans_apply, ContinuousMap.comp_apply, label_reindex ρ hi', label_reindex τ hi]
-
-/-- Moving the coordinates carries the vertices at `i` to those at `τ i`. -/
-@[simp]
-theorem reindex_vertex (i : ℕ) (a : G) : reindex τ (vertex i a) = vertex (τ i) a := by
-  refine (eq_reindex τ (fun j ↦ ?_) (fun j hj ↦ ?_) fun j hj ↦ ?_).symm
-  · simp
-  · rw [weight_vertex, ite_eq_right]
-    rintro rfl
-    exact hj ⟨i, rfl⟩
-  · obtain rfl : j = i := by
-      by_contra h
-      simp [h] at hj
-    simp
-
-/-- Moving the coordinates commutes with the right action of `G`. -/
-@[simp]
-theorem reindex_op_smul [Monoid G] (g : G) (p : MilnorTotalSpace G) :
-    reindex τ (op g • p) = op g • reindex τ p := by
-  refine (eq_reindex τ (by simp) (fun i hi ↦ ?_) fun i hi ↦ ?_).symm
-  · rw [weight_smul, weight_reindex_of_notMem_range τ hi]
-  · have hi' : p ∈ coordSet G i := by simpa using hi
-    rw [label_op_smul g (by simpa using hi'), label_reindex τ hi', label_op_smul g hi']
 
 /-- The factor by which the homotopy from the identity to `reindex τ` multiplies the weight at `j`
 of `reindex τ p` at time `s`: the weight at `i` moves to `τ i` during the `i`-th dyadic arc. -/
@@ -356,23 +273,20 @@ def reindexHomotopy (hτ : ∀ i, i < τ i) :
     have hd (i : ℕ) : Continuous fun z : I × MilnorTotalSpace G ↦ (dyadicArcParam i z.1 : ℝ) :=
       continuous_subtypeVal.comp ((continuous_dyadicArcParam i).comp continuous_fst)
     refine continuous_combine continuous_snd (by fun_prop) _ _ _
-      (fun i ↦ continuous_const.sub (hd i)) (fun j ↦ ?_) fun z j ↦ ?_ <;>
+      (fun i ↦ continuous_const.sub (hd i)) (fun j ↦ ?_) fun z j hp hq ↦ ?_ <;>
       by_cases h : j ∈ range τ
     · obtain ⟨i, rfl⟩ := h
       simpa only [arrival_apply] using hd i
     · simpa only [arrival_of_notMem_range τ _ h] using continuous_const
     · obtain ⟨i, rfl⟩ := h
-      rw [arrival_apply]
-      rcases (nonneg (dyadicArcParam i z.1)).eq_or_lt with h0 | h0
-      · exact .inr (by rw [← h0, zero_mul])
-      · exact .inl (by simp [dyadicArcParam_eq_one_of_lt_of_pos (hτ i) h0])
-    · exact .inr (by rw [arrival_of_notMem_range τ _ h, zero_mul])
-  map_zero_left p := combine_eq_left _ _ _ _ _ _ _ (by simp) fun j ↦ by
-    by_cases h : j ∈ range τ
-    · obtain ⟨i, rfl⟩ := h
-      simp [arrival_apply]
-    · rw [arrival_of_notMem_range τ _ h, zero_mul]
-  map_one_left p := combine_eq_right _ _ _ _ _ _ _ (by simp) fun j ↦ by
+      -- When weight arrives at `τ i`, the weight that was there has left.
+      rw [arrival_apply] at hq
+      have h0 : 0 < dyadicArcParam i z.1 := by
+        exact_mod_cast pos_of_mul_pos_left hq (weight_nonneg _ _)
+      simp [dyadicArcParam_eq_one_of_lt_of_pos (hτ i) h0] at hp
+    · simp [arrival_of_notMem_range τ _ h] at hq
+  map_zero_left p := combine_eq_left _ _ _ _ _ _ _ (by simp)
+  map_one_left p := combine_eq_right _ _ _ _ _ _ _ fun j ↦ by
     by_cases h : j ∈ range τ
     · obtain ⟨i, rfl⟩ := h
       simp [arrival_apply]
@@ -399,6 +313,7 @@ theorem weight_reindexHomotopy_of_notMem_range (hτ : ∀ i, i < τ i) {i : ℕ}
 
 /-- As long as the weight of `p` at `i` has not left completely, the label at `i` along
 `reindexHomotopy` is that of `p`. -/
+@[simp]
 theorem label_reindexHomotopy_of_lt_one (hτ : ∀ i, i < τ i) {i : ℕ} {s : I}
     {p : MilnorTotalSpace G} (hi : p ∈ coordSet G i) (hs : dyadicArcParam i s < 1) :
     label i (reindexHomotopy τ hτ (s, p)) = label i p := by
@@ -409,6 +324,7 @@ theorem label_reindexHomotopy_of_lt_one (hτ : ∀ i, i < τ i) {i : ℕ} {s : I
 
 /-- As soon as some of the weight of `p` at `i` has moved, the label at `τ i` along
 `reindexHomotopy` is that of `p` at `i`. -/
+@[simp]
 theorem label_reindexHomotopy_of_pos (hτ : ∀ i, i < τ i) {i : ℕ} {s : I}
     {p : MilnorTotalSpace G} (hi : p ∈ coordSet G i) (hs : 0 < dyadicArcParam i s) :
     label (τ i) (reindexHomotopy τ hτ (s, p)) = label i p := by
@@ -419,11 +335,49 @@ theorem label_reindexHomotopy_of_pos (hτ : ∀ i, i < τ i) {i : ℕ} {s : I}
   rwa [h0, zero_add, arrival_apply, weight_reindex]
 
 /-- The homotopy from the identity to `reindex τ` is equivariant at each time. -/
+@[simp]
 theorem reindexHomotopy_op_smul [Monoid G] (hτ : ∀ i, i < τ i) (g : G) (s : I)
     (p : MilnorTotalSpace G) :
     reindexHomotopy τ hτ (s, op g • p) = op g • reindexHomotopy τ hτ (s, p) := by
   simp only [reindexHomotopy_apply, reindex_op_smul, combine_op_smul]
 
 end Reindex
+
+/-! ### Uniqueness of equivariant maps -/
+
+/-- **Uniqueness of equivariant maps to Milnor's join.** Any two continuous maps from `X` to the
+join of a monoid `G` that commute with the right actions of `G` are homotopic through such maps.
+Nothing is assumed about the action on `X`. -/
+theorem homotopicWith_of_equivariant [Monoid G] [TopologicalSpace G] {X : Type*}
+    [TopologicalSpace X] [SMul Gᵐᵒᵖ X] {f g : C(X, MilnorTotalSpace G)}
+    (hf : ∀ (a : G) x, f (op a • x) = op a • f x)
+    (hg : ∀ (a : G) x, g (op a • x) = op a • g x) :
+    f.HomotopicWith g fun k ↦ ∀ (a : G) x, k (op a • x) = op a • k x := by
+  -- Move the coordinates of `f` to odd and those of `g` to positive even indices.
+  let o : ℕ ↪ ℕ := ⟨fun i ↦ 2 * i + 1, fun i j h ↦ by simpa using h⟩
+  let e : ℕ ↪ ℕ := ⟨fun i ↦ 2 * i + 2, fun i j h ↦ by simpa using h⟩
+  have ho (i) : o i = 2 * i + 1 := rfl
+  have he (i) : e i = 2 * i + 2 := rfl
+  have move {k : C(X, MilnorTotalSpace G)} (hk : ∀ (a : G) x, k (op a • x) = op a • k x)
+      (ρ : ℕ ↪ ℕ) (hρ : ∀ i, i < ρ i) :
+      k.HomotopicWith ((reindex ρ).comp k)
+        fun k ↦ ∀ (a : G) x, k (op a • x) = op a • k x :=
+    ⟨⟨(reindexHomotopy ρ hρ).compContinuousMap k, fun s a x ↦ by
+      simp [hk, reindexHomotopy_op_smul]⟩⟩
+  have hd (x : X) (i : ℕ) :
+      weight i (reindex o (f x)) = 0 ∨ weight i (reindex e (g x)) = 0 := by
+    by_cases h : i ∈ Set.range o
+    · refine .inr (weight_reindex_of_notMem_range e ?_ _)
+      rintro ⟨j, hj⟩
+      obtain ⟨l, hl⟩ := h
+      grind
+    · exact .inl (weight_reindex_of_notMem_range o h _)
+  have hl (x : X) (i : ℕ) (hi : (reindex o).comp f x ∈ coordSet G i)
+      (hj : (reindex e).comp g x ∈ coordSet G i) :
+      label i ((reindex o).comp f x) = label i ((reindex e).comp g x) :=
+    ((hd x i).elim (mem_coordSet_iff.1 hi).ne' (mem_coordSet_iff.1 hj).ne').elim
+  refine ((move hf o fun i ↦ by grind).trans ?_).trans (move hg e fun i ↦ by grind).symm
+  exact ⟨⟨lineHomotopy _ _ hl, fun s a x ↦
+    lineHomotopy_op_smul _ _ hl (by simp [hf]) (by simp [hg]) a s x⟩⟩
 
 end TauCeti.MilnorTotalSpace
