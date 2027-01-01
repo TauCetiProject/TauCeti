@@ -23,6 +23,10 @@ scalars the real parts of these values suffice
 weak convergence be used without unfolding the definition of `WeakSpace` as a `WeakBilin` space;
 for instance, continuous linear maps preserve weak convergence
 (`ContinuousLinearMap.tendsto_toWeakSpace_comp`).
+More generally, a linear map `u : E →ₗ[𝕜] F` is continuous from `WeakSpace 𝕜 E` to `WeakSpace 𝕜 F`
+exactly when `f ∘ u` is continuous for every continuous linear functional `f` on `F`
+(`LinearMap.continuous_weakSpace_iff`); Mathlib's `WeakSpace.map` is the case of a continuous
+linear map.
 No injectivity of the duality pairing is needed, since the weak topology is induced by the
 evaluations. Sequential closedness of an image `toWeakSpace 𝕜 E '' s` likewise translates directly
 to closure of `s` under limits of weakly convergent sequences
@@ -79,6 +83,19 @@ theorem _root_.ContinuousLinearMap.tendsto_toWeakSpace_comp {F : Type*} [AddComm
     Tendsto (fun n ↦ toWeakSpace 𝕜 F (L (u n))) l (𝓝 (toWeakSpace 𝕜 F (L x))) :=
   tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun ℓ ↦
     tendsto_toWeakSpace_iff_forall_eval_tendsto.1 h (ℓ.comp L)
+
+/-- A linear map `u : E → F` between topological modules is continuous from `WeakSpace 𝕜 E` to
+`WeakSpace 𝕜 F` if and only if `f ∘ u` is continuous for every continuous linear functional `f` on
+`F`. -/
+theorem _root_.LinearMap.continuous_weakSpace_iff {F : Type*} [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace F] (u : E →ₗ[𝕜] F) :
+    Continuous (fun x : WeakSpace 𝕜 E ↦ toWeakSpace 𝕜 F (u ((toWeakSpace 𝕜 E).symm x))) ↔
+      ∀ f : StrongDual 𝕜 F, Continuous (f ∘ u) := by
+  refine ⟨fun hu f ↦ ?_, fun hu ↦ WeakSpace.continuous_of_continuous_eval fun f ↦ ?_⟩
+  · have := LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 F) f
+    simpa [Function.comp_def] using (this.comp hu).comp WeakSpace.continuous_toWeakSpace
+  · simpa [← WeakSpace.pairing_apply_apply] using
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing 𝕜 E) ⟨f ∘ₗ u, hu f⟩
 
 /-- Weak convergence in a product of topological modules implies coordinatewise weak convergence. -/
 theorem tendsto_toWeakSpace_pi_apply {ι α : Type*} {F : ι → Type*}
