@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.FieldTheory.FunctionField.Basic
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Jacobson.Ring
-import TauCeti.RingTheory.KrullDimension.FiniteType
+import TauCeti.FieldTheory.FunctionField.AffineModel.Dimension
 
 /-!
 # Function fields as residue fields, and their points on affine schemes
@@ -46,11 +46,8 @@ universe u v w
 one variable exactly when the quotient by `p` has Krull dimension one. -/
 theorem Ideal.isFunctionField_residueField_iff {k S : Type*} [Field k] [CommRing S] [Algebra k S]
     [Algebra.FiniteType k S] (p : Ideal S) [p.IsPrime] :
-    TauCeti.IsFunctionField k p.ResidueField ↔ ringKrullDim (S ⧸ p) = 1 := by
-  have : Algebra.EssFiniteType k p.ResidueField := .comp k S _
-  rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k,
-    TauCeti.isFunctionField_iff_trdeg_eq_one, ← Cardinal.toNat_eq_one]
-  norm_cast
+    TauCeti.IsFunctionField k p.ResidueField ↔ ringKrullDim (S ⧸ p) = 1 :=
+  TauCeti.isFunctionField_iff_ringKrullDim_eq_one (S ⧸ p)
 
 namespace TauCeti.IsFunctionField
 
