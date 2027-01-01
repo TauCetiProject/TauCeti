@@ -172,9 +172,7 @@ theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent
 end AlgClosed
 
 /-- Over any field, the identity component of a smooth linearly reductive finite-type
-affine group is reductive. The group need not be connected.
-
-The descent argument generalizes the one for fixed subgroups in TauCeti PR #73376. -/
+affine group is reductive. The group need not be connected. -/
 theorem linearlyReductiveCommHopfAlgProperty.reductive_identityComponent_of_smooth
     {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hG : linearlyReductiveCommHopfAlgProperty k G.obj) (hs : smoothCommHopfAlgProperty k G.obj) :

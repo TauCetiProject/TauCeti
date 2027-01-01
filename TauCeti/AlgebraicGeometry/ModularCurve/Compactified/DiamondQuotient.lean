@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Compactified.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.DiamondQuotient
+import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.RingTheory.Nagata.Polynomial
 
 /-!
@@ -45,6 +46,8 @@ connectedness of `X_H`, nor on its smoothness over `R`, which needs a calculatio
 
 * `TauCeti.AlgebraicGeometry.existsUnique_yOneQuotientToXOneQuotient_comp_eq`: the universal
   property of `X_H`.
+* `TauCeti.AlgebraicGeometry.isNormalScheme_xOneQuotient`: `X_H` is a normal scheme, over a
+  Noetherian normal ring.
 * `TauCeti.AlgebraicGeometry.exists_isPullback_xOneQuotientToProjectiveJLine_of_smooth`: the
   formation of `X_H` commutes with smooth base change.
 * `TauCeti.AlgebraicGeometry.isPullback_yOneQuotientToXOneQuotient` and
@@ -95,6 +98,14 @@ noncomputable def xOneQuotient : Scheme.{u} :=
 /-- The morphism `X_H ⟶ ℙ¹_j` to the projective `j`-line. -/
 noncomputable def xOneQuotientToProjectiveJLine : xOneQuotient hN h4 H ⟶ projectiveLine R :=
   (yOneQuotientCoarseModuliData hN h4 H).compactificationToProjectiveJLine
+
+/-- A property of morphisms holds for `X_H ⟶ ℙ¹_j` if and only if it holds for the morphism to
+`ℙ¹_j` from the compactification of the coarse moduli scheme of `[Γ₁(N)]/H`, which is `X_H` by
+definition. So results on compactified coarse moduli schemes apply to `X_H`. -/
+theorem morphismProperty_xOneQuotientToProjectiveJLine_iff (W : MorphismProperty Scheme.{u}) :
+    W (xOneQuotientToProjectiveJLine hN h4 H) ↔
+      W (yOneQuotientCoarseModuliData hN h4 H).compactificationToProjectiveJLine :=
+  .rfl
 
 /-- The structure morphism `X_H ⟶ Spec R`. -/
 noncomputable def xOneQuotientToBase : xOneQuotient hN h4 H ⟶ Spec (.of R) :=
@@ -158,7 +169,7 @@ theorem xOneQuotient_hom_ext {T : Scheme.{u}} (t : T ⟶ projectiveLine R) [IsAf
     (hγ : γ ≫ t = xOneQuotientToProjectiveJLine hN h4 H) : β = γ :=
   Scheme.Hom.normalization.hom_ext _ _ _ t h hβ hγ
 
-/-! ### Comparison with the relative normalization, and smooth base change -/
+/-! ### Comparison with the relative normalization, normality and smooth base change -/
 
 /-- The morphism from `Y_H`, as a coarse moduli scheme, to `ℙ¹_j`, with source `yOneQuotient`. The
 two sources agree by `yOneQuotientCoarseModuliData_M`, which holds by definition. -/
@@ -202,6 +213,14 @@ theorem yOneQuotientToXOneQuotient_comp_xOneQuotientIsoNormalization_hom :
       Scheme.Hom.toNormalization _ :=
   ((yOneQuotientToProjectiveJLine hN h4 H).toNormalization_normalizationMap _ _
     (id_comp_yOneQuotientToJLine_comp_polynomialChartι hN h4 H)).trans (Category.id_comp _)
+
+/-- **The compactified modular curve `X_H` is a normal scheme**, over a Noetherian ring `R` whose
+spectrum is a normal scheme. -/
+instance isNormalScheme_xOneQuotient [IsNoetherianRing R] [IsNormalScheme (Spec (.of R))] :
+    IsNormalScheme (xOneQuotient hN h4 H) :=
+  have : IsLocallyNoetherian (yOneQuotient hN h4 H) :=
+    LocallyOfFiniteType.isLocallyNoetherian (yOneQuotientToBase hN h4 H)
+  .of_isOpenImmersion (xOneQuotientIsoNormalization hN h4 H).hom
 
 /-- **The formation of `X_H` commutes with smooth base change.** For a smooth morphism
 `g : T ⟶ ℙ¹_j`, the base change of `X_H` to `T` is the normalization of `T` in the base change of

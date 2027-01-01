@@ -51,6 +51,8 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
 * `Derivation.adjointWeightSpaceBaseChangeEquiv`: the linear equivalence
   `S ⊗[R] 𝔤_α ≃ₗ[S] 𝔤_{S,α}`.
 * `Derivation.finrank_adjointWeightSpace_baseChange`: a free weight space keeps its rank.
+* `Derivation.nontrivialAdjointWeights_baseChange_subset`: every nontrivial adjoint weight of `G_S`
+  is one of `G`, for every `R → S`.
 * `Derivation.nontrivialAdjointWeights_baseChange`: along an injective map `R → S`, the nontrivial
   adjoint weights are unchanged.
 * `BialgHom.nontrivialAdjointWeights_baseChange_of_preconnectedSpace`: over a base with connected
@@ -170,6 +172,17 @@ theorem finrank_adjointWeightSpace_baseChange [Nontrivial S]
     Module.finrank S (adjointWeightSpace πS α) = Module.finrank R (adjointWeightSpace π α) := by
   have : Nontrivial R := (algebraMap R S).domain_nontrivial
   rw [← (adjointWeightSpaceBaseChangeEquiv π πS hπ α).finrank_eq, Module.finrank_baseChange]
+
+/-- **Base change creates no nontrivial adjoint weights**: along every map `R → S`, the nontrivial
+adjoint weights after base change are nontrivial adjoint weights before it. Some can disappear if
+`R → S` is not injective; see `Derivation.nontrivialAdjointWeights_baseChange`. -/
+theorem nontrivialAdjointWeights_baseChange_subset (π : H →ₐc[R] MonoidAlgebra R M)
+    (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
+    (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) :
+    nontrivialAdjointWeights πS ⊆ nontrivialAdjointWeights π := fun α hα ↦ by
+  rw [mem_nontrivialAdjointWeights] at hα ⊢
+  refine hα.imp_right fun hne h ↦ hne ?_
+  rw [adjointWeightSpace_baseChange π πS hπ, h, Submodule.baseChange_bot, Submodule.map_bot]
 
 section PreconnectedSpace
 
