@@ -16,6 +16,7 @@ import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RingTheory.Artinian.Module
+import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.LinearRecurrence.Basic
 
 /-!
@@ -84,6 +85,15 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   polynomial.
 * `TauCeti.exists_linearRecurrence_of_rank_hankelMatrix_le`: a sequence over a field whose Hankel
   sections all have rank at most `ρ` solves a linear recurrence of order at most `ρ`.
+* `TauCeti.hankelDet_eq_zero_iff_exists_rieszFunctional_mul_X_pow_eq_zero`: over an integral
+  domain, the Hankel determinant of size `n` vanishes if and only if the Riesz functional vanishes
+  on `q * X ^ i` for all `i < n`, for some nonzero polynomial `q` of degree less than `n`.
+* `TauCeti.exists_linearRecurrence_of_hankelDet_ne_zero_of_forall_gt`: over a field, if the Hankel
+  determinant of size `r` is nonzero and all larger ones vanish, the sequence solves a linear
+  recurrence of order exactly `r`.
+* `TauCeti.exists_linearRecurrence_of_forall_hankelDet_eq_zero`: **Kronecker's criterion** in
+  recurrence form: over a field, if all Hankel determinants of size greater than `N` vanish, the
+  sequence solves a linear recurrence of order at most `N`.
 
 ## References
 
@@ -100,6 +110,13 @@ coefficient `a 0` does not appear, is `hankelDet (fun k => a (k + 1)) n`.
   edition, Springer, 1998, Proposition 6.6.1 (p. 290) and Remark 6.5.12 (p. 288), for
   `TauCeti.exists_linearRecurrence_of_rank_hankelMatrix_le`, whose proof follows the decreasing
   chain of kernels of truncated Hankel sections.
+* L. Kronecker, *Zur Theorie der Elimination einer Variabeln aus zwei algebraischen Gleichungen*,
+  Monatsber. Königl. Preuss. Akad. Wiss. Berlin (1881), 535–600, for
+  `TauCeti.exists_linearRecurrence_of_forall_hankelDet_eq_zero`.
+* A. Iribar López, *The Carlson–Pólya theorem on rational functions*, §2, Theorem 1 and proof
+  (pp. 2–3), for `TauCeti.exists_linearRecurrence_of_forall_hankelDet_eq_zero`, whose proof
+  follows its argument of taking the largest `r` with a nonzero Hankel determinant and deriving a
+  contradiction at the first failure of the resulting recurrence.
 -/
 
 public section
@@ -598,43 +615,41 @@ theorem hankelDet_eq_zero_iff_exists_rieszFunctional_mul_X_pow_eq_zero [CommRing
     hankelDet m n = 0 ↔
       ∃ q : R[X], q ≠ 0 ∧ q.degree < n ∧ ∀ i < n, rieszFunctional m (q * X ^ i) = 0 := by
   classical
-  have key (v : Fin n → R) (i : Fin n) : (hankelMatrix m n *ᵥ v) i =
-      rieszFunctional m ((∑ j : Fin n, C (v j) * X ^ (j : ℕ)) * X ^ (i : ℕ)) := by
-    simp only [mulVec, dotProduct, hankelMatrix_apply, Finset.sum_mul, map_sum,
-      C_mul_X_pow_eq_monomial, monomial_mul_X_pow, rieszFunctional_monomial]
-    exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm, add_comm]
+  have key (p : degreeLT R n) (i : Fin n) :
+      (hankelMatrix m n *ᵥ degreeLTEquiv R n p) i =
+        rieszFunctional m ((p : R[X]) * X ^ (i : ℕ)) := by
+    have hp : (p : R[X]) = ∑ j : Fin n, monomial j (degreeLTEquiv R n p j) :=
+      congrArg Subtype.val ((degreeLTEquiv R n).symm_apply_apply p).symm
+    have hi : (∑ j : Fin n, monomial (j : ℕ) ((Pi.single i 1 : Fin n → R) j)) =
+        (X ^ (i : ℕ) : R[X]) := by
+      rw [Finset.sum_eq_single i]
+      · simp [X_pow_eq_monomial]
+      · intro j _ hj
+        simp [Pi.single_eq_of_ne hj]
+      · simp
+    have h := dotProduct_hankelMatrix_mulVec m (Pi.single i 1) (degreeLTEquiv R n p)
+    rw [hi, ← hp, single_dotProduct, one_mul, mul_comm] at h
+    exact h
   rw [← det_hankelMatrix, ← exists_mulVec_eq_zero_iff]
   constructor
   · rintro ⟨v, hv, hHv⟩
-    refine ⟨∑ j : Fin n, C (v j) * X ^ (j : ℕ), fun h0 ↦ hv (funext fun j ↦ ?_),
-      degree_sum_fin_lt v, fun i hi ↦ ?_⟩
-    · simpa [coeff_C_mul_X_pow, Fin.val_inj] using congrArg (fun p : R[X] ↦ p.coeff j) h0
+    obtain ⟨p, rfl⟩ := (degreeLTEquiv R n).surjective v
+    refine ⟨p, ?_, mem_degreeLT.1 p.property, fun i hi ↦ ?_⟩
+    · intro hp
+      exact hv ((LinearEquiv.map_eq_zero_iff _).2 (Subtype.ext hp : p = 0))
     · simpa only [key, Pi.zero_apply] using congrFun hHv ⟨i, hi⟩
   · rintro ⟨q, hq0, hqn, hq⟩
-    have hq' : ∑ j : Fin n, C (q.coeff j) * X ^ (j : ℕ) = q := by
-      rw [Fin.sum_univ_eq_sum_range (fun k ↦ C (q.coeff k) * X ^ k) n]
-      simp only [C_mul_X_pow_eq_monomial]
-      exact (as_sum_range' q n ((natDegree_lt_iff_degree_lt hq0).2 hqn)).symm
-    refine ⟨fun j ↦ q.coeff j, fun hv ↦ hq0 ?_, funext fun i ↦ ?_⟩
-    · suffices h : ∀ k, q.coeff k = 0 by ext k; simp [h]
-      intro k
-      rcases lt_or_ge k n with hk | hk
-      · simpa using congrFun hv ⟨k, hk⟩
-      · exact coeff_eq_zero_of_degree_lt (hqn.trans_le (by exact_mod_cast hk))
-    · rw [key, Pi.zero_apply]
-      simpa only [hq'] using hq i i.isLt
+    refine ⟨degreeLTEquiv R n ⟨q, mem_degreeLT.2 hqn⟩,
+      (degreeLTEquiv_eq_zero_iff_eq_zero (mem_degreeLT.2 hqn)).not.2 hq0, funext fun i ↦ ?_⟩
+    rw [key, Pi.zero_apply]
+    exact hq i i.isLt
 
-/-- **Kronecker's criterion**, recurrence form. If every Hankel determinant of `a` of size larger
-than `N` vanishes, then `a` satisfies a linear recurrence of order at most `N`. -/
-theorem exists_linearRecurrence_of_forall_hankelDet_eq_zero {K : Type*} [Field K] {a : ℕ → K}
-    {N : ℕ} (h : ∀ n, N < n → hankelDet a n = 0) :
-    ∃ E : LinearRecurrence K, E.order ≤ N ∧ E.IsSolution a := by
+/-- If the Hankel determinant of `a` of size `r` is nonzero and every Hankel determinant of larger
+size vanishes, then `a` satisfies a linear recurrence of order exactly `r`. -/
+theorem exists_linearRecurrence_of_hankelDet_ne_zero_of_forall_gt {K : Type*} [Field K]
+    {a : ℕ → K} {r : ℕ} (hr : hankelDet a r ≠ 0) (h : ∀ n, r < n → hankelDet a n = 0) :
+    ∃ E : LinearRecurrence K, E.order = r ∧ E.IsSolution a := by
   classical
-  obtain ⟨r, hrN, hr, h⟩ : ∃ r ≤ N, hankelDet a r ≠ 0 ∧ ∀ n, r < n → hankelDet a n = 0 :=
-    ⟨Nat.findGreatest (fun r ↦ hankelDet a r ≠ 0) N, Nat.findGreatest_le N,
-      Nat.findGreatest_spec (P := fun r ↦ hankelDet a r ≠ 0) (m := 0) (Nat.zero_le N)
-        (by simp), fun n hn ↦ (le_or_gt n N).elim
-        (fun hnN ↦ not_not.1 (Nat.findGreatest_is_greatest hn hnN)) fun hnN ↦ h n hnN⟩
   have hH : IsUnit (hankelMatrix a r).det := by rwa [det_hankelMatrix, isUnit_iff_ne_zero]
   obtain ⟨c, hc⟩ : ∃ c : Fin r → K, hankelMatrix a r *ᵥ c = fun i : Fin r ↦ a (i + r) :=
     ⟨(hankelMatrix a r)⁻¹ *ᵥ fun i : Fin r ↦ a (i + r), by
@@ -646,12 +661,13 @@ theorem exists_linearRecurrence_of_forall_hankelDet_eq_zero {K : Type*} [Field K
   let e : ℕ → K := fun j ↦ rieszFunctional a (E.charPoly * X ^ j)
   have he (j : ℕ) : e j = a (j + r) - ∑ i : Fin r, c i * a (j + i) :=
     rieszFunctional_charPoly_mul_X_pow E a j
-  refine ⟨E, hrN, fun n ↦ ?_⟩
+  refine ⟨E, rfl, fun n ↦ ?_⟩
   suffices hall : ∀ j, e j = 0 by exact sub_eq_zero.1 ((he n).symm.trans (hall n))
   by_contra! hex
   let j₀ := Nat.find hex
   have hj₀ : e j₀ ≠ 0 := Nat.find_spec hex
   have hlt (k : ℕ) (hk : k < j₀) : e k = 0 := not_not.1 (Nat.find_min hex hk)
+  -- The system `hc` makes the recurrence hold below `r`, so the first failure has `r ≤ j₀`.
   have hrj : r ≤ j₀ := by
     by_contra! hjr
     have := congrFun hc (⟨j₀, hjr⟩ : Fin r)
@@ -672,11 +688,26 @@ theorem exists_linearRecurrence_of_forall_hankelDet_eq_zero {K : Type*} [Field K
   have h0 := rieszFunctional_mul_eq_zero_of_degree_lt hq hp
   have hco : (q * X ^ (j₀ - q.natDegree)).coeff j₀ = q.leadingCoeff := by
     simp [coeff_mul_X_pow', Nat.sub_sub_self hqn]
+  -- Through the shifted functional `rieszFunctional e`, this reads `lc q * e j₀ = 0`.
   rw [mul_left_comm q, ← rieszFunctional_rieszFunctional_mul_X_pow,
     rieszFunctional_eq_coeff_mul_of_forall_lt (m := e) hlt
       (natDegree_mul_le.trans (by rw [natDegree_X_pow]; omega)),
     hco] at h0
   exact mul_ne_zero (leadingCoeff_ne_zero.2 hq0) hj₀ h0
+
+/-- **Kronecker's criterion**, recurrence form. If every Hankel determinant of `a` of size larger
+than `N` vanishes, then `a` satisfies a linear recurrence of order at most `N`. -/
+theorem exists_linearRecurrence_of_forall_hankelDet_eq_zero {K : Type*} [Field K] {a : ℕ → K}
+    {N : ℕ} (h : ∀ n, N < n → hankelDet a n = 0) :
+    ∃ E : LinearRecurrence K, E.order ≤ N ∧ E.IsSolution a := by
+  classical
+  obtain ⟨r, hrN, hr, h⟩ : ∃ r ≤ N, hankelDet a r ≠ 0 ∧ ∀ n, r < n → hankelDet a n = 0 :=
+    ⟨Nat.findGreatest (fun r ↦ hankelDet a r ≠ 0) N, Nat.findGreatest_le N,
+      Nat.findGreatest_spec (P := fun r ↦ hankelDet a r ≠ 0) (m := 0) (Nat.zero_le N)
+        (by simp), fun n hn ↦ (le_or_gt n N).elim
+        (fun hnN ↦ not_not.1 (Nat.findGreatest_is_greatest hn hnN)) fun hnN ↦ h n hnN⟩
+  obtain ⟨E, hE, hEa⟩ := exists_linearRecurrence_of_hankelDet_ne_zero_of_forall_gt hr h
+  exact ⟨E, hE.trans_le hrN, hEa⟩
 
 end Kronecker
 

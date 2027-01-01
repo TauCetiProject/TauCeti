@@ -34,8 +34,10 @@ is `0` while the one of size `2` is `-1`.
 
 * L. Kronecker, *Zur Theorie der Elimination einer Variabeln aus zwei algebraischen Gleichungen*,
   Monatsber. Königl. Preuss. Akad. Wiss. Berlin (1881), 535–600.
-* G. Pólya, G. Szegő, *Problems and Theorems in Analysis II*, Part VII (rational series and
-  recurring determinants).
+* A. Iribar López, *The Carlson–Pólya theorem on rational functions*, §2, Theorem 1 and proof
+  (pp. 2–3), for `TauCeti.exists_linearRecurrence_of_forall_hankelDet_eq_zero`, whose proof
+  follows its argument of taking the largest `r` with a nonzero Hankel determinant and deriving a
+  contradiction at the first failure of the resulting recurrence.
 -/
 
 public section
