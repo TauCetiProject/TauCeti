@@ -41,8 +41,12 @@ open subgroups are invertible.
   bijective on `S`, and `pr` maps `S` isomorphically onto the vectors of `W` fixed by `K ∩ Z(λ)(E)`.
   The inverse of this isomorphism is Casselman's canonical lifting.
 
-For every positive element `b` of `Z(λ)(E)` with `b⁻¹ (K ∩ Z(λ)(E)) b ⊆ K`, the map `pr` carries the
-operator `[K b K]` to `δ(b)⁻¹ b`, for the modulus character `δ` of `P(λ)(E)`.
+Suppose moreover that `U(λ)` is smooth, which holds if `G` is smooth, and that the order `q` of the
+residue field is a unit in `A`. Then for every positive element `b` of `Z(λ)(E)` with
+`b⁻¹ (K ∩ Z(λ)(E)) b ⊆ K`, the map `pr` carries the operator `[K b K]` to `δ(b)⁻¹ b`, for the
+modulus character `δ` of `P(λ)(E)`. Here `V` need not be smooth and `A` need not be artinian.
+Smoothness of `U(λ)` is used to define `δ` by the adjoint action on the Lie algebra of `U(λ)`. It is
+not automatic in positive characteristic.
 
 ## Main results
 
@@ -51,7 +55,7 @@ operator `[K b K]` to `δ(b)⁻¹ b`, for the modulus character `δ` of `P(λ)(E
 * `Representation.IsAdmissible.exists_isCompl_ker_invariantsComap_unipotent`: the decomposition of
   `V^K` and the canonical lifting.
 * `Representation.IntertwiningMap.parabolicModulusChar_smul_map_invariantsDoubleCosetOperator`: the
-  double coset operators on the Jacquet module.
+  double coset operators on the Jacquet module, for smooth `U(λ)`.
 
 The group `GL_n` with the standard parabolic subgroups, in terms of matrices, is treated in
 `TauCeti.RepresentationTheory.Smooth.Jacquet.GeneralLinear`.
@@ -177,14 +181,16 @@ theorem IsAdmissible.exists_isCompl_ker_invariantsComap_unipotent [IsArtinianRin
     exact Subgroup.center_le_normalizer _ <| Subgroup.mem_center_iff.2 fun m ↦
       (commute_pointsHom t m).eq.symm
 
-/-- **The double coset operators on the Jacquet module along a cocharacter.** Let `pr : V → W` be a
+/-- **The double coset operators on the Jacquet module along a cocharacter.** Suppose that `U(λ)` is
+smooth, which holds if `G` is smooth (`BialgHom.smooth_quotient_unipotentDefiningHopfIdeal`), and
+that the order `q` of the residue field of `E` is a unit in `A`. Let `pr : V → W` be a
 `Z(λ)(E)`-equivariant map that kills the vectors `u v - v` with `u ∈ U(λ)(E)`, and let `K` be a
 compact open subgroup of `G(E)` with an Iwahori factorization. Let `b` be a positive element of
 `Z(λ)(E)` whose inverse conjugates `K ∩ Z(λ)(E)` into itself, for instance `b = λ(t)` with
 `0 < |t| < 1` for the groups `K` of
 `BialgHom.exists_hasIwahoriFactorization_forall_isStrictlyPositive`. Then
 `δ(b) • pr ([K b K] v) = b (pr v)` for `v ∈ V^K`, where `δ` is the modulus character of
-`P(λ)(E)`. -/
+`P(λ)(E)` with coefficients in `A`. -/
 theorem IntertwiningMap.parabolicModulusChar_smul_map_invariantsDoubleCosetOperator
     [Algebra.Smooth E (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
     (pr : IntertwiningMap (ρ.comp (levi E l).subtype) J)
