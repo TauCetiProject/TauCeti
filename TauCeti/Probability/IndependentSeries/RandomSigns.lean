@@ -5,85 +5,145 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Rademacher.Basic
-public import TauCeti.Probability.IndependentSeries.ThreeSeries
+public import TauCeti.Probability.IndependentSeries.ChaosMoments.Rademacher
 import Mathlib.Analysis.PSeries
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Probability.Distributions.Rademacher.SecondMoment
+import TauCeti.Probability.IndependentSeries.LevyEquivalence
 
 /-!
-# Series with random signs
+# Series with random signs in a Hilbert space
 
-Let `ε i` be independent random signs, each with the Rademacher law, so that `ε i = ±1` with
-probability `1 / 2` each, and let `a i` be real coefficients. The random series `∑ a i ε i`
-converges almost surely exactly when `∑ a i ^ 2 < ∞`, with no assumption on the coefficients.
-The terms `a i ε i` are centred with variance `a i ^ 2`, so this is the special case of the
-two-series theorem and of its converse for uniformly bounded summands from
-`TauCeti.Probability.IndependentSeries.ThreeSeries`.
+For independent fair signs `ε i` and vectors `x i` in a real Hilbert space, the series
+`∑ ε i • x i` converges almost surely, in probability or in any positive finite moment
+exactly when `∑ ‖x i‖²` is finite. This includes real and complex scalar tests of
+vector-valued series. For coefficients `(i + 1) ^ (-α)` the threshold is `α > 1 / 2`.
 
-For the coefficients `(i + 1) ^ (-α)` this says that `∑ ±(i + 1) ^ (-α)` converges almost surely
-exactly for `α > 1 / 2`, although it converges absolutely only for `α > 1`.
-
-## Main results
-
-* `TauCeti.Probability.ae_exists_tendsto_sum_mul_rademacher_iff`: a random-sign series
-  `∑ a i ε i` converges almost surely if and only if `∑ a i ^ 2 < ∞`.
-* `TauCeti.Probability.ae_exists_tendsto_sum_rpow_mul_rademacher_iff`: the series
-  `∑ (i + 1) ^ (-α) ε i` converges almost surely if and only if `1 / 2 < α`.
+For a specified limit in probability, even in an incomplete inner product space, the
+second moment of the limit equals the sum of the squared norms. Conversely, pairwise
+independence alone suffices to construct the limit in mean square from square summability.
 
 ## References
 
 * N. Moshayedi, *Lectures on Probability Theory*, arXiv:2010.16280, Example 8.12.
 * R. Durrett, *Probability: Theory and Examples*, 5th edition, Example 2.5.7.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,
+  Springer, 2017, §6.4, Theorem 6.4.5.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Filter Finset Topology
+open TauCeti.Probability (partialSum partialSum_apply memLp_partialSum
+  aestronglyMeasurable_partialSum rademacherMeasure integral_norm_sum_smul_sq_eq_sum_norm_sq)
+open scoped ENNReal
 
-namespace TauCeti.Probability
+variable {Ω H : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ε : ℕ → Ω → ℝ} {x : ℕ → H}
 
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+/-- **Second moment of a sign series.** For independent signs, convergence in probability
+forces square summability of the coefficients, with sum equal to the second moment of
+the limit. Neither completeness nor a moment assumption on the limit is required. -/
+theorem ProbabilityTheory.iIndepFun.hasSum_norm_sq_of_tendstoInMeasure_rademacher_smul
+    (hi : iIndepFun ε μ) (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) {S : Ω → H}
+    (hc : TendstoInMeasure μ (partialSum fun i ω ↦ ε i ω • x i) atTop S) :
+    HasSum (fun i ↦ ‖x i‖ ^ 2) (∫ ω, ‖S ω‖ ^ 2 ∂μ) := by
+  obtain ⟨hS, ht⟩ := hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher
+    hε hc two_ne_zero ENNReal.ofNat_ne_top
+  have hm (n : ℕ) : MemLp (partialSum (fun i ω ↦ ε i ω • x i) n) 2 μ :=
+    memLp_partialSum fun i _ ↦
+      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp' ((hε i).memLp_rademacherMeasure 2)
+  refine (hasSum_iff_tendsto_nat_of_nonneg (fun _ ↦ sq_nonneg _) _).2
+    ((tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub hS hm ht).congr fun n ↦ ?_)
+  simp only [partialSum_apply]
+  exact integral_norm_sum_smul_sq_eq_sum_norm_sq
+    (fun _ _ _ _ hij ↦ hi.indepFun hij) (fun i _ ↦ hε i) x
 
-/-- **Series with random signs.** For independent random signs `ε i` with the Rademacher law and
-real coefficients `a i`, the series `∑ a i ε i` converges almost surely if and only if the
-squares `a i ^ 2` are summable. -/
-theorem ae_exists_tendsto_sum_mul_rademacher_iff (ε : ℕ → Ω → ℝ) (hind : iIndepFun ε μ)
-    (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) (a : ℕ → ℝ) :
-    (∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, a i * ε i ω) atTop (𝓝 l)) ↔
-      Summable fun i ↦ a i ^ 2 := by
-  have := hind.isProbabilityMeasure
-  let X (i : ℕ) (ω : Ω) := a i * ε i ω
-  have hXind : iIndepFun X μ :=
-    hind.comp (fun i x ↦ a i * x) fun i ↦ measurable_const.mul measurable_id
-  have hXm (i : ℕ) : AEMeasurable (X i) μ := (hε i).aemeasurable.const_mul (a i)
-  have hsign : ∀ᵐ ω ∂μ, ∀ i, |ε i ω| = 1 :=
-    ae_all_iff.2 fun i ↦ by
-      simpa only [Real.norm_eq_abs] using (hε i).ae_norm_eq_one_of_rademacherMeasure
-  have hmean (i : ℕ) : μ[X i] = 0 := by
-    simp only [X, integral_const_mul, (hε i).integral_rademacherMeasure, mul_zero]
-  have hvar (i : ℕ) : variance (X i) μ = a i ^ 2 := by
-    simp only [X, variance_const_mul, (hε i).variance_rademacherMeasure, mul_one]
+variable [CompleteSpace H]
+
+/-- Pairwise independent signs with square-summable Hilbert coefficients give an
+unconditionally convergent family in mean square, even for an arbitrary index set. -/
+theorem Pairwise.exists_tendsto_eLpNorm_finsetSum_rademacher_smul_sub
+    {ι : Type*} {r : ι → Ω → ℝ} (hi : Pairwise fun i j ↦ IndepFun (r i) (r j) μ)
+    (hr : ∀ i, HasLaw (r i) rademacherMeasure μ) {v : ι → H}
+    (hv : Summable fun i ↦ ‖v i‖ ^ 2) :
+    ∃ S : Ω → H, MemLp S 2 μ ∧ Tendsto
+      (fun s : Finset ι ↦ eLpNorm ((fun ω ↦ ∑ i ∈ s, r i ω • v i) - S) 2 μ) atTop (𝓝 0) := by
+  let X (i : ι) (ω : Ω) := r i ω • v i
+  have hm (i : ι) : MemLp (X i) 2 μ :=
+    (ContinuousLinearMap.toSpanSingleton ℝ (v i)).comp_memLp' ((hr i).memLp_rademacherMeasure 2)
+  have hs (s : Finset ι) : MemLp (fun ω ↦ ∑ i ∈ s, X i ω) 2 μ :=
+    memLp_finsetSum s fun i _ ↦ hm i
+  have hsum : Summable fun i ↦ (hm i).toLp (X i) := by
+    refine summable_iff_vanishing_norm.2 fun δ hδ ↦ ?_
+    obtain ⟨s, h⟩ := summable_iff_vanishing_norm.1 hv (δ ^ 2) (by positivity)
+    refine ⟨s, fun t ht ↦ (sq_lt_sq₀ (norm_nonneg _) hδ.le).1 ?_⟩
+    rw [← (hs t).toLp_finsetSum hm, (hs t).norm_toLp_sq]
+    exact (integral_norm_sum_smul_sq_eq_sum_norm_sq (s := t)
+      (fun _ _ _ _ hij ↦ hi hij) (fun i _ ↦ hr i) v).trans_lt
+        ((Real.le_norm_self _).trans_lt (h t ht))
+  obtain ⟨S, hS⟩ := hsum
+  refine ⟨S, Lp.memLp S, (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hs S (Lp.memLp S)).1 ?_⟩
+  simp only [fun s ↦ (hs s).toLp_finsetSum hm, Lp.toLp_coeFn]
+  exact hS
+
+namespace ProbabilityTheory.iIndepFun
+
+/-- A Hilbert-valued sign series has a limit in probability exactly when its coefficients
+are square summable. -/
+theorem exists_tendstoInMeasure_rademacher_smul_iff (hi : iIndepFun ε μ)
+    (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) :
+    (∃ S, TendstoInMeasure μ (partialSum fun i ω ↦ ε i ω • x i) atTop S) ↔
+      Summable fun i ↦ ‖x i‖ ^ 2 := by
+  refine ⟨fun ⟨_, hc⟩ ↦ (hi.hasSum_norm_sq_of_tendstoInMeasure_rademacher_smul hε hc).summable,
+    fun hx ↦ ?_⟩
+  obtain ⟨S, -, ht⟩ := Pairwise.exists_tendsto_eLpNorm_finsetSum_rademacher_smul_sub
+    (fun _ _ hij ↦ hi.indepFun hij) hε hx
+  refine ⟨S, tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero ?_⟩
+  apply (ht.comp tendsto_finset_range).congr
+  intro n
+  rw [funext (partialSum_apply _ n)]
+  rfl
+
+/-- For any positive finite exponent, including two, the existence of a limit in that
+moment is equivalent to square summability of the Hilbert coefficients. -/
+theorem exists_tendsto_eLpNorm_rademacher_smul_sub_iff (hi : iIndepFun ε μ)
+    (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) {p : ℝ≥0∞} (hp : p ≠ 0) (hp' : p ≠ ∞) :
+    (∃ S : Ω → H, Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ ε i ω • x i) n - S) p μ) atTop (𝓝 0)) ↔
+      Summable fun i ↦ ‖x i‖ ^ 2 := by
+  rw [← hi.exists_tendstoInMeasure_rademacher_smul_iff hε]
+  exact exists_congr fun S ↦ ⟨tendstoInMeasure_of_tendsto_eLpNorm hp, fun hc ↦
+    (hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_tendstoInMeasure_rademacher hε hc hp hp').2⟩
+
+/-- **Almost sure convergence of a sign series in a Hilbert space.** Independent
+Rademacher signs give almost sure convergence exactly for square-summable coefficients. -/
+theorem ae_exists_tendsto_rademacher_smul_iff (hi : iIndepFun ε μ)
+    (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) :
+    (∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, ε i ω • x i) atTop (𝓝 l)) ↔
+      Summable fun i ↦ ‖x i‖ ^ 2 := by
+  have := hi.isProbabilityMeasure
+  borelize H
+  let X (i : ℕ) (ω : Ω) := ε i ω • x i
+  have hm (i : ℕ) : AEStronglyMeasurable (X i) μ :=
+    (hε i).aemeasurable.aestronglyMeasurable.smul_const (x i)
+  rw [← hi.exists_tendstoInMeasure_rademacher_smul_iff hε]
   constructor
   · intro h
-    -- On a path where the series converges, the terms `a i ε i`, of absolute value `|a i|`,
-    -- tend to zero, so the coefficients are bounded.
-    obtain ⟨ω, ⟨l, hl⟩, hω⟩ := (h.and hsign).exists
-    have hzero : Tendsto (fun i ↦ |a i|) atTop (𝓝 0) := by
-      have hterm := (hl.comp (tendsto_add_atTop_nat 1)).sub hl
-      simp only [Function.comp_def, sum_range_succ, add_sub_cancel_left, sub_self] at hterm
-      simpa only [abs_mul, hω, mul_one, abs_zero] using hterm.abs
-    obtain ⟨C, hC⟩ := hzero.bddAbove_range
-    have hXb (i : ℕ) : ∀ᵐ ω ∂μ, |X i ω| ≤ C := hsign.mono fun ω hω ↦ by
-      simpa only [X, abs_mul, hω, mul_one] using hC (Set.mem_range_self i)
-    have hS := ((ae_exists_tendsto_partialSum_iff_of_abs_le X hXind hXm hXb).1
-      (by simpa only [partialSum_apply] using h)).2
-    simpa only [hvar] using hS
-  · intro hsum
-    have hL2 (i : ℕ) : MemLp (X i) 2 μ :=
-      (MemLp.of_bound (hε i).aemeasurable.aestronglyMeasurable 1
-        ((hε i).ae_norm_eq_one_of_rademacherMeasure.mono fun _ h ↦ h.le)).const_mul (a i)
-    simpa only [partialSum_apply] using ae_exists_tendsto_partialSum_of_summable_variance X
-      hXind hL2 ⟨0, by simp only [hmean, sum_const_zero, tendsto_const_nhds]⟩
-      (by simpa only [hvar] using hsum)
+    have hs (n : ℕ) := aestronglyMeasurable_partialSum (n := n) fun i _ ↦ hm i
+    change ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, X i ω) atTop (𝓝 l) at h
+    simp only [← partialSum_apply X] at h
+    obtain ⟨S, -, hS⟩ := exists_stronglyMeasurable_limit_of_tendsto_ae hs h
+    exact ⟨S, tendstoInMeasure_of_tendsto_ae hs hS⟩
+  · rintro ⟨S, hS⟩
+    have hind : iIndepFun X μ := hi.comp (fun i z ↦ z • x i) fun i ↦ by fun_prop
+    exact (hind.ae_tendsto_partialSum_of_tendstoInMeasure_of_aestronglyMeasurable hm hS).mono
+      fun ω hω ↦ ⟨S ω, by simpa only [partialSum_apply, X] using hω⟩
+
+end ProbabilityTheory.iIndepFun
+
+namespace TauCeti.Probability
 
 /-- **Random signs on a power sequence.** For independent random signs `ε i` with the Rademacher
 law, the series `∑ (i + 1) ^ (-α) ε i` converges almost surely if and only if `1 / 2 < α`. -/
@@ -91,7 +151,10 @@ theorem ae_exists_tendsto_sum_rpow_mul_rademacher_iff (ε : ℕ → Ω → ℝ) 
     (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) (α : ℝ) :
     (∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ ∑ i ∈ range n, ((i : ℝ) + 1) ^ (-α) * ε i ω) atTop (𝓝 l)) ↔
       1 / 2 < α := by
-  rw [ae_exists_tendsto_sum_mul_rademacher_iff ε hind hε]
+  have h := hind.ae_exists_tendsto_rademacher_smul_iff hε
+    (x := fun i ↦ ((i : ℝ) + 1) ^ (-α))
+  simp only [smul_eq_mul, mul_comm (ε _ _), Real.norm_eq_abs, sq_abs] at h
+  rw [h]
   have hsq (i : ℕ) : (((i : ℝ) + 1) ^ (-α)) ^ 2 = (((i + 1 : ℕ) : ℝ) ^ (2 * α))⁻¹ := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), ← Real.rpow_neg (by positivity)]
     push_cast

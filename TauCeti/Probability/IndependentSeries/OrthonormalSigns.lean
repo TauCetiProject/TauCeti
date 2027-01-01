@@ -59,10 +59,9 @@ theorem ae_exists_tendsto_apply_sum_rademacher_smul [SeminormedAddCommGroup E]
     (hε : ∀ i, HasLaw (ε i) rademacherMeasure μ) {v : ℕ → E} (hv : Orthonormal ℝ v)
     (L : StrongDual ℝ E) :
     ∀ᵐ ω ∂μ, ∃ l, Tendsto (fun n ↦ L (∑ i ∈ range n, ε i ω • v i)) atTop (𝓝 l) := by
-  have hsum : Summable fun i ↦ L (v i) ^ 2 := by
-    simpa only [Real.norm_eq_abs, sq_abs] using hv.summable_norm_apply_sq L
-  simpa only [map_sum, map_smul, smul_eq_mul, mul_comm (ε _ _)] using
-    (ae_exists_tendsto_sum_mul_rademacher_iff ε hind hε fun i ↦ L (v i)).2 hsum
+  simpa only [map_sum, map_smul] using
+    (hind.ae_exists_tendsto_rademacher_smul_iff hε (x := fun i ↦ L (v i))).2
+      (hv.summable_norm_apply_sq L)
 
 /-- **No common limit for the scalar tests.** For random signs `ε i` with the Rademacher law
 and an orthonormal sequence `v`, no function `S : Ω → E` is a common almost sure limit of all
