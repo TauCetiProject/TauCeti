@@ -86,6 +86,7 @@ theorem baseChange_apply_tmul (f : DiscreteDual R Q) (s : S) (q : Q) :
   simp [baseChange]
 
 /-- The base change of functionals is natural in `Q`. -/
+@[simp]
 theorem dualMap_baseChange {Q' : Type*} [AddCommGroup Q'] [Module R Q'] (φ : Q →ₗ[R] Q')
     (f : DiscreteDual R Q') :
     dualMap (φ.baseChange S) (baseChange S f) = baseChange S (dualMap φ f) :=
@@ -183,6 +184,7 @@ theorem baseChangeEquiv_symm_baseChange [Module.Projective R Q] (f : DiscreteDua
   simp [ContinuousLinearEquiv.symm_apply_eq]
 
 /-- The isomorphism `S ⊗^! Q* ≃ (S ⊗[R] Q)*` is natural in `Q`. -/
+@[simp]
 theorem baseChangeEquiv_baseChange_dualMap {Q' : Type*} [AddCommGroup Q'] [Module R Q']
     [Module.Projective R Q] [Module.Projective R Q'] (φ : Q →ₗ[R] Q')
     (x : ShriekTensorCompletion R S (DiscreteDual R Q')) :
@@ -191,7 +193,7 @@ theorem baseChangeEquiv_baseChange_dualMap {Q' : Type*} [AddCommGroup Q'] [Modul
   have h : (baseChangeEquiv S R Q : _ →L[S] _) ∘L ShriekTensorCompletion.baseChange S (dualMap φ) =
       dualMap (φ.baseChange S) ∘L (baseChangeEquiv S R Q' : _ →L[S] _) := by
     ext f : 1
-    simp [dualMap_baseChange]
+    simp
   exact DFunLike.congr_fun h x
 
 end Projective

@@ -8,10 +8,8 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.Topology.Algebra.Module.LinearTopology.ShriekTensorCompletion.Monoidal
-import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.Topology.Algebra.LinearMapCompletion
-import TauCeti.Topology.Algebra.Module.LinearTopology.Completion
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 /-!
@@ -51,6 +49,9 @@ topologized, and the transitivity `T ⊗^!_S (S ⊗^!_R M) ≃ T ⊗^!_R M`.
 * `TauCeti.ShriekTensorCompletion.cancelBaseChange_baseChange`,
   `TauCeti.ShriekTensorCompletion.cancelBaseChange_cancelBaseChange`: transitivity is natural in
   `M` and coherent for four rings.
+* `TauCeti.ShriekTensorCompletion.cancelBaseChange_self_right`,
+  `TauCeti.ShriekTensorCompletion.cancelBaseChange_self_left`: transitivity along `R → S → S` and
+  `R → R → T` is given by the identity law.
 
 ## References
 
@@ -460,7 +461,7 @@ theorem cancelBaseChange_coe_tmul_coe (t : T) (z : S ⊗[R] M) :
       AlgebraTensorModule.cancelBaseChange R S T T M (t ⊗ₜ[S] z) := by
   rw [cancelBaseChange_coe_tmul]
   induction z with
-  | tmul s m => simp [smul_coe_tmul, Algebra.smul_def, mul_comm]
+  | tmul s m => simp [Algebra.smul_def, mul_comm]
   | add x y hx hy => simp_all [Completion.coe_add, tmul_add]
 
 @[simp]
@@ -501,6 +502,28 @@ theorem cancelBaseChange_cancelBaseChange {U : Type*} [CommRing U] [Algebra R U]
     rw [← ContinuousLinearEquiv.eq_symm_apply]
     simpa using DFunLike.congr_fun h (e x)
   simpa [e, e'] using h'.symm
+
+/-- Transitivity along `R → S → S` is the identity law for the `S`-module `S ⊗^!_R M`. -/
+theorem cancelBaseChange_self_right
+    (x : ShriekTensorCompletion S S (ShriekTensorCompletion R S M)) :
+    cancelBaseChange R S S M x = lid S (ShriekTensorCompletion R S M) x := by
+  have h : (cancelBaseChange R S S M).symm.toContinuousLinearMap =
+      (lid S (ShriekTensorCompletion R S M)).symm.toContinuousLinearMap := by
+    ext; simp
+  rw [← ContinuousLinearEquiv.eq_symm_apply]
+  simpa using (DFunLike.congr_fun h (lid S (ShriekTensorCompletion R S M) x)).symm
+
+/-- Transitivity along `R → R → T` is the base change of the identity law for `M`. -/
+theorem cancelBaseChange_self_left {M : Type*} [AddCommGroup M] [Module R M] [UniformSpace M]
+    [IsUniformAddGroup M] [IsLinearTopology R M] [CompleteSpace M] [T0Space M]
+    [TopologicalSpace R] [DiscreteTopology R]
+    (x : ShriekTensorCompletion R T (ShriekTensorCompletion R R M)) :
+    cancelBaseChange R R T M x = baseChange T (lid R M).toContinuousLinearMap x := by
+  have h : (cancelBaseChange R R T M).symm.toContinuousLinearMap =
+      (baseChangeCongr T (lid R M)).symm.toContinuousLinearMap := by
+    ext; simp
+  rw [← baseChangeCongr_apply, ← ContinuousLinearEquiv.eq_symm_apply]
+  simpa using (DFunLike.congr_fun h (baseChangeCongr T (lid R M) x)).symm
 
 end Trans
 

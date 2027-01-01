@@ -378,6 +378,7 @@ theorem baseChangeLinearMap_tmul_single (s : S) (g : Γ) (v : V) :
   by_cases hh : h = g <;> simp [hh]
 
 /-- Coefficient extension is semilinear for the actions of Hahn series over `R` and over `S`. -/
+@[simp]
 theorem baseChangeLinearMap_tmul_smul [AddCommMonoid Γ] [IsOrderedCancelAddMonoid Γ] (s : S)
     (f : HahnSeries Γ R) (x : HahnModule Γ R V) :
     baseChangeLinearMap Γ R S V (s ⊗ₜ[R] (f • x)) =

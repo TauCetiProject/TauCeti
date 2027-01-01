@@ -147,6 +147,7 @@ theorem baseChangeEquiv_symm_single (n : ℤ) (s : S) (v : V) :
   simp [ContinuousLinearEquiv.symm_apply_eq]
 
 /-- The isomorphism `S ⊗^! V((t)) ≃ (S ⊗[R] V)((t))` is natural in `V`. -/
+@[simp]
 theorem baseChangeEquiv_baseChange_hahnModuleMap {W : Type*} [AddCommGroup W] [Module R W]
     (u : V →ₗ[R] W) (x : ShriekTensorCompletion R S (HahnModule ℤ R V)) :
     baseChangeEquiv R S W (baseChange S u.hahnModuleMap x) =
@@ -159,6 +160,7 @@ theorem baseChangeEquiv_baseChange_hahnModuleMap {W : Type*} [AddCommGroup W] [M
 
 /-- The completed base change of multiplication by a Laurent series `f` over `R` is multiplication
 by the image of `f` in the Laurent series over `S`. -/
+@[simp]
 theorem baseChangeEquiv_baseChange_smul (f : R⸨X⸩)
     (x : ShriekTensorCompletion R S (HahnModule ℤ R V)) :
     baseChangeEquiv R S V (baseChange S (f • .id R (HahnModule ℤ R V)) x) =
@@ -168,7 +170,7 @@ theorem baseChangeEquiv_baseChange_smul (f : R⸨X⸩)
       (mapRingHom (algebraMap R S) f • .id S _) ∘L
         (baseChangeEquiv R S V).toContinuousLinearMap := by
     ext x n
-    simp [baseChangeLinearMap_tmul_smul]
+    simp
   exact DFunLike.congr_fun h x
 
 end Topology
