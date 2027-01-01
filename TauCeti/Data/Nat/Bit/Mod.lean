@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Data.Nat.Bit.Pack
-import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Data.Nat.Div
@@ -22,23 +23,22 @@ fields takes several steps for each of them.
 The quotients come from one multiplication (`Nat.mul_div_add_one_div`). For `c < 2 ^ w` the quotient
 `c / m` is `c * (2 ^ (2 * w) / m + 1) / 2 ^ (2 * w)`, and the product in this formula has at most
 `3 * w` bits.
-So `Nat.divBitFields` splits `M` into three *stripes*, each with every third field of `M`. In a
-stripe the fields are `3 * w` bits apart, and one multiplication of the stripe computes the products
-for all of its fields side by side; a shift and a mask then leave the quotients. No field of
-`m * divBitFields w m n M` exceeds the same field of `M`, so one subtraction gives all remainders.
+So `Nat.divBitFields` splits `M` into three *stripes* (`Nat.bitFieldStripe`), each with every third
+field of `M`. In a stripe the fields are `3 * w` bits apart, and one multiplication of the stripe
+computes the products for all of its fields side by side; a shift and a mask then leave the
+quotients. No field of `m * divBitFields w m n M` exceeds the same field of `M`, so one subtraction
+gives all remainders.
 
 ## Main definitions
 
-* `Nat.bitFieldStripe`: every `r`-th field of a natural number, starting with field `j`.
 * `Nat.divBitFields`: the number whose fields are the quotients of the fields by `m`.
 * `Nat.modBitFields`: the number whose fields are the remainders of the fields modulo `m`.
 
 ## Main results
 
-* `Nat.bitFieldStripe_eq_packRow`, `Nat.divBitFields_eq_packRow`, `Nat.modBitFields_eq_packRow`:
-  these numbers as `Nat.packRow` of their fields, the form to reason with.
-* `Nat.bitField_bitFieldStripe`, `Nat.bitField_divBitFields`, `Nat.bitField_modBitFields`: the
-  fields of these numbers.
+* `Nat.divBitFields_eq_packRow`, `Nat.modBitFields_eq_packRow`: these numbers as `Nat.packRow` of
+  their fields, the form to reason with.
+* `Nat.bitField_divBitFields`, `Nat.bitField_modBitFields`: the fields of these numbers.
 
 ## References
 
@@ -53,62 +53,6 @@ for all of its fields side by side; a shift and a mask then leave the quotients.
 public section
 
 namespace Nat
-
-/-! ### Stripes -/
-
-/-- **Every `r`-th field of `M`**, for `r ≠ 0`: the number with the fields
-`j, r + j, …, r * (n - 1) + j` of width `w` of `M` in its fields `0, r, …, r * (n - 1)`, and zero in
-all other fields. The mask is `2 ^ w - 1` times the geometric sum of the powers of `2 ^ (w * r)`.
-The operations of `ℕ` are applied without notation, for the kernel; `bitFieldStripe_eq_packRow` is
-the form to reason with. -/
-@[expose]
-def bitFieldStripe (w r j n M : ℕ) : ℕ :=
-  Nat.land (Nat.shiftRight M (Nat.mul w j))
-    (Nat.mul (Nat.sub (Nat.pow 2 w) 1)
-      (Nat.div (Nat.sub (Nat.pow 2 (Nat.mul (Nat.mul w r) n)) 1)
-        (Nat.sub (Nat.pow 2 (Nat.mul w r)) 1)))
-
-/-- A stripe has the chosen fields of `M` in fields of width `w * r`. -/
-theorem bitFieldStripe_eq_packRow (w : ℕ) {r : ℕ} (hr : r ≠ 0) (j n M : ℕ) :
-    bitFieldStripe w r j n M = packRow (w * r) (fun i ↦ bitField w M (r * i + j)) n := by
-  -- `bitFieldStripe` applies the operations of `ℕ` themselves; `change` restores the notation.
-  change M >>> (w * j) &&& (2 ^ w - 1) * ((2 ^ (w * r * n) - 1) / (2 ^ (w * r) - 1)) = _
-  have hwr : w ≤ w * r := Nat.le_mul_of_pos_right w (Nat.pos_of_ne_zero hr)
-  have hpow : 2 ^ w ≤ 2 ^ (w * r) := Nat.pow_le_pow_right two_pos hwr
-  have hones : ∀ i < n, 2 ^ w - 1 < 2 ^ (w * r) := fun _ _ ↦ by
-    have := Nat.two_pow_pos w
-    omega
-  have hfield : ∀ i < n, bitField w M (r * i + j) < 2 ^ (w * r) := fun i _ ↦
-    (bitField_lt w M _).trans_le hpow
-  -- The mask is the number with `n` fields of `w * r` bits, each equal to `2 ^ w - 1`.
-  have hmask : (2 ^ w - 1) * ((2 ^ (w * r * n) - 1) / (2 ^ (w * r) - 1)) =
-      packRow (w * r) (fun _ ↦ 2 ^ w - 1) n := by
-    rw [packRow_eq_sum, ← Finset.mul_sum]
-    rcases Nat.eq_zero_or_pos w with rfl | hw
-    · simp
-    · rw [Nat.geomSum_eq (Nat.le_self_pow (by omega) 2), pow_mul]
-  -- The low `w` bits of field `i` of width `w * r` are the first of its `r` fields of width `w`.
-  have hread (i : ℕ) : bitField (w * r) (M >>> (w * j)) i % 2 ^ w = bitField w M (r * i + j) := by
-    calc bitField (w * r) (M >>> (w * j)) i % 2 ^ w
-        = bitField w (bitField (w * r) (M >>> (w * j)) i) 0 := by simp [bitField_eq_div_mod]
-      _ = bitField w (M / 2 ^ (w * j)) (r * i) := by
-        rw [bitField_bitField_mul w _ i (Nat.pos_of_ne_zero hr), shiftRight_eq_div_pow,
-          Nat.add_zero]
-      _ = bitField w M (r * i + j) := by rw [bitField_div_two_pow_mul, Nat.add_comm]
-  rw [hmask]
-  refine eq_of_forall_bitField_eq (and_lt_two_pow _ (packRow_lt hones)) (packRow_lt hfield)
-    fun i hi ↦ ?_
-  simp only [bitField_and, bitField_packRow hones, bitField_packRow hfield, hi, ↓reduceIte,
-    and_two_pow_sub_one_eq_mod, hread]
-
-/-- Field `i < n` of width `w * r` of a stripe is field `r * i + j` of width `w` of `M`, and the
-fields from `n` on are zero. -/
-@[simp]
-theorem bitField_bitFieldStripe (w : ℕ) {r : ℕ} (hr : r ≠ 0) (j n M i : ℕ) :
-    bitField (w * r) (bitFieldStripe w r j n M) i =
-      if i < n then bitField w M (r * i + j) else 0 := by
-  rw [bitFieldStripe_eq_packRow w hr, bitField_packRow fun k _ ↦ (bitField_lt w M _).trans_le
-    (Nat.pow_le_pow_right two_pos (Nat.le_mul_of_pos_right w (Nat.pos_of_ne_zero hr)))]
 
 /-! ### Quotients and remainders of all fields -/
 

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
 public import Mathlib.Data.Nat.Bitwise
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Data.Nat.Digits
 
 /-!
 # Fixed-width bit fields of a natural number
@@ -119,17 +120,11 @@ theorem bitField_div_two_pow_mul (w M i k : ℕ) :
 
 /-- Split the fields of width `w` of `M` into rows of `r` fields. Then field `j < r` of row `i` is
 field `r * i + j` of `M`. -/
+@[simp]
 theorem bitField_bitField_mul (w M i : ℕ) {r j : ℕ} (hj : j < r) :
     bitField w (bitField (w * r) M i) j = bitField w M (r * i + j) := by
-  refine eq_of_testBit_eq fun k ↦ ?_
-  simp only [testBit_bitField]
-  by_cases hk : k < w
-  · have hjk : w * j + k < w * r := by
-      simpa only [Nat.mul_comm r] using Nat.mul_add_lt_mul_of_lt_of_lt hj hk
-    simp only [hk, hjk, decide_true, Bool.true_and]
-    congr 1
-    rw [Nat.mul_add, Nat.mul_assoc, Nat.add_assoc]
-  · simp [hk]
+  simpa only [bitField_eq_div_mod, ← pow_mul] using
+    div_pow_pow_mod_pow_div_pow_mod (2 ^ w) M i hj
 
 /-- A number below `2 ^ (w * n)` has only the `n` fields `0, …, n - 1` of width `w`: the fields
 from the `n`-th on are zero. -/
