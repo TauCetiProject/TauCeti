@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.Ideal.Generated
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.FactorThrough
 public import TauCeti.QuantumGroups.QuantumInteger.QuantumOrder
 import TauCeti.Algebra.TemperleyLieb.Category.Augmentation
+import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClebschGordan
 
 /-!
 # Tensor ideals of the Temperley–Lieb category
@@ -44,6 +45,10 @@ proof has three steps.
 
 * `TauCeti.TLCat.eq_top_of_jonesWenzlHom_whiskerRight_mem`: a criterion for a morphism ideal to
   be everything.
+* `TauCeti.TLCat.mem_of_comp_asHom_e_mem`: if a morphism ideal contains `f_n`, membership of a
+  morphism to `n` points can be tested on the generators.
+* `TauCeti.TLCat.jonesWenzlHom_mem_of_le`: a tensor ideal containing `f_n` contains `f_m` for every
+  `m ≥ n`.
 * `TauCeti.TLCat.eq_top_of_jonesWenzlHom_mem`: a tensor ideal containing `f_n` is everything when
   `[1], …, [n + 1]` are units.
 * `TauCeti.TLCat.monoidalIdeal_le_or_eq_top`: a tensor ideal is contained in `I` or is everything,
@@ -110,6 +115,42 @@ theorem eq_top_of_jonesWenzlHom_whiskerRight_mem {I : MorphismIdeal (TLCat R δ)
   refine top_le_iff.1 (MorphismIdeal.le_def.2 fun X Y f _ ↦ ?_)
   rw [← Category.id_comp f]
   exact I.comp_mem_right f (hid X.as)
+
+/-- **Membership is tested on the generators**: if a morphism ideal contains `f_n`, then it contains
+a morphism `g` to `n` points as soon as it contains the composites of `g` with the generators. No
+unit hypothesis is needed. -/
+theorem mem_of_comp_asHom_e_mem {I : MorphismIdeal (TLCat R δ)} {n : ℕ}
+    (hn : jonesWenzlHom δ n ∈ I.hom (of n) (of n)) {X : TLCat R δ} {g : X ⟶ of n}
+    (hg : ∀ i : Fin (n - 1), g ≫ (TLAlg.e R δ i).asHom ∈ I.hom X (of n)) : g ∈ I.hom X (of n) := by
+  -- Modulo `I`, the morphism `g` is killed by the generators, so it is fixed by `f_n`, which is
+  -- zero.
+  have h := comp_map_jonesWenzlHom I.quotientFunctor (n := n) (I.quotientFunctor.map g) fun i ↦ by
+    rw [← Functor.map_comp, I.quotientFunctor_map_eq_zero_iff]
+    exact hg i
+  rw [← I.quotientFunctor_map_eq_zero_iff, ← h, I.quotientFunctor_map_eq_zero_iff.2 hn,
+    Limits.comp_zero]
+
+/-- A tensor ideal containing `f_n` contains `f_m` for every `m ≥ n`, by Wenzl's recursion. No unit
+hypothesis is needed. -/
+theorem jonesWenzlHom_mem_of_le {I : MonoidalIdeal (TLCat R δ)} {n m : ℕ} (hnm : n ≤ m)
+    (hn : jonesWenzlHom δ n ∈ I.hom (of n) (of n)) : jonesWenzlHom δ m ∈ I.hom (of m) (of m) := by
+  induction m, hnm using Nat.le_induction with
+  | base => exact hn
+  | succ m _ ih =>
+    cases m with
+    | zero =>
+      have hI : I = ⊤ := by
+        rw [MonoidalIdeal.eq_top_iff_id_tensorUnit_mem, tensorUnit_eq]
+        rwa [jonesWenzlHom_zero] at ih
+      rw [hI]
+      exact MonoidalIdeal.mem_top _
+    | succ m =>
+      have h := I.whiskerRight_mem (of 1) ih
+      have h' : fusionCap δ m ≫ fusionCup δ m ∈ I.hom _ _ := by
+        rw [fusionCap_def]
+        exact I.comp_mem_right _ (I.comp_mem_right _ h)
+      rw [jonesWenzlHom_whiskerRight_eq_add] at h
+      exact (add_mem_cancel_left (I.smul_mem _ h')).1 h
 
 /-- A tensor ideal is closed under closing the last strand. -/
 theorem asHom_condExp_mem (I : MonoidalIdeal (TLCat R δ)) {n : ℕ} {x : TLAlg R δ (n + 1)}

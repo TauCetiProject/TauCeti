@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Generator
+public import TauCeti.Combinatorics.PlanarMatching.Through
 import TauCeti.Combinatorics.PlanarMatching.CornerDrag
 
 /-!
@@ -18,7 +19,8 @@ diagram as a cap or a cup:
   these two points, with `a` straight strands on its left and `b` on its right, followed by a
   diagram `a + b → m` (`TauCeti.TLDiagram.exists_eq_tensor_cap_comp`);
 * dually, if two adjacent top points are joined, `f` is a diagram followed by a cup on them
-  (`TauCeti.TLDiagram.exists_eq_comp_tensor_cup`);
+  (`TauCeti.TLDiagram.exists_eq_comp_tensor_cup`), and this happens unless every top point is the
+  end of a through strand (`TauCeti.TLDiagram.exists_eq_comp_tensor_cup_of_through_ne`);
 * if the bottom-right point is joined to the top-right point, `f` is a diagram with a straight
   strand on its right (`TauCeti.TLDiagram.exists_eq_tensor_id_one`).
 
@@ -142,6 +144,28 @@ theorem exists_eq_comp_tensor_cup (f : TLDiagram m (a + 2 + b))
     simpa using verticalReflect_tensor (id a) cup
   rw [hg, verticalReflect_comp, verticalReflect_verticalReflect, verticalReflect_tensor, hcup,
     verticalReflect_id]
+
+/-- **A diagram with fewer through strands than top points ends with a cup.** It is a diagram to two
+points fewer, followed by the cup on two adjacent top points, with straight strands on both
+sides. By `TauCeti.TLDiagram.through_le_bottom` this covers the diagrams with more top points than
+bottom points. -/
+theorem exists_eq_comp_tensor_cup_of_through_ne (f : TLDiagram n m) (hf : f.through ≠ m) :
+    ∃ (a b : ℕ) (h : a + 2 + b = m) (g : TLDiagram n (a + b)),
+      f = TLDiagram.cast rfl h (g.comp (((id a).tensor cup).tensor (id b))) := by
+  obtain ⟨⟨i, hi⟩, h⟩ := f.topHalf.exists_val_apply_eq_val_add_one hf
+  rw [topHalf_apply] at h
+  split_ifs at h with hn
+  · simp only at h hn
+    obtain ⟨b, rfl⟩ : ∃ b, i + 2 + b = m := ⟨m - (i + 2), by omega⟩
+    simp only [show n + (i + 2 + b) - 1 - i = n + b + 1 by omega] at h hn
+    have hx : f.matching.val.val ⟨n + b + 1, by omega⟩ = ⟨n + b, by omega⟩ := Fin.ext (by
+      simp only
+      omega)
+    have h' := f.matching.val.prop.involutive ⟨n + b + 1, by omega⟩
+    rw [hx] at h'
+    obtain ⟨g, hg⟩ := exists_eq_comp_tensor_cup f (congrArg Fin.val h')
+    exact ⟨i, b, rfl, g, by simpa using hg⟩
+  · simp at h
 
 /-- A diagram on `n + 2` strands that does not join its bottom-right point to its top-right point
 factors through `n` points. -/

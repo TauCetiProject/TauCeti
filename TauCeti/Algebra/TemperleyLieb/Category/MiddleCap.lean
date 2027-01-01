@@ -15,12 +15,14 @@ public import TauCeti.CategoryTheory.Monoidal.Rigid.MiddleCap
 In the linear Temperley–Lieb category the object `of 1` is its own dual, so the middle cap
 `CategoryTheory.ExactPairing.capMid (of 1) (of 1) (of a) (of b)` closes the strands `a + 1` and
 `a + 2` of `(a + 1) + (1 + b)` strands, and the middle cup `CategoryTheory.ExactPairing.cupMid`
-creates them. This file identifies them for `b = 0` with the cap and cup on the last two strands,
-and identifies the middle cap followed by the middle cup with a generator of the Temperley–Lieb
-algebra.
+creates them. This file identifies them, up to transport, with the cap and cup on two strands with
+`a` straight strands on the left and `b` on the right, and identifies the middle cap followed by the
+middle cup with a generator of the Temperley–Lieb algebra.
 
 ## Main results
 
+* `TauCeti.TLCat.capMid_eq`, `TauCeti.TLCat.cupMid_eq`: up to transport, the middle cap is
+  `1_a ⊗ cap ⊗ 1_b` and the middle cup is `1_a ⊗ cup ⊗ 1_b`.
 * `TauCeti.TLCat.capMid_of_zero`, `TauCeti.TLCat.cupMid_of_zero`: the case `b = 0`.
 * `TauCeti.TLCat.capMid_comp_cupMid`: a middle cap followed by a middle cup is the generator with
   index `a`.
@@ -36,26 +38,62 @@ universe u
 
 variable {R : Type u} [CommRing R] {δ : R}
 
+/-- The middle cap is the cap on two strands with `a` straight strands on its left and `b` on its
+right. The transport rebrackets the number of points `a + 2 + b`. -/
+theorem capMid_eq (a b : ℕ) :
+    capMid (of 1) (of 1) (of a) (of b : TLCat R δ) =
+      eqToHom (congrArg of (by omega : a + 1 + (1 + b) = a + 2 + b)) ≫
+        ((of a ◁ cap : (of (a + 2) : TLCat R δ) ⟶ of a) ▷ of b :
+          (of (a + 2 + b) : TLCat R δ) ⟶ of (a + b)) := by
+  have hm : capMid (of 1) (of 1) (of a) (of b : TLCat R δ) =
+      ((α_ (of a) (of 1) (of 1 ⊗ of b)).hom ≫ of a ◁ (α_ (of 1) (of 1) (of b)).inv ≫
+        (α_ _ _ _).inv) ≫ (of a ◁ ε_ (of 1) (of 1)) ▷ of b ≫
+          (α_ _ _ _).hom ≫ of a ◁ (λ_ (of b)).hom := by
+    rw [capMid_def]
+    monoidal
+  simp only [associator_hom, associator_inv, leftUnitor_hom, whiskerLeft_eqToHom, eqToHom_trans,
+    evaluation_one] at hm
+  rw [hm]
+  -- The last transport is between two forms of `of (a + b)` that agree by definition
+  -- (`TLCat.tensorObj_of`).
+  exact congrArg (_ ≫ ·) (Category.comp_id _)
+
+/-- The middle cup is the cup on two strands with `a` straight strands on its left and `b` on its
+right. The transport rebrackets the number of points `a + 2 + b`. -/
+theorem cupMid_eq (a b : ℕ) :
+    cupMid (of 1) (of 1) (of a) (of b : TLCat R δ) =
+      ((of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
+        (of (a + b) : TLCat R δ) ⟶ of (a + 2 + b)) ≫
+          eqToHom (congrArg of (by omega : a + 2 + b = a + 1 + (1 + b))) := by
+  have hm : cupMid (of 1) (of 1) (of a) (of b : TLCat R δ) =
+      (of a ◁ (λ_ (of b)).inv ≫ (α_ _ _ _).inv) ≫ (of a ◁ η_ (of 1) (of 1)) ▷ of b ≫
+        (α_ _ _ _).hom ≫ of a ◁ (α_ (of 1) (of 1) (of b)).hom ≫
+          (α_ (of a) (of 1) (of 1 ⊗ of b)).inv := by
+    rw [cupMid_def]
+    monoidal
+  simp only [associator_hom, associator_inv, leftUnitor_inv, whiskerLeft_eqToHom, eqToHom_trans,
+    coevaluation_one] at hm
+  rw [hm]
+  -- The first transport is between two forms of `of (a + b)` that agree by definition
+  -- (`TLCat.tensorObj_of`).
+  exact Category.id_comp _
+
 /-- With no strand to its right, the middle cap to the right of `a` strands is the cap on the
 last two strands. -/
 theorem capMid_of_zero (a : ℕ) :
     capMid (of 1) (of 1) (of a) (of 0 : TLCat R δ) =
       (of a ◁ cap : (of (a + 2) : TLCat R δ) ⟶ of a) := by
-  rw [capMid_def, evaluation_one]
-  simp only [associator_hom, associator_inv, leftUnitor_hom, tensorObj_of, tensorUnit_eq,
-    Nat.add_zero, eqToHom_refl, Category.id_comp, Category.comp_id]
+  rw [capMid_eq, eqToHom_refl]
   -- `of a ⊗ of 0` is `of a` by definition (`TLCat.tensorObj_of`).
-  exact congrArg (of a ◁ ·) (whiskerRight_of_zero cap)
+  exact (Category.id_comp _).trans (whiskerRight_of_zero _)
 
 /-- With no strand to its right, the middle cup on `of a` is the cup adding two last strands. -/
 theorem cupMid_of_zero (a : ℕ) :
     cupMid (of 1) (of 1) (of a) (of 0 : TLCat R δ) =
       (of a ◁ cup : (of a : TLCat R δ) ⟶ of (a + 2)) := by
-  rw [cupMid_def, coevaluation_one]
-  simp only [associator_hom, associator_inv, leftUnitor_inv, tensorObj_of, tensorUnit_eq,
-    Nat.add_zero, eqToHom_refl, Category.id_comp, Category.comp_id]
+  rw [cupMid_eq, eqToHom_refl]
   -- `of a ⊗ of 0` is `of a` by definition (`TLCat.tensorObj_of`).
-  exact congrArg (of a ◁ ·) (whiskerRight_of_zero cup)
+  exact (Category.comp_id _).trans (whiskerRight_of_zero _)
 
 /-- A middle cap followed by a middle cup is the generator with index `a`. -/
 @[reassoc]
@@ -72,20 +110,8 @@ theorem capMid_comp_cupMid (a b : ℕ) :
       eqToHom (congrArg of h) ≫
         ((of a ◁ (cap ≫ cup) : (of (a + 2) : TLCat R δ) ⟶ of (a + 2)) ▷ of b :
           (of (a + 2 + b) : TLCat R δ) ⟶ of (a + 2 + b)) ≫ eqToHom (congrArg of h.symm) := by
-    have hm : capMid (of 1) (of 1) (of a) (of b : TLCat R δ) ≫
-        cupMid (of 1) (of 1) (of a) (of b) =
-          ((α_ (of a) (of 1) (of 1 ⊗ of b)).hom ≫ of a ◁ (α_ (of 1) (of 1) (of b)).inv ≫
-            (α_ (of a) (of 1 ⊗ of 1) (of b)).inv) ≫
-              (of a ◁ (ε_ (of 1) (of 1) ≫ η_ (of 1) (of 1))) ▷ of b ≫
-                (α_ (of a) (of 1 ⊗ of 1) (of b)).hom ≫ of a ◁ (α_ (of 1) (of 1) (of b)).hom ≫
-                  (α_ (of a) (of 1) (of 1 ⊗ of b)).inv := by
-      rw [capMid_def, cupMid_def]
-      monoidal
-    simp only [associator_hom, associator_inv, whiskerLeft_eqToHom, eqToHom_trans,
-      coevaluation_one, evaluation_one] at hm
-    -- `hm` is stated over tensor products of the objects `of _`, and the goal over `of` of the
-    -- sums. These agree by definition (`TLCat.tensorObj_of`).
-    exact hm
+    rw [capMid_eq, cupMid_eq, whiskerLeft_comp, comp_whiskerRight]
+    simp only [Category.assoc]
   rw [hc, he, ← Category.assoc, ← TLAlg.asHom_e_comp_eqToHom R δ _ h ⟨a, by omega⟩,
     Category.assoc, eqToHom_trans, eqToHom_refl]
   exact Category.comp_id _
