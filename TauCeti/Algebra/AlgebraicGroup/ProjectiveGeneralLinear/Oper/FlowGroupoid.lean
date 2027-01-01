@@ -46,7 +46,8 @@ compared with data on gauge transformations by pulling the latter back.
 * `TauCeti.ProjectiveGeneralLinear.operFlowArrow_completedKoszulBracket`: the arrow of the bracket
   `[ξ, η]` for the scalar `e f` is the commutator path of the arrows of `ξ` and `η`.
 * `TauCeti.ProjectiveGeneralLinear.OperFlowGroupoid.toIsomonodromyGroupoid_map_homMk`: the functor
-  sends the arrow of `ξ` out of `p` to `TauCeti.ProjectiveGeneralLinear.cotangentOperArrow`.
+  sends the arrow `homMk ξ h` to `TauCeti.ProjectiveGeneralLinear.operFlowArrow`, the gauge
+  transformation of the flow of `ξ`.
 
 ## References
 
@@ -208,6 +209,8 @@ theorem operFlow_differential (f : p ⟶ q) :
 /-- The arrow given by a differential `ξ` whose flow carries `x` to `y`. -/
 @[expose] def homMk (ξ : CompletedDifferential Unit k) {x y : S⸨X⸩} (h : operFlow r e ξ x = y) :
     objEquiv r he x ⟶ objEquiv r he y :=
+  -- The action of `ofAdd ξ` in `operFlowMulAction` is by definition the flow of `ξ`, so `h` is the
+  -- equation for this action.
   Functor.Elements.homMk (Multiplicative.ofAdd ξ) h
 
 @[simp]
@@ -219,7 +222,7 @@ theorem differential_homMk (ξ : CompletedDifferential Unit k) {x y : S⸨X⸩}
 /-- Arrows of the groupoid of flows are determined by their differentials. -/
 @[ext]
 theorem hom_ext {f g : p ⟶ q} (h : differential f = differential g) : f = g :=
-  Functor.Elements.Hom.ext h
+  Functor.Elements.Hom.ext (Multiplicative.toAdd.injective h)
 
 /-- Every arrow is the one given by its differential. -/
 @[simp]
