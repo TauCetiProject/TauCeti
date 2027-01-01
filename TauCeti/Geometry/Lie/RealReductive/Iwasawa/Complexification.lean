@@ -23,6 +23,8 @@ complexifies it.
 
 ## Main results
 
+* `TauCeti.Lie.IwasawaData.mem_𝔫ℂ_iff`: its elements are those of the extension of scalars of the
+  image of `𝔫` in `Lie G`.
 * `TauCeti.Lie.IwasawaData.tmul_mem_𝔫ℂ`: it contains `c ⊗ Y` for `c ∈ ℂ` and `Y ∈ 𝔫`.
 
 ## References
@@ -46,16 +48,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- The complexification of the Lie algebra `𝔫` of Iwasawa data, as a Lie subalgebra of
 `ℂ ⊗ Lie G`, where `Lie G` is the tangent space at the identity. -/
-noncomputable abbrev 𝔫ℂ : LieSubalgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) :=
+noncomputable def 𝔫ℂ : LieSubalgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) :=
   (D.𝔫.map (leftInvariantDerivationLieEquivGroupLieAlgebra
     BoundarylessManifold.isInteriorPoint).toLieHom).baseChange ℂ
+
+/-- `𝔫ℂ` is the extension of scalars to `ℂ` of the image of `𝔫` in the tangent space at the
+identity. -/
+theorem 𝔫ℂ_eq_baseChange : D.𝔫ℂ = (D.𝔫.map (leftInvariantDerivationLieEquivGroupLieAlgebra
+    BoundarylessManifold.isInteriorPoint).toLieHom).baseChange ℂ := by
+  rw [𝔫ℂ]
+
+/-- Membership in `𝔫ℂ` is membership in the extension of scalars of a real subspace, the image of
+`𝔫` in the tangent space at the identity. -/
+theorem mem_𝔫ℂ_iff {z : ℂ ⊗[ℝ] GroupLieAlgebra I G} :
+    z ∈ D.𝔫ℂ ↔ z ∈ (D.𝔫.map (leftInvariantDerivationLieEquivGroupLieAlgebra
+      BoundarylessManifold.isInteriorPoint).toLieHom).toSubmodule.baseChange ℂ := by
+  rw [𝔫ℂ_eq_baseChange, LieSubalgebra.mem_baseChange_iff]
 
 /-- The complexification of `𝔫` contains `c ⊗ Y` for every `Y ∈ 𝔫`, carried to the tangent space at
 the identity. -/
 theorem tmul_mem_𝔫ℂ (c : ℂ) {Y : LeftInvariantDerivation I G} (hY : Y ∈ D.𝔫) :
     c ⊗ₜ leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint Y ∈
       D.𝔫ℂ :=
-  LieSubalgebra.tmul_mem_baseChange c ((LieSubalgebra.mem_map _ _ _).2 ⟨Y, hY, rfl⟩)
+  D.mem_𝔫ℂ_iff.2 <| Submodule.tmul_mem_baseChange_of_mem c <|
+    (LieSubalgebra.mem_map _ _ _).2 ⟨Y, hY, rfl⟩
 
 instance finiteDimensional_𝔫ℂ : FiniteDimensional ℂ D.𝔫ℂ :=
   -- `GroupLieAlgebra I G` is by definition the model space `E`.

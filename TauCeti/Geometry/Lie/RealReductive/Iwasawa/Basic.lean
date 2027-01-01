@@ -227,14 +227,12 @@ theorem lieRing_isNilpotent_𝔫 : LieRing.IsNilpotent D.𝔫 :=
 /-- **`𝔞` is orthogonal to `𝔫`** for every invariant bilinear form on `𝔤`. -/
 theorem apply_eq_zero_of_mem_𝔞_of_mem_𝔫 {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
     (hB : B.lieInvariant (LeftInvariantDerivation I G)) {X Y : LeftInvariantDerivation I G}
-    (hX : X ∈ D.𝔞) (hY : Y ∈ D.𝔫) : B X Y = 0 := by
+    (hX : X ∈ D.𝔞) (hY : Y ∈ D.𝔫) : B X Y = 0 :=
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  -- `Y` is a bracket with a regular element of `𝔞`, which commutes with `X`.
-  obtain ⟨H₀, hH₀, -⟩ := D.exists_regular
-  obtain ⟨Y', -, rfl⟩ := LieSubalgebra.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero
-    D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫 hH₀ hY
-  rw [← neg_eq_zero, ← hB, D.lie_eq_zero H₀.property hX, map_zero, LinearMap.zero_apply]
+  LieSubalgebra.apply_eq_zero_of_mem_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top
+    D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫 hB
+    (D.isMaximalAbelianInP.le_restrictedRootSpace_zero hX) hY
 
 /-! ### Positive restricted roots -/
 

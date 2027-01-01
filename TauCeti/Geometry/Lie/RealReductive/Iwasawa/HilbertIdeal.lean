@@ -78,28 +78,6 @@ theorem form_eq_zero_of_mem_sup_of_mem_𝔞 {X Y : 𝔤}
   · rw [D.cartan.toCartanInvolution_reductiveCartanDatum]
     exact D.isMaximalAbelianInP.le_cartanP hY
 
-/-- The representation of `𝔤` by the matrices of the model of the Cartan involution, as a Lie module
-for the tangent space at the identity: its trace form is that of the Cartan involution. -/
-private theorem exists_traceForm_eq :
-    ∃ (N : ℕ) (_ : LieRingModule 𝔤' (Fin N → ℝ)) (_ : LieModule ℝ 𝔤' (Fin N → ℝ)),
-      LieModule.traceForm ℝ 𝔤' (Fin N → ℝ) = LinearMap.BilinForm.congr
-        (leftInvariantDerivationLieEquivGroupLieAlgebra
-          BoundarylessManifold.isInteriorPoint).toLinearEquiv
-        D.cartan.reductiveCartanDatum.form := by
-  let φ : 𝔤' →ₗ⁅ℝ⁆ Module.End ℝ (Fin D.cartan.model.N → ℝ) :=
-    (lieEquivMatrix'.symm.toLieHom.comp (D.cartan.model.lieHom I)).comp
-      (leftInvariantDerivationLieEquivGroupLieAlgebra
-        BoundarylessManifold.isInteriorPoint).symm.toLieHom
-  let : LieRingModule 𝔤' (Fin D.cartan.model.N → ℝ) := .compLieHom _ φ
-  let : LieModule ℝ 𝔤' (Fin D.cartan.model.N → ℝ) := .compLieHom _ φ
-  have hφ : LieModule.toEnd ℝ 𝔤' (Fin D.cartan.model.N → ℝ) = φ := rfl
-  refine ⟨D.cartan.model.N, inferInstance, inferInstance, ?_⟩
-  ext X Y
-  rw [LinearMap.BilinForm.congr_apply, CartanInvolution.form_reductiveCartanDatum_apply,
-    LieModule.traceForm_apply_apply, hφ]
-  simp only [φ, LieHom.comp_apply, LieEquiv.coe_toLieHom, lieEquivMatrix'_symm_apply]
-  exact (congrArg _ (Matrix.mulVecLin_mul _ _).symm).trans (Matrix.trace_mulVecLin_eq _)
-
 variable (k : Type*) [Field k] [Algebra ℝ k]
 
 /-- **Every element of `𝔤` is nilpotent modulo `𝔨`, `𝔫` and the invariants.** Let `𝔤` be the Lie
@@ -113,22 +91,20 @@ theorem ι_mem_radical_symmetricAlgebraHilbertIdeal_sup (z : k ⊗[ℝ] 𝔤') :
         Ideal.span (SymmetricAlgebra.ι k (k ⊗[ℝ] 𝔤') '' ((fun Y ↦ 1 ⊗ₜ
           leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint Y) ''
             (D.𝔫 ∪ lieSubalgebraOfSubgroup (I := I) D.K)))).radical := by
-  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℝ k).injective
   let e : 𝔤 ≃ₗ⁅ℝ⁆ 𝔤' :=
     leftInvariantDerivationLieEquivGroupLieAlgebra BoundarylessManifold.isInteriorPoint
   have htop := D.isCompl_sup.sup_eq_top
   rw [sup_right_comm] at htop
   set W := (lieSubalgebraOfSubgroup (I := I) D.K).toSubmodule ⊔ D.𝔫.toSubmodule
-  obtain ⟨N, _, _, hB⟩ := D.exists_traceForm_eq
+  obtain ⟨N, _, _, hB⟩ := D.cartan.exists_traceForm_eq_congr_form_reductiveCartanDatum
   have hM : (LieModule.traceForm ℝ 𝔤' (Fin N → ℝ)).Nondegenerate :=
     hB ▸ (LinearMap.BilinForm.nondegenerate_congr_iff _).2
       D.cartan.reductiveCartanDatum.nondegenerate_form
   have := finite_of_nondegenerate_traceForm hM
   have hB' (X Y : 𝔤) : LieModule.traceForm ℝ 𝔤' (Fin N → ℝ) (e X) (e Y) =
       D.cartan.reductiveCartanDatum.form X Y := by
-    rw [hB, LinearMap.BilinForm.congr_apply]
-    exact congrArg₂ (D.cartan.reductiveCartanDatum.form · ·) (e.symm_apply_apply X)
-      (e.symm_apply_apply Y)
+    rw [hB, LinearMap.BilinForm.congr_apply, ← LieEquiv.coe_toLinearEquiv,
+      LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
   refine ι_mem_radical_of_sup_eq_top (k ⊗[ℝ] (Fin N → ℝ))
     (W := (W.map e.toLinearEquiv.toLinearMap).baseChange k)
     (𝔞 := (D.𝔞.map e.toLinearEquiv.toLinearMap).baseChange k)

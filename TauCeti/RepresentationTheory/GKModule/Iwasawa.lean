@@ -21,15 +21,15 @@ import TauCeti.RepresentationTheory.GKModule.CenterFinite
 Let `G` be a real reductive group with Iwasawa decomposition `𝔤 = 𝔨 ⊕ 𝔞 ⊕ 𝔫`, and let `V` be a
 compatible `(𝔤, K)`-module, finitely generated over `𝔤`, on which the centre `Z(𝔤)` acts through a
 finite-dimensional quotient. By the theorem of Casselman and Osborne, `V` is finitely generated over
-the complexified Lie algebra of `𝔫`. This applies to every Harish-Chandra module on which `K`
-commutes with `Z(𝔤)`.
+the complexified Lie algebra of `𝔫`. This applies to every compatible Harish-Chandra module on which
+`K` commutes with `Z(𝔤)`.
 
 Consequently the quotients `V ⧸ 𝔫ᵏ V` are finite-dimensional; the one for `k = 1` is the space of
 `𝔫`-coinvariants, the Jacquet quotient of `V` along the minimal parabolic subgroup.
 
 The generators of `V` lie in a finite-dimensional `K`-stable subspace `W`, which compatibility makes
 stable under `𝔨`, so the theorem reduces to
-`TauCeti.UniversalEnvelopingAlgebra.exists_finset_lieSpan_eq_top_of_forall_ι_mem_radical`.
+`TauCeti.UniversalEnvelopingAlgebra.exists_finset_lieSpan_eq_top_of_forall_mem_radical`.
 
 ## Main results
 
@@ -39,7 +39,7 @@ stable under `𝔨`, so the theorem reduces to
   `V ⧸ 𝔫ᵏ V` are finite-dimensional.
 * `TauCeti.GKModule.IsHarishChandraModule.exists_finset_lieSpan_𝔫ℂ_eq_top` and
   `TauCeti.GKModule.IsHarishChandraModule.finiteDimensional_quotient_lowerCentralSeries_𝔫ℂ`: the
-  same for Harish-Chandra modules.
+  same for compatible Harish-Chandra modules on which `K` commutes with the centre.
 
 ## References
 
@@ -90,7 +90,7 @@ theorem IsCompatible.exists_finset_lieSpan_𝔫ℂ_eq_top
   have : FiniteDimensional ℝ E' := .of_locallyCompact_manifold D.K J
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  refine exists_finset_lieSpan_eq_top_of_forall_ι_mem_radical D.𝔫ℂ
+  refine exists_finset_lieSpan_eq_top_of_forall_mem_radical D.𝔫ℂ
     (𝔥 := (fun Y ↦ 1 ⊗ₜ e Y) '' (lieSubalgebraOfSubgroup (I := I) D.K))
     (fun z ↦ Ideal.radical_mono (sup_le_sup_left (Ideal.span_mono (Set.image_mono ?_)) _)
       (D.ι_mem_radical_symmetricAlgebraHilbertIdeal_sup ℂ z))
@@ -110,10 +110,9 @@ theorem IsCompatible.exists_finset_lieSpan_𝔫ℂ_eq_top
     have h := hM.mvfderiv_apply f v X
     have h0 : (fun g ↦ f (M.ρ g v)) = fun _ ↦ 0 :=
       funext fun g ↦ hWf (W.apply_mem_toSubmodule g hv)
-    rw [h0, mvfderiv_const] at h
-    have h1 := congrArg (LieAlgebra.includeRight ℝ (GroupLieAlgebra I G) ℂ) hX
-    rw [LieAlgebra.includeRight_apply ℝ _ ℂ (e Y)] at h1
-    exact (congrArg (fun ξ ↦ f ⁅ξ, v⁆) h1).symm.trans h.symm
+    rw [h0, mvfderiv_const, LinearMap.comp_apply, LieHom.coe_toLinearMap, hX,
+      LieAlgebra.includeRight_apply] at h
+    simpa using h.symm
 
 /-- **Finiteness of the `𝔫`-adic quotients.** Let `V` be a compatible `(𝔤, K)`-module of a real
 reductive group, finitely generated over `𝔤`, whose annihilator in the centre `Z(𝔤)` has finite

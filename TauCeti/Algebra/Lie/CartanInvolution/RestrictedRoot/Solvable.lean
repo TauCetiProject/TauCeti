@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.InvariantForm
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
 public import TauCeti.Algebra.Lie.Subalgebra.Complement
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
@@ -22,6 +23,8 @@ normalized by `𝔞` which meets the centralizer `𝔤_0` of `𝔞` trivially. T
 
 * every `H ∈ 𝔞` on which no restricted root vanishes acts surjectively on `𝔫`
   (`LieSubalgebra.exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero`);
+* `𝔤_0` is orthogonal to `𝔫` for every invariant bilinear form
+  (`LieSubalgebra.apply_eq_zero_of_mem_restrictedRootSpace_zero`);
 * `𝔫` is a nilpotent Lie algebra
   (`LieSubalgebra.lieRing_isNilpotent_of_disjoint_restrictedRootSpace_zero`);
 * `𝔞 + 𝔫` is a solvable Lie subalgebra
@@ -79,6 +82,20 @@ theorem exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero [FiniteDimensiona
   obtain ⟨f, hfinj, hf⟩ := exists_injective_restrict_ad hspan h h0 hH
   obtain ⟨y, hyx⟩ := LinearMap.surjective_of_injective hfinj ⟨x, hx⟩
   exact ⟨y, y.property, (hf y).symm.trans (congrArg Subtype.val hyx)⟩
+
+include hspan h h0 in
+/-- **The centralizer of `𝔞` is orthogonal to a subalgebra without zero weight.** Over an infinite
+field, if the restricted root spaces of `𝔞` span `L` and the Lie subalgebra `𝔫` is normalized by `𝔞`
+and meets the centralizer `𝔤_0` of `𝔞` trivially, then `𝔤_0` is orthogonal to `𝔫` for every
+invariant bilinear form. -/
+theorem apply_eq_zero_of_mem_restrictedRootSpace_zero [Infinite K] {B : LinearMap.BilinForm K L}
+    (hB : B.lieInvariant L) {x y : L} (hx : x ∈ 𝔞.restrictedRootSpace 0) (hy : y ∈ 𝔫) :
+    B x y = 0 := by
+  -- `y` is a bracket with a regular element of `𝔞`, which commutes with `x`.
+  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+  obtain ⟨z, -, rfl⟩ := exists_mem_lie_eq_of_disjoint_restrictedRootSpace_zero hspan h h0 hH hy
+  rw [← neg_eq_zero, ← hB, Submodule.mem_restrictedRootSpace_zero.1 hx H, map_zero,
+    LinearMap.zero_apply]
 
 variable [CharZero K]
 
