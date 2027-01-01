@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.SquareFunction.MomentBound
 public import TauCeti.Probability.RandomSums.SquareFunction.Lp
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 import TauCeti.Probability.RandomSums.MomentBound.Complex
+import TauCeti.Probability.RandomSums.MomentBound.Real
 
 /-!
 # Square bounds and families between Lᵖ spaces
@@ -176,29 +176,45 @@ theorem familyBound_eq_squareBound : familyBound ν q p S =
     squareBound (fun {_} x ↦ lawNorm ν p x) (fun {_} y ↦ lawNorm ν q y) S := by
   rw [familyBound_def, squareBound_def]
 
+/-- **Square bounds from random bounds, finite input factor.** Suppose that the random norm of order
+`p` is at most `b` times the input functional, for a finite factor `b`, and that the output
+functional is at most `a` times the random norm of order `q`. Then the square bound is at most `a`
+times the family bound with output moment `q` and input moment `p`, times `b`. The `p`-th scalar
+moment of the measure `ν` must be nonzero only when `b = 0`; it may be infinite, and so may the
+factor `a`. -/
+theorem squareBound_le_mul_familyBound_mul_of_ne_top (hν : AEStronglyMeasurable id ν)
+    {a b : ℝ≥0∞} (hb : b ≠ ∞) (hp : b ≠ 0 ∨ eLpNorm id p ν ≠ 0)
+    (hX : ∀ {k : ℕ} (x : Fin k → X), lawNorm ν p x ≤ b * QX x)
+    (hY : ∀ {k : ℕ} (y : Fin k → Y), QY y ≤ a * lawNorm ν q y) :
+    squareBound QX QY S ≤ a * familyBound ν q p S * b := by
+  rcases eq_or_ne b 0 with rfl | hb0
+  · -- A vanishing input factor forces the input space to be zero.
+    have hx (v : X) : v = 0 := by
+      have hv := hX fun _ : Fin 1 ↦ v
+      rw [hν.lawNorm_of_subsingleton 0, zero_mul] at hv
+      exact eNorm_eq_zero.1 ((mul_eq_zero.1 (nonpos_iff_eq_zero.1 hv)).resolve_left
+        (hp.resolve_left (not_not_intro rfl)))
+    refine (squareBound_le_of_forall (C := 0) fun k T _ x ↦ (hY _).trans ?_).trans zero_le
+    rw [show (fun i ↦ T i (x i)) = 0 from funext fun i ↦ by simp [hx (x i)], lawNorm_zero, mul_zero]
+    exact zero_le
+  · rw [familyBound_eq_squareBound]
+    exact squareBound_le_mul_squareBound_mul hb0 hb hX hY
+
 /-- **Square bounds from random bounds.** Suppose that the random norm of order `p ≠ 0` is at most
 `b` times the input functional and that the output functional is at most `a` times the random norm
 of order `q`. Then the square bound is at most `a` times the family bound with output moment `q` and
 input moment `p`, times `b`. The finite measure `ν` must have a finite scalar moment of order `p`.
-The factors `a` and `b` may be infinite. For a finite nonzero factor `b` this holds for every
-measure, see `squareBound_le_mul_squareBound_mul`. -/
+The factors `a` and `b` may be infinite. For a finite factor `b` the assumptions on `ν` and `p` can
+be weakened, see `squareBound_le_mul_familyBound_mul_of_ne_top`. -/
 theorem squareBound_le_mul_familyBound_mul [IsFiniteMeasure ν] (hν : MemLp id p ν)
     (hp : p ≠ 0) {a b : ℝ≥0∞} (hX : ∀ {k : ℕ} (x : Fin k → X), lawNorm ν p x ≤ b * QX x)
     (hY : ∀ {k : ℕ} (y : Fin k → Y), QY y ≤ a * lawNorm ν q y) :
     squareBound QX QY S ≤ a * familyBound ν q p S * b := by
-  rcases eq_or_ne b 0 with rfl | hb
-  · refine (squareBound_le_of_forall (C := 0) fun k T _ x ↦ ?_).trans zero_le
-    have hT0 : lawNorm ν q (fun i ↦ T i (x i)) = 0 := by
-      by_cases h0 : eLpNorm id p ν = 0
-      · exact lawNorm_eq_zero_of_eLpNorm_eq_zero hp h0 _
-      -- A vanishing input factor forces the input space to be zero.
-      have hx (v : X) : v = 0 := by
-        have hv := hX fun _ : Fin 1 ↦ v
-        rw [hν.aestronglyMeasurable.lawNorm_of_subsingleton 0, zero_mul] at hv
-        exact eNorm_eq_zero.1 ((mul_eq_zero.1 (nonpos_iff_eq_zero.1 hv)).resolve_left h0)
-      rw [show (fun i ↦ T i (x i)) = 0 from funext fun i ↦ by simp [hx (x i)], lawNorm_zero]
-    simpa only [hT0, mul_zero, zero_mul] using hY fun i ↦ T i (x i)
-  rcases eq_or_ne b ∞ with rfl | hb'
+  rcases eq_or_ne (eLpNorm id p ν) 0 with h0 | h0
+  · -- The law is concentrated at zero, so all random norms vanish.
+    exact (squareBound_le_of_forall (C := 0) fun k T _ x ↦ (hY _).trans (by
+      simp [lawNorm_eq_zero_of_eLpNorm_eq_zero hp h0])).trans zero_le
+  rcases eq_or_ne b ∞ with rfl | hb
   · rcases eq_or_ne (a * familyBound ν q p S) 0 with h | h
     · refine (squareBound_le_of_forall (C := 0) fun k T hT x ↦ (hY _).trans ?_).trans zero_le
       rcases mul_eq_zero.1 h with rfl | hS
@@ -209,8 +225,7 @@ theorem squareBound_le_mul_familyBound_mul [IsFiniteMeasure ν] (hν : MemLp id 
         simp [hT0]
     · rw [ENNReal.mul_top h]
       exact le_top
-  · rw [familyBound_eq_squareBound]
-    exact squareBound_le_mul_squareBound_mul hb hb' hX hY
+  · exact squareBound_le_mul_familyBound_mul_of_ne_top hν.aestronglyMeasurable hb (.inr h0) hX hY
 
 /-- **Random bounds from square bounds.** Suppose that the input functional is at most `b` times the
 random norm of order `p`, for a finite factor `b`, and that the random norm of order `q` is at most
@@ -392,25 +407,16 @@ theorem squareFunctionBound_eq_familyBound_two (h0 : ∫ z, z ∂ρ = 0)
       (by norm_num) (by norm_num) hK hH
 
 private theorem squareFunctionBound_lt_top_iff_of_momentBounds (hρ : IsUnitLaw ρ)
-    (hH : ∀ {a b : ℝ}, 0 < a → 0 < b →
-      ∃ C : ℝ≥0, MomentBound ρ H (ENNReal.ofReal a) (ENNReal.ofReal b) C)
-    (hK : ∀ {a b : ℝ}, 0 < a → 0 < b →
-      ∃ C : ℝ≥0, MomentBound ρ K (ENNReal.ofReal a) (ENNReal.ofReal b) C)
+    (hH : ∀ {r s : ℝ≥0∞}, r ≠ 0 → s ≠ ∞ → ∃ C : ℝ≥0, MomentBound ρ H s r C)
+    (hK : ∀ {r s : ℝ≥0∞}, r ≠ 0 → s ≠ ∞ → ∃ C : ℝ≥0, MomentBound ρ K s r C)
     (hp : p ≠ ∞) (hq : q ≠ ∞) :
     squareFunctionBound μ ν p q S < ∞ ↔ familyBound ρ q p S < ∞ := by
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' hq
-  obtain ⟨a, ha⟩ := hK (by norm_num : (0 : ℝ) < 2) hq0
-  obtain ⟨b, hb⟩ := hH hp0 (by norm_num : (0 : ℝ) < 2)
-  obtain ⟨c, hc⟩ := hK hq0 (by norm_num : (0 : ℝ) < 2)
-  obtain ⟨d, hd⟩ := hH (by norm_num : (0 : ℝ) < 2) hp0
-  apply squareFunctionBound_lt_top_iff_familyBound_lt_top hρ.integral_id hρ.integral_norm_sq hp hq
-  · simpa only [ENNReal.ofReal_toReal hq, ENNReal.ofReal_ofNat] using ha
-  · simpa only [ENNReal.ofReal_toReal hp, ENNReal.ofReal_ofNat] using hb
-  · simpa only [ENNReal.ofReal_toReal hq, ENNReal.ofReal_ofNat] using hc
-  · simpa only [ENNReal.ofReal_toReal hp, ENNReal.ofReal_ofNat] using hd
+  obtain ⟨a, ha⟩ := hK (s := 2) (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne' ENNReal.ofNat_ne_top
+  obtain ⟨b, hb⟩ := hH two_ne_zero hp
+  obtain ⟨c, hc⟩ := hK two_ne_zero hq
+  obtain ⟨d, hd⟩ := hH (s := 2) (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' ENNReal.ofNat_ne_top
+  exact squareFunctionBound_lt_top_iff_familyBound_lt_top hρ.integral_id hρ.integral_norm_sq hp hq
+    ha hb hc hd
 
 /-- For real inner-product-valued `Lᵖ` to `L^q` operators at finite exponents at least one, square
 boundedness is equivalent to the two-moment real-sign test. -/
@@ -420,8 +426,10 @@ theorem squareFunctionBound_lt_top_iff_familyBound_rademacherMeasure_lt_top
     {S : Set (Lp H p μ →L[ℝ] Lp K q ν)} (hp : p ≠ ∞) (hq : q ≠ ∞) :
     squareFunctionBound μ ν p q S < ∞ ↔ familyBound Probability.rademacherMeasure q p S < ∞ := by
   exact squareFunctionBound_lt_top_iff_of_momentBounds isUnitLaw_rademacherMeasure
-    (fun ha hb ↦ ⟨_, momentBound_rademacherMeasure (E := H) hb ha⟩)
-    (fun ha hb ↦ ⟨_, momentBound_rademacherMeasure (E := K) hb ha⟩) hp hq
+    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real
+      (.inl isUnitLaw_rademacherMeasure))
+    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real
+      (.inl isUnitLaw_rademacherMeasure)) hp hq
 
 /-- For complex inner-product-valued `Lᵖ` to `L^q` operators at finite exponents at least one,
 square boundedness is equivalent to the two-moment phase test. -/
@@ -431,10 +439,8 @@ theorem squareFunctionBound_lt_top_iff_familyBound_phaseLaw_lt_top
     {S : Set (Lp H p μ →L[ℂ] Lp K q ν)} (hp : p ≠ ∞) (hq : q ≠ ∞) :
     squareFunctionBound μ ν p q S < ∞ ↔ familyBound Probability.phaseLaw q p S < ∞ := by
   exact squareFunctionBound_lt_top_iff_of_momentBounds isUnitLaw_phaseLaw
-    (fun _ hb ↦ ⟨_, momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := H)
-      (Or.inl isUnitLaw_phaseLaw) (s := 1) hb le_rfl⟩)
-    (fun _ hb ↦ ⟨_, momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := K)
-      (Or.inl isUnitLaw_phaseLaw) (s := 1) hb le_rfl⟩) hp hq
+    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw))
+    (exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw)) hp hq
 
 end InnerProduct
 

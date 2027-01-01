@@ -33,8 +33,8 @@ second absolute moment one the random
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
 (`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). It depends only on the norms of the vectors,
 so it does not change if the vectors are multiplied by scalars of norm one, and it is the same for
-real signs and for uniform phases
-(`MeasureTheory.Measure.IsUnitLaw.lawNorm_two_rademacherMeasure_smul`).
+all these laws, for example for real signs, uniform phases and standard Gaussians
+(`MeasureTheory.Measure.lawNorm_two_rademacherMeasure_smul`).
 Orthogonality in the row and in the column coefficients gives
 `doubleNorm ν 2 x = ‖ξ‖₂² ‖x‖_ℓ²` for the double random norm of an array
 (`MeasureTheory.Measure.doubleNorm_two_eq`).
@@ -188,8 +188,10 @@ theorem lawNorm_two_eq_ofReal_sqrt [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν 
   simp only [PiLp.norm_eq_of_L2, id_eq, h2, Real.sqrt_one, ENNReal.ofReal_one, one_mul]
 
 /-- In an inner product space, factors of norm one do not change the random norm at moment two, and
-this norm is the same for real signs and for a unit probability law of the scalar field. -/
-theorem IsUnitLaw.lawNorm_two_rademacherMeasure_smul [NormedSpace ℝ H] (hν : IsUnitLaw ν)
+this norm is the same for real signs and for every centred law with second absolute moment one on
+the scalar field. The law may be taken with respect to any Borel σ-algebra on `𝕜`. -/
+theorem lawNorm_two_rademacherMeasure_smul [NormedSpace ℝ H] [MeasurableSpace 𝕜] [BorelSpace 𝕜]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (h0 : ∫ z, z ∂ν = 0) (h2 : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (x : ι → H) {z : ι → 𝕜} (hz : ∀ i, ‖z i‖ = 1) :
     lawNorm TauCeti.Probability.rademacherMeasure 2 (fun i ↦ z i • x i) = lawNorm ν 2 x := by
   -- Replace the given real structure by that of the inner product, through signs in `𝕜`. Every real
@@ -198,8 +200,7 @@ theorem IsUnitLaw.lawNorm_two_rademacherMeasure_smul [NormedSpace ℝ H] (hν : 
   clear ‹NormedSpace ℝ H›
   let := InnerProductSpace.rclikeToReal 𝕜 H
   rw [lawNorm_map_ofReal, lawNorm_two_eq_ofReal_sqrt isUnitLaw_rademacherMeasure.integral_id
-      isUnitLaw_rademacherMeasure.integral_norm_sq,
-    lawNorm_two_eq_ofReal_sqrt hν.integral_id hν.integral_norm_sq]
+      isUnitLaw_rademacherMeasure.integral_norm_sq, lawNorm_two_eq_ofReal_sqrt h0 h2]
   simp [norm_smul, hz]
 
 end Measure

@@ -22,10 +22,10 @@ another moment norm compares that moment norm with the `ℓ²` norm of the famil
 (`TauCeti.MomentBound.ofReal_norm_toLp_two_le_mul_lawNorm`,
 `TauCeti.MomentBound.lawNorm_le_mul_ofReal_norm_toLp_two`).
 
-For the unit probability law, that is, for real signs or uniform phases, the `L²` norm is also that
-of the sums with real signs and vectors `cᵢ • xᵢ`, for all scalars `cᵢ` of norm one
-(`MeasureTheory.Measure.IsUnitLaw.lawNorm_two_rademacherMeasure_smul`). A comparison of the sign
-norms of all these rotations with a fixed number passes to the unit probability law
+The `L²` norm is also that of the sums with real signs and vectors `cᵢ • xᵢ`, for all scalars `cᵢ`
+of norm one (`MeasureTheory.Measure.lawNorm_two_rademacherMeasure_smul`). A comparison of the sign
+norms of all these rotations with a fixed number passes to the unit probability law, that is, to
+real signs or uniform phases
 (`MeasureTheory.Measure.IsUnitLaw.lawNorm_le_of_forall_rotation`,
 `MeasureTheory.Measure.IsUnitLaw.le_mul_lawNorm_of_forall_rotation`). Therefore the universal
 multipliers `TauCeti.bestSignConstant` for real signs also hold for uniform phases, in inner product
@@ -84,7 +84,8 @@ theorem momentBound_two_left (hν : IsUnitLaw ν) {p : ℝ} (hp : 0 < p) :
   have : IsScalarTower ℝ 𝕜 H := .restrictScalars ℝ 𝕜 H
   refine momentBound_iff_forall_lawNorm_le.2 fun n x ↦
     hν.le_mul_lawNorm_of_forall_rotation x fun z hz ↦ ?_
-  simpa only [ENNReal.ofReal_ofNat, hν.lawNorm_two_rademacherMeasure_smul x hz] using
+  simpa only [ENNReal.ofReal_ofNat,
+    lawNorm_two_rademacherMeasure_smul hν.integral_id hν.integral_norm_sq x hz] using
     (momentBound_rademacherMeasure_bestSignConstant hp two_pos).lawNorm_le fun i ↦ z i • x i
 
 /-- For a unit probability law, in particular for uniform phases, the `q`-th moment norm of a random
@@ -96,7 +97,8 @@ theorem momentBound_two_right (hν : IsUnitLaw ν) {q : ℝ} (hq : 0 < q) :
   have : IsScalarTower ℝ 𝕜 H := .restrictScalars ℝ 𝕜 H
   refine momentBound_iff_forall_lawNorm_le.2 fun n x ↦
     hν.lawNorm_le_of_forall_rotation x fun z hz ↦ ?_
-  simpa only [ENNReal.ofReal_ofNat, hν.lawNorm_two_rademacherMeasure_smul x hz] using
+  simpa only [ENNReal.ofReal_ofNat,
+    lawNorm_two_rademacherMeasure_smul hν.integral_id hν.integral_norm_sq x hz] using
     (momentBound_rademacherMeasure_bestSignConstant two_pos hq).lawNorm_le fun i ↦ z i • x i
 
 end MeasureTheory.Measure.IsUnitLaw

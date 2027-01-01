@@ -14,6 +14,7 @@ public import TauCeti.Probability.RandomSums.CoefficientLaw
 import TauCeti.Analysis.Normed.Module.TypeCotype.Lattice.KhintchineMaurey
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Power.Synthesis
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.RandomSums.MomentBound.Complex
 import TauCeti.Probability.RandomSums.MomentBound.Real
@@ -150,7 +151,7 @@ theorem lawNorm_le_mul_cot_mul_latticePowerENorm_two (h0 : ∫ z, z ∂ν = 0)
       cot E μ (.ofReal q) (.ofReal q) * latticePowerENorm 2 x := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp
-  refine le_mul_cot_mul_of_forall (concavityConst_mul_ne_zero h2 hq hqr hb)
+  refine ENNReal.le_mul_mul_of_forall_nnreal_ge (concavityConst_mul_ne_zero h2 hq hqr hb)
     (latticePowerENorm_eq_zero_iff.not.2 hx) fun C hC ↦ ?_
   obtain ⟨u, hu, -⟩ := existsUnique_latticePower 2 x
   rw [hu.latticePowerENorm_eq, lawNorm_def]
@@ -181,16 +182,14 @@ theorem exists_latticePowerENorm_two_le_mul_lawNorm (hν : ν.IsUnitLaw ∨ ν.I
     {p : ℝ≥0∞} (hp : p ≠ 0) :
     ∃ C : ℝ≥0, ∀ {ι : Type u} [Fintype ι] (x : ι → E),
       latticePowerENorm 2 x ≤ C * ν.lawNorm p x := by
-  obtain ⟨p', -, hp', hpp'⟩ := ENNReal.lt_iff_exists_real_btwn.1 (pos_iff_ne_zero.2 hp)
-  rw [ENNReal.ofReal_pos] at hp'
-  have ha : MomentBound ν ℝ 2 1 (kahaneConst 1 2) := by
-    simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ) hν one_pos two_pos
-  have hE : MomentBound ν E 1 (.ofReal p') (kahaneConst p' 1) := by
-    simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := E) hν hp' one_pos
-  refine ⟨kahaneConst 1 2 * kahaneConst p' 1, fun x ↦ ?_⟩
+  obtain ⟨a, ha⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ)
+    (q := 2) hν one_ne_zero ENNReal.ofNat_ne_top
+  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := E)
+    (q := 1) hν hp ENNReal.one_ne_top
+  refine ⟨a * K, fun x ↦ ?_⟩
   grw [latticePowerENorm_two_le_mul_lawNorm_one (hν.elim (·.integral_id) (·.integral_id))
-    (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) ha x,
-    (hE.mono_exponent le_rfl hpp'.le).lawNorm_le x, ENNReal.coe_mul, mul_assoc]
+    (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) ha x, hK.lawNorm_le x, ENNReal.coe_mul,
+    mul_assoc]
 
 /-- In a real Banach lattice of finite cotype, for real signs or standard real Gaussians and every
 finite order, the random norm of that order is at most a constant times the norm of the lattice
@@ -201,19 +200,15 @@ theorem exists_lawNorm_le_mul_latticePowerENorm_two (hν : ν.IsUnitLaw ∨ ν.I
     (hp : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ {ι : Type u} [Fintype ι] (x : ι → E),
       ν.lawNorm p x ≤ C * latticePowerENorm 2 x := by
-  obtain ⟨r, -, hr, -⟩ := ENNReal.lt_iff_exists_real_btwn.1
-    (max_lt (ENNReal.ofReal_lt_top (r := q)) hp.lt_top)
-  obtain ⟨hqr, hpr⟩ := max_lt_iff.1 hr
-  replace hqr : q < r := (ENNReal.ofReal_lt_ofReal_iff'.1 hqr).1
-  have hb : MomentBound ν ℝ (.ofReal r) 2 (kahaneConst 2 r) := by
-    simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ) hν two_pos
-      (by linarith : 0 < r)
-  refine ⟨(ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * kahaneConst 2 r *
+  obtain ⟨b, hb⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := ℝ)
+    (q := .ofReal (q + 1)) hν two_ne_zero ENNReal.ofReal_ne_top
+  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw_real (E := E)
+    (p := .ofReal (q + 1)) hν (ENNReal.ofReal_pos.2 (by linarith)).ne' hp
+  refine ⟨K * (ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q (q + 1)) * b *
     cot E μ (.ofReal q) (.ofReal q)).toNNReal, fun x ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (by finiteness)]
-  exact (lawNorm_mono_exponent hpr.le x).trans
-    (lawNorm_le_mul_cot_mul_latticePowerENorm_two (hν.elim (·.integral_id) (·.integral_id))
-      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) hμ hq hqr hb x)
+  grw [hK.lawNorm_le x, lawNorm_le_mul_cot_mul_latticePowerENorm_two
+    (hν.elim (·.integral_id) (·.integral_id)) (hν.elim (·.integral_norm_sq) (·.integral_norm_sq))
+    hμ hq (lt_add_one q) hb x, ENNReal.coe_mul, ENNReal.coe_toNNReal (by finiteness), ← mul_assoc]
 
 end Real
 
@@ -261,7 +256,7 @@ theorem lawNorm_le_mul_cot_mul_latticePowerENorm_two_modulus (h0 : ∫ z, z ∂�
       cot Z μ (.ofReal q) (.ofReal q) * latticePowerENorm 2 fun i ↦ L.modulus (x i) := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp
-  refine le_mul_cot_mul_of_forall (concavityConst_mul_ne_zero h2 hq hqr hb)
+  refine ENNReal.le_mul_mul_of_forall_nnreal_ge (concavityConst_mul_ne_zero h2 hq hqr hb)
     (by simpa using hx) fun C hC ↦ ?_
   obtain ⟨u, hu, -⟩ := existsUnique_latticePower 2 fun i ↦ L.modulus (x i)
   rw [hu.latticePowerENorm_eq, lawNorm_def]
@@ -293,17 +288,14 @@ theorem exists_latticePowerENorm_two_modulus_le_mul_lawNorm
     (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) {p : ℝ≥0∞} (hp : p ≠ 0) :
     ∃ C : ℝ≥0, ∀ {ι : Type u} [Fintype ι] (x : ι → Z),
       latticePowerENorm 2 (fun i ↦ L.modulus (x i)) ≤ C * ν.lawNorm p x := by
-  obtain ⟨p', -, hp', hpp'⟩ := ENNReal.lt_iff_exists_real_btwn.1 (pos_iff_ne_zero.2 hp)
-  rw [ENNReal.ofReal_pos] at hp'
-  obtain ⟨a, ha⟩ : ∃ a, MomentBound ν ℂ 2 1 a := ⟨_, by
-    simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℂ) (q := 2) hν one_pos
-      le_rfl⟩
-  obtain ⟨K, hK⟩ : ∃ K, MomentBound ν Z 1 (.ofReal p') K := ⟨_, by
-    simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := Z) (q := 1) hν hp' le_rfl⟩
+  obtain ⟨a, ha⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℂ) (q := 2) hν
+    one_ne_zero ENNReal.ofNat_ne_top
+  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := Z) (q := 1) hν
+    hp ENNReal.one_ne_top
   refine ⟨a * K, fun x ↦ ?_⟩
   grw [L.latticePowerENorm_two_modulus_le_mul_lawNorm_one
     (hν.elim (·.integral_id) (·.integral_id)) (hν.elim (·.integral_norm_sq) (·.integral_norm_sq))
-    ha x, (hK.mono_exponent le_rfl hpp'.le).lawNorm_le x, ENNReal.coe_mul, mul_assoc]
+    ha x, hK.lawNorm_le x, ENNReal.coe_mul, mul_assoc]
 
 /-- In a complex Banach lattice of finite cotype, for uniform phases or standard complex Gaussians
 and every finite order, the random norm of that order is at most a constant times the norm of the
@@ -314,20 +306,15 @@ theorem exists_lawNorm_le_mul_latticePowerENorm_two_modulus
     (hZ : cot Z μ (.ofReal q) (.ofReal q) ≠ ∞) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     ∃ C : ℝ≥0, ∀ {ι : Type u} [Fintype ι] (x : ι → Z),
       ν.lawNorm p x ≤ C * latticePowerENorm 2 fun i ↦ L.modulus (x i) := by
-  obtain ⟨r, -, hr, -⟩ := ENNReal.lt_iff_exists_real_btwn.1
-    (max_lt (ENNReal.ofReal_lt_top (r := q)) hp.lt_top)
-  obtain ⟨hqr, hpr⟩ := max_lt_iff.1 hr
-  replace hqr : q < r := (ENNReal.ofReal_lt_ofReal_iff'.1 hqr).1
-  obtain ⟨b, hb⟩ : ∃ b, MomentBound ν ℂ (.ofReal r) 2 b := ⟨_, by
-    simpa using momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℂ) (q := r) hν two_pos
-      le_rfl⟩
-  refine ⟨(ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * b *
+  obtain ⟨b, hb⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := ℂ)
+    (q := .ofReal (q + 1)) hν two_ne_zero ENNReal.ofReal_ne_top
+  obtain ⟨K, hK⟩ := exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw (E := Z)
+    (p := .ofReal (q + 1)) hν (ENNReal.ofReal_pos.2 (by linarith)).ne' hp
+  refine ⟨K * (ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q (q + 1)) * b *
     cot Z μ (.ofReal q) (.ofReal q)).toNNReal, fun x ↦ ?_⟩
-  rw [ENNReal.coe_toNNReal (by finiteness)]
-  exact (lawNorm_mono_exponent hpr.le x).trans
-    (L.lawNorm_le_mul_cot_mul_latticePowerENorm_two_modulus
-      (hν.elim (·.integral_id) (·.integral_id))
-      (hν.elim (·.integral_norm_sq) (·.integral_norm_sq)) hμ hq hqr hb x)
+  grw [hK.lawNorm_le x, L.lawNorm_le_mul_cot_mul_latticePowerENorm_two_modulus
+    (hν.elim (·.integral_id) (·.integral_id)) (hν.elim (·.integral_norm_sq) (·.integral_norm_sq))
+    hμ hq (lt_add_one q) hb x, ENNReal.coe_mul, ENNReal.coe_toNNReal (by finiteness), ← mul_assoc]
 
 end LatticeComplexification
 

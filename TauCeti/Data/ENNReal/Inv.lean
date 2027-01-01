@@ -89,6 +89,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
+* `ENNReal.le_mul_mul_of_forall_nnreal_ge`: a bound `T ≤ k * c * U` with nonzero `k` and `U` follows
+  from the bounds `T ≤ k * C * U` for the finite numbers `C ≥ c`.
 * `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
   of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
@@ -510,6 +512,16 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
   le_of_forall_gt_imp_ge_of_dense fun b hb ↦ by
     obtain ⟨r, hyr, hrb⟩ := lt_iff_exists_nnreal_btwn.1 hb
     exact (h r hyr).trans hrb.le
+
+/-- To bound `T` by a multiple of a constant `c` in `ℝ≥0∞`, it suffices to prove the bound with
+every finite number `C ≥ c` in place of `c`, if the other two factors are nonzero. The constant `c`
+may be infinite; then there is no such `C`, and the right-hand side is infinite. -/
+theorem le_mul_mul_of_forall_nnreal_ge {k c T U : ℝ≥0∞} (hk : k ≠ 0) (hU : U ≠ 0)
+    (h : ∀ C : ℝ≥0, c ≤ C → T ≤ k * C * U) : T ≤ k * c * U := by
+  rcases eq_or_ne c ∞ with rfl | hc
+  · rw [mul_top hk, top_mul hU]
+    exact le_top
+  · simpa only [coe_toNNReal hc] using h _ (coe_toNNReal hc).ge
 
 /-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
 `Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of

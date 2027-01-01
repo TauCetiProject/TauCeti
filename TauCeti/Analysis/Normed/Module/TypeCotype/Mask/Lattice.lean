@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Cotype
 import TauCeti.Analysis.Normed.Module.TypeCotype.Synthesis.Lattice
 import TauCeti.Analysis.Normed.Order.Lattice.Power.Synthesis
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -122,8 +123,8 @@ private theorem le_mul_cot_of_forall {ν : Measure 𝕜} {p : ℝ} (hp : 1 ≤ p
   have h₀ : 0 < bestSignConstant 2 1 * bestSignConstant p (2 * q) :=
     mul_pos (zero_lt_one.trans_le (one_le_bestSignConstant one_pos two_pos))
       (zero_lt_one.trans_le (one_le_bestSignConstant (by linarith) (by linarith)))
-  simpa only [mul_one] using
-    le_mul_cot_mul_of_forall (U := 1) (by positivity) one_ne_zero (by simpa only [mul_one] using h)
+  simpa only [mul_one] using ENNReal.le_mul_mul_of_forall_nnreal_ge (U := 1) (by positivity)
+    one_ne_zero (by simpa only [mul_one] using h)
 
 /-- A finite cotype constant at an extended exponent is one at a real exponent at least one. -/
 private theorem exists_cot_ofReal_lt_top {ν : Measure 𝕜}

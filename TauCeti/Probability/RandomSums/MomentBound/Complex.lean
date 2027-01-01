@@ -28,6 +28,9 @@ controls exponential square moments. When the ratio of the exponents is a natura
 affine phase estimate tensorizes to the multiplier `√k`
 (`TauCeti.momentBound_sqrt_natCast_of_isUnitLaw_or_isStandardGaussianLaw`).
 
+If the constant does not matter, there is a finite multiplier from the moments of any nonzero order
+to those of any finite order (`TauCeti.exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw`).
+
 The results are stated using `TauCeti.MomentBound`, so they apply to finite subsums of an
 infinite series and transfer convergence between moment exponents.
 
@@ -81,6 +84,17 @@ theorem momentBound_of_isUnitLaw_or_isStandardGaussianLaw
   simpa only [NNReal.coe_mul, NNReal.coe_ofNat] using
     (independentPhases_addCircle (ι := Fin n)).eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul
       x (p := q) hp hs
+
+/-- For a complex unit or standard circular Gaussian probability law, there is a finite multiplier
+from the moment norms of any order `p ≠ 0`, possibly infinite, to those of any order `q ≠ ∞`,
+possibly zero, of random sums in a complex seminormed space. -/
+theorem exists_momentBound_of_isUnitLaw_or_isStandardGaussianLaw
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    {ν : Measure ℂ} [IsProbabilityMeasure ν]
+    (hν : ν.IsUnitLaw ∨ ν.IsStandardGaussianLaw) {p q : ℝ≥0∞} (hp : p ≠ 0) (hq : q ≠ ∞) :
+    ∃ K : ℝ≥0, MomentBound ν E q p K :=
+  exists_momentBound_of_forall_ofReal
+    (fun hp _ ↦ ⟨_, momentBound_of_isUnitLaw_or_isStandardGaussianLaw hν hp le_rfl⟩) hp hq
 
 /-- **Hypercontractive moment multipliers for complex random sums.** For `1 < p ≤ q`, the
 complex unit law and the standard circular Gaussian law admit the multiplier

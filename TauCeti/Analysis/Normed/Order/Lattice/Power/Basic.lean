@@ -36,6 +36,8 @@ unit ball of `ℓ^q`. In `ℝ`, or pointwise in a space of functions, this least
 * `TauCeti.LatticePower.le_add`: Minkowski's inequality in the order of the lattice.
 * `TauCeti.latticePower_abs_iff`: the lattice `ℓᵖ` sum depends only on the absolute values `|xᵢ|`,
   and it is monotone in them (`TauCeti.LatticePower.le_of_forall_abs_le`).
+* `TauCeti.latticePower_comp_equiv_iff`: relabelling the index type does not change the lattice `ℓᵖ`
+  sum, and `TauCeti.latticePower_of_subsingleton`: the sum of a single vector is its absolute value.
 * `TauCeti.continuousMap_latticePower`: for `1 ≤ p`, a linear lattice homomorphism `J` from
   `C(S, ℝ)` sends the pointwise `ℓᵖ` norm `t ↦ ‖(fᵢ t)ᵢ‖ₚ` to the lattice `ℓᵖ` sum of the images
   `J fᵢ`.
@@ -116,6 +118,19 @@ theorem LatticePower.le_add [IsOrderedAddMonoid E] {x' : ι → E} {y' s : E}
     simpa only [Pi.add_apply, smul_add, Finset.sum_add_distrib] using
       add_le_add (hx.sum_smul_le hb) (hx'.sum_smul_le hb)
 
+/-- Relabelling a finite family does not change its lattice `ℓᵖ` sum. -/
+@[simp]
+theorem latticePower_comp_equiv_iff {κ : Type*} [Fintype κ] (e : κ ≃ ι) :
+    LatticePower p (x ∘ e) y ↔ LatticePower p x y := by
+  have h (u : E) :
+      (∀ b : κ → ℝ, ‖WithLp.toLp p.conjExponent b‖ ≤ 1 → ∑ i, b i • (x ∘ e) i ≤ u) ↔
+        ∀ b : ι → ℝ, ‖WithLp.toLp p.conjExponent b‖ ≤ 1 → ∑ i, b i • x i ≤ u := by
+    rw [(e.injective.surjective_comp_right (γ := ℝ)).forall]
+    refine forall_congr' fun b ↦ ?_
+    rw [PiLp.norm_toLp_comp_equiv, ← e.sum_comp fun i ↦ b i • x i]
+    rfl
+  simp only [latticePower_iff, h]
+
 end Defs
 
 /-- Negating a finite family does not change its lattice `ℓᵖ` sum. -/
@@ -178,6 +193,17 @@ theorem LatticePower.le_of_forall_abs_le (h : LatticePower p x y) (h' : LatticeP
         Finset.sum_le_sum fun i _ ↦ smul_le_smul_of_nonneg_left (hx i) (abs_nonneg _)
       _ ≤ y' := (latticePower_abs_iff.2 h').sum_smul_le <| by
         rwa [PiLp.norm_eq_of_forall_norm_eq (y := WithLp.toLp p.conjExponent b) fun i ↦ by simp]
+
+/-- The lattice `ℓᵖ` sum of a family with one member is the absolute value of this member. -/
+theorem latticePower_of_subsingleton [Subsingleton ι] (i : ι) (x : ι → E) :
+    LatticePower p x |x i| := by
+  have : Fact (1 ≤ p.conjExponent) := ⟨le_self_add⟩
+  refine latticePower_abs_iff.1 (latticePower_iff.2 ⟨fun b hb ↦ ?_, fun u hu ↦ ?_⟩)
+  · rw [Fintype.sum_subsingleton _ i]
+    exact smul_le_of_le_one_left (abs_nonneg _)
+      ((le_abs_self _).trans ((PiLp.norm_apply_le (WithLp.toLp p.conjExponent b) i).trans hb))
+  · classical
+    simpa [Fintype.sum_subsingleton _ i] using hu (Pi.single i 1) (by simp [PiLp.toLp_single])
 
 end Abs
 

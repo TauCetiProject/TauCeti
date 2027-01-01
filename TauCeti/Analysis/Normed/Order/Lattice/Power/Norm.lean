@@ -21,9 +21,10 @@ lattice sum, which cannot happen in a Banach lattice, the value is zero.
 
 In a Banach lattice it is a norm on the space of families, for every `p` with this convention below
 one: it is finite, vanishes only at zero, is homogeneous and satisfies the triangle inequality. It
-depends only on the absolute values of the vectors and is monotone in them. Homogeneity holds in
-every seminormed space with a partial order that is compatible with nonnegative real factors. On the
-real line it is the `ℓᵖ` norm, for `1 ≤ p`.
+depends only on the absolute values of the vectors and is monotone in them. It does not change if
+the index type is relabelled, and for a single vector it is the norm of this vector. Homogeneity
+holds in every seminormed space with a partial order that is compatible with nonnegative real
+factors. On the real line it is the `ℓᵖ` norm, for `1 ≤ p`.
 
 ## References
 
@@ -76,6 +77,13 @@ theorem latticePowerENorm_zero [SeminormedAddCommGroup E] [Module ℝ E] [Partia
   obtain rfl : y = 0 := (hy.le_of_forall_sum_smul_le fun _ _ ↦ by simp).antisymm hy.nonneg
   simp
 
+/-- Relabelling a family does not change the norm of its lattice `ℓᵖ` sum. -/
+@[simp]
+theorem latticePowerENorm_comp_equiv [AddCommMonoid E] [Module ℝ E] [PartialOrder E] [ENorm E]
+    {κ : Type*} [Fintype κ] (e : κ ≃ ι) (x : ι → E) :
+    latticePowerENorm p (x ∘ e) = latticePowerENorm p x := by
+  simp only [latticePowerENorm_def, latticePower_comp_equiv_iff]
+
 /-- Negating a family does not change the norm of its lattice `ℓᵖ` sum. -/
 @[simp]
 theorem latticePowerENorm_neg [AddCommGroup E] [Module ℝ E] [PartialOrder E] [ENorm E]
@@ -88,6 +96,13 @@ theorem latticePowerENorm_abs [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E
     [PosSMulMono ℝ E] [ENorm E] (x : ι → E) :
     latticePowerENorm p (fun i ↦ |x i|) = latticePowerENorm p x := by
   simp only [latticePowerENorm_def, latticePower_abs_iff]
+
+/-- The norm of the lattice `ℓᵖ` sum of a family with one member is the norm of this member. -/
+theorem latticePowerENorm_of_subsingleton [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+    [HasSolidNorm E] [Module ℝ E] [PosSMulMono ℝ E] [Subsingleton ι] (i : ι) (x : ι → E) :
+    latticePowerENorm p x = ‖x i‖ₑ := by
+  rw [(latticePower_of_subsingleton i x).latticePowerENorm_eq, ← ofReal_norm, norm_abs_eq_norm,
+    ofReal_norm]
 
 /-- The norm of the lattice `ℓᵖ` sum is homogeneous. The order need not be a lattice order, and the
 family need not have a lattice sum. -/

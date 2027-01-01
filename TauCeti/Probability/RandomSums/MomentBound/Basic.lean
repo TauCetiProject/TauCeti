@@ -23,7 +23,9 @@ of this sum is at most `K` times its `p`-th moment norm. The definition quantifi
 indexed by `Fin n`; `TauCeti.MomentBound.lawNorm_le` and `TauCeti.MomentBound.eLpNorm_sum_smul_le`
 apply it to any finite index type. Larger multipliers are admissible as well
 (`TauCeti.MomentBound.mono`). For a probability measure `ν` a multiplier stays admissible if `q`
-decreases and `p` increases (`TauCeti.MomentBound.mono_exponent`).
+decreases and `p` increases (`TauCeti.MomentBound.mono_exponent`). Hence multipliers between all
+positive real exponents give multipliers for all `q ≠ ∞` and `p ≠ 0`
+(`TauCeti.exists_momentBound_of_forall_ofReal`).
 
 On a complex space, a real coefficient law and its image in `ℂ` have the same moment multipliers
 (`TauCeti.momentBound_map_ofReal_iff`), so comparisons for real signs hold for signs viewed as
@@ -107,6 +109,18 @@ theorem MomentBound.mono_exponent [IsProbabilityMeasure ν] {E : Type*} [Seminor
     (hp : p ≤ p') : MomentBound ν E q' p' K :=
   fun n x ↦ (eLpNorm_le_eLpNorm_of_exponent_le hq).trans <|
     (h n x).trans (by gcongr; exact eLpNorm_le_eLpNorm_of_exponent_le hp)
+
+/-- If a probability law has a finite multiplier between the moment norms of any two positive real
+orders, then it has one from the moment norms of any order `p ≠ 0`, possibly infinite, to those of
+any order `q ≠ ∞`, possibly zero. -/
+theorem exists_momentBound_of_forall_ofReal [IsProbabilityMeasure ν] {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    (h : ∀ {p q : ℝ}, 0 < p → 0 < q → ∃ K : ℝ≥0, MomentBound ν E (.ofReal q) (.ofReal p) K)
+    {p q : ℝ≥0∞} (hp : p ≠ 0) (hq : q ≠ ∞) : ∃ K : ℝ≥0, MomentBound ν E q p K := by
+  obtain ⟨p', -, hp', hpp'⟩ := ENNReal.lt_iff_exists_real_btwn.1 (pos_iff_ne_zero.2 hp)
+  obtain ⟨K, hK⟩ := h (ENNReal.ofReal_pos.1 hp') (by positivity : 0 < q.toReal + 1)
+  exact ⟨K, hK.mono_exponent ((ENNReal.le_ofReal_iff_toReal_le hq (by positivity)).2
+    (le_add_of_nonneg_right zero_le_one)) hpp'.le⟩
 
 variable [OpensMeasurableSpace 𝕜]
 
