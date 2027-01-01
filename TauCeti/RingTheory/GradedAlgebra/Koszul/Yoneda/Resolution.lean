@@ -83,6 +83,11 @@ canonical covers. The terms reduce to the induced modules of the syzygy tower. -
 /-- The terms of the resolution are the projectives induced from the syzygy generators. -/
 @[simp] theorem resolution_X (n : ℕ) : (resolution G h).X n = (T n).induced G := (rfl)
 
+/-- The term in homological degree `n` carries the grading induced from the
+degree-`n` component of the `n`th syzygy. -/
+@[simp] theorem resolution_grading (n : ℕ) :
+    (resolution G h).grading n = ((T n).induced G).grading := (rfl)
+
 /-- The differential is the composite of the cover and the kernel inclusion. -/
 @[simp] theorem resolution_d (n : ℕ) : (resolution G h).d n = (differential G h n).hom := (rfl)
 
