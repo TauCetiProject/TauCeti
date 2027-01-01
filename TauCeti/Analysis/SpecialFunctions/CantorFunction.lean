@@ -15,6 +15,7 @@ public import TauCeti.Topology.Instances.CantorSet.Gap
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.Analysis.Calculus.Monotone.Series
+import TauCeti.Topology.Instances.CantorSet
 
 /-!
 # The Cantor–Lebesgue function
@@ -113,9 +114,9 @@ theorem cantorFunction_eq_sSup (x : ℝ) :
     cantorFunction x = sSup ((fun s ↦ ofDigits fun i ↦ cond (s i) (1 : Fin 2) 0) ''
       {s | (cantorSetEquivNatToBool.symm s : ℝ) ≤ x}) := (rfl)
 
-/-- Mathlib's `cantorSetEquivNatToBool.symm` is defined by this formula. -/
 private lemma ternary_eq (s : ℕ → Bool) :
-    ternary s = ofDigits fun i ↦ cond (s i) (2 : Fin 3) 0 := (rfl)
+    ternary s = ofDigits fun i ↦ cond (s i) (2 : Fin 3) 0 :=
+  coe_cantorSetEquivNatToBool_symm s
 
 private lemma range_ternary : range ternary = cantorSet := by
   ext x
