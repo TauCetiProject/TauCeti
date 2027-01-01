@@ -15,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
+import TauCeti.Algebra.Group.Action.TwistedConj
 import TauCeti.AlgebraicGeometry.GroupScheme.Lang.Affine
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.Semilinear.FixedPoints
@@ -53,6 +54,7 @@ Frobenius-semilinear on it. The corrections converge because `O` is complete.
 public section
 
 open IsLocalRing WithConv CategoryTheory TensorProduct
+open scoped Pointwise
 
 namespace TauCeti.HopfAlgebra
 
@@ -144,20 +146,22 @@ private theorem exists_mem_congruenceSubgroup_inv_mul_mem (h𝔪 : (maximalIdeal
   rw [ker_congruenceCotangentHom] at hker
   simpa only [Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv] using hker
 
-/-- A solution of `x⁻¹ φ(x) = y` modulo `𝔪 ^ (n + 1)` is congruent modulo `𝔪 ^ (n + 1)` to a
-solution modulo `𝔪 ^ (n + 2)`. -/
-private theorem exists_mul_inv_mem_congruenceSubgroup (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0)
-    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (n : ℕ) {x y : WithConv (H →ₐ[R] O)}
-    (hx : x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 1))) :
-    ∃ x', x'⁻¹ * AlgHom.mapValue φ x' * y⁻¹ ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 2)) ∧
-      x' * x⁻¹ ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 1)) := by
-  obtain ⟨u, hu, hux⟩ := exists_mem_congruenceSubgroup_inv_mul_mem (φ := φ) h𝔪 hf hφ n
-    ((congruenceSubgroup_normal _).conj_mem _ (inv_mem hx) x)
-  refine ⟨u * x, ?_, by simpa using hu⟩
-  convert (congruenceSubgroup_normal _).conj_mem _ (inv_mem hux)
-    (x⁻¹ * (u⁻¹ * AlgHom.mapValue φ u)) using 1
-  rw [map_mul]
-  group
+omit [IsSepClosed (ResidueField O)] [Algebra.FormallySmooth R H] in
+/-- The partial products of elements `g n` of the congruence subgroups of levels `𝔪 ^ (n + 1)`
+converge. -/
+private theorem exists_forall_prod_inv_mul_mem_congruenceSubgroup {g : ℕ → WithConv (H →ₐ[R] O)}
+    (hg : ∀ n, g n ∈ congruenceSubgroup R H (maximalIdeal O ^ (n + 1))) :
+    ∃ x, ∀ n, ((List.range n).map g).prod⁻¹ * x ∈
+      congruenceSubgroup R H (maximalIdeal O ^ (n + 1)) := by
+  have hP (n : ℕ) : ((List.range (n + 1)).map g).prod * ((List.range n).map g).prod⁻¹ ∈
+      congruenceSubgroup R H (maximalIdeal O ^ (n + 1)) := by
+    rw [List.prod_range_succ]
+    exact (congruenceSubgroup_normal _).conj_mem _ (hg n) _
+  obtain ⟨x, hx, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
+    (g := fun n ↦ ((List.range n).map g).prod) fun n ↦
+      congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right n.le_succ) (hP n)
+  exact ⟨x, fun n ↦ (congruenceSubgroup_normal _).mem_comm
+    (by simpa [mul_assoc] using mul_mem (hx (n + 1)) (hP n))⟩
 
 /-- **Successive approximation for the Lang map.** Let `O` be a complete local ring with finitely
 generated maximal ideal `𝔪` and separably closed residue field of characteristic `p`, let `φ` be an
@@ -169,43 +173,47 @@ theorem exists_inv_mul_mapValue_eq_of_mem (h𝔪 : (maximalIdeal O).FG) (hf : f 
     (hyz : z⁻¹ * AlgHom.mapValue φ z * y⁻¹ ∈ congruenceSubgroup R H (maximalIdeal O)) :
     ∃ x, x * z⁻¹ ∈ congruenceSubgroup R H (maximalIdeal O) ∧
       x⁻¹ * AlgHom.mapValue φ x = y := by
-  let K (n : ℕ) := congruenceSubgroup R H (maximalIdeal O ^ n)
-  have step (n : ℕ) (x : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 1)}) :
-      ∃ x' : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 2)},
-        x'.val * x.val⁻¹ ∈ K (n + 1) := by
-    obtain ⟨x', hx', hxx'⟩ := exists_mul_inv_mem_congruenceSubgroup h𝔪 hf hφ n x.property
-    exact ⟨⟨x', hx'⟩, hxx'⟩
-  choose t ht using step
-  let s (n : ℕ) : {x // x⁻¹ * AlgHom.mapValue φ x * y⁻¹ ∈ K (n + 1)} :=
-    Nat.rec ⟨z, by simpa [K] using hyz⟩ t n
-  have hs₀ : (s 0).val = z := rfl
-  have hs (n : ℕ) : s (n + 1) = t n (s n) := rfl
-  have hK (n : ℕ) : K (n + 1) ≤ K n :=
+  let F (n : ℕ) := congruenceSubgroup R H (maximalIdeal O ^ (n + 1))
+  have hF (n : ℕ) : (F n).Normal := congruenceSubgroup_normal _
+  have hFle (n : ℕ) : F n ≤ congruenceSubgroup R H (maximalIdeal O ^ n) :=
     congruenceSubgroup_mono _ _ _ (Ideal.pow_le_pow_right n.le_succ)
-  -- the limit of the solutions
-  obtain ⟨x, hx, -⟩ := existsUnique_forall_mul_inv_mem_congruenceSubgroup
-    (g := fun n ↦ (s n).val) fun n ↦ by rw [hs]; exact hK n (ht n (s n))
-  refine ⟨x, ?_, ?_⟩
-  · have h₁ : (s 1).val * z⁻¹ ∈ K 1 := by
-      rw [← hs₀, show s 1 = t 0 (s 0) from hs 0]
-      exact ht 0 (s 0)
-    have h := mul_mem (hx 1) h₁
-    rwa [pow_one, mul_assoc, inv_mul_cancel_left] at h
-  -- `x⁻¹ φ(x)` and `y` are both limits of the constant sequence `y`
-  have hφK (n : ℕ) : K n ≤ (K n).comap (AlgHom.mapValue φ) :=
+  have hφF (n : ℕ) : F n ≤ (F n).comap (AlgHom.mapValue φ) :=
     congruenceSubgroup_le_comap_mapValue φ
-      (IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ n)
-  refine (existsUnique_forall_mul_inv_mem_congruenceSubgroup (I := maximalIdeal O)
-    (g := fun _ ↦ y) fun n ↦ by simp).unique (fun n ↦ ?_) fun n ↦ by simp
-  have h1 : (x : WithConv (H →ₐ[R] O) ⧸ K n) = (s n).val :=
-    (QuotientGroup.eq_iff_div_mem).2 (by simpa only [div_eq_mul_inv] using hx n)
-  have h2 : (AlgHom.mapValue φ x : WithConv (H →ₐ[R] O) ⧸ K n) = AlgHom.mapValue φ (s n).val :=
-    (QuotientGroup.eq_iff_div_mem).2 (by
-      simpa only [Subgroup.mem_comap, map_mul, map_inv, div_eq_mul_inv] using hφK n (hx n))
-  have h3 := (QuotientGroup.eq_one_iff _).2 (hK n (s n).property)
-  rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv] at h3
-  refine (QuotientGroup.eq_one_iff _).1 ?_
-  rw [QuotientGroup.mk_mul, QuotientGroup.mk_mul, QuotientGroup.mk_inv, h1, h2, h3]
+      (IsLocalRing.maximalIdeal_pow_le_comap_of_residue_eq_pow hφ (n + 1))
+  -- `y = x⁻¹ φ(x)` for `x = g⁻¹ z` if `g` moves `z y φ(z)⁻¹` to `1` by twisted conjugation
+  have hc : z * y * (AlgHom.mapValue φ z)⁻¹ ∈ (F 0 : Set (WithConv (H →ₐ[R] O))) * 1 := by
+    have hyz₀ : z⁻¹ * AlgHom.mapValue φ z * y⁻¹ ∈ F 0 := by rwa [← pow_one (maximalIdeal O)] at hyz
+    rw [mul_one, SetLike.mem_coe]
+    convert (hF 0).conj_mem _ (inv_mem hyz₀) z using 1
+    simp only [mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel, mul_one]
+  have h : ∃ g ∈ F 0, (AlgHom.mapValue φ).twistedConjugate (z * y * (AlgHom.mapValue φ z)⁻¹) g ∈
+      (1 : Set (WithConv (H →ₐ[R] O))) := by
+    refine MonoidHom.exists_twistedConjugate_mem_of_forall_exists_prod_inv_mul_mem
+      (fun _ ↦ exists_forall_prod_inv_mul_mem_congruenceSubgroup) (fun a ha ↦ ?_)
+      (fun n a ha ↦ ?_) hc
+    · -- the congruence subgroups have trivial intersection
+      have haF (n : ℕ) : a ∈ F n := by
+        obtain ⟨g, hg, hga⟩ := ha n
+        rw [mul_one, SetLike.mem_coe, MonoidHom.twistedConjugate_apply] at hga
+        exact ((F n).mul_mem_cancel_left (inv_mem hg)).1
+          (((F n).mul_mem_cancel_right (hφF n hg)).1 hga)
+      exact (existsUnique_forall_mul_inv_mem_congruenceSubgroup (I := maximalIdeal O)
+        (g := fun _ ↦ 1) fun n ↦ by simp).unique (fun n ↦ by simpa using hFle n (haF n))
+        fun n ↦ by simp
+    · rw [mul_one, SetLike.mem_coe] at ha
+      obtain ⟨x, hx, hxa⟩ := exists_mem_congruenceSubgroup_inv_mul_mem (φ := φ) h𝔪 hf hφ n ha
+      refine ⟨x⁻¹, inv_mem hx, ?_⟩
+      rw [mul_one, SetLike.mem_coe]
+      convert (hF (n + 1)).conj_mem _ hxa (AlgHom.mapValue φ x) using 1
+      rw [MonoidHom.twistedConjugate_apply, map_inv]
+      group
+  obtain ⟨g, hg, hgy⟩ := h
+  refine ⟨g⁻¹ * z, by simpa [F] using hg, ?_⟩
+  rw [Set.mem_one, MonoidHom.twistedConjugate_apply] at hgy
+  have hzy : z * y * (AlgHom.mapValue φ z)⁻¹ = g * (AlgHom.mapValue φ g)⁻¹ :=
+    eq_mul_inv_of_mul_eq (by rwa [mul_assoc, inv_mul_eq_one, eq_comm] at hgy)
+  rw [map_mul, map_inv, mul_inv_rev, inv_inv, mul_assoc, ← mul_assoc g, ← hzy]
+  group
 
 end Lift
 

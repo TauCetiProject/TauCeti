@@ -22,6 +22,8 @@ ideals of `K₂ ⊗[k] H`. This file shows that it is an order isomorphism. No `
 * `TauCeti.CommHopfAlgCat.map_mem_mapScalarsHopfIdeal_algEquiv_iff` and
   `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_algEquiv_iff`: transport
   preserves and reflects membership and containment.
+* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_trans` and
+  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_mul`: transport is functorial.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdealOrderIso`: transport of Hopf ideals along a
   `k`-algebra equivalence as an order isomorphism.
 
@@ -69,6 +71,22 @@ theorem map_mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂) (I : 
       mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ↔ x ∈ I :=
   map_mem_mapScalarsHopfIdeal_iff (.of_bijective e.bijective)
 
+/-- Transport along a composite equivalence is the composition of the transports. -/
+@[simp]
+theorem mapScalarsHopfIdeal_algEquiv_trans {K₃ : Type y} [CommRing K₃] [Algebra k K₃]
+    (e₁ : K₁ ≃ₐ[k] K₂) (e₂ : K₂ ≃ₐ[k] K₃) (I : HopfIdeal K₁ (K₁ ⊗[k] H)) :
+    mapScalarsHopfIdeal (e₁.trans e₂ : K₁ →ₐ[k] K₃) I =
+      mapScalarsHopfIdeal (e₂ : K₂ →ₐ[k] K₃) (mapScalarsHopfIdeal (e₁ : K₁ →ₐ[k] K₂) I) := by
+  rw [mapScalarsHopfIdeal_mapScalarsHopfIdeal]
+  exact congrArg (mapScalarsHopfIdeal · I) (AlgHom.ext (AlgEquiv.trans_apply e₁ e₂))
+
+/-- Transport along a product of automorphisms is the composition of the transports. -/
+@[simp]
+theorem mapScalarsHopfIdeal_algEquiv_mul (σ τ : K₁ ≃ₐ[k] K₁) (I : HopfIdeal K₁ (K₁ ⊗[k] H)) :
+    mapScalarsHopfIdeal (σ * τ : K₁ ≃ₐ[k] K₁).toAlgHom I =
+      mapScalarsHopfIdeal (σ : K₁ →ₐ[k] K₁) (mapScalarsHopfIdeal (τ : K₁ →ₐ[k] K₁) I) :=
+  mapScalarsHopfIdeal_algEquiv_trans τ σ I
+
 /-- Transport of Hopf ideals along a `k`-algebra equivalence `e : K₁ ≃ₐ[k] K₂` as an order
 isomorphism. -/
 noncomputable def mapScalarsHopfIdealOrderIso (e : K₁ ≃ₐ[k] K₂) :
@@ -113,11 +131,9 @@ theorem mapScalarsHopfIdealOrderIso_refl :
 theorem mapScalarsHopfIdealOrderIso_trans {K₃ : Type y} [CommRing K₃] [Algebra k K₃]
     (e₁ : K₁ ≃ₐ[k] K₂) (e₂ : K₂ ≃ₐ[k] K₃) :
     mapScalarsHopfIdealOrderIso (H := H) (e₁.trans e₂) =
-      (mapScalarsHopfIdealOrderIso e₁).trans (mapScalarsHopfIdealOrderIso e₂) := by
-  have h : ((e₁.trans e₂ : K₁ ≃ₐ[k] K₃) : K₁ →ₐ[k] K₃) = (e₂ : K₂ →ₐ[k] K₃).comp e₁ :=
-    AlgHom.ext fun _ ↦ rfl
-  refine OrderIso.ext (funext fun I ↦ ?_)
-  rw [OrderIso.trans_apply, mapScalarsHopfIdealOrderIso_apply, mapScalarsHopfIdealOrderIso_apply,
-    mapScalarsHopfIdealOrderIso_apply, mapScalarsHopfIdeal_mapScalarsHopfIdeal, h]
+      (mapScalarsHopfIdealOrderIso e₁).trans (mapScalarsHopfIdealOrderIso e₂) :=
+  OrderIso.ext (funext fun I ↦ by
+    rw [OrderIso.trans_apply, mapScalarsHopfIdealOrderIso_apply, mapScalarsHopfIdealOrderIso_apply,
+      mapScalarsHopfIdealOrderIso_apply, mapScalarsHopfIdeal_algEquiv_trans])
 
 end TauCeti.CommHopfAlgCat

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.ScalarConjugation
 import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
 
 /-!
 # Conjugates of pinnings by automorphisms of the base
@@ -317,11 +318,8 @@ theorem scalarConj_one : P.scalarConj (1 : L ≃ₐ[k] L) = P :=
 /-- Conjugation by a product is successive conjugation. -/
 theorem scalarConj_mul : P.scalarConj (σ * τ) = (P.scalarConj τ).scalarConj σ :=
   ext_rootVector (by simp only [scalarConj_torus, SplitMaximalTorus.scalarConj_mul])
-    (by
-      rw [scalarConj_borel, scalarConj_borel, scalarConj_borel,
-        CommHopfAlgCat.mapScalarsHopfIdeal_mapScalarsHopfIdeal]
-      exact congrArg (CommHopfAlgCat.mapScalarsHopfIdeal · _)
-        (AlgHom.ext (AlgEquiv.mul_apply σ τ))) fun α _ _ ↦ by
+    (by rw [scalarConj_borel, scalarConj_borel, scalarConj_borel,
+      CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_mul]) fun α _ _ ↦ by
       rw [scalarConj_rootVector, scalarConj_rootVector, scalarConj_rootVector,
         LinearEquiv.symm_apply_apply, ScalarAut.mul_smul_tensor]
 
