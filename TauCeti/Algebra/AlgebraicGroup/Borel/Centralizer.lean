@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
@@ -22,6 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.Coinvariants
+import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Representation.ExteriorStabilizer.Character
 import TauCeti.Algebra.AlgebraicGroup.Representation.StableLine
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Character
@@ -67,6 +69,9 @@ out by `I`, and `B = ⊥` says that it is the whole group.
 * `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter`: in a
   reductive group in characteristic zero, every Borel subgroup containing `T` is `P(ψ)` for some
   regular `ψ`.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal`: in a reductive
+  group in characteristic zero, every Borel subgroup is `P(l)` for a cocharacter `l` with
+  commutative centralizer.
 
 ## References
 
@@ -283,5 +288,22 @@ theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_coch
   have hP := ((isBorelOverAlgClosed_iff ..).mp
     (T.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter hH hψ)).2
   exact ⟨ψ, hψ, hle.antisymm (hP.le_of_le hBmin.prop hle)⟩
+
+/-- **Every Borel subgroup of a reductive group is dynamic.** Over an algebraically closed field of
+characteristic zero, a Borel subgroup of a reductive group is `P(l)` for a cocharacter `l` whose
+centralizer `Z(l)` is commutative. -/
+theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal {k : Type u}
+    [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {B : HopfIdeal k H}
+    (hB : IsBorelOverAlgClosed k H B) (hH : reductiveCommHopfAlgProperty k H) :
+    ∃ l : H →ₐc[k] LaurentPolynomial k, B = parabolicDefiningHopfIdeal l ∧
+      Coalgebra.IsCocomm k (CommHopfAlgCat.quotient H.obj (leviDefiningHopfIdeal l)) := by
+  have := ((isBorelOverAlgClosed_iff ..).mp hB).1
+  obtain ⟨J, hBJ, hJ⟩ := hB.exists_isMaximalTorus_ge
+  obtain ⟨T, hT⟩ := hJ.exists_splitMaximalTorus
+  obtain ⟨ψ, hψ, hBψ⟩ :=
+    hB.exists_eq_parabolicDefiningHopfIdeal_cocharacter hH T (hBJ.trans hT.ge)
+  refine ⟨T.coordinateMap.hom.cocharacter ψ, hBψ, ?_⟩
+  rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ]
+  exact (T.splitTorus_quotient.torus k _).isCocomm
 
 end TauCeti
