@@ -18,8 +18,7 @@ import Mathlib.Data.Int.Interval
 A common strict lower bound on the coefficient complexes makes each total degree contain
 only finitely many nonzero Čech summands. Termwise acyclic augmented Čech complexes then
 make the canonical total augmentation a quasi-isomorphism. This applies to the restriction
-`P(Y × -)` of a presheaf of complexes to a subterminal object `Y`, such as any object of a thin
-category, mapping to a member of the family
+`P(Y × -)` of a presheaf of complexes to an object `Y` mapping to a member of the family
 (`TauCeti.CategoryTheory.quasiIso_cechTotalComplexAugmentation_prod_of_hom`).
 
 ## References
@@ -181,16 +180,15 @@ theorem quasiIso_cechTotalComplexAugmentation (b : ℤ)
   exact quasiIso_totalCoaugmentationUpInt _ _ _ hfin hr
 
 /-- **Restriction to an object mapping to a member has an acyclic augmented total Čech complex.**
-If the subterminal object `Y` maps to a member of the family `U`, the augmentation of the total Čech
+If `Y` maps to a member of the family `U`, the augmentation of the total Čech
 complex of `P(Y × -)` for `U` is a quasi-isomorphism, for a presheaf of complexes `P` vanishing
 below a common degree. This is the total-complex form of `quasiIso_cechAugmentation_prod_of_hom`.
 -/
 theorem quasiIso_cechTotalComplexAugmentation_prod_of_hom (b : ℤ)
-    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) {Y : C} (hY : IsSubterminal Y) {i₀ : ι}
-    (g : Y ⟶ U i₀) :
+    (hP : ∀ X q, q < b → IsZero ((P.obj X).X q)) (Y : C) {i₀ : ι} (g : Y ⟶ U i₀) :
     QuasiIso (cechTotalComplexAugmentation U hT ((prod.functor.obj Y).op ⋙ P)) :=
   quasiIso_cechTotalComplexAugmentation U _ hT b (fun _ q hq ↦ hP _ q hq) fun q ↦
-    quasiIso_cechAugmentation_prod_of_hom U hT (P ⋙ HomologicalComplex.eval A _ q) hY g
+    quasiIso_cechAugmentation_prod_of_hom U hT (P ⋙ HomologicalComplex.eval A _ q) Y g
 
 end
 

@@ -14,7 +14,6 @@ import TauCeti.AlgebraicGeometry.Cohomology.OpenImmersion
 import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.AddCommGrp
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison
-import TauCeti.CategoryTheory.Thin
 
 /-!
 # Serre's vanishing theorem on affine opens
@@ -175,7 +174,7 @@ private lemma quasiIso_cechAugmentation_finset {ι : Type u} (V : ι → X.Opens
       ((prod.functor.obj Y).op ⋙ ((SheafOfModules.toSheaf X.ringCatSheaf).obj M).obj)) := by
   induction hs using Finset.Nonempty.cons_induction generalizing Y with
   | singleton a =>
-    exact quasiIso_cechAugmentation_prod_of_hom _ isTerminalTop _ (isSubterminal_of_isThin Y)
+    exact quasiIso_cechAugmentation_prod_of_hom _ isTerminalTop _ Y
       (i₀ := ⟨a, Finset.mem_singleton_self a⟩) (homOfLE (by simpa using hYs))
   | cons a s ha _ ih =>
     obtain ⟨V₁, hV₁, hYV₁, hV₁s⟩ := hU.exists_mem_range_basicOpen_le_sup (A := V a)
@@ -194,10 +193,9 @@ private lemma quasiIso_cechAugmentation_finset {ι : Type u} (V : ι → X.Opens
     let e := prod.restrictionIso Y (T 1) F.obj
     refine (quasiIso_cechAugmentation_iff_of_fin_two_of_quasiIso_prod isTerminalTop
       ((prod.functor.obj Y).op ⋙ F.obj) T W (fun n b ↦ ?_)
-      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (isSubterminal_of_isThin (T 0))
-        (i₀ := ⟨a, ha'⟩) (𝟙 _)) ?_
-      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (isSubterminal_of_isThin (T 0 ⨯ T 1))
-        (i₀ := ⟨a, ha'⟩) prod.fst)).2 (quasiIso_cechAugmentation_fin_two M hU hY T hT hYV₁)
+      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (T 0) (i₀ := ⟨a, ha'⟩) (𝟙 _)) ?_
+      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (T 0 ⨯ T 1) (i₀ := ⟨a, ha'⟩)
+        prod.fst)).2 (quasiIso_cechAugmentation_fin_two M hU hY T hT hYV₁)
     · -- the two-member cover, restricted to a finite intersection of members of `W`
       let e' := prod.restrictionIso Y (∏ᶜ fun j ↦ W (b j)) F.obj
       exact (quasiIso_cechAugmentation_iff_of_iso T isTerminalTop _ e').2
@@ -212,7 +210,7 @@ private lemma quasiIso_cechAugmentation_finset {ι : Type u} (V : ι → X.Opens
           prod.restrictionIso _ _ F.obj)).2
           (ih _ (Topology.prod_pi_mem_of_inf_mem (U := W) Scheme.inf_mem_range_basicOpen
             (fun i ↦ hV i) hYT₁ n b) ((leOfHom (prod.fst ≫ prod.snd)).trans hV₁s))
-      · exact quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (isSubterminal_of_isThin _)
+      · exact quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ _
           (i₀ := ⟨b 0, Finset.mem_cons_of_mem (b 0).property⟩) (Pi.π _ 0)
       · exact (quasiIso_cechAugmentation_iff_of_iso _ _ _ e).2
           (ih _ hYT₁ ((leOfHom prod.snd).trans hV₁s))

@@ -23,7 +23,6 @@ import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.AddCommGrp
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison
-import TauCeti.CategoryTheory.Thin
 
 /-!
 # Čech complexes of flasque sheaves, and degree zero Čech cohomology
@@ -157,7 +156,7 @@ private lemma quasiIso_cechAugmentation_prod_finset {ι : Type u} (U : ι → Op
       ((prod.functor.obj Y).op ⋙ F.presheaf)) := by
   induction hs using Finset.Nonempty.cons_induction generalizing Y with
   | singleton a =>
-    exact quasiIso_cechAugmentation_prod_of_hom _ isTerminalTop _ (isSubterminal_of_isThin Y)
+    exact quasiIso_cechAugmentation_prod_of_hom _ isTerminalTop _ Y
       (i₀ := ⟨a, Finset.mem_singleton_self a⟩) (homOfLE (by simpa using hY))
   | cons a s ha _ ih =>
     -- the cover refines the two-member cover by `U a` and `⋃_{i ∈ s} U i`
@@ -171,10 +170,9 @@ private lemma quasiIso_cechAugmentation_prod_finset {ι : Type u} (U : ι → Op
       · exact ⟨0, ⟨𝟙 _⟩⟩
       · exact ⟨1, ⟨homOfLE (Finset.le_sup (f := U) hk)⟩⟩
     refine (quasiIso_cechAugmentation_iff_of_fin_two isTerminalTop Q V hW
-      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop Q (isSubterminal_of_isThin (V 0))
-        (i₀ := ⟨a, ha'⟩) (𝟙 _)) ?_
-      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop Q (isSubterminal_of_isThin (V 0 ⨯ V 1))
-        (i₀ := ⟨a, ha'⟩) prod.fst)).2
+      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop Q (V 0) (i₀ := ⟨a, ha'⟩) (𝟙 _)) ?_
+      (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop Q (V 0 ⨯ V 1) (i₀ := ⟨a, ha'⟩)
+        prod.fst)).2
       (quasiIso_cechAugmentation_fin_two F Y V (by simpa [V, Finset.sup_cons] using hY))
     -- the restriction to `⋃_{i ∈ s} U i` is compared with the cover by the `U i`, `i ∈ s`
     let W' : s → Opens X := fun i ↦ U i
@@ -185,7 +183,7 @@ private lemma quasiIso_cechAugmentation_prod_finset {ι : Type u} (U : ι → Op
     · exact (quasiIso_cechAugmentation_iff_of_iso _ _ _ (Functor.isoWhiskerLeft _ e ≪≫
         prod.restrictionIso _ _ F.presheaf)).2
         (ih _ (leOfHom (prod.fst ≫ prod.snd)))
-    · exact quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ (isSubterminal_of_isThin _)
+    · exact quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ _
         (i₀ := ⟨b 0, Finset.mem_cons_of_mem (b 0).property⟩) (Pi.π _ 0)
     · exact (quasiIso_cechAugmentation_iff_of_iso _ _ _ e).2 (ih _ (leOfHom prod.snd))
 

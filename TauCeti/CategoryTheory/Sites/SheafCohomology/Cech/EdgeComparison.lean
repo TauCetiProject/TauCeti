@@ -51,7 +51,7 @@ extends the Čech direction by zero instead.
   row `q = 0` of the Čech bicomplex of `K`.
 * `cechRowCoaugmentation_comp_flipXIso_inv_comp_cechComplexFunctorMap_app`, in the same namespace:
   under the identification of this row with the Čech complex of `K⁰`, it is induced by `F ⟶ K⁰`.
-* `rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_app`,
+* `rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMap_app`,
   `rowCoaugmentation_cechRowCoaugmentation`, in the same namespace: in each degree the two edge maps
   are the Čech augmentation of `Kᵠ` and the product of the maps `ε`.
 * `TauCeti.CategoryTheory.quasiIso_totalCoaugmentation_cechAugmentation₀`,
@@ -187,7 +187,7 @@ single complex on `Čᵖ(U, F)`. -/
 lemma rowCoaugmentation_cechRowCoaugmentation (p : ℕ) :
     rowCoaugmentation (HomologicalComplex₂.flip ((cechComplexFunctor U).obj K))
         (cechRowCoaugmentation U ε) (cechRowCoaugmentation_comp_d U ε) p =
-      ((cechComplexFunctorMapIso U (CochainComplex.single₀ A)).hom.app F).f p ≫
+      ((cechComplexFunctorMap U (CochainComplex.single₀ A)).app F).f p ≫
         ((cechComplexFunctor U).map ε).f p := by
   let S := CochainComplex.single₀ A
   refine HomologicalComplex.from_single_hom_ext (HomologicalComplex.piX_hom_ext
@@ -201,7 +201,7 @@ lemma rowCoaugmentation_cechRowCoaugmentation (p : ℕ) :
     -- composed as terms for the same reason as in `cechRowCoaugmentation_f_π`
     (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <| (Category.assoc _ _ _).symm.trans <|
       h₂ =≫ _
-  rw [rowCoaugmentation_f_zero, cechComplexFunctorMapIso_hom]
+  rw [rowCoaugmentation_f_zero]
   refine (cechRowCoaugmentation_f_π U ε p a).trans <|
     Eq.trans ?_ (congrArg (fun f ↦ f.f 0) h₃).symm
   simp only [S, NatTrans.augmentationι_app, HomologicalComplex.comp_f,
@@ -217,15 +217,15 @@ end Row
 of the row `q` of the Čech bicomplex of `K` induced by `cechAugmentation₀ U hT K` is
 `cechAugmentation U hT Kᵠ`, where the row `q` is identified with the Čech complex of `Kᵠ`. -/
 @[reassoc]
-lemma rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_app
+lemma rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMap_app
     (K : Cᵒᵖ ⥤ CochainComplex A ℕ) {T : C} (hT : IsTerminal T) (q : ℕ) :
     rowCoaugmentation ((cechComplexFunctor U).obj K) (cechAugmentation₀ U hT K)
         (cechAugmentation₀_comp_d U hT K) q ≫
-        (cechComplexFunctorMapIso U (HomologicalComplex.eval A (ComplexShape.up ℕ) q)).hom.app K =
+        (cechComplexFunctorMap U (HomologicalComplex.eval A (ComplexShape.up ℕ) q)).app K =
       cechAugmentation U hT (K ⋙ HomologicalComplex.eval A (ComplexShape.up ℕ) q) := by
   refine HomologicalComplex.from_single_hom_ext ?_
   rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, ← HomologicalComplex.eval_map,
-    cechComplexFunctorMapIso_hom, ← cechAugmentation₀_eq_f_zero]
+    ← cechAugmentation₀_eq_f_zero]
   exact map_cechAugmentation₀_comp_cechComplexFunctorMap U
     (HomologicalComplex.eval A (ComplexShape.up ℕ) q) hT K
 
@@ -248,9 +248,10 @@ theorem quasiIso_totalCoaugmentation_cechAugmentation₀
     QuasiIso (totalCoaugmentation ((cechComplexFunctor U).obj K) (cechAugmentation₀ U hT K)
       (cechAugmentation₀_comp_d U hT K)) := by
   refine quasiIso_totalCoaugmentation _ _ _ fun q ↦ ?_
+  have := isIso_cechComplexFunctorMap_app U (HomologicalComplex.eval A (ComplexShape.up ℕ) q) K
   have := hK q
-  rw [← rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_app] at this
-  exact (quasiIso_iff_comp_right _ ((cechComplexFunctorMapIso U _).hom.app K)).1 this
+  rw [← rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMap_app] at this
+  exact (quasiIso_iff_comp_right _ _).1 this
 
 end Column
 
@@ -268,6 +269,7 @@ theorem quasiIso_totalRowCoaugmentation_cechRowCoaugmentation
   have hp : QuasiIso (((cechComplexFunctor U).map ε).f p) := by
     rw [cechComplexFunctor_map_f]
     exact TauCeti.quasiIso_pi_map _ fun a ↦ hε p a
+  have := isIso_cechComplexFunctorMap_app U (CochainComplex.single₀ A) F
   rw [rowCoaugmentation_cechRowCoaugmentation]
   infer_instance
 

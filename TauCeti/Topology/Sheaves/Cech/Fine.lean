@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Sheaves.Fine
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
-import TauCeti.CategoryTheory.Thin
 
 /-!
 # Fine sheaves have no higher Čech cohomology
@@ -75,8 +74,7 @@ unity subordinate to a family `U` of opens. Then the augmented Čech complex
 theorem IsPartitionOfUnity.quasiIso_cechAugmentation {F : X.Sheaf C}
     {U : ι → Opens X} {η : ι → (F ⟶ F)} (hη : F.IsPartitionOfUnity U η) :
     QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
-  quasiIso_cechAugmentation_of_retract_pi U isTerminalTop (fun _ ↦ isSubterminal_of_isThin _) _
-    hη.retractPiRestrict
+  quasiIso_cechAugmentation_of_retract_pi U isTerminalTop _ hη.retractPiRestrict
 
 /-- **Fine sheaves are acyclic for every open cover.** For a fine sheaf `F` on any topological
 space, valued for instance in an abelian category with products, and any open cover `U`, the
