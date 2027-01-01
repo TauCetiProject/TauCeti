@@ -12,8 +12,8 @@ public import TauCeti.Probability.RandomTessellation.Basic
 
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.ConditionalProbability
 import TauCeti.Topology.Algebra.Module.SecondCountable
 
