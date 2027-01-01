@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Variational
 import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.NumericalAnalysis.FiniteElement.RaviartThomas.Divergence.Pressure
@@ -137,13 +136,11 @@ theorem existsUnique_isMixedPoissonSolution (k : ℕ)
 theorem isMixedPoissonSolution_zero_iff {σ : X} {p : Y}
     (hC : UniformlyEllipticOn M.domainOpens C lam Lam) (hmeas : AEStronglyMeasurable C μ) :
     M.IsMixedPoissonSolution k C 0 σ p ↔ σ = 0 ∧ p = 0 := by
-  have h0 : M.IsMixedPoissonSolution k C 0 0 0 := by
-    refine ⟨zero_mem _, zero_mem _, MemLp.zero, ?_, ?_, ?_⟩ <;> simp
   constructor
   · intro h
     exact Prod.ext_iff.mp ((M.existsUnique_isMixedPoissonSolution k hC hmeas h.memLp).unique
-      (y₁ := (σ, p)) (y₂ := (0, 0)) h h0)
+      (y₁ := (σ, p)) (y₂ := (0, 0)) h (M.isMixedPoissonSolution_zero k C))
   · rintro ⟨rfl, rfl⟩
-    exact h0
+    exact M.isMixedPoissonSolution_zero k C
 
 end TauCeti.SimplicialMesh

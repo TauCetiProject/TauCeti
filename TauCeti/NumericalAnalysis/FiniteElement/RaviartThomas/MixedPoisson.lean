@@ -67,6 +67,11 @@ structure IsMixedPoissonSolution (k : ℕ) (C : E → Matrix (Fin d) (Fin d) ℝ
     polynomialEvalₗ (Fin d) (polyDivergence (σ i)) x * polynomialEvalₗ (Fin d) (q i) x =
       ∑ i, ∫ x in (M.cell i).closedInterior, g x * polynomialEvalₗ (Fin d) (q i) x
 
+/-- For any compliance, zero flux and zero pressure solve the problem with zero load. -/
+@[simp] theorem isMixedPoissonSolution_zero (k : ℕ) (C : E → Matrix (Fin d) (Fin d) ℝ) :
+    M.IsMixedPoissonSolution k C 0 0 0 := by
+  refine ⟨zero_mem _, zero_mem _, MemLp.zero, ?_, ?_, ?_⟩ <;> simp
+
 variable {k : ℕ} {σ : Fin M.numCells → Fin d → MvPolynomial (Fin d) ℝ}
 
 /-- The conservation equation identifies the divergence of a cellwise Raviart–Thomas
