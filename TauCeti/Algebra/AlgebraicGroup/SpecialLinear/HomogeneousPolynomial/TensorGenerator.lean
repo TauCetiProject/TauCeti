@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.IntegralGenerator
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.TensorGenerator
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 
 /-!
 # An integral tensor generator for `SLₙ`

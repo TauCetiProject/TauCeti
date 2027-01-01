@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Tensor.IntegralGenerator
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.Resolution
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.SymmetricPower
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 
 /-!
 # An integral tensor generator for `GLₙ`
@@ -114,7 +115,7 @@ theorem exists_isIntegralTensorGenerator :
   refine ⟨U, hU, fun A _ _ ↦ BialgHom.exists_isLeftResolution_of_comp_eq_id
     (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).toBialgHom
     (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).symm.toBialgHom
-    (BialgHom.ext (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).symm_apply_apply) fun V hV ↦ ?_⟩
+    (coordinateHopfAlgebraBaseChangeBialgEquiv R A n).symm_comp fun V hV ↦ ?_⟩
   obtain ⟨N, k, K, ε, hε, hK, hKT⟩ := h A V hV
   exact ⟨K, ε, hε, hK, exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct
     (fun d : Fin (N + 1) ↦ dual A _ (twistedPolynomialComodule A n d (-k))) hKT⟩

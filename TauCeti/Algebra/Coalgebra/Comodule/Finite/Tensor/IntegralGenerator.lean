@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.MonoidalComp
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 import TauCeti.Algebra.Bialgebra.Tensor.Product
 
@@ -151,18 +150,17 @@ theorem corestrict (hU : IsIntegralTensorGenerator U) {D : Type y} [Semiring D] 
     IsIntegralTensorGenerator ((FGComoduleCat.corestrict e.toBialgHom.toCoalgHom).obj U) where
   isProjective := (e.toBialgHom.toCoalgHom.isProjective_corestrict_obj_iff U).mpr hU.isProjective
   exists_isLeftResolution A _ _ := by
-    have hee : e.symm.toBialgHom.comp e.toBialgHom = .id R C := BialgHom.ext e.symm_apply_apply
     refine BialgHom.exists_isLeftResolution_of_comp_eq_id
       (Bialgebra.TensorProduct.map (.id A A) e.symm.toBialgHom)
       (Bialgebra.TensorProduct.map (.id A A) e.toBialgHom) ?_ fun V hV ↦ ?_
-    · rw [← TauCeti.Bialgebra.TensorProduct.map_comp, BialgHom.id_comp,
-        show e.toBialgHom.comp e.symm.toBialgHom = .id R D from BialgHom.ext e.apply_symm_apply]
+    · rw [← TauCeti.Bialgebra.TensorProduct.map_comp, BialgHom.id_comp, e.comp_symm]
       exact BialgHom.ext fun x ↦ by simp
     obtain ⟨K, ε, hε, hK, hE⟩ := hU.exists_isLeftResolution A V hV
     rw [Bialgebra.TensorProduct.map_toCoalgHom]
     exact ⟨K, ε, hε, fun n ↦ tensorThickHull_le_iff.mpr ((tensorThickHull _).prop_of_iso
       ((corestrictCompBaseChangeIso A e.symm.toBialgHom.toCoalgHom).symm.app _ ≪≫
-        (baseChange R C A).mapIso ((corestrictCompIsoOfCompEqId hee).app U)) (tensorThickHull_self _)) _ (hK n), hE⟩
+        (baseChange R C A).mapIso ((corestrictCompIsoOfCompEqId e.symm_comp).app U))
+      (tensorThickHull_self _)) _ (hK n), hE⟩
 
 end IsIntegralTensorGenerator
 
