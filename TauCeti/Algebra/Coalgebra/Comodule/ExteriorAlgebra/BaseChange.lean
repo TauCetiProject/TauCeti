@@ -75,19 +75,14 @@ theorem map_endOfPoint_baseChange_range_exteriorPowerMap_eq_iff (W : Submodule R
   let e := (ExteriorAlgebra.baseChangeEquiv R M A).symm.toAlgHom
   have he : Function.Injective e.toLinearMap :=
     (ExteriorAlgebra.baseChangeEquiv R M A).symm.injective
-  -- Inside `ExteriorAlgebra R M`, the exterior image of `W` is the `n`th power of `W`.
-  have himage : (LinearMap.range (_root_.exteriorPower.map n W.subtype)).map (⋀[R]^n M).subtype =
-      (W.map (ExteriorAlgebra.ι R)) ^ n := by
-    rw [← LinearMap.range_comp, _root_.exteriorPower.subtype_comp_map_eq, LinearMap.range_comp,
-      Submodule.range_subtype, TauCeti.ExteriorAlgebra.exteriorPower_map_map,
-      Submodule.range_subtype]
   have hι : e.toLinearMap ∘ₗ ExteriorAlgebra.ι A = (ExteriorAlgebra.ι R).baseChange A :=
     LinearMap.ext (ExteriorAlgebra.baseChangeEquiv_symm_ι A)
   -- Both submodules land on the scalar extension of `(W.map ι) ^ n` in `A ⊗ ⋀ M`.
   have hsame : ((LinearMap.range (_root_.exteriorPower.map n W.subtype)).baseChange A).map s =
       (((W.baseChange A).map (ExteriorAlgebra.ι A)) ^ n).map e.toLinearMap := by
-    rw [← Submodule.baseChange_map, himage, Submodule.map_pow, ← Submodule.map_comp, hι,
-      ← Submodule.baseChange_map, Submodule.baseChange_pow]
+    rw [← Submodule.baseChange_map, exteriorPower.map_subtype_range_map, Submodule.range_subtype,
+      Submodule.map_pow, ← Submodule.map_comp, hι, ← Submodule.baseChange_map,
+      Submodule.baseChange_pow]
   have hs : s ∘ₗ endOfPoint (⋀[R]^n M) g = endOfPoint (ExteriorAlgebra R M) g ∘ₗ s := by
     simpa using baseChange_comp_endOfPoint (Hom.exteriorPowerSubtype R H M n) g
   have hT : e.toLinearMap ∘ₗ (ExteriorAlgebra.map (endOfPoint M g)).toLinearMap =

@@ -59,8 +59,6 @@ nontrivial elements is
 
 * `Matrix.GeneralLinearGroup.commutator_eq_ker_det`: over a field with an element other than `0`
   and `1`, the commutator subgroup of `GLₙ` is the determinant kernel.
-* `Matrix.GeneralLinearGroup.eq_one_of_forall_scalar`: over any field, a homomorphism from `GLₙ` to
-  a torsion-free commutative monoid that is trivial on the scalar matrices is trivial.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_three`: an element of `SL₂(R)` with a unit
   upper-left entry and off-diagonal entries divisible by `u - 1` is a product of three commutators.
 * `Matrix.SpecialLinearGroup.toGL_mem_commutatorSet_pow_four`: over a local ring with units `u` and
@@ -130,31 +128,6 @@ theorem _root_.Matrix.SpecialLinearGroup.map_toGL_eq_one (τ : GL ι K →* Kˣ)
     (s : SpecialLinearGroup ι K) :
     τ (SpecialLinearGroup.toGL s) = 1 :=
   DFunLike.congr_fun (Subsingleton.elim (τ.comp SpecialLinearGroup.toGL) 1) s
-
-/-- Let `K` be any field. A homomorphism from `GLₙ(K)` to a torsion-free commutative monoid that is
-trivial on the scalar matrices is trivial. -/
-theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {M : Type*} [CommMonoid M]
-    [IsMulTorsionFree M] {f : GL ι K →* M} (hf : ∀ a, f (GeneralLinearGroup.scalar ι a) = 1) :
-    f = 1 := by
-  ext g : 1
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · rw [Subsingleton.elim g 1, map_one, map_one]
-  rcases finite_or_infinite K with hK | hK
-  · exact (pow_eq_one_iff_left (orderOf_pos g).ne').1
-      (by rw [← map_pow, pow_orderOf_eq_one, map_one])
-  · -- `gⁿ` is the product of a scalar matrix and a matrix of determinant one, and the latter is a
-    -- product of commutators.
-    classical
-    obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
-    obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
-    have hpow : f g ^ Fintype.card ι = 1 := by
-      let z : GL ι K := GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g)
-      have hmem : g ^ Fintype.card ι * z⁻¹ ∈ commutator (GL ι K) := by
-        rw [GeneralLinearGroup.commutator_eq_ker_det ha₀ ha₁, MonoidHom.mem_ker]
-        simp [z]
-      have h := Group.Abelianization.commutator_le_ker f.toHomUnits hmem
-      simpa [z, hf] using congrArg Units.val (MonoidHom.mem_ker.1 h)
-    exact (pow_eq_one_iff_left Fintype.card_ne_zero).1 hpow
 
 /-! ## Commutator width of `GL₂` over a local ring -/
 

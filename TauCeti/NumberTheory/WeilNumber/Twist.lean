@@ -54,6 +54,8 @@ non-integral `ι`-weight that is not pure in the sense of Weil numbers.
 
 * `TauCeti.isPure_smul_iff`, `TauCeti.IsPure.smul`: twisting by a Weil number of weight `m` adds
   `m` to the weight.
+* `TauCeti.IsPure.isWeilNumber_zero_div_of_smul`: if some twist of `F` is pure, then the ratio of
+  two eigenvalues of `F` is a Weil number of weight `0`.
 * `TauCeti.isPure_zpow_smul_iff`: the Tate twist by `q ^ (-r)` turns weight `n` into `n - 2 * r`.
 * `TauCeti.isPure_smul_one_iff`: the line `K^{(b)}` is pure of weight `m` exactly when `b` is a
   Weil `q`-number of weight `m`.
@@ -101,6 +103,17 @@ theorem isPure_smul_iff (hb : IsWeilNumber q m b) : IsPure q (m + n) (b • F) �
 `b • F` is pure of weight `m + n`. -/
 theorem IsPure.smul (hF : IsPure q n F) (hb : IsWeilNumber q m b) : IsPure q (m + n) (b • F) :=
   (isPure_smul_iff hb).2 hF
+
+/-- If some twist `b • F` is pure, then the ratio of any two eigenvalues of `F` is a Weil `q`-number
+of weight `0`. The scalar `b` need not be a Weil number. -/
+theorem IsPure.isWeilNumber_zero_div_of_smul (h : IsPure q n (b • F)) {α β : K}
+    (hα : F.HasEigenvalue α) (hβ : F.HasEigenvalue β) : IsWeilNumber q 0 (α / β) := by
+  have hb {γ : K} (hγ : F.HasEigenvalue γ) : IsWeilNumber q n (b * γ) :=
+    h.isWeilNumber_of_hasEigenvalue
+      (ne_bot_of_le_ne_bot hγ (End.genEigenspace_le_smul F γ b 1))
+  have h' := (hb hα).mul (hb hβ).inv
+  rwa [add_neg_cancel, ← div_eq_mul_inv, mul_div_mul_left _ _ (left_ne_zero_of_mul (hb hα).ne_zero)]
+    at h'
 
 /-- **Tate twists.** For rational `q` and `r : ℤ`, the Tate twist `(q : K) ^ (-r) • F` of `F` is
 pure of weight `n - 2 * r` exactly when `F` is pure of weight `n`. For `q ≤ 1` both sides hold

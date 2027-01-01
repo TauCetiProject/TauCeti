@@ -29,6 +29,8 @@ exactly when `l ≫ f` does.
 
 * `TauCeti.AlgebraicGeometry.IsModification.apply_mem_genericPoints_iff`: a point of a modification
   is component-generic exactly when its image is.
+* `TauCeti.AlgebraicGeometry.IsModification.isMaximallyDominating`: a modification maps
+  component-generic points to component-generic points.
 * `TauCeti.AlgebraicGeometry.IsModification.isMaximallyDominating_comp_iff`: a morphism to a
   modification is maximally dominating exactly when its composite with the modification is.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_nonempty_interior_closure`: a modification
@@ -87,6 +89,11 @@ theorem apply_mem_genericPoints_iff (f : X ⟶ Y) [IsModification f] {x : X} :
     (hj.mem_genericPoints_iff y).trans ((f ⁻¹ᵁ U).ι.isOpenEmbedding.mem_genericPoints_iff y).symm
   exact ⟨fun hx ↦ (hgen ⟨x, U.genericPoints_subset_of_dense h.dense hx⟩).mp hx, fun hx ↦
     (hgen ⟨x, (f ⁻¹ᵁ U).genericPoints_subset_of_dense h.dense_preimage hx⟩).mpr hx⟩
+
+/-- A modification of a locally Noetherian scheme maps component-generic points to
+component-generic points. -/
+theorem isMaximallyDominating (f : X ⟶ Y) [IsModification f] : f.IsMaximallyDominating :=
+  (Scheme.Hom.isMaximallyDominating_iff f).mpr fun _ ↦ (apply_mem_genericPoints_iff f).mpr
 
 /-- A morphism `l` to a modification `f : X ⟶ Y` of a locally Noetherian scheme maps
 component-generic points to component-generic points exactly when `l ≫ f` does. -/

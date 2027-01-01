@@ -81,6 +81,14 @@ import Mathlib.Data.Rat.Cast.Order
   the number of elements below (above) `x` is at most their total deficit from (excess over) `x`.
 * `Finset.eq_sub_one_of_sum_sub_le_card` and `Finset.eq_add_one_of_sum_sub_le_card`: when that
   bound is an equality, every such element has value `x - 1` (respectively `x + 1`).
+* `Finset.card_filter_le_eq_card_filter_lt_add_card_filter_eq`: the elements at which `f` is at
+  most `x` are those below `x` and those at `x`.
+* `Finset.two_mul_card_filter_lt_le_sum_sub_add` and `Finset.two_mul_card_filter_gt_le_sum_sub_add`:
+  for integer values, twice the number of elements below (above) `x` is at most their total
+  deficit (excess) plus the number of elements at `x - 1` (`x + 1`).
+* `Finset.card_filter_eq_sub_one_lt_or_sum_sub_eq` and
+  `Finset.card_filter_eq_add_one_lt_or_sum_sub_eq`: either some element below (above) `x` is not
+  at `x - 1` (`x + 1`), or the total deficit (excess) of those elements is their number.
 * `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
   set `u` lying below all of `s` leaves at least as many elements in every lower set.
 * `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
@@ -242,6 +250,65 @@ theorem eq_add_one_of_sum_sub_le_card {α : Type*} {s : Finset α} {f : α → �
     (by simpa only [neg_lt_neg_iff, sub_neg_eq_add, neg_add_eq_sub] using h) hi
     (neg_lt_neg hlt)
   omega
+
+/-- The elements of `s` at which `f` is at most `x` are those at which it lies below `x` together
+with those at which it equals `x`. -/
+theorem card_filter_le_eq_card_filter_lt_add_card_filter_eq {α β : Type*} [LinearOrder β]
+    (s : Finset α) (f : α → β) (x : β) :
+    #{i ∈ s | f i ≤ x} = #{i ∈ s | f i < x} + #{i ∈ s | f i = x} := by
+  classical
+  rw [← card_union_of_disjoint (disjoint_filter.2 fun _ _ h h' ↦ h.ne h'), ← filter_or]
+  exact congrArg card (filter_congr fun _ _ ↦ le_iff_lt_or_eq)
+
+/-- For integer values, twice the number of elements of `s` below `x` is at most their total
+deficit from `x` plus the number of elements at `x - 1`: every element below `x - 1` has deficit
+at least two. -/
+theorem two_mul_card_filter_lt_le_sum_sub_add {α : Type*} (s : Finset α) (f : α → ℤ) (x : ℤ) :
+    2 * (#{i ∈ s | f i < x} : ℤ) ≤
+      ∑ i ∈ s with f i < x, (x - f i) + #{i ∈ s | f i = x - 1} := by
+  have hcount : ∑ i ∈ s with f i < x, (if f i = x - 1 then (1 : ℤ) else 0) =
+      #{i ∈ s | f i = x - 1} := by
+    rw [sum_boole, filter_filter,
+      filter_congr fun i _ ↦ show f i < x ∧ f i = x - 1 ↔ f i = x - 1 by omega]
+  have := card_nsmul_le_sum {i ∈ s | f i < x}
+    (fun i ↦ x - f i + if f i = x - 1 then 1 else 0) 2 fun i hi ↦ by
+      simp only [mem_filter] at hi
+      split_ifs <;> omega
+  rw [sum_add_distrib, hcount, nsmul_eq_mul] at this
+  omega
+
+/-- For integer values, twice the number of elements of `s` above `x` is at most their total
+excess over `x` plus the number of elements at `x + 1`. -/
+theorem two_mul_card_filter_gt_le_sum_sub_add {α : Type*} (s : Finset α) (f : α → ℤ) (x : ℤ) :
+    2 * (#{i ∈ s | x < f i} : ℤ) ≤
+      ∑ i ∈ s with x < f i, (f i - x) + #{i ∈ s | f i = x + 1} := by
+  simpa only [neg_lt_neg_iff, sub_neg_eq_add, neg_add_eq_sub, ← neg_add', neg_inj] using
+    two_mul_card_filter_lt_le_sum_sub_add s (fun i ↦ -f i) (-x)
+
+/-- For integer values, either some element of `s` below `x` does not have value `x - 1`, or the
+total deficit from `x` of the elements below `x` is their number. -/
+theorem card_filter_eq_sub_one_lt_or_sum_sub_eq {α : Type*} (s : Finset α) (f : α → ℤ)
+    (x : ℤ) :
+    #{i ∈ s | f i = x - 1} < #{i ∈ s | f i < x} ∨
+      ∑ i ∈ s with f i < x, (x - f i) = #{i ∈ s | f i < x} := by
+  have hsub : {i ∈ s | f i = x - 1} ⊆ {i ∈ s | f i < x} := fun i hi ↦ by
+    simp only [mem_filter] at hi ⊢
+    exact ⟨hi.1, by omega⟩
+  refine (card_le_card hsub).lt_or_eq.imp_right fun heq ↦ ?_
+  rw [← eq_of_subset_of_card_le hsub heq.ge,
+    sum_congr rfl fun i (hi : i ∈ {i ∈ s | f i = x - 1}) ↦ show x - f i = 1 by
+      simp only [mem_filter] at hi
+      omega]
+  simp
+
+/-- For integer values, either some element of `s` above `x` does not have value `x + 1`, or the
+total excess over `x` of the elements above `x` is their number. -/
+theorem card_filter_eq_add_one_lt_or_sum_sub_eq {α : Type*} (s : Finset α) (f : α → ℤ)
+    (x : ℤ) :
+    #{i ∈ s | f i = x + 1} < #{i ∈ s | x < f i} ∨
+      ∑ i ∈ s with x < f i, (f i - x) = #{i ∈ s | x < f i} := by
+  simpa only [neg_lt_neg_iff, sub_neg_eq_add, neg_add_eq_sub, ← neg_add', neg_inj] using
+    card_filter_eq_sub_one_lt_or_sum_sub_eq s (fun i ↦ -f i) (-x)
 
 /-- A finset with at least two more elements than `s` has two distinct elements outside `s`.
 Mathlib's `Finset.exists_mem_notMem_of_card_lt_card` gives one such element when `#s < #t`. -/

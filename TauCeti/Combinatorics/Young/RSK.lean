@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.Partitions
-public import TauCeti.Combinatorics.Young.Schensted.Shape
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 public import TauCeti.Combinatorics.Young.StandardTableau.LatticeWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Rows
@@ -235,12 +234,12 @@ theorem rowLens_ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
       have h := congrArg (map length) (map_val_toRows_rsk_apply σ)
       simpa only [List.map_map, Function.comp_def, List.length_map] using h
 
-/-- The shape of the insertion tableau of a permutation is the Young diagram of its
-Robinson–Schensted shape. -/
-theorem wordShape_ofFn (σ : Equiv.Perm (Fin n)) :
-    (ofFn σ).wordShape = YoungDiagram.ofPartition (TauCeti.rsk n σ).1 :=
-  YoungDiagram.rowLen_injective <| funext fun r => by
-    rw [rowLen_wordShape, ← List.getD_map (f := length) (d := []), List.length_nil,
-      ← rowLens_ofPartition_rsk_apply, YoungDiagram.getD_rowLens]
+/-- The diagram of the tableaux in `rsk n σ` is the shape of the insertion tableau of the word of
+`σ`. -/
+@[simp]
+theorem ofPartition_rsk_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) :
+    YoungDiagram.ofPartition (TauCeti.rsk n σ).1 = (List.ofFn σ).wordShape :=
+  YoungDiagram.equivListRowLens.injective <| Subtype.ext <|
+    (rowLens_ofPartition_rsk_apply σ).trans (rowLens_wordShape _).symm
 
 end Equiv.Perm

@@ -189,6 +189,14 @@ instance (k : ℕ) : IsFiniteMeasure (bergmanMeasure k) := by
   · have := isProbabilityMeasure_bergmanMeasure hk
     infer_instance
 
+/-- The monomials belong to every `Lᵖ` space of the weighted Bergman measures. -/
+theorem memLp_pow_bergmanMeasure (k j : ℕ) (p : ℝ≥0∞) :
+    MemLp (fun z : ℂ ↦ z ^ j) p (bergmanMeasure k) := by
+  refine MemLp.of_bound (by fun_prop) 1 ?_
+  filter_upwards [ae_mem_bergmanMeasure k] with z hz
+  rw [norm_pow]
+  exact pow_le_one₀ (norm_nonneg z) (mem_ball_zero_iff.1 hz).le
+
 /-! ### The mean value property -/
 
 /-- The mean of a holomorphic function is a radial integral, independent of the function, times its

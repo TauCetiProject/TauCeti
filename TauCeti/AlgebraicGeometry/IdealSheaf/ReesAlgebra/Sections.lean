@@ -15,7 +15,8 @@ public import TauCeti.RingTheory.ReesAlgebra.Map
 
 Over an affine open, the sections of the direct sum of the powers of an ideal sheaf form the
 ordinary Rees algebra of the ideal of sections. The inclusions of the homogeneous summands
-correspond to monomials. Over `Spec R`, the global sections identify with the Rees algebra over
+correspond to monomials, and the identifications are compatible with restriction to a smaller affine
+open. Over `Spec R`, the global sections identify with the Rees algebra over
 `R` via the global functions isomorphism.
 -/
 
@@ -38,6 +39,35 @@ def reesAlgebraTotalSectionsEquiv :
       ≃ₐ[Γ(X, U)] _root_.reesAlgebra (I.ideal ⟨U, hU⟩) :=
   (GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra U hU).symm.trans
     (I.reesAlgebraSectionsEquiv hU)
+
+/-- The affine section comparisons are compatible with restriction to a smaller affine open. -/
+theorem reesAlgebraTotalSectionsEquiv_restrictSections {V : X.Opens} (hV : IsAffineOpen V)
+    (h : U ≤ V)
+    (x : Γ((GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj I.reesAlgebra).obj.X, V)) :
+    I.reesAlgebraTotalSectionsEquiv hU
+        ((GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj I.reesAlgebra).obj.restrictSections
+          (homOfLE h) x) =
+      reesAlgebra.map (X.presheaf.map (homOfLE h).op).hom
+        (I.ideal_le_comap_ideal (U := ⟨U, hU⟩) (V := ⟨V, hV⟩) h)
+        (I.reesAlgebraTotalSectionsEquiv hV x) := by
+  let e {W : X.Opens} (hW : IsAffineOpen W) :=
+    GradedQuasicoherentAlgebra.gradedSectionsEquiv I.reesAlgebra W hW
+  obtain ⟨y, rfl⟩ := (e hV).surjective x
+  have h₁ : (e hU).symm
+      ((GradedQuasicoherentAlgebra.toQuasicoherentAlgebra.obj I.reesAlgebra).obj.restrictSections
+        (homOfLE h) (e hV y)) = I.reesAlgebra.obj.restrictGradedSections (homOfLE h) y :=
+    (e hU).symm_apply_eq.mpr <|
+      (congrArg _ (GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply _ _ hV y)).trans <|
+        (GradedQuasicoherentAlgebra.restrictSections_gradedSectionsHom I.reesAlgebra V
+          (homOfLE h) y).trans
+            (GradedQuasicoherentAlgebra.gradedSectionsEquiv_apply _ _ hU _).symm
+  have h₂ : (e hV).symm (e hV y) = y := (e hV).symm_apply_apply y
+  rw [reesAlgebraTotalSectionsEquiv, reesAlgebraTotalSectionsEquiv, AlgEquiv.trans_apply,
+    AlgEquiv.trans_apply]
+  exact (congrArg (I.reesAlgebraSectionsEquiv hU) h₁).trans
+    ((I.reesAlgebraSectionsEquiv_restrictGradedSections hU hV h y).trans (congrArg
+      (fun z ↦ reesAlgebra.map _ (I.ideal_le_comap_ideal (U := ⟨U, hU⟩) (V := ⟨V, hV⟩) h)
+        (I.reesAlgebraSectionsEquiv hV z)) h₂.symm))
 
 /-- The affine section comparison sends the degree-`n` summand to the monomials of degree `n`. -/
 @[simp]
