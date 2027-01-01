@@ -59,9 +59,7 @@ theorem exists_forall_lawNorm_le_mul_of_tau_lt_top [q.HolderConjugate r] (hu : I
   -- Pass to the first moment, and compare with real signs there.
   obtain ⟨M, hM⟩ := hu.exists_forall_momentBound ENNReal.one_ne_top hs
   have ht₁ : tau E u p 1 < ∞ :=
-    (tau_le_mul_of_lawNorm_le fun _ x ↦ by
-      simpa only [lawNorm_def] using (hM E).eLpNorm_sum_smul_le x).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top ht)
+    (tau_le_mul_of_momentBound (hM E)).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ht)
   have ht' : tau E rademacherMeasure p 1 < ∞ :=
     (tau_le_mul_of_lawNorm_le fun _ ↦
       hu.lawNorm_rademacherMeasure_le_pi_div_two_mul le_rfl).trans_lt

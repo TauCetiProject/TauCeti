@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.TypeCotype.DualNorming
 import TauCeti.Analysis.Normed.Module.TypeCotype.Duality
 import TauCeti.Analysis.Normed.Operator.RBounded.BoundedWeight
 import TauCeti.Analysis.Normed.Operator.RBounded.TypeCotype
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.Holder.Split
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.Factorization
@@ -103,12 +104,10 @@ private theorem cotype_dual_of_type [r.HolderConjugate s] (hu : IsUnitLaw u)
   · have : p.HolderConjugate p.conjExponent := .conjExponent hp.le
     refine .inl ⟨ENNReal.HolderConjugate.one_le _ p, ?_, hu.cot_dual_lt_top ht⟩
     by_contra! hs
-    have h₁ := ENNReal.add_lt_add_of_lt_of_le
-      (ENNReal.inv_ne_top.2 (ENNReal.HolderConjugate.ne_zero p.conjExponent p))
-      (ENNReal.inv_lt_inv.2 h) (ENNReal.inv_le_inv.2 hs)
-    rw [ENNReal.HolderConjugate.inv_add_inv_eq_one p p.conjExponent,
-      ENNReal.HolderConjugate.inv_add_inv_eq_one r s] at h₁
-    exact h₁.false
+    have h₁ := ENNReal.conjExponent_le_conjExponent hs
+    rw [ENNReal.HolderConjugate.conjExponent_eq (p := p.conjExponent) (q := p),
+      ENNReal.HolderConjugate.conjExponent_eq (p := s) (q := r)] at h₁
+    exact h.not_ge h₁
   · exact .inr (.inr ⟨ENNReal.HolderConjugate.unique 2 s 2, hu.cot_dual_lt_top ht⟩)
 
 end Dual
