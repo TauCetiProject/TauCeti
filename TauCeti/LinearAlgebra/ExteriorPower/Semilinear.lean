@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
@@ -79,6 +78,12 @@ noncomputable def semilinearEquiv (n : ℕ) (e : M ≃ₛₗ[a] M') : ⋀[R]^n M
     (by rw [← semilinearMap_comp, LinearEquiv.comp_symm, semilinearMap_linearMap, map_id])
     (by rw [← semilinearMap_comp, LinearEquiv.symm_comp, semilinearMap_linearMap, map_id])
 
+/-- The semilinear map underlying the equivalence induced by `e` is the map induced by `e`. -/
+@[simp]
+theorem semilinearEquiv_toLinearMap (n : ℕ) (e : M ≃ₛₗ[a] M') :
+    (semilinearEquiv n e).toLinearMap = semilinearMap n e.toLinearMap :=
+  (rfl)
+
 /-- The equivalence induced by `e` acts as the map induced by `e`. -/
 @[simp]
 theorem semilinearEquiv_apply (n : ℕ) (e : M ≃ₛₗ[a] M') (x : ⋀[R]^n M) :
@@ -90,6 +95,18 @@ theorem semilinearEquiv_apply (n : ℕ) (e : M ≃ₛₗ[a] M') (x : ⋀[R]^n M)
 theorem semilinearEquiv_symm (n : ℕ) (e : M ≃ₛₗ[a] M') :
     (semilinearEquiv n e).symm = semilinearEquiv n e.symm :=
   (rfl)
+
+/-- The map induced by `e` is a left inverse of the map induced by `e.symm`. -/
+@[simp]
+theorem semilinearMap_semilinearMap_symm_apply (n : ℕ) (e : M ≃ₛₗ[a] M') (x : ⋀[R']^n M') :
+    semilinearMap n e.toLinearMap (semilinearMap n e.symm.toLinearMap x) = x :=
+  (semilinearEquiv n e).apply_symm_apply x
+
+/-- The map induced by `e.symm` is a left inverse of the map induced by `e`. -/
+@[simp]
+theorem semilinearMap_symm_semilinearMap_apply (n : ℕ) (e : M ≃ₛₗ[a] M') (x : ⋀[R]^n M) :
+    semilinearMap n e.symm.toLinearMap (semilinearMap n e.toLinearMap x) = x :=
+  (semilinearEquiv n e).symm_apply_apply x
 
 /-- For a linear equivalence, the induced equivalence is `LinearEquiv.exteriorPower`. -/
 @[simp]

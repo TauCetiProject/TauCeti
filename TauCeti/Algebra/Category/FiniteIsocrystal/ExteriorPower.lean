@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Linearization
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExteriorPower
-public import TauCeti.LinearAlgebra.ExteriorPower.Semilinear
 import TauCeti.Algebra.Category.FiniteIsocrystal.Classification.Basic
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.RingTheory.Isocrystal.DecentBasis.ExteriorPower
@@ -69,9 +68,8 @@ noncomputable def exteriorPower (σ : L ≃ₐ[E] L) (n : ℕ) :
     FiniteIsocrystal.{u} σ ⥤ FiniteIsocrystal.{u} σ where
   obj D := of σ (⋀[L]^n D) (_root_.exteriorPower.semilinearMap n D.frobenius)
     (by
-      simpa only [funext (_root_.exteriorPower.semilinearEquiv_apply n D.frobeniusEquiv),
-        toLinearMap_frobeniusEquiv] using
-        (_root_.exteriorPower.semilinearEquiv n D.frobeniusEquiv).bijective)
+      rw [← toLinearMap_frobeniusEquiv, ← _root_.exteriorPower.semilinearEquiv_toLinearMap]
+      exact (_root_.exteriorPower.semilinearEquiv n D.frobeniusEquiv).bijective)
   map {D D'} f := ofHom (_root_.exteriorPower.map n f.hom) fun x ↦ by
     have h : f.hom ∘ₛₗ D.frobenius = D'.frobenius ∘ₛₗ f.hom := LinearMap.ext f.hom_frobenius
     simpa only [LinearMap.comp_apply, _root_.exteriorPower.semilinearMap_comp,
@@ -101,16 +99,6 @@ theorem exteriorPower_map_hom (n : ℕ) {D D' : FiniteIsocrystal.{u} σ} (f : D 
     ((exteriorPower σ n).map f).hom = _root_.exteriorPower.map n f.hom :=
   (rfl)
 
-/-- The linearization of `⋀ⁿ D` and the `n`-th exterior power of the linearization of `D` have the
-same Frobenius. -/
-private theorem toFrobeniusModuleCat_exteriorPower_frobenius (n : ℕ) (D : FiniteIsocrystal.{u} σ) :
-    _root_.exteriorPower.semilinearMap n D.frobenius =
-      ((FrobeniusModuleCat.exteriorPower (σ : L →+* L) n).obj D.toFrobeniusModuleCat).frobenius :=
-  LinearMap.ext_on_range (_root_.exteriorPower.ιMulti_span L n D) fun m ↦ by
-    have h := FrobeniusModuleCat.exteriorPower_frobenius_mk D.toFrobeniusModuleCat n m
-    rw [toFrobeniusModuleCat_frobenius] at h
-    exact (_root_.exteriorPower.semilinearMap_ιMulti n D.frobenius m).trans h.symm
-
 variable (σ) in
 /-- Linearization commutes with exterior powers: it carries the exterior power functor on finite
 isocrystals to the one on linearized Frobenius modules. The components are the identity on
@@ -120,8 +108,11 @@ noncomputable def exteriorPowerLinearizationIso (n : ℕ) :
       linearizationFunctor σ ⋙ FrobeniusModuleCat.exteriorPower (σ : L →+* L) n :=
   NatIso.ofComponents
     (fun D ↦ FrobeniusModuleCat.isoMkOfFrobenius (Iso.refl (ModuleCat.of L (⋀[L]^n D))) fun x ↦
-      (DFunLike.congr_fun (toFrobeniusModuleCat_frobenius ((exteriorPower σ n).obj D)) x).trans
-        (DFunLike.congr_fun (toFrobeniusModuleCat_exteriorPower_frobenius n D) x))
+      -- both Frobenius maps are `exteriorPower.semilinearMap n D.frobenius`
+      DFunLike.congr_fun ((toFrobeniusModuleCat_frobenius ((exteriorPower σ n).obj D)).trans
+        ((FrobeniusModuleCat.exteriorPower_obj_frobenius D.toFrobeniusModuleCat n).trans
+          (congrArg (_root_.exteriorPower.semilinearMap n)
+            (toFrobeniusModuleCat_frobenius D))).symm) x)
     fun {D D'} f ↦ FrobeniusModuleCat.isoMkOfFrobenius_hom_naturality _ _ _ _ _ _ <| by
       -- both functors send `f` to the map `⋀ⁿ f`
       have h := FrobeniusModuleCat.exteriorPower_map_hom_f ((linearizationFunctor σ).map f) n

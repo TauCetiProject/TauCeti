@@ -94,23 +94,9 @@ theorem hasBlockSlopes_exteriorPower [Fintype ι] {q : ℚ}
     (exteriorPower.semilinearMap k Φ).HasBlockSlopes π
       (.replicate ((Fintype.card ι).choose k / (k * q).den) (k * q)) := by
   classical
-  have hdvd : (k * q).den ∣ (Fintype.card ι).choose k := by
-    -- `k * n.choose k = n * (n - 1).choose (k - 1)`, and `n * q` is an integer
-    obtain _ | k := k
-    · simp
-    generalize Fintype.card ι = n at hq
-    obtain _ | n := n
-    · simp
-    obtain ⟨z, hz⟩ := (Rat.den_dvd_iff_exists_mul_intCast_eq q _).1 (Int.natCast_dvd_natCast.2 hq)
-    refine Int.natCast_dvd_natCast.1 ((Rat.den_dvd_iff_exists_mul_intCast_eq _ _).2
-      ⟨z * n.choose k, ?_⟩)
-    have hc : ((n + 1 : ℕ) : ℚ) * n.choose k = (n + 1).choose (k + 1) * (k + 1 : ℕ) := by
-      exact_mod_cast Nat.add_one_mul_choose_eq n k
-    push_cast at hz hc ⊢
-    linear_combination (n.choose k : ℚ) * hz - q * hc
   refine (h.exteriorPower_const k).hasBlockSlopes hπ hσπ hσ fun x ↦ ?_
   obtain rfl | hx := eq_or_ne (k * q) x
-  · rw [Multiset.count_replicate_self, Nat.mul_div_cancel' hdvd,
+  · rw [Multiset.count_replicate_self, Nat.mul_div_cancel' (Rat.den_natCast_mul_dvd_choose hq k),
       Finset.filter_true_of_mem fun _ _ ↦ rfl, Finset.card_univ, ← Nat.card_eq_fintype_card,
       Set.powersetCard.card, Nat.card_eq_fintype_card]
   · simp [hx, Multiset.count_replicate]
