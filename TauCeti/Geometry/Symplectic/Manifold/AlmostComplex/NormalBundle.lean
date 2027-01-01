@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Map
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
-public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Topology.VectorBundle.Complex.Structure
 import TauCeti.Analysis.InnerProductSpace.InvariantSubspace

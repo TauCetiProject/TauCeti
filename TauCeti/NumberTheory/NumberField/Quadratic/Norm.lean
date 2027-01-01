@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.Quadratic.Basic
 import Mathlib.NumberTheory.NumberField.Norm
@@ -40,6 +41,9 @@ In an imaginary quadratic field `K`, a non-rational algebraic integer `z` has no
 `|disc K| / 4`, by `TauCeti.NumberField.abs_discr_le_four_mul_norm`: the order `ℤ[z]` has
 discriminant `tr(z)² - 4 N(z)`, a negative square multiple of `disc K`.
 
+The norm of an imaginary quadratic field satisfies `N(x - y) ≤ 2 (N(x) + N(y))`, by
+`NumberField.RingOfIntegers.norm_sub_le_of_isTotallyComplex`.
+
 The positivity is a descent input for genus theory: for a norm-`±1` element `α` it upgrades
 `N(α) = ±1` to `N(α) = 1`, the hypothesis of Hilbert's Theorem 90 used to realise a `2`-torsion
 class by an ambiguous ideal.
@@ -64,6 +68,15 @@ theorem absNorm_span_singleton_of_sq_eq_neg_natCast {K : Type*} [Field K] [Numbe
   have hnorm := congrArg (fun I : Ideal (𝓞 K) ↦ I.absNorm) hsq
   simp only [map_pow, absNorm_span_natCast, RingOfIntegers.rank, hK] at hnorm
   exact Nat.pow_left_injective (by decide : (2 : ℕ) ≠ 0) hnorm
+
+/-- In the ring of integers of an imaginary quadratic field, the norm of a difference is at most
+twice the sum of the norms. -/
+theorem RingOfIntegers.norm_sub_le_of_isTotallyComplex {K : Type*} [Field K] [NumberField K]
+    [IsTotallyComplex K] (hK : Module.finrank ℚ K = 2) (x y : 𝓞 K) :
+    Algebra.norm ℤ (x - y) ≤ 2 * (Algebra.norm ℤ x + Algebra.norm ℤ y) := by
+  have : Algebra.IsQuadraticExtension ℤ (𝓞 K) := ⟨(RingOfIntegers.rank K).trans hK⟩
+  linarith [Algebra.IsQuadraticExtension.norm_sub_add_norm_add ℤ (𝓞 K) x y,
+    norm_nonneg_of_isTotallyComplex (x + y)]
 
 variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
 
