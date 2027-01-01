@@ -53,9 +53,9 @@ variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
 /-- The torsor under `G'` with the same sheaf as a `G`-torsor `P`, on which a section `g'` of `G'`
 acts through `α.inv g'`.
 
-The body is exposed because the sheaf of `ofIso α P` is, by definition, the sheaf of `P`:
-statements about it, such as `ofIso_smul`, use sections of `P`. -/
-@[expose]
+The body is exposed, and implicitly reducible, because the sheaf of `ofIso α P` is, by definition,
+the sheaf of `P`: statements about it, such as `ofIso_smul`, use sections of `P`. -/
+@[expose, implicit_reducible]
 def ofIso (α : G ≅ G') (P : Torsor G) : Torsor G' :=
   ofSections P P.sheaf (fun _ ↦ Equiv.refl _)
     (fun U ↦ (((sheafToPresheaf J _).mapIso α.symm).app U).groupIsoToMulEquiv)
@@ -70,6 +70,19 @@ lemma ofIso_smul (α : G ≅ G') (P : Torsor G) {U : Cᵒᵖ} (g : G'.obj.obj U)
     (p : (ofIso α P).sheaf.obj.obj U) :
     g • p = α.inv.hom.app U g • (show P.sheaf.obj.obj U from p) :=
   (rfl)
+
+/-- The difference of two sections of `ofIso α P` is the image under `α` of their difference in
+`P`. -/
+@[simp]
+lemma ofIso_sdiv (α : G ≅ G') (P : Torsor G) {U : Cᵒᵖ} (p q : P.sheaf.obj.obj U) :
+    (ofIso α P).sdiv p q = α.hom.hom.app U (P.sdiv p q) := by
+  refine ((ofIso α P).eq_sdiv_of_smul_eq ((ofIso_smul α P _ q).trans ?_)).symm
+  have h : α.inv.hom.app U (α.hom.hom.app U (P.sdiv p q)) = P.sdiv p q := by
+    simpa only [Functor.mapIso_hom, Functor.mapIso_inv, ObjectProperty.ι_obj,
+      ObjectProperty.ι_map] using
+        ((sheafToPresheaf J _).mapIso α).hom_inv_id_app_apply U (P.sdiv p q)
+  rw [h]
+  exact P.sdiv_smul p q
 
 /-- The functor from `G`-torsors to `G'`-torsors given by an isomorphism `α : G ≅ G'`: it keeps the
 underlying sheaves and morphisms, and lets `G'` act through `α⁻¹`. The body is exposed so that

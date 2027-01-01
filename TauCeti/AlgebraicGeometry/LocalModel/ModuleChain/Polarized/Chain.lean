@@ -291,6 +291,37 @@ theorem one_def : (1 : M.Iso M) = refl M :=
 theorem inv_def (e : M.Iso M) : e⁻¹ = e.symm :=
   (rfl)
 
+/-- An isomorphism `e : M ≃ N` of polarized chains identifies their groups of automorphisms, by
+`f ↦ e ∘ f ∘ e⁻¹`. -/
+def autCongr (e : M.Iso N) : M.Iso M ≃* N.Iso N where
+  toFun f := e.symm.trans (f.trans e)
+  invFun f := e.trans (f.trans e.symm)
+  left_inv f := by simp
+  right_inv f := by simp
+  map_mul' f f' := by simp [mul_def]
+
+@[simp]
+theorem autCongr_apply (e : M.Iso N) (f : M.Iso M) : e.autCongr f = e.symm.trans (f.trans e) :=
+  (rfl)
+
+@[simp]
+theorem autCongr_refl : (refl M).autCongr = .refl (M.Iso M) :=
+  MulEquiv.ext fun f ↦ by simp
+
+@[simp]
+theorem autCongr_symm (e : M.Iso N) : e.autCongr.symm = e.symm.autCongr :=
+  MulEquiv.ext fun f ↦ e.autCongr.injective <| by simp
+
+@[simp]
+theorem autCongr_trans (e : M.Iso N) (e' : N.Iso T) :
+    e.autCongr.trans e'.autCongr = (e.trans e').autCongr :=
+  MulEquiv.ext fun f ↦ by simp
+
+/-- On the modules, `e.autCongr f` is the automorphism given by the isomorphism of chains of `e`. -/
+theorem toIso_autCongr (e : M.Iso N) (f : M.Iso M) :
+    (e.autCongr f).toIso = e.toIso.autCongr f.toIso := by
+  simp
+
 end Iso
 
 /-- Replacing the line `L` of a polarized chain by an isomorphic line `L'`. -/

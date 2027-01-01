@@ -45,7 +45,7 @@ variable (P : Torsor H) (Q : Sheaf J (Type w))
 /-- Transport a torsor along section equivalences of the underlying sheaves and multiplicative
 equivalences of the group sections, all compatible with restriction. The sheaf of the result
 reduces to the specified sheaf `Q`. -/
-@[expose] def ofSections : Torsor G where
+@[expose, implicit_reducible] def ofSections : Torsor G where
   sheaf := Q
   mulAction U :=
     letI : MulAction (G.obj.obj U) (P.sheaf.obj.obj U) :=

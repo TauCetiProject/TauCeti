@@ -36,6 +36,8 @@ ring: the points of `H` in commutative algebras over a `k`-algebra form an fpqc 
   presheaf of points in commutative algebras over a `k`-algebra `R`.
 * `TauCeti.HopfAlgebra.isSheaf_restrictScalars_pointsFunctor`: the points of a Hopf algebra over `k`
   are an fpqc sheaf of groups on the affine site of every ring `R` over `k`.
+* `TauCeti.HopfAlgebra.restrictScalarsPointsSheaf R H hJ`: this sheaf, for a topology `J` coarser
+  than the fpqc topology.
 -/
 
 public section
@@ -133,3 +135,31 @@ theorem TauCeti.HopfAlgebra.isSheaf_restrictScalars_pointsFunctor {k : Type w} [
   -- restriction of scalars does not change the underlying sets.
   exact Presieve.isSheaf_of_le _ hJ <|
     (isSheaf_iff_isSheaf_of_type _ _).mp (TauCeti.CommAlgCat.isSheaf_forget_fpqcTopology R)
+
+namespace TauCeti.HopfAlgebra
+
+variable {k : Type w} [CommRing k] (R : Type u) [CommRing R] [Algebra k R] (H : Type v)
+  [Semiring H] [HopfAlgebra k H] {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
+
+/-- The sheaf of groups `A ↦ (H →ₐ[k] A)` of points of a Hopf algebra `H` over `k`, on the affine
+site of a commutative `k`-algebra `R`, for a topology `J` coarser than the fpqc topology. -/
+@[expose, simps -isSimp]
+noncomputable def restrictScalarsPointsSheaf (hJ : J ≤ CommAlgCat.fpqcTopology R) :
+    Sheaf J GrpCat.{max v u} :=
+  ⟨(CommAlgCat.restrictScalars.{u} (algebraMap k R)).op.op ⋙ unopUnop _ ⋙
+      pointsFunctor (R := k) (H := H),
+    isSheaf_restrictScalars_pointsFunctor (algebraMap k R) H hJ⟩
+
+attribute [local instance 10] CommAlgCat.baseAlgebra
+attribute [local instance] CommAlgCat.baseScalarTower
+
+/-- The restriction maps of the sheaf of points are the composition with maps of algebras. -/
+@[simp]
+theorem restrictScalarsPointsSheaf_obj_map_apply (hJ : J ≤ CommAlgCat.fpqcTopology R)
+    {X Y : (CommAlgCat.{u} R)ᵒᵖᵒᵖ} (f : X ⟶ Y) (x : WithConv (H →ₐ[k] X.unop.unop)) :
+    (restrictScalarsPointsSheaf R H hJ).obj.map f x =
+      AlgHom.mapValue (f.unop.unop.hom.restrictScalars k) x :=
+  -- the presheaf underlying the sheaf is the one of the lemma by definition
+  restrictScalars_pointsFunctor_map_apply H f x
+
+end TauCeti.HopfAlgebra

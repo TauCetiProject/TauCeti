@@ -51,6 +51,7 @@ similitudes of `E`, which are those of `V` that map every lattice onto itself
 * `TauCeti.PELDatum.smooth_polarizedAutHopfAlgebra`: the group scheme is smooth over `O` if `2` is
   invertible in `O`.
 * `TauCeti.PELDatum.polarizedAutPointsEquiv_mapValue_equiv`,
+  `TauCeti.PELDatum.mapAlgHom_toIso_polarizedAutPointsEquiv`,
   `TauCeti.PELDatum.polarizedAutPointsEquiv_mapValue_lineEquiv`: the description of the points is
   natural in `R`, on the modules and on the line.
 * `TauCeti.PELDatum.polarizedAutPointsEquiv_equiv_eq_similitudeBasePointsMulEquiv`,
@@ -292,6 +293,22 @@ theorem polarizedAutPointsEquiv_mapValue_equiv (Λ : D.Lattice) (v : D.latticeSy
   rw [UnitGroup.similitudePointsMulEquiv_mapValue, AlgEquiv.coe_similitudesBaseChangeMap,
     Units.coe_map, MonoidHom.coe_ofClass]
   exact standardEndOrderEquiv_map_hom_one_tmul hϖ g _ Λ v
+
+/-- The automorphism of the modules of the standard polarized chain given by the image of a point
+`f` under `g : R → S` is the extension of scalars along `g` of the one given by `f`. -/
+theorem mapAlgHom_toIso_polarizedAutPointsEquiv :
+    PeriodicSystem.Iso.mapAlgHom (P := D.latticeSystem) (Q := D.latticeSystem) g
+      (polarizedAutPointsEquiv hϖ R f).toIso =
+        (polarizedAutPointsEquiv hϖ S (AlgHom.mapValue g f)).toIso :=
+  -- The periodic system of the standard polarized chain is `D.standard` by definition, and its
+  -- vectors lie in tensor products by definition (`baseChange_obj`), so the equations are composed,
+  -- not rewritten.
+  PeriodicSystem.Iso.ext_baseChange fun Λ v ↦ by
+    refine (PeriodicSystem.Iso.mapAlgHom_equiv_toBaseChange (P := D.latticeSystem)
+      (Q := D.latticeSystem) g (polarizedAutPointsEquiv hϖ R f).toIso Λ v).trans <|
+        (D.latticeSystem.baseChangeMap_apply g Λ _).trans ?_
+    rw [toBaseChange_apply, toBaseChange_apply]
+    exact (polarizedAutPointsEquiv_mapValue_equiv hϖ g f Λ v).symm
 
 /-- The description of the points is natural on the lines: for a homomorphism `g : R → S` of
 `O`-algebras, the similitude factor of the image of a point `f` over `R` is the image of that of

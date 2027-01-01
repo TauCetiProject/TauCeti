@@ -63,6 +63,8 @@ attribute [local instance] CommAlgCat.baseScalarTower
 
 namespace PeriodicSystem
 
+open TauCeti.CategoryTheory.PresheafGroupoid
+
 variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
   [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
   [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
@@ -72,30 +74,32 @@ variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring
 
 /-- The differences of the restrictions of a section `s` of a torsor under the automorphisms of `P`
 are compatible with extension of scalars. -/
-private theorem mapAlgHom_sdiv (T : Sheaf.Torsor (autSheaf P hJ)) {S X A : CommAlgCat.{u} R}
-    (s : T.sheaf.obj.obj (op (op S))) {p₁ p₂ : S ⟶ X} (f : X →ₐ[R] A) {a b : S ⟶ A}
-    (ha : f.comp p₁.hom = a.hom) (hb : f.comp p₂.hom = b.hom) :
+private theorem mapAlgHom_sdiv (T : Sheaf.Torsor (autSheaf P (isSheaf_isoGroupoid hJ)))
+    {S X A : CommAlgCat.{u} R} (s : T.sheaf.obj.obj (op (op S))) {p₁ p₂ : S ⟶ X}
+    (f : X →ₐ[R] A) {a b : S ⟶ A} (ha : f.comp p₁.hom = a.hom) (hb : f.comp p₂.hom = b.hom) :
     Iso.mapAlgHom (P := P) (Q := P) f
       (T.sdiv (T.sheaf.obj.map p₂.op.op s) (T.sheaf.obj.map p₁.op.op s)) =
         T.sdiv (T.sheaf.obj.map b.op.op s) (T.sheaf.obj.map a.op.op s) := by
   obtain rfl : p₁ ≫ CommAlgCat.ofHom f = a := CommAlgCat.hom_ext ha
   obtain rfl : p₂ ≫ CommAlgCat.ofHom f = b := CommAlgCat.hom_ext hb
-  refine (autSheaf_obj_map_apply P hJ (CommAlgCat.ofHom f).op.op _).symm.trans ?_
+  refine (isoGroupoid_iso_map_apply (CommAlgCat.ofHom f).op.op _).symm.trans <|
+    (autSheaf_obj_map_apply (isSheaf_isoGroupoid hJ) (CommAlgCat.ofHom f).op.op _).symm.trans ?_
   rw [T.map_sdiv, ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
     ← op_comp, ← op_comp]
 
 /-- A section `s` over an algebra `S` of a torsor under the automorphisms of `P` gives a cocycle:
 the automorphism of `(S ⊗ S) ⊗ P` whose extension of scalars along a map `S ⊗ S → A` with
 components `a` and `b` is the difference of the restrictions of `s` along `b` and `a`. -/
-private theorem exists_isCocycle_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ))
+private theorem exists_isCocycle_mapAlgHom_eq
+    (T : Sheaf.Torsor (autSheaf P (isSheaf_isoGroupoid hJ)))
     {S : CommAlgCat.{u} R} (s : T.sheaf.obj.obj (op (op S))) :
     ∃ g : (P.baseChange (S ⊗[R] S)).Iso (P.baseChange (S ⊗[R] S)), g.IsCocycle ∧
       ∀ {A : CommAlgCat.{u} R} (f : S ⊗[R] S →ₐ[R] A) {a b : S ⟶ A},
         f.comp includeLeft = a.hom → f.comp includeRight = b.hom →
           g.mapAlgHom f = T.sdiv (T.sheaf.obj.map b.op.op s) (T.sheaf.obj.map a.op.op s) := by
-  -- The sections of `autSheaf P hJ` over `A` are the automorphisms of `A ⊗ P`, with their group
-  -- law, by definition (`autSheaf_obj`). So the differences of sections of `T` are automorphisms
-  -- here and in `hmul`.
+  -- The sections of the sheaf `autSheaf` over `A` are the automorphisms of `A ⊗ P`, with their
+  -- group law, by definition. So the differences of sections of `T` are automorphisms here and in
+  -- `hmul`.
   let g₀ : (P.baseChange (CommAlgCat.of R (S ⊗[R] S))).Iso
       (P.baseChange (CommAlgCat.of R (S ⊗[R] S))) :=
     T.sdiv (T.sheaf.obj.map (CommAlgCat.ofHom includeRight).op.op s)
@@ -140,7 +144,8 @@ private theorem exists_isCocycle_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ))
 /-- A section `s` over a flat algebra `S` of a torsor under the automorphisms of `P` gives a
 periodic system `Q` with an isomorphism `q : S ⊗ P ≃ S ⊗ Q` whose restrictions differ in the same
 way as those of `s`. -/
-private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : CommAlgCat.{u} R}
+private theorem exists_iso_mapAlgHom_eq
+    (T : Sheaf.Torsor (autSheaf P (isSheaf_isoGroupoid hJ))) {S : CommAlgCat.{u} R}
     [Module.Flat R S] (s : T.sheaf.obj.obj (op (op S))) :
     ∃ (Q : PeriodicSystem.{u, u} D R) (q : (P.baseChange S).Iso (Q.baseChange S)),
       ∀ {A : CommAlgCat.{u} R} (a b : S ⟶ A), q.mapAlgHom a.hom =
@@ -158,26 +163,30 @@ private theorem exists_iso_mapAlgHom_eq (T : Sheaf.Torsor (autSheaf P hJ)) {S : 
   rw [Iso.mapAlgHom_symm, Iso.mapAlgHom_symm, ← h, Iso.symm_trans]
 
 /-- **Torsors under the automorphisms of a periodic system are torsors of isomorphisms**: let `T` be
-a torsor under the automorphisms of `P` which has a section over a faithfully flat `R`-algebra `S`.
-There is a periodic system `Q` with `S ⊗ P ≃ S ⊗ Q` such that `T` is the torsor of isomorphisms
-between `P` and `Q`, provided that `P` and `Q` are locally isomorphic for the topology `J` of
-`T`. -/
-theorem exists_forall_nonempty_iso_isoTorsor (T : Sheaf.Torsor (autSheaf P hJ))
+a torsor under a sheaf of groups `G` which is identified with that of automorphisms of `P`, and
+suppose that `T` has a section over a faithfully flat `R`-algebra `S`. There is a periodic system
+`Q` with `S ⊗ P ≃ S ⊗ Q` such that `T` is the torsor of isomorphisms between `P` and `Q`, provided
+that `P` and `Q` are locally isomorphic for the topology `J` of `T`. -/
+theorem exists_forall_nonempty_iso_isoTorsor {G : Sheaf J GrpCat.{u}}
+    (α : G ≅ autSheaf P (isSheaf_isoGroupoid hJ)) (T : Sheaf.Torsor G)
     (S : CommAlgCat.{u} R) [Module.FaithfullyFlat R S] (s : T.sheaf.obj.obj (op (op S))) :
     ∃ Q : PeriodicSystem.{u, u} D R, Nonempty ((P.baseChange S).Iso (Q.baseChange S)) ∧
-      ∀ h : IsLocallyIso J P Q, Nonempty (T ≅ isoTorsor hJ h) := by
-  obtain ⟨Q, q, hq⟩ := exists_iso_mapAlgHom_eq hJ T s
+      ∀ h : (isoGroupoid D R).IsLocallyIso J P Q, Nonempty (T ≅ isoTorsor α h) := by
+  -- Apply the descent to `T` with the action of the automorphisms of `P` through `α`. The sheaf of
+  -- `T.ofIso α` is that of `T` by definition, so `s` is a section of it.
+  obtain ⟨Q, q, hq⟩ := exists_iso_mapAlgHom_eq hJ (T.ofIso α) s
   refine ⟨Q, ⟨q⟩, fun h ↦ ?_⟩
   -- The isomorphisms form an fpqc sheaf, so the sections can be compared over the cover `S`. The
-  -- presheaf of the torsor `isoTorsor hJ h` is `isoPresheaf P Q`, whose sections over `A` are the
-  -- isomorphisms `A ⊗ P ≃ A ⊗ Q`, by definition (`isoTorsor_sheaf`, `isoSheaf_obj`). It does not
-  -- depend on the topology, and the sheaf condition for the fpqc topology is that of `isoSheaf`.
-  obtain ⟨f, -⟩ := T.exists_hom_app_eq_of_sdiv_eq (Q := isoTorsor hJ h)
-    (isoSheaf P Q le_rfl).property
+  -- presheaf of the torsor `isoTorsor α h` is that of `isoGroupoid D R`, whose sections over `A`
+  -- are the isomorphisms `A ⊗ P ≃ A ⊗ Q`, by definition.
+  obtain ⟨f, -⟩ := T.exists_hom_app_eq_of_sdiv_eq (Q := isoTorsor α h)
+    ((isSheaf_isoGroupoid le_rfl).isSheaf_iso P Q)
     (CommAlgCat.coversTop_fpqcTopology_of_faithfullyFlat S)
     (fun _ ↦ s) (fun _ ↦ q) fun Z _ _ a b ↦ by
-      refine (isoTorsor hJ h).eq_sdiv_of_smul_eq ?_
-      rw [isoTorsor_smul, isoTorsor_sheaf_obj_map_apply, isoTorsor_sheaf_obj_map_apply]
+      refine (isoTorsor α h).eq_sdiv_of_smul_eq ?_
+      rw [isoTorsor_smul, ← Sheaf.Torsor.ofIso_sdiv, isoTorsor_sheaf_obj_map_apply,
+        isoTorsor_sheaf_obj_map_apply, isoGroupoid_iso_map_apply, isoGroupoid_iso_map_apply,
+        isoGroupoid_symm, isoGroupoid_trans]
       exact (hq a.unop b.unop).symm
   exact ⟨asIso f⟩
 
@@ -195,29 +204,30 @@ variable {O V : Type u} {K B : Type*} [CommRing O] [Field K] [Algebra O K] [Ring
 
 /-- **Every torsor under the automorphism group scheme of the standard chain comes from a chain of
 modules**, for a topology between the Zariski and the fpqc topology. -/
-theorem exists_nonempty_torsor_iso (T : Sheaf.Torsor (autPointsSheaf D hJ)) :
+theorem exists_nonempty_torsor_iso
+    (T : Sheaf.Torsor (HopfAlgebra.restrictScalarsPointsSheaf (k := O) R D.autHopfAlgebra hJ)) :
     ∃ M : ModuleChain.{u, u} D R, Nonempty (M.torsor hϖ hJ hZ ≅ T) := by
-  let T' := T.ofIso (autPointsSheafIso hϖ hJ)
-  obtain ⟨S, f, hf, ⟨s⟩⟩ := CommAlgCat.exists_faithfullyFlat_nonempty hZ hJ T'.sheaf T'.coversTop
+  obtain ⟨S, f, hf, ⟨s⟩⟩ := CommAlgCat.exists_faithfullyFlat_nonempty hZ hJ T.sheaf T.coversTop
     (.of R R)
   have : Module.FaithfullyFlat R S := by
     rw [← RingHom.faithfullyFlat_algebraMap_iff]
     convert hf
     exact RingHom.ext fun r ↦ (f.hom.commutes r).symm
-  obtain ⟨Q, ⟨e⟩, hQ⟩ := PeriodicSystem.exists_forall_nonempty_iso_isoTorsor hJ T' S s
+  obtain ⟨Q, ⟨e⟩, hQ⟩ :=
+    PeriodicSystem.exists_forall_nonempty_iso_isoTorsor hJ (autPointsSheafIso hϖ hJ) T S s
   have (Λ : D.Lattice) := Module.finitePresentation_of_finite O Λ.toSubmodule
   let M : ModuleChain.{u, u} D R :=
     ⟨Q, .of_baseChange S (((D.isLocallyStandard_standard R).baseChange S).of_iso e)⟩
   obtain ⟨i⟩ := hQ (M.isLocallyIso_standard hϖ hZ)
-  exact ⟨M, ⟨(Sheaf.Torsor.ofIsoFunctor (autPointsSheafIso hϖ hJ).symm).mapIso i.symm ≪≫
-    Sheaf.Torsor.ofIsoSymmOfIsoIso _ T⟩⟩
+  exact ⟨M, ⟨i.symm⟩⟩
 
 /-- **Chains of modules are classified by torsors**: for a topology between the Zariski and the fpqc
 topology, the isomorphism classes of chains of modules over `R` correspond to the isomorphism
 classes of torsors under the automorphism group scheme of the standard chain. The class of `M`
 corresponds to the class of the torsor of isomorphisms between the standard chain and `M`. -/
 def isoClassesEquivNonabelianH1 :
-    _root_.Quotient (isoSetoid.{u, u} D R) ≃ Sheaf.NonabelianH1 (autPointsSheaf D hJ) :=
+    _root_.Quotient (isoSetoid.{u, u} D R) ≃
+      Sheaf.NonabelianH1 (HopfAlgebra.restrictScalarsPointsSheaf (k := O) R D.autHopfAlgebra hJ) :=
   .ofBijective
     (_root_.Quotient.lift (fun M ↦ .mk (M.torsor hϖ hJ hZ)) fun _ _ h ↦
       (mk_torsor_eq_mk_torsor_iff hϖ hJ hZ).2 (isoSetoid_r.1 h))
