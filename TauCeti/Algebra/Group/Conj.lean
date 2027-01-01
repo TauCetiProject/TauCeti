@@ -11,8 +11,8 @@ public import Mathlib.Data.Set.Card
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Index
 public import Mathlib.GroupTheory.OrderOfElement
-public import TauCeti.GroupTheory.OrderOfElement.Basic
 public import TauCeti.GroupTheory.Subgroup.Centralizer
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Conjugacy-class operations, class sizes and centralizer orders
@@ -589,6 +589,17 @@ theorem pow_mul (C : ConjClasses M) (i j : ℕ) : (C ^ i) ^ j = C ^ (i * j) := b
 @[simp]
 theorem map_mk {N : Type*} [Monoid N] (f : M →* N) (a : M) :
     map f (ConjClasses.mk a) = ConjClasses.mk (f a) := rfl
+
+/-- The class of `a` maps to the class of `b` exactly when `b` is conjugate to `f a`. -/
+theorem map_mk_eq_mk_iff_isConj {N : Type*} [Monoid N] {f : M →* N} {a : M} {b : N} :
+    map f (ConjClasses.mk a) = ConjClasses.mk b ↔ IsConj b (f a) := by
+  rw [map_mk, mk_eq_mk_iff_isConj, isConj_comm]
+
+/-- A conjugacy class maps to the class of `b` exactly when `b` is conjugate to the image of the
+chosen representative. -/
+theorem map_eq_mk_iff_isConj_out {N : Type*} [Monoid N] {f : M →* N} {C : ConjClasses M} {b : N} :
+    map f C = ConjClasses.mk b ↔ IsConj b (f C.out) := by
+  rw [← map_mk_eq_mk_iff_isConj, mk_out]
 
 /-- The map on conjugacy classes induced by a homomorphism `f` is injective exactly when `f`
 reflects conjugacy. -/
