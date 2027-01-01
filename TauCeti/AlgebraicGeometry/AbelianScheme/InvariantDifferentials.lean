@@ -17,8 +17,7 @@ module of invariant differentials (`TauCeti.GroupScheme.invariantDifferentials`)
 scheme, translation gives an isomorphism `π^* ω_{A/S} ≅ Ω_{A/S}`
 (`TauCeti.GroupScheme.pullbackInvariantDifferentialsIso`). Here we show that `ω_{A/S}`, which is
 finite locally free, has rank the relative dimension of `A` at every point of `S`, and that
-evaluation at the zero section is an isomorphism `π_* Ω_{A/S} ≅ ω_{A/S}`, when `S` is locally
-Noetherian.
+evaluation at the zero section is an isomorphism `π_* Ω_{A/S} ≅ ω_{A/S}`.
 
 ## Main definitions
 
@@ -123,21 +122,21 @@ lemma relativeDifferentialsBundleIsoFree_def {R : CommRingCat.{u}} [IsLocalRing 
   GroupScheme.relativeDifferentialsBundleIsoFree_def _ _
 
 /-- **Relative differentials on an abelian scheme are invariant.** For an abelian scheme
-`π : A ⟶ S` over a locally Noetherian base, evaluation at the zero section is an isomorphism
+`π : A ⟶ S` over an arbitrary base, evaluation at the zero section is an isomorphism
 `π_* Ω_{A/S} ≅ ω_{A/S}`. Its inverse sends a cotangent vector along the zero section to its
 invariant extension. -/
-def pushforwardRelativeDifferentialsIso [IsLocallyNoetherian S] :
+def pushforwardRelativeDifferentialsIso :
     (Modules.pushforward A.toOver.hom).obj A.toOver.hom.relativeDifferentials ≅
       invariantDifferentials A.toOver :=
   GroupScheme.pushforwardRelativeDifferentialsIso A.toOver A.isIso_app
 
 @[simp]
-lemma pushforwardRelativeDifferentialsIso_hom [IsLocallyNoetherian S] :
+lemma pushforwardRelativeDifferentialsIso_hom :
     A.pushforwardRelativeDifferentialsIso.hom = evalOneRelativeDifferentials A.toOver :=
   GroupScheme.pushforwardRelativeDifferentialsIso_hom _ _
 
 @[simp]
-lemma pushforwardRelativeDifferentialsIso_inv [IsLocallyNoetherian S] :
+lemma pushforwardRelativeDifferentialsIso_inv :
     A.pushforwardRelativeDifferentialsIso.inv = invariantExtension A.toOver :=
   GroupScheme.pushforwardRelativeDifferentialsIso_inv _ _
 

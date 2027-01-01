@@ -52,8 +52,7 @@ the non-nilpotent `1`, and `t` maps to a unit of `A₀` without being a unit of 
 ## Main results
 
 * `TauCeti.isRingTowerLimit_ringTowerLimit`: the compatible sequences form a limit.
-* `TauCeti.IsRingTowerLimit.π_surjective`: if all transitions are surjective, then so are the
-  projections of the limit.
+* `TauCeti.IsRingTowerLimit.π_surjective`: surjective transitions give surjective projections.
 * `TauCeti.IsRingTowerLimit.isUnit_iff_isUnit_π`: in a tower whose transitions reflect units, an
   element of the limit is a unit exactly when its image in `Aₙ` is.
 * `TauCeti.IsRingTowerLimit.isLocalHom`: the projections of such a limit are local homomorphisms.
@@ -158,10 +157,12 @@ theorem π_surjective (hτ : ∀ n, Function.Surjective (τ n)) (n : ℕ) :
   have hepi := IsReplete.epi_π_app (fun m => hF m ▸ (epi_iff_surjective _).2 (hτ m))
     (Types.limitConeIsLimit F) n
   obtain ⟨x, hx⟩ := (epi_iff_surjective _).1 hepi a
-  -- The terms of `F` are the types `A m`, by unfolding `Functor.ofOpSequence`.
-  have hcomp (m : ℕ) : τ m (x.val ⟨m + 1⟩) = x.val ⟨m⟩ :=
-    (ConcreteCategory.congr_hom (hF m) _).symm.trans (x.property (homOfLE m.le_succ).op)
-  exact ⟨h.lift (fun m => x.val ⟨m⟩) hcomp, (h.π_lift _ hcomp n).trans hx⟩
+  let s := Types.isLimitEquivSections (Types.limitConeIsLimit F) x
+  have hs (m : ℕ) : τ m (s.val ⟨m + 1⟩) = s.val ⟨m⟩ :=
+    (ConcreteCategory.congr_hom (hF m) _).symm.trans
+      (Functor.sections_property s (homOfLE m.le_succ).op)
+  exact ⟨h.lift (fun m => s.val ⟨m⟩) hs, (h.π_lift _ hs n).trans <|
+    (Types.isLimitEquivSections_apply _ _ x).trans hx⟩
 
 section liftRingHom
 
