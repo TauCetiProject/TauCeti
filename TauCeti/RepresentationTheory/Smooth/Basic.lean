@@ -48,6 +48,8 @@ case.
   representation, as a locally constant function (`Representation.isLocallyConstant_orbit`).
 * `Representation.IntertwiningMap.liftSmoothVectors`: unique lift of an intertwining map from a
   smooth representation into `smoothVectors`.
+* `Representation.IntertwiningMap.liftSmoothVectorsEquiv`: this lift as a linear equivalence
+  `Hom_G(V, W) ≃ Hom_G(V, W^∞)` for smooth `V`.
 * `Representation.IntertwiningMap.restrictSmoothVectors`: restriction of an intertwining map to
   `smoothVectors`.
 * `Representation.Equiv.restrictSmoothVectors`: restriction of an equivalence of representations to
@@ -593,6 +595,37 @@ theorem IntertwiningMap.liftSmoothVectors_unique [IsSmooth ρ] (f : ρ.Intertwin
     g = f.liftSmoothVectors :=
   IntertwiningMap.ext <| LinearMap.ext fun v ↦ Subtype.ext <| by
     simpa using congrArg (fun h ↦ h v) hg
+
+section LiftSmoothVectorsEquiv
+
+variable {A V W : Type*} [CommSemiring A] [AddCommMonoid V] [Module A V] [AddCommMonoid W]
+  [Module A W] (ρ : Representation A G V) (σ : Representation A G W) [IsSmooth ρ]
+
+/-- **The universal property of the smooth vectors**: for smooth `V`, the intertwining maps `V → W`
+are the intertwining maps `V → W^∞`. -/
+def IntertwiningMap.liftSmoothVectorsEquiv :
+    ρ.IntertwiningMap σ ≃ₗ[A] ρ.IntertwiningMap σ.smoothVectors.toRepresentation where
+  toFun f := f.liftSmoothVectors
+  invFun f := σ.smoothVectors.subtype.comp f
+  map_add' _ _ := by ext; simp
+  map_smul' _ _ := by ext; simp
+  left_inv f := f.subtype_comp_liftSmoothVectors
+  right_inv f := (liftSmoothVectors_unique _ f rfl).symm
+
+variable {ρ σ}
+
+@[simp]
+theorem IntertwiningMap.liftSmoothVectorsEquiv_apply (f : ρ.IntertwiningMap σ) :
+    liftSmoothVectorsEquiv ρ σ f = f.liftSmoothVectors :=
+  (rfl)
+
+@[simp]
+theorem IntertwiningMap.liftSmoothVectorsEquiv_symm_apply
+    (f : ρ.IntertwiningMap σ.smoothVectors.toRepresentation) :
+    (liftSmoothVectorsEquiv ρ σ).symm f = σ.smoothVectors.subtype.comp f :=
+  (rfl)
+
+end LiftSmoothVectorsEquiv
 
 /-- **Functoriality of smooth vectors:** an intertwining map `f : ρ → σ` restricts to an
 intertwining map `ρ.smoothVectors → σ.smoothVectors`. -/

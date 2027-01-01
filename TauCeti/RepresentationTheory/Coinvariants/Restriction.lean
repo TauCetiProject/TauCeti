@@ -48,6 +48,8 @@ restriction of `ρ` by a theorem.
   induced by an intertwining map commutes with the action of `G`.
 * `Representation.coinvariantsKer_comp_subtype_subgroupOf`: for `N ≤ P`, the coinvariant kernel of
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
+* `Representation.mem_coinvariantsKer_comp_subtype_iff_of_directed`: for a directed union `N` of
+  subgroups `K i`, the coinvariant kernel of `N` is the union of those of the `K i`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
   kernel of a subgroup `N` onto that of `g N g⁻¹`.
 -/
@@ -205,6 +207,18 @@ theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Gr
       Coinvariants.ker (ρ.comp N.subtype) := by
   rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
     Subgroup.range_subtype, Subgroup.map_subgroupOf_eq_of_le h]
+
+/-- **Coinvariants of a directed union.** If the subgroup `N` is the union of a nonempty directed
+family of subgroups `K i`, a vector lies in the coinvariant kernel of `N` if and only if it lies in
+that of some `K i`. -/
+theorem mem_coinvariantsKer_comp_subtype_iff_of_directed {k G V ι : Type*} [CommRing k] [Group G]
+    [AddCommGroup V] [Module k V] [Nonempty ι] (ρ : Representation k G V) {N : Subgroup G}
+    {K : ι → Subgroup G} (hK : Directed (· ≤ ·) K) (hN : N = ⨆ i, K i) {v : V} :
+    v ∈ Coinvariants.ker (ρ.comp N.subtype) ↔ ∃ i, v ∈ Coinvariants.ker (ρ.comp (K i).subtype) := by
+  have hdir : Directed (· ≤ ·) fun i ↦ Coinvariants.ker (ρ.comp (K i).subtype) :=
+    hK.mono_comp (· ≤ ·) (g := fun H : Subgroup G ↦ Coinvariants.ker (ρ.comp H.subtype))
+      fun _ _ h ↦ coinvariantsKer_comp_le (ρ.comp (Subgroup.subtype _)) (Subgroup.inclusion h)
+  rw [ρ.coinvariantsKer_comp_subtype_eq_iSup hN, Submodule.mem_iSup_of_directed _ hdir]
 
 open scoped Pointwise in
 /-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule
