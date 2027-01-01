@@ -62,8 +62,8 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal
 
 namespace TauCeti.AssociatedBundle
 
-variable {n : Type} [Fintype n] [DecidableEq n]
-  {B : Type} {P : B → Type}
+variable {n : Type*} [Fintype n] [DecidableEq n]
+  {B : Type} {P : B → Type*}
   {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
   [TopologicalSpace B] [ChartedSpace HB B] [T2Space B] [IsManifold IB ∞ B]

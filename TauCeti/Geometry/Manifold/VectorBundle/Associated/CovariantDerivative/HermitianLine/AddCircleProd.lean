@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine.AddCircleProd
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Orientation
 import TauCeti.Analysis.Complex.Inner
 
 /-!
@@ -51,11 +52,11 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {Y : Type} [TopologicalSpace Y] [ChartedSpace H Y] [T2Space Y] [IsManifold I ∞ Y]
   [PathConnectedSpace Y] {p : ℝ} [Fact (0 < p)]
-  {G : Type} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {G : Type*} {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
   [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
   {β : EG →L[ℝ] EG →L[ℝ] EG}
-  {P : AddCircle p × Y → Type} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  {P : AddCircle p × Y → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
   [ContMDiffFiberBundle ∞ G P (𝓘(ℝ).prod I) IG]
   {A : SmoothForm ((𝓘(ℝ).prod I).prod IG) (ManifoldTotalSpace G P) EG 1}

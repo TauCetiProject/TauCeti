@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.HermitianLine
 public import TauCeti.Topology.VectorBundle.Associated.Circle.Character
+public import TauCeti.Topology.VectorBundle.Associated.Circle.Character.Orientation
 
 /-!
 # Rank-one Chern–Weil on closed surfaces, for the first Chern class of a character
@@ -42,8 +43,8 @@ namespace TauCeti.AssociatedBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable {B G : Type} [Group G] [TopologicalSpace G] [TopologicalSpace B]
-  {P : B → Type} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+variable {B : Type} {G : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace B]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] {χ : G →ₜ* Circle}
 
 /-- **Rank-one Chern–Weil on closed surfaces, for the first Chern class of a character.** Let

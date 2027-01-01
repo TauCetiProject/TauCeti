@@ -97,8 +97,11 @@ local notation "𝐙" => ModuleCat.of ℤ (ULift ℤ)
 
 namespace IsDelzant
 
--- First Chern classes and fundamental classes are built for base spaces in `Type`.
-variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+section FacetClasses
+
+-- First Chern classes and fundamental classes are built for base spaces in `Type`, and the base
+-- `M_Δ` lies in the universe of `ι`.
+variable {ι : Type} {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 include hΔ hi
@@ -204,7 +207,21 @@ theorem span_facetMonomial_eq_top_iff_isUnit_localEval
   rw [hΔ.span_singleton_eq_top_iff_isUnit_evalFundamentalClass hi o hn, ← hr,
     o.evalFundamentalClass_id_singularCohomologyπ_compl_singleton 𝐙 hn p r]
 
+end FacetClasses
+
 /-! ### The point class -/
+
+section PointClass
+
+-- The facet ring map `facetRingAlgHom` is stated for `N` and `V` in `Type`.
+variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
+  (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+include hΔ hi
+
+/-- The model space `ℝ²ⁿ` of the atlas `TauCeti.Toric.IsDelzant.delzantQuotientChartedSpace`. -/
+local notation "𝐄" => ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
+  (Fin (Fintype.card ι + finrank ℝ V) → ℝ)
 
 /-- **The point class goes to a generator exactly when the local evaluation at a vertex is `±1`.**
 Let `v` be a vertex of `Δ`, `p` a point of `M_Δ`, `l` a list enumerating the facets through `v`
@@ -234,6 +251,8 @@ theorem span_facetRingAlgHom_pointClass_eq_top_iff_isUnit_localEval
   rw [hΔ.facetRingAlgHom_pointClass hi hv hl hnd, DirectSum.of_eq_same,
     e.span_singleton_apply_eq_top_iff]
   exact hΔ.span_facetMonomial_eq_top_iff_isUnit_localEval hi hv hl hnd o hr
+
+end PointClass
 
 end IsDelzant
 

@@ -202,7 +202,7 @@ section FacetClass
 
 -- Cohomology is built for base spaces in `Type`, and the base `Z / N_Δ` lies in the universe of
 -- `ι`.
-variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {ι : Type} {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 include hΔ hi

@@ -88,7 +88,10 @@ attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
 namespace TauCeti.Toric.IsDelzant
 
-variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+section FacetMonomials
+
+-- Cohomology is built for base spaces in `Type`, and the base `M_Δ` lies in the universe of `ι`.
+variable {ι : Type} {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 
@@ -374,6 +377,18 @@ theorem span_facetMonomial_eq_top {v : StrongDual ℝ V}
     exact (hΔ.span_singleton_eq_top_iff_isUnit_evalFundamentalClass hi o hn _).2
       (hΔ.isUnit_evalFundamentalClass_facetMonomial_cons hi hv hl hnd o hn)
 
+end TopDegree
+
+end FacetMonomials
+
+section FacetRing
+
+-- The facet ring map `facetRingAlgHom` is stated for `N` and `V` in `Type`.
+variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
+  (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+include hΔ hi
+
 /-- **The image of the point class generates the top cohomology.** The component in degree
 `2n`, `n` the rank of the lattice, of the image of the point class under the facet ring map
 spans `H²ⁿ(M_Δ; ℤ)`. -/
@@ -400,6 +415,6 @@ is bijective. -/
 theorem bijective_facetRingAlgHom : Function.Bijective (hΔ.facetRingAlgHom hi) :=
   (hΔ.bijective_facetRingAlgHom_iff hi).2 (hΔ.span_facetRingCohomologyMap_pointClass_eq_top hi)
 
-end TopDegree
+end FacetRing
 
 end TauCeti.Toric.IsDelzant

@@ -102,7 +102,7 @@ attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 local notation "𝐙" => ModuleCat.of ℤ (ULift ℤ)
 
 /-- The complement `{x | ⟨μ_Δ x, u_j⟩ ≠ c_j}` of the `j`-th facet divisor is open. -/
-private theorem isOpen_setOf_reducedMomentMap_apply_ne {ι N V : Type} [AddCommGroup N]
+private theorem isOpen_setOf_reducedMomentMap_apply_ne {ι N V : Type*} [AddCommGroup N]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N}
     {c : ι → ℝ} [Fintype ι]
     (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) (j : ι) :
@@ -112,7 +112,7 @@ private theorem isOpen_setOf_reducedMomentMap_apply_ne {ι N V : Type} [AddCommG
     (DelzantQuotient.continuous_reducedMomentMap hβ)) continuous_const
 
 /-- For a nonface `s`, every point of `M_Δ` lies off the divisor of one of the facets in `s`. -/
-private theorem exists_reducedMomentMap_apply_ne_of_isNonface {ι N V : Type} [AddCommGroup N]
+private theorem exists_reducedMomentMap_apply_ne_of_isNonface {ι N V : Type*} [AddCommGroup N]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {i : N →+ V} {u : ι → N}
     {c : ι → ℝ} [Fintype ι]
     (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) {s : Finset ι}
@@ -125,8 +125,9 @@ private theorem exists_reducedMomentMap_apply_ne_of_isNonface {ι N V : Type} [A
 
 namespace IsDelzant
 
--- First Chern classes are built for base spaces in `Type`, so the facet classes are too.
-variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+-- First Chern classes are built for base spaces in `Type`, and the base `M_Δ` lies in the universe
+-- of `ι`.
+variable {ι : Type} {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
 include hΔ hi
