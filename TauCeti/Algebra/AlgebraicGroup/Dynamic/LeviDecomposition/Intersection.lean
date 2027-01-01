@@ -27,6 +27,10 @@ The key observation is that Levi decomposition restricts to any subgroup preserv
 the limit. First split inside `Q` using the first cocharacter, then split inside `L`
 and `U` using the second. Stability of the defining ideals ensures that these restrictions
 work even on points over nonreduced rings.
+
+If `U(l) ≤ U(m)` on points, a point of `P(l)` lies in `P(m)` or in `U(m)` exactly when its limit for
+`l` does, and the limit for `m` can be taken in stages, first for `l` and then for `m`. This is the
+case of two nested parabolic subgroups `P(m) ≤ P(l)` of a reductive group.
 -/
 
 public section
@@ -36,6 +40,46 @@ open WithConv
 namespace TauCeti.Cocharacter
 
 universe u v w
+
+section Nested
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSemiring A]
+  [Algebra R A] {l m : H →ₐc[R] LaurentPolynomial R}
+
+/-- A subgroup that contains `U(l)(A)` contains a point of `P(l)(A)` exactly when it contains the
+limit of this point. -/
+theorem limit_mem_iff_of_unipotent_le {K : Subgroup (WithConv (H →ₐ[R] A))}
+    (hK : unipotent A l ≤ K) (g : parabolic A l) : limit A l g ∈ K ↔ g.val ∈ K := by
+  rw [← K.mul_mem_cancel_left (hK (mul_limit_inv_mem_unipotent g.property)), inv_mul_cancel_right]
+
+/-- If `U(l)(A) ≤ U(m)(A)`, a point of `P(l)(A)` lies in `P(m)(A)` exactly when its limit for `l`
+lies in the subgroup `P(m)(A) ∩ Z(l)(A)` of `Z(l)(A)`. -/
+theorem limitToLevi_mem_parabolic_subgroupOf_iff (h : unipotent A l ≤ unipotent A m)
+    (g : parabolic A l) :
+    limitToLevi A l g ∈ (parabolic A m).subgroupOf (levi A l) ↔ g.val ∈ parabolic A m := by
+  rw [Subgroup.mem_subgroupOf, coe_limitToLevi_apply,
+    limit_mem_iff_of_unipotent_le (h.trans unipotent_le_parabolic)]
+
+/-- **Limits in stages.** If `U(l)(A) ≤ U(m)(A)`, the limit of a point for `m` is the limit for `m`
+of its limit for `l`. -/
+theorem limit_limit_of_unipotent_le (h : unipotent A l ≤ unipotent A m) (g : parabolic A l)
+    (hg : g.val ∈ parabolic A m) :
+    limit A m ⟨limit A l g,
+      (limit_mem_iff_of_unipotent_le (h.trans unipotent_le_parabolic) g).2 hg⟩ =
+        limit A m ⟨g, hg⟩ := by
+  -- The points `g` and `limit g` differ by a point of `U(l)`, whose limit for `m` is trivial.
+  obtain ⟨hu, hu₁⟩ := mem_unipotent_iff.1 (h (mul_limit_inv_mem_unipotent g.property))
+  rw [← mul_inv_eq_one, ← map_inv, ← map_mul, ← inv_eq_one, ← map_inv, ← hu₁]
+  exact congrArg _ (Subtype.ext (by simp))
+
+variable (l m) in
+/-- `P(m) ∩ Z(l)` normalizes `U(m) ∩ Z(l)` in `Z(l)`. -/
+theorem parabolic_subgroupOf_levi_le_normalizer :
+    (parabolic A m).subgroupOf (levi A l) ≤
+      Subgroup.normalizer ((unipotent A m).subgroupOf (levi A l) : Set (levi A l)) :=
+  (Subgroup.comap_mono parabolic_le_normalizer_unipotent).trans (Subgroup.le_normalizer_comap _)
+
+end Nested
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
   {A : Type w} [CommRing A] [Algebra R A] {l m : H →ₐc[R] LaurentPolynomial R}
