@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import Mathlib.Algebra.Group.Units.Opposite
+import Mathlib.Topology.Algebra.InfiniteSum.Module
 
 /-!
 # Infinite sums in semirings and division rings
@@ -66,10 +67,5 @@ theorem TauCeti.summable_add_one_mul_pow_succ {R : Type*} [Semiring R] [Topologi
     (hnf : Summable (fun n : ℕ ↦ (n : R) * f n * r ^ n) L)
     (hf : Summable (fun n : ℕ ↦ f n * r ^ n) L) :
     Summable (fun n : ℕ ↦ ((n : R) + 1) * f n * r ^ (n + 1)) L := by
-  obtain ⟨a, ha⟩ := hnf.add hf
-  refine ⟨a * r, ?_⟩
-  have hr : HasSum (fun n : ℕ ↦ ((n : R) * f n * r ^ n + f n * r ^ n) * r) (a * r) L := by
-    simp only [HasSum, ← Finset.sum_mul]
-    simpa only [op_smul_eq_mul] using ha.const_smul (MulOpposite.op r)
-  refine hr.congr_fun fun n ↦ ?_
-  rw [add_mul, one_mul, pow_succ, ← mul_assoc, ← add_mul]
+  refine ((hnf.add hf).const_smul (MulOpposite.op r)).congr fun n ↦ ?_
+  rw [op_smul_eq_mul, pow_succ, ← mul_assoc, ← add_mul, add_one_mul]

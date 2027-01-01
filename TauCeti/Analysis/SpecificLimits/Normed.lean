@@ -383,13 +383,11 @@ sums fed to Dirichlet's test below on the unit circle. -/
 theorem norm_geom_sum_le {D : Type*} [NormedRing D] [NormMulClass D] {x : D} (hx : ‖x‖ ≤ 1)
     (hx1 : x ≠ 1) (n : ℕ) : ‖∑ i ∈ Finset.range n, x ^ i‖ ≤ 2 / ‖x - 1‖ := by
   rw [le_div_iff₀ (norm_pos_iff.2 (sub_ne_zero.2 hx1)), ← norm_mul, geom_sum_mul]
-  have hxn : ‖x ^ n‖ ≤ 1 := by
-    rcases n with _ | n
-    · simp
-    · rw [norm_pow_succ]
-      exact pow_le_one₀ (norm_nonneg _) hx
+  have : Nontrivial D := ⟨x, 1, hx1⟩
+  have : NormOneClass D := NormMulClass.toNormOneClass
+  have hxn : ‖x ^ n‖ ≤ 1 := (norm_pow x n).trans_le (pow_le_one₀ (norm_nonneg _) hx)
   calc ‖x ^ n - 1‖ ≤ ‖x ^ n‖ + ‖(1 : D)‖ := norm_sub_le _ _
-    _ ≤ 1 + 1 := add_le_add hxn norm_one_le_one
+    _ ≤ 1 + 1 := add_le_add hxn norm_one.le
     _ = 2 := one_add_one_eq_two
 
 /-- On the closed unit ball of a normed ring with multiplicative norm and bounded real scalar
@@ -531,10 +529,9 @@ theorem hasSum_succ_sq_mul_geometric_of_norm_lt_one {x : K} (hx : ‖x‖ < 1) :
   · ext k
     noncomm_ring
   · have h2 : (1 - x) * ((1 - x) ^ 3)⁻¹ = ((1 - x) ^ 2)⁻¹ := by
-      rw [pow_succ (1 - x) 2, mul_inv_rev, ← mul_assoc, mul_inv_cancel₀ hx1, one_mul]
+      rw [pow_succ, mul_inv_rev, mul_inv_cancel_left₀ hx1]
     have h1 : (1 - x) ^ 2 * ((1 - x) ^ 3)⁻¹ = (1 - x)⁻¹ := by
-      rw [pow_succ' (1 - x) 2, mul_inv_rev, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 hx1),
-        one_mul]
+      rw [pow_succ' (1 - x) 2, mul_inv_rev, mul_inv_cancel_left₀ (pow_ne_zero 2 hx1)]
     simp only [div_eq_mul_inv, ← h2, ← h1]
     noncomm_ring
 
@@ -548,7 +545,7 @@ theorem hasSum_affine_mul_geometric_of_norm_lt_one {x : K} (hx : ‖x‖ < 1) (a
   · ext k
     rw [add_mul, mul_assoc]
   · have hc : (1 - x) * ((1 - x) ^ 2)⁻¹ = (1 - x)⁻¹ := by
-      rw [pow_two, mul_inv_rev, ← mul_assoc, mul_inv_cancel₀ hx1, one_mul]
+      rw [pow_two, mul_inv_rev, mul_inv_cancel_left₀ hx1]
     rw [div_eq_mul_inv, div_eq_mul_inv, ← hc]
     noncomm_ring
 
