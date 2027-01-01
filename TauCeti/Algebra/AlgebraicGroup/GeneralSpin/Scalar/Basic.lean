@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Norm
 public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.VectorAction
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Cocharacter
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Iso
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.KernelCover
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LowRank
 import TauCeti.LinearAlgebra.Span.Pi
 

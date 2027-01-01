@@ -388,6 +388,7 @@ theorem pointsHom_apply (l : H →ₐc[R] LaurentPolynomial R) (u : Aˣ) :
 
 /-- The value of a multiplicative-group morphism at the unit of a `𝔾ₘ`-point `x` is the image of
 `x`. -/
+@[simp↓] -- Apply before the unit of `x` is unfolded.
 theorem pointsHom_pointsMulEquiv (l : H →ₐc[R] LaurentPolynomial R)
     (x : WithConv (LaurentPolynomial R →ₐ[R] A)) :
     pointsHom A l (MultiplicativeGroup.pointsMulEquiv x) = BialgHom.mapDomain l x := by

@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierKernel
-public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.KernelCover
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Product
 import TauCeti.Algebra.Group.Prod
 
@@ -393,8 +390,8 @@ theorem isCentralPoint_of_pointsMulEquiv_fst_eq_scalar {A : Type w} [CommRing A]
   apply (pointsMulEquiv R n C (A := B)).injective
   rw [map_mul, map_mul, pointsMulEquiv_mapValue]
   refine Subtype.ext (Prod.ext ?_ (mul_comm _ _))
-  rw [Subgroup.coe_mul, Subgroup.coe_mul, Prod.fst_mul, Prod.fst_mul, coe_pointsSubgroupMap,
-    Prod.map_fst, hc, Matrix.GeneralLinearGroup.map_scalar]
+  simp only [Subgroup.coe_mul, Prod.fst_mul, coe_pointsSubgroupMap, Prod.map_fst, hc,
+    Matrix.GeneralLinearGroup.map_scalar]
   exact Matrix.GeneralLinearGroup.scalar_commute _ _
 
 /-- **The scalars are central in `GSim(C)`.** -/
@@ -441,12 +438,13 @@ theorem pointsMulEquiv_toConv_comp_scalarMulMap
   rw [← BialgHom.mapDomain_apply, scalarMulMap_def, CommHopfAlgCat.mapDomain_noncommCoprod, map_mul,
     pointsMulEquiv_mapDomain_scalarMap]
   refine Subtype.ext (Prod.ext ?_ ?_)
-  · rw [Subgroup.coe_mul, Prod.fst_mul, coe_scalarMulPoints_fst, coe_scalarMulPoints_fst,
-      coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap, OneMemClass.coe_one, mul_one,
-      scalarProductPointsMulEquiv_apply_fst, coe_scalarProductPointsMulEquiv_snd,
-      GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
-  · rw [Subgroup.coe_mul, Prod.snd_mul, coe_scalarMulPoints_snd, coe_scalarMulPoints_snd,
-      coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap, mul_one,
+  · simp only [Subgroup.coe_mul, Prod.fst_mul, coe_scalarMulPoints_fst, OneMemClass.coe_one,
+      mul_one]
+    rw [coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap,
+      GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
+      scalarProductPointsMulEquiv_apply_fst, coe_scalarProductPointsMulEquiv_snd]
+  · simp only [Subgroup.coe_mul, Prod.snd_mul, coe_scalarMulPoints_snd]
+    rw [coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap, mul_one,
       scalarProductPointsMulEquiv_apply_fst]
 
 end CoordinateMap
@@ -522,10 +520,6 @@ private noncomputable def kernelProductIso :
   _root_.CommHopfAlgCat.tensorProductCongr (Iso.refl (_root_.CommHopfAlgCat.of R R[T;T⁻¹]))
     (kernelIso R n C)
 
-private theorem bijective_kernelProductIso_hom :
-    Function.Bijective (kernelProductIso R n C).hom.hom.toAlgHom :=
-  ConcreteCategory.bijective_of_isIso (kernelProductIso R n C).hom
-
 /-- Multiplication by scalars is the cover of `GSim(C)` by `𝔾_m × ker ν` attached to the multiplier
 and the scalars. -/
 private theorem kernelCover_comp_kernelProductIso_hom :
@@ -543,7 +537,7 @@ noncomputable def adjoinSqrtMultiplierEquiv :
       (coordinateHopfAlgebra R n C)[X]) ≃ₐ[R] scalarProductHopfAlgebra R n C :=
   (MultiplicativeGroup.kernelCoverEquiv (multiplierCoordinateMap R n C) (scalarMap R n C)
     (scalarMap_multiplierCoordinateMap_T R n C) (isCentralPoint_scalarMap R n C) two_ne_zero).trans
-    (AlgEquiv.ofBijective _ (bijective_kernelProductIso_hom R n C))
+    (_root_.CommHopfAlgCat.ofIso (kernelProductIso R n C)).toAlgEquiv
 
 /-- On `O(GSim(C))`, the double-cover isomorphism is the coordinate morphism of multiplication by
 scalars. -/
@@ -551,17 +545,17 @@ scalars. -/
 theorem adjoinSqrtMultiplierEquiv_of (x : coordinateHopfAlgebra R n C) :
     adjoinSqrtMultiplierEquiv R n C (AdjoinRoot.of _ x) = (scalarMulMap R n C).hom x := by
   rw [adjoinSqrtMultiplierEquiv, AlgEquiv.trans_apply, MultiplicativeGroup.kernelCoverEquiv_of,
-    ← kernelCover_comp_kernelProductIso_hom]
-  exact AlgEquiv.ofBijective_apply _ _ _
+    ← kernelCover_comp_kernelProductIso_hom, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
+    BialgEquiv.coe_toAlgEquiv, _root_.CommHopfAlgCat.ofIso_apply]
 
 /-- The double-cover isomorphism sends the adjoined root to the scalar coordinate. -/
 @[simp]
 theorem adjoinSqrtMultiplierEquiv_root :
     adjoinSqrtMultiplierEquiv R n C (AdjoinRoot.root _) = scalarCoord R n C := by
   rw [adjoinSqrtMultiplierEquiv, AlgEquiv.trans_apply, MultiplicativeGroup.kernelCoverEquiv_root,
-    AlgEquiv.ofBijective_apply, scalarCoord_def, kernelProductIso, BialgHom.coe_toAlgHom,
-    _root_.CommHopfAlgCat.tensorProductCongr_hom_hom, Bialgebra.TensorProduct.map_tmul, map_one,
-    Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]
+    BialgEquiv.coe_toAlgEquiv, _root_.CommHopfAlgCat.ofIso_apply, scalarCoord_def, kernelProductIso]
+  simp only [_root_.CommHopfAlgCat.tensorProductCongr_hom_hom, Bialgebra.TensorProduct.map_tmul,
+    map_one, Iso.refl_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.id_apply]
 
 /-- The inverse of the double-cover isomorphism sends the scalar coordinate to the adjoined
 root. -/
@@ -604,8 +598,10 @@ theorem faithfullyFlat_scalarMulMap :
 /-- **Multiplication by scalars `𝔾_m × G_C → GSim(C)` is of finite presentation.** -/
 theorem finitePresentation_scalarMulMap :
     (scalarMulMap R n C).hom.toAlgHom.toRingHom.FinitePresentation := by
-  rw [← kernelCover_comp_kernelProductIso_hom, _root_.CommHopfAlgCat.hom_comp]
-  exact RingHom.FinitePresentation.comp (.of_bijective (bijective_kernelProductIso_hom R n C))
+  rw [← kernelCover_comp_kernelProductIso_hom, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_toAlgHom, AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+  exact RingHom.FinitePresentation.comp
+    (.of_bijective (_root_.CommHopfAlgCat.ofIso (kernelProductIso R n C)).bijective)
     (MultiplicativeGroup.finitePresentation_kernelCover _ _
       (scalarMap_multiplierCoordinateMap_T R n C) _ two_ne_zero)
 

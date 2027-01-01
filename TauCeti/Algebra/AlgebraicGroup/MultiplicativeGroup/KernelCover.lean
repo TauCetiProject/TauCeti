@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.NoncommCoprod
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Iso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Kernel
-public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Product
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -50,9 +50,9 @@ the kernel of the restriction of `ρ` to `ker χ` is `μ_n`.
 
 ## Main results
 
-* `TauCeti.MultiplicativeGroup.mapDomain_pointsHom_eq_pow` and
-  `TauCeti.MultiplicativeGroup.apply_apply_T_of_mapDomain_pointsHom_eq_pow`: the condition
-  `χ(s(c)) = cⁿ` on points is the condition `χ(s(T)) = Tⁿ` in coordinates.
+* `TauCeti.MultiplicativeGroup.mapDomain_rootsOfUnityToKernel_injective` and
+  `TauCeti.MultiplicativeGroup.mem_range_mapDomain_rootsOfUnityToKernel_iff`: on points,
+  `s : μ_n → ker χ` is injective if `s` is, and its image consists of the values of `s` in `ker χ`.
 * `TauCeti.MultiplicativeGroup.finite_kernelCover`,
   `TauCeti.MultiplicativeGroup.faithfullyFlat_kernelCover` and
   `TauCeti.MultiplicativeGroup.finitePresentation_kernelCover`.
@@ -96,45 +96,13 @@ variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{u} R}
 section RootsOfUnity
 
 include h in
-/-- If `χ(s(T)) = Tⁿ` in coordinates, then `χ(s(c)) = cⁿ` for the units `c` of every algebra. -/
-theorem mapDomain_pointsHom_eq_pow {A : Type*} [CommRing A] [Algebra R A] (c : Aˣ) :
-    BialgHom.mapDomain χ.hom (Cocharacter.pointsHom A s.hom c) =
-      (pointsMulEquiv (R := R)).symm (c ^ n) := by
-  rw [MulEquiv.eq_symm_apply]
-  refine Units.ext ?_
-  rw [← ofConv_T_one, BialgHom.mapDomain_apply_apply, Cocharacter.pointsHom_apply,
-    BialgHom.mapDomain_apply_apply, ofConv_toConv, h, laurentEval_T, zpow_natCast]
-
-/-- If `χ(s(c)) = cⁿ` for the units `c` of every algebra, then `χ(s(T)) = Tⁿ` in coordinates. This
-is the converse of `mapDomain_pointsHom_eq_pow`, and algebras in the universe of `R` are enough. -/
-theorem apply_apply_T_of_mapDomain_pointsHom_eq_pow
-    (hpow : ∀ (A : Type u) [CommRing A] [Algebra R A] (c : Aˣ),
-      BialgHom.mapDomain χ.hom (Cocharacter.pointsHom A s.hom c) =
-        (pointsMulEquiv (R := R)).symm (c ^ n)) :
-    s.hom (χ.hom (T 1)) = (T n : R[T;T⁻¹]) := by
-  -- Evaluate at the universal unit `T`, which is the identity point of `𝔾_m`.
-  have key := congrArg (fun y ↦ y.ofConv (T 1))
-    (hpow R[T;T⁻¹] (pointsMulEquiv (toConv (AlgHom.id R R[T;T⁻¹]))))
-  rw [Cocharacter.pointsHom_pointsMulEquiv, BialgHom.mapDomain_apply_apply,
-    BialgHom.mapDomain_apply_apply, ofConv_toConv, AlgHom.id_apply, ofConv_T_one,
-    MulEquiv.apply_symm_apply, Units.val_pow_eq_pow_val, ← ofConv_T_one, ofConv_toConv,
-    AlgHom.id_apply, T_pow, mul_one] at key
-  exact key
-
-include h in
-/-- The value `s(c)` lies in the kernel of `χ` exactly when `cⁿ = 1`. -/
-theorem mapDomain_pointsHom_eq_one_iff {A : Type*} [CommRing A] [Algebra R A] (c : Aˣ) :
-    BialgHom.mapDomain χ.hom (Cocharacter.pointsHom A s.hom c) = 1 ↔ c ∈ rootsOfUnity n A := by
-  rw [mapDomain_pointsHom_eq_pow χ s h, map_eq_one_iff _ (MulEquiv.injective _), mem_rootsOfUnity]
-
-include h in
 private theorem kernelHopfIdeal_toIdeal_le_ker_restrictToRootsOfUnityGroup :
     (kernelHopfIdeal χ).toIdeal ≤
       RingHom.ker (_root_.CommHopfAlgCat.ofHom
         (s.hom.restrictToRootsOfUnityGroup n)).hom.toAlgHom.toRingHom := by
   rw [_root_.CommHopfAlgCat.hom_ofHom]
   -- the restriction is the value of `s` at the tautological `n`-th root of unity
-  have key := (mapDomain_pointsHom_eq_one_iff χ s h
+  have key := (mapDomain_pointsHom_eq_one_iff χ.hom s.hom h
     ((MonoidAlgebra.of R (Multiplicative (ZMod n))).toHomUnits (RootsOfUnityGroup.generator n))).mpr
       (by rw [mem_rootsOfUnity, ← map_pow, RootsOfUnityGroup.generator_pow_eq_one, map_one])
   rw [← BialgHom.toConv_restrictToRootsOfUnityGroup, BialgHom.mapDomain_apply] at key
@@ -181,11 +149,12 @@ variable {L : _root_.CommHopfAlgCat.{u} R} (ρ : L ⟶ H)
   (hρ : ∀ (A : Type u) [CommRing A] [Algebra R A] (y : WithConv (H →ₐ[R] A)),
     BialgHom.mapDomain ρ.hom y = 1 ↔ ∃ c, Cocharacter.pointsHom A s.hom c = y)
 
-include hs in
-private theorem mapDomain_rootsOfUnityToKernel_injective (A : Type u) [CommRing A] [Algebra R A] :
+/-- If `s` is injective on the points with values in `A`, then so is `s : μ_n → ker χ`. -/
+theorem mapDomain_rootsOfUnityToKernel_injective {A : Type w} [CommRing A] [Algebra R A]
+    (hA : Function.Injective (Cocharacter.pointsHom A s.hom)) :
     Function.Injective (BialgHom.mapDomain (A := A) (rootsOfUnityToKernel χ s h).hom) := by
   refine (EquivLike.injective_comp (RootsOfUnityGroup.pointsMulEquiv (R := R) (A := A) n).symm
-    _).mp fun ζ ζ' hζ ↦ Subtype.ext (hs A ?_)
+    _).mp fun ζ ζ' hζ ↦ Subtype.ext (hA ?_)
   rw [← mapDomain_mkQuotient_mapDomain_rootsOfUnityToKernel χ s h,
     ← mapDomain_mkQuotient_mapDomain_rootsOfUnityToKernel χ s h]
   exact congrArg _ hζ
@@ -203,7 +172,7 @@ theorem mem_range_mapDomain_rootsOfUnityToKernel_iff {A : Type w} [CommRing A] [
     exact ⟨ζ, (mapDomain_mkQuotient_mapDomain_rootsOfUnityToKernel χ s h ζ).symm⟩
   · rintro ⟨c, hc⟩
     have hc' : c ∈ rootsOfUnity n A := by
-      rw [← mapDomain_pointsHom_eq_one_iff χ s h, hc]
+      rw [← mapDomain_pointsHom_eq_one_iff χ.hom s.hom h, hc]
       exact mapDomain_mapDomain_mkQuotient_kernelHopfIdeal_eq_one χ y
     refine ⟨(RootsOfUnityGroup.pointsMulEquiv n).symm ⟨c, hc'⟩,
       BialgHom.mapDomain_injective_of_surjective _ (mkQuotient_surjective H _) ?_⟩
@@ -217,7 +186,7 @@ theorem isIso_rootsOfUnityToKernel
     IsIso (rootsOfUnityToKernel χ s h) :=
   isIso_of_bijective_points _ fun A _ _ ↦ by
     simp only [← BialgHom.mapDomain_apply]
-    exact ⟨mapDomain_rootsOfUnityToKernel_injective χ s h hs A, fun y ↦
+    exact ⟨mapDomain_rootsOfUnityToKernel_injective χ s h (hs A), fun y ↦
       (mem_range_mapDomain_rootsOfUnityToKernel_iff χ s h y).mpr (hsurj A _)⟩
 
 include hρ in
@@ -238,7 +207,7 @@ noncomputable def rootsOfUnityIsoKernel :
       _root_.CommHopfAlgCat.of R (MonoidAlgebra R (Multiplicative (ZMod n))) :=
   kernelIsoOfPoints _ (rootsOfUnityToKernel χ s h)
     (mapDomain_comp_mkQuotient_eq_one_iff χ s h ρ hρ)
-    (mapDomain_rootsOfUnityToKernel_injective χ s h hs)
+    fun A _ _ ↦ mapDomain_rootsOfUnityToKernel_injective χ s h (hs A)
 
 /-- The isomorphism of `μ_n` with the kernel is compatible with the maps to `ker χ`. -/
 @[reassoc (attr := simp)]
@@ -301,7 +270,7 @@ theorem mapDomain_mapDomain_kernelCover {A : Type w} [CommRing A] [Algebra R A]
     (x : WithConv (R[T;T⁻¹] ⊗[R] _root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ) →ₐ[R] A)) :
     BialgHom.mapDomain χ.hom (BialgHom.mapDomain (kernelCover χ s hc).hom x) =
       (AffineGroup.Product.pointsMulEquiv x).1 ^ n := by
-  rw [mapDomain_kernelCover, map_mul, mapDomain_pointsHom_eq_pow χ s h, map_pow,
+  rw [mapDomain_kernelCover, map_mul, mapDomain_pointsHom_eq_pow χ.hom s.hom h, map_pow,
     MulEquiv.symm_apply_apply, mul_eq_left]
   exact mapDomain_mapDomain_mkQuotient_kernelHopfIdeal_eq_one χ _
 
@@ -326,8 +295,8 @@ theorem exists_mapDomain_kernelCover_eq {A : Type w} [CommRing A] [Algebra R A]
       BialgHom.mapDomain (kernelCover χ s hc).hom x = g := by
   set a := Cocharacter.pointsHom A s.hom (pointsMulEquiv c)
   have hk : BialgHom.mapDomain χ.hom (a⁻¹ * g) = 1 := by
-    rw [map_mul, map_inv, hg, mapDomain_pointsHom_eq_pow χ s h, map_pow, MulEquiv.symm_apply_apply,
-      inv_mul_cancel]
+    rw [map_mul, map_inv, hg, mapDomain_pointsHom_eq_pow χ.hom s.hom h, map_pow,
+      MulEquiv.symm_apply_apply, inv_mul_cancel]
   rw [BialgHom.mapDomain_apply] at hk
   have hk' := (mapPointsFunctor_app_eq_one_iff χ (CommAlgCat.of R A) _).mp hk
   rw [← SetLike.mem_coe, ← _root_.CommHopfAlgCat.range_mapDomain_mkQuotient] at hk'
@@ -381,23 +350,24 @@ include h hn in
 private theorem exists_kernelCover_section :
     ∃ z : R[T;T⁻¹] ⊗[R] _root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ) →ₐ[R]
         AdjoinRoot (X ^ n - Polynomial.C (χ.hom (T 1)) : H[X]),
-      z.comp ((kernelCover χ s hc).hom : H →ₐ[R] _) = IsScalarTower.toAlgHom R H _ ∧
+      (∀ x : H, z ((kernelCover χ s hc).hom x) = AdjoinRoot.of _ x) ∧
         z ((T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) = AdjoinRoot.root _ := by
   set P : H[X] := X ^ n - Polynomial.C (χ.hom (T 1))
   let g : WithConv (H →ₐ[R] AdjoinRoot P) := toConv (IsScalarTower.toAlgHom R H _)
+  have hg (x : H) : g.ofConv x = AdjoinRoot.of P x := by
+    rw [ofConv_toConv, IsScalarTower.toAlgHom_apply, AdjoinRoot.algebraMap_eq]
   -- The root of `Xⁿ - χ` is a unit, because its `n`-th power is a value of `χ`.
   have hroot : AdjoinRoot.root P ^ n =
       (pointsMulEquiv (BialgHom.mapDomain χ.hom g) : (AdjoinRoot P)ˣ) := by
-    rw [← ofConv_T_one, BialgHom.mapDomain_apply_apply]
+    rw [← ofConv_T_one, BialgHom.mapDomain_apply_apply, hg]
     exact AdjoinRoot.root_X_pow_sub_C_pow n _
   have hunit : IsUnit (AdjoinRoot.root P) := (isUnit_pow_iff hn).1 (hroot ▸ Units.isUnit _)
   obtain ⟨z, hz, hzg⟩ := exists_mapDomain_kernelCover_eq χ s h hc g
     (pointsMulEquiv.symm hunit.unit) <| pointsMulEquiv.injective <| by
       rw [map_pow, MulEquiv.apply_symm_apply]
       exact Units.ext (by rw [← hroot, Units.val_pow_eq_pow_val, IsUnit.unit_spec])
-  refine ⟨z.ofConv, ?_, ?_⟩
-  · rw [BialgHom.mapDomain_apply] at hzg
-    exact toConv_injective hzg
+  refine ⟨z.ofConv, fun x ↦ ?_, ?_⟩
+  · rw [← BialgHom.mapDomain_apply_apply, hzg, hg]
   · rw [← val_pointsMulEquiv_fst_pointsMulEquiv, hz, MulEquiv.apply_symm_apply, IsUnit.unit_spec]
 
 include hn in
@@ -405,20 +375,17 @@ private theorem bijective_kernelCoverHom : Function.Bijective (kernelCoverHom χ
   obtain ⟨z, hz, hzT⟩ := exists_kernelCover_section χ s h hc hn
   have hzf : z.comp (kernelCoverHom χ s h hc) = AlgHom.id R _ := by
     refine AdjoinRoot.algHom_ext' (AlgHom.ext fun x ↦ ?_) ?_
-    · rw [AlgHom.id_comp, AlgHom.comp_apply, AlgHom.comp_apply, AdjoinRoot.coe_ofAlgHom,
-        kernelCoverHom_of]
-      exact DFunLike.congr_fun hz x
+    · simp only [AlgHom.comp_apply, AlgHom.id_apply, AdjoinRoot.coe_ofAlgHom]
+      rw [kernelCoverHom_of, hz]
     · rw [AlgHom.comp_apply, kernelCoverHom_root, hzT, AlgHom.id_apply]
   have hfz : (kernelCoverHom χ s h hc).comp z = AlgHom.id R _ := by
     -- A point of `𝔾_m × ker χ` is determined by its first component and its image in `G`.
     refine toConv_injective (eq_of_mapDomain_kernelCover_eq χ s hc
       (pointsMulEquiv.injective (Units.ext ?_)) (ofConv_injective (AlgHom.ext fun x ↦ ?_)))
-    · rw [val_pointsMulEquiv_fst_pointsMulEquiv, val_pointsMulEquiv_fst_pointsMulEquiv,
-        ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, hzT, kernelCoverHom_root, AlgHom.id_apply]
-    · rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, ofConv_toConv,
-        ofConv_toConv, AlgHom.comp_apply, AlgHom.id_apply]
-      exact (congrArg (kernelCoverHom χ s h hc) (DFunLike.congr_fun hz x)).trans
-        (kernelCoverHom_of χ s h hc x)
+    · simp only [val_pointsMulEquiv_fst_pointsMulEquiv, AlgHom.comp_apply, AlgHom.id_apply]
+      rw [hzT, kernelCoverHom_root]
+    · simp only [BialgHom.mapDomain_apply_apply, AlgHom.comp_apply, AlgHom.id_apply]
+      rw [hz, kernelCoverHom_of]
   exact Function.bijective_iff_has_inverse.mpr
     ⟨z, DFunLike.congr_fun hzf, DFunLike.congr_fun hfz⟩
 
@@ -448,7 +415,9 @@ theorem kernelCoverEquiv_root :
 private theorem toRingHom_kernelCover :
     (kernelCover χ s hc).hom.toAlgHom.toRingHom =
       (kernelCoverEquiv χ s h hc hn).toAlgHom.toRingHom.comp (algebraMap H _) :=
-  RingHom.ext fun x ↦ (kernelCoverEquiv_of χ s h hc hn x).symm
+  RingHom.ext fun x ↦ by
+    rw [RingHom.comp_apply, AdjoinRoot.algebraMap_eq]
+    exact (kernelCoverEquiv_of χ s h hc hn x).symm
 
 include h hn in
 /-- **`𝔾_m × ker χ → G` is finite.** -/
@@ -541,10 +510,11 @@ theorem pointsMulEquiv_mapDomain_kernelAntidiagonal {A : Type w} [CommRing A] [A
         BialgHom.mapDomain (rootsOfUnityToKernel χ s h).hom
           ((RootsOfUnityGroup.pointsMulEquiv n).symm ζ)) := by
   rw [kernelAntidiagonal_def, _root_.CommHopfAlgCat.tensorProductDesc_hom,
-    AffineGroup.Product.pointsMulEquiv_mapDomain_mulBialgHom_comp_map, MonoidHom.prod_apply,
-    _root_.CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_restrictToRootsOfUnityGroup,
-    Cocharacter.pointsHom_oppositeCocharacter, Cocharacter.pointsHom_apply, BialgHom.mapDomain_id,
-    MonoidHom.id_apply, pointsMulEquiv_symm_apply]
+    AffineGroup.Product.pointsMulEquiv_mapDomain_mulBialgHom_comp_map, MonoidHom.prod_apply]
+  simp only [_root_.CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_restrictToRootsOfUnityGroup,
+    Cocharacter.pointsHom_oppositeCocharacter]
+  rw [Cocharacter.pointsHom_apply, BialgHom.mapDomain_id, MonoidHom.id_apply,
+    pointsMulEquiv_symm_apply]
 
 /-- The antidiagonal embedding is injective on points. -/
 theorem mapDomain_kernelAntidiagonal_injective (A : Type w) [CommRing A] [Algebra R A] :

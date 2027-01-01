@@ -123,6 +123,7 @@ theorem mapDomain_quotientPointsHom_eq_one {I : HopfIdeal R K} (f : H ⟶ K)
   exact fun h hh => hu h (hf hh)
 
 /-- The points of the kernel of `f` map to the identity. -/
+@[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
 theorem mapDomain_mapDomain_mkQuotient_kernelHopfIdeal_eq_one (f : H ⟶ K) {A : Type w} [CommRing A]
     [Algebra R A] (y : WithConv (_root_.CommHopfAlgCat.quotient K (kernelHopfIdeal f) →ₐ[R] A)) :
     BialgHom.mapDomain f.hom

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.SpinVectorAction
+public import TauCeti.Algebra.AlgebraicGroup.GeneralSpin.Scalar.Spin
 
 /-!
 # `GSpin(q)` as the quotient of `𝔾_m × Spin(q)` by `μ₂`

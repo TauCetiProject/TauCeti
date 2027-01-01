@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Product
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SectionProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SectionProduct
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel.Basic
 
 /-!
@@ -28,6 +27,7 @@ of schemes; it is a homomorphism of bialgebras because `f` is central.
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.noncommCoprod`: the coordinate morphism of `(x, y) ↦ f(x) g(y)`.
+* `TauCeti.CommHopfAlgCat.noncommCoprod_hom_toAlgHom`: its underlying algebra map.
 * `TauCeti.CommHopfAlgCat.mapDomain_noncommCoprod`: its effect on points.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_of_mapDomain_noncommCoprod_eq_one`: the points of its
   kernel are central if `X` is commutative and `g` is a closed immersion;
@@ -70,12 +70,19 @@ private theorem toConv_comp_sectionProductAlgHom_eq {A : Type w} [CommRing A] [A
 noncomputable def noncommCoprod : H ⟶ _root_.CommHopfAlgCat.of R (K ⊗[R] L) :=
   _root_.CommHopfAlgCat.ofHom <| .ofAlgHom (f.sectionProductAlgHom g.hom.toAlgHom)
     (toConv_injective <| by
-      rw [← Bialgebra.ofConv_one_eq_counitAlgHom, toConv_comp_sectionProductAlgHom_eq, map_one,
-        Prod.fst_one, Prod.snd_one, map_one, map_one, one_mul,
-        ← Bialgebra.ofConv_one_eq_counitAlgHom, toConv_ofConv])
+      rw [← Bialgebra.ofConv_one_eq_counitAlgHom, toConv_comp_sectionProductAlgHom_eq,
+        ← Bialgebra.ofConv_one_eq_counitAlgHom, toConv_ofConv]
+      simp only [map_one, Prod.fst_one, Prod.snd_one, mul_one])
     (AlgHom.map_comp_comulAlgHom_of_mul _ fun x y ↦ by
       simp only [toConv_comp_sectionProductAlgHom_eq, map_mul, Prod.fst_mul, Prod.snd_mul]
       exact (hf.commute_mapDomain _ _).mul_mul_mul_comm _ _)
+
+/-- The algebra map underlying the coordinate morphism of `(x, y) ↦ f(x) g(y)` is the one attached
+to the same morphism of schemes. -/
+@[simp]
+theorem noncommCoprod_hom_toAlgHom :
+    (noncommCoprod f g hf).hom.toAlgHom = f.sectionProductAlgHom g.hom.toAlgHom :=
+  (rfl)
 
 /-- **The product of two homomorphisms on points**, with values in an `R`-algebra in any universe:
 the point `(x, y)` goes to `f(x) g(y)`. -/
@@ -84,8 +91,7 @@ theorem mapDomain_noncommCoprod {A : Type w} [CommRing A] [Algebra R A]
     BialgHom.mapDomain (noncommCoprod f g hf).hom x =
       BialgHom.mapDomain f.hom (pointsMulEquiv x).1 *
         BialgHom.mapDomain g.hom (pointsMulEquiv x).2 := by
-  rw [BialgHom.mapDomain_apply]
-  exact toConv_comp_sectionProductAlgHom_eq f g x
+  rw [BialgHom.mapDomain_apply, noncommCoprod_hom_toAlgHom, toConv_comp_sectionProductAlgHom_eq]
 
 /-- The value of the product homomorphism at a pair of points. -/
 @[simp↓] -- Apply before `BialgHom.mapDomain_apply` unfolds the left side.
