@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.Cauchy
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 public import TauCeti.Geometry.Manifold.Curve.Endpoint.Basic
 import Mathlib.Algebra.Order.Group.Pointwise.Bounds
+import TauCeti.Geometry.Manifold.Curve.Endpoint.Complete
 
 /-!
 # Inextendibility of curves dominated by their first coordinate
@@ -47,20 +47,17 @@ theorem isFutureInextendible_iff_not_bddAbove_of_dist_snd_le
   have := hs.to_subtype
   have hmono : Monotone fun x : s ↦ (γ x).1 := fun c d hcd ↦
     sub_nonneg.1 (dist_nonneg.trans (h c c.property d d.property hcd))
-  rw [isFutureInextendible_iff, not_iff_not]
-  refine ⟨fun ⟨p, hp⟩ ↦ ⟨p.1, ?_⟩, fun hb ↦ ?_⟩
+  refine ⟨fun hγ ↦ hγ.not_bddAbove_image
+    (fun c hc d hd hcd ↦ hmono (a := ⟨c, hc⟩) (b := ⟨d, hd⟩) hcd) fun c hc d hd ↦ ?_,
+    fun hb ↦ isFutureInextendible_iff.2 fun ⟨p, hp⟩ ↦ hb ⟨p.1, ?_⟩⟩
+  · -- The distance is that of the first coordinates.
+    wlog hcd : c ≤ d generalizing c d
+    · simpa only [edist_comm] using this d hd c hc (le_of_not_ge hcd)
+    rw [edist_comm, edist_comm (γ c).1, edist_dist, edist_dist, Prod.dist_eq,
+      max_eq_left ((h c hc d hd hcd).trans (Real.sub_le_dist _ _))]
   · rintro _ ⟨x, hx, rfl⟩
     exact hmono.ge_of_tendsto
       (continuous_fst.continuousAt.tendsto.comp (hasFutureEndpoint_iff.1 hp)) ⟨x, hx⟩
-  · have hc : CauchySeq fun x : s ↦ (γ x).1 :=
-      (tendsto_atTop_ciSup hmono (by rwa [image_eq_range] at hb)).cauchySeq
-    simp only [hasFutureEndpoint_iff]
-    refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_)
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff'.1 hc ε hε
-    refine ⟨N, fun n hn ↦ ?_⟩
-    have hle := h N N.property n n.property hn
-    rw [Prod.dist_eq, max_eq_left (hle.trans (Real.sub_le_dist _ _))]
-    exact hN n hn
 
 /-- A curve in `ℝ × F`, `F` complete, whose second coordinate moves by at most the displacement of
 the first is past inextendible iff the first coordinate is unbounded below. -/

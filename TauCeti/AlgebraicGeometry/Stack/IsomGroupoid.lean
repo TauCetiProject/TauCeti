@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Groupoid.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom
 
@@ -22,13 +23,18 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoid x`: the groupoid of isomorphisms of
-  `x`. Its presheaf of arrows is a sheaf (`TauCeti.CategoryTheory.GroupoidObject.isom.isSheaf_R`),
+  `x`. Its presheaf of arrows is a sheaf (`TauCeti.CategoryTheory.GroupoidObject.isSheaf_R`),
   and if `x` is a section of a morphism `X ⟶ U`, then its source and target agree
   (`TauCeti.CategoryTheory.GroupoidObject.isom.s_eq_t`).
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R`: the presheaf of
   arrows is an algebraic space if `U` is one and `x` is representable by algebraic spaces. This
   holds for every `x` if the diagonal of `X` is representable by algebraic spaces
   (`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R_of_diagonal`).
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.exists_etaleAtlas_isomGroupoid_R`: if `U` is a
+  scheme and `x` is representable by algebraic spaces, then `U ×_X U` has an étale atlas by a scheme
+  `R`, and its projections to `U` are morphisms of schemes.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoidSpace`: the groupoid of isomorphisms
+  of `x` as a groupoid in algebraic spaces, when `U` and `U ×_X U` are algebraic spaces.
 
 ## References
 
@@ -84,6 +90,39 @@ theorem isAlgebraicSpace_isomGroupoid_R_of_diagonal (h : IsRepresentableBySpaces
     Spaces.IsAlgebraicSpace (isomGroupoid x).R :=
   isAlgebraicSpace_isomGroupoid_R
     (h.of_diagonal_of_isRepresentableBySpace ((isRepresentableBySpace_ofPresheaf_iff _).2 hU) x) hU
+
+/-- **Schemes over the relation of an atlas.** If `a : U ⟶ X` is a morphism from a scheme which is
+representable by algebraic spaces, for instance a smooth atlas, then `U ×_X U` has an étale atlas
+`w : R ⟶ U ×_X U`, which is locally surjective for the fppf topology by
+`Spaces.EtaleAtlas.isLocallySurjective`. The two projections to `U` are morphisms of schemes
+`s, t : R ⟶ U`. -/
+theorem exists_etaleAtlas_isomGroupoid_R {U : Scheme.{u}} {a : (ofScheme U).Hom X}
+    (ha : IsRepresentableBySpaces a) :
+    ∃ (R : Scheme.{u}) (s t : R ⟶ U) (w : yoneda.obj R ⟶ (isomGroupoid a).R),
+      Spaces.EtaleAtlas w ∧ w ≫ (isomGroupoid a).s = yoneda.map s ∧
+        w ≫ (isomGroupoid a).t = yoneda.map t := by
+  obtain ⟨R, w, hw⟩ := (isAlgebraicSpace_isomGroupoid_R ha (.yoneda_obj U)).exists_etaleAtlas
+  obtain ⟨s, hs⟩ := yoneda.map_surjective (w ≫ (isomGroupoid a).s)
+  obtain ⟨t, ht⟩ := yoneda.map_surjective (w ≫ (isomGroupoid a).t)
+  exact ⟨R, s, t, w, hw, hs.symm, ht.symm⟩
+
+/-- **The groupoid in algebraic spaces of isomorphisms** of a morphism `x : U ⟶ X` from an algebraic
+space to a stack in groupoids, when the space of arrows `U ×_X U` is an algebraic space, for
+instance when `x` is representable by algebraic spaces (`isAlgebraicSpace_isomGroupoid_R`) or the
+diagonal of `X` is (`isAlgebraicSpace_isomGroupoid_R_of_diagonal`) (Stacks, Lemma 94.16.1 (04T4)).
+Stacks in groupoids over schemes are absolute, so its base is the final presheaf.
+
+The body is exposed so that its presheaves of objects and of arrows are those of `isomGroupoid x`,
+which the stabilizers of its points need. -/
+@[expose, simps! toGroupoidObject toBase]
+def isomGroupoidSpace (x : (ofSheaf U).Hom X) (hU : Spaces.IsAlgebraicSpace U.obj)
+    (hR : Spaces.IsAlgebraicSpace (isomGroupoid x).R) :
+    Groups.Groupoid (Limits.terminal SchemePresheaf.{u}) where
+  toGroupoidObject := isomGroupoid x
+  isSpace_X := hU
+  isSpace_R := hR
+  toBase := Limits.terminal.from _
+  s_toBase := Limits.terminal.hom_ext _ _
 
 /-- The pseudofunctor of the groupoid of isomorphisms of a morphism to a stack in groupoids is a
 prestack. -/

@@ -93,6 +93,12 @@ theorem negativeToForm_tmul (r : R) (x : integralFormNegative D (FractionRing �
       Subalgebra.inclusion (integralFormNegative_le_integralForm D (FractionRing ℤ[T;T⁻¹])) x := by
   simp [negativeToForm, Algebra.ofId_apply]
 
+/-- For `S = R`, the map `R ⊗ U_A⁻ → R ⊗ U_A` is the base change of the inclusion
+`U_A⁻ → U_A`. -/
+theorem negativeToForm_self : negativeToForm D R R = Algebra.TensorProduct.map (.id R R)
+    (Subalgebra.inclusion (integralFormNegative_le_integralForm D (FractionRing ℤ[T;T⁻¹]))) :=
+  Algebra.TensorProduct.ext' fun r x => by simp
+
 @[simp]
 theorem negativeToForm_negativeDividedF (i : ι) (n : ℕ) :
     negativeToForm D R S (negativeDividedF D R i n) = specializedDividedF D S i n := by

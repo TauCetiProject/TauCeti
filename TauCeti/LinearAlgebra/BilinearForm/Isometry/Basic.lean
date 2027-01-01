@@ -40,6 +40,8 @@ and preserve reflexivity and positive definiteness
 Isometric bilinear forms have isometric associated quadratic maps
 (`LinearMap.BilinForm.Equivalent.toQuadraticMap`); for symmetric forms the converse holds when `2`
 is a non-zero-divisor (`LinearMap.BilinForm.IsSymm.equivalent_iff_toQuadraticMap_equivalent`).
+For a symmetric form `B` and a map `f` preserving it, `2 B(x - f x, x) = B(x - f x, x - f x)`
+(`LinearMap.IsOrthogonal.two_mul_apply_sub_self`).
 The isometry group and the determinant, base-change, and orthogonal-complement API for
 endomorphisms are developed in `TauCeti.LinearAlgebra.BilinearForm.Isometry`.
 -/
@@ -158,6 +160,35 @@ open LinearMap (BilinForm)
 
 variable {R M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid M']
   [Module R M'] {C : BilinForm R M} {C' : BilinForm R M'} {a : R}
+
+section Transport
+
+open scoped LinearEquiv
+
+/-- Transport of bilinear forms by linear automorphisms. Use
+`attribute [local instance] LinearMap.BilinForm.transportAction` to enable this action. -/
+@[instance_reducible]
+def transportAction : MulAction (M ≃ₗ[R] M) (BilinForm R M) where
+  smul e C := congr e C
+  one_smul _ := LinearMap.ext₂ fun _ _ ↦ rfl
+  mul_smul _ _ _ := LinearMap.ext₂ fun _ _ ↦ rfl
+
+attribute [local instance] transportAction
+
+/-- Transport by a linear automorphism is congruence of bilinear forms. -/
+@[simp]
+theorem transportAction_smul (e : M ≃ₗ[R] M) (B : BilinForm R M) : e • B = congr e B :=
+  (rfl)
+
+end Transport
+
+/-- Transport gives the second form exactly when the equivalence preserves pairings. -/
+theorem congr_eq_iff {e : M ≃ₗ[R] M'} :
+    congr e C = C' ↔ ∀ x y, C' (e x) (e y) = C x y := by
+  refine ⟨?_, fun h ↦ LinearMap.ext₂ fun x y ↦ ?_⟩
+  · rintro rfl x y
+    rw [congr_apply, e.symm_apply_apply, e.symm_apply_apply]
+  · rw [congr_apply, ← h, e.apply_symm_apply, e.apply_symm_apply]
 
 /-- Scaling two bilinear forms by the same regular scalar `a` neither creates nor destroys an
 isometry between them. In particular the constituents `a • C` and `a • C'` of two Jordan splittings
@@ -323,3 +354,17 @@ theorem IsSymm.equivalent_iff_toQuadraticMap_equivalent
     _ = B x y := by rw [← add_assoc, (mul_left_mem_nonZeroDivisors_eq_zero_iff h2).mp hd, zero_add]
 
 end LinearMap.BilinForm
+
+namespace LinearMap.IsOrthogonal
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : LinearMap.BilinForm R M}
+  {f : M → M}
+
+/-- For a symmetric bilinear form `B` and a map `f` preserving it,
+`2 B(x - f x, x) = B(x - f x, x - f x)`. No linearity of `f` is needed. -/
+theorem two_mul_apply_sub_self (hB : B.IsSymm) (hf : B.IsOrthogonal f) (x : M) :
+    2 * B (x - f x) x = B (x - f x) (x - f x) := by
+  simp only [map_sub, LinearMap.sub_apply, hf x x, hB.eq x (f x)]
+  ring
+
+end LinearMap.IsOrthogonal

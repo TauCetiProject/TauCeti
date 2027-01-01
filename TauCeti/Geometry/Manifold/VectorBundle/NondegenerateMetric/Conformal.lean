@@ -37,6 +37,7 @@ rescaling of the nondegenerate metric.
 * `rescale_one`, `rescale_rescale`, `rescale_inv_rescale`, `rescale_rescale_inv`: the action laws
   of rescaling.
 * `conformal_zero`, `conformal_conformal`: the action laws of the conformal change.
+* `toBilinForm_rescale`: the bilinear form of `f • g` at `x` is `f x` times that of `g`.
 * `dualForm_rescale`: the inverse metric of `f • g` is `f⁻¹ • g⁻¹`.
 * `ofLE_rescale`, `ofLE_conformal`: compatibility with lowering the regularity.
 * `signature_rescale_apply_of_pos`, `signature_rescale_apply_of_neg`: signatures at a point.
@@ -44,6 +45,8 @@ rescaling of the nondegenerate metric.
 * `isStrong_rescale_iff`, `isStrong_conformal_iff`: strongness.
 * `Bundle.ContMDiffRiemannianMetric.toNondegenerateMetric_rescale`: compatibility with the
   rescaling of Riemannian metrics.
+* `Bundle.ContMDiffRiemannianMetric.conformal_ofRiemannianBundle_apply`: the conformal change by
+  `φ` of a Riemannian metric `g`, read as a nondegenerate metric, is `f g` for `f = e^{2φ}`.
 -/
 
 public section
@@ -89,15 +92,18 @@ theorem rescale_apply_eq_smul (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (
     (x : M) : g.rescale f hf hf0 x = f x • g x :=
   (rfl)
 
+/-- The algebraic bilinear form of the rescaled metric `f • g` at `x` is `f x` times that of `g`. -/
+theorem toBilinForm_rescale (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f) (hf0 : ∀ x, f x ≠ 0) (x : M) :
+    (g.rescale f hf hf0 x).toBilinForm = f x • (g x).toBilinForm :=
+  LinearMap.ext₂ fun v w ↦ by simp
+
 /-- The inverse metric of the rescaled metric `f • g` at `x` is `(f x)⁻¹` times that of `g`. -/
 @[simp]
 theorem dualForm_rescale [FiniteDimensional ℝ E] (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) k f)
     (hf0 : ∀ x, f x ≠ 0) (x : M) :
     (g.rescale f hf hf0 x).toBilinForm.dualForm ((g.rescale f hf hf0).nondegenerate x) =
       (f x)⁻¹ • (g x).toBilinForm.dualForm (g.nondegenerate x) := by
-  have h : (g.rescale f hf hf0 x).toBilinForm = f x • (g x).toBilinForm :=
-    LinearMap.ext₂ fun v w ↦ by simp
-  simp only [h]
+  simp only [toBilinForm_rescale]
   exact LinearMap.BilinForm.dualForm_smul (g.nondegenerate x) (hf0 x) _
 
 /-- Rescaling by the constant function `1` does not change the metric. -/
@@ -254,5 +260,20 @@ theorem toNondegenerateMetric_rescale
     (g.rescale f hf hf_pos).toNondegenerateMetric =
       g.toNondegenerateMetric.rescale f hf fun x ↦ (hf_pos x).ne' :=
   TauCeti.Manifold.ContMDiffNondegenerateMetric.ext fun _ _ _ ↦ by simp
+
+/-- The conformal change by `φ` of `g`, regarded as a nondegenerate metric, is `f g` for
+`f = e^(2φ)`. -/
+theorem conformal_ofRiemannianBundle_apply
+    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hf_pos : ∀ x, 0 < f x) {φ : M → ℝ}
+    (hfφ : ∀ x, f x = Real.exp (2 * φ x)) (hφ : ContMDiff I 𝓘(ℝ) ∞ φ) (x : M)
+    (v w : TangentSpace I x) :
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩;
+      (TauCeti.Manifold.ContMDiffNondegenerateMetric.ofRiemannianBundle I M).conformal φ hφ) x v w =
+    (g.rescale f hf hf_pos).inner x v w := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  rw [TauCeti.Manifold.ContMDiffNondegenerateMetric.conformal_apply,
+    TauCeti.Manifold.ContMDiffNondegenerateMetric.ofRiemannianBundle_apply,
+    inner_riemannianBundle, rescale_inner, hfφ]
 
 end Bundle.ContMDiffRiemannianMetric

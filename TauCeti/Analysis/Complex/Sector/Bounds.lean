@@ -34,6 +34,9 @@ reciprocal, `‖z + t‖⁻¹ ≤ sin (δ / 2)⁻¹ (‖z‖ + t)⁻¹`
 `(1 - max c (-1)) / 2 * (t + ‖z‖) ≤ ‖t - z‖` for `0 ≤ t`, and in multiplicative form
 `(1 - max c (-1)) / 2 * (1 + ‖z‖ t) ≤ ‖1 - z t‖` for `0 ≤ t`
 (`Complex.mul_one_add_le_norm_one_sub_mul`).
+For `0 ≤ ρ` the distance of `ρ e^{iφ}` from `-1` is at least `sin δ` when `|φ| ≤ π - δ` with `0 ≤ δ`
+(`TauCeti.sin_le_norm_one_add_ofReal_mul_exp_mul_I`), so it is bounded below along every ray
+`|φ| < π` (`TauCeti.exists_pos_le_norm_one_add_ofReal_mul_exp_mul_I`).
 On a half plane `Re z ≤ r₀` with `Q ≥ 4 r₀` or `‖z‖ ≥ 8 r₀`, a real `Q` satisfies
 `(Q + ‖z‖) / 4 ≤ ‖Q - z‖` (`Complex.add_norm_div_four_le_norm_ofReal_sub`).
 These inequalities control reciprocal kernels in sectorial and Stieltjes integrals and resolvent
@@ -42,6 +45,14 @@ point of an exterior sector `{z : ℂ | r < ‖z‖ ∧ |arg z| < θ}` with `0 �
 (`Complex.setOf_lt_norm_and_abs_arg_lt_subset_inter_slitPlane`), and every
 sector `{z : ℂ | |arg z| < α ∧ r < ‖z‖}` is preconnected
 (`Complex.isPreconnected_setOf_abs_arg_lt_and_lt_norm`).
+
+On `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, a nonnegative real translate satisfies
+`sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`
+(`Complex.sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le`). If `0 ≤ Re z`, translating to
+the right does not decrease the norm. If `Re z < 0`, the distance to the real axis is at least
+`sin δ * ‖z‖`. This bound is adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/GeneralizedHypergeometric/Confluence.lean`
+(`mul_norm_le_norm_add_natCast_of_arg`).
 
 For open discs centered in a sector, the tangent angle from the origin to `Metric.ball c r` is
 controlled by `r / ‖c‖`: when `0 ≤ δ` and `r ≤ ‖c‖ * sin δ` (with `arg c ± δ` avoiding the
@@ -59,6 +70,10 @@ in `{A < ‖w‖}`, hence in the truncated sector `{A < ‖w‖, |arg w| < θ}`
 adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMFMathlib/Analysis/Complex/Sector.lean`, where
 the sectors may have any bisector.
+
+For `b ≠ 0` the closed sector `{z ≠ 0 | |arg z| ≤ b}` without its vertex consists of limit points of
+the open sector `{z ≠ 0 | |arg z| < b}` (`TauCeti.setOf_abs_arg_le_subset_closure`), so a function
+continuous on it is determined there by its values on the open sector.
 
 `Complex.tendsto_add_const_cobounded_sector` transports a fixed complex translation to any
 wider sector at infinity. In particular, such translations eventually lie in the slit plane
@@ -274,6 +289,29 @@ theorem sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ : �
       (cos_half_arg_mul_norm_add_le_norm_add_ofReal z t)
   · exact (mul_nonpos_of_nonneg_of_nonpos hsin hzt.le).trans (norm_nonneg _)
 
+/-- On the closed sector `|arg z| ≤ π - δ` with `-π / 2 ≤ δ`, every translate of `z` by a
+nonnegative real `t` satisfies `sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + t‖`. The constant is `1` when
+`π / 2 ≤ δ` and `sin δ` otherwise; it is positive exactly when `0 < δ`. -/
+theorem sin_min_mul_norm_le_norm_add_ofReal_of_abs_arg_le {z : ℂ} {δ t : ℝ}
+    (hδ : -(π / 2) ≤ δ) (hs : |arg z| ≤ π - δ) (ht : 0 ≤ t) :
+    Real.sin (min δ (π / 2)) * ‖z‖ ≤ ‖z + (t : ℂ)‖ := by
+  rcases le_or_gt 0 z.re with hre | hre
+  · -- For `0 ≤ Re z`, adding `t` does not decrease the norm.
+    refine (mul_le_of_le_one_left (norm_nonneg _) (Real.sin_le_one _)).trans ?_
+    rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_ofReal_sq]
+    nlinarith [mul_nonneg ht hre]
+  · -- Otherwise `π / 2 < |arg z| ≤ π - δ`, and `‖z‖ sin δ ≤ |Im z| ≤ ‖z + t‖`.
+    have harg : π / 2 < |arg z| := lt_of_not_ge fun h => hre.not_ge (abs_arg_le_pi_div_two_iff.1 h)
+    rw [min_eq_left (by linarith)]
+    have hsin : Real.sin δ ≤ |Real.sin (arg z)| := by
+      have hmono := Real.sin_le_sin_of_le_of_le_pi_div_two hδ
+        (by linarith) (by linarith : δ ≤ π - |arg z|)
+      rw [Real.sin_pi_sub] at hmono
+      rwa [Real.abs_sin_eq_sin_abs_of_abs_le_pi (abs_arg_le_pi z)]
+    calc Real.sin δ * ‖z‖ ≤ |Real.sin (arg z)| * ‖z‖ := by gcongr
+      _ = |z.im| := by rw [← norm_mul_sin_arg, abs_mul, abs_norm, mul_comm]
+      _ ≤ ‖z + (t : ℂ)‖ := by simpa using abs_im_le_norm (z + t)
+
 /-- A nonzero complex number with `|arg s| < π` lies in the slit plane. -/
 theorem mem_slitPlane_of_abs_arg_lt {s : ℂ} (hs : |s.arg| < Real.pi) (hs0 : s ≠ 0) :
     s ∈ slitPlane :=
@@ -427,6 +465,28 @@ theorem inv_norm_add_ofReal_le_of_abs_arg_le {z : ℂ} {δ : ℝ} (hδ : 0 < δ)
   · exact inv_anti₀ (mul_pos (sin_half_pos_of_abs_arg_le hδ hs) h)
       (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hs t)
 
+/-- On the ray of direction `φ` with `|φ| ≤ π - δ` and `0 ≤ δ`, the points `ρ e^{iφ}`, `0 ≤ ρ`, have
+distance at least `sin δ` from `-1`. -/
+theorem sin_le_norm_one_add_ofReal_mul_exp_mul_I {φ δ : ℝ} (hδ : 0 ≤ δ) (hφ : |φ| ≤ π - δ)
+    {ρ : ℝ} (hρ : 0 ≤ ρ) : Real.sin δ ≤ ‖1 + (ρ : ℂ) * exp (φ * I)‖ := by
+  have hsq := sq_norm_ofReal_add_mul_exp 1 ρ φ
+  rw [ofReal_one] at hsq
+  -- `cos φ ≥ -cos δ`, and `1 - 2 ρ cos δ + ρ² ≥ sin² δ`
+  have hcos : -Real.cos δ ≤ Real.cos φ := by
+    rw [← Real.cos_pi_sub, ← Real.cos_abs φ]
+    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg φ) (by linarith) hφ
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  nlinarith [Real.sin_sq_add_cos_sq δ, sq_nonneg (ρ - Real.cos δ),
+    mul_le_mul_of_nonneg_left hcos hρ]
+
+/-- Along a ray of direction `|φ| < π` the points `ρ e^{iφ}`, `0 ≤ ρ`, stay away from `-1`. -/
+theorem exists_pos_le_norm_one_add_ofReal_mul_exp_mul_I {φ : ℝ} (hφ : |φ| < π) :
+    ∃ c > 0, ∀ ρ : ℝ, 0 ≤ ρ → c ≤ ‖1 + (ρ : ℂ) * exp (φ * I)‖ := by
+  have hcos : 0 < Real.cos (φ / 2) :=
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [(abs_lt.1 hφ).1], by linarith [(abs_lt.1 hφ).2]⟩
+  exact ⟨_, hcos, fun ρ hρ => (le_mul_of_one_le_left hcos.le (by linarith)).trans
+    (one_add_mul_cos_div_two_le_norm_one_add_ofReal_mul_exp_mul_I φ ρ)⟩
+
 /-- For `θ' < θ ≤ π`, the closed balls of radius `c ‖z‖` around the points `z` of the closed
 sector `|arg z| ≤ θ'` stay in the open sector `|arg w| < θ`, for some `0 < c ≤ 1 / 2`. -/
 private theorem exists_pos_forall_mem_closedBall_abs_arg_lt_of_le_pi {θ θ' : ℝ} (hθ : θ ≤ π)
@@ -492,6 +552,27 @@ theorem closedBall_subset_setOf_lt_norm_and_abs_arg_lt {θ A c : ℝ} {z : ℂ} 
   have h := norm_sub_norm_le z w
   have hcz := mul_le_mul_of_nonneg_right hc (norm_nonneg z)
   linarith
+
+/-- For `b ≠ 0`, every point of the closed sector `{z ≠ 0 | |arg z| ≤ b}` without the vertex is a
+limit of points of the open sector `{z ≠ 0 | |arg z| < b}`. For `b = 0` the first set is the
+positive real ray and the second is empty. -/
+theorem setOf_abs_arg_le_subset_closure {b : ℝ} (hb : b ≠ 0) :
+    {z : ℂ | z ≠ 0 ∧ |arg z| ≤ b} ⊆ closure {z : ℂ | z ≠ 0 ∧ |arg z| < b} := by
+  rintro z ⟨hz₀, hz⟩
+  have hb₀ : 0 < b := ((abs_nonneg _).trans hz).lt_of_ne' hb
+  -- Shrink the argument of `z` by a factor `s < 1` and let `s` tend to one.
+  have hcont : Continuous fun s : ℝ ↦ (‖z‖ : ℂ) * exp ((s * arg z : ℝ) * I) := by fun_prop
+  have hone : (1 : ℝ) ∈ closure (Ico (0 : ℝ) 1) := by
+    rw [closure_Ico zero_ne_one]
+    exact right_mem_Icc.2 zero_le_one
+  have h := map_mem_closure hcont hone (t := {z : ℂ | z ≠ 0 ∧ |arg z| < b}) fun s hs ↦ ?_
+  · simpa only [one_mul, norm_mul_exp_arg_mul_I] using h
+  have hs' : |s * arg z| = s * |arg z| := by rw [abs_mul, abs_of_nonneg hs.1]
+  have hpi : |s * arg z| ≤ π :=
+    hs'.trans_le ((mul_le_of_le_one_left (abs_nonneg _) hs.2.le).trans (abs_arg_le_pi z))
+  refine ⟨by simp [hz₀], ?_⟩
+  rw [abs_arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 hz₀) hpi, hs']
+  nlinarith [hs.1, hs.2, abs_nonneg (arg z)]
 
 end TauCeti
 
@@ -580,5 +661,19 @@ theorem tendsto_inv_ofReal_mul_cobounded_sector {c : ℝ} (hc : 0 < c) (θ : ℝ
     tendsto_principal.2 ?_⟩
   filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
   simpa only [Set.mem_ofPred_eq, abs_arg_inv, arg_ofReal_mul hc z] using hz
+
+/-- If `θ + |φ| ≤ π - δ` and `δ > 0`, then for all sufficiently large `z` in `|arg z| ≤ θ`,
+rotation by `φ` adds `φ` to the principal argument and sends `z` into the sector `|arg| ≤ π - δ`. -/
+theorem eventually_arg_mul_exp_mul_I_cobounded_sector {θ φ δ : ℝ}
+    (hφ : θ + |φ| ≤ π - δ) (hδ : 0 < δ) :
+    ∀ᶠ z in cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ θ},
+      arg (z * exp (φ * I)) = arg z + φ ∧ |arg (z * exp (φ * I))| ≤ π - δ := by
+  filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
+    mem_inf_of_right (mem_principal_self _)] with z hz0 (hz : |arg z| ≤ θ)
+  have h : |arg z + φ| ≤ π - δ := (abs_add_le _ _).trans (by linarith)
+  have harg : arg (z * exp (φ * I)) = arg z + φ :=
+    (arg_mul_exp_mul_I_eq_add_iff hz0).2
+      ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
+  exact ⟨harg, harg ▸ h⟩
 
 end Complex

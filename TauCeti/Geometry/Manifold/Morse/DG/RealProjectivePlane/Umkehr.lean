@@ -44,6 +44,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
 * `bijective_shiftMap_dgMorseComplexOrientationUmkehrHom_projectiveMomentFunction_real`: the
   shriek map of a point, twisted by the orientation local systems, is bijective on the top homology
   of `ℝℙ²`, for chain systems as above.
+* `shiftMap_dgMorseComplexOrientationUmkehrHom_projectiveMomentFunction_real_eq_zero_iff`: with
+  coefficients in `L ⊗ o`, for any local system `L`, it kills no nonzero class of the top homology.
 
 ## References
 
@@ -168,6 +170,52 @@ theorem bijective_shiftMap_dgMorseComplexOrientationUmkehrHom_projectiveMomentFu
     (fun _ hz ↦ eq_of_manifoldMorseIndex_neg_projectiveMomentFunction_real_eq_finrank
       (isMorse_projectiveMomentFunction_iff.1 hf₁) hz hzmax)
     (by simp)
+
+include h hxmax hzmax in
+/-- **Top classes of `ℝℙ²` live over its twisted fundamental class.** Let `-f₀` have a single
+critical point `x_max`, as when `M` is a point, and let `T` represent classes `μ` of the
+continuation spaces, fundamental from `x_max` to the maximum `z_max` of `-f₁`, whose basin contains
+`φ x_max`.
+With coefficients in `L ⊗ o`, for a local system `L` on `ℝℙ²` read at `y₀`, the shriek map `i_!`
+twisted by the orientation local systems kills no nonzero class of degree `-2`. For `L` the
+permutation local system of the double cover `S² → ℝℙ²` this applies to the fundamental class
+`[S²]`, whose component at the maximum is computed in
+`TauCeti.Geometry.Manifold.Morse.DG.RealProjectivePlane.DoubleCover`. -/
+theorem shiftMap_dgMorseComplexOrientationUmkehrHom_projectiveMomentFunction_real_eq_zero_iff
+    (L : LocalCoefficientSystem.{0, 0, v} R (TopCat.of ℝℙ²))
+    (hall : ∀ x : criticalPoints 𝓘(ℝ, E) (-f₀), x = xmax)
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀)
+          (y : criticalPoints 𝓘₂ (projectiveMomentFunction ℝ w)) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μ)
+    (hμ : IsFundamentalClassRel
+      (μ (Set.equivOfEq criticalPoints_neg xmax) (Set.equivOfEq criticalPoints_neg zmax)))
+    (hφ : φ xmax ∈ hX₁.flow.stableSet zmax)
+    (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-projectiveMomentFunction ℝ w) y) ((-projectiveMomentFunction ℝ w) x) ⊆
+            closure (range (-c₁))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+        (hX₁.negMorseRankOneTwist hf₁ hdense₁ hθ hc₁
+          (RankOneLocalSystem.orientation R (finrank_fin_fun ℝ (n := 2)) y₀) S₁)
+        ((RankOneLocalSystem.orientation R (finrank_fin_fun ℝ (n := 2)) y₀).tensor.obj
+          (classicalDGLocalSystem y₀ L))).homology (-2)) :
+    ((homologyFunctor _ _ 0).shiftMap
+        (hX₀.dgMorseComplexOrientationUmkehrHom φ hX₁ h₀
+          (hX₁.isMorseSmale_projectiveMomentFunction_real
+            (isMorse_projectiveMomentFunction_iff.1 hf₁)) hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
+          hθ g hg H Tm T hd (finrank_fin_fun ℝ (n := 2))
+          ((RankOneLocalSystem.orientation R (finrank_fin_fun ℝ (n := 2)) y₀).tensor.obj
+            (classicalDGLocalSystem y₀ L)))
+        (-2) (-2 + ((finrank ℝ (Fin 2 → ℝ) : ℤ) - finrank ℝ E)) (add_comm _ _)).hom α = 0 ↔
+      α = 0 :=
+  h.shiftMap_dgMorseComplexTwistedUmkehrHom_classical_eq_zero_iff h₀ _ hf₀ hf₁ hc₀ hc₁ hdense₀
+    hdense₁ hθ₀ hθφ hθ g hg H Tm T _ hxmax hzmax L (RankOneLocalSystem.orientation_mul_self _ _)
+    hall hT hμ hφ (fun _ hz ↦ eq_of_manifoldMorseIndex_neg_projectiveMomentFunction_real_eq_finrank
+      (isMorse_projectiveMomentFunction_iff.1 hf₁) hz hzmax) (by simp) α
 
 end IsMorseSmaleMap
 

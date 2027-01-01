@@ -38,6 +38,8 @@ algebra-valued points.
 * `TauCeti.GrpObj.Action.pointMulEquiv_mapDomain_coordinateInl` and
   `pointMulEquiv_mapDomain_coordinateInr`: their formulas under the semidirect-product point
   equivalence.
+* `TauCeti.GrpObj.Action.coordinateRightHom_comp_coordinateInr_comp`: a homomorphism that is trivial
+  on the normal factor factors through the projection to the acting factor.
 * `TauCeti.GrpObj.Action.coordinateMap`: the coordinate morphism of the homomorphism induced by
   equivariant homomorphisms of the factors; on tensor products it is the tensor product of their
   coordinate maps (`TauCeti.GrpObj.Action.coordinateAlgEquiv_coordinateMap`), and on points it acts
@@ -89,6 +91,12 @@ noncomputable instance coordinateHopfAlgebra_finiteType
     Algebra.FiniteType k A.coordinateHopfAlgebra :=
   Algebra.FiniteType.equiv
     (FiniteTypeCommHopfAlgCat.tensorProduct_finiteType (R := k) H K) A.coordinateAlgEquiv.symm
+
+/-- The coordinate algebra of a semidirect product is flat when both factors are. -/
+instance coordinateHopfAlgebra_flat
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    [Module.Flat k H] [Module.Flat k K] : Module.Flat k A.coordinateHopfAlgebra :=
+  .of_linearEquiv A.coordinateAlgEquiv.toLinearEquiv
 
 /-- The coordinate morphism representing inclusion of the normal factor in a semidirect
 product. -/
@@ -384,6 +392,34 @@ theorem map_coordinateInl_coordinateInr_comul
       AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
       Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul, mul_one,
       one_mul]) _
+
+/-- A homomorphism from a semidirect product to an affine monoid scheme `Spec B` that is trivial on
+the normal factor factors through the projection to the acting factor: it is the projection followed
+by its restriction to the acting factor. -/
+theorem coordinateRightHom_comp_coordinateInr_comp
+    (A : GrpObj.Action (CommHopfAlgCat.grpObj K) (CommHopfAlgCat.grpObj H))
+    {B : Type*} [Semiring B] [Bialgebra k B] {φ : B →ₐc[k] A.coordinateHopfAlgebra}
+    (hφ : A.coordinateInl.hom.comp φ =
+      (Bialgebra.unitBialgHom k H).comp (Bialgebra.counitBialgHom k B)) :
+    A.coordinateRightHom.hom.comp (A.coordinateInr.hom.comp φ) = φ := by
+  have key (t : B ⊗[k] B) :
+      Algebra.TensorProduct.map (A.coordinateInl.hom : A.coordinateHopfAlgebra →ₐ[k] H)
+        (A.coordinateInr.hom : A.coordinateHopfAlgebra →ₐ[k] K)
+        (TensorProduct.map (φ : B →ₗ[k] A.coordinateHopfAlgebra)
+          (φ : B →ₗ[k] A.coordinateHopfAlgebra) t) =
+      1 ⊗ₜ A.coordinateInr.hom (φ (TensorProduct.lid k B (Coalgebra.counit.rTensor B t))) := by
+    induction t with
+    | add s t hs ht => simp only [map_add, TensorProduct.tmul_add, hs, ht]
+    | tmul a b =>
+      have ha : A.coordinateInl.hom (φ a) = Coalgebra.counit (R := k) a • 1 := by
+        simpa [Algebra.algebraMap_eq_smul_one] using DFunLike.congr_fun hφ a
+      simp [ha, TensorProduct.smul_tmul]
+  ext b
+  apply A.coordinateAlgEquiv.injective
+  rw [BialgHom.comp_apply, BialgHom.comp_apply, coordinateRightHom_apply,
+    AlgEquiv.apply_symm_apply, ← A.map_coordinateInl_coordinateInr_comul,
+    Bialgebra.comulAlgHom_apply, ← CoalgHomClass.map_comp_comul_apply]
+  rw [key, Coalgebra.rTensor_counit_comul, TensorProduct.lid_tmul, one_smul]
 
 /-- On coordinate algebras, the inclusion of the normal factor is evaluation of the right tensor
 factor at the identity. -/

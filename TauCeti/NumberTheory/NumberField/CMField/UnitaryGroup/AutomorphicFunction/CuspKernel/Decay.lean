@@ -19,6 +19,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cu
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Radical
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.RationalRadical
 import TauCeti.Data.Real.Supremum
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel.ConstantTerm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.MeasurableConvolution
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 
@@ -35,11 +36,10 @@ subgroup `K` of `G_f`, and along which `e` is integrable.
 
 The proof runs through a cusp: an adelic matrix `a` whose infinite components have totally
 isotropic columns, not all zero, with its adelic unipotent radical
-`N = adelicUnipotentRadical s a`. The kernel `e` annihilates the bounded continuous functions
-invariant under the real points of `N`
-(`IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical`). The mean along `N`
-of a function fixed by `R(e)` is such a function and is itself fixed by `e`, so it vanishes, and
-the function is bounded by its oscillation along `N`. If `N` is covered by a discrete
+`N = adelicUnipotentRadical s a`. For a discrete subgroup `Λ` of `N` of finite covolume, the mean
+over `Λ \ N` of a bounded continuous left `Λ`-invariant function fixed by `R(e)` vanishes
+(`IsIdempotentKernel.integral_adelicUnipotentRadical_eq_zero`), so the function is bounded by its
+oscillation along `N`. If `N` is covered by a discrete
 subgroup `Λ` up to the box `levelBox s δ J`, the oscillation of `F` on that box is small: at most
 half of any bound of `F`, which halving improves to `(δ / δ₀) ^ j` times it. The covering of
 `Unipotent/CuspCovering.lean` gives, at every point of large height, such a cusp with `δ ^ n`
@@ -118,6 +118,10 @@ theorem IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical
       dist (F (x * ofInfinite E s y)) (F (ofInfinite E s y)) ≤ D) :
     ‖F (ofInfinite E s y)‖ ≤ D := by
   classical
+  -- The σ-algebra of `G(s)` is the Borel one, that of the instance `Subtype.instMeasurableSpace`.
+  obtain rfl : ‹MeasurableSpace (adelicUnitaryGroup E s)› = Subtype.instMeasurableSpace :=
+    BorelSpace.measurable_eq.trans
+      (@BorelSpace.measurable_eq _ _ Subtype.instMeasurableSpace _).symm
   -- The radical, as a local name; `let` keeps the hypotheses as they are.
   let N := adelicUnipotentRadical (m := m) s a
   have hN : IsClosed (N : Set (adelicUnitaryGroup E s)) := isClosed_adelicUnipotentRadical
@@ -129,39 +133,17 @@ theorem IsIdempotentKernel.norm_le_of_forall_dist_le_of_adelicUnipotentRadical
     exact ⟨γ⁻¹, inv_mem hγ, γ * u, hγu, by simp⟩
   set ν : Measure N := Λ.cutoffMeasure Measure.haar
   have : IsFiniteMeasure ν := Λ.isFiniteMeasure_cutoffMeasure_of_isCompact hC hΛC
-  have : (Measure.haar : Measure N).IsMulRightInvariant :=
-    Λ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
-  -- The mean `Ψ(x)` of `F(v (x, 1))` over `Λ \ N`.
   have hinvN (x : infiniteAdelicUnitaryGroup E s) :
       ∀ γ ∈ Λ, ∀ v : N, F (((γ * v : N) : adelicUnitaryGroup E s) * ofInfinite E s x) =
         F ((v : adelicUnitaryGroup E s) * ofInfinite E s x) := fun γ hγ v ↦ by
     rw [Subgroup.coe_mul, mul_assoc, hinv γ hγ]
-  have hcontΨ :
-      Continuous fun x ↦ ∫ v : N, F ((v : adelicUnitaryGroup E s) * ofInfinite E s x) ∂ν :=
-    Λ.continuous_integral_cutoffMeasure_of_isCompact hC hΛC
-      (f := fun x (v : N) ↦ F ((v : adelicUnitaryGroup E s) * ofInfinite E s x))
-      (hF.comp ((continuous_subtypeVal.comp continuous_snd).mul
-        ((continuous_ofInfinite s).comp continuous_fst))) fun x γ hγ v ↦ hinvN x γ hγ v
-  let Ψ : infiniteAdelicUnitaryGroup E s →ᵇ ℂ :=
-    .ofNormedAddCommGroup _ hcontΨ (T * ν.real univ) fun x ↦
-      norm_integral_le_of_norm_le_const (.of_forall fun _ ↦ hT _)
-  have hΨ (x) : Ψ x = ∫ v : N, F ((v : adelicUnitaryGroup E s) * ofInfinite E s x) ∂ν := rfl
-  -- `Ψ` is invariant under the real points of `N` and fixed by `e`, so `Ψ(y) = 0`.
-  have hzero : Ψ y = 0 := by
-    calc Ψ y = ∫ v : N, infiniteConv μ e F ((v : adelicUnitaryGroup E s) * ofInfinite E s y) ∂ν :=
-          by rw [hfix, hΨ]
-      _ = ∫ x, e x * Ψ (y * x) ∂μ := by
-          rw [integral_infiniteConv_comp ν he.integrable
-            (m := fun v : N ↦ (v : adelicUnitaryGroup E s) * ofInfinite E s y)
-            (continuous_subtypeVal.mul continuous_const).measurable hF.measurable hT]
-          simp only [hΨ, map_mul, mul_assoc]
-      _ = 0 := he.integral_mul_eq_zero_of_adelicUnipotentRadical ha_iso ha_ne Ψ (fun r hrN x ↦ by
-          rw [hΨ, hΨ]
-          have := Λ.integral_cutoffMeasure_mul_right (μ := Measure.haar) ⟨_, hrN⟩
-            (F := fun v : N ↦ F ((v : adelicUnitaryGroup E s) * ofInfinite E s x))
-            (hF.comp (continuous_subtypeVal.mul continuous_const)).measurable
-            fun γ v ↦ hinvN x γ γ.property v
-          simpa only [Subgroup.coe_mul, map_mul, mul_assoc] using this) y
+  -- The mean of `F(v (y, 1))` over `Λ \ N` vanishes, as `F` is fixed by `e`.
+  have hzero : ∫ v : N, F ((v : adelicUnitaryGroup E s) * ofInfinite E s y) ∂ν = 0 := by
+    simpa only [one_mul, BoundedContinuousFunction.coe_ofNormedAddCommGroup] using
+      he.integral_adelicUnipotentRadical_eq_zero (ν := Measure.haar) ha_iso ha_ne
+        (.ofNormedAddCommGroup F hF T hT) hfix 1 (fun γ hγ x ↦ by
+          simpa only [one_mul, BoundedContinuousFunction.coe_ofNormedAddCommGroup] using
+            hinv γ hγ x) y
   -- The mean of `v ↦ F(v (y, 1))` is zero and its values on `C` are within `D` of `F((y, 1))`.
   refine Λ.norm_le_of_integral_cutoffMeasure_eq_zero (μ := Measure.haar) hC hΛC
     (f := fun v : N ↦ F ((v : adelicUnitaryGroup E s) * ofInfinite E s y))
@@ -357,11 +339,8 @@ theorem exists_norm_mul_height_pow_le_of_isCuspKernel (V : FramedHermitianSpace 
     (funext fun x ↦ by rw [adelicUnitaryGroup.infiniteConv_comp_mul_left,
       (mem_formsOfType_iff F).1 hFe he.integrable])
     (fun k hk x ↦ by rw [← mul_assoc]; exact hFK k (hJK hk) _)
-    fun ν _ x ↦ by
-      have h := F.rationalPoint_mul (V.rationalEmbedding_mem_rationalPoints ν) (g * x)
-      rw [show W.rationalEmbedding ν = g⁻¹ * V.rationalEmbedding ν * g from
-        V.rationalEmbedding_op_smul g ν]
-      simpa only [mul_assoc, mul_inv_cancel_left] using h
+    fun ν _ x ↦ rationalPoint_mul_op_smul (fun _ hγ y ↦ F.rationalPoint_mul hγ y) g _
+      (W.rationalEmbedding_mem_rationalPoints ν) x
   rw [mul_one] at hdecay
   -- `δ ^ n = κ λ(W)` and `ht_V(g) = λ(W)⁻¹`.
   have hh : V.height g = W.firstMinimum⁻¹ := height_def V g

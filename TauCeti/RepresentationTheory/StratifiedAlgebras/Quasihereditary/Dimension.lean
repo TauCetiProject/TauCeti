@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Order.KrullDimension
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Quasihereditary.Chains
-import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Dimension
+import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.SimpleDimension
 
 /-!
 # Height bounds for extensions and projective dimensions
@@ -83,17 +84,9 @@ end Extensions
 label plus the maximal number of strict steps in the whole order. -/
 theorem projectiveDimension_simple_le (h : IsQuasihereditary D) (i : I) :
     projectiveDimension (D.L i) ≤ (Order.height i : WithBot ℕ∞) + Order.krullDim I := by
-  let := HasExt.standard (ModuleCat.{v} R)
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  rw [hasProjectiveDimensionLT_iff]
-  intro m hm N x
-  by_contra hx
-  obtain ⟨p, q, -, rfl, rfl, -⟩ := h.exists_chains_of_ext_ne_zero hx
-  apply hn.not_ge
-  refine (Nat.cast_le.mpr hm).trans ?_
-  rw [Nat.cast_add]
-  exact add_le_add (by exact_mod_cast Order.length_le_height_last (p := p))
-    (Order.LTSeries.length_le_krullDim q)
+  obtain ⟨hs, he⟩ := (isQuasihereditary_def D).mp h
+  exact he.projectiveDimension_simple_le i fun j _ ↦
+    hs.projectiveDimension_standardQuotient_le_krullDim j
 
 /-- Uniform height bounds on a support give projective dimension bounds
 for all modules with that support. -/
@@ -101,11 +94,8 @@ theorem projectiveDimension_le_of_supportedOn
     (h : IsQuasihereditary D) {s : Set I} (hM : D.supportedOn s M)
     {a : ℕ∞} (hs : ∀ i ∈ s, Order.height i ≤ a) :
     projectiveDimension M ≤ (a : WithBot ℕ∞) + Order.krullDim I := by
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  apply D.hasProjectiveDimensionLT_of_supportedOn hM
-  intro i hi
-  apply projectiveDimension_lt_iff.mp
-  exact (h.projectiveDimension_simple_le i).trans_lt
-    ((add_le_add_left (WithBot.coe_le_coe.mpr (hs i hi)) _).trans_lt hn)
+  obtain ⟨hs', he⟩ := (isQuasihereditary_def D).mp h
+  exact he.projectiveDimension_le_of_supportedOn hM hs fun _ _ j _ ↦
+    hs'.projectiveDimension_standardQuotient_le_krullDim j
 
 end TauCeti.StratifiedAlgebras.IsQuasihereditary

@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Bockstein
 public import TauCeti.AlgebraicTopology.Singular.Twisted.EquivariantMap
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CoinvariantsTensor
 public import TauCeti.RepresentationTheory.Rep.Ihom
-public import TauCeti.RepresentationTheory.Rep.Trivial
+public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 
 /-!
 # Twisted cohomology of the base of a contractible free cover is group cohomology

@@ -10,14 +10,15 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Comparison of `Lᵖ` seminorms
 
 On a finite measure space, Mathlib's exponent comparison
-`eLpNorm_le_eLpNorm_mul_rpow_measure_univ` bounds the `L¹` seminorm by the `Lᵖ` seminorm (for
-`1 ≤ p`) times a finite constant. This file packages that comparison as a convergence statement
-both for the `L¹` seminorm and for the Bochner integral `∫ ‖f i‖ ∂μ`, the form in which `L¹`
+`eLpNorm_le_eLpNorm_mul_rpow_measure_univ` bounds the `Lᵖ` seminorm by the `L^q` seminorm, `p ≤ q`,
+times a finite constant. This file packages that comparison as a convergence statement both for the
+`Lᵖ` seminorms and for the Bochner integral `∫ ‖f i‖ ∂μ`, the form in which `L¹`
 convergence of a difference `f i = W i - a` is usually consumed.
 
 It also contains the comparison of seminorms of exponents related by `1 / s = r / p` for pointwise
@@ -27,8 +28,12 @@ bounds `‖u‖ ≤ ‖f‖ ^ r`, with its consequence that the extremal functio
 common exponent `p * s.card`.
 
 On an arbitrary measure space, a common bound for the `Lᵖ` seminorm and the essential supremum
-also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`).
-This comparison is useful for embeddings of real interpolation spaces. A function bounded almost
+also bounds every intermediate `Lᵠ` seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`, with the
+real bound `MeasureTheory.eLpNorm_le_ofReal_of_exponent_le`).
+This comparison is useful for embeddings of real interpolation spaces. With separate bounds, an
+almost everywhere strongly measurable function `f` with `‖f‖ ≤ C` almost everywhere satisfies
+`‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
+(`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`). A function bounded almost
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
 (`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
 function to a set of finite measure on which it is bounded
@@ -45,17 +50,17 @@ function (`MeasureTheory.memLp_indicator_of_memLp_top`).
 * `MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le`: on a finite measure space,
   `‖f‖_p ≤ c ‖f‖_q` for `p ≤ q`, with `c` independent of `f`.
   `MeasureTheory.exists_eLpNorm_restrict_le_mul_eLpNorm_restrict` is the form
-  `‖f‖_{Lᵖ(V)} ≤ c ‖f‖_{L^q(W)}` for `V ⊆ W` with `V` of finite measure.
+  `‖f‖_{Lᵖ(V)} ≤ c ‖f‖_{L^q(W)}` for `V ⊆ W` with `V` of finite measure, and
+  `MeasureTheory.exists_memLp_and_toReal_eLpNorm_le` is the form for functions in `L^q`, with
+  `f ∈ Lᵖ` and a bound for the real-valued seminorms.
 * `MeasureTheory.exists_eLpNorm_le_of_ae_norm_le`: on a set of finite measure, one constant
   bounds the `Lᵖ` seminorms of all functions with a common almost-everywhere norm bound.
 * `TauCeti.memLp_fun_prod_of_memLp_mul_card`: a product over a nonempty finset `s` of functions
   in `L^(p * s.card)` lies in `Lᵖ`.
-* `TauCeti.MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm`: convergence to zero in `Lᵖ`
-  for `1 ≤ p` implies convergence to zero in `L¹`.
+* `MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le`: on a finite measure space, convergence to
+  zero in `L^q` implies convergence to zero in `Lᵖ` for `p ≤ q`.
 * `TauCeti.MeasureTheory.tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq`: on
   sets of bounded measure, convergence to zero of `L²` norms implies that of `L¹` norms.
-* `TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one`: convergence to zero in `L¹`
-  implies convergence to zero in `Lᵖ` for `p ≤ 1`.
 * `TauCeti.MeasureTheory.tendsto_integral_norm_of_tendsto_eLpNorm`: if `eLpNorm (f i) p μ → 0`
   for some `1 ≤ p`, then `∫ ‖f i‖ ∂μ → 0`.
 * `TauCeti.MeasureTheory.not_tendsto_eLpNorm_sub_of_separated`: a sequence whose terms stay a
@@ -76,6 +81,50 @@ public section
 
 open Filter MeasureTheory
 open scoped ENNReal Topology
+
+namespace MeasureTheory
+
+variable {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
+  {μ : Measure α} [IsFiniteMeasure μ] {p q : ℝ≥0∞}
+
+/-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
+seminorm for `p ≤ q`, with a constant independent of the function. -/
+theorem exists_eLpNorm_le_mul_eLpNorm_of_le (hpq : p ≤ q) :
+    ∃ c : NNReal, ∀ f : α → E, eLpNorm f p μ ≤ c * eLpNorm f q μ := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · refine ⟨1, fun f => ?_⟩
+    by_cases hf : AEStronglyMeasurable f μ
+    · rw [eLpNorm_exponent_zero hf]
+      exact zero_le
+    · simp [eLpNorm_of_not_aestronglyMeasurable hf]
+  rcases eq_zero_or_neZero μ with rfl | _
+  · exact ⟨0, fun f => by simp⟩
+  refine ⟨(μ Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toNNReal, fun f => ?_⟩
+  rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_ne_zero (NeZero.ne _)
+    (measure_ne_top μ _)), mul_comm]
+  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
+
+/-- On a finite measure space and for `p ≤ q`, a function in `L^q` lies in `Lᵖ`, with real-valued
+seminorm at most a constant multiple of its `L^q` seminorm. The constant is independent of the
+function. -/
+theorem exists_memLp_and_toReal_eLpNorm_le (hpq : p ≤ q) :
+    ∃ k : NNReal, ∀ {f : α → E}, MemLp f q μ → MemLp f p μ ∧
+      (eLpNorm f p μ).toReal ≤ k * (eLpNorm f q μ).toReal := by
+  obtain ⟨k, hk⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (E := E) (μ := μ) hpq
+  refine ⟨k, fun {f} hf => ⟨hf.mono_exponent hpq, ?_⟩⟩
+  simpa using ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hf.eLpNorm_ne_top) (hk f)
+
+/-- On a finite measure space, a family that tends to `0` in `L^q` tends to `0` in `Lᵖ` for every
+`p ≤ q`. No measurability hypothesis or finiteness assumption on the exponents is needed. -/
+theorem tendsto_eLpNorm_zero_of_exponent_le {ι : Type*} {l : Filter ι} {f : ι → α → E}
+    (hpq : p ≤ q) (h : Tendsto (fun i ↦ eLpNorm (f i) q μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (f i) p μ) l (𝓝 0) := by
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (E := E) (μ := μ) hpq
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using ENNReal.Tendsto.const_mul (a := (c : ℝ≥0∞)) h (.inr ENNReal.coe_ne_top))
+    (fun _ ↦ zero_le) fun i ↦ hc (f i)
+
+end MeasureTheory
 
 namespace TauCeti
 
@@ -149,17 +198,6 @@ namespace MeasureTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
-/-- On a finite measure space, convergence to zero in `Lᵖ` for `1 ≤ p` implies convergence
-to zero in `L¹`. No measurability hypothesis or finiteness assumption on `p` is needed. -/
-theorem tendsto_eLpNorm_one_of_tendsto_eLpNorm {ι E : Type*} [NormedAddCommGroup E]
-    {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {f : ι → Ω → E} {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (h : Tendsto (fun i => eLpNorm (f i) p μ) l (𝓝 0)) :
-    Tendsto (fun i => eLpNorm (f i) 1 μ) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
-    fun _ => eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hp one_pos
-  simpa using ENNReal.Tendsto.mul_const h (.inr (ENNReal.rpow_ne_top_of_nonneg
-    (ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp) (measure_ne_top μ Set.univ)))
-
 /-- **`L²` control gives `L¹` control on sets of bounded measure.** If the sets `A i` eventually
 have measure at most `C < ∞` and the `L²` norms of `g i` over `A i` tend to zero, then so do their
 `L¹` norms. -/
@@ -192,29 +230,6 @@ theorem tendsto_setLIntegral_enorm_of_tendsto_setLIntegral_ofReal_norm_sq {ι F 
   · rw [show (1 / ENNReal.toReal 1 - 1 / ENNReal.toReal 2 : ℝ) = 1 / 2 by norm_num]
     exact ENNReal.rpow_le_rpow hiA (by norm_num)
 
-/-- On a finite measure space, convergence to zero in `L¹` implies convergence to zero in `Lᵖ`
-for every exponent `p ≤ 1`. No measurability hypothesis is needed: `eLpNorm (F i) 1 μ` is finite
-eventually along `l`, which forces `F i` to be a.e. strongly measurable. -/
-theorem tendsto_eLpNorm_of_tendsto_eLpNorm_one {ι E : Type*} [NormedAddCommGroup E]
-    {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {F : ι → Ω → E} {p : ℝ≥0∞}
-    (hp : p ≤ 1) (h : Tendsto (fun i => eLpNorm (F i) 1 μ) l (𝓝 0)) :
-    Tendsto (fun i => eLpNorm (F i) p μ) l (𝓝 0) := by
-  have hF : ∀ᶠ i in l, AEStronglyMeasurable (F i) μ := by
-    filter_upwards [h.eventually_lt_const ENNReal.zero_lt_top] with i hi
-    exact aestronglyMeasurable_of_eLpNorm_ne_top hi.ne
-  rcases eq_or_ne p 0 with rfl | hp0
-  · exact tendsto_const_nhds.congr' (hF.mono fun i hi => (eLpNorm_exponent_zero hi).symm)
-  have h_exp : 0 ≤ 1 / p.toReal - 1 / (1 : ℝ≥0∞).toReal := by
-    rw [ENNReal.toReal_one, div_one, sub_nonneg,
-      one_le_div (ENNReal.toReal_pos hp0 (ne_top_of_le_ne_top ENNReal.one_ne_top hp))]
-    exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hp)
-  have h_lim := ENNReal.Tendsto.mul_const h
-    (Or.inr (ENNReal.rpow_ne_top_of_nonneg h_exp (measure_ne_top μ Set.univ)))
-  rw [zero_mul] at h_lim
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h_lim
-    (Filter.Eventually.of_forall fun _ => zero_le)
-    (hF.mono fun i hi => eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hi)
-
 /-- **`Lᵖ` convergence implies `L¹` convergence on a finite measure space.** If `1 ≤ p` and a
 family `f` tends to `0` in `Lᵖ` along a filter `l`, then `∫ ‖f i‖` tends to `0` along `l`.
 No measurability hypothesis is needed: `eLpNorm (f i) p μ` is finite eventually along `l`, which
@@ -223,7 +238,7 @@ theorem tendsto_integral_norm_of_tendsto_eLpNorm {ι E : Type*} [NormedAddCommGr
     {l : Filter ι} {μ : Measure Ω} [IsFiniteMeasure μ] {f : ι → Ω → E} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (h : Tendsto (fun i => eLpNorm (f i) p μ) l (𝓝 0)) :
     Tendsto (fun i => ∫ ω, ‖f i ω‖ ∂μ) l (𝓝 0) := by
-  have hL1 := tendsto_eLpNorm_one_of_tendsto_eLpNorm hp h
+  have hL1 := MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp h
   have hreal : Tendsto (fun i => (eLpNorm (f i) 1 μ).toReal) l (𝓝 0) := by
     simpa [Function.comp_def] using (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hL1
   refine hreal.congr' ?_
@@ -239,7 +254,7 @@ theorem not_tendsto_eLpNorm_sub_of_separated {E : Type*} [NormedAddCommGroup E] 
     (hp : 1 ≤ p) {φ : ℕ → ℕ} (hφ : StrictMono φ) {g : Ω → E} :
     ¬ Tendsto (fun k => eLpNorm (f (φ k) - g) p μ) atTop (𝓝 0) := by
   intro h
-  have h1 := tendsto_eLpNorm_one_of_tendsto_eLpNorm hp h
+  have h1 := MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp h
   have hsep' : ∀ᶠ k in atTop, ∀ᶠ k' in atTop, ε ≤ eLpNorm (f (φ k) - f (φ k')) 1 μ :=
     (hφ.tendsto_atTop.eventually hsep).mono fun _ hk => hφ.tendsto_atTop.eventually hk
   have hsmall : ∀ᶠ k in atTop, eLpNorm (f (φ k) - g) 1 μ < ε / 2 :=
@@ -264,52 +279,50 @@ namespace MeasureTheory
 variable {α E : Type*} [MeasurableSpace α] [SeminormedAddCommGroup E]
   {μ : Measure α} {f : α → E} {p q : ℝ≥0∞}
 
-/-- If both the `Lᵖ` seminorm and the essential supremum are at most one, every larger-exponent
-`Lᵠ` seminorm is at most one, even on an infinite measure space. -/
-theorem eLpNorm_le_one_of_exponent_le (hf : AEStronglyMeasurable f μ) (hp : 0 < p)
-    (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ 1) (hf1 : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ 1) :
-    eLpNorm f q μ ≤ 1 := by
-  by_cases hq : q = ∞
-  · subst q
-    rw [eLpNorm_exponent_top hf]
-    exact eLpNormEssSup_le_of_ae_eNorm_bound hf1
-  have hp' : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
-  have hq0 : q ≠ 0 := (hp.trans_le hpq).ne'
-  have hint : (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ≤ 1 := by
-    rw [eLpNorm_eq_eLpNorm' hp.ne' hp' hf] at hfp
-    rw [lintegral_rpow_eNorm_eq_rpow_eLpNorm' (ENNReal.toReal_pos hp.ne' hp')]
-    exact ENNReal.rpow_le_one hfp ENNReal.toReal_nonneg
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hf]
-  apply ENNReal.rpow_le_one _ (by positivity)
-  refine (lintegral_mono_ae ?_).trans hint
-  filter_upwards [hf1] with x hx
-  exact ENNReal.rpow_le_rpow_of_exponent_ge hx (ENNReal.toReal_mono hq hpq)
+/-- **`Lᵖ`–`L^∞` interpolation for a bounded function.** Let `f` be an almost everywhere strongly
+measurable function. If `‖f‖ ≤ C` almost everywhere and `0 < p ≤ q < ∞`, then
+`‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p`. -/
+theorem eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le {ε : Type*} [TopologicalSpace ε]
+    [ContinuousENorm ε] {f : α → ε} {C : ℝ≥0∞} (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0)
+    (hpq : p ≤ q) (hq : q ≠ ∞) (hC : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ C) :
+    eLpNorm f q μ ^ q.toReal ≤ C ^ (q.toReal - p.toReal) * eLpNorm f p μ ^ p.toReal := by
+  have hr : 0 ≤ q.toReal - p.toReal := sub_nonneg.2 (ENNReal.toReal_mono hq hpq)
+  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow (hp.bot_lt.trans_le hpq).ne' hq hf,
+    ← lintegral_rpow_enorm_eq_eLpNorm_rpow hp (ne_top_of_le_ne_top hq hpq) hf,
+    ← lintegral_const_mul'' _ (hf.eNorm.pow_const _)]
+  refine lintegral_mono_ae (hC.mono fun x hx ↦ ?_)
+  calc ‖f x‖ₑ ^ q.toReal = ‖f x‖ₑ ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
+    _ ≤ C ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by gcongr
 
-/-- A common positive bound for the `Lᵖ` seminorm and the essential supremum bounds every
-`Lᵠ` seminorm with `p ≤ q`. No finiteness assumption on the measure is needed. -/
-theorem eLpNorm_le_of_exponent_le
-    (hf : AEStronglyMeasurable f μ) (hp : 0 < p) (hpq : p ≤ q) {M : ℝ} (hM : 0 < M)
-    (hfp : eLpNorm f p μ ≤ ENNReal.ofReal M) (hfM : ∀ᵐ x ∂μ, ‖f x‖ ≤ M) :
-    eLpNorm f q μ ≤ ENNReal.ofReal M := by
-  have hnorm : ∀ r, eLpNorm (M⁻¹ • fun x => ‖f x‖) r μ =
-      (ENNReal.ofReal M)⁻¹ * eLpNorm f r μ := by
-    intro r
-    rw [eLpNorm_const_smul, eLpNorm_congr_eNorm_ae hf.norm hf
-      (Filter.Eventually.of_forall fun x => eNorm_norm (f x)),
-      Real.eNorm_of_nonneg (by positivity), ENNReal.ofReal_inv_of_pos hM]
-  have hscaled : eLpNorm (M⁻¹ • fun x => ‖f x‖) p μ ≤ 1 := by
-    rw [hnorm]
-    exact (mul_le_mul_right hfp _).trans_eq
-      (ENNReal.inv_mul_cancel (ENNReal.ofReal_ne_zero_iff.2 hM) ENNReal.ofReal_ne_top)
-  have hbound : ∀ᵐ x ∂μ, ‖(M⁻¹ • fun x => ‖f x‖) x‖ₑ ≤ 1 := by
-    filter_upwards [hfM] with x hx
-    rw [Pi.smul_apply, ← ofReal_norm, norm_smul, norm_norm,
-      Real.norm_of_nonneg (by positivity), ENNReal.ofReal_le_one]
-    exact (inv_mul_le_iff₀ hM).2 (by simpa using hx)
-  have h := eLpNorm_le_one_of_exponent_le (hf.norm.const_smul _) hp hpq hscaled hbound
-  rw [hnorm, ENNReal.inv_mul_le_iff (ENNReal.ofReal_ne_zero_iff.2 hM)
-    ENNReal.ofReal_ne_top, mul_one] at h
-  exact h
+/-- For `0 < p ≤ q`, a common bound for the `Lᵖ` seminorm and the essential supremum bounds the
+`Lᵠ` seminorm. No finiteness assumption on the measure is needed. -/
+theorem eLpNorm_le_of_exponent_le {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    {f : α → ε} {M : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ M)
+    (hfM : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ M) : eLpNorm f q μ ≤ M := by
+  rcases eq_or_ne M ∞ with rfl | hM
+  · exact le_top
+  have hf := aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_le_ne_top hM hfp)
+  rcases eq_or_ne q ∞ with rfl | hq
+  · rw [eLpNorm_exponent_top hf]
+    exact eLpNormEssSup_le_of_ae_eNorm_bound hfM
+  rw [← ENNReal.rpow_le_rpow_iff (ENNReal.toReal_pos (hp.trans_le hpq).ne' hq)]
+  calc eLpNorm f q μ ^ q.toReal
+      ≤ M ^ (q.toReal - p.toReal) * eLpNorm f p μ ^ p.toReal :=
+        eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf hp.ne' hpq hq hfM
+    _ ≤ M ^ (q.toReal - p.toReal) * M ^ p.toReal := by gcongr
+    _ = M ^ q.toReal := by
+        rw [← ENNReal.rpow_add_of_nonneg _ _ (sub_nonneg.2 (ENNReal.toReal_mono hq hpq))
+          ENNReal.toReal_nonneg, sub_add_cancel]
+
+/-- For `0 < p ≤ q`, a common real bound `M` for the `Lᵖ` seminorm and the pointwise norm bounds
+the `Lᵠ` seminorm. -/
+theorem eLpNorm_le_ofReal_of_exponent_le {E : Type*} [SeminormedAddGroup E] {f : α → E} {M : ℝ}
+    (hp : 0 < p) (hpq : p ≤ q) (hfp : eLpNorm f p μ ≤ ENNReal.ofReal M)
+    (hfM : ∀ᵐ x ∂μ, ‖f x‖ ≤ M) : eLpNorm f q μ ≤ ENNReal.ofReal M :=
+  eLpNorm_le_of_exponent_le hp hpq hfp <| hfM.mono fun x hx => by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_ofReal hx
 
 /-- The restriction of `f` to a set `s` satisfies `‖1_s f‖_p ≤ μ(s) ^ (1 / p) ‖f‖_{L^∞(s)}`, on
 any measure space, as long as `1_s f` is almost everywhere strongly measurable. The essential
@@ -352,23 +365,6 @@ theorem eLpNorm_restrict_le_mul_measure_rpow_of_subset (hqp : q ≤ p) {V T : Se
   have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hf
   rw [Measure.restrict_apply_univ, one_div, one_div] at h
   exact h.trans (by gcongr)
-
-/-- On a finite measure space, the `Lᵖ` seminorm is bounded by a constant multiple of the `Lᵠ`
-seminorm for `p ≤ q`, with a constant independent of the function. -/
-theorem exists_eLpNorm_le_mul_eLpNorm_of_le [IsFiniteMeasure μ] (hpq : p ≤ q) :
-    ∃ c : NNReal, ∀ f : α → E, eLpNorm f p μ ≤ c * eLpNorm f q μ := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · refine ⟨1, fun f => ?_⟩
-    by_cases hf : AEStronglyMeasurable f μ
-    · rw [eLpNorm_exponent_zero hf]
-      exact zero_le
-    · simp [eLpNorm_of_not_aestronglyMeasurable hf]
-  rcases eq_zero_or_neZero μ with rfl | _
-  · exact ⟨0, fun f => by simp⟩
-  refine ⟨(μ Set.univ ^ (1 / p.toReal - 1 / q.toReal)).toNNReal, fun f => ?_⟩
-  rw [ENNReal.coe_toNNReal (ENNReal.rpow_ne_top_of_ne_zero (NeZero.ne _)
-    (measure_ne_top μ _)), mul_comm]
-  exact eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpq (pos_iff_ne_zero.2 hp0)
 
 /-- For a subset `V` of finite measure of a set `W`, the `Lᵖ` seminorm on `V` is bounded by a
 constant multiple of the `L^q` seminorm on `W` for `p ≤ q`, with a constant independent of the

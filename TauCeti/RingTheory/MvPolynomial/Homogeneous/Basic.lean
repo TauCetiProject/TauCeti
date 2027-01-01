@@ -81,7 +81,12 @@ the sum of the products of the components of complementary degrees
 The top component of a nonzero polynomial is nonzero
 (`MvPolynomial.homogeneousComponent_totalDegree_ne_zero`), and a polynomial of total degree at
 most `m` is the sum of its components of degree at most `m`
-(`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). Over a field, an ideal containing a
+(`MvPolynomial.sum_homogeneousComponent_of_totalDegree_le`). The component of degree `m * deg p`
+of `p ^ m` is the `m`-th power of the top component of `p`
+(`MvPolynomial.homogeneousComponent_mul_totalDegree_pow`), and without zero divisors subtracting
+`r p ^ m` from a nonconstant `q` lowers its degree exactly when `deg q = m * deg p` and the
+leading forms cancel
+(`MvPolynomial.totalDegree_sub_C_mul_pow_lt_iff`). Over a field, an ideal containing a
 nonzero form of degree zero is the unit ideal (`hp.eq_top_of_mem`). With no variables every
 homogeneous polynomial of positive degree is zero
 (`MvPolynomial.homogeneousSubmodule_succ_eq_bot_of_isEmpty`),
@@ -204,6 +209,16 @@ theorem eval_smul_ne_zero_iff {σ R : Type*} [CommSemiring R] [NoZeroDivisors R]
     {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n) {s : R} (hs : s ≠ 0) (x : σ → R) :
     _root_.MvPolynomial.eval (s • x) p ≠ 0 ↔ _root_.MvPolynomial.eval x p ≠ 0 := by
   rw [hp.eval_smul, mul_ne_zero_iff, and_iff_right (pow_ne_zero _ hs)]
+
+/-- A nonzero linear form has a nonzero coefficient at some variable. -/
+theorem exists_coeff_single_ne_zero {σ R : Type*} [CommSemiring R] {l : MvPolynomial σ R}
+    (hl : l.IsHomogeneous 1) (hl0 : l ≠ 0) : ∃ j : σ, l.coeff (Finsupp.single j 1) ≠ 0 := by
+  obtain ⟨d, hd⟩ := _root_.MvPolynomial.exists_coeff_ne_zero hl0
+  have he : d.degree = 1 := by
+    rw [Finsupp.degree_eq_weight_one]
+    exact hl hd
+  obtain ⟨j, rfl⟩ := (Finsupp.range_single_one ▸ he : d ∈ Set.range fun j ↦ Finsupp.single j 1)
+  exact ⟨j, hd⟩
 
 /-- The coefficient of `X_j ^ n` in a homogeneous polynomial of degree `n` is its value at the
 `j`-th basis vector: every other monomial involves a variable other than `X_j`. -/
@@ -476,6 +491,15 @@ theorem totalDegree_le_of_homogeneousComponent_eq_zero {φ : MvPolynomial σ R} 
   exact totalDegree_finsetSum_le fun j hj ↦
     (homogeneousComponent_isHomogeneous j φ).totalDegree_le.trans
       (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj))
+
+/-- The component of degree `m * deg p` of `p ^ m` is the `m`-th power of the top component of `p`,
+even when it vanishes. -/
+theorem homogeneousComponent_mul_totalDegree_pow (p : MvPolynomial σ R) (m : ℕ) :
+    homogeneousComponent (m * p.totalDegree) (p ^ m) =
+      homogeneousComponent p.totalDegree p ^ m := by
+  have h := weightedHomogeneousComponent_pow_of_weight_le
+    (fun _ hd ↦ le_weightedTotalDegree (1 : σ → ℕ) hd) m (p := p)
+  simpa only [weightedHomogeneousComponent_one, weightedTotalDegree_one, smul_eq_mul] using h
 
 /-- Truncated degree-`d` homogenization of `p` with respect to `L`: the sum
 `∑ m ∈ Finset.range (d + 1), L ^ (d - m) * p.homogeneousComponent m`. Components of `p` of degree
@@ -830,6 +854,50 @@ theorem isHomogeneous_sub_C_of_totalDegree_le_one {p : MvPolynomial σ R}
     ← constantCoeff_eq] at h
   rw [sub_eq_of_eq_add' h.symm]
   exact homogeneousComponent_isHomogeneous 1 p
+
+/-- **Cancellation of leading forms.** Without zero divisors, subtracting `r p ^ m` lowers the total
+degree of a nonconstant polynomial `q` exactly when `deg q = m deg p` and the leading form of `q` is
+`r` times the `m`-th power of the leading form of `p`. -/
+theorem totalDegree_sub_C_mul_pow_lt_iff [NoZeroDivisors R] {p q : MvPolynomial σ R}
+    (hq : 0 < q.totalDegree) (r : R) (m : ℕ) :
+    (q - C r * p ^ m).totalDegree < q.totalDegree ↔ q.totalDegree = m * p.totalDegree ∧
+      homogeneousComponent q.totalDegree q =
+        C r * homogeneousComponent p.totalDegree p ^ m := by
+  constructor
+  · intro h
+    have h1 : homogeneousComponent q.totalDegree q =
+        C r * homogeneousComponent q.totalDegree (p ^ m) := by
+      have := homogeneousComponent_eq_zero _ _ h
+      rwa [map_sub, homogeneousComponent_C_mul, sub_eq_zero] at this
+    have hq0 : q ≠ 0 := by rintro rfl; simp at hq
+    have h2 := homogeneousComponent_totalDegree_ne_zero q hq0
+    rw [h1] at h2
+    have hr : r ≠ 0 := by rintro rfl; simp at h2
+    have h3 : q.totalDegree ≤ m * p.totalDegree := by
+      by_contra! h3
+      exact right_ne_zero_of_mul h2
+        (homogeneousComponent_eq_zero _ _ ((totalDegree_pow p m).trans_lt h3))
+    have h4 : m * p.totalDegree ≤ q.totalDegree := by
+      by_contra! h4
+      have hp0 : p ≠ 0 := by rintro rfl; simp at h4
+      have h5 : homogeneousComponent (m * p.totalDegree) (C r * p ^ m) = 0 := by
+        rw [← sub_sub_cancel q (C r * p ^ m), map_sub, homogeneousComponent_eq_zero _ _ h4,
+          homogeneousComponent_eq_zero _ _ (h.trans h4), sub_zero]
+      rw [homogeneousComponent_C_mul, homogeneousComponent_mul_totalDegree_pow] at h5
+      exact mul_ne_zero (C_ne_zero.2 hr)
+        (pow_ne_zero _ (homogeneousComponent_totalDegree_ne_zero p hp0)) h5
+    have h5 := le_antisymm h3 h4
+    exact ⟨h5, by rw [h1, h5, homogeneousComponent_mul_totalDegree_pow]⟩
+  · rintro ⟨h1, h2⟩
+    obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero hq.ne'
+    rw [hn, Nat.lt_add_one_iff]
+    refine totalDegree_le_of_homogeneousComponent_eq_zero ?_ ?_
+    · refine (totalDegree_sub _ _).trans (max_le hn.le ?_)
+      refine (totalDegree_mul _ _).trans ?_
+      rw [totalDegree_C, zero_add, ← hn, h1]
+      exact totalDegree_pow p m
+    · rw [← hn, map_sub, homogeneousComponent_C_mul, h2, h1,
+        homogeneousComponent_mul_totalDegree_pow, sub_self]
 
 end CommRing
 

@@ -43,6 +43,8 @@ of the statements below needs this, except for `isEquivalence_desc_app`.
 
 * `TauCeti.Stack.quotient J G`: the quotient stack `[X/R]`.
 * `TauCeti.Stack.quotient.π J G`: the projection `X ⟶ [X/R]`.
+* `TauCeti.Stack.quotient.isThin_obj_iff`: the fibres of `[X/R]` are thin if and only if every
+  stabiliser of `R` is trivial.
 * `TauCeti.Stack.quotient.twoFiberProductEquivalence J G`: the equivalence `R ≃ X ×_[X/R] X`.
 * `TauCeti.Stack.quotient.desc J ψ`, `TauCeti.Stack.quotient.unitCompDescIso J ψ`,
   `TauCeti.Stack.quotient.existsUnique_desc`: the factorisation of a strong transformation from the
@@ -107,6 +109,15 @@ images of the objects of the prestack of `G` under `unit`, as in `cellApp_arrowI
 lemma π_def : π J G = ofObjects G ≫ unit J G :=
   (rfl)
 
+/-- The projection `X ⟶ [X/R]` sends a section `x` of `X` to the image in the quotient stack of the
+object `x` of the prestack of `G`. -/
+lemma objApp_π {a : LocallyDiscrete Cᵒᵖ} (x : G.X.obj a.as) :
+    StrongTrans.objApp (π J G) x = ((unit J G).app a).toFunctor.obj ⟨x⟩ :=
+  -- By definition, `π` is `ofObjects G ≫ unit J G`, the value of a composite of strong
+  -- transformations at an object is the iterated value, and `ofObjects G` sends the section `x` to
+  -- the object `⟨x⟩` (`ofObjectsFunctor`).
+  (rfl)
+
 /-- Every object of the quotient stack comes locally from a section of `X`. -/
 instance isLocallyEssSurj_π : (π J G).IsLocallyEssSurj J :=
   have : (ofObjects.{max (w + 1) u v} G).IsLocallyEssSurj J :=
@@ -162,6 +173,30 @@ def twoFiberProductEquivalence : Bicategory.Equivalence (ofPresheaf.{max (w + 1)
 lemma twoFiberProductEquivalence_hom :
     (twoFiberProductEquivalence J G).hom = quotient.toTwoFiberProduct J G :=
   (rfl)
+
+/-- The fibres of the quotient stack `[X/R]` are thin, that is, its objects have no nontrivial
+automorphisms, if and only if every stabiliser of `R` is trivial: an arrow of `R` is determined by
+its source and its target. -/
+theorem isThin_obj_iff :
+    (∀ U : C, Quiver.IsThin ((quotient J G).obj (.mk (op U)))) ↔
+      ∀ (U : Cᵒᵖ) (r r' : G.R.obj U), G.s.app U r = G.s.app U r' →
+        G.t.app U r = G.t.app U r' → r = r' := by
+  refine ⟨fun h U r r' hs ht ↦ ?_, fun h U ↦ ?_⟩
+  · let φ : (⟨G.s.app U r⟩ : GroupoidObject.Fiber.{max (w + 1) u v} G U) ⟶ ⟨G.t.app U r⟩ :=
+      ⟨r, rfl, rfl⟩
+    let φ' : (⟨G.s.app U r⟩ : GroupoidObject.Fiber.{max (w + 1) u v} G U) ⟶ ⟨G.t.app U r⟩ :=
+      ⟨r', hs.symm, ht.symm⟩
+    have hff := Stackification.Obj.fullyFaithfulToObjFunctor.{w} J
+      (toPseudofunctor.{max (w + 1) u v} G) U.unop
+    exact congrArg GroupoidObject.Fiber.Hom.arr
+      (hff.map_injective ((h U.unop _ _).elim
+        ((Stackification.Obj.toObjFunctor.{w} J _ U.unop).map φ)
+        ((Stackification.Obj.toObjFunctor.{w} J _ U.unop).map φ')))
+  · have := full_toStackification_app.{w, w, w} J (toPseudofunctor.{max (w + 1) u v} G)
+    have : (unit J G).IsLocallyFull J := StrongTrans.isLocallyFull_of_full J _
+    exact StrongTrans.isThin_obj_of_isLocallyEssSurj J (unit J G)
+      (fun V x y ↦ ⟨fun φ ψ ↦ GroupoidObject.Fiber.hom_ext
+        (h _ _ _ (φ.s_arr.trans ψ.s_arr.symm) (φ.t_arr.trans ψ.t_arr.symm))⟩) U
 
 section desc
 

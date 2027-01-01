@@ -241,6 +241,15 @@ theorem degree_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w : W)
   rw [Embedding.sumInr_apply, neighborSet_sum_inr]
   exact Set.image_subset_range _ _
 
+/-- The disjoint sum of two graphs regular of the same degree is regular of that degree. -/
+theorem IsRegularOfDegree.sum {G : SimpleGraph V} {H : SimpleGraph W} {d : ℕ}
+    [G.LocallyFinite] [H.LocallyFinite] [(G ⊕g H).LocallyFinite]
+    (hG : G.IsRegularOfDegree d) (hH : H.IsRegularOfDegree d) :
+    (G ⊕g H).IsRegularOfDegree d := by
+  rintro (v | w)
+  · exact (degree_sum_inl v).trans (hG v)
+  · exact (degree_sum_inr w).trans (hH w)
+
 /-- A graph with no edge between `s` and `sᶜ` is the disjoint union of the subgraphs induced on
 `s` and on `sᶜ`. -/
 def Iso.sumInduceCompl (G : SimpleGraph V) (s : Set V) [DecidablePred (· ∈ s)]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Coset.Defs
 import Mathlib.GroupTheory.Coset.Basic
 
@@ -19,6 +20,11 @@ This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`
   (transporting the coset equality along right translations by `β` up to the shift `c`).
 * `QuotientGroup.exists_mk_mul_eq_mul_left_iff`: left multiplication by `i γ` preserves membership
   in the union of cosets `i(Γ) · j(ι) · K`.
+* `MonoidHom.surjective_mk_range_symm`: for two homomorphisms into `G`, meeting every left coset of
+  the range of the other is a symmetric relation.
+* `MonoidHom.bijective_mul_iff_bijective_mk`: for an injective homomorphism `p : M →* G`, a family
+  `f` represents the left cosets of the range of `p` exactly when every element of `G` is
+  `f i * p m` for exactly one `i` and one `m`.
 
 ## Provenance
 
@@ -30,6 +36,39 @@ This file provides basic lemmas on left cosets `G ⧸ K` of a subgroup `K ≤ G`
 -/
 
 public section
+
+/-- Let `f : A →* G` and `g : B →* G`. If `f` meets every left coset of the range of `g`, then `g`
+meets every left coset of the range of `f`: both say that `G` is the product of the two ranges. -/
+theorem MonoidHom.surjective_mk_range_symm {G A B : Type*} [Group G] [Group A] [Group B]
+    {f : A →* G} {g : B →* G} (h : Function.Surjective fun a : A ↦ (f a : G ⧸ g.range)) :
+    Function.Surjective fun b : B ↦ (g b : G ⧸ f.range) := fun q ↦ by
+  induction q using QuotientGroup.induction_on with | H x => ?_
+  obtain ⟨a, ha⟩ := h (x⁻¹ : G)
+  obtain ⟨b, hb⟩ := QuotientGroup.eq.1 ha
+  exact ⟨b⁻¹, QuotientGroup.eq.2 ⟨a⁻¹, by simp [hb]⟩⟩
+
+/-- **Coset representatives and unique factorization.** Let `p : M →* G` be injective with range
+`H`. Every element of `G` is `f i * p m` for exactly one `i` and exactly one `m` if and only if
+every left coset of `H` contains `f i` for exactly one `i`. -/
+theorem MonoidHom.bijective_mul_iff_bijective_mk {G M ι : Type*} [Group G] [Group M] {p : M →* G}
+    (hp : Function.Injective p) {H : Subgroup G} (hH : p.range = H) {f : ι → G} :
+    Function.Bijective (fun x : ι × M ↦ f x.1 * p x.2) ↔
+      Function.Bijective fun i ↦ (f i : G ⧸ H) := by
+  subst hH
+  have hmk (i) (m : M) : (f i * p m : G ⧸ p.range) = f i :=
+    QuotientGroup.mk_mul_of_mem _ ⟨m, rfl⟩
+  refine ⟨fun hf ↦ ⟨fun i j h ↦ ?_, fun u ↦ ?_⟩, fun hf ↦ ⟨fun ⟨i, m⟩ ⟨j, n⟩ h ↦ ?_, fun g ↦ ?_⟩⟩
+  · obtain ⟨m, hm⟩ := QuotientGroup.eq.1 h
+    exact congrArg Prod.fst <| hf.1 (a₁ := (i, m)) (a₂ := (j, 1)) (by simp [hm])
+  · induction u using QuotientGroup.induction_on with | H g => ?_
+    obtain ⟨⟨i, m⟩, rfl⟩ := hf.2 g
+    exact ⟨i, (hmk i m).symm⟩
+  · obtain rfl : i = j := hf.1 <| by
+      simpa only [hmk] using congrArg (QuotientGroup.mk (s := p.range)) h
+    exact Prod.ext rfl (hp (mul_left_cancel h))
+  · obtain ⟨i, hi⟩ := hf.2 g
+    obtain ⟨m, hm⟩ := QuotientGroup.eq.1 hi
+    exact ⟨(i, m), by simp [hm]⟩
 
 /-- Given `(y : G ⧸ K) = x` and a splitting of every `κ ∈ K` as `β c * κ'` with `β c ∈ K` and
 `κ'` commuting with the image of `β : A →* G`, there exists a fixed shift `c : A` such that

@@ -92,8 +92,11 @@ weighted Hardy inequality uses this bound.
 `Finset.sum_div_card_mem_Icc` shows that the mean of finitely many numbers in `[0, 1]` lies in
 `[0, 1]`, even when there are none.
 
-`TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: in a linearly ordered semiring, if
-every partial product `∏ k < n, f k` of a sequence is nonnegative, then either every term is
+`TauCeti.pos_of_prod_range_nonneg_of_forall_ne_zero`: if the partial products of a sequence are
+nonnegative up to length `m` and its first `m` terms do not vanish, then these terms are positive.
+
+`TauCeti.forall_pos_or_exists_eq_zero_of_prod_range_nonneg`: if every partial product
+`∏ k < n, f k` of a sequence is nonnegative, then either every term is
 positive or some term vanishes. The first nonpositive term cannot be negative, since the partial
 product before it is positive.
 
@@ -101,6 +104,11 @@ product before it is positive.
 `(c - 1) * ∑ j ∈ Finset.Ico M m, f j + f M ≤ f m` for a sequence `f : ℕ → R` in a preordered,
 not necessarily associative ring with monotone addition satisfying `c * f k ≤ f (k + 1)` on
 `Finset.Ico M m` (`M ≤ m`).
+
+`TauCeti.map_sum_le_pow_mul_of_card_le_two_pow` bounds a function `f` with
+`f (x + y) ≤ κ * max (f x) (f y)`, `κ ≥ 0`, at a finite sum: if `f` is at most `B` at `0` and at
+each of at most `2 ^ j` terms, it is at most `κ ^ j * B` at their sum. The terms are added in pairs,
+along a balanced binary tree of depth `j`.
 
 `TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
 nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
@@ -418,21 +426,28 @@ theorem eq_zero_of_sum_mul_self_le {ι R : Type*} [Fintype ι] [Ring R] [LinearO
   exact mul_self_eq_zero.mp ((sum_eq_zero_iff_of_nonneg hnn).mp
     (le_antisymm h (sum_nonneg hnn)) j (mem_erase.mpr ⟨hj, mem_univ j⟩))
 
-/-- If every partial product of a sequence in a linearly ordered semiring is nonnegative, then
-either every term is positive or some term vanishes. -/
-theorem forall_pos_or_exists_eq_zero_of_prod_range_nonneg {R : Type*} [CommSemiring R]
-    [LinearOrder R] [IsStrictOrderedRing R] {f : ℕ → R} (h : ∀ n, 0 ≤ ∏ k ∈ range n, f k) :
+/-- If the partial products of a sequence are nonnegative up to length `m` and no term
+of index less than `m` vanishes, then these terms are positive. -/
+theorem pos_of_prod_range_nonneg_of_forall_ne_zero {R : Type*} [CommMonoidWithZero R]
+    [PartialOrder R] [NoZeroDivisors R] [Nontrivial R] [PosMulReflectLE R]
+    {f : ℕ → R} {m : ℕ} (h : ∀ n ≤ m, 0 ≤ ∏ k ∈ range n, f k)
+    (h₀ : ∀ k < m, f k ≠ 0) {k : ℕ} (hk : k < m) : 0 < f k := by
+  have hp : 0 < ∏ i ∈ range k, f i :=
+    (h k hk.le).lt_of_ne' (prod_ne_zero_iff.2 fun i hi ↦ h₀ i ((mem_range.1 hi).trans hk))
+  have hnext := h (k + 1) hk
+  rw [prod_range_succ, ← mul_zero (∏ i ∈ range k, f i)] at hnext
+  exact (le_of_mul_le_mul_left hnext hp).lt_of_ne' (h₀ k hk)
+
+/-- If every partial product of a sequence is nonnegative, then either every term is positive
+or some term vanishes. -/
+theorem forall_pos_or_exists_eq_zero_of_prod_range_nonneg {R : Type*} [CommMonoidWithZero R]
+    [PartialOrder R] [NoZeroDivisors R] [Nontrivial R] [PosMulReflectLE R]
+    {f : ℕ → R} (h : ∀ n, 0 ≤ ∏ k ∈ range n, f k) :
     (∀ k, 0 < f k) ∨ ∃ k, f k = 0 := by
-  by_contra! H
-  obtain ⟨hex, hne⟩ := H
-  classical
-  let k₀ := Nat.find hex
-  have hk₀ : f k₀ < 0 := (Nat.find_spec hex).lt_of_ne (hne k₀)
-  have hlt : 0 < ∏ j ∈ range k₀, f j := prod_pos fun j hj ↦
-    not_le.1 (Nat.find_min hex (mem_range.1 hj))
-  have := h (k₀ + 1)
-  rw [prod_range_succ] at this
-  exact (mul_neg_of_pos_of_neg hlt hk₀).not_ge this
+  by_cases hex : ∃ k, f k = 0
+  · exact .inr hex
+  · exact .inl fun k ↦ pos_of_prod_range_nonneg_of_forall_ne_zero (fun n _ ↦ h n)
+      (fun j _ hj ↦ hex ⟨j, hj⟩) k.lt_succ_self
 
 /-- Along a sequence in a preordered, not necessarily associative ring with monotone addition
 satisfying `c * f k ≤ f (k + 1)` for `k ∈ Ico M m` (`M ≤ m`),
@@ -447,6 +462,29 @@ theorem sub_one_mul_sum_Ico_add_le_of_mul_le {R : Type*} [NonAssocRing R] [Preor
       exact sub_le_sub_right (hstep k hk) (f k)
   rw [← mul_sum, sum_Ico_sub f hm] at hle
   exact (add_le_add_left hle (f M)).trans_eq (sub_add_cancel (f m) (f M))
+
+/-- Let `κ ≥ 0`. If `f (x + y) ≤ κ * max (f x) (f y)` for all `x` and `y`, and `f 0 ≤ B`, then `f`
+is at most `κ ^ j * B` at a sum of at most `2 ^ j` terms on each of which it is at most `B`. -/
+theorem map_sum_le_pow_mul_of_card_le_two_pow {α S T : Type*} [AddCommMonoid S] [Semiring T]
+    [LinearOrder T] [IsOrderedRing T] {f : S → T} {κ B : T} (hκ : 0 ≤ κ)
+    (hadd : ∀ x y, f (x + y) ≤ κ * max (f x) (f y)) (h0 : f 0 ≤ B) {j : ℕ} {s : Finset α}
+    (hs : #s ≤ 2 ^ j) {z : α → S} (hz : ∀ i ∈ s, f (z i) ≤ B) :
+    f (∑ i ∈ s, z i) ≤ κ ^ j * B := by
+  classical
+  induction j generalizing s with
+  | zero =>
+    rcases s.eq_empty_or_nonempty with rfl | hne
+    · simpa using h0
+    · obtain ⟨a, rfl⟩ := card_eq_one.1 (le_antisymm (by simpa using hs) hne.card_pos)
+      simpa using hz a (mem_singleton_self a)
+  | succ j ih =>
+    -- Split `s` into two halves `t` and `s \ t`.
+    obtain ⟨t, hts, ht⟩ := exists_subset_card_eq (Nat.div_le_self #s 2)
+    have hst : #(s \ t) = #s - #s / 2 := by rw [card_sdiff_of_subset hts, ht]
+    rw [← sum_sdiff hts, pow_succ', mul_assoc]
+    refine (hadd _ _).trans (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hκ)
+    · exact ih (by omega) fun i hi ↦ hz i (sdiff_subset hi)
+    · exact ih (by omega) fun i hi ↦ hz i (hts hi)
 
 /-- **Equality case of Bergström's inequality** (Sedrakyan's or Titu's lemma). In a linearly
 ordered semifield with `ExistsAddOfLE`, if `b > 0` on `s`, then

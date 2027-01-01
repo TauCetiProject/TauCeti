@@ -52,10 +52,11 @@ root space of `β` onto the root space of `β - β(α^∨) • α`. Since a nonz
 triple, every reflection in the Weyl group is realised by an automorphism of `L`
 (`TauCeti.exists_lieEquiv_forall_mem_rootSpace`), which is Humphreys' Proposition 14.3.
 
-This is the step of the Chevalley basis theorem that makes the structure constants of `L` behave
-under the Weyl group: `weylAut` matches a root vector of `β` with one of `s_α β`, and applied to
-the triple of `α` itself it is the source of the relation `N (α, β) = -N (-α, -β)` between
-structure constants (Humphreys §25.2).
+On the root vectors, `weylAut` matches a root vector of `β` with one of `s_α β`. It negates the
+Cartan element of the triple of `α`, but in general not the whole Cartan subalgebra. The relation
+`N (α, β) = -N (-α, -β)` between the structure constants of a Chevalley basis (Humphreys §25.2)
+comes from an automorphism that acts by `-1` on the whole Cartan subalgebra
+(`TauCeti.IsChevalleySystem`), not from `weylAut`.
 
 A final section takes `L` to be the commutator algebra of an associative `ℚ`-algebra `A`, with
 any commutative base ring `K` acting on `A`, as in a representation. There the Weyl automorphism

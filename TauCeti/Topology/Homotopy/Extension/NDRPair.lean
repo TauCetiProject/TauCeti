@@ -58,6 +58,8 @@ it extends by the identity to all of `X`, and takes `min 1 (2 f)` as control fun
 * `TauCeti.NDRPair.ofRetraction`, `TauCeti.nonempty_ndrPair_iff`: **Strøm's theorem**, NDR data
   for a closed subset from a retraction of the cylinder, so that a subset admits NDR data exactly
   when it is closed and has the homotopy extension property.
+* `TauCeti.HasHomotopyExtensionProperty.exists_continuousMap_nnreal_eq_zero_iff`: a closed subset
+  with the homotopy extension property is the zero set of a continuous function to `ℝ≥0`.
 * `TauCeti.NDRPair.prod`: the product of two NDR pairs.
 * `TauCeti.NDRPair.ofHomotopyRel`: NDR data from a deformation of a neighbourhood `U ⊇ A` onto
   `A`, relative to `A`, and a function vanishing exactly on `A` that is less than one only on `U`.
@@ -77,6 +79,7 @@ it extends by the identity to all of `X`, and takes `min 1 (2 f)` as control fun
 public section
 
 open Set unitInterval
+open scoped NNReal
 
 universe u v
 
@@ -591,6 +594,15 @@ theorem nonempty_ndrPair_iff : Nonempty (NDRPair A) ↔ IsClosed A ∧ HasHomoto
   ⟨fun ⟨N⟩ ↦ ⟨N.isClosed, N.hasHomotopyExtensionProperty⟩, fun ⟨hA, h⟩ ↦
     let ⟨_, hr, hr'⟩ := h.exists_retraction
     ⟨NDRPair.ofRetraction hr hr' hA⟩⟩
+
+/-- A closed subset with the homotopy extension property is the zero set of a continuous function
+to `ℝ≥0`, the control function of NDR data for it. -/
+theorem HasHomotopyExtensionProperty.exists_continuousMap_nnreal_eq_zero_iff
+    (h : HasHomotopyExtensionProperty A) (hA : IsClosed A) :
+    ∃ u : C(X, ℝ≥0), ∀ x, u x = 0 ↔ x ∈ A :=
+  let ⟨N⟩ := nonempty_ndrPair_iff.2 ⟨hA, h⟩
+  ⟨.comp ⟨unitInterval.toNNReal, by fun_prop⟩ N.control, fun x ↦
+    NNReal.coe_eq_zero.symm.trans (Icc.coe_eq_zero.trans (N.control_eq_zero_iff x))⟩
 
 /-- Explicit NDR data for a singleton `{t₀} ⊆ I`: control `x ↦ |x - t₀|` and straight-line
 deformation `(s, x) ↦ (1 - s) x + s t₀`. -/

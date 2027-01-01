@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.YangMills.InvariantForm
 public import TauCeti.Analysis.PDE.YangMills.Rough.CharacteristicNumber.Basic
 public import TauCeti.Analysis.PDE.YangMills.Rough.Energy
 public import TauCeti.Analysis.PDE.YangMills.SelfDuality
+import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # The characteristic number of the inner product in dimension four
@@ -97,11 +98,11 @@ theorem ofReal_abs_characteristicNumber_negInner_le_energy :
 
 /-- For a potential of finite energy in dimension four the integral defining the characteristic
 number `χ_f(A)` converges absolutely, for every bilinear form `f`. -/
-theorem IsFiniteEnergyPotential.integrableOn_bilinearWedgePow
-    (hA : S.IsFiniteEnergyPotential Ω A μ) (h : S.HasCurvatureOn Ω A F μ)
-    (f : S.NormedLieAlgebra [×2]→L[ℝ] ℝ) :
+theorem HasCurvatureOn.integrableOn_bilinearWedgePow_of_energy_lt_top
+    (h : S.HasCurvatureOn Ω A F μ) (hE : S.energy Ω A μ < ∞)
+    (e : OrthonormalBasis (Fin 4) ℝ E) (f : S.NormedLieAlgebra [×2]→L[ℝ] ℝ) :
     IntegrableOn (fun x => f.bilinearWedgePow (F x) e) Ω μ :=
-  h.integrableOn_bilinearWedgePow (by exact_mod_cast h.energy_lt_top_iff.1 hA.energy_lt_top)
+  h.integrableOn_bilinearWedgePow (by exact_mod_cast h.energy_lt_top_iff.1 hE)
     two_ne_zero e f
 
 /-- **The topological lower bound of the energy**: a finite-energy connection in dimension four has
@@ -122,10 +123,8 @@ theorem IsGaugeTransformOn.characteristicNumber_negInner_eq [μ.IsAddHaarMeasure
     S.characteristicNumber (k := 2) Ω e S.negInner A' μ =
       S.characteristicNumber (k := 2) Ω e S.negInner A μ := by
   have hE : finrank ℝ E = 4 := by simp [finrank_eq_card_basis e.toBasis]
-  have h2 : ((finrank ℝ E : ℕ) / 2 : ℝ≥0∞) = 2 := by
-    rw [hE, eq_comm, ENNReal.eq_div_iff two_ne_zero ENNReal.ofNat_ne_top]
-    norm_num
-  exact h.characteristicNumber_eq (by rwa [h2]) (by omega) hA S.negInner_Ad
+  exact h.characteristicNumber_eq (by rwa [ENNReal.natCast_div_two_eq_two_iff.2 hE]) (by omega) hA
+    S.negInner_Ad
 
 end CompactMatrixStructureGroup
 

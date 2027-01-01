@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.LinearAlgebra.Matrix.RowOrthogonal
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Verlinde coefficients of a raw `S`-matrix
@@ -20,9 +21,12 @@ distinguished unit label `o`. Write `d l = S o l` for the dimensions and
 
 `N i j k = δ⁻¹ * ∑ l, S l i * S l j * star (S l k) / d l`,
 
-in the raw (unnormalized) convention of Ng–Rowell–Wen. This file develops the spectral identities
-satisfied by these numbers when the rows of `S` are orthogonal of common squared length, that is
-`S * Sᴴ = c • 1` for some scalar `c` (necessarily `c = δ`).
+in the raw (unnormalized) convention of Ng–Rowell–Wen. They do not change when `S` is multiplied
+by a nonzero scalar (`Matrix.verlinde_smul`), so they do not depend on the normalization of `S`.
+
+This file develops the spectral identities satisfied by these numbers when the rows of `S` are
+orthogonal of common squared length, that is `S * Sᴴ = c • 1` for some scalar `c`
+(necessarily `c = δ`).
 
 * `Matrix.sum_verlinde_mul`: the Verlinde contraction
   `∑ k, N i j k * S m k = S m i * S m j / d m`. Equivalently (`Matrix.of_verlinde_mulVec`), every
@@ -77,6 +81,34 @@ theorem verlinde_comm (S : Matrix ι ι 𝕜) (o i j k : ι) :
   simp only [verlinde_def, mul_comm (S _ i) (S _ j)]
 
 end Star
+
+section StarMul
+
+variable [Field 𝕜] [StarMul 𝕜]
+
+/-- Verlinde coefficients do not change when `S` is multiplied by a nonzero scalar, so the
+unnormalized and normalized `S`-matrices have the same Verlinde coefficients. -/
+@[simp]
+theorem verlinde_smul {c : 𝕜} (hc : c ≠ 0) (S : Matrix ι ι 𝕜) (o i j k : ι) :
+    (c • S).verlinde o i j k = S.verlinde o i j k := by
+  have hcc : c * star c ≠ 0 := mul_ne_zero hc hc.isUnit.star.ne_zero
+  have hrow : (c • S) o = c • S o := by
+    ext l
+    rw [Matrix.smul_apply, Pi.smul_apply]
+  have hdot : (c • S) o ⬝ᵥ star ((c • S) o) = c * star c * (S o ⬝ᵥ star (S o)) := by
+    rw [hrow, dotProduct_comm, dotProduct_comm (S o), star_smul_dotProduct_smul]
+  have hsum : ∑ l, c * S l i * (c * S l j) * (star c * star (S l k)) / (c * S o l) =
+      c * star c * ∑ l, S l i * S l j * star (S l k) / S o l := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun l _ => ?_
+    rw [show c * S l i * (c * S l j) * (star c * star (S l k)) =
+        c * (c * star c * (S l i * S l j * star (S l k))) by ring, mul_div_mul_left _ _ hc,
+      mul_div_assoc]
+  rw [verlinde_def, verlinde_def, hdot]
+  simp only [Matrix.smul_apply, smul_eq_mul, star_mul']
+  rw [hsum, mul_inv, mul_mul_mul_comm, inv_mul_cancel₀ hcc, one_mul]
+
+end StarMul
 
 section RCLike
 

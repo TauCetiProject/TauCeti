@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Axioms
 public import TauCeti.Algebra.Vertex.FieldDegree
-public import Mathlib.Algebra.DirectSum.Module
+public import Mathlib.Algebra.DirectSum.Decomposition
 
 /-!
 # Graded formal vertex algebras
@@ -19,11 +19,13 @@ A graded formal vertex algebra (`TauCeti.GradedFormalVertexAxioms`) is a formal 
 * modes shift weights: if `a ∈ V_p` and `b ∈ V_q`, then `a₍ₙ₎ b ∈ V_{p+q-n-1}` when
   `p + q - n - 1 ≥ 0`, and `a₍ₙ₎ b = 0` otherwise.
 
-These are the `ℤ₊`-graded vertex algebras whose weight-zero space is spanned by the vacuum
-(vertex algebras of CFT type), the setting in which the weight-one space `V_1` carries a Lie
-algebra structure given by the zero product `a₍₀₎ b` (`TauCeti.Algebra.Vertex.WeightOne`). The
-basic examples are the affine and Heisenberg vertex algebras, in which a creation mode `x₋ₙ`
-raises the weight by `n`; their gradings are not constructed in this file.
+Over a `ℚ`-algebra, these are the `ℤ₊`-graded vertex algebras whose weight-zero space is spanned by
+the vacuum (vertex algebras of CFT type), the setting in which the weight-one space `V_1` carries a
+Lie algebra structure given by the zero product `a₍₀₎ b` (`TauCeti.Algebra.Vertex.WeightOne`). The
+basic examples are the affine and Heisenberg vertex algebras, in which a creation mode `x₋ₙ` raises
+the weight by `n`; their gradings are not constructed in this file. As explained in
+`TauCeti.Algebra.Vertex.Axioms`, the axioms are meant for `ℚ`-algebras; over other rings the
+standard notion uses divided powers of `T`.
 
 ## Main definitions
 
@@ -39,6 +41,8 @@ raises the weight by `n`; their gradings are not constructed in this file.
   raises weights by one, `T V_p ⊆ V_{p+1}`.
 * `TauCeti.GradedFormalVertexAxioms.translation_apply_eq_zero_of_mem_grading_zero`: `T` kills
   `V_0`.
+* `TauCeti.GradedFormalVertexAxioms.coe_decompose_ncoeff_field_apply`: a mode of a homogeneous state
+  commutes with taking weight components, up to its shift of the weights.
 
 ## References
 
@@ -167,6 +171,30 @@ theorem ext {A B : GradedFormalVertexAxioms R V}
   cases A
   cases B
   simp_all
+
+/-- The weight components of the states of a graded formal vertex algebra. -/
+noncomputable instance : DirectSum.Decomposition A.grading :=
+  A.isInternal_grading.chooseDecomposition
+
+/-- **Modes of homogeneous states and weight components.** For `a` of weight `p`, the component of
+`a₍ₙ₎ v` of weight `p + q - n - 1` is `a₍ₙ₎ v_q`, where `v_q` is the component of `v` of
+weight `q`. -/
+theorem coe_decompose_ncoeff_field_apply {p q r : ℕ} {n : ℤ} {a : V} (ha : a ∈ A.grading p)
+    (hr : (r : ℤ) = p + q - n - 1) (v : V) :
+    (DirectSum.decompose A.grading (((A.field a)[[n]]) v) r : V) =
+      ((A.field a)[[n]]) (DirectSum.decompose A.grading v q) := by
+  induction v using DirectSum.Decomposition.inductionOn A.grading with
+  | zero => simp
+  | add v w hv hw => simp [hv, hw]
+  | @homogeneous q' v =>
+    obtain rfl | hq := eq_or_ne q' q
+    · rw [DirectSum.decompose_of_mem_same _ (A.ncoeff_field_apply_mem_grading ha v.property hr),
+        DirectSum.decompose_of_mem_same _ v.property]
+    rw [DirectSum.decompose_of_mem_ne _ v.property hq, map_zero]
+    obtain hneg | hpos := le_or_gt (p + q' : ℤ) n
+    · simp [A.ncoeff_field_apply_eq_zero ha v.property hneg]
+    · exact DirectSum.decompose_of_mem_ne _ (A.ncoeff_field_apply_mem_grading
+        (r := (p + q' - n - 1).toNat) ha v.property (by omega)) (by omega)
 
 /-- The vacuum has weight zero. -/
 @[simp]

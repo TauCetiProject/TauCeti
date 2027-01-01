@@ -21,7 +21,9 @@ factorization by its second factor (`isLocalHom_stalkMap_of_comp_eq`), and by it
 the second is surjective on stalks (`isLocalHom_stalkMap_of_comp_eq_of_surjective`). If the stalk
 map of `g` at `f x` is surjective, that of `f ≫ g` at `x` is surjective and every germ killed by the
 latter is killed by the former, then the stalk map of `f` at `x` is bijective
-(`stalkMap_bijective_of_comp`). The range on points of a composite is the image of the range of the
+(`stalkMap_bijective_of_comp`). In a commutative square `l ≫ f = g ≫ j` in which the stalk maps of
+`l` and `j` are isomorphisms, the stalk maps of `f` and `g` are isomorphic as morphisms
+(`arrowStalkMapIso`). The range on points of a composite is the image of the range of the
 first morphism (`range_comp_base`), so it lies in the range of the second one
 (`range_comp_base_subset`). The points of `X` sent into a subset by a composite are described
 through the factors (`range_base_subset_preimage_iff`, `base_mem_iff_of_comp_eq`). Descent along
@@ -136,6 +138,60 @@ theorem stalkMap_bijective_of_comp {X Y Z : LocallyRingedSpace.{_}} (f : X ⟶ Y
     exact hker b ((e b).symm.trans ha)
   · obtain ⟨b, rfl⟩ := hfg c
     exact ⟨_, e b⟩
+
+/-- **Stalk maps in a commutative square.** Let `l ≫ f = g ≫ j` be a commutative square of locally
+ringed spaces, with `l : W ⟶ X` and `j : Y ⟶ Z`. If the stalk maps of `l` at `w` and of `j` at `g w`
+are isomorphisms, for instance if `l` and `j` are open immersions, then the stalk map of `f : X ⟶ Z`
+at `l w` is isomorphic, as a morphism, to the stalk map of `g : W ⟶ Y` at `w`. -/
+noncomputable def arrowStalkMapIso {W X Y Z : LocallyRingedSpace.{u}} {l : W ⟶ X} {f : X ⟶ Z}
+    {g : W ⟶ Y} {j : Y ⟶ Z} (h : l ≫ f = g ≫ j) (w : W) [IsIso (l.stalkMap w)]
+    [IsIso (j.stalkMap (g.base w))] :
+    Arrow.mk (f.stalkMap (l.base w)) ≅ Arrow.mk (g.stalkMap w) :=
+  Arrow.isoMk
+    (Z.presheaf.stalkCongr (.of_eq (by
+        rw [← ConcreteCategory.comp_apply, ← comp_base, h, comp_base, ConcreteCategory.comp_apply]))
+      ≪≫ asIso (j.stalkMap (g.base w)))
+    (asIso (l.stalkMap w)) (by
+      have := stalkMap_congr_hom _ _ h w
+      rw [stalkMap_comp, stalkMap_comp] at this
+      simpa using this.symm)
+
+section arrowStalkMapIso
+
+variable {W X Y Z : LocallyRingedSpace.{u}} {l : W ⟶ X} {f : X ⟶ Z} {g : W ⟶ Y} {j : Y ⟶ Z}
+  (h : l ≫ f = g ≫ j) (w : W) [IsIso (l.stalkMap w)] [IsIso (j.stalkMap (g.base w))]
+
+/-- On sources, `arrowStalkMapIso` is the identification of the stalks of `Z` at the equal points
+`f (l w)` and `j (g w)`, followed by the stalk map of `j`. -/
+@[simp]
+theorem arrowStalkMapIso_hom_left :
+    (arrowStalkMapIso h w).hom.left =
+      Z.presheaf.stalkSpecializes (specializes_of_eq (by
+        rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← comp_base,
+          ← comp_base, h])) ≫ j.stalkMap (g.base w) :=
+  (rfl)
+
+/-- On targets, `arrowStalkMapIso` is the stalk map of `l`. -/
+@[simp]
+theorem arrowStalkMapIso_hom_right : (arrowStalkMapIso h w).hom.right = l.stalkMap w :=
+  (rfl)
+
+/-- On sources, the inverse of `arrowStalkMapIso` is the inverse of the stalk map of `j`, followed
+by the identification of the stalks of `Z` at the equal points `j (g w)` and `f (l w)`. -/
+@[simp]
+theorem arrowStalkMapIso_inv_left :
+    (arrowStalkMapIso h w).inv.left =
+      inv (j.stalkMap (g.base w)) ≫ Z.presheaf.stalkSpecializes (specializes_of_eq (by
+        rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← comp_base,
+          ← comp_base, h])) :=
+  (rfl)
+
+/-- On targets, the inverse of `arrowStalkMapIso` is the inverse of the stalk map of `l`. -/
+@[simp]
+theorem arrowStalkMapIso_inv_right : (arrowStalkMapIso h w).inv.right = inv (l.stalkMap w) :=
+  (rfl)
+
+end arrowStalkMapIso
 
 end LocallyRingedSpace
 

@@ -28,7 +28,10 @@ it needs only a commutative ring over the rationals, because the constant coeffi
 The file also truncates Mathlib's formal identity `(log A).subst (exp A - 1) = X` to polynomials:
 composing the truncations of the two series gives `X` below both truncation degrees. Evaluating
 these polynomial identities is how the identity `log (exp x) = x` is proved at points where the
-two series converge, for instance on the deep ideals of a `p`-adic field.
+two series converge and the part of higher degree of the composites, evaluated at `x`, tends to
+zero as the truncation degrees grow, for instance on the deep ideals of a `p`-adic field.
+Convergence of the two series does not suffice: at `x = 2πi` over `ℂ` the series `exp x - 1` sums to
+`0`, and so does the logarithm series there.
 
 Finally, the file shows that `logOf` and substitution into `exp` are inverse bijections between
 power series with constant coefficient one and power series without constant term, and that
@@ -48,6 +51,9 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 
 ## Main results
 
+In the rules for `log` below, the series `f` and `g` under `log` have constant coefficient one. In
+`log (exp g) = g` and in the logarithmic derivative of `exp g`, the series `g` has no constant term.
+
 * `PowerSeries.coeff_logDeriv`: the coefficient formula for the formal logarithmic derivative.
 * `PowerSeries.logDeriv_mul`: the product identity characterizing the logarithmic derivative.
 * `PowerSeries.derivative_logOf_mk_one_mul_one_sub_X`: `(log (1 / (1 - X)))' (1 - X) = 1`,
@@ -57,7 +63,8 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
   to polynomials: the composite of the truncations of the two series agrees with `X` below both
   truncation degrees.
 * `PowerSeries.coeff_exp_sub_one_of_ne_zero`, `PowerSeries.coeff_log_eq_neg_one_pow_div`: over a
-  field, the coefficients `1 / n!` of `exp - 1` and `(-1) ^ (n + 1) / n` of the logarithm series.
+  field, the coefficients `1 / n!` of `exp - 1` in degrees `n ≥ 1`, and `(-1) ^ (n + 1) / n` of the
+  logarithm series.
 * `PowerSeries.coeff_exp_sub_one_mul_pow`: over a field, the `n`-th term `xⁿ / n!` of `exp - 1`
   at `x`, which vanishes in degree zero.
 * `PowerSeries.logOf_eq_mvPowerSeries_logOf`: `logOf` is the case of one variable of
@@ -73,11 +80,14 @@ finite field with `q` elements whose point counts are `1 + qⁿ - tₙ`.
 * `PowerSeries.logOf_mul`: `log (f g) = log f + log g`.
 * `PowerSeries.logOf_pow`: `log (f ^ n) = n log f`.
 * `PowerSeries.logOf_rescale`, `PowerSeries.logOf_expand`, `PowerSeries.logOf_subst`: `log`
-  commutes with rescaling, expansion and substitution of a series without constant term.
+  commutes with rescaling, expansion and substitution of a series without constant term;
+  `PowerSeries.mvPowerSeries_logOf_subst` allows a substituted series in several variables.
 * `PowerSeries.map_logOf`, `PowerSeries.map_subst_exp`: the formal logarithm and substitution
   into `exp` commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_logOf_sub_mem`: if two series with constant coefficient one are congruent
   modulo an ideal, coefficient by coefficient, so are their logarithms.
+* `PowerSeries.coeff_logOf_one_sub`: `log (1 - g) = -∑ gᵏ / k` for a series `g` with constant
+  coefficient `0`, coefficient by coefficient.
 * `PowerSeries.logOf_eq_mk_iff`: `log f = ∑ sₙ Xⁿ / n` exactly when `(∑ sₙ₊₁ Xⁿ) f = f'`.
 * `PowerSeries.derivative_subst_exp_mk_inv_smul` and
   `PowerSeries.X_mul_derivative_subst_exp_mk_inv_smul`: the differential equations of
@@ -123,15 +133,19 @@ theorem coeff_logDeriv (f : A⟦X⟧) (n : ℕ) :
     coeff n (logDeriv f) = coeff (n + 1) (logOf f) * (n + 1) := by
   rw [logDeriv, coeff_derivative]
 
+/-- The logarithm of a power series in one variable is the case of one variable of
+`MvPowerSeries.logOf`. -/
+theorem logOf_eq_mvPowerSeries_logOf (f : A⟦X⟧) : logOf f = MvPowerSeries.logOf f := by
+  rw [logOf_eq, MvPowerSeries.logOf_def]
+
 /-- The formal logarithmic derivative of a power series with constant coefficient one satisfies
 `(log f)' * f = f'`. -/
 theorem logDeriv_mul (f : A⟦X⟧) (hf : constantCoeff f = 1) :
     logDeriv f * f = d⁄dX f := by
-  have hsub : HasSubst (f - 1) := HasSubst.sub_one hf
-  have hlog := congrArg (subst (f - 1)) (derivative_log_mul_one_add_X (A := A))
-  rw [subst_mul hsub, subst_add hsub, subst_X hsub, subst_one, add_sub_cancel] at hlog
-  rw [logDeriv, logOf_eq, derivative_subst hsub, map_sub, derivative_one, sub_zero, mul_right_comm,
-    hlog, one_mul]
+  rw [constantCoeff_eq] at hf
+  -- `PowerSeries.derivative` is by definition the partial derivative in the unique variable.
+  rw [logDeriv, logOf_eq_mvPowerSeries_logOf, derivative]
+  exact MvPowerSeries.pderiv_logOf_mul hf _
 
 /-- The derivative of `log (1 / (1 - X))`, the logarithm of the geometric series `mk 1 = ∑ Xⁿ`,
 is the inverse of `1 - X`. -/
@@ -157,8 +171,9 @@ theorem logDeriv_eq_derivative_mul_inv {k : Type*} [Field k] [Algebra ℚ k]
 
 /-- Below degrees `M` and `N`, composing the truncation of the logarithm series below degree `M`
 after the truncation of `exp - 1` below degree `N` gives `X`: this is the truncated form of
-`PowerSeries.subst_log_exp_sub_one`. It is what evaluates the identity `log (exp x) = x` at a
-point where the two series converge. -/
+`PowerSeries.subst_log_exp_sub_one`. It evaluates the identity `log (exp x) = x` at a point where
+the two series converge and the part of higher degree of the composites, evaluated at `x`, tends to
+zero as `M` and `N` grow. -/
 theorem coeff_trunc_log_comp_trunc_exp_sub_one {M N k : ℕ} (hM : k < M) (hN : k < N) :
     ((trunc M (log A)).comp (trunc N (exp A - 1))).coeff k =
       (Polynomial.X : Polynomial A).coeff k := by
@@ -217,11 +232,6 @@ theorem logOf_eq_mk_iff {f : A⟦X⟧} (hf : constantCoeff f = 1) (s : ℕ → A
   · rw [derivative_mk_inv_smul, ← logDeriv_def]
     exact (hunit.mul_right_cancel h).symm
   · simp [constantCoeff_logOf hf]
-
-/-- The logarithm of a power series in one variable is the case of one variable of
-`MvPowerSeries.logOf`. -/
-theorem logOf_eq_mvPowerSeries_logOf (f : A⟦X⟧) : logOf f = MvPowerSeries.logOf f := by
-  rw [logOf_eq, MvPowerSeries.logOf_def]
 
 /-- The formal exponential undoes the formal logarithm: `exp (log f) = f` when `f` has constant
 coefficient one. -/
@@ -361,13 +371,19 @@ theorem logOf_expand (p : ℕ) (hp : p ≠ 0) {f : A⟦X⟧} (hf : constantCoeff
   rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, expand,
     MvPowerSeries.logOf_expand p hp hf]
 
+/-- The formal logarithm of a series `f` in one variable with constant coefficient one commutes with
+the substitution of a series `g` in several variables for the variable of `f`. -/
+theorem mvPowerSeries_logOf_subst {τ : Type*} {f : A⟦X⟧} {g : MvPowerSeries τ A}
+    (hf : constantCoeff f = 1) (hg : HasSubst g) :
+    MvPowerSeries.logOf (f.subst g) = (logOf f).subst g := by
+  rw [constantCoeff_eq] at hf
+  rw [logOf_eq_mvPowerSeries_logOf, subst_def, subst_def, MvPowerSeries.logOf_subst hg.const hf]
+
 /-- The formal logarithm commutes with substitution of a substitutable series `g` (for instance
 one without constant term): `log (f (g)) = (log f) (g)` when `f` has constant coefficient one. -/
 theorem logOf_subst {f g : A⟦X⟧} (hf : constantCoeff f = 1) (hg : HasSubst g) :
     logOf (f.subst g) = (logOf f).subst g := by
-  rw [constantCoeff_eq] at hf
-  rw [logOf_eq_mvPowerSeries_logOf, logOf_eq_mvPowerSeries_logOf, subst, subst,
-    MvPowerSeries.logOf_subst hg.const hf]
+  rw [logOf_eq_mvPowerSeries_logOf, mvPowerSeries_logOf_subst hf hg]
 
 /-- The formal logarithm commutes with ring homomorphisms between `ℚ`-algebras, on power series
 with constant coefficient one. -/
@@ -396,6 +412,15 @@ theorem coeff_logOf_sub_mem {I : Ideal A} {f g : A⟦X⟧} (hf : constantCoeff f
   have := congrArg (coeff n) (by rw [map_logOf _ hf, map_logOf _ hg, hfg] :
     map (Ideal.Quotient.mk I) (logOf f) = map (Ideal.Quotient.mk I) (logOf g))
   simpa [Ideal.Quotient.eq] using this
+
+/-- If `g` has constant coefficient `0`, then `log (1 - g) = -∑ gᵏ / k`. The terms with `k > n` do
+not contribute to the coefficient of `Xⁿ`. -/
+theorem coeff_logOf_one_sub {g : A⟦X⟧} (hg : constantCoeff g = 0) (n : ℕ) :
+    coeff n (logOf (1 - g)) =
+      -∑ k ∈ Finset.range (n + 1), (k : ℚ)⁻¹ • coeff n (g ^ k) := by
+  rw [constantCoeff_eq] at hg
+  rw [logOf_eq_mvPowerSeries_logOf, coeff, MvPowerSeries.coeff_logOf_one_sub hg,
+    Finsupp.degree_single]
 
 /-! ## Logarithms of linear and quadratic polynomials -/
 

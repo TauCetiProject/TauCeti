@@ -36,6 +36,7 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `RingHom.IsPure.algebraMap_tensorProduct`: purity is stable under base change.
 * `RingHom.IsPure.comap_map_eq_self`: along a pure map, every ideal is contracted from its
   extension.
+* `RingHom.IsPure.isNoetherianRing`: a ring with a pure map to a Noetherian ring is Noetherian.
 * `RingHom.IsPure.comap_le_iInf_pow_of_isIdempotentElem`: along a pure map, an idempotent ideal
   contained in the extension of `J` contracts into every power of `J`.
 * `RingHom.IsPure.exists_isPrime_le_of_not_isUnit`: for a pure map `f` out of a domain and a
@@ -49,6 +50,8 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `Module.Flat.of_isPure_algebraMap_of_flat`, `RingHom.Flat.of_comp_of_isPure`: if `R → T` is
   flat and factors through `R → S` with `S → T` pure, then `R → S` is flat. This is the ring
   form of `LinearMap.IsPure.flat_of_flat`.
+* `Subalgebra.flat_quotient_of_isPure_algebraMap`: if `B` is a subalgebra of a flat `R`-algebra `S`
+  and `B → S` is pure, for instance faithfully flat, then `S ⧸ B` is flat over `R`.
 * `RingHom.FaithfullyFlat.of_comp_of_isPure`: if `g ∘ f` is faithfully flat and `g` is pure, then
   `f` is faithfully flat.
 
@@ -206,6 +209,15 @@ theorem comap_map_eq_self {f : R →+* S} (hf : f.IsPure) (I : Ideal R) : (I.map
   rw [map_zero, ← (quotIdealMapEquivTensorQuot S I).symm.map_eq_zero_iff]
   simp [← Algebra.algebraMap_eq_smul_one, hx]
 
+/-- A ring admitting a pure homomorphism to a Noetherian ring is Noetherian: extension of ideals
+along a pure map is an order embedding, by `RingHom.IsPure.comap_map_eq_self`. -/
+theorem isNoetherianRing {f : R →+* S} (hf : f.IsPure) [IsNoetherianRing S] :
+    IsNoetherianRing R := by
+  rw [isNoetherianRing_iff, isNoetherian_iff]
+  exact (OrderEmbedding.ofMapLEIff (Ideal.map f) fun I J ↦
+    ⟨fun h ↦ by simpa only [hf.comap_map_eq_self] using Ideal.comap_mono (f := f) h,
+      Ideal.map_mono⟩).wellFoundedGT
+
 /-- Let `f : R →+* S` be a pure ring homomorphism and `K` an idempotent ideal of `S` contained in
 the extension of an ideal `J` of `R`. Then the contraction of `K` lies in every power of `J`. -/
 theorem comap_le_iInf_pow_of_isIdempotentElem {f : R →+* S} (hf : f.IsPure) {J : Ideal R}
@@ -292,6 +304,17 @@ theorem of_isPure_algebraMap_of_flat (h : (algebraMap S T).IsPure) [Flat R T] : 
   ((RingHom.isPure_algebraMap_iff.mp h).restrictScalars (R := R)).flat_of_flat
 
 end Module.Flat
+
+/-- If the inclusion `B → S` of a subalgebra of a flat `R`-algebra `S` is pure as a ring
+homomorphism, for instance faithfully flat, then the `R`-module `S ⧸ B` is flat. -/
+theorem Subalgebra.flat_quotient_of_isPure_algebraMap {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Module.Flat R S] (B : Subalgebra R S) (h : (algebraMap B S).IsPure) :
+    Module.Flat R (S ⧸ Subalgebra.toSubmodule B) := by
+  have hval : (Algebra.linearMap B S).restrictScalars R = (B.val : B →ₗ[R] S) := by
+    ext
+    simp
+  rw [← Submodule.isPure_subtype_iff_flat, Subalgebra.toSubmodule_subtype, ← hval]
+  exact (RingHom.isPure_algebraMap_iff.mp h).restrictScalars
 
 /-- **Flatness descends along pure maps.** If `g ∘ f` is flat and `g` is pure, then `f` is
 flat. -/

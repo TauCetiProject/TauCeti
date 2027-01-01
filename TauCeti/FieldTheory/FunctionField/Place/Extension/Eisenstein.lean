@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+-- Proof-only: `deg P' = deg P · f(P' ∣ P)`.
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 
 /-!
 # Totally ramified places, and the Eisenstein criterion
@@ -47,6 +49,8 @@ Since `e ≤ [F' : F] = n` and `m ≥ 1`, this forces `e = n` and `m = 1`.
   `TauCeti.Place.eq_of_isTotallyRamified`: a totally ramified place has relative degree `1` and
   is the only place lying over the place below it, packaged as
   `TauCeti.Place.setOf_restrict_eq_eq_singleton_of_isTotallyRamified`.
+* `TauCeti.Place.degree_eq_degree_restrict_of_isTotallyRamified`: a totally ramified place has
+  the degree of the place below it.
 * `TauCeti.Place.adjoin_eq_top_of_isTotallyRamified_of_ord_eq_one`: every uniformizer at a
   totally ramified place generates the field extension.
 * `TauCeti.Place.IsEisensteinAt.natDegree_pos`: an Eisenstein polynomial has positive degree.
@@ -138,6 +142,13 @@ theorem setOf_restrict_eq_eq_singleton_of_isTotallyRamified {P' : Place k' F'}
     (h : IsTotallyRamified F P') :
     {Q' : Place k' F' | Q'.restrict k F = P'.restrict k F} = {P'} :=
   Set.eq_singleton_iff_unique_mem.mpr ⟨rfl, fun _ hQ => eq_of_isTotallyRamified k F h hQ⟩
+
+/-- **A totally ramified place has the degree of the place below it**: its relative degree is `1`
+(`TauCeti.Place.relativeDegree_eq_one_of_isTotallyRamified`). -/
+theorem degree_eq_degree_restrict_of_isTotallyRamified {P' : Place k F'}
+    (h : IsTotallyRamified F P') : P'.degree = (P'.restrict k F).degree := by
+  rw [degree_eq_degree_restrict_mul_relativeDegree k F P',
+    relativeDegree_eq_one_of_isTotallyRamified k F h, mul_one]
 
 /-- A uniformizer at a totally ramified place generates the field extension.  Its first
 `e(P' | P) = [F' : F]` powers are linearly independent, hence form a basis. -/

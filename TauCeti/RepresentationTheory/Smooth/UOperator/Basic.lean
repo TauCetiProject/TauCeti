@@ -53,10 +53,16 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 * `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`,
   `Representation.uOperator_smoothAverage_apply`: on `V^C`, `U_t` depends only on `C t C`,
   `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, and `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`.
+* `Representation.commute_uOperator`: an endomorphism commuting with the action commutes with
+  every `U_t`.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
   in `C`, `[C t C] = [C : C ∩ t C t⁻¹] • U_t` on `V^C`.
+* `Representation.uOperator_mul_left_apply_of_mem_normalizer`: `U_{n g} = ρ(n) ∘ U_g` when `n`
+  normalizes `C`.
+* `Representation.relIndex_smul_smoothAverage_add_uOperator`: for `L = C ∪ C s C`, the relation
+  `[L : C] • e_L v + U_s v = v + [L : C] • U_s v` on `V^C`.
 * `Representation.apply_uOperator_of_forall_exists_conj_mem`,
   `Representation.apply_doubleCosetOperator_of_forall_exists_conj_mem`: for compact subgroups
   `C ≤ P` of invertible pro-order, `U_t` and `[C t C]` preserve `C`-fixed `P`-eigenvectors under a
@@ -100,6 +106,14 @@ noncomputable def uOperator (t : G) : V →ₗ[A] V :=
 theorem uOperator_apply (t : G) (v : V) :
     ρ.uOperator C hC t v = smoothAverage (ρ.comp C.subtype) hC (ρ t v) :=
   (rfl)
+
+variable {ρ C hC} in
+/-- An endomorphism commuting with the action commutes with the operators `U_t`. -/
+theorem commute_uOperator {f : Module.End A V} (hf : ∀ g, Commute f (ρ g)) (t : G) :
+    Commute f (ρ.uOperator C hC t) := by
+  have h : ρ.uOperator C hC t = smoothAverage (ρ.comp C.subtype) hC * ρ t :=
+    LinearMap.ext fun v ↦ by rw [uOperator_apply, mul_apply_eq_comp]
+  exact h ▸ (commute_smoothAverage (ρ.comp C.subtype) hC fun c ↦ hf c).mul_right (hf t)
 
 /-- The operator `U_t` takes values in the invariants `V^C`. -/
 theorem uOperator_apply_mem_invariants (t : G) (v : V) :
@@ -150,6 +164,13 @@ theorem uOperator_smoothAverage_apply {t : G} (ht : ∀ c ∈ C, t * c * t⁻¹ 
       (ρ.comp C.subtype) ⟨t * c.val * t⁻¹, ht c.val c.prop⟩ (ρ t v) := by
     simp [← mul_apply_eq_comp, ← map_mul]
   rw [uOperator_apply, uOperator_apply, h, smoothAverage_apply_apply]
+
+/-- `U_{n g} = ρ(n) ∘ U_g` when `n` normalizes `C`. -/
+theorem uOperator_mul_left_apply_of_mem_normalizer {n : G}
+    (hn : n ∈ Subgroup.normalizer (C : Set G)) (g : G) (v : V) :
+    ρ.uOperator C hC (n * g) v = ρ n (ρ.uOperator C hC g v) := by
+  rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp,
+    smoothAverage_apply_comm_of_mem_normalizer ρ C hC hn]
 
 /-- On `V^C`, `U_c` is the identity for every `c ∈ C`. -/
 theorem uOperator_apply_of_mem {c : G} (hc : c ∈ C) {v : V}
@@ -285,6 +306,80 @@ theorem invariantsDoubleCosetOperator_eq_relIndex_smul_invariantsUOperator {t : 
   simp [Nat.cast_smul_eq_nsmul]
 
 end DoubleCoset
+
+omit [SeparatelyContinuousMul G] [CompactSpace C] in
+/-- If `L = C ∪ C s C`, then `C` is maximal in `L`, so the stabilizer in `L` of a vector `v ∈ V^C`
+is `C`, which is then open in `L`, or `L`, and then `s` fixes `v` as well. -/
+private theorem isOpen_subgroupOf_or_apply_eq {L : Subgroup G} {s : G}
+    (hs : ∀ l ∈ L, l ∈ C ∨ l ∈ DoubleCoset.doubleCoset s (C : Set G) C) {v : V}
+    (hv : v ∈ invariants (ρ.comp C.subtype)) :
+    IsOpen (C.subgroupOf L : Set L) ∨ v ∈ invariants (ρ.comp L.subtype) ∧ ρ s v = v := by
+  have hvC : ∀ c ∈ C, ρ c v = v := fun c hc ↦ hv ⟨c, hc⟩
+  by_cases hfixed : ∃ l ∈ L, l ∉ C ∧ ρ l v = v
+  · obtain ⟨l, hl, hlC, hlv⟩ := hfixed
+    have hsv : ρ s v = v := by
+      obtain ⟨c, hc, c', hc', rfl⟩ := DoubleCoset.mem_doubleCoset.1 ((hs l hl).resolve_left hlC)
+      rw [map_mul, map_mul, mul_apply_eq_comp, mul_apply_eq_comp, hvC c' hc'] at hlv
+      exact (ρ.apply_bijective c).injective (hlv.trans (hvC c hc).symm)
+    refine .inr ⟨fun ⟨x, hx⟩ ↦ ?_, hsv⟩
+    rcases hs x hx with h | h
+    · exact hvC x h
+    · obtain ⟨c, hc, c', hc', rfl⟩ := DoubleCoset.mem_doubleCoset.1 h
+      rw [MonoidHom.comp_apply, Subgroup.subtype_apply, map_mul, map_mul, mul_apply_eq_comp,
+        mul_apply_eq_comp, hvC c' hc', hsv, hvC c hc]
+  · have h : C.subgroupOf L = stabilizer (ρ.comp L.subtype) v := Subgroup.ext fun l ↦
+      ⟨fun hl ↦ mem_stabilizer.2 (hvC l hl), fun hl ↦ by_contra fun h ↦
+        hfixed ⟨l, l.property, h, mem_stabilizer.1 hl⟩⟩
+    exact .inl (h ▸ IsSmooth.isOpen_stabilizer v)
+
+/-- **The averaging projector of a larger compact group with two double cosets.** Let `C ≤ L` be
+compact subgroups of invertible pro-order, with `L = C ∪ C s C`. On `V^C`, the projector `e_L`
+and the operator `U_s` determine each other when the indices `[L : C]` and `[L : C] - 1` are
+invertible: `[L : C] • e_L v + U_s v = v + [L : C] • U_s v`. -/
+theorem relIndex_smul_smoothAverage_add_uOperator {L : Subgroup G} [CompactSpace L]
+    (hL : TauCeti.HasUnitProOrder A L) (hCL : C ≤ L)
+    {s : G} (hs : ∀ l ∈ L, l ∈ C ∨ l ∈ DoubleCoset.doubleCoset s (C : Set G) C) {v : V}
+    (hv : v ∈ invariants (ρ.comp C.subtype)) :
+    C.relIndex L • smoothAverage (ρ.comp L.subtype) hL v + ρ.uOperator C hC s v =
+      v + C.relIndex L • ρ.uOperator C hC s v := by
+  classical
+  rcases isOpen_subgroupOf_or_apply_eq ρ C hs hv with hopen | ⟨hvL, hsv⟩
+  swap
+  · rw [smoothAverage_apply_of_mem_invariants _ hL hvL, uOperator_apply, hsv,
+      smoothAverage_apply_of_mem_invariants _ hC hv, add_comm]
+  have := (C.subgroupOf L).quotient_finite_of_isOpen hopen
+  have := Fintype.ofFinite (L ⧸ C.subgroupOf L)
+  have hstab : C.subgroupOf L ≤ stabilizer (ρ.comp L.subtype) v := fun c hc ↦
+    mem_stabilizer.2 (hv ⟨c, hc⟩)
+  -- `e_C` fixes the average over `L`, and sends each translate `ρ(l) v` to `v` or to `U_s v`.
+  have hq (q : L ⧸ C.subgroupOf L) : ρ.uOperator C hC (q.out : G) v =
+      ρ.uOperator C hC s v +
+        if q = ((1 : L) : L ⧸ C.subgroupOf L) then v - ρ.uOperator C hC s v else 0 := by
+    split_ifs with h
+    · have h1 : (q.out : G) ∈ C := by
+        rw [← q.out_eq, QuotientGroup.eq, mul_one, inv_mem_iff] at h
+        exact h
+      rw [uOperator_apply_of_mem ρ C hC h1 hv, add_sub_cancel]
+    · have h1 : (q.out : G) ∉ C := fun h1 ↦ h <| by
+        rw [← q.out_eq, QuotientGroup.eq, mul_one, inv_mem_iff]
+        exact h1
+      obtain ⟨c, hc, c', hc', h2⟩ := DoubleCoset.mem_doubleCoset.1
+        ((hs _ q.out.property).resolve_left h1)
+      rw [h2, uOperator_mul_mul_apply_of_mem ρ C hC hc hc' _ hv, add_zero]
+  have hfix : smoothAverage (ρ.comp C.subtype) hC (smoothAverage (ρ.comp L.subtype) hL v) =
+      smoothAverage (ρ.comp L.subtype) hL v :=
+    smoothAverage_apply_of_mem_invariants _ hC
+      (invariants_comp_subtype_antitone hCL (smoothAverage_apply_mem_invariants _ hL v))
+  have hsum : C.relIndex L • smoothAverage (ρ.comp L.subtype) hL v =
+      ∑ q : L ⧸ C.subgroupOf L, ρ.uOperator C hC (q.out : G) v := by
+    rw [← hfix, smoothAverage_apply_of_le _ hL hopen hstab, map_smul, Subgroup.relIndex,
+      smul_comm, Ring.inverse_natCast_smul_nsmul (hL.isUnit_index hopen), finsum_eq_sum_of_fintype,
+      map_sum]
+    exact Finset.sum_congr rfl fun q _ ↦ (ρ.uOperator_apply C hC _ v).symm
+  rw [hsum, Finset.sum_congr rfl fun q _ ↦ hq q, Finset.sum_add_distrib, Finset.sum_const,
+    Finset.sum_ite_eq' Finset.univ, ite_eq_left (Finset.mem_univ _), Finset.card_univ,
+    Subgroup.relIndex, Subgroup.index, Nat.card_eq_fintype_card]
+  abel
 
 /-- Every `U`-operator `ρ.uOperator C hC t` preserves every subrepresentation `W`.
 Adapted from grh-lean (`src/Lib/LocalGL/Iwahori/ParahoricStructure.lean`,

@@ -106,6 +106,15 @@ lemma bigSectionsRestrict_apply {T T' : Over S} (f : T ⟶ T')
         (f.left.pullbackSections ((pullback T'.hom).obj F) ⊤ s) :=
   (rfl)
 
+/-- The restriction map of the big site along `f` is surjective exactly when pullback of global
+sections along `f.left` is. -/
+lemma surjective_bigSectionsRestrict_iff {T T' : Over S} (f : T ⟶ T') :
+    Function.Surjective (bigSectionsRestrict F f) ↔
+      Function.Surjective (f.left.pullbackSections ((pullback T'.hom).obj F) ⊤) := by
+  rw [show ⇑(bigSectionsRestrict F f) = _ from funext (bigSectionsRestrict_apply F f)]
+  exact Function.Surjective.of_comp_iff' (ConcreteCategory.bijective_of_isIso
+    (((pullbackComp f.left T'.hom).hom.app F ≫ (pullbackCongr (Over.w f)).hom.app F).app ⊤)) _
+
 /-- Under `bigSectionsEquiv`, restriction along `f` is the pullback of morphisms along `f.left`
 performed by Mathlib's `Pseudofunctor.presheafHom` of the pullback pseudofunctor of modules. -/
 lemma bigSectionsEquiv_bigSectionsRestrict {T T' : Over S} (f : T ⟶ T')
@@ -280,6 +289,15 @@ lemma bigSectionsRestrictLE_id {X : Scheme.{u}} (h : X ⟶ S) (U U' : X.Opens)
   refine (PresheafOfModules.naturality_apply ((pullbackId X).hom.app _).val
     (homOfLE hU).op _).trans ?_
   exact congrArg _ (Hom.pullbackSections_id _ _ s)
+
+/-- Reading a section `x` of `(𝟙 S)^* F` as a section of `F` and pulling it back along
+`b : S' ⟶ S` is restricting `x` along `b`, as a morphism of `S`-schemes. -/
+lemma pullbackSectionsLE_pullbackId_hom_app (b : S' ⟶ S) (U : S.Opens) (U' : S'.Opens)
+    (hU : U' ≤ b ⁻¹ᵁ U) (x : Γ((pullback (𝟙 S)).obj F, U)) :
+    b.pullbackSectionsLE F U U' hU (((pullbackId S).hom.app F).app U x) =
+      bigSectionsRestrictLE F b (Category.comp_id b) U U' hU x := by
+  rw [bigSectionsRestrictLE_apply, pullbackComp_id_hom]
+  exact (Hom.pullbackSectionsLE_naturality b _ U U' hU ((pullbackId S).hom.app F) x).symm
 
 /-- The identification of the pullbacks of `F` along equal structure morphisms carries local
 restrictions to local restrictions. -/

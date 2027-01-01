@@ -40,6 +40,8 @@ which is exempt from the strengthened Cauchy–Schwarz inequalities.
 * `TauCeti.isLeast_inner_ringInverse_sum_schwarzOp`: when the additive operator `P` is
   invertible, `⟪P⁻¹ u, u⟫` is the least value of `∑ i, ‖w i‖²` over the decompositions
   `u = ∑ i, Rt i (w i)`.
+* `TauCeti.norm_sq_le_mul_inner_sum_schwarzOp`: a splitting `u = ∑ i, Rt i (w i)` of one vector with
+  `∑ i, ‖w i‖² ≤ K ‖u‖²` gives `‖u‖² ≤ K ⟪P u, u⟫`.
 * `TauCeti.IsStableDecomposition.inv_mul_norm_sq_le`: under a stable decomposition,
   `(C₀²)⁻¹ ‖u‖² ≤ ⟪P u, u⟫`.
 * `TauCeti.norm_schwarzOp_le` and `TauCeti.norm_sum_schwarzOp_le`: `‖schwarzOp Rt i‖ ≤ ω`, and
@@ -209,20 +211,28 @@ theorem isStableDecomposition_iff {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ : ℝ} :
       ∀ u : V, ∃ w : ∀ i, Vi i, u = ∑ i, Rt i (w i) ∧ ∑ i, ‖w i‖ ^ 2 ≤ C₀ ^ 2 * ‖u‖ ^ 2 :=
   Iff.rfl
 
-/-- Under a stable decomposition with constant `C₀`, `‖u‖² ≤ C₀² ⟪P u, u⟫` for the additive
-Schwarz operator `P = ∑ i, Pᵢ`. -/
-theorem IsStableDecomposition.norm_sq_le {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ : ℝ}
-    (h : IsStableDecomposition Rt C₀) (u : V) :
-    ‖u‖ ^ 2 ≤ C₀ ^ 2 * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
-  obtain ⟨w, hu, hw⟩ := h u
+/-- **The lower bound from one stable splitting.** If `u = ∑ i, Rt i (w i)` with
+`∑ i, ‖w i‖² ≤ K ‖u‖²`, then `‖u‖² ≤ K ⟪P u, u⟫` for the additive Schwarz operator `P = ∑ i, Pᵢ`.
+Only the vector `u` is split, so the ranges of the `Rt i` need not span the space. -/
+theorem norm_sq_le_mul_inner_sum_schwarzOp {Rt : ∀ i, Vi i →L[ℝ] V} {K : ℝ} {u : V}
+    {w : ∀ i, Vi i} (hu : u = ∑ i, Rt i (w i)) (hw : ∑ i, ‖w i‖ ^ 2 ≤ K * ‖u‖ ^ 2) :
+    ‖u‖ ^ 2 ≤ K * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ := by
   have hP := inner_sum_schwarzOp_apply_self_nonneg Rt u
   have key := inner_sum_apply_sq_le Rt u w
   rw [← hu, real_inner_self_eq_norm_sq] at key
   rcases (sq_nonneg ‖u‖).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact mul_nonneg (sq_nonneg _) hP
-  · have h2 := key.trans (mul_le_mul_of_nonneg_right hw hP)
-    exact le_of_mul_le_mul_left (by linarith) hpos
+  · have : u = 0 := by simpa using h0.symm
+    simp [this]
+  · refine le_of_mul_le_mul_left ?_ hpos
+    linarith [mul_le_mul_of_nonneg_right hw hP]
+
+/-- Under a stable decomposition with constant `C₀`, `‖u‖² ≤ C₀² ⟪P u, u⟫` for the additive
+Schwarz operator `P = ∑ i, Pᵢ`. -/
+theorem IsStableDecomposition.norm_sq_le {Rt : ∀ i, Vi i →L[ℝ] V} {C₀ : ℝ}
+    (h : IsStableDecomposition Rt C₀) (u : V) :
+    ‖u‖ ^ 2 ≤ C₀ ^ 2 * ⟪(∑ i, schwarzOp Rt i) u, u⟫_ℝ :=
+  have ⟨_, hu, hw⟩ := h u
+  norm_sq_le_mul_inner_sum_schwarzOp hu hw
 
 /-- **The lower bound of the additive Schwarz operator** (Toselli–Widlund, Lemma 2.5, (2.13)):
 under a stable decomposition with constant `C₀`, `(C₀²)⁻¹ ‖u‖² ≤ ⟪P u, u⟫`. -/

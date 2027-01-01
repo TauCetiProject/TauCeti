@@ -15,6 +15,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Topology.MetricSpace.EBall
 
 /-!
@@ -85,7 +87,10 @@ lower bound on the dimension is needed: in dimension one, both measures count po
 * `TauCeti.roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma`, `TauCeti.roundSphereVolume_pos`: the
   value `|Sⁿ| = 2 π ^ ((n + 1) / 2) / Γ((n + 1) / 2)` and the positivity of `|Sⁿ|`.
 * `TauCeti.roundSphereVolume_zero`, `TauCeti.roundSphereVolume_one`,
-  `TauCeti.roundSphereVolume_two`: `|S⁰| = 2`, `|S¹| = 2π` and `|S²| = 4π`.
+  `TauCeti.roundSphereVolume_two`, `TauCeti.roundSphereVolume_three`: `|S⁰| = 2`, `|S¹| = 2π`,
+  `|S²| = 4π` and `|S³| = 2π²`.
+* `TauCeti.sq_integral_sphere_norm_mul_le`: Cauchy–Schwarz for functions continuous on
+  `sphere c r`, against the sphere's Hausdorff measure.
 * `TauCeti.eventually_integrableOn_sphere_of_isBigO_one`: in dimension `d + 1`, a function that
   is bounded at infinity is integrable on the spheres of large radius around the origin.
 * `TauCeti.tendsto_setIntegral_sphere_of_isLittleO`: in dimension `d + 1`, the integral over the
@@ -544,6 +549,22 @@ theorem _root_.ContinuousOn.integrableOn_sphere_euclideanHausdorffMeasure
   hf.integrableOn_of_subset_isCompact (isCompact_sphere c r) isClosed_sphere.measurableSet
     Subset.rfl (euclideanHausdorffMeasure_sphere_lt_top c r).ne
 
+/-- **Cauchy–Schwarz on a sphere.** For `f`, `g` continuous on `sphere c r`,
+`(∫ ‖f‖ ‖g‖)² ≤ (∫ ‖f‖²) (∫ ‖g‖²)` against the codimension-one Euclidean Hausdorff measure. -/
+theorem sq_integral_sphere_norm_mul_le {F G : Type*} [NormedAddCommGroup F]
+    [NormedAddCommGroup G] {f : E → F} {g : E → G} {c : E} {r : ℝ}
+    (hf : ContinuousOn f (sphere c r)) (hg : ContinuousOn g (sphere c r)) :
+    (∫ x in sphere c r, ‖f x‖ * ‖g x‖ ∂μHE[finrank ℝ E - 1]) ^ 2 ≤
+      (∫ x in sphere c r, ‖f x‖ ^ 2 ∂μHE[finrank ℝ E - 1]) *
+        ∫ x in sphere c r, ‖g x‖ ^ 2 ∂μHE[finrank ℝ E - 1] := by
+  have : IsFiniteMeasure ((μHE[finrank ℝ E - 1] : Measure E).restrict (sphere c r)) :=
+    isFiniteMeasure_restrict.2 (euclideanHausdorffMeasure_sphere_lt_top c r).ne
+  exact sq_integral_mul_le_integral_sq_mul_integral_sq
+    ((hf.memLp_top_restrict_of_subset_isCompact (isCompact_sphere c r)
+      isClosed_sphere.measurableSet Subset.rfl).mono_exponent le_top).norm
+    ((hg.memLp_top_restrict_of_subset_isCompact (isCompact_sphere c r)
+      isClosed_sphere.measurableSet Subset.rfl).mono_exponent le_top).norm
+
 /-- A continuous function on a closed annulus has uniformly bounded surface integrals
 over the concentric spheres in the annulus. The radius-zero sphere may have positive measure. -/
 theorem _root_.ContinuousOn.exists_bound_norm_setIntegral_sphere
@@ -624,6 +645,13 @@ theorem roundSphereVolume_two : roundSphereVolume 2 = 4 * Real.pi := by
     Real.Gamma_add_one (by norm_num), ← Real.sqrt_eq_rpow, Real.Gamma_one_half_eq]
   field_simp
   ring
+
+/-- `|S³| = 2π²`: the volume of the unit sphere of `ℝ⁴`. -/
+@[simp]
+theorem roundSphereVolume_three : roundSphereVolume 3 = 2 * Real.pi ^ 2 := by
+  have h4 : ((3 : ℕ) + 1 : ℝ) / 2 = (1 : ℕ) + 1 := by norm_num
+  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, h4, Real.Gamma_nat_eq_factorial]
+  norm_num
 
 omit [FiniteDimensional ℝ E] in
 /-- The unit sphere of every real inner product space of dimension `n + 1` has normalized

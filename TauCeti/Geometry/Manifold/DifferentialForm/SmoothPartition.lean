@@ -19,13 +19,18 @@ A compactly supported C1 form has a finite decomposition by an actual smooth par
 unity. Each patch stays in one chart and one fiber of its locally constant orientation sign.
 Patches centered away from the boundary avoid the boundary entirely. These refinements allow
 the chartwise Stokes theorem to be assembled without changing its orientation conventions.
+
+Partitions of unity also make linear maps on smooth forms local: a linear map which vanishes on the
+forms supported near each point of a set vanishes on the compactly supported forms with support in
+this set
+(`TauCeti.SmoothForm.apply_eq_zero_of_forall_exists_mem_nhds`).
 -/
 
 public section
 
 noncomputable section
 
-open Set Function
+open Set Function Topology
 open scoped Manifold ContDiff
 
 namespace TauCeti.RoughForm
@@ -98,3 +103,39 @@ theorem exists_finset_smooth_partition_in_charts (φ : RoughForm I M F k)
     exact hh hxb
 
 end TauCeti.RoughForm
+
+namespace TauCeti.SmoothForm
+
+variable {E H M F G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [T2Space M] [SigmaCompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [AddCommGroup G] [Module ℝ G] {k : ℕ}
+
+/-- **Linear maps on smooth forms are local.** Let `Λ` be a linear map on the smooth `k`-forms of
+`M`. If every point of `s` has a neighbourhood `U` such that `Λ` vanishes on the forms supported in
+`U`, then `Λ` vanishes on the compactly supported forms with support in `s`. -/
+theorem apply_eq_zero_of_forall_exists_mem_nhds (Λ : SmoothForm I M F k →ₗ[ℝ] G) {s : Set M}
+    (hs : ∀ y ∈ s, ∃ U ∈ 𝓝 y, ∀ θ : SmoothForm I M F k,
+      _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) θ.val ⊆ U → Λ θ = 0) {θ : SmoothForm I M F k}
+    (hc : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) θ.val))
+    (hθ : _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) θ.val ⊆ s) : Λ θ = 0 := by
+  classical
+  choose! U hU hΛ using hs
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I (isClosed_tsupport _)
+    (fun y : s ↦ interior (U y)) (fun _ ↦ isOpen_interior) fun y hy ↦
+      mem_iUnion.2 ⟨⟨y, hθ hy⟩, mem_interior_iff_mem_nhds.2 (hU y (hθ hy))⟩
+  obtain ⟨t, heq, -⟩ := ρ.toPartitionOfUnity.exists_finset_eq_sum_smul
+    (show M → E [⋀^Fin k]→L[ℝ] F from θ.val) hc subset_rfl
+  have hsum : θ = ∑ i ∈ t, funSMulₗ (ρ i) θ := Subtype.ext <| funext fun x ↦ by
+    refine (congrFun heq x).trans ?_
+    rw [Submodule.coe_sum, Finset.sum_apply]
+    simp only [coe_funSMulₗ, SmoothPartitionOfUnity.toPartitionOfUnity_toFun_apply]
+    -- the two sums agree up to the scalar actions on `E [⋀^Fin k]→L[ℝ] F`, where `heq` was taken,
+    -- and on the fibres of the form bundle, which are definitionally the same space
+    rfl
+  rw [hsum, map_sum]
+  exact Finset.sum_eq_zero fun i _ ↦ hΛ i i.property _
+    ((tsupport_funSMulₗ_subset_left _ _).trans ((hρ i).trans interior_subset))
+
+end TauCeti.SmoothForm

@@ -50,7 +50,10 @@ it is also projective.
 
 ## Main declarations
 
-* `CStarModule.IsParsevalFrame A x`: the reconstruction formula `∑ i, ⟪x i, z⟫_A • x i = z`.
+* `IsStarProjection.isParsevalFrame_rightFixedSubmodule`: for a projection `p`, the vector `p`
+  is a one-element frame of `pB`.
+* `CStarModule.IsParsevalFrame A x`: the reconstruction formula `∑ i, ⟪x i, z⟫_A • x i = z`, and
+  `CStarModule.IsParsevalFrame.sum_inner_smul_map`: its image under an `A`-linear map.
 * `TauCeti.AdjointableMap.synthesis A x` and `TauCeti.AdjointableMap.analysis A x`: the synthesis
   and analysis operators, with `adjoint_synthesis`, `adjoint_analysis`, and
   `synthesis_comp_analysis` (`(synthesis A x).comp (analysis A y) = ∑ i, θ_{x i, y i}`).
@@ -80,7 +83,7 @@ it is also projective.
   `TauCeti.AdjointableMap.unop_analysis_synthesis_apply` shows that the former acts as left
   multiplication by the latter.
 * `CStarModule.isParsevalFrame_single`: over a unital `A`, the standard basis of `A^ι` is a
-  Parseval frame.
+  Parseval frame, and `CStarMatrix.gram_single_one`: its Gram matrix is the identity.
 * `Module.Finite.of_isParsevalFrame` and `Module.Projective.of_isParsevalFrame`: over a unital
   `A`, a module with a finite Parseval frame is finitely generated and projective; so is a
   complete module whose identity operator is module-compact
@@ -114,6 +117,14 @@ def IsParsevalFrame (A : Type*) {E ι : Type*} [Fintype ι] [AddCommMonoid E] [S
 theorem isParsevalFrame_iff {A E ι : Type*} [Fintype ι] [AddCommMonoid E] [SMul A E] [Inner A E]
     {x : ι → E} : IsParsevalFrame A x ↔ ∀ z : E, ∑ i, inner A (x i) z • x i = z :=
   Iff.rfl
+
+/-- An `A`-linear map is determined by its values on a Parseval frame `x` of its domain:
+`T z = ∑ i, ⟪x i, z⟫_A • T (x i)`. -/
+theorem IsParsevalFrame.sum_inner_smul_map {A E F ι : Type*} [Semiring A] [Fintype ι]
+    [AddCommMonoid E] [Module A E] [Inner A E] [AddCommMonoid F] [Module A F] {x : ι → E}
+    (hx : IsParsevalFrame A x) (T : E →ₗ[A] F) (z : E) :
+    ∑ i, inner A (x i) z • T (x i) = T z := by
+  simp_rw [← map_smul, ← map_sum, isParsevalFrame_iff.mp hx z]
 
 end CStarModule
 
@@ -289,6 +300,16 @@ theorem isStarProjection_analysis_comp_synthesis (hx : IsParsevalFrame A x) :
   rw [adjoint_analysis]
   exact hx.synthesis_comp_analysis_eq_id
 
+/-- The projection of a Parseval frame on the standard module has the range of the analysis
+operator. -/
+theorem rangeSubmodule_analysis_comp_synthesis (hx : IsParsevalFrame A x) :
+    ((analysis A x).comp (synthesis A x)).rangeSubmodule = (analysis A x).rangeSubmodule := by
+  refine SetLike.coe_injective ?_
+  rw [coe_rangeSubmodule, coe_rangeSubmodule, ← adjoint_analysis]
+  refine range_self_comp_adjoint_of_adjoint_comp_self_eq_id ?_
+  rw [adjoint_analysis]
+  exact hx.synthesis_comp_analysis_eq_id
+
 end CStarModule.IsParsevalFrame
 
 namespace CStarMatrix
@@ -329,6 +350,29 @@ theorem isParsevalFrame_single [DecidableEq ι] :
     Finset.sum_ite_eq_of_mem _ j (fun i ↦ z i) (Finset.mem_univ j)
 
 end CStarModule
+
+open TauCeti.CStarSubmodule in
+/-- The single vector `p` is a Parseval frame of the right ideal `pB` of a projection. -/
+theorem IsStarProjection.isParsevalFrame_rightFixedSubmodule {B : Type*}
+    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B] {p : B}
+    (hp : IsStarProjection p) :
+    IsParsevalFrame Bᵐᵒᵖ fun _ : Unit ↦
+      (⟨p, mem_rightFixedSubmodule.mpr hp.isIdempotentElem.eq⟩ : rightFixedSubmodule p) := by
+  refine isParsevalFrame_iff.mpr fun z ↦ Subtype.ext ?_
+  simp [inner_coe, hp.isSelfAdjoint.star_eq, mem_rightFixedSubmodule.mp z.property]
+
+namespace CStarMatrix
+
+/-- The Gram matrix of the standard basis of the standard right Hilbert module `Bⁿ` over a unital
+C⋆-algebra `B` is the identity. -/
+@[simp]
+theorem gram_single_one {B n : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    [Fintype n] [DecidableEq n] :
+    gram B (fun i : n ↦ (WithCStarModule.equiv Bᵐᵒᵖ (n → Bᵐᵒᵖ)).symm (Pi.single i 1)) = 1 := by
+  ext i j
+  simp [WithCStarModule.inner_def, Pi.single_apply, one_apply, apply_ite unop, eq_comm]
+
+end CStarMatrix
 
 section Projective
 

@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.NonwanderingSet
 public import TauCeti.Topology.Homeomorph.Semiconj
 public import Mathlib.Topology.Covering.Quotient
 public import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.GroupTheory.Perm.Translate
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Covering.BalancedProduct.Basic
 
@@ -37,6 +38,11 @@ pairwise disjoint.
   wandering iff its images under the iterates `f^[n]`, `n ≥ 0`, are pairwise disjoint.
 * `Homeomorph.isWanderingOpen_iff_pairwise_disjoint_zpow`: for a homeomorphism, the same with the
   images under all integer powers.
+* `Homeomorph.injOn_of_disjoint_preimage_zpow`: a map whose fibres lie in the orbits of a
+  homeomorphism is injective on a set disjoint from its translates by the nonzero powers, for
+  instance a wandering open set.
+* `Homeomorph.preimage_eq_iUnion_preimage_zpow`: if the fibres of a map are the orbits of a
+  homeomorphism, the preimage of the image of a set is the union of the translates of the set.
 * `TauCeti.sUnion_isWanderingOpen`: the union of the wandering open sets is the complement of the
   non-wandering set.
 * `TauCeti.IsWanderingOpen.preimage`: wandering open sets pull back along a continuous
@@ -180,6 +186,35 @@ theorem isWanderingOpen_iff_pairwise_disjoint_zpow (e : X ≃ₜ X) :
     rw [disjoint_comm, disjoint_iff_inter_eq_empty, image_zpow_inter_image_zpow, hk, zpow_natCast,
       coe_pow, (h.disjoint_image_iterate k (by lia)).inter_eq, image_empty]
   · simpa only [Function.onFun, zpow_natCast, coe_pow] using h.2 (Nat.cast_injective.ne hmn)
+
+/-- For a homeomorphism, an open set is wandering iff its preimages under all nonzero integer powers
+are disjoint from it. -/
+theorem isWanderingOpen_iff_forall_disjoint_preimage_zpow (e : X ≃ₜ X) :
+    IsWanderingOpen e U ↔ IsOpen U ∧ ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(e ^ k) ⁻¹' U) U := by
+  refine ⟨fun h ↦ ⟨h.isOpen, fun k hk ↦ ?_⟩, fun h ↦
+    isWanderingOpen_iff_forall_iterate_notMem.2 ⟨h.1, fun n hn x hx hx' ↦ ?_⟩⟩
+  · have := (e.isWanderingOpen_iff_pairwise_disjoint_zpow.1 h).2 (neg_ne_zero.2 hk)
+    simpa [Function.onFun, zpow_neg, ← inv_def, image_symm] using this
+  · refine disjoint_left.1 (h.2 n (by exact_mod_cast hn.ne')) ?_ hx
+    rwa [mem_preimage, zpow_natCast, coe_pow]
+
+/-- A map whose fibres lie in the orbits of a homeomorphism `e` is injective on a set, open or not,
+that is disjoint from its translates by the nonzero powers of `e`: the case of a homeomorphism of
+`Equiv.Perm.injOn_of_disjoint_preimage_zpow`. -/
+theorem injOn_of_disjoint_preimage_zpow {Z : Type*} (e : X ≃ₜ X) {q : X → Z}
+    (hq : ∀ x y, q x = q y → ∃ n : ℤ, (e ^ n) y = x)
+    (hU : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(e ^ k) ⁻¹' U) U) : InjOn q U := by
+  simp only [coe_zpow] at hq hU
+  exact Equiv.Perm.injOn_of_disjoint_preimage_zpow e.toEquiv hq hU
+
+/-- If the fibres of a map `q` are the orbits of a homeomorphism `e` and `V` is the image of `U`
+under `q`, then the preimage of `V` is the union of the translates of `U` by the integer powers of
+`e`: the case of a homeomorphism of `Equiv.Perm.preimage_eq_iUnion_preimage_zpow`. -/
+theorem preimage_eq_iUnion_preimage_zpow {Z : Type*} (e : X ≃ₜ X) {q : X → Z}
+    (hq : ∀ x y, q x = q y ↔ ∃ n : ℤ, (e ^ n) y = x) {V : Set Z} (hUV : U ⊆ q ⁻¹' V)
+    (hV : V ⊆ q '' U) : q ⁻¹' V = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' U := by
+  simp only [coe_zpow] at hq ⊢
+  exact Equiv.Perm.preimage_eq_iUnion_preimage_zpow e.toEquiv hq hUV hV
 
 /-- **Quotient by a homeomorphism without non-wandering points.** If every point of `X` lies in a
 wandering open set of a homeomorphism `e`, then the quotient map of `X` by the action of the powers

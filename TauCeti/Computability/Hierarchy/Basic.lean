@@ -246,21 +246,9 @@ theorem IsDelta.of_empty (h : IsDelta ∅ n p) : IsDelta Z n p :=
 to `Z`. -/
 theorem isSigma_zero_mem_iff_turingReducible {C : Set ℕ} :
     IsSigma Z 0 (· ∈ C) ↔ TuringReducible C.oracle Z.oracle := by
-  rw [C.turingReducible_iff_computableIn_indicator, isSigma_zero_iff]
-  constructor
-  · rintro ⟨b, hb, heq⟩
-    have h01 : Primrec fun g : Bool => cond g (1 : ℕ) 0 :=
-      Primrec.cond Primrec.id (Primrec.const 1) (Primrec.const 0)
-    refine RecursiveIn.of_eq (h01.computableIn.comp hb) fun x => congrArg Part.some ?_
-    by_cases hx : x ∈ C
-    · simp [hx, (heq x).2 hx]
-    · cases hb_val : b x
-      · simp [hx, hb_val]
-      · exact False.elim (hx ((heq x).1 hb_val))
-  · intro hχ
-    refine ⟨fun x => C.indicator 1 x == 1,
-      (Primrec.beq.comp Primrec.id (Primrec.const 1)).computableIn.comp hχ, fun x => ?_⟩
-    by_cases hx : x ∈ C <;> simp [hx]
+  classical
+  rw [C.turingReducible_iff_computableIn_decide_mem, isSigma_zero_iff]
+  exact ⟨fun ⟨_, hb, h⟩ => hb.of_eq fun x => by simp [← h x], fun h => ⟨_, h, by simp⟩⟩
 
 /-- Membership in a subset `S` of a primitive-codable type is `Σ⁰₀(Z)` exactly when its encoded
 image `Encodable.encode '' S` is Turing reducible to `Z`. -/
@@ -344,6 +332,22 @@ to `Z`. -/
 theorem isDelta_one_mem_iff_turingReducible {C : Set ℕ} :
     IsDelta Z 1 (· ∈ C) ↔ TuringReducible C.oracle Z.oracle :=
   isDelta_one_iff_isSigma_zero.trans isSigma_zero_mem_iff_turingReducible
+
+/-- A `Σ⁰₁(X)` forcing predicate separating `C.indicator 1 k` from `1 - C.indicator 1 k`
+computes `C` from `X`. -/
+theorem turingReducible_of_isSigma_one_indicator {X C : Set ℕ} {R : ℕ → ℕ → Prop}
+    (h1 : IsSigma X 1 fun k => R k 1) (h0 : IsSigma X 1 fun k => R k 0)
+    (htrue : ∀ k, R k (C.indicator 1 k)) (hfalse : ∀ k, ¬ R k (1 - C.indicator 1 k)) :
+    TuringReducible C.oracle X.oracle := by
+  have hS : IsSigma X 1 (· ∈ C) := h1.of_eq fun k => by
+    by_cases hk : k ∈ C
+    · simp only [hk, iff_true]; simpa [hk] using htrue k
+    · simp only [hk, iff_false]; simpa [hk] using hfalse k
+  have hP : IsPi X 1 (· ∈ C) := isSigma_not_iff.1 <| h0.of_eq fun k => by
+    by_cases hk : k ∈ C
+    · simp only [hk, not_true_eq_false, iff_false]; simpa [hk] using hfalse k
+    · simp only [hk, not_false_eq_true, iff_true]; simpa [hk] using htrue k
+  exact isDelta_one_mem_iff_turingReducible.1 (isDelta_iff.2 ⟨hS, hP⟩)
 
 /-- At the empty oracle, `Δ⁰₁` agrees with Mathlib's `ComputablePred`. -/
 theorem isDelta_one_empty_iff_computablePred : IsDelta ∅ 1 p ↔ ComputablePred p :=

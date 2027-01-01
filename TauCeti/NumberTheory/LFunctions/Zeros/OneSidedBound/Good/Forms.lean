@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Level
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GoodForms.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.ReductionOrder
+import TauCeti.RepresentationTheory.Subrepresentation.ProjectedTranslate
 
 /-!
 # Good forms of admissible data
@@ -26,6 +27,8 @@ their theta lifts.
 
 * `TauCeti.OneSidedBound.AdmissibleData.goodIdempotent`: the good idempotent `e₀` of `D`.
 * `TauCeti.OneSidedBound.AdmissibleData.goodForms`: the good forms `e₀ · 𝒜(V)` of `D` on `V`.
+* `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate`: the scaled projection
+  `|G₀| · e₀ · s` from principal-level forms to good forms.
 
 ## Main results
 
@@ -39,6 +42,10 @@ their theta lifts.
   stable under `∏_w GL_n(𝔽_w)`.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_goodForms_iff`: for characters injective on the
   relevant roots of unity, a form is good exactly when `e₀` fixes it.
+* `TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate_surjective`:
+  `goodProjTranslate` is surjective onto `D.goodForms`, for arbitrary characters.
+* `TauCeti.OneSidedBound.AdmissibleData.isIntegral_natCard_mul_goodIdempotent_coeff`: the
+  coefficients `|G₀| · e₀(g)` are algebraic integers, for arbitrary characters.
 * `TauCeti.OneSidedBound.AdmissibleData.piTensor_mul_goodIdempotent_eq_zero`: for `T w` injective
   on the relevant roots of unity, a pure tensor one of whose factors is a hyperplane character sum
   `∑_h χ⁻¹(det h) h` with `χ ^ q₂(22 e) = 1` multiplies `e₀` to zero.
@@ -54,6 +61,12 @@ in `src/New/UpperBound/Objects/Rows.lean` and
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0),
 which descends from lsernau/grh-lean (Copyright 2026 Anthropic, PBC). There the index type is
 the row index of `Y₀` and the space is one of the spaces of the data; here both are arbitrary.
+
+`TauCeti.OneSidedBound.AdmissibleData.goodProjTranslate`, with `coe_goodProjTranslate_apply` and
+`goodProjTranslate_surjective`, is adapted from `New.Data.goodProjTranslate` in
+`grh/src/New/UpperBound/Size/ArchimedeanSize.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic,
+PBC) at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 -/
 
 public section
@@ -97,6 +110,18 @@ theorem goodIdempotent_mem_center
     D.goodIdempotent T ι ∈ Subalgebra.center ℂ (MonoidAlgebra ℂ (∀ w : D.auxiliaryPrimePlaces,
       GL ι (ResidueField (w.val.adicCompletionIntegers E)))) :=
   SecondMoment.goodIdempotent_mem_center T ι _ _
+
+/-- Multiplying any coefficient of the good idempotent of `D` by the order of `∏_w GL_n(𝔽_w)` gives
+an algebraic integer, for every choice of characters `T w`. -/
+theorem isIntegral_natCard_mul_goodIdempotent_coeff
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : ∀ w : D.auxiliaryPrimePlaces, GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
+    IsIntegral ℤ ((Nat.card (∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) *
+        (D.goodIdempotent T ι).coeff g) :=
+  SecondMoment.isIntegral_natCard_mul_goodIdempotent_coeff T _ _ g
 
 /-- The good idempotent of `D` is idempotent when each `T w` is injective on the
 `(|𝔽_w| ^ deg Q - 1)`-th roots of unity for irreducible `Q` of degree at most `|ι|`. -/
@@ -233,5 +258,58 @@ theorem asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms
   FramedHermitianSpace.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms (V := V) (μ := μ)
     (e := e) (w := fun w : D.auxiliaryPrimePlaces ↦ w.val)
     (hsurj := D.residuePi_auxiliaryPrimePlaces_surjective ι) hT hχ hl hy hF
+
+/-- The **scaled good projection translate** `|G₀| · e₀ · s` from forms of principal level at the
+chosen auxiliary places on `V` to the good forms `D.goodForms V μ e T`. -/
+def goodProjTranslate
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    (s₀ : ∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
+    V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val) →ₗ[ℂ]
+      D.goodForms V μ e T :=
+  (LinearEquiv.ofEq _ _ ((Representation.IntertwiningMap.range_toSubmodule _ _
+    (Representation.IntertwiningMap.centralAlgebraMul
+      (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι))
+      (Submonoid.mem_center_iff.mpr
+        (Subalgebra.mem_center_iff.mp (D.goodIdempotent_mem_center T ι))))).trans
+          (D.goodForms_def V μ e T).symm)).toLinearMap ∘ₗ
+    Representation.IntertwiningMap.normalizedProjectedTranslate _ LinearMap.id
+      (Nat.card (∀ w : D.auxiliaryPrimePlaces,
+        GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) s₀
+
+/-- The underlying principal-level form of `D.goodProjTranslate V μ e T s₀ z` is
+`|G₀| • e₀ (s₀ · z)`. -/
+@[simp] theorem coe_goodProjTranslate_apply
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    (s₀ : ∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E)))
+    (z : V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
+    (D.goodProjTranslate V μ e T s₀ z :
+        V.principalForms μ e (fun w : D.auxiliaryPrimePlaces ↦ w.val)) =
+      (Nat.card (∀ w : D.auxiliaryPrimePlaces,
+        GL ι (ResidueField (w.val.adicCompletionIntegers E))) : ℂ) •
+        (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι)).asAlgebraHom
+          (D.goodIdempotent T ι)
+          (V.principalRep μ e (D.residuePi_auxiliaryPrimePlaces_surjective ι) s₀ z) := by
+  unfold goodProjTranslate
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofEq_apply,
+    Representation.IntertwiningMap.coe_normalizedProjectedTranslate_apply,
+    Representation.IntertwiningMap.centralAlgebraMul_apply, LinearMap.id_apply]
+
+/-- The scaled good projection translate `|G₀| · e₀ · s₀` is surjective onto `D.goodForms V μ e T`,
+for every choice of characters `T w`. -/
+theorem goodProjTranslate_surjective
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ)
+    (s₀ : ∀ w : D.auxiliaryPrimePlaces,
+      GL ι (ResidueField (w.val.adicCompletionIntegers E))) :
+    Function.Surjective (D.goodProjTranslate V μ e T s₀) := by
+  unfold goodProjTranslate
+  rw [LinearMap.coe_comp]
+  exact (LinearEquiv.surjective _).comp
+    (Representation.IntertwiningMap.normalizedProjectedTranslate_surjective _
+      Function.surjective_id (Nat.cast_ne_zero.mpr Nat.card_pos.ne').isUnit s₀)
 
 end TauCeti.OneSidedBound.AdmissibleData

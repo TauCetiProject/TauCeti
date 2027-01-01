@@ -8,9 +8,12 @@ module
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.Data.Nat.Choose.Multinomial
+public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Combinatorics.Enumerative.Eulerian
 import TauCeti.Combinatorics.Enumerative.Inversion
-import TauCeti.GroupTheory.Perm.Parabolic
+import TauCeti.GroupTheory.Perm.Parabolic.Poincare
 
 /-!
 # Descent classes of permutations: the numbers `α_n(S)` and `β_n(S)`
@@ -26,6 +29,10 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
 `S` exactly when it is increasing on the consecutive blocks of sizes `a_1, …, a_k`, and
 `α_n(S) = n! / (a_1! ⋯ a_k!)`.
 
+The number `β_n(S)` is the value at `q = 1` of the sum of `q ^ inv(σ)` over the permutations `σ` of
+`Fin n` with descent set `S`, where `inv(σ)` is the number of inversions. The product of two such
+sums, times a Gaussian binomial coefficient, is a sum of two others, and this gives a recursion.
+
 ## Main definitions
 
 * `TauCeti.alphaDescent n S`: the number of permutations of `Fin n` with descent set inside `S`.
@@ -33,6 +40,8 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
 
 ## Main results
 
+* `TauCeti.sum_comp_descentSubset`: a sum over the permutations of `Fin n` of a function
+  `f` of the descent set is `∑_(S ⊆ {1, …, n - 1}) β_n(S) f(S)`.
 * `TauCeti.alphaDescent_eq_sum_betaDescent`, `TauCeti.natCast_betaDescent_eq_sum_alphaDescent`:
   `α_n(S) = ∑_(T ⊆ S) β_n(T)` and `β_n(S) = ∑_(T ⊆ S) (-1)^|S \ T| α_n(T)`.
 * `TauCeti.betaDescent_pos_iff`: `β_n(S)` is positive exactly when `S ⊆ {1, …, n - 1}`.
@@ -41,19 +50,36 @@ composition `(a_1, …, a_k)` of `n`, other than `0` and `n`, then a permutation
   `{1, …, n - 1}`.
 * `Composition.alphaDescent_mul_prod_factorial`, `Composition.alphaDescent_eq_multinomial`: the
   multinomial formula for `α_n(S)`.
+* `TauCeti.sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions`: products of
+  descent classes, counted by inversions. For `S ⊆ {0, …, a - 1}`, a set `T` with `0 ∉ T`, and
+  `U = S ∪ {a + t | t ∈ T}`, the sums of `q ^ inv(σ)` over the permutations of `Fin (a + b)` with
+  descent set `U ∪ {a}` and `U` add up to `[a+b a]_q` times the product of those for the descent
+  set `S` in `Fin a` and `T` in `Fin b`.
+* `TauCeti.betaDescent_add_insert_add_betaDescent`: for `S ⊆ {0, …, a - 1}`,
+  `β_(a + b)(S ∪ {a}) + β_(a + b)(S) = C(a + b, a) β_a(S)`.
+* `Nat.betaDescent_Icc_one`: `β_n({1, …, i}) = C(n - 1, i)`.
 * `TauCeti.alphaDescent_add_insert`: for `T ⊆ {0, …, a - 1}`,
   `α_(a + b)(T ∪ {a}) = C(a + b, a) α_a(T)`.
+* `TauCeti.neg_one_pow_card_mul_sum_descentSubset_eq_pow_card_inversions`: a recursion for the
+  sum of `q ^ inv(σ)` over the permutations `σ` of `Fin n` with descent set `S`, in terms of the
+  permutations of `Fin i`, for `i ∈ S`, whose descent set consists of the elements of `S` less
+  than `i`.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.4, equations
   (1.31)–(1.34) and Proposition 1.4.1.
+* R. P. Stanley, *Binomial posets, Möbius inversion, and permutation enumeration*, J. Combin. Theory
+  Ser. A 20 (1976), 336–356, for the counts by inversions.
 * AxiomMath/EnumerativeCombinatorics, `EnumerativeCombinatorics/Permutation/DescentSet.lean` and
   `EnumerativeCombinatorics/Definitions.lean`, commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`
   (Colin Defant, Apache-2.0): the definitions follow `alphaDes` and `betaDes` there, and the
   statements follow `alphaDes_eq_sum_betaDes`, `betaDes_eq_sum_alphaDes` and
   `alphaDes_eq_multinomial`. The block count behind the multinomial formula is
-  `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial`.
+  `TauCeti.natCard_perm_strictMonoOn_levels_mul_prod_factorial`. The statement of
+  `TauCeti.betaDescent_add_insert_add_betaDescent` generalizes `periodicAltSum_succ` in
+  `EnumerativeCombinatorics/Permutation/EulerNumber.lean` there, where `S` consists of the multiples
+  of a fixed `k` below `a`.
 -/
 
 public section
@@ -83,6 +109,15 @@ theorem alphaDescent_def (n : ℕ) (S : Finset ℕ) :
 theorem betaDescent_def (n : ℕ) (S : Finset ℕ) :
     betaDescent n S = #{σ : Equiv.Perm (Fin n) | descentSubset σ = S} :=
   (rfl)
+
+/-- **Sums over descent sets**: a sum over the permutations of `Fin n` of a quantity `f` that only
+depends on the descent set is the sum of `β_n(S) f(S)` over the subsets `S` of `{1, …, n - 1}`. -/
+theorem sum_comp_descentSubset {M : Type*} [AddCommMonoid M] (n : ℕ) (f : Finset ℕ → M) :
+    ∑ σ : Equiv.Perm (Fin n), f (descentSubset σ) =
+      ∑ S ∈ (Icc 1 (n - 1)).powerset, betaDescent n S • f S := by
+  simp only [betaDescent_def]
+  exact (sum_card_filter_nsmul_eq_sum_comp
+    (fun σ _ ↦ mem_powerset.2 (descentSubset_subset_Icc (σ : Equiv.Perm (Fin n)))) f).symm
 
 /-! ### Inclusion and exclusion -/
 
@@ -153,13 +188,17 @@ theorem betaDescent_pos_iff : 0 < betaDescent n S ↔ S ⊆ Icc 1 (n - 1) := by
 theorem betaDescent_eq_zero_iff : betaDescent n S = 0 ↔ ¬ S ⊆ Icc 1 (n - 1) := by
   rw [← betaDescent_pos_iff, Nat.pos_iff_ne_zero, not_not]
 
+/-- Only the identity has no descents, and it has no inversions: the sum of `q ^ inv(σ)` over the
+permutations `σ` of `Fin n` with descent set `∅` is `1`. -/
+theorem sum_descentSubset_eq_empty_pow_card_inversions {R : Type*} [Semiring R] (q : R) (n : ℕ) :
+    ∑ σ ∈ {σ : Equiv.Perm (Fin n) | descentSubset σ = ∅}, q ^ #(univ.inversions σ) = 1 := by
+  simp [Equiv.Perm.monotone_iff, filter_eq']
+
 /-- Only the identity has no descents: `β_n(∅) = 1`. -/
 @[simp]
 theorem betaDescent_empty (n : ℕ) : betaDescent n ∅ = 1 := by
-  rw [betaDescent_def, card_eq_one]
-  refine ⟨1, ext fun σ ↦ ?_⟩
-  rw [mem_filter_univ, mem_singleton, ← card_eq_zero, card_descentSubset,
-    Equiv.Perm.card_descentSet, Equiv.Perm.descentCount_eq_zero_iff]
+  simpa [← betaDescent_def, -descentSubset_eq_empty_iff] using
+    sum_descentSubset_eq_empty_pow_card_inversions (1 : ℕ) n
 
 /-- Only the identity has no descents: `α_n(∅) = 1`. -/
 @[simp]
@@ -201,11 +240,6 @@ theorem betaDescent_image_sub (n : ℕ) (S : Finset ℕ) :
     have := mem_Icc.1 (h (mem_image_of_mem _ hs))
     exact mem_Icc.2 (by omega)
 
-/-- Only the reversal has every position as a descent: `β_n({1, …, n - 1}) = 1`. -/
-@[simp]
-theorem betaDescent_Icc (n : ℕ) : betaDescent n (Icc 1 (n - 1)) = 1 := by
-  simpa using betaDescent_Icc_sdiff (n := n) (empty_subset _)
-
 end TauCeti
 
 namespace Composition
@@ -242,40 +276,129 @@ end Composition
 
 namespace TauCeti
 
+/-- **Products of descent classes, counted by inversions**: let `S ⊆ {0, …, a - 1}` and `0 ∉ T`, and
+let `U = S ∪ {a + t | t ∈ T}`. The permutations of `Fin (a + b)` with descent set `U ∪ {a}` or `U`
+are those with descent set `S` on the first `a` letters and `T` on the last `b` letters. So the sum
+of `q ^ inv(σ)` over them is `[a+b a]_q` times the product of the same sums over the permutations of
+`Fin a` with descent set `S` and over those of `Fin b` with descent set `T`. -/
+theorem sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions {R : Type*}
+    [Semiring R] (q : R) {a b : ℕ} {S T : Finset ℕ} (hS : S ⊆ range a) (hT : 0 ∉ T) :
+    ∑ σ ∈ {σ : Equiv.Perm (Fin (a + b)) | descentSubset σ = insert a (S ∪ T.image (a + ·))},
+          q ^ #(univ.inversions σ) +
+        ∑ σ ∈ {σ : Equiv.Perm (Fin (a + b)) | descentSubset σ = S ∪ T.image (a + ·)},
+          q ^ #(univ.inversions σ) =
+      gaussianBinomial q (a + b) a *
+        ((∑ σ ∈ {σ : Equiv.Perm (Fin a) | descentSubset σ = S}, q ^ #(univ.inversions σ)) *
+          ∑ τ ∈ {τ : Equiv.Perm (Fin b) | descentSubset τ = T}, q ^ #(univ.inversions τ)) := by
+  have ha : a ∉ S ∪ T.image (a + ·) := by
+    have : a ∉ S := fun h ↦ by simpa using hS h
+    simp [this, hT]
+  have hiff (w : Equiv.Perm (Fin (a + b))) :
+      descentSubset (w ∘ Fin.castAdd b) = S ∧ descentSubset (w ∘ Fin.natAdd a) = T ↔
+        descentSubset w = insert a (S ∪ T.image (a + ·)) ∨
+          descentSubset w = S ∪ T.image (a + ·) := by
+    -- Membership in `U = S ∪ {a + t | t ∈ T}` before and after `a`.
+    have hU₁ {s : ℕ} (hs : s < a) : s ∈ S ∪ T.image (a + ·) ↔ s ∈ S := by
+      simp only [mem_union, mem_image]
+      grind
+    have hU₂ (s : ℕ) : a + s ∈ S ∪ T.image (a + ·) ↔ s ∈ T := by
+      have : a + s ∉ S := fun h ↦ by simpa using hS h
+      simp [this]
+    generalize S ∪ T.image (a + ·) = U at *
+    simp only [Finset.ext_iff, mem_descentSubset_comp_castAdd, mem_descentSubset_comp_natAdd,
+      mem_insert]
+    refine ⟨fun h ↦ ?_, by grind⟩
+    have key (x : ℕ) (hx : x ≠ a) : x ∈ descentSubset w ↔ x ∈ U := by
+      obtain hlt | hgt := hx.lt_or_gt
+      · grind
+      · obtain ⟨s, rfl⟩ := Nat.exists_eq_add_of_le hgt.le
+        grind
+    grind
+  -- The product formula needs commuting coefficients, so it is used at `X` in `ℕ[X]`.
+  have h := congrArg (Polynomial.aeval q) <| sum_pow_card_inversions_mul_standardize
+    (k := a) (l := b) (Polynomial.X : Polynomial ℕ)
+    (fun σ ↦ if descentSubset σ = S then 1 else 0) fun τ ↦ if descentSubset τ = T then 1 else 0
+  simp only [mul_ite, mul_one, mul_zero, ← sum_filter, descentSubset_standardize,
+    ← ite_and, and_comm, hiff, map_sum, map_mul, map_pow, map_gaussianBinomial,
+    Polynomial.aeval_X] at h
+  rw [← h, filter_or, sum_union]
+  exact disjoint_filter.2 fun w _ h₁ h₂ ↦ ha (h₂ ▸ h₁ ▸ mem_insert_self _ _)
+
+/-- **Descent classes split at a boundary**: for `S ⊆ {0, …, a - 1}`, the permutations of
+`Fin (a + b)` with descent set `S ∪ {a}` or `S` number `C(a + b, a) β_a(S)`. They are the
+permutations that arrange their first `a` letters with descent set `S` and their last `b` letters
+increasingly. -/
+theorem betaDescent_add_insert_add_betaDescent {a b : ℕ} {S : Finset ℕ} (hS : S ⊆ range a) :
+    betaDescent (a + b) (insert a S) + betaDescent (a + b) S =
+      (a + b).choose a * betaDescent a S := by
+  simpa [← betaDescent_def, -descentSubset_eq_empty_iff] using
+    sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions (1 : ℕ) (b := b) hS
+      (notMem_empty 0)
+
+end TauCeti
+
+namespace Nat
+
+/-- **Permutations that decrease and then increase**: the permutations of `Fin n` with descent set
+`{1, …, i}` number `C(n - 1, i)`. For `i = n - 1` this is `1`: only the reversal has every position
+as a descent. -/
+@[simp]
+theorem betaDescent_Icc_one (n i : ℕ) : betaDescent n (Icc 1 i) = (n - 1).choose i := by
+  induction i generalizing n with
+  | zero => simp
+  | succ i ih =>
+    obtain hn | hn := lt_or_ge n (i + 1)
+    · rw [Nat.choose_eq_zero_of_lt (by omega), betaDescent_eq_zero_iff]
+      exact fun h ↦ by grind [h (mem_Icc.2 ⟨i.succ_pos, le_rfl⟩)]
+    · obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hn
+      have h := betaDescent_add_insert_add_betaDescent (b := b) (S := Icc 1 i) (a := i + 1)
+        fun s hs ↦ by grind
+      rw [insert_Icc_right_eq_Icc_add_one (by omega), ih, ih] at h
+      simp only [Nat.add_right_comm i 1 b, Nat.add_sub_cancel, Nat.choose_self, mul_one,
+        Nat.choose_succ_succ'] at h ⊢
+      omega
+
+end Nat
+
+namespace TauCeti
+
 /-- **Descent classes split at a boundary**: for `T ⊆ {0, …, a - 1}`, the permutations of
 `Fin (a + b)` with descent set inside `T ∪ {a}` number `C(a + b, a) α_a(T)`. Such a permutation is
 an increasing arrangement of its last `b` letters after an arrangement of its first `a` letters
 with descents in `T`. -/
 theorem alphaDescent_add_insert {a b : ℕ} {T : Finset ℕ} (hT : T ⊆ range a) :
     alphaDescent (a + b) (insert a T) = (a + b).choose a * alphaDescent a T := by
-  rcases Nat.eq_zero_or_pos b with rfl | hb
-  · rw [Nat.add_zero, Nat.choose_self, one_mul,
-      alphaDescent_insert_of_notMem_Icc (by simp only [mem_Icc]; omega)]
-  rcases eq_or_ne a 0 with rfl | ha
-  · rw [range_zero, subset_empty] at hT
-    subst hT
-    rw [alphaDescent_insert_of_notMem_Icc (by simp)]
-    simp
-  -- Write the descents allowed by `T` as the interior boundaries of a composition `c` of `a`,
-  -- append the block `b`, and compare the multinomial formulas for the two compositions.
-  obtain ⟨c, hc⟩ := Composition.exists_erase_boundaries_eq
-    (inter_subset_right : T ∩ Icc 1 (a - 1) ⊆ Icc 1 (a - 1))
-  have h1 := c.alphaDescent_mul_prod_factorial
-  rw [hc, alphaDescent_inter_Icc] at h1
-  have hS : insert a (T ∩ Icc 1 (a - 1)) = insert a T ∩ Icc 1 (a + b - 1) := by
-    ext s
-    have := fun h ↦ mem_range.1 (hT (x := s) h)
-    simp only [mem_insert, mem_inter, mem_Icc]
-    grind
-  have h2 := (c.append (Composition.single b hb)).alphaDescent_mul_prod_factorial
-  rw [Composition.erase_boundaries_append_single c hb ha, hc, hS, alphaDescent_inter_Icc] at h2
-  simp only [Composition.append_blocks, Composition.single_blocks, List.map_append, List.map_cons,
-    List.map_nil, List.prod_append, List.prod_cons, List.prod_nil, mul_one] at h2
-  rw [← Nat.add_choose_mul_factorial_mul_factorial, ← h1, ← Nat.choose_symm_add] at h2
-  have hpos : 0 < (c.blocks.map Nat.factorial).prod * b.factorial :=
-    Nat.mul_pos (List.prod_pos (by simp [Nat.factorial_pos])) b.factorial_pos
-  refine Nat.eq_of_mul_eq_mul_right hpos ?_
-  rw [h2]
-  ring
+  have ha : a ∉ T := fun h ↦ by simpa using hT h
+  simp only [alphaDescent_eq_sum_betaDescent, sum_powerset_insert ha, mul_sum, ← sum_add_distrib]
+  exact sum_congr rfl fun U hU ↦ by
+    rw [add_comm, betaDescent_add_insert_add_betaDescent ((mem_powerset.1 hU).trans hT)]
+
+/-- **A recursion for the descent classes, counted by inversions**: let no element of `S` exceed
+`n`, and for `i ∈ S` let `S_i` be the set of the elements of `S` less than `i`. Then
+`(-1) ^ |S| ∑_{D(σ) = S} q ^ inv(σ) = 1 - ∑_{i ∈ S} (-1) ^ |S_i| [n i]_q ∑_{D(τ) = S_i} q ^ inv(τ)`,
+where `σ` runs over the permutations of `Fin n`, and `τ` over those of `Fin i`. -/
+theorem neg_one_pow_card_mul_sum_descentSubset_eq_pow_card_inversions {R : Type*} [Ring R]
+    (q : R) {n : ℕ} {S : Finset ℕ} (hS : ∀ s ∈ S, s ≤ n) :
+    (-1) ^ #S * ∑ σ ∈ {σ : Equiv.Perm (Fin n) | descentSubset σ = S}, q ^ #(univ.inversions σ) =
+      1 - ∑ i ∈ S, (-1) ^ #{j ∈ S | j < i} * (gaussianBinomial q n i *
+        ∑ τ ∈ {τ : Equiv.Perm (Fin i) | descentSubset τ = {j ∈ S | j < i}},
+          q ^ #(univ.inversions τ)) := by
+  induction S using Finset.induction_on_max with
+  | empty => simp [-descentSubset_eq_empty_iff, sum_descentSubset_eq_empty_pow_card_inversions]
+  | insert a S ha ih =>
+    have haS : a ∉ S := fun h ↦ (ha a h).false
+    obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le (hS a (mem_insert_self a S))
+    have hlt {i : ℕ} (hi : i ∈ S) : {j ∈ insert a S | j < i} = {j ∈ S | j < i} := by
+      rw [filter_insert, ite_eq_right (ha i hi).not_gt]
+    have hlast : {j ∈ insert a S | j < a} = S := by
+      rw [filter_insert, ite_eq_right (lt_irrefl a), filter_true_of_mem ha]
+    have hsplit := sum_descentSubset_eq_insert_add_sum_descentSubset_eq_pow_card_inversions q
+      (b := b) (fun s hs ↦ mem_range.2 (ha s hs)) (notMem_empty 0)
+    simp only [image_empty, union_empty, sum_descentSubset_eq_empty_pow_card_inversions,
+      mul_one] at hsplit
+    rw [sum_insert haS, sum_congr (s₁ := S) rfl fun i hi ↦ by rw [hlt hi], hlast, ← hsplit,
+      card_insert_of_notMem haS]
+    simp only [pow_succ', neg_mul, one_mul, mul_add, ih fun s hs ↦ hS s (mem_insert_of_mem hs)]
+    abel
 
 end TauCeti

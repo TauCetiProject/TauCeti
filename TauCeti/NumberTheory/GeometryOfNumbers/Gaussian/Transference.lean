@@ -24,7 +24,9 @@ inner-product dual `Lᵛ` is at most `n`
 (`ZLattice.successiveMin_mul_successiveMin_dual_rev_le_finrank`). With zero-based indices, the
 minimum paired with `i` is `i.rev`. In dimension at least two the product is even strictly less
 than `n`
-(`ZLattice.successiveMin_mul_successiveMin_dual_rev_lt_finrank`).
+(`ZLattice.successiveMin_mul_successiveMin_dual_rev_lt_finrank`). Hence, if every nonzero vector
+of the dual of a discrete subgroup has norm at least `ρ > 0`, every minimum of the subgroup is at
+most `n / ρ` (`ZLattice.successiveMin_le_finrank_div_of_le_norm_dual`).
 
 In dimension at least three the proof compares two estimates for the Gaussian characteristic
 function. After rescaling, suppose the `i`-th minimum of `L` and the paired minimum of `Lᵛ`
@@ -200,6 +202,25 @@ theorem successiveMin_mul_successiveMin_dual_rev_le_finrank (L : Submodule ℤ E
     exact (successiveMin_mul_successiveMin_dual_le_one_of_finrank_eq_one L h1).trans
       (by simp [h1])
   · exact (successiveMin_mul_successiveMin_dual_rev_lt_finrank L (by omega) i).le
+
+/-- If every nonzero vector of the inner-product dual of a discrete subgroup has norm at least
+`ρ > 0`, every Euclidean successive minimum of the subgroup is at most `dim / ρ`. The lower bound
+forces the subgroup to span. -/
+theorem successiveMin_le_finrank_div_of_le_norm_dual (L : Submodule ℤ E)
+    [DiscreteTopology L] {ρ : ℝ} (hρ : 0 < ρ)
+    (hdual : ∀ u ∈ dual L, u ≠ 0 → ρ ≤ ‖u‖) (i : Fin (finrank ℝ E)) :
+    successiveMin L (ConvexBody.closedUnitBall E) i ≤ finrank ℝ E / ρ := by
+  have : IsZLattice ℝ L := ⟨span_eq_top_of_forall_mem_dual_le_norm hρ hdual⟩
+  have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
+    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+  have hn : 0 < finrank ℝ E := i.pos
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos hn
+  have hlower : ρ ≤ successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, hn⟩ :=
+    le_firstMinimum_of_forall_le_norm _ (IsZLattice.ne_bot ℝ _) hn hdual
+  rw [le_div_iff₀ hρ]
+  exact (mul_le_mul_of_nonneg_left
+    (hlower.trans (monotone_successiveMin (dual L) hK (Fin.le_def.mpr (Nat.zero_le _))))
+    (successiveMin_nonneg L _ _)).trans (successiveMin_mul_successiveMin_dual_rev_le_finrank L i)
 
 end
 

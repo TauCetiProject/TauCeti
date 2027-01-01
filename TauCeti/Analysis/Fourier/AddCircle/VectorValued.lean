@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Analysis.Convex.PartitionOfUnity
+import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Topology.PartitionOfUnity.Approximation
 
 /-!
 # Density of vector-valued trigonometric polynomials
@@ -33,6 +35,11 @@ the same ends which is polynomial in `z` and `z⁻¹` up to an affine correction
   in `E` are dense in `C(AddCircle T, E)`.
 * `AddCircle.dense_setOf_fourier_smul_eq_sum`: the same statement for polynomials in `z` and `z⁻¹`,
   written as `z⁻ᴺ` times a polynomial in `z`.
+* `ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt`: every loop in `E` is uniformly
+  close to a Laurent polynomial in `z` with coefficients in `E`.
+* `AddCircle.exists_finset_forall_norm_sub_sum_fourier_smul_le`: all loops with a common bound and a
+  common modulus of continuity are approximated at once, by interpolating their values at finitely
+  many points with Laurent polynomial weights.
 * `AddCircle.exists_fourier_smul_eq_sum_and_isUnit`: a homotopy of Laurent polynomial loops in a
   Banach algebra that is invertible once corrected to have the ends of a given homotopy of
   invertible loops.
@@ -130,6 +137,65 @@ theorem dense_setOf_fourier_smul_eq_sum :
     obtain ⟨a, ha⟩ := hN M hM
     exact ⟨fun k ↦ c • a k, fun x ↦ by
       simp only [smul_apply, smul_comm _ c, ha, Finset.smul_sum]⟩
+
+/-- Every continuous loop in a complex normed space is uniformly close to a Laurent polynomial in
+`z = fourier 1`. -/
+theorem _root_.ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
+    (f : C(AddCircle T, E)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ p : ℤ →₀ E, ∀ x, ‖f x - p.sum fun k a ↦ fourier k x • a‖ < ε := by
+  obtain ⟨g, ⟨N, a, ha⟩, hfg⟩ := dense_setOf_fourier_smul_eq_sum.exists_dist_lt f hε
+  refine ⟨∑ k ∈ Finset.range (2 * N + 1), .single (k - N : ℤ) (a k), fun x ↦ ?_⟩
+  have hg : g x = ∑ k ∈ Finset.range (2 * N + 1), fourier (k - N : ℤ) x • a k := by
+    calc g x = fourier (-N : ℤ) x • fourier (N : ℤ) x • g x := by
+          rw [smul_smul, ← fourier_add, neg_add_cancel, fourier_zero, one_smul]
+      _ = _ := by
+          rw [ha, Finset.smul_sum]
+          exact Finset.sum_congr rfl fun k _ ↦ by
+            rw [smul_smul, ← fourier_add, neg_add_eq_sub]
+  rw [← Finsupp.sum_finsetSum_index (fun _ ↦ smul_zero _) fun _ ↦ smul_add _]
+  simp only [Finsupp.sum_single_index, smul_zero, ← hg, ← dist_eq_norm]
+  exact (ContinuousMap.dist_apply_le_dist x).trans_lt hfg
+
+/-- **Interpolation of loops by Laurent polynomials.** For every `δ > 0` there are finitely many
+points `y` of the circle and Laurent polynomials `w y` in `z = fourier 1` such that every loop `g`
+in a complex normed space is approximated by `∑ w y • g y`. The error is at most `κ + δ M` if `M`
+bounds the norm of `g` and `κ` bounds the variation of `g` at distances less than `δ`. The points
+and the weights depend neither on the loop nor on the normed space. -/
+theorem exists_finset_forall_norm_sub_sum_fourier_smul_le {δ : ℝ} (hδ : 0 < δ) :
+    ∃ (s : Finset (AddCircle T)) (w : AddCircle T → ℤ →₀ ℂ), ∀ {E : Type*} [NormedAddCommGroup E]
+      [NormedSpace ℂ E] (g : AddCircle T → E) {M κ : ℝ}, (∀ x, ‖g x‖ ≤ M) →
+        (∀ x y, dist x y < δ → ‖g x - g y‖ ≤ κ) →
+          ∀ x, ‖g x - ∑ y ∈ s, ((w y).sum fun k a ↦ fourier k x • a) • g y‖ ≤ κ + δ * M := by
+  -- The weights approximate a partition of unity `ρ` with supports in balls of radius `δ`.
+  obtain ⟨t, ρ, hρ⟩ := PartitionOfUnity.exists_forall_dist_lt (X := AddCircle T) hδ
+  let η : ℝ := δ / (t.card + 1)
+  have hη : 0 < η := by positivity
+  choose w hw using fun y : t ↦ ContinuousMap.exists_finsupp_forall_norm_sub_sum_fourier_smul_lt
+    (⟨fun x ↦ (ρ y x : ℂ), by fun_prop⟩ : C(AddCircle T, ℂ)) hη
+  classical
+  refine ⟨t, fun y ↦ if hy : y ∈ t then w ⟨y, hy⟩ else 0, fun {E} _ _ g M κ hM hκ x ↦ ?_⟩
+  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM x)
+  have hwt (y : t) : (if hy : (y : AddCircle T) ∈ t then w ⟨y, hy⟩ else 0) = w y :=
+    dite_eq_left y.property
+  rw [← Finset.sum_coe_sort]
+  simp only [hwt]
+  let W (y : t) : ℂ := (w y).sum fun k a ↦ fourier k x • a
+  -- The weights `ρ y x` sum to one, and are nonzero only where `g y` is close to `g x`.
+  have hκ₀ : 0 ≤ κ := (norm_nonneg (g x - g x)).trans (hκ x x (by rwa [dist_self]))
+  have hρ₁ : ∑ y : t, ‖(ρ y x : ℂ)‖ ≤ 1 := by
+    simpa only [Complex.norm_real, Real.norm_of_nonneg (ρ.nonneg _ x), finsum_eq_sum_of_fintype]
+      using ρ.sum_le_one x
+  have hρx : ∑ y : t, (ρ y x : ℂ) • g x = g x := by
+    rw [← Finset.sum_smul, ← Complex.ofReal_sum, ← finsum_eq_sum_of_fintype,
+      ρ.sum_eq_one (mem_univ x), Complex.ofReal_one, one_smul]
+  have h := TauCeti.norm_sub_sum_smul_le (b := fun y : t ↦ g y) (g := W) hκ₀ hρ₁ hρx
+    (fun y _ hy ↦ hκ x y ((dist_comm _ _).trans_lt (hρ y x (Complex.ofReal_ne_zero.1 hy))))
+    fun y _ ↦ mul_le_mul (hw y x).le (hM y) (norm_nonneg _) hη.le
+  have h₃ : t.card * η ≤ δ := by
+    rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+    nlinarith
+  rw [Finset.card_univ, Fintype.card_coe, ← mul_assoc] at h
+  exact h.trans (by gcongr)
 
 /-! ### Homotopies of invertible loops -/
 

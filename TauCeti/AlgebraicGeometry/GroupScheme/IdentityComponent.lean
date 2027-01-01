@@ -13,13 +13,14 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.OpenSubgroup
 public import TauCeti.AlgebraicGeometry.RationalPoint.Dense
-import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
+import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # The identity component of a group scheme
@@ -45,6 +46,11 @@ form a subgroup of finite index in the rational points
 `n`-th power of a rational point for every `n > 0` lies in the identity component
 (`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
 
+More generally, an open subscheme whose underlying set is the connected component of the identity
+is an open subgroup scheme (`CategoryTheory.Grp.isOpenSubgroup_of_coe_eq_connectedComponent`), and a
+homomorphism maps the connected component of the identity into that of its target
+(`CategoryTheory.Grp.apply_mem_connectedComponent`).
+
 ## Main declarations
 
 * `CategoryTheory.Grp.identityComponent`: the identity component, with its inclusion
@@ -58,6 +64,10 @@ form a subgroup of finite index in the rational points
 * `CategoryTheory.Grp.normal_identityComponentι`: the identity component is normal.
 * `CategoryTheory.Grp.identityComponentBaseChangeIso`: the base change of the identity component
   to an extension field is the identity component of the base change.
+* `TauCeti.GroupScheme.subsingleton_connectedComponent_pointValue`: if the connected component of
+  the identity is a point, so is the connected component of every rational point.
+* `TauCeti.GroupScheme.finite_points_of_subsingleton_connectedComponent`: if moreover there are
+  finitely many connected components, there are finitely many rational points.
 
 ## References
 
@@ -93,19 +103,6 @@ private theorem range_mul_inv_subset (f : H ⟶ G) [IsOpenImmersion f.hom.hom.le
   rw [this, Over.comp_left]
   exact Scheme.Hom.range_comp_subset_range _ _
 
-/-- Over a field, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map
-`G × T ⟶ G`: it is the first projection after the automorphism `TauCeti.leftTranslationProd σ`. -/
-private theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
-    IsOpenMap ((snd G.X T ≫ σ) * fst G.X T).left := by
-  have : UniversallyOpen (fst G.X T).left := by
-    rw [Over.fst_left]
-    infer_instance
-  have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
-    rw [← Over.forget_map]
-    infer_instance
-  rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
-  exact Scheme.Hom.isOpenMap _
-
 /-- Over a field, the image of a homomorphism of group schemes that is an open immersion is
 closed: an open subgroup scheme is also closed. -/
 theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.hom.left] :
@@ -129,7 +126,7 @@ theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.h
       ← Over.comp_left, lift_fst]
   have hopen := f.hom.hom.left.isOpenEmbedding.isOpen_range
   have hp : p ∈ closure (l.left ⁻¹' Set.range f.hom.hom.left) :=
-    (isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
+    (TauCeti.AlgebraicGeometry.isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
       (by rwa [Set.mem_preimage, hlp])
   obtain ⟨w, hw⟩ := mem_closure_iff.mp hp _
     ((fst G.X T).left.continuous.isOpen_preimage _ hopen) hsp
@@ -195,6 +192,14 @@ private instance geometricallyConnected_identityOpen :
 private theorem isOpenSubgroup_identityOpen : G.IsOpenSubgroup (identityOpen G) :=
   isOpenSubgroup_of_eq_connectedComponent (coe_identityOpen G) inferInstance
 
+/-- An open subscheme of a group scheme locally of finite type over a field whose underlying set is
+the connected component of the identity is an open subgroup scheme. -/
+theorem isOpenSubgroup_of_coe_eq_connectedComponent {U : G.X.left.Opens}
+    (hU : (U : Set G.X.left) = connectedComponent (Over.pointValue η[G.X])) :
+    G.IsOpenSubgroup U :=
+  (TopologicalSpace.Opens.ext (hU.trans (coe_identityOpen G).symm) :
+    U = identityOpen G) ▸ isOpenSubgroup_identityOpen G
+
 /-- The identity component of a group scheme locally of finite type over a field, equipped with
 its open subscheme structure and the induced group law. -/
 def identityComponent : Grp (Over (Spec (.of k))) :=
@@ -236,21 +241,23 @@ theorem identityComponentLiftOfRange_identityComponentι {X : Over (Spec (.of k)
     G.identityComponentLiftOfRange f hf ≫ G.identityComponentι.hom.hom = f :=
   G.openSubgroupLiftOfRange_openSubgroupι _ f _
 
+/-- A morphism over the field factors through the identity component if and only if its image lies
+in the connected component of the identity point. -/
+theorem exists_comp_identityComponentι_iff_range_subset {X : Over (Spec (.of k))} (f : X ⟶ G.X) :
+    (∃ g, g ≫ G.identityComponentι.hom.hom = f) ↔
+      Set.range f.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
+  rw [← coe_identityOpen G]
+  exact G.exists_comp_openSubgroupι_iff _ f
+
 /-- A rational point factors through the identity component if and only if its underlying point
 lies in the connected component of the identity point. -/
 theorem exists_comp_identityComponentι_iff {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X} :
     (∃ q, q ≫ G.identityComponentι.hom.hom = p) ↔
       Over.pointValue p ∈ connectedComponent (Over.pointValue η[G.X]) := by
-  constructor
-  · rintro ⟨q, rfl⟩
-    rw [← range_identityComponentι]
-    exact ⟨q.left (IsLocalRing.closedPoint k), rfl⟩
-  · intro hp
-    have hf : Set.range p.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
-      rintro _ ⟨s, rfl⟩
-      rwa [Subsingleton.elim s (IsLocalRing.closedPoint k)]
-    exact ⟨G.identityComponentLiftOfRange p hf,
-      G.identityComponentLiftOfRange_identityComponentι p hf⟩
+  rw [exists_comp_identityComponentι_iff_range_subset]
+  refine ⟨fun h ↦ h ⟨IsLocalRing.closedPoint k, rfl⟩, ?_⟩
+  rintro hp _ ⟨s, rfl⟩
+  rwa [Subsingleton.elim s (IsLocalRing.closedPoint k)]
 
 /-- A homomorphism from a connected group scheme factors uniquely through the identity component.
 Uniqueness follows by cancelling the monomorphism `identityComponentι`. -/
@@ -345,10 +352,8 @@ instance finiteIndex_identityComponentPoints [Finite (ConnectedComponents G.X.le
 rational point for every `n > 0` lies in the identity component. -/
 theorem mem_identityComponentPoints_of_forall_exists_pow_eq
     [Finite (ConnectedComponents G.X.left)] {p : 𝟙_ (Over (Spec (.of k))) ⟶ G.X}
-    (hp : ∀ n : ℕ, 0 < n → ∃ q, q ^ n = p) : p ∈ G.identityComponentPoints := by
-  have h : G.identityComponentPoints.index ≠ 0 := Subgroup.FiniteIndex.index_ne_zero
-  obtain ⟨q, rfl⟩ := hp _ (Nat.factorial_pos G.identityComponentPoints.index)
-  exact Subgroup.pow_mem_of_index_ne_zero_of_dvd h q fun _ hm hle ↦ Nat.dvd_factorial hm hle
+    (hp : ∀ n : ℕ, 0 < n → ∃ q, q ^ n = p) : p ∈ G.identityComponentPoints :=
+  G.identityComponentPoints.mem_of_forall_exists_pow_eq fun n hn ↦ hp n (Nat.pos_of_ne_zero hn)
 
 end LocallyOfFiniteType
 
@@ -376,13 +381,7 @@ instance isIso_identityComponentLift {H : Grp (Over (Spec (.of k)))} [Preconnect
       exact Set.mem_range_self y
     refine ⟨z, G.identityComponentι.hom.hom.left.isOpenEmbedding.injective ?_⟩
     rw [← hz, ← Scheme.Hom.comp_apply, hc]
-  have : IsIso (G.identityComponentLift f).hom.hom.left :=
-    (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  -- The forgetful functor `Grp ⥤ Mon ⥤ Over ⥤ Scheme` reflects isomorphisms.
-  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map
-      (G.identityComponentLift f)) :=
-    inferInstanceAs (IsIso (G.identityComponentLift f).hom.hom.left)
-  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
+  exact isIso_of_isOpenImmersion_of_surjective _
 
 /-- The identity component is a normal subgroup scheme: conjugation `(g, h) ↦ g * h * g⁻¹` maps
 `G × G⁰` into `G⁰`. -/
@@ -453,6 +452,49 @@ instance smooth_identityComponent [Smooth G.X.hom] : Smooth G.identityComponent.
 instance isProper_identityComponent [IsProper G.X.hom] : IsProper G.identityComponent.X.hom :=
   Over.w G.identityComponentι.hom.hom ▸ inferInstance
 
+/-- A homomorphism of group schemes over a field maps the connected component of the identity
+into the connected component of the identity. -/
+theorem apply_mem_connectedComponent {H : Grp (Over (Spec (.of k)))} (f : G ⟶ H) {c : G.X.left}
+    (hc : c ∈ connectedComponent (Over.pointValue η[G.X])) :
+    f.hom.hom.left c ∈ connectedComponent (Over.pointValue η[H.X]) := by
+  have := f.hom.hom.left.continuous.mapsTo_connectedComponent _ hc
+  rwa [← Over.pointValue_comp, IsMonHom.one_hom] at this
+
 end
 
 end CategoryTheory.Grp
+
+namespace TauCeti.GroupScheme
+
+universe u
+
+variable {K : Type u} [Field K] {G : Over (Spec (.of K))} [GrpObj G]
+
+/-- The connected component of a rational point of a group scheme over a field is a point as soon
+as the connected component of the identity is. -/
+theorem subsingleton_connectedComponent_pointValue
+    (he : (connectedComponent (Over.pointValue η[G])).Subsingleton)
+    (q : 𝟙_ (Over (Spec (.of K))) ⟶ G) :
+    (connectedComponent (Over.pointValue q)).Subsingleton := by
+  let τ := (MonObj.mulLeft q⁻¹).left
+  have hτ : Function.Injective τ := (AlgebraicGeometry.isHomeomorph_mulLeft_left q⁻¹).injective
+  have hq : τ (Over.pointValue q) = Over.pointValue η[G] := by
+    dsimp only [τ]
+    rw [← Over.pointValue_mul, inv_mul_cancel, Over.pointValue_one]
+  have hsub := τ.continuous.image_connectedComponent_subset (Over.pointValue q)
+  rw [hq] at hsub
+  exact Set.subsingleton_of_image hτ.injOn (he.anti hsub)
+
+/-- A group scheme over a field with finitely many connected components, in which the connected
+component of the identity is a point, has finitely many rational points. -/
+theorem finite_points_of_subsingleton_connectedComponent [Finite (ConnectedComponents G.left)]
+    (he : (connectedComponent (Over.pointValue η[G])).Subsingleton) :
+    Finite (𝟙_ (Over (Spec (.of K))) ⟶ G) := by
+  -- Distinct rational points lie in distinct connected components.
+  refine Finite.of_injective (fun q ↦ (Over.pointValue q : ConnectedComponents G.left))
+    fun p q hpq ↦ ?_
+  exact (AlgebraicGeometry.left_apply_eq_iff_eq p q (IsLocalRing.closedPoint K)).1
+    (subsingleton_connectedComponent_pointValue he q (ConnectedComponents.coe_eq_coe'.1 hpq)
+      mem_connectedComponent)
+
+end TauCeti.GroupScheme

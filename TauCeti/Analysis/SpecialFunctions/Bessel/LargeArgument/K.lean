@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 public import TauCeti.Analysis.SpecialFunctions.SchlafliIntegral.Amplitude
 import TauCeti.Analysis.Complex.Sector.Bounds
-import TauCeti.Analysis.LaplaceTransform.BinomialKernel
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Laplace
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Schlafli
 
@@ -40,6 +40,8 @@ follow from `K_{-ν} = K_ν`.
   `K_ν(x) ~ (π/(2x))^{1/2} e^{-x}` as `x → ∞`.
 * `Complex.tendsto_sqrt_mul_exp_mul_positiveAxisBesselK`: the same as a limit, at every scale
   `c > 0`: `(2cy/π)^{1/2} e^{cy} K_ν(cy) → 1` as `y → ∞`.
+* `Complex.exists_sqrt_mul_norm_positiveAxisBesselK_le`: for `v ≥ u` large, `√v |K_ν(v)|` is at most
+  a constant times `e^{-(v - u)} √u |K_ν(u)|`.
 
 ## References
 
@@ -163,5 +165,38 @@ theorem tendsto_sqrt_mul_exp_mul_positiveAxisBesselK (ν : ℂ) {c : ℝ} (hc : 
     (tendsto_id.const_mul_atTop hc)).congr fun y ↦ ?_
   rw [Function.comp_apply, Pi.div_apply, id, div_eq_inv_mul, ← ofReal_inv, mul_inv,
     ← Real.sqrt_inv, inv_div, Real.exp_neg, inv_inv, mul_assoc]
+
+/-- **Exponential decay of `K_ν` relative to an earlier value**: for every complex order `ν` there
+are `U > 0` and `C > 0` with `√v |K_ν(v)| ≤ C e^{-(v - u)} √u |K_ν(u)|` for `U ≤ u ≤ v`. -/
+theorem exists_sqrt_mul_norm_positiveAxisBesselK_le (ν : ℂ) :
+    ∃ U C : ℝ, 0 < U ∧ 0 < C ∧ ∀ u v : ℝ, U ≤ u → u ≤ v →
+      √v * ‖positiveAxisBesselK ν v‖ ≤
+        C * Real.exp (-(v - u)) * (√u * ‖positiveAxisBesselK ν u‖) := by
+  have h := (tendsto_sqrt_mul_exp_mul_positiveAxisBesselK ν one_pos).norm
+  rw [norm_one] at h
+  -- `√(2/π) √u e^u |K_ν(u)|` lies between `1/2` and `2` for large `u`
+  obtain ⟨U, hU⟩ := eventually_atTop.mp ((h.eventually_const_lt (u := 1 / 2) (by norm_num)).and
+    (h.eventually_lt_const (u := 2) (by norm_num)))
+  have hn {u : ℝ} (hu : 0 < u) :
+      ‖((√(2 * 1 * u / π) * Real.exp (1 * u) : ℝ) : ℂ) * positiveAxisBesselK ν (1 * u)‖ =
+        √(2 / π) * (Real.exp u * (√u * ‖positiveAxisBesselK ν u‖)) := by
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (by positivity), one_mul,
+      show 2 * 1 * u / π = 2 / π * u by ring, Real.sqrt_mul (by positivity)]
+    ring
+  refine ⟨max U 1, 4, by positivity, by norm_num, fun u v hu huv ↦ ?_⟩
+  have hu0 : 0 < u := (by positivity : (0 : ℝ) < max U 1).trans_le hu
+  have h1 := (hU u ((le_max_left _ _).trans hu)).1
+  have h2 := (hU v ((le_max_left _ _).trans (hu.trans huv))).2
+  rw [hn hu0] at h1
+  rw [hn (hu0.trans_le huv)] at h2
+  have h3 : Real.exp v * (√v * ‖positiveAxisBesselK ν v‖) ≤
+      4 * (Real.exp u * (√u * ‖positiveAxisBesselK ν u‖)) := by
+    refine le_of_mul_le_mul_left ?_ (by positivity : 0 < √(2 / π))
+    linarith
+  calc √v * ‖positiveAxisBesselK ν v‖
+      = Real.exp (-v) * (Real.exp v * (√v * ‖positiveAxisBesselK ν v‖)) := by
+        rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+    _ ≤ Real.exp (-v) * (4 * (Real.exp u * (√u * ‖positiveAxisBesselK ν u‖))) := by gcongr
+    _ = _ := by rw [neg_sub, sub_eq_neg_add, Real.exp_add]; ring
 
 end Complex

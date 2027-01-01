@@ -25,7 +25,7 @@ import TauCeti.Analysis.Complex.Wirtinger.Laplacian
 import TauCeti.Analysis.Complex.Wirtinger.Similarity.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
-import TauCeti.Analysis.PDE.FundamentalSolution.Planar.LogNormSq
+import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Log.NormSq
 import TauCeti.Analysis.PDE.SeibergWitten.HolomorphicGauge
 import TauCeti.Analysis.PDE.SeibergWitten.LogModulusRatio
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian

@@ -193,7 +193,7 @@ theorem sectionClassicalCharacteristicSet_smul {c : ℂ} (hc : c ≠ 0) :
     sectionClassicalCharacteristicSet m (c • P) = sectionClassicalCharacteristicSet m P := by
   ext p
   simp only [mem_sectionClassicalCharacteristicSet_iff,
-    sectionClassicalPrincipalSymbol_smul_of_ne_zero hc, LinearMap.bijective_smul_iff hc.isUnit]
+    sectionClassicalPrincipalSymbol_smul, LinearMap.bijective_smul_iff hc.isUnit]
 
 /-- The identity of `Γ(E)` has no characteristic covectors in order `0`. -/
 @[simp]
