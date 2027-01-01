@@ -24,6 +24,11 @@ basis of the character lattice. So the theory of cocharacters of affine groups a
 
 * `TauCeti.DynkinType.ChevalleyDatum.mulEquiv_pointsHom_torusCocharacter`: its value at a unit `u`
   is the torus point with coordinates `u ^ l i`.
+* `TauCeti.DynkinType.ChevalleyDatum.oppositeCocharacter_torusCocharacter`,
+  `TauCeti.DynkinType.ChevalleyDatum.powCocharacter_torusCocharacter`: negation and integer
+  multiples of `l` give the opposite cocharacter and the powers of the cocharacter.
+* `TauCeti.DynkinType.ChevalleyDatum.torusCocharacter_injective`: distinct `l` give distinct
+  cocharacters.
 
 ## References
 
@@ -55,6 +60,27 @@ theorem torusCocharacter_def (l : Fin t.rank → ℤ) :
     D.torusCocharacter l = D.torusCoordinateMap.hom.cocharacter
       (freeAbelianCharEquiv.symm fun i ↦ Multiplicative.ofAdd (l i)) :=
   (rfl)
+
+/-- The `n`-th power `u ↦ λ(uⁿ)` of the cocharacter `l` of the torus is the cocharacter `n • l`. -/
+@[simp]
+theorem powCocharacter_torusCocharacter (l : Fin t.rank → ℤ) (n : ℤ) :
+    (D.torusCocharacter l).powCocharacter n = D.torusCocharacter (n • l) := by
+  rw [torusCocharacter_def, torusCocharacter_def, ← BialgHom.cocharacter_pow, ← map_zpow]
+  refine congrArg _ (congrArg _ (funext fun i ↦ ?_))
+  rw [Pi.pow_apply, Pi.smul_apply, ofAdd_zsmul]
+
+/-- The opposite `u ↦ λ(u⁻¹)` of the cocharacter `l` of the torus is the cocharacter `-l`. -/
+@[simp]
+theorem oppositeCocharacter_torusCocharacter (l : Fin t.rank → ℤ) :
+    (D.torusCocharacter l).oppositeCocharacter = D.torusCocharacter (-l) := by
+  rw [← BialgHom.powCocharacter_neg_one, powCocharacter_torusCocharacter, neg_one_smul]
+
+/-- Distinct points `l` of the cocharacter lattice give distinct cocharacters of `𝒢`. -/
+theorem torusCocharacter_injective : Function.Injective D.torusCocharacter := fun l l' h ↦ by
+  rw [torusCocharacter_def, torusCocharacter_def] at h
+  have h' := freeAbelianCharEquiv.symm.injective
+    (BialgHom.cocharacter_injective D.torusCoordinateMap_surjective h)
+  exact funext fun i ↦ Multiplicative.ofAdd.injective (congrFun h' i)
 
 /-- The cocharacter `l` of the torus sends a unit `u` to the torus point with coordinates
 `u ^ l i`. -/

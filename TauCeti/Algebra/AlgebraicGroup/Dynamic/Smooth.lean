@@ -72,31 +72,14 @@ section Lift
 
 variable {C : Type*} [CommRing C] [Algebra R C] (l : H →ₐc[R] LaurentPolynomial R)
 
-/-- The point `l(T)⁻¹ · F · l(T)` over `C[T;T⁻¹]` obtained from a point `F` over `C[X]`. -/
-private noncomputable def twistedPoint (F : WithConv (H →ₐ[R] Polynomial C)) :
-    WithConv (H →ₐ[R] LaurentPolynomial C) :=
-  (genericPoint C l)⁻¹ * ofPolyPoint C F * genericPoint C l
-
-/-- On a coefficient of weight `n` of universal conjugation, the twisted point is the value of
-`F`, read as a Laurent polynomial, times `T⁻ⁿ`. -/
-private theorem twistedPoint_coeff_conjugationAlgHom (F : WithConv (H →ₐ[R] Polynomial C))
-    (h : H) (n : ℤ) :
-    (twistedPoint l F).ofConv ((conjugationAlgHom l h).coeff n) =
-      (F.ofConv ((conjugationAlgHom l h).coeff n)).toLaurent * LaurentPolynomial.T (-n) := by
-  -- The twisted point is the conjugate of `F` by the value of `l` at `T⁻¹`.
-  have h := l.ofConv_pointsHom_mul_mul_inv_coeff (LaurentPolynomial.genericUnit C)⁻¹
-    (ofPolyPoint C F) h n
-  rw [map_inv, inv_inv, ← genericPoint_eq_pointsHom, inv_zpow',
-    LaurentPolynomial.genericUnit_zpow_val] at h
-  simpa [twistedPoint, ofPolyPoint_apply] using h
-
 /-- If `F` reduces, along `φ`, to the extension over the affine line of the conjugation family of
-`g₀`, then the twisted point reduces to the constant point `g₀`. -/
-private theorem mapValue_twistedPoint {D : Type*} [CommRing D] [Algebra R D] (φ : C →ₐ[R] D)
+`g₀`, then the point `l(T)⁻¹ · F · l(T)` over `C[T;T⁻¹]` reduces to the constant point `g₀`. -/
+private theorem mapValue_inv_genericPoint_mul_mul {D : Type*} [CommRing D] [Algebra R D] (φ : C →ₐ[R] D)
     (F : WithConv (H →ₐ[R] Polynomial C)) (g₀ : WithConv (H →ₐ[R] D))
     (hF : ofPolyPoint D (AlgHom.mapValue (Polynomial.mapAlgHom φ) F) = conjugate D l g₀) :
-    AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ φ) (twistedPoint l F) = constPoint D g₀ := by
-  rw [twistedPoint, map_mul, map_mul, map_inv, mapValue_genericPoint, mapValue_ofPolyPoint, hF,
+    AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ φ)
+      ((genericPoint C l)⁻¹ * ofPolyPoint C F * genericPoint C l) = constPoint D g₀ := by
+  rw [map_mul, map_mul, map_inv, mapValue_genericPoint, mapValue_ofPolyPoint, hF,
     conjugate_apply]
   group
 
@@ -163,10 +146,10 @@ instance formallySmooth_quotient_parabolicDefiningHopfIdeal (l : H →ₐc[R] La
   let F := Algebra.FormallySmooth.liftOfSurjective F₀ π hπ hker
   have hF : π.comp F = F₀ := Algebra.FormallySmooth.comp_liftOfSurjective F₀ π hπ hker
   -- The twisted point `Ψ = l(T)⁻¹ · F · l(T)` reduces modulo `J` to the constant point `g₀`.
-  let Ψ := twistedPoint l (toConv F)
+  let Ψ := (genericPoint C l)⁻¹ * ofPolyPoint C (toConv F) * genericPoint C l
   have hΨ : AlgHom.mapValue (AddMonoidAlgebra.mapAlgHom ℤ (Ideal.Quotient.mkₐ R J)) Ψ =
       constPoint (C ⧸ J) g₀ := by
-    refine mapValue_twistedPoint l _ _ g₀ ?_
+    refine mapValue_inv_genericPoint_mul_mul l _ _ g₀ ?_
     rw [AlgHom.mapValue_apply, ofConv_toConv, hF, ofPolyPoint_apply, ofConv_toConv, hF₀,
       toConv_ofConv]
   -- Its constant coefficient is an algebra map lifting `g₀`.
@@ -177,7 +160,7 @@ instance formallySmooth_quotient_parabolicDefiningHopfIdeal (l : H →ₐc[R] La
     rw [parabolicDefiningHopfIdeal_toIdeal, Ideal.span_le]
     rintro _ ⟨h, n, hn, rfl⟩
     rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe,
-      AlgHom.coeffZero_apply, twistedPoint_coeff_conjugationAlgHom,
+      AlgHom.coeffZero_apply, l.ofConv_inv_genericPoint_mul_mul_coeff, ofPolyPoint_apply,
       LaurentPolynomial.coeff_mul_T, zero_sub, neg_neg]
     exact exists_toLaurent_eq_iff.mp ⟨_, rfl⟩ n hn
   refine ⟨Ideal.Quotient.liftₐ _ g fun x hx ↦ RingHom.mem_ker.mp (hgI hx),

@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Ba
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Lifting
 import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Double cosets of polynomial loops
@@ -88,9 +89,8 @@ theorem exists_mem_unipotent_mapValue_coeToPowerSeries_mul_eq (l : H →ₐc[k] 
   have hsurj : Function.Surjective (π.comp c) := fun q ↦ by
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective q
     refine ⟨PowerSeries.trunc N s, Eq.symm (Ideal.Quotient.eq.mpr ?_)⟩
-    rw [Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff]
-    intro n hn
-    simp [c, Polynomial.coeToPowerSeries.algHom_apply, PowerSeries.coeff_trunc, hn]
+    simpa [c, Polynomial.coeToPowerSeries.algHom_apply, Ideal.mem_span_singleton] using
+      PowerSeries.X_pow_dvd_sub_trunc N s
   obtain ⟨p, hp, hpv⟩ := exists_mem_unipotent_mapValue_eq l hsurj (unipotent_le_comap π hv)
   refine ⟨p, hp, (AlgHom.mapValue c p)⁻¹ * v, Subgroup.mem_inf.mpr
     ⟨?_, mul_mem (inv_mem (unipotent_le_comap c hp)) hv⟩, mul_inv_cancel_left _ _⟩

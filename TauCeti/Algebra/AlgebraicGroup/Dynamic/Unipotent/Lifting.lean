@@ -125,25 +125,6 @@ private theorem reduce_coeff_scale (q : A[X] ⧸ jetIdeal I (j + 1)) (m : ℤ) :
 
 end JetIdeal
 
-section Twist
-
-variable {R H C : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing C] [Algebra R C]
-  (l : H →ₐc[R] LaurentPolynomial R)
-
-/-- The conjugate `l(T)⁻¹ F l(T)` of a point over `C[T;T⁻¹]`. -/
-private noncomputable def twist (F : H →ₐ[R] LaurentPolynomial C) : H →ₐ[R] LaurentPolynomial C :=
-  let t := pointsHom (LaurentPolynomial C) l (LaurentPolynomial.genericUnit C)⁻¹
-  (t * toConv F * t⁻¹).ofConv
-
-private theorem coeff_twist (F : H →ₐ[R] LaurentPolynomial C) (h : H) (n m : ℤ) :
-    (twist l F ((conjugationAlgHom l h).coeff n)).coeff m =
-      (F ((conjugationAlgHom l h).coeff n)).coeff (m + n) := by
-  rw [twist, l.ofConv_pointsHom_mul_mul_inv_coeff, inv_zpow',
-    LaurentPolynomial.genericUnit_zpow_val, LaurentPolynomial.coeff_mul_T, sub_neg_eq_add,
-    ofConv_toConv]
-
-end Twist
-
 section Graded
 
 variable {R A H : Type*} [CommRing R] [CommRing A] [Algebra R A] [CommRing H] [HopfAlgebra R H]
@@ -160,20 +141,22 @@ private structure IsGraded (f : H →ₐ[R] A[X] ⧸ jetIdeal I j) : Prop where
   nat (h : H) (n : ℕ) : ∃ a : A, f ((conjugationAlgHom l h).coeff n) =
     Ideal.Quotient.mk _ (monomial n a)
 
-/-- If `F` lifts a graded point `f`, then its twist is the constant `f` modulo the kernel of the
-reduction. -/
+/-- If `F` lifts a graded point `f`, then its twist `l(T)⁻¹ F(X T) l(T)` is the constant `f` modulo
+the kernel of the reduction. -/
 private theorem IsGraded.reduce_coeff_twist {f : H →ₐ[R] A[X] ⧸ jetIdeal I j}
     (hf : IsGraded I j l f) {F : H →ₐ[R] A[X] ⧸ jetIdeal I (j + 1)} (hF : (reduce I j).comp F = f)
     (h : H) (m : ℤ) :
-    reduce (R := R) I j ((twist l ((scale I (j + 1)).comp F) h).coeff m) =
-      if m = 0 then f h else 0 := by
-  have key (h : H) (n : ℤ) : reduce (R := R) I j ((twist l ((scale I (j + 1)).comp F)
-      ((conjugationAlgHom l h).coeff n)).coeff m) =
+    reduce (R := R) I j ((((genericPoint _ l)⁻¹ * toConv ((scale I (j + 1)).comp F) *
+      genericPoint _ l).ofConv h).coeff m) = if m = 0 then f h else 0 := by
+  have key (h : H) (n : ℤ) : reduce (R := R) I j ((((genericPoint _ l)⁻¹ *
+      toConv ((scale I (j + 1)).comp F) * genericPoint _ l).ofConv
+        ((conjugationAlgHom l h).coeff n)).coeff m) =
         if m = 0 then f ((conjugationAlgHom l h).coeff n) else 0 := by
     have hn : reduce (R := R) I j (F ((conjugationAlgHom l h).coeff n)) =
         f ((conjugationAlgHom l h).coeff n) := by
       rw [← hF, AlgHom.comp_apply]
-    rw [coeff_twist, AlgHom.comp_apply, reduce_coeff_scale, hn]
+    rw [l.ofConv_inv_genericPoint_mul_mul_coeff, LaurentPolynomial.coeff_mul_T, sub_neg_eq_add,
+      ofConv_toConv, AlgHom.comp_apply, reduce_coeff_scale, hn]
     obtain hn | hn := lt_or_ge n 0
     · simp [hf.neg h hn]
     · lift n to ℕ using hn
@@ -214,11 +197,13 @@ private theorem IsGraded.exists_lift
     rw [← AlgHom.comp_assoc, Algebra.FormallySmooth.comp_liftOfSurjective,
       Ideal.Quotient.liftₐ_comp]
   -- The lift `F` need not be graded; the constant coefficient `g` of its twist is.
-  let g := (twist l ((scale I (j + 1)).comp F)).coeffZero hK
+  let g := ((genericPoint _ l)⁻¹ * toConv ((scale I (j + 1)).comp F) *
+    genericPoint _ l).ofConv.coeffZero hK
     fun h n hn ↦ by rw [RingHom.mem_ker, RingHom.coe_coe, hf.reduce_coeff_twist hF, ite_eq_right hn]
   have hg (h : H) (n : ℤ) : g ((conjugationAlgHom l h).coeff n) =
       (scale (R := R) I (j + 1) (F ((conjugationAlgHom l h).coeff n))).coeff n := by
-    rw [AlgHom.coeffZero_apply, coeff_twist, zero_add, AlgHom.comp_apply]
+    rw [AlgHom.coeffZero_apply, l.ofConv_inv_genericPoint_mul_mul_coeff,
+      LaurentPolynomial.coeff_mul_T, sub_neg_eq_add, zero_add, ofConv_toConv, AlgHom.comp_apply]
   have hgf : (reduce I j).comp g = f := AlgHom.ext fun h ↦ by
     rw [AlgHom.comp_apply, AlgHom.coeffZero_apply, hf.reduce_coeff_twist hF, ite_eq_left rfl]
   have hnat (h : H) (n : ℕ) : ∃ a : A, g ((conjugationAlgHom l h).coeff n) =

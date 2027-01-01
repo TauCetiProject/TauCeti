@@ -214,6 +214,16 @@ theorem _root_.BialgHom.ofConv_pointsHom_mul_mul_inv_coeff (l : H →ₐc[R] Lau
   rw [l.ofConv_pointsHom_mul_mul_inv_apply, conjugate_ofConv_coeff_conjugationAlgHom, map_mul,
     laurentEval_T, AlgHom.apply_laurentPolynomial_C_self]
 
+/-- Conjugation of a point `F` over `A[T;T⁻¹]` by the inverse of the generic point of `l` multiplies
+the value on the `n`-th coefficient of universal conjugation by `T⁻ⁿ`. -/
+theorem _root_.BialgHom.ofConv_inv_genericPoint_mul_mul_coeff (l : H →ₐc[R] LaurentPolynomial R)
+    (F : WithConv (H →ₐ[R] LaurentPolynomial A)) (h : H) (n : ℤ) :
+    ((genericPoint A l)⁻¹ * F * genericPoint A l).ofConv ((conjugationAlgHom l h).coeff n) =
+      F.ofConv ((conjugationAlgHom l h).coeff n) * LaurentPolynomial.T (-n) := by
+  have h := l.ofConv_pointsHom_mul_mul_inv_coeff (LaurentPolynomial.genericUnit A)⁻¹ F h n
+  rwa [map_inv, inv_inv, ← genericPoint_eq_pointsHom, inv_zpow',
+    LaurentPolynomial.genericUnit_zpow_val] at h
+
 /-- **Integrality of a conjugate by `l(u)`.** Let `φ : A → B` be injective. For `g ∈ G(B)` and
 `u ∈ Bˣ`, the point `l(u) g l(u)⁻¹` comes from `G(A)` exactly when `A` contains `cₙ(h)(g) uⁿ` for
 all functions `h` on `G` and all `n`, where `cₙ(h)` is the `n`-th coefficient of universal
