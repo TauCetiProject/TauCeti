@@ -20,8 +20,10 @@ are independent of these points and of each other, and each has the law `ν_(n-m
 `n - m` of the Galton–Watson process with offspring law `TauCeti.SierpinskiGasket.crossingLaw`
 started from one individual (`TauCeti.SierpinskiGasket.map_skeleton_durations`). This is also the
 law of the crossing time of the level-`(n - m)` graph
-(`TauCeti.SierpinskiGasket.map_crossingTime`), and its mean is `5^(n-m)`. So, in law, the walk on a
-finer graph is the walk on a coarser one, slowed down by independent random durations.
+(`TauCeti.SierpinskiGasket.map_crossingTime`), and its mean is `5^(n-m)`. So the walk on a finer
+graph, observed only at its successive disjoint hits of `V_m`, has the walk on the coarser graph as
+its skeleton, with independent random durations between the observations. Nothing is said about its
+positions between two observations.
 
 For `n = m + 1` this is the decimation theorem
 (`TauCeti.SierpinskiGasket.map_skeleton_durations_succ`), and the general case follows by induction
@@ -90,14 +92,6 @@ private theorem hasLaw_skeleton_durations_vertices_iff {x : ↥(vertices n)}
   rw [← hmap]
   exact ⟨fun h ↦ h.map_eq, fun h ↦ ⟨hm.aemeasurable, h⟩⟩
 
-/-- No generation of the Galton–Watson process with offspring law `crossingLaw` is empty. -/
-private theorem gwKernel_pow_crossingLaw_one_singleton_zero (n : ℕ) :
-    (crossingLaw.gwKernel ^ n) 1 {0} = 0 :=
-  measure_eq_zero_iff_ae_notMem.2 <| by
-    filter_upwards [ae_two_pow_mul_le_gwKernel_pow_crossingLaw n 1] with t ht h0
-    rw [mem_singleton_iff.1 h0] at ht
-    simp at ht
-
 /-- **Nesting across levels.** For `m ≤ n`, run the walk on the level-`n` graph from a point `x` of
 `V_m`, and watch it at its successive disjoint hits of `V_m`. The points reached and the durations
 between the hits are independent. The points reached form the walk on the level-`m` graph started at
@@ -131,26 +125,9 @@ theorem map_skeleton_durations (hmn : m ≤ n) {x : ↥(vertices m)} {x' : ↥(v
     have hnest := hstep.prodMk_skeleton_durations_of_subset (X := id) (monotone_vertices hmn)
       (toFinite _).measurableSet
       (hasLaw_skeleton_durations_vertices_iff.2 (ih (x' := ⟨x, hxn⟩) rfl))
-      fun _ ↦ gwKernel_pow_crossingLaw_one_singleton_zero _
+      fun _ ↦ gwKernel_pow_crossingLaw_singleton_of_lt (by simp)
     rw [Nat.succ_sub hmn, Nat.succ_eq_add_one, ← Measure.gwKernel_pow_apply_bind_convolutionPower]
     exact hasLaw_skeleton_durations_vertices_iff.1 hnest
-
-/-- The walk in the plane is at each neighbour of its starting point with the same probability after
-one step. -/
-private theorem map_coe_walkLaw_real_apply_one_eq {x : ↥(vertices n)} {z : Plane}
-    (hz : z ∈ neighbors n x) :
-    ((walkLaw n x).map fun ω k ↦ (ω k : Plane)).real {y | y 1 = z} =
-      ((neighbors n x).card : ℝ)⁻¹ := by
-  have hzn : z ∈ vertices n := mem_vertices_of_mem_neighbors (mem_neighbors_comm.1 hz)
-  have hpre : (fun (ω : ℕ → ↥(vertices n)) k ↦ (ω k : Plane)) ⁻¹' {y | y 1 = z} =
-      (fun ω ↦ ω 1) ⁻¹' {⟨z, hzn⟩} := by
-    ext ω
-    simp [Subtype.ext_iff]
-  rw [map_measureReal_apply (by fun_prop)
-      (measurableSet_eq_fun (measurable_pi_apply 1) measurable_const), hpre,
-    ← map_measureReal_apply (measurable_pi_apply 1) (measurableSet_singleton _), walkLaw_def,
-    markovChainLaw_dirac_map_eval_one, measureReal_def, levelNetwork_walk_apply_singleton,
-    ite_eq_left (mem_neighbors.1 hz), ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
 /-- **One step of the nested walk.** For `m ≤ n`, run the walk on the level-`n` graph from a point
 `x` of `V_m`, and let `z` be a neighbour of `x` in the level-`m` graph. The probability that the
@@ -190,6 +167,7 @@ theorem walkLaw_real_disjointHits_one_eq_and_skeleton_one_eq (hmn : m ≤ n) {x 
       0).measureReal_preimage (measurableSet_singleton d).nullMeasurableSet
   rw [measureReal_congr hE, ← map_measureReal_apply hF (hs.prod he),
     map_skeleton_durations hmn (x := ⟨x, hx⟩) rfl, measureReal_prod_prod, hdur,
-    map_coe_walkLaw_real_apply_one_eq (x := ⟨x, hx⟩) hz, div_eq_inv_mul]
+    map_measureReal_apply (by fun_prop) hs, preimage_ofPred_eq,
+    walkLaw_real_apply_one_eq (x := ⟨x, hx⟩) hz, div_eq_inv_mul]
 
 end TauCeti.SierpinskiGasket

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Nesting
-import TauCeti.Analysis.SierpinskiGasket.RandomWalk.Crossing.Time
 import TauCeti.Examples.Analysis.SierpinskiGasket.CrossingTime
 
 /-!
