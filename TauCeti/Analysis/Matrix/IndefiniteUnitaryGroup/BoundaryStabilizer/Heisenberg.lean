@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Sieg
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ProperAction
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.ProperAction.Continuity
 
 /-!
@@ -243,23 +245,20 @@ theorem isClosedEmbedding_toProjective : IsClosedEmbedding (toProjective e) := b
 /-- **The Heisenberg group of the pole of a unitary splitting `e`**, as a topological group, is the
 group of Heisenberg translations of the Siegel domain. -/
 noncomputable def equivHeisenbergSubgroup :
-    SiegelHeisenberg E ≃ₜ* heisenbergSubgroup (siegelPole e) where
-  toMulEquiv := (MonoidHom.ofInjective (toProjective_injective e)).trans
-    (MulEquiv.subgroupCongr (range_toProjective e))
-  continuous_toFun := (isClosedEmbedding_toProjective e).continuous.subtype_mk _
-  continuous_invFun := by
-    refine (isClosedEmbedding_toProjective e).isInducing.continuous_iff.2
-      (continuous_subtypeVal.congr fun γ ↦ ?_)
-    let f := (MonoidHom.ofInjective (toProjective_injective e)).trans
-      (MulEquiv.subgroupCongr (range_toProjective e))
-    obtain ⟨n, rfl⟩ := f.surjective γ
-    exact congrArg (toProjective e) (f.symm_apply_apply n).symm
+    SiegelHeisenberg E ≃ₜ* heisenbergSubgroup (siegelPole e) :=
+  (ContinuousMonoidHom.equivRangeOfIsEmbedding
+    ⟨toProjective e, (isClosedEmbedding_toProjective e).continuous⟩
+    (isClosedEmbedding_toProjective e).isEmbedding).trans
+    ((ContinuousMulEquiv.refl _).ofSubgroups _ _
+      (by ext; simp [← range_toProjective]))
 
 @[simp]
 theorem coe_equivHeisenbergSubgroup (n : SiegelHeisenberg E) :
     (equivHeisenbergSubgroup e n : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) =
-      toProjective e n :=
-  (rfl)
+      toProjective e n := by
+  rw [equivHeisenbergSubgroup, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.coe_ofSubgroups_apply, ContinuousMulEquiv.refl_apply]
+  exact congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ n)
 
 end SiegelHeisenberg
 
