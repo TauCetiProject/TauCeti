@@ -52,6 +52,30 @@ namespace ResidueModule
 variable {K V N M : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [NormedAddCommGroup V] [IsUltrametricDist V] [NormedSpace K V] [CompleteSpace V]
 
+omit [IsUltrametricDist K] [CompleteSpace K] [CompleteSpace V] in
+/-- With an orthonormal basis, a vector of norm less than one has the norm of a scalar of norm
+less than one. -/
+private theorem exists_norm_le_norm_lt_one {x : N → V} (hx : IsOrthonormalBasis K x) {v : V}
+    (hv : ‖v‖ < 1) : ∃ a : K, ‖v‖ ≤ ‖a‖ ∧ ‖a‖ < 1 := by
+  obtain ⟨a, ha⟩ := hx.exists_norm_eq v
+  exact ⟨a, ha.ge, ha ▸ hv⟩
+
+omit [CompleteSpace K] in
+/-- In a subring `T` of the closed unit ball in which every element of norm one is invertible, the
+residue of each element is zero or invertible with inverse the residue of an element of `T`. -/
+private theorem mk_eq_zero_or_exists_mul_eq_one {T : Subring K}
+    (hTb : T ≤ Subring.unitClosedBall K) (hTinv : ∀ a ∈ T, ‖a‖ = 1 → a⁻¹ ∈ T) (a : T) :
+    Ideal.Quotient.mk (unitBallIdeal K) (Subring.inclusion hTb a) = 0 ∨
+      ∃ b : T, Ideal.Quotient.mk (unitBallIdeal K) (Subring.inclusion hTb b) *
+        Ideal.Quotient.mk (unitBallIdeal K) (Subring.inclusion hTb a) = 1 := by
+  rcases (Subring.mem_unitClosedBall.1 (hTb a.property)).lt_or_eq with ha | ha
+  · exact .inl (Ideal.Quotient.eq_zero_iff_mem.2 (mem_unitBallIdeal.2 ha))
+  · refine .inr ⟨⟨(a : K)⁻¹, hTinv a a.property ha⟩, ?_⟩
+    rw [← map_mul, ← map_one (Ideal.Quotient.mk _)]
+    congr 1
+    ext
+    exact inv_mul_cancel₀ (norm_ne_zero_iff.1 (ha ▸ one_ne_zero))
+
 section Coefficients
 
 variable [TopologicalSpace N] [DiscreteTopology N] {x : N → V} (hx : IsOrthonormalBasis K x)
@@ -130,10 +154,7 @@ private theorem exists_norm_sub_sum_smul_lt_one (hTb : T ≤ Subring.unitClosedB
     ∃ (s : Finset M) (a : M → K), (∀ μ, a μ ∈ T) ∧ ‖x ν - ∑ μ ∈ s, a μ • (y μ : V)‖ < 1 := by
   classical
   let := Ideal.Quotient.field (unitBallIdeal K)
-  have hT1 (a : K) (ha : a ∈ T) : ‖a‖ ≤ 1 := Subring.mem_unitClosedBall.1 (hTb ha)
-  have hV (v : V) (hv : ‖v‖ < 1) : ∃ a : K, ‖v‖ ≤ ‖a‖ ∧ ‖a‖ < 1 := by
-    obtain ⟨a, ha⟩ := hx.exists_norm_eq v
-    exact ⟨a, ha.ge, ha ▸ hv⟩
+  have hV := fun v : V ↦ exists_norm_le_norm_lt_one (v := v) hx
   -- The reduction `φ : T → k` and its image, the subfield `F` of `k`.
   let φ : T →+* Subring.unitClosedBall K ⧸ unitBallIdeal K :=
     (Ideal.Quotient.mk _).comp (Subring.inclusion hTb)
@@ -141,15 +162,9 @@ private theorem exists_norm_sub_sum_smul_lt_one (hTb : T ≤ Subring.unitClosedB
     { φ.range with
       inv_mem' := by
         rintro _ ⟨a, rfl⟩
-        rcases (hT1 a a.property).lt_or_eq with ha | ha
-        · rw [show φ a = 0 from Ideal.Quotient.eq_zero_iff_mem.2 (mem_unitBallIdeal.2 ha),
-            inv_zero]
-          exact ⟨0, map_zero φ⟩
-        · refine ⟨⟨(a : K)⁻¹, hTinv a a.property ha⟩, eq_inv_of_mul_eq_one_left ?_⟩
-          rw [← map_mul, ← map_one φ]
-          congr 1
-          ext
-          exact inv_mul_cancel₀ (norm_ne_zero_iff.1 (ha ▸ one_ne_zero)) }
+        obtain h | ⟨b, hb⟩ := mk_eq_zero_or_exists_mul_eq_one hTb hTinv a
+        · exact ⟨0, by rw [map_zero]; exact (inv_eq_zero.2 h).symm⟩
+        · exact ⟨b, eq_inv_of_mul_eq_one_left hb⟩ }
   let xb (ν : N) : unitClosedBallSubmodule K V :=
     ⟨x ν, mem_unitClosedBallSubmodule.2 (hx.isOrthonormalFamily.norm_apply_eq_one ν).le⟩
   -- The residues of the `y μ` are `F`-combinations of those of the `x ν`, by truncation.
@@ -249,10 +264,8 @@ theorem isOrthonormalBasis_of_isBald {x : N → V} (hx : IsOrthonormalBasis K x)
   classical
   let : TopologicalSpace N := ⊥
   have : DiscreteTopology N := ⟨rfl⟩
-  have hV (v : V) (hv : ‖v‖ < 1) : ∃ a : K, ‖v‖ ≤ ‖a‖ ∧ ‖a‖ < 1 := by
-    obtain ⟨a, ha⟩ := hx.exists_norm_eq v
-    exact ⟨a, ha.ge, ha ▸ hv⟩
-  refine ⟨(linearIndependent_mk_iff_of_forall_exists_norm_le hV).1 hli, ?_⟩
+  refine ⟨(linearIndependent_mk_iff_of_forall_exists_norm_le
+    fun _ ↦ exists_norm_le_norm_lt_one hx).1 hli, ?_⟩
   -- A closed bald subring `T ⊇ S ∩ K⁰` of the closed unit ball, with bound `ε` for its norms
   -- below one, in which every element of norm one is invertible.
   obtain ⟨T, hST, hTc, hTn, hTinv⟩ :=

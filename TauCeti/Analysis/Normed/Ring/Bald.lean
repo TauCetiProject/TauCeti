@@ -80,6 +80,27 @@ section Field
 
 variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
+omit [IsUltrametricDist K] in
+/-- The localisation of a subring `S` at its elements of norm one: the `a` with `t * a ∈ S` for
+some `t ∈ S` of norm one. -/
+private def normOneLocalization (S : Subring K) : Subring K where
+  carrier := {a | ∃ t ∈ S, ‖t‖ = 1 ∧ t * a ∈ S}
+  mul_mem' := by
+    rintro a b ⟨s, hs, hs1, hsa⟩ ⟨t, ht, ht1, htb⟩
+    refine ⟨s * t, S.mul_mem hs ht, by rw [norm_mul, hs1, ht1, one_mul], ?_⟩
+    rw [show s * t * (a * b) = (s * a) * (t * b) by ring]
+    exact S.mul_mem hsa htb
+  one_mem' := ⟨1, S.one_mem, norm_one, by simp⟩
+  add_mem' := by
+    rintro a b ⟨s, hs, hs1, hsa⟩ ⟨t, ht, ht1, htb⟩
+    refine ⟨s * t, S.mul_mem hs ht, by rw [norm_mul, hs1, ht1, one_mul], ?_⟩
+    rw [show s * t * (a + b) = t * (s * a) + s * (t * b) by ring]
+    exact S.add_mem (S.mul_mem ht hsa) (S.mul_mem hs htb)
+  zero_mem' := ⟨1, S.one_mem, norm_one, by simp⟩
+  neg_mem' := by
+    rintro a ⟨s, hs, hs1, hsa⟩
+    exact ⟨s, hs, hs1, by simpa only [mul_neg] using S.neg_mem hsa⟩
+
 /-- **Closed subrings with invertible elements of norm one.** Every subring `S` of an ultrametric
 normed field lies in a closed subring `T` in which every element of norm one is invertible, such
 that every norm of an element of `T` is the norm of an element of `S`. So `T` is bald if `S` is
@@ -88,25 +109,7 @@ one takes the closure of the localisation of `S` at its elements of norm one. -/
 theorem exists_le_isClosed_forall_inv_mem (S : Subring K) :
     ∃ T : Subring K, S ≤ T ∧ IsClosed (T : Set K) ∧ (∀ a ∈ T, ∃ b ∈ S, ‖a‖ = ‖b‖) ∧
       ∀ a ∈ T, ‖a‖ = 1 → a⁻¹ ∈ T := by
-  -- The localisation `L` of `S` at its elements of norm one: the `a` with `t * a ∈ S` for some
-  -- `t ∈ S` of norm one.
-  let L : Subring K :=
-    { carrier := {a | ∃ t ∈ S, ‖t‖ = 1 ∧ t * a ∈ S}
-      mul_mem' := by
-        rintro a b ⟨s, hs, hs1, hsa⟩ ⟨t, ht, ht1, htb⟩
-        refine ⟨s * t, S.mul_mem hs ht, by rw [norm_mul, hs1, ht1, one_mul], ?_⟩
-        rw [show s * t * (a * b) = (s * a) * (t * b) by ring]
-        exact S.mul_mem hsa htb
-      one_mem' := ⟨1, S.one_mem, norm_one, by simp⟩
-      add_mem' := by
-        rintro a b ⟨s, hs, hs1, hsa⟩ ⟨t, ht, ht1, htb⟩
-        refine ⟨s * t, S.mul_mem hs ht, by rw [norm_mul, hs1, ht1, one_mul], ?_⟩
-        rw [show s * t * (a + b) = t * (s * a) + s * (t * b) by ring]
-        exact S.add_mem (S.mul_mem ht hsa) (S.mul_mem hs htb)
-      zero_mem' := ⟨1, S.one_mem, norm_one, by simp⟩
-      neg_mem' := by
-        rintro a ⟨s, hs, hs1, hsa⟩
-        exact ⟨s, hs, hs1, by simpa only [mul_neg] using S.neg_mem hsa⟩ }
+  let L := normOneLocalization S
   have hLS : S ≤ L := fun a ha ↦ ⟨1, S.one_mem, norm_one, by rwa [one_mul]⟩
   -- The carrier of `L.topologicalClosure` is, by definition, the closure of `L`.
   have hT : (L.topologicalClosure : Set K) = _root_.closure (L : Set K) := rfl
