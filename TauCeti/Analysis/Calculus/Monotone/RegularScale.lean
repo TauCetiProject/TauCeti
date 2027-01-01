@@ -31,9 +31,9 @@ would be too large if this happened at every `ρ ∈ [4 / 7, 8 / 9]`.
 
 * J. Bourgain, *On triples in arithmetic progression*, Geom. Funct. Anal. 9 (1999), 968–984.
 * T. Sanders, *On the Bogolyubov–Ruzsa lemma*, Anal. PDE 5 (2012), 627–655, Lemma 5.2.
-* Y. Dillies and B. Bloom, [LeanAPAP](https://github.com/YaelDillies/LeanAPAP) (Apache-2.0), where
-  regular Bohr sets in finite abelian groups are defined by the same two inequalities, with
-  `K = 100 * rank`.
+* T. Bloom, Y. Dillies and B. Mehta, [LeanAPAP](https://github.com/YaelDillies/LeanAPAP)
+  (Apache-2.0), where regular Bohr sets in finite abelian groups are defined by the same two
+  inequalities, with `K = 100 * rank`.
 * OpenAI, [openai/math](https://github.com/openai/math) at commit `adc7f124` (Apache-2.0), where the
   theorem is proved for Bohr sets in `ℤ/N`, with `K = 200 * max 1 rank`, by the same covering
   argument.
