@@ -13,12 +13,12 @@ public import TauCeti.Statistics.Estimation.Unbiased
 import Mathlib.Data.Fin.Tuple.Embedding
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Probability.HasLaw
 import TauCeti.Data.Fintype.Card.Embedding
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Integral.Kernel.Pairing
 
 /-!
 # U-statistics
@@ -283,18 +283,8 @@ under `Pⁿ`, for a σ-finite measure `P`. -/
 theorem uStatistic_congr_ae {P : Measure E} [SigmaFinite P] {h₁ h₂ : (Fin m → E) → ℝ}
     (h : h₁ =ᵐ[Measure.pi fun _ ↦ P] h₂) :
     uStatistic m n h₁ =ᵐ[Measure.pi fun _ ↦ P] uStatistic m n h₂ := by
-  have hf (f : Fin m ↪ Fin n) : ∀ᵐ x ∂(Measure.pi fun _ ↦ P), h₁ (x ∘ f) = h₂ (x ∘ f) := by
-    rcases n with _ | n
-    · have (j : {j // j ∉ Set.range f}) : IsProbabilityMeasure P := j.val.elim0
-      exact (measurePreserving_pi_comp_embedding (fun _ ↦ P) f).quasiMeasurePreserving.ae h
-    rcases eq_zero_or_neZero P with rfl | _
-    · have h0 : (Measure.pi fun _ : Fin (n + 1) ↦ (0 : Measure E)) = 0 :=
-        Measure.measure_univ_eq_zero.1 (by simp [Measure.pi_univ])
-      simp [h0]
-    -- `P` has the same null sets as the probability measure `P.toFinite`.
-    exact (Measure.AbsolutelyContinuous.pi fun _ ↦ absolutelyContinuous_toFinite P).ae_le
-      ((measurePreserving_pi_comp_embedding (fun _ ↦ P.toFinite) f).quasiMeasurePreserving.ae
-        ((Measure.AbsolutelyContinuous.pi fun _ ↦ toFinite_absolutelyContinuous P).ae_le h))
+  have hf (f : Fin m ↪ Fin n) : ∀ᵐ x ∂(Measure.pi fun _ ↦ P), h₁ (x ∘ f) = h₂ (x ∘ f) :=
+    (Measure.quasiMeasurePreserving_pi_comp_embedding (fun _ ↦ P) f).ae h
   filter_upwards [ae_all_iff.2 hf] with x hx
   simp only [uStatistic_eq_sum_embedding, hx]
 
@@ -346,10 +336,8 @@ theorem _root_.MeasureTheory.Integrable.integral_uStatistic_inner
       ‖∫ x, ψ x ∂P‖ ^ 2 := by
   -- Move the kernel to `E × E` and use Fubini's theorem.
   have h := measurePreserving_finTwoArrow P
-  have hint : Integrable (fun z : E × E ↦ ⟪ψ z.1, ψ z.2⟫_ℝ) (P.prod P) :=
-    hψ.op_fst_snd (op := fun a b ↦ ⟪a, b⟫_ℝ) (by fun_prop)
-      ⟨1, fun a b ↦ by simpa using norm_inner_le_norm (𝕜 := ℝ) a b⟩ hψ
-  refine (integral_uStatistic P hn (h.integrable_comp_of_integrable hint)).trans ?_
+  refine (integral_uStatistic P hn
+    (h.integrable_comp_of_integrable (hψ.inner_fst_snd (𝕜 := ℝ) hψ))).trans ?_
   rw [← real_inner_self_eq_norm_sq]
   exact (h.integral_comp (MeasurableEquiv.measurableEmbedding _)
     fun z : E × E ↦ ⟪ψ z.1, ψ z.2⟫_ℝ).trans (integral_prod_bilin (innerSL ℝ) hψ hψ)

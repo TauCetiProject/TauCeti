@@ -30,7 +30,8 @@ measure `Measure.pi fun i ↦ μ (e i)` on `ι`. The retained factors are arbitr
 discarded factors are σ-finite but need not be probability measures: it suffices that their
 product is one. For probability factors this is the
 finite-family form of the fact that a subfamily of independent coordinates is still independent,
-with the same laws.
+with the same laws. Without the condition on the product of the discarded factors, the restriction
+is still quasi-measure-preserving.
 
 Conversely, if a function of the retained coordinates is almost everywhere strongly measurable as a
 function on the whole product, then it is so on the product of the retained factors, provided that
@@ -249,6 +250,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
   to a box with measurable sides is the product of the restrictions, with no σ-finiteness
   assumption;
+* `MeasureTheory.Measure.quasiMeasurePreserving_pi_comp_embedding` — restricting a product
+  assignment along an embedding is quasi-measure-preserving if the discarded factors are σ-finite;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
   predicate;
@@ -331,33 +334,40 @@ theorem pi_singleton {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measu
   simpa using (h {f}).trans (le_toMeasure_apply _ _ _)
 
 open Classical in
-/-- One inequality of `measurePreserving_pi_comp_embedding`, for arbitrary factors whose discarded
-total masses multiply to `1`: the pushforward of `Measure.pi μ` along the restriction is at most
-the product outer measure on `ι`, since the preimage of a box lies in a box whose discarded sides
-are full. -/
-private theorem pi_preimage_comp_embedding_le {ι κ : Type*} [Fintype ι] [Fintype κ]
+/-- For arbitrary factors whose discarded total masses multiply to `c`, the pushforward of
+`Measure.pi μ` along the restriction, divided by `c`, is at most the product measure on `ι`, since
+the preimage of a box lies in a box whose discarded sides are full. For `c = 1` this is one
+inequality of `measurePreserving_pi_comp_embedding`. -/
+private theorem inv_mul_pi_preimage_comp_embedding_le {ι κ : Type*} [Fintype ι] [Fintype κ]
     {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ↪ κ)
-    (hone : ∏ j : {j // j ∉ range e}, μ j univ = 1) {A : Set (∀ i, α (e i))}
-    (hA : MeasurableSet A) :
-    Measure.pi μ ((fun x : ∀ j, α j => fun i => x (e i)) ⁻¹' A) ≤
+    (A : Set (∀ i, α (e i))) :
+    (∏ j : {j // j ∉ range e}, μ j univ)⁻¹ *
+        Measure.pi μ ((fun x : ∀ j, α j => fun i => x (e i)) ⁻¹' A) ≤
       Measure.pi (fun i => μ (e i)) A := by
   set r : (∀ j, α j) → ∀ i, α (e i) := fun x i ↦ x (e i)
-  have h : OuterMeasure.map r (Measure.pi μ).toOuterMeasure ≤
+  set c := ∏ j : {j // j ∉ range e}, μ j univ with hc
+  have h : c⁻¹ • OuterMeasure.map r (Measure.pi μ).toOuterMeasure ≤
       OuterMeasure.pi fun i ↦ (μ (e i)).toOuterMeasure := by
     refine OuterMeasure.le_pi.2 fun t _ ↦ ?_
-    calc Measure.pi μ (r ⁻¹' univ.pi t)
-        ≤ Measure.pi μ (univ.pi fun j ↦ eval j '' (r ⁻¹' univ.pi t)) :=
-          measure_mono (subset_pi_eval_image _ _)
-      _ ≤ ∏ j, μ j (eval j '' (r ⁻¹' univ.pi t)) := Measure.pi_pi_le _ _
-      _ ≤ (∏ i, μ (e i) (t i)) * ∏ j : {j // j ∉ range e}, μ j univ := by
-          rw [← e.injective.prod_comp_mul_prod_subtype_notMem_range]
+    calc c⁻¹ * Measure.pi μ (r ⁻¹' univ.pi t)
+        ≤ c⁻¹ * Measure.pi μ (univ.pi fun j ↦ eval j '' (r ⁻¹' univ.pi t)) := by
+          gcongr
+          exact subset_pi_eval_image _ _
+      _ ≤ c⁻¹ * ∏ j, μ j (eval j '' (r ⁻¹' univ.pi t)) := by
+          gcongr
+          exact Measure.pi_pi_le _ _
+      _ ≤ c⁻¹ * (c * ∏ i, μ (e i) (t i)) := by
+          rw [← e.injective.prod_comp_mul_prod_subtype_notMem_range, mul_comm c, hc]
           gcongr with i
           · exact image_subset_iff.2 fun x hx ↦ hx i (mem_univ i)
           · exact subset_univ _
-      _ = ∏ i, μ (e i) (t i) := by rw [hone, mul_one]
-  calc Measure.pi μ (r ⁻¹' A) = OuterMeasure.map r (Measure.pi μ).toOuterMeasure A := rfl
+      _ ≤ ∏ i, μ (e i) (t i) := by
+          rw [← mul_assoc]
+          exact mul_le_of_le_one_left' (ENNReal.inv_mul_le_one c)
+  calc c⁻¹ * Measure.pi μ (r ⁻¹' A)
+      = (c⁻¹ • OuterMeasure.map r (Measure.pi μ).toOuterMeasure) A := rfl
     _ ≤ OuterMeasure.pi (fun i ↦ (μ (e i)).toOuterMeasure) A := h A
-    _ = Measure.pi (fun i => μ (e i)) A := by rw [Measure.pi, toMeasure_apply _ _ hA]
+    _ ≤ Measure.pi (fun i => μ (e i)) A := le_toMeasure_apply _ _ _
 
 open Classical in
 /-- Restricting a finite product-distributed assignment along an embedding of index types is
@@ -388,7 +398,7 @@ theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintyp
   refine ⟨hr, Measure.ext fun A hA ↦ ?_⟩
   rw [Measure.map_apply hr hA]
   refine le_antisymm ?_ ?_
-  · exact pi_preimage_comp_embedding_le μ e hone hA
+  · simpa only [hone, inv_one, one_mul] using inv_mul_pi_preimage_comp_embedding_le μ e A
   · -- Conversely, `P ⊗ ν` carried back to `κ` lies below the product outer measure on `κ`, and it
     -- gives `r ⁻¹' A` the mass `P A`.
     have h : OuterMeasure.map E.symm (P.prod ν).toOuterMeasure ≤
@@ -1295,6 +1305,41 @@ theorem restrict_pi_pi_of_measurableSet {ι : Type*} [Fintype ι] {α : ι → T
       simpa only [mem_univ_pi] using Measure.ae_pi_of_ae fun i ↦ ae_restrict_mem (hs i)
     rw [← Measure.restrict_eq_self_of_ae_mem hmem]
     exact Measure.restrict_mono_measure (pi_mono fun i ↦ Measure.restrict_le_self) _
+
+/-- **Restriction to some coordinates of a product measure.** Restricting a finite product
+assignment along an embedding `e` of index types pulls null sets of the product of the selected
+factors `μ (e i)` back to null sets of `Measure.pi μ`. The retained factors are arbitrary, and the
+discarded ones are σ-finite. If the product of the discarded factors is a probability measure, the
+restriction is measure preserving, by `TauCeti.measurePreserving_pi_comp_embedding`. -/
+theorem quasiMeasurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ↪ κ)
+    [hσ : ∀ j : {j // j ∉ range e}, SigmaFinite (μ j)] :
+    QuasiMeasurePreserving (fun x : ∀ j, α j ↦ fun i ↦ x (e i))
+      (Measure.pi μ) (Measure.pi fun i ↦ μ (e i)) := by
+  classical
+  -- Exhaust the space by boxes whose retained sides are full and whose discarded sides have
+  -- finite measure.
+  have hs (j : κ) : ∃ s : ℕ → Set (α j), Monotone s ∧ (∀ n, MeasurableSet (s n)) ∧
+      ⋃ n, s n = univ ∧ (j ∈ range e → ∀ n, s n = univ) ∧ (j ∉ range e → ∀ n, μ j (s n) ≠ ∞) := by
+    by_cases hj : j ∈ range e
+    · exact ⟨fun _ ↦ univ, monotone_const, fun _ ↦ .univ, iUnion_const _, fun _ _ ↦ rfl,
+        fun h ↦ (h hj).elim⟩
+    · have : SigmaFinite (μ j) := hσ ⟨j, hj⟩
+      exact ⟨spanningSets (μ j), monotone_spanningSets _, measurableSet_spanningSets _,
+        iUnion_spanningSets _, fun h ↦ (hj h).elim,
+        fun _ n ↦ (measure_spanningSets_lt_top _ n).ne⟩
+  choose s hmono hmeas hU hret hfin using hs
+  have hr : Measurable fun x : ∀ j, α j ↦ fun i ↦ x (e i) := by fun_prop
+  refine ⟨hr.aemeasurable, .mk fun A hA h0 ↦ ?_⟩
+  rw [map_apply hr hA, ← inter_univ (_ ⁻¹' A), ← Set.pi_univ univ, ← funext hU,
+    ← iUnion_univ_pi_of_monotone hmono, inter_iUnion, measure_iUnion_null_iff]
+  intro n
+  rw [← restrict_apply (hr hA), restrict_pi_pi_of_measurableSet μ fun j ↦ hmeas j n]
+  have h := TauCeti.inv_mul_pi_preimage_comp_embedding_le (fun j ↦ (μ j).restrict (s j n)) e A
+  simp only [hret _ (mem_range_self _), restrict_univ, h0, nonpos_iff_eq_zero, mul_eq_zero,
+    ENNReal.inv_eq_zero] at h
+  refine h.resolve_left (ENNReal.prod_ne_top fun j _ ↦ ?_)
+  simpa using hfin j j.property n
 
 /-- **Fibres over a set of coordinates.** The measure of a set under a finite product measure is
 the integral, over the coordinates outside `p`, of the product measures of its fibres over the
