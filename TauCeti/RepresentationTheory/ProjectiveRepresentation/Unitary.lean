@@ -12,7 +12,8 @@ public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
 public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Basic
-import Mathlib.Analysis.CStarAlgebra.Basic
+import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+import Mathlib.Analysis.CStarAlgebra.Spectrum
 import Mathlib.Analysis.InnerProductSpace.StarOrder
 
 /-!
@@ -180,7 +181,7 @@ theorem multiplier_one_right (x : G) : D.multiplier x 1 = 1 := by
 theorem multiplier_self_inv_comm (x : G) : D.multiplier x x⁻¹ = D.multiplier x⁻¹ x := by
   simpa using D.multiplier_mul_mul x x⁻¹ x
 
-/-- The inverse of `U x` is `m x x⁻¹⁻¹ • U x⁻¹`. -/
+/-- The inverse of `U x` is `(m x x⁻¹)⁻¹ • U x⁻¹`. -/
 theorem inv_eq (x : G) : (D x)⁻¹ = (D.multiplier x x⁻¹)⁻¹ • D x⁻¹ := by
   rw [inv_eq_iff_mul_eq_one, mul_smul_comm, mul_eq, mul_inv_cancel, map_one, smul_smul,
     inv_mul_cancel, one_smul]
@@ -326,6 +327,8 @@ theorem rephase_apply (c : G → Circle) (hc : Continuous c) (hc₁ : c 1 = 1) (
     D.rephase c hc hc₁ x = c x • D x :=
   (rfl)
 
+/-- Rephasing by `c` multiplies the multiplier by the coboundary of `c`: the new multiplier is
+`c x * c y * (c (x * y))⁻¹ * m x y`. -/
 @[simp]
 theorem multiplier_rephase (c : G → Circle) (hc : Continuous c) (hc₁ : c 1 = 1) (x y : G) :
     (D.rephase c hc hc₁).multiplier x y = c x * c y * (c (x * y))⁻¹ * D.multiplier x y :=
@@ -383,13 +386,8 @@ theorem conjStarAlgAut_adjoint (x : G) (A : H →L[ℂ] H) :
 
 /-- The conjugation action is isometric. -/
 @[simp]
-theorem norm_conjStarAlgAut_apply (x : G) (A : H →L[ℂ] H) : ‖D.conjStarAlgAut x A‖ = ‖A‖ := by
-  rw [conjStarAlgAut_def, Unitary.conjStarAlgAut_apply, ← Unitary.coe_star,
-    CStarRing.norm_mul_coe_unitary,
-    CStarRing.norm_coe_unitary_mul]
-
-theorem isometry_conjStarAlgAut (x : G) : Isometry (D.conjStarAlgAut x) :=
-  AddMonoidHomClass.isometry_of_norm _ (D.norm_conjStarAlgAut_apply x)
+theorem norm_conjStarAlgAut_apply (x : G) (A : H →L[ℂ] H) : ‖D.conjStarAlgAut x A‖ = ‖A‖ :=
+  StarAlgEquiv.norm_map (D.conjStarAlgAut x) A
 
 /-- The conjugation action preserves and reflects positivity. -/
 @[simp]
@@ -411,9 +409,7 @@ theorem conjStarAlgAut_rankOne (x : G) (u v : H) :
 theorem continuous_conjStarAlgAut_apply (A : H →L[ℂ] H) (v : H) :
     Continuous fun x => D.conjStarAlgAut x A v := by
   simp only [conjStarAlgAut_apply_apply]
-  exact continuous_eval.comp (D.continuous.prodMk
-    (A.continuous.comp (continuous_eval.comp ((continuous_inv.comp D.continuous).prodMk
-      continuous_const))))
+  fun_prop
 
 /-- Rephasing does not change the conjugation action. -/
 @[simp]
@@ -434,6 +430,33 @@ the lift (`TauCeti.ProjectiveUnitaryLift.isTopologicallyIrreducible_rephase_iff`
 def IsTopologicallyIrreducible : Prop :=
   Nontrivial H ∧ ∀ V : Submodule ℂ H, IsClosed (V : Set H) →
     (∀ x, ∀ v ∈ V, D x v ∈ V) → V = ⊥ ∨ V = ⊤
+
+/-- The defining characterization of topological irreducibility. -/
+theorem isTopologicallyIrreducible_iff :
+    D.IsTopologicallyIrreducible ↔ Nontrivial H ∧ ∀ V : Submodule ℂ H, IsClosed (V : Set H) →
+      (∀ x, ∀ v ∈ V, D x v ∈ V) → V = ⊥ ∨ V = ⊤ :=
+  Iff.rfl
+
+variable {D} in
+/-- Construct topological irreducibility from the closed invariant subspace criterion. -/
+theorem IsTopologicallyIrreducible.mk [Nontrivial H]
+    (h : ∀ V : Submodule ℂ H, IsClosed (V : Set H) →
+      (∀ x, ∀ v ∈ V, D x v ∈ V) → V = ⊥ ∨ V = ⊤) :
+    D.IsTopologicallyIrreducible :=
+  ⟨inferInstance, h⟩
+
+variable {D} in
+/-- A topologically irreducible lift acts on a nonzero Hilbert space. -/
+theorem IsTopologicallyIrreducible.nontrivial (h : D.IsTopologicallyIrreducible) :
+    Nontrivial H :=
+  (D.isTopologicallyIrreducible_iff.mp h).1
+
+variable {D} in
+/-- Every closed invariant subspace of a topologically irreducible lift is trivial. -/
+theorem IsTopologicallyIrreducible.eq_bot_or_eq_top (h : D.IsTopologicallyIrreducible)
+    (V : Submodule ℂ H) (hV : IsClosed (V : Set H)) (hinv : ∀ x, ∀ v ∈ V, D x v ∈ V) :
+    V = ⊥ ∨ V = ⊤ :=
+  (D.isTopologicallyIrreducible_iff.mp h).2 V hV hinv
 
 /-- For an honest strongly continuous unitary representation, topological irreducibility of the
 lift is topological irreducibility of the representation. -/
