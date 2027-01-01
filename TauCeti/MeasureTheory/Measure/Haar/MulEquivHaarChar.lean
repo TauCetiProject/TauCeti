@@ -19,6 +19,8 @@ preimages and images.
   measure by `(mulEquivHaarChar D)^n` (`MeasureTheory.Measure.measure_preimage_iterate_symm`).
 * For a regular Haar measure, the image of any set under `φ` has measure `mulEquivHaarChar φ` times
   its measure (`MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul`).
+* For a regular Haar measure `m`, `mulEquivHaarChar φ * ∫ f (φ x) dm(x) = ∫ f dm`
+  (`MeasureTheory.Measure.mulEquivHaarChar_mul_lintegral_comp`).
 -/
 
 public section
@@ -51,3 +53,15 @@ theorem MeasureTheory.Measure.measure_image_eq_mulEquivHaarChar_mul (φ : V ≃�
     m (φ '' X) = mulEquivHaarChar φ * m X := by
   rw [← mulEquivHaarChar_smul_preimage m (X := φ '' X) φ, preimage_image_eq _ φ.injective,
     ENNReal.smul_def, smul_eq_mul]
+
+/-- **Change of variables along a continuous automorphism** for a regular Haar measure:
+`mulEquivHaarChar φ * ∫ f (φ x) dm(x) = ∫ f dm`. -/
+@[to_additive addEquivAddHaarChar_mul_lintegral_comp
+/-- **Change of variables along a continuous additive automorphism** for a regular additive Haar
+measure: `addEquivAddHaarChar φ * ∫ f (φ x) dm(x) = ∫ f dm`. -/]
+theorem MeasureTheory.Measure.mulEquivHaarChar_mul_lintegral_comp (φ : V ≃ₜ* V) (f : V → ℝ≥0∞) :
+    mulEquivHaarChar φ * ∫⁻ x, f (φ x) ∂m = ∫⁻ x, f x ∂m := by
+  have h : ∫⁻ x, f x ∂map φ m = ∫⁻ x, f (φ x) ∂m :=
+    lintegral_map_equiv f φ.toHomeomorph.toMeasurableEquiv
+  nth_rw 2 [← mulEquivHaarChar_smul_map m φ]
+  rw [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul, h]
