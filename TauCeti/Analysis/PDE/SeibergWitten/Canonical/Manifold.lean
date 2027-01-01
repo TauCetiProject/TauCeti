@@ -7,13 +7,20 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Dirac
 public import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ExteriorDerivative
+public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.CliffordCompatible
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.DBar
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Summand
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Analysis.PDE.SeibergWitten.Canonical.Line
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.EndomorphismForm
@@ -115,7 +122,14 @@ derivative `∇''(α u) = (dα + i b α) u + α ∇'u` has squared Hilbert–Sch
 `2 n |dα + i b α|² + 2 n |∇'u|² |α|²`
 (`TauCeti.SeibergWitten.innerCovariantDerivative_smul_add_smul_le`).
 
-The statements are for an abstract Clifford module bundle with a unit section on its canonical
+**The canonical line as a bundle.** The canonical line need not have a global unit section, so the
+last section takes it as a bundle `L` of real rank two, a direct summand of `V` with isometric
+inclusion `i`, adjoint projection `q` and `P = i q`. With every metric connection it is a Hermitian
+line (`TauCeti.SeibergWitten.isHermitianLine_canonicalLine`). For a solution of `D_∇ χ = 0` the
+section `α = q χ` satisfies `|∂bar α| ≤ 2 (|∇ᴾ(χ - P χ)| + 4 |∇P| |χ|)` for the induced connection
+`q ∇ i` (`TauCeti.SeibergWitten.norm_covariantDBar_le_of_diracOperator_eq_zero`).
+
+The other statements are for an abstract Clifford module bundle with a unit section on its canonical
 line, as in
 `TauCeti.SeibergWitten.roughLaplacian_add_smul_add_smul_add_eq_zero_of_diracOperator_eq_zero`.
 For the canonical `Spinᶜ` structure of an almost Hermitian four-manifold, with its spinor bundles,
@@ -146,6 +160,10 @@ equation, like Taubes's identity, is stated for a Clifford multiplication `c : T
   derivative of the canonical component `P χ`.
 * `TauCeti.SeibergWitten.innerCovariantDerivative_smul_add_smul_le`: the bound on the derivative
   of `α u` for the twisted adapted connection `∇''`.
+* `TauCeti.SeibergWitten.norm_covariantDBar_le_of_diracOperator_eq_zero`: the bound on `∂bar α` for
+  the component `α` of a solution on the canonical line, as a section of that line.
+* `TauCeti.SeibergWitten.isHermitianLine_canonicalLine`: the canonical line, with every metric
+  connection, is a Hermitian line.
 
 ## References
 
@@ -835,5 +853,171 @@ theorem norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero_of_mextDeriv_eq_ze
     hcov' hf hg hβ hdirac hL hD e'
 
 end Manifold
+
+/-! ### The canonical line as a direct summand of the Clifford module bundle -/
+
+section CanonicalLine
+
+open TauCeti.Manifold
+open scoped ContDiff _root_.Manifold
+
+variable (o)
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+  {FL : Type*} [NormedAddCommGroup FL] [NormedSpace ℝ FL]
+  {L : M → Type*} [TopologicalSpace (TotalSpace FL L)]
+  [∀ x, NormedAddCommGroup (L x)] [∀ x, InnerProductSpace ℝ (L x)]
+  [FiberBundle FL L] [VectorBundle ℝ FL L]
+  {J : Π x : M, V x →L[ℝ] V x} {j : SmoothAlmostComplexStructure I M}
+  {i : Π x : M, L x →L[ℝ] V x} {q : Π x : M, V x →L[ℝ] L x}
+
+section DBar
+
+variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F V I]
+  {c : Π x : M, TangentSpace I x →L[ℝ] V x →L[ℝ] V x} {cov : _root_.CovariantDerivative I F V}
+  (hi : MDifferentiable I (I.prod 𝓘(ℝ, FL →L[ℝ] F))
+    (fun x ↦ TotalSpace.mk' (FL →L[ℝ] F) (E := fun y ↦ L y →L[ℝ] V y) x (i x)))
+  (hq : MDifferentiable I (I.prod 𝓘(ℝ, F →L[ℝ] FL))
+    (fun x ↦ TotalSpace.mk' (F →L[ℝ] FL) (E := fun y ↦ V y →L[ℝ] L y) x (q x)))
+  (hqi : ∀ x a, q x (i x a) = a) (hadj : ∀ x a b, ⟪i x a, b⟫_ℝ = ⟪a, q x b⟫_ℝ)
+
+/-- The part of `∇χ` other than `∇ᴾ(P χ)` is bounded by `|∇ᴾ(χ - P χ)| + 4 p |χ|`, if
+`|∇P| ≤ p`. -/
+private theorem norm_hom_apply_add_apply_le {P : Π x : M, V x →L[ℝ] V x} {x : M}
+    (hPP : ∀ s, P x (P x s) = P x s) (hPadj : ∀ u v, ⟪P x u, v⟫_ℝ = ⟪u, P x v⟫_ℝ) {p : ℝ}
+    (hp : ‖cov.hom cov P x‖ ≤ p) (χ : Π y : M, V y) {k : Type*} [Fintype k]
+    (b : OrthonormalBasis k ℝ (TangentSpace I x)) (l : k) :
+    ‖cov.hom cov P x (b l) (P x (χ x)) + cov (fun y ↦ χ y - P y (χ y)) x (b l)‖ ≤
+      √((cov.projected P).innerCovariantDerivative (fun y ↦ χ y - P y (χ y))
+        (fun y ↦ χ y - P y (χ y)) x) + 4 * p * ‖χ x‖ := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have hp₀ : 0 ≤ p := (ContinuousLinearMap.opNorm_nonneg _).trans hp
+  have hproj := ContinuousLinearMap.isSymmetricProjection_of_apply hPP hPadj
+  have h₁ : ‖cov.hom cov P x (b l) (P x (χ x))‖ ≤ p * ‖χ x‖ :=
+    ((cov.hom cov P x).norm_apply_orthonormalBasis_apply_le b l _).trans
+      (mul_le_mul hp (hproj.norm_apply_le _) (norm_nonneg _) hp₀)
+  have h₂ := cov.norm_apply_le_sqrt_innerCovariantDerivative_projected_add hPP hPadj
+    (fun y ↦ χ y - P y (χ y)) (b l)
+  rw [b.norm_eq_one, mul_one] at h₂
+  have h₃ : 3 * ‖cov.hom cov P x‖ * ‖χ x - P x (χ x)‖ ≤ 3 * p * ‖χ x‖ := by
+    gcongr
+    exact hproj.norm_sub_apply_le _
+  refine (norm_add_le _ _).trans ((add_le_add h₁ (h₂.trans (add_le_add le_rfl h₃))).trans ?_)
+  exact le_of_eq (by ring)
+
+variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+include hQ hq hadj in
+/-- **The Dirac equation bounds `∂bar α`.** Let `L` be the canonical line, with isometric inclusion
+`i` into the Clifford module bundle and adjoint projection `q`, and let `P = i q`. If the spinor
+`χ`, with canonical component `α = q χ`, satisfies the Dirac equation `D χ = 0` at `x` and
+`|∇P| ≤ p` there, then `|∂bar α| ≤ 2 (|∇ᴾ(χ - P χ)| + 4 p |χ|)` at `x`, where `∂bar` is that of
+the connection induced on `L` and `∇ᴾ` is the projected connection. -/
+theorem norm_covariantDBar_le_of_diracOperator_eq_zero
+    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v)) {x : M}
+    {τ : TangentSpace I x ≃ₗᵢ[ℝ] U} {κ : V x ≃ₗᵢ[ℝ] W}
+    (hκc : ∀ v s, κ (c x v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J x s) = Complex.I • κ s)
+    (hj : ∀ x (v w : TangentSpace I x), ⟪j x v, j x w⟫_ℝ = ⟪v, w⟫_ℝ) {Ω : ⋀[ℝ]^2 U}
+    (hΩω : ∀ u w, ⟪Ω, exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫_ℝ = (j.kahlerTwoForm hj).val x ![u, w])
+    (hiκ : ∀ a, κ (i x a) ∈ positiveHalfSpinors o ρ)
+    (hPκ : ∀ (s : V x) (ψ : positiveHalfSpinors o ρ), κ s = ψ →
+      κ (i x (q x s)) = cliffordProjection o ρ Ω ψ) (hL : finrank ℝ (L x) = 2)
+    {χ : Π y : M, V y} (hχ : MDiffAt (T% χ) x) (hD : cov.diracOperator c χ x = 0) {p : ℝ}
+    (hp : ‖cov.hom cov (fun y ↦ (i y).comp (q y)) x‖ ≤ p) :
+    ‖(cov.summand i q hi hqi).covariantDBar
+        (fun y ↦ (q y).comp ((J y).comp (i y))) j (fun y ↦ q y (χ y)) x‖ ≤
+      2 * (√((cov.projected fun y ↦ (i y).comp (q y)).innerCovariantDerivative
+        (fun y ↦ χ y - i y (q y (χ y))) (fun y ↦ χ y - i y (q y (χ y))) x) + 4 * p * ‖χ x‖) := by
+  set P : Π y : M, V y →L[ℝ] V y := fun y ↦ (i y).comp (q y)
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have hp₀ : 0 ≤ p := (ContinuousLinearMap.opNorm_nonneg _).trans hp
+  set φ : Π y : M, V y := fun y ↦ i y (q y (χ y))
+  set β : Π y : M, V y := fun y ↦ χ y - i y (q y (χ y))
+  have hα : MDiffAt (T% fun y ↦ q y (χ y)) x := (hq x).clm_bundle_apply hχ
+  have hφ : MDiffAt (T% φ) x := (hi x).clm_bundle_apply hα
+  have hβ : MDiffAt (T% β) x := mdifferentiableAt_sub_section hχ hφ
+  have hPP (y : M) (s : V y) : P y (P y s) = P y s := congrArg (i y) (hqi y _)
+  have hPadj (u w : V x) : ⟪P x u, w⟫_ℝ = ⟪u, P x w⟫_ℝ :=
+    ContinuousLinearMap.inner_apply_apply_eq_of_adjoint (hadj x) u w
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  set G := √((cov.projected P).innerCovariantDerivative β β x)
+  -- `∇χ = i ∇α + ((∇P) φ + ∇β)`.
+  set w : Fin (finrank ℝ (TangentSpace I x)) → V x := fun l ↦
+    cov.hom cov P x (b l) (φ x) + cov β x (b l)
+  have hw (l) : ‖w l‖ ≤ G + 4 * p * ‖χ x‖ := norm_hom_apply_add_apply_le (hPP x) hPadj hp χ b l
+  have hdirac : ∑ l, c x (b l) (i x (cov.summand i q hi hqi
+      (fun y ↦ q y (χ y)) x (b l)) + w l) = 0 := by
+    rw [cov.diracOperator_eq_sum c χ x b] at hD
+    rw [← hD]
+    refine Finset.sum_congr rfl fun l _ ↦ congrArg _ ?_
+    have hadd : cov χ x (b l) = cov φ x (b l) + cov β x (b l) := by
+      have hsum : χ = φ + β := funext fun y ↦ (add_sub_cancel _ _).symm
+      conv_lhs => rw [hsum, cov.isCovariantDerivativeOnUniv.add hφ hβ,
+        _root_.add_apply]
+    rw [hadd, ← cov.projected_apply_add_hom_apply_of_apply_eq_self (P := P) (σ := φ) (hPP x _),
+      cov.projected_apply_eq_apply_summand hi hqi ((hi x).clm_bundle_comp (hq x)) hα, add_assoc]
+  refine (norm_canonicalLine_le_sqrt_sum_norm_sq_of_sum_apply_eq_zero hκJ (hqi x) (hadj x) hiκ hPκ
+    hQ hρ hL τ hκc (j.almostComplexStructureAt x)
+    (SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt hj x)
+    (fun u w ↦ by rw [hΩω, j.kahlerTwoForm_apply_two, j.almostComplexStructureAt_apply]) b
+    (fun v ↦ by simp) hdirac).trans ?_
+  have hdim : finrank ℝ (TangentSpace I x) = 4 := τ.toLinearEquiv.finrank_eq.trans Fact.out
+  refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
+  calc ∑ l, ‖w l‖ ^ 2 ≤ ∑ _l : Fin (finrank ℝ (TangentSpace I x)), (G + 4 * p * ‖χ x‖) ^ 2 :=
+        Finset.sum_le_sum fun l _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hw l) 2
+    _ = (2 * (G + 4 * p * ‖χ x‖)) ^ 2 := by
+        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, hdim, nsmul_eq_mul]
+        push_cast
+        ring
+
+end DBar
+
+variable [T2Space M] [FiniteDimensional ℝ FL] [ContMDiffVectorBundle ∞ FL L I]
+  [IsContMDiffRiemannianBundle I ∞ FL L]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {oM : Manifold.Orientation I M (Fin (2 + 2))}
+
+include hQ in
+/-- **The canonical line is a Hermitian line** for every metric connection. Here the canonical line
+`L` is given by its isometric inclusion `i` into the Clifford module bundle and the adjoint
+projection `q`, on an almost Hermitian four-manifold, and multiplication by `i` on it is `q J i`. -/
+theorem isHermitianLine_canonicalLine [Nonempty M] {cov₁ : _root_.CovariantDerivative I FL L}
+    (h : cov₁.IsMetricCompatible)
+    (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (hJs : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (J y)))
+    {τ : Π x : M, TangentSpace I x ≃ₗᵢ[ℝ] U}
+    (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
+    {κ : Π x : M, V x ≃ₗᵢ[ℝ] W} (hκJ : ∀ x s, κ x (J x s) = Complex.I • κ x s)
+    (hjo : j.IsCompatibleOrientation oM) {Ω : M → ⋀[ℝ]^2 U}
+    (hΩω : ∀ x u w, ⟪Ω x, exteriorPower.ιMulti ℝ 2 ![τ x u, τ x w]⟫_ℝ =
+      (j.kahlerTwoForm hjo.inner_apply_apply).val x ![u, w])
+    (hi : ContMDiff I (I.prod 𝓘(ℝ, FL →L[ℝ] F)) ∞
+      (fun x ↦ TotalSpace.mk' (FL →L[ℝ] F) (E := fun y ↦ L y →L[ℝ] V y) x (i x)))
+    (hq : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] FL)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] FL) (E := fun y ↦ V y →L[ℝ] L y) x (q x)))
+    (hqi : ∀ x a, q x (i x a) = a) (hadj : ∀ x a b, ⟪i x a, b⟫_ℝ = ⟪a, q x b⟫_ℝ)
+    (hiκ : ∀ x a, κ x (i x a) ∈ positiveHalfSpinors o ρ)
+    (hPκ : ∀ x (s : V x) (ψ : positiveHalfSpinors o ρ), κ x s = ψ →
+      κ x (i x (q x s)) = cliffordProjection o ρ (Ω x) ψ) :
+    cov₁.IsHermitianLine fun x ↦ (q x).comp ((J x).comp (i x)) := by
+  have x₀ : M := Classical.arbitrary M
+  have hFL : finrank ℝ FL = 2 := (VectorBundle.finrank_eq ℝ FL L x₀).symm.trans <|
+    finrank_canonicalLine_eq_two (hqi x₀) (hiκ x₀) (hPκ x₀) hQ h₂
+      (hjo.hodgeStar_eq_self_of_inner_eq_kahlerTwoForm o (hτo x₀) (hΩω x₀))
+      (SmoothAlmostComplexStructure.norm_sq_eq_two_of_inner_eq_kahlerTwoForm hjo.inner_apply_apply
+        (hΩω x₀))
+  exact h.isHermitianLine hFL (hq.clm_bundle_comp (hJs.clm_bundle_comp hi))
+    (fun x ↦ ContinuousLinearMap.inner_apply_apply_apply_eq_neg_of_adjoint
+      (inner_apply_eq_neg_inner_apply_of_isometry (κ x).toLinearIsometry (hκJ x)) (hadj x))
+    (fun x ↦ canonicalLine_apply_apply_eq_neg (hκJ x) (hqi x) (hiκ x) (hPκ x))
+
+end CanonicalLine
 
 end TauCeti.SeibergWitten

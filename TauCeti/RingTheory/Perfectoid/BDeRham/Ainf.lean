@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.ACris.Basic
+public import TauCeti.RingTheory.Perfectoid.PreTilt.PadicInt
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Action
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Filtration
 

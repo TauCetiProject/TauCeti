@@ -17,6 +17,8 @@ When the closed unordered interval `[[a, b]]` avoids `0`, the substitution `u = 
 
 ## Main declarations
 
+* `TauCeti.integral_div_add_eq_sub_mul_log_add_mul_log` evaluates the integral of
+  `t / (x + t)` on `[0, T]` for nonnegative `x` and `T`.
 * `TauCeti.integral_log_pow_div_self`:
   `∫ t in a..b, (log t) ^ k / t = ((log b) ^ (k + 1) - (log a) ^ (k + 1)) / (k + 1)` when
   `0 ∉ [[a, b]]`.
@@ -89,5 +91,28 @@ theorem integral_log_sq_add_sq {a b c : ℝ} :
   convert h using 1
   field_simp
   ring
+
+open MeasureTheory Set Real in
+/-- The integral representation of `x log x` through the resolvents `(x + t)⁻¹`: for `x, T ≥ 0`,
+the integral of `t / (x + t)` over `0 ≤ t ≤ T` is `T - x log (x + T) + x log x`. -/
+theorem integral_div_add_eq_sub_mul_log_add_mul_log {x T : ℝ} (hx : 0 ≤ x) (hT : 0 ≤ T) :
+    ∫ t in 0..T, t / (x + t) = T - x * log (x + T) + x * log x := by
+  rcases hx.eq_or_lt with rfl | hx
+  · rw [intervalIntegral.integral_congr_ae (g := fun _ ↦ (1 : ℝ))]
+    · simp
+    · filter_upwards [(countable_singleton (0 : ℝ)).ae_notMem volume] with t ht _
+      rw [zero_add, div_self (by simpa using ht)]
+  have hne (t : ℝ) (ht : t ∈ uIcc 0 T) : x + t ≠ 0 := by
+    rw [uIcc_of_le hT] at ht
+    linarith [ht.1]
+  have hderiv (t : ℝ) (ht : t ∈ uIcc 0 T) :
+      HasDerivAt (fun t ↦ t - x * log (x + t)) (t / (x + t)) t := by
+    refine ((hasDerivAt_id' t).sub
+      ((((hasDerivAt_id' t).const_add x).log (hne t ht)).const_mul x)).congr_deriv ?_
+    field_simp [hne t ht]
+    ring
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
+    (ContinuousOn.div (by fun_prop) (by fun_prop) hne).intervalIntegrable]
+  simp
 
 end TauCeti

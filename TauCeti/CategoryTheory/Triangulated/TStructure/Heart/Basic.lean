@@ -155,14 +155,9 @@ lemma hom_eq_zero_of_heart ⦃k₁ k₂ : ℤ⦄ (h : k₂ < k₁) ⦃X Y : C⦄
 theorem isLE_isGE_of_distTriang {X₁ X₂ : H} {f₁ : X₁ ⟶ X₂} {S : C}
     {f₂ : t.ιHeart.obj X₂ ⟶ S} {f₃ : S ⟶ (t.ιHeart.obj X₁)⟦(1 : ℤ)⟧}
     (hT : Triangle.mk (t.ιHeart.map f₁) f₂ f₃ ∈ distTriang C) :
-    t.IsLE S 0 ∧ t.IsGE S (-1) := by
-  have hT' := rot_of_distTriang _ hT
-  have := t.isLE_shift (t.ιHeart.obj X₁) 0 1 (-1)
-  have := t.isGE_shift (t.ιHeart.obj X₁) 0 1 (-1)
-  have := t.isLE_of_le ((t.ιHeart.obj X₁)⟦(1 : ℤ)⟧) (-1) 0
-  have := t.isGE_of_ge (t.ιHeart.obj X₂) (-1) 0
-  exact ⟨t.isLE₂ _ hT' 0 (by dsimp; infer_instance) (by dsimp; infer_instance),
-    t.isGE₂ _ hT' (-1) (by dsimp; infer_instance) (by dsimp; infer_instance)⟩
+    t.IsLE S 0 ∧ t.IsGE S (-1) :=
+  ⟨t.isLE₃ _ hT 0 (t.isLE_of_le (t.ιHeart.obj X₁) 0 _) (by dsimp; infer_instance),
+    t.isGE₃ _ hT (-1) (t.isGE_of_ge (t.ιHeart.obj X₁) _ 0) (t.isGE_of_ge (t.ιHeart.obj X₂) _ 0)⟩
 
 /-- The connecting morphism of a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `X ≤ n` and
 `Z ≥ n` is determined by the other two morphisms. This applies in particular when the three

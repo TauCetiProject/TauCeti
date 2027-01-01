@@ -35,9 +35,9 @@ it, and its restriction to a full subcategory.
   So representable functors are projective among additive functors. In particular a morphism
   `(-, Y) ⟶ F` lifts along every epimorphism `(-, Y') ⟶ F` to the image of a morphism `Y ⟶ Y'`,
   which is the form used to build presentations of finitely presented functors.
-* A sequence `(-, W) ⟶ (-, Z) ⟶ F` whose first map is `(-, w)` is exact exactly when every
-  morphism `z : V ⟶ Z` killed by the second map factors through `w`. So exactness at a
-  representable functor is a factorization property in `C`.
+* A sequence `(-, W) ⟶ (-, Z) ⟶ F` with zero composite whose first map is `(-, w)` is exact exactly
+  when every morphism `z : V ⟶ Z` killed by the second map factors through `w`. So exactness of
+  such a complex at a representable functor is a factorization property in `C`.
 * For a property `P` of objects of `C`, restricting `(-, X)` along the inclusion of the full
   subcategory of `P` gives a functor `X ↦ (-, X)|_P`, which agrees with `(-, Y)` on objects `Y` of
   that subcategory and preserves epimorphisms when `P` consists of projective objects.
@@ -84,7 +84,8 @@ which is moreover additive.
   `(-, X) ⟶ (G -, G X)` acts by applying `G`.
 * `CategoryTheory.preadditiveYoneda_map_comp_preadditiveYonedaMap_eq_zero_iff`: the natural
   transformation `(-, X) ⟶ (G -, G X)` kills `(-, f)` exactly when `G` kills `f`.
-* `CategoryTheory.exact_preadditiveYoneda_map_iff`: exactness at a representable functor.
+* `CategoryTheory.exact_preadditiveYoneda_map_iff`: exactness at a representable functor, for a
+  sequence with zero composite.
 * `CategoryTheory.preservesLimitsOfShape_preadditiveYoneda`: the embedding preserves small limits.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_zero` and
   `CategoryTheory.Functor.CorepresentableBy.homEquiv_symm_zero`: the corepresentation and its
@@ -368,8 +369,8 @@ theorem preadditiveYoneda_map_comp_preadditiveYonedaMap_eq_zero_iff {Y X : C}
 
 end preadditiveYonedaMap
 
-/-- A sequence `(-, W) ⟶ (-, Z) ⟶ F` whose first map is `(-, w)` is exact exactly when every
-morphism `z : V ⟶ Z` killed by `α` factors through `w`. -/
+/-- A sequence `(-, W) ⟶ (-, Z) ⟶ F` with first map `(-, w)` and second map `α`, whose composite is
+zero, is exact exactly when every morphism `z : V ⟶ Z` killed by `α` factors through `w`. -/
 theorem exact_preadditiveYoneda_map_iff {W Z : C} (w : W ⟶ Z) {F : Cᵒᵖ ⥤ AddCommGrpCat.{v}}
     (α : preadditiveYoneda.obj Z ⟶ F) (h : preadditiveYoneda.map w ≫ α = 0) :
     (ShortComplex.mk _ _ h).Exact ↔

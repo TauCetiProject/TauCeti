@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic
+import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 
 /-!
@@ -589,10 +590,9 @@ read from `rankTable` in the form the kernel evaluates. -/
 private def rank (i : Fin 31671) : ℕ :=
   Nat.force i.val (Nat.readField 6 rankTable)
 
-/- The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`. As in
-`TauCeti.GroupTheory.SpecificGroups.Sporadic.Fischer.TwentyThree.Basic`, the statement about all
-the points is therefore checked for the point `207 * q + r` with `q : Fin 153` and `r : Fin 207`,
-and transported along `finProdFinEquiv`. -/
+/- The kernel decides a statement quantified over `Fin n` by a recursion of depth `n`. The
+statement about all the points is therefore checked for the point `207 * q + r` with `q : Fin 153`
+and `r : Fin 207`, and transported along `finProdFinEquiv`. -/
 /-- Every point other than `0` is mapped by `a` or by `b` to a point of smaller rank. -/
 private theorem rank_lt : ∀ x : Fin 31671, x = 0 ∨ rank (a x) < rank x ∨ rank (b x) < rank x :=
   (finProdFinEquiv (m := 153) (n := 207)).forall_congr_right.mp <|

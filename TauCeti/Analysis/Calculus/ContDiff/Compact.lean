@@ -10,7 +10,9 @@ public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Normed.Group.Bounded
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Topology.MetricSpace.Thickening
+import TauCeti.Topology.UniformSpace.HeineCantor
 
 /-!
 # Differentiability on compact sets
@@ -22,6 +24,12 @@ Local eventual `C^n` regularity admits a common eventual threshold on a compact 
 compact set has its first two derivatives uniformly bounded on some thickening of the compact set
 inside the open set
 (`IsCompact.exists_thickening_subset_and_norm_fderiv_le_and_norm_iteratedFDeriv_le`).
+
+The values and the derivatives of a `C¹` map on an open neighbourhood of a compact set `K` change by
+a uniformly small amount between a point of `K` and the points close to it, which need not lie in
+`K` (`ContDiffOn.eventually_forall_norm_fderiv_sub_lt`). This is the case of a single map in the
+estimates for compact families `IsCompact.exists_pos_forall_dist_lt` and
+`IsCompact.exists_pos_forall_norm_fderiv_sub_le`.
 
 ## References
 
@@ -85,3 +93,27 @@ theorem IsCompact.exists_thickening_subset_and_norm_fderiv_le_and_norm_iteratedF
     hK.exists_thickening_subset_and_norm_le_of_continuousOn hΩ hKΩ (h₁.prodMk h₂)
   exact ⟨δ, hδ, M, hδΩ, fun y hy ↦
     ⟨(norm_fst_le _).trans (hM y hy), (norm_snd_le _).trans (hM y hy)⟩⟩
+
+/-- Let `f` be `C¹` on an open set `O` which contains the compact set `K`. For every `ε > 0` and all
+small `ρ > 0`, a point `y` at distance less than `ρ` from a point `x` of `K` lies in `O`, and the
+values and the derivatives of `f` at `x` and `y` differ by less than `ε`. -/
+theorem ContDiffOn.eventually_forall_norm_fderiv_sub_lt {V W : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W] {f : V → W} {K O : Set V}
+    (hf : ContDiffOn ℝ 1 f O) (hK : IsCompact K) (hO : IsOpen O) (hKO : K ⊆ O) {ε : ℝ}
+    (hε : 0 < ε) : ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x ∈ K, ∀ y ∈ ball x ρ,
+      y ∈ O ∧ ‖f y - f x‖ < ε ∧ ‖fderiv ℝ f y - fderiv ℝ f x‖ < ε := by
+  have hfK (x : V) (hx : x ∈ K) : ContDiffAt ℝ 1 (fun q : V × V ↦ f q.2) (x, id x) :=
+    (hf.contDiffAt (hO.mem_nhds (hKO hx))).snd''
+  obtain ⟨δ₀, hδ₀, h₀⟩ := hK.exists_thickening_subset_open hO hKO
+  obtain ⟨δ₁, hδ₁, h₁⟩ := hK.exists_pos_forall_dist_lt continuousOn_id
+    (fun x hx ↦ (hfK x hx).continuousAt) hε
+  obtain ⟨δ₂, hδ₂, h₂⟩ := hK.exists_pos_forall_norm_fderiv_sub_le (F := fun _ ↦ f) hfK
+    continuousOn_id (half_pos hε)
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hδ₀ (lt_min hδ₁ hδ₂))] with ρ hρ x hx y hy
+  simp only [mem_Ioo, lt_min_iff] at hρ
+  have hy' := mem_ball.1 hy
+  refine ⟨h₀ (mem_thickening_iff.2 ⟨x, hx, hy'.trans hρ.2.1⟩), ?_,
+    (h₂ x hx y ?_).trans_lt (half_lt_self hε)⟩
+  · simpa only [dist_eq_norm, id] using h₁ x hx y (hy'.trans hρ.2.2.1)
+  · rw [← dist_eq_norm]
+    exact (hy'.trans hρ.2.2.2).le

@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Rank
 public import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus.Dilation
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.LineFrame
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Uniformization
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Reparametrization
 
 /-!
 # The label of an embedded pseudoholomorphic torus
@@ -328,25 +328,6 @@ private theorem torusCoeff_eq_of_normalOperator (T T' : NormallyFramedTorus J hW
     ring
   exact ⟨torusLinearCoeff_eq_of_apply_const hop', torusConjCoeff_eq_of_apply_const hop'⟩
 
-omit [I'.Boundaryless] [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
-  [IsContMDiffRiemannianBundle I' ∞ W (fun y : X ↦ TangentSpace I' y)] in
-/-- Two framed tori with the same image differ by a diffeomorphism of their parametrizing tori,
-which is holomorphic because both parametrizations are `J`-holomorphic. -/
-private theorem exists_diffeomorph_comp_eq (T T' : NormallyFramedTorus J hW)
-    (h : range T.toSmoothEmbedding = range T'.toSmoothEmbedding) :
-    ∃ φ : (ℂ ⧸ T'.lattice) ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ T.lattice),
-      T.toSmoothEmbedding ∘ φ = T'.toSmoothEmbedding ∧ MDifferentiable 𝓘(ℂ) 𝓘(ℂ) φ := by
-  obtain ⟨φ, hφ⟩ := T'.toSmoothEmbedding.isSmoothEmbedding_toFun.exists_diffeomorph_of_range_eq
-    T.toSmoothEmbedding.isSmoothEmbedding_toFun h.symm
-  have hcomp : T.toSmoothEmbedding ∘ φ = T'.toSmoothEmbedding := funext hφ
-  refine ⟨φ, hcomp, fun x ↦ isPseudoholomorphicAt_ofComplexManifold_iff.1
-    (IsPseudoholomorphicAt.of_comp (v := T.toSmoothEmbedding) ?_
-      (T.isPseudoholomorphic.isPseudoholomorphicAt (φ x))
-      (T.toSmoothEmbedding.isImmersion.mfderiv_injective (by simp) (φ x))
-      (φ.contMDiff.mdifferentiable (by simp) x))⟩
-  rw [hcomp]
-  exact T'.isPseudoholomorphic.isPseudoholomorphicAt x
-
 /-- **The normal operators of two framed tori with the same image.** Let `T` and `T'` be framed
 pseudoholomorphic tori with the same image in `X`. Their parametrizations differ by an affine
 isomorphism `x ↦ b + a x` of `ℂ ⧸ Λ'` onto `ℂ ⧸ Λ`, and there is a smooth nowhere vanishing
@@ -367,7 +348,9 @@ theorem exists_torusCoeff_eq_of_range_eq (T T' : NormallyFramedTorus J hW)
         conj a * torusConjCoeff T.normalOperator
           (b + torusDilation T.lattice T'.lattice ha hΛ x) * conj (g x) / g x := by
   -- The reparametrization `φ` is affine, since it is holomorphic.
-  obtain ⟨φ, hcomp, hφh⟩ := T.exists_diffeomorph_comp_eq T' h
+  obtain ⟨φ, hcomp, hφ⟩ := SmoothEmbedding.exists_diffeomorph_isPseudoholomorphic_of_range_eq
+    (by simp) T.isPseudoholomorphic T'.isPseudoholomorphic h
+  have hφh := isPseudoholomorphic_ofComplexManifold_iff.1 hφ
   obtain ⟨a, ha, hΛ, b, hb⟩ := exists_eq_add_torusDilation_of_injective hφh φ.injective
   -- The frame of `T`, pulled back along `φ`.
   let hJ := T.mapsTo_tangentRange

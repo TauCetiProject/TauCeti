@@ -213,8 +213,7 @@ logarithm of order at most `k`. Then finitely many outgoing walls with pure birt
 order `k + 1` can be adjoined to `D` so that the result is consistent at order `k + 1`. -/
 theorem exists_isLevelConsistent_succ_sum_of_hasPureBirthLog [Module.Free ℤ Γ]
     (D : DirectedDiagram (d := d) h H ι) (hk : D.IsLevelConsistent k) (initial : Set ι)
-    (hfull : ∀ j ∈ initial,
-      ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
+    (hfull : ∀ j ∈ initial, (D.wall j).IsFullHyperplane)
     (hpure : ∀ j ∉ initial, ∃ b ≤ k, (D.wall j).HasPureBirthLog b) :
     ∃ (κ : Type (max u v)) (_ : Finite κ) (F : DirectedDiagram (d := d) h H κ),
       (∀ j, (F.wall j).Outgoing) ∧ (∀ j, (F.wall j).HasPureBirthLog (k + 1)) ∧

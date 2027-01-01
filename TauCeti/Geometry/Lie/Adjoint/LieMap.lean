@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 public import TauCeti.Geometry.Lie.ContinuousFunctor
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Geometry.Lie.Exponential.Classification
 
 /-!
@@ -101,3 +102,13 @@ theorem ContinuousMulEquiv.lieEquiv_Ad (e : K ≃ₜ* G) (k : K) (X : LeftInvari
     e.lieEquiv I' I (Ad (I := I') k X) = Ad (I := I) (e k) (e.lieEquiv I' I X) := by
   rw [lieEquiv_apply, lieEquiv_apply, ContinuousMonoidHom.lieMap_Ad,
     ContinuousMonoidHom.coe_ofClass]
+
+/-- The differential of conjugation by `g` is the adjoint action of `g`. -/
+@[simp]
+theorem TauCeti.ContinuousAut.lieEquiv_conj [SeparatelyContinuousMul G] (g : G) :
+    (TauCeti.ContinuousAut.conj g).lieEquiv I I = Ad (I := I) g := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  refine LieEquiv.ext fun X ↦ ?_
+  rw [ContinuousMulEquiv.lieEquiv_apply]
+  exact ContinuousMonoidHom.lieMap_apply_eq_of_lieExp _
+    (Ad (I := I) g).toLinearEquiv.toLinearMap (fun Y ↦ by simp) X

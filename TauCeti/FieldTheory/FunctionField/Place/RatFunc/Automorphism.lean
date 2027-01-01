@@ -20,10 +20,15 @@ For instance, an automorphism with `σ x = 1 / x`, which is the substitution
 `TauCeti.RatFunc.branchPointAut k (swap 0 2)`, carries the place `x = a` to the place `x = 1 / a`
 for `a ≠ 0`.
 
+The rational places are the points of `ℙ¹(k)`, on which the automorphisms act transitively: every
+rational place is carried to the place at infinity by an automorphism.
+
 ## Main results
 
 * `TauCeti.Place.smul_eq_adicOfIrreducible_X_sub_C_iff` and `TauCeti.Place.smul_eq_infty_iff`:
   where an automorphism of `k(x)` carries a place.
+* `TauCeti.Place.exists_smul_eq_infty`: some automorphism of `k(x)` carries a given rational place
+  to the place at infinity.
 * `TauCeti.smul_adicOfIrreducible_X_sub_C_of_apply_X_eq_inv`: an automorphism with
   `σ x = 1 / x` carries the place `x = a` to the place `x = 1 / a`, for `a ≠ 0`.
 
@@ -56,6 +61,16 @@ infinity exactly when `σ⁻¹ x` has a pole at `P`. -/
 theorem smul_eq_infty_iff (σ : RatFunc k ≃ₐ[k] RatFunc k) (P : Place k (RatFunc k)) :
     σ • P = infty k ↔ P.ord (σ.symm RatFunc.X) < 0 := by
   rw [← X_notMem_integers_iff_eq_infty, mem_integers_iff_ord_nonneg, ord_smul, not_le]
+
+/-- **Every rational place of `k(x)` can be moved to infinity**: the automorphism whose inverse is
+`x ↦ 1 / (x - a)` carries the place `x = a` to the place at infinity. -/
+theorem exists_smul_eq_infty {P : Place k (RatFunc k)} (hP : P.degree = 1) :
+    ∃ σ : RatFunc k ≃ₐ[k] RatFunc k, σ • P = infty k := by
+  rcases eq_infty_or_exists_eq_adicOfIrreducible_X_sub_C hP with rfl | ⟨a, rfl⟩
+  · exact ⟨1, one_smul _ _⟩
+  · refine ⟨((RatFunc.branchPointAut k (Equiv.swap 0 2)).trans
+      (RatFunc.translationAut (-a))).symm, (smul_eq_infty_iff _ _).2 ?_⟩
+    simp [← sub_eq_add_neg]
 
 end Place
 

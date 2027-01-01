@@ -14,8 +14,9 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 `TauCeti.TendstoInProbability μ X l c` says that the maps `X i : Ω i → E`, on measure spaces
 `(Ω i, μ i)` that vary with the index, converge in probability to the constant `c` along the
 filter `l`. This file adds the companion notion of boundedness in probability,
-`TauCeti.IsBoundedInProbabilityAlong μ X l`, and the algebra of the two notions. No
-measurability of the maps `X i` is assumed: all sets are measured by the outer measure.
+`TauCeti.IsBoundedInProbabilityAlong μ X l`, and the algebra of the two notions. It applies these
+results to solve linearized equations in probability. No measurability of the maps `X i` is assumed.
+All sets are measured by the outer measure.
 
 ## Main definitions
 
@@ -45,11 +46,19 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
+* `TauCeti.TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong`: for finite measures,
+  continuous semilinear maps that tend to `0` in probability, applied to vectors bounded in
+  probability, give vectors that tend to `0` in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing`:
   for finite measures, if `Y` is bounded in probability and, for every interval `[s, t]` with
   `s < t`, the events that `X i` and `Y i` lie on opposite sides of it have vanishing measure,
   then `X i - Y i` tends to `0` in probability
   (Ghosh's crossing argument).
+* `TauCeti.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul` and
+  `ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_add_norm_smul` solve a linearized
+  equation for finite measures. If `‖x‖ ≤ K₀ * ‖V x‖` for all `x`, `G` is bounded in probability and
+  `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u` is bounded in probability.
+  If `V` is a continuous linear equivalence, then also `u + V⁻¹ G → 0` in probability.
 * `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
   product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
   coordinatewise.
@@ -314,6 +323,25 @@ theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Typ
   simp only [Set.mem_ofPred_eq, dist_zero_right, div_le_iff₀' hC] at hω ⊢
   exact hω.2.trans ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hω.1 (norm_nonneg _)))
 
+/-- For finite measures, if the continuous semilinear maps `T i` tend to `0` in probability in
+operator norm and the vectors `X i` are bounded in probability, then `T i (X i) → 0` in
+probability. -/
+theorem TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong {𝕜 𝕜₂ E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    [∀ i, IsFiniteMeasure (μ i)]
+    {T : ∀ i, Ω i → E →SL[σ] F} {X : ∀ i, Ω i → E} (hT : TendstoInProbability μ T l 0)
+    (hX : IsBoundedInProbabilityAlong μ X l) :
+    TendstoInProbability μ (fun i ω ↦ T i ω (X i ω)) l 0 := by
+  have hT' := hT.continuousAt_comp continuous_norm.continuousAt
+  rw [norm_zero] at hT'
+  have hX' : IsBoundedInProbabilityAlong μ (fun i ω ↦ ‖X i ω‖) l :=
+    hX.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le)
+  refine (hX'.smul_tendstoInProbability_zero hT').of_dist_le (.of_forall fun i ↦ .of_forall
+    fun ω ↦ ?_)
+  simpa only [dist_zero_right, smul_eq_mul, norm_mul, norm_norm, mul_comm] using
+    (T i ω).le_opNorm (X i ω)
+
 /-- If `|y| ≤ C` and `|x - y| ≥ 2 η`, then `x` and `y` are separated by two neighbouring points of
 the grid `-C + k η`, where the index `k` is at most `⌊2 C / η⌋`. -/
 private theorem exists_crossing_of_two_mul_le_abs_sub {C η x y : ℝ} (hη : 0 < η) (hy : |y| ≤ C)
@@ -392,5 +420,74 @@ theorem tendstoInProbability_piLp_iff (p : ℝ≥0∞) [Fact (1 ≤ p)] {κ : Ty
   refine Iff.trans ⟨fun h ↦ h.continuousAt_comp (PiLp.continuous_ofLp p E).continuousAt,
     fun h ↦ ?_⟩ tendstoInProbability_pi_iff
   simpa only [WithLp.toLp_ofLp] using h.continuousAt_comp (PiLp.continuous_toLp p E).continuousAt
+
+section Linearization
+
+open scoped NNReal
+
+variable [∀ i, IsFiniteMeasure (μ i)]
+  {E F : Type*} [SeminormedAddCommGroup E]
+  [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+  {u : ∀ i, Ω i → E} {G : ∀ i, Ω i → F}
+
+/-- If `V u + G = o_P(1 + ‖u‖)` with `‖x‖ ≤ K₀ * ‖V x‖` for all `x` and `G` bounded
+in probability, then `u` is bounded in probability. -/
+theorem isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
+    (V : E → F) {K₀ : ℝ≥0} (hV : ∀ x, ‖x‖ ≤ K₀ * ‖V x‖)
+    (hG : IsBoundedInProbabilityAlong μ G l)
+    (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
+    IsBoundedInProbabilityAlong μ u l := by
+  refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
+  obtain ⟨C, hC, hGC⟩ := isBoundedInProbabilityAlong_iff.1 hG (ε / 2) (half_pos hε)
+  set K := (K₀ : ℝ) + 1
+  have hK : 0 < K := by positivity
+  have hev := (tendstoInProbability_iff_dist.1 h (2 * K)⁻¹ (by positivity)).eventually_le_const
+    (ENNReal.ofReal_pos.2 (half_pos hε))
+  refine ⟨1 + 2 * K * C, by positivity, ?_⟩
+  filter_upwards [hGC, hev] with i h₁ h₂
+  calc (μ i).real {ω | 1 + 2 * K * C < ‖u i ω‖}
+      ≤ (μ i).real ({ω | C < ‖G i ω‖} ∪
+          {ω | (2 * K)⁻¹ ≤ dist ((1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) 0}) := by
+        refine measureReal_mono fun ω hω ↦ ?_
+        by_contra hnot
+        simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_lt, not_le, dist_zero_right,
+          norm_smul, norm_inv] at hnot hω
+        obtain ⟨hg, hs⟩ := hnot
+        have hpos : 0 < 1 + ‖u i ω‖ := by positivity
+        rw [Real.norm_of_nonneg hpos.le, inv_mul_lt_iff₀ hpos, ← div_eq_mul_inv,
+          lt_div_iff₀ (by positivity)] at hs
+        have hu : ‖u i ω‖ ≤ K * (‖V (u i ω) + G i ω‖ + ‖G i ω‖) := by
+          refine (hV (u i ω)).trans ?_
+          gcongr
+          · exact le_add_of_nonneg_right zero_le_one
+          · exact norm_le_add_norm_add _ _
+        nlinarith [mul_le_mul_of_nonneg_left hg hK.le]
+    _ ≤ ε / 2 + ε / 2 := (measureReal_union_le _ _).trans
+        (add_le_add h₁ (ENNReal.toReal_le_of_le_ofReal (half_pos hε).le h₂))
+    _ = ε := add_halves ε
+
+variable [NormedSpace ℝ E]
+
+/-- **Solving a linearized equation.** Let `V` be an invertible continuous linear map and let `G` be
+bounded in probability. If `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u + V⁻¹ G → 0` in
+probability. The hypotheses also imply boundedness in probability of `u`. -/
+theorem _root_.ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_add_norm_smul
+    (V : E ≃L[ℝ] F)
+    (hG : IsBoundedInProbabilityAlong μ G l)
+    (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
+    TendstoInProbability μ (fun i ω ↦ u i ω + V.symm (G i ω)) l 0 := by
+  have hu := isBoundedInProbabilityAlong_of_inv_one_add_norm_smul V
+    ((V : E →L[ℝ] F).bound_of_antilipschitz
+      (V.symm.lipschitzWith.to_rightInverse V.left_inv)) hG h
+  have hu' : IsBoundedInProbabilityAlong μ (fun i ω ↦ 1 + ‖u i ω‖) l :=
+    (isBoundedInProbabilityAlong_of_norm_le (C := 1) (.of_forall fun _ ↦ .of_forall fun _ ↦
+      norm_one.le)).add (hu.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le))
+  have hVu := (hu'.smul_tendstoInProbability_zero h).continuousAt_comp
+    V.symm.continuous.continuousAt
+  rw [map_zero] at hVu
+  refine hVu.of_dist_le (.of_forall fun i ↦ .of_forall fun ω ↦ le_of_eq ?_)
+  rw [smul_inv_smul₀ (by positivity), map_add, V.symm_apply_apply]
+
+end Linearization
 
 end TauCeti

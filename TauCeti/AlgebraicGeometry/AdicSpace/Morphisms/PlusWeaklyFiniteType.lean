@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.WeaklyFiniteType
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.PlusWeak
 
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Chart
+
 /-!
 # Morphisms of adic spaces locally of +weakly finite type
 
@@ -42,6 +44,9 @@ affinoid adic spaces induced by a morphism of Huber pairs of +weakly finite type
   finite type is locally of +weakly finite type.
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion`: open immersions are
   locally of +weakly finite type.
+* `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.comp` composes two morphisms locally of
+  +weakly finite type. The instances `LocallyOfPlusWeaklyFiniteType.isStableUnderComposition`
+  and `LocallyOfPlusWeaklyFiniteType.isMultiplicative` express this and the identity case.
 * `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.containsIdentities`,
   `TauCeti.AdicSpace.LocallyOfPlusWeaklyFiniteType.respectsIso`: identities are locally of
   +weakly finite type, and the property is invariant under isomorphisms of the source and of the
@@ -55,6 +60,7 @@ affinoid adic spaces induced by a morphism of Huber pairs of +weakly finite type
 
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), §1.2, Definition 1.2.1(ii), and §1.3, Definitions 1.3.2 and 1.3.3.
+* `TauCeti.AdicSpace.LocallyOfWeaklyFiniteType.comp` for the chart argument.
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Definitions 8.42 and 8.48.
 -/
 
@@ -117,6 +123,33 @@ theorem LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion (f : X ⟶ Y)
 instance LocallyOfPlusWeaklyFiniteType.containsIdentities :
     LocallyOfPlusWeaklyFiniteType.{u}.ContainsIdentities where
   id_mem X := LocallyOfPlusWeaklyFiniteType.of_isOpenImmersion (𝟙 X)
+
+section Composition
+
+open CompleteAffinoidOpen
+
+/-- Two morphisms locally of +weakly finite type have composite locally of +weakly finite type. -/
+theorem LocallyOfPlusWeaklyFiniteType.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : LocallyOfPlusWeaklyFiniteType f) (hg : LocallyOfPlusWeaklyFiniteType g) :
+    LocallyOfPlusWeaklyFiniteType (f ≫ g) :=
+  (locallyOfPlusWeaklyFiniteType_iff_chartLocally _).mpr <| chartLocally_comp
+    (fun hα hβ ↦ hβ.comp hα)
+    (fun C T s hT ↦ (isTopologicallyFiniteType_toRationalLocalizationHom
+      C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT).isPlusWeaklyFiniteType)
+    (fun h ↦ h.of_comp)
+    ((locallyOfPlusWeaklyFiniteType_iff_chartLocally f).mp hf)
+    ((locallyOfPlusWeaklyFiniteType_iff_chartLocally g).mp hg)
+
+/-- Being locally of +weakly finite type is stable under composition. -/
+instance LocallyOfPlusWeaklyFiniteType.isStableUnderComposition :
+    LocallyOfPlusWeaklyFiniteType.{u}.IsStableUnderComposition where
+  comp_mem _ _ hf hg := hf.comp hg
+
+/-- Being locally of +weakly finite type is multiplicative. -/
+instance LocallyOfPlusWeaklyFiniteType.isMultiplicative :
+    LocallyOfPlusWeaklyFiniteType.{u}.IsMultiplicative where
+
+end Composition
 
 /-- **Being locally of +weakly finite type is invariant under isomorphisms** of the source and of
 the target: it is the inverse image of a chart-local property along the inclusion of adic spaces
