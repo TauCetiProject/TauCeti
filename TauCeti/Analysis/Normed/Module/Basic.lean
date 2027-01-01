@@ -39,6 +39,9 @@ normed spaces:
   satisfy `‖u i‖ ≤ C` (or perturbations satisfy `‖u i - v i‖ ≤ δ`) on `s`, the scalar-weighted sum
   `∑ i ∈ s, a i • u i` (or difference `∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i`) has norm at most
   `(∑ i ∈ s, ‖a i‖) * C` (respectively `(∑ i ∈ s, ‖a i‖) * δ`).
+* `TauCeti.norm_sub_sum_smul_le`: if `a = ∑ i ∈ s, χ i • a` with `∑ i ∈ s, ‖χ i‖ ≤ 1`, then
+  `∑ i ∈ s, g i • b i` is close to `a` when `b i` is close to `a` wherever `χ i ≠ 0`, and `g i` is
+  close to `χ i`.
 * `TauCeti.norm_sum_smul_le_add_of_norm_sub_le`: moving each coefficient by at most `r`
   changes the norm of the finite sum by at most `r ∑ i ∈ s, ‖x i‖`.
 * `TauCeti.norm_sum_range_smul_le_of_bounded_prefix` bounds a weighted sum by the prefix bound
@@ -135,6 +138,9 @@ normed spaces:
   `NormedAddCommGroup.completeSpace_ofCore`: constructing a `NormedAddCommGroup` via `ofCore`
   on a type already carrying a `SeminormedAddCommGroup` recovers the same pseudometric,
   topological, and completeness structures.
+* `NormedSpace.exists_embedding_lt_norm`: in a family of normed spaces over a common nontrivially
+  normed field with infinitely many nontrivial fibres, there is an embedding `f : ℕ ↪ ι` and vectors
+  `w n : E (f n)` with `r n < ‖w n‖` for any prescribed `r : ℕ → ℝ`.
 
 The coordinate bound is adapted from [KLS](https://github.com/human-ai-mathematics/kls-lean),
 commit `65810c73f9dd7945fc646ab484cb19d673f5291d`,
@@ -205,6 +211,32 @@ theorem norm_sum_smul_sub_smul_le {ι A E : Type*} [SeminormedAddGroup A]
     ‖∑ i ∈ s, a i • u i - ∑ i ∈ s, a i • v i‖ ≤ (∑ i ∈ s, ‖a i‖) * δ := by
   simpa only [smul_sub, Finset.sum_sub_distrib] using
     norm_sum_smul_le_sum_norm_mul (a := a) huv
+
+/-- **Approximation by a subpartition of unity with perturbed coefficients.** Let
+`a = ∑ i ∈ s, χ i • a` with `∑ i ∈ s, ‖χ i‖ ≤ 1`. If `‖a - b i‖ ≤ ε` whenever `χ i ≠ 0`, and
+`‖χ i - g i‖ * ‖b i‖ ≤ δ` for all `i ∈ s`, then `∑ i ∈ s, g i • b i` is within `ε + #s * δ` of
+`a`. -/
+theorem norm_sub_sum_smul_le {ι A E : Type*} [SeminormedRing A] [SeminormedAddCommGroup E]
+    [Module A E] [IsBoundedSMul A E] {s : Finset ι} {a : E} {b : ι → E} {χ g : ι → A} {ε δ : ℝ}
+    (hε : 0 ≤ ε) (hχ : ∑ i ∈ s, ‖χ i‖ ≤ 1) (ha : ∑ i ∈ s, χ i • a = a)
+    (hb : ∀ i ∈ s, χ i ≠ 0 → ‖a - b i‖ ≤ ε) (hg : ∀ i ∈ s, ‖χ i - g i‖ * ‖b i‖ ≤ δ) :
+    ‖a - ∑ i ∈ s, g i • b i‖ ≤ ε + s.card * δ := by
+  have h : a - ∑ i ∈ s, g i • b i = ∑ i ∈ s, χ i • (a - b i) + ∑ i ∈ s, (χ i - g i) • b i := by
+    simp only [smul_sub, sub_smul, Finset.sum_sub_distrib, ha]
+    abel
+  rw [h]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · calc ‖∑ i ∈ s, χ i • (a - b i)‖ ≤ ∑ i ∈ s, ‖χ i‖ * ε := norm_sum_le_of_le _ fun i hi ↦ by
+          rcases eq_or_ne (χ i) 0 with h₀ | h₀
+          · simp [h₀]
+          · exact (norm_smul_le _ _).trans
+              (mul_le_mul_of_nonneg_left (hb i hi h₀) (norm_nonneg _))
+      _ ≤ ε := by
+          rw [← Finset.sum_mul]
+          exact mul_le_of_le_one_left hε hχ
+  · calc ‖∑ i ∈ s, (χ i - g i) • b i‖ ≤ ∑ _i ∈ s, δ :=
+          norm_sum_le_of_le _ fun i hi ↦ (norm_smul_le _ _).trans (hg i hi)
+      _ = s.card * δ := by simp
 
 /-- Moving coefficients by at most `r` changes the norm of their finite sum by at most
 `r ∑ i ∈ s, ‖x i‖`. -/
@@ -817,5 +849,19 @@ theorem NormedAddCommGroup.completeSpace_ofCore {𝕜 E : Type*} [NormedField �
     @CompleteSpace E (NormedAddCommGroup.ofCore core).toUniformSpace := by
   have := NormedAddCommGroup.ofCore_toPseudoMetricSpace core
   convert hc using 2
+
+/-- Given a family of normed spaces over a common nontrivially normed field `𝕜` with infinitely
+many nontrivial fibres, there is an embedding `f : ℕ ↪ ι` and vectors `w n : E (f n)` whose
+norms strictly exceed any prescribed sequence `r : ℕ → ℝ`. -/
+theorem NormedSpace.exists_embedding_lt_norm (𝕜 : Type*) {ι : Type*} {E : ι → Type*}
+    [NontriviallyNormedField 𝕜] [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
+    (hinf : {i | Nontrivial (E i)}.Infinite) (r : ℕ → ℝ) :
+    ∃ (f : ℕ ↪ ι) (w : ∀ n, E (f n)), ∀ n, r n < ‖w n‖ := by
+  let f : ℕ ↪ ι := (Set.Infinite.natEmbedding _ hinf).trans (Function.Embedding.subtype _)
+  have hw (n : ℕ) : ∃ w : E (f n), r n < ‖w‖ := by
+    have : Nontrivial (E (f n)) := (Set.Infinite.natEmbedding _ hinf n).property
+    exact NormedSpace.exists_lt_norm 𝕜 (E (f n)) (r n)
+  choose w hw using hw
+  exact ⟨f, w, hw⟩
 
 end

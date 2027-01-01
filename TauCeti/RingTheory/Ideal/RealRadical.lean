@@ -40,6 +40,9 @@ no element of the form `a ^ (2 * m) + s` is a real prime ideal. No noetherian hy
 ## Main results
 
 * `Ideal.isReal_iff_forall_isSumSq`: the definition in terms of `IsSumSq`.
+* `Ideal.isReal_bot_iff`, `Ideal.IsReal.comap`, `RingHom.isReal_ker`: the zero ideal is real exactly
+  when the ring is formally real, preimages of real ideals under ring homomorphisms are real, and so
+  are the kernels of ring homomorphisms to formally real rings.
 * `Ideal.isReal_iff_isFormallyReal_quotient`: an ideal is real exactly when its quotient is
   formally real.
 * `Ideal.IsReal.isRadical`, `Ideal.IsReal.of_mem_minimalPrimes`: a real ideal is radical, and the
@@ -102,6 +105,24 @@ theorem IsReal.mem_of_sq_add_mem (hI : I.IsReal) {a s : A} (hs : IsSumSq s)
 /-- The unit ideal is real. -/
 @[simp]
 theorem isReal_top : (⊤ : Ideal A).IsReal := fun _ _ _ _ ↦ Submodule.mem_top
+
+/-- The zero ideal is real exactly when the ring is formally real. -/
+theorem isReal_bot_iff : (⊥ : Ideal A).IsReal ↔ IsFormallyReal A := by
+  simp only [isReal_iff_forall_isSumSq, mem_bot, sq]
+  exact ⟨fun h ↦ .of_eq_zero_of_mul_self_add fun hs hb ↦ h hs hb,
+    fun _ _ _ hs h ↦ IsFormallyReal.eq_zero_of_mul_self_add hs h⟩
+
+/-- The preimage of a real ideal under a ring homomorphism is real. -/
+theorem IsReal.comap {B : Type*} [Semiring B] {K : Ideal B} (hK : K.IsReal)
+    (f : A →+* B) : (K.comap f).IsReal := by
+  intro n a h i
+  rw [mem_comap] at h ⊢
+  exact hK n (fun j ↦ f (a j)) (by simpa only [map_sum, map_pow] using h) i
+
+/-- The kernel of a ring homomorphism to a formally real ring is a real ideal. -/
+theorem _root_.RingHom.isReal_ker {B : Type*} [Semiring B] [IsFormallyReal B]
+    (f : A →+* B) : (RingHom.ker f).IsReal :=
+  (isReal_bot_iff.2 inferInstance).comap f
 
 /-- An intersection of real ideals is real. -/
 theorem isReal_sInf {s : Set (Ideal A)} (hs : ∀ J ∈ s, J.IsReal) : (sInf s).IsReal :=

@@ -37,8 +37,11 @@ of the Floer equation `(du - X_K)^{0,1} = 0` in `B`, of energy at most `E`, with
   the trajectories broken off are surjective with nonzero kernel. The operator of `v` is surjective
   of index `∑ r, CZ(y_r) - dim_ℂ F`, so `dim_ℂ F ≤ ∑ r, CZ(y_r)`
   (`TauCeti.SymplecticForm.exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le`).
-  If the solutions `w_n` have index zero, no end can break; this is the first step in the proof of
-  their finiteness, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index`.
+  If the solutions `w_n` have index zero, no end can break. For families of data this is the first
+  step in the proof of finiteness, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Family`; the finiteness for fixed data, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index`, is its case of a one-point space of
+  parameters.
 * **Index one.** If `∑ r, CZ(x_r) = dim_ℂ F + 1`, then either `v` has the ends `x_r`, or exactly one
   end `q` breaks, and it breaks once: `CZ(y_q) + 1 = CZ(x_q)`, the operator of `v` is bijective, and
   the translates of `w_n` along the end `q` converge in `C¹` to a connecting trajectory from `y_q`
@@ -160,7 +163,7 @@ theorem exists_subseq_tendsto_floerPairsOfPants_and_orbitConleyZehnderIndex_le
       hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ) (hJ.comp_prodMap_snd univ)
       (fun _ _ ↦ hJc) isCompact_univ subset_rfl
       (fun _ _ b u hu ↦ by
-        rw [floerPairOfPantsExtendedOperator_const]
+        rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
         exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx (p := fun _ ↦ ())
       (fun _ ↦ mem_univ _) hw hwx
   rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero] at hsum
@@ -266,15 +269,15 @@ theorem exists_subseq_tendsto_floerPairsOfPants_or_broken
       hnd (hKs.comp_prodMap_snd univ) (hKt.comp_prodMap_snd univ) (hJ.comp_prodMap_snd univ)
       (fun _ _ ↦ hJc) isCompact_univ subset_rfl
       (fun _ _ b u hu ↦ by
-        rw [floerPairOfPantsExtendedOperator_const]
+        rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
         exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx
       (by rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero, hindex])
       (p := fun _ ↦ ()) (fun _ ↦ mem_univ _) hw hwx
   refine ⟨φ, v, hφ, hconv, hdconv, h.imp_right ?_⟩
   rintro ⟨q, y, hy, g, σ, hCZ, hv, hvy, hbij, h⟩
   refine ⟨q, y, hy, g, σ, hCZ, hv, hvy, ?_, h⟩
-  rw [floerPairOfPantsExtendedOperator_const, ContinuousLinearMap.coe_comp,
-    ContinuousLinearMap.coe_fst'] at hbij
+  rw [floerPairOfPantsExtendedOperator_def, floerConformalSobolevExtendedOperator_const,
+    ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_fst'] at hbij
   -- Over the point `Unit`, the projection `Prod.fst` is bijective, so it can be cancelled.
   exact (Function.Bijective.of_comp_iff _
     ⟨fun _ _ h ↦ Prod.ext h (Subsingleton.elim _ _), Prod.fst_surjective⟩).1 hbij

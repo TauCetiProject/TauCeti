@@ -13,11 +13,13 @@ import TauCeti.NumberTheory.Chebotarev.Density.SplittingType
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
-# Perlis' theorem for fixed fields
+# Perlis' theorem for fixed fields and embeddings
 
 For subgroups of a single finite Galois group over `ℚ`, equality of the Dedekind zeta
 functions of their fixed fields is equivalent to almost conjugacy
 (`Subgroup.dedekindZeta_eq_iff_almostConjugate`).
+For embeddings into a common Galois number field, `AlgHom.dedekindZeta_eq_iff_almostConjugate`
+expresses the same criterion using the fixing subgroups of their images.
 
 By `Subgroup.almostConjugate_of_dedekindZetaCoeff_fixedField_eq_on_primes`, equality of
 the coefficients at all but finitely many rational primes already implies almost conjugacy.
@@ -106,3 +108,15 @@ example [H.Normal] (hne : H ≠ K) :
   exact ⟨mt (dedekindZeta_eq_iff_almostConjugate H K).mp hnot, hnot⟩
 
 end Subgroup
+
+variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
+
+/-- Perlis' criterion for arbitrary embeddings of two number fields into a Galois number
+field. The zeta functions are those of the source fields. -/
+theorem AlgHom.dedekindZeta_eq_iff_almostConjugate {N : Type*} [Field N] [NumberField N]
+    [IsGalois ℚ N] (i : K →ₐ[ℚ] N) (j : L →ₐ[ℚ] N) :
+    dedekindZeta K = dedekindZeta L ↔
+      i.fieldRange.fixingSubgroup.AlmostConjugate j.fieldRange.fixingSubgroup := by
+  rw [← Subgroup.dedekindZeta_eq_iff_almostConjugate,
+    IsGalois.fixedField_fixingSubgroup, IsGalois.fixedField_fixingSubgroup,
+    i.equivFieldRange.toRingEquiv.dedekindZeta_eq, j.equivFieldRange.toRingEquiv.dedekindZeta_eq]

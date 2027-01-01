@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Adjoint.Representation.Complexification
 public import TauCeti.RepresentationTheory.Automorphic.Form
 public import TauCeti.RepresentationTheory.GKModule.CommutingAction
+import Mathlib.Algebra.DirectSum.LinearMap
 
 /-!
 # Automorphic representations on a product of groups
@@ -22,6 +22,11 @@ the sum of all stable families.
 It equals the full space of forms as soon as stability under differentiation and
 the joint group action is known. The occurrence criterion itself does not assume
 the analytic growth theorem for derivatives.
+
+## References
+
+* A. Borel and H. Jacquet, *Automorphic forms and automorphic representations* (1979),
+  §4.6, p. 196, for the definition by subquotient occurrence.
 -/
 
 public section
@@ -73,12 +78,21 @@ def finitePart : Subrepresentation ((R).comp (MonoidHom.inr G D)) where
   toSubmodule := A.W.toSubmodule
   apply_mem_toSubmodule := A.finite
 
--- Use the complex adjoint action for both the compact and finite factors.
-private theorem rightTranslate_lie (y : G × D) (X : L) (f : V) :
-    R y ⁅X, f⁆ = ⁅Lie.complexAd I G y.1 X, R y f⁆ := by
-  rw [lie_eq_derivedAction, lie_eq_derivedAction, rightTranslate_derivedAction,
-    ← Representation.toLieHom_apply, Lie.toLieHom_complexAd, ← LieEquiv.toLieHom_baseChange,
-    LieEquiv.coe_toLieHom]
+@[simp]
+theorem compactPart_toSubmodule : A.compactPart.toSubmodule = A.W.toSubmodule :=
+  (rfl)
+
+@[simp]
+theorem mem_compactPart {f : V} : f ∈ A.compactPart ↔ f ∈ A.W :=
+  Iff.rfl
+
+@[simp]
+theorem finitePart_toSubmodule : A.finitePart.toSubmodule = A.W.toSubmodule :=
+  (rfl)
+
+@[simp]
+theorem mem_finitePart {f : V} : f ∈ A.finitePart ↔ f ∈ A.W :=
+  Iff.rfl
 
 /-- The compact group and the complex Lie algebra act on the stable family. -/
 def atInfinity : GKModule (k := ℂ) (𝔤 := L) (K := K)
@@ -92,8 +106,8 @@ def atInfinity : GKModule (k := ℂ) (𝔤 := L) (K := K)
 def joint : A.atInfinity.CommutingAction D where
   ρ := A.finitePart.toRepresentation
   map_lie t X v := by
-    have h := rightTranslate_lie (1, t) X v.val
-    rw [map_one, one_apply_eq_self] at h
+    have h := finiteRightTranslate_lie t X v.val
+    rw [← rightTranslate_one_mk] at h
     exact Subtype.ext h
   map_ρ t k v := by
     apply Subtype.ext
@@ -127,52 +141,53 @@ def restrict : StableForms I Γ K height where
     exact A.forms _ v.property
   compact k f hf := by
     obtain ⟨v, hv, rfl⟩ := (LieSubmodule.mem_map _).mp hf
-    exact (LieSubmodule.mem_map _).mpr ⟨A.atInfinity.ρ k v, U.apply_mem k hv, rfl⟩
+    refine (LieSubmodule.mem_map _).mpr ⟨A.atInfinity.ρ k v, U.apply_mem k hv, ?_⟩
+    rw [LieSubmodule.incl_apply, LieSubmodule.incl_apply, atInfinity_apply_coe]
   finite t f hf := by
     obtain ⟨v, hv, rfl⟩ := (LieSubmodule.mem_map _).mp hf
-    exact (LieSubmodule.mem_map _).mpr ⟨A.joint.ρ t v, (A.joint.isStable_iff.mp hU) t hv, rfl⟩
+    refine (LieSubmodule.mem_map _).mpr ⟨A.joint.ρ t v, (A.joint.isStable_iff.mp hU) t hv, ?_⟩
+    rw [LieSubmodule.incl_apply, LieSubmodule.incl_apply, joint_apply_coe]
 
--- Package the equivalence before specializing to nested submodules. This keeps instance
--- synthesis independent of the two different presentations of the same subspace.
-private theorem exists_joint_equiv
-    {𝔤 K D : Type*} [LieRing 𝔤] [LieAlgebra ℂ 𝔤] [Monoid K] [Monoid D]
-    {Ad : Representation ℂ K 𝔤} [Representation.IsLieAction Ad]
-    {V₀ : Type*} [AddCommGroup V₀] [Module ℂ V₀] [LieRingModule 𝔤 V₀] [LieModule ℂ 𝔤 V₀]
-    {W : Type*} [AddCommGroup W] [Module ℂ W] [LieRingModule 𝔤 W] [LieModule ℂ 𝔤 W]
-    {M : GKModule Ad V₀} {N : GKModule Ad W}
-    {B : M.CommutingAction D} {C : N.CommutingAction D} (e : V₀ ≃ₗ⁅ℂ,𝔤⁆ W)
-    (hk : ∀ k v, e (M.ρ k v) = N.ρ k (e v))
-    (ht : ∀ t v, e (B.ρ t v) = C.ρ t (e v)) :
-    ∃ q : M.Hom N,
-      B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap ∧ Function.Bijective q :=
-  ⟨{ toLieModuleHom := e.toLieModuleHom, map_ρ := hk }, ⟨ht⟩, e.toLinearEquiv.bijective⟩
+theorem mem_restrict_iff {f : V} :
+    f ∈ (A.restrict U hU).W ↔ ∃ v : A.W, v ∈ U ∧ v.val = f := by
+  -- The underlying Lie submodule of the restriction is the image under inclusion.
+  change f ∈ U.toLieSubmodule.map A.W.incl ↔ _
+  simp only [LieSubmodule.mem_map, LieSubmodule.incl_apply, GKSubmodule.mem_toLieSubmodule]
 
-/-- Flattening two inclusions of Lie submodules respects the joint action. -/
+/-- Flattening two nested submodules gives a bijective joint intertwiner
+which preserves the underlying function. -/
 theorem restrict_equiv :
     ∃ q : (A.atInfinity.submodule U).Hom (A.restrict U hU).atInfinity,
       (A.joint.submodule U hU).ρ.IsIntertwiningMap (A.restrict U hU).joint.ρ
-        q.toLieModuleHom.toLinearMap ∧ Function.Bijective q := by
+        q.toLieModuleHom.toLinearMap ∧ Function.Bijective q ∧
+          ∀ v, (q v).val = v.val.val := by
   let e : U.toLieSubmodule ≃ₗ⁅ℂ,L⁆ (A.restrict U hU).W :=
     U.toLieSubmodule.equivMapOfInjective A.W.injective_incl
-  refine exists_joint_equiv e ?_ ?_
-  · intro k v
+  have he (v : U.toLieSubmodule) : (e v).val = v.val.val := by
+    -- The forward map of the equivalence into the image is the inclusion.
+    change A.W.incl v.val = v.val.val
+    rw [LieSubmodule.incl_apply]
+  have hk (k : K) (v : U.toLieSubmodule) :
+      e ((A.atInfinity.submodule U).ρ k v) = (A.restrict U hU).atInfinity.ρ k (e v) := by
     apply Subtype.ext
-    exact congrArg (fun x : A.W ↦ x.val) (A.atInfinity.submodule_ρ_apply_coe U k v)
-  · intro t v
+    rw [he, submodule_ρ_apply_coe, atInfinity_apply_coe, atInfinity_apply_coe, he]
+  have ht (t : D) (v : U.toLieSubmodule) :
+      e ((A.joint.submodule U hU).ρ t v) = (A.restrict U hU).joint.ρ t (e v) := by
     apply Subtype.ext
-    exact congrArg (fun x : A.W ↦ x.val) (A.joint.submodule_ρ_apply_coe U hU t v)
+    rw [he, CommutingAction.submodule_ρ_apply_coe, joint_apply_coe, joint_apply_coe, he]
+  obtain ⟨q, hq, hb, hval⟩ := CommutingAction.exists_bijective_hom_of_equiv
+    (A := A.joint.submodule U hU) (B := (A.restrict U hU).joint) e hk ht
+  exact ⟨q, hq, hb, fun v ↦ (congrArg Subtype.val (hval v)).trans (he v)⟩
 
 private theorem map_mem_iSup (u : V →ₗ[ℂ] V)
     (hu : ∀ (A : StableForms I Γ K height) f, f ∈ A.W → u f ∈ A.W)
     (f : V) (hf : f ∈ ⨆ A : StableForms I Γ K height, A.W) :
     u f ∈ ⨆ A : StableForms I Γ K height, A.W := by
-  refine LieSubmodule.iSup_induction _
-    (motive := fun g ↦ u g ∈ ⨆ A : StableForms I Γ K height, A.W) hf ?_ ?_ ?_
-  · exact fun A g hg ↦ LieSubmodule.mem_iSup_of_mem A (hu A g hg)
-  · simp
-  · intro g g' hg hg'
-    rw [map_add]
-    exact add_mem hg hg'
+  have h := LinearMap.mapsTo_biSup_of_mapsTo
+    (N := fun A : StableForms I Γ K height ↦ A.W.toSubmodule) (f := u)
+    Set.univ (fun A _ ↦ hu A _)
+  rw [iSup_univ, ← LieSubmodule.iSup_toSubmodule] at h
+  exact h hf
 
 variable (I Γ K) in
 /-- The sum of all subspaces of automorphic forms stable under the three actions. -/
@@ -198,8 +213,9 @@ theorem largest_eq_automorphicForms_iff (h : ∀ x, 1 ≤ height x) :
   let A := largest I Γ K h
   constructor
   · intro he
-    have mem (f : V) (hf : IsAutomorphicForm Γ K height f) : f ∈ A.W :=
-      show f ∈ A.W.toSubmodule from he.symm ▸ (mem_automorphicForms.mpr hf)
+    have mem (f : V) (hf : IsAutomorphicForm Γ K height f) : f ∈ A.W := by
+      rw [← LieSubmodule.mem_toSubmodule, he]
+      exact mem_automorphicForms.mpr hf
     refine ⟨fun X f hf ↦ A.forms _ (A.W.lie_mem (mem f hf)), ?_⟩
     intro k t f hf
     have hv := A.finite t _ (A.compact k f (mem f hf))
@@ -247,10 +263,19 @@ theorem isAutomorphicRepresentation_iff_largest (h : ∀ x, 1 ≤ height x) :
   rw [isAutomorphicRepresentation_iff]
   refine ⟨?_, fun hB ↦ ⟨_, hB⟩⟩
   rintro ⟨A, hi, ha, hA⟩
+  let i := LieSubmodule.inclusion (A.le_largest h)
+  have hi' (v : A.W) : (i v).val = v.val := LieSubmodule.coe_inclusion _ v
   let q : A.atInfinity.Hom (StableForms.largest I Γ K h).atInfinity :=
-    ⟨LieSubmodule.inclusion (A.le_largest h), fun _ _ ↦ rfl⟩
-  exact ⟨hi, ha, hA.of_injective q ⟨fun _ _ ↦ rfl⟩
+    { toLieModuleHom := i
+      map_ρ := fun k v ↦ by
+        apply Subtype.ext
+        rw [hi', StableForms.atInfinity_apply_coe, StableForms.atInfinity_apply_coe, hi'] }
+  refine ⟨hi, ha, hA.of_injective q ⟨fun t v ↦ ?_⟩
     (LieSubmodule.inclusion_injective (A.le_largest h))⟩
+  -- The underlying linear map of q is the same inclusion i.
+  change i (A.joint.ρ t v) = (StableForms.largest I Γ K h).joint.ρ t (i v)
+  apply Subtype.ext
+  rw [hi', StableForms.joint_apply_coe, StableForms.joint_apply_coe, hi']
 
 variable {B} in
 /-- An automorphic representation is irreducible for the joint action. -/
@@ -264,21 +289,27 @@ theorem IsAutomorphicRepresentation.isAdmissible
     (h : IsAutomorphicRepresentation I Γ K height B) : B.IsAdmissible :=
   ((isAutomorphicRepresentation_iff B).mp h).choose_spec.isAdmissible
 
+variable {B} in
+/-- A nonnegative height that polynomially dominates the original height
+preserves occurrence of an automorphic representation. -/
+theorem IsAutomorphicRepresentation.of_height_change
+    (h : IsAutomorphicRepresentation I Γ K height B) {h' : G × D → ℝ}
+    (h₀' : ∀ p, 0 ≤ h' p) (h₁ : HasModerateGrowth h' height) :
+    IsAutomorphicRepresentation I Γ K h' B := by
+  obtain ⟨A, hA⟩ := (isAutomorphicRepresentation_iff B).mp h
+  refine ⟨{ A with forms := fun f hf ↦ ?_ }, hA⟩
+  have hform := A.forms f hf
+  exact { hform with growth := hform.growth.comp (φ := id) h₁ h₀' }
+
 /-- Polynomially equivalent nonnegative heights give the same automorphic representations. -/
 theorem isAutomorphicRepresentation_iff_of_height_change {h' : G × D → ℝ}
     (h₀ : ∀ p, 0 ≤ height p) (h₀' : ∀ p, 0 ≤ h' p)
     (h₁ : HasModerateGrowth h' height) (h₂ : HasModerateGrowth height h') :
     IsAutomorphicRepresentation I Γ K height B ↔ IsAutomorphicRepresentation I Γ K h' B := by
-  rw [isAutomorphicRepresentation_iff, isAutomorphicRepresentation_iff]
-  constructor
-  · rintro ⟨A, hA⟩
-    exact ⟨{ A with forms := fun f hf ↦
-      (IsAutomorphicForm.height_change h₀ h₀' h₁ h₂).mp (A.forms f hf) }, hA⟩
-  · rintro ⟨A, hA⟩
-    exact ⟨{ A with forms := fun f hf ↦
-      (IsAutomorphicForm.height_change h₀ h₀' h₁ h₂).mpr (A.forms f hf) }, hA⟩
+  exact ⟨fun h ↦ h.of_height_change h₀' h₁, fun h ↦ h.of_height_change h₀ h₂⟩
 
-/-- Subquotient occurrence is exactly a quotient of some jointly stable family of forms. -/
+/-- An automorphic representation is precisely an irreducible admissible candidate
+receiving a surjection from a stable family of forms intertwining all three actions. -/
 theorem isAutomorphicRepresentation_iff_quotient :
     IsAutomorphicRepresentation I Γ K height B ↔
       B.IsIrreducible ∧ B.IsAdmissible ∧
@@ -289,7 +320,7 @@ theorem isAutomorphicRepresentation_iff_quotient :
   constructor
   · rintro ⟨A, hi, ha, h⟩
     obtain ⟨U, hU, f, hf, hs⟩ := (A.joint.isSubquotientOf_iff B).mp h
-    obtain ⟨q, hq, hb⟩ := A.restrict_equiv U hU
+    obtain ⟨q, hq, hb, _⟩ := A.restrict_equiv U hU
     have ht := CommutingAction.isIntertwiningMap_inverse q hq hb
     refine ⟨hi, ha, A.restrict U hU, f.comp (q.inverse hb), hf.comp_gkModuleHom ht, ?_⟩
     rw [Hom.coe_comp]
@@ -297,7 +328,8 @@ theorem isAutomorphicRepresentation_iff_quotient :
   · rintro ⟨hi, ha, A, q, hq, hs⟩
     exact ⟨A, hi, ha, (CommutingAction.IsSubquotientOf.refl A.joint).of_surjective q hq hs⟩
 
-/-- A nonzero map already suffices for an irreducible candidate. -/
+/-- For an irreducible admissible candidate, occurrence is equivalent to receiving a
+nonzero map from a stable family of forms intertwining all three actions. -/
 theorem isAutomorphicRepresentation_iff_map :
     IsAutomorphicRepresentation I Γ K height B ↔
       B.IsIrreducible ∧ B.IsAdmissible ∧

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.Algebra.QuadraticAlgebra.DualNumber
 public import TauCeti.Algebra.QuadraticAlgebra.Split
 import Mathlib.RingTheory.Nilpotent.Basic
+import TauCeti.Algebra.QuadraticAlgebra.Basic
 
 /-!
 # The trichotomy for quadratic algebras over a field
@@ -22,10 +23,11 @@ one of three shapes, according as `X² - r` has two distinct roots, none, or a d
 * if `r = 0`, then `A ≃ₐ[K] K[ε]` (`algEquivDualNumber`), which is not reduced.
 
 These shapes are exhaustive, as they are for every algebra `QuadraticAlgebra K a b`
-(`trichotomy`). When `2 ≠ 0`, this file characterizes each of them by a
-condition on `r` (`nonempty_algEquiv_prod_iff`, `isField_iff_not_isSquare` and
-`nonempty_algEquiv_dualNumber_iff`). Since these conditions are mutually exclusive, so are the
-shapes. The invariants separating them are being a field and being reduced.
+(`trichotomy`). When `2 ≠ 0`, each of them is characterized by a condition on `r`
+(`nonempty_algEquiv_prod_iff`, `isField_iff_not_isSquare` from
+`TauCeti.Algebra.QuadraticAlgebra.Basic`, and `nonempty_algEquiv_dualNumber_iff`). Since these
+conditions are mutually exclusive, so are the shapes. The invariants separating them are being a
+field and being reduced.
 
 In characteristic two, if `r = u²` is a square then the change of generator `ω ↦ ω - u`
 exhibits `A` as the dual numbers, and `A` is never a product of two copies of `K`. Over a
@@ -65,19 +67,6 @@ theorem trichotomy (a b : K) :
         (by ring)⟩
   · have : Fact (∀ r, r ^ 2 ≠ a + b * r) := ⟨not_exists.1 h⟩
     exact .inr <| .inl <| Field.toIsField _
-
-/-- `K[X]/(X² - r)` is a field exactly when `r` is not a square in `K`. Unlike the
-discriminant criterion `isField_iff_not_isSquare_discr`, this needs no assumption on the
-characteristic. -/
-theorem isField_iff_not_isSquare : IsField (QuadraticAlgebra K r 0) ↔ ¬IsSquare r := by
-  refine ⟨fun hfield ⟨u, hu⟩ ↦ ?_, fun h ↦ ?_⟩
-  · have := hfield.isDomain
-    have hmul : (ω - algebraMap K _ u) * (ω + algebraMap K _ u) =
-        (0 : QuadraticAlgebra K r 0) := by
-      ext <;> simp [hu]
-    rcases mul_eq_zero.mp hmul with h | h <;> simpa using congr(im $h)
-  · have : Fact (¬IsSquare r) := ⟨h⟩
-    exact Field.toIsField _
 
 /-- Over a field with `2 ≠ 0`, `K[X]/(X² - r)` splits as `K × K` exactly when `r` is a
 nonzero square. -/

@@ -26,6 +26,8 @@ change when the tuple is reindexed by a bijection.
 * `TauCeti.configurationMeasure_apply`: on a measurable set the mass is the number of entries of
   the tuple in the set.
 * `TauCeti.configurationMeasure_univ`: the total mass is the number of points.
+* `TauCeti.measurable_configurationMeasure_mk`: for a fixed number of points, the measure is a
+  measurable function of the tuple.
 * `TauCeti.isIntegerValued_configurationMeasure`: the measure is integer-valued.
 * `TauCeti.configurationMeasure_comp_equiv`: reindexing the tuple by a bijection does not change
   the measure.
@@ -84,6 +86,15 @@ theorem configurationMeasure_univ (p : Σ n : ℕ, Fin n → X) :
   classical
   obtain ⟨n, x⟩ := p
   simp [configurationMeasure_apply x MeasurableSet.univ]
+
+/-- For a fixed number of points, the measure of a configuration is a measurable function of the
+tuple. -/
+theorem measurable_configurationMeasure_mk (n : ℕ) :
+    Measurable fun x : Fin n → X ↦ configurationMeasure ⟨n, x⟩ := by
+  simp only [configurationMeasure_def]
+  refine Finset.measurable_sum Finset.univ (f := fun i (x : Fin n → X) ↦ Measure.dirac (x i))
+    fun i _ ↦ ?_
+  fun_prop
 
 /-- The measure of a configuration is finite. -/
 instance (p : Σ n : ℕ, Fin n → X) : IsFiniteMeasure (configurationMeasure p) :=

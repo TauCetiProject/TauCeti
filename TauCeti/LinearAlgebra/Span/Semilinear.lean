@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Basic
+public import Mathlib.Algebra.Module.Prod
 public import Mathlib.LinearAlgebra.Span.Defs
+import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
 # Semilinear maps and spans over smaller rings
@@ -18,6 +20,10 @@ and `L` be algebras over `A` and `B`. If `σ` maps the image of `A` in `K` into 
 
 For example, a map which is semilinear along an involution `v ↦ v⁻¹` preserves the span of a set
 over `ℤ[v, v⁻¹]` if it maps the set into this span.
+
+For two maps `f` and `f'` which are semilinear along the same `σ`, the pair `(f x, f' x)` lies in
+the span of the pairs `(f y, f' y)` for `y ∈ s` if `x` lies in the span of `s`
+(`LinearMap.prodMk_mem_span_image_of_mem_span`).
 -/
 
 public section
@@ -41,3 +47,15 @@ theorem LinearMap.map_mem_of_mem_span {A B K L M N : Type*} [CommSemiring A] [Co
     obtain ⟨b, hb⟩ := hσ a
     rw [← algebraMap_smul K a x, map_smulₛₗ, ← hb, algebraMap_smul]
     exact p.smul_mem b hx
+
+/-- If `x` lies in the span of a set `s`, its images under two semilinear maps along the same ring
+homomorphism form a pair in the span of the pairs of images of the elements of `s`. -/
+theorem LinearMap.prodMk_mem_span_image_of_mem_span {R R₂ M N N' : Type*} [Semiring R] [Semiring R₂]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R₂ N] [AddCommMonoid N'] [Module R₂ N']
+    {σ : R →+* R₂} (f : M →ₛₗ[σ] N) (f' : M →ₛₗ[σ] N') {s : Set M} {x : M}
+    (hx : x ∈ Submodule.span R s) :
+    (f x, f' x) ∈ Submodule.span R₂ ((fun y ↦ (f y, f' y)) '' s) :=
+  Submodule.image_span_subset_span
+    { toFun y := (f y, f' y)
+      map_add' y z := by simp
+      map_smul' c y := by simp : M →ₛₗ[σ] N × N' } s ⟨x, hx, rfl⟩

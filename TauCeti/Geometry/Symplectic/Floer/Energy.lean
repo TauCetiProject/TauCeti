@@ -497,6 +497,16 @@ theorem perturbedFDeriv_congr (ω : SymplecticForm V) {Ks Kt Ks' Kt' : ℝ × �
   refine ContinuousLinearMap.ext fun a ↦ ?_
   simp only [perturbedFDeriv_apply, hs, ht]
 
+/-- The perturbed derivative `du - X_K` at `z` depends on the perturbation only through the germs of
+its components at the target point `u z`. -/
+theorem perturbedFDeriv_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    {Ks Kt Ks' Kt' : ℝ × ℝ → V → ℝ} (u : ℝ × ℝ → V) {z : ℝ × ℝ} (hs : Ks z =ᶠ[𝓝 (u z)] Ks' z)
+    (ht : Kt z =ᶠ[𝓝 (u z)] Kt' z) :
+    ω.perturbedFDeriv Ks Kt u z = ω.perturbedFDeriv Ks' Kt' u z :=
+  ContinuousLinearMap.ext fun a ↦ by
+    simp only [perturbedFDeriv_apply, ω.hamiltonianVectorField_congr_of_eventuallyEq hs,
+      ω.hamiltonianVectorField_congr_of_eventuallyEq ht]
+
 section Transport
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
