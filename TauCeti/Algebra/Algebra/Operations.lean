@@ -67,6 +67,8 @@ strictly decreasing chain of `O`-lattices, so `aⁿ` lies in `O` exactly when `n
   `X ^ (i + 1) * (X ⊔ Y) ^ j ⊔ Y ^ (j + 1) * (X ⊔ Y) ^ i`.
 * `Submodule.map_mulLeft_eq_span_singleton_mul`, `Submodule.mul_map_mulLeft`: left multiplication
   by `c` maps `P` to `span R {c} * P`, and commutes with products of submodules.
+* `Submodule.one_eq_top_iff`: the submodule `1` is everything exactly when `algebraMap R A` is
+  surjective.
 * `Submodule.oneEquivOfInjective`, `Submodule.basisOneOfInjective`: for injective `algebraMap`,
   the submodule `(1 : Submodule R A)` is isomorphic to `R`, with basis `1`.
 * `Submodule.span_singleton_mul_span_singleton_inv` and
@@ -144,6 +146,11 @@ theorem map_mulLeft_eq_span_singleton_mul (P : Submodule R A) (c : A) :
     P.map (LinearMap.mulLeft R c) = span R {c} * P := by
   ext z
   simp [mem_span_singleton_mul]
+
+/-- The submodule `1 = R · 1` is the whole algebra exactly when `algebraMap R A` is surjective. -/
+theorem one_eq_top_iff :
+    (1 : Submodule R A) = ⊤ ↔ Function.Surjective (algebraMap R A) := by
+  rw [one_eq_range, LinearMap.range_eq_top, Algebra.coe_linearMap]
 
 /-- For injective `algebraMap R A`, the submodule `(1 : Submodule R A)`, the image of `R`, is
 isomorphic to `R`. -/

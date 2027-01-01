@@ -376,8 +376,9 @@ theorem inducedEval_basePointsRepresentation [Semiring C] [HopfAlgebra R C] [Mod
       TensorProduct.lid R M (pointCochain M g.ofConv F) := by
   let := Corestrict (M := induced f M) f
   rw [basePointsRepresentation_apply_eq_tensorComponent, ← Hom.coe_toLinearMap,
-    ← LinearMap.tensorComponent_rTensor, rTensor_inducedEval_coact, LinearMap.tensorComponent_def,
-    pointCochain_apply, TensorProduct.lid_comm, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+    ← LinearMap.tensorComponent_rTensor, rTensor_inducedEval_coact]
+  simp only [LinearMap.tensorComponent_def, pointCochain_apply, TensorProduct.lid_comm,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-! ### Evaluation at a point as a morphism -/
 

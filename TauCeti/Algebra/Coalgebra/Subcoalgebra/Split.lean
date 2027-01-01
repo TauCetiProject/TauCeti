@@ -14,6 +14,7 @@ import TauCeti.Algebra.Coalgebra.Hom
 import TauCeti.Algebra.Coalgebra.Subcoalgebra.Saturation
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.RingTheory.Flat.FiniteSubset
 
 /-!
 # Coalgebras with enough split finite projective subcoalgebras
@@ -75,24 +76,12 @@ class HasSplitFiniteSubcoalgebras (R : Type u) (B : Type v) [CommSemiring R] [Ad
 
 /-- A coalgebra with split finite subcoalgebras is a flat module, since each finitely generated
 submodule lies in a projective retract. -/
-instance (priority := low) HasSplitFiniteSubcoalgebras.flat (R : Type u) (B : Type v) [CommSemiring R]
-    [AddCommMonoid B] [Module R B] [Coalgebra R B] [HasSplitFiniteSubcoalgebras R B] :
-    Module.Flat R B := by
-  refine Module.Flat.iff_rTensor_injectiveₛ.mpr fun P _ _ N t t' h ↦ ?_
-  obtain ⟨B', hB', ht⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite {t, t'}
-    (Set.toFinite _)
-  obtain ⟨D, _, _, _, i, r, _, _, hr, hi⟩ :=
-    HasSplitFiniteSubcoalgebras.exists_split_of_fg B' (Module.Finite.iff_fg.mp hB')
-  have hr' : r ∘ₗ i.toLinearMap = .id := LinearMap.ext hr
-  -- Both elements lie in `N ⊗ D`, and `P ⊗ D` is a retract of `P ⊗ B`.
-  have hD : LinearMap.range (B'.subtype.lTensor N) ≤ LinearMap.range (i.toLinearMap.lTensor N) :=
-    TensorProduct.range_map_mono le_rfl (B'.range_subtype.trans_le hi)
-  obtain ⟨y, rfl⟩ := hD (ht (Set.mem_insert _ _))
-  obtain ⟨y', rfl⟩ := hD (ht (Set.mem_insert_of_mem _ rfl))
-  have h' := congrArg (r.lTensor P) h
-  simp only [← LinearMap.lTensor_rTensor_comm, ← LinearMap.lTensor_comp_apply, hr',
-    LinearMap.lTensor_id_apply] at h'
-  exact congrArg _ (Module.Flat.iff_rTensor_injectiveₛ.mp inferInstance N h')
+instance (priority := low) HasSplitFiniteSubcoalgebras.flat (R : Type u) (B : Type v)
+    [CommSemiring R] [AddCommMonoid B] [Module R B] [Coalgebra R B]
+    [HasSplitFiniteSubcoalgebras R B] : Module.Flat R B :=
+  .of_forall_fg_le_range fun N hN ↦
+    have ⟨D, _, _, _, i, r, _, _, hr, hi⟩ := exists_split_of_fg N hN
+    ⟨D, _, _, i.toLinearMap, r, inferInstance, hr, hi⟩
 
 /-- A finite projective coalgebra has split finite subcoalgebras: take the whole coalgebra. -/
 instance (priority := low) HasSplitFiniteSubcoalgebras.of_finite_of_projective (R : Type u)

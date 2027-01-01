@@ -27,9 +27,9 @@ The product of copies of one subcoalgebra `S` of `H` is a subcoalgebra of the co
 `G ^ κ` which is stable under permutations of the factors. So the criterion
 `TauCeti.ConstantGroup.IsSplitExtension.containsEnoughFreeComodules_tensorThickHull` applies.
 
-For example, let `F'/F` be a finite separable extension of fields with Galois closure `K`, let `Γ` be the
-Galois group of `K/F`, and let `κ` be the set of embeddings of `F'` in `K` over `F`. The dual group
-of the Weil restriction from `F'` to `F` of a split reductive group is a power `G ^ κ`, and
+For example, let `F'/F` be a finite separable extension of fields with Galois closure `K`, let `Γ`
+be the Galois group of `K/F`, and let `κ` be the set of embeddings of `F'` in `K` over `F`. The dual
+group of the Weil restriction from `F'` to `F` of a split reductive group is a power `G ^ κ`, and
 `G ^ κ ⋊ Γ` is its L-group.
 
 ## Main results
@@ -95,7 +95,8 @@ theorem exists_containsEnoughFreeComodules_tensorThickHull_wreathTensorPower
       (isProjective_inducedFunctor_obj hL.isRightTransversal (isProjective R _).prop_unit)
   · obtain ⟨M, hM, hTM⟩ := exists_fg_le_finprod_map_includeFactor R (fun _ : κ ↦ H) hT
     obtain ⟨S, hMS, hψ, hS⟩ := h (⨆ k, M k) (Submodule.fg_iSup _ hM)
-    refine ⟨_, hTM.trans (finprod_map_includeFactor_mono fun k ↦ (le_iSup M k).trans hMS),
+    refine ⟨_, hTM.trans (finprod_le_finprod (Set.toFinite _) (Set.toFinite _)
+        fun k ↦ Submodule.map_mono ((le_iSup M k).trans hMS)),
       fun γ x hx ↦ ?_,
       (ContainsFreeComodulesOver.sumsOfExternalTensors fun _ ↦ hS).mono
         (sumsOfExternalTensors_le_tensorThickHull fun _ ↦ le_rfl)⟩

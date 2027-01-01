@@ -98,9 +98,13 @@ noncomputable def inducedSection :
         ((inducedEquivPi M h.isRightTransversal).symm (Pi.single 1 m)) γ).symm
       rw [LinearEquiv.apply_symm_apply] at hγ
       refine Eq.trans ?_ hγ
-      rw [LinearMap.comp_apply, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply,
-        ← LinearMap.comp_assoc, LinearMap.comp_assoc _ _ (LinearMap.proj γ),
-        LinearEquiv.comp_symm, LinearMap.comp_id]
+      -- The component at `γ` of the section is the component at `γ` of the inclusion at `1`.
+      have hproj : (LinearMap.proj γ ∘ₗ (inducedEquivPi M h.isRightTransversal).toLinearMap) ∘ₗ
+          (inducedEquivPi M h.isRightTransversal).symm.toLinearMap ∘ₗ
+            LinearMap.single R (fun _ : Γ ↦ M) 1 =
+          LinearMap.proj γ ∘ₗ LinearMap.single R (fun _ : Γ ↦ M) 1 := LinearMap.ext fun _ ↦ by
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+      rw [LinearMap.comp_apply, ← LinearMap.rTensor_def, ← LinearMap.rTensor_comp_apply, hproj]
       obtain rfl | hγ := eq_or_ne γ 1
       · rw [LinearMap.proj_comp_single_same, Pi.single_eq_same, inv_one, map_one,
           Module.End.one_eq_id, LinearMap.lTensor_id, LinearMap.rTensor_id]

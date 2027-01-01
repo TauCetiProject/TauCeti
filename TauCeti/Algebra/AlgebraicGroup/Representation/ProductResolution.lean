@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.EnoughFree
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
 public import TauCeti.CategoryTheory.Monoidal.ListTensor
+import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.IteratedTensorProduct.Submodule
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.LeftResolution
 import TauCeti.Algebra.BigOperators.Finprod
@@ -250,9 +251,7 @@ theorem _root_.CategoryTheory.ObjectProperty.ContainsFreeComodulesOver.sumsOfExt
     -- The exterior products over the empty list are the unit, whatever the representations are.
     choose M hM using fun i ↦ (h i).nonempty.exists_prop
     have he := (bijective_algebraMap_of_linearEquiv e.symm.toLinearEquiv).surjective
-    have h₁ : (1 : Submodule R X) = ⊤ :=
-      Submodule.one_eq_range.trans (LinearMap.range_eq_top.mpr he)
-    refine ⟨1, Submodule.map_one _, h₁ ▸ .top fun n ↦ ?_⟩
+    refine ⟨1, Submodule.map_one _, Submodule.one_eq_top_iff.mpr he ▸ .top fun n ↦ ?_⟩
     obtain ⟨κ, hκ, ⟨i⟩⟩ := isSumOfUnits_iff.mp <|
       (corestrict.{u, u, u, u} g.hom.toCoalgHom).map_isSumOfUnits <|
         isSumOfUnits_of_fixedSubcomodule_eq_top (X := free R X (Fin n → R))
@@ -282,7 +281,8 @@ theorem _root_.CategoryTheory.ObjectProperty.ContainsEnoughFreeComodules.sumsOfE
   intro N hN
   obtain ⟨M, hM, hNM⟩ := exists_fg_le_finprod_map_includeFactor R H hN
   choose S hMS hS using fun i ↦ h i (M i) (hM i)
-  exact ⟨_, hNM.trans (finprod_map_includeFactor_mono hMS), .sumsOfExternalTensors hS⟩
+  exact ⟨_, hNM.trans (finprod_le_finprod (Set.toFinite _) (Set.toFinite _)
+    fun i ↦ Submodule.map_mono (hMS i)), .sumsOfExternalTensors hS⟩
 
 /-- **Resolutions by exterior products over a finite product.** Let `U i` be a representation of
 `G i` for each `i` in the finite set `ι`, such that the retracts of finite sums of tensor powers of
