@@ -20,8 +20,10 @@ import TauCeti.RingTheory.TensorProduct.Reduced
 Let `W` be the Weil group of a nonarchimedean local field, and let `η` be a homomorphism from `W` to
 a finite group `Q` that acts on an affine group `G = Spec H` over a topological ring `R`, for
 instance `R = ℤ_ℓ`. Let `L` be an algebraically closed field that is an `R`-algebra, without a
-topology. The base change of `G` to `L` has to be linearly reductive, geometrically reduced and of
-finite type, and to have a torus with a Cartan decomposition over valuation rings.
+topology. The base change `G_L` of `G` to `L` has to be linearly reductive, geometrically reduced
+and of finite type, and a homomorphism `D(X) → G_L` from a diagonalizable group has to have a Cartan
+decomposition over valuation rings (`BialgHom.HasCartanDecomposition`). An example of `D(X)` is the
+diagonal torus of `GLₙ`.
 
 This file shows that a semisimple crossed cocycle `c` of `W` with values in `G(L)` is a condensed
 family of points if the values of the invariants at `c` are FG-continuous on the inertia group. If
@@ -44,7 +46,7 @@ conditions to verify in characteristic zero: the linear reductivity and the Cart
 ## Main results
 
 * `TauCeti.CrossedCocycle.IsSemisimple.isCondensedFamily_of_fgContinuous_evalCocycle`: the statement
-  for a group `G` with a Cartan decomposition.
+  for a group `G` such that a homomorphism `D(X) → G_L` has a Cartan decomposition.
 * `TauCeti.CrossedCocycle.IsSemisimple.isCondensedFamily_of_fgContinuous_evalCocycle_generalLinear`:
   the statement for `GLₙ` in characteristic zero.
 

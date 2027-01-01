@@ -23,9 +23,9 @@ values in `G`. The main example is the scheme of `L`-parameters. There `G` is th
 reductive group over a local field, and `Γ` is a finitely generated group that replaces the Weil
 group.
 
-This file proves that a semisimple crossed cocycle has a closed orbit, if a torus of `G` has a
-Cartan decomposition over valuation rings (`BialgHom.HasCartanDecomposition`). More generally, the
-torus can be a diagonalizable group. The general linear group has this property
+This file proves that a semisimple crossed cocycle has a closed orbit, if a homomorphism `D(X) → G`
+from a diagonalizable group has a Cartan decomposition over valuation rings
+(`BialgHom.HasCartanDecomposition`). An example is the diagonal torus of the general linear group
 (`TauCeti.GeneralLinear.hasCartanDecomposition_diagonalTorusCoordinateMap`).
 
 ## Outline of the proof

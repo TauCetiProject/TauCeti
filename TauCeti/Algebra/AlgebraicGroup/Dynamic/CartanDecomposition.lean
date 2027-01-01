@@ -26,8 +26,8 @@ ring of a field `K`, and an algebra over `k`. The Cartan decomposition says that
 The Hilbert–Mumford criterion is for an action of a group `G` of finite type on an affine scheme of
 finite type over an algebraically closed field. This property is the only other condition on `G`:
 the criterion does not ask that `G` is reductive. There a point of `G(K)` describes a specialization
-in an orbit, and the decomposition replaces this point by a point of the torus. The proof uses that
-`X` is finitely generated, and one can always arrange this
+in an orbit, and the decomposition replaces this point by a point of `D(X)`. The proof uses that `X`
+is finitely generated, and one can always arrange this
 (`BialgHom.HasCartanDecomposition.exists_subgroup_fg`). The valuation rings are arbitrary, so the
 property covers also the valuations of rank more than one.
 
