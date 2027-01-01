@@ -136,7 +136,6 @@ theorem existsUnique_isInnerCorrection_of_mkQ_eq {M : Type*} [Group M] [Group.Is
       ((MulSemiringAction.toRingAut (Û ≃ₐ[K] Û) _).comp
         ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) (D : derivationLieAlgebra K Û) b :=
   existsUnique_of_exists_of_unique (exists_isInnerCorrection_of_mkQ_eq f hfix ξ hD)
-    fun _ _ hb hb' ↦ funext fun _ ↦ hb.apply_eq_of_mem_commutator hb' (by simpa using hfix)
-      Group.IsPerfect.mem_commutator
+    fun _ _ hb hb' ↦ hb.unique hb' (by simpa using hfix)
 
 end TauCeti.CurrentAlgebra.MaurerCartanAction

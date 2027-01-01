@@ -84,6 +84,11 @@ theorem hasSatakeParameterAt_fin_zero_iff
 
 namespace HasSatakeParameterAt
 
+/-- A Satake parameter at a place is semisimple. -/
+theorem isSemisimple (h : π.HasSatakeParameterAt v t) :
+    Module.End.IsSemisimple t.val.mulVecLin :=
+  (hasSatakeParameterAt_iff.1 h).isSemisimple
+
 /-- **The Satake parameter at a place is unique up to conjugation.** -/
 theorem isConj (h : π.HasSatakeParameterAt v t) (h' : π.HasSatakeParameterAt v t') : IsConj t t' :=
   (hasSatakeParameterAt_iff.1 h).isConj (hasSatakeParameterAt_iff.1 h')
@@ -92,6 +97,13 @@ theorem isConj (h : π.HasSatakeParameterAt v t) (h' : π.HasSatakeParameterAt v
 theorem congr_isConj (h : π.HasSatakeParameterAt v t) (ht : IsConj t t') :
     π.HasSatakeParameterAt v t' :=
   hasSatakeParameterAt_iff.2 ((hasSatakeParameterAt_iff.1 h).congr_isConj ht)
+
+/-- A semisimple matrix with the characteristic polynomial of a Satake parameter at a place is a
+Satake parameter there. -/
+theorem congr_charpoly (h : π.HasSatakeParameterAt v t)
+    (ht' : Module.End.IsSemisimple t'.val.mulVecLin) (ht : t.val.charpoly = t'.val.charpoly) :
+    π.HasSatakeParameterAt v t' :=
+  hasSatakeParameterAt_iff.2 ((hasSatakeParameterAt_iff.1 h).congr_charpoly ht' ht)
 
 /-- **The Satake parameter at a place and the central character.** If scalar matrices act on `π`
 through a character `ω` of the finite ideles and `π` has the Satake parameter `t` at `v`, then `ω`

@@ -20,8 +20,8 @@ vanishes on a set of positive measure, then `F` vanishes on `ℂ₊`
 positive measure then `F = c` (`TauCeti.eqOn_const_of_upperHalfPlaneBoundaryFun_eq`).
 
 The proof transports the F. and M. Riesz uniqueness theorem on the disc,
-`TauCeti.eqOn_const_ball_of_tendsto_circleMap`, through the Cayley transform. The inverse Cayley
-transform `w ↦ i (1 + w) / (1 - w)` maps the radius of the unit disc ending at
+`DifferentiableOn.eqOn_const_ball_of_tendsto_circleMap`, through the Cayley transform. The inverse
+Cayley transform `w ↦ i (1 + w) / (1 - w)` maps the radius of the unit disc ending at
 `ζ = (x - i) / (x + i)` to an arc ending at `x`, inside every cone at `x` near `x`
 (`TauCeti.tendsto_I_mul_one_add_div_one_sub_nontangentialFilter`): along it
 `|Re z - x| = |x| (1 - r) / (1 + r) · Im z`. So the radial limits of `F` transported to the disc
@@ -78,7 +78,7 @@ theorem eqOn_const_of_upperHalfPlaneBoundaryFun_eq {F : ℂ → ℂ} {S : ℝ} {
     rintro _ ⟨x, hx, rfl⟩
     simp only [g, circleMap_zero, exp_cayleyAngle_mul_I]
     exact (hx.2 1).comp (tendsto_I_mul_one_add_div_one_sub_nontangentialFilter x one_pos)
-  have hgc := eqOn_const_ball_of_tendsto_circleMap hF.comp_I_mul_one_add_div_one_sub hgS hE hlim
+  have hgc := hF.comp_I_mul_one_add_div_one_sub.eqOn_const_ball_of_tendsto_circleMap hgS hE hlim
   intro z hz
   have hzI : z + I ≠ 0 := add_I_ne_zero_of_im_nonneg (le_of_lt hz)
   have := hgc (bijOn_sub_I_div_add_I_upperHalfPlaneSet.mapsTo hz)

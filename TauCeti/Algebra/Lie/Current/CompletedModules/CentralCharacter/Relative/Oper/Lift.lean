@@ -49,8 +49,11 @@ central automorphisms and their equivariance for loops, and comparisons of commu
 than the existence of such a refinement. One part of the first-order data for a given lift is
 defined in `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: an equivariant comparison
 of the transport along infinitesimal arrows with restriction of scalars along `1 + ε D_f`, for a
-fixed choice of derivations `D_f`. It does not include the self-extensions, their inner and central
-automorphisms, or compatibility with reduction modulo `ε`.
+fixed choice of derivations `D_f`. The lifts with such a comparison which is compatible with
+reduction modulo `ε` form the type `TauCeti.CurrentAlgebra.ArtinianOperFirstOrderRefinement`, and
+for them transport along an infinitesimal arrow adds the class of the self-extension given by a
+derivation over the arrow to the class of a first-order deformation. This type does not include the
+inner and central automorphisms of the self-extensions, or the second-order data.
 
 ## Main results
 
@@ -97,6 +100,13 @@ Laurent series over `R`, as `PGL₂`-opers in canonical form, and gauge transfor
 `PGL₂(R⸨X⸩)`, functorially in the local Artinian `K`-algebra `R` with residue field `K`. -/
 abbrev artinianOperGroupoid (K : Type u) [Field K] : ArtinLocalAlg K K ⥤ Cat.{u, u} :=
   ArtinLocalAlg.forget K K ⋙ operTangentIsomonodromyGroupoidFunctor.{u, u} K ⋙ Grpd.forgetToCat
+
+/-- Every gauge transformation between families of opers over `R` is invertible. -/
+instance isGroupoid_artinianOperGroupoid_obj {K : Type u} [Field K] (R : ArtinLocalAlg K K) :
+    IsGroupoid ((artinianOperGroupoid K).obj R) :=
+  -- The value at `R` is the isomonodromy groupoid of opers over `R`, by definition.
+  inferInstanceAs (IsGroupoid (IsomonodromyGroupoid
+    (relativeLaurentSeriesDerivation K ((ArtinLocalAlg.forget K K).obj R)) (operTangent K)))
 
 /-- The family of opers over `R` with coordinate `q ∈ R⸨X⸩`, as an object of
 `TauCeti.CurrentAlgebra.artinianOperGroupoid`. -/

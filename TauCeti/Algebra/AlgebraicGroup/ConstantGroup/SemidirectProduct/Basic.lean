@@ -41,6 +41,8 @@ and `Γ` is the Galois group of a finite extension through which the Galois acti
 * `TauCeti.ConstantGroup.coaction_comp_of_equivariant` and
   `TauCeti.ConstantGroup.action_hom_comp_of_equivariant`: change of the affine group.
 * `TauCeti.ConstantGroup.action_act_unop_hom`: the coaction formula for arbitrary points.
+* `TauCeti.ConstantGroup.ofConv_grpObjPointsMulEquiv_action_act`: the same formula for points
+  given by algebra homomorphisms.
 * `TauCeti.ConstantGroup.action_act_eval`: an element of `Γ` acts by composition with the
   inverse automorphism.
 
@@ -239,6 +241,18 @@ theorem action_act_unop_hom (ρ : Γ →* Aut H) {X : (CommAlgCat.{u} R)ᵒᵖ}
       (Algebra.TensorProduct.productMap g.unop.hom n.unop.hom).comp (coaction ρ) := by
   rw [GrpObj.Action.act_def, action_hom, unop_hom_lift_comp, pointAct]
 
+/-- The coaction formula `action_act_unop_hom` for points that are given by algebra
+homomorphisms. -/
+theorem ofConv_grpObjPointsMulEquiv_action_act (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R)
+    (g : WithConv (coordinateRing R Γ →ₐ[R] A)) (n : WithConv (H →ₐ[R] A)) :
+    (CommHopfAlgCat.grpObjPointsMulEquiv H (op A) ((action ρ).act
+        ((CommHopfAlgCat.grpObjPointsMulEquiv (.of R (coordinateRing R Γ)) (op A)).symm g)
+        ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n))).ofConv =
+      (Algebra.TensorProduct.productMap g.ofConv n.ofConv).comp (coaction ρ) := by
+  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, action_act_unop_hom,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom,
+    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply_unop_hom]
+
 /-- **The action of an element.** On points, an element `γ` of `Γ` acts by composition with the
 automorphism of `γ⁻¹`. -/
 theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
@@ -248,11 +262,9 @@ theorem action_act_eval (ρ : Γ →* Aut H) (A : CommAlgCat.{u} R) (γ : Γ)
           (toConv ((Algebra.ofId R A).comp (eval R Γ γ))))
         ((CommHopfAlgCat.grpObjPointsMulEquiv H (op A)).symm n)) =
       BialgHom.mapDomain (ρ γ⁻¹).asIso.hom.hom n := by
-  rw [CommHopfAlgCat.grpObjPointsMulEquiv_apply, action_act_unop_hom, ← pointAct]
-  -- Expose both inverse points before simplifying the underlying algebra maps.
-  rw [CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply,
-    CommHopfAlgCat.grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, opEquiv_symm_apply]
-  simp only [Quiver.Hom.unop_op, CommAlgCat.hom_ofHom, pointAct_eval, BialgHom.mapDomain_apply]
+  apply ofConv_injective
+  rw [ofConv_grpObjPointsMulEquiv_action_act, ofConv_toConv, ← pointAct, pointAct_eval,
+    BialgHom.mapDomain_apply, ofConv_toConv]
 
 /-- The coordinate algebra of the semidirect product with a finite constant group is the algebra of
 functions from the group to `H`. -/

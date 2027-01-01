@@ -226,7 +226,7 @@ theorem orbitSum_mem_range_componentCycleIndex {i : ι}
     ⟨_, (SimpleGraph.ConnectedComponent.mem_supp_iff _ _).mpr hr⟩⟩, ?_⟩
   rw [componentCycleIndex_orbitSum]
   exact Subtype.ext (orbitSum_eq_of_mem (mem_orbitIndices_iff_exists_pow.mpr
-    ⟨r, congr($(indexEquiv_pow σ r) i).symm⟩))
+    ⟨r, by simp⟩))
 
 /-- If the components `C` and `D` are in different cycles and no folded root coming from `D` is
 zero, no folded root comes from both `C` and `D`. -/
