@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.SU11.MatrixElement.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Basic
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.IntegralDegree
+import TauCeti.RepresentationTheory.SU11.OneParameterMatrixElement
 
 /-!
 # Integral and half-integral degree: the matrix elements of `SU(2)`
@@ -69,53 +70,19 @@ theorem boostMatrixElement_div_two_eq_entrySum {N k : ℕ} (i : ℕ) (hk : k ≤
   have hnorm : ((√(k ! * (N - k)!) / √(i ! * (N - i)!) : ℝ) : ℂ) *
       ((√(i ! * (N - i)!) / √(k ! * (N - k)!) : ℝ) : ℂ) = 1 := by
     rw [← ofReal_mul, div_mul_div_cancel₀ hi0, div_self hk0, ofReal_one]
-  rw [SU2.entrySum_eq_sum_choose N hi hk, ← mul_assoc, hnorm, one_mul,
-    boostMatrixElement_div_two_eq_sum hi hk, ofReal_sum]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  have hsi : s ≤ N - i := Nat.lt_succ_iff.1 (Finset.mem_range.1 hs)
-  by_cases h : N - i - s ≤ k ∧ s ≤ N - k
-  · have hc : 2 * s + i + k - N = s + i + k - N + s := by omega
-    have hs : 2 * N - i - k - 2 * s = N - k - s + (N - i - s) := by omega
-    simp only [hc, hs, of_apply, cons_val', cons_val_zero, cons_val_one, cons_val_fin_one, pow_add]
-    push_cast
-    ring
-  · rcases not_and_or.1 h with h | h <;> simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h)]
+  have hsum := SU2.entrySum_eq_sum_choose_scaled N hi hk (cosh (t / 2)) (sinh (t / 2)) 1
+  simp only [one_mul, one_pow, mul_one] at hsum
+  rw [hsum, ← mul_assoc, hnorm, one_mul, boostMatrixElement_div_two_eq_sum hi hk, ofReal_sum]
+  push_cast
+  rfl
 
-/-- **The boost matrix elements and Wigner's `d`-functions at imaginary angle.** For `ℓ = N/2` and
-the weights `m' = i - ℓ`, `m = k - ℓ`, `0 ≤ i, k ≤ N`,
-`𝔓^ℓ_{m'm}(cosh t) = i^{m-m'} ((ℓ+m)! (ℓ-m)! / ((ℓ+m')! (ℓ-m')!))^{1/2} d^ℓ_{m'm}(it)`, where
-`d^ℓ_{m'm}(β)` for complex `β` is `TauCeti.SU2.entrySum N i k` at the matrix with rows
-`(cos (β/2), sin (β/2))` and `(-sin (β/2), cos (β/2))`; for real `β` this is
-`TauCeti.SU2.wignerSmallD N i k β`, by `TauCeti.SU2.wignerSmallD_eq_entrySum`. -/
-theorem boostMatrixElement_div_two_eq_entrySum_imaginary_angle {N k : ℕ} (i : ℕ) (hk : k ≤ N)
-    (t : ℝ) :
-    boostMatrixElement ((N : ℂ) / 2) (i - N / 2) (k - N / 2) t =
-      I ^ ((k : ℤ) - i) * ((√(k ! * (N - k)!) / √(i ! * (N - i)!) : ℝ) : ℂ) *
-        SU2.entrySum N i k !![cos (t * I / 2), sin (t * I / 2);
-          -sin (t * I / 2), cos (t * I / 2)] := by
-  rcases lt_or_ge N i with hi | hi
-  · rw [boostMatrixElement_div_two_eq_entrySum i hk, SU2.entrySum_eq_zero_of_lt_left N hi,
-      SU2.entrySum_eq_zero_of_lt_left N hi, mul_zero, mul_zero]
-  have hcos : cos (t * I / 2) = cosh (t / 2) := by rw [mul_div_right_comm, cos_mul_I]
-  have hsin : sin (t * I / 2) = sinh (t / 2) * I := by rw [mul_div_right_comm, sin_mul_I]
-  -- the matrix at the angle `it` is conjugate to the boost under `diag(1, -i)`
-  have hA : !![cos (t * I / 2), sin (t * I / 2); -sin (t * I / 2), cos (t * I / 2)] =
-      diagonal ![1, -I] * !![cosh (t / 2 : ℂ), sinh (t / 2); sinh (t / 2), cosh (t / 2)] *
-        diagonal ![1, I] := by
-    rw [hcos, hsin]
-    ext a b
-    fin_cases a <;> fin_cases b <;>
-      simp [mul_diagonal, diagonal_mul, mul_comm I, mul_assoc]
-  have hI : I ^ ((k : ℤ) - i) * ((-I) ^ (N - i) * I ^ (N - k)) = 1 := by
-    rw [← inv_I, inv_pow, ← zpow_natCast, ← zpow_natCast, ← _root_.zpow_neg, ← zpow_add₀ I_ne_zero,
-      ← zpow_add₀ I_ne_zero]
-    push_cast [hi, hk]
-    ring_nf
-    simp
-  rw [boostMatrixElement_div_two_eq_entrySum i hk, hA, SU2.entrySum_diagonal_mul_mul_diagonal,
-    one_pow, one_pow, one_mul, one_mul]
-  linear_combination -((√(k ! * (N - k)!) / √(i ! * (N - i)!) : ℝ) : ℂ) *
-    SU2.entrySum N i k !![cosh (t / 2 : ℂ), sinh (t / 2); sinh (t / 2), cosh (t / 2)] * hI
+private theorem integralDegree_weight (N j : ℕ) :
+    (((j : ℤ) - (N / 2 : ℕ) : ℤ) : ℝ) - (N % 2 : ℕ) / 2 = j - N / 2 := by
+  have hN : ((N / 2 : ℕ) : ℝ) + (N % 2 : ℕ) / 2 = N / 2 := by
+    have h := congrArg (Nat.cast : ℕ → ℝ) (Nat.div_add_mod N 2)
+    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at h
+    linarith
+  rw [Int.cast_sub, Int.cast_natCast, Int.cast_natCast, sub_sub, hN]
 
 /-- **The principal series at degree `N/2` and the representations of `SU(2)`.** For the weights
 `m' = i - N/2`, `m = k - N/2`, `0 ≤ i, k ≤ N`, the matrix element `D_{m'm}(g)` of
@@ -130,13 +97,8 @@ theorem principalSeries_matrixElement_div_two_eq_entrySum {N k : ℕ} (i : ℕ) 
       ((√(k ! * (N - k)!) / √(i ! * (N - i)!) : ℝ) : ℂ) *
         SU2.entrySum N i k (g.val : Matrix (Fin 2) (Fin 2) ℂ) := by
   obtain ⟨α, t, γ, -, -, -, rfl⟩ := exists_euler_eq g
-  have hN : ((N / 2 : ℕ) : ℝ) + (N % 2 : ℕ) / 2 = N / 2 := by
-    have h := congrArg (Nat.cast : ℕ → ℝ) (Nat.div_add_mod N 2)
-    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at h
-    linarith
-  have hw (j : ℕ) : (((j : ℤ) - (N / 2 : ℕ) : ℤ) : ℝ) - (N % 2 : ℕ) / 2 = j - N / 2 := by
-    rw [Int.cast_sub, Int.cast_natCast, Int.cast_natCast, sub_sub, hN]
-  rw [principalSeries_matrixElement_euler_eq, Fin.val_ofNat, hw, hw,
+  rw [principalSeries_matrixElement_euler_eq, Fin.val_ofNat, integralDegree_weight,
+    integralDegree_weight,
     boostMatrixElement_div_two_eq_entrySum i hk]
   rcases lt_or_ge N i with hi | hi
   · simp only [SU2.entrySum_eq_zero_of_lt_left N hi, mul_zero]
@@ -166,5 +128,23 @@ theorem principalSeries_matrixElement_div_two_eq_entrySum {N k : ℕ} (i : ℕ) 
   rw [hg, SU2.entrySum_diagonal_mul_mul_diagonal, hphase i hi, hphase k hk, ofReal_add, add_mul,
     exp_add]
   ring
+
+/-- **The boost matrix elements and Wigner's `d`-functions at imaginary angle.** For `ℓ = N/2` and
+the weights `m' = i - ℓ`, `m = k - ℓ`, `0 ≤ i, k ≤ N`,
+`𝔓^ℓ_{m'm}(cosh t) = i^{m-m'} ((ℓ+m)! (ℓ-m)! / ((ℓ+m')! (ℓ-m')!))^{1/2} d^ℓ_{m'm}(it)`, where
+`d^ℓ_{m'm}(β)` for complex `β` is `TauCeti.SU2.entrySum N i k` at the matrix with rows
+`(cos (β/2), sin (β/2))` and `(-sin (β/2), cos (β/2))`; for real `β` this is
+`TauCeti.SU2.wignerSmallD N i k β`, by `TauCeti.SU2.wignerSmallD_eq_entrySum`. -/
+theorem boostMatrixElement_div_two_eq_entrySum_imaginary_angle {N k : ℕ} (i : ℕ) (hk : k ≤ N)
+    (t : ℝ) :
+    boostMatrixElement ((N : ℂ) / 2) (i - N / 2) (k - N / 2) t =
+      I ^ ((k : ℤ) - i) * ((√(k ! * (N - k)!) / √(i ! * (N - i)!) : ℝ) : ℂ) *
+        SU2.entrySum N i k !![cos (t * I / 2), sin (t * I / 2);
+          -sin (t * I / 2), cos (t * I / 2)] := by
+  have h := principalSeries_matrixElement_div_two_eq_entrySum i hk (boostY t)
+  rw [principalSeries_matrixElement_boostY, coe_boostY, Fin.val_ofNat, integralDegree_weight,
+    integralDegree_weight, sub_sub_sub_cancel_right] at h
+  rw [mul_assoc, ← h, ← mul_assoc, ← zpow_add₀ I_ne_zero, sub_add_sub_cancel, sub_self,
+    zpow_zero, one_mul]
 
 end TauCeti.SU11

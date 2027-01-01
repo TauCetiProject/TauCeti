@@ -43,6 +43,8 @@ follow from the corresponding properties of the unitary model. Since the centre 
 * `TauCeti.SU2.entrySum_eq_zero_of_lt_left`, `TauCeti.SU2.entrySum_eq_zero_of_lt_right`: the
   polynomial is `0` when an index exceeds `d`.
 * `TauCeti.SU2.entrySum_eq_sum_choose`: the same polynomial with binomial coefficients.
+* `TauCeti.SU2.entrySum_eq_sum_choose_scaled`: the formula for matrices with equal diagonal
+  entries and lower-left entry a multiple of the upper-right entry.
 * `TauCeti.SU2.entrySum_diagonal_mul_mul_diagonal`: multiplication of the matrix by diagonal
   matrices on both sides multiplies the polynomial by monomials.
 * `TauCeti.SU2.matrixElement_spinHalf`: in spin `1/2` the matrix of `T(g)` is `g`.
@@ -206,6 +208,23 @@ theorem entrySum_eq_sum_choose {i k : ℕ} (hi : i ≤ d) (hk : k ≤ d)
     ring
   · rcases not_and_or.1 (fun h' : d - i - s ≤ k ∧ s ≤ d - k ↦ h (by omega)) with h' | h' <;>
       simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h')]
+
+/-- The binomial sum for a matrix with diagonal entries `c` and off-diagonal entries `x` and
+`u * x`. The cases `u = 1` and `u = -1` give the boost and rotation formulas respectively. -/
+theorem entrySum_eq_sum_choose_scaled {i k : ℕ} (hi : i ≤ d) (hk : k ≤ d) (c x u : ℂ) :
+    entrySum d i k !![c, x; u * x, c] = ((√(i ! * (d - i)!) / √(k ! * (d - k)!) : ℝ) : ℂ) *
+      ∑ s ∈ range (d - i + 1), (k.choose (d - i - s) * (d - k).choose s : ℕ) *
+        u ^ (d - i - s) * c ^ (2 * s + i + k - d) * x ^ (2 * d - i - k - 2 * s) := by
+  rw [entrySum_eq_sum_choose d hi hk]
+  refine congrArg (_ * ·) (sum_congr rfl fun s hs ↦ ?_)
+  have hsi : s ≤ d - i := Nat.lt_succ_iff.1 (mem_range.1 hs)
+  by_cases h : d - i - s ≤ k ∧ s ≤ d - k
+  · have hc : 2 * s + i + k - d = s + i + k - d + s := by omega
+    have hx : 2 * d - i - k - 2 * s = d - k - s + (d - i - s) := by omega
+    simp only [hc, hx, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, mul_pow, pow_add]
+    ring
+  · rcases not_and_or.1 h with h | h <;> simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h)]
 
 /-- **Weights of the entry polynomial.** Multiplication of the matrix by diagonal matrices on the
 left and on the right multiplies `entrySum d i j` by monomials:

@@ -154,19 +154,12 @@ theorem wignerSmallD_eq_entrySum (d i k : ℕ) (β : ℝ) :
     (wignerSmallD d i k β : ℂ) =
       entrySum d i k !![cos (β / 2), sin (β / 2); -sin (β / 2), cos (β / 2)] := by
   by_cases h : i ≤ d ∧ k ≤ d
-  · rw [entrySum_eq_sum_choose d h.1 h.2, wignerSmallD_def, ite_eq_left h, ofReal_mul, ofReal_sum]
-    congr 1
-    · rw [Nat.cast_mul, Nat.cast_mul, Real.sqrt_div (by positivity)]
-    · refine sum_congr rfl fun s hs ↦ ?_
-      have hsi : s ≤ d - i := Nat.lt_succ_iff.1 (mem_range.1 hs)
-      by_cases hs' : d - i - s ≤ k ∧ s ≤ d - k
-      · have hcos : 2 * s + i + k - d = s + i + k - d + s := by omega
-        have hsin : 2 * d - i - k - 2 * s = d - k - s + (d - i - s) := by omega
-        simp only [hcos, hsin, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val_fin_one, neg_pow (sin _), pow_add]
-        push_cast
-        ring
-      · simp [wignerSmallD_coeff_eq_zero hs']
+  · have hsum := entrySum_eq_sum_choose_scaled d h.1 h.2 (cos (β / 2)) (sin (β / 2)) (-1)
+    rw [neg_one_mul] at hsum
+    rw [hsum, wignerSmallD_def, ite_eq_left h, ofReal_mul, ofReal_sum,
+      Nat.cast_mul, Nat.cast_mul, Real.sqrt_div (by positivity)]
+    push_cast
+    rfl
   · rw [wignerSmallD_def, ite_eq_right h, ofReal_zero]
     rcases not_and_or.1 h with h | h
     · rw [entrySum_eq_zero_of_lt_left d (Nat.lt_of_not_ge h)]

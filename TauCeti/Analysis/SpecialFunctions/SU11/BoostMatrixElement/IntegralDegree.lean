@@ -6,16 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 
 /-!
-# Vanishing of `𝔓^τ_{mn}(cosh t)` at integral and half-integral degree
+# `𝔓^τ_{mn}(cosh t)` at integral and half-integral degree
 
 When `τ - n` is a natural number `q`, the factor `A_t(-θ)^{τ-n}` of the integrand of
 `𝔓^τ_{mn}(cosh t)` is a polynomial of degree `q` in `e^{-iθ}`, while `A_t(θ)^{τ+n}` has only
 nonnegative frequencies; hence the matrix elements `𝔓^τ_{n+k,n}(cosh t)` vanish for every natural
 `k > q`. Symmetrically, they vanish for `m = n - k` when `τ + n` is a natural number `q < k`. At
 the degree `ℓ = N/2`, `N ∈ ℕ`, with weights `m, n ∈ ℓ + ℤ`, both apply when `|n| ≤ ℓ`, and
-`𝔓^ℓ_{mn}(cosh t) = 0` whenever `|n| ≤ ℓ < |m|`.
+`𝔓^ℓ_{mn}(cosh t) = 0` whenever `|n| ≤ ℓ < |m|`. For weights in the same lattice with
+`|m|, |n| ≤ ℓ`, a finite sum in `cosh(t/2)` and `sinh(t/2)` gives the comparison with the
+entry polynomial of `SU(2)`.
 
 ## Main declarations
 
@@ -25,7 +28,8 @@ the degree `ℓ = N/2`, `N ∈ ℕ`, with weights `m, n ∈ ℓ + ℤ`, both app
   `τ + n = q ∈ ℕ` and `q < k`.
 * `TauCeti.SU11.boostMatrixElement_eq_zero_of_lt`: for `ℓ = N/2` and `m, n ∈ ℓ + ℤ`,
   `𝔓^ℓ_{mn}(cosh t) = 0` when `|n| ≤ ℓ < |m|`.
-* `TauCeti.SU11.boostMatrixElement_div_two_eq_sum`: for `ℓ = N/2` and `|m|, |n| ≤ ℓ`,
+* `TauCeti.SU11.boostMatrixElement_div_two_eq_sum`: for `ℓ = N/2` and `m, n ∈ ℓ + ℤ`
+  with `|m|, |n| ≤ ℓ`,
   `𝔓^ℓ_{mn}(cosh t)` is a finite sum of products of powers of `cosh(t/2)` and `sinh(t/2)`.
 
 ## Implementation notes
@@ -35,8 +39,8 @@ The first vanishing is read off from the hypergeometric form
 `Ring.multichoose (-q) k` is zero for `q < k`; the second follows from the first by the sign
 reversal `𝔓^τ_{-m,-n} = 𝔓^τ_{mn}` (`TauCeti.SU11.boostMatrixElement_neg_neg`).
 
-For `|n| ≤ ℓ = N/2` both exponents `ℓ + n` and `ℓ - n` of the integrand are natural numbers, and the
-finite sum is the product of the two binomial expansions, integrated term by term.
+For `n ∈ ℓ + ℤ` with `|n| ≤ ℓ = N/2`, both exponents `ℓ + n` and `ℓ - n` are natural numbers.
+Integrating the product of the two binomial expansions term by term gives the finite sum.
 
 The vanishing at half-integral degree is also formalized, under the same name, in B. Braams,
 `lean-SFVK` (<https://github.com/bjbraams/lean-SFVK>,
@@ -151,11 +155,15 @@ theorem boostMatrixElement_div_two_eq_sum {N i k : ℕ} (hi : i ≤ N) (hk : k �
   simp only [boostIntegrand_div_two_eq_sum hk]
   rw [intervalIntegral.integral_finsetSum fun s _ ↦ Continuous.intervalIntegrable
     (by fun_prop) _ _, mul_sum, ofReal_sum]
-  -- the characters `e^{ijθ}` are the integrands of `𝔓^0_{j0}(1) = δ_{j0}`
   have hchar (j : ℤ) : ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, exp (j * θ * I) =
       if j = 0 then 1 else 0 := by
-    simpa only [boostMatrixElement_eq_boostIntegrand, boostIntegrand_def, boostFactor_zero_left,
-      one_cpow, one_mul] using boostMatrixElement_zero 0 0 j
+    have h := integral_add_two_pi_cexp_intCast_mul_mul_I j 0
+    rw [zero_add] at h
+    rw [h]
+    split_ifs
+    · push_cast
+      field_simp
+    · simp
   -- the term `(s, a)` contributes only when `a + s + i = N`
   have hterm (s : ℕ) : ((2 * π : ℝ) : ℂ)⁻¹ * ∫ θ in (0 : ℝ)..2 * π, ∑ a ∈ range (k + 1),
       (((k.choose a * (N - k).choose s : ℕ) : ℝ) * Real.cosh (t / 2) ^ (s + (k - a)) *
@@ -172,9 +180,9 @@ theorem boostMatrixElement_div_two_eq_sum {N i k : ℕ} (hi : i ≤ N) (hk : k �
       · rw [sum_eq_single_of_mem (N - i - s) (mem_range.2 (by omega)) fun a _ hne ↦ by
           rw [ite_eq_right (by omega), mul_zero], ite_eq_left (by omega), mul_one]
         by_cases hsk : s ≤ N - k
-        · congr 3 <;> [skip; omega]
-          congr 2
-          omega
+        · have hc : s + (k - (N - i - s)) = 2 * s + i + k - N := by omega
+          have hs' : N - i - s + (N - k - s) = 2 * N - i - k - 2 * s := by omega
+          rw [hc, hs']
         · simp [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge hsk)]
       · rw [Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge ha)]
         rw [sum_eq_zero fun a ha' ↦ by
