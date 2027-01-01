@@ -298,6 +298,13 @@ theorem stochIntegral_const_right (B : E →L[ℝ] F →L[ℝ] G) (V : ι → Ω
   · ext t ω
     simpa [h] using (tendsto_const_nhds (x := (0 : G)) (f := atTop (α := ℕ))).limUnder_eq
 
+/-- If two equal relations relate some pair, then the chosen second components agree. This compares
+the sequences chosen in the definition of `stochIntegral` for two integrators. -/
+private theorem choose_choose_congr {α β : Sort*} {R S : α → β → Prop} (h : R = S)
+    (hR : ∃ a b, R a b) (hS : ∃ a b, S a b) : hR.choose_spec.choose = hS.choose_spec.choose := by
+  subst h
+  rfl
+
 /-- The stochastic integral depends only on the increments of the integrator: if `X - X_⊥` and
 `X' - X'_⊥` are indistinguishable, then so are the integrals against `X` and `X'`. No regularity of
 the integrators, completeness or finiteness of the measure is required. -/
@@ -305,24 +312,19 @@ theorem stochIntegral_congr
     (h : (fun t ω ↦ X t ω - X ⊥ ω) ≡ᵐ[P] fun t ω ↦ X' t ω - X' ⊥ ω) :
     B.stochIntegral V X 𝓕 P ≡ᵐ[P] B.stochIntegral V X' 𝓕 P := by
   -- `X` and `X'` have the same approximating sequences, so the same sequence is chosen for both
-  have h_seqs : (fun A (W : ℕ → SimpleProcess E 𝓕) ↦ B.IsApproxSeq X A V W P) =
-      fun A W ↦ B.IsApproxSeq X' A V W P := by
-    ext A W
-    exact ⟨fun hW ↦ ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h,
-        hW.exists_controlNormSq_le⟩,
+  have h_iff (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕) :
+      B.IsApproxSeq X A V W P ↔ B.IsApproxSeq X' A V W P :=
+    ⟨fun hW ↦ ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h, hW.exists_controlNormSq_le⟩,
       fun hW ↦ ⟨hW.toIsControlIntegrable, hW.isControlProcess.congr h.symm,
         hW.exists_controlNormSq_le⟩⟩
-  classical
-  unfold stochIntegral
-  change (if hs : ∃ A W, (fun A W ↦ B.IsApproxSeq X A V W P) A W then
-      fun t ω ↦ limUnder atTop fun n ↦ (hs.choose_spec.choose n ●[B] X) t ω else 0) ≡ᵐ[P]
-    if hs : ∃ A W, (fun A W ↦ B.IsApproxSeq X' A V W P) A W then
-      fun t ω ↦ limUnder atTop fun n ↦ (hs.choose_spec.choose n ●[B] X') t ω else 0
-  rw [h_seqs]
-  split_ifs with hs
-  · filter_upwards [h] with ω hω t
+  have h_ex := exists_congr fun A ↦ exists_congr (h_iff A)
+  by_cases hs : ∃ (A : ι → Ω → ℝ) (W : ℕ → SimpleProcess E 𝓕), B.IsApproxSeq X A V W P
+  · have hs' := h_ex.1 hs
+    rw [stochIntegral, stochIntegral, dite_eq_left hs, dite_eq_left hs',
+      ← choose_choose_congr (funext₂ fun A W ↦ propext (h_iff A W)) hs hs']
+    filter_upwards [h] with ω hω t
     simp only [(hs.choose_spec.choose _).integral_apply_eq_of_sub_bot (t := t) fun s _ ↦ hω s]
-  · exact .rfl
+  · rw [stochIntegral, stochIntegral, dite_eq_right hs, dite_eq_right (mt h_ex.2 hs)]
 
 /-! ### Measurability -/
 
