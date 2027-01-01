@@ -46,7 +46,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v w
+universe u v w x
 
 /-- **Connectedness of the fibres spreads out from the generic fibre.** Let `A` be a domain with
 fraction field `K`, and let `H` be a commutative Hopf algebra of finite type over `A` whose generic
@@ -54,21 +54,19 @@ fibre `K ⊗[A] H` is smooth and geometrically connected. For some nonzero `a : 
 `k ⊗[A] H` is geometrically connected for every field `k` over `A` in which `a` is nonzero. -/
 theorem geometricallyConnectedCommHopfAlgProperty.exists_ne_zero_forall_baseChange {A : Type u}
     [CommRing A] {K : Type v} [Field K] [Algebra A K] [IsFractionRing A K]
-    {H : CommHopfAlgCat.{v} A} [Algebra.FiniteType A H] [Algebra.Smooth K (K ⊗[A] H)]
+    {H : CommHopfAlgCat.{x} A} [Algebra.FiniteType A H] [Algebra.Smooth K (K ⊗[A] H)]
     (hH : geometricallyConnectedCommHopfAlgProperty K (CommHopfAlgCat.baseChange (K := K) H)) :
     ∃ a : A, a ≠ 0 ∧ ∀ (k : Type w) [Field k] [Algebra A k], algebraMap A k a ≠ 0 →
       geometricallyConnectedCommHopfAlgProperty k (CommHopfAlgCat.baseChange (K := k) H) := by
   have : IsDomain A := (IsFractionRing.injective A K).isDomain
   let L := AlgebraicClosure K
   have : FaithfulSMul A L := .trans A K L
-  have hL : geometricallyConnectedCommHopfAlgProperty L (CommHopfAlgCat.baseChange (K := L) H) :=
-    (geometricallyConnectedCommHopfAlgProperty L).prop_of_iso
-      (CommHopfAlgCat.baseChangeTowerIso (E := K) A L H) (hH.baseChange K L)
-  have : Algebra.Smooth L (L ⊗[A] H) :=
-    .of_equiv (Algebra.TensorProduct.cancelBaseChange A K L L H)
+  let e : L ⊗[K] (K ⊗[A] H) ≃ₐ[L] L ⊗[A] H := Algebra.TensorProduct.cancelBaseChange A K L L H
+  have : Algebra.Smooth L (L ⊗[A] H) := .of_equiv e
   have : IsReduced (CommHopfAlgCat.baseChange (K := L) H) := isReduced_of_smooth L (L ⊗[A] H)
   have : ConnectedSpace (PrimeSpectrum (CommHopfAlgCat.baseChange (K := L) H)) :=
-    hL.connectedSpace
+    (PrimeSpectrum.homeomorphOfRingEquiv e.toRingEquiv).connectedSpace_iff.mp
+      hH.connectedSpace_algebraicClosureBaseChange
   have : Algebra.FiniteType L (CommHopfAlgCat.baseChange (K := L) H) :=
     inferInstanceAs (Algebra.FiniteType L (L ⊗[A] H))
   have : IsDomain (L ⊗[A] H) :=

@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FlatModel
+import TauCeti.Algebra.AlgebraicGroup.IntegralModel.GenericFiber
 
 /-!
 # Integral models away from a set of places
@@ -54,11 +55,13 @@ into a general linear group (`TauCeti.CommHopfAlgCat.exists_flat_bialgEquiv_base
   `SIntegerModel.mem_localPoints_iff_of_adjoin_eq_top`, and the isomorphism
   `SIntegerModel.localPointsMulEquiv` with `Hom_{𝒪_{K,S}}(𝓗, 𝒪_v)`.
   A compatible map of models over a homomorphism of generic fibres carries integral points to
-  integral points (`SIntegerModel.localPoints_le_comap`).
+  integral points (`SIntegerModel.localPoints_le_comap`), and onto them when it is surjective on
+  points with values in `𝒪_v` (`SIntegerModel.map_localPoints_eq_of_surjective`).
 * `TauCeti.IntegralModel.SIntegerModel.level`: the restricting subgroup at a finite place.
 * `TauCeti.IntegralModel.SIntegerModel.enlarge`: the base change of a model to a set `S'` of
   places, keeping the integral points at the places outside `S` and `S'`
-  (`SIntegerModel.localPoints_enlarge`, `SIntegerModel.level_enlarge`).
+  (`SIntegerModel.localPoints_enlarge`, `SIntegerModel.level_enlarge`) and compatible with maps of
+  models (`SIntegerModel.enlarge_genericFiberEquiv_one_tmul_baseChangeMap`).
 * `TauCeti.IntegralModel.SIntegerModel.finiteTypeCoord`: the coordinate algebra of a model, as a
   Hopf algebra of finite type, with its generic fibre `SIntegerModel.finiteTypeGenericFiberIso`.
 * `TauCeti.IntegralModel.SIntegerModel.toSmoothModel`: a model with smooth coordinate algebra, as a
@@ -169,6 +172,23 @@ theorem localPoints_le_comap {H' : Type u} [CommRing H'] [HopfAlgebra K H']
   rw [BialgHom.mapDomain_apply_apply, ← hF]
   exact (M.mem_localPoints_iff v hv).1 hg _
 
+/-- Let `F` be the coordinate map of a homomorphism of integral models of `G` and `G'` away from
+`S`, extending the homomorphism `G → G'` with coordinate map `φ`. If it is surjective on
+`𝒪_v`-points for a place `v ∉ S`, then `G → G'` maps the subgroup of integral points of `G(K_v)`
+onto that of `G'(K_v)`. -/
+theorem map_localPoints_eq_of_surjective {H' : Type u} [CommRing H'] [HopfAlgebra K H']
+    (N : SIntegerModel R K H' S) {φ : H' →ₐc[K] H} {F : N.coord →ₐc[S.integer K] M.coord}
+    (hF : ∀ a, M.genericFiberEquiv (1 ⊗ₜ F a) = φ (N.genericFiberEquiv (1 ⊗ₜ a)))
+    (v : HeightOneSpectrum R) (hv : v ∉ S)
+    (h : Function.Surjective
+      (BialgHom.mapDomain (A := v.adicCompletionIntegersSubalgebra K hv) F)) :
+    (M.localPoints v hv).map (BialgHom.mapDomain φ) = N.localPoints v hv := by
+  refine (Subgroup.map_le_iff_le_comap.2 (M.localPoints_le_comap N hF v hv hv)).antisymm ?_
+  rw [localPoints_def, localPoints_def]
+  rintro _ ⟨y, rfl⟩
+  obtain ⟨x, rfl⟩ := h y
+  exact ⟨_, ⟨x, rfl⟩, M.genericFiberEquiv.mapDomain_pointsMap _ _ hF x⟩
+
 /-- The restricting subgroup of the model at a finite place `v`: the integral points
 `SIntegerModel.localPoints` for `v ∉ S`, and all of `G(K_v)` for `v ∈ S`. -/
 noncomputable def level (v : HeightOneSpectrum R) : Subgroup (AdelicPoints.LocalPoints R K H v) :=
@@ -241,6 +261,24 @@ theorem enlarge_genericFiberEquiv_one_tmul (a : M.coord) :
     (M.enlarge S').genericFiberEquiv (1 ⊗ₜ ((1 : S'.integer K) ⊗ₜ[S.integer K] a)) =
       M.genericFiberEquiv (1 ⊗ₜ a) := by
   rw [enlarge_genericFiberEquiv_one_tmul_tmul, OneMemClass.coe_one]
+
+/-- If a homomorphism of integral models away from `S` extends the homomorphism `G → G'` with
+coordinate map `φ`, then so does its base change to the `S'`-integers, as a homomorphism of the
+enlarged models. -/
+theorem enlarge_genericFiberEquiv_one_tmul_baseChangeMap {H' : Type u} [CommRing H']
+    [HopfAlgebra K H'] (N : SIntegerModel R K H' S) {φ : H' →ₐc[K] H} {F : N.coord ⟶ M.coord}
+    (hF : ∀ a, M.genericFiberEquiv (1 ⊗ₜ F.hom a) = φ (N.genericFiberEquiv (1 ⊗ₜ a)))
+    (a : (N.enlarge S').coord) :
+    (M.enlarge S').genericFiberEquiv
+        (1 ⊗ₜ (CommHopfAlgCat.baseChangeMap (K := S'.integer K) F).hom a) =
+      φ ((N.enlarge S').genericFiberEquiv (1 ⊗ₜ a)) := by
+  have h := congr($(Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality
+    (S'.integer K) K F.hom) (1 ⊗ₜ a))
+  rw [enlarge_genericFiberEquiv, enlarge_genericFiberEquiv]
+  -- As in `enlarge_genericFiberEquiv_one_tmul_tmul`, `BialgEquiv.trans_apply` cannot be rewritten
+  -- with here. The composites in the goal and in `h` are evaluated by unfolding instead.
+  exact (congrArg M.genericFiberEquiv h).trans
+    (M.genericFiberEquiv.apply_map_id_eq_of_forall_one_tmul N.genericFiberEquiv hF _)
 
 /-- The images `1 ⊗ a` of generators `a` of the coordinate algebra of a model generate the
 coordinate algebra of its enlargement. -/

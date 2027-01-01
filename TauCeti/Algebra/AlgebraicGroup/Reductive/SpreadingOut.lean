@@ -24,7 +24,7 @@ residue characteristics can be positive.
 
 The three conditions spread out separately. Smoothness is a property of the underlying algebra
 (`TauCeti.exists_ne_zero_forall_smooth_tensorProduct`), and connectedness of the fibres spreads out
-for every group scheme with smooth generic fibre
+for every affine group scheme of finite type with smooth generic fibre
 (`TauCeti.geometricallyConnectedCommHopfAlgProperty.exists_ne_zero_forall_baseChange`). For the
 unipotent radical, a faithful representation of the geometric generic fibre is completely reducible,
 since the characteristic is zero, and this is witnessed by a trace form with invertible determinant

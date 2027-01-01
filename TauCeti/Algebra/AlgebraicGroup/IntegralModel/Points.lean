@@ -39,7 +39,7 @@ integers of a completion outside `S`, these are the local integral points of the
 * `TauCeti.IntegralModel.pointsMap`: for a bialgebra `A` over `O` with an identification
   `K ⊗[O] A ≃ H`, the injective map `Hom_O(A, B) → Hom_K(H, L)` from the points of `A` with values
   in an `O`-subalgebra `B` of a `K`-algebra `L` to the points of `H` with values in `L`.
-* `TauCeti.IntegralModel.mapDomain_pointsMap`: this map is natural in the model.
+* `BialgEquiv.mapDomain_pointsMap`: this map is natural in the model.
 * `TauCeti.IntegralModel.mem_mrange_pointsMap_iff`,
   `TauCeti.IntegralModel.mem_mrange_pointsMap_iff_of_adjoin_eq_top`: its image consists of the
   points with values in `B` on the image of `A`, equivalently on the image of generators of `A`.
@@ -143,8 +143,9 @@ theorem pointsMap_injective (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O L) :
 /-- The map from the points of an integral model to the points of its generic fibre is natural: if a
 homomorphism `F` of coordinate rings of models induces `φ` on the generic fibres, then composing an
 integral point with `F` corresponds to composing its generic fibre with `φ`. -/
-theorem mapDomain_pointsMap {A' H' : Type*} [Semiring A'] [_root_.Bialgebra O A'] [Semiring H']
-    [_root_.Bialgebra K H'] (e : K ⊗[O] A ≃ₐc[K] H) (e' : K ⊗[O] A' ≃ₐc[K] H') (B : Subalgebra O L)
+theorem _root_.BialgEquiv.mapDomain_pointsMap {A' H' : Type*} [Semiring A']
+    [_root_.Bialgebra O A'] [Semiring H'] [_root_.Bialgebra K H'] (e : K ⊗[O] A ≃ₐc[K] H)
+    (e' : K ⊗[O] A' ≃ₐc[K] H') (B : Subalgebra O L)
     {φ : H' →ₐc[K] H} {F : A' →ₐc[O] A} (hF : ∀ a, e (1 ⊗ₜ[O] F a) = φ (e' (1 ⊗ₜ[O] a)))
     (x : WithConv (A →ₐ[O] B)) :
     BialgHom.mapDomain φ (pointsMap e B x) = pointsMap e' B (BialgHom.mapDomain F x) := by

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.HopfAlgebra.TensorProduct
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Adjoin
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The coordinate ring of an integral model in the generic fibre
@@ -27,7 +28,7 @@ soon as it is integral on generators.
 
 * `TauCeti.IntegralModel.counit_apply_one_tmul`, `TauCeti.IntegralModel.comul_apply_one_tmul`: the
   counit and the comultiplication of `H` on the image of `A`.
-* `TauCeti.IntegralModel.apply_map_id_eq_of_forall_one_tmul`: the base change of a homomorphism of
+* `BialgEquiv.apply_map_id_eq_of_forall_one_tmul`: the base change of a homomorphism of
   models is the homomorphism it induces on the generic fibres.
 * `TauCeti.IntegralModel.adjoin_range_apply_one_tmul_union_antipode_eq_top`: if a family and its
   antipodes generate `A`, then the image of the family and its antipodes generate `H`.
@@ -70,16 +71,15 @@ theorem comul_apply_one_tmul {κ : Type*} {s : Finset κ} {a : A} {x y : κ → 
 /-- Let `𝒢 = Spec A` and `𝒢' = Spec A'` be models over `O` of `G = Spec H` and `G' = Spec H'`. If
 the coordinate map `F` of a homomorphism `𝒢 → 𝒢'` induces `φ` on the images of `A'` and `A`, then
 its base change to `K` is `φ`, under the identifications of the generic fibres. -/
-theorem apply_map_id_eq_of_forall_one_tmul {A' H' : Type*} [Semiring A'] [_root_.Bialgebra O A']
-    [Semiring H'] [_root_.Bialgebra K H'] (e' : K ⊗[O] A' ≃ₐc[K] H') {φ : H' →ₐc[K] H}
-    {F : A' →ₐc[O] A} (hF : ∀ a, e (1 ⊗ₜ[O] F a) = φ (e' (1 ⊗ₜ[O] a))) (y : K ⊗[O] A') :
+theorem _root_.BialgEquiv.apply_map_id_eq_of_forall_one_tmul {A' H' : Type*} [Semiring A']
+    [_root_.Bialgebra O A'] [Semiring H'] [_root_.Bialgebra K H'] (e' : K ⊗[O] A' ≃ₐc[K] H')
+    {φ : H' →ₐc[K] H} {F : A' →ₐc[O] A} (hF : ∀ a, e (1 ⊗ₜ[O] F a) = φ (e' (1 ⊗ₜ[O] a)))
+    (y : K ⊗[O] A') :
     e (_root_.Bialgebra.TensorProduct.map (.id K K) F y) = φ (e' y) := by
-  induction y using TensorProduct.inductionOn with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul s a =>
-    have h : s ⊗ₜ[O] a = s • ((1 : K) ⊗ₜ[O] a) := by simp [TensorProduct.smul_tmul']
-    simp only [h, map_smul]
-    simp [hF]
+  have h : e.toBialgHom.comp (_root_.Bialgebra.TensorProduct.map (.id K K) F) =
+      φ.comp e'.toBialgHom :=
+    BialgHom.coe_linearMap_injective <| LinearMap.ext_one_tmul fun a ↦ by simpa using hF a
+  simpa using congr($h y)
 
 end Bialgebra
 

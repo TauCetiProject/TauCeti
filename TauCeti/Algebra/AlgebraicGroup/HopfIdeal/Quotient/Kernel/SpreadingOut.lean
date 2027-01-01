@@ -14,12 +14,13 @@ import TauCeti.RingTheory.Smooth.Generic
 # Short exact sequences with smooth kernel spread out
 
 Let `A` be a domain with fraction field `K`, let `G → Q` be a homomorphism of affine group schemes
-over `A`, and let `N` be its scheme-theoretic kernel. If `G → Q` is a quotient map with smooth
-kernel on the generic fibres, then it is one over a nonempty principal open subset of `Spec A`:
-there `1 → N → G → Q → 1` is a short exact sequence and `N` is smooth.
+of finite type over `A`, and let `N` be its scheme-theoretic kernel. If `G → Q` is a quotient map
+with smooth kernel on the generic fibres, then it is one over a nonempty principal open subset of
+`Spec A`: there `1 → N → G → Q → 1` is a short exact sequence and `N` is smooth.
 
-A quotient map with smooth kernel is a smooth surjection, and smooth surjections of schemes over `A`
-spread out (`AlgHom.exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor`).
+A quotient map with smooth kernel is a smooth surjection, and smooth surjections of affine schemes
+of finite type over `A` spread out
+(`AlgHom.exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor`).
 
 ## Main results
 

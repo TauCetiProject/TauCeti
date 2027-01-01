@@ -24,7 +24,7 @@ Conversely, for any generating family, each prime lifts to a prime in one of the
 
 * `PrimeSpectrum.span_setOf_basicOpen_subset_eq_top`: the elements whose basic open lies in a
   member of an open cover generate the unit ideal.
-* `PrimeSpectrum.exists_mem_basicOpen_subset`: an open set containing the primes disjoint from a
+* `Submonoid.exists_mem_basicOpen_subset`: an open set containing the primes disjoint from a
   submonoid `M` contains `D(s)` for some `s ∈ M`.
 * `PrimeSpectrum.exists_comap_away_of_span_eq_top` lifts a prime to a chart of a principal cover.
 * `Ideal.exists_comap_away_of_span_eq_top` gives the corresponding equality of prime ideals.
@@ -50,8 +50,8 @@ theorem span_setOf_basicOpen_subset_eq_top {ι : Type*} {V : ι → Set (PrimeSp
 
 /-- Let `M` be a submonoid of `A`. An open subset of `Spec A` containing every prime ideal disjoint
 from `M`, that is, the image of `Spec M⁻¹A`, contains a basic open set `D(s)` with `s ∈ M`. -/
-theorem exists_mem_basicOpen_subset {A : Type*} [CommSemiring A] (M : Submonoid A)
-    {U : Set (PrimeSpectrum A)} (hU : IsOpen U)
+theorem _root_.Submonoid.exists_mem_basicOpen_subset {A : Type*} [CommSemiring A]
+    (M : Submonoid A) {U : Set (PrimeSpectrum A)} (hU : IsOpen U)
     (h : ∀ p : PrimeSpectrum A, Disjoint (M : Set A) p.asIdeal → p ∈ U) :
     ∃ s ∈ M, (basicOpen s : Set (PrimeSpectrum A)) ⊆ U := by
   obtain ⟨I, hI⟩ := (isClosed_iff_zeroLocus_ideal _).mp hU.isClosed_compl

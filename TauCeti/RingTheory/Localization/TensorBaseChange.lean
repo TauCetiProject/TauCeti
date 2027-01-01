@@ -29,7 +29,8 @@ If `S` is any `R`-algebra in which `r : R` is a unit, and `B = A[1/r]` for an `R
 * `TauCeti.IsLocalization.Away.bijective_lTensor_lTensor_toAlgHom`: specialization to
   `Localization.Away a` and `Localization.Away (algebraMap R B a)`.
 * `IsLocalization.Away.tensorProductEquivOfIsUnit`: the isomorphism `S ⊗[R] A[1/r] ≃ S ⊗[R] A` for
-  `r : R` invertible in `S`.
+  `r : R` invertible in `S`. It is natural in `A`:
+  `IsLocalization.Away.tensorProductEquivOfIsUnit_symm_comp_lTensor`.
 
 ## Provenance
 
@@ -132,6 +133,17 @@ theorem tensorProductEquivOfIsUnit_symm_tmul (s : S) (a : A) :
 theorem tensorProductEquivOfIsUnit_tmul_algebraMap (s : S) (a : A) :
     tensorProductEquivOfIsUnit S A hr B (s ⊗ₜ[R] algebraMap A B a) = s ⊗ₜ[R] a := by
   rw [← tensorProductEquivOfIsUnit_symm_tmul S A hr, AlgEquiv.apply_symm_apply]
+
+/-- If `r : R` is a unit in `S` and `B = A[1/r]`, then a homomorphism `f : C → A` and its
+composition with `A → B` have the same base change to `S`, up to the isomorphism
+`S ⊗[R] A ≃ S ⊗[R] B`. -/
+theorem tensorProductEquivOfIsUnit_symm_comp_lTensor {C : Type*} [Semiring C] [Algebra R C]
+    (f : C →ₐ[R] A) :
+    ((tensorProductEquivOfIsUnit S A hr B).symm : S ⊗[R] A →ₐ[S] S ⊗[R] B).comp
+        (Algebra.TensorProduct.lTensor S f) =
+      Algebra.TensorProduct.lTensor S ((IsScalarTower.toAlgHom R A B).comp f) := by
+  ext
+  simp
 
 end IsLocalization.Away
 

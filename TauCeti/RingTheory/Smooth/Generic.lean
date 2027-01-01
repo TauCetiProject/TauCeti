@@ -47,9 +47,9 @@ For a smooth generic fibre only the localization matters: if `K` and `T` are the
 ring `R` and of a finitely presented `R`-algebra `A` at a submonoid `M` of `R`, and `T` is smooth
 over `K`, then `A[1/r]` is smooth over `R` for some `r ∈ M`. If moreover `Spec T → Spec K` is
 surjective, then `Spec A[1/r] → Spec R[1/r]` is surjective for some `r ∈ M`, since the image of a
-smooth morphism is open. Applied to an algebra `A` over a domain `R` and the image in `A` of the
-nonzero elements of `R`, this spreads out a smooth surjection `Spec B → Spec A` of schemes over `R`
-from the generic fibres.
+smooth morphism is open. Applied to an algebra `A` of finite type over a domain `R` and the image in
+`A` of the nonzero elements of `R`, this spreads out a smooth surjection `Spec B → Spec A` of affine
+schemes of finite type over `R` from the generic fibres.
 
 ## Main results
 
@@ -59,20 +59,21 @@ from the generic fibres.
   a domain with perfect fraction field.
 * `TauCeti.exists_ne_zero_smooth_int_localizationAway`: the case of finitely generated domains of
   characteristic zero over `ℤ`.
-* `TauCeti.mem_smoothLocus_of_disjoint_algebraMapSubmonoid`: an algebra whose base change to a
+* `Submonoid.mem_smoothLocus_of_disjoint_algebraMapSubmonoid`: an algebra whose base change to a
   localization of the base, for instance its generic fibre, is formally smooth is smooth at the
   points of that base change.
-* `TauCeti.exists_mem_smooth_localizationAway_algebraMap`,
-  `TauCeti.exists_mem_forall_smooth_and_faithfullyFlat_tensorProduct`: smoothness, and smoothness
-  together with surjectivity, spread out from the localization of the base at a submonoid.
+* `Submonoid.exists_mem_smooth_localizationAway_algebraMap`,
+  `Submonoid.exists_mem_forall_smooth_and_faithfullyFlat_tensorProduct`: for a finitely presented
+  algebra, smoothness, and smoothness together with faithful flatness, spread out from the
+  localization of the base at a submonoid.
 * `TauCeti.exists_ne_zero_smooth_localizationAway_algebraMap`: a finite-type algebra over a domain
   with smooth generic fibre, not necessarily a domain itself, is smooth over a nonempty principal
   open subset of the base.
 * `TauCeti.exists_ne_zero_forall_smooth_tensorProduct`: the same for all base changes inverting a
   suitable nonzero element of the base.
-* `AlgHom.exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor`: a homomorphism of algebras over
-  a domain that is smooth and surjective on the generic fibres is so after inverting one nonzero
-  element of the base.
+* `AlgHom.exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor`: a homomorphism of algebras of
+  finite type over a domain that is smooth and faithfully flat on the generic fibres is so after
+  inverting one nonzero element of the base.
 
 ## References
 
@@ -162,7 +163,7 @@ include K T
 If `T` is formally smooth over `K`, then `A` is smooth over `R` at every prime ideal that contains
 no image of an element of `M`, that is, at the points of `Spec T`. For the nonzerodivisors `M` of
 `R` these are the points of the generic fibre. -/
-theorem mem_smoothLocus_of_disjoint_algebraMapSubmonoid (p : PrimeSpectrum A)
+theorem _root_.Submonoid.mem_smoothLocus_of_disjoint_algebraMapSubmonoid (p : PrimeSpectrum A)
     (hp : Disjoint (algebraMapSubmonoid A M : Set A) p.asIdeal) :
     p ∈ smoothLocus R A := by
   obtain ⟨q, rfl⟩ : p ∈ Set.range (PrimeSpectrum.comap (algebraMap A T)) := by
@@ -185,36 +186,37 @@ variable [FinitePresentation R A]
 /-- **Smoothness spreads out from a localization of the base.** Let `A` be a finitely presented
 `R`-algebra, and let `K` and `T` be the localizations of `R` and `A` at a submonoid `M` of `R`. If
 `T` is formally smooth over `K`, then `A[1/r]` is smooth over `R` for some `r ∈ M`. -/
-theorem exists_mem_smooth_localizationAway_algebraMap :
+theorem _root_.Submonoid.exists_mem_smooth_localizationAway_algebraMap :
     ∃ r ∈ M, Smooth R (Localization.Away (algebraMap R A r)) := by
-  obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := PrimeSpectrum.exists_mem_basicOpen_subset (algebraMapSubmonoid A M)
-    isOpen_smoothLocus (mem_smoothLocus_of_disjoint_algebraMapSubmonoid (R := R) M K T)
+  obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := (algebraMapSubmonoid A M).exists_mem_basicOpen_subset
+    isOpen_smoothLocus (M.mem_smoothLocus_of_disjoint_algebraMapSubmonoid K T)
   exact ⟨r, hr, basicOpen_subset_smoothLocus_iff_smooth.mp h⟩
 
 /-- **Smooth surjections spread out from a localization of the base.** Let `A` be a finitely
 presented `R`-algebra, and let `K` and `T` be the localizations of `R` and `A` at a submonoid `M` of
 `R`. If `T` is formally smooth and faithfully flat over `K`, then for some `r ∈ M` the base change
 `B ⊗[R] A` is smooth and faithfully flat over every `R`-algebra `B` in which `r` is a unit. -/
-theorem exists_mem_forall_smooth_and_faithfullyFlat_tensorProduct [Module.FaithfullyFlat K T] :
+theorem _root_.Submonoid.exists_mem_forall_smooth_and_faithfullyFlat_tensorProduct
+    [Module.FaithfullyFlat K T] :
     ∃ r ∈ M, ∀ (B : Type w) [CommRing B] [Algebra R B], IsUnit (algebraMap R B r) →
       Smooth B (B ⊗[R] A) ∧ Module.FaithfullyFlat B (B ⊗[R] A) := by
-  obtain ⟨r, hr, _⟩ := exists_mem_smooth_localizationAway_algebraMap (A := A) M K T
+  obtain ⟨r, hr, _⟩ := M.exists_mem_smooth_localizationAway_algebraMap (A := A) K T
   let A' := Localization.Away (algebraMap R A r)
   have : Module.Flat R A' := Smooth.flat R A'
   -- The image of `Spec A' → Spec R` is open, and it contains the points of `Spec K`.
-  obtain ⟨s, hs, h⟩ := PrimeSpectrum.exists_mem_basicOpen_subset M
+  obtain ⟨s, hs, h⟩ := M.exists_mem_basicOpen_subset
     (PrimeSpectrum.isOpenMap_comap_of_hasGoingDown_of_finitePresentation
       (R := R) (S := A')).isOpen_range fun p hp ↦ by
     obtain ⟨q, rfl⟩ : p ∈ Set.range (PrimeSpectrum.comap (algebraMap R K)) := by
       rwa [PrimeSpectrum.localization_comap_range K M]
     obtain ⟨q, rfl⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := K) (B := T) q
     -- The map `A → T` factors through `A'`, as `r` is a unit in `T`.
-    have hu : IsUnit (algebraMap A T (algebraMap R A r)) :=
+    have hu : IsUnit (IsScalarTower.toAlgHom R A T (algebraMap R A r)) :=
       IsLocalization.map_units T (⟨_, r, hr, rfl⟩ : algebraMapSubmonoid A M)
-    refine ⟨q.comap (IsLocalization.Away.lift (algebraMap R A r) hu), ?_⟩
-    rw [← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply,
-      IsScalarTower.algebraMap_eq R A A', ← RingHom.comp_assoc, IsLocalization.Away.lift_comp,
-      ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+    let l : A' →ₐ[R] T := IsLocalization.Away.liftAlgHom (algebraMap R A r) hu
+    refine ⟨q.comap l, ?_⟩
+    rw [← PrimeSpectrum.comap_comp_apply, ← PrimeSpectrum.comap_comp_apply, l.comp_algebraMap,
+      ← IsScalarTower.algebraMap_eq]
   refine ⟨r * s, mul_mem hr hs, fun B _ _ hu ↦ ?_⟩
   rw [map_mul, IsUnit.mul_iff] at hu
   let e := IsLocalization.Away.tensorProductEquivOfIsUnit B A hu.1 A'
@@ -240,7 +242,7 @@ theorem exists_ne_zero_smooth_localizationAway_algebraMap (R A K : Type*) [CommR
   let B := Localization.Away (algebraMap R A r)
   have : FormallySmooth K (K ⊗[R] B) := .of_equiv
     (IsLocalization.Away.tensorProductEquivOfIsUnit K A (r := r) (by simpa using hr) B).symm
-  obtain ⟨s, hs, _⟩ := exists_mem_smooth_localizationAway_algebraMap (A := B) (nonZeroDivisors R)
+  obtain ⟨s, hs, _⟩ := (nonZeroDivisors R).exists_mem_smooth_localizationAway_algebraMap (A := B)
     K (K ⊗[R] B)
   refine ⟨r * s, mul_ne_zero hr (nonZeroDivisors.ne_zero hs), ?_⟩
   have : IsLocalization.Away (algebraMap R A (r * s)) (Localization.Away (algebraMap R B s)) := by
@@ -286,8 +288,8 @@ private theorem exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor_of_finit
     rw [algebraMapSubmonoid_map_map]
     infer_instance
   -- Over `A`, the generic fibres are the localizations at the nonzero elements of `R`.
-  obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := exists_mem_forall_smooth_and_faithfullyFlat_tensorProduct (A := B)
-    (algebraMapSubmonoid A (nonZeroDivisors R)) (K ⊗[R] A) (K ⊗[R] B)
+  obtain ⟨_, ⟨r, hr, rfl⟩, h⟩ := (algebraMapSubmonoid A (nonZeroDivisors R))
+    |>.exists_mem_forall_smooth_and_faithfullyFlat_tensorProduct (A := B) (K ⊗[R] A) (K ⊗[R] B)
   refine ⟨r, nonZeroDivisors.ne_zero hr, fun S _ _ hS ↦ ?_⟩
   obtain ⟨h₁, h₂⟩ := h (S ⊗[R] A) <| by
     rw [← IsScalarTower.algebraMap_apply R A, IsScalarTower.algebraMap_apply R S]
@@ -297,17 +299,6 @@ private theorem exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor_of_finit
       (Algebra.IsPushout.cancelBaseChangeAlg ..).symm.toRingEquiv
     fun x ↦ congr($(Algebra.IsPushout.cancelBaseChange_symm_comp_lTensor R A B S) x)
   exact ⟨.of_equiv e.symm, .of_linearEquiv _ _ e.toLinearEquiv⟩
-
-/-- If `r : R` is a unit in `S` and `B' = B[1/r]`, then a homomorphism `A → B` and its composition
-with `B → B'` have the same base change to `S`, up to the isomorphism `S ⊗[R] B' ≃ S ⊗[R] B`. -/
-private theorem lTensor_toAlgHom_comp {R S A B : Type*} [CommRing R] [CommRing S] [CommRing A]
-    [CommRing B] [Algebra R S] [Algebra R A] [Algebra R B] {r : R} (B' : Type*) [CommRing B']
-    [Algebra R B'] [Algebra B B'] [IsScalarTower R B B']
-    [IsLocalization.Away (algebraMap R B r) B'] (f : A →ₐ[R] B) (hr : IsUnit (algebraMap R S r)) :
-    (Algebra.TensorProduct.lTensor (S := S) S ((IsScalarTower.toAlgHom R B B').comp f)).toRingHom =
-      ((IsLocalization.Away.tensorProductEquivOfIsUnit S B hr B').symm :
-        S ⊗[R] B →+* S ⊗[R] B').comp (Algebra.TensorProduct.lTensor (S := S) S f).toRingHom := by
-  ext <;> simp
 
 /-- **Smooth surjections spread out from the generic fibre.** Let `f : A → B` be a homomorphism of
 algebras of finite type over a domain `R` with fraction field `K`. If `f` is smooth and faithfully
@@ -328,23 +319,23 @@ theorem _root_.AlgHom.exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor {R
   let B' := Localization.Away (algebraMap R B s)
   have hK : IsUnit (algebraMap R K s) := by simpa using hs0
   let e := IsLocalization.Away.tensorProductEquivOfIsUnit K B hK B'
+  have he := IsLocalization.Away.tensorProductEquivOfIsUnit_symm_comp_lTensor K B hK B' f
   obtain ⟨r, hr, h⟩ := exists_ne_zero_forall_smooth_and_faithfullyFlat_lTensor_of_finitePresentation
     K ((IsScalarTower.toAlgHom R B B').comp f)
     (by
-      rw [lTensor_toAlgHom_comp B' f hK]
+      rw [← he]
       exact hs.comp (.of_bijective e.symm.bijective))
     (by
-      rw [lTensor_toAlgHom_comp B' f hK]
+      rw [← he]
       exact .comp hf (.of_bijective e.symm.bijective))
   refine ⟨r * s, mul_ne_zero hr hs0, fun S _ _ hS ↦ ?_⟩
   rw [map_mul, IsUnit.mul_iff] at hS
   obtain ⟨h₁, h₂⟩ := h S hS.1
   let e := IsLocalization.Away.tensorProductEquivOfIsUnit S B hS.2 B'
-  have he : (Algebra.TensorProduct.lTensor (S := S) S f).toRingHom =
-      (e : S ⊗[R] B' →+* S ⊗[R] B).comp (Algebra.TensorProduct.lTensor (S := S) S
-        ((IsScalarTower.toAlgHom R B B').comp f)).toRingHom := by
-    rw [lTensor_toAlgHom_comp B' f hS.2]
-    exact RingHom.ext fun x ↦ (e.apply_symm_apply _).symm
+  have he : Algebra.TensorProduct.lTensor S f = (e : S ⊗[R] B' →ₐ[S] S ⊗[R] B).comp
+      (Algebra.TensorProduct.lTensor S ((IsScalarTower.toAlgHom R B B').comp f)) := by
+    rw [← IsLocalization.Away.tensorProductEquivOfIsUnit_symm_comp_lTensor S B hS.2 B' f,
+      ← AlgHom.comp_assoc, AlgEquiv.comp_symm, AlgHom.id_comp]
   rw [he]
   exact ⟨h₁.comp (.of_bijective e.bijective), .comp h₂ (.of_bijective e.bijective)⟩
 
