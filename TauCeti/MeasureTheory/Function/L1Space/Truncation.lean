@@ -12,8 +12,10 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Clipping
 /-!
 # Integrability of bounded truncations
 
-Clipping a real function to `[-1, 1]` and truncating its square at `1` give integrable
-functions for any almost everywhere measurable input on a finite measure space.
+For a finite measure on `ℝ`, `clipUnit` and its translates `clipUnit (· - c)` are integrable.
+On any finite measure space, the square of an almost everywhere measurable real function
+truncated at `1` is integrable. For clipping general inputs, see
+`AEStronglyMeasurable.integrable_max_min`.
 -/
 
 public section

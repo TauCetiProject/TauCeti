@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
 import Mathlib.MeasureTheory.Integral.Prod
@@ -373,8 +374,9 @@ theorem boundedDiffMoment_nonneg (μ : Measure ℝ) : 0 ≤ boundedDiffMoment μ
   rw [boundedDiffMoment_def]
   exact integral_nonneg fun _ ↦ integral_nonneg fun _ ↦ le_min zero_le_one (sq_nonneg _)
 
-/-- For a probability measure, the integral of the sinc deficit against its symmetrized law
-is the average of the squared-modulus deficit of its characteristic function. -/
+/-- For a probability measure `μ` on `ℝ`, the integral of `1 - Real.sinc (r * w)` against the
+symmetrized law equals the average of `1 - ‖charFun μ (r * u)‖ ^ 2` over `u ∈ [0, 1]`.
+The identity uses `integral_charFun_Icc`. -/
 theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabilityMeasure μ]
     {r : ℝ} :
     ∫ w, (1 - Real.sinc (r * w)) ∂((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2) =
@@ -388,11 +390,8 @@ theorem integral_one_sub_sinc_map_sub_prod {μ : Measure ℝ} [IsProbabilityMeas
   let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
   have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
     ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
-  have hc : Continuous (fun w : ℝ ↦ Real.sinc (r * w)) :=
-    Real.continuous_sinc.comp (continuous_const.mul continuous_id)
   have hsinc : Integrable (fun w : ℝ ↦ Real.sinc (r * w)) ρ :=
-    Integrable.of_bound hc.aestronglyMeasurable 1 (.of_forall fun w ↦ by
-      simpa [Real.norm_eq_abs] using Real.abs_sinc_le_one (r * w))
+    (Real.integrable_sinc (μ := ρ.map (fun w : ℝ ↦ r * w))).comp_measurable (by fun_prop)
   let f : ℝ → ℝ := fun t ↦ ‖charFun μ t‖ ^ 2
   have hf : Continuous f := (continuous_charFun_of_opensMeasurableSpace (μ := μ)).norm.pow 2
   have heven : Function.Even f := fun t ↦ by simp [f, charFun_neg]
@@ -442,7 +441,6 @@ theorem boundedDiffMoment_le_integral_one_sub_norm_charFun_sq {μ : Measure ℝ}
   let ρ : Measure ℝ := (μ.prod μ).map fun p ↦ p.1 - p.2
   have : IsProbabilityMeasure ρ := inferInstanceAs (IsProbabilityMeasure
     ((μ.prod μ).map fun p : ℝ × ℝ ↦ p.1 - p.2))
-  have : Continuous Real.sinc := Real.continuous_sinc
   have hswap : ∫ w, (1 - Real.sinc (r * w)) ∂ρ =
       ∫ u in (0 : ℝ)..1, (1 - ‖charFun μ (r * u)‖ ^ 2) :=
     integral_one_sub_sinc_map_sub_prod (μ := μ) (r := r)
@@ -457,11 +455,9 @@ theorem boundedDiffMoment_le_integral_one_sub_norm_charFun_sq {μ : Measure ℝ}
       exact min_le_right _ _
   have hi1 : Integrable (fun w : ℝ ↦ min 1 (w ^ 2)) ρ := by
     simpa using integrable_min_one_sq_sub (μ := ρ) 0
-  have hi2 : Integrable (fun w : ℝ ↦ 1 - Real.sinc (r * w)) ρ :=
-    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 2 <| .of_forall fun w ↦ by
-      rw [Real.norm_eq_abs]
-      linarith [abs_sub (1 : ℝ) (Real.sinc (r * w)), Real.abs_sinc_le_one (r * w),
-        show |(1 : ℝ)| = 1 by norm_num]
+  have hsinc : Integrable (fun w : ℝ ↦ Real.sinc (r * w)) ρ :=
+    (Real.integrable_sinc (μ := ρ.map (fun w : ℝ ↦ r * w))).comp_measurable (by fun_prop)
+  have hi2 : Integrable (fun w : ℝ ↦ 1 - Real.sinc (r * w)) ρ := (integrable_const 1).sub hsinc
   have hpt (w : ℝ) : min 1 (w ^ 2) ≤ (14 * r⁻¹ ^ 2) * (1 - Real.sinc (r * w)) := by
     refine (hscale w).trans ?_
     have := mul_le_mul_of_nonneg_left (Real.min_one_sq_le_mul_one_sub_sinc (r * w))

@@ -39,11 +39,12 @@ characteristic functions of the convergent row sums.
 ## Main results
 
 * `TauCeti.accompanyingCompoundPoisson`: the accompanying compound Poisson law of a finite
-  family of laws.
+  family of measures.
 * `tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson_of_sum_boundedDiffMoment_le`:
-  pointwise convergence to zero of the difference between the product of the marginal
-  characteristic functions and the accompanying law's characteristic function when the sums of
-  bounded second moments of the symmetrized laws are eventually bounded (adapted from Kallenberg,
+  for an infinitesimal array of a.e.-measurable real variables on probability spaces, the
+  difference between the product of the marginal characteristic functions and the accompanying
+  law's characteristic function converges pointwise to zero when the row sums of the bounded
+  second moments of the symmetrized laws are eventually bounded (adapted from Kallenberg,
   Proposition 7.11).
 * `TauCeti.tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson`: the case of convergent row
   sums, for which the sums of `boundedDiffMoment` over the rows are eventually bounded
@@ -205,10 +206,10 @@ private theorem charFun_map_sub_center_sub_one {μ : Measure ℝ} [IsProbability
   set c := clippedMean μ
   let g : ℝ → ℂ := fun y ↦
     Complex.exp (t * (y - c) * Complex.I) - 1 - (t : ℂ) * (clipUnit (y - c) : ℂ) * Complex.I
-  have hie : Integrable (fun y : ℝ ↦ Complex.exp (t * (y - c) * Complex.I)) μ :=
-    Integrable.of_bound (Continuous.aestronglyMeasurable (by fun_prop)) 1 <| .of_forall fun y ↦ by
-      have : (t : ℂ) * ((y : ℂ) - (c : ℂ)) = ((t * (y - c) : ℝ) : ℂ) := by push_cast; ring
-      rw [this, Complex.norm_exp_ofReal_mul_I]
+  have hie : Integrable (fun y : ℝ ↦ Complex.exp (t * (y - c) * Complex.I)) μ := by
+    have ht : Measurable (fun y : ℝ ↦ y - c) := by fun_prop
+    simpa only [Function.comp_def, Complex.ofReal_sub] using
+      (integrable_exp_mul_mul_I (μ := μ.map fun y : ℝ ↦ y - c) t).comp_measurable ht
   have hic : Integrable (fun y : ℝ ↦ clipUnit (y - c)) μ := integrable_clipUnit_sub_const c
   have hchar : charFun (μ.map fun x ↦ x - c) t =
       ∫ y, Complex.exp (t * (y - c) * Complex.I) ∂μ := by
@@ -308,9 +309,11 @@ instance isFiniteMeasure_accompanyingJumpMeasure {ι : Type*} [Fintype ι] (ρ :
   rw [accompanyingJumpMeasure_def]
   infer_instance
 
-/-- The **accompanying compound Poisson law** of a finite family of laws `ρ i` on `ℝ`. Centre each
-`ρ i` at `clippedMean (ρ i)`, take the compound Poisson law whose jump measure is the sum of these
-centred laws, and translate it by the sum of the centres. -/
+/-- The **accompanying compound Poisson law** of a finite family of measures `ρ i` on `ℝ`.
+Centre each `ρ i` at `clippedMean (ρ i)`, take the compound Poisson law with jump measure equal
+to the sum of the centred measures, and translate it by the sum of the centres. If the total
+jump mass is infinite, the Poisson rate is zero and the result is the point mass at the sum of
+the centres. -/
 def accompanyingCompoundPoisson {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ) : Measure ℝ :=
   (compoundPoissonMeasure (accompanyingJumpMeasure ρ univ).toNNReal
     (cond (accompanyingJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i)
@@ -321,7 +324,8 @@ theorem accompanyingCompoundPoisson_def {ι : Type*} [Fintype ι] (ρ : ι → M
       (compoundPoissonMeasure (accompanyingJumpMeasure ρ univ).toNNReal
         (cond (accompanyingJumpMeasure ρ) univ)).map fun x ↦ x + ∑ i, clippedMean (ρ i) := (rfl)
 
-/-- The accompanying compound Poisson law is a probability measure. -/
+/-- The accompanying compound Poisson law of a finite family of measures is a probability
+measure. -/
 instance isProbabilityMeasure_accompanyingCompoundPoisson {ι : Type*} [Fintype ι]
     (ρ : ι → Measure ℝ) : IsProbabilityMeasure (accompanyingCompoundPoisson ρ) := by
   rw [accompanyingCompoundPoisson_def]
@@ -397,8 +401,9 @@ private theorem norm_prod_charFun_sub_accompanying_le {ι : Type*} [Fintype ι] 
   exact Complex.norm_prod_sub_exp_sum_sub_one_le _ fun i _ ↦ norm_charFun_le_one t
 
 /-- Suppose each row consists of independent, almost everywhere measurable real random
-variables on a probability space, and the row sums converge in distribution. Then the sums
-over the rows of `boundedDiffMoment` of the summands' laws are eventually bounded. -/
+variables on a probability space, and the row sums converge in distribution to a variable on
+a probability space. Then the sums over the rows of `boundedDiffMoment` of the summands' laws
+are eventually bounded. -/
 theorem exists_eventually_sum_boundedDiffMoment_le
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
@@ -584,7 +589,8 @@ theorem tendsto_prod_charFun_sub_charFun_accompanyingCompoundPoisson
 /-- **Khintchine's theorem.** Let `X n j`, for `j < m n`, be an infinitesimal triangular array
 of almost everywhere measurable real random variables on the probability spaces `(Ω n, μ n)`,
 and let the variables in each row be independent. If the row sums converge in distribution to a
-random variable `Z` on `(Ω', μ')`, then the law of `Z` is infinitely divisible. -/
+real random variable `Z` on a probability space `(Ω', μ')`, then the law of `Z` is infinitely
+divisible. -/
 theorem isInfinitelyDivisible_of_tendstoInDistribution
     {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {m : ℕ → ℕ}
     {μ : ∀ n, Measure (Ω n)} [∀ n, IsProbabilityMeasure (μ n)]
