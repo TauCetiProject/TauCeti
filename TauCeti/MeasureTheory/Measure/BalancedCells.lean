@@ -25,8 +25,8 @@ longer than twice the other, whatever the proportions of the original rectangle.
 ## Main results
 
 * `TauCeti.norm_le_measureReal_Ioc_prod_Ioc_of_forall_small`: if `‖Λ‖` is at most the measure of
-  the rectangle for all balanced rectangles with sides at most `δ`, then it is so for every
-  rectangle of finite measure.
+  the rectangle for all balanced rectangles with sides at most some `δ > 0`, then it is so for
+  every rectangle of finite measure.
 -/
 
 public section
@@ -38,9 +38,10 @@ namespace TauCeti
 
 /-- **From small balanced cells to all rectangles.** Let `Λ x₁ x₂ y₁ y₂` be additive when the
 rectangle `[x₁, x₂] × [y₁, y₂]` in `[a, b] × [c, d]` is cut by a vertical or horizontal line.
-Suppose that `‖Λ x₁ x₂ y₁ y₂‖` is at most the `ν`-measure of `(x₁, x₂] × (y₁, y₂]` whenever the
-sides have length at most `δ` and neither is longer than twice the other. Then the same bound
-holds for the whole rectangle, provided that its measure is finite. -/
+Suppose that for some `δ > 0`, `‖Λ x₁ x₂ y₁ y₂‖` is at most the `ν`-measure of
+`(x₁, x₂] × (y₁, y₂]` whenever the sides have length at most `δ` and neither is longer than twice
+the other. Then the same bound holds for the whole rectangle, provided that its measure is
+finite. -/
 theorem norm_le_measureReal_Ioc_prod_Ioc_of_forall_small {G : Type*}
     [SeminormedAddCommGroup G] {Λ : ℝ → ℝ → ℝ → ℝ → G} {ν : Measure (ℝ × ℝ)} {a b c d δ : ℝ}
     (hab : a ≤ b) (hcd : c ≤ d) (hδ : 0 < δ) (hν : ν (Ioc a b ×ˢ Ioc c d) ≠ ∞)

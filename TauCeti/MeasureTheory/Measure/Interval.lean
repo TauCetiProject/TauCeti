@@ -93,7 +93,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   probability measure without mass on a given `(-∞, a]`, so there every tail behaviour at `∞` of
   such a measure is that of a probability law.
 * `MeasureTheory.sum_measureReal_Ioc_prod_Ioc_le`: the real masses of the half-open cells of a grid
-  in a product of two linear orders add up to at most that of the rectangle which it subdivides.
+  in a product of two linear orders add up to at most that of the rectangle which it subdivides,
+  provided that the rectangle has finite measure.
 -/
 
 public section
@@ -579,7 +580,8 @@ theorem exists_isProbabilityMeasure_forall_subset_Ioi {α : Type*} [LinearOrder 
 end Measure
 
 /-- The half-open cells of a grid are disjoint parts of the rectangle which it subdivides, so their
-measures add up to at most the measure of the rectangle. -/
+real measures add up to at most that of the rectangle, provided that the rectangle has finite
+measure. -/
 theorem sum_measureReal_Ioc_prod_Ioc_le {α β : Type*} [LinearOrder α] [TopologicalSpace α]
     [ClosedIicTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] [LinearOrder β]
     [TopologicalSpace β] [ClosedIicTopology β] [MeasurableSpace β] [OpensMeasurableSpace β]

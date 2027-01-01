@@ -174,8 +174,9 @@ theorem exists_nat_div_le_and_le_two_mul {w k : ℝ} (hk : 0 < k) (hkw : k ≤ w
   rw [← mul_div_assoc, le_div_iff₀' hm']
   linarith
 
-/-- The sides of the rectangle `[a, b] × [c, d]` can be subdivided into pieces of length at most
-`δ`, so that in every cell of the grid neither side is longer than twice the other. -/
+/-- If `a < b` and `c < d`, then for every `δ > 0` the sides of the rectangle `[a, b] × [c, d]` can
+be subdivided into pieces of length at most `δ`, so that in every cell of the grid neither side is
+longer than twice the other. -/
 theorem exists_balanced_grid {a b c d δ : ℝ} (hab : a < b) (hcd : c < d) (hδ : 0 < δ) :
     ∃ (x y : ℕ → ℝ) (m n : ℕ), StrictMono x ∧ StrictMono y ∧ x 0 = a ∧ x m = b ∧ y 0 = c ∧
       y n = d ∧ ∀ i j, x (i + 1) - x i ≤ δ ∧ y (j + 1) - y j ≤ δ ∧

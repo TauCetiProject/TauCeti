@@ -31,10 +31,11 @@ is assumed.
 * `IsOpen.differentiableOn_complex_iff_hasLineDerivAt`: the resulting characterization of the
   holomorphic functions on an open set.
 * `IsOpen.exists_rectangle_wedgeIntegral_add_ne_zero_of_not_differentiableOn`: the localization
-  step. If a continuous function with the specified directional derivatives fails to be
-  holomorphic, there is a rectangle on which its increments from every nonanalytic point, along the
-  specified directions and for sufficiently small displacements, obey common linear bounds, and a
-  nondegenerate subrectangle with nonzero boundary integral.
+  step. Let a function with values in a complete space be continuous on an open set and have
+  directional derivatives along finitely many specified directions at its nonanalytic points. If it
+  fails to be holomorphic, there is a rectangle on which its increments from every nonanalytic
+  point, along the specified directions and for sufficiently small displacements within the open
+  set, obey common linear bounds, and a nondegenerate subrectangle with nonzero boundary integral.
 
 ## Implementation notes
 
@@ -45,9 +46,10 @@ rectangle `K` in which the increments of `f` from the points of `S` along the re
 axes, for sufficiently small displacements, are at most `N` times the displacement.
 
 If a small rectangle `R` in `K` has proportions between `1/2` and `2`, its boundary integral equals
-that over the smallest rectangle containing `S ∩ R`, by Cauchy's theorem. There the estimates of
-`TauCeti.MeasureTheory.Integral.Prod.GapInterpolation` compare it with the integral over `S ∩ R` of
-`i ∂f/∂x - ∂f/∂y = 0`, so that it is at most `10 N` times the area of `R \ S`.
+that over the smallest rectangle containing `S ∩ R`, by Cauchy's theorem, or vanishes if `S ∩ R` is
+empty. In the first case the estimates of `TauCeti.MeasureTheory.Integral.Prod.GapInterpolation`
+compare it with the integral over `S ∩ R` of `i ∂f/∂x - ∂f/∂y = 0`, so that it is at most `10 N`
+times the area of `R \ S`.
 
 To conclude, there is no need to extend the boundary integral to a measure and differentiate it.
 Cut a rectangle `R` into balanced cells of side at most `δ`. Only the cells which meet `S`
@@ -125,10 +127,12 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℂ → E}
   {x₀ x₁ y₀ y₁ a b α β : ℝ} {N : ℝ≥0}
 
-/-- The boundary integral over the smallest rectangle `[a, b] × [α, β]` containing a closed set `F`
-on which the Cauchy–Riemann equation holds. The integrals of the two partial derivatives over `F`
-cancel, leaving an error of `10 N` times the area of the part of the balanced rectangle
-`[x₀, x₁] × [y₀, y₁]` outside `F`. -/
+/-- **The estimate for a closed set.** Let `f` be continuous on a balanced rectangle
+`[x₀, x₁] × [y₀, y₁]`, that is, one in which neither side is longer than twice the other. Suppose
+that at the points of a nonempty closed subset `F` the Cauchy–Riemann equation holds, and that the
+increments of `f` from these points along the two axes, within the rectangle, are at most `N` times
+the displacement. Then the boundary integral of `f` over the smallest rectangle `[a, b] × [α, β]`
+containing `F` is at most `10 N` times the area of the part of `[x₀, x₁] × [y₀, y₁]` outside `F`. -/
 private theorem norm_wedgeIntegral_add_le_of_isClosed {F : Set (ℝ × ℝ)}
     (hf : ContinuousOn f (Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩)) (hF : IsClosed F)
     (hFJ : F ⊆ Icc a b ×ˢ Icc α β) (ha₀ : x₀ ≤ a) (hb₁ : b ≤ x₁) (hα₀ : y₀ ≤ α) (hβ₁ : β ≤ y₁)
@@ -179,10 +183,11 @@ private theorem norm_wedgeIntegral_add_le_of_isClosed {F : Set (ℝ × ℝ)}
         simpa [norm_smul] using norm_sub_le (I • (J₃ - J₄ - A)) (J₁ - J₂ - I • A)
     _ ≤ 10 * N * volume.real (Icc x₀ x₁ ×ˢ Icc y₀ y₁ \ F) := by linarith
 
-/-- **The estimate on a balanced cell.** Suppose that at the nonanalytic points of a balanced
-rectangle the Cauchy–Riemann equation holds and the increments along the two axes are at most `N`
-times the displacement. Then the boundary integral is at most `10 N` times the area of the set of
-points of the rectangle where `f` is analytic. -/
+/-- **The estimate on a balanced cell.** Let `f` be continuous on a balanced rectangle. Suppose that
+at the nonanalytic points of the rectangle the Cauchy–Riemann equation holds and the increments of
+`f` along the two axes, within the rectangle, are at most `N` times the displacement. Then the
+boundary integral is at most `10 N` times the area of the set of points of the rectangle where `f`
+is analytic. -/
 private theorem norm_wedgeIntegral_add_le_of_balanced [CompleteSpace E]
     (hf : ContinuousOn f (Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩))
     (hd : ∀ z ∈ Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩, ¬ AnalyticAt ℂ f z →
@@ -284,9 +289,10 @@ private theorem norm_wedgeIntegral_add_le_measureReal_shell [CompleteSpace E] {�
   rw [measureReal_congr (hae.diff .rfl), NNReal.coe_ofNat]
   exact mul_le_mul_of_nonneg_left (measureReal_mono hsub hfin) (by positivity)
 
-/-- **Vanishing of the boundary integral.** Suppose that at the nonanalytic points of a rectangle
-the Cauchy–Riemann equation holds and the increments along the two axes are at most `N` times the
-displacement, for displacements at most `δ₀`. Then the boundary integral is zero. -/
+/-- **Vanishing of the boundary integral.** Let `f` be continuous on a rectangle. Suppose that at
+the nonanalytic points of the rectangle the Cauchy–Riemann equation holds and, for some `δ₀ > 0`,
+the increments of `f` along the two axes, within the rectangle and for displacements at most `δ₀`,
+are at most `N` times the displacement. Then the boundary integral is zero. -/
 private theorem wedgeIntegral_add_eq_zero_of_forall_norm_sub_le [CompleteSpace E] {δ₀ : ℝ}
     (hδ₀ : 0 < δ₀)
     (hf : ContinuousOn f (Rectangle ⟨x₀, y₀⟩ ⟨x₁, y₁⟩)) (hx : x₀ ≤ x₁) (hy : y₀ ≤ y₁)

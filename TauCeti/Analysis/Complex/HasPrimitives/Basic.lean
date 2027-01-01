@@ -35,7 +35,8 @@ primitive there, built from `Complex.wedgeIntegral`. This file records:
 * `ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_zero` and
   `ContinuousOn.wedgeIntegral_add_wedgeIntegral_eq_of_differentiableOn_sdiff` -- the boundary
   integral of a function continuous on a rectangle vanishes if the function is holomorphic inside,
-  and equals that over a smaller rectangle if it is holomorphic inside and off the smaller one.
+  and equals that over a smaller rectangle contained in it if the function is holomorphic inside and
+  off the smaller one.
 * `Complex.IsConservativeOn.wedgeIntegral_sub_wedgeIntegral_eq_of_mem_reProdIm`,
   `Complex.IsConservativeOn.continuousOn_wedgeIntegral_of_mem_reProdIm`, and
   `Complex.IsConservativeOn.hasDerivAt_wedgeIntegral_of_mem_reProdIm` -- path additivity (adapting
