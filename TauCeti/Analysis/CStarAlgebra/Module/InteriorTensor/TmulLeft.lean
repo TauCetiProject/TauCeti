@@ -112,6 +112,32 @@ theorem tmulLeft_add (x x' : E) : tmulLeft φ (x + x') = tmulLeft φ x + tmulLef
 theorem tmulLeft_smul (c : ℂ) (x : E) : tmulLeft φ (c • x) = c • tmulLeft φ x :=
   AdjointableMap.ext fun y ↦ by simp [smul_tmul']
 
+@[simp]
+theorem tmulLeft_zero : tmulLeft φ (0 : E) = 0 :=
+  AdjointableMap.ext fun y ↦ by simp
+
+@[simp]
+theorem tmulLeft_neg (x : E) : tmulLeft φ (-x) = -tmulLeft φ x :=
+  AdjointableMap.ext fun y ↦ by simp [neg_tmul]
+
+theorem tmulLeft_sub (x x' : E) : tmulLeft φ (x - x') = tmulLeft φ x - tmulLeft φ x' :=
+  AdjointableMap.ext fun y ↦ by simp [sub_tmul]
+
+theorem tmulLeft_sum {ι : Type*} (s : Finset ι) (x : ι → E) :
+    tmulLeft φ (∑ i ∈ s, x i) = ∑ i ∈ s, tmulLeft φ (x i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i s hi ih => rw [Finset.sum_insert hi, Finset.sum_insert hi, tmulLeft_add, ih]
+
+variable (φ) in
+/-- `x ↦ (x ⊗ ·)` is continuous for the operator norm; it is `1`-Lipschitz by
+`norm_tmulLeft_le`. -/
+@[fun_prop]
+theorem continuous_tmulLeft : Continuous fun x : E ↦ tmulLeft φ x :=
+  (LipschitzWith.of_dist_le_mul (K := 1) fun x y ↦ by
+    simpa [dist_eq_norm, ← tmulLeft_sub] using norm_tmulLeft_le (φ := φ) (x - y)).continuous
+
 /-- The balancing relation `(x b ⊗ ·) = (x ⊗ ·) φ(b)`. -/
 theorem tmulLeft_op_smul (b : B) (x : E) :
     tmulLeft φ (op b • x) = (tmulLeft φ x).comp (φ b) :=

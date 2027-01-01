@@ -49,7 +49,8 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
   `mem_odd_operatorGrading_iff` (anticommuting with `S`), the action of homogeneous operators on
   homogeneous vectors, `operatorGrading_neg` (`E` and its opposite grade `L(E)` alike),
   `operatorGrading_rankOne` (`S θ_{x,y} S = θ_{S x, S y}`) with the parity of rank-one operators
-  of homogeneous vectors, and `operatorGrading_mem_compactOperator` and
+  of homogeneous vectors, `hasSum_rankOne_apply` (`S` carries Parseval frames to Parseval
+  frames), and `operatorGrading_mem_compactOperator` and
   `operatorGrading_mem_compactOperator_iff` (the grading preserves the module-compact operators).
 * `TauCeti.CStarModuleGrading.map`: the grading `U S U⁻¹` transported along a module unitary
   `U : E → F`, with `map_neg`, `map_trivial`, `even_map` and `odd_map`, and `operatorGrading_map`
@@ -57,6 +58,9 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
 * `TauCeti.CStarModuleGrading.ofSelfAdjointUnitary`: the grading `x ↦ u x` of a module over the
   trivially graded `A` by a self-adjoint unitary adjointable operator `u`, whose grading of the
   adjointable operators is the inner grading by `u` (`operatorGrading_ofSelfAdjointUnitary`).
+* `TauCeti.StarGrading.adjoint_mul_sub_mul_adjoint_mem_compactOperator`: if the graded
+  commutators `T φ(d) - φ(γ d) T` of an adjointable operator `T` with a `⋆`-homomorphism
+  `φ : D → L_A(F)` are module-compact, so are those of `T*`.
 
 ## References
 
@@ -467,6 +471,16 @@ variable (S)
     rw [operatorGrading_apply, AdjointableMap.rankOne_apply, AdjointableMap.rankOne_apply,
       S.map_smul_coeff, ← S.inner_map_map, apply_apply]
 
+/-- The grading carries a Parseval frame to a Parseval frame: if `∑ i, θ_{ξ i, ξ i}` converges
+strongly to the identity, so does `∑ i, θ_{S (ξ i), S (ξ i)}`. -/
+theorem hasSum_rankOne_apply {ι : Type*} {ξ : ι → E}
+    (hsum : ∀ x, HasSum (fun i ↦ AdjointableMap.rankOne A (ξ i) (ξ i) x) x) (x : E) :
+    HasSum (fun i ↦ AdjointableMap.rankOne A (S (ξ i)) (S (ξ i)) x) x := by
+  have h := (hsum (S x)).map S.toLinearIsometryEquiv S.toLinearIsometryEquiv.continuous
+  simp only [coe_toLinearIsometryEquiv, S.apply_apply] at h
+  refine h.congr_fun fun i ↦ ?_
+  rw [Function.comp_apply, ← operatorGrading_rankOne, operatorGrading_apply]
+
 /-- The rank-one operator `θ_{x,y}` of two even vectors is even. -/
 theorem rankOne_mem_even_of_mem_even {x y : E} (hx : x ∈ S.even) (hy : y ∈ S.even) :
     AdjointableMap.rankOne A x y ∈ S.operatorGrading.even := by
@@ -643,5 +657,27 @@ theorem operatorGrading_ofSelfAdjointUnitary [StarOrderedRing A]
 end SelfAdjointUnitary
 
 end CStarModuleGrading
+
+/-! ### Graded commutators with a left action -/
+
+namespace StarGrading
+
+variable {A D F : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalRing D] [StarRing D] [Module ℂ D]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  {γ : StarGrading D} {φ : D →⋆ₙₐ[ℂ] AdjointableMap A F F} {T : AdjointableMap A F F}
+
+/-- If the graded commutators `T φ(d) - φ(γ d) T` of an adjointable operator `T` with a
+`⋆`-homomorphism `φ : D → L_A(F)` are module-compact, so are those of `T*`. -/
+theorem adjoint_mul_sub_mul_adjoint_mem_compactOperator
+    (hT : ∀ d, T * φ d - φ (γ d) * T ∈ AdjointableMap.compactOperator A F F) (d : D) :
+    T.adjoint * φ d - φ (γ d) * T.adjoint ∈ AdjointableMap.compactOperator A F F := by
+  have h := AdjointableMap.adjoint_mem_compactOperator (hT (γ (star d)))
+  simp only [← AdjointableMap.star_eq_adjoint, star_sub, star_mul, ← map_star, star_star,
+    γ.apply_apply] at h
+  rw [← AdjointableMap.star_eq_adjoint, ← neg_sub]
+  exact neg_mem h
+
+end StarGrading
 
 end TauCeti
