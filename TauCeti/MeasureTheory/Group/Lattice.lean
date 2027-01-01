@@ -47,7 +47,8 @@ formula (`QuotientGroup.lintegral_eq_lintegral_automorphize`), and `G ⧸ Γ` is
   is finite.
 * `Subgroup.IsLattice.of_isHaarMeasure`, `Subgroup.IsUniformLattice.of_isHaarMeasure`: being a
   (uniform) lattice does not depend on the Haar measure.
-* `Subgroup.IsLattice.infinite`: a lattice in a noncompact group is infinite.
+* `Subgroup.IsLattice.infinite`, `Subgroup.IsLattice.ne_bot`: a lattice in a noncompact group is
+  infinite, so it is not trivial.
 * `Subgroup.covolume_op_eq_covolume`: for an inversion invariant measure, the left and right
   actions of a countable subgroup have the same covolume.
 * `Subgroup.isLattice_of_isFundamentalDomain_measure_lt_top`: for an inversion invariant Haar
@@ -259,6 +260,13 @@ theorem IsLattice.infinite [IsTopologicalGroup G] [BorelSpace G] [WeaklyLocallyC
   refine (measure_univ_of_isMulLeftInvariant μ).not_lt ?_
   rw [hs.measure_eq_tsum univ, tsum_fintype]
   exact ENNReal.sum_lt_top.2 fun _ _ ↦ by rwa [smul_set_univ, univ_inter]
+
+/-- A lattice in a noncompact group is not trivial. -/
+theorem IsLattice.ne_bot [IsTopologicalGroup G] [BorelSpace G] [WeaklyLocallyCompactSpace G]
+    [NoncompactSpace G] (h : Γ.IsLattice μ) : Γ ≠ ⊥ := by
+  rintro rfl
+  have := h.infinite
+  exact not_finite (⊥ : Subgroup G)
 
 /-- In a weakly locally compact group with separately continuous multiplication, a lattice is
 uniform exactly when `G ⧸ Γ` is compact. -/

@@ -204,7 +204,7 @@ theorem isLattice_subgroupOf_heisenbergSubgroup_of_siegelSet
     (hb : Γ.IsBallCuspPoint b) (ν : Measure (heisenbergSubgroup b)) [ν.IsHaarMeasure] :
     (Γ.subgroupOf (heisenbergSubgroup b)).IsLattice ν := by
   obtain ⟨γ, hγ, ξ, hξ, rfl⟩ := (isBallCuspPoint_iff_of_siegelSet e hΩ hc hΞ hcover
-    fun ξ hξ ↦ (hN ξ hξ).choose_spec.inf_heisenbergSubgroup_ne_bot).1 hb
+    fun ξ hξ h ↦ (hN ξ hξ).choose_spec.ne_bot (subgroupOf_eq_bot.2 (disjoint_iff.2 h))).1 hb
   obtain ⟨μ, hμ⟩ := hN ξ hξ
   have := hμ.isHaarMeasure
   exact (isLattice_subgroupOf_heisenbergSubgroup_smul_iff hγ).2 hμ

@@ -9,23 +9,21 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.BoundaryStabilizer.
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Cusp.Basic
 public import TauCeti.MeasureTheory.Group.Lattice
 import TauCeti.MeasureTheory.Group.Lattice.Map
-import TauCeti.Topology.Algebra.Group.ContinuousAut.ClosedSubgroup
 
 /-!
 # Cusp points and the Heisenberg groups of boundary points
 
 Let `Γ` be a subgroup of `PU(1, q)` and let `N_b` be the Heisenberg group of a boundary point `b`
 (`TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.heisenbergSubgroup`). The nontrivial elements of
-`N_b` are parabolic and fix `b`. So `b` is a cusp point of `Γ` if `Γ ∩ N_b` is not trivial, in
-particular if `Γ ∩ N_b` is a lattice in `N_b`. This condition is transported to conjugate subgroups:
+`N_b` are parabolic and fix `b`. So `b` is a cusp point of `Γ` if `Γ ∩ N_b` is not trivial. This
+holds in particular if `Γ ∩ N_b` is a lattice in `N_b`, since `N_b` is not compact
+(`Subgroup.IsLattice.ne_bot`). The lattice condition is transported to conjugate subgroups:
 `g Γ g⁻¹ ∩ N_(g • b)` is a lattice in `N_(g • b)` exactly when `Γ ∩ N_b` is one in `N_b`. In
 particular, it depends only on the `Γ`-orbit of `b`.
 
 ## Main results
 
 * `Subgroup.isBallCuspPoint_of_inf_heisenbergSubgroup_ne_bot`: a criterion for cusp points.
-* `Subgroup.IsLattice.inf_heisenbergSubgroup_ne_bot`: if `Γ ∩ N_b` is a lattice in `N_b`, it is not
-  trivial.
 * `Subgroup.isLattice_subgroupOf_heisenbergSubgroup_smul_iff_of_conjAct_smul_eq`: transport of the
   lattice condition to a conjugate subgroup.
 * `Subgroup.isLattice_subgroupOf_heisenbergSubgroup_smul_iff`: invariance under `Γ`.
@@ -60,14 +58,6 @@ section Lattice
 variable [MeasurableSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)]
   [BorelSpace (ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ)]
 
-/-- If `Γ` meets the Heisenberg group of `b` in a lattice, then it meets it nontrivially. -/
-theorem IsLattice.inf_heisenbergSubgroup_ne_bot {μ : Measure (heisenbergSubgroup b)}
-    (h : (Γ.subgroupOf (heisenbergSubgroup b)).IsLattice μ) : Γ ⊓ heisenbergSubgroup b ≠ ⊥ := by
-  intro hbot
-  have hinf := h.infinite
-  rw [subgroupOf_eq_bot.2 (disjoint_iff.2 hbot)] at hinf
-  exact not_finite (⊥ : Subgroup (heisenbergSubgroup b))
-
 /-- **The lattice condition for conjugate subgroups.** If `Γ' = g Γ g⁻¹`, then `Γ'` meets the
 Heisenberg group of `g • b` in a lattice exactly when `Γ` meets that of `b` in a lattice. The Haar
 measures on the two groups are arbitrary. -/
@@ -77,19 +67,8 @@ theorem isLattice_subgroupOf_heisenbergSubgroup_smul_iff_of_conjAct_smul_eq
     {μ : Measure (heisenbergSubgroup b)} [μ.IsHaarMeasure]
     {ν : Measure (heisenbergSubgroup (g • b))} [ν.IsHaarMeasure] :
     (Γ'.subgroupOf (heisenbergSubgroup (g • b))).IsLattice ν ↔
-      (Γ.subgroupOf (heisenbergSubgroup b)).IsLattice μ := by
-  let f : heisenbergSubgroup b ≃ₜ* heisenbergSubgroup (g • b) :=
-    ContinuousAut.conjOfSubgroups g fun x ↦ by
-      rw [← conjAct_smul_heisenbergSubgroup, mem_conjAct_smul_iff]
-  have hmap : (Γ.subgroupOf (heisenbergSubgroup b)).map
-      (f : heisenbergSubgroup b →* heisenbergSubgroup (g • b)) =
-        Γ'.subgroupOf (heisenbergSubgroup (g • b)) := by
-    ext δ
-    obtain ⟨δ, rfl⟩ := f.surjective δ
-    rw [mem_subgroupOf, ContinuousAut.coe_conjOfSubgroups_apply, eq_conjAct_smul_iff.1 h.symm]
-    exact (mem_map_iff_mem f.injective).trans mem_subgroupOf
-  rw [← hmap]
-  exact f.isLattice_map_iff
+      (Γ.subgroupOf (heisenbergSubgroup b)).IsLattice μ :=
+  isLattice_subgroupOf_iff_of_conjAct_smul_eq h (conjAct_smul_heisenbergSubgroup g b)
 
 /-- Whether `Γ` meets the Heisenberg group of `b` in a lattice depends only on the `Γ`-orbit of `b`.
 The Haar measures on the two groups are arbitrary. -/
