@@ -212,6 +212,7 @@ def picardComponentIdEquivOfSection :
 
 /-- The line-bundle class `picardComponentIdEquivOfSection hx₀ d φ` gives the section of the
 relative Picard sheaf represented by `φ`. -/
+@[simp]
 theorem ofLineBundleClass_picardComponentIdEquivOfSection
     (φ : Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) :
     picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
@@ -220,6 +221,18 @@ theorem ofLineBundleClass_picardComponentIdEquivOfSection
   let E := Equiv.ofBijective _
     (picardSheafPoints.ofLineBundleClass_bijective_of_section (X ↘ Spec (.of k)) x₀ hx₀)
   E.apply_symm_apply _
+
+/-- The point associated to a degree-`d` line-bundle class represents that class in the relative
+Picard sheaf. -/
+theorem picardComponentRepresentableBy_homEquiv_picardComponentIdEquivOfSection_symm_val
+    (a : {a : LineBundleClass X // a.eulerDegree k = d}) :
+    ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv
+        ((picardComponentIdEquivOfSection hx₀ d).symm a)).val =
+      picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (.ofMul a.val) := by
+  -- The inverse lifts the given class through the representing equivalence.
+  change ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv
+    ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.symm _)).val = _
+  rw [Equiv.apply_symm_apply]
 
 end IdentityDegree
 

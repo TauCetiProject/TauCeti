@@ -112,7 +112,7 @@ theorem relativePicardDegreeZeroFppfSheafIso_inv_ofLineBundleClass_jacobianPoint
 
 /-- The Abel–Jacobi image of the base point is the zero point of the Jacobian, so its class in
 `Pic⁰ X` is zero. -/
-theorem jacobianPointsAddEquivPicZero_basePoint_comp_abelJacobi :
+theorem jacobianPointsAddEquivPicZero_basePoint_comp_abelJacobi_eq_zero :
     jacobianPointsAddEquivPicZero hx₀
       (Additive.ofMul (toUnit (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k k)))) ≫
         basePoint hx₀ (𝟙_ (Over (Spec (.of k)))) ≫
