@@ -49,8 +49,6 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
   `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`.
 * `Set.pow_mul_mul_inv_mem_of_forall`, `Set.inv_pow_mul_mul_mem_of_forall`: a set stable under
   conjugation by `t`, or by `t⁻¹`, is stable under conjugation by its powers.
-* `Set.pow_mul_mul_inv_mem_of_le`: if such a set contains the conjugate of `x` by a power of `t`,
-  it contains the conjugates by all higher powers.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
   `f (g v) = g (f v)`) of a semiconjugation or commutation of endomorphism-like maps.
 * `SemiconjBy.apply_eq_zero`: if `g * A = B * g` and `A v = 0`, then `B (g v) = 0`.
@@ -148,14 +146,6 @@ theorem Set.pow_mul_mul_inv_mem_of_forall {G : Type*} [Group G] {s : Set G} {t :
   | succ k ih =>
     intro x hx
     simpa [pow_succ', mul_assoc] using h _ (ih x hx)
-
-/-- If a set is stable under conjugation by `t` and contains the conjugate of `x` by `t ^ j`, then
-it contains the conjugates of `x` by all higher powers of `t`. -/
-theorem Set.pow_mul_mul_inv_mem_of_le {G : Type*} [Group G] {s : Set G} {t x : G}
-    (h : ∀ y ∈ s, t * y * t⁻¹ ∈ s) {j k : ℕ} (hjk : j ≤ k) (hx : t ^ j * x * (t ^ j)⁻¹ ∈ s) :
-    t ^ k * x * (t ^ k)⁻¹ ∈ s := by
-  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le' hjk
-  simpa [pow_add, mul_assoc] using Set.pow_mul_mul_inv_mem_of_forall h i _ hx
 
 /-- A set stable under conjugation by `t⁻¹` is stable under conjugation by the powers of `t⁻¹`. -/
 theorem Set.inv_pow_mul_mul_mem_of_forall {G : Type*} [Group G] {s : Set G} {t : G}

@@ -32,8 +32,17 @@ theorem isOpenMap_mapDomain_of_smooth {k K A B : Type*} [CommRing k]
     [NontriviallyNormedField K] [Algebra k K]
     [CompleteSpace K] [CommRing A] [CommRing B] [Bialgebra k A] [Bialgebra k B]
     (φ : A →ₐc[k] B) (hφ : φ.toAlgHom.toRingHom.Smooth) :
-    IsOpenMap (mapDomain (A := K) φ) :=
-  φ.isOpenMap_mapDomain_iff.2 (φ.toAlgHom.isOpenMap_comap_of_smooth hφ)
+    IsOpenMap (mapDomain (A := K) φ) := by
+  let eA := (isHomeomorph_ofConv (k := k) (A := A) (R := K)).homeomorph _
+  let eB := (isHomeomorph_ofConv (k := k) (A := B) (R := K)).homeomorph _
+  have hcomm : eA ∘ mapDomain (A := K) φ =
+      (fun x : B →ₐ[k] K ↦ x.comp φ.toAlgHom) ∘ eB := by
+    funext x
+    simp only [Function.comp_apply, eA, eB, IsHomeomorph.homeomorph_apply,
+      mapDomain_apply]
+  apply eA.comp_isOpenMap_iff.mp
+  rw [hcomm]
+  exact eB.comp_isOpenMap_iff'.mpr (φ.toAlgHom.isOpenMap_comap_of_smooth hφ)
 
 /-- A smooth map of commutative Hopf algebras carries compact open subgroups of points valued
 in a complete nontrivially normed field to compact open subgroups. -/

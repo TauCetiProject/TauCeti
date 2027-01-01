@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.Basic
 import TauCeti.NumberTheory.LocalField.NormedField
-import TauCeti.Topology.Algebra.PointTopology.Smooth.LocalField
 
 /-!
 # Smooth maps on convolution points over a local field
@@ -31,9 +30,15 @@ theorem isOpenMap_mapDomain_of_smooth_of_isNonarchimedeanLocalField
     {k K A B : Type*} [CommRing k] [Field K] [Algebra k K] [ValuativeRel K] [TopologicalSpace K]
     [IsNonarchimedeanLocalField K] [CommRing A] [CommRing B] [Bialgebra k A] [Bialgebra k B]
     (φ : A →ₐc[k] B) (hφ : φ.toAlgHom.toRingHom.Smooth) :
-    IsOpenMap (mapDomain (A := K) φ) :=
-  φ.isOpenMap_mapDomain_iff.2
-    (φ.toAlgHom.isOpenMap_comap_of_smooth_of_isNonarchimedeanLocalField hφ)
+    IsOpenMap (mapDomain (A := K) φ) := by
+  have h : @IsOpenMap _ _
+      (@instTopologicalSpaceWithConv k B K _ _ _ _ _ (TauCeti.normalizedNormedFieldTopology K))
+      (@instTopologicalSpaceWithConv k A K _ _ _ _ _ (TauCeti.normalizedNormedFieldTopology K))
+      (mapDomain (A := K) φ) := by
+    let _ := TauCeti.normalizedNontriviallyNormedField K
+    let _ := TauCeti.normalizedNormedField_completeSpace K
+    exact φ.isOpenMap_mapDomain_of_smooth hφ
+  rwa [TauCeti.normalizedNormedField_topology_eq K] at h
 
 /-- In the Hopf-algebra case, a smooth map has an open range subgroup on local-field points. -/
 theorem isOpen_range_mapDomain_of_smooth_of_isNonarchimedeanLocalField

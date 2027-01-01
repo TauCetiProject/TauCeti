@@ -10,10 +10,9 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.Topology.Algebra.PointTopology.Group
-import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Coinvariants
 import TauCeti.Topology.Algebra.PointTopology.Dynamic
-import TauCeti.Topology.Algebra.PointTopology.Dynamic.LocalField
+import TauCeti.Topology.Algebra.PointTopology.Dynamic.BigCell
 import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
@@ -26,8 +25,9 @@ coefficients are compactly supported modulo the centre. Suppose that the compact
 `G(E)` whose pro-order is invertible in the coefficients form a neighbourhood basis of `1`. For
 every cocharacter `λ` of `G` with nontrivial `U(λ)(E)`, the coinvariants of `V` under `U(λ)(E)` are
 zero: for a unit `t` of `E` whose powers tend to `0`, conjugation by `λ(t)` contracts `U(λ)(E)`, and
-near the identity `G(E)` is the product of `U(λ)(E)` and `P(-λ)(E)`, on which the conjugates by
-powers of `λ(t)⁻¹` stay close to the identity. So
+for every neighbourhood `W` of the identity, each point of `G(E)` close enough to the identity is a
+product of a point of `U(λ)(E)` and a point of `P(-λ)(E)` all of whose conjugates by powers of
+`λ(t)⁻¹` lie in `W`. So
 `Representation.HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_top` applies.
 The group `G` need not be reductive, and no integral model or Iwahori subgroup is used.
 
@@ -46,6 +46,8 @@ public section
 
 open Filter Module TauCeti TauCeti.Cocharacter TauCeti.PointTopology Topology ValuativeRel WithConv
 
+universe u
+
 namespace Representation
 
 /-- **A representation that is compact modulo the centre has no coinvariants under `U(λ)`.** Let `G`
@@ -55,7 +57,7 @@ nonarchimedean local field `E`, with matrix coefficients compactly supported mod
 subgroups of `G(E)` of pro-order invertible in the coefficients are assumed to form a neighbourhood
 basis of `1`. -/
 theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unipotent_eq_top
-    {k R H E V : Type*} [Field k] [CommRing R] [CommRing H] [HopfAlgebra R H]
+    {k : Type*} {R H E : Type u} {V : Type*} [Field k] [CommRing R] [CommRing H] [HopfAlgebra R H]
     [Algebra.Smooth R H] [Field E] [Algebra R E] [ValuativeRel E] [TopologicalSpace E]
     [IsNonarchimedeanLocalField E] [AddCommGroup V] [Module k V]
     {ρ : Representation k (WithConv (H →ₐ[R] E)) V} [HasCompactMatrixCoefficientsModCenter ρ]
@@ -69,11 +71,11 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_unipotent_eq_top
   refine coinvariantsKer_comp_subtype_eq_top hG (a := pointsHom E l t) (u := u)
     (parabolic_le_normalizer_unipotent (levi_le_parabolic (pointsHom_mem_levi t)))
     (fun h ↦ hu1 (Subtype.ext h))
-    (by simpa only [map_pow] using BialgHom.tendsto_pointsHom_mul_mul_inv_nhds_one ht hu)
+    (by simpa only [map_pow] using BialgHom.tendsto_pointsHom_conj_nhds_one ht hu)
     fun W hW ↦ ?_
   -- The powers of `t` lie in the compact set `{t ^ n} ∪ {0}`.
-  filter_upwards [l.unipotent_mul_parabolic_inter_mem_nhds_one
-    (l.oppositeCocharacter.eventually_forall_pointsHom_mul_mul_inv_mem
+  filter_upwards [l.unipotent_mul_parabolic_oppositeCocharacter_inter_mem_nhds_one
+    (l.oppositeCocharacter.eventually_forall_pointsHom_conj_mem
       ht.isCompact_insert_range hW)]
   rintro _ ⟨n, hn, y, ⟨hy, hyW⟩, rfl⟩
   refine ⟨n, hn, y, rfl, fun j ↦ ?_⟩

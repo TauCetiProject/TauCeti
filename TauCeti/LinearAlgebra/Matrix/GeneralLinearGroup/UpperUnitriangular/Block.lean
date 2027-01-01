@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Subgroup.Centralizer
-public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
@@ -333,7 +332,7 @@ private theorem eq_of_covBy_of_adjacentTraceChar_comp_eq {ψ : AddChar R M} (hψ
   have hpq : ((b, i) : n × ι) ≠ (a, j) := fun hpq => hij.ne (Prod.ext_iff.mp hpq).2
   refine AddChar.to_mulShift_inj_of_isPrimitive hψ (DFunLike.ext _ _ fun t => ?_)
   have hchar := DFunLike.congr_fun h
-    ⟨_, transvection_mem_unitriangularSubgroup (p := (b, i)) (q := (a, j)) hij.lt hpq t⟩
+    ⟨_, transvection_mem_unitriangularSubgroup_iff (h := hpq) (t := t).2 (.inl hij.lt)⟩
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, adjacentTraceChar_apply,
     adjacentBlockTrace_blockDiagonalConj] at hchar
   simp only [adjacentBlockTrace_def, GeneralLinearGroup.val_transvection] at hchar

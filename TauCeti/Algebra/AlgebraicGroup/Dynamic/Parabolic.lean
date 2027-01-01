@@ -256,6 +256,21 @@ theorem toConv_aeval_one_comp_extend (g : parabolic A l) :
       g.val := by
   simpa using toConv_aeval_unit_comp_extend g 1
 
+/-- Evaluating the extending conjugation family at zero gives the limit. -/
+@[simp]
+theorem toConv_aeval_zero_comp_extend (g : parabolic A l) :
+    toConv (((Polynomial.aeval (0 : A)).restrictScalars R).comp (extend A l g).ofConv) =
+      limit A l g := by
+  rw [limit_apply, evalZeroPoint_apply]
+
+/-- Evaluating the identity `A[X]`-point, the extending conjugation family of the identity, at any
+parameter gives the identity. -/
+@[simp]
+theorem toConv_aeval_comp_one (s : A) :
+    toConv (((Polynomial.aeval s).restrictScalars R).comp
+      (1 : WithConv (H →ₐ[R] Polynomial A)).ofConv) = 1 := by
+  rw [← AlgHom.mapValue_apply, map_one]
+
 /-! ### The Levi and unipotent parts -/
 
 variable (A) in

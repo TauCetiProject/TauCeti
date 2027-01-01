@@ -7,11 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
-import TauCeti.LinearAlgebra.End.OrbitSpan
-import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.RepresentationTheory.Smooth.Averaging
+import TauCeti.LinearAlgebra.Dual.FiniteSupport
 import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
-import TauCeti.Topology.Algebra.Group.Quotient.Compact
+import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
 # Coinvariants of representations that are compact modulo the centre
@@ -33,9 +31,9 @@ small compact open subgroup, then `K ⊆ N * Stab (aⁿ v)` for all `n ≥ 0`, s
 over `K` does not change its class in `V_N`. Hence `l` of the class of `aⁿ v` is a matrix
 coefficient of `v` at `aⁿ`, for the smooth linear form `l ∘ e_K`. Because `a` contracts some
 `u ≠ 1`, its powers leave every compact set modulo the centre, so this value is zero for large `n`.
-As `a` acts injectively on `V_N`, the class of `v` is zero by
-`Module.End.eq_zero_of_forall_dual_eventually_pow_apply_eq_zero`. The argument does not use that `V`
-is admissible or finitely generated.
+Linear forms detect finite support (`Module.Dual.finite_support_of_forall`), so the class of `aⁿ v`
+itself is zero for some `n`. As `a` acts injectively on `V_N`, the class of `v` is zero. The
+argument does not use that `V` is admissible or finitely generated.
 
 ## Main results
 
@@ -58,12 +56,13 @@ variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopological
   [T2Space G] [AddCommGroup V] [Module k V] {ρ : Representation k G V} {N : Subgroup G}
 
 /-- **A representation that is compact modulo the centre has no coinvariants for a contracted
-subgroup.** Let `a` normalize the subgroup `N`, let conjugation by the powers of `a` contract some
-`u ≠ 1` to `1`, and suppose that every element of `G` close to `1` is a product `n * y` with `n` in
-`N` and all the conjugates `a⁻ʲ y aʲ` close to `1`. If the matrix coefficients of `ρ` are compactly
-supported modulo the centre of `G`, then the vectors `n v - v` with `n` in `N` span `V`. The compact
-open subgroups of `G` of pro-order invertible in the coefficients are assumed to form a
-neighbourhood basis of `1`. -/
+subgroup.** Let `G` be a Hausdorff topological group, let `a` normalize the subgroup `N`, and let
+conjugation by the powers of `a` contract some `u ≠ 1` to `1`. Suppose that for every neighbourhood
+`W` of `1`, each `g` in `G` close enough to `1` is a product `n * y` with `n` in `N` such that
+`a⁻ʲ y aʲ` lies in `W` for all `j ≥ 0`. If the matrix coefficients of `ρ` are compactly supported
+modulo the centre of `G`, then the vectors `n v - v` with `n` in `N` span `V`. The compact open
+subgroups of `G` of pro-order invertible in the coefficients are assumed to form a neighbourhood
+basis of `1`. -/
 theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_top
     [HasCompactMatrixCoefficientsModCenter ρ] (hG : HasCofinalUnitProOrder k G) {a u : G}
     (ha : a ∈ Subgroup.normalizer (N : Set G)) (hu : u ≠ 1)
@@ -71,43 +70,48 @@ theorem HasCompactMatrixCoefficientsModCenter.coinvariantsKer_comp_subtype_eq_to
     (hN : ∀ W ∈ 𝓝 (1 : G), ∀ᶠ g in 𝓝 (1 : G), ∃ n ∈ N, ∃ y, g = n * y ∧
       ∀ j : ℕ, (a ^ j)⁻¹ * y * a ^ j ∈ W) :
     Coinvariants.ker (ρ.comp N.subtype) = ⊤ := by
+  -- The normalizer `M` of `N` acts on the coinvariants of `N`.
+  let M := Subgroup.normalizer (N : Set G)
+  let N' := N.subgroupOf M
+  let ρ' : Representation k M V := ρ.comp M.subtype
+  let a' : M := ⟨a, ha⟩
+  rw [← coinvariantsKer_comp_subtype_subgroupOf ρ (Subgroup.le_normalizer (H := N))]
   refine Submodule.eq_top_iff'.2 fun v ↦ ?_
-  set S := Coinvariants.ker (ρ.comp N.subtype)
-  -- `ρ a` induces an injective endomorphism of the coinvariants of `N`.
-  have hS : S.map (ρ a) = S := by
-    rw [map_coinvariantsKer_comp_subtype]
-    exact congrArg (fun N' : Subgroup G ↦ Coinvariants.ker (ρ.comp N'.subtype))
-      (Subgroup.mem_normalizer_iff_map_conj_eq.1 ha)
-  have hS' : S.comap (ρ a) = S := by
-    conv_lhs => rw [← hS]
-    exact Submodule.comap_map_eq_of_injective (ρ.apply_bijective a).1 S
-  have hT : Function.Injective (S.mapQ S (ρ a) hS'.ge) :=
-    (Submodule.mapQ_injective_iff _ _ _ _).2 hS'.le
-  rw [← Submodule.Quotient.mk_eq_zero]
-  refine Module.End.eq_zero_of_forall_dual_eventually_pow_apply_eq_zero hT fun l ↦ ?_
+  rw [← Coinvariants.mk_eq_zero]
+  -- It suffices that the class of `aⁿ v` is zero for some `n`, and linear forms detect this.
+  suffices h : ∀ l : Dual k (Coinvariants (ρ'.comp N'.subtype)),
+      ∀ᶠ n : ℕ in atTop, l (Coinvariants.mk _ (ρ' (a' ^ n) v)) = 0 by
+    have hfin := Dual.finite_support_of_forall fun l ↦
+      eventually_cofinite.1 (Nat.cofinite_eq_atTop ▸ h l)
+    obtain ⟨n, hn⟩ := hfin.infinite_compl.nonempty
+    rw [Set.mem_compl_iff, Function.notMem_support, ← toCoinvariants_mk] at hn
+    exact ((ρ'.toCoinvariants N').apply_bijective _).1 (hn.trans (map_zero _).symm)
+  intro l
   -- Average over a compact open subgroup `K` contained in `N * Stab (a ^ n v)` for all `n`.
   obtain ⟨K, hKc, hK, hKN⟩ := hG.exists_openSubgroup_subset
     (hN _ ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _)))
   have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
   have hc := HasCompactMatrixCoefficientsModCenter.isCompact_closure_image_support_matrixCoefficient
-    (ρ.comp_smoothAverage_mem_smoothVectors_dual K hK (l ∘ₗ S.mkQ)) v
+    (ρ.comp_smoothAverage_mem_smoothVectors_dual K hK (l ∘ₗ Coinvariants.mk _)) v
   have hesc := QuotientGroup.tendsto_mk_cocompact_of_tendsto_conj
     (Subgroup.center_le_centralizer {u}) hu hau
   filter_upwards [hesc.eventually hc.compl_mem_cocompact] with n hn
   have h0 := Function.notMem_support.1 fun h ↦ hn (subset_closure ⟨_, h, rfl⟩)
   rw [matrixCoefficient_apply, LinearMap.comp_apply,
-    map_smoothAverage_of_forall_apply_eq (ρ.comp (K : Subgroup G).subtype) hK (l ∘ₗ S.mkQ)] at h0
-  · rw [← Submodule.mapQ_pow, Submodule.mapQ_apply, ← map_pow]
-    exact h0
+    map_smoothAverage_of_forall_apply_eq (ρ.comp (K : Subgroup G).subtype) hK
+      (l ∘ₗ Coinvariants.mk _)] at h0
+  · exact h0
   · rintro ⟨g, hg⟩
     obtain ⟨m, hm, y, rfl, hy⟩ := hKN hg
     have hy' : ρ y (ρ (a ^ n) v) = ρ (a ^ n) v := by
-      have h := congrArg (ρ (a ^ n)) (mem_stabilizer.1 (hy n))
-      rwa [← mul_apply_eq_comp, ← map_mul, mul_assoc, mul_inv_cancel_left, map_mul,
-        mul_apply_eq_comp] at h
-    have h : ρ (m * y) (ρ (a ^ n) v) = ρ m (ρ (a ^ n) v) := by
-      rw [map_mul, mul_apply_eq_comp, hy']
-    exact congrArg l ((congrArg S.mkQ h).trans ((Submodule.Quotient.eq S).2
-      (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨m, hm⟩ (ρ (a ^ n) v))))
+      rw [← mem_stabilizer, stabilizer_conj, ← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv,
+        MulAut.conj_symm_apply]
+      exact hy n
+    -- The class of a vector does not change under `m`.
+    have hmk := Coinvariants.mk_self_apply (ρ'.comp N'.subtype)
+      ⟨⟨m, Subgroup.le_normalizer hm⟩, Subgroup.mem_subgroupOf.2 hm⟩ (ρ (a ^ n) v)
+    simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, LinearMap.comp_apply, map_mul,
+      mul_apply_eq_comp, hy']
+    exact congrArg l hmk
 
 end Representation

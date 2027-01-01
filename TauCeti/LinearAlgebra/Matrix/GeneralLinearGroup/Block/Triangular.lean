@@ -46,8 +46,10 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 * `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
   homomorphism, a matrix is block upper unitriangular exactly when its image is.
-* `TauCeti.transvection_mem_unitriangularSubgroup`: a transvection with its off-diagonal entry in a
-  strictly later block column is block upper unitriangular.
+* `TauCeti.transvection_mem_unitriangularSubgroup_iff`: a transvection is block upper unitriangular
+  exactly when its off-diagonal entry lies in a strictly later block column or is zero.
+* `TauCeti.unitriangularSubgroup_ne_bot_iff`: the block upper unitriangular subgroup is nontrivial
+  exactly when the level function is not constant.
 * `TauCeti.map_generalLinearGroupMap_unitriangularSubgroup`: along any ring homomorphism, a block
   upper unitriangular matrix in the image of `GL n R` is the image of a block upper unitriangular
   matrix.
@@ -212,16 +214,25 @@ theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S]
 
 variable {lev}
 
-/-- A transvection whose off-diagonal entry lies in a block column strictly later than its block row
-is block upper unitriangular. -/
-theorem transvection_mem_unitriangularSubgroup {p q : n} (hpq : lev p < lev q) (h : p ≠ q) (t : R) :
-    GeneralLinearGroup.transvection p q h t ∈ unitriangularSubgroup lev R := by
-  rw [mem_unitriangularSubgroup, blockUnitriangular_iff]
-  refine ⟨by simpa using blockTriangular_transvection (b := lev) hpq.le t, fun x y hxy ↦ ?_⟩
-  have hxy' : ¬(p = x ∧ q = y) := by
-    rintro ⟨rfl, rfl⟩
-    exact hpq.ne hxy
-  simp [transvection, hxy']
+/-- A transvection is block upper unitriangular exactly when its off-diagonal entry lies in a block
+column strictly later than its block row or is zero. -/
+theorem transvection_mem_unitriangularSubgroup_iff {p q : n} {h : p ≠ q} {t : R} :
+    GeneralLinearGroup.transvection p q h t ∈ unitriangularSubgroup lev R ↔
+      lev p < lev q ∨ t = 0 := by
+  simp
+
+/-- The block upper unitriangular subgroup is nontrivial exactly when the level function is not
+constant. -/
+theorem unitriangularSubgroup_ne_bot_iff [Nontrivial R] :
+    unitriangularSubgroup lev R ≠ ⊥ ↔ ∃ i j, lev i < lev j := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, j, hij⟩ h ↦ ?_⟩
+  · contrapose! h
+    exact (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ Units.ext <| Matrix.ext fun i j ↦
+      blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup lev).1 hg) i j (h i j)
+  · have hne : i ≠ j := fun e ↦ hij.ne (congrArg lev e)
+    have h1 := (Subgroup.eq_bot_iff_forall _).1 h _
+      (transvection_mem_unitriangularSubgroup_iff (h := hne) (t := 1).2 (.inl hij))
+    simpa [transvection, hne] using congrArg (fun g : GL n R ↦ (g : Matrix n n R) i j) h1
 
 /-- A transported triangular basis change preserves block unitriangularity. -/
 theorem _root_.RingHom.blockUnitriangular_map_conj {S : Type*} [Semiring S]

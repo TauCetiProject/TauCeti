@@ -26,9 +26,9 @@ every cocharacter `λ` of `G` over `𝒪[E]` at once
 the image of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`.
 
 Let `ϖ ≠ 0` lie in `𝓂[E]`, for instance a uniformizer. Conjugation by powers of `λ(ϖ)` contracts
-`U(λ)(E)` to the identity, by `BialgHom.tendsto_pointsHom_mul_mul_inv_nhds_one` in
-`TauCeti.Topology.Algebra.PointTopology.Dynamic`, which holds over any topological ring. Conjugation
-by powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
+`U(λ)(E)` to the identity, by `BialgHom.tendsto_pointsHom_conj_nhds_one` in
+`TauCeti.Topology.Algebra.PointTopology.Dynamic`, which holds over any topological semiring.
+Conjugation by powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
 (`TauCeti.Cocharacter.eventually_forall_inv_pow_conj_mem`).
 
 For the image `K` of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`, the stability of

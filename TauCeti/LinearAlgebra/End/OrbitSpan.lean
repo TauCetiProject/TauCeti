@@ -10,16 +10,12 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
-public import Mathlib.LinearAlgebra.Dual.Defs
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.RingTheory.Noetherian.Basic
-import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import TauCeti.Algebra.Module.Torsion.Domain
 import TauCeti.LinearAlgebra.LinearMap.TransferProduct
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.FiniteRange
 import TauCeti.RingTheory.Polynomial.DegreeLT
@@ -44,9 +40,6 @@ finite submodule over a Noetherian ring.
 `Module.End.finite_setOf_apply_ne_zero_of_intertwining` bounds the support of a family
 of intertwining maps on a locally finite vector. In the Laurent model this gives
 finite support of Laurent coefficients in a basis with constant orbit matrix.
-
-If `T` is injective and every linear form vanishes at `T ^ n x` for all large `n`, then `x = 0`
-(`Module.End.eq_zero_of_forall_dual_eventually_pow_apply_eq_zero`).
 -/
 
 public section
@@ -323,39 +316,5 @@ theorem finite_setOf_apply_ne_zero_of_intertwining {ι : Type*}
     rw [hx, LinearMap.smul_apply, LinearMap.comp_apply, Submodule.subtype_apply]
   · intro he
     exact hi (LinearMap.congr_fun he (⟨v,Submodule.subset_span ⟨0,rfl⟩⟩ : S))
-
-open Filter in
-/-- **Linear forms see the orbit of a nonzero vector infinitely often.** Let `T` be an injective
-endomorphism of a vector space. If for every linear form `l` the values `l (T ^ n x)` vanish for all
-large `n`, with a bound that may depend on `l`, then `x = 0`. -/
-theorem eq_zero_of_forall_dual_eventually_pow_apply_eq_zero {T : Module.End k V}
-    (hT : Function.Injective T) {x : V}
-    (h : ∀ l : Module.Dual k V, ∀ᶠ n : ℕ in atTop, l ((T ^ n) x) = 0) : x = 0 := by
-  -- The vectors `T ^ n x` are linearly dependent: otherwise some `l` is `1` on all of them.
-  obtain ⟨p, hp, hpx⟩ : ∃ p : k[X], p ≠ 0 ∧ Polynomial.aeval T p x = 0 := by
-    by_contra! hx
-    have hli : LinearIndependent k fun n : ℕ ↦ (T ^ n) x :=
-      (Polynomial.linearIndependent_powers_iff_aeval T x).2 fun p hp ↦
-        by_contra fun h0 ↦ hx p h0 hp
-    obtain ⟨l, hl⟩ := hli.exists_linearMap_forall_apply_eq (fun _ ↦ (1 : k))
-    obtain ⟨n, hn⟩ := (h l).exists
-    exact one_ne_zero ((hl n).symm.trans hn)
-  -- Dividing the relation by a power of `X`, we may assume that `X` does not divide it.
-  obtain ⟨q, hq, hqX⟩ := Polynomial.exists_eq_pow_rootMultiplicity_mul_and_not_dvd p hp 0
-  rw [map_zero, sub_zero] at hq hqX
-  have hqx : Polynomial.aeval T q x = 0 := by
-    rw [hq, map_mul, map_pow, Polynomial.aeval_X, mul_apply_eq_comp] at hpx
-    exact Module.End.iterate_injective hT _ (hpx.trans (map_zero _).symm)
-  refine (Module.forall_dual_apply_eq_zero_iff k x).1 fun l ↦ ?_
-  obtain ⟨n, hn⟩ := eventually_atTop.1 (h l)
-  -- Then `X ^ n` is invertible modulo `q`, so `x` is a combination of the `T ^ m x` with `m ≥ n`.
-  obtain ⟨a, b, hab⟩ := (Polynomial.irreducible_X.coprime_iff_not_dvd.2 hqX).pow_left (m := n)
-  have hx : x = Polynomial.aeval T a ((T ^ n) x) := by
-    have := LinearMap.congr_fun (congrArg (Polynomial.aeval T) hab) x
-    simpa [hqx] using this.symm
-  rw [hx, Polynomial.aeval_eq_sum_range, LinearMap.sum_apply, map_sum]
-  refine Finset.sum_eq_zero fun i _ ↦ ?_
-  rw [LinearMap.smul_apply, map_smul, ← mul_apply_eq_comp, ← pow_add, hn _ (n.le_add_left i),
-    smul_zero]
 
 end Module.End
