@@ -17,10 +17,10 @@ import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.SourceDescent
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 
 /-!

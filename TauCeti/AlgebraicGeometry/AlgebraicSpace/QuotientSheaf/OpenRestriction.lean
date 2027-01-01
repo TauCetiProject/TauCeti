@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Opens
 import TauCeti.AlgebraicGeometry.Descent.Immersion
 import TauCeti.AlgebraicGeometry.Descent.QuasiFinite.Representable
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Restricting an equivalence relation of schemes along a flat morphism

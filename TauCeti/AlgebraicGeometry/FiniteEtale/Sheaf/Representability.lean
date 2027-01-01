@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Basic
 public import Mathlib.AlgebraicGeometry.RelativeGluing
 import TauCeti.AlgebraicGeometry.Cover.Directed
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Gluing.Relative
-import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Sites.Etale.Opens
 
 /-!
