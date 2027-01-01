@@ -27,10 +27,10 @@ Precomposing with such a morphism, for instance an étale one, preserves local f
 
 If `X` is locally Noetherian and `f : X ⟶ Y` is flat, surjective and of pure relative dimension `n`,
 then `dim X = dim Y + n`. If `f` is flat and locally of finite type, `Y` is locally Noetherian and
-`f` has pure relative dimension `n` near `x`, then `dim_x X = dim_{f x} Y + n`, and precomposing with
-`f` adds `n` to the local fibre dimension at `x`. The local statements need `f` to be locally of
-finite type: `Spec k⟦t⟧ ⟶ Spec k` is flat of pure relative dimension `1`, but `Spec k⟦t⟧` has local
-dimension `0` at its generic point. The case of smooth morphisms is in
+`f` has pure relative dimension `n` near `x`, then `dim_x X = dim_{f x} Y + n`, and precomposing
+with `f` adds `n` to the local fibre dimension at `x`. The local statements need `f` to be locally
+of finite type: `Spec k⟦t⟧ ⟶ Spec k` is flat of pure relative dimension `1`, but `Spec k⟦t⟧` has
+local dimension `0` at its generic point. The case of smooth morphisms is in
 `TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberDimension`.
 
 The pointwise dimension formula for generalizing morphisms, which in particular applies to flat
