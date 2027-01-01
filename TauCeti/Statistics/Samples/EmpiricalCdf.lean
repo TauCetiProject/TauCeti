@@ -175,6 +175,16 @@ theorem monotone_empiricalCdf (x : κ → ℝ) : Monotone (empiricalCdf x) := by
   rw [empiricalCdf_def, empiricalCdf_def]
   exact measureReal_mono (Set.Iic_subset_Iic.2 hst)
 
+/-- The empirical distribution function is constant between consecutive observations. -/
+theorem empiricalCdf_eq_of_gap {x : κ → ℝ} {u t : ℝ}
+    (h : ∀ i, x i < t → x i ≤ u) {r : ℝ} (hr : r ∈ Ico u t) :
+    empiricalCdf x r = empiricalCdf x u := by
+  simp only [empiricalCdf_eq_card_filter_div]
+  congr 3
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact ⟨fun hi ↦ h i (hi.trans_lt hr.2), fun hi ↦ hi.trans hr.1⟩
+
 /-- The empirical distribution function vanishes exactly below every observation. -/
 @[simp]
 theorem empiricalCdf_eq_zero_iff {x : κ → ℝ} {t : ℝ} :
