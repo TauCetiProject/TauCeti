@@ -53,6 +53,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `floerLoopEvaluation`: the evaluation of the compactified moduli spaces into Moore loops.
 * `floerBarraudCorneaCocycle`: the Barraud–Cornea cocycle of a twisting chain system on the
   compactified moduli spaces.
+* `Tames.autonomousBarraudCorneaCocycle`: this cocycle for an autonomous Hamiltonian and a fixed
+  almost complex structure.
 * `floerBarraudCorneaContinuationCocycle`: the continuation cocycle of a homotopy of chain systems.
 
 ## Main results
@@ -246,5 +248,36 @@ theorem floerBarraudCorneaContinuationCocycle_ν
         (floerLoopEvaluation hω hωe hH hHper hJ hJper hJt hJ₀ hc hnd hdense hθ x y)
         (T.chain x y) :=
   T.continuationCocycle_ν _ x y
+
+/-! ### The cocycle of an autonomous Hamiltonian -/
+
+/-- **The Barraud–Cornea cocycle of an autonomous Hamiltonian** `H` and a fixed almost complex
+structure `J₀` tamed by `ω`: `TauCeti.SmoothTwoForm.floerBarraudCorneaCocycle` for the constant
+families. -/
+noncomputable abbrev Tames.autonomousBarraudCorneaCocycle {H : M → ℝ}
+    {J₀ : SmoothAlmostComplexStructure I M} (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
+    (hc : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      ∀ i, c i ≠ contractibleLoopAction ω.val (fun _ ↦ H) x)
+    (hnd : ∀ x ∈ contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun _ ↦ ω.hamiltonianVectorField H) 0 1) (x 0))
+    (hdense : ∀ x y : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      Ioo (contractibleLoopAction ω.val (fun _ ↦ H) y)
+        (contractibleLoopAction ω.val (fun _ ↦ H) x) ⊆ closure (range c))
+    (hθ : ∀ x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1,
+      θ (orbitCircleLoop x) = y₀)
+    [Fintype (contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1)]
+    {ind : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1 → ℤ}
+    (S : TwistingChainSystem ind (hJ.autonomousBrokenTrajectorySpaceComp hωe hH hc) R) :
+    TwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R)
+      (contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) ind :=
+  floerBarraudCorneaCocycle (H := fun _ ↦ H) (J := fun _ ↦ J₀.almostComplexStructureAt)
+    hJ.isNondegenerate hωe (hH.comp contMDiff_snd)
+    (fun _ ↦ rfl) (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_const J₀ α) (fun _ ↦ rfl)
+    (fun _ ↦ (hJ.isNondegenerate.tames_iff).1 hJ)
+    (fun _ ↦ ⟨J₀, J₀.almostComplexStructureAt_apply⟩) hc hnd hdense hθ S
 
 end TauCeti.SmoothTwoForm

@@ -19,7 +19,7 @@ along the flow of an integrable function is zero. For instance, a one-parameter 
 acts on an orbit space with an invariant measure by such a flow. Applied to a product `f * f'`, the
 statement is integration by parts for the derivative along the flow.
 
-For the integral along a single orbit see `TauCeti.Dynamics.Flow.OrbitIntegral`.
+For the integral along a single orbit see `TauCeti.Dynamics.Flow.Orbit.Integral`.
 
 ## Main results
 
