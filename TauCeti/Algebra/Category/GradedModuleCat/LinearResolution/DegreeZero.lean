@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.Converse
 public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
+public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.MinimalResolution
 
 /-!
 # The degree-zero Ext criterion for linear resolutions
@@ -14,7 +14,9 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Head
 Over a nonnegatively graded algebra with semisimple degree-zero part, a bounded-below minimal
 graded projective resolution is linear exactly when Ext against shifts of `A / A₊` vanishes off
 the diagonal. Here `A / A₊` is the existing regular head `gradedPositiveMulQuotient` at `1`.
-No finite-generation, field, or finite-dimensionality hypothesis is needed.
+A bounded-below module admits a minimal resolution with the same lower bound, so the criterion
+also detects the existence of a linear resolution without first choosing one. No finite-generation,
+field, or finite-dimensionality hypothesis is needed.
 
 Minimality identifies Ext with graded maps from each term. The regular module of the semisimple
 degree-zero algebra detects every nonzero degree quotient of a term; graded Nakayama then
@@ -79,5 +81,25 @@ theorem IsMinimal.isLinear_iff_subsingleton_ext_gradedPositiveMulQuotient
     exact (r.termObj n).piece_le_positive_smul_top_of_subsingleton_hom hneg p
       (subsingleton_of_forall_eq 0 fun f => GradedModuleCat.hom_ext
         (LinearMap.ext fun x => hQzero.elim _ _))
+
+/-- Over a nonnegatively graded algebra with semisimple degree zero, a bounded-below
+module admits a linear projective resolution if and only if its Ext groups against
+the shifted regular head vanish off the diagonal. -/
+theorem exists_isLinear_iff_subsingleton_ext_gradedPositiveMulQuotient
+    [IsSemisimpleRing (𝒜 0)] (hneg : ∀ i < 0, 𝒜 i = ⊥)
+    (M : GradedModuleCat.{uA} 𝒜) (b : ℤ) (hb : ∀ p < b, M.grading.piece p = ⊥) :
+    (∃ r : GradedProjectiveResolution.{uk, uA, uA, uA} 𝒜 M.grading, r.IsLinear) ↔
+      ∀ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p →
+        Subsingleton (Ext.{w} M
+          ((gradedPositiveMulQuotient 𝒜 (SetLike.one_mem_graded 𝒜)).shiftObj p) n) := by
+  constructor
+  · rintro ⟨r, hr⟩
+    exact hr.subsingleton_ext_shiftObj_of_ne fun _ =>
+      gradedPositiveMulQuotient_piece_eq_bot hneg IsIdempotentElem.one
+        (SetLike.one_mem_graded 𝒜)
+  · intro hExt
+    obtain ⟨r, hr, hbelow⟩ := exists_isMinimal hneg M b hb
+    exact ⟨r, (hr.isLinear_iff_subsingleton_ext_gradedPositiveMulQuotient
+      hneg (fun _ => b) hbelow).mpr hExt⟩
 
 end TauCeti.GradedProjectiveResolution

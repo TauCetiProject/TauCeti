@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Left.Shift
+public import TauCeti.Algebra.Category.GradedModuleCat.Ext.Opposite
+public import TauCeti.RingTheory.GradedAlgebra.Koszul.Left.Ext
 
 /-!
 # The normalized Yoneda product under transport to the left head
 
-Two diagonal extension classes compose after an internal shift of the second
-class and a final identification of the iterated shift. Both operations commute
-with transfer along the ordinary double opposite.
+Two extension classes of degrees `n` and `m` with target shifts `p` and `q` compose
+after shifting the second class by `p`. The resulting class has degree `n + m`
+and shift `p + q`. Both this shift and its normalization commute with transfer
+along the ordinary double opposite, including the diagonal case `n = p`, `m = q`.
 
 Adapted from the unpublished `KoszulLeftProduct.lean` by The Tau Ceti contributors
 (Git tree `573d8309e28d3a0ca0d0391df45a313c71f59df3`).
@@ -29,8 +31,30 @@ variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
     (G : InternalGrading k A ℤ) [GradedAlgebra G.piece]
 
 local notation "H₂" => InternalGrading.rightAugmentationModule G.opposite
+local notation "H₀" => leftAugmentationModule G
 local notation "GG" => G.opposite.opposite
 local notation "F₀" => leftDoubleEquivalence G
+
+/-- Conjugation of the double-opposite head commutes with addition of internal shifts. -/
+theorem leftDoubleHead_totalShift (p q : ℕ) :
+    (F₀).functor.map (totalShift H₂ p q).hom ≫
+      (leftDoubleShiftHead G (p + q : ℕ)).hom =
+    (leftDoubleShift G p ((H₂).shiftObj q)).hom ≫
+      (shiftFunctor p).map (leftDoubleShiftHead G q).hom ≫ (totalShift H₀ p q).hom := by
+  apply GradedModuleCat.hom_ext
+  apply LinearMap.ext
+  intro x
+  simp only [leftDoubleShiftHead_eq, Iso.trans_hom, Functor.mapIso_hom, GradedModuleCat.hom_comp,
+    LinearMap.comp_apply, hom_shiftFunctor_map]
+  let f := (leftDoubleHead G).hom.hom
+  have hm := (restrictScalars_map_hom_apply (AlgEquiv.opOp k A).toAlgHom
+    (map_mem_of_algEquiv (doubleOp_mem G))
+    (totalShift H₂ p q).hom x).trans
+    (totalShift_apply H₂ p q x)
+  have hl := (leftDoubleShift_apply G (p + q : ℕ) H₂ _).trans hm
+  have hr := (leftDoubleShift_apply G q H₂ _).trans
+    (leftDoubleShift_apply G p ((H₂).shiftObj q) x)
+  exact (congrArg f hl).trans ((totalShift_apply H₀ p q _).trans (congrArg f hr)).symm
 
 variable [h₂ : HasExt.{w} (GradedModuleCat.{u} G.opposite.opposite.piece)]
   [h₀ : HasExt.{w'} (GradedModuleCat.{u} G.piece)]
@@ -42,12 +66,12 @@ include h₂ h₀
 
 /-- The shifted and normalized second Yoneda factor transports to the shifted and normalized
 factor on the actual left head. -/
-theorem leftDouble_factor (y : Ext.{w} H₂ ((H₂).shiftObj q) q) :
-    leftDoubleShiftExt G p (p + q : ℕ) q
-        ((y.mapExactFunctor P).comp (Ext.mk₀ (RightInduced.totalShift G.opposite p q).hom)
-          (add_zero q)) =
-      ((leftDoubleExt G q q y).mapExactFunctor Q).comp
-        (Ext.mk₀ (leftTotalShift G p q).hom) (add_zero q) := by
+theorem leftDouble_factor {m : ℕ} (y : Ext.{w} H₂ ((H₂).shiftObj q) m) :
+    leftDoubleShiftExt G p (p + q : ℕ) m
+        ((y.mapExactFunctor P).comp (Ext.mk₀ (totalShift H₂ p q).hom)
+          (add_zero m)) =
+      ((leftDoubleExt G q m y).mapExactFunctor Q).comp
+        (Ext.mk₀ (totalShift H₀ p q).hom) (add_zero m) := by
   rw [leftDoubleShiftExt_apply, leftDoubleExt_apply, Functor.mapExactFunctor_extAddEquivOfIso,
     Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
   have hs := leftDoubleShift_mapExt G (p : ℤ) y
@@ -57,22 +81,22 @@ theorem leftDouble_factor (y : Ext.{w} H₂ ((H₂).shiftObj q) q) :
   let t := (Q).mapIso (leftDoubleShiftHead G q)
   have hc := leftDoubleHead_totalShift G p q
   rw [leftDoubleShiftHead_eq G p]
-  exact (extAddEquivOfIso_comp_mk₀_of_comm a b s t (leftDoubleShiftHead G (p + q : ℕ))
-    ((y.mapExactFunctor P : Ext.{w} _ _ q).mapExactFunctor (F₀).functor)
-    ((F₀).functor.map (RightInduced.totalShift G.opposite p q).hom)
-    (leftTotalShift G p q).hom hc).trans
-      (congrArg (fun z : Ext.{w'} _ _ q => (extAddEquivOfIso s t q z).comp
-        (Ext.mk₀ (leftTotalShift G p q).hom) (add_zero q)) hs)
+  exact (a.extAddEquivOfIso_comp_mk₀_of_comm b s t (leftDoubleShiftHead G (p + q : ℕ))
+    ((y.mapExactFunctor P : Ext.{w} _ _ m).mapExactFunctor (F₀).functor)
+    ((F₀).functor.map (totalShift H₂ p q).hom)
+    (totalShift H₀ p q).hom hc).trans
+      (congrArg (fun z : Ext.{w'} _ _ m => (extAddEquivOfIso s t m z).comp
+        (Ext.mk₀ (totalShift H₀ p q).hom) (add_zero m)) hs)
 
-/-- The diagonal comparison carries the normalized right Yoneda composition for the
-opposite algebra to the actual normalized left Yoneda composition in every pair of degrees. -/
-theorem leftDouble_product (x : Ext.{w} H₂ ((H₂).shiftObj p) p)
-    (y : Ext.{w} H₂ ((H₂).shiftObj q) q) :
-    leftDoubleExt G (p + q : ℕ) (p + q)
+/-- Transport preserves normalized Yoneda products in all homological degrees.
+The first class acts first, and its internal shift is applied to the second class. -/
+theorem leftDouble_product {n m : ℕ} (x : Ext.{w} H₂ ((H₂).shiftObj p) n)
+    (y : Ext.{w} H₂ ((H₂).shiftObj q) m) :
+    leftDoubleExt G (p + q : ℕ) (n + m)
         ((x.comp (y.mapExactFunctor P) rfl).comp
-          (Ext.mk₀ (RightInduced.totalShift G.opposite p q).hom) (add_zero _)) =
-      ((leftDoubleExt G p p x).comp ((leftDoubleExt G q q y).mapExactFunctor Q)
-        rfl).comp (Ext.mk₀ (leftTotalShift G p q).hom) (add_zero _) := by
+          (Ext.mk₀ (totalShift H₂ p q).hom) (add_zero _)) =
+      ((leftDoubleExt G p n x).comp ((leftDoubleExt G q m y).mapExactFunctor Q)
+        rfl).comp (Ext.mk₀ (totalShift H₀ p q).hom) (add_zero _) := by
   rw [Ext.comp_assoc_of_third_deg_zero, Ext.comp_assoc_of_third_deg_zero,
     leftDoubleExt_comp, leftDouble_factor]
 

@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
+public import TauCeti.Algebra.Category.GradedModuleCat.LinearResolution.DegreeZero
 
 /-!
 # Koszulity on the left
 
 The left augmentation module is the regular graded quotient by positive degrees.
-Its linearity criterion uses the same grading and internal shift as the right one.
-Taking the opposite once turns a right module into a left module without a shift.
-The definition and criterion follow the right-module counterparts
-`TauCeti.InternalGrading.IsRightKoszul` and
-`TauCeti.InternalGrading.isRightKoszul_iff_subsingleton_ext`.
+A linear resolution forces its self-Ext to vanish off the diagonal. For a
+nonnegative grading with semisimple degree zero, this condition characterizes
+left Koszulity. Applying it to the ordinary opposite gives the right criterion.
 
 Adapted from the unpublished `KoszulLeftCriterion.lean` by The Tau Ceti contributors
 (Git tree `573d8309e28d3a0ca0d0391df45a313c71f59df3`). The convention follows
@@ -50,15 +48,6 @@ theorem isLeftKoszul_of_isLinear (hneg : ∀ p < 0, G.piece p = ⊥)
     {r : GradedProjectiveResolution.{v, u, u, u} G.piece G.leftAugmentationModule.grading}
     (hr : r.IsLinear) : G.IsLeftKoszul := ⟨hneg, r, hr⟩
 
-/-- Left Koszulity of the opposite grading is exactly right Koszulity. -/
-theorem opposite_isLeftKoszul_iff : G.opposite.IsLeftKoszul ↔ G.IsRightKoszul := by
-  constructor
-  · rintro ⟨hn, r, hr⟩
-    exact G.isRightKoszul_of_isLinear
-      (fun p hp ↦ (G.opposite_piece_eq_bot_iff p).mp (hn p hp)) hr
-  · intro h
-    exact ⟨G.opposite_piece_eq_bot_of_neg h.piece_eq_bot_of_neg, h.exists_isLinear⟩
-
 /-- Negative pieces of a left Koszul grading vanish. -/
 theorem IsLeftKoszul.piece_eq_bot_of_neg {G : InternalGrading k A ℤ} [GradedAlgebra G.piece]
     (h : G.IsLeftKoszul) (p : ℤ) (hp : p < 0) : G.piece p = ⊥ := h.1 p hp
@@ -84,15 +73,15 @@ theorem IsLeftKoszul.subsingleton_ext {G : InternalGrading k A ℤ} [GradedAlgeb
   exact hr.subsingleton_ext_shiftObj_of_ne
     (fun _ => G.leftAugmentationModule_piece_eq_bot h.piece_eq_bot_of_neg) n p hnp
 
-/-- Over a semisimple degree-zero ring diagonal self-Ext detects left Koszulity. -/
+/-- For a nonnegative grading with semisimple degree-zero ring, diagonal self-Ext
+of the left augmentation module detects left Koszulity. -/
 theorem isLeftKoszul_iff_subsingleton_ext (hneg : ∀ p < 0, G.piece p = ⊥)
     [IsSemisimpleRing (G.piece 0)] [HasExt.{w} (GradedModuleCat.{u} G.piece)] :
     G.IsLeftKoszul ↔ ∀ (n : ℕ) (p : ℤ), (n : ℤ) ≠ p →
       Subsingleton (Ext.{w} G.leftAugmentationModule (G.leftAugmentationModule.shiftObj p) n) := by
-  refine ⟨fun h => h.subsingleton_ext, fun hExt => ?_⟩
-  obtain ⟨r, hr, hb⟩ := GradedProjectiveResolution.exists_isMinimal hneg G.leftAugmentationModule 0
-    (fun _ hp => G.leftAugmentationModule_piece_eq_bot hneg hp.ne)
-  exact G.isLeftKoszul_of_isLinear hneg
-    ((hr.isLinear_iff_subsingleton_ext_gradedPositiveMulQuotient hneg (fun _ => 0) hb).2 hExt)
+  exact (and_iff_right hneg).trans
+    (GradedProjectiveResolution.exists_isLinear_iff_subsingleton_ext_gradedPositiveMulQuotient
+      hneg G.leftAugmentationModule 0
+      (fun _ hp => G.leftAugmentationModule_piece_eq_bot hneg hp.ne))
 
 end TauCeti.InternalGrading
