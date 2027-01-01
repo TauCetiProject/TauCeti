@@ -500,6 +500,11 @@ theorem ZMod.castHom_unit_val {m n : ℕ} (h : n ∣ m) (u : (ZMod m)ˣ) :
     ZMod.castHom h (ZMod n) (u : ZMod m) = (ZMod.unitsMap h u : ZMod n) := by
   rw [ZMod.castHom_apply, ZMod.unitsMap_val]
 
+/-- Negation fixes a unit modulo `m` precisely at levels one and two. -/
+theorem Units.zmod_neg_eq_self_iff {m : ℕ} (r : (ZMod m)ˣ) : -r = r ↔ m = 1 ∨ m = 2 := by
+  rw [← neg_one_mul r, mul_eq_right, Units.ext_iff, Units.coe_neg_one, Units.val_one,
+    ZMod.neg_one_eq_one_iff]
+
 /-- At levels greater than two, identifying units up to sign halves their number. -/
 theorem ZMod.two_mul_card_units_quotient_zpowers_neg_one {N : ℕ} (hN : 2 < N) :
     2 * Nat.card ((ZMod N)ˣ ⧸ Subgroup.zpowers (-1 : (ZMod N)ˣ)) = N.totient := by
