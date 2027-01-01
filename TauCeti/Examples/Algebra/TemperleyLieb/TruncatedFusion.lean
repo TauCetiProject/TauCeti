@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.TruncatedFusion
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.FinTwo
+import TauCeti.QuantumGroups.QuantumInteger.LucasSequence
 
 /-!
 # Examples of truncated fusion rules
@@ -50,32 +51,16 @@ variable {δ : R} (hδ : δ ^ 2 = δ + 1)
 
 include hδ
 
-private theorem qInt_three_of_golden : qInt R δ 3 = δ := by
-  have h := qInt_add_two (R := R) δ 1
-  rw [qInt_one, qInt_two] at h
-  linear_combination h + hδ
-
-private theorem qInt_four_of_golden : qInt R δ 4 = 1 := by
-  have h := qInt_add_two (R := R) δ 2
-  rw [qInt_two, qInt_three_of_golden hδ] at h
-  linear_combination h + hδ
-
 /-- If `δ ^ 2 = δ + 1`, then `[5] = 0`. -/
 theorem qInt_five_of_golden : qInt R δ (4 + 1) = 0 := by
-  have h := qInt_add_two (R := R) δ 3
-  rw [qInt_three_of_golden hδ, qInt_four_of_golden hδ] at h
-  linear_combination h
+  simp only [qInt_add_two, zero_add, qInt_one, qInt_zero]
+  linear_combination (δ ^ 2 + δ - 1) * hδ
 
 /-- If `δ ^ 2 = δ + 1`, then `[1], …, [4]` are units. -/
 theorem isUnit_qInt_of_golden : ∀ k ∈ Finset.Icc 1 4, IsUnit (qInt R δ k) := by
-  have h : IsUnit δ := .of_mul_eq_one (δ - 1) (by linear_combination hδ)
   intro k hk
   obtain ⟨_, _⟩ := Finset.mem_Icc.1 hk
-  interval_cases k
-  · simp [qInt_one]
-  · rwa [qInt_two]
-  · rwa [qInt_three_of_golden hδ]
-  · simp [qInt_four_of_golden hδ]
+  exact isUnit_qInt_of_coprime (by interval_cases k <;> decide) (qInt_five_of_golden hδ)
 
 /-- If `δ ^ 2 = δ + 1`, for example if `δ` is the golden ratio, the quotient has the fusion rule
 `X_2 ⊗ X_2 ≅ X_0 ⊞ X_2`. -/

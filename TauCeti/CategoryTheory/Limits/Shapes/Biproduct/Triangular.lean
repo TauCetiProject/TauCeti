@@ -18,12 +18,16 @@ object into its torsion-free part `X` and its torsion part `Y`. In particular th
 determined up to isomorphism (`CategoryTheory.Limits.biprod.nonempty_iso_iff_of_subsingleton`), and
 the automorphisms of `X ⊞ Y` are counted by those of `X`, those of `Y` and the morphisms `X ⟶ Y`.
 
+The entrywise form is `CategoryTheory.Limits.biprod.isoOfInrFstEqZero`: for one isomorphism
+`X ⊞ Y ≅ X' ⊞ Y'` whose entry `Y ⟶ X'` is zero, and whose inverse has entry `Y' ⟶ X` zero, the
+diagonal entry `X ⟶ X'` is an isomorphism.
+
 If `A` is a summand on both sides, one of the two conditions is enough when one-sided inverses in
 `End A` are two-sided: if there are no nonzero morphisms `A ⟶ Y`, then the diagonal entry `X ⟶ Y` of
 an isomorphism `X ⊞ A ≅ Y ⊞ A` is an isomorphism
 (`CategoryTheory.Limits.biprod.cancelRightOfSubsingleton`, and
-`CategoryTheory.Limits.biprod.cancelLeftOfSubsingleton` for `A ⊞ X ≅ A ⊞ Y`). This needs only zero
-morphisms, not a preadditive category.
+`CategoryTheory.Limits.biprod.cancelLeftOfSubsingleton` for `A ⊞ X ≅ A ⊞ Y`). The entrywise
+form and the cancellation need only zero morphisms, not a preadditive category.
 -/
 
 public section
@@ -39,7 +43,7 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts
 
 /-- If the entries `Y ⟶ X'` of `e` and `Y' ⟶ X` of its inverse vanish, the diagonal entry
 `X ⟶ X'` of `e` is an isomorphism. -/
-private noncomputable def isoOfInrFstEqZero (e : X ⊞ Y ≅ X' ⊞ Y')
+noncomputable def isoOfInrFstEqZero (e : X ⊞ Y ≅ X' ⊞ Y')
     (he : biprod.inr ≫ e.hom ≫ biprod.fst = 0) (he' : biprod.inr ≫ e.inv ≫ biprod.fst = 0) :
     X ≅ X' :=
   have hfst : biprod.fst ≫ biprod.inl ≫ e.hom ≫ biprod.fst = e.hom ≫ biprod.fst :=
@@ -52,12 +56,12 @@ private noncomputable def isoOfInrFstEqZero (e : X ⊞ Y ≅ X' ⊞ Y')
     inv_hom_id := by simp [hfst] }
 
 @[simp]
-private theorem isoOfInrFstEqZero_hom (e : X ⊞ Y ≅ X' ⊞ Y')
+theorem isoOfInrFstEqZero_hom (e : X ⊞ Y ≅ X' ⊞ Y')
     (he : biprod.inr ≫ e.hom ≫ biprod.fst = 0) (he' : biprod.inr ≫ e.inv ≫ biprod.fst = 0) :
     (isoOfInrFstEqZero e he he').hom = biprod.inl ≫ e.hom ≫ biprod.fst := (rfl)
 
 @[simp]
-private theorem isoOfInrFstEqZero_inv (e : X ⊞ Y ≅ X' ⊞ Y')
+theorem isoOfInrFstEqZero_inv (e : X ⊞ Y ≅ X' ⊞ Y')
     (he : biprod.inr ≫ e.hom ≫ biprod.fst = 0) (he' : biprod.inr ≫ e.inv ≫ biprod.fst = 0) :
     (isoOfInrFstEqZero e he he').inv = biprod.inl ≫ e.inv ≫ biprod.fst := (rfl)
 
