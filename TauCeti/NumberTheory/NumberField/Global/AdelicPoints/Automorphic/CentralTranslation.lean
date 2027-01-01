@@ -11,12 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.F
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Center
 public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Generalized
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.MultiplicativeType
-import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestriction
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.ConnectedComponents
 import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.Translation
-import TauCeti.RingTheory.WeilRestriction.Basic
-import TauCeti.Topology.Algebra.PointTopology.RealComponents
-import TauCeti.Topology.Connected.Pi
 
 /-!
 # Central translates of automorphic forms
@@ -27,9 +23,10 @@ translates of an automorphic form under `Z(𝔸_K)` span a finite-dimensional sp
 automorphic form is a finite sum of automorphic forms with generalized central characters. The
 characters that occur are continuous and trivial on `Z(K)`. The same holds for cusp forms.
 
-One cannot do without generalized characters. Already for `GL₁` the automorphic form `log |x|` is
-not a sum of functions on which the ideles act through characters
-(`TauCeti.hasGeneralizedCentralCharacter_one_of_map_mul_eq_add`).
+One cannot do without generalized characters. Already for `GL₁` the automorphic form `log |x|` has
+generalized central character `1`
+(`TauCeti.hasGeneralizedCentralCharacter_one_of_map_mul_eq_add`), but no central character
+(`TauCeti.not_hasCentralCharacter_of_map_mul_eq_add`).
 
 For the proof, only the invariance under `G(K)` and the finiteness under the centre of the
 enveloping algebra are needed, and the finiteness theorem of Harish-Chandra is not used. By
@@ -82,45 +79,9 @@ universe u
 
 namespace TauCeti.AdelicPoints
 
-/-- For a totally real field `F` contained in `K`, restriction of scalars from `K` to `F` identifies
-the points over the completions at the infinite places of `K` with real points, so they have
-finitely many connected components. -/
-private theorem finite_connectedComponents_of_isTotallyReal (F K H : Type*) [Field F]
-    [NumberField F] [IsTotallyReal F] [Field K] [NumberField K] [Algebra F K] [CommRing H]
-    [HopfAlgebra K H] [Algebra.FiniteType K H] :
-    Finite (ConnectedComponents (∀ w, InfiniteLocalPoints K H w)) := by
-  let R := Algebra.WeilRestriction F K H
-  have : FiniteDimensional F K := .of_restrictScalars_finite ℚ F K
-  have : Algebra.FiniteType F R := Algebra.WeilRestriction.instFiniteType
-  have (w : InfinitePlace F) : Finite (ConnectedComponents (InfiniteLocalPoints F R w)) := by
-    have hw := IsTotallyReal.isReal w
-    let _ : Algebra F ℝ := (InfinitePlace.embedding_of_isReal hw).toAlgebra
-    let e := (InfinitePlace.Completion.realContinuousAlgEquiv hw rfl).mapValueContinuousMulEquiv
-      (H₁ := R)
-    exact e.continuous.finite_connectedComponents_of_surjective e.surjective
-  have : Finite (ConnectedComponents (∀ w, InfiniteLocalPoints F R w)) :=
-    .of_equiv _ ConnectedComponents.piEquiv.symm
-  let e := ((infinitePointsContinuousMulEquiv F R).symm.trans
-    (Algebra.WeilRestriction.infinitePointsContinuousMulEquiv F K H)).trans
-      (infinitePointsContinuousMulEquiv K H)
-  exact e.continuous.finite_connectedComponents_of_surjective e.surjective
-
 variable {K : Type u} [Field K] [NumberField K] {G : FiniteTypeCommHopfAlgCat.{u, u} K}
 
 local notation "φ" => infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G
-
-omit [NumberField K] in
-/-- The image of a point of the centre of `G` is central in the group of points of `G`, for every
-algebra of coefficients. -/
-private theorem mapDomain_mkQuotient_center_mem_center {A : Type*} [CommRing A] [Algebra K A]
-    (x : WithConv (CommHopfAlgCat.quotient G.obj (centerDefiningIdeal G.obj) →ₐ[K] A)) :
-    BialgHom.mapDomain (CommHopfAlgCat.mkQuotient G.obj (centerDefiningIdeal G.obj)).hom x ∈
-      Subgroup.center (WithConv (G →ₐ[K] A)) := by
-  refine HopfAlgebra.center_le_center <| HopfAlgebra.mem_center.mpr <|
-    isCentralPoint_of_mem_quotientPointsSubgroup G.obj _ (isCentral_centerDefiningIdeal G.obj)
-      (CommAlgCat.of K A) ?_
-  rw [← SetLike.mem_coe, ← CommHopfAlgCat.range_mapDomain_mkQuotient]
-  exact ⟨x, rfl⟩
 
 /-! ### Right translation by the centre -/
 
@@ -175,14 +136,17 @@ theorem isGFinite_centerPointsRightTranslate
     refine Prod.ext (funext fun w ↦ WithConv.ext (AlgHom.ext fun h ↦ ?_))
       (WithConv.ext (AlgHom.ext fun h ↦ ?_)) <;>
     simp [z₁, z₂, φQ]
-  have := finite_connectedComponents_of_isTotallyReal ℚ K Q
+  have hπ {A : Type u} [CommRing A] [Algebra K A] (x : WithConv (Q →ₐ[K] A)) :
+      BialgHom.mapDomain π x ∈ Subgroup.center (WithConv (G →ₐ[K] A)) :=
+    centerPointsSubgroup_le_center G.obj (CommAlgCat.of K A)
+      ((CommHopfAlgCat.range_mapDomain_mkQuotient G.obj _).le ⟨x, rfl⟩)
   have h := adelicSmoothFunctions.isGFinite_rightTranslate_prodMap_of_isCenterFinite
     (z₁ := z₁) (z₂ := z₂)
     (continuous_pi fun w ↦ (BialgHom.continuous_mapDomain π).comp (continuous_apply w))
     (BialgHom.continuous_mapDomain π)
     (fun a ↦ Subgroup.mem_center_iff.2 fun b ↦ funext fun w ↦
-      Subgroup.mem_center_iff.1 (mapDomain_mkQuotient_center_mem_center (a w)) (b w))
-    (fun b ↦ mapDomain_mkQuotient_center_mem_center b) (fun U hU ↦ ?_) hf hfΓ
+      Subgroup.mem_center_iff.1 (hπ (a w)) (b w))
+    hπ (fun U hU ↦ ?_) hf hfΓ
   · let e := quotientPointsSubgroupContinuousMulEquiv (AdeleRing (𝓞 K) K) G.obj
       (centerDefiningIdeal G.obj)
     have he : centerPointsRightTranslate G = ((adelicSmoothFunctions.rightTranslate
@@ -260,7 +224,7 @@ theorem exists_finsupp_mem_hasGeneralizedCentralCharacter
       Finsupp.mem_support_iff.1 hχ (hLinj (h.trans (map_zero L).symm))
     have hgen := mem_generalizedCentralCharacterSubmodule.1 (hF' χ).2
     rw [← hg] at hgen
-    refine ⟨hgen.continuous hχ0 (hfin (hgp χ)) ?_, fun z hz ↦ ?_⟩
+    refine ⟨hgen.continuous_character hχ0 (hfin (hgp χ)) ?_, fun z hz ↦ ?_⟩
     · exact (adelicSmoothFunctions.continuous (g χ)).comp
         (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).continuous
     · refine hgen.eq_one_of_leftInvariant (centerPoints_le_center _ _ _) ?_ hχ0 hz

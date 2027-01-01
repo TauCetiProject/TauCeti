@@ -51,8 +51,8 @@ by `AutomorphicData.isGFinite_centerPointsRightTranslate_of_mem_automorphicForms
 * `TauCeti.HasGeneralizedCentralCharacter.exists_hasCentralCharacter`: if the
   translates of a nonzero function with generalized central character `χ` span a finite-dimensional
   space, then this space contains a nonzero function with central character `χ`.
-* `TauCeti.HasGeneralizedCentralCharacter.continuous`: so if the function is continuous, then `χ` is
-  continuous.
+* `TauCeti.HasGeneralizedCentralCharacter.continuous_character`: so if the function is continuous,
+  then `χ` is continuous.
 * `TauCeti.exists_finsupp_hasGeneralizedCentralCharacter`,
   `TauCeti.exists_finsupp_leftInvariant_hasGeneralizedCentralCharacter`: over an algebraically
   closed field, the decomposition of a function whose translates by `Z` span a finite-dimensional
@@ -300,8 +300,7 @@ theorem exists_finsupp_hasGeneralizedCentralCharacter [IsAlgClosed k] [IsMulComm
 
 /-- **Joint eigenvectors.** Let `f` be a nonzero function with generalized central character `χ`
 whose translates by `Z` span a finite-dimensional space. Then this space contains a nonzero function
-with central character `χ`. The group `Z` need not be commutative: the proof applies Kolchin's
-theorem to the twist by `χ⁻¹`. -/
+with central character `χ`. The group `Z` need not be commutative. -/
 theorem HasGeneralizedCentralCharacter.exists_hasCentralCharacter
     {χ : Z →* kˣ} (hf : HasGeneralizedCentralCharacter Z χ f) (h0 : f ≠ 0)
     (hfin : Representation.IsGFinite ((Representation.rightRegular k G k).comp Z.subtype) f) :
@@ -319,7 +318,8 @@ theorem HasGeneralizedCentralCharacter.exists_hasCentralCharacter
     rw [hW, Submodule.span_le]
     rintro _ ⟨z, rfl⟩
     exact mem_generalizedCentralCharacterSubmodule.2 (hf.rightRegular z)
-  -- Twisting `W` by `χ⁻¹` gives a unipotent representation, which has a fixed vector.
+  -- Twisting `W` by `χ⁻¹` gives a unipotent representation, which has a fixed vector
+  -- by Kolchin's theorem.
   obtain ⟨v, hv, hσv⟩ := (Representation.charTwist χ⁻¹ W.toRepresentation
     ).exists_common_fixed_vector_of_isUnipotent fun z ↦ by
       refine Module.End.isNilpotent_iff_of_finite.2 fun v ↦ ?_
@@ -332,8 +332,9 @@ theorem HasGeneralizedCentralCharacter.exists_hasCentralCharacter
         ext w g
         simp [S, Units.smul_def, mul_sub]
       refine ⟨n, ?_⟩
-      rw [h, smul_pow, Module.End.pow_restrict, LinearMap.smul_apply]
-      exact (congrArg _ (Subtype.ext hn)).trans (smul_zero _)
+      have hv : (S ^ n).restrict (Module.End.pow_apply_mem_of_forall_mem n hS) v = 0 :=
+        Subtype.ext ((LinearMap.coe_restrict_apply _ _).trans hn)
+      rw [h, smul_pow, Module.End.pow_restrict, LinearMap.smul_apply, hv, smul_zero]
   refine ⟨v, hW ▸ v.property, by simpa using hv, hasCentralCharacter_iff.2 fun z g ↦ ?_⟩
   have h := congrArg (fun w : W.toSubmodule ↦ (χ z : k) * w.val g) (hσv z)
   simpa [ρ, Units.smul_def] using h
@@ -341,7 +342,7 @@ theorem HasGeneralizedCentralCharacter.exists_hasCentralCharacter
 /-- **Continuity of a generalized central character.** Let `f` be a nonzero continuous function with
 generalized central character `χ` whose translates by `Z` span a finite-dimensional space. Then `χ`
 is continuous. -/
-theorem HasGeneralizedCentralCharacter.continuous [TopologicalSpace G]
+theorem HasGeneralizedCentralCharacter.continuous_character [TopologicalSpace G]
     [SeparatelyContinuousMul G] [TopologicalSpace k] [IsTopologicalDivisionRing k]
     {χ : Z →* kˣ} (hf : HasGeneralizedCentralCharacter Z χ f) (h0 : f ≠ 0)
     (hfin : Representation.IsGFinite ((Representation.rightRegular k G k).comp Z.subtype) f)

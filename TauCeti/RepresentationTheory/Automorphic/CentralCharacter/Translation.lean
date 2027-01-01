@@ -111,15 +111,6 @@ theorem rightTranslate_mem_of_centralAction_mem {S : Submodule ℂ (adelicSmooth
   have h := hS ⟨_, hc⟩ g hg
   rwa [centralAction_apply, representation_ι_apply, lie_eq_derivedAction] at h
 
-omit [IsTopologicalGroup G] [TopologicalSpace G] [TopologicalSpace D]
-  [ContinuousConstSMul (ConjAct D) D] in
-/-- The preimage of any subgroup under a homomorphism with central values is normal. -/
-private theorem normal_comap_of_mem_center {P : Type*} [Group P] {ζ : P →* G × D}
-    (hζ : ∀ p, ζ p ∈ Subgroup.center (G × D)) (Γ : Subgroup (G × D)) : (Γ.comap ζ).Normal :=
-  ⟨fun p hp q ↦ by
-    rwa [Subgroup.mem_comap, map_mul, map_mul, Subgroup.mem_center_iff.1 (hζ p), map_inv,
-      mul_inv_cancel_right]⟩
-
 /-- **Finiteness under central translations.** Let `f` be left invariant under `Γ`, of level `J` and
 finite under the centre of the enveloping algebra, and let `ζ : P → G × D` be a homomorphism with
 central values. Suppose that the elements of `P` with image in `Γ`, and those with image in the
@@ -145,7 +136,12 @@ theorem isGFinite_rightTranslate_comp_of_isCenterFinite {P : Type*} [Group P] {�
   have hSΓ : ∀ g ∈ S, g ∈ leftInvariant I Γ := by
     rintro _ ⟨w, rfl⟩
     simpa using representation_mem_leftInvariant hfΓ w.val
-  have := normal_comap_of_mem_center hζ Γ
+  have : (Γ.comap ζ).Normal := by
+    have h : Γ.comap ζ = (Γ ⊓ Subgroup.center (G × D)).comap ζ := by
+      ext p
+      simp [Subgroup.mem_inf, hζ p]
+    rw [h]
+    exact (Subgroup.normal_of_le_center inf_le_right).comap ζ
   have hmem {p : P} (hp : p ∈ Γ.comap ζ ⊔
       ((Subgroup.center G).ambientConnectedComponentOfOne.prod J).comap ζ) :
       rightTranslate I G D (ζ p) f ∈ S := by
@@ -186,11 +182,10 @@ theorem isGFinite_rightTranslate_prodMap_of_isCenterFinite {A B : Type*} [Group 
   obtain ⟨J, hJ⟩ := mem_iff.1 f.property
   have := hΓ (J.toSubgroup.comap z₂) (J.isOpen.preimage h₂)
   have := Subgroup.finiteIndex_comap_ambientConnectedComponentOfOne h₁ hz₁
-  -- The preimage of a product under `z₁ × z₂` is the product of the preimages, by definition.
   have : (Γ.comap (z₁.prodMap z₂) ⊔ ((Subgroup.center G).ambientConnectedComponentOfOne.prod
-      J.toSubgroup).comap (z₁.prodMap z₂)).FiniteIndex :=
-    Subgroup.finiteIndex_sup_prod (Γ.comap (z₁.prodMap z₂))
-      ((Subgroup.center G).ambientConnectedComponentOfOne.comap z₁) (J.toSubgroup.comap z₂)
+      J.toSubgroup).comap (z₁.prodMap z₂)).FiniteIndex := by
+    rw [MonoidHom.prodMap_comap_prod]
+    exact Subgroup.finiteIndex_sup_prod _ _ _
   exact isGFinite_rightTranslate_comp_of_isCenterFinite hz hf hfΓ hJ
 
 end TauCeti.adelicSmoothFunctions

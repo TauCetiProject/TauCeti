@@ -11,9 +11,9 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Topology
-import TauCeti.Algebra.HopfAlgebra.GroupLike.FiniteGeneration
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.GroupTheory.Index.MonoidHom
@@ -117,7 +117,7 @@ section Split
 
 open MultiplicativeType
 
-variable {F L H : Type*} [Field F] [NumberField F] [Field L] [NumberField L] [Algebra F L]
+variable {F L H : Type u} [Field F] [NumberField F] [Field L] [NumberField L] [Algebra F L]
   [CommRing H] [HopfAlgebra F H]
 
 private local instance (priority := 50) : Algebra F (FiniteAdeleRing (𝓞 L) L) :=
@@ -125,12 +125,6 @@ private local instance (priority := 50) : Algebra F (FiniteAdeleRing (𝓞 L) L)
 
 private local instance (priority := 50) : IsScalarTower F L (FiniteAdeleRing (𝓞 L) L) :=
   IsScalarTower.of_algebraMap_eq' rfl
-
-omit [NumberField F] [NumberField L] in
-private theorem fg_characterGroup (hsplit : SplitsOver F L H) [Algebra.FiniteType F H] :
-    Group.FG (CharacterGroup F L H) :=
-  GroupLike.fg_of_finiteType_of_groupLikeSetSpan_eq_top L (L ⊗[F] H) inferInstance
-    (Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.2 hsplit)
 
 /-- The homomorphism that sends a point of `T(𝔸_{L,f})` to its values at the characters over `L`. -/
 private def characterValues (hsplit : SplitsOver F L H) :
@@ -209,12 +203,12 @@ variable [IsGalois F L]
 /-- For a group `T` split by `L`, the rational points and the points of `T(𝔸_{F,f})` that are
 integral over `L` together have finite index. -/
 private theorem finiteIndex_range_finiteDiagonal_sup_comap_integralPoints
-    (hsplit : SplitsOver F L H) [Coalgebra.IsCocomm F H] [Algebra.FiniteType F H] :
+    (hsplit : SplitsOver F L H) [Algebra.FiniteType F H] :
     ((finiteDiagonal (𝓞 F) F H).range ⊔
       (integralPoints hsplit).comap
         (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H)).FiniteIndex := by
   have : FiniteDimensional F L := .of_restrictScalars_finite ℚ F L
-  have := fg_characterGroup hsplit
+  have := hsplit.isCocomm
   have : ((finiteDiagonalOver F (𝓞 L) L H).range ⊔ integralPoints hsplit).FiniteIndex := by
     have := finiteIndex_range_compHom_unitEmbedding_sup_integralUnits L (CharacterGroup F L H)
     rw [range_finiteDiagonalOver_eq_comap hsplit, integralPoints,
@@ -245,10 +239,11 @@ private theorem finiteIndex_range_finiteDiagonal_sup_comap_integralPoints
 /-- For a group split by `L`, the rational points and an open subgroup together have finite
 index. -/
 private theorem finiteIndex_range_finiteDiagonal_sup_of_split
-    (hsplit : SplitsOver F L H) [Coalgebra.IsCocomm F H] [Algebra.FiniteType F H]
+    (hsplit : SplitsOver F L H) [Algebra.FiniteType F H]
     {U : Subgroup (FiniteAdelicPoints (𝓞 F) F H)}
     (hU : IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F H))) :
     ((finiteDiagonal (𝓞 F) F H).range ⊔ U).FiniteIndex := by
+  have := hsplit.isCocomm
   set D := (finiteDiagonal (𝓞 F) F H).range
   let V := (integralPoints hsplit).comap (finiteAdelicPointsExtension (𝓞 F) F (𝓞 L) L H)
   have hV : IsCompact (V : Set (FiniteAdelicPoints (𝓞 F) F H)) :=
@@ -273,7 +268,6 @@ private theorem finiteIndex_range_finiteDiagonal_sup_ringOfIntegers
     ((finiteDiagonal (𝓞 F) F T.obj).range ⊔ U).FiniteIndex := by
   obtain ⟨L, hL⟩ := hT.exists_finiteGalois_groupLikeSpanned_baseChange
   have hsplit := MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2 hL
-  have := hT.isCocomm
   have : NumberField L := .of_module_finite F L
   exact finiteIndex_range_finiteDiagonal_sup_of_split hsplit hU
 

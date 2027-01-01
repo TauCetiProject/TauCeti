@@ -16,15 +16,16 @@ Let `T = Spec H` be an affine group over `k` which becomes diagonalizable over `
 the group of its characters over `L`. Assume that `L` has no zero divisors and that `L ⊗[k] H` is
 torsion-free over `L`. Then the points of `T` with values in an `L`-algebra `A` correspond to the
 homomorphisms `X →* Aˣ` (`TauCeti.MultiplicativeType.splitPointsMulEquiv`). This file shows that the
-value of a character at a point depends continuously on the point, and that the topology on the
-points is the topology of pointwise convergence on the characters.
+value of a character at a point depends continuously on the point, and that, for a T1 topological
+ring of coefficients, the characters embed the points as a closed subspace of a product.
 
 ## Main results
 
 * `TauCeti.MultiplicativeType.continuous_splitPointsMulEquiv_apply`: the value of a character at a
   point is continuous in the point.
-* `TauCeti.MultiplicativeType.isClosedEmbedding_splitPointsMulEquiv`: for a T1 coefficient
-  ring, the values of all the characters embed the points as a closed subspace of a product.
+* `TauCeti.MultiplicativeType.isClosedEmbedding_splitPointsMulEquiv`: for a T1 topological
+  ring of coefficients, the values of all the characters embed the points as a closed subspace of a
+  product.
 -/
 
 public section
