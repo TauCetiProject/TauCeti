@@ -329,13 +329,12 @@ private theorem fourierLaplace_add_mul_I (ξ : CoordinateSpace d) (s t : ℝ) :
     inner_smul_right, inner_fourierShift]
   simp only [Circle.smul_def, Real.fourierChar_apply, smul_eq_mul, Complex.real_smul]
   have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  generalize ∑ i, x i * θ i = S
   push_cast
-  rw [← mul_assoc, ← Complex.exp_add]
-  conv_rhs => rw [← mul_assoc, ← Complex.exp_add]
+  simp only [← mul_assoc, ← Complex.exp_add]
   congr 2
-  have h2 : ((2 : ℂ) * π) * ((2 : ℂ) * π)⁻¹ = 1 := mul_inv_cancel₀ (mul_ne_zero two_ne_zero hπ)
-  linear_combination (↑t * ∑ i, ↑(x.ofLp i) * (↑(θ i) : ℂ)) * I_sq -
-    (↑s * I * ∑ i, ↑(x.ofLp i) * (↑(θ i) : ℂ)) * h2
+  field_simp
+  linear_combination (t * S : ℂ) * I_sq
 
 variable (P θ) in
 /-- The symbol `z ↦ P(2πξ + zθ)`. -/
@@ -387,17 +386,6 @@ private theorem measurable_lineIntegrand (t : ℝ) : Measurable (lineIntegrand P
   exact h1.mul (weightedFourierInv θ ψ t).continuous.measurable
 
 namespace IsHyperbolicWrt
-
-private theorem shiftedSymbol_ne_zero
-    (h : ∀ (ξ : Fin d → ℝ) (τ : ℝ), τ < -τ₀ →
-      eval (fun i ↦ (ξ i : ℂ) + τ * Complex.I * θ i) P ≠ 0)
-    (ξ : CoordinateSpace d) {z : ℂ} (hz : z.im < -τ₀) : shiftedSymbol P θ ξ z ≠ 0 := by
-  convert h (fun j ↦ 2 * π * ξ j + z.re * θ j) z.im hz using 1
-  refine congrArg (fun f ↦ eval f P) ?_
-  funext j
-  push_cast
-  conv_lhs => rw [← re_add_im z]
-  ring
 
 /-- On a strip `a ≤ t ≤ b < -τ₀`, the line integrands decay like `(1 + ‖ξ‖)^{-(d + 1)}`
 uniformly in `t`. -/
@@ -502,7 +490,8 @@ private theorem integral_boundary_rect_contourIntegrand_eq_zero
         (fun i ↦ by fun_prop) P).differentiableAt
       simp only at this
       exact this
-    exact (((hsym z).inv (shiftedSymbol_ne_zero h ξ (hz.2.2.trans_lt hτ'))).mul
+    exact (((hsym z).inv (by simpa [shiftedSymbol] using
+      eval_add_mul_ne_zero_of_im_lt h (fun j ↦ 2 * π * ξ j) (hz.2.2.trans_lt hτ'))).mul
       (differentiable_fourierLaplace ξ z)).differentiableWithinAt
 
 private theorem integral_integral_lineIntegrand_translate (hP : IsHyperbolicWrt P θ)
