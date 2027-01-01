@@ -28,9 +28,10 @@ Then `𝓗(H, K)` acts through `θ` on all `K`-fixed vectors of the representati
 this representation nor the commutativity of the Hecke algebra is assumed.
 
 The proof is by averaging over `K`, which is where the pro-order of `K` has to be invertible. The
-`K`-fixed vectors are spanned by the vectors `z U_h v`, where `U_h v` is the average of `ι(h) v` over
-`K` (`Representation.mem_span_apply_uOperator_of_mem_invariants`). It is a multiple of the double
-coset of `h` applied to `v`, hence a multiple of `v`, and `𝓗(H, K)` acts on `z v` through `θ`.
+`K`-fixed vectors are spanned by the vectors `z U_h v`, where `U_h v` is the average of `ι(h) v`
+over `K` (`Representation.mem_span_apply_uOperator_of_mem_invariants`). It is a multiple of the
+double coset of `h` applied to `v`, hence a multiple of `v`, and `𝓗(H, K)` acts on `z v` through
+`θ`.
 -/
 
 public section

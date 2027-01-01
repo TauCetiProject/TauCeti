@@ -25,6 +25,7 @@ Vendored from mathlib4 PR
 * `DoubleCoset.nonempty_multiplicity_fiber_iff`: the fibre counted by `m(g, h; d)` is nonempty
   exactly when `d ∈ Γ₁gΓ₂hΓ₃`, without finiteness assumptions.
 * `DoubleCoset.multiplicity_ne_zero_iff`: `m(g, h; d) ≠ 0 ↔ d ∈ Γ₁gΓ₂hΓ₃`.
+* `DoubleCoset.multiplicity_mul_eq_one`: a criterion for `m(x, y; x y) = 1`.
 * `HeckeCoset.mem_image_mulMap_iff`: the support of the structure constants at `(g₁, g₂)` is
   the image of `mulMap`.
 * `HeckeCoset.multiplicity_rep_mk_mul_ne_zero`: the double coset of `g₁ * g₂` occurs in the product
@@ -82,6 +83,28 @@ theorem multiplicity_ne_zero_iff {g h d : G} [Finite (DecompQuotient Γ₁ Γ₂
   exact and_iff_left (Finite.of_injective (fun p ↦ p.val.1) (by
     rintro ⟨⟨i, j⟩, hp⟩ ⟨⟨_, j'⟩, hp'⟩ rfl
     exact Subtype.ext (Prod.ext rfl (snd_eq_of_fst_eq hp hp'))))
+
+/-- **The double coset of a product occurs once** if the first factor is rigid: suppose that every
+equation `σ x τ y = x y γ` with `σ ∈ Γ₁`, `τ ∈ Γ₂` and `γ ∈ Γ₃` forces `x⁻¹ σ x ∈ Γ₂`. Then
+Shimura's multiplicity `m(x, y; x y)` is one. The double cosets may consist of infinitely many left
+cosets. -/
+theorem multiplicity_mul_eq_one {x y : G} (h : ∀ σ ∈ Γ₁, ∀ τ ∈ Γ₂, ∀ γ ∈ Γ₃,
+    σ * x * τ * y = x * y * γ → x⁻¹ * σ * x ∈ Γ₂) : multiplicity Γ₁ Γ₂ Γ₃ x y (x * y) = 1 := by
+  rw [multiplicity_def]
+  refine Nat.card_eq_one_iff_unique.2 ⟨⟨?_⟩, nonempty_multiplicity_fiber_iff.2 <|
+    mem_doubleCoset.2 ⟨x, mem_doubleCoset_self _ _ x, 1, one_mem _, (mul_one _).symm⟩⟩
+  -- the first component of a pair in the fibre is the class of `1`
+  have key {i : DecompQuotient Γ₁ Γ₂ x} {j : DecompQuotient Γ₂ Γ₃ y}
+      (hij : ((i.out : G) * x * ((j.out : G) * y) : G ⧸ Γ₃) = (x * y : G)) :
+      ((i.out : G) * x : G ⧸ Γ₂) = x := by
+    refine (QuotientGroup.eq.2 ?_).symm
+    rw [← mul_assoc]
+    exact h _ i.out.property _ j.out.property _ (inv_mem (QuotientGroup.eq.1 hij))
+      (by simp [mul_assoc])
+  rintro ⟨⟨i₁, j₁⟩, h₁⟩ ⟨⟨i₂, j₂⟩, h₂⟩
+  obtain rfl : i₁ = i₂ := mk_out_mul_injective _ _ _ ((key h₁).trans (key h₂).symm)
+  obtain rfl : j₁ = j₂ := snd_eq_of_fst_eq h₁ h₂
+  rfl
 
 end DoubleCoset
 

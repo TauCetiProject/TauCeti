@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.PrimeDecomposition
 public import TauCeti.NumberTheory.HeckeRing.Multiplication
 import TauCeti.LinearAlgebra.Matrix.ChainConjugate
 import TauCeti.NumberTheory.HeckeRing.GLn.Rational
+import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 /-!
 # The leading coefficient of a product of diagonal double cosets
@@ -130,27 +131,8 @@ theorem multiplicity_diagonal_mul {a b : Fin n → Kˣ}
     multiplicity (integralGL R K (Fin n)) (integralGL R K (Fin n)) (integralGL R K (Fin n))
       (GeneralLinearGroup.diagonal a) (GeneralLinearGroup.diagonal b)
       (GeneralLinearGroup.diagonal (a * b)) = 1 := by
-  rw [map_mul, multiplicity_def]
-  set x := GeneralLinearGroup.diagonal a
-  set y := GeneralLinearGroup.diagonal b
-  refine Nat.card_eq_one_iff_unique.2 ⟨⟨?_⟩, nonempty_multiplicity_fiber_iff.2 <|
-    mem_doubleCoset.2 ⟨x, mem_doubleCoset_self _ _ x, 1, one_mem _, (mul_one _).symm⟩⟩
-  -- the first component of a pair in the fibre is the class of `1`
-  have key {i : DecompQuotient (integralGL R K (Fin n)) (integralGL R K (Fin n)) x}
-      {j : DecompQuotient (integralGL R K (Fin n)) (integralGL R K (Fin n)) y}
-      (h : ((i.out : GL (Fin n) K) * x * ((j.out : GL (Fin n) K) * y) :
-        GL (Fin n) K ⧸ integralGL R K (Fin n)) = (x * y : GL (Fin n) K)) :
-      ((i.out : GL (Fin n) K) * x : GL (Fin n) K ⧸ integralGL R K (Fin n)) = x := by
-    refine (QuotientGroup.eq.2 ?_).symm
-    rw [← mul_assoc]
-    refine diagonal_inv_mul_mul_mem ha hb i.out.property j.out.property
-      (inv_mem (QuotientGroup.eq.1 h)) ?_
-    simp only [x, y]
-    group
-  rintro ⟨⟨i₁, j₁⟩, h₁⟩ ⟨⟨i₂, j₂⟩, h₂⟩
-  obtain rfl : i₁ = i₂ := mk_out_mul_injective _ _ _ ((key h₁).trans (key h₂).symm)
-  obtain rfl : j₁ = j₂ := snd_eq_of_fst_eq h₁ h₂
-  rfl
+  rw [map_mul]
+  exact multiplicity_mul_eq_one fun _ hσ _ hτ _ hγ ↦ diagonal_inv_mul_mul_mem ha hb hσ hτ hγ
 
 /-- **The leading coefficient for powers of one element.** Let `ϖ` be an element of `R` that is
 invertible in `K`, for example a uniformizer of a discrete valuation ring `R` with fraction field
@@ -196,59 +178,6 @@ private lemma natDiagGL_inv_mul_mul_mem_SLnZ_of_eq {a b : Fin n → ℕ} (ha : �
     exact diagonal_inv_mul_mul_mem (hdvd ha') (hdvd hb') (hmem hσ) (hmem hτ) (hmem hγ) h
   · rw [Units.val_mul, Units.val_mul, Matrix.det_units_conj', det_eq_one_of_mem_SLnZ n hσ]
 
-/-- `T(a b)` occurs in `T(a) · T(b)` at most once. -/
-private lemma multiplicity_diagCoset_mul_le_one {a b : Fin n → ℕ} (ha : ∀ i, 0 < a i)
-    (ha' : IsDvdChain a) (hb : ∀ i, 0 < b i) (hb' : IsDvdChain b) :
-    multiplicity (SLnZ n) (SLnZ n) (SLnZ n) ((diagCoset a).rep : GL (Fin n) ℚ)
-      ((diagCoset b).rep : GL (Fin n) ℚ) ((diagCoset (a * b)).rep : GL (Fin n) ℚ) ≤ 1 := by
-  classical
-  rw [multiplicity_def, Nat.card_eq_fintype_card]
-  refine Fintype.card_le_one_iff_subsingleton.mpr ⟨?_⟩
-  obtain ⟨h₁, hh₁, h₂, hh₂, hδa⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul a
-  obtain ⟨h₃, hh₃, h₄, hh₄, hδb⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul b
-  obtain ⟨g₁, hg₁, g₂, hg₂, hδc⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (a * b)
-  set δa := ((diagCoset a).rep : GL (Fin n) ℚ)
-  set δb := ((diagCoset b).rep : GL (Fin n) ℚ)
-  set δc := ((diagCoset (a * b)).rep : GL (Fin n) ℚ)
-  -- every pair in the fibre has first component conjugated into `SL_n(ℤ)` by `diag(a)`
-  have key (i : DecompQuotient (SLnZ n) (SLnZ n) δa) (j : DecompQuotient (SLnZ n) (SLnZ n) δb)
-      (hp : ((i.out : GL (Fin n) ℚ) * δa * ((j.out : GL (Fin n) ℚ) * δb) :
-        GL (Fin n) ℚ ⧸ SLnZ n) = (δc : GL (Fin n) ℚ ⧸ SLnZ n)) :
-      (natDiagGL n a)⁻¹ * (g₁⁻¹ * i.out * h₁) * natDiagGL n a ∈ SLnZ n := by
-    rw [QuotientGroup.eq] at hp
-    -- forget the coset representatives, on whose types `δa` and `δb` enter
-    have hu : (i.out : GL (Fin n) ℚ) ∈ SLnZ n := i.out.property
-    have hv : (j.out : GL (Fin n) ℚ) ∈ SLnZ n := j.out.property
-    generalize (i.out : GL (Fin n) ℚ) = u at hp hu ⊢
-    generalize (j.out : GL (Fin n) ℚ) = v at hp hv
-    set κ := (u * δa * (v * δb))⁻¹ * δc
-    refine natDiagGL_inv_mul_mul_mem_SLnZ_of_eq ha ha' hb hb'
-      ((SLnZ n).mul_mem ((SLnZ n).mul_mem ((SLnZ n).inv_mem hg₁) hu) hh₁)
-      ((SLnZ n).mul_mem ((SLnZ n).mul_mem hh₂ hv) hh₃)
-      (γ := g₂ * κ⁻¹ * h₄⁻¹)
-      ((SLnZ n).mul_mem ((SLnZ n).mul_mem hg₂ ((SLnZ n).inv_mem hp)) ((SLnZ n).inv_mem hh₄)) ?_
-    have hκ : u * δa * (v * δb) = δc * κ⁻¹ := by simp [κ]
-    rw [hδa, hδb, hδc] at hκ
-    calc g₁⁻¹ * u * h₁ * natDiagGL n a * (h₂ * v * h₃) * natDiagGL n b
-        = g₁⁻¹ * (u * (h₁ * natDiagGL n a * h₂) * (v * (h₃ * natDiagGL n b * h₄))) * h₄⁻¹ := by
-          group
-      _ = natDiagGL n (a * b) * (g₂ * κ⁻¹ * h₄⁻¹) := by rw [hκ]; group
-  rintro ⟨⟨i₁, j₁⟩, hp₁⟩ ⟨⟨i₂, j₂⟩, hp₂⟩
-  simp only [Set.mem_ofPred_eq] at hp₁ hp₂
-  obtain rfl : i₁ = i₂ := by
-    refine mk_out_mul_injective (SLnZ n) (SLnZ n) δa ?_
-    rw [QuotientGroup.eq]
-    have hmem := (SLnZ n).mul_mem ((SLnZ n).inv_mem hh₂)
-      ((SLnZ n).mul_mem ((SLnZ n).mul_mem ((SLnZ n).inv_mem (key i₁ j₁ hp₁)) (key i₂ j₂ hp₂))
-        hh₂)
-    generalize (i₁.out : GL (Fin n) ℚ) = u₁ at hmem ⊢
-    generalize (i₂.out : GL (Fin n) ℚ) = u₂ at hmem ⊢
-    convert hmem using 1
-    rw [hδa]
-    group
-  obtain rfl : j₁ = j₂ := snd_eq_of_fst_eq hp₁ hp₂
-  rfl
-
 /-- **The leading coefficient of a product of diagonal double cosets.** For positive divisibility
 chains `a` and `b`, the double coset `T(a b)` occurs in `T(a) · T(b)` with coefficient `1`. -/
 theorem diagElem_mul_apply_diagCoset_mul {a b : Fin n → ℕ} (ha : ∀ i, 0 < a i)
@@ -257,8 +186,17 @@ theorem diagElem_mul_apply_diagCoset_mul {a b : Fin n → ℕ} (ha : ∀ i, 0 < 
   rw [diagElem_def, diagElem_def, HeckeCosetModule.single_mul_single,
     HeckeCosetModule.smul_apply, HeckeCosetModule.smul_apply, one_mul, one_mul,
     HeckeCosetModule.structureConstants_apply, Nat.cast_eq_one]
-  exact le_antisymm (multiplicity_diagCoset_mul_le_one ha ha' hb hb')
-    (Nat.one_le_iff_ne_zero.2 (multiplicity_diagCoset_mul_ne_zero ha hb))
+  have hrep (c : Fin n → ℕ) : ((diagCoset c).rep : GL (Fin n) ℚ) ∈
+      doubleCoset (natDiagGL n c) (SLnZ n) (SLnZ n) := by
+    rw [diagCoset_def]
+    exact HeckeCoset.rep_mk_mem_doubleCoset (⟨natDiagGL n c, natDiagGL_mem_posDetInt n c⟩ :
+      posDetInt n)
+  rw [multiplicity_doubleCoset_congr_first _ _ _ _ _ (hrep a),
+    multiplicity_doubleCoset_congr_second _ _ _ _ _ (hrep b),
+    multiplicity_doubleCoset_congr _ _ (hrep (a * b)), ← natDiagGL_mul n a b ha hb]
+  refine multiplicity_mul_eq_one fun _ hσ _ hτ _ hγ h ↦
+    natDiagGL_inv_mul_mul_mem_SLnZ_of_eq ha ha' hb hb' hσ hτ hγ ?_
+  rw [h, natDiagGL_mul n a b ha hb]
 
 /-- **The leading term of a product of `p`-power diagonal cosets has coefficient one.** For
 `0 < p` and monotone exponent vectors `e` and `f`, the coset `T(p ^ (e + f))` occurs in

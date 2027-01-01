@@ -66,9 +66,9 @@ theorem isIrreducible_cyclicSubrepresentation_iff {u : V} :
     exact hN.not_ge (cyclicSubrepresentation_le_iff.2
       (cyclicSubrepresentation_le_iff.2 hyN (hu y (hN.le hyN) hy0)))
 
-/-- Let `τ` be a representation of a monoid `G` and `φ : H →* G` such that every element of `G` is the
-product of an element of the centralizer of the image of `φ` and of an element of this image. Let
-`e` commute with the operators of this centralizer. If the translates of `w` span the
+/-- Let `τ` be a representation of a monoid `G` and `φ : H →* G` such that every element of `G` is
+the product of an element of the centralizer of the image of `φ` and of an element of this image.
+Let `e` commute with the operators of this centralizer. If the translates of `w` span the
 representation, then the image of `e` is spanned by the translates of the vectors `e (τ (φ h) w)`
 under the centralizer. For irreducible `τ` this applies to every `w ≠ 0`, by
 `Representation.IsIrreducible.span_range_apply_eq_top`. -/
