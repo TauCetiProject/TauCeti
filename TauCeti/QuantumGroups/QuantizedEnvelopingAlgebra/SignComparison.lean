@@ -129,48 +129,6 @@ theorem SignCommutes.quantumDividedPower_twist (hx : SignCommutes D K s x) (q : 
   rw [quantumDividedPower_neg_parameter_pow, quantumDividedPower_def, quantumDividedPower_def,
     hx.twist_pow i y hy, smul_mul_assoc]
 
-/-- Moving the sign operators to the right in one term of the twisted Serre sum. -/
-private theorem SignCommutes.twist_term (hx : SignCommutes D K s x) (u : K) {i j : ι} (z w : Y)
-    (hi : Even (D.pairing (D.root i) z)) (r t : ℕ) :
-    quantumDividedPower u (x i) r * s (.ofAdd (r • z)) * (x j * s (.ofAdd w)) *
-        (quantumDividedPower u (x i) t * s (.ofAdd (t • z))) =
-      (-1 : K) ^ (r * D.pairing (D.root j) z + t * D.pairing (D.root i) w) •
-        (quantumDividedPower u (x i) r * x j * quantumDividedPower u (x i) t *
-          s (.ofAdd ((r + t) • z + w))) := by
-  have hs (w : Y) : s (.ofAdd w) * quantumDividedPower u (x i) t =
-      (-1 : K) ^ (t * D.pairing (D.root i) w) •
-        (quantumDividedPower u (x i) t * s (.ofAdd w)) := by
-    rw [quantumDividedPower_def, mul_smul_comm, hx.pow_right, smul_comm, smul_mul_assoc]
-  have h1 : s (.ofAdd (r • z)) * x j =
-      (-1 : K) ^ (r * D.pairing (D.root j) z) • (x j * s (.ofAdd (r • z))) := by
-    rw [hx, map_nsmul, nsmul_eq_mul]
-  have h2 : s (.ofAdd (r • z)) * quantumDividedPower u (x i) t =
-      quantumDividedPower u (x i) t * s (.ofAdd (r • z)) := by
-    rw [hs, Even.neg_one_zpow, one_smul]
-    rw [map_nsmul, nsmul_eq_mul]
-    exact (hi.mul_left _).mul_left _
-  set P := quantumDividedPower u (x i)
-  calc _ = P r * (s (.ofAdd (r • z)) * x j) * (s (.ofAdd w) * P t) * s (.ofAdd (t • z)) := by
-        simp only [mul_assoc]
-    _ = ((-1 : K) ^ (r * D.pairing (D.root j) z) * (-1) ^ (t * D.pairing (D.root i) w)) •
-        (P r * x j * (s (.ofAdd (r • z)) * P t) * (s (.ofAdd w) * s (.ofAdd (t • z)))) := by
-      rw [h1, hs]
-      simp only [mul_smul_comm, smul_mul_assoc, smul_smul, mul_assoc]
-      rw [mul_comm]
-    _ = _ := by
-      rw [h2, ← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
-      have hz : (r + t) • z + w = r • z + (w + t • z) := by rw [add_smul]; abel
-      simp only [hz, ofAdd_add, map_mul, mul_assoc]
-
-/-- The parity that makes the signs of all terms of the twisted Serre sum agree. -/
-private theorem even_serre_sign {r t d m p w a : ℤ} {cr ct cN : ℤ} (hcN : cN = cr + ct + r * t)
-    (ha : r + t = 1 - a) (hm : p + w - d * a = m + m) :
-    Even (d * ct + (d * cr + (r * p + t * w)) - (d * cN + (r + t) * w)) := by
-  obtain ⟨c, hc⟩ := Int.even_mul_pred_self r
-  obtain rfl : a = 1 - r - t := by linarith
-  exact ⟨r * m - r * w - d * r * t - d * c, by
-    rw [hcN]; linear_combination r * hm - d * hc⟩
-
 /-- **The Serre sum of a twisted family.** If `⟨αᵢ, zᵢ⟩` is even and `⟨αⱼ, zᵢ⟩ + ⟨αᵢ, zⱼ⟩` has the
 parity of `dᵢaᵢⱼ`, then the quantum Serre sum at `-q` of the family `xᵢ s_(zᵢ)` is, up to a sign and
 a factor `s_z`, the one at `q` of the family `xᵢ`. -/
@@ -184,25 +142,28 @@ theorem SignCommutes.serreSum_twist (hx : SignCommutes D K s x) (q : K) (z : ι 
         (serreSum D q x i j * s (.ofAdd (D.serreLength i j • z i + z j))) := by
   obtain rfl | hij := eq_or_ne i j
   · simp [serreSum_def]
-  rw [serreSum_def, serreSum_def, sum_mul, smul_sum]
-  refine sum_congr rfl fun r hr => ?_
-  obtain ⟨t, ht⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp (mem_range.mp hr))
-  rw [show D.serreLength i j - r = t by omega,
-    hx.quantumDividedPower_twist q _ i _ hi, hx.quantumDividedPower_twist q _ i _ hi]
-  simp only [smul_mul_assoc, mul_smul_comm, hx.twist_term _ _ _ hi, smul_smul, ← ht]
-  congr 1
-  rw [mul_comm _ ((-1 : K) ^ r), ← zpow_natCast (-1 : K) (_ * t.choose 2),
-    ← zpow_natCast (-1 : K) (_ * r.choose 2), ← zpow_add₀ (neg_ne_zero.2 one_ne_zero),
-    ← zpow_add₀ (neg_ne_zero.2 one_ne_zero)]
-  congr 1
-  apply neg_one_zpow_eq_of_even_sub
-  obtain ⟨m, hm⟩ := hz
-  have := even_serre_sign (r := r) (t := t) (cr := r.choose 2) (ct := t.choose 2)
-    (cN := (r + t).choose 2) (by exact_mod_cast Nat.add_choose_two r t)
-    (by rw [← D.natCast_serreLength hij, ht, Nat.cast_add]) hm
-  rw [ht]
-  push_cast
-  exact this
+  have h0 : (-1 : K) ≠ 0 := neg_ne_zero.2 one_ne_zero
+  have hs : s (.ofAdd (D.serreLength i j • z i + z j)) =
+      s (.ofAdd (z j)) * s (.ofAdd (z i)) ^ D.serreLength i j := by
+    rw [add_comm, ofAdd_add, ofAdd_nsmul, map_mul, map_pow]
+  have ht : (-1 : K) ^ ((D.symmetrizer i * (D.serreLength i j).choose 2 : ℕ) +
+        D.serreLength i j * D.pairing (D.root i) (z j)) =
+      ((-1) ^ D.pairing (D.root i) (z j)) ^ D.serreLength i j *
+        ((-1) ^ D.symmetrizer i) ^ (D.serreLength i j).choose 2 := by
+    rw [zpow_add₀ h0, zpow_natCast, pow_mul, mul_comm (D.serreLength i j : ℤ), zpow_mul,
+      zpow_natCast, mul_comm]
+  rw [serreSum_eq_serreSumWithCoefficients, serreSum_eq_serreSumWithCoefficients, hs, ht]
+  refine serreSumWithCoefficients_mul D (R := fun l => s (.ofAdd (z l)))
+    (σ := fun i j => (-1 : K) ^ D.pairing (D.root j) (z i)) (fun _ _ => (Commute.all _ _).map s)
+    (fun i j => hx j (z i)) ?_ (fun n => ?_) hi.neg_one_zpow ?_ ?_
+  · rw [pow_two, neg_one_pow_mul_neg_one_pow]
+  · rw [serreCoefficients, serreCoefficients, quantumFactorial_neg_parameter_pow, mul_inv,
+      inv_neg_one_pow, ← pow_mul, neg_one_pow_mul_neg_one_pow_mul]
+  · rw [pow_two, neg_one_zpow_mul_neg_one_zpow]
+  · rw [← zpow_add₀ h0, ← pow_mul, ← zpow_natCast, Nat.cast_mul, D.natCast_toNat_neg_cartan hij]
+    obtain ⟨m, hm⟩ := hz
+    exact neg_one_zpow_eq_of_even_sub
+      ⟨m + D.symmetrizer i * D.cartan i j, by linear_combination hm⟩
 
 /-! ### The comparison map -/
 

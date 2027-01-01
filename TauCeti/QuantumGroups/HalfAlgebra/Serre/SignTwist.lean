@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 
+import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.OffDiagonal
 
@@ -63,47 +64,6 @@ private theorem toLinearMap_mul_mulLeft_generator {σ : ι → ι → k}
   simp only [mul_apply_eq_comp, LinearMap.smul_apply, LinearMap.mulLeft_apply,
     AlgHom.toLinearMap_apply, map_mul, hP, smul_mul_assoc]
 
-/-- Let `Rᵢ` commute with each other and let `Rᵢ Lⱼ = σᵢⱼ Lⱼ Rᵢ`. If `v² = σⱼᵢ² = σᵢᵢ = 1`,
-`σᵢⱼ σⱼᵢ = v^(-aᵢⱼ)` and `c(n) = v^(n(n - 1)/2) c₁(n)`, then for `i ≠ j` the Serre polynomial with
-coefficients `c₁` of the products `Lₗ Rₗ` is a multiple of the one with coefficients `c` of the
-`Lₗ`. -/
-private theorem serreSumWithCoefficients_mul {A : Type*} [Semiring A] [Algebra k A] {L R : ι → A}
-    {σ : ι → ι → k} (hRR : ∀ i j, Commute (R i) (R j))
-    (hRL : ∀ i j, R i * L j = σ i j • (L j * R i)) {v : k} (hv : v ^ 2 = 1) {b b₁ : ℕ → k}
-    (hb : ∀ n, b n = v ^ n.choose 2 * b₁ n) {i j : ι} (hij : i ≠ j) (hσ1 : σ i i = 1)
-    (hσ2 : σ j i ^ 2 = 1) (hσ : σ i j * σ j i = v ^ (-D.cartan i j).toNat) :
-    serreSumWithCoefficients D b₁ (fun l => L l * R l) i j =
-      (σ j i ^ D.serreLength i j * v ^ (D.serreLength i j).choose 2) •
-        (serreSumWithCoefficients D b L i j * (R j * R i ^ D.serreLength i j)) := by
-  -- The factor of the word `iʳ j iˢ`.
-  have hpair (r s : ℕ) : (List.replicate r i ++ j :: List.replicate s i).pairProd σ =
-      σ i j ^ r * σ j i ^ s := by
-    have h (s : ℕ) : (List.replicate s i).pairProd σ = 1 := by
-      induction s with
-      | zero => simp
-      | succ s ih => simp [List.replicate_succ, ih, hσ1]
-    induction r with
-    | zero => simp [h]
-    | succ r ih => simp [List.replicate_succ, ih, hσ1, pow_succ', mul_assoc]
-  rw [serreSumWithCoefficients_def, serreSumWithCoefficients_def, Finset.sum_mul, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun r hr => ?_
-  have hr : r ≤ D.serreLength i j := Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)
-  have h1 := pow_mul_pow_sub_eq_of_mul_eq_pow (a := σ i j) hr hv hσ2 (by
-    rw [hσ, D.serreLength_eq_toNat_add_one hij, Nat.add_sub_cancel])
-  generalize D.serreLength i j = n at hr h1 ⊢
-  have hR : R i ^ r * (R j * R i ^ (n - r)) = R j * R i ^ n := by
-    rw [← mul_assoc, ((hRR i j).pow_left r).eq, mul_assoc, pow_mul_pow_sub _ hr]
-  have h2 : (L i * R i) ^ r * (L j * R j) * (L i * R i) ^ (n - r) =
-      (σ i j ^ r * σ j i ^ (n - r)) • (L i ^ r * L j * L i ^ (n - r) * (R j * R i ^ n)) := by
-    have h := (List.replicate r i ++ j :: List.replicate (n - r) i).prod_map_mul_of_mul_eq_smul_mul
-      (List.pairwise_of_forall hRL)
-    simp only [List.map_append, List.map_cons, List.map_replicate, List.prod_append,
-      List.prod_cons, List.prod_replicate, hpair, hR] at h
-    rw [mul_assoc, h, mul_assoc (L i ^ r) (L j)]
-  simp only [smul_mul_assoc, mul_smul_comm, h2, h1, hb, smul_smul]
-  congr 1
-  ring
-
 /-- If `Pᵢ` sends `θⱼ` to `σᵢⱼ θⱼ`, then the operators `x ↦ θᵢ Pᵢ x` satisfy the relations with the
 coefficients `c₁`, for `uᵢ² = σᵢⱼ² = σᵢᵢ = 1`, `σᵢⱼ σⱼᵢ = uᵢ^(-aᵢⱼ)` for `i ≠ j` and
 `cᵢ(n) = uᵢ^(n(n - 1)/2) c₁ᵢ(n)`. -/
@@ -116,14 +76,16 @@ private theorem serreSumWithCoefficients_twist (hu : ∀ i, u i ^ 2 = 1)
     serreSumWithCoefficients D (c₁ i)
       (fun i => LinearMap.mulLeft k (generator D c i) * (P i).toLinearMap) i j = 0 := by
   have hPP (i j : ι) : Commute (P i).toLinearMap (P j).toLinearMap := by
-    have h : P i * P j = P j * P i := algHom_ext D c fun a => by
+    have h : Commute (P i) (P j) := (commute_iff_eq _ _).2 <| algHom_ext D c fun a => by
       simp only [AlgHom.mul_apply, hP, map_smul, smul_comm (σ i a)]
-    exact congrArg AlgHom.toLinearMap h
+    simpa only [AlgHom.toEnd_apply] using h.map AlgHom.toEnd
   have hL : serreSumWithCoefficients D (c i)
-      (fun l => LinearMap.mulLeft k (generator D c l)) i j = 0 :=
-    (map_serreSumWithCoefficients (Algebra.lmul k (HalfSerre D c)) D (c i) (generator D c) i
-      j).symm.trans (by rw [serreSumWithCoefficients_generator D c hij, map_zero])
-  rw [serreSumWithCoefficients_mul hPP (toLinearMap_mul_mulLeft_generator hP) (hu i) (hc i) hij
+      (fun l => LinearMap.mulLeft k (generator D c l)) i j = 0 := by
+    have h := map_serreSumWithCoefficients (Algebra.lsmul k k (HalfSerre D c)) D (c i)
+      (generator D c) i j
+    rw [serreSumWithCoefficients_generator D c hij, map_zero] at h
+    simpa only [Algebra.lsmul_eq_mulLeft] using h.symm
+  rw [serreSumWithCoefficients_mul D hPP (toLinearMap_mul_mulLeft_generator hP) (hu i) (hc i)
     (hσ1 i) (hσ2 j i) (hσ i j hij), hL, zero_mul, smul_zero]
 
 /-- One direction of the equivalence, for given signs `σ`: if `uᵢ² = σᵢⱼ² = σᵢᵢ = 1` and
@@ -139,24 +101,21 @@ private theorem exists_linearMap_pairProd (hu : ∀ i, u i ^ 2 = 1)
   let P (i : ι) : HalfSerre D c →ₐ[k] HalfSerre D c :=
     lift D c (fun j => σ i j • generator D c j) fun a b hab => by
       rw [serreSumWithCoefficients_smul, serreSumWithCoefficients_generator D c hab, smul_zero]
-  have hP (i j : ι) : P i (generator D c j) = σ i j • generator D c j := lift_generator _ _ _ _ j
+  have hP (i j : ι) : P i (generator D c j) = σ i j • generator D c j := by
+    simp only [P, lift_generator]
   let Ψ : HalfSerre D c₁ →ₐ[k] Module.End k (HalfSerre D c) :=
     lift D c₁ _ fun _ _ hij => serreSumWithCoefficients_twist hu hc hσ1 hσ2 hσ hP hij
   have hΨ (l : List ι) : Ψ (l.map (generator D c₁)).prod =
       (l.map fun i => LinearMap.mulLeft k (generator D c i) * (P i).toLinearMap).prod := by
-    rw [map_list_prod, List.map_map]
-    exact congrArg List.prod (List.map_congr_left fun i _ => lift_generator _ _ _ _ i)
+    simp only [map_list_prod, List.map_map, Function.comp_def, Ψ, lift_generator]
   have hL (l : List ι) : (l.map fun i => LinearMap.mulLeft k (generator D c i)).prod =
       LinearMap.mulLeft k (l.map (generator D c)).prod := by
-    refine Eq.trans ?_ (map_list_prod (Algebra.lmul k (HalfSerre D c)) _).symm
-    rw [List.map_map]
-    exact congrArg List.prod (List.map_congr_left fun i _ => rfl)
+    simp only [← Algebra.lsmul_eq_mulLeft, map_list_prod, List.map_map, Function.comp_def]
   have hR (l : List ι) : (l.map fun i => (P i).toLinearMap).prod 1 = 1 := by
-    refine List.prod_induction (fun f : Module.End k (HalfSerre D c) => f 1 = 1)
-      (fun f g (hf : f 1 = 1) (hg : g 1 = 1) => show (f * g) 1 = 1 by
-        rw [mul_apply_eq_comp, hg, hf]) rfl fun f hf => ?_
-    obtain ⟨i, -, rfl⟩ := List.mem_map.1 hf
-    exact map_one (P i)
+    induction l with
+    | nil => rw [List.map_nil, List.prod_nil, one_apply_eq_self]
+    | cons i l ih =>
+      rw [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih, AlgHom.toLinearMap_apply, map_one]
   refine ⟨LinearMap.applyₗ (1 : HalfSerre D c) ∘ₗ Ψ.toLinearMap, fun l => ?_⟩
   rw [LinearMap.comp_apply, LinearMap.applyₗ_apply_apply, AlgHom.toLinearMap_apply, hΨ,
     l.prod_map_mul_of_mul_eq_smul_mul
@@ -189,23 +148,25 @@ theorem exists_linearEquiv_twist (hu : ∀ i, u i ^ 2 = 1)
   -- The same signs `σ` work in both directions, and the scalars of a word multiply to `1`.
   obtain ⟨E, hE⟩ := exists_linearMap_pairProd hu hc hσ1 hσ2 hσ
   obtain ⟨F, hF⟩ := exists_linearMap_pairProd hu hc' hσ1 hσ2 hσ
-  have hid {c : ι → ℕ → k} (f : Module.End k (HalfSerre D c))
+  have hid {c : ι → ℕ → k} (f : HalfSerre D c →ₗ[k] HalfSerre D c)
       (hf : ∀ l : List ι, f (l.map (generator D c)).prod = (l.map (generator D c)).prod) :
       f = LinearMap.id := by
     refine LinearMap.eqLocus_eq_top.1 (top_le_iff.1 ?_)
     rw [← iSup_gradedPiece D c]
-    exact iSup_le fun ν => (GradedAlgebra.wordSpan_le_iff ν _).2 fun l _ => hf l
+    exact iSup_le fun ν => (GradedAlgebra.wordSpan_le_iff ν _).2 fun l _ =>
+      LinearMap.mem_eqLocus.2 (by rw [hf, LinearMap.id_apply])
   refine ⟨.ofLinearMap E F (hid _ fun l => ?_) (hid _ fun l => ?_),
-    fun l => ⟨l.pairProd σ, ht l, hE l⟩, fun ν => le_antisymm ?_ ?_⟩
+    fun l => ⟨l.pairProd σ, ht l, by rw [LinearEquiv.coe_ofLinearMap, hE]⟩, fun ν => ?_⟩
   · rw [LinearMap.comp_apply, hF, map_smul, hE, smul_smul, ← pow_two, ht, one_smul]
   · rw [LinearMap.comp_apply, hE, map_smul, hF, smul_smul, ← pow_two, ht, one_smul]
-  · refine Submodule.map_le_iff_le_comap.2 ((GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => ?_)
-    have h := Submodule.smul_mem _ (l.pairProd σ)
-      (GradedAlgebra.prod_mem_wordSpan_of_eq (R := k) (e := generator D c) hl)
-    rwa [← hE] at h
-  · refine (GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl =>
-      ⟨_, Submodule.smul_mem _ (l.pairProd σ) (GradedAlgebra.prod_mem_wordSpan_of_eq hl), ?_⟩
-    exact (map_smul E _ _).trans (by rw [hE, smul_smul, ← pow_two, ht, one_smul])
+  · rw [LinearEquiv.toLinearMap_ofLinearMap]
+    refine le_antisymm (Submodule.map_le_iff_le_comap.2 <|
+      (GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => ?_)
+      ((GradedAlgebra.wordSpan_le_iff ν _).2 fun l hl => Submodule.mem_map.2
+        ⟨_, Submodule.smul_mem _ (l.pairProd σ) (GradedAlgebra.prod_mem_wordSpan_of_eq hl), ?_⟩)
+    · rw [Submodule.mem_comap, hE]
+      exact Submodule.smul_mem _ _ (GradedAlgebra.prod_mem_wordSpan_of_eq hl)
+    · rw [map_smul, hE, smul_smul, ← pow_two, ht, one_smul]
 
 /-- **The ranks at signs.** Let `uᵢ² = 1` and `uᵢ^(-aᵢⱼ) = uⱼ^(-aⱼᵢ)` for `i ≠ j`. Over any
 commutative ring, the graded pieces of the Serre algebra with coefficients `uᵢ^(n(n - 1)/2) c₁ᵢ(n)`
