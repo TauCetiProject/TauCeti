@@ -378,6 +378,18 @@ theorem herbrandPsiOrderIso_symm_apply_of_nonpos {w : ℝ} (hw : w ≤ 0) :
     (F.herbrandPsiOrderIso H).symm w = w := by
   rw [OrderIso.symm_apply_eq, coe_herbrandPsiOrderIso, herbrandPsi_of_nonpos hw]
 
+/-- If `H ≤ H' ≤ G(u)·H`, then the inverse Herbrand functions of `H'` and `H` agree on
+`(-∞, ψ_H(u)]`. -/
+theorem eqOn_herbrandPsiOrderIso_symm_of_le_of_le_sup {H' : Subgroup G} {u : ℝ}
+    [∀ t, (F t ⊔ H').FiniteIndex] (h₁ : H ≤ H') (h₂ : H' ≤ F u ⊔ H) :
+    EqOn (F.herbrandPsiOrderIso H').symm (F.herbrandPsiOrderIso H).symm
+      (Iic (F.herbrandPsi H u)) := by
+  intro v hv
+  have hle : (F.herbrandPsiOrderIso H).symm v ≤ u :=
+    (OrderIso.symm_apply_le _).2 (by simpa only [coe_herbrandPsiOrderIso, mem_Iic] using hv)
+  rw [OrderIso.symm_apply_eq, coe_herbrandPsiOrderIso,
+    eqOn_herbrandPsi_of_le_of_le_sup h₁ h₂ hle, herbrandPsi_herbrandPsiOrderIso_symm]
+
 /-- **`ψ_H` and `φ_H` are the identity when the index is constant**: if `[G : G(t)·H] = f_H` for
 every `t ≥ 0`, then `herbrandPsiOrderIso` is the identity order isomorphism. -/
 theorem herbrandPsiOrderIso_eq_refl (h : ∀ t, 0 ≤ t → (F t ⊔ H).index = (F 0 ⊔ H).index) :

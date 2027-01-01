@@ -141,11 +141,29 @@ theorem isConvexPolyhedron_Ici (a : ℝ) : IsConvexPolyhedron (Ici a) := by
 theorem isConvexPolyhedron_Icc (a b : ℝ) : IsConvexPolyhedron (Icc a b) :=
   (isConvexPolyhedron_Ici a).inter (isConvexPolyhedron_Iic b)
 
-/-- A connected compact subset of `ℝ` is a convex polyhedron. -/
-theorem isConvexPolyhedron_of_isConnected_of_isCompact {s : Set ℝ}
-    (hconn : IsConnected s) (hcompact : IsCompact s) : IsConvexPolyhedron s := by
-  rw [eq_Icc_of_connected_compact hconn hcompact]
-  exact isConvexPolyhedron_Icc _ _
+/-- A subset of the real line is a convex polyhedron exactly when it is closed and
+order-connected. -/
+theorem isConvexPolyhedron_real_iff {s : Set ℝ} :
+    IsConvexPolyhedron s ↔ IsClosed s ∧ s.OrdConnected := by
+  refine ⟨fun h ↦ ⟨h.isClosed, convex_iff_ordConnected.mp h.convex⟩, ?_⟩
+  rintro ⟨hs, hconn⟩
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · rw [← Icc_eq_empty_of_lt (by norm_num : (0 : ℝ) < 1)]
+    exact isConvexPolyhedron_Icc 1 0
+  have hp := hconn.isPreconnected
+  by_cases hb : BddBelow s <;> by_cases ha : BddAbove s
+  · rw [eq_Icc_csInf_csSup_of_connected_bdd_closed ⟨hne, hp⟩ hb ha hs]
+    exact isConvexPolyhedron_Icc _ _
+  · have hsub := closure_minimal (hp.Ioi_csInf_subset hb ha) hs
+    rw [closure_Ioi] at hsub
+    rw [Subset.antisymm (fun _ hx ↦ csInf_le hb hx) hsub]
+    exact isConvexPolyhedron_Ici _
+  · have hsub := closure_minimal (hp.Iio_csSup_subset hb ha) hs
+    rw [closure_Iio] at hsub
+    rw [Subset.antisymm (fun _ hx ↦ le_csSup ha hx) hsub]
+    exact isConvexPolyhedron_Iic _
+  · rw [hp.eq_univ_of_unbounded hb ha]
+    exact isConvexPolyhedron_univ
 
 /-- The preimage of a convex polyhedron under a continuous affine map is a convex polyhedron:
 precompose each defining inequality with the map. -/

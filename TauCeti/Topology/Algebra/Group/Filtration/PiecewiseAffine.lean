@@ -48,11 +48,8 @@ private theorem isPiecewiseAffineOn_herbrandPsi_Icc (b : ℝ) [(F b ⊔ H).Finit
   refine isPiecewiseAffineOn_of_finite (C := fun n ↦ closure (fiber n)) (A := piece)
     (fun n ↦ ?_) (fun x hx ↦ mem_iUnion.2 ⟨⟨index x, mem_image_of_mem index hx⟩,
       subset_closure ⟨hx, rfl⟩⟩) (fun n ↦ ?_)
-  · have hsubset : fiber n ⊆ Icc 0 b := fun _ hx ↦ hx.1
-    have hcompact := (isCompact_Icc (a := 0) (b := b)).of_isClosed_subset isClosed_closure
-      (closure_minimal hsubset isClosed_Icc)
-    exact isConvexPolyhedron_of_isConnected_of_isCompact
-      (IsConnected.closure ⟨hnonempty n, (hconn n).isPreconnected⟩) hcompact
+  · exact isConvexPolyhedron_real_iff.mpr
+      ⟨isClosed_closure, (hconn n).isPreconnected.closure.ordConnected⟩
   · have hp : point n ∈ fiber n := (hnonempty n).some_mem
     have increment {x y : ℝ} (hx : x ∈ fiber n) (hy : y ∈ fiber n) (hxy : x ≤ y) :
         F.herbrandPsi (F b ⊔ H) y - F.herbrandPsi (F b ⊔ H) x = (y - x) * slope n :=
@@ -78,7 +75,8 @@ theorem isPiecewiseAffineOn_herbrandPsi_Iic (b : ℝ) [(F b ⊔ H).FiniteIndex] 
     exact fun _ hy ↦ herbrandPsi_of_nonpos hy.2
   · exact (isPiecewiseAffineOn_herbrandPsi_Icc F H b).mono fun _ hy ↦ ⟨hy.2, hy.1⟩
 
-/-- The subgroup Herbrand function is piecewise linear on the real line. -/
+/-- The subgroup Herbrand function is piecewise linear on the real line when `G(t)·H` has
+finite index for every `t`. -/
 theorem isPLOn_herbrandPsi [∀ t, (F t ⊔ H).FiniteIndex] : IsPLOn (F.herbrandPsi H) univ := by
   apply isPLOn_of_locally
   intro x _

@@ -130,9 +130,13 @@ theorem eqOn_herbrandPsiOrderIso_symm_of_le {E : IntermediateField K (AlgebraicC
     (hu : L.upperRamificationSubextension O u ≤ E) (hEL : E ≤ L) :
     EqOn (⇑(((h.mono hEL).herbrandPsiOrderIso hO).symm)) (⇑((h.herbrandPsiOrderIso hO).symm))
       (Iic (h.herbrandPsiOrderIso hO u)) := by
-  intro v hv
-  rw [OrderIso.symm_apply_eq]
-  have hle : (h.herbrandPsiOrderIso hO).symm v ≤ u := (OrderIso.symm_apply_le _).2 hv
-  rw [h.eqOn_herbrandPsiOrderIso_of_le hO hu hEL hle, OrderIso.apply_symm_apply]
+  have := h.finiteIndex_filtration_sup_fixingSubgroup hO
+  have := (h.mono hEL).finiteIndex_filtration_sup_fixingSubgroup hO
+  rw [h.coe_herbrandPsiOrderIso hO, h.herbrandPsiOrderIso_eq hO,
+    (h.mono hEL).herbrandPsiOrderIso_eq hO]
+  apply GroupFiltration.eqOn_herbrandPsiOrderIso_symm_of_le_of_le_sup
+    (F := O.absoluteUpperRamificationFiltration hO) (u := u) (fixingSubgroup_antitone hEL)
+  rw [absoluteUpperRamificationFiltration_apply, ← h.fixingSubgroup_upperRamificationSubextension]
+  exact fixingSubgroup_antitone hu
 
 end IntermediateField.IsArithmeticallyProfinite
