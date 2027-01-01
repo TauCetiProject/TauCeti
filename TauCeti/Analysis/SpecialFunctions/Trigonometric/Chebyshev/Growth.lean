@@ -31,7 +31,7 @@ namespace Polynomial.Chebyshev
 value at least `x^n/2`. -/
 theorem pow_div_two_le_eval_T_real (n : ℕ) {x : ℝ} (hx : 0 < x) :
     x ^ n / 2 ≤ (T ℝ n).eval ((x + x⁻¹) / 2) := by
-  rw [eval_T_add_inv_div_two two_ne_zero n hx.ne']
+  rw [eval_T_add_inv_div_two two_ne_zero n hx.ne', zpow_natCast]
   exact div_le_div_of_nonneg_right (le_add_of_nonneg_right (by positivity)) zero_le_two
 
 /-- At the point `(x + x⁻¹)/2 = cosh (log x)` with `1 ≤ x`, the Chebyshev polynomial `T_n` has
@@ -39,7 +39,7 @@ value at most `x^n`. -/
 theorem eval_T_real_le_pow (n : ℕ) {x : ℝ} (hx : 1 ≤ x) :
     (T ℝ n).eval ((x + x⁻¹) / 2) ≤ x ^ n := by
   have hx₀ : 0 < x := one_pos.trans_le hx
-  rw [eval_T_add_inv_div_two two_ne_zero n hx₀.ne']
+  rw [eval_T_add_inv_div_two two_ne_zero n hx₀.ne', zpow_natCast]
   linarith [one_le_pow₀ hx (n := n), inv_le_one_of_one_le₀ (one_le_pow₀ hx (n := n))]
 
 end Polynomial.Chebyshev

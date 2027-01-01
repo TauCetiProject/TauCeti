@@ -64,7 +64,8 @@ theorem chebyshevIterationWeight_eq (hα : 0 ≤ α) (hαβ : α < β) (k : ℕ)
     field_simp [(sub_pos.mpr hαβ).ne']
     linear_combination (β * (-4)) * Real.sq_sqrt hα + (4 * α) * Real.sq_sqrt hβ.le
   have hT (n : ℕ) : 2 * q ^ n * (Chebyshev.T ℝ n).eval σ = 1 + (q ^ 2) ^ n := by
-    rw [hs, Chebyshev.eval_T_add_inv_div_two two_ne_zero n hq.ne', pow_right_comm]
+    rw [hs, Chebyshev.eval_T_add_inv_div_two two_ne_zero n hq.ne', zpow_natCast,
+      pow_right_comm]
     field_simp
     ring
   have hσ : 2 * q * σ = 1 + q ^ 2 := by
