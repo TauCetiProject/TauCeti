@@ -39,8 +39,8 @@ filtered colimit of rings, where base change is functorial only up to isomorphis
 * `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk`: every morphism comes from a stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.exists_homMk_pair`: two arrows between pairs from
   common source and target stages have representatives over a common cospan.
-* `TauCeti.CategoryTheory.FilteredTwoColimit.exists_forall_nonempty_iso_ι_obj`: a finite nonempty
-  family of objects comes, up to isomorphism, from one stage.
+* `TauCeti.CategoryTheory.FilteredTwoColimit.exists_forall_nonempty_iso_ι_obj`: a finite family
+  of objects comes, up to isomorphism, from one stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.homMk_eq_homMk_iff`: two morphisms given at stages are
   equal exactly when they agree at a later stage.
 * `TauCeti.CategoryTheory.FilteredTwoColimit.ιCompIso_id_hom_app`,
@@ -577,12 +577,12 @@ theorem ιCompIso_comp_hom_app (a : i ⟶ j) (b : j ⟶ k) (ab : i ⟶ k) (h : a
       CategoryTheory.Functor.map_id,
     Category.id_comp]
 
-/-- The objects of a finite nonempty family in the 2-colimit are isomorphic to the images of
-objects of one stage. -/
-theorem exists_forall_nonempty_iso_ι_obj {I : Type*} [Finite I] [Nonempty I]
+/-- The objects of a finite family in the 2-colimit are isomorphic to the images of objects of
+one stage. -/
+theorem exists_forall_nonempty_iso_ι_obj [Nonempty J] {I : Type*} [Finite I]
     (A : I → FilteredTwoColimit F) :
     ∃ (k : J) (X : I → F.obj (.mk k)), ∀ i, Nonempty (A i ≅ (ι F k).obj (X i)) := by
-  have : IsFiltered J := { nonempty := ⟨(A (Classical.arbitrary I)).stage⟩ }
+  have : IsFiltered J := { }
   have := Fintype.ofFinite I
   classical
   obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image fun i ↦ (A i).stage)

@@ -88,6 +88,7 @@ private theorem associator_exists (A B C : FilteredTwoColimit F) :
         (h : C ⟶ (ι F k).obj Z),
         e.hom ≫ tensorToStage f (tensorToStage g h) =
           tensorToStage (tensorToStage f g) h ≫ (ι F k).map (α_ X Y Z).hom := by
+  have : Nonempty J := ⟨A.stage⟩
   obtain ⟨k, X, hX⟩ := exists_forall_nonempty_iso_ι_obj ![A, B, C]
   obtain ⟨a⟩ : Nonempty (A ≅ (ι F k).obj (X 0)) := hX 0
   obtain ⟨b⟩ : Nonempty (B ≅ (ι F k).obj (X 1)) := hX 1
@@ -136,6 +137,7 @@ theorem associator_naturality (f : A ⟶ A') (g : B ⟶ B') (h : C ⟶ C') :
     (tensor F).map (Prod.mkHom ((tensor F).map (Prod.mkHom f g)) h) ≫ (associator A' B' C').hom =
       (associator A B C).hom ≫
         (tensor F).map (Prod.mkHom f ((tensor F).map (Prod.mkHom g h))) := by
+  have : Nonempty J := ⟨A'.stage⟩
   obtain ⟨k, X, hX⟩ := exists_forall_nonempty_iso_ι_obj ![A', B', C']
   obtain ⟨a⟩ : Nonempty (A' ≅ (ι F k).obj (X 0)) := hX 0
   obtain ⟨b⟩ : Nonempty (B' ≅ (ι F k).obj (X 1)) := hX 1
@@ -152,6 +154,7 @@ theorem pentagon (A B C D : FilteredTwoColimit F) :
           (tensor F).map (Prod.mkHom (𝟙 A) (associator B C D).hom) =
       (associator ((tensor F).obj (A, B)) C D).hom ≫
         (associator A B ((tensor F).obj (C, D))).hom := by
+  have : Nonempty J := ⟨A.stage⟩
   obtain ⟨k, X, hX⟩ := exists_forall_nonempty_iso_ι_obj ![A, B, C, D]
   obtain ⟨a⟩ : Nonempty (A ≅ (ι F k).obj (X 0)) := hX 0
   obtain ⟨b⟩ : Nonempty (B ≅ (ι F k).obj (X 1)) := hX 1

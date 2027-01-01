@@ -207,18 +207,22 @@ theorem tensorToStage_def {X Y : F.obj (.mk k)} (f : A ⟶ (ι F k).obj X) (g : 
 @[reassoc]
 theorem tensor_map_comp_tensorToStage {X Y : F.obj (.mk k)} (p : A ⟶ A') (q : B ⟶ B')
     (f : A' ⟶ (ι F k).obj X) (g : B' ⟶ (ι F k).obj Y) :
-    (tensor F).map (Prod.mkHom p q) ≫ tensorToStage f g = tensorToStage (p ≫ f) (q ≫ g) :=
-  (tensorHom_comp_tensorHom _ _ _ _).trans <| by
-    simp only [tensorToStage, Category.assoc, Iso.inv_hom_id_app_assoc]
+    (tensor F).map (Prod.mkHom p q) ≫ tensorToStage f g = tensorToStage (p ≫ f) (q ≫ g) := by
+  rw [tensor_map, tensorToStage_def, tensorToStage_def]
+  -- The objects `(tensor F).obj (A, B)` are images of tensor products by definition only.
+  refine (tensorHom_comp_tensorHom _ _ _ _).trans ?_
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
 
 /-- Postcomposition with the tensor of two arrows between stages acts on each factor. -/
 @[reassoc (attr := simp)]
 theorem tensorToStage_comp_tensorHom {X Y : F.obj (.mk i)} {X' Y' : F.obj (.mk j)}
     (f : A ⟶ (ι F i).obj X) (g : B ⟶ (ι F i).obj Y)
     (u : (ι F i).obj X ⟶ (ι F j).obj X') (v : (ι F i).obj Y ⟶ (ι F j).obj Y') :
-    tensorToStage f g ≫ tensorHom u v = tensorToStage (f ≫ u) (g ≫ v) :=
-  (tensorHom_comp_tensorHom _ _ _ _).trans <| by
-    simp only [tensorToStage, Category.assoc]
+    tensorToStage f g ≫ tensorHom u v = tensorToStage (f ≫ u) (g ≫ v) := by
+  rw [tensorToStage_def, tensorToStage_def]
+  -- The source `(tensor F).obj (A, B)` is the image of a tensor product by definition only.
+  refine (tensorHom_comp_tensorHom _ _ _ _).trans ?_
+  simp only [Category.assoc]
 
 /-- Postcomposition with the image of a tensor of two arrows of one stage acts on each factor. -/
 @[reassoc (attr := simp)]

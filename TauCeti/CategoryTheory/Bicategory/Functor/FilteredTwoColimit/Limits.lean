@@ -235,14 +235,11 @@ instance hasFiniteProducts {I : Type u} [Category.{v} I] [IsFiltered I]
     [∀ i : I, PreservesFiniteProducts (ι G i)] :
     HasFiniteProducts (FilteredTwoColimit G) where
   out n := by
-    classical
     constructor
     intro K
-    let j (i : Fin n) := (K.obj ⟨i⟩).stage
-    obtain ⟨k, hk⟩ := IsFiltered.sup_objs_exists (Finset.univ.image j)
-    let a (i : Fin n) : j i ⟶ k := (hk (Finset.mem_image_of_mem j (Finset.mem_univ i))).some
-    let X (i : Fin n) := (G.map (a i).toLoc).toFunctor.obj (K.obj ⟨i⟩).obj
+    have : Nonempty I := IsFiltered.nonempty
+    obtain ⟨k, X, hX⟩ := exists_forall_nonempty_iso_ι_obj (F := G) fun i : Fin n ↦ K.obj ⟨i⟩
     exact hasLimit_of_iso (F := Discrete.functor X ⋙ ι G k)
-      (Discrete.natIso (fun i ↦ (ιCompIso (F := G) (a i.as)).app (K.obj i).obj))
+      (Discrete.natIso fun i ↦ (hX i.as).some.symm)
 
 end TauCeti.CategoryTheory.FilteredTwoColimit
