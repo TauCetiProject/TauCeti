@@ -124,6 +124,18 @@ public section
 
 namespace Representation.IntertwiningMap
 
+/-- The underlying map of the equivalence obtained from a bijective intertwiner
+is the original intertwiner. -/
+@[simp]
+theorem toIntertwiningMap_ofBijective {R G V W : Type*} [CommSemiring R] [Monoid G]
+    [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W]
+    {ρ : Representation R G V} {σ : Representation R G W}
+    (f : IntertwiningMap ρ σ) (hf : Function.Bijective f) :
+    (f.ofBijective hf).toIntertwiningMap = f := by
+  apply DFunLike.ext
+  intro x
+  rw [Equiv.coe_toIntertwiningMap, coe_ofBijective]
+
 /-- An intertwining map `f` from `ρ` to `σ` carries the operator `ρ g - 1` to `σ g - 1`. -/
 theorem toLinearMap_comp_sub_one {k G V W : Type*} [Semiring k] [Monoid G]
     [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
@@ -644,6 +656,29 @@ theorem ofEq_trans {ρ σ τ : Representation A G V} (h : ρ = σ) (h' : σ = τ
   rfl
 
 end Refl
+
+section
+
+variable {A H X Y Z : Type*} [Semiring A] [Monoid H]
+  [AddCommMonoid X] [Module A X] [AddCommMonoid Y] [Module A Y] [AddCommMonoid Z] [Module A Z]
+  {π : Representation A H X} {π' : Representation A H Y} {π'' : Representation A H Z}
+
+/-- The underlying linear equivalence of an inverse is the inverse linear equivalence. -/
+@[simp]
+theorem toLinearEquiv_symm (e : π.Equiv π') :
+    e.symm.toLinearEquiv = e.toLinearEquiv.symm :=
+  (rfl)
+
+-- Both the projected inverse and the inverse function simplify to the inverse intertwiner.
+attribute [simp] Representation.Equiv.coe_symm Representation.Equiv.coe_invFun
+
+/-- Passing to the underlying linear equivalence preserves composition. -/
+@[simp]
+theorem toLinearEquiv_trans (e : π.Equiv π') (f : π'.Equiv π'') :
+    (e.trans f).toLinearEquiv = e.toLinearEquiv.trans f.toLinearEquiv :=
+  (rfl)
+
+end
 
 section Subsingleton
 

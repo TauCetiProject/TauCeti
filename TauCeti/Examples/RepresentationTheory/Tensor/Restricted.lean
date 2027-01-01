@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Tensor.Restricted.Irreducible
-import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
+import TauCeti.RepresentationTheory.Tensor.Restricted.Equiv
 
 /-!
 # Checks for irreducible restricted tensor products
@@ -35,8 +35,7 @@ variable {ι : Type*} [DecidableEq ι] {k : Type*} [Field k]
 example (c : ι → kˣ) :
     Nonempty ((restrictedTensor ρ w hw).Equiv (restrictedTensor ρ (fun i ↦ c i • w i)
       (hw.mono fun i hi g hg ↦ by simp [Units.smul_def, hi g hg]))) :=
-  ⟨.restrictedTensor hw _ (fun i ↦ .mk (LinearEquiv.smulOfUnit (c i)) fun g ↦ by
-    ext v; simp) (by simp [Units.smul_def])⟩
+  ⟨restrictedTensorRescale hw c fun _ ↦ rfl⟩
 
 -- For trivial groups, irreducible factors give a one-dimensional restricted tensor product.
 example [∀ i, Subsingleton (G i)] (hρ : ∀ i, (ρ i).IsIrreducible)
