@@ -11,8 +11,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
 public import TauCeti.NumberTheory.LocalField.Haar.UnipotentRadicalModulus
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.ShortExact
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
+import TauCeti.Algebra.AlgebraicGroup.Reductive.Extension
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.NumberTheory.LocalField.AdjointModulus.Reductive
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
@@ -29,16 +33,17 @@ compact group `B(F)` is the factor by which conjugation scales Haar measure on `
 
 Here `MeasureTheory.Measure.modularCharacter` is normalized by right translations: for a left Haar
 measure `μ` of a group, right translation by `g` multiplies `μ` by the modular character at `g`.
-With coefficients in a division semiring, `δ_B` is the character
-`TauCeti.HopfIdeal.unipotentRadicalModulusChar` for the order `q` of the residue field.
+Let `K` be a semiring with a homomorphism `φ` from the nonnegative real numbers, and let `u` be the
+unit of `K` given by the order `q` of the residue field. Then the image of `δ_B` under `φ` is the
+character `TauCeti.HopfIdeal.unipotentRadicalModulusChar` for `u`.
 
 The cases are the following.
 
 * `F` has characteristic zero, and `B` is any closed subgroup.
 * `F` has any characteristic, and `B ⧸ R_u(B)` is reductive. This holds if `R_u(B)` has a reductive
   complement `L`, that is, if `B = L ⋉ R_u(B)` with a Levi subgroup `L` over `F`.
-* `F` has any characteristic, and `B = P(λ)` for a cocharacter `λ` of a smooth group with reductive
-  centralizer `Z(λ)`.
+* `F` has any characteristic, and `B = P(λ)` for a cocharacter `λ` with smooth `U(λ)` and reductive
+  centralizer `Z(λ)`. The subgroup `U(λ)` is smooth if the ambient group is.
 
 In characteristic `p > 0` the equality fails for some closed subgroups that are not smooth. Let `B`
 be the subgroup of `GL₂` of matrices whose lower left entry `c` satisfies `c ^ p = 0`. Then `B(F)`
@@ -54,7 +59,8 @@ upper unitriangular matrices are not normal in `B`.
   decomposition.
 * `BialgHom.modularCharacter_eq_conjModulus_unipotent`: the case of `P(λ)`.
 * `TauCeti.HopfIdeal.val_unipotentRadicalModulusChar_eq_modularCharacter`: the character `δ_B` with
-  coefficients is the modular character, whenever the equality above holds.
+  coefficients in a semiring `K` is the image of the modular character under a homomorphism
+  `φ : ℝ≥0 →+* K`, whenever the equality above holds.
 
 ## References
 
@@ -74,27 +80,6 @@ namespace TauCeti.HopfIdeal
 variable {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {G : FiniteTypeCommHopfAlgCat.{u, u} F} {B : HopfIdeal F G}
 
-/-- The modular character of `B(F)` is `|det (Ad b | Lie N)|` for a normal subgroup `N` of `B`, if
-the adjoint action on `Lie B` and `Lie N` has determinants of the same absolute value. Here `J` cuts
-out `N` as a closed subgroup of the ambient group. -/
-private theorem modularCharacter_eq_of_adjointModulus_eq {J : HopfIdeal F G}
-    [Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B)]
-    {N : HopfIdeal F (FiniteTypeCommHopfAlgCat.quotient G B)} (hN : N.IsNormal)
-    (hJ : J = N.comapOfSurjective (CommHopfAlgCat.mkQuotient G.obj B).hom
-      (CommHopfAlgCat.mkQuotient_surjective _ _))
-    (hmod : ∀ x : WithConv (FiniteTypeCommHopfAlgCat.quotient G B →ₐ[F] F),
-      LocalIntegration.adjointModulus F _ F x =
-        (normalizedAbsoluteValue F (LinearMap.det (hN.adjointRepresentation F x)) : ℝ≥0))
-    {b : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F)}
-    (hb : (b : WithConv (G →ₐ[F] F)) ∈ MulAction.stabilizer (WithConv (G →ₐ[F] F)) J) :
-    Measure.modularCharacter b =
-      (normalizedAbsoluteValue F (J.stabilizerAdjointDet ⟨b, hb⟩ : Fˣ) : ℝ≥0) := by
-  obtain ⟨x, rfl⟩ := (quotientPointsSubgroupContinuousMulEquiv F G.obj B).surjective b
-  rw [ContinuousMulEquiv.modularCharacter_apply,
-    LocalIntegration.modularCharacter_eq_adjointModulus, hmod,
-    val_stabilizerAdjointDet_of_eq_comapOfSurjective hN _ _ hJ x, LinearMap.projectiveDet_eq_det]
-  rw [coe_quotientPointsSubgroupContinuousMulEquiv_apply, CommHopfAlgCat.coe_quotientPointsHom]
-
 /-- **The modular character of `B(F)` is the conjugation modulus of `R_u(B)(F)`**, for a closed
 subgroup `B` over a nonarchimedean local field `F` of any characteristic such that `B ⧸ R_u(B)` is
 reductive. -/
@@ -110,16 +95,15 @@ theorem modularCharacter_eq_conjModulus_of_coinvariants
       (B.unipotentRadicalPoints.conjModulus
         (Subgroup.inclusion B.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints b) :
           ℝ≥0) := by
-  have hs : Algebra.Smooth F (CommHopfAlgCat.quotient
-      (FiniteTypeCommHopfAlgCat.quotient G B).obj
-      (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal _)) :=
-    (smoothUnipotentCommHopfAlgProperty_iff F _).mp
-      (FiniteTypeCommHopfAlgCat.smoothUnipotent_unipotentRadical _) |>.1
-  have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B) := hB.smooth_of_coinvariants _
+  have := (FiniteTypeCommHopfAlgCat.isUnipotentRadicalCandidate_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotient G B)).smooth
+  have := hB.smooth
+  have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B) :=
+    (FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal _).smooth_of_coinvariants
   rw [conjModulus_unipotentRadicalPoints, unipotentRadicalAdjointDet_apply]
-  exact modularCharacter_eq_of_adjointModulus_eq _ B.unipotentRadical_def
-    (fun x ↦ by rw [LocalIntegration.adjointModulus_apply,
-      hB.det_adjointRepresentation_eq_of_coinvariants]) _
+  exact IsNormal.modularCharacter_eq_normalizedAbsoluteValue_stabilizerAdjointDet _
+    B.unipotentRadical_def _ fun x _ ↦ by rw [LocalIntegration.adjointModulus_apply,
+      hB.det_adjointRepresentation_eq_of_coinvariants]
 
 /-- **The modular character of a group with a Levi decomposition.** Let `B = L ⋉ R_u(B)` with `L`
 reductive, over a nonarchimedean local field `F` of any characteristic. Then the modular character
@@ -150,45 +134,58 @@ theorem modularCharacter_eq_conjModulus_of_charZero [CharZero F]
   have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B) :=
     HopfAlgebra.smooth_of_charZero F _
   rw [conjModulus_unipotentRadicalPoints, unipotentRadicalAdjointDet_apply]
-  exact modularCharacter_eq_of_adjointModulus_eq _ B.unipotentRadical_def
-    (LocalIntegration.adjointModulus_eq_normalizedAbsoluteValue_det_unipotentRadical _) _
+  exact IsNormal.modularCharacter_eq_normalizedAbsoluteValue_stabilizerAdjointDet _
+    B.unipotentRadical_def _ fun x _ ↦
+      LocalIntegration.adjointModulus_eq_normalizedAbsoluteValue_det_unipotentRadical _ x
 
-/-- **The modulus character with coefficients is the modular character.** Let `K` be a division
-semiring with a homomorphism `φ` from the nonnegative real numbers, for instance `K = ℂ`. If the
-modular character of `B(F)` at `b` is the conjugation modulus of `R_u(B)(F)`, for instance by
-`modularCharacter_eq_conjModulus_of_charZero`, then it is the value at `b` of the character `δ_B`
-with coefficients in `K`. -/
+/-- **The modulus character with coefficients is the modular character.** Let `K` be a semiring
+with a homomorphism `φ` from the nonnegative real numbers, for instance `K = ℂ`, and let `u` be the
+unit of `K` given by the order of the residue field. If the modular character of `B(F)` at `b` is
+the conjugation modulus of `R_u(B)(F)`, for instance by
+`modularCharacter_eq_conjModulus_of_charZero`, then its image under `φ` is the value at `b` of the
+character `δ_B` for `u`. -/
 theorem val_unipotentRadicalModulusChar_eq_modularCharacter
     {b : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F)}
     (hb : Measure.modularCharacter b =
       (B.unipotentRadicalPoints.conjModulus
         (Subgroup.inclusion B.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints b) :
           ℝ≥0))
-    {K : Type*} [DivisionSemiring K] (φ : ℝ≥0 →+* K) {u : Kˣ} (hu : (u : K) = Nat.card 𝓀[F]) :
+    {K : Type*} [Semiring K] (φ : ℝ≥0 →+* K) {u : Kˣ} (hu : (u : K) = Nat.card 𝓀[F]) :
     (B.unipotentRadicalModulusChar u b : K) = φ (Measure.modularCharacter b) := by
-  rw [hb, map_nnratCast]
-  exact Subgroup.val_modulusChar_eq_conjModulus _ _ _ hu b
+  -- The character for `u` is the image under `φ` of the character with coefficients in `ℝ≥0`.
+  let u₀ : ℝ≥0ˣ := .mk0 (Nat.card 𝓀[F]) (Nat.cast_ne_zero.2 Nat.card_pos.ne')
+  obtain rfl : Units.map φ u₀ = u := Units.ext <| by
+    rw [hu, Units.coe_map, MonoidHom.coe_ofClass, Units.val_mk0, map_natCast]
+  rw [← unitsMap_comp_unipotentRadicalModulusChar, MonoidHom.comp_apply, Units.coe_map,
+    MonoidHom.coe_ofClass, hb, unipotentRadicalModulusChar_def,
+    Subgroup.val_modulusChar_eq_conjModulus _ _ _ (Units.val_mk0 _)]
 
 end TauCeti.HopfIdeal
 
 open TauCeti
 
-/-- **The modular character of the parabolic subgroup of a cocharacter** `λ` of a smooth group over
-a nonarchimedean local field `F` of any characteristic is the conjugation modulus of `U(λ)(F)`, if
-the centralizer `Z(λ)` is reductive. -/
+/-- **The modular character of the parabolic subgroup of a cocharacter** `λ` of an affine group of
+finite type over a nonarchimedean local field `F` of any characteristic is the conjugation modulus
+of `U(λ)(F)`, if `U(λ)` is smooth and the centralizer `Z(λ)` is reductive. -/
 theorem BialgHom.modularCharacter_eq_conjModulus_unipotent {F : Type u} [Field F] [ValuativeRel F]
     [TopologicalSpace F] [IsNonarchimedeanLocalField F] {G : FiniteTypeCommHopfAlgCat.{u, u} F}
-    [Algebra.Smooth F G] (l : G →ₐc[F] LaurentPolynomial F)
+    (l : G →ₐc[F] LaurentPolynomial F) [Algebra.Smooth F (G ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
     (hZ : reductiveCommHopfAlgProperty F
       (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l)))
     (p : parabolic F l) :
     Measure.modularCharacter p =
       ((unipotent F l).conjModulus
         (Subgroup.inclusion parabolic_le_normalizer_unipotent p) : ℝ≥0) := by
+  -- `P(λ)` is an extension of the smooth group `Z(λ)` by the smooth group `U(λ)`.
+  have := hZ.smooth
+  have : Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G (parabolicDefiningHopfIdeal l)) :=
+    CommHopfAlgCat.algebraSmooth_of_algebraSmooth_quotient_kernelHopfIdeal
+      l.parabolicLimitToLeviCoordinateMap l.faithfullyFlat_parabolicLimitToLeviCoordinateMap
+      l.isUnipotentRadicalCandidate_kernelHopfIdeal_parabolicLimitToLeviCoordinateMap.smooth
   let Q := CommHopfAlgCat.quotientPointsSubgroup G.obj (parabolicDefiningHopfIdeal l)
     (CommAlgCat.of F F)
   have hQ : Q.map (ContinuousMulEquiv.refl _).toMulEquiv.toMonoidHom = parabolic F l :=
-    (Subgroup.map_id _).trans (quotientPointsSubgroup_parabolicDefiningHopfIdeal l)
+    (by ext; simp : _ = Q).trans (quotientPointsSubgroup_parabolicDefiningHopfIdeal l)
   let e : Q ≃ₜ* parabolic F l := (ContinuousMulEquiv.refl _).ofSubgroups Q _ hQ
   obtain ⟨b, rfl⟩ := e.surjective p
   have he : (e b : WithConv (G →ₐ[F] F)) = b := ContinuousMulEquiv.coe_ofSubgroups_apply _ hQ b
@@ -197,6 +194,6 @@ theorem BialgHom.modularCharacter_eq_conjModulus_unipotent {F : Type u} [Field F
   rw [ContinuousMulEquiv.modularCharacter_apply, l.conjModulus_unipotent,
     l.unipotentAdjointDet_apply]
   simp only [he]
-  exact HopfIdeal.modularCharacter_eq_of_adjointModulus_eq _ hU.symm
-    (fun x ↦ by rw [LocalIntegration.adjointModulus_apply,
-      hZ.det_adjointRepresentation_parabolic_eq]) _
+  exact HopfIdeal.IsNormal.modularCharacter_eq_normalizedAbsoluteValue_stabilizerAdjointDet _
+    hU.symm _ fun x _ ↦ by rw [LocalIntegration.adjointModulus_apply,
+      hZ.det_adjointRepresentation_parabolic_eq]

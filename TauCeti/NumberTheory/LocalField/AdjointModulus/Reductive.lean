@@ -14,6 +14,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Determinant
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
 
 /-!
@@ -72,15 +73,11 @@ theorem adjointModulus_eq_one_of_reductive_identityComponent
   obtain ⟨x, hx⟩ := (HopfIdeal.mem_range_mapDomain_mkBialgHom_iff _).2
     ((CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).1 hg)
   -- The identity component has the same Lie algebra as the group.
-  have hb : Function.Bijective
-      (derivationComp (B := F) (CommHopfAlgCat.mkQuotient H.obj I).hom) := by
-    refine ⟨fun a b h ↦ derivationCompLieHom_injective_of_surjective _
-      (CommHopfAlgCat.mkQuotient_surjective _ _)
-      (by simpa only [derivationCompLieHom_apply]), fun d ↦ ?_⟩
-    obtain ⟨d', hd'⟩ := (I.quotientLieEquiv (B := F)).surjective
-      ⟨d, (HopfIdeal.lieSubalgebra_identityComponentHopfIdeal_eq_top (k := F) (H := H)).ge trivial⟩
-    exact ⟨d', (I.quotientLieHom_apply _).symm.trans
-      ((I.quotientLieEquiv_apply_coe _).symm.trans (congrArg Subtype.val hd'))⟩
+  have hb : Function.Bijective (I.quotientLieHom (B := F)) := by
+    refine ⟨I.quotientLieHom_injective, ?_⟩
+    rw [← LieHom.range_eq_top, ← HopfIdeal.lieSubalgebra_eq_range]
+    exact HopfIdeal.lieSubalgebra_identityComponentHopfIdeal_eq_top
+  rw [funext I.quotientLieHom_apply] at hb
   have hx₁ : adjointModulus F (FiniteTypeCommHopfAlgCat.identityComponent H) F x = 1 := by
     rw [adjointModulus_apply, hH.det_adjointRepresentation_eq_one, map_one, NNRat.cast_one]
   have h : adjointModulus F H F g ^ n = 1 := by
@@ -107,7 +104,7 @@ private theorem adjointModulus_eq_normalizedAbsoluteValue_det_of_kernelHopfIdeal
     (BialgHom.mapDomain f.hom h)
   rw [adjointModulus_apply, one_apply] at hQ₁
   rw [adjointModulus_apply,
-    FiniteTypeCommHopfAlgCat.det_adjointRepresentation_eq_mul_of_kernelHopfIdeal_eq f hf hker
+    CommHopfAlgCat.Hom.det_adjointRepresentation_eq_mul_of_kernelHopfIdeal_eq f hf hker
       (FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal H),
     map_mul, NNRat.cast_mul, hQ₁, mul_one]
 

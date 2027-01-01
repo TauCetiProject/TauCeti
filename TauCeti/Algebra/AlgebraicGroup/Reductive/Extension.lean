@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.FiniteType
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.Extension
@@ -29,10 +31,15 @@ conditions of reductivity are closed under extensions separately:
 The extension is a short exact sequence in the sense of `CommHopfAlgCat.IsShortExact`. The proof
 is valid over every field, in every characteristic.
 
-## Main declaration
+If a normal subgroup `N` of `G` has a reductive complement `L`, then the quotient `G ⧸ N` is
+reductive, since it is isomorphic to `L`.
+
+## Main declarations
 
 * `TauCeti.reductiveCommHopfAlgProperty.of_isShortExact`: extensions of reductive groups by
   reductive groups are reductive.
+* `TauCeti.reductiveCommHopfAlgProperty.coinvariants_of_isComplement`: `G ⧸ N` is reductive if `N`
+  has a reductive complement.
 
 ## References
 
@@ -90,6 +97,20 @@ theorem of_isShortExact {Q G N : FiniteTypeCommHopfAlgCat.{u, u} k}
     (FiniteTypeCommHopfAlgCat.baseChange (K := K) Q) hQK _ hK.faithfullyFlat.injective ?_
   rw [← FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal e, hNK,
     HopfIdeal.comapOfSurjective_augmentation]
+
+/-- **The quotient by a normal subgroup with a reductive complement is reductive.** If `L` is a
+complement of the normal subgroup `N` of `P` and `L` is reductive, then `P ⧸ N` is reductive, since
+`L → P ⧸ N` is an isomorphism. -/
+theorem coinvariants_of_isComplement {P : FiniteTypeCommHopfAlgCat.{u, u} k}
+    {N L : HopfIdeal k P}
+    (hL : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient P L))
+    (hN : N.IsNormal) (hNL : N.IsComplement L) :
+    reductiveCommHopfAlgProperty k ⟨CommHopfAlgCat.coinvariants hN,
+      (finiteTypeCommHopfAlgProperty_iff _).mpr hN.finiteType_coinvariants⟩ :=
+  have : IsIso (CommHopfAlgCat.coinvariantsι hN ≫ CommHopfAlgCat.mkQuotient P.obj L) :=
+    (ConcreteCategory.isIso_iff_bijective _).mpr (HopfIdeal.isComplement_iff.mp hNL)
+  (reductiveCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _
+    (asIso (CommHopfAlgCat.coinvariantsι hN ≫ CommHopfAlgCat.mkQuotient P.obj L)).symm) hL
 
 end reductiveCommHopfAlgProperty
 

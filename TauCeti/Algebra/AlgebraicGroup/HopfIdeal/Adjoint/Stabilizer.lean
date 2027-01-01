@@ -193,11 +193,11 @@ theorem val_stabilizerAdjointDet_of_eq_comapOfSurjective {K : Type*} [CommRing K
         (N.lieSubalgebra (B := R)) (derivationCompLieHom_injective_of_surjective f hf)).trans
       (LieEquiv.ofEq _ _ (congrArg SetLike.coe
         (N.lieSubalgebra_comapOfSurjective f hf).symm))).toLinearEquiv
-  -- `e` is composed of two equivalences, which act on elements by the differential and trivially.
   have he (d) : (e d : Derivation R H (Bialgebra.CounitAlgebra R H R)) =
-      derivationComp (B := R) f d :=
-    (show (e d : Derivation R H (Bialgebra.CounitAlgebra R H R)) =
-      derivationCompLieHom (B := R) f d from rfl).trans (derivationCompLieHom_apply f _)
+      derivationComp (B := R) f d := by
+    rw [LieEquiv.coe_toLinearEquiv, LieEquiv.trans_apply, LieEquiv.ofEq_apply]
+    exact (LieSubalgebra.equivMapOfInjective_toFun_coe _ _ _ d).trans
+      (derivationCompLieHom_apply f _)
   rw [val_stabilizerAdjointDet_apply]
   refine LinearMap.projectiveDet_eq_map_of_comp_eq (σ := RingHom.id R) e _ _ fun d ↦
     Subtype.ext ?_

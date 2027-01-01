@@ -23,8 +23,6 @@ explicit values.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal`: the rational
-  points of `R_u(P(w))` are the block unitriangular matrices.
 * `TauCeti.GeneralLinear.unipotentRadicalModulusChar_weightParabolicDefiningHopfIdeal`: the two
   modulus characters agree.
 
@@ -44,20 +42,6 @@ namespace TauCeti.GeneralLinear
 
 variable {F : Type u} [Field F] {N : ℕ}
 
-/-- The rational points of the unipotent radical of `P(w)` are the block unitriangular matrices. -/
-theorem map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal (w : Fin N → ℤ) :
-    (HopfIdeal.unipotentRadicalPoints
-        (G := FiniteTypeCommHopfAlgCat.of F (coordinateHopfAlgebra F N))
-        (weightParabolicDefiningHopfIdeal F w)).map
-          (pointsMulEquiv (R := F) (A := F) N).toMonoidHom =
-      unitriangularSubgroup (toDual ∘ w) F := by
-  ext g
-  obtain ⟨g, rfl⟩ := (pointsMulEquiv (R := F) (A := F) N).surjective g
-  rw [Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply, HopfIdeal.unipotentRadicalPoints,
-    unipotentRadical_weightParabolicDefiningHopfIdeal, mem_unitriangularSubgroup,
-    Matrix.blockUnitriangular_iff_forall_le]
-  exact mem_weightUnipotentDefiningPointsSubgroup_iff F w g
-
 /-- **The modulus character of the standard parabolic subgroups of `GL_N`**, defined by the
 unipotent radical of the algebraic group `P(w)`, is the modulus character of the group of block
 triangular matrices. -/
@@ -71,10 +55,10 @@ theorem unipotentRadicalModulusChar_weightParabolicDefiningHopfIdeal [ValuativeR
         (G := FiniteTypeCommHopfAlgCat.of F (coordinateHopfAlgebra F N))
         (weightParabolicDefiningHopfIdeal F w) u b =
       blockModulusChar F (toDual ∘ w) u p := by
-  rw [Units.blockModulusChar_def]
+  rw [HopfIdeal.unipotentRadicalModulusChar_def, Units.blockModulusChar_def]
   exact ((pointsContinuousMulEquiv N).modulusChar_eq_modulusChar _ _ _ _ _
     (by rw [coe_pointsContinuousMulEquiv]
-        exact map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal w) u
+        exact map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal F w) u
     ((pointsContinuousMulEquiv_apply N _).trans hbp)).symm
 
 end TauCeti.GeneralLinear

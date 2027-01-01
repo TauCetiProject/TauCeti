@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.RingTheory.Smooth.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 public import TauCeti.NumberTheory.LocalField.AdjointModulus.Basic
 public import TauCeti.NumberTheory.LocalField.Topology
+public import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.IndexRatio
@@ -46,6 +48,9 @@ scaling, `G(E) = Eˣ` is commutative, but `|det Ad(t)|_E = |t|_E`.
 * `TauCeti.LocalIntegration.isMulRightInvariant_of_subsingleton_groupLike`: `G(E)` is unimodular if
   the cotangent space of `G` at the identity is free, as it is when `k` is a field, and `G` has no
   nontrivial characters over `k`.
+* `TauCeti.HopfIdeal.IsNormal.modularCharacter_eq_normalizedAbsoluteValue_stabilizerAdjointDet`: for
+  a smooth closed subgroup `B` with a normal subgroup `N`, the modular character of `B(E)` is
+  `|det (Ad b | Lie N)|` wherever this is the adjoint modulus of `B`.
 
 ## References
 
@@ -58,7 +63,7 @@ scaling, `G(E) = Eˣ` is commutative, but `|det Ad(t)|_E = |t|_E`.
 
 public section
 
-open MeasureTheory WithConv
+open MeasureTheory TauCeti.PointTopology WithConv
 open scoped NNReal TauCeti.PointTopology TensorProduct
 
 universe u
@@ -126,3 +131,32 @@ theorem isMulRightInvariant_of_subsingleton_groupLike
 end Measure
 
 end TauCeti.LocalIntegration
+
+/-- **The modular character computed on a normal subgroup.** Let `B` be a smooth closed subgroup of
+an affine group of finite type over a nonarchimedean local field `F`, and `N` a normal closed
+subgroup of `B`. If the adjoint action of a rational point `b` of `B` on `Lie B` and on `Lie N` has
+determinants of the same absolute value, then the modular character of `B(F)` at `b` is
+`|det (Ad b | Lie N)|`. Here `J` cuts out `N` as a closed subgroup of the ambient group. -/
+theorem TauCeti.HopfIdeal.IsNormal.modularCharacter_eq_normalizedAbsoluteValue_stabilizerAdjointDet
+    {F : Type u} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} F} {B J : HopfIdeal F G}
+    [Algebra.Smooth F (FiniteTypeCommHopfAlgCat.quotient G B)]
+    {N : HopfIdeal F (FiniteTypeCommHopfAlgCat.quotient G B)} (hN : N.IsNormal)
+    (hJ : J = N.comapOfSurjective (CommHopfAlgCat.mkQuotient G.obj B).hom
+      (CommHopfAlgCat.mkQuotient_surjective _ _))
+    {b : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F)}
+    (hb : (b : WithConv (G →ₐ[F] F)) ∈ MulAction.stabilizer (WithConv (G →ₐ[F] F)) J)
+    (hmod : ∀ x : WithConv (FiniteTypeCommHopfAlgCat.quotient G B →ₐ[F] F),
+      BialgHom.mapDomain (CommHopfAlgCat.mkQuotient G.obj B).hom x = b →
+        LocalIntegration.adjointModulus F _ F x =
+          (normalizedAbsoluteValue F (LinearMap.det (hN.adjointRepresentation F x)) : ℝ≥0)) :
+    Measure.modularCharacter b =
+      (normalizedAbsoluteValue F (J.stabilizerAdjointDet ⟨b, hb⟩ : Fˣ) : ℝ≥0) := by
+  obtain ⟨x, rfl⟩ := (quotientPointsSubgroupContinuousMulEquiv F G.obj B).surjective b
+  have hx : BialgHom.mapDomain (CommHopfAlgCat.mkQuotient G.obj B).hom x =
+      quotientPointsSubgroupContinuousMulEquiv F G.obj B x := by
+    rw [coe_quotientPointsSubgroupContinuousMulEquiv_apply, CommHopfAlgCat.coe_quotientPointsHom]
+  rw [ContinuousMulEquiv.modularCharacter_apply,
+    LocalIntegration.modularCharacter_eq_adjointModulus, hmod x hx,
+    HopfIdeal.val_stabilizerAdjointDet_of_eq_comapOfSurjective hN _ _ hJ x hx,
+    LinearMap.projectiveDet_eq_det]

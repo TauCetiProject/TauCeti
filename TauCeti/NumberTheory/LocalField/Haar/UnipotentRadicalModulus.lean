@@ -27,9 +27,7 @@ coefficients in `A`, and for a square root `u` of `q` in `A` it is the square ro
 cocharacter defining `B`, no Levi subgroup and no assumption on the characteristic are needed.
 
 The character is the modulus character `Subgroup.modulusChar` of the subgroup `R_u(B)(F)`, which
-`B(F)` normalizes. All results on `Subgroup.modulusChar` therefore apply to it, among them
-`Subgroup.modulusChar_mul`, `Subgroup.sq_modulusChar_of_sq_eq`,
-`Subgroup.unitsMap_comp_modulusChar` and `Subgroup.isSmoothCharacter_modulusChar`.
+`B(F)` normalizes.
 
 ## Main definitions
 
@@ -44,8 +42,12 @@ The character is the modulus character `Subgroup.modulusChar` of the subgroup `R
   `u ^ (-v(det (Ad b | Lie R_u(B))))`.
 * `TauCeti.HopfIdeal.unipotentRadicalModulusChar_eq_one_of_mem`: the character is trivial on
   `R_u(B)(F)`.
-* `TauCeti.HopfIdeal.unipotentRadicalModulusChar_apply_eq_parabolicModulusChar`: for the parabolic
-  subgroup `P(λ)` of a cocharacter with `R_u(Z(λ)) = 1` it is `BialgHom.parabolicModulusChar`.
+* `TauCeti.HopfIdeal.isSmoothCharacter_unipotentRadicalModulusChar`: the character is smooth.
+* `TauCeti.HopfIdeal.sq_unipotentRadicalModulusChar_of_sq_eq`: the character for a square root of
+  `q` is a square root of `δ_B`.
+* `BialgHom.unipotentRadicalModulusChar_apply_eq_parabolicModulusChar`: for the parabolic subgroup
+  `P(λ)` of a cocharacter with smooth `U(λ)` and `R_u(Z(λ)) = 1` it is
+  `BialgHom.parabolicModulusChar`.
 
 ## References
 
@@ -94,20 +96,36 @@ local field `F` with residue field of order `q`: for a unit `u` of `A`, it sends
 `u ^ n` if conjugation by `b` scales Haar measure on `R_u(B)(F)` by `q ^ n`. For a parabolic
 subgroup of a reductive group and `u = q` it is `δ_B`, and for a square root `u` of `q` it is
 `δ_B^{1/2}`. -/
-noncomputable abbrev unipotentRadicalModulusChar (u : Aˣ) :
+noncomputable def unipotentRadicalModulusChar (u : Aˣ) :
     CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F) →* Aˣ :=
   B.unipotentRadicalPoints.modulusChar
     B.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
     (one_lt_natCard_residueField (K := F) (R := ℕ))
     (fun b ↦ ⟨_, B.conjModulus_unipotentRadicalPoints_eq_zpow b⟩) u
 
+/-- `unipotentRadicalModulusChar` is the modulus character `Subgroup.modulusChar` of the rational
+points of the unipotent radical. -/
+theorem unipotentRadicalModulusChar_def (u : Aˣ) :
+    B.unipotentRadicalModulusChar u =
+      B.unipotentRadicalPoints.modulusChar
+        B.quotientPointsSubgroup_le_normalizer_unipotentRadicalPoints
+        (one_lt_natCard_residueField (K := F) (R := ℕ))
+        (fun b ↦ ⟨_, B.conjModulus_unipotentRadicalPoints_eq_zpow b⟩) u :=
+  (rfl)
+
 /-- The modulus character for `u` sends `b` to `u ^ (-v(det (Ad b | Lie R_u(B))))`. -/
 theorem unipotentRadicalModulusChar_apply (u : Aˣ)
     (b : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F)) :
     B.unipotentRadicalModulusChar u b =
-      u ^ (-(normalizedValuation F (B.unipotentRadicalAdjointDet b)).toAdd) :=
-  Subgroup.modulusChar_apply_of_conjModulus_eq _ _ _ u
+      u ^ (-(normalizedValuation F (B.unipotentRadicalAdjointDet b)).toAdd) := by
+  rw [unipotentRadicalModulusChar_def]
+  exact Subgroup.modulusChar_apply_of_conjModulus_eq _ _ _ u
     (B.conjModulus_unipotentRadicalPoints_eq_zpow b)
+
+/-- The character for `1` is trivial. -/
+@[simp]
+theorem unipotentRadicalModulusChar_one : B.unipotentRadicalModulusChar (1 : Aˣ) = 1 := by
+  rw [unipotentRadicalModulusChar_def, Subgroup.modulusChar_one]
 
 /-- The modulus character is trivial on the rational points of the unipotent radical. -/
 theorem unipotentRadicalModulusChar_eq_one_of_mem (u : Aˣ)
@@ -117,38 +135,91 @@ theorem unipotentRadicalModulusChar_eq_one_of_mem (u : Aˣ)
   rw [unipotentRadicalModulusChar_apply, B.unipotentRadicalAdjointDet_eq_one_of_mem hb, map_one,
     toAdd_one, neg_zero, zpow_zero]
 
+/-- **The modulus character of a closed subgroup is smooth**: its kernel is open. -/
+theorem isSmoothCharacter_unipotentRadicalModulusChar (u : Aˣ) :
+    IsSmoothCharacter (B.unipotentRadicalModulusChar u) := by
+  rw [unipotentRadicalModulusChar_def]
+  exact Subgroup.isSmoothCharacter_modulusChar _ _ _ u
+
+/-- Changing coefficients along `f` replaces `u` by `f u`. -/
+theorem unitsMap_comp_unipotentRadicalModulusChar {A' : Type*} [Monoid A'] (f : A →* A')
+    (u : Aˣ) :
+    (Units.map f).comp (B.unipotentRadicalModulusChar u) =
+      B.unipotentRadicalModulusChar (Units.map f u) := by
+  simp only [unipotentRadicalModulusChar_def, Subgroup.unitsMap_comp_modulusChar]
+
 /-- Conjugating the subgroup by a rational point `g` transports the modulus character:
 `δ_{gBg⁻¹}(g b g⁻¹) = δ_B(b)`. -/
 theorem unipotentRadicalModulusChar_conjugate (u : Aˣ) (g : WithConv (G →ₐ[F] F))
     {b : CommHopfAlgCat.quotientPointsSubgroup G.obj B (CommAlgCat.of F F)}
     {b' : CommHopfAlgCat.quotientPointsSubgroup G.obj (B.conjugate g) (CommAlgCat.of F F)}
     (hb : (b' : WithConv (G →ₐ[F] F)) = g * b * g⁻¹) :
-    (B.conjugate g).unipotentRadicalModulusChar u b' = B.unipotentRadicalModulusChar u b :=
-  (ContinuousAut.conj g).modulusChar_eq_modulusChar _ _ _ _ _
+    (B.conjugate g).unipotentRadicalModulusChar u b' = B.unipotentRadicalModulusChar u b := by
+  rw [unipotentRadicalModulusChar_def, unipotentRadicalModulusChar_def]
+  exact (ContinuousAut.conj g).modulusChar_eq_modulusChar _ _ _ _ _
     (Subgroup.ext fun x ↦ by
       simp [Subgroup.mem_map, Subgroup.mem_smul_pointwise_iff_exists]) u
     (by rw [hb, ContinuousAut.conj_apply])
 
+end Monoid
+
+section CommMonoid
+
+variable {A : Type*} [CommMonoid A]
+
+/-- The modulus character is multiplicative in the unit `u`. -/
+@[simp]
+theorem unipotentRadicalModulusChar_mul (u v : Aˣ) :
+    B.unipotentRadicalModulusChar (u * v) =
+      B.unipotentRadicalModulusChar u * B.unipotentRadicalModulusChar v := by
+  simp only [unipotentRadicalModulusChar_def, Subgroup.modulusChar_mul]
+
+/-- The character for `u⁻¹` is the inverse of the character for `u`. For a square root `u` of `q`
+this is `δ_B^{-1/2}`. -/
+@[simp]
+theorem unipotentRadicalModulusChar_inv (u : Aˣ) :
+    B.unipotentRadicalModulusChar u⁻¹ = (B.unipotentRadicalModulusChar u)⁻¹ := by
+  simp only [unipotentRadicalModulusChar_def, Subgroup.modulusChar_inv]
+
+/-- The character for `u ^ n` is the `n`-th power of the character for `u`. -/
+@[simp]
+theorem unipotentRadicalModulusChar_pow (u : Aˣ) (n : ℕ) :
+    B.unipotentRadicalModulusChar (u ^ n) = B.unipotentRadicalModulusChar u ^ n := by
+  simp only [unipotentRadicalModulusChar_def, Subgroup.modulusChar_pow]
+
+/-- **The square root of the modulus character.** If `r` is a square root of `u`, the character for
+`r` is a square root of the character for `u`. For `u = q` this is `(δ_B^{1/2})² = δ_B`. -/
+theorem sq_unipotentRadicalModulusChar_of_sq_eq {r u : Aˣ} (hr : r ^ 2 = u) :
+    B.unipotentRadicalModulusChar r ^ 2 = B.unipotentRadicalModulusChar u := by
+  rw [← unipotentRadicalModulusChar_pow, hr]
+
+end CommMonoid
+
+end TauCeti.HopfIdeal
+
+open TauCeti
+
 /-- **The modulus character of the parabolic subgroup of a cocharacter.** Let `λ` be a cocharacter
-of a smooth group such that the unipotent radical of its centralizer `Z(λ)` is trivial, for instance
-because `Z(λ)` is reductive. Then the modulus character of `P(λ)`, which is defined by conjugation
-on `U(λ)(F)`, is the modulus character of the closed subgroup `P(λ)`. -/
-theorem unipotentRadicalModulusChar_apply_eq_parabolicModulusChar [Algebra.Smooth F G]
-    (l : G →ₐc[F] LaurentPolynomial F)
+of an affine group of finite type over `F` such that `U(λ)` is smooth and the unipotent radical of
+the centralizer `Z(λ)` is trivial, for instance because the group is smooth and `Z(λ)` is reductive.
+Then the modulus character of `P(λ)`, which is defined by conjugation on `U(λ)(F)`, is the modulus
+character of the closed subgroup `P(λ)`. -/
+theorem BialgHom.unipotentRadicalModulusChar_apply_eq_parabolicModulusChar {F : Type u} [Field F]
+    [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} F} (l : G →ₐc[F] LaurentPolynomial F)
+    [Algebra.Smooth F (G ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
     (hZ : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
         (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l)) =
       HopfIdeal.augmentation F (FiniteTypeCommHopfAlgCat.quotient G (leviDefiningHopfIdeal l)))
-    (u : Aˣ)
+    {A : Type*} [Monoid A] (u : Aˣ)
     {b : CommHopfAlgCat.quotientPointsSubgroup G.obj (parabolicDefiningHopfIdeal l)
       (CommAlgCat.of F F)} {p : parabolic F l} (hbp : (b : WithConv (G →ₐ[F] F)) = p) :
     (parabolicDefiningHopfIdeal l).unipotentRadicalModulusChar u b =
       l.parabolicModulusChar u p := by
-  rw [l.parabolicModulusChar_def]
+  rw [l.parabolicModulusChar_def, HopfIdeal.unipotentRadicalModulusChar_def]
   refine (ContinuousMulEquiv.refl _).modulusChar_eq_modulusChar _ _ _ _ _ ?_ u hbp.symm
   rw [HopfIdeal.unipotentRadicalPoints,
-    (l.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff).mpr hZ]
-  exact (Subgroup.map_id _).trans l.quotientPointsSubgroup_unipotentDefiningHopfIdeal.symm
-
-end Monoid
-
-end TauCeti.HopfIdeal
+    l.unipotentRadical_parabolicDefiningHopfIdeal_eq_iff.mpr hZ]
+  refine Eq.trans ?_ l.quotientPointsSubgroup_unipotentDefiningHopfIdeal.symm
+  ext
+  simp
