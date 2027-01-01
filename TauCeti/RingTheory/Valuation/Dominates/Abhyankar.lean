@@ -66,7 +66,7 @@ first case applies to `W` on `R_𝔪`.
   with fraction field `K` and dominated by `V`, such that `dim S + n ≤ dim R`.
 * `ValuationSubring.trdeg_residueField_comapResidue_eq`: for a composite `V = W ∘ O` centred at `p`
   through `W`, with `U` the valuation subring of `κ(p)` induced by `O`,
-  `trdeg(κ_V / κ_R) = trdeg(κ_U / κ_{R ⧸ p}) + trdeg(κ_O / κ_U)`.
+  `trdeg(κ_V / κ_R) = trdeg(κ_U / κ_{R ⧸ p}) + trdeg(κ_O / κ_U)`, as lifted cardinals.
 * `ValuationSubring.rank_valueGroup_add_trdeg_le_of_isCenteredAt`: for such a composite,
   `rr(Γ_V) + trdeg(κ_V / κ_R)` is at most `rr(Γ_W) + trdeg(κ_W / κ(p))` plus
   `rr(Γ_U) + trdeg(κ_U / κ_{R ⧸ p})`.
@@ -232,13 +232,14 @@ end ValuationSubring
 
 namespace ValuationSubring
 
-universe u
+universe u v
 
 /-- Let `V = W ∘ O` dominate the local ring `R`, where `O` is the valuation subring of a valuation
 `v` of `κ_W`, and let `W` be centred at `p` on `R`. If the valuation subring `U` of `κ(p)` induced
 by `v` dominates `R ⧸ p`, then `trdeg(κ_V / κ_R) = trdeg(κ_U / κ_{R ⧸ p}) + trdeg(κ_O / κ_U)`: the
-residue field of `V` is that of `O`, and `κ_{R ⧸ p}` is algebraic over `κ_R`. -/
-theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
+residue field of `V` is that of `O`, and `κ_{R ⧸ p}` is algebraic over `κ_R`. The cardinals are
+lifted to a common universe, since `R` and `K` may live in different universes. -/
+theorem trdeg_residueField_comapResidue_eq {K : Type u} {R : Type v} [Field K]
     [CommRing R] [IsLocalRing R] [Algebra R K] {W : ValuationSubring K} {Γ : Type*}
     [LinearOrderedCommGroupWithZero Γ] (v : Valuation (ResidueField W) Γ)
     [Algebra R (W.comapResidue v.valuationSubring)]
@@ -251,12 +252,13 @@ theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
       p.ResidueField]
     [IsLocalHom (algebraMap (R ⧸ p)
       (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)] :
-    Algebra.trdeg (ResidueField R) (ResidueField (W.comapResidue v.valuationSubring)) =
-      Algebra.trdeg (ResidueField (R ⧸ p))
-          (ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring) +
-        Algebra.trdeg
+    Cardinal.lift.{v}
+        (Algebra.trdeg (ResidueField R) (ResidueField (W.comapResidue v.valuationSubring))) =
+      Cardinal.lift.{u} (Algebra.trdeg (ResidueField (R ⧸ p))
+          (ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)) +
+        Cardinal.lift.{v} (Algebra.trdeg
           (ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)
-          (ResidueField v.valuationSubring) := by
+          (ResidueField v.valuationSubring)) := by
   have : IsLocalHom (Ideal.Quotient.mk p) := .of_surjective _ Ideal.Quotient.mk_surjective
   let q := ResidueField.map (Ideal.Quotient.mk p)
   let : Algebra (ResidueField R) (ResidueField (R ⧸ p)) := q.toAlgebra
@@ -300,9 +302,9 @@ theorem trdeg_residueField_comapResidue_eq {K R : Type u} [Field K]
     congr 1
     exact Subtype.ext
       (IsScalarTower.algebraMap_apply R (W.comapResidue v.valuationSubring) K r).symm
-  rw [(AlgEquiv.ofCommutes _ hcomm).trdeg_eq, ← trdeg_add_eq (R := ResidueField R)
-    (S := ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)
-    (A := ResidueField v.valuationSubring),
+  rw [(AlgEquiv.ofCommutes _ hcomm).trdeg_eq, ← lift_trdeg_add_eq (ResidueField R)
+    (ResidueField (v.comap (algebraMap p.ResidueField (ResidueField W))).valuationSubring)
+    (ResidueField v.valuationSubring),
     TauCeti.trdeg_eq_of_isAlgebraic_base (R := ResidueField R) (S := ResidueField (R ⧸ p))]
 
 /-- **The composite reduction.** Let `V = W ∘ O` dominate the local ring `R`, where `O` is the
@@ -310,7 +312,7 @@ valuation subring of a valuation `v` of `κ_W`, and let `W` be centred at `p` on
 the valuation subring of `κ(p)` induced by `v`, and suppose that it dominates `R ⧸ p`. Then
 `rr(Γ_V) + trdeg(κ_V / κ_R)` is at most the sum of `rr(Γ_W) + trdeg(κ_W / κ(p))` and
 `rr(Γ_U) + trdeg(κ_U / κ_{R ⧸ p})`. -/
-theorem rank_valueGroup_add_trdeg_le_of_isCenteredAt {K R : Type u} [Field K]
+theorem rank_valueGroup_add_trdeg_le_of_isCenteredAt {K : Type u} {R : Type v} [Field K]
     [CommRing R] [IsLocalRing R] [Algebra R K] {W : ValuationSubring K} {Γ : Type*}
     [LinearOrderedCommGroupWithZero Γ] (v : Valuation (ResidueField W) Γ)
     [Algebra R (W.comapResidue v.valuationSubring)]
@@ -339,8 +341,9 @@ theorem rank_valueGroup_add_trdeg_le_of_isCenteredAt {K R : Type u} [Field K]
   have hrank := congrArg Cardinal.toENat (rank_valueGroup_comapResidue v.valuationSubring)
   rw [map_add] at hrank
   -- The residue field of `V` is that of `O`.
-  have htd := trdeg_residueField_comapResidue_eq v hp hf
-  rw [hrank, htd, map_add]
+  have htd := congrArg Cardinal.toENat (trdeg_residueField_comapResidue_eq v hp hf)
+  rw [map_add, Cardinal.toENat_lift, Cardinal.toENat_lift, Cardinal.toENat_lift] at htd
+  rw [hrank, htd]
   generalize (Module.rank ℤ (Additive W.ValueGroupˣ)).toENat = a at *
   generalize (Module.rank ℤ (Additive v.valuationSubring.ValueGroupˣ)).toENat = b at *
   generalize (Module.rank ℤ (Additive (v.comap (algebraMap p.ResidueField
