@@ -9,10 +9,9 @@ public import Mathlib.Basic.Complex.Basic
 -- The two subalgebras of functions on `GL n k` the definitions below are stated against; this
 -- module also supplies `MvPolynomial.eval`, in which their coordinate form is written.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
--- The subalgebra-generic behaviour of matrix coefficients under change of basis, quotients,
--- tensor products and tensor powers; this module also supplies `Basis.piTensorProduct`, the basis
--- the tensor-power results below are stated against.
-public import TauCeti.RepresentationTheory.MatrixCoefficients
+-- `Representation.HasCoefficientsIn`, of which polynomiality and rationality are cases, with its
+-- closure under quotients, duals, tensor products, and tensor and exterior powers.
+public import TauCeti.RepresentationTheory.HasCoefficientsIn
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
@@ -69,6 +68,10 @@ reducibility of rational representations, which requires the theory of reductive
 * `TauCeti.isPolynomialRep_iff_forall_mem_polynomialFunctions` and
   `TauCeti.isRationalRep_iff_forall_mem_rationalFunctions`: **basis independence**, the entry
   condition against an arbitrary basis characterises the property.
+* `TauCeti.isPolynomialRep_iff_hasCoefficientsIn` and
+  `TauCeti.isRationalRep_iff_hasCoefficientsIn`: the two properties are
+  `Representation.HasCoefficientsIn` for the polynomial and the rational functions, whence the
+  closure properties below.
 * `TauCeti.IsRationalRep.dual_apply_mem_rationalFunctions`: the matrix coefficients
   `g ↦ f (ρ g w)` of a rational representation are rational functions, and
   `TauCeti.isRationalRep_iff_forall_dual_apply_mem_rationalFunctions`: this characterises
@@ -225,36 +228,36 @@ theorem IsPolynomialRep.isRationalRep (h : IsPolynomialRep ρ) : IsRationalRep �
     polynomialFunctions_le_rationalFunctions
       (mem_polynomialFunctions.mpr ⟨P i j, fun g => hP g i j⟩)
 
+/-- **Polynomial representations are those with polynomial matrix coefficients**: polynomiality is
+`Representation.HasCoefficientsIn` for the polynomial functions on `GL n ℂ`. -/
+theorem isPolynomialRep_iff_hasCoefficientsIn :
+    IsPolynomialRep ρ ↔ ρ.HasCoefficientsIn (polynomialFunctions ℂ n) := by
+  rw [Representation.hasCoefficientsIn_iff_exists_toMatrix_mem]
+  exact ⟨fun h ↦ h.imp fun b _ ↦ (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mp h,
+    fun ⟨b, hb⟩ ↦ (isPolynomialRep_iff_forall_mem_polynomialFunctions b).mpr hb⟩
+
+/-- **Rational representations are those with rational matrix coefficients**: rationality is
+`Representation.HasCoefficientsIn` for the rational functions on `GL n ℂ`. -/
+theorem isRationalRep_iff_hasCoefficientsIn :
+    IsRationalRep ρ ↔ ρ.HasCoefficientsIn (rationalFunctions ℂ n) := by
+  rw [Representation.hasCoefficientsIn_iff_exists_toMatrix_mem]
+  exact ⟨fun h ↦ h.imp fun b _ ↦ (isRationalRep_iff_forall_mem_rationalFunctions b).mp h,
+    fun ⟨b, hb⟩ ↦ (isRationalRep_iff_forall_mem_rationalFunctions b).mpr hb⟩
+
 /-- **A quotient of a polynomial representation is polynomial.**  This is the form in which the
-functorial powers below inherit polynomiality from the tensor power. -/
+symmetric powers below inherit polynomiality from the tensor power. -/
 theorem IsPolynomialRep.of_surjective {V : Type y} [AddCommMonoid V] [Module ℂ V]
     {σ : Representation ℂ (GL (Fin n) ℂ) V} (h : IsPolynomialRep ρ)
-    (f : Representation.IntertwiningMap ρ σ) (hf : Function.Surjective f) : IsPolynomialRep σ := by
-  -- `Module.finBasis` needs an additive group; over the field `ℂ` one is recovered from the module
-  -- structure, with negation `(-1) • ·`, extending the given `AddCommMonoid`.
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℂ
-  obtain ⟨b, P, hP⟩ := h
-  have : Module.Finite ℂ W := Module.Finite.of_basis b
-  have : Module.Finite ℂ V := Module.Finite.of_surjective f.toLinearMap hf
-  exact (isPolynomialRep_iff_forall_mem_polynomialFunctions (Module.finBasis ℂ V)).mpr fun i j =>
-    ρ.toMatrix_mem_of_toMatrix_mem_of_surjective (polynomialFunctions ℂ n).toSubmodule b
-      (Module.finBasis ℂ V) f hf
-      (fun p l => mem_polynomialFunctions.mpr ⟨P p l, fun g => hP g p l⟩) i j
+    (f : Representation.IntertwiningMap ρ σ) (hf : Function.Surjective f) : IsPolynomialRep σ :=
+  isPolynomialRep_iff_hasCoefficientsIn.mpr
+    ((isPolynomialRep_iff_hasCoefficientsIn.mp h).of_surjective f hf)
 
 /-- **A quotient of a rational representation is rational.** -/
 theorem IsRationalRep.of_surjective {V : Type y} [AddCommMonoid V] [Module ℂ V]
     {σ : Representation ℂ (GL (Fin n) ℂ) V} (h : IsRationalRep ρ)
-    (f : Representation.IntertwiningMap ρ σ) (hf : Function.Surjective f) : IsRationalRep σ := by
-  -- `Module.finBasis` needs an additive group; over the field `ℂ` one is recovered from the module
-  -- structure, with negation `(-1) • ·`, extending the given `AddCommMonoid`.
-  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℂ
-  obtain ⟨b, P, m, hP⟩ := h
-  have : Module.Finite ℂ W := Module.Finite.of_basis b
-  have : Module.Finite ℂ V := Module.Finite.of_surjective f.toLinearMap hf
-  exact (isRationalRep_iff_forall_mem_rationalFunctions (Module.finBasis ℂ V)).mpr fun i j =>
-    ρ.toMatrix_mem_of_toMatrix_mem_of_surjective (rationalFunctions ℂ n).toSubmodule b
-      (Module.finBasis ℂ V) f hf
-      (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, m, fun g => hP g p l⟩) i j
+    (f : Representation.IntertwiningMap ρ σ) (hf : Function.Surjective f) : IsRationalRep σ :=
+  isRationalRep_iff_hasCoefficientsIn.mpr
+    ((isRationalRep_iff_hasCoefficientsIn.mp h).of_surjective f hf)
 
 end BasisIndependence
 
@@ -294,11 +297,8 @@ theorem IsRationalRep.dual {V : Type y} [AddCommMonoid V] [Module ℂ V]
   -- The carrier is a `ℂ`-module, so its additive monoid is a group; this structure is
   -- recovered from the module structure, with negation `(-1) • ·`, extending the given monoid.
   let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℂ
-  have := h.finite
-  refine isRationalRep_iff_forall_dual_apply_mem_rationalFunctions.mpr fun F φ ↦ ?_
-  obtain ⟨w, rfl⟩ := (Module.evalEquiv ℂ V).surjective F
-  simpa [Representation.dual_apply, Module.Dual.transpose_apply] using
-    comp_inv_mem_rationalFunctions (h.dual_apply_mem_rationalFunctions φ w)
+  exact isRationalRep_iff_hasCoefficientsIn.mpr
+    ((isRationalRep_iff_hasCoefficientsIn.mp h).dual fun _ ↦ comp_inv_mem_rationalFunctions)
 
 /-- **A finite direct sum of rational representations is rational.** A matrix coefficient of the
 direct sum is a sum of matrix coefficients of the summands. -/
@@ -401,30 +401,23 @@ variable {ρ : Representation ℂ (GL (Fin n) ℂ) W} {σ : Representation ℂ (
 /-- **A tensor product of polynomial representations is polynomial.** -/
 theorem IsPolynomialRep.tprod (hρ : IsPolynomialRep ρ) (hσ : IsPolynomialRep σ) :
     IsPolynomialRep (ρ.tprod σ) := by
-  -- `Representation.toMatrix_tprod_mem` is stated for additive groups; over the field `ℂ` they are
+  -- `Representation.HasCoefficientsIn.tprod` is stated for additive groups; over `ℂ` they are
   -- recovered from the module structures, with negation `(-1) • ·`, extending the given monoids.
   let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
   let _ : AddCommGroup W' := Module.addCommMonoidToAddCommGroup ℂ
-  obtain ⟨b, P, hP⟩ := hρ
-  obtain ⟨c, Q, hQ⟩ := hσ
-  refine (isPolynomialRep_iff_forall_mem_polynomialFunctions (b.tensorProduct c)).mpr fun i j => ?_
-  exact Representation.toMatrix_tprod_mem _ b c
-    (fun p l => mem_polynomialFunctions.mpr ⟨P p l, fun g => hP g p l⟩)
-    (fun p l => mem_polynomialFunctions.mpr ⟨Q p l, fun g => hQ g p l⟩) i j
+  exact isPolynomialRep_iff_hasCoefficientsIn.mpr
+    ((isPolynomialRep_iff_hasCoefficientsIn.mp hρ).tprod
+      (isPolynomialRep_iff_hasCoefficientsIn.mp hσ))
 
 /-- **A tensor product of rational representations is rational.** -/
 theorem IsRationalRep.tprod (hρ : IsRationalRep ρ) (hσ : IsRationalRep σ) :
     IsRationalRep (ρ.tprod σ) := by
-  -- `Representation.toMatrix_tprod_mem` is stated for additive groups; over the field `ℂ` they are
+  -- `Representation.HasCoefficientsIn.tprod` is stated for additive groups; over `ℂ` they are
   -- recovered from the module structures, with negation `(-1) • ·`, extending the given monoids.
   let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
   let _ : AddCommGroup W' := Module.addCommMonoidToAddCommGroup ℂ
-  obtain ⟨b, P, mP, hP⟩ := hρ
-  obtain ⟨c, Q, mQ, hQ⟩ := hσ
-  refine (isRationalRep_iff_forall_mem_rationalFunctions (b.tensorProduct c)).mpr fun i j => ?_
-  exact Representation.toMatrix_tprod_mem _ b c
-    (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, mP, fun g => hP g p l⟩)
-    (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨Q p l, mQ, fun g => hQ g p l⟩) i j
+  exact isRationalRep_iff_hasCoefficientsIn.mpr
+    ((isRationalRep_iff_hasCoefficientsIn.mp hρ).tprod (isRationalRep_iff_hasCoefficientsIn.mp hσ))
 
 end TensorProduct
 
@@ -437,21 +430,15 @@ variable {ρ : Representation ℂ (GL (Fin n) ℂ) W}
 
 /-- **A tensor power of a polynomial representation is polynomial.** -/
 theorem IsPolynomialRep.tensorPower (h : IsPolynomialRep ρ) (d : ℕ) :
-    IsPolynomialRep (ρ.tensorPower d) := by
-  obtain ⟨b, P, hP⟩ := h
-  refine (isPolynomialRep_iff_forall_mem_polynomialFunctions
-    (Basis.piTensorProduct fun _ : Fin d => b)).mpr fun i j => ?_
-  exact Representation.toMatrix_tensorPower_mem _ b
-    (fun p l => mem_polynomialFunctions.mpr ⟨P p l, fun g => hP g p l⟩) i j
+    IsPolynomialRep (ρ.tensorPower d) :=
+  isPolynomialRep_iff_hasCoefficientsIn.mpr
+    ((isPolynomialRep_iff_hasCoefficientsIn.mp h).tensorPower d)
 
 /-- **A tensor power of a rational representation is rational.** -/
 theorem IsRationalRep.tensorPower (h : IsRationalRep ρ) (d : ℕ) :
-    IsRationalRep (ρ.tensorPower d) := by
-  obtain ⟨b, P, m, hP⟩ := h
-  refine (isRationalRep_iff_forall_mem_rationalFunctions
-    (Basis.piTensorProduct fun _ : Fin d => b)).mpr fun i j => ?_
-  exact Representation.toMatrix_tensorPower_mem _ b
-    (fun p l => mem_rationalFunctions_iff_inv.mpr ⟨P p l, m, fun g => hP g p l⟩) i j
+    IsRationalRep (ρ.tensorPower d) :=
+  isRationalRep_iff_hasCoefficientsIn.mpr
+    ((isRationalRep_iff_hasCoefficientsIn.mp h).tensorPower d)
 
 /-- The canonical map onto the symmetric power, as a surjective intertwining map out of the tensor
 power.  It is what makes the symmetric power inherit polynomiality and rationality. -/
@@ -463,18 +450,6 @@ private noncomputable def symmetricPowerIntertwiningMap (ρ : Representation ℂ
 private theorem symmetricPowerIntertwiningMap_surjective (ρ : Representation ℂ (GL (Fin n) ℂ) W)
     (d : ℕ) : Function.Surjective (symmetricPowerIntertwiningMap ρ d) :=
   LinearMap.range_eq_top.mp (SymmetricPower.range_mk ℂ (Fin d) W)
-
-/-- The canonical map onto the exterior power, as a surjective intertwining map out of the tensor
-power.  It is what makes the exterior power inherit polynomiality and rationality. -/
-private noncomputable def exteriorPowerIntertwiningMap (ρ : Representation ℂ (GL (Fin n) ℂ) W)
-    (d : ℕ) : Representation.IntertwiningMap (ρ.tensorPower d) (ρ.exteriorPower d) :=
-  LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (exteriorPower.fromTensorPower ℂ W d)
-    fun g x => by
-      simpa using (LinearMap.congr_fun (exteriorPower.map_comp_fromTensorPower d (ρ g)) x).symm
-
-private theorem exteriorPowerIntertwiningMap_surjective (ρ : Representation ℂ (GL (Fin n) ℂ) W)
-    (d : ℕ) : Function.Surjective (exteriorPowerIntertwiningMap ρ d) :=
-  exteriorPower.fromTensorPower_surjective d
 
 /-- **A symmetric power of a polynomial representation is polynomial.** -/
 theorem IsPolynomialRep.symmetricPower (h : IsPolynomialRep ρ) (d : ℕ) :
@@ -491,14 +466,14 @@ theorem IsRationalRep.symmetricPower (h : IsRationalRep ρ) (d : ℕ) :
 /-- **An exterior power of a polynomial representation is polynomial.** -/
 theorem IsPolynomialRep.exteriorPower (h : IsPolynomialRep ρ) (d : ℕ) :
     IsPolynomialRep (ρ.exteriorPower d) :=
-  (h.tensorPower d).of_surjective (exteriorPowerIntertwiningMap ρ d)
-    (exteriorPowerIntertwiningMap_surjective ρ d)
+  isPolynomialRep_iff_hasCoefficientsIn.mpr
+    ((isPolynomialRep_iff_hasCoefficientsIn.mp h).exteriorPower d)
 
 /-- **An exterior power of a rational representation is rational.** -/
 theorem IsRationalRep.exteriorPower (h : IsRationalRep ρ) (d : ℕ) :
     IsRationalRep (ρ.exteriorPower d) :=
-  (h.tensorPower d).of_surjective (exteriorPowerIntertwiningMap ρ d)
-    (exteriorPowerIntertwiningMap_surjective ρ d)
+  isRationalRep_iff_hasCoefficientsIn.mpr
+    ((isRationalRep_iff_hasCoefficientsIn.mp h).exteriorPower d)
 
 variable (n d : ℕ)
 

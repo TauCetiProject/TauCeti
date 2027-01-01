@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Lift
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Smoothness of the special orthogonal group
@@ -93,6 +94,12 @@ theorem smoothCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra [Invertible (2
     smoothCommHopfAlgProperty R (finiteTypeCoordinateHopfAlgebra R n).obj := by
   rw [smoothCommHopfAlgProperty_iff, finiteTypeCoordinateHopfAlgebra_obj]
   infer_instance
+
+/-- The coordinate algebra of `SOₙ` over a field in which `2` is invertible is reduced, being
+smooth. -/
+instance instIsReducedCoordinateHopfAlgebra (k : Type u) [Field k] [Invertible (2 : k)] :
+    IsReduced (coordinateHopfAlgebra k n) :=
+  isReduced_of_smooth k _
 
 end
 
