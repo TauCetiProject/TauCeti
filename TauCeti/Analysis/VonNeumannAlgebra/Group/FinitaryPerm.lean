@@ -29,11 +29,13 @@ For `α = ℕ` and `s = {0}` this is the inclusion attached to the regular chara
 
 ## Main results
 
-* `Equiv.Perm.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf`: the relative commutant.
-* `Equiv.Perm.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf_eq_bot`: irreducibility.
-* `Equiv.Perm.isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary` and
-  `Equiv.Perm.isFactor_groupVonNeumannAlgebra_finitary`: factoriality.
-* `Equiv.Perm.nonpos_of_forall_smul_le_vonNeumannExpectation_finitary`: the Pimsner–Popa constant.
+* `Set.Infinite.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf`: the relative commutant.
+* `Set.Subsingleton.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf_eq_bot`:
+  irreducibility.
+* `Set.Infinite.isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary` and
+  `TauCeti.isFactor_groupVonNeumannAlgebra_finitary`: factoriality.
+* `Set.Nonempty.nonpos_of_forall_smul_le_vonNeumannExpectation_finitary`: the Pimsner–Popa
+  constant.
 
 ## References
 
@@ -45,10 +47,8 @@ For `α = ℕ` and `s = {0}` this is the inclusion attached to the regular chara
 
 public section
 
-open MeasureTheory VonNeumannAlgebra TauCeti MulAction
+open Equiv.Perm MeasureTheory VonNeumannAlgebra TauCeti MulAction
 open scoped ComplexOrder ENNReal
-
-namespace Equiv.Perm
 
 variable {α : Type*} [MeasurableSpace (finitary α)] [MeasurableMul (finitary α)]
   [MeasurableSingletonClass (finitary α)] {s : Set α}
@@ -56,23 +56,24 @@ variable {α : Type*} [MeasurableSpace (finitary α)] [MeasurableMul (finitary �
 /-- **The relative commutant of a stabilizer.** For a set `s` of points with infinite complement,
 the elements of `L(S)` commuting with the unitaries of the permutations fixing `s` pointwise form
 the von Neumann algebra of the group of permutations supported in `s`. -/
-theorem commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf (hs : sᶜ.Infinite) :
+theorem Set.Infinite.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf (hs : sᶜ.Infinite) :
     (fixingSubgroup (finitary α) s).vonNeumannSubalgebra.commutant ⊓
         groupVonNeumannAlgebra (finitary α) =
       (fixingSubgroup (finitary α) sᶜ).vonNeumannSubalgebra := by
-  rw [← centralizer_fixingSubgroup_finitary hs,
+  rw [← hs.centralizer_fixingSubgroup_finitary,
     Subgroup.commutant_vonNeumannSubalgebra_inf_eq_centralizer_iff,
-    centralizer_fixingSubgroup_finitary hs]
+    hs.centralizer_fixingSubgroup_finitary]
   intro g hg
   rw [mem_fixingSubgroup_finitary_iff] at hg
   push Not at hg
   obtain ⟨a, ha, hga⟩ := hg
-  exact infinite_range_conj_fixingSubgroup_finitary hs ha hga
+  exact hs.infinite_range_conj_fixingSubgroup_finitary ha hga
 
-/-- **Irreducibility.** If `s` has at most one point, the relative commutant in `L(S)` of the von
-Neumann algebra of the permutations fixing `s` consists of the scalars. -/
-theorem commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf_eq_bot [Infinite α]
-    (hs : s.Subsingleton) :
+/-- **Irreducibility.** If `s` is a set of at most one point of an infinite type, the relative
+commutant in `L(S)` of the von Neumann algebra of the permutations fixing `s` consists of the
+scalars. -/
+theorem Set.Subsingleton.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf_eq_bot
+    [Infinite α] (hs : s.Subsingleton) :
     (fixingSubgroup (finitary α) s).vonNeumannSubalgebra.commutant ⊓
       groupVonNeumannAlgebra (finitary α) = ⊥ := by
   -- A permutation supported in `s` is trivial.
@@ -82,42 +83,41 @@ theorem commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf_eq_bot [Infin
       by_cases ha : a ∈ s
       · exact hs (orbit_fixingSubgroup_compl_subset (finitary α) α ha ⟨⟨g, hg⟩, rfl⟩) ha
       · exact (mem_fixingSubgroup_iff _).1 hg a ha
-  rw [commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf hs.finite.infinite_compl, hbot,
+  rw [hs.finite.infinite_compl.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf, hbot,
     Subgroup.vonNeumannSubalgebra_bot]
 
 /-- **Factoriality of the stabilizers.** For a set `s` of points with infinite complement, the von
 Neumann algebra of the finitely supported permutations fixing `s` pointwise is a factor. -/
-theorem isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary (hs : sᶜ.Infinite) :
+theorem Set.Infinite.isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary (hs : sᶜ.Infinite) :
     (fixingSubgroup (finitary α) s).vonNeumannSubalgebra.IsFactor := by
   have hbot : fixingSubgroup (finitary α) s ⊓ fixingSubgroup (finitary α) sᶜ = ⊥ := by
     rw [← fixingSubgroup_union, Set.union_compl_self, TauCeti.fixingSubgroup_univ]
   rw [Subgroup.isFactor_vonNeumannSubalgebra_iff, ← le_bot_iff, ← Subgroup.vonNeumannSubalgebra_bot,
     ← hbot, Subgroup.vonNeumannSubalgebra_inf,
-    ← commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf hs]
+    ← hs.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf]
   exact le_inf inf_le_right (inf_le_inf_left _
     (Subgroup.vonNeumannSubalgebra_le_groupVonNeumannAlgebra _))
 
 variable (α) in
 /-- The group von Neumann algebra of the finitary symmetric group of an infinite type is a
 factor. -/
-theorem isFactor_groupVonNeumannAlgebra_finitary [Infinite α] :
+theorem TauCeti.isFactor_groupVonNeumannAlgebra_finitary [Infinite α] :
     (groupVonNeumannAlgebra (finitary α)).IsFactor := by
-  simpa using isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary (α := α)
-    Set.finite_empty.infinite_compl
+  simpa using (Set.finite_empty (α := α)).infinite_compl
+    |>.isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary
 
-/-- **The Pimsner–Popa constant is zero.** Let `s` be a nonempty set of points, and let `E` be the
-conditional expectation of `L(S)` onto the von Neumann algebra of the permutations fixing `s`
-pointwise. If `c x ≤ E(x)` for all positive `x`, then `c ≤ 0`. -/
-theorem nonpos_of_forall_smul_le_vonNeumannExpectation_finitary [Infinite α]
+/-- **The Pimsner–Popa constant is zero.** Let `s` be a nonempty set of points of an infinite
+type, and let `E` be the conditional expectation of `L(S)` onto the von Neumann algebra of the
+permutations fixing `s` pointwise. If `c x ≤ E(x)` for all positive `x`, then `c ≤ 0`. -/
+theorem Set.Nonempty.nonpos_of_forall_smul_le_vonNeumannExpectation_finitary [Infinite α]
     (hs : s.Nonempty) {c : ℝ}
     (hc : ∀ x : (groupVonNeumannAlgebra (finitary α)).toStarSubalgebra, 0 ≤ x →
       (c : ℂ) • x ≤ (fixingSubgroup (finitary α) s).vonNeumannInclusion
         ((fixingSubgroup (finitary α) s).vonNeumannExpectation x)) : c ≤ 0 := by
   refine ge_of_tendsto' (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)|>.comp
     (Filter.tendsto_add_atTop_nat 1)) fun n ↦ ?_
-  obtain ⟨K, hK, hdisj⟩ := exists_natCard_eq_disjoint_fixingSubgroup_finitary hs (n + 1)
+  obtain ⟨K, hK, hdisj⟩ := hs.exists_natCard_eq_disjoint_fixingSubgroup_finitary
+    (n := n + 1) (by simp [ENat.card_eq_top_of_infinite])
   have h := Subgroup.mul_natCard_le_one_of_forall_smul_le_vonNeumannExpectation _ hc hdisj
   rw [hK] at h
   exact (le_inv_mul_iff₀' (by positivity)).2 h |>.trans_eq (mul_one _)
-
-end Equiv.Perm

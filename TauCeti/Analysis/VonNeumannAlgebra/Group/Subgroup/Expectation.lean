@@ -56,24 +56,6 @@ variable {Γ : Type*} [Group Γ] (H : Subgroup Γ)
 
 variable [MeasurableSpace Γ] [MeasurableMul Γ] [MeasurableSingletonClass Γ]
 
-/-- The inclusion `L(H) → L(Γ)` of the von Neumann subalgebra of a subgroup. -/
-def vonNeumannInclusion :
-    H.vonNeumannSubalgebra.toStarSubalgebra →⋆ₐ[ℂ] (groupVonNeumannAlgebra Γ).toStarSubalgebra :=
-  StarSubalgebra.inclusion H.vonNeumannSubalgebra_le_groupVonNeumannAlgebra
-
-omit [MeasurableSingletonClass Γ] in
-/-- The inclusion `L(H) → L(Γ)` does not change the underlying operator. -/
-@[simp]
-theorem coe_vonNeumannInclusion (y : H.vonNeumannSubalgebra.toStarSubalgebra) :
-    (H.vonNeumannInclusion y :
-      Lp ℂ 2 (Measure.count : Measure Γ) →L[ℂ] Lp ℂ 2 (Measure.count : Measure Γ)) = y :=
-  (rfl)
-
-omit [MeasurableSingletonClass Γ] in
-/-- The inclusion `L(H) → L(Γ)` is injective. -/
-theorem vonNeumannInclusion_injective : Function.Injective H.vonNeumannInclusion :=
-  StarSubalgebra.inclusion_injective H.vonNeumannSubalgebra_le_groupVonNeumannAlgebra
-
 open scoped Classical in
 /-- The Fourier multiplier of the indicator function of `H`. -/
 private abbrev multiplier :
@@ -149,6 +131,7 @@ theorem groupVonNeumannCoeff_vonNeumannExpectation [DecidablePred (· ∈ H)] (g
 
 /-- The conditional expectation onto `L(H)` fixes the left regular unitary `u_g` for `g ∈ H`, and
 sends it to zero for `g ∉ H`. -/
+@[simp]
 theorem vonNeumannInclusion_vonNeumannExpectation_leftRegular [DecidablePred (· ∈ H)] (g : Γ) :
     H.vonNeumannInclusion
         (H.vonNeumannExpectation ⟨_, leftRegular_mem_groupVonNeumannAlgebra g⟩) =

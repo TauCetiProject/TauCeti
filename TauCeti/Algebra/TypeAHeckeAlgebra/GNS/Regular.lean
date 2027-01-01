@@ -6,18 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GNS.Tail
-public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
+public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Regular
 public import TauCeti.Analysis.VonNeumannAlgebra.Group.FinitaryPerm
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Perm
-import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
-# The regular trace of the infinite Hecke algebra at `q = ±1`
+# The left regular representation of the infinite Hecke algebra at `q = ±1`
 
-When `q = q⁻¹` the generators of the infinite type-A Hecke algebra are involutions satisfying the
-braid relations, and `T i ↦ (i i+1)` maps the algebra to the group algebra of the group `S_∞` of
-finitely supported permutations of `ℕ`. The coefficient of the identity pulls back to the Ocneanu
-trace with parameter `0`, the **regular trace**.
+When `q = q⁻¹`, the algebra map `T i ↦ (i i+1)` from the infinite type-A Hecke algebra to the group
+algebra of the group `S_∞` of finitely supported permutations of `ℕ`, constructed in
+`TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Regular`, pulls back the coefficient of the identity
+to the Ocneanu trace with parameter `0`, the **regular trace**.
 
 Over `ℂ` this trace is the restriction of the canonical trace of the group von Neumann algebra
 `L(S_∞)` along the left regular representation. In this representation the von Neumann tail
@@ -30,13 +29,10 @@ starting at the generator `T m` is `L(S_{≥ m})`, where `S_{≥ m}` is the grou
   `L(S_{≥ 1}) ⊆ L(S_∞)` is irreducible.
 * Every tail inclusion with `m ≥ 1` has infinite index, in the sense that the trace-preserving
   conditional expectation has Pimsner–Popa constant zero; this is
-  `Equiv.Perm.nonpos_of_forall_smul_le_vonNeumannExpectation_finitary`.
+  `Set.Nonempty.nonpos_of_forall_smul_le_vonNeumannExpectation_finitary`.
 
 ## Main declarations
 
-* `TauCeti.InfiniteTypeAHeckeAlgebra.toFinitaryGroupAlgebra`: the map `T i ↦ (i i+1)`.
-* `TauCeti.InfiniteTypeAHeckeAlgebra.coeff_one_toFinitaryGroupAlgebra`: the regular trace is the
-  Ocneanu trace with parameter `0`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.finitaryRegularRep`: the left regular representation on
   `ℓ²(S_∞)`.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.tailVonNeumannAlgebra_finitaryRegularRep`: its von Neumann
@@ -58,72 +54,6 @@ noncomputable section
 open MeasureTheory MulAction Equiv.Perm
 
 namespace TauCeti.InfiniteTypeAHeckeAlgebra
-
-section GroupAlgebra
-
-variable {R : Type*} [CommRing R] {q : Rˣ} (hq : q = q⁻¹)
-
-/-- For `q = q⁻¹`, the algebra map from the infinite type-A Hecke algebra to the group algebra of
-the finitary symmetric group of `ℕ` that sends `T i` to the transposition `(i i+1)`. -/
-def toFinitaryGroupAlgebra :
-    InfiniteTypeAHeckeAlgebra R q →ₐ[R] MonoidAlgebra R (finitary ℕ) :=
-  lift (fun i ↦ MonoidAlgebra.single (finitarySwap i (i + 1)) 1)
-    (fun i ↦ by
-      rw [← congrArg Units.val hq, sub_self, zero_smul, zero_add, MonoidAlgebra.single_mul_single,
-        finitarySwap_mul_self, mul_one, MonoidAlgebra.one_def])
-    (fun i ↦ by
-      simp only [MonoidAlgebra.single_mul_single, mul_one]
-      rw [finitarySwap_braid (by omega) (by omega)])
-    (fun {i j} hij ↦ by
-      simp only [MonoidAlgebra.single_mul_single, mul_one]
-      rw [finitarySwap_mul_comm (by simp; omega)])
-
-@[simp]
-theorem toFinitaryGroupAlgebra_T (i : ℕ) :
-    toFinitaryGroupAlgebra hq (T q i) = MonoidAlgebra.single (finitarySwap i (i + 1)) 1 :=
-  lift_T _ _ _ _ i
-
-/-- The image of the stage of the first `n` strands is supported on the permutations fixing every
-`i ≥ n`. -/
-theorem coeff_toFinitaryGroupAlgebra_eq_zero {n : ℕ} {x : InfiniteTypeAHeckeAlgebra R q}
-    (hx : x ∈ stage R q n) {g : finitary ℕ} (hg : g ∉ fixingSubgroup (finitary ℕ) (Set.Ici n)) :
-    (toFinitaryGroupAlgebra hq x).coeff g = 0 := by
-  let K := fixingSubgroup (finitary ℕ) (Set.Ici n)
-  have hle : stage R q n ≤
-      (MonoidAlgebra.mapDomainAlgHom R R K.subtype).range.comap (toFinitaryGroupAlgebra hq) :=
-    stage_le_iff.2 fun i hi ↦ ⟨.single ⟨finitarySwap i (i + 1), finitarySwap_mem_fixingSubgroup
-      (by simp; omega) (by simpa using hi)⟩ 1, by simp⟩
-  obtain ⟨y, hy⟩ := (AlgHom.mem_range _).1 ((Subalgebra.mem_comap _ _ _).1 (hle hx))
-  rw [← hy, MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.coeff_mapDomain]
-  exact Finsupp.mapDomain_of_notMem_range _ _ (by simpa [K] using hg)
-
-/-- The coefficient of the identity in the group algebra of the finitary symmetric group pulls back
-to a Markov trace with parameter `0`. -/
-theorem isMarkovTrace_coeff_one_toFinitaryGroupAlgebra :
-    IsMarkovTrace 0 (FunLike.evalLinearMap R (finitary ℕ →₀ R) 1 ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
-        (toFinitaryGroupAlgebra hq).toLinearMap) where
-  map_one := by simp [MonoidAlgebra.one_def]
-  map_mul_comm x y := by
-    simpa using MonoidAlgebra.coeff_one_mul_comm (toFinitaryGroupAlgebra hq x) _
-  map_mul_T {n x} hx := by
-    have hg : (1 : finitary ℕ) * (finitarySwap n (n + 1))⁻¹ ∉
-        fixingSubgroup (finitary ℕ) (Set.Ici (n + 1)) := fun h ↦ by
-      simpa using mem_fixingSubgroup_finitary_iff.1 (inv_mem h) (n + 1) (Set.mem_Ici.2 le_rfl)
-    simpa using coeff_toFinitaryGroupAlgebra_eq_zero hq hx hg
-
-/-- **The regular trace.** The coefficient of the identity permutation in the image of `x` in the
-group algebra of the finitary symmetric group is the value at `x` of the Ocneanu trace with
-parameter `0`. -/
-@[simp]
-theorem coeff_one_toFinitaryGroupAlgebra (x : InfiniteTypeAHeckeAlgebra R q) :
-    (toFinitaryGroupAlgebra hq x).coeff 1 = ocneanuTrace R q 0 x := by
-  simpa using
-    DFunLike.congr_fun (isMarkovTrace_coeff_one_toFinitaryGroupAlgebra hq).eq_ocneanuTrace x
-
-end GroupAlgebra
-
-section VonNeumann
 
 variable {q : ℂˣ} (hq : q = q⁻¹)
 
@@ -155,7 +85,7 @@ theorem tailVonNeumannAlgebra_finitaryRegularRep (m : ℕ) :
   have hI : {i | i ∈ Set.Ici m ∧ i + 1 ∈ Set.Ici m} = Set.Ici m := by
     ext i; simp only [Set.mem_ofPred_eq, Set.mem_Ici]; omega
   rw [(finitaryRegularRep hq).tailVonNeumannAlgebra_eq_adjoin_T, ← Set.compl_Ici,
-    ← closure_finitarySwap_image, hI, Subgroup.vonNeumannSubalgebra_closure, Set.image_image]
+    ← Set.closure_finitarySwap_image, hI, Subgroup.vonNeumannSubalgebra_closure, Set.image_image]
   simp
 
 /-- The left regular representation generates `L(S_∞)`. -/
@@ -174,7 +104,7 @@ theorem adjoin_representedTailStage_finitaryRegularRep (m n : ℕ) :
       (fixingSubgroup (finitary ℕ) (Set.Ico m n)ᶜ).vonNeumannSubalgebra := by
   have hI : {i | i ∈ Set.Ico m n ∧ i + 1 ∈ Set.Ico m n} = {i | m ≤ i ∧ i + 1 < n} := by
     ext i; simp only [Set.mem_ofPred_eq, Set.mem_Ico]; omega
-  rw [← closure_finitarySwap_image, hI, Subgroup.vonNeumannSubalgebra_closure,
+  rw [← Set.closure_finitarySwap_image, hI, Subgroup.vonNeumannSubalgebra_closure,
     (finitaryRegularRep hq).representedTailStage_eq_adjoin_T,
     VonNeumannAlgebra.adjoin_algebraAdjoin, Set.image_image]
   simp only [finitaryRegularRep_T]
@@ -191,8 +121,7 @@ theorem groupVonNeumannCoeff_finitaryRegularRep_one (x : InfiniteTypeAHeckeAlgeb
 theorem isFactor_tailVonNeumannAlgebra_finitaryRegularRep (m : ℕ) :
     ((finitaryRegularRep hq).tailVonNeumannAlgebra m).IsFactor := by
   rw [tailVonNeumannAlgebra_finitaryRegularRep]
-  exact isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary
-    (Set.finite_Iio m).infinite_compl
+  exact (Set.finite_Iio m).infinite_compl.isFactor_vonNeumannSubalgebra_fixingSubgroup_finitary
 
 /-- **Relative commutants of the tails of the left regular representation.** The elements of
 `L(S_∞)` commuting with the tail starting at the generator `T m` form the von Neumann algebra
@@ -207,18 +136,15 @@ theorem commutant_tailVonNeumannAlgebra_finitaryRegularRep_inf (m : ℕ) :
   rw [adjoin_representedTailStage_finitaryRegularRep, hI,
     tailVonNeumannAlgebra_finitaryRegularRep_zero,
     tailVonNeumannAlgebra_finitaryRegularRep,
-    commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf
-      (Set.finite_Iio m).infinite_compl]
+    (Set.finite_Iio m).infinite_compl.commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf]
 
 /-- **Irreducibility of the first tail inclusion of the left regular representation.** The relative
 commutant of the tail starting at `T 1` consists of the scalars. -/
-theorem commutant_tailVonNeumannAlgebra_finitaryRegularRep_one_inf :
+theorem commutant_tailVonNeumannAlgebra_finitaryRegularRep_one_inf_eq_bot :
     ((finitaryRegularRep hq).tailVonNeumannAlgebra 1).commutant ⊓
       (finitaryRegularRep hq).tailVonNeumannAlgebra 0 = ⊥ := by
   rw [tailVonNeumannAlgebra_finitaryRegularRep_zero, tailVonNeumannAlgebra_finitaryRegularRep]
-  exact commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf_eq_bot
-    (Set.subsingleton_of_forall_eq 0 (by simp))
-
-end VonNeumann
+  exact (Set.subsingleton_of_forall_eq 0 (by simp) :
+    (Set.Iio 1).Subsingleton).commutant_vonNeumannSubalgebra_fixingSubgroup_finitary_inf_eq_bot
 
 end TauCeti.InfiniteTypeAHeckeAlgebra
