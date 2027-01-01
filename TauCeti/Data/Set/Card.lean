@@ -132,7 +132,9 @@ sides are `0` when `S` is infinite or `n = 0`.
 A map whose fibres are the pairs `{x, σ x}`, for a map `σ` without fixed points, doubles
 cardinalities: the preimage of a set `B` in its range has twice as many elements as `B`
 (`Set.ncard_preimage_eq_two_mul_ncard`). The quotient of a group by a central subgroup of order
-two is such a map.
+two is such a map. A set containing exactly one of `a` and `c a` for every `a`, where `c` is an
+involution of a type, contains half of its elements
+(`Function.Involutive.natCard_eq_two_mul_natCard`).
 
 The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
 (`Set.encard_setOf_natCast_lt`).
@@ -576,6 +578,23 @@ theorem ncard_preimage_eq_two_mul_ncard {α β : Type*} {f : α → β} {σ : α
       ncard_image_of_injective _ (Function.involutive_of_forall_apply_eq_iff hf hσ).injective,
       hbij.ncard_eq, two_mul]
   · rw [hinf.ncard, (hinf.preimage hB).ncard]
+
+/-- **A set of representatives of an involution without fixed points contains half of the
+elements.** If `c` is an involution of `α` and `s` contains exactly one of `a` and `c a` for every
+`a`, then `α` has twice as many elements as `s`. Both sides vanish when `α` is infinite. -/
+theorem _root_.Function.Involutive.natCard_eq_two_mul_natCard {α : Type*} {c : α → α}
+    (hc : Function.Involutive c) {s : Set α} (hs : ∀ a, c a ∈ s ↔ a ∉ s) :
+    Nat.card α = 2 * Nat.card s := by
+  classical
+  -- the complement of `s` is in bijection with `s` through `c`
+  let e : (sᶜ : Set α) ≃ s :=
+    { toFun a := ⟨c a, (hs _).mpr a.property⟩
+      invFun a := ⟨c a, fun h ↦ (hs _).mp h a.property⟩
+      left_inv a := Subtype.ext (hc a)
+      right_inv a := Subtype.ext (hc a) }
+  rw [Nat.card_congr ((Equiv.sumCompl (· ∈ s)).symm.trans (Equiv.sumCongr (.refl _) e)),
+    ← Nat.card_congr (Equiv.boolProdEquivSum s), Nat.card_prod,
+    Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool]
 
 /-- If `a ∈ s` has a smaller value under `f` than `b`, and only finitely many points of `s` have
 value below `f b`, then fewer points of `s` have value below `f a` than below `f b`. -/

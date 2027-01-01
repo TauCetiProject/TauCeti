@@ -199,7 +199,7 @@ complex conjugation on `ι₀(L)`. A cocharacter `μ` of a `ℚ`-torus `T` which
 at `ι₀` under a unique homomorphism `S^L → T`. -/
 theorem existsUnique_cocharacter_comp_additiveCharacterMap (T : TorusCommHopfAlgCat ℚ)
     {ι₀ : L →ₐ[ℚ] AlgebraicClosure ℚ} {τ : Field.absoluteGaloisGroup ℚ}
-    (hτ : τ • ι₀ = conjEmbedding L ι₀)
+    (hτ : τ • ι₀ = ι₀.conjEmbedding)
     {μ : Module.Dual ℤ (additiveCharacterGroup T.obj.obj)}
     (hstab : ∀ σ, σ • ι₀ = ι₀ → characterDualRepresentation T.obj.obj σ μ = μ)
     (hrel : ∀ σ, characterDualRepresentation T.obj.obj σ
@@ -224,7 +224,7 @@ theorem characterDualRepresentation_cocharacter (σ : Field.absoluteGaloisGroup 
 
 /-- Conjugate universal cocharacters add up to the weight. -/
 theorem cocharacter_add_cocharacter_conjEmbedding (ι : L →ₐ[ℚ] AlgebraicClosure ℚ) :
-    cocharacter L ι + cocharacter L (conjEmbedding L ι) = weightCocharacter L := by
+    cocharacter L ι + cocharacter L ι.conjEmbedding = weightCocharacter L := by
   ext x
   rw [LinearMap.add_apply, cocharacter_apply, cocharacter_apply, weightCocharacter_apply,
     coeff_add_coeff_conjEmbedding]

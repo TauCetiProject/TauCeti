@@ -39,7 +39,6 @@ system whose limit is the Serre protorus.
 
 ## Main results
 
-* `TauCeti.SerreTorus.conjEmbedding_comp`: conjugation of embeddings commutes with restriction.
 * `TauCeti.SerreTorus.weight_characterMap`: the norm map preserves weights.
 * `TauCeti.SerreTorus.universalCocharacter_comp_characterMap`: on character lattices, the norm
   map sends `μ^{L'}` at `ι` to `μ^L` at `ι ∘ i`.
@@ -68,16 +67,6 @@ namespace TauCeti.SerreTorus
 variable {L L' L'' : Type} [Field L] [NumberField L] [IsCMField L] [Field L'] [NumberField L']
   [IsCMField L'] [Field L''] [NumberField L''] [IsCMField L'']
 
-/-- Conjugation of embeddings commutes with restriction along an embedding of CM fields: complex
-conjugation of `L'` restricts to complex conjugation of `L`. -/
-@[simp]
-theorem conjEmbedding_comp (i : L →ₐ[ℚ] L') (ψ : L' →ₐ[ℚ] AlgebraicClosure ℚ) :
-    (conjEmbedding L' ψ).comp i = conjEmbedding L (ψ.comp i) := by
-  let := i.toRingHom.toAlgebra
-  ext x
-  simp only [AlgHom.comp_apply, conjEmbedding_apply]
-  exact congrArg ψ (IsCMField.complexConj_algebraMap L L' x)
-
 variable (L) in
 /-- **The norm map on characters**: the equivariant map `X^*(S^L) → X^*(S^{L'})` sending `χ` to
 `ψ ↦ χ(ψ ∘ i)` (`coeff_characterMap`). On the permutation lattices this map sends `[φ]` to
@@ -89,7 +78,7 @@ noncomputable def characterMap (i : L →ₐ[ℚ] L') :
       (comapDomainOfFinite ℤ (fun ψ : L' →ₐ[ℚ] AlgebraicClosure ℚ ↦ ψ.comp i) ∘ₗ
         (characterSubrep L).toSubmodule.subtype)
       fun χ ↦ mem_characterSubrep_iff.2 ⟨weight L χ, fun ψ ↦ by
-        simp [conjEmbedding_comp, coeff_add_coeff_conjEmbedding]⟩)
+        simp [AlgHom.conjEmbedding_comp, coeff_add_coeff_conjEmbedding]⟩)
     fun σ χ ↦ Subtype.ext <| comapDomainOfFinite_ofMulAction _
       (fun σ ψ ↦ (Field.absoluteGaloisGroup.smul_algHom_comp σ ψ i).symm) σ χ.val
 
@@ -132,7 +121,7 @@ theorem weight_characterMap (i : L →ₐ[ℚ] L') (χ : (characterSubrep L).toS
     weight L' (characterMap L i χ) = weight L χ := by
   obtain ⟨ψ⟩ := (inferInstance : Nonempty (L' →ₐ[ℚ] AlgebraicClosure ℚ))
   rw [← coeff_add_coeff_conjEmbedding _ ψ, ← coeff_add_coeff_conjEmbedding _ (ψ.comp i),
-    coeff_characterMap, coeff_characterMap, conjEmbedding_comp]
+    coeff_characterMap, coeff_characterMap, AlgHom.conjEmbedding_comp]
 
 /-- **The norm map sends the universal cocharacter to the universal cocharacter**, on character
 lattices: `μ^{L'}` at `ι` composed with `characterMap L i` is `μ^L` at `ι ∘ i`. -/

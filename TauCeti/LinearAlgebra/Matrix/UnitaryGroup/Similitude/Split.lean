@@ -80,14 +80,27 @@ private def splitHom : similitudeGroupOf K (σ : A →+* A) Q →* GL n B × Kˣ
   ((GeneralLinearGroup.map (π : A →+* B)).prodMap (MonoidHom.id Kˣ)).comp
     (similitudeGroupOf K (σ : A →+* A) Q).subtype
 
+private theorem splitHom_apply (p : similitudeGroupOf K (σ : A →+* A) Q) :
+    splitHom π p = (GeneralLinearGroup.map (π : A →+* B) p.val.1, p.val.2) :=
+  rfl
+
+private theorem coe_splitHom_fst (p : similitudeGroupOf K (σ : A →+* A) Q) :
+    ((splitHom π p).1 : Matrix n n B) = (p.val.1 : Matrix n n A).map π := by
+  ext i j
+  rw [splitHom_apply, GeneralLinearGroup.map_apply, Matrix.map_apply, AlgHom.coe_toRingHom]
+
+private theorem splitHom_snd (p : similitudeGroupOf K (σ : A →+* A) Q) :
+    (splitHom π p).2 = p.val.2 := by
+  rw [splitHom_apply]
+
 variable {π}
 
 private theorem splitHom_injective (hπ : Function.Injective fun a ↦ (π a, π (σ a)))
     (hQ : IsUnit Q) : Function.Injective (splitHom (σ := σ) (Q := Q) π) := by
   intro p q hpq
-  have h₁ : (p.val.1 : Matrix n n A).map π = (q.val.1 : Matrix n n A).map π :=
-    congrArg (fun r : GL n B × Kˣ ↦ (r.1 : Matrix n n B)) hpq
-  have h₂ : p.val.2 = q.val.2 := congrArg (fun r : GL n B × Kˣ ↦ r.2) hpq
+  have h₁ : (p.val.1 : Matrix n n A).map π = (q.val.1 : Matrix n n A).map π := by
+    rw [← coe_splitHom_fst, hpq, coe_splitHom_fst]
+  have h₂ : p.val.2 = q.val.2 := by rw [← splitHom_snd π, hpq, splitHom_snd]
   have h₃ := (map_comp_eq_transpose π hQ p).trans
     ((congrArg₂ (fun (M : Matrix n n B) (c : Kˣ) ↦
       ((c : K) • (Q.map π * M⁻¹ * (Q.map π)⁻¹))ᵀ) h₁ h₂).trans (map_comp_eq_transpose π hQ q).symm)
@@ -109,7 +122,6 @@ private theorem splitHom_surjective (hσ : Function.Involutive σ)
     rw [hh', transpose_transpose, Matrix.smul_mul, Matrix.smul_mul,
       nonsing_inv_mul_cancel_right _ _ hq, nonsing_inv_mul_cancel_right _ _ hh]
   choose g hg using fun i j ↦ hπ.surjective ((h : Matrix n n B) i j, h' i j)
-  obtain ⟨g, rfl⟩ : ∃ g' : Matrix n n A, g' = Matrix.of g := ⟨_, rfl⟩
   have hg₁ : (Matrix.of g).map π = h := Matrix.ext fun i j ↦ congrArg Prod.fst (hg i j)
   have hg₂ : (Matrix.of g).map (π ∘ σ) = h' := Matrix.ext fun i j ↦ congrArg Prod.snd (hg i j)
   have hQσ : Q.map (π ∘ σ) = π ε • (Q.map π)ᵀ := by
@@ -138,8 +150,14 @@ private theorem splitHom_surjective (hσ : Function.Involutive σ)
     refine .of_mul_eq_one_right (((c⁻¹ : Kˣ) : K) • (Q⁻¹ * (((Matrix.of g).map σ)ᵀ * Q))) ?_
     rw [Matrix.smul_mul, Matrix.mul_assoc, hgQ, Matrix.mul_smul, nonsing_inv_mul _ hQdet, smul_smul,
       Units.inv_mul, one_smul]
-  refine ⟨⟨(hunit.unit, c), mem_similitudeGroupOf_iff.mpr hgQ⟩, Prod.ext (Units.ext ?_) rfl⟩
-  exact hg₁
+  refine ⟨⟨(hunit.unit, c), mem_similitudeGroupOf_iff.mpr hgQ⟩,
+    Prod.ext (Units.ext ?_) (splitHom_snd π _)⟩
+  rw [coe_splitHom_fst, IsUnit.unit_spec, hg₁]
+
+private theorem splitHom_bijective (hσ : Function.Involutive σ)
+    (hπ : Function.Bijective fun a ↦ (π a, π (σ a))) (hQ : IsUnit Q) {ε : A}
+    (hε : (Q.map σ)ᵀ = ε • Q) : Function.Bijective (splitHom (σ := σ) (Q := Q) π) :=
+  ⟨splitHom_injective hπ.injective hQ, splitHom_surjective hσ hπ hQ hε⟩
 
 /-- **The similitude group over a split algebra with involution.** Let `σ` be an involution of the
 commutative `K`-algebra `A`, and let `π : A → B` be a homomorphism of `K`-algebras for which
@@ -148,7 +166,7 @@ commutative `K`-algebra `A`, and let `π : A → B` be a homomorphism of `K`-alg
 def equivOfBijective (π : A →ₐ[K] B) (hσ : Function.Involutive σ)
     (hπ : Function.Bijective fun a ↦ (π a, π (σ a))) (hQ : IsUnit Q) {ε : A}
     (hε : (Q.map σ)ᵀ = ε • Q) : similitudeGroupOf K (σ : A →+* A) Q ≃* GL n B × Kˣ :=
-  .ofBijective (splitHom π) ⟨splitHom_injective hπ.injective hQ, splitHom_surjective hσ hπ hQ hε⟩
+  .ofBijective (splitHom π) (splitHom_bijective hσ hπ hQ hε)
 
 /-- The isomorphism sends `(g, c)` to `(π(g), c)`. -/
 @[simp]
@@ -156,7 +174,7 @@ theorem equivOfBijective_apply (hσ : Function.Involutive σ)
     (hπ : Function.Bijective fun a ↦ (π a, π (σ a))) (hQ : IsUnit Q) {ε : A}
     (hε : (Q.map σ)ᵀ = ε • Q) (p : similitudeGroupOf K (σ : A →+* A) Q) :
     equivOfBijective π hσ hπ hQ hε p =
-      (GeneralLinearGroup.map (π : A →+* B) p.val.1, p.val.2) :=
-  (rfl)
+      (GeneralLinearGroup.map (π : A →+* B) p.val.1, p.val.2) := by
+  rw [equivOfBijective, MulEquiv.ofBijective_apply, splitHom_apply]
 
 end Matrix.similitudeGroupOf

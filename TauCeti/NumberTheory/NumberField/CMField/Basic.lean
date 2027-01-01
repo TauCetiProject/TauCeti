@@ -81,6 +81,10 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   along field extensions.
 * `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
   conjugation, and `NumberField.IsCMField.map_star` is the same statement for `star`.
+* `AlgHom.conjEmbedding`: the conjugate `φ ∘ conj` of a homomorphism `φ` of `ℚ`-algebras from a CM
+  field. Conjugation of embeddings is an involution (`AlgHom.conjEmbedding_involutive`) without
+  fixed points (`AlgHom.conjEmbedding_ne`), and commutes with restriction to a CM subfield
+  (`AlgHom.conjEmbedding_comp`).
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
   quadratic field.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
@@ -769,3 +773,47 @@ theorem sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal [Fintype ι] [Decidabl
   exact_mod_cast h
 
 end NumberField.IsCMField
+
+/-! ### Conjugate embeddings -/
+
+namespace AlgHom
+
+variable {K : Type*} [Field K] [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
+  {A : Type*} [Semiring A] [Algebra ℚ A]
+
+/-- The **conjugate embedding** `φ ∘ conj` of a homomorphism `φ` of `ℚ`-algebras from a CM field,
+where `conj` is the complex conjugation of the field. -/
+noncomputable def conjEmbedding (φ : K →ₐ[ℚ] A) : K →ₐ[ℚ] A :=
+  φ.comp ((IsCMField.complexConj K).restrictScalars ℚ).toAlgHom
+
+@[simp]
+theorem conjEmbedding_apply (φ : K →ₐ[ℚ] A) (x : K) :
+    φ.conjEmbedding x = φ (IsCMField.complexConj K x) :=
+  (rfl)
+
+/-- Conjugating an embedding twice gives it back. -/
+@[simp]
+theorem conjEmbedding_conjEmbedding (φ : K →ₐ[ℚ] A) : φ.conjEmbedding.conjEmbedding = φ := by
+  ext x
+  simp
+
+/-- Conjugation of embeddings is an involution. -/
+theorem conjEmbedding_involutive :
+    Function.Involutive (conjEmbedding : (K →ₐ[ℚ] A) → (K →ₐ[ℚ] A)) :=
+  conjEmbedding_conjEmbedding
+
+/-- An embedding of a CM field is different from its conjugate. -/
+theorem conjEmbedding_ne [Nontrivial A] (φ : K →ₐ[ℚ] A) : φ.conjEmbedding ≠ φ := by
+  intro h
+  apply IsCMField.complexConj_ne_one K
+  ext x
+  exact φ.toRingHom.injective (by simpa using DFunLike.congr_fun h x)
+
+/-- Conjugation of embeddings commutes with restriction along a homomorphism of CM fields. -/
+@[simp]
+theorem conjEmbedding_comp {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
+    [Algebra.IsIntegral ℚ K'] (φ : K' →ₐ[ℚ] A) (i : K →ₐ[ℚ] K') :
+    φ.conjEmbedding.comp i = (φ.comp i).conjEmbedding :=
+  AlgHom.ext fun x ↦ congrArg φ (IsCMField.map_complexConj (i : K →+* K') x).symm
+
+end AlgHom

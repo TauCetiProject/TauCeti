@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import Mathlib.Data.Sym.Sym2
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Algebra.Algebra.Prod
+import TauCeti.Data.Set.Card
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
@@ -325,17 +326,8 @@ theorem star_ne_self [Nonempty (E →+* ℂ)] (Φ : CMType E) : star Φ ≠ Φ :
 
 /-- A CM type contains half of the complex embeddings: `#Hom(E, ℂ) = 2 * #Φ`. Both sides vanish
 when there are infinitely many embeddings. -/
-theorem card_ringHom_eq_two_mul (Φ : CMType E) : Nat.card (E →+* ℂ) = 2 * Nat.card Φ := by
-  classical
-  -- The complement of `Φ` is in bijection with `Φ` through conjugation.
-  let e : ((Φ : Set (E →+* ℂ))ᶜ : Set (E →+* ℂ)) ≃ Φ :=
-    { toFun φ := ⟨star φ.val, (Φ.star_mem_iff _).mpr φ.property⟩
-      invFun φ := ⟨star φ.val, by simp⟩
-      left_inv φ := by simp
-      right_inv φ := by simp }
-  rw [Nat.card_congr ((Equiv.sumCompl (· ∈ Φ)).symm.trans (Equiv.sumCongr (.refl _) e)),
-    ← Nat.card_congr (Equiv.boolProdEquivSum Φ), Nat.card_prod,
-    Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool]
+theorem card_ringHom_eq_two_mul (Φ : CMType E) : Nat.card (E →+* ℂ) = 2 * Nat.card Φ :=
+  (star_involutive (R := E →+* ℂ)).natCard_eq_two_mul_natCard (s := Φ) Φ.star_mem_iff
 
 /-- All CM types on `E` have the same number `#Hom(E, ℂ) / 2` of embeddings. -/
 theorem card_eq_card (Φ Ψ : CMType E) : Nat.card Φ = Nat.card Ψ := by

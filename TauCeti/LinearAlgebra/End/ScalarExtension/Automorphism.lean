@@ -104,11 +104,12 @@ theorem mem_range_mapValueAut_iff {f : A →ₐ[R] B}
       (g.toEquiv.subtypeEquiv fun x ↦ (h x).symm).trans (Equiv.ofInjective i hf).symm
     have he (x : A ⊗[R] M) : i (e x) = g (i x) :=
       Equiv.apply_ofInjective_symm hf _
-    refine ⟨{ e with
-      map_add' := fun x y ↦ hf ?_
-      map_smul' := fun a x ↦ hf ?_ }, (eq_mapValueAut_iff.mpr fun x ↦ (he x).symm).symm⟩
-    · exact (he _).trans (by rw [map_add, map_add, ← he, ← he, ← map_add]; rfl)
-    · exact (he _).trans (by rw [hi, map_smul, ← he, ← hi]; rfl)
+    have hadd (x y : A ⊗[R] M) : e (x + y) = e x + e y :=
+      hf (show i (e (x + y)) = i (e x + e y) by rw [he, map_add, map_add, map_add, he, he])
+    have hsmul (a : A) (x : A ⊗[R] M) : e (a • x) = a • e x :=
+      hf (show i (e (a • x)) = i (a • e x) by rw [he, hi, hi, map_smul, he])
+    exact ⟨{ e with map_add' := hadd, map_smul' := hsmul },
+      (eq_mapValueAut_iff.mpr fun x ↦ (he x).symm).symm⟩
 
 theorem mapValueAut_comp (f : A →ₐ[R] B) (f' : B →ₐ[R] C) :
     mapValueAut (M := M) (f'.comp f) = (mapValueAut f').comp (mapValueAut f) :=
