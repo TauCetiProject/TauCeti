@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Moduli
 public import TauCeti.RingTheory.NovikovModule.Tensor.Topology
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.ExistsCompatible
+import TauCeti.Geometry.Symplectic.Floer.Cap.NovikovModule
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.ModuliSpace.Count.Support
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The mod-two associativity operator in a closed symplectic manifold
@@ -495,26 +495,19 @@ theorem associativityKernel_mem_novikovModule
       CappedOrbit a ch (fun t ↦ σ.hamiltonianVectorField (H 2 t))) :
     associativityKernel hL hσ hc hHs hHouts P K J q ∈
       NovikovModule (ZMod 2) (CappedOrbit.hamiltonianAction (c := ch) hσ ha hHouts) := by
-  have : Finite (contractiblePeriodicSolutions
-      (fun t ↦ σ.hamiltonianVectorField (Hout t)) 1) :=
-    (hσ.isNondegenerate.finite_contractiblePeriodicSolutions_hamiltonianVectorField
-      (hHouts.of_le (by simp)) fun γ hγ ↦
-        hndout γ (contractiblePeriodicSolutions_subset hγ)).to_subtype
   -- Fix a reference cap `k y` of every output orbit `y`.
   let k (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (Hout t)) 1) :
     OrbitCapClass a ch y := Classical.arbitrary _
-  refine (mem_iff_forall_finite_vadd_lt
-    (CappedOrbit.hamiltonianAction_vadd_eq_sub hσ ha hHouts) k _).2 fun y Λ ↦ ?_
-  -- The recapping `B` of the output has the count in the class `-B` as its coefficient.
-  refine ((finite_setOf_associativityCount_ne_zero_and_area_lt hL hσ ha hc hP hK hKin hKout hH hHs
-    hHout hHouts hJ hJt hJin hJout hnd hndout (fun i ↦ (associativityInputs q i).2) (k y) Λ).image
-      Neg.neg).subset fun B ⟨hne, hΛ⟩ ↦ ⟨-B, ⟨?_, ?_⟩, neg_neg B⟩
-  · refine fun h₀ ↦ hne ?_
-    have h := associativityCount_vadd hL hσ hc hHs hHouts P K J
-      (fun i ↦ (associativityInputs q i).2) (k y) 0 0 B
-    rw [associativityKernel_def]
-    simpa [h₀] using congrArg (Nat.cast : ℕ → ZMod 2) h
-  · simpa using hΛ
+  refine (CappedOrbit.mem_novikovModule_hamiltonianAction_iff hσ ha hHouts
+    (fun γ hγ ↦ hndout γ (contractiblePeriodicSolutions_subset hγ)) k _).2 fun y Λ ↦ ?_
+  -- The output with its cap changed by `-A` has the count in the class `A` as its coefficient.
+  refine (finite_setOf_associativityCount_ne_zero_and_area_lt hL hσ ha hc hP hK hKin hKout hH hHs
+    hHout hHouts hJ hJt hJin hJout hnd hndout (fun i ↦ (associativityInputs q i).2) (k y) Λ).subset
+      fun A ⟨hne, hΛ⟩ ↦ ⟨fun h₀ ↦ hne ?_, hΛ⟩
+  have h := associativityCount_vadd hL hσ hc hHs hHouts P K J
+    (fun i ↦ (associativityInputs q i).2) (k y) 0 0 (-A)
+  rw [associativityKernel_def]
+  simpa [h₀] using congrArg (Nat.cast : ℕ → ZMod 2) h
 
 /-- **The mod-two associativity operator** of completed Floer chains in a closed connected
 symplectic manifold: the linear map on the completed triple tensor product whose coefficients

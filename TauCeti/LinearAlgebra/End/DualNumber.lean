@@ -52,6 +52,7 @@ open TrivSqZeroExt TensorProduct
 namespace Module.End
 
 open TauCeti
+open LinearMap (mapValue mapValue_rTensor_apply mapValue_add)
 
 variable {R B M N : Type*} [CommSemiring R]
 variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
@@ -159,7 +160,7 @@ theorem baseChange_comp_firstOrder_iff (u : M →ₗ[R] N) (E : Module.End B (B 
     have hm := congrArg (LinearMap.rTensor N ((sndHom B B).restrictScalars R))
       (LinearMap.congr_fun h (1 ⊗ₜ m))
     simpa [firstOrder_one_tmul, ← LinearMap.rTensor_baseChange] using hm
-  · have hε := baseChange_comp_mapValue (inlAlgHom R B B) u E F h
+  · have hε := LinearMap.baseChange_comp_mapValue (inlAlgHom R B B) u u E F h
     simp only [firstOrder, LinearMap.comp_add, LinearMap.add_comp, LinearMap.comp_smul,
       LinearMap.smul_comp, hε, Module.End.one_eq_id, LinearMap.comp_id, LinearMap.id_comp]
 
