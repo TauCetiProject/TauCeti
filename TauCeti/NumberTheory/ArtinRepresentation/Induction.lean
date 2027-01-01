@@ -96,6 +96,13 @@ def toRangeRep (τ : ArtinRep L W) :
     ContinuousRep (absoluteGaloisGroupExtend F L σ).range ℂ W :=
   τ.toContinuousRep.res (absoluteGaloisGroupExtendEquiv F L σ rfl).symm.toContinuousMonoidHom
 
+/-- An element `h` of the image of `G_L` in `G_F` acts by `τ` at its preimage in `G_L`. -/
+theorem toRangeRep_apply (τ : ArtinRep L W) (h : (absoluteGaloisGroupExtend F L σ).range) :
+    τ.toRangeRep σ h = τ ((absoluteGaloisGroupExtendEquiv F L σ rfl).symm h) := by
+  refine LinearMap.ext fun w ↦ ?_
+  rw [toRangeRep, ContinuousRep.res_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom]
+  exact toContinuousRep_apply τ _ w
+
 /-- The image of `g ∈ G_L` in `G_F` acts by `τ g`. -/
 @[simp]
 theorem toRangeRep_apply_mk (τ : ArtinRep L W) (g : Field.absoluteGaloisGroup L) :
@@ -103,10 +110,7 @@ theorem toRangeRep_apply_mk (τ : ArtinRep L W) (g : Field.absoluteGaloisGroup L
   have h : (⟨absoluteGaloisGroupExtend F L σ g, ⟨g, rfl⟩⟩ :
       (absoluteGaloisGroupExtend F L σ).range) = absoluteGaloisGroupExtendEquiv F L σ rfl g :=
     Subtype.ext (coe_absoluteGaloisGroupExtendEquiv_apply F L σ rfl g).symm
-  refine LinearMap.ext fun w ↦ ?_
-  rw [h, toRangeRep, ContinuousRep.res_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
-    ContinuousMulEquiv.symm_apply_apply]
-  exact toContinuousRep_apply τ g w
+  rw [toRangeRep_apply, h, ContinuousMulEquiv.symm_apply_apply]
 
 /-- The **induced space** of an Artin representation `τ` of `L`: the continuous functions
 `f : G_F → W` with `f (h * x) = τ' h (f x)` for `h` in the image of `G_L`, where `τ'` is `τ` read
@@ -206,7 +210,7 @@ theorem character_ind :
   rw [Function.comp_apply, character_apply, Representation.character]
   congr 1
   ext w
-  simp [toRangeRep]
+  rw [ContinuousRep.coe_toRepresentation, toRangeRep_apply]
 
 /-- **The character of an induced representation does not depend on the embedding**: the
 inductions of `τ` along two `F`-embeddings `σ σ' : L →ₐ[F] Fˢ` have the same character. -/
