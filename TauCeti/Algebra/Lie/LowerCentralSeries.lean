@@ -16,8 +16,11 @@ lower-central weight at least `w`, and brackets add these positive weights.
 
 For a Lie module `M`, a submodule contains the `(k + 1)`-st lower central term of `M` as soon as it
 contains every bracket `⁅x, m⁆` with `m` in the `k`-th term
-(`TauCeti.toSubmodule_lowerCentralSeries_succ_le`). If `⁅x, y⁆` commutes with `x` and `y`, then it
-commutes with the whole span of `x`, `y` and `⁅x, y⁆`, and the bracket of two elements of that span
+(`TauCeti.toSubmodule_lowerCentralSeries_succ_le`). The lower central series of a Lie ideal on a
+submodule is computed in the ambient module by `LieIdeal.map_incl_lcs`.
+
+If `⁅x, y⁆` commutes with `x` and `y`, then it commutes with the whole span of `x`, `y` and
+`⁅x, y⁆`, and the bracket of two elements of that span
 is a multiple of `⁅x, y⁆` (`TauCeti.lie_lie_eq_zero_of_mem_span` and
 `TauCeti.lie_mem_span_singleton_of_mem_span`). The quotient `L ⧸ C k` is nilpotent of class at most
 `k`, and a Lie homomorphism into a Lie algebra whose `k`-th lower central term vanishes kills `C k`.
@@ -113,6 +116,19 @@ theorem _root_.LieModule.lowerCentralSeries_le_comap (L : Type*) [LieRing L]
     rw [Submodule.mem_comap, he, LieSubmodule.mem_toSubmodule, lowerCentralSeries_succ]
     exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top y)
       (ih hv)
+
+/-- The term `Iⁿ N` of the lower central series of a Lie ideal `I` on a Lie submodule `N`, as a
+submodule of the ambient module, is obtained from `N` by `n` successive brackets with `I`. -/
+theorem _root_.LieIdeal.map_incl_lcs {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] (I : LieIdeal R L)
+    (N : LieSubmodule R L M) (n : ℕ) :
+    (I.lcs N n).map N.incl = (fun P ↦ ⁅I, P⁆)^[n] N := by
+  induction n with
+  | zero =>
+    rw [LieIdeal.lcs_zero, Function.iterate_zero_apply, LieModuleHom.map_top,
+      LieSubmodule.range_incl]
+  | succ n ih =>
+    rw [LieIdeal.lcs_succ, LieSubmodule.map_bracket_eq, ih, Function.iterate_succ_apply']
 
 section ClassTwo
 

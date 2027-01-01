@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Solvable
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import Mathlib.Geometry.Convex.Cone.Pointed
+import Mathlib.Algebra.Lie.Engel
 import Mathlib.Analysis.Convex.Cone.Dual
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Center
 import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Regular
@@ -56,6 +57,8 @@ valid for every admissible `N`.
 
 * `TauCeti.Lie.IwasawaData.exists_contMDiff_leftInvOn_lieExp_𝔫`: the logarithm of `N` extends to a
   smooth map from `G` to `𝔫`.
+* `TauCeti.Lie.IwasawaData.isNilpotent_𝔫`: finite-dimensional representations of `𝔤` are nilpotent
+  modules over `𝔫`.
 * `TauCeti.Lie.IwasawaData.isSolvable_supOfLieMem`: the Lie subalgebra `𝔞 + 𝔫` is solvable.
 * `TauCeti.Lie.IwasawaData.lieRing_isNilpotent_𝔫`: the Lie algebra `𝔫` of `N` is nilpotent.
 
@@ -204,6 +207,18 @@ theorem coe_lieExpHomeomorph𝔫_apply (Y : D.𝔫) :
 theorem lieExp_lieExpHomeomorph𝔫_symm_apply (g : D.N) :
     lieExp (D.lieExpHomeomorph𝔫.symm g : LeftInvariantDerivation I G) = g := by
   rw [← coe_lieExpHomeomorph𝔫_apply, Homeomorph.apply_symm_apply]
+
+/-- **Finite-dimensional representations of `𝔤` are nilpotent modules over `𝔫`.** In particular the
+adjoint action of `𝔫` on `𝔤` is nilpotent. -/
+theorem isNilpotent_𝔫 (V : Type*) [AddCommGroup V] [Module ℝ V]
+    [LieRingModule (LeftInvariantDerivation I G) V] [LieModule ℝ (LeftInvariantDerivation I G) V]
+    [FiniteDimensional ℝ V] : LieModule.IsNilpotent D.𝔫 V :=
+  have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  (LieModule.isNilpotent_iff_forall' (R := ℝ)).2 fun X ↦
+    LieSubalgebra.isNilpotent_toEnd_of_disjoint_restrictedRootSpace_zero
+      D.iSup_restrictedRootSpace_eq_top D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
+      (fun _ hX _ hY ↦ D.lie_eq_zero hX hY) V X.property
 
 /-- **`𝔞 + 𝔫` is solvable.** -/
 theorem isSolvable_supOfLieMem :
