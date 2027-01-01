@@ -88,7 +88,9 @@ theorem twistDisplacement_mapCrossing (L : ℝ) (γ : Path ((0, θ₀) : Annulus
   simp only [v, ContinuousMap.coe_mk, γ.source, γ.target, h₀, h₁, add_zero]
   ring
 
-/-- Inverse powers implement the change of a crossing under a left marking action. -/
+/-- Applying the `(-n)`th power of a boundary-fixing diffeomorphism to a crossing subtracts
+`n` times its twist number times the cuff length from the arclength displacement. The inverse
+power corresponds to the sign convention for a left action on markings. -/
 theorem twistDisplacement_mapCrossing_zpow_neg (L : ℝ) (γ : Path ((0, θ₀) : Annulus) (1, θ₁))
     (n : ℤ) :
     twistDisplacement L (mapCrossing (f ^ (-n)) γ) =

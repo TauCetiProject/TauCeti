@@ -12,6 +12,7 @@ public import Mathlib.Topology.Homotopy.Product
 -- Private: `Path.Homotopic.refl_of_forall_mem_of_nullhomotopic` is used only in a proof below,
 -- so this import is not re-exported.
 import TauCeti.Topology.Homotopy.Path
+import TauCeti.Topology.Homotopy.Product
 
 /-!
 # Semilocally simply connected spaces
@@ -177,16 +178,10 @@ instance [SemilocallySimplyConnectedSpace X] [SemilocallySimplyConnectedSpace Y]
         (SemilocallySimplyConnectedSpace.semilocallySimplyConnectedAt (X := Y) y)
     refine semilocallySimplyConnectedAt_def.mpr
       ⟨U ×ˢ V, prod_mem_nhds hU hV, fun γ hγ => ?_⟩
-    obtain ⟨F₁⟩ := hUloop (γ.map continuous_fst)
-      (Set.range_subset_iff.mpr fun t => (Set.mem_prod.mp (hγ ⟨t, rfl⟩)).1)
-    obtain ⟨F₂⟩ := hVloop (γ.map continuous_snd)
-      (Set.range_subset_iff.mpr fun t => (Set.mem_prod.mp (hγ ⟨t, rfl⟩)).2)
-    have key : ((γ.map continuous_fst).prod (γ.map continuous_snd)).Homotopic
-        ((Path.refl x).prod (Path.refl y)) := ⟨Path.Homotopic.prodHomotopy F₁ F₂⟩
-    have hleft : (γ.map continuous_fst).prod (γ.map continuous_snd) = γ := by
-      ext t <;> simp
-    have hright : (Path.refl x).prod (Path.refl y) = Path.refl (x, y) := by
-      ext t <;> simp
-    rwa [hleft, hright] at key
+    refine Path.Homotopic.iff_map_fst_snd.mpr ⟨?_, ?_⟩
+    · simpa only [Path.map_refl] using hUloop (γ.map continuous_fst)
+        (Set.range_subset_iff.mpr fun t => (Set.mem_prod.mp (hγ ⟨t, rfl⟩)).1)
+    · simpa only [Path.map_refl] using hVloop (γ.map continuous_snd)
+        (Set.range_subset_iff.mpr fun t => (Set.mem_prod.mp (hγ ⟨t, rfl⟩)).2)
 
 end TauCeti
