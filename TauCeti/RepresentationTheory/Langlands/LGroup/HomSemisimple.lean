@@ -7,23 +7,27 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
-import TauCeti.RepresentationTheory.Semisimple.Restriction
+public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
+import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Topology
+import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.FGContinuous
+import TauCeti.RepresentationTheory.Semisimple.Range
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Semisimple homomorphisms to an L-group
 
-Let a finite group `Q` act on an affine group `G` over a field `k`, let `K` be an extension of `k`,
-and let `φ : Γ → G(K) ⋊ Q` be a homomorphism from a group or monoid `Γ` to the finite form of the
-L-group of `G`. An algebraic representation `τ` of the affine group `G ⋊ Q` on a vector space `V`
-gives the representation `τ ∘ φ` of `Γ` on `K ⊗ V` (`TauCeti.Langlands.LGroup.homRepresentation`).
-For a Galois or Weil group `Γ` this is the local system attached to `φ` and `τ`.
+Let a finite group `Q` act on an affine group `G` over a commutative ring `k`, usually a field, let
+`K` be a field over `k`, and let `φ : Γ → G(K) ⋊ Q` be a homomorphism from a group or monoid `Γ` to
+the finite form of the L-group of `G`. An algebraic representation `τ` of the affine group `G ⋊ Q`
+on a `k`-module `V` gives the representation `τ ∘ φ` of `Γ` on `K ⊗ V`
+(`TauCeti.Langlands.LGroup.homRepresentation`). For a Galois or Weil group `Γ` this is the local
+system attached to `φ` and `τ`.
 
 The homomorphism `φ` is *semisimple* (`TauCeti.Langlands.LGroup.IsSemisimpleHom`) if `τ ∘ φ` is a
-semisimple representation for every finite-dimensional `τ`. This notion concerns the image of `φ` as
-a whole. It does not say that the individual elements `φ γ` are semisimple: the inclusion of
-`SL₂(ℤ)` in `SL₂(ℂ)` is semisimple, because `SL₂(ℤ)` is Zariski dense in the reductive group `SL₂`,
-but it has unipotent values other than `1`.
+semisimple representation for every `τ` on a finitely generated module `V`. This notion concerns the
+image of `φ` as a whole. It does not say that the individual elements `φ γ` are semisimple: the
+inclusion of `SL₂(ℤ)` in `SL₂(ℂ)` is semisimple, because `SL₂(ℤ)` is Zariski dense in the reductive
+group `SL₂`, but it has unipotent values other than `1`.
 
 ## Main definitions
 
@@ -32,6 +36,8 @@ but it has unipotent values other than `1`.
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.fgContinuousOnCompacts_homRepresentation`: if `φ` is continuous, then so
+  is `τ ∘ φ`.
 * `TauCeti.Langlands.LGroup.isSemisimpleHom_conj_iff`: invariance under conjugation.
 * `TauCeti.Langlands.LGroup.IsSemisimpleHom.map`: homomorphisms of L-groups preserve semisimple
   homomorphisms.
@@ -102,22 +108,34 @@ theorem homRepresentation_trivial (φ : Γ →* LGroup ρ K) (V : Type*) [AddCom
     Comodule.endOfPoint_trivial]
   exact LinearMap.ext fun v ↦ (Representation.trivial_apply ..).symm
 
+/-- **The representation `τ ∘ φ` is continuous if `φ` is.** Let the `Q`-component of `φ` be locally
+constant, and let each function on `G` give a function on `Γ` which, on compact subsets, is
+continuous with a finite coefficient model over a topological ring `R`. Then the matrix coefficients
+of `τ ∘ φ` have this property too. -/
+theorem fgContinuousOnCompacts_homRepresentation {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [Algebra R K] [TopologicalSpace Γ] {φ : Γ →* LGroup ρ K}
+    (hright : IsLocallyConstant fun γ ↦ (φ γ).right)
+    (hleft : ∀ a : H, FGContinuousOnCompacts R fun γ ↦ (φ γ).left.ofConv a) {V : Type*}
+    [AddCommMonoid V] [Module k V] [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V]
+    (f : K ⊗[k] V →ₗ[K] K) (v : K ⊗[k] V) :
+    FGContinuousOnCompacts R fun γ ↦ f (homRepresentation φ V γ v) := by
+  have := SMulCommClass.of_commMonoid k R K
+  rw [fgContinuousOnCompacts_iff]
+  intro C hC
+  have hpoint (b) := fgContinuousOnCompacts_iff.1
+    (ConstantGroup.fgContinuousOnCompacts_semidirectPoint_apply hright hleft b) C hC
+  simpa only [homRepresentation_apply, representation_apply, Comodule.pointsRepresentation_apply,
+    LinearMap.restrictScalars_apply]
+    using (Comodule.fgContinuous_endOfPoint hpoint v).map (f.restrictScalars R)
+
 end HomRepresentation
 
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q] [Finite Q]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q] [Finite Q]
   {ρ : Q →* Aut H} {K : Type u} [Field K] [Algebra k K] {Γ : Type*} [Monoid Γ]
 
-/-- Semisimplicity of an element of `G(K) ⋊ Q`, as a point of the affine group `G ⋊ Q`, only depends
-on its conjugacy class. -/
-theorem isSemisimplePoint_semidirectPoint_iff_of_isConj {x y : LGroup ρ K} (h : IsConj x y) :
-    IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K x) ↔
-      IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K y) := by
-  obtain ⟨c, rfl⟩ := isConj_iff.1 h
-  rw [map_mul, map_mul, map_inv, isSemisimplePoint_conj_iff]
-
 /-- A homomorphism `φ : Γ → G(K) ⋊ Q` is **semisimple** if the representation `τ ∘ φ` of `Γ` is
-semisimple for every finite-dimensional algebraic representation `τ` of the affine group
-`G ⋊ Q`. -/
+semisimple for every algebraic representation `τ` of the affine group `G ⋊ Q` on a finitely
+generated `k`-module, that is, for every finite-dimensional `τ` if `k` is a field. -/
 def IsSemisimpleHom (φ : Γ →* LGroup ρ K) : Prop :=
   ∀ (V : Type u) [AddCommGroup V] [Module k V] [Module.Finite k V]
     [Comodule k (ConstantGroup.action ρ).coordinateHopfAlgebra V],

@@ -12,9 +12,9 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.HomSemisimple
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Compacts
 import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.ConjugacyDescent
-import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Algebra.Group.Conj
+import TauCeti.RepresentationTheory.Charpoly
 import TauCeti.RepresentationTheory.Langlands.LGroup.ConjugacyDescent
 
 /-!
@@ -268,30 +268,10 @@ theorem homRepresentation_apply_eq_one (h : IsCompatibleParameter R η S s φ) {
 subsets, continuous with a finite coefficient model over `R`. -/
 theorem fgContinuousOnCompacts_homRepresentation [DiscreteTopology Q]
     (h : IsCompatibleParameter R η S s φ) (f : K ⊗[k] V →ₗ[K] K) (v : K ⊗[k] V) :
-    FGContinuousOnCompacts R fun w ↦ f (homRepresentation φ V w v) := by
-  have hη : IsLocallyConstant η := (IsLocallyConstant.iff_continuous _).2 η.continuous_toFun
-  -- The functions on `G ⋊ Q` are continuous along `φ`.
-  have hφ (b : (ConstantGroup.action ρ).coordinateHopfAlgebra) :
-      FGContinuousOnCompacts R fun w ↦ (ConstantGroup.semidirectPoint ρ K (φ w)).ofConv b := by
-    simp only [ConstantGroup.ofConv_semidirectPoint_apply, h.right_apply]
-    exact hη.fgContinuousOnCompacts_apply
-      (F := fun q w ↦ (φ w).left.ofConv (ConstantGroup.semidirectProductAlgEquiv ρ b q))
-      fun q ↦ h.fgContinuousOnCompacts_left _
-  simp only [homRepresentation_apply, representation_apply, Comodule.pointsRepresentation_apply]
-  induction v with
-  | add v v' hv hv' => simpa using hv.add hv'
-  | tmul c m =>
-    simp only [Comodule.endOfPoint_tmul]
-    induction Comodule.coact (R := k)
-      (C := (ConstantGroup.action ρ).coordinateHopfAlgebra) m with
-    | add z z' hz hz' => simpa using hz.add hz'
-    | tmul m' b =>
-      have hw (y : K) : f (c • TensorProduct.comm k V K (m' ⊗ₜ y)) = c * f (1 ⊗ₜ m') * y := by
-        rw [TensorProduct.comm_tmul, ← mul_one y, ← smul_eq_mul, ← TensorProduct.smul_tmul',
-          map_smul, map_smul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
-        ring
-      simpa only [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, hw,
-        LinearMap.mulLeft_apply] using (hφ b).map (LinearMap.mulLeft R (c * f (1 ⊗ₜ m')))
+    FGContinuousOnCompacts R fun w ↦ f (homRepresentation φ V w v) :=
+  LGroup.fgContinuousOnCompacts_homRepresentation
+    (by simpa only [h.right_apply] using
+      (IsLocallyConstant.iff_continuous η).2 (map_continuous η)) h.fgContinuousOnCompacts_left f v
 
 /-- **The characteristic polynomial of Frobenius on `τ ∘ φ`** at a place outside `S` is that of
 `τ(x)`, for an element `x` of the class at this place. So its coefficients lie in `k`. -/
@@ -301,11 +281,16 @@ theorem charpoly_homRepresentation [Module.Finite k V] (h : IsCompatibleParamete
     (homRepresentation φ V Φ).charpoly =
       (representation ρ k V x).charpoly.map (algebraMap k K) := by
   obtain ⟨c, hc⟩ := isConj_iff.1 (h.isConj_mapValue hP hx hΦ)
-  rw [homRepresentation_apply, ← hc, representation_apply, representation_apply,
-    (ConstantGroup.semidirectPoint ρ K).map_mul, (ConstantGroup.semidirectPoint ρ K).map_mul,
-    map_inv, Comodule.pointsRepresentation_apply, Comodule.pointsRepresentation_apply,
-    Comodule.charpoly_endOfPoint_mul_mul_inv, ← mapValue_semidirectPoint, AlgHom.mapValue_apply,
-    ofConv_toConv, Comodule.charpoly_endOfPoint_comp, Algebra.toRingHom_ofId]
+  -- Conjugation by `c` does not change the characteristic polynomial.
+  have hconj : (homRepresentation φ V Φ).charpoly =
+      (representation ρ K V (mapValue ρ (Algebra.ofId k K) x)).charpoly := by
+    rw [homRepresentation_apply, ← hc, Representation.charpoly_apply_conj]
+  rw [hconj]
+  -- The characteristic polynomial commutes with the change of coefficients from `k` to `K`.
+  simpa only [representation_apply, Comodule.pointsRepresentation_apply,
+    ← mapValue_semidirectPoint, AlgHom.mapValue_apply, Algebra.toRingHom_ofId] using
+    Comodule.charpoly_endOfPoint_comp (M := V) (ConstantGroup.semidirectPoint ρ k x).ofConv
+      (Algebra.ofId k K)
 
 /-- The eigenvalues of Frobenius on `τ ∘ φ` at a place outside `S` lie in `k`, if `k` is
 algebraically closed. For `k` an algebraic closure of `ℚ` this says that they are algebraic

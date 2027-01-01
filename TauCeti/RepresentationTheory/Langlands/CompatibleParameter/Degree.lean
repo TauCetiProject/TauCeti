@@ -56,9 +56,11 @@ namespace TauCeti.Langlands
 universe u
 
 variable {𝔽 F E : Type*} [Field 𝔽] [Fintype 𝔽] [Field F] [Field E] [Algebra F E]
-  [Algebra 𝔽 E] [Infinite (algebraicClosure 𝔽 E)]
-  {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type u} [Group Q]
-  {ρ : Q →* Aut H} {K : Type u} [Field K] [Algebra k K]
+  [Algebra 𝔽 E] [Infinite (algebraicClosure 𝔽 E)] {k Q K : Type u} [Group Q]
+
+section Definition
+
+variable [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [CommRing K] [Algebra k K]
 
 variable (𝔽 F E K) in
 /-- **The parameter of an element `x` of `G(k) ⋊ Q`**, which sends an element of degree `n` of the
@@ -77,7 +79,10 @@ theorem degreeParameter_apply (x : LGroup ρ k) (w : WeilGroup 𝔽 F E) :
 theorem degreeParameter_one : degreeParameter 𝔽 F E K (1 : LGroup ρ k) = 1 :=
   MonoidHom.ext fun w ↦ by simp [degreeParameter_apply]
 
-variable [Algebra 𝔽 F] [Normal F E] [∀ P : Place 𝔽 F, Finite P.ResidueField] [Finite Q]
+end Definition
+
+variable [Field k] {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} [Field K] [Algebra k K]
+  [Algebra 𝔽 F] [Normal F E] [∀ P : Place 𝔽 F, Finite P.ResidueField] [Finite Q]
   [TopologicalSpace Q]
 
 /-- **The parameter of an element `x` which is semisimple over `K` is a compatible global
