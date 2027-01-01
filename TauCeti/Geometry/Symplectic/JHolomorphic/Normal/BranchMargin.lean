@@ -34,9 +34,9 @@ Beltrami bound `|\bar∂f| ≤ k |∂f|` holds on a tube `‖ξ‖ ≤ δ` of un
 distortion `K = (1 + k) / (1 - k)`
 (`TauCeti.norm_fderiv_sq_le_mul_det_of_norm_conjWirtingerDeriv_le`), which meets the margin
 exactly when `k (2m² - 1) < 1`
-(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`); the choice
-`k = 1 / (2m²)` gives `K = (2m² + 1) / (2m² - 1)`
-(`TauCeti.exists_pos_lt_one_one_add_div_one_sub_mul_lt_two`). Hence, for each `m ≥ 1`,
+(`TauCeti.one_add_div_one_sub_mul_two_add_two_div_mul_one_sub_inv_lt_two_iff`), so for each `m ≥ 1`
+some `k ∈ (0, 1)` meets it (`TauCeti.exists_pos_lt_one_one_add_div_one_sub_mul_lt_two`); for
+instance `k = 1 / (2m²)` gives `K = (2m² + 1) / (2m² - 1)`. Hence, for each `m ≥ 1`,
 there is a tube on which the projections of the curves satisfy `‖Df‖² ≤ K det Df` with `1 ≤ K` and
 `K p_m (1 - 1/m) < 2`
 (`IsCompact.exists_pos_exists_mul_lt_two_forall_norm_fderiv_fst_sq_le`),

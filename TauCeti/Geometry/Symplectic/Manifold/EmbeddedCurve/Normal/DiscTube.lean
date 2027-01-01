@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.PositiveProjecti
 import TauCeti.Analysis.Complex.PowSubstitution
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Normal.Embedding
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Basic
+import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Fibre
 
 /-!
 # Pseudoholomorphic normal discs around an embedded pseudoholomorphic curve
@@ -111,8 +112,8 @@ theorem exists_isOpen_foliation [SigmaCompactSpace X] (C : EmbeddedPseudoholomor
   have hJ : ∀ y ∈ U, ∀ v, mfderiv I 𝓘(ℝ, ℂ) p y v = 0 → mfderiv I 𝓘(ℝ, ℂ) p y (J y v) = 0 := by
     intro y hy v hv
     obtain ⟨z, a, ha, rfl⟩ : ∃ z, y ∈ D z '' ball 0 R := ⟨p y, (hDU (p y)).superset ⟨hy, rfl⟩⟩
-    refine (hDh _ a ha).mfderiv_apply_eq_zero_of_eventuallyEq_const (hDi _ a ha) (hpd hy) (hs _ hy)
-      ?_ (by simp [hE]) hv
+    refine (hDh _ a ha).mfderiv_apply_eq_zero_of_eventuallyEq_const (hDi _ a ha) (hs _ hy) ?_
+      (by simp [hE]) hv
     filter_upwards [isOpen_ball.mem_nhds ha] with b hb
     exact (hpD _ hb).trans (hpD _ ha).symm
   refine ⟨U, hU, hCU, p, hp, hs, hpC, fun y hy ↦ ?_, R, hR, D, hD0, hDe, hDi, hDh, hDt, hDU⟩
@@ -148,7 +149,7 @@ theorem exists_isOpen_forall_projectedBeltramiNorm_lt (C : EmbeddedPseudoholomor
     z).of_comp_eventuallyEq_id (hpz.mdifferentiableAt one_ne_zero) (.of_forall hpC)
       fun _ ↦ (hpos _ hz).mfderiv_apply_eq_zero
   exact mem_interior_iff_mem_nhds.2 (Filter.inter_mem (hU.mem_nhds hz)
-    (SmoothAlmostComplexStructure.eventually_projectedBeltramiNorm_lt hhol hpz (hs _ hz)
+    (hhol.eventually_projectedBeltramiNorm_lt hpz (hs _ hz)
       (Filter.mem_of_superset (hU.mem_nhds hz) fun x hx _ ↦ (hpos x hx).mfderiv_apply_eq_zero) hε))
 
 /-- **The margin between distortion and branch exponent near the curve.** Let `p : X → C` be a `C¹`
