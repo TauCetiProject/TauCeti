@@ -66,8 +66,8 @@ variable {d L : ℕ}
 /-! ### The periodic coupling -/
 
 /-- The **periodic nearest-neighbour coupling** of strength `J` on the torus `(ℤ/2Lℤ)^d`: the value
-at `{x, y}` is `J * (A + B)`, where `A` is the number of `j` with `y = x + e_j` and `B` is the number
-of `j` with `x = y + e_j`. -/
+at `{x, y}` is `J * (A + B)`, where `A` is the number of `j` with `y = x + e_j` and `B` is the
+number of `j` with `x = y + e_j`. -/
 def torusCoupling (d L : ℕ) (J : ℝ) : Sym2 (Fin d → ZMod (2 * L)) → ℝ :=
   Sym2.lift ⟨fun x y ↦ J * ((#{j : Fin d | y = x + Pi.single j 1} : ℝ) +
     #{j : Fin d | x = y + Pi.single j 1}), fun _ _ ↦ congrArg (J * ·) (add_comm _ _)⟩
