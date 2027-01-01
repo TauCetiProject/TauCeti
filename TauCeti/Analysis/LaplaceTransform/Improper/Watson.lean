@@ -8,11 +8,11 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
+import TauCeti.Analysis.Asymptotics.Expansion.Integrability
 import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.Analysis.LaplaceTransform.Improper.Decay
 import TauCeti.Analysis.LaplaceTransform.Remainder
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.MeasureTheory.Integral.Asymptotics
 
 /-!
 # Watson's lemma for the improper Laplace transform
@@ -170,8 +170,9 @@ theorem ImproperLaplaceConvergent.hasAsymptoticExpansion_improperLaplace_of_neg_
     rcases eq_or_ne (c n) 0 with hc | hc
     · simp [hc]
     have hν' : 0 < (ν n + 1).re := by simpa using neg_lt_iff_pos_add.mp (hν n hc)
-    simpa [smul_smul, mul_comm] using ((ContinuousLinearMap.id ℂ ℂ).smulRight (c n)).hasLaplace
-      (hasLaplace_cpow_sub_one hν' hs)
+    simpa only [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply,
+      add_sub_cancel_right, smul_smul, mul_comm (Gamma _)] using
+      ((ContinuousLinearMap.id ℂ ℂ).smulRight (c n)).hasLaplace (hasLaplace_cpow_sub_one hν' hs)
   -- the remainder of `f`, and the bound for its transform
   have hR : (f - fun t : ℝ ↦ ∑ n ∈ range N, (t : ℂ) ^ ν n • c n) =O[𝓝[>] 0]
       fun t ↦ t ^ (ν N).re :=
@@ -185,39 +186,6 @@ theorem ImproperLaplaceConvergent.hasAsymptoticExpansion_improperLaplace_of_neg_
   exact ((hf.of_re_lt hs₀).hasImproperLaplace.sub
     (hasLaplace_sum fun n _ ↦ hterm hs n).hasImproperLaplace).improperLaplace_eq
 
-omit [CompleteSpace E] in
-/-- If `f` is integrable near `0` and `f(t) ∼ ∑ c_n t^{ν_n}` as `t → 0+` with `Re ν_n` strictly
-increasing, then `c_n = 0` whenever `Re ν_n ≤ -1`. -/
-private theorem coeff_eq_zero_of_re_le_neg_one (hf : IntegrableAtFilter f (𝓝[>] 0)) {ν : ℕ → ℂ}
-    (hν : StrictMono fun n ↦ (ν n).re) {c : ℕ → E}
-    (hexp : HasAsymptoticExpansion (𝓝[>] 0) (fun n (t : ℝ) ↦ (t : ℂ) ^ ν n) c f) {n : ℕ}
-    (hn : (ν n).re ≤ -1) : c n = 0 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-  by_contra hc
-  have ht0 : ∀ᶠ t : ℝ in 𝓝[>] 0, 0 < t := self_mem_nhdsWithin
-  -- otherwise `f(t)` is equivalent to its first nonzero term `t^{ν_n} c_n`
-  have hterm : (fun t : ℝ ↦ t ^ (ν n).re) =O[𝓝[>] 0] fun t : ℝ ↦ (t : ℂ) ^ ν n • c n :=
-    (isTheta_ofReal_cpow_rpow ht0 _).symm.isBigO.trans <|
-      IsBigO.of_bound ‖c n‖⁻¹ <| Eventually.of_forall fun t ↦ by
-        rw [norm_smul, mul_comm, mul_inv_cancel_right₀ (norm_ne_zero_iff.mpr hc)]
-  have hlt : (fun t : ℝ ↦ t ^ (ν (n + 1)).re) =o[𝓝[>] 0] fun t ↦ t ^ (ν n).re := by
-    refine (((isLittleO_one_iff ℝ).mpr (tendsto_rpow_nhdsGT_zero
-      (sub_pos.mpr (hν n.lt_succ_self)))).mul_isBigO (isBigO_refl _ _)).congr' ?_
-      (Eventually.of_forall fun t ↦ one_mul _)
-    filter_upwards [ht0] with t ht
-    rw [← Real.rpow_add ht, sub_add_cancel]
-  have hequiv : IsEquivalent (𝓝[>] 0) f fun t : ℝ ↦ (t : ℂ) ^ ν n • c n := by
-    refine ((((hexp.isBigO (n + 1)).trans (isTheta_ofReal_cpow_rpow ht0 _).isBigO).trans_isLittleO
-      hlt).trans_isBigO hterm).congr_left fun t ↦ ?_
-    rw [Finset.sum_range_succ, Finset.sum_eq_zero fun k hk ↦ ?_, zero_add, Pi.sub_apply]
-    have hk := Finset.mem_range.mp hk
-    rw [ih k hk ((hν hk).le.trans hn), smul_zero]
-  obtain ⟨s, hs, hint⟩ := (hterm.trans hequiv.isBigO_symm).integrableAtFilter
-    (measurable_id.pow_const _).stronglyMeasurable.stronglyMeasurableAtFilter hf
-  obtain ⟨ε, hε, hεs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.mp hs
-  exact hn.not_gt ((intervalIntegral.integrableOn_Ioo_rpow_iff hε).mp (hint.mono_set hεs))
-
 /-- **Watson's lemma under conditional convergence** (Doetsch, Theorem 33.7). If the improper
 Laplace integral of `f` converges at some point and `f(t) ∼ ∑ c_n t^{ν_n}` as `t → 0+` with
 `Re ν_n` strictly increasing, then `improperLaplace f s ∼ ∑ Γ(ν_n + 1) c_n s^{-(ν_n + 1)}` as
@@ -230,7 +198,7 @@ theorem ImproperLaplaceConvergent.hasAsymptoticExpansion_improperLaplace
     HasAsymptoticExpansion (cocompact ℂ ⊓ 𝓟 {s : ℂ | δ * ‖s‖ ≤ s.re})
       (fun n s ↦ s ^ (-(ν n + 1))) (fun n ↦ Gamma (ν n + 1) • c n) (improperLaplace f) :=
   hf.hasAsymptoticExpansion_improperLaplace_of_neg_one_lt (fun _ hc ↦ not_le.mp fun hn ↦
-    hc (coeff_eq_zero_of_re_le_neg_one ((hf.hasImproperLaplace.locallyIntegrableOn 0
-      self_mem_Ici).filter_mono (nhdsWithin_mono 0 Ioi_subset_Ici_self)) hν hexp hn)) hexp hδ
+    hc (hexp.coeff_eq_zero_of_re_le_neg_one ((hf.hasImproperLaplace.locallyIntegrableOn 0
+      self_mem_Ici).filter_mono (nhdsWithin_mono 0 Ioi_subset_Ici_self)) hν hn)) hexp hδ
 
 end TauCeti
