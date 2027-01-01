@@ -73,19 +73,19 @@ private theorem exists_coordinates_mem [Height.GeneralizedGlobalField K] {ι : T
     {L : InvertibleSheaf X} {s : ι → Γ(L.obj, ⊤)} (hs : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
     (F : IntermediateField K Ω) (y : Spec (.of F) ⟶ X) :
     ∃ r : ι → Ω, r ≠ 0 ∧ (∀ i, r i ∈ F) ∧
-      (Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y).IsHomogeneousCoordinates L.obj s
+      (Spec.map (CommRingCat.ofHom F.val.toRingHom) ≫ y).IsHomogeneousCoordinates L.obj s
         (fun i ↦ (Scheme.ΓSpecIso (.of Ω)).inv (r i)) ∧
-      L.sectionsHeight K s (Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y) =
+      L.sectionsHeight K s (Spec.map (CommRingCat.ofHom F.val.toRingHom) ≫ y) =
         normalizedHeight K r := by
   obtain ⟨w, hw⟩ := y.exists_isHomogeneousCoordinates_of_isLocalRing L s
-  have hw' := hw.comp (Spec.map (CommRingCat.ofHom (algebraMap F Ω)))
+  have hw' := hw.comp (Spec.map (CommRingCat.ofHom F.val.toRingHom))
   have hr (i : ι) : (Scheme.ΓSpecIso (.of Ω)).hom
-      ((Spec.map (CommRingCat.ofHom (algebraMap F Ω))).appTop (w i)) =
-      algebraMap F Ω ((Scheme.ΓSpecIso (.of F)).hom (w i)) :=
+      ((Spec.map (CommRingCat.ofHom F.val.toRingHom)).appTop (w i)) =
+      F.val ((Scheme.ΓSpecIso (.of F)).hom (w i)) :=
     congrArg (fun g ↦ g.hom (w i))
-      (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom (algebraMap F Ω)))
+      (Scheme.ΓSpecIso_naturality (CommRingCat.ofHom F.val.toRingHom))
   refine ⟨_, hw'.ΓSpecIso_hom_comp_ne_zero hs, fun i ↦ ?_, ?_, sectionsHeight_eq K hw'⟩
-  · rw [hr]
+  · rw [hr, IntermediateField.coe_val]
     exact SetLike.coe_mem _
   · simpa using hw'
 
@@ -117,7 +117,7 @@ theorem finite_setOf_sectionsHeight_le (hs : L.SeparatesPointsOver s (X ↘ Spec
     obtain ⟨F, _, hF, y, hy⟩ := Points.mem_degreeLE.mp hx
     obtain ⟨r, hr0, hrF, hr, hrh⟩ :=
       exists_coordinates_mem (K := K) hs.iSup_nonvanishingLocus_eq_top F y.val
-    have hy : Spec.map (CommRingCat.ofHom (algebraMap F Ω)) ≫ y.val = x.val :=
+    have hy : Spec.map (CommRingCat.ofHom F.val.toRingHom) ≫ y.val = x.val :=
       (mapAlgHom_val F.val y).symm.trans (congrArg Subtype.val hy)
     rw [hy] at hr hrh
     obtain ⟨u, hu⟩ := hr.exists_units_eq_mul (hv x)

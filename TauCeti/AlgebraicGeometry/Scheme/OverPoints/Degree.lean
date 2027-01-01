@@ -28,6 +28,8 @@ finiteness statements for heights count.
 * `TauCeti.SchemePointTopology.Points.degreeLE_mono`: the set grows with `D`.
 * `TauCeti.SchemePointTopology.Points.mapsTo_map_degreeLE`: morphisms over `K` preserve the bound
   on the degree.
+* `TauCeti.SchemePointTopology.Points.mapsTo_mapAlgHom_degreeLE`: homomorphisms of coefficient
+  fields over `K` preserve the bound on the degree.
 * `TauCeti.SchemePointTopology.Points.mem_degreeLE_finrank`: when `Ω` is finite over `K`, every
   point has degree at most `[Ω : K]`.
 -/
@@ -71,6 +73,20 @@ theorem mapsTo_map_degreeLE {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of K)} (g : X �
     Set.MapsTo (map g hg) (degreeLE (Ω := Ω) f D) (degreeLE fY D) :=
   fun _ ⟨F, hF, hFD, y, hy⟩ ↦ ⟨F, hF, hFD, map g hg y, by rw [← map_mapAlgHom, hy]⟩
 
+/-- A homomorphism `ψ : Ω →ₐ[K] Ω'` of coefficient fields sends points of degree at most `D` to
+points of degree at most `D`: the image of a point defined over `F` is defined over the image
+`F.map ψ`, which is isomorphic to `F`. -/
+theorem mapsTo_mapAlgHom_degreeLE {Ω' : Type u} [Field Ω'] [Algebra K Ω'] (ψ : Ω →ₐ[K] Ω')
+    (D : ℕ) : Set.MapsTo (mapAlgHom ψ) (degreeLE f D) (degreeLE f D) := by
+  rintro _ ⟨F, hF, hFD, y, rfl⟩
+  let e := IntermediateField.equivMap F ψ
+  have h : (F.map ψ).val.comp e.toAlgHom = ψ.comp F.val := by
+    ext z
+    simp [e]
+  refine ⟨F.map ψ, e.toLinearEquiv.finiteDimensional, e.toLinearEquiv.finrank_eq ▸ hFD,
+    mapAlgHom e.toAlgHom y, ?_⟩
+  rw [mapAlgHom_mapAlgHom, mapAlgHom_mapAlgHom, h]
+
 /-- When `Ω` is finite over `K`, every point with values in `Ω` has degree at most `[Ω : K]`:
 it is defined over the top intermediate field. -/
 theorem mem_degreeLE_finrank [FiniteDimensional K Ω] (x : Points (R := Ω) f) :
@@ -78,7 +94,10 @@ theorem mem_degreeLE_finrank [FiniteDimensional K Ω] (x : Points (R := Ω) f) :
   refine ⟨⊤, inferInstance, IntermediateField.finrank_top'.le,
     mapAlgHom IntermediateField.topEquiv.symm.toAlgHom x, ?_⟩
   -- `Ω → ⊤ → Ω` is the identity.
-  rw [mapAlgHom_mapAlgHom, show (IntermediateField.val ⊤).comp _ = AlgHom.id K Ω from rfl,
-    mapAlgHom_id]
+  have h : (IntermediateField.val ⊤).comp IntermediateField.topEquiv.symm.toAlgHom =
+      AlgHom.id K Ω := by
+    ext z
+    simp
+  rw [mapAlgHom_mapAlgHom, h, mapAlgHom_id]
 
 end TauCeti.SchemePointTopology.Points
