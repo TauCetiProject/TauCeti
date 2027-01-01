@@ -70,6 +70,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
 * `TestFunction.lineDerivCLM_postcompCLM`: directional derivatives commute with postcomposition
   by a continuous linear map.
 * `TestFunction.iteratedLineDerivOp_postcompCLM`: so do iterated directional derivatives.
+* `TestFunction.fderiv_postcompCLM_apply`: the Fréchet derivative of the composition of a `C^n` test
+  function, `1 ≤ n`, with a continuous linear map.
 * `TestFunction.lineDerivCLM_lineDerivCLM_apply`: `∂_{v} (∂_{w} φ) x = D²φ(x) v w`, for a `C^n`
   test function `φ` differentiated through `C^k` and `C^l` test functions with `k + 1 ≤ n` and
   `l + 1 ≤ k`.
@@ -258,6 +260,18 @@ theorem lineDerivCLM_postcompCLM {𝕜 : Type*} [NontriviallyNormedField 𝕜] [
     rw [ContinuousLinearMap.coe_restrictScalars'] at hL
     rw [hL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars']
   · simp
+
+/-- The derivative of a `C^n` test function, `1 ≤ n`, composed with a continuous linear map. -/
+theorem fderiv_postcompCLM_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Algebra ℝ 𝕜]
+    [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] {n : ℕ∞} {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] [NormedSpace 𝕜 F'] [IsScalarTower ℝ 𝕜 F'] (hn : 1 ≤ n) (L : F →L[𝕜] F')
+    (φ : 𝓓^{n}(Ω, F)) (x v : E) :
+    fderiv ℝ (postcompCLM L φ : E → F') x v = L (fderiv ℝ (φ : E → F) x v) := by
+  have hn0 : (n : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hn).ne'
+  have h := (L.restrictScalars ℝ).fderiv_comp_left (φ.contDiff.differentiable hn0 x)
+  rw [ContinuousLinearMap.coe_restrictScalars'] at h
+  rw [postcompCLM_apply, h, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars']
 
 /-- Iterated directional derivatives of test functions commute with postcomposition by a
 continuous linear map. -/

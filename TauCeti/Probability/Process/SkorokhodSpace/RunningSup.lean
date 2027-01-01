@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SkorokhodSpace.TimeChange
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.LeftRightLim
 import TauCeti.Data.Real.Supremum
 
 /-!
@@ -16,7 +17,9 @@ import TauCeti.Data.Real.Supremum
 For a real càdlàg path `x` on `ℝ≥0`, the running supremum `S t = sup_{s ≤ t} x s` is again a
 càdlàg path, `TauCeti.Cadlag.runningSup x`. It is nondecreasing, starts at `x 0`, dominates `x`,
 and at every time it is the larger of its own left limit and the current value of `x`
-(`TauCeti.Cadlag.runningSup_eq_max_leftLim`).
+(`TauCeti.Cadlag.runningSup_eq_max_leftLim`). At a time in the closure of `{u | S u = x u}`, the
+path reaches its running supremum, as a value or as a left limit
+(`TauCeti.Cadlag.max_leftLim_eq_runningSup_of_mem_closure`).
 
 The uniform path distance bounds the distance between running suprema
 (`TauCeti.Cadlag.dist_runningSup_le`), including in extended distance
@@ -166,6 +169,39 @@ theorem leftLim_le_leftLim_runningSup (t : ℝ≥0) :
   · exact le_of_tendsto_of_tendsto (x.isCadlag.tendsto_nhdsLT_leftLim t)
       (x.runningSup.isCadlag.tendsto_nhdsLT_leftLim t)
       (Eventually.of_forall x.self_le_runningSup)
+
+/-- The value and the left limit of a path at a time `s ≤ t` are at most its running supremum
+at `t`. -/
+theorem max_leftLim_le_runningSup (hst : s ≤ t) : max (leftLim x s) (x s) ≤ x.runningSup t :=
+  max_le (leftLim_le_of_forall_le fun _ hu ↦ x.le_runningSup (hu.trans hst)) (x.le_runningSup hst)
+
+variable {x} in
+/-- For `s ≤ t`, the larger of the left limit and the value of the path at `s` is its running
+supremum at `t` exactly when one of the two is. -/
+theorem max_leftLim_eq_runningSup_iff (hst : s ≤ t) :
+    max (leftLim x s) (x s) = x.runningSup t ↔
+      leftLim x s = x.runningSup t ∨ x s = x.runningSup t := by
+  have h := max_le_iff.1 (x.max_leftLim_le_runningSup hst)
+  grind
+
+variable {x} in
+/-- At a time in the closure of the set of times at which the path equals its running supremum, the
+path reaches its running supremum, as a value or as a left limit. The converse fails at `t = 1` for
+the path equal to `u ↦ -u (1 - u)` on `[0, 1)` and to `-1` from `1` on, which equals its running
+supremum only at time `0`. -/
+theorem max_leftLim_eq_runningSup_of_mem_closure
+    (h : t ∈ closure {u | x.runningSup u = x u}) :
+    max (leftLim x t) (x t) = x.runningSup t := by
+  rw [mem_closure_iff_frequently, ← nhdsLT_sup_nhdsGE t, frequently_sup] at h
+  rcases h with h | h
+  · -- Such times accumulate from the left: the left limits of `x` and `S` agree.
+    rw [x.runningSup_eq_max_leftLim, tendsto_nhds_unique_of_frequently_eq
+      (x.runningSup.isCadlag.tendsto_nhdsLT_leftLim t) (x.isCadlag.tendsto_nhdsLT_leftLim t) h]
+  · -- Such times accumulate from the right: `t` is one of them.
+    have h0 : x.runningSup t = x t := tendsto_nhds_unique_of_frequently_eq
+      (isRightContinuous_iff_continuousWithinAt_Ici.1 x.runningSup.isCadlag.isRightContinuous t)
+      (isRightContinuous_iff_continuousWithinAt_Ici.1 x.isCadlag.isRightContinuous t) h
+    exact le_antisymm (x.max_leftLim_le_runningSup le_rfl) (h0.le.trans (le_max_right _ _))
 
 /-- A uniform bound on path distances on `[0, t]` bounds the distance between running
 suprema. -/

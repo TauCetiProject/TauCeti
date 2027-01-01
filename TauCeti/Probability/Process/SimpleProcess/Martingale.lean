@@ -145,13 +145,8 @@ theorem isSquareIntegrable_integral [CompleteSpace G] [TopologicalSpace ι] [Ord
     (hM : IsSquareIntegrable M 𝓕 P) : IsSquareIntegrable (V ●[B] M) 𝓕 P := by
   -- The elementary integral is constant after the last end point `T` of the intervals of `V`.
   set T := V.value.support.sup Prod.snd
-  have hT : (V ●[B] M) = fun t ↦ (V ●[B] M) (min T t) := by
-    ext t ω
-    simp only [integral_apply]
-    refine Finset.sum_congr rfl fun p hp ↦ ?_
-    have hp₂ : p.2 ≤ T := Finset.le_sup (f := Prod.snd) hp
-    rw [← min_assoc, ← min_assoc, min_eq_left hp₂,
-      min_eq_left ((V.le_of_mem_support_value p hp).trans hp₂)]
+  have hT : (V ●[B] M) = fun t ↦ (V ●[B] M) (min T t) := funext fun t ↦
+    (V.integral_apply_min_of_forall_snd_le M (fun _ hp ↦ Finset.le_sup (f := Prod.snd) hp) t).symm
   rw [hT]
   exact (V.martingale_integral hM.martingale).isSquareIntegrable_const_min
     (fun ω ↦ V.isCadlag_integral (hM.isCadlag ω)) (V.memLp_integral_apply fun u _ ↦ hM.memLp_two u)

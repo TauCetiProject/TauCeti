@@ -24,6 +24,8 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
 
 ## Main results
 
+* `OrthonormalBasis.coe_measurableEquiv_singleton`: over a one-element index type, the
+  volume-preserving equivalence `ℝ ≃ᵐ EuclideanSpace ℝ ι` is the inclusion of the coordinate.
 * `EuclideanSpace.exists_map_toLp_symm_eq_smul`: an additive Haar measure is carried by `ofLp` to
   a positive finite multiple of Lebesgue measure.
 * `EuclideanSpace.measure_preimage_ofLp`: the measure of a preimage under `ofLp`.
@@ -54,6 +56,15 @@ public section
 
 open MeasureTheory Metric WithLp
 open scoped ENNReal
+
+/-- Over a one-element index type `ι`, the measurable equivalence `ℝ ≃ᵐ EuclideanSpace ℝ ι` defined
+by the orthonormal basis `1` of `ℝ` is the inclusion of the unique coordinate. It preserves volume
+by `OrthonormalBasis.measurePreserving_measurableEquiv`. -/
+@[simp]
+theorem OrthonormalBasis.coe_measurableEquiv_singleton {ι : Type*} [Unique ι] [DecidableEq ι] :
+    ⇑(OrthonormalBasis.singleton ι ℝ).measurableEquiv = EuclideanSpace.single default := by
+  ext x i
+  simp [OrthonormalBasis.measurableEquiv, Unique.eq_default i]
 
 namespace EuclideanSpace
 

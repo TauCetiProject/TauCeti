@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuot
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.H1.Pi
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Transgression
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 
@@ -61,6 +62,8 @@ Hilbert 90 gives `H¹(H, Lˣ) = 0` without any finiteness assumption on `L/K`.
 * `TauCeti.subsingleton_H1_additive_units`: `H¹(Gal(L/K), Lˣ) = 0` for any Galois `L/K`.
 * `TauCeti.isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant`: the same for an explicit
   locally constant multiplicative cocycle `Gal(L/K) → Lˣ`.
+* `TauCeti.exists_ne_zero_forall_apply_eq_algebraMap_mul_of_isLocallyConstant`: a locally
+  constant character `ψ : Gal(L/K) → Kˣ` satisfies `σ x = ψ(σ) x` for some nonzero `x ∈ L`.
 * `TauCeti.subsingleton_H1_unitsCoeff`: `H¹(G_K, (Kˢ)ˣ) = 0`.
 * `TauCeti.subsingleton_H1_unitsCoeff_fixingSubgroup`,
   `TauCeti.subsingleton_H1_unitsCoeff_of_isClosed`: `H¹(N, (Kˢ)ˣ) = 0` for the subgroup `N` fixing
@@ -226,6 +229,22 @@ theorem isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant {K L : Type*}
   refine ⟨y, fun σ ↦ Additive.ofMul.injective ?_⟩
   rw [ofMul_div, Additive.ofMul_smul]
   exact hx σ
+
+/-- **Hilbert 90 for characters with values in the base field.** For a Galois extension `L/K`,
+finite or not, a locally constant character `ψ : Gal(L/K) → Kˣ` is realized on a line of `L`:
+there is a nonzero `x ∈ L` with `σ x = ψ(σ) x` for every `σ`. -/
+theorem exists_ne_zero_forall_apply_eq_algebraMap_mul_of_isLocallyConstant {K L : Type*}
+    [Field K] [Field L] [Algebra K L] [IsGalois K L] (ψ : Gal(L/K) →* Kˣ)
+    (hψ : IsLocallyConstant ψ) :
+    ∃ x : L, x ≠ 0 ∧ ∀ σ : Gal(L/K), σ x = algebraMap K L (ψ σ) * x := by
+  let f : Gal(L/K) →* Lˣ := (Units.map (algebraMap K L : K →* L)).comp ψ
+  have hf : IsMulCocycle₁ f := fun σ τ ↦ by
+    simp only [f, MonoidHom.comp_apply, σ.smul_units_map_algebraMap, map_mul]
+    exact mul_comm _ _
+  obtain ⟨x, hx⟩ := isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant hf
+    (hψ.comp (Units.map (algebraMap K L : K →* L)))
+  refine ⟨x, x.ne_zero, fun σ ↦ ?_⟩
+  simpa [f, AlgEquiv.smul_units_def] using congrArg Units.val (eq_mul_of_div_eq (hx σ))
 
 variable (K : Type*) [Field K]
 

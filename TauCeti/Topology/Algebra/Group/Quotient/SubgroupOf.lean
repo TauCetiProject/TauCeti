@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.Topology.Algebra.Group.Quotient.MapComap
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The topology of the coset space of a subgroup inside the coset space of the group
@@ -19,6 +22,8 @@ is continuous, and it is a closed embedding if `K ≤ H` and `H` is closed in `G
 
 * `Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient`: it is a closed embedding if `K ≤ H` and
   `H` is closed.
+* `Subgroup.compactSpace_quotient_subgroupOf_sup`: `N ⊔ K` is compact modulo `N` if `K` is
+  compact modulo `N ∩ K` and normalizes `N`.
 -/
 
 public section
@@ -33,8 +38,8 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 @[continuity, fun_prop]
 theorem continuous_quotientSubgroupOfToQuotient (K H : Subgroup G) :
     Continuous (quotientSubgroupOfToQuotient K H) := by
-  rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff, quotientSubgroupOfToQuotient_comp_mk]
-  exact QuotientGroup.continuous_mk.comp continuous_subtypeVal
+  rw [quotientSubgroupOfToQuotient_eq_mapComap]
+  exact TauCeti.QuotientGroup.continuous_mapComap H.continuous_subtype K
 
 /-- If `K ≤ H` and `H` is closed in `G`, then `H ⧸ K.subgroupOf H → G ⧸ K` is a closed
 embedding. -/
@@ -58,5 +63,20 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
     simpa [this] using hq
   · rintro ⟨h, hh, rfl⟩
     exact ⟨_, hh, quotientSubgroupOfToQuotient_apply_mk K H h⟩
+
+/-- Let `K` be a subgroup that normalizes the subgroup `N`. If `K` is compact modulo `N ∩ K`, for
+instance compact, then the product `N ⊔ K` is compact modulo `N`, as a continuous image of
+`K ⧸ N ∩ K`. -/
+theorem compactSpace_quotient_subgroupOf_sup {N K : Subgroup G} [CompactSpace (K ⧸ N.subgroupOf K)]
+    (hKN : K ≤ normalizer (N : Set G)) : CompactSpace (↥(N ⊔ K) ⧸ N.subgroupOf (N ⊔ K)) := by
+  have hle : K ≤ N ⊔ K := le_sup_right
+  have hs := quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul N hle (by
+    rw [sup_comm, coe_mul_of_left_le_normalizer_right K N hKN])
+  have he : quotientSubgroupOfEmbeddingOfLE N hle ∘ QuotientGroup.mk =
+      QuotientGroup.mk ∘ inclusion hle :=
+    funext fun k ↦ quotientSubgroupOfEmbeddingOfLE_apply_mk N hle k
+  refine hs.compactSpace ((QuotientGroup.isQuotientMap_mk _).continuous_iff.2 ?_)
+  rw [he]
+  exact QuotientGroup.continuous_mk.comp (continuous_inclusion hle)
 
 end Subgroup

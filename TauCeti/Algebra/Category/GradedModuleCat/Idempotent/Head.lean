@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
 public import TauCeti.Algebra.Category.GradedModuleCat.Ideal
+public import TauCeti.RingTheory.GradedAlgebra.Internal
 public import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.Algebra.Category.GradedModuleCat.Concentrated
 import TauCeti.RingTheory.GradedAlgebra.PositivePart
@@ -41,6 +42,8 @@ degree-zero piece; `TauCeti.Algebra.Category.GradedModuleCat.Idempotent.Primitiv
 to primitive idempotents over a semisimple degree-zero piece.
 
 At `e = 1`, the regular head `A / A₊` is linearly equivalent to the degree-zero subalgebra.
+Its endomorphism ring is the opposite of the degree-zero subalgebra, acting on representatives
+by right multiplication.
 When that subalgebra is semisimple, shifts of the regular head detect every nonzero graded
 module concentrated in one degree, including modules that are not finitely generated.
 
@@ -67,6 +70,8 @@ module concentrated in one degree, including modules that are not finitely gener
   is nonzero when `e` is.
 * `TauCeti.gradeZeroEquivGradedPositiveMulQuotientOne`: the regular head is the degree-zero
   algebra as a module over that algebra.
+* `TauCeti.InternalGrading.leftAugmentationEndEquiv`: the endomorphism ring of the regular head
+  is the opposite of the degree-zero algebra.
 * `TauCeti.GradedModuleCat.subsingleton_of_subsingleton_hom_gradedPositiveMulQuotient`:
   the regular head detects concentrated modules when the degree-zero algebra is semisimple.
 * `TauCeti.decompose_eq_zero_of_mem_gradedPositiveMulIdeal`: over a nonnegatively graded algebra,
@@ -90,6 +95,8 @@ module concentrated in one degree, including modules that are not finitely gener
 * I. Assem, D. Simson, A. Skowroński, *Elements of the Representation Theory of Associative
   Algebras, Vol. 1*, Sections III.2 and III.3, for the simple tops of the indecomposable
   projectives of a basic algebra.
+* The endomorphism ring identification is adapted from the unpublished AugmentationEnd by
+  The Tau Ceti contributors.
 -/
 
 public section
@@ -370,6 +377,44 @@ theorem gradeZeroEquivGradedPositiveMulQuotientOne_symm_apply
       (gradedPositiveMulQuotientMk (SetLike.one_mem_graded 𝒜) ⟨x, by simp⟩) = x := by
   rw [← gradeZeroEquivGradedPositiveMulQuotientOne_apply hneg]
   exact LinearEquiv.symm_apply_apply _ _
+
+namespace InternalGrading
+
+omit hneg
+
+attribute [local instance] gradedAlgebra
+
+variable (G : InternalGrading k A ℤ) [SetLike.GradedMonoid G.piece]
+  (hneg : ∀ p < 0, G.piece p = ⊥)
+
+/-- Endomorphisms of the left augmentation module form the opposite degree-zero ring. -/
+def leftAugmentationEndEquiv : (G.piece 0)ᵐᵒᵖ ≃+*
+    End (gradedPositiveMulQuotient G.piece (SetLike.one_mem_graded G.piece)) :=
+  (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece)).trans
+    ((gradeZeroEquivGradedPositiveMulQuotientOne hneg).conjRingEquiv.trans
+      (GradedModuleCat.endEquivGradeZero _ (fun _ hp => gradedPositiveMulQuotient_piece_eq_bot
+        hneg IsIdempotentElem.one (SetLike.one_mem_graded G.piece) hp)).symm)
+
+/-- A left-module endomorphism acts on degree-zero representatives by right multiplication. -/
+@[simp↓] theorem leftAugmentationEndEquiv_apply (s : (G.piece 0)ᵐᵒᵖ) (x : G.piece 0) :
+    (G.leftAugmentationEndEquiv hneg s).asHom.hom
+      (gradeZeroEquivGradedPositiveMulQuotientOne hneg x) =
+        gradeZeroEquivGradedPositiveMulQuotientOne hneg (x * s.unop) := by
+  let e := gradeZeroEquivGradedPositiveMulQuotientOne hneg
+  refine (GradedModuleCat.endEquivGradeZero_symm_apply _
+    (fun _ hp => gradedPositiveMulQuotient_piece_eq_bot
+      hneg IsIdempotentElem.one (SetLike.one_mem_graded G.piece) hp)
+    (e.conjRingEquiv (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece) s))
+    (e x)).trans ?_
+  have he (t : (SetLike.GradeZero.subalgebra G.piece)ᵐᵒᵖ)
+      (y : SetLike.GradeZero.subalgebra G.piece) :
+      e.conjRingEquiv (RingEquiv.moduleEndSelf (SetLike.GradeZero.subalgebra G.piece) t) (e y) =
+        e (y * t.unop) := by
+    rw [LinearEquiv.conjRingEquiv_apply_apply, e.symm_apply_apply,
+      RingEquiv.moduleEndSelf_apply, DistribSMul.toLinearMap_apply, MulOpposite.smul_eq_mul_unop]
+  exact he s x
+
+end InternalGrading
 
 /-- The regular head of a nonnegatively graded algebra with semisimple degree-zero part
 detects every nonzero module concentrated in a single degree. -/

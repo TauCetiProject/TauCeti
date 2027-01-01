@@ -352,7 +352,8 @@ private theorem IsPoissonRandomMeasure.ae_notMem_of_prod_eq_zero_of_mem [SigmaFi
     refine (Measurable.aemeasurable_lintegral_measure (μ := fun ω ↦ (N ω).restrict S)
       (f := fun ω x ↦ pairMass S T' x (N ω))
       ((measurable_pairMass hS hT').comp (measurable_snd.prodMk (h.measurable.comp measurable_fst)))
-      (h.restrict hS).measurable (hfin.mono fun ω hω ↦ by rwa [Measure.restrict_apply_univ])).congr
+      (fun _ ht ↦ ((Measure.measurable_coe ht).comp (h.restrict hS).measurable).aemeasurable)
+      (hfin.mono fun ω hω ↦ by rwa [Measure.restrict_apply_univ])).congr
       (.of_forall fun ω ↦ setLIntegral_eq_of_support_subset fun x hx ↦ ?_)
     by_contra hxS
     have : Prod.mk x ⁻¹' T' = ∅ := eq_empty_of_forall_notMem fun y hy ↦ hxS hy.1.2.1

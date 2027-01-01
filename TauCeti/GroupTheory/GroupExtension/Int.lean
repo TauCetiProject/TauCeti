@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupExtension.Splitting
+import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
 import TauCeti.Algebra.Group.Hom.Conj
 import TauCeti.GroupTheory.GroupExtension.Lift
 
@@ -22,6 +23,11 @@ for all `n ∈ N`.
 * `GroupExtension.splittingOfInt`: the splitting `k ↦ t ^ k`.
 * `GroupExtension.liftOfInt`: the homomorphism `E →* H` with given restriction to `N` and given
   value at `t`.
+
+* `GroupExtension.extensionEquivConjugators`: evaluation at `t` identifies extensions of a
+  fixed homomorphism with the compatible images of `t`.
+* `GroupExtension.centralizerEquivExtension`: any one extension identifies the centralizer of
+  the range with the set of all extensions.
 
 ## Main results
 
@@ -79,5 +85,61 @@ theorem liftOfInt_apply_self : S.liftOfInt ht φ h hφ t = h := by
   have hs := (S.splittingOfInt ht).semidirectProductMulEquiv_symm_splitting (ofAdd 1)
   rw [splittingOfInt_apply, toAdd_ofAdd, zpow_one] at hs
   simp [liftOfInt, hs]
+
+/-- Evaluation at `t` identifies extensions of `φ` with elements that intertwine the two
+conjugation actions. -/
+def extensionEquivConjugators :
+    {F : E →* H // F.comp S.inl = φ} ≃
+      {s : H // ∀ n, s * φ n * s⁻¹ = φ (S.conjAct t n)} where
+  toFun F := ⟨F.val t, fun n ↦ by
+    simp only [← F.property, MonoidHom.comp_apply, S.inl_conjAct_comm,
+      map_mul, map_inv]⟩
+  invFun s := ⟨S.liftOfInt ht φ s.val (fun n ↦ (s.property n).symm),
+    MonoidHom.ext fun n ↦ S.liftOfInt_inl ht φ s.val (fun m ↦ (s.property m).symm) n⟩
+  left_inv F := Subtype.ext <| S.monoidHom_ext_of_int ht
+    (MonoidHom.ext fun n ↦ by
+      simp only [MonoidHom.comp_apply, liftOfInt_inl]
+      exact (DFunLike.congr_fun F.property n).symm)
+    (by simp only [liftOfInt_apply_self])
+  right_inv s := Subtype.ext (by simp only [liftOfInt_apply_self])
+
+/-- Given one extension of `φ`, all extensions are parametrized by the centralizer of its
+range. The element `u` multiplies the image of `t` on the right. -/
+def centralizerEquivExtension (F : {F : E →* H // F.comp S.inl = φ}) :
+    Subgroup.centralizer (Set.range φ) ≃ {F : E →* H // F.comp S.inl = φ} :=
+  (TauCeti.centralizerRangeEquivConjugators (S.extensionEquivConjugators ht φ F).property).trans
+    (S.extensionEquivConjugators ht φ).symm
+
+@[simp]
+theorem coe_extensionEquivConjugators_apply (F : {F : E →* H // F.comp S.inl = φ}) :
+    (S.extensionEquivConjugators ht φ F : H) = F.val t := by
+  unfold extensionEquivConjugators
+  rfl
+
+/-- The extension with prescribed image of the generator is the lift of the given
+homomorphism on the kernel. -/
+@[simp]
+theorem coe_extensionEquivConjugators_symm_apply
+    (s : {s : H // ∀ n, s * φ n * s⁻¹ = φ (S.conjAct t n)}) :
+    ((S.extensionEquivConjugators ht φ).symm s : E →* H) =
+      S.liftOfInt ht φ s.val (fun n ↦ (s.property n).symm) := by
+  unfold extensionEquivConjugators
+  rfl
+
+@[simp]
+theorem centralizerEquivExtension_apply_self (F : {F : E →* H // F.comp S.inl = φ})
+    (u : Subgroup.centralizer (Set.range φ)) :
+    (S.centralizerEquivExtension ht φ F u).val t = F.val t * u := by
+  rw [← coe_extensionEquivConjugators_apply S ht φ]
+  rw [centralizerEquivExtension, _root_.Equiv.trans_apply, _root_.Equiv.apply_symm_apply,
+    TauCeti.coe_centralizerRangeEquivConjugators_apply, coe_extensionEquivConjugators_apply]
+
+@[simp]
+theorem coe_centralizerEquivExtension_symm_apply
+    (F F' : {F : E →* H // F.comp S.inl = φ}) :
+    ((S.centralizerEquivExtension ht φ F).symm F' : H) = (F.val t)⁻¹ * F'.val t := by
+  rw [centralizerEquivExtension, _root_.Equiv.symm_trans_apply, _root_.Equiv.symm_symm,
+    TauCeti.coe_centralizerRangeEquivConjugators_symm_apply, coe_extensionEquivConjugators_apply,
+    coe_extensionEquivConjugators_apply]
 
 end GroupExtension

@@ -39,8 +39,10 @@ polarization for Hermitian forms, read from Mathlib's
 
 The self pairing `star x ⬝ᵥ x` is real: it is the cast of its real part
 (`Matrix.star_dotProduct_self_eq_ofReal_re`), namely of the squared norm `∑ i, ‖x i‖ ^ 2`
-(`Matrix.ofReal_sum_norm_sq_eq_dotProduct_star_self`). A real multiple `c • u uᴴ` of the outer
-product of `u` with itself is Hermitian (`Matrix.isHermitian_ofReal_smul_vecMulVec_self_star`).
+(`Matrix.ofReal_sum_norm_sq_eq_dotProduct_star_self`), and scaling a vector by `c` scales the real
+part of `star v ⬝ᵥ A *ᵥ v` by `‖c‖ ^ 2` (`Matrix.re_star_smul_dotProduct_mulVec_smul`). A real
+multiple `c • u uᴴ` of the outer product of `u` with itself is Hermitian
+(`Matrix.isHermitian_ofReal_smul_vecMulVec_self_star`).
 -/
 
 public section
@@ -167,6 +169,14 @@ theorem ofReal_sum_norm_sq_eq_dotProduct_star_self (x : n → 𝕜) :
     ((∑ i, ‖x i‖ ^ 2 : ℝ) : 𝕜) = star x ⬝ᵥ x := by
   simpa only [EuclideanSpace.norm_sq_eq, WithLp.ofLp_toLp] using
     (EuclideanSpace.star_dotProduct_self_eq_norm_sq (WithLp.toLp 2 x)).symm
+
+omit [DecidableEq n] in
+/-- Scaling a vector by `c : 𝕜` scales the real part of the sesquilinear form
+`star v ⬝ᵥ A *ᵥ v` by `‖c‖ ^ 2`. -/
+theorem re_star_smul_dotProduct_mulVec_smul (A : Matrix n n 𝕜) (c : 𝕜) (v : n → 𝕜) :
+    RCLike.re (star (c • v) ⬝ᵥ A *ᵥ (c • v)) = ‖c‖ ^ 2 * RCLike.re (star v ⬝ᵥ A *ᵥ v) := by
+  rw [star_smul, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
+    ← mul_assoc, RCLike.star_def, RCLike.conj_mul, ← RCLike.ofReal_pow, RCLike.re_ofReal_mul]
 
 omit [Fintype n] [DecidableEq n] in
 /-- A real multiple `c • u uᴴ` of the outer product of `u` with itself is Hermitian. -/

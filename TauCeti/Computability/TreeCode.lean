@@ -1,0 +1,570 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Computability.Hierarchy.Basic
+public import TauCeti.SetTheory.Descriptive.Tree.Operations
+import TauCeti.Computability.Hierarchy.Closure
+import TauCeti.Computability.Hierarchy.One
+import TauCeti.Computability.Partrec.Code
+import TauCeti.Computability.RE
+
+/-!
+# Computable tree codes
+
+A **tree code** is a natural number `e` indexing a total `{0, 1}`-valued partial recursive function
+`Nat.Partrec.Code.eval (Denumerable.ofNat Nat.Partrec.Code e)` whose `1`-level set on encoded
+lists of natural numbers forms a nonempty descriptive tree on `ℕ`. `Nat.treeOf e` is the coded
+tree when `e` is a tree code and `⊥` otherwise.
+
+## Main definitions
+
+* `Nat.treeSet e`: the set of finite sequences of natural numbers accepted by program `e`.
+* `Nat.IsTreeCode e`: `e` codes a total `{0, 1}`-valued characteristic function of a nonempty
+  descriptive tree on `ℕ`.
+* `Nat.treeOf e`: the coded descriptive tree on `ℕ` (and `⊥` off `IsTreeCode`).
+* `Nat.subAtCode e s`: primitive-recursive code transformation computing the shifted program
+  `t ↦ φ_e(s ++ t)`. When `e` is a tree code, `treeOf (subAtCode e s) = subAt (treeOf e) s`, and
+  `subAtCode e s` is a tree code iff `s ∈ treeOf e`.
+* `Nat.prodCode e₁ e₂`: primitive-recursive code transformation computing the synchronous product
+  of two programs, transported from `ℕ × ℕ` to `ℕ` along `Nat.pairEquiv`. When `e₁` and `e₂` are
+  tree codes, it produces a tree code of the paired synchronous product.
+* `Nat.sumCode d`: primitive-recursive code transformation computing the countable sum of the trees
+  whose codes are produced by program `d`. When `d` is total and outputs a tree code on every
+  input, `sumCode d` is a tree code of that sum.
+
+## Main results
+
+* `Nat.computablePred_mem_treeOf`: every decoded tree `treeOf e` has computable membership.
+* `Nat.isPi_two_isTreeCode`: `IsTreeCode` is `Π⁰₂`.
+* `Nat.exists_isTreeCode_of_computablePred`: every nonempty computable descriptive tree on `ℕ`
+  has a tree code.
+* `Nat.isTreeCode_encode_const_one`, `Nat.treeOf_encode_const_one`: the constant-`1` program is a
+  tree code of the full tree (whose ill-foundedness follows immediately by `simp`).
+* `Nat.isTreeCode_subAtCode_iff`, `Nat.treeOf_subAtCode`: for a tree code `e`,
+  `subAtCode e s` is a tree code iff `s ∈ treeOf e`; after applying `treeOf`, it equals
+  `subAt (treeOf e) s` for every `s` (defaulting to `⊥` when `s ∉ treeOf e`).
+* `Nat.isTreeCode_prodCode`, `Nat.treeOf_prodCode`,
+  `Nat.isWellFounded_treeOf_prodCode_iff`: for tree codes `e₁` and `e₂`, `prodCode e₁ e₂` is a
+  tree code of the paired synchronous product.
+* `Nat.treeSet_sumCode`, `Nat.isTreeCode_sumCode`, `Nat.treeOf_sumCode`,
+  `Nat.isWellFounded_treeOf_sumCode_iff`: the accepted-set characterization of `sumCode`, and
+  when `d` is total and outputs a tree code on every input, `sumCode d` is a tree code of the
+  countable sum, which is well-founded iff every summand is.
+-/
+
+public section
+
+open Encodable Denumerable TauCeti
+
+namespace Nat
+
+/-! ### Core definitions and basic API -/
+
+/-- The set of finite sequences of natural numbers accepted (with output `1`) by the `e`-th
+partial recursive function. -/
+def treeSet (e : ℕ) : Set (List ℕ) :=
+  {s | 1 ∈ (ofNat Partrec.Code e).eval (encode s)}
+
+/-- Membership in `treeSet e`. -/
+@[simp]
+theorem mem_treeSet {e : ℕ} {s : List ℕ} :
+    s ∈ e.treeSet ↔ 1 ∈ (ofNat Partrec.Code e).eval (encode s) :=
+  Iff.rfl
+
+/-- `e` is a tree code when the `e`-th partial recursive function is total and `{0, 1}`-valued,
+accepts the empty sequence `[]`, and its accepted set belongs to `Descriptive.tree ℕ`. -/
+def IsTreeCode (e : ℕ) : Prop :=
+  (∀ n, ∃ v ∈ (ofNat Partrec.Code e).eval n, v ≤ 1) ∧
+    [] ∈ e.treeSet ∧
+    e.treeSet ∈ Descriptive.tree ℕ
+
+/-- Unfolding lemma for `IsTreeCode`. -/
+theorem isTreeCode_iff {e : ℕ} :
+    e.IsTreeCode ↔
+      (∀ n, ∃ v ∈ (ofNat Partrec.Code e).eval n, v ≤ 1) ∧
+        [] ∈ e.treeSet ∧
+        e.treeSet ∈ Descriptive.tree ℕ :=
+  Iff.rfl
+
+/-- A tree code denotes a total function. -/
+theorem IsTreeCode.dom {e : ℕ} (he : e.IsTreeCode) (n : ℕ) :
+    ((ofNat Partrec.Code e).eval n).Dom :=
+  let ⟨v, hv, _⟩ := he.1 n
+  Part.dom_iff_mem.2 ⟨v, hv⟩
+
+/-- Every output of a tree code is at most `1`. -/
+theorem IsTreeCode.le_one {e n v : ℕ} (he : e.IsTreeCode)
+    (hv : v ∈ (ofNat Partrec.Code e).eval n) : v ≤ 1 := by
+  obtain ⟨w, hw, hle⟩ := he.1 n
+  rwa [Part.mem_unique hv hw]
+
+/-- A tree code accepts the empty sequence. -/
+theorem IsTreeCode.nil_mem_treeSet {e : ℕ} (he : e.IsTreeCode) : [] ∈ e.treeSet :=
+  he.2.1
+
+/-- The set accepted by a tree code is closed under removing the last entry. -/
+theorem IsTreeCode.mem_treeSet_of_append_singleton {e : ℕ} (he : e.IsTreeCode)
+    {x : List ℕ} {a : ℕ} (h : x ++ [a] ∈ e.treeSet) : x ∈ e.treeSet :=
+  he.2.2 h
+
+open scoped Classical in
+/-- The descriptive tree on `ℕ` coded by `e`, defaulting to `⊥` when `e` is not a tree code. -/
+noncomputable def treeOf (e : ℕ) : Descriptive.tree ℕ :=
+  if h : e.IsTreeCode then ⟨e.treeSet, h.2.2⟩ else ⊥
+
+/-- Off `IsTreeCode`, `treeOf` returns the empty tree `⊥`. -/
+@[simp]
+theorem treeOf_of_not_isTreeCode {e : ℕ} (he : ¬ e.IsTreeCode) : e.treeOf = ⊥ := by
+  simp [treeOf, he]
+
+/-- Membership in `treeOf e`. -/
+theorem mem_treeOf_iff {e : ℕ} {s : List ℕ} :
+    s ∈ e.treeOf ↔ e.IsTreeCode ∧ s ∈ e.treeSet := by
+  by_cases he : e.IsTreeCode
+  · rw [treeOf, dite_eq_left he]
+    exact ⟨fun h => ⟨he, h⟩, fun h => h.2⟩
+  · rw [treeOf, dite_eq_right he]
+    simp [he]
+
+/-- For a tree code `e`, membership in `treeOf e` coincides with membership in `treeSet e`. -/
+theorem mem_treeOf_of_isTreeCode {e : ℕ} (he : e.IsTreeCode) {s : List ℕ} :
+    s ∈ e.treeOf ↔ s ∈ e.treeSet := by
+  rw [treeOf, dite_eq_left he]
+  rfl
+
+/-- The root `[]` lies in `treeOf e` iff `e` is a tree code. -/
+@[simp]
+theorem nil_mem_treeOf_iff {e : ℕ} : [] ∈ e.treeOf ↔ e.IsTreeCode := by
+  rw [mem_treeOf_iff]
+  exact ⟨fun h => h.1, fun h => ⟨h, h.nil_mem_treeSet⟩⟩
+
+/-- On a tree code, output `1` characterizes membership in `treeOf e`. -/
+theorem IsTreeCode.eval_eq_one_iff {e : ℕ} (he : e.IsTreeCode) {s : List ℕ} :
+    (ofNat Partrec.Code e).eval (encode s) = Part.some 1 ↔ s ∈ e.treeOf := by
+  rw [mem_treeOf_of_isTreeCode he, mem_treeSet, Part.eq_some_iff]
+
+/-- On a tree code, output `0` characterizes non-membership in `treeOf e`. -/
+theorem IsTreeCode.eval_eq_zero_iff {e : ℕ} (he : e.IsTreeCode) {s : List ℕ} :
+    (ofNat Partrec.Code e).eval (encode s) = Part.some 0 ↔ s ∉ e.treeOf := by
+  rw [mem_treeOf_of_isTreeCode he, mem_treeSet, Part.eq_some_iff]
+  constructor
+  · intro h0 h1
+    exact absurd (Part.mem_unique h0 h1) (by decide)
+  · intro hnot
+    obtain ⟨v, hv, hle⟩ := he.1 (encode s)
+    match v, hle with
+    | 0, _ => exact hv
+    | 1, _ => exact absurd hv hnot
+
+/-! ### Computable trees and the full-tree code -/
+
+/-- Every decoded tree `e.treeOf` has computable membership. -/
+theorem computablePred_mem_treeOf (e : ℕ) : ComputablePred (· ∈ e.treeOf) := by
+  by_cases he : e.IsTreeCode
+  · have heval : _root_.Partrec fun s : List ℕ => (ofNat Partrec.Code e).eval (encode s) :=
+      Partrec.Code.partrec₂_eval_ofNat.comp (Computable.const e) Computable.encode
+    have hcomp : Computable fun s : List ℕ =>
+        ((ofNat Partrec.Code e).eval (encode s)).get (he.dom (encode s)) :=
+      heval.of_eq_tot fun s => Part.get_mem (he.dom (encode s))
+    refine (_root_.Primrec.eq.decide.to_comp.comp hcomp (Computable.const 1)).computablePred.of_eq
+      fun s => ?_
+    simp only [Part.get_eq_iff_mem, ← mem_treeSet, ← mem_treeOf_of_isTreeCode he]
+  · rw [treeOf_of_not_isTreeCode he]
+    simpa using (Set.finite_empty (α := List ℕ)).computablePred
+
+/-- Every nonempty computable descriptive tree on `ℕ` has a tree code. -/
+theorem exists_isTreeCode_of_computablePred {T : Descriptive.tree ℕ} (hne : [] ∈ T)
+    (hT : ComputablePred (· ∈ T)) : ∃ e : ℕ, e.IsTreeCode ∧ e.treeOf = T := by
+  classical
+  let f : ℕ → ℕ := fun n => if ofNat (List ℕ) n ∈ T then 1 else 0
+  have hf : Computable f :=
+    ComputablePred.ite (Computable.const 1) (Computable.const 0)
+      (hT.decide.comp (Computable.ofNat (List ℕ))).computablePred
+  obtain ⟨c, hc⟩ := Partrec.Code.exists_code.1 (_root_.Partrec.nat_iff.1 hf.partrec)
+  have hmem (s : List ℕ) : s ∈ (encode c).treeSet ↔ s ∈ T := by
+    have hev := congrFun hc (encode s)
+    simp only [mem_treeSet, ofNat_encode, hev, PFun.coe_val, f, Part.mem_some_iff]
+    by_cases h : s ∈ T <;> simp [h]
+  have hset : (encode c).treeSet = (T : Set (List ℕ)) := Set.ext hmem
+  have hcode : (encode c).IsTreeCode := by
+    refine ⟨fun n => ⟨f n, ?_, ?_⟩, ?_, ?_⟩
+    · have hev := congrFun hc n
+      simp only [ofNat_encode, hev, PFun.coe_val, Part.mem_some_iff]
+    · by_cases h : ofNat (List ℕ) n ∈ T <;> simp [f, h]
+    · rw [hset]; exact hne
+    · rw [hset]; exact T.property
+  refine ⟨encode c, hcode, ?_⟩
+  ext s
+  rw [mem_treeOf_of_isTreeCode hcode, hmem]
+
+/-- The code of the constant function `1` is a tree code. -/
+@[simp]
+theorem isTreeCode_encode_const_one : IsTreeCode (encode (Partrec.Code.const 1)) := by
+  have hset : (encode (Partrec.Code.const 1)).treeSet =
+      ((⊤ : Descriptive.tree ℕ) : Set (List ℕ)) := by
+    ext s
+    simp [Partrec.Code.eval_const]
+  refine ⟨fun n => ⟨1, by simp [Partrec.Code.eval_const], le_rfl⟩, ?_, ?_⟩
+  · rw [hset]; simp
+  · rw [hset]; exact (⊤ : Descriptive.tree ℕ).property
+
+/-- The constant-`1` program codes the full tree `⊤` on `ℕ`. -/
+@[simp]
+theorem treeOf_encode_const_one : treeOf (encode (Partrec.Code.const 1)) = ⊤ := by
+  ext s
+  rw [mem_treeOf_of_isTreeCode isTreeCode_encode_const_one]
+  simp [Partrec.Code.eval_const]
+
+example : ¬ Descriptive.Tree.IsWellFounded (treeOf (encode (Partrec.Code.const 1))) := by
+  simp
+
+/-! ### Arithmetical complexity -/
+
+/-- Membership in `treeSet e` is `Σ⁰₁` uniformly in `(e, s)`. -/
+theorem isSigma_one_mem_treeSet :
+    ArithmeticalHierarchy.IsSigma ∅ 1 fun p : ℕ × List ℕ => p.2 ∈ p.1.treeSet :=
+  ArithmeticalHierarchy.isSigma_one_mem_eval.preimage <|
+    (_root_.Primrec.fst.pair (_root_.Primrec.encode.comp _root_.Primrec.snd) |>.pair
+      (_root_.Primrec.const 1)).computableIn
+
+/-- The set of tree codes is `Π⁰₂`. -/
+theorem isPi_two_isTreeCode : ArithmeticalHierarchy.IsPi ∅ 2 IsTreeCode := by
+  have htot : ArithmeticalHierarchy.IsPi ∅ 2
+      fun e : ℕ => ∀ n, ∃ v ∈ (ofNat Partrec.Code e).eval n, v ≤ 1 :=
+    ArithmeticalHierarchy.isPi_succ_iff.2
+      ⟨_, ArithmeticalHierarchy.isSigma_one_mem_eval.exists_le
+        (_root_.Primrec.const 1).computableIn,
+        fun _ => forall_congr' fun _ => exists_congr fun _ => and_comm⟩
+  have hnil : ArithmeticalHierarchy.IsPi ∅ 2 fun e : ℕ => [] ∈ e.treeSet :=
+    (isSigma_one_mem_treeSet.preimage
+      (_root_.Primrec.id.pair (_root_.Primrec.const ([] : List ℕ))).computableIn).pi_succ
+  have hpre_ante : ArithmeticalHierarchy.IsSigma ∅ 2
+      fun p : ℕ × (List ℕ × ℕ) => p.2.1 ++ [p.2.2] ∈ p.1.treeSet :=
+    (isSigma_one_mem_treeSet.preimage
+      (_root_.Primrec.fst.pair (_root_.Primrec.list_concat.comp
+        (_root_.Primrec.fst.comp _root_.Primrec.snd)
+        (_root_.Primrec.snd.comp _root_.Primrec.snd))).computableIn).succ
+  have hpre_cons : ArithmeticalHierarchy.IsPi ∅ 2
+      fun p : ℕ × (List ℕ × ℕ) => p.2.1 ∈ p.1.treeSet :=
+    (isSigma_one_mem_treeSet.preimage
+      (_root_.Primrec.fst.pair (_root_.Primrec.fst.comp _root_.Primrec.snd)).computableIn).pi_succ
+  have hclosed : ArithmeticalHierarchy.IsPi ∅ 2
+      fun e : ℕ => e.treeSet ∈ Descriptive.tree ℕ :=
+    (ArithmeticalHierarchy.IsPi.forall (ArithmeticalHierarchy.IsPi.imp hpre_ante hpre_cons)).of_eq
+      fun _ => Prod.forall
+  exact htot.and (hnil.and hclosed)
+
+/-! ### Uniform subtree codes -/
+
+private def subAtFn (p : ℕ × List ℕ) : List ℕ →. ℕ := fun t =>
+  (ofNat Partrec.Code p.1).eval (encode (p.2 ++ t))
+
+private theorem partrec₂_subAtFn : _root_.Partrec₂ subAtFn :=
+  Partrec.Code.partrec₂_eval_ofNat.comp (Computable.fst.comp Computable.fst)
+    (Computable.encode.comp (Computable.list_append.comp
+      (Computable.snd.comp Computable.fst) Computable.snd))
+
+/-- Given a program index `e` and a finite sequence `s`, compute an index for the shifted program
+`t ↦ φ_e(s ++ t)`. When `e` is a tree code, this yields a tree code iff `s ∈ treeOf e`. -/
+noncomputable def subAtCode (e : ℕ) (s : List ℕ) : ℕ :=
+  encode (partrec₂_subAtFn.specialize (e, s))
+
+/-- `subAtCode` is primitive recursive in both arguments. -/
+theorem primrec₂_subAtCode : _root_.Primrec₂ subAtCode :=
+  _root_.Primrec.encode.comp partrec₂_subAtFn.primrec_specialize
+
+/-- Evaluation of `subAtCode e s` on `encode t` equals evaluation of `e` on `encode (s ++ t)`. -/
+@[simp, simp↓]
+theorem eval_subAtCode (e : ℕ) (s t : List ℕ) :
+    (ofNat Partrec.Code (e.subAtCode s)).eval (encode t) =
+      (ofNat Partrec.Code e).eval (encode (s ++ t)) := by
+  rw [subAtCode, ofNat_encode, partrec₂_subAtFn.eval_specialize_nat]
+  rfl
+
+/-- The set accepted by `subAtCode e s` is the shifted set `{t | s ++ t ∈ treeSet e}`. -/
+@[simp]
+theorem treeSet_subAtCode (e : ℕ) (s : List ℕ) :
+    (e.subAtCode s).treeSet = {t | s ++ t ∈ e.treeSet} := by
+  ext t
+  simp
+
+private theorem treeSet_subAtCode_of_isTreeCode {e : ℕ} (he : e.IsTreeCode) (s : List ℕ) :
+    (e.subAtCode s).treeSet = (Descriptive.Tree.subAt e.treeOf s : Set (List ℕ)) := by
+  ext t
+  rw [treeSet_subAtCode, Set.mem_ofPred_eq, SetLike.mem_coe, Descriptive.Tree.mem_subAt,
+    mem_treeOf_of_isTreeCode he]
+
+/-- For a tree code `e`, `subAtCode e s` is a tree code iff `s ∈ treeOf e`. -/
+theorem isTreeCode_subAtCode_iff {e : ℕ} (he : e.IsTreeCode) (s : List ℕ) :
+    (e.subAtCode s).IsTreeCode ↔ s ∈ e.treeOf := by
+  have henc : Function.Surjective (encode : List ℕ → ℕ) := (eqv (List ℕ)).surjective
+  have hset := treeSet_subAtCode_of_isTreeCode he s
+  constructor
+  · intro h
+    have := h.nil_mem_treeSet
+    rw [hset, SetLike.mem_coe, Descriptive.Tree.mem_subAt, List.append_nil] at this
+    exact this
+  · intro hs
+    refine ⟨henc.forall.2 fun t => ?_, ?_, ?_⟩
+    · rw [eval_subAtCode]
+      exact he.1 (encode (s ++ t))
+    · rw [hset, SetLike.mem_coe, Descriptive.Tree.mem_subAt, List.append_nil]
+      exact hs
+    · rw [hset]
+      exact (Descriptive.Tree.subAt e.treeOf s).property
+
+/-- For a tree code `e`, applying `treeOf` to `subAtCode e s` always yields the residual subtree
+`Descriptive.Tree.subAt (treeOf e) s`; when `s ∉ treeOf e`, both sides are `⊥` and `subAtCode e s`
+is not a tree code. -/
+theorem treeOf_subAtCode {e : ℕ} (he : e.IsTreeCode) (s : List ℕ) :
+    (e.subAtCode s).treeOf = Descriptive.Tree.subAt e.treeOf s := by
+  by_cases hs : s ∈ e.treeOf
+  · ext t
+    rw [mem_treeOf_of_isTreeCode ((isTreeCode_subAtCode_iff he s).2 hs),
+      treeSet_subAtCode_of_isTreeCode he s, SetLike.mem_coe]
+  · have hnot : ¬ (e.subAtCode s).IsTreeCode := mt (isTreeCode_subAtCode_iff he s).1 hs
+    rw [treeOf_of_not_isTreeCode hnot]
+    symm
+    rw [Descriptive.Tree.tree_eq_bot, Descriptive.Tree.mem_subAt, List.append_nil]
+    exact hs
+
+/-! ### Uniform synchronous-product codes -/
+
+private def prodFn (p : ℕ × ℕ) : List ℕ →. ℕ := fun l =>
+  (ofNat Partrec.Code p.1).eval (encode (l.map fun x => x.unpair.1)) *
+    (ofNat Partrec.Code p.2).eval (encode (l.map fun x => x.unpair.2))
+
+private theorem partrec₂_prodFn : _root_.Partrec₂ prodFn := by
+  have hl₁ : Computable fun q : (ℕ × ℕ) × List ℕ => encode (q.2.map fun x => x.unpair.1) :=
+    (_root_.Primrec.encode.comp (_root_.Primrec.list_map _root_.Primrec.snd
+      ((_root_.Primrec.fst.comp _root_.Primrec.unpair).comp _root_.Primrec.snd).to₂)).to_comp
+  have hl₂ : Computable fun q : (ℕ × ℕ) × List ℕ => encode (q.2.map fun x => x.unpair.2) :=
+    (_root_.Primrec.encode.comp (_root_.Primrec.list_map _root_.Primrec.snd
+      ((_root_.Primrec.snd.comp _root_.Primrec.unpair).comp _root_.Primrec.snd).to₂)).to_comp
+  have hf₁ : _root_.Partrec fun q : (ℕ × ℕ) × List ℕ =>
+      (ofNat Partrec.Code q.1.1).eval (encode (q.2.map fun x => x.unpair.1)) :=
+    Partrec.Code.partrec₂_eval_ofNat.comp (Computable.fst.comp Computable.fst) hl₁
+  have hf₂ : _root_.Partrec fun r : ((ℕ × ℕ) × List ℕ) × ℕ =>
+      (ofNat Partrec.Code r.1.1.2).eval (encode (r.1.2.map fun x => x.unpair.2)) :=
+    Partrec.Code.partrec₂_eval_ofNat.comp
+      (Computable.snd.comp (Computable.fst.comp Computable.fst)) (hl₂.comp Computable.fst)
+  unfold _root_.Partrec₂ prodFn
+  simp only [Part.mul_def]
+  exact hf₁.bind ((hf₂.map (_root_.Primrec.nat_mul.to_comp.comp
+    (Computable.snd.comp Computable.fst) Computable.snd).to₂).to₂)
+
+/-- Given program indices `e₁` and `e₂`, compute an index for the synchronous product tree
+transported to `ℕ` along `Nat.pairEquiv`. When `e₁` and `e₂` are tree codes, the result is a tree
+code of that paired product. -/
+noncomputable def prodCode (e₁ e₂ : ℕ) : ℕ :=
+  encode (partrec₂_prodFn.specialize (e₁, e₂))
+
+/-- `prodCode` is primitive recursive in both arguments. -/
+theorem primrec₂_prodCode : _root_.Primrec₂ prodCode :=
+  _root_.Primrec.encode.comp partrec₂_prodFn.primrec_specialize
+
+/-- Evaluation formula for `prodCode e₁ e₂`. -/
+@[simp, simp↓]
+theorem eval_prodCode (e₁ e₂ : ℕ) (l : List ℕ) :
+    (ofNat Partrec.Code (e₁.prodCode e₂)).eval (encode l) =
+      (ofNat Partrec.Code e₁).eval (encode (l.map fun x => x.unpair.1)) *
+        (ofNat Partrec.Code e₂).eval (encode (l.map fun x => x.unpair.2)) := by
+  rw [prodCode, ofNat_encode, partrec₂_prodFn.eval_specialize_nat]
+  rfl
+
+/-- The set accepted by `prodCode e₁ e₂` consists of the paired lists whose projections are
+accepted by `e₁` and `e₂`. -/
+@[simp]
+theorem treeSet_prodCode (e₁ e₂ : ℕ) :
+    (e₁.prodCode e₂).treeSet =
+      {l | l.map (fun x => x.unpair.1) ∈ e₁.treeSet ∧
+        l.map (fun x => x.unpair.2) ∈ e₂.treeSet} := by
+  ext l
+  rw [mem_treeSet, eval_prodCode, Part.mul_def]
+  simp only [Part.bind_eq_bind, Part.mem_bind_iff, Part.mem_map_iff, mem_treeSet, Set.mem_ofPred_eq]
+  constructor
+  · rintro ⟨a, ha, b, hb, hmul⟩
+    obtain ⟨rfl, rfl⟩ := mul_eq_one.1 hmul
+    exact ⟨ha, hb⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨1, ha, 1, hb, rfl⟩
+
+private theorem treeSet_prodCode_of_isTreeCode {e₁ e₂ : ℕ}
+    (he₁ : e₁.IsTreeCode) (he₂ : e₂.IsTreeCode) :
+    (e₁.prodCode e₂).treeSet =
+      ((pairEquiv.toOrderIsoTree (Descriptive.Tree.prod e₁.treeOf e₂.treeOf) :
+        Descriptive.tree ℕ) : Set (List ℕ)) := by
+  ext l
+  rw [treeSet_prodCode, SetLike.mem_coe, Equiv.mem_toOrderIsoTree, Descriptive.Tree.mem_prod,
+    mem_treeOf_of_isTreeCode he₁, mem_treeOf_of_isTreeCode he₂]
+  simp only [Set.mem_ofPred_eq, List.map_map, Function.comp_def, pairEquiv_symm_apply]
+
+/-- On tree codes `e₁, e₂`, `prodCode e₁ e₂` is a tree code. -/
+theorem isTreeCode_prodCode {e₁ e₂ : ℕ} (he₁ : e₁.IsTreeCode) (he₂ : e₂.IsTreeCode) :
+    (e₁.prodCode e₂).IsTreeCode := by
+  have henc : Function.Surjective (encode : List ℕ → ℕ) := (eqv (List ℕ)).surjective
+  have hset := treeSet_prodCode_of_isTreeCode he₁ he₂
+  refine ⟨henc.forall.2 fun l => ?_, ?_, ?_⟩
+  · obtain ⟨a, ha, ha_le⟩ := he₁.1 (encode (l.map fun x => x.unpair.1))
+    obtain ⟨b, hb, hb_le⟩ := he₂.1 (encode (l.map fun x => x.unpair.2))
+    refine ⟨a * b, ?_, Nat.mul_le_mul ha_le hb_le⟩
+    rw [eval_prodCode]
+    exact Part.mul_mem_mul _ _ _ _ ha hb
+  · rw [hset, SetLike.mem_coe, Equiv.mem_toOrderIsoTree, Descriptive.Tree.mem_prod]
+    simp [he₁, he₂]
+  · rw [hset]
+    exact (pairEquiv.toOrderIsoTree (Descriptive.Tree.prod e₁.treeOf e₂.treeOf)).property
+
+/-- On tree codes `e₁, e₂`, `prodCode e₁ e₂` codes the synchronous product transported along
+`Nat.pairEquiv`. -/
+theorem treeOf_prodCode {e₁ e₂ : ℕ} (he₁ : e₁.IsTreeCode) (he₂ : e₂.IsTreeCode) :
+    (e₁.prodCode e₂).treeOf =
+      pairEquiv.toOrderIsoTree (Descriptive.Tree.prod e₁.treeOf e₂.treeOf) := by
+  ext l
+  rw [mem_treeOf_of_isTreeCode (isTreeCode_prodCode he₁ he₂),
+    treeSet_prodCode_of_isTreeCode he₁ he₂, SetLike.mem_coe]
+
+/-- For tree codes `e₁` and `e₂`, equal-length nodes paired letterwise lie in
+`treeOf (prodCode e₁ e₂)` iff each lies in its factor tree. -/
+theorem zipWith_pair_mem_treeOf_prodCode {e₁ e₂ : ℕ} (he₁ : e₁.IsTreeCode) (he₂ : e₂.IsTreeCode)
+    {u v : List ℕ} (hlen : u.length = v.length) :
+    List.zipWith pair u v ∈ (e₁.prodCode e₂).treeOf ↔
+      u ∈ e₁.treeOf ∧ v ∈ e₂.treeOf := by
+  have hz : List.zipWith pair u v = (u.zip v).map pairEquiv := by
+    rw [List.map_zip_eq_zipWith]
+    simp only [pairEquiv_apply, Function.curry_uncurry]
+  rw [treeOf_prodCode he₁ he₂, hz, Equiv.map_mem_toOrderIsoTree,
+    Descriptive.Tree.zip_mem_prod hlen]
+
+/-- On tree codes `e₁, e₂`, `treeOf (prodCode e₁ e₂)` is well-founded iff at least one factor is. -/
+theorem isWellFounded_treeOf_prodCode_iff {e₁ e₂ : ℕ} (he₁ : e₁.IsTreeCode) (he₂ : e₂.IsTreeCode) :
+    Descriptive.Tree.IsWellFounded (e₁.prodCode e₂).treeOf ↔
+      Descriptive.Tree.IsWellFounded e₁.treeOf ∨ Descriptive.Tree.IsWellFounded e₂.treeOf := by
+  rw [treeOf_prodCode he₁ he₂, Equiv.isWellFounded_toOrderIsoTree_iff,
+    Descriptive.Tree.isWellFounded_prod_iff]
+
+/-! ### Uniform countable-sum codes -/
+
+private def sumFn (d : ℕ) : List ℕ →. ℕ
+  | [] => Part.some 1
+  | n :: s => ((ofNat Partrec.Code d).eval n).bind fun e =>
+      (ofNat Partrec.Code e).eval (encode s)
+
+private theorem partrec₂_sumFn : _root_.Partrec₂ sumFn := by
+  have hstep : _root_.Partrec₂ fun (p : ℕ × List ℕ) (k : ℕ) =>
+      ((ofNat Partrec.Code p.1).eval k.unpair.1).bind fun e =>
+        (ofNat Partrec.Code e).eval k.unpair.2 := by
+    have hd : _root_.Partrec fun q : (ℕ × List ℕ) × ℕ =>
+        (ofNat Partrec.Code q.1.1).eval q.2.unpair.1 :=
+      Partrec.Code.partrec₂_eval_ofNat.comp (Computable.fst.comp Computable.fst)
+        (Computable.fst.comp (Computable.unpair.comp Computable.snd))
+    have he : _root_.Partrec₂ fun (q : (ℕ × List ℕ) × ℕ) (e : ℕ) =>
+        (ofNat Partrec.Code e).eval q.2.unpair.2 :=
+      Partrec.Code.partrec₂_eval_ofNat.comp Computable.snd
+        (Computable.snd.comp (Computable.unpair.comp (Computable.snd.comp Computable.fst)))
+    exact hd.bind he
+  refine (_root_.Partrec.nat_casesOn_right (Computable.encode.comp Computable.snd)
+    (Computable.const 1) hstep).of_eq fun ⟨d, l⟩ => ?_
+  cases l with
+  | nil => simp [sumFn]
+  | cons n s => simp [sumFn]
+
+/-- Given a program index `d`, compute an index for the sum tree `{[]} ∪ {n :: s | s ∈ T_n}`.
+When `d` is total and outputs a tree code on every input, `sumCode d` is a tree code. -/
+noncomputable def sumCode (d : ℕ) : ℕ :=
+  encode (partrec₂_sumFn.specialize d)
+
+/-- `sumCode` is primitive recursive. -/
+theorem primrec_sumCode : _root_.Primrec sumCode :=
+  _root_.Primrec.encode.comp partrec₂_sumFn.primrec_specialize
+
+/-- `sumCode d` outputs `1` on `0` (the code of the empty sequence `[]`). -/
+@[simp]
+theorem eval_sumCode_zero (d : ℕ) :
+    (ofNat Partrec.Code d.sumCode).eval 0 = Part.some 1 := by
+  have h : (ofNat Partrec.Code d.sumCode).eval (encode ([] : List ℕ)) = sumFn d [] := by
+    rw [sumCode, ofNat_encode, partrec₂_sumFn.eval_specialize_nat]
+  simpa [sumFn] using h
+
+/-- On a nonempty sequence `n :: s`, `sumCode d` evaluates program `d` on `n` and runs the
+resulting code on `encode s`. -/
+@[simp↓]
+theorem eval_sumCode_cons (d n : ℕ) (s : List ℕ) :
+    (ofNat Partrec.Code d.sumCode).eval (encode (n :: s)) =
+      ((ofNat Partrec.Code d).eval n).bind fun e =>
+        (ofNat Partrec.Code e).eval (encode s) := by
+  rw [sumCode, ofNat_encode, partrec₂_sumFn.eval_specialize_nat]
+  rfl
+
+/-- The set accepted by `sumCode d` contains `[]` and each `n :: s` whose tail `s` is accepted
+by the program returned by `d` on `n`. -/
+@[simp]
+theorem treeSet_sumCode (d : ℕ) :
+    d.sumCode.treeSet =
+      {l | match l with
+        | [] => True
+        | n :: s => ∃ e ∈ (ofNat Partrec.Code d).eval n, s ∈ e.treeSet} := by
+  ext l
+  cases l with
+  | nil => simp
+  | cons n s =>
+    rw [mem_treeSet, eval_sumCode_cons]
+    simp [Part.mem_bind_iff]
+
+private theorem treeSet_sumCode_of_eval {d : ℕ} {f : ℕ → ℕ}
+    (hf : ∀ n, f n ∈ (ofNat Partrec.Code d).eval n)
+    (ht : ∀ n, (f n).IsTreeCode) :
+    d.sumCode.treeSet =
+      ((Descriptive.Tree.sum fun n => (f n).treeOf : Descriptive.tree ℕ) : Set (List ℕ)) := by
+  ext l
+  cases l with
+  | nil =>
+    rw [SetLike.mem_coe]
+    simp
+  | cons n s =>
+    rw [mem_treeSet, eval_sumCode_cons, Part.bind_of_mem (hf n), SetLike.mem_coe,
+      Descriptive.Tree.cons_mem_sum, mem_treeOf_of_isTreeCode (ht n), mem_treeSet]
+
+/-- If program `d` is total and outputs a tree code on every input, then `sumCode d` is a tree
+code. -/
+theorem isTreeCode_sumCode {d : ℕ}
+    (hd : ∀ n, ∃ e ∈ (ofNat Partrec.Code d).eval n, e.IsTreeCode) :
+    d.sumCode.IsTreeCode := by
+  choose f hf ht using hd
+  have henc : Function.Surjective (encode : List ℕ → ℕ) := (eqv (List ℕ)).surjective
+  have hset := treeSet_sumCode_of_eval hf ht
+  refine ⟨henc.forall.2 fun l => ?_, by simp, ?_⟩
+  · cases l with
+    | nil => exact ⟨1, by simp, le_rfl⟩
+    | cons n s =>
+      obtain ⟨v, hv, hle⟩ := (ht n).1 (encode s)
+      refine ⟨v, ?_, hle⟩
+      rw [eval_sumCode_cons, Part.bind_of_mem (hf n)]
+      exact hv
+  · rw [hset]
+    exact (Descriptive.Tree.sum fun n => (f n).treeOf).property
+
+/-- When `f` gives the values of program `d` and every `f n` is a tree code, `sumCode d` codes the
+sum tree `Descriptive.Tree.sum (fun n => treeOf (f n))`. -/
+theorem treeOf_sumCode {d : ℕ} {f : ℕ → ℕ}
+    (hf : ∀ n, f n ∈ (ofNat Partrec.Code d).eval n)
+    (ht : ∀ n, (f n).IsTreeCode) :
+    d.sumCode.treeOf = Descriptive.Tree.sum fun n => (f n).treeOf := by
+  have hcode : d.sumCode.IsTreeCode := isTreeCode_sumCode fun n => ⟨f n, hf n, ht n⟩
+  ext l
+  rw [mem_treeOf_of_isTreeCode hcode, treeSet_sumCode_of_eval hf ht, SetLike.mem_coe]
+
+/-- When `f` gives the values of program `d` and every `f n` is a tree code, `treeOf (sumCode d)`
+is well-founded iff every `treeOf (f n)` is well-founded. -/
+theorem isWellFounded_treeOf_sumCode_iff {d : ℕ} {f : ℕ → ℕ}
+    (hf : ∀ n, f n ∈ (ofNat Partrec.Code d).eval n)
+    (ht : ∀ n, (f n).IsTreeCode) :
+    Descriptive.Tree.IsWellFounded d.sumCode.treeOf ↔
+      ∀ n, Descriptive.Tree.IsWellFounded (f n).treeOf := by
+  rw [treeOf_sumCode hf ht, Descriptive.Tree.isWellFounded_sum_iff]
+
+end Nat

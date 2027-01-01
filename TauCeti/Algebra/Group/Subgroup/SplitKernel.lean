@@ -37,6 +37,8 @@ variable {G H : Type*} [Group G] [Group H] (f : G →* H) (s : H →* G)
   (hs : Function.RightInverse s f) (hc : ∀ (x : f.ker) y, Commute (s y) (x : G))
 
 /-- A homomorphic section that centralizes the kernel gives a direct product decomposition. -/
+@[to_additive addEquivKerProdOfRightInverse /-- A homomorphic section that centralizes the kernel
+gives a direct product decomposition. -/]
 def mulEquivKerProdOfRightInverse : G ≃* f.ker × H :=
   let lift := f.ker.subtype.noncommCoprod s fun x y ↦ (hc x y).symm
   have hlift (x : f.ker × H) : lift x = (x.1 : G) * s x.2 :=
@@ -52,15 +54,21 @@ def mulEquivKerProdOfRightInverse : G ≃* f.ker × H :=
       map_mul' := lift.map_mul }
 
 /-- The kernel coordinate removes the section of the image. -/
-@[simp] theorem coe_mulEquivKerProdOfRightInverse_fst (g : G) :
+@[to_additive (attr := simp) coe_addEquivKerProdOfRightInverse_fst /-- The kernel coordinate
+subtracts the section of the image. -/]
+theorem coe_mulEquivKerProdOfRightInverse_fst (g : G) :
     ((f.mulEquivKerProdOfRightInverse s hs hc g).1 : G) = g * (s (f g))⁻¹ := (rfl)
 
 /-- The second coordinate is the original homomorphism. -/
-@[simp] theorem mulEquivKerProdOfRightInverse_snd (g : G) :
+@[to_additive (attr := simp) addEquivKerProdOfRightInverse_snd /-- The second coordinate is the
+original homomorphism. -/]
+theorem mulEquivKerProdOfRightInverse_snd (g : G) :
     (f.mulEquivKerProdOfRightInverse s hs hc g).2 = f g := (rfl)
 
 /-- The inverse multiplies the kernel element by the lift of the second coordinate. -/
-@[simp] theorem mulEquivKerProdOfRightInverse_symm_apply (x : f.ker × H) :
+@[to_additive (attr := simp) addEquivKerProdOfRightInverse_symm_apply /-- The inverse adds the lift
+of the second coordinate to the kernel element. -/]
+theorem mulEquivKerProdOfRightInverse_symm_apply (x : f.ker × H) :
     (f.mulEquivKerProdOfRightInverse s hs hc).symm x = (x.1 : G) * s x.2 := (rfl)
 
 end MonoidHom

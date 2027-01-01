@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Topology.Homeomorph.Prod
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -34,7 +35,10 @@ stabilizer. If the points with trivial stabilizer are dense in `X`, then every p
 limit of points `s` of `S` for which `σ s` has trivial stabilizer, so for open `U` these points of
 `U` are dense in `U` (`TauCeti.MulAction.subset_closure_setOf_stabilizer_slice_eq_bot`). A map `t`
 into a second slice `σ₂` with `γ s • σ s = σ₂ (t s)` is locally injective as soon as the slice map
-of `σ` is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`).
+of `σ` is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`). Conversely, moving the
+points of a family of slices along their orbits by continuous labels `b` and reindexing them along a
+local homeomorphism `φ` gives a family `τ y = b y • σ (φ y)` of slices: its slice map is that of `σ`
+composed with `(h, y) ↦ (h * b y, φ y)` (`IsLocalHomeomorph.smul_slice_refine`).
 
 These are the charts of the orbit space of a free proper action of a Lie group: the inverse
 function theorem makes the slice map of a transverse slice a local diffeomorphism near `(1, s₀)`
@@ -51,6 +55,13 @@ orbits near `x` at most once and freely
 slice map near `u • s` is `z ↦ (u * (g w)⁻¹, g w • w)` with `w = u⁻¹ • z`. This is the form in which
 the slice theorem arises in gauge theory, where `g` comes from solving the gauge-fixing equation by
 the inverse function theorem.
+
+A gauge may also be given only on a subset `A ⊆ X`, such as a space of solutions of an equation.
+If `γ` is continuous on `V ∩ A` for an open set `V`, moves the points of `V ∩ A` into the slice
+`T`, and no element of `G` other than `1` moves a point of `V ∩ T ∩ A` into `V ∩ T`, then `T` charts
+the orbit spaces of all `G`-spaces `E` over `X`: for a continuous equivariant `π : E → X` and a set
+`𝓔` of orbits lying over `A`, `e ↦ [e]` is an open embedding into `𝓔` of the points of these orbits
+over `V ∩ T` (`TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge`).
 
 ## References
 
@@ -272,4 +283,92 @@ theorem exists_isOpen_injOn_isLocalHomeomorphOn_smul_slice (hx : x ∈ T) {W : S
 
 end GaugeFixing
 
+/-! ### Charts from a gauge on a subset -/
+
+section Gauge
+
+variable {E : Type*} [TopologicalSpace E] [MulAction G E] [ContinuousSMul G E]
+
+/-- **Slices chart the orbit spaces of all spaces over `X`.** Let `T`, `A ⊆ X` and an open set `V`
+be such that no element of `G` other than `1` moves a point of `V ∩ T ∩ A` into `V ∩ T`, and let
+`γ : X → G` be continuous on `V ∩ A`, equal to `1` on `V ∩ T ∩ A`, with `γ y • y ∈ T` for
+`y ∈ V ∩ A`. Let `π : E → X` be a continuous equivariant map, and let `𝓔` be a set of orbits in `E`
+all of whose points lie over `A`. Then `e ↦ [e]` is an open embedding into `𝓔` of the set of those
+points of the orbits in `𝓔` that lie over `V ∩ T`.
+
+For `E = X` this is a chart of a subspace of the orbit space of `X`. For `E = X × Y` and `π` the
+projection, it identifies a part of the orbit space of `X × Y` with a product of the slice and
+`Y`. -/
+@[to_additive TauCeti.AddAction.isOpenEmbedding_quotientMk_of_gauge
+  /-- **Slices chart the orbit spaces of all spaces over `X`.** Let `T`, `A ⊆ X` and an open set
+  `V` be such that no element of `G` other than `0` moves a point of `V ∩ T ∩ A` into `V ∩ T`, and
+  let `γ : X → G` be continuous on `V ∩ A`, equal to `0` on `V ∩ T ∩ A`, with `γ y +ᵥ y ∈ T` for
+  `y ∈ V ∩ A`. Let `π : E → X` be a continuous equivariant map, and let `𝓔` be a set of orbits in
+  `E` all of whose points lie over `A`. Then `e ↦ [e]` is an open embedding into `𝓔` of the set of
+  those points of the orbits in `𝓔` that lie over `V ∩ T`.
+
+  For `E = X` this is a chart of a subspace of the orbit space of `X`. For `E = X × Y` and `π` the
+  projection, it identifies a part of the orbit space of `X × Y` with a product of the slice and
+  `Y`. -/]
+theorem isOpenEmbedding_quotientMk_of_gauge {A T V : Set X} (hV : IsOpen V) {γ : X → G}
+    (hγ : ContinuousOn γ (V ∩ A)) (hγT : ∀ y ∈ V ∩ A, γ y • y ∈ T)
+    (hone : ∀ y ∈ V ∩ T ∩ A, γ y = 1 ∧ ∀ g : G, g • y ∈ V ∩ T → g = 1)
+    {π : E → X} (hπ : Continuous π) (hπG : ∀ (g : G) (e : E), π (g • e) = g • π e)
+    {𝓔 : Set (MulAction.orbitRel.Quotient G E)} (h𝓔 : ∀ e : E, Quotient.mk _ e ∈ 𝓔 → π e ∈ A) :
+    IsOpenEmbedding fun e : {e : E | Quotient.mk (MulAction.orbitRel G E) e ∈ 𝓔 ∧ π e ∈ V ∩ T} ↦
+      (⟨Quotient.mk (MulAction.orbitRel G E) e, e.property.1⟩ : 𝓔) := by
+  refine .of_continuous_injective_isOpenMap
+    ((continuous_quot_mk.comp continuous_subtypeVal).subtype_mk _) ?_ ?_
+  · rintro ⟨e, he𝓔, he⟩ ⟨e', he'𝓔, he'⟩ hee'
+    obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp
+      (MulAction.orbitRel_apply.mp (Quotient.exact (congrArg Subtype.val hee')))
+    have hg : g = 1 := (hone _ ⟨he', h𝓔 _ he'𝓔⟩).2 g (by rwa [← hπG])
+    simp [hg]
+  · rintro _ ⟨t, ht, rfl⟩
+    -- The orbits through `t` are those through the points `e` with `γ (π e) • e` in `t`.
+    set B : Set E := Quotient.mk (MulAction.orbitRel G E) ⁻¹' 𝓔
+    have hγB : ContinuousOn (fun e : B ↦ γ (π e) • (e : E)) {e : B | π e ∈ V} :=
+      (hγ.comp (hπ.comp continuous_subtypeVal).continuousOn fun e he ↦ ⟨he, h𝓔 _ e.property⟩).smul
+        continuous_subtypeVal.continuousOn
+    have hVB : IsOpen {e : B | π e ∈ V} := hV.preimage (hπ.comp continuous_subtypeVal)
+    have hopen := hγB.isOpen_inter_preimage hVB (ht.inter (hV.preimage hπ))
+    have hmap := (MulAction.isOpenQuotientMap_quotientMk (Γ := G) (T := E)).isOpenMap
+      |>.restrictPreimage 𝓔 _ hopen
+    convert hmap using 1
+    ext q
+    constructor
+    · rintro ⟨⟨e, he𝓔, he⟩, het, rfl⟩
+      refine ⟨⟨e, he𝓔⟩, ⟨he.1, ?_⟩, rfl⟩
+      simpa [(hone _ ⟨he, h𝓔 _ he𝓔⟩).1] using And.intro het he.1
+    · rintro ⟨⟨e, he𝓔⟩, ⟨heV, het, heV'⟩, rfl⟩
+      have hmk : Quotient.mk (MulAction.orbitRel G E) (γ (π e) • e) = Quotient.mk _ e :=
+        Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit e (γ (π e))))
+      exact ⟨⟨γ (π e) • e, hmk.symm ▸ he𝓔, heV', hπG _ e ▸ hγT _ ⟨heV, h𝓔 e he𝓔⟩⟩, het,
+        Subtype.ext hmk⟩
+
+end Gauge
+
 end TauCeti.MulAction
+
+section Refine
+
+variable {S T : Type*} [TopologicalSpace G] [TopologicalSpace X] [TopologicalSpace S]
+  [TopologicalSpace T] {σ : S → X} {τ : T → X} {φ : T → S} {b : T → G}
+
+/-- **A refinement of a family of slices is a family of slices.** If the slice map
+`(h, s) ↦ h • σ s` is a local homeomorphism, `φ` is a local homeomorphism, `b` is continuous and
+`b t • σ (φ t) = τ t`, then the slice map `(h, t) ↦ h • τ t` is a local homeomorphism. -/
+theorem IsLocalHomeomorph.smul_slice_refine [IsTopologicalGroup G]
+    (hΦ : IsLocalHomeomorph fun p : G × S ↦ p.1 • σ p.2) (hφ : IsLocalHomeomorph φ)
+    (hb : Continuous b) (h : ∀ t, b t • σ (φ t) = τ t) :
+    IsLocalHomeomorph fun p : G × T ↦ p.1 • τ p.2 := by
+  -- The shear `(t, h) ↦ (t, h * b t)` of `T × G`.
+  let e : T × G ≃ₜ T × G := (Homeomorph.refl T).prodShear (fun t ↦ Equiv.mulRight (b t))
+    (by simpa only [Equiv.coe_mulRight] using by fun_prop)
+    (by simpa only [Equiv.mulRight_symm, Equiv.coe_mulRight] using by fun_prop)
+  convert (hΦ.comp ((Homeomorph.refl G).isLocalHomeomorph.prodMap hφ)).comp
+    (((Homeomorph.prodComm G T).trans e).trans (Homeomorph.prodComm T G)).isLocalHomeomorph using 1
+  funext p
+  simp [e, mul_smul, h]
+
+end Refine

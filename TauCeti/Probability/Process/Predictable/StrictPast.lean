@@ -164,6 +164,12 @@ theorem measurableSet_leftMeasurableSpace_eq_top (𝓕 : Filtration ι m) (τ : 
     (fun _ _ hst _ h ↦ (WithTop.coe_le_coe.2 hst).trans_lt h)
     fun t ↦ 𝓕.measurableSet_leftMeasurableSpace_const_lt τ t
 
+/-- The event `{τ < ⊤}` that a random time `τ` is finite belongs to the strict past of `τ`. -/
+theorem measurableSet_leftMeasurableSpace_lt_top (𝓕 : Filtration ι m) (τ : Ω → WithTop ι) :
+    MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | τ ω < ⊤} := by
+  simpa only [compl_ofPred, ← lt_top_iff_ne_top] using
+    (𝓕.measurableSet_leftMeasurableSpace_eq_top τ).compl
+
 /-- The map `ω ↦ (τ ω, ω)`, with the time `⊥` where `τ` is infinite, is measurable from the strict
 past of `τ` to the predictable σ-algebra. -/
 theorem measurable_untopD_bot_prodMk (𝓕 : Filtration ι m) (τ : Ω → WithTop ι) :
