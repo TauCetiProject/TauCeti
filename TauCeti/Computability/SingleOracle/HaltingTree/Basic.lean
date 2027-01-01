@@ -30,6 +30,10 @@ oracle program `c` on input `n`: the descriptive tree on `ℕ` consisting of fin
   membership in `(c, n, l)`.
 * `TauCeti.Oracle.Single.Code.mem_body_haltingTree_iff`: `x` lies in the body of
   `haltingTree c n` iff `Code.eval (x : ℕ →. ℕ) c n` diverges.
+* `TauCeti.Oracle.Single.Code.isWellFounded_haltingTree_iff`: `haltingTree c n` is well-founded iff
+  `c` halts on `n` against every real.
+* `TauCeti.Oracle.Single.Code.haltingTree_eq_top_iff`: `haltingTree c n` is the full tree iff `c`
+  halts on `n` against no real.
 
 ## References
 
@@ -72,5 +76,19 @@ theorem mem_body_haltingTree_iff {c : Code} {n : ℕ} {x : ℕ → ℕ} :
     x ∈ Descriptive.Tree.body (haltingTree c n) ↔ ¬ (eval (x : ℕ →. ℕ) c n).Dom := by
   rw [Descriptive.Tree.mem_body, dom_eval_iff_exists_evaln_range_map]
   simp [Descriptive.Tree.initialSegment_eq_range_map, Option.isSome_iff_ne_none]
+
+/-- The halting tree of `c` on `n` is well-founded iff `c` halts on `n` against every real. -/
+@[simp]
+theorem isWellFounded_haltingTree_iff {c : Code} {n : ℕ} :
+    Descriptive.Tree.IsWellFounded (haltingTree c n) ↔
+      ∀ x : ℕ → ℕ, (eval (x : ℕ →. ℕ) c n).Dom := by
+  simp [Descriptive.Tree.isWellFounded_iff_body_eq_empty, Set.eq_empty_iff_forall_notMem]
+
+/-- The halting tree of `c` on `n` is the full tree iff `c` halts on `n` against no real. -/
+@[simp]
+theorem haltingTree_eq_top_iff {c : Code} {n : ℕ} :
+    haltingTree c n = ⊤ ↔ ∀ x : ℕ → ℕ, ¬ (eval (x : ℕ →. ℕ) c n).Dom := by
+  rw [← Descriptive.Tree.body_eq_univ_iff, Set.eq_univ_iff_forall]
+  exact forall_congr' fun _ => mem_body_haltingTree_iff
 
 end TauCeti.Oracle.Single.Code

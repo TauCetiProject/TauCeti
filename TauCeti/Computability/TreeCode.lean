@@ -40,8 +40,9 @@ tree when `e` is a tree code and `⊥` otherwise.
 
 * `Nat.computablePred_mem_treeOf`: every decoded tree `treeOf e` has computable membership.
 * `Nat.isPi_two_isTreeCode`: `IsTreeCode` is `Π⁰₂`.
-* `Nat.exists_isTreeCode_of_computablePred`: every nonempty computable descriptive tree on `ℕ`
-  has a tree code.
+* `Nat.exists_primrec_isTreeCode_of_computablePred`,
+  `Nat.exists_isTreeCode_of_computablePred`: every nonempty computable descriptive tree on `ℕ`
+  has a tree code, primitive recursively in the parameter of a uniformly computable family.
 * `Nat.isTreeCode_encode_const_one`, `Nat.treeOf_encode_const_one`: the constant-`1` program is a
   tree code of the full tree (whose ill-foundedness follows immediately by `simp`).
 * `Nat.isTreeCode_subAtCode_iff`, `Nat.treeOf_subAtCode`: for a tree code `e`,
@@ -176,30 +177,47 @@ theorem computablePred_mem_treeOf (e : ℕ) : ComputablePred (· ∈ e.treeOf) :
   · rw [treeOf_of_not_isTreeCode he]
     simpa using (Set.finite_empty (α := List ℕ)).computablePred
 
+/-- A family of nonempty descriptive trees on `ℕ` whose membership is computable, uniformly in
+the parameter, has tree codes that are primitive recursive in the parameter. -/
+theorem exists_primrec_isTreeCode_of_computablePred {α : Type*} [Primcodable α]
+    {T : α → Descriptive.tree ℕ} (hne : ∀ a, [] ∈ T a)
+    (hT : ComputablePred fun r : α × List ℕ => r.2 ∈ T r.1) :
+    ∃ t : α → ℕ, _root_.Primrec t ∧ ∀ a, (t a).IsTreeCode ∧ (t a).treeOf = T a := by
+  classical
+  obtain ⟨b, hb, hbeq⟩ := ComputablePred.computable_iff.1 hT
+  have hf : _root_.Partrec₂ fun (a : α) (s : List ℕ) =>
+      Part.some (cond (b (a, s)) 1 0 : ℕ) :=
+    (Computable.cond hb (Computable.const 1) (Computable.const 0)).partrec
+  refine ⟨fun a => encode (hf.specialize a), _root_.Primrec.encode.comp hf.primrec_specialize,
+    fun a => ?_⟩
+  have heval (s : List ℕ) : (ofNat Partrec.Code (encode (hf.specialize a))).eval (encode s) =
+      Part.some (if s ∈ T a then 1 else 0) := by
+    have hmem : s ∈ T a ↔ b (a, s) = true := Iff.of_eq (congrFun hbeq (a, s))
+    rw [ofNat_encode, hf.eval_specialize_nat]
+    cases h : b (a, s) <;> simp [hmem, h]
+  have hset : (encode (hf.specialize a)).treeSet = (T a : Set (List ℕ)) := by
+    ext s
+    rw [mem_treeSet, heval, SetLike.mem_coe]
+    by_cases h : s ∈ T a <;> simp [h]
+  have henc : Function.Surjective (encode : List ℕ → ℕ) := (eqv (List ℕ)).surjective
+  have hcode : (encode (hf.specialize a)).IsTreeCode := by
+    refine ⟨henc.forall.2 fun s => ⟨_, by rw [heval]; exact Part.mem_some _, ?_⟩, ?_, ?_⟩
+    · split_ifs <;> decide
+    · rw [hset]; exact hne a
+    · rw [hset]; exact (T a).property
+  refine ⟨hcode, ?_⟩
+  ext s
+  rw [mem_treeOf_of_isTreeCode hcode, hset, SetLike.mem_coe]
+
 /-- Every nonempty computable descriptive tree on `ℕ` has a tree code. -/
 theorem exists_isTreeCode_of_computablePred {T : Descriptive.tree ℕ} (hne : [] ∈ T)
-    (hT : ComputablePred (· ∈ T)) : ∃ e : ℕ, e.IsTreeCode ∧ e.treeOf = T := by
-  classical
-  let f : ℕ → ℕ := fun n => if ofNat (List ℕ) n ∈ T then 1 else 0
-  have hf : Computable f :=
-    ComputablePred.ite (Computable.const 1) (Computable.const 0)
-      (hT.decide.comp (Computable.ofNat (List ℕ))).computablePred
-  obtain ⟨c, hc⟩ := Partrec.Code.exists_code.1 (_root_.Partrec.nat_iff.1 hf.partrec)
-  have hmem (s : List ℕ) : s ∈ (encode c).treeSet ↔ s ∈ T := by
-    have hev := congrFun hc (encode s)
-    simp only [mem_treeSet, ofNat_encode, hev, PFun.coe_val, f, Part.mem_some_iff]
-    by_cases h : s ∈ T <;> simp [h]
-  have hset : (encode c).treeSet = (T : Set (List ℕ)) := Set.ext hmem
-  have hcode : (encode c).IsTreeCode := by
-    refine ⟨fun n => ⟨f n, ?_, ?_⟩, ?_, ?_⟩
-    · have hev := congrFun hc n
-      simp only [ofNat_encode, hev, PFun.coe_val, Part.mem_some_iff]
-    · by_cases h : ofNat (List ℕ) n ∈ T <;> simp [f, h]
-    · rw [hset]; exact hne
-    · rw [hset]; exact T.property
-  refine ⟨encode c, hcode, ?_⟩
-  ext s
-  rw [mem_treeOf_of_isTreeCode hcode, hmem]
+    (hT : ComputablePred (· ∈ T)) : ∃ e : ℕ, e.IsTreeCode ∧ e.treeOf = T :=
+  have hT' : ComputablePred fun r : Unit × List ℕ => r.2 ∈ T :=
+    ComputablePred.computable_of_manyOneReducible
+      (ManyOneReducible.mk (· ∈ T) Computable.snd) hT
+  let ⟨t, _, h⟩ := exists_primrec_isTreeCode_of_computablePred (T := fun _ : Unit => T)
+    (fun _ => hne) hT'
+  ⟨t (), h ()⟩
 
 /-- The code of the constant function `1` is a tree code. -/
 @[simp]
