@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.AuslanderReiten.Defect.Basic
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Strand
 public import TauCeti.Algebra.Module.Injective.Hom
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
@@ -90,14 +91,10 @@ theorem faces_succ (B : Coefficient k S₀) (n : ℕ) :
       (rTensorRight k V S₀ᵐᵒᵖ (faces G B n)).prod (lastFaceRight G (word G B n)) := by
   rw [faces]
 
-/-- Quotient of the right dual of a coefficient by the image of precomposition. -/
-abbrev Coefficient.dualQuotient {R : Type u} [Ring R] [Algebra k R]
-    (B D : Coefficient k R) (a : B.space →ₗ[Rᵐᵒᵖ] D.space) :=
-  (B.space →ₗ[Rᵐᵒᵖ] R) ⧸ (a.lcomp k R).range
-
-/-- Full-word functionals modulo the image of the dual faces. -/
+/-- Full-word functionals modulo the image of the dual faces, the covariant defect of
+`faces` at the regular right module. -/
 abbrev wordQuotient (B : Coefficient k S₀) (n : ℕ) :=
-  Coefficient.dualQuotient (word G B (n + 1)) (faceTarget G B n) (faces G B n)
+  LinearMap.covariantDefect k (faces G B n) S₀
 
 variable [IsSemisimpleRing (G.piece 0)]
 
