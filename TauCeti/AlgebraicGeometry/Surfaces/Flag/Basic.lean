@@ -126,12 +126,13 @@ namespace Flag
 variable {X Y : Scheme.{u}} (F : Flag X)
 
 /-- The section `z = y + w` of `H`. -/
-def z : Γ(F.H.obj, ⊤) := F.y + F.w
+@[expose] def z : Γ(F.H.obj, ⊤) := F.y + F.w
 
 theorem z_def : F.z = F.y + F.w := (rfl)
 
-/-- The open subscheme `U_z` on which `z = y + w` generates `H`; the marks are sections over it. -/
-def openZ : X.Opens := F.H.obj.nonvanishingLocus F.z
+/-- The open subscheme `U_z` on which `z = y + w` generates `H`; the marks are sections over it.
+It is exposed, so that the marks `F.mark b i` are sections over `F.openZ` by definition. -/
+@[expose] def openZ : X.Opens := F.H.obj.nonvanishingLocus F.z
 
 theorem openZ_def : F.openZ = F.H.obj.nonvanishingLocus F.z := (rfl)
 
@@ -215,6 +216,10 @@ theorem thickeningIdeal_le_axisIdeal (b : Axis) (m n : ℕ) :
     F.thickeningIdeal m ≤ F.axisIdeal b m n :=
   le_sup_left
 
+/-- `K_{b,m,0}` is empty. -/
+@[simp] theorem axisIdeal_zero_right (b : Axis) (m : ℕ) : F.axisIdeal b m 0 = ⊤ := by
+  rw [axisIdeal_def, pow_zero, Scheme.IdealSheafData.one_eq_top, sup_top_eq]
+
 /-- For `n ≥ 1`, a point lies on `K_{b,m,n}` exactly when it lies on `D_m` and `a_b` vanishes
 at it. -/
 theorem support_axisIdeal (b : Axis) (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
@@ -277,14 +282,14 @@ theorem pullback_y : (F.pullback f).y = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.p
 theorem pullback_w : (F.pullback f).w = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.w :=
   (rfl)
 
-theorem pullback_z : (F.pullback f).z = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.z := by
+theorem z_pullback : (F.pullback f).z = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge F.z := by
   rw [z_def, z_def, pullback_y, pullback_w, map_add]
   -- The two sums differ only in the addition on the sections of `f^* H`, read as a line bundle or
   -- as a module; these agree by `InvertibleSheaf.pullback_obj_obj` (proved by `rfl`).
   rfl
 
 /-- The axis sections of a pulled-back flag are the pulled-back axis sections. -/
-theorem pullback_axis (b : Axis) :
+theorem axis_pullback (b : Axis) :
     (F.pullback f).axis b = f.pullbackSectionsLE F.H.obj ⊤ ⊤ f.preimage_top.ge (F.axis b) := by
   cases b <;> rfl
 
@@ -429,6 +434,15 @@ def pencil {T : Scheme.{u}} (g : T ⟶ X)
 variable {T : Scheme.{u}} (g : T ⟶ X) (hg : Set.range g ⊆ (F.Hx.zeroIdealSheaf F.x).support)
   {R : Type u} [CommRing R] (c : R →+* Γ(T, ⊤))
 
+/-- The pencil is the morphism to `ℙ¹` given by the pulled-back sections `g^* y` and `g^* w` of
+`g^* H`. -/
+theorem pencil_def :
+    F.pencil g hg c = (F.pullback g).H.projectiveMap
+      (fun j : ULift.{u} (Fin 2) ↦ ![(F.pullback g).y, (F.pullback g).w] j.down) c
+      (InvertibleSheaf.iSup_nonvanishingLocus_pair_eq_top _
+        (F.sup_nonvanishingLocus_pullback_y_w_eq_top g hg)) :=
+  (rfl)
+
 /-- The pencil sends the locus where `y` generates to the chart of the first coordinate. -/
 @[simp] theorem pencil_preimage_basicOpen_zero :
     F.pencil g hg c ⁻¹ᵁ Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 2)) R)
@@ -492,8 +506,10 @@ variable (R : Type u) [CommRing R]
 
 /-- The coordinate flag on the projective plane `ℙ²_R` with homogeneous coordinates
 `(x : y : w)`: `H_x = H = 𝒪(1)`, the sections `x`, `y`, `w` are the three coordinates, and all
-marks are zero. Its curve `D` is the line `x = 0`. -/
-def coordinate : Flag (Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)) where
+marks are zero. Its curve `D` is the line `x = 0`. It is exposed, since the types of its
+sections depend on its line bundles. -/
+@[expose] def coordinate :
+    Flag (Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)) where
   Hx := ⟨Proj.twistingSheaf _ 1, inferInstance⟩
   H := ⟨Proj.twistingSheaf _ 1, inferInstance⟩
   x := Proj.polynomialCoordinateSection ⊤ ⟨0⟩
@@ -509,11 +525,40 @@ def coordinate : Flag (Proj (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3
     · exact le_sup_right
   mark _ _ := 0
 
+theorem coordinate_Hx :
+    (coordinate R).Hx = ⟨Proj.twistingSheaf _ 1, inferInstance⟩ := (rfl)
+
+theorem coordinate_H :
+    (coordinate R).H = ⟨Proj.twistingSheaf _ 1, inferInstance⟩ := (rfl)
+
+theorem coordinate_x : (coordinate R).x = Proj.polynomialCoordinateSection ⊤ ⟨0⟩ := (rfl)
+
+theorem coordinate_y : (coordinate R).y = Proj.polynomialCoordinateSection ⊤ ⟨1⟩ := (rfl)
+
+theorem coordinate_w : (coordinate R).w = Proj.polynomialCoordinateSection ⊤ ⟨2⟩ := (rfl)
+
+/-- All marks of the coordinate flag are zero. -/
+@[simp] theorem coordinate_mark (b : Axis) (i : ℕ) : (coordinate R).mark b i = 0 := (rfl)
+
 /-- The section `x` of the coordinate flag generates `𝒪(1)` on the chart `x ≠ 0`. -/
 @[simp] theorem nonvanishingLocus_coordinate_x :
     (coordinate R).Hx.obj.nonvanishingLocus (coordinate R).x =
       Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)
         (MvPolynomial.X ⟨0⟩) :=
+  (Proj.nonvanishingLocus_polynomialCoordinateSection ⊤ _).trans (top_inf_eq _)
+
+/-- The section `y` of the coordinate flag generates `𝒪(1)` on the chart `y ≠ 0`. -/
+@[simp] theorem nonvanishingLocus_coordinate_y :
+    (coordinate R).H.obj.nonvanishingLocus (coordinate R).y =
+      Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)
+        (MvPolynomial.X ⟨1⟩) :=
+  (Proj.nonvanishingLocus_polynomialCoordinateSection ⊤ _).trans (top_inf_eq _)
+
+/-- The section `w` of the coordinate flag generates `𝒪(1)` on the chart `w ≠ 0`. -/
+@[simp] theorem nonvanishingLocus_coordinate_w :
+    (coordinate R).H.obj.nonvanishingLocus (coordinate R).w =
+      Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)
+        (MvPolynomial.X ⟨2⟩) :=
   (Proj.nonvanishingLocus_polynomialCoordinateSection ⊤ _).trans (top_inf_eq _)
 
 /-- The thickenings `D_m`, `m ≥ 1`, of the coordinate flag are supported on the line `x = 0`. -/
@@ -530,11 +575,7 @@ theorem sup_nonvanishingLocus_coordinate_x_y_y_ne_top [Nontrivial R] :
     (coordinate R).Hx.obj.nonvanishingLocus (coordinate R).x ⊔
         (coordinate R).H.obj.nonvanishingLocus (coordinate R).y ⊔
         (coordinate R).H.obj.nonvanishingLocus (coordinate R).y ≠ ⊤ := by
-  have hy : (coordinate R).H.obj.nonvanishingLocus (coordinate R).y =
-      Proj.basicOpen (MvPolynomial.homogeneousSubmodule (ULift.{u} (Fin 3)) R)
-        (MvPolynomial.X ⟨1⟩) :=
-    (Proj.nonvanishingLocus_polynomialCoordinateSection ⊤ _).trans (top_inf_eq _)
-  rw [nonvanishingLocus_coordinate_x, hy]
+  rw [nonvanishingLocus_coordinate_x, nonvanishingLocus_coordinate_y]
   intro h
   -- The coordinate point `(0 : 0 : 1)` misses both charts.
   have h2 := congrArg (Proj.coordinatePoint (R := R) (⟨2⟩ : ULift.{u} (Fin 3)) ⁻¹ᵁ ·) h
