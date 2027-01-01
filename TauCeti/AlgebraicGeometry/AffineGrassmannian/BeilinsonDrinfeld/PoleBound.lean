@@ -31,11 +31,12 @@ common block collide, their multiplicities add up.
 * `TauCeti.AlgebraicGeometry.legsIdeal`: the ideal sheaf of the divisor `∑ a_i Γ_{x_i}` over the
   legs in a block;
 * `TauCeti.AlgebraicGeometry.legsIdeal_eq_prod_of_mem_block`: merging blocks multiplies the ideals;
-* `TauCeti.AlgebraicGeometry.eventually_hasPolesBoundedBy_legsIdeal`: every morphism of vector
-  bundles defined away from the legs has bounded poles at them;
+* `TauCeti.AlgebraicGeometry.eventually_hasPolesBoundedBy_legsIdeal`: if `T ×_B X` is
+  quasi-compact, every morphism of vector bundles defined away from the legs has bounded poles at
+  them;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isPoleBounded.baseChange_legsIdeal`,
   `TauCeti.AlgebraicGeometry.ModificationChain.eventually_isPoleBounded_legsIdeal`: base change of
-  bounds at the legs, and their existence for every chain;
+  bounds at the legs, and their existence for every chain if `T ×_B X` is quasi-compact;
 * `TauCeti.AlgebraicGeometry.BDGrassmannian.Point.IsPoleBounded`: points with bounded poles;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianBounded`: the subfunctor of points with bounded poles;
 * `TauCeti.AlgebraicGeometry.bdGrassmannianBounded_zero`: the points without poles are the unit

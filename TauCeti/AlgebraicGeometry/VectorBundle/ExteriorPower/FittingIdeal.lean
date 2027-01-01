@@ -164,9 +164,8 @@ theorem _root_.TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isIso_exteriorPo
     (fittingIdeal_zero_eq_top_iff _ _).mpr (isZero_cokernel_of_epi _)
   rw [fittingIdeal_zero_cokernel_exteriorPower_top f.hom hE hF, fittingIdeal_zero_eq_top_iff] at h
   have : Epi f.hom := Preadditive.epi_of_isZero_cokernel f.hom h
-  have : IsIso ((isFiniteLocallyFree X).ι.map f) :=
-    Hom.isIso_of_epi_of_rank_le f.hom fun x ↦ ((hE x).trans (hF x).symm).le
-  exact isIso_of_reflects_iso f (isFiniteLocallyFree X).ι
+  exact (ObjectProperty.isIso_hom_iff f).mp
+    (Hom.isIso_of_epi_of_rank_le f.hom fun x ↦ ((hE x).trans (hF x).symm).le)
 
 end
 

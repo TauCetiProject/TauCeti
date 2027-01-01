@@ -133,28 +133,6 @@ open _root_.AlgebraicGeometry Scheme.Modules Scheme.Modules.Hom
 variable {X S : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X} {U : X.Opens} {π : X ⟶ S}
   {I J : X.IdealSheafData} {φ : (pullback U.ι).obj E ⟶ (pullback U.ι).obj F}
 
-/-- **Bounds on poles are closed conditions on the base**, for a morphism `φ : E|_U ⟶ F|_U` of
-vector bundles whose poles are bounded by `I * J`. Here `J` is the ideal sheaf of a relative
-effective Cartier divisor on `X` over `S` which is finite and of finite presentation over `S`, and
-`I` is any ideal sheaf. There is an ideal sheaf `K` on `S` such that, for every base change `X'` of
-`X` along a morphism `t : S' ⟶ S` and every scheme-theoretically dense open `W` of `X'` over `U`
-with quasi-compact inclusion, the poles of the pullback of `φ` to `W` are bounded by the inverse
-image of `I` if and only if `t` factors through `V(K)`. -/
-theorem exists_forall_hasPolesBoundedBy_pullbackOpenHom_iff
-    (hJ : J.IsRelativeEffectiveCartier π) [IsFinite (J.subschemeι ≫ π)]
-    [LocallyOfFinitePresentation (J.subschemeι ≫ π)]
-    (hφ : (toModuleHom φ).HasPolesBoundedBy (I * J)) :
-    ∃ K : S.IdealSheafData, ∀ {S' X' : Scheme.{u}} {t : S' ⟶ S} {g : X' ⟶ X} {π' : X' ⟶ S'}
-      (_ : IsPullback g π' π t) {W : X'.Opens} (hW : W ≤ g ⁻¹ᵁ U)
-      [QuasiCompact W.ι] [IsSchemeTheoreticallyDominant W.ι],
-      (toModuleHom (Scheme.Hom.pullbackOpenHom g hW φ)).HasPolesBoundedBy (I.comap g) ↔
-        K ≤ t.ker := by
-  obtain ⟨K, hK⟩ := exists_forall_hasPolesBoundedBy_pullback_iff F.property hJ hφ
-  refine ⟨K, fun H W hW _ _ ↦ ?_⟩
-  rw [← hK H ⟨Scheme.Hom.resLE_comp_ι _ hW⟩, Scheme.Hom.toModuleHom_pullbackOpenHom,
-    hasPolesBoundedBy_map_comp_iff, ← Category.assoc, ← Category.assoc,
-    hasPolesBoundedBy_comp_map_iff, Category.assoc]
-
 /-- **Bounds by differences of divisors are closed conditions on the base**, for a morphism
 `φ : E|_U ⟶ F|_U` of vector bundles whose poles are bounded by `I * L`. Here `J * L` is the ideal
 sheaf of a relative effective Cartier divisor on `X` over `S` which is finite and of finite
@@ -183,5 +161,28 @@ theorem exists_forall_hasPolesBoundedByDiv_pullbackOpenHom_iff {L : X.IdealSheaf
     ← hK H ⟨Scheme.Hom.resLE_comp_ι _ hW⟩,
     Scheme.Hom.toModuleHom_pullbackOpenHom, hasPolesBoundedByDiv_map_comp_iff, ← Category.assoc,
     ← Category.assoc, hasPolesBoundedByDiv_comp_map_iff, Category.assoc]
+
+/-- **Bounds on poles are closed conditions on the base**, for a morphism `φ : E|_U ⟶ F|_U` of
+vector bundles whose poles are bounded by `I * J`. Here `J` is the ideal sheaf of a relative
+effective Cartier divisor on `X` over `S` which is finite and of finite presentation over `S`, and
+`I` is any ideal sheaf. There is an ideal sheaf `K` on `S` such that, for every base change `X'` of
+`X` along a morphism `t : S' ⟶ S` and every scheme-theoretically dense open `W` of `X'` over `U`
+with quasi-compact inclusion, the poles of the pullback of `φ` to `W` are bounded by the inverse
+image of `I` if and only if `t` factors through `V(K)`. -/
+theorem exists_forall_hasPolesBoundedBy_pullbackOpenHom_iff
+    (hJ : J.IsRelativeEffectiveCartier π) [IsFinite (J.subschemeι ≫ π)]
+    [LocallyOfFinitePresentation (J.subschemeι ≫ π)]
+    (hφ : (toModuleHom φ).HasPolesBoundedBy (I * J)) :
+    ∃ K : S.IdealSheafData, ∀ {S' X' : Scheme.{u}} {t : S' ⟶ S} {g : X' ⟶ X} {π' : X' ⟶ S'}
+      (_ : IsPullback g π' π t) {W : X'.Opens} (hW : W ≤ g ⁻¹ᵁ U)
+      [QuasiCompact W.ι] [IsSchemeTheoreticallyDominant W.ι],
+      (toModuleHom (Scheme.Hom.pullbackOpenHom g hW φ)).HasPolesBoundedBy (I.comap g) ↔
+        K ≤ t.ker := by
+  -- This is the bound by `I` divided by `⊤`, with `⊤ * J = J`.
+  have h : ⊤ * J = J := by rw [← Scheme.IdealSheafData.one_eq_top, one_mul]
+  have : IsFinite ((⊤ * J).subschemeι ≫ π) := by rwa [h]
+  have : LocallyOfFinitePresentation ((⊤ * J).subschemeι ≫ π) := by rwa [h]
+  simpa only [Scheme.IdealSheafData.comap_top, hasPolesBoundedByDiv_top_right_iff] using
+    exists_forall_hasPolesBoundedByDiv_pullbackOpenHom_iff (J := ⊤) (by rwa [h]) hφ
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

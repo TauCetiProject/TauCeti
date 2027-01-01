@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.OpenHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.PoleBound
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.FittingIdeal
+import TauCeti.Order.Fin.Induction
 
 /-!
 # Chains of modifications with bounded minors
@@ -21,23 +22,31 @@ divisors `D` and `D'`, then `⋀ʳ φ_j` is required to come from a morphism
 `⋀ʳ E_j ⟶ (⋀ʳ E_{j + 1})(D - D')`. For `r = n` the inverse of `⋀ⁿ φ_j` is required to satisfy the
 opposite bound, so that `⋀ⁿ φ_j` is an isomorphism `⋀ⁿ E_j ≅ (⋀ⁿ E_{j + 1})(D - D')`.
 
-For two lattices over a discrete valuation ring with uniformizer `t`, and the ideals `t ^ a` whose
-exponents are the partial sums of a dominant coweight of `GL_n`, these conditions say that the
-relative position of the lattices is at most this coweight in the dominance order.
+Consider two lattices over a discrete valuation ring with uniformizer `t`, and let `s_r` be the sum
+of the first `r` entries of a dominant coweight of `GL_n`. For the ideals `I_r = (t ^ a_r)` and
+`J_r = (t ^ b_r)`, where `a_r, b_r ≥ 0` and `a_r - b_r = s_r`, these conditions say that the relative
+position of the lattices is at most this coweight in the dominance order. For instance, `a_r` and
+`b_r` can be the positive and the negative part of `s_r`.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded`: the chains with bounded minors;
-* `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded_iff_of_mul_eq`: the condition only
-  depends on the differences of the divisors;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded.hasPolesBoundedByDiv_modification`:
+  the bound for `r = 1` is a bound on the modifications themselves;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded_iff_of_mul_eq`: for effective Cartier
+  divisors, the condition only depends on their differences;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded.restrict`,
   `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded.pullback`: restriction to smaller
   opens and pullback along a morphism of schemes;
+* `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded.composite`,
+  `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded.coarsen`: bounds multiply when
+  modifications are composed;
 * `TauCeti.AlgebraicGeometry.ModificationChain.isMinorBounded_top_iff`: if restriction to the `U_j`
   is faithful, the bounds by the unit ideals say that the modifications are restrictions of
   isomorphisms;
 * `TauCeti.AlgebraicGeometry.ModificationChain.exists_forall_isMinorBounded_pullback_iff`: bounds on
-  the minors are closed conditions on the base of a family.
+  the minors are closed conditions on the base of a family, if they hold after multiplication with
+  ideal sheaves for which the products are ideals of finite relative effective Cartier divisors.
 
 ## References
 
@@ -59,6 +68,17 @@ open Scheme.Opens (ι)
 universe u
 
 variable {X Y : Scheme.{u}} {n k : ℕ} {U V : Fin k → X.Opens}
+
+/-- The first exterior power of a morphism `φ : E|_U ⟶ F|_U` of vector bundles has the same bounds as
+`φ`. -/
+@[simp]
+theorem FiniteLocallyFreeSheaf.hasPolesBoundedByDiv_exteriorPowerOpenHom_one_iff {U : X.Opens}
+    {E F : FiniteLocallyFreeSheaf X} {φ : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ⟶
+      (FiniteLocallyFreeSheaf.pullback (ι U)).obj F} {I J : X.IdealSheafData} :
+    (toModuleHom (exteriorPowerOpenHom 1 φ)).HasPolesBoundedByDiv I J ↔
+      (toModuleHom φ).HasPolesBoundedByDiv I J :=
+  hasPolesBoundedByDiv_toModuleHom_iff_of_iso ((exteriorPowerOneIso X).app E)
+    ((exteriorPowerOneIso X).app F) (exteriorPowerOpenHom_one_comp φ)
 
 namespace ModificationChain
 
@@ -83,14 +103,21 @@ theorem isMinorBounded_iff {C : ModificationChain n U} : isMinorBounded I J C �
     (toModuleHom (exteriorPowerOpenHom n (C.modification j).inv)).HasPolesBoundedByDiv
       (J n j) (I n j) := Iff.rfl
 
+/-- **Bounds on the minors bound the modifications**: if a chain satisfies the bounds given by `I` and
+`J`, the poles of its `j`-th modification are bounded by `I 1 j` divided by `J 1 j`. -/
+theorem isMinorBounded.hasPolesBoundedByDiv_modification {C : ModificationChain n U}
+    (hC : isMinorBounded I J C) (j : Fin k) :
+    (toModuleHom (C.modification j).hom).HasPolesBoundedByDiv (I 1 j) (J 1 j) :=
+  hasPolesBoundedByDiv_exteriorPowerOpenHom_one_iff.mp ((hC j).1 1)
+
 /-- Bounds on the minors of a chain only depend on its isomorphism class. -/
 instance : (isMinorBounded (n := n) (U := U) I J).IsClosedUnderIsomorphisms where
   of_iso {C D} e hC j := by
     let i (j : Fin (k + 1)) : (C.bundle j).obj ≅ (D.bundle j).obj :=
-      ⟨e.hom.app j, e.inv.app j, by simp [← comp_app], by simp [← comp_app]⟩
+      (bundleFunctor n U j ⋙ FixedRank.toFiniteLocallyFree X n).mapIso e
     have sq : CommSq (C.modification j).hom ((FiniteLocallyFreeSheaf.pullback (ι (U j))).map
         (i j.castSucc).hom) ((FiniteLocallyFreeSheaf.pullback (ι (U j))).map (i j.succ).hom)
-        (D.modification j).hom := ⟨e.hom.comm j⟩
+        (D.modification j).hom := ⟨((modificationIso n U j).hom.naturality e.hom).symm⟩
     exact ⟨fun r ↦ (hasPolesBoundedByDiv_toModuleHom_iff_of_iso
         ((exteriorPower X r).mapIso (i j.castSucc)) ((exteriorPower X r).mapIso (i j.succ))
         (sq.exteriorPowerOpenHom r).w).mp ((hC j).1 r),
@@ -144,25 +171,18 @@ theorem isMinorBounded_trivial (h : I ≤ J) (hn : I n = J n) : isMinorBounded I
 
 /-- **Chains without poles and zeros of minors.** If restriction to each of the opens `U_j` is
 faithful, a chain satisfies the bounds on the minors given by the unit ideals if and only if its
-modifications are restrictions of isomorphisms of bundles on `X`. Indeed, the bound for `r = 1`
-extends a modification to a morphism of bundles on `X`, and the bounds for `r = n` say that the
-determinant of this morphism is invertible. -/
+modifications are restrictions of isomorphisms of bundles on `X`. -/
 theorem isMinorBounded_top_iff (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j))).Faithful)
     {C : ModificationChain n U} : isMinorBounded ⊤ ⊤ C ↔
       ∀ j, ∃ φ : (C.bundle j.castSucc).obj ≅ (C.bundle j.succ).obj,
         (FiniteLocallyFreeSheaf.pullback (ι (U j))).mapIso φ = C.modification j := by
   constructor
   · intro h j
-    obtain ⟨g₁, hg₁⟩ := hasPolesBoundedBy_top_toModuleHom_iff.mp
-      (hasPolesBoundedByDiv_top_right_iff.mp ((h j).1 1))
+    -- By the bound for `r = 1`, the modification extends to a morphism `g` of bundles on `X`.
+    obtain ⟨g, hg⟩ := hasPolesBoundedBy_top_toModuleHom_iff.mp
+      (h.hasPolesBoundedByDiv_modification j).hasPolesBoundedBy
     obtain ⟨d, hd⟩ := hasPolesBoundedBy_top_toModuleHom_iff.mp
-      (hasPolesBoundedByDiv_top_right_iff.mp (h j).2)
-    -- The modification extends to a morphism `g` of bundles on `X`, since `⋀¹ E ≅ E`.
-    let g := (exteriorPowerOneIso X).inv.app _ ≫ g₁ ≫ (exteriorPowerOneIso X).hom.app _
-    have hg : (FiniteLocallyFreeSheaf.pullback (ι (U j))).map g = (C.modification j).hom := by
-      rw [Functor.map_comp, Functor.map_comp, hg₁, exteriorPowerOpenHom_one_comp,
-        ← Functor.map_comp_assoc]
-      simp
+      (h j).2.hasPolesBoundedBy
     -- Its determinant is invertible with inverse `d`, hence `g` is invertible.
     have : IsIso ((exteriorPower X n).map g) := by
       refine ⟨d, (FiniteLocallyFreeSheaf.pullback (ι (U j))).map_injective ?_,
@@ -218,6 +238,57 @@ theorem isMinorBounded.pullback {C : ModificationChain n U} (hC : isMinorBounded
       (((hC j).1 r).pullbackOpenHom g (h j)),
     (hasPolesBoundedByDiv_exteriorPowerOpenHom_pullbackOpenHom_iff g (h j) _ n).mpr
       ((hC j).2.pullbackOpenHom g (h j))⟩
+
+/-- **Bounds on the minors multiply along a chain.** If a chain satisfies the bounds on the minors
+given by `I` and `J`, then the exterior powers `⋀ʳ` of the composite `E_a ⤳ E_b` have poles bounded
+by the product of the `I r l` with `a ≤ l < b` divided by that of the `J r l`, and the `n`-th
+exterior power of its inverse satisfies the opposite bound. -/
+theorem isMinorBounded.composite {C : ModificationChain n U} (hC : isMinorBounded I J C)
+    (W : X.Opens) {a b : Fin (k + 1)} (hab : a ≤ b)
+    (hW : ∀ l : Fin k, a ≤ l.castSucc → l.castSucc < b → W ≤ U l) :
+    (∀ r, (toModuleHom (exteriorPowerOpenHom r (C.composite W hab hW).hom)).HasPolesBoundedByDiv
+        (∏ l with a ≤ l.castSucc ∧ l.castSucc < b, I r l)
+        (∏ l with a ≤ l.castSucc ∧ l.castSucc < b, J r l)) ∧
+      (toModuleHom (exteriorPowerOpenHom n (C.composite W hab hW).inv)).HasPolesBoundedByDiv
+        (∏ l with a ≤ l.castSucc ∧ l.castSucc < b, J n l)
+        (∏ l with a ≤ l.castSucc ∧ l.castSucc < b, I n l) := by
+  induction a, b, hab using Fin.le_induction_castSucc with
+  | refl a =>
+    have h (l : Fin k) : ¬(a ≤ l.castSucc ∧ l.castSucc < a) := fun h ↦ h.1.not_gt h.2
+    simp only [composite_self, Iso.refl_hom, Iso.refl_inv, h, Finset.filter_false,
+      Finset.prod_empty, ← (FiniteLocallyFreeSheaf.pullback (ι W)).map_id, exteriorPowerOpenHom_map]
+    exact ⟨fun _ ↦ hasPolesBoundedByDiv_toModuleHom_map le_rfl _,
+      hasPolesBoundedByDiv_toModuleHom_map le_rfl _⟩
+  | succ a l hal ih =>
+    obtain ⟨h₁, h₂⟩ := ih fun l' h₁ h₂ ↦ hW l' h₁ (h₂.trans l.castSucc_lt_succ)
+    have hl := hW l hal l.castSucc_lt_succ
+    have hl₁ r := ((hC l).1 r).restrictOpenHom hl
+    have hl₂ := (hC l).2.restrictOpenHom hl
+    simp only [restrictOpenHom_exteriorPowerOpenHom] at hl₁ hl₂
+    simp only [composite_succ C W l hal, Fin.filter_le_castSucc_lt_succ_eq_insert hal,
+      Finset.prod_insert (by simp : l ∉ ({l' | a ≤ l'.castSucc ∧ l'.castSucc < l.castSucc} :
+        Finset (Fin k)))]
+    constructor
+    · intro r
+      rw [Iso.trans_hom, asIso_hom, exteriorPowerOpenHom_comp, mul_comm, mul_comm (J r l)]
+      exact (h₁ r).toModuleHom_comp (hl₁ r)
+    · rw [Iso.trans_inv, asIso_inv, ← restrictOpenHom_inv, IsIso.Iso.inv_hom,
+        exteriorPowerOpenHom_comp]
+      exact hl₂.toModuleHom_comp h₂
+
+/-- **Forgetting intermediate bundles.** If a chain satisfies the bounds on the minors given by `I`
+and `J`, then the chain `E_{s 0} ⤳ ⋯ ⤳ E_{s k'}` satisfies those given by the products of the `I r l`
+and of the `J r l` with `s j ≤ l < s (j + 1)`. -/
+theorem isMinorBounded.coarsen {C : ModificationChain n U} (hC : isMinorBounded I J C)
+    {k' : ℕ} {V : Fin k' → X.Opens} (s : Fin (k' + 1) →o Fin (k + 1))
+    (hV : ∀ (j : Fin k') (l : Fin k), s j.castSucc ≤ l.castSucc → l.castSucc < s j.succ →
+      V j ≤ U l) :
+    isMinorBounded
+      (fun r j ↦ ∏ l with s j.castSucc ≤ l.castSucc ∧ l.castSucc < s j.succ, I r l)
+      (fun r j ↦ ∏ l with s j.castSucc ≤ l.castSucc ∧ l.castSucc < s j.succ, J r l)
+      ((ModificationChain.coarsen s hV).obj C) := fun j ↦ by
+  rw [coarsen_obj_modification]
+  exact hC.composite (V j) (s.monotone.imp j.castSucc_le_succ) (hV j)
 
 /-- **Bounds on the minors of a chain are closed conditions on the base.** Let `L_{r, j}` be ideal
 sheaves on `X` such that the poles of the exterior powers `⋀ʳ` of the modifications of a chain are

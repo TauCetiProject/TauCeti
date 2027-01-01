@@ -41,7 +41,7 @@ made here: over nonreduced bases these conditions could be weaker.
 * `TauCeti.AlgebraicGeometry.bdGrassmannianMinorBounded_preimage_bdGrassmannianReindex`: coweights
   add up along diagonals;
 * `TauCeti.AlgebraicGeometry.BDGrassmannian.Point.exists_forall_isMinorBounded_map_iff`: being
-  bounded by coweights is a closed condition on the base.
+  bounded by coweights is a closed condition on the base `T`, if `T ×_B X` is quasi-compact.
 
 ## References
 
@@ -71,8 +71,9 @@ section Ideal
 
 /-- For legs `(x_i)` and integral vectors `ω_i = (ω_{i,1}, …, ω_{i,n})`, the ideal sheaf of the
 divisor `∑ max(ω_{i,1} + ⋯ + ω_{i,r}, 0) Γ_{x_i}` on `T ×_B X`, the sum being over the legs in the
-`j`-th block. For `ω` and `-ω` one obtains the positive and the negative part of the divisor
-`∑ (ω_{i,1} + ⋯ + ω_{i,r}) Γ_{x_i}`. -/
+`j`-th block. For `ω` and `-ω` one obtains two effective divisors whose difference is
+`∑ (ω_{i,1} + ⋯ + ω_{i,r}) Γ_{x_i}`. They are its positive and negative parts only formally, leg by
+leg: when legs collide, they can have common components. -/
 def minorLegsIdeal (p : I → Fin k) (x : I → (T ⟶ Over.mk f)) (ω : I → Fin n → ℤ) (r : ℕ)
     (j : Fin k) : (pullback T.hom f).IdealSheafData :=
   legsIdeal p x (fun i ↦ (prefixSum r (ω i)).toNat) j

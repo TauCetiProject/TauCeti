@@ -56,6 +56,7 @@ theorem exteriorPowerOneIso_hom_app_hom (E : FiniteLocallyFreeSheaf X) :
 theorem exteriorPowerOneIso_inv_app_hom (E : FiniteLocallyFreeSheaf X) :
     ((exteriorPowerOneIso X).inv.app E).hom =
       E.obj.exteriorPowerOneIso.inv ≫ eqToHom (exteriorPower_obj_obj 1 E).symm :=
+  -- The transport is an identity because `exteriorPower X 1` is a full-subcategory lift.
   (Category.comp_id _).symm
 
 /-- `⋀¹ E ≅ E` is compatible with pullback. -/
