@@ -169,11 +169,7 @@ theorem apply_mem_iff_toricRayEquivOfLinearIndependent
 theorem finrank_span_face_eq_card_rays_of_isSimplicial (hσ : σ.IsSimplicial) (F : σ.Face) :
     Module.finrank ℝ (Submodule.span ℝ (F.toPointedCone : Set V)) =
       Nat.card (ToricRay F.toPointedCone) := by
-  obtain ⟨s, hs, hli, hsσ⟩ := hσ
-  have hF : F.toPointedCone.IsSimplicial := by
-    refine ⟨s ∩ (F : Set V), hs.inter_of_left _, hli.mono Set.inter_subset_left, ?_⟩
-    exact (F.isFaceOf.eq_hull_inter_of_eq_hull hsσ.symm).symm
-  obtain ⟨t, ht, hlt, htF⟩ := hF
+  obtain ⟨t, ht, hlt, htF⟩ := hσ.of_isFaceOf F.isFaceOf
   let v : t → V := Subtype.val
   have hv : LinearIndependent ℝ v := linearIndependent_subtype_iff.mpr hlt
   have hcone : F.toPointedCone = PointedCone.hull ℝ (Set.range v) := by

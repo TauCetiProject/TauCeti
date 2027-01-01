@@ -34,7 +34,7 @@ public section
 namespace PointedCone
 
 variable {R M : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R]
-  [AddCommGroup M] [Module R M]
+  [AddCommMonoid M] [Module R M]
 
 namespace IsFaceOf
 
