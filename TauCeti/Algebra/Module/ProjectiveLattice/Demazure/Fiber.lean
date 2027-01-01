@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure
 public import TauCeti.RingTheory.Filtration.Demazure.BaseChange
+public import TauCeti.RingTheory.Flat.Quotient.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -31,8 +32,11 @@ pieces of the Witt vector affine Grassmannian.
 
 ## Main results
 
-* `TauCeti.ProjectiveLattice.DemazureSublattice.mem_step_fiberAwayNatCastEquiv_iff`: the chain of
-  lattices attached to a filtration.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.fiberEquiv_fiberAwayNatCastEquiv`: the filtration
+  of the quotient of the base changes attached to a filtration of `B' ⊗ (Λ₀ ⧸ Λ)`.
+* `TauCeti.ProjectiveLattice.DemazureSublattice.mem_step_fiberAwayNatCastEquiv_iff`,
+  `TauCeti.ProjectiveLattice.DemazureSublattice.lTensor_mkQ_mem_fiberAwayNatCastEquiv_symm_N_iff`:
+  the chain of lattices attached to a filtration, and the filtration attached to a chain.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.coe_fiberAwayNatCastEquiv_map`: naturality.
 
 ## References
@@ -67,6 +71,18 @@ noncomputable def fiberAwayNatCastEquiv :
     (relQuotientAwayNatCastBaseChangeEquiv f h)).trans
       (fiberEquiv (awayNatCastBaseChange_mono f h)).symm
 
+/-- The point attached to a filtration `F` of `B' ⊗ (Λ₀ ⧸ Λ)` is the base change of `Λ` with the
+transport of `F` along the isomorphism of this module with the quotient of the base changes. -/
+@[simp]
+theorem fiberEquiv_fiberAwayNatCastEquiv :
+    letI := f.toAlgebra
+    ∀ F : ((Ideal.span {(n : B)}).map (algebraMap B B')).DemazureFiltration μ
+        (B' ⊗[B] RelQuotient Λ₀ Λ),
+      fiberEquiv (awayNatCastBaseChange_mono f h) (fiberAwayNatCastEquiv f rfl h F) =
+        Ideal.DemazureFiltration.congr (Ideal.map_span_natCast _ n)
+          (relQuotientAwayNatCastBaseChangeEquiv f h) F :=
+  fun _ ↦ Equiv.apply_symm_apply ..
+
 /-- A vector lies in the `i`-th member of the chain attached to a filtration `F` of
 `B' ⊗ (Λ₀ ⧸ Λ)` exactly when it is the image in `B'[1/n]^κ` of an element of `B' ⊗ Λ₀` whose class
 lies in `F.N i`. -/
@@ -96,6 +112,23 @@ theorem mem_step_fiberAwayNatCastEquiv_iff :
   · rintro ⟨z, hz, rfl⟩
     exact ⟨Subtype.property _, (key z).2 hz⟩
 
+/-- The class of `z ∈ B' ⊗ Λ₀` lies in the `i`-th step of the filtration attached to a point `x`
+over the base change of `Λ` exactly when the image of `z` in `B'[1/n]^κ` lies in the `i`-th member
+of the chain of `x`. -/
+theorem lTensor_mkQ_mem_fiberAwayNatCastEquiv_symm_N_iff :
+    letI := f.toAlgebra
+    ∀ (x : {x : DemazureSublattice (Ideal.span {(n : B')}) μ Λ₀' //
+        x.lattice = Λ.awayNatCastBaseChange f}) {i : ℕ} {z : B' ⊗[B] Λ₀.toSubmodule},
+      (Submodule.mkQ _).lTensor B' z ∈ ((fiberAwayNatCastEquiv f h₀ h).symm x).N i ↔
+        (Λ₀.awayNatCastBaseChangeEquiv f z : κ → Localization.Away (n : B')) ∈ x.val.step i := by
+  let := f.toAlgebra
+  intro x i z
+  obtain ⟨F, rfl⟩ := (fiberAwayNatCastEquiv f h₀ h).surjective x
+  rw [Equiv.symm_apply_apply, mem_step_fiberAwayNatCastEquiv_iff]
+  refine ⟨fun hz ↦ ⟨z, hz, rfl⟩, ?_⟩
+  rintro ⟨w, hw, hwz⟩
+  rwa [← (Λ₀.awayNatCastBaseChangeEquiv f).injective (Subtype.ext hwz)]
+
 /-- **The points over the base changes of `Λ` are natural.** Let `φ : B' → B''` be a map of
 `B`-algebras, for the algebra structures defined by `f : B →+* B'` and `f' : B →+* B''`. The point
 attached to the base change along `φ` of a filtration `F` is the base change along `φ` of the point
@@ -106,15 +139,19 @@ theorem coe_fiberAwayNatCastEquiv_map {B'' : Type*} [CommRing B'']
     (f' : B →+* B'') (h₀' : Λ₀.awayNatCastBaseChange f' = Λ₀'') :
     letI := f.toAlgebra
     letI := f'.toAlgebra
-    ∀ (φ : B' →ₐ[B] B'') (hφ : Λ₀'.awayNatCastBaseChange (φ : B' →+* B'') = Λ₀'')
-      (hB : Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B''))
-      (F : ((Ideal.span {(n : B)}).map (algebraMap B B')).DemazureFiltration μ
+    ∀ (φ : B' →ₐ[B] B'') (F : ((Ideal.span {(n : B)}).map (algebraMap B B')).DemazureFiltration μ
         (B' ⊗[B] RelQuotient Λ₀ Λ)),
-      (fiberAwayNatCastEquiv f' h₀' h (F.map φ hB)).val =
-        (fiberAwayNatCastEquiv f h₀ h F).val.awayNatCastBaseChange φ hφ := by
+      (fiberAwayNatCastEquiv f' h₀' h
+          (F.map φ Ideal.span_natCast_subtype_lTensor_injective)).val =
+        (fiberAwayNatCastEquiv f h₀ h F).val.awayNatCastBaseChange (φ : B' →+* B'')
+          (by
+            rw [← h₀, ← h₀', ← ProjectiveLattice.awayNatCastBaseChange_comp]
+            exact congrArg Λ₀.awayNatCastBaseChange φ.comp_algebraMap) := by
   let := f.toAlgebra
   let := f'.toAlgebra
-  intro φ hφ hB F
+  intro φ F
+  have hB : Function.Injective ((Ideal.span {(n : B)}).subtype.lTensor B'') :=
+    Ideal.span_natCast_subtype_lTensor_injective
   let x := (fiberAwayNatCastEquiv f h₀ h F).val
   have hx : x.lattice = Λ.awayNatCastBaseChange f := (fiberAwayNatCastEquiv f h₀ h F).property
   have hf : (φ : B' →+* B'').comp f = f' := φ.comp_algebraMap
@@ -140,12 +177,7 @@ theorem coe_fiberAwayNatCastEquiv_map {B'' : Type*} [CommRing B'']
       have hw' := (lTensor_mkQ_eq_zero_iff f' h).1 hw
       rw [hΛ, toSubmodule_awayNatCastBaseChange] at hw'
       exact Submodule.span_mono (Set.image_mono (x.lattice_le_step i)) hw'
-    suffices h : (F.map φ hB).N i ≤ M.map L by
-      obtain ⟨w, hw, hwz⟩ := h hz
-      rw [← sub_add_cancel z w]
-      refine M.add_mem (hker ?_) hw
-      rw [LinearMap.mem_ker, map_sub, hwz]
-      exact sub_self _
+    suffices h : (F.map φ hB).N i ≤ M.map L from (Submodule.comap_map_eq_self hker).le (h hz)
     rw [Ideal.DemazureFiltration.map_N, Submodule.span_le]
     rintro _ ⟨m, hm, rfl⟩
     obtain ⟨w, rfl⟩ := LinearMap.lTensor_surjective B' (Submodule.mkQ_surjective _) m

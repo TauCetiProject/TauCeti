@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.FilteredColimit
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.Topology.LocallyConstant.Connected
 
 /-!
 # Fibres of a morphism on points over perfect algebras
@@ -20,19 +21,22 @@ Let `f : X ⟶ Y` be a morphism of schemes over a commutative ring `R`. On point
 points of the scheme `X ×_Y Spec S` over `S`.
 
 If the map induced by `f` on points is the base change of a map `π : E ⟶ F` of functors, then the
-fibres of `f` are described by those of `π`. In particular `f` is geometrically connected if the
-fibres of `π` over algebraically closed fields are connected, in the sense that every natural map
-from their points to locally constant functions is constant. The functors `E` and `F` need not be
-representable.
+fibres of `f` are described by those of `π`. In particular, if `p = 0` in all residue fields of `Y`,
+then `f` is geometrically connected if the fibres of `π` over algebraically closed fields are
+connected, in the sense that every natural map from their points to locally constant functions with
+values in a fixed set with at least two elements is constant, with a unique value. The functors `E`
+and `F` need not be representable.
 
 ## Main results
 
-* `TauCeti.CommAlgCat.exists_isFiber_perfectPointsFunctor_map`: the fibre of a morphism over a point
-  is the functor of points of the base change along this point.
-* `TauCeti.CommAlgCat.connectedSpace_left_of_existsUnique_app_eq_const`: a scheme is connected if
-  every natural map from its points to locally constant functions is constant.
-* `TauCeti.CommAlgCat.geometricallyConnected_left_of_isPullback`: a base change of a map of functors
-  with connected fibres is geometrically connected.
+* `CategoryTheory.Over.Hom.exists_isFiber_perfectPointsFunctor_map`: the fibre of a morphism over a
+  point is the functor of points of the base change along this point.
+* `TauCeti.CommAlgCat.connectedSpace_left_of_existsUnique_app_eq_const`: a scheme with `p = 0` in
+  all residue fields is connected if every natural map from its points to locally constant functions
+  with values in a fixed set with at least two elements is constant, with a unique value.
+* `TauCeti.CommAlgCat.geometricallyConnected_left_of_isPullback`: a morphism to a scheme with
+  `p = 0` in all residue fields is geometrically connected if it is a base change of a map of
+  functors whose fibres over algebraically closed fields are connected in this sense.
 -/
 
 public section
@@ -53,15 +57,6 @@ variable {Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y) {S : PerfectFpAlgCat
   (hq : Over.Hom.left s = q) {T : PerfectFpAlgCat.{u} p S.obj}
 
 include hq in
-/-- The extension of `s` to a perfect `S`-algebra `T` is the composite `Spec T ⟶ Spec S ⟶ Y`. -/
-private theorem left_map_perfectStructureMap :
-    Over.Hom.left (((perfectPointsFunctor p R).obj Y).map (perfectStructureMap T) s) =
-      Spec.map (CommRingCat.ofHom (algebraMap S.obj T.obj)) ≫ q := by
-  rw [perfectPointsFunctor_obj_map_apply_left, hq]
-  exact congrArg (fun φ : S.obj →+* T.obj ↦ Spec.map (CommRingCat.ofHom φ) ≫ q)
-    (RingHom.ext (perfectStructureMap_hom_hom_apply T))
-
-include hq in
 /-- A morphism `g : Spec T ⟶ X ×_Y Spec S` over `Spec S` becomes a morphism over `Spec R` after
 projection to `X`. -/
 private theorem comp_fst_comp_hom (g : Spec (.of T.obj) ⟶ pullback f.left q)
@@ -69,7 +64,7 @@ private theorem comp_fst_comp_hom (g : Spec (.of T.obj) ⟶ pullback f.left q)
     (g ≫ pullback.fst f.left q) ≫ X.hom = Over.hom ((algSpec (.of R)).obj
       (Opposite.op ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj)) := by
   have hT := Over.w (((perfectPointsFunctor p R).obj Y).map (perfectStructureMap T) s)
-  rw [left_map_perfectStructureMap hq] at hT
+  rw [perfectPointsFunctor_obj_map_perfectStructureMap_left, hq] at hT
   rw [← Over.w f, Category.assoc, pullback.condition_assoc, ← Category.assoc, hg]
   exact (Category.assoc ..).symm.trans hT
 
@@ -116,7 +111,7 @@ include hq in
 point `s` of `Y` with values in a perfect `R`-algebra `S`, given by `q : Spec S ⟶ Y`, the fibre over
 `s` of the map induced by `f` on points over perfect algebras is the functor of points of the base
 change `X ×_Y Spec S`, as a scheme over `S`. It is included by the projection to `X`. -/
-theorem exists_isFiber_perfectPointsFunctor_map :
+theorem _root_.CategoryTheory.Over.Hom.exists_isFiber_perfectPointsFunctor_map :
     ∃ j : (perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q)) ⟶
         perfectRestrictScalars (algebraMap R S.obj) ⋙ (perfectPointsFunctor p R).obj X,
       IsFiber ((perfectPointsFunctor p R).map f) s j ∧
@@ -136,11 +131,13 @@ theorem exists_isFiber_perfectPointsFunctor_map :
     exact pullback.hom_ext h' ((Over.w z).trans (Over.w z').symm)
   · rintro ⟨z, rfl⟩
     refine Over.OverMorphism.ext <| (perfectPointsFunctor_map_app_apply_left f _).trans ?_
-    refine Eq.trans ?_ (left_map_perfectStructureMap hq).symm
+    refine Eq.trans ?_ ((perfectPointsFunctor_obj_map_perfectStructureMap_left T s).trans
+      (congrArg (_ ≫ ·) hq)).symm
     refine (congrArg (· ≫ f.left) (left_fiberPoint f hq rfl)).trans ?_
     exact (key (Over.Hom.left z)).trans (congrArg (· ≫ q) (Over.w z))
   · have h := (perfectPointsFunctor_map_app_apply_left f x).symm.trans <|
-      (congrArg Over.Hom.left hx).trans (left_map_perfectStructureMap hq)
+      (congrArg Over.Hom.left hx).trans <|
+        (perfectPointsFunctor_obj_map_perfectStructureMap_left T s).trans (congrArg (_ ≫ ·) hq)
     let g : Spec (.of T.obj) ⟶ pullback f.left q := pullback.lift (Over.Hom.left x) _ h
     let z : ((perfectPointsFunctor p S.obj).obj (Over.mk (pullback.snd f.left q))).obj T :=
       Over.homMk g (pullback.lift_snd ..)
@@ -178,20 +175,16 @@ theorem connectedSpace_left_of_existsUnique_app_eq_const
         (g (.const _ a)).app A x = LocallyConstant.const _ t :=
       LocallyConstant.ext fun q ↦ isEmptyElim (Over.Hom.left x q)
     exact hab ((h _).unique (hconst a) (hconst b))
-  have : PreconnectedSpace X.left := preconnectedSpace_of_forall_constant fun s hs v w ↦ ?_
+  have : PreconnectedSpace X.left := (LocallyConstant.const_surjective_iff (Y := T)).1 fun φ ↦ ?_
   · exact ⟨‹_›⟩
-  -- Replace the values of `s` by `a` and `b`. The result is constant on geometric points of `X`.
-  let φ : LocallyConstant X.left T :=
-    (⟨s, (IsLocallyConstant.iff_continuous s).2 hs⟩ : LocallyConstant X.left Bool).map (cond · a b)
+  -- The value of `φ` at `w` is its value at a geometric point over `w`.
   obtain ⟨t, ht, -⟩ := h (g φ)
-  have key (w : X.left) : φ w = t := by
-    obtain ⟨_, hK, x, hx⟩ := exists_perfectPoint_left_eq hX (X.left.fromSpecAlgebraicClosure w)
-    let η : PrimeSpectrum (AlgebraicClosure (X.left.residueField w)) := ⊥
-    have hw := (congrArg (fun f : Spec (.of (AlgebraicClosure (X.left.residueField w))) ⟶
-      X.left ↦ f η) hx).trans (X.left.fromSpecAlgebraicClosure_apply w η)
-    exact (congrArg φ hw).symm.trans (LocallyConstant.congr_fun (ht _ x) η)
-  have hφ : cond (s v) a b = cond (s w) a b := (key v).trans (key w).symm
-  cases hv : s v <;> cases hw : s w <;> simp_all [hab.symm]
+  refine ⟨t, LocallyConstant.ext fun w ↦ ?_⟩
+  obtain ⟨_, hK, x, hx⟩ := exists_perfectPoint_left_eq hX (X.left.fromSpecAlgebraicClosure w)
+  let η : PrimeSpectrum (AlgebraicClosure (X.left.residueField w)) := ⊥
+  have hw := (congrArg (fun f : Spec (.of (AlgebraicClosure (X.left.residueField w))) ⟶
+    X.left ↦ f η) hx).trans (X.left.fromSpecAlgebraicClosure_apply w η)
+  exact ((congrArg φ hw).symm.trans (LocallyConstant.congr_fun (ht _ x) η)).symm
 
 /-- **Geometric connectedness is detected on points.** Let `f` be the base change of a map
 `π : E ⟶ F` of functors along a map from the points of a scheme `Y` to `F`, and suppose that `p = 0`
@@ -217,13 +210,11 @@ theorem geometricallyConnected_left_of_isPullback {Y : Over (Spec (CommRingCat.o
     fun K _ _ q ↦ ?_
   obtain ⟨_, hK, a, ha⟩ := exists_perfectPoint_left_eq hY q
   obtain ⟨H, j, hj, hH⟩ := hπ K hK (y.app _ a)
-  obtain ⟨j₀, hj₀, -⟩ := exists_isFiber_perfectPointsFunctor_map f ha
+  obtain ⟨j₀, hj₀, -⟩ := f.exists_isFiber_perfectPointsFunctor_map ha
   obtain ⟨e, -⟩ := (hj₀.comp_isPullback h).exists_iso hj
-  have hZ (t : ↥(pullback f.left q)) : (p : (pullback f.left q).residueField t) = 0 := by
-    have hp : (p : K) = 0 := hK.natCast_eq_zero
-    by_contra ht
-    exact (Spec.natCast_residueField_ne_zero_iff _).1
-      ((pullback.snd f.left q).natCast_residueField_ne_zero_iff.1 ht) hp
+  have hZ (t : ↥(pullback f.left q)) : (p : (pullback f.left q).residueField t) = 0 :=
+    not_ne_iff.1 fun ht ↦ (Spec.natCast_residueField_ne_zero_iff _).1
+      ((pullback.snd f.left q).natCast_residueField_ne_zero_iff.1 ht) hK.natCast_eq_zero
   refine connectedSpace_left_of_existsUnique_app_eq_const (p := p) (R := K)
     (X := Over.mk (pullback.snd f.left q)) hZ (T := T) fun g ↦ ?_
   obtain ⟨t, ht, ht'⟩ := hH (e.inv ≫ g)

@@ -44,7 +44,7 @@ change of `X → Spec k`.
   `p = 0` in all residue fields of `Y`, every morphism of schemes `Z ⟶ Y` which represents the base
   change is surjective.
 * `TauCeti.AffineGrassmannian.universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution`:
-  if `p = 0` on `Y`, every such morphism is universally closed.
+  under the same condition on `Y`, every such morphism is universally closed.
 * `isIso_perfection_perfectAlgebraWittDemazureResolution_of_mem_schubertCellWittLatticeSubfunctor`:
   if `Y` maps to `Gr_μ` and `p = 0` on `Y`, the perfection of every such morphism is an isomorphism.
 
@@ -122,11 +122,11 @@ theorem surjective_of_isPullback_perfectAlgebraWittDemazureResolution
   surjective_left_of_isPullback hY h fun K _ _ _ _ ↦
     (Field.toIsField K).perfectAlgebraWittDemazureResolutionToSchubert_app_surjective
 
-/-- If `p = 0` on `Y`, every morphism of `k`-schemes `f : Z ⟶ Y` whose points are the base change of
-`D_μ → Gr_{≤μ}` along a map `Y → Gr_{≤μ}` is universally closed, because one such morphism is
-projective. -/
+/-- If `p = 0` in all residue fields of `Y`, every morphism of `k`-schemes `f : Z ⟶ Y` whose points
+are the base change of `D_μ → Gr_{≤μ}` along a map `Y → Gr_{≤μ}` is universally closed, because one
+such morphism is projective. -/
 theorem universallyClosed_of_isPullback_perfectAlgebraWittDemazureResolution
-    (hY : (p : Γ(Y.left, ⊤)) = 0)
+    (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0)
     (h : IsPullback x ((perfectPointsFunctor p k).map f)
       (perfectAlgebraWittDemazureResolutionToSchubert p n μ k) y) : UniversallyClosed f.left := by
   obtain ⟨Z', f', x', _, h'⟩ := exists_isProjective_isPullback
