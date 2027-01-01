@@ -41,7 +41,7 @@ open WithConv
 namespace TauCeti.Comodule
 
 variable {R H M A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-  [AddCommMonoid M] [Module R M] [Comodule R H M] [Module.Free R M]
+  [AddCommMonoid M] [Module R M] [Comodule R H M] [Module.Projective R M]
   [CommSemiring A] [Algebra R A]
 
 /-- Equality of translated lines is equivalent to proportionality of all matrix coefficients
@@ -79,7 +79,7 @@ namespace TauCeti.HopfIdeal
 universe u v w x
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
-  {M : Type w} [AddCommGroup M] [Module R M] [Comodule R H M] [Module.Free R M]
+  {M : Type w} [AddCommMonoid M] [Module R M] [Comodule R H M] [Module.Projective R M]
 
 /-- If a closed subgroup is the stabilizer of a unimodular line, equality of left cosets
 is detected by unit proportionality of the line generator's matrix coefficients. -/

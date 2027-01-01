@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Unimodular
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -303,10 +304,9 @@ theorem RingEquiv.isUnimodular_comp_iff {R S ι : Type*} [Semiring R] [Semiring 
   have := RingHomInvPair.of_ringEquiv e
   have := RingHomInvPair.of_ringEquiv e.symm
   let rows : (ι → R) ≃ₛₗ[(e : R →+* S)] (ι → S) :=
-    { AddEquiv.piCongrRight (fun _ ↦ e.toAddEquiv) with
-      map_smul' := fun a w ↦ funext fun i ↦ e.map_mul a (w i) }
+    LinearEquiv.piCongrRightₛₗ fun _ ↦ e.toSemilinearEquiv
   have hrows : rows v = e ∘ v :=
-    funext fun i ↦ AddEquiv.piCongrRight_apply (fun _ ↦ e.toAddEquiv) v i
+    funext fun i ↦ LinearEquiv.piCongrRightₛₗ_apply _ v i
   rw [← hrows, rows.isUnimodular_apply_iff]
 
 -- Restrict a witness to a ring factor by extending rows by zero before applying the functional,
