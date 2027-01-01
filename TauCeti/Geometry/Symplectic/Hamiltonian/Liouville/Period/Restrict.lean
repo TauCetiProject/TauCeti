@@ -13,8 +13,6 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Geometry.Manifold.Submersion.LocalDiffeomorph
-import TauCeti.Topology.Connected.Basic
 
 /-!
 # Restricting a regular Lagrangian torus fibration to an open subset of the base
@@ -24,12 +22,11 @@ Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianT
 Over an open subset `V` of the base, the restriction `π⁻¹(V) → V` of `π`, with the restriction of
 `σ` to the open set `π⁻¹(V)`, is again a regular Lagrangian torus fibration
 (`IsLagrangianTorusFibration.restrictPreimage`): it is a proper submersion, with the same
-Lagrangian fibres. That it is a submersion with Lagrangian fibres holds more generally for every
-restriction `U → V` of a Lagrangian fibration to open subsets of `M` and `B`
-(`IsLagrangianFibration.of_subtypeVal_comp_eq`). The fibrewise action of the cotangent spaces is the
-restriction of that of `π` (`IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`), since
-the inclusion of `π⁻¹(V)` is a symplectic map over the inclusion of `V`, whose differential is the
-identity; so the two fibrations have the same period lattices
+Lagrangian fibres. This is a case of `isLagrangianTorusFibration_restrictPreimage` in
+`TauCeti.Geometry.Symplectic.Lagrangian.Fibration`. The fibrewise action of the cotangent spaces is
+the restriction of that of `π` (`IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`),
+since the inclusion of `π⁻¹(V)` is a symplectic map over the inclusion of `V`, whose differential is
+the identity; so the two fibrations have the same period lattices
 (`IsLagrangianTorusFibration.periodLattice_restrictPreimage`).
 
 Sections of `π` over `V` are sections of the restricted fibration
@@ -48,8 +45,6 @@ a fibration that need not have any global section.
 
 ## Main results
 
-* `IsLagrangianFibration.of_subtypeVal_comp_eq`: a restriction `U → V` of a Lagrangian fibration to
-  open subsets of `M` and `B` is a Lagrangian fibration.
 * `IsLagrangianTorusFibration.restrictPreimage`: the restriction `π⁻¹(V) → V` is a regular
   Lagrangian torus fibration.
 * `IsLagrangianTorusFibration.coe_fiberAction_restrictPreimage`,
@@ -75,42 +70,7 @@ noncomputable section
 open Function Set TopologicalSpace
 open scoped ContDiff Manifold Topology
 
-namespace TauCeti.SmoothTwoForm.IsNondegenerate
-
-/-- **Restriction of a Lagrangian fibration to open subsets.** Let `σ` be a nondegenerate two-form
-on a manifold `M` and `π : M → B` a Lagrangian fibration over a smooth manifold `B`. If a map
-`g : U → V` between open subsets of `M` and `B` is the restriction of `π`, then `g` is a Lagrangian
-fibration for the restriction of `σ` to `U`. -/
-theorem IsLagrangianFibration.of_subtypeVal_comp_eq {E H M F H' B : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
-    [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
-    {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
-    (h : hσ.IsLagrangianFibration J π) {U : Opens M} {V : Opens B} {g : U → V}
-    (hg : Subtype.val ∘ g = π ∘ Subtype.val) :
-    (hσ.mpullback_subtype_val U).IsLagrangianFibration J g where
-  isSubmersion := by
-    have hcont : Continuous g := Topology.IsInducing.subtypeVal.continuous_iff.2 <|
-      hg ▸ h.contMDiff.continuous.comp continuous_subtypeVal
-    exact (isLocalDiffeomorph_subtype_val.comp_isSubmersion_iff hcont).1 <|
-      hg ▸ isLocalDiffeomorph_subtype_val.isSubmersion_comp h.isSubmersion
-  isLagrangian_ker_mfderiv x := by
-    have hω : (hσ.mpullback_subtype_val U).symplecticFormAt x = hσ.symplecticFormAt (x : M) :=
-      SymplecticForm.toBilinForm_injective <| by
-        rw [toBilinForm_symplecticFormAt, toBilinForm_symplecticFormAt,
-          SmoothTwoForm.bilinFormAt_mpullback_subtype_val]
-    have hker : (mfderiv I J g x).ker = (mfderiv I J π x).ker := by
-      ext v
-      simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-        Manifold.mfderiv_apply_of_subtype_val_comp_eq hg]
-      -- The tangent spaces at `g x` in `V` and at `π x` in `B` are both the model space `F`, so
-      -- the two vanishing conditions are the same statement.
-      exact Iff.rfl
-    rw [hω, hker]
-    exact h.isLagrangian_ker_mfderiv x
-
-namespace IsLagrangianTorusFibration
+namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 
 variable {E H M F H' B : Type*}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
@@ -127,14 +87,11 @@ regular Lagrangian torus fibration `π`, the restriction `π⁻¹(V) → V` of `
 torus fibration for the restriction of `σ` to the open set `π⁻¹(V)`. -/
 theorem restrictPreimage (V : Opens B) :
     (hσ.mpullback_subtype_val (V.comap ⟨π, h.contMDiff.continuous⟩)).IsLagrangianTorusFibration J
-      (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) where
-  toIsLagrangianFibration := h.toIsLagrangianFibration.of_subtypeVal_comp_eq rfl
-  isProperMap := h.isProperMap.restrictPreimage (V : Set B)
-  isConnected_preimage_singleton b := by
-    have himage : Subtype.val '' ((V : Set B).restrictPreimage π ⁻¹' {b}) = π ⁻¹' {(b : B)} := by
-      rw [image_val_preimage_restrictPreimage, image_singleton]
-    exact Topology.IsInducing.subtypeVal.isConnected_image.1
-      (himage ▸ h.isConnected_preimage_singleton b)
+      (fun x : V.comap ⟨π, h.contMDiff.continuous⟩ ↦ (⟨π x, x.property⟩ : V)) :=
+  hσ.isLagrangianTorusFibration_restrictPreimage h.contMDiff.continuous V
+    (fun x _ ↦ h.isSubmersion.isSubmersionOfComplement_complement.isSubmersionAt x)
+    (fun x _ ↦ h.isLagrangian_ker_mfderiv x) (h.isProperMap.restrictPreimage (V : Set B))
+    fun b _ ↦ h.isConnected_preimage_singleton b
 
 /-! ### Sections over an open subset of the base -/
 
@@ -248,6 +205,4 @@ theorem exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero [BoundarylessM
     rw [key, key, hsb b (hO b hb).1, ← SmoothTwoForm.eval₂_mpullback_subtype_val]
     exact (hO b hb).2 ⟨b, (hO b hb).1⟩ rfl v w
 
-end IsLagrangianTorusFibration
-
-end TauCeti.SmoothTwoForm.IsNondegenerate
+end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
