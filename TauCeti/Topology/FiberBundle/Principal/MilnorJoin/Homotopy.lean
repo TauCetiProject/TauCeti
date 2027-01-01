@@ -20,7 +20,7 @@ index has positive weight in both.
 
 This can be reached for any two maps, by moving both so that they use disjoint sets of indices. An
 injection `τ : ℕ ↪ ℕ` moves the coordinates of the join (`TauCeti.MilnorTotalSpace.reindex`), and
-for `i < τ i` this is homotopic to the identity by a homotopy that commutes with the right action
+for `i ≤ τ i` this is homotopic to the identity by a homotopy that commutes with the right action
 (`TauCeti.MilnorTotalSpace.reindexHomotopy`). Hence any two equivariant maps to the join are
 homotopic through equivariant maps (`TauCeti.MilnorTotalSpace.homotopicWith_of_equivariant`). The
 contraction of the join is obtained in the same way.
@@ -262,10 +262,10 @@ private theorem hasSum_reindex (p : MilnorTotalSpace G) (s : I) :
     · simpa only [comp_def, arrival_apply, weight_reindex] using hs.hasSum
   simpa only [sub_mul, one_mul, sub_add_cancel] using ((hasSum_weight p).sub hs.hasSum).add h
 
-/-- **Moving the coordinates is homotopic to the identity** if `i < τ i` for all `i`. During the
+/-- **Moving the coordinates is homotopic to the identity** if `i ≤ τ i` for all `i`. During the
 arc `[1 / 2 ^ (i + 1), 1 / 2 ^ i]` of time the weight at `i` moves to `τ i`, whose own weight has
-moved away before. -/
-def reindexHomotopy (hτ : ∀ i, i < τ i) :
+moved away before if `i < τ i`. -/
+def reindexHomotopy (hτ : ∀ i, i ≤ τ i) :
     (ContinuousMap.id (MilnorTotalSpace G)).Homotopy (reindex τ) where
   toFun z := combine z.2 (reindex τ z.2) (fun j ↦ 1 - dyadicArcParam j z.1) (arrival τ z.1)
     (fun j ↦ one_sub_nonneg (dyadicArcParam j z.1)) (arrival_nonneg τ z.1) (hasSum_reindex τ _ _)
@@ -279,11 +279,15 @@ def reindexHomotopy (hτ : ∀ i, i < τ i) :
       simpa only [arrival_apply] using hd i
     · simpa only [arrival_of_notMem_range τ _ h] using continuous_const
     · obtain ⟨i, rfl⟩ := h
-      -- When weight arrives at `τ i`, the weight that was there has left.
-      rw [arrival_apply] at hq
-      have h0 : 0 < dyadicArcParam i z.1 := by
-        exact_mod_cast pos_of_mul_pos_left hq (weight_nonneg _ _)
-      simp [dyadicArcParam_eq_one_of_lt_of_pos (hτ i) h0] at hp
+      rw [arrival_apply, weight_reindex] at hq
+      rcases (hτ i).eq_or_lt with h | h
+      · -- If `τ` fixes `i`, both points have the same label there.
+        have hi := mem_coordSet_iff.2 (pos_of_mul_pos_right hq (nonneg (dyadicArcParam i z.1)))
+        rw [label_reindex τ hi, ← h]
+      · -- Otherwise the weight that was at `τ i` has left when weight arrives there.
+        have h0 : 0 < dyadicArcParam i z.1 := by
+          exact_mod_cast pos_of_mul_pos_left hq (weight_nonneg _ _)
+        simp [dyadicArcParam_eq_one_of_lt_of_pos h h0] at hp
     · simp [arrival_of_notMem_range τ _ h] at hq
   map_zero_left p := combine_eq_left _ _ _ _ _ _ _ (by simp)
   map_one_left p := combine_eq_right _ _ _ _ _ _ _ fun j ↦ by
@@ -292,7 +296,7 @@ def reindexHomotopy (hτ : ∀ i, i < τ i) :
       simp [arrival_apply]
     · simp [weight_reindex_of_notMem_range τ h]
 
-private theorem reindexHomotopy_apply (hτ : ∀ i, i < τ i) (s : I) (p : MilnorTotalSpace G) :
+private theorem reindexHomotopy_apply (hτ : ∀ i, i ≤ τ i) (s : I) (p : MilnorTotalSpace G) :
     reindexHomotopy τ hτ (s, p) = combine p (reindex τ p) (fun j ↦ 1 - dyadicArcParam j s)
       (arrival τ s) (fun j ↦ one_sub_nonneg (dyadicArcParam j s)) (arrival_nonneg τ s)
       (hasSum_reindex τ _ _) := rfl
@@ -300,13 +304,14 @@ private theorem reindexHomotopy_apply (hτ : ∀ i, i < τ i) (s : I) (p : Milno
 /-- The weight at `τ i` along `reindexHomotopy`: that of `p` at `τ i` leaves, and that of `p` at `i`
 arrives. -/
 @[simp]
-theorem weight_reindexHomotopy (hτ : ∀ i, i < τ i) (i : ℕ) (s : I) (p : MilnorTotalSpace G) :
+theorem weight_reindexHomotopy (hτ : ∀ i, i ≤ τ i) (i : ℕ) (s : I) (p : MilnorTotalSpace G) :
     weight (τ i) (reindexHomotopy τ hτ (s, p)) =
       (1 - dyadicArcParam (τ i) s) * weight (τ i) p + dyadicArcParam i s * weight i p := by
   rw [reindexHomotopy_apply, weight_combine, arrival_apply, weight_reindex]
 
 /-- At an index outside the range of `τ` the weight of `p` leaves along `reindexHomotopy`. -/
-theorem weight_reindexHomotopy_of_notMem_range (hτ : ∀ i, i < τ i) {i : ℕ} (hi : i ∉ range τ)
+@[simp]
+theorem weight_reindexHomotopy_of_notMem_range (hτ : ∀ i, i ≤ τ i) {i : ℕ} (hi : i ∉ range τ)
     (s : I) (p : MilnorTotalSpace G) :
     weight i (reindexHomotopy τ hτ (s, p)) = (1 - dyadicArcParam i s) * weight i p := by
   rw [reindexHomotopy_apply, weight_combine, arrival_of_notMem_range τ s hi, zero_mul, add_zero]
@@ -314,7 +319,7 @@ theorem weight_reindexHomotopy_of_notMem_range (hτ : ∀ i, i < τ i) {i : ℕ}
 /-- As long as the weight of `p` at `i` has not left completely, the label at `i` along
 `reindexHomotopy` is that of `p`. -/
 @[simp]
-theorem label_reindexHomotopy_of_lt_one (hτ : ∀ i, i < τ i) {i : ℕ} {s : I}
+theorem label_reindexHomotopy_of_lt_one (hτ : ∀ i, i ≤ τ i) {i : ℕ} {s : I}
     {p : MilnorTotalSpace G} (hi : p ∈ coordSet G i) (hs : dyadicArcParam i s < 1) :
     label i (reindexHomotopy τ hτ (s, p)) = label i p := by
   have h : 0 < (1 - (dyadicArcParam i s : ℝ)) * weight i p :=
@@ -325,18 +330,24 @@ theorem label_reindexHomotopy_of_lt_one (hτ : ∀ i, i < τ i) {i : ℕ} {s : I
 /-- As soon as some of the weight of `p` at `i` has moved, the label at `τ i` along
 `reindexHomotopy` is that of `p` at `i`. -/
 @[simp]
-theorem label_reindexHomotopy_of_pos (hτ : ∀ i, i < τ i) {i : ℕ} {s : I}
+theorem label_reindexHomotopy_of_pos (hτ : ∀ i, i ≤ τ i) {i : ℕ} {s : I}
     {p : MilnorTotalSpace G} (hi : p ∈ coordSet G i) (hs : 0 < dyadicArcParam i s) :
     label (τ i) (reindexHomotopy τ hτ (s, p)) = label i p := by
   have h : 0 < (dyadicArcParam i s : ℝ) * weight i p := mul_pos hs (mem_coordSet_iff.1 hi)
-  have h0 : (1 - (dyadicArcParam (τ i) s : ℝ)) * weight (τ i) p = 0 := by
-    simp [dyadicArcParam_eq_one_of_lt_of_pos (hτ i) hs]
-  rw [reindexHomotopy_apply, label_combine, ite_eq_right h0.not_gt, label_reindex τ hi]
-  rwa [h0, zero_add, arrival_apply, weight_reindex]
+  rw [reindexHomotopy_apply, label_combine]
+  · split_ifs with h0
+    · -- Weight of `p` is left at `τ i` only if `τ` fixes `i`.
+      rcases (hτ i).eq_or_lt with h' | h'
+      · rw [← h']
+      · simp [dyadicArcParam_eq_one_of_lt_of_pos h' hs] at h0
+    · exact label_reindex τ hi
+  · refine add_pos_of_nonneg_of_pos
+      (mul_nonneg (one_sub_nonneg (dyadicArcParam (τ i) s)) (weight_nonneg _ _)) ?_
+    rwa [arrival_apply, weight_reindex]
 
 /-- The homotopy from the identity to `reindex τ` is equivariant at each time. -/
 @[simp]
-theorem reindexHomotopy_op_smul [Monoid G] (hτ : ∀ i, i < τ i) (g : G) (s : I)
+theorem reindexHomotopy_op_smul [Monoid G] (hτ : ∀ i, i ≤ τ i) (g : G) (s : I)
     (p : MilnorTotalSpace G) :
     reindexHomotopy τ hτ (s, op g • p) = op g • reindexHomotopy τ hτ (s, p) := by
   simp only [reindexHomotopy_apply, reindex_op_smul, combine_op_smul]
@@ -359,7 +370,7 @@ theorem homotopicWith_of_equivariant [Monoid G] [TopologicalSpace G] {X : Type*}
   have ho (i) : o i = 2 * i + 1 := rfl
   have he (i) : e i = 2 * i + 2 := rfl
   have move {k : C(X, MilnorTotalSpace G)} (hk : ∀ (a : G) x, k (op a • x) = op a • k x)
-      (ρ : ℕ ↪ ℕ) (hρ : ∀ i, i < ρ i) :
+      (ρ : ℕ ↪ ℕ) (hρ : ∀ i, i ≤ ρ i) :
       k.HomotopicWith ((reindex ρ).comp k)
         fun k ↦ ∀ (a : G) x, k (op a • x) = op a • k x :=
     ⟨⟨(reindexHomotopy ρ hρ).compContinuousMap k, fun s a x ↦ by

@@ -20,6 +20,7 @@ public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
@@ -45,6 +46,7 @@ When the scalar algebra is free over the original semiring, the left kernel of t
 form is the base change of the left kernel, so base change preserves left separation
 and nondegeneracy without any finiteness or freeness hypothesis on the module carrying the form.
 In particular, this applies to arbitrary extensions of fields, even in infinite dimension.
+On a finite module a flat scalar extension is enough.
 Injective localizations also preserve separation and nondegeneracy without any condition on the
 module carrying the form.
 
@@ -72,6 +74,8 @@ compared with its real extension.
 * `LinearMap.SeparatingLeft.baseChange`: a free scalar extension preserves left separation.
 * `LinearMap.BilinForm.Nondegenerate.baseChange`: a free scalar extension preserves
   nondegeneracy, without a finite-dimensionality assumption.
+* `LinearMap.BilinForm.Nondegenerate.baseChange_of_flat`: a flat scalar extension preserves
+  nondegeneracy on a finite module, and similarly for left and right separation.
 * `LinearMap.BilinForm.Nondegenerate.baseChange_of_isLocalization`: an injective localization
   preserves nondegeneracy, without a freeness or finiteness assumption on the module.
 * `LinearMap.BilinForm.baseChange_smul`, `LinearMap.BilinForm.baseChange_nsmul`,
@@ -713,6 +717,43 @@ theorem det_toMatrix_baseChange [Fintype ι] [DecidableEq ι]
     (LinearMap.BilinForm.toMatrix (b.baseChange A) (B.baseChange A)).det =
       algebraMap R A (LinearMap.BilinForm.toMatrix b B).det := by
   rw [toMatrix_baseChange, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
+
+variable (A) in
+/-- A flat scalar extension preserves left separation of a bilinear form on a finite module. -/
+theorem _root_.LinearMap.SeparatingLeft.baseChange_of_flat [Module.Flat R A] [Module.Finite R M]
+    {B : LinearMap.BilinForm R M} (hB : B.SeparatingLeft) : (B.baseChange A).SeparatingLeft := by
+  obtain ⟨n, m, hm⟩ := Module.Finite.exists_fin (R := R) (M := M)
+  -- Pairing with the generators `m i` is injective, and flatness preserves this.
+  let f : M →ₗ[R] Fin n → R := LinearMap.pi fun i ↦ B.flip (m i)
+  have hf : Function.Injective f := by
+    refine (injective_iff_map_eq_zero f).2 fun x hx ↦ ?_
+    have : B x = 0 := LinearMap.ext_on_range hm fun i ↦ by simpa [f] using congrFun hx i
+    exact hB x fun y ↦ by rw [this, LinearMap.zero_apply]
+  have hfA (x : A ⊗[R] M) (i : Fin n) :
+      piScalarRight R A A (Fin n) (f.baseChange A x) i = B.baseChange A x (1 ⊗ₜ m i) := by
+    induction x with
+    | tmul a x => simp [f]
+    | add x y hx hy => simp only [map_add, Pi.add_apply, LinearMap.add_apply, hx, hy]
+  intro x hx
+  refine (injective_iff_map_eq_zero (f.baseChange A)).1
+    (Module.Flat.lTensor_preserves_injective_linearMap f hf) x ?_
+  exact (piScalarRight R A A (Fin n)).injective <| funext fun i ↦ by simp [hfA, hx]
+
+variable (A) in
+/-- A flat scalar extension preserves right separation of a bilinear form on a finite module. -/
+theorem _root_.LinearMap.SeparatingRight.baseChange_of_flat [Module.Flat R A] [Module.Finite R M]
+    {B : LinearMap.BilinForm R M} (hB : B.SeparatingRight) :
+    (B.baseChange A).SeparatingRight := by
+  rw [← LinearMap.flip_separatingLeft, ← flip_eq_linearMap_flip] at hB ⊢
+  rw [← baseChange_flip]
+  exact hB.baseChange_of_flat A
+
+variable (A) in
+/-- **A flat scalar extension preserves nondegeneracy of a bilinear form on a finite module.** For a
+free extension the module need not be finite, by `LinearMap.BilinForm.Nondegenerate.baseChange`. -/
+theorem Nondegenerate.baseChange_of_flat [Module.Flat R A] [Module.Finite R M]
+    {B : LinearMap.BilinForm R M} (hB : B.Nondegenerate) : (B.baseChange A).Nondegenerate :=
+  ⟨hB.1.baseChange_of_flat A, hB.2.baseChange_of_flat A⟩
 
 variable (A) in
 /-- **Nondegeneracy descends along any base change of integral domains.** On a finite free module,

@@ -63,6 +63,16 @@ lemma alternatingWordProd_succ_left [Monoid G] (f : Bool → G) (x : Bool) (n : 
     alternatingWordProd f x (n + 1) = alternatingWordProd f (!x) n * f x := by
   simp [alternatingWordProd, alternatingWord_succ, List.concat_eq_append, List.prod_append]
 
+/-- Split an alternating product after its rightmost `m` factors. -/
+lemma alternatingWordProd_add [Monoid G] (f : Bool → G) (x : Bool) (m n : ℕ) :
+    alternatingWordProd f x (m + n) =
+      alternatingWordProd f (altBool x m) n * alternatingWordProd f x m := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [← Nat.add_assoc, alternatingWordProd_succ, ih, Bool.altBool_add,
+      alternatingWordProd_succ, mul_assoc]
+
 /-- Exchanging the generators complements the starting colour. -/
 lemma alternatingWordProd_comp_not [Monoid G] (f : Bool → G) (x : Bool) (n : ℕ) :
     alternatingWordProd (f ∘ Bool.not) x n = alternatingWordProd f (!x) n := by

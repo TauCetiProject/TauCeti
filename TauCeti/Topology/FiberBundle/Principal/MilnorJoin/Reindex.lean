@@ -14,7 +14,8 @@ import TauCeti.Data.Finsupp.MapDomain
 An injection `τ : ℕ ↪ ℕ` moves the coordinates of Milnor's join `TauCeti.MilnorTotalSpace G`
 (`TauCeti.MilnorTotalSpace.reindex`): the weight of a point at `i`, and its label there if this
 weight is positive, are moved to `τ i`. This is the map of joins induced by `τ` and the identity of
-`G`. It is continuous, functorial in `τ`, and commutes with the right action of `G`.
+`G`. It is continuous, functorial in `τ`, and commutes with the maps
+`TauCeti.MilnorTotalSpace.map` induced by continuous maps of `G` and with the right action of `G`.
 
 ## References
 
@@ -89,6 +90,12 @@ def reindex : C(MilnorTotalSpace G, MilnorTotalSpace G) where
         label_reindexPt τ
     · simp [extend_apply' _ _ _ h]
 
+/-- The coordinate vector of `reindex τ p` is that of `p`, with the vertices moved along `τ`. -/
+theorem val_reindex (p : MilnorTotalSpace G) :
+    (reindex τ p).val =
+      Finsupp.mapDomain (fun v : Σ _ : ℕ, G ↦ (⟨τ v.1, v.2⟩ : Σ _ : ℕ, G)) p.val :=
+  val_reindexPt τ p
+
 /-- The weight of `reindex τ p` at `τ i` is the weight of `p` at `i`. -/
 @[simp]
 theorem weight_reindex (i : ℕ) (p : MilnorTotalSpace G) :
@@ -96,6 +103,7 @@ theorem weight_reindex (i : ℕ) (p : MilnorTotalSpace G) :
   (weight_reindexPt τ p _).trans (τ.injective.extend_apply _ _ _)
 
 /-- The weights of `reindex τ p` outside the range of `τ` are zero. -/
+@[simp]
 theorem weight_reindex_of_notMem_range {i : ℕ} (hi : i ∉ range τ) (p : MilnorTotalSpace G) :
     weight i (reindex τ p) = 0 :=
   (weight_reindexPt τ p _).trans (extend_apply' _ _ _ hi)
@@ -147,6 +155,14 @@ theorem reindex_vertex (i : ℕ) (a : G) : reindex τ (vertex i a) = vertex (τ 
     by_contra h
     simp [h] at hj
   simp
+
+/-- Moving the coordinates commutes with the map of joins induced by a continuous map of labels. -/
+theorem map_reindex {G' : Type*} [TopologicalSpace G'] (f : C(G, G')) (p : MilnorTotalSpace G) :
+    map f (reindex τ p) = reindex τ (map f p) := by
+  refine eq_reindex τ (fun i ↦ by simp) fun i hi ↦ ?_
+  have hi' : p ∈ coordSet G i := by simpa [mem_coordSet_iff] using hi
+  have hi'' : reindex τ p ∈ coordSet G (τ i) := by simpa [mem_coordSet_iff] using hi'
+  rw [label_map f hi'', label_reindex τ hi', label_map f hi']
 
 /-- Moving the coordinates commutes with the right action of `G`. -/
 @[simp]
