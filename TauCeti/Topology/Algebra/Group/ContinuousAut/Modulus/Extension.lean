@@ -14,8 +14,9 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 /-!
 # The modulus of an automorphism of an extension
 
-Let `1 → K → N → Q → 1` be a short exact sequence of locally profinite groups, and let `φ` be a
-continuous automorphism of `N` that induces automorphisms `φ_K` of `K` and `φ_Q` of `Q`. Then
+Let `K → N → Q` be an exact sequence of locally profinite groups, where `K` has the topology induced
+from `N` and `N → Q` is continuous and open, but not necessarily surjective. Let `φ`, `φ_K` and
+`φ_Q` be continuous automorphisms of `N`, `K` and `Q` that are compatible with the maps. Then
 
 `mod(φ) = mod(φ_Q) · mod(φ_K)`.
 
@@ -26,7 +27,8 @@ characters of `P` and of `R`. This is what makes normalized parabolic induction 
 
 ## Main results
 
-* `TauCeti.ContinuousAut.modulus_eq_mul`: the modulus is multiplicative in short exact sequences.
+* `TauCeti.ContinuousAut.modulus_eq_mul`: the modulus is multiplicative in exact sequences
+  `K → N → Q` with a continuous open last map.
 * `Subgroup.conjModulus_eq_mul`, `Subgroup.modulusChar_eq_mul`: the conjugation modulus and the
   modulus character of a preimage.
 
@@ -47,12 +49,12 @@ variable {K N Q : Type*} [Group K] [TopologicalSpace K] [NonarchimedeanGroup K]
   [WeaklyLocallyCompactSpace N] [Group Q] [TopologicalSpace Q] [NonarchimedeanGroup Q]
   [WeaklyLocallyCompactSpace Q] {i : K →* N} {f : N →* Q}
 
-/-- **The modulus is multiplicative in extensions.** Let `K → N → Q → 1` be an exact
-sequence of locally profinite groups, where `K` has the topology induced from `N` and `Q` has the
-quotient topology. If continuous automorphisms of `K`, `N` and `Q` are compatible with the maps,
-the modulus of the one of `N` is the product of the other two. -/
-theorem modulus_eq_mul (hi : IsInducing i) (hf : IsOpenQuotientMap f) (hif : i.range = f.ker)
-    (φ : ContinuousAut N) (φK : ContinuousAut K) (φQ : ContinuousAut Q)
+/-- **The modulus is multiplicative in extensions.** Let `K → N → Q` be an exact sequence of locally
+profinite groups, where `K` has the topology induced from `N` and `N → Q` is continuous and open,
+but not necessarily surjective. If continuous automorphisms of `K`, `N` and `Q` are compatible with
+the maps, the modulus of the one of `N` is the product of the other two. -/
+theorem modulus_eq_mul (hi : IsInducing i) (hf : Continuous f) (hfo : IsOpenMap f)
+    (hif : i.range = f.ker) (φ : ContinuousAut N) (φK : ContinuousAut K) (φQ : ContinuousAut Q)
     (hφK : ∀ k, φ (i k) = i (φK k)) (hφQ : ∀ n, f (φ n) = φQ (f n)) :
     modulus N φ = modulus Q φQ * modulus K φK := by
   obtain ⟨U₀⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
@@ -87,7 +89,7 @@ theorem modulus_eq_mul (hi : IsInducing i) (hf : IsOpenQuotientMap f) (hif : i.r
       exact ⟨i k', hk', hφK k'⟩
   rw [modulus_apply_eq_indexRatio φ U.isOpen U.isCompact,
     modulus_apply_eq_indexRatio φQ (U := U.toSubgroup.map f)
-      (hf.isOpenMap _ U.isOpen) (U.isCompact.image hf.continuous),
+      (hfo _ U.isOpen) (U.isCompact.image hf),
     modulus_apply_eq_indexRatio φK hUo hUc, ← hmap, ← hcomap]
   exact (Subgroup.Commensurable.of_isCompact_of_isOpen hφU.1 hφU.2 U.isCompact
     U.isOpen).indexRatio_eq_mul hif
@@ -103,23 +105,23 @@ variable {G M : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G
   {S : Subgroup M} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N] [NonarchimedeanGroup N']
   [WeaklyLocallyCompactSpace N'] [NonarchimedeanGroup S] [WeaklyLocallyCompactSpace S]
 
-/-- **The conjugation modulus of a preimage.** Let `φ : P → M` be an open quotient map with kernel
-`N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. Then
+/-- **The conjugation modulus of a preimage.** Let `φ : P → M` be a continuous open homomorphism
+with kernel `N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. Then
 `mod_{N'}(p) = mod_N(p) · mod_S(φ p)`. For parabolic subgroups `Q ≤ P` with unipotent radicals `N'`
 and `N`, the group `S` is the unipotent radical of the image of `Q` in the Levi quotient `M` of
 `P`. -/
-theorem conjModulus_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N ≤ P) (hN'P : N' ≤ P)
-    (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1) (hN' : ∀ p : P, (p : G) ∈ N' ↔ φ p ∈ S) {p : P}
-    (hp : (p : G) ∈ normalizer (N : Set G)) (hp' : (p : G) ∈ normalizer (N' : Set G))
+theorem conjModulus_eq_mul {φ : P →* M} (hφ : Continuous φ) (hφo : IsOpenMap φ) (hNP : N ≤ P)
+    (hN'P : N' ≤ P) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1) (hN' : ∀ p : P, (p : G) ∈ N' ↔ φ p ∈ S)
+    {p : P} (hp : (p : G) ∈ normalizer (N : Set G)) (hp' : (p : G) ∈ normalizer (N' : Set G))
     (hpS : φ p ∈ normalizer (S : Set M)) :
     N'.conjModulus ⟨p, hp'⟩ = N.conjModulus ⟨p, hp⟩ * S.conjModulus ⟨φ p, hpS⟩ := by
   have hNN' : N ≤ N' := fun n hn ↦
     (hN' ⟨n, hNP hn⟩).2 (by rw [(hN ⟨n, hNP hn⟩).1 hn]; exact one_mem S)
-  -- The restriction of `φ` to `N'`, as a map onto `S`.
+  -- The restriction of `φ` to `N'`, as a map into `S`.
   let f : N' →* S := (φ.comp (inclusion hN'P)).codRestrict S fun n ↦ (hN' _).1 n.property
   have hf (n : N') : (f n : M) = φ (inclusion hN'P n) := rfl
-  -- `N'` is the preimage of `S` in `P`, and restricting an open quotient map to a preimage gives an
-  -- open quotient map.
+  -- `N'` is the preimage of `S` in `P`, and restricting an open map to a preimage gives an open
+  -- map.
   let e : N' ≃ₜ φ ⁻¹' (S : Set M) :=
     { toFun n := ⟨inclusion hN'P n, (hN' _).1 n.property⟩
       invFun p := ⟨p.val, (hN' _).2 p.property⟩
@@ -127,14 +129,14 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N
       right_inv _ := rfl
       continuous_toFun := (continuous_inclusion hN'P).subtype_mk _
       continuous_invFun := by fun_prop }
-  have hfq : IsOpenQuotientMap f :=
-    (hφ.restrictPreimage (S : Set M)).comp e.isOpenQuotientMap
+  have hfc : Continuous f := (hφ.comp (continuous_inclusion hN'P)).subtype_mk _
+  have hfo : IsOpenMap f := (hφo.restrictPreimage (S : Set M)).comp e.isOpenMap
   have hker : (inclusion hNN').range = f.ker := by
     ext n
     rw [inclusion_range, mem_subgroupOf, MonoidHom.mem_ker, Subtype.ext_iff, hf]
     exact hN (inclusion hN'P n)
   rw [conjModulus_apply, conjModulus_apply, conjModulus_apply, mul_comm]
-  refine ContinuousAut.modulus_eq_mul (IsEmbedding.inclusion hNN').isInducing hfq hker _ _ _
+  refine ContinuousAut.modulus_eq_mul (IsEmbedding.inclusion hNN').isInducing hfc hfo hker _ _ _
     (fun n ↦ Subtype.ext ?_) fun n ↦ Subtype.ext ?_
   · simp
   · rw [hf, coe_normalizerConj_apply, hf]
@@ -143,13 +145,13 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N
       Subtype.ext (coe_normalizerConj_apply N' ⟨p, hp'⟩ n)
     simp only [hc, map_mul, map_inv, Subgroup.coe_inv]
 
-/-- **The modulus character of a preimage.** Let `φ : P → M` be an open quotient map with kernel
-`N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. On an element of `P` that normalizes
-these groups, the modulus character of `N'` is the product of that of `N` and that of `S`, for the
-same `q` and the same unit `u`. For `u = q^{1/2}` and parabolic subgroups `Q ≤ P` with `R` the image
-of `Q` in the Levi quotient of `P`, this is `δ_Q^{1/2} = δ_P^{1/2} · δ_R^{1/2}`. -/
-theorem modulusChar_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N ≤ P) (hN'P : N' ≤ P)
-    (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1) (hN' : ∀ p : P, (p : G) ∈ N' ↔ φ p ∈ S)
+/-- **The modulus character of a preimage.** Let `φ : P → M` be a continuous open homomorphism with
+kernel `N`, and let `N' ≤ P` be the preimage of a subgroup `S` of `M`. On an element of `P` that
+normalizes these groups, the modulus character of `N'` is the product of that of `N` and that of
+`S`, for the same `q` and the same unit `u`. For `u = q^{1/2}` and parabolic subgroups `Q ≤ P` with
+`R` the image of `Q` in the Levi quotient of `P`, this is `δ_Q^{1/2} = δ_P^{1/2} · δ_R^{1/2}`. -/
+theorem modulusChar_eq_mul {φ : P →* M} (hφ : Continuous φ) (hφo : IsOpenMap φ) (hNP : N ≤ P)
+    (hN'P : N' ≤ P) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1) (hN' : ∀ p : P, (p : G) ∈ N' ↔ φ p ∈ S)
     {Q : Subgroup G} {R : Subgroup M} (hP : P ≤ normalizer (N : Set G))
     (hQ : Q ≤ normalizer (N' : Set G)) (hR : R ≤ normalizer (S : Set M)) {q : ℕ} (hq : 1 < q)
     (h : ∀ p : P, ∃ k : ℤ, N.conjModulus (inclusion hP p) = (q : ℚ≥0) ^ k)
@@ -167,7 +169,7 @@ theorem modulusChar_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N
   have hxp : inclusion hQ x = ⟨p, hx ▸ hQ x.property⟩ := Subtype.ext hx
   have hrp : inclusion hR r = ⟨φ p, hr ▸ hR r.property⟩ := Subtype.ext hr
   rw [hxp, hrp]
-  exact conjModulus_eq_mul hφ hNP hN'P hN hN' (hP p.property) _ _
+  exact conjModulus_eq_mul hφ hφo hNP hN'P hN hN' (hP p.property) _ _
 
 end Extension
 

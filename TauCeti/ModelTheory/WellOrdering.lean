@@ -740,8 +740,8 @@ theorem wellOrdering_undefinable (lt : L.Relations 2) :
   -- `α + 1` is a nonempty well-order of length at least `α`
   let M := (α + 1).ToType
   have hne : Nonempty M := nonempty_toType_iff.2 (by simp)
-  let := relStructure lt (· < ·) (Classical.arbitrary M)
-  have hrel (x y : M) : RelMap lt ![x, y] ↔ x < y := relMap_relStructure_self lt _ _ x y
+  let : L.Structure M := relStructure lt (· < ·)
+  have hrel (x y : M) : RelMap lt ![x, y] ↔ x < y := relMap_relStructure_self lt _ x y
   have hwo : IsWellOrder M fun x y : M => RelMap lt ![x, y] := by
     simpa only [hrel] using (inferInstance : IsWellOrder M (· < ·))
   have hc : Countable M :=
