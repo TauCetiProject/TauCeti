@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Prod
 public import TauCeti.LinearAlgebra.Prod.Diagonal
 import TauCeti.LinearAlgebra.Prod.Graph
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
+public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
 
 /-!
 # The doubled space of a sesquilinear form
@@ -57,6 +58,7 @@ split quadratic algebra `F × F` with the coordinate swap, where no field struct
   of `B` and `-B`.
 * `LinearMap.doubledSimilitudeHom`: the blockwise embedding of this fibre product into the
   similitude group of `B ⊕ (-B)`.
+* `TauCeti.SignedHermitianSpace.doubled`: the doubled space `V ⊕ (-V)` of a signed hermitian space.
 
 ## Main results
 
@@ -368,3 +370,22 @@ theorem toMatrix₂_antidiagDiagEquiv_doubled {ι : Type*} [Fintype ι] [Decidab
 end Polarization
 
 end LinearMap
+
+namespace TauCeti.SignedHermitianSpace
+
+variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] {σ : K →+* K} {ε : ℤˣ}
+
+/-- **The doubled signed hermitian space** `V ⊕ (-V)`: the module `V × V` with the form
+`h ⊕ (-h)`, which has the same sign as `h`. -/
+def doubled (H : SignedHermitianSpace K V σ ε) : SignedHermitianSpace K (V × V) σ ε where
+  form := H.form.doubled
+  form_swap v w := by
+    rw [LinearMap.doubled_apply, LinearMap.doubled_apply, H.form_swap v.1, H.form_swap v.2,
+      map_sub, smul_sub]
+  separatingLeft := H.form.separatingLeft_doubled_iff.2 H.separatingLeft
+
+/-- The form of the doubled space is the doubled form. -/
+@[simp]
+theorem doubled_form (H : SignedHermitianSpace K V σ ε) : H.doubled.form = H.form.doubled := (rfl)
+
+end TauCeti.SignedHermitianSpace

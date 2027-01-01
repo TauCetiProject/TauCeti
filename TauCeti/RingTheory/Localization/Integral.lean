@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.Integral
 public import Mathlib.RingTheory.MvPolynomial.Basic
 
+import Mathlib.RingTheory.Artinian.Algebra
 import Mathlib.RingTheory.Localization.Finiteness
 import Mathlib.RingTheory.MvPolynomial.Localization
 
@@ -29,6 +30,8 @@ Mathlib's `IsLocalization.integralClosure` states this for the literal subalgebr
 * `TauCeti.IsIntegralClosure.isLocalization_of_isIntegral`: an integral algebra `L` over a
   localization `M⁻¹R` is the localization at `M` of the integral closure of `R` in `L`; for a
   domain `R` and its fraction field, `L` is the generic fibre of that integral closure.
+* `TauCeti.isFractionRing_integralClosure`: an integral algebra over the fraction field of `R` is
+  the total ring of fractions of the integral closure of `R` in it.
 * `TauCeti.finite_integralClosure_of_isLocalization`: finiteness of the integral closure passes
   to localizations.
 * `TauCeti.finite_integralClosure_of_span_eq_top`: conversely, finiteness of the integral closure
@@ -140,6 +143,24 @@ theorem IsIntegralClosure.isLocalization_of_isIntegral [Algebra.IsIntegral Rₘ 
   isLocalization_algebraMapSubmonoid_of_isIntegralClosure (Rₘ := Rₘ) (Sₘ := L) (L := L)
 
 end IsIntegralClosure
+
+/-- **An integral algebra is the total ring of fractions of its maximal order.** Let `R` be a ring
+with fraction field `K` and `E` an integral `K`-algebra, for instance a finite one, not necessarily
+reduced. Then `E` is the total ring of fractions of the integral closure of `R` in `E`. For a field
+`E` this is Mathlib's `integralClosure.isFractionRing_of_algebraic`. -/
+theorem isFractionRing_integralClosure (R K E : Type*) [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] [CommRing E] [Algebra R E] [Algebra K E] [IsScalarTower R K E]
+    [Algebra.IsIntegral K E] : IsFractionRing (integralClosure R E) E := by
+  have := IsIntegralClosure.isLocalization_of_isIntegral K (M := nonZeroDivisors R)
+    (S := integralClosure R E) (L := E)
+  let N := Algebra.algebraMapSubmonoid (integralClosure R E) (nonZeroDivisors R)
+  refine IsLocalization.of_le N _ ?_ fun r hr ↦ ?_
+  · rintro _ ⟨r, hr, rfl⟩
+    refine mem_nonZeroDivisors_of_injective (f := algebraMap (integralClosure R E) E)
+      Subtype.val_injective ?_
+    exact (IsLocalization.map_units E (⟨_, r, hr, rfl⟩ : N)).mem_nonZeroDivisors
+  · exact IsArtinianRing.isUnit_of_nonZeroDivisor_of_isIntegral' (R := K)
+      (IsLocalization.map_nonZeroDivisors_le N E ⟨r, hr, rfl⟩)
 
 section IntegralClosureLocalization
 

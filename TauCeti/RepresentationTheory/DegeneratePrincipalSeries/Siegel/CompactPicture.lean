@@ -21,7 +21,9 @@ functions `f` on `GU(W)` with `f (p g) = δ(p) ^ (1 / 2) χ(det Δ(p))⁻¹ |det
 Let `K` be an open subgroup of `GU(W)` with `GU(W) = P K` such that `|ν|` and `|det Δ|_E` are
 trivial on `P ∩ K`. Over a non-archimedean local field, a special maximal compact subgroup is such
 a `K` by the Iwasawa decomposition, since a continuous homomorphism from a compact group to the
-positive reals is trivial; this file takes `K` as given and does not construct it. On `P ∩ K`
+positive reals is trivial. This file takes `K` as given; such a `K` exists when `V ≠ 0` by
+`TauCeti.SignedHermitianSpace.exists_isOpen_siegelParabolic_mul_eq_univ`, in
+`TauCeti.RepresentationTheory.DegeneratePrincipalSeries.Siegel.Iwasawa`. On `P ∩ K`
 the covariance character of `I(χ, s)` is then `χ(det Δ)⁻¹` for every `s`
 (`TauCeti.SignedHermitianSpace.coe_siegelNormalizedCharacter_eq_of_abs_eq_one`). So restricting
 functions to `K` identifies every fiber `I(χ, s)`, as a representation of `K`, with one space

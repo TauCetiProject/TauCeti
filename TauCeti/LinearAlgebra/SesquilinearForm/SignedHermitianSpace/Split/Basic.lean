@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Isometry
+import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Dual
 import TauCeti.RingTheory.Artinian.Module
 
 /-!
@@ -55,26 +56,6 @@ variable {F V : Type*} [Field F] [AddCommGroup V] [Module (F × F) V] [Module.Fr
   [Module.Finite (F × F) V] {σ : F × F →+* F × F} {ε : ℤˣ}
   (H : SignedHermitianSpace (F × F) V σ ε)
 
-omit [Module.Free (F × F) V] [Module.Finite (F × F) V] in
-include H in
-/-- A vector paired to `0` with every vector of a basis is `0`. -/
-private theorem eq_zero_of_forall_basis {ι : Type*} (c : Basis ι (F × F) V) {d : V}
-    (hd : ∀ i, H.form (c i) d = 0) : d = 0 :=
-  H.separatingRight d fun x ↦ by
-    have : H.form.flip d = 0 := c.ext fun i ↦ by simpa using hd i
-    simpa using LinearMap.congr_fun this x
-
-omit [Module.Free (F × F) V] in
-/-- For a basis `c`, the vectors `dⱼ` with `h cᵢ dⱼ = δᵢⱼ`. -/
-private theorem exists_form_apply_eq_ite_split {n : ℕ} (c : Basis (Fin n) (F × F) V) (j : Fin n) :
-    ∃ d, ∀ i, H.form (c i) d = if i = j then 1 else 0 := by
-  let Φ : V →ₗ[F × F] Fin n → F × F := LinearMap.pi fun i ↦ H.form (c i)
-  have hΦ : Function.Injective Φ := (injective_iff_map_eq_zero Φ).2 fun d hd ↦
-    H.eq_zero_of_forall_basis c fun i ↦ congrFun hd i
-  obtain ⟨d, hd⟩ :=
-    (IsArtinian.bijective_of_injective_of_linearEquiv c.equivFun Φ hΦ).2 (Pi.single j 1)
-  exact ⟨d, fun i ↦ by simpa [Φ, Pi.single_apply] using congrFun hd i⟩
-
 /-- **The diagonal model of a space over `F × F`.** Let `σ` be the involution `(a, b) ↦ (b, a)` of
 `F × F`. A finite free `ε`-hermitian space `(V, h)` over `F × F` of rank `n` is isometric to
 `(F × F)ⁿ` with the form `∑ σ (a i) * (ε, 1) * b i`. -/
@@ -83,7 +64,9 @@ theorem exists_linearEquiv_form_eq_sum_split (hσ : ∀ x, σ x = x.swap) {n : �
     ∃ T : (Fin n → F × F) ≃ₗ[F × F] V, ∀ a b,
       H.form (T a) (T b) = ∑ i, σ (a i) * (((ε : ℤ) : F), 1) * b i := by
   let c : Basis (Fin n) (F × F) V := (Module.finBasis (F × F) V).reindex (finCongr hn)
-  choose d hd using H.exists_form_apply_eq_ite_split c
+  have : IsFractionRing (F × F) (F × F) := IsFractionRing.self_iff_nonZeroDivisors_le_isUnit.2
+    fun _ ↦ IsArtinianRing.isUnit_of_mem_nonZeroDivisors
+  choose d hd using H.exists_form_basis_apply_eq_ite c
   let e₁ : F × F := (1, 0)
   let e₂ : F × F := (0, 1)
   let f : Fin n → V := fun i ↦ e₁ • c i + e₂ • d i
