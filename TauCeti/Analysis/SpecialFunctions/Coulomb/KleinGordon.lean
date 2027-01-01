@@ -6,16 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
-public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import TauCeti.Analysis.SpecialFunctions.Laguerre.Profile
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Polynomial.Laguerre.Recurrence
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Algebra.Polynomial.Roots
-import TauCeti.Analysis.SpecialFunctions.Laguerre.Measure
 
 /-!
 # Laguerre-type bound states of the Klein–Gordon equation in a Coulomb field
@@ -28,8 +24,8 @@ This file classifies its solutions of the form
 
 ## Main declarations
 
-* `TauCeti.kgCoulombNu`, `TauCeti.kgCoulombEnergy`, `TauCeti.kgCoulombProfile`: the effective
-  angular momentum index, the quantized energies and the exponentially decaying profiles.
+* `TauCeti.kgCoulombNu` and `TauCeti.kgCoulombEnergy`: the effective angular momentum index
+  and the quantized energies. The radial solutions use `TauCeti.laguerreProfile`.
 * `TauCeti.kgCoulombProfile_solves_iff`: such a profile solves the radial equation if and only if
   the energy is quantized and the polynomial is a multiple of a generalized Laguerre polynomial.
 * `TauCeti.deriv_deriv_kgCoulombProfile_laguerre`,
@@ -63,10 +59,6 @@ noncomputable def kgCoulombEnergy (m a : ℝ) (l n : ℕ) : ℝ :=
   m * ((n : ℝ) + 1 / 2 + kgCoulombNu a l) /
     Real.sqrt (((n : ℝ) + 1 / 2 + kgCoulombNu a l) ^ 2 + a ^ 2)
 
-/-- The profile `r ^ s * exp (-(κ * r)) * P (2 * κ * r)` on the half-line. -/
-noncomputable def kgCoulombProfile (s κ : ℝ) (P : ℝ[X]) (r : ℝ) : ℝ :=
-  r ^ s * Real.exp (-(κ * r)) * P.eval (2 * κ * r)
-
 theorem kgCoulombNu_def (a : ℝ) (l : ℕ) :
     kgCoulombNu a l = Real.sqrt (((l : ℝ) + 1 / 2) ^ 2 - a ^ 2) := by unfold kgCoulombNu; rfl
 
@@ -74,11 +66,6 @@ theorem kgCoulombEnergy_def (m a : ℝ) (l n : ℕ) :
     kgCoulombEnergy m a l n = m * ((n : ℝ) + 1 / 2 + kgCoulombNu a l) /
         Real.sqrt (((n : ℝ) + 1 / 2 + kgCoulombNu a l) ^ 2 + a ^ 2) := by
   unfold kgCoulombEnergy; rfl
-
-@[simp]
-theorem kgCoulombProfile_apply (s κ : ℝ) (P : ℝ[X]) (r : ℝ) :
-    kgCoulombProfile s κ P r = r ^ s * Real.exp (-(κ * r)) * P.eval (2 * κ * r) := by
-  unfold kgCoulombProfile; rfl
 
 /-- The effective angular momentum index is nonnegative for every coupling. -/
 @[simp]
@@ -157,77 +144,12 @@ theorem kgCoulombEnergy_eq_mul (m a : ℝ) (l n : ℕ) :
   rw [kgCoulombEnergy_def, kgCoulombEnergy_def]
   ring
 
-/-- The first derivative of a Klein–Gordon profile on the positive half-line. -/
-theorem hasDerivAt_kgCoulombProfile (s κ : ℝ) (P : ℝ[X]) {r : ℝ} (hr : 0 < r) :
-    HasDerivAt (kgCoulombProfile s κ P)
-      (r ^ s * Real.exp (-(κ * r)) *
-        ((s / r - κ) * P.eval (2 * κ * r) + 2 * κ * P.derivative.eval (2 * κ * r))) r := by
-  have h₁ := Real.hasDerivAt_rpow_const (x := r) (p := s) (Or.inl hr.ne')
-  have h₂ : HasDerivAt (fun x : ℝ => Real.exp (-(κ * x)))
-      (Real.exp (-(κ * r)) * (-κ)) r := by
-    have := (((hasDerivAt_id r).const_mul κ).neg).exp
-    simpa using this
-  have h₃ : HasDerivAt (fun x : ℝ => P.eval (2 * κ * x))
-      (P.derivative.eval (2 * κ * r) * (2 * κ)) r := by
-    have hl : HasDerivAt (fun x : ℝ => 2 * κ * x) (2 * κ) r := by
-      simpa using (hasDerivAt_id r).const_mul (2 * κ)
-    exact (P.hasDerivAt (2 * κ * r)).comp r hl
-  have h := (h₁.mul h₂).mul h₃
-  have hfun : kgCoulombProfile s κ P =
-      fun x : ℝ => x ^ s * Real.exp (-(κ * x)) * P.eval (2 * κ * x) := by
-    funext x
-    exact kgCoulombProfile_apply s κ P x
-  rw [hfun]
-  refine h.congr_deriv ?_
-  simp only [Pi.mul_apply]; rw [Real.rpow_sub hr, Real.rpow_one]; field_simp; ring
-
-/-- The second derivative of a Klein–Gordon profile on the positive half-line. -/
-theorem deriv_deriv_kgCoulombProfile (s κ : ℝ) (P : ℝ[X]) {r : ℝ} (hr : 0 < r) :
-    deriv (deriv (kgCoulombProfile s κ P)) r = r ^ s * Real.exp (-(κ * r)) *
-        ((s * (s - 1) / r ^ 2 - 2 * s * κ / r + κ ^ 2) * P.eval (2 * κ * r) +
-          4 * κ * (s / r - κ) * P.derivative.eval (2 * κ * r) +
-          4 * κ ^ 2 * P.derivative.derivative.eval (2 * κ * r)) := by
-  let g : ℝ → ℝ := fun x =>
-    s * kgCoulombProfile (s - 1) κ P x - κ * kgCoulombProfile s κ P x +
-      2 * κ * kgCoulombProfile s κ P.derivative x
-  have hev : deriv (kgCoulombProfile s κ P) =ᶠ[nhds r] g := by
-    filter_upwards [Ioi_mem_nhds hr] with x hx
-    have hx0 : 0 < x := hx
-    rw [(hasDerivAt_kgCoulombProfile s κ P hx0).deriv]; simp only [g, kgCoulombProfile_apply]
-    rw [Real.rpow_sub hx0, Real.rpow_one]; field_simp
-  rw [hev.deriv_eq]
-  have d₁ := (hasDerivAt_kgCoulombProfile (s - 1) κ P hr).const_mul s
-  have d₂ := (hasDerivAt_kgCoulombProfile s κ P hr).const_mul κ
-  have d₃ := (hasDerivAt_kgCoulombProfile s κ P.derivative hr).const_mul (2 * κ)
-  have d : HasDerivAt g _ r := (d₁.sub d₂).add d₃
-  rw [d.deriv, Real.rpow_sub hr, Real.rpow_one]; field_simp; ring
-
-/-- A Klein–Gordon profile with nonzero decay rate vanishes on the positive half-line if and only
-if its polynomial factor is zero. -/
-theorem kgCoulombProfile_eq_zero_on_Ioi_iff {s κ : ℝ} (hκ : κ ≠ 0) {P : ℝ[X]} :
-    (∀ r : ℝ, 0 < r → kgCoulombProfile s κ P r = 0) ↔ P = 0 := by
-  constructor
-  · intro h
-    apply Polynomial.eq_zero_of_infinite_isRoot
-    have hinf : ((fun r : ℝ => 2 * κ * r) '' Ioi 0).Infinite :=
-      (Set.Ioi_infinite (0 : ℝ)).image
-        (fun _ _ _ _ hxy => mul_left_cancel₀ (mul_ne_zero two_ne_zero hκ) hxy)
-    refine hinf.mono ?_
-    rintro _ ⟨r, hr, rfl⟩
-    have hr0 : 0 < r := hr
-    have hz := h r hr0
-    rw [kgCoulombProfile_apply] at hz
-    exact (mul_eq_zero.mp hz).resolve_left
-      (mul_ne_zero (Real.rpow_pos_of_pos hr0 _).ne' (Real.exp_pos _).ne')
-  · rintro rfl r _
-    simp [kgCoulombProfile_apply]
-
 private theorem kgCoulomb_equation_iff_polynomial {m a ε : ℝ} {l : ℕ}
     (has : a ^ 2 ≤ ((l : ℝ) + 1 / 2) ^ 2) (hε : ε ^ 2 < m ^ 2) (P : ℝ[X]) :
-    (∀ r : ℝ, 0 < r → deriv (deriv (kgCoulombProfile (1 / 2 + kgCoulombNu a l)
+    (∀ r : ℝ, 0 < r → deriv (deriv (laguerreProfile (1 / 2 + kgCoulombNu a l)
         (Real.sqrt (m ^ 2 - ε ^ 2)) P)) r =
         (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * ε / r + (m ^ 2 - ε ^ 2)) *
-          kgCoulombProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P r) ↔
+          laguerreProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P r) ↔
     X * P.derivative.derivative + (C (2 * (1 / 2 + kgCoulombNu a l)) - X) * P.derivative +
       C (a * ε / Real.sqrt (m ^ 2 - ε ^ 2) - (1 / 2 + kgCoulombNu a l)) * P = 0 := by
   generalize hsdef : 1 / 2 + kgCoulombNu a l = s
@@ -238,22 +160,22 @@ private theorem kgCoulomb_equation_iff_polynomial {m a ε : ℝ} {l : ℕ}
     hsdef ▸ one_half_add_kgCoulombNu_mul_self_sub_one has
   generalize hQ : X * P.derivative.derivative + (C (2 * s) - X) * P.derivative +
       C (a * ε / κ - s) * P = Q
-  have key : ∀ r : ℝ, 0 < r → deriv (deriv (kgCoulombProfile s κ P)) r -
+  have key : ∀ r : ℝ, 0 < r → deriv (deriv (laguerreProfile s κ P)) r -
         (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * ε / r + (m ^ 2 - ε ^ 2)) *
-          kgCoulombProfile s κ P r =
+          laguerreProfile s κ P r =
       (r ^ s * Real.exp (-(κ * r))) * (2 * κ / r) * Q.eval (2 * κ * r) := by
     intro r hr
-    rw [deriv_deriv_kgCoulombProfile s κ P hr, kgCoulombProfile_apply, ← hs, ← hκsq, ← hQ]
+    rw [deriv_deriv_laguerreProfile s κ P hr, laguerreProfile_apply, ← hs, ← hκsq, ← hQ]
     simp only [eval_add, eval_mul, eval_sub, eval_X, eval_C]; field_simp; ring
   constructor
   · intro h
-    apply (kgCoulombProfile_eq_zero_on_Ioi_iff (s := s) (P := Q) hκ.ne').1
+    apply (laguerreProfile_eq_zero_on_Ioi_iff (s := s) (P := Q) hκ.ne').1
     intro r hr
     have k := key r hr
     rw [h r hr, sub_self] at k
     have hf : 2 * κ / r ≠ 0 := div_ne_zero (mul_ne_zero two_ne_zero hκ.ne') hr.ne'
-    have hmul : (2 * κ / r) * kgCoulombProfile s κ Q r = 0 := by
-      rw [kgCoulombProfile_apply]
+    have hmul : (2 * κ / r) * laguerreProfile s κ Q r = 0 := by
+      rw [laguerreProfile_apply]
       linear_combination -k
     exact (mul_eq_zero.mp hmul).resolve_left hf
   · intro hQ0 r hr
@@ -336,9 +258,9 @@ theorem kgCoulombProfile_solves_iff {m a ε : ℝ} {l : ℕ} (hm : 0 < m) (ha : 
     (has : a ≤ (l : ℝ) + 1 / 2) (hε : ε ^ 2 < m ^ 2)
     {P : ℝ[X]} (hP : P ≠ 0) :
     (∀ r : ℝ, 0 < r →
-      deriv (deriv (kgCoulombProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P)) r =
+      deriv (deriv (laguerreProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P)) r =
         (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * ε / r + (m ^ 2 - ε ^ 2)) *
-          kgCoulombProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P r) ↔
+          laguerreProfile (1 / 2 + kgCoulombNu a l) (Real.sqrt (m ^ 2 - ε ^ 2)) P r) ↔
     (ε = kgCoulombEnergy m a l P.natDegree ∧
       ∃ c : ℝ, P = C c * laguerre (2 * kgCoulombNu a l) P.natDegree) := by
   have hsq : a ^ 2 ≤ ((l : ℝ) + 1 / 2) ^ 2 :=
@@ -350,52 +272,17 @@ theorem kgCoulombProfile_solves_iff {m a ε : ℝ} {l : ℕ} (hm : 0 < m) (ha : 
     have h := kgCoulomb_laguerre_polynomial (l := l) hm ha P.natDegree c
     dsimp only at h; rw [← hc] at h; exact h
 
-/-- The Klein–Gordon profiles with exponent greater than `-1 / 2` and positive decay rate are
-square-integrable on the positive half-line. -/
-theorem integrableOn_kgCoulombProfile_sq {s κ : ℝ} (hs : -1 / 2 < s) (hκ : 0 < κ)
-    (P : ℝ[X]) : IntegrableOn (fun r => kgCoulombProfile s κ P r ^ 2) (Ioi 0) := by
-  have hs' : -1 < 2 * s := by linarith [hs]
-  have h := (Polynomial.integrable_laguerreMeasure_iff (α := 2 * s)).1
-    (Polynomial.integrable_eval_laguerreMeasure hs' (P ^ 2))
-  have hb : 0 < 2 * κ := by positivity
-  have hc : IntegrableOn (fun r : ℝ =>
-      ((2 * κ * r) ^ (2 * s) * Real.exp (-(2 * κ * r))) • (P ^ 2).eval (2 * κ * r))
-      (Ioi 0) := by
-    apply (integrableOn_Ioi_comp_mul_left_iff
-      (fun x : ℝ => (x ^ (2 * s) * Real.exp (-x)) • (P ^ 2).eval x) 0 hb).2
-    simpa only [mul_zero] using h
-  have hconst : IntegrableOn (fun r : ℝ => (2 * κ) ^ (-(2 * s)) *
-      (((2 * κ * r) ^ (2 * s) * Real.exp (-(2 * κ * r))) • (P ^ 2).eval (2 * κ * r)))
-      (Ioi 0) := Integrable.const_mul hc _
-  refine hconst.congr_fun (fun r hr => ?_) measurableSet_Ioi
-  have hr0 : 0 < r := hr
-  simp only [smul_eq_mul, eval_pow, kgCoulombProfile_apply]
-  rw [Real.mul_rpow hb.le hr0.le]
-  have hcancel : (2 * κ) ^ (-(2 * s)) * (2 * κ) ^ (2 * s) = 1 := by
-    rw [← Real.rpow_add hb, neg_add_cancel, Real.rpow_zero]
-  have hsq : (r ^ s) ^ 2 = r ^ (2 * s) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hr0.le]; congr 1; ring
-  have hexp : Real.exp (-(κ * r)) ^ 2 = Real.exp (-(2 * κ * r)) := by
-    rw [← Real.exp_natCast_mul]; congr 1; ring
-  rw [mul_pow, mul_pow, hsq, hexp]
-  calc
-    (2 * κ) ^ (-(2 * s)) * ((2 * κ) ^ (2 * s) * r ^ (2 * s) *
-        Real.exp (-(2 * κ * r)) * P.eval (2 * κ * r) ^ 2)
-      = ((2 * κ) ^ (-(2 * s)) * (2 * κ) ^ (2 * s)) *
-        (r ^ (2 * s) * Real.exp (-(2 * κ * r)) * P.eval (2 * κ * r) ^ 2) := by ring
-    _ = _ := by rw [hcancel, one_mul]
-
 /-- **Solution property of the Klein–Gordon Coulomb bound states.** For a coupling
 `0 < a ≤ l + 1 / 2` and every radial quantum number, the generalized Laguerre profile at the
 quantized energy solves the reduced radial Klein–Gordon equation. -/
 theorem deriv_deriv_kgCoulombProfile_laguerre {m a : ℝ} {l : ℕ} (hm : 0 < m) (ha : 0 < a)
     (has : a ≤ (l : ℝ) + 1 / 2) (n : ℕ) {r : ℝ} (hr : 0 < r) :
-    deriv (deriv (kgCoulombProfile (1 / 2 + kgCoulombNu a l)
+    deriv (deriv (laguerreProfile (1 / 2 + kgCoulombNu a l)
         (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
         (laguerre (2 * kgCoulombNu a l) n))) r =
       (((l : ℝ) * ((l : ℝ) + 1) - a ^ 2) / r ^ 2 - 2 * a * kgCoulombEnergy m a l n / r +
         (m ^ 2 - kgCoulombEnergy m a l n ^ 2)) *
-      kgCoulombProfile (1 / 2 + kgCoulombNu a l)
+      laguerreProfile (1 / 2 + kgCoulombNu a l)
         (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
         (laguerre (2 * kgCoulombNu a l) n) r := by
   have hε := sq_kgCoulombEnergy_lt hm.ne' ha.ne' l n
@@ -408,25 +295,25 @@ theorem deriv_deriv_kgCoulombProfile_laguerre {m a : ℝ} {l : ℕ} (hm : 0 < m)
 square-integrable on the positive half-line. -/
 theorem integrableOn_kgCoulombProfile_laguerre_sq {m a : ℝ} (hm : m ≠ 0) (ha : a ≠ 0)
     (l n : ℕ) :
-    IntegrableOn (fun r => kgCoulombProfile (1 / 2 + kgCoulombNu a l)
+    IntegrableOn (fun r => laguerreProfile (1 / 2 + kgCoulombNu a l)
       (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
       (laguerre (2 * kgCoulombNu a l) n) r ^ 2) (Ioi 0) := by
   have hν := kgCoulombNu_nonneg a l
-  exact integrableOn_kgCoulombProfile_sq (by linarith [hν])
+  exact integrableOn_laguerreProfile_sq (by linarith [hν])
     (Real.sqrt_pos.2 (sub_pos.2 (sq_kgCoulombEnergy_lt hm ha l n))) _
 
 /-- For every mass and coupling, the generalized Laguerre profile at each quantized energy is
 nonzero somewhere on the positive half-line. -/
 theorem exists_kgCoulombProfile_laguerre_ne_zero (m a : ℝ) (l n : ℕ) :
     ∃ r : ℝ, 0 < r ∧
-      kgCoulombProfile (1 / 2 + kgCoulombNu a l)
+      laguerreProfile (1 / 2 + kgCoulombNu a l)
         (Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2))
         (laguerre (2 * kgCoulombNu a l) n) r ≠ 0 := by
   generalize Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2) = κ
   by_cases hκ : κ = 0
   · subst hκ
     refine ⟨1, one_pos, ?_⟩
-    simp only [kgCoulombProfile_apply, Real.one_rpow, zero_mul, neg_zero, Real.exp_zero,
+    simp only [laguerreProfile_apply, Real.one_rpow, zero_mul, neg_zero, Real.exp_zero,
       mul_zero, one_mul, Polynomial.eval_zero_laguerre]
     have hα : 0 < 2 * kgCoulombNu a l + 1 := by
       have := kgCoulombNu_nonneg a l
@@ -438,7 +325,7 @@ theorem exists_kgCoulombProfile_laguerre_ne_zero (m a : ℝ) (l n : ℕ) :
   · by_contra h
     push Not at h
     exact Polynomial.laguerre_ne_zero (2 * kgCoulombNu a l) n
-      ((kgCoulombProfile_eq_zero_on_Ioi_iff hκ).1 h)
+      ((laguerreProfile_eq_zero_on_Ioi_iff hκ).1 h)
 
 private theorem kgCoulomb_local_bounds (l n : ℕ) {a : ℝ} (ha : |a| ≤ 1 / 4) :
     let N := (n : ℝ) + 1 / 2 + kgCoulombNu a l
