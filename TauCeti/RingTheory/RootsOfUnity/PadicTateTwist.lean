@@ -497,7 +497,8 @@ theorem map_bijective_of_isSepClosed {p : ℕ} {Ω Ω' : Type*} [Field Ω] [IsSe
   have ha0 : a ≠ 0 := by
     rintro rfl
     exact b.toMul.ne_zero (ha.symm.trans (map_zero _))
-  exact ⟨.ofMul (Units.mk0 a ha0), Additive.toMul.injective (Units.ext ha)⟩
+  rw [RingHom.algebraMap_toAlgebra] at ha
+  exact ⟨.ofMul (Units.mk0 a ha0), Additive.toMul.injective (Units.ext (by simpa using ha))⟩
 
 end IsSepClosed
 

@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Basic
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 import TauCeti.FieldTheory.GaloisCohomology.EmbeddingIndependence
-import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Basic
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
-import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
@@ -26,10 +23,6 @@ Let `L/K` be an extension of fields, algebraic or not, and `ℓ` a prime. An emb
 which does not depend on `τ`. For `L/K` separable algebraic it is restriction to a closed subgroup.
 This file constructs it, `TauCeti.tateTwistTwoBaseChange`, and proves that it commutes with the adic
 Tate symbols of `K` and `L`.
-
-If `L/K` is finite and separable, composition with corestriction is multiplication by `[L : K]`. So
-a class that dies in `L` is killed by `[L : K]`, and if `ℓ` does not divide `[L : K]`, then change
-of field is injective, because `[L : K]` is a unit of `ℤ_ℓ`.
 
 For any extension `L/K` the map `ℤ_ℓ(2) → ℤ_ℓ(2)` along `τ` is an isomorphism, because `Kˢ`
 contains all roots of unity of `Lˢ`. This is used to define corestriction for finite extensions
@@ -47,8 +40,8 @@ which need not be separable, in `TauCeti/FieldTheory/GaloisCohomology/TateSymbol
   functoriality.
 * `TauCeti.tateTwistTwoBaseChange_adicTateSymbol`: change of field commutes with the adic Tate
   symbol.
-* `TauCeti.finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero`,
-  `TauCeti.tateTwistTwoBaseChange_injective`: the kernel for a finite separable extension.
+* `TauCeti.tateTwistTwoBaseChange_eq_zero_iff`: for `L/K` embedded in `Kˢ`, a class dies in `L`
+  exactly when its restriction to the corresponding subgroup of `G_K` vanishes.
 
 ## References
 
@@ -258,9 +251,7 @@ theorem tateTwistTwoBaseChange_adicTateSymbol (hℓ : IsUnit (ℓ : K)) (x : Sym
   | symbol a b => simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-! ### Finite separable extensions -/
-
-section Finite
+/-! ### The kernel of the change of field -/
 
 /-- **Change of field vanishes exactly where restriction does**: for an algebraic extension `L/K`
 embedded in `Kˢ` by `σ`, a class of `H²(G_K, ℤ_ℓ(2))` dies in `H²(G_L, ℤ_ℓ(2))` exactly when its
@@ -293,32 +284,6 @@ theorem tateTwistTwoBaseChange_eq_zero_iff (σ : L →ₐ[K] SeparableClosure K)
   exact explicitMap2_eq_zero_iff_explicitRes2_eq_zero
     (absoluteGaloisGroupEquivFixingSubgroup K L σ)
     (absoluteGaloisGroupMap_separableClosureAlgEquiv K L σ) f hcont hcont' hsmul
-
-variable [Algebra.IsSeparable K L]
-
-/-- **A class that dies in a finite separable extension `L/K` is killed by `[L : K]`.** For an
-infinite extension the statement is empty, as `Module.finrank K L = 0`. -/
-theorem finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero
-    {x : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))}
-    (hx : tateTwistTwoBaseChange ℓ K L x = 0) : Module.finrank K L • x = 0 := by
-  by_cases hfin : FiniteDimensional K L
-  swap; · rw [Module.finrank_of_not_finite hfin, zero_nsmul]
-  let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  rw [← galoisSubgroup_index K L σ, galoisSubgroup_toSubgroup,
-    ← explicitCor2_comp_res2 _ _ _ (isOpen_fixingSubgroup_fieldRange K L σ),
-    (tateTwistTwoBaseChange_eq_zero_iff σ).1 hx, map_zero]
-
-/-- **Change of field is injective on `H²(G_K, ℤ_ℓ(2))`** for a finite separable extension of degree
-prime to `ℓ`. Finiteness is part of the hypothesis on `Module.finrank K L`, which is `0` for an
-infinite extension. -/
-theorem tateTwistTwoBaseChange_injective (h : ¬ ℓ ∣ Module.finrank K L) :
-    Function.Injective (tateTwistTwoBaseChange ℓ K L) := by
-  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
-  have hu : IsUnit (Module.finrank K L : ℤ_[ℓ]) := PadicInt.isUnit_natCast_iff.2 h
-  refine hu.smul_left_cancel.1 ?_
-  rw [Nat.cast_smul_eq_nsmul, smul_zero, finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero hx]
-
-end Finite
 
 end TauCeti
 

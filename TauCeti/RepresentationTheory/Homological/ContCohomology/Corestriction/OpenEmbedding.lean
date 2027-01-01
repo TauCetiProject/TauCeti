@@ -12,6 +12,7 @@ import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Nat
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Pullback
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Transitivity
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ProjectionFormula
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 /-!
 # Corestriction along an open embedding
@@ -49,7 +50,9 @@ embedding, that it is transitive in towers, and that it satisfies the projection
   along a map `f'` of coefficients with `f ∘ f' = id`, it is multiplication by the index of the
   image.
 * `TauCeti.ContCohomology.explicitMap1_id_explicitCorMap1`,
-  `TauCeti.ContCohomology.explicitMap2_id_explicitCorMap2`: naturality in the coefficients.
+  `TauCeti.ContCohomology.explicitMap2_id_explicitCorMap2`: naturality in the coefficients `M`.
+* `TauCeti.ContCohomology.explicitCorMap1_explicitMap1_id`,
+  `TauCeti.ContCohomology.explicitCorMap2_explicitMap2_id`: naturality in the coefficients `N`.
 * `TauCeti.ContCohomology.explicitCorMap1_explicitCorMap1`,
   `TauCeti.ContCohomology.explicitCorMap2_explicitCorMap2`: transitivity.
 * `TauCeti.ContCohomology.explicitCorMap1_eq_of_conj`,
@@ -264,6 +267,37 @@ theorem explicitMap2_id_explicitCorMap2 {M' : Type*} [AddCommGroup M'] [Topologi
   congr 1
   exact (DFunLike.congr_fun (explicitMap2_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x).symm
 
+omit [IsTopologicalGroup H] in
+/-- Corestriction along `(φ, f)` after an `H`-equivariant map `p : N' → N` of coefficients is the
+corestriction along `(φ, f ∘ p)`, in degree one. -/
+theorem explicitCorMap1_explicitMap1_id {N' : Type*} [AddCommGroup N'] [TopologicalSpace N']
+    [IsTopologicalAddGroup N'] [DistribMulAction H N'] [ContinuousSMul H N'] (p : N' →+ N)
+    (hp : Continuous p) (hequivp : ∀ (h : H) (n : N'), p (h • n) = h • p n) (x : H1 H N') :
+    explicitCorMap1 φ hφ f hf hequiv (explicitMap1 H N' H N (ContinuousMonoidHom.id H) p hp
+        (fun h n ↦ by simpa using hequivp h n) x) =
+      explicitCorMap1 φ hφ (f.comp p) (hf.comp hp) (fun h n ↦ by simp [hequiv, hequivp]) x := by
+  obtain ⟨κ, hκ, -⟩ := exists_rangeInv φ hφ _ rfl
+  have hU := isOpen_coe_range φ hφ
+  rw [explicitCorMap1_apply φ hφ f hf hequiv _ hU rfl κ hκ,
+    explicitCorMap1_apply φ hφ (f.comp p) _ _ _ hU rfl κ hκ]
+  congr 1
+  exact (DFunLike.congr_fun (explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x).symm
+
+/-- Corestriction along `(φ, f)` after an `H`-equivariant map `p : N' → N` of coefficients is the
+corestriction along `(φ, f ∘ p)`, in degree two. -/
+theorem explicitCorMap2_explicitMap2_id {N' : Type*} [AddCommGroup N'] [TopologicalSpace N']
+    [IsTopologicalAddGroup N'] [DistribMulAction H N'] [ContinuousSMul H N'] (p : N' →+ N)
+    (hp : Continuous p) (hequivp : ∀ (h : H) (n : N'), p (h • n) = h • p n) (x : H2 H N') :
+    explicitCorMap2 φ hφ f hf hequiv (explicitMap2 H N' H N (ContinuousMonoidHom.id H) p hp
+        (fun h n ↦ by simpa using hequivp h n) x) =
+      explicitCorMap2 φ hφ (f.comp p) (hf.comp hp) (fun h n ↦ by simp [hequiv, hequivp]) x := by
+  obtain ⟨κ, hκ, -⟩ := exists_rangeInv φ hφ _ rfl
+  have hU := isOpen_coe_range φ hφ
+  rw [explicitCorMap2_apply φ hφ f hf hequiv _ hU rfl κ hκ,
+    explicitCorMap2_apply φ hφ (f.comp p) _ _ _ hU rfl κ hκ]
+  congr 1
+  exact (DFunLike.congr_fun (explicitMap2_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x).symm
+
 end Defs
 
 section Transitivity
@@ -305,7 +339,8 @@ private theorem exists_ranges_comp (χ : K →ₜ* G) (hχ : IsOpenEmbedding χ)
     rintro _ ⟨k, rfl⟩
     exact ⟨ψ k, (hχφ k).symm⟩
   have hker : (ρ : U →* H).ker ≤ W.subgroupOf U := fun u hu ↦ by
-    have : (u : G) = 1 := by rw [← hρ, show ρ u = 1 from hu, map_one]
+    have hρu : ρ u = 1 := by simpa using hu
+    have : (u : G) = 1 := by rw [← hρ, hρu, map_one]
     exact Subgroup.mem_subgroupOf.2 (this ▸ W.one_mem)
   have hmap : (W.subgroupOf U).map (ρ : U →* H) = V := by
     subst hV hW
@@ -344,9 +379,7 @@ theorem explicitCorMap1_explicitCorMap1 (χ : K →ₜ* G) (hχ : IsOpenEmbeddin
     explicitCorMap1_apply χ hχ q hq hequivq _ hW rfl τ hτ,
     explicitCor1_trans G M _ _ hWU hU, AddMonoidHom.comp_apply, explicitCor1Le_apply]
   congr 2
-  refine DFunLike.congr_fun ((explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _).symm.trans <|
-    (explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans <|
-      explicitMap1_comp _ _ _ _ _ _ _ _ _ _ _ _ _ _) x
+  refine explicitMap1_explicitMap1_of_comp_eq _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ x
   · ext w
     simp [hστ]
   · ext p
@@ -399,14 +432,11 @@ omit [IsTopologicalAddGroup M] in
 private theorem exists_inner (g : G) : ∃ (c : G →ₜ* G) (s t : M →+ M),
     (∀ x, c x = g * x * g⁻¹) ∧ (∀ m, s m = g • m) ∧ (∀ m, t m = g⁻¹ • m) ∧
     IsOpenEmbedding c ∧ (c : G →* G).range = ⊤ ∧ Continuous s ∧ Continuous t ∧
-    (∀ x m, s (x • m) = c x • s m) ∧ ∀ x m, t (c x • m) = x • t m := by
-  have hc (x : G) : MulAut.conj g x = g * x * g⁻¹ := MulAut.conj_apply g x
-  have hco : IsOpenEmbedding (MulAut.conj g) := by
-    convert ((Homeomorph.mulLeft g).trans (Homeomorph.mulRight g⁻¹)).isOpenEmbedding using 1
-    exact funext fun x ↦ by simp
-  exact ⟨⟨(MulAut.conj g).toMonoidHom, hco.continuous⟩, DistribSMul.toAddMonoidHom M g,
-    DistribSMul.toAddMonoidHom M g⁻¹, hc, fun _ ↦ rfl, fun _ ↦ rfl, hco,
-    MonoidHom.range_eq_top.2 (MulAut.conj g).surjective, continuous_const_smul g,
+    (∀ x m, s (x • m) = c x • s m) ∧ ∀ x m, t (c x • m) = x • t m :=
+  ⟨(ContinuousAut.conj g).toContinuousMonoidHom, DistribSMul.toAddMonoidHom M g,
+    DistribSMul.toAddMonoidHom M g⁻¹, ContinuousAut.conj_apply g, fun _ ↦ rfl, fun _ ↦ rfl,
+    (ContinuousAut.conj g).toHomeomorph.isOpenEmbedding,
+    MonoidHom.range_eq_top.2 (ContinuousAut.conj g).surjective, continuous_const_smul g,
     continuous_const_smul g⁻¹, fun x m ↦ by simp [smul_smul],
     fun x m ↦ by simp [smul_smul, mul_assoc]⟩
 

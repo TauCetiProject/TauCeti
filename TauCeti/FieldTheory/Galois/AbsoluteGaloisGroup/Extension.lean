@@ -430,31 +430,6 @@ theorem absoluteGaloisGroupMap_separableClosureAlgEquiv :
   ContinuousMonoidHom.ext fun g ↦ (absoluteGaloisGroupMap_eq_iff _).2 fun y ↦ by simp
 
 variable {K L} in
-/-- **The image of `G_L` in `G_K` is the fixing subgroup of `L`**: if the embedding `σ : L → Kˢ`
-corresponds to the inclusion `L ⊆ Lˢ` under `τ : Kˢ → Lˢ`, then the image of the map `G_L → G_K`
-along `τ` is the subgroup fixing `σ(L)`. -/
-theorem _root_.AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup
-    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) {σ : L →ₐ[K] SeparableClosure K}
-    (hσ : ∀ x, τ (σ x) = algebraMap L _ x) :
-    (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range =
-      σ.fieldRange.fixingSubgroup := by
-  have : Algebra.IsSeparable K L := .of_algHom K _ σ
-  have : Algebra.IsSeparable K (SeparableClosure L) := .trans K L _
-  let e := (AlgEquiv.ofBijective τ τ.bijective_of_isSepClosed_of_isSeparable).symm
-  have he (x) : e (τ x) = x := e.apply_symm_apply x
-  obtain rfl : (e : SeparableClosure L →ₐ[K] SeparableClosure K).comp
-      (IsScalarTower.toAlgHom K L _) = σ :=
-    AlgHom.ext fun x ↦ (congrArg e (hσ x)).symm.trans (he _)
-  refine le_antisymm ?_ fun h hh ↦ ⟨(e.restrictScalarsAutCongr L).symm ⟨h, hh⟩, ?_⟩
-  · rintro _ ⟨g, rfl⟩
-    rw [IntermediateField.mem_fixingSubgroup_iff]
-    rintro _ ⟨x, rfl⟩
-    exact τ.injective <| (absoluteGaloisGroupMap_commutes τ g _).trans <|
-      (congrArg g (hσ x)).trans <| (g.commutes x).trans (hσ x).symm
-  · exact (absoluteGaloisGroupMap_eq_iff τ).2 fun x ↦
-      (e.restrictScalarsAutCongr_symm_apply_apply L _ _).trans (congrArg (τ <| h ·) (he x))
-
-variable {K L} in
 /-- An embedding `τ : Kˢ → Lˢ` over `K` identifies the separable closure of `K` in `L` with a
 subfield of `Kˢ`. -/
 theorem _root_.AlgHom.exists_algHom_separableClosure
@@ -487,6 +462,24 @@ theorem _root_.AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableCl
         (algebraMap L (SeparableClosure L)).injective).1 this
     refine hh x ⟨⟨y, mem_separableClosure_iff.2 hsep⟩, τ.injective ?_⟩
     exact (hσ _).trans hy
+
+variable {K L} in
+/-- **The image of `G_L` in `G_K` is the fixing subgroup of `L`**: if the embedding `σ : L → Kˢ`
+corresponds to the inclusion `L ⊆ Lˢ` under `τ : Kˢ → Lˢ`, then the image of the map `G_L → G_K`
+along `τ` is the subgroup fixing `σ(L)`. -/
+theorem _root_.AlgHom.range_absoluteGaloisGroupMap_eq_fixingSubgroup
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) {σ : L →ₐ[K] SeparableClosure K}
+    (hσ : ∀ x, τ (σ x) = algebraMap L _ x) :
+    (absoluteGaloisGroupMap τ : AbsoluteGaloisGroup L →* AbsoluteGaloisGroup K).range =
+      σ.fieldRange.fixingSubgroup := by
+  have : Algebra.IsSeparable K L := .of_algHom K _ σ
+  have hmem (x : L) : x ∈ separableClosure K L :=
+    mem_separableClosure_iff.2 (Algebra.IsSeparable.isSeparable K x)
+  rw [τ.range_absoluteGaloisGroupMap_eq_fixingSubgroup_separableClosure
+    (σ := σ.comp (separableClosure K L).val) fun x ↦ hσ x]
+  congr 1
+  ext y
+  exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, hx⟩, fun ⟨x, hx⟩ ↦ ⟨⟨x, hmem x⟩, hx⟩⟩
 
 variable {K}
 

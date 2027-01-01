@@ -203,14 +203,9 @@ theorem continuous_map (f : Ω →* Ω') : Continuous (map (p := p) f) :=
 theorem map_bijective {f : Ω →* Ω'}
     (hf : Function.Bijective (TateModule.map (p := p) (Units.map f).toAdditive)) :
     Function.Bijective (map (p := p) f) := by
-  let e := LinearEquiv.ofBijective (TateModule.mapLinearMap (p := p) (Units.map f).toAdditive) <| by
+  have h : Function.Bijective (TateModule.mapLinearMap (p := p) (Units.map f).toAdditive) := by
     rwa [funext (TateModule.mapLinearMap_apply _)]
-  have h : map (p := p) f =
-      ((equivTensorProduct p Ω).trans ((TensorProduct.congr e e).trans
-        (equivTensorProduct p Ω').symm)).toLinearMap :=
-    LinearMap.toAddMonoidHom_injective <| addMonoidHom_ext fun x y ↦ by simp [e]
-  rw [h]
-  exact LinearEquiv.bijective _
+  simpa [map] using TensorProduct.map_bijective h h
 
 /-- An extension of a separably closed field to a domain induces a bijection on `ℤ_p(2)`. -/
 theorem map_bijective_of_isSepClosed {Ω Ω' : Type*} [Field Ω] [IsSepClosed Ω] [CommRing Ω']

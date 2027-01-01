@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestrict
 public import TauCeti.RingTheory.MilnorK.Transfer.Finite
 import Mathlib.FieldTheory.PurelyInseparable.Tower
 import TauCeti.FieldTheory.GaloisCohomology.Corestriction.AdicKummer
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
 import TauCeti.RingTheory.MilnorK.Transfer.DegreeTwo
 
 /-!
@@ -43,6 +45,9 @@ determined by them (`TauCeti.SymbolGroup.apply_transfer_of_apply_symbol_algebraM
 * `TauCeti.tateTwistTwoCor_eq_finInsepDegree_nsmul_explicitCorMap2`: every embedding `Kˢ → Lˢ`
   computes it.
 * `TauCeti.tateTwistTwoCor_tateTwistTwoBaseChange`: `cor ∘ res` is multiplication by `[L : K]`.
+* `TauCeti.finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero`,
+  `TauCeti.tateTwistTwoBaseChange_injective`: a class that dies in `L` is killed by `[L : K]`, and
+  change of field is injective if `ℓ` does not divide `[L : K]`.
 * `TauCeti.tateTwistTwoCor_self`, `TauCeti.tateTwistTwoCor_tateTwistTwoCor`: functoriality.
 * `TauCeti.tateTwistTwoCor_adicKummerCup`: the projection formula for Kummer classes.
 * `TauCeti.adicTateSymbol_transfer`: **the transfer square** `h_K (N x) = cor (h_L x)`.
@@ -121,10 +126,32 @@ theorem tateTwistTwoCor_tateTwistTwoBaseChange
     tateTwistTwoCor ℓ K L (tateTwistTwoBaseChange ℓ K L x) = Module.finrank K L • x := by
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
   rw [tateTwistTwoCor_eq_finInsepDegree_nsmul_explicitCorMap2 τ,
-    tateTwistTwoBaseChange_eq_explicitMap2 τ, smul_apply, explicitCorMap2_explicitMap2 _ _ _ _ _ _ _ _
+    tateTwistTwoBaseChange_eq_explicitMap2 τ, smul_apply,
+    explicitCorMap2_explicitMap2 _ _ _ _ _ _ _ _
       (tateTwistTwoCoeffEquiv_symm_tateTwistTwoCoeffBaseChange ℓ τ),
     τ.index_range_absoluteGaloisGroupMap, smul_smul, mul_comm,
     Field.finSepDegree_mul_finInsepDegree]
+
+omit [FiniteDimensional K L] in
+/-- **A class that dies in a finite extension `L / K`, separable or not, is killed by
+`[L : K]`.** For an infinite extension the statement is empty, as `Module.finrank K L = 0`. -/
+theorem finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero
+    {x : H2 (AbsoluteGaloisGroup K) (PadicTateTwistTwo ℓ (SeparableClosure K))}
+    (hx : tateTwistTwoBaseChange ℓ K L x = 0) : Module.finrank K L • x = 0 := by
+  by_cases hfin : FiniteDimensional K L
+  swap; · rw [Module.finrank_of_not_finite hfin, zero_nsmul]
+  rw [← tateTwistTwoCor_tateTwistTwoBaseChange, hx, map_zero]
+
+omit [FiniteDimensional K L] in
+/-- **Change of field is injective on `H²(G_K, ℤ_ℓ(2))`** for a finite extension of degree prime
+to `ℓ`, separable or not. Finiteness is part of the hypothesis on `Module.finrank K L`, which is `0`
+for an infinite extension. -/
+theorem tateTwistTwoBaseChange_injective (h : ¬ ℓ ∣ Module.finrank K L) :
+    Function.Injective (tateTwistTwoBaseChange ℓ K L) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  have hu : IsUnit (Module.finrank K L : ℤ_[ℓ]) := PadicInt.isUnit_natCast_iff.2 h
+  refine hu.smul_left_cancel.1 ?_
+  rw [Nat.cast_smul_eq_nsmul, smul_zero, finrank_nsmul_eq_zero_of_tateTwistTwoBaseChange_eq_zero hx]
 
 /-- The corestriction of the trivial extension `K / K` is the identity. -/
 @[simp]
