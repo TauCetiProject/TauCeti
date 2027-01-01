@@ -27,8 +27,10 @@ and let `H^{s,p}` be the Bessel-potential spaces of distributional sections of `
 has a class in every `H^{s,p}` (`TauCeti.SquareChartPartition.besselPotentialOfContMDiffSection`),
 and for `p = 2` this is its class in the Sobolev space `H^s`. These classes determine the section
 and are dense (`besselPotentialOfContMDiffSection_injective`,
-`denseRange_besselPotentialOfContMDiffSection`), and the inclusions and embeddings between the
-spaces `H^{s,p}` fix them (`besselPotentialExponentInclusion_besselPotentialOfContMDiffSection`,
+`denseRange_besselPotentialOfContMDiffSection`), so that continuous linear maps on `H^{s,p}` are
+determined by their values on them (`clm_ext_of_forall_besselPotentialOfContMDiffSection`). The
+inclusions and embeddings between the spaces `H^{s,p}` fix them
+(`besselPotentialExponentInclusion_besselPotentialOfContMDiffSection`,
 `besselPotentialSobolevEmbedding_besselPotentialOfContMDiffSection`). This file collects the
 inequalities between the norms of these classes that are used to improve the regularity of families
 of solutions of nonlinear elliptic equations.
@@ -137,6 +139,16 @@ theorem denseRange_besselPotentialOfContMDiffSection :
       besselPotentialToDistribution_ofMemBesselPotential] using hu.symm
 
 variable {s}
+
+/-- **Extensionality by smooth sections.** Let `1 < p < ∞`. Two continuous linear maps on `H^{s,p}`,
+with values in a Hausdorff space, are equal if they agree on smooth sections, since these are
+dense. -/
+theorem clm_ext_of_forall_besselPotentialOfContMDiffSection {X : Type*} [TopologicalSpace X]
+    [T2Space X] [AddCommMonoid X] [Module ℝ X] {S T : B.besselPotentialSpace s p →L[ℝ] X}
+    (h : ∀ u, S (B.besselPotentialOfContMDiffSection s hp hp_top u) =
+      T (B.besselPotentialOfContMDiffSection s hp hp_top u)) : S = T :=
+  DFunLike.coe_injective <| (B.denseRange_besselPotentialOfContMDiffSection s hp hp_top).equalizer
+    S.continuous T.continuous (funext h)
 
 /-- Lowering the order does not change a smooth section. -/
 @[simp]
