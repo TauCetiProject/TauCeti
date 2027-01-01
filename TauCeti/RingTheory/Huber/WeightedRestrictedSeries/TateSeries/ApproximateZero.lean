@@ -84,10 +84,11 @@ private theorem continuousAt_weightedEval_of_mem_tateSeriesPlus {g : tateSeries 
     (mem_tateSeriesPlus_iff.mp (tateSeries.mapRingHom_mem_tateSeriesPlus hφ hPQ hg))
     (t := fun i ↦ ⟨x i, hxQ (some i)⟩) (u := fun i ↦ ⟨t i, htQ i⟩) (m := m)
     fun i ↦ ⟨⟨_, ht i⟩, Subtype.ext (hsub i)⟩)
-  simp only [tateSeries.coe_mapRingHom, weightedEval_map, RingHomCompTriple.comp_eq] at h
+  simp only [tateSeries.coe_mapRingHom, weightedEval_map, RingHomCompTriple.comp_eq,
+    smul_eq_mul] at h
   have := hm (Set.mul_mem_mul rfl hr)
   rw [Set.mem_preimage, ← sub_add_cancel (weightedEval φ t _) (weightedEval φ x _), add_comm, ← h]
-  exact this
+  simpa only [Set.mem_preimage] using this
 
 include hφ in
 /-- **Evaluation of a restricted series is continuous in the point**, at a point with power-bounded
@@ -113,7 +114,7 @@ variable {P} {ϖ : A} (hϖ : IsPseudoUniformizer ϖ) {G : Fin N → tateSeries N
 
 include hφ hG in
 /-- The data of Newton's method over a ring of definition of `C`. -/
-private theorem adjugate_mul_jacobian {Q : PairOfDefinition C}
+private theorem exists_mul_jacobianMatrix_eq_pow_smul_one {Q : PairOfDefinition C}
     (hPQ : ∀ a ∈ P.ringOfDefinition, φ a ∈ Q.ringOfDefinition) {t : Fin N → C}
     (ht : ∀ i, t i ∈ Q.ringOfDefinition) {d : C} (hd : d ∈ Q.ringOfDefinition) {k : ℕ}
     (hJ : d * weightedEval φ t (tateSeries.jacobian G : MvPowerSeries (Fin N) A) = φ ϖ ^ k) :
@@ -157,7 +158,8 @@ theorem exists_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, Is
       simp [ht, hr, hd, Fin.forall_fin_two,
         IsPowerBounded.of_isTopologicallyNilpotent hϖ'.isTopologicallyNilpotent])
   have hϖQ : φ ϖ ∈ Q.ringOfDefinition := hQ (.inr 0)
-  obtain ⟨M, hM⟩ := adjugate_mul_jacobian hφ hG hPQ (fun i ↦ hQ (.inl (.inl i))) (hQ (.inr 1)) hJ
+  obtain ⟨M, hM⟩ := exists_mul_jacobianMatrix_eq_pow_smul_one hφ hG hPQ
+    (fun i ↦ hQ (.inl (.inl i))) (hQ (.inr 1)) hJ
   obtain ⟨u, ⟨-, hu0, hu⟩, -⟩ := existsUnique_weightedEval_tateSeries_eq_zero Q ⟨φ ϖ, hϖQ⟩ hϖ' N
     (fun i ↦ tateSeries.mapRingHom hφ (G i))
     (fun i ↦ tateSeries.mapRingHom_mem_tateSeriesPlus hφ hPQ (hG i))
@@ -198,7 +200,8 @@ theorem eq_of_weightedEval_tateSeries_eq_zero {t : Fin N → C} (ht : ∀ i, IsP
     (mul_mem (pow_mem hϖQ _) (hQ (.inl (.inr (.inl i)))))
   have hvQ (i) : v i ∈ Q.ringOfDefinition := hv i ▸ add_mem (hQ (.inl (.inl i)))
     (mul_mem (pow_mem hϖQ _) (hQ (.inl (.inr (.inr i)))))
-  obtain ⟨M, hM⟩ := adjugate_mul_jacobian hφ hG hPQ (fun i ↦ hQ (.inl (.inl i))) (hQ (.inr 1)) hJ
+  obtain ⟨M, hM⟩ := exists_mul_jacobianMatrix_eq_pow_smul_one hφ hG hPQ
+    (fun i ↦ hQ (.inl (.inl i))) (hQ (.inr 1)) hJ
   have h0 {w : Fin N → C} (h : ∀ i, weightedEval φ w (G i : MvPowerSeries (Fin N) A) = 0) (i) :
       weightedEval (RingHom.id C) (fun l ↦ w l)
         (tateSeries.mapRingHom hφ (G i) : MvPowerSeries (Fin N) C) = 0 := by

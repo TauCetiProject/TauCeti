@@ -42,7 +42,7 @@ powers of a pseudouniformiser.
   root of it contain the root.
 * `TauCeti.Huber.PairOfDefinition.eq_of_isRoot_of_isTopologicallyNilpotent`: local uniqueness of
   simple roots.
-* `TauCeti.Huber.exists_aeval_eq_zero_mem_nhds`: continuity of simple roots.
+* `TauCeti.Huber.exists_mem_aeval_eq_zero_of_mem_nhds`: continuity of simple roots.
 * `Subfield.HasDenseSeparableGenerator`: the condition above.
 * `Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure`: it passes to dense subfields.
 * `Subfield.HasDenseSeparableGenerator.of_finite_formallyUnramified`: it passes to the image of `A`,
@@ -348,7 +348,7 @@ private theorem eventually_exists_isRoot {n : ℕ} {p : Fin n → L} {θ : L}
 /-- **Continuity of a simple root.** Let `θ` be a simple root of a polynomial `f` over a complete
 Tate field `L`, and suppose that the coefficients of `f` lie in the closure of a subfield `k`.
 Arbitrarily close to `θ` there is a simple root of a polynomial with coefficients in `k`. -/
-theorem exists_aeval_eq_zero_mem_nhds {f : L[X]} {θ : L} (hfθ : f.IsRoot θ)
+theorem exists_mem_aeval_eq_zero_of_mem_nhds {f : L[X]} {θ : L} (hfθ : f.IsRoot θ)
     (hd : f.derivative.eval θ ≠ 0) {k : Subfield L} (hk : ∀ i, f.coeff i ∈ k.topologicalClosure)
     {W : Set L} (hW : W ∈ 𝓝 θ) :
     ∃ g : k[X], ∃ y ∈ W, aeval y g = 0 ∧ aeval y g.derivative ≠ 0 := by
@@ -435,7 +435,7 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_le_topologicalClosure {k k
   have hfd : f.derivative.eval θ ≠ 0 := by
     simpa [f, derivative_map, eval_map_algebraMap] using
       hθ.aeval_derivative_ne_zero (minpoly.aeval k' θ)
-  obtain ⟨g, y, hy, hgy, hgd⟩ := exists_aeval_eq_zero_mem_nhds hfθ hfd hfk
+  obtain ⟨g, y, hy, hgy, hgd⟩ := exists_mem_aeval_eq_zero_of_mem_nhds hfθ hfd hfk
     (eventually_mem_subfield_of_isRoot hfθ hfd hϖ)
   have hg0 : g ≠ 0 := by rintro rfl; simp at hgd
   have hyint : IsIntegral k y := (show IsAlgebraic k y from ⟨g, hg0, hgy⟩).isIntegral
@@ -481,6 +481,9 @@ theorem _root_.Subfield.HasDenseSeparableGenerator.of_finite_formallyUnramified 
       | tmul c b =>
         have hk : k ≤ Subfield.closure (Set.range ε) :=
           Subfield.closure_mono (Set.range_comp_subset_range φ ε)
+        have hq : q (c ⊗ₜ b) = (c : L) * ε b := by
+          simp [q, ε', Algebra.ofId_apply, Algebra.algebraMap_ofSubsemiring_apply]
+        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hq]
         exact mul_mem (hk c.property) (Subfield.subset_closure ⟨b, rfl⟩)
     · rintro _ ⟨b, rfl⟩
       exact ⟨1 ⊗ₜ b, by simp [q, ε']⟩
