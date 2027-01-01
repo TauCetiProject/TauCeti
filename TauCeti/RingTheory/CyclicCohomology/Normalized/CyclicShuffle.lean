@@ -100,11 +100,6 @@ private theorem wordEval_of_ne {n : ℕ} (T : MultilinearMap (RingHom.id k) (fun
     {w : List C} (h : w.length ≠ n) : wordEval T w = 0 :=
   dite_eq_right h
 
-omit [AddCommGroup C] in
-private theorem exists_ofFn_eq {n : ℕ} {w : List C} (h : w.length = n) :
-    ∃ c : Fin n → C, ofFn c = w := by
-  subst h; exact ⟨w.get, ofFn_get w⟩
-
 /-- The multilinear map in variables indexed by `ι` which evaluates `T` at the word of variables
 `w`, if every variable occurs exactly once in `w`. -/
 private def indexEval {n : ℕ} (T : MultilinearMap (RingHom.id k) (fun _ : Fin n ↦ C) M)
@@ -248,8 +243,7 @@ private theorem nodup_of_perm {p q : ℕ} {w : List (Fin (p + 1) ⊕ Fin (q + 1)
       ofFn Sum.inl from (ofFn_succ ..).symm,
     show Sum.inr 0 :: ofFn (fun i : Fin q ↦ (.inr i.succ : Fin (p + 1) ⊕ Fin (q + 1))) =
       ofFn Sum.inr from (ofFn_succ ..).symm]
-  refine nodup_append'.2 ⟨nodup_ofFn.2 Sum.inl_injective, nodup_ofFn.2 Sum.inr_injective, ?_⟩
-  simp [List.Disjoint, mem_ofFn']
+  exact nodup_ofFn_append_ofFn.2 (by simpa using Function.injective_id)
 
 private theorem mem_of_perm {p q : ℕ} {w : List (Fin (p + 1) ⊕ Fin (q + 1))}
     (hw : w ~ .inl 0 :: varL p q ++ .inr 0 :: varR p q) (i) : i ∈ w := by
@@ -292,13 +286,6 @@ private theorem exists_liftVars_word (u : List A) (v : List A') (a : A) (b : A')
     rw [hu, hv]
     exact lift₂_tensor_tensor _ _ _ _ _
 
-/-- Evaluation of multilinear maps at a tuple, as an additive map. -/
-private def evalHom {ι M : Type*} [AddCommGroup M] [Module k M] (c : ι → C) :
-    MultilinearMap (RingHom.id k) (fun _ : ι ↦ C) M →+ M where
-  toFun Φ := Φ c
-  map_zero' := rfl
-  map_add' _ _ := rfl
-
 /-- The normalized tensor with its first two variables multiplied. -/
 private def mulTensor (n : ℕ) : MultilinearMap (RingHom.id k) (fun _ : Fin (n + 2) ↦ C)
     (normalizedHochschildChains k C n) :=
@@ -330,7 +317,9 @@ private theorem shuffleVars_apply (p q n : ℕ) (c : Fin (p + 1) ⊕ Fin (q + 1)
     shuffleSum ((varL p q).map c) ((varR p q).map c)
       (fun w ↦ word k C n (c (.inl 0) * c (.inr 0) :: w)) := by
   rw [shuffleSum_map]
-  refine (map_shuffleSum (evalHom c) _ _ _).trans (shuffleSum_congr fun w hw ↦ ?_)
+  refine (map_shuffleSum (FunLike.evalAddMonoidHom
+    (MultilinearMap (RingHom.id k) (fun _ ↦ C) (normalizedHochschildChains k C n)) c)
+    _ _ _).trans (shuffleSum_congr fun w hw ↦ ?_)
   have hw' : Sum.inl 0 :: Sum.inr 0 :: w ~ .inl 0 :: varL p q ++ .inr 0 :: varR p q :=
     ((hw.cons _).trans perm_middle.symm).cons _
   exact (indexEval_apply _ (nodup_of_perm hw') (mem_of_perm hw') c).trans
@@ -403,10 +392,7 @@ private theorem map_B_word {M : Type*} [AddCommGroup M] [Module k M] {p : ℕ}
 
 private theorem commute_of_mem (hfg : ∀ a b, Commute (f a) (g b)) (u : List A) (v : List A') :
     ∀ x ∈ u.map f, ∀ y ∈ v.map g, Commute x y := by
-  intro x hx y hy
-  obtain ⟨x, -, rfl⟩ := mem_map.1 hx
-  obtain ⟨y, -, rfl⟩ := mem_map.1 hy
-  exact hfg x y
+  simp [hfg]
 
 /-- The shuffle product of chains of degrees `p` and `q` has degree `p + q`. -/
 theorem shuffle_eq_zero {p q n : ℕ} (h : p + q ≠ n) (x : normalizedHochschildChains k A p)
@@ -447,7 +433,9 @@ private theorem cyclicShuffleVars_apply (p q n : ℕ) (c : Fin (p + 1) ⊕ Fin (
     cyclicShuffleSum (c (.inl 0)) ((varL p q).map c) (c (.inr 0)) ((varR p q).map c)
       (fun w ↦ word k C (n + 1) (1 :: w)) := by
   rw [cyclicShuffleSum_map]
-  refine (map_cyclicShuffleSum (evalHom c) _ _ _ _ _).trans (cyclicShuffleSum_congr fun w hw ↦ ?_)
+  refine (map_cyclicShuffleSum (FunLike.evalAddMonoidHom
+    (MultilinearMap (RingHom.id k) (fun _ ↦ C) (normalizedHochschildChains k C (n + 1))) c)
+    _ _ _ _ _).trans (cyclicShuffleSum_congr fun w hw ↦ ?_)
   exact (indexEval_apply _ (nodup_of_perm hw) (mem_of_perm hw) c).trans
     (wordEval_curryLeft_tensor n _)
 

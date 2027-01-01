@@ -66,7 +66,8 @@ namespace List
 variable {α β M N G : Type*} [AddCommGroup M] [AddCommGroup N] [FunLike G M N]
   [AddMonoidHomClass G M N]
 
-/-- Induction on two words along the recursion for shuffles. -/
+/-- Induction on two words along the recursion for shuffles. The induction principle generated for
+`List.shuffles` is not available here, since the body of that definition is not exposed. -/
 private theorem shuffle_induction {P : List α → List α → Prop} (nil_left : ∀ v, P [] v)
     (nil_right : ∀ a u, P (a :: u) [])
     (cons_cons : ∀ a u b v, P u (b :: v) → P (a :: u) v → P (a :: u) (b :: v)) :
