@@ -44,6 +44,7 @@ module-compact.
   (`norm_mulLeft`). If `A` has a left unit, every adjointable operator is of this form
   (`mulLeft_surjective_of_forall_mul_eq`).
 * `TauCeti.AdjointableMap.mulLeftStarHom A`: the isometric `⋆`-homomorphism `a ↦ L_a`.
+* `TauCeti.AdjointableMap.scalarAction A`: the action `c ↦ c • 1` of `ℂ` by scalars.
 * `TauCeti.AdjointableMap.toSpanSingleton A x`: for a vector `x` of any right Hilbert `A`-module,
   the adjointable map `a ↦ x a` out of the right self-module, with adjoint `y ↦ ⟨x, y⟩_A`.
 * `TauCeti.AdjointableMap.rankOne_eq_mulLeft`: `θ_{a,b} = L_{a * star b}`.
@@ -178,6 +179,20 @@ theorem mulLeft_one {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRi
   ext fun x ↦ by simp [one_def]
 
 end MulLeft
+
+section ScalarAction
+
+variable (A) in
+/-- The action of `ℂ` by scalars on the right self-module of `A`, `c ↦ c • 1`. -/
+noncomputable def scalarAction : ℂ →⋆ₙₐ[ℂ] AdjointableMap Aᵐᵒᵖ A A :=
+  (StarAlgHom.ofId ℂ (AdjointableMap Aᵐᵒᵖ A A)).toNonUnitalStarAlgHom
+
+@[simp]
+theorem scalarAction_apply_apply (c : ℂ) (a : A) : scalarAction A c a = c • a := by
+  rw [scalarAction, StarAlgHom.coe_toNonUnitalStarAlgHom, StarAlgHom.ofId_apply,
+    algebraMap_apply]
+
+end ScalarAction
 
 /-! ### Maps out of the right self-module -/
 
