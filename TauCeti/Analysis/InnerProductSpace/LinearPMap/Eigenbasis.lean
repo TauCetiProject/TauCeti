@@ -16,7 +16,6 @@ import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import TauCeti.LinearAlgebra.LinearPMap.Basic
-import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SmulSub
 
 /-!
 # Orthonormal eigenbases of symmetric operators with compact resolvent
@@ -118,13 +117,6 @@ theorem IsFormalAdjoint.exists_hilbertBasis_forall_apply_eq_smul_of_orthogonalFa
   refine ⟨_, HilbertBasis.mkOfOrthogonalEqBot hv hsp, fun p ↦ (hT p.1).eigenvalues rfl p.2, ?_⟩
   rw [HilbertBasis.coe_mkOfOrthogonalEqBot]
   exact hev
-
-omit [CompleteSpace E] in
-/-- The resolvent at a resolvent point is injective: it is a linear equivalence onto the domain. -/
-private theorem resolvent_injective {A : E →ₗ.[𝕜] E} {z : 𝕜} (hz : z ∈ A.continuousResolventSet) :
-    Function.Injective (A.resolvent z) := by
-  have h := Subtype.val_injective.comp (resolventEquivDomain hz).injective
-  simpa only [Function.comp_def, coe_resolventEquivDomain_apply] using h
 
 /-- **Orthonormal eigenbasis from a compact resolvent over `ℝ` or `ℂ`.** A Hilbert space
 over `ℝ` or `ℂ` carrying a symmetric partial linear map `A` with compact resolvent has a Hilbert

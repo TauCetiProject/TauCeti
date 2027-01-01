@@ -194,12 +194,8 @@ theorem invOneAddSq_apply_add_apply (x : A.domain) (hx : A x ∈ A.domain) :
 
 /-- `(1 + A²)⁻¹` is injective. -/
 theorem invOneAddSq_injective : Function.Injective A.invOneAddSq := by
-  refine (injective_iff_map_eq_zero _).mpr fun y hy => ?_
-  have h0 : (⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩ : A.domain) = 0 := Subtype.ext hy
-  have h0' : (⟨A ⟨A.invOneAddSq y, A.invOneAddSq_mem_domain y⟩,
-      A.apply_invOneAddSq_mem_domain y⟩ : A.domain) = 0 :=
-    Subtype.ext ((congrArg A h0).trans A.map_zero)
-  rw [← invOneAddSq_add_apply_apply hp hm y, h0', A.map_zero, hy, add_zero]
+  rw [invOneAddSq_def, ContinuousLinearMap.coe_comp]
+  exact (resolvent_injective hm).comp (resolvent_injective hp)
 
 /-- The eigenspace of `(1 + A²)⁻¹` for the eigenvalue `0`, its kernel, is trivial. -/
 theorem eigenspace_invOneAddSq_zero_eq_bot : eigenspace (A.invOneAddSq : End ℂ X) 0 = ⊥ := by

@@ -31,7 +31,8 @@ Over a noncommutative ring, the scalar expression `x ↦ lambda • x - A x` nee
 The predicate still requires its inverse to be linear over the full scalar ring; a parameter
 whose shift is not linear therefore does not belong to the resolvent set.
 
-This file gives the graph characterization, the two inverse identities, the fact that a point of the
+This file gives the graph characterization, the two inverse identities, the injectivity of the
+resolvent on the resolvent set (`LinearPMap.resolvent_injective`), the fact that a point of the
 resolvent set is not an eigenvalue, and the fact that an operator has no proper extension sharing a
 resolvent point. An approximate solution of `(lambda • I - A) x = y` determines the resolvent up to
 the resolvent of its error (`LinearPMap.resolvent_apply_eq_sub_of_smul_sub_apply_eq`). Over rings,
@@ -124,6 +125,12 @@ theorem IsResolventAt.smul_sub_surjective (h : IsResolventAt A lambda R) :
 theorem IsResolventAt.smul_sub_bijective (h : IsResolventAt A lambda R) :
     Function.Bijective fun x : A.domain => lambda • (x : X) - A x :=
   ⟨h.smul_sub_injective, h.smul_sub_surjective⟩
+
+/-- An inverse `R` of `lambda • I - A` is injective: `lambda • I - A` recovers `y` from `R y`. -/
+theorem IsResolventAt.injective (h : IsResolventAt A lambda R) : Function.Injective R := by
+  intro y y' hy
+  have hy' : (⟨R y, h.mem_domain y⟩ : A.domain) = ⟨R y', h.mem_domain y'⟩ := Subtype.ext hy
+  rw [← h.smul_sub_apply y, hy', hy, h.smul_sub_apply y']
 
 /-- The right-inverse identity solved for `A`: `A (R y) = lambda • R y - y`. -/
 theorem IsResolventAt.apply_eq_smul_sub (h : IsResolventAt A lambda R) (y : X) :
@@ -231,6 +238,11 @@ theorem smul_sub_apply_resolvent (h : lambda ∈ continuousResolventSet A) (y : 
 @[simp] theorem apply_resolvent (h : lambda ∈ continuousResolventSet A) (y : X) :
     A ⟨A.resolvent lambda y, A.resolvent_mem_domain lambda y⟩ = lambda • A.resolvent lambda y - y :=
   (isResolventAt_resolvent h).apply_eq_smul_sub y
+
+/-- The resolvent at a point of the resolvent set is injective. -/
+theorem resolvent_injective (h : lambda ∈ continuousResolventSet A) :
+    Function.Injective (A.resolvent lambda) :=
+  (isResolventAt_resolvent h).injective
 
 /-- The composite `y ↦ V (R(lambda, A) y)` of the resolvent with a partial semilinear map `V`
 whose domain contains that of `A`, as a semilinear map. -/
