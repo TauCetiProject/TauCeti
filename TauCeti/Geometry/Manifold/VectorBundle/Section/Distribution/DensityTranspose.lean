@@ -441,6 +441,7 @@ theorem extendBundleDistributionCLM_add (hA : ∃ B, A.IsDensityTranspose B)
 /-- **The density transpose of a real multiple** of an operator is the multiple of its density
 transpose. When `A` has no density transpose, neither does `c • A` for `c ≠ 0`, and both sides
 vanish. -/
+@[simp]
 theorem densityTranspose_smul (c : ℝ) : (c • A).densityTranspose = c • A.densityTranspose := by
   by_cases hA : ∃ B, A.IsDensityTranspose B
   · exact (hA.choose_spec.isDensityTranspose_densityTranspose.smul c).densityTranspose_eq
@@ -452,10 +453,11 @@ theorem densityTranspose_smul (c : ℝ) : (c • A).densityTranspose = c • A.d
     simpa [smul_smul, inv_mul_cancel₀ hc] using hB.smul c⁻¹
 
 /-- **The action on distributional sections of a real multiple** is the multiple of the action. -/
+@[simp]
 theorem extendBundleDistributionCLM_smul (c : ℝ) :
     (c • A).extendBundleDistributionCLM = c • A.extendBundleDistributionCLM := by
   ext T φ
-  simp [densityTranspose_smul c]
+  simp
 
 end AddSub
 
