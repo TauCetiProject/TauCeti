@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.RationalPo
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.AlgebraicGeometry.Curves.Picard.AbelJacobiBaseChange
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Hom
 
 /-!
 # The group of rational points of the Jacobian of a pointed curve
@@ -54,6 +55,10 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 -- `k` is not determined by `X`.
 variable [IsIntegral X] [Fact (∀ y : X, Order.coheight y ≤ 1)]
 
+-- The monoidal unit `𝟙_ (Over (Spec k))` is `Over.mk (𝟙 (Spec k))` by definition. This composite
+-- relies on that identification: the middle equivalence lands in morphisms out of
+-- `𝟙_ (Over (Spec k))`, while `picardComponentZeroIdAddEquiv` takes morphisms out of
+-- `Over.mk (𝟙 (Spec k))`. The two theorems below use the same identification.
 /-- **The rational points of the Jacobian of a pointed curve are its group `Pic⁰`.** Let `X` be a
 smooth proper geometrically connected curve over `k` with a rational point `x₀`. This sends a
 `k`-point of the Jacobian to the corresponding degree-zero line-bundle class on `X`; addition of
@@ -74,61 +79,36 @@ theorem coe_jacobianPointsAddEquivPicZero
       (picardComponentIdEquivOfSection hx₀ 0
         ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul ≫
           eqToHom (jacobian_toOver (X ↘ Spec (.of k))))).val := by
-  let s : 𝟙_ (Over (Spec (.of k))) ⟶ (jacobian (X ↘ Spec (.of k))).toOver :=
-    (specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul
-  let e := eqToIso (jacobian_toOver (X ↘ Spec (.of k)))
-  have htransport :
-      Hom.mulEquivCongrRight e (𝟙_ (Over (Spec (.of k)))) s =
-        s ≫ eqToHom (jacobian_toOver (X ↘ Spec (.of k))) :=
-    (Hom.mulEquivCongrRight_apply e _ s).trans <|
-      (DFunLike.congr_fun (MonCat.hom_ofHom _) s).trans <|
-        (IsMonHom.monoidHom_apply e.hom _ s).trans <|
-          congrArg (fun f ↦ s ≫ f) (eqToIso.hom _)
-  let t := (Hom.mulEquivCongrRight e (𝟙_ (Over (Spec (.of k))))).toAdditive
-    ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm.toAdditive P)
-  have hcomp : jacobianPointsAddEquivPicZero hx₀ P = picardComponentZeroIdAddEquiv hx₀ t :=
-    (AddEquiv.trans_apply _ _ P).trans (AddEquiv.trans_apply _ _ _)
-  have ht : t.toMul = Hom.mulEquivCongrRight e (𝟙_ (Over (Spec (.of k)))) s := by
-    dsimp only [t, s]
-    exact congrArg Additive.toMul <|
-      (MulEquiv.toAdditive_apply_apply _ _).trans <|
-        congrArg Additive.ofMul <| congrArg _ <| congrArg Additive.toMul <|
-          MulEquiv.toAdditive_apply_apply _ _
-  have hzero :
-      ((picardComponentZeroIdAddEquiv hx₀ t : LineBundleClass.picZero k X) :
-        Additive (LineBundleClass X)).toMul =
-      (picardComponentIdEquivOfSection hx₀ 0 t.toMul).val := coe_picardComponentZeroIdAddEquiv hx₀ t
-  exact (congrArg (fun a : LineBundleClass.picZero k X ↦
-        (a : Additive (LineBundleClass X)).toMul) hcomp).trans <|
-    hzero.trans <| congrArg (fun q ↦ (picardComponentIdEquivOfSection hx₀ 0 q).val)
-      (ht.trans htransport)
+  -- Uses the identification of `𝟙_ (Over (Spec k))` with `Over.mk (𝟙 (Spec k))`
+  -- noted at `jacobianPointsAddEquivPicZero`.
+  unfold jacobianPointsAddEquivPicZero
+  erw [AddEquiv.trans_apply, AddEquiv.trans_apply, coe_picardComponentZeroIdAddEquiv,
+    MulEquiv.toAdditive_apply_apply, MulEquiv.toAdditive_apply_apply]
+  erw [Hom.mulEquivCongrRight_eq_comp, eqToIso.hom, MulEquiv.toAdditive_apply_apply, toMul_ofMul]
 
-/-- The class on `X` assigned to a rational point `P` of the Jacobian represents, on the fibre
-over the identity, the same section of the relative Picard sheaf as `P` does under
-`jacobianRepresentableBy`, up to the identification of degree-zero sections with sections of the
-relative Picard sheaf. -/
-theorem relativePicardToFppfSheaf_app_mk_jacobianPointsAddEquivPicZero
+/-- The section of the relative Picard sheaf attached to the class on `X` of a rational point `P` of
+the Jacobian is, after identifying degree-zero sections with sections of the relative Picard sheaf,
+the section that `P` gives under `jacobianRepresentableBy`. -/
+theorem relativePicardDegreeZeroFppfSheafIso_inv_ofLineBundleClass_jacobianPointsAddEquivPicZero
     (P : (jacobian (X ↘ Spec (.of k))).Points k) :
     (relativePicardDegreeZeroFppfSheafIso (X ↘ Spec (.of k))).inv.app
         (op (Over.mk (𝟙 (Spec (.of k)))))
-        ⟨(relativePicardToFppfSheaf (X ↘ Spec (.of k))).app
-            (op (Over.mk (𝟙 (Spec (.of k)))))
-            (relativePicardAddPresheafMk (X ↘ Spec (.of k)) _
-              (LineBundleClass.pullback
-                (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))
-                (jacobianPointsAddEquivPicZero hx₀ P : Additive (LineBundleClass X)).toMul)),
+        ⟨picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
+            (.ofMul (jacobianPointsAddEquivPicZero hx₀ P : Additive (LineBundleClass X)).toMul),
           by
-            rw [coe_jacobianPointsAddEquivPicZero, pullback_picardComponentIdEquivOfSection,
-              relativePicardToFppfSheaf_app_mk_picardComponentEquivOfSection]
-            exact ((picardComponentRepresentableBy (X ↘ Spec (.of k)) 0).homEquiv _).prop⟩ =
+          rw [coe_jacobianPointsAddEquivPicZero, ofLineBundleClass_picardComponentIdEquivOfSection]
+          -- Uses the identification of `𝟙_ (Over (Spec k))` with `Over.mk (𝟙 (Spec k))`
+          -- noted at `jacobianPointsAddEquivPicZero`.
+          exact ((picardComponentRepresentableBy (X ↘ Spec (.of k)) 0).homEquiv _).prop⟩ =
       (jacobianRepresentableBy (X ↘ Spec (.of k))).homEquiv
         ((specSectionsMulEquiv k (jacobian (X ↘ Spec (.of k))).toOver).symm P.toMul) := by
+  -- Uses the identification of `𝟙_ (Over (Spec k))` with `Over.mk (𝟙 (Spec k))`
+  -- noted at `jacobianPointsAddEquivPicZero`.
   rw [jacobianRepresentableBy_homEquiv, picardComponentZeroRepresentableBy_homEquiv]
   congr 1
   apply Subtype.ext
   dsimp only
-  rw [coe_jacobianPointsAddEquivPicZero, pullback_picardComponentIdEquivOfSection,
-    relativePicardToFppfSheaf_app_mk_picardComponentEquivOfSection]
+  rw [coe_jacobianPointsAddEquivPicZero, ofLineBundleClass_picardComponentIdEquivOfSection]
 
 /-- The Abel–Jacobi image of the base point is the zero point of the Jacobian, so its class in
 `Pic⁰ X` is zero. -/

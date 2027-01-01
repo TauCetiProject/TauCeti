@@ -78,39 +78,6 @@ instance isIso_projModelAbelJacobi : IsIso W.projModelAbelJacobi := by
       (jacobianRepresentableBy (W.projModel ↘ Spec (.of K))) hcohomology
   exact Over.isIso_of_isIso_left W.projModelAbelJacobi
 
-/-- The identity morphism on the projective model of the elliptic curve `W`, viewed as an
-identification over `Spec K` with the scheme underlying `W.toAbelianVariety`. -/
-def projModelOverIsoToAbelianVariety :
-    Over.mk (W.projModel ↘ Spec (.of K)) ≅ W.toAbelianVariety.toOver :=
-  eqToIso <| by
-    rw [W.toAbelianVariety_toOver]
-    exact congrArg Over.mk W.over_projModel.symm
-
-/-- For an elliptic Weierstrass curve `W` over a field `K`, the identification of its projective
-model with the scheme underlying `W.toAbelianVariety` is the transport along the equality of
-these schemes. -/
-@[simp]
-theorem projModelOverIsoToAbelianVariety_hom_left : (W.projModelOverIsoToAbelianVariety.hom).left =
-    eqToHom (congrArg Over.left (congrArg Over.mk W.over_projModel.symm) |>.trans
-      W.toAbelianVariety_toScheme.symm) := by
-  simp [projModelOverIsoToAbelianVariety, Over.eqToHom_left]
-
-/-- For an elliptic Weierstrass curve `W` over a field `K`, the origin of the projective model is
-sent to the identity of `W.toAbelianVariety`. -/
-theorem basePoint_comp_projModelOverIsoToAbelianVariety_hom :
-    basePoint W.projModelZero_over (𝟙_ (Over (Spec (.of K)))) ≫
-        W.projModelOverIsoToAbelianVariety.hom =
-      η[W.toAbelianVariety.toOver] := by
-  apply Over.OverMorphism.ext
-  rw [Over.comp_left, projModelOverIsoToAbelianVariety_hom_left, basePoint_left,
-    Over.tensorUnit_hom, Category.assoc]
-  -- Crosses the definitional equality (𝟙_ (Over (Spec (.of K)))).left = Spec (.of K).
-  erw [Category.id_comp]
-  have hone := congrArg Over.Hom.left W.toAbelianVariety_one
-  simp only [Over.comp_left, Over.eqToHom_left] at hone
-  rw [one_projModelOver_left] at hone
-  rw [← hone, Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-
 /-- For an elliptic Weierstrass curve `W` over a field `K`, the pointed identification of the
 projective model with `W.toAbelianVariety` has the Albanese property. -/
 theorem isAlbanese_projModelOverIsoToAbelianVariety :

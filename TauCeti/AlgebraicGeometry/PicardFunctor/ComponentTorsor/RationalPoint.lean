@@ -9,8 +9,7 @@ public import TauCeti.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Iso
-public import TauCeti.AlgebraicGeometry.Pullback.Integral
+import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
 
 /-!
 # Points of the Picard components over a field with a rational point
@@ -182,55 +181,45 @@ variable [X.Over (Spec (.of k))] {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ (
   [UniversallyClosed (X ↘ Spec (.of k))] [QuasiSeparated (X ↘ Spec (.of k))] [IsIntegral X]
   (d : ℤ) [HasPicardComponent (X ↘ Spec (.of k)) d]
 
-private local instance : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
-  ⟨pullback.fst _ _⟩
-
 /-- **The rational points of `Picᵈ` of a pointed integral scheme over `k`.** If `X` is an integral
 scheme over `k` with a rational point `x₀`, the `k`-points of its degree-`d` Picard component are
 the line-bundle classes of degree `d` on `X` itself. -/
 def picardComponentIdEquivOfSection :
     (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) ≃
       {a : LineBundleClass X // a.eulerDegree k = d} :=
-  (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
-      (pullback.lift (𝟙 _) x₀ (by rw [Category.id_comp, hx₀]) :
-        Spec (.of k) ⟶ pullback (𝟙 _) (X ↘ Spec (.of k)))
-      (pullback.lift_fst _ _ _) d).trans
-    (Equiv.subtypeEquiv
-      (LineBundleClass.pullbackEquiv
-        (asIso (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))).symm).toEquiv
-      fun a ↦ by
-        rw [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, LineBundleClass.pullbackEquiv_apply,
-          Iso.symm_hom, asIso_inv, LineBundleClass.eulerDegree_pullback_of_isIso _
-            (by rw [pullback_inv_snd_fst_of_left_isIso, IsIso.inv_id, Category.comp_id] :
-              inv (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))) ≫
-                pullback.fst _ _ = X ↘ Spec (.of k))])
+  let E := Equiv.ofBijective _
+    (picardSheafPoints.ofLineBundleClass_bijective_of_section (X ↘ Spec (.of k)) x₀ hx₀)
+  { toFun := fun φ ↦
+      ⟨(E.symm
+        ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv φ).val).toMul, by
+        rw [← picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff,
+          ofMul_toMul]
+        exact (E.apply_symm_apply _).symm ▸
+          ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv φ).prop⟩
+    invFun := fun a ↦
+      (picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.symm
+        ⟨picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k)) (.ofMul a.val),
+          (picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff
+            a.val).2 a.prop⟩
+    left_inv := fun φ ↦ by
+      refine (picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv.injective ?_
+      rw [Equiv.apply_symm_apply]
+      exact Subtype.ext (E.apply_symm_apply _)
+    right_inv := fun a ↦ by
+      refine Subtype.ext ?_
+      simp only [Equiv.apply_symm_apply]
+      exact congrArg Additive.toMul (E.symm_apply_apply (.ofMul a.val)) }
 
-/-- `picardComponentIdEquivOfSection` is `picardComponentEquivOfSection` at the identity of
-`Spec k`, pulled back from the fibre to `X`. -/
-theorem coe_picardComponentIdEquivOfSection
+/-- The line-bundle class `picardComponentIdEquivOfSection hx₀ d φ` gives the section of the
+relative Picard sheaf represented by `φ`. -/
+theorem ofLineBundleClass_picardComponentIdEquivOfSection
     (φ : Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) :
-    (picardComponentIdEquivOfSection hx₀ d φ).val =
-      LineBundleClass.pullback
-        (asIso (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))).inv
-        (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
-          (pullback.lift (𝟙 _) x₀ (by rw [Category.id_comp, hx₀]) :
-            Spec (.of k) ⟶ pullback (𝟙 _) (X ↘ Spec (.of k)))
-          (pullback.lift_fst _ _ _) d φ).val := by
-  simp only [picardComponentIdEquivOfSection, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
-    MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, LineBundleClass.pullbackEquiv_apply, Iso.symm_hom]
-
-/-- Pulling the class `picardComponentIdEquivOfSection` back to the fibre over the identity gives
-the class on that fibre read by `picardComponentEquivOfSection`. -/
-theorem pullback_picardComponentIdEquivOfSection
-    (φ : Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) d) :
-    LineBundleClass.pullback (pullback.snd (𝟙 (Spec (.of k))) (X ↘ Spec (.of k)))
-        (picardComponentIdEquivOfSection hx₀ d φ).val =
-      (picardComponentEquivOfSection (X ↘ Spec (.of k)) (𝟙 _)
-        (pullback.lift (𝟙 _) x₀ (by rw [Category.id_comp, hx₀]) :
-          Spec (.of k) ⟶ pullback (𝟙 _) (X ↘ Spec (.of k)))
-        (pullback.lift_fst _ _ _) d φ).val := by
-  rw [coe_picardComponentIdEquivOfSection, LineBundleClass.pullback_comp, asIso_inv,
-    IsIso.hom_inv_id, LineBundleClass.pullback_id]
+    picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
+        (.ofMul (picardComponentIdEquivOfSection hx₀ d φ).val) =
+      ((picardComponentRepresentableBy (X ↘ Spec (.of k)) d).homEquiv φ).val :=
+  let E := Equiv.ofBijective _
+    (picardSheafPoints.ofLineBundleClass_bijective_of_section (X ↘ Spec (.of k)) x₀ hx₀)
+  E.apply_symm_apply _
 
 end IdentityDegree
 
@@ -324,15 +313,18 @@ def picardComponentZeroIdAddEquiv :
     simp
   map_add' φ ψ := by
     apply Subtype.ext
-    let : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
-      ⟨pullback.fst _ _⟩
-    -- Addition in `Additive` is the product of the underlying monoids, and the value of the
-    -- equivalence is the class given by `picardComponentIdEquivOfSection`.
-    change Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 (φ.toMul * ψ.toMul)).val =
-      Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val *
-        (picardComponentIdEquivOfSection hx₀ 0 ψ.toMul).val)
-    simp only [coe_picardComponentIdEquivOfSection,
-      ← picardComponentZeroToLineBundleClassOfSection_apply, map_mul, LineBundleClass.pullback_mul]
+    apply picardSheafPoints.ofLineBundleClass_injective (X ↘ Spec (.of k))
+    -- Addition in `Additive` is the product of the underlying monoids.
+    change picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
+        (.ofMul (picardComponentIdEquivOfSection hx₀ 0 (φ.toMul * ψ.toMul)).val) =
+      picardSheafPoints.ofLineBundleClass (X ↘ Spec (.of k))
+        (.ofMul (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val +
+          .ofMul (picardComponentIdEquivOfSection hx₀ 0 ψ.toMul).val)
+    rw [map_add, ofLineBundleClass_picardComponentIdEquivOfSection,
+      ofLineBundleClass_picardComponentIdEquivOfSection,
+      ofLineBundleClass_picardComponentIdEquivOfSection,
+      picardComponentRepresentableBy_homEquiv_mul_val]
+    rfl
 
 /-- `picardComponentZeroIdAddEquiv` sends a rational point to the line-bundle class given by
 `picardComponentIdEquivOfSection`. -/
