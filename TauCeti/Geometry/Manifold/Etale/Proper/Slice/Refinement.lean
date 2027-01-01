@@ -213,15 +213,13 @@ theorem isLocalDiffeomorph_sliceBundleRefine
     (hΨ : IsLocalDiffeomorph (I.prod J') I' n fun p : G × Y ↦ p.1 • τ p.2)
     (hφ : Continuous φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y) :
     IsLocalDiffeomorph (J'.prod I) (J.prod I) n (sliceBundleRefine φ b) := by
-  have : ContinuousMul G := ⟨(contMDiff_mul I n).continuous⟩
-  have : ContinuousInv G := ⟨(contMDiff_inv I n).continuous⟩
+  have := topologicalGroup_of_lieGroup I n (G := G)
   have hc : Continuous (sliceBundleRefine φ b) :=
     (hφ.comp continuous_fst).prodMk ((hb.comp continuous_fst).inv.mul continuous_snd)
   refine fun q ↦ .of_comp_left ?_ (isLocalDiffeomorph_sliceBundleMap hΦ _) hc.continuousAt
   rw [show sliceBundleMap σ ∘ sliceBundleRefine φ b = sliceBundleMap τ from
     funext (sliceBundleMap_sliceBundleRefine h)]
   exact isLocalDiffeomorph_sliceBundleMap hΨ q
-
 
 end Smooth
 
@@ -406,10 +404,8 @@ theorem bijOn_mpullback_invariantForms_of_smul_eq
         ((isLocalHomeomorph_source_of_isLocalHomeomorph_smul
           hΨ.isLocalHomeomorph).contMDiff_chartedSpaceComap)
         (contMDiff_target_of_isLocalDiffeomorph_smul hΨ) V k)) := by
-  have hcovσ (m : M) : ∃ g : G, ∃ x : X, g • σ x = m := by
-    obtain ⟨g, y, hy⟩ := hcov m
-    exact ⟨g * b y, φ y, by rw [mul_smul, h, hy]⟩
-  have hBσ := hΦ.bijOn_mpullback_basicForms_invariantForms hcovσ V k
+  have hBσ := hΦ.bijOn_mpullback_basicForms_invariantForms
+    (fun m ↦ TauCeti.exists_smul_eq_of_smul_eq h (hcov m)) V k
   have hBτ := hΨ.bijOn_mpullback_basicForms_invariantForms hcov V k
   have hτ := contMDiff_of_contMDiff_smul_slice hΨ.contMDiff
   have hb' := contMDiff_label_of_smul_eq hΦ hτ hφ.continuous hb h
@@ -417,23 +413,17 @@ theorem bijOn_mpullback_invariantForms_of_smul_eq
   have hcomp {α : SmoothForm I' M V k} (hα : α ∈ basicForms I G I' M V k) :=
     SmoothForm.mpullback_mpullback_eq_of_smul_eq (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff)
       hτ hφ hb' h hα
-  refine ⟨mapsTo_mpullback_invariantForms_of_smul_eq hΦ hΨ hφ hb h V k,
-    fun η hη η' hη' hηη' ↦ ?_, fun η hη ↦ ?_⟩
-  · obtain ⟨α, hα, rfl⟩ := hBσ.surjOn hη
-    obtain ⟨α', hα', rfl⟩ := hBσ.surjOn hη'
-    rw [hcomp hα, hcomp hα'] at hηη'
-    rw [hBτ.injOn hα hα' hηη']
-  · obtain ⟨α, hα, rfl⟩ := hBτ.surjOn hη
-    exact ⟨_, hBσ.mapsTo hα, hcomp hα⟩
+  rw [← hBσ.image_eq, ← Set.bijOn_comp_iff hBσ.injOn]
+  exact hBτ.congr fun α hα ↦ (hcomp hα).symm
 
 /-- **The comparisons with basic cohomology are compatible with refinements.** The map `φ^*` from
 the cohomology of the invariant forms of the presentation by `σ` to that of the presentation by `τ`
-carries the isomorphism with the basic cohomology of `M` given by `σ` to the one given by `τ`. -/
+carries the isomorphism with the basic cohomology of `M` given by `σ` to the one given by `τ`.
+Here `τ` meets every orbit, and hence so does `σ` (`TauCeti.exists_smul_eq_of_smul_eq`). -/
 theorem map_basicCohomologyEquivInvariantCohomology_of_smul_eq
     (hΦ : IsLocalDiffeomorph (I.prod J) I' ∞ fun p : G × X ↦ p.1 • σ p.2)
     (hΨ : IsLocalDiffeomorph (I.prod J') I' ∞ fun p : G × Y ↦ p.1 • τ p.2)
     (hφ : ContMDiff J' J ∞ φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y)
-    (hcovσ : ∀ m : M, ∃ g : G, ∃ x : X, g • σ x = m)
     (hcov : ∀ m : M, ∃ g : G, ∃ y : Y, g • τ y = m) {k : ℕ} (c : basicCohomology I G I' M k) :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
@@ -450,7 +440,8 @@ theorem map_basicCohomologyEquivInvariantCohomology_of_smul_eq
     DeRhamSubcomplex.map φ hφ (fun k ↦ by
         simpa only [Quiver.invariantSubcomplex_forms] using
           mapsTo_mpullback_invariantForms_of_smul_eq hΦ hΨ hφ hb h ℝ k) k
-        (hΦ.basicCohomologyEquivInvariantCohomology hcovσ k c) =
+        (hΦ.basicCohomologyEquivInvariantCohomology
+          (fun m ↦ TauCeti.exists_smul_eq_of_smul_eq h (hcov m)) k c) =
       hΨ.basicCohomologyEquivInvariantCohomology hcov k c := by
   obtain ⟨α, hα, hdα, rfl⟩ := basicCohomology.exists_mk_eq c
   rw [hΦ.basicCohomologyEquivInvariantCohomology_mk, hΨ.basicCohomologyEquivInvariantCohomology_mk,

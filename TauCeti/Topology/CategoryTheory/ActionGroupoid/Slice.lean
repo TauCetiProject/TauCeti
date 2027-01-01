@@ -66,9 +66,10 @@ nearby `y'` as `g' • σ x'`, with `g'` and `x'` depending continuously on `y'`
 `σ x'` to `y'` labelled `g'` is the required local choice. So the étale presentation of `M ⧸ G`
 does not depend on the slices: any two families of slices meeting every orbit give pullbacks with
 topological essential equivalences to the same groupoid `G ⋉ M`. A refinement of a family of slices,
-the pullback of its presentation along a local homeomorphism `φ : Y → X` such that every orbit
-still meets the image of `σ ∘ φ`, is also a topological essential equivalence onto it (in the
-namespace `CategoryTheory.InducedCategory`,
+the pullback of its presentation along a local homeomorphism `φ : Y → X` such that every point
+`σ x` lies in the orbit of some `σ (φ z)` (for instance because every orbit meets the image of
+`σ ∘ φ`), is also a topological essential equivalence onto it (in the namespace
+`CategoryTheory.InducedCategory`,
 `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph`),
 so the refined presentation maps to `G ⋉ M` by a topological essential equivalence as well
 (`CategoryTheory.Functor.IsTopologicalEssentialEquivalence.comp`).
@@ -94,8 +95,8 @@ so the refined presentation maps to `G ⋉ M` by a topological essential equival
   local homeomorphism is a topological essential equivalence.
 * `isTopologicalEssentialEquivalence_inducedFunctor_of_isLocalHomeomorph_smul_of_isLocalHomeomorph`,
   in the namespace `CategoryTheory.InducedCategory`: refining the slices along a local
-  homeomorphism whose image still meets every orbit gives a topological essential equivalence of
-  presentations.
+  homeomorphism `φ` such that every point `σ x` lies in the orbit of some `σ (φ z)` gives a
+  topological essential equivalence of presentations.
 * `CategoryTheory.InducedCategory.exists_homeomorph_isomorphismClasses_orbitRel`: when every orbit
   meets the image of `σ`, the coarse space of the pullback is the orbit space `M ⧸ G`.
 

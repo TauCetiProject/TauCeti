@@ -23,6 +23,7 @@ whose slice maps `(h, x) ↦ h • σ x` and `(h, y) ↦ h • τ y` are local d
 Such a `φ` is a local diffeomorphism as soon as `φ` and `b` are continuous
 (`TauCeti.isLocalDiffeomorph_of_smul_eq`); conversely, moving and reindexing a family of slices
 along a local diffeomorphism gives a family of slices (`IsLocalDiffeomorph.smul_slice_refine`).
+Every orbit that `τ` meets is met by `σ` (`TauCeti.exists_smul_eq_of_smul_eq`).
 
 Any two families of slices have a common refinement: the fibre product `Z` of the slice map of `σ`
 with `τ`, whose points are the `(g, x, y)` with `g • σ x = τ y`, carries the family
@@ -35,6 +36,7 @@ families meet (`TauCeti.exists_smul_pullback_eq`).
 
 ## Main results
 
+* `TauCeti.exists_smul_eq_of_smul_eq`: a family meets every orbit that a refinement of it meets.
 * `TauCeti.contMDiff_label_of_smul_eq`, `TauCeti.contMDiff_of_smul_eq`: the labels and the map of a
   refinement are smooth as soon as they are continuous.
 * `TauCeti.isLocalDiffeomorph_of_smul_eq`: a refinement between two families of slices is a local
@@ -58,6 +60,15 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 variable {G M X Y : Type*}
+
+/-- **A family of slices meets every orbit that a refinement of it meets.** If
+`b y • σ (φ y) = τ y` and `m` lies in the orbit of some `τ y`, then `m` lies in the orbit of
+`σ (φ y)`. -/
+theorem exists_smul_eq_of_smul_eq [Semigroup G] [SemigroupAction G M] {σ : X → M} {τ : Y → M}
+    {φ : Y → X} {b : Y → G} (h : ∀ y, b y • σ (φ y) = τ y) {m : M}
+    (hτ : ∃ g : G, ∃ y : Y, g • τ y = m) : ∃ g : G, ∃ x : X, g • σ x = m := by
+  obtain ⟨g, y, hy⟩ := hτ
+  exact ⟨g * b y, φ y, by rw [mul_smul, h, hy]⟩
 
 /-- **The common refinement of two families of slices meets every orbit both families meet.** The
 points of the fibre product of the slice map of `σ` with `τ` are the `(g, x, y)` with
