@@ -229,6 +229,16 @@ theorem algebraicHom_sl2_ofWeil : LGroup.algebraicHom ρ (ofWeil φ hφ).sl2 = 1
 theorem toMonoidHom_ofWeil_apply (x : W × SL(2, k)) : (ofWeil φ hφ).toMonoidHom x = φ x.1 := by
   rw [toMonoidHom_apply, algebraicHom_sl2_ofWeil, one_apply, mul_one, weil_ofWeil]
 
+/-- Conjugating the Arthur homomorphism of `φ` conjugates `φ`. -/
+@[simp]
+theorem smul_ofWeil (g : WithConv (H →ₐ[k] k)) :
+    g • ofWeil φ hφ =
+      ofWeil ((MulAut.conj (inl g)).toMonoidHom.comp φ) fun w ↦ by simp [hφ] := by
+  refine ArthurLHom.ext (MonoidHom.ext fun w ↦ by simp) ?_
+  rw [sl2_smul, sl2_ofWeil, sl2_ofWeil]
+  -- `L` is given because the carrier of `coordinateHopfAlgebra k 2` is displayed as a quotient.
+  exact CommHopfAlgCat.smul_hom_unit_comp_counit (L := SpecialLinear.coordinateHopfAlgebra k 2) g
+
 /-- Restriction along `f : W' → W` of the Arthur homomorphism of `φ`. -/
 @[simp]
 theorem ofWeil_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
@@ -372,6 +382,33 @@ theorem nilpotent_toArthurHom :
       derivationComp (B := k) (ConstantGroup.action ρ).coordinateInl.hom ψ.nilpotent := by
   simp only [nilpotent_def, ArthurHom.nilpotent_def, ArthurHom.differential_apply, sl2_toArthurHom,
     ArthurHom.sl2_ofSl2, CommHopfAlgCat.hom_comp, derivationComp_comp, LinearMap.comp_apply]
+
+/-- Conjugation by a point of `G` becomes conjugation by its image in `G ⋊ Q`. -/
+@[simp]
+theorem toArthurHom_smul (g : WithConv (H →ₐ[k] k)) :
+    (g • ψ).toArthurHom =
+      BialgHom.mapDomain (ConstantGroup.action ρ).coordinateInl.hom g • ψ.toArthurHom := by
+  refine ArthurHom.ext (MonoidHom.ext fun w ↦ ?_) ?_
+  · simp only [weil_toArthurHom, MonoidHom.comp_apply, weil_smul_apply, map_mul, map_inv,
+      LGroup.toFiniteForm_inl, ArthurHom.weil_smul_apply]
+  · rw [sl2_toArthurHom, sl2_smul, ArthurHom.sl2_smul, sl2_toArthurHom,
+      CommHopfAlgCat.Hom.comp_smul]
+
+/-- The comparison commutes with restriction along `f : W' → W`. -/
+@[simp]
+theorem toArthurHom_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
+    (ψ.comp f).toArthurHom = ψ.toArthurHom.comp f :=
+  ArthurHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
+
+/-- The comparison takes Arthur homomorphisms trivial on `SL₂` to such homomorphisms. -/
+@[simp]
+theorem toArthurHom_ofWeil (φ : W →* LGroup ρ k) (hφ : ∀ w, (φ w).right = η w) :
+    (ofWeil φ hφ).toArthurHom =
+      ArthurHom.ofWeil ((LGroup.toFiniteForm (MonoidHom.comp_id ρ)).comp φ) := by
+  refine ArthurHom.ext (by simp) (CommHopfAlgCat.hom_ext ?_)
+  rw [sl2_toArthurHom, sl2_ofWeil, ArthurHom.sl2_ofWeil, CommHopfAlgCat.hom_comp,
+    CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom,
+    BialgHom.unitBialgHom_comp_counitBialgHom_comp]
 
 end ToArthurHom
 

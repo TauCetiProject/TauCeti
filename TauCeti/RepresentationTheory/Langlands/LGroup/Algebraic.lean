@@ -73,7 +73,8 @@ theorem algebraicHom_apply (f : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (
   congrArg inl (ArthurHom.sl2Points_ofSl2_apply f s)
 
 /-- The trivial homomorphism `SL₂ → G` of affine groups gives the trivial homomorphism. -/
-@[simp]
+-- Match the trivial homomorphism before `CommHopfAlgCat.ofHom_comp` expands it into two arrows.
+@[simp↓]
 theorem algebraicHom_unitBialgHom_comp_counitBialgHom :
     algebraicHom σ (CommHopfAlgCat.ofHom
       ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H))) = 1 :=

@@ -57,6 +57,8 @@ for a split group.
 
 ## Main results
 
+* `TauCeti.Langlands.ArthurLHom.exists_weil_atPlace_eq_conj`: the dependence of the localization on
+  the embedding.
 * `TauCeti.Langlands.ArthurLHom.exists_satakeClass_atPlace_eq`,
   `TauCeti.Langlands.ArthurLHom.satakeClass_atPlace_eq_of_forall_eq_one`: the dependence of the
   Satake evaluation on the embedding.
@@ -105,6 +107,17 @@ def atPlace (ψ : ArthurLHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
 variable (ψ : ArthurLHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
   (j j' : E →ₐ[F] AlgebraicClosure P.Completion)
 
+/-- The localization is the restriction along the local Weil map. -/
+theorem atPlace_def : ψ.atPlace j =
+    ψ.comp (continuousLocalWeilMap 𝔽 j : ClassFieldTheory.WeilGroup P.Completion →* _) :=
+  (rfl)
+
+variable {ψ} in
+/-- The localization of an FG-continuous Arthur homomorphism is FG-continuous. -/
+theorem IsFGContinuous.atPlace {R : Type*} [CommRing R] [TopologicalSpace R] [Algebra R k]
+    (hψ : ψ.IsFGContinuous R) : (ψ.atPlace j).IsFGContinuous R :=
+  hψ.comp (continuousLocalWeilMap 𝔽 j).continuous
+
 /-- The restriction to the local Weil group of the localization. -/
 @[simp]
 theorem weil_atPlace_apply (w : ClassFieldTheory.WeilGroup P.Completion) :
@@ -132,17 +145,22 @@ theorem smul_atPlace (g : WithConv (H →ₐ[k] k)) : (g • ψ).atPlace j = g �
 theorem nilpotent_atPlace : (ψ.atPlace j).nilpotent = ψ.nilpotent :=
   ψ.nilpotent_comp _
 
+/-- **The localization for another embedding.** The localizations at `P` for the embeddings `j` and
+`j'` differ by conjugation by a value of `ψ` on `W_F` and by an element of the absolute Galois group
+of the completion. -/
+theorem exists_weil_atPlace_eq_conj :
+    ∃ (u : TauCeti.WeilGroup 𝔽 F E) (g : Field.absoluteGaloisGroup P.Completion), ∀ w,
+      (ψ.atPlace j').weil w =
+        ψ.weil u * (ψ.atPlace j).weil (weilConj P.Completion g w) * (ψ.weil u)⁻¹ := by
+  obtain ⟨u, g, hu⟩ := exists_continuousLocalWeilMap_eq_conj (k := 𝔽) j j'
+  exact ⟨u, g, fun w ↦ by simp only [weil_atPlace_apply, hu, map_mul, map_inv]⟩
+
 /-- Whether the localization at `P` is unramified does not depend on the embedding. -/
 theorem isUnramified_atPlace_iff :
     (ψ.atPlace j).IsUnramified ↔ (ψ.atPlace j').IsUnramified := by
-  suffices ∀ j j' : E →ₐ[F] AlgebraicClosure P.Completion,
-      (ψ.atPlace j).IsUnramified → (ψ.atPlace j').IsUnramified from ⟨this j j', this j' j⟩
-  intro j j' h
-  obtain ⟨u, g, hu⟩ := exists_continuousLocalWeilMap_eq_conj (k := 𝔽) j j'
-  refine isUnramified_iff.2 fun σ ↦ ?_
-  rw [weil_atPlace_apply, hu, weilConj_inertiaToWeil, map_mul, map_mul, map_inv,
-    conj_eq_one_iff, ← weil_atPlace_apply]
-  exact isUnramified_iff.1 h _
+  obtain ⟨u, g, hu⟩ := ψ.exists_weil_atPlace_eq_conj j j'
+  simp only [isUnramified_iff, hu, weilConj_inertiaToWeil, conj_eq_one_iff]
+  exact (MulAut.conjNormal g).toEquiv.forall_congr_right.symm
 
 variable {ψ j} in
 /-- **The Satake evaluation for another embedding.** The Satake evaluations at `P` for the
@@ -152,11 +170,12 @@ theorem exists_satakeClass_atPlace_eq (h : (ψ.atPlace j).IsUnramified) :
     ∃ u : TauCeti.WeilGroup 𝔽 F E, ∀ v : kˣ, ∃ x : LGroup ρ k,
       (ψ.atPlace j).satakeClass v = InlConjClasses.mk x ∧
         (ψ.atPlace j').satakeClass v = InlConjClasses.mk (ψ.weil u * x * (ψ.weil u)⁻¹) := by
-  obtain ⟨u, g, hu⟩ := exists_continuousLocalWeilMap_eq_conj (k := 𝔽) j j'
+  obtain ⟨u, g, hu⟩ := ψ.exists_weil_atPlace_eq_conj j j'
   obtain ⟨Φ, hΦ⟩ := surjective_weilDegree P.Completion (.ofAdd (-1))
   refine ⟨u, fun v ↦ ⟨_, h.satakeClass_eq_mk ((weilDegree_weilConj g Φ).trans hΦ) v, ?_⟩⟩
-  rw [((ψ.isUnramified_atPlace_iff j j').1 h).satakeClass_eq_mk hΦ, toMonoidHom_atPlace_apply, hu,
-    toMonoidHom_conj_apply, toMonoidHom_atPlace_apply]
+  rw [((ψ.isUnramified_atPlace_iff j j').1 h).satakeClass_eq_mk hΦ]
+  simp only [toMonoidHom_apply, hu, sl2_atPlace, mul_assoc,
+    (ψ.commute_weil_algebraicHom u _).inv_left.eq]
 
 variable {ψ j} in
 /-- If `W_F` acts trivially, as for a split group, then the Satake evaluation at `P` does not depend
@@ -180,15 +199,9 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*} [G
 /-- Whether the localization at `P` is Frobenius-semisimple does not depend on the embedding. -/
 theorem isFrobeniusSemisimple_atPlace_iff :
     (ψ.atPlace j).IsFrobeniusSemisimple ↔ (ψ.atPlace j').IsFrobeniusSemisimple := by
-  suffices ∀ j j' : E →ₐ[F] AlgebraicClosure P.Completion,
-      (ψ.atPlace j).IsFrobeniusSemisimple → (ψ.atPlace j').IsFrobeniusSemisimple from
-    ⟨this j j', this j' j⟩
-  intro j j' h
-  obtain ⟨u, g, hu⟩ := exists_continuousLocalWeilMap_eq_conj (k := 𝔽) j j'
-  refine isFrobeniusSemisimple_iff.2 fun Φ hΦ ↦ ?_
-  rw [weil_atPlace_apply, hu, map_mul, map_mul, map_inv, LGroup.isSemisimple_conj_iff,
-    ← weil_atPlace_apply]
-  exact isFrobeniusSemisimple_iff.1 h _ ((weilDegree_weilConj g Φ).trans hΦ)
+  obtain ⟨u, g, hu⟩ := ψ.exists_weil_atPlace_eq_conj j j'
+  simp only [isFrobeniusSemisimple_iff, hu, LGroup.isSemisimple_conj_iff]
+  exact ((weilConj P.Completion g).toEquiv.forall_congr fun Φ ↦ by simp).symm
 
 end Field
 
