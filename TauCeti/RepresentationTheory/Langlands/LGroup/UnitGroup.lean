@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AbsoluteRootData
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.RootModel
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Comparison
-public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.AbsoluteRootData
+public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
+public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.InnerForm
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
 import TauCeti.RepresentationTheory.Langlands.LGroup.InnerTwist

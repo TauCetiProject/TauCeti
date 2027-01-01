@@ -9,20 +9,18 @@ public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Geometry
-import Mathlib.RingTheory.TotallySplit
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Algebra.Subalgebra.MaximalCommutative
 import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
-import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.CharacterLattice
 import TauCeti.Algebra.AlgebraicGroup.UnitGroup.InnerForm
-import TauCeti.Algebra.AlgebraicGroup.UnitGroup.SplitTorus
+import TauCeti.Algebra.AlgebraicGroup.UnitGroup.WeilRestriction
 
 /-!
 # Maximal tori of unit groups
 
 Let `E` be a finite étale commutative algebra over a field `k`. Its unit group `S ↦ (E ⊗[k] S)ˣ` is
-a torus: over an algebraic closure `E` becomes a product of copies of the field, and the unit group
-becomes a product of copies of the multiplicative group.
+a torus, because it is the Weil restriction `Res_{E/k} 𝔾ₘ`.
 
 Let `A` be a finite-dimensional algebra over `k`, and let `f : E → A` be an injective homomorphism
 whose range is its own centralizer. Then the closed subgroup of the units of `E` is a maximal torus
@@ -64,13 +62,9 @@ variable (k E) in
 /-- **The unit group of a finite étale commutative algebra over a field is a torus.** -/
 theorem torusCommHopfAlgProperty_coordinateHopfAlgebra :
     torusCommHopfAlgProperty k (.of k (coordinateHopfAlgebra k E)) := by
-  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun (AlgebraicClosure k)
-    (AlgebraicClosure k ⊗[k] E)
-  refine .of_baseChange k (AlgebraicClosure k) _ ?_
-  exact (splitTorusCommHopfAlgProperty _).prop_of_iso
-    (ObjectProperty.isoMk _ (coordinateHopfAlgebraBaseChangeIso k (AlgebraicClosure k) E ≪≫
-      mapIso e.symm ≪≫ coordinateHopfAlgebraIsoSplitTorus (AlgebraicClosure k) (Fin n)).symm)
-    (SplitTorus.splitTorus_coordinateRing (AlgebraicClosure k) (Fin n))
+  exact (torusCommHopfAlgProperty k).prop_of_iso
+    (ObjectProperty.isoMk _ (coordinateHopfAlgebraIsoWeilRestriction k E).symm)
+    (Algebra.WeilRestriction.torus_multiplicativeGroup k E)
 
 variable {f : E →ₐ[k] A} (hf : Function.Injective f)
   (hc : Subalgebra.centralizer k (Set.range f) = f.range)
