@@ -100,9 +100,8 @@ theorem coe_refinementLimit_apply (g : ↥((parabolic A l ⊓ parabolic A m) ⊔
 theorem refinementLimit_inclusion (z : ↥(levi A l ⊓ levi A m)) :
     refinementLimit A h (Subgroup.inclusion levi_inf_le_parabolic_inf_sup_unipotent z) = z := by
   apply Subtype.ext
-  rw [coe_refinementLimit_apply]
-  exact (congrArg (limit A m) (Subtype.ext (limit_of_mem_levi z.property.1))).trans
-    (limit_of_mem_levi z.property.2)
+  simp only [coe_refinementLimit_apply, Subgroup.coe_inclusion, limit_of_mem_levi z.property.1,
+    limit_of_mem_levi z.property.2]
 
 /-- The kernel of the projection to the common Levi is the product `(L ∩ V)U`. -/
 theorem ker_refinementLimit :
