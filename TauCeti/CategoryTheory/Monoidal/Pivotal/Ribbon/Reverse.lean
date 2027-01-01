@@ -89,9 +89,11 @@ theorem ribbonCategory_reverseBraiding
   have hr : @reverseBraiding C _ _ (reverseBraiding C) = ‹BraidedCategory C› := rfl
   rw [hr, reverseBraiding_twist_eq_symm_iff_ribbonCategory.mpr h, Iso.symm_symm_eq]
 
-/-- **The scalars of the twist of the reversed braiding.** For a fixed pivotal structure, reversing
-the braiding replaces the scalar `θ_X` by `θ_X⁻¹`, if the twist at `Xᘁ` is the mate of the twist at
-`X`. For a ribbon twist this holds for every `X`, by `TauCeti.RibbonCategory.twist_rightDual`. -/
+/-- **The scalars of the twist of the reversed braiding.** Fix a pivotal structure, and let `X` be
+an object whose endomorphisms are exactly the scalars, so that the twist at `X` is a scalar `θ_X`.
+If the twist at `Xᘁ` is the mate of the twist at `X`, then reversing the braiding replaces `θ_X` by
+`θ_X⁻¹`. If the twist is ribbon, the condition on the mate holds for every object, by
+`TauCeti.RibbonCategory.twist_rightDual`, but the condition on the endomorphisms is still needed. -/
 theorem twistScalar_reverseBraiding {R : Type w} [CommSemiring R] [Preadditive C] [Linear R C]
     {X : C} (h : (balancedOfBraidedPivotal C).twist.hom.app (Xᘁ : C) =
       ((balancedOfBraidedPivotal C).twist.hom.app X)ᘁ)

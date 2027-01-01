@@ -23,8 +23,8 @@ reversing the R-symbols replaces the scalar `θ_a` of the twist by `θ_a⁻¹`.
 * `TauCeti.PreRSymbols.reverse_braiding`: the isomorphism given by reversed pre-R-symbols.
 * `TauCeti.RSymbols.reverse_braidedCategory`: the braided category structure given by `Q.reverse`
   is Mathlib's `CategoryTheory.reverseBraiding` of the one given by `Q`.
-* `TauCeti.RSymbols.twistScalar_reverse`: the scalars of the twist for `Q.reverse` are inverse to
-  those for `Q`.
+* `TauCeti.RSymbols.twistScalar_reverse`: on an object whose endomorphisms are exactly the scalars,
+  the scalar of a ribbon twist for `Q.reverse` is inverse to the one for `Q`.
 
 ## References
 
@@ -75,11 +75,12 @@ theorem RSymbols.reverse_braidedCategory (Q : RSymbols P) :
   -- The braiding of the reducible definition `reverseBraiding` is `(β_ W V).symm`.
   rfl
 
-/-- **The twist of reversed R-symbols.** For a fixed pivotal structure on the model, replacing the
-R-symbols `Q` by `Q.reverse` replaces the scalar `θ_V` of the twist by `θ_V⁻¹`, if the twist at `Vᘁ`
-is the mate of the twist at `V`. For a ribbon twist this holds for every `V`, by
-`TauCeti.RibbonCategory.twist_rightDual`. For `V = simple P a` the theorem says that reversal
-replaces `θ_a` by `θ_a⁻¹`. -/
+/-- **The twist of reversed R-symbols.** Fix a pivotal structure on the model, and let `V` be an
+object whose endomorphisms are exactly the scalars, so that the twist at `V` is a scalar `θ_V`. If
+the twist at `Vᘁ` is the mate of the twist at `V`, then replacing the R-symbols `Q` by `Q.reverse`
+replaces `θ_V` by `θ_V⁻¹`. If the twist is ribbon, the condition on the mate holds for every object,
+by `TauCeti.RibbonCategory.twist_rightDual`, but the condition on the endomorphisms is still needed.
+For `V = simple P a` the theorem says that reversal replaces `θ_a` by `θ_a⁻¹`. -/
 theorem RSymbols.twistScalar_reverse {R : Type v} [CommRing R] {P : FSymbols R N} (Q : RSymbols P)
     [RigidCategory (Model P.toPreFSymbols)] [PivotalCategory (Model P.toPreFSymbols)]
     {V : Model P.toPreFSymbols}
