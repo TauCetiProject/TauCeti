@@ -9,7 +9,6 @@ public import TauCeti.Probability.Process.TendstoUcp
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrator
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Cauchy
-import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.SimpleProcess.Stieltjes
 
 /-!
@@ -49,14 +48,17 @@ integrator, compatibility with stopping, and compatibility with continuous linea
 * `MeasureTheory.Filtration.TendstoEmery.cauchyEmery`: a convergent sequence is Cauchy.
 * `MeasureTheory.Filtration.TendstoEmery.add`, `neg`, `sub`, `const_smul`,
   `continuousLinearMap_comp`, `stoppedProcess`: operations which preserve the convergence.
+* `MeasureTheory.Filtration.TendstoEmery.of_stoppedProcess`: the convergence can be checked on
+  processes stopped at random times `σ k` with `P (σ k ≤ T) → 0`.
 * `ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stoppedProcess`: for a finite measure,
   the convergence is local.
 * `MeasureTheory.Filtration.CauchyEmery.tendsto_measure_iSup_sub`: the increments `Y n - Y n ⊥` of a
   Cauchy sequence are Cauchy uniformly on compacts in probability.
 * `MeasureTheory.Filtration.tendstoEmery_of_tendstoInMeasure_variationProcess`: if the differences
-  `Y n - Z` are of finite variation with almost everywhere strongly measurable values, `Y n ⊥`
-  converges to `Z ⊥` in probability, and for every `T` the variation of `Y n - Z` on `[⊥, T]`
-  converges to `0` in probability, then `Y n` converges to `Z`. No control process is assumed.
+  `Y n - Z` have almost everywhere strongly measurable values and almost surely right-continuous
+  paths of bounded variation on every `[⊥, T]`, `Y n ⊥` converges to `Z ⊥` in probability, and for
+  every `T` the variation of `Y n - Z` on `[⊥, T]` converges to `0` in probability, then `Y n`
+  converges to `Z`. No control process is assumed.
 
 ## References
 
@@ -330,11 +332,12 @@ protected theorem stoppedProcess (h : TendstoEmery 𝓕 P Y Z)
   simpa only [stoppedProcess_sub] using
     integralTail_stoppedProcess_le (B := lsmul ℝ ℝ) (X := Y n - Z) τ
 
-/-- **The convergence in the Émery topology is local.** Let `σ` be a pre-localizing sequence, for a
-finite measure. If the processes `Y n` stopped at `σ k` converge to `Z` stopped at `σ k` for every
-`k`, then the processes `Y n` converge to `Z`. -/
-theorem _root_.ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stoppedProcess
-    [IsFiniteMeasure P] {σ : ℕ → Ω → WithTop ι} (hσ : IsPreLocalizingSequence 𝓕 σ P)
+/-- **Convergence in the Émery topology can be checked on stopped processes.** Let `σ k` be almost
+everywhere measurable random times such that `P (σ k ≤ T) → 0` for every `T`. If the processes
+`Y n` stopped at `σ k` converge to `Z` stopped at `σ k` for every `k`, then the processes `Y n`
+converge to `Z`. The times need not be stopping times, and the measure need not be finite. -/
+theorem of_stoppedProcess {σ : ℕ → Ω → WithTop ι} (hσ : ∀ k, AEMeasurable (σ k) P)
+    (hσ_tendsto : ∀ T : ι, Tendsto (fun k ↦ P {ω | σ k ω ≤ T}) atTop (𝓝 0))
     (h : ∀ k, TendstoEmery 𝓕 P (fun n ↦ stoppedProcess (Y n) (σ k)) (stoppedProcess Z (σ k)))
     (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) :
     TendstoEmery 𝓕 P Y Z := by
@@ -342,10 +345,9 @@ theorem _root_.ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stopped
   refine ⟨by simpa only [stoppedProcess_bot] using (h 0).1, fun T ε hε ↦ ?_⟩
   refine ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
   have hδ₂ : 0 < δ / 2 := ENNReal.half_pos hδ.ne'
-  obtain ⟨k, hk⟩ := (ENNReal.tendsto_nhds_zero.1 (hσ.tendsto_measure_le T) _ hδ₂).exists
+  obtain ⟨k, hk⟩ := (ENNReal.tendsto_nhds_zero.1 (hσ_tendsto T) _ hδ₂).exists
   have h_tail := ((tendstoEmery_iff_integralTail fun n ↦ by
-    simpa only [stoppedProcess_sub] using
-      (hYZ n).stoppedProcess (hσ.isStoppingTime k).measurable'.aemeasurable).1 (h k)).2 T ε hε
+    simpa only [stoppedProcess_sub] using (hYZ n).stoppedProcess (hσ k)).1 (h k)).2 T ε hε
   filter_upwards [ENNReal.tendsto_nhds_zero.1 h_tail _ hδ₂] with n hn
   calc (lsmul ℝ ℝ).integralTail (Y n - Z) 𝓕 P 1 T ε
       ≤ (lsmul ℝ ℝ).integralTail (stoppedProcess (Y n - Z) (σ k)) 𝓕 P 1 T ε +
@@ -354,6 +356,17 @@ theorem _root_.ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stopped
         rw [stoppedProcess_sub]
         exact add_le_add hn hk
     _ = δ := ENNReal.add_halves δ
+
+/-- **The convergence in the Émery topology is local.** Let `σ` be a pre-localizing sequence, for a
+finite measure. If the processes `Y n` stopped at `σ k` converge to `Z` stopped at `σ k` for every
+`k`, then the processes `Y n` converge to `Z`. -/
+theorem _root_.ProbabilityTheory.IsPreLocalizingSequence.tendstoEmery_of_stoppedProcess
+    [IsFiniteMeasure P] {σ : ℕ → Ω → WithTop ι} (hσ : IsPreLocalizingSequence 𝓕 σ P)
+    (h : ∀ k, TendstoEmery 𝓕 P (fun n ↦ stoppedProcess (Y n) (σ k)) (stoppedProcess Z (σ k)))
+    (hYZ : ∀ n, (lsmul ℝ ℝ).IsControlledIntegrator (Y n - Z) 𝓕 P) :
+    TendstoEmery 𝓕 P Y Z :=
+  .of_stoppedProcess (fun k ↦ (hσ.isStoppingTime k).measurable'.aemeasurable)
+    hσ.tendsto_measure_le h hYZ
 
 end TendstoEmery
 
@@ -407,12 +420,14 @@ end CauchyEmery
 /-! ### Processes of finite variation -/
 
 /-- **Convergence in variation implies convergence in the Émery topology.** Let the differences
-`Y n - Z` be processes of finite variation with almost everywhere strongly measurable values. If
-`Y n ⊥ → Z ⊥` in probability and, for every `T`, the variation of `Y n - Z` on `[⊥, T]` tends to `0`
-in probability, then `Y n → Z` in the Émery topology. The differences need not be adapted: the
-integrals against a difference which has no control process are `0`. -/
+`Y n - Z` have almost everywhere strongly measurable values, almost surely right-continuous paths,
+and almost surely bounded variation on every `[⊥, T]`. If `Y n ⊥ → Z ⊥` in probability and, for
+every `T`, the variation of `Y n - Z` on `[⊥, T]` tends to `0` in probability, then `Y n → Z` in the
+Émery topology. The differences need not be adapted: the integrals against a difference which has no
+control process are `0`. -/
 theorem tendstoEmery_of_tendstoInMeasure_variationProcess
-    (hYZ : ∀ n, HasFiniteVariation (Y n - Z))
+    (hYZ_rc : ∀ n, ∀ᵐ ω ∂P, _root_.IsRightContinuous ((Y n - Z) · ω))
+    (hYZ_bv : ∀ n T, ∀ᵐ ω ∂P, BoundedVariationOn ((Y n - Z) · ω) (Iic T))
     (hYZ_meas : ∀ n t, AEStronglyMeasurable ((Y n - Z) t) P)
     (h_bot : TendstoInMeasure P (fun n ↦ Y n ⊥) atTop (Z ⊥))
     (h : ∀ T, TendstoInMeasure P (fun n ↦ variationProcess (Y n - Z) ⊥ T) atTop 0) :
@@ -421,13 +436,11 @@ theorem tendstoEmery_of_tendstoInMeasure_variationProcess
   obtain ⟨δ, hδ, hδε⟩ := exists_between hε
   refine tendsto_const_nhds.squeeze (h T δ hδ) (fun _ ↦ zero_le) fun n ↦ ?_
   have h_tail := iSup_measure_le_iSup_eNorm_stochIntegral_le (𝓕 := 𝓕) (lsmul ℝ ℝ) (hYZ_meas n)
-    (ae_of_all P (hYZ n).isRightContinuous) 1 T hδε
+    (hYZ_rc n) 1 T hδε
   simp only [Real.norm_eq_abs] at h_tail
   refine h_tail.trans ?_
-  refine integralTail_le_iff.2 fun W hW ↦ measure_mono fun ω (hω : δ < _) ↦ ?_
-  have hX : BoundedVariationOn ((Y n - Z) · ω) (Iic T) := by
-    simpa only [univ_inter, Icc_bot] using
-      (hYZ n).locallyBoundedVariationOn ω ⊥ T (mem_univ _) (mem_univ _)
+  refine integralTail_le_iff.2 fun W hW ↦ measure_mono_ae ?_
+  filter_upwards [hYZ_bv n T] with ω hX (hω : δ < _)
   have h_le := W.iSup_eNorm_integral_le_variationProcess (lsmul ℝ ℝ) hX fun t _ ↦ hW t ω
   have h_norm : ‖(lsmul ℝ ℝ : ℝ →L[ℝ] G →L[ℝ] G)‖ₑ ≤ 1 := by
     rw [← ofReal_norm]
