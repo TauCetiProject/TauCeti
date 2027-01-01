@@ -19,6 +19,8 @@ import TauCeti.CategoryTheory.Preadditive.Yoneda
 a site object in degree zero. Its shifts preserve limits of every size.
 `CategoryTheory.Sheaf.derivedSectionsZeroAddEquiv` identifies morphisms between the
 corresponding objects in degree zero with sections, compatibly with restriction.
+`CategoryTheory.Sheaf.derivedSectionsShiftAddEquiv` identifies derived sections of degree `q`
+with morphisms to the object shifted by `q`.
 -/
 
 public section
@@ -99,6 +101,20 @@ instance derivedSectionsFunctor_isHomological : (H).IsHomological :=
 /-- The degree `q` group of derived sections evaluates the functor on the shifted object. -/
 instance derivedSectionsFunctorShiftSequence : (H).ShiftSequence ℤ :=
   Functor.ShiftSequence.tautological _ _
+
+/-- Derived sections of `K` of degree `q` over `U` are the morphisms to `K⟦q⟧` from the free
+sheaf on `U` in degree zero, as an additive group. -/
+def derivedSectionsShiftAddEquiv (q : ℤ) (K : DerivedCategory (SheafOfModules.{v} R)) :
+    ((H).shift q).obj K ≃+ ((S).obj (P U) ⟶ K⟦q⟧) :=
+  AddEquiv.refl _
+
+/-- A morphism `φ` acts on derived sections of degree `q` by postcomposition with `φ⟦q⟧'`. -/
+@[simp]
+lemma derivedSectionsShiftAddEquiv_map (q : ℤ) {K L : DerivedCategory (SheafOfModules.{v} R)}
+    (φ : K ⟶ L) (x : ((H).shift q).obj K) :
+    derivedSectionsShiftAddEquiv R U q L (((H).shift q).map φ x) =
+      derivedSectionsShiftAddEquiv R U q K x ≫ φ⟦q⟧' :=
+  (rfl)
 
 /-- In every degree the section functor acts by postcomposition on shifted morphisms.
 As for `derivedSectionsFunctor_def`, expand only on request. -/
