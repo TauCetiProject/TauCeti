@@ -12,7 +12,9 @@ import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Compact.Powers
 import TauCeti.Topology.Instances.Matrix
 
@@ -235,11 +237,8 @@ private theorem setIntegral_deriv_transferProfile [CompleteSpace E] (hθ : ContD
   have h := contDiff_smul_transferProfile hθ T hn
   have hc := hasCompactSupport_smul_transferProfile (θ := θ) T n
   have hi := (h.continuous_deriv le_rfl).integrable_of_hasCompactSupport (μ := volume) hc.deriv
-  have hs : {X : ℝ | y < |X|} = Ioi y ∪ Iio (-y) := by
-    ext X; simp [lt_abs, lt_neg]
-  have hd : Disjoint (Ioi y) (Iio (-y)) :=
-    Set.disjoint_left.2 fun X (h1 : y < X) (h2 : X < -y) ↦ by linarith
-  rw [hs, setIntegral_union hd measurableSet_Iio hi.integrableOn hi.integrableOn,
+  have hd : Disjoint (Ioi y) (Iio (-y)) := Ioi_disjoint_Iio_of_le (neg_le_self hy)
+  rw [setOf_lt_abs, union_comm, setIntegral_union hd measurableSet_Iio hi.integrableOn hi.integrableOn,
     ← integral_Iic_eq_integral_Iio,
     hc.integral_Ioi_deriv_eq h y,
     hc.integral_Iic_deriv_eq h (-y)]
@@ -414,9 +413,7 @@ theorem exists_isCompact_support_ellipticTransfer_subset_mul_center (θ : ℂ �
   have hz : GeneralLinearGroup.scalar (Fin 2) r ∈ Subgroup.center G :=
     GeneralLinearGroup.center_eq_range_scalar.ge ⟨r, rfl⟩
   have hv : (g * (GeneralLinearGroup.scalar (Fin 2) r)⁻¹ : G).val = (√g.val.det)⁻¹ • g.val := by
-    ext i j
-    simp only [← map_inv, Units.val_mul, GeneralLinearGroup.coe_scalar, scalar_apply, mul_diagonal,
-      Units.val_inv_eq_inv_val, r, Units.val_mk0, Matrix.smul_apply, smul_eq_mul, mul_comm]
+    rw [← map_inv, GeneralLinearGroup.coe_mul_scalar, Units.val_inv_eq_inv_val, Units.val_mk0]
   have hd : ((√g.val.det)⁻¹ • g.val).det = 1 := by
     rw [det_smul, Fintype.card_fin, inv_pow, hs, inv_mul_cancel₀ h0.ne']
   refine ⟨_, ⟨?_, ?_⟩, _, hz, inv_mul_cancel_right _ _⟩

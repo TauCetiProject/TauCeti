@@ -129,8 +129,9 @@ theorem lintegral_realUnitsMultHaar_comp_mul_inv_add_mul_one_add_sq {c : ℝ} (h
     have h2 : 2 * |c| < |2 * c * u| ↔ 1 < |u| := by
       rw [abs_mul, abs_mul, abs_two, lt_mul_iff_one_lt_right (by positivity)]
     rw [mem_union, mem_Ioi, Set.mem_neg, mem_Ioi, ← lt_abs, mem_preimage, mem_ofPred_eq, h2]
-  have hd : Disjoint (Ioi (1 : ℝ)) (-Ioi 1) :=
-    Set.disjoint_left.2 fun u (hu : 1 < u) (hu' : 1 < -u) ↦ by linarith
+  have hd : Disjoint (Ioi (1 : ℝ)) (-Ioi 1) := by
+    rw [neg_Ioi]
+    exact Ioi_disjoint_Iio_of_le (by norm_num)
   rw [lintegral_realUnitsMultHaar_eq_setLIntegral_Ioi
     (f := fun a ↦ ∫⁻ x : ℝ, h (c * (a⁻¹ + a * (1 + x ^ 2)))) (by fun_prop)]
   calc _ = ∫⁻ a in Ioi (0 : ℝ), ∫⁻ x : ℝ, ENNReal.ofReal a⁻¹ * H ((a⁻¹ + a * (1 + x ^ 2)) / 2) := by

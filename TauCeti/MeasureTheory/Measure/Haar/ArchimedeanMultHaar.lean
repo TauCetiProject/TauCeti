@@ -283,9 +283,7 @@ theorem lintegral_realUnitsMultHaar_eq_setLIntegral_Ioi {f : ℝ → ℝ≥0∞}
       ∫⁻ x in Ioi (0 : ℝ), ENNReal.ofReal x⁻¹ * (f x + f (-x)) := by
   rw [← lintegral_map (μ := realUnitsMultHaar) hf Units.continuous_val.measurable,
     map_val_realUnitsMultHaar, realMultHaar_eq_multHaar_add_map_neg, lintegral_add_measure,
-    lintegral_map hf measurable_neg, ← lintegral_add_left hf, multHaar_def,
-    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
-  simp only [Pi.mul_apply]
+    lintegral_map hf measurable_neg, ← lintegral_add_left hf, lintegral_multHaar_eq_setLIntegral]
 
 /-- The multiplicative Haar measure `2 dx dy / |z|_ℂ` of `ℂˣ`: the pullback of
 `TauCeti.complexMultHaar` along `ℂˣ → ℂ`. -/

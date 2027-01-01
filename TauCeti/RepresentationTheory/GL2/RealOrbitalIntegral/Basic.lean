@@ -77,12 +77,10 @@ private theorem skewCoord_inv_mul_ofComplexUnits_mul (w : ℂˣ) (a : ℝˣ) (x 
       (w : ℂ).im * ((a : ℝ)⁻¹ + a * (1 + x ^ 2)) := by
   have hu (x : ℝ) : (upperRightHom x : G).val = !![1, x; 0, 1] := by simp
   have hd : (GeneralLinearGroup.diagonal ![a, 1]).val = !![(a : ℝ), 0; 0, 1] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
+    simp [diagonal_fin_two]
   have hd' : (GeneralLinearGroup.diagonal ![a, 1])⁻¹.val = !![(a : ℝ)⁻¹, 0; 0, 1] := by
-    rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
+    rw [← map_inv, GeneralLinearGroup.coe_diagonal_apply, diagonal_fin_two]
+    simp
   rw [_root_.mul_inv_rev, ← AddChar.map_neg_eq_inv]
   simp only [Units.val_mul, GLPos.coe_ofComplexUnits_eq_of, hu, hd, hd', mul_fin_two, skewCoord_of]
   field_simp
@@ -114,12 +112,15 @@ private theorem range_torusHom : torusHom.range = diagonalTorus ℝ 2 := by
   constructor
   · rintro ⟨⟨a, z, hz⟩, rfl⟩
     obtain ⟨r, rfl⟩ := GeneralLinearGroup.center_eq_range_scalar.le hz
-    exact ⟨![a * r, r], by rw [torusHom_apply]; ext i j; fin_cases i <;> fin_cases j <;> simp⟩
+    exact ⟨![a, 1] * fun _ ↦ r, by rw [torusHom_apply, map_mul, diagGL_const]⟩
   · rintro ⟨t, rfl⟩
-    refine ⟨(t 0 / t 1, ⟨_, GeneralLinearGroup.center_eq_range_scalar.ge ⟨t 1, rfl⟩⟩), ?_⟩
-    rw [torusHom_apply]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
+    have ht : ![t 0 / t 1, 1] * (fun _ ↦ t 1) = t := by
+      ext i
+      fin_cases i <;> simp
+    have h : GeneralLinearGroup.diagonal ![t 0 / t 1, 1] * GeneralLinearGroup.scalar _ (t 1) =
+        GeneralLinearGroup.diagonal t := by
+      rw [← diagGL_const, ← map_mul, ht]
+    exact ⟨(t 0 / t 1, ⟨_, scalar_mem_center (t 1)⟩), by rw [torusHom_apply, h]⟩
 
 private theorem torusHom_mul (a : ℝˣ) (z : Subgroup.center G) (y : G) :
     torusHom (a, z) * y = z * (GeneralLinearGroup.diagonal ![a, 1] * y) := by
