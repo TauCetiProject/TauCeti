@@ -14,16 +14,19 @@ Let `F` be a filtration of a group `G` and `H` a subgroup. The subgroups `G(u)·
 decrease with `u`. Following Wintenberger, the **first jump** `i(H)` is the supremum of the depths
 `u` with `G(u)·H = G`: below it `G(u)·H` is the whole group, above it `G(u)·H` is proper. The
 invariant `c(H)` is the infimum, over the depths `u > i(H)`, of the Herbrand ratio
-`ψ_H(u) [G : G(0)·H] / [G : G(u)·H]` whose eventual positivity defines strict APF. For the
-fixing subgroup `G_L` of an extension `L / K` of local fields, with the upper filtration of `G_K`,
-these are Wintenberger's `i(L/K)` and `c(L/K)`. The real number `i(H)` is meaningful when some
-`G(u)·H` is the whole group and some is not; otherwise `sSup` returns its junk value `0`.
+`ψ_H(u) [G : G(0)·H] / [G : G(u)·H]` whose eventual uniform positive lower bound defines strict
+APF. For the fixing subgroup `G_L` of an extension `L / K` of local fields, with the upper
+filtration of `G_K`, these are Wintenberger's `i(L/K)` and `c(L/K)`. The real number `i(H)` is
+meaningful when some `G(u)·H` is the whole group and some is not; otherwise `sSup` returns its
+junk value `0`.
 
 When `i(H) > 0`, the subgroup `H` is strictly APF exactly when `c(H) > 0`
 (`isStrictlyArithmeticallyProfinite_iff_infHerbrandRatio_pos`): on a bounded interval above
-`i(H)`, the ratio is bounded below by `i(H) / [G : G(u)·H]`, because `ψ_H(u) ≥ u`. Both invariants
-decrease when `H` shrinks, which for a tower `K ⊆ M ⊆ N` gives `i(N/K) ≤ i(M/K)` and
-`c(N/K) ≤ c(M/K)`.
+`i(H)`, the ratio is bounded below by `i(H) / [G : G(u)·H]`, because `ψ_H(u) ≥ u`. For `A ≤ B`
+such that some `G(a)·A` is the whole group and some `G(b)·B` is proper, so that neither first jump
+is a junk value, both invariants decrease from `B` to `A`: `i(A) ≤ i(B)`, and `c(A) ≤ c(B)` when
+moreover every `G(t)·A` has finite index. For a tower `K ⊆ M ⊆ N` this gives `i(N/K) ≤ i(M/K)`
+and `c(N/K) ≤ c(M/K)`.
 
 A subgroup `H ≠ G` is **elementary of level `i > 0`** when `G(i)·H = G` and `G(v) ≤ H` for every
 `v > i`, so that `u ↦ G(u)·H` jumps once, from `G` to `H`, at `i`. For the fixing subgroup of a
@@ -42,13 +45,17 @@ Herbrand function is `ψ_H(u) = i + n (u - i)` for `u ≥ i`, and `c(H) = i / n`
 ## Main results
 
 * `TauCeti.GroupFiltration.sup_eq_top_of_lt_firstJump`,
-  `TauCeti.GroupFiltration.le_firstJump`, `TauCeti.GroupFiltration.firstJump_eq_of_forall`:
-  `G(u)·H = G` below `i(H)` and not above it, and this characterizes `i(H)`.
+  `TauCeti.GroupFiltration.sup_ne_top_of_firstJump_lt`,
+  `TauCeti.GroupFiltration.firstJump_le_iff`, `TauCeti.GroupFiltration.firstJump_eq_of_forall`:
+  when some `G(a)·H` is the whole group and some `G(b)·H` is proper, `G(u)·H = G` below `i(H)`
+  and not above it, `i(H)` is the least upper bound of the depths with `G(u)·H = G`, and these
+  properties characterize `i(H)`.
 * `TauCeti.GroupFiltration.herbrandPsi_of_le_firstJump`: `ψ_H(u) = u` for `u ≤ i(H)`.
 * `TauCeti.GroupFiltration.isStrictlyArithmeticallyProfinite_iff_infHerbrandRatio_pos`: when
   `i(H) > 0`, `H` is strictly APF exactly when `c(H) > 0`.
 * `TauCeti.GroupFiltration.firstJump_le_firstJump`,
-  `TauCeti.GroupFiltration.infHerbrandRatio_le_infHerbrandRatio`: `i` and `c` are monotone in `H`.
+  `TauCeti.GroupFiltration.infHerbrandRatio_le_infHerbrandRatio`: for `A ≤ B` with non-junk first
+  jumps, `i(A) ≤ i(B)`, and `c(A) ≤ c(B)` when every `G(t)·A` has finite index.
 * `TauCeti.GroupFiltration.IsElementary.firstJump_eq`,
   `TauCeti.GroupFiltration.IsElementary.herbrandPsi_of_ge`,
   `TauCeti.GroupFiltration.IsElementary.infHerbrandRatio_eq`: an elementary subgroup of level `i`
@@ -104,22 +111,11 @@ theorem infHerbrandRatio_def :
     F.infHerbrandRatio H = ⨅ u : Ioi (F.firstJump H), F.herbrandRatio H u :=
   (rfl)
 
-/-- If `G(u)·H` is the whole group, so is every earlier `G(v)·H`. -/
-theorem sup_eq_top_of_le (h : F u ⊔ H = ⊤) (hvu : v ≤ u) : F v ⊔ H = ⊤ :=
-  top_unique (h ▸ sup_le_sup_right (F.antitone hvu) H)
-
-/-- A depth at which `G(b)·H` is proper bounds the depths at which `G(u)·H` is the whole group. -/
-theorem bddAbove_setOf_sup_eq_top (hb : F b ⊔ H ≠ ⊤) : BddAbove {u | F u ⊔ H = ⊤} :=
-  ⟨b, fun _ hu ↦ le_of_not_gt fun hbu ↦ hb (sup_eq_top_of_le hu hbu.le)⟩
-
 /-- **Below the first jump, `G(u)·H` is the whole group**, as soon as this happens at some
 depth. -/
 theorem sup_eq_top_of_lt_firstJump (ha : F a ⊔ H = ⊤) (hu : u < F.firstJump H) :
     F u ⊔ H = ⊤ := by
-  obtain ⟨v, hv, huv⟩ : ∃ v ∈ {u | F u ⊔ H = ⊤}, u < v := by
-    by_cases hb : BddAbove {u | F u ⊔ H = ⊤}
-    · exact exists_lt_of_lt_csSup ⟨a, ha⟩ hu
-    · exact not_bddAbove_iff.1 hb u
+  obtain ⟨v, hv, huv⟩ := exists_lt_of_lt_csSup ⟨a, ha⟩ hu
   exact sup_eq_top_of_le hv huv.le
 
 /-- **A depth at which `G(u)·H` is the whole group is at most the first jump**, as soon as
@@ -136,6 +132,12 @@ theorem sup_ne_top_of_firstJump_lt (hb : F b ⊔ H ≠ ⊤) (hu : F.firstJump H 
 whole group at some depth `a`. -/
 theorem firstJump_le (ha : F a ⊔ H = ⊤) (hu : F u ⊔ H ≠ ⊤) : F.firstJump H ≤ u :=
   le_of_not_gt fun h ↦ hu (sup_eq_top_of_lt_firstJump ha h)
+
+/-- **The first jump is the least upper bound** of the depths at which `G(v)·H` is the whole group,
+as soon as this happens at some depth `a` and fails at some depth `b`. -/
+theorem firstJump_le_iff (ha : F a ⊔ H = ⊤) (hb : F b ⊔ H ≠ ⊤) :
+    F.firstJump H ≤ u ↔ ∀ v, F v ⊔ H = ⊤ → v ≤ u :=
+  csSup_le_iff (bddAbove_setOf_sup_eq_top hb) ⟨a, ha⟩
 
 /-- A nonzero first jump is not the junk value: some `G(a)·H` is the whole group. -/
 theorem exists_sup_eq_top_of_firstJump_ne_zero (h : F.firstJump H ≠ 0) :
@@ -168,13 +170,9 @@ theorem firstJump_le_firstJump (h : A ≤ B) (ha : F a ⊔ A = ⊤) (hb : F b �
   csSup_le_csSup (bddAbove_setOf_sup_eq_top hb) ⟨a, ha⟩
     fun _ hu ↦ top_unique (hu ▸ sup_le_sup_left h _)
 
-/-- **`ψ_H` is the identity up to a depth at which `G(v)·H` is the whole group**: there `ψ_H`
-agrees with `ψ_G = id`. -/
-theorem herbrandPsi_of_sup_eq_top (hv : F v ⊔ H = ⊤) (hu : u ≤ v) : F.herbrandPsi H u = u := by
-  rw [← eqOn_herbrandPsi_of_le_of_le_sup le_top hv.ge hu, herbrandPsi_top, id]
-
 /-- **`ψ_H` is the identity up to the first jump**, including at the first jump itself, where
 `G(u)·H` may already be proper. -/
+@[simp]
 theorem herbrandPsi_of_le_firstJump (hu : u ≤ F.firstJump H) : F.herbrandPsi H u = u := by
   rcases le_or_gt u 0 with hu0 | hu0
   · exact herbrandPsi_of_nonpos hu0
@@ -182,28 +180,10 @@ theorem herbrandPsi_of_le_firstJump (hu : u ≤ F.firstJump H) : F.herbrandPsi H
   have h0 : F 0 ⊔ H = ⊤ := sup_eq_top_of_lt_firstJump ha (hu0.trans_le hu)
   have h : EqOn (fun t ↦ ((F t ⊔ H).index : ℝ)) (fun _ ↦ 1) (Ioo 0 u) := fun t ht ↦ by
     simp [Subgroup.index_eq_one.mpr (sup_eq_top_of_lt_firstJump ha (ht.2.trans_le hu))]
-  rw [herbrandPsi_of_nonneg hu0.le, h0, Subgroup.index_top, Nat.cast_one, div_one,
-    intervalIntegral.integral_of_le hu0.le, MeasureTheory.integral_Ioc_eq_integral_Ioo,
+  rw [herbrandPsi_of_nonneg hu0.le, intervalIntegral.integral_of_le hu0.le,
+    MeasureTheory.integral_Ioc_eq_integral_Ioo,
     MeasureTheory.setIntegral_congr_fun measurableSet_Ioo h]
-  simp [hu0.le]
-
-/-- **The Herbrand ratio is bounded below on every half-line `(a, ∞)`**: by `0` at nonnegative
-depths, and by `a [G : G(0)·H]` at negative ones. -/
-theorem bddBelow_herbrandRatio_Ioi (a : ℝ) : BddBelow (F.herbrandRatio H '' Ioi a) := by
-  refine ⟨min 0 (a * (F 0 ⊔ H).index), ?_⟩
-  rintro _ ⟨u, hau, rfl⟩
-  rcases le_total 0 u with hu | hu
-  · exact (min_le_left _ _).trans (herbrandRatio_nonneg hu)
-  refine (min_le_right _ _).trans ?_
-  have hI0 : (0 : ℝ) ≤ (F 0 ⊔ H).index := Nat.cast_nonneg _
-  have ha : a * (F 0 ⊔ H).index ≤ 0 :=
-    mul_nonpos_of_nonpos_of_nonneg (mem_Ioi.1 hau |>.le.trans hu) hI0
-  rw [herbrandRatio_def, herbrandPsi_of_nonpos hu]
-  rcases Nat.eq_zero_or_pos (F u ⊔ H).index with hz | hp
-  · simpa [hz] using ha
-  have hIu : (1 : ℝ) ≤ (F u ⊔ H).index := by exact_mod_cast hp
-  rw [le_div_iff₀ (zero_lt_one.trans_le hIu)]
-  nlinarith [mem_Ioi.1 hau]
+  simp [h0, hu0.le]
 
 /-- `c(H)` is at most the Herbrand ratio at every depth above the first jump. -/
 theorem infHerbrandRatio_le (hu : F.firstJump H < u) : F.infHerbrandRatio H ≤ F.herbrandRatio H u :=
@@ -234,7 +214,7 @@ theorem isStrictlyArithmeticallyProfinite_iff_infHerbrandRatio_pos (hi : 0 < F.f
   · exact (min_le_left _ _).trans (hU u hUu)
   have hu0 : 0 ≤ u := hi.le.trans hu.le
   have hIu : (0 : ℝ) < (F u ⊔ H).index := by exact_mod_cast Subgroup.index_pos
-  rw [herbrandRatio_def, h0, Subgroup.index_top, Nat.cast_one, mul_one]
+  simp only [herbrandRatio_def, h0, Subgroup.index_top, Nat.cast_one, mul_one]
   calc min c (F.firstJump H / (F U ⊔ H).index) ≤ F.firstJump H / (F U ⊔ H).index :=
         min_le_right _ _
     _ ≤ u / (F u ⊔ H).index :=
@@ -281,8 +261,7 @@ theorem herbrandPsi_of_ge [H.FiniteIndex] (hu : i ≤ u) :
     F.herbrandPsi H u = i + H.index * (u - i) := by
   have h := herbrandPsi_sub_herbrandPsi_of_forall_eq (F := F) (H := H) hH.pos.le hu
     fun t ht _ ↦ congrArg Subgroup.index (hH.sup_eq_of_lt ht)
-  rw [hH.herbrandPsi_of_le le_rfl, hH.sup_eq_top_of_le hH.pos.le, Subgroup.index_top,
-    Nat.cast_one, div_one] at h
+  simp [hH.herbrandPsi_of_le le_rfl, hH.sup_eq_top_of_le hH.pos.le] at h
   linarith
 
 /-- **The Herbrand ratio of an elementary subgroup of finite index `n`** is `u - i + i / n` above
@@ -290,24 +269,19 @@ its level `i`. -/
 theorem herbrandRatio_of_lt [H.FiniteIndex] (hu : i < u) :
     F.herbrandRatio H u = u - i + i / H.index := by
   have hn : (H.index : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.index_ne_zero
-  rw [herbrandRatio_def, hH.herbrandPsi_of_ge hu.le, hH.sup_eq_top_of_le hH.pos.le,
-    hH.sup_eq_of_lt hu, Subgroup.index_top, Nat.cast_one, mul_one]
+  simp [herbrandRatio_def, hH.herbrandPsi_of_ge hu.le, hH.sup_eq_top_of_le hH.pos.le,
+    hH.sup_eq_of_lt hu]
   field_simp
   ring
 
 /-- **`c(H) = i / n` for an elementary subgroup of level `i` and finite index `n`.** -/
 theorem infHerbrandRatio_eq [H.FiniteIndex] : F.infHerbrandRatio H = i / H.index := by
-  refine le_antisymm (le_of_forall_pos_lt_add fun ε hε ↦ ?_)
-    (le_infHerbrandRatio_iff.mpr fun u hu ↦ ?_)
-  · have hlt : F.firstJump H < i + ε / 2 := by rw [hH.firstJump_eq]; linarith
-    calc F.infHerbrandRatio H ≤ F.herbrandRatio H (i + ε / 2) := infHerbrandRatio_le hlt
-      _ = ε / 2 + i / H.index := by
-          rw [hH.herbrandRatio_of_lt (by linarith)]
-          ring
-      _ < i / H.index + ε := by linarith
-  · rw [hH.firstJump_eq] at hu
+  have h : EqOn (F.herbrandRatio H) (fun u ↦ u + (-i + i / H.index)) (Ioi i) := fun u hu ↦ by
     rw [hH.herbrandRatio_of_lt hu]
-    linarith
+    ring
+  rw [infHerbrandRatio_def, hH.firstJump_eq, ← sInf_image', h.image_eq, image_add_const_Ioi,
+    csInf_Ioi]
+  ring
 
 end IsElementary
 

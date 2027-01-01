@@ -396,6 +396,12 @@ end FiniteIndexSup
 theorem herbrandPsi_top : F.herbrandPsi ⊤ = id :=
   herbrandPsi_eq_id fun t _ ↦ by simp
 
+/-- **`ψ_H` is the identity up to a depth at which `G(v)·H` is the whole group**: there `ψ_H`
+agrees with `ψ_G = id`. -/
+theorem herbrandPsi_of_sup_eq_top {v u : ℝ} (hv : F v ⊔ H = ⊤) (hu : u ≤ v) :
+    F.herbrandPsi H u = u := by
+  rw [← eqOn_herbrandPsi_of_le_of_le_sup le_top hv.ge hu, herbrandPsi_top, id]
+
 /-- The Herbrand order isomorphism of the whole group is the identity, so `φ_G = ψ_G = id`. -/
 @[simp]
 theorem herbrandPsiOrderIso_top : F.herbrandPsiOrderIso ⊤ = OrderIso.refl ℝ :=

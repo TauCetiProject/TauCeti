@@ -15,8 +15,8 @@ Suppose the indices `I_H(t) = [G : F(t) H]` are finite. Wintenberger’s ratio f
 APF condition is `ψ_H(u) I_H(0) / I_H(u)`. For nonnegative depths this is the integral of
 `I_H(t) / I_H(u)` from zero to `u`. If `A ≤ B`, the factor `I_A(t) / I_B(t)` increases with
 `t`, so the ratio for `A` is bounded above by that for `B`. At nonnegative depths, a finite relative
-index bounds the loss in the other direction. A subgroup of finite index is strictly APF, since
-the Herbrand ratio is eventually at least `1 / [G : H]`.
+index bounds the loss in the other direction. Hence strict APF is unchanged under finite extension
+at the top of a tower; in particular a subgroup of finite index is strictly APF, since `G` is.
 
 For fixing subgroups `A = G_N ≤ B = G_M` these are the comparisons for a tower `K ⊆ M ⊆ N`.
 Restriction to `B` changes the depth by `ψ_B` and multiplies the ratio by `I_B(u) / I_B(0)`.
@@ -94,22 +94,23 @@ theorem herbrandRatio_nonneg (hu : 0 ≤ u) : 0 ≤ F.herbrandRatio H u := by
   rw [herbrandRatio_of_nonneg hu]
   exact div_nonneg (intervalIntegral.integral_nonneg hu fun _ _ ↦ by positivity) (by positivity)
 
-/-- **A subgroup of finite index is strictly APF**: from depth `1` on, the Herbrand ratio is at
-least `1 / [G : H]`. For fixing subgroups this says that finite separable extensions are strictly
-APF. -/
-theorem isStrictlyArithmeticallyProfinite_of_finiteIndex [H.FiniteIndex] :
-    F.IsStrictlyArithmeticallyProfinite H := by
-  refine isStrictlyArithmeticallyProfinite_iff.mpr
-    ⟨1 / H.index, one_div_pos.mpr (by exact_mod_cast Subgroup.index_pos), ?_⟩
-  filter_upwards [eventually_ge_atTop 1] with u hu
-  have hu0 : 0 ≤ u := zero_le_one.trans hu
-  have hIu : (0 : ℝ) < (F u ⊔ H).index := by exact_mod_cast Subgroup.index_pos
-  have hI0 : (1 : ℝ) ≤ (F 0 ⊔ H).index := by exact_mod_cast Subgroup.index_pos
-  calc 1 / (H.index : ℝ) ≤ 1 / (F u ⊔ H).index :=
-        one_div_le_one_div_of_le hIu (by exact_mod_cast Subgroup.index_antitone le_sup_right)
-    _ ≤ F.herbrandPsi H u * (F 0 ⊔ H).index / (F u ⊔ H).index :=
-        div_le_div_of_nonneg_right (one_le_mul_of_one_le_of_one_le
-          (hu.trans (le_herbrandPsi hu0)) hI0) hIu.le
+/-- **The Herbrand ratio is bounded below on every half-line `(a, ∞)`**: by `0` at nonnegative
+depths, and by `a [G : G(0)·H]` at negative ones. -/
+theorem bddBelow_herbrandRatio_Ioi (a : ℝ) : BddBelow (F.herbrandRatio H '' Set.Ioi a) := by
+  refine ⟨min 0 (a * (F 0 ⊔ H).index), ?_⟩
+  rintro _ ⟨u, hau, rfl⟩
+  rcases le_total 0 u with hu | hu
+  · exact (min_le_left _ _).trans (herbrandRatio_nonneg hu)
+  refine (min_le_right _ _).trans ?_
+  have hI0 : (0 : ℝ) ≤ (F 0 ⊔ H).index := Nat.cast_nonneg _
+  have ha : a * (F 0 ⊔ H).index ≤ 0 :=
+    mul_nonpos_of_nonpos_of_nonneg (Set.mem_Ioi.1 hau |>.le.trans hu) hI0
+  rw [herbrandRatio_def, herbrandPsi_of_nonpos hu]
+  rcases Nat.eq_zero_or_pos (F u ⊔ H).index with hz | hp
+  · simpa [hz] using ha
+  have hIu : (1 : ℝ) ≤ (F u ⊔ H).index := by exact_mod_cast hp
+  rw [le_div_iff₀ (zero_lt_one.trans_le hIu)]
+  nlinarith [Set.mem_Ioi.1 hau]
 
 private theorem intervalIntegrable_index_sup_of_nonneg [(F u ⊔ H).FiniteIndex] (hu : 0 ≤ u) :
     IntervalIntegrable (fun t ↦ ((F t ⊔ H).index : ℝ)) MeasureTheory.volume 0 u := by
@@ -212,6 +213,17 @@ theorem isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex
   filter_upwards [hc', eventually_ge_atTop 0] with u hcu hu
   rw [div_le_iff₀ hd, mul_comm]
   exact hcu.trans (herbrandRatio_le_relIndex_mul hu)
+
+/-- **A subgroup of finite index is strictly APF**, since `G` is: for `u ≥ 1` the Herbrand ratio
+of `G` is `u ≥ 1`. For fixing subgroups this says that finite separable extensions are strictly
+APF. -/
+theorem isStrictlyArithmeticallyProfinite_of_finiteIndex [H.FiniteIndex] :
+    F.IsStrictlyArithmeticallyProfinite H := by
+  have := Subgroup.isFiniteRelIndex_of_finiteIndex (H := H) (K := ⊤)
+  refine (isStrictlyArithmeticallyProfinite_iff_of_isFiniteRelIndex le_top).mpr
+    (isStrictlyArithmeticallyProfinite_iff.mpr ⟨1, one_pos, ?_⟩)
+  filter_upwards [eventually_ge_atTop 1] with u hu
+  simpa [herbrandRatio_def] using hu
 
 /-- Restricting to `B` multiplies the ratio at corresponding depths by the normalized
 index for `B`. No finiteness assumption on the steps for `A` is needed. -/
