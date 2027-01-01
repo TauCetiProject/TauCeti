@@ -55,8 +55,8 @@ theorem _root_.Units.algebraMap_completedGroupAlgebraOf_sub_one_mul_kubotaLeopol
     congrArg e (algebraMap_dirac_sub_one_mul_kubotaLeopoldtPseudomeasure u)
 
 /-- The zeta pseudomeasure vanishes at odd integral-valued characters, also at the prime 2. -/
-theorem unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd
-    {κ : ℤ_[p]ˣ →ₜ* ℤ_[p]} (hκ : κ ≠ 1) (hodd : κ (-1) = -1) :
+theorem _root_.ContinuousMonoidHom.unitCharacterEval_kubotaLeopoldtPseudomeasure_eq_zero_of_odd
+    (κ : ℤ_[p]ˣ →ₜ* ℤ_[p]) (hκ : κ ≠ 1) (hodd : κ (-1) = -1) :
     κ.unitCharacterEval hκ (kubotaLeopoldtPseudomeasure p) = 0 := by
   have hneg : κ (-1) ≠ 1 := by norm_num [hodd]
   rw [κ.unitCharacterEval_eq_div hκ hneg, numerator_kubotaLeopoldtPseudomeasure,
