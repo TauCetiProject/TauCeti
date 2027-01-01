@@ -25,14 +25,19 @@ finite form of the L-group.
 A *weak global Arthur homomorphism* (`TauCeti.Langlands.WeakGlobalArthurHom`) is a homomorphism
 `ψ : W_F × SL₂(k) → G(k) ⋊ Q` over `η`, algebraic on `SL₂`, which is
 
-* continuous with a finite coefficient model on `W_F`, that is, FG-continuous over a topological
-  ring `R` such as `ℚ_ℓ` (`TauCeti.Langlands.LArthurHom.IsFGContinuous`);
+* FG-continuous on `W_F` over a given topological ring `R`
+  (`TauCeti.Langlands.LArthurHom.IsFGContinuous`);
 * unramified outside a given set `S` of places, which is finite in the application;
 * Frobenius-semisimple at the places outside `S`.
 
+In the application `R = ℚ_ℓ`. For a field `R` over which `k` is algebraic, FG-continuity expresses
+continuity with a finite coefficient model: if `G` has a model of finite type over `R`, then the
+`G(k)`-coordinates of the values of `ψ` on `W_F` are points of this model over one finite extension
+of `R` (`TauCeti.Langlands.LArthurHom.IsFGContinuous.exists_finiteDimensional`).
+
 *Weak* means that no boundedness is required; this is a condition at an embedding of `k` in `ℂ`.
-At a place in `S` nothing is required. The restriction of `ψ` to the local Weil group can have its
-own monodromy there, which has nothing to do with the factor `SL₂`.
+At a place in `S` neither of the last two conditions is required. The restriction of `ψ` to the
+local Weil group can have its own monodromy there, which has nothing to do with the factor `SL₂`.
 
 ## The Satake evaluation
 
@@ -227,7 +232,8 @@ over `R`, unramified outside `S` and Frobenius-semisimple outside `S`. No bounde
 structure WeakGlobalArthurHom (R : Type*) [CommRing R] [TopologicalSpace R] [Algebra R k]
     (ρ : Q →* Aut H) [Finite ρ.range] (η : TauCeti.WeilGroup 𝔽 F E →ₜ* Q) (S : Set (Place 𝔽 F))
     extends LArthurHom ρ (η : TauCeti.WeilGroup 𝔽 F E →* Q) where
-  /-- The restriction to the Weil group is continuous with a finite coefficient model. -/
+  /-- The restriction to the Weil group is FG-continuous over `R`. For a field `R` over which `k` is
+  algebraic, this expresses continuity with a finite coefficient model. -/
   isFGContinuous : toLArthurHom.IsFGContinuous R
   /-- The restriction to the Weil group is unramified outside `S`. -/
   isUnramified : ∀ P ∉ S, ∀ j : E →ₐ[F] AlgebraicClosure P.Completion,

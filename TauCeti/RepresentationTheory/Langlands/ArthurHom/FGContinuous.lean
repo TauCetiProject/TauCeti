@@ -11,7 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
-# Continuity of Arthur homomorphisms with a finite coefficient model
+# FG-continuity of Arthur homomorphisms
 
 Let `R` be a topological ring and `k` a commutative `R`-algebra without a topology, in practice
 `R = ℚ_ℓ` and `k` an algebraic closure of `ℚ_ℓ`. Let `W` be a topological monoid and `ψ` an Arthur
