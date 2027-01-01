@@ -133,29 +133,10 @@ end Invariants
 compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/
 theorem smoothDualEval_injective [Module.Projective A V] (hG : TauCeti.HasCofinalUnitProOrder A G) :
     Function.Injective ρ.smoothDualEval := by
-  refine IntertwiningMap.injective_of_forall_invariantsMap
-    (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
-    (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one ρ.smoothDualEval ?_
-  rintro U ⟨hUc, hU⟩ v w hvw
-  let _ : CompactSpace U := isCompact_iff_compactSpace.mp hUc
-  let σ : Representation A U V := ρ.comp U.toSubgroup.subtype
-  have : IsSmooth σ := IsSmooth.comp (ρ := ρ) continuous_subtypeVal
-  have hp := σ.isProj_smoothAverage hU
-  have : Module.Projective A σ.invariants :=
-    Module.Projective.of_split σ.invariants.subtype hp.codRestrict
-      (LinearMap.ext hp.codRestrict_apply_cod)
-  apply eval_apply_injective A
-  simp only [← ρ.smoothBidualInvariantsEquiv_eval U hU, hvw]
-
-/-- For a smooth representation on a projective module, every nonzero vector has a nonzero value
-under some smooth linear form, if compact open subgroups of invertible pro-order form a
-neighbourhood basis of the identity. -/
-theorem exists_mem_smoothVectors_dual_apply_ne_zero [Module.Projective A V]
-    (hG : TauCeti.HasCofinalUnitProOrder A G) {v : V} (hv : v ≠ 0) :
-    ∃ l ∈ ρ.dual.smoothVectors, l v ≠ 0 := by
-  by_contra! h0
-  refine hv (ρ.smoothDualEval_injective hG (Subtype.ext (LinearMap.ext fun l ↦ ?_)))
-  simpa using h0 _ l.property
+  obtain ⟨_, hU₀, hA, -⟩ := hG.exists_le ⊤
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun h ↦ ?_
+  obtain ⟨l, hl, hlv⟩ := ρ.exists_mem_smoothVectors_dual_apply_ne_zero hU₀ hA h
+  exact hlv (by simpa using LinearMap.congr_fun (congrArg Subtype.val hv) ⟨l, hl⟩)
 
 /-- A smooth representation over a commutative ring is isomorphic to its smooth bidual by
 evaluation exactly when its fixed module under each compact open subgroup of invertible pro-order
