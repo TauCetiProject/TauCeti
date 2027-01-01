@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Algebra.Polynomial.Derivative
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.RingTheory.Polynomial.Laguerre.Recurrence
 
 /-!
@@ -26,6 +27,8 @@ This file classifies its solutions of the form
 
 * `TauCeti.kgCoulombNu` and `TauCeti.kgCoulombEnergy`: the effective angular momentum index
   and the quantized energies. The radial solutions use `TauCeti.laguerreProfile`.
+* `TauCeti.sq_sub_sq_kgCoulombEnergy` and `TauCeti.sqrt_sq_sub_sq_kgCoulombEnergy`
+  give closed forms for the squared decay rate and the decay rate.
 * `TauCeti.laguerreProfile_equation_iff_kgCoulombEnergy`:
   such a profile solves the radial equation if and only if
   the energy is quantized and the polynomial is a multiple of a generalized Laguerre polynomial.
@@ -95,7 +98,8 @@ theorem one_half_add_kgCoulombNu_mul_self_sub_one {a : ℝ} {l : ℕ}
       (l : ℝ) * ((l : ℝ) + 1) - a ^ 2 := by
   linear_combination sq_kgCoulombNu ha
 
-private theorem sq_sub_sq_kgCoulombEnergy (m a : ℝ) (l n : ℕ) :
+/-- The squared decay rate at a quantized Klein–Gordon Coulomb energy. -/
+theorem sq_sub_sq_kgCoulombEnergy (m a : ℝ) (l n : ℕ) :
     m ^ 2 - kgCoulombEnergy m a l n ^ 2 =
       (m * a / Real.sqrt (((n : ℝ) + 1 / 2 + kgCoulombNu a l) ^ 2 + a ^ 2)) ^ 2 := by
   have hN : 0 < (n : ℝ) + 1 / 2 + kgCoulombNu a l := by
@@ -105,6 +109,13 @@ private theorem sq_sub_sq_kgCoulombEnergy (m a : ℝ) (l n : ℕ) :
   generalize (n : ℝ) + 1 / 2 + kgCoulombNu a l = N at hN ⊢
   field_simp
   ring
+
+/-- The nonnegative decay rate at a quantized Klein–Gordon Coulomb energy. -/
+theorem sqrt_sq_sub_sq_kgCoulombEnergy (m a : ℝ) (l n : ℕ) :
+    Real.sqrt (m ^ 2 - kgCoulombEnergy m a l n ^ 2) =
+      |m * a| / Real.sqrt (((n : ℝ) + 1 / 2 + kgCoulombNu a l) ^ 2 + a ^ 2) := by
+  rw [sq_sub_sq_kgCoulombEnergy, Real.sqrt_sq_eq_abs, abs_div,
+    abs_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- For positive mass, every quantized Klein–Gordon Coulomb energy is positive. -/
 @[simp]
@@ -213,23 +224,10 @@ private theorem kgCoulomb_polynomial_classification {m a ε : ℝ} {l : ℕ} (hm
   have hκ : 0 < κ := hκdef ▸ Real.sqrt_pos.2 (sub_pos.2 hε)
   have hκsq : κ ^ 2 = m ^ 2 - ε ^ 2 := hκdef ▸ Real.sq_sqrt (sub_nonneg.2 hε.le)
   have hν0 : 0 ≤ ν := hν ▸ Real.sqrt_nonneg _
-  let L : ℝ[X] := X * P.derivative.derivative + (C (2 * ν + 1) - X) * P.derivative +
-    C (P.natDegree : ℝ) * P
-  have hdec : X * P.derivative.derivative + (C (2 * (1 / 2 + ν)) - X) * P.derivative +
-      C (a * ε / κ - (1 / 2 + ν)) * P =
-      L + C (a * ε / κ - (1 / 2 + ν) - P.natDegree) * P := by
-    have h2 : 2 * (1 / 2 + ν) = 2 * ν + 1 := by ring
-    simp only [L, h2, map_sub, sub_mul]; ring
-  have hdec' : L + C (a * ε / κ - (1 / 2 + ν) - P.natDegree) * P = 0 := hdec ▸ hQ
-  have hL : L.coeff P.natDegree = 0 := by
-    simp only [L, Polynomial.coeff_X_mul_derivative_derivative_add_of_natDegree_le
-      (2 * ν) P.natDegree (le_refl P.natDegree), sub_self, zero_mul]
-  have hc := congrArg (fun p : ℝ[X] => p.coeff P.natDegree) hdec'
-  simp only [coeff_add, coeff_C_mul, hL, zero_add, coeff_zero] at hc
-  have hlead : P.coeff P.natDegree ≠ 0 := leadingCoeff_ne_zero.2 hP
-  have hz : a * ε / κ - (1 / 2 + ν) - P.natDegree = 0 := (mul_eq_zero.mp hc).resolve_right hlead
-  have hL0 : L = 0 := by
-    rw [hz, map_zero, zero_mul, add_zero] at hdec'; exact hdec'
+  have htwo : 2 * (1 / 2 + ν) = 2 * ν + 1 := by ring
+  rw [htwo] at hQ
+  have hdegree := P.eq_natCast_natDegree_of_laguerre_ode hP hQ
+  rw [hdegree] at hQ
   refine ⟨?_, P.coeff P.natDegree /
     (laguerre (2 * kgCoulombNu a l) P.natDegree).coeff P.natDegree, ?_⟩
   · have hrel : a * ε = ((P.natDegree : ℝ) + 1 / 2 + ν) * κ := by
@@ -249,7 +247,7 @@ private theorem kgCoulomb_polynomial_classification {m a ε : ℝ} {l : ℕ} (hm
     rw [mul_pow, mul_pow, hκsq] at hsq
     linear_combination hsq
   · rw [hν]
-    exact Polynomial.eq_C_mul_laguerre_of_ode le_rfl hL0
+    exact eq_C_mul_laguerre_of_ode le_rfl hQ
 
 /-- **Classification of the Laguerre-type Klein–Gordon Coulomb states.** For a coupling
 `0 < a ≤ l + 1 / 2` and an energy with `ε² < m²`, an exponentially decaying profile with a nonzero
@@ -367,49 +365,24 @@ private theorem kgCoulomb_energy_remainder (l n : ℕ) {a : ℝ} (ha : |a| ≤ 1
   generalize hNdef : (n : ℝ) + 1 / 2 + kgCoulombNu a l = N
   have hN : 3 / 4 ≤ N := hNdef ▸ (kgCoulomb_local_bounds l n ha).1
   have hNpos : 0 < N := by linarith
-  have ha2 : a ^ 2 ≤ 1 / 16 := by
-    obtain ⟨halo, hahi⟩ := abs_le.1 ha
-    have h := mul_nonneg (sub_nonneg.2 hahi) (show 0 ≤ 1 / 4 + a by linarith [halo])
-    nlinarith [h]
   generalize hx : a ^ 2 / N ^ 2 = x
   have hx0 : 0 ≤ x := hx ▸ (by positivity)
   have hxle : x ≤ 2 * a ^ 2 := by
     rw [← hx, div_le_iff₀ (by positivity)]
     nlinarith [mul_nonneg (sq_nonneg a) (show 0 ≤ 2 * N ^ 2 - 1 by nlinarith [hN])]
-  have hx1 : x ≤ 1 := by linarith [hxle, ha2]
   have hxs : x ^ 2 ≤ 4 * a ^ 4 := by
     calc x ^ 2 ≤ (2 * a ^ 2) ^ 2 := pow_le_pow_left₀ hx0 hxle 2
       _ = 4 * a ^ 4 := by ring
-  generalize hy : Real.sqrt (1 + x) = y
-  have hy0 : 0 ≤ y := hy ▸ Real.sqrt_nonneg _
-  have hysq : y ^ 2 = 1 + x := hy ▸ Real.sq_sqrt (by linarith)
-  have hy1 : 1 ≤ y := by nlinarith [hysq, hx0, hy0]
-  have hy2 : y ≤ 2 := by nlinarith [hysq, hx1, hy0]
-  have hscalar : 0 ≤ 1 / y - 1 + x / 2 ∧ 1 / y - 1 + x / 2 ≤ x ^ 2 := by
-    have hid : (1 / y - 1 + x / 2) * (2 * y) = (y - 1) ^ 2 * (y + 2) := by
-      field_simp; rw [← show y ^ 2 - 1 = x by linarith [hysq]]
-      ring
-    have hlow : 0 ≤ (y - 1) ^ 2 * (y + 2) := by positivity
-    have hyd : y - 1 ≤ x / 2 := by nlinarith
-    have hup : (y - 1) ^ 2 * (y + 2) ≤ (x / 2) ^ 2 * 4 := by
-      have h1 : (y - 1) ^ 2 ≤ (x / 2) ^ 2 := pow_le_pow_left₀ (sub_nonneg.2 hy1) hyd 2
-      exact mul_le_mul h1 (by linarith [hy2]) (by linarith [hy0]) (by positivity)
-    constructor
-    · exact nonneg_of_mul_nonneg_left (hid.symm ▸ hlow) (show 0 < 2 * y by linarith [hy1])
-    · apply le_of_mul_le_mul_right (a := 2 * y) ?_ (show 0 < 2 * y by linarith [hy1])
-      rw [hid]
-      calc
-        (y - 1) ^ 2 * (y + 2) ≤ (x / 2) ^ 2 * 4 := hup
-        _ = x ^ 2 := by ring
-        _ ≤ x ^ 2 * (2 * y) := by
-          nlinarith [mul_nonneg (sq_nonneg x) (show 0 ≤ 2 * y - 1 by linarith [hy1])]
+  have hlo := Real.one_div_sqrt_one_add_sub_one_add_half_nonneg (by linarith : -1 < x)
+  have hup := Real.one_div_sqrt_one_add_sub_one_add_half_le_sq hx0
+  generalize hy : Real.sqrt (1 + x) = y at hlo hup
   have henergy : kgCoulombEnergy 1 a l n = 1 / y := by
     have hD : Real.sqrt (N ^ 2 + a ^ 2) = N * y := by
       rw [← hy, ← hx]
       have : N ^ 2 + a ^ 2 = N ^ 2 * (1 + a ^ 2 / N ^ 2) := by field_simp
       rw [this, Real.sqrt_mul (sq_nonneg N), Real.sqrt_sq hNpos.le]
     rw [kgCoulombEnergy_def, hNdef, hD, one_mul]; field_simp
-  rw [henergy]; exact ⟨hscalar.1, hscalar.2.trans hxs⟩
+  rw [henergy]; exact ⟨hlo, hup.trans hxs⟩
 
 private theorem kgCoulomb_rydberg_bound (l n : ℕ) {a : ℝ} (ha : |a| ≤ 1 / 4) :
     |kgCoulombEnergy 1 a l n - (1 - a ^ 2 / (2 * ((n : ℝ) + (l : ℝ) + 1) ^ 2))| ≤

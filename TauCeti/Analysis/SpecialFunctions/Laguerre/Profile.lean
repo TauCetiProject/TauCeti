@@ -39,7 +39,7 @@ open Set MeasureTheory Filter Polynomial
 noncomputable def laguerreProfile (s κ : ℝ) (P : ℝ[X]) (r : ℝ) : ℝ :=
   r ^ s * Real.exp (-(κ * r)) * P.eval (2 * κ * r)
 
-@[simp]
+/-- Evaluate a Laguerre-type profile by its defining formula. -/
 theorem laguerreProfile_apply (s κ : ℝ) (P : ℝ[X]) (r : ℝ) :
     laguerreProfile s κ P r = r ^ s * Real.exp (-(κ * r)) * P.eval (2 * κ * r) := by
   unfold laguerreProfile; rfl
