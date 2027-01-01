@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NormOne
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Mahler
@@ -21,7 +22,8 @@ and, for some neighbourhood `U` of `0` in `𝔸_Kⁿ`, no `y ∈ S` and no nonze
 from the criterion for `GLₙ`, because the map `G(K)\G(𝔸_K) → GLₙ(K)\GLₙ(𝔸_K)` is proper.
 
 The determinant is a rational character of `G`, so `|det y| = 1` for `y` in the norm-one subgroup
-`G(𝔸_K)¹`, and the first condition can be omitted for subsets of `G(𝔸_K)¹`
+`G(𝔸_K)¹` (`TauCeti.AdelicPoints.ideleNorm_det_onPoints_eq_one`), and the first condition can be
+omitted for subsets of `G(𝔸_K)¹`
 (`TauCeti.AdelicPoints.exists_isCompact_subset_range_diagonal_mul_iff_of_subset_normOne`).
 
 ## References
@@ -43,6 +45,13 @@ open GeneralLinear GlobalNumberFields
 universe u v
 
 variable {K : Type u} [Field K] [NumberField K] {H : Type v} [CommRing H] [HopfAlgebra K H]
+
+/-- For a closed immersion `G → GLₙ`, the determinants of the elements of `G(𝔸_K)¹` have idele norm
+`1`, since the determinant is a rational character of `GLₙ`. -/
+theorem ideleNorm_det_onPoints_eq_one (e : ClosedImmersion K H) {y : AdelicPoints (𝓞 K) K H}
+    (hy : y ∈ normOne K H) : ideleNorm (GeneralLinearGroup.det (e.onPoints 𝔸[K] y)) = 1 := by
+  have h := mem_normOne_iff.1 (mapDomain_mem_normOne e.coord hy) (determinantGroupLike K e.dim)
+  rwa [characterValue_determinantGroupLike, ← e.onPoints_eq] at h
 
 section LinearlyReductive
 
