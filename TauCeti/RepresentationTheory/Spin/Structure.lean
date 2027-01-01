@@ -71,9 +71,11 @@ decomposition. The idempotent half of that splitting is proved in
 `TauCeti/LinearAlgebra/CliffordAlgebra/OddSplitting.lean`: `CliffordAlgebra.equivEvenProd` splits
 the Clifford algebra of a central odd square root of one as two copies of its even subalgebra, and
 `CliffordAlgebra.nonempty_algEquiv_even_prod_of_isSepClosed` supplies that square root over a
-separably closed field. What is still separate work is identifying `even Q` for an odd-dimensional
-form with a matrix algebra, which is what would turn that product into the product of two matrix
-algebras.
+separably closed field. For the split odd form over any commutative ring,
+`TauCeti.evenSplitOddFormEquivEnd`, in `TauCeti/LinearAlgebra/CliffordAlgebra/Even/Split/Odd.lean`,
+identifies the even subalgebra with the endomorphism algebra of the Fock module `⋀ Rⁿ`. What is
+still separate work is combining the two into an isomorphism from the Clifford algebra of an
+odd-dimensional form to a product of two matrix algebras.
 
 ## Main definitions
 

@@ -70,10 +70,11 @@ file works with: were an even-length `ω` with `ω * ω = 1` central, then `2` b
 give `ι Q m * ω = 0`, hence `ι Q m = ι Q m * ω * ω = 0`, for every `m` in the span of the list. The
 even-dimensional Clifford algebra over a separably closed field is instead a matrix algebra, proved
 from the spin module in
-`TauCeti/RepresentationTheory/Spin/Structure.lean`. Combining that file's even-dimensional
-structure theorem with the splitting below is what turns an odd-dimensional Clifford algebra into a
-product of two matrix algebras; the identification of `even Q` for an odd-dimensional form with the
-Clifford algebra of an even-dimensional one is a separate step and is not carried out here.
+`TauCeti/RepresentationTheory/Spin/Structure.lean`. Combining the splitting below with an
+identification of `even Q` with a matrix algebra is what turns an odd-dimensional Clifford algebra
+into a product of two matrix algebras. For the split odd form that identification is
+`TauCeti.evenSplitOddFormEquivEnd`, in `TauCeti/LinearAlgebra/CliffordAlgebra/Even/Split/Odd.lean`;
+the combination is a separate step and is not carried out here.
 
 ## Main definitions
 

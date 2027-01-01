@@ -10,14 +10,17 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.LocalRing.Defs
-import TauCeti.Algebra.Central.End
+import Mathlib.Algebra.Central.End
+import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.Subalgebra.Center.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Isometry
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Odd
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.IsometryEquiv
 import TauCeti.LinearAlgebra.GeneralLinearGroup.AlgEquiv
 import TauCeti.RepresentationTheory.Spin.Structure
+import TauCeti.RingTheory.LocalRing.Module
 
 /-!
 # The vector action of `GSpin(Q)` over a local ring is onto `SO(Q)`
@@ -67,6 +70,21 @@ namespace CliffordAlgebra
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {Q : QuadraticForm R M}
 
+/-- If the even Clifford algebra of a form on a finite module over a local ring is the endomorphism
+algebra of a projective module `S`, then `S` is free: it is a quotient of the even algebra, by
+evaluation at a suitable vector, so it is finite. -/
+private theorem free_of_even_algEquiv_end [IsLocalRing R] [Module.Finite R M] {S : Type*}
+    [AddCommGroup S] [Module R S] [Module.Projective R S] (φ : even Q ≃ₐ[R] Module.End R S) :
+    Module.Free R S := by
+  cases subsingleton_or_nontrivial S
+  · infer_instance
+  obtain ⟨x, d, hd⟩ := Projective.exists_dual_apply_eq_one_of_isLocalRing (R := R) (M := S)
+  have : Module.Finite R (even Q) :=
+    .of_surjective _ (Submodule.projectionOnto_surjective (evenOdd_isCompl Q))
+  have : Module.Finite R S := .of_surjective (LinearMap.applyₗ x ∘ₗ φ.toLinearMap)
+    fun y ↦ ⟨φ.symm (d.smulRight y), by simp [hd]⟩
+  exact free_of_projective_of_isLocalRing
+
 /-- **Lifting an isometry of determinant one to `GSpin` in odd rank.** Let `Q` be a quadratic form
 on a free module of odd rank over a local ring, taking a unit value, whose even Clifford algebra is
 the endomorphism algebra of a projective module. Then every isometry of determinant one is
@@ -88,7 +106,8 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_det_eq_one [IsLocal
     rw [map_mul, map_mul, Subalgebra.coe_val, coe_evenEquivOfIsometry_apply] at h
     rw [Units.coe_map, Units.coe_map_inv, MonoidHom.coe_ofClass, Subalgebra.coe_val]
     exact h
-  have : Algebra.IsCentral R (End R S) := .end_of_isLocalRing
+  have := Module.finite_of_finrank_pos hM.pos
+  have := free_of_even_algEquiv_end φ
   have : Algebra.IsCentral R (even Q) := .of_algEquiv' R φ.symm
   obtain ⟨r, hr2, hr⟩ := exists_forall_ι_eq_smul_conj_of_forall_mem_even he g hu hσ
   -- comparing determinants, `r` to the odd rank is `1`, so `r = 1`
