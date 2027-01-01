@@ -30,6 +30,11 @@ In infinite dimensions the defect must also be small on the other side: if both 
 inverse, such as the compression of the inverse of an operator that nearly commutes with an
 idempotent (`ContinuousLinearMap.isInvertible_compress_self`).
 
+If an additive map `S` and an arbitrary map `T` satisfy `‖v - T (S v)‖ ≤ η ‖v‖` at every vector
+with `η < 1`, then `S` is injective; neither map needs to be continuous and `T` need not be
+additive (`TauCeti.injective_of_norm_sub_le_mul` in
+`TauCeti.Analysis.Normed.Group.RelativeApproximation`).
+
 Applied to a vector `x`, the defect is controlled by a bound on `A x` alone:
 `‖x - R (A x)‖ ≤ (1 + C b) ‖x‖` when `‖R‖ ≤ C` and `‖A x‖ ≤ b ‖x‖`. Gluing theorems use this
 for the component `ξ - Q (D ξ)` of `ξ` along the kernel of `D`, with `Q` a right inverse of `D`.
