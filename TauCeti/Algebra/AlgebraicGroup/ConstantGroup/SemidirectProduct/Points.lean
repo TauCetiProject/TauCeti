@@ -53,7 +53,8 @@ at the identity section.
 * `TauCeti.ConstantGroup.comp_coordinateInl_bijective`: homomorphisms from a connected group.
 * `MonoidHom.ofConv_mapDomain_coordinateInl_semidirectProductAlgEquiv_symm_single`: the value at a
   point of the normal factor of a function on `Spec H`, extended by zero to `J`.
-* `MonoidHom.conj_mapDomain_coordinateInl_ne`: nonconjugacy in `J` for a commutative `Spec H`.
+* `MonoidHom.conj_mapDomain_coordinateInl_ne`: if `Spec H` is commutative, its points do not
+  conjugate two different points of `Spec H` to each other in `J`.
 
 ## References
 

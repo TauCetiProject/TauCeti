@@ -8,9 +8,12 @@ module
 public import Mathlib.Algebra.DualNumber
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.RingTheory.Derivation.Basic
+public import Mathlib.RingTheory.Ideal.Cotangent
 public import TauCeti.RingTheory.Ideal.IsAugmentation
 
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Ideal.BigOperators
+import TauCeti.RingTheory.Ideal.Cotangent.Basic
 
 /-!
 # Derivations and points of trivial square-zero extensions
@@ -49,6 +52,12 @@ which keeps `B` an arbitrary semiring, where the ideal-general route through
 * `TauCeti.tangentDualLift` and `TauCeti.tangentDualLiftEquiv`: lift an `o`-semilinear functional
   on the kernel of a `V`-algebra augmentation `x : S →ₐ[V] V` to a `V`-algebra tangent vector
   `S →ₐ[V] DualNumber k` over `o`.
+* `AlgHom.exists_dualNumber_eq_inr`: for a point `q : A →ₐ[k] k`, every functional on the cotangent
+  space of `ker q` comes from a lift of `q` to the dual numbers.
+* `AlgHom.mem_ker_sq_iff_forall_dualNumber`: for a point `q : A →ₐ[k] k` of an algebra over a field,
+  the elements of `(ker q) ^ 2` are those that every lift of `q` to the dual numbers kills.
+* `AlgHom.ker_le_ker_sq_of_forall_exists_comp_eq`: if every lift of `q` to the dual numbers factors
+  through `f`, then `ker f ≤ (ker q) ^ 2`.
 -/
 
 public section
@@ -356,6 +365,73 @@ theorem le_ker_tangentDualLift (ho : (Algebra.ofId V k).comp x = o) {I : Ideal S
 end AugmentationLift
 
 end TauCeti
+
+namespace AlgHom
+
+open scoped DualNumber
+
+/-- **Functionals on the cotangent space at a point are tangent vectors.** Let `q : A → k` be a
+point of a `k`-algebra `A`. Every functional `v` on the cotangent space of `ker q` is the `ε`-part,
+on `ker q`, of a homomorphism `A → k[ε]` that lifts `q`. -/
+theorem exists_dualNumber_eq_inr {k A : Type*} [CommRing k] [CommRing A] [Algebra k A]
+    (q : A →ₐ[k] k) (v : Module.Dual k (RingHom.ker (q : A →+* k)).Cotangent) :
+    ∃ φ : A →ₐ[k] k[ε], (TrivSqZeroExt.fstHom k k k).comp φ = q ∧
+      ∀ a : RingHom.ker (q : A →+* k), φ a = TrivSqZeroExt.inr (v (Ideal.toCotangent _ a)) := by
+  -- `v` as a functional on `ker q`, semilinear because `A` acts on cotangent vectors through `q`.
+  let l : RingHom.ker (q : A →+* k) →ₛₗ[(q : A →+* k)] k :=
+    { toFun a := v (Ideal.toCotangent _ a)
+      map_add' a b := by simp only [map_add]
+      map_smul' a b := by rw [map_smul, q.smul_cotangent_ker, map_smul, RingHom.coe_coe] }
+  have hl (a : RingHom.ker (q : A →+* k)) : l a = v (Ideal.toCotangent _ a) := rfl
+  have ho : (Algebra.ofId k k).comp q = q := by rw [Algebra.ofId_self, AlgHom.id_comp]
+  refine ⟨TauCeti.tangentDualLift ho l, AlgHom.ext (TauCeti.tangentDualLift_fst ho l), fun a ↦ ?_⟩
+  ext
+  · rw [TauCeti.tangentDualLift_fst, TrivSqZeroExt.fst_inr]
+    exact RingHom.mem_ker.mp a.property
+  · rw [TauCeti.tangentDualLift_snd_of_mem_ker ho l a.property, hl, TrivSqZeroExt.snd_inr]
+
+/-- **The square of the ideal of a rational point is detected by tangent vectors.** Let `A` be an
+algebra over a field `k`, not necessarily local, and let `q : A → k` be a point. An element of `A`
+lies in `(ker q) ^ 2` if and only if every homomorphism `A → k[ε]` that lifts `q` takes it to
+zero. -/
+theorem mem_ker_sq_iff_forall_dualNumber {k A : Type*} [Field k] [CommRing A] [Algebra k A]
+    (q : A →ₐ[k] k) {a : A} :
+    a ∈ RingHom.ker (q : A →+* k) ^ 2 ↔
+      ∀ φ : A →ₐ[k] k[ε], (TrivSqZeroExt.fstHom k k k).comp φ = q → φ a = 0 := by
+  let m := RingHom.ker (q : A →+* k)
+  refine ⟨fun ha φ hφ ↦ ?_, fun h ↦ ?_⟩
+  · have hm : ∀ b ∈ m, (φ b).fst = 0 := fun b hb ↦
+      (DFunLike.congr_fun hφ b).trans (RingHom.mem_ker.mp hb)
+    rw [sq] at ha
+    refine Submodule.mul_induction_on ha (fun b hb c hc ↦ ?_) fun b c hb hc ↦ by
+      rw [map_add, hb, hc, add_zero]
+    rw [map_mul]
+    ext <;> simp [hm b hb, hm c hc]
+  · have ham : a ∈ m := by
+      have := congrArg TrivSqZeroExt.fst (h ((TrivSqZeroExt.inlAlgHom k k k).comp q) (by ext; simp))
+      simpa [m, RingHom.mem_ker] using this
+    rw [← Ideal.toCotangent_eq_zero _ ⟨a, ham⟩, ← Module.forall_dual_apply_eq_zero_iff k]
+    intro v
+    obtain ⟨φ, hφ, hv⟩ := q.exists_dualNumber_eq_inr v
+    exact TrivSqZeroExt.inr_injective <|
+      (hv ⟨a, ham⟩).symm.trans <| (h φ hφ).trans (TrivSqZeroExt.inr_zero _).symm
+
+/-- **A map that is surjective on tangent vectors at a point.** Let `f : A → B` be a map of algebras
+over a field `k`, and let `q : A → k` be a point. If every homomorphism `A → k[ε]` that lifts `q`
+factors through `f`, then the kernel of `f` lies in `(ker q) ^ 2`. Geometrically, a function that
+vanishes on the image of `Spec B` vanishes to second order at `q`. For the orbit map of `q` under a
+group action, the hypothesis says that `q` is infinitesimally rigid. -/
+theorem ker_le_ker_sq_of_forall_exists_comp_eq {k A B : Type*} [Field k] [CommRing A] [Algebra k A]
+    [Semiring B] [Algebra k B] (f : A →ₐ[k] B) {q : A →ₐ[k] k}
+    (h : ∀ φ : A →ₐ[k] k[ε], (TrivSqZeroExt.fstHom k k k).comp φ = q →
+      ∃ g : B →ₐ[k] k[ε], g.comp f = φ) :
+    RingHom.ker (f : A →+* B) ≤ RingHom.ker (q : A →+* k) ^ 2 := fun a ha ↦
+  q.mem_ker_sq_iff_forall_dualNumber.mpr fun φ hφ ↦ by
+    obtain ⟨g, rfl⟩ := h φ hφ
+    have ha' : f a = 0 := RingHom.mem_ker.mp ha
+    rw [AlgHom.comp_apply, ha', map_zero]
+
+end AlgHom
 
 namespace TrivSqZeroExt
 
