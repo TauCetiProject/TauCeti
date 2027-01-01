@@ -19,13 +19,13 @@ are within `r > 0` of the identity in operator norm
 integers and Følner for abelian groups.
 
 The theorem is a statement about a single coefficient of a unitary representation `π`. Let `M` be a
-left-invariant mean on a topological group and let `φ x = ⟪ξ, π x ξ⟫` have nonzero mean. Then
+left-invariant mean on a topological group and let `φ x = ⟪π x ξ, ξ⟫` have nonzero mean. Then
 `S * S⁻¹` contains a unitary Bohr set, where `S = {x | φ x ≠ 0}`
 (`ContRepresentation.IsUnitary.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv`). For the
 proof let `T` be the second moment operator of the orbit of `ξ`, so that
 
 ```text
-⟪T ξ, π x ξ⟫ = M (y ↦ φ y * conj (φ (x⁻¹ * y))).
+⟪T ξ, π x ξ⟫ = M (y ↦ φ (x⁻¹ * y) * conj (φ y)).
 ```
 
 If the left side is nonzero, then `φ y` and `φ (x⁻¹ * y)` are both nonzero for some `y`, and
@@ -35,7 +35,7 @@ If the left side is nonzero, then `φ y` and `φ (x⁻¹ * y)` are both nonzero 
 varies little over that set.
 
 The theorem for sets is the case of the left regular representation on the GNS space of `m` and the
-class `ξ` of the indicator function of `A`. There `φ x = m(A ∩ x A)`, which vanishes unless
+class `ξ` of the indicator function of `A`. There `φ x = m(x A ∩ A)`, which vanishes unless
 `x ∈ A * A⁻¹`.
 
 ## Main results
@@ -62,7 +62,7 @@ namespace ContRepresentation
 variable {G V : Type*} [Group G] [TopologicalSpace G] [NormedAddCommGroup V]
 
 /-- **Bogolyubov's theorem for coefficients.** Let `M` be a left-invariant mean and let
-`φ x = ⟪ξ, π x ξ⟫` be a diagonal coefficient of a strongly continuous unitary representation with
+`φ x = ⟪π x ξ, ξ⟫` be a diagonal coefficient of a strongly continuous unitary representation with
 `M φ ≠ 0`. Then `S * S⁻¹` contains a unitary Bohr set of positive radius, where
 `S = {x | φ x ≠ 0}`. -/
 theorem IsUnitary.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv [IsTopologicalGroup G]
@@ -70,7 +70,7 @@ theorem IsUnitary.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv [IsTo
     (hc : ∀ v, Continuous fun g ↦ π g v) {M : ComplexMean G} (hM : M.IsLeftInvariant) {ξ : V}
     (hξ : M (hπ.matrixCoeffComplexUCB hc ξ ξ) ≠ 0) :
     ∃ (n : ℕ) (σ : Fin (n + 1) → IrrepModel ℂ G) (r : ℝ), 0 < r ∧
-      unitaryBohrSet σ (fun _ ↦ r) ⊆ {x | ⟪ξ, π x ξ⟫_ℂ ≠ 0} * {x | ⟪ξ, π x ξ⟫_ℂ ≠ 0}⁻¹ := by
+      unitaryBohrSet σ (fun _ ↦ r) ⊆ {x | ⟪π x ξ, ξ⟫_ℂ ≠ 0} * {x | ⟪π x ξ, ξ⟫_ℂ ≠ 0}⁻¹ := by
   set T := hπ.orbitSecondMoment hc M ξ
   have hpos : 0 < ‖⟪T ξ, ξ⟫_ℂ‖ := by
     rw [norm_pos_iff, hπ.inner_orbitSecondMoment_left]
@@ -91,19 +91,20 @@ theorem IsUnitary.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv [IsTo
     have h3 := norm_inner_le_norm (𝕜 := ℂ) (π x⁻¹ (T ξ) - T ξ) ξ
     rw [h2, norm_neg] at h3
     nlinarith [norm_nonneg (π x⁻¹ (T ξ) - T ξ)]
-  -- It is a mean of products of two values of `x ↦ ⟪ξ, π x ξ⟫`, at `y` and at `x⁻¹ * y`.
+  -- It is a mean of products of two values of `x ↦ ⟪π x ξ, ξ⟫`, at `x⁻¹ * y` and at `y`.
   rw [hπ.inner_orbitSecondMoment_left] at hx'
-  obtain ⟨y, hy⟩ : ∃ y, ((hπ.matrixCoeffComplexUCB hc ξ ξ *
-      star (hπ.matrixCoeffComplexUCB hc (π x ξ) ξ) : ComplexUCB G) : G →ᵇ ℂ) y ≠ 0 := by
+  obtain ⟨y, hy⟩ : ∃ y, ((hπ.matrixCoeffComplexUCB hc ξ (π x ξ) *
+      star (hπ.matrixCoeffComplexUCB hc ξ ξ) : ComplexUCB G) : G →ᵇ ℂ) y ≠ 0 := by
     by_contra! h0
     exact hx' (by rw [show _ = (0 : ComplexUCB G) from ComplexUCB.ext h0, map_zero])
-  have hy' : ⟪ξ, π y ξ⟫_ℂ ≠ 0 ∧ ⟪ξ, π (x⁻¹ * y) ξ⟫_ℂ ≠ 0 := by
-    -- The value at `y` is `⟪ξ, π y ξ⟫ * conj ⟪π x ξ, π y ξ⟫`, so both factors are nonzero.
+  have hy' : ⟪π (x⁻¹ * y) ξ, ξ⟫_ℂ ≠ 0 ∧ ⟪π y ξ, ξ⟫_ℂ ≠ 0 := by
+    -- The value at `y` is `⟪π y ξ, π x ξ⟫ * conj ⟪π y ξ, ξ⟫`, so both factors are nonzero.
     rw [Subalgebra.coe_mul, _root_.mul_apply, ComplexUCB.star_apply,
       hπ.matrixCoeffComplexUCB_apply, hπ.matrixCoeffComplexUCB_apply, mul_ne_zero_iff,
       star_ne_zero] at hy
-    rwa [hπ.inner_map_inv_mul]
-  exact ⟨y, hy'.1, (x⁻¹ * y)⁻¹, by simpa using hy'.2, by simp⟩
+    rwa [map_mul, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, hπ.inner_map_left,
+      inv_inv]
+  exact ⟨y, hy'.2, (x⁻¹ * y)⁻¹, by simpa using hy'.1, by simp⟩
 
 end ContRepresentation
 
@@ -129,11 +130,11 @@ theorem IsLeftInvariant.exists_unitaryBohrSet_subset
     exact ((Complex.zero_lt_real.2 (pow_pos hA' 2)).trans_le
       (sq_toReal_toContent_le_apply_matrixCoeffComplexUCB hM A)).ne'
   obtain ⟨n, σ, r, hr, h⟩ := hπ.exists_unitaryBohrSet_subset_setOf_inner_ne_zero_mul_inv hc hM hξ
-  have hsub : {x | ⟪m.gnsIndicator A, ComplexMean.gnsRepresentation hM x (m.gnsIndicator A)⟫_ℂ ≠ 0}
+  have hsub : {x | ⟪ComplexMean.gnsRepresentation hM x (m.gnsIndicator A), m.gnsIndicator A⟫_ℂ ≠ 0}
       ⊆ A * A⁻¹ := by
     intro x hx
     rw [Set.mem_ofPred_eq, gnsRepresentation_gnsIndicator, inner_gnsIndicator] at hx
-    obtain ⟨y, hyA, a, ha, rfl⟩ : (A ∩ x • A).Nonempty := by
+    obtain ⟨_, ⟨a, ha, rfl⟩, hyA⟩ : (x • A ∩ A).Nonempty := by
       by_contra h0
       simp [Set.not_nonempty_iff_eq_empty.1 h0] at hx
     exact ⟨x • a, hyA, a⁻¹, by simpa using ha, by simp⟩

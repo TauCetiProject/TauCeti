@@ -29,7 +29,7 @@ after `open scoped ComplexOrder`, which files using this API need.
 
 For a real mean `m` write `m(A)` for the value of its content `m.toContent` at `A ⊆ G`, and
 `[1_A]` for the class of the indicator function of `A`. Then `⟪[1_A], [1_B]⟫ = m(A ∩ B)`, and
-translation by `g` sends `[1_A]` to `[1_{g A}]`. So the function `x ↦ m(A ∩ x A)` is the diagonal
+translation by `g` sends `[1_A]` to `[1_{g A}]`. So the function `x ↦ m(x A ∩ A)` is the diagonal
 coefficient of `[1_A]`, and the invariant vector `[1]` shows that its mean is at least `m(A)²`.
 
 ## Main definitions
@@ -44,7 +44,7 @@ coefficient of `[1_A]`, and the invariant vector `[1]` shows that its mean is at
 * `TauCeti.Mean.inner_gnsIndicator`, `TauCeti.Mean.gnsRepresentation_gnsIndicator`: inner products
   and translates of the classes of indicator functions.
 * `TauCeti.Mean.sq_toReal_toContent_le_apply_matrixCoeffComplexUCB`: the mean of
-  `x ↦ m(A ∩ x A)` is at least `m(A)²`.
+  `x ↦ m(x A ∩ A)` is at least `m(A)²`.
 
 ## References
 
@@ -190,7 +190,7 @@ theorem gnsRepresentation_gnsIndicator (hm : m.toComplexMean.IsLeftInvariant) (g
   · have h' : x ∉ g • A := fun hx ↦ h (Set.mem_smul_set_iff_inv_smul_mem.1 hx)
     simp [h, h']
 
-/-- The mean of `x ↦ m(A ∩ x A)` is at least `m(A)²`. This function is the diagonal coefficient of
+/-- The mean of `x ↦ m(x A ∩ A)` is at least `m(A)²`. This function is the diagonal coefficient of
 the class of the indicator function of `A`, by `gnsRepresentation_gnsIndicator` and
 `inner_gnsIndicator`. -/
 theorem sq_toReal_toContent_le_apply_matrixCoeffComplexUCB (hm : m.toComplexMean.IsLeftInvariant)
