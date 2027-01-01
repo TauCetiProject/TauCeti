@@ -201,14 +201,6 @@ theorem isDistinguished_frobenius_iff {ξ : W A} :
   rw [isDistinguished_iff, isDistinguished_iff, coeff_frobenius_of_algebraMap_eq_zero hπ,
     isUnit_pow_iff Nat.card_pos.ne']
 
-/-- If `π` vanishes in `A`, the iterates of the Frobenius preserve and reflect distinguished
-elements. -/
-theorem isDistinguished_frobenius_pow_iff (n : ℕ) {ξ : W A} :
-    ((frobenius ^ n) ξ).IsDistinguished ↔ ξ.IsDistinguished := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [pow_succ', AlgHom.mul_apply, isDistinguished_frobenius_iff hπ, ih]
-
 /-- If `π` vanishes in `A`, then `[a] + π u` is distinguished exactly when `u_0` is a unit. -/
 @[simp]
 theorem isDistinguished_teichmuller_add_algebraMap_mul_iff (a : A) (u : W A) :

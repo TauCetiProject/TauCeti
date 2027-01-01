@@ -212,25 +212,12 @@ theorem _root_.IsUltrametricDist.associated_prod_tprod_of_tendsto_cofinite_one {
     [NormedCommRing R] [IsUltrametricDist R] [CompleteSpace R] {f : ι → R}
     (hf : Tendsto f cofinite (𝓝 1)) (s : Finset ι) (h : ∀ i ∉ s, IsUnit (f i)) :
     Associated (∏ i ∈ s, f i) (∏' i, f i) := by
-  classical
-  -- `f` is the product of its restrictions to `s` and to the complement of `s`, extended by `1`.
-  have hs : ∀ᶠ i in cofinite, i ∉ s := s.eventually_cofinite_notMem
-  have h₁ : Tendsto (fun i ↦ if i ∈ s then f i else 1) cofinite (𝓝 1) :=
-    tendsto_const_nhds.congr' (hs.mono fun i hi ↦ (ite_eq_right hi).symm)
-  have h₂ : Tendsto (fun i ↦ if i ∈ s then 1 else f i) cofinite (𝓝 1) :=
-    hf.congr' (hs.mono fun i hi ↦ (ite_eq_right hi).symm)
-  have hunit : IsUnit (∏' i, if i ∈ s then 1 else f i) :=
-    _root_.IsUltrametricDist.isUnit_tprod_of_tendsto_cofinite_one h₂ fun i ↦ by
-      split_ifs with hi
-      exacts [isUnit_one, h i hi]
-  refine ⟨hunit.unit, ?_⟩
-  have hprod : ∏' i, (if i ∈ s then f i else 1) = ∏ i ∈ s, f i := by
-    rw [tprod_eq_prod fun i hi ↦ ite_eq_right hi]
-    exact Finset.prod_congr rfl fun i hi ↦ ite_eq_left hi
-  rw [hunit.unit_spec, ← hprod,
-    ← (_root_.IsUltrametricDist.multipliable_of_tendsto_cofinite_one h₁).tprod_mul
-      (_root_.IsUltrametricDist.multipliable_of_tendsto_cofinite_one h₂)]
-  exact tprod_congr fun i ↦ by split_ifs <;> simp
+  have ht : Tendsto (fun i : ((s : Set ι)ᶜ : Set ι) ↦ f i) cofinite (𝓝 1) :=
+    hf.comp Subtype.coe_injective.tendsto_cofinite
+  obtain ⟨u, hu⟩ := _root_.IsUltrametricDist.isUnit_tprod_of_tendsto_cofinite_one ht
+    fun i ↦ h i i.property
+  exact ⟨u, hu ▸ ((s.hasProd f).mul_compl
+    (_root_.IsUltrametricDist.multipliable_of_tendsto_cofinite_one ht).hasProd).tprod_eq.symm⟩
 
 /-- In a complete Hausdorff ultrametric seminormed commutative ring, if `f → 0` along `cofinite`,
 then `∏' i, (1 + f i) = ∑' s : Finset ι, ∏ i ∈ s, f i`. -/

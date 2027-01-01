@@ -46,6 +46,7 @@ and `ℛ^int` is a local ring if `A` is. For `c = 1` the ring `ℛ^int` consists
 * `TauCeti.RamifiedWittVector.mem_integralRobbaSubalgebra_iff_exists`: the description of `ℛ^int`
   by Witt coordinates, for `c < 1`.
 * `TauCeti.RamifiedWittVector.isUnit_integralRobbaSubalgebra_iff`: the unit criterion, for `c < 1`.
+  `TauCeti.RamifiedWittVector.toIntegralRobbaUnit` is the unit given by an integral Witt vector.
 * `TauCeti.RamifiedWittVector.isLocalRing_integralRobbaSubalgebra`: `ℛ^int` is local if `A` is and
   `c < 1`.
 
@@ -207,6 +208,21 @@ theorem isUnit_toIntegralRobba_iff (hc1 : c < 1) {S : Subalgebra O A} {hS : ∀ 
   rw [isUnit_integralRobbaSubalgebra_iff hf hO hπ hc hc1, coe_toIntegralRobba, coeff_map,
     Subalgebra.coe_val]
 
+/-- An integral Witt vector whose zeroth coordinate is invertible in `A`, as a unit of `ℛ^int`, for
+`c < 1`. -/
+noncomputable def toIntegralRobbaUnit (hc1 : c < 1) {S : Subalgebra O A} (hS : ∀ a ∈ S, f a ≤ 1)
+    (y : RamifiedWittVector π S) (h : IsUnit (y.coeff 0 : A)) :
+    (integralRobbaSubalgebra (π := π) (f := f) hf hO hπ hc hc1.le)ˣ :=
+  ((isUnit_toIntegralRobba_iff hf hO hπ hc hc1 (hS := hS)).2 h).unit
+
+@[simp]
+theorem coe_toIntegralRobbaUnit (hc1 : c < 1) {S : Subalgebra O A} (hS : ∀ a ∈ S, f a ≤ 1)
+    (y : RamifiedWittVector π S) (h : IsUnit (y.coeff 0 : A)) :
+    (toIntegralRobbaUnit hf hO hπ hc hc1 hS y h :
+      integralRobbaSubalgebra (π := π) (f := f) hf hO hπ hc hc1.le) =
+        toIntegralRobba hf hO hπ hc hc1.le hS y :=
+  IsUnit.unit_spec _
+
 /-- For `c < 1`, the residue map `ℛ^int → A` is a local homomorphism: a vector whose image is a unit
 is a unit. -/
 theorem isLocalHom_integralRobbaResidue (hc1 : c < 1) :
@@ -232,6 +248,14 @@ noncomputable def integralRobbaFrobenius : Rⁱ →ₐ[O] Rⁱ :=
 theorem coe_integralRobbaFrobenius (x : Rⁱ) :
     (integralRobbaFrobenius hf hO hπ hc hc1 x : W A) = frobenius (x : W A) :=
   (rfl)
+
+/-- On integral Witt vectors, the Frobenius is the Frobenius of ramified Witt vectors. -/
+@[simp]
+theorem integralRobbaFrobenius_toIntegralRobba {S : Subalgebra O A} (hS : ∀ a ∈ S, f a ≤ 1)
+    (x : RamifiedWittVector π S) :
+    integralRobbaFrobenius hf hO hπ hc hc1 (toIntegralRobba hf hO hπ hc hc1 hS x) =
+      toIntegralRobba hf hO hπ hc hc1 hS (frobenius x) :=
+  Subtype.ext (by simp [RamifiedWittVector.map_frobenius])
 
 /-- On zeroth coordinates, the Frobenius is `a ↦ a ^ q`. -/
 theorem integralRobbaResidue_integralRobbaFrobenius (x : Rⁱ) :
@@ -300,6 +324,15 @@ noncomputable def integralRobbaMap :
 theorem coe_integralRobbaMap (x : Rⁱ) :
     (integralRobbaMap hf hO hπ hc hc1 hf' hO' hπ' g hg x : W A') = map g (x : W A) :=
   (rfl)
+
+/-- On integral Witt vectors, the map induced by `g` is the map of ramified Witt vectors induced by
+the restriction `g₀` of `g` to subalgebras on which the seminorms are at most `1`. -/
+theorem integralRobbaMap_toIntegralRobba {S : Subalgebra O A} {S' : Subalgebra O A'}
+    (hS : ∀ a ∈ S, f a ≤ 1) (hS' : ∀ a ∈ S', f' a ≤ 1) (g₀ : S →ₐ[O] S')
+    (h : ∀ a, (g₀ a : A') = g a) (x : RamifiedWittVector π S) :
+    integralRobbaMap hf hO hπ hc hc1 hf' hO' hπ' g hg (toIntegralRobba hf hO hπ hc hc1 hS x) =
+      toIntegralRobba hf' hO' hπ' hc hc1 hS' (map g₀ x) :=
+  Subtype.ext (by ext n; simp [h])
 
 @[simp]
 theorem integralRobbaMap_id : integralRobbaMap (π := π) hf hO hπ hc hc1 hf hO hπ (.id O A)

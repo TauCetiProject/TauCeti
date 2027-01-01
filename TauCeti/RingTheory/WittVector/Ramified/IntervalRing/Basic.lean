@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.Huber.Normed
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Bounded
 
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Analysis.Normed.Ring.Quotient.Principal
 import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.UnitClosedBall
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Localization.Completion
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -88,10 +90,14 @@ uniform and its power-bounded elements form the unit ball.
   ball.
 * `TauCeti.RamifiedWittVector.tendsto_toIntervalRing_frobenius_iterate`: the iterates of the
   Frobenius on a multiple of `[t]` tend to zero if `f(t) < 1`.
+* `TauCeti.RamifiedWittVector.tendsto_intervalRingUniformizer_inv_pow_mul_toIntervalRing`: if
+  `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `π⁻ᵐ φⁿ(y)` tends to `1`.
 * `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
   first `n` coordinates vanish has norm at most `c ^ n`.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
+* `TauCeti.RamifiedWittVector.toIntervalRing_mem_nonZeroDivisors_of_teichmuller_dvd_sub`: if
+  `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `y` is a nonzerodivisor of `B_[r,s]`.
 
 ## References
 
@@ -643,6 +649,23 @@ theorem tendsto_toIntervalRing_frobenius_iterate {t : A'} (ht : f t < 1) {x : W 
     (norm_toIntervalRing_le_one hpow hπ hc hr hs hA' _)).trans
       (norm_pow_le' _ (pow_pos Nat.card_pos n))
 
+/-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then the elements `π⁻ᵐ φⁿ(y)` tend to `1` in
+`B_[r,s]`. -/
+theorem tendsto_intervalRingUniformizer_inv_pow_mul_toIntervalRing {t : A'} (ht : f t < 1) {m : ℕ}
+    {y : W A'} (hy : teichmuller t ∣ y - algebraMap O (W A') π ^ m) :
+    Filter.Tendsto (fun n ↦ (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m *
+      toIntervalRing hpow hπ hc hr hs hA' ((frobenius ^ n) y)) Filter.cofinite (nhds 1) := by
+  have h := ((tendsto_toIntervalRing_frobenius_iterate hpow hπ hc hr hs hA' ht hy).const_mul
+    ((((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m)).const_add 1
+  rw [mul_zero, add_zero] at h
+  rw [Nat.cofinite_eq_atTop]
+  refine h.congr fun n ↦ ?_
+  have hu : (((intervalRingUniformizer hpow hπ hc hr hs)⁻¹ : Bˣ) : B) ^ m *
+      algebraMap O B π ^ m = 1 := by
+    rw [← mul_pow, ← coe_intervalRingUniformizer hpow hπ hc hr hs, Units.inv_mul, one_pow]
+  simp only [map_sub, map_pow, AlgHom.commutes]
+  linear_combination -hu
+
 /-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
 ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power
 of `π`, and an integral one after further multiplication by the same power of `[ϖ]`. -/
@@ -690,5 +713,57 @@ theorem min_gaussTerm_mul_norm_le_intervalRing (ξ : Wᵇ) {m : ℕ}
     rw [mul_left_comm, ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs,
       ← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, mul_left_comm, hy]
     exact hW y
+
+/-- If `f(yₘ a) = f(a)` for all `a`, then multiplication by the integral Witt vector `y` is bounded
+below by `c ^ m` on `B_[r,s]`. -/
+theorem pow_mul_norm_le_toIntervalRing_mul {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) {m : ℕ}
+    {y : W A'} (hm : ∀ a, f ((y.coeff m : A) * a) = f a) (x : B) :
+    c ^ m * ‖x‖ ≤ ‖toIntervalRing hpow hπ hc hr hs hA' y * x‖ := by
+  have h1 : f (y.coeff m : A) = f 1 := by rw [← hm 1, mul_one]
+  rcases hpow.map_one_eq_zero_or_one with h0 | h1'
+  · -- then `f = 0` and `B_[r,s] = 0`
+    have h : (1 : B) = 0 := by
+      have h := norm_teichmuller_intervalRing hpow hπ hc hr hs 1
+      rwa [map_one, map_one, h0, Real.zero_rpow hr.ne', Real.zero_rpow hs.ne', max_self,
+        norm_eq_zero] at h
+    rw [← one_mul x, h]
+    simp
+  · -- the `m`-th term of both Gauss norms of `y` is `c ^ m`
+    have hterm (σ : ℝ) : gaussTerm f c σ ((mapBounded _ _ hπ hA' y : Wᵇ) : W A) m = c ^ m := by
+      rw [gaussTerm_def, coe_mapBounded, coeff_map, Subalgebra.coe_val, h1, h1', Real.one_rpow,
+        one_mul]
+    have h := min_gaussTerm_mul_norm_le_intervalRing hpow hπ hc hr hs (mapBounded _ _ hπ hA' y)
+      (m := m) (fun a ↦ by
+        rw [coe_mapBounded, coeff_map, Subalgebra.coe_val, hm, h1, h1', one_mul]) x
+    rwa [hterm, hterm, min_self, ← toIntervalRing_apply] at h
+
+/-- If `y ≡ π ^ m` modulo `[t]` and `f(t) < 1`, then `y` is a nonzerodivisor of `B_[r,s]`. -/
+theorem toIntervalRing_mem_nonZeroDivisors_of_teichmuller_dvd_sub {A' : Subalgebra O A}
+    (hA' : ∀ a ∈ A', f a ≤ 1) {t : A'} (ht : f t < 1) {m : ℕ} {y : W A'}
+    (hy : teichmuller t ∣ y - algebraMap O (W A') π ^ m) :
+    toIntervalRing hpow hπ hc hr hs hA' y ∈ nonZeroDivisors B := by
+  -- Modulo `t`, the vector `y` is `π ^ m`, and its `m`-th coordinate is `1`.
+  have hmod : Ideal.Quotient.mk (Ideal.span {t}) (y.coeff m - 1) = 0 := by
+    have hπ' : algebraMap O (A' ⧸ Ideal.span {t}) π = 0 := by
+      rw [IsScalarTower.algebraMap_apply O A', show algebraMap O A' π = 0 from
+        Subtype.ext (by simpa using hπ), map_zero]
+    have h := map_dvd (map (Ideal.Quotient.mkₐ O (Ideal.span {t}))) hy
+    rw [map_teichmuller, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self t), teichmuller_zero,
+      zero_dvd_iff, map_sub, map_pow, AlgHom.commutes, sub_eq_zero] at h
+    have hm := congrArg (fun z ↦ z.coeff m) h
+    rw [coeff_map, ← mul_one (algebraMap _ _ π ^ m), coeff_algebraMap_pow_mul hπ',
+      ite_eq_right (lt_irrefl m), Nat.sub_self, one_coeff, Pi.single_eq_same, one_pow,
+      Ideal.Quotient.mkₐ_eq_mk] at hm
+    rw [map_sub, hm, map_one, sub_self]
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.1 (Ideal.Quotient.eq_zero_iff_mem.1 hmod)
+  have hm : f ((y.coeff m : A) - 1) < 1 := by
+    rw [show (y.coeff m : A) - 1 = t * b from congrArg Subtype.val hb]
+    exact (map_mul_le_mul f _ _).trans_lt <|
+      (mul_le_of_le_one_right (apply_nonneg f _) (hA' _ b.property)).trans_lt ht
+  exact isRegular_iff_mem_nonZeroDivisors.1 <| isRegular_of_bound (pow_pos hc.1 m) <|
+    pow_mul_norm_le_toIntervalRing_mul hpow hπ hc hr hs hA'
+      ((hpow.isNonarchimedean_of_algebraMap_eq_zero (le_of_eq Fact.out)
+        hπ).apply_mul_eq_of_apply_sub_one_lt_one hm)
 
 end TauCeti.RamifiedWittVector

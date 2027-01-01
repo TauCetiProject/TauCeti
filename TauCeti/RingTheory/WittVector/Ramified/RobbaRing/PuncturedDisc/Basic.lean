@@ -406,21 +406,10 @@ if and only if its restrictions to the annuli with exponents in `[s, r]` are. -/
 theorem multipliable_puncturedPeriodDiscRing_iff {ι : Type*} {x : ι → D r} : Multipliable x ↔
     ∀ (s : ℝ) (hs : 0 < s) (hsr : s ≤ r),
       Multipliable fun i ↦ puncturedDiscToInterval hs hsr le_rfl (x i) := by
-  refine ⟨fun h s hs hsr ↦ h.map _ (continuous_puncturedDiscToInterval ..), fun h ↦ ?_⟩
-  -- The products on the annuli are compatible because restriction is continuous.
-  obtain ⟨y, hy, -⟩ := existsUnique_puncturedDiscToInterval_eq (hpow := hpow) (hπ := hπ) (hc := hc)
-    (u := fun s : Ioc (0 : ℝ) r ↦ s.val) (fun s ↦ s.property.1) (fun s ↦ s.property.2)
-    (fun s hs hsr ↦ ⟨⟨s, hs, hsr⟩, le_rfl⟩)
-    (fun s ↦ ∏' i, puncturedDiscToInterval s.property.1 s.property.2 le_rfl (x i))
-    fun s t hst ↦ by
-      rw [(h s.val s.property.1 s.property.2).map_tprod _ (continuous_intervalRingRestrict ..)]
-      simp only [intervalRingRestrict_puncturedDiscToInterval]
-  refine ⟨y, ?_⟩
-  rw [HasProd, isUniformInducing_puncturedDiscToInterval_all.isInducing.tendsto_nhds_iff,
-    tendsto_pi_nhds]
-  intro s
-  simp only [Function.comp_def, map_prod, hy]
-  exact (h s.val s.property.1 s.property.2).hasProd
+  simp only [multipliable_iff_cauchySeq_finset, CauchySeq,
+    ← isUniformInducing_puncturedDiscToInterval_all.cauchy_map_iff, Filter.map_map, cauchy_pi_iff',
+    Function.comp_def, Function.eval, map_prod, Subtype.forall, mem_Ioc]
+  exact ⟨fun h s hs hsr ↦ h s ⟨hs, hsr⟩, fun h s hs ↦ h s hs.1 hs.2⟩
 
 /-- For `r ≤ 0` there are no annuli, and the ring is trivial. -/
 theorem subsingleton_puncturedPeriodDiscRing (hr : r ≤ 0) : Subsingleton (D r) :=
