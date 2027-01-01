@@ -59,6 +59,10 @@ exponents. A reverse inequality with an additional term, `‖f‖_r ≤ A + K �
 `MeasureTheory.toReal_eLpNorm_le_two_mul_add_of_le_add_mul` for real-valued norms): a lower-order
 term is absorbed whatever the size of `K`.
 
+Conversely, a bound `‖f‖_∞ ≤ K ‖f‖_p` on the essential supremum gives
+`‖f‖_r ≤ K ^ ((1 / p - 1 / r) / (1 / p)) ‖f‖_p` for every `r ≥ p > 0`, with no finiteness
+assumption (`MeasureTheory.eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_top_le_mul`).
+
 Logarithmic convexity gives `L^{p₀} ∩ L^{p₁} ⊆ Lᵖ` at the interpolated exponent for endpoint
 exponents in either order, `0` included (`MeasureTheory.MemLp.of_inv_eq`).
 
@@ -530,6 +534,26 @@ theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_le_mul {f : α → ε} {p q s r K
     _ = K ^ ((a - d) / (b - c)) * A := by
       simpa only [one_mul, ENNReal.one_rpow, ← ENNReal.rpow_mul, he] using
         ENNReal.mul_rpow_one_sub_mul_mul_rpow hθq.1 hθq.2 1 (K ^ t⁻¹) A
+
+/-- **Intermediate norms from a bound on the essential supremum.** If `0 < p ≤ r` and
+`‖f‖_∞ ≤ K ‖f‖_p`, then `‖f‖_r ≤ K ^ ((1 / p - 1 / r) / (1 / p)) ‖f‖_p`.
+No finiteness assumption is needed. -/
+theorem eLpNorm_le_rpow_mul_eLpNorm_of_eLpNorm_top_le_mul {f : α → ε} {p r K : ℝ≥0∞}
+    (hp : p ≠ 0) (hpr : p ≤ r) (h : eLpNorm f ∞ μ ≤ K * eLpNorm f p μ) :
+    eLpNorm f r μ ≤ K ^ ((p⁻¹.toReal - r⁻¹.toReal) / p⁻¹.toReal) * eLpNorm f p μ := by
+  obtain ⟨hθ, -⟩ := TauCeti.mem_Icc_and_inv_eq_of_le_of_le hp hpr (le_top : r ≤ ∞)
+  have hi := eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_le_of_le (f := f) (μ := μ)
+    hp hpr (le_top : r ≤ ∞)
+  simp only [ENNReal.inv_top, ENNReal.toReal_zero, sub_zero] at hθ hi
+  set θ := (p⁻¹.toReal - r⁻¹.toReal) / p⁻¹.toReal
+  calc eLpNorm f r μ
+      ≤ eLpNorm f p μ ^ (1 - θ) * eLpNorm f ∞ μ ^ θ := hi
+    _ ≤ eLpNorm f p μ ^ (1 - θ) * (K * eLpNorm f p μ) ^ θ := by
+        gcongr
+        · exact hθ.1
+    _ = K ^ θ * eLpNorm f p μ := by
+        simpa only [one_mul, ENNReal.one_rpow] using
+          ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.1 hθ.2 1 K (eLpNorm f p μ)
 
 /-- **Absorbing an intermediate norm.** Let `0 < p ≤ s < r`. If `‖f‖_r` is finite and
 `‖f‖_r ≤ A + K ‖f‖_s`, then
