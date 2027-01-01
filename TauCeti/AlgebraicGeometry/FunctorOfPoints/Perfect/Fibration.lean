@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.LocallyCorepresentable
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Composition
+import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
 # Perfect schemes fibred over a perfect scheme
@@ -31,6 +32,12 @@ chart of `F` corepresented by `E` as an `R`-algebra.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.iso_comp`,
   `TauCeti.FunctorOfPoints.Perfect.IsFiber.comp_iso`: fibres are preserved by isomorphisms of the
   fibre and of the base.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.comp_mono_iff`: fibres do not change when the base is
+  embedded in a larger functor.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.comp_isPullback`: the fibres of a base change of `π` are
+  fibres of `π`.
+* `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_iso`: two identifications of the fibre over `g`
+  differ by an isomorphism.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_app_eq`: a point of `F(A)` over the extension of
   `g` along `θ : S ⟶ A` comes from the fibre over `g`.
 * `TauCeti.FunctorOfPoints.Perfect.IsFiber.exists_map_eq_of_map_app_eq`: points of the fibre with
@@ -102,15 +109,56 @@ theorem iso_comp (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{w} p S.obj ⥤ Typ
     rw [NatTrans.comp_app, ConcreteCategory.coe_comp,
       (ConcreteCategory.bijective_of_isIso (e.hom.app T)).2.range_comp, hj.mem_range_iff]
 
+/-- A monomorphism `i : G ⟶ G'` identifies the fibre of `π : F ⟶ G` over a point `g` with the fibre
+of `π ≫ i` over the image of `g`. -/
+theorem comp_mono_iff {G' : PerfectFpAlgCat.{w} p R ⥤ Type v} (i : G ⟶ G') [Mono i] :
+    IsFiber (π ≫ i) (i.app S g) j ↔ IsFiber π g j := by
+  have key {T : PerfectFpAlgCat.{w} p S.obj}
+      (y : F.obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T)) :
+      (π ≫ i).app _ y = G'.map (perfectStructureMap T) (i.app S g) ↔
+        π.app _ y = G.map (perfectStructureMap T) g := by
+    rw [NatTrans.comp_app_apply, ← NatTrans.naturality_apply,
+      ((mono_iff_injective (i.app _)).1 inferInstance).eq_iff]
+  exact ⟨fun hj ↦ ⟨hj.injective, hj.mem_range_iff.trans (key _)⟩,
+    fun hj ↦ ⟨hj.injective, hj.mem_range_iff.trans (key _).symm⟩⟩
+
 /-- An isomorphism `e : G ≅ G'` identifies the fibre of `π : F ⟶ G` over a point `g` with the fibre
 of `π ≫ e.hom` over the image of `g`. -/
 theorem comp_iso (hj : IsFiber π g j) {G' : PerfectFpAlgCat.{w} p R ⥤ Type v} (e : G ≅ G') :
-    IsFiber (π ≫ e.hom) (e.hom.app S g) j where
-  injective := hj.injective
-  mem_range_iff := by
-    intro T y
-    rw [hj.mem_range_iff, NatTrans.comp_app_apply, ← NatTrans.naturality_apply,
-      (ConcreteCategory.bijective_of_isIso (e.hom.app _)).1.eq_iff]
+    IsFiber (π ≫ e.hom) (e.hom.app S g) j :=
+  (comp_mono_iff e.hom).2 hj
+
+/-- **Fibres of a base change.** If `π : F ⟶ G` is the base change of `π₀ : F₀ ⟶ G₀` along
+`b : G ⟶ G₀`, then the fibre of `π` over a point `g` is the fibre of `π₀` over the image of `g`. -/
+theorem comp_isPullback (hj : IsFiber π g j) {F₀ G₀ : PerfectFpAlgCat.{w} p R ⥤ Type v}
+    {π₀ : F₀ ⟶ G₀} {a : F ⟶ F₀} {b : G ⟶ G₀} (h : IsPullback a π π₀ b) :
+    IsFiber π₀ (b.app S g) (j ≫ Functor.whiskerLeft _ a) where
+  injective T z z' hz := hj.injective T <| Limits.Types.ext_of_isPullback (h.app _)
+    (by simpa using hz) (by rw [hj.app_app, hj.app_app])
+  mem_range_iff {T y} := by
+    refine ⟨?_, fun hy ↦ ?_⟩
+    · rintro ⟨z, rfl⟩
+      rw [← NatTrans.naturality_apply, ← hj.app_app z]
+      exact (congr($(h.w).app _ (j.app T z)) :)
+    · obtain ⟨z, hz, hz'⟩ := Limits.Types.exists_of_isPullback (h.app _) y
+        (G.map (perfectStructureMap T) g) (hy.trans (NatTrans.naturality_apply ..).symm)
+      obtain ⟨w, rfl⟩ := hj.mem_range_iff.2 hz'
+      exact ⟨w, hz⟩
+
+/-- Any two functors which are identified with the fibre over `g` are isomorphic, compatibly with
+their maps to `F`. -/
+theorem exists_iso (hj : IsFiber π g j) {H' : PerfectFpAlgCat.{w} p S.obj ⥤ Type v}
+    {j' : H' ⟶ perfectRestrictScalars (algebraMap R S.obj) ⋙ F} (hj' : IsFiber π g j') :
+    ∃ e : H ≅ H', e.hom ≫ j' = j := by
+  have hr : Subfunctor.range j = Subfunctor.range j' :=
+    Subfunctor.ext <| funext fun T ↦ Set.ext fun y ↦ hj.mem_range_iff.trans hj'.mem_range_iff.symm
+  have : Mono j :=
+    (NatTrans.mono_iff_mono_app j).2 fun T ↦ (mono_iff_injective _).2 (hj.injective T)
+  have : Mono j' :=
+    (NatTrans.mono_iff_mono_app j').2 fun T ↦ (mono_iff_injective _).2 (hj'.injective T)
+  exact ⟨Subfunctor.isoOfRangeEq j hr ≪≫ (Subfunctor.isoOfRangeEq j' rfl).symm,
+    (Category.assoc ..).trans <| (congrArg (_ ≫ ·) <| (Iso.inv_comp_eq _).2
+      (Subfunctor.isoOfRangeEq_hom_ι j' rfl).symm).trans (Subfunctor.isoOfRangeEq_hom_ι j hr)⟩
 
 /-- For a point `z` of the fibre over `g` and a map `ψ : T ⟶ A` of perfect `R`-algebras, `π` sends
 the image of `z` in `F(A)` to the extension of `g` along `S → T → A`. -/

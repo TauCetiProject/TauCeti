@@ -25,7 +25,8 @@ Let `k` be a perfect field of characteristic `p`, let `Q` be a `W(k)`-module and
 the functor of Demazure filtrations of type `μ` of `Q` on perfect `k`-algebras
 (`TauCeti.AffineGrassmannian.wittDemazureFunctor`). For `Q = W(k)ⁿ ⧸ Λ` its points over `S` are the
 Demazure filtrations of the quotient of `W(S)ⁿ` by the lattice spanned by `Λ`, so it describes the
-fibre over `Λ` of the Demazure resolution of the bounded Witt vector affine Grassmannian. If
+fibre over `Λ` of the Demazure resolution of the bounded Witt vector affine Grassmannian
+(`TauCeti.AffineGrassmannian.isFiber_perfectAlgebraWittDemazureResolutionToSchubert`). If
 `Dem_μ(Q)` has a point over `k`, then every regular function on it is constant, that is,
 `H⁰(Dem_μ(Q), 𝒪) = k`. It follows that `Dem_μ(Q)` is connected. Since `k` is any perfect field, and
 the base change of `Dem_μ(Q)` to a perfect field `L ⊇ k` is `Dem_μ(W(L) ⊗ Q)`

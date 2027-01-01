@@ -83,6 +83,10 @@ equality is a closed condition is represented by a closed subscheme of their pro
   those to the functor of points of a scheme `Y` are the morphisms `X ⟶ Y`.
 * `CategoryTheory.Over.Hom.isIso_perfectPointsFunctor_map_iff`: a morphism of schemes with `p = 0`
   is bijective on points over perfect algebras exactly when its perfection is an isomorphism.
+* `CategoryTheory.Over.Hom.isIso_of_isIso_perfectPointsFunctor_map`: a morphism of perfect schemes
+  which is bijective on points over perfect algebras is an isomorphism.
+* `CategoryTheory.Over.Hom.universallyClosed_left_of_perfectPointsFunctor_iso`: whether a morphism
+  of schemes with `p = 0` is universally closed depends only on its points over perfect algebras.
 * `TauCeti.CommAlgCat.isIso_perfectPointsFunctor_map_specMap_quotientMk`,
   `TauCeti.CommAlgCat.exists_isClosedImmersion_isIso_perfectPointsFunctor_map`: `Spec R` has the
   same points over perfect algebras as `Spec (R ⧸ p)`, and every scheme has the same points as a
@@ -91,6 +95,8 @@ equality is a closed condition is represented by a closed subscheme of their pro
   scheme defines a closed subscheme.
 * `TauCeti.CommAlgCat.exists_isClosedImmersion_lift_isPullback`: fibre products of schemes over a
   functor with closed diagonal are closed subschemes of the product.
+* `TauCeti.CommAlgCat.exists_perfectPoint_left_eq`: a morphism from the spectrum of a perfect field
+  to a scheme with `p = 0` in all residue fields is a point over a perfect algebra.
 * `TauCeti.CommAlgCat.surjective_left_of_isPullback`: surjectivity of a base change, to a scheme
   with `p = 0` in all residue fields, can be checked on points over algebraically closed fields of
   characteristic `p`.
@@ -741,6 +747,27 @@ theorem exists_isClosedImmersion_lift_isPullback {Y : Over (Spec (CommRingCat.of
       h.trans (congrArg (b.app A) hy).symm
     exact ⟨z, (congrArg _ hz).trans hx, (congrArg _ hz).trans hy⟩
 
+/-- **Points over perfect fields.** Let `K` be a perfect field and `q` a morphism from `Spec K` to a
+scheme `Y` over `R` with `p = 0` in all residue fields. Then `K` is a perfect `R`-algebra of
+characteristic `p` for some algebra structure, and `q` is a point of `Y` over this algebra. -/
+theorem exists_perfectPoint_left_eq {Y : Over (Spec (CommRingCat.of R))}
+    (hY : ∀ t : Y.left, (p : Y.left.residueField t) = 0) {K : Type u} [Field K] [PerfectField K]
+    (q : Spec (.of K) ⟶ Y.left) :
+    ∃ (_ : Algebra R K) (hK : isPerfectFpAlgebra p (of R K))
+      (a : ((perfectPointsFunctor p R).obj Y).obj ⟨of R K, hK⟩), Over.Hom.left a = q := by
+  -- The field `K` contains the residue field of the image of `q`, so `p = 0` in `K`.
+  have hp : (p : K) = 0 := by
+    let φ := (Scheme.SpecToEquivOfField K Y.left q).2
+    exact (map_natCast φ.hom p).symm.trans ((congrArg _ (hY _)).trans (map_zero _))
+  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp
+  let := (Spec.preimage (q ≫ Y.hom)).hom.toAlgebra
+  have hq : Spec.map (CommRingCat.ofHom (algebraMap R K)) = q ≫ Y.hom := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
+  -- By definition (`algSpec_obj_hom`) the left side of `hq` is the structure morphism of `Spec K`
+  -- as an object over `Spec R`. A rewrite with this lemma does not unify the algebra structures.
+  exact ⟨inferInstance, isPerfectFpAlgebra_iff.2 ⟨PerfectField.toPerfectRing p, hp⟩,
+    Over.homMk q hq.symm, rfl⟩
+
 /-- **Surjectivity on geometric points.** Let `f` be the base change of a map `π : E ⟶ F` of
 functors along a map from the points of a scheme `Y` to `F`. If `π` is surjective on the points over
 algebraically closed fields of characteristic `p`, and `p = 0` in all residue fields of `Y`, then
@@ -754,20 +781,7 @@ theorem surjective_left_of_isPullback {Y : Over (Spec (CommRingCat.of R))}
       (hK : isPerfectFpAlgebra p (of R K)), Function.Surjective (π.app ⟨of R K, hK⟩)) :
     Surjective f.left := by
   refine f.left.surjective_of_geometricPoint_lifts fun K _ _ q ↦ ?_
-  -- The field `K` contains the residue field of the image of `q`, so `p = 0` in `K`.
-  have hp : (p : K) = 0 := by
-    let φ := (Scheme.SpecToEquivOfField K Y.left q).2
-    exact (map_natCast φ.hom p).symm.trans ((congrArg _ (hY _)).trans (map_zero _))
-  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).2 hp
-  let := (Spec.preimage (q ≫ Y.hom)).hom.toAlgebra
-  have hK : isPerfectFpAlgebra p (of R K) :=
-    isPerfectFpAlgebra_iff.2 ⟨inferInstanceAs (PerfectRing K p), hp⟩
-  have hq : Spec.map (CommRingCat.ofHom (algebraMap R K)) = q ≫ Y.hom := by
-    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
-  -- By definition (`algSpec_obj_hom`) the left side of `hq` is the structure morphism of `Spec K`
-  -- as an object over `Spec R`. A rewrite with this lemma does not unify the algebra structures.
-  let a : ((perfectPointsFunctor p R).obj Y).obj ⟨of R K, hK⟩ :=
-    Over.homMk q hq.symm
+  obtain ⟨_, hK, a, rfl⟩ := exists_perfectPoint_left_eq hY q
   obtain ⟨e, he⟩ := hπ K hK (y.app _ a)
   obtain ⟨z, -, hz⟩ := Types.exists_of_isPullback (h.app _) e a he
   exact ⟨Over.Hom.left z, (perfectPointsFunctor_map_app_apply_left f z).symm.trans
@@ -780,6 +794,19 @@ namespace CategoryTheory.Over.Hom
 open TauCeti.CommAlgCat
 
 variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+
+/-- A morphism of perfect schemes over `R` which is bijective on points over perfect algebras is an
+isomorphism. -/
+theorem isIso_of_isIso_perfectPointsFunctor_map {X Y : Over (Spec (CommRingCat.of R))}
+    [Scheme.IsPerfect X.left p] [Scheme.IsPerfect Y.left p] (f : X ⟶ Y)
+    [IsIso ((perfectPointsFunctor p R).map f)] : IsIso f := by
+  obtain ⟨g, hg⟩ := (bijective_perfectPointsFunctor_map p Y X).2
+    (inv ((perfectPointsFunctor p R).map f))
+  replace hg : (perfectPointsFunctor p R).map g = _ := hg
+  refine ⟨g, (bijective_perfectPointsFunctor_map p X X).1 ?_,
+    (bijective_perfectPointsFunctor_map p Y Y).1 ?_⟩ <;> beta_reduce
+  · rw [Functor.map_comp, hg, IsIso.hom_inv_id, Functor.map_id]
+  · rw [Functor.map_comp, hg, IsIso.inv_hom_id, Functor.map_id]
 
 /-- **Isomorphisms on points over perfect algebras.** A morphism `X ⟶ Y` of schemes over `R` with
 `p = 0` on `Y`, and hence on `X`, is bijective on points over perfect algebras exactly when its
@@ -806,22 +833,55 @@ theorem isIso_perfectPointsFunctor_map_iff {X Y : Over (Spec (CommRingCat.of R))
   have hgl : (Over.forget _).map g = f.left.perfection p hX hY := Over.homMk_left ..
   rw [h, ← hgl]
   refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
-  · -- On the full subcategory of perfect schemes the functor of points is fully faithful. The
-    -- inclusion of this subcategory sends the morphism `g'` given by `g` to `g`, by definition.
-    let P : ObjectProperty (Over (Spec (CommRingCat.of R))) := fun X ↦ Scheme.IsPerfect X.left p
-    obtain ⟨hF⟩ : Nonempty (P.ι ⋙ perfectPointsFunctor p R).FullyFaithful :=
-      (Functor.FullyFaithful.nonempty_iff_map_bijective _).2 fun X Y ↦
-        have : Scheme.IsPerfect X.obj.left p := X.property
-        (bijective_perfectPointsFunctor_map p X.obj Y.obj).comp
-          (P.fullyFaithfulι.map_bijective _ _)
-    let g' : (⟨_, X.left.isPerfect_perfection p hX⟩ : P.FullSubcategory) ⟶
-        ⟨_, Y.left.isPerfect_perfection p hY⟩ := ObjectProperty.homMk g
-    have : IsIso ((P.ι ⋙ perfectPointsFunctor p R).map g') :=
-      inferInstanceAs (IsIso ((perfectPointsFunctor p R).map g))
-    have := hF.isIso_of_isIso_map g'
-    have : IsIso g := inferInstanceAs (IsIso (P.ι.map g'))
+  · have : Scheme.IsPerfect (Over.mk (X.left.fromPerfection p hX ≫ X.hom)).left p :=
+      X.left.isPerfect_perfection p hX
+    have : Scheme.IsPerfect (Over.mk (Y.left.fromPerfection p hY ≫ Y.hom)).left p :=
+      Y.left.isPerfect_perfection p hY
+    have := isIso_of_isIso_perfectPointsFunctor_map (p := p) g
     infer_instance
   · have : IsIso g := isIso_of_reflects_iso g (Over.forget _)
     infer_instance
+
+/-- **Universally closed morphisms are detected on points.** Let `f : X ⟶ Y` and `f' : X' ⟶ Y` be
+morphisms of schemes over `R` with `p = 0` on `Y`. If `X` and `X'` have the same points over perfect
+algebras, compatibly with the maps to the points of `Y`, and `f'` is universally closed, then so is
+`f`. -/
+theorem universallyClosed_left_of_perfectPointsFunctor_iso {X X' Y : Over (Spec (CommRingCat.of R))}
+    {f : X ⟶ Y} {f' : X' ⟶ Y} (hY : (p : Γ(Y.left, ⊤)) = 0)
+    (e : (perfectPointsFunctor p R).obj X ≅ (perfectPointsFunctor p R).obj X')
+    (he : e.hom ≫ (perfectPointsFunctor p R).map f' = (perfectPointsFunctor p R).map f)
+    [UniversallyClosed f'.left] : UniversallyClosed f.left := by
+  have hX := Scheme.natCast_eq_zero_of_hom f.left hY
+  have hX' := Scheme.natCast_eq_zero_of_hom f'.left hY
+  let P : Over (Spec (CommRingCat.of R)) := Over.mk (X.left.fromPerfection p hX ≫ X.hom)
+  let P' : Over (Spec (CommRingCat.of R)) := Over.mk (X'.left.fromPerfection p hX' ≫ X'.hom)
+  let π : P ⟶ X := Over.homMk (X.left.fromPerfection p hX) rfl
+  let π' : P' ⟶ X' := Over.homMk (X'.left.fromPerfection p hX') rfl
+  have : Scheme.IsPerfect P.left p := X.left.isPerfect_perfection p hX
+  have : Scheme.IsPerfect P'.left p := X'.left.isPerfect_perfection p hX'
+  have hπ : IsIso ((perfectPointsFunctor p R).map π) :=
+    isIso_perfectPointsFunctor_map_fromPerfection p X hX
+  have hπ' : IsIso ((perfectPointsFunctor p R).map π') :=
+    isIso_perfectPointsFunctor_map_fromPerfection p X' hX'
+  -- The perfections of `X` and `X'` are isomorphic over `Y`.
+  obtain ⟨g, hg⟩ := (bijective_perfectPointsFunctor_map p P P').2
+    ((perfectPointsFunctor p R).map π ≫ e.hom ≫ inv ((perfectPointsFunctor p R).map π'))
+  replace hg : (perfectPointsFunctor p R).map g = _ := hg
+  have : IsIso ((perfectPointsFunctor p R).map g) := by
+    rw [hg]
+    infer_instance
+  have := isIso_of_isIso_perfectPointsFunctor_map (p := p) g
+  have hgf : g ≫ π' ≫ f' = π ≫ f := (bijective_perfectPointsFunctor_map p P Y).1 <| by
+    beta_reduce
+    rw [Functor.map_comp, Functor.map_comp, Functor.map_comp, hg, Category.assoc, Category.assoc,
+      IsIso.inv_hom_id_assoc, he]
+  have h := congrArg (fun φ ↦ φ.left) hgf
+  simp only [Over.comp_left] at h
+  have : TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism π.left :=
+    X.left.isUniversalHomeomorphism_fromPerfection p hX
+  have : TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism π'.left :=
+    X'.left.isUniversalHomeomorphism_fromPerfection p hX'
+  have : UniversallyClosed (π.left ≫ f.left) := h ▸ inferInstance
+  exact .of_comp_surjective π.left f.left
 
 end CategoryTheory.Over.Hom
