@@ -40,6 +40,10 @@ quantization.
   for a continuous bilinear map `B`, `(a, b) ↦ B (a h ·) (b h ·)` maps `S^m_δ × S^n_δ` to
   `S^(m + n)_δ`, continuously; in particular pointwise products add orders
   (`TauCeti.IsSemiclassicalSymbol.mul`);
+* `TauCeti.IsSemiclassicalSymbol.sum`, `TauCeti.IsSemiclassicalSymbol.congr`: finite sums stay in
+  `S^m_δ`, and membership depends only on the members `a h` with `h ∈ I`;
+* `TauCeti.isSemiclassicalSymbol_const_of_norm_le`: a uniformly bounded family of constants lies in
+  `S^0_δ`;
 * `TauCeti.IsGlobalSymbol.isSemiclassicalSymbol_const`: a symbol of order `m` independent of `h`
   lies in every `S^m_δ` with `δ ≥ 0`, over parameters in `[0, 1]`;
 * `TauCeti.semiclassicalSymbolSeminorm_comp_smul_le`,
@@ -335,16 +339,44 @@ theorem sub {a₁ a₂ : ℝ → E → F} (h₁ : IsSemiclassicalSymbol I δ m a
   rw [sub_eq_add_neg]
   exact h₁.add h₂.neg
 
+/-- A finite sum of families in `S^m_δ` lies in `S^m_δ`. -/
+theorem sum {ι : Type*} (s : Finset ι) {a : ι → ℝ → E → F}
+    (ha : ∀ i ∈ s, IsSemiclassicalSymbol I δ m (a i)) :
+    IsSemiclassicalSymbol I δ m fun h ξ ↦ ∑ i ∈ s, a i h ξ := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact zero
+  | insert i s hi ih =>
+    simp only [Finset.sum_insert hi]
+    exact (ha i (mem_insert_self i s)).add (ih fun j hj ↦ ha j (mem_insert_of_mem hj))
+
+/-- Membership in `S^m_δ` depends only on the members `a h` with `h ∈ I`. -/
+theorem congr (ha : IsSemiclassicalSymbol I δ m a) {a' : ℝ → E → F} (haa' : ∀ h ∈ I, a h = a' h) :
+    IsSemiclassicalSymbol I δ m a' := by
+  have hseminorm (k : ℕ) :
+      semiclassicalSymbolSeminorm I δ m k a' = semiclassicalSymbolSeminorm I δ m k a := by
+    simp only [semiclassicalSymbolSeminorm]
+    exact iSup_congr fun h ↦ iSup_congr fun hh ↦ by rw [haa' h hh]
+  exact ⟨fun h hh ↦ haa' h hh ▸ ha.1 h hh, fun k ↦ hseminorm k ▸ ha.2 k⟩
+
 end IsSemiclassicalSymbol
 
-/-- A constant family lies in `S^0_δ`, over any set of parameters and for any type `δ`. -/
-theorem isSemiclassicalSymbol_const (c : F) : IsSemiclassicalSymbol I δ 0 fun _ (_ : E) ↦ c := by
-  refine ⟨fun _ _ ↦ contDiff_const, fun k ↦ ne_top_of_le_ne_top (eNorm_ne_top (x := c))
-    (semiclassicalSymbolSeminorm_le_iff.2 fun h _ ↦ ?_)⟩
+/-- A family of constants that is bounded uniformly in the parameter lies in `S^0_δ`, over any set
+of parameters and for any `δ : ℝ`. -/
+theorem isSemiclassicalSymbol_const_of_norm_le {c : ℝ → F} {C : ℝ} (hc : ∀ h ∈ I, ‖c h‖ ≤ C) :
+    IsSemiclassicalSymbol I δ 0 fun h (_ : E) ↦ c h := by
+  refine ⟨fun _ _ ↦ contDiff_const, fun k ↦ ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C))
+    (semiclassicalSymbolSeminorm_le_iff.2 fun h hh ↦ ?_)⟩
   rw [symbolSeminorm_const]
   split_ifs with hk
-  · simp [hk]
+  · simpa [hk, ← ofReal_norm] using ENNReal.ofReal_le_ofReal (hc h hh)
   · simp
+
+/-- A constant family lies in `S^0_δ`, over any set of parameters and for any `δ : ℝ`. -/
+theorem isSemiclassicalSymbol_const (c : F) : IsSemiclassicalSymbol I δ 0 fun _ (_ : E) ↦ c :=
+  isSemiclassicalSymbol_const_of_norm_le (C := ‖c‖) fun _ _ ↦ le_rfl
 
 namespace IsSemiclassicalSymbol
 
