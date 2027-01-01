@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.RepresentationTheory.ConjugateSelfDual
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
+import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 
 /-!
@@ -41,9 +42,8 @@ theorem isConjugateDualForm_toBilin'_inv_iff {ρ : χ.ker →* GL n A} {C : GL n
     (ofGL ρ).IsConjugateDualForm s b (Matrix.toBilin' (↑C⁻¹ : Matrix n n A)) ↔
       (∀ g, ρ (MulAut.conjNormal s g) * C = C * inverseTranspose (ρ g)) ∧
         (↑(C * inverseTranspose C) : Matrix n n A) = b • (ρ (χ.kerMulSelf s) : Matrix n n A) := by
-  have hnd : (Matrix.toBilin' (↑C⁻¹ : Matrix n n A)).Nondegenerate :=
-    (Matrix.Nondegenerate.of_det_mem_nonZeroDivisors
-      ((Matrix.isUnit_iff_isUnit_det _).mp C⁻¹.isUnit).mem_nonZeroDivisors).toBilin'
+  have hnd : (Matrix.toBilin' (↑C⁻¹ : Matrix n n A)).Nondegenerate := by
+    simpa only [Matrix.coe_units_inv] using Matrix.nondegenerate_toBilin'_inv C.isUnit
   rw [isConjugateDualForm_iff, and_iff_right hnd]
   refine and_congr (forall_congr' fun g ↦ ?_) ?_
   · have h₁ := LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff

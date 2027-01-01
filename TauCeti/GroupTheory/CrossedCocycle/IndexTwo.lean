@@ -67,42 +67,34 @@ theorem ext_of_kerHom_eq (hs : χ s = -1) {c c' : CrossedCocycle (β.comp χ)}
 
 section OfKerHom
 
-/-- The extension of a homomorphism on the kernel of `χ` by `1`. It avoids proofs of membership in
-the kernel in the construction of `ofKerHom`. -/
-private def extendKer (r : χ.ker →* H) (n : Γ) : H :=
-  if hn : χ n = 1 then r ⟨n, hn⟩ else 1
-
-private theorem extendKer_coe (r : χ.ker →* H) (n : χ.ker) : extendKer r n = r n :=
-  dite_eq_left (MonoidHom.mem_ker.mp n.property)
-
-private theorem extendKer_mul (r : χ.ker →* H) {m n : Γ} (hm : χ m = 1) (hn : χ n = 1) :
-    extendKer r (m * n) = extendKer r m * extendKer r n := by
-  simpa only [← extendKer_coe, Subgroup.coe_mul] using map_mul r ⟨m, hm⟩ ⟨n, hn⟩
-
 variable (hs : χ s = -1) (r : χ.ker →* H) (h : H)
   (hconj : ∀ n, r (MulAut.conjNormal s n) * h = h * β (-1) (r n))
   (hsq : ∀ n : χ.ker, (n : Γ) = s * s → r n = h * β (-1) h)
 
 /-- The crossed cocycle whose restriction to the kernel of `χ` is `r` and whose value at `s`
 is `h`. -/
-def ofKerHom : CrossedCocycle (β.comp χ) where
-  toFun γ := if χ γ = 1 then extendKer r γ else extendKer r (γ * s⁻¹) * h
+noncomputable def ofKerHom : CrossedCocycle (β.comp χ) where
+  toFun γ := if χ γ = 1 then Function.extend Subtype.val r 1 γ
+    else Function.extend Subtype.val r 1 (γ * s⁻¹) * h
   map_mul' γ δ := by
-    have hr_conj {n : Γ} (hn : χ n = 1) :
-        extendKer r (s * n * s⁻¹) * h = h * β (-1) (extendKer r n) := by
-      simpa only [← extendKer_coe, MulAut.conjNormal_apply] using hconj ⟨n, hn⟩
-    have hr_sq : extendKer r (s * s) = h * β (-1) h := by
-      simpa only [← extendKer_coe] using hsq ⟨s * s, by simp [hs]⟩ rfl
+    -- Extending `r` by `1` avoids proofs of membership in the kernel below.
+    set r' : Γ → H := Function.extend Subtype.val r 1
+    have hr_coe (n : χ.ker) : r' n = r n := Subtype.val_injective.extend_apply r 1 n
+    have hr_mul {m n : Γ} (hm : χ m = 1) (hn : χ n = 1) : r' (m * n) = r' m * r' n := by
+      simpa only [← hr_coe, Subgroup.coe_mul] using map_mul r ⟨m, hm⟩ ⟨n, hn⟩
+    have hr_conj {n : Γ} (hn : χ n = 1) : r' (s * n * s⁻¹) * h = h * β (-1) (r' n) := by
+      simpa only [← hr_coe, MulAut.conjNormal_apply] using hconj ⟨n, hn⟩
+    have hr_sq : r' (s * s) = h * β (-1) h := by
+      simpa only [← hr_coe] using hsq ⟨s * s, by simp [hs]⟩ rfl
     rcases Int.units_eq_one_or (χ γ) with hγ | hγ <;> rcases Int.units_eq_one_or (χ δ) with hδ | hδ
-    · simp [hγ, hδ, extendKer_mul]
+    · simp [hγ, hδ, hr_mul]
     · have hδ' : χ (δ * s⁻¹) = 1 := by simp [hs, hδ]
-      simp [hγ, hδ, neg_units_ne_self, mul_assoc γ, extendKer_mul r hγ hδ',
-        mul_assoc (extendKer r γ)]
+      simp [hγ, hδ, neg_units_ne_self, mul_assoc γ, hr_mul hγ hδ', mul_assoc (r' γ)]
     · have hγ' : χ (γ * s⁻¹) = 1 := by simp [hs, hγ]
       have hδ' : χ (s * δ * s⁻¹) = 1 := by simp [hδ]
       have hγδ : γ * δ * s⁻¹ = γ * s⁻¹ * (s * δ * s⁻¹) := by group
       simp only [map_mul, hγ, hδ, neg_units_ne_self, MonoidHom.comp_apply, mul_one, ↓reduceIte]
-      rw [hγδ, extendKer_mul r hγ' hδ', mul_assoc, hr_conj hδ, mul_assoc]
+      rw [hγδ, hr_mul hγ' hδ', mul_assoc, hr_conj hδ, mul_assoc]
     · have hγ' : χ (γ * s⁻¹) = 1 := by simp [hs, hγ]
       have hδ' : χ (δ * s⁻¹) = 1 := by simp [hs, hδ]
       have hδs : χ (s * (δ * s⁻¹) * s⁻¹) = 1 := by simp [hs, hδ]
@@ -110,18 +102,20 @@ def ofKerHom : CrossedCocycle (β.comp χ) where
       have hγδ : γ * δ = γ * s⁻¹ * (s * (δ * s⁻¹) * s⁻¹ * (s * s)) := by group
       simp only [map_mul, hγ, hδ, neg_units_ne_self, MonoidHom.comp_apply, neg_mul_neg, mul_one,
         ↓reduceIte]
-      rw [hγδ, extendKer_mul r hγ' (by rw [map_mul, hδs, hss, one_mul]), extendKer_mul r hδs hss,
-        hr_sq, ← mul_assoc (extendKer r (s * _ * _)), hr_conj hδ']
+      rw [hγδ, hr_mul hγ' (by rw [map_mul, hδs, hss, one_mul]), hr_mul hδs hss, hr_sq,
+        ← mul_assoc (r' (s * _ * _)), hr_conj hδ']
       simp only [mul_assoc]
 
 @[simp]
 theorem kerHom_ofKerHom : (ofKerHom hs r h hconj hsq).kerHom = r := by
   ext n
-  rw [kerHom_apply, ofKerHom, coe_mk, ite_eq_left (MonoidHom.mem_ker.mp n.property), extendKer_coe]
+  rw [kerHom_apply, ofKerHom, coe_mk, ite_eq_left (MonoidHom.mem_ker.mp n.property),
+    Subtype.val_injective.extend_apply]
 
 @[simp]
 theorem ofKerHom_apply_self : ofKerHom hs r h hconj hsq s = h := by
-  have h1 : extendKer r (1 : Γ) = 1 := by simpa using extendKer_coe r 1
+  have h1 : Function.extend Subtype.val r 1 (1 : Γ) = 1 := by
+    simpa using Subtype.val_injective.extend_apply r 1 1
   rw [ofKerHom, coe_mk, hs, ite_eq_right (neg_units_ne_self 1), mul_inv_cancel, h1, one_mul]
 
 /-- The value of `ofKerHom` on the kernel of `χ`. -/
