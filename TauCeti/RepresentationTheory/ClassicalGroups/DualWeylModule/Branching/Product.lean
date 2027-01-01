@@ -9,11 +9,14 @@ public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Rule
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Basic
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.Product
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Analysis.Matrix.Order
 import TauCeti.Analysis.Matrix.PosSemidef.Kronecker
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.IntegralMap
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Integrality
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.NormBound
@@ -41,6 +44,10 @@ the multi-place integral branching matrix theorem.
   equivariant over every commutative ring `T`, has squared multi-place Gram operator norm at most
   `(((L : ℝ) ^ L) ^ 3) ^ 2` for `L ≥ ∑ τ, #{cells of κ₀ τ in columns of height q τ ≤ h < N τ}`,
   and spans all `∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant complex matrices.
+* `TauCeti.DualWeylModule.mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type`,
+  `TauCeti.DualWeylModule.mul_prodSchurRep_glBlockSucc_of_forall_type`: if an integral matrix is
+  block-scalar equivariant over every commutative ring in `Type`, then it is equivariant for
+  `diag(g, z)` and for `g ↦ diag(g, 1)` over every commutative ring in any universe.
 
 ## References
 
@@ -314,6 +321,97 @@ theorem exists_int_prodBranchingMatrix.{u} [DecidableEq Φ] {N : Φ → ℕ} {γ
     simp only [coe_schurRep_apply, coe_glBlockSucc, det_glBlockSucc, Unitary.val_toUnits_apply,
       Matrix.mul_smul, Matrix.smul_mul]
     exact congrArg _ (hB_eq_u τ u)
+
+/-- **Universe base change for integral branching matrices.** If an integral matrix intertwines
+`prodSchurRep` at `diag(g, z)` with character `∏ τ, z τ ^ n τ` over every commutative ring in
+`Type`, then it satisfies the same equivariance over every commutative ring `T` in any universe. -/
+theorem mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type [DecidableEq Φ] {N : Φ → ℕ}
+    {ν κ₀ : Φ → YoungDiagram} {e n : Φ → ℤ}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ + 1) (ν τ))]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (κ₀ τ))]
+    {br : Matrix (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) ℤ}
+    (hbr : ∀ (R : Type) [CommRing R] (x : ∀ τ, GL (Fin (N τ)) R) (z : Φ → Rˣ),
+      br.map (Int.castRingHom R) *
+          (prodSchurRep (R := R) (N := fun τ ↦ N τ + 1) ν e
+            (fun τ ↦ Matrix.GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) *
+              glBlockSucc R (N τ) (x τ)) : Matrix _ _ R) =
+        (∏ τ, ((z τ ^ n τ : Rˣ) : R)) •
+          ((prodSchurRep (R := R) (N := N) κ₀ e x : Matrix _ _ R) *
+            br.map (Int.castRingHom R)))
+    (T : Type*) [CommRing T] (x : ∀ τ, GL (Fin (N τ)) T) (z : Φ → Tˣ) :
+    br.map (Int.castRingHom T) *
+        (prodSchurRep (R := T) (N := fun τ ↦ N τ + 1) ν e
+          (fun τ ↦ Matrix.GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) *
+            glBlockSucc T (N τ) (x τ)) : Matrix _ _ T) =
+      (∏ τ, ((z τ ^ n τ : Tˣ) : T)) •
+        ((prodSchurRep (R := T) (N := N) κ₀ e x : Matrix _ _ T) *
+          br.map (Int.castRingHom T)) := by
+  let eqv := Fintype.equivFin Φ
+  let dims : Fin (Fintype.card Φ) ⊕ Fin (Fintype.card Φ) → ℕ :=
+    Sum.elim (fun i ↦ N (eqv.symm i)) (fun _ ↦ 1)
+  let pts : ∀ j, GL (Fin (dims j)) T := fun j ↦ match j with
+    | .inl i => x (eqv.symm i)
+    | .inr i => Matrix.GeneralLinearGroup.diagonal (fun _ : Fin 1 ↦ z (eqv.symm i))
+  obtain ⟨R, _, _, φ, _, lifts, hlifts⟩ :=
+    TauCeti.GeneralLinear.Product.exists_small_point_lift (R := ℤ) pts
+  have hlift (τ : Φ) :
+      ∃ y : GL (Fin (N τ)) R, Matrix.GeneralLinearGroup.map φ.toRingHom y = x τ := by
+    obtain ⟨i, rfl⟩ : ∃ i, eqv.symm i = τ := ⟨eqv τ, eqv.symm_apply_apply τ⟩
+    exact ⟨lifts (.inl i), hlifts (.inl i)⟩
+  choose y hy using hlift
+  let w (τ : Φ) : Rˣ := Matrix.GeneralLinearGroup.det (lifts (.inr (eqv τ)))
+  have hw (τ : Φ) : Units.map (φ.toRingHom : R →* T) (w τ) = z τ := by
+    change Units.map (φ.toRingHom : R →* T) (Matrix.GeneralLinearGroup.det (lifts (.inr (eqv τ))))
+      = z τ
+    rw [← Matrix.GeneralLinearGroup.map_det, hlifts (.inr (eqv τ))]
+    exact (det_diagGL (fun _ : Fin 1 ↦ z (eqv.symm (eqv τ)))).trans (by simp)
+  obtain rfl : x = fun τ ↦ Matrix.GeneralLinearGroup.map φ.toRingHom (y τ) :=
+    funext fun τ ↦ (hy τ).symm
+  obtain rfl : z = fun τ ↦ Units.map (φ.toRingHom : R →* T) (w τ) :=
+    funext fun τ ↦ (hw τ).symm
+  have hgl : (fun τ ↦ Matrix.GeneralLinearGroup.diagonal
+      (Fin.snoc 1 (Units.map (φ.toRingHom : R →* T) (w τ))) *
+      glBlockSucc T (N τ) (Matrix.GeneralLinearGroup.map φ.toRingHom (y τ))) =
+      fun τ ↦ Matrix.GeneralLinearGroup.map φ.toRingHom
+        (Matrix.GeneralLinearGroup.diagonal (Fin.snoc 1 (w τ)) * glBlockSucc R (N τ) (y τ)) :=
+    funext fun τ ↦ by
+      rw [map_mul, map_diagGL, RingHom.map_glBlockSucc, ← Function.comp_def (Units.map _),
+        Fin.comp_snoc]
+      simp only [map_comp_one]
+  have h := congrArg (fun M ↦ M.map φ.toRingHom) (hbr R y w)
+  simp only [Matrix.map_mul, Matrix.map_smul' _ _ _ (map_mul φ.toRingHom), map_map_intCastRingHom,
+    map_prod] at h
+  rw [hgl, prodSchurRep_map, prodSchurRep_map]
+  simp only [Matrix.GeneralLinearGroup.val_map_apply, ← map_zpow, Units.coe_map,
+    MonoidHom.coe_ofClass]
+  exact h
+
+/-- **Universe base change at `z = 1`.** If an integral matrix intertwines `prodSchurRep` at
+`diag(g, z)` over every commutative ring in `Type`, then it intertwines `g ↦ prodSchurRep (diag(g,
+1))` with `prodSchurRep` over every commutative ring `T` in any universe. -/
+theorem mul_prodSchurRep_glBlockSucc_of_forall_type [DecidableEq Φ] {N : Φ → ℕ}
+    {ν κ₀ : Φ → YoungDiagram} {e n : Φ → ℤ}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ + 1) (ν τ))]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (κ₀ τ))]
+    {br : Matrix (∀ τ, BoundedSSYT (N τ) (κ₀ τ)) (∀ τ, BoundedSSYT (N τ + 1) (ν τ)) ℤ}
+    (hbr : ∀ (R : Type) [CommRing R] (x : ∀ τ, GL (Fin (N τ)) R) (z : Φ → Rˣ),
+      br.map (Int.castRingHom R) *
+          (prodSchurRep (R := R) (N := fun τ ↦ N τ + 1) ν e
+            (fun τ ↦ Matrix.GeneralLinearGroup.diagonal (Fin.snoc 1 (z τ)) *
+              glBlockSucc R (N τ) (x τ)) : Matrix _ _ R) =
+        (∏ τ, ((z τ ^ n τ : Rˣ) : R)) •
+          ((prodSchurRep (R := R) (N := N) κ₀ e x : Matrix _ _ R) *
+            br.map (Int.castRingHom R)))
+    (T : Type*) [CommRing T] (x : ∀ τ, GL (Fin (N τ)) T) :
+    br.map (Int.castRingHom T) *
+        (prodSchurRep (R := T) (N := fun τ ↦ N τ + 1) ν e
+          (fun τ ↦ glBlockSucc T (N τ) (x τ)) : Matrix _ _ T) =
+      (prodSchurRep (R := T) (N := N) κ₀ e x : Matrix _ _ T) *
+        br.map (Int.castRingHom T) := by
+  have h1 (τ : Φ) : (Fin.snoc (1 : Fin (N τ) → Tˣ) 1 : Fin (N τ + 1) → Tˣ) = 1 :=
+    Fin.snoc_init_self 1
+  simpa only [Pi.one_apply, h1, map_one, one_mul, _root_.one_zpow, Units.val_one, prod_const_one,
+    one_smul] using mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type hbr T x 1
 
 end MultiPlace
 

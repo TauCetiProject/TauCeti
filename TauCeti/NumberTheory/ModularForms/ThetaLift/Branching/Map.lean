@@ -8,12 +8,6 @@ module
 public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Branching
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Branching.Product
-import Mathlib.Algebra.Ring.Shrink
-import Mathlib.RingTheory.Finiteness.Small
-import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.LinearAlgebra.Matrix.Defs
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The branching map of the definite theta-lift weights
@@ -47,8 +41,9 @@ exponent, with bounded Gram norm, whose complex multiples are all the maps equiv
   norm bound are at most `TauCeti.ThetaLift.branchingCellBound`.
 * `TauCeti.ThetaLift.pow_branchingCellBound_le_exp`: the resulting constant is at most
   `exp (x ^ 70)` under explicit size conditions on the parameters.
-* `TauCeti.ThetaLift.IsBranchingMap.gram_le_of_pow_le`,
-  `TauCeti.ThetaLift.IsBranchingMap.gram_le_exp`: the `exp (x ^ 70)` Gram bound under explicit
+* `TauCeti.ThetaLift.IsBranchingMap.gram_le_of_pow_le`: the Gram bound with any constant
+  `C ≥ ((L ^ L) ^ 3) ^ 2`, `L = branchingCellBound |Φ| k step m g`.
+* `TauCeti.ThetaLift.IsBranchingMap.gram_le_exp`: the `exp (x ^ 70)` Gram bound under explicit
   size conditions on the parameters.
 
 ## Provenance
@@ -64,7 +59,8 @@ then transported to every universe.
 ## References
 
 * [ShortProof]: [grh-lean](https://github.com/lsernau/grh-lean),
-  `grh/src/New/UpperBound/Objects/Columns.lean` (Apache 2.0, Copyright 2026 Anthropic, PBC).
+  `grh/src/New/UpperBound/Objects/Columns.lean` and
+  `grh/src/New/Reduction/Data/Magnitudes.lean` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -75,52 +71,53 @@ namespace TauCeti.ThetaLift
 
 /-- The explicit bound `c * (N * (N * B))` for the cells counted in the norm bound of a branching
 map, with `c` the number of places, `N = k + (m + 1) * (2 * step) - 1` the bottom rank and
-`B = (m + 1) * (3 * (g - step))` the bound for the bottom column counts at the positive heights
-`h ≥ k`. -/
+`B = 3 * (g - step)` the bound for the bottom column counts at the positive heights
+`k ≤ h < N`. -/
 def branchingCellBound (c k step m g : ℕ) : ℕ :=
   c * ((k + (m + 1) * (2 * step) - 1) *
-    ((k + (m + 1) * (2 * step) - 1) * ((m + 1) * (3 * (g - step)))))
+    ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step))))
 
-/-- The cell bound is `c * (N * (N * B))`, `N` the bottom rank and `B` the column bound. -/
+/-- The cell bound is `c * (N * (N * B))`, `N` the bottom rank and `B = 3 * (g - step)` the
+column bound. -/
 theorem branchingCellBound_def (c k step m g : ℕ) :
     branchingCellBound c k step m g = c * ((k + (m + 1) * (2 * step) - 1) *
-      ((k + (m + 1) * (2 * step) - 1) * ((m + 1) * (3 * (g - step))))) := (rfl)
+      ((k + (m + 1) * (2 * step) - 1) * (3 * (g - step)))) := (rfl)
 
 /-- **The cell bound is small.** If `16 ≤ x`, `c ≤ x ^ 12`, the bottom rank
-`N = k + (m + 1) * (2 * step) - 1` is at most `x ^ 6`, `m + 1 ≤ x` and `g ≤ x ^ 41`, then
+`N = k + (m + 1) * (2 * step) - 1` is at most `x ^ 6` and `g ≤ x ^ 41`, then
 `L = branchingCellBound c k step m g` satisfies `((L ^ L) ^ 3) ^ 2 ≤ exp (x ^ 70)`. -/
 theorem pow_branchingCellBound_le_exp {c k step m g : ℕ} {x : ℝ} (hx : 16 ≤ x)
     (hc : (c : ℝ) ≤ x ^ 12) (hN : ((k + (m + 1) * (2 * step) - 1 : ℕ) : ℝ) ≤ x ^ 6)
-    (hm : (m : ℝ) + 1 ≤ x) (hg : (g : ℝ) ≤ x ^ 41) :
+    (hg : (g : ℝ) ≤ x ^ 41) :
     ((((branchingCellBound c k step m g : ℕ) : ℝ) ^ branchingCellBound c k step m g) ^ 3) ^ 2 ≤
       Real.exp (x ^ 70) := by
-  -- `L ≤ 3 x ^ 66`, so `log (((L ^ L) ^ 3) ^ 2) = 6 L log L ≤ 1188 x ^ 67 ≤ x ^ 70`
+  -- `L ≤ 3 x ^ 65`, so `log (((L ^ L) ^ 3) ^ 2) = 6 L log L ≤ 1170 x ^ 66 ≤ x ^ 70`
   set L := branchingCellBound c k step m g with hLdef
-  have hL : (L : ℝ) ≤ 3 * x ^ 66 := by
+  have hL : (L : ℝ) ≤ 3 * x ^ 65 := by
     have hg' : ((g - step : ℕ) : ℝ) ≤ x ^ 41 := (Nat.cast_le.mpr (Nat.sub_le g step)).trans hg
     rw [hLdef, branchingCellBound_def]
-    simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
-    calc _ ≤ x ^ 12 * (x ^ 6 * (x ^ 6 * (x * (3 * x ^ 41)))) := by gcongr
-      _ = 3 * x ^ 66 := by ring
+    simp only [Nat.cast_mul, Nat.cast_ofNat]
+    calc _ ≤ x ^ 12 * (x ^ 6 * (x ^ 6 * (3 * x ^ 41))) := by gcongr
+      _ = 3 * x ^ 65 := by ring
   rcases Nat.eq_zero_or_pos L with h0 | hpos
   · rw [h0, Nat.cast_zero, pow_zero, one_pow, one_pow]
     exact Real.one_le_exp (by positivity)
   have hLpos : (0 : ℝ) < L := by exact_mod_cast hpos
   have : 0 ≤ Real.log L := Real.log_nonneg (by exact_mod_cast hpos)
-  have hlog : Real.log L ≤ 66 * x := by
+  have hlog : Real.log L ≤ 65 * x := by
     have h3 := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 3 by norm_num)
     have hx' := Real.log_le_sub_one_of_pos (show 0 < x by linarith)
-    calc Real.log L ≤ Real.log (3 * x ^ 66) := Real.log_le_log hLpos hL
-      _ = Real.log 3 + 66 * Real.log x := by
+    calc Real.log L ≤ Real.log (3 * x ^ 65) := Real.log_le_log hLpos hL
+      _ = Real.log 3 + 65 * Real.log x := by
         rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow, Nat.cast_ofNat]
-      _ ≤ 66 * x := by linarith
+      _ ≤ 65 * x := by linarith
   rw [← pow_mul, ← pow_mul, ← Real.exp_log hLpos, ← Real.exp_natCast_mul]
   refine Real.exp_le_exp.mpr ?_
-  have hx3 : (16 : ℝ) ^ 3 ≤ x ^ 3 := pow_le_pow_left₀ (by norm_num) hx 3
+  have hx4 : (16 : ℝ) ^ 4 ≤ x ^ 4 := pow_le_pow_left₀ (by norm_num) hx 4
   push_cast
-  calc (L : ℝ) * 6 * Real.log L ≤ 3 * x ^ 66 * 6 * (66 * x) := by gcongr
-    _ = 1188 * x ^ 67 := by ring
-    _ ≤ x ^ 3 * x ^ 67 := by gcongr; linarith
+  calc (L : ℝ) * 6 * Real.log L ≤ 3 * x ^ 65 * 6 * (65 * x) := by gcongr
+    _ = 1170 * x ^ 66 := by ring
+    _ ≤ x ^ 4 * x ^ 66 := by gcongr; linarith
     _ = x ^ 70 := by ring
 
 /-- The row `i` of the bottom diagram is the row `i + 1` of the diagram of the shortened columns
@@ -162,7 +159,7 @@ theorem sum_card_filter_cells_definiteBottomDiagram_le :
   rw [branchingCellBound_def, ← smul_eq_mul, ← card_univ]
   refine sum_le_card_nsmul _ _ _ fun τ _ ↦ ?_
   rw [definiteBottomDiagram_def]
-  exact card_filter_cells_ofColCounts_le fun h hk hh _ ↦ branchColumnCount_definite_le hk hh
+  exact card_filter_cells_ofColCounts_le fun h hk hh hlt ↦ branchColumnCount_definite_le hk hh hlt
 
 variable [∀ τ, DecidableEq (BoundedSSYT (k + (m + 1) * (2 * step) - 1 + 1)
     (definiteTopDiagram k step m (a τ) g (κ₁ τ)))]
@@ -320,44 +317,8 @@ theorem IsBranchingMap.mul_prodSchurRep_diagonal_glBlockSucc
         ((prodSchurRep (R := T) (N := fun _ ↦ k + (m + 1) * (2 * step) - 1)
           (fun τ ↦ definiteBottomDiagram k step m (a τ) g (κ₁ τ))
           (fun τ ↦ definiteShift k step m g (κ₁ τ)) x : Matrix _ _ T) *
-          br.map (Int.castRingHom T)) := by
-  let s : Set T :=
-    (Set.range fun p : Φ × Fin _ × Fin _ ↦ (x p.1).val p.2.1 p.2.2) ∪
-      (Set.range fun p : Φ × Fin _ × Fin _ ↦ (x p.1)⁻¹.val p.2.1 p.2.2) ∪
-      (Set.range fun τ ↦ (z τ : T)) ∪ Set.range fun τ ↦ (((z τ)⁻¹ : Tˣ) : T)
-  -- the entries of `x`, `x⁻¹`, `z` and `z⁻¹` generate a countable subring of `T`, which is
-  -- isomorphic to a ring in `Type`, where the defining identity applies
-  obtain ⟨R, _, φ, hφ, hs⟩ : ∃ (R : Type) (_ : CommRing R) (φ : R →+* T),
-      Function.Injective φ ∧ s ⊆ φ.range := by
-    have : Countable s := (((Set.countable_range _).union (Set.countable_range _)).union
-      (Set.countable_range _)).union (Set.countable_range _)
-    let e := Shrink.ringEquiv (Algebra.adjoin ℤ s)
-    exact ⟨Shrink.{0} (Algebra.adjoin ℤ s), inferInstance,
-      (Algebra.adjoin ℤ s).val.toRingHom.comp e.toRingHom, Subtype.val_injective.comp e.injective,
-      fun t ht ↦ ⟨e.symm ⟨t, Algebra.subset_adjoin ht⟩, by simp⟩⟩
-  choose y hy using fun τ ↦ (GeneralLinearGroup.mem_range_map_iff_of_injective (g := x τ) hφ).2
-    ⟨fun i j ↦ hs (Or.inl (Or.inl (Or.inl ⟨(τ, i, j), rfl⟩))),
-      fun i j ↦ hs (Or.inl (Or.inl (Or.inr ⟨(τ, i, j), rfl⟩)))⟩
-  choose w hw using fun τ ↦ exists_units_map_eq_of_mem_range hφ (u := z τ)
-    (hs (Or.inl (Or.inr ⟨τ, rfl⟩))) (hs (Or.inr ⟨τ, rfl⟩))
-  clear hs s
-  obtain rfl : x = fun τ ↦ GeneralLinearGroup.map φ (y τ) := funext fun τ ↦ (hy τ).symm
-  obtain rfl : z = fun τ ↦ Units.map (φ : R →* T) (w τ) := funext fun τ ↦ (hw τ).symm
-  have hgl : (fun τ ↦ GeneralLinearGroup.diagonal
-      (Fin.snoc 1 (Units.map (φ : R →* T) (w τ))) *
-      glBlockSucc T _ (GeneralLinearGroup.map φ (y τ))) = fun τ ↦ GeneralLinearGroup.map φ
-        (GeneralLinearGroup.diagonal (Fin.snoc 1 (w τ)) * glBlockSucc _ _ (y τ)) :=
-    funext fun τ ↦ by
-      rw [map_mul, map_diagGL, RingHom.map_glBlockSucc, ← Function.comp_def (Units.map _),
-        Fin.comp_snoc]
-      simp only [map_comp_one]
-  -- map the identity over `R` to `T`, then bring both sides to the same normal form
-  have h := congrArg (fun M ↦ M.map φ) (hbr.mul_prodSchurRep R y w)
-  simp only [Matrix.map_mul, Matrix.map_smul' _ _ _ (map_mul φ), map_map_intCastRingHom,
-    map_prod] at h
-  rw [hgl, prodSchurRep_map, prodSchurRep_map]
-  simp only [GeneralLinearGroup.val_map_apply, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
-  exact h
+          br.map (Int.castRingHom T)) :=
+  mul_prodSchurRep_diagonal_glBlockSucc_of_forall_type hbr.mul_prodSchurRep T x z
 
 variable {k step m g a κ₁} in
 /-- A branching map intertwines `g ↦ ρ_top(diag(g, 1))` with `ρ_bottom` over every commutative
@@ -377,15 +338,8 @@ theorem IsBranchingMap.mul_prodSchurRep_glBlockSucc
       (prodSchurRep (R := T) (N := fun _ ↦ k + (m + 1) * (2 * step) - 1)
           (fun τ ↦ definiteBottomDiagram k step m (a τ) g (κ₁ τ))
           (fun τ ↦ definiteShift k step m g (κ₁ τ)) x : Matrix _ _ T) *
-        br.map (Int.castRingHom T) := by
-  have hinit : Fin.init (1 : Fin (k + (m + 1) * (2 * step) - 1 + 1) → Tˣ) = 1 :=
-    funext fun i ↦ by rw [Fin.init, Pi.one_apply, Pi.one_apply]
-  have h1 : (Fin.snoc (1 : Fin (k + (m + 1) * (2 * step) - 1) → Tˣ) 1 :
-      Fin (k + (m + 1) * (2 * step) - 1 + 1) → Tˣ) = 1 := by
-    conv_rhs => rw [← Fin.snoc_init_self (1 : Fin (k + (m + 1) * (2 * step) - 1 + 1) → Tˣ)]
-    rw [hinit, Pi.one_apply]
-  simpa only [Pi.one_apply, h1, map_one, one_mul, _root_.one_zpow, Units.val_one, prod_const_one,
-    one_smul] using hbr.mul_prodSchurRep_diagonal_glBlockSucc T x 1
+        br.map (Int.castRingHom T) :=
+  mul_prodSchurRep_glBlockSucc_of_forall_type hbr.mul_prodSchurRep T x
 
 variable {k step m g a κ₁} in
 open scoped ComplexOrder in
@@ -413,13 +367,12 @@ theorem IsBranchingMap.gram_le_of_pow_le
 
 variable {k step m g a κ₁} in
 /-- **The `exp (x ^ 70)` Gram bound.** If `16 ≤ x`, `|Φ| ≤ x ^ 12`, the bottom rank
-`k + (m + 1) * (2 * step) - 1` is at most `x ^ 6`, `m + 1 ≤ x` and the half-gap `g` is at most
-`x ^ 41`, then the squared operator norm of a branching map for the Gram norms is at most
-`exp (x ^ 70)`.
+`k + (m + 1) * (2 * step) - 1` is at most `x ^ 6` and the half-gap `g` is at most `x ^ 41`, then
+the squared operator norm of a branching map for the Gram norms is at most `exp (x ^ 70)`.
 
-These hold for the sizes of admissible data in Section 2.2 of the source, where
-`x ≥ (log b) ^ 100 ≥ 64 ^ 100`: the chain length is `m ≈ 2 ^ e ≤ 2 √x`, the initial rank
-`k ≈ 3 ^ e' ≤ 3 x ^ 5`, the final rank at most `e ^ 12 x ^ 5.5`, the half-gap at most
+These hold for the sizes of admissible data in `grh/src/New/Reduction/Data/Magnitudes.lean` of
+[ShortProof], where `x ≥ (log b) ^ 100 ≥ 64 ^ 100`: the chain length is `m ≈ 2 ^ e ≤ 2 √x`, the
+initial rank `k ≈ 3 ^ e' ≤ 3 x ^ 5`, the final rank at most `e ^ 12 x ^ 5.5`, the half-gap at most
 `e ^ 25 x ^ 40`, and `|Φ|` is `2 ^ (22 e) = (2 ^ e) ^ 22 ≤ (2 √x) ^ 22` times factors bounded
 by powers of `log b ≤ x ^ (1 / 100)`. -/
 theorem IsBranchingMap.gram_le_exp
@@ -429,7 +382,7 @@ theorem IsBranchingMap.gram_le_exp
         (definiteTopDiagram k step m (a τ) g (κ₁ τ))) ℤ}
     (hbr : IsBranchingMap k step m g a κ₁ br) {x : ℝ} (hx : 16 ≤ x)
     (hΦ : (Fintype.card Φ : ℝ) ≤ x ^ 12)
-    (hN : ((k + (m + 1) * (2 * step) - 1 : ℕ) : ℝ) ≤ x ^ 6) (hm : (m : ℝ) + 1 ≤ x)
+    (hN : ((k + (m + 1) * (2 * step) - 1 : ℕ) : ℝ) ≤ x ^ 6)
     (hg : (g : ℝ) ≤ x ^ 41)
     (ξ : (∀ τ, BoundedSSYT (k + (m + 1) * (2 * step) - 1 + 1)
         (definiteTopDiagram k step m (a τ) g (κ₁ τ))) → ℂ) :
@@ -439,6 +392,6 @@ theorem IsBranchingMap.gram_le_exp
           (br.map (Int.castRingHom ℂ) *ᵥ ξ)).re ≤
       Real.exp (x ^ 70) * (star ξ ⬝ᵥ prodGramMatrix ℂ (fun _ ↦ k + (m + 1) * (2 * step) - 1 + 1)
           (fun τ ↦ definiteTopDiagram k step m (a τ) g (κ₁ τ)) *ᵥ ξ).re :=
-  hbr.gram_le_of_pow_le (pow_branchingCellBound_le_exp hx hΦ hN hm hg) ξ
+  hbr.gram_le_of_pow_le (pow_branchingCellBound_le_exp hx hΦ hN hg) ξ
 
 end TauCeti.ThetaLift

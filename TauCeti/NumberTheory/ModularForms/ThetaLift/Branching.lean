@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Young.OfColCounts
 public import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Columns
 public import TauCeti.NumberTheory.ThetaLift.LiftDiagram
 import Mathlib.Tactic.Ring
+import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 
 /-!
 # The branching exponent of a definite theta-lift chain
@@ -35,10 +36,11 @@ shift of the last lift.
 
 ## Main results
 
-* `TauCeti.ThetaLift.interlaces_definiteTopWeight_definiteBottomWeight`: the weights interlace.
-* `TauCeti.ThetaLift.definiteBranchExponent_eq`: the branching exponent is `a - (m + 1) * g`.
-* `TauCeti.columnHighestWeight_eq_rowLen_ofColCounts`: a weight given by column counts is the
-  Young diagram of the counts twisted by the determinant shift.
+* `TauCeti.ThetaLift.interlaces_definiteTopWeight_definiteBottomWeight`: the weights interlace if
+  the kept column counts are at most the top column counts at every positive height below the top
+  rank.
+* `TauCeti.ThetaLift.definiteBranchExponent_eq`: the branching exponent is `a - (m + 1) * g` if
+  `0 < k`, `0 < step`, `step ≤ g` and `k / 2 + g ≤ κ₁`.
 * `TauCeti.ThetaLift.definiteTopWeight_eq_rowLen_definiteTopDiagram` (and the bottom analogue):
   the definite weights are their diagrams twisted by the shift.
 * `TauCeti.ThetaLift.definiteColumnCount_zero_of_lt`,
@@ -338,13 +340,6 @@ theorem rowLen_liftDiagram_succ_eq_definiteTopWeight {k step j g : ℕ}
 
 /-! ## The Young diagrams of the definite weights -/
 
-/-- A weight with column counts `c` below rank `n` and determinant shift `e` is the Young diagram
-of the counts twisted by `e`: its entry `i` is the row `i` of `ofColCounts n c` plus `e`. -/
-theorem _root_.TauCeti.columnHighestWeight_eq_rowLen_ofColCounts (n : ℕ) (c : ℕ → ℕ) (e : ℤ)
-    (i : ℕ) :
-    columnHighestWeight n c e i = ((YoungDiagram.ofColCounts n c).rowLen i : ℤ) + e := by
-  rw [columnHighestWeight_def, YoungDiagram.rowLen_ofColCounts, Nat.cast_sum, add_comm]
-
 /-- The Young diagram of the top weight of a chain of `m + 1` definite theta lifts: it has the
 definite column counts of `definiteTopWeight` as columns of height `h` below the top rank. -/
 def definiteTopDiagram (k step m a g κ₁ : ℕ) : YoungDiagram :=
@@ -423,23 +418,47 @@ theorem definiteColumnCount_zero_of_lt {k step M first tail h : ℕ} (hh : h < k
   rw [definiteColumnCount_def, ite_self, zero_add]
   exact sum_eq_zero fun j _ ↦ ite_eq_right_iff.mpr fun hj ↦ by omega
 
-/-- At a positive height `h ≥ k` the bottom column count is at most
-`(m + 1) * (3 * (g - step))`. -/
-theorem branchColumnCount_definite_le {k step m a g κ₁ h : ℕ} (hk : k ≤ h) (hh : 0 < h) :
+/-- At a positive height `k ≤ h < k + (m + 1) * (2 * step) - 1`, the bottom column count is at
+most `3 * (g - step)`. -/
+theorem branchColumnCount_definite_le {k step m a g κ₁ h : ℕ} (hk : k ≤ h) (hh : 0 < h)
+    (hlt : h < k + (m + 1) * (2 * step) - 1) :
     branchColumnCount
         (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
         (definiteColumnCount k step (m + 1) 0 (g - step) (g - step)) h ≤
-      (m + 1) * (3 * (g - step)) := by
-  -- each lift keeps at most `g - step` columns of height `h` and shortens at most
-  -- `2 * (g - step)` of height `h + 1`; the first lift and the height-one columns lie too low
+      3 * (g - step) := by
+  -- if `step = 0` the height range is empty; otherwise `j ↦ k + j * (2 * step)` is injective, so
+  -- at most one lift keeps `g - step` columns at `h` and at most one shortens `2 * (g - step)` at
+  -- `h + 1` (the first lift and the height-one columns lie too low)
+  have hstep : 0 < step := by
+    by_contra hs
+    have : step = 0 := by omega
+    subst this
+    omega
   rw [branchColumnCount_def]
   refine (Nat.add_le_add_left (Nat.sub_le _ _) _).trans ?_
   have h1 : h + 1 ≠ 1 := by omega
   simp only [definiteColumnCount_def, h1, ↓reduceIte, ite_self, zero_add]
-  calc _ ≤ #(range (m + 1)) • (g - step) + #(range (m + 1)) • (2 * (g - step)) :=
-        add_le_add (sum_le_card_nsmul _ _ _ fun j _ ↦ by split_ifs <;> omega)
-          (sum_le_card_nsmul _ _ _ fun j _ ↦ by
-            split_ifs with h₁ h₂ <;> first | omega | (subst h₂; rw [zero_mul] at h₁; omega))
-    _ = _ := by rw [card_range, smul_eq_mul, smul_eq_mul]; ring
+  have hsum (t B : ℕ) (f : ℕ → ℕ) (hf : ∀ j ∈ range (m + 1), t = k + j * (2 * step) → f j ≤ B) :
+      ∑ j ∈ range (m + 1), (if t = k + j * (2 * step) then f j else 0) ≤ B := by
+    by_cases hex : ∃ j ∈ range (m + 1), t = k + j * (2 * step)
+    · obtain ⟨j₀, hj₀, ht⟩ := hex
+      rw [sum_eq_single j₀]
+      · simp only [ht, ↓reduceIte]
+        exact hf j₀ hj₀ ht
+      · intro j _ hne
+        refine ite_eq_right_iff.mpr fun htj ↦ absurd ?_ hne
+        have : j * (2 * step) = j₀ * (2 * step) := by omega
+        exact Nat.eq_of_mul_eq_mul_right (by omega) this
+      · intro hnot
+        exact absurd hj₀ hnot
+    · rw [sum_eq_zero fun j hj ↦ ite_eq_right_iff.mpr fun htj ↦ absurd ⟨j, hj, htj⟩ hex]
+      exact Nat.zero_le B
+  calc _ ≤ (g - step) + 2 * (g - step) :=
+        add_le_add (hsum h (g - step) _ fun _ _ _ ↦ le_rfl)
+          (hsum (h + 1) (2 * (g - step)) _ fun j _ hj ↦ by
+            split_ifs with hj0
+            · subst hj0; rw [zero_mul] at hj; omega
+            · exact le_rfl)
+    _ = 3 * (g - step) := by ring
 
 end TauCeti.ThetaLift
