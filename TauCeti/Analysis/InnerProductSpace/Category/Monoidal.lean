@@ -200,7 +200,12 @@ instance instDaggerMonoidalCategory : DaggerMonoidalCategory (FDHilbertCat.{u, u
   isUnitary_leftUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
   isUnitary_rightUnitor X := LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
 
-/-! ### Arrows out of the tensor unit -/
+/-! ### Arrows out of the tensor unit
+
+The definitions, statements and proofs of this section are adapted from those for finitely generated
+modules in `TauCeti.Algebra.Category.FGModuleCat.Basic`: `FGModuleCat.tensorUnitHomLinearEquiv`, its
+naturality `FGModuleCat.tensorUnitHomLinearEquiv_comp_rightComp` and the conjugation formula
+`FGModuleCat.conj_tensorUnitHomLinearEquiv_rightComp`. -/
 
 /-- Arrows `𝟙_ ⟶ W` are the vectors of `W`, through their value at `1`. -/
 def tensorUnitHomLinearEquiv (W : FDHilbertCat.{u, u} 𝕜) :
@@ -223,12 +228,11 @@ theorem tensorUnitHomLinearEquiv_comp_rightComp {V W : FDHilbertCat.{u, u} 𝕜}
         Linear.rightComp 𝕜 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) f =
       (f.hom : V →L[𝕜] W).toLinearMap ∘ₗ (tensorUnitHomLinearEquiv V).toLinearMap := by
   refine LinearMap.ext fun g ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, Linear.rightComp_apply, tensorUnitHomLinearEquiv_apply,
-    tensorUnitHomLinearEquiv_apply,
-    ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp]
-  -- `rw` does not apply here, because the source of `g.hom` is the carrier of `𝟙_`, which is `𝕜`
-  -- only after unfolding.
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Linear.rightComp_apply,
+    tensorUnitHomLinearEquiv_apply, ObjectProperty.FullSubcategory.comp_hom,
+    HilbertCat.comp_eq_comp]
+  -- `simp` and `rw` do not apply here, because the source of `g.hom` is the carrier of `𝟙_`, which
+  -- is `𝕜` only after unfolding.
   exact ContinuousLinearMap.comp_apply (f.hom : V →L[𝕜] W) (g.hom : 𝕜 →L[𝕜] V) 1
 
 /-- Through `tensorUnitHomLinearEquiv`, postcomposition with an endomorphism of `W` on the arrows

@@ -51,8 +51,7 @@ private theorem forgetToModule_μ_comp_map_commIsometry :
     exact ((commIsometry_apply (E := X) (F := Y) (x ⊗ₜ[𝕜] y)).trans
       (TensorProduct.comm_tmul 𝕜 X Y x y)).trans (ModuleCat.MonoidalCategory.braiding_hom_apply
         (M := ModuleCat.of 𝕜 X) (N := ModuleCat.of 𝕜 Y) x y).symm
-  rw [forgetToModule_μ, forgetToModule_μ, forgetToModule_map,
-    LinearIsometryEquiv.toFDHilbertCatIso_hom_hom]
+  simp only [forgetToModule_μ, forgetToModule_map, LinearIsometryEquiv.toFDHilbertCatIso_hom_hom]
   -- The comparisons are identities of `X ⊗[𝕜] Y` and `Y ⊗[𝕜] X`, whose types match those of the
   -- other arrows only after unfolding the tensor product of `FDHilbertCat`, so `rw` does not apply.
   exact (Category.id_comp _).trans (h.trans (Category.comp_id _).symm)
@@ -113,7 +112,7 @@ instance symmetricCategory : SymmetricCategory (FDHilbertCat.{u, u} 𝕜) :=
   exact LinearIsometryEquiv.isUnitary_toFDHilbertCatIso_hom _
 
 /-- The dagger of the flip braiding is its inverse. -/
-@[simp] theorem dagger_braiding_hom : dagger (β_ X Y).hom = (β_ X Y).inv :=
+@[simp, grind =] theorem dagger_braiding_hom : dagger (β_ X Y).hom = (β_ X Y).inv :=
   (β_ X Y).dagger_hom_eq_inv_of_isUnitary (isUnitary_braiding_hom X Y)
 
 /-- The inverse of the flip braiding is unitary. -/
@@ -122,7 +121,7 @@ instance symmetricCategory : SymmetricCategory (FDHilbertCat.{u, u} 𝕜) :=
   exact (isUnitary_inv_iff _).2 (isUnitary_braiding_hom X Y)
 
 /-- The dagger of the inverse of the flip braiding is the braiding. -/
-@[simp] theorem dagger_braiding_inv : dagger (β_ X Y).inv = (β_ X Y).hom :=
+@[simp, grind =] theorem dagger_braiding_inv : dagger (β_ X Y).inv = (β_ X Y).hom :=
   (β_ X Y).symm.dagger_hom_eq_inv_of_isUnitary (isUnitary_braiding_inv X Y)
 
 end TauCeti.FDHilbertCat
