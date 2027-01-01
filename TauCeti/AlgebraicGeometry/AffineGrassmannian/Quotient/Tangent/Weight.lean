@@ -26,6 +26,8 @@ the class of `t^λ` and acts on the summand of `α` through `α`.
 ## Main results
 
 * `TauCeti.HopfAlgebra.smul_loopGrassmannianClass_loopPoint`: `D(M)` fixes the class of `t^λ`.
+* `TauCeti.HopfAlgebra.loopGrassmannianDeformation_loopPoint_derivationComp`: the deformations of
+  the class of `t^λ` by tangent vectors of `D(M)`.
 * `TauCeti.HopfAlgebra.smul_loopGrassmannianDeformation_loopPoint`: the action of `D(M)` on the
   deformations of the class of `t^λ`.
 
@@ -65,6 +67,22 @@ theorem HopfAlgebra.smul_loopGrassmannianClass_loopPoint {R : Type u} [CommRing 
     ← map_mul, mul_comm, map_mul, inv_mul_cancel_left]
   intro h n hn
   simp [HahnSeries.algebraMap_apply, HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn.ne]
+
+/-- **The deformation of `t^λ` along a diagonalizable subgroup.** The deformation of the class of
+`t^λ` by the image of a tangent vector `d` of `D(M)` is the class of the image of the loop
+`(1 + ε d) t^λ` of `D(M)`. -/
+theorem HopfAlgebra.loopGrassmannianDeformation_loopPoint_derivationComp {R : Type u} [CommRing R]
+    [Algebra k R]
+    (d : Derivation k (MonoidAlgebra k M) (Bialgebra.CounitAlgebra k (MonoidAlgebra k M) R⸨X⸩)) :
+    HopfAlgebra.loopGrassmannianDeformation
+        (HopfAlgebra.loopGrassmannianClass (Cocharacter.loopPoint R (π.cocharacter ψ)))
+        (derivationComp π d) =
+      HopfAlgebra.loopGrassmannianClass (BialgHom.mapDomain π
+        ((HopfAlgebra.derivationMulEquivLoopTangentKer k (MonoidAlgebra k M) R (.ofAdd d)).val *
+          Cocharacter.loopPoint R[ε] ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ))) := by
+  rw [HopfAlgebra.loopGrassmannianDeformation_loopGrassmannianClass, Cocharacter.mapValue_loopPoint,
+    map_mul, HopfAlgebra.mapDomain_derivationMulEquivLoopTangentKer,
+    BialgHom.mapDomain_loopPoint_cocharacter_id, toAdd_ofAdd]
 
 section Weight
 

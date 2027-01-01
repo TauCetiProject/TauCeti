@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.LinearAlgebra.Matrix.Triangular.Cayley
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+import TauCeti.Topology.UniformSpace.Matrix
 
 /-!
 # Approximation in graded unitary unipotent groups
@@ -173,7 +174,7 @@ theorem denseRange_gradedUnipotent_map {N : R}
   have hsurj := gradedCayleyParam_surjective (X := X) (s := s) htgt htstar h2
   have hcont := continuous_gradedCayleyParam (X := X) (s := s) htgt htstar
   have hdense : DenseRange (fun Z : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R ↦ Z.map f) :=
-    DenseRange.piMap fun _ ↦ DenseRange.piMap fun _ ↦ hf
+    hf.matrix_map
   have h := hsurj.denseRange.comp hdense hcont
   refine h.mono ?_
   rintro _ ⟨Z, rfl⟩
