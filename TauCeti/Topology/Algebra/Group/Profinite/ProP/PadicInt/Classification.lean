@@ -54,9 +54,9 @@ theorem IsProP.exists_continuousMulEquiv_pi_padicInt_of_isMulTorsionFree {G : Ty
     ∃ ι : Type u, Nonempty (G ≃ₜ* Multiplicative (ι → ℤ_[p])) := by
   have hA := isAddPGroup_additive_iff.mpr hG.isPGroup_pontryaginDual
   obtain ⟨ι, ⟨e⟩⟩ := hA.exists_nonempty_addEquiv_padicQuotientPrimarySum
-    (IsRootableBy.surjective_pow (PontryaginDual G) ℕ (Fact.out : p.Prime).ne_zero)
+    (IsDivisibleBy.surjective_smul (Additive (PontryaginDual G)) ℕ (Fact.out : p.Prime).ne_zero)
   let d : PontryaginDual G ≃ₜ* PontryaginDual (Multiplicative (ι → ℤ_[p])) :=
-    { (e.trans (padicIntPiDualEquiv p ι).symm).toMultiplicative with
+    { MulEquiv.toAdditive.symm (e.trans (padicIntPiDualEquiv p ι).symm) with
       continuous_toFun := continuous_of_discreteTopology
       continuous_invFun := continuous_of_discreteTopology }
   exact ⟨ι, ⟨evalEquivOfProfinite.trans

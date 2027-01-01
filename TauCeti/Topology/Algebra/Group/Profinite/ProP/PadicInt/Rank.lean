@@ -16,9 +16,9 @@ import TauCeti.Topology.Algebra.PontryaginDual.Padic
 # Rank of products of p-adic integers
 
 The continuous mod-`p` characters recover the number of coordinates even for infinite products.
-Burnside's basis theorem translates this into a bound for continuous surjections. For
-embeddings we extend circle characters, since a mod-`p` character need not extend from
-a subgroup.
+Burnside's basis theorem gives a rank bound for continuous surjective group homomorphisms.
+For continuous injective group homomorphisms we extend circle characters, since a mod-`p`
+character need not extend from a subgroup.
 -/
 
 public section
@@ -49,8 +49,8 @@ private theorem productLinearMap_injective_iff :
     Function.Injective (productLinearMap f) ↔ Function.Injective f := by
   rw [coe_productLinearMap, Equiv.comp_injective, Equiv.injective_comp]
 
-/-- If a product of p-adic integers embeds continuously in another, the source has at most
-as many coordinates as the target, for arbitrary index types. -/
+/-- For a continuous injective group homomorphism between products of p-adic integers,
+the source has at most as many coordinates as the target, for arbitrary index types. -/
 theorem lift_cardinalMk_le_of_injective_padicIntPi (hf : Function.Injective f) :
     Cardinal.lift.{v} (Cardinal.mk ι) ≤ Cardinal.lift.{u} (Cardinal.mk κ) := by
   cases finite_or_infinite κ with
@@ -72,8 +72,8 @@ theorem lift_cardinalMk_le_of_injective_padicIntPi (hf : Function.Injective f) :
       have hs := he.pontryaginDualMap_surjective (f := f)
       simpa using lift_mk_le_lift_mk_of_surjective hs
 
-/-- A continuous surjection between products of p-adic integers can only decrease the
-number of coordinates. -/
+/-- A continuous surjective group homomorphism between products of p-adic integers can only
+decrease the number of coordinates. -/
 theorem lift_cardinalMk_le_of_surjective_padicIntPi {q : ℕ} [Fact q.Prime]
     (f : Multiplicative (ι → ℤ_[p]) →ₜ* Multiplicative (κ → ℤ_[q]))
     (hf : Function.Surjective f) :
