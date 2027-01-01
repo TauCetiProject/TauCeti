@@ -22,7 +22,7 @@ of the products `S_{j - N} u · Δⱼ v` and `Δⱼ u · S_{j - N} v` decay rapi
 (`TauCeti.BesovSpace.exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le` and
 `TauCeti.BesovSpace.exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le`).
 Reconstructing Besov norms from almost diagonal series
-(`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le`) yields
+(`TauCeti.BesovSpace.exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul`) yields
 Bahouri–Chemin–Danchin, Theorem 2.82. The condition includes the customary choice `N = 1`,
 `φ.rOut = 2 * φ.rIn`, for which the products `S_{j - 1} u · Δⱼ v` are not spectrally supported in
 annuli.
@@ -64,23 +64,6 @@ section Helpers
 
 variable {φ : ContDiffBump (0 : E)} {N : ℕ}
 
-/-- A series of `Lʳ` functions `gⱼ` with `‖Δₖ gⱼ‖ ≤ C 2^{-M |k - j|} cⱼ`, where `M = ⌊|s|⌋ + 1`,
-converges in `B^s_{r,q}` as soon as `2^{js} cⱼ` is dominated by a sequence in `ℓ^q`. -/
-private theorem exists_hasSum_of_norm_littlewoodPaleyBlock_le {r q : ℝ≥0∞} [Fact (1 ≤ r)]
-    [Fact (1 ≤ q)] {C : ℝ} (hC : 0 ≤ C) (s : ℝ) (g : ℕ → Lp F r (volume : Measure E)) {c : ℕ → ℝ}
-    (hg : ∀ k j : ℕ, ∃ x : Lp F r (volume : Measure E),
-      littlewoodPaleyBlock F φ k (g j : 𝓢'(E, F)) = x ∧
-        ‖x‖ ≤ C * 2 ^ (-((⌊|s|⌋₊ + 1 : ℕ) * |(k : ℝ) - j|)) * c j)
-    (w : lp (fun _ : ℕ ↦ ℝ) q) (hw : ∀ j : ℕ, 2 ^ (s * j) * c j ≤ w j) :
-    ∃ y : BesovSpace F φ s r q, HasSum (fun j ↦ (g j : 𝓢'(E, F))) y.toDistr ∧
-      ‖y‖ ≤ C * (∑' d : ℤ, ((2 : ℝ) ^ (|s| - (⌊|s|⌋₊ + 1 : ℕ))) ^ d.natAbs) * ‖w‖ := by
-  refine exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_le
-    (by exact_mod_cast Nat.lt_floor_add_one |s|) hC _ w fun k j ↦ ?_
-  obtain ⟨x, hx, hxn⟩ := hg k j
-  refine ⟨x, hx, (mul_le_mul_of_nonneg_left hxn (by positivity)).trans ?_⟩
-  rw [mul_left_comm]
-  exact mul_le_mul_of_nonneg_left (hw j) (by positivity)
-
 /-- The paraproduct series `∑ⱼ S_{j-N} u · Δⱼ v` converges in `B^s_{r,q}` as soon as
 `2^{js} ‖S_j u‖ ‖Δⱼ v‖` is dominated by a sequence in `ℓ^q`. -/
 private theorem exists_hasSum_lowPass_smul_block_and_norm_le (hN : φ.rOut ≤ 2 ^ N * φ.rIn)
@@ -95,7 +78,7 @@ private theorem exists_hasSum_lowPass_smul_block_and_norm_le (hN : φ.rOut ≤ 2
   obtain ⟨C, hC, hdecay⟩ :=
     exists_littlewoodPaleyBlock_lowPass_smul_block_eq_and_norm_le (F := F) hN (⌊|s|⌋₊ + 1)
   exact ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v w hw ↦
-    exists_hasSum_of_norm_littlewoodPaleyBlock_le hC s _ (hdecay u v) w hw⟩
+    exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _ (hdecay u v) w hw⟩
 
 /-- The paraproduct series `∑ⱼ Δⱼ u · S_{j-N} v` converges in `B^s_{r,q}` as soon as
 `2^{js} ‖Δⱼ u‖ ‖S_j v‖` is dominated by a sequence in `ℓ^q`. -/
@@ -111,7 +94,7 @@ private theorem exists_hasSum_block_smul_lowPass_and_norm_le (hN : φ.rOut ≤ 2
   obtain ⟨C, hC, hdecay⟩ :=
     exists_littlewoodPaleyBlock_block_smul_lowPass_eq_and_norm_le (F := F) hN (⌊|s|⌋₊ + 1)
   exact ⟨_, mul_nonneg hC (tsum_nonneg fun _ ↦ by positivity), fun u v w hw ↦
-    exists_hasSum_of_norm_littlewoodPaleyBlock_le hC s _ (hdecay u v) w hw⟩
+    exists_hasSum_toDistr_and_norm_le_of_norm_littlewoodPaleyBlock_le_mul hC s _ (hdecay u v) w hw⟩
 
 end Helpers
 
