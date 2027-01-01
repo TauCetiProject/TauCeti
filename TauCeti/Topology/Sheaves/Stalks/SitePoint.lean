@@ -22,10 +22,6 @@ transport statements about points of sites to stalks.
 * `Opens.sheafFiberIsoForgetCompStalkFunctor`: the comparison for sheaves.
 
 Both are stated for values in a category with colimits.
-
-## References
-
-* P. Scholze, *Étale cohomology of diamonds*, Proposition 20.12.
 -/
 
 public section
@@ -40,60 +36,25 @@ namespace Opens
 
 variable {X : TopCat.{u}} (x : X) {A : Type v} [Category.{u} A] [HasColimits A]
 
-private def presheafFiberToStalk (P : X.Presheaf A) :
-    (pointGrothendieckTopology x).presheafFiber.obj P ⟶ P.stalk x :=
-  (pointGrothendieckTopology x).presheafFiberDesc
-    (fun U h ↦ P.germ U x h.down.down) fun _ _ f _ ↦ P.germ_res f _ _
+/-- The open neighbourhoods of `x`, as elements of the fibre functor of the site point of `x`. -/
+private def openNhdsToElements :
+    OpenNhds x ⥤ (pointGrothendieckTopology x).fiber.Elements where
+  obj U := Functor.elementsMk _ U.val ⟨⟨U.property⟩⟩
+  map f := Functor.Elements.homMk ((OpenNhds.inclusion x).map f) (Subsingleton.elim _ _)
 
-private theorem toPresheafFiber_presheafFiberToStalk (P : X.Presheaf A) (U : Opens X)
-    (h : (pointGrothendieckTopology x).fiber.obj U) :
-    (pointGrothendieckTopology x).toPresheafFiber U h P ≫ presheafFiberToStalk x P =
-      P.germ U x h.down.down :=
-  (pointGrothendieckTopology x).toPresheafFiber_presheafFiberDesc _ _ _ _
-
-private def stalkToPresheafFiber (P : X.Presheaf A) :
-    P.stalk x ⟶ (pointGrothendieckTopology x).presheafFiber.obj P :=
-  colimit.desc _
-    { pt := (pointGrothendieckTopology x).presheafFiber.obj P
-      ι :=
-        { app := fun U ↦
-            (pointGrothendieckTopology x).toPresheafFiber U.unop.val ⟨⟨U.unop.property⟩⟩ P
-          naturality := fun _ _ f ↦
-            ((pointGrothendieckTopology x).toPresheafFiber_w
-              ((OpenNhds.inclusion x).map f.unop) _ P).trans (Category.comp_id _).symm } }
-
-private theorem germ_stalkToPresheafFiber (P : X.Presheaf A) (U : Opens X) (hx : x ∈ U) :
-    P.germ U x hx ≫ stalkToPresheafFiber x P =
-      (pointGrothendieckTopology x).toPresheafFiber U ⟨⟨hx⟩⟩ P := by
-  unfold TopCat.Presheaf.germ stalkToPresheafFiber
-  exact colimit.ι_desc _ _
-
-private def presheafFiberObjIsoStalk (P : X.Presheaf A) :
-    (pointGrothendieckTopology x).presheafFiber.obj P ≅ P.stalk x where
-  hom := presheafFiberToStalk x P
-  inv := stalkToPresheafFiber x P
-  hom_inv_id := by
-    refine (pointGrothendieckTopology x).presheafFiber_hom_ext fun U h ↦ ?_
-    rw [Category.comp_id, ← Category.assoc]
-    exact (congrArg (· ≫ stalkToPresheafFiber x P)
-      (toPresheafFiber_presheafFiberToStalk x P U h)).trans
-        (germ_stalkToPresheafFiber x P U h.down.down)
-  inv_hom_id := by
-    refine P.stalk_hom_ext fun U hx ↦ ?_
-    rw [Category.comp_id, ← Category.assoc]
-    exact (congrArg (· ≫ presheafFiberToStalk x P) (germ_stalkToPresheafFiber x P U hx)).trans
-      (toPresheafFiber_presheafFiberToStalk x P U _)
+/-- Each element of the fibre functor is the image of the open neighbourhood that carries it. -/
+private instance : (openNhdsToElements x).Initial :=
+  Functor.initial_of_exists_of_isCofiltered _
+    (fun d ↦ ⟨⟨d.obj, d.val.down.down⟩, ⟨𝟙 _⟩⟩)
+    (fun _ _ ↦ ⟨_, 𝟙 _, by ext; exact Subsingleton.elim _ _⟩)
 
 /-- The fibre functor on presheaves of the site point of `x` is the stalk functor at `x`. -/
 def presheafFiberIsoStalkFunctor :
     (pointGrothendieckTopology x).presheafFiber ≅ TopCat.Presheaf.stalkFunctor A x :=
-  NatIso.ofComponents (presheafFiberObjIsoStalk x) fun {P Q} f ↦ by
-    refine (pointGrothendieckTopology x).presheafFiber_hom_ext fun U h ↦ ?_
-    exact ((pointGrothendieckTopology x).toPresheafFiber_naturality_assoc f U h _).trans <|
-      (congrArg (f.app (op U) ≫ ·) (toPresheafFiber_presheafFiberToStalk x Q U h)).trans <|
-      (TopCat.Presheaf.stalkFunctor_map_germ U x h.down.down f).symm.trans <|
-      (congrArg (· ≫ (TopCat.Presheaf.stalkFunctor A x).map f)
-        (toPresheafFiber_presheafFiberToStalk x P U h)).symm.trans (Category.assoc _ _ _)
+  Functor.isoWhiskerLeft
+    ((Functor.whiskeringLeft _ _ A).obj
+      (Functor.Elements.π (pointGrothendieckTopology x).fiber).op)
+    (Functor.Final.colimIso (openNhdsToElements x).op).symm
 
 /-- The comparison `presheafFiberIsoStalkFunctor` sends the class of a section to its germ. -/
 @[reassoc (attr := simp)]
@@ -101,14 +62,17 @@ theorem toPresheafFiber_presheafFiberIsoStalkFunctor_hom_app (P : X.Presheaf A) 
     (h : (pointGrothendieckTopology x).fiber.obj U) :
     (pointGrothendieckTopology x).toPresheafFiber U h P ≫
       (presheafFiberIsoStalkFunctor x).hom.app P = P.germ U x h.down.down :=
-  toPresheafFiber_presheafFiberToStalk x P U h
+  Functor.Final.ι_colimitIso_inv (openNhdsToElements x).op
+    ((Functor.Elements.π (pointGrothendieckTopology x).fiber).op ⋙ P)
+    (op ⟨U, h.down.down⟩)
 
 /-- The inverse of `presheafFiberIsoStalkFunctor` sends a germ to the class of its section. -/
 @[reassoc (attr := simp)]
 theorem germ_presheafFiberIsoStalkFunctor_inv_app (P : X.Presheaf A) (U : Opens X) (hx : x ∈ U) :
     P.germ U x hx ≫ (presheafFiberIsoStalkFunctor x).inv.app P =
       (pointGrothendieckTopology x).toPresheafFiber U ⟨⟨hx⟩⟩ P :=
-  germ_stalkToPresheafFiber x P U hx
+  Functor.Final.ι_colimitIso_hom (openNhdsToElements x).op
+    ((Functor.Elements.π (pointGrothendieckTopology x).fiber).op ⋙ P) (op ⟨U, hx⟩)
 
 /-- The sheaf fibre functor of the site point of `x` is the stalk of the underlying presheaf. -/
 def sheafFiberIsoForgetCompStalkFunctor :

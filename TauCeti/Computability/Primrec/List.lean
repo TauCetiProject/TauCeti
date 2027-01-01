@@ -8,6 +8,7 @@ module
 public import Mathlib.Computability.Primrec.List
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Data.List.Sort
+public import TauCeti.Data.List.GetD
 public import TauCeti.Data.List.Sections
 
 /-!
@@ -36,7 +37,9 @@ bounded exhaustive searches; in particular, `List.allBoolLists` is primitive rec
 primitive recursive, the sum of a list are primitive recursive as well.
 
 Extracting `Fin n`-indexed tuples from lists with a default entry (`List.getD`), and `Fin.cons`,
-`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive.
+`Fin.snoc`, and `Fin.tail` on tuples are also primitive recursive. Interleaving two lists by
+parity up to a fixed length with a default padding entry (`List.interleaveGetD`) is primitive
+recursive as well (`Primrec.list_interleaveGetD`).
 -/
 
 public section
@@ -129,6 +132,23 @@ recursive. -/
 theorem list_getElem?_bind_id :
     Primrec₂ fun (l : List (Option α)) (z : ℕ) => l[z]?.bind id :=
   (option_bind₁ Primrec.id).comp list_getElem?
+
+/-- Interleaving two lists by parity up to length `m`, padding missing entries with a default `d`,
+is primitive recursive. -/
+theorem list_interleaveGetD :
+    Primrec fun q : List α × List α × ℕ × α =>
+      q.1.interleaveGetD q.2.1 q.2.2.1 q.2.2.2 := by
+  have hget {sel : List α × List α × ℕ × α → List α} (hsel : Primrec sel) :
+      Primrec fun r : (List α × List α × ℕ × α) × ℕ =>
+        (sel r.1).getD (r.2 / 2) r.1.2.2.2 :=
+    (option_getD.comp (list_getElem?.comp (hsel.comp fst) (nat_div.comp snd (const 2)))
+      (snd.comp (snd.comp (snd.comp fst)))).of_eq fun _ => by
+        simp [List.getD_eq_getElem?_getD]
+  exact (list_map (list_range.comp (fst.comp (snd.comp snd)))
+    (ite (Primrec.eq.comp (nat_mod.comp snd (const 2)) (const 0))
+      (hget fst) (hget (fst.comp snd))).to₂).of_eq fun q =>
+    List.ext_getElem (by simp) fun z hz₁ hz₂ => by
+      simp [List.getElem_interleaveGetD _ _ _ _ hz₂]
 
 end Primrec
 

@@ -33,6 +33,7 @@ isomorphism of Lie modules from the alternating maps `Mᵏ → N` to the linear 
 ## Main results
 
 * `exteriorPower.LieAction.lie_ιMulti`: the action on a decomposable wedge.
+* `exteriorPower.LieAction.lie_exteriorPower_zero`: the action on `⋀⁰ M` is trivial.
 
 ## References
 
@@ -72,6 +73,12 @@ theorem lie_ιMulti (x : L) (v : Fin k → M) :
     ⁅x, exteriorPower.ιMulti R k v⁆ =
       ∑ i, exteriorPower.ιMulti R k (Function.update v i ⁅x, v i⁆) := by
   simp [lie_def]
+
+/-- `L` acts trivially on `⋀⁰ M`. -/
+@[simp]
+theorem lie_exteriorPower_zero (x : L) (t : ⋀[R]^0 M) : ⁅x, t⁆ = 0 := by
+  obtain ⟨r, rfl⟩ := (exteriorPower.zeroEquiv R M).symm.surjective t
+  simp [lie_def, exteriorPower.zeroEquiv_symm_apply]
 
 variable {N : Type*} [AddCommGroup N] [Module R N] [LieRingModule L N] [LieModule R L N]
 
