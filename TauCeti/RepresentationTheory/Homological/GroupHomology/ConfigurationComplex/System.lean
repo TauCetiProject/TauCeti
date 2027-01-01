@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.CyclicObject.NormCone
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex.Basic
 import TauCeti.Logic.Equiv.Fin.Rotate
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # Systems of configurations and their rotations

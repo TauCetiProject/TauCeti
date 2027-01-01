@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQu
 import Mathlib.RepresentationTheory.Homological.GroupCohomology.Hilbert90
 import Mathlib.GroupTheory.Abelianization.Finite
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Finite
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # The Galois-equivariant valuation sequence

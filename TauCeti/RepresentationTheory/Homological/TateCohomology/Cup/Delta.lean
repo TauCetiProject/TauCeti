@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Cup.Product
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HomologySequence
-public import TauCeti.RepresentationTheory.Rep.TensorShortExact
+public import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!

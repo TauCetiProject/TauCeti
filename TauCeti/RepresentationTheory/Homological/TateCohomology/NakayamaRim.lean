@@ -10,7 +10,7 @@ import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.LinearAlgebra.FreeModule.PID
 import TauCeti.RepresentationTheory.Homological.TateCohomology.HomologySequence
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # Cohomologically trivial representations have projective dimension at most one

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.Coresolution
-public import TauCeti.RepresentationTheory.Rep.TensorShortExact
+public import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # Coresolutions of representations

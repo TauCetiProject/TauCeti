@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import TauCeti.Data.ZMod.MulCastHom
-public import TauCeti.RepresentationTheory.Rep.TensorInvariant
+public import TauCeti.RepresentationTheory.Rep.Tensor.Invariant
 import Mathlib.CategoryTheory.Abelian.ShortExact
 
 /-!
