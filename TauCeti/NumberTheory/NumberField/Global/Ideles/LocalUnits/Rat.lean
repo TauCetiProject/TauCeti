@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocalUnits.Semilocal
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.NumberTheory.NumberField.Units.Basic
 
 /-!
 # Local units of the rationals
 
 At a prime `p`, evaluation at the unique place of `ℚ` above `p` identifies the
 local unit group with `ℤ_[p]ˣ`. This identification preserves the diagonal sign.
-It agrees with `PadicIntegralAlgebra.ratUnitsEquiv` under the semilocal comparison.
+It agrees with `PadicIntegralAlgebra.ratUnitsEquiv` under the semilocal comparison. The diagonal
+image of the units `±1` of `ℤ` is the subgroup `{±1}` (`range_diagonal_rat`).
 
 Adapted from the Tau Ceti contributors' formalization of local units in
 [Tau Ceti #65190](https://github.com/TauCetiProject/TauCeti/pull/65190).
@@ -57,5 +60,19 @@ theorem ratLocalUnitsEquiv_def :
 /-- The rational comparison preserves the sign of a diagonal unit. -/
 @[simp] theorem ratLocalUnitsEquiv_neg_one : ratLocalUnitsEquiv p (-1) = -1 :=
   Units.ext (by simp)
+
+omit [Fact p.Prime] in
+/-- The diagonal image of the units of `𝓞 ℚ` in the local units above `p` is `{±1}`. -/
+theorem range_diagonal_rat : (diagonal (𝓞 ℚ) ℚ p).range = Subgroup.zpowers (-1) := by
+  ext x
+  rw [Subgroup.mem_zpowers_iff_of_sq_eq_one neg_one_sq, MonoidHom.mem_range]
+  refine ⟨?_, ?_⟩
+  · rintro ⟨u, rfl⟩
+    obtain rfl | rfl := Rat.RingOfIntegers.units_eq_one_or u
+    · exact .inl (map_one _)
+    · exact .inr diagonal_neg_one
+  · rintro (rfl | rfl)
+    · exact ⟨1, map_one _⟩
+    · exact ⟨-1, diagonal_neg_one⟩
 
 end TauCeti.GlobalNumberFields.LocalUnitsAt
