@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Parabolic.Graded
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Center
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Reductive.ChevalleyRestriction
-import TauCeti.Algebra.Lie.Reductive.Toral
 import TauCeti.Algebra.Lie.Subalgebra.Cartan.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.Product
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
@@ -161,8 +161,7 @@ private theorem lieInvariantsCenterEquiv_component_mem {T : Set (lieInvariants R
     obtain ⟨b, hb⟩ := exists_lieInvariantsCenterEquiv_decompose_sub_mem hAB q hq a hd n
     have h := add_mem (hprev _ hb)
       (Y.smul_mem b (Submodule.subset_span (Set.mem_image_of_mem _ hg)))
-    rwa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, sub_add_cancel] at h
+    rwa [Algebra.smul_def, AlgHom.algebraMap_toAlgebra_apply, sub_add_cancel] at h
   | zero => simp
   | add x y _ _ hx hy =>
     intro a
@@ -170,8 +169,7 @@ private theorem lieInvariantsCenterEquiv_component_mem {T : Set (lieInvariants R
     exact add_mem (hx a) (hy a)
   | smul b x _ hx =>
     intro a
-    rw [Algebra.smul_def, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, ← mul_assoc, ← map_mul]
+    rw [Algebra.smul_def, AlgHom.algebraMap_toAlgebra_apply, ← mul_assoc, ← map_mul]
     exact hx (a * b)
 
 /-- **The relative Harish-Chandra homomorphism is finite if its associated graded map is.** Over a
@@ -266,7 +264,7 @@ theorem finite_gradedCenterHom [IsAlgClosed K] : (gradedCenterHom ℒ).Finite :=
   have := LieSubalgebra.isCartanSubalgebra_comap_incl hS
   obtain ⟨θ, hθ, hcomp⟩ := exists_algHom_comp_reductiveCartanRestriction_eq H
     (((H.comap (derivedSeriesProj K L)).comap (gradedLevi ℒ).incl).map (derivedSeriesProj K _))
-    hS (LieSubalgebra.comap_map_of_ker_le_center _ (ker_derivedSeriesProj K _).le).ge p
+    hS (LieSubalgebra.comap_map_eq_self_of_ker_le_center _ (ker_derivedSeriesProj K _).le).ge p
       (fun m ↦ ⟨(m : L), parabolicSymbolMap_gradedLeviProj_coe ℒ m⟩)
       (parabolicSymbolMap_gradedLeviProj_lie ℒ)
   let H' := ((H.comap (derivedSeriesProj K L)).comap (gradedLevi ℒ).incl).map

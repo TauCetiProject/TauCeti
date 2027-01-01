@@ -61,12 +61,7 @@ abbrev gradedLevi : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ
 
 /-- The **nilradical** `𝔤_{>0}` of the parabolic subalgebra `𝔤_{≥0}` of a `ℤ`-graded Lie algebra:
 the sum of the pieces of positive degree. -/
-def gradedNilradical : LieSubalgebra R L :=
-  supportedLieSubalgebra ℒ
-    { carrier := {n | 0 < n}
-      add_mem' := fun ha hb ↦ by
-        rw [Set.mem_ofPred_eq] at ha hb ⊢
-        omega }
+abbrev gradedNilradical : LieSubalgebra R L := signSubalgebra ℒ (AddMonoidHom.id ℤ) 1
 
 /-- The **opposite parabolic subalgebra** `𝔤_{≤0}` of a `ℤ`-graded Lie algebra: the sum of the
 pieces of degree at most zero. -/
@@ -78,11 +73,9 @@ def gradedOppositeParabolic : LieSubalgebra R L :=
         omega }
 
 /-- The underlying module of the nilradical is the sum of the pieces of positive degree. -/
-@[simp]
 theorem gradedNilradical_toSubmodule :
     (gradedNilradical ℒ).toSubmodule = ⨆ n : {n : ℤ // 0 < n}, ℒ n := by
-  simp only [gradedNilradical, supportedLieSubalgebra_toSubmodule, iSup_subtype,
-    AddSubsemigroup.mem_mk, Set.mem_ofPred_eq]
+  simp only [signSubalgebra_toSubmodule, iSup_subtype, AddMonoidHom.id_apply, sign_eq_one_iff]
 
 /-- The underlying module of the opposite parabolic subalgebra is the sum of the pieces of degree at
 most zero. -/
@@ -95,8 +88,9 @@ theorem gradedOppositeParabolic_toSubmodule :
 variable {ℒ}
 
 /-- The pieces of positive degree lie in the nilradical. -/
-theorem le_gradedNilradical {n : ℤ} (hn : 0 < n) : ℒ n ≤ (gradedNilradical ℒ).toSubmodule :=
-  le_supportedLieSubalgebra ℒ hn
+theorem le_gradedNilradical {n : ℤ} (hn : 0 < n) : ℒ n ≤ (gradedNilradical ℒ).toSubmodule := by
+  rw [gradedNilradical_toSubmodule]
+  exact le_iSup (fun n : {n : ℤ // 0 < n} ↦ ℒ n) ⟨n, hn⟩
 
 /-- The pieces of degree at most zero lie in the opposite parabolic subalgebra. -/
 theorem le_gradedOppositeParabolic {n : ℤ} (hn : n ≤ 0) :
@@ -110,8 +104,11 @@ theorem gradedNilradical_induction {motive : ∀ x, x ∈ gradedNilradical ℒ �
     (mem : ∀ n (hn : 0 < n) x (hx : x ∈ ℒ n), motive x (le_gradedNilradical hn hx))
     (zero : motive 0 (zero_mem _))
     (add : ∀ x y hx hy, motive x hx → motive y hy → motive (x + y) (add_mem hx hy)) {x : L}
-    (hx : x ∈ gradedNilradical ℒ) : motive x hx :=
-  supportedLieSubalgebra_induction (motive := motive) mem zero add hx
+    (hx : x ∈ gradedNilradical ℒ) : motive x hx := by
+  have hmem {y : L} : y ∈ gradedNilradical ℒ ↔ y ∈ ⨆ n : {n : ℤ // 0 < n}, ℒ n := by
+    rw [← gradedNilradical_toSubmodule, LieSubalgebra.mem_toSubmodule]
+  exact Submodule.iSup_induction' _ (motive := fun y hy ↦ motive y (hmem.2 hy))
+    (fun n ↦ mem n n.property) zero (fun y z hy hz ↦ add y z (hmem.2 hy) (hmem.2 hz)) (hmem.1 hx)
 
 /-- To prove a property closed under addition on the opposite parabolic subalgebra, it is enough to
 prove it on the pieces of nonpositive degree. -/
@@ -159,8 +156,7 @@ variable (ℒ : ℤ → Submodule R L) [GradedLieAlgebra ℒ]
 /-- An element lies in the nilradical exactly when its components of degree at most zero vanish. -/
 theorem mem_gradedNilradical_iff {x : L} :
     x ∈ gradedNilradical ℒ ↔ ∀ n ≤ 0, (DirectSum.decompose ℒ x n : L) = 0 := by
-  simp only [gradedNilradical, mem_supportedLieSubalgebra_iff, AddSubsemigroup.mem_mk,
-    Set.mem_ofPred_eq, not_lt]
+  simp only [mem_signSubalgebra_iff, AddMonoidHom.id_apply, ne_eq, sign_eq_one_iff, not_lt]
 
 /-- An element lies in the opposite parabolic subalgebra exactly when its components of positive
 degree vanish. -/

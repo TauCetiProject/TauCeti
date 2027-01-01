@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.InvariantsProd
 import Mathlib.Algebra.Lie.CartanExists
 import Mathlib.RingTheory.FiniteStability
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Noetherian
+import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
 # Chevalley's restriction theorem for a reductive Lie algebra
@@ -347,9 +348,8 @@ algebra. -/
 theorem reductiveCartanRestriction_comp_val_injective :
     Function.Injective ((reductiveCartanRestriction H).comp (lieInvariants K L L).val) := by
   rw [reductiveCartanRestriction_comp_val, AlgHom.coe_comp]
-  exact (Module.Flat.lTensor_preserves_injective_linearMap
-    (linearInvariants H).val.toLinearMap Subtype.val_injective).comp
-      H.reductiveLieChevalleyRestrictionIso.injective
+  exact (Algebra.TensorProduct.map_injective_of_flat_flat _ _ Function.injective_id
+    Subtype.val_injective).comp H.reductiveLieChevalleyRestrictionIso.injective
 
 /-- **The functions on a Cartan subalgebra are finite over the invariants** of a reductive Lie
 algebra: `S(z(L)) ⊗ S(H)` is a finite module over `S(L)^L`, through the restriction. -/

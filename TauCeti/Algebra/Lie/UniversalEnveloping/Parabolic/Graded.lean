@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Graded.Parabolic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Parabolic.Projection
 import TauCeti.Algebra.Lie.OfAssociative
+import TauCeti.RingTheory.Flat.TorsionFree
 
 /-!
 # The Harish-Chandra homomorphism of a graded Lie algebra
@@ -55,26 +56,6 @@ namespace TauCeti
 open _root_.LieAlgebra _root_.TauCeti.UniversalEnvelopingAlgebra
 
 attribute [local instance 100] LieRing.ofAssociativeRing
-
-/-- A free module over a ring without additive torsion has no additive torsion. -/
-private theorem hasUniqueDiv_of_free (R M : Type*) [CommRing R] [HasUniqueDiv R] [AddCommGroup M]
-    [Module R M] [Module.Free R M] : HasUniqueDiv M :=
-  Function.Injective.hasUniqueDiv (Module.Free.chooseBasis R M).repr.toAddMonoidHom
-    (Module.Free.chooseBasis R M).repr.injective
-
-private theorem hasUniqueDiv_of_isCompl {R M : Type*} [CommRing R] [HasUniqueDiv R]
-    [AddCommGroup M] [Module R M] {A B : Submodule R M} [Module.Free R A] [Module.Free R B]
-    (h : IsCompl A B) : HasUniqueDiv M :=
-  have : Module.Free R M := .of_equiv (Submodule.prodEquivOfIsCompl A B h)
-  hasUniqueDiv_of_free R M
-
-private theorem hasUniqueDiv_universalEnvelopingAlgebra (R L : Type*) [CommRing R] [HasUniqueDiv R]
-    [LieRing L] [LieAlgebra R L] [Module.Free R L] :
-    HasUniqueDiv (_root_.UniversalEnvelopingAlgebra R L) :=
-  let _ : LinearOrder (Module.Free.ChooseBasisIndex R L) := IsWellOrder.linearOrder WellOrderingRel
-  have : Module.Free R (_root_.UniversalEnvelopingAlgebra R L) :=
-    .of_basis (Module.Free.chooseBasis R L).pbwBasis
-  hasUniqueDiv_of_free R _
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] (ℒ : ℤ → Submodule R L)
   [GradedLieAlgebra ℒ]
@@ -180,8 +161,15 @@ private theorem map_inclusion_gradedLeviProj (h' : gradedOppositeParabolic ℒ) 
     {u : U (gradedOppositeParabolic ℒ)} (hu : ⁅ιᵤ h', u⁆ = 0) :
     map R (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic)
       (map R (gradedLeviProj ℒ) u) = u := by
-  have := hasUniqueDiv_of_isCompl (isCompl_gradedNilradical_gradedOppositeParabolic ℒ)
-  have := hasUniqueDiv_universalEnvelopingAlgebra R (gradedOppositeParabolic ℒ)
+  have hAB := isCompl_gradedNilradical_gradedOppositeParabolic ℒ
+  have : Module.Free R L := .of_equiv (Submodule.prodEquivOfIsCompl _ _ hAB)
+  have := Module.Flat.hasUniqueDiv R L
+  -- `U(𝔪 ⊕ 𝔫⁻)` is free by the PBW theorem, so it has no additive torsion
+  let _ : LinearOrder (Module.Free.ChooseBasisIndex R (gradedOppositeParabolic ℒ)) :=
+    IsWellOrder.linearOrder WellOrderingRel
+  have : Module.Free R (U (gradedOppositeParabolic ℒ)) :=
+    .of_basis (Module.Free.chooseBasis R (gradedOppositeParabolic ℒ)).pbwBasis
+  have := Module.Flat.hasUniqueDiv R (U (gradedOppositeParabolic ℒ))
   refine AlgHom.apply_eq_self_of_lie_eq_zero (a := ιᵤ h')
     ((map R (LieSubalgebra.inclusion gradedLevi_le_gradedOppositeParabolic)).comp
       (map R (gradedLeviProj ℒ)))
@@ -230,7 +218,8 @@ theorem apply_map_incl_gradedCenterHom {P : Type*} [AddCommMonoid P] [Module R P
   rw [coe_gradedCenterHom, gradedParabolicProjection_def, ← map_parabolicProjection_id,
     ← apply_map_incl_parabolicProjection_id hAB f hf z, ← map_incl_comp_map_inclusion R
       (gradedLevi_le_gradedOppositeParabolic (ℒ := ℒ)), AlgHom.comp_apply]
-  have := hasUniqueDiv_of_isCompl hAB
+  have : Module.Free R L := .of_equiv (Submodule.prodEquivOfIsCompl _ _ hAB)
+  have := Module.Flat.hasUniqueDiv R L
   have hm : h ∈ gradedLevi ℒ := (mem_gradedLevi_iff_lie_eq_zero hh).2 (lie_self h)
   let h' : gradedOppositeParabolic ℒ := ⟨h, gradedLevi_le_gradedOppositeParabolic hm⟩
   rw [map_inclusion_gradedLeviProj hh h' rfl]

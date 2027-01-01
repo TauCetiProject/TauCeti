@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RingTheory.Finiteness.Cofinite
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Lie.UniversalEnveloping.CenterFinite
 import TauCeti.Algebra.Lie.UniversalEnveloping.Module
+import TauCeti.RingTheory.Ideal.Quotient.Finite
 import Mathlib.Algebra.Module.LinearMap.FiniteRange
 import Mathlib.Algebra.Module.Torsion.Basic
 
@@ -178,9 +180,14 @@ theorem map_of_finite (hm : IsCenterFinite R L m) {L' N : Type*} [LieRing L']
       Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L') →+* Module.End R N)
   have hJ (w) : w ∈ J ↔ centralAction R L' N w (f m) = 0 := by
     rw [Ideal.mem_comap, Ideal.mem_torsionOf_iff, RingHom.coe_coe, Module.End.smul_def]
-  have h : I.map (μ : _ →+* _) ≤ J := Ideal.map_le_iff_le_comap.2 fun z hz ↦ by
-    rw [Ideal.mem_comap, hJ, RingHom.coe_coe, ← hf, hIm z hz, map_zero]
-  exact isCenterFinite_iff.2 ⟨_, hμ.finite_quotient_map I, fun z hz ↦ (hJ z).1 (h hz)⟩
+  let _ := μ.toAlgebra
+  have : IsScalarTower R Z (Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L')) :=
+    .of_algebraMap_eq' μ.comp_algebraMap.symm
+  have : Module.Finite Z (Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L')) := by
+    rwa [← RingHom.finite_algebraMap, RingHom.algebraMap_toAlgebra]
+  have h : I.map (algebraMap Z _) ≤ J := Ideal.map_le_iff_le_comap.2 fun z hz ↦ by
+    rw [Ideal.mem_comap, hJ, AlgHom.algebraMap_toAlgebra_apply, ← hf, hIm z hz, map_zero]
+  exact isCenterFinite_iff.2 ⟨J, finite_quotient_of_map_algebraMap_le h hI, fun z hz ↦ (hJ z).1 hz⟩
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/

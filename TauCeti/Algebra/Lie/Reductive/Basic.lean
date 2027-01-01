@@ -672,7 +672,7 @@ instance isCartanSubalgebra_comap_derivedSeriesProj (H : LieSubalgebra K (derive
 
 /-- **The Cartan subalgebras of `L` come from those of `[L, L]`**: the image of a Cartan
 subalgebra `C` of `L` under the projection `L → [L, L]` along the centre is a Cartan subalgebra. By
-`LieSubalgebra.comap_map_of_ker_le_center`, `C` is its preimage. -/
+`LieSubalgebra.comap_map_eq_self_of_ker_le_center`, `C` is its preimage. -/
 instance _root_.LieSubalgebra.isCartanSubalgebra_map_derivedSeriesProj (C : LieSubalgebra K L)
     [C.IsCartanSubalgebra] : (C.map (derivedSeriesProj K L)).IsCartanSubalgebra :=
   C.isCartanSubalgebra_map_of_ker_le_center (ker_derivedSeriesProj K L).le

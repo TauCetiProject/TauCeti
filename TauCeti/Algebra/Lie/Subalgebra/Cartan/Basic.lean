@@ -21,7 +21,7 @@ A Cartan subalgebra of `L` is also a Cartan subalgebra of every subalgebra of `L
 
 The image of a Cartan subalgebra under a surjective homomorphism with central kernel is a Cartan
 subalgebra (`LieSubalgebra.isCartanSubalgebra_map_of_ker_le_center`), of which it is the preimage
-(`LieSubalgebra.comap_map_of_ker_le_center`).
+(`LieSubalgebra.comap_map_eq_self_of_ker_le_center`).
 
 A Cartan subalgebra `H` also detects the direct factors of `L`: if `L` is the direct sum of two
 ideals `J` and `J'` and `J` meets `H` trivially, then `J` is zero
@@ -78,7 +78,7 @@ theorem isCartanSubalgebra_comap_incl [H.IsCartanSubalgebra] {S : LieSubalgebra 
 
 /-- A Cartan subalgebra contains the centre, so it is the preimage of its image under every
 homomorphism with central kernel. -/
-theorem comap_map_of_ker_le_center [H.IsCartanSubalgebra] {f : L →ₗ⁅R⁆ L'}
+theorem comap_map_eq_self_of_ker_le_center [H.IsCartanSubalgebra] {f : L →ₗ⁅R⁆ L'}
     (hf : f.ker ≤ LieAlgebra.center R L) : (H.map f).comap f = H := by
   refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ ⟨x, hx, rfl⟩
   obtain ⟨c, hc, hcx⟩ := hx
@@ -93,7 +93,7 @@ theorem comap_map_of_ker_le_center [H.IsCartanSubalgebra] {f : L →ₗ⁅R⁆ L
 
 /-- **Cartan subalgebras of central quotients.** The image of a Cartan subalgebra under a surjective
 homomorphism with central kernel is a Cartan subalgebra. By
-`LieSubalgebra.comap_map_of_ker_le_center`, the Cartan subalgebra is its preimage. -/
+`LieSubalgebra.comap_map_eq_self_of_ker_le_center`, the Cartan subalgebra is its preimage. -/
 theorem isCartanSubalgebra_map_of_ker_le_center [H.IsCartanSubalgebra] {f : L →ₗ⁅R⁆ L'}
     (hf : f.ker ≤ LieAlgebra.center R L) (hsurj : Function.Surjective f) :
     (H.map f).IsCartanSubalgebra where
@@ -106,10 +106,10 @@ theorem isCartanSubalgebra_map_of_ker_le_center [H.IsCartanSubalgebra] {f : L �
   self_normalizing := by
     refine le_antisymm (fun d hd ↦ ?_) (le_normalizer _)
     obtain ⟨x, rfl⟩ := hsurj d
-    rw [← mem_comap, comap_map_of_ker_le_center H hf,
+    rw [← mem_comap, comap_map_eq_self_of_ker_le_center H hf,
       ← IsCartanSubalgebra.self_normalizing (H := H), mem_normalizer_iff]
     intro y hy
-    rw [← comap_map_of_ker_le_center H hf, mem_comap, LieHom.map_lie]
+    rw [← comap_map_eq_self_of_ker_le_center H hf, mem_comap, LieHom.map_lie]
     exact (mem_normalizer_iff _ _).1 hd _ ⟨y, hy, rfl⟩
 
 end LieSubalgebra
