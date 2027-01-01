@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
+public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.Algebra.Field.Basic
+import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.PowSubPow
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -48,6 +49,10 @@ conditions characterising a p-valuation of type `(e, f)`.
   `v (x ^ q - x) < 1` whenever `v x ≤ 1`.
 * `ValuationSubring.forall_kochenOperator_mem_iff`: the same for a valuation subring `V`, with the
   conditions read as at most `e` values in `[|a|, 1)` and `x ^ q = x` on the residue field.
+* `Subring.subset_range_kochenOperator_of_mem_ideal`: if `V` is a subring of a field `K` that is
+  Henselian at an ideal `J`, `a ∈ J` has nonzero image in `K`, and `1 < q`, then every
+  element of `V` is the value of the Kochen operator
+  `x ↦ (a : K)⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹`.
 
 ## References
 
@@ -74,6 +79,31 @@ def kochenOperator (a : K) (e q : ℕ) (x : K) : K :=
 
 theorem kochenOperator_def (a : K) (e q : ℕ) (x : K) :
     kochenOperator a e q x = a⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹ ^ e := (rfl)
+
+/-- **The polynomial relation of the Kochen operator.** In a division ring `F`, for `a ≠ 0` and
+a non-pole `h`, meaning `(h ^ q - h) ^ 2 ≠ 1`, an element `x` is the value of the Kochen
+operator with `e = 1` and exponent `q` at `h` exactly when
+`a * x * ((h ^ q - h) ^ 2 - 1) = h ^ q - h`. -/
+theorem kochenOperator_eq_iff {F : Type*} [DivisionRing F] {a x h : F} {q : ℕ} (ha : a ≠ 0)
+    (hpole : (h ^ q - h) ^ 2 ≠ 1) :
+    kochenOperator a 1 q h = x ↔ a * x * ((h ^ q - h) ^ 2 - 1) = h ^ q - h := by
+  let y : F := h ^ q - h
+  have hy_def : h ^ q - h = y := rfl
+  have hy2 : y ^ 2 ≠ 1 := by simpa [hy_def] using hpole
+  by_cases hy : y = 0
+  · have hγ : kochenOperator a 1 q h = 0 := by
+      simp [kochenOperator_def, hy_def, hy]
+    rw [hγ, hy_def, hy]
+    simp [ha, eq_comm]
+  · have hzm1 : y ^ 2 - 1 ≠ 0 := sub_ne_zero.mpr hy2
+    have hbeta : (y - y⁻¹)⁻¹ = y / (y ^ 2 - 1) := by
+      rw [div_eq_mul_inv]
+      refine inv_eq_of_mul_eq_one_right ?_
+      rw [← mul_assoc, sub_mul, ← sq, inv_mul_cancel₀ hy, mul_inv_cancel₀ hzm1]
+    have hγ : kochenOperator a 1 q h = a⁻¹ * (y / (y ^ 2 - 1)) := by
+      rw [kochenOperator_def, pow_one, hy_def, hbeta]
+    rw [hγ, hy_def]
+    rw [inv_mul_eq_iff_eq_mul₀ ha, div_eq_iff_mul_eq hzm1]
 
 end TauCeti
 
@@ -176,3 +206,48 @@ theorem forall_kochenOperator_mem_iff (hq : q ≠ 1) (ha0 : a ≠ 0) (ha : V.val
   simp only [valuation_le_one_iff]
 
 end ValuationSubring
+
+namespace Subring
+
+open TauCeti
+
+/-- **The image of the Kochen operator contains the subring.** Let `V` be a subring of a field
+`K` that is Henselian at an ideal `J`, let `a ∈ J` have nonzero image in `K`, and let `1 < q`.
+Then every element `y ∈ V` is of the form
+`(a : K)⁻¹ * ((x ^ q - x) - (x ^ q - x)⁻¹)⁻¹` for some `x ∈ K`. -/
+theorem subset_range_kochenOperator_of_mem_ideal {K : Type*} [Field K]
+    (V : Subring K) {J : Ideal V} [HenselianRing V J]
+    {a : V} (ha0 : (a : K) ≠ 0) {q : ℕ} (hq : 1 < q) (ha : a ∈ J) :
+    (V : Set K) ⊆ Set.range (kochenOperator (a : K) 1 q) := by
+  intro y hy
+  let yV : V := ⟨y, hy⟩
+  let b : V := a * yV
+  have hb_mem : b ∈ J := Ideal.mul_mem_right yV J ha
+  obtain ⟨zV, ⟨hzV_eq, hzV_m⟩, -⟩ :=
+    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := J) (a := b) (q := 2)
+      (by norm_num) hb_mem
+  obtain ⟨xV, ⟨hxV_eq, -⟩, -⟩ :=
+    HenselianRing.existsUnique_mul_pow_sub_self_eq (J := J) (a := 1) (q := q) hq hzV_m
+  let z : K := (zV : K)
+  let x : K := (xV : K)
+  have hxq : x ^ q - x = z := by
+    have h := congrArg (fun w : V => (w : K)) hxV_eq
+    simpa [x, z] using h
+  have hz_poly : (a : K) * y * (z ^ 2 - 1) = z := by
+    have h := congrArg (fun w : V => (w : K)) hzV_eq
+    have h' : (a : K) * y * z ^ 2 - z = (a : K) * y := by
+      simpa [b, yV, z, mul_assoc] using h
+    linear_combination h'
+  have hz2 : z ^ 2 ≠ 1 := by
+    intro h
+    have hz0 : z = 0 := by
+      have h' := hz_poly
+      rw [h, sub_self, mul_zero] at h'
+      exact h'.symm
+    rw [hz0] at h
+    norm_num at h
+  refine ⟨x, ?_⟩
+  rw [← hxq] at hz_poly
+  exact (kochenOperator_eq_iff ha0 (by rwa [hxq])).mpr hz_poly
+
+end Subring

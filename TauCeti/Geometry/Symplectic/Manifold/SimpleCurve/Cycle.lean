@@ -40,7 +40,8 @@ positive multiplicities in the same class.
   its class is that of the family
   (`TauCeti.linearCombination_simpleCurveClass_simpleImageCycle`). If these images are embedded and
   pairwise disjoint, the cycle is a configuration of embedded curves of the kind counted by Taubes
-  (`TauCeti.simpleImageCycle_mem_embeddedCurveConfigurations`).
+  (`TauCeti.simpleImageCycle_mem_embeddedCurveConfigurations`), as is every cycle of disjoint
+  embedded images (`TauCeti.mem_embeddedCurveConfigurations_linearCombination_simpleCurveClass`).
 * **As a family of simple curves.** Hence every such family can be replaced by finitely many simple
   curves with pairwise distinct images and positive multiplicities, whose images are those of the
   nonconstant curves with `m i ≠ 0`, and with the same class
@@ -276,6 +277,16 @@ end ClosedCurve
 
 /-! ### The cycle of images -/
 
+/-- **Disjoint embedded images with multiplicities are a configuration** of embedded curves, in the
+class `∑ l T • [T]` computed with the classes of simple images. -/
+theorem mem_embeddedCurveConfigurations_linearCombination_simpleCurveClass {l : Set X →₀ ℕ}
+    (hemb : ∀ T ∈ l.support, IsEmbeddedPseudoholomorphicImage J T)
+    (hdisj : (l.support : Set (Set X)).Pairwise Disjoint) :
+    l ∈ embeddedCurveConfigurations J (Finsupp.linearCombination ℕ (simpleCurveClass J) l) := by
+  refine mem_embeddedCurveConfigurations.2 ⟨hemb, hdisj, ?_⟩
+  rw [Finsupp.linearCombination_apply, Finsupp.sum]
+  exact Finset.sum_congr rfl fun T hT ↦ by rw [simpleCurveClass_eq_embeddedCurveClass (hemb T hT)]
+
 section ImageCycle
 
 variable {ι : Type*} [Fintype ι] {S : ι → Type} [∀ i, TopologicalSpace (S i)]
@@ -325,10 +336,8 @@ theorem simpleImageCycle_mem_embeddedCurveConfigurations
     simpleImageCycle J u m ∈ embeddedCurveConfigurations J
       (∑ i, m i • (complexHomologicalOrientation (S i)).mapFundamentalClass
         Complex.finrank_real_complex (u i)) := by
-  refine mem_embeddedCurveConfigurations.2 ⟨hemb, hdisj, ?_⟩
-  rw [← linearCombination_simpleCurveClass_simpleImageCycle hu hJu, Finsupp.linearCombination_apply,
-    Finsupp.sum]
-  exact Finset.sum_congr rfl fun T hT ↦ by rw [simpleCurveClass_eq_embeddedCurveClass (hemb T hT)]
+  rw [← linearCombination_simpleCurveClass_simpleImageCycle hu hJu]
+  exact mem_embeddedCurveConfigurations_linearCombination_simpleCurveClass hemb hdisj
 
 /-- **Every positive cycle of closed curves is a cycle of distinct simple curves.** For a finite
 family of closed pseudoholomorphic curves `u i` with multiplicities `m i`, there are finitely many

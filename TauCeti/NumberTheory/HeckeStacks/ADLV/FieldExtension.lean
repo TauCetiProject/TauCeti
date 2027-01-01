@@ -7,7 +7,9 @@ module
 
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
+public import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.Newton.IwahoriWeyl
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Flag
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
@@ -34,6 +36,10 @@ algebraic closure of the base field, and `X_w(b)` has dimension at most `0`. Thi
 
 ## Main results
 
+* `TauCeti.ADLV.twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL`: `σ`-conjugate matrices stay
+  `σ`-conjugate after base change.
+* `TauCeti.ADLV.dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq_wittVector`: elements of the
+  Iwahori–Weyl group whose monomial lifts are `σ`-conjugate have the same dominant Newton point.
 * `TauCeti.ADLV.mem_range_wittMapGL_of_twistedConjugate_eq`: a matrix over `K` which conjugates `b`
   to `b'` is defined over `k`.
 * `TauCeti.ADLV.map_wittMapGL_stabilizer_twistedConjAction`: the `σ`-centralizer of `b` is the same
@@ -58,11 +64,53 @@ open Matrix MonoidHom
 
 namespace TauCeti.ADLV
 
-open AffineGrassmannian
+open AffineGrassmannian GeneralLinear
+
+universe v
 
 variable {p : ℕ} [Fact p.Prime]
 
 local notation "𝕎" => WittVector p
+
+/-- **`σ`-conjugate matrices stay `σ`-conjugate after base change** along an algebra `k → S`, for a
+power `σ` of the Frobenius. For fields the converse is
+`TauCeti.ADLV.twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff`, if `k` is algebraically
+closed. -/
+theorem twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {r : ℕ} {k : Type*} [CommRing k] (S : Type*) [CommRing S] [Algebra k S]
+    {b b' : GL ι (Localization.Away (p : WittVector p k))}
+    (h : TwistedConjClasses.mk (wittFrobeniusGL p ι r k) b = .mk _ b') :
+    TwistedConjClasses.mk (wittFrobeniusGL p ι r S) (wittMapGL S b) = .mk _ (wittMapGL S b') := by
+  simpa using congrArg (TwistedConjClasses.map (wittMapGL S)
+    (MonoidHom.ext (wittMapGL_wittFrobeniusGL S r))) h
+
+/-- **Monomial lifts in the same class have the same Newton point.** Let `σ` be the `r`-th power of
+the Frobenius over a field `K` of characteristic `p`. If the monomial lifts of `w` and `w'` for the
+uniformizer `p` are `σ`-conjugate in `GL_n(W(K)[1/p])`, then `w` and `w'` have the same dominant
+Newton point. -/
+theorem dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq_wittVector {n r : ℕ} {K : Type*} [Field K]
+    [CharP K p] {w w' : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)}
+    (b : (diagonalRootDatum.{v} n).Base)
+    (h : TwistedConjClasses.mk (wittFrobeniusGL p _ r K)
+        (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w) =
+      .mk _ (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 K)) (p : 𝕎 K)).unit w')) :
+    b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w) =
+      b.dominantNewtonPoint (.id _) (diagonalExtendedAffineWeylGroupMulEquiv n w') := by
+  -- Pass to the algebraic closure `E` of `K`, for which `W(E)` is a discrete valuation ring.
+  let E := AlgebraicClosure K
+  have : CharP E p := charP_of_injective_algebraMap (algebraMap K E).injective p
+  let := IsFractionRing.toField (𝕎 E) (K := Localization.Away (p : 𝕎 E))
+  have hp : Irreducible (p : 𝕎 E) := WittVector.irreducible p
+  have h := twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL E h
+  rw [wittMapGL_iwahoriWeylLift, wittMapGL_iwahoriWeylLift, wittFrobeniusGL_def] at h
+  refine dominantNewtonPoint_eq_of_mk_iwahoriWeylLift_eq (by simp)
+    (TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible (π := (p : 𝕎 E))
+      (Localization.awayNatCastMap_algebraMap p _) (by rwa [map_natCast])) ?_ b h
+  rw [IsUnit.unit_spec,
+    TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible _ hp]
+  simp
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ℕ} (hr : r ≠ 0)
   {k : Type*} [Field k] [IsAlgClosed k]
