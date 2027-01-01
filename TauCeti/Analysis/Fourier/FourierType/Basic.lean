@@ -10,11 +10,14 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.HausdorffYoung
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
@@ -46,8 +49,9 @@ isometries of the domain, so a Fourier bound only depends on `V` up to linear is
 (`TauCeti.fourierBound_congr_of_finrank_eq`).
 
 Under a Fourier bound, the Fourier integrals of integrable functions converging in `Lᵖ` converge in
-`L^q` (`TauCeti.FourierBound.exists_tendsto_eLpNorm_fourier`). This applies to the truncations of a
-function that is not itself integrable.
+`L^q` (`TauCeti.FourierBound.exists_tendsto_eLpNorm_fourier`), to the value of the operator
+(`TauCeti.tendsto_eLpNorm_fourier_sub_of_forall_ae_eq_fourier`). This applies to the truncations of
+a function that is not itself integrable.
 
 The basic examples are:
 
@@ -65,10 +69,11 @@ The basic examples are:
 A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖x‖ = 1`, so for `p < ∞`
 it is a Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). At `q = ∞`, again for
 `p < ∞`, the converse holds: a Fourier bound for the scalar field is one for every complex Banach
-space (`TauCeti.FourierBound.of_complex_top`). By the failure of the
-Hausdorff–Young inequality for `p > 2`, on a nonzero `V` a nonzero space can therefore have a
-Fourier bound at the conjugate exponents `(p, p')` only for `p ≤ 2`
-(`TauCeti.FourierBound.le_two`), which is why Fourier type is only considered for `1 ≤ p ≤ 2`.
+space (`TauCeti.FourierBound.of_complex_top`). On a nonzero `V` a nonzero space can have a Fourier
+bound at `(p, q)` only if `1 / p + 1 / q = 1`, by dilation
+(`TauCeti.FourierBound.inv_add_inv_eq_one`), and only if `p ≤ 2`, by the failure of the
+Hausdorff–Young inequality for `p > 2` (`TauCeti.FourierBound.le_two`). This is why Fourier type is
+only considered at the exponents `(p, p')` with `1 ≤ p ≤ 2`.
 Hence, on a nonzero `V`, a nonzero space with no Fourier bound at finite conjugate exponents has a
 Fourier bound at `(p, p')` exactly when `p = 1`
 (`TauCeti.exists_fourierBound_iff_eq_top_of_forall_not_fourierBound`).
@@ -156,6 +161,37 @@ theorem FourierBound.eLpNorm_fourier_le (h : FourierBound X V p q A) {f : V → 
     _ ≤ A * eLpNorm (hfp.toLp f) p volume := U.eLpNorm_apply_le_of_norm_le hUA _
     _ = A * eLpNorm f p volume := by rw [eLpNorm_congr_ae hfp.coeFn_toLp]
 
+/-- If a bounded operator `U : Lᵖ(V; X) → L^q(V; X)` agrees with the Fourier integral on `L¹ ∩ Lᵖ`
+and integrable functions `F i` converge to `f` in the `Lᵖ` norm, then their Fourier integrals
+converge to `U f` in the `L^q` norm. -/
+theorem tendsto_eLpNorm_fourier_sub_of_forall_ae_eq_fourier
+    {U : Lp X p (volume : Measure V) →L[ℂ] Lp X q (volume : Measure V)}
+    (hU : ∀ f : Lp X p (volume : Measure V), Integrable (f : V → X) →
+      (U f : V → X) =ᵐ[volume] 𝓕 (f : V → X)) {ι : Type*} {l : Filter ι} {F : ι → V → X}
+    (f : Lp X p (volume : Measure V)) (hF : ∀ᶠ i in l, Integrable (F i))
+    (hlim : Tendsto (fun i ↦ eLpNorm (F i - ⇑f) p volume) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm (𝓕 (F i) - ⇑(U f)) q volume) l (𝓝 0) := by
+  have hlim' := ENNReal.Tendsto.const_mul (a := (‖U‖₊ : ℝ≥0∞)) hlim (.inr ENNReal.coe_ne_top)
+  rw [mul_zero] at hlim'
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim'
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hF, hlim.eventually_lt_const ENNReal.zero_lt_top] with i hi hlt
+  -- `F i - f` is in `Lᵖ`, since it has finite norm; its class `d` satisfies `U (f + d) = 𝓕 (F i)`.
+  have hd : MemLp (F i - ⇑f) p volume :=
+    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 hlt
+  have hFi : ⇑(f + hd.toLp (F i - ⇑f)) =ᵐ[volume] F i := by
+    filter_upwards [Lp.coeFn_add f (hd.toLp _), hd.coeFn_toLp] with x h₁ h₂
+    rw [h₁, Pi.add_apply, h₂, Pi.sub_apply, add_sub_cancel]
+  have hUd : 𝓕 (F i) - ⇑(U f) =ᵐ[volume] U (hd.toLp (F i - ⇑f)) := by
+    have h := hU _ (hi.congr hFi.symm)
+    rw [map_add, funext (Real.fourier_congr_ae hFi)] at h
+    filter_upwards [h, Lp.coeFn_add (U f) (U (hd.toLp _))] with ξ h₁ h₂
+    rw [Pi.sub_apply, ← h₁, h₂, Pi.add_apply, add_sub_cancel_left]
+  calc eLpNorm (𝓕 (F i) - ⇑(U f)) q volume = eLpNorm (U (hd.toLp (F i - ⇑f))) q volume :=
+        eLpNorm_congr_ae hUd
+    _ ≤ ‖U‖₊ * eLpNorm (hd.toLp (F i - ⇑f)) p volume := U.eLpNorm_apply_le_of_norm_le le_rfl _
+    _ = ‖U‖₊ * eLpNorm (F i - ⇑f) p volume := by rw [eLpNorm_congr_ae hd.coeFn_toLp]
+
 /-- **A Fourier bound gives limits of Fourier integrals.** If integrable functions `F i` converge
 to `f ∈ Lᵖ(V; X)` in the `Lᵖ` norm, then under a Fourier bound `A` at `(p, q)` their Fourier
 integrals converge in `L^q` to some `g` with `‖g‖_q ≤ A ‖f‖_p`. If `f` is integrable, then `g` is
@@ -168,30 +204,12 @@ theorem FourierBound.exists_tendsto_eLpNorm_fourier (h : FourierBound X V p q A)
       Tendsto (fun i ↦ eLpNorm (𝓕 (F i) - (g : V → X)) q volume) l (𝓝 0) ∧
       (Integrable f → g =ᵐ[volume] 𝓕 f) := by
   obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
-  have hbound {u : V → X} (hu : MemLp u p volume) :
-      eLpNorm (U (hu.toLp u)) q volume ≤ A * eLpNorm u p volume := by
-    rw [← eLpNorm_congr_ae hu.coeFn_toLp]
+  refine ⟨U (hf.toLp f), ?_, tendsto_eLpNorm_fourier_sub_of_forall_ae_eq_fourier hU _ hF ?_,
+    fun hi ↦ (hU _ (hi.congr hf.coeFn_toLp.symm)).trans
+      (.of_forall (Real.fourier_congr_ae hf.coeFn_toLp))⟩
+  · rw [← eLpNorm_congr_ae hf.coeFn_toLp]
     exact U.eLpNorm_apply_le_of_norm_le hUA _
-  have hfourier {u : V → X} (hu : MemLp u p volume) (hi : Integrable u) :
-      U (hu.toLp u) =ᵐ[volume] 𝓕 u :=
-    (hU _ (hi.congr hu.coeFn_toLp.symm)).trans
-      (.of_forall (Real.fourier_congr_ae hu.coeFn_toLp))
-  refine ⟨U (hf.toLp f), hbound hf, ?_, hfourier hf⟩
-  have hlim' := ENNReal.Tendsto.const_mul (a := (A : ℝ≥0∞)) hlim (.inr ENNReal.coe_ne_top)
-  rw [mul_zero] at hlim'
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim'
-    (.of_forall fun _ ↦ zero_le) ?_
-  filter_upwards [hF, hlim.eventually_lt_const ENNReal.zero_lt_top] with i hi hlt
-  -- `F i` is in `Lᵖ`, since it is at finite distance from `f`
-  have hd : MemLp (F i - f) p volume :=
-    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2 hlt
-  have hFi : MemLp (F i) p volume := by simpa using hd.add hf
-  calc eLpNorm (𝓕 (F i) - (U (hf.toLp f) : V → X)) q volume
-      = eLpNorm (U ((hFi.sub hf).toLp (F i - f))) q volume := by
-        rw [MemLp.toLp_sub hFi hf, map_sub]
-        exact eLpNorm_congr_ae
-          (((hfourier hFi hi).symm.sub .rfl).trans (Lp.coeFn_sub _ _).symm)
-    _ ≤ A * eLpNorm (F i - f) p volume := hbound _
+  · exact hlim.congr fun i ↦ eLpNorm_congr_ae (.sub .rfl hf.coeFn_toLp.symm)
 
 /-- **Uniqueness on the dense core.** For `p < ∞`, two bounded operators `Lᵖ(V; X) → L^q(V; X)`
 which agree with the Fourier integral on `L¹ ∩ Lᵖ` are equal. -/
@@ -502,7 +520,7 @@ theorem fourierBound_complex (hp₂ : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) : Fou
   rw [ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)] at h
   simpa using h
 
-/-! ### Necessity of `p ≤ 2` -/
+/-! ### Necessity of conjugate exponents and of `p ≤ 2` -/
 
 /-- A Fourier bound for a nonzero space bounds the scalar Fourier integral: test on `φ ⊗ x` for a
 unit vector `x`. -/
@@ -546,11 +564,54 @@ theorem FourierBound.of_complex_top [CompleteSpace X] (hp : p ≠ ∞) (h : Four
           (hφp.trans_lt hfp.eLpNorm_lt_top))
     _ = A * eLpNorm f p volume := by rw [hφp]
 
+/-- **Fourier bounds only exist at conjugate exponents.** On a nontrivial space `V`, a nonzero
+complex Banach space with a Fourier bound at `(p, q)` has `p⁻¹ + q⁻¹ = 1`: dilating a function by
+`R` multiplies its `Lᵖ` norm by `R ^ (n / p)` and the `L^q` norm of its Fourier transform by
+`R ^ (n - n / q)`, where `n` is the dimension of `V`. -/
+theorem FourierBound.inv_add_inv_eq_one [CompleteSpace X] [Nontrivial X] [Nontrivial V]
+    (h : FourierBound X V p q A) : p⁻¹ + q⁻¹ = 1 := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  -- Test the bound on the dilations `x ↦ g (R⁻¹ • x)` of the Gaussian `g`, its own transform.
+  let g : SchwartzMap V ℂ := .gaussian (b := Real.pi) (by simpa using Real.pi_pos)
+  have hgF : 𝓕 (g : V → ℂ) = g := by
+    rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi]
+  have hnorm (r : ℝ≥0∞) (hr : r ≠ 0) : ∃ c : ℝ, 0 < c ∧ eLpNorm g r volume = ENNReal.ofReal c := by
+    refine ⟨_, ?_, SchwartzMap.eLpNorm_gaussian_pi hr⟩
+    refine Real.rpow_pos_of_pos ?_ _
+    rcases eq_or_ne r ∞ with rfl | hr'
+    · simp
+    · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
+  obtain ⟨a, ha, hga⟩ := hnorm p hp₀
+  obtain ⟨b, hb, hgb⟩ := hnorm q hq₀
+  have hexp : (Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / q.toReal -
+      Module.finrank ℝ V / p.toReal = 0 := by
+    refine Real.eq_zero_of_forall_rpow_le (K := A * a / b) fun R hR ↦ ?_
+    have hR' := inv_ne_zero hR.ne'
+    have hle := h.eLpNorm_fourier_complex_le
+      ((integrable_comp_smul_iff volume (g : V → ℂ) hR').2 g.integrable)
+      ((memLp_iff_eLpNorm_of_ne_zero hp₀).2 (by
+        rw [Measure.eLpNorm_comp_inv_smul volume _ hR.ne', hga]
+        exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top ENNReal.ofReal_lt_top))
+    rw [eLpNorm_fourier_comp_inv_smul _ hR, Measure.eLpNorm_comp_inv_smul volume _ hR.ne', hgF,
+      hga, hgb, abs_of_pos hR, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
+      ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at hle
+    rw [Real.rpow_sub hR, div_le_div_iff₀ (by positivity) hb]
+    linarith
+  have hn : (Module.finrank ℝ V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  have hreal : p.toReal⁻¹ + q.toReal⁻¹ = 1 := by
+    have h₀ : (Module.finrank ℝ V : ℝ) * (1 - p.toReal⁻¹ - q.toReal⁻¹) = 0 := by
+      linear_combination hexp
+    linarith [(mul_eq_zero.1 h₀).resolve_left hn]
+  rw [← ENNReal.toReal_eq_one_iff, ENNReal.toReal_add (ENNReal.inv_ne_top.2 hp₀)
+    (ENNReal.inv_ne_top.2 hq₀), ENNReal.toReal_inv, ENNReal.toReal_inv, hreal]
+
 /-- **Fourier type needs `p ≤ 2`.** On a nontrivial space `V`, a nonzero complex Banach space with
-a Fourier bound at the conjugate exponents `(p, p')` has `p ≤ 2`. -/
-theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V] (hpq : p⁻¹ + q⁻¹ = 1)
+a Fourier bound at `(p, q)` has `p ≤ 2`. -/
+theorem FourierBound.le_two [CompleteSpace X] [Nontrivial X] [Nontrivial V]
     (h : FourierBound X V p q A) : p ≤ 2 := by
-  have : p.HolderConjugate q := ENNReal.holderTriple_iff p q 1 |>.2 (by rwa [inv_one])
+  have : p.HolderConjugate q := ENNReal.holderConjugate_iff.2 h.inv_add_inv_eq_one
   refine (exists_forall_eLpNorm_fourier_le_mul_iff (E := V) Fact.out).1
     ⟨A + 1, by simp, fun φ hφ => ?_⟩
   rw [ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
@@ -568,7 +629,7 @@ theorem exists_fourierBound_iff_eq_top_of_forall_not_fourierBound [CompleteSpace
     (h : ∀ A, p ≠ ∞ → q ≠ ∞ → ¬ FourierBound X V p q A) :
     (∃ A, FourierBound X V p q A) ↔ q = ∞ := by
   refine ⟨fun ⟨A, hA⟩ ↦ by_contra fun hq ↦
-    h A ((hA.le_two hpq).trans_lt ENNReal.ofNat_lt_top).ne hq hA, ?_⟩
+    h A (hA.le_two.trans_lt ENNReal.ofNat_lt_top).ne hq hA, ?_⟩
   rintro rfl
   obtain rfl : p = 1 := by simpa using hpq
   exact ⟨1, fourierBound_one_top⟩

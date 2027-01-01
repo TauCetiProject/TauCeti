@@ -121,7 +121,7 @@ theorem exists_fourierBound_Lp_iff [Nontrivial V] (hr : r ≠ ∞) (hpq : p⁻¹
     (∃ A, FourierBound (Lp ℂ r μ) V p q A) ↔ p ≤ r ∧ r ≤ q := by
   refine ⟨fun ⟨A, h⟩ ↦ ?_, fun ⟨hpr, hrq⟩ ↦ ⟨1, fourierBound_Lp hpr hrq hpq⟩⟩
   have : Nontrivial (Lp ℂ r μ) := not_subsingleton_iff_nontrivial.1 fun _ ↦ hdim inferInstance
-  have hp : p ≠ ∞ := ((h.le_two hpq).trans_lt ENNReal.ofNat_lt_top).ne
+  have hp : p ≠ ∞ := (h.le_two.trans_lt ENNReal.ofNat_lt_top).ne
   exact ⟨not_lt.1 fun hrp ↦ not_fourierBound_Lp_of_lt hdim hp hrp h,
     not_lt.1 fun hqr ↦ not_fourierBound_Lp_of_gt hdim hp hr hqr h⟩
 
