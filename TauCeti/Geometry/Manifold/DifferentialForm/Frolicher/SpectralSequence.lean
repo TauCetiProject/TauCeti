@@ -26,6 +26,9 @@ The corresponding entry of the underlying increasing filtration is on page two a
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, IV, §11.
+* Earlier Lean calculations by raphaelreinauer for Theorem C(ii), project `TheoremCii`,
+  modules `Dolbeault` and `Pages`. The representative computations underlying
+  `dolbeaultEquiv_d` adapt `TheoremCii.firstPage_apply` and `TheoremCii.Filtered.dr_cls`.
 -/
 
 public noncomputable section
@@ -35,94 +38,12 @@ open Submodule Module
 
 namespace TauCeti.Frolicher
 
-open SmoothAlmostComplexStructure
-
 variable (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E]
   (M : Type*) [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
-local notation "J" => ofComplexManifold E M
-local notation "A" => SmoothForm 𝓘(ℝ, E) M ℂ
 local notation "𝓕" => filtration E M
-local notation "e" => formEquiv E M
 
 open CategoryTheory
-
-section Differential
-
-variable (p q : ℕ)
-
-/-- First-page identification with specified filtration and total degrees. -/
-def firstPageEquivOfEq {s : ℤ} {k : ℕ} (hs : s = p) (hk : k = p + q) :
-    (𝓕).page 1 s k ≃ₗ[ℂ] dolbeaultCohomology E M ℂ p q := by
-  subst s k
-  exact firstPageEquiv E M p q
-
-/-- The Dolbeault class of a closed pure form whose total degree is given separately. -/
-def classOfType {k : ℕ} (hk : k = p + q) (x : A k) (ht : x.IsOfType J p q)
-    (hc : (J).delBar x = 0) : dolbeaultCohomology E M ℂ p q := by
-  subst k
-  exact dolbeaultCohomology.mk p q ⟨⟨x, ((J).mem_typeForms _ _ _).mpr ht⟩,
-    (Dolbeault.mem_closedForms p q _).mpr hc⟩
-
-/-- On a pure representative the first-page identification is the Dolbeault class map. -/
-theorem firstPageEquivOfEq_mk {s : ℤ} {k : ℕ} (hs : s = p) (hk : k = p + q)
-    (x : (𝓕).almostCycles 1 s k) {y : A k} (hxy : e k x.val = y)
-    (ht : y.IsOfType J p q) (hc : (J).delBar y = 0) :
-    firstPageEquivOfEq E M p q hs hk (Submodule.Quotient.mk x) =
-      classOfType E M p q hk y ht hc := by
-  subst s k
-  unfold firstPageEquivOfEq classOfType
-  rw [firstPageEquiv_mk]
-  apply congrArg (dolbeaultCohomology.mk p q)
-  apply Subtype.ext
-  apply Subtype.ext
-  rw [leadingCycle_val, component_val, hxy]
-  exact ht.typeProjection_self
-
-/-- The differential of the first page in Dolbeault coordinates. -/
-def firstDifferential :
-    dolbeaultCohomology E M ℂ p q →ₗ[ℂ] dolbeaultCohomology E M ℂ (p + 1) q :=
-  (firstPageEquivOfEq E M (p + 1) q (s := ↑(p + 1 : ℕ)) (k := p + q + 1)
-    (by omega) (by omega)).toLinearMap.comp
-    (((𝓕).pageD 1 p (↑(p + 1 : ℕ)) (by omega) (p + q)).comp
-      (firstPageEquiv E M p q).symm.toLinearMap)
-
-private theorem pure_representative (z : Dolbeault.closedForms E M ℂ p q) :
-    ∃ x : (𝓕).almostCycles 1 p (p + q),
-      e (p + q) x.val = z.val.val ∧ leadingCycle E M p q x = z := by
-  have ht := ((J).mem_typeForms _ _ _).mp z.val.property
-  let y := (e (p + q)).symm z.val.val
-  have he : e (p + q) y = z.val.val := (e _).apply_symm_apply _
-  have hz : component E M p q y = z.val := by
-    apply Subtype.ext
-    rw [component_val, he, ht.typeProjection_self]
-  have hy : y ∈ (𝓕).almostCycles 1 p (p + q) := by
-    rw [mem_almostCycles_one_iff, mem_filtration_iff, he, hz]
-    exact ⟨mem_column_of_isOfType ht, z.property⟩
-  refine ⟨⟨y, hy⟩, he, Subtype.ext ?_⟩
-  rw [leadingCycle_val]
-  exact hz
-
-/-- **The first Frölicher differential is induced by `∂`** on every Dolbeault class. -/
-theorem firstDifferential_mk (z : Dolbeault.closedForms E M ℂ p q) :
-    firstDifferential E M p q (dolbeaultCohomology.mk p q z) =
-      classOfType E M (p + 1) q (k := p + q + 1) (by omega) ((J).del z.val.val)
-        (((J).mem_typeForms _ _ _).mp z.val.property).del (by
-          rw [delBar_del_ofComplexManifold, (Dolbeault.mem_closedForms _ _ _).mp z.property,
-            map_zero, neg_zero]) := by
-  obtain ⟨x, hx, hz⟩ := pure_representative E M p q z
-  have h : (firstPageEquiv E M p q).symm (dolbeaultCohomology.mk p q z) =
-      Submodule.Quotient.mk x := by
-    rw [LinearEquiv.symm_apply_eq, firstPageEquiv_mk, hz]
-  rw [firstDifferential, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, h,
-    CochainComplex.SubmoduleFiltration.pageD_mk]
-  apply firstPageEquivOfEq_mk
-  rw [CochainComplex.SubmoduleFiltration.coe_almostCyclesD_apply, formEquiv_d, hx,
-    mextDerivₗ_eq_del_add_delBar_ofComplexManifold,
-    (Dolbeault.mem_closedForms _ _ _).mp z.property, add_zero]
-
-end Differential
 
 /-- The Frölicher spectral sequence of a complex manifold. The differential on page
 `r` has bidegree `(r, 1 - r)`. -/
@@ -137,26 +58,35 @@ def dolbeaultEquiv (p q : ℕ) :
   ((𝓕).spectralSequencePageXIso le_rfl p (p + q) q (by omega)).toLinearEquiv.trans
     (firstPageEquiv E M p q)
 
-private theorem dolbeaultEquiv_apply (p q k : ℕ) (hk : k = p + q) (x : ((S).page 1).X (p, q)) :
+/-- The Dolbeault comparison first identifies the categorical entry with the
+almost-cycle quotient, then takes the leading type. -/
+theorem dolbeaultEquiv_apply (p q : ℕ) (x : ((S).page 1).X (p, q)) :
+    dolbeaultEquiv E M p q x =
+      firstPageEquiv E M p q
+        (((𝓕).spectralSequencePageXIso le_rfl p (p + q) q (by omega)).hom.hom x) := by
+  rw [dolbeaultEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply]
+
+private theorem dolbeaultEquiv_apply_of_eq (p q k : ℕ) (hk : k = p + q)
+    (x : ((S).page 1).X (p, q)) :
     dolbeaultEquiv E M p q x =
       firstPageEquivOfEq E M p q rfl hk
         (((𝓕).spectralSequencePageXIso le_rfl p k q (by omega)).hom.hom x) := by
   subst k
-  rfl
+  rw [firstPageEquivOfEq_rfl, dolbeaultEquiv_apply]
 
 /-- In Dolbeault coordinates `d₁` is the map computed on representatives by
 `firstDifferential_mk`. -/
 theorem dolbeaultEquiv_d (p q : ℕ) (x : ((S).page 1).X (p, q)) :
     dolbeaultEquiv E M (p + 1) q ((((S).page 1).d (p, q) (↑(p + 1 : ℕ), q)).hom x) =
       firstDifferential E M p q (dolbeaultEquiv E M p q x) := by
-  rw [dolbeaultEquiv_apply E M (p + 1) q (p + q + 1) (by omega),
+  rw [dolbeaultEquiv_apply_of_eq E M (p + 1) q (p + q + 1) (by omega),
     (𝓕).spectralSequencePageXIso_hom_d_apply le_rfl
       (by omega : (p : ℤ) + 1 = ↑(p + 1 : ℕ)) (by omega : (p : ℤ) + q = ↑(p + q : ℕ))
       (by omega : (↑(p + 1 : ℕ) : ℤ) + q = ↑(p + q + 1 : ℕ))]
   have h : (firstPageEquiv E M p q).symm (dolbeaultEquiv E M p q x) =
       ((𝓕).spectralSequencePageXIso le_rfl p (p + q) q (by omega)).hom.hom x :=
     (firstPageEquiv E M p q).symm_apply_apply _
-  simp only [firstDifferential, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h]
+  rw [firstDifferential_apply, h]
 
 /-- The Frölicher spectral sequence converges to the associated graded of the Hodge
 filtration. It is enough that `r` exceed both `p` and the complex dimension minus `p`. -/
@@ -165,6 +95,16 @@ def abutmentEquiv [FiniteDimensional ℂ E] (p q : ℕ) {r : ℤ}
     ((S).page r (by omega)).X (p, q) ≃ₗ[ℂ] HodgeGraded E M p (p + q) :=
   ((𝓕).spectralSequencePageXIso (by omega : 1 ≤ r) p (p + q) q (by omega)).toLinearEquiv.trans
     (stableEquiv E M hp (filtration_eq_bot E M (column_eq_bot_of_finrank_lt E M hn _)))
+
+/-- The abutment comparison identifies the entry with the almost-cycle quotient and
+then takes the graded class of its stable representative. -/
+theorem abutmentEquiv_apply [FiniteDimensional ℂ E] (p q : ℕ) {r : ℤ}
+    (hp : (p : ℤ) < r) (hn : (finrank ℂ E : ℤ) < p + r)
+    (x : ((S).page r (by omega)).X (p, q)) :
+    abutmentEquiv E M p q hp hn x =
+      stableEquiv E M hp (filtration_eq_bot E M (column_eq_bot_of_finrank_lt E M hn _))
+        (((𝓕).spectralSequencePageXIso (by omega : 1 ≤ r) p (p + q) q (by omega)).hom.hom x) := by
+  rw [abutmentEquiv, LinearEquiv.trans_apply, Iso.toLinearEquiv_apply]
 
 /-- On a complex manifold of dimension n there are no differentials from page n + 1
 onwards. This bound does not require compactness. -/

@@ -7,15 +7,19 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Frolicher.FirstPage
 public import TauCeti.Geometry.Manifold.DifferentialForm.Frolicher.Convergence
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Algebra.Homology.SpectralSequence.Filtered.AlmostCycle.Comparison
+import TauCeti.Algebra.Homology.SpectralSequence.ModuleCat
+import TauCeti.Algebra.Module.Filtration.Finite
+import TauCeti.Algebra.Module.Filtration.Finrank
 
 /-!
 # Dimensions on the Frölicher pages
 
-Assume only that the Dolbeault groups are finite dimensional. In each total degree we
-count dimensions by columns, with the filtration indexed by integers. The first page
-gives the sum of the Hodge numbers and a sufficiently late page gives the real Betti
-number. The latter follows by adding the dimensions of the successive graded pieces
-of the Hodge filtration. The forms themselves need not be finite dimensional.
+For a fixed total degree only the Dolbeault groups on that diagonal need to be finite
+dimensional. Then all later entries on the diagonal are finite dimensional and the sum
+of their dimensions stabilizes at the real Betti number. The definition of `diagonal`
+uses `Module.finrank`, which returns zero on an infinite-dimensional vector space.
 -/
 
 public noncomputable section
@@ -41,11 +45,11 @@ theorem subsingleton_page_of_outside {s : ℤ} {k : ℕ} (h : s < 0 ∨ (k : ℤ
   · exact (𝓕).subsingleton_page_of_F_eq_bot
       (filtration_eq_bot E M (column_eq_bot_of_degree_lt E M h)) r
 
-/-- The sum of the dimensions on the diagonal of total degree `k` of page `r`. -/
+/-- The sum of the finranks on the diagonal of total degree `k` of page `r`. -/
 abbrev diagonal (r : ℤ) (k : ℕ) : ℕ :=
   ∑ p ∈ range (k + 1), finrank ℂ ((𝓕).page r p k)
 
-/-- The first diagonal is the sum of the Dolbeault dimensions. -/
+/-- The first diagonal is the sum of the corresponding Dolbeault finranks. -/
 theorem diagonal_one (k : ℕ) :
     diagonal E M 1 k = ∑ p ∈ range (k + 1), finrank ℂ (dolbeaultCohomology E M ℂ p (k - p)) := by
   refine sum_congr rfl fun p hp ↦ ?_
@@ -54,93 +58,64 @@ theorem diagonal_one (k : ℕ) :
   rw [Nat.add_sub_cancel_left]
   exact (firstPageEquiv E M p q).finrank_eq
 
-/-- The scalar extension from real to complex de Rham cohomology preserves the dimension. -/
-theorem finrank_complexDeRhamCohomology (k : ℕ) :
-    finrank ℂ (complexDeRhamCohomology 𝓘(ℝ, E) M k) =
-      finrank ℝ (deRhamCohomology 𝓘(ℝ, E) M k) := by
-  rw [← (complexDeRhamCohomology.complexificationEquiv 𝓘(ℝ, E) (M := M) k).finrank_eq,
-    Module.finrank_baseChange]
-
-variable (hfin : ∀ p q, FiniteDimensional ℂ (dolbeaultCohomology E M ℂ p q))
+variable (k : ℕ)
+  (hfin : ∀ p q, p + q = k → FiniteDimensional ℂ (dolbeaultCohomology E M ℂ p q))
 
 include hfin
 
-private theorem finite_one (s : ℤ) (k : ℕ) : FiniteDimensional ℂ ((𝓕).page 1 s k) := by
+private theorem finite_one (s : ℤ) : FiniteDimensional ℂ ((𝓕).page 1 s k) := by
   by_cases hs : s < 0 ∨ (k : ℤ) < s
   · have := subsingleton_page_of_outside E M hs 1
     infer_instance
   obtain ⟨p, rfl⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ s)
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le (by omega : p ≤ k)
-  have := hfin p q
+  have := hfin p q rfl
   exact Module.Finite.equiv (firstPageEquiv E M p q).symm
 
-/-- Finiteness of Dolbeault cohomology propagates to all later pages. -/
-theorem finiteDimensional_page {r : ℤ} (hr : 1 ≤ r) (s : ℤ) (k : ℕ) :
+/-- Finiteness of a Dolbeault diagonal propagates to all later pages in that degree. -/
+theorem finiteDimensional_page {r : ℤ} (hr : 1 ≤ r) (s : ℤ) :
     FiniteDimensional ℂ ((𝓕).page r s k) := by
-  obtain ⟨i, rfl⟩ : ∃ i : ℕ, r = (i : ℤ) + 1 := ⟨(r - 1).toNat, by omega⟩
-  clear hr
-  induction i with
-  | zero =>
-    rw [Nat.cast_zero, zero_add]
-    exact finite_one E M hfin s k
-  | succ i ih =>
-    rw [Nat.cast_succ]
-    have : FiniteDimensional ℂ ((𝓕).pageHomology (i + 1) s k) := by
-      unfold CochainComplex.SubmoduleFiltration.pageHomology BigradedDifferential.homology
-      infer_instance
-    exact Module.Finite.equiv ((𝓕).pageSuccEquiv _ _ _).symm
+  have hn : s + (k - s) = (k : ℤ) := by omega
+  have := finite_one E M k hfin s
+  have h₁ := Module.Finite.equiv ((𝓕).spectralSequencePageXIso le_rfl s k _ hn).toLinearEquiv.symm
+  have := (𝓕).spectralSequence.finite_page_X_of_le le_rfl h₁ r hr
+  exact Module.Finite.equiv ((𝓕).spectralSequencePageXIso hr s k _ hn).toLinearEquiv
 
-/-- Each step of the Hodge filtration is finite dimensional if all Dolbeault groups are. -/
-theorem finiteDimensional_hodgeFiltration (p k : ℕ) :
-    FiniteDimensional ℂ (H p k) := by
-  by_cases hp : k < p
-  · rw [hodgeFiltration_eq_bot_of_degree_lt E M (by omega)]
-    infer_instance
-  have aux (i : ℕ) : FiniteDimensional ℂ (H ((k : ℤ) + 1 - i) k) := by
-    induction i with
-    | zero =>
-      rw [hodgeFiltration_eq_bot_of_degree_lt E M (by omega)]
-      infer_instance
-    | succ i ih =>
-      let s : ℤ := k + 1 - (i + 1 : ℕ)
-      have h : H (s + 1) k ≤ H s k := antitone_hodgeFiltration E M k (by omega)
-      have he : s + 1 = k + 1 - (i : ℤ) := by dsimp [s]; omega
-      have hf : FiniteDimensional ℂ (H (s + 1) k) := he.symm ▸ ih
-      have := Module.Finite.equiv (Submodule.comapSubtypeEquivOfLe h).symm
-      let r : ℤ := k + 2 + i
-      have := finiteDimensional_page E M hfin (by dsimp [r]; omega : 1 ≤ r) s k
-      have ht : (𝓕).F (s + r) (k + 1) = ⊥ :=
-        filtration_eq_bot E M (column_eq_bot_of_degree_lt E M (by dsimp [s, r]; omega))
-      have : FiniteDimensional ℂ (HodgeGraded E M s k) :=
-        Module.Finite.equiv (stableEquiv E M (by dsimp [s, r]; omega : s < r) ht)
-      exact Module.Finite.of_submodule_quotient ((H (s + 1) k).comap (H s k).subtype)
-  have h := aux (k + 1 - p)
-  rw [show (k : ℤ) + 1 - ((k + 1 - p : ℕ) : ℤ) = p by omega] at h
-  exact h
+/-- Finiteness on one Dolbeault diagonal gives finite-dimensional Hodge filtration
+steps at every integer index in that total degree. -/
+theorem finiteDimensional_hodgeFiltration (p : ℤ) : FiniteDimensional ℂ (H p k) := by
+  have he : H p k = H (max p 0) k := by
+    rcases le_total p 0 with hp | hp
+    · rw [max_eq_right hp, hodgeFiltration_eq_top E M hp, hodgeFiltration_eq_top E M le_rfl]
+    · rw [max_eq_left hp]
+  rw [he]
+  refine (antitone_hodgeFiltration E M k).finite_of_eq_bot
+    (hodgeFiltration_eq_bot_of_degree_lt E M (by omega : (k : ℤ) < k + 1)) ?_
+  intro s hs hs'
+  have := finiteDimensional_page E M k hfin (by omega : 1 ≤ (k : ℤ) + 2) s
+  have ht : (𝓕).F (s + (k + 2)) (k + 1) = ⊥ :=
+    filtration_eq_bot E M (column_eq_bot_of_degree_lt E M (by omega))
+  exact Module.Finite.equiv (stableEquiv E M (by omega : s < (k : ℤ) + 2) ht)
 
 /-- The sum of the stable dimensions in total degree `k` is the corresponding Betti number.
 The bound `r > k + 1` is uniform in the column and independent of the dimension of the model. -/
-theorem diagonal_stable {r : ℤ} (k : ℕ) (hr : (k : ℤ) + 1 < r) :
+theorem diagonal_stable {r : ℤ} (hr : (k : ℤ) + 1 < r) :
     diagonal E M r k = finrank ℝ (deRhamCohomology 𝓘(ℝ, E) M k) := by
-  have tel (m : ℕ) (hm : m ≤ k + 1) :
-      (∑ p ∈ range m, finrank ℂ ((𝓕).page r p k)) + finrank ℂ (H m k) =
-        finrank ℂ (H 0 k) := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      have := finiteDimensional_hodgeFiltration E M hfin m k
-      have h : H ((m : ℤ) + 1) k ≤ H m k := antitone_hodgeFiltration E M k (by omega)
-      have ht : (𝓕).F ((m : ℤ) + r) (k + 1) = ⊥ :=
-        filtration_eq_bot E M (column_eq_bot_of_degree_lt E M (by omega))
-      rw [sum_range_succ, Nat.cast_succ, add_assoc,
-        (stableEquiv E M (by omega : (m : ℤ) < r) ht).finrank_eq,
-        ← (Submodule.comapSubtypeEquivOfLe h).finrank_eq]
-      refine (congrArg (fun z ↦ (∑ p ∈ range m, finrank ℂ ((𝓕).page r p k)) + z)
-        (Submodule.finrank_quotient_add_finrank ((H ((m : ℤ) + 1) k).comap
-          (H m k).subtype))).trans (ih (by omega))
-  have ht := tel (k + 1) le_rfl
-  rw [hodgeFiltration_eq_bot_of_degree_lt E M (by omega), hodgeFiltration_eq_top E M le_rfl] at ht
-  rw [← finrank_complexDeRhamCohomology]
-  simpa [diagonal] using ht
+  have h₀ := hodgeFiltration_eq_top E M le_rfl k
+  have hf := finiteDimensional_hodgeFiltration E M k hfin 0
+  rw [h₀] at hf
+  have := Module.Finite.equiv (Submodule.topEquiv :
+    (⊤ : Submodule ℂ (complexDeRhamCohomology 𝓘(ℝ, E) M k)) ≃ₗ[ℂ] _)
+  have hb : H (0 + ((k + 1 : ℕ) : ℤ)) k = ⊥ :=
+    hodgeFiltration_eq_bot_of_degree_lt E M (by omega)
+  rw [← finrank_complexDeRhamCohomology, ← (Submodule.quotEquivOfEqBot _ hb).finrank_eq,
+    finrank_quotient_filtration_of_eq_top (antitone_hodgeFiltration E M k) h₀,
+    sum_Ico_int_add_eq_sum_range]
+  refine sum_congr rfl fun p hp ↦ ?_
+  have := mem_range.mp hp
+  rw [zero_add]
+  have ht : (𝓕).F (p + r) (k + 1) = ⊥ :=
+    filtration_eq_bot E M (column_eq_bot_of_degree_lt E M (by omega))
+  exact (stableEquiv E M (by omega : (p : ℤ) < r) ht).finrank_eq
 
 end TauCeti.Frolicher

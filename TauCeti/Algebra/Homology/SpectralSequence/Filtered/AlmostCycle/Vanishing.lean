@@ -72,6 +72,7 @@ theorem degeneratesAt_iff_pageD_eq_zero {a : ℤ} (ha : 1 ≤ a) :
     apply LinearMap.ext
     intro x
     obtain ⟨y, rfl⟩ := (𝓕.spectralSequencePageXIso hr' s k _ hn).toLinearEquiv.surjective x
+    -- `Iso.toLinearEquiv` on modules acts by the underlying linear map of its forward morphism.
     change 𝓕.pageD r s (s + r) rfl k
       ((𝓕.spectralSequencePageXIso hr' s k _ hn).hom.hom y) = 0
     rw [← 𝓕.spectralSequencePageXIso_hom_d_apply hr' rfl hn hm, h r hr]

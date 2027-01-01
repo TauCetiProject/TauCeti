@@ -35,26 +35,16 @@ local notation "J" => ofComplexManifold E M
 local notation "A" => SmoothForm 𝓘(ℝ, E) M ℂ
 local notation "K" => complexDeRhamComplex 𝓘(ℝ, E) M
 
-/-- Coordinates on the total complex in degree `k`, in terms of smooth forms. -/
-abbrev formEquiv (k : ℕ) : (K).X k ≃ₗ[ℂ] A k :=
-  (complexDeRhamComplexXIso 𝓘(ℝ, E) (M := M) k).toLinearEquiv
+local notation "e" => complexDeRhamComplex.formEquiv 𝓘(ℝ, E) (M := M)
 
-local notation "e" => formEquiv E M
-
-/-- In form coordinates the total differential is the exterior derivative. -/
-theorem formEquiv_d {k : ℕ} (x : (K).X k) :
-    e (k + 1) (((K).d k (k + 1)).hom x) = mextDerivₗ 𝓘(ℝ, E) k (e k x) := by
-  change e (k + 1) (((K).d k (k + 1)) x) = _
-  rw [complexDeRhamComplex_d_apply]
-  exact (e (k + 1)).apply_symm_apply _
+open complexDeRhamComplex
 
 /-- The decreasing filtration by holomorphic degree on the complex de Rham complex. -/
 def filtration : CochainComplex.SubmoduleFiltration K where
   F s n := (column E M s n).comap (e n).toLinearMap
   antitone n _ _ h := Submodule.comap_mono (antitone_column E M n h)
   d_mem s n x hx := by
-    change e (n + 1) (((K).d n (n + 1)).hom x) ∈ column E M s (n + 1)
-    rw [formEquiv_d]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, formEquiv_d]
     exact mextDerivₗ_mem_column (x := e n x) hx
 
 local notation "𝓕" => filtration E M
@@ -87,7 +77,7 @@ def component : (K).X (p + q) →ₗ[ℂ] (J).typeForms (F := ℂ) p q :=
     ((J).mem_typeForms _ _ _).mpr ((J).isOfType_typeProjection rfl (e (p + q) x))
 
 /-- The underlying smooth form of the projection. -/
-theorem component_val (x : (K).X (p + q)) :
+@[simp] theorem component_val (x : (K).X (p + q)) :
     (component E M p q x).val = (J).typeProjection p q (e (p + q) x) :=
   (rfl)
 
@@ -102,7 +92,7 @@ theorem component_d {x : (K).X (p + q)} (hx : x ∈ (𝓕).F p (p + q)) :
     (component E M p (q + 1) (((K).d _ _).hom x)).val =
       (J).delBar (component E M p q x).val := by
   rw [component_val, component_val]
-  exact (congrArg ((J).typeProjection p (q + 1)) (formEquiv_d E M x)).trans
+  exact (congrArg ((J).typeProjection p (q + 1)) (formEquiv_d 𝓘(ℝ, E) x)).trans
     (typeProjection_mextDerivₗ_of_mem_column ((mem_filtration_iff E M).mp hx) q)
 
 /-- Every pure form occurs as the leading component of a form in the column filtration. -/
@@ -131,9 +121,10 @@ def gradedEquiv :
       (component_surjective E M p q))
 
 /-- The graded identification sends a class to its leading component. -/
-theorem gradedEquiv_mk (x : (𝓕).F p (p + q)) :
-    gradedEquiv E M p q (Submodule.Quotient.mk x) = component E M p q x.val :=
-  (rfl)
+@[simp] theorem gradedEquiv_mk (x : (𝓕).F p (p + q)) :
+    gradedEquiv E M p q (Submodule.Quotient.mk x) = component E M p q x.val := by
+  rw [gradedEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply, Submodule.coe_subtype]
 
 /-- On the graded quotient, the differential is the Dolbeault differential. -/
 theorem gradedEquiv_quotientD (x : (𝓕).QuotientX p (p + 1) (p + q)) :

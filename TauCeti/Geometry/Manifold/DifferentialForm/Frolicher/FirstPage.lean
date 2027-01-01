@@ -19,6 +19,9 @@ the identification computes on individual forms, also when `q = 0`.
 ## References
 
 * J.-P. Demailly, *Complex Analytic and Differential Geometry*, IV, (11.4).
+* Earlier Lean calculations by raphaelreinauer for Theorem C(ii), project `TheoremCii`,
+  modules `Hodge` and `Dolbeault`. The projection and first-page computations adapt
+  `TheoremCii.proj_exterior` and `TheoremCii.firstPage_apply` to almost cycles.
 -/
 
 public noncomputable section
@@ -81,7 +84,7 @@ private theorem lift_exact {x : (K).X (p + q)}
   | succ q =>
     obtain ⟨z, hz⟩ := (Dolbeault.mem_exactForms_succ _ _ _).mp hx
     obtain ⟨y, hy⟩ := component_surjective E M p q z
-    change component E M p q y.val = z at hy
+    rw [LinearMap.comp_apply, Submodule.coe_subtype] at hy
     refine ⟨((K).d _ _).hom y.val, (𝓕).d_mem_almostBoundaries (add_zero (p : ℤ)) ?_, ?_⟩
     · rw [(𝓕).almostCycles_eq_F_of_nonpos le_rfl]
       exact y.property
@@ -116,7 +119,7 @@ def leadingCycle :
 theorem leadingCycle_surjective : Function.Surjective (leadingCycle E M p q) := by
   intro z
   obtain ⟨x, hx⟩ := component_surjective E M p q z.val
-  change component E M p q x.val = z.val at hx
+  rw [LinearMap.comp_apply, Submodule.coe_subtype] at hx
   exact ⟨⟨x.val, (mem_almostCycles_one_iff E M p q).mpr
     ⟨x.property, hx.symm ▸ z.property⟩⟩, Subtype.ext hx⟩
 
@@ -143,14 +146,97 @@ def firstPageEquiv :
       ((dolbeaultCohomology.mk_surjective p q).comp (leadingCycle_surjective E M p q)))
 
 /-- On representatives, the page identification takes the class of the leading type. -/
-theorem firstPageEquiv_mk (x : (𝓕).almostCycles 1 p (p + q)) :
+@[simp] theorem firstPageEquiv_mk (x : (𝓕).almostCycles 1 p (p + q)) :
     firstPageEquiv E M p q (Submodule.Quotient.mk x) =
-      dolbeaultCohomology.mk p q (leadingCycle E M p q x) :=
-  (rfl)
+      dolbeaultCohomology.mk p q (leadingCycle E M p q x) := by
+  -- The surjectivity witness uses the function composition underlying `leadingClass`.
+  erw [firstPageEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, leadingClass, LinearMap.comp_apply]
 
 /-- The type form underlying the leading cocycle. -/
-theorem leadingCycle_val (x : (𝓕).almostCycles 1 p (p + q)) :
+@[simp] theorem leadingCycle_val (x : (𝓕).almostCycles 1 p (p + q)) :
     (leadingCycle E M p q x).val = component E M p q x.val :=
   (rfl)
+
+open SmoothAlmostComplexStructure complexDeRhamComplex
+
+local notation "J" => ofComplexManifold E M
+local notation "A" => SmoothForm 𝓘(ℝ, E) M ℂ
+local notation "e" => complexDeRhamComplex.formEquiv 𝓘(ℝ, E) (M := M)
+
+/-- First-page identification with specified filtration and total degrees. -/
+def firstPageEquivOfEq {s : ℤ} {k : ℕ} (hs : s = p) (hk : k = p + q) :
+    (𝓕).page 1 s k ≃ₗ[ℂ] dolbeaultCohomology E M ℂ p q := by
+  subst s k
+  exact firstPageEquiv E M p q
+
+/-- No transport is needed when both indices are given by reflexivity. -/
+@[simp] theorem firstPageEquivOfEq_rfl :
+    firstPageEquivOfEq E M p q rfl rfl = firstPageEquiv E M p q :=
+  (rfl)
+
+/-- On a pure representative the first-page identification is the Dolbeault class map. -/
+theorem firstPageEquivOfEq_mk {s : ℤ} {k : ℕ} (hs : s = p) (hk : k = p + q)
+    (x : (𝓕).almostCycles 1 s k) {y : A k} (hxy : e k x.val = y)
+    (ht : y.IsOfType J p q) (hc : (J).delBar y = 0) :
+    firstPageEquivOfEq E M p q hs hk (Submodule.Quotient.mk x) =
+      dolbeaultCohomology.classOfType p q hk y ht hc := by
+  subst s k
+  rw [firstPageEquivOfEq_rfl, dolbeaultCohomology.classOfType_rfl, firstPageEquiv_mk]
+  apply congrArg (dolbeaultCohomology.mk p q)
+  apply Subtype.ext
+  apply Subtype.ext
+  rw [leadingCycle_val, component_val, hxy]
+  exact ht.typeProjection_self
+
+/-- The differential of the first page in Dolbeault coordinates. -/
+def firstDifferential :
+    dolbeaultCohomology E M ℂ p q →ₗ[ℂ] dolbeaultCohomology E M ℂ (p + 1) q :=
+  (firstPageEquivOfEq E M (p + 1) q (s := ↑(p + 1 : ℕ)) (k := p + q + 1)
+    (by omega) (by omega)).toLinearMap.comp
+    (((𝓕).pageD 1 p (↑(p + 1 : ℕ)) (by omega) (p + q)).comp
+      (firstPageEquiv E M p q).symm.toLinearMap)
+
+/-- In first-page coordinates the differential is induced by the page map. -/
+theorem firstDifferential_apply (x : dolbeaultCohomology E M ℂ p q) :
+    firstDifferential E M p q x =
+      firstPageEquivOfEq E M (p + 1) q (s := ↑(p + 1 : ℕ)) (k := p + q + 1)
+        (by omega) (by omega) ((𝓕).pageD 1 p (↑(p + 1 : ℕ)) (by omega) (p + q)
+          ((firstPageEquiv E M p q).symm x)) := by
+  rw [firstDifferential, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
+
+private theorem pure_representative (z : Dolbeault.closedForms E M ℂ p q) :
+    ∃ x : (𝓕).almostCycles 1 p (p + q),
+      e (p + q) x.val = z.val.val ∧ leadingCycle E M p q x = z := by
+  have ht := ((J).mem_typeForms _ _ _).mp z.val.property
+  let y := (e (p + q)).symm z.val.val
+  have he : e (p + q) y = z.val.val := (e _).apply_symm_apply _
+  have hz : component E M p q y = z.val := by
+    apply Subtype.ext
+    rw [component_val, he, ht.typeProjection_self]
+  have hy : y ∈ (𝓕).almostCycles 1 p (p + q) := by
+    rw [mem_almostCycles_one_iff, mem_filtration_iff, he, hz]
+    exact ⟨mem_column_of_isOfType ht, z.property⟩
+  refine ⟨⟨y, hy⟩, he, Subtype.ext ?_⟩
+  rw [leadingCycle_val]
+  exact hz
+
+/-- **The first Frölicher differential is induced by `∂`** on every Dolbeault class. -/
+@[simp] theorem firstDifferential_mk (z : Dolbeault.closedForms E M ℂ p q) :
+    firstDifferential E M p q (dolbeaultCohomology.mk p q z) =
+      dolbeaultCohomology.classOfType (p + 1) q (k := p + q + 1) (by omega) ((J).del z.val.val)
+        (((J).mem_typeForms _ _ _).mp z.val.property).del (by
+          rw [delBar_del_ofComplexManifold, (Dolbeault.mem_closedForms _ _ _).mp z.property,
+            map_zero, neg_zero]) := by
+  obtain ⟨x, hx, hz⟩ := pure_representative E M p q z
+  have h : (firstPageEquiv E M p q).symm (dolbeaultCohomology.mk p q z) =
+      Submodule.Quotient.mk x := by
+    rw [LinearEquiv.symm_apply_eq, firstPageEquiv_mk, hz]
+  rw [firstDifferential_apply, h, CochainComplex.SubmoduleFiltration.pageD_mk]
+  apply firstPageEquivOfEq_mk
+  rw [CochainComplex.SubmoduleFiltration.coe_almostCyclesD_apply, formEquiv_d, hx,
+    mextDerivₗ_eq_del_add_delBar_ofComplexManifold,
+    (Dolbeault.mem_closedForms _ _ _).mp z.property, add_zero]
 
 end TauCeti.Frolicher

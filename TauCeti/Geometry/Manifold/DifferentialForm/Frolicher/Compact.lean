@@ -41,7 +41,7 @@ theorem finrank_deRhamCohomology_le_sum_dolbeault (k : ℕ) :
     finrank ℝ (deRhamCohomology 𝓘(ℝ, E) M k) ≤
       ∑ p ∈ range (k + 1), finrank ℂ (dolbeaultCohomology E M ℂ p (k - p)) := by
   rw [← diagonal_one]
-  exact betti_le_diagonal E M (finiteDimensional_dolbeaultCohomology E M) le_rfl k
+  exact betti_le_diagonal E M k (fun p q _ ↦ finiteDimensional_dolbeaultCohomology E M p q) le_rfl
 
 /-- **Frölicher's equality criterion.** The spectral sequence degenerates at its first
 page if and only if equality holds in Frölicher's inequality in every total degree. -/
@@ -62,9 +62,11 @@ theorem alternatingSum_finrank_deRhamCohomology_eq_dolbeault :
       (-1 : ℤ) ^ k * (∑ p ∈ range (k + 1), finrank ℂ (dolbeaultCohomology E M ℂ p (k - p))) := by
   have : Subsingleton ((complexDeRhamComplex 𝓘(ℝ, E) M).X (2 * finrank ℂ E + 1)) := by
     rcases isEmpty_or_nonempty M with h | h
-    · exact (formEquiv E M _).injective.subsingleton
+    · exact (complexDeRhamComplex.formEquiv 𝓘(ℝ, E) (M := M) _).injective.subsingleton
     have := FiniteDimensional.of_locallyCompact_manifold M 𝓘(ℂ, E)
-    exact subsingleton_total_of_lt E M (Nat.lt_succ_self _)
+    apply complexDeRhamComplex.subsingleton_X_of_finrank_lt
+    rw [finrank_real_of_complex]
+    exact Nat.lt_succ_self _
   simpa only [diagonal_one] using
     alternating_betti_eq_diagonal E M (finiteDimensional_dolbeaultCohomology E M) (2 * finrank ℂ E)
 
