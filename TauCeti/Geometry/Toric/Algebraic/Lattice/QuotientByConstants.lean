@@ -26,19 +26,12 @@ namespace TauCeti.Toric
 /-- Coordinatewise integer casting modulo constant functions. -/
 def quotientByConstantsIntCast (ι : Type*) :
     QuotientByConstants ℤ ι →+ QuotientByConstants ℝ ι :=
-  ((Submodule.Quotient.restrictScalarsEquiv ℤ (ℝ ∙ (1 : ι → ℝ))).toLinearMap.comp
-    ((ℤ ∙ (1 : ι → ℤ)).mapQ ((ℝ ∙ (1 : ι → ℝ)).restrictScalars ℤ)
-      ((Algebra.linearMap ℤ ℝ).compLeft ι) (by
-        rw [span_singleton_le_iff_mem]
-        exact mem_span_singleton.mpr ⟨1, by ext i; simp⟩))).toAddMonoidHom
+  (QuotientByConstants.coeffMap ℤ ℝ ι).toAddMonoidHom
 
 @[simp] theorem quotientByConstantsIntCast_mk (ι : Type*) (v : ι → ℤ) :
     quotientByConstantsIntCast ι (Submodule.Quotient.mk v) =
-      Submodule.Quotient.mk (fun i ↦ (v i : ℝ)) := by
-  simp only [quotientByConstantsIntCast, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
-    Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap, Submodule.Quotient.restrictScalarsEquiv_mk]
-  exact congrArg (fun w : ι → ℝ ↦ (Submodule.Quotient.mk w : QuotientByConstants ℝ ι))
-    (funext fun i ↦ by simp [LinearMap.compLeft_apply])
+      Submodule.Quotient.mk (fun i ↦ (v i : ℝ)) :=
+  QuotientByConstants.coeffMap_mk ℤ ℝ ι v
 
 /-- The induced casting map is injective, including for an empty coordinate set. -/
 theorem quotientByConstantsIntCast_injective (ι : Type*) :

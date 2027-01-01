@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import TauCeti.LinearAlgebra.LinearMap.ScalarTower
-public import TauCeti.LinearAlgebra.Pi.FunLeftAlgebraMap
+public import TauCeti.LinearAlgebra.Pi.FunLeft.Single
 
 /-!
 # Functions modulo constants
 
-The quotient of a function module by the constant functions preserves coordinate differences. It is
-functorial: a map `φ : τ → σ` and an `R`-algebra `S` induce the map
-`TauCeti.QuotientByConstants.map S φ` from functions on `σ` with values in `R` to functions on `τ`
-with values in `S`, modulo constants.
+The quotient of a function module by the constant functions preserves coordinate differences.
+Precomposition with a map `f : ι → κ` fixes the constants, so it induces a linear map
+`TauCeti.QuotientByConstants.funLeft R f` from `R^κ` modulo constants to `R^ι` modulo constants,
+contravariantly functorial in `f`. An `R`-algebra `S` induces the change of coefficients
+`TauCeti.QuotientByConstants.coeffMap R S ι` from `R^ι` modulo constants to `S^ι` modulo constants.
 -/
 
 public section
@@ -41,40 +43,84 @@ theorem sub_eq_sub_of_quotientByConstants_mk_eq {R ι : Type*} [Ring R] {v w : �
 
 namespace QuotientByConstants
 
-variable {R : Type*} [CommRing R] (S : Type*) [Ring S] [Algebra R S] {σ τ υ : Type*}
+/-- Precomposition with `f` preserves the constants. -/
+theorem span_one_le_comap_funLeft (R : Type*) [Semiring R] {ι κ : Type*} (f : ι → κ) :
+    R ∙ (1 : κ → R) ≤ (R ∙ (1 : ι → R)).comap (LinearMap.funLeft R R f) := by
+  rw [span_singleton_le_iff_mem, mem_comap, LinearMap.funLeft_one]
+  exact mem_span_singleton_self _
 
-/-- The map of functions modulo constants induced by precomposition with `φ : τ → σ`, with
-coefficients extended from `R` to the `R`-algebra `S`. -/
-protected def map (φ : τ → σ) : QuotientByConstants R σ →ₗ[R] QuotientByConstants S τ :=
-  (LinearMap.funLeftAlgebraMap S φ).mapQOfTower fun v hv ↦ by
+variable (R : Type*) [Ring R] {ι κ υ : Type*}
+
+/-- The map `R^κ ⧸ R ∙ (1, …, 1) → R^ι ⧸ R ∙ (1, …, 1)` induced by precomposition with
+`f : ι → κ`. -/
+def funLeft (f : ι → κ) : QuotientByConstants R κ →ₗ[R] QuotientByConstants R ι :=
+  mapQ _ _ (LinearMap.funLeft R R f) (span_one_le_comap_funLeft R f)
+
+/-- The induced map sends the class of `v` to the class of `v ∘ f`. -/
+@[simp]
+theorem funLeft_mk (f : ι → κ) (v : κ → R) :
+    funLeft R f (Submodule.Quotient.mk v) =
+      (Submodule.Quotient.mk (v ∘ f) : QuotientByConstants R ι) :=
+  mapQ_apply _ _ _ v
+
+/-- The induced map is compatible with the projections onto the quotients. -/
+theorem funLeft_comp_mkQ (f : ι → κ) :
+    funLeft R f ∘ₗ (R ∙ (1 : κ → R)).mkQ = (R ∙ (1 : ι → R)).mkQ ∘ₗ LinearMap.funLeft R R f :=
+  mapQ_mkQ _ _ _
+
+/-- The identity of `ι` induces the identity. -/
+@[simp]
+theorem funLeft_id : funLeft R (id : ι → ι) = LinearMap.id :=
+  linearMap_qext _ (LinearMap.ext fun v ↦ funLeft_mk R id v)
+
+/-- The induced maps are contravariant: `(f ∘ g)^* = g^* ∘ f^*`. -/
+theorem funLeft_comp (f : ι → κ) (g : υ → ι) :
+    funLeft R (f ∘ g) = funLeft R g ∘ₗ funLeft R f :=
+  linearMap_qext _ (LinearMap.ext fun v ↦ by simp [Function.comp_assoc])
+
+/-! ### Change of coefficients -/
+
+section CoeffMap
+
+variable (R S T ι : Type*) [CommRing R]
+
+/-- The map `R^ι ⧸ R ∙ (1, …, 1) → S^ι ⧸ S ∙ (1, …, 1)` induced by the structure map of an
+`R`-algebra `S`. -/
+def coeffMap [Ring S] [Algebra R S] : QuotientByConstants R ι →ₗ[R] QuotientByConstants S ι :=
+  ((Algebra.linearMap R S).compLeft ι).mapQOfTower fun v hv ↦ by
     obtain ⟨a, rfl⟩ := mem_span_singleton.mp hv
-    rw [map_smul, LinearMap.funLeftAlgebraMap_one]
-    exact smul_of_tower_mem _ a (mem_span_singleton_self _)
+    exact mem_span_singleton.mpr ⟨algebraMap R S a, by ext i; simp⟩
 
-/-- The induced map sends the class of `v` to the class of `v ∘ φ`. -/
+/-- The change of coefficients sends the class of `v` to the class of `algebraMap R S ∘ v`. -/
 @[simp]
-theorem map_mk (φ : τ → σ) (v : σ → R) :
-    QuotientByConstants.map (R := R) S φ (Submodule.Quotient.mk v) =
-      Submodule.Quotient.mk (LinearMap.funLeftAlgebraMap S φ v) := by
-  simp [QuotientByConstants.map]
+theorem coeffMap_mk [Ring S] [Algebra R S] (v : ι → R) :
+    coeffMap R S ι (Submodule.Quotient.mk v) = Submodule.Quotient.mk (algebraMap R S ∘ v) :=
+  LinearMap.mapQOfTower_mk _ _ v
 
-/-- The identity of the index type and of the coefficients induces the identity. -/
+/-- Unchanged coefficients induce the identity. -/
 @[simp]
-theorem map_id : QuotientByConstants.map R (id : σ → σ) =
-    (LinearMap.id : QuotientByConstants R σ →ₗ[R] QuotientByConstants R σ) := by
-  refine LinearMap.ext fun q ↦ ?_
-  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  simp
+theorem coeffMap_self : coeffMap R R ι = LinearMap.id :=
+  linearMap_qext _ (LinearMap.ext fun v ↦ coeffMap_mk R R ι v)
 
-/-- The induced maps compose, contravariantly in the index types and covariantly along a tower
-`R → S → T` of coefficient rings. -/
-theorem map_comp {S : Type*} [CommRing S] [Algebra R S] (T : Type*) [Ring T] [Algebra R T]
-    [Algebra S T] [IsScalarTower R S T] (φ : τ → σ) (ψ : υ → τ) :
-    (QuotientByConstants.map T ψ).restrictScalars R ∘ₗ QuotientByConstants.map S φ =
-      QuotientByConstants.map (R := R) T (φ ∘ ψ) := by
-  refine LinearMap.ext fun q ↦ ?_
+variable {R ι}
+
+/-- The changes of coefficients compose along a tower `R → S → T`. -/
+@[simp]
+theorem coeffMap_coeffMap [CommRing S] [Algebra R S] [Ring T] [Algebra R T] [Algebra S T]
+    [IsScalarTower R S T] (q : QuotientByConstants R ι) :
+    coeffMap S T ι (coeffMap R S ι q) = coeffMap R T ι q := by
   obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  simp [← LinearMap.funLeftAlgebraMap_comp (S := S) T φ ψ]
+  simp only [coeffMap_mk, ← Function.comp_assoc, ← RingHom.coe_comp,
+    ← IsScalarTower.algebraMap_eq]
+
+/-- The change of coefficients commutes with the maps induced by precomposition. -/
+theorem coeffMap_funLeft [Ring S] [Algebra R S] {κ : Type*} (f : ι → κ)
+    (q : QuotientByConstants R κ) :
+    coeffMap R S ι (funLeft R f q) = funLeft S f (coeffMap R S κ q) := by
+  obtain ⟨v, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  simp only [coeffMap_mk, funLeft_mk, Function.comp_assoc]
+
+end CoeffMap
 
 end QuotientByConstants
 

@@ -5,56 +5,61 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Finset.NoncommProd
-public import Mathlib.Data.Finset.Sym
-public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.AlgebraicTopology.DividedPowerSimplex.Forms
+public import TauCeti.Algebra.Homology.DG.Algebra.Category
+public import Mathlib.AlgebraicTopology.SimplexCategory.Defs
 
 /-!
-# Pullback of relative divided-power forms along vertex maps
+# Pullback of relative divided-power forms
 
-Let `φ : τ → σ` be a map of vertex sets and `S` an algebra over the commutative ring `R`. It
-induces the `R`-algebra map
+A map of vertex sets `φ : τ → σ` induces the linear map `R^σ → R^τ`, `v ↦ v ∘ φ`, which sends the
+`i`-th basis vector to the sum of the basis vectors in the fibre `φ⁻¹(i)` and the constant vector
+`(1, …, 1)` to the constant vector. It therefore induces a map on the quotients by the constants,
+and so a map of the relative divided-power forms (`TauCeti.DividedPowerSimplex.Forms`)
 
-`TauCeti.DividedPowerSimplex.map S φ : Ω(σ, R) → Ω(τ, S)`
+`φ^* : Ω(σ, R) → Ω(τ, R)`,
 
-of relative divided-power forms which sends the divided power `γᵣ(v)` of a function `v : σ → R` to
-`γᵣ(v ∘ φ)`, with coefficients extended to `S`. If the fibre of `i` is finite, it sends the
-coordinate `xᵢ` to the fibre sum `∑_{φ j = i} xⱼ`, and `dxᵢ` to `∑_{φ j = i} dxⱼ`. On the divided
-powers it is given by the divided-power addition formula, so for a noninjective `φ` there are mixed
-terms: if the fibre of `i` is `{j, k}`, then `γᵣ(xᵢ)` goes to `∑_{a + b = r} γₐ(xⱼ) γ_b(xₖ)`. In
-general this does not follow from the formula for `xᵢ` and `xᵢ ^ r = r! γᵣ(xᵢ)`, because
-multiplication by `r!` need not be injective.
+which is a morphism of differential graded `R`-algebras
+(`TauCeti.DividedPowerSimplex.pullback`). On generators it is
 
-These maps commute with the differentials, preserve the exterior degree and the divided powers
-`γᵣ(t)` of the coordinate sum, and compose contravariantly in the vertices and covariantly in the
-coefficients. For `S = R` they are the pullbacks `TauCeti.DividedPowerSimplex.pullback R φ`, which
-are maps of differential graded `R`-algebras; for `φ = id` they are the changes of coefficients.
-No injectivity, surjectivity or finiteness is needed for their construction.
+`φ^* xᵢ = ∑_{φ j = i} xⱼ`,  `φ^* dxᵢ = ∑_{φ j = i} dxⱼ`,
+
+and it preserves the coordinate sum `t` and its divided powers. No injectivity or surjectivity of
+`φ` is assumed. When `φ` is not injective, the image `φ^* γᵣ(xᵢ) = γᵣ(∑_{φ j = i} xⱼ)` is computed
+by the divided-power addition formula (`TauCeti.DividedPowerSimplex.pullback_dpCoord`). For
+instance, collapsing an edge pulls `γ₂(x₀)` back to `γ₂(x₀) + x₀ x₁ + γ₂(x₁)`, retaining the mixed
+term (`TauCeti.DividedPowerSimplex.pullback_const_dpCoord_two`). A vertex outside the image of
+`φ`, as for a face map, has its coordinate and differential pulled back to zero.
+
+The pullbacks are functorial, so restricting to the maps of the simplex category gives the
+simplicial differential graded algebra `n ↦ Ω({0, …, n}, R)`
+(`TauCeti.DividedPowerSimplex.simplicialDGAlgebra`), including all its degeneracies.
 
 ## Main definitions
 
-* `TauCeti.DividedPowerSimplex.map S φ`: the map `Ω(σ, R) → Ω(τ, S)` of a vertex map `φ : τ → σ`
-  and an `R`-algebra `S`.
-* `TauCeti.DividedPowerSimplex.pullback R φ`: the DG algebra map `Ω(σ, R) → Ω(τ, R)`.
+* `TauCeti.DividedPowerSimplex.pullback R φ`: the DG algebra map `Ω(σ, R) → Ω(τ, R)` induced by
+  `φ : τ → σ`.
+* `TauCeti.DividedPowerSimplex.simplicialDGAlgebra R`: the simplicial DG algebra of relative
+  divided-power forms on the standard simplices.
 
 ## Main results
 
-* `TauCeti.DividedPowerSimplex.map_algebraMap_dp`,
-  `TauCeti.DividedPowerSimplex.map_ι_one_tmul_mk`: the values on the generators `γᵣ(v)` and the
-  one-forms of functions `v : σ → R`, for arbitrary vertex sets.
-* `TauCeti.DividedPowerSimplex.map_coord_of_fiber_eq`,
-  `TauCeti.DividedPowerSimplex.map_dcoord_of_fiber_eq`,
-  `TauCeti.DividedPowerSimplex.map_dpCoord_of_fiber_eq`: the values on the coordinates with finite
-  fibre, their differentials and their divided powers. For finite `τ` these are
-  `TauCeti.DividedPowerSimplex.map_coord`, `TauCeti.DividedPowerSimplex.map_dcoord` and
-  `TauCeti.DividedPowerSimplex.map_dpCoord`.
-* `TauCeti.DividedPowerSimplex.map_dpCoordSum`: the divided powers of the coordinate sum are
-  preserved.
-* `TauCeti.DividedPowerSimplex.differential_map`: the maps commute with the differentials.
-* `TauCeti.DividedPowerSimplex.map_id`, `TauCeti.DividedPowerSimplex.map_map`: the identity and
-  composition laws, the latter along a tower of coefficient rings.
-* `TauCeti.DividedPowerSimplex.map_id_pullback`: pullback commutes with change of coefficients.
+* `TauCeti.DividedPowerSimplex.pullback_apply`: the pullback is the map `DividedPowerForms.map`
+  induced by precomposition with `φ`, so the general API of that map applies to it.
+* `TauCeti.DividedPowerSimplex.pullback_coord`, `TauCeti.DividedPowerSimplex.pullback_dcoord`,
+  `TauCeti.DividedPowerSimplex.pullback_dpCoord`: the values on the generators.
+* `TauCeti.DividedPowerSimplex.pullback_dpCoordSum`,
+  `TauCeti.DividedPowerSimplex.pullback_coordSum`: the pullback preserves `t` and its divided
+  powers.
+* `TauCeti.DividedPowerSimplex.pullback_dpCoord_apply_of_injective`,
+  `TauCeti.DividedPowerSimplex.pullback_dcoord_of_notMem_range` and their companions: an injective
+  map, such as a face map, pulls the coordinates at its image back to coordinates, and any map kills
+  the coordinates and differentials of the vertices outside its image.
+* `TauCeti.DividedPowerSimplex.pullback_predAbove_dpCoord_self`,
+  `TauCeti.DividedPowerSimplex.pullback_predAbove_dcoord_self`: the `i`-th degeneracy sends
+  `γᵣ(xᵢ)` to `∑_{a + b = r} γₐ(xᵢ) γ_b(xᵢ₊₁)` and `dxᵢ` to `dxᵢ + dxᵢ₊₁`.
+* `TauCeti.DividedPowerSimplex.pullback_id`, `TauCeti.DividedPowerSimplex.pullback_comp`: identity
+  and contravariant composition laws.
 
 ## References
 
@@ -65,219 +70,221 @@ public section
 
 noncomputable section
 
-open TensorProduct DividedPowerAlgebra
+open CategoryTheory Opposite TensorProduct DividedPowerAlgebra
 
 namespace TauCeti.DividedPowerSimplex
 
-variable {R : Type*} [CommRing R] (S : Type*) [CommRing S] [Algebra R S] {σ τ υ : Type*}
+variable (R : Type*) [CommRing R] {σ τ υ : Type*}
 
-/-- The map `Ω(σ, R) → Ω(τ, S)` of relative divided-power forms induced by a vertex map
-`φ : τ → σ` and an `R`-algebra `S`. It sends `γᵣ(v)`, for a function `v : σ → R`, to `γᵣ(v ∘ φ)`
-with coefficients extended to `S`, so if the fibre of `i` is finite it sends `xᵢ` to
-`∑_{φ j = i} xⱼ` and `dxᵢ` to `∑_{φ j = i} dxⱼ`. -/
-protected def map (φ : τ → σ) : Forms R σ →ₐ[R] Forms S τ :=
-  DividedPowerForms.map S (LinearMap.funLeftAlgebraMap S φ) (QuotientByConstants.map S φ)
-
-variable (φ : τ → σ)
-
-/-- The value of `DividedPowerSimplex.map S φ` on the divided power of a function `v : σ → R`: it is
-the divided power of `v ∘ φ`, with coefficients extended to `S`. -/
-@[simp]
-theorem map_algebraMap_dp (r : ℕ) (v : σ → R) :
-    DividedPowerSimplex.map S φ (algebraMap _ (Forms R σ) (dp R r v)) =
-      algebraMap _ (Forms S τ) (dp S r (LinearMap.funLeftAlgebraMap S φ v)) := by
-  rw [DividedPowerSimplex.map, DividedPowerForms.map_algebraMap, map_apply_dp]
-
-/-- The value of `DividedPowerSimplex.map S φ` on the one-form of a function `v : σ → R`: it is the
-one-form of `v ∘ φ`, with coefficients extended to `S`. -/
-@[simp]
-theorem map_ι_one_tmul_mk (v : σ → R) :
-    DividedPowerSimplex.map S φ (ExteriorAlgebra.ι _
-        (1 ⊗ₜ[R] Submodule.Quotient.mk (p := R ∙ (1 : σ → R)) v)) =
-      ExteriorAlgebra.ι _ (1 ⊗ₜ[S] Submodule.Quotient.mk (p := S ∙ (1 : τ → S))
-        (LinearMap.funLeftAlgebraMap S φ v)) := by
-  rw [DividedPowerSimplex.map, DividedPowerForms.map_ι_tmul, map_one, QuotientByConstants.map_mk]
-
-/-- The maps of relative divided-power forms preserve the exterior degree. -/
-theorem map_mem_restrictScalarsIntegerGrading {p : ℤ} {x : Forms R σ}
-    (hx : x ∈ ExteriorAlgebra.restrictScalarsIntegerGrading R (DividedPowerAlgebra R (σ → R))
-      (DividedPowerAlgebra R (σ → R) ⊗[R] QuotientByConstants R σ) p) :
-    DividedPowerSimplex.map S φ x ∈
-      ExteriorAlgebra.restrictScalarsIntegerGrading S (DividedPowerAlgebra S (τ → S))
-        (DividedPowerAlgebra S (τ → S) ⊗[S] QuotientByConstants S τ) p :=
-  DividedPowerForms.map_mem_restrictScalarsIntegerGrading S _ _ hx
-
-/-- **The maps of relative divided-power forms commute with the differentials.** -/
-@[simp]
-theorem differential_map (x : Forms R σ) :
-    differential S τ (DividedPowerSimplex.map S φ x) =
-      DividedPowerSimplex.map S φ (differential R σ x) := by
-  rw [differential_eq_liftExterior, differential_eq_liftExterior]
-  exact DividedPowerForms.liftExterior_derivation_map S _ _
-    (fun v ↦ (QuotientByConstants.map_mk S φ v).symm) x
-
-/-- The divided powers `γᵣ(t)` of the coordinate sum are preserved. -/
-@[simp]
-theorem map_dpCoordSum (r : ℕ) :
-    DividedPowerSimplex.map S φ (dpCoordSum R σ r) = dpCoordSum S τ r := by
-  rw [dpCoordSum_def, dpCoordSum_def, map_algebraMap_dp, LinearMap.funLeftAlgebraMap_one]
-
-/-- The coordinate sum `t` is preserved. -/
-@[simp]
-theorem map_coordSum : DividedPowerSimplex.map S φ (coordSum R σ) = coordSum S τ := by
-  rw [← dpCoordSum_one, map_dpCoordSum, dpCoordSum_one]
-
-/-- The identity vertex map and the identity of the coefficients induce the identity. -/
-@[simp]
-theorem map_id : DividedPowerSimplex.map R (id : σ → σ) = AlgHom.id R (Forms R σ) := by
-  rw [DividedPowerSimplex.map, LinearMap.funLeftAlgebraMap_id, QuotientByConstants.map_id,
-    DividedPowerForms.map_id]
-
-/-- The maps of relative divided-power forms compose, contravariantly in the vertices and
-covariantly along a tower `R → S → T` of coefficient rings. -/
-@[simp]
-theorem map_map (T : Type*) [CommRing T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
-    (ψ : υ → τ) (x : Forms R σ) :
-    DividedPowerSimplex.map T ψ (DividedPowerSimplex.map S φ x) =
-      DividedPowerSimplex.map T (φ ∘ ψ) x := by
-  rw [DividedPowerSimplex.map, DividedPowerSimplex.map, DividedPowerForms.map_map,
-    LinearMap.funLeftAlgebraMap_comp, QuotientByConstants.map_comp, DividedPowerSimplex.map]
-
-/-! ### Values on the coordinates -/
-
-section Coordinates
-
-variable [DecidableEq σ] [DecidableEq τ]
-
-/-- If the fibre of `i` is the finite set `s`, then `dxᵢ` goes to `∑_{j ∈ s} dxⱼ`. -/
-theorem map_dcoord_of_fiber_eq {i : σ} {s : Finset τ} (hs : ∀ j, j ∈ s ↔ φ j = i) :
-    DividedPowerSimplex.map S φ (dcoord R σ i) = ∑ j ∈ s, dcoord S τ j := by
-  rw [dcoord_def, map_ι_one_tmul_mk, LinearMap.funLeftAlgebraMap_single S hs, map_one]
-  simp only [dcoord_def, ← Submodule.mkQ_apply, map_sum, tmul_sum]
-
-/-- If the fibre of `i` is the finite set `s`, then `xᵢ` goes to `∑_{j ∈ s} xⱼ`. -/
-theorem map_coord_of_fiber_eq {i : σ} {s : Finset τ} (hs : ∀ j, j ∈ s ↔ φ j = i) :
-    DividedPowerSimplex.map S φ (coord R σ i) = ∑ j ∈ s, coord S τ j := by
-  rw [← dpCoord_one, dpCoord_def, map_algebraMap_dp, LinearMap.funLeftAlgebraMap_single S hs,
-    map_one, ← embed_def]
-  simp only [coord_def, map_sum]
-
-/-- **The divided powers of the coordinates pull back by the divided-power addition formula**: if
-the fibre of `i` is the finite set `s`, then `γᵣ(xᵢ)` goes to the sum, over the multisets `k` of
-size `r` in `s`, of the products `∏_{j ∈ s} γ_{k(j)}(xⱼ)`, where `k(j)` is the multiplicity of
-`j`. -/
-theorem map_dpCoord_of_fiber_eq {i : σ} {s : Finset τ} (hs : ∀ j, j ∈ s ↔ φ j = i) (r : ℕ) :
-    DividedPowerSimplex.map S φ (dpCoord R σ r i) =
-      ∑ k ∈ s.sym r, s.noncommProd (fun j ↦ dpCoord S τ (Multiset.count j k) j)
-        fun _ _ _ _ _ ↦ dpCoord_commute S τ _ _ _ := by
-  rw [dpCoord_def, map_algebraMap_dp, LinearMap.funLeftAlgebraMap_single S hs, map_one, dp_sum,
-    map_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← Finset.noncommProd_eq_prod]
-  exact (Finset.map_noncommProd _ _ (fun _ _ _ _ _ ↦ Commute.all _ _) _).trans
-    (Finset.noncommProd_congr rfl (fun j _ ↦ (dpCoord_def S τ _ j).symm) _)
-
-/-- For finite `τ`, `dxᵢ` goes to the sum of the `dxⱼ` over the fibre of `i`. -/
-@[simp]
-theorem map_dcoord [Fintype τ] (i : σ) :
-    DividedPowerSimplex.map S φ (dcoord R σ i) = ∑ j with φ j = i, dcoord S τ j :=
-  map_dcoord_of_fiber_eq S φ (by simp)
-
-/-- For finite `τ`, `xᵢ` goes to the sum of the `xⱼ` over the fibre of `i`. -/
-@[simp]
-theorem map_coord [Fintype τ] (i : σ) :
-    DividedPowerSimplex.map S φ (coord R σ i) = ∑ j with φ j = i, coord S τ j :=
-  map_coord_of_fiber_eq S φ (by simp)
-
-/-- For finite `τ`, `γᵣ(xᵢ)` goes to the sum, over the multisets `k` of size `r` in the fibre of
-`i`, of the products `∏ⱼ γ_{k(j)}(xⱼ)`, where `k(j)` is the multiplicity of `j`. -/
-theorem map_dpCoord [Fintype τ] (r : ℕ) (i : σ) :
-    DividedPowerSimplex.map S φ (dpCoord R σ r i) =
-      ∑ k ∈ Finset.sym {j | φ j = i} r,
-        Finset.noncommProd {j | φ j = i} (fun j ↦ dpCoord S τ (Multiset.count j k) j)
-          fun _ _ _ _ _ ↦ dpCoord_commute S τ _ _ _ :=
-  map_dpCoord_of_fiber_eq S φ (by simp) r
-
-/-- If the fibre of `i` is `{j, k}`, then `γᵣ(xᵢ)` goes to `∑_{a + b = r} γₐ(xⱼ) γ_b(xₖ)`. In
-particular `γ₂(xᵢ)` goes to `γ₂(xⱼ) + xⱼ xₖ + γ₂(xₖ)`, with a mixed term. -/
-theorem map_dpCoord_of_fiber_eq_pair {i : σ} {j k : τ} (hjk : j ≠ k)
-    (h : ∀ l, φ l = i ↔ l = j ∨ l = k) (r : ℕ) :
-    DividedPowerSimplex.map S φ (dpCoord R σ r i) =
-      ∑ a ∈ Finset.antidiagonal r, dpCoord S τ a.1 j * dpCoord S τ a.2 k := by
-  rw [dpCoord_def, map_algebraMap_dp,
-    LinearMap.funLeftAlgebraMap_single S (s := {j, k}) (by simp [h]), Finset.sum_pair hjk, dp_add]
-  simp only [map_one, map_sum, map_mul, dpCoord_def]
-
-/-- If the fibre of `i` is the single vertex `j`, then `γᵣ(xᵢ)` goes to `γᵣ(xⱼ)`. -/
-theorem map_dpCoord_of_fiber_eq_singleton {i : σ} {j : τ} (h : ∀ l, φ l = i ↔ l = j) (r : ℕ) :
-    DividedPowerSimplex.map S φ (dpCoord R σ r i) = dpCoord S τ r j := by
-  rw [dpCoord_def, map_algebraMap_dp,
-    LinearMap.funLeftAlgebraMap_single S (s := {j}) (by simp [h]), Finset.sum_singleton, map_one,
-    dpCoord_def]
-
-/-- If the fibre of `i` is the single vertex `j`, then `dxᵢ` goes to `dxⱼ`. -/
-theorem map_dcoord_of_fiber_eq_singleton {i : σ} {j : τ} (h : ∀ l, φ l = i ↔ l = j) :
-    DividedPowerSimplex.map S φ (dcoord R σ i) = dcoord S τ j := by
-  rw [map_dcoord_of_fiber_eq S φ (s := {j}) (by simp [h]), Finset.sum_singleton]
-
-omit [DecidableEq τ] in
-/-- The positive divided powers of a coordinate outside the range of the vertex map go to zero. -/
-theorem map_dpCoord_succ_of_notMem_range {i : σ} (hi : i ∉ Set.range φ) (r : ℕ) :
-    DividedPowerSimplex.map S φ (dpCoord R σ (r + 1) i) = 0 := by
-  classical
-  rw [dpCoord_def, map_algebraMap_dp,
-    LinearMap.funLeftAlgebraMap_single S (s := ∅) fun j ↦ by simpa using fun h ↦ hi ⟨j, h⟩,
-    Finset.sum_empty, dp_null_of_ne_zero r.succ_ne_zero, map_zero]
-
-omit [DecidableEq τ] in
-/-- The differential of a coordinate outside the range of the vertex map goes to zero. -/
-theorem map_dcoord_of_notMem_range {i : σ} (hi : i ∉ Set.range φ) :
-    DividedPowerSimplex.map S φ (dcoord R σ i) = 0 := by
-  rw [← differential_coord, ← dpCoord_one, ← differential_map,
-    map_dpCoord_succ_of_notMem_range S φ hi 0, map_zero]
-
-end Coordinates
-
-/-! ### Pullback as a map of differential graded algebras -/
-
-section Pullback
-
-variable (R)
-
-/-- **Pullback of relative divided-power forms** along a vertex map `φ : τ → σ`, as a map
-`Ω(σ, R) → Ω(τ, R)` of differential graded `R`-algebras. Its values are those of
-`TauCeti.DividedPowerSimplex.map R φ`. -/
+/-- **The pullback of relative divided-power forms** along a map of vertex sets `φ : τ → σ`: the
+morphism of differential graded algebras `φ^* : Ω(σ, R) → Ω(τ, R)` induced by precomposition with
+`φ`, `R^σ → R^τ`. It sends `γᵣ(xᵢ)` to `γᵣ(∑_{φ j = i} xⱼ)` and `dxᵢ` to `∑_{φ j = i} dxⱼ`. -/
 def pullback (φ : τ → σ) : DGAlgHom (isDGAlgebra R σ) (isDGAlgebra R τ) where
-  toAlgHom := DividedPowerSimplex.map R φ
-  map_mem := map_mem_restrictScalarsIntegerGrading R φ
-  map_d' := differential_map R φ
+  toAlgHom := DividedPowerForms.map R (LinearMap.funLeft R R φ) (QuotientByConstants.funLeft R φ)
+  map_mem := DividedPowerForms.map_mem_restrictScalarsIntegerGrading R _ _
+  map_d' x := by
+    rw [differential_eq_liftExterior, differential_eq_liftExterior]
+    exact DividedPowerForms.liftExterior_derivation_map (h := QuotientByConstants.funLeft R φ) _ R
+      (QuotientByConstants.funLeft_mk R φ) x
 
-@[simp]
+/-- The pullback is the map `DividedPowerForms.map` of divided-power forms induced by
+precomposition with `φ` on `R^σ` and on its quotient by the constants. -/
 theorem pullback_apply (φ : τ → σ) (x : Forms R σ) :
-    pullback R φ x = DividedPowerSimplex.map R φ x :=
+    pullback R φ x =
+      DividedPowerForms.map R (LinearMap.funLeft R R φ) (QuotientByConstants.funLeft R φ) x :=
   (rfl)
 
+/-- In degree zero the pullback is the map of divided power algebras induced by precomposition with
+`φ`. -/
+@[simp]
+theorem pullback_algebraMap (φ : τ → σ) (a : DividedPowerAlgebra R (σ → R)) :
+    pullback R φ (algebraMap _ (Forms R σ) a) =
+      algebraMap _ (Forms R τ) (DividedPowerAlgebra.map R (LinearMap.funLeft R R φ) a) :=
+  DividedPowerForms.map_algebraMap R _ _ a
+
+/-- The pullback sends the one-form `ι (1 ⊗ₜ [v])` to `ι (1 ⊗ₜ [v ∘ φ])`. -/
+theorem pullback_ι_one_tmul_mk (φ : τ → σ) (v : σ → R) :
+    pullback R φ (ExteriorAlgebra.ι _
+      (1 ⊗ₜ[R] Submodule.Quotient.mk (p := R ∙ (1 : σ → R)) v)) =
+      ExteriorAlgebra.ι _ (1 ⊗ₜ[R] Submodule.Quotient.mk (p := R ∙ (1 : τ → R)) (v ∘ φ)) := by
+  rw [pullback_apply, DividedPowerForms.map_ι_tmul, map_one, QuotientByConstants.funLeft_mk]
+
+/-- The pullback commutes with the grade involution. -/
+@[simp]
+theorem pullback_involute (φ : τ → σ) (x : Forms R σ) :
+    pullback R φ (CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm _ _)) (pullback R φ x) :=
+  DividedPowerForms.map_involute R _ _ x
+
+/-- The pullback preserves the divided powers `γᵣ(t)` of the coordinate sum. -/
+@[simp]
+theorem pullback_dpCoordSum (φ : τ → σ) (r : ℕ) :
+    pullback R φ (dpCoordSum R σ r) = dpCoordSum R τ r := by
+  rw [dpCoordSum_def, pullback_algebraMap, map_apply_dp, LinearMap.funLeft_one, dpCoordSum_def]
+
+/-- The pullback preserves the coordinate sum `t`. -/
+@[simp]
+theorem pullback_coordSum (φ : τ → σ) : pullback R φ (coordSum R σ) = coordSum R τ := by
+  rw [← dpCoordSum_one, pullback_dpCoordSum, dpCoordSum_one]
+
+/-! ### Identity and composition -/
+
+/-- The identity of the vertex set pulls back to the identity. -/
 @[simp]
 theorem pullback_id : pullback R (id : σ → σ) = DGAlgHom.id (isDGAlgebra R σ) := by
+  have h' : LinearMap.funLeft R R (id : σ → σ) = LinearMap.id :=
+    LinearMap.ext (LinearMap.funLeft_id R R)
   ext x
-  simp
+  rw [DGAlgHom.id_apply, pullback_apply, QuotientByConstants.funLeft_id, h',
+    DividedPowerForms.map_id, AlgHom.id_apply]
 
-/-- Pullback is contravariant in the vertex map. -/
+/-- **The pullback is contravariant**: `(φ ∘ ψ)^* = ψ^* ∘ φ^*`. -/
+theorem pullback_comp (φ : τ → σ) (ψ : υ → τ) :
+    pullback R (φ ∘ ψ) = (pullback R ψ).comp (pullback R φ) := by
+  ext x
+  rw [DGAlgHom.comp_apply, pullback_apply, pullback_apply, pullback_apply,
+    QuotientByConstants.funLeft_comp,
+    LinearMap.funLeft_comp, DividedPowerForms.map_comp, AlgHom.comp_apply]
+
+/-! ### The pullback of the coordinates -/
+
+variable [DecidableEq σ]
+
+/-- **The pullback of a coordinate is the sum over its fibre**: `φ^* xᵢ = ∑_{φ j = i} xⱼ`. -/
 @[simp]
-theorem pullback_comp_pullback (φ : τ → σ) (ψ : υ → τ) :
-    (pullback R ψ).comp (pullback R φ) = pullback R (φ ∘ ψ) := by
-  ext x
-  simp
+theorem pullback_coord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (i : σ) :
+    pullback R φ (coord R σ i) = ∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), coord R τ j := by
+  simp only [coord_def, pullback_algebraMap, map_embed_apply, LinearMap.funLeft_single, map_sum]
 
-variable {R}
+/-- **The pullback of a differential is the sum over its fibre**: `φ^* dxᵢ = ∑_{φ j = i} dxⱼ`. -/
+@[simp]
+theorem pullback_dcoord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (i : σ) :
+    pullback R φ (dcoord R σ i) = ∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), dcoord R τ j := by
+  rw [← differential_coord, ← DGAlgHom.map_d, pullback_coord, map_sum]
+  simp only [differential_coord]
 
-/-- **Pullback commutes with change of coefficients**, the map
-`TauCeti.DividedPowerSimplex.map S id`. -/
-theorem map_id_pullback (φ : τ → σ) (x : Forms R σ) :
-    DividedPowerSimplex.map S id (pullback R φ x) =
-      pullback S φ (DividedPowerSimplex.map S id x) := by
-  simp
+/-- **The pullback of a divided power of a coordinate** is the divided power of the fibre sum:
+`φ^* γᵣ(xᵢ) = γᵣ(∑_{φ j = i} xⱼ)`. The divided-power addition formula
+`DividedPowerAlgebra.dp_sum` expands it as `∑_k ∏_{φ j = i} γ_{k(j)}(xⱼ)`, summed over the multisets
+`k` of size `r` on the fibre. -/
+theorem pullback_dpCoord [Fintype τ] [DecidableEq τ] (φ : τ → σ) (r : ℕ) (i : σ) :
+    pullback R φ (dpCoord R σ r i) =
+      algebraMap _ (Forms R τ)
+        (dp R r (∑ j ∈ Finset.univ.filter (fun j ↦ φ j = i), (Pi.single j 1 : τ → R))) := by
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, LinearMap.funLeft_single]
 
-end Pullback
+/-- If `φ` is injective, it pulls the divided powers of the coordinate at `φ j` back to those at
+`j`: `φ^* γᵣ(x_{φ j}) = γᵣ(xⱼ)`. -/
+theorem pullback_dpCoord_apply_of_injective [DecidableEq τ] {φ : τ → σ}
+    (hφ : Function.Injective φ) (r : ℕ) (j : τ) :
+    pullback R φ (dpCoord R σ r (φ j)) = dpCoord R τ r j := by
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp,
+    LinearMap.funLeft_single_of_injective R hφ, dpCoord_def]
+
+/-- If `φ` is injective, it pulls the coordinate at `φ j` back to that at `j`:
+`φ^* x_{φ j} = xⱼ`. -/
+theorem pullback_coord_apply_of_injective [DecidableEq τ] {φ : τ → σ}
+    (hφ : Function.Injective φ) (j : τ) :
+    pullback R φ (coord R σ (φ j)) = coord R τ j := by
+  rw [← dpCoord_one, pullback_dpCoord_apply_of_injective R hφ, dpCoord_one]
+
+/-- If `φ` is injective, it pulls the differential of the coordinate at `φ j` back to that at `j`:
+`φ^* dx_{φ j} = dxⱼ`. -/
+theorem pullback_dcoord_apply_of_injective [DecidableEq τ] {φ : τ → σ}
+    (hφ : Function.Injective φ) (j : τ) :
+    pullback R φ (dcoord R σ (φ j)) = dcoord R τ j := by
+  rw [← differential_coord, ← DGAlgHom.map_d, pullback_coord_apply_of_injective R hφ,
+    differential_coord]
+
+/-- A vertex outside the image of `φ`, as for a face map, has the positive divided powers of its
+coordinate pulled back to zero. -/
+theorem pullback_dpCoord_succ_of_notMem_range {φ : τ → σ} {i : σ} (hi : i ∉ Set.range φ)
+    (r : ℕ) : pullback R φ (dpCoord R σ (r + 1) i) = 0 := by
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp,
+    LinearMap.funLeft_single_of_notMem_range R hi,
+    dp_null_of_ne_zero r.succ_ne_zero, map_zero]
+
+/-- A vertex outside the image of `φ`, as for a face map, has its coordinate pulled back to zero. -/
+theorem pullback_coord_of_notMem_range {φ : τ → σ} {i : σ} (hi : i ∉ Set.range φ) :
+    pullback R φ (coord R σ i) = 0 := by
+  rw [← dpCoord_one, pullback_dpCoord_succ_of_notMem_range R hi]
+
+/-- A vertex outside the image of `φ`, as for a face map, has its differential pulled back to
+zero. -/
+theorem pullback_dcoord_of_notMem_range {φ : τ → σ} {i : σ} (hi : i ∉ Set.range φ) :
+    pullback R φ (dcoord R σ i) = 0 := by
+  rw [← differential_coord, ← DGAlgHom.map_d, pullback_coord_of_notMem_range R hi, map_zero]
+
+/-- If the fibre of `i` consists of two vertices `j` and `k`, then
+`φ^* γᵣ(xᵢ) = ∑_{a + b = r} γₐ(xⱼ) γ_b(xₖ)`. -/
+theorem pullback_dpCoord_of_fiber_eq_pair [DecidableEq τ] {φ : τ → σ} {i : σ} {j k : τ}
+    (hjk : j ≠ k) (h : ∀ l, φ l = i ↔ l = j ∨ l = k) (r : ℕ) :
+    pullback R φ (dpCoord R σ r i) =
+      ∑ a ∈ Finset.antidiagonal r, dpCoord R τ a.1 j * dpCoord R τ a.2 k := by
+  have hv : LinearMap.funLeft R R φ (Pi.single i 1) = Pi.single j 1 + Pi.single k 1 := by
+    ext l
+    rcases eq_or_ne l j with rfl | hl
+    · simp [Pi.single_apply, h, hjk]
+    · simp [Pi.single_apply, h, hl]
+  rw [dpCoord_def, pullback_algebraMap, map_apply_dp, hv, dp_add]
+  simp only [map_sum, map_mul, dpCoord_def]
+
+/-- **Collapsing an edge** `{0, 1} → {0}` pulls `γ₂(x₀)` back to `γ₂(x₀) + x₀ x₁ + γ₂(x₁)`: the
+mixed term `x₀ x₁` is retained. -/
+theorem pullback_const_dpCoord_two :
+    pullback R (fun _ : Fin 2 ↦ (0 : Fin 1)) (dpCoord R (Fin 1) 2 0) =
+      dpCoord R (Fin 2) 2 0 + coord R (Fin 2) 0 * coord R (Fin 2) 1 + dpCoord R (Fin 2) 2 1 := by
+  rw [pullback_dpCoord_of_fiber_eq_pair R Fin.zero_ne_one (by simp [Fin.forall_fin_two])]
+  simp [Finset.Nat.antidiagonal_succ]
+  abel
+
+/-- **The `i`-th degeneracy**, the pullback along `Fin.predAbove i`, sends `γᵣ(xᵢ)` to
+`∑_{a + b = r} γₐ(xᵢ) γ_b(xᵢ₊₁)`. -/
+theorem pullback_predAbove_dpCoord_self {n : ℕ} (i : Fin (n + 1)) (r : ℕ) :
+    pullback R i.predAbove (dpCoord R (Fin (n + 1)) r i) =
+      ∑ a ∈ Finset.antidiagonal r,
+        dpCoord R (Fin (n + 2)) a.1 i.castSucc * dpCoord R (Fin (n + 2)) a.2 i.succ := by
+  refine pullback_dpCoord_of_fiber_eq_pair R Fin.castSucc_lt_succ.ne (fun l ↦ ?_) r
+  -- Every vertex is `i.castSucc` or `i.castSucc.succAbove k`, which `i.predAbove` sends to `k`.
+  obtain rfl | ⟨k, rfl⟩ := Fin.eq_self_or_eq_succAbove i.castSucc l
+  · simp
+  · rw [Fin.predAbove_succAbove, ← Fin.succAbove_castSucc_self, Fin.succAbove_right_inj]
+    simp [Fin.succAbove_ne]
+
+/-- The `i`-th degeneracy sends `dxᵢ` to `dxᵢ + dxᵢ₊₁`. -/
+theorem pullback_predAbove_dcoord_self {n : ℕ} (i : Fin (n + 1)) :
+    pullback R i.predAbove (dcoord R (Fin (n + 1)) i) =
+      dcoord R (Fin (n + 2)) i.castSucc + dcoord R (Fin (n + 2)) i.succ := by
+  rw [← differential_coord, ← DGAlgHom.map_d, ← dpCoord_one, pullback_predAbove_dpCoord_self]
+  simp [Finset.Nat.antidiagonal_succ, add_comm]
+
+/-! ### The simplicial DG algebra -/
+
+/-- **The simplicial DG algebra of relative divided-power forms** on the standard simplices: in
+simplicial degree `n` it is `Ω({0, …, n}, R)`, and a map `θ : [m] → [n]` of the simplex category
+acts by the pullback along `θ`. -/
+@[expose]
+def simplicialDGAlgebra : SimplexCategoryᵒᵖ ⥤ DGAlgCat R where
+  obj n := DGAlgCat.of R (isDGAlgebra R (Fin (n.unop.len + 1)))
+  map f := DGAlgCat.ofHom (pullback R f.unop.toOrderHom)
+  map_id n := by
+    apply DGAlgCat.hom_ext
+    simp only [unop_id, SimplexCategory.id_toOrderHom, DGAlgCat.hom_ofHom, DGAlgCat.hom_id]
+    exact pullback_id R
+  map_comp f g := by
+    apply DGAlgCat.hom_ext
+    simp only [unop_comp, SimplexCategory.comp_toOrderHom, DGAlgCat.hom_comp, DGAlgCat.hom_ofHom]
+    exact pullback_comp R f.unop.toOrderHom g.unop.toOrderHom
+
+/-- In simplicial degree `n`, the simplicial DG algebra is `Ω({0, …, n}, R)`. -/
+theorem simplicialDGAlgebra_obj (n : SimplexCategoryᵒᵖ) :
+    (simplicialDGAlgebra R).obj n = DGAlgCat.of R (isDGAlgebra R (Fin (n.unop.len + 1))) :=
+  (rfl)
+
+/-- The simplicial operator of a map `θ` of the simplex category is the pullback along `θ`. -/
+@[simp]
+theorem simplicialDGAlgebra_map_hom {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
+    ((simplicialDGAlgebra R).map f).hom = pullback R f.unop.toOrderHom :=
+  (rfl)
 
 end TauCeti.DividedPowerSimplex
