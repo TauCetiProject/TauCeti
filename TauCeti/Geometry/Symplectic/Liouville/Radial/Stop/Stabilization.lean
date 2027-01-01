@@ -43,11 +43,32 @@ theorem relativeSkeleton_realEnds :
   rw [← relativeLiouvilleSkeleton_dilation_sphere_inter (c := 1) zero_lt_one,
     sphere_inter_realEnds, relativeLiouvilleSkeleton_dilation_realAxis zero_lt_one]
 
+/-- The ideal boundary of the real axis consists of its two ends. -/
+@[simp]
+theorem boundaryDirections_realAxis {c : ℝ} (hc : 0 < c) :
+    boundaryDirections hc (range Complex.ofReal) = {1, -1} := by
+  rw [← relativeSkeleton_realEnds, boundaryDirections_relativeSkeleton, sphere_inter_realEnds]
+
 /-- Stabilizing by the real axis amounts to taking the product stop with its two ends. -/
 @[simp]
 theorem boundaryDirections_prod_realAxis {c : ℝ} (hc : 0 < c) (s : Set E) :
     boundaryDirections hc (relativeSkeleton s ×ˢ range Complex.ofReal) =
       productStop s ({1, -1} : Set ℂ) := by
+  rw [← relativeSkeleton_realEnds, boundaryDirections_prod_relativeSkeleton]
+
+/-- Stabilizing by the real axis on the left gives the product stop with its two ends
+as the left factor. -/
+@[simp]
+theorem boundaryDirections_realAxis_prod {c : ℝ} (hc : 0 < c) (s : Set E) :
+    boundaryDirections hc (range Complex.ofReal ×ˢ relativeSkeleton s) =
+      productStop ({1, -1} : Set ℂ) s := by
+  rw [← relativeSkeleton_realEnds, boundaryDirections_prod_relativeSkeleton]
+
+/-- The ideal boundary of the product of two real axes is the product stop of their ends. -/
+@[simp]
+theorem boundaryDirections_realAxis_prod_realAxis {c : ℝ} (hc : 0 < c) :
+    boundaryDirections hc (range Complex.ofReal ×ˢ range Complex.ofReal) =
+      productStop ({1, -1} : Set ℂ) ({1, -1} : Set ℂ) := by
   rw [← relativeSkeleton_realEnds, boundaryDirections_prod_relativeSkeleton]
 
 /-- The cylinder and the two caps of the stabilized stop in the max-norm section.

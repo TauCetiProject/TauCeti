@@ -12,7 +12,8 @@ public import Mathlib.Analysis.Complex.Basic
 
 A circle of positive radius in the complex plane has infinitely many points whose real part lies in
 a given open interval, as soon as the interval contains the real part of a point inside the circle
-(`TauCeti.infinite_sphere_re_mem_Ioo`).
+(`TauCeti.infinite_sphere_re_mem_Ioo`). The unit circle meets the real axis in `1` and `-1`
+(`TauCeti.sphere_inter_range_ofReal`).
 -/
 
 public section
@@ -44,5 +45,14 @@ theorem sphere_inter_realEnds :
     sphere 0 1 ∩ ({1, -1} : Set ℂ) = {1, -1} := by
   apply inter_eq_right.mpr
   simp [insert_subset_iff]
+
+/-- The real axis meets the complex unit circle in the two real unit directions. -/
+@[simp]
+theorem sphere_inter_range_ofReal :
+    sphere 0 1 ∩ range Complex.ofReal = ({1, -1} : Set ℂ) := by
+  have h := Complex.isometry_ofReal.preimage_sphere 0 1
+  rw [Complex.ofReal_zero] at h
+  rw [← image_preimage_eq_inter_range, h, Real.sphere_eq_pair 0 zero_le_one]
+  simp [pair_comm]
 
 end TauCeti
