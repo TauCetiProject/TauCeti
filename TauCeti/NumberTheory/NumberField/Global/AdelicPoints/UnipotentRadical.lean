@@ -197,7 +197,7 @@ theorem infinitePlacesFiniteContinuousMulEquiv_diagonal_mem_normalizer {P : Hopf
 the rational points of `G` normalising it. Constant terms along `P` are left invariant under this
 group. -/
 theorem infinitePlacesFiniteContinuousMulEquiv_diagonal_mapDomain_mem_sup {P : HopfIdeal K G}
-    {L : Type*} [CommRing L] [HopfAlgebra K L] {φ : G →ₐc[K] L} (hφ : ∀ h ∈ P, φ h = 0)
+    {L : Type*} [Semiring L] [Bialgebra K L] {φ : G →ₐc[K] L} (hφ : ∀ h ∈ P, φ h = 0)
     (γ : WithConv (L →ₐ[K] K)) :
     infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G
         (diagonal (𝓞 K) K G (BialgHom.mapDomain φ γ)) ∈

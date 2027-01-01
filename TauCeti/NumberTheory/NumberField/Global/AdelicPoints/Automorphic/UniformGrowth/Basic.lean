@@ -20,7 +20,8 @@ product of maximal compact subgroups of the groups `G(K_w)`, over the infinite p
 functions of finite level which are right `K_∞`-finite and for which there is one exponent `N` such
 that all derivatives `R(u) f`, for `u` in the complex enveloping algebra, are `O(‖g‖ ^ N)`. Without
 the condition of `K_∞`-finiteness this is the space of Beuzart-Plessis, Chaudouard and Zydor, which
-is `TauCeti.adelicSmoothFunctions.uniformModerateGrowth`.
+is `TauCeti.adelicSmoothFunctions.uniformModerateGrowth`. The theory for general groups is that of
+`TauCeti.adelicSmoothFunctions.kFiniteUniformModerateGrowth`.
 
 This space is larger than the space of automorphic forms: no finiteness under the centre of the
 enveloping algebra is imposed. That finiteness is lost under many operations, for instance under

@@ -82,7 +82,7 @@ theorem kFiniteUniformModerateGrowth_def :
       (kFiniteFunctions I D K.subtype).toSubmodule ⊓ uniformModerateGrowth I H Γ :=
   (rfl)
 
-@[simp]
+/-- Membership is `K`-finiteness together with uniform moderate growth. -/
 theorem mem_kFiniteUniformModerateGrowth :
     f ∈ kFiniteUniformModerateGrowth I H Γ K ↔
       Representation.IsGFinite
@@ -151,8 +151,8 @@ def kFiniteUniformModerateGrowthSubrepresentation (hH : ∀ x, 1 ≤ H x)
       ((Subgroup.normalizer (K : Set G)).subtype.prodMap (MonoidHom.id D))) where
   toSubmodule := kFiniteUniformModerateGrowth I H Γ K
   apply_mem_toSubmodule y f hf := by
-    have hK : MulAut.conj y.1.val • K = K :=
-      Subgroup.mem_normalizer_iff_map_conj_eq.mp y.1.property
+    have hK : MulAut.conj y.1.val • K = K := by
+      rw [← map_conj_eq_conj_smul, Subgroup.mem_normalizer_iff_map_conj_eq.mp y.1.property]
     simpa only [hK, MonoidHom.comp_apply, MonoidHom.coe_prodMap, Prod.map_apply',
       Subgroup.subtype_apply, MonoidHom.id_apply] using
       rightTranslate_mem_kFiniteUniformModerateGrowth hH (y.1.val, y.2) (hy y) hf
