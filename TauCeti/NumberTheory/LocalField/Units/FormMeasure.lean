@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Basic.NNReal.NNRat
-import TauCeti.NumberTheory.LocalField.Haar.UnitGroup
+import TauCeti.NumberTheory.LocalField.Haar.UnitGroup.Basic
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.MeasureTheory.Group.Units
 import TauCeti.NumberTheory.LocalField.Topology

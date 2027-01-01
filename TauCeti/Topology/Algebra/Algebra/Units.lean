@@ -214,10 +214,8 @@ namespace Subalgebra
 openly embedded in `E` if `E` has open units. -/
 theorem isOpenEmbedding_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     [TopologicalSpace A] (E : Subalgebra R A) [IsOpenUnits E] : IsOpenEmbedding E.unitsHom := by
-  have h : ⇑E.unitsHom = Units.val ∘ E.toSubmonoid.unitsEquivUnitsType := funext fun t ↦
-    Subtype.ext <| by
-      rw [E.coe_unitsHom, Function.comp_apply, Submonoid.val_unitsEquivUnitsType_apply_coe,
-        Units.coeHom_apply]
+  have h : ⇑E.unitsHom = Units.val ∘ E.toSubmonoid.unitsEquivUnitsType :=
+    funext fun t ↦ (E.val_unitsEquivUnitsType_eq_unitsHom t).symm
   -- `E` and `E.toSubmonoid` are the same topological monoid by definition.
   exact h ▸ (IsOpenUnits.isOpenEmbedding_unitsVal (M := E)).comp
     E.toSubmonoid.isHomeomorph_unitsEquivUnitsType.isOpenEmbedding

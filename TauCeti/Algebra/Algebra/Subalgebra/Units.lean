@@ -60,6 +60,14 @@ theorem coe_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E.unitsHom t : A) = (t : Aˣ) :=
   (rfl)
 
+/-- The map `Subalgebra.unitsHom` is the equivalence `Submonoid.unitsEquivUnitsType` with the units
+of `E`, followed by the inclusion of the units in `E`. -/
+theorem val_unitsEquivUnitsType_eq_unitsHom {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] (E : Subalgebra R A) (t : E.toSubmonoid.units) :
+    (E.toSubmonoid.unitsEquivUnitsType t).val = E.unitsHom t :=
+  Subtype.ext <| by
+    rw [E.coe_unitsHom, Submonoid.val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply]
+
 theorem unitsHom_injective {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E : Subalgebra R A) : Function.Injective E.unitsHom := fun t t' h ↦
   Subtype.ext <| Units.ext <| by rw [← E.coe_unitsHom, h, E.coe_unitsHom]
@@ -73,8 +81,8 @@ theorem isUnit_unitsHom {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A
 together with their inverse. -/
 theorem isUnit_iff_exists_unitsHom_eq {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     (E : Subalgebra R A) {e : E} : IsUnit e ↔ ∃ t, E.unitsHom t = e := by
-  refine ⟨fun he ↦ ⟨E.unitsEquivUnitsType.symm he.unit, Subtype.ext ?_⟩, ?_⟩
-  · rw [E.coe_unitsHom, Submonoid.val_unitsEquivUnitsType_symm_apply_coe, he.unit_spec]
+  refine ⟨fun he ↦ ⟨E.unitsEquivUnitsType.symm he.unit, ?_⟩, ?_⟩
+  · rw [← val_unitsEquivUnitsType_eq_unitsHom, MulEquiv.apply_symm_apply, he.unit_spec]
   · rintro ⟨t, rfl⟩
     exact E.isUnit_unitsHom t
 

@@ -222,10 +222,19 @@ theorem isHomeomorph_unitsEquivUnitsType {M : Type*} [Monoid M] [TopologicalSpac
   refine isHomeomorph_iff_exists_inverse.2 ⟨Units.continuous_iff.2 ⟨?_, ?_⟩,
     S.unitsEquivUnitsType.symm, S.unitsEquivUnitsType.left_inv, S.unitsEquivUnitsType.right_inv,
     continuous_induced_rng.2 (Units.continuous_iff.2 ⟨?_, ?_⟩)⟩
-  · exact continuous_induced_rng.2 (Units.continuous_val.comp continuous_subtypeVal)
-  · exact continuous_induced_rng.2 (Units.continuous_coe_inv.comp continuous_subtypeVal)
-  · exact continuous_subtypeVal.comp Units.continuous_val
-  · exact continuous_subtypeVal.comp Units.continuous_coe_inv
+  · refine continuous_induced_rng.2 ((Units.continuous_val.comp continuous_subtypeVal).congr
+      fun x ↦ ?_)
+    rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
+      val_unitsEquivUnitsType_apply_coe, Units.coeHom_apply]
+  · refine continuous_induced_rng.2 ((Units.continuous_coe_inv.comp continuous_subtypeVal).congr
+      fun x ↦ ?_)
+    rw [Function.comp_apply, Function.comp_apply, val_inv_unitsEquivUnitsType_apply_coe,
+      Units.coeHom_apply]
+  · refine (continuous_subtypeVal.comp Units.continuous_val).congr fun x ↦ ?_
+    rw [Function.comp_apply, Function.comp_apply, Function.comp_apply,
+      val_unitsEquivUnitsType_symm_apply_coe]
+  · refine (continuous_subtypeVal.comp Units.continuous_coe_inv).congr fun x ↦ ?_
+    rw [Function.comp_apply, Function.comp_apply, val_inv_unitsEquivUnitsType_symm_apply_coe]
 
 /-- The units that lie in a closed submonoid together with their inverse form a closed subgroup of
 the group of units. -/

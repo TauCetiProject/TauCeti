@@ -47,6 +47,7 @@ and open units is a topological group: inversion is continuous on the units of t
 theorem Topology.IsInducing.isTopologicalGroup_of_isOpenUnits {G M : Type*} [Group G]
     [TopologicalSpace G] [Monoid M] [TopologicalSpace M] [ContinuousMul M] [IsOpenUnits M]
     {f : G →* M} (hf : IsInducing f) : IsTopologicalGroup G :=
+  have hval : Units.val ∘ f.toHomUnits = f := funext f.coe_toHomUnits
   have h : IsInducing f.toHomUnits :=
-    (IsOpenUnits.isOpenEmbedding_unitsVal (M := M)).isInducing.of_comp_iff.1 hf
+    (IsOpenUnits.isOpenEmbedding_unitsVal (M := M)).isInducing.of_comp_iff.1 (hval.symm ▸ hf)
   h.isTopologicalGroup _

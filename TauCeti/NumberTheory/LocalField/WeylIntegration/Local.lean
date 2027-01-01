@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.Algebra.Algebra.Subalgebra.WeylDiscriminant
-public import TauCeti.NumberTheory.LocalField.Haar.UnitGroup
+public import TauCeti.NumberTheory.LocalField.Haar.Module
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
 import TauCeti.Analysis.Normed.Algebra.LeftMulMatrixNorm
 import TauCeti.LinearAlgebra.Determinant.Prod
+import TauCeti.NumberTheory.LocalField.Haar.UnitGroup.Jacobian
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.RingTheory.NormTrace.Prod
 import TauCeti.Topology.Algebra.Algebra.Units

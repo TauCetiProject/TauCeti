@@ -12,6 +12,7 @@ public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Logic.Equiv.PartialEquiv
@@ -95,12 +96,8 @@ theorem Topology.IsOpenEmbedding.isLocalHomeomorph_of_hasStrictFDerivAt {X Y : T
   have hcomp : IsLocalHomeomorph (κ ∘ Φ) := by
     rw [show κ ∘ Φ = f ∘ ι from funext hΦ, isLocalHomeomorph_iff_isLocalHomeomorphOn_univ]
     exact hfι.comp hι.isLocalHomeomorph.isLocalHomeomorphOn fun x _ ↦ mem_range_self x
-  refine isLocalHomeomorph_iff_isOpenEmbedding_restrict.2 fun x ↦ ?_
-  obtain ⟨U, hU, he⟩ := isLocalHomeomorph_iff_isOpenEmbedding_restrict.1 hcomp x
-  have hrange : range (U.domRestrict Φ) = κ ⁻¹' range (U.domRestrict (κ ∘ Φ)) := by
-    simp only [range_domRestrict, image_comp, preimage_image_eq _ hκ.injective]
-  exact ⟨U, hU, hκ.of_comp_iff.1 he.isEmbedding,
-    hrange ▸ he.isOpen_range.preimage hκ.continuous⟩
+  exact hcomp.of_isEmbedding_of_range_eq .id hκ (Function.comp_id _)
+    (by rw [range_id, preimage_comp, preimage_range, preimage_univ])
 
 end StrictFDeriv
 
