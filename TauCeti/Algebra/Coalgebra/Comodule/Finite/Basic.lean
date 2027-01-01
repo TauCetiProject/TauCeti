@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Retract
 public import TauCeti.Algebra.Coalgebra.Comodule.Zero
 
@@ -26,6 +27,8 @@ this identification as a linear equivalence over a commutative semiring.
 * `TauCeti.ComoduleCat.isFG`: the finite-generation object property on `ComoduleCat`.
 * `TauCeti.ComoduleCat.isFG_isClosedUnderIsomorphisms`: finite generation is invariant under
   comodule isomorphisms.
+* `TauCeti.ComoduleCat.isFG_isStableUnderRetracts`: retracts of finitely generated comodules are
+  finitely generated.
 * `TauCeti.FGComoduleCat`: finitely generated right comodules as a full subcategory.
 * `TauCeti.FGComoduleCat.incl`: the inclusion into all comodules.
 * `TauCeti.FGComoduleCat.homLinearEquiv`: the linear identification with ambient morphisms.
@@ -92,6 +95,14 @@ noncomputable instance isFG_isClosedUnderIsomorphisms :
     rw [isFG_iff] at h ⊢
     let _ : Module.Finite R M := h
     exact Module.Finite.equiv (isoToLinearEquiv (R := R) (C := C) e)
+
+/-- A retract of a finitely generated comodule is finitely generated. -/
+instance isFG_isStableUnderRetracts :
+    (isFG (R := R) (C := C) :
+      ObjectProperty (ComoduleCat.{u, v, w} R C)).IsStableUnderRetracts where
+  of_retract {M N} r hN := by
+    rw [isFG_iff] at hN ⊢
+    exact .of_surjective r.r.toLinearMap fun m ↦ ⟨r.i m, ConcreteCategory.congr_hom r.retract m⟩
 
 /-- The zero comodule is finitely generated. -/
 theorem finite_zero : Module.Finite R (zero R C : ComoduleCat.{u, v, w} R C) := by

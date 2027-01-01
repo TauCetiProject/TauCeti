@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.EssImage
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
@@ -138,7 +139,7 @@ theorem exists_leftInverse : ∃ r : C →ₗ[R] B, Function.LeftInverse r i.toC
     LinearMap.linearProjOfIsCompl_apply_left _ _ h.injective hc⟩
 
 /-- On a vector of weight `1` the coaction takes values in the coordinate ring of the quotient. -/
-theorem coact_mem_range {V : Type*} [AddCommGroup V] [Module R V] [Comodule R C V] {v : V}
+theorem coact_mem_range {V : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V] {v : V}
     (hv : v ∈ weightSpace V π.toCoalgHom 1) :
     Comodule.coact (R := R) (C := C) v ∈ LinearMap.range (i.toCoalgHom.toLinearMap.lTensor V) := by
   rw [← Comodule.convolutionAction_eq_self_iff.mp
