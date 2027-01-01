@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Cocycle.Oseledets.TwoSided
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Dynamics.Cocycle.Oseledets.OneSided
 import TauCeti.MeasureTheory.Function.SpecialFunctions.Projection
+import TauCeti.Order.SupIndep
 
 /-!
 # Regularity of the Oseledets splitting
@@ -23,8 +24,9 @@ everywhere invertible operators of a finite-dimensional real inner product space
   whose projections are measurable.
 * Temperedness: almost everywhere, for every `t` the projection `P_n` onto `E_t(T^n x)` along the
   sum of the other Oseledets spaces at `T^n x` satisfies `(1 / n) log ‖P_n‖ → 0` as `n → ∞` and as
-  `n → -∞`. The norm of `P_n` is the inverse of the sine of the least angle between the two
-  subspaces, which does not decrease exponentially.
+  `n → -∞`. When the sum of the other spaces is nonzero, the norm of `P_n` is the reciprocal of
+  the sine of the least angle between the two subspaces, and this sine does not decay
+  exponentially. When the sum is zero, `P_n` is the identity.
 
 Together with the splitting and its rates (`MeasureTheory.MeasurePreserving.oseledets_twoSided`) and
 the volume growth (`MeasureTheory.MeasurePreserving.tendsto_log_normDet_oseledetsSpace`),
@@ -33,7 +35,7 @@ temperedness gives the Lyapunov regularity of almost every point.
 ## Main results
 
 * `MeasureTheory.MeasurePreserving.aestronglyMeasurable_starProjection_oseledetsSpace`,
-  `MeasureTheory.MeasurePreserving.aestronglyMeasurable_starProjection_oseledetsSpace_exponent`:
+  `aestronglyMeasurable_starProjection_oseledetsSpace_lyapunovExponent`:
   measurability of the Oseledets spaces, at a measurable level and at a Lyapunov exponent.
 * `MeasureTheory.MeasurePreserving.ae_isCompl_oseledetsSpace`: each Oseledets space is a complement
   of the sum of the others.
@@ -97,7 +99,7 @@ theorem aestronglyMeasurable_starProjection_oseledetsSpace {t : Ω → ℝ} (ht 
 
 /-- Under the same hypotheses, the orthogonal projection onto the Oseledets space of the `i`-th
 Lyapunov exponent is an almost everywhere strongly measurable function of the point. -/
-theorem aestronglyMeasurable_starProjection_oseledetsSpace_exponent (i : ℕ) :
+theorem aestronglyMeasurable_starProjection_oseledetsSpace_lyapunovExponent (i : ℕ) :
     AEStronglyMeasurable
       (fun x ↦ (oseledetsSpace A T x (lyapunovExponent A T i x)).starProjection) μ :=
   hT.aestronglyMeasurable_starProjection_oseledetsSpace hA hinv hA₁ hA₂
@@ -111,11 +113,8 @@ theorem ae_isCompl_oseledetsSpace :
     ∀ᵐ x ∂μ, ∀ t : ℝ, IsCompl (oseledetsSpace A T x t) (⨆ s ≠ t, oseledetsSpace A T x s) := by
   filter_upwards [hT.ae_iSupIndep_oseledetsSpace hA hinv hA₁ hA₂,
     hT.oseledets_twoSided hA hinv hA₁ hA₂] with x hind ⟨hint, _⟩ t
-  refine ⟨hind t, codisjoint_iff_le_sup.2 (hint.submodule_iSup_eq_top.ge.trans
-    (iSup_le fun s ↦ ?_))⟩
-  obtain h | h := eq_or_ne (s : ℝ) t
-  · exact h ▸ le_sup_left
-  · exact le_sup_of_le_right (le_iSup₂_of_le (s : ℝ) h le_rfl)
+  exact hind.isCompl_biSup_ne (top_unique (hint.submodule_iSup_eq_top.ge.trans
+    (iSup_le fun s ↦ le_iSup (oseledetsSpace A T x) (s : ℝ)))) t
 
 /-- **The projections of the Oseledets splitting are tempered.** Let the invertible map `T` preserve
 a finite measure and let `A` be almost everywhere strongly measurable and invertible, with

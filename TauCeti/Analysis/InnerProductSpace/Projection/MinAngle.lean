@@ -185,9 +185,7 @@ theorem norm_projectionL_eq_inv_sin_minAngle (h : IsTopCompl U W) (hW : W ≠ �
   refine le_antisymm (P.opNorm_le_bound (inv_pos.2 hpos).le fun v ↦ ?_)
     ((inv_le_iff_one_le_mul₀ hpos).2 hθ)
   rw [le_inv_mul_iff₀ hpos]
-  have hv : v - P v ∈ W := by
-    rw [← projectionL_apply_eq_zero_iff h, map_sub, sub_eq_zero]
-    exact (projectionL_apply_left h ⟨_, projectionL_apply_mem h v⟩).symm
+  have hv : v - P v ∈ W := sub_projection_mem h.isCompl v
   exact (sin_minAngle_mul_norm_le_norm_add (projectionL_apply_mem h v) hv).trans_eq
     (congrArg _ (add_sub_cancel _ v))
 

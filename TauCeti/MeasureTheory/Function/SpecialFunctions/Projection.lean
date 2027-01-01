@@ -129,6 +129,7 @@ theorem starProjection_inf [FiniteDimensional 𝕜 E] {U V : X → Submodule �
     (ae_of_all _ fun x ↦ ?_)
   have h := Submodule.tendsto_toPointwiseConvergenceCLM_starProjection_mul_pow (U x) (V x)
   rw [PointwiseConvergenceCLM.tendsto_iff_forall_tendsto] at h
+  simp only [ContinuousLinearMap.toPointwiseConvergenceCLM_apply] at h
   exact ContinuousLinearMap.tendsto_pointwise_iff_tendsto_of_finiteDimensional.1 h
 
 end MeasureTheory.AEStronglyMeasurable
