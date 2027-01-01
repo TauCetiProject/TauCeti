@@ -171,6 +171,25 @@ lemma cohomologyZeroSectionsLinearEquiv_symm_apply
         ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F) X).symm s :=
   (rfl)
 
+/-- The linear comparison of degree-zero cohomology with sections is natural in the coefficient
+sheaf. -/
+lemma cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear (f : F ⟶ G) (X : C)
+    (x : ((sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).obj F).H'.{w'} 0 X) :
+    cohomologyZeroSectionsLinearEquiv G X (cohomologyMapLinear f 0 X x) =
+      f.hom.app (op X) (cohomologyZeroSectionsLinearEquiv F X x) := by
+  rw [cohomologyMapLinear_apply, cohomologyZeroSectionsLinearEquiv_apply,
+    cohomologyZeroSectionsLinearEquiv_apply]
+  exact TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv_naturality_right _ X x
+
+/-- The inverse of the linear comparison of degree-zero cohomology with sections is natural in the
+coefficient sheaf. -/
+lemma cohomologyMapLinear_cohomologyZeroSectionsLinearEquiv_symm (f : F ⟶ G) (X : C)
+    (s : F.obj.obj (op X)) :
+    cohomologyMapLinear f 0 X ((cohomologyZeroSectionsLinearEquiv.{u, v, w, w'} F X).symm s) =
+      (cohomologyZeroSectionsLinearEquiv G X).symm (f.hom.app (op X) s) := by
+  rw [LinearEquiv.eq_symm_apply, cohomologyZeroSectionsLinearEquiv_cohomologyMapLinear,
+    LinearEquiv.apply_symm_apply]
+
 end
 
 end CategoryTheory.Sheaf
