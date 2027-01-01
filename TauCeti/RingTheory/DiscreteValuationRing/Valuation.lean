@@ -38,6 +38,8 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   the valuation of `K`, and
   `TauCeti.IsDiscreteValuationRing.mem_range_algebraMap_iff_valuation_le_one` says that the
   elements of `K` of valuation at most `1` are those of `R`.
+* `TauCeti.IsDiscreteValuationRing.mem_map_maximalIdeal_iff_valuation_lt_one`: the elements of `K`
+  of valuation less than `1` are those of the maximal ideal of `R`.
 * `TauCeti.IsDiscreteValuationRing.valuationOfNeZero_eq_one_iff_exists_units_map`: the elements of
   `Kˣ` of valuation one are the units of `R`.
 * `TauCeti.IsDiscreteValuationRing.quotientUnitsAddEquivInt`: the isomorphism `Kˣ / Rˣ ≃ ℤ` given by
@@ -116,6 +118,17 @@ normalized valuation is at most `1`. -/
 theorem mem_range_algebraMap_iff_valuation_le_one {x : K} :
     x ∈ (algebraMap R K).range ↔ (maximalIdeal R).valuation K x ≤ 1 :=
   ⟨fun ⟨r, hr⟩ ↦ hr ▸ (maximalIdeal R).valuation_le_one r, exists_lift_of_le_one⟩
+
+/-- An element of the fraction field of a discrete valuation ring lies in the maximal ideal exactly
+when its normalized valuation is less than `1`. -/
+theorem mem_map_maximalIdeal_iff_valuation_lt_one {x : K} :
+    x ∈ Submodule.map (Algebra.linearMap R K) (IsLocalRing.maximalIdeal R) ↔
+      (maximalIdeal R).valuation K x < 1 := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨r, hr, rfl⟩
+    exact ((maximalIdeal R).valuation_lt_one_iff_mem r).2 hr
+  · obtain ⟨r, rfl⟩ := exists_lift_of_le_one h.le
+    exact ⟨r, ((maximalIdeal R).valuation_lt_one_iff_mem r).1 h, rfl⟩
 
 variable {K} in
 /-- An element of `Kˣ` has normalized valuation one exactly when it is the image of a unit of the

@@ -63,6 +63,12 @@ quaternion algebra over a field, `reducedTrace` is the reduced trace of the cent
   `(x, y) ↦ trd (x * star y)`.
 * `QuaternionAlgebra.normForm_one_add_smul`: the reduced norm of `1 + t x` in terms of the reduced
   trace and the reduced norm of `x`.
+* `QuaternionAlgebra.normForm_sub_coe`: the reduced norm of `x - r` for a scalar `r`, the value at
+  `r` of the reduced characteristic polynomial of `x`.
+* `QuaternionAlgebra.normForm_lie_lie`: taking the commutator with `x` scales the reduced norm of a
+  commutator `⁅x, y⁆` by `4 nrd(x) - trd(x)²`, and
+  `QuaternionAlgebra.exists_lie_ne_zero_of_sq_ne`: an element for which this scalar is nonzero is
+  not central.
 * `QuaternionAlgebra.toMatrix_reducedTraceForm` and
   `QuaternionAlgebra.toMatrix_reducedTraceForm_eq_diagonal`: the Gram matrix in the basis
   `1, i, j, k`, and its diagonal form `diag(2, 2a, 2b, -2ab)` for `ℍ[R,a,b]`.
@@ -137,6 +143,44 @@ theorem normForm_one_add_smul (t : R) (x : ℍ[R,c₁,c₂,c₃]) :
   simp only [reducedTrace_apply, normForm_apply_coordinates, re_add, imI_add, imJ_add, imK_add,
     re_smul, imI_smul, imJ_smul, imK_smul, re_one, imI_one, imJ_one, imK_one, smul_eq_mul]
   ring
+
+/-- The reduced norm of `x - r`, for a scalar `r`, is `nrd(x) - r trd(x) + r²`. -/
+theorem normForm_sub_coe (x : ℍ[R,c₁,c₂,c₃]) (r : R) :
+    normForm c₁ c₂ c₃ (x - r) = normForm c₁ c₂ c₃ x - r * reducedTrace c₁ c₂ c₃ x + r ^ 2 := by
+  simp only [reducedTrace_apply, normForm_apply_coordinates, re_sub, imI_sub, imJ_sub, imK_sub,
+    re_coe, imI_coe, imJ_coe, imK_coe]
+  ring
+
+/-- **The reduced norm of an iterated commutator.** The commutator `z = ⁅x, y⁆` satisfies
+`z x = star x z`, so `⁅x, z⁆ = (x - star x) z`, and `x - star x` has reduced norm
+`4 nrd(x) - trd(x)²`. -/
+theorem normForm_lie_lie (x y : ℍ[R,c₁,c₂,c₃]) :
+    normForm c₁ c₂ c₃ ⁅x, ⁅x, y⁆⁆ =
+      (4 * normForm c₁ c₂ c₃ x - reducedTrace c₁ c₂ c₃ x ^ 2) * normForm c₁ c₂ c₃ ⁅x, y⁆ := by
+  simp only [reducedTrace_apply, normForm_apply_coordinates, Ring.lie_def, re_sub, imI_sub,
+    imJ_sub, imK_sub, re_mul, imI_mul, imJ_mul, imK_mul]
+  ring
+
+/-- An element `x` of a quaternion algebra with `c₃ ≠ 0` whose reduced characteristic polynomial
+`X² - trd(x) X + nrd(x)` has nonzero discriminant is not central. -/
+theorem exists_lie_ne_zero_of_sq_ne [NoZeroDivisors R] (hc : c₃ ≠ 0) {x : ℍ[R,c₁,c₂,c₃]}
+    (h : reducedTrace c₁ c₂ c₃ x ^ 2 ≠ 4 * normForm c₁ c₂ c₃ x) :
+    ∃ y : ℍ[R,c₁,c₂,c₃], ⁅x, y⁆ ≠ 0 := by
+  by_contra! hx
+  -- compare the coordinates of `x i = i x` and of `x j = j x`
+  have hi := sub_eq_zero.1 (hx ⟨0, 1, 0, 0⟩)
+  have hj := sub_eq_zero.1 (hx ⟨0, 0, 1, 0⟩)
+  simp only [QuaternionAlgebra.ext_iff, re_mul, imI_mul, imJ_mul, imK_mul] at hi hj
+  obtain ⟨-, -, -, hJ⟩ := hi
+  obtain ⟨hK, hK', hI, hI'⟩ := hj
+  have hK₁ : c₂ * x.imK = 0 :=
+    (mul_eq_zero.1 (show c₃ * (c₂ * x.imK) = 0 by linear_combination -hK)).resolve_left hc
+  have hK₂ : 2 * x.imK = 0 :=
+    (mul_eq_zero.1 (show c₃ * (2 * x.imK) = 0 by linear_combination hK')).resolve_left hc
+  refine h ?_
+  simp only [reducedTrace_apply, normForm_apply_coordinates]
+  linear_combination -c₂ * x.imI * hI + 2 * c₁ * x.imI * hI' - 2 * c₃ * x.imJ * hJ +
+    2 * c₃ * x.imJ * hK₁ - 2 * c₁ * c₃ * x.imK * hK₂
 
 /-- The reduced trace of a central quaternion algebra over a nontrivial ring is not zero. If two is
 zero in the ring, it is `x ↦ c₂ * x.imI`, and the algebra is commutative when `c₂ = 0`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import TauCeti.Algebra.Quaternion.Discriminant
+public import TauCeti.Algebra.Quaternion.Map
 -- `QuaternionAlgebra.reducedTrace_eq_of_algEquiv`, used for the invariance under algebra
 -- equivalences.
 import TauCeti.Algebra.Quaternion.AlgEquiv
@@ -46,6 +47,7 @@ discriminant. Algebra equivalences of quaternion algebras preserve `m` once `2` 
   the first and last arguments.
 * `QuaternionAlgebra.cubicForm_coe_left`, `QuaternionAlgebra.cubicForm_coe_middle`,
   `QuaternionAlgebra.cubicForm_coe_right`: it vanishes on scalars.
+* `QuaternionAlgebra.cubicForm_apply_mul`: `m(x, y, x y) = -nrd(x y - y x)`.
 * `QuaternionAlgebra.cubicForm_eq_det`: `m(x, y, z) = -c₃ (c₂² + 4 c₁) det (x, y, z)` in the
   coordinates along `i, j, k`.
 * `QuaternionAlgebra.cubicForm_smul_smul_smul`: scaling the three arguments by `s` scales the
@@ -59,6 +61,7 @@ discriminant. Algebra equivalences of quaternion algebras preserve `m` once `2` 
   `-m(x, y, z)²`, and `QuaternionAlgebra.cubicForm_eq_or_eq_neg_of_discr_one_cons_eq`: a relation
   `disc (1, x, y, z) = c² disc (1, u, v, w)` gives `m(x, y, z) = ± c m(u, v, w)`.
 * `QuaternionAlgebra.cubicForm_algEquiv`: algebra equivalences preserve the form.
+* `TauCeti.QuaternionAlgebra.cubicForm_map`: a change of coefficients carries the form to its image.
 
 ## References
 
@@ -154,6 +157,13 @@ theorem cubicForm_one_middle (x z : ℍ[R,c₁,c₂,c₃]) : cubicForm c₁ c₂
 @[simp]
 theorem cubicForm_one_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm c₁ c₂ c₃ x y 1 = 0 := by
   simpa using cubicForm_coe_right (c₁ := c₁) (c₂ := c₂) (c₃ := c₃) 1 x y
+
+/-- The cubic form of `x`, `y` and their product is minus the reduced norm of their commutator. -/
+theorem cubicForm_apply_mul (x y : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm c₁ c₂ c₃ x y (x * y) = -normForm c₁ c₂ c₃ ⁅x, y⁆ := by
+  simp only [cubicForm_apply, reducedTrace_apply, normForm_apply_coordinates, Ring.lie_def, re_sub,
+    imI_sub, imJ_sub, imK_sub, re_mul, imI_mul, imJ_mul, imK_mul]
+  ring
 
 variable (c₁ c₂ c₃) in
 /-- The cubic form as an alternating trilinear map: `QuaternionAlgebra.cubicForm` applied to the
@@ -263,3 +273,17 @@ theorem cubicForm_algEquiv {d₁ d₂ d₃ : R} (h2 : IsRegular (2 : R))
     reducedTrace_eq_of_algEquiv h2]
 
 end QuaternionAlgebra
+
+namespace TauCeti.QuaternionAlgebra
+
+open _root_.QuaternionAlgebra
+
+/-- **The cubic form commutes with a change of coefficients.** -/
+theorem cubicForm_map {R S : Type*} [CommRing R] [CommRing S] {c₁ c₂ c₃ : R} {d₁ d₂ d₃ : S}
+    (f : R →+* S) (h₁ : f c₁ = d₁) (h₂ : f c₂ = d₂) (h₃ : f c₃ = d₃) (x y z : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm d₁ d₂ d₃ (map c₁ c₂ c₃ f h₁ h₂ h₃ x) (map c₁ c₂ c₃ f h₁ h₂ h₃ y)
+      (map c₁ c₂ c₃ f h₁ h₂ h₃ z) = f (cubicForm c₁ c₂ c₃ x y z) := by
+  rw [cubicForm_apply, cubicForm_apply, ← map_mul, ← map_mul, ← map_sub, ← map_mul,
+    reducedTrace_map]
+
+end TauCeti.QuaternionAlgebra

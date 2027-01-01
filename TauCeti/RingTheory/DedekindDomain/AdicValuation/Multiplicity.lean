@@ -87,6 +87,20 @@ theorem map_adicCompletionIntegers_eq_top_iff (v : HeightOneSpectrum R) {N : Ide
   exact ⟨fun h ↦ by simpa [h] using (maximalIdeal.isMaximal _).ne_top,
     fun h ↦ by_contra fun h' ↦ h (le_maximalIdeal h')⟩
 
+variable (K) in
+/-- The extension `N𝒪_v` of a squarefree ideal `N` divisible by `v` is the maximal ideal of
+`𝒪_v`. -/
+theorem map_adicCompletionIntegers_eq_maximalIdeal_of_squarefree (v : HeightOneSpectrum R)
+    {N : Ideal R} (hN : Squarefree N) (h : N ≤ v.asIdeal) :
+    N.map (algebraMap R (v.adicCompletionIntegers K)) =
+      maximalIdeal (v.adicCompletionIntegers K) := by
+  obtain ⟨J, rfl⟩ := Ideal.dvd_iff_le.2 h
+  have hJ : ¬J ≤ v.asIdeal := fun hle ↦ by
+    obtain ⟨J', rfl⟩ := Ideal.dvd_iff_le.2 hle
+    exact v.prime.not_isUnit (hN _ ⟨J', by rw [mul_assoc]⟩)
+  rw [Ideal.map_mul, v.map_asIdeal_adicCompletionIntegers,
+    (v.map_adicCompletionIntegers_eq_top_iff K).2 hJ, Ideal.mul_top]
+
 end IsDedekindDomain.HeightOneSpectrum
 
 end

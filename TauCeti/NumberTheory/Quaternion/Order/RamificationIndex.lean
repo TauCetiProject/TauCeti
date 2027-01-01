@@ -157,6 +157,14 @@ theorem nrdValuation_algebraMap (t : K) :
       (IsDiscreteValuationRing.maximalIdeal R).valuation K t ^ 2 := by
   rw [nrdValuation_apply, coe_algebraMap, normForm_coe, map_pow]
 
+/-- An element whose reduced norm has valuation less than `1` has reduced trace of valuation less
+than `1`: the reduced trace is the sum of the element and its conjugate. -/
+theorem valuation_reducedTrace_lt_one {x : ℍ[K,c₁,c₂,c₃]} (hx : nrdValuation R c₁ c₂ c₃ x < 1) :
+    (IsDiscreteValuationRing.maximalIdeal R).valuation K (reducedTrace c₁ c₂ c₃ x) < 1 := by
+  rw [← pow_lt_one_iff_of_nonneg zero_le two_ne_zero,
+    ← nrdValuation_algebraMap (c₁ := c₁) (c₂ := c₂) (c₃ := c₃), coe_algebraMap, coe_reducedTrace]
+  exact (Valuation.map_add _ _ _).trans_lt (max_lt hx (by simpa using hx))
+
 /-- An element of `ℤᵐ⁰` is the value of a scalar exactly when its exponent is even. For `0` the
 exponent `log 0 = 0` is even. -/
 private theorem exists_nrdValuation_algebraMap_eq_iff {g : ℤᵐ⁰} :
