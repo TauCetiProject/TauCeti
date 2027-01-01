@@ -42,8 +42,8 @@ lower bounds behind exponents of approximation.
   rational `r` with `r.den ≤ X` and `|ξ - r| < 1 / (r.den X)`.
 * `TauCeti.one_div_mul_le_abs_div_sub_div`: in a linearly ordered field, distinct fractions
   `a/q ≠ a'/q'` with positive integer denominators satisfy `1/(q q') ≤ |a/q - a'/q'|`.
-* `TauCeti.div_eq_div_of_abs_div_sub_div_lt`: two fractions `a / q`, `a' / q'` with
-  `c² q² < H` and `c² q'² < H` that lie less than `c² / H` apart are equal.
+* `TauCeti.div_eq_div_of_abs_div_sub_div_lt`: two fractions `a / q`, `a' / q'` with positive
+  integer denominators that lie less than `1 / (q q')` apart are equal.
 
 ## Implementation notes
 
@@ -362,24 +362,12 @@ theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
   rw [div_sub_div _ _ hq0.ne' hq0'.ne', abs_div, abs_of_pos (mul_pos hq0 hq0')]
   exact div_le_div_of_nonneg_right hone (mul_pos hq0 hq0').le
 
-/-- Two fractions with `c² q² < H` and `c² q'² < H` that lie less than `c² / H` apart are
+/-- Two fractions with positive integer denominators that lie less than `1 / (q q')` apart are
 equal. -/
 theorem div_eq_div_of_abs_div_sub_div_lt {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a a' q q' : ℤ} {c H : K} (hq : 0 < q) (hq' : 0 < q')
-    (hH : c ^ 2 * (q : K) ^ 2 < H) (hH' : c ^ 2 * (q' : K) ^ 2 < H)
-    (h : |(a : K) / q - a' / q'| < c ^ 2 / H) : (a : K) / q = a' / q' := by
+    [IsStrictOrderedRing K] {a a' q q' : ℤ} (hq : 0 < q) (hq' : 0 < q')
+    (h : |(a : K) / q - a' / q'| < 1 / ((q : K) * q')) : (a : K) / q = a' / q' := by
   by_contra hne
-  have hlow := one_div_mul_le_abs_div_sub_div hq hq' hne
-  have hq0 : (0 : K) < q := by exact_mod_cast hq
-  have hq0' : (0 : K) < q' := by exact_mod_cast hq'
-  have hH0 : 0 < H := lt_of_le_of_lt (by positivity) hH
-  have hqq : c ^ 2 * ((q : K) * q') < H := by
-    by_contra! hc
-    nlinarith [mul_lt_mul'' hH hH' (by positivity) (by positivity),
-      mul_self_le_mul_self hH0.le hc]
-  have hlt : c ^ 2 / H < 1 / ((q : K) * q') := by
-    rw [div_lt_div_iff₀ hH0 (mul_pos hq0 hq0')]
-    linarith
-  linarith
+  exact (not_le_of_gt h) (one_div_mul_le_abs_div_sub_div hq hq' hne)
 
 end TauCeti

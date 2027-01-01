@@ -26,7 +26,8 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
 * `Real.sum_ofDigitsTerm_le_ofDigits`, `Real.ofDigits_le_sum_ofDigitsTerm_add`: the value of a
   digit sequence lies between its `n`-th partial sum and that partial sum plus `b⁻ⁿ`.
 * `Real.digitVal`, `Real.sum_ofDigitsTerm_eq_digitVal`: the `n`-th partial sum is the integer
-  `Real.digitVal a n` over `bⁿ`.
+  `Real.digitVal a n` over `bⁿ`, where `0 ≤ Real.digitVal a n < bⁿ`
+  (`Real.digitVal_nonneg`, `Real.digitVal_lt_pow`).
 * `Real.digitVal_mul_inv_pow_le_ofDigits`, `Real.ofDigits_le_digitVal_add_one_mul_inv_pow`: the
   value of a digit sequence lies in `[N b⁻ⁿ, (N + 1) b⁻ⁿ]` for `N = Real.digitVal a n`.
 * `Real.ofDigits_add_le_ofDigits`: quantitative lexicographic comparison of `Real.ofDigits`.
@@ -75,9 +76,32 @@ def digitVal (a : ℕ → Fin b) : ℕ → ℤ
 theorem digitVal_zero (a : ℕ → Fin b) : digitVal a 0 = 0 := by
   simp [digitVal]
 
+@[simp]
 theorem digitVal_succ (a : ℕ → Fin b) (n : ℕ) :
     digitVal a (n + 1) = b * digitVal a n + ((a n : ℕ) : ℤ) := by
   simp [digitVal]
+
+/-- The integer formed by the first `n` digits is nonnegative. -/
+theorem digitVal_nonneg (a : ℕ → Fin b) (n : ℕ) : 0 ≤ digitVal a n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [digitVal_succ]
+    exact add_nonneg (mul_nonneg (Int.natCast_nonneg b) ih) (Int.natCast_nonneg _)
+
+/-- The integer formed by the first `n` digits in base `b` is less than `b ^ n`. -/
+theorem digitVal_lt_pow (a : ℕ → Fin b) (n : ℕ) : digitVal a n < (b : ℤ) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have ha : ((a n : ℕ) : ℤ) + 1 ≤ b := by
+      have := (a n).isLt
+      omega
+    have hb : (0 : ℤ) ≤ b := Int.natCast_nonneg b
+    have hle : digitVal a n + 1 ≤ (b : ℤ) ^ n := by omega
+    have hmul := mul_le_mul_of_nonneg_left hle hb
+    rw [digitVal_succ, pow_succ]
+    nlinarith
 
 /-- The `n`-th partial sum of a digit sequence is the integer `digitVal a n` over `bⁿ`. -/
 theorem sum_ofDigitsTerm_eq_digitVal (a : ℕ → Fin b) (n : ℕ) :
