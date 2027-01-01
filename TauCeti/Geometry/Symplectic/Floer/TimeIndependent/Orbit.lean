@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.Basic
+public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Trajectory
 import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
 # The orbits of an autonomous Hamiltonian with time-independent Floer trajectories
@@ -16,9 +15,11 @@ Let `ω` be a nondegenerate two-form on a manifold `M`, `J₀` a smooth almost c
 `H : M → ℝ` a smooth function all of whose Floer trajectories for `J₀` are time-independent
 (`TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories`). Since the stationary cylinder over a
 contractible one-periodic orbit of `H` is a Floer trajectory, these orbits are the constant loops at
-the critical points of `H`. They are matched here with the critical points of `-H`, the function
-whose Morse trajectories are the Floer trajectories of `H`; when `ω` is weakly exact, the action of
-an orbit is the value of `-H`.
+the critical points of `H`. They are matched here with the critical points of `-H`, since `-H` is
+the function that gives the action: when `ω` is weakly exact, the action of an orbit is the value of
+`-H`. It is also the function used in the comparison with Morse theory, which needs further
+hypotheses and is made in
+`TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.BrokenTrajectorySpace`.
 
 ## Main definitions
 
@@ -31,6 +32,7 @@ In the namespace `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories`:
 
 * `contractiblePeriodicSolutions_eq_image`: the contractible one-periodic orbits are the constant
   loops at the critical points.
+* `orbitCircleLoop_eq_const`: the free loop of an orbit is constant at its critical point.
 * `contractibleLoopAction_eq`: the action of an orbit is the value of `-H` at its critical point.
 
 ## References
@@ -50,15 +52,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M]
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
-
-/-- The interval between the actions of two constant loops is the interval between the values of
-`-H`. -/
-theorem Ioo_contractibleLoopAction_eq_of_const_eq (hωe : IsWeaklyExact ω.val) {p q : M}
-    {x₀ x₁ : ℝ → M} (hp : (fun _ ↦ p) = x₀) (hq : (fun _ ↦ q) = x₁) :
-    Ioo (contractibleLoopAction ω.val (fun _ ↦ H) x₁)
-      (contractibleLoopAction ω.val (fun _ ↦ H) x₀) = Ioo ((-H) q) ((-H) p) := by
-  rw [← hp, ← hq, hωe.contractibleLoopAction_const_autonomous,
-    hωe.contractibleLoopAction_const_autonomous, Pi.neg_apply, Pi.neg_apply]
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
 
@@ -92,9 +85,9 @@ theorem contractiblePeriodicSolutions_eq_image (hω : ω.IsNondegenerate)
       hω.const_mem_contractiblePeriodicSolutions_hamiltonianVectorField_smul one_ne_zero hp
 
 /-- **The contractible orbits are the critical points.** If the Floer trajectories of `H` are
-time-independent, a contractible one-periodic orbit of `H` is constant at a critical point, which is
-also a critical point of `-H`, the function whose Morse trajectories are the Floer trajectories of
-`H`. The bijection sends an orbit to its value. -/
+time-independent, a contractible one-periodic orbit of `H` is constant at a critical point of `H`.
+The bijection sends an orbit to its value, as a critical point of `-H`, the function whose values
+are the actions of the constant loops when `ω` is weakly exact. -/
 def orbitEquivCriticalPoints (hω : ω.IsNondegenerate) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) :
     contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1 ≃
       criticalPoints I (-H) where
@@ -158,6 +151,13 @@ theorem Ioo_contractibleLoopAction_subset (hωe : IsWeaklyExact ω.val) {s : Set
   rw [hti.contractibleLoopAction_eq hω hH hωe, hti.contractibleLoopAction_eq hω hH hωe]
   exact hs _ _
 
+/-- The free loop of an orbit is the constant loop at its critical point. -/
+theorem orbitCircleLoop_eq_const
+    (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
+    orbitCircleLoop x = ContinuousMap.const' (hti.orbitEquivCriticalPoints hω hH x : M) :=
+  AddCircle.continuousMap_ext_coe fun t ↦ (orbitCircleLoop_coe x t).trans
+    (congrFun (hti.const_orbitEquivCriticalPoints hω hH x) t).symm
+
 include hω hH in
 /-- If `θ` sends the constant loops at the critical points to `y₀`, it sends the loops of all
 orbits to `y₀`. -/
@@ -165,10 +165,7 @@ theorem apply_orbitCircleLoop_eq {Y : Type*} {θ : C(AddCircle (1 : ℝ), M) →
     (hθ : ∀ p : criticalPoints I (-H), θ (ContinuousMap.const' (p : M)) = y₀)
     (x : contractiblePeriodicSolutions (fun _ ↦ ω.hamiltonianVectorField H) 1) :
     θ (orbitCircleLoop x) = y₀ := by
-  have hx : orbitCircleLoop x = ContinuousMap.const' (hti.orbitEquivCriticalPoints hω hH x : M) :=
-    AddCircle.continuousMap_ext_coe fun t ↦ (orbitCircleLoop_coe x t).trans
-      (congrFun (hti.const_orbitEquivCriticalPoints hω hH x) t).symm
-  rw [hx]
+  rw [hti.orbitCircleLoop_eq_const hω hH]
   exact hθ _
 
 end HasTimeIndependentFloerTrajectories

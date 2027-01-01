@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Flow.ConnectingOrbit
 public import TauCeti.Dynamics.Flow.Stable
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.Basic
-import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Trajectory
 import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
 
 /-!
@@ -26,7 +25,9 @@ For small `ε > 0` the Floer trajectories of the autonomous Hamiltonian `ε H` a
 the flow `φ` of `J₀ X_H`, evaluation at the origin is a homeomorphism from the space of Floer
 trajectories from `p` to `q` to `Wᵘ(p) ∩ Wˢ(q)`, and it descends to a homeomorphism from the moduli
 space of Floer trajectories to the space of unparametrized orbits of `φ` from `p` to `q`
-(`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace`).
+(`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace`). For a
+given Hamiltonian whose Floer trajectories are known to be time-independent, the first homeomorphism
+is `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories.floerTrajectorySpaceHomeomorph`.
 
 For `H = -f` the function `f` is nonincreasing along `J₀ X_H`, and `J₀ X_H` is the negative gradient
 of `f` when `ω(·, J₀ ·)` is a Riemannian metric. When `J₀ X_H` is an adapted pseudo-gradient of a
@@ -66,41 +67,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ω : SmoothTwoForm I M} {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
-
-section Flow
-
-variable [T2Space M] {φ : _root_.Flow ℝ M} {ε : ℝ} {p q : M}
-
-/-- If the Floer trajectories of `ε H` are time-independent, then evaluation at the origin is a
-homeomorphism from the space of those from `p` to `q` to the set of points whose orbit under the
-flow of `J₀ X_H` runs from `p` to `q`. -/
-private theorem exists_homeomorph_floerTrajectorySpace
-    (hti : ω.HasTimeIndependentFloerTrajectories (ε • H) J₀) (hJ : ω.Tames J₀)
-    (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H)
-    (hφ : ∀ y, IsMIntegralCurve (φ · y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x))
-    (hε : 0 < ε) :
-    ∃ e : floerTrajectorySpace ω (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt)
-        (fun _ ↦ p) (fun _ ↦ q) ≃ₜ ↥(φ.unstableSet p ∩ φ.stableSet q),
-      ∀ u z, u.val z = φ (ε * z.1) (e u) := by
-  have hεH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) (ε • H) := (contDiff_const_smul ε).contMDiff.comp hH
-  have hXH := congrFun (apply_hamiltonianVectorField_const_smul (σ := ω) (J := J₀) (f := H) ε)
-  have himage : φ.orbitCylinder ε '' (φ.unstableSet p ∩ φ.stableSet q) =
-      floerTrajectorySpace ω (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt)
-        (fun _ ↦ p) (fun _ ↦ q) := by
-    refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ mem_floerTrajectorySpace.2
-      (hJ.isFloerTrajectory_orbitCylinder (hεH.of_le (by simp)) hε hXH hφ hy)) fun u hu ↦ ?_
-    have hu := mem_floerTrajectorySpace.1 hu
-    have h := hasTimeIndependentFloerTrajectories_iff.1 hti hu
-    exact ⟨u (0, 0), hu.mem_unstableSet_inter_stableSet hJ.isNondegenerate (hεH.of_le (by simp))
-      hε hXH hφ h,
-      (hu.eq_orbitCylinder hJ.isNondegenerate (hεH.of_le (by simp)) hXH hφ h).symm⟩
-  let e := ((φ.isEmbedding_orbitCylinder ε).homeomorphImage _).trans (.setCongr himage)
-  refine ⟨e.symm, fun u z ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := e.surjective u
-  rw [e.symm_apply_apply]
-  exact φ.orbitCylinder_apply ε y z
-
-end Flow
 
 variable [CompactSpace M] [T2Space M]
 
@@ -150,8 +116,15 @@ theorem Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace
   obtain ⟨ε₀, hε₀, h⟩ :=
     hJ.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul hωe hH
   refine ⟨ε₀, hε₀, fun ε hε hεle p q ↦ ?_⟩
-  obtain ⟨e, he⟩ := exists_homeomorph_floerTrajectorySpace (p := p) (q := q) (h ε hε hεle) hJ hH
-    hφ hε
+  obtain ⟨e', he'⟩ : ∃ e' : ↥(φ.unstableSet p ∩ φ.stableSet q) ≃ₜ floerTrajectorySpace ω
+      (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt) (fun _ ↦ p) (fun _ ↦ q),
+      ∀ y, (e' y).val = φ.orbitCylinder ε y :=
+    ⟨_, (h ε hε hεle).coe_floerTrajectorySpaceHomeomorph_apply hJ
+      (((contDiff_const_smul ε).contMDiff.comp hH).of_le (by simp)) hε
+      (congrFun (apply_hamiltonianVectorField_const_smul ε)) hφ p q⟩
+  let e := e'.symm
+  have he (u) (z : ℝ × ℝ) : u.val z = φ (ε * z.1) (e u) := by
+    rw [← Flow.orbitCylinder_apply, ← he', e'.apply_symm_apply]
   refine ⟨e, he, Homeomorph.Quotient.congr e fun u v ↦ ?_, fun _ ↦ rfl⟩
   -- Translating a trajectory by `c` flows its value at the origin for the time `ε c`.
   have h₀ (w) : (e w : M) = w.val (0, 0) := by simpa using (he w (0, 0)).symm

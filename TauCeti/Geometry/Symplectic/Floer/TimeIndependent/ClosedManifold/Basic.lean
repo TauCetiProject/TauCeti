@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.ModuliSpace
+public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Trajectory
 import TauCeti.Geometry.Symplectic.Floer.LoopEnergy
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Area
 import TauCeti.Geometry.Symplectic.Hamiltonian.Gradient
@@ -39,11 +39,6 @@ comes from the compactness theory of Floer trajectories in a closed manifold.
   area of `u` is `0` (`TauCeti.SmoothTwoForm.IsFloerTrajectory.tendsto_rectangleIntegral`). Hence
   the area of every loop vanishes, and with it `ω(∂ₜu, J₀ ∂ₜu)`, so that `∂ₜu = 0`.
 
-## Main definitions
-
-* `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories`: all Floer trajectories of an
-  autonomous Hamiltonian are time-independent.
-
 ## Main results
 
 * `TauCeti.SmoothTwoForm.Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul`,
@@ -71,23 +66,6 @@ namespace TauCeti.SmoothTwoForm
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M]
   {ω : SmoothTwoForm I M} {H : M → ℝ} {J₀ : SmoothAlmostComplexStructure I M}
-
-/-! ### Time-independence -/
-
-/-- All Floer trajectories of the autonomous Hamiltonian `H` for the almost complex structure `J₀`
-are **time-independent**: `u(s, t)` does not depend on `t`. -/
-def HasTimeIndependentFloerTrajectories (ω : SmoothTwoForm I M) (H : M → ℝ)
-    (J₀ : SmoothAlmostComplexStructure I M) : Prop :=
-  ∀ ⦃x₀ x₁ : ℝ → M⦄ ⦃u : ℝ × ℝ → M⦄,
-    IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u →
-      ∀ s t, u (s, t) = u (s, 0)
-
-/-- The Floer trajectories of `H` are time-independent when `u(s, t) = u(s, 0)` for all of them. -/
-theorem hasTimeIndependentFloerTrajectories_iff :
-    ω.HasTimeIndependentFloerTrajectories H J₀ ↔ ∀ ⦃x₀ x₁ : ℝ → M⦄ ⦃u : ℝ × ℝ → M⦄,
-      IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u →
-        ∀ s t, u (s, t) = u (s, 0) :=
-  Iff.rfl
 
 /-! ### Loops of a solution of the Floer equation -/
 
@@ -224,6 +202,7 @@ theorem Tames.exists_pos_forall_hasTimeIndependentFloerTrajectories_smul [I.Boun
     (hJ : ω.Tames J₀) (hωe : IsWeaklyExact ω.val) (hH : ContMDiff I 𝓘(ℝ) (⊤ : ℕ∞) H) :
     ∃ ε₀ > (0 : ℝ), ∀ ε, 0 < ε → ε ≤ ε₀ → ω.HasTimeIndependentFloerTrajectories (ε • H) J₀ := by
   obtain ⟨ε₀, hε₀, h⟩ := hJ.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul hωe hH
-  exact ⟨ε₀, hε₀, fun ε hε hεle _ _ _ hu ↦ (h ε hε hεle hu).2.2⟩
+  exact ⟨ε₀, hε₀, fun ε hε hεle ↦ hasTimeIndependentFloerTrajectories_iff.2
+    fun _ _ _ hu ↦ (h ε hε hεle hu).2.2⟩
 
 end TauCeti.SmoothTwoForm

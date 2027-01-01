@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.BrokenOrbit.Chain
+import TauCeti.Topology.Homeomorph.IsEmbedding
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Transport of records of chains of orbits along embeddings
@@ -141,10 +143,10 @@ theorem isEmbedding_mapRecord (hp : a p = p') (hq : a q = q') :
 
 /-- **Taking images commutes with the concatenation of records** at an end and at its image. -/
 theorem mapRecord_concatLevelRecords (hp : a p = p') (hq : a q = q') (hr : a r = r')
-    (hcr : ∀ i, c i ≠ A r) (hcr' : ∀ i, c i ≠ A' r') (u : c ⁻¹' Ioo (A r) (A p) → X)
-    (v : c ⁻¹' Ioo (A q) (A r) → X) :
+    (hcr : ∀ i, c i ≠ A r) (u : c ⁻¹' Ioo (A r) (A p) → X) (v : c ⁻¹' Ioo (A q) (A r) → X) :
     h.mapRecord hp hq (concatLevelRecords c hcr u v) =
-      concatLevelRecords c hcr' (h.mapRecord hp hr u) (h.mapRecord hr hq v) := by
+      concatLevelRecords c (fun i ↦ by rw [← hr, h.end_eq]; exact hcr i)
+        (h.mapRecord hp hr u) (h.mapRecord hr hq v) := by
   obtain rfl : A' ∘ a = A := funext h.end_eq
   subst hp hq hr
   exact comp_concatLevelRecords hcr u v e
@@ -194,6 +196,14 @@ theorem image_mapRecord_unbrokenRecords (hp : a p = p') (hq : a q = q') :
       funext fun i ↦ ht i⟩
     rw [← h.apply_eq, ht, hf]
 
+/-- The image of a family of points records a chain of orbits exactly when the family does. -/
+@[simp]
+theorem mapRecord_mem_brokenRecords_iff (hp : a p = p') (hq : a q = q')
+    {w : c ⁻¹' Ioo (A q) (A p) → X} :
+    h.mapRecord hp hq w ∈ brokenRecords φ' f' A' R' c p' q' ↔ w ∈ brokenRecords φ f A R c p q := by
+  rw [← h.image_mapRecord_brokenRecords hp hq,
+    (h.isEmbedding_mapRecord hp hq).injective.mem_set_image]
+
 /-- The image of a family of points records a single orbit exactly when the family does. -/
 @[simp]
 theorem mapRecord_mem_unbrokenRecords_iff (hp : a p = p') (hq : a q = q')
@@ -219,8 +229,9 @@ noncomputable def brokenRecordsHomeomorph (hp : a p = p') (hq : a q = q') :
 theorem coe_brokenRecordsHomeomorph_apply (hp : a p = p') (hq : a q = q')
     (w : brokenRecords φ f A R c p q) :
     (h.brokenRecordsHomeomorph c hp hq w : c ⁻¹' Ioo (A' q') (A' p') → X') =
-      h.mapRecord hp hq w :=
-  (rfl)
+      h.mapRecord hp hq w := by
+  rw [brokenRecordsHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
+    IsEmbedding.homeomorphImage_apply_coe]
 
 /-- **The homeomorphism of the spaces of records matches the boundaries.** -/
 theorem brokenRecordsHomeomorph_mem_brokenRecordsBoundary_iff (hp : a p = p') (hq : a q = q')

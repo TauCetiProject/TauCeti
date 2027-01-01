@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact.CylinderSpace
 import TauCeti.Dynamics.Flow.BrokenOrbit.Basic
-import TauCeti.Dynamics.Flow.OrbitType
+import TauCeti.Dynamics.Flow.Orbit.Type
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 
