@@ -131,6 +131,29 @@ theorem transferProfile_of_sq_add_sq_eq {T X n : ℝ} (hn : 0 < n)
     transferProfile θ T X n = θ ⟨T / 2, X / 2⟩ := by
   rw [transferProfile, ite_eq_left hn, h, div_self (by positivity), transferCutoff_one, one_smul]
 
+/-- The profile has the same homogeneity under real scalars as `θ` has on `ℂˣ`. -/
+private theorem transferProfile_mul_mul_sq_mul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] {r : ℝ} {c : 𝕜} (hr : r ≠ 0)
+    (hθ : ∀ w : ℂ, w ≠ 0 → θ (r * w) = c • θ w) (T X n : ℝ) :
+    transferProfile θ (r * T) (r * X) (r ^ 2 * n) = c • transferProfile θ T X n := by
+  by_cases hw : (⟨T / 2, X / 2⟩ : ℂ) = 0
+  · obtain ⟨rfl, rfl⟩ : T = 0 ∧ X = 0 := by simpa [Complex.ext_iff] using hw
+    have h0 (m : ℝ) : transferProfile θ 0 0 m = 0 := by
+      by_contra h
+      have h1 := (sq_add_sq_mem_Ioo_of_transferProfile_ne_zero h).1
+      linarith [pos_of_transferProfile_ne_zero h]
+    rw [mul_zero, h0, h0, smul_zero]
+  have hr2 : 0 < r ^ 2 := by positivity
+  have h1 : ((r * T) ^ 2 + (r * X) ^ 2) / (4 * (r ^ 2 * n)) = (T ^ 2 + X ^ 2) / (4 * n) := by
+    rw [show (r * T) ^ 2 + (r * X) ^ 2 = r ^ 2 * (T ^ 2 + X ^ 2) by ring,
+      show 4 * (r ^ 2 * n) = r ^ 2 * (4 * n) by ring, mul_div_mul_left _ _ hr2.ne']
+  have h2 : (⟨r * T / 2, r * X / 2⟩ : ℂ) = r * ⟨T / 2, X / 2⟩ := by
+    apply Complex.ext <;> simp <;> ring
+  simp only [transferProfile, mul_pos_iff_of_pos_left hr2, h1, h2, hθ _ hw]
+  split_ifs
+  · rw [smul_comm]
+  · rw [smul_zero]
+
 /-- Where `n ≠ 0`, the profile is as often continuously differentiable in `(T, X, n)` as `θ` is away
 from `0`. -/
 theorem contDiffAt_transferProfile {n : ℕ∞} (hθ : ContDiffOn ℝ n θ {0}ᶜ) {p : ℝ × ℝ × ℝ}
@@ -294,25 +317,6 @@ theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
     [ContinuousConstSMul 𝕜 E] {r : ℝ} {c : 𝕜} (hr : r ≠ 0)
     (hθ : ∀ w : ℂ, w ≠ 0 → θ (r * w) = c • θ w)
     (M : Matrix (Fin 2) (Fin 2) ℝ) : ellipticTransfer θ (r • M) = c • ellipticTransfer θ M := by
-  have h (T X n : ℝ) : transferProfile θ (r * T) (r * X) (r ^ 2 * n) =
-      c • transferProfile θ T X n := by
-    have hr2 : 0 < r ^ 2 := by positivity
-    have h1 : ((r * T) ^ 2 + (r * X) ^ 2) / (4 * (r ^ 2 * n)) = (T ^ 2 + X ^ 2) / (4 * n) := by
-      rw [show (r * T) ^ 2 + (r * X) ^ 2 = r ^ 2 * (T ^ 2 + X ^ 2) by ring,
-        show 4 * (r ^ 2 * n) = r ^ 2 * (4 * n) by ring, mul_div_mul_left _ _ hr2.ne']
-    have h2 : (⟨r * T / 2, r * X / 2⟩ : ℂ) = r * ⟨T / 2, X / 2⟩ := by
-      apply Complex.ext <;> simp <;> ring
-    simp only [transferProfile, mul_pos_iff_of_pos_left hr2, h1, h2]
-    split_ifs
-    · by_cases hw : (⟨T / 2, X / 2⟩ : ℂ) = 0
-      · obtain ⟨rfl, rfl⟩ : T = 0 ∧ X = 0 := by simpa [Complex.ext_iff] using hw
-        have h0 : transferCutoff ((0 ^ 2 + 0 ^ 2 : ℝ) / (4 * n)) = 0 := by
-          by_contra h0
-          have := (mem_Ioo_of_transferCutoff_ne_zero h0).1
-          norm_num at this
-        rw [h0, zero_smul, zero_smul, smul_zero]
-      · rw [hθ _ hw, smul_comm]
-    · rw [smul_zero]
   rw [ellipticTransfer, ellipticTransfer, skewCoord_smul, trace_smul, smul_eq_mul, det_smul,
     Fintype.card_fin]
   have h3 := deriv_comp_mul_left r
@@ -320,7 +324,7 @@ theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
   have h4 : (fun X : ℝ ↦ (r * X) • transferProfile θ (r * M.trace) (r * X) (r ^ 2 * M.det)) =
       fun X ↦ r • c • X • transferProfile θ M.trace X M.det := by
     ext X
-    rw [h, mul_smul, smul_comm X c]
+    rw [transferProfile_mul_mul_sq_mul hr hθ, mul_smul, smul_comm X c]
   rw [h4, deriv_fun_const_smul_field, deriv_fun_const_smul_field] at h3
   exact (smul_right_injective E hr h3).symm
 
@@ -329,13 +333,9 @@ theorem ellipticTransfer_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
 private theorem frequently_transferProfile_ne_zero {M : Matrix (Fin 2) (Fin 2) ℝ}
     (h : ellipticTransfer θ M ≠ 0) :
     ∃ᶠ X in 𝓝 (M.skewCoord), transferProfile θ M.trace X M.det ≠ 0 := by
-  by_contra h0
-  rw [Filter.not_frequently] at h0
-  refine h ?_
-  have h1 : (fun X ↦ X • transferProfile θ M.trace X M.det) =ᶠ[𝓝 (M.skewCoord)] fun _ ↦ 0 := by
-    filter_upwards [h0] with X hX
-    rw [not_not.1 hX, smul_zero]
-  rw [ellipticTransfer, h1.deriv_eq, deriv_const]
+  rw [ellipticTransfer] at h
+  exact (mem_closure_iff_frequently.1 (support_deriv_subset h)).mono
+    fun _ hX ↦ right_ne_zero_of_smul hX
 
 /-- Where the transfer is not zero, the determinant is positive. -/
 theorem det_pos_of_ellipticTransfer_ne_zero {M : Matrix (Fin 2) (Fin 2) ℝ}

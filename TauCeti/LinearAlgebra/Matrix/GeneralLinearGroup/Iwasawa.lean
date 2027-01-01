@@ -451,16 +451,14 @@ theorem exists_eq_mul_diagonal_mul_specialUnitary (g : GL (Fin n) 𝕜) :
   -- Multiply the first column of `k` by `(det k)⁻¹` and compensate in the diagonal factor.
   let s (i : Fin n) : 𝕜ˣ := if (i : ℕ) = 0 then (det k.val)⁻¹ else 1
   have hk : detOneRescale k.val = k.val * GeneralLinearGroup.diagonal s := detOneRescale_def _
-  have hdet : (det k.val : 𝕜) * star (det k.val : 𝕜) = 1 :=
-    (Unitary.mem_iff.1 (det_of_mem_unitary
-      (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 k.property))).2
   have hs : GeneralLinearGroup.diagonal s ∈ unitarySubgroup (GL (Fin n) 𝕜) := by
-    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, mem_unitaryGroup_iff, coe_diagonal_apply,
-      star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal, ← diagonal_one]
-    congr 1 with i
+    rw [mem_unitarySubgroup_GL_iff_mem_unitaryGroup, coe_diagonal_apply]
+    refine diagonal_mem_unitary.2 (Pi.mem_unitary_iff.2 fun i ↦ ?_)
+    have hdet := det_of_mem_unitary (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 k.property)
     by_cases hi : (i : ℕ) = 0
-    · simp only [s, hi, ite_true, Pi.star_apply, Units.val_inv_eq_inv_val, star_inv₀, ← mul_inv,
-        hdet, inv_one]
+    · simp only [s, hi, ite_true, Units.val_inv_eq_inv_val, val_det_apply]
+      rw [inv_eq_of_mul_eq_one_left (Unitary.star_mul_self_of_mem hdet)]
+      exact Unitary.star_mem hdet
     · simp [s, hi]
   have hk' : detOneRescale k.val ∈ GLSpecialUnitary (Fin n) 𝕜 := by
     rw [GLSpecialUnitary.eq_unitarySubgroup_inf_ker_det]

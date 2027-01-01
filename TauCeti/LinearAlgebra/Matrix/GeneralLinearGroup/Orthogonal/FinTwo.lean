@@ -80,6 +80,34 @@ theorem skewCoord_of (a b c d : ℝ) : skewCoord !![a, b; c, d] = c - b := by
   simp [skewCoord_def]
 
 @[simp]
+theorem skewCoord_zero : skewCoord 0 = 0 := by
+  simp [skewCoord_def]
+
+@[simp]
+theorem skewCoord_one : skewCoord 1 = 0 := by
+  simp [skewCoord_def]
+
+@[simp]
+theorem skewCoord_add (M N : Matrix (Fin 2) (Fin 2) ℝ) :
+    skewCoord (M + N) = skewCoord M + skewCoord N := by
+  simp only [skewCoord_def, Matrix.add_apply]
+  ring
+
+@[simp]
+theorem skewCoord_neg (M : Matrix (Fin 2) (Fin 2) ℝ) : skewCoord (-M) = -skewCoord M := by
+  simp only [skewCoord_def, Matrix.neg_apply]
+  ring
+
+@[simp]
+theorem skewCoord_sub (M N : Matrix (Fin 2) (Fin 2) ℝ) :
+    skewCoord (M - N) = skewCoord M - skewCoord N := by
+  rw [sub_eq_add_neg, skewCoord_add, skewCoord_neg, sub_eq_add_neg]
+
+@[simp]
+theorem skewCoord_transpose (M : Matrix (Fin 2) (Fin 2) ℝ) : skewCoord Mᵀ = -skewCoord M := by
+  simp [skewCoord_def]
+
+@[simp]
 theorem skewCoord_smul (r : ℝ) (M : Matrix (Fin 2) (Fin 2) ℝ) :
     skewCoord (r • M) = r * skewCoord M := by
   simp [skewCoord_def, mul_sub]

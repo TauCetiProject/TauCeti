@@ -110,11 +110,8 @@ theorem isCompact_inf_unitarySubgroup :
 
 /-- The real special orthogonal group is compact. -/
 instance instCompactSpace : CompactSpace (GLSpecialOrthogonal n ℝ) := by
-  have h : GLSpecialOrthogonal n ℝ ≤ unitarySubgroup (GL n ℝ) :=
-    le_GLOrthogonal.trans GLOrthogonal.eq_unitarySubgroup.le
-  have hc := isCompact_inf_unitarySubgroup n ℝ
-  rw [inf_eq_left.2 h] at hc
-  exact isCompact_iff_compactSpace.1 hc
+  rw [eq_GLSpecialUnitary]
+  infer_instance
 
 variable {n 𝕜}
 
