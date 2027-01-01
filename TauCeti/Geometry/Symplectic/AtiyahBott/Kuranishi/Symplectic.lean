@@ -41,6 +41,8 @@ its one-parameter groups are differentiable curves in `H^s`.
 
 ## Main results
 
+* `eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero`, in the namespace
+  `TauCeti.AssociatedBundle`: the Atiyah–Bott form is nondegenerate on the harmonic one-forms.
 * `TauCeti.AssociatedBundle.nonempty_kuranishiSymplecticChart`: existence of symplectic charts.
 * `TauCeti.AssociatedBundle.KuranishiSymplecticChart.hamiltonianVelocity_stabilizerMoment_oneForm`:
   the moment map equation on the thickening.
@@ -118,7 +120,7 @@ variable [IG.Boundaryless]
 
 include hκs in
 /-- The Atiyah–Bott form is nondegenerate on the harmonic one-forms. -/
-private theorem eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero
+theorem eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero
     [IsIsometricSMul G (AdjointModule IG G)] (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0)
     (v : sobolevHarmonicOneForms hΘ B s)
@@ -159,10 +161,11 @@ theorem nonempty_kuranishiSymplecticChart [IsIsometricSMul G (AdjointModule IG G
   rw [← sobolevHarmonicOneForms_eq_map_harmonicOneForms hΘ B] at hpre
   rw [KuranishiSymplecticChart,
     ← hpre.trans (Set.ext fun _ ↦ (mem_sobolevKuranishiThickening hΘ B).symm)]
-  exact SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph _ φ
-    (sobolevAtiyahBottForm_self hκ o B hs hκs)
-    (eq_zero_of_forall_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ') h0 hφ0
-    hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)
+  obtain ⟨U₀, h0U, h⟩ := SymplecticSubspaceChart.exists_forall_source_eq_of_openPartialHomeomorph
+    _ φ (sobolevAtiyahBottForm_self hκ o B hs hκs)
+    (eq_zero_of_forall_sobolevHarmonicOneForms_sobolevAtiyahBottForm_eq_zero hΘ B hκ o hκs hs hκ')
+    h0 hφ0 hφ'.hasFDerivAt (hφ.of_le le_top).contDiffOn (hφs.of_le le_top)
+  exact ⟨(h U₀ le_rfl h0U).choose⟩
 
 namespace KuranishiSymplecticChart
 

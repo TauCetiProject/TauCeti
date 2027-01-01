@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.FDeriv.Equiv.SubmodulePreimage
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 import TauCeti.Geometry.Manifold.TwoForm.Closed
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
@@ -25,8 +26,10 @@ near that point.
 This applies to submanifolds `S` of `X` that are straightened by a local diffeomorphism `φ` of `X`,
 `S = φ⁻¹(ℋ)` for a finite-dimensional subspace `ℋ`, such as the finite-dimensional models of the
 solutions of an elliptic equation. If `φ` is tangent to the identity at `0` and `Ω` is nondegenerate
-on `ℋ`, then `S` is symplectic near `0`, with a chart by an open subset of `ℋ`. If the derivative of
-a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`, then `T`
+on `ℋ`, then `S` is symplectic near `0`, with a chart by an open subset of `ℋ`. Every small open
+neighbourhood of `0` in `ℋ` is the domain of a chart, for instance one that is invariant under a
+group of symmetries; a linear symmetry of the chart preserves its symplectic form. If the derivative
+of a function `m` on `X` is `Ω(T a, ·)` for a vector field `T` that is tangent to `S`, then `T`
 restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not be nondegenerate on
 `X` in any sense.
 
@@ -40,7 +43,10 @@ restricts to the Hamiltonian vector field of `m` on `S`, although `Ω` need not 
 
 * `TauCeti.SmoothTwoForm.exists_opens_isSymplectic_mpullback_const`: the pullback of a constant form
   is symplectic near a point where it is nondegenerate.
-* `TauCeti.SymplecticSubspaceChart.nonempty_of_openPartialHomeomorph`: existence of charts.
+* `TauCeti.SymplecticSubspaceChart.exists_forall_source_eq_of_openPartialHomeomorph`: existence of
+  charts, with any small open neighbourhood of `0` in the subspace as the domain.
+* `TauCeti.SymplecticSubspaceChart.eval₂_form_map_map`: the linear symmetries of a chart preserve
+  its symplectic form.
 * `TauCeti.SymplecticSubspaceChart.apply_hamiltonianVelocity`: Hamilton's equation in `X`.
 * `TauCeti.SymplecticSubspaceChart.hamiltonianVelocity_comp`: Hamiltonian vector fields on a chart.
 
@@ -69,12 +75,12 @@ variable {V X : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
 smooth map from an open subset `W` of a finite-dimensional space to a normed space with a continuous
 alternating form `Ω`. If the pullback of `Ω` along the derivative of `ψ` at `y₀ ∈ W` is
 nondegenerate, then the pullback of the constant two-form `Ω` along `ψ` is symplectic on an open
-neighbourhood of `y₀` in `W`. -/
+neighbourhood `U₀` of `y₀` in `W`, and on every open subset of `U₀`. -/
 theorem exists_opens_isSymplectic_mpullback_const [FiniteDimensional ℝ V]
     {Ω : X →L[ℝ] X →L[ℝ] ℝ} (hΩ : ∀ v, Ω v v = 0) {ψ : V → X} {W : Set V} (hW : IsOpen W)
     (hψ : ContDiffOn ℝ ∞ ψ W) {y₀ : V} (hy₀ : y₀ ∈ W)
     (hnd : ∀ v, (∀ w, Ω (fderiv ℝ ψ y₀ v) (fderiv ℝ ψ y₀ w) = 0) → v = 0) :
-    ∃ U : Opens V, y₀ ∈ U ∧ (U : Set V) ⊆ W ∧
+    ∃ U₀ : Opens V, y₀ ∈ U₀ ∧ (U₀ : Set V) ⊆ W ∧ ∀ U ≤ U₀,
       ∃ hU : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, X) ∞ (ψ ∘ (Subtype.val : U → V)),
         IsSymplectic (SmoothForm.mpullback _ hU (const Ω)) := by
   -- The pulled back bilinear forms depend continuously on the point.
@@ -84,14 +90,14 @@ theorem exists_opens_isSymplectic_mpullback_const [FiniteDimensional ℝ V]
   have hcont : ContinuousAt F y₀ := continuousAt_const.clm_bilinearComp hd hd
   have h₀ : (F y₀).toBilinForm.Nondegenerate :=
     .ofSeparatingLeft fun v hv ↦ hnd v fun w ↦ hv w
-  obtain ⟨U, hU, hUo, hyU⟩ := eventually_nhds_iff.1
+  obtain ⟨U₀, hU₀, hUo, hyU⟩ := eventually_nhds_iff.1
     ((hcont.eventually_toBilinForm_nondegenerate h₀).and (hW.mem_nhds hy₀))
-  have hU' : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, X) ∞ (ψ ∘ (Subtype.val : (⟨U, hUo⟩ : Opens V) → V)) :=
-    fun y ↦ ((hψ.contDiffAt (hW.mem_nhds (hU y y.property).2)).contMDiffAt).comp y
+  refine ⟨⟨U₀, hUo⟩, hyU, fun y hy ↦ (hU₀ y hy).2, fun U hU ↦ ?_⟩
+  have hU' : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, X) ∞ (ψ ∘ (Subtype.val : U → V)) :=
+    fun y ↦ ((hψ.contDiffAt (hW.mem_nhds (hU₀ y (hU y.property)).2)).contMDiffAt).comp y
       contMDiff_subtypeVal.contMDiffAt
-  refine ⟨⟨U, hUo⟩, hyU, fun y hy ↦ (hU y hy).2, hU', ?_⟩
-  refine ⟨SmoothForm.IsClosed.mpullback (isClosed_const Ω) _ hU', ?_⟩
-  refine isNondegenerate_iff_separatingLeft.2 fun y v hv ↦ (hU y y.property).1.1 v fun w ↦ ?_
+  refine ⟨hU', SmoothForm.IsClosed.mpullback (isClosed_const Ω) _ hU', ?_⟩
+  refine isNondegenerate_iff_separatingLeft.2 fun y v hv ↦ (hU₀ y (hU y.property)).1.1 v fun w ↦ ?_
   exact (eval₂_mpullback_const hΩ _ y v w).symm.trans (hv w)
 
 end SmoothTwoForm
@@ -137,12 +143,18 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (ℋ : Submodule
 
 /-- **Existence of symplectic charts.** Let `φ` be a smooth local homeomorphism of `X`, tangent to
 the identity at `0`, and let the continuous alternating form `Ω` be nondegenerate on the
-finite-dimensional subspace `ℋ`. Then `φ⁻¹(ℋ)` has a symplectic chart at `0` by `ℋ`. -/
-theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X →L[ℝ] X →L[ℝ] ℝ}
+finite-dimensional subspace `ℋ`. Then every small open neighbourhood `U` of `0` in `ℋ` is the domain
+of a symplectic chart of `φ⁻¹(ℋ)` at `0`, given by the inverse of `φ`. The range of this chart is
+open in `φ⁻¹(ℋ)`. -/
+theorem exists_forall_source_eq_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ]
+    {Ω : X →L[ℝ] X →L[ℝ] ℝ}
     (hΩ : ∀ a, Ω a a = 0) (hnd : ∀ v : ℋ, (∀ w : ℋ, Ω v w = 0) → v = 0) (h0 : 0 ∈ φ.source)
     (hφ0 : φ 0 = 0) (hφ' : HasFDerivAt φ (.id ℝ X) 0) (hφ : ContDiffOn ℝ ∞ φ φ.source)
     (hφs : ContDiffOn ℝ ∞ φ.symm φ.target) :
-    Nonempty (SymplecticSubspaceChart Ω ℋ (φ ⁻¹' ℋ)) := by
+    ∃ U₀ : Opens ℋ, 0 ∈ U₀ ∧ ∀ U ≤ U₀, 0 ∈ U →
+      ∃ D : SymplecticSubspaceChart Ω ℋ (φ ⁻¹' ℋ), D.source = U ∧
+        (∀ y, D.toFun y ∈ φ.source ∧ φ (D.toFun y) = y) ∧
+        ∃ N, IsOpen N ∧ range D.toFun = N ∩ φ ⁻¹' ℋ := by
   have hψ0 : φ.symm 0 = 0 := by simpa [hφ0] using φ.left_inv h0
   have hW : IsOpen (ℋ.subtypeL ⁻¹' φ.target) := φ.open_target.preimage ℋ.subtypeL.continuous
   have hψ : ContDiffOn ℝ ∞ (φ.symm ∘ ℋ.subtypeL) (ℋ.subtypeL ⁻¹' φ.target) :=
@@ -151,15 +163,17 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
   have hψ' : HasFDerivAt (φ.symm ∘ ℋ.subtypeL) ℋ.subtypeL 0 :=
     (φ.hasFDerivAt_symm h0' (f' := .refl ℝ X) (by simpa [hψ0] using hφ')).comp _
       ℋ.subtypeL.hasFDerivAt
-  obtain ⟨U, hU0, hUW, hj, hsymp⟩ := SmoothTwoForm.exists_opens_isSymplectic_mpullback_const hΩ hW
+  obtain ⟨U₀, hU₀, hUW, hU₀'⟩ := SmoothTwoForm.exists_opens_isSymplectic_mpullback_const hΩ hW
     hψ (y₀ := 0) h0' fun v hv ↦ hnd v fun w ↦ by
       have h := hv w
       rwa [hψ'.fderiv] at h
+  refine ⟨U₀, hU₀, fun U hU hU0 ↦ ?_⟩
+  obtain ⟨hj, hsymp⟩ := hU₀' U hU
   have hmf (y : U) (v : TangentSpace 𝓘(ℝ, ℋ) y) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X)
       ((φ.symm ∘ ℋ.subtypeL) ∘ (Subtype.val : U → ℋ)) y v =
         fderiv ℝ (φ.symm ∘ ℋ.subtypeL) y v :=
     Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv _ y v
-  have hUt (y : ℋ) (hy : y ∈ (U : Set ℋ)) : (y : X) ∈ φ.target := hUW hy
+  have hUt (y : ℋ) (hy : y ∈ (U : Set ℋ)) : (y : X) ∈ φ.target := hUW (hU hy)
   obtain ⟨N, hN, hrange⟩ :=
     φ.exists_isOpen_range_symm_comp_val_comp_val_eq (S := ℋ) U.isOpen hUt
   have hN0 : N ∈ 𝓝 (0 : X) := by
@@ -180,12 +194,13 @@ theorem nonempty_of_openPartialHomeomorph [FiniteDimensional ℝ ℋ] {Ω : X �
     isSymplectic_form := hsymp
     eval₂_form := fun y v w ↦ by rw [SmoothTwoForm.eval₂_mpullback_const hΩ, hmf, hmf]
     exists_mfderiv_eq := fun y c v hc hc0 hcS ↦ by
-      have hy : ((y : ℋ) : X) ∈ φ.target := hUW y.property
+      have hy : ((y : ℋ) : X) ∈ φ.target := hUt y y.property
       obtain ⟨w, hw⟩ := φ.exists_fderiv_symm_comp_subtypeL_apply_eq ℋ
         ℋ.isClosed_of_finiteDimensional hy
         ((hφ.contDiffAt (φ.open_source.mem_nhds (φ.map_target hy))).differentiableAt (by simp))
         ((hφs.contDiffAt (φ.open_target.mem_nhds hy)).differentiableAt (by simp)) hc hc0 hcS
-      exact ⟨w, (hmf y w).trans hw⟩ }⟩
+      exact ⟨w, (hmf y w).trans hw⟩ },
+    rfl, fun y ↦ ⟨φ.map_target (hUt y y.property), φ.right_inv (hUt y y.property)⟩, N, hN, hrange⟩
 
 end Slice
 
@@ -238,6 +253,30 @@ theorem mfderiv_injective (y : D.source) : Injective (mfderiv 𝓘(ℝ, ℋ) �
     fun w ↦ (D.eval₂_form y v w).trans ?_
   rw [hv]
   exact Ω.map_zero₂ _
+
+/-- **Linear symmetries of a chart preserve its form.** Let `T` be a continuous linear map of `X`
+that preserves `Ω`, and `L` one of `ℋ` that preserves the domain of the chart. If the chart
+intertwines `L` and `T`, then `L` is a symplectic map of the domain. -/
+theorem eval₂_form_map_map {T : X →L[ℝ] X} (hT : ∀ a b, Ω (T a) (T b) = Ω a b) {L : ℋ →L[ℝ] ℋ}
+    (hL : ∀ y ∈ D.source, L y ∈ D.source) (h : ∀ y : D.source, D ⟨L y, hL y y.property⟩ = T (D y))
+    (y : D.source) (v w : ℋ) :
+    SmoothBundleForm.eval₂ D.form ⟨L y, hL y y.property⟩ (L v) (L w) =
+      SmoothBundleForm.eval₂ D.form y v w := by
+  let j : D.source → D.source := fun y ↦ ⟨L y, hL y y.property⟩
+  have hj : ContMDiff 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) ∞ j := L.contDiff.contMDiff.restrict_of_val_eq fun _ ↦ rfl
+  have hD (y : D.source) := (D.contMDiff_toFun y).mdifferentiableAt (by simp)
+  have hjd (v : ℋ) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, ℋ) j y v = L v :=
+    (Manifold.mfderiv_apply_of_subtype_val_comp_eq (A := L) rfl v).trans
+      (DFunLike.congr_fun (mfderiv_eq_fderiv.trans L.fderiv) v)
+  -- The chain rule for the two sides of `D ∘ j = T ∘ D`.
+  have hd (v : ℋ) : mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D (j y) (L v) =
+      T (mfderiv 𝓘(ℝ, ℋ) 𝓘(ℝ, X) D y v) := by
+    have h₁ := mfderiv_comp_apply y (hD (j y)) ((hj y).mdifferentiableAt (by simp)) v
+    have h₂ := mfderiv_comp_apply y T.differentiableAt.mdifferentiableAt (hD y) v
+    rw [show D.toFun ∘ j = T ∘ D.toFun from funext h, h₂, hjd] at h₁
+    exact h₁.symm.trans (DFunLike.congr_fun (mfderiv_eq_fderiv.trans T.fderiv) _)
+  exact (D.eval₂_form (j y) (L v) (L w)).trans <|
+    (congrArg₂ (fun a b ↦ Ω a b) (hd v) (hd w)).trans <| (hT _ _).trans (D.eval₂_form y v w).symm
 
 /-- A smooth function on the normed space is smooth in the chart. -/
 theorem contMDiff_comp {m : X → ℝ} (hm : ContDiff ℝ ∞ m) :
