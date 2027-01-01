@@ -48,8 +48,8 @@ discretized Weil group `W_K⁰` attached to `Δ` descends to `Δ`.
 * `TauCeti.ClassFieldTheory.eq_weilTateCharacter`: the Tate character is the only homomorphism that
   is trivial on inertia and has the value `q` at an arithmetic Frobenius lift.
 * `TauCeti.ClassFieldTheory.weilTateCharacter_comp_weilTransfer`: the Tate character of `K`
-  restricts to the Tate character of a finite separable extension of `K`, along an embedding into the
-  separable closure of `K`.
+  restricts to the Tate character of a finite separable extension of `K`, along an embedding into
+  the separable closure of `K`.
 * `TauCeti.ClassFieldTheory.weilTateCharacter_padicInt`: over `ℤ_ℓ` the Tate character is the
   cyclotomic character.
 * `TauCeti.ClassFieldTheory.coe_weilAbsNorm_eq_weilTateCharacter`: over `ℝ` it is the Weil norm.
@@ -105,8 +105,8 @@ theorem weilTateCharacter_eq_zpowersHom_comp :
 
 /-- The defining formula of the Tate character, for the geometric degree. -/
 theorem weilTateCharacter_apply (w : WeilGroup K) :
-    weilTateCharacter K hq w = hq.unit ^ (-(weilGeometricDegree K w).toAdd) :=
-  weilUnramifiedHom_apply_eq_zpow_neg _ w
+    weilTateCharacter K hq w = hq.unit ^ (-(weilGeometricDegree K w).toAdd) := by
+  rw [weilTateCharacter_eq_weilUnramifiedHom, weilUnramifiedHom_apply_eq_zpow_neg]
 
 /-- The Tate character is trivial on inertia. -/
 @[simp]
@@ -116,10 +116,9 @@ theorem weilTateCharacter_inertiaToWeil (σ : inertiaSubgroup K) :
 
 /-- The Tate character is trivial on wild inertia, the kernel of `W_K → G_K / P_K`. -/
 theorem ker_weilToTameQuotient_le_ker_weilTateCharacter :
-    (weilToTameQuotient K).ker ≤ (weilTateCharacter K hq).ker := by
-  rw [← range_wildInertiaToWeil]
-  rintro _ ⟨σ, rfl⟩
-  simp [MonoidHom.mem_ker]
+    (weilToTameQuotient K).ker ≤ (weilTateCharacter K hq).ker := fun w hw ↦ by
+  rw [MonoidHom.mem_ker, weilTateCharacter_eq_weilUnramifiedHom, weilUnramifiedHom_apply,
+    MonoidHom.mem_ker.1 (ker_weilToTameQuotient_le_ker_weilDegree K hw), toAdd_one, zpow_zero]
 
 /-- The value of the Tate character at an arithmetic Frobenius lift is `q`. -/
 theorem coe_weilTateCharacter_of_isArithFrobeniusLift {w : WeilGroup K}
@@ -174,8 +173,8 @@ theorem map_comp_weilTateCharacter {Λ' : Type*} [Semiring Λ'] (f : Λ →+* Λ
 
 /-- **Restriction to a finite separable extension.** Let `L` be a finite separable extension of `K`
 with an embedding `ι` into the separable closure of `K`. The Tate character of `K` restricts along
-`ι` to the Tate character of `L`: the degree is multiplied by the residue degree `f`, and the residue
-field of `L` has `q ^ f` elements. -/
+`ι` to the Tate character of `L`: the degree is multiplied by the residue degree `f`, and the
+residue field of `L` has `q ^ f` elements. -/
 theorem weilTateCharacter_comp_weilTransfer {L : Type*} [Field L] [ValuativeRel L]
     [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
     (ι : L →ₐ[K] SeparableClosure K) (hq' : IsUnit (Nat.card 𝓀[L] : Λ)) :
@@ -183,8 +182,8 @@ theorem weilTateCharacter_comp_weilTransfer {L : Type*} [Field L] [ValuativeRel 
   have h : hq'.unit = hq.unit ^ inertiaDegree K L := by
     ext
     simp [natCard_residueField K L]
-  ext w
-  simp [weilTateCharacter_eq_weilUnramifiedHom, h, zpow_mul]
+  rw [weilTateCharacter_eq_weilUnramifiedHom, weilUnramifiedHom_comp_weilTransfer, ← h,
+    weilTateCharacter_eq_weilUnramifiedHom]
 
 end Semiring
 
@@ -208,7 +207,7 @@ theorem weilTateCharacter_padicInt {ℓ : ℕ} [Fact ℓ.Prime] (hq : IsUnit (Na
     (PadicInt.norm_natCast_eq_one_iff.1 (PadicInt.isUnit_iff.1 hq)).coprime_dvd_right
       (ringChar_dvd_natCard 𝓀[K])
   refine MonoidHom.ext fun w ↦ Units.ext (PadicInt.ext ?_)
-  refine Eq.trans ?_ (coe_localCyclotomicCharacter_weilToAbsolute hℓ w).symm
+  rw [MonoidHom.comp_apply, coe_localCyclotomicCharacter_weilToAbsolute hℓ]
   simp [weilTateCharacter_eq_weilUnramifiedHom, PadicInt.coe_units_zpow]
 
 variable (K) in
@@ -237,8 +236,8 @@ def tateCharacter : Δ →* Λˣ :=
 /-- The Tate character of `Δ` at the class of an element of `W_K⁰`. -/
 @[simp]
 theorem tateCharacter_toTame (w : WeilDiscretization Δ) :
-    tateCharacter hΔ hq (toTame Δ w) = weilTateCharacter K hq (toWeil Δ w) :=
-  MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ w
+    tateCharacter hΔ hq (toTame Δ w) = weilTateCharacter K hq (toWeil Δ w) := by
+  rw [tateCharacter, MonoidHom.liftOfRightInverse_comp_apply, MonoidHom.comp_apply]
 
 /-- The value of the Tate character of `Δ` at the tame class of `w ∈ W_K` is the value of the Tate
 character of `W_K` at `w`. In particular it is `q` at the class of an arithmetic Frobenius lift, and

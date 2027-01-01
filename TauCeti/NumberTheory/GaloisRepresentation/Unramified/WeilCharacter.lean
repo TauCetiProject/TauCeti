@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Transfer
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
@@ -43,6 +43,8 @@ In the docstrings below, `λ(α)` is shorthand for `weilUnramifiedCharacter K α
 * `TauCeti.GaloisRep.coe_localCyclotomicCharacter_weilToAbsolute`: for a prime `ℓ` different from
   the residue characteristic, the `ℓ`-adic cyclotomic character is `w ↦ q ^ deg w` on `W_K`, where
   `q` is the cardinality of the residue field.
+* `TauCeti.GaloisRep.weilUnramifiedHom_comp_weilTransfer`: the restriction to a finite separable
+  extension of `K` of residue degree `f` is the homomorphism attached to `α ^ f`.
 * `TauCeti.GaloisRep.exists_eq_weilUnramifiedCharacter_iff`: a continuous character of `W_K` is
   unramified exactly when it is trivial on inertia.
 * `TauCeti.GaloisRep.weilUnramifiedHom_injective`,
@@ -136,6 +138,18 @@ theorem comp_weilUnramifiedHom {H : Type*} [Group H] (f : G →* H) (α : G) :
     f.comp (weilUnramifiedHom K α) = weilUnramifiedHom K (f α) := by
   ext w
   simp
+
+/-- **Restriction to a finite separable extension**: the homomorphism attached to `α` restricts
+along an embedding of `L` into the separable closure of `K` to the one attached to `α ^ f`, where
+`f` is the residue degree of `L/K`. -/
+@[simp]
+theorem weilUnramifiedHom_comp_weilTransfer {L : Type*} [Field L] [ValuativeRel L]
+    [TopologicalSpace L] [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L]
+    (ι : L →ₐ[K] SeparableClosure K) (α : G) :
+    (weilUnramifiedHom K α).comp (weilTransfer K L ι) =
+      weilUnramifiedHom L (α ^ inertiaDegree K L) := by
+  ext w
+  simp [zpow_mul]
 
 variable (K) in
 /-- The homomorphism `w ↦ α ^ deg w` determines `α`, which is its value at a Frobenius lift. -/

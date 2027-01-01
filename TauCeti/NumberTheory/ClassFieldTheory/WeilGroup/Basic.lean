@@ -355,7 +355,6 @@ theorem weilGeometricDegree_apply (w : WeilGroup K) :
   (rfl)
 
 /-- The negative of the geometric degree is the arithmetic degree. -/
-@[simp]
 theorem inv_weilGeometricDegree : (weilGeometricDegree K)⁻¹ = weilDegree K := by
   rw [weilGeometricDegree_def, inv_inv]
 

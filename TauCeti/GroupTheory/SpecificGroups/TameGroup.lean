@@ -264,11 +264,12 @@ theorem presentedGroupEquiv_symm_geomFrob :
     (presentedGroupEquiv q).symm (geomFrob q) = (PresentedGroup.of true)⁻¹ := by
   rw [geomFrob_def, map_inv, presentedGroupEquiv_symm_arithFrob]
 
-@[simp]
+/-- The inverse of the geometric Frobenius generator is the arithmetic one. -/
 theorem inv_geomFrob : (geomFrob q)⁻¹ = arithFrob q := by
   rw [geomFrob_def, inv_inv]
 
 /-- **The tame relation for the geometric Frobenius**: `geomFrob⁻¹ * τ * geomFrob = τ ^ q`. -/
+@[simp]
 theorem geomFrob_inv_mul_τ_mul_geomFrob : (geomFrob q)⁻¹ * τ q * geomFrob q = τ q ^ q := by
   rw [inv_geomFrob, geomFrob_def, arithFrob_mul_τ_mul_arithFrob_inv]
 

@@ -209,8 +209,8 @@ noncomputable def tameEquivGeometric (hα : α (.of false) = 1) :
 
 @[simp]
 theorem coe_tameEquivGeometric_apply (hα : α (.of false) = 1) (c : CrossedCocycle α) :
-    (tameEquivGeometric hα c : H × H) = (c (.of false), c (.of true)⁻¹) :=
-  coe_tameEquivTwistedNormGeometric_apply c
+    (tameEquivGeometric hα c : H × H) = (c (.of false), c (.of true)⁻¹) := by
+  simp [tameEquivGeometric]
 
 @[simp]
 theorem tameEquivGeometric_symm_apply_of_false (hα : α (.of false) = 1)
