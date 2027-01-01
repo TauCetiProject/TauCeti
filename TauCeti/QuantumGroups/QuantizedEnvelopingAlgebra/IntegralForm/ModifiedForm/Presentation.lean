@@ -41,6 +41,9 @@ in finite type (`TauCeti.CartanDatum.IsFiniteType.projective_integralFormPositiv
   universal property for the generators `u⁺ 1_μ` and `u⁻ 1_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedFormTriangularRelations.existsUnique_nonUnitalAlgHom`:
   the universal property for the generators `u⁺ 1_μ u⁻` and `u⁻ 1_μ u⁺`.
+* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.linearMap_ext_triangular`: a linear map from the
+  modified form is determined by its values on the `x y 1_μ`, with `x` a word in the `Fᵢ^(n)` and
+  `y` a word in the `Eᵢ^(n)`. This does not need flatness.
 
 ## References
 
@@ -57,6 +60,57 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] [DecidableEq X]
   {D : CartanDatum ι X Y} {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
   {B : Type*} [NonUnitalSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
+
+/-! ### Maps that agree on the generators
+
+The results of this section do not need that `U_A⁺` is flat. -/
+
+/-- An `R`-linear map from the modified form is determined by its values on the elements
+`x y 1_μ`, for `x` a word in the `Fᵢ^(n)` and `y` a word in the `Eᵢ^(n)`. -/
+theorem ModifiedForm.linearMap_ext_triangular {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : ModifiedForm D R →ₗ[R] M}
+    (h : ∀ (μ : X) (w w' : List (ι × ℕ)),
+      f ((negativeToForm D R R (w.map fun p => negativeDividedF D R p.1 p.2).prod *
+          positiveToForm D R R (w'.map fun p => positiveDividedE D R p.1 p.2).prod) •
+            idem D R μ) =
+        g ((negativeToForm D R R (w.map fun p => negativeDividedF D R p.1 p.2).prod *
+          positiveToForm D R R (w'.map fun p => positiveDividedE D R p.1 p.2).prod) •
+            idem D R μ)) : f = g := by
+  have hof (μ : X) (u : IntegralFormBaseChange D R) :
+      u • idem D R μ = of D R μ (Submodule.Quotient.mk u) := by
+    rw [idem_def, ← map_smul, smul_weightGenerator]
+  have key (μ : X) : f ∘ₗ (of D R μ).restrictScalars R = g ∘ₗ (of D R μ).restrictScalars R := by
+    rw [← LinearMap.cancel_right (weightQuotientTriangularMap_surjective D R μ)]
+    refine TensorProduct.ext (LinearMap.ext_on_range
+      (Algebra.span_range_list_prod_eq_top (adjoin_range_negativeDividedF D R)) fun w => ?_)
+    refine LinearMap.ext_on_range
+      (Algebra.span_range_list_prod_eq_top (adjoin_range_positiveDividedE D R)) fun w' => ?_
+    simpa [hof] using h μ w w'
+  refine LinearMap.toAddMonoidHom_injective (addMonoidHom_ext fun u μ => ?_)
+  simpa [hof] using LinearMap.congr_fun (key μ) (Submodule.Quotient.mk u)
+
+section MapInjective
+
+variable {B : Type*} [NonUnitalNonAssocSemiring B] [Module R B]
+
+/-- A homomorphism from the modified form is determined by its values on the `1_μ`, `u⁺ 1_μ` and
+`u⁻ 1_μ`. -/
+theorem modifiedFormRelations_map_injective :
+    Function.Injective ((modifiedFormRelations D R).map (B' := B)) := by
+  intro f g h
+  refine ModifiedForm.nonUnitalAlgHom_ext (fun μ => ?_) (fun i n μ => ?_) fun i n μ => ?_
+  · simpa using congrArg (fun r => r.idem μ) h
+  · simpa using congrArg (fun r => r.positive μ (positiveDividedE D R i n)) h
+  · simpa using congrArg (fun r => r.negative μ (negativeDividedF D R i n)) h
+
+/-- A homomorphism from the modified form is determined by its values on the `u⁺ 1_μ u⁻` and
+`u⁻ 1_μ u⁺`. -/
+theorem modifiedFormTriangularRelations_map_injective :
+    Function.Injective ((modifiedFormTriangularRelations D R).map (B' := B)) := fun f g h =>
+  modifiedFormRelations_map_injective <| by
+    simpa using congrArg ModifiedFormTriangularRelations.toModifiedFormRelations h
+
+end MapInjective
 
 namespace ModifiedFormRelations
 
@@ -78,57 +132,30 @@ private noncomputable def liftLinear : ModifiedForm D R →ₗ[R] B :=
   DirectSum.toModule R X B rel.liftSummand ∘ₗ
     ((ModifiedForm.toDirectSum D R).restrictScalars R).toLinearMap
 
+private theorem liftLinear_of (μ : X) (x : WeightQuotient D R μ) :
+    rel.liftLinear (ModifiedForm.of D R μ x) = rel.liftSummand μ x := by
+  simp [liftLinear, ← DirectSum.lof_eq_of R, DirectSum.toModule_lof]
+
+private theorem liftSummand_mk_mul (μ : X) (x : NegativeBaseChange D R) {ν : X}
+    {y : PositiveBaseChange D R} (hy : y ∈ (positiveGrading D R).piece ν) :
+    rel.liftSummand μ (Submodule.Quotient.mk (negativeToForm D R R x * positiveToForm D R R y)) =
+      rel.negative (μ + ν) x * rel.positive μ y := by
+  simp [liftSummand, homogeneousExtend_of_mem _ _ hy]
+
 omit [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D (FractionRing ℤ[T;T⁻¹]))] in
-private theorem negative_mul_positive_eq_of (μ : X) (x : NegativeBaseChange D R) {ν : X}
+private theorem negative_mul_positive_eq_smul_idem (μ : X) (x : NegativeBaseChange D R) {ν : X}
     {y : PositiveBaseChange D R} (hy : y ∈ (positiveGrading D R).piece ν) :
     (modifiedFormRelations D R).negative (μ + ν) x * (modifiedFormRelations D R).positive μ y =
-      ModifiedForm.of D R μ
-        (Submodule.Quotient.mk (negativeToForm D R R x * positiveToForm D R R y)) := by
+      (negativeToForm D R R x * positiveToForm D R R y) • ModifiedForm.idem D R μ := by
   rw [modifiedFormRelations_negative, modifiedFormRelations_positive,
-    ModifiedForm.smul_idem_mul_smul_idem _ (positiveToForm_mem_specializedGrading R hy),
-    ModifiedForm.idem_def, ← map_smul, smul_weightGenerator]
+    ModifiedForm.smul_idem_mul_smul_idem _ (positiveToForm_mem_specializedGrading R hy)]
 
 private theorem liftLinear_negative_mul_positive (μ : X) (x : NegativeBaseChange D R) {ν : X}
     {y : PositiveBaseChange D R} (hy : y ∈ (positiveGrading D R).piece ν) :
     rel.liftLinear ((modifiedFormRelations D R).negative (μ + ν) x *
       (modifiedFormRelations D R).positive μ y) = rel.negative (μ + ν) x * rel.positive μ y := by
-  rw [negative_mul_positive_eq_of μ x hy, liftLinear, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, ModifiedForm.toDirectSum_of,
-    ← DirectSum.lof_eq_of R, DirectSum.toModule_lof, liftSummand, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, weightQuotientTriangularEquiv_symm_mk_mul,
-    TensorProduct.lift.tmul, LinearMap.flip_apply, homogeneousExtend_of_mem _ _ hy]
-  simp
-
-omit [Module.Flat ℤ[T;T⁻¹] (integralFormPositive D (FractionRing ℤ[T;T⁻¹]))] in
-/-- An `R`-linear map from the modified form is determined by its values on the products of
-`x 1_(μ+ν)` and `y 1_μ`, for `x` a word in the `Fᵢ^(n)` and `y` of degree `ν` in the positive
-half. -/
-private theorem linearMap_ext {C : Type*} [AddCommMonoid C] [Module R C]
-    {f g : ModifiedForm D R →ₗ[R] C}
-    (h : ∀ (μ ν : X) (w : List (ι × ℕ)), ∀ y ∈ (positiveGrading D R).piece ν,
-      f ((modifiedFormRelations D R).negative (μ + ν)
-          (w.map fun p => negativeDividedF D R p.1 p.2).prod *
-          (modifiedFormRelations D R).positive μ y) =
-        g ((modifiedFormRelations D R).negative (μ + ν)
-          (w.map fun p => negativeDividedF D R p.1 p.2).prod *
-          (modifiedFormRelations D R).positive μ y)) : f = g := by
-  have key (μ : X) : (f ∘ₗ (ModifiedForm.of D R μ).restrictScalars R) ∘ₗ
-      weightQuotientTriangularMap D R μ = (g ∘ₗ (ModifiedForm.of D R μ).restrictScalars R) ∘ₗ
-        weightQuotientTriangularMap D R μ := by
-    refine TensorProduct.ext (LinearMap.ext_on_range
-      (Algebra.span_range_list_prod_eq_top (adjoin_range_negativeDividedF D R)) fun w => ?_)
-    refine decompose_lhom_ext (positiveGrading D R).piece fun ν => LinearMap.ext fun y => ?_
-    have := h μ ν w y y.property
-    rw [negative_mul_positive_eq_of μ _ y.property] at this
-    simpa using this
-  refine LinearMap.ext fun x => ?_
-  induction x using ModifiedForm.induction_on with
-  | smul_idem μ u =>
-    obtain ⟨z, hz⟩ := weightQuotientTriangularMap_surjective D R μ (Submodule.Quotient.mk u)
-    have := LinearMap.congr_fun (key μ) z
-    simp only [LinearMap.comp_apply, hz, LinearMap.restrictScalars_apply] at this
-    rwa [ModifiedForm.idem_def, ← map_smul, smul_weightGenerator]
-  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  rw [negative_mul_positive_eq_smul_idem μ x hy, ModifiedForm.idem_def, ← map_smul,
+    smul_weightGenerator, liftLinear_of, liftSummand_mk_mul _ _ _ hy]
 
 /-! ### The linear map is multiplicative -/
 
@@ -148,8 +175,10 @@ private theorem liftLinear_negative_mul (κ : X) (u : NegativeBaseChange D R)
       rel.negative κ u * rel.liftLinear z := by
   have h : rel.liftLinear ∘ₗ LinearMap.mulLeft R ((modifiedFormRelations D R).negative κ u) =
       LinearMap.mulLeft R (rel.negative κ u) ∘ₗ rel.liftLinear := by
-    refine linearMap_ext fun μ ν w y hy => ?_
+    refine ModifiedForm.linearMap_ext_triangular fun μ w w' => ?_
     have hw := prod_map_negativeDividedF_mem_negativeGrading (D := D) (R := R) w
+    have hy := prod_map_positiveDividedE_mem_positiveGrading (D := D) (R := R) w'
+    rw [← negative_mul_positive_eq_smul_idem μ _ hy]
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply]
     rw [rel.liftLinear_negative_mul_positive μ _ hy, ← mul_assoc, ← mul_assoc,
       negative_mul_negative_of_mem _ _ _ _ hw, negative_mul_negative_of_mem _ _ _ _ hw]
@@ -187,8 +216,8 @@ private theorem liftLinear_positive_mul_negative_mul {z : ModifiedForm D R}
         mul_assoc, liftLinear_negative_mul, hz]
   · rw [sub_eq_add_neg] at h
     have hF := negativeDividedF_mem_negativeGrading (D := D) (R := R) j b
-    rw [← mul_assoc, ← mul_assoc, positive_mul_negative_of_mem_of_ne _ h _ hF,
-      positive_mul_negative_of_mem_of_ne _ h _ hF, zero_mul, zero_mul, map_zero]
+    rw [← mul_assoc, ← mul_assoc, positive_mul_negative_of_ne_of_mem _ h _ hF,
+      positive_mul_negative_of_ne_of_mem _ h _ hF, zero_mul, zero_mul, map_zero]
 
 private theorem liftLinear_positiveDividedE_mul (i : ι) (a : ℕ) (κ : X) (z : ModifiedForm D R) :
     rel.liftLinear ((modifiedFormRelations D R).positive κ (positiveDividedE D R i a) * z) =
@@ -196,7 +225,9 @@ private theorem liftLinear_positiveDividedE_mul (i : ι) (a : ℕ) (κ : X) (z :
   have h : rel.liftLinear ∘ₗ LinearMap.mulLeft R
       ((modifiedFormRelations D R).positive κ (positiveDividedE D R i a)) =
         LinearMap.mulLeft R (rel.positive κ (positiveDividedE D R i a)) ∘ₗ rel.liftLinear := by
-    refine linearMap_ext fun μ ν w y hy => ?_
+    refine ModifiedForm.linearMap_ext_triangular fun μ w w' => ?_
+    have hy := prod_map_positiveDividedE_mem_positiveGrading (D := D) (R := R) w'
+    rw [← negative_mul_positive_eq_smul_idem μ _ hy]
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply]
     induction w generalizing i a κ with
     | nil =>
@@ -258,12 +289,7 @@ noncomputable def lift : ModifiedFormRelations D R B ≃ (ModifiedForm D R →�
   toFun := liftHom
   invFun := (modifiedFormRelations D R).map
   left_inv := map_liftHom
-  right_inv f := by
-    have h := map_liftHom ((modifiedFormRelations D R).map f)
-    refine ModifiedForm.nonUnitalAlgHom_ext (fun μ => ?_) (fun i n μ => ?_) fun i n μ => ?_
-    · simpa using congrArg (fun r => r.idem μ) h
-    · simpa using congrArg (fun r => r.positive μ (positiveDividedE D R i n)) h
-    · simpa using congrArg (fun r => r.negative μ (negativeDividedF D R i n)) h
+  right_inv _ := modifiedFormRelations_map_injective (map_liftHom _)
 
 @[simp]
 theorem lift_symm_apply (f : ModifiedForm D R →ₙₐ[R] B) :
@@ -271,6 +297,11 @@ theorem lift_symm_apply (f : ModifiedForm D R →ₙₐ[R] B) :
 
 @[simp]
 theorem map_lift : (modifiedFormRelations D R).map (lift rel) = rel := lift.symm_apply_apply rel
+
+@[simp]
+theorem lift_modifiedFormRelations_map (f : ModifiedForm D R →ₙₐ[R] B) :
+    lift ((modifiedFormRelations D R).map f) = f := by
+  rw [← lift_symm_apply, Equiv.apply_symm_apply]
 
 @[simp]
 theorem lift_idem (μ : X) : lift rel (ModifiedForm.idem D R μ) = rel.idem μ := by
@@ -353,17 +384,57 @@ theorem lift_symm_apply (f : ModifiedForm D R →ₙₐ[R] B) :
 theorem map_lift : (modifiedFormTriangularRelations D R).map (lift rel) = rel := by
   rw [← lift_symm_apply, Equiv.symm_apply_apply]
 
-/-- The homomorphism of a family maps `u⁺ 1_μ u⁻` to the element for `u⁺ 1_μ u⁻`. -/
 @[simp]
+theorem lift_modifiedFormTriangularRelations_map (f : ModifiedForm D R →ₙₐ[R] B) :
+    lift ((modifiedFormTriangularRelations D R).map f) = f := by
+  rw [← lift_symm_apply, Equiv.apply_symm_apply]
+
+/-- The homomorphisms of a family `u⁺ 1_μ`, `u⁻ 1_μ` and of the corresponding family
+`u⁺ 1_μ u⁻`, `u⁻ 1_μ u⁺` are equal. -/
+@[simp]
+theorem lift_equiv_symm (rel : ModifiedFormRelations D R B) :
+    lift ((equiv D R B).symm rel) = ModifiedFormRelations.lift rel := by
+  rw [lift_apply, toModifiedFormRelations_equiv_symm]
+
+/-- The homomorphism of a family maps `u⁺ 1_μ u⁻` to the element for `u⁺ 1_μ u⁻`. The rule is tried
+before the arguments are simplified, since simp rewrites `u⁺ 1_μ u⁻` for some `u⁻`. -/
+@[simp↓]
 theorem lift_posNeg (μ : X) (u : PositiveBaseChange D R) (u' : NegativeBaseChange D R) :
     lift rel ((modifiedFormTriangularRelations D R).posNeg μ u u') = rel.posNeg μ u u' := by
   rw [← map_posNeg, map_lift]
 
-/-- The homomorphism of a family maps `u⁻ 1_μ u⁺` to the element for `u⁻ 1_μ u⁺`. -/
-@[simp]
+/-- The homomorphism of a family maps `u⁻ 1_μ u⁺` to the element for `u⁻ 1_μ u⁺`. The rule is tried
+before the arguments are simplified, since simp rewrites `u⁻ 1_μ u⁺` for some `u⁺`. -/
+@[simp↓]
 theorem lift_negPos (μ : X) (u : NegativeBaseChange D R) (u' : PositiveBaseChange D R) :
     lift rel ((modifiedFormTriangularRelations D R).negPos μ u u') = rel.negPos μ u u' := by
   rw [← map_negPos, map_lift]
+
+@[simp]
+theorem lift_idem (μ : X) : lift rel (ModifiedForm.idem D R μ) = rel.posNeg μ 1 1 := by
+  simp [lift_apply]
+
+@[simp]
+theorem lift_positiveToForm_smul_idem (μ : X) (u : PositiveBaseChange D R) :
+    lift rel (positiveToForm D R R u • ModifiedForm.idem D R μ) = rel.posNeg μ u 1 := by
+  simp [lift_apply]
+
+@[simp]
+theorem lift_negativeToForm_smul_idem (μ : X) (u : NegativeBaseChange D R) :
+    lift rel (negativeToForm D R R u • ModifiedForm.idem D R μ) = rel.negPos μ u 1 := by
+  simp [lift_apply]
+
+@[simp]
+theorem lift_specializedDividedE_smul_idem (i : ι) (n : ℕ) (μ : X) :
+    lift rel (specializedDividedE D R i n • ModifiedForm.idem D R μ) =
+      rel.posNeg μ (positiveDividedE D R i n) 1 := by
+  simp [lift_apply]
+
+@[simp]
+theorem lift_specializedDividedF_smul_idem (i : ι) (n : ℕ) (μ : X) :
+    lift rel (specializedDividedF D R i n • ModifiedForm.idem D R μ) =
+      rel.negPos μ (negativeDividedF D R i n) 1 := by
+  simp [lift_apply]
 
 /-- The homomorphism of the image of a family under `f` is the composition with `f`. -/
 theorem lift_map {B' : Type*} [NonUnitalSemiring B'] [Module R B'] [IsScalarTower R B' B']

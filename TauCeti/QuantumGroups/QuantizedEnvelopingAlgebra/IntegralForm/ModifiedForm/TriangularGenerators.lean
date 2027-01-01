@@ -305,14 +305,14 @@ theorem negative_mul_negative_of_mem [IsScalarTower R B B] (κ μ : X) (u : Nega
 
 /-- The product of `u 1_κ` and `v 1_μ` is `0` for `u` in the positive half and `v` of degree `ν` in
 the negative half, if `κ ≠ μ + ν`. -/
-theorem positive_mul_negative_of_mem_of_ne [IsScalarTower R B B] {κ μ ν : X} (h : κ ≠ μ + ν)
+theorem positive_mul_negative_of_ne_of_mem [IsScalarTower R B B] {κ μ ν : X} (h : κ ≠ μ + ν)
     (u : PositiveBaseChange D R) {v : NegativeBaseChange D R}
     (hv : v ∈ (negativeGrading D R).piece ν) : rel.positive κ u * rel.negative μ v = 0 := by
   rw [← rel.idem_mul_negative_of_mem μ hv, ← mul_assoc, rel.positive_mul_idem_of_ne h, zero_mul]
 
 /-- The product of `u 1_κ` and `v 1_μ` is `0` for `u` in the negative half and `v` of degree `ν` in
 the positive half, if `κ ≠ μ + ν`. -/
-theorem negative_mul_positive_of_mem_of_ne [IsScalarTower R B B] {κ μ ν : X} (h : κ ≠ μ + ν)
+theorem negative_mul_positive_of_ne_of_mem [IsScalarTower R B B] {κ μ ν : X} (h : κ ≠ μ + ν)
     (u : NegativeBaseChange D R) {v : PositiveBaseChange D R}
     (hv : v ∈ (positiveGrading D R).piece ν) : rel.negative κ u * rel.positive μ v = 0 := by
   rw [← rel.idem_mul_positive_of_mem μ hv, ← mul_assoc, rel.negative_mul_idem_of_ne h, zero_mul]
