@@ -14,9 +14,8 @@ Let `φ : A → B` be a map of `R`-algebras and `I` an ideal of `A`. If the resi
 factors through `φ`, and `R`-algebra maps `B → B ⧸ I B` are determined by their restrictions to `A`,
 then the induced map `A ⧸ I → B ⧸ I B` is an isomorphism (`AlgHom.quotientMapAlgEquivOfLift`).
 
-This is the argument computing the infinitesimal neighbourhoods of an affinoid subdomain from its
-universal property, shared by `TauCeti.IsAffinoidSubdomainMap.quotientAlgEquiv` and
-`TauCeti.Dagger.IsDaggerSubdomainMap.quotientAlgEquiv`.
+This is the argument computing the infinitesimal neighbourhoods of a subdomain of a maximal spectrum
+from its universal property (`TauCeti.IsSubdomainMap.quotientAlgEquiv`).
 -/
 
 public section

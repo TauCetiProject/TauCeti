@@ -30,6 +30,8 @@ algebras provide the residue-field hypothesis as an instance.
 
 * `AlgHom.comap_isMaximal_of_isAlgebraic`: the contraction of a prime ideal with quotient algebraic
   over `K` is maximal.
+* `AlgHom.isAlgebraic_quotient_of_surjective`: algebraicity of the residue fields at maximal ideals
+  passes to the target of a surjective algebra map.
 -/
 
 public section
@@ -50,6 +52,21 @@ theorem comap_isMaximal_of_isAlgebraic {A : Type*} [Ring A] [Algebra K A] (φ : 
     ext
     simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
   exact hker ▸ ((Ideal.Quotient.mkₐ K m).comp φ).ker_isMaximal_of_isAlgebraic
+
+/-- If the residue fields of `A` at its maximal ideals are algebraic over `R`, then so are those of
+the image of a surjective `R`-algebra map `φ : A → B`. -/
+theorem isAlgebraic_quotient_of_surjective {R : Type*} [CommRing R] [Algebra R A] [Algebra R B]
+    [∀ x : MaximalSpectrum A, Algebra.IsAlgebraic R (A ⧸ x.asIdeal)] (φ : A →ₐ[R] B)
+    (hφ : Function.Surjective φ) (y : MaximalSpectrum B) :
+    Algebra.IsAlgebraic R (B ⧸ y.asIdeal) where
+  isAlgebraic b := by
+    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+    obtain ⟨a, rfl⟩ := hφ b
+    have hx : (y.asIdeal.comap (φ : A →+* B)).IsMaximal :=
+      Ideal.comap_isMaximal_of_surjective (φ : A →+* B) hφ
+    have ha := Algebra.IsAlgebraic.isAlgebraic (R := R)
+      (Ideal.Quotient.mk (MaximalSpectrum.asIdeal ⟨_, hx⟩) a)
+    exact ha.algHom (Ideal.quotientMapₐ y.asIdeal φ le_rfl)
 
 /-- The contravariant map on maximal spectra induced by a `K`-algebra map `φ : A → B`, when every
 residue field of `B` at a maximal ideal is algebraic over `K`: a maximal ideal of `B` is sent to its

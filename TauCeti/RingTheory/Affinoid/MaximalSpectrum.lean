@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Jacobson
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Nullstellensatz
 public import TauCeti.RingTheory.Spectrum.Maximal.Algebraic
 
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Spectrum.Maximal.Topology
 

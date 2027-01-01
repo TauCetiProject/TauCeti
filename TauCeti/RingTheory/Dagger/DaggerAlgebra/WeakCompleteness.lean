@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Dagger.SupSeminorm
 
 import TauCeti.RingTheory.Affinoid.Integral.Equation
-import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Dagger.AnalyticSubst
 import TauCeti.RingTheory.Dagger.FaithfullyFlat
 import TauCeti.RingTheory.Dagger.NoetherNormalization

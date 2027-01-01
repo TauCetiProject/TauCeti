@@ -71,9 +71,10 @@ dagger algebras. In particular `Sp A⟨f/g⟩† → Sp A` is injective with ima
 (`TauCeti.Dagger.IsDaggerSubdomainMap.maximalSpectrumEquiv`). -/
 theorem isDaggerSubdomainMap (h : Ideal.span (insert g (Set.range f)) = ⊤) :
     IsDaggerSubdomainMap (of K g f) (rationalDomain K g f) where
+  prop_target := inferInstance
   range_maximalSpectrumComap_subset :=
     Set.range_subset_iff.mpr (maximalSpectrumComap_mem_rationalDomain h)
-  existsUnique_algHom ψ hψ := (existsUnique_algHom_iff_forall_pointNorm_le h ψ).mpr fun y i ↦ by
+  existsUnique_algHom _ ψ hψ := (existsUnique_algHom_iff_forall_pointNorm_le h ψ).mpr fun y i ↦ by
     simpa only [pointNorm_maximalSpectrumComap] using (mem_rationalDomain.mp (hψ ⟨y, rfl⟩)).2 i
 
 end TauCeti.Dagger.RationalLocalization
