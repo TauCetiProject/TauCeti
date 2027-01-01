@@ -45,6 +45,10 @@ category. An identity law `f ≫ τ = 𝟙` for `τ : F ⟶ 𝟭`, or a composit
 (`CategoryTheory.Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app`,
 `CategoryTheory.Functor.Q_map_comp_mapDerivedCategoryFactors_inv_app_eq`).
 
+On objects of the homotopy category, the transformation of derived functors induced by `τ : F ⟶ G`
+is the image of the one that `τ` induces between the functors on homotopy categories
+(`CategoryTheory.NatTrans.mapDerivedCategory_app_Qh_obj_comp_mapDerivedCategoryFactorsh_hom_app`).
+
 A natural transformation `τ : 𝟭 ⟶ F` from the identity to an exact endofunctor induces
 `𝟭 ⟶ F'` on the derived category, through `mapDerivedCategoryIdIso`. On the class of a complex
 `K`, this is the class of the termwise map `K ⟶ F(K)`
@@ -161,6 +165,29 @@ lemma mapDerivedCategoryIdIso_inv_app_Q_obj_fac (K : CochainComplex C₁ ℤ) :
 end CategoryTheory.Functor
 
 namespace CategoryTheory.NatTrans
+
+/-- On an object `K` of the homotopy category, the transformation of derived functors induced by
+`τ : F ⟶ G` is the image in the derived category of the transformation that `τ` induces between the
+functors on homotopy categories. -/
+@[reassoc]
+lemma mapDerivedCategory_app_Qh_obj_comp_mapDerivedCategoryFactorsh_hom_app {F G : C₁ ⥤ C₂}
+    [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+    [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] (τ : F ⟶ G)
+    (K : HomotopyCategory C₁ (.up ℤ)) :
+    (NatTrans.mapDerivedCategory τ).app (Qh.obj K) ≫ G.mapDerivedCategoryFactorsh.hom.app K =
+      F.mapDerivedCategoryFactorsh.hom.app K ≫
+        Qh.map ((NatTrans.mapHomotopyCategory τ (.up ℤ)).app K) := by
+  obtain ⟨K, rfl⟩ := HomotopyCategory.quotient_obj_surjective K
+  have h : (HomotopyCategory.quotient C₂ _).map ((τ.mapHomologicalComplex (.up ℤ)).app K) ≫
+        (G.mapHomotopyCategoryFactors (.up ℤ)).inv.app K =
+      (F.mapHomotopyCategoryFactors (.up ℤ)).inv.app K ≫
+        (NatTrans.mapHomotopyCategory τ (.up ℤ)).app ((HomotopyCategory.quotient C₁ _).obj K) := by
+    -- The comparison isomorphisms are identities by definition.
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+  rw [Functor.mapDerivedCategoryFactorsh_hom_app, Functor.mapDerivedCategoryFactorsh_hom_app,
+    ← NatTrans.naturality_assoc, NatTrans.mapDerivedCategory_app_Q_obj_assoc,
+    Iso.inv_hom_id_app_assoc, quotientCompQhIso_inv_naturality_assoc, ← Functor.map_comp, h]
+  simp only [Functor.map_comp, Category.assoc]
 
 /-- Let `τ : 𝟭 C₁ ⟶ F` be a natural transformation from the identity to an exact endofunctor. On
 the class of a complex `K` in the derived category, the induced transformation

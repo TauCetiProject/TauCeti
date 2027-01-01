@@ -35,6 +35,7 @@ use no topology, so they live with the other generic results on invariants in
 * `TauCeti.SmoothRep.invariantsFunctor U`: the functor `V ↦ V^U` on smooth representations,
   with `TauCeti.SmoothRep.invariantsFunctor_obj` and
   `TauCeti.SmoothRep.coe_invariantsFunctor_map_hom_apply` describing its objects and maps.
+* `TauCeti.SmoothRep.invariantsFunctorOfLE`: the natural inclusions `V^L ⊆ V^K` for `K ≤ L`.
 
 ## Main results
 
@@ -82,6 +83,35 @@ theorem coe_invariantsFunctor_map_hom_apply (U : Subgroup G) {V W : SmoothRep.{w
     (f : V ⟶ W) (v : Representation.invariants (V.obj.ρ.comp U.subtype)) :
     Subtype.val (((invariantsFunctor A U).map f).hom v) = f.hom.hom v :=
   rfl
+
+/-- For subgroups `K ≤ L`, the inclusions `V^L ⊆ V^K`, as a natural transformation of functors of
+the smooth representation `V`. -/
+noncomputable def invariantsFunctorOfLE {K L : Subgroup G} (h : K ≤ L) :
+    invariantsFunctor.{w} A L ⟶ invariantsFunctor A K where
+  app V := ModuleCat.ofHom <| Submodule.inclusion fun v hv ↦
+    (Representation.mem_invariants _ v).2 fun k ↦
+      (Representation.mem_invariants _ v).1 hv ⟨k, h k.property⟩
+
+/-- The map `V^L → V^K` for `K ≤ L` does not change the underlying vector. Not a simp lemma, for the
+same reason as `TauCeti.SmoothRep.coe_invariantsFunctor_map_hom_apply`. -/
+theorem coe_invariantsFunctorOfLE_app_hom_apply {K L : Subgroup G} (h : K ≤ L)
+    (V : SmoothRep.{w} A G) (v : Representation.invariants (V.obj.ρ.comp L.subtype)) :
+    Subtype.val (((invariantsFunctorOfLE h).app V).hom v) = (v : V.obj) :=
+  (rfl)
+
+/-- The inclusion `V^K ⊆ V^K` is the identity. -/
+@[simp]
+theorem invariantsFunctorOfLE_refl (K : Subgroup G) :
+    invariantsFunctorOfLE.{w} (A := A) (le_refl K) = 𝟙 _ :=
+  (rfl)
+
+/-- The inclusions `V^M ⊆ V^L ⊆ V^K` for `K ≤ L ≤ M` compose. -/
+@[reassoc (attr := simp)]
+theorem invariantsFunctorOfLE_comp_invariantsFunctorOfLE {K L M : Subgroup G} (h : K ≤ L)
+    (h' : L ≤ M) :
+    invariantsFunctorOfLE.{w} (A := A) h' ≫ invariantsFunctorOfLE h =
+      invariantsFunctorOfLE (h.trans h') :=
+  (rfl)
 
 /-- **Invariants are left exact.** The inclusion `SmoothRep A G ⥤ Rep A G` preserves kernels,
 hence finite limits, while restriction preserves limits and Mathlib's invariants functor is a
