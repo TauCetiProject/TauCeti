@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Endofunctor.NilpotentPair
+public import TauCeti.CategoryTheory.Exact.Created
+public import TauCeti.CategoryTheory.Exact.ExtensionClosed
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
+
+/-!
+# The exact category of nilpotent pairs
+
+Let `E` be an exact structure on an additive category `C`. The functor forgetting the endomorphism
+creates an exact structure on the category of pairs `(x, θ)` of an object of `C` and an endomorphism
+of it. In a conflation of pairs whose outer terms have nilpotent endomorphisms, the middle term has
+a nilpotent endomorphism as well, so the nilpotent pairs `TauCeti.NilpotentPair C` inherit an exact
+structure `E.nilpotentPair`. Its conflations are the short complexes of nilpotent pairs whose
+underlying short complex is a conflation of `E`. Even if `E` is the split exact structure, they need
+not split, since a splitting in `C` need not commute with the endomorphisms.
+
+For the finitely generated projective modules over a ring `R` this is the Nil category of `R`.
+
+## Main definitions
+
+* `TauCeti.ExactStructure.nilpotentPair`: the exact structure on nilpotent pairs.
+
+## Main results
+
+* `TauCeti.ExactStructure.isExtensionClosed_isNilpotentEndomorphism`: an extension of nilpotent
+  pairs is nilpotent.
+* `TauCeti.ExactStructure.nilpotentPair_conflation_iff`,
+  `TauCeti.ExactStructure.nilpotentPair_isInflation_iff` and
+  `TauCeti.ExactStructure.nilpotentPair_isDeflation_iff`: conflations, inflations and deflations of
+  nilpotent pairs are detected on the underlying objects.
+* `TauCeti.ExactStructure.isConflationExact_nilpotentPairForget`,
+  `TauCeti.ExactStructure.isConflationExact_nilpotentPairZeroSection` and
+  `TauCeti.ExactStructure.IsConflationExact.nilpotentPairMap`: the functors `(x, θ) ↦ x` and
+  `x ↦ (x, 0)` are exact, and so is the functor on nilpotent pairs induced by an exact functor.
+
+## References
+
+* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter II, §7.4.4.
+-/
+
+public section
+
+namespace TauCeti
+
+open CategoryTheory CategoryTheory.Limits
+
+universe v v' u u'
+
+namespace ExactStructure
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
+  (E : ExactStructure C)
+
+/-- **An extension of nilpotent pairs is nilpotent.** If `θ ^ n` vanishes on the quotient, it
+factors through the subobject, where `θ ^ m` vanishes, so that `θ ^ (m + n) = 0`. -/
+theorem isExtensionClosed_isNilpotentEndomorphism :
+    (E.created (Endofunctor.Algebra.forget (𝟭 C))).IsExtensionClosed
+      (isNilpotentEndomorphism C) where
+  prop_X₂ {S} hS h₁ h₃ := by
+    obtain ⟨m, hm⟩ := (isNilpotentEndomorphism_iff _).1 h₁
+    obtain ⟨n, hn⟩ := (isNilpotentEndomorphism_iff _).1 h₃
+    have hK := E.isKernelCokernelPair _ ((created_conflation_iff _).1 hS)
+    have hf : S.f.f ≫ S.X₂.str = S.X₁.str ≫ S.f.f := S.f.h
+    have hg : S.g.f ≫ S.X₃.str = S.X₂.str ≫ S.g.f := S.g.h
+    have hgn : (End.of S.X₂.str ^ n).asHom ≫ S.g.f = 0 := by
+      rw [← End.pow_asHom_comm_of_comp_eq (End.of S.X₃.str) (End.of S.X₂.str) hg, hn]
+      simp
+    have hfm : S.f.f ≫ (End.of S.X₂.str ^ m).asHom = 0 := by
+      rw [End.pow_asHom_comm_of_comp_eq (End.of S.X₂.str) (End.of S.X₁.str) hf, hm]
+      simp
+    obtain ⟨l, hl⟩ : ∃ l, l ≫ S.f.f = (End.of S.X₂.str ^ n).asHom :=
+      ⟨hK.lift _ hgn, hK.lift_f _ hgn⟩
+    refine (isNilpotentEndomorphism_iff _).2 ⟨m + n, End.ext ?_⟩
+    rw [pow_add, End.mul_asHom, ← hl, Category.assoc, hfm]
+    simp
+
+instance : (isNilpotentEndomorphism C).IsClosedUnderBinaryProducts :=
+  (split C).isExtensionClosed_isNilpotentEndomorphism.isClosedUnderBinaryProducts
+
+/-- **The exact structure on nilpotent pairs**: a short complex of nilpotent pairs is a conflation
+when its underlying short complex is a conflation of `E`. -/
+noncomputable def nilpotentPair : ExactStructure (NilpotentPair C) :=
+  (E.created (Endofunctor.Algebra.forget (𝟭 C))).fullSubcategory _
+    E.isExtensionClosed_isNilpotentEndomorphism
+
+variable {E}
+
+/-- A short complex of nilpotent pairs is a conflation exactly when its underlying short complex
+is. -/
+@[simp]
+theorem nilpotentPair_conflation_iff (S : ShortComplex (NilpotentPair C)) :
+    E.nilpotentPair.Conflation S ↔ E.Conflation (S.map (NilpotentPair.forget C)) :=
+  (fullSubcategory_conflation_iff _ S).trans (created_conflation_iff _)
+
+variable (E) in
+/-- The functor forgetting the endomorphism is conflation-exact. -/
+theorem isConflationExact_nilpotentPairForget :
+    E.nilpotentPair.IsConflationExact E (NilpotentPair.forget C) where
+  map_conflation hS := (nilpotentPair_conflation_iff _).1 hS
+
+variable (E) in
+/-- The functor forgetting the endomorphism reflects conflations. -/
+theorem reflectsConflations_nilpotentPairForget :
+    E.nilpotentPair.ReflectsConflations E (NilpotentPair.forget C) where
+  reflects_conflation hS := (nilpotentPair_conflation_iff _).2 hS
+
+/-- A morphism of nilpotent pairs is an inflation exactly when its underlying morphism is: the
+endomorphism induced on the cokernel is nilpotent. -/
+@[simp]
+theorem nilpotentPair_isInflation_iff {A B : NilpotentPair C} (i : A ⟶ B) :
+    E.nilpotentPair.IsInflation i ↔ E.IsInflation i.hom.f := by
+  refine ⟨E.isConflationExact_nilpotentPairForget.map_isInflation, fun h ↦ ?_⟩
+  obtain ⟨Z, p, zero, hS⟩ := (ConflationClass.isInflation_iff _ _).1
+    ((created_isInflation_iff (U := Endofunctor.Algebra.forget (𝟭 C)) i.hom).2 h)
+  have hS' := (created_conflation_iff _).1 hS
+  have : Epi p.f := (E.isKernelCokernelPair _ hS').epi_g
+  exact (ConflationClass.isInflation_iff _ _).2
+    ⟨⟨Z, isNilpotentEndomorphism_of_epi p B.property⟩, ObjectProperty.homMk p,
+      ObjectProperty.hom_ext _ zero, (nilpotentPair_conflation_iff _).2 hS'⟩
+
+/-- A morphism of nilpotent pairs is a deflation exactly when its underlying morphism is: the
+endomorphism induced on the kernel is nilpotent. -/
+@[simp]
+theorem nilpotentPair_isDeflation_iff {A B : NilpotentPair C} (p : A ⟶ B) :
+    E.nilpotentPair.IsDeflation p ↔ E.IsDeflation p.hom.f := by
+  refine ⟨E.isConflationExact_nilpotentPairForget.map_isDeflation, fun h ↦ ?_⟩
+  obtain ⟨Z, i, zero, hS⟩ := (ConflationClass.isDeflation_iff _ _).1
+    ((created_isDeflation_iff (U := Endofunctor.Algebra.forget (𝟭 C)) p.hom).2 h)
+  have hS' := (created_conflation_iff _).1 hS
+  have : Mono i.f := (E.isKernelCokernelPair _ hS').mono_f
+  exact (ConflationClass.isDeflation_iff _ _).2
+    ⟨⟨Z, isNilpotentEndomorphism_of_mono i A.property⟩, ObjectProperty.homMk i,
+      ObjectProperty.hom_ext _ zero, (nilpotentPair_conflation_iff _).2 hS'⟩
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D] [HasBinaryBiproducts D]
+  {E' : ExactStructure D}
+
+/-- A functor into nilpotent pairs is conflation-exact exactly when its composite with the functor
+forgetting the endomorphism is. -/
+theorem isConflationExact_nilpotentPair_iff (G : D ⥤ NilpotentPair C) [G.Additive] :
+    E'.IsConflationExact E.nilpotentPair G ↔
+      E'.IsConflationExact E (G ⋙ NilpotentPair.forget C) :=
+  ⟨fun hG ↦ hG.comp E.isConflationExact_nilpotentPairForget, fun hG ↦
+    ⟨fun hS ↦ (nilpotentPair_conflation_iff _).2 (hG.map_conflation hS)⟩⟩
+
+variable (E) in
+/-- The functor `x ↦ (x, 0)` is conflation-exact. -/
+theorem isConflationExact_nilpotentPairZeroSection :
+    E.IsConflationExact E.nilpotentPair (NilpotentPair.zeroSection C) :=
+  (isConflationExact_nilpotentPair_iff _).2 .id
+
+/-- **The functor on nilpotent pairs induced by a conflation-exact functor is conflation-exact.** -/
+theorem IsConflationExact.nilpotentPairMap {F : C ⥤ D} [F.Additive]
+    (hF : E.IsConflationExact E' F) :
+    E.nilpotentPair.IsConflationExact E'.nilpotentPair (NilpotentPair.map F) :=
+  (isConflationExact_nilpotentPair_iff _).2 (E.isConflationExact_nilpotentPairForget.comp hF)
+
+end ExactStructure
+
+end TauCeti

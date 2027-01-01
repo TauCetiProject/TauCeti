@@ -19,7 +19,8 @@ conjugation: an isomorphism `e : x ≅ y` conjugating `θ` into `θ'` is an isom
 endomorphism into the other (`CategoryTheory.Endofunctor.Algebra.carrierIso_conj_endOf_str`),
 and the automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugation action
 `CategoryTheory.Aut.conjMulAction` of `Aut x` on `End x`
-(`CategoryTheory.Endofunctor.Algebra.autOfEndMulEquivStabilizer`).
+(`CategoryTheory.Endofunctor.Algebra.autOfEndMulEquivStabilizer`). A functor `F : C ⥤ D` induces the
+functor `(x, θ) ↦ (F x, F θ)` on pairs (`CategoryTheory.Functor.mapEndAlgebra`).
 
 ## Main definitions
 
@@ -30,6 +31,7 @@ and the automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugati
   isomorphism of algebras.
 * `CategoryTheory.Endofunctor.Algebra.autOfEndMulEquivStabilizer`: the automorphisms of `(x, θ)`
   are the stabilizer of `θ` under conjugation.
+* `CategoryTheory.Functor.mapEndAlgebra`: the functor on pairs induced by a functor.
 
 ## Main results
 
@@ -40,7 +42,7 @@ and the automorphisms of `(x, θ)` form the stabilizer of `θ` for the conjugati
 
 public section
 
-universe v u
+universe v v' u u'
 
 namespace CategoryTheory.Endofunctor.Algebra
 
@@ -136,3 +138,26 @@ theorem autOfEndMulEquivStabilizer_symm_apply_asIso (x : C) (θ : End x)
   (rfl)
 
 end CategoryTheory.Endofunctor.Algebra
+
+namespace CategoryTheory.Functor
+
+open Endofunctor
+
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
+
+/-- **The functor on pairs induced by a functor** `F : C ⥤ D`: it sends an object `x` with an
+endomorphism `θ` to `F.obj x` with the endomorphism `F.map θ`. -/
+@[expose, simps]
+def mapEndAlgebra (F : C ⥤ D) : Algebra (𝟭 C) ⥤ Algebra (𝟭 D) where
+  obj A := { a := F.obj A.a, str := F.map A.str }
+  map f :=
+    { f := F.map f.f
+      h := by simpa only [id_map, F.map_comp] using congrArg F.map f.h }
+
+/-- The endomorphism of the image of a pair is the image of the endomorphism under the monoid
+homomorphism `F.mapEnd`. -/
+theorem endOf_mapEndAlgebra_obj_str (F : C ⥤ D) (A : Algebra (𝟭 C)) :
+    End.of (F.mapEndAlgebra.obj A).str = F.mapEnd A.a (End.of A.str) :=
+  rfl
+
+end CategoryTheory.Functor

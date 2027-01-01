@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.ObjectProperty.ClosedUnderIsomorphisms
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.CategoryTheory.Endofunctor.Identity
+public import TauCeti.CategoryTheory.Endofunctor.Limits
+import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 
 /-!
 # Nilpotent pairs
@@ -22,7 +24,12 @@ isomorphism-closed full subcategory `TauCeti.NilpotentPair C` of `Endofunctor.Al
 
 For coherent sheaves on a curve over a finite field these are the sheaves with a nilpotent
 endomorphism with which Schiffmann counts absolutely indecomposable vector bundles; their mass is
-computed in `TauCeti.groupoidMass_nilpotentPair`.
+computed in `TauCeti.groupoidMass_nilpotentPair`. For finitely generated projective modules over a
+ring they form the Nil category of algebraic K-theory.
+
+Forgetting the endomorphism is a functor `NilpotentPair C ⥤ C`, with section `x ↦ (x, 0)`. An
+additive functor `F : C ⥤ D` induces a functor `(x, θ) ↦ (F x, F θ)` on nilpotent pairs, compatible
+with the forgetful functors and with the sections.
 
 ## Main definitions
 
@@ -31,18 +38,28 @@ computed in `TauCeti.groupoidMass_nilpotentPair`.
 * `TauCeti.NilpotentPair.mk`, `TauCeti.NilpotentPair.isoMk`, `TauCeti.NilpotentPair.forget`: the
   nilpotent pair of an object and a nilpotent endomorphism, the isomorphism of nilpotent pairs given
   by a conjugating isomorphism, and the functor forgetting the endomorphism.
+* `TauCeti.NilpotentPair.zeroSection`: the functor `x ↦ (x, 0)`.
+* `TauCeti.NilpotentPair.map`: the functor on nilpotent pairs induced by a functor preserving zero
+  morphisms, with the isomorphisms `TauCeti.NilpotentPair.mapIso`, `TauCeti.NilpotentPair.mapId` and
+  `TauCeti.NilpotentPair.mapComp` expressing that it is functorial.
+
+## Main results
+
+* `TauCeti.isNilpotentEndomorphism_of_mono`, `TauCeti.isNilpotentEndomorphism_of_epi`: nilpotency
+  passes to subobjects and to quotients of pairs.
 
 ## References
 
 * O. Schiffmann, *Indecomposable vector bundles and stable Higgs bundles over smooth projective
   curves*, Ann. of Math. (2) 183 (2016), §2.2.
+* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145 (2013), Chapter II, §7.4.4.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
-universe v u
+universe v v' v'' u u' u''
 
 namespace TauCeti
 
@@ -62,6 +79,43 @@ theorem isNilpotentEndomorphism_iff (A : Endofunctor.Algebra (𝟭 C)) :
 instance : (isNilpotentEndomorphism C).IsClosedUnderIsomorphisms where
   of_iso e := fun ⟨n, hn⟩ =>
     ⟨n, by rw [← Endofunctor.Algebra.carrierIso_conj_endOf_str e, ← Iso.conj_pow, hn]; ext; simp⟩
+
+variable {C} in
+/-- A pair that maps to a nilpotent pair by a monomorphism of `C` is nilpotent. -/
+theorem isNilpotentEndomorphism_of_mono {A B : Endofunctor.Algebra (𝟭 C)} (f : A ⟶ B) [Mono f.f]
+    (hB : isNilpotentEndomorphism C B) : isNilpotentEndomorphism C A := by
+  obtain ⟨n, hn⟩ := hB
+  have h : f.f ≫ B.str = A.str ≫ f.f := f.h
+  refine ⟨n, End.ext ((cancel_mono f.f).1 ?_)⟩
+  rw [← End.pow_asHom_comm_of_comp_eq (End.of B.str) (End.of A.str) h, hn]
+  simp
+
+variable {C} in
+/-- A pair that receives an epimorphism of `C` from a nilpotent pair is nilpotent. -/
+theorem isNilpotentEndomorphism_of_epi {A B : Endofunctor.Algebra (𝟭 C)} (f : A ⟶ B) [Epi f.f]
+    (hA : isNilpotentEndomorphism C A) : isNilpotentEndomorphism C B := by
+  obtain ⟨n, hn⟩ := hA
+  have h : f.f ≫ B.str = A.str ≫ f.f := f.h
+  refine ⟨n, End.ext ((cancel_epi f.f).1 ?_)⟩
+  rw [End.pow_asHom_comm_of_comp_eq (End.of B.str) (End.of A.str) h, hn]
+  simp
+
+variable {C} in
+/-- A functor preserving zero morphisms sends nilpotent pairs to nilpotent pairs. -/
+theorem isNilpotentEndomorphism_mapEndAlgebra_obj {D : Type u'} [Category.{v'} D] [Preadditive D]
+    (F : C ⥤ D) [F.PreservesZeroMorphisms] {A : Endofunctor.Algebra (𝟭 C)}
+    (hA : isNilpotentEndomorphism C A) : isNilpotentEndomorphism D (F.mapEndAlgebra.obj A) := by
+  obtain ⟨n, hn⟩ := hA
+  have h : F.mapEnd A.a (End.of A.str) ^ n = 0 := by
+    rw [← map_pow, hn]
+    exact End.ext (F.map_zero _ _)
+  rw [isNilpotentEndomorphism_iff, Functor.endOf_mapEndAlgebra_obj_str]
+  exact ⟨n, h⟩
+
+/-- The zero object with its zero endomorphism is a nilpotent pair. -/
+instance [HasZeroObject C] : (isNilpotentEndomorphism C).ContainsZero where
+  exists_zero := ⟨_, isZero_zero _, 1, End.ext <|
+    ((Endofunctor.Algebra.forget (𝟭 C)).map_isZero (isZero_zero _)).eq_of_src _ _⟩
 
 /-- The category of **nilpotent pairs** `(x, θ)` of an object `x` of a preadditive category `C` and
 a nilpotent endomorphism `θ` of `x`; a morphism `(x, θ) ⟶ (y, θ')` is an arrow `f : x ⟶ y` with
@@ -101,6 +155,80 @@ variable (C) in
 @[expose, simps!]
 def forget : NilpotentPair C ⥤ C :=
   (isNilpotentEndomorphism C).ι ⋙ Endofunctor.Algebra.forget (𝟭 C)
+
+instance : (forget C).Additive where
+
+instance : (forget C).Faithful := inferInstanceAs (_ ⋙ _).Faithful
+
+variable (C) in
+/-- The functor `x ↦ (x, 0)` from `C` to nilpotent pairs, a section of
+`TauCeti.NilpotentPair.forget`. -/
+@[expose, simps! obj_obj_a obj_obj_str map_hom_f]
+def zeroSection : C ⥤ NilpotentPair C where
+  obj x := mk x 0 .zero
+  map f := ObjectProperty.homMk { f := f, h := comp_zero.trans zero_comp.symm }
+
+instance : (zeroSection C).Additive where
+
+/-- The functor `x ↦ (x, 0)` is a section of the functor forgetting the endomorphism. -/
+@[simp]
+theorem zeroSection_comp_forget : zeroSection C ⋙ forget C = 𝟭 C :=
+  rfl
+
+/-! ### Functoriality -/
+
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] {K : Type u''} [Category.{v''} K]
+  [Preadditive K]
+
+/-- **The functor on nilpotent pairs** `(x, θ) ↦ (F x, F θ)` induced by a functor `F` that preserves
+zero morphisms. -/
+@[expose, simps!]
+def map (F : C ⥤ D) [F.PreservesZeroMorphisms] : NilpotentPair C ⥤ NilpotentPair D :=
+  (isNilpotentEndomorphism D).lift ((isNilpotentEndomorphism C).ι ⋙ F.mapEndAlgebra)
+    fun A ↦ isNilpotentEndomorphism_mapEndAlgebra_obj F A.property
+
+instance (F : C ⥤ D) [F.Additive] : (map F).Additive :=
+  have : (map F ⋙ forget D).Additive := inferInstanceAs (forget C ⋙ F).Additive
+  Functor.additive_of_comp_faithful _ (forget D)
+
+variable (F : C ⥤ D) [F.PreservesZeroMorphisms]
+
+/-- The functor induced by `F` acts on underlying objects by `F`. -/
+@[simp]
+theorem map_comp_forget : map F ⋙ forget D = forget C ⋙ F :=
+  rfl
+
+/-- The functors `x ↦ (x, 0)` are compatible with the functor induced by `F`. -/
+@[expose, simps!]
+def zeroSectionCompMapIso : zeroSection C ⋙ map F ≅ F ⋙ zeroSection D :=
+  NatIso.ofComponents (fun x ↦ ObjectProperty.isoMk _ (Endofunctor.Algebra.isoMk
+    (Iso.refl (F.obj x)) (comp_zero.trans ((Category.comp_id _).trans (F.map_zero x x)).symm)))
+    fun _ ↦ (forget D).map_injective ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+variable {F}
+
+/-- Isomorphic functors induce isomorphic functors on nilpotent pairs. -/
+@[expose, simps!]
+def mapIso {G : C ⥤ D} [G.PreservesZeroMorphisms] (e : F ≅ G) : map F ≅ map G :=
+  NatIso.ofComponents (fun A ↦ ObjectProperty.isoMk _
+    (Endofunctor.Algebra.isoMk (e.app A.obj.a) (e.hom.naturality A.obj.str).symm))
+    fun f ↦ (forget D).map_injective (e.hom.naturality f.hom.f)
+
+variable (C) in
+/-- The identity functor induces the identity on nilpotent pairs. -/
+@[expose, simps!]
+def mapId : map (𝟭 C) ≅ 𝟭 (NilpotentPair C) :=
+  Iso.refl _
+
+variable (F) in
+/-- A composite of functors induces the composite of the functors on nilpotent pairs. -/
+@[expose, simps!]
+def mapComp (G : D ⥤ K) [G.PreservesZeroMorphisms] : map (F ⋙ G) ≅ map F ⋙ map G :=
+  Iso.refl _
+
+end Map
 
 end NilpotentPair
 
