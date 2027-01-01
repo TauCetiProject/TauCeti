@@ -110,6 +110,9 @@ theorem _root_.Set.Finite.exists_splitTorus_derivation_injOn
 
 end
 
+-- The character lattice is written additively as I →₀ ℤ. The monoid algebra takes its
+-- multiplicative tag. To evaluate an additive map on the original lattice, derivation_ext
+-- and the equivalence used in tangentLinearEquiv transport it via AddEquiv.additiveMultiplicative.
 local notation "A" => MonoidAlgebra R (Multiplicative (I →₀ ℤ))
 local notation "C" => CounitAlgebra R A B
 
