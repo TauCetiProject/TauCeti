@@ -25,12 +25,20 @@ vertex of `Δ[n]` is right anodyne. If `t : V ⟶ W` is a trivial fibration and 
 lies over `W`, then `j` is left anodyne; in particular every section of a trivial fibration is left
 anodyne.
 
+The inclusion of the initial face of `Δ[n]` spanned by the vertices `0, …, j` is left anodyne, a
+retraction being `k ↦ min k j`. Following the last vertex of that face, the inclusion of any vertex
+of `Δ[n]` is anodyne. Pulled back along a Kan fibration over `Δ[n]`, this includes each fibre over a
+vertex in the total space by an anodyne extension.
+
 ## Main results
 
 * `SSet.leftAnodyneExtensions_of_homotopy`, `SSet.rightAnodyneExtensions_of_homotopy`: strong
   deformation retracts are left or right anodyne.
 * `SSet.rightAnodyneExtensions_const_last`: the inclusion of the last vertex of `Δ[n]` is right
   anodyne.
+* `SSet.leftAnodyneExtensions_stdSimplex_map_castLE`: the inclusion of an initial face of `Δ[n]` is
+  left anodyne.
+* `SSet.anodyneExtensions_stdSimplex_vertex`: the inclusion of any vertex of `Δ[n]` is anodyne.
 * `SSet.RightFibration.exists_lift_last`: simplices lift along a right fibration with prescribed
   last vertex.
 * `SSet.leftAnodyneExtensions_const_horn_vertex_zero`: the inclusion of the vertex `0` of the horn
@@ -95,6 +103,53 @@ theorem rightAnodyneExtensions_const_last (n : ℕ) :
       lift (const (stdSimplex.obj₀Equiv.symm (Fin.last n))) (snd _ _) := by
     ext : 1 <;> simp
   rw [Homotopy.mk'_h, h, stdSimplex.lift_const_last_contractionLast_h, comp_const]
+
+/-- The inclusion `Δ[j] ⟶ Δ[n]` of the initial face, spanned by the vertices `0, …, j`, is left
+anodyne: sending each vertex `k` to `min k j` is a retraction onto it, homotopic to the identity
+relative to the face since `min k j ≤ k`. -/
+theorem leftAnodyneExtensions_stdSimplex_map_castLE {j n : ℕ} (h : j ≤ n) :
+    leftAnodyneExtensions (stdSimplex.{u}.map
+      (SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom)) := by
+  let ρ : ⦋n⦌ ⟶ ⦋j⦌ := SimplexCategory.mkHom
+    ⟨fun k ↦ ⟨min k.val j, Nat.lt_succ_of_le (min_le_right _ _)⟩,
+      fun a b hab ↦ Fin.mk_le_mk.2 (min_le_min_right _ (Fin.le_iff_val_le_val.1 hab))⟩
+  let ε : ⦋j⦌ ⟶ ⦋n⦌ := SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom
+  have hερ : ε ≫ ρ = 𝟙 _ := by
+    ext k : 3
+    exact Fin.ext (min_eq_left (Nat.le_of_lt_succ k.isLt))
+  refine leftAnodyneExtensions_of_homotopy (r := stdSimplex.map ρ)
+    (by rw [← Functor.map_comp, hερ, CategoryTheory.Functor.map_id])
+    (.mk' (stdSimplex.homotopyOfLE (ρ ≫ ε) (𝟙 _)
+        fun k ↦ Fin.le_iff_val_le_val.2 (min_le_left (k : ℕ) j)).h
+      (by rw [(stdSimplex.homotopyOfLE _ _ _).h₀, CategoryTheory.Functor.map_comp])
+      (by rw [(stdSimplex.homotopyOfLE _ _ _).h₁, CategoryTheory.Functor.map_id])) ?_
+  -- On the face the homotopy is constant, since `min k j = k` there.
+  refine stdSimplex.hom_ext fun ⟨x, t⟩ ↦ stdSimplex.ext _ _ fun i ↦ ?_
+  rw [Homotopy.mk'_h, NatTrans.comp_app_apply, Monoidal.whiskerRight_app,
+    SSet.whiskerRight_app_apply, stdSimplex.homotopyOfLE_h_app_apply, NatTrans.comp_app_apply]
+  split_ifs
+  · exact Fin.ext (min_eq_left (Nat.le_of_lt_succ (x i).isLt))
+  · -- Both sides are the vertex `ε (x i)`, where `x i` is the vertex of the face.
+    rfl
+
+/-- The inclusion of any vertex of `Δ[n]` is anodyne. It is the inclusion of the last vertex of the
+initial face ending at that vertex, which is right anodyne, followed by the inclusion of that face,
+which is left anodyne. -/
+theorem anodyneExtensions_stdSimplex_vertex {n : ℕ} (v : Δ[0] ⟶ (Δ[n] : SSet.{u})) :
+    anodyneExtensions v := by
+  set j := stdSimplex.obj₀Equiv (yonedaEquiv v)
+  have h : j.val ≤ n := Nat.le_of_lt_succ j.isLt
+  have hv : v = const (stdSimplex.obj₀Equiv.symm (Fin.last j.val)) ≫ stdSimplex.map
+      (SimplexCategory.mkHom (Fin.castLEOrderEmb (Nat.succ_le_succ h)).toOrderHom) := by
+    rw [const_comp, eq_const_yonedaEquiv v]
+    congr 1
+    apply stdSimplex.obj₀Equiv.injective
+    -- The inclusion of the face sends its last vertex `j` to the vertex `j` of `Δ[n]`.
+    exact Fin.ext rfl
+  rw [hv]
+  exact anodyneExtensions.comp_mem _ _
+    (rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_const_last _))
+    (leftAnodyneExtensions_le_anodyneExtensions _ (leftAnodyneExtensions_stdSimplex_map_castLE h))
 
 /-- Simplices lift along a right fibration with prescribed last vertex. -/
 lemma RightFibration.exists_lift_last {X Y : SSet.{u}} (f : X ⟶ Y) [RightFibration f] {n : ℕ}
