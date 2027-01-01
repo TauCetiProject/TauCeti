@@ -202,13 +202,19 @@ theorem mul_apply (p q : A.Compactification) (f : A) : (p * q) f = p (introversi
   (A.compactificationHomeomorphCharacterSpace_symm_apply _ f).trans
     (A.compactificationHomeomorphCharacterSpace_apply p (introversion q f))
 
+end Compactification
+
 /-- The multiplication of the compactification extends the multiplication of `M`. -/
 @[to_additive (attr := simp) /-- The addition of the compactification extends the addition of
 `M`. -/]
-theorem toCompactification_mul (x y : M) :
+theorem toCompactification_mul [A.IsMAdmissible] (x y : M) :
     A.toCompactification (x * y) = A.toCompactification x * A.toCompactification y := by
   ext f
   simp
+
+namespace Compactification
+
+variable {A} [A.IsMAdmissible]
 
 /-- The multiplication of the compactification is continuous in the left variable. -/
 @[to_additive /-- The addition of the compactification is continuous in the left variable. -/]
@@ -249,7 +255,7 @@ additive semigroups. -/]
 def compactificationContinuousMulEquiv [A.IsMAdmissible] [CompactSpace M]
     (hA : Injective A.toCompactification) : M ≃ₜ* A.Compactification where
   __ := (isHomeomorph_toCompactification hA).homeomorph
-  map_mul' := Compactification.toCompactification_mul
+  map_mul' := A.toCompactification_mul
 
 @[to_additive (attr := simp)]
 theorem coe_compactificationContinuousMulEquiv [A.IsMAdmissible] [CompactSpace M]
@@ -369,7 +375,7 @@ monoid to its compactification attached to an `m`-admissible algebra. -/]
 def toCompactificationHom : M →ₜ* A.Compactification where
   __ := A.toCompactification
   map_one' := A.toCompactification_one
-  map_mul' := Compactification.toCompactification_mul
+  map_mul' := A.toCompactification_mul
 
 @[to_additive (attr := simp) coe_toCompactificationAddHom]
 theorem coe_toCompactificationHom : ⇑A.toCompactificationHom = A.toCompactification :=
