@@ -73,8 +73,9 @@ the finite sum of the multiplicities over the common zeros.
   isomorphisms of Laurent rings, in particular under automorphisms.
 * `TauCeti.LaurentRing.torusMultiplicity_update_mul`: for at most as many members as variables,
   replacing one member of the system by a product `g * g'` adds the multiplicities.
-* `TauCeti.LaurentRing.torusRootCount_update_mul`: so the root count also adds along a product, with
-  no finiteness or non-degeneracy assumption.
+* `TauCeti.LaurentRing.torusRootCount_update_mul`: so the root count of a finite system of at most
+  as many members as variables also adds along a product. The common zeros may be infinitely many,
+  and their multiplicities infinite.
 * `TauCeti.LaurentRing.torusMultiplicity_eq_of_span_eq`,
   `TauCeti.LaurentRing.torusRootCount_comp_of_surjective`: multiplicities depend only on the ideal
   of the system, and the root counts do not depend on the order of its members or on repetitions.
@@ -365,9 +366,10 @@ theorem isolatedTorusRootCount_comp_of_surjective {ι' : Type*} (f : ι → Laur
     isolatedTorusRootCount (f ∘ e) = isolatedTorusRootCount f := by
   simp only [isolatedTorusRootCount_def, torusMultiplicity_comp_of_surjective f he]
 
-/-- **Root counts add along a product.** For a system of at most as many Laurent polynomials as
-variables, replacing the member `f j` by a product `g * g'` adds the root counts, in `ℕ∞`:
-`[…, g * g', …] = […, g, …] + […, g', …]`. The count `isolatedTorusRootCount` of common zeros of
+/-- **Root counts add along a product.** For a finite system of at most as many Laurent polynomials
+as variables, replacing the member `f j` by a product `g * g'` adds the root counts, in `ℕ∞`:
+`[…, g * g', …] = […, g, …] + […, g', …]`. The common zeros may be infinitely many, and their
+multiplicities infinite. The count `isolatedTorusRootCount` of common zeros of
 finite multiplicity is not additive in general: it leaves out a zero of finite multiplicity of one
 of the two systems where the other has infinite multiplicity. -/
 theorem torusRootCount_update_mul [Finite ι] [DecidableEq ι] (hι : Nat.card ι ≤ Nat.card K)

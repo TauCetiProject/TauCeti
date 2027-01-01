@@ -45,8 +45,9 @@ the empty one and the mixed volume of the empty family is `vol {0} = 1` (`mixedV
 * `TauCeti.mixedVolume_comp_perm`: the mixed volume is symmetric in its arguments.
 * `TauCeti.mixedVolume_const`: the mixed volume of `n` copies of a nonempty convex set `P` is
   `n!` times `volume.real P`.
-* `TauCeti.eq_mixedVolume_of_map_update_add`: a symmetric function of `n` sets that is additive in
-  each argument and has the diagonal values of the mixed volume is the mixed volume.
+* `AddMonoidHom.eq_mixedVolume_of_map_update_add`: a symmetric function of `n` sets that is additive
+  in each argument and has the value `n! * volume.real P` at `(P, …, P)`, for every `P`, is the
+  mixed volume.
 * `TauCeti.mixedVolume_segment_zero`: the mixed volume of `n` segments `[0, v k]` is the volume of
   the parallelepiped they span.
 
@@ -122,7 +123,7 @@ additive monoid `M` to subsets of `Fin n → ℝ`, addition going to the Minkows
 inclusion of an additive submonoid of convex sets. If a real function `ρ` of `n` elements of `M` is
 additive in each argument and its diagonal values are `ρ (m, …, m) = n! * volume.real (P m)`, then
 at every family `h` at which `ρ` is symmetric it is the mixed volume of the `P (h i)`. -/
-theorem eq_mixedVolume_of_map_update_add {n : ℕ} {M : Type*} [AddCommMonoid M]
+theorem _root_.AddMonoidHom.eq_mixedVolume_of_map_update_add {n : ℕ} {M : Type*} [AddCommMonoid M]
     (P : M →+ Set (Fin n → ℝ)) (ρ : (Fin n → M) → ℝ)
     (hadd : ∀ (h : Fin n → M) (j : Fin n) (a b : M),
       ρ (Function.update h j (a + b)) = ρ (Function.update h j a) + ρ (Function.update h j b))

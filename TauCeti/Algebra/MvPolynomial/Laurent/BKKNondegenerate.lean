@@ -43,10 +43,12 @@ so that it is properly non-degenerate.
 Adding equations to a non-degenerate system keeps it non-degenerate
 (`TauCeti.LaurentRing.IsBKKNondegenerate.of_comp`). Over a semiring without zero divisors, a system
 with a product `g * g'` as one of its equations is non-degenerate exactly when the two systems with
-`g` and with `g'` in its place are (`TauCeti.LaurentRing.isBKKNondegenerate_update_mul`); since the
-Newton polytope of `g * g'` is the Minkowski sum of those of `g` and `g'`, this is how the count of
-zeros of non-degenerate systems becomes additive in the Newton polytopes. The empty system is
-non-degenerate exactly when there are no variables
+`g` and with `g'` in its place are (`TauCeti.LaurentRing.isBKKNondegenerate_update_mul`). This is
+meant for systems of as many equations as variables over an algebraically closed field: their zeros
+on the torus, counted with multiplicity, add along such a product, and the Newton polytope of
+`g * g'` is the Minkowski sum of those of `g` and `g'`. So once the count of a non-degenerate system
+of this kind is known to depend only on the Newton polytopes, it is additive in each of them. The
+empty system is non-degenerate exactly when there are no variables
 (`TauCeti.LaurentRing.isBKKNondegenerate_of_isEmpty`,
 `TauCeti.LaurentRing.not_isBKKNondegenerate_of_isEmpty`), in agreement with its zero set, the whole
 torus. Over a nontrivial commutative ring, the system `x_i - c_i`, `i ∈ K`, whose only common zero
