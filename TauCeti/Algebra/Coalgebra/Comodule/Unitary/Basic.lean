@@ -136,22 +136,23 @@ section ConformalChange
 
 namespace Module.Basis
 
-variable {𝕜 A M ι : Type*} [RCLike 𝕜] [Semiring A] [StarRing A] [Algebra 𝕜 A] [StarModule 𝕜 A]
-  [Coalgebra 𝕜 A] [AddCommMonoid M] [Module 𝕜 M] [Comodule 𝕜 A M] [Fintype ι] [DecidableEq ι]
+variable {R A M ι : Type*} [CommSemiring R] [StarRing R] [Semiring A] [StarRing A] [Algebra R A]
+  [StarModule R A] [Coalgebra R A] [AddCommMonoid M] [Module R M] [Comodule R A M] [Fintype ι]
+  [DecidableEq ι]
 
 /-- **Unitarity under a conformal change of basis.** If the basis `c` has unitary coefficient
 matrix and some scalar multiple of the change-of-basis matrix from `c` to `b` is unitary, then `b`
 also has unitary coefficient matrix. -/
-theorem coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary (b c : Basis ι 𝕜 M)
-    (hc : coefficientMatrix (C := A) c ∈ unitary (Matrix ι ι A)) (μ : 𝕜)
-    (hμ : μ • c.toMatrix b ∈ unitary (Matrix ι ι 𝕜)) :
+theorem coefficientMatrix_mem_unitary_of_smul_toMatrix_mem_unitary (b c : Basis ι R M)
+    (hc : coefficientMatrix (C := A) c ∈ unitary (Matrix ι ι A)) (μ : R)
+    (hμ : μ • c.toMatrix b ∈ unitary (Matrix ι ι R)) :
     coefficientMatrix (C := A) b ∈ unitary (Matrix ι ι A) := by
   -- Over `A`, the unitary matrix `P = μ T` stays unitary and intertwines the two coefficient
   -- matrices, because the change-of-basis matrix `T` does.
-  set f := algebraMap 𝕜 A
+  set f := algebraMap R A
   set P := μ • c.toMatrix b with hP_def
   have hstar : Function.Semiconj f star star := fun z ↦ algebraMap_star_comm z
-  have hmap {X Y : Matrix ι ι 𝕜} (hXY : X * Y = 1) : X.map f * Y.map f = 1 := by
+  have hmap {X Y : Matrix ι ι R} (hXY : X * Y = 1) : X.map f * Y.map f = 1 := by
     rw [← Matrix.map_mul, hXY, Matrix.map_one _ (map_zero f) (map_one f)]
   obtain ⟨hP, hP'⟩ := Matrix.mem_unitary_iff_conjTranspose.mp hμ
   have hPf : (P.map f)ᴴ * P.map f = 1 := by rw [← Matrix.conjTranspose_map _ hstar]; exact hmap hP
