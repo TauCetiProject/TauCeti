@@ -11,6 +11,8 @@ public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Analysis.Convex.Extreme
 public import TauCeti.Order.Filter.Extr
 
+import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
+
 /-!
 # Exposed sets, relative interiors and continuous affine equivalences
 
@@ -24,7 +26,8 @@ The maximizers of a continuous affine functional form an exposed subset
 exposed (`ContinuousAffineMap.isExposed_setOf_eq_of_le`) and continuous affine equivalences carry
 exposed subsets to exposed subsets (`IsExposed.image_continuousAffineEquiv`). The part of an
 exposed subset in a subset of the ambient set is exposed in that subset
-(`IsExposed.inter_of_subset`).
+(`IsExposed.inter_of_subset`). An exposed subset is the intersection of its ambient set with
+its affine hull (`IsExposed.eq_inter_affineSpan`).
 
 A nonempty exposed subset of a set containing the origin, which does not itself contain the
 origin, is the level set of an exposing functional at a positive level
@@ -124,6 +127,7 @@ theorem inter_of_subset (hF : IsExposed 𝕜 A F) (hQA : Q ⊆ A) : IsExposed �
     fun z hz => ⟨⟨hQA hz.1, fun y hy => (hxF.2 y hy).trans (hz.2 x hxQ)⟩, hz.1⟩⟩
 
 end Restrict
+
 
 section PositiveLevel
 
@@ -443,3 +447,29 @@ theorem toExposed_sub_smul_of_eq {𝕜 V : Type*} [CommRing 𝕜] [PartialOrder 
   · simp [toExposed, hx]
 
 end ContinuousLinearMap
+
+namespace IsExposed
+
+section AffineSpan
+
+variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {A F : Set E}
+
+/-- An exposed subset is the intersection of the ambient set with its affine hull. -/
+theorem eq_inter_affineSpan (hF : IsExposed 𝕜 A F) : F = A ∩ affineSpan 𝕜 F := by
+  refine Set.Subset.antisymm (fun x hx => ⟨hF.subset hx, subset_affineSpan 𝕜 F hx⟩) ?_
+  intro x hx
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · simp [AffineSubspace.span_empty, AffineSubspace.bot_coe] at hx
+  obtain ⟨l, hFl⟩ := hF hne
+  obtain ⟨y, hy⟩ := hne
+  have hly : l (x -ᵥ y) = 0 :=
+    l.direction_affineSpan_le_ker_of_eq_toExposed hFl
+      (AffineSubspace.vsub_mem_direction hx.2 (subset_affineSpan 𝕜 F hy))
+  have hxy : l x = l y := sub_eq_zero.mp (by simpa [vsub_eq_sub] using hly)
+  rw [hFl] at hy ⊢
+  exact (l.mem_toExposed_iff_of_mem hy).2 ⟨hx.1, hxy⟩
+
+end AffineSpan
+
+end IsExposed

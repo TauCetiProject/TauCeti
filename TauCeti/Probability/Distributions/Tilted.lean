@@ -41,9 +41,14 @@ operation, and the tilt acts on the parameters as follows.
   tilts to success probability `p * exp t / (1 - p + p * exp t)`, including the point masses at
   `p = 0` and `p = 1`.
 
-The continuous identities compare densities through `TauCeti.tilted_withDensity`, and the discrete
-ones compare singleton masses through `TauCeti.tilted_singleton`; in each case the normalizing
-constant is the family's known moment-generating function.
+For the four families above, the continuous identities compare densities through
+`TauCeti.tilted_withDensity`, and the discrete ones compare singleton masses through
+`TauCeti.tilted_singleton`; in each case the normalizing constant is the family's known
+moment-generating function.
+
+In addition, `TauCeti.Probability.volume_tilted_mul_sq` records that tilting Lebesgue measure on
+`ℝ` by `x ↦ b * x ^ 2` for `b < 0` produces the centred Gaussian `N(0, (-(2 * b))⁻¹)`, with
+normalizing constant the Gaussian integral `√(π / -b)`.
 
 ## References
 
@@ -60,6 +65,30 @@ open MeasureTheory ProbabilityTheory Real
 open scoped ENNReal NNReal unitInterval
 
 namespace TauCeti.Probability
+
+/-- **Quadratic exponential tilt of Lebesgue measure.** For `b < 0`, tilting Lebesgue measure on
+`ℝ` by `x ↦ b * x ^ 2` gives the centred Gaussian law of variance `(-(2 * b))⁻¹`. -/
+theorem volume_tilted_mul_sq {b : ℝ} (hb : b < 0) :
+    (volume : Measure ℝ).tilted (fun x ↦ b * x ^ 2) = gaussianReal 0 (-(2 * b))⁻¹.toNNReal := by
+  set v : ℝ≥0 := (-(2 * b))⁻¹.toNNReal
+  have hvpos : 0 < -(2 * b) := by linarith
+  have hv : (v : ℝ) = (-(2 * b))⁻¹ := Real.coe_toNNReal _ (inv_nonneg.mpr hvpos.le)
+  have hv0 : v ≠ 0 := by
+    rw [ne_eq, ← NNReal.coe_eq_zero, hv]
+    exact inv_ne_zero hvpos.ne'
+  have hpdf : (fun x : ℝ ↦ ENNReal.ofReal ((√(2 * π * v))⁻¹ * exp (b * x ^ 2))) =
+      gaussianPDF 0 v := by
+    funext x
+    rw [gaussianPDF, gaussianPDFReal, hv]
+    congr 3
+    field_simp
+    ring
+  have : IsProbabilityMeasure ((volume : Measure ℝ).withDensity fun x ↦
+      ENNReal.ofReal ((√(2 * π * v))⁻¹ * exp (b * x ^ 2))) := by
+    rw [hpdf, ← gaussianReal_of_var_ne_zero 0 hv0]
+    infer_instance
+  rw [Measure.tilted_eq_withDensity_of_isProbabilityMeasure (by fun_prop)
+    (c := (√(2 * π * v))⁻¹), hpdf, gaussianReal_of_var_ne_zero 0 hv0]
 
 /-- Multiplying the Gaussian density of `N(m, v)` by `exp (t * x)` divided by the
 moment-generating function `exp (m t + v t² / 2)` gives the density of `N(m + v t, v)`. At variance

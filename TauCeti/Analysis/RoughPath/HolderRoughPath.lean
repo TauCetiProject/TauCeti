@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Topology.MetricSpace.Holder.Increment
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Normed.Operator.Bilinear
@@ -329,6 +330,11 @@ structure IsHolderRoughPath (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ �
   /-- The `2α`-Hölder bound of the second level. -/
   holder₂ : ∃ C, ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T, ‖XX s t‖ ≤ C * |t - s| ^ (2 * α)
 
+/-- The second level vanishes on the diagonal by Chen's relation. -/
+theorem IsHolderRoughPath.second_diag {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → Ten2 d}
+    (h : IsHolderRoughPath α T X XX) {s : ℝ} (hs : s ∈ Icc 0 T) : XX s s = 0 := by
+  simpa using h.chen s hs s hs s hs
+
 /-- Weak geometricity: the symmetric part of `XX s t` is `½ (X t - X s) ⊗ (X t - X s)`. -/
 def IsWeaklyGeometric (T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d) : Prop :=
   ∀ s ∈ Icc 0 T, ∀ t ∈ Icc 0 T,
@@ -406,18 +412,11 @@ theorem roughPathDist_le {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ → ℝ → 
 theorem roughPathDist_triangle (α T : ℝ) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     (Y : ℝ → Vec d) (YY : ℝ → ℝ → Ten2 d) (Z : ℝ → Vec d) (ZZ : ℝ → ℝ → Ten2 d) :
     roughPathDist α T X XX Z ZZ ≤ roughPathDist α T X XX Y YY + roughPathDist α T Y YY Z ZZ := by
-  -- each term of the distance satisfies the triangle inequality
-  have key {E : Type} [SeminormedAddCommGroup E] (a b c : E) (r : ℝ≥0∞) :
-      ‖a - c‖ₑ / r ≤ ‖a - b‖ₑ / r + ‖b - c‖ₑ / r := by
-    rw [ENNReal.div_add_div_same]
-    gcongr
-    simpa only [eDist_eq_eNorm_sub] using edist_triangle a b c
   simp only [roughPathDist]
   rw [add_add_add_comm]
-  refine add_le_add (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (Y t - Y s) _ _).trans ?_)
-    (iSup₂_le fun s t ↦ iSup_le fun h ↦ (key _ (YY s t) _ _).trans ?_) <;>
-  exact add_le_add (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
-    (le_iSup₂_of_le s t (le_iSup_of_le h le_rfl))
+  exact add_le_add (iSup_enorm_sub_div_triangle α T (fun s t ↦ X t - X s)
+    (fun s t ↦ Y t - Y s) (fun s t ↦ Z t - Z s))
+    (iSup_enorm_sub_div_triangle (2 * α) T XX YY ZZ)
 
 /-- The canonical lift `∫_s^t (X r - X s) ⊗ X' r dr` of a `C¹` path. -/
 def canonicalLift (X : ℝ → Vec d) (s t : ℝ) : Ten2 d :=
@@ -605,18 +604,15 @@ theorem IsGeometric.isWeaklyGeometric {α T : ℝ} {X : ℝ → Vec d} {XX : ℝ
     refine tendsto_nhds_unique ((h₂.add (continuous_transpose2.tendsto _ |>.comp h₂)).congr
       fun n ↦ canonicalLift_add_transpose2 (hXn n) s t) ?_
     exact continuous_outer.tendsto _ |>.comp (h₁.prodMk_nhds h₁)
-  -- Chen's relation at `s = u = t` gives `XX s s = 0`.
-  have hdiag : ∀ s ∈ Icc 0 T, XX s s = 0 := fun s hs ↦ by
-    simpa [sub_self] using hX.chen s hs s hs s hs
   refine isWeaklyGeometric_iff.2 fun s hs t ht ↦ ?_
   rcases lt_trichotomy s t with hst | rfl | hts
   · exact hlt s hs t ht hst
   · ext ij
-    simp [hdiag s hs]
+    simp [hX.second_diag hs]
   · -- Chen's relation at `(s, t, s)` expresses `XX s t` through `XX t s`.
     have hchen := hX.chen s hs t ht s hs
     have hts' := hlt t ht s hs hts
-    rw [hdiag s hs] at hchen
+    rw [hX.second_diag hs] at hchen
     ext ⟨i, j⟩
     have h₁ := congrArg (· (i, j)) hchen
     have h₂ := congrArg (· (j, i)) hchen

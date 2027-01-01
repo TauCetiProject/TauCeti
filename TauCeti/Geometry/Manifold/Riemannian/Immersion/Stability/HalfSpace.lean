@@ -55,8 +55,6 @@ open scoped ContDiff ENNReal InnerProductSpace Manifold NNReal TauCeti
 
 namespace TauCeti
 
-attribute [local instance] instIsContinuousRiemannianBundleInnerProductSpace
-
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [FiniteDimensional ℝ F] (L : E →ₗᵢ[ℝ] F) {e : E}

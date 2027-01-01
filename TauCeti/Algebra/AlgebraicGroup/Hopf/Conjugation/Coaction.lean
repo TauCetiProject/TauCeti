@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
+public import Mathlib.RingTheory.Noetherian.Defs
+import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # The conjugation action of an affine group on itself as a comodule algebra
@@ -40,6 +42,8 @@ of the quotient map `χ_G : G → G // G` on points.
   `(x, g) ↦ g⁻¹ * x * g`.
 * `TauCeti.HopfAlgebra.toConv_mulTensor_comp_conjugationCoactAlgHom`: the same for a linear
   functional `φ` in place of the point `x`, with convolution products.
+* `TauCeti.HopfAlgebra.exists_finset_forall_conj_apply_eq_sum`: finitely many members of a family of
+  rational points determine the values of given functions at all conjugates of all members.
 * `TauCeti.HopfAlgebra.conjugationComoduleAlgebra`: the conjugation action as a comodule algebra.
 * `TauCeti.HopfAlgebra.conjugationInvariants`: the conjugation-invariant functions.
 * `TauCeti.HopfAlgebra.mem_conjugationInvariants_iff_forall_conj`: a function is invariant
@@ -164,6 +168,43 @@ theorem conjugationComoduleAlgebra_coactAlgHom :
   simpa only [conjugationComoduleAlgebra, BialgHom.twoSidedTranslationCoactAlgHom_id] using
     BialgHom.twoSidedTranslationComoduleAlgebra_coactAlgHom
       (BialgHom.id R H) (BialgHom.id R H)
+
+/-- **Finitely many points determine the conjugates.** Let `x` be a family of rational points of an
+affine group over a Noetherian ring `R`, and let `s` be a finite set of functions on the group. Then
+there is a finite set `t` of indices such that, for each `i`, the values of all `f ∈ s` at the
+conjugates `g * x i * g⁻¹` are linear combinations of the values at the conjugates `g * x j * g⁻¹`
+with `j ∈ t`. The coefficients depend only on `i`: they are the same for all `f ∈ s` and for all
+points `g` with values in all algebras.
+
+The reason is that `f (g * x * g⁻¹)` depends on `x` only through the values at `x` of the finitely
+many functions in the first tensor factor of the conjugation coaction of `f`. -/
+theorem exists_finset_forall_conj_apply_eq_sum {R : Type u} {H : Type v} [CommRing R]
+    [IsNoetherianRing R] [CommSemiring H] [_root_.HopfAlgebra R H] {ι : Type*}
+    (x : ι → WithConv (H →ₐ[R] R)) (s : Finset H) :
+    ∃ t : Finset ι, ∀ i, ∃ c : t → R, ∀ (A : Type w) [CommSemiring A] [Algebra R A]
+      (g : WithConv (H →ₐ[R] A)), ∀ f ∈ s,
+        (g * AlgHom.mapValue (Algebra.ofId R A) (x i) * g⁻¹).ofConv f =
+          ∑ j, c j • (g * AlgHom.mapValue (Algebra.ofId R A) (x j) * g⁻¹).ofConv f := by
+  classical
+  choose T hT using fun f : H ↦ TensorProduct.exists_finset (conjugationCoactAlgHom R H f)
+  obtain ⟨t, ht⟩ := exists_finset_span_image_eq R fun i (p : s.biUnion T) ↦ (x i).ofConv p.val.1
+  refine ⟨t, fun i ↦ ?_⟩
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_image_finset_iff_exists_fun R).mp
+    (ht.ge (Submodule.subset_span ⟨i, rfl⟩))
+  refine ⟨c, fun A _ _ g f hf ↦ ?_⟩
+  have key (j : ι) : (g * AlgHom.mapValue (Algebra.ofId R A) (x j) * g⁻¹).ofConv f =
+      ∑ p ∈ T f, (x j).ofConv p.1 • g⁻¹.ofConv p.2 := by
+    have h := productMap_comp_conjugationCoactAlgHom (AlgHom.mapValue (Algebra.ofId R A) (x j)) g⁻¹
+    rw [inv_inv] at h
+    rw [← h, AlgHom.comp_apply, hT f, map_sum]
+    simp [AlgHom.mapValue_apply, Algebra.smul_def]
+  simp only [key, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hp' := congrFun hc ⟨p, Finset.mem_biUnion.mpr ⟨f, hf, hp⟩⟩
+  simp only [Finset.sum_apply, Pi.smul_apply] at hp'
+  rw [← hp', Finset.sum_smul]
+  simp only [smul_assoc]
 
 variable (R H) in
 /-- The **conjugation-invariant functions** `O(G)^G` on the affine group `G = Spec H`: the
