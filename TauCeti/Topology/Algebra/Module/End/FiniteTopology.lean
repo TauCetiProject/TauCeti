@@ -124,7 +124,8 @@ theorem hasSum_finiteTopology_iff_finsum {f : ι → Module.End R M} {g : Module
 
 instance : T2Space (Module.End R M) := by
   let _ : UniformSpace M := ⊥
-  exact .of_injective_continuous DFunLike.coe_injective isUniformInducing_coe_finiteTopology.isInducing.continuous
+  exact .of_injective_continuous DFunLike.coe_injective
+    isUniformInducing_coe_finiteTopology.isInducing.continuous
 
 instance : CompleteSpace (Module.End R M) := by
   let _ : UniformSpace M := ⊥
