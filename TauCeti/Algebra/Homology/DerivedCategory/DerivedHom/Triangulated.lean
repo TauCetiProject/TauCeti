@@ -42,13 +42,6 @@ variable (R : Type w) [Ring R] {C : Type u} [Category.{v} C] [Abelian C] [Linear
   [HasKInjectiveResolutions C] [HasDerivedCategory.{t} C]
   [HasDerivedCategory.{w'} (ModuleCat.{v} R)]
 
-/-- For any complex `K`, the object `RHom(K, M)` is represented by the linear Hom complex from `K`
-to the complex underlying the K-injective replacement of `M`. -/
-private noncomputable def derivedHomQObjAppIso (K : CochainComplex C ℤ) (M : DerivedCategory C) :
-    ((derivedHom R C).obj (op (Q.obj K))).obj M ≅
-      Q.obj (CochainComplex.linearHomComplex R K ((kInjectiveReplacement C).obj M).as) :=
-  (derivedHomQObjIso R K).app M ≪≫ (quotientCompQhIso (ModuleCat.{v} R)).app _
-
 variable (P : ObjectProperty (DerivedCategory (ModuleCat.{v} R))) (M : DerivedCategory C)
 
 /-- For a class `P` of objects of `D(R)` stable under shifts, the class of the objects `L` with

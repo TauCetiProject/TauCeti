@@ -93,7 +93,6 @@ theorem transfer_self {K : CompactOpenSubgroup G} (h : K ≤ K) : S.transfer h =
     one_smul] at this
 
 /-- The image of a transfer under an additive functor. -/
-@[expose, simps]
 def map {E : Type u₂} [Category.{v₂} E] [Preadditive E] (Φ : D ⥤ E) [Φ.Additive] :
     Transfer (T ⋙ Φ) where
   transfer h := Φ.map (S.transfer h)
@@ -105,6 +104,12 @@ def map {E : Type u₂} [Category.{v₂} E] [Preadditive E] (Φ : D ⥤ E) [Φ.A
       Φ.map_id, Functor.comp_obj]
   map_homMk_one_comp_transfer h hn _ := by
     simp only [Functor.comp_map, ← Φ.map_comp, S.map_homMk_one_comp_transfer h hn, Φ.map_sum]
+
+/-- The transfers of the image of a transfer under `Φ` are the images of the transfers. -/
+@[simp]
+theorem map_transfer {E : Type u₂} [Category.{v₂} E] [Preadditive E] (Φ : D ⥤ E) [Φ.Additive]
+    {K L : CompactOpenSubgroup G} (h : K ≤ L) : (S.map Φ).transfer h = Φ.map (S.transfer h) :=
+  (rfl)
 
 end Transfer
 

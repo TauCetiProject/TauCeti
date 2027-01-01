@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.Algebra.Homology.LinearHomComplex.Homotopy
-import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
 /-!
 # The linear Hom complex out of a diagram of complexes
