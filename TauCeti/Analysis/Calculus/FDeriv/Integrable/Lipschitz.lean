@@ -35,7 +35,7 @@ directional derivatives is integrable
 
 public section
 
-open Filter MeasureTheory Metric Set
+open Filter MeasureTheory Set
 open scoped NNReal Topology
 
 namespace LipschitzWith
@@ -89,8 +89,9 @@ open Metric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u η : E → ℝ} {C D : ℝ≥0}
 
-/-- The product of the directional derivatives of two Lipschitz functions, one of them compactly
-supported, is integrable for a measure finite on compact sets. -/
+/-- The product of directional derivatives of two Lipschitz functions, in possibly different
+directions, is integrable if the first function is compactly supported. The measure must be
+finite on compact sets, and open sets must be measurable. -/
 theorem integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport [MeasurableSpace E]
     [OpensMeasurableSpace E] {μ : Measure E} [IsFiniteMeasureOnCompacts μ]
     (hηL : LipschitzWith D η) (hηc : HasCompactSupport η) (huL : LipschitzWith C u) (v w : E) :
@@ -107,10 +108,10 @@ theorem integrable_fderiv_apply_mul_fderiv_apply_of_hasCompactSupport [Measurabl
   rw [Pi.mul_apply, norm_mul]
   exact mul_le_mul (hbound hηL x v) (hbound huL x w) (norm_nonneg _) (by positivity)
 
-/-- Products of difference quotients of two Lipschitz functions, one of them compactly
-supported, converge under the integral as the step tends to zero through nonzero values
-in finite dimensions with additive Haar measure. The limit is the integral of the product
-of the directional derivatives. -/
+/-- Products of difference quotients of two Lipschitz functions, the first compactly supported,
+converge under the integral as the step tends to zero through nonzero values in finite
+dimensions with an additive Haar measure on the Borel sets. The limit is the integral of the
+product of the directional derivatives. The directions can differ. -/
 theorem tendsto_integral_differenceQuotient_mul_differenceQuotient [FiniteDimensional ℝ E]
     [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] (hηL : LipschitzWith D η)
@@ -140,7 +141,7 @@ theorem tendsto_integral_differenceQuotient_mul_differenceQuotient [FiniteDimens
         rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
         exact mul_le_of_le_one_left (norm_nonneg v) ht'
       rw [TauCeti.differenceQuotient_apply,
-        TauCeti.sub_apply_eq_zero_of_notMem_cthickening hdist hx,
+        sub_eq_zero.mpr (TauCeti.apply_eq_apply_of_notMem_cthickening hdist hx),
         smul_zero, zero_mul, norm_zero, indicator_of_notMem hx]
   · rw [integrable_indicator_iff hK.measurableSet]
     exact ContinuousOn.integrableOn_compact hK continuousOn_const

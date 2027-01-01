@@ -615,15 +615,15 @@ namespace TauCeti
 
 open Metric
 
-/-- The values at two points at distance at most the thickening radius have zero difference
-if the first point lies outside the closed thickening of the support. -/
-theorem sub_apply_eq_zero_of_notMem_cthickening {X M : Type*} [PseudoMetricSpace X]
-    [AddGroup M] {f : X → M} {x y : X} {r : ℝ} (hxy : dist x y ≤ r)
-    (hx : x ∉ cthickening r (tsupport f)) : f y - f x = 0 := by
+/-- The values at two points at distance at most the thickening radius agree if the first
+point lies outside the closed thickening of the topological support. -/
+theorem apply_eq_apply_of_notMem_cthickening {X M : Type*}
+    [PseudoMetricSpace X] [Zero M] {f : X → M} {x y : X} {r : ℝ} (hxy : dist x y ≤ r)
+    (hx : x ∉ cthickening r (tsupport f)) : f y = f x := by
   have hx₀ : f x = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
   have hy₀ : f y = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (mem_cthickening_of_dist_le x y r _ h hxy)
-  rw [hx₀, hy₀, sub_self]
+  exact hy₀.trans hx₀.symm
 
 end TauCeti

@@ -574,26 +574,3 @@ above the endpoint. -/
       using infEDist_le_edist_of_mem (x := x) (mem_Iic.mpr (le_refl c))
   · rw [edist_dist, Real.dist_eq]
     exact ENNReal.ofReal_le_ofReal ((sub_le_sub_left hy x).trans (le_abs_self _))
-
-namespace TauCeti
-
-open Filter Metric Set
-open scoped Topology
-
-/-- Clamping the distance leaves it locally unchanged above the lower clamp when it is bounded
-by the upper clamp on the domain. -/
-theorem min_max_infDist_eventuallyEq {X : Type*} [PseudoMetricSpace X]
-    {Ω : Set X} {R α : ℝ} (hR : ∀ y ∈ Ω, infDist y Ωᶜ ≤ R)
-    {x : X} (hx : x ∈ Ω) (hα : α < infDist x Ωᶜ) :
-    (fun y ↦ min (max (infDist y Ωᶜ) α) R) =ᶠ[𝓝 x] fun y ↦ infDist y Ωᶜ := by
-  have hcont : Continuous (fun y ↦ infDist y Ωᶜ) :=
-    (lipschitz_infDist_pt (s := Ωᶜ)).continuous
-  filter_upwards [hcont.continuousAt.eventually (lt_mem_nhds hα)] with y hyα
-  rw [max_eq_left hyα.le]
-  refine min_eq_left ?_
-  by_cases hy : y ∈ Ω
-  · exact hR y hy
-  · rw [infDist_zero_of_mem (show y ∈ Ωᶜ from hy)]
-    exact infDist_nonneg.trans (hR x hx)
-
-end TauCeti

@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -457,55 +456,22 @@ theorem integral_comp_add_sub_mul_eq {w φ : G → 𝕜} (hw : Integrable w μ) 
         congr 1 with y
         ring
 
-/-- The integral of the product of the right differences of continuous functions `η` and `u`
-is nonnegative if `η` is nonnegative and compactly supported and the second difference of `u` is
-nonpositive on the support of `η`. The measure must be right invariant and finite on compacts. -/
-theorem _root_.Continuous.integral_sub_mul_sub_nonneg {E : Type*} [AddGroup E] [TopologicalSpace E]
-    [SeparatelyContinuousAdd E] [MeasurableSpace E] [OpensMeasurableSpace E]
-    [MeasurableConstVAdd Eᵃᵒᵖ E] {μ : Measure E}
-    [IsFiniteMeasureOnCompacts μ] [μ.IsAddRightInvariant] {u η : E → ℝ}
-    (hu : Continuous u) (hηL : Continuous η)
-    (hηc : HasCompactSupport η) (hη : ∀ x, 0 ≤ η x) {w : E}
+/-- For a right-invariant measure with measurable right translations, the integral of the
+product of right differences is nonnegative when the test function is integrable and
+nonnegative, the other right difference is a.e. strongly measurable and essentially bounded,
+and the second difference of the other function is nonpositive on the nonzero set of the test
+function. -/
+theorem _root_.MeasureTheory.Integrable.integral_sub_mul_sub_nonneg {η u : G → ℝ} {w : G}
+    (hηi : Integrable η μ) (hφ : MemLp (fun x ↦ u (x + w) - u x) ∞ μ)
+    (hη : ∀ x, 0 ≤ η x)
     (hw : ∀ x ∈ Function.support η, u (x + w) + u (x - w) ≤ 2 * u x) :
     0 ≤ ∫ x, (η (x + w) - η x) * (u (x + w) - u x) ∂μ := by
-  have hint (g : E → ℝ) (hg : Continuous g) (a : E) :
-      Integrable (fun x ↦ η (x + a) * g x) μ :=
-    ((hηL.comp (continuous_id.add_const a)).mul hg).integrable_of_hasCompactSupport
-      (hηc.comp_homeomorph (Homeomorph.addRight a)).mul_right
-  have hA : Integrable (fun x ↦ η x * (u (x + w) - u x)) μ := by
-    simpa using hint (fun x ↦ u (x + w) - u x) (by
-      exact (hu.comp (continuous_id.add_const _)).sub hu) 0
-  have hB : Integrable (fun x ↦ η x * (u (x + -w) - u x)) μ := by
-    simpa using hint (fun x ↦ u (x + -w) - u x) (by
-      exact (hu.comp (continuous_id.add_const _)).sub hu) 0
-  have hB' : Integrable (fun x ↦ η (x + w) * (u x - u (x + w))) μ :=
-    hint (fun x ↦ u x - u (x + w)) (hu.sub (hu.comp (continuous_id.add_const w))) w
-  have hpoint (x : E) :
-      η x * (u (x + w) - u x) + η x * (u (x + -w) - u x) ≤ 0 := by
-    by_cases hx : η x = 0
-    · simp [hx]
-    · have h := hw x hx
-      rw [sub_eq_add_neg] at h
-      have hle : (u (x + w) - u x) + (u (x + -w) - u x) ≤ 0 := by linarith
-      nlinarith [mul_nonpos_of_nonneg_of_nonpos (hη x) hle]
-  have hsum : (∫ x, η x * (u (x + w) - u x) ∂μ) +
-      (∫ x, η x * (u (x + -w) - u x) ∂μ) ≤ 0 := by
-    rw [← integral_add hA hB]
-    exact integral_nonpos hpoint
-  have htrans : (∫ x, η (x + w) * (u x - u (x + w)) ∂μ) =
-      ∫ x, η x * (u (x + -w) - u x) ∂μ := by
-    rw [← integral_vadd_eq_self (fun x ↦ η x * (u (x + -w) - u x))
-      (g := AddOpposite.op w)]
-    simp
-  have hdiff : (∫ x, (η (x + w) - η x) * (u (x + w) - u x) ∂μ) =
-      -((∫ x, η x * (u (x + w) - u x) ∂μ) +
-        ∫ x, η (x + w) * (u x - u (x + w)) ∂μ) := by
-    rw [← integral_add hA hB', ← integral_neg]
-    congr 1
-    funext x
-    ring
-  rw [hdiff, htrans]
-  linarith
+  rw [integral_comp_add_sub_mul_eq hηi hφ w]
+  refine integral_nonneg fun x ↦ ?_
+  simp only [sub_add_cancel]
+  by_cases hx : η x = 0
+  · simp [hx]
+  · exact mul_nonneg (by linarith [hw x hx]) (hη x)
 
 end Translation
 

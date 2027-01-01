@@ -99,8 +99,8 @@ theorem Convex.concaveOn_infDist_compl {E : Type*} [SeminormedAddCommGroup E] [N
   simp only [smul_eq_mul]
   refine (le_infDist hne).2 fun w hw ↦ ?_
   by_contra hlt
-  set z := a • x + b • y
-  set D := a * infDist x sᶜ + b * infDist y sᶜ
+  set z := a • x + b • y with hz
+  set D := a * infDist x sᶜ + b * infDist y sᶜ with hDdef
   have hq : ‖w - z‖ < D := by
     rw [← dist_eq_norm, dist_comm]
     exact lt_of_not_ge hlt
@@ -116,13 +116,12 @@ theorem Convex.concaveOn_infDist_compl {E : Type*} [SeminormedAddCommGroup E] [N
             mul_lt_mul_of_pos_left hq (div_pos hpos hD)
         _ = infDist p sᶜ := div_mul_cancel₀ _ hD.ne'
   have hsum : a * (infDist x sᶜ / D) + b * (infDist y sᶜ / D) = 1 := by
-    rw [← mul_div_assoc, ← mul_div_assoc, ← add_div]
+    rw [← mul_div_assoc, ← mul_div_assoc, ← add_div, ← hDdef]
     exact div_self hD.ne'
   apply hw
   have heq : a • (x + (infDist x sᶜ / D) • (w - z)) +
       b • (y + (infDist y sᶜ / D) • (w - z)) = w := by
-    -- `z` was introduced by `set`, so unfolding it is definitional.
-    rw [show z = a • x + b • y from rfl]
+    rw [hz]
     linear_combination (norm := module) hsum • (w - (a • x + b • y))
   rw [← heq]
   exact hs (key x hx) (key y hy) ha hb hab

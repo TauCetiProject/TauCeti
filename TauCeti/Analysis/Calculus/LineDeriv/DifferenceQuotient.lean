@@ -142,7 +142,8 @@ theorem iteratedFDeriv_differenceQuotient {f : E → F} {e x : E} {t : 𝕜} (m 
   rw [iteratedFDeriv_const_smul_apply' (htrans.sub hf),
     fun_iteratedFDeriv_sub_apply htrans hf, iteratedFDeriv_comp_add_right]
 
-/-- A Lipschitz bound controls a difference quotient when both endpoints lie in the domain. -/
+/-- The norm of a difference quotient in direction $v$ is at most $C\|v\|$ when the
+function is $C$-Lipschitz on a set containing both endpoints. -/
 theorem _root_.LipschitzOnWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
     {s : Set E} (hu : LipschitzOnWith C u s) {t : 𝕜} {x v : E}
     (hx : x ∈ s) (hshift : x + t • v ∈ s) : ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ := by
@@ -154,7 +155,8 @@ theorem _root_.LipschitzOnWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E �
   rw [differenceQuotient_apply]
   exact norm_inv_smul_le_of_le_mul_norm_smul ht h
 
-/-- Difference quotients along a line of a Lipschitz map are uniformly bounded. -/
+/-- The norm of a difference quotient of a $C$-Lipschitz map in direction $v$ is at most
+$C\|v\|$. -/
 theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E → F}
     (hu : LipschitzWith C u) (t : 𝕜) (x v : E) :
     ‖differenceQuotient u v t x‖ ≤ C * ‖v‖ :=
@@ -165,7 +167,9 @@ end General
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- A derivative bound controls directional difference quotients between points of a convex set. -/
+/-- On a convex set where a function is differentiable and its derivative norm is bounded
+by `M`, the norm of a difference quotient is at most `M * ‖e‖` when both endpoints belong
+to the set. -/
 theorem norm_differenceQuotient_le {U : Set E} (hconv : Convex ℝ U)
     {f : E → F} (hf : ∀ z ∈ U, DifferentiableAt ℝ f z) {M : ℝ}
     (hDf : ∀ z ∈ U, ‖fderiv ℝ f z‖ ≤ M) {e x : E} {t : ℝ}
