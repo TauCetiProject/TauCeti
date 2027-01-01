@@ -25,12 +25,13 @@ It then follows the field of constants along a change of the base field.  An int
 field `k'` of `F / k` — one over which `F` is again a function field, which by
 `TauCeti.isFunctionField_base_iff_isAlgebraic` means exactly that `k' / k` is algebraic — is
 automatically finite over `k`, and as soon as `k'` is its own field of constants it *is* the
-field of constants of `F / k`.  In the tower of an extension `F' / k'` of `F / k`, the field of
-constants of `F' / k'` cuts down along `F ⊆ F'` to the field of constants of `F / k`; when both
-bases are exact this says that `k' ∩ F = k`, so the tower map `k → k'` is the induced inclusion
-of the two fields of constants.  The base extension `k' / k` is always algebraic, and finite
-once `F' / F` is — a theorem, not a hypothesis, and the finiteness that makes the factor
-`[k' : k]` in the conorm degree identity and in the Hurwitz genus formula meaningful.
+field of constants of `F / k`.  In the tower of an extension `F' / k'` of `F / k` with `F' / F`
+algebraic, the field of constants of `F' / k'` cuts down along `F ⊆ F'` to the field of constants of
+`F / k`; when `k` is exact this gives `k' ∩ F = k`, and when both bases are exact the tower map
+`k → k'` is the induced inclusion of the two fields of constants.  The base extension `k' / k` is
+then always algebraic, and finite once `F' / F` is — a theorem, not a hypothesis, and the finiteness
+that makes the factor `[k' : k]` in the conorm degree identity and in the Hurwitz genus formula
+meaningful.
 
 ## Main results
 
@@ -56,11 +57,12 @@ once `F' / F` is — a theorem, not a hypothesis, and the finiteness that makes 
   own; `TauCeti.IsFunctionField.isAlgebraic_iff_mem_range_algebraMap` is the elementwise form.
 * `TauCeti.IsFunctionField.isAlgebraic_baseExtension` and
   `TauCeti.IsFunctionField.finiteDimensional_baseExtension`: in an extension `F' / k'` of
-  `F / k`, the base extension `k' / k` is algebraic, and finite once `F' / F` is (Stichtenoth,
-  Definition 3.1.1).
-* `TauCeti.IsFunctionField.isAlgebraic_algebraMap_iff_isAlgebraic`: the field of constants of
-  `F' / k'` cuts down along `F ⊆ F'` to the field of constants of `F / k`; for exact `k`
-  `TauCeti.IsFunctionField.algebraMap_mem_range_algebraMap_iff` reads this as `k' ∩ F = k`.
+  `F / k` with `F' / F` algebraic, the base extension `k' / k` is algebraic, and finite once
+  `F' / F` is (Stichtenoth, Lemma 3.1.2(a) and the forward direction of Lemma 3.1.2(b)).
+* `TauCeti.IsFunctionField.isAlgebraic_algebraMap_iff_isAlgebraic`: for algebraic `F' / F`, the
+  field of constants of `F' / k'` cuts down along `F ⊆ F'` to the field of constants of `F / k`; for
+  exact `k` `TauCeti.IsFunctionField.algebraMap_mem_range_algebraMap_iff` reads this as
+  `k' ∩ F = k`.
 * `TauCeti.algebraicClosure_ratFunc`: `k` is the field of constants of `k(x)`.
 
 ## References
@@ -68,7 +70,9 @@ once `F' / F` is — a theorem, not a hypothesis, and the finiteness that makes 
 The statements follow Stichtenoth, *Algebraic Function Fields and Codes*, second edition:
 Corollary 1.1.16 for the finiteness of the field of constants, the standing hypothesis of
 Section 1.4 for its exactness, Proposition 1.2.1(d) for the rational function field,
-Definition 3.1.1 for an extension of function fields.
+Definition 3.1.1 for an extension of function fields, Lemma 3.1.2 for its base fields. Stichtenoth
+assumes throughout Chapter 3 that both base fields are exact; here exactness is a hypothesis only
+where it is used.
 -/
 
 public section
@@ -203,7 +207,8 @@ section IsAlgebraic
 variable [Algebra.IsAlgebraic F F']
 
 /-- **The field of constants of `F' / k'` cuts down along `F ⊆ F'` to the field of constants of
-`F / k`**: a function of `F` is algebraic over `k'` exactly when it is algebraic over `k`.  The
+`F / k`**, for `F' / F` algebraic: a function of `F` is algebraic over `k'` exactly when it is
+algebraic over `k`.  The
 bases need not be exact, since either field of constants is a relative algebraic closure and not
 a base field. -/
 theorem IsFunctionField.isAlgebraic_algebraMap_iff_isAlgebraic (hF : IsFunctionField k F)
@@ -215,12 +220,12 @@ theorem IsFunctionField.isAlgebraic_algebraMap_iff_isAlgebraic (hF : IsFunctionF
     mem_algebraicClosure_iff]
   exact isAlgebraic_algebraMap_iff (FaithfulSMul.algebraMap_injective F F')
 
-/-- **The base field `k'` meets `F` exactly in `k`** (Stichtenoth, Definition 3.1.1 and the remark
-following it).  Once `k` is the full field of constants of `F / k`, a function of `F` has image in
-the base field `k'` of `F'` exactly when it already lies in the base field `k` of `F`: inside `F'`
-we have `k' ∩ F = k`.  This concerns membership in the base fields themselves, not in the full
-fields of constants of `F' / k'`, which can be larger than `k'`; exactness of `k'` in `F'` is not
-needed. -/
+/-- **The base field `k'` meets `F` exactly in `k`** (Stichtenoth, Lemma 3.1.2(a), second
+statement), for `F' / F` algebraic.  Once `k` is the full field of constants of `F / k`, a function
+of `F` has image in the base field `k'` of `F'` exactly when it already lies in the base field `k`
+of `F`: inside `F'` we have `k' ∩ F = k`.  This concerns membership in the base fields themselves,
+not in the full fields of constants of `F' / k'`, which can be larger than `k'`; exactness of `k'`
+in `F'` is not needed. -/
 theorem IsFunctionField.algebraMap_mem_range_algebraMap_iff (hF : IsFunctionField k F)
     (hF' : IsFunctionField k' F') (hk : IsIntegrallyClosedIn k F) {a : F} :
     algebraMap F F' a ∈ Set.range (algebraMap k' F') ↔ a ∈ Set.range (algebraMap k F) := by
@@ -234,9 +239,9 @@ theorem IsFunctionField.algebraMap_mem_range_algebraMap_iff (hF : IsFunctionFiel
 end IsAlgebraic
 
 /-- **The base field of an extension of function fields is a finite extension of the base field
-below** (Stichtenoth, Corollary 1.1.16 applied in the tower of Definition 3.1.1).  This is the
-finiteness that makes the factor `[k' : k]` of the conorm degree identity and of the Hurwitz
-genus formula meaningful.
+below**, when `F' / F` is finite (the forward direction of Stichtenoth, Lemma 3.1.2(b), which
+follows from Corollary 1.1.16).  This is the finiteness that makes the factor `[k' : k]` of the
+conorm degree identity and of the Hurwitz genus formula meaningful.
 
 Unlike `TauCeti.IsFunctionField.isAlgebraic_baseExtension`, this does need `F' / F` to be finite
 and not merely algebraic: for an algebraic closure `k'` of a finite field `k`, the extension
