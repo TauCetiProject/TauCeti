@@ -293,16 +293,18 @@ theorem intervalIntegrable_abs_sin_rpow {p : ℝ} (hp : -1 < p) (a b : ℝ) :
   exact Real.rpow_le_rpow_of_nonpos hpos (Real.mul_abs_le_abs_sin hxπ) hp0.le
 
 /-- If a value is bounded by `K` on `[-T, T]` and by `C |t| ^ p` outside it, with
-`1 ≤ T` and `p < -1`, then it is bounded by an integrable multiple of `(1 + |t|) ^ p`. -/
-theorem exists_integrable_bound_of_central_of_rpow {T K C p : ℝ} (hT : 1 ≤ T)
+`0 < T` and `p < -1`, then it is bounded by an integrable multiple of `(1 + |t|) ^ p`. -/
+theorem exists_integrable_bound_of_central_of_rpow {T K C p : ℝ} (hT : 0 < T)
     (hp : p < -1) :
     ∃ M : ℝ, Integrable (fun t : ℝ ↦ M * (1 + |t|) ^ p) ∧
       ∀ y t : ℝ, (|t| ≤ T → y ≤ K) → (T < |t| → y ≤ C * |t| ^ p) →
         y ≤ M * (1 + |t|) ^ p := by
   let A := max K 0 * (1 + T) ^ (-p)
-  let B := max C 0 * (2 : ℝ) ^ (-p)
+  let D := 1 + T⁻¹
+  have hD : 0 < D := by dsimp [D]; positivity
+  let B := max C 0 * D ^ (-p)
   have hA : 0 ≤ A := mul_nonneg (le_max_right _ _) (Real.rpow_nonneg (by linarith) _)
-  have hB : 0 ≤ B := mul_nonneg (le_max_right _ _) (by positivity)
+  have hB : 0 ≤ B := mul_nonneg (le_max_right _ _) (Real.rpow_nonneg hD.le _)
   have hint : Integrable (fun t : ℝ ↦ (1 + |t|) ^ p) := by
     have h := integrable_one_add_norm (E := ℝ) (μ := volume) (r := -p) (by
       rw [Module.finrank_self]
@@ -325,16 +327,19 @@ theorem exists_integrable_bound_of_central_of_rpow {T K C p : ℝ} (hT : 1 ≤ T
     have h3 := (hK ht).trans (le_max_left K 0)
     nlinarith
   · have ht' : T < |t| := lt_of_not_ge ht
-    have hbase : (1 + |t|) / 2 ≤ |t| := by linarith
-    have hpow : |t| ^ p ≤ (1 + |t|) ^ p * (2 : ℝ) ^ (-p) := by
-      have h := Real.rpow_le_rpow_of_nonpos (show 0 < (1 + |t|) / 2 by positivity)
-        hbase (show p ≤ 0 by linarith)
-      rwa [Real.div_rpow ht0.le (by norm_num), div_eq_mul_inv,
-        ← Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2)] at h
+    have hbase : (1 + |t|) / D ≤ |t| := by
+      apply (div_le_iff₀ hD).mpr
+      have hrat : 1 ≤ |t| / T := (le_div_iff₀ hT).mpr (by simpa using ht'.le)
+      dsimp [D]
+      rw [mul_add, mul_one, ← div_eq_mul_inv]
+      linarith only [hrat]
+    have hpow : |t| ^ p ≤ (1 + |t|) ^ p * D ^ (-p) := by
+      have h := Real.rpow_le_rpow_of_nonpos (div_pos ht0 hD) hbase (by linarith : p ≤ 0)
+      rwa [Real.div_rpow ht0.le hD.le, div_eq_mul_inv, ← Real.rpow_neg hD.le] at h
     have h1 : C * |t| ^ p ≤ max C 0 * |t| ^ p :=
       mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_nonneg (abs_nonneg _) _)
     have h2 := mul_le_mul_of_nonneg_left hpow (le_max_right C 0)
-    have h3 : max C 0 * ((1 + |t|) ^ p * (2 : ℝ) ^ (-p)) = B * (1 + |t|) ^ p := by
+    have h3 : max C 0 * ((1 + |t|) ^ p * D ^ (-p)) = B * (1 + |t|) ^ p := by
       dsimp [B]; ring
     rw [h3] at h2
     have h4 := mul_nonneg hA hw

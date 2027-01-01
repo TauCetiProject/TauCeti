@@ -54,7 +54,7 @@ private lemma four_eq_mul (a b c d : ℂ) (t : ℝ) :
         ((Gamma (b + t))⁻¹ * (Gamma (d - t))⁻¹) := by
   simp only [four]; ring
 
-private lemma exists_uniform_four (R : ℝ) (hR : 0 ≤ R) :
+private lemma exists_uniform_four (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a b c d : ℂ,
       ‖a‖ ≤ R → ‖b‖ ≤ R → ‖c‖ ≤ R → ‖d‖ ≤ R →
       ∀ t : ℝ, 2 * (R + 1) + 2 < |t| →
@@ -65,7 +65,7 @@ private lemma exists_uniform_four (R : ℝ) (hR : 0 ≤ R) :
   have pairbound : ∀ x y : ℂ, ‖x‖ ≤ R → ‖y‖ ≤ R →
       ‖((Gamma (x + t))⁻¹ * (Gamma (y - t))⁻¹)‖ ≤ C * |t| ^ (1 - (x + y).re) :=
     fun x y hx hy ↦ hb x y hx hy t ht
-  have htpos : 0 < |t| := by linarith
+  have htpos : 0 < |t| := by linarith [(norm_nonneg a).trans ha]
   rw [four_eq_mul, norm_mul]
   calc ‖((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹)‖ * ‖((Gamma (b + t))⁻¹ * (Gamma (d - t))⁻¹)‖
       ≤ (C * |t| ^ (1 - (a + c).re)) * (C * |t| ^ (1 - (b + d).re)) := by
@@ -121,8 +121,7 @@ private lemma exists_local_bound_four {a b c d : ℂ} (h : 3 < (a + b + c + d).r
   let δ := min 1 (((a + b + c + d).re - 3) / 8)
   have hδ : 0 < δ := lt_min one_pos (by linarith)
   let R := ‖a‖ + ‖b‖ + ‖c‖ + ‖d‖ + 1
-  have hR : 0 ≤ R := by positivity
-  obtain ⟨C, hC, hb⟩ := exists_uniform_four R hR
+  obtain ⟨C, hC, hb⟩ := exists_uniform_four R
   let T := 2 * (R + 1) + 2
   obtain ⟨K, _, hK⟩ := exists_bound_four_compact a b c d T
   let p := -1 - ((a + b + c + d).re - 3) / 2
@@ -156,10 +155,13 @@ private lemma exists_local_bound_four {a b c d : ℂ} (h : 3 < (a + b + c + d).r
         have := (abs_le.mp ((abs_re_le_norm (x' - x)).trans hx.le)).1
         simp only [sub_re] at this
         linarith
-      have := rea a a' ha; have := rea b b' hb'; have := rea c c' hc; have := rea d d' hd
-      dsimp [p]
-      simp only [add_re] at *
-      linarith
+      have hsum : (a + b + c + d).re - 4 * δ ≤ (a' + c').re + (b' + d').re := by
+        simp only [add_re]
+        linarith only [rea a a' ha, rea b b' hb', rea c c' hc, rea d d' hd]
+      have hδs : 4 * δ ≤ ((a + b + c + d).re - 3) / 2 := by
+        linarith only [hδ2]
+      dsimp only [p]
+      linarith only [hsum, hδs]
     have ht1 : 1 ≤ |t| := by linarith
     exact (hb a' b' c' d' Ra Rb Rc Rd t ht).trans
       (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le ht1 hexp) hC)
@@ -260,12 +262,12 @@ private lemma integral_four_of_pairs {a b c d : ℂ} (hac : 2 < (a + c).re)
         ring
     _ = rhs a b c d := by
         have hsum : 2 < (b + c - 1 + (a + d - 1)).re := by
-          simp only [add_re, sub_re, one_re] at *
+          simp only [add_re, sub_re, one_re] at hac hbd ⊢
           linarith
         have hG : Gamma (a + b + c + d - 3) ≠ 0 := by
           apply Gamma_ne_zero_of_re_pos
-          simp only [add_re, sub_re] at *
-          norm_num at *
+          simp only [add_re, sub_re] at hac hbd ⊢
+          norm_num
           linarith
         have heq : ∀ y : ℝ,
             reciprocalGammaKernel b d y * reciprocalGammaKernel a c (-y) =

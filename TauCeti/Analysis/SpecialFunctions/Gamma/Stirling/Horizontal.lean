@@ -197,7 +197,7 @@ private lemma abs_re_stirling_sub_le {R : ℝ} {a : ℂ} {t : ℝ}
   have := abs_sub ((z.re - 1 / 2) * (Real.log ‖z‖ - Real.log t)) (a.im * arg z)
   linarith
 
-private lemma exists_uniform_stirling (R : ℝ) (hR : 0 ≤ R) :
+private lemma exists_uniform_stirling (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
       ‖Gamma (a + t)‖ ≤
           C * Real.exp (t * Real.log t - t + (a.re - 1 / 2) * Real.log t) ∧
@@ -214,7 +214,7 @@ private lemma exists_uniform_stirling (R : ℝ) (hR : 0 ≤ R) :
   have hW : |W.re - L| ≤ D := abs_re_stirling_sub_le ha ht
   have hre : 0 < z.re := by
     simp only [z, add_re, ofReal_re]
-    linarith [(abs_le.mp ((abs_re_le_norm a).trans ha)).1]
+    linarith [(abs_le.mp ((abs_re_le_norm a).trans ha)).1, (norm_nonneg a).trans ha]
   have hG : Gamma (a + t) = (S : ℂ) * cexp W :=
     TauCeti.Gamma_eq_sqrt_two_pi_mul_exp (mem_slitPlane_iff.mpr (Or.inl hre))
   constructor
@@ -232,58 +232,53 @@ private lemma exists_uniform_stirling (R : ℝ) (hR : 0 ≤ R) :
       _ = S⁻¹ * Real.exp D * Real.exp (-L) := by rw [Real.exp_add]; ring
       _ ≤ (S + S⁻¹) * Real.exp D * Real.exp (-L) := by gcongr; linarith
 
-private lemma exists_uniform_inv_Gamma (R : ℝ) (hR : 0 ≤ R) :
+/-- Uniform reflected Stirling bound for shifts of norm at most `R` and
+`2 * (R + 1) + 2 ≤ t`. -/
+theorem exists_norm_inv_Gamma_sub_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
-      ‖(Gamma (a + t))⁻¹‖ ≤
-          C * Real.exp (-(t * Real.log t - t + (a.re - 1 / 2) * Real.log t)) ∧
       ‖(Gamma (a - t))⁻¹‖ ≤
           C * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t) := by
-  obtain ⟨C, hC, h⟩ := exists_uniform_stirling (R + 1) (by linarith)
+  obtain ⟨C, hC, h⟩ := exists_uniform_stirling (R + 1)
   let E := Real.exp (π * R)
-  have hE : 1 ≤ E := Real.one_le_exp (by positivity)
   refine ⟨C * E, by positivity, ?_⟩
   intro a ha t ht
-  have ha1 : ‖a‖ ≤ R + 1 := by linarith
+  have hR : 0 ≤ R := (norm_nonneg a).trans ha
   have hna : ‖1 - a‖ ≤ R + 1 := by
     calc ‖1 - a‖ ≤ ‖(1 : ℂ)‖ + ‖a‖ := norm_sub_le _ _
       _ ≤ R + 1 := by simp; linarith
-  constructor
-  · refine (h a ha1 t ht).2.trans ?_
+  have hre : 0 < (1 - a + t).re := by
+    have := (abs_le.mp ((abs_re_le_norm a).trans ha)).2
+    simp
+    linarith
+  have hg : Gamma (1 - (a - t)) ≠ 0 := by
+    apply Gamma_ne_zero_of_re_pos
+    convert hre using 2
+    ring
+  have hrefl := inv_Gamma_mul_inv_Gamma_one_sub (a - t)
+  have heq : (Gamma (a - t))⁻¹ =
+      sin (π * (a - t)) / π * Gamma (1 - a + t) := by
+    rw [← hrefl, show 1 - a + (t : ℂ) = 1 - (a - t) by ring]
+    field_simp
+  rw [heq, norm_mul, norm_div]
+  have hsin : ‖sin (π * (a - t))‖ ≤ E := by
+    refine (norm_sin_le_exp_abs_im _).trans ?_
+    apply Real.exp_le_exp.mpr
+    simp only [mul_im, ofReal_re, ofReal_im, sub_im, zero_mul, add_zero, sub_zero]
+    rw [abs_mul, abs_of_pos Real.pi_pos]
     gcongr
-    exact le_mul_of_one_le_right hC hE
-  · have hre : 0 < (1 - a + t).re := by
-      have := (abs_le.mp ((abs_re_le_norm a).trans ha)).2
-      simp
-      linarith
-    have hg : Gamma (1 - (a - t)) ≠ 0 := by
-      apply Gamma_ne_zero_of_re_pos
-      convert hre using 2
-      ring
-    have hrefl := inv_Gamma_mul_inv_Gamma_one_sub (a - t)
-    have heq : (Gamma (a - t))⁻¹ =
-        sin (π * (a - t)) / π * Gamma (1 - a + t) := by
-      rw [← hrefl, show 1 - a + (t : ℂ) = 1 - (a - t) by ring]
-      field_simp
-    rw [heq, norm_mul, norm_div]
-    have hsin : ‖sin (π * (a - t))‖ ≤ E := by
-      refine (norm_sin_le_exp_abs_im _).trans ?_
-      apply Real.exp_le_exp.mpr
-      simp only [mul_im, ofReal_re, ofReal_im, sub_im, zero_mul, add_zero, sub_zero]
-      rw [abs_mul, abs_of_pos Real.pi_pos]
-      gcongr
-      exact (abs_im_le_norm a).trans ha
-    have hπ : 1 ≤ ‖(π : ℂ)‖ := by
-      rw [norm_real, Real.norm_of_nonneg Real.pi_pos.le]
-      linarith [Real.two_le_pi]
-    have hratio : ‖sin (π * (a - t))‖ / ‖(π : ℂ)‖ ≤ E := by
-      calc ‖sin (π * (a - t))‖ / ‖(π : ℂ)‖ ≤ E / 1 := by gcongr
-        _ = E := div_one E
-    have hgb := (h (1 - a) hna t ht).1
-    rw [show (1 - a).re - 1 / 2 = 1 / 2 - a.re by simp; ring] at hgb
-    calc ‖sin (π * (a - t))‖ / ‖(π : ℂ)‖ * ‖Gamma (1 - a + t)‖
-        ≤ E * (C * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t)) := by
-          gcongr
-      _ = C * E * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t) := by ring
+    exact (abs_im_le_norm a).trans ha
+  have hπ : 1 ≤ ‖(π : ℂ)‖ := by
+    rw [norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+    linarith [Real.two_le_pi]
+  have hratio : ‖sin (π * (a - t))‖ / ‖(π : ℂ)‖ ≤ E := by
+    calc ‖sin (π * (a - t))‖ / ‖(π : ℂ)‖ ≤ E / 1 := by gcongr
+      _ = E := div_one E
+  have hgb := (h (1 - a) hna t ht).1
+  rw [show (1 - a).re - 1 / 2 = 1 / 2 - a.re by simp; ring] at hgb
+  calc ‖sin (π * (a - t))‖ / ‖(π : ℂ)‖ * ‖Gamma (1 - a + t)‖
+      ≤ E * (C * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t)) := by
+        gcongr
+    _ = C * E * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t) := by ring
 
 /-- Stirling's upper bound for the Gamma function, uniformly for bounded shifts far to the
 right. -/
@@ -291,32 +286,18 @@ theorem exists_norm_Gamma_add_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
       ‖Gamma (a + t)‖ ≤
         C * Real.exp (t * Real.log t - t + (a.re - 1 / 2) * Real.log t) := by
-  by_cases hR : 0 ≤ R
-  · obtain ⟨C, hC, h⟩ := exists_uniform_stirling R hR
-    exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).1⟩
-  · exact ⟨0, le_rfl, fun a ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
+  obtain ⟨C, hC, h⟩ := exists_uniform_stirling R
+  exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).1⟩
 
 /-- Stirling's upper bound for reciprocal Gamma far to the right, uniformly for bounded shifts. -/
 theorem exists_norm_inv_Gamma_add_ofReal_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * R + 2 ≤ t →
       ‖(Gamma (a + t))⁻¹‖ ≤
         C * Real.exp (-(t * Real.log t - t + (a.re - 1 / 2) * Real.log t)) := by
-  by_cases hR : 0 ≤ R
-  · obtain ⟨C, hC, h⟩ := exists_uniform_stirling R hR
-    exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).2⟩
-  · exact ⟨0, le_rfl, fun a ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
+  obtain ⟨C, hC, h⟩ := exists_uniform_stirling R
+  exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).2⟩
 
-/-- Stirling's upper bound for reciprocal Gamma far to the left, uniformly for bounded shifts. -/
-theorem exists_norm_inv_Gamma_sub_ofReal_le (R : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ a : ℂ, ‖a‖ ≤ R → ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
-      ‖(Gamma (a - t))⁻¹‖ ≤
-        C * Real.exp (t * Real.log t - t + (1 / 2 - a.re) * Real.log t) := by
-  by_cases hR : 0 ≤ R
-  · obtain ⟨C, hC, h⟩ := exists_uniform_inv_Gamma R hR
-    exact ⟨C, hC, fun a ha t ht ↦ (h a ha t ht).2⟩
-  · exact ⟨0, le_rfl, fun a ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
-
-private lemma exists_uniform_pair (R : ℝ) (hR : 0 ≤ R) :
+private lemma exists_uniform_pair (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
       ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
         ‖((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹)‖ ≤ C * |t| ^ (1 - (a + c).re) ∧
@@ -330,7 +311,7 @@ private lemma exists_uniform_pair (R : ℝ) (hR : 0 ≤ R) :
       ∀ t : ℝ, 2 * (R + 1) + 2 ≤ t →
         ‖((Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹)‖ ≤ C * C * |t| ^ (1 - (a + c).re) := by
     intro a c ha hc t ht
-    have ht0 : 0 < t := by linarith
+    have ht0 : 0 < t := by linarith [(norm_nonneg a).trans ha]
     rw [norm_mul, abs_of_pos ht0, Real.rpow_def_of_pos ht0]
     calc ‖(Gamma (a + t))⁻¹‖ * ‖(Gamma (c - t))⁻¹‖
         ≤ (C * Real.exp (-(t * Real.log t - t + (a.re - 1 / 2) * Real.log t))) *
@@ -359,16 +340,14 @@ theorem exists_norm_inv_Gamma_add_mul_inv_Gamma_sub_le (R : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ a c : ℂ, ‖a‖ ≤ R → ‖c‖ ≤ R →
       ∀ t : ℝ, 2 * (R + 1) + 2 < |t| →
         ‖(Gamma (a + t))⁻¹ * (Gamma (c - t))⁻¹‖ ≤ C * |t| ^ (1 - (a + c).re) := by
-  by_cases hR : 0 ≤ R
-  · obtain ⟨C, hC, hb⟩ := exists_uniform_pair R hR
-    refine ⟨C, hC, ?_⟩
-    intro a c ha hc t ht
-    rcases le_or_gt 0 t with h0 | h0
-    · rw [abs_of_nonneg h0] at ht ⊢
-      simpa [abs_of_nonneg h0] using (hb a c ha hc t ht.le).1
-    · rw [abs_of_neg h0] at ht ⊢
-      have := (hb a c ha hc (-t) ht.le).2
-      simpa [abs_of_neg h0] using this
-  · exact ⟨0, le_rfl, fun a _ ha ↦ (hR ((norm_nonneg a).trans ha)).elim⟩
+  obtain ⟨C, hC, hb⟩ := exists_uniform_pair R
+  refine ⟨C, hC, ?_⟩
+  intro a c ha hc t ht
+  rcases le_or_gt 0 t with h0 | h0
+  · rw [abs_of_nonneg h0] at ht ⊢
+    simpa [abs_of_nonneg h0] using (hb a c ha hc t ht.le).1
+  · rw [abs_of_neg h0] at ht ⊢
+    have := (hb a c ha hc (-t) ht.le).2
+    simpa [abs_of_neg h0] using this
 
 end Complex
