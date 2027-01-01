@@ -180,7 +180,7 @@ private theorem exists_functional_pairs_of_isSigma0_one
 
 /-- Every Σ⁰₁ predicate is the image of a coded set under a coded injection on that set.
 The injection never increases its argument, so a bound on the domain bounds the image. -/
-theorem exists_codedFun_bijOn_of_isSigma0_one (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+theorem exists_isCodedFun_bijOn_of_isSigma0_one (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hCA : M ⊨ sigma0kCA 0) {n s : ℕ} (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma0 1)
     (xs : Fin n → N) (Xs : Fin s → CodedSet M) :
     ∃ (G : CodedSet M) (f : N → N), M.IsCodedFun G f ∧
@@ -233,7 +233,7 @@ theorem sigma01_enumeration_dichotomy [hM : M ⊨ RCA0] {n s : ℕ}
   have hB := (models_RCA0_iff.mp hM).1
   have hI := models_sigma0kInd_zero_of_models_RCA0 hM
   have hCA := models_sigma0kCA_zero_of_models_RCA0 hM
-  obtain ⟨G, f, hf, hbij, hle⟩ := exists_codedFun_bijOn_of_isSigma0_one hB hI hCA φ hφ xs Xs
+  obtain ⟨G, f, hf, hbij, hle⟩ := exists_isCodedFun_bijOn_of_isSigma0_one hB hI hCA φ hφ xs Xs
   by_cases hb : Set.Bounded L2.lt (G : Set N)
   · obtain ⟨b, hb⟩ := hb
     obtain ⟨X, hX⟩ := exists_bounded_sigma01_set φ hφ xs Xs b
