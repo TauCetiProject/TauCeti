@@ -171,6 +171,18 @@ noncomputable def Hom.smallEtalePullbackEtaleTateTwistOneIso (j : X ⟶ Y) [Etal
     (Sheaf.composeAndSheafify _ (AddCommGrpCat.extendScalars Λ)).mapIso
       (j.smallEtalePullbackMuEtaleIso (ringChar Λ))
 
+/-- The identification of the inverse image of `Λ(1)` with `Λ(1)` is the exchange of inverse image
+with sheafified extension of scalars, followed by the extension of scalars of the identification
+of the inverse image of `μ_n` with `μ_n`. -/
+lemma Hom.smallEtalePullbackEtaleTateTwistOneIso_hom (j : X ⟶ Y) [Etale j] :
+    (j.smallEtalePullbackEtaleTateTwistOneIso Λ).hom =
+      (j.smallEtaleBaseChange.composeAndSheafifyCompSheafPullbackIso (A := AddCommGrpCat.{u})
+          (B := ModuleCat.{u} Λ) (AddCommGrpCat.extendScalarsAdj Λ)).hom.app
+          (muEtale Y (ringChar Λ)) ≫
+        (Sheaf.composeAndSheafify _ (AddCommGrpCat.extendScalars Λ)).map
+          (j.smallEtalePullbackMuEtaleIso (ringChar Λ)).hom :=
+  (rfl)
+
 end Pullback
 
 section Degenerate
