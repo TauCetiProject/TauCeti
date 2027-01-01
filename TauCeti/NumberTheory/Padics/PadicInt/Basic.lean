@@ -96,6 +96,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
 * `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
+* `PadicInt.valuation_lt_of_not_pow_dvd`: if `p ^ m` does not divide `z : ℤ_[p]`, then
+  `v(z) < m`.
 * `PadicInt.coe_units_zpow`: the inclusion `ℤ_p → ℚ_p` commutes with integer powers of units.
 * `PadicInt.not_isUnit_iff_dvd`: the nonunits of `ℤ_[p]` are the multiples of `p`; in
   particular an integer is a unit of `ℤ_[p]` exactly when `p` does not divide it
@@ -134,6 +136,10 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   `p`, is `n`.
 * `Padic.valuation_eq_of_eq_zpow_mul`: the valuation of `p ^ k u`, for a unit `u` of `ℤ_[p]`,
   is `k`.
+* `Padic.valuation_mul_le_of_not_pow_dvd`: if `p ^ m` does not divide `z : ℤ_[p]`, then
+  `v(ξ z) ≤ v(ξ) + m - 1` for every `ξ : ℚ_[p]`.
+* `Padic.le_div_of_not_pow_dvd`: hence, if moreover `v(ξ z) ≥ c₁ + c₂ t` with `c₂ > 0`, then
+  `t ≤ (m - 1 + v(ξ) - c₁) / c₂`.
 * `Padic.inv_natCast_le_norm_natCast`: the `p`-adic norm of a natural number `m` is at least
   `1 / m`.
 * `Padic.norm_natCast_eq_zpow`: the `p`-adic norm of a positive integer `m` is `p ^ (-v_p(m))`.
@@ -574,6 +580,13 @@ theorem valuation_eq_zero_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) : x.valuation 
   rwa [norm_eq_zpow_neg_valuation hx.ne_zero, zpow_eq_one_iff_right₀ (Nat.cast_nonneg p)
     (by exact_mod_cast (Fact.out : p.Prime).ne_one), neg_eq_zero, Nat.cast_eq_zero] at h
 
+/-- If `p ^ m` does not divide `z`, then the valuation of `z` is less than `m`. Such a `z` is
+nonzero, so this is not a statement about the junk value `v(0) = 0`. -/
+theorem valuation_lt_of_not_pow_dvd {z : ℤ_[p]} {m : ℕ} (h : ¬(p : ℤ_[p]) ^ m ∣ z) :
+    z.valuation < m := by
+  have hz : z ≠ 0 := by rintro rfl; exact h (dvd_zero _)
+  rwa [← not_le, ← mem_span_pow_iff_le_valuation z hz, Ideal.mem_span_singleton]
+
 /-- The inclusion `ℤ_p → ℚ_p` commutes with integer powers of units: the integer power `u ^ i` of a
 unit `u` of `ℤ_p` is, in `ℚ_p`, the power `u ^ i` taken in the field `ℚ_p`. -/
 @[norm_cast]
@@ -688,6 +701,29 @@ theorem valuation_eq_of_eq_zpow_mul {x : ℚ_[p]} {k : ℤ} {u : ℤ_[p]ˣ}
     (hx : x = (p : ℚ_[p]) ^ k * (u : ℤ_[p])) : x.valuation = k := by
   rw [hx, valuation_p_zpow_mul k (by simp), PadicInt.valuation_coe,
     PadicInt.valuation_eq_zero_of_isUnit u.isUnit, Nat.cast_zero, add_zero]
+
+/-- If `p ^ m` does not divide `z : ℤ_[p]`, then `v(ξ z) ≤ v(ξ) + m - 1` for every `ξ : ℚ_[p]`.
+This also holds for `ξ = 0`, where both valuations are `0` and `m ≥ 1`. -/
+theorem valuation_mul_le_of_not_pow_dvd (ξ : ℚ_[p]) {z : ℤ_[p]} {m : ℕ}
+    (h : ¬(p : ℤ_[p]) ^ m ∣ z) : (ξ * z).valuation ≤ ξ.valuation + m - 1 := by
+  have hz : z ≠ 0 := by rintro rfl; exact h (dvd_zero _)
+  have hv := PadicInt.valuation_lt_of_not_pow_dvd h
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · rw [zero_mul, Padic.valuation_zero]
+    omega
+  · rw [Padic.valuation_mul hξ (PadicInt.coe_ne_zero.mpr hz), PadicInt.valuation_coe]
+    omega
+
+/-- **An exponent bound from a non-divisibility.** If `p ^ m` does not divide `z : ℤ_[p]` and
+`v(ξ z) ≥ c₁ + c₂ t` with `c₂ > 0`, then `t ≤ (m - 1 + v(ξ) - c₁) / c₂`. In the reduction of
+Diophantine equations `z` is the value of a linear form and `t` an unknown exponent. -/
+theorem le_div_of_not_pow_dvd {ξ : ℚ_[p]} {z : ℤ_[p]} {m : ℕ} {c₁ c₂ t : ℝ}
+    (h : ¬(p : ℤ_[p]) ^ m ∣ z) (hc₂ : 0 < c₂) (hv : c₁ + c₂ * t ≤ (ξ * z).valuation) :
+    t ≤ (m - 1 + ξ.valuation - c₁) / c₂ := by
+  have : ((ξ * z).valuation : ℝ) ≤ ξ.valuation + m - 1 := mod_cast
+    valuation_mul_le_of_not_pow_dvd ξ h
+  rw [le_div_iff₀ hc₂]
+  linarith
 
 /-- The `p`-adic norm of a natural number `m` is at least `1 / m`. For `m = 0` both sides are `0`
 by the convention `0⁻¹ = 0`. -/
