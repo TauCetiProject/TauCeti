@@ -27,7 +27,8 @@ Hausdorff dimension: Jarník showed that it has dimension `1`.
 
 Fix a base `R ≥ 2`. After a word `w` of `n` base-`R` digits, call a digit `d` admissible if every
 number whose expansion begins with `w d` keeps distance at least `R⁻⁽ⁿ⁺¹⁾ / 2` from every fraction
-`a / q` with `R² q² < Rⁿ⁺¹`. Two different such fractions are more than `(R + 1) R⁻⁽ⁿ⁺¹⁾` apart,
+`a / q` with integer numerator, positive denominator and `R² q² < Rⁿ⁺¹`. Two different such
+fractions are more than `(R + 1) R⁻⁽ⁿ⁺¹⁾` apart,
 so at most one fraction removes digits after `w`, and it removes at most two adjacent digits. Every
 number all of whose digits are admissible is badly approximable, with constant `1 / (2 R³)`, and
 by `TauCeti.log_div_log_le_dimH_ofDigits_prefixRestricted` these numbers form a set of dimension
@@ -50,14 +51,14 @@ namespace TauCeti
 variable {R : ℕ}
 
 /-- The digit `d` is admissible after the word `w`: every expansion beginning with `w d` stays at
-distance at least `R⁻⁽ⁿ⁺¹⁾ / 2` from every fraction `a / q` with `R² q² < Rⁿ⁺¹`, where `n` is the
-length of `w`. -/
+distance at least `R⁻⁽ⁿ⁺¹⁾ / 2` from every fraction `a / q` with integer numerator, positive
+denominator and `R² q² < Rⁿ⁺¹`, where `n` is the length of `w`. -/
 private def Far (R : ℕ) (w : List (Fin R)) (d : Fin R) : Prop :=
   ∀ ω : ℕ → Fin R, (∀ j (hj : j < w.length), ω j = w[j]'hj) → ω w.length = d →
     ∀ q : ℕ, ∀ a : ℤ, 0 < q → R ^ 2 * q ^ 2 < R ^ (w.length + 1) →
       ((R : ℝ) ^ (w.length + 1))⁻¹ / 2 ≤ |Real.ofDigits ω - a / q|
 
-/-- Two digits that are not admissible after the same word differ by at most one. -/
+/-- If `d` and `d'` are both inadmissible after the same word, then `d' ≤ d + 1`. -/
 private theorem le_add_one_of_not_far {w : List (Fin R)} {d d' : Fin R}
     (hd : ¬Far R w d) (hd' : ¬Far R w d') : (d' : ℕ) ≤ d + 1 := by
   rcases lt_or_ge R 2 with hR | hR
@@ -132,7 +133,7 @@ private theorem sub_two_le_card_filter_far (w : List (Fin R))
   rw [Fintype.card_fin] at hc hle
   omega
 
-/-- A number all of whose digits are admissible is badly approximable. -/
+/-- In a base `R ≥ 2`, a number whose digits are all admissible is badly approximable. -/
 private theorem badlyApproximable_ofDigits_of_forall_far (hR : 2 ≤ R) {ω : ℕ → Fin R}
     (hω : ∀ n, Far R (List.ofFn fun i : Fin n ↦ ω i) (ω n)) :
     BadlyApproximable (Real.ofDigits ω) := by

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Real.OfDigits
+import Mathlib.Algebra.BigOperators.Fin
 
 /-!
 # Comparing base-`b` expansions
@@ -30,6 +30,8 @@ point `0.(2s₀)(2s₁)…` (in base `3`).
   the `n`-th partial sum is the integer `Real.prefixVal a n` over `bⁿ`,
   where `0 ≤ Real.prefixVal a n < bⁿ`
   (`Real.prefixVal_nonneg`, `Real.prefixVal_lt_pow`).
+* `Real.prefixVal_eq_prefixVal_iff`: two prefix values are equal exactly when the digits
+  agree throughout the prefix.
 * `Real.prefixVal_mul_inv_pow_le_ofDigits`, `Real.ofDigits_le_prefixVal_add_one_mul_inv_pow`: the
   value of a digit sequence lies in `[N b⁻ⁿ, (N + 1) b⁻ⁿ]` for `N = Real.prefixVal a n`.
 * `Real.ofDigits_add_le_ofDigits`: quantitative lexicographic comparison of `Real.ofDigits`.
@@ -73,10 +75,28 @@ theorem ofDigits_le_sum_ofDigitsTerm_add (a : ℕ → Fin b) (n : ℕ) :
 def prefixVal (a : ℕ → Fin b) (n : ℕ) : ℤ :=
   ((finFunctionFinEquiv (fun i : Fin n ↦ a i.rev)).val : ℤ)
 
+/-- Two prefix values are equal exactly when the sequences agree at every index less than `n`. -/
+theorem prefixVal_eq_prefixVal_iff {a a' : ℕ → Fin b} {n : ℕ} :
+    prefixVal a n = prefixVal a' n ↔ ∀ i < n, a i = a' i := by
+  constructor
+  · intro h i hi
+    have hfin : finFunctionFinEquiv (fun j : Fin n ↦ a j.rev) =
+        finFunctionFinEquiv (fun j : Fin n ↦ a' j.rev) := Fin.ext (by
+      unfold prefixVal at h
+      exact_mod_cast h)
+    simpa only [Fin.rev_rev] using
+      congrFun (finFunctionFinEquiv.injective hfin) (Fin.rev ⟨i, hi⟩)
+  · intro h
+    have hrev : (fun j : Fin n ↦ a j.rev) = fun j : Fin n ↦ a' j.rev :=
+      funext fun j ↦ h j.rev j.rev.isLt
+    simp only [prefixVal, hrev]
+
+/-- The empty prefix has value zero. -/
 @[simp]
 theorem prefixVal_zero (a : ℕ → Fin b) : prefixVal a 0 = 0 := by
   simp [prefixVal]
 
+/-- Appending digit `a n` multiplies the prefix value by the base and adds that digit. -/
 @[simp]
 theorem prefixVal_succ (a : ℕ → Fin b) (n : ℕ) :
     prefixVal a (n + 1) = b * prefixVal a n + ((a n : ℕ) : ℤ) := by

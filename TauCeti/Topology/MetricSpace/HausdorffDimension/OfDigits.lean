@@ -74,27 +74,25 @@ private theorem liftWord_eq_ofFn (e : List (Fin R) → Fin k ↪o Fin R) (i : �
     -- both sides unfold to `liftWord e i n ++ [liftDigit e i n]`
     rfl
 
-/-- The step of `prefixVal_sub_le_prefixVal_liftDigit_sub` for equal admissible prefixes: the same
-order embedding chooses the next digit of both sequences. -/
-private theorem liftDigit_step_of_liftWord_eq (e : List (Fin R) → Fin k ↪o Fin R)
-    {i i' : ℕ → Fin k} {n : ℕ} (hwe : liftWord e i n = liftWord e i' n) (A B : ℤ) :
-    (A + ((liftDigit e i n : ℕ) : ℤ) = A + ((liftDigit e i' n : ℕ) : ℤ) →
-      liftDigit e i n = liftDigit e i' n ∧ B + ((i n : ℕ) : ℤ) = B + ((i' n : ℕ) : ℤ)) ∧
-    (A + ((liftDigit e i n : ℕ) : ℤ) < A + ((liftDigit e i' n : ℕ) : ℤ) →
-      0 < B + ((i' n : ℕ) : ℤ) - (B + ((i n : ℕ) : ℤ)) ∧
-      B + ((i' n : ℕ) : ℤ) - (B + ((i n : ℕ) : ℤ)) ≤
-        A + ((liftDigit e i' n : ℕ) : ℤ) - (A + ((liftDigit e i n : ℕ) : ℤ))) := by
+/-- At equal words the same embedding chooses both next digits. Equal lifted digits
+have equal indices, and a positive gap between lifted digits bounds the positive index gap. -/
+private theorem index_eq_and_sub_le_of_liftWord_eq (e : List (Fin R) → Fin k ↪o Fin R)
+    {i i' : ℕ → Fin k} {n : ℕ} (hwe : liftWord e i n = liftWord e i' n) :
+    (liftDigit e i n = liftDigit e i' n → i n = i' n) ∧
+    (liftDigit e i n < liftDigit e i' n →
+      0 < ((i' n : ℕ) : ℤ) - (i n : ℕ) ∧
+        ((i' n : ℕ) : ℤ) - (i n : ℕ) ≤
+          ((liftDigit e i' n : ℕ) : ℤ) - (liftDigit e i n : ℕ)) := by
   have hd : liftDigit e i n = e (liftWord e i' n) (i n) := by rw [← hwe, liftDigit]
   have hd' : liftDigit e i' n = e (liftWord e i' n) (i' n) := by rw [liftDigit]
   rw [hd, hd']
-  set f := e (liftWord e i' n)
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hxy : f (i n) = f (i' n) := Fin.ext (by omega)
-    exact ⟨hxy, by rw [f.injective hxy]⟩
-  · have hii : i n < i' n := f.lt_iff_lt.1 (by rw [Fin.lt_def]; omega)
-    have h3 := (Fin.val_strictMono.comp f.strictMono).add_sub_le_nat hii.le
-    simp only [Function.comp_apply] at h3
-    constructor <;> omega
+  let f := e (liftWord e i' n)
+  refine ⟨fun h ↦ f.injective h, fun h ↦ ?_⟩
+  have hii := f.lt_iff_lt.1 h
+  have hgap := (Fin.val_strictMono.comp f.strictMono).add_sub_le_nat hii.le
+  simp only [Function.comp_apply, f] at hgap
+  have : (i n : ℕ) < i' n := Fin.lt_def.1 hii
+  constructor <;> omega
 
 /-- Equal values of the admissible prefixes force equal index prefixes, and a gap between the
 former bounds the gap between the latter. -/
@@ -102,23 +100,24 @@ private theorem prefixVal_sub_le_prefixVal_liftDigit_sub
     (e : List (Fin R) → Fin k ↪o Fin R) (n : ℕ)
     (i i' : ℕ → Fin k) :
     (prefixVal (liftDigit e i) n = prefixVal (liftDigit e i') n →
-      liftWord e i n = liftWord e i' n ∧ prefixVal i n = prefixVal i' n) ∧
+      prefixVal i n = prefixVal i' n) ∧
     (prefixVal (liftDigit e i) n < prefixVal (liftDigit e i') n →
       0 < prefixVal i' n - prefixVal i n ∧
         prefixVal i' n - prefixVal i n ≤
           prefixVal (liftDigit e i') n - prefixVal (liftDigit e i) n) := by
+  have hword {j j' : ℕ → Fin k} {m : ℕ}
+      (h : prefixVal (liftDigit e j) m = prefixVal (liftDigit e j') m) :
+      liftWord e j m = liftWord e j' m := by
+    simp only [liftWord_eq_ofFn]
+    exact congrArg List.ofFn (funext fun l ↦ Real.prefixVal_eq_prefixVal_iff.mp h l l.isLt)
   have hkR : k ≤ R := by simpa using Fintype.card_le_of_embedding (e []).toEmbedding
   induction n generalizing i i' with
-  | zero => simp [Real.prefixVal_zero, liftWord]
+  | zero => simp
   | succ n ih =>
     obtain ⟨h1, h2⟩ := ih i i'
     obtain ⟨-, h2'⟩ := ih i' i
     have hd : liftDigit e i n = e (liftWord e i n) (i n) := by rw [liftDigit]
     have hd' : liftDigit e i' n = e (liftWord e i' n) (i' n) := by rw [liftDigit]
-    have hw : liftWord e i (n + 1) = liftWord e i n ++ [liftDigit e i n] := by
-      simp only [liftWord, liftDigit]
-    have hw' : liftWord e i' (n + 1) = liftWord e i' n ++ [liftDigit e i' n] := by
-      simp only [liftWord, liftDigit]
     have hb2 := (e (liftWord e i n)).strictMono.val_apply_add_sub_le (i n)
     have hb1' := (e (liftWord e i' n)).strictMono.val_le_val_apply (i' n)
     rw [← hd] at hb2
@@ -131,7 +130,7 @@ private theorem prefixVal_sub_le_prefixVal_liftDigit_sub
     have hk0 : (0 : ℤ) ≤ k := by positivity
     have hkR' : (k : ℤ) ≤ R := by exact_mod_cast hkR
     have hb2z : ((liftDigit e i n : ℕ) : ℤ) + (k - (i n : ℕ)) ≤ R := by omega
-    simp only [Real.prefixVal_succ, hw, hw']
+    simp only [Real.prefixVal_succ]
     -- Compare the values of the admissible prefixes at `n`. In the two strict cases the gap
     -- only grows; in the equal case the same embedding chooses the digit at `n`.
     rcases lt_trichotomy (prefixVal (liftDigit e i) n) (prefixVal (liftDigit e i') n) with
@@ -146,11 +145,12 @@ private theorem prefixVal_sub_le_prefixVal_liftDigit_sub
       refine ⟨fun h ↦ ?_, fun _ ↦ ⟨by linarith, by linarith [hb1z']⟩⟩
       exfalso
       linarith
-    · obtain ⟨hwe, hGe⟩ := h1 heq
-      obtain ⟨s1, s2⟩ := liftDigit_step_of_liftWord_eq e hwe
-        ((R : ℤ) * prefixVal (liftDigit e i') n) ((k : ℤ) * prefixVal i' n)
-      rw [hGe, heq]
-      exact ⟨fun h ↦ ⟨by rw [hwe, (s1 h).1], (s1 h).2⟩, s2⟩
+    · rw [h1 heq, heq]
+      obtain ⟨he, hg⟩ := index_eq_and_sub_le_of_liftWord_eq e (hword heq)
+      refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+      · rw [he (Fin.ext (by omega))]
+      · obtain ⟨hpos, hle⟩ := hg (Fin.lt_def.2 (by omega))
+        constructor <;> omega
     · have hG := h2' hgt
       have h3 : 0 ≤ (R : ℤ) * (prefixVal (liftDigit e i) n - prefixVal (liftDigit e i') n - 1) :=
         mul_nonneg hR0 (by linarith [hG.1, hG.2])
@@ -197,7 +197,7 @@ private theorem abs_ofDigits_sub_le_of_liftDigit
       hlt | heq | hgt
     · obtain ⟨h4, h5⟩ := h2 hlt
       constructor <;> omega
-    · have := (h1 heq).2
+    · have := h1 heq
       constructor <;> omega
     · obtain ⟨h4, h5⟩ := h2' hgt
       constructor <;> omega
@@ -262,7 +262,7 @@ private theorem abs_ofDigits_sub_le_liftDigit_rpow
 /-- **Digit sets with at least `k` admissible digits after every word.** If after every finite
 word `w` of base-`R` digits at least `k` digits are admissible, the set of numbers `0.ω₀ω₁…`
 whose every digit is admissible after the preceding word has Hausdorff dimension at least
-`log k / log R`. -/
+`ENNReal.ofReal (log k / log R)`, which is zero when `k ≤ 1`. -/
 theorem log_div_log_le_dimH_ofDigits_prefixRestricted {R k : ℕ}
     (D : List (Fin R) → Finset (Fin R)) (hD : ∀ w, k ≤ (D w).card) :
     ENNReal.ofReal (Real.log k / Real.log R) ≤
