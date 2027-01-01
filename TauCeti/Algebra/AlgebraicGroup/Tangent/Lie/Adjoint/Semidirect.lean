@@ -32,6 +32,8 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 
 * `TauCeti.CommHopfAlgCat.tangentAction`: the action of `Θ` on the Lie algebra of `G`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint`: the representation of `G(A) ⋊ Θ` on `A ⊗ 𝔤`.
+* `TauCeti.CommHopfAlgCat.semidirectAdjointDerivation`: the same representation, on the space of
+  derivations.
 
 ## Main results
 
@@ -42,6 +44,8 @@ representation of the L-group. Weil–Deligne parameters are defined with this r
 * `AlgHom.rTensor_semidirectAdjoint`: naturality in the coefficient algebra `A`.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_congr`: the action of `(g, θ)` depends on `θ` only
   through its action on `G`.
+* `TauCeti.CommHopfAlgCat.semidirectAdjointDerivation_lie`: the action is by automorphisms of Lie
+  algebras.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv`:
   compatibility with base change.
 * `TauCeti.CommHopfAlgCat.semidirectAdjoint_mem_nilpotentConePoints_iff`: the nilpotent cone is
@@ -190,6 +194,67 @@ theorem _root_.AlgHom.rTensor_semidirectAdjoint {B : Type*} [CommRing B] [Algebr
     ((tangentAction ρ x.right).lTensor A z)
   simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply] at h
   rw [h, ← LinearMap.lTensor_rTensor_comm, AlgHom.mapValue_apply, WithConv.ofConv_toConv]
+
+/-- In terms of derivations, the element `(g, θ)` acts on the Lie algebra as the composite of
+`Ad(g)` and the differential of the automorphism `θ` of the group. -/
+theorem tangentScalarExtensionEquiv_semidirectAdjoint (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (z : A ⊗[R] 𝔤) :
+    tangentScalarExtensionEquiv (semidirectAdjoint ρ A x z) =
+      adjointRepresentation R H A x.left
+        (derivationComp ((ρ x.right)⁻¹).asIso.hom.hom (tangentScalarExtensionEquiv z)) := by
+  rw [semidirectAdjoint_apply, adjointRepresentation_apply,
+    pointInCounitAlgebra_eq_pointsMulEquiv_symm, tangentAction_apply,
+    LinearMap.baseChange_eq_lTensor, ← tangentScalarExtensionEquiv_lTensor_dualCotangentMap,
+    adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv]
+
+variable (A) in
+/-- **The adjoint representation of a semidirect product on derivations.** This is the
+representation `semidirectAdjoint`, on the Lie algebra of `Spec H` with values in `A` as a space of
+derivations. -/
+noncomputable def semidirectAdjointDerivation (ρ : Θ →* Aut H) :
+    Representation A (WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
+      (Derivation R H (Bialgebra.CounitAlgebra R H A)) :=
+  (tangentScalarExtensionEquiv (R := R) (A := H) (B := A)).conjRingEquiv.toMonoidHom.comp
+    (semidirectAdjoint ρ A)
+
+/-- The isomorphism of `A ⊗ 𝔤` with the space of derivations intertwines `semidirectAdjoint` and
+`semidirectAdjointDerivation`. -/
+@[simp]
+theorem semidirectAdjointDerivation_tangentScalarExtensionEquiv (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ) (z : A ⊗[R] 𝔤) :
+    semidirectAdjointDerivation A ρ x (tangentScalarExtensionEquiv z) =
+      tangentScalarExtensionEquiv (semidirectAdjoint ρ A x z) := by
+  simp [semidirectAdjointDerivation]
+
+/-- The element `(g, θ)` acts on derivations as the composite of `Ad(g)` and the differential of the
+automorphism `θ` of the group. -/
+theorem semidirectAdjointDerivation_apply (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    semidirectAdjointDerivation A ρ x d = adjointRepresentation R H A x.left
+      (derivationComp ((ρ x.right)⁻¹).asIso.hom.hom d) := by
+  obtain ⟨z, rfl⟩ := tangentScalarExtensionEquiv.surjective d
+  rw [semidirectAdjointDerivation_tangentScalarExtensionEquiv,
+    tangentScalarExtensionEquiv_semidirectAdjoint]
+
+/-- The points act on derivations through the adjoint representation. -/
+@[simp]
+theorem semidirectAdjointDerivation_inl (ρ : Θ →* Aut H) (g : WithConv (H →ₐ[R] A)) :
+    semidirectAdjointDerivation A ρ (inl g) = adjointRepresentation R H A g := by
+  ext1 d
+  obtain ⟨z, rfl⟩ := tangentScalarExtensionEquiv.surjective d
+  rw [semidirectAdjointDerivation_tangentScalarExtensionEquiv, semidirectAdjoint_inl,
+    adjointRepresentation_apply, pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+    adDerivation_pointsMulEquiv_symm_tangentScalarExtensionEquiv]
+
+/-- The semidirect product acts on the Lie algebra by automorphisms of Lie algebras. -/
+theorem semidirectAdjointDerivation_lie (ρ : Θ →* Aut H)
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Θ)
+    (d d' : Derivation R H (Bialgebra.CounitAlgebra R H A)) :
+    semidirectAdjointDerivation A ρ x ⁅d, d'⁆ =
+      ⁅semidirectAdjointDerivation A ρ x d, semidirectAdjointDerivation A ρ x d'⁆ := by
+  simp only [semidirectAdjointDerivation_apply, adjointRepresentation_apply,
+    ← derivationCompLieHom_apply, LieHom.map_lie, adDerivation_lie]
 
 end SemidirectAdjoint
 

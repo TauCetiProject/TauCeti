@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Lie.Abelian
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Semisimple
+import Mathlib.Algebra.Lie.Quotient
+import TauCeti.LinearAlgebra.Eigenspace.Trace
+import TauCeti.RepresentationTheory.Invariants.Semisimple
+
+/-!
+# Lie subalgebras stable under a semisimple group of automorphisms
+
+Let a group `Γ` act on a finite-dimensional Lie algebra `L` over a field of characteristic zero by
+automorphisms, such that `L` is a semisimple representation of `Γ`. Let `P` be a Lie subalgebra that
+`Γ` preserves and that contains the eigenspaces of `ad d` for the nonnegative integers, for an
+element `d` such that `ad d` is diagonalizable with integral eigenvalues. For example `L` can be the
+Lie algebra of a reductive group and `P` that of a parabolic subgroup. If each vector of `P` that
+`Γ` fixes is central in `L`, then `P = L`.
+
+For the proof, let `χ` be the character of `P` that sends `x` to the trace of `ad x` on `L / P`.
+It is invariant under `Γ`. If `P ≠ L`, then `χ d` is a sum of negative integers, so `χ ≠ 0`. As `L`
+is semisimple, `d` is congruent modulo the kernel of `χ` to a vector `u` of `P` that `Γ` fixes. But
+`u` is central, so `χ u = 0`.
+
+## Main results
+
+* `LieSubalgebra.eq_top_of_forall_mem_center`: the statement above.
+
+## References
+
+* J.-P. Serre, *Complète réductibilité*, Séminaire Bourbaki 932 (2003–2004), for completely
+  reducible subgroups of reductive groups and the parabolic subgroups that contain them.
+-/
+
+public section
+
+open Module Module.End
+
+namespace LieSubalgebra
+
+section
+variable {k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] (P : LieSubalgebra k L)
+
+/-- The adjoint action of a Lie subalgebra `P` of `L` on the quotient vector space `L / P`. -/
+private noncomputable def adQuotient : P →ₗ[k] Module.End k (L ⧸ P.toSubmodule) :=
+  P.toSubmodule.mapQLinear P.toSubmodule ∘ₗ
+    ((LieAlgebra.ad k L : L →ₗ[k] Module.End k L) ∘ₗ P.toSubmodule.subtype).codRestrict
+      (P.toSubmodule.compatibleMaps P.toSubmodule) fun x _ hy ↦ P.lie_mem x.property hy
+
+private theorem adQuotient_mkQ (x : P) (y : L) :
+    P.adQuotient x (P.toSubmodule.mkQ y) = P.toSubmodule.mkQ ⁅(x : L), y⁆ :=
+  (rfl)
+
+/-- The trace of the adjoint action on `L / P` is invariant under automorphisms of `L` that
+preserve `P`. -/
+private theorem trace_adQuotient_map {Γ : Type*} [Group Γ] {ρ : Representation k Γ L}
+    (hρ : ∀ γ x y, ρ γ ⁅x, y⁆ = ⁅ρ γ x, ρ γ y⁆) (hP : ∀ γ, ∀ x ∈ P, ρ γ x ∈ P) (γ : Γ) (x : P) :
+    LinearMap.trace k _ (P.adQuotient ⟨ρ γ x, hP γ x x.property⟩) =
+      LinearMap.trace k _ (P.adQuotient x) := by
+  let q (γ : Γ) : Module.End k (L ⧸ P.toSubmodule) := P.toSubmodule.mapQ P.toSubmodule (ρ γ) (hP γ)
+  have hq (γ : Γ) (y : L) : q γ (P.toSubmodule.mkQ y) = P.toSubmodule.mkQ (ρ γ y) :=
+    Submodule.mapQ_apply ..
+  have h1 : P.adQuotient ⟨ρ γ x, hP γ x x.property⟩ = q γ * P.adQuotient x * q γ⁻¹ := by
+    refine Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ ?_)
+    simp only [LinearMap.comp_apply, mul_apply_eq_comp, hq, adQuotient_mkQ, hρ,
+      Representation.self_inv_apply]
+  have h2 : q γ⁻¹ * q γ = 1 := by
+    refine Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ ?_)
+    simp only [LinearMap.comp_apply, mul_apply_eq_comp, hq, Representation.inv_self_apply,
+      one_eq_id, LinearMap.id_apply]
+  rw [h1, LinearMap.trace_mul_comm, ← mul_assoc, h2, one_mul]
+
+end
+
+variable {k L Γ : Type*} [Field k] [CharZero k] [LieRing L]
+  [LieAlgebra k L] [FiniteDimensional k L] [Group Γ] {ρ : Representation k Γ L}
+
+/-- **Lie subalgebras stable under a semisimple group with central invariants.** Let `L` be a
+finite-dimensional Lie algebra in characteristic zero, with a semisimple action of a group `Γ` by
+automorphisms. Let `P` be a Lie subalgebra that `Γ` preserves, and let `d` be an element such that
+`L` is the sum of the eigenspaces of `ad d` for integers and `P` contains those for the nonnegative
+integers. If each vector of `P` fixed by `Γ` is central in `L`, then `P = L`. -/
+theorem eq_top_of_forall_mem_center
+    [ρ.IsSemisimpleRepresentation] (hρ : ∀ γ x y, ρ γ ⁅x, y⁆ = ⁅ρ γ x, ρ γ y⁆)
+    {P : LieSubalgebra k L} (hP : ∀ γ, ∀ x ∈ P, ρ γ x ∈ P) {d : L}
+    (hd : ⨆ n : ℤ, eigenspace (LieAlgebra.ad k L d) (n : k) = ⊤)
+    (hdP : ∀ n : ℤ, 0 ≤ n → eigenspace (LieAlgebra.ad k L d) (n : k) ≤ P.toSubmodule)
+    (hc : ∀ x ∈ ρ.invariants, x ∈ P → x ∈ LieAlgebra.center k L) : P = ⊤ := by
+  by_contra hne
+  have hdP' : d ∈ P := hdP 0 le_rfl (by simp)
+  let χ : P →ₗ[k] k := LinearMap.trace k _ ∘ₗ P.adQuotient
+  have hχd : χ ⟨d, hdP'⟩ ≠ 0 := by
+    have : Nontrivial (L ⧸ P.toSubmodule) :=
+      Submodule.Quotient.nontrivial_iff.mpr fun h ↦ hne (LieSubalgebra.toSubmodule_injective h)
+    obtain ⟨n, hn, h⟩ := Module.End.exists_trace_eq_intCast_neg (f := P.adQuotient ⟨d, hdP'⟩) <| by
+      rw [eq_top_iff, ← Submodule.range_mkQ P.toSubmodule, LinearMap.range_eq_map, ← hd,
+        Submodule.map_iSup]
+      refine iSup_le fun n ↦ ?_
+      rintro _ ⟨x, hx, rfl⟩
+      rcases lt_or_ge n 0 with hn | hn
+      · refine Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn ?_)
+        rw [mem_eigenspace_iff, adQuotient_mkQ, ← map_smul, ← mem_eigenspace_iff.mp hx,
+          LieAlgebra.ad_apply]
+      · rw [(P.toSubmodule.mkQ_apply x).trans ((Submodule.Quotient.mk_eq_zero _).mpr (hdP n hn hx))]
+        exact zero_mem _
+    exact fun h0 ↦ hn.ne (Int.cast_eq_zero.mp (h.symm.trans h0))
+  let W : Subrepresentation ρ :=
+    { toSubmodule := (LinearMap.ker χ).map P.toSubmodule.subtype
+      apply_mem_toSubmodule := by
+        rintro γ _ ⟨x, hx, rfl⟩
+        exact ⟨⟨ρ γ x, hP γ x x.property⟩, (trace_adQuotient_map P hρ hP γ x).trans hx, rfl⟩ }
+  obtain ⟨u, hu, y, hy, hyd⟩ := W.exists_mem_invariants_sub_mem (v := d) fun γ ↦
+    ⟨⟨ρ γ d, hP γ d hdP'⟩ - ⟨d, hdP'⟩, by
+      rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, sub_eq_zero]
+      exact trace_adQuotient_map P hρ hP γ ⟨d, hdP'⟩, rfl⟩
+  -- The invariant vector `u` lies in `P`, and `χ` takes the same value there as at `d`.
+  have huy : u = d - y := (sub_sub_cancel d u).symm.trans (congrArg (d - ·) hyd.symm)
+  have huP : u ∈ P := huy ▸ sub_mem hdP' y.property
+  have hu0 : χ ⟨u, huP⟩ = 0 := by
+    have : P.adQuotient ⟨u, huP⟩ = 0 := by
+      refine Submodule.linearMap_qext _ (LinearMap.ext fun z ↦ ?_)
+      rw [LinearMap.comp_apply, adQuotient_mkQ, ← lie_skew, hc u hu huP z]
+      simp
+    exact (congrArg (LinearMap.trace k _) this).trans (map_zero _)
+  refine hχd ?_
+  have : (⟨d, hdP'⟩ : P) = ⟨u, huP⟩ + y := Subtype.ext (by simp [huy])
+  rw [this, map_add, hu0, LinearMap.mem_ker.mp hy, add_zero]
+
+end LieSubalgebra

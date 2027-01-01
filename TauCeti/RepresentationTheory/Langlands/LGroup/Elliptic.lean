@@ -1,0 +1,410 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import TauCeti.GroupTheory.Subgroup.Elliptic
+public import TauCeti.RepresentationTheory.Invariants.Quotient
+public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.Basic
+public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.SemidirectProduct
+import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Criterion
+import TauCeti.Algebra.AlgebraicGroup.EllipticSubgroup.Lie
+import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.SemidirectProduct
+import TauCeti.Algebra.AlgebraicGroup.Parabolic.Invariant
+import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
+import TauCeti.RepresentationTheory.Irreducible.Elliptic
+import TauCeti.RingTheory.LocalRing.Card
+
+/-!
+# Elliptic subgroups of the L-group
+
+Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k` of
+characteristic zero, with an action `σ` of a group `W`, and let `G(k) ⋊ W` be the L-group. Let `Γ`
+be a subgroup of the L-group, such as the image of a Langlands parameter. It is **elliptic** if the
+elements of `G(k)` that commute with `Γ` are finite modulo those that are central in the L-group.
+This is `Subgroup.IsEllipticIn Γ G(k)`, where `G(k)` is the kernel of the projection of the L-group
+to `W`. If `Γ` surjects onto `W`, then the group that has to be finite is `S / Z(G)^W`, where `S` is
+the centralizer of `Γ` in `G(k)`.
+
+Suppose that `W` acts through a finite quotient. This file proves the following criteria for `Γ` to
+be elliptic.
+
+* The L-group fixes each vector of the Lie algebra of `G` that `Γ` fixes.
+* If `G` is reductive and `Γ` surjects onto `W`, then the quotient `Ad⁰` of the Lie algebra by the
+  vectors fixed by `G(k)` has no nonzero vector fixed by `Γ`.
+* If `G` is reductive and the adjoint action of `Γ` on the Lie algebra is semisimple, then `Γ` lies
+  in no proper subgroup of the L-group that is the centralizer of a cocharacter of `G`. If `Γ`
+  surjects onto `W`, then so do the centralizers that contain it, and these are Levi subgroups of
+  the L-group.
+
+If `G` is connected and the adjoint action of `Γ` is semisimple, then an elliptic `Γ` lies in no
+proper parabolic subgroup of the L-group.
+
+The group `W` is arbitrary, for example the Weil group of a global field, and it has no topology
+here. For the criteria, let `Q` be the image of `W` in the automorphisms of `G`. The map from the
+L-group to the rational points of the affine group `G ⋊ Q` is surjective, and it is injective on
+`G(k)`. So ellipticity can be tested in `G ⋊ Q`, where the criteria for normal closed subgroups of
+affine groups apply. The statement on parabolic subgroups `P` is proved on the Lie algebra of
+`P ∩ G(k)`, see `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.eq_bot_of_forall_mem_center`.
+
+## Main results
+
+* `TauCeti.Langlands.LGroup.isEllipticIn_map_iff`: ellipticity does not change along a surjection
+  `W → W'` through which the action factors. So it does not depend on the form of the L-group.
+* `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_invariants_le`: the criterion on the Lie
+  algebra.
+* `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_invariants_eq_bot`: the criterion by
+  `Ad⁰`.
+* `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top`: the criterion
+  by Levi subgroups.
+* `TauCeti.Langlands.LGroup.IsParabolic.eq_top_of_isEllipticIn`: an elliptic subgroup that acts
+  semisimply lies in no proper parabolic subgroup.
+* `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_of_isCocomm`: for a torus, or any commutative
+  `G`, every subgroup that surjects onto `W` is elliptic.
+* `TauCeti.Langlands.LGroup.isEllipticIn_range_iff_isIrreducible_ofGL`: for `GLₙ` with the trivial
+  action, a semisimple parameter is elliptic exactly when its `n`-dimensional representation is
+  irreducible.
+
+## References
+
+* [V. Lafforgue, X. Zhu, *Décomposition au-dessus des paramètres de Langlands
+  elliptiques*](https://arxiv.org/abs/1811.07976), §§1–3.
+* [D. Ciubotaru, M. Harris, *On the generalized Ramanujan conjecture over function
+  fields*](https://arxiv.org/abs/2311.15300), §5.
+* A. Borel, *Automorphic L-functions*, in *Automorphic forms, representations and L-functions*,
+  Proc. Sympos. Pure Math. 33, Part 2 (1979), §3, for parabolic and Levi subgroups of the L-group.
+-/
+
+public section
+
+open CategoryTheory SemidirectProduct Subgroup TauCeti.CommHopfAlgCat
+
+namespace TauCeti.Langlands.LGroup
+
+universe u v
+
+section Map
+
+variable {k : Type u} [CommRing k] {H H' : _root_.CommHopfAlgCat.{u} k} {W W' : Type*} [Group W]
+  [Group W'] {σ : W →* Aut H} {σ' : W' →* Aut H'} {K : Type*} [CommRing K] [Algebra k K]
+
+/-- **Ellipticity does not depend on the form of the L-group.** A surjective homomorphism of
+L-groups that is bijective on the points of the affine group preserves ellipticity. For example the
+action of `W` can be replaced by the action of a quotient `W'` through which it factors. -/
+theorem isEllipticIn_map_iff (φ : H' ⟶ H) (f : W →* W')
+    (h : ∀ w, (σ' (f w)).asIso.hom ≫ φ = φ ≫ (σ w).asIso.hom)
+    (hφ : Function.Bijective (BialgHom.mapDomain φ.hom : WithConv (H →ₐ[k] K) →* _))
+    (hf : Function.Surjective f) {Γ : Subgroup (LGroup σ K)} :
+    IsEllipticIn (Γ.map (map φ f h K)) (rightHom : LGroup σ' K →* W').ker ↔
+      IsEllipticIn Γ (rightHom : LGroup σ K →* W).ker := by
+  rw [← map_ker_rightHom φ f h K hφ.surjective]
+  exact isEllipticIn_map_iff_of_surjective (map_surjective φ f h K hφ.surjective hf)
+    ((disjoint_ker_map_ker_rightHom φ f h K hφ.injective).mono_right (commutator_le_left _ _))
+
+end Map
+
+/-- **Every parameter of a torus is elliptic.** If `G` is commutative, then a subgroup of the
+L-group that surjects onto `W` is elliptic, for every action of `W`. -/
+theorem isEllipticIn_ker_rightHom_of_isCocomm {k : Type u} [CommRing k]
+    {H : _root_.CommHopfAlgCat.{u} k} [Coalgebra.IsCocomm k H] {W : Type*} [Group W]
+    {σ : W →* Aut H} {K : Type*} [CommRing K] [Algebra k K] {Γ : Subgroup (LGroup σ K)}
+    (hΓ : Γ.map rightHom = ⊤) : IsEllipticIn Γ (rightHom : LGroup σ K →* W).ker := by
+  have : IsMulCommutative (rightHom : LGroup σ K →* W).ker := by
+    rw [← range_inl_eq_ker_rightHom]
+    infer_instance
+  exact isEllipticIn_of_sup_eq_top (by rw [← comap_map_eq, hΓ, comap_top])
+
+section GeneralLinear
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {W : Type*} [Group W] {n : ℕ} [NeZero n]
+  {σ : W →* Aut (GeneralLinear.coordinateHopfAlgebra k n)} (hσ : σ = 1) {Θ : Type*} [Group Θ]
+
+/-- **For the general linear group, elliptic means irreducible.** Let `W` act trivially on `GLₙ`,
+and let `φ` be a homomorphism to the L-group `GLₙ(k) × W` whose `n`-dimensional representation is
+semisimple. The image of `φ` is elliptic exactly when this representation is irreducible. -/
+theorem isEllipticIn_range_iff_isIrreducible_ofGL (φ : Θ →* LGroup σ k)
+    [(Representation.ofGL ((toGeneralLinear hσ).comp φ)).IsSemisimpleRepresentation] :
+    IsEllipticIn φ.range (rightHom : LGroup σ k →* W).ker ↔
+      (Representation.ofGL ((toGeneralLinear hσ).comp φ)).IsIrreducible := by
+  let f : LGroup σ k →* LinearMap.GeneralLinearGroup k (Fin n → k) :=
+    Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp (toGeneralLinear hσ)
+  have hinl (g : LinearMap.GeneralLinearGroup k (Fin n → k)) : ∃ p, f (inl p) = g := by
+    obtain ⟨p, hp⟩ := (GeneralLinear.pointsMulEquiv (R := k) n).surjective
+      (Matrix.GeneralLinearGroup.toLin.symm g)
+    exact ⟨p, by simp [f, hp]⟩
+  have hdisj : Disjoint f.ker (rightHom : LGroup σ k →* W).ker := by
+    refine Subgroup.disjoint_def.mpr fun {x} hx hx' ↦ ext_toGeneralLinear hσ ?_ hx'
+    rw [map_one]
+    exact Matrix.GeneralLinearGroup.toLin.injective (hx.trans (map_one _).symm)
+  have htop : (rightHom : LGroup σ k →* W).ker.map f = ⊤ := top_unique fun g _ ↦
+    let ⟨p, hp⟩ := hinl g
+    ⟨inl p, rightHom_inl p, hp⟩
+  have hrange : (Representation.ofGL ((toGeneralLinear hσ).comp φ)).asGroupHom.range =
+      φ.range.map f := by
+    rw [MonoidHom.map_range]
+    refine congrArg MonoidHom.range (MonoidHom.ext fun γ ↦ Units.ext ?_)
+    exact (DFunLike.congr_fun (Representation.coeHom_comp_toLin_eq_ofGL _) γ).symm
+  rw [← Representation.isEllipticIn_range_asGroupHom_iff_isIrreducible, hrange, ← htop]
+  exact (isEllipticIn_map_iff_of_surjective (fun g ↦ (hinl g).imp' inl fun _ ↦ id)
+    (hdisj.mono_right (commutator_le_left _ _))).symm
+
+end GeneralLinear
+
+section FiniteForm
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
+  {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q} {σ : W →* Aut H}
+  (h : ρ.comp η = σ) {K : Type u} [CommRing K] [Algebra k K]
+
+/-- The comparison of the L-group with a finite form `G ⋊ Q` maps `G(K)` onto the points of the
+normal factor `G` of `G ⋊ Q`. -/
+theorem map_toFiniteForm_ker_rightHom :
+    (rightHom : LGroup σ K →* W).ker.map (toFiniteForm h) =
+      quotientPointsSubgroup (ConstantGroup.action ρ).coordinateHopfAlgebra
+        (HopfIdeal.kerOfSurjective (ConstantGroup.action ρ).coordinateInl.hom
+          (ConstantGroup.action ρ).coordinateInl_surjective) (CommAlgCat.of k K) := by
+  rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range, ← range_inl_eq_ker_rightHom,
+    MonoidHom.map_range]
+  exact congrArg _ (MonoidHom.ext fun g ↦ toFiniteForm_inl h g)
+
+/-- A subgroup of the L-group is elliptic exactly when its image in the points of a finite form
+`G ⋊ Q` is elliptic in the points of `G`. -/
+theorem isEllipticIn_map_toFiniteForm_iff [Nontrivial K] [PreconnectedSpace (PrimeSpectrum K)]
+    (hη : Function.Surjective η) {Γ : Subgroup (LGroup σ K)} :
+    IsEllipticIn (Γ.map (toFiniteForm h))
+      (quotientPointsSubgroup (ConstantGroup.action ρ).coordinateHopfAlgebra
+        (HopfIdeal.kerOfSurjective (ConstantGroup.action ρ).coordinateInl.hom
+          (ConstantGroup.action ρ).coordinateInl_surjective) (CommAlgCat.of k K)) ↔
+      IsEllipticIn Γ (rightHom : LGroup σ K →* W).ker := by
+  rw [← map_toFiniteForm_ker_rightHom h]
+  exact isEllipticIn_map_iff_of_surjective (toFiniteForm_surjective h hη)
+    ((disjoint_ker_toFiniteForm_ker_rightHom h).mono_right (commutator_le_left _ _))
+
+/-- The comparison with a finite form `G ⋊ Q` intertwines the adjoint representations. -/
+theorem adjointRepresentation_toFiniteForm_semidirectLieEquiv
+    [Module.Finite k (Bialgebra.CotangentSpace k H)]
+    [Module.Projective k (Bialgebra.CotangentSpace k H)] (x : LGroup σ K)
+    (z : TensorProduct k K (Module.Dual k (Bialgebra.CotangentSpace k H))) :
+    Derivation.adjointRepresentation k (ConstantGroup.action ρ).coordinateHopfAlgebra K
+        (toFiniteForm h x) (ConstantGroup.semidirectLieEquiv ρ K z) =
+      ConstantGroup.semidirectLieEquiv ρ K (semidirectAdjoint σ K x z) := by
+  rw [Derivation.adjointRepresentation_apply,
+    Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm, toFiniteForm_apply,
+    ConstantGroup.adDerivation_semidirectPoint_semidirectLieEquiv,
+    semidirectAdjoint_congr (ρ := σ) (ρ' := ρ) (x := x) (x' := ⟨x.left, η x.right⟩) rfl
+      (DFunLike.congr_fun h x.right)]
+
+end FiniteForm
+
+section Field
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {W : Type v} [Group W]
+  {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H.obj} {η : W →* Q} {σ : W →* Aut H.obj}
+  (h : ρ.comp η = σ)
+
+/-- The affine group `G ⋊ Q`, as an affine group of finite type. -/
+private noncomputable abbrev finiteForm (ρ : Q →* Aut H.obj) : FiniteTypeCommHopfAlgCat k :=
+  FiniteTypeCommHopfAlgCat.of k (ConstantGroup.action ρ).coordinateHopfAlgebra
+
+/-- The Hopf ideal of the normal factor `G` of `G ⋊ Q`. -/
+private noncomputable abbrev normalFactor (ρ : Q →* Aut H.obj) : HopfIdeal k (finiteForm ρ).obj :=
+  HopfIdeal.kerOfSurjective (ConstantGroup.action ρ).coordinateInl.hom
+    (ConstantGroup.action ρ).coordinateInl_surjective
+
+/-- The adjoint action of a subgroup of the L-group is semisimple exactly when that of its image in
+the points of `G ⋊ Q` on the Lie algebra of the normal factor is. -/
+private theorem isSemisimpleRepresentation_normalFactor_iff (hI : (normalFactor ρ).IsNormal)
+    {Γ : Subgroup (LGroup σ k)} :
+    Representation.IsSemisimpleRepresentation
+        ((hI.adjointRepresentation k).comp (Γ.map (toFiniteForm h)).subtype) ↔
+      Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype) := by
+  rw [← MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _
+    ((toFiniteForm h).subgroupMap_surjective Γ)]
+  have htop : ((normalFactor ρ).lieSubalgebra (B := k)).toSubmodule = ⊤ :=
+    congrArg _ (GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top _ _)
+  refine (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
+    ((ConstantGroup.semidirectLieEquiv ρ k).toLinearEquiv.trans (LinearEquiv.ofTop _ htop).symm)
+    fun γ ↦ ?_)).symm
+  exact LinearMap.ext fun z ↦ Subtype.ext <| ((hI.coe_adjointRepresentation_apply _ _).trans
+    (adjointRepresentation_toFiniteForm_semidirectLieEquiv h (γ : LGroup σ k) z)).symm
+
+/-- If `G` is reductive, then so is the normal factor of `G ⋊ Q`, which is linearly reductive in
+characteristic zero. -/
+private theorem linearlyReductive_normalFactor [CharZero k]
+    (hH : reductiveCommHopfAlgProperty k H) :
+    linearlyReductiveCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient (finiteForm ρ) (normalFactor ρ)).obj :=
+  (linearlyReductiveCommHopfAlgProperty k).prop_of_iso
+    (CommHopfAlgCat.Hom.quotientKerOfSurjectiveIso _
+      (ConstantGroup.action ρ).coordinateInl_surjective).symm hH.linearlyReductive
+
+/-- The cocharacters of `G ⋊ Q` are those of its normal factor `G`. -/
+private theorem forall_cocharacter_finiteForm_iff
+    {p : ((ConstantGroup.action ρ).coordinateHopfAlgebra →ₐc[k] LaurentPolynomial k) → Prop} :
+    (∀ l, (Cocharacter.pointsHom k l).range ≤ quotientPointsSubgroup (finiteForm ρ).obj
+        (normalFactor ρ) (CommAlgCat.of k k) → p l) ↔
+      ∀ l : H →ₐc[k] LaurentPolynomial k,
+        p (l.comp (ConstantGroup.action ρ).coordinateInl.hom) := by
+  refine (ConstantGroup.cocharacter_comp_coordinateInl_bijective ρ).surjective.forall.trans
+    (forall_congr' fun l ↦ ⟨fun H ↦ H ?_, fun H _ ↦ H⟩)
+  rw [HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range]
+  rintro _ ⟨t, rfl⟩
+  exact ⟨Cocharacter.pointsHom k l t, (Cocharacter.pointsHom_comp ..).symm⟩
+
+/-- The inverse image in the L-group of the dynamic Levi subgroup of `G ⋊ Q` for a cocharacter of
+`G` is the centralizer of the cocharacter. -/
+private theorem comap_toFiniteForm_levi [Infinite k] (l : H →ₐc[k] LaurentPolynomial k) :
+    (Cocharacter.levi k (l.comp (ConstantGroup.action ρ).coordinateInl.hom)).comap
+        (toFiniteForm h) =
+      centralizer ((Cocharacter.pointsHom k l).range.map (inl : _ →* LGroup σ k) :
+        Set (LGroup σ k)) := by
+  have key (x : LGroup σ k) (t : kˣ) : Commute (toFiniteForm h x)
+      (Cocharacter.pointsHom k (l.comp (ConstantGroup.action ρ).coordinateInl.hom) t) ↔
+        Commute x (inl (Cocharacter.pointsHom k l t)) := by
+    rw [Cocharacter.pointsHom_comp, ← toFiniteForm_inl h, Commute.symm_iff,
+      commute_map_iff_of_disjoint (N := (rightHom : LGroup σ k →* W).ker)
+        ((disjoint_ker_toFiniteForm_ker_rightHom h).mono_right (commutator_le_left _ _))
+        (rightHom_inl _), Commute.symm_iff]
+  ext x
+  rw [mem_comap, mem_centralizer_iff]
+  constructor
+  · rintro hx _ ⟨_, ⟨t, rfl⟩, rfl⟩
+    exact ((key x t).mp (BialgHom.commute_pointsHom_of_mem_levi _ hx t)).eq.symm
+  · exact fun hx ↦ BialgHom.mem_levi_of_infinite_commute_pointsHom _ <|
+      Set.infinite_univ.mono fun t _ ↦ (key x t).mpr (hx _ ⟨_, ⟨t, rfl⟩, rfl⟩).symm
+
+end Field
+
+section Criteria
+
+variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {W : Type v} [Group W]
+  {σ : W →* Aut H.obj} {Γ P : Subgroup (LGroup σ k)}
+
+/-- **Subgroups with central invariants lie in no proper parabolic subgroup.** Let `G` be connected,
+in characteristic zero. Suppose that a subgroup `Γ` of the L-group acts semisimply on the Lie
+algebra of `G` and that the L-group fixes each vector fixed by `Γ`. Then the only parabolic subgroup
+of the L-group that contains `Γ` is the whole L-group. Here the action of `W` is arbitrary. If `W`
+acts through a finite quotient, the hypothesis on fixed vectors means that `Γ` is elliptic, see
+`TauCeti.Langlands.LGroup.IsParabolic.eq_top_of_isEllipticIn`. -/
+theorem IsParabolic.eq_top_of_invariants_le [CharZero k] (hP : IsParabolic H P)
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (hΓP : Γ ≤ P)
+    (hΓ : Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype))
+    (h : Representation.invariants ((semidirectAdjoint σ k).comp Γ.subtype) ≤
+      Representation.invariants (semidirectAdjoint σ k)) : P = ⊤ := by
+  have := hP.isAlgClosed
+  obtain ⟨I, hI, hIP, hmem, -⟩ := isParabolic_iff.mp hP
+  have : Representation.IsSemisimpleRepresentation
+      ((semidirectAdjointDerivation k σ).comp Γ.subtype) :=
+    (Representation.Equiv.isSemisimpleRepresentation_iff (.mk
+      Derivation.tangentScalarExtensionEquiv fun (γ : Γ) ↦ LinearMap.ext fun z ↦
+        (semidirectAdjointDerivation_tangentScalarExtensionEquiv σ (γ : LGroup σ k) z).symm)).mp hΓ
+  have hbot : I = ⊥ := hI.eq_bot_of_forall_mem_center
+    (ρ := (semidirectAdjointDerivation k σ).comp Γ.subtype) hH
+    (fun γ ↦ semidirectAdjointDerivation_lie σ (γ : LGroup σ k))
+    (fun γ x hx ↦ semidirectAdjointDerivation_mem_lieSubalgebra
+      ((hmem _).mp (hΓP γ.property)) hx) fun x hx _ ↦ by
+      obtain ⟨z, rfl⟩ := Derivation.tangentScalarExtensionEquiv.surjective x
+      have hz := h (x := z) fun γ ↦ Derivation.tangentScalarExtensionEquiv.injective
+        ((semidirectAdjointDerivation_tangentScalarExtensionEquiv σ (γ : LGroup σ k) z).symm.trans
+          (hx γ))
+      refine (FiniteTypeCommHopfAlgCat.forall_adjointRepresentation_eq_iff_mem_center
+        hH).mp fun g ↦ ?_
+      rw [← semidirectAdjointDerivation_inl σ,
+        semidirectAdjointDerivation_tangentScalarExtensionEquiv, hz (inl g)]
+  rw [← hP.normalizer_eq, hIP, hbot, quotientPointsSubgroup_bot, ← MonoidHom.range_eq_map,
+    range_inl_eq_ker_rightHom, normalizer_eq_top]
+
+variable [IsAlgClosed k] [CharZero k] [Finite σ.range]
+
+/-- **Ellipticity on the Lie algebra.** A subgroup `Γ` of the L-group is elliptic exactly when the
+L-group fixes each vector of the Lie algebra of `G` that `Γ` fixes. The group `G` need not be
+reductive or connected. -/
+theorem isEllipticIn_ker_rightHom_iff_invariants_le :
+    IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker ↔
+      Representation.invariants ((semidirectAdjoint σ k).comp Γ.subtype) ≤
+        Representation.invariants (semidirectAdjoint σ k) := by
+  have hη := σ.rangeRestrict_surjective
+  have hσ := σ.subtype_comp_rangeRestrict
+  have key (x : LGroup σ k) (z) :
+      Derivation.adjointRepresentation k (finiteForm σ.range.subtype) k (toFiniteForm hσ x)
+          (ConstantGroup.semidirectLieEquiv σ.range.subtype k z) =
+        ConstantGroup.semidirectLieEquiv σ.range.subtype k z ↔ semidirectAdjoint σ k x z = z := by
+    rw [adjointRepresentation_toFiniteForm_semidirectLieEquiv]
+    exact EmbeddingLike.apply_eq_iff_eq _
+  rw [← isEllipticIn_map_toFiniteForm_iff hσ hη]
+  refine (isEllipticIn_quotientPointsSubgroup_iff (H := finiteForm σ.range.subtype)).trans ?_
+  rw [GrpObj.Action.lieSubalgebra_kerOfSurjective_coordinateInl_eq_top,
+    (ConstantGroup.semidirectLieEquiv σ.range.subtype k).surjective.forall]
+  refine forall_congr' fun z ↦ ?_
+  simp only [LieSubalgebra.mem_top, true_imp_iff, Representation.mem_invariants, Subtype.forall]
+  exact imp_congr (Set.forall_mem_image.trans (forall₂_congr fun x _ ↦ key x z))
+    ((toFiniteForm_surjective hσ hη).forall.trans (forall_congr' fun x ↦ key x z))
+
+/-- **Ellipticity and the adjoint representation modulo the centre.** Let `G` be reductive, and let
+`Γ` be a subgroup of the L-group that surjects onto `W`. Then `Γ` is elliptic exactly when the
+quotient `Ad⁰` of the Lie algebra of `G` by the vectors fixed by `G(k)` has no nonzero vector fixed
+by `Γ`. For the image of a parameter `φ` this is `H⁰(φ, Ad⁰) = 0`. -/
+theorem isEllipticIn_ker_rightHom_iff_invariants_eq_bot (hH : reductiveCommHopfAlgProperty k H)
+    (hΓ : Γ.map rightHom = ⊤) :
+    IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker ↔
+      Representation.invariants (((semidirectAdjoint σ k).modInvariants
+        (rightHom : LGroup σ k →* W).ker).comp Γ.subtype) = ⊥ := by
+  have : Representation.IsSemisimpleRepresentation
+      ((semidirectAdjoint σ k).comp (rightHom : LGroup σ k →* W).ker.subtype) := by
+    have : IsReduced (FiniteTypeCommHopfAlgCat.quotient (finiteForm σ.range.subtype)
+      (normalFactor σ.range.subtype)) := HopfAlgebra.isReduced_of_charZero k _
+    have hI := (ConstantGroup.action σ.range.subtype).isNormal_kerOfSurjective_coordinateInl
+    rw [← isSemisimpleRepresentation_normalFactor_iff σ.subtype_comp_rangeRestrict hI,
+      map_toFiniteForm_ker_rightHom]
+    exact hI.isSemisimpleRepresentation_adjointRepresentation_comp _
+      (linearlyReductive_normalFactor hH)
+  rw [isEllipticIn_ker_rightHom_iff_invariants_le,
+    Representation.invariants_modInvariants_eq_bot_iff (by rw [← comap_map_eq, hΓ, comap_top])]
+
+/-- **Elliptic subgroups and Levi subgroups of the L-group.** Let `G` be reductive, and let `Γ` be a
+subgroup of the L-group that acts semisimply on the Lie algebra of `G`. Then `Γ` is elliptic exactly
+when it lies in no proper subgroup of the L-group that is the centralizer of a cocharacter of `G`.
+If `Γ` surjects onto `W`, then the centralizers that contain it are Levi subgroups of the
+L-group. -/
+theorem isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top
+    (hH : reductiveCommHopfAlgProperty k H)
+    (hΓ : Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype)) :
+    IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker ↔ ∀ l : H →ₐc[k] LaurentPolynomial k,
+      Γ ≤ centralizer ((Cocharacter.pointsHom k l).range.map (inl : _ →* LGroup σ k) :
+          Set (LGroup σ k)) →
+        centralizer ((Cocharacter.pointsHom k l).range.map (inl : _ →* LGroup σ k) :
+          Set (LGroup σ k)) = ⊤ := by
+  have hσ := σ.subtype_comp_rangeRestrict
+  have hsurj := toFiniteForm_surjective (K := k) hσ σ.rangeRestrict_surjective
+  rw [← isEllipticIn_map_toFiniteForm_iff hσ σ.rangeRestrict_surjective]
+  refine (isEllipticIn_quotientPointsSubgroup_iff_forall_levi_eq_top
+    (H := finiteForm σ.range.subtype) (GrpObj.Action.isNormal_kerOfSurjective_coordinateInl _)
+    (linearlyReductive_normalFactor hH)
+    ((isSemisimpleRepresentation_normalFactor_iff hσ _).mpr hΓ)).trans ?_
+  refine forall_cocharacter_finiteForm_iff.trans (forall_congr' fun l ↦ ?_)
+  rw [← comap_toFiniteForm_levi hσ, map_le_iff_le_comap, ← comap_top (toFiniteForm hσ),
+    (comap_injective hsurj).eq_iff]
+
+/-- **An elliptic subgroup lies in no proper parabolic subgroup of the L-group.** Let `G` be
+connected, and let `Γ` be a subgroup of the L-group that acts semisimply on the Lie algebra of `G`.
+If `Γ` is elliptic, then the only parabolic subgroup of the L-group that contains `Γ` is the whole
+L-group. -/
+theorem IsParabolic.eq_top_of_isEllipticIn (hP : IsParabolic H P)
+    (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) (hΓP : Γ ≤ P)
+    (hΓ : Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype))
+    (h : IsEllipticIn Γ (rightHom : LGroup σ k →* W).ker) : P = ⊤ :=
+  hP.eq_top_of_invariants_le hH hΓP hΓ (isEllipticIn_ker_rightHom_iff_invariants_le.mp h)
+
+end Criteria
+
+end TauCeti.Langlands.LGroup

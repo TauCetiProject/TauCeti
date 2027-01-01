@@ -551,6 +551,18 @@ theorem map_cotangentLinearEquiv_adjointWeightSpace_cocharacter [IsDomain R] [Ch
   rw [map_smul]
   exact Iff.rfl
 
+/-- Over a characteristic-zero domain `R`, the Lie algebra is the sum of the `(n : R)`-eigenspaces
+of `ad` of the unit tangent differential of a cocharacter, for all integers `n`. -/
+theorem iSup_eigenspace_ad_derivationComp_eq_top [IsDomain R] [CharZero R]
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    ⨆ n : ℤ, Module.End.eigenspace (ad R (Derivation R H (Bialgebra.CounitAlgebra R H R))
+      (derivationComp (B := R) l
+        ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1))) (n : R) = ⊤ := by
+  simp_rw [← l.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter, ← Submodule.map_iSup]
+  rw [Multiplicative.ofAdd.surjective.iSup_comp]
+  convert (Submodule.map_top _).trans (LinearEquiv.range _)
+  convert (Derivation.isInternal_adjointWeightSpace _).submodule_iSup_eq_top
+
 /-- Over a characteristic-zero domain `R`, the underlying submodule of `Lie(P_G(l))` is the
 supremum of the `(n : R)`-eigenspaces of `ad` of its unit tangent differential for `0 ≤ n`. -/
 theorem lieSubalgebra_parabolicDefiningHopfIdeal_eq_iSup_eigenspace [IsDomain R] [CharZero R]

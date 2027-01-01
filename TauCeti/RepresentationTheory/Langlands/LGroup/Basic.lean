@@ -77,6 +77,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   the affine group commutes with its points.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
+* `TauCeti.Langlands.LGroup.toFiniteForm_surjective`: if the spectrum of `K` is connected, the
+  comparison with the finite form `G ⋊ Q` is surjective for a surjective `W → Q`.
 * `TauCeti.Langlands.LGroup.mem_range_toFiniteForm_iff`: the image of the comparison with a finite
   form, over an arbitrary algebra of coefficients.
 * `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
@@ -230,6 +232,25 @@ theorem map_surjective
     (hφ : Function.Surjective (BialgHom.mapDomain φ.hom : WithConv (H →ₐ[k] K) →* _))
     (hf : Function.Surjective f) : Function.Surjective (map φ f h K) :=
   SemidirectProduct.map_surjective _ hφ hf
+
+/-- If a homomorphism of L-groups is injective on the points of the affine group, then its kernel
+meets them trivially. -/
+theorem disjoint_ker_map_ker_rightHom
+    (hφ : Function.Injective (BialgHom.mapDomain (A := K) φ.hom)) :
+    Disjoint (map φ f h K).ker (rightHom : LGroup σ K →* W).ker := by
+  rw [Subgroup.disjoint_def]
+  refine fun {x} hx hx' ↦ SemidirectProduct.ext (hφ ?_) hx'
+  rw [← map_left φ f h K x, (MonoidHom.mem_ker).mp hx, one_left, one_left, map_one]
+
+/-- If a homomorphism of L-groups is surjective on the points of the affine group, then it maps
+`G(K)` onto `G'(K)`. -/
+theorem map_ker_rightHom
+    (hφ : Function.Surjective (BialgHom.mapDomain φ.hom : WithConv (H →ₐ[k] K) →* _)) :
+    (rightHom : LGroup σ K →* W).ker.map (map φ f h K) = (rightHom : LGroup σ' K →* W').ker := by
+  rw [← range_inl_eq_ker_rightHom, ← range_inl_eq_ker_rightHom, MonoidHom.map_range]
+  have : (map φ f h K).comp inl = inl.comp (BialgHom.mapDomain φ.hom) :=
+    MonoidHom.ext fun g ↦ map_inl φ f h K g
+  rw [this, MonoidHom.range_comp, MonoidHom.range_eq_top.mpr hφ, ← MonoidHom.range_eq_map]
 
 /-- If the homomorphism of affine groups is a closed immersion, the kernel of the homomorphism of
 L-groups is the kernel of `f`, as a subgroup of `W`. -/
@@ -452,6 +473,22 @@ theorem ker_toFiniteForm [Nontrivial K] :
     (toFiniteForm (K := K) h).ker = η.ker.map inr := by
   rw [toFiniteForm, MonoidHom.ker_comp_of_injective _ _ (ConstantGroup.semidirectPoint_injective ρ),
     ker_map_id_left]
+
+/-- The comparison with a finite form is injective on `G(K)`. -/
+theorem disjoint_ker_toFiniteForm_ker_rightHom [Nontrivial K] :
+    Disjoint (toFiniteForm (K := K) h).ker (rightHom : LGroup σ K →* W).ker := by
+  rw [ker_toFiniteForm, Subgroup.disjoint_def]
+  rintro _ ⟨w, -, rfl⟩ hw
+  rw [MonoidHom.mem_ker, rightHom_inr] at hw
+  rw [hw, map_one]
+
+/-- If the spectrum of `K` is connected or empty and `W → Q` is surjective, then the comparison with
+the finite form `G ⋊ Q` is surjective. -/
+theorem toFiniteForm_surjective [PreconnectedSpace (PrimeSpectrum K)]
+    (hη : Function.Surjective η) : Function.Surjective (toFiniteForm (K := K) h) := fun p ↦ by
+  obtain ⟨x, rfl⟩ := ConstantGroup.semidirectPoint_surjective ρ p
+  obtain ⟨w, hw⟩ := hη x.right
+  exact ⟨⟨x.left, w⟩, by rw [toFiniteForm_apply, hw]⟩
 
 /-- **The image of the comparison with a finite form.** A `K`-point of `G ⋊ Q` comes from the
 L-group exactly when its component in `Q`, a locally constant map on `Spec K`, is constant with a

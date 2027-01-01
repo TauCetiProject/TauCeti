@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.AutAction
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Semidirect
 public import TauCeti.RepresentationTheory.Langlands.LGroup.StableSubgroup
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Stabilizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 
 /-!
@@ -37,6 +40,8 @@ preserves `N`. For `W = 1` this is `TauCeti.HopfIdeal.conjugate_eq_self_iff_mem_
 * `TauCeti.Langlands.LGroup.mem_normalizer_map_inl_iff`: over an algebraically closed field `k`, an
   element of the L-group normalizes `N(k)`, for a reduced closed subgroup `N` of finite type of `G`,
   exactly when its action on `G` preserves `N`.
+* `TauCeti.Langlands.LGroup.semidirectAdjointDerivation_mem_lieSubalgebra`: if the action on `G` of
+  an element of the L-group preserves `N`, then its adjoint action preserves the Lie algebra of `N`.
 
 ## References
 
@@ -184,5 +189,27 @@ theorem mem_normalizer_map_inl_iff [IsAlgClosed k] (I : HopfIdeal k H)
   exact key (inv_mem hx)
 
 end Normalizer
+
+section Tangent
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
+  {σ : W →* Aut H} [Module.Finite k (Bialgebra.CotangentSpace k H)]
+  [Module.Projective k (Bialgebra.CotangentSpace k H)]
+
+/-- If the action on `G` of an element of the L-group preserves a closed subgroup `N`, then its
+adjoint action preserves the Lie algebra of `N`. -/
+theorem semidirectAdjointDerivation_mem_lieSubalgebra {I : HopfIdeal k H} {x : LGroup σ k}
+    (hx : conjAut σ x • I = I) {d : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hd : d ∈ I.lieSubalgebra (B := k)) :
+    semidirectAdjointDerivation k σ x d ∈ I.lieSubalgebra (B := k) := by
+  rw [conjAut_smul] at hx
+  have h := HopfIdeal.adjointRepresentation_apply_mem_lieSubalgebra (B := k) hx.ge
+    (d := derivationComp ((σ x.right)⁻¹).asIso.hom.hom d) <| by
+      rw [HopfIdeal.aut_smul_eq_comapOfSurjective]
+      exact (HopfIdeal.derivationComp_mem_lieSubalgebra_comapOfSurjective_iff ..).mpr hd
+  rwa [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply,
+    ← semidirectAdjointDerivation_apply] at h
+
+end Tangent
 
 end TauCeti.Langlands.LGroup
