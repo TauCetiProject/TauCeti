@@ -12,7 +12,6 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.LocalIsom
 import TauCeti.Geometry.Toric.Delzant.Quotient.Gluing
 import TauCeti.Geometry.Toric.Delzant.Quotient.Topology
 import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.Connected.TypeTags
 
 /-!
 # Every toric orbifold is the orbifold of its labeled polytope

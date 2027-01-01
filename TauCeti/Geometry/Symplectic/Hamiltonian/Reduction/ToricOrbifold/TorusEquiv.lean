@@ -93,9 +93,9 @@ theorem IsToricOrbifoldPresentation.comp_continuousMulEquiv
       dense_setOf_stabilizer_ker_eq_bot := by rw [hker]; exact h.dense_setOf_stabilizer_ker_eq_bot
       mem_ker_of_forall_exists_smul_eq := by rw [hker]; exact h.mem_ker_of_forall_exists_smul_eq
       finrank_eq := by
-        rw [h.finrank_eq]
-        congr 1
-        exact (κ.groupLieAlgebraLieEquiv IT IT').toLinearEquiv.finrank_eq }
+        rw [h.finrank_eq, ← TauCeti.finrank_tangentSpace (I := IT) (1 : T),
+          ← TauCeti.finrank_tangentSpace (I := IT') (1 : T'),
+          (κ.groupLieAlgebraLieEquiv IT IT').toLinearEquiv.finrank_eq] }
 
 end Presentation
 
