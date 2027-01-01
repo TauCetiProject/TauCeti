@@ -10,11 +10,11 @@ public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.SchematicDensity
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
@@ -215,8 +215,7 @@ theorem vanishingIdeal_map_simpleRootTorusSubgroup_eq_bot (E : Type*) [Field E] 
     vanishingIdeal ((D.simpleRootTorusSubgroup b E).map
       (AlgHom.baseChangePointsMulEquiv (k := R) (K := E) (A := H) (R := E)).toMonoidHom) = ⊥ := by
   have := (algebraMap R E).domain_nontrivial
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
+  have := D.finite_index
   choose n hn j hj w hw hwj using D.exists_conjugatesBy_of_base b
   -- The conjugate `n_i x_{j(i)} n_i⁻¹` has the same Lie algebra as `x_i`.
   let x (i : ι) : H →ₐc[R] SymmetricAlgebra R R :=

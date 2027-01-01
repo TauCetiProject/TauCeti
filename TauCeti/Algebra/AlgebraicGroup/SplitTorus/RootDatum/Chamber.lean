@@ -69,11 +69,6 @@ theorem exists_pairing_ofAdd_root_eq_zero_iff {b : P.Base}
     simp only [DiagonalizableGroup.pairing_def] at hψ hj
     exact hy.root'_nonpos_of_isPos <| (mem_posRoots P b j).mp <|
       P.mem_posRoots_of_map_root_nonneg b (f := AddMonoidHom.toMultiplicative.symm ψ) hψ hj
-  have hneg (φ : Multiplicative M →* Multiplicative ℤ) (j : ι) :
-      DiagonalizableGroup.pairing (.ofAdd (P.root (P.reflectionPerm j j))) φ =
-        -DiagonalizableGroup.pairing (.ofAdd (P.root j)) φ := by
-    rw [P.root_reflectionPerm, P.reflection_apply_self, ofAdd_neg,
-      DiagonalizableGroup.pairing_inv_left]
   refine ⟨P.coweightCocharacter (-y), fun j ↦ ?_, hnonneg, fun j hj ↦ ?_⟩
   · rw [hpair, neg_eq_zero, hy.root'_eq_zero_iff]
     refine ⟨fun hj ↦ ?_, ?_⟩
@@ -87,7 +82,7 @@ theorem exists_pairing_ofAdd_root_eq_zero_iff {b : P.Base}
     · have hi' : i ∈ leviRoots P b {⟨i, hi⟩} := coe_mem_leviRoots (Set.mem_singleton _)
       rintro (rfl | rfl)
       exacts [hi', (reflectionPerm_mem_leviRoots_iff hi' i).mpr hi']
-  · rw [← neg_nonneg, ← hneg] at hj ⊢
+  · rw [← neg_nonneg, ← P.pairing_ofAdd_root_reflectionPerm_self] at hj ⊢
     exact hnonneg _ hj
 
 /-- **Every cocharacter is dominant up to the Weyl group**: for every cocharacter `ψ` there is some

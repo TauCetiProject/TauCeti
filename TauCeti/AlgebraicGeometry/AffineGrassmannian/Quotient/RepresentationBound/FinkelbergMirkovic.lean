@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.SchubertVari
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.HasRootDatum
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 

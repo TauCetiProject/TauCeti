@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.RelativePosition.Bounded
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.StringLength
 import TauCeti.Algebra.AlgebraicGroup.RelativePosition.Composition
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
@@ -272,8 +272,7 @@ theorem eq_of_hasRelativePosition_of_mem_dominantChamber (D : T.RootGroups P) {b
     {g : WithConv (H →ₐ[k] K)} (hgμ : HasRelativePosition O (T.cocharacter P μ) g)
     (hgν : HasRelativePosition O (T.cocharacter P ν) g) : μ = ν := by
   have := D.algebraSmooth
-  have hroots := D.nontrivialAdjointWeights_eq_range_root
-  have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroots.ge
+  have := D.finite_index
   rw [cocharacter_def, ← coweightCocharacter_eq_toLinearMap] at hgμ hgν
   refine BialgHom.eq_of_hasRelativePosition_of_mem_dominantChamber (X := ULift.{u} (Fin r) →₀ ℤ)
     (hπ := T.surjective) (fun χ hχ ↦ ?_)

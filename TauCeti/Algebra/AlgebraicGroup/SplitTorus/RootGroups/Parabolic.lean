@@ -79,6 +79,28 @@ variable [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace
   {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
   {ψ ψ' : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
 
+omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- A point of `G` lies in `P(ψ)` exactly when the corresponding point of `G_K` kills the ideal of
+the dynamic parabolic subgroup of `ψ` in `G_K`. -/
+private theorem mem_parabolic_cocharacter_iff_toIdeal_le_ker {g : WithConv (H →ₐ[R] A)} :
+    g ∈ parabolic A (T.coordinateMap.hom.cocharacter ψ) ↔
+      (parabolicDefiningHopfIdeal ((T.baseChange K).coordinateMap.hom.cocharacter ψ)).toIdeal ≤
+        RingHom.ker (AlgHom.baseChangePointsMulEquiv (K := K) g).ofConv.toRingHom := by
+  rw [← baseChangePointsMulEquiv_mem_parabolic_iff (S := K),
+    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
+    BialgHom.mem_parabolic_iff_toIdeal_le_ker]
+
+omit [Module.Projective R (Bialgebra.CotangentSpace R H)] in
+/-- A point of `G` lies in `U(ψ)` exactly when the corresponding point of `G_K` kills the ideal of
+the dynamic unipotent subgroup of `ψ` in `G_K`. -/
+private theorem mem_unipotent_cocharacter_iff_toIdeal_le_ker {g : WithConv (H →ₐ[R] A)} :
+    g ∈ unipotent A (T.coordinateMap.hom.cocharacter ψ) ↔
+      ((T.baseChange K).coordinateMap.hom.cocharacter ψ).unipotentDefiningHopfIdeal.toIdeal ≤
+        RingHom.ker (AlgHom.baseChangePointsMulEquiv (K := K) g).ofConv.toRingHom := by
+  rw [← baseChangePointsMulEquiv_mem_unipotent_iff (S := K),
+    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
+    BialgHom.mem_unipotent_iff_toIdeal_le_ker]
+
 include D
 
 /-- **Inclusion of dynamic parabolic subgroups over a field.** If `⟨α_i, ψ'⟩ ≥ 0` for every root
@@ -93,9 +115,7 @@ theorem parabolic_cocharacter_le_parabolic_cocharacter
       parabolic A (T.coordinateMap.hom.cocharacter ψ') := by
   have := D.algebraSmooth_baseChange K
   intro g hg
-  rw [← baseChangePointsMulEquiv_mem_parabolic_iff (S := K),
-    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
-    BialgHom.mem_parabolic_iff_toIdeal_le_ker] at hg ⊢
+  rw [mem_parabolic_cocharacter_iff_toIdeal_le_ker K] at hg ⊢
   refine (HopfIdeal.toIdeal_le_toIdeal.mpr ?_).trans hg
   refine (BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_iff (H := .of K (K ⊗[R] H))
     (T.baseChange K).coordinateMap.hom ψ ψ').mpr fun χ hχ ↦ ?_
@@ -112,12 +132,8 @@ theorem unipotent_cocharacter_le_parabolic_cocharacter [Algebra.Smooth K (K ⊗[
     unipotent A (T.coordinateMap.hom.cocharacter ψ) ≤
       parabolic A (T.coordinateMap.hom.cocharacter ψ') := by
   intro g hg
-  rw [← baseChangePointsMulEquiv_mem_unipotent_iff (S := K),
-    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
-    BialgHom.mem_unipotent_iff_toIdeal_le_ker] at hg
-  rw [← baseChangePointsMulEquiv_mem_parabolic_iff (S := K),
-    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap,
-    BialgHom.mem_parabolic_iff_toIdeal_le_ker]
+  rw [mem_unipotent_cocharacter_iff_toIdeal_le_ker K] at hg
+  rw [mem_parabolic_cocharacter_iff_toIdeal_le_ker K]
   refine (HopfIdeal.toIdeal_le_toIdeal.mpr ?_).trans hg
   refine BialgHom.parabolicDefiningHopfIdeal_cocharacter_le_unipotentDefiningHopfIdeal_cocharacter
     (H := .of K (K ⊗[R] H)) (T.baseChange K).coordinateMap.hom fun χ hχ ↦ ?_

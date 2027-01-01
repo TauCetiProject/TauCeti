@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.Translate
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeylTranslates.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Translates.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!

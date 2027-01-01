@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RootGroups
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl.Basic
 
 /-!
 # The absolute root datum of the general linear group
