@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Galois
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.GeometricModel
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.TorusEmbedding
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.InnerTwist
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PointAction
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.GeometricModel
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 
 /-!
 # Realizing the absolute root datum on a geometric Borel pair
@@ -39,12 +40,17 @@ namespace TauCeti
 
 variable {k : Type u} [Field k]
 
+/-- The coordinate algebra of a reductive group is smooth over its base field. -/
+instance ReductiveCommHopfAlgCat.smooth (G : ReductiveCommHopfAlgCat.{u} k) :
+    Algebra.Smooth k G.obj.obj :=
+  G.property.smooth
+
 /-- An absolute root datum together with a geometric Borel pair realizing its base.
 The action is the one computed from the rational torus of `datum`. The geometric
 torus in the pair need not be the scalar extension of that rational torus. -/
 structure GeometricAbsoluteRootData (G : ReductiveCommHopfAlgCat.{u} k) where
   /-- A model of the geometric fiber. -/
-  fiber : G.GeometricModel
+  fiber : CommHopfAlgCat.GeometricModel G.obj.obj
   /-- Indices for the absolute roots and their corresponding coroots. -/
   index : Type v
   /-- The character lattice of the geometric maximal torus. -/

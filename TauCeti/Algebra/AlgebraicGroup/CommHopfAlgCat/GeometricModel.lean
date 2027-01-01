@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.RingTheory.Smooth.Basic
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 
 /-!
 # Presentations of a geometric fiber
 
-A reductive group may come with a convenient coordinate algebra for its geometric
+An affine group may come with a convenient coordinate algebra for its geometric
 fiber. Smoothness transfers from the original group along the chosen identification.
 -/
 
@@ -20,27 +22,27 @@ noncomputable section
 
 open CategoryTheory
 
-namespace TauCeti.ReductiveCommHopfAlgCat
+namespace TauCeti.CommHopfAlgCat
 
-universe u
+universe u v
 
 variable {k : Type u} [Field k]
 
 /-- A coordinate Hopf algebra for the geometric fiber, identified with
 the scalar extension of the given group. -/
-structure GeometricModel (G : ReductiveCommHopfAlgCat.{u} k) where
+structure GeometricModel (G : _root_.CommHopfAlgCat.{v} k) where
   /-- A coordinate Hopf algebra for the group over the algebraic closure. -/
-  obj : _root_.CommHopfAlgCat.{u} (AlgebraicClosure k)
+  obj : _root_.CommHopfAlgCat.{max u v} (AlgebraicClosure k)
   /-- The identification of this model with the original group after scalar extension. -/
-  identify : obj ≅ CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj
+  identify : obj ≅ CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G
 
-/-- The geometric fiber is smooth in every presentation. -/
-instance GeometricModel.smooth {G : ReductiveCommHopfAlgCat.{u} k} (M : GeometricModel G) :
+/-- Smoothness of the given group implies smoothness of any model of its geometric fiber. -/
+instance GeometricModel.smooth {G : _root_.CommHopfAlgCat.{v} k} [Algebra.Smooth k G]
+    (M : GeometricModel G) :
     Algebra.Smooth (AlgebraicClosure k) M.obj := by
-  let : Algebra.Smooth k G.obj.obj := G.property.smooth
   let : Algebra.Smooth (AlgebraicClosure k)
-      (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G.obj.obj) :=
-    Algebra.Smooth.baseChange k G.obj.obj (AlgebraicClosure k)
+      (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) G) :=
+    Algebra.Smooth.baseChange k G (AlgebraicClosure k)
   exact Algebra.Smooth.of_equiv (_root_.CommHopfAlgCat.ofIso M.identify.symm).toAlgEquiv
 
-end TauCeti.ReductiveCommHopfAlgCat
+end TauCeti.CommHopfAlgCat
