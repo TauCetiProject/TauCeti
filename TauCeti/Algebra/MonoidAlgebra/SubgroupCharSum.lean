@@ -11,6 +11,8 @@ public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.Ideal.Span
 
+import TauCeti.Algebra.Ring.Pi
+
 /-!
 # Character sums over a subgroup
 
@@ -238,6 +240,24 @@ theorem isIdempotentElem_ringInverse_natCard_smul_subgroupCharSum :
   · rw [Ring.inverse_non_unit _ hH, zero_smul]
     exact .zero
 
+/-- **The norm element is divisible by the order exactly when the order is a unit.** The norm
+element `∑_{h ∈ H} h` of a finite subgroup is `#H` times an element of `k[G]` exactly when `#H` is
+a unit of `k`: its coefficient at `1` is `1`, and conversely it is `#H` times the subgroup average
+`(#H)⁻¹ ∑_{h ∈ H} h`. -/
+theorem exists_subgroupCharSum_one_eq_natCast_mul_iff :
+    (∃ z : MonoidAlgebra k G, subgroupCharSum (1 : G →* k) H = Nat.card H * z) ↔
+      IsUnit (Nat.card H : k) := by
+  classical
+  constructor
+  · rintro ⟨z, hz⟩
+    have h1 := congrArg (fun x : MonoidAlgebra k G ↦ x.coeff 1) hz
+    simp only [subgroupCharSum_coeff, one_mem, ite_true, one_apply,
+      MonoidAlgebra.coeff_natCast_mul] at h1
+    exact .of_mul_eq_one _ h1.symm
+  · rintro ⟨u, hu⟩
+    refine ⟨(↑u⁻¹ : k) • subgroupCharSum (1 : G →* k) H, ?_⟩
+    rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul k, smul_smul, ← hu, Units.mul_inv, one_smul]
+
 end CommSemiring
 
 section Field
@@ -372,3 +392,24 @@ theorem groupAlgebraSubgroupAverage_ne_one [Nontrivial k] (P : Subgroup G) [Fint
 end SubgroupAverage
 
 end TauCeti
+
+namespace RingEquiv
+
+variable {k G : Type*} [CommRing k] [Group G] {ι : Type*} {D : ι → Type*}
+  [∀ i, Ring (D i)] [∀ i, NoZeroDivisors (D i)]
+
+/-- **A group algebra that is a product of domains has invertible finite subgroup orders.** If the
+group algebra `k[G]` is isomorphic to a product of rings without zero divisors, the order of every
+finite subgroup `H` of `G` is a unit of `k`: the norm element `N = ∑_{h ∈ H} h` satisfies
+`N * N = #H * N`, which in such a product makes `N` a multiple of `#H`. For instance
+`ℤ₂[C₂] ≅ ℤ₂[x] ⧸ (x² - 1)` is reduced but not a product of domains. -/
+theorem isUnit_natCard_of_monoidAlgebra (e : MonoidAlgebra k G ≃+* Π i, D i) (H : Subgroup G)
+    [Finite H] : IsUnit (Nat.card H : k) := by
+  let := Fintype.ofFinite H
+  obtain ⟨f, -, hf⟩ := (Pi.exists_isIdempotentElem_and_eq_mul_iff (a := (Nat.card H : Π i, D i))
+    (y := e (TauCeti.subgroupCharSum 1 H))).2 <| by
+      rw [← map_mul, TauCeti.subgroupCharSum_mul_self, nsmul_eq_mul, map_mul, map_natCast]
+  refine (TauCeti.exists_subgroupCharSum_one_eq_natCast_mul_iff H).1 ⟨e.symm f, ?_⟩
+  rw [← e.symm_apply_apply (TauCeti.subgroupCharSum 1 H), hf, map_mul, map_natCast]
+
+end RingEquiv
