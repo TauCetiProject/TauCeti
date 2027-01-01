@@ -143,22 +143,6 @@ theorem IdealSheafData.extension_ker_comp (f : Z ⟶ X) (i : X ⟶ Y)
     [LocallyRingedSpace.IsClosedImmersion i.hom] : (ker (f ≫ i)).extension i = ker f := by
   rw [← contraction_ker, extension_contraction]
 
-/-- Let `Z ⊆ X ⊆ Y` and `Z' ⊆ X' ⊆ Y'` be closed formal subschemes, and `g : Y' ⟶ Y` a morphism
-which restricts to `g' : X' ⟶ X`. If `Z'` contains the inverse image of `Z` along `g`, then it
-contains the inverse image of `Z` along `g'`. Of the inclusions, only `X' ⟶ Y'` has to be a closed
-immersion. -/
-theorem IdealSheafData.ker_le_extension_of_comp_eq {X' Y' Z' : FormalScheme.{u}} {f : Z ⟶ X}
-    {i : X ⟶ Y} {k : Z ⟶ Y} {f' : Z' ⟶ X'} {i' : X' ⟶ Y'} {k' : Z' ⟶ Y'} {g : Y' ⟶ Y}
-    {g' : X' ⟶ X} [LocallyRingedSpace.IsClosedImmersion i'.hom] (h : i' ≫ g = g' ≫ i)
-    (hk : f ≫ i = k) (hk' : f' ≫ i' = k') (hg : ker k' ≤ (ker k).extension g) :
-    ker f' ≤ (ker f).extension g' := by
-  subst hk hk'
-  have hi : (ker (f ≫ i)).extension i ≤ ker f :=
-    (gc_extension_contraction i).l_le (contraction_ker f i).ge
-  refine le_trans ?_ (extension_mono hi g')
-  rw [← extension_ker_comp f' i', ← extension_comp, ← h, extension_comp]
-  exact extension_mono hg i'
-
 namespace IsClosedImmersion
 
 attribute [instance] isFiniteType_ker

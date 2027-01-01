@@ -28,7 +28,8 @@ be injective: for the node `X = Spf k⟦x, y⟧/(xy)` with its two branches, `X�
 class `[k]` vanishes in `K′₀(Spf k⟦x⟧)`, by the exact sequence `0 → k⟦x⟧ → k⟦x⟧ → k → 0`.
 
 The isomorphism is natural for flat morphisms `g : X' ⟶ X` which restrict to flat morphisms of the
-two components, if `X'₁₂` contains the inverse image of `X₁₂`
+two components, if modules formally supported on the inverse image of `X₁₂` are formally supported
+on `X'₁₂`, for instance if `X'₁₂` contains the inverse image of `X₁₂`
 (`TauCeti.FormalScheme.cohK0CokerUnionEquiv_cohK0CokerPullback`). For example, it is compatible with
 restriction to open formal subschemes.
 
@@ -243,12 +244,13 @@ theorem cohK0PullbackToCoker_cohK0Pushforward_comp_eq_zero [EssentiallySmall.{w}
   rw [← cohK0Pushforward_cohK0Pushforward p i, cohK0PullbackToCoker_cohK0Pushforward_self,
     cohK0Coker_mk_cohK0Pushforward_eq_zero]
 
-/-- The restriction to `Y` of a class from a closed formal subscheme `Z` of the other component
-`V(𝒦)` vanishes modulo the intersection. -/
+/-- The restriction to `Y` of a class from a closed formal subscheme `Z` vanishes modulo the
+intersection if modules formally supported on `Z` are formally supported on the other component
+`V(𝒦)`, for instance if `Z` is contained in `V(𝒦)`. -/
 @[simp]
-theorem cohK0PullbackToCoker_cohK0Pushforward_eq_zero_of_le_ker [Z.IsLocallyNoetherian]
-    [EssentiallySmall.{w₂} Z.Coh] (j : Z ⟶ X) [IsClosedImmersion j] (hj : 𝒦 ≤ ker j)
-    (z : CohK0 Z) :
+theorem cohK0PullbackToCoker_cohK0Pushforward_eq_zero_of_formallySupported_le
+    [Z.IsLocallyNoetherian] [EssentiallySmall.{w₂} Z.Coh] (j : Z ⟶ X) [IsClosedImmersion j]
+    (hj : (ker j).formallySupported ≤ 𝒦.formallySupported) (z : CohK0 Z) :
     cohK0PullbackToCoker p i h𝒦 hW (cohK0Pushforward j z : CohK0 X) = 0 := by
   suffices (cohK0PullbackToCoker p i h𝒦 hW).comp (cohK0Pushforward j : CohK0 Z →+ _) = 0
     from DFunLike.congr_fun this z
@@ -257,8 +259,7 @@ theorem cohK0PullbackToCoker_cohK0Pushforward_eq_zero_of_le_ker [Z.IsLocallyNoet
     QuotientAddGroup.eq_zero_iff]
   refine of_mem_range_cohK0Pushforward_of_formallySupported_pushforward p i hW _ ?_
   have hG : 𝒦.formallySupported ((Modules.pushforward j).obj G.obj) :=
-    IdealSheafData.formallySupported_pushforward_of_pow_le_ker (n := 1)
-      ((pow_one _).trans_le hj) G.obj
+    hj _ (IdealSheafData.formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le G.obj)
   rw [Coh.pullback_obj_obj, Coh.pushforward_obj_obj]
   exact 𝒦.formallySupported.prop_of_epi ((Modules.pullbackPushforwardAdjunction i).unit.app _) hG
 
@@ -304,7 +305,8 @@ private theorem exists_cohK0Pushforward_leftInverse (hmul : ker i₂ * ker i₁ 
     (hsup : ker i₁ ⊔ ker i₂ = ⊤) :
     ∃ r : CohK0 X →+ CohK0 X₁, (∀ y : CohK0 X₁, r (cohK0Pushforward i₁ y) = y) ∧
       ∀ {Z : FormalScheme.{u}} [Z.IsLocallyNoetherian] [EssentiallySmall.{w₂} Z.Coh] (j : Z ⟶ X)
-        [IsClosedImmersion j] (_ : ker i₂ ≤ ker j) (z : CohK0 Z), r (cohK0Pushforward j z) = 0 := by
+        [IsClosedImmersion j] (_ : (ker j).formallySupported ≤ (ker i₂).formallySupported)
+        (z : CohK0 Z), r (cohK0Pushforward j z) = 0 := by
   -- the points of `X₁.restrict ⊥` are by definition those of the empty open set
   have : IsEmpty (X₁.restrict ⊥) := inferInstanceAs (IsEmpty (∅ : Set X₁))
   have h : (cohK0Pushforward (X₁.ofRestrict ⊥) : CohK0.{u + 1} _ →+ CohK0 X₁).range = ⊥ :=
@@ -367,22 +369,15 @@ noncomputable def cohK0CokerUnionEquiv : CohK0Coker k ≃+ CohK0Coker p₁ × Co
     obtain ⟨y, rfl⟩ := hg x
     exact congrArg g (hfg y)) (AddMonoidHom.ext hfg)
 
-/-- The components of the decomposition are the restrictions to `X₁` and `X₂`. -/
+/-- The components of the decomposition are the restrictions to `X₁` and `X₂`. By
+`cohK0PullbackToCoker_of`, it sends the class of a coherent module `E` to the classes of `i₁^* E`
+and `i₂^* E`. -/
 @[simp]
 theorem cohK0CokerUnionEquiv_mk (x : CohK0 X) :
     cohK0CokerUnionEquiv i₁ i₂ p₁ p₂ k hk₁ hk₂ hmul hW (x : CohK0Coker k) =
       (cohK0PullbackToCoker p₁ i₁ ((mul_comm _ _).trans hmul) (hk₁ ▸ hW) x,
         cohK0PullbackToCoker p₂ i₂ hmul (hk₂ ▸ (congrArg _ (sup_comm _ _)).trans_le hW) x) :=
   (rfl)
-
-/-- The decomposition sends the class of `E` to the classes of its restrictions to the
-components. -/
-theorem cohK0CokerUnionEquiv_mk_of (E : X.Coh) :
-    cohK0CokerUnionEquiv i₁ i₂ p₁ p₂ k hk₁ hk₂ hmul hW
-        ((.of E : CohK0 X) : CohK0Coker k) =
-      (((.of ((Coh.pullback i₁).obj E) : CohK0 X₁) : CohK0Coker p₁),
-        ((.of ((Coh.pullback i₂).obj E) : CohK0 X₂) : CohK0Coker p₂)) := by
-  simp
 
 /-- The inverse of the decomposition is the sum of the direct images from the components. -/
 @[simp]
@@ -403,8 +398,11 @@ variable {W' Y' : FormalScheme.{u}}
   (p : W ⟶ Y) (p' : W' ⟶ Y') [IsClosedImmersion p] [IsClosedImmersion p']
 
 /-- The map `K′₀(Y) ⧸ K′₀(W) → K′₀(Y') ⧸ K′₀(W')` induced by inverse image along a flat morphism
-`f : Y' ⟶ Y`, if the closed formal subscheme `W'` of `Y'` contains the inverse image of `W`. -/
-noncomputable def cohK0CokerPullback (f : Y' ⟶ Y) [Flat f] (h : ker p' ≤ (ker p).extension f) :
+`f : Y' ⟶ Y`, if modules formally supported on the inverse image of `W` are formally supported on
+the closed formal subscheme `W'` of `Y'`. This holds if `W'` contains the inverse image of `W`, and
+on a noetherian scheme `Y'` it suffices that `W'` contains the reduction of the inverse image. -/
+noncomputable def cohK0CokerPullback (f : Y' ⟶ Y) [Flat f]
+    (h : ((ker p).extension f).formallySupported ≤ (ker p').formallySupported) :
     CohK0Coker p →+ CohK0Coker p' :=
   QuotientAddGroup.map _ _ (cohK0Pullback f) <| by
     suffices ((QuotientAddGroup.mk' _).comp (cohK0Pullback f)).comp (cohK0Pushforward p) =
@@ -418,20 +416,20 @@ noncomputable def cohK0CokerPullback (f : Y' ⟶ Y) [Flat f] (h : ker p' ≤ (ke
       QuotientAddGroup.mk'_apply, zero_apply, QuotientAddGroup.eq_zero_iff]
     refine of_mem_range_cohK0Pushforward p' _ ?_
     rw [Coh.pullback_obj_obj, Coh.pushforward_obj_obj]
-    exact IdealSheafData.formallySupported_anti h _ <|
-      IdealSheafData.formallySupported_extension_pullback
-        (IdealSheafData.formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le G.obj) f
+    exact h _ <| IdealSheafData.formallySupported_extension_pullback
+      (IdealSheafData.formallySupported_pushforward_of_pow_le_ker (n := 1) (pow_one _).le G.obj) f
 
 @[simp]
-theorem cohK0CokerPullback_mk (f : Y' ⟶ Y) [Flat f] (h : ker p' ≤ (ker p).extension f)
-    (y : CohK0 Y) :
+theorem cohK0CokerPullback_mk (f : Y' ⟶ Y) [Flat f]
+    (h : ((ker p).extension f).formallySupported ≤ (ker p').formallySupported) (y : CohK0 Y) :
     cohK0CokerPullback p p' f h (y : CohK0Coker p) =
       ((cohK0Pullback f y : CohK0 Y') : CohK0Coker p') :=
   (rfl)
 
 /-- Inverse image along the identity is the identity on the cokernels. -/
 @[simp]
-theorem cohK0CokerPullback_id [CompactSpace W] (h : ker p ≤ (ker p).extension (𝟙 Y)) :
+theorem cohK0CokerPullback_id [CompactSpace W]
+    (h : ((ker p).extension (𝟙 Y)).formallySupported ≤ (ker p).formallySupported) :
     cohK0CokerPullback p p (𝟙 Y) h = AddMonoidHom.id (CohK0Coker p) :=
   QuotientAddGroup.addMonoidHom_ext _ <| AddMonoidHom.ext fun y ↦ by simp
 
@@ -440,12 +438,14 @@ theorem cohK0CokerPullback_id [CompactSpace W] (h : ker p ≤ (ker p).extension 
 theorem cohK0CokerPullback_cohK0CokerPullback {W'' Y'' : FormalScheme.{u}}
     [W''.IsLocallyNoetherian] [Y''.IsLocallyNoetherian] [EssentiallySmall.{w₃} Y''.Coh]
     [CompactSpace W''] (p'' : W'' ⟶ Y'') [IsClosedImmersion p'']
-    (f : Y' ⟶ Y) (f' : Y'' ⟶ Y') [Flat f] [Flat f'] (h : ker p' ≤ (ker p).extension f)
-    (h' : ker p'' ≤ (ker p').extension f') (x : CohK0Coker p) :
+    (f : Y' ⟶ Y) (f' : Y'' ⟶ Y') [Flat f] [Flat f']
+    (h : ((ker p).extension f).formallySupported ≤ (ker p').formallySupported)
+    (h' : ((ker p').extension f').formallySupported ≤ (ker p'').formallySupported)
+    (x : CohK0Coker p) :
     (cohK0CokerPullback p' p'' f' h' (cohK0CokerPullback p p' f h x : CohK0Coker p') :
       CohK0Coker p'') = cohK0CokerPullback p p'' (f' ≫ f)
-        (h'.trans ((IdealSheafData.extension_mono h f').trans_eq
-          (IdealSheafData.extension_comp _ f' f).symm)) x := by
+        ((congrArg _ (IdealSheafData.extension_comp _ f' f)).trans_le
+          ((IdealSheafData.formallySupported_extension_mono h f').trans h')) x := by
   induction x using QuotientAddGroup.induction_on with | H y => ?_
   simp
 
@@ -462,7 +462,8 @@ variable {X₁ X₂ W' X' X₁' X₂' : FormalScheme.{u}} [W.IsLocallyNoetherian
 
 /-- **The decomposition is natural for flat morphisms.** Let `X = X₁ ∪ X₂` and `X' = X₁' ∪ X₂'` be
 as in `cohK0CokerUnionEquiv`, and `g : X' ⟶ X` a flat morphism which restricts to flat morphisms
-`g₁ : X₁' ⟶ X₁` and `g₂ : X₂' ⟶ X₂`. If `W'` contains the inverse image of `W`, then the
+`g₁ : X₁' ⟶ X₁` and `g₂ : X₂' ⟶ X₂`. If modules formally supported on the inverse image of
+`W` are formally supported on `W'`, for instance if `W'` contains the inverse image of `W`, then the
 decompositions are compatible with inverse image along `g`, `g₁` and `g₂`. -/
 theorem cohK0CokerUnionEquiv_cohK0CokerPullback
     (i₁ : X₁ ⟶ X) (i₂ : X₂ ⟶ X) (p₁ : W ⟶ X₁) (p₂ : W ⟶ X₂) (k : W ⟶ X)
@@ -475,13 +476,16 @@ theorem cohK0CokerUnionEquiv_cohK0CokerPullback
     (hmul' : ker i₁' * ker i₂' = ⊥)
     (hW' : (ker i₁' ⊔ ker i₂').formallySupported ≤ (ker k').formallySupported)
     (g : X' ⟶ X) (g₁ : X₁' ⟶ X₁) (g₂ : X₂' ⟶ X₂) [Flat g] [Flat g₁] [Flat g₂]
-    (h₁ : i₁' ≫ g = g₁ ≫ i₁) (h₂ : i₂' ≫ g = g₂ ≫ i₂) (hg : ker k' ≤ (ker k).extension g)
+    (h₁ : i₁' ≫ g = g₁ ≫ i₁) (h₂ : i₂' ≫ g = g₂ ≫ i₂)
+    (hg : ((ker k).extension g).formallySupported ≤ (ker k').formallySupported)
     (x : CohK0Coker k) :
     cohK0CokerUnionEquiv i₁' i₂' p₁' p₂' k' hk₁' hk₂' hmul' hW'
         (cohK0CokerPullback k k' g hg x : CohK0Coker k') =
-      ((cohK0CokerPullback p₁ p₁' g₁ (IdealSheafData.ker_le_extension_of_comp_eq h₁ hk₁ hk₁' hg)
+      ((cohK0CokerPullback p₁ p₁' g₁
+          (IdealSheafData.formallySupported_extension_ker_le_of_comp_eq h₁ hk₁ hk₁' hg)
           (cohK0CokerUnionEquiv i₁ i₂ p₁ p₂ k hk₁ hk₂ hmul hW x).1 : CohK0Coker p₁'),
-        (cohK0CokerPullback p₂ p₂' g₂ (IdealSheafData.ker_le_extension_of_comp_eq h₂ hk₂ hk₂' hg)
+        (cohK0CokerPullback p₂ p₂' g₂
+          (IdealSheafData.formallySupported_extension_ker_le_of_comp_eq h₂ hk₂ hk₂' hg)
           (cohK0CokerUnionEquiv i₁ i₂ p₁ p₂ k hk₁ hk₂ hmul hW x).2 : CohK0Coker p₂')) := by
   have e {Y Y' : FormalScheme.{u}} {i : Y ⟶ X} {i' : Y' ⟶ X'} {f : Y' ⟶ Y} (h : i' ≫ g = f ≫ i)
       (E : X.Coh) : (Coh.pullback i').obj ((Coh.pullback g).obj E) ≅
@@ -489,8 +493,10 @@ theorem cohK0CokerUnionEquiv_cohK0CokerPullback
     (Coh.pullbackComp i' g).app E ≪≫ eqToIso (by rw [h]) ≪≫ ((Coh.pullbackComp f i).app E).symm
   let u := cohK0CokerUnionEquiv i₁ i₂ p₁ p₂ k hk₁ hk₂ hmul hW
   let u' := cohK0CokerUnionEquiv i₁' i₂' p₁' p₂' k' hk₁' hk₂' hmul' hW'
-  let c₁ := cohK0CokerPullback p₁ p₁' g₁ (IdealSheafData.ker_le_extension_of_comp_eq h₁ hk₁ hk₁' hg)
-  let c₂ := cohK0CokerPullback p₂ p₂' g₂ (IdealSheafData.ker_le_extension_of_comp_eq h₂ hk₂ hk₂' hg)
+  let c₁ := cohK0CokerPullback p₁ p₁' g₁
+    (IdealSheafData.formallySupported_extension_ker_le_of_comp_eq h₁ hk₁ hk₁' hg)
+  let c₂ := cohK0CokerPullback p₂ p₂' g₂
+    (IdealSheafData.formallySupported_extension_ker_le_of_comp_eq h₂ hk₂ hk₂' hg)
   suffices (u' : CohK0Coker k' →+ CohK0Coker p₁' × CohK0Coker p₂').comp
       (cohK0CokerPullback k k' g hg) = (c₁.prodMap c₂).comp
         (u : CohK0Coker k →+ CohK0Coker p₁ × CohK0Coker p₂) from

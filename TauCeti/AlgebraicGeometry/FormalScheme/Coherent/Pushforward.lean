@@ -220,9 +220,7 @@ does not depend on the universe of `K′₀(X)`. -/
 theorem range_cohK0Pushforward (i : X ⟶ Y) [IsClosedImmersion i] :
     (cohK0Pushforward i : CohK0.{w} X →+ CohK0 Y).range =
       AddSubgroup.closure (Set.range fun F : X.Coh ↦ .of ((Coh.pushforward i).obj F)) := by
-  rw [AddMonoidHom.range_eq_map, ← AbelianK0.closure_range_of, AddMonoidHom.map_closure,
-    ← Set.range_comp]
-  simp only [Function.comp_def, cohK0Pushforward_of]
+  simp only [AbelianK0.range_eq_closure, cohK0Pushforward_of]
 
 end CohK0
 
