@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Geometry.Convex.Cone.Simplicial
 import Mathlib.Algebra.BigOperators.Group.Finset.Lemmas
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Algebra.Order.Pi
-import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
+import TauCeti.LinearAlgebra.LinearIndependent.ChainIndicator
 
 /-!
 # Flag cones
@@ -16,8 +18,9 @@ import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
 For a finite family `𝓕` of sets, the flag cone `σ_𝓕 = ∑_{F ∈ 𝓕} R≥0 · 1_F` is the pointed cone in
 `α → R` spanned by the indicators of the members of `𝓕` (`TauCeti.flagCone`). Its elements are the
 weights `∑_{F ∈ 𝓕} c_F 1_F` with nonnegative coefficients (`TauCeti.mem_flagCone_iff`). When `𝓕`
-is a chain, the indicators of its nonempty members are linearly independent, so the flag cone is
-simplicial (`TauCeti.isSimplicial_flagCone`).
+is a chain, the indicators of its nonempty members are linearly independent
+(`IsChain.linearIndepOn_indicator`), so the flag cone is simplicial
+(`TauCeti.isSimplicial_flagCone`).
 
 For a flag of flats of a matroid, these are the cones of the fine subdivision of the Bergman fan.
 
@@ -29,6 +32,7 @@ For a flag of flats of a matroid, these are the cones of the fine subdivision of
 
 * `TauCeti.mem_flagCone_iff`: the flag cone consists of the nonnegative combinations of the
   indicators.
+* `TauCeti.flagCone_le_iff`: the flag cone is the least pointed cone containing the indicators.
 * `TauCeti.isSimplicial_flagCone`: the flag cone of a chain of sets is simplicial.
 
 ## References
@@ -79,13 +83,26 @@ theorem indicator_one_mem_flagCone {F : Set α} (hF : F ∈ 𝓕) :
     F.indicator 1 ∈ flagCone R 𝓕 :=
   Submodule.subset_span (mem_image_of_mem _ hF)
 
+/-- The flag cone of `𝓕` is the least pointed cone containing the indicators of the members of
+`𝓕`. -/
+theorem flagCone_le_iff {C : PointedCone R (α → R)} :
+    flagCone R 𝓕 ≤ C ↔ ∀ F ∈ 𝓕, F.indicator 1 ∈ C := by
+  rw [flagCone_def, PointedCone.hull, Submodule.span_le, image_subset_iff]
+  rfl
+
 /-- The flag cone is monotone in the family. -/
 theorem flagCone_mono (h : 𝓕 ⊆ 𝓖) : flagCone R 𝓕 ≤ flagCone R 𝓖 :=
-  Submodule.span_mono (image_mono (Finset.coe_subset.2 h))
+  flagCone_le_iff.2 fun _ hF ↦ indicator_one_mem_flagCone (h hF)
 
 /-- The flag cone of the empty family is the zero cone. -/
 @[simp] theorem flagCone_empty : flagCone R (∅ : Finset (Set α)) = ⊥ := by
   simp [flagCone_def]
+
+/-- Adding a set `F` to the family adds the ray spanned by `1_F` to the flag cone. -/
+theorem flagCone_insert [DecidableEq (Set α)] (F : Set α) (𝓕 : Finset (Set α)) :
+    flagCone R (insert F 𝓕) = PointedCone.hull R {F.indicator 1} ⊔ flagCone R 𝓕 := by
+  rw [flagCone_def, flagCone_def, Finset.coe_insert, image_insert_eq]
+  exact Submodule.span_insert _ _
 
 /-- The elements of a flag cone are nonnegative weights. -/
 theorem nonneg_of_mem_flagCone (hw : w ∈ flagCone R 𝓕) : 0 ≤ w := by
@@ -107,28 +124,15 @@ theorem isSimplicial_flagCone [IsCancelAdd R] (h𝓕 : IsChain (· ⊆ ·) (𝓕
   -- The empty set contributes the zero generator, so it may be discarded.
   set 𝓖 := 𝓕.filter (·.Nonempty)
   have hcone : flagCone R 𝓕 = flagCone R 𝓖 := by
-    refine le_antisymm ?_ (flagCone_mono (Finset.filter_subset _ _))
-    rw [flagCone_def, flagCone_def, PointedCone.hull, PointedCone.hull]
-    refine (Submodule.span_mono ?_).trans Submodule.span_insert_zero.le
-    rintro _ ⟨F, hF, rfl⟩
-    rcases (F : Set α).eq_empty_or_nonempty with rfl | hne
-    · exact Or.inl (indicator_empty _)
-    · exact Or.inr ⟨F, Finset.mem_filter.2 ⟨hF, hne⟩, rfl⟩
+    refine le_antisymm (flagCone_le_iff.2 fun F hF ↦ ?_) (flagCone_mono (Finset.filter_subset _ _))
+    rcases F.eq_empty_or_nonempty with rfl | hne
+    · rw [indicator_empty]
+      exact zero_mem _
+    · exact indicator_one_mem_flagCone (Finset.mem_filter.2 ⟨hF, hne⟩)
   have h𝓖 : IsChain (· ⊆ ·) (𝓖 : Set (Set α)) :=
     h𝓕.mono (Finset.coe_subset.2 (Finset.filter_subset _ _))
   rw [hcone]
-  refine PointedCone.IsSimplicial.hull (𝓖.finite_toSet.image _) (LinearIndepOn.id_image ?_)
-  -- Two combinations of the indicators agree only if their coefficients agree on the chain.
-  have hsmul (f : Set α →₀ R) (F : Set α) :
-      f F • F.indicator (1 : α → R) = F.indicator fun _ ↦ f F :=
-    funext fun x ↦ smul_indicator_one_apply F (f F) x
-  refine linearIndepOn_iffₛ.2 fun f hf g hg hfg ↦ Finsupp.ext fun F ↦ ?_
-  rw [Finsupp.linearCombination_apply_of_mem_supported R hf,
-    Finsupp.linearCombination_apply_of_mem_supported R hg] at hfg
-  simp_rw [hsmul] at hfg
-  by_cases hF : F ∈ 𝓖
-  · exact h𝓖.eqOn_of_sum_indicator_eq (fun G hG ↦ (Finset.mem_filter.1 hG).2) hfg hF
-  · rw [Finsupp.notMem_support_iff.1 fun h ↦ hF (hf h),
-      Finsupp.notMem_support_iff.1 fun h ↦ hF (hg h)]
+  exact PointedCone.IsSimplicial.hull (𝓖.finite_toSet.image _)
+    (h𝓖.linearIndepOn_indicator fun F hF ↦ (Finset.mem_filter.1 hF).2).id_image
 
 end TauCeti

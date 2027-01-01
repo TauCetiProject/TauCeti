@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Matroid.Initial.FlagCone
-public import TauCeti.Combinatorics.Matroid.MotivicZeta.FlagExpansion
+public import TauCeti.Combinatorics.Matroid.Flat.Flag
+public import TauCeti.Combinatorics.Matroid.Initial.Flag.Basic
+public import TauCeti.Geometry.Convex.Cone.FlagCone
 import TauCeti.Algebra.Order.BigOperators.Sum.Indicator
-import TauCeti.Order.Chain
 
 /-!
 # Flag cones and the nonnegative Bergman fan
 
 For a finite family `𝓕` of sets, the flag cone `σ_𝓕 = ∑_{F ∈ 𝓕} R≥0 · 1_F` (`TauCeti.flagCone`)
 is the pointed cone in `α → R` spanned by the indicators of the members of `𝓕`. For a loopless
-matroid the flag cone of a chain of flats lies in the Bergman fan
-(`Matroid.flagCone_subset_bergmanFan`).
+matroid the flag cone of a chain of flats lies in the Bergman fan `Matroid.bergmanFan`
+(`Matroid.flagCone_subset_bergmanFan`): dropping the members with coefficient zero, a weight of the
+cone is a sum of indicators along a chain of flats with positive coefficients, whose initial matroid
+`Matroid.flagInitial` is loopless.
 
 Let `M` be a loopless matroid with finite nonempty ground set `E`, and let the weights take values
 in a linearly ordered ring such as `ℤ`, `ℚ` or `ℝ`. A weight `w` supported in `E` lies in the
@@ -34,6 +36,8 @@ this weight is loopless, all members of the chain are flats (`Matroid.flagInitia
 
 ## Main results
 
+* `Matroid.flagCone_subset_bergmanFan`: for a loopless matroid, the flag cone of a chain of flats
+  lies in the Bergman fan.
 * `Matroid.exists_mem_flatFlags_of_mem_bergmanFan`: a nonnegative weight of the Bergman fan
   supported in `E` is a sum of indicators along a flag of flats with positive coefficients.
 * `Matroid.biUnion_flagCone_flatFlags`, `Matroid.biUnion_flagCone_flatFlags_ground_mem`: the union
@@ -56,8 +60,35 @@ open Set TauCeti
 
 namespace Matroid
 
-variable {α R : Type*} {M : Matroid α} [M.Finite] {𝓕 : Finset (Set α)} {w : α → R}
-  [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+variable {α R : Type*} {M : Matroid α} [M.Finite]
+
+section Semiring
+
+variable [Semiring R] [LinearOrder R] [IsStrictOrderedRing R] {𝓕 : Finset (Set α)}
+
+/-- For a loopless matroid with finite ground set, the flag cone of a chain of flats lies in the
+Bergman fan: its initial matroids are loopless. -/
+theorem flagCone_subset_bergmanFan [M.Loopless] (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
+    (hflat : ∀ F ∈ 𝓕, M.IsFlat F) : (flagCone R 𝓕 : Set (α → R)) ⊆ M.bergmanFan R := by
+  classical
+  intro w hw
+  obtain ⟨c, hc, rfl⟩ := mem_flagCone_iff.1 hw
+  -- Drop the members with coefficient zero; the remaining coefficients are positive.
+  set 𝓖 := 𝓕.filter (0 < c ·)
+  have hsum : ∑ F ∈ 𝓖, F.indicator (fun _ ↦ c F) = ∑ F ∈ 𝓕, F.indicator (fun _ ↦ c F) :=
+    Finset.sum_filter_of_ne fun F hF hne ↦
+      (hc F hF).lt_of_ne fun h ↦ hne (by rw [← h]; exact indicator_zero' _)
+  have h𝓖 : IsChain (· ⊆ ·) (𝓖 : Set (Set α)) :=
+    h𝓕.mono (Finset.coe_subset.2 (Finset.filter_subset _ _))
+  have hflat𝓖 : ∀ F ∈ 𝓖, M.IsFlat F := fun F hF ↦ hflat F (Finset.mem_filter.1 hF).1
+  rw [bergmanFan_def, mem_ofPred_eq, ← hsum,
+    initial_sum_indicator h𝓖 fun F hF ↦ (Finset.mem_filter.1 hF).2,
+    flagInitial_loopless_iff h𝓖 fun F hF ↦ (hflat𝓖 F hF).subset_ground]
+  exact ⟨inferInstance, hflat𝓖⟩
+
+end Semiring
+
+variable [Ring R] [LinearOrder R] [IsStrictOrderedRing R] {w : α → R}
 
 /-- **A nonnegative weight of the Bergman fan is a flag weight.** Let `M` have finite ground set
 `E`. A nonnegative weight `w` supported in `E` whose initial matroid is loopless is
@@ -143,17 +174,14 @@ theorem biUnion_flagCone_flatFlags_ground_notMem [M.Loopless] (hE : M.E.Nonempty
     have hU : ⋃ F ∈ 𝓕, F ⊆ M.E := iUnion₂_subset fun F hF ↦ (hflat F hF).1.subset_ground
     refine ⟨flagCone_subset_bergmanFan hchain (fun F hF ↦ (hflat F hF).1) hw,
       nonneg_of_mem_flagCone hw, (support_subset_of_mem_flagCone hw).trans hU, ?_⟩
-    -- The union of the flag is its greatest member, a flat other than `E`, or empty.
-    obtain ⟨e, he, heU⟩ : ∃ e ∈ M.E, e ∉ ⋃ F ∈ 𝓕, F := by
-      by_contra! h
-      have hUE : ⋃ F ∈ 𝓕, F = M.E := hU.antisymm h
-      rcases (𝓕 : Set (Set α)).eq_empty_or_nonempty with h𝓕e | h𝓕ne
-      · exact hE.ne_empty (by simpa [Finset.coe_eq_empty.1 h𝓕e] using hUE.symm)
-      obtain ⟨G, hG, hGmax⟩ := hchain.exists_isGreatest 𝓕.finite_toSet h𝓕ne
-      have hGE : G = M.E := (hflat G hG).1.subset_ground.antisymm
-        (hUE ▸ iUnion₂_subset fun F hF ↦ hGmax hF)
-      exact hE𝓕 (hGE ▸ hG)
-    exact ⟨e, he, Function.notMem_support.1 fun h ↦ heU (support_subset_of_mem_flagCone hw h)⟩
+    -- Since `E` is not a member of the flag, some element of `E` lies in no member.
+    have h := mt (hchain.forall_sum_indicator_apply_ne_zero_iff (c := fun _ ↦ (1 : ℕ)) hE
+      (fun F hF ↦ (hflat F hF).1.subset_ground) fun _ _ ↦ Nat.one_pos).1 hE𝓕
+    push Not at h
+    obtain ⟨e, he, he0⟩ := h
+    refine ⟨e, he, Function.notMem_support.1 fun hwe ↦
+      (Finset.sum_indicator_apply_ne_zero_iff (t := fun F ↦ F) fun _ _ ↦ Nat.one_pos).2 ?_ he0⟩
+    simpa using support_subset_of_mem_flagCone hw hwe
   · obtain ⟨𝓕, h𝓕, hF, c, hc, hsum⟩ := exists_mem_flatFlags_of_mem_bergmanFan hw h0 hsupp
     refine ⟨𝓕, ⟨h𝓕, fun hE𝓕 ↦ ?_⟩, mem_flagCone_iff.2 ⟨c, fun F hF ↦ (hc F hF).le, hsum⟩⟩
     exact hF _ hE𝓕 he hwe
