@@ -35,16 +35,19 @@ of `π'`.
 
 ## Main results
 
+* `Representation.isWeakBaseChange_iff_forall_under_eq`: weak base change as a condition on almost
+  all places `v` of `F` and all places `w` above `v`.
 * `Representation.IsWeakBaseChange.eventually_isConj`: a weak base change is unique at almost all
   places, up to conjugation of the Satake parameters.
 * `Representation.isWeakBaseChange_self_iff`: for `F' = F`, a representation is a weak base change
   of itself exactly if it has Satake parameters at almost all places.
 * `Representation.IsWeakBaseChange.trans`, `Representation.IsWeakBaseChange.trans_iff`: weak base
   change in towers.
-* `Representation.IsWeakBaseChange.eventually_isConj_of_under_eq`: the Satake parameters of a weak
-  base change at two places with the same residue degree above the same place are conjugate. For a
-  Galois extension of number fields this holds for all places above the same place
-  (`Representation.IsWeakBaseChange.eventually_isConj_of_isGalois`).
+* `Representation.IsWeakBaseChange.eventually_isConj_of_under_eq`: at almost all places `w` of
+  `F'`, the Satake parameters of a weak base change at `w` are conjugate to those at every place
+  above the same place of `F` with the same residue degree. For a Galois extension the condition on
+  the residue degree can be dropped
+  (`Representation.IsWeakBaseChange.eventually_isConj_of_isGaloisGroup`).
 
 ## References
 
@@ -55,7 +58,7 @@ of `π'`.
 
 public section
 
-open Filter IsDedekindDomain Matrix NumberField
+open Filter IsDedekindDomain Matrix
 
 namespace Representation
 
@@ -103,6 +106,23 @@ theorem isWeakBaseChange_iff_forall :
     ⟨fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, fun t' ht' ↦ h.congr_isConj ((ht.isConj ht').pow _)⟩,
       fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩
 
+/-- **Weak base change in terms of the places of `F`**: `π'` is a weak base change of `π` exactly if,
+for almost all places `v` of `F`, every place `w` of `F'` above `v` satisfies the condition on
+Satake parameters. -/
+theorem isWeakBaseChange_iff_forall_under_eq [FaithfulSMul O O'] :
+    π.IsWeakBaseChange π' ↔ ∀ᶠ v : HeightOneSpectrum O in cofinite, ∀ w : HeightOneSpectrum O',
+      w.under O = v → ∃ t, π.HasSatakeParameterAt v t ∧
+        π'.HasSatakeParameterAt w (t ^ w.asIdeal.inertiaDeg O) := by
+  rw [isWeakBaseChange_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- The exceptional `v` are the images of the exceptional `w`.
+    rw [eventually_cofinite] at h ⊢
+    refine (h.image (HeightOneSpectrum.under O)).subset fun v hv ↦ ?_
+    obtain ⟨w, rfl, hw⟩ := by simpa using hv
+    exact ⟨w, by simpa using hw, rfl⟩
+  · filter_upwards [(HeightOneSpectrum.tendsto_under_cofinite O O').eventually h] with w h
+    exact h w rfl
+
 /-- A weak base change has Satake parameters at almost all places. -/
 theorem IsWeakBaseChange.eventually_exists_hasSatakeParameterAt (h : π.IsWeakBaseChange π') :
     ∀ᶠ w in cofinite, ∃ s, π'.HasSatakeParameterAt w s :=
@@ -111,9 +131,10 @@ theorem IsWeakBaseChange.eventually_exists_hasSatakeParameterAt (h : π.IsWeakBa
 /-- A representation with a weak base change has Satake parameters at almost all places. -/
 theorem IsWeakBaseChange.eventually_exists_hasSatakeParameterAt_left [FaithfulSMul O O']
     (h : π.IsWeakBaseChange π') : ∀ᶠ v in cofinite, ∃ t, π.HasSatakeParameterAt v t := by
-  refine (h.image (HeightOneSpectrum.under O)).subset fun v hv ↦ ?_
-  obtain ⟨w, rfl⟩ := HeightOneSpectrum.under_surjective O O' v
-  exact ⟨w, fun ⟨t, ht, _⟩ ↦ hv ⟨t, ht⟩, rfl⟩
+  filter_upwards [isWeakBaseChange_iff_forall_under_eq.1 h] with v hv
+  obtain ⟨w, hw⟩ := HeightOneSpectrum.under_surjective O O' v
+  obtain ⟨t, ht, -⟩ := hv w hw
+  exact ⟨t, ht⟩
 
 /-- **A weak base change is unique at almost all places**: the Satake parameters of two weak base
 changes of `π` are conjugate at almost all places. -/
@@ -173,32 +194,27 @@ theorem IsWeakBaseChange.eventually_isConj_of_under_eq [FaithfulSMul O O']
     ∀ᶠ w : HeightOneSpectrum O' in cofinite, ∀ w' : HeightOneSpectrum O',
       w'.under O = w.under O → w'.asIdeal.inertiaDeg O = w.asIdeal.inertiaDeg O →
         ∀ s s', π'.HasSatakeParameterAt w s → π'.HasSatakeParameterAt w' s' → IsConj s s' := by
-  have h' : ∀ᶠ v : HeightOneSpectrum O in cofinite, ∀ w : HeightOneSpectrum O', w.under O = v →
-      ∃ t, π.HasSatakeParameterAt v t ∧
-        π'.HasSatakeParameterAt w (t ^ w.asIdeal.inertiaDeg O) := by
-    refine (h.image (HeightOneSpectrum.under O)).subset fun v hv ↦ ?_
-    obtain ⟨w, rfl, hw⟩ := by simpa using hv
-    exact ⟨w, by simpa using hw, rfl⟩
-  filter_upwards [(HeightOneSpectrum.tendsto_under_cofinite O O').eventually h']
+  filter_upwards [(HeightOneSpectrum.tendsto_under_cofinite O O').eventually
+    (isWeakBaseChange_iff_forall_under_eq.1 h)]
     with w h w' hw hf s s' hs hs'
   obtain ⟨t, ht, hst⟩ := h w rfl
   obtain ⟨t', ht', hst'⟩ := h w' hw
   rw [hf] at hst'
   exact ((hs.isConj hst).trans ((ht.isConj ht').pow _)).trans (hst'.isConj hs')
 
-/-- **The Satake parameters of a weak base change to a Galois extension.** Let `L/K` be a Galois
-extension of number fields. For almost all places `w` of `L`, the Satake parameters of a weak base
-change at `w` are conjugate to those at every place above the same place of `K`. This is a necessary
-condition for a representation of `GL_n(𝔸_Lᶠ)` to be a weak base change from `K`. -/
-theorem IsWeakBaseChange.eventually_isConj_of_isGalois {K L : Type*} [Field K] [NumberField K]
-    [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
-    {π : Representation ℂ (GL (Fin n) (FiniteAdeleRing (𝓞 K) K)) V}
-    {π' : Representation ℂ (GL (Fin n) (FiniteAdeleRing (𝓞 L) L)) V'} (h : π.IsWeakBaseChange π') :
-    ∀ᶠ w : HeightOneSpectrum (𝓞 L) in cofinite, ∀ w' : HeightOneSpectrum (𝓞 L),
-      w'.under (𝓞 K) = w.under (𝓞 K) →
+/-- **The Satake parameters of a weak base change to a Galois extension.** Let `O'` be Galois over
+`O` with finite group `G`, for example the ring of integers of a Galois extension `L/K` of number
+fields with `G = Gal(L/K)`. For almost all places `w` of `F'`, the Satake parameters of a weak base
+change at `w` are conjugate to those at every place above the same place of `F`. This is a necessary
+condition for a representation of `GL_n(𝔸_{F'}ᶠ)` to be a weak base change from `F`. -/
+theorem IsWeakBaseChange.eventually_isConj_of_isGaloisGroup [FaithfulSMul O O'] (G : Type*)
+    [Group G] [Finite G] [MulSemiringAction G O'] [IsGaloisGroup G O O']
+    (h : π.IsWeakBaseChange π') :
+    ∀ᶠ w : HeightOneSpectrum O' in cofinite, ∀ w' : HeightOneSpectrum O',
+      w'.under O = w.under O →
         ∀ s s', π'.HasSatakeParameterAt w s → π'.HasSatakeParameterAt w' s' → IsConj s s' := by
   filter_upwards [h.eventually_isConj_of_under_eq] with w h w' hw
   have := HeightOneSpectrum.under_eq_iff_liesOver.1 hw
-  exact h w' hw (Ideal.inertiaDeg_eq_of_isGaloisGroup (w.under (𝓞 K)).asIdeal _ _ Gal(L/K))
+  exact h w' hw (Ideal.inertiaDeg_eq_of_isGaloisGroup (w.under O).asIdeal _ _ G)
 
 end Representation

@@ -53,11 +53,12 @@ Hecke character along that homomorphism.
   others.
 * `TauCeti.Langlands.hasSatakeParameterAt_detRepresentation_fin_one_iff`: for `n = 1`, the Satake
   parameter of `μ` at an unramified place is its value at the prime idele class.
-* `Representation.HasSatakeParameterAt.conductorExponent_eq_zero_and_det_eq`: the determinant of a
-  Satake parameter of a representation with central character `μ` is the value of `μ`.
 * `TauCeti.Langlands.glnHeckePolynomial_detRepresentation_ne_prod_nsmul`: for `n ≥ 2` it has the
   scalar parameters of `χ` at no finite place. In particular it does not have them at almost all
   places (`TauCeti.Langlands.not_eventually_glnHeckePolynomial_detRepresentation_eq`).
+* `Representation.HasSatakeParameterAt.conductorExponent_eq_zero_and_det_eq`: if a representation
+  with central character `μ` has a Satake parameter `t` at `v`, then `μ` is unramified at `v` and
+  `det t` is its value at the prime idele class at `v`.
 -/
 
 public section

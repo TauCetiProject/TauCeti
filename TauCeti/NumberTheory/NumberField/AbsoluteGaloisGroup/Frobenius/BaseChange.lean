@@ -25,7 +25,8 @@ Let `w` be the prime of `𝓞 L` below `Q`, `v` the prime of `𝓞 K` below `w`,
 degree of `w` over `v`. An arithmetic Frobenius `τ ∈ G_L` at `Q` acts on `O_L ⧸ Q` by
 `x ↦ x ^ N(w)`, and `N(w) = N(v) ^ f`. So the restriction of `τ` to `Kᵃˡᵍ` is the `f`-th power of an
 arithmetic Frobenius `σ ∈ G_K` at `Q_K`, up to an element of the inertia group of `Q_K`. For finite
-Galois extensions this is `NumberField.restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg`.
+Galois extensions and an unramified prime, where the inertia group is trivial, this is the equality
+`NumberField.restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg`.
 
 ## Main definitions
 
@@ -74,6 +75,7 @@ theorem coe_integralClosureEquivOfAlgebra (x : integralClosure (𝓞 K) (Algebra
 
 /-- The isomorphism of integral closures intertwines the restriction of `τ ∈ G_L` to `Kᵃˡᵍ` with
 `τ`. -/
+@[simp]
 theorem integralClosureEquivOfAlgebra_mapOfAlgebra_smul (τ : Field.absoluteGaloisGroup L)
     (x : integralClosure (𝓞 K) (AlgebraicClosure K)) :
     integralClosureEquivOfAlgebra K L (Field.absoluteGaloisGroup.mapOfAlgebra K L τ • x) =
@@ -89,10 +91,13 @@ theorem integralClosureEquivOfAlgebra_algebraMap (x : 𝓞 K) :
     integralClosureEquivOfAlgebra K L (algebraMap (𝓞 K) _ x) =
       algebraMap (𝓞 L) _ (algebraMap (𝓞 K) (𝓞 L) x) := by
   refine Subtype.ext ?_
-  rw [coe_integralClosureEquivOfAlgebra, Subalgebra.coe_algebraMap, Subalgebra.coe_algebraMap,
-    IsScalarTower.algebraMap_apply (𝓞 K) K, IsScalarTower.algebraMap_apply (𝓞 L) L,
-    ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 K) K L,
-    ← IsScalarTower.algebraMap_apply K, ← IsScalarTower.algebraMap_apply K]
+  -- Both sides are the image of `x` under `𝓞 K → K → L → Lᵃˡᵍ`.
+  simp only [coe_integralClosureEquivOfAlgebra, Subalgebra.coe_algebraMap,
+    IsScalarTower.algebraMap_apply (𝓞 K) K (AlgebraicClosure K),
+    IsScalarTower.algebraMap_apply (𝓞 L) L (AlgebraicClosure L),
+    ← IsScalarTower.algebraMap_apply K]
+  rw [← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 K) K L,
+    ← IsScalarTower.algebraMap_apply K]
 
 variable {L} in
 /-- The ideal `Q_K` of `O_K` that corresponds to an ideal `Q` of `O_L` under the isomorphism
@@ -117,8 +122,7 @@ theorem comapOfAlgebra_smul (τ : Field.absoluteGaloisGroup L) :
     comapOfAlgebra K (τ • Q) =
       Field.absoluteGaloisGroup.mapOfAlgebra K L τ • comapOfAlgebra K Q := by
   ext x
-  simp [Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv,
-    integralClosureEquivOfAlgebra_mapOfAlgebra_smul]
+  simp [Ideal.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv]
 
 variable {K Q}
 

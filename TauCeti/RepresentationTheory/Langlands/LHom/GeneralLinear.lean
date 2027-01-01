@@ -181,6 +181,14 @@ theorem ofContinuousMonoidHom_cocycle_apply (r : W →ₜ* GL (Fin m) E) (w : W)
     (ofContinuousMonoidHom n r).cocycle w = (pointsMulEquiv m).symm (r w) := by
   simp [ofContinuousMonoidHom]
 
+/-- The kernel of the cocycle of the L-homomorphism of `r` is the kernel of `r`. -/
+@[simp]
+theorem ofContinuousMonoidHom_cocycle_ker (r : W →ₜ* GL (Fin m) E) :
+    (ofContinuousMonoidHom n r).cocycle.ker = r.ker := by
+  ext w
+  rw [CrossedCocycle.mem_ker, ofContinuousMonoidHom_cocycle_apply, EmbeddingLike.map_eq_one_iff]
+  exact MonoidHom.mem_ker.symm
+
 @[simp]
 theorem generalLinearHom_ofContinuousMonoidHom_apply (r : W →ₜ* GL (Fin m) E)
     (x : GL (Fin n) E × W) :

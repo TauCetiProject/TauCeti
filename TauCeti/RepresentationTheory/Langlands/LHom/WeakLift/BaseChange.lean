@@ -45,8 +45,11 @@ and weak base changes, or about automorphy.
   elements at `v` modulo the kernel of the cocycle of `φ`.
 * `TauCeti.Langlands.LHom.eventually_exists_mem_frobeniusSet_mul_inv_pow_mem_ker_cocycle`: for
   absolute Galois groups of number fields this condition holds.
-* `TauCeti.Langlands.LHom.IsWeakLift.isWeakLift_comap_mapOfAlgebra_iff`: the statement for the
-  Galois form of the L-group.
+* `TauCeti.Langlands.LHom.IsWeakLift.isWeakLift_comap_mapOfAlgebra_iff_isWeakBaseChange`: the
+  statement for the Galois form of the L-group.
+* `TauCeti.Langlands.isWeakBaseChange_iff_forall_hasSatakeParameterAt_comp`: if `P` corresponds to a
+  homomorphism `r : W → GL_m(ℂ)`, then the weak base changes of `P` are the representations that
+  correspond to `r ∘ ι`.
 * `TauCeti.Langlands.isWeakBaseChange_iff_forall_mem_frobeniusSet`: if `P` corresponds to a complex
   representation `r` of `G_K`, then the weak base changes of `P` are the representations that
   correspond to the restriction of `r` to `G_L`.
@@ -116,6 +119,32 @@ theorem IsWeakLift.isWeakLift_comap_iff_isWeakBaseChange [FaithfulSMul O O']
     rw [key hστ]
     exact h.congr_isConj ((hs.isConj (hP σ hσ)).pow _)
 
+/-- **Base change and restriction of homomorphisms `r : W → GL_m(ℂ)`.** Let `ι : W' → W` map, at
+almost all places `w`, every Frobenius element at `w` to the `f`-th power of a Frobenius element at
+the place `v` below `w`, modulo the kernel of `r`, where `f` is the residue degree of `w`. Let `P`
+correspond to `r`: at almost all places `v`, the Satake parameter of `P` is the class of `r(σ)` for
+the Frobenius elements `σ` at `v`. If there are Frobenius elements at almost all `w`, then the weak
+base changes of `P` are the representations that correspond to `r ∘ ι`. -/
+theorem _root_.TauCeti.Langlands.isWeakBaseChange_iff_forall_hasSatakeParameterAt_comp
+    [FaithfulSMul O O'] {r : W →ₜ* GL (Fin m) ℂ}
+    (hP : ∀ᶠ v in cofinite, ∀ σ ∈ Φ v, P.HasSatakeParameterAt v (r σ))
+    (hΨ : ∀ᶠ w in cofinite, ∀ τ ∈ Ψ w, ∃ σ ∈ Φ (w.under O),
+      ι τ * (σ ^ w.asIdeal.inertiaDeg O)⁻¹ ∈ r.ker)
+    (hne : ∀ᶠ w in cofinite, (Ψ w).Nonempty) :
+    P.IsWeakBaseChange P' ↔
+      ∀ᶠ w in cofinite, ∀ τ ∈ Ψ w, P'.HasSatakeParameterAt w (r (ι τ)) := by
+  -- `P` is a weak lift of the trivial representation of the trivial group `GL₀` along `r`.
+  let π : Representation ℂ (GL (Fin 0) (FiniteAdeleRing O F)) ℂ := 1
+  let π' : Representation ℂ (GL (Fin 0) (FiniteAdeleRing O' F')) ℂ := 1
+  have hπ : π.IsWeakBaseChange π' :=
+    Representation.isWeakBaseChange_iff.2 <| .of_forall fun w ↦ ⟨1,
+      Representation.hasSatakeParameterAt_fin_zero_iff.2 inferInstance,
+      Representation.hasSatakeParameterAt_fin_zero_iff.2 inferInstance⟩
+  rw [← ((isWeakLift_ofContinuousMonoidHom_fin_zero_iff (π := π)).2
+      hP).isWeakLift_comap_iff_isWeakBaseChange hπ
+      (by simpa only [ofContinuousMonoidHom_cocycle_ker] using hΨ) hne, ofContinuousMonoidHom_comap]
+  exact isWeakLift_ofContinuousMonoidHom_fin_zero_iff
+
 end General
 
 section Galois
@@ -164,7 +193,7 @@ variable [NumberField K] {V V' U U' : Type*} [AddCommGroup V] [Module ℂ V] [Ad
 number fields and `φ` an L-homomorphism over `G_K` from the L-group of `GL_n` to that of `GL_m`. Let
 `P` be a weak lift of `π` along `φ` and `π'` a weak base change of `π` to `L`. Then `P'` is a weak
 lift of `π'` along the restriction of `φ` to `G_L` exactly if it is a weak base change of `P`. -/
-theorem IsWeakLift.isWeakLift_comap_mapOfAlgebra_iff
+theorem IsWeakLift.isWeakLift_comap_mapOfAlgebra_iff_isWeakBaseChange
     (hP : φ.IsWeakLift (fun v ↦ GaloisRep.frobeniusSet {v}) π P) (hπ : π.IsWeakBaseChange π') :
     -- The trivial action of `G_K` pulls back to the trivial action of `G_L` by definition.
     IsWeakLift (φ.comap (Field.absoluteGaloisGroup.mapOfAlgebra K L))
@@ -192,15 +221,10 @@ theorem isWeakBaseChange_iff_forall_mem_frobeniusSet {K L : Type*} [Field K] [Nu
     (hP : ∀ᶠ v in cofinite, ∀ σ ∈ GaloisRep.frobeniusSet {v}, P.HasSatakeParameterAt v (r σ)) :
     P.IsWeakBaseChange P' ↔ ∀ᶠ w in cofinite, ∀ τ ∈ GaloisRep.frobeniusSet {w},
       P'.HasSatakeParameterAt w (r (Field.absoluteGaloisGroup.mapOfAlgebra K L τ)) := by
-  -- `P` is a weak lift of the trivial representation of the trivial group `GL₀` along `r`.
-  let π : Representation ℂ (GL (Fin 0) (FiniteAdeleRing (𝓞 K) K)) ℂ := 1
-  let π' : Representation ℂ (GL (Fin 0) (FiniteAdeleRing (𝓞 L) L)) ℂ := 1
-  have hπ : π.IsWeakBaseChange π' :=
-    Representation.isWeakBaseChange_iff.2 <| .of_forall fun w ↦ ⟨1,
-      Representation.hasSatakeParameterAt_fin_zero_iff.2 inferInstance,
-      Representation.hasSatakeParameterAt_fin_zero_iff.2 inferInstance⟩
-  rw [← ((LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff (π := π)).2
-      hP).isWeakLift_comap_mapOfAlgebra_iff hπ, LHom.ofContinuousMonoidHom_comap]
-  exact LHom.isWeakLift_ofContinuousMonoidHom_fin_zero_iff
+  refine isWeakBaseChange_iff_forall_hasSatakeParameterAt_comp hP ?_
+    (.of_forall fun w ↦ GaloisRep.exists_mem_frobeniusSet_singleton w)
+  simpa only [LHom.ofContinuousMonoidHom_cocycle_ker] using
+    (LHom.ofContinuousMonoidHom 0 r).eventually_exists_mem_frobeniusSet_mul_inv_pow_mem_ker_cocycle
+      L (by simp)
 
 end TauCeti.Langlands

@@ -4,11 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Artin
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Norm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 
 /-!
@@ -112,16 +112,9 @@ theorem baseChange_apply_primeIdeleClass {E L : Type} [Field E] [NumberField E] 
   obtain ⟨π, hπ, hπw⟩ := exists_isUniformizer_primeIdeleClass_eq E w
   rw [hu, hπw, ← finiteComponent_apply, ← finiteComponent_apply,
     finiteComponent_baseChange (w := w), ← map_pow]
-  -- The norm of `ϖ` and `π ^ f` have the same absolute value `N(u)⁻¹ = N(w) ^ (-f)`.
-  refine χ.finiteComponent_eq_of_valued_eq hw <|
-    (WithZeroMulInt.toNNReal_strictMono (HeightOneSpectrum.one_lt_absNorm_nnreal w)).injective <|
-      NNReal.coe_injective ?_
-  rw [← FinitePlace.norm_def, ← FinitePlace.norm_def, Algebra.coe_normUnits,
-    norm_norm_adicCompletion, Units.val_pow_eq_pow_val, norm_pow,
-    FinitePlace.norm_adicCompletion_eq_absNorm_zpow u ϖ.ne_zero,
-    FinitePlace.norm_adicCompletion_eq_absNorm_zpow w π.ne_zero,
-    u.isUniformizer_iff_valued_eq_exp_neg_one.1 hϖ, w.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ,
-    WithZero.log_exp, zpow_neg_one, zpow_neg_one, inv_pow, ← Nat.cast_pow,
-    Ideal.absNorm_pow_inertiaDeg w.asIdeal]
+  -- The norm of `ϖ` has the same valuation as `π ^ f`.
+  refine χ.finiteComponent_eq_of_valued_eq hw ?_
+  rw [Algebra.coe_normUnits, valued_norm_adicCompletion, Units.val_pow_eq_pow_val, map_pow,
+    u.isUniformizer_iff_valued_eq_exp_neg_one.1 hϖ, w.isUniformizer_iff_valued_eq_exp_neg_one.1 hπ]
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
