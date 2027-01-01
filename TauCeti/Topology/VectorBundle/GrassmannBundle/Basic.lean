@@ -60,6 +60,8 @@ base is compact, `G_k(E)` is weakly locally compact over a weakly locally compac
 
 * `TauCeti.grassmannBundle.exists_trivialization`: `G_k(E) → B` is locally trivial with fibre
   `G(V, k)` for every model `V` of the rank of `E`.
+* `TauCeti.grassmannBundle.eq_fiberIncl_iff_range_eq`: a point of `G_k(E)` is determined by its base
+  point and its plane.
 * `TauCeti.grassmannBundle.isProperMap_proj`: the projection `G_k(E) → B` is proper.
 * `TauCeti.grassmannBundle.isOpenMap_proj`: the projection `G_k(E) → B` is open.
 * `TauCeti.isClosed_grassmannBundle`: `G_k(E)` is closed in the total space of `Hom(E, E)`.
@@ -167,6 +169,22 @@ theorem coe_fiberIncl_apply (b : B) (P : Euclidean.grassmannian ℝ (E b) k) :
 theorem proj_fiberIncl (b : B) (P : Euclidean.grassmannian ℝ (E b) k) :
     proj (fiberIncl F E k b P) = b :=
   (rfl)
+
+/-- **Points of the Grassmann bundle are determined by their planes.** A point `p` of `G_k(E)` is
+the value at its base point of a field `P` of planes exactly when the range of `p` is that of `P`
+there. -/
+theorem eq_fiberIncl_iff_range_eq {p : grassmannBundle F E k}
+    {P : ∀ b, Euclidean.grassmannian ℝ (E b) k} :
+    p = fiberIncl F E k (proj p) (P (proj p)) ↔
+      p.val.snd.range = (P p.val.proj : E p.val.proj →L[ℝ] E p.val.proj).range := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · generalize proj p = b at h
+    subst h
+    rw [coe_fiberIncl_apply]
+  · obtain ⟨⟨b, Q⟩, hQ⟩ := p
+    have hQP : (⟨Q, hQ⟩ : Euclidean.grassmannian ℝ (E b) k) = P b :=
+      Euclidean.grassmannian.ext_range h
+    exact congrArg (fiberIncl F E k b) hQP
 
 variable (F E k)
 

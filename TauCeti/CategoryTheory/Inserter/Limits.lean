@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Inserter.Limits
+public import Mathlib.CategoryTheory.Limits.Creates
 public import Mathlib.CategoryTheory.ObjectProperty.LimitsOfShape
 
 import Mathlib.CategoryTheory.Limits.Preserves.Opposites
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
-# Invertible structure maps in limits of inserters
+# Limits and colimits in inserters
+
+The projection from the inserter of `F` and `G` creates every limit that `G` preserves and every
+colimit that `F` preserves (`Inserter.projCreatesLimit`, `Inserter.projCreatesColimit`). These
+limits are not assumed to exist. The lifted cones and their universal property are those of Robin
+Carlier's `Mathlib/CategoryTheory/Inserter/Limits.lean`.
 
 If both functors preserve limits of the given shape, the structure map of a limit
 of objects with invertible structure maps is the comparison between two limits.
@@ -23,6 +29,28 @@ public section
 namespace CategoryTheory.Inserter
 
 open Limits
+
+section Creates
+
+variable {C D J : Type*} [Category* C] [Category* D] [Category* J] {F G : C ⥤ D}
+
+/-- The projection from the inserter of `F` and `G` creates every limit that `G` preserves. -/
+noncomputable instance projCreatesLimit (K : J ⥤ Inserter F G)
+    [PreservesLimit (K ⋙ proj F G) G] : CreatesLimit K (proj F G) :=
+  createsLimitOfReflectsIso fun _ hc ↦
+    { liftedCone := coneOfPreserves hc
+      validLift := Cone.ext (Iso.refl _)
+      makesLimit := isLimitConeOfPreserves hc }
+
+/-- The projection from the inserter of `F` and `G` creates every colimit that `F` preserves. -/
+noncomputable instance projCreatesColimit (K : J ⥤ Inserter F G)
+    [PreservesColimit (K ⋙ proj F G) F] : CreatesColimit K (proj F G) :=
+  createsColimitOfReflectsIso fun _ hc ↦
+    { liftedCocone := coconeOfPreserves hc
+      validLift := Cocone.ext (Iso.refl _)
+      makesColimit := isColimitCoconeOfPreserves hc }
+
+end Creates
 
 /-- The property that the structure map of an inserter object is an isomorphism
 is stable under limits preserved by both functors. -/

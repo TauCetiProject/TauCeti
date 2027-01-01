@@ -55,6 +55,8 @@ vectors it contains of weight `n` with `n : ℕ` (`IsSl2Triple.ker_toEnd_e_eq_iS
 * `IsSl2Triple.f_eq_of_isSl2Triple` and `IsSl2Triple.e_eq_of_isSl2Triple`: in a Noetherian
   torsion-free Lie algebra over a domain of characteristic zero, two elements of an `sl₂` triple
   including the neutral element determine the third.
+* `IsSl2Triple.apply_f_eq_of_apply_h_eq`: an endomorphism of such a Lie algebra that fixes `h` and
+  multiplies `e` by a unit `c` multiplies `f` by `c⁻¹`.
 * `IsSl2Triple.eigenspace_add_two_le_map_toEnd_e_sup_ker_toEnd_f`: the graded form of
   `M = e • M ⊕ ker f`, namely `M_(μ + 2) ≤ e • M_μ + (ker f ⊓ M_(μ + 2))`.
 * `IsSl2Triple.map_toEnd_e_eigenspace`: `e` maps `M_μ` onto `M_(μ + 2)` unless `μ + 2 = -n`.
@@ -141,6 +143,16 @@ theorem e_eq_of_isSl2Triple {h e e' f : L} (t : IsSl2Triple h e f) (t' : IsSl2Tr
     e = e' :=
   -- Apply `f_eq_of_isSl2Triple` to the opposite triples `(-h, f, e)` and `(-h, f, e')`.
   t.symm.f_eq_of_isSl2Triple K t'.symm
+
+variable {K} in
+/-- An endomorphism of the Lie algebra that fixes the neutral element of an `sl₂` triple and
+multiplies the nilpositive element by a unit `c` multiplies the third element by `c⁻¹`. -/
+theorem apply_f_eq_of_apply_h_eq {h e f : L} (t : IsSl2Triple h e f) (φ : L →ₗ⁅K⁆ L)
+    (hh : φ h = h) {c : Kˣ} (he : φ e = (c : K) • e) : φ f = ((c⁻¹ : Kˣ) : K) • f := by
+  have t' := (t.map φ (hh.symm ▸ t.h_ne_zero :)).rescale c⁻¹
+  rw [hh, he, smul_smul, Units.inv_mul, one_smul, inv_inv] at t'
+  nth_rw 2 [← t'.f_eq_of_isSl2Triple K t]
+  rw [smul_smul, Units.inv_mul, one_smul]
 
 end Uniqueness
 
