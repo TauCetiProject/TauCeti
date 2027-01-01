@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Huber.ModuleTopology.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import TauCeti.RingTheory.Huber.Pair.Finite.Basic
-import TauCeti.RingTheory.Huber.ModuleTopology.FiniteEtale
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!

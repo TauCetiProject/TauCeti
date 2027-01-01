@@ -10,8 +10,6 @@ public import Mathlib.RingTheory.RingHom.Unramified
 public import Mathlib.Topology.Algebra.Field
 public import TauCeti.RingTheory.Huber.Basic
 import Mathlib.FieldTheory.PrimitiveElement
-import Mathlib.FieldTheory.SeparableClosure
-import Mathlib.RingTheory.Etale.Field
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.RingTheory.Huber.Henselian.Basic

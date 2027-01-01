@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Topology.Algebra.Field
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
-import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.RationalLocalization
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.RingTheory.Huber.Henselian.Basic
