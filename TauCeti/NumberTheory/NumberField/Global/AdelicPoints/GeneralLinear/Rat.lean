@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GeneralLinear.Matrix
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 /-!
@@ -46,51 +47,18 @@ attribute [local instance high] InfinitePlace.completionAlgebra
 
 variable (n : ℕ)
 
-/-- The product over the infinite places of `ℚ` has one factor. -/
-private def ratInfinitePlacesPointsContinuousMulEquiv :
-    (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) ≃ₜ*
-      InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) Rat.infinitePlace :=
-  { MulEquiv.piUnique _ with
-    continuous_toFun := continuous_apply Rat.infinitePlace
-    continuous_invFun := (Homeomorph.piUnique _).symm.continuous }
-
-/-- The completion of `ℚ` at the infinite place is `ℝ`, so its invertible matrices are the real
-ones. -/
-private def ratCompletionGLContinuousMulEquiv :
-    GL (Fin n) Rat.infinitePlace.Completion ≃ₜ* GL (Fin n) ℝ :=
-  { GeneralLinearGroup.mapEquiv (Fin n) (ringEquivRealOfIsReal Rat.isReal_infinitePlace) with
-    continuous_toFun := GeneralLinearGroup.continuous_mapEquiv _
-      (isometryEquivRealOfIsReal Rat.isReal_infinitePlace).continuous
-    continuous_invFun := GeneralLinearGroup.continuous_mapEquiv
-      (ringEquivRealOfIsReal Rat.isReal_infinitePlace).symm
-      (isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm.continuous }
-
 /-- **The points of `GLₙ` at the infinite place of `ℚ` are the real matrices.** The product over the
 infinite places has one factor, and the completion there is `ℝ`. -/
 def ratInfinitePlacesGLContinuousMulEquiv :
     (∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) ≃ₜ* GL (Fin n) ℝ :=
-  ((ratInfinitePlacesPointsContinuousMulEquiv n).trans
+  ((ContinuousMulEquiv.piUnique (InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n))).trans
     (pointsContinuousMulEquiv (k := ℚ) (R := Rat.infinitePlace.Completion) n)).trans
-      (ratCompletionGLContinuousMulEquiv n)
+      (GeneralLinearGroup.mapContinuousMulEquiv (Fin n)
+        (ringEquivRealOfIsReal Rat.isReal_infinitePlace)
+        (isometryEquivRealOfIsReal Rat.isReal_infinitePlace).continuous
+        (isometryEquivRealOfIsReal Rat.isReal_infinitePlace).symm.continuous)
 
 variable {n}
-
--- This is `rfl` because `MulEquiv.piUnique` evaluates at `default`, and the default infinite place
--- of `ℚ` is `Rat.infinitePlace` by definition.
-private theorem ratInfinitePlacesPointsContinuousMulEquiv_apply
-    (g : ∀ w, InfiniteLocalPoints ℚ (coordinateHopfAlgebra ℚ n) w) :
-    ratInfinitePlacesPointsContinuousMulEquiv n g = g Rat.infinitePlace :=
-  rfl
-
-private theorem ratCompletionGLContinuousMulEquiv_apply
-    (g : GL (Fin n) Rat.infinitePlace.Completion) :
-    ratCompletionGLContinuousMulEquiv n g =
-      GeneralLinearGroup.map (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace) g := by
-  ext i j
-  -- The underlying function of the equivalence is that of `GeneralLinearGroup.mapEquiv`.
-  refine (congrFun₂ (GeneralLinearGroup.coe_mapEquiv_apply _ _ g) i j).trans ?_
-  rw [RingEquiv.mapMatrix_apply, Matrix.map_apply, ringEquivRealOfIsReal_apply,
-    GeneralLinearGroup.map_apply]
 
 /-- The real matrix of a family of points at the infinite places is the matrix at the infinite
 place, read in `ℝ`. -/
@@ -101,9 +69,15 @@ theorem ratInfinitePlacesGLContinuousMulEquiv_apply
       GeneralLinearGroup.map (extensionEmbeddingOfIsReal Rat.isReal_infinitePlace)
         (pointsContinuousMulEquiv (k := ℚ) (R := Rat.infinitePlace.Completion) n
           (g Rat.infinitePlace)) := by
-  rw [ratInfinitePlacesGLContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.trans_apply, ratInfinitePlacesPointsContinuousMulEquiv_apply,
-    ratCompletionGLContinuousMulEquiv_apply]
+  have hf : (ringEquivRealOfIsReal Rat.isReal_infinitePlace : Rat.infinitePlace.Completion →+* ℝ) =
+      extensionEmbeddingOfIsReal Rat.isReal_infinitePlace :=
+    RingHom.ext fun x ↦ ringEquivRealOfIsReal_apply Rat.isReal_infinitePlace x
+  rw [ratInfinitePlacesGLContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
+  refine (GeneralLinearGroup.mapContinuousMulEquiv_apply _ _ _ _).trans ?_
+  rw [hf, ContinuousMulEquiv.trans_apply]
+  -- The default infinite place of `ℚ` is `Rat.infinitePlace` by definition.
+  exact congrArg (fun x ↦ GeneralLinearGroup.map _ (pointsContinuousMulEquiv n x))
+    (ContinuousMulEquiv.piUnique_apply _ g)
 
 /-- The point at the infinite place with a given real matrix is the point whose matrix has the
 corresponding entries in the completion. -/
