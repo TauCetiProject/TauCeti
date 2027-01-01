@@ -90,11 +90,13 @@ theorem norm_resolventTransform_spectralMeasure_matrixBrownian_sub_le [NeZero n]
         ((isHermitian_matrixBrownian hH₀ t ω).notMem_spectrum_of_im_ne_zero hz),
       resolventTransform_spectralMeasure _ _
         ((isHermitian_matrixBrownian hH₀ s ω).notMem_spectrum_of_im_ne_zero hz)]
-  have h := lipschitzWith_iff_norm_sub_le.1
-    (lipschitzWith_normalizedResolventTrace_add_smul_gaussianEnsemble β hH₀ 1 hz)
-    (WithLp.toLp 2 (B · t ω)) (WithLp.toLp 2 (B · s ω))
-  simp at h
-  simp only [matrixBrownian_def, inv_pow, sq_abs, Fintype.card_prod, Fintype.card_fin, Nat.cast_mul]
+  have h : ‖(matrixBrownian β n H₀ B t ω).normalizedResolventTrace z -
+      (matrixBrownian β n H₀ B s ω).normalizedResolventTrace z‖ ≤
+      |z.im|⁻¹ ^ 2 * (√2 / n) * ‖WithLp.toLp 2 (B · t ω) - WithLp.toLp 2 (B · s ω)‖ := by
+    simpa [matrixBrownian_def] using lipschitzWith_iff_norm_sub_le.1
+      (lipschitzWith_normalizedResolventTrace_add_smul_gaussianEnsemble β hH₀ 1 hz)
+      (WithLp.toLp 2 (B · t ω)) (WithLp.toLp 2 (B · s ω))
+  simp only [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul]
   refine h.trans ?_
   rw [mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -326,15 +328,15 @@ theorem tendsto_measure_exists_le_lt_levyProkhorovDist_matrixBrownian
     refine ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
     filter_upwards [EMetric.tendstoUniformlyOn_iff.1 (hω.tendstoUniformlyOn hT) δ hδ] with n hn
     exact iSup₂_le fun t ht ↦ (edist_comm _ _).trans_le (hn t ht).le
-  refine (TauCeti.MeasureTheory.tendsto_measure_le_edist_ofFun_iff (μ := P) (l := atTop)
+  have h := (TauCeti.MeasureTheory.tendsto_measure_le_edist_ofFun_iff (μ := P) (l := atTop)
     (s := Set.Iic T) (F := fun n t ω ↦ LevyProkhorov.ofMeasure
       ((matrixBrownian β (n + 1) (H₀ n) (B n) t ω).spectralMeasure
         (isHermitian_matrixBrownian (hH₀ n) t ω)))
-    (G := fun _ t _ ↦ LevyProkhorov.ofMeasure (μ t))).1 ?_ ε hε
-  intro δ hδ
-  simpa only [UniformFun.edist_def, UniformFun.toFun_ofFun, iSup_subtype, Set.mem_Iic,
-    Y] using
-    tendsto_measure_ge_of_ae_tendsto_zero (.of_forall hY) hlim hδ.ne'
+    (G := fun _ t _ ↦ LevyProkhorov.ofMeasure (μ t))).1 (by
+      intro δ hδ
+      simpa only [UniformFun.edist_def, UniformFun.toFun_ofFun, iSup_subtype, Set.mem_Iic, Y] using
+        tendsto_measure_ge_of_ae_tendsto_zero (.of_forall hY) hlim hδ.ne') ε hε
+  simpa only [LevyProkhorov.dist_probabilityMeasure_def, Set.mem_Iic] using h
 
 /-- **The hydrodynamic limit of matrix Brownian motion** (Anderson–Guionnet–Zeitouni,
 Corollary 4.3.11). Let `H₀ n` be Hermitian matrices of size `n + 1` whose spectral measures tend
