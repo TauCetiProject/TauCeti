@@ -13,6 +13,7 @@ public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Tannaka.FiberFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FpqcStack
 import TauCeti.CategoryTheory.Functor.ReflectsIso.Additive
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Exact
 import TauCeti.CategoryTheory.Sites.Descent.BraidedFunctor
 import TauCeti.CategoryTheory.Sites.Descent.DescentData
 import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
@@ -37,7 +38,8 @@ Descent has two parts.
 * *Objects.* Modules form an fpqc stack, so tensor functors to modules do too
   (`CategoryTheory.Pseudofunctor.isStack_braidedFunctor`). A tensor functor to `R`-modules is a
   fiber functor as soon as its base changes along an fpqc covering of `R` are
-  (`TauCeti.FiberFunctor.exists_toBraidedFunctor_eq_of_covering`): `k`-linearity, exactness and
+  (`TauCeti.FiberFunctor.exists_toBraidedFunctor_eq_of_faithfullyFlat_pi`,
+  `TauCeti.FiberFunctor.exists_toBraidedFunctor_eq_of_covering`): `k`-linearity, exactness and
   finite projectivity of the values can all be checked on the covering.
 
 ## Main definitions and results
@@ -87,12 +89,11 @@ theorem family_map {S T : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f :
     (family k C).map f = (baseChange C f.as.unop.unop.hom).toCatHom :=
   rfl
 
-/-- The fibres of `family k C` are groupoids if braided functors from `C` to modules form
-groupoids, in particular if `C` is left or right rigid. -/
+/-- A fibre of `family k C` is a groupoid if the category of fiber functors it consists of is, in
+particular if `C` is left or right rigid. -/
 instance (S : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
-    [IsGroupoid (BraidedFunctor C (ModuleCat.{u} S.as.unop.unop))] :
-    IsGroupoid ((family k C).obj S) :=
-  inferInstanceAs (IsGroupoid (FiberFunctor k C S.as.unop.unop))
+    [IsGroupoid (FiberFunctor k C S.as.unop.unop)] : IsGroupoid ((family k C).obj S) :=
+  ‹IsGroupoid (FiberFunctor k C S.as.unop.unop)›
 
 -- The fibres are groupoids if `C` is rigid.
 example [RightRigidCategory C] (S : LocallyDiscrete ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) :
@@ -208,16 +209,17 @@ The fpqc topology on `(CommAlgCat k)ᵒᵖ` is defined for `k`-algebras in the u
 variable {k : Type u} [Field k] {C : Type u₁} [Category.{v₁} C] [Abelian C] [Linear k C]
   [MonoidalCategory C] [BraidedCategory C]
 
-/-- A tensor functor from `C` to `A`-modules is a fiber functor if its base changes along the arrows
-of an fpqc covering of `A` are fiber functors: `k`-linearity, exactness and finite projectivity of
-the values are local for the fpqc topology. -/
-theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve (op A)}
-    (hR : R ∈ CommAlgCat.fpqcTopology k (op A)) (ω : BraidedFunctor C (ModuleCat.{u} A))
-    (h : ∀ ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B), R f.op → ∃ ω' : FiberFunctor k C B,
-      Nonempty (ω.toFunctor ⋙ extendScalars.{u, u, u} f.hom.toRingHom ≅ ω'.toFunctor)) :
+/-- Let `fᵢ : A ⟶ Bᵢ` be a finite family of morphisms of `k`-algebras with `A → ∏ Bᵢ` faithfully
+flat. A tensor functor from `C` to `A`-modules is a fiber functor if its base changes along the `fᵢ`
+are: `k`-linearity, exactness and finite projectivity of the values can be checked on the `Bᵢ`. -/
+theorem exists_toBraidedFunctor_eq_of_faithfullyFlat_pi {ι : Type*} [Finite ι]
+    {A : CommAlgCat.{u} k} {B : ι → CommAlgCat.{u} k} (f : ∀ i, A ⟶ B i)
+    (hf : (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat)
+    (ω : BraidedFunctor C (ModuleCat.{u} A))
+    (h : ∀ i, ∃ ω' : FiberFunctor k C (B i),
+      Nonempty (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom ≅ ω'.toFunctor)) :
     ∃ ω' : FiberFunctor k C A, ω'.toBraidedFunctor = ω := by
-  obtain ⟨n, B, f, hf, hRf⟩ := CommAlgCat.mem_fpqcTopology_iff.1 hR
-  choose ω' e using fun i ↦ h (f i) (hRf i)
+  choose ω' e using h
   replace e (i) := (e i).some
   have hfin (X : C) := finite_and_projective_of_extendScalars_of_faithfullyFlat_pi hf (M := ω.obj X)
     fun i ↦ ⟨.equiv ((e i).app X).symm.toLinearEquiv, .of_equiv ((e i).app X).symm.toLinearEquiv⟩
@@ -226,15 +228,16 @@ theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve
       ((CommAlgCat.moduleFamily k).fullyFaithfulToDescentData _
         (CommAlgCat.generate_ofArrows_mem_fpqcTopology f hf)).faithful
   have hadd : ω.toFunctor.Additive :=
-    have (i : Fin n) : (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).Additive :=
+    have (i : ι) : (ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).Additive :=
       Functor.additive_of_iso (e i).symm
     hjoint.additive_of_comp ω.toFunctor
   have hlin : ω.toFunctor.Linear k := ⟨fun {X Y} a c ↦ hjoint.map_injective fun i ↦ by
     have := Functor.linear_of_iso k (e i).symm
+    have : (extendScalars.{u, u, u} (f i).hom.toRingHom).Linear k := linear_extendScalars (f i).hom
     exact ((ω.toFunctor ⋙ extendScalars.{u, u, u} (f i).hom.toRingHom).map_smul c a).trans
-      (extendScalars_map_algebra_smul (f i).hom c (ω.map a)).symm⟩
+      ((extendScalars.{u, u, u} (f i).hom.toRingHom).map_smul c (ω.map a)).symm⟩
   have hex : ∀ T : ShortComplex C, T.Exact → (T.map ω.toFunctor).Exact := fun T hT ↦
-    (hf.forall_extendScalars_map_exact_iff _).1 fun i ↦ by
+    hjoint.exact fun i ↦ by
       exact (ShortComplex.exact_iff_of_iso (T.mapNatIso (e i))).2 (hT.map (ω' i).toFunctor)
   have hex := ((Functor.exact_tfae ω.toFunctor).out 2 4).1 hex
   exact ⟨{ ω with
@@ -243,6 +246,16 @@ theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve
     preservesFiniteColimits := hex.2
     finite X := (hfin X).1
     projective X := (hfin X).2 }, rfl⟩
+
+/-- A tensor functor from `C` to `A`-modules is a fiber functor if its base changes along the arrows
+of an fpqc covering of `A` are fiber functors. -/
+theorem exists_toBraidedFunctor_eq_of_covering {A : CommAlgCat.{u} k} {R : Sieve (op A)}
+    (hR : R ∈ CommAlgCat.fpqcTopology k (op A)) (ω : BraidedFunctor C (ModuleCat.{u} A))
+    (h : ∀ ⦃B : CommAlgCat.{u} k⦄ (f : A ⟶ B), R f.op → ∃ ω' : FiberFunctor k C B,
+      Nonempty (ω.toFunctor ⋙ extendScalars.{u, u, u} f.hom.toRingHom ≅ ω'.toFunctor)) :
+    ∃ ω' : FiberFunctor k C A, ω'.toBraidedFunctor = ω := by
+  obtain ⟨n, B, f, hf, hRf⟩ := CommAlgCat.mem_fpqcTopology_iff.1 hR
+  exact exists_toBraidedFunctor_eq_of_faithfullyFlat_pi f hf ω fun i ↦ h (f i) (hRf i)
 
 /-- **Fiber functors form a stack for the fpqc topology.** -/
 instance isStack_family : (family k C).IsStack (CommAlgCat.fpqcTopology k) :=

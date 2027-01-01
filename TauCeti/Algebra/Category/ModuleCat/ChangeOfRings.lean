@@ -19,7 +19,7 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
+import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.Algebra.DirectSum.IsCompl
@@ -38,7 +38,8 @@ identity on the underlying elements.
 
 It also records three facts about Mathlib's extension of scalars `ModuleCat.extendScalars`.
 
-* Extension of scalars is additive.
+* Extension of scalars is additive, and `k`-linear along a morphism of `k`-algebras
+  (`ModuleCat.linear_extendScalars`).
 * Extension of scalars carries multiplication by a scalar to multiplication by its image
   (`ModuleCat.extendScalars_map_smul`). This transports the curvature equations of a
   matrix factorization when its components are extended along a ring map, so the resulting
@@ -74,9 +75,7 @@ the extension of scalars of a complex `K` is `S ⊗[R]` the homology of `K`
 (`HomologicalComplex.homologyTensorIso_hom_naturality`); along a faithfully flat one a short
 complex, or a homological complex in a given degree, is exact as soon as its extension of scalars
 is (`RingHom.FaithfullyFlat.extendScalars_map_exact_iff`,
-`RingHom.FaithfullyFlat.extendScalars_map_exactAt_iff`). For a finite family `R → Sᵢ` with
-`R → ∏ Sᵢ` faithfully flat, a short complex is exact as soon as all its extensions of scalars are
-(`RingHom.FaithfullyFlat.forall_extendScalars_map_exact_iff`). Along any ring map,
+`RingHom.FaithfullyFlat.extendScalars_map_exactAt_iff`). Along any ring map,
 extension of scalars carries flat (faithfully flat) modules to flat (faithfully flat) modules
 (`ModuleCat.flat_extendScalars`, `ModuleCat.faithfullyFlat_extendScalars`). An `R`-linear map
 `f : M → N` to an `S`-module exhibits `N` as the base change of `M` (`IsBaseChange S f`) exactly
@@ -195,22 +194,19 @@ section SMul
   -- The algebra induced by f has structure map f, and the two scalar actions agree.
   rfl
 
-/-- A scalar `c` of a field `k` acts on the morphisms of modules over a `k`-algebra `S` as its image
-in `S`. -/
-theorem algebraMap_smul_hom {k : Type*} [Field k] {S : Type u} [CommRing S] [Algebra k S]
-    {N P : ModuleCat.{w} S} (c : k) (g : N ⟶ P) : algebraMap k S c • g = c • g := by
-  ext x
-  simp only [hom_smul, LinearMap.smul_apply]
-  exact IsScalarTower.algebraMap_smul S c (g.hom x)
+section Linear
 
-/-- Extending scalars along a morphism of algebras over a field `k` is compatible with the action of
-`k` on morphisms. -/
-theorem extendScalars_map_algebra_smul {k : Type*} [Field k] {S : Type u} {T : Type v} [CommRing S]
-    [CommRing T] [Algebra k S] [Algebra k T] (f : S →ₐ[k] T) {N P : ModuleCat.{w} S} (c : k)
-    (g : N ⟶ P) :
-    (extendScalars (f : S →+* T)).map (c • g) = c • (extendScalars (f : S →+* T)).map g := by
-  rw [← algebraMap_smul_hom c g, extendScalars_map_smul, RingHom.coe_coe, f.commutes,
-    algebraMap_smul_hom]
+open scoped ModuleCat.Algebra
+
+/-- Extension of scalars along a morphism of `k`-algebras is `k`-linear. -/
+instance linear_extendScalars {k : Type*} [CommSemiring k] {S : Type u} {T : Type v} [CommRing S]
+    [CommRing T] [Algebra k S] [Algebra k T] (f : S →ₐ[k] T) :
+    (extendScalars.{u, v, w} (f : S →+* T)).Linear k where
+  map_smul g c := by
+    rw [← algebraMap_smul_hom c g, extendScalars_map_smul, RingHom.coe_coe, f.commutes,
+      algebraMap_smul_hom]
+
+end Linear
 
 end SMul
 
@@ -1105,24 +1101,6 @@ universe. -/
 theorem Flat.preservesHomology_extendScalars {R : Type u} {S : Type v} [CommRing R]
     [CommRing S] {f : R →+* S} (hf : f.Flat) : (extendScalars.{u, v, w} f).PreservesHomology :=
   Functor.preservesHomology_of_map_exact _ hf.extendScalars_map_exact
-
-/-- **Exactness is local for fpqc covering families.** If `R → ∏ Sᵢ` is faithfully flat for a finite
-family of ring homomorphisms `fᵢ : R →+* Sᵢ`, then a short complex of `R`-modules is exact if and
-only if each of its extensions of scalars along the `fᵢ` is. -/
-theorem FaithfullyFlat.forall_extendScalars_map_exact_iff {R : Type u} [CommRing R] {ι : Type*}
-    [_root_.Finite ι] {S : ι → Type v} [∀ i, CommRing (S i)] {f : ∀ i, R →+* S i}
-    (hf : (RingHom.pi f).FaithfullyFlat) (X : ShortComplex (ModuleCat.{w} R)) :
-    (∀ i, (X.map (extendScalars (f i))).Exact) ↔ X.Exact := by
-  have hflat := ((TauCeti.faithfullyFlat_pi_iff f).1 hf).1
-  have (i : ι) := (hflat i).preservesHomology_extendScalars
-  let (i : ι) : Algebra R (S i) := (f i).toAlgebra
-  have := (TauCeti.faithfullyFlat_pi_iff_module f).1 hf
-  have hJoint : CategoryTheory.JointlyReflectIsomorphisms fun i ↦ extendScalars.{u, v, w} (f i) :=
-    ⟨fun φ _ ↦ (ConcreteCategory.isIso_iff_bijective φ).2 <|
-      -- By definition, `(extendScalars (f i)).map φ` has underlying map `φ.hom.lTensor (S i)`.
-      LinearMap.bijective_of_lTensor_of_faithfullyFlat_pi (P := S) φ.hom fun i ↦
-        (ConcreteCategory.isIso_iff_bijective ((extendScalars (f i)).map φ)).1 inferInstance⟩
-  exact (hJoint.exact_iff X).symm
 
 end Flat
 

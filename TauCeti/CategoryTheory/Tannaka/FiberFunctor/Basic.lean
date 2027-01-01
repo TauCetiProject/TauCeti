@@ -13,7 +13,6 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Zero
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Dualizable
 public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
-public import TauCeti.CategoryTheory.Monoidal.Braided.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Faithful
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Groupoid
 import TauCeti.Algebra.Category.ModuleCat.Basic
