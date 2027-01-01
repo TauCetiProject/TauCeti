@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Integral.Indicator
@@ -31,13 +30,22 @@ Let `μ` be a measure invariant under the point reflection in `c`. The reflectio
 half-spaces `{x | b < ⟪a, x⟫}` and `{x | ⟪a, x⟫ < 2 ⟪a, c⟫ - b}`, so they have equal mass
 (`MeasureTheory.MeasurePreserving.measure_setOf_lt_inner_eq_of_pointReflection`). In particular
 every hyperplane through `c` has equal mass on its two open sides. If `μ` is finite and `c` lies in
-its support, no other hyperplane does
+its support, and open sets are measurable, no other hyperplane does
 (`MeasureTheory.MeasurePreserving.measure_setOf_inner_lt_eq_iff_of_pointReflection`).
 
 A measure invariant under translations and negation, such as an additive Haar measure, is invariant
-under every point reflection (`MeasureTheory.measurePreserving_pointReflection`). Its restriction to
-a set symmetric about an interior point `c`, such as a ball, is bisected exactly by the hyperplanes
-through `c` (`MeasureTheory.MeasurePreserving.restrict_setOf_inner_lt_eq_iff_of_pointReflection`).
+under every point reflection (`MeasureTheory.Measure.measurePreserving_pointReflection`).
+
+Suppose that open sets are measurable and that `c` lies in the support of the invariant measure `μ`,
+which may be infinite. Let `s` be a neighbourhood of `c` of finite measure which is symmetric about
+`c`, such as a ball with centre `c`. Then the restriction of `μ` to `s` is bisected exactly by the
+hyperplanes through `c`
+(`MeasureTheory.MeasurePreserving.restrict_setOf_inner_lt_eq_iff_of_pointReflection`).
+
+## Dimension one
+
+On the line a half-space is a ray, and the cut with normal `a ≠ 0` and offset `b` is the cut at the
+point `b / a` (`MeasureTheory.Measure.measure_setOf_inner_lt_eq_iff_Iio_eq_Ioi`).
 -/
 
 public section
@@ -81,29 +89,22 @@ theorem continuousAt_measure_setOf_lt_inner {E : Type*} [SeminormedAddCommGroup 
   · fun_prop
   · simpa only [eq_comm] using hp
 
+/-- On the line, the two open sides of the cut with normal `a ≠ 0` and offset `b` have equal measure
+exactly when the two open rays from `b / a` do. -/
+theorem measure_setOf_inner_lt_eq_iff_Iio_eq_Ioi (μ : Measure ℝ) {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
+    μ {x | inner ℝ a x < b} = μ {x | b < inner ℝ a x} ↔
+      μ (Set.Iio (b / a)) = μ (Set.Ioi (b / a)) := by
+  rcases ha.lt_or_gt with ha | ha
+  · simp only [RCLike.inner_apply, conj_trivial, ← lt_div_iff_of_neg ha, ← div_lt_iff_of_neg ha,
+      Set.Iio_def, Set.Ioi_def, eq_comm]
+  · simp only [RCLike.inner_apply, conj_trivial, ← lt_div_iff₀ ha, ← div_lt_iff₀ ha,
+      Set.Iio_def, Set.Ioi_def]
+
 end MeasureTheory.Measure
 
-namespace MeasureTheory
-
-/-- A measure on a commutative group which is invariant under translations and negation is invariant
-under every point reflection. -/
-theorem measurePreserving_pointReflection {G : Type*} [AddCommGroup G] [MeasurableSpace G]
-    [MeasurableAdd G] [MeasurableNeg G] (μ : Measure G) [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
-    (c : G) : MeasurePreserving (Equiv.pointReflection c) μ μ := by
-  convert μ.measurePreserving_sub_left (c + c) using 1
-  ext x
-  rw [Equiv.pointReflection_apply, vsub_eq_sub, vadd_eq_add, sub_add_eq_add_sub]
-
-namespace MeasurePreserving
+namespace MeasureTheory.MeasurePreserving
 
 open Measure Topology
-
-/-- A measurable point reflection is a measurable embedding, as it is its own inverse. -/
-private lemma measurableEmbedding_pointReflection {G : Type*} [AddCommGroup G] [MeasurableSpace G]
-    {c : G} (h : Measurable (Equiv.pointReflection c)) :
-    MeasurableEmbedding (Equiv.pointReflection c) :=
-  MeasurableEquiv.measurableEmbedding
-    ⟨Equiv.pointReflection c, h, by rwa [Equiv.pointReflection_symm]⟩
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   {μ : Measure E} {c : E}
@@ -114,7 +115,8 @@ equal measure. -/
 theorem measure_setOf_lt_inner_eq_of_pointReflection
     (hμ : MeasurePreserving (Equiv.pointReflection c) μ μ) (a : E) (b : ℝ) :
     μ {x | b < inner ℝ a x} = μ {x | inner ℝ a x < 2 * inner ℝ a c - b} := by
-  rw [← hμ.measure_preimage_emb (measurableEmbedding_pointReflection hμ.measurable)]
+  rw [← hμ.measure_preimage_emb (MeasurableEquiv.ofInvolutive _
+    (Equiv.pointReflection_involutive c) hμ.measurable).measurableEmbedding]
   congr 1
   ext x
   simp only [Set.mem_preimage, Set.mem_ofPred_eq, Equiv.pointReflection_apply, vsub_eq_sub,
@@ -169,11 +171,8 @@ theorem restrict_setOf_inner_lt_eq_iff_of_pointReflection [OpensMeasurableSpace 
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
   refine measure_setOf_inner_lt_eq_iff_of_pointReflection (c := c) ?_ ?_
   · simpa only [hs] using
-      hμ.restrict_preimage_emb (measurableEmbedding_pointReflection hμ.measurable) s
-  · exact (mem_support_iff_forall c).2 fun U hU ↦
-      ((mem_support_iff_forall c).1 hc _ (Filter.inter_mem hU hcs)).trans_le
-        (le_restrict_apply s U)
+      hμ.restrict_preimage_emb (MeasurableEquiv.ofInvolutive _
+        (Equiv.pointReflection_involutive c) hμ.measurable).measurableEmbedding s
+  · exact interior_inter_support ⟨mem_interior_iff_mem_nhds.2 hcs, hc⟩
 
-end MeasurePreserving
-
-end MeasureTheory
+end MeasureTheory.MeasurePreserving

@@ -14,10 +14,12 @@ import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Comparison
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.HalfSpace
 
 /-!
 # Sets stable under a half-space of translations
@@ -54,6 +56,8 @@ almost-everywhere representative of a half-space.
   `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_closedBall`,
   `MeasureTheory.Measure.addHaar_setOf_inner_lt_inter_ball`,
   `MeasureTheory.Measure.addHaar_setOf_lt_inner_inter_ball`: the exact half-ball measures.
+* `MeasureTheory.Measure.addHaar_restrict_ball_inner_lt_eq_iff`: conversely, a hyperplane that
+  bisects a ball passes through its centre.
 * `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_pos`,
   `MeasureTheory.Measure.addHaar_real_setOf_lt_inner_inter_ball_eq_div_pow_mul`: the open
   half-balls have positive measure and scale like the balls.
@@ -511,5 +515,16 @@ theorem inv_two_mul_addHaar_closedBall_le_addHaar_closedBall_inter_setOf_lt_inne
   rw [ENNReal.coe_inv two_ne_zero, ENNReal.coe_ofNat, ← ENNReal.div_eq_inv_mul, inter_comm,
     ← μ.addHaar_setOf_lt_inner_inter_closedBall hν (x := x) (r := r) rfl]
   exact measure_mono (inter_subset_inter_left _ fun y hy => hx.trans_lt hy)
+
+/-- A hyperplane bisects the uniform measure on a ball exactly when it contains the centre, for any
+additive Haar measure. -/
+theorem addHaar_restrict_ball_inner_lt_eq_iff (μ : Measure E) [μ.IsAddHaarMeasure] {a c : E}
+    {b r : ℝ} (hr : 0 < r) :
+    μ.restrict (ball c r) {x | ⟪a, x⟫ < b} = μ.restrict (ball c r) {x | b < ⟪a, x⟫} ↔
+      ⟪a, c⟫ = b :=
+  (μ.measurePreserving_pointReflection c).restrict_setOf_inner_lt_eq_iff_of_pointReflection
+    (by simp [support_eq_univ]) measure_ball_lt_top.ne
+    (by ext; simp [mem_ball, dist_eq_norm, Equiv.pointReflection_apply, norm_sub_rev c])
+    (ball_mem_nhds c hr)
 
 end MeasureTheory.Measure

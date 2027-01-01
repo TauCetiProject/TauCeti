@@ -23,6 +23,9 @@ sides, so `TauCeti.borsuk_ulam` applied to their masses gives simultaneous bisec
 the normal vanishes, and the two sides are the empty set and the whole space. Equality there
 forces all measures to vanish, in which case every hyperplane works.
 
+On the line a hyperplane is a point, and the theorem gives a point with equal mass on its two sides,
+`MeasureTheory.Measure.exists_measure_Iio_eq_measure_Ioi`.
+
 ## References
 
 * E. Roldán-Pensado and P. Soberón, *A survey of mass partitions*, arXiv:2010.00478v3,
@@ -31,9 +34,9 @@ forces all measures to vanish, in which case every hyperplane works.
 
 public section
 
-namespace TauCeti
-
 open MeasureTheory Module
+
+namespace TauCeti
 
 /-- **The ham sandwich theorem.** In a nontrivial real inner product space, a finite
 family of finite measures vanishing on affine hyperplanes admits a common bisecting hyperplane
@@ -82,3 +85,13 @@ theorem ham_sandwich {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace �
   exact ⟨p.val.1, ha, p.val.2, heq⟩
 
 end TauCeti
+
+/-- In dimension one the ham sandwich theorem gives a median: a finite measure on the line that
+vanishes on points has equal mass on the two sides of some point. For measures with atoms see
+`TauCeti.exists_measure_univ_le_two_mul_measure_setOf_le_and_ge`. -/
+theorem MeasureTheory.Measure.exists_measure_Iio_eq_measure_Ioi (μ : Measure ℝ)
+    [IsFiniteMeasure μ] [NullSingletonClass μ] : ∃ m, μ (Set.Iio m) = μ (Set.Ioi m) := by
+  obtain ⟨a, ha, b, h⟩ := TauCeti.ham_sandwich (fun _ : Unit ↦ μ)
+    (fun _ a ha b ↦ Set.Subsingleton.measure_zero (fun x hx y hy ↦ by
+      simpa [ha] using (show inner ℝ a x = inner ℝ a y from hx.trans hy.symm)) μ) (by simp)
+  exact ⟨b / a, (μ.measure_setOf_inner_lt_eq_iff_Iio_eq_Ioi ha b).1 (h ())⟩

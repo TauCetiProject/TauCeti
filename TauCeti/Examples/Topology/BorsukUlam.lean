@@ -6,13 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.Normed.Group.BallSphere
-public import Mathlib.Analysis.Normed.Lp.lpSpace
-public import Mathlib.LinearAlgebra.Dimension.Basic
-import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Analysis.Normed.Module.Ball.Action
-import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Topology.BorsukUlam
 
 /-!
@@ -21,12 +16,12 @@ import TauCeti.Topology.BorsukUlam
 `TauCeti.borsuk_ulam` says that a continuous map from a sphere of a real normed space `E` to a
 finite-dimensional space `F` of smaller dimension takes equal values at two antipodal points.
 
-* An injective linear map separates every antipodal pair of a sphere of nonzero radius. So the
-  dimension condition is needed, and for finite-dimensional `E` it is exact: every continuous map
-  from a sphere of positive radius of `E` to `F` identifies an antipodal pair if and only if
-  `rank F < rank E` (`TauCeti.forall_continuous_exists_neg_eq_iff_rank_lt`).
+* In equal dimensions the theorem fails: the inclusion of the circle in the plane separates every
+  antipodal pair. The general statement that the dimension condition is needed is
+  `TauCeti.forall_continuous_exists_neg_eq_iff_rank_lt`.
 * The space `F` has to be finite-dimensional: Mathlib's `finrank` of `ℓ²` is `0`, which is less
-  than the dimension of the plane, but the circle embeds linearly in `ℓ²`.
+  than the dimension of the plane, but some continuous map from the circle to `ℓ²` separates every
+  antipodal pair.
 * The space `E` may be infinite-dimensional, as the unit sphere of `ℓ²` shows.
 * On the round circle and on the boundary of the square, the first coordinate takes equal values at
   an antipodal pair exactly when that pair is `(0, ±1)`.
@@ -42,45 +37,14 @@ public section
 
 open Metric Module
 
-universe u v
-
 namespace TauCeti
 
 /-! ### The dimension condition -/
-
-/-- **The Borsuk–Ulam theorem characterizes the dimension.** Let `E` be a finite-dimensional real
-normed space and `r > 0`. Every continuous map from the sphere of radius `r` of `E` to a real
-normed space `F` takes equal values at some antipodal pair if and only if `F` has smaller dimension
-than `E`. Here `F` may be infinite-dimensional, and the dimensions are cardinals. -/
-theorem forall_continuous_exists_neg_eq_iff_rank_lt {E : Type u} {F : Type v}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {r : ℝ} (hr : 0 < r) :
-    (∀ f : sphere (0 : E) r → F, Continuous f → ∃ x, f (-x) = f x) ↔
-      Cardinal.lift.{u} (Module.rank ℝ F) < Cardinal.lift.{v} (Module.rank ℝ E) := by
-  refine ⟨fun h ↦ ?_, fun h f hf ↦ ?_⟩
-  · by_contra! hle
-    obtain ⟨L, hL⟩ : ∃ L : E →ₗ[ℝ] F, Function.Injective L :=
-      Module.Free.exists_linearMap_injective_of_linearIndependent_of_lift_rank_le
-        (Basis.ofVectorSpace ℝ F).linearIndependent
-        (by simpa [(Basis.ofVectorSpace ℝ F).mk_eq_rank''] using hle)
-    obtain ⟨x, hx⟩ := h (fun x ↦ L x)
-      ((LinearMap.continuous_of_finiteDimensional L).comp continuous_subtypeVal)
-    exact ne_neg_of_mem_sphere ℝ hr.ne' x (Subtype.ext (hL hx)).symm
-  · have : FiniteDimensional ℝ F := rank_lt_aleph0_iff.1 <| Cardinal.lift_lt_aleph0.1 <|
-      h.trans (Cardinal.lift_lt_aleph0.2 (rank_lt_aleph0 ℝ E))
-    refine borsuk_ulam (fun _ ↦ ?_) hr.le hf
-    simpa [← finrank_eq_rank] using h
 
 /-- In equal dimensions the theorem fails: the inclusion of the unit circle in the plane takes
 different values at any two antipodal points. -/
 example (x : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) : (-x).val ≠ x.val :=
   Subtype.val_injective.ne (ne_neg_of_mem_sphere ℝ one_ne_zero x).symm
-
-/-- The space `ℓ²` of square-summable real sequences is infinite-dimensional. -/
-private theorem not_finiteDimensional_lp_two : ¬ FiniteDimensional ℝ (lp (fun _ : ℕ ↦ ℝ) 2) := by
-  intro h
-  have hb := (HilbertBasis.ofRepr (LinearIsometryEquiv.refl ℝ (lp (fun _ : ℕ ↦ ℝ) 2))).orthonormal
-  exact not_finite_iff_infinite.2 (inferInstanceAs (Infinite ℕ)) hb.linearIndependent.finite
 
 /-- The target has to be finite-dimensional. Mathlib's `finrank` of the infinite-dimensional space
 `ℓ²` is `0`, so the inequality of dimensions in `TauCeti.borsuk_ulam` holds for the plane and `ℓ²`,
@@ -88,9 +52,9 @@ but some continuous map from the unit circle to `ℓ²` separates every antipoda
 example : finrank ℝ (lp (fun _ : ℕ ↦ ℝ) 2) < finrank ℝ (EuclideanSpace ℝ (Fin 2)) ∧
     ∃ f : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 → lp (fun _ : ℕ ↦ ℝ) 2,
       Continuous f ∧ ∀ x, f (-x) ≠ f x := by
-  refine ⟨by simp [finrank_of_not_finite not_finiteDimensional_lp_two], ?_⟩
+  refine ⟨by simp [finrank_of_not_finite lp.not_finite], ?_⟩
   have h := (forall_continuous_exists_neg_eq_iff_rank_lt (E := EuclideanSpace ℝ (Fin 2))
-    (F := lp (fun _ : ℕ ↦ ℝ) 2) one_pos).not.2 fun h ↦ not_finiteDimensional_lp_two <|
+    (F := lp (fun _ : ℕ ↦ ℝ) 2) one_pos).not.2 fun h ↦ lp.not_finite <|
       rank_lt_aleph0_iff.1 <| by
         simpa using h.trans (Cardinal.lift_lt_aleph0.2 (rank_lt_aleph0 ℝ _))
   push Not at h
@@ -100,7 +64,7 @@ example : finrank ℝ (lp (fun _ : ℕ ↦ ℝ) 2) < finrank ℝ (EuclideanSpace
 finite-dimensional space takes equal values at two antipodal points. -/
 example {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {f : sphere (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1 → F} (hf : Continuous f) : ∃ x, f (-x) = f x :=
-  borsuk_ulam (fun h ↦ absurd h not_finiteDimensional_lp_two) zero_le_one hf
+  borsuk_ulam (fun h ↦ absurd h lp.not_finite) zero_le_one hf
 
 /-- A sphere of negative radius is empty, so it has no antipodal pair. -/
 example {E F : Type*} [NormedAddCommGroup E] {r : ℝ} (hr : r < 0) (f : sphere (0 : E) r → F) :
@@ -122,9 +86,7 @@ example {T p : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ} (hT : Continuo
 example (x : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) :
     (-x).val 0 = x.val 0 ↔ x.val = !₂[0, 1] ∨ x.val = !₂[0, -1] := by
   have hx : x.val 0 ^ 2 + x.val 1 ^ 2 = 1 := by
-    have := mem_sphere_zero_iff_norm.1 x.property
-    rwa [EuclideanSpace.norm_eq, Real.sqrt_eq_one, Fin.sum_univ_two, Real.norm_eq_abs, sq_abs,
-      Real.norm_eq_abs, sq_abs] at this
+    simpa [Fin.sum_univ_two] using (EuclideanSpace.real_norm_sq_eq x.val).symm
   rw [coe_neg_sphere, PiLp.neg_apply, neg_eq_self]
   refine ⟨fun h ↦ ?_, by rintro (h | h) <;> simp [h]⟩
   have h1 : x.val 1 ^ 2 = 1 := by simpa [h] using hx

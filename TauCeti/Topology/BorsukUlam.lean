@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.Analysis.Convex.L1Ball
 import TauCeti.Combinatorics.Tucker.Lattice
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Analysis.Normed.Module.Ball.Action
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -47,6 +48,10 @@ cross-polytope, `TauCeti.lattice_tucker`, together with compactness.
 * `TauCeti.borsuk_ulam_crosspolytope`: a map continuous on the cross-polytope of `ℝⁿ` and odd on
   its boundary has a zero in it.
 * `TauCeti.borsuk_ulam`: the Borsuk–Ulam theorem for spheres of real normed spaces.
+* `TauCeti.forall_continuous_exists_neg_eq_iff_rank_lt`: the dimension condition is exact. For
+  finite-dimensional `E` and `r > 0`, every continuous map from the sphere of radius `r` to `F`
+  identifies an antipodal pair if and only if `rank F < rank E`, since an injective linear map
+  separates every antipodal pair.
 
 ## References
 
@@ -60,6 +65,8 @@ cross-polytope, `TauCeti.lattice_tucker`, together with compactness.
 public section
 
 open Module
+
+universe u v
 
 namespace TauCeti
 
@@ -219,5 +226,25 @@ theorem borsuk_ulam {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
       ((hf.comp hp).sub (hf.comp (continuous_neg.comp hp)))).continuousOn
     fun x hx => by simp [hpodd x hx]
   exact ⟨p x, (sub_eq_zero.1 (e.map_eq_zero_iff.1 hx)).symm⟩
+
+/-- **The Borsuk–Ulam theorem characterizes the dimension.** Let `E` be a finite-dimensional real
+normed space and `r > 0`. Every continuous map from the sphere of radius `r` of `E` to a real
+normed space `F` takes equal values at some antipodal pair if and only if `F` has smaller dimension
+than `E`. Here `F` may be infinite-dimensional, and the dimensions are cardinals. -/
+theorem forall_continuous_exists_neg_eq_iff_rank_lt {E : Type u} {F : Type v}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {r : ℝ} (hr : 0 < r) :
+    (∀ f : Metric.sphere (0 : E) r → F, Continuous f → ∃ x, f (-x) = f x) ↔
+      Cardinal.lift.{u} (Module.rank ℝ F) < Cardinal.lift.{v} (Module.rank ℝ E) := by
+  refine ⟨fun h ↦ ?_, fun h f hf ↦ ?_⟩
+  · by_contra! hle
+    obtain ⟨L, hL⟩ := lift_rank_le_iff_exists_linearMap.mp hle
+    obtain ⟨x, hx⟩ := h (fun x ↦ L x)
+      ((LinearMap.continuous_of_finiteDimensional L).comp continuous_subtypeVal)
+    exact ne_neg_of_mem_sphere ℝ hr.ne' x (Subtype.ext (hL hx)).symm
+  · have : FiniteDimensional ℝ F := rank_lt_aleph0_iff.1 <| Cardinal.lift_lt_aleph0.1 <|
+      h.trans (Cardinal.lift_lt_aleph0.2 (rank_lt_aleph0 ℝ E))
+    refine borsuk_ulam (fun _ ↦ ?_) hr.le hf
+    simpa [← finrank_eq_rank] using h
 
 end TauCeti
