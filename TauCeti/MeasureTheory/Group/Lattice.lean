@@ -47,6 +47,7 @@ formula (`QuotientGroup.lintegral_eq_lintegral_automorphize`), and `G ⧸ Γ` is
   is finite.
 * `Subgroup.IsLattice.of_isHaarMeasure`, `Subgroup.IsUniformLattice.of_isHaarMeasure`: being a
   (uniform) lattice does not depend on the Haar measure.
+* `Subgroup.IsLattice.infinite`: a lattice in a noncompact group is infinite.
 * `Subgroup.covolume_op_eq_covolume`: for an inversion invariant measure, the left and right
   actions of a countable subgroup have the same covolume.
 * `Subgroup.isLattice_of_isFundamentalDomain_measure_lt_top`: for an inversion invariant Haar
@@ -244,6 +245,20 @@ end Subgroup
 namespace Subgroup
 
 variable [TopologicalSpace G] {Γ : Subgroup G} {μ : Measure G}
+
+/-- **A lattice in a noncompact group is infinite**: finitely many translates of a set of finite
+measure do not cover the group, which has infinite measure. -/
+theorem IsLattice.infinite [IsTopologicalGroup G] [BorelSpace G] [WeaklyLocallyCompactSpace G]
+    [NoncompactSpace G] (h : Γ.IsLattice μ) : Infinite Γ := by
+  refine not_finite_iff_infinite.1 fun _ ↦ ?_
+  have := h.isHaarMeasure
+  have := h.isMulRightInvariant
+  obtain ⟨s, hs, hμs⟩ := h.exists_isFundamentalDomain_measure_lt_top
+  have : Finite Γ.op := .of_equiv _ Γ.equivOp
+  have := Fintype.ofFinite Γ.op
+  refine (measure_univ_of_isMulLeftInvariant μ).not_lt ?_
+  rw [hs.measure_eq_tsum univ, tsum_fintype]
+  exact ENNReal.sum_lt_top.2 fun _ _ ↦ by rwa [smul_set_univ, univ_inter]
 
 /-- In a weakly locally compact group with separately continuous multiplication, a lattice is
 uniform exactly when `G ⧸ Γ` is compact. -/

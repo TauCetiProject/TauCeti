@@ -43,6 +43,8 @@ All declarations are in the namespace `TauCeti`.
   translation.
 * `SiegelHeisenberg.dist_toProjective_of_smul_of_four_mul_im_inner_eq`: the displacement of a
   Heisenberg translation at the points of a horosphere where it is smallest.
+* `SiegelHeisenberg.eventually_forall_dist_toProjective_smul_lt`: a Heisenberg translation has small
+  displacement at the points of large height and bounded horizontal coordinate.
 * `SiegelParabolic.tendsto_dist_toProjective_smul`: the displacement along a vertical ray.
 * `Matrix.ProjectiveIndefiniteUnitaryGroup.exists_forall_dist_smul_lt_mem_horoball`: the points of
   small displacement of an element without fixed point in the ball lie in a given horoball.
@@ -140,6 +142,43 @@ theorem dist_toProjective_of_smul_of_four_mul_im_inner_eq {a : E} {t : ℝ} {x :
       Real.cosh_two_mul_arsinh, div_pow, mul_pow, Real.sq_sqrt hρ.le]
     field_simp
   rw [mul_right_comm, ← hd, div_mul_cancel₀ _ (by positivity)]
+
+/-- **A Heisenberg translation has small displacement high up**, uniformly over the points whose
+horizontal coordinate is bounded. The bound is needed, since the displacement of a translation which
+is not vertical is not bounded on a horosphere. -/
+theorem eventually_forall_dist_toProjective_smul_lt (n : SiegelHeisenberg E) (R : ℝ) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∀ᶠ C in atTop, ∀ x : HyperbolicBall ℂ q, ‖(siegelCayley (e x.toBall)).1‖ ≤ R →
+      C ≤ siegelHeight (siegelCayley (e x.toBall)) → dist (toProjective e n • x) x < ε := by
+  let A := ‖n.right.toAdd‖ ^ 2 / 2
+  let B := 2 * (‖n.right.toAdd‖ * R) + |n.left.toAdd| / 2
+  -- Above the height `C` the formula for the displacement is at most `(1 + A / C)² + (B / C)²`.
+  have hlim : Tendsto (fun C : ℝ ↦ (1 + A / C) ^ 2 + (B / C) ^ 2) atTop (𝓝 1) := by
+    have h (D : ℝ) : Tendsto (fun C : ℝ ↦ D / C) atTop (𝓝 0) := tendsto_const_nhds.div_atTop
+      tendsto_id
+    simpa using (((h A).const_add 1).pow 2).add ((h B).pow 2)
+  have h1 : 1 < Real.cosh (ε / √2) ^ 2 :=
+    one_lt_pow₀ (Real.one_lt_cosh.2 (by positivity)) two_ne_zero
+  filter_upwards [hlim.eventually_lt_const h1, eventually_gt_atTop 0] with C hC hC0 x hxR hxC
+  have hcosh := cosh_dist_toProjective_of_smul_div_sq e n.right.toAdd n.left.toAdd x
+  rw [of_right_left] at hcosh
+  generalize siegelCayley (e x.toBall) = z at hcosh hxR hxC
+  have hρ : 0 < siegelHeight z := hC0.trans_le hxC
+  have hB : |2 * (⟪n.right.toAdd, z.1⟫_ℂ).im - n.left.toAdd / 2| ≤ B := by
+    refine (abs_sub _ _).trans (add_le_add ?_ (by rw [abs_div, abs_two]))
+    rw [abs_mul, abs_two]
+    gcongr
+    exact (abs_im_le_norm _).trans ((norm_inner_le_norm _ _).trans (by gcongr))
+  have hle : Real.cosh (dist (toProjective e n • x) x / √2) ^ 2 ≤
+      (1 + A / C) ^ 2 + (B / C) ^ 2 := by
+    rw [hcosh, add_div, ← div_pow, ← div_pow, add_div, div_self hρ.ne',
+      ← sq_abs ((2 * _ - _) / _), abs_div, abs_of_pos hρ]
+    have : 0 ≤ A := by positivity
+    have hB0 := (abs_nonneg _).trans hB
+    gcongr
+  have h2 := Real.cosh_lt_cosh.1 (lt_of_pow_lt_pow_left₀ 2 (Real.cosh_pos _).le (hle.trans_lt hC))
+  rwa [abs_of_nonneg (by positivity), abs_of_pos (by positivity),
+    div_lt_div_iff_of_pos_right (by positivity)] at h2
 
 end SiegelHeisenberg
 
