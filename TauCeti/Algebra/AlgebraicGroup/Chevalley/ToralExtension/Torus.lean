@@ -61,7 +61,7 @@ torus. -/
 noncomputable def splitMaximalTorus : SplitMaximalTorus ℤ E.coordinateHopfAlgebra r :=
   .ofCentralizerLe E.torusCoordinateMap E.torusCoordinateMap_surjective fun k _ _ _ ↦
     have : Infinite k := IsAlgClosed.instInfinite
-    SplitTorus.centralizer_range_mapDomain_le_range _
+    SplitTorus.centralizer_range_mapDomain_le_range E.torusCoordinateMap.hom
       ((E.pointsPresentation k).mulEquiv (A := CommAlgCat.of ℤ k)) _
       (E.mulEquiv_mapDomain_torusCoordinateMap k) (E.centralizer_range_torusPoints k)
 

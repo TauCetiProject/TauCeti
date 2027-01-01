@@ -13,7 +13,6 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 
 /-!
@@ -64,23 +63,22 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteTyp
 `e` identify the points of this group over `A` with a group `G`, and the torus with the image of
 `f : (κ → Aˣ) → G`. If the image of `f` is its own centralizer in `G`, then the torus is its own
 centralizer on the points over `A`. -/
-theorem SplitTorus.centralizer_range_mapDomain_le_range {R : Type u} [CommRing R]
-    {K : CommHopfAlgCat.{u} R} {κ : Type} [Finite κ] {A G : Type*} [CommRing A] [Algebra R A]
-    [Group G] (ρ : K ⟶ (DiagonalizableGroup.coordinateRing R (SplitTorus.characterGroup κ)).obj)
+theorem SplitTorus.centralizer_range_mapDomain_le_range {R K κ A G : Type*} [CommRing R]
+    [CommRing K] [HopfAlgebra R K] [CommRing A] [Algebra R A] [Group G]
+    (ρ : K →ₐc[R] MonoidAlgebra R (Multiplicative (κ →₀ ℤ)))
     (e : WithConv (K →ₐ[R] A) ≃* G) (f : (κ → Aˣ) →* G)
-    (he : ∀ q, e (ρ.hom.mapDomain q) = f (SplitTorus.pointsMulEquiv q))
+    (he : ∀ q, e (ρ.mapDomain q) = f (SplitTorus.pointsMulEquiv q))
     (hf : Subgroup.centralizer (Set.range f) = f.range) :
-    Subgroup.centralizer (Set.range (ρ.hom.mapDomain (A := A))) ≤
-      (ρ.hom.mapDomain (A := A)).range := by
-  have h := e.symm.centralizer_image_eq_map (SplitTorus.pointsMulEquiv (R := R)).symm.toMonoidHom
-    (f := f) (f' := ρ.hom.mapDomain) (s := Set.univ)
-    (fun s ↦ by
-      rw [e.symm_apply_eq, he, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply])
-    (by rwa [Set.image_univ, Subgroup.centralizer_univ, CommGroup.center_eq_top,
-      ← MonoidHom.range_eq_map])
-  rw [MulEquiv.coe_toMonoidHom, Set.image_univ_of_surjective (MulEquiv.surjective _),
-    Set.image_univ] at h
-  exact h.trans_le (Subgroup.map_le_range _ _)
+    Subgroup.centralizer (Set.range (ρ.mapDomain (A := A))) ≤
+      MonoidHom.range (G := WithConv (MonoidAlgebra R (Multiplicative (κ →₀ ℤ)) →ₐ[R] A))
+        (ρ.mapDomain (A := A)) := by
+  intro p hp
+  have h : e p ∈ f.range := hf ▸ Subgroup.mem_centralizer_iff.mpr (by
+    rintro _ ⟨s, rfl⟩
+    simpa only [map_mul, he, MulEquiv.apply_symm_apply] using
+      congrArg e (hp _ ⟨SplitTorus.pointsMulEquiv.symm s, rfl⟩))
+  obtain ⟨s, hs⟩ := h
+  exact ⟨SplitTorus.pointsMulEquiv.symm s, e.injective <| by rw [he, MulEquiv.apply_symm_apply, hs]⟩
 
 namespace SplitMaximalTorus
 
