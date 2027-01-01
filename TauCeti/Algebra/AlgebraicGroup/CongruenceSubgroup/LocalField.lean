@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.NumberTheory.LocalField.GeneralLinear
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.Topology.Algebra.PointTopology.IntegralPoints
@@ -25,7 +26,9 @@ import TauCeti.Topology.Instances.Matrix
 Let `E` be a nonarchimedean local field of residue characteristic `p`, and `𝒢` an affine group of
 finite type over its valuation ring `𝒪`. The first congruence subgroup of `𝒢(𝒪)` is a pro-`p` group,
 and its image in `𝒢(E)` is compact and open. For `𝒢 = GL_m` this gives a compact open pro-`p`
-subgroup of the group of invertible matrices over `E`.
+subgroup of the group of invertible matrices over `E`, and so arbitrarily small compact open
+subgroups of `GL_m(E)`, and of every open subgroup of it, whose pro-order is invertible wherever the
+order of the residue field is.
 
 ## Main results
 
@@ -37,6 +40,8 @@ subgroup of the group of invertible matrices over `E`.
   `GL_m(E)` have pro-order invertible in `A`, if the order of the residue field is a unit in `A`.
 * `TauCeti.GeneralLinear.hasCofinalUnitProOrder_of_charZero`: this holds for every division semiring
   `A` of characteristic zero.
+* `TauCeti.hasCofinalUnitProOrder_unitDetSubgroup`: the same for the subgroup of the matrices whose
+  determinant is a unit, if the order of the residue field is a unit in `A`.
 
 ## References
 
@@ -117,5 +122,14 @@ theorem hasCofinalUnitProOrder_of_charZero {A : Type*} [DivisionSemiring A] [Cha
   hasCofinalUnitProOrder E m (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
 
 end GeneralLinear
+
+/-- If the order of the residue field of `E` is a unit in `A`, then the compact open subgroups of
+invertible pro-order in `A` form a neighbourhood basis of `1` in the subgroup of the elements of
+`GL_m(E)` whose determinant is a unit of the ring of integers. -/
+theorem hasCofinalUnitProOrder_unitDetSubgroup {A : Type*} [Semiring A] (E : Type*) [Field E]
+    [ValuativeRel E] [TopologicalSpace E] [IsNonarchimedeanLocalField E] (m : Type*) [Fintype m]
+    [DecidableEq m] (hq : IsUnit (Nat.card 𝓀[E] : A)) :
+    HasCofinalUnitProOrder A (unitDetSubgroup E m) :=
+  (GeneralLinear.hasCofinalUnitProOrder E m hq).openSubgroup ⟨_, isOpen_unitDetSubgroup E m⟩
 
 end TauCeti
