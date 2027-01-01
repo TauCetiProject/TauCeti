@@ -194,7 +194,8 @@ private theorem exists_regularRestriction :
   obtain ⟨r, hr⟩ :=
     exists_forall_apply_d_eq ((KaehlerDifferential.D k 𝒜₀).compAlgebraMap 𝒜) hD
   -- the topology of the uniform structure `⊥` is `⊥` by definition
-  exact ⟨r.toLinearMap, r.continuous, hr⟩
+  exact ⟨r.toLinearMap, r.continuous, fun f ↦ (hr f).trans <| by
+    rw [Derivation.compAlgebraMap_apply, Ideal.Quotient.algebraMap_eq]⟩
 
 variable (ι k) in
 /-- **The restriction of continuous differentials to the regular tuples**, the second map of the
