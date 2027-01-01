@@ -47,6 +47,8 @@ algebra signed insertion anticommutes with the Hochschild boundary
 * `TauCeti.hochschildBoundary_antisymmetrizedHochschildChain`: antisymmetrized chains are cycles.
 * `TauCeti.antisymmetrizedHochschildChain_update_mul_sub_mem_range`: the Leibniz rule up to a
   boundary.
+* `TauCeti.hochschildCommHomologyRestrictScalarsIso_hom_homologyπ_antisymmetrizedCycle_zero`:
+  the antisymmetrized class of degree zero with coefficient `r₀` is the class of `r₀`.
 
 ## References
 
@@ -381,6 +383,22 @@ theorem homologyπ_hochschildCommAntisymmetrizedCycle_update_mul {n : ℕ} (r₀
     iCycles_hochschildCommAntisymmetrizedCycle, iCycles_hochschildCommAntisymmetrizedCycle,
     iCycles_hochschildCommAntisymmetrizedCycle]
   exact sub_sub _ _ _
+
+/-- **The antisymmetrized class of degree zero** with coefficient `r₀` is the class of `r₀`, in
+Hochschild homology over `k`. -/
+theorem hochschildCommHomologyRestrictScalarsIso_hom_homologyπ_antisymmetrizedCycle_zero
+    (r₀ : R) (a : Fin 0 → R) :
+    (hochschildCommHomologyRestrictScalarsIso k R R 0).hom
+        ((hochschildCommChainComplex k R R).homologyπ 0
+          (hochschildCommAntisymmetrizedCycle k r₀ a)) = hochschildHomologyZeroMk k R R r₀ := by
+  rw [hochschildHomologyZeroMk_apply]
+  refine hochschildCommHomologyRestrictScalarsIso_hom_homologyπ _ _ ?_
+  rw [iCycles_hochschildCommAntisymmetrizedCycle,
+    antisymmetrizedHochschildChain_of_le_one zero_le_one]
+  -- not rewrites, since the terms of the complexes are the modules of chains only by definition
+  exact (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _).trans
+    ((hochschildChainsZeroEquiv_symm_apply r₀).trans
+      (congrArg (fun c : Fin 0 → R ↦ r₀ ⊗ₜ[k] tprod k c) (Subsingleton.elim _ _)))
 
 /-- In degree one the antisymmetrized cycle is the cycle `r₀ ⊗ r`. -/
 theorem hochschildCommAntisymmetrizedCycle_one (r₀ : R) (a : Fin 1 → R) :

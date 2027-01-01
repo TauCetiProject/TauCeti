@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Basic
-public import TauCeti.RingTheory.HochschildHomology.HKR
+public import TauCeti.RingTheory.HochschildHomology.HKR.Basic
 import TauCeti.RingTheory.HochschildHomology.QuasiFree
 import TauCeti.RingTheory.Kaehler.Polynomial
 
