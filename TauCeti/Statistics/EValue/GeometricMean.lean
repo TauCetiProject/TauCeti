@@ -21,7 +21,7 @@ Let `S` and `T` be sets of measures of mass at most `1` on `𝓧` and on `𝓨`,
 two observations, and let `Z` be an e-variable for the set of the products `μ.prod ν` with `μ ∈ S`
 and `ν ∈ T`. For a probability measure `Q` on `𝓨`, the alternative for the second observation, the
 geometric mean `x ↦ exp (∫ log Z (x, y) ∂Q)` is, up to a constant factor, an e-variable for `S`. The
-factor is `exp (-b)`, where `b` is a real upper bound for the maximal expected logarithm
+factor is `exp (-b)`, where `b` is an upper bound for the maximal expected logarithm
 `MeasureTheory.Measure.maxEVarUtility Q T .log` of an e-variable for `T`.
 
 So the expected logarithm of `Z` for the product of two alternatives is at most the sum of the
@@ -55,12 +55,12 @@ variable {𝓧 𝓨 : Type*} {m𝓧 : MeasurableSpace 𝓧} {m𝓨 : MeasurableS
   {S : Set (Measure 𝓧)} {T : Set (Measure 𝓨)} {Z : 𝓧 × 𝓨 → ℝ≥0∞}
 
 /-- Let `Z` be an e-variable for the products of a measure of `S` and a measure of `T`, where these
-measures are s-finite, and let `b` be a real upper bound for the maximal expected logarithm of an
+measures are s-finite, and let `b` be an upper bound for the maximal expected logarithm of an
 e-variable for `T`, under a probability measure `Q`. Then `exp (-b)` times the geometric mean of
 `Z (x, ·)` for `Q` is an e-variable for `S`. -/
 theorem IsEVar.exp_neg_mul_exp_erealIntegral_log (hZ : IsEVar Z (image2 Measure.prod S T))
     (hS : ∀ μ ∈ S, SFinite μ) (hT : ∀ ν ∈ T, SFinite ν) {Q : Measure 𝓨} [IsProbabilityMeasure Q]
-    {b : ℝ} (hb : Q.maxEVarUtility T .log ≤ b) :
+    {b : EReal} (hb : Q.maxEVarUtility T .log ≤ b) :
     IsEVar (fun x ↦ EReal.exp (-b) *
       EReal.exp (erealIntegral Q (fun y ↦ ENNReal.log (Z (x, y))))) S := by
   have hZm := hZ.measurable
@@ -80,9 +80,9 @@ theorem IsEVar.exp_neg_mul_exp_erealIntegral_log (hZ : IsEVar Z (image2 Measure.
     _ ≤ EReal.exp (-b) * EReal.exp b := by
       gcongr
       exact (lintegral_exp_erealIntegral_log_le hZm.aemeasurable).trans (EReal.exp_monotone hZb)
-    _ = 1 := by
-      rw [← EReal.exp_add, ← EReal.coe_neg, ← EReal.coe_add, neg_add_cancel, EReal.coe_zero,
-        EReal.exp_zero]
+    _ ≤ 1 := by
+      rw [← EReal.exp_add, ← EReal.exp_zero, EReal.exp_le_exp_iff, add_comm, ← sub_eq_add_neg]
+      exact EReal.sub_self_le_zero
 
 end TauCeti
 
@@ -138,9 +138,9 @@ theorem maxEVarUtility_log_prod_le_mul_add_mul (P : Measure 𝓧) [IsFiniteMeasu
     add_nonneg (mul_nonneg (EReal.coe_ennreal_nonneg _) (maxEVarUtility_log_nonneg P hS))
       (mul_nonneg (EReal.coe_ennreal_nonneg _) (maxEVarUtility_log_nonneg Q hT))
   rcases eq_zero_or_neZero P with rfl | hP
-  · exact maxEVarUtility_le_iff.2 fun Z _ ↦ by simpa only [zero_prod, erealIntegral_zero_measure]
+  · rwa [zero_prod, maxEVarUtility_zero_measure]
   rcases eq_zero_or_neZero Q with rfl | hQ
-  · exact maxEVarUtility_le_iff.2 fun Z _ ↦ by simpa only [prod_zero, erealIntegral_zero_measure]
+  · rwa [prod_zero, maxEVarUtility_zero_measure]
   -- Normalize the two measures.
   obtain ⟨P', _, hP'⟩ : ∃ P' : Measure 𝓧, IsProbabilityMeasure P' ∧ P = P univ • P' :=
     ⟨(P univ)⁻¹ • P, inferInstance, by

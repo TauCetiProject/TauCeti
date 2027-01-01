@@ -47,7 +47,9 @@ increase the maximal expected utility.
 * `MeasureTheory.Measure.maxEVarUtility_bind_le`, `MeasureTheory.Measure.convexOn_maxEVarUtility`:
   the maximal expected utility for a mixture of alternatives is at most the mean of the maximal
   expected utilities. In particular it is a convex function of the alternative.
-* `MeasureTheory.Measure.maxEVarUtility_smul_measure`: it is homogeneous in the alternative.
+* `MeasureTheory.Measure.maxEVarUtility_zero_measure`,
+  `MeasureTheory.Measure.maxEVarUtility_smul_measure`: it vanishes for the zero alternative and is
+  homogeneous in the alternative.
 
 ## References
 
@@ -232,14 +234,20 @@ theorem _root_.Function.Involutive.maxEVarUtility_map {φ : 𝓧 → 𝓧} (hφ 
 
 /-! ### Dependence on the alternative -/
 
+/-- The maximal expected utility for the zero measure as alternative is `0`. -/
+@[simp]
+theorem maxEVarUtility_zero_measure (S : Set (Measure 𝓧)) (U : EVarUtility) :
+    maxEVarUtility (0 : Measure 𝓧) S U = 0 := by
+  simpa [maxEVarUtility_def] using
+    biSup_const (α := EReal) (a := 0) (s := {X | IsEVar X S}) ⟨0, isEVar_zero⟩
+
 /-- The maximal expected utility for a finite multiple `c • P` of the alternative is `c` times the
 one for `P`. -/
 @[simp]
 theorem maxEVarUtility_smul_measure {c : ℝ≥0∞} (hc : c ≠ ∞) (P : Measure 𝓧) (S : Set (Measure 𝓧))
     (U : EVarUtility) : maxEVarUtility (c • P) S U = c * maxEVarUtility P S U := by
   rcases eq_or_ne c 0 with rfl | hc0
-  · simpa [maxEVarUtility_def] using
-      biSup_const (α := EReal) (a := 0) (s := {X | IsEVar X S}) ⟨0, isEVar_zero⟩
+  · simp
   have hc0' : (0 : EReal) < c := by exact_mod_cast pos_iff_ne_zero.2 hc0
   simp_rw [maxEVarUtility_def, erealIntegral_smul_measure hc,
     EReal.mul_iSup hc0' (EReal.coe_ennreal_eq_top_iff.not.2 hc)]

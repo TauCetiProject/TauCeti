@@ -66,8 +66,7 @@ theorem erealIntegral_log_le_add_log_lintegral_div [IsProbabilityMeasure μ]
     refine erealIntegral_eq_bot_iff.not.2 ?_
     refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hf_bot, hfg⟩) ?_
     rw [← lintegral_add_right' _ hq]
-    refine lintegral_mono_ae ((ae_lt_top' hq hfg).mono fun x hx ↦
-      ENNReal.toENNReal_neg_log_le_add_div hx.ne)
+    exact lintegral_mono fun x ↦ ENNReal.toENNReal_neg_log_le_add_div _ _
   have hJ := erealIntegral_log_le_log_lintegral hq
   simp_rw [div_eq_mul_inv, ENNReal.log_mul_add, ENNReal.log_inv] at hJ
   have hinv : erealIntegral μ (fun x ↦ -ENNReal.log (g x)) =

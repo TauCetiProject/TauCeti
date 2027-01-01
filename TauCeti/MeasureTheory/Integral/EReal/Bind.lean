@@ -149,10 +149,6 @@ theorem erealIntegral_prod_le {ν : Measure β} [SFinite ν] {f : α × β → E
     Measurable.map_prodMk_left.aemeasurable
   refine erealIntegral_bind_le_of_ae_le hm hf ?_
   filter_upwards [hm.ae_of_bind hf] with a ha
-  have ha' : AEMeasurable (fun z ↦ (-f z).toENNReal) (ν.map (Prod.mk a)) :=
-    ha.neg.ereal_toENNReal
-  rw [erealIntegral_def, erealIntegral_def,
-    lintegral_map' ha.ereal_toENNReal measurable_prodMk_left.aemeasurable,
-    lintegral_map' ha' measurable_prodMk_left.aemeasurable]
+  exact (erealIntegral_map ha measurable_prodMk_left.aemeasurable).le
 
 end MeasureTheory
