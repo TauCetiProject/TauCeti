@@ -27,11 +27,9 @@ variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {e : A}
 theorem Corner.mem_smul_top_iff {c : he.Corner} :
     c ∈ I • (⊤ : Submodule R he.Corner) ↔ c.val ∈ I • (⊤ : Submodule R A) := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have := Submodule.mem_map_of_mem (f := he.cornerValLinearMap (R := R)) h
-    rw [Submodule.map_smul'', he.cornerValLinearMap_apply] at this
-    exact smul_mono_right I (le_top (a := Submodule.map _ _)) this
-  · have := Submodule.mem_map_of_mem (f := he.compressLinearMap (R := R)) h
-    rw [Submodule.map_smul'', he.compressLinearMap_apply, he.compress_val] at this
-    exact smul_mono_right I (le_top (a := Submodule.map _ _)) this
+  · have := Submodule.smul_top_le_comap_smul_top I (he.cornerValLinearMap (R := R)) h
+    rwa [Submodule.mem_comap, he.cornerValLinearMap_apply] at this
+  · have := Submodule.smul_top_le_comap_smul_top I (he.compressLinearMap (R := R)) h
+    rwa [Submodule.mem_comap, he.compressLinearMap_apply, he.compress_val] at this
 
 end IsIdempotentElem

@@ -64,18 +64,14 @@ theorem exists_mem_algebraMap_eq_semisimpleReducedTrace_of_pow_mem (hΛ : IsOrde
   have := hΛ.finite
   have := hΛ.finiteDimensional
   have hx : x ^ (n + 1) ∈ I • (⊤ : Submodule R Λ) := by
-    rw [pow_succ, ← LinearMap.mulRight_apply (R := R)]
-    have := Submodule.mem_map_of_mem (f := LinearMap.mulRight R x) h
-    rw [Submodule.map_smul''] at this
-    exact smul_mono_right I (le_top (a := Submodule.map _ _)) this
+    rw [pow_succ]
+    exact Submodule.smul_top_le_comap_smul_top I (LinearMap.mulRight R x) h
   -- Left multiplication by `x ^ (n + 1)` maps `Λ` into `I Λ`. Apply the Cayley-Hamilton theorem.
   obtain ⟨p, hp, -, hpI, hpx⟩ :=
     LinearMap.exists_monic_and_natDegree_eq_and_coeff_mem_pow_and_aeval_eq_zero R
       (Algebra.lmul R Λ (x ^ (n + 1))) I <| by
         rintro _ ⟨y, rfl⟩
-        have := Submodule.mem_map_of_mem (f := LinearMap.mulRight R y) hx
-        rw [Submodule.map_smul''] at this
-        exact smul_mono_right I (le_top (a := Submodule.map _ _)) this
+        exact Submodule.smul_top_le_comap_smul_top I (LinearMap.mulRight R y) hx
   have hpx' : aeval (x ^ (n + 1)) p = 0 := by
     have := aeval_algHom_apply (Algebra.lmul R Λ) (x ^ (n + 1)) p
     rw [hpx] at this

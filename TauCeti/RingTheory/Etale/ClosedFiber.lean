@@ -41,11 +41,9 @@ field. -/
 theorem isLocalRing_of_ker_eq_map_maximalIdeal [Algebra.IsIntegral R S]
     (hf : Function.Surjective f) (hker : RingHom.ker f = (maximalIdeal R).map (algebraMap R S)) :
     IsLocalRing S := by
-  have hmax : (RingHom.ker f).IsMaximal := RingHom.ker_isMaximal_of_surjective f hf
-  refine .of_unique_max_ideal ⟨_, hmax, fun M hM ↦ (hmax.eq_of_le hM.ne_top ?_).symm⟩
-  rw [hker]
-  exact (Ideal.map_le_ringJacobson_of_isIntegral (ringJacobson_eq_maximalIdeal R).ge).trans
-    (Ring.jacobson_le_of_isMaximal M)
+  rw [isLocalRing_iff_isMaximal_radical_map_maximalIdeal (R := R), ← hker,
+    (RingHom.ker_isPrime f).radical]
+  exact RingHom.ker_isMaximal_of_surjective f hf
 
 /-- If `S` is a local algebra over a local ring `R` with maximal ideal `𝔪` and `S ⧸ 𝔪 S` is a field,
 then the maximal ideal of `S` is `𝔪 S`. -/

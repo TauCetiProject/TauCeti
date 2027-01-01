@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.IntegralOrder.Discriminant.ReducedTrace
+import Mathlib.Algebra.CharP.Quotient
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.Smooth.Flat
@@ -109,9 +110,8 @@ theorem exists_algEquiv_pi_matrix_isDiscreteValuationRing (hΛ : IsOrder ℚ Λ)
     have := (residue_eq_zero_iff _).mpr x.zmodRepr_spec.2
     rw [map_sub, sub_eq_zero, map_natCast] at this
     rw [this, map_natCast]
-  have hker : RingHom.ker (algebraMap ℤ (ResidueField ℤ_[p])) = Ideal.span {(p : ℤ)} := by
-    ext x
-    rw [RingHom.mem_ker, eq_intCast, CharP.intCast_eq_zero_iff _ p, Ideal.mem_span_singleton]
+  have hker : RingHom.ker (algebraMap ℤ (ResidueField ℤ_[p])) = Ideal.span {(p : ℤ)} :=
+    CharP.ker_intAlgebraMap_eq_span p
   obtain ⟨r, n, S, _, _, hn, _, _, _, he⟩ :=
     hΛ.exists_algEquiv_pi_matrix_etale_of_not_discrIdeal_le ℤ_[p] hsurj <| by
       rwa [hker, hΛ.discrIdeal_eq_span_discr, Ideal.span_singleton_le_span_singleton]
