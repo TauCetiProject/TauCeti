@@ -25,21 +25,23 @@ the largest isotropy type occurring in the model.
 
 ## Main results
 
-* `MulAction.isEmbedding_mk_fixedPoints`: the fixed points embed into the orbit space.
-* `MulAction.isOpenEmbedding_codRestrict_mk_fixedPoints`: given an open embedding of `X / G` into
-  `M`, the fixed points embed as an open subset into the subset of `M` which they fill.
-* `MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints`: the same for a chart of
-  the fixed points of an invariant subset.
+* `TauCeti.MulAction.isEmbedding_mk_fixedPoints`: the fixed points embed into the orbit space.
+* `TauCeti.MulAction.isOpenEmbedding_codRestrict_mk_fixedPoints`: given an open embedding of
+  `X / G` into `M`, the fixed points embed as an open subset into the subset of `M` which they fill.
+* `TauCeti.MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints`: the same for a
+  chart of the fixed points of an invariant subset.
 -/
 
 public section
 
-open MulAction Set Topology TauCeti.MulAction
+open MulAction Set Topology
+
+namespace TauCeti.MulAction
 
 variable {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X] [ContinuousConstSMul G X]
 
 /-- **The fixed points of an action by homeomorphisms embed into the orbit space.** -/
-theorem MulAction.isEmbedding_mk_fixedPoints :
+theorem isEmbedding_mk_fixedPoints :
     IsEmbedding fun x : fixedPoints G X ↦ (Quotient.mk'' (x : X) : orbitRel.Quotient G X) := by
   have hq := MulAction.isOpenQuotientMap_quotientMk (Γ := G) (T := X)
   refine ⟨isInducing_iff_nhds.2 fun x ↦ le_antisymm
@@ -53,7 +55,7 @@ theorem MulAction.isEmbedding_mk_fixedPoints :
 /-- **Fixed points in a local model of a quotient.** Let `φ` be an open embedding of the orbit space
 `X / G` into a space `M`, and `T` a subset of `M` such that the points of `X` over `T` are the fixed
 points. Then `x ↦ φ [x]` is an open embedding of the fixed points into `T`. -/
-theorem MulAction.isOpenEmbedding_codRestrict_mk_fixedPoints {M : Type*} [TopologicalSpace M]
+theorem isOpenEmbedding_codRestrict_mk_fixedPoints {M : Type*} [TopologicalSpace M]
     {φ : orbitRel.Quotient G X → M} (hφ : IsOpenEmbedding φ) {T : Set M}
     (hT : ∀ x : X, φ (Quotient.mk'' x) ∈ T ↔ x ∈ fixedPoints G X) :
     IsOpenEmbedding (codRestrict (fun x : fixedPoints G X ↦ φ (Quotient.mk'' (x : X))) T
@@ -73,7 +75,7 @@ theorem MulAction.isOpenEmbedding_codRestrict_mk_fixedPoints {M : Type*} [Topolo
 that the points of `Z` over `T` are the fixed points. Let `f` be an embedding of a space `Y` into
 `X` whose range is the set of fixed points of `Z` in an open subset of `X`. Then `y ↦ φ [f y]` is an
 open embedding of `Y` into `T`. -/
-theorem MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints {M Y : Type*}
+theorem exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints {M Y : Type*}
     [TopologicalSpace M] [TopologicalSpace Y] {Z : SubMulAction G X} {φ : orbitRel.Quotient G Z → M}
     (hφ : IsOpenEmbedding φ) {T : Set M}
     (hT : ∀ z : Z, φ (Quotient.mk'' z) ∈ T ↔ (z : X) ∈ fixedPoints G X) {f : Y → X}
@@ -94,3 +96,5 @@ theorem MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints {M Y :
   refine ⟨_, (isOpenEmbedding_codRestrict_mk_fixedPoints hφ fun z ↦
     (hT z).trans (hfix z).symm).comp he, fun y z hz ↦ ?_⟩
   exact congrArg (fun z : Z ↦ φ (Quotient.mk'' z)) (Subtype.ext hz.symm)
+
+end TauCeti.MulAction

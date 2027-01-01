@@ -29,12 +29,15 @@ group. At the fixed points the moment map of `Z_Θ` vanishes, so they are all th
 with tangent space `H¹_Θ(Σ; ad P)^{Z_Θ}`
 (`TauCeti.AssociatedBundle.nonempty_kuranishiStratumChart`).
 
-It follows that the stratum, with the topology of the moduli space of smooth flat connections, is
-homeomorphic near the class of `Θ` to an open subset of this symplectic manifold. Every point of a
-stratum is the class of a flat connection of its type, so it has an open neighbourhood in the
-stratum which is homeomorphic to a manifold with a symplectic form. This file does not show that the
-charts at different points are smoothly compatible, or that their symplectic forms agree where the
-charts overlap, so it does not construct a symplectic structure on the stratum.
+The moduli space of smooth flat connections carries the `C^∞` topology: the quotient of the weak
+Whitney topology on smooth one-forms (`TauCeti.SmoothForm.weakWhitneyTopology`), a scoped instance
+which is available after `open scoped TauCeti.ManifoldWeakWhitney`. It follows that the stratum,
+with the subspace topology, is homeomorphic near the class of `Θ` to an open subset of this
+symplectic manifold. Every point of a stratum is the class of a flat connection of its type, so it
+has an open neighbourhood in the stratum which is homeomorphic to a manifold with a symplectic form.
+This file does not show that the charts at different points are smoothly compatible, or that their
+symplectic forms agree where the charts overlap, so it does not construct a symplectic structure on
+the stratum.
 
 ## Main results
 
@@ -86,7 +89,7 @@ private theorem exists_isOpenEmbedding_of_range_eq_inter {H X M Y : Type*} [Grou
     exact Set.ext fun a ↦ and_congr_right fun ha ↦ and_congr_left fun h ↦
       (hW a h).trans (and_iff_right (hVU ha)).symm
   obtain ⟨ψ, hψ, h⟩ :=
-    MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints (T := {c | T c}) hφ
+    TauCeti.MulAction.exists_isOpenEmbedding_mk_of_range_eq_inter_fixedPoints (T := {c | T c}) hφ
       (fun z ↦ (hR z).2) hf hV hr
   refine ⟨ψ, hψ, fun y ↦ ?_⟩
   have hy : f y ∈ Z := (hr.le ⟨y, rfl⟩).2.1
@@ -212,10 +215,11 @@ private theorem exists_flatConnectionForms_and_stabilizerType_eq_iff [CompactSpa
       (hα ▸ hle), ofContMDiffSection_mem_sobolevStabilizerInvariants_iff_le, hα]
   exact ⟨fun h ↦ h.ge, hle.antisymm⟩
 
-open TauCeti.ManifoldWeakWhitney TauCeti.PointwiseTopology in
+open TauCeti.ManifoldWeakWhitney in
 include A hκ hκs o in
 /-- An embedded space whose range is the set of fixed points of the stabilizer of `Θ` in a small
-open part of Kuranishi's thickening is open in the stratum of `Θ`. -/
+open part of Kuranishi's thickening is open in the stratum of `Θ`, for the `C^∞` (weak Whitney)
+topology on the moduli space, a scoped instance in `TauCeti.ManifoldWeakWhitney`. -/
 private theorem exists_forall_isOpenEmbedding_flatModuli_stratum [CompactSpace G]
     [PathConnectedSpace M] (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hF : gaugeCurvature β Θ = 0)
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (y₀ : ManifoldTotalSpace G P) :
@@ -244,7 +248,7 @@ private theorem exists_forall_isOpenEmbedding_flatModuli_stratum [CompactSpace G
     ((hZ.le z.property).2.imp fun η h ↦ ⟨h.1.2, h.2⟩) hz (hφZ z)
 
 include hκs in
-open TauCeti.ManifoldWeakWhitney TauCeti.PointwiseTopology in
+open TauCeti.ManifoldWeakWhitney in
 /-- **The strata of the moduli space of flat connections are locally homeomorphic to symplectic
 manifolds.** Let `Θ` be a flat connection form on a principal bundle with compact structure group
 over a closed connected oriented surface, `κ` a symmetric nondegenerate `Ad`-invariant bilinear form
@@ -252,9 +256,12 @@ on the Lie algebra, and let the inner product of the Lie algebra be `Ad`-invaria
 chart `D` of the fixed points of the stabilizer of `Θ` in Kuranishi's thickening, by an open
 neighbourhood of `0` in the invariant harmonic one-forms and with the restriction of the
 Atiyah–Bott form as symplectic form, such that `y ↦ [Θ + D y]` is an open embedding into the stratum
-of `Θ`: the classes of flat connections with the stabilizer type of `Θ`, with the topology of the
-moduli space. Since `D 0 = 0`, the image is an open neighbourhood of the class of `Θ` in the
-stratum.
+of `Θ`: the classes of flat connections with the stabilizer type of `Θ`. Since `D 0 = 0`, the image
+is an open neighbourhood of the class of `Θ` in the stratum.
+
+The stratum has the subspace topology from the moduli space of smooth flat connections, which
+carries the `C^∞` (weak Whitney) topology. This is a scoped instance, available after
+`open scoped TauCeti.ManifoldWeakWhitney`.
 
 The symplectic form is on the domain of `D`. The theorem does not say that the charts at different
 points of a stratum are smoothly compatible, or that their forms agree where the charts overlap. -/
