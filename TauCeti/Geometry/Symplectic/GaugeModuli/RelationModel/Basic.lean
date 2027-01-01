@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
-public import TauCeti.Topology.Algebra.Group.CommutatorProduct
+public import TauCeti.Topology.Algebra.Group.Commutator.Product
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import TauCeti.Topology.Algebra.ProperAction.Basic

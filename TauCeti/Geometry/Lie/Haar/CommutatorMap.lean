@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Lie.Haar.LocalField
 import TauCeti.Geometry.Lie.Tangent.Differential
 import TauCeti.MeasureTheory.Group.CommutatorMap
 import TauCeti.MeasureTheory.Group.Contracting
-import TauCeti.Topology.Algebra.Group.CommutatorMap
+import TauCeti.Topology.Algebra.Group.Commutator.Map
 import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
