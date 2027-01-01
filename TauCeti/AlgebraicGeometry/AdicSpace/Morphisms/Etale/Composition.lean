@@ -145,8 +145,7 @@ private theorem IsEtaleLocalDescription.AffinoidFactorization.exists_of_isStably
   rw [comapOfPair_ofPairHomEquiv] at ha
   have : PreAdicSpace.IsOpenImmersion a.hom := isOpenImmersion_fst_of_isPullback ha
   refine ⟨E, _, _, ‹_›, _, _, ‹_›, ‹_›, T, hT, φ, pullback a F.j, pullback.snd a F.j ≫ F.u,
-    pullback.fst a F.j, hφ, inferInstanceAs (PreAdicSpace.IsOpenImmersion (_ ≫ _)), inferInstance,
-    ?_, ?_⟩
+    pullback.fst a F.j, hφ, inferInstance, inferInstance, ?_, ?_⟩
   · obtain ⟨q, hqy⟩ := F.mem
     obtain ⟨r, hr⟩ := hy
     have hq : F.j.hom.base q ∈ Set.range a.hom.base := by
@@ -230,8 +229,7 @@ theorem IsEtaleLocalDescription.comp {f : Y ⟶ X} {g : Z ⟶ Y} (hg : IsEtaleLo
     (Set.mem_preimage.mpr (by rw [hq]; exact G.mem_range_i))
   have htn : PreAdicSpace.IsOpenImmersion (t ≫ n).hom := ht ▸ c.isOpenImmersion
   have := isOpenImmersion_of_comp t n
-  have htm : PreAdicSpace.IsOpenImmersion (t ≫ m).hom :=
-    inferInstanceAs (PreAdicSpace.IsOpenImmersion (_ ≫ _))
+  have htm : PreAdicSpace.IsOpenImmersion (t ≫ m).hom := inferInstance
   obtain ⟨C, _, _, _, _, _, _, _, U, hU, ψ, M, m', n', hψ, hm', hn', hzM, hM⟩ :=
     G.exists_of_isStablySheafyRing
       (c.isStablySheafyRing (hR.of_isTopologicallyFiniteType

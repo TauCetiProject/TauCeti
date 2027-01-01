@@ -149,7 +149,7 @@ abbrev trans (c : PointedChart hS ε) (d : PointedChart c.isSheafy c.point) : Po
   point_comp_hom := by rw [← Pair.Hom.comp_assoc, d.point_comp_hom, c.point_comp_hom]
   isOpenImmersion := by
     rw [comapOfPair_comp hS c.isSheafy d.isSheafy]
-    exact inferInstanceAs (PreAdicSpace.IsOpenImmersion (_ ≫ _))
+    infer_instance
   hom_ext h := d.hom_ext (c.hom_ext (by simpa only [Pair.Hom.comp_assoc] using h))
   range_subset η := by
     refine (d.range_subset η).trans <| Subfield.topologicalClosure_minimal _

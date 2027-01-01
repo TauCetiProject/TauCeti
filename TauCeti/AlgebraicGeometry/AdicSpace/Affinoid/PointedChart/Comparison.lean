@@ -204,8 +204,7 @@ theorem exists_isOpenImmersion [CompleteSpace B] [T2Space B] [CompleteSpace C]
   have : Mono b := mono_of_mono_fac hw
   have : PreAdicSpace.IsOpenImmersion (g ≫ b).hom := hgb ▸ hi
   have hgi : PreAdicSpace.IsOpenImmersion g.hom := isOpenImmersion_of_comp_of_mono g b
-  refine ⟨_, g ≫ w, i ≫ comapOfPair hU c.isSheafy c.hom, inferInstanceAs
-    (PreAdicSpace.IsOpenImmersion (_ ≫ _)), inferInstanceAs (PreAdicSpace.IsOpenImmersion (_ ≫ _)),
+  refine ⟨_, g ≫ w, i ≫ comapOfPair hU c.isSheafy c.hom, inferInstance, inferInstance,
     ⟨(ofPairHomeomorph _ e.isSheafy).symm (e.point.spaComap p), ?_⟩, ?_⟩
   · have hε : e.point.comp (γ.comp d.hom) = ε₁ := by
       rw [← Pair.Hom.comp_assoc, hγε, d.point_comp_hom]
