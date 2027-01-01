@@ -9,8 +9,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.CategoryTheory.Comma.StructuredArrow.Core
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.CategoryTheory.Comma.Groupoid
 
 /-!
 # Level structures on global shtukas
@@ -808,7 +808,9 @@ section WithLevel
 variable (ha n) in
 /-- The groupoid of **global shtukas with full level structure** along `i : N ⟶ X`: pairs of a
 global shtuka whose legs avoid `N` and a level structure on it, with the isomorphisms of shtukas
-that are compatible with the level structures. -/
+that are compatible with the level structures. Instance search finds from
+`CostructuredArrow.isGroupoid` that it is a groupoid. Objects and morphisms are constructed by
+`CostructuredArrow.coreMk`, `CostructuredArrow.coreHomMk` and `CostructuredArrow.coreIsoMk`. -/
 abbrev WithLevel (h : LegsAvoid c x i) : Type _ :=
   CostructuredArrow (restrictLevel (ha := ha) (n := n) i h).core
     (Core.mk (trivial ha (PEmpty.elim : PEmpty.{1} → Fin m) n
@@ -818,61 +820,11 @@ namespace WithLevel
 
 variable {h : LegsAvoid c x i}
 
-/-- Global shtukas with level structure form a groupoid. This is not an instance, because instance
-search finds it from `CostructuredArrow.isGroupoid`. -/
-theorem isGroupoid : IsGroupoid (WithLevel ha n h) := inferInstance
-
 /-- The shtuka underlying a shtuka with level structure. -/
 abbrev shtuka (E : WithLevel ha n h) : GlobalShtuka ha c n x := E.left.of
 
 /-- The level structure of a shtuka with level structure. -/
 abbrev levelStructure (E : WithLevel ha n h) : LevelStructure h E.shtuka := E.hom.iso
-
-/-- The shtuka `E` with the level structure `φ`. -/
-abbrev mk (E : GlobalShtuka ha c n x) (φ : LevelStructure h E) : WithLevel ha n h :=
-  CostructuredArrow.mk (Y := Core.mk E) ⟨φ⟩
-
-@[simp] theorem shtuka_mk (E : GlobalShtuka ha c n x) (φ : LevelStructure h E) :
-    (mk E φ).shtuka = E := rfl
-
-@[simp] theorem levelStructure_mk (E : GlobalShtuka ha c n x) (φ : LevelStructure h E) :
-    (mk E φ).levelStructure = φ := rfl
-
-/-- A morphism of shtukas with level structure carries the level structure of the target to that of
-the source. -/
-theorem mapIso_trans_levelStructure {E F : WithLevel ha n h} (g : E ⟶ F) :
-    (restrictLevel i h).mapIso g.left.iso ≪≫ F.levelStructure = E.levelStructure :=
-  congr(($(CostructuredArrow.w g)).iso)
-
-/-- An isomorphism of shtukas that carries the level structure of the target to that of the source
-is a morphism of shtukas with level structure. -/
-def homMk {E F : WithLevel ha n h} (e : E.shtuka ≅ F.shtuka)
-    (he : (restrictLevel i h).mapIso e ≪≫ F.levelStructure = E.levelStructure) : E ⟶ F :=
-  CostructuredArrow.homMk ⟨e⟩ (Core.hom_ext congr(($he).hom))
-
-@[simp] theorem homMk_left_iso {E F : WithLevel ha n h} (e : E.shtuka ≅ F.shtuka)
-    (he : (restrictLevel i h).mapIso e ≪≫ F.levelStructure = E.levelStructure) :
-    (homMk e he).left.iso = e := (rfl)
-
-/-- A morphism of shtukas with level structure is determined by the underlying morphism of
-shtukas. -/
-theorem hom_ext {E F : WithLevel ha n h} {g g' : E ⟶ F} (hg : g.left.iso.hom = g'.left.iso.hom) :
-    g = g' :=
-  CostructuredArrow.hom_ext _ _ (Core.hom_ext hg)
-
-/-- An isomorphism of shtukas that carries the level structure of the target to that of the source
-is an isomorphism of shtukas with level structure. -/
-def isoMk {E F : WithLevel ha n h} (e : E.shtuka ≅ F.shtuka)
-    (he : (restrictLevel i h).mapIso e ≪≫ F.levelStructure = E.levelStructure) : E ≅ F :=
-  CostructuredArrow.isoMk (Core.isoMk e) (Core.hom_ext congr(($he).hom))
-
-@[simp] theorem isoMk_hom_left_iso {E F : WithLevel ha n h} (e : E.shtuka ≅ F.shtuka)
-    (he : (restrictLevel i h).mapIso e ≪≫ F.levelStructure = E.levelStructure) :
-    (isoMk e he).hom.left.iso = e := (rfl)
-
-@[simp] theorem isoMk_inv_left_iso {E F : WithLevel ha n h} (e : E.shtuka ≅ F.shtuka)
-    (he : (restrictLevel i h).mapIso e ≪≫ F.levelStructure = E.levelStructure) :
-    (isoMk e he).inv.left.iso = e.symm := (rfl)
 
 end WithLevel
 

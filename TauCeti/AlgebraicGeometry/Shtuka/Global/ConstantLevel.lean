@@ -31,8 +31,8 @@ the stack `Bun_{n,N}`.
   constant shtuka is constant;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.ofBundle`: the level structure on a
   constant shtuka defined by a level structure on the bundle, with its trivializations
-  (`trivialization_ofBundle_hom`), its restriction to a smaller level (`restrict_ofBundle`) and its
-  equivariance (`ofBundle_smul`);
+  (`trivialization_ofBundle_hom`), its restriction to a smaller level (`restrict_ofBundle`), its
+  naturality in the bundle (`ofBundle_mapIso_trans`) and its equivariance (`ofBundle_smul`);
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.LevelStructure.ofBundleEquiv`: over a connected `Spec Ω`
   this is a bijection;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.WithLevel.isEquivalence_ofBundle`: over a separably closed
@@ -103,10 +103,12 @@ def ofBundle (h : LegsAvoid c x i) {V : FixedRank X n}
       (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (levelMap_commSq S i)).hom.app V.obj ≫
         (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom N.hom)).map φ.hom.hom ≫
           (pullbackFreeIso (pullback.snd S.hom N.hom) _).hom := by
-  rw [trivialization_hom]
-  -- Components of a composite of morphisms of shtukas are composites of components, by definition.
-  exact congrArg₂ (· ≫ ·) (ofBundleRestrictLevel_hom_app_hom_hom_app h V j)
-    (congrArg₂ (· ≫ ·) (ofBundle_map_hom_hom_app φ.hom j) (ofBundleFreeIso_hom_hom_hom_app j))
+  rw [trivialization_hom, ofBundle, Iso.trans_hom, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom,
+    comp_hom_hom_app, comp_hom_hom_app, ofBundleRestrictLevel_hom_app_hom_hom_app,
+    ofBundle_map_hom_hom_app, ofBundleFreeIso_hom_hom_hom_app]
+  -- The two sides are composed at the bundles of the restricted shtukas and at pullbacks of `V` and
+  -- of `𝒪^n`, which agree by definition.
+  rfl
 
 /-- The inverse form of `trivialization_ofBundle_hom`. -/
 @[simp] theorem trivialization_ofBundle_inv (h : LegsAvoid c x i) {V : FixedRank X n}
@@ -115,33 +117,55 @@ def ofBundle (h : LegsAvoid c x i) {V : FixedRank X n}
       (pullbackFreeIso (pullback.snd S.hom N.hom) _).inv ≫
         (FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom N.hom)).map φ.inv.hom ≫
           (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (levelMap_commSq S i)).inv.app V.obj := by
-  rw [trivialization_inv]
+  rw [trivialization_inv, ofBundle, Iso.trans_inv, Iso.trans_inv, Category.assoc, Iso.app_inv,
+    Functor.mapIso_inv, comp_hom_hom_app, comp_hom_hom_app,
+    ofBundleRestrictLevel_inv_app_hom_hom_app, ofBundle_map_hom_hom_app,
+    ofBundleFreeIso_inv_hom_hom_app]
   -- As in `trivialization_ofBundle_hom`.
-  exact ((congrArg₂ (· ≫ ·) (congrArg₂ (· ≫ ·) (ofBundleFreeIso_inv_hom_hom_app j)
-    (ofBundle_map_hom_hom_app φ.inv j)) (ofBundleRestrictLevel_inv_app_hom_hom_app h V j))).trans
-      (Category.assoc _ _ _)
+  rfl
+
+/-- The level structure on a constant shtuka is natural in the bundle: transporting `φ` along an
+isomorphism `e` of bundles transports the level structure along the isomorphism of constant shtukas
+defined by `e`. -/
+@[simp] theorem ofBundle_mapIso_trans (h : LegsAvoid c x i) {V W : FixedRank X n} (e : V ≅ W)
+    (φ : (FixedRank.pullback i.left).obj W ≅ FixedRank.free N.left n) :
+    ofBundle (ha := ha) h ((FixedRank.pullback i.left).mapIso e ≪≫ φ) =
+      (restrictLevel i h).mapIso ((GlobalShtuka.ofBundle ha c n x).mapIso e) ≪≫ ofBundle h φ := by
+  have hn := (ofBundleRestrictLevel (ha := ha) h).hom.naturality e.hom
+  simp only [Functor.comp_map] at hn
+  refine Iso.ext ?_
+  simp only [ofBundle, Iso.trans_hom, Iso.app_hom, Functor.mapIso_hom, Functor.map_comp,
+    Category.assoc, reassoc_of% hn]
 
 /-- Restricting to `N'` the level structure on a constant shtuka defined by a level structure `φ` on
 the bundle gives the level structure defined by the restriction of `φ`. -/
-theorem restrict_ofBundle (h : LegsAvoid c x i) {V : FixedRank X n}
-    (φ : (FixedRank.pullback i.left).obj V ≅ FixedRank.free N.left n) (u : N' ⟶ N) :
-    (ofBundle (ha := ha) h φ).restrict u rfl (h.comp u) =
-      ofBundle (h.comp u) (((FixedRank.pullbackComp u.left i.left).app V).symm ≪≫
-        (FixedRank.pullback u.left).mapIso φ ≪≫ FixedRank.pullbackFreeIso n u.left) := by
+@[simp] theorem restrict_ofBundle (h : LegsAvoid c x i) {V : FixedRank X n}
+    (φ : (FixedRank.pullback i.left).obj V ≅ FixedRank.free N.left n) (u : N' ⟶ N)
+    {i' : N' ⟶ Over.mk f} (hu : u ≫ i = i') (h' : LegsAvoid c x i') :
+    (ofBundle (ha := ha) h φ).restrict u hu h' =
+      ofBundle h' (eqToIso (congrArg (fun q ↦ (FixedRank.pullback q.left).obj V) hu.symm) ≪≫
+        ((FixedRank.pullbackComp u.left i.left).app V).symm ≪≫
+          (FixedRank.pullback u.left).mapIso φ ≪≫ FixedRank.pullbackFreeIso n u.left) := by
   refine ext_of_trivialization 0 (Iso.ext ?_)
-  have e :=
-    pullback_map_pullbackCompIsoOfCommSq_comp_pullbackFreeIso_hom_of_comp_eq
-      (levelMap_commSq S i) (levelMap_commSq S (u ≫ i)) (levelMap_commSq (f := N.hom) S u)
-      (levelMap_comp rfl) rfl φ.hom.hom
-  rw [FiniteLocallyFreeSheaf.pullbackCompIsoOfEq_rfl] at e
-  rw [trivialization_restrict_hom, trivialization_ofBundle_hom, trivialization_ofBundle_hom]
-  refine e.trans (congrArg (_ ≫ ·) (congrArg (· ≫ _) (congrArg _ ?_)))
-  -- Composition and pullback of sheaves of fixed rank are those of the underlying finite locally
-  -- free sheaves, and the morphisms `eqToHom` in `FixedRank.pullbackComp_inv_app_hom` are
-  -- identities, by definition.
-  exact congrArg₂ (· ≫ ·) ((FixedRank.pullbackComp_inv_app_hom _ _ V).trans
-      ((Category.id_comp _).trans (Category.comp_id _))).symm
-    (congrArg (_ ≫ ·) (FixedRank.pullbackFreeIso_hom_hom n u.left).symm)
+  have hV := FixedRank.eqToHom_comp_pullbackComp_inv_app_hom (congrArg Over.Hom.left hu) V
+  rw [ObjectProperty.FullSubcategory.comp_hom] at hV
+  have hφ : (eqToIso (congrArg (fun q ↦ (FixedRank.pullback q.left).obj V) hu.symm) ≪≫
+      ((FixedRank.pullbackComp u.left i.left).app V).symm ≪≫
+        (FixedRank.pullback u.left).mapIso φ ≪≫ FixedRank.pullbackFreeIso n u.left).hom.hom =
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq (congrArg Over.Hom.left hu)).inv.app V.obj ≫
+        (FiniteLocallyFreeSheaf.pullback u.left).map φ.hom.hom ≫
+          (pullbackFreeIso u.left _).hom := by
+    rw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, eqToIso.hom, Iso.symm_hom, Iso.app_inv,
+      ← Category.assoc, ObjectProperty.FullSubcategory.comp_hom,
+      ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom, hV,
+      Functor.mapIso_hom, FixedRank.pullbackFreeIso_hom_hom]
+    -- The pullback of a morphism of sheaves of fixed rank is that of the underlying one, by
+    -- definition.
+    rfl
+  rw [trivialization_restrict_hom, trivialization_ofBundle_hom, trivialization_ofBundle_hom, hφ]
+  exact pullback_map_pullbackCompIsoOfCommSq_comp_pullbackFreeIso_hom_of_comp_eq
+    (levelMap_commSq S i) (levelMap_commSq S i') (levelMap_commSq (f := N.hom) S u)
+    (levelMap_comp hu) (congrArg Over.Hom.left hu) φ.hom.hom
 
 section Connected
 
@@ -166,6 +190,16 @@ def ofBundleEquiv (h : LegsAvoid c y i) (V : FixedRank X n) :
     (φ : (FixedRank.pullback i.left).obj V ≅ FixedRank.free N.left n) :
     ofBundleEquiv (ha := ha) h V φ = ofBundle h φ := (rfl)
 
+@[simp] theorem ofBundleEquiv_symm_ofBundle (h : LegsAvoid c y i) {V : FixedRank X n}
+    (φ : (FixedRank.pullback i.left).obj V ≅ FixedRank.free N.left n) :
+    (ofBundleEquiv (ha := ha) h V).symm (ofBundle h φ) = φ := by
+  rw [← ofBundleEquiv_apply, Equiv.symm_apply_apply]
+
+@[simp] theorem ofBundle_ofBundleEquiv_symm (h : LegsAvoid c y i) {V : FixedRank X n}
+    (ψ : LevelStructure h ((GlobalShtuka.ofBundle ha c n y).obj V)) :
+    ofBundle h ((ofBundleEquiv h V).symm ψ) = ψ := by
+  rw [← ofBundleEquiv_apply, Equiv.apply_symm_apply]
+
 /-- The level structure on a constant shtuka defined by a level structure on the bundle is
 equivariant for the action of `GL_n(Γ(N, 𝒪_N))`. -/
 @[simp] theorem ofBundle_smul (h : LegsAvoid c y i) {V : FixedRank X n}
@@ -175,18 +209,21 @@ equivariant for the action of `GL_n(Γ(N, 𝒪_N))`. -/
       levelGroupMulEquiv m ha n N Ω A • ofBundle h φ := by
   refine ext_of_trivialization 0 (Iso.ext ?_)
   rw [trivialization_smul_hom, trivialization_ofBundle_hom, trivialization_ofBundle_hom,
-    Aut.smul_iso_hom]
-  have hA := FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom
-    (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom)
-    (A.val.submatrix ULift.down.{u} ULift.down.{u})
-  rw [← FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom] at hA
-  have hφ := (FiniteLocallyFreeSheaf.pullback (pullback.snd
-    (Over.mk (Spec.algebraMap k Ω)).hom N.hom)).map_comp φ.hom.hom
-      (FixedRank.generalLinearGroupMulEquivAutFree N.left n A).asIso.hom.hom
-  -- The trivialization `φ` and the matrix `A` are composed as morphisms of sheaves of fixed rank on
-  -- the left and of finite locally free sheaves on the right, which is the same by definition.
-  exact (congrArg (_ ≫ ·) ((congrArg (· ≫ _) hφ).trans ((Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) hA).trans (Category.assoc _ _ _).symm)))).trans (Category.assoc _ _ _).symm
+    Aut.smul_iso_hom, ObjectProperty.FullSubcategory.comp_hom,
+    FixedRank.generalLinearGroupMulEquivAutFree_apply_asIso_hom_hom]
+  have hA (ψ : (FiniteLocallyFreeSheaf.pullback i.left).obj V.obj ⟶
+      FiniteLocallyFreeSheaf.free N.left (ULift.{u} (Fin n))) :
+      (FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (levelMap_commSq _ i)).hom.app V.obj ≫
+          (FiniteLocallyFreeSheaf.pullback _).map (ψ ≫ FiniteLocallyFreeSheaf.freeMatrixHom
+            (A.val.submatrix ULift.down ULift.down)) ≫ (pullbackFreeIso _ _).hom =
+        ((FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq (levelMap_commSq _ i)).hom.app V.obj ≫
+          (FiniteLocallyFreeSheaf.pullback _).map ψ ≫ (pullbackFreeIso _ _).hom) ≫
+            FiniteLocallyFreeSheaf.freeMatrixHom ((A.val.submatrix ULift.down ULift.down).map
+              (pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom N.hom).appTop) := by
+    simp only [Functor.map_comp, Category.assoc,
+      FiniteLocallyFreeSheaf.pullback_map_freeMatrixHom_comp_pullbackFreeIso_hom]
+  -- The sheaves underlying `i^* V` and `𝒪^n` are those in the type of `ψ`, by definition.
+  exact hA φ.hom.hom
 
 end Connected
 
@@ -200,12 +237,7 @@ level structure. The level structure is `LevelStructure.ofBundle`. -/
 -- Exposed, since the shtuka of an object of the image occurs in the type of its level structure.
 @[expose]
 def ofBundle (h : LegsAvoid c x i) : FixedRank.WithLevel n i.left ⥤ WithLevel ha n h :=
-  CostructuredArrow.map₂ (F := (GlobalShtuka.ofBundle ha c n x).core)
-    (G := (GlobalShtuka.ofBundle ha (PEmpty.elim : PEmpty.{1} → Fin m) n
-      (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom))).core)
-    (ofBundleRestrictLevel h).core.hom
-    (Core.isoMk (x := (GlobalShtuka.ofBundle ha _ n _).core.obj (.mk (FixedRank.free N.left n)))
-      (ofBundleFreeIso ha _ n _)).hom
+  CostructuredArrow.coreMap₂ (ofBundleRestrictLevel h) (ofBundleFreeIso ha _ n _)
 
 @[simp] theorem ofBundle_obj_shtuka (h : LegsAvoid c x i) (V : FixedRank.WithLevel n i.left) :
     ((ofBundle ha h).obj V).shtuka = (GlobalShtuka.ofBundle ha c n x).obj V.bundle := rfl
@@ -213,7 +245,7 @@ def ofBundle (h : LegsAvoid c x i) : FixedRank.WithLevel n i.left ⥤ WithLevel 
 @[simp] theorem ofBundle_obj_levelStructure (h : LegsAvoid c x i)
     (V : FixedRank.WithLevel n i.left) :
     ((ofBundle ha h).obj V).levelStructure = LevelStructure.ofBundle h V.trivialization :=
-  congrArg CoreHom.iso (CostructuredArrow.map₂_obj_hom ..)
+  CostructuredArrow.coreMap₂_obj_hom_iso ..
 
 @[simp] theorem ofBundle_map_left_iso (h : LegsAvoid c x i) {V W : FixedRank.WithLevel n i.left}
     (g : V ⟶ W) :
@@ -230,10 +262,7 @@ theorem isEquivalence_ofBundle {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebr
   have : Nonempty (Over.mk (Spec.algebraMap k Ω)).left :=
     inferInstanceAs (Nonempty (Spec (.of Ω)))
   have := GlobalShtuka.isEquivalence_ofBundle (ha := ha) (n := n) hU
-  have : (GlobalShtuka.ofBundle ha c n y).core.IsEquivalence :=
-    (GlobalShtuka.ofBundle ha c n y).asEquivalence.core.isEquivalence_functor
-  apply +allowSynthFailures CostructuredArrow.isEquivalenceMap₂
-  exact Iso.isIso_hom _
+  exact CostructuredArrow.isEquivalence_coreMap₂ _ _
 
 end WithLevel
 

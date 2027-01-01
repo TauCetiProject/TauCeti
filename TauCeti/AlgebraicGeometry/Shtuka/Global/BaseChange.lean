@@ -117,21 +117,17 @@ def ofBundlePullback {g : X' ⟶ X}
     ofBundle ha c n x ⋙ GlobalShtuka.pullback Φ hΦ h ≅
       FixedRank.pullback g ⋙ ofBundle ha c' n x' :=
   natIsoMk (ModificationChain.constPullbackOfCommSq Φ h sq) fun V ↦ by
-    have hc := ModificationChain.constPullbackOfCommSq_hom_app_app Φ h sq V
-    have hF := congrArg Iso.hom (pullback_obj_frobeniusIso Φ hΦ h ((ofBundle ha c n x).obj V))
-    rw [ofBundle_obj_frobeniusIso] at hF
-    have hF' := congrArg Iso.hom (ofBundle_obj_frobeniusIso (ha := ha) (c := c') (x := x')
-      ((FixedRank.pullback g).obj V))
     have e := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_hom_app_of_comp_eq
       (partialFrobenius_fst (IsPullback.of_hasPullback S'.hom f').flip ha)
       (partialFrobenius_fst (IsPullback.of_hasPullback S.hom f).flip ha) ⟨hΦ.symm⟩ sq sq V.obj
-    have h₀ := FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_inv_app_eq_flip ⟨hΦ.symm⟩
-      ((FiniteLocallyFreeSheaf.pullback (pullback.snd S.hom f)).obj V.obj)
-    -- The bundles of a constant shtuka and of its pullback are the pullbacks of `V`, by definition.
-    refine (congrArg₂ (· ≫ ·) hF (hc _)).trans
-      (Eq.trans ?_ (congrArg₂ (· ≫ ·) (congrArg _ (hc 0)) hF').symm)
-    exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) e).trans
-      ((congrArg (· ≫ _) h₀.symm).trans (Iso.inv_hom_id_app_assoc _ _ _)))
+    rw [← FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_inv_app_eq_flip ⟨hΦ⟩, ← Iso.app_inv,
+      Iso.eq_inv_comp, Iso.app_hom] at e
+    dsimp only [Functor.comp_obj]
+    rw [ModificationChain.constPullbackOfCommSq_hom_app_app,
+      ModificationChain.constPullbackOfCommSq_hom_app_app, pullback_obj_frobeniusIso,
+      ofBundle_obj_frobeniusIso, ofBundle_obj_frobeniusIso, Iso.trans_hom]
+    -- The bundles of a constant shtuka are the pullbacks of `V`, by definition.
+    exact (Category.assoc _ _ _).trans e
 
 /-! On bundles, `ofBundlePullback` is the comparison of pullbacks around the square. -/
 

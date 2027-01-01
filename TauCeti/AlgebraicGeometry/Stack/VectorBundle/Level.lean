@@ -751,7 +751,7 @@ rank `n` on `T ×_B X` with full level structure along `T ×_B N ⟶ T ×_B X`, 
 @[expose]
 noncomputable def toWithLevel (T : Over B) : (vectorBundleLevelStack n i).obj (.mk (op T)) ⥤
     FixedRank.WithLevel n (((Over.fiberProduct B).map i).app T) where
-  obj x := FixedRank.WithLevel.mk ((vectorBundleStack.objEquiv n X T).functor.obj
+  obj x := CostructuredArrow.coreMk ((vectorBundleStack.objEquiv n X T).functor.obj
     (((forget n i).app (.mk (op T))).toFunctor.obj x)).of (trivialization x)
   map g := CostructuredArrow.homMk ((vectorBundleStack.objEquiv n X T).functor.map
     (((forget n i).app (.mk (op T))).toFunctor.map g))
@@ -768,7 +768,7 @@ variable {n i} {T : Over B}
 
 @[simp]
 lemma toWithLevel_obj (x : (vectorBundleLevelStack n i).obj (.mk (op T))) :
-    (toWithLevel n i T).obj x = FixedRank.WithLevel.mk
+    (toWithLevel n i T).obj x = CostructuredArrow.coreMk
       ((vectorBundleStack.objEquiv n X T).functor.obj
         (((forget n i).app (.mk (op T))).toFunctor.obj x)).of (trivialization x) :=
   rfl
@@ -782,18 +782,27 @@ lemma toWithLevel_map_left {x y : (vectorBundleLevelStack n i).obj (.mk (op T))}
 instance isEquivalence_toWithLevel : (toWithLevel n i T).IsEquivalence where
   faithful := ⟨fun h ↦ ((forget n i).app (.mk (op T))).toFunctor.map_injective
     ((vectorBundleStack.objEquiv n X T).functor.map_injective congr(($h).left))⟩
+  -- By definition (`toWithLevel_obj`, `toWithLevel_map_left`) the trivialization of the image of
+  -- `x` is `trivialization x`, and the first component of the image of `v` is the image of `v` in
+  -- the stack of bundles.
   full := ⟨fun {x y} g ↦ by
     obtain ⟨u, hu⟩ := (vectorBundleStack.objEquiv n X T).functor.map_surjective g.left
-    obtain ⟨v, rfl⟩ := (exists_map_eq_iff (x := x) (y := y) u).mpr (by
-      rw [hu]
-      exact FixedRank.WithLevel.map_left_comp_trivialization g)
-    exact ⟨v, CostructuredArrow.hom_ext _ _ hu⟩⟩
+    have hg : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map g.left.iso.hom ≫
+        (trivialization y).hom = (trivialization x).hom :=
+      CostructuredArrow.map_left_iso_hom_comp_hom_iso_hom g
+    obtain ⟨v, rfl⟩ := (exists_map_eq_iff (x := x) (y := y) u).mpr (by rw [hu]; exact hg)
+    exact ⟨v, CostructuredArrow.hom_ext _ _ ((toWithLevel_map_left v).trans hu)⟩⟩
   essSurj := ⟨fun V ↦ by
     let e := (vectorBundleStack.objEquiv n X T).functor.objObjPreimageIso V.left
     let φ := (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).mapIso e.hom.iso ≪≫
       V.trivialization
-    exact ⟨mk _ φ, ⟨FixedRank.WithLevel.isoMk e.hom.iso
-      (congrArg Iso.hom (trivialization_mk _ φ)).symm⟩⟩⟩
+    -- The left-hand side is `φ.hom`. The two sides are compared by `trivialization_mk` as a term,
+    -- since `T ×_B X` is written as a pullback there and as `Over.fiberProduct` here.
+    have hφ : (FixedRank.pullback (((Over.fiberProduct B).map i).app T)).map e.hom.iso.hom ≫
+        V.trivialization.hom = (trivialization (mk _ φ)).hom :=
+      (congrArg Iso.hom (trivialization_mk _ φ)).symm
+    -- The bundle underlying `mk _ φ` is the given one, by definition (`forget_app_obj_mk`).
+    exact ⟨mk _ φ, ⟨CostructuredArrow.coreIsoMk e.hom.iso hφ⟩⟩⟩
 
 variable (n i T)
 
