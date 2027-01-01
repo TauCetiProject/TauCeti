@@ -32,7 +32,8 @@ nonarchimedean, for example a Weil group.
 ## Main results
 
 * `TauCeti.Langlands.LHom.isLocallyConstant_cocycle`: the cocycle of an L-homomorphism with complex
-  coefficients is locally constant.
+  coefficients is locally constant, if the target group is of finite type and `W` acts on it through
+  a finite quotient.
 * `TauCeti.Langlands.LHom.isAdmissible_of_compactSpace`: L-homomorphisms over a profinite group with
   complex coefficients are admissible.
 
@@ -50,9 +51,10 @@ namespace TauCeti.Langlands.LHom
 universe u
 
 /-- **The cocycle of an L-homomorphism with complex coefficients is locally constant.** Here `W` is
-a nonarchimedean group, for example the Galois group or the Weil group of a field, that acts on the
-target through a finite quotient. -/
-theorem isLocallyConstant_cocycle {E : Type u} [NormedField E] [NormSMulClass ℤ E]
+a nonarchimedean group, for example the Galois group or the Weil group of a field, the target group
+is of finite type and `W` acts on it through a finite quotient. The coefficients can be any normed
+commutative ring with `‖n • x‖ = |n| * ‖x‖` for integers `n`. -/
+theorem isLocallyConstant_cocycle {E : Type u} [NormedCommRing E] [NormSMulClass ℤ E]
     {A B : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E B] {W : Type*} [Group W]
     [TopologicalSpace W] [NonarchimedeanGroup W] {σ : W →* Aut A} {τ : W →* Aut B}
     [Finite τ.range] (φ : LHom σ τ) : IsLocallyConstant φ.cocycle := by

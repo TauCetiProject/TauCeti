@@ -20,7 +20,7 @@ import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
 Let `F` be a function field over a finite field `k`, let `W` be its Weil group and let `Γ` be its
 Galois group for a separable closure. More generally `F` can be any field over `k`, with a normal
 extension in place of the separable closure. Let `W` act on two affine groups `G₁` and `G₂` over a
-topological field `E`, and let `(f, a)` be an L-homomorphism from `G₁(E) ⋊ W` to `G₂(E) ⋊ W`. This
+topological ring `E`, and let `(f, a)` be an L-homomorphism from `G₁(E) ⋊ W` to `G₂(E) ⋊ W`. This
 file is about its continuous crossed cocycle `a : W → G₂(E)`. For trivial `G₁` the L-homomorphisms
 are the continuous crossed cocycles (`TauCeti.Langlands.LHom.equivCocycle`), that is, the Langlands
 parameters of `G₂`, without a condition on the ramification.
@@ -39,8 +39,9 @@ inflated from `Γ` if and only if
 * the values of `a` lie in a compact set, for totally disconnected coefficients such as an algebraic
   closure of `ℚ_ℓ`.
 
-For this `F` has finitely many constants, and its extension contains a separable closure of `k`. The
-unramified character `w ↦ z ^ deg w` shows the difference between the two cases. It is the
+For this `F` has finitely many constants, and its extension contains a separable closure of `k`. In
+the second case the coordinate ring of `G₁` is also projective over `E`, for example `E` a field.
+The unramified character `w ↦ z ^ deg w` shows the difference between the two cases. It is the
 restriction of a continuous character of `Γ` if and only if `z` is a root of unity, for complex `z`,
 and if and only if `z` is a unit of the ring of integers, for `ℓ`-adic `z`.
 
@@ -76,21 +77,23 @@ variable {k F L : Type*} [Field k] [Fintype k] [Field F] [Field L] [Algebra F L]
 
 section Complex
 
-variable [Infinite (algebraicClosure k L)] {E : Type u} [NormedField E] [NormSMulClass ℤ E]
+variable [Infinite (algebraicClosure k L)] {E : Type u} [NormedCommRing E] [NormSMulClass ℤ E]
   {A B : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E B] {σ : WeilGroup k F L →* Aut A}
   {τ : WeilGroup k F L →* Aut B} [Finite τ.range]
 
 /-- **A complex cocycle takes finitely many values on the geometric subgroup** of the Weil group,
-which is the kernel of the degree. -/
+which is the kernel of the degree. Here the target is of finite type and the Weil group acts on it
+through a finite quotient. -/
 theorem finite_image_cocycle_ker_degree (φ : LHom σ τ) :
     (φ.cocycle '' (WeilGroup.degree k F L).ker).Finite := by
   have := isCompact_iff_compactSpace.1 (WeilGroup.isCompact_ker_degree k F L)
   rw [← Set.range_domRestrict]
   exact (φ.isLocallyConstant_cocycle.comp_continuous continuous_subtypeVal).range_finite
 
-/-- **A complex cocycle is trivial on the geometric subgroup of a finite extension.** There is a
-finite normal extension `M` of `F` in `L` such that the cocycle of a complex L-homomorphism is
-trivial on all `w` of degree `0` that fix `M`. -/
+/-- **A complex cocycle is trivial on the geometric subgroup of a finite extension.** Let the target
+be of finite type and let the Weil group act on it through a finite quotient. Then there is a finite
+normal extension `M` of `F` in `L` such that the cocycle of a complex L-homomorphism is trivial on
+all `w` of degree `0` that fix `M`. -/
 theorem exists_intermediateField_forall_cocycle_eq_one (φ : LHom σ τ) :
     ∃ M : IntermediateField F L, FiniteDimensional F M ∧ Normal F M ∧
       ∀ w, WeilGroup.degree k F L w = 1 → WeilGroup.toGal k F L w ∈ M.fixingSubgroup →
@@ -119,11 +122,14 @@ variable [IsSepClosed (algebraicClosure k L)] [Algebra k F] [IsScalarTower k F L
 omit [IsSepClosed (algebraicClosure k L)] in
 /-- The cocycle of an L-homomorphism over the Weil group, as a cocycle for the restriction of the
 action of `Gal(L/F)` on points. The L-homomorphism comes from `Gal(L/F)` if and only if this cocycle
-does. -/
+does, if the compatibility with a homomorphism of affine groups is a closed condition on
+`Gal(L/F)`. -/
 private theorem exists_crossedCocycle_exists_comap_continuousToGal_eq_iff
-    [Infinite (algebraicClosure k L)] {E : Type u} [Field E] [TopologicalSpace E] [T2Space E]
+    [Infinite (algebraicClosure k L)] {E : Type u} [CommRing E] [TopologicalSpace E]
     {A B : _root_.CommHopfAlgCat.{u} E} {σ : Gal(L/F) →* Aut A} {τ : Gal(L/F) →* Aut B}
     (hσ : IsOpen (σ.ker : Set Gal(L/F))) (hτ : IsOpen (τ.ker : Set Gal(L/F)))
+    (hcl : ∀ c : CrossedCocycle (pointsAction τ E), Continuous c → ∀ f f' : B ⟶ A,
+      IsClosed {g | c g • f = f'})
     (φ : LHom (σ.comp (WeilGroup.continuousToGal k F L : WeilGroup k F L →* Gal(L/F)))
       (τ.comp (WeilGroup.continuousToGal k F L : WeilGroup k F L →* Gal(L/F)))) :
     ∃ a : CrossedCocycle ((pointsAction τ E).comp (WeilGroup.toGal k F L)), ⇑a = φ.cocycle ∧
@@ -134,15 +140,16 @@ private theorem exists_crossedCocycle_exists_comap_continuousToGal_eq_iff
     (by simp [pointsAction_comp])
   have ha : ⇑a = φ.cocycle := funext fun w ↦ by simp [a]
   refine ⟨a, ha, ?_⟩
-  rw [exists_comap_eq_iff hσ hτ (by simpa using WeilGroup.denseRange_toGal k F L)]
+  rw [exists_comap_eq_iff_of_isClosed hσ hτ (by simpa using WeilGroup.denseRange_toGal k F L) hcl]
   simp [CrossedCocycle.ext_iff, ha]
 
 /-- **Inflated complex L-homomorphisms.** Let `Gal(L/F)` act on the source and on the target with
 open kernels, and let the target be of finite type. An L-homomorphism over the Weil group with
 complex coefficients is the inflation of one over `Gal(L/F)` if and only if its cocycle takes
-finitely many values. The inflated L-homomorphism determines the other one, by
+finitely many values. The coefficients can be any normed commutative ring with
+`‖n • x‖ = |n| * ‖x‖` for integers `n`. The inflated L-homomorphism determines the other one, by
 `TauCeti.Langlands.LHom.comap_injective`. -/
-theorem exists_comap_continuousToGal_eq_iff_finite {E : Type u} [NormedField E]
+theorem exists_comap_continuousToGal_eq_iff_finite {E : Type u} [NormedCommRing E]
     [NormSMulClass ℤ E] {A B : _root_.CommHopfAlgCat.{u} E} [Algebra.FiniteType E B]
     {σ : Gal(L/F) →* Aut A} {τ : Gal(L/F) →* Aut B} (hσ : IsOpen (σ.ker : Set Gal(L/F)))
     (hτ : IsOpen (τ.ker : Set Gal(L/F)))
@@ -155,7 +162,9 @@ theorem exists_comap_continuousToGal_eq_iff_finite {E : Type u} [NormedField E]
   have : τ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   have : (pointsAction τ E).ker.FiniteIndex :=
     Subgroup.finiteIndex_of_le (ker_le_ker_pointsAction τ E)
-  obtain ⟨a, ha, h⟩ := exists_crossedCocycle_exists_comap_continuousToGal_eq_iff hσ hτ φ
+  obtain ⟨a, ha, h⟩ := exists_crossedCocycle_exists_comap_continuousToGal_eq_iff hσ hτ
+    (fun _ hc f f' ↦ ((CrossedCocycle.isLocallyConstant_of_hasNoSmallSubgroups hc
+      PointTopology.hasNoSmallSubgroups).comp (· • f)).isClosed_fiber f') φ
   rw [h, ← ha]
   exact CrossedCocycle.exists_continuous_comap_eq_iff_finite PointTopology.hasNoSmallSubgroups
     (WeilGroup.denseRange_toGal k F L)
@@ -163,11 +172,13 @@ theorem exists_comap_continuousToGal_eq_iff_finite {E : Type u} [NormedField E]
     (ha ▸ φ.continuous_cocycle)
 
 /-- **Inflated L-homomorphisms with totally disconnected coefficients.** Let `Gal(L/F)` act on the
-source and on the target with open kernels, and let `E` be a totally disconnected field, for example
-an algebraic closure of `ℚ_ℓ`. An L-homomorphism over the Weil group is the inflation of one over
+source and on the target with open kernels, and let `E` be a totally disconnected topological
+commutative ring over which the coordinate ring of the source is projective, for example an
+algebraic closure of `ℚ_ℓ`. An L-homomorphism over the Weil group is the inflation of one over
 `Gal(L/F)` if and only if the values of its cocycle lie in a compact set. -/
-theorem exists_comap_continuousToGal_eq_iff_isCompact {E : Type u} [Field E] [TopologicalSpace E]
-    [IsTopologicalRing E] [TotallyDisconnectedSpace E] {A B : _root_.CommHopfAlgCat.{u} E}
+theorem exists_comap_continuousToGal_eq_iff_isCompact {E : Type u} [CommRing E]
+    [TopologicalSpace E] [IsTopologicalRing E] [TotallyDisconnectedSpace E]
+    {A B : _root_.CommHopfAlgCat.{u} E} [Module.Projective E A]
     {σ : Gal(L/F) →* Aut A} {τ : Gal(L/F) →* Aut B} (hσ : IsOpen (σ.ker : Set Gal(L/F)))
     (hτ : IsOpen (τ.ker : Set Gal(L/F)))
     {φ : LHom (σ.comp (WeilGroup.continuousToGal k F L : WeilGroup k F L →* Gal(L/F)))
@@ -175,7 +186,8 @@ theorem exists_comap_continuousToGal_eq_iff_isCompact {E : Type u} [Field E] [To
     (∃ ψ : LHom σ τ, ψ.comap (WeilGroup.continuousToGal k F L) = φ) ↔
       ∃ K : Set (WithConv (B →ₐ[E] E)), IsCompact K ∧ ∀ w, φ.cocycle w ∈ K := by
   have := LGroup.isTopologicalGroup hτ E
-  obtain ⟨a, ha, h⟩ := exists_crossedCocycle_exists_comap_continuousToGal_eq_iff hσ hτ φ
+  obtain ⟨a, ha, h⟩ := exists_crossedCocycle_exists_comap_continuousToGal_eq_iff hσ hτ
+    (fun _ hc f f' ↦ (CommHopfAlgCat.Hom.isClosed_setOf_smul_eq f f').preimage hc) φ
   rw [h, ← ha]
   exact CrossedCocycle.exists_continuous_comap_eq_iff_isCompact (WeilGroup.denseRange_toGal k F L)
     (fun _ hU _ ↦ WeilGroup.exists_mem_nhds_one_preimage_toGal_subset hU)

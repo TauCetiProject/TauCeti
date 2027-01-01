@@ -36,7 +36,9 @@ cocycle on `D` extends to a continuous one on `G` if its values lie in a compact
 disconnected set. So if `H` is totally disconnected, for example a group over an extension of `ℚ_p`,
 then the condition for an extension is that the values lie in a compact set. If `H` has no small
 subgroups, for example for a group over `ℂ`, and `G` is profinite and acts through a finite
-quotient, then it is that there are finitely many values.
+quotient, then it is that there are finitely many values. For the trivial action the crossed
+cocycles are homomorphisms, and every continuous homomorphism from `D` to a profinite group extends
+to `G`, even if `G` is not compact.
 
 ## Main results
 
@@ -50,6 +52,8 @@ quotient, then it is that there are finitely many values.
 * `TauCeti.CrossedCocycle.exists_continuous_comap_eq_iff_isCompact` and
   `TauCeti.CrossedCocycle.exists_continuous_comap_eq_iff_finite`: the criteria for totally
   disconnected coefficients and for coefficients with no small subgroups.
+* `DenseRange.exists_continuous_comp_eq`: the extension of a continuous homomorphism to a profinite
+  group.
 -/
 
 public section
@@ -149,9 +153,9 @@ variable [Group D] [TopologicalSpace D] [Group G] [CompactSpace G] [TopologicalS
   {β : G →* MulAut H} [IsTopologicalGroup (H ⋊[β] G)] {ι : D →* G} {c : CrossedCocycle (β.comp ι)}
 
 omit [TopologicalSpace D] in
-/-- Let `c` be a crossed cocycle with values in the disjoint union of two closed compact sets `B`
-and `B'`. Whether `c (d * u)` lies in `B` is determined, for all `d` at the same time, by a point
-`h₀` close to `c u`. -/
+/-- Let `G` be compact and let `H ⋊ G` be a topological group. Let `c` be a crossed cocycle with
+values in the disjoint union of two closed compact sets `B` and `B'`. Whether `c (d * u)` lies in
+`B` is determined, for all `d` at the same time, by a point `h₀` close to `c u`. -/
 private theorem eventually_forall_mem_iff {B B' : Set H} (hB : IsCompact B ∧ IsClosed B)
     (hB' : IsCompact B' ∧ IsClosed B') (hBB' : Disjoint B B') (hcB : ∀ d, c d ∈ B ∪ B') {h₀ : H}
     (h₀c : h₀ ∈ closure (Set.range c)) :
@@ -199,21 +203,19 @@ theorem tendsto_comap_nhds_one_of_isTotallyDisconnected
   have hev {h₀ : H} (h₀c : h₀ ∈ closure (Set.range c)) :=
     eventually_forall_mem_iff hB hB' hBB' (fun d ↦ hKB (hcK d)) h₀c
   -- The elements whose right translation preserves `c ⁻¹ B` form an open subgroup of finite index.
-  let U : Subgroup D :=
-    { carrier := {u | ∀ d, c (d * u) ∈ B ↔ c d ∈ B}
-      one_mem' := fun d ↦ by rw [mul_one]
-      mul_mem' := fun {u v} hu hv d ↦ by rw [← mul_assoc, hv, hu]
-      inv_mem' := fun {u} hu d ↦ by rw [← hu, inv_mul_cancel_right] }
+  let U : Subgroup D := rightTranslationStabilizer fun d ↦ c d ∈ B
+  have hU {u : D} : u ∈ U ↔ ∀ d, (c (d * u) ∈ B ↔ c d ∈ B) := by simp [U]
   have hUo : IsOpen (U : Set D) := isOpen_iff_mem_nhds.2 fun u₀ hu₀ ↦ by
-    filter_upwards [hc.continuousAt.eventually (hev (subset_closure ⟨u₀, rfl⟩))] with u hu d
-    rw [hu u rfl d, ← hu₀ d, c.apply_mul, MonoidHom.comp_apply]
+    filter_upwards [hc.continuousAt.eventually (hev (subset_closure ⟨u₀, rfl⟩))] with u hu
+    refine hU.2 fun d ↦ ?_
+    rw [hu u rfl d, ← hU.1 hu₀ d, c.apply_mul, MonoidHom.comp_apply]
   have hUf : U.FiniteIndex := by
     obtain ⟨t, hcov⟩ := (hK.closure_of_subset (Set.range_subset_iff.2 hcK)).elim_nhds_subcover' _
       fun _ h ↦ hev h
     choose p hp hpc using fun u ↦ Set.mem_iUnion₂.1 (hcov (subset_closure ⟨u, rfl⟩))
     have : Finite (D ⧸ U) := .of_injective (fun x ↦ (⟨p x.out, hp _⟩ : t)) fun x y hxy ↦ by
       rw [← x.out_eq', ← y.out_eq']
-      refine QuotientGroup.eq.2 fun d ↦ ?_
+      refine QuotientGroup.eq.2 (hU.2 fun d ↦ ?_)
       have hxy' : p x.out = p y.out := congrArg Subtype.val hxy
       have h₁ := hpc x.out x.out rfl (d * x.out⁻¹)
       have h₂ := hpc y.out y.out rfl (d * x.out⁻¹)
@@ -222,7 +224,7 @@ theorem tendsto_comap_nhds_one_of_isTotallyDisconnected
     exact Subgroup.finiteIndex_of_finite_quotient
   obtain ⟨V, hV, hVU⟩ := hfi U hUo hUf
   refine mem_map.2 ⟨V, hV, fun u hu ↦ ?_⟩
-  have h := (hVU hu 1).2 (c.apply_one.symm ▸ h1B)
+  have h := (hU.1 (hVU hu) 1).2 (c.apply_one.symm ▸ h1B)
   rw [one_mul] at h
   exact hBA h
 
@@ -277,3 +279,33 @@ theorem exists_continuous_comap_eq_iff_finite [TotallyDisconnectedSpace G] [β.k
 end Compact
 
 end TauCeti.CrossedCocycle
+
+open TauCeti in
+/-- **Extension of a homomorphism to a profinite group.** Let `ι : D →* G` be a homomorphism with
+dense image to a topological group, and suppose that every open subgroup of finite index in `D`
+contains the preimage of a neighbourhood of `1`. Then a continuous homomorphism from `D` to a
+profinite group is the restriction of a continuous homomorphism from `G`. -/
+theorem DenseRange.exists_continuous_comp_eq {D G P : Type*} [Group D] [TopologicalSpace D]
+    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Group P] [TopologicalSpace P]
+    [IsTopologicalGroup P] [CompactSpace P] [TotallyDisconnectedSpace P] {ι : D →* G}
+    (hι : DenseRange ι)
+    (hfi : ∀ U : Subgroup D, IsOpen (U : Set D) → U.FiniteIndex → ∃ V ∈ 𝓝 (1 : G), ι ⁻¹' V ⊆ U)
+    {φ : D →* P} (hφ : Continuous φ) : ∃ Φ : G →* P, Continuous Φ ∧ Φ.comp ι = φ := by
+  -- Homomorphisms are crossed cocycles for the trivial action.
+  have : IsTopologicalGroup (P ⋊[(1 : G →* MulAut P)] G) :=
+    isTopologicalGroup_of_continuous_action continuous_snd
+  let c : CrossedCocycle ((1 : G →* MulAut P).comp ι) :=
+    (CrossedCocycle.equivMonoidHom.symm φ).comapOfEq (.id _) (by simp)
+  have hc (d : D) : c d = φ d := by simp [c]
+  have ht : Tendsto c (Filter.comap ι (𝓝 1)) (𝓝 1) := fun A hA ↦ by
+    obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean A hA
+    have := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
+    have : N.toSubgroup.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+    obtain ⟨V, hV, hVN⟩ := hfi (N.toSubgroup.comap φ) (N.isOpen.preimage hφ) inferInstance
+    exact mem_map.2 ⟨V, hV, fun d hd ↦ hN (by simpa [hc] using hVN hd)⟩
+  obtain ⟨c', hc', h⟩ := CrossedCocycle.exists_continuous_comap_eq_of_tendsto hι ht isCompact_univ
+    fun _ ↦ Set.mem_univ _
+  refine ⟨CrossedCocycle.equivMonoidHom c', hc'.congr fun g ↦ by simp, MonoidHom.ext fun d ↦ ?_⟩
+  have hd := DFunLike.congr_fun h d
+  rw [CrossedCocycle.comap_apply, hc] at hd
+  simpa using hd

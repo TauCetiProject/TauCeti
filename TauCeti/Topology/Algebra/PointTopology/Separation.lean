@@ -243,7 +243,8 @@ open CategoryTheory in
 open scoped TauCeti.PointTopology in
 /-- **Transporters of homomorphisms are closed.** The `k`-points of `Spec H` that conjugate a
 homomorphism `h` from `Spec L` to `Spec H` into another homomorphism `h'` form a closed set. Here
-`L` is projective as a `k`-module, as in `CommHopfAlgCat.Hom.isClosed_stabilizer`. -/
+`k` is Hausdorff and `L` is projective as a `k`-module, as in
+`CommHopfAlgCat.Hom.isClosed_stabilizer`. -/
 theorem CommHopfAlgCat.Hom.isClosed_setOf_smul_eq {k : Type*} [CommRing k] [TopologicalSpace k]
     [T2Space k] {H L : CommHopfAlgCat k} [Module.Projective k L] (h h' : H ⟶ L) :
     IsClosed {g : WithConv (H →ₐ[k] k) | g • h = h'} := by

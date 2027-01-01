@@ -12,7 +12,7 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.GroupTheory.CrossedCocycle.DenseExtension
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Degree
-import Mathlib.Topology.Algebra.ClopenNhdofOne
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Extension
 
 /-!
 # The Galois group as the profinite completion of the Weil group
@@ -48,7 +48,7 @@ subgroup of index `3` that is dense in `Gal(E/F)`.
 
 public section
 
-open SemidirectProduct Topology
+open Topology
 
 namespace TauCeti
 
@@ -75,8 +75,9 @@ namespace WeilGroup
 
 variable {k}
 
-/-- An open subgroup of finite index in the Weil group contains the preimage of a neighbourhood of
-`1` in `Gal(E/F)`. This is the hypothesis of the extension theorems for dense homomorphisms, such as
+/-- If the constants of `E` are separably closed, then an open subgroup of finite index in the Weil
+group contains the preimage of a neighbourhood of `1` in `Gal(E/F)`. This is the hypothesis of the
+extension theorems for dense homomorphisms, such as
 `TauCeti.CrossedCocycle.exists_continuous_comap_eq_of_denseRange`. -/
 theorem exists_mem_nhds_one_preimage_toGal_subset {U : Subgroup (WeilGroup k F E)}
     (hU : IsOpen (U : Set (WeilGroup k F E))) [U.FiniteIndex] :
@@ -89,24 +90,17 @@ theorem exists_mem_nhds_one_preimage_toGal_subset {U : Subgroup (WeilGroup k F E
 
 variable [Normal F E]
 
-/-- **Open subgroups of finite index in the Weil group** are preimages of open subgroups of
-`Gal(E/F)`. -/
+/-- **Open subgroups of finite index in the Weil group** of a normal extension `E / F` are preimages
+of open subgroups of `Gal(E/F)`, if the constants of `E` are separably closed. -/
 theorem exists_openSubgroup_comap_toGal_eq {U : Subgroup (WeilGroup k F E)}
     (hU : IsOpen (U : Set (WeilGroup k F E))) [U.FiniteIndex] :
     ∃ V : OpenSubgroup Gal(E/F), V.toSubgroup.comap (toGal k F E) = U := by
   obtain ⟨V, hV, hVU⟩ := exists_mem_nhds_one_preimage_toGal_subset hU
-  -- If `N` is an open normal subgroup contained in `V`, then `U` is the preimage of `N * U`.
-  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one isOpen_interior
-    (mem_interior_iff_mem_nhds.2 hV)
-  refine ⟨⟨N.toSubgroup ⊔ U.map (toGal k F E), Subgroup.isOpen_mono le_sup_left N.isOpen⟩,
-    le_antisymm (fun w hw ↦ ?_) fun w hw ↦ Subgroup.mem_sup_right ⟨w, hw, rfl⟩⟩
-  obtain ⟨n, hn, _, ⟨u, hu, rfl⟩, h⟩ := Subgroup.mem_sup_of_normal_left.1 hw
-  have hn' : toGal k F E (w * u⁻¹) = n := by simp [← h]
-  have hwu : w * u⁻¹ ∈ U := hVU (Set.mem_preimage.2 (interior_subset (hN (hn' ▸ hn))))
-  simpa using mul_mem hwu hu
+  exact U.exists_openSubgroup_comap_eq_of_preimage_subset hV hVU
 
-/-- **Open subgroups of finite index in the Weil group are Weil groups of finite extensions**: such
-a subgroup consists of the elements that fix a finite separable extension `M` of `F` in `E`. -/
+/-- **Open subgroups of finite index in the Weil group are Weil groups of finite extensions.** Let
+`E / F` be normal and let the constants of `E` be separably closed. Then such a subgroup consists of
+the elements that fix a finite separable extension `M` of `F` in `E`. -/
 theorem exists_fixingSubgroup_comap_toGal_eq {U : Subgroup (WeilGroup k F E)}
     (hU : IsOpen (U : Set (WeilGroup k F E))) [U.FiniteIndex] :
     ∃ M : IntermediateField F E, FiniteDimensional F M ∧ Algebra.IsSeparable F M ∧
@@ -128,27 +122,16 @@ theorem exists_fixingSubgroup_comap_toGal_eq {U : Subgroup (WeilGroup k F E)}
   rw [IntermediateField.fixingSubgroup_inf_separableClosure, fixingSubgroup_fixedField V.isClosed,
     hV]
 
-/-- **Extension to the Galois group.** A continuous homomorphism from the Weil group to a profinite
-group is the restriction of a continuous homomorphism from `Gal(E/F)`. -/
+/-- **Extension to the Galois group.** Let `E / F` be normal, let `F` have finitely many constants
+and let the constants of `E` be separably closed. A continuous homomorphism from the Weil group to a
+profinite group is the restriction of a continuous homomorphism from `Gal(E/F)`. -/
 theorem exists_continuous_comp_toGal_eq [Algebra k F] [IsScalarTower k F E]
     [FiniteDimensional k (algebraicClosure k F)] {P : Type*} [Group P] [TopologicalSpace P]
     [IsTopologicalGroup P] [CompactSpace P] [TotallyDisconnectedSpace P]
     {φ : WeilGroup k F E →* P} (hφ : Continuous φ) :
-    ∃ Φ : Gal(E/F) →* P, Continuous Φ ∧ Φ.comp (toGal k F E) = φ := by
-  -- Homomorphisms are crossed cocycles for the trivial action.
-  have : IsTopologicalGroup (P ⋊[(1 : Gal(E/F) →* MulAut P)] Gal(E/F)) :=
-    isTopologicalGroup_of_continuous_action continuous_snd
-  let c : CrossedCocycle ((1 : Gal(E/F) →* MulAut P).comp (toGal k F E)) :=
-    (CrossedCocycle.equivMonoidHom.symm φ).comapOfEq (.id _) (by simp)
-  have hc (w : WeilGroup k F E) : c w = φ w := by simp [c]
-  obtain ⟨c', hc', h⟩ := CrossedCocycle.exists_continuous_comap_eq_of_denseRange (c := c)
-    (denseRange_toGal k F E) (fun _ hU _ ↦ exists_mem_nhds_one_preimage_toGal_subset hU)
-    (hφ.congr fun w ↦ (hc w).symm) isCompact_univ
-    (isTotallyDisconnected_of_totallyDisconnectedSpace _) fun _ ↦ Set.mem_univ _
-  refine ⟨CrossedCocycle.equivMonoidHom c', hc'.congr fun σ ↦ by simp, MonoidHom.ext fun w ↦ ?_⟩
-  have hw := DFunLike.congr_fun h w
-  rw [CrossedCocycle.comap_apply, hc] at hw
-  simpa using hw
+    ∃ Φ : Gal(E/F) →* P, Continuous Φ ∧ Φ.comp (toGal k F E) = φ :=
+  (denseRange_toGal k F E).exists_continuous_comp_eq
+    (fun _ hU _ ↦ exists_mem_nhds_one_preimage_toGal_subset hU) hφ
 
 end WeilGroup
 
