@@ -76,15 +76,15 @@ theorem HasTimeIndependentFloerTrajectories.isRecordEmbedding_orbitCylinder
       (contractibleLoopAction ω.val fun _ ↦ H)
       (fun x₀ x₁ u ↦ u ∈ floerTrajectorySpace ω (fun _ ↦ H)
         (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁)
-      (fun p _ ↦ p) (φ.orbitCylinder ε) where
-  isEmbedding := φ.isEmbedding_orbitCylinder ε
+      (fun p _ ↦ p) (φ.timeChange ε).orbitCylinder where
+  isEmbedding := (φ.timeChange ε).isEmbedding_orbitCylinder
   end_injective _ _ h := congrFun h 0
   exists_flow_eq_iff {x x'} := by
-    simp only [Flow.translationFlow_orbitCylinder]
-    exact (mul_left_surjective₀ hε.ne').exists (p := fun t ↦ φ.orbitCylinder ε (φ t x) = x')
-      |>.symm
+    simp only [Flow.translationFlow_orbitCylinder, Flow.timeChange_apply]
+    exact (mul_left_surjective₀ hε.ne').exists
+      (p := fun t ↦ (φ.timeChange ε).orbitCylinder (φ t x) = x') |>.symm
   apply_eq x := by
-    simp only [Flow.orbitCylinder_apply, mul_zero, Flow.map_zero_apply]
+    simp only [Flow.orbitCylinder_apply, Flow.map_zero_apply]
     exact hωe.contractibleLoopAction_const_autonomous x
   end_eq := hωe.contractibleLoopAction_const_autonomous
   rel {p q _} hy := (hti.image_orbitCylinder hJ hH hε hXH hφ p q).subset (mem_image_of_mem _ hy)
@@ -143,7 +143,7 @@ theorem brokenOrbitSpaceHomeomorph_apply (hp : (fun _ ↦ p) = x₀) (hq : (fun 
     (hti.brokenOrbitSpaceHomeomorph c hJ hωe hH hε hXH hφ hp hq w).val i z =
       φ (ε * z.1) (w.val ⟨i, (floerLevels_eq_of_const_eq hωe hp hq).subset i.property⟩) := by
   rw [coe_brokenOrbitSpaceHomeomorph_eq_mapRecord, Flow.IsRecordEmbedding.mapRecord_apply,
-    Flow.orbitCylinder_apply]
+    Flow.orbitCylinder_apply, Flow.timeChange_apply]
 
 /-- On the level `i`, the broken orbit of a record `w` of Floer trajectories is the value of `w i`
 at the origin. -/

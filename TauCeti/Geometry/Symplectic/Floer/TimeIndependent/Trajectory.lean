@@ -24,12 +24,14 @@ the constant loops at its limits. Neither compactness of `M`, weak exactness of 
 `H` is needed.
 
 Let `φ` be the flow of a field `X` with `J₀ X_H = ε X`, `ε > 0`. If `ω` tames `J₀` and `H` is `C¹`,
-the cylinders `(s, t) ↦ φ (ε s) y` (`Flow.orbitCylinder`) over the points `y` of `Wᵘ(p) ∩ Wˢ(q)` are
-Floer trajectories between the constant loops at `p` and `q`. That every time-independent Floer
-trajectory is such a cylinder rests on the uniqueness of integral curves, and is proved for
-nondegenerate `ω` and `H` of class `C²`. So for `H` of class `C²` and `ω` taming `J₀`, if all Floer
-trajectories of `H` are time-independent (`HasTimeIndependentFloerTrajectories`), then the space of
-those from `p` to `q` is homeomorphic to `Wᵘ(p) ∩ Wˢ(q)`.
+the cylinders `(s, t) ↦ φ (ε s) y` over the points `y` of `Wᵘ(p) ∩ Wˢ(q)` are Floer trajectories
+between the constant loops at `p` and `q`. They are the cylinders over the orbits
+(`Flow.orbitCylinder`) of the time change `φ.timeChange ε`, which has the same stable and unstable
+sets as `φ`. That every time-independent Floer trajectory is such a cylinder rests on the uniqueness
+of integral curves, and is proved for nondegenerate `ω` and `H` of class `C²`. So for `H` of class
+`C²` and `ω` taming `J₀`, if all Floer trajectories of `H` are time-independent
+(`HasTimeIndependentFloerTrajectories`), then the space of those from `p` to `q` is homeomorphic to
+`Wᵘ(p) ∩ Wˢ(q)`.
 
 ## Main definitions
 
@@ -108,15 +110,14 @@ theorem IsFloerCylinder.isMIntegralCurve_of_forall_apply_eq {u : ℝ × ℝ → 
 
 variable {X : (x : M) → TangentSpace I x} {ε : ℝ} {φ : _root_.Flow ℝ M}
 
-/-- The cylinder over an orbit of `X`, run at speed `ε`, is made of integral curves of
-`J₀ X_H = ε X`. -/
-private theorem isMIntegralCurve_mul
+/-- The orbits of the flow of `X`, run at speed `ε`, are integral curves of `J₀ X_H = ε X`. -/
+private theorem isMIntegralCurve_timeChange
     (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
     (hφ : ∀ y, IsMIntegralCurve (φ · y) X) (y : M) :
-    IsMIntegralCurve (fun s ↦ φ (ε * s) y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x) := by
+    IsMIntegralCurve (φ.timeChange ε · y) fun x ↦ J₀ x (ω.hamiltonianVectorField H x) := by
   have h := (hφ y).comp_mul ε
-  simp only [Function.comp_def, mul_comm _ ε] at h
-  rwa [funext hXH]
+  simp only [Function.comp_def, mul_comm _ ε, Pi.smul_def] at h
+  simpa only [Flow.timeChange_apply, hXH] using h
 
 variable [FiniteDimensional ℝ E]
 
@@ -131,12 +132,13 @@ theorem IsFloerCylinder.eq_orbitCylinder (hω : ω.IsNondegenerate) (hH : ContMD
     (hXH : ∀ x, J₀ x (ω.hamiltonianVectorField H x) = ε • X x)
     (hφ : ∀ y, IsMIntegralCurve (φ · y) X) {u : C(ℝ × ℝ, M)}
     (hu : IsFloerCylinder ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) u)
-    (h : ∀ s t, u (s, t) = u (s, 0)) : u = φ.orbitCylinder ε (u (0, 0)) := by
+    (h : ∀ s t, u (s, t) = u (s, 0)) : u = (φ.timeChange ε).orbitCylinder (u (0, 0)) := by
   ext z
   have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
     (hω.contMDiff_apply_hamiltonianVectorField J₀ (n := 1) (by simp)
       (by rwa [one_add_one_eq_two]))
-    (hu.isMIntegralCurve_of_forall_apply_eq h) (isMIntegralCurve_mul hXH hφ (u (0, 0))) (by simp)
+    (hu.isMIntegralCurve_of_forall_apply_eq h) (isMIntegralCurve_timeChange hXH hφ (u (0, 0)))
+    (by simp)
   rw [Flow.orbitCylinder_apply, ← Prod.mk.eta (p := z), h]
   exact congrFun heq z.1
 
@@ -151,13 +153,13 @@ theorem IsFreeLoopFloerTrajectory.mem_unstableSet_inter_stableSet (hω : ω.IsNo
     (hu : IsFreeLoopFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) x₀ x₁ u)
     (h : ∀ s t, u (s, t) = u (s, 0)) :
     u (0, 0) ∈ φ.unstableSet (x₀ 0) ∩ φ.stableSet (x₁ 0) := by
-  have hflow (s : ℝ) : u (ε⁻¹ * s, 0) = φ s (u (0, 0)) := by
-    refine (DFunLike.congr_fun (hu.eq_orbitCylinder hω hH hXH hφ h) _).trans ?_
-    rw [Flow.orbitCylinder_apply, mul_inv_cancel_left₀ hε.ne']
-  exact ⟨Flow.mem_unstableSet.2 (((hu.tendsto_apply_atBot 0).comp
-      (tendsto_id.const_mul_atBot (inv_pos.2 hε))).congr hflow),
-    Flow.mem_stableSet.2 (((hu.tendsto_apply_atTop 0).comp
-      (tendsto_id.const_mul_atTop (inv_pos.2 hε))).congr hflow)⟩
+  have hflow (s : ℝ) : u (s, 0) = φ.timeChange ε s (u (0, 0)) :=
+    (DFunLike.congr_fun (hu.eq_orbitCylinder hω hH hXH hφ h) _).trans
+      (Flow.orbitCylinder_apply _ _ _)
+  exact ⟨(Flow.unstableSet_timeChange φ hε _).subset
+      (Flow.mem_unstableSet.2 ((hu.tendsto_apply_atBot 0).congr hflow)),
+    (Flow.stableSet_timeChange φ hε _).subset
+      (Flow.mem_stableSet.2 ((hu.tendsto_apply_atTop 0).congr hflow))⟩
 
 end Uniqueness
 
@@ -208,11 +210,11 @@ theorem Tames.isFloerTrajectory_orbitCylinder (hJ : ω.Tames J₀) (hH : ContMDi
     (hφ : ∀ y, IsMIntegralCurve (φ · y) X) {p q y : M}
     (hy : y ∈ φ.unstableSet p ∩ φ.stableSet q) :
     IsFloerTrajectory ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) (fun _ ↦ p) (fun _ ↦ q)
-      (φ.orbitCylinder ε y) :=
-  φ.coe_orbitCylinder ε y ▸
-    hJ.isFloerTrajectory_comp_fst hH (isMIntegralCurve_mul hXH hφ y)
-      ((Flow.mem_unstableSet.1 hy.1).comp (tendsto_id.const_mul_atBot hε))
-      ((Flow.mem_stableSet.1 hy.2).comp (tendsto_id.const_mul_atTop hε))
+      ((φ.timeChange ε).orbitCylinder y) :=
+  (φ.timeChange ε).coe_orbitCylinder y ▸
+    hJ.isFloerTrajectory_comp_fst hH (isMIntegralCurve_timeChange hXH hφ y)
+      (Flow.mem_unstableSet.1 ((Flow.unstableSet_timeChange φ hε p).superset hy.1))
+      (Flow.mem_stableSet.1 ((Flow.stableSet_timeChange φ hε q).superset hy.2))
 
 /-! ### The trajectory spaces when all Floer trajectories are time-independent -/
 
@@ -229,7 +231,7 @@ trajectories of `H` for `J₀` be time-independent, and let `φ` be the flow of 
 `J₀ X_H = ε X`, `ε > 0`. The Floer trajectories of `H` between the constant loops at `p` and `q` are
 the cylinders, run at speed `ε`, over the orbits of `φ` from `p` to `q`. -/
 theorem image_orbitCylinder :
-    φ.orbitCylinder ε '' (φ.unstableSet p ∩ φ.stableSet q) =
+    (φ.timeChange ε).orbitCylinder '' (φ.unstableSet p ∩ φ.stableSet q) =
       floerTrajectorySpace ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt)
         (fun _ ↦ p) (fun _ ↦ q) := by
   refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ mem_floerTrajectorySpace.2
@@ -248,13 +250,14 @@ noncomputable def floerTrajectorySpaceHomeomorph :
     ↥(φ.unstableSet p ∩ φ.stableSet q) ≃ₜ
       floerTrajectorySpace ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt)
         (fun _ ↦ p) (fun _ ↦ q) :=
-  ((φ.isEmbedding_orbitCylinder ε).homeomorphImage _).trans
+  ((φ.timeChange ε).isEmbedding_orbitCylinder.homeomorphImage _).trans
     (.setCongr (hti.image_orbitCylinder hJ hH hε hXH hφ p q))
 
 /-- The Floer trajectory of a point is the cylinder over its orbit. -/
 @[simp]
 theorem coe_floerTrajectorySpaceHomeomorph_apply (y : ↥(φ.unstableSet p ∩ φ.stableSet q)) :
-    (hti.floerTrajectorySpaceHomeomorph hJ hH hε hXH hφ p q y).val = φ.orbitCylinder ε y := by
+    (hti.floerTrajectorySpaceHomeomorph hJ hH hε hXH hφ p q y).val =
+      (φ.timeChange ε).orbitCylinder y := by
   rw [floerTrajectorySpaceHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
     IsEmbedding.homeomorphImage_apply_coe]
 
@@ -266,7 +269,7 @@ theorem coe_floerTrajectorySpaceHomeomorph_symm_apply
     ((hti.floerTrajectorySpaceHomeomorph hJ hH hε hXH hφ p q).symm u : M) = u.val (0, 0) := by
   obtain ⟨y, rfl⟩ := (hti.floerTrajectorySpaceHomeomorph hJ hH hε hXH hφ p q).surjective u
   rw [Homeomorph.symm_apply_apply, coe_floerTrajectorySpaceHomeomorph_apply,
-    Flow.orbitCylinder_apply, mul_zero, Flow.map_zero_apply]
+    Flow.orbitCylinder_apply, Flow.map_zero_apply]
 
 end HasTimeIndependentFloerTrajectories
 

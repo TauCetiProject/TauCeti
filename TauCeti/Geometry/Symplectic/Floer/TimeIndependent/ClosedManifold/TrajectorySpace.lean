@@ -118,13 +118,13 @@ theorem Tames.exists_pos_forall_exists_homeomorph_floerTrajectorySpace
   refine ⟨ε₀, hε₀, fun ε hε hεle p q ↦ ?_⟩
   obtain ⟨e', he'⟩ : ∃ e' : ↥(φ.unstableSet p ∩ φ.stableSet q) ≃ₜ floerTrajectorySpace ω
       (fun _ ↦ ε • H) (fun _ ↦ J₀.almostComplexStructureAt) (fun _ ↦ p) (fun _ ↦ q),
-      ∀ y, (e' y).val = φ.orbitCylinder ε y :=
+      ∀ y, (e' y).val = (φ.timeChange ε).orbitCylinder y :=
     ⟨_, (h ε hε hεle).coe_floerTrajectorySpaceHomeomorph_apply hJ
       (((contDiff_const_smul ε).contMDiff.comp hH).of_le (by simp)) hε
       (congrFun (apply_hamiltonianVectorField_const_smul ε)) hφ p q⟩
   let e := e'.symm
   have he (u) (z : ℝ × ℝ) : u.val z = φ (ε * z.1) (e u) := by
-    rw [← Flow.orbitCylinder_apply, ← he', e'.apply_symm_apply]
+    rw [← Flow.timeChange_apply, ← Flow.orbitCylinder_apply, ← he', e'.apply_symm_apply]
   refine ⟨e, he, Homeomorph.Quotient.congr e fun u v ↦ ?_, fun _ ↦ rfl⟩
   -- Translating a trajectory by `c` flows its value at the origin for the time `ε c`.
   have h₀ (w) : (e w : M) = w.val (0, 0) := by simpa using (he w (0, 0)).symm
