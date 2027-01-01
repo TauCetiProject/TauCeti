@@ -19,7 +19,7 @@ kernels may be nonabelian.
 ## Main definitions
 
 * `GroupExtension.liftOfKernelMap`: the glued homomorphism. Its values are given by
-  `liftOfKernelMap_inl_mul`, `liftOfKernelMap_inl` and `liftOfKernelMap_apply`. It is the only
+  `liftOfKernelMap_inl` and `liftOfKernelMap_apply`. It is the only
   homomorphism with these restrictions, by `GroupExtension.hom_ext_of_surjective_comp`.
 
 ## References
@@ -32,7 +32,7 @@ public section
 namespace GroupExtension
 
 variable {N N' E E' Q A : Type*} [Group N] [Group N'] [Group E] [Group E'] [Group Q] [Monoid A]
-  {S : GroupExtension N E Q} {T : GroupExtension N' E' Q} {j : E →* E'} {i : N →* N'}
+  {T : GroupExtension N' E' Q} {S : GroupExtension N E Q} {j : E →* E'} {i : N →* N'}
 
 /-- The gluing for homomorphisms to a group. -/
 private noncomputable def liftOfKernelMapAux {B : Type*} [Group B]
@@ -47,7 +47,8 @@ private noncomputable def liftOfKernelMapAux {B : Type*} [Group B]
     ext n
     simpa [MulAut.conj_apply] using eq_mul_inv_of_mul_eq (hc e n)
   have hπ : Function.Surjective π := fun e ↦ by
-    obtain ⟨n, x, rfl⟩ := T.exists_inl_mul_eq j (hj ▸ S.rightHom_surjective) e
+    obtain ⟨n, x, rfl⟩ := T.exists_inl_mul_eq j
+      (by rw [← MonoidHom.coe_comp, hj]; exact S.rightHom_surjective) e
     exact ⟨SemidirectProduct.inl n * SemidirectProduct.inr x, by simp [π]⟩
   have hk : π.ker ≤ γ.ker := fun y hy ↦ by
     obtain ⟨n, x, rfl⟩ : ∃ n x, SemidirectProduct.inl n * SemidirectProduct.inr x = y :=
@@ -68,6 +69,8 @@ private noncomputable def liftOfKernelMapAux {B : Type*} [Group B]
       (SemidirectProduct.inl n * SemidirectProduct.inr x)
     simpa only [π, γ, map_mul, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr] using this⟩
 
+variable (T)
+
 /-- **Universal property of a push-out of extensions.** Let `j : E →* E'` be a map of extensions
 over a common quotient which restricts to `i : N →* N'` on the kernels. Homomorphisms `α` on `N'`
 and `β` on `E` to a monoid that agree on `N` and are compatible with conjugation glue to a
@@ -85,20 +88,20 @@ variable (hj : T.rightHom.comp j = S.rightHom) (hi : j.comp S.inl = T.inl.comp i
   (hc : ∀ e n, α (T.conjAct (j e) n) * β e = β e * α n)
 
 /-- The glued homomorphism on a product of a kernel element and an element of the image. -/
-theorem liftOfKernelMap_inl_mul (n : N') (x : E) :
-    liftOfKernelMap hj hi α β h hc (T.inl n * j x) = α n * β x :=
+private theorem liftOfKernelMap_inl_mul (n : N') (x : E) :
+    T.liftOfKernelMap hj hi α β h hc (T.inl n * j x) = α n * β x :=
   congrArg Units.val ((liftOfKernelMapAux hj hi α.toHomUnits β.toHomUnits
     (MonoidHom.ext fun n ↦ Units.ext (DFunLike.congr_fun h n))
     (fun e n ↦ Units.ext (hc e n))).property n x)
 
 /-- On the kernel the glued homomorphism is the given one. -/
 @[simp]
-theorem liftOfKernelMap_inl (n : N') : liftOfKernelMap hj hi α β h hc (T.inl n) = α n := by
-  simpa using liftOfKernelMap_inl_mul hj hi α β h hc n 1
+theorem liftOfKernelMap_inl (n : N') : T.liftOfKernelMap hj hi α β h hc (T.inl n) = α n := by
+  simpa using liftOfKernelMap_inl_mul T hj hi α β h hc n 1
 
 /-- On the image of `j` the glued homomorphism is the given one. -/
 @[simp]
-theorem liftOfKernelMap_apply (x : E) : liftOfKernelMap hj hi α β h hc (j x) = β x := by
-  simpa using liftOfKernelMap_inl_mul hj hi α β h hc 1 x
+theorem liftOfKernelMap_apply (x : E) : T.liftOfKernelMap hj hi α β h hc (j x) = β x := by
+  simpa using liftOfKernelMap_inl_mul T hj hi α β h hc 1 x
 
 end GroupExtension
