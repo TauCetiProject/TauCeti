@@ -8,30 +8,26 @@ module
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
 public import TauCeti.MeasureTheory.Measure.CompactOpensAddContent.Pushforward
-import TauCeti.MeasureTheory.Group.Conjugation
-import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Real
 import TauCeti.MeasureTheory.Group.ModularCharacter
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Haar measures with values on a unimodular group
 
-Let `G` be a topological group with a compact open subgroup whose pro-order is invertible in a
-semiring `A`. If `G` is unimodular, in the sense that the modular character of its real Haar measure
-is trivial, then every `A`-valued left Haar measure on `G` is right invariant. The two notions are
-compared through indices of compact open subgroups. For `V = g⁻¹ U g`, the modular character at `g`
-is `[U : U ∩ V] / [V : U ∩ V]`, while the character of right translation on `A`-valued Haar measures
-at `g` is the inverse ratio `[V : U ∩ V] * [U : U ∩ V]⁻¹`, computed in `A`. So the second character
-is trivial if the first one is.
+Let `G` be a locally compact group which is unimodular, in the sense that the modular character of
+its real Haar measure is trivial. Then every left Haar measure on `G`, with values in any module, is
+right invariant: a compact open set `K` and its translate `K g` have the same volume for the real
+Haar measure, so they consist of the same number of left cosets of a small compact open subgroup.
+Hence the character by which `G` acts on `A`-valued Haar measures is trivial, when it is defined.
 
 A right invariant Haar measure is invariant under inversion.
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_self_of_modularCharacter_eq_one`: every
+  Haar measure on a unimodular group is right invariant.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq_one_of_modularCharacter_eq_one`:
-  on a unimodular group the character of right translation is trivial, and hence
-  `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_self_of_modularCharacter_eq_one`: every
-  Haar measure is right invariant.
+  on a unimodular group the character of right translation is trivial.
 * `TauCeti.HaarMeasureWithValues.integral_congrLeftₗ_inv`: `∫ f(x⁻¹) dμ = ∫ f(x) dμ` for a right
   invariant `μ`.
 
@@ -47,51 +43,35 @@ open scoped NNReal Pointwise
 
 namespace TauCeti.HaarMeasureWithValues
 
-variable {A G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] {U₀ : OpenSubgroup G}
-  (hU₀ : IsCompact (U₀ : Set G))
+variable {A G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+
+/-- **Haar measures on a unimodular group are right invariant.** The values may lie in any
+module. -/
+theorem rightTranslation_apply_eq_self_of_modularCharacter_eq_one [LocallyCompactSpace G]
+    {R : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
+    (hG : (Measure.modularCharacter : G →* ℝ≥0) = 1) (g : G) (μ : HaarMeasureWithValues A G) :
+    rightTranslation R A G g μ = μ := by
+  borelize G
+  have : (Measure.haar : Measure G).IsMulRightInvariant :=
+    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular _ (DFunLike.congr_fun hG)
+  ext K
+  rw [rightTranslation_apply_apply]
+  exact apply_eq_of_measure_eq Measure.haar μ (measure_smul _ (op g) (K : Set G))
 
 /-- **Unimodular groups.** If the modular character of `G` is trivial, then so is the character by
 which `G` acts by right translation on the `A`-valued Haar measures. -/
 theorem rightTranslationCharacter_eq_one_of_modularCharacter_eq_one [LocallyCompactSpace G]
-    [Semiring A] (h : HasUnitProOrder A U₀)
+    [Semiring A] {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G)) (h : HasUnitProOrder A U₀)
     (hG : (Measure.modularCharacter : G →* ℝ≥0) = 1) : rightTranslationCharacter A hU₀ h = 1 := by
-  borelize G
-  let m : Measure G := Measure.haar
-  have : m.IsMulRightInvariant :=
-    Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_regular m (DFunLike.congr_fun hG)
   ext g
-  -- the conjugate `V = g⁻¹ U₀ g` has the same measure as `U₀`, hence the same relative index
-  let V : Subgroup G := ConjAct.toConjAct g⁻¹ • (U₀ : Subgroup G)
-  have hV : (V : Set G) = ConjAct.toConjAct g⁻¹ • (U₀ : Set G) := Subgroup.coe_pointwise_smul _ _
-  have hVo : IsOpen (V : Set G) := hV ▸ U₀.isOpen.smul _
-  have hVc : IsCompact (V : Set G) := hV ▸ hU₀.smul _
-  have hmV : m V = m (U₀ : Subgroup G) := (congrArg m hV).trans (measure_smul _ _ _)
-  have hind := Subgroup.relIndex_mul_measure_eq
-    (Subgroup.Commensurable.of_isCompact_of_isOpen hU₀ U₀.isOpen hVc hVo)
-    U₀.isOpen.measurableSet hVo.measurableSet m
-  have h₀ : m (U₀ : Subgroup G) ≠ 0 := (U₀.isOpen.measure_pos m ⟨1, one_mem _⟩).ne'
-  have h₁ : m (U₀ : Subgroup G) ≠ ⊤ := hU₀.measure_lt_top.ne
-  rw [hmV, ENNReal.mul_left_inj h₀ h₁, Nat.cast_inj] at hind
-  rw [coe_rightTranslationCharacter_apply_eq_relIndex, one_apply, Units.val_one]
-  have hu := h.isUnit_relIndex_openSubgroup hU₀ ⟨V, hVo⟩
-  exact (congrArg (fun n : ℕ ↦ (n : A) * _) hind).trans (Ring.mul_inverse_cancel _ hu)
-
-include hU₀
-
-/-- **Haar measures on a unimodular group are right invariant.** -/
-theorem rightTranslation_apply_eq_self_of_modularCharacter_eq_one [LocallyCompactSpace G]
-    [Semiring A] (h : HasUnitProOrder A U₀) (hG : (Measure.modularCharacter : G →* ℝ≥0) = 1)
-    (g : G) (μ : HaarMeasureWithValues A G) : rightTranslation A A G g μ = μ := by
-  rw [rightTranslation_apply_eq_smul hU₀ h,
-    rightTranslationCharacter_eq_one_of_modularCharacter_eq_one hU₀ h hG, one_apply,
-    Units.val_one, one_smul]
-
-variable [T2Space G]
+  rw [coe_rightTranslationCharacter_apply, ← rightTranslation_apply_apply (R := A),
+    rightTranslation_apply_eq_self_of_modularCharacter_eq_one hG, normalized_apply_self, one_apply,
+    Units.val_one]
 
 /-- A right invariant Haar measure is invariant under inversion. -/
-theorem integral_congrLeftₗ_inv [CommSemiring A] {M : Type*} [AddCommMonoid M] [Module A M]
-    (h : HasUnitProOrder A U₀) {μ : HaarMeasureWithValues A G}
-    (hμ : ∀ g, rightTranslation A A G g μ = μ) (f : compactlySupported A G M) :
+theorem integral_congrLeftₗ_inv [T2Space G] [CommSemiring A] {M : Type*} [AddCommMonoid M]
+    [Module A M] {μ : HaarMeasureWithValues A G} (hμ : ∀ g, rightTranslation A A G g μ = μ)
+    (f : compactlySupported A G M) :
     μ.integral (compactlySupported.congrLeftₗ A M (Homeomorph.inv G) f) = μ.integral f := by
   let i := (Homeomorph.inv G).toCocompactMap
   -- the measure `K ↦ μ(K⁻¹)`
@@ -103,10 +83,10 @@ theorem integral_congrLeftₗ_inv [CommSemiring A] {M : Type*} [AddCommMonoid M]
             simp [i, CompactOpens.mem_comap, CompactOpens.mem_smul_iff_inv_smul_mem]
         simpa [hK] using congr($(hμ g⁻¹) (CompactOpens.comap i K)) }
   have hνi : ν.toCompactOpensAddContent = μ.toCompactOpensAddContent.pushforward i := rfl
-  have hν : ν = μ := ext_of_apply_toCompactOpens_eq hU₀ h <| by
+  have hν : ν = μ := ext_of_forall_exists_le fun U hU ↦ ⟨U, hU, le_rfl, by
     rw [hνi, CompactOpensAddContent.pushforward_apply]
     refine congrArg μ (SetLike.ext fun x ↦ ?_)
-    simp [i, CompactOpens.mem_comap]
+    simp [i, CompactOpens.mem_comap]⟩
   conv_rhs => rw [← hν, hνi, CompactOpensAddContent.integral_pushforward]
   congr 1
   ext x

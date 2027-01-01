@@ -64,7 +64,7 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
       (ρ.comp (inverseTranspose : GL n F ≃* GL n F).toMonoidHom)) := by
   let θ := inverseTransposeContinuousMulEquiv F n
   have hθe : (inverseTranspose : GL n F ≃* GL n F).toMonoidHom = (θ : GL n F ≃* GL n F) :=
-    MonoidHom.ext fun g ↦ by simp [θ]
+    congrArg MulEquiv.toMonoidHom toMulEquiv_inverseTransposeContinuousMulEquiv.symm
   rw [hθe]
   have hG : HasCofinalUnitProOrder k (GL n F) := GeneralLinear.hasCofinalUnitProOrder F n <|
     (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
@@ -83,7 +83,7 @@ theorem IsIrreducible.nonempty_smoothDual_equiv_comp_inverseTranspose [ρ.IsAdmi
   have hμ₀ : μ ≠ 0 := fun h ↦ by
     simpa [μ, h] using normalized_apply_self (A := k) (U₀ := K) hKc hKu
   have hμ (g : GL n F) : rightTranslation k k (GL n F) g μ = μ :=
-    rightTranslation_apply_eq_self_of_modularCharacter_eq_one hKc hKu modularCharacter_eq_one g μ
+    rightTranslation_apply_eq_self_of_modularCharacter_eq_one modularCharacter_eq_one g μ
   have hθμ : μ.pushforward θ = μ :=
     pushforward_eq_self_of_involutive (fun g ↦ by simp [θ]) μ
   refine nonempty_equiv_of_traceDistribution_eq (V := ρ.dual.smoothVectors.toSubmodule) hG hμ₀

@@ -90,24 +90,16 @@ theorem pushforward_apply_toCompactOpens (μ : HaarMeasureWithValues A G) {V : O
 
 end AddCommMonoid
 
-/-- Every Haar measure on `G` is invariant under the involutive automorphisms of `G`: a compact open
-set is a finite disjoint union of left cosets of a compact open subgroup which the automorphism
-preserves. -/
+/-- Every Haar measure on `G` is invariant under the involutive automorphisms of `G`, because such
+an automorphism preserves arbitrarily small compact open subgroups. -/
 theorem pushforward_eq_self_of_involutive [IsTopologicalGroup G] [T2Space G] [AddCommMonoid A]
     {e : G ≃ₜ* G} (he : Function.Involutive e) (μ : HaarMeasureWithValues A G) :
-    μ.pushforward e = μ := by
-  ext K
-  rcases (K : Set G).eq_empty_or_nonempty with hK | ⟨k, hk⟩
-  · simp [show K = ⊥ from CompactOpens.ext hK]
-  obtain ⟨W, -, hKW⟩ := K.exists_openSubgroup_le_forall_mul_mem ⊤
-  have hW : IsCompact (W : Set G) := (k⁻¹ • K).isCompact.of_isClosed_subset W.isClosed fun w hw ↦
-    CompactOpens.mem_smul_iff_inv_smul_mem.2 (by simpa using hKW k hk w hw)
-  let U : OpenSubgroup G := W ⊓ W.comap (e : G →* G) e.continuous
-  have hU : IsCompact (U : Set G) := hW.inter_right (OpenSubgroup.isClosed _)
-  have hKU : ∀ k ∈ K, ∀ u ∈ U, k * u ∈ K := fun k hk u hu ↦ hKW k hk u hu.1
-  rw [apply_eq_ncard_smul _ K U hU hKU, apply_eq_ncard_smul _ K U hU hKU,
-    pushforward_apply_toCompactOpens e μ hU hU fun x ↦ ?_]
-  simp [U, he x, and_comm]
+    μ.pushforward e = μ :=
+  ext_of_forall_exists_le fun W hW ↦
+    let U : OpenSubgroup G := W ⊓ W.comap (e : G →* G) e.continuous
+    have hU : IsCompact (U : Set G) := hW.inter_right (OpenSubgroup.isClosed _)
+    ⟨U, hU, inf_le_left, pushforward_apply_toCompactOpens e μ hU hU fun x ↦ by
+      simp [U, he x, and_comm]⟩
 
 variable [CommSemiring A]
 

@@ -57,8 +57,7 @@ variable [T2Space G]
 
 /-- For a right invariant Haar measure, the integrated action of `f` on the smooth dual is the
 transpose of the integrated action of `f^∨(x) = f(x⁻¹)`. -/
-theorem integratedAction_smoothDual_apply {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
-    (h : HasUnitProOrder A U₀) {μ : HaarMeasureWithValues A G}
+theorem integratedAction_smoothDual_apply {μ : HaarMeasureWithValues A G}
     (hμ : ∀ g, rightTranslation A A G g μ = μ) (f : compactlySupported A G A)
     (l : ρ.dual.smoothVectors.toSubmodule) (v : V) :
     (integratedAction (V := ρ.dual.smoothVectors.toSubmodule) μ ρ.smoothDual f l).val v =
@@ -68,7 +67,7 @@ theorem integratedAction_smoothDual_apply {U₀ : OpenSubgroup G} (hU₀ : IsCom
   have hev (m : ρ.dual.smoothVectors.toSubmodule) : ev m = m.val v := by simp [ev]
   rw [← hev, integratedAction_apply, integratedAction_apply,
     ← CompactOpensAddContent.integral_comp_comm, ← CompactOpensAddContent.integral_comp_comm,
-    ← integral_congrLeftₗ_inv hU₀ h hμ]
+    ← integral_congrLeftₗ_inv hμ]
   congr 1
   ext x
   simp [hev, Dual.transpose_apply]
@@ -98,6 +97,6 @@ theorem traceDistribution_smoothDual (hG : HasCofinalUnitProOrder A G)
   obtain ⟨l, rfl⟩ := (ρ.smoothDualInvariantsEquiv K hKu).surjective l
   ext v
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-  simp [integratedAction_smoothDual_apply ρ hKc hKu hμ]
+  simp [integratedAction_smoothDual_apply ρ hμ]
 
 end Representation

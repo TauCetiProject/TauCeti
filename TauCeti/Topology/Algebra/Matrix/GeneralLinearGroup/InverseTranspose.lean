@@ -69,14 +69,21 @@ theorem inverseTransposeContinuousMulEquiv_apply (g : GL n R) :
     inverseTransposeContinuousMulEquiv R n g = inverseTranspose g :=
   (rfl)
 
+/-- The isomorphism of groups underlying `inverseTransposeContinuousMulEquiv R n` is
+`inverseTranspose`. -/
+@[simp]
+theorem toMulEquiv_inverseTransposeContinuousMulEquiv :
+    (inverseTransposeContinuousMulEquiv R n : GL n R ≃* GL n R) = inverseTranspose :=
+  (rfl)
+
 @[simp]
 theorem inverseTransposeContinuousMulEquiv_symm :
     (inverseTransposeContinuousMulEquiv R n).symm = inverseTransposeContinuousMulEquiv R n :=
   ContinuousMulEquiv.ext fun g ↦ by simp [ContinuousMulEquiv.symm_apply_eq]
 
-/-- The transpose of `g`, as an element of `GL n R`, is the inverse of its inverse transpose. This is
-not a simp lemma, so that `simp` rewrites the matrix of `transposeHomeomorph R n g` to the transpose
-of that of `g`, by `coe_transposeHomeomorph_apply`. -/
+/-- The transpose of `g`, as an element of `GL n R`, is the inverse of its inverse transpose. This
+is not a simp lemma, so that `simp` rewrites the matrix of `transposeHomeomorph R n g` to the
+transpose of that of `g`, by `coe_transposeHomeomorph_apply`. -/
 theorem transposeHomeomorph_apply (g : GL n R) :
     transposeHomeomorph R n g = (inverseTranspose g)⁻¹ :=
   (rfl)

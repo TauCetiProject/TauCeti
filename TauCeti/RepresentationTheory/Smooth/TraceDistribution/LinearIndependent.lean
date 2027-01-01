@@ -73,21 +73,23 @@ variable {k G : Type*} [Field k] [Group G] [TopologicalSpace G] (hG : HasCofinal
   (ρ : ∀ i, Representation k G (V i)) [∀ i, (ρ i).IsSmooth]
 
 include hG in
-/-- Finitely many smooth representations with nonzero carriers have nonzero invariants under a
-common compact open subgroup of invertible pro-order. -/
-private theorem exists_level_nontrivial (s : Finset ι) (hV : ∀ i ∈ s, Nontrivial (V i)) :
-    ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder k K ∧
-      ∀ i ∈ s, Nontrivial (invariants ((ρ i).comp (K : Subgroup G).subtype)) := by
+/-- Finitely many smooth representations with nonzero carriers have nonzero invariants under all
+small enough open subgroups: under those contained in some compact open subgroup of invertible
+pro-order, which can be taken inside a given open subgroup `U`. -/
+private theorem exists_level_nontrivial (s : Finset ι) (hV : ∀ i ∈ s, Nontrivial (V i))
+    (U : OpenSubgroup G) :
+    ∃ K : OpenSubgroup G, IsCompact (K : Set G) ∧ HasUnitProOrder k K ∧ K ≤ U ∧
+      ∀ i ∈ s, ∀ L ≤ K, Nontrivial (invariants ((ρ i).comp (L : Subgroup G).subtype)) := by
   classical
   choose v hv using fun i (hi : i ∈ s) ↦ haveI := hV i hi; exists_ne (0 : V i)
   -- The common stabilizer of the chosen vectors is an open subgroup.
   let W : OpenSubgroup G := s.attach.inf fun i ↦
     ⟨(ρ i).stabilizer (v i i.property), IsSmooth.isOpen_stabilizer _⟩
-  obtain ⟨K, hKc, hKu, hKW⟩ := hG.exists_le W
-  refine ⟨K, hKc, hKu, fun i hi ↦ nontrivial_of_ne ⟨v i hi, fun x ↦ ?_⟩ 0
-    fun h ↦ hv i hi (congrArg Subtype.val h)⟩
+  obtain ⟨K, hKc, hKu, hKW⟩ := hG.exists_le (U ⊓ W)
+  refine ⟨K, hKc, hKu, hKW.trans inf_le_left, fun i hi L hL ↦
+    nontrivial_of_ne ⟨v i hi, fun x ↦ ?_⟩ 0 fun h ↦ hv i hi (congrArg Subtype.val h)⟩
   exact mem_stabilizer.1 (OpenSubgroup.toSubgroup_le.2
-    (Finset.inf_le (Finset.mem_attach s ⟨i, hi⟩)) (hKW x.property))
+    (Finset.inf_le (Finset.mem_attach s ⟨i, hi⟩)) (hKW (hL x.property)).2)
 
 /-- The trace of a Hecke operator on the invariants under `K`, multiplied by the volume of `K`, is a
 value of the trace distribution. -/
@@ -121,8 +123,9 @@ theorem linearIndependent_traceDistribution_flip
   classical
   rw [linearIndependent_iff']
   intro s c hc i hi
-  obtain ⟨K, hKc, hKu, hK⟩ := exists_level_nontrivial hG ρ s fun j _ ↦
-    IsIrreducible.nontrivial (ρ := ρ j) inferInstance
+  obtain ⟨K, hKc, hKu, -, hK⟩ := exists_level_nontrivial hG ρ s
+    (fun j _ ↦ IsIrreducible.nontrivial (ρ := ρ j) inferInstance) ⊤
+  replace hK := fun j hj ↦ hK j hj K le_rfl
   have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hKc
   have := IsHeckeTriple.top_of_isCompact_of_isOpen hKc K.isOpen
   -- The invariants of the `ρ j`, `j ∈ s`, are pairwise non-isomorphic simple finite-dimensional
@@ -194,15 +197,12 @@ theorem nonempty_equiv_of_traceDistribution_eq (hG : HasCofinalUnitProOrder k G)
   -- a level `K` at which both representations have nonzero invariants
   have := IsIrreducible.nontrivial (ρ := ρ) inferInstance
   have := IsIrreducible.nontrivial (ρ := σ) inferInstance
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨w, hw⟩ := exists_ne (0 : W)
-  obtain ⟨K₁, -, -, -, hvK⟩ := ρ.exists_le_mem_invariants hG ⊤ v
-  obtain ⟨K, hKc, hKu, hK, hwK⟩ := σ.exists_le_mem_invariants hG K₁ w
-  replace hvK := invariants_comp_subtype_antitone (OpenSubgroup.toSubgroup_le.2 hK) hvK
-  have : Nontrivial (invariants (ρ.comp (K : Subgroup G).subtype)) :=
-    nontrivial_of_ne ⟨v, hvK⟩ 0 fun h ↦ hv (congrArg Subtype.val h)
-  have : Nontrivial (invariants (σ.comp (K : Subgroup G).subtype)) :=
-    nontrivial_of_ne ⟨w, hwK⟩ 0 fun h ↦ hw (congrArg Subtype.val h)
+  obtain ⟨K₁, -, -, -, hρK⟩ := exists_level_nontrivial hG (fun _ : Unit ↦ ρ) {()}
+    (fun _ _ ↦ inferInstance) ⊤
+  obtain ⟨K, hKc, hKu, hK, hσK⟩ := exists_level_nontrivial hG (fun _ : Unit ↦ σ) {()}
+    (fun _ _ ↦ inferInstance) K₁
+  have := hρK () (Finset.mem_singleton_self _) K hK
+  have := hσK () (Finset.mem_singleton_self _) K le_rfl
   have : CompactSpace (K : Subgroup G) := isCompact_iff_compactSpace.1 hKc
   have := IsHeckeTriple.top_of_isCompact_of_isOpen hKc K.isOpen
   have := HeckeAlgebraLevel.isSimpleModule_invariants (ρ := ρ) K.isOpen hKu
