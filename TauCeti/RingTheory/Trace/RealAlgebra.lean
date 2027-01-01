@@ -273,7 +273,7 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul (h : A) :
   have h1 := card_le_sigPos_traceForm_compl₂_lmul (R := R) h
   have h2 := card_le_sigPos_traceForm_compl₂_lmul (R := R) (-h)
   have h3 := sigPos_add_sigNeg_traceForm_compl₂_lmul_le (R := R) h
-  rw [hcard, ← sigNeg_traceForm_compl₂_lmul] at h2
+  rw [hcard, ← sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg] at h2
   omega
 
 omit [Module.Finite R A] in

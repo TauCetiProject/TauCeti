@@ -33,12 +33,14 @@ kinds of algebras.
   positive and one negative square when `D · N(h) < 0`. If `D < 0`, this is the case for every
   `h ≠ 0`, and the signature is `0` for every `h`.
 
-Over a real closed field `R` the residue fields of `A` are `R` and `R[i]`, and these are the two
-contributions to the signature of a general twisted trace form
-(`TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul`): in the first case `φ` is the only `R`-algebra
-map `A → R` (`AlgHom.eq_of_ker_le_nilradical_of_surjective`), and in the second, when `D < 0`, there
-is none (`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`). The results here do not need `R` to be
-real closed.
+Over a real closed field `R` the local factors of `A` have residue field `R` or `R[i]`. The first
+case covers every factor with residue field `R`, and `φ` is then the only `R`-algebra map from the
+factor to `R` (`AlgHom.eq_of_surjective_of_ker_le_nilradical`). The second case, with `D < 0`,
+covers the factor `R[i]` itself, which has no `R`-algebra map to `R`
+(`QuadraticAlgebra.isEmpty_algHom_of_discr_neg`). It does not cover the factors with residue field
+`R[i]` and nonzero nilpotents, such as `R[i][ε]`; their signature is also `0`, by
+`TauCeti.sigPos_sub_sigNeg_traceForm_compl₂_lmul`. The results here do not need `R` to be real
+closed.
 
 ## Main results
 
@@ -68,8 +70,8 @@ namespace TauCeti
 
 /-- The negative index of the trace form twisted by `h` is the positive index of the trace form
 twisted by `-h`. -/
-theorem sigNeg_traceForm_compl₂_lmul {R A : Type*} [CommRing R] [LinearOrder R] [CommRing A]
-    [Algebra R A] (h : A) :
+theorem sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg {R A : Type*} [CommRing R] [LinearOrder R]
+    [CommRing A] [Algebra R A] (h : A) :
     sigNeg (LinearMap.BilinMap.toQuadraticMap
         ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) =
       sigPos (LinearMap.BilinMap.toQuadraticMap
@@ -116,7 +118,8 @@ theorem sigNeg_traceForm_compl₂_lmul_of_ker_le_nilradical
     (hφ : RingHom.ker (φ : A →+* R) ≤ nilradical A) (h : A) :
     sigNeg (LinearMap.BilinMap.toQuadraticMap
         ((Algebra.traceForm R A).compl₂ (Algebra.lmul R A h))) = if φ h < 0 then 1 else 0 := by
-  rw [sigNeg_traceForm_compl₂_lmul, sigPos_traceForm_compl₂_lmul_of_ker_le_nilradical hφ]
+  rw [sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg,
+    sigPos_traceForm_compl₂_lmul_of_ker_le_nilradical hφ]
   simp
 
 /-- If the kernel of `φ : A → R` consists of nilpotent elements, the signature of the trace form of
@@ -165,7 +168,7 @@ theorem sigPos_traceForm_compl₂_lmul_of_discr_mul_norm_neg {h : QuadraticAlgeb
     (hh : discr a b * norm h < 0) :
     sigPos (LinearMap.BilinMap.toQuadraticMap
       ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ (Algebra.lmul R _ h))) = 1 := by
-  have hneg := TauCeti.sigNeg_traceForm_compl₂_lmul (R := R) (-h)
+  have hneg := TauCeti.sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg (R := R) (-h)
   rwa [neg_neg, sigNeg_traceForm_compl₂_lmul_of_discr_mul_norm_neg (by rwa [norm_neg]),
     eq_comm] at hneg
 
@@ -178,7 +181,7 @@ theorem sigPos_sub_sigNeg_traceForm_compl₂_lmul_of_discr_neg (hd : discr a b <
       sigNeg (LinearMap.BilinMap.toQuadraticMap
         ((Algebra.traceForm R (QuadraticAlgebra R a b)).compl₂ (Algebra.lmul R _ h))) = 0 := by
   rcases eq_or_ne h 0 with rfl | hh
-  · rw [TauCeti.sigNeg_traceForm_compl₂_lmul, neg_zero, sub_self]
+  · rw [TauCeti.sigNeg_traceForm_compl₂_lmul_eq_sigPos_neg, neg_zero, sub_self]
   · have hn := mul_neg_of_neg_of_pos hd (norm_pos_of_discr_neg hd hh)
     rw [sigPos_traceForm_compl₂_lmul_of_discr_mul_norm_neg hn,
       sigNeg_traceForm_compl₂_lmul_of_discr_mul_norm_neg hn, sub_self]
