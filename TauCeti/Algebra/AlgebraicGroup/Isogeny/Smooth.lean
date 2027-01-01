@@ -7,11 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
 public import Mathlib.RingTheory.Smooth.Basic
-import Mathlib.RingTheory.Smooth.Fiber
-import TauCeti.Algebra.AlgebraicGroup.Isogeny.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.RingTheory.Finiteness.FiniteProjectiveDescent
-import TauCeti.RingTheory.Flat.Tower
 
 /-!
 # Smoothness descends along isogenies
@@ -39,7 +36,6 @@ On coordinate algebras the isogeny is a homomorphism `f : H ⟶ K`, with `G = Sp
 public section
 
 open CategoryTheory
-open scoped TensorProduct
 
 universe u
 
@@ -51,21 +47,16 @@ variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{u} R} {f : H �
 The kernel of the isogeny need not be smooth. -/
 theorem algebraSmooth (hf : IsIsogeny f) [Algebra.Smooth R K] [Algebra.FiniteType R H] :
     Algebra.Smooth R H := by
-  -- The target is flat, because `K` is flat over `R` and faithfully flat over `H`.
   let := f.hom.toAlgHom.toAlgebra
   have : IsScalarTower R H K := .of_algebraMap_eq fun x ↦ (f.hom.toAlgHom.commutes x).symm
   have : Module.FaithfullyFlat H K := RingHom.faithfullyFlat_algebraMap_iff.mp hf.faithfullyFlat
-  have : Module.Flat R H := .of_faithfullyFlat_of_flat R H K
+  -- The target is finitely presented, because `K` is a finite projective `H`-module.
   have : Algebra.FinitePresentation H K := .of_restrict_scalars_finitePresentation R H K
   have : Module.Finite H K := hf.finite
   have : Module.FinitePresentation H K := .of_finite_of_finitePresentation H K
   have : Module.Projective H K := Module.Flat.projective_of_finitePresentation
   have : Algebra.FinitePresentation R H :=
     .of_finite_projective_of_faithfullyFlat (B := K)
-  -- So smoothness can be checked on the fibres, where it descends along injections.
-  refine Algebra.Smooth.of_formallySmooth_fiber fun p _ ↦ ?_
-  have h := (baseChangeMap (K := p.ResidueField)
-    f).hom.toAlgHom.smoothCommHopfAlgProperty_of_injective hf.baseChange.injective
-  exact ((smoothCommHopfAlgProperty_iff _).mp h).formallySmooth
+  exact .of_smooth_of_faithfullyFlat R H K
 
 end TauCeti.CommHopfAlgCat.IsIsogeny

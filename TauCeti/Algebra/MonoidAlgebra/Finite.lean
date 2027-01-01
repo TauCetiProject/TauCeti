@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.Finiteness.Cardinality
 public import Mathlib.RingTheory.Finiteness.Finsupp
 public import Mathlib.RingTheory.FiniteType
 import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -181,7 +182,8 @@ theorem injective_of_mapDomainRingHom_finite (R : Type*) [CommRing R] [Nontrivia
   refine (AddMonoidHom.toMultiplicative_injective_iff _).mpr ?_
   rw [LinearMap.toAddMonoidHom_coe]
   exact LinearMap.injective_of_finiteIndex_range
-    (LinearMap.finite_quotient_range_toMultiplicative_iff.mp hfin) hrank
+    (LinearMap.range_toAddSubgroup p ▸
+      AddMonoidHom.finite_quotient_range_toMultiplicative_iff.mp hfin) hrank
 
 /-- If the group algebra `k[X]` of a commutative group `X` over a nontrivial ring `k` is a quotient
 of a `k`-algebra of finite type, then `X` is finitely generated. So over a nontrivial base the

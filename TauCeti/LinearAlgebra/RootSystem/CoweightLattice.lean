@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 public import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.LinearAlgebra.BilinearForm.SumSelf
 import TauCeti.LinearAlgebra.BilinearMap.Saturation
 import TauCeti.LinearAlgebra.Dual.Basic
@@ -115,6 +116,8 @@ every `t` in the coroot lattice, in the coroot form (`RootPairing.abs_two_mul_co
   finite index in the character lattice.
 * `RootPairing.Hom.injective_weightMap_of_finite_quotient_rootSpan`: then a morphism to this root
   datum from one of the same finite rank is injective on characters.
+* `RootPairing.Hom.finite_quotient_range_weightMap`: a morphism of root data of the same finite rank
+  that is injective on characters has a finite cokernel on characters.
 * `RootPairing.finite_quotient_corootSpan` and `RootPairing.finiteIndex_toAddSubgroup_corootSpan`:
   for a root datum with finitely many roots spanning the character lattice, the coroot lattice has
   finite index in the cocharacter lattice.
@@ -345,6 +348,18 @@ theorem finite_quotient_rootSpan_of_corootKer_eq_bot {M N : Type*} [AddCommGroup
     (LinearMap.IsPerfPair.bijective_left P.toLinearMap).injective (x := x) fun y hy ↦ by
       rw [hflip (mem_corootKer.mpr hy), map_zero]
   exact ⟨⟨m, mem_nonZeroDivisors_of_ne_zero hm⟩, (Submodule.Quotient.mk_eq_zero _).mpr hmx⟩
+
+/-- **The cokernel on characters is finite.** Let `f` be a morphism of root data of the same rank,
+where the character lattice of the target is finitely generated. If `f` is injective on characters,
+then the cokernel of its map of characters is finite. The cokernel is written multiplicatively, as
+it is the character group of the kernel of a homomorphism of tori. -/
+theorem Hom.finite_quotient_range_weightMap {ι₂ M N M₂ N₂ : Type*} [AddCommGroup M]
+    [AddCommGroup N] [AddCommGroup M₂] [AddCommGroup N₂] {P : RootPairing ι ℤ M N}
+    {P₂ : RootPairing ι₂ ℤ M₂ N₂} (f : P.Hom P₂) [Module.Finite ℤ M₂]
+    (hf : Function.Injective f.weightMap) (hrank : finrank ℤ M = finrank ℤ M₂) :
+    Finite (Multiplicative M₂ ⧸ f.weightMap.toAddMonoidHom.toMultiplicative.range) :=
+  AddMonoidHom.finite_quotient_range_toMultiplicative_iff.mpr <|
+    LinearMap.range_toAddSubgroup f.weightMap ▸ LinearMap.finiteIndex_range_of_injective hf hrank
 
 /-- Let `f` be a morphism of root data of the same rank, where the character lattice of the source
 is finitely generated. Then `f` is injective on characters if the root lattice of the target has

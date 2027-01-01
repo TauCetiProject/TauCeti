@@ -28,7 +28,7 @@ public section
 
 namespace MonoidHom
 
-variable {G G' A : Type*} [Group G] [Group G'] [Monoid A] [IsRootableBy A ℕ]
+variable {G G' A : Type*} [Group G] [Monoid G'] [Monoid A] [IsRootableBy A ℕ]
 
 /-- Let `F : G → G'` be a homomorphism of groups with finite kernel, and let `θ : A → G` be a
 homomorphism from a rootable monoid. If the images of `g` and of every `θ a` in `G'` commute, then
@@ -38,7 +38,9 @@ theorem commute_of_commute_map_of_isRootableBy {F : G →* G'} [Finite F.ker] (�
   -- There is `m > 0` such that elements of `G` which agree modulo the kernel have the same `m`-th
   -- power. Write `θ a = (θ b) ^ m`, and compare `g * θ b * g⁻¹` and `θ b`.
   obtain ⟨b, rfl⟩ := IsRootableBy.exists_root a F.ker.quotientPowExponent_pos.ne'
-  have hb : g * θ b * g⁻¹ / θ b ^ 1 ∈ F.ker := by simp [mem_ker, (h b).eq]
+  have hb : g * θ b * g⁻¹ / θ b ^ 1 ∈ F.ker := by
+    rw [pow_one, div_mem_ker_iff, map_mul, map_mul, (h b).eq, mul_assoc, ← map_mul, mul_inv_cancel,
+      map_one, mul_one]
   rw [map_pow]
   exact mul_inv_eq_iff_eq_mul.mp ((F.ker.conj_pow_quotientPowExponent hb).trans (pow_one _))
 

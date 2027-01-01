@@ -38,6 +38,8 @@ torus `T → G` lifts to a homomorphism `T → G'`.
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.ofIsogeny`: the split maximal torus `T'` of `G'`.
+* `TauCeti.SplitMaximalTorus.mem_range_mapDomain_of_isIsogeny`: `T'` is its own centralizer on
+  geometric points.
 * `TauCeti.CommHopfAlgCat.IsIsogeny.isIso_of_comp_eq_coordinateMap`: in characteristic zero, an
   isogeny from a connected group to a reductive group is an isomorphism if a split maximal torus
   lifts along it.
@@ -61,19 +63,25 @@ section OfIsogeny
 
 variable {R : Type u} [CommRing R] {H K : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
   {f : K ⟶ H} {r n : ℕ} (T : SplitMaximalTorus R H r)
-  (hcent : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k] (g : WithConv (H →ₐ[R] k)),
-    (∀ t, Commute (T.coordinateMap.hom.mapDomain t) g) →
-      g ∈ (T.coordinateMap.hom.mapDomain (A := k)).range)
   (hf : CommHopfAlgCat.IsIsogeny f)
   (π : K ⟶ (DiagonalizableGroup.coordinateRing R
-    (SplitTorus.characterGroup (ULift.{u} (Fin n)))).obj) (hπ : Function.Surjective π.hom)
+    (SplitTorus.characterGroup (ULift.{u} (Fin n)))).obj)
   (p : Multiplicative (ULift.{u} (Fin n) →₀ ℤ) →* Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
   (h : (MonoidAlgebra.mapDomainBialgHom R p).comp π.hom = T.coordinateMap.hom.comp f.hom)
 
-include hcent hf h in
-/-- The image of the torus `T` under the isogeny is its own centralizer on geometric points. -/
-private theorem mem_range_mapDomain_of_isIsogeny (k : Type u) [Field k] [Algebra R k]
-    [IsAlgClosed k] (x : WithConv (K →ₐ[R] k)) (hx : ∀ t, Commute (π.hom.mapDomain t) x) :
+include hf h in
+/-- **The image of a self-centralizing torus under an isogeny is its own centralizer on points.**
+Let `f : G → G'` be an isogeny, let `k` be an algebraically closed field over `R`, and let `T` be a
+split maximal torus of `G` which is its own centralizer on the points over `k`. Let `f` restrict to
+a homomorphism from `T` to a split torus, given by the homomorphism `p` of characters, where `π` is
+the restriction of functions from `G'` to this torus. Then a point of `G'` over `k` which commutes
+with the points of this torus is one of its points. So `SplitMaximalTorus.ofIsogeny` also applies to
+a further isogeny `G' → G''`. -/
+theorem SplitMaximalTorus.mem_range_mapDomain_of_isIsogeny {k : Type u} [Field k] [Algebra R k]
+    [IsAlgClosed k]
+    (hcent : ∀ g : WithConv (H →ₐ[R] k), (∀ t, Commute (T.coordinateMap.hom.mapDomain t) g) →
+      g ∈ (T.coordinateMap.hom.mapDomain (A := k)).range)
+    {x : WithConv (K →ₐ[R] k)} (hx : ∀ t, Commute (π.hom.mapDomain t) x) :
     x ∈ (π.hom.mapDomain (A := k)).range := by
   have hpt (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] k)) :
       f.hom.mapDomain (T.coordinateMap.hom.mapDomain t) =
@@ -87,13 +95,16 @@ private theorem mem_range_mapDomain_of_isIsogeny (k : Type u) [Field k] [Algebra
   -- The points of `T` form the divisible group `(kˣ)ʳ`.
   let θ : (ULift.{u} (Fin r) → kˣ) →* WithConv (H →ₐ[R] k) :=
     T.coordinateMap.hom.mapDomain.comp (SplitTorus.pointsMulEquiv (R := R)).symm.toMonoidHom
-  obtain ⟨t, rfl⟩ := hcent k g fun t ↦ by
+  obtain ⟨t, rfl⟩ := hcent g fun t ↦ by
     have hθ := MonoidHom.commute_of_commute_map_of_isRootableBy (F := f.hom.mapDomain) θ
       (g := g) (fun a ↦ hpt _ ▸ (hx _).symm) (SplitTorus.pointsMulEquiv t)
     simpa [θ] using hθ.symm
   exact ⟨_, (hpt t).symm⟩
 
-variable [Algebra.FiniteType R K]
+variable [Algebra.FiniteType R K] (hπ : Function.Surjective π.hom)
+  (hcent : ∀ (k : Type u) [Field k] [Algebra R k] [IsAlgClosed k] (g : WithConv (H →ₐ[R] k)),
+    (∀ t, Commute (T.coordinateMap.hom.mapDomain t) g) →
+      g ∈ (T.coordinateMap.hom.mapDomain (A := k)).range)
 
 /-- **The image of a split maximal torus under an isogeny.** Let `f : G → G'` be an isogeny of
 affine groups of finite type, and let `T` be a split maximal torus of `G` which is its own
@@ -101,13 +112,14 @@ centralizer on the points over every algebraically closed field. Let `T'` be a s
 given by the restriction of functions `π`, such that `f` restricts to a homomorphism `T → T'`, given
 by the homomorphism `p` of characters. Then `T'` is a split maximal torus of `G'`. -/
 noncomputable def SplitMaximalTorus.ofIsogeny : SplitMaximalTorus R K n :=
-  .ofCentralizer π hπ (mem_range_mapDomain_of_isIsogeny T hcent hf π p h)
+  .ofCentralizer π hπ fun k _ _ _ _ hx ↦
+    T.mem_range_mapDomain_of_isIsogeny hf π p h (hcent k) hx
 
 /-- The image of a split maximal torus under an isogeny is given by the restriction of functions
 that defines it. -/
 @[simp]
 theorem SplitMaximalTorus.ofIsogeny_coordinateMap :
-    (T.ofIsogeny hcent hf π hπ p h).coordinateMap = π :=
+    (T.ofIsogeny hf π p h hπ hcent).coordinateMap = π :=
   ofCentralizer_coordinateMap _ _ _
 
 end OfIsogeny

@@ -52,8 +52,6 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
   generated abelian groups of equal rank has finite index.
 * `LinearMap.injective_of_finiteIndex_range`: conversely, a map from a finitely generated free
   abelian group to one of equal rank is injective if its image has finite index.
-* `LinearMap.finite_quotient_range_toMultiplicative_iff`: the cokernel, written multiplicatively, is
-  finite exactly when the image has finite index.
 * `LinearMap.exists_comp_eq_nsmul_id_of_injective`: an injective map between finitely generated
   abelian groups of equal rank has an inverse up to multiplication by a nonzero natural
   number.
@@ -143,15 +141,6 @@ theorem injective_of_finiteIndex_range [Module.Free ℤ M] [Module.Finite ℤ M]
   have h₁ := (range f).finrank_quotient_add_finrank
   have h₂ := f.finrank_range_add_finrank_ker
   exact ker_eq_bot.mp (Submodule.finrank_eq_zero.mp (by lia))
-
-/-- The cokernel of a `ℤ`-linear map, written multiplicatively as for the characters of
-diagonalizable groups, is finite exactly when the image has finite index. -/
-theorem finite_quotient_range_toMultiplicative_iff {f : M →ₗ[ℤ] N} :
-    Finite (Multiplicative N ⧸ f.toAddMonoidHom.toMultiplicative.range) ↔
-      (range f).toAddSubgroup.FiniteIndex := by
-  rw [← Subgroup.finiteIndex_iff_finite_quotient, Subgroup.finiteIndex_iff,
-    AddSubgroup.finiteIndex_iff, MonoidHom.coe_toMultiplicative_range, AddSubgroup.index_toSubgroup,
-    range_toAddSubgroup]
 
 /-- An injective `ℤ`-linear map into a finitely generated abelian group of the same rank
 has an inverse up to multiplication by a nonzero natural number `c`. -/

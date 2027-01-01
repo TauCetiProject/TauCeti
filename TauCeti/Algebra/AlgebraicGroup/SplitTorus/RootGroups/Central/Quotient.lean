@@ -22,7 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Reductive
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
-import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
 
@@ -192,14 +192,6 @@ section Quotient
 variable {ι' : Type v'} {Y' : Type w'} [AddCommGroup Y']
   {Q : RootDatum ι' (ULift.{u} (Fin r) →₀ ℤ) Y'}
 
-/-- The cokernel of the homomorphism of characters is finite, because the ranks are equal. -/
-private theorem finite_quotient_range_weightMap {φ : Q.Hom P}
-    (hφ : Function.Injective φ.weightMap) :
-    Finite (Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ⧸
-      φ.weightMap.toAddMonoidHom.toMultiplicative.range) :=
-  LinearMap.finite_quotient_range_toMultiplicative_iff.mpr
-    (LinearMap.finiteIndex_range_of_injective hφ rfl)
-
 variable [Algebra.Smooth R H] (D : T.RootGroups P)
   (hconn : ∀ (E : Type u) [Field E] [Algebra R E] [IsAlgClosed E],
     ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
@@ -213,7 +205,7 @@ given by `φ`. It is a split group with root datum `Q` (`centralQuotientTorus`,
 `centralQuotientRootGroups`). -/
 noncomputable def centralQuotient : FiniteTypeCommHopfAlgCat.{u, u} R :=
   ⟨coinvariants (D.isCentral_torusKernel hconn φ).isNormal,
-    have := finite_quotient_range_weightMap hφ
+    have := φ.finite_quotient_range_weightMap hφ rfl
     have : Algebra.FinitePresentation R (T.torusKernel φ).coinvariants := inferInstance
     inferInstanceAs (Algebra.FiniteType R (T.torusKernel φ).coinvariants)⟩
 
@@ -236,7 +228,7 @@ theorem centralQuotientι_def : D.centralQuotientι hconn φ hφ =
 
 /-- **The projection onto the central quotient is a central isogeny.** -/
 theorem isCentralIsogeny_centralQuotientι : IsCentralIsogeny (D.centralQuotientι hconn φ hφ) :=
-  have := finite_quotient_range_weightMap hφ
+  have := φ.finite_quotient_range_weightMap hφ rfl
   isCentralIsogeny_coinvariantsι_of_finite (D.isCentral_torusKernel hconn φ)
 
 /-- The kernel of the projection onto the central quotient is the kernel of the homomorphism of
@@ -244,7 +236,7 @@ tori. -/
 @[simp]
 theorem kernelHopfIdeal_centralQuotientι :
     kernelHopfIdeal (D.centralQuotientι hconn φ hφ) = T.torusKernel φ :=
-  have := finite_quotient_range_weightMap hφ
+  have := φ.finite_quotient_range_weightMap hφ rfl
   kernelHopfIdeal_coinvariantsι_of_finite (D.isCentral_torusKernel hconn φ).isNormal
 
 /-- **The sequence `1 → Z → G → G' → 1` is exact**, for the diagonalizable group `Z` with character
@@ -253,7 +245,7 @@ theorem isShortExact_centralQuotientι :
     IsShortExact (D.centralQuotientι hconn φ hφ) (_root_.CommHopfAlgCat.ofHom
       (T.coordinateMap.hom.diagonalizableKernelMap
         φ.weightMap.toAddMonoidHom.toMultiplicative)) :=
-  have := finite_quotient_range_weightMap hφ
+  have := φ.finite_quotient_range_weightMap hφ rfl
   T.coordinateMap.hom.isShortExact_coinvariantsι_diagonalizableKernelMap T.surjective _
     (D.isCentral_torusKernel hconn φ).isNormal
 
@@ -276,15 +268,15 @@ noncomputable def centralQuotientTorus :
     SplitMaximalTorus R (D.centralQuotient hconn φ hφ).obj r :=
   have hφ' := (AddMonoidHom.toMultiplicative_injective_iff φ.weightMap.toAddMonoidHom).mpr hφ
   have hn := (D.isCentral_torusKernel hconn φ).isNormal
-  T.ofIsogeny (fun k _ _ _ _ hg ↦ have := hconn k; have := IsAlgClosed.instInfinite (K := k)
-      D.mem_range_mapDomain_of_forall_commute hg)
-    (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny
+  T.ofIsogeny (D.isCentralIsogeny_centralQuotientι hconn φ hφ).isIsogeny
     (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective _ hφ' hn)
-    (T.coordinateMap.hom.quotientDiagonalizableMap_surjective T.surjective _ hφ' hn)
     φ.weightMap.toAddMonoidHom.toMultiplicative
     -- By definition, `centralQuotient` and `centralQuotientι` are the coinvariants and their
     -- inclusion.
     (T.coordinateMap.hom.mapDomainBialgHom_comp_quotientDiagonalizableMap T.surjective _ hφ' hn)
+    (T.coordinateMap.hom.quotientDiagonalizableMap_surjective T.surjective _ hφ' hn)
+    fun k _ _ _ _ hg ↦ have := hconn k; have := IsAlgClosed.instInfinite (K := k)
+      D.mem_range_mapDomain_of_forall_commute hg
 
 /-- The split maximal torus of the central quotient is the closed subgroup
 `BialgHom.quotientDiagonalizableMap` of the quotient by the kernel of the homomorphism of tori. -/
