@@ -201,6 +201,16 @@ theorem map_injective_of_surjective {φ : A →ₐc[k] B} (hφ : Function.Surjec
     Function.Injective (map L φ) :=
   map_injective_iff.2 (φ.mapDomain_injective_of_surjective hφ)
 
+/-- An isomorphism of affine groups is bijective on points. -/
+theorem map_bijective {φ : A →ₐc[k] B} (hφ : Function.Bijective φ) :
+    Function.Bijective (map L φ) := by
+  refine ⟨map_injective_of_surjective hφ.surjective, fun x ↦ ?_⟩
+  let e := BialgEquiv.ofBijective φ hφ
+  have he : e.symm.toBialgHom.comp φ = BialgHom.id k A := e.symm_comp
+  have hx := DFunLike.congr_fun (map_comp (L := L) e.symm.toBialgHom φ) x
+  rw [he, map_id] at hx
+  exact ⟨map L e.symm.toBialgHom x, by simpa using hx.symm⟩
+
 /-- A closed immersion of affine groups is a topological embedding of the discrete groups of
 points. -/
 theorem isEmbedding_map_of_surjective {φ : A →ₐc[k] B} (hφ : Function.Surjective φ) :

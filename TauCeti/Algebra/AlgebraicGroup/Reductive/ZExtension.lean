@@ -184,10 +184,12 @@ theorem subsingleton_kernel_points (hf : Function.Surjective f.hom.hom) (L : Typ
   exact (GaloisPoints.equiv k _ L).symm.injective.subsingleton
 
 include h in
-/-- If `G` is commutative, then `Gt_der` is trivial: it is contained in the central subgroup `Z`, so
-it is semisimple and commutative. -/
+/-- If `G` is commutative, for example a torus, then `Gt_der` has only one point over any value
+algebra. -/
 theorem subsingleton_derived_points [Coalgebra.IsCocomm k G.obj] (L : Type w) [CommRing L]
     [Algebra k L] : Subsingleton (GaloisPoints k Gt.derived.obj L) := by
+  -- `Gt_der` lies in the central subgroup `Z`, so it is commutative, and a commutative semisimple
+  -- group is trivial.
   have hle := (f.hom.isCocomm_iff_kernelHopfIdeal_le_derivedDefiningIdeal
     h.faithfullyFlat.injective).1 inferInstance
   have : Coalgebra.IsCocomm k Gt.derived.obj := (h.isCentral_kernel.mono hle).isCocomm_quotient

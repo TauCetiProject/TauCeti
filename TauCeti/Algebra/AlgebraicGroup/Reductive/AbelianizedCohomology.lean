@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.ZExtension
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CrossedModule.Butterfly
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.CrossedModule.TwoTermComplex
+import TauCeti.Algebra.AlgebraicGroup.Derived.Image
 
 /-!
 # Abelianized Galois cohomology of a reductive group
@@ -46,6 +47,10 @@ the result does not depend on it is not proved here.
 
 ## Main results
 
+* `TauCeti.IsZExtension.abelianizedH1_one_eq`,
+  `TauCeti.IsZExtension.map_continuousBoundary_crossedModule`: the identity of `H¹_ab` is the base
+  point of the cohomology of the crossed module, and the boundary induces the map
+  `H¹(k, Gt_der) → H¹(k, G)`. With them the lemmas on crossed modules apply to `H¹_ab`.
 * `TauCeti.IsZExtension.ab0_eq_one_iff`, `TauCeti.IsZExtension.toDerivedH1_eq_one_iff`,
   `TauCeti.IsZExtension.mem_range_toDerivedH1_iff`, `TauCeti.IsZExtension.ab1_eq_one_iff`: the
   sequence `Gt_der(k) → G(k) → H⁰_ab → H¹(k, Gt_der) → H¹(k, G) → H¹_ab` is exact.
@@ -55,8 +60,10 @@ the result does not depend on it is not proved here.
   the derived subgroup of `G` is simply connected and `G` is taken as its own z-extension, then
   `Hⁱ_ab` is the cohomology of `G / G_der`.
 * `TauCeti.IsZExtension.subsingleton_abelianizedH0`,
-  `TauCeti.IsZExtension.subsingleton_abelianizedH1`: if moreover `G` is its own derived subgroup,
-  then `H⁰_ab` and `H¹_ab` are trivial.
+  `TauCeti.IsZExtension.subsingleton_abelianizedH1`: if `Gt_der → G` is an isomorphism, then `H⁰_ab`
+  and `H¹_ab` are trivial. `TauCeti.IsZExtension.subsingleton_abelianizedH0_of_id` and
+  `TauCeti.IsZExtension.subsingleton_abelianizedH1_of_id` are the case where `G` is its own
+  z-extension and its own derived subgroup.
 
 ## References
 
@@ -133,7 +140,7 @@ end Points
 
 /-- The boundary of the crossed module of a z-extension is given by the homomorphism of algebraic
 groups `Gt_der → G`. -/
-theorem crossedModule_boundary (L : Type w) [Field L] [Algebra k L] [IsSepClosed L]
+theorem crossedModule_boundary_apply (L : Type w) [Field L] [Algebra k L] [IsSepClosed L]
     (t : GaloisPoints k Gt.derived.obj L) :
     (h.crossedModule L).boundary t = GaloisPoints.map L h.derivedCover.hom t := by
   rw [_root_.CommHopfAlgCat.hom_comp, GaloisPoints.map_comp]
@@ -141,7 +148,7 @@ theorem crossedModule_boundary (L : Type w) [Field L] [Algebra k L] [IsSepClosed
 
 /-- The boundary of the complex `Z → Gt^ab` is given by the homomorphism of algebraic groups
 `Z → Gt → Gt^ab`. -/
-theorem abelianComplex_boundary (L : Type w) [Field L] [Algebra k L] [IsSepClosed L]
+theorem abelianComplex_boundary_apply (L : Type w) [Field L] [Algebra k L] [IsSepClosed L]
     (z : GaloisPoints k h.kernelTorus.obj.obj L) :
     (h.abelianComplex L).boundary z =
       GaloisPoints.map L (Gt.abelianizationι ≫ h.kernelι).hom z := by
@@ -180,13 +187,13 @@ noncomputable instance : CommGroup h.AbelianizedH1 :=
     ((h.isFlippableButterfly (SeparableClosure k)).braiding (h.range_kernel_le_center _))
 
 /-- The identity of `H¹_ab` is the base point of the cohomology of the crossed module. -/
-private theorem one_eq : (1 : h.AbelianizedH1) = (1 : CrossedModule.H1 (AbsoluteGaloisGroup k)
+theorem abelianizedH1_one_eq : (1 : h.AbelianizedH1) = (1 : CrossedModule.H1 (AbsoluteGaloisGroup k)
     (h.crossedModule (SeparableClosure k))) :=
   (CrossedModule.H1.one_eq_mk_one _).trans CrossedModule.H1.mk_one
 
 /-- On `H¹`, the boundary of the crossed module `Gt_der → G` is the map of the homomorphism of
 algebraic groups `Gt_der → G`. -/
-private theorem map_continuousBoundary :
+theorem map_continuousBoundary_crossedModule :
     NonabelianH1.map (ContinuousMonoidHom.id (AbsoluteGaloisGroup k))
         (h.crossedModule (SeparableClosure k)).continuousBoundary
         (h.crossedModule (SeparableClosure k)).continuousBoundary_smul =
@@ -194,7 +201,7 @@ private theorem map_continuousBoundary :
   have hb : (h.crossedModule (SeparableClosure k)).continuousBoundary =
       GaloisPoints.map _ h.derivedCover.hom :=
     ContinuousMonoidHom.ext fun t ↦ by
-      rw [CrossedModule.continuousBoundary_apply, crossedModule_boundary]
+      rw [CrossedModule.continuousBoundary_apply, crossedModule_boundary_apply]
   rw [GaloisH1.map_def]
   congr 1
 
@@ -241,7 +248,7 @@ theorem ab0_eq_one_iff {x : WithConv (G.obj →ₐ[k] k)} :
           (GaloisPoints.fixedPointsEquiv k _ (SeparableClosure k) t) =
         GaloisPoints.fixedPointsEquiv k _ (SeparableClosure k) x ↔
       BialgHom.mapDomain h.derivedCover.hom t = x := by
-    rw [crossedModule_boundary, GaloisPoints.coe_fixedPointsEquiv,
+    rw [crossedModule_boundary_apply, GaloisPoints.coe_fixedPointsEquiv,
       GaloisPoints.coe_fixedPointsEquiv, GaloisPoints.map_ofRational,
       (GaloisPoints.ofRational_injective k G.obj (SeparableClosure k)).eq_iff]
   refine ⟨fun ⟨t, ht, hx⟩ ↦ ?_, fun ⟨t, ht⟩ ↦ ⟨_, Subtype.property _, (key t).2 ht⟩⟩
@@ -262,19 +269,19 @@ theorem toDerivedH1_eq_one_iff {x : h.AbelianizedH0} :
 image in `H¹(k, G)` is trivial. -/
 theorem mem_range_toDerivedH1_iff {c : GaloisH1 k Gt.derived.obj} :
     c ∈ Set.range h.toDerivedH1 ↔ GaloisH1.map h.derivedCover.hom c = 1 := by
-  rw [← h.map_continuousBoundary]
+  rw [← h.map_continuousBoundary_crossedModule]
   exact CrossedModule.H0.mem_range_toH1_iff
 
 /-- The map `ab¹` preserves the base point. -/
 @[simp]
 theorem ab1_one : h.ab1 1 = 1 :=
-  CrossedModule.H1.ofH1_one.trans h.one_eq.symm
+  CrossedModule.H1.ofH1_one.trans h.abelianizedH1_one_eq.symm
 
 /-- **Exactness at `H¹(k, G)`**: a class of `H¹(k, G)` has trivial image in `H¹_ab` exactly when it
 comes from `H¹(k, Gt_der)`. -/
 theorem ab1_eq_one_iff {c : GaloisH1 k G.obj} :
     h.ab1 c = 1 ↔ c ∈ Set.range (GaloisH1.map h.derivedCover.hom) := by
-  rw [← h.map_continuousBoundary, h.one_eq]
+  rw [← h.map_continuousBoundary_crossedModule, h.abelianizedH1_one_eq]
   exact CrossedModule.H1.ofH1_eq_one_iff
 
 /-! ### Comparison with the complex `Z → Gt^ab` -/
@@ -331,17 +338,62 @@ theorem abelianizedH1Equiv_ab1 (c : GaloisH1 k Gt.obj) :
   rw [GaloisH1.map_def, GaloisH1.map_def]
   exact (h.isFlippableButterfly (SeparableClosure k)).h1Equiv_ofH1 c
 
+section SimplyConnected
+
+/-! ### Simply connected groups -/
+
+include h in
+/-- If `Gt_der → G` is an isomorphism, then it is bijective on points. -/
+private theorem crossedModule_boundary_bijective (hb : Function.Bijective h.derivedCover.hom)
+    (L : Type w) [Field L] [Algebra k L] [IsSepClosed L] :
+    Function.Bijective (h.crossedModule L).boundary := by
+  rw [funext (h.crossedModule_boundary_apply L)]
+  exact GaloisPoints.map_bijective hb
+
+/-- **If `Gt_der → G` is an isomorphism, then `H⁰_ab` is trivial.** The hypothesis says that `G` is
+its own derived subgroup and is simply connected. -/
+theorem subsingleton_abelianizedH0 (hb : Function.Bijective h.derivedCover.hom) :
+    Subsingleton h.AbelianizedH0 :=
+  CrossedModule.H0.subsingleton_of_bijective (h.crossedModule_boundary_bijective hb _)
+
+/-- **If `Gt_der → G` is an isomorphism, then `H¹_ab` is trivial.** The hypothesis says that `G` is
+its own derived subgroup and is simply connected. -/
+theorem subsingleton_abelianizedH1 (hb : Function.Bijective h.derivedCover.hom) :
+    Subsingleton h.AbelianizedH1 :=
+  CrossedModule.H1.subsingleton_of_bijective (h.crossedModule_boundary_bijective hb _)
+
+end SimplyConnected
+
 section Id
 
 /-! ### Groups with simply connected derived subgroup -/
 
 variable {H : FiniteTypeCommHopfAlgCat.{u, u} k} (h : IsZExtension (𝟙 H))
 
+/-- The coordinate map of the identity of an affine group is surjective. -/
+private theorem surjective_hom_id : Function.Surjective (𝟙 H : H ⟶ H).hom.hom := by
+  rw [ObjectProperty.FullSubcategory.id_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.coe_id]
+  exact Function.surjective_id
+
+/-- The kernel of the identity, as a z-extension, has only one point over any value algebra. -/
+private theorem subsingleton_kernel_points_id (L : Type w) [CommRing L] [Algebra k L] :
+    Subsingleton (GaloisPoints k h.kernelTorus.obj.obj L) :=
+  h.subsingleton_kernel_points surjective_hom_id L
+
+/-- If `G` is its own derived subgroup, then `G_der → G` is an isomorphism. -/
+private theorem derivedCover_bijective_of_id
+    (hH : CommHopfAlgCat.derivedDefiningIdeal (R := k) H.obj = ⊥) :
+    Function.Bijective h.derivedCover.hom := by
+  refine ⟨CommHopfAlgCat.comp_mkQuotient_derivedDefiningIdeal_injective hH _
+    h.faithfullyFlat.injective, ?_⟩
+  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
+  exact (CommHopfAlgCat.mkQuotient_surjective _ _).comp surjective_hom_id
+
 /-- **If `G_der` is simply connected, then `H⁰_ab` is the group of rational points of `G / G_der`**,
 where `H⁰_ab` is computed with the identity of `G` as z-extension. -/
 noncomputable def abelianizedH0EquivOfId :
     h.AbelianizedH0 ≃* WithConv (H.abelianization.obj →ₐ[k] k) :=
-  haveI := h.subsingleton_kernel_points Function.surjective_id (SeparableClosure k)
+  haveI := h.subsingleton_kernel_points_id (SeparableClosure k)
   h.abelianizedH0Equiv.trans <| CrossedModule.H0.fixedPointsMulEquiv.symm.trans
     (GaloisPoints.fixedPointsEquiv k H.abelianization.obj (SeparableClosure k)).symm
 
@@ -353,7 +405,7 @@ theorem ofFixedPoints_abelianizedH0EquivOfId (x : h.AbelianizedH0) :
     CrossedModule.H0.ofFixedPoints (AbsoluteGaloisGroup k) (h.abelianComplex (SeparableClosure k))
         (GaloisPoints.fixedPointsEquiv k _ _ (h.abelianizedH0EquivOfId x)) =
       h.abelianizedH0Equiv x := by
-  have := h.subsingleton_kernel_points Function.surjective_id (SeparableClosure k)
+  have := h.subsingleton_kernel_points_id (SeparableClosure k)
   rw [← CrossedModule.H0.fixedPointsMulEquiv_apply]
   simp [abelianizedH0EquivOfId, -CrossedModule.H0.fixedPointsMulEquiv_apply]
 
@@ -362,7 +414,7 @@ theorem ofFixedPoints_abelianizedH0EquivOfId (x : h.AbelianizedH0) :
 @[simp]
 theorem abelianizedH0EquivOfId_ab0 (x : WithConv (H.obj →ₐ[k] k)) :
     h.abelianizedH0EquivOfId (h.ab0 x) = BialgHom.mapDomain H.abelianizationι.hom x := by
-  have := h.subsingleton_kernel_points Function.surjective_id (SeparableClosure k)
+  have := h.subsingleton_kernel_points_id (SeparableClosure k)
   have hx := h.abelianizedH0Equiv_ab0 x
   have hid : BialgHom.mapDomain (𝟙 H : H ⟶ H).hom.hom x = x := by ext; simp
   rw [← BialgHom.mapDomain_apply, hid] at hx
@@ -376,7 +428,7 @@ noncomputable def abelianizedH1EquivOfId :
     h.AbelianizedH1 ≃* GaloisH1 k H.abelianization.obj :=
   letI := CrossedModule.H1.commGroupOfBraiding (G := AbsoluteGaloisGroup k)
     (CrossedModule.Braiding.trivial (h.abelianComplex_act (SeparableClosure k)))
-  haveI := h.subsingleton_kernel_points Function.surjective_id (SeparableClosure k)
+  haveI := h.subsingleton_kernel_points_id (SeparableClosure k)
   h.abelianizedH1Equiv.trans (CrossedModule.H1.ofH1MulEquiv _).symm
 
 /-- The isomorphism `abelianizedH1EquivOfId` is characterised by `abelianizedH1Equiv`: a class of
@@ -387,7 +439,7 @@ theorem ofH1_abelianizedH1EquivOfId (x : h.AbelianizedH1) :
     (CrossedModule.H1.ofH1 (h.abelianizedH1EquivOfId x) :
         CrossedModule.H1 (AbsoluteGaloisGroup k) (h.abelianComplex (SeparableClosure k))) =
       h.abelianizedH1Equiv x := by
-  have := h.subsingleton_kernel_points Function.surjective_id (SeparableClosure k)
+  have := h.subsingleton_kernel_points_id (SeparableClosure k)
   let := CrossedModule.H1.commGroupOfBraiding (G := AbsoluteGaloisGroup k)
     (CrossedModule.Braiding.trivial (h.abelianComplex_act (SeparableClosure k)))
   rw [← CrossedModule.H1.ofH1MulEquiv_apply
@@ -399,37 +451,30 @@ theorem ofH1_abelianizedH1EquivOfId (x : h.AbelianizedH1) :
 @[simp]
 theorem abelianizedH1EquivOfId_ab1 (c : GaloisH1 k H.obj) :
     h.abelianizedH1EquivOfId (h.ab1 c) = GaloisH1.map H.abelianizationι.hom c := by
-  have := h.subsingleton_kernel_points Function.surjective_id (SeparableClosure k)
+  have := h.subsingleton_kernel_points_id (SeparableClosure k)
   have hc := h.abelianizedH1Equiv_ab1 c
-  have hid : GaloisH1.map (𝟙 H : H ⟶ H).hom.hom c = c := congrFun GaloisH1.map_id c
+  have hid : GaloisH1.map (𝟙 H : H ⟶ H).hom.hom c = c := by
+    rw [ObjectProperty.FullSubcategory.id_hom, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+      GaloisH1.map_id, id_eq]
   rw [hid] at hc
   let := CrossedModule.H1.commGroupOfBraiding (G := AbsoluteGaloisGroup k)
     (CrossedModule.Braiding.trivial (h.abelianComplex_act (SeparableClosure k)))
   rw [abelianizedH1EquivOfId, MulEquiv.trans_apply, hc, MulEquiv.symm_apply_eq]
   exact (CrossedModule.H1.ofH1MulEquiv_apply _ _).symm
 
-/-- **If `G` is its own derived subgroup and is simply connected, then `H⁰_ab` is trivial.** In
-characteristic zero this covers all simply connected semisimple groups. -/
-theorem subsingleton_abelianizedH0
+/-- **If `G` is its own derived subgroup and is simply connected, then `H⁰_ab` is trivial**, where
+`H⁰_ab` is computed with the identity of `G` as z-extension. In characteristic zero this covers all
+simply connected semisimple groups. -/
+theorem subsingleton_abelianizedH0_of_id
     (hH : CommHopfAlgCat.derivedDefiningIdeal (R := k) H.obj = ⊥) : Subsingleton h.AbelianizedH0 :=
-  have := AlgHom.subsingleton_withConv_of_augmentation_eq_bot (B := k)
-    (H.augmentation_abelianization_eq_bot hH)
-  h.abelianizedH0EquivOfId.injective.subsingleton
+  h.subsingleton_abelianizedH0 (h.derivedCover_bijective_of_id hH)
 
-/-- **If `G` is its own derived subgroup and is simply connected, then `H¹_ab` is trivial.** In
-characteristic zero this covers all simply connected semisimple groups. -/
-theorem subsingleton_abelianizedH1
-    (hH : CommHopfAlgCat.derivedDefiningIdeal (R := k) H.obj = ⊥) :
-    Subsingleton h.AbelianizedH1 := by
-  have := AlgHom.subsingleton_withConv_of_augmentation_eq_bot (B := SeparableClosure k)
-    (H.augmentation_abelianization_eq_bot hH)
-  have : Subsingleton (GaloisPoints k H.abelianization.obj (SeparableClosure k)) :=
-    (GaloisPoints.equiv k _ _).symm.injective.subsingleton
-  have : Subsingleton (GaloisH1 k H.abelianization.obj) := by
-    refine subsingleton_of_forall_eq 1 fun c ↦ ?_
-    induction c using NonabelianH1.induction_on with | mk c =>
-    exact congrArg NonabelianH1.mk (NonabelianH1.Cocycle.ext fun _ ↦ Subsingleton.elim _ _)
-  exact h.abelianizedH1EquivOfId.injective.subsingleton
+/-- **If `G` is its own derived subgroup and is simply connected, then `H¹_ab` is trivial**, where
+`H¹_ab` is computed with the identity of `G` as z-extension. In characteristic zero this covers all
+simply connected semisimple groups. -/
+theorem subsingleton_abelianizedH1_of_id
+    (hH : CommHopfAlgCat.derivedDefiningIdeal (R := k) H.obj = ⊥) : Subsingleton h.AbelianizedH1 :=
+  h.subsingleton_abelianizedH1 (h.derivedCover_bijective_of_id hH)
 
 end Id
 
