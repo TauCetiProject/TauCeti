@@ -29,6 +29,11 @@ provided the points of `A` that move lie in a compact set `A₀` whose motion ne
 (`TauCeti.SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem`): the ambient velocity field
 is cut off by a smooth function equal to `1` on the motion of `A₀` and to `0` on `C`.
 
+The relative extension can be supported in any neighborhood `V` of the moving track
+(`TauCeti.SmoothIsotopy.exists_diffeotopy_apply_eq_of_mem_nhdsSet`). Choose a compact neighborhood
+`K ⊆ V` of the track and apply relative extension with the closed complement of `interior K`
+as the fixed set.
+
 The proof integrates a velocity field. Run at the time `σ s`, the motion of `A` is stationary for
 `s ≤ 0` and `s ≥ 1`, and `TauCeti.SmoothIsotopy.exists_ambientVelocityField` extends its velocity
 to a time-dependent vector field `X` on `N` vanishing outside a fixed compact set `K`. Such a field
@@ -52,6 +57,8 @@ the same relation (`TauCeti.smoothAmbientIsotopic_iff_smoothIsotopic`); the forw
 * `TauCeti.SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem`: the same, with the
   diffeotopy fixing a closed set `C`, when the points of the compact subset that move lie in a
   compact set whose motion never meets `C`.
+* `TauCeti.SmoothIsotopy.exists_diffeotopy_apply_eq_of_mem_nhdsSet`: the relative extension is
+  supported in the interior of a compact subset of a prescribed neighborhood of the moving track.
 * `TauCeti.SmoothIsotopy.exists_diffeotopy_final_apply_eq`: the final diffeomorphism of that
   diffeotopy carries the initial embedding to the final one on the compact subset.
 * `TauCeti.SmoothIsotopic.smoothAmbientIsotopic`: smoothly isotopic smooth maps of a compact
@@ -63,6 +70,9 @@ the same relation (`TauCeti.smoothAmbientIsotopic_iff_smoothIsotopic`); the forw
 
 * M. W. Hirsch, *Differential Topology*, Graduate Texts in Mathematics 33, Springer (1976),
   Chapter 8, §1, Theorems 1.3 and 1.4.
+* The PaperLib contributors' complex bigon push is a topological example of prescribing a
+  neighborhood for the support of an ambient isotopy.
+  [PaperLib's complex bigon push](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Topology/SurfaceMappingClass/BigonPush.lean#L1160-L1172)
 -/
 
 public section
@@ -148,6 +158,31 @@ theorem SmoothIsotopy.exists_diffeotopy_apply_eq_of_forall_notMem {n m : ℕ∞}
   rw [h₀, F.apply_zero] at hsol
   rw [timeDependentFlowDiffeotopy_apply]
   exact hsol
+
+open scoped Topology in
+/-- **Isotopy extension with prescribed support.** Let `F` be a `C^n` isotopy through smooth
+embeddings from a boundaryless manifold into a finite-dimensional boundaryless manifold. Let `A`
+and `A₀` be compact subsets of the source, with `F` stationary on `A \ A₀`. For any neighborhood
+`V` of the track `F '' (univ ×ˢ A₀)`, there is a compact set `K ⊆ V` whose interior contains the
+track and a `C^m` ambient diffeotopy `Φ` fixing every point outside `interior K` at every time.
+On `A` it realizes `F` after the time change `unitInterval.smoothTransition`, for `1 ≤ m` and
+`m + 1 ≤ n`. -/
+theorem SmoothIsotopy.exists_diffeotopy_apply_eq_of_mem_nhdsSet {n m : ℕ∞} [IsManifold I n M]
+    {f₀ f₁ : C^n⟮I, M; J, N⟯} (F : SmoothIsotopy f₀ f₁) {A₀ A : Set M} {V : Set N}
+    (hA₀ : IsCompact A₀) (hA : IsCompact A) (hV : V ∈ 𝓝ˢ (F '' (univ ×ˢ A₀)))
+    (hstat : ∀ t, ∀ x ∈ A, x ∉ A₀ → F (t, x) = f₀ x) (hm : 1 ≤ m) (hmn : m + 1 ≤ n) :
+    ∃ (Φ : Diffeotopy J m N) (K : Set N), IsCompact K ∧ K ⊆ V ∧
+      F '' (univ ×ˢ A₀) ⊆ interior K ∧ (∀ t, ∀ y ∉ interior K, Φ (t, y) = y) ∧
+      ∀ t, ∀ x ∈ A, Φ (t, f₀ x) = F (unitInterval.smoothTransition t, x) := by
+  have : LocallyCompactSpace N := Manifold.locallyCompact_of_finiteDimensional J
+  have hT : IsCompact (F '' (univ ×ˢ A₀)) :=
+    (isCompact_univ.prod hA₀).image F.contMDiff.continuous
+  obtain ⟨K, ⟨hKnhds, hK⟩, hKV⟩ := hT.nhdsSet_basis_isCompact.mem_iff.mp hV
+  have hTK : F '' (univ ×ˢ A₀) ⊆ interior K := subset_interior_iff_mem_nhdsSet.mpr hKnhds
+  obtain ⟨Φ, -, -, -, hΦ, hfix⟩ := F.exists_diffeotopy_apply_eq_of_forall_notMem
+    (C := (interior K)ᶜ) hA₀ hA isOpen_interior.isClosed_compl
+    (fun t x hx ↦ notMem_compl_iff.2 (hTK ⟨(t, x), ⟨mem_univ _, hx⟩, rfl⟩)) hstat hm hmn
+  exact ⟨Φ, K, hK, hKV, hTK, hfix, hΦ⟩
 
 /-- **Isotopy extension on a compact subset.** A `C^n` isotopy `F` of a boundaryless manifold
 through smooth embeddings into a finite-dimensional boundaryless manifold is, on any compact subset
