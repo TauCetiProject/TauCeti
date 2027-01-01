@@ -12,8 +12,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # Checks: Boltzmann measures on torus tilings
 
-* On the `1 × 1` torus with type weights `(t₁, t₂, t₃)` (the Lean `t 0`, `t 1`, `t 2`), the
-  Boltzmann measure gives the tiling by lozenges of type `k + 1` the mass `t_k / (t₁ + t₂ + t₃)`
+* On the `1 × 1` torus with type weights `t 0`, `t 1`, `t 2` for the lozenges of types `1`, `2`,
+  `3`, the Boltzmann measure gives the tiling by lozenges of type `k + 1`, for `k = 0, 1, 2`, the
+  mass `t k / (t 0 + t 1 + t 2)`, read as `0` if this quotient is negative
   (`torusBoltzmannMeasure_one_one_singleton`), and for positive weights it is a
   translation-invariant probability measure; at unit weights each of the three tilings has mass
   `1/3`, and on every torus the unit-weight measure is translation-invariant.
@@ -49,8 +50,9 @@ theorem torusTilingWeight_one_one_frozen (w : TriEdge → ℝ) (k : Fin 3) :
     omega
   rw [torusTilingWeight_def, hdom, finprod_mem_singleton]
 
-/-- **The `1 × 1` torus Boltzmann measure**: for type weights `t`, the tiling by lozenges of
-type `k + 1` has mass `t_k / (t₁ + t₂ + t₃)`. -/
+/-- **The `1 × 1` torus Boltzmann measure**: for real type weights `t 0`, `t 1`, `t 2`, the tiling
+by lozenges of type `k + 1` has mass `t k / (t 0 + t 1 + t 2)`, read as `0` if this quotient is
+negative. -/
 theorem torusBoltzmannMeasure_one_one_singleton (t : Fin 3 → ℝ) (k : Fin 3) :
     torusBoltzmannMeasure 1 1 (fun e => t e.k) {frozen k} =
       ENNReal.ofReal (t k / (t 0 + t 1 + t 2)) := by
