@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Int.GCD
+import TauCeti.Data.Int.LinearCongruence
 
 /-!
 # The logarithmic derivative of units

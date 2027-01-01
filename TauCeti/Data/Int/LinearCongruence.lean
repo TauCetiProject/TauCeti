@@ -7,16 +7,22 @@ module
 
 public import Mathlib.Algebra.Ring.Int.Parity
 public import Mathlib.Data.Int.ModEq
+import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
+import TauCeti.Data.Nat.Factorization.DvdPow
 import TauCeti.Data.ZMod.Divisibility
 
 /-!
-# Reduced integer solutions to linear congruences
+# Integer solutions to linear congruences
 
 A solvable linear congruence modulo a positive integer `m` (one with `Int.gcd a m ∣ b`) has a
 solution in the canonical interval of representatives `[0, m)`. For odd `n`, the congruence
 `2 * h ≡ 1 (mod n)` has the explicit solution `h = (n + 1) / 2`.
+
+The congruence `i * c ≡ n ^ i` modulo a power of `n` is always solvable for `i ≠ 0`. Its solutions
+are the coefficients of a polynomial primitive of `dlog (1 + n a)` when `n` is nilpotent
+(`Derivation.exists_apply_eq_logDeriv`).
 
 ## Main results
 
@@ -29,6 +35,8 @@ solution in the canonical interval of representatives `[0, m)`. For odd `n`, the
 * `Int.eq_of_add_mul_modEq`: with `a` coprime to `n`, the `c + i * a` with `i < n` lie in
   pairwise distinct residue classes modulo `n`.
 * `Int.two_mul_add_one_ediv_two_modEq`: for odd `n`, `2 * ((n + 1) / 2) ≡ 1 (mod n)`.
+* `Int.exists_mul_eq_pow_add_pow_mul`: for `i ≠ 0`, the congruence `i * c ≡ n ^ i (mod n ^ N)` has
+  a solution `c`.
 -/
 
 public section
@@ -115,5 +123,18 @@ theorem existsUnique_fin_odd_modEq {n : ℕ} (hn : 0 < n) {θ : ℤ} (hθ : Odd 
 theorem two_mul_add_one_ediv_two_modEq {n : ℤ} (hn : Odd n) : 2 * ((n + 1) / 2) ≡ 1 [ZMOD n] := by
   rw [two_mul_ediv_two_of_even hn.add_one]
   simp [Int.ModEq]
+
+/-- For `i ≠ 0`, the congruence `i c ≡ n ^ i` modulo `n ^ N` has a solution `c`: the gcd of `i` and
+`n ^ N` divides `n ^ i`. -/
+theorem exists_mul_eq_pow_add_pow_mul (n N : ℕ) {i : ℕ} (hi : i ≠ 0) :
+    ∃ c b : ℤ, (i : ℤ) * c = (n : ℤ) ^ i + (n : ℤ) ^ N * b := by
+  have hdvd : i.gcd (n ^ N) ∣ n ^ i := by
+    refine Nat.dvd_pow_of_le_two_pow_of_forall_prime_dvd _ (Nat.gcd_pos_of_pos_left _ hi.bot_lt).ne'
+      ((Nat.gcd_le_left _ hi.bot_lt).trans Nat.lt_two_pow_self.le) fun q hq h ↦ ?_
+    exact hq.dvd_of_dvd_pow (h.trans (Nat.gcd_dvd_right _ _))
+  obtain ⟨x, y, h⟩ := Int.gcd_dvd_iff.mp (by rwa [Int.gcd_natCast_natCast] :
+    Int.gcd (i : ℤ) ((n ^ N : ℕ) : ℤ) ∣ n ^ i)
+  push_cast at h
+  exact ⟨x, -y, by linear_combination -h⟩
 
 end Int

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Kaehler.Basic
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Derivations dual to a basis of Kähler differentials
@@ -40,6 +41,8 @@ combination `D = ∑ i, D (s i) • ∂_i` when the coordinates are finite in nu
   is the combination of the dual derivations with coefficients its values on the coordinates;
   conversely a combination `∑ i, c i • ∂_i` takes the value `c j` at `s_j`
   (`Module.Basis.sum_smul_dualDerivation_apply_of_kaehlerD_eq`).
+* `Module.Basis.isLeftRegular_of_kaehlerD_eq`: in a reduced ring, an element whose differential
+  belongs to a basis of `Ω[A⁄R]` is not a zero divisor.
 
 ## References
 
@@ -168,6 +171,16 @@ theorem sum_smul_dualDerivation [Fintype ι] (hs : ∀ i, KaehlerDifferential.D 
     (D : Derivation R A A) : ∑ i, D (s i) • b.dualDerivation i = D := by
   ext a
   simp [← sum_dualDerivation_smul hs D a, mul_comm]
+
+/-- In a reduced ring, an element `x` whose differential belongs to a basis of `Ω[A⁄R]` is not a
+zero divisor: if `a * x = 0`, then `a ^ 2 • dx = a • d(a * x) - (a * x) • da = 0`. -/
+theorem isLeftRegular_of_kaehlerD_eq [IsReduced A] (b : Basis ι A Ω[A⁄R]) {x : A} {i : ι}
+    (hx : KaehlerDifferential.D R A x = b i) : IsLeftRegular x := by
+  refine isLeftRegular_iff_right_eq_zero_of_mul.mpr fun a ha ↦ ?_
+  have h : x * b.dualDerivation i a + a = 0 := by
+    simpa [Derivation.leibniz, hx] using congrArg (b.dualDerivation i) ha
+  have h' : a * a = 0 := by linear_combination a * h - b.dualDerivation i a * ha
+  simpa using h'
 
 /-- For a field `k` over any base ring `R`, the space `Ω[k⁄R]` has a basis of exact
 differentials. -/

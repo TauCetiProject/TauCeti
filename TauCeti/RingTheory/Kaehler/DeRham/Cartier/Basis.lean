@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
-import Mathlib.Algebra.CharP.Invertible
+import TauCeti.RingTheory.Derivation.PPow
 import TauCeti.RingTheory.Kaehler.DeRham.Coordinates
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
@@ -162,67 +162,21 @@ private theorem exists_projection (hB : ∀ i, D R S (b i) = B i) (z : ExteriorA
 
 /-! ### Coefficients of the forms killed by the logarithmic Lie derivatives -/
 
-/-- If `db` is part of a basis of `Ω[S⁄R]` and `S` is reduced, then `b` is not a zero divisor:
-if `a b = 0`, then `a ^ 2 db = a d(a b) - a b da = 0`. -/
-private theorem isLeftRegular_of_D_eq_basis [IsReduced S] (hB : ∀ i, D R S (b i) = B i) (i : ι) :
-    IsLeftRegular (b i) := by
-  refine isLeftRegular_iff_right_eq_zero_of_mul.mpr fun a ha ↦ ?_
-  have h : (a * a) • B i = 0 := by
-    have h' : b i • D R S a + a • B i = 0 := by rw [← hB, ← Derivation.leibniz, ha, map_zero]
-    rw [mul_smul, eq_neg_of_add_eq_zero_right h', smul_neg, smul_smul, mul_comm a, ha, zero_smul,
-      neg_zero]
-  have h' := congrArg (B.repr · i) h
-  simpa using h'
-
-/-- If `b ∂_b g = -g`, then `g = b ^ (p - 1) h` with `∂_b h = 0`. -/
-private theorem exists_eq_pow_mul_of_mul_apply_eq_neg {δ : Derivation R S S} {x g : S}
-    (hx : IsLeftRegular x) (hδ : δ x = 1) (hg : x * δ g = -g) :
-    ∃ h, g = x ^ (p - 1) * h ∧ δ h = 0 := by
-  -- If `g = x ^ m h`, then `x ∂ h = -(m + 1) h`, so `x` divides `h` as long as `m + 1 < p`.
-  have key (m : ℕ) (h : S) (hm : g = x ^ m * h) : x * δ h = -((m + 1 : ℕ) * h) := by
-    refine hx.pow m ?_
-    have h₁ : x * (x ^ m * δ h + h * (m * x ^ (m - 1))) = -(x ^ m * h) := by
-      simpa [hm, Derivation.leibniz, Derivation.leibniz_pow, hδ, nsmul_eq_mul] using hg
-    have h₂ : x * (m * x ^ (m - 1)) = m * x ^ m := by
-      rcases m with _ | m
-      · simp
-      · rw [Nat.add_sub_cancel]; ring
-    dsimp only
-    push_cast
-    linear_combination h₁ - h * h₂
-  have hdiv (m : ℕ) (hm : m ≤ p - 1) : ∃ h, g = x ^ m * h := by
-    induction m with
-    | zero => exact ⟨g, by simp⟩
-    | succ m ih =>
-      obtain ⟨h, hh⟩ := ih (by lia)
-      obtain ⟨u, hu⟩ := (CharP.isUnit_natCast_iff (R := S) hp.out (n := m + 1)).mpr
-        (Nat.not_dvd_of_pos_of_lt m.succ_pos (by lia))
-      have hk := key m h hh
-      rw [← hu] at hk
-      refine ⟨-(↑u⁻¹ * δ h), ?_⟩
-      rw [hh]
-      linear_combination x ^ m * ↑u⁻¹ * hk - x ^ m * h * u.inv_mul
-  obtain ⟨h, hh⟩ := hdiv _ le_rfl
-  refine ⟨h, hh, hx ?_⟩
-  have hk := key _ h hh
-  rw [Nat.sub_add_cancel hp.out.one_le, CharP.cast_eq_zero, zero_mul, neg_zero] at hk
-  simpa using hk
-
 /-- If `b_j ∂_j g` is `-g` for `j ∈ s` and zero for `j ∉ s`, then `g = (∏_{i ∈ s} b_i) ^ (p - 1) h`
 with `dh = 0`. -/
 private theorem exists_eq_prod_pow_mul [DecidableEq ι] [IsReduced S]
     (hB : ∀ i, D R S (b i) = B i) (s : Finset ι) {g : S}
     (hg : ∀ j, b j * B.dualDerivation j g = if j ∈ s then -g else 0) :
     ∃ h, g = (∏ i ∈ s, b i) ^ (p - 1) * h ∧ D R S h = 0 := by
-  have hreg := isLeftRegular_of_D_eq_basis hB
+  have hreg (i : ι) := B.isLeftRegular_of_kaehlerD_eq (hB i)
   induction s using Finset.induction_on generalizing g with
   | empty =>
     refine ⟨g, by simp, B.ext_elem fun j ↦ ?_⟩
     have : B.dualDerivation j g = 0 := hreg j (by simpa using hg j)
     simpa using this
   | insert k s hk ih =>
-    obtain ⟨g', rfl, hg'⟩ := exists_eq_pow_mul_of_mul_apply_eq_neg p (hreg k)
-      (by simp [hB] : B.dualDerivation k (b k) = 1) (by simpa using hg k)
+    obtain ⟨g', rfl, hg'⟩ := Derivation.exists_eq_pow_sub_one_mul_of_mul_apply_eq_neg p (hreg k)
+      (B.dualDerivation_apply_self_of_kaehlerD_eq hB k) (by simpa using hg k)
     obtain ⟨h, rfl, hh⟩ := ih (g := g') fun j ↦ by
       rcases eq_or_ne j k with rfl | hjk
       · simp [hg', hk]
@@ -388,7 +342,7 @@ theorem bijective_inverseCartier_of_basis (p : ℕ) [hp : Fact p.Prime] [CharP S
     have hs := hθ' s
     rw [hθ0, map_zero, zero_apply, eq_comm] at hs
     have hreg : IsLeftRegular ((∏ i ∈ s, b i) ^ (p - 1)) :=
-      (IsLeftRegular.prod fun i _ ↦ isLeftRegular_of_D_eq_basis hB i).pow _
+      (IsLeftRegular.prod fun i _ ↦ B.isLeftRegular_of_kaehlerD_eq (hB i)).pow _
     simpa using eq_zero_of_pow_eq_zero (hreg.mul_left_eq_zero_iff.mp hs)
   · intro c
     obtain ⟨⟨z, hz⟩, rfl⟩ := Ideal.Quotient.mk_surjective c

@@ -636,37 +636,35 @@ variable {S A : Type*} [CommRing S] [Ring A] {f : R →+* S} [IsLocalHom f]
   (hf : Function.Surjective f) (φ : MilnorK R →+* A)
   (hφ : ∀ u v : Rˣ, f u = f v → φ (ofUnit u) = φ (ofUnit v))
 
-/-- A lift of a unit along a surjective local homomorphism. -/
-private noncomputable def unitLift : Sˣ → Rˣ :=
-  Function.surjInv (IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›)
-
-private theorem map_unitLift (a : Sˣ) : f (unitLift hf a) = a := by
-  simpa [unitLift] using congrArg Units.val (Function.surjInv_eq
-    (IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›) a)
-
 /-- **Descent along a surjective local homomorphism.** Let `f : R → S` be a surjective local ring
 homomorphism. A ring homomorphism `φ` out of `K_*ᴹ(R)` whose value on `{u}` depends only on `f u`
 factors through `K_*ᴹ(S)`. -/
 noncomputable def descend : MilnorK S →+* A :=
-  lift (.mk' (fun a ↦ φ (ofUnit (unitLift hf a.toMul))) fun a b ↦ by
-    rw [← _root_.map_add, ← ofUnit_mul]
-    refine hφ _ _ ?_
-    rw [Units.val_mul, _root_.map_mul, map_unitLift, map_unitLift, map_unitLift, toMul_add,
-      Units.val_mul]) fun a b hab ↦ by
+  have hπ : Function.Surjective (Units.map (f : R →* S)).toAdditive :=
+    IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_›
+  have hker : (Units.map (f : R →* S)).toAdditive.ker ≤
+      (φ.toAddMonoidHom.comp ofUnitHom).ker := fun u hu ↦ by
+    have h : f u.toMul = f (1 : Rˣ) := by
+      simpa using congrArg Units.val (congrArg Additive.toMul hu)
+    simpa [ofUnitHom_apply] using hφ _ _ h
+  lift ((Units.map (f : R →* S)).toAdditive.liftOfSurjective hπ
+    ⟨φ.toAddMonoidHom.comp ofUnitHom, hker⟩) fun a b hab ↦ by
     -- Lift the Steinberg relation: if `u` lifts `a`, then `1 - u` is a unit that lifts `b`.
-    obtain ⟨u, hu⟩ : ∃ u : Rˣ, f u = a := ⟨_, map_unitLift hf a⟩
-    have hb : f (1 - u) = b := by rw [map_sub, _root_.map_one, hu, ← hab, add_sub_cancel_left]
+    obtain ⟨u, rfl⟩ := IsLocalRing.surjective_units_map_of_local_ringHom f hf ‹_› a
+    have hb : f (1 - u) = b := by simp [← hab]
     obtain ⟨v, hv⟩ := isUnit_of_map_unit f _ (hb ▸ b.isUnit)
-    simp only [AddMonoidHom.mk'_apply, toMul_ofMul]
-    rw [hφ _ u ((map_unitLift hf a).trans hu.symm),
-      hφ _ v ((map_unitLift hf b).trans (by rw [hv, hb])), ← _root_.map_mul,
-      ofUnit_mul_ofUnit_of_add_eq_one (by rw [hv, add_sub_cancel]), _root_.map_zero]
+    obtain rfl : Units.map (f : R →* S) v = b := Units.ext (by simp [hv, hb])
+    have H := AddMonoidHom.liftOfRightInverse_comp_apply (Units.map (f : R →* S)).toAdditive _
+      (Function.rightInverse_surjInv hπ) ⟨φ.toAddMonoidHom.comp ofUnitHom, hker⟩
+    refine (congrArg₂ (· * ·) (H (.ofMul u)) (H (.ofMul v))).trans ?_
+    simp [ofUnitHom_apply, ← _root_.map_mul, ofUnit_mul_ofUnit_of_add_eq_one, hv]
 
 /-- The descent of `φ` takes the value `φ {u}` on `{a}`, for any lift `u` of `a`. -/
 theorem descend_ofUnit {a : Sˣ} {u : Rˣ} (h : f u = a) :
     descend hf φ hφ (ofUnit a) = φ (ofUnit u) := by
+  obtain rfl : Units.map (f : R →* S) u = a := Units.ext h
   rw [descend, lift_ofUnit]
-  exact hφ _ _ ((map_unitLift hf a).trans h.symm)
+  exact AddMonoidHom.liftOfRightInverse_comp_apply _ _ _ _ (Additive.ofMul u)
 
 /-- The descent of `φ` takes the value `φ {u}` on `{f u}`. -/
 @[simp]

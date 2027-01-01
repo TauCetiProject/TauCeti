@@ -7,26 +7,19 @@ module
 
 public import Mathlib.Data.Int.GCD
 public import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Algebra.Ring.Divisibility.Basic
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Data.Nat.Factorization.DvdPow
 
 /-!
-# Integer congruences and greatest common divisors
+# The congruence `n ∣ c d' - c' d + j c c'`
 
 For integer pairs `(c, d)` and `(c', d')`, the divisibility `n ∣ c d' - c' d + j c c'` for some
 integer `j` is the condition for two cusps of `Γ₀(n)` to be equivalent. This file records how it
 interacts with `gcd(c, n)`.
 
-It also solves the congruence `i c ≡ n ^ i` modulo a power of `n`, which provides the coefficients
-of a polynomial primitive of `dlog (1 + n a)` when `n` is nilpotent
-(`Derivation.exists_apply_eq_logDeriv`).
-
 ## Main results
 
-* `Int.exists_mul_eq_pow_add_pow_mul`: for `i ≠ 0`, the congruence `i c ≡ n ^ i` modulo `n ^ N` has
-  a solution `c`.
 * `TauCeti.Int.isCoprime_div_gcd_div_gcd`: dividing `c` and `n` by `gcd(c, n)` leaves coprime
   quotients.
 * `TauCeti.Int.gcd_dvd_of_dvd_mul_sub_mul_add_mul`: if `c` is prime to `d`, the congruence
@@ -38,24 +31,11 @@ of a polynomial primitive of `dlog (1 + n a)` when `n` is nilpotent
   `c' = g c₁'`, the congruence holds for some `j` exactly when `gcd(g, m) ∣ c₁ d' - c₁' d`
   (the converse needing `c₁` and `c₁'` prime to `m`).
 
-The consumers of the results on `n ∣ c d' - c' d + j c c'` are the cusp counts of `Γ₀(N)` and
-`Γ₁(N)` in `TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/`.
+Their consumers are the cusp counts of `Γ₀(N)` and `Γ₁(N)` in
+`TauCeti/NumberTheory/ModularForms/CongruenceSubgroups/Cusp/`.
 -/
 
 public section
-
-/-- For `i ≠ 0`, the congruence `i c ≡ n ^ i` modulo `n ^ N` has a solution `c`: the gcd of `i` and
-`n ^ N` divides `n ^ i`. -/
-theorem Int.exists_mul_eq_pow_add_pow_mul (n N : ℕ) {i : ℕ} (hi : i ≠ 0) :
-    ∃ c b : ℤ, (i : ℤ) * c = (n : ℤ) ^ i + (n : ℤ) ^ N * b := by
-  have hdvd : i.gcd (n ^ N) ∣ n ^ i := by
-    refine Nat.dvd_pow_of_le_two_pow_of_forall_prime_dvd _ (Nat.gcd_pos_of_pos_left _ hi.bot_lt).ne'
-      ((Nat.gcd_le_left _ hi.bot_lt).trans Nat.lt_two_pow_self.le) fun q hq h ↦ ?_
-    exact hq.dvd_of_dvd_pow (h.trans (Nat.gcd_dvd_right _ _))
-  obtain ⟨x, y, h⟩ := Int.gcd_dvd_iff.mp (by rwa [Int.gcd_natCast_natCast] :
-    Int.gcd (i : ℤ) ((n ^ N : ℕ) : ℤ) ∣ n ^ i)
-  push_cast at h
-  exact ⟨x, -y, by linear_combination -h⟩
 
 namespace TauCeti.Int
 

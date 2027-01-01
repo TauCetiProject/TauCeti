@@ -20,6 +20,8 @@ public import TauCeti.RingTheory.Kaehler.DualDerivation
 -- Non-public: `TauCeti.Algebra.CharP.Lemmas`, `TauCeti.Algebra.Polynomial.Derivative`, and
 -- `TauCeti.RingTheory.Derivation.MapCoeffs` support Hochschild's formula; `FirstOrder` supports
 -- unit conjugation; `Leibniz` supplies the Leibniz rule for the `p`-th iterate.
+import Mathlib.NumberTheory.Wilson
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Derivation.FirstOrder
@@ -115,6 +117,9 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
   is its own `p`-th power in exponential characteristic `p`.
 * `Derivation.sub_mulLeft_inv_mul_pow_expChar`: `(D - u⁻¹ D(u)) ^ p = D^[p] - u⁻¹ D^[p](u)` in
   `Module.End R A`, for a unit `u` (for a commutative ring `A`).
+* `Derivation.exists_eq_pow_sub_one_mul_of_mul_apply_eq_neg`: if `D x = 1`, `x` is not a zero
+  divisor and `x * D g = -g`, then `g = x ^ (p - 1) * h` with `D h = 0`, in prime characteristic
+  `p`.
 * `Derivation.Compatible.pPow`: `p`-th power of a compatible derivation pair in a ring tower.
 
 ## Implementation notes
@@ -456,6 +461,53 @@ theorem sub_mulLeft_inv_mul_pow_expChar (D : Derivation R A A) (u : Aˣ) :
   rw [sub_mulLeft_inv_mul_pow, ← toLinearMap_pPow, mulLeft_mul_mul_mulLeft_inv]
 
 end Conjugation
+
+/-! ### Eigenvectors of `x D` with eigenvalue `-1` -/
+
+section Eigenvector
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+
+/-- Let `A` have prime characteristic `p`, and let `D x = 1` for an element `x` that is not a zero
+divisor. If `x * D g = -g`, then `g = x ^ (p - 1) * h` with `D h = 0`. Explicitly,
+`h = -D^[p - 1] g`. -/
+theorem exists_eq_pow_sub_one_mul_of_mul_apply_eq_neg (p : ℕ) [hp : Fact p.Prime] [CharP A p]
+    {D : Derivation R A A} {x g : A} (hx : IsLeftRegular x) (hD : D x = 1)
+    (hg : x * D g = -g) : ∃ h, g = x ^ (p - 1) * h ∧ D h = 0 := by
+  have key (k : ℕ) : x ^ k * D^[k] g = (-1) ^ k * k.factorial * g := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      have h := congrArg (x * D ·) ih
+      have hc : D ((-1) ^ k * k.factorial : A) = 0 := by
+        simp
+      have hk : x * (k * x ^ (k - 1)) = k * x ^ k := by
+        rcases k with _ | k
+        · simp
+        · rw [Nat.add_sub_cancel]; ring
+      simp only [leibniz, leibniz_pow, hD, hc, smul_eq_mul, nsmul_eq_mul, mul_one, mul_zero,
+        add_zero] at h
+      rw [Function.iterate_succ_apply', Nat.factorial_succ]
+      push_cast
+      linear_combination h + (-1) ^ k * k.factorial * hg - D^[k] g * hk - k * ih
+  have hp1 : p - 1 + 1 = p := Nat.sub_add_cancel hp.out.one_le
+  refine ⟨-D^[p - 1] g, ?_, hx.pow p ?_⟩
+  · have hw : ((p - 1).factorial : A) = -1 := by
+      rw [← _root_.map_natCast (ZMod.castHom dvd_rfl A), ZMod.wilsons_lemma, _root_.map_neg,
+        _root_.map_one]
+    have hs : (-1 : A) ^ (p - 1) = 1 := by
+      have := neg_one_pow_char A p
+      rw [← hp1, pow_succ] at this
+      linear_combination -this
+    have := key (p - 1)
+    rw [hw, hs] at this
+    linear_combination this
+  · have := key p
+    rw [(CharP.cast_eq_zero_iff A p _).mpr (p.dvd_factorial hp.out.pos le_rfl), mul_zero,
+      zero_mul, ← hp1, Function.iterate_succ_apply', hp1] at this
+    simpa using this
+
+end Eigenvector
 
 /-! ### Derivations dual to a basis of exact differentials -/
 
