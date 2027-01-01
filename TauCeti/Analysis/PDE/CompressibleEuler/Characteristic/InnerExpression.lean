@@ -34,6 +34,9 @@ derivative of the field up to multiples of `r`.
 
 * `TauCeti.CompressibleEuler.EquationOfState.soundCovector`,
   `TauCeti.CompressibleEuler.EquationOfState.soundVector`: `ℓ` and `r`.
+* `TauCeti.CompressibleEuler.EquationOfState.continuousOn_soundCovector`,
+  `TauCeti.CompressibleEuler.EquationOfState.contDiffWithinAt_soundVector`: their regularity along
+  families of states and covectors.
 * `TauCeti.CompressibleEuler.EquationOfState.comp_materialSymbol_eq_zero_iff` and
   `TauCeti.CompressibleEuler.EquationOfState.ker_materialSymbol`: the two kernels.
 * `TauCeti.CompressibleEuler.EquationOfState.innerExpression`: the inner expression, with the
@@ -58,7 +61,7 @@ derivative of the field up to multiples of `r`.
 public section
 
 open Set
-open scoped RealInnerProductSpace
+open scoped ContDiff RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
@@ -99,6 +102,68 @@ noncomputable def soundVector (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
 /-- The formula `r = (1, -(c / ρ) N, 0)`. -/
 theorem soundVector_def (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (N : EuclideanSpace ℝ (Fin n)) :
     e.soundVector U N = (1, (-(e.soundSpeed (U.1, U.2.2) / U.1)) • N, 0) := (rfl)
+
+section Regularity
+
+variable {e} {T : Type*} {U : T → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
+  {ζ : T → (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}
+
+/-- The sound speed is continuous along a continuous family of admissible states. -/
+theorem _root_.ContinuousOn.soundSpeed [TopologicalSpace T] {t : Set T} (hU : ContinuousOn U t)
+    (hmU : ∀ q ∈ t, ((U q).1, (U q).2.2) ∈ e.domain) :
+    ContinuousOn (fun q ↦ e.soundSpeed ((U q).1, (U q).2.2)) t :=
+  e.contDiffOn_soundSpeed.continuousOn.comp (hU.fst.prodMk hU.snd.snd) hmU
+
+/-- Applying `ℓ`, for continuous families of admissible states and of covectors with nonzero spatial
+parts, to a continuous family of states gives a continuous function. -/
+theorem continuousOn_soundCovector [TopologicalSpace T] {t : Set T}
+    {X : T → ℝ × EuclideanSpace ℝ (Fin n) × ℝ} (hU : ContinuousOn U t)
+    (hmU : ∀ q ∈ t, ((U q).1, (U q).2.2) ∈ e.domain) (hζ : ContinuousOn ζ t)
+    (hne : ∀ q ∈ t, (ζ q).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0)
+    (hX : ContinuousOn X t) :
+    ContinuousOn (fun q ↦ e.soundCovector (U q) (waveNormal (ζ q)) (X q)) t := by
+  have hc := hU.soundSpeed hmU
+  have hc₀ (q) (hq : q ∈ t) : e.soundSpeed ((U q).1, (U q).2.2) ≠ 0 :=
+    (e.soundSpeed_pos (hmU q hq)).ne'
+  have hS := e.contDiffOn_entropyDerivative.continuousOn.comp (hU.fst.prodMk hU.snd.snd) hmU
+  simp only [soundCovector_apply]
+  exact (hX.fst.sub ((hU.fst.div hc hc₀).mul ((hζ.waveNormal hne).inner (𝕜 := ℝ) hX.snd.fst))).add
+    ((hS.div (hc.pow 2) fun q hq ↦ pow_ne_zero 2 (hc₀ q hq)).mul hX.snd.snd)
+
+variable [NormedAddCommGroup T] [NormedSpace ℝ T] {D : Set T} {p : T}
+
+/-- The vector `r` of a differentiable family of admissible states, for the wave normals of a
+differentiable family of covectors with nonzero spatial parts, is differentiable. -/
+theorem differentiableWithinAt_soundVector (hU : DifferentiableWithinAt ℝ U D p)
+    (hmU : ((U p).1, (U p).2.2) ∈ e.domain) (hζ : DifferentiableWithinAt ℝ ζ D p)
+    (hne : (ζ p).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0) :
+    DifferentiableWithinAt ℝ (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) D p := by
+  have hc : DifferentiableWithinAt ℝ (fun q ↦ e.soundSpeed ((U q).1, (U q).2.2)) D p :=
+    (e.differentiableAt_soundSpeed hmU).comp_differentiableWithinAt p (hU.fst.prodMk hU.snd.snd)
+  have hN : DifferentiableWithinAt ℝ (fun q ↦ waveNormal (ζ q)) D p :=
+    ((contDiffAt_waveNormal (n := 1) hne).differentiableAt one_ne_zero).comp_differentiableWithinAt
+      p hζ
+  simp only [soundVector_def, div_eq_mul_inv]
+  exact (differentiableWithinAt_const _).prodMk
+    (((hc.fun_mul (hU.fst.fun_inv (e.domain_subset hmU).1.ne')).fun_neg.fun_smul hN).prodMk
+      (differentiableWithinAt_const _))
+
+/-- The vector `r` is a `C^m` function of a `C^m` family of admissible states and a `C^m` family of
+covectors with nonzero spatial parts. -/
+theorem contDiffWithinAt_soundVector {m : ℕ∞} (hU : ContDiffWithinAt ℝ m U D p)
+    (hmU : ((U p).1, (U p).2.2) ∈ e.domain) (hζ : ContDiffWithinAt ℝ m ζ D p)
+    (hne : (ζ p).comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n))) ≠ 0) :
+    ContDiffWithinAt ℝ m (fun q ↦ e.soundVector (U q) (waveNormal (ζ q))) D p := by
+  have hc : ContDiffWithinAt ℝ m (fun q ↦ e.soundSpeed ((U q).1, (U q).2.2)) D p :=
+    ((e.contDiffOn_soundSpeed.contDiffAt (e.isOpen_domain.mem_nhds hmU)).of_le
+      (by exact_mod_cast le_top)).comp_contDiffWithinAt p (hU.fst.prodMk hU.snd.snd)
+  have hN : ContDiffWithinAt ℝ m (fun q ↦ waveNormal (ζ q)) D p :=
+    (contDiffAt_waveNormal hne).comp_contDiffWithinAt p hζ
+  simp only [soundVector_def]
+  exact contDiffWithinAt_const.prodMk
+    (((hc.div hU.fst (e.domain_subset hmU).1.ne').neg.smul hN).prodMk contDiffWithinAt_const)
+
+end Regularity
 
 variable {e} {U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
   {ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ}

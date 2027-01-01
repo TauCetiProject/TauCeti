@@ -29,7 +29,7 @@ sets of `u` in the time slices, pointing toward increasing `u`.
 * `TauCeti.CompressibleEuler.waveNormal_eq_normalize`: if `ζ (0, w) = ⟪g, w⟫`, the wave normal is
   `g / |g|`.
 * `TauCeti.CompressibleEuler.contDiffAt_waveNormal`: the wave normal is a smooth function of the
-  covector.
+  covector, hence continuous along continuous families of covectors (`ContinuousOn.waveNormal`).
 
 ## References
 
@@ -104,5 +104,13 @@ theorem contDiffAt_waveNormal {n : ℕ∞ω} (h : ζ.comp (ContinuousLinearMap.i
   have h₀ : (toDual ℝ E).symm (ζ.comp (ContinuousLinearMap.inr ℝ ℝ E)) ≠ 0 :=
     (map_ne_zero_iff _ (toDual ℝ E).symm.injective).2 h
   exact (NormedSpace.contDiffAt_normalize h₀).comp ζ hg.contDiffAt
+
+/-- The wave normals of a continuous family of covectors with nonzero spatial parts are
+continuous. -/
+theorem _root_.ContinuousOn.waveNormal {T : Type*} [TopologicalSpace T] {t : Set T}
+    {ξ : T → (ℝ × E) →L[ℝ] ℝ} (hξ : ContinuousOn ξ t)
+    (hne : ∀ q ∈ t, (ξ q).comp (ContinuousLinearMap.inr ℝ ℝ E) ≠ 0) :
+    ContinuousOn (fun q ↦ waveNormal (ξ q)) t := fun q hq ↦
+  (contDiffAt_waveNormal (n := 0) (hne q hq)).continuousAt.comp_continuousWithinAt (hξ q hq)
 
 end TauCeti.CompressibleEuler

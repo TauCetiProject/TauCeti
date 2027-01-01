@@ -253,7 +253,9 @@ theorem riccati_halfSquare {C D : Set (ℝ × EuclideanSpace ℝ (Fin 1))}
     contDiffOn_lieDerivWithin hU contDiffOn_const h.uniqueDiffOn (by norm_num)
   have hr : DifferentiableWithinAt ℝ (fun q ↦ halfSquare.toEquationOfState.soundVector (U q)
       (waveNormal ζ₁)) D p :=
-    h.differentiableWithinAt_soundVector hsol.contDiffOn hsol.mem_domain hp
+    h.differentiableWithinAt_soundVector
+      (hsol.contDiffOn.differentiableOn one_ne_zero p (h.subset hp))
+      (hsol.mem_domain p (h.subset hp)) hp
   have hric := hsol.riccati h hU contDiffOn_const hp (Z := fun _ ↦ 0)
     (hL.fst.differentiableOn one_ne_zero p hpD) (differentiableWithinAt_const _)
     (fun q hq ↦ by rw [zero_add]; exact sub_eq_zero.1 (hdet q hq).2) rfl

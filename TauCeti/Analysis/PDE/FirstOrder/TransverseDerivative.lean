@@ -93,7 +93,7 @@ private theorem iteratedLieDerivWithin_quasilinear_sub_eq_add (hs : UniqueDiffOn
         (fun y ↦ P (V y) (fderivWithin ℝ V s y) - P (U y) (fderivWithin ℝ U s y)) u s x =
       iteratedLieDerivWithin ℝ k
           (fun y ↦ P (U y) (fderivWithin ℝ (fun z ↦ V z - U z) s y)) u s x +
-        iteratedLieDerivWithin ℝ k 
+        iteratedLieDerivWithin ℝ k
           (fun y ↦ (P (V y) - P (U y)) (fderivWithin ℝ V s y)) u s x := by
   have hk₀ : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
   have hk₁ : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
@@ -103,17 +103,7 @@ private theorem iteratedLieDerivWithin_quasilinear_sub_eq_add (hs : UniqueDiffOn
   rw [iteratedLieDerivWithin_congr
     (quasilinear_sub_eqOn hs (hU.differentiableOn h1) (hV.differentiableOn h1)) k hx]
   exact iteratedLieDerivWithin_add (hPU.clm_apply ((hV.sub hU).fderivWithin hs hk₀))
-    ((hPV.sub hPU).clm_apply (hV.fderivWithin hs hk₀)) hu hs k.le_succ hx
-
-/-- The transverse derivatives of `V - U`. -/
-private theorem iteratedLieDerivWithin_sub_eq_zero (hs : UniqueDiffOn ℝ s) (hC : C ⊆ s) {m n : ℕ}
-    (hU : ContDiffOn ℝ m U s) (hV : ContDiffOn ℝ m V s) (hu : ContDiffOn ℝ n u s) (hmn : m ≤ n + 1)
-    (h₀ : ∀ j < k, EqOn (iteratedLieDerivWithin ℝ j V u s) (iteratedLieDerivWithin ℝ j U u s) C)
-    (hkm : k ≤ m + 1) (j : ℕ) (hj : j < k) (y : E) (hy : y ∈ C) :
-    iteratedLieDerivWithin ℝ j (fun z ↦ V z - U z) u s y = 0 := by
-  have hjm : (j : ℕ∞ω) ≤ m := by exact_mod_cast (by omega : j ≤ m)
-  rw [iteratedLieDerivWithin_sub (hV.of_le hjm) (hU.of_le hjm) hu hs (by omega) (hC hy),
-    h₀ j hj hy, sub_self]
+    ((hPV.sub hPU).clm_apply (hV.fderivWithin hs hk₀)) hu hs le_self_add hx
 
 /-- **The first transverse derivative of a quasilinear operator which sees the difference of two
 fields.** If `U` and `V` have the same transverse derivatives of order at most `k` on `C`, then
@@ -135,7 +125,10 @@ theorem iteratedLieDerivWithin_quasilinear_sub_eq_symbol (hζ : IsTransverseCono
   have hPU : ContDiffOn ℝ k (fun y ↦ P (U y)) s := hP.comp (hU.of_le hk₁) hUO
   have hPV : ContDiffOn ℝ k (fun y ↦ P (V y)) s := hP.comp (hV.of_le hk₁) hVO
   have hVU := hV.sub hU
-  have hz := iteratedLieDerivWithin_sub_eq_zero hs hC hU hV hu le_rfl h₀ (by omega)
+  have hz (j : ℕ) (hj : j < k + 1) (y : E) (hy : y ∈ C) :
+      iteratedLieDerivWithin ℝ j (fun z ↦ V z - U z) u s y = 0 :=
+    iteratedLieDerivWithin_sub_eq_zero hs hV hU hu (by exact_mod_cast le_rfl) (hC hy)
+      (fun i hi ↦ h₀ i hi hy) j hj
   have hz' (j : ℕ) (hj : j < k) (y : E) (hy : y ∈ C) :
       iteratedLieDerivWithin ℝ j (fderivWithin ℝ (fun z ↦ V z - U z) s) u s y = 0 := by
     rw [hζ.iteratedLieDerivWithin_fderivWithin_eq_smulRight hs hsi hC
@@ -146,17 +139,17 @@ theorem iteratedLieDerivWithin_quasilinear_sub_eq_symbol (hζ : IsTransverseCono
   have hcoef (j : ℕ) (hj : j ≤ k) (y : E) (hy : y ∈ C) :
       iteratedLieDerivWithin ℝ j (fun z ↦ P (V z) - P (U z)) u s y = 0 := by
     have hjk : (j : ℕ∞ω) ≤ k := by exact_mod_cast hj
-    exact iteratedLieDerivWithin_comp_sub_comp_eq_zero hs hC hO (hP.of_le hjk)
-      (hV.of_le (hjk.trans hk₁)) (hU.of_le (hjk.trans hk₁)) hu (by omega) hVO hUO
-      (fun i hi ↦ h₀ i (by omega)) hy
+    exact iteratedLieDerivWithin_comp_sub_comp_eq_zero hs hO (hP.of_le hjk)
+      (hV.of_le (hjk.trans hk₁)) (hU.of_le (hjk.trans hk₁)) hu (hjk.trans le_self_add) hVO hUO
+      (fun i hi ↦ h₀ i (by omega) hy) (hC hy)
   rw [iteratedLieDerivWithin_quasilinear_sub_eq_add hs hP hU hV hu hUO hVO (hC hx),
-    iteratedLieDerivWithin_clm_apply_of_vanish hs hC hPU (hVU.fderivWithin hs hk₀) hu k.le_succ hz'
-      hx,
-    iteratedLieDerivWithin_clm_apply_of_vanish_left hs hC (hPV.sub hPU) (hV.fderivWithin hs hk₀)
-      hu k.le_succ (fun j hj ↦ hcoef j hj.le) hx,
+    iteratedLieDerivWithin_clm_apply_of_vanish hs hPU (hVU.fderivWithin hs hk₀) hu le_self_add
+      (fun j hj ↦ hz' j hj x hx) (hC hx),
+    iteratedLieDerivWithin_clm_apply_of_vanish_left hs (hPV.sub hPU) (hV.fderivWithin hs hk₀)
+      hu le_self_add (fun j hj ↦ hcoef j hj.le x hx) (hC hx),
     hcoef k le_rfl x hx, zero_apply, add_zero,
     hζ.iteratedLieDerivWithin_fderivWithin_eq_smulRight hs hsi hC hVU hu hz hx,
-    iteratedLieDerivWithin_sub hV hU hu hs le_rfl (hC hx)]
+    iteratedLieDerivWithin_sub hV hU hu hs (by exact_mod_cast le_rfl) (hC hx)]
 
 /-- **The transport equation for the difference of transverse derivatives.** If `U` and `V` have the
 same transverse derivatives of order less than `k` on `C`, where `k ≥ 1`, then
@@ -188,10 +181,13 @@ theorem iteratedLieDerivWithin_quasilinear_sub (hζ : IsTransverseConormal C u �
   have hPU : ContDiffOn ℝ k (fun y ↦ P (U y)) s := hP.comp (hU.of_le hk₁) hUO
   have hVU := hV.sub hU
   have hDVU := hVU.fderivWithin hs hk₀
-  have hz := iteratedLieDerivWithin_sub_eq_zero hs hC hU hV hu le_rfl h₀ (by omega)
+  have hz (j : ℕ) (hj : j < k) (y : E) (hy : y ∈ C) :
+      iteratedLieDerivWithin ℝ j (fun z ↦ V z - U z) u s y = 0 :=
+    iteratedLieDerivWithin_sub_eq_zero hs (hV.of_le hk₁) (hU.of_le hk₁) hu le_self_add (hC hy)
+      (fun i hi ↦ h₀ i hi hy) j hj
   have hsub : EqOn (iteratedLieDerivWithin ℝ k (fun z ↦ V z - U z) u s)
       (fun y ↦ iteratedLieDerivWithin ℝ k V u s y - iteratedLieDerivWithin ℝ k U u s y) s :=
-    fun y hy ↦ iteratedLieDerivWithin_sub (hV.of_le hk₁) (hU.of_le hk₁) hu hs k.le_succ hy
+    fun y hy ↦ iteratedLieDerivWithin_sub (hV.of_le hk₁) (hU.of_le hk₁) hu hs le_self_add hy
   -- The first term: the Leibniz rule one order above the order of vanishing of `D (V - U)`.
   have hfirst : iteratedLieDerivWithin ℝ k
       (fun y ↦ P (U y) (fderivWithin ℝ (fun z ↦ V z - U z) s y)) u s x =
@@ -210,14 +206,15 @@ theorem iteratedLieDerivWithin_quasilinear_sub (hζ : IsTransverseConormal C u �
         (hVU.of_le (by exact_mod_cast (by omega : j + 1 ≤ k + 1)))
         (hu.of_le (by exact_mod_cast hj.le)) (fun i hi ↦ hz i (by omega)) hy
     obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
-    rw [iteratedLieDerivWithin_succ_clm_apply_of_vanish hs hC hPU hDVU
-      (hu.of_le (by exact_mod_cast m.le_succ)) (fun j hj y hy ↦ by
-        rw [hsymbol j (by omega) y hy, hz (j + 1) (by omega) y hy,
-          ContinuousLinearMap.smulRight_zero]) hx, hsymbol m m.lt_succ_self x hx]
+    rw [iteratedLieDerivWithin_succ_clm_apply_of_vanish hs hPU hDVU
+      (hu.of_le (by exact_mod_cast m.le_succ)) (fun j hj ↦ by
+        rw [hsymbol j (by omega) x hx, hz (j + 1) (by omega) x hx,
+          ContinuousLinearMap.smulRight_zero]) (hC hx), hsymbol m m.lt_succ_self x hx]
     rw [hL]
   -- The second term: the chain rule for the coefficients.
-  have hsecond := iteratedLieDerivWithin_comp_sub_comp_clm_apply (A := fderivWithin ℝ V s) hs hC hO
-    hP (hV.of_le hk₁) (hU.of_le hk₁) (hV.fderivWithin hs hk₀) hu k.le_succ hVO hUO hk h₀ hx
+  have hsecond := iteratedLieDerivWithin_comp_sub_comp_clm_apply (A := fderivWithin ℝ V s) hs hO
+    hP (hV.of_le hk₁) (hU.of_le hk₁) (hV.fderivWithin hs hk₀) hu le_self_add hVO hUO hk
+    (fun j hj ↦ h₀ j hj hx) (hC hx)
   rw [iteratedLieDerivWithin_quasilinear_sub_eq_add hs hP hU hV hu hUO hVO (hC hx), hfirst, hsecond,
     hζ.iteratedLieDerivWithin_fderivWithin_of_vanish hs hsi hC hVU hu hz hx, hsub (hC hx),
     _root_.fderivWithin_congr hsub (hsub (hC hx))]
