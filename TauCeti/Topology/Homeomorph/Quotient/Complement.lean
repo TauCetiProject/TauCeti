@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Topology.Homeomorph.Defs
 
-import TauCeti.Topology.Homeomorph.Congr
-import TauCeti.Topology.Homeomorph.PreservingSet
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -21,7 +19,8 @@ by `Topology.IsQuotientMap.restrictPreimage_isOpen` to an injective quotient map
 gives the pointwise formula for the resulting homeomorphism.
 
 `Topology.IsQuotientMap.exists_homeomorph_lift_compl_of_singleton_fibers` then transports a
-homeomorphism preserving the image of the subset to a lift on the complement.
+homeomorphism carrying the image of one subset onto the image of another to a lift between the
+complements in the two quotient domains.
 -/
 
 public section
@@ -30,7 +29,7 @@ open Set
 
 namespace Topology.IsQuotientMap
 
-universe u v
+universe u v u' v'
 
 /-- A quotient map with singleton fibers through the complement of `S` restricts to a
 homeomorphism onto the complement of its image, provided the image of `S` is closed. -/
@@ -55,20 +54,26 @@ theorem exists_homeomorph_compl_image_of_singleton_fibers {X : Type u} {Y : Type
   simp only [Homeomorph.trans_apply, IsHomeomorph.homeomorph_apply, r, Set.restrictPreimage_coe,
     Homeomorph.setCongr_apply]
 
-/-- A homeomorphism preserving the closed image of `S` under a quotient map `q` lifts to a
-homeomorphism of the complement of `S` when every fiber through that complement is a singleton. -/
-theorem exists_homeomorph_lift_compl_of_singleton_fibers {X : Type u} {Y : Type v}
-    [TopologicalSpace X] [TopologicalSpace Y] {q : X → Y} (hq : IsQuotientMap q) {S : Set X}
-    (hclosed : IsClosed (q '' S)) (hFiber : ∀ x ∈ Sᶜ, ∀ y, q y = q x → y = x)
-    (f : Y ≃ₜ Y) (hpreserve : f '' (q '' S) = q '' S) :
-    ∃ e : ↥(Sᶜ) ≃ₜ ↥(Sᶜ), ∀ x, q (e x).val = f (q x.val) := by
+/-- A homeomorphism carrying the closed image of `S` under a quotient map `q` onto the closed image
+of `S'` under a quotient map `q'` lifts to a homeomorphism between the complements of `S` and `S'`
+when the fibers through points of both complements are singletons. -/
+theorem exists_homeomorph_lift_compl_of_singleton_fibers
+    {X : Type u} {Y : Type v} {X' : Type u'} {Y' : Type v'}
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace X'] [TopologicalSpace Y']
+    {q : X → Y} {q' : X' → Y'} (hq : IsQuotientMap q) (hq' : IsQuotientMap q')
+    {S : Set X} {S' : Set X'} (hclosed : IsClosed (q '' S)) (hclosed' : IsClosed (q' '' S'))
+    (hFiber : ∀ x ∈ Sᶜ, ∀ y, q y = q x → y = x)
+    (hFiber' : ∀ x ∈ S'ᶜ, ∀ y, q' y = q' x → y = x)
+    (f : Y ≃ₜ Y') (hImage : f '' (q '' S) = q' '' S') :
+    ∃ e : ↥(Sᶜ) ≃ₜ ↥(S'ᶜ), ∀ x, q' (e x).val = f (q x.val) := by
   obtain ⟨c, hc⟩ := hq.exists_homeomorph_compl_image_of_singleton_fibers hclosed hFiber
-  let g := TauCeti.restrictComplHomeomorph (q '' S)
-    ⟨f, TauCeti.mem_homeomorphPreservingSet.2 hpreserve⟩
-  let e := c.symm.homeoCongr g
-  refine ⟨e, fun x ↦ ?_⟩
-  rw [← hc (e x)]
-  simp only [e, Homeomorph.homeoCongr_apply_apply, Homeomorph.symm_symm,
-    Homeomorph.apply_symm_apply, g, TauCeti.coe_restrictComplHomeomorph_apply, hc]
+  obtain ⟨c', hc'⟩ := hq'.exists_homeomorph_compl_image_of_singleton_fibers hclosed' hFiber'
+  have hCompl : (q '' S)ᶜ = f ⁻¹' (q' '' S')ᶜ := by
+    rw [preimage_compl, ← hImage, f.preimage_image]
+  let g := f.sets hCompl
+  refine ⟨c.trans (g.trans c'.symm), fun x ↦ ?_⟩
+  rw [← hc']
+  simp only [Homeomorph.trans_apply, Homeomorph.apply_symm_apply, g, Homeomorph.sets,
+    Homeomorph.subtype_apply_coe, hc]
 
 end Topology.IsQuotientMap
