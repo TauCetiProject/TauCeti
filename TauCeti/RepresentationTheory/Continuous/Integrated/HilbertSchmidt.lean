@@ -39,7 +39,8 @@ converges.
   of the Hilbert–Schmidt norm and of the Hilbert–Schmidt property.
 * `ContRepresentation.IsUnitary.trace_integratedOperatorCc_of_mconvolution`, and
   `ContRepresentation.IsUnitary.trace_locallyConstantIntegratedOperator_convolution_involution_self`
-  for locally constant `f`: `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`.
+  for locally constant `f`: `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`, for unitary `π` and a left invariant and
+  inversion invariant measure.
 * `ContRepresentation.trace_locallyConstantIntegratedOperator_normalizedIndicator`: the trace of
   `π(e_J)` is the dimension of the space of vectors fixed by `J`.
 * `ContRepresentation.locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff`:
@@ -136,7 +137,8 @@ variable [Group G] [IsTopologicalGroup G] [BorelSpace G] [μ.IsMulLeftInvariant]
   {π : ContRepresentation 𝕜 G V}
 
 /-- **The character at `f^* ⋆ f`**, for a locally constant function `f` with compact support and a
-unitary representation: `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`, where `f^* g = conj (f g⁻¹)`. -/
+unitary representation: `tr π(f^* ⋆ f) = ‖π(f)‖_HS²`, where `f^* g = conj (f g⁻¹)`, if the measure
+is left invariant and inversion invariant. -/
 theorem IsUnitary.trace_locallyConstantIntegratedOperator_convolution_involution_self [T2Space G]
     [μ.IsInvInvariant] (hu : π.IsUnitary) (hπ : ∀ v, Continuous fun g ↦ π g v)
     (f : compactlySupported 𝕜 G 𝕜) :
@@ -150,8 +152,9 @@ theorem IsUnitary.trace_locallyConstantIntegratedOperator_convolution_involution
       (compactlySupported.involution 𝕜 G f)) (by simp) fun g ↦ ?_
   simp [HaarMeasureWithValues.convolution_ofMeasureRCLike_apply, mconvolution_def]
 
-/-- The trace of `π(e_J)`, for a compact open subgroup `J`, is the dimension of the space of vectors
-fixed by `J`. If this space has infinite dimension, then both sides are `0`. -/
+/-- For a left invariant measure and a compact open subgroup `J` of nonzero volume, the trace of
+`π(e_J)` is the dimension of the space of vectors fixed by `J`. If this space has infinite
+dimension, then both sides are `0`. -/
 @[simp]
 theorem trace_locallyConstantIntegratedOperator_normalizedIndicator
     (hπ : ∀ v, Continuous fun g ↦ π g v) {J : OpenSubgroup G} {hJ : IsCompact (J : Set G)}
@@ -162,8 +165,9 @@ theorem trace_locallyConstantIntegratedOperator_normalizedIndicator
   ContinuousLinearMap.trace_of_isProj
     (isProj_locallyConstantIntegratedOperator_normalizedIndicator π hπ μ h)
 
-/-- The projection `π(e_J)` onto the vectors fixed by a compact open subgroup `J` is
-Hilbert–Schmidt if and only if these vectors form a finite-dimensional space. -/
+/-- For a left invariant measure and a compact open subgroup `J` of nonzero volume, the projection
+`π(e_J)` onto the vectors fixed by `J` is Hilbert–Schmidt if and only if these vectors form a
+finite-dimensional space. -/
 theorem locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt_iff
     (hπ : ∀ v, Continuous fun g ↦ π g v) {J : OpenSubgroup G} {hJ : IsCompact (J : Set G)}
     (h : IsUnit (HaarMeasureWithValues.ofMeasureRCLike 𝕜 μ (J.toCompactOpens hJ))) :
@@ -186,7 +190,7 @@ theorem locallyConstantIntegratedOperator_normalizedIndicator_mem_hilbertSchmidt
     (comp_right_mem_finiteSubmodule id_mem_finiteSubmodule_hilbertSchmidt _)
 
 /-- If the vectors fixed by each compact open subgroup form a finite-dimensional space, then every
-`π(f)` with `f` locally constant of compact support is Hilbert–Schmidt. -/
+`π(f)` with `f` locally constant of compact support is Hilbert–Schmidt, for a Haar measure. -/
 theorem locallyConstantIntegratedOperator_mem_hilbertSchmidt (m : Measure G) [m.IsHaarMeasure]
     (hπ : ∀ v, Continuous fun g ↦ π g v)
     (h : ∀ J : OpenSubgroup G, IsCompact (J : Set G) →

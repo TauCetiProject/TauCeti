@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CharacterIndependence
-import Mathlib.RingTheory.Finiteness.Cofinite
-import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
+import TauCeti.RepresentationTheory.Continuous.Integrated.CompactnessCriterion
 
 /-!
 # Comparing traces up to a multiple of the value at the identity
@@ -37,10 +36,6 @@ representation at `f`.
 
 ## Main results
 
-* `ContRepresentation.compactSpace_of_finite_setOf_invariants_ne_bot`: if the functions that are
-  bi-invariant under a compact open subgroup `J` act faithfully on a family of representations, of
-  which only finitely many have nonzero `J`-fixed vectors, and these form finite-dimensional spaces,
-  then `G` is compact.
 * `ContRepresentation.eq_zero_of_hasSum_mul_trace_eq_mul_apply_one`: the scalar term `z` vanishes.
 * `ContRepresentation.eq_of_hasSum_trace_add_mul_apply_one`: `a = b` for two families.
 * `ContRepresentation.hasSum_unitarilyEquivalent_zero_of_hasSum_mul_trace`: independence of
@@ -84,106 +79,11 @@ section Group
 
 variable {𝕜 G ι : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [T2Space G] [MeasurableSpace G] [BorelSpace G] {H : ι → Type*} [∀ i, NormedAddCommGroup (H i)]
-  [∀ i, NormedSpace ℝ (H i)] [∀ i, CompleteSpace (H i)] (m : Measure G) [m.IsHaarMeasure]
-  {J : OpenSubgroup G} (hJ : IsCompact (J : Set G))
-
-/-! ### The compactness criterion -/
-
-section Banach
-
-variable [∀ i, NormedSpace 𝕜 (H i)] {π : ∀ i, ContRepresentation 𝕜 G (H i)}
-  (hπ : ∀ i v, Continuous fun g ↦ π i g v)
-
-omit [T2Space G] [MeasurableSpace G] [BorelSpace G] in
-/-- If the only function in a subspace of finite codimension of the space of `J`-bi-invariant
-functions is zero, then `G` is compact: the `J`-bi-invariant functions form a finite-dimensional
-space. -/
-private theorem compactSpace_of_coFG
-    {S : Submodule 𝕜 (LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))}
-    (hS : Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ)) S)
-    (h0 : ∀ f ∈ S, f = 0) : CompactSpace G := by
-  have := (Module.Finite.iff_cofg_bot 𝕜 _).1
-    (hS.of_le fun f hf ↦ (Submodule.mem_bot 𝕜).2 (h0 f hf))
-  have : Module.Finite 𝕜 ((J : Subgroup G).HeckeFunctionAlgebra 𝕜) :=
-    .equiv (LinearEquiv.ofInjective _ (toCompactlySupported_injective J hJ)).symm
-  exact compactSpace_of_finite 𝕜 J hJ
-
-/-- The `J`-bi-invariant functions that act by zero in a representation form a subspace of finite
-codimension, if the vectors fixed by `J` form a finite-dimensional space `W`: such a function acts
-by zero if it acts by zero on `W`, and it maps `W` to itself. -/
-private theorem coFG_ker_comp_subtype (i : ι)
-    [FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants] :
-    Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))
-      (LinearMap.ker (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ
-        Submodule.subtype _)) := by
-  have hJu := HaarMeasureWithValues.isUnit_ofMeasureRCLike_apply 𝕜 m J hJ
-  have hP := isProj_locallyConstantIntegratedOperator_normalizedIndicator (π i) (hπ i) m hJu
-  set B := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ)
-  have hB (f : B) := (mem_range_toCompactlySupported_iff J hJ _).1 f.property
-  have hr (f : B) := locallyConstantIntegratedOperator_comp_normalizedIndicator (π i) (hπ i) m hJu
-    (hB f).2
-  set W := ((π i).restrict (J : Subgroup G).subtype).invariants
-  set Φ := locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ B.subtype
-  have hmem f v : Φ f v ∈ W :=
-    locallyConstantIntegratedOperator_apply_mem_invariants (π i) (hπ i) m (hB f).1 v
-  let F : B →ₗ[𝕜] W →ₗ[𝕜] W :=
-    { toFun f := (Φ f).toLinearMap.restrict fun v _ ↦ hmem f v
-      map_add' f f' := by ext; simp
-      map_smul' c f := by ext; simp }
-  refine (Submodule.CoFG.ker F).of_le fun f hf ↦ ?_
-  rw [LinearMap.mem_ker] at hf ⊢
-  ext v
-  have h0 := congr(($hf ⟨_, hP.map_mem v⟩ : H i))
-  exact congr($(hr f) v).symm.trans (by simpa [F, Φ] using h0)
-
-/-- The `J`-bi-invariant functions that act by zero in every `πᵢ` form a subspace of finite
-codimension, if only finitely many `πᵢ` have nonzero vectors fixed by `J`. -/
-private theorem coFG_iInf_ker_comp_subtype
-    (hfd : ∀ i, FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants)
-    (hfin : {i | ((π i).restrict (J : Subgroup G).subtype).invariants ≠ ⊥}.Finite) :
-    Submodule.CoFG (M := LinearMap.range (toCompactlySupported (A := 𝕜) J hJ))
-      (⨅ i, LinearMap.ker (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ
-        Submodule.subtype _)) := by
-  refine (Submodule.CoFG.sInf_of_finite (hfin.image fun i ↦ LinearMap.ker
-    (locallyConstantIntegratedOperator (π i) (hπ i) m ∘ₗ Submodule.subtype _)) ?_).of_le
-      (le_iInf fun i ↦ ?_)
-  · rintro _ ⟨i, -, rfl⟩
-    exact coFG_ker_comp_subtype m hJ hπ i
-  by_cases hi : ((π i).restrict (J : Subgroup G).subtype).invariants = ⊥
-  · refine le_top.trans_eq (LinearMap.ker_eq_top.2 (LinearMap.ext fun f ↦ ?_)).symm
-    ext v
-    have h := locallyConstantIntegratedOperator_apply_mem_invariants (π i) (hπ i) m
-      ((mem_range_toCompactlySupported_iff J hJ _).1 f.property).1 v
-    rw [hi, Submodule.mem_bot] at h
-    simpa using h
-  · exact sInf_le ⟨i, hi, rfl⟩
-
-include hJ in
-/-- **A compactness criterion.** Let `J` be a compact open subgroup of `G`, and let `(πᵢ)` be
-strongly continuous representations on Banach spaces, of which only finitely many have nonzero
-vectors fixed by `J`, and these vectors form finite-dimensional spaces. If no nonzero
-`J`-bi-invariant function acts by zero in every `πᵢ`, then `G` is compact. -/
-theorem compactSpace_of_finite_setOf_invariants_ne_bot
-    (hfd : ∀ i, FiniteDimensional 𝕜 ((π i).restrict (J : Subgroup G).subtype).invariants)
-    (hfin : {i | ((π i).restrict (J : Subgroup G).subtype).invariants ≠ ⊥}.Finite)
-    (hinj : ∀ f : compactlySupported 𝕜 G 𝕜,
-      (∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (u * x) = (f : LocallyConstant G 𝕜) x) →
-      (∀ u ∈ J, ∀ x, (f : LocallyConstant G 𝕜) (x * u) = (f : LocallyConstant G 𝕜) x) →
-      (∀ i, locallyConstantIntegratedOperator (π i) (hπ i) m f = 0) → f = 0) :
-    CompactSpace G := by
-  refine compactSpace_of_coFG hJ (coFG_iInf_ker_comp_subtype m hJ hπ hfd hfin) fun f hf ↦ ?_
-  simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply] at hf
-  obtain ⟨hl, hr⟩ := (mem_range_toCompactlySupported_iff J hJ _).1 f.property
-  exact Subtype.ext (hinj f hl hr hf)
-
-end Banach
+  [∀ i, InnerProductSpace 𝕜 (H i)] [∀ i, NormedSpace ℝ (H i)] [∀ i, CompleteSpace (H i)]
+  (m : Measure G) [m.IsHaarMeasure] {J : OpenSubgroup G} (hJ : IsCompact (J : Set G))
+  {π : ∀ i, ContRepresentation 𝕜 G (H i)} (hπ : ∀ i v, Continuous fun g ↦ π i g v)
 
 /-! ### The scalar term -/
-
-section Hilbert
-
-variable [∀ i, InnerProductSpace 𝕜 (H i)] {π : ∀ i, ContRepresentation 𝕜 G (H i)}
-  (hπ : ∀ i v, Continuous fun g ↦ π i g v)
 
 omit [T2Space G] in
 /-- If the series `∑ᵢ cᵢ tr πᵢ(e_J)` converges, where the nonzero `cᵢ` are bounded away from `0`,
@@ -257,21 +157,21 @@ theorem eq_of_hasSum_trace_add_mul_apply_one [NoncompactSpace G] {κ : Type*}
   have hρf := finite_setOf_invariants_ne_bot (c := fun _ ↦ 1) m hJ hρ one_pos (by simp)
     (fun j _ ↦ hρJ j) (by simpa using h2.summable)
   simp only [ne_eq, one_ne_zero, not_false_eq_true, true_and] at hπf hρf
-  refine not_compactSpace_iff.2 ‹_› (compactSpace_of_coFG hJ
-    ((coFG_iInf_ker_comp_subtype m hJ hπ hπJ hπf).inf
-      (coFG_iInf_ker_comp_subtype m hJ hρ hρJ hρf)) fun f hf ↦ Subtype.ext ?_)
-  simp only [Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
-    Submodule.subtype_apply] at hf
+  refine not_compactSpace_iff.2 ‹_› ?_
   -- If `f` acts by zero in both families, then so does `f ⋆ f^*`, and its value at `1` is zero.
-  obtain ⟨t, h1, h2⟩ := h ((HaarMeasureWithValues.ofMeasureRCLike 𝕜 m).convolution f
-    (compactlySupported.involution 𝕜 G f))
-  simp only [locallyConstantIntegratedOperator_convolution, hf.1, hf.2,
-    ContinuousLinearMap.zero_comp, ContinuousLinearMap.trace_zero] at h1 h2
-  have h0 := (h1.unique hasSum_zero).trans (h2.unique hasSum_zero).symm
-  exact (HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one_eq_zero_iff
-    𝕜 m _).1 (by simpa [hab] using h0)
-
-end Hilbert
+  have := (Module.Finite.iff_cofg_bot 𝕜 _).1 (((coFG_iInf_ker_comp_subtype m hJ hπ hπJ hπf).inf
+    (coFG_iInf_ker_comp_subtype m hJ hρ hρJ hρf)).of_le fun f hf ↦ by
+    simp only [Submodule.mem_inf, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply,
+      Submodule.subtype_apply] at hf
+    obtain ⟨t, h1, h2⟩ := h ((HaarMeasureWithValues.ofMeasureRCLike 𝕜 m).convolution f
+      (compactlySupported.involution 𝕜 G f))
+    simp only [locallyConstantIntegratedOperator_convolution, hf.1, hf.2,
+      ContinuousLinearMap.zero_comp, ContinuousLinearMap.trace_zero] at h1 h2
+    have h0 := (h1.unique hasSum_zero).trans (h2.unique hasSum_zero).symm
+    exact (Submodule.mem_bot 𝕜).2 (Subtype.ext
+      ((HaarMeasureWithValues.convolution_ofMeasureRCLike_self_involution_apply_one_eq_zero_iff
+        𝕜 m _).1 (by simpa [hab] using h0))))
+  exact compactSpace_of_finite_range_toCompactlySupported 𝕜 J hJ
 
 end Group
 
@@ -313,7 +213,8 @@ theorem hasSum_unitarilyEquivalent_zero_of_hasSum_mul_trace [NoncompactSpace G]
     (fun g f hf ↦ by
       simpa using exists_mem_range_toCompactlySupportedContinuousMap_smul g hf) hu hπ hirr ?_
     (fun i _ ↦ have := (hirr i).nontrivial
-      exists_mem_range_integratedOperatorCc_ne_zero (π i) (hπ i) m) ?_ i
+      exists_mem_range_toCompactlySupportedContinuousMap_integratedOperatorCc_ne_zero
+        (π i) (hπ i) m) ?_ i
   · rintro i hi _ ⟨f, rfl⟩
     rw [← locallyConstantIntegratedOperator_eq_integratedOperatorCc]
     exact hHS i hi f
@@ -357,9 +258,11 @@ theorem exists_equiv_unitarilyEquivalent_of_hasSum_trace [NoncompactSpace G] {κ
     (fun g f hf ↦ by
       simpa using exists_mem_range_toCompactlySupportedContinuousMap_smul g hf) hπ hπc hπi ?_
     (fun i ↦ have := (hπi i).nontrivial
-      exists_mem_range_integratedOperatorCc_ne_zero (π i) (hπc i) m) hρ hρc hρi ?_
+      exists_mem_range_toCompactlySupportedContinuousMap_integratedOperatorCc_ne_zero
+        (π i) (hπc i) m) hρ hρc hρi ?_
     (fun j ↦ have := (hρi j).nontrivial
-      exists_mem_range_integratedOperatorCc_ne_zero (ρ j) (hρc j) m) ?_
+      exists_mem_range_toCompactlySupportedContinuousMap_integratedOperatorCc_ne_zero
+        (ρ j) (hρc j) m) ?_
   · rintro i _ ⟨f, rfl⟩
     rw [← locallyConstantIntegratedOperator_eq_integratedOperatorCc]
     exact hπHS i f

@@ -56,7 +56,9 @@ sets and left translations, the Bochner integral `∫ g, f g • ρ g v ∂m` eq
 in a representation `ρ` on a real Banach space
 (`Subgroup.HeckeFunctionAlgebra.integral_smul_apply_eq_heckeOperator_of_volume_one`).
 If the Hecke functions at the level `U` form a finitely generated module, then `G` is compact
-(`Subgroup.HeckeFunctionAlgebra.compactSpace_of_finite`).
+(`Subgroup.HeckeFunctionAlgebra.compactSpace_of_finite`), and likewise for the test functions that
+are bi-invariant under `U`
+(`Subgroup.HeckeFunctionAlgebra.compactSpace_of_finite_range_toCompactlySupported`).
 The adjoint form of the integrated action, for an invariant sesquilinear pairing and an automorphism
 sending every `g⁻¹` into the double coset of `g`, is
 `Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
@@ -252,6 +254,16 @@ theorem compactSpace_of_finite [StrongRankCondition A]
   have := IsHeckeTriple.top_of_isCompact_of_isOpen hU U.isOpen
   have := finite_doubleCoset_of_finite (U : Subgroup G) A
   exact (U : Subgroup G).compactSpace_of_finite_doubleCoset U hU hU
+
+omit [T2Space G] [ContinuousConstSMul G G] in
+variable (A) in
+/-- If the test functions that are invariant under translation by a compact open subgroup `U` on
+both sides form a finitely generated module, then `G` is compact. -/
+theorem compactSpace_of_finite_range_toCompactlySupported [StrongRankCondition A]
+    [Module.Finite A (LinearMap.range (toCompactlySupported (A := A) U hU))] : CompactSpace G :=
+  have : Module.Finite A ((U : Subgroup G).HeckeFunctionAlgebra A) :=
+    .equiv (LinearEquiv.ofInjective _ (toCompactlySupported_injective U hU)).symm
+  compactSpace_of_finite A U hU
 
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- The Hecke function of a bi-invariant test function: a test function invariant under
