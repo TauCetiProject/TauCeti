@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.Matrix.GeneralLinearGroup.rationalFunctions`, restricted along
 -- `Matrix.GeneralLinearGroup.diagonal` below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Basic
-import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunctions.Comp
 
 /-!
 # Restricting a rational function on `GL n R` to the diagonal torus
@@ -32,9 +32,9 @@ characters are linearly independent and a weight can therefore be read off an ex
 
 ## Main results
 
-* `TauCeti.eval_diagGL_mem_laurentFunctions`: a polynomial in the matrix entries restricts to a
-  Laurent function on the diagonal torus.
-* `TauCeti.comp_diagGL_mem_laurentFunctions`: so does a rational function on `GL n R`.
+* `TauCeti.entry_diagGL_mem_laurentFunctions`: the matrix entries restrict to Laurent functions on
+  the diagonal torus.
+* `TauCeti.comp_diagGL_mem_laurentFunctions`: so does every rational function on `GL n R`.
 
 ## References
 
@@ -73,46 +73,17 @@ theorem entry_diagGL_mem_laurentFunctions (p : Fin n × Fin n) :
     rw [h]
     exact zero_mem _
 
-/-- A polynomial in the matrix entries restricts along the diagonal embedding to a Laurent
-function on the torus. -/
-theorem eval_diagGL_mem_laurentFunctions (P : MvPolynomial (Fin n × Fin n) R) :
-    (fun t : Fin n → Rˣ ↦
-        MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n)
-            R) p.1 p.2) P)
-      ∈ laurentFunctions R (Fin n) := by
-  simpa only [MvPolynomial.aeval_eq_eval] using
-    MvPolynomial.aeval_apply_mem_subalgebra P entry_diagGL_mem_laurentFunctions
-
 /-- **A rational function on `GL n R` restricts to a Laurent function on the diagonal torus.**
-The determinant of a diagonal matrix is the product of its coordinates, so the denominator is an
-inverted character and stays inside the algebra, while the numerator is handled by
-`TauCeti.eval_diagGL_mem_laurentFunctions`. -/
+The matrix entries restrict to Laurent functions
+(`TauCeti.entry_diagGL_mem_laurentFunctions`), and the determinant of a diagonal matrix is the
+product of its coordinates, a character, whose inverse is again a character. -/
 theorem comp_diagGL_mem_laurentFunctions {f : GL (Fin n) R → R}
     (hf : f ∈ Matrix.GeneralLinearGroup.rationalFunctions R n) :
     (fun t : Fin n → Rˣ ↦ f (GeneralLinearGroup.diagonal t)) ∈ laurentFunctions R (Fin n) := by
-  obtain ⟨P, m, hP⟩ := Matrix.GeneralLinearGroup.mem_rationalFunctions.mp hf
-  have hval : ∀ t : Fin n → Rˣ, f (GeneralLinearGroup.diagonal t)
-      = weightCharHom R (fun _ ↦ -(m : ℤ)) t *
-        MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n)
-            R) p.1 p.2) P := by
-    intro t
-    have hd : ((∏ i, t i : Rˣ) : R) ^ m * f (GeneralLinearGroup.diagonal t)
-        = MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n) (Fin n)
-            R) p.1 p.2) P := by
-      have := hP (GeneralLinearGroup.diagonal t)
-      rwa [← Matrix.GeneralLinearGroup.val_det_apply, det_diagGL] at this
-    have hu : (((∏ j, t j : Rˣ) ^ (-(m : ℤ)) : Rˣ) : R) * ((∏ i, t i : Rˣ) : R) ^ m = 1 := by
-      rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, ← zpow_natCast (∏ i, t i) m,
-        ← _root_.zpow_add]
-      simp
-    rw [← hd, weightCharHom_const, ← mul_assoc, hu, one_mul]
-  have hfun : (fun t : Fin n → Rˣ ↦ f (GeneralLinearGroup.diagonal t))
-      = ⇑(weightCharHom R (fun _ : Fin n ↦ -(m : ℤ))) *
-        fun t ↦ MvPolynomial.eval (fun p ↦ (GeneralLinearGroup.diagonal t : Matrix (Fin n)
-            (Fin n) R) p.1 p.2) P := by
-    funext t
-    rw [Pi.mul_apply, hval t]
-  rw [hfun]
-  exact mul_mem (weightCharHom_mem_laurentFunctions R _) (eval_diagGL_mem_laurentFunctions P)
+  refine Matrix.GeneralLinearGroup.comp_mem_of_mem_rationalFunctions hf
+    (fun i j ↦ entry_diagGL_mem_laurentFunctions (i, j)) ?_
+  convert weightCharHom_mem_laurentFunctions R (fun _ : Fin n ↦ -1) using 1
+  funext t
+  rw [det_diagGL, weightCharHom_const, _root_.zpow_neg_one]
 
 end TauCeti

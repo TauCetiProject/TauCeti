@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 -- The `GL` notation, the coercion of an element of `GL n k` to a matrix,
 -- `Matrix.GeneralLinearGroup.det` and `Matrix.GeneralLinearGroup.det_ne_zero`.
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import TauCeti.Algebra.MvPolynomial.Eval
 
 /-!
 # Polynomial and rational functions on the general linear group
@@ -45,8 +44,6 @@ is the point work over an infinite field.
   determinant is a rational function.
 * `TauCeti.Matrix.GeneralLinearGroup.entry_inv_mem_rationalFunctions`: so is every entry of the
   inverse matrix.
-* `TauCeti.Matrix.GeneralLinearGroup.comp_inv_mem_rationalFunctions`: the rational functions are
-  stable under inversion `g ↦ g⁻¹`.
 * `TauCeti.Matrix.GeneralLinearGroup.exists_forall_det_pow_mul_eq_of_forall_mem_rationalFunctions`
   and its field form
   `TauCeti.Matrix.GeneralLinearGroup.exists_forall_eq_inv_mul_of_forall_mem_rationalFunctions`: a
@@ -205,32 +202,6 @@ theorem exists_forall_det_pow_mul_eq_of_forall_mem_rationalFunctions {ι : Type 
   have hle : m i ≤ Finset.univ.sup m := Finset.le_sup (Finset.mem_univ i)
   rw [map_mul, map_pow, RingHom.map_det, _root_.Matrix.mvPolynomialX_mapMatrix_eval]
   simp [← hPm i g, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hle]
-
-/-- A polynomial in the entries of `g⁻¹` is a rational function of `g`, since the entries of `g⁻¹`
-are (`TauCeti.Matrix.GeneralLinearGroup.entry_inv_mem_rationalFunctions`). -/
-theorem eval_inv_mem_rationalFunctions (P : MvPolynomial (Fin n × Fin n) k) :
-    (fun g : GL (Fin n) k ↦ MvPolynomial.eval
-      (fun p ↦ ((g⁻¹ : GL (Fin n) k) : Matrix (Fin n) (Fin n) k) p.1 p.2) P) ∈
-        rationalFunctions k n := by
-  simpa only [aeval_eq_eval] using
-    aeval_apply_mem_subalgebra P fun p ↦ entry_inv_mem_rationalFunctions p.1 p.2
-
-/-- **Rational functions are stable under inversion**: if `f` is a rational function on `GL n k`,
-so is `g ↦ f g⁻¹`. If `det g ^ m * f g = P(g)`, then `f g⁻¹ = det g ^ m * P(g⁻¹)`
-(`TauCeti.Matrix.GeneralLinearGroup.eval_inv_mem_rationalFunctions`). -/
-theorem comp_inv_mem_rationalFunctions {f : GL (Fin n) k → k} (hf : f ∈ rationalFunctions k n) :
-    (fun g ↦ f g⁻¹) ∈ rationalFunctions k n := by
-  obtain ⟨P, m, hP⟩ := mem_rationalFunctions.mp hf
-  have hdet := pow_mem (polynomialFunctions_le_rationalFunctions
-    (det_mem_polynomialFunctions (k := k) (n := n))) m
-  convert mul_mem hdet (eval_inv_mem_rationalFunctions P) using 1
-  funext g
-  have h : (g : Matrix (Fin n) (Fin n) k).det ^ m =
-      ↑(_root_.Matrix.GeneralLinearGroup.det g⁻¹ ^ m)⁻¹ := by
-    rw [← inv_pow, ← map_inv, inv_inv, Units.val_pow_eq_pow_val,
-      _root_.Matrix.GeneralLinearGroup.val_det_apply]
-  rw [Pi.mul_apply, Pi.pow_apply, h, Units.eq_inv_mul_iff_mul_eq]
-  exact hP g⁻¹
 
 end CommRing
 

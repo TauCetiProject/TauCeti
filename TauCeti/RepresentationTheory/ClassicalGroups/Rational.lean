@@ -270,7 +270,7 @@ theorem IsPolynomialRep.comp_of_forall_mem_polynomialFunctions {m : ℕ}
     IsPolynomialRep (ψ.comp φ) := by
   obtain ⟨b, -⟩ := (isPolynomialRep_iff ψ).mp hψ
   rw [isPolynomialRep_iff_forall_mem_polynomialFunctions b] at hψ ⊢
-  exact fun i j ↦ comp_mem_polynomialFunctions (hψ i j) hφ
+  exact fun i j ↦ comp_mem_of_mem_polynomialFunctions (hψ i j) hφ
 
 /-- **Restriction along a homomorphism with rational entries preserves rationality**: if `ψ` is a
 rational representation of `GL m ℂ` and the matrix entries of `φ : GL n ℂ →* GL m ℂ` are rational

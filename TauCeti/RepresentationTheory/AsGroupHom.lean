@@ -152,11 +152,11 @@ theorem matrixHom_eq_conj_comp (e : ρ.Equiv σ) (b : Module.Basis ι k V)
 
 /-- **Composites with equivalent representations are equivalent**: for `e : ρ ≃ σ`, any bases of
 the two spaces with the same index type `ι`, and a representation `ψ` of `GL ι k` over any
-commutative semiring `R`, the matrix of `e` acts through `ψ` as an equivalence between the two
+semiring `R`, the matrix of `e` acts through `ψ` as an equivalence between the two
 composites. For the identity equivalence this says that a composite does not depend on the
 basis. -/
 noncomputable def compMatrixHom (e : ρ.Equiv σ) (b : Module.Basis ι k V)
-    (c : Module.Basis ι k W) {R U : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U]
+    (c : Module.Basis ι k W) {R U : Type*} [Semiring R] [AddCommMonoid U] [Module R U]
     (ψ : Representation R (GL ι k) U) :
     Representation.Equiv (ψ.comp (ρ.matrixHom b)) (ψ.comp (σ.matrixHom c)) :=
   .mk (ψ.compConjEquiv (ρ.matrixHom b) (e.toLinearEquiv.toMatrixGL b c)).toLinearEquiv fun g ↦ by
@@ -165,7 +165,7 @@ noncomputable def compMatrixHom (e : ρ.Equiv σ) (b : Module.Basis ι k V)
 
 @[simp]
 theorem compMatrixHom_apply (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Module.Basis ι k W)
-    {R U : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U]
+    {R U : Type*} [Semiring R] [AddCommMonoid U] [Module R U]
     (ψ : Representation R (GL ι k) U) (u : U) :
     e.compMatrixHom b c ψ u = ψ (e.toLinearEquiv.toMatrixGL b c) u :=
   ψ.compConjEquiv_apply _ _ u
@@ -173,7 +173,7 @@ theorem compMatrixHom_apply (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Mod
 /-- The inverse of the equivalence of composites induced by `e` is the one induced by `e.symm`. -/
 @[simp]
 theorem compMatrixHom_symm (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Module.Basis ι k W)
-    {R U : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U]
+    {R U : Type*} [Semiring R] [AddCommMonoid U] [Module R U]
     (ψ : Representation R (GL ι k) U) :
     (e.compMatrixHom b c ψ).symm = e.symm.compMatrixHom c b ψ := by
   have h : e.symm.toLinearEquiv.toMatrixGL c b = (e.toLinearEquiv.toMatrixGL b c)⁻¹ :=
@@ -185,7 +185,7 @@ theorem compMatrixHom_symm (e : ρ.Equiv σ) (b : Module.Basis ι k V) (c : Modu
 /-- The equivalence of composites induced by the identity of `ρ`, in one and the same basis, is the
 identity. -/
 @[simp]
-theorem compMatrixHom_refl (b : Module.Basis ι k V) {R U : Type*} [CommSemiring R]
+theorem compMatrixHom_refl (b : Module.Basis ι k V) {R U : Type*} [Semiring R]
     [AddCommMonoid U] [Module R U] (ψ : Representation R (GL ι k) U) :
     (Equiv.refl ρ).compMatrixHom b b ψ = .refl (ψ.comp (ρ.matrixHom b)) := by
   have h : (Equiv.refl ρ).toLinearEquiv.toMatrixGL b b = 1 :=
@@ -197,7 +197,7 @@ theorem compMatrixHom_refl (b : Module.Basis ι k V) {R U : Type*} [CommSemiring
 @[simp]
 theorem compMatrixHom_trans {X : Type*} [AddCommMonoid X] [Module k X] {τ : Representation k G X}
     (e : ρ.Equiv σ) (f : σ.Equiv τ) (b : Module.Basis ι k V) (c : Module.Basis ι k W)
-    (d : Module.Basis ι k X) {R U : Type*} [CommSemiring R] [AddCommMonoid U] [Module R U]
+    (d : Module.Basis ι k X) {R U : Type*} [Semiring R] [AddCommMonoid U] [Module R U]
     (ψ : Representation R (GL ι k) U) :
     (e.compMatrixHom b c ψ).trans (f.compMatrixHom c d ψ) = (e.trans f).compMatrixHom b d ψ := by
   have h : (e.trans f).toLinearEquiv.toMatrixGL b d =

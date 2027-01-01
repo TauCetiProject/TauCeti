@@ -14,7 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunction
 The block inclusion `TauCeti.glBlockSucc : GL (Fin n) k →* GL (Fin (n + 1)) k` replaces a
 matrix `g` by `diag(g, 1)`.  Each entry of `diag(g, 1)` is an entry of `g`, `0` or `1`, hence a
 polynomial function of `g`.  This is the hypothesis under which
-`TauCeti.Matrix.GeneralLinearGroup.comp_mem_polynomialFunctions` and
+`TauCeti.Matrix.GeneralLinearGroup.comp_mem_of_mem_polynomialFunctions` and
 `TauCeti.Matrix.GeneralLinearGroup.comp_mem_rationalFunctions` pull polynomial and rational
 functions back along the inclusion.
 
