@@ -56,7 +56,8 @@ In the statements `H₁` is viewed as the subgroup `H₁.subgroupOf H₂` of `H�
   the modular characters.
 * `MeasureTheory.Measure.lintegral_quotientMeasure_count_stages`,
   `MeasureTheory.Measure.integral_quotientMeasure_count_stages`: for countable `H₁`, the integral
-  over `H₁ \ H₂` is the integral over a fundamental domain for `H₁` in `H₂`.
+  over `H₁ \ G` is the iterated integral over `H₂ \ G` and over a fundamental domain for `H₁` in
+  `H₂`.
 * `MeasureTheory.Measure.integral_tsum_quotientMeasure_count_eq`: unfolding along two subgroups. For
   a countable subgroup `Γ` and a second subgroup `H₂`, both containing `H₁`, the integral over
   `Γ \ G` of a sum over `H₁ \ Γ` is an iterated integral over `H₂ \ G` and `H₁ \ H₂`.
@@ -533,33 +534,23 @@ section TwoSubgroups
 variable {Γ : Subgroup G} [Countable Γ] [SMulInvariantMeasure Γ G μ]
   [HasOrbitCutoff (count : Measure Γ) G] {ι : Type*} {r : ι → Γ}
 
-omit [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableSingletonClass G] [Countable H₁]
-  [Countable Γ] in
-private theorem injective_of_existsUnique (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁) :
-    Function.Injective r :=
-  fun i j hij ↦ (hr (r i)).unique (by simp) (by simp [hij])
-
 omit [MeasurableMul₂ G] [Countable H₁] [HasOrbitCutoff (count : Measure H₁) G]
   [HasOrbitCutoff (count : Measure Γ) G] in
+/-- The range of representatives of `H₁ \ Γ` is a fundamental domain for `H₁` in the countable
+group `Γ`, with counting measure. -/
 private theorem isFundamentalDomain_range (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁) :
-    IsFundamentalDomain (H₁.subgroupOf Γ) (range r) (count : Measure Γ) := by
-  have : Countable ι := (injective_of_existsUnique hr).countable
-  -- the tiling by the translates of the one-point fundamental domain of `Γ` acting on itself
-  have h_one : IsFundamentalDomain Γ ({1} : Set Γ) (count : Measure Γ) :=
-    .mk' (measurableSet_singleton 1).nullMeasurableSet fun γ ↦
-      ⟨γ⁻¹, by simp, fun _ h ↦ eq_inv_of_mul_eq_one_left (by simpa using h)⟩
-  have h_bij : Function.Bijective fun i ↦ (QuotientGroup.mk (r i)⁻¹ : Γ ⧸ H₁.subgroupOf Γ) := by
-    refine (Function.bijective_iff_existsUnique _).2 fun q ↦ ?_
-    obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective q
-    simpa [QuotientGroup.eq, mem_subgroupOf, ← mul_inv_rev] using hr γ⁻¹
-  simpa [iUnion_singleton_eq_range] using h_one.iUnion_smul_of_transversal
-    (fun _ ↦ (Set.to_countable _).measurableSet.nullMeasurableSet) h_bij
+    IsFundamentalDomain (H₁.subgroupOf Γ) (range r) (count : Measure Γ) :=
+  .range_of_existsUnique
+    (Set.to_countable _).measurableSet.nullMeasurableSet (by simpa [mem_subgroupOf] using hr)
 
 omit [MeasurableMul₂ G] [Countable H₁] [HasOrbitCutoff (count : Measure H₁) G]
   [HasOrbitCutoff (count : Measure Γ) G] in
+/-- Representatives of `H₁ \ Γ` embed their index type, with the discrete measurable structure, in
+the countable group `Γ`. -/
 private theorem measurableEmbedding_of_existsUnique [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
     (hr : ∀ γ : Γ, ∃! i, (γ * (r i)⁻¹ : G) ∈ H₁) : MeasurableEmbedding r :=
-  ⟨injective_of_existsUnique hr, .of_discrete, fun _ _ ↦ (Set.to_countable _).measurableSet⟩
+  ⟨fun i j hij ↦ (hr (r i)).unique (by simp) (by simp [hij]), .of_discrete,
+    fun _ _ ↦ (Set.to_countable _).measurableSet⟩
 
 variable {f : G → E}
 
@@ -646,18 +637,24 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   {Γ H : Subgroup G} [DiscreteTopology Γ] [IsClosed (H : Set G)] {Λ : Subgroup H}
   {μ : Measure G} [μ.IsHaarMeasure] {ν : Measure H} [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
-  {ι : Type*} {r : ι → Γ} {D : Set H}
-  {E : Type*} [NormedAddCommGroup E] {f : G → E}
+  {D : Set H}
 
-/-- For a subgroup `Λ` of `H` that is discrete in `G`, the actions of `Λ` on `G` and on `H` have
-orbit cutoffs for counting measure. -/
-private theorem hasOrbitCutoff_count_map_subtype (hΛ : Λ.map H.subtype ≤ Γ) :
-    LocallyCompactSpace H ∧ Countable (Λ.map H.subtype) ∧
+/-- The hypotheses of `MeasureTheory.Measure.integral_tsum_quotientMeasure_count_eq` hold for a
+discrete subgroup `Γ`, a closed unimodular subgroup `H` and a subgroup `Λ` of `H` contained in
+`Γ`. -/
+private theorem unfolding_hypotheses {X : Type*} {f : G → X} (hΛ : Λ.map H.subtype ≤ Γ)
+    (hD : IsFundamentalDomain Λ D ν) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g) :
+    SFinite ν ∧ Countable Γ ∧ HasOrbitCutoff (count : Measure Γ) G ∧
+      Countable (Λ.map H.subtype) ∧
       HasOrbitCutoff (count : Measure (Λ.map H.subtype)) G ∧
-        HasOrbitCutoff (count : Measure ((Λ.map H.subtype).subgroupOf H)) H := by
+      HasOrbitCutoff (count : Measure ((Λ.map H.subtype).subgroupOf H)) H ∧
+      IsFundamentalDomain ((Λ.map H.subtype).subgroupOf H) D ν ∧
+      MeasurePreserving (fun p : G × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ ∧
+      ∀ a ∈ Λ.map H.subtype, ∀ g, f (a * g) = f g := by
+  have := Γ.countable_of_discreteTopology
+  have := Γ.isClosed_of_discreteTopology
   have : DiscreteTopology (Λ.map H.subtype) := .of_subset ‹DiscreteTopology Γ› hΛ
-  have : IsClosed ((Λ.map H.subtype : Subgroup G) : Set G) :=
-    (Λ.map H.subtype).isClosed_of_discreteTopology
+  have := (Λ.map H.subtype).isClosed_of_discreteTopology
   have : DiscreteTopology ((Λ.map H.subtype).subgroupOf H) :=
     (subgroupOfContinuousMulEquivOfLe (map_subtype_le Λ)).toHomeomorph.symm.discreteTopology
   have : LocallyCompactSpace H :=
@@ -665,7 +662,14 @@ private theorem hasOrbitCutoff_count_map_subtype (hΛ : Λ.map H.subtype ≤ Γ)
   have := (Λ.map H.subtype).countable_of_discreteTopology
   have := ((Λ.map H.subtype).subgroupOf H).countable_of_discreteTopology
   have := ((Λ.map H.subtype).subgroupOf H).isClosed_of_discreteTopology
-  exact ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
+  have := isInvInvariant_of_isMulRightInvariant ν
+  refine ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, ?_, measurePreserving_cutoffMeasure, ?_⟩
+  · rwa [subgroupOf, comap_map_eq_self_of_injective H.subtype_injective]
+  · rintro _ ⟨a, ha, rfl⟩ g
+    exact hfΛ a ha g
+
+variable {ι : Type*} {r : ι → Γ} {E : Type*} [NormedAddCommGroup E] {f : G → E}
 
 /-- **Unfolding along a discrete and a closed subgroup, absolute convergence.** Under the hypotheses
 of `Subgroup.integral_tsum_quotientMeasure_count_eq`, the sum `∑ i, f (r i * g)` converges
@@ -675,14 +679,8 @@ theorem ae_summable_norm_quotientMeasure_count (hΛ : Λ.map H.subtype ≤ Γ)
     (hf : StronglyMeasurable f) (hfΛ : ∀ a ∈ Λ, ∀ g, f (a * g) = f g)
     (hfin : ∫⁻ q, ∫⁻ b in D, ‖f (b * q.out)‖ₑ ∂ν ∂ν.quotientMeasure μ ≠ ∞) :
     ∀ᵐ q ∂(count : Measure Γ).quotientMeasure μ, Summable fun i ↦ ‖f (r i * q.out)‖ := by
-  have := Γ.countable_of_discreteTopology
-  have := Γ.isClosed_of_discreteTopology
-  obtain ⟨_, _, _, _⟩ := hasOrbitCutoff_count_map_subtype hΛ
-  have := isInvInvariant_of_isMulRightInvariant ν
-  have hD' : IsFundamentalDomain ((Λ.map H.subtype).subgroupOf H) D ν := by
-    rwa [subgroupOf, comap_map_eq_self_of_injective H.subtype_injective]
-  exact Measure.ae_summable_norm_quotientMeasure_count hΛ (map_subtype_le Λ) hr hD'
-    measurePreserving_cutoffMeasure hf (by rintro _ ⟨a, ha, rfl⟩ g; exact hfΛ a ha g) hfin
+  obtain ⟨_, _, _, _, _, _, hD', hμ, hf'⟩ := unfolding_hypotheses (μ := μ) hΛ hD hfΛ
+  exact Measure.ae_summable_norm_quotientMeasure_count hΛ (map_subtype_le Λ) hr hD' hμ hf hf' hfin
 
 /-- **Unfolding along a discrete and a closed subgroup.** Let `Γ` be a discrete and `H` a closed
 unimodular subgroup of `G`, with Haar measures `μ` on `G` and `ν` on `H`. Let `Λ` be a subgroup of
@@ -697,13 +695,7 @@ theorem integral_tsum_quotientMeasure_count_eq [NormedSpace ℝ E] (hΛ : Λ.map
     (hfin : ∫⁻ q, ∫⁻ b in D, ‖f (b * q.out)‖ₑ ∂ν ∂ν.quotientMeasure μ ≠ ∞) :
     ∫ q, ∑' i, f (r i * q.out) ∂(count : Measure Γ).quotientMeasure μ =
       ∫ q, ∫ b in D, f (b * q.out) ∂ν ∂ν.quotientMeasure μ := by
-  have := Γ.countable_of_discreteTopology
-  have := Γ.isClosed_of_discreteTopology
-  obtain ⟨_, _, _, _⟩ := hasOrbitCutoff_count_map_subtype hΛ
-  have := isInvInvariant_of_isMulRightInvariant ν
-  have hD' : IsFundamentalDomain ((Λ.map H.subtype).subgroupOf H) D ν := by
-    rwa [subgroupOf, comap_map_eq_self_of_injective H.subtype_injective]
-  exact Measure.integral_tsum_quotientMeasure_count_eq hΛ (map_subtype_le Λ) hr hD'
-    measurePreserving_cutoffMeasure hf (by rintro _ ⟨a, ha, rfl⟩ g; exact hfΛ a ha g) hfin
+  obtain ⟨_, _, _, _, _, _, hD', hμ, hf'⟩ := unfolding_hypotheses (μ := μ) hΛ hD hfΛ
+  exact Measure.integral_tsum_quotientMeasure_count_eq hΛ (map_subtype_le Λ) hr hD' hμ hf hf' hfin
 
 end Subgroup

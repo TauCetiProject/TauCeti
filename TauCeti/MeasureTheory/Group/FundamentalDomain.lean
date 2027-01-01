@@ -57,6 +57,8 @@ translates overlap only within the translates of a fixed null set.
   `MeasureTheory.IsAddFundamentalDomain.of_existsUnique_sub`: in a commutative group, a
   null-measurable set meeting each coset of the subgroup swept out by a map `φ` exactly once, in
   the form `a / φ x` (`a - φ x`), is a fundamental domain.
+* `MeasureTheory.IsFundamentalDomain.range_of_existsUnique`: representatives of the right cosets of
+  a subgroup `H` are a fundamental domain for left multiplication by `H`.
 * `MeasureTheory.IsFundamentalDomain.congr_set`: a set a.e. equal to a fundamental domain is one.
 * `MeasureTheory.IsFundamentalDomain.measure_le_of_aedisjoint_smul`: a set a.e. disjoint from its
   nonidentity translates has measure at most that of a fundamental domain.
@@ -322,6 +324,26 @@ theorem IsFundamentalDomain.of_existsUnique_div {A α : Type*} [CommGroup α] [M
       exact hg'
     obtain rfl := hxu y hy'
     exact Subtype.ext (show g = (φ y)⁻¹ by rw [hy, inv_inv])
+
+/-- **Coset representatives form a fundamental domain.** Let `r : ι → G` be a system of
+representatives of the right cosets `H g` of a subgroup `H` of `G`: for every `g` there is exactly
+one `i` with `g * (r i)⁻¹ ∈ H`. If the range of `r` is null-measurable, for instance because `G` is
+countable with measurable singletons, then it is a fundamental domain for left multiplication by
+`H`. -/
+@[to_additive /-- **Coset representatives form an additive fundamental domain.** Let `r : ι → G` be
+a system of representatives of the right cosets `H + g` of a subgroup `H` of `G`: for every `g`
+there is exactly one `i` with `g + -r i ∈ H`. If the range of `r` is null-measurable, then it is an
+additive fundamental domain for left addition of elements of `H`. -/]
+theorem IsFundamentalDomain.range_of_existsUnique {G ι : Type*} [Group G] [MeasurableSpace G]
+    {μ : Measure G} {H : Subgroup G} {r : ι → G} (hm : NullMeasurableSet (range r) μ)
+    (hr : ∀ g, ∃! i, g * (r i)⁻¹ ∈ H) : IsFundamentalDomain H (range r) μ := by
+  refine .mk' hm fun g ↦ ?_
+  obtain ⟨i, hi, hu⟩ := hr g
+  refine ⟨⟨g * (r i)⁻¹, hi⟩⁻¹, ⟨i, by simp [Subgroup.smul_def]⟩, ?_⟩
+  rintro h ⟨j, hj⟩
+  rw [Subgroup.smul_def, smul_eq_mul] at hj
+  obtain rfl : j = i := hu j (by simp [hj])
+  exact Subtype.ext (by simp [hj])
 
 /-- **A tile whose translates overlap only in a null set is a fundamental domain.** Let `s` be a
 null-measurable set whose translates cover almost every point, and let `t` be a set all of whose

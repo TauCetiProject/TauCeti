@@ -12,20 +12,20 @@ import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Corner
 # The projection of a cuspidal function to the mirabolic subgroup of a smaller `GLₘ(𝔸)`
 
 Let `K` be a number field with adeles `𝔸`, let `ψ` be a character of `𝔸` trivial on `K`, and let
-`m ≤ n`. The standard parabolic subgroup of type `(m, 1, …, 1)` of `GLₙ` has as unipotent radical
-the group `Y` of upper-unitriangular matrices whose upper left `m × m` block is the identity. For a
-function `φ` on `GLₙ(𝔸)` the function
+`m ≤ n`. For a function `φ` on `GLₙ(𝔸)` with last column coefficient `c_φ`
+(`TauCeti.GlobalNumberFields.lastColumnCoefficient`), the function `h ↦ c_φ([[h, 0], [0, 1]])` is a
+function on `GLₙ₋₁(𝔸)`. The projection `ℙ φ` of `φ` is the function on `GLₘ(𝔸)` obtained by
+repeating this step `n - m` times. So it is an iterated integral over the columns `n`, `n - 1`, …,
+`m + 1`, each against the inverse of `ψ` at the entry just above the diagonal.
 
-`(ℙ φ)(h) = ∫_{Y(K) \ Y(𝔸)} φ(y diag(h, I)) ψ(y_{m,m+1} + ⋯ + y_{n-1,n})⁻¹ dy`
+The projection is used in the Rankin–Selberg integrals of `GLₙ × GLₘ₋₁` in place of the restriction
+of `φ`. For continuous `ψ` and `φ` it is mirabolic invariant and cuspidal if `φ` is, and then its
+Whittaker coefficient is the restriction of that of `φ`.
 
-on `GLₘ(𝔸)`, for the measure of total mass `1`, is used in the Rankin–Selberg integrals of
-`GLₙ × GLₘ₋₁` in place of the restriction of `φ`. Its restriction to the mirabolic subgroup is
-cuspidal if `φ` is, and its Whittaker coefficient is the restriction of that of `φ`.
-
-Here it is defined by integrating over one column at a time, starting from the last: one step takes
-`φ` to the function `h ↦ c_φ([[h, 0], [0, 1]])` of one variable less, for the last column
-coefficient `c_φ` (`TauCeti.GlobalNumberFields.lastColumnCoefficient`). The projection of Cogdell's
-lectures also has the factor `|det h| ^ (-(n - m) / 2)`, which is not part of the definition here.
+In Cogdell's lectures the projection is a single integral, over the adelic quotient of the unipotent
+radical of the standard parabolic subgroup of type `(m, 1, …, 1)`, and it has the further factor
+`|det h| ^ (-(n - m) / 2)`. That factor is not part of the definition here, and the comparison of
+the iterated integral with the single one is not carried out in this file.
 
 ## Main definitions
 
