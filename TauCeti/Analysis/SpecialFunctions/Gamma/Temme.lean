@@ -25,9 +25,9 @@ factor `1 / sinc t`. In these coordinates the phase `Real.temmePhi` is analytic 
 saddle and positive elsewhere in `(-π, π)`. This gives a uniform integrable bound for the
 exponential in Temme's integral on the closed right half-plane.
 
-`Complex.tendsto_integral_exp_temmeLogPath_mul_deriv` evaluates the symmetric limit along the
-normalized path `exp (Real.temmeLogPath t)` in terms of the angular integral. The horizontal
-velocity cancels by parity.
+`Complex.tendsto_integral_exp_mul_exp_temmeLogPath_sub_mul_deriv` evaluates the symmetric limit
+along the normalized path `exp (Real.temmeLogPath t)` in terms of the angular integral.
+The horizontal velocity cancels by parity.
 `Complex.analyticOnNhd_integral_exp_neg_mul_temmePhi` gives holomorphy in the open right
 half-plane.
 
@@ -200,7 +200,7 @@ open Real (temmePhi temmeLogPath)
 
 /-- On any symmetric truncation of the descent path, the normalized Hankel integral
 reduces by symmetry to `I` times the angular integral. -/
-theorem integral_exp_temmeLogPath_mul_deriv (z : ℂ) {r : ℝ} (hr : |r| < π) :
+theorem integral_exp_mul_exp_temmeLogPath_sub_mul_deriv (z : ℂ) {r : ℝ} (hr : |r| < π) :
     (∫ t in -r..r, exp (z * (exp (temmeLogPath t) - 1 - temmeLogPath t)) *
       deriv (fun u => exp (temmeLogPath u)) t) =
       (∫ t in -r..r, exp (-z * temmePhi t)) * I := by
@@ -239,7 +239,7 @@ open Filter Topology
 
 /-- The symmetric improper integral along the whole descent path, expressed as an
 absolutely convergent angular integral. -/
-theorem tendsto_integral_exp_temmeLogPath_mul_deriv {z : ℂ} (hz : 0 ≤ z.re) :
+theorem tendsto_integral_exp_mul_exp_temmeLogPath_sub_mul_deriv {z : ℂ} (hz : 0 ≤ z.re) :
     Tendsto (fun r : ℝ => ∫ t in -r..r, exp (z * (exp (temmeLogPath t) - 1 - temmeLogPath t)) *
       deriv (fun u => exp (temmeLogPath u)) t) (𝓝[<] π)
       (𝓝 ((∫ t in -π..π, exp (-z * temmePhi t)) * I)) := by
@@ -256,6 +256,7 @@ theorem tendsto_integral_exp_temmeLogPath_mul_deriv {z : ℂ} (hz : 0 ≤ z.re) 
     exact ⟨mem_uIcc.mpr (.inl (abs_le.mp (by simpa only [abs_neg] using hr.le : |-r| ≤ π))),
       mem_uIcc.mpr (.inl (abs_le.mp hr.le))⟩
   refine ((hc.tendsto.comp hend).mul_const I).congr' ?_
-  filter_upwards [hmem] with r hr using (integral_exp_temmeLogPath_mul_deriv z hr).symm
+  filter_upwards [hmem] with r hr using
+    (integral_exp_mul_exp_temmeLogPath_sub_mul_deriv z hr).symm
 
 end Complex
