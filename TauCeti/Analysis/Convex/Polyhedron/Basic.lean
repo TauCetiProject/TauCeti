@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Convex polyhedra
@@ -150,20 +151,13 @@ theorem isConvexPolyhedron_real_iff {s : Set ℝ} :
   rcases s.eq_empty_or_nonempty with rfl | hne
   · rw [← Icc_eq_empty_of_lt (by norm_num : (0 : ℝ) < 1)]
     exact isConvexPolyhedron_Icc 1 0
-  have hp := hconn.isPreconnected
-  by_cases hb : BddBelow s <;> by_cases ha : BddAbove s
-  · rw [eq_Icc_csInf_csSup_of_connected_bdd_closed ⟨hne, hp⟩ hb ha hs]
+  by_cases hb : BddBelow s ∧ BddAbove s
+  · rw [eq_Icc_csInf_csSup_of_connected_bdd_closed ⟨hne, hconn.isPreconnected⟩ hb.1 hb.2 hs]
     exact isConvexPolyhedron_Icc _ _
-  · have hsub := closure_minimal (hp.Ioi_csInf_subset hb ha) hs
-    rw [closure_Ioi] at hsub
-    rw [Subset.antisymm (fun _ hx ↦ csInf_le hb hx) hsub]
-    exact isConvexPolyhedron_Ici _
-  · have hsub := closure_minimal (hp.Iio_csSup_subset hb ha) hs
-    rw [closure_Iio] at hsub
-    rw [Subset.antisymm (fun _ hx ↦ le_csSup ha hx) hsub]
-    exact isConvexPolyhedron_Iic _
-  · rw [hp.eq_univ_of_unbounded hb ha]
-    exact isConvexPolyhedron_univ
+  · rcases hconn.eq_Ici_or_eq_Iic_or_eq_univ hs hb with ⟨a, rfl⟩ | ⟨b, rfl⟩ | rfl
+    · exact isConvexPolyhedron_Ici a
+    · exact isConvexPolyhedron_Iic b
+    · exact isConvexPolyhedron_univ
 
 /-- The preimage of a convex polyhedron under a continuous affine map is a convex polyhedron:
 precompose each defining inequality with the map. -/
