@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CartanInvolution
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
 import TauCeti.Algebra.AlgebraicGroup.CartanInvolution.Density
-import TauCeti.Algebra.AlgebraicGroup.CartanInvolution.Quotient
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion.InverseTranspose
 import TauCeti.Analysis.Matrix.Sqrt

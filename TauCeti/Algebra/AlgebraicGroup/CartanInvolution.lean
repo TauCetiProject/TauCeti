@@ -57,8 +57,10 @@ Hence `θ₁ × θ₂` is a Cartan involution exactly when `θ₁` and `θ₂` a
   Cartan involution form a compact group.
 * `TauCeti.twistedRealPoints_conj`: precomposition identifies the twisted real points of
   conjugate automorphisms.
+* `TauCeti.IsCartanInvolution.of_surjective`: a Cartan involution restricts to a Cartan involution
+  along every closed immersion which intertwines it with an automorphism of the source.
 * `TauCeti.isCartanInvolution_conj_iff`: Cartan involutions transport across coordinate
-  isomorphisms using `AlgEquiv.pointComapHomeomorph`.
+  isomorphisms.
 * `TauCeti.mapDomain_comp_eq_mapDomain_conj_of_comp_mem_twistedRealPoints`: if the image of a point
   `q` is twisted-real, then `ψ(q)` and `conj q` have the same image, for a homomorphism that
   intertwines `θ` with `ψ`.
@@ -221,22 +223,34 @@ theorem IsCartanInvolution.compactSpace_twistedRealPointsSubgroup {θ : H ≅ H}
     (isCartanInvolution_iff_isCompact.1 hθ).2
 
 open scoped PointTopology in
+/-- **Cartan involutions restrict along closed immersions.** Let the surjection `f : H → K`
+represent a closed immersion `Spec K → Spec H` of affine schemes which intertwines an automorphism
+`ψ` of the source with a Cartan involution `θ` of the target. Then `ψ` is a Cartan involution: its
+twisted real points are those of `θ` lying in `Spec K`, a closed subset of a compact set. The
+immersion need not be a homomorphism of groups. -/
+theorem IsCartanInvolution.of_surjective {K : CommHopfAlgCat.{u} ℝ} {θ : H ≅ H} {ψ : K ≅ K}
+    (hθ : IsCartanInvolution θ) {f : H →ₐ[ℝ] K} (hf : Function.Surjective f)
+    (hcomm : ∀ x, ψ.hom.hom (f x) = f (θ.hom.hom x)) : IsCartanInvolution ψ := by
+  refine isCartanInvolution_iff_isCompact.mpr ⟨?_, ?_⟩
+  · ext x
+    obtain ⟨x, rfl⟩ := hf x
+    have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
+    simp [hcomm, hθx]
+  · have h : twistedRealPoints ψ = (fun p ↦ p.comp f) ⁻¹' twistedRealPoints θ :=
+      Set.ext fun _ ↦ mem_twistedRealPoints_iff_comp_of_surjective hf hcomm
+    rw [h]
+    exact (PointTopology.isClosedEmbedding_comap_of_surjective _ hf).isCompact_preimage
+      (isCartanInvolution_iff_isCompact.mp hθ).2
+
 /-- Conjugation by a real coordinate Hopf-algebra isomorphism preserves and reflects the
 Cartan involution condition. -/
 @[simp]
 theorem isCartanInvolution_conj_iff (e : H ≅ K) {θ : H ≅ H} :
     IsCartanInvolution (e.symm ≪≫ θ ≪≫ e) ↔ IsCartanInvolution θ := by
-  rw [isCartanInvolution_iff_isCompact, isCartanInvolution_iff_isCompact, twistedRealPoints_conj]
-  have hsquare :
-      (e.symm ≪≫ θ ≪≫ e).hom ≫ (e.symm ≪≫ θ ≪≫ e).hom = 𝟙 K ↔
-        θ.hom ≫ θ.hom = 𝟙 H := by grind
-  have hf : (CommHopfAlgCat.ofIso e).toAlgEquiv.toAlgHom = e.hom.hom.toAlgHom :=
-    AlgHom.ext (CommHopfAlgCat.ofIso_apply e)
-  rw [hsquare, ← hf]
-  refine and_congr_right fun _ ↦ ?_
-  simpa only [AlgEquiv.coe_pointComapHomeomorph] using
-    ((CommHopfAlgCat.ofIso e).toAlgEquiv.pointComapHomeomorph (R := ℂ)).isCompact_preimage
-      (s := twistedRealPoints θ)
+  refine ⟨fun h ↦ h.of_surjective (f := (e.inv.hom : K →ₐ[ℝ] H))
+    (CommHopfAlgCat.ofIso e.symm).surjective fun x ↦ ?_,
+    fun h ↦ h.of_surjective (f := (e.hom.hom : H →ₐ[ℝ] K))
+      (CommHopfAlgCat.ofIso e).surjective fun x ↦ ?_⟩ <;> simp
 
 /-- **Cartan involutions pass to quotients on which twisted real points lift.** Let `f` represent a
 homomorphism from the group of `K` to that of `H` which intertwines an involution `θ` of the target

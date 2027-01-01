@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CartanInvolution
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
-import TauCeti.Topology.Algebra.PointTopology.Functoriality
 
 /-!
 # Cartan involutions of stable closed subgroups
@@ -26,8 +25,6 @@ involution of `H`, then `θ_G` is a Cartan involution of `G`.
 
 * `TauCeti.mem_twistedRealPoints_quotientIsoOfComapEq_iff`: a complex point of `G` is twisted-real
   for `θ_G` exactly when its composite with the quotient map is twisted-real for `θ`.
-* `TauCeti.IsCartanInvolution.of_surjective`: a Cartan involution restricts to a Cartan involution
-  along every closed immersion which intertwines it with an automorphism of the source.
 * `TauCeti.IsCartanInvolution.quotient`: a Cartan involution of `H` restricts to a Cartan
   involution of every closed subgroup that it maps onto itself.
 
@@ -43,7 +40,7 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe u v
+universe v
 
 variable {H : _root_.CommHopfAlgCat.{v} ℝ} {θ : H ≅ H} {I : HopfIdeal ℝ H}
 
@@ -59,26 +56,6 @@ theorem mem_twistedRealPoints_quotientIsoOfComapEq_iff
     (Ideal.Quotient.mkₐ_surjective ℝ _) fun x ↦ ?_
   simpa only [Ideal.Quotient.mkₐ_eq_mk] using
     CommHopfAlgCat.quotientIsoOfComapEq_hom_mk θ I hI x
-
-open scoped PointTopology in
-/-- **Cartan involutions restrict along closed immersions.** Let the surjection `f : K → H`
-represent a closed immersion `Spec H → Spec K` of affine schemes which intertwines an automorphism
-`ψ` of the source with a Cartan involution `θ` of the target. Then `ψ` is a Cartan involution: its
-twisted real points are those of `θ` lying in `Spec H`, a closed subset of a compact set. The
-immersion need not be a homomorphism of groups. -/
-theorem IsCartanInvolution.of_surjective {K : _root_.CommHopfAlgCat.{u} ℝ} {θ : K ≅ K} {ψ : H ≅ H}
-    (hθ : IsCartanInvolution θ) {f : K →ₐ[ℝ] H} (hf : Function.Surjective f)
-    (hcomm : ∀ x, ψ.hom.hom (f x) = f (θ.hom.hom x)) : IsCartanInvolution ψ := by
-  refine isCartanInvolution_iff_isCompact.mpr ⟨?_, ?_⟩
-  · ext x
-    obtain ⟨x, rfl⟩ := hf x
-    have hθx : θ.hom.hom (θ.hom.hom x) = x := ConcreteCategory.congr_hom hθ.hom_comp_self x
-    simp [hcomm, hθx]
-  · have h : twistedRealPoints ψ = (fun p ↦ p.comp f) ⁻¹' twistedRealPoints θ :=
-      Set.ext fun _ ↦ mem_twistedRealPoints_iff_comp_of_surjective hf hcomm
-    rw [h]
-    exact (PointTopology.isClosedEmbedding_comap_of_surjective _ hf).isCompact_preimage
-      (isCartanInvolution_iff_isCompact.mp hθ).2
 
 /-- **A Cartan involution restricts to a Cartan involution of every stable closed subgroup.** If
 `θ` is a Cartan involution of `H` and the closed subgroup `G` cut out by the Hopf ideal `I` is
