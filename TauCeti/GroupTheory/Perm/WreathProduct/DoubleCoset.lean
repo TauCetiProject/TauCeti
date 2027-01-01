@@ -90,7 +90,8 @@ theorem mem_blockSubgroup_iff {A : Set ι} {w : WreathProduct D ι} :
 
 open Bool in
 /-- A block subgroup is the fibre subgroup for the Boolean membership indicator, which
-allows the level-matrix classification to be applied with Boolean labels. -/
+allows the level-matrix classification to be applied with Boolean labels when membership is
+decidable. -/
 theorem blockSubgroup_eq_fiberSubgroup_decide (A : Set ι) [DecidablePred (· ∈ A)] :
     blockSubgroup D A = fiberSubgroup D (fun x ↦ decide (x ∈ A)) := by
   ext w
@@ -98,16 +99,12 @@ theorem blockSubgroup_eq_fiberSubgroup_decide (A : Set ι) [DecidablePred (· �
   exact forall_congr' fun _ ↦ ⟨decide_congr, fun h ↦ by
     simpa only [decide_eq_true_eq] using iff_of_eq (congrArg (· = true) h)⟩
 
-/-- An element of the base group, that is, an element with trivial top permutation, lies in
-every fibre subgroup. -/
-theorem mem_fiberSubgroup_of_right_eq_one {κ : Type*} {c : ι → κ} {w : WreathProduct D ι}
-    (h : w.right = 1) : w ∈ fiberSubgroup D c := by
-  simp [h]
-
 /-- The base group is contained in every fibre subgroup. -/
 theorem inl_mem_fiberSubgroup {κ : Type*} (c : ι → κ) (d : ι → D) :
-    (SemidirectProduct.inl d : WreathProduct D ι) ∈ fiberSubgroup D c :=
-  mem_fiberSubgroup_of_right_eq_one (SemidirectProduct.right_inl d)
+    (SemidirectProduct.inl d : WreathProduct D ι) ∈ fiberSubgroup D c := by
+  rw [mem_fiberSubgroup, SemidirectProduct.right_inl]
+  intro x
+  rw [Equiv.Perm.one_apply]
 
 /-- The top permutation preserves a colouring if and only if the element lies in the
 corresponding fibre subgroup of the wreath product. -/
@@ -144,15 +141,6 @@ theorem mem_doubleCoset_fiberSubgroup_iff_levelMatrix_eq (c : ι → κ) (c' : �
 
 variable [Fintype κ] [Fintype κ']
 
-/-- Every matrix with the prescribed level-set sizes as margins is realized by the top
-permutation of a wreath product element. -/
-theorem exists_levelMatrix_right_eq_of_hasMarginals (c : ι → κ) (c' : ι → κ')
-    {A : Matrix κ' κ ℕ}
-    (hA : A.HasMarginals (fun i ↦ #{x | c' x = i}) (fun j ↦ #{x | c x = j})) :
-    ∃ g : WreathProduct D ι, levelMatrix c' c g.right = A := by
-  obtain ⟨σ, hσ⟩ := exists_levelMatrix_eq_of_hasMarginals c' c hA
-  exact ⟨SemidirectProduct.inr σ, by rwa [SemidirectProduct.right_inr]⟩
-
 /-- Level matrices of top permutations classify the double cosets of the subgroups preserving
 the two labellings. -/
 noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι → κ') :
@@ -162,22 +150,24 @@ noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι
       (fiberSubgroup_eq_comap c) (fiberSubgroup_eq_comap c')).trans
     (TauCeti.doubleCosetQuotientEquivLevelMatrices c c')
 
+/-- A wreath-product representative maps to the level matrix of its top permutation. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι → κ')
     (g : WreathProduct D ι) :
-    (doubleCosetQuotientEquivLevelMatrices c c' (DoubleCoset.mk _ _ g) : Matrix κ' κ ℕ) =
-      levelMatrix c' c g.right := by
+    doubleCosetQuotientEquivLevelMatrices c c' (DoubleCoset.mk _ _ g) =
+      ⟨levelMatrix c' c g.right, by simp⟩ := by
   rw [doubleCosetQuotientEquivLevelMatrices, Equiv.trans_apply,
     DoubleCoset.quotientEquivOfSurjective_apply_mk,
     TauCeti.doubleCosetQuotientEquivLevelMatrices_apply_mk, SemidirectProduct.rightHom_eq_right]
 
+/-- The inverse sends a representative's level matrix back to its double coset. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_symm_apply_levelMatrix (c : ι → κ) (c' : ι → κ')
     (g : WreathProduct D ι) :
     (doubleCosetQuotientEquivLevelMatrices c c').symm ⟨levelMatrix c' c g.right, by simp⟩ =
       DoubleCoset.mk _ _ g := by
   apply (Equiv.symm_apply_eq _).2
-  exact Subtype.ext (doubleCosetQuotientEquivLevelMatrices_apply_mk c c' g).symm
+  exact (doubleCosetQuotientEquivLevelMatrices_apply_mk c c' g).symm
 
 end LevelMatrix
 
@@ -241,29 +231,32 @@ def fiberSubgroupMulEquivPi (c : ι → κ) :
     funext k
     apply SemidirectProduct.ext
     · funext x
+      -- Restricting the inverse commutes with coercion from the fibre.
+      have hinv : ((fiberMap c a k).right.symm x : ι) =
+          (a : WreathProduct D ι).right.symm x := by
+        apply (a : WreathProduct D ι).right.injective
+        rw [Equiv.apply_symm_apply, ← fiberMap_right_coe c a k, Equiv.apply_symm_apply]
       simp only [Pi.mul_apply, PermutationWreathProduct.mul_left, fiberMap_left,
-        Equiv.Perm.smul_def, Equiv.Perm.inv_def, Subgroup.coe_mul]
-      congr 2
-      -- The inverse of the restriction to a fibre is the restriction of the inverse.
-      apply congrArg (b : WreathProduct D ι).left
-      apply (a : WreathProduct D ι).right.injective
-      rw [Equiv.apply_symm_apply, ← fiberMap_right_coe c a k, Equiv.apply_symm_apply]
+        Equiv.Perm.smul_def, Equiv.Perm.inv_def, Subgroup.coe_mul, hinv]
     · ext x
       simp only [Pi.mul_apply, SemidirectProduct.mul_right, fiberMap_right_coe,
         Subgroup.coe_mul, Equiv.Perm.mul_apply]
 
+/-- The base function on a fibre is the restriction of the original base function. -/
 @[simp]
 theorem fiberSubgroupMulEquivPi_apply_left (c : ι → κ) (w : fiberSubgroup D c) (k : κ)
     (x : {x : ι // c x = k}) :
     (fiberSubgroupMulEquivPi c w k).left x = (w : WreathProduct D ι).left x :=
   fiberMap_left c w k x
 
+/-- The top permutation on a fibre agrees with the original permutation after coercion. -/
 @[simp]
 theorem fiberSubgroupMulEquivPi_apply_right_coe (c : ι → κ) (w : fiberSubgroup D c) (k : κ)
     (x : {x : ι // c x = k}) :
     ((fiberSubgroupMulEquivPi c w k).right x : ι) = (w : WreathProduct D ι).right x :=
   fiberMap_right_coe c w k x
 
+/-- The inverse assembles the base functions and the top permutations from the fibres. -/
 @[simp]
 theorem fiberSubgroupMulEquivPi_symm_apply (c : ι → κ)
     (v : (k : κ) → WreathProduct D {x : ι // c x = k}) :
@@ -275,18 +268,16 @@ theorem fiberSubgroupMulEquivPi_symm_apply (c : ι → κ)
 
 variable (D) in
 /-- The intersection of the subgroup of a wreath product preserving a colouring `c` with the
-conjugate by `g` of the subgroup preserving `c'` is the subgroup preserving the paired
-colouring. -/
+conjugate by `g` of the subgroup preserving `c'` is exactly the subgroup preserving
+`(c x, c' (g.right.symm x))`. -/
 theorem fiberSubgroup_inf_map_conj {κ' : Type*} (c : ι → κ) (c' : ι → κ')
     (g : WreathProduct D ι) :
     fiberSubgroup D c ⊓ (fiberSubgroup D c').map (MulAut.conj g).toMonoidHom =
       fiberSubgroup D (fun x ↦ (c x, c' (g.right.symm x))) := by
   ext w
-  rw [Subgroup.mem_inf, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
-    ← right_mem_fiberSubgroup_iff, ← right_mem_fiberSubgroup_iff,
-    ← right_mem_fiberSubgroup_iff, ← TauCeti.fiberSubgroup_inf_map_conj c c' g.right,
-    Subgroup.mem_inf, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
-  simp only [SemidirectProduct.mul_right, SemidirectProduct.inv_right]
+  rw [← right_mem_fiberSubgroup_iff, ← TauCeti.fiberSubgroup_inf_map_conj c c' g.right]
+  simp only [Subgroup.mem_inf, Subgroup.mem_map_equiv, MulAut.conj_symm_apply,
+    ← right_mem_fiberSubgroup_iff, SemidirectProduct.mul_right, SemidirectProduct.inv_right]
 
 end Fibers
 

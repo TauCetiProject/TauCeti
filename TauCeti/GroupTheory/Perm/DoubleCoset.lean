@@ -89,8 +89,7 @@ second labelling precomposed by the permutation. -/
 theorem levelMatrix_apply_eq_occCount (c : ι → κ) (c' : ι → κ') (σ : Equiv.Perm ι)
     (a : κ') (b : κ) :
     levelMatrix c' c σ a b = Function.occCount (fun x ↦ (c' x, c (σ x))) (a, b) := by
-  rw [levelMatrix_apply, Function.occCount_eq_card_filter]
-  congr 1
+  simp only [levelMatrix_apply, Function.occCount_eq_card_filter, Prod.mk.injEq]
 
 /-- Two permutations lie in the same double coset of the subgroups preserving the labellings
 if and only if their level matrices agree. -/
@@ -125,20 +124,23 @@ noncomputable def doubleCosetQuotientEquivLevelMatrices (c : ι → κ) (c' : ι
       obtain ⟨σ, hσ⟩ := exists_levelMatrix_eq_of_hasMarginals c' c hA
       exact ⟨σ, Subtype.ext hσ⟩)
 
+/-- A permutation representative maps to its level matrix with its prescribed margins. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_apply_mk (c : ι → κ) (c' : ι → κ')
     (σ : Equiv.Perm ι) :
-    (doubleCosetQuotientEquivLevelMatrices c c' (DoubleCoset.mk _ _ σ) : Matrix κ' κ ℕ) =
-      levelMatrix c' c σ :=
-  (rfl)
+    doubleCosetQuotientEquivLevelMatrices c c' (DoubleCoset.mk _ _ σ) =
+      ⟨levelMatrix c' c σ, by simp⟩ := by
+  apply Subtype.ext
+  exact (rfl)
 
+/-- The inverse sends a representative's level matrix back to its double coset. -/
 @[simp]
 theorem doubleCosetQuotientEquivLevelMatrices_symm_apply_levelMatrix (c : ι → κ) (c' : ι → κ')
     (σ : Equiv.Perm ι) :
     (doubleCosetQuotientEquivLevelMatrices c c').symm ⟨levelMatrix c' c σ, by simp⟩ =
       DoubleCoset.mk _ _ σ := by
   apply (Equiv.symm_apply_eq _).2
-  exact Subtype.ext (doubleCosetQuotientEquivLevelMatrices_apply_mk c c' σ).symm
+  exact (doubleCosetQuotientEquivLevelMatrices_apply_mk c c' σ).symm
 
 end LevelMatrix
 
