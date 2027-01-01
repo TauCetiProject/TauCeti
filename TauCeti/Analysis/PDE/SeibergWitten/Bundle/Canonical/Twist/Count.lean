@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Count
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Twist.Rigidity
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TaubesCount
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Canonical.Perturbation
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Configuration.Count.Twist
 
 /-!
 # `SW = Gr` on labels of nonpositive area
@@ -27,30 +28,31 @@ canonical connection (`TauCeti.OrthonormalFrameBundle.IsCanonicalConnection`). F
 Both are taken here without point constraints. This file proves that they agree in the range where
 the symplectic area of the label is not positive.
 
-* For `s_ω` itself, the trivial label, both counts are `1`. The canonical solution is the only one
-  up to gauge and has sign `1`, and the empty configuration is the only one in the class `0`.
+* If `c₁(E) = 0`, both counts are `1`. The line `E` is trivial, so `s_ω ⊗ E` is smoothly equivalent
+  to `s_ω` and has the same count
+  (`TauCeti.SpinCStructure.canonicalMonopoleCount_twist_eq_of_lineFirstChernClass_eq_zero`). For
+  `s_ω` the canonical solution is the only one up to gauge and has sign `1`, and the empty
+  configuration is the only one in the class `0`.
 * If `c₁(E) ≠ 0` and `∫_{PD(c₁(E))} ω ≤ 0`, both counts are `0`, because there is nothing to count.
   The energy of a solution is bounded by the area of its label, which excludes solutions for large
   `r`, and a pseudoholomorphic curve has positive area. This includes the nonzero torsion classes,
   which have area zero.
 
-The threshold for `r` in the second statement does not depend on `E`. A line `E` with `c₁(E) = 0` is
-trivial, but the twist `s_ω ⊗ E` is then only isomorphic to `s_ω`, and the statements here do not
-cover it. The counts are those for the metric `g` and the perturbations of Taubes's ray; it is not
-proved here that they are invariants of `X`.
+The threshold for `r` does not depend on `E`. The counts are those for the metric `g` and the
+perturbations of Taubes's ray; it is not proved here that they are invariants of `X`.
 
 ## Main results
 
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
-  `exists_forall_ge_canonicalMonopoleCount_eq_taubesCount_zero`: the two counts agree for the
-  trivial label.
+  `exists_forall_ge_canonicalMonopoleCount_eq_taubesCount_zero`: the two counts agree for `s_ω`
+  itself and the class `0`.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
   `exists_forall_ge_isEmpty_monopoleModuli_twist_of_areaHom_nonpos`: for large `r` and every
   orientation compatible with `j`, the solution quotient of a label of nonpositive area with
   `c₁(E) ≠ 0` is empty. It holds on every compact manifold without boundary.
 * `TauCeti.OrthonormalFrameBundle.IsCanonicalConnection.`
   `exists_forall_ge_canonicalMonopoleCount_twist_eq_taubesCount_of_areaHom_nonpos`: the two counts
-  agree for these labels.
+  agree for every label of nonpositive area.
 
 ## References
 
@@ -310,13 +312,13 @@ theorem IsCanonicalConnection.exists_forall_ge_canonicalMonopoleCount_eq_taubesC
 namespace IsCanonicalConnection
 
 include hJV hu in
-/-- **`SW = Gr` for the nontrivial labels of nonpositive area.** Let `(X, g, j)` be a closed
-Riemannian four-manifold with an orthogonal almost complex structure whose Kähler form `ω` is
-closed, with its canonical `Spinᶜ` structure `s_ω` and Taubes's canonical connection `A₀`, oriented
-by `s_ω`. There is `r₀ > 0` such that for all `r ≥ r₀` and every Hermitian line
-`E = L ×_{U(1)} ℂ` with `c₁(E) ≠ 0` and `∫_{PD(c₁(E))} ω ≤ 0`, the signed count of the solutions of
-the Seiberg–Witten equations of `s_ω ⊗ E` with perturbation `F_{A₀} - (r / 4) ω` is Taubes's count
-of `j`-holomorphic curves in the class `PD(c₁(E))`, without point constraints. Both are `0`.
+/-- **`SW = Gr` for the labels of nonpositive area.** Let `(X, g, j)` be a closed Riemannian
+four-manifold with an orthogonal almost complex structure whose Kähler form `ω` is closed, with its
+canonical `Spinᶜ` structure `s_ω` and Taubes's canonical connection `A₀`, oriented by `s_ω`. There
+is `r₀` such that for all `r ≥ r₀` and every Hermitian line `E = L ×_{U(1)} ℂ` with
+`∫_{PD(c₁(E))} ω ≤ 0`, the signed count of the solutions of the Seiberg–Witten equations of
+`s_ω ⊗ E` with perturbation `F_{A₀} - (r / 4) ω` is Taubes's count of `j`-holomorphic curves in the
+class `PD(c₁(E))`, without point constraints. Both are `1` if `c₁(E) = 0` and `0` otherwise.
 
 The nonzero torsion classes `c₁(E)` are included, since they have area zero. The threshold `r₀` does
 not depend on `E`. -/
@@ -327,21 +329,28 @@ theorem exists_forall_ge_canonicalMonopoleCount_twist_eq_taubesCount_of_areaHom_
     (hoX : ∀ x, OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
       (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x = oX.orientationAt x)
     (hω : (j.kahlerTwoForm hj).IsClosed) {P : Type*} [IsEmpty P] (y : P → X) :
-    ∃ r₀ > (0 : ℝ), ∀ r ≥ r₀,
+    ∃ r₀ : ℝ, ∀ r ≥ r₀,
       ∀ (L : X → Type) [TopologicalSpace (TotalSpace Circle L)] [∀ x, TopologicalSpace (L x)]
         [FiberBundle Circle L] [∀ x, MulAction Circleᵐᵒᵖ (L x)] [PrincipalBundle Circle L]
         [ContMDiffFiberBundle ∞ Circle L 𝓘(ℝ, CoordinateSpace n) (𝓡 1)],
-      areaHom ⟨j.kahlerTwoForm hj, hω.mem_closedForms⟩ PD[hF[n], oX](c₁E[L]) ≤ 0 → c₁E[L] ≠ 0 →
+      areaHom ⟨j.kahlerTwoForm hj, hω.mem_closedForms⟩ PD[hF[n], oX](c₁E[L]) ≤ 0 →
       SpinCStructure.canonicalMonopoleCount o hQ b ρ hρ h𝔰ᴸ[L]
           (fun x ↦ (SpinCStructure.fiberOrientation_twist 𝔰 _ x).trans (hoX x))
           (isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure hj hJ₀ hF[n] e h₀ h₂
             o b hJV he hoX)
           (hA.isConnectionForm.circleCurvature - (r / 4) • j.kahlerTwoForm hj) =
         j.taubesCount hF[n] y PD[hF[n], oX](c₁E[L]) := by
-  obtain ⟨r₀, hr₀, h⟩ := hA.exists_forall_ge_isEmpty_monopoleModuli_twist_of_areaHom_nonpos hj hJ₀
+  obtain ⟨r₁, -, h₁⟩ := hA.exists_forall_ge_isEmpty_monopoleModuli_twist_of_areaHom_nonpos hj hJ₀
     hF[n] e h₀ h₂ o hQ b ρ hρ hJV hu hu₁ hW he hω
-  refine ⟨r₀, hr₀, fun r hr L _ _ _ _ _ _ harea hc ↦ ?_⟩
-  have := h r hr oX (isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure hj hJ₀
+  obtain ⟨r₂, h₂'⟩ := hA.exists_forall_ge_canonicalMonopoleCount_eq_taubesCount_zero hj hJ₀ e h₀ h₂
+    o hQ b ρ hρ hJV hu hu₁ hW he hoX hω y
+  refine ⟨max r₁ r₂, fun r hr L _ _ _ _ _ _ harea ↦ ?_⟩
+  obtain ⟨hr₁, hr₂⟩ := max_le_iff.1 hr
+  by_cases hc : c₁E[L] = 0
+  · rw [SpinCStructure.canonicalMonopoleCount_twist_eq_of_lineFirstChernClass_eq_zero o hQ b ρ hρ h𝔰
+      hoX _ L _ hc, h₂' r hr₂, hc]
+    simp
+  have := h₁ r hr₁ oX (isCompatibleOrientation_of_fiberOrientation_canonicalSpinCStructure hj hJ₀
     hF[n] e h₀ h₂ o b hJV he hoX) L harea hc
   rw [SpinCStructure.canonicalMonopoleCount_eq_zero_of_isEmpty,
     SmoothAlmostComplexStructure.taubesCount_eq_zero_of_areaHom_nonpos
