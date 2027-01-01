@@ -193,8 +193,9 @@ private theorem exists_finset_forall_localPoints_mul_parabolic_eq_univ_aux
     (PrimeSpectrum.homeomorphOfRingEquiv
       (e : K ⊗[S.integer K] M.coord ≃ₐ[K] H).toRingEquiv).connectedSpace_iff.mpr inferInstance
   obtain ⟨a, ha, h⟩ := exists_ne_zero_forall_exists_mapValue_mul_eq K hl'
-  obtain ⟨S₀, hS₀⟩ := exists_finset_forall_isUnit_algebraMap_adicCompletionIntegers (R := R)
-    (K := K) (a := a) (by simpa using ha)
+  obtain ⟨S₀, hS₀⟩ :=
+    HeightOneSpectrum.exists_finset_forall_isUnit_algebraMap_adicCompletionIntegers (R := R)
+      (K := K) (a := a) (by simpa using ha)
   refine ⟨S₀, fun v hv₀ hv ↦ Set.eq_univ_of_forall fun g ↦ ?_⟩
   let O := v.adicCompletionIntegers K
   let _ : Algebra (S.integer K) O := ((algebraMap (S.integer K) (v.adicCompletion K)).codRestrict O
