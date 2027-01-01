@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Current.Cotangent
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.DrinfeldSokolov
 public import TauCeti.Algebra.Lie.Oper.Algebroid
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Value
 public import TauCeti.RingTheory.Poisson.CompletedCotangent
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
@@ -45,8 +47,12 @@ current `X` is `+∇ X`, and the gauge transformation labelled by `x` acts by `-
 function on the opers and `X` is the gradient current at the oper of an extension of `u` which is
 invariant on the level set, the image of `du` is the class of `-X`, not of `X`.
 
-Only the anchor is treated here, at one oper with coefficients in `K` at a time. The brackets of the
-two algebroids are not compared.
+The map and the comparison of the anchors are stated at one oper with coefficients in `K` at a time.
+The image of the bracket of two continuous differentials in the algebroid fibre is computed in
+`TauCeti.Algebra.Lie.Current.HamiltonianReduction.Cotangent.Bracket`. This file also contains the
+lemmas on gradient currents and on representatives which are used there: the derivatives of gradient
+currents along a slice, for any slice and over any commutative ring, and the currents `x` for which
+`∇ x` has values in `ker (ad e)` or in `𝔟`, at any connection with `A - f` of nonnegative weight.
 
 **Proof.** That the map is surjective with this kernel is the duality
 `IsSl2Triple.algebroidFiberEquiv`. For the anchor, extend functions `u` and `v` on the opers to
@@ -63,12 +69,23 @@ follows by continuity.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.coeff_d_restrictSlice`: the coefficients of the differential of the
+  restriction of a function to a slice.
+* `TauCeti.CurrentAlgebra.valueDeriv_d_restrictSlice`: the derivative along a slice of the gradient
+  of the restriction of a function to the slice.
+* `TauCeti.CurrentAlgebra.baseChange_differentialCurrentDeriv_adConnection_of_mem_normalizer`: the
+  infinitesimal equivariance of the gradient currents of invariant functions.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`: the characterization of the map.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_surjective`,
   `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_zero_iff`: its image and its kernel.
 * `TauCeti.CurrentAlgebra.exists_neg_adConnection_eq_sum_tmul_and_cotangentToAlgebroidFiber_eq_mk`:
   every image is the class of a current `x` such that `-∇ x` is tangent to the space of normal
-  forms.
+  forms. It is unique by `TauCeti.CurrentAlgebra.eq_of_cotangentToAlgebroidFiber_eq_mk`.
+* `TauCeti.CurrentAlgebra.exists_forall_residueProductPairing_eq_sum`: for currents `x` with `∇ x`
+  in `ker (ad e)((t))`, the residue pairing with a fixed current only depends on the pairings
+  `κ(x, p j)`, through residue pairings with fixed Laurent series.
+* `TauCeti.CurrentAlgebra.gradientCurrent_sub_mem_baseChange_layer_two`: the gradient current of an
+  invariant function is determined modulo `𝔫((t))` by its pairings with the `p j`.
 * `TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_d_restrictSlice`: the image of `du` is the class
   of `-X`, where `X` is the gradient current of an invariant extension of `u`.
 * `TauCeti.CurrentAlgebra.eval_drinfeldSokolovOperPoisson`: the Drinfeld–Sokolov bracket at an oper
@@ -105,6 +122,96 @@ open LaurentCoordinateAlgebra _root_.LieAlgebra _root_.LieAlgebra.IsKilling
 
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-! ### Gradient currents along a slice -/
+
+section Slice
+
+variable {ι ν K 𝔤 : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν]
+  (c : Basis ι K 𝔤) (κ : LinearMap.BilinForm K 𝔤) (f : 𝔤) (p : ν → 𝔤)
+
+/-- The coefficients of the differential of the restriction of `g` to the slice
+`d + (f + ∑ j, q j ⊗ p j) dt` are combinations of the restrictions of the coefficients of `dg`. -/
+theorem coeff_d_restrictSlice [Fintype ι] (g : LaurentCoordinateAlgebra ι K) (j : ν) (m : ℤ) :
+    CompletedDifferential.coeff (j, m) (d ν K (restrictSlice c κ f p g)) =
+      ∑ i, κ (p j) (c i) •
+        restrictSlice c κ f p (CompletedDifferential.coeff (i, m) (d ι K g)) := by
+  classical
+  have hρ := continuous_restrictSlice c κ f p
+  -- both sides are continuous derivations over the restriction, so it suffices to compare them on
+  -- the coordinates
+  let : Algebra (LaurentCoordinateAlgebra ι K) (LaurentCoordinateAlgebra ν K) :=
+    (restrictSlice c κ f p).toAlgebra
+  have halg (x : LaurentCoordinateAlgebra ι K) :
+      algebraMap _ (LaurentCoordinateAlgebra ν K) x = restrictSlice c κ f p x := by
+    rw [RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+  have : IsScalarTower K (LaurentCoordinateAlgebra ι K) (LaurentCoordinateAlgebra ν K) :=
+    .of_algebraMap_eq fun x ↦ by rw [halg, AlgHom.commutes]
+  let D₁ := ((CompletedDifferential.coeff (j, m)).compDer (d ν K)).compAlgebraMap
+    (LaurentCoordinateAlgebra ι K)
+  let D₂ := ∑ i, κ (p j) (c i) • (Algebra.linearMap (LaurentCoordinateAlgebra ι K)
+    (LaurentCoordinateAlgebra ν K)).compDer
+      ((CompletedDifferential.coeff (i, m)).compDer (d ι K))
+  have h₁ (g) : D₁ g = CompletedDifferential.coeff (j, m) (d ν K (restrictSlice c κ f p g)) := by
+    simp [D₁, halg]
+  have h₂ (g) : D₂ g = ∑ i, κ (p j) (c i) •
+      restrictSlice c κ f p (CompletedDifferential.coeff (i, m) (d ι K g)) := by
+    simp [D₂, _root_.sum_apply, halg]
+  rw [← h₁, ← h₂]
+  refine Derivation.congr_fun (derivation_ext_of_continuous ?_ ?_ fun i n ↦ ?_) g
+  · exact ((CompletedDifferential.continuous_coeff _).comp (continuous_d.comp hρ)).congr
+      fun g ↦ (h₁ g).symm
+  · exact (continuous_finsetSum _ fun i _ ↦ (hρ.comp
+      ((CompletedDifferential.continuous_coeff _).comp continuous_d)).const_smul
+        (κ (p j) (c i))).congr fun g ↦ (h₂ g).symm
+  · rw [h₁, h₂]
+    by_cases hm : m = n <;> simp [coeff_d_coord, hm, apply_ite (restrictSlice c κ f p),
+      Algebra.smul_def]
+
+/-- **The derivative of the value of the differential of a restriction**: at `q`, in the direction
+`u`, it consists of the pairings of the vectors `p j` with the derivative of the gradient current of
+`g` at `d + (f + ∑ j, q j ⊗ p j) dt` in the direction `∑ j, u j ⊗ p j`. -/
+theorem valueDeriv_d_restrictSlice [Fintype ι] {q u : ν → K⸨X⸩}
+    (hq : ∃ N, IsPoleBound q N) (hu : ∃ N, IsPoleBound u N) (g : LaurentCoordinateAlgebra ι K)
+    (j : ν) :
+    CompletedDifferential.valueDeriv q hq u hu (d ν K (restrictSlice c κ f p g)) j =
+      κ.baseChange K⸨X⸩ (1 ⊗ₜ p j) (differentialCurrentDeriv c κ (sliceConnection f p q)
+        (∑ j, u j ⊗ₜ p j) (d ι K g)) := by
+  ext n
+  rw [CompletedDifferential.coeff_valueDeriv, coeff_d_restrictSlice, map_sum, snd_sum,
+    differentialCurrentDeriv_apply, map_sum, HahnSeries.coeff_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul, evalFirstOrder_restrictSlice, evalFirstOrder_def]
+  simp
+
+variable {κ} {f p} {𝔫 : LieSubalgebra K 𝔤}
+
+/-- **The infinitesimal equivariance of gradient currents**: let `g` be a function which is
+invariant on the level set of `𝔫`. At a connection of a slice in the direction of elements `p j`
+orthogonal to `𝔫`, the derivative of the gradient current `X` of `g` along `∇ n = n' + [A, n]`, for
+a current `n` with values in `𝔫`, is `[X, n]` up to a current which is orthogonal to the `p j`. Here
+`∇ n` is the infinitesimal left gauge action of `-n`. -/
+theorem baseChange_differentialCurrentDeriv_adConnection_of_mem_normalizer [Fintype ι]
+    [DecidableEq ι] (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm) (hp : ∀ j, ∀ x ∈ 𝔫, κ (p j) x = 0)
+    (q : ν → K⸨X⸩) {g : LaurentCoordinateAlgebra ι K}
+    (hg : g ∈ (affinePoisson c hκ hκs).normalizer (levelIdeal c κ 𝔫 (1 ⊗ₜ f)))
+    {n : currentAlgebra K 𝔤} (hn : n ∈ 𝔫.baseChange K⸨X⸩) (j : ν) :
+    κ.baseChange K⸨X⸩ (1 ⊗ₜ p j) (differentialCurrentDeriv c κ (sliceConnection f p q)
+        ((vectorFieldDerivation K 𝔤 1).adConnection (sliceConnection f p q) n) (d ι K g)) =
+      κ.baseChange K⸨X⸩ (1 ⊗ₜ p j) ⁅gradientCurrent c κ (sliceConnection f p q) g, n⁆ := by
+  classical
+  -- the bracket `{g, H_n}` vanishes on the level set, so it restricts to zero on the slice
+  have h0 : restrictSlice c κ f p (affinePoisson c hκ hκs g (hamiltonian c n)) = 0 :=
+    restrictSlice_eq_zero_of_mem_levelIdeal c hp
+      ((PoissonBracket.apply_mem_comm _).2 ((mem_normalizer_levelIdeal_iff c hκ hκs).1 hg n hn))
+  have h := gradient_restrictSlice c κ f p (exists_isPoleBound q)
+    (affinePoisson c hκ hκs g (hamiltonian c n)) j
+  -- the gradient current of `H_n` is the constant `n`, so the term with its derivative vanishes
+  rw [h0, map_zero, Pi.zero_apply, gradientCurrent_affinePoisson, gradientCurrent_hamiltonian,
+    differentialCurrentDeriv_d_hamiltonian, add_zero, map_sub] at h
+  exact (sub_eq_zero.1 h.symm).symm
+
+end Slice
 
 variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   [FiniteDimensional K 𝔤] {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm)
@@ -170,6 +277,15 @@ theorem cotangentToAlgebroidFiber_eq_mk_iff {ξ : CompletedDifferential ν K}
     algebroidFiberEquiv_cotangentToAlgebroidFiber, eq_comm, funext_iff]
   simp
 
+/-- If the image of `ξ` is the class of the current `x`, the pairings `κ(x, p j)` are the negatives
+of the components of the value of `ξ` at `q`. -/
+theorem baseChange_apply_eq_neg_valueAt_of_cotangentToAlgebroidFiber_eq_mk
+    {ξ : CompletedDifferential ν K} {x : currentAlgebra K 𝔤}
+    (hx : (cotangentToAlgebroidFiber hκ hκb p hq t ξ).val = Submodule.Quotient.mk x) (j : ν) :
+    κ.baseChange K⸨X⸩ x (1 ⊗ₜ (p j : 𝔤)) = -CompletedDifferential.valueAt q hq ξ j :=
+  (cotangentToAlgebroidFiber_eq_mk_iff hκ hκb p hq t
+    (hx ▸ (cotangentToAlgebroidFiber hκ hκb p hq t ξ).property)).1 (Subtype.ext hx) j
+
 /-- **Every element of the algebroid fibre is the class of a continuous differential**. -/
 theorem cotangentToAlgebroidFiber_surjective :
     Function.Surjective (cotangentToAlgebroidFiber hκ hκb p hq t) := by
@@ -223,6 +339,23 @@ theorem exists_neg_adConnection_eq_sum_tmul_and_cotangentToAlgebroidFiber_eq_mk
   exact ⟨x, r, hr, congrArg Subtype.val <| (cotangentToAlgebroidFiber_eq_mk_iff hκ hκb p hq t
     ((t.mk_mem_ker_quotientAdConnection_iff _).2 hx)).2 fun j ↦ by rw [hxξ, Pi.neg_apply]⟩
 
+/-- **Uniqueness of the representative tangent to the normal forms**: the image of `ξ` in the
+algebroid fibre is the class of at most one current `x` with values of `∇ x` in the centralizer of
+`e`. It exists by
+`TauCeti.CurrentAlgebra.exists_neg_adConnection_eq_sum_tmul_and_cotangentToAlgebroidFiber_eq_mk`. -/
+theorem eq_of_cotangentToAlgebroidFiber_eq_mk {ξ : CompletedDifferential ν K}
+    {x x' : currentAlgebra K 𝔤} (hx : ∇ x ∈ (ad K 𝔤 e).ker.baseChange K⸨X⸩)
+    (hx' : ∇ x' ∈ (ad K 𝔤 e).ker.baseChange K⸨X⸩)
+    (hxξ : (cotangentToAlgebroidFiber hκ hκb p hq t ξ).val = Submodule.Quotient.mk x)
+    (hx'ξ : (cotangentToAlgebroidFiber hκ hκb p hq t ξ).val = Submodule.Quotient.mk x') :
+    x = x' := by
+  rw [vectorFieldDerivation_one] at hx hx'
+  refine t.eq_of_adConnection_mem_ker_ad_e_of_forall_baseChange_apply_eq
+    (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) hκ hκb p.span_range_coe hx hx'
+    fun j ↦ ?_
+  rw [baseChange_apply_eq_neg_valueAt_of_cotangentToAlgebroidFiber_eq_mk hκ hκb p hq t hxξ,
+    baseChange_apply_eq_neg_valueAt_of_cotangentToAlgebroidFiber_eq_mk hκ hκb p hq t hx'ξ]
+
 omit [FiniteDimensional K 𝔤] in
 include hκ hκb t in
 /-- Replacing `y` by another current with the same pairings `κ(y, p j)`, whose covariant derivative
@@ -246,6 +379,41 @@ private theorem residueProductPairing_adConnection_congr_right {x y y' : current
   rw [← sub_eq_zero, ← map_sub, residueProductPairing_apply_eq_coeff_baseChange,
     hκ.baseChange_apply_eq_zero_of_mem_ofEigenspaceAd_layer (by norm_num) hx hyy',
     HahnSeries.coeff_zero]
+
+include hκ t in
+/-- Let `d + A dt` be a connection such that `A - f` has nonnegative weight, with the adjoint
+connection `∇ x = x' + [A, x]`. For every current `z` there is a tuple `u` of Laurent series such
+that `Res κ(x, z) dt = ∑ j, Res (κ(x, p j) u j) dt` for all currents `x` for which `∇ x` has values
+in the centralizer of `e`. The form `κ` need not be symmetric or nondegenerate. -/
+theorem exists_forall_residueProductPairing_eq_sum {A : currentAlgebra K 𝔤}
+    (hA : A - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange K⸨X⸩)
+    (z : currentAlgebra K 𝔤) :
+    ∃ u : ν → K⸨X⸩, ∀ x, (vectorFieldDerivation K 𝔤 1).adConnection A x ∈
+        (ad K 𝔤 e).ker.baseChange K⸨X⸩ →
+      residueProductPairing K 𝔤 κ x z = ∑ j, LaurentSeries.residueProductPairing K
+        (κ.baseChange K⸨X⸩ x (1 ⊗ₜ (p j : 𝔤))) (u j) := by
+  obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
+  -- modify `z` by a covariant derivative `∇ w`, with `w` in the range of `ad e`
+  obtain ⟨w, hw, hzw⟩ := t.exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e
+    (relativeLaurentSeriesDerivation K K) hA (i := M) (y := z)
+    (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
+  rw [← vectorFieldDerivation_one] at hzw
+  obtain ⟨u, hu, -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p hzw
+  refine ⟨u, fun x hx ↦ ?_⟩
+  obtain ⟨v, hv, -⟩ := Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p hx
+  -- the centralizer of `e` is orthogonal to the range of `ad e`
+  have hpw (j : ν) : κ.baseChange K⸨X⸩ (1 ⊗ₜ (p j : 𝔤)) w = 0 :=
+    hκ.baseChange_apply_eq_zero_of_mem_ker_ad_of_mem_range_ad
+      (Submodule.tmul_mem_baseChange_of_mem _ (p j).property)
+      (Submodule.baseChange_mono _ inf_le_right hw)
+  have h : residueProductPairing K 𝔤 κ x ((vectorFieldDerivation K 𝔤 1).adConnection A w) = 0 := by
+    rw [← neg_eq_zero, ← residueProductPairing_adConnection_left hκ, hv, map_sum,
+      LinearMap.sum_apply]
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    rw [residueProductPairing_apply_eq_coeff_baseChange, TensorProduct.tmul_eq_smul_one_tmul,
+      map_smul, LinearMap.smul_apply, hpw, smul_zero, HahnSeries.coeff_zero]
+  rw [← add_zero (residueProductPairing K 𝔤 κ x z), ← h, ← map_add, hu, map_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ residueProductPairing_tmul_right ..
 
 end Sl2Triple
 
@@ -294,6 +462,27 @@ theorem cotangentToAlgebroidFiber_d_restrictSlice {g : LaurentCoordinateAlgebra 
   ext1 j
   rw [CompletedDifferential.valueAt_d, gradient_restrictSlice, t.algebroidFiberEquiv_mk,
     (LinearMap.BilinForm.isSymm_baseChange K⸨X⸩ hκs).eq]
+
+omit [Fintype ν] in
+include hκb t in
+/-- **Gradient currents and the pairings with the centralizer**: at a connection in the level set,
+the gradient current of a function which is invariant on the level set differs by a current with
+values in `𝔫` from every current `x` with the same pairings with the `p j` whose covariant
+derivative has values in `𝔟`. -/
+theorem gradientCurrent_sub_mem_baseChange_layer_two {A : currentAlgebra K 𝔤}
+    (hA : A - 1 ⊗ₜ f ∈ 𝔟ₜ) {g : LaurentCoordinateAlgebra ι K}
+    (hg : g ∈ (affinePoisson c hκ hκs).normalizer
+      (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)))
+    {x : currentAlgebra K 𝔤} (hx : (vectorFieldDerivation K 𝔤 1).adConnection A x ∈ 𝔟ₜ)
+    (hxg : ∀ j, κ.baseChange K⸨X⸩ x (1 ⊗ₜ (p j : 𝔤)) =
+      κ.baseChange K⸨X⸩ (gradientCurrent c κ A g) (1 ⊗ₜ (p j : 𝔤))) :
+    gradientCurrent c κ A g - x ∈ ((LieFiltration.ofEigenspaceAd K
+      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer 2).baseChange K⸨X⸩ := by
+  have h := sub_mem (adConnection_gradientCurrent_mem_baseChange_layer_zero c hκ hκs hκb.injective
+    hg ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2 hA)) hx
+  rw [← map_sub, vectorFieldDerivation_one] at h
+  refine (t.mem_baseChange_layer_two_iff hA hκ hκb p.span_range_coe h).2 fun j ↦ ?_
+  rw [map_sub, LinearMap.sub_apply, hxg, sub_self]
 
 end Gradient
 
@@ -394,8 +583,7 @@ theorem evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul {ξ : CompletedDiffere
   rw [← map_neg] at hx
   have hx' : ∇ (-x) ∈ 𝔟ₜ := hx ▸ sum_mem fun j _ ↦
     Submodule.tmul_mem_baseChange_of_mem _ (t.ker_ad_e_le_layer_zero (p j).property)
-  have hxp := (cotangentToAlgebroidFiber_eq_mk_iff hκ hκb p hq t
-    (hxξ ▸ (cotangentToAlgebroidFiber hκ hκb p hq t ξ).property)).1 (Subtype.ext hxξ)
+  have hxp := baseChange_apply_eq_neg_valueAt_of_cotangentToAlgebroidFiber_eq_mk hκ hκb p hq t hxξ
   rw [eval_completedSharp_drinfeldSokolovOperPoisson hκ hκs c hκb p hq t hx' hy
       (fun j ↦ by rw [map_neg, LinearMap.neg_apply, hxp, neg_neg]) hyu, hx,
     (isSymm_residueProductPairing K 𝔤 hκs).eq, map_sum]
