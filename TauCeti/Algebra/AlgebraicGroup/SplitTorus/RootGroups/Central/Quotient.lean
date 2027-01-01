@@ -286,8 +286,9 @@ noncomputable def centralQuotientTorus :
     (T.coordinateMap.hom.quotientDiagonalizableMap T.surjective _ hφ' hn)
     (T.coordinateMap.hom.quotientDiagonalizableMap_surjective T.surjective _ hφ' hn)
     φ.weightMap.toAddMonoidHom.toMultiplicative
-    (congrArg (·.hom) <| T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom
-      T.surjective _ hφ' hn)
+    -- By definition, `centralQuotient` and `centralQuotientι` are the coinvariants and their
+    -- inclusion.
+    (T.coordinateMap.hom.mapDomainBialgHom_comp_quotientDiagonalizableMap T.surjective _ hφ' hn)
 
 /-- The split maximal torus of the central quotient is the closed subgroup
 `BialgHom.quotientDiagonalizableMap` of the quotient by the kernel of the homomorphism of tori. -/
@@ -306,15 +307,8 @@ theorem centralQuotientTorus_coordinateMap :
 theorem mapDomainBialgHom_comp_centralQuotientTorus_coordinateMap :
     (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
       (D.centralQuotientTorus hconn φ hφ).coordinateMap.hom =
-        T.coordinateMap.hom.comp (D.centralQuotientι hconn φ hφ).hom := by
-  have h : (D.centralQuotientTorus hconn φ hφ).coordinateMap ≫ _root_.CommHopfAlgCat.ofHom
-      (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative) =
-        D.centralQuotientι hconn φ hφ ≫ T.coordinateMap := by
-    rw [centralQuotientTorus_coordinateMap, centralQuotientι_def, Category.assoc, Category.assoc]
-    exact congrArg (eqToHom (D.centralQuotient_obj hconn φ hφ) ≫ ·) <|
-      T.coordinateMap.hom.quotientDiagonalizableMap_comp_mapDomainBialgHom T.surjective _
-        (toMultiplicative_weightMap_injective hφ) (D.isCentral_torusKernel hconn φ).isNormal
-  simpa only [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom] using congrArg (·.hom) h
+        T.coordinateMap.hom.comp (D.centralQuotientι hconn φ hφ).hom :=
+  mapDomainBialgHom_comp_ofIsogeny_coordinateMap _ _ _ _ _ _ _
 
 /-- On functions, the projection onto the central quotient restricts to the homomorphism of tori
 given by `φ`. -/
@@ -329,7 +323,7 @@ theorem mapDomainBialgHom_centralQuotientTorus_coordinateMap_apply
 /-- **The root groups of the central quotient**, for the root datum `Q`: the images of those of
 `G`. -/
 noncomputable def centralQuotientRootGroups : (D.centralQuotientTorus hconn φ hφ).RootGroups Q :=
-  D.ofCentralIsogeny (D.isCentralIsogeny_centralQuotientι hconn φ hφ) hconn φ
+  D.ofCentralIsogeny (D.isCentralIsogeny_centralQuotientι hconn φ hφ) (fun _ ↦ inferInstance) φ
     (D.mapDomainBialgHom_comp_centralQuotientTorus_coordinateMap hconn φ hφ)
 
 /-- The root groups of the central quotient are those of `G`, followed by the projection. -/
@@ -337,7 +331,7 @@ noncomputable def centralQuotientRootGroups : (D.centralQuotientTorus hconn φ h
 theorem centralQuotientRootGroups_rootHom (i : ι') :
     (D.centralQuotientRootGroups hconn φ hφ).rootHom i =
       D.centralQuotientι hconn φ hφ ≫ D.rootHom (φ.indexEquiv i) :=
-  D.ofCentralIsogeny_rootHom _ hconn φ _ i
+  D.ofCentralIsogeny_rootHom _ _ φ _ i
 
 /-- On points, the root groups of the central quotient are the images of those of `G`. -/
 @[simp]
@@ -345,7 +339,7 @@ theorem centralQuotientRootGroups_rootPoints {A : Type*} [CommRing A] [Algebra R
     (a : Multiplicative A) :
     (D.centralQuotientRootGroups hconn φ hφ).rootPoints i a =
       (D.centralQuotientι hconn φ hφ).hom.mapDomain (D.rootPoints (φ.indexEquiv i) a) :=
-  D.ofCentralIsogeny_rootPoints _ hconn φ _ i a
+  D.ofCentralIsogeny_rootPoints _ _ φ _ i a
 
 /-- **The central quotient is reductive** if the root datum is reduced. -/
 theorem reductiveCommHopfAlgPropertyOver_centralQuotient [P.IsReduced] :

@@ -19,10 +19,8 @@ import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.CoweightCocharacter
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Levi
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
-import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
@@ -30,10 +28,11 @@ import TauCeti.RingTheory.LocalProperties.Fiber
 
 Let `f : G → G'` be a central isogeny of affine group schemes of finite type over a commutative ring
 `R`. Let `T` be a split maximal torus of `G` with root groups `x_i : 𝔾ₐ → G` for a root datum `P`.
-Suppose that the geometric fibres of `G` are connected, and that the cotangent space of `G` at the
-identity is projective, as for smooth `G`. Let `T'` be a split maximal torus of `G'` such that `f`
-restricts to the homomorphism `T → T'` given by the map of characters of a morphism `Q → P` of root
-data. We show that the composites `f ∘ x_i` are a system of root groups for `T'` and `Q`.
+Suppose that the fibres of `G` are smooth and that the cotangent space of `G` at the identity is
+projective, as for smooth `G`. The fibres need not be connected. Let `T'` be a split maximal torus
+of `G'` such that `f` restricts to the homomorphism `T → T'` given by the map of characters of a
+morphism `Q → P` of root data. We show that the composites `f ∘ x_i` are a system of root groups for
+`T'` and `Q`.
 
 So a split group with root datum `P` yields a split group with root datum `Q`. The base ring is
 arbitrary and the kernel of `f` need not be smooth, so this covers `SLₙ → PGLₙ` over `ℤ`. A split
@@ -133,8 +132,8 @@ The family is indexed by the roots of `G`. -/
 private theorem range_sup_iSup_range_comp_rootHom_eq_top
     [Module.Projective R (Bialgebra.CotangentSpace R H)] (D : T.RootGroups P)
     (hf : IsCentralIsogeny f)
-    (hconn : ∀ (E : Type u) [Field E] [Algebra R E] [IsAlgClosed E],
-      ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+    (hsm : ∀ p : PrimeSpectrum R,
+      Algebra.Smooth p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[R] H))
     (φ : Q.Hom P)
     (h : (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
       T'.coordinateMap.hom = T.coordinateMap.hom.comp f.hom) :
@@ -167,25 +166,24 @@ private theorem range_sup_iSup_range_comp_rootHom_eq_top
     rwa [Equiv.apply_symm_apply] at this
   refine LinearMap.bijective_of_surjective_of_forall_finrank_residueField_le _ hK fun p ↦ ?_
   let κ := p.asIdeal.ResidueField
-  have := hconn (AlgebraicClosure κ)
-  have := connectedSpace_primeSpectrum_tensorProduct_of_tower R κ (AlgebraicClosure κ) H
-  have := D.algebraSmooth_baseChange κ
+  have := hsm p
   rw [hf.isIsogeny.finrank_tensorProduct_cotangentSpace_eq]
   exact (LinearEquiv.baseChange R κ _ _
     (LinearEquiv.ofBijective _ hH)).finrank_eq.le
 
 /-- **The root groups of the target of a central isogeny.** Let `f : G → G'` be a central isogeny,
-where the geometric fibres of `G` are connected and the cotangent space of `G` at the identity is
-projective. Let `T` be a split maximal torus of `G` with a system of root groups for the root datum
-`P`. Let
-`T'` be a split maximal torus of `G'`, and let `f` restrict to the homomorphism `T → T'` given by
-the map of characters of a morphism `φ` of root data from `Q` to `P`. Then the root groups of `G`,
-followed by `f`, are a system of root groups of `G'` for `T'` and `Q`. -/
+where the fibres of `G` are smooth and the cotangent space of `G` at the identity is projective. If
+the geometric fibres are connected, then the smoothness of the fibres follows from the root groups
+(`RootGroups.algebraSmooth_baseChange`). Let `T` be a split maximal torus of `G` with a system of
+root groups for the root datum `P`. Let `T'` be a split maximal torus of `G'`, and let `f` restrict
+to the homomorphism `T → T'` given by the map of characters of a morphism `φ` of root data from `Q`
+to `P`. Then the root groups of `G`, followed by `f`, are a system of root groups of `G'` for `T'`
+and `Q`. -/
 noncomputable def ofCentralIsogeny
     [Module.Projective R (Bialgebra.CotangentSpace R H)] (D : T.RootGroups P)
     (hf : IsCentralIsogeny f)
-    (hconn : ∀ (E : Type u) [Field E] [Algebra R E] [IsAlgClosed E],
-      ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+    (hsm : ∀ p : PrimeSpectrum R,
+      Algebra.Smooth p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[R] H))
     (φ : Q.Hom P)
     (h : (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
       T'.coordinateMap.hom = T.coordinateMap.hom.comp f.hom) :
@@ -196,7 +194,7 @@ noncomputable def ofCentralIsogeny
   range_sup_iSup_range_eq_top := by
     rw [φ.indexEquiv.iSup_comp (g := fun i ↦ LinearMap.range
       (Derivation.dualCotangentMap (f ≫ D.rootHom i).hom))]
-    exact range_sup_iSup_range_comp_rootHom_eq_top D hf hconn φ h
+    exact range_sup_iSup_range_comp_rootHom_eq_top D hf hsm φ h
   mapDomain_mul_opposite i A _ _ a b c hc := by
     simp only [CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
       RootPairing.Hom.indexEquiv_reflectionPerm, ← φ.mapDomain_corootPoints_of_comp_eq h,
@@ -207,8 +205,8 @@ section API
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)] (D : T.RootGroups P)
   (hf : IsCentralIsogeny f)
-  (hconn : ∀ (E : Type u) [Field E] [Algebra R E] [IsAlgClosed E],
-    ConnectedSpace (PrimeSpectrum (E ⊗[R] H)))
+  (hsm : ∀ p : PrimeSpectrum R,
+    Algebra.Smooth p.asIdeal.ResidueField (p.asIdeal.ResidueField ⊗[R] H))
   (φ : Q.Hom P)
   (h : (MonoidAlgebra.mapDomainBialgHom R φ.weightMap.toAddMonoidHom.toMultiplicative).comp
     T'.coordinateMap.hom = T.coordinateMap.hom.comp f.hom) (i : ι')
@@ -217,14 +215,14 @@ variable [Module.Projective R (Bialgebra.CotangentSpace R H)] (D : T.RootGroups 
 isogeny. -/
 @[simp]
 theorem ofCentralIsogeny_rootHom :
-    (D.ofCentralIsogeny hf hconn φ h).rootHom i = f ≫ D.rootHom (φ.indexEquiv i) :=
+    (D.ofCentralIsogeny hf hsm φ h).rootHom i = f ≫ D.rootHom (φ.indexEquiv i) :=
   (rfl)
 
 /-- On points, the root groups of the target of a central isogeny are the images of those of the
 source. -/
 @[simp]
 theorem ofCentralIsogeny_rootPoints {A : Type*} [CommRing A] [Algebra R A] (a : Multiplicative A) :
-    (D.ofCentralIsogeny hf hconn φ h).rootPoints i a =
+    (D.ofCentralIsogeny hf hsm φ h).rootPoints i a =
       f.hom.mapDomain (D.rootPoints (φ.indexEquiv i) a) := by
   rw [← ofAdd_toAdd a, rootPoints_ofAdd, rootPoints_ofAdd, ofCentralIsogeny_rootHom,
     CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]

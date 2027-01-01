@@ -181,19 +181,13 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
       rw [← Matrix.exists_mulVec_eq_zero_iff]
       refine ⟨fun i ↦ b.repr v i, by simpa, ?_⟩
       simpa [toMatrix_mulVec_repr] using hv
-    rw [hdet, Int.natAbs_zero, AddSubgroup.index_eq_zero_iff_infinite]
-    refine not_finite_iff_infinite.mp fun h ↦ ?_
+    rw [hdet, Int.natAbs_zero]
+    by_contra h
     have := Module.Finite.of_basis b
     have := Module.Finite.of_basis c
-    have := Module.Free.of_basis c
     have := Module.Free.of_basis b
-    have h1 := (Submodule.finiteQuotient_iff (range f)).mp h
-    have h2 := (ker f).finrank_quotient_add_finrank
-    rw [f.quotKerEquivRange.finrank_eq] at h2
-    have h3 : 0 < Module.finrank ℤ (ker f) :=
-      Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨v, hv⟩, by simpa using hv0⟩
-    rw [h1, Module.finrank_eq_card_basis b, Module.finrank_eq_card_basis c] at h2
-    lia
+    exact hf (injective_of_finiteIndex_range ⟨h⟩
+      (by rw [Module.finrank_eq_card_basis b, Module.finrank_eq_card_basis c]))
   rw [AddSubgroup.index_eq_natAbs_det c (range f).toAddSubgroup
     (b.map (LinearEquiv.ofInjective f hf)), Module.Basis.det_apply]
   congr 2

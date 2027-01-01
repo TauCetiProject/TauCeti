@@ -119,6 +119,13 @@ theorem SplitMaximalTorus.ofIsogeny_coordinateMap :
     (T.ofIsogeny hcent hf π hπ p h).coordinateMap = π :=
   ofCentralizer_coordinateMap _ _ _
 
+/-- The isogeny `f` restricts to the homomorphism `T → T'` given by `p`, for `T'` the split maximal
+torus `SplitMaximalTorus.ofIsogeny`. -/
+theorem SplitMaximalTorus.mapDomainBialgHom_comp_ofIsogeny_coordinateMap :
+    (MonoidAlgebra.mapDomainBialgHom R p).comp
+      (T.ofIsogeny hcent hf π hπ p h).coordinateMap.hom = T.coordinateMap.hom.comp f.hom := by
+  rw [ofIsogeny_coordinateMap, h]
+
 end OfIsogeny
 
 /-- Let an isogeny `G → G'` over a nonzero ring restrict to a homomorphism `T → T'`, where `T` is a
@@ -139,10 +146,14 @@ theorem CommHopfAlgCat.IsIsogeny.injective_of_mapDomainBialgHom_comp_eq {R : Typ
     exact .comp (.of_surjective _ hπ) hf.finite
   have hp := (MonoidAlgebra.mapDomainRingHom_finite_iff_finite_quotient R p).mp
     (MonoidAlgebra.mapDomainBialgHom_toRingHom R p ▸ hq)
+  -- Write `p` as a `ℤ`-linear map between the additive groups of characters.
   obtain ⟨p, rfl⟩ := AddMonoidHom.toMultiplicative.surjective p
-  exact (AddMonoidHom.toMultiplicative_injective_iff p).mpr <|
-    LinearMap.injective_of_finiteIndex_range (f := p.toIntLinearMap)
-      (LinearMap.finite_quotient_range_toMultiplicative_iff.mp hp) hrank
+  obtain ⟨p, rfl⟩ : ∃ q : X' →ₗ[ℤ] X, q.toAddMonoidHom = p :=
+    ⟨p.toIntLinearMap, AddMonoidHom.ext fun x ↦ congrFun p.coe_toIntLinearMap x⟩
+  refine (AddMonoidHom.toMultiplicative_injective_iff _).mpr ?_
+  rw [LinearMap.toAddMonoidHom_coe]
+  exact LinearMap.injective_of_finiteIndex_range
+    (LinearMap.finite_quotient_range_toMultiplicative_iff.mp hp) hrank
 
 end TauCeti
 

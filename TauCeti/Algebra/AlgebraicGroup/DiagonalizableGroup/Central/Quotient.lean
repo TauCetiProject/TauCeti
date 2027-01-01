@@ -238,6 +238,15 @@ theorem quotientDiagonalizableMap_comp_mapDomainBialgHom
       CommHopfAlgCat.coinvariantsι hI ≫ _root_.CommHopfAlgCat.ofHom π :=
   (π.existsUnique_comp_mapDomainBialgHom_eq hπ p hp hI).choose_spec.1
 
+/-- The homomorphism `G → G ⧸ D(X ⧸ p(Y))` restricts to `D(X) → D(Y)`, as an equality of
+homomorphisms of bialgebras. -/
+theorem mapDomainBialgHom_comp_quotientDiagonalizableMap
+    (hI : (π.diagonalizableKernel hπ p).IsNormal) :
+    (MonoidAlgebra.mapDomainBialgHom R p).comp (π.quotientDiagonalizableMap hπ p hp hI).hom =
+      π.comp (CommHopfAlgCat.coinvariantsι hI).hom := by
+  simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom] using
+    congrArg (·.hom) (π.quotientDiagonalizableMap_comp_mapDomainBialgHom hπ p hp hI)
+
 /-- `quotientDiagonalizableMap` is the only homomorphism `D(Y) → G ⧸ D(X ⧸ p(Y))` whose composite
 with the homomorphism `D(X) → D(Y)` induced by `p` is `D(X) → G → G ⧸ D(X ⧸ p(Y))`. -/
 theorem eq_quotientDiagonalizableMap (hI : (π.diagonalizableKernel hπ p).IsNormal)
@@ -254,9 +263,8 @@ theorem mapDomainBialgHom_quotientDiagonalizableMap_apply
     (hI : (π.diagonalizableKernel hπ p).IsNormal)
     (h : CommHopfAlgCat.coinvariants hI) :
     MonoidAlgebra.mapDomainBialgHom R p ((π.quotientDiagonalizableMap hπ p hp hI).hom h) =
-      π ((CommHopfAlgCat.coinvariantsι hI).hom h) := by
-  simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom, comp_apply] using
-    congrArg (fun f ↦ f.hom h) (π.quotientDiagonalizableMap_comp_mapDomainBialgHom hπ p hp hI)
+      π ((CommHopfAlgCat.coinvariantsι hI).hom h) :=
+  DFunLike.congr_fun (π.mapDomainBialgHom_comp_quotientDiagonalizableMap hπ p hp hI) h
 
 /-- **`D(Y) → G ⧸ D(X ⧸ p(Y))` is a closed immersion.** -/
 theorem quotientDiagonalizableMap_surjective (hI : (π.diagonalizableKernel hπ p).IsNormal) :
@@ -296,13 +304,8 @@ theorem hasConjugationWeight_quotientDiagonalizableMap
     (x.comp (CommHopfAlgCat.coinvariantsι hI).hom).HasConjugationWeight
       (π.quotientDiagonalizableMap hπ p hp hI).hom β := by
   let := (CommHopfAlgCat.coinvariants hI).hopfAlgebra
-  have hτ : (MonoidAlgebra.mapDomainBialgHom R p).comp
-      (π.quotientDiagonalizableMap hπ p hp hI).hom =
-      π.comp (CommHopfAlgCat.coinvariantsι hI).hom := by
-    simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom] using
-      congrArg (·.hom) (π.quotientDiagonalizableMap_comp_mapDomainBialgHom hπ p hp hI)
   refine (hasConjugationWeight_mapDomainBialgHom_comp_iff hp).mp ?_
-  rw [hτ]
+  rw [mapDomainBialgHom_comp_quotientDiagonalizableMap]
   exact h.comp (CommHopfAlgCat.coinvariantsι hI).hom
 
 end RootGroups
