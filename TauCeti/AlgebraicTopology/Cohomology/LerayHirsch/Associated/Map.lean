@@ -13,7 +13,7 @@ import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 /-!
 # The Leray–Hirsch theorem and maps of associated bundles
 
-Let `P` be a principal `G`-bundle with path-connected total space over a compact base `B`, and let
+Let `P` be a principal `G`-bundle with path-connected total space over a base `B`, and let
 `k` be a field over which the homology of `B` is finite-dimensional in degrees up to `m`. For a
 space `F` with a continuous action of `G` whose homology is finite-dimensional in degrees up to
 `m`, suppose that restriction `Hᵈ(P ×_G F; k) → Hᵈ(F; k)` to one fibre is surjective for `d ≤ m`.
@@ -52,7 +52,7 @@ universe w
 
 namespace TauCeti.AssociatedBundle
 
-variable {G : Type*} {B F F' : Type w} [TopologicalSpace B] [CompactSpace B] [Group G]
+variable {G : Type*} {B F F' : Type w} [TopologicalSpace B] [Group G]
   [TopologicalSpace G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
@@ -67,7 +67,7 @@ variable {G : Type*} {B F F' : Type w} [TopologicalSpace B] [CompactSpace B] [Gr
 local notation "Hk[" q ", " X "]" => TopCat.singularCohomology (𝟙_ (ModuleCat k)) k
   (𝟙_ (ModuleCat k)) (TopCat.of X) q
 
-omit [CompactSpace B] [PathConnectedSpace (TotalSpace G P)] in
+omit [PathConnectedSpace (TotalSpace G P)] in
 /-- **Fibre classes that extend along `j` extend to the bundle of the source.** If restriction
 `Hⁿ(P ×_G F') → Hⁿ(F)` along `v ↦ [p₀, j v]` is surjective, then so is restriction
 `Hⁿ(P ×_G F) → Hⁿ(F)` along `v ↦ [p₀, v]`: the former factors through the latter. -/
@@ -109,7 +109,8 @@ private theorem exists_lerayHirsch_bijective (j : F →[G] F') (hj : Continuous 
       TopCat.ofHom ⟨totalSpaceMap (P := P) j, continuous_totalSpaceMap j hj⟩ =
         TopCat.ofHom ((fiberInclusion G F' p₀).comp ⟨j, hj⟩) := TopCat.ext fun v ↦ by
     simp
-  refine ⟨e, lerayHirsch_bijective_of_fiberInclusion (P := P) m hF _ p₀ (fun d hd ↦ ?_) m le_rfl⟩
+  refine ⟨e, lerayHirsch_bijective_of_fiberInclusion (P := P) m
+    (fun _ _ ↦ inferInstance) _ p₀ (fun d hd ↦ ?_)⟩
   have := hfin d hd
   have he (i : Fin (finrank k Hk[d, F])) :
       TopCat.singularCohomologyMap (TopCat.ofHom (fiberInclusion G F p₀)) d
@@ -122,7 +123,7 @@ private theorem exists_lerayHirsch_bijective (j : F →[G] F') (hj : Continuous 
   exact ⟨(finBasis k Hk[d, F]).linearIndependent, (finBasis k Hk[d, F]).span_eq.ge⟩
 
 /-- **The pullback along a map of model fibres is surjective when the fibre classes extend to the
-larger bundle.** Let `P` be a principal `G`-bundle with path-connected total space over a compact
+larger bundle.** Let `P` be a principal `G`-bundle with path-connected total space over a
 base, let `j : F → F'` be a continuous equivariant map, and let `k` be a field over which the
 homology of `F` is finite-dimensional in degrees up to `m`. If the restriction
 `Hᵈ(P ×_G F'; k) → Hᵈ(F; k)` along `v ↦ [p₀, j v]` is surjective for every `d ≤ m`, then the
@@ -147,7 +148,7 @@ theorem surjective_singularCohomologyMap_totalSpaceMap (j : F →[G] F') (hj : C
   exact ⟨_, key⟩
 
 /-- **The Betti numbers of an associated bundle whose fibre classes extend.** Let `P` be a principal
-`G`-bundle with path-connected total space over a compact base `B`, and let `k` be a field over
+`G`-bundle with path-connected total space over a base `B`, and let `k` be a field over
 which the homology of `B` and that of `F` are finite-dimensional in degrees up to `m`. If
 restriction `Hᵈ(P ×_G F; k) → Hᵈ(F; k)` along the fibre inclusion `v ↦ [p₀, v]` is surjective for
 every `d ≤ m`, then `bₘ(P ×_G F) = ∑_{i + q = m} bᵢ(B) b_q(F)`. -/
