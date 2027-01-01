@@ -212,8 +212,6 @@ private theorem eq_zero_of_forall_E_sum_eq_zero (hu : S.u ≠ 0) (hβ : β ≠ 0
   let f : A →+* B := (algebraMap A K).codRestrict B.toSubring hB
   have : IsLocalHom f := hloc
   have hf (a : A) : algebraMap B K (f a) = algebraMap A K a := rfl
-  let : Module B V := Module.compHom V (algebraMap B K)
-  have : IsScalarTower B K V := .of_algebraMap_smul fun _ _ => rfl
   have hs (a : A) (y : V) : f a • y = a • y := by
     rw [← algebraMap_smul K (f a) y, hf, algebraMap_smul]
   let : Algebra A B := f.toAlgebra

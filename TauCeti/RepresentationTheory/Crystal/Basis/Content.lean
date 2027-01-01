@@ -267,10 +267,8 @@ variable [Semiring K] [AddCommGroup V] [Module K V] {F : I → Module.End K V} {
 
 /-- Congruence of the words of content `β` modulo the maximal ideal. -/
 private def contentWordSetoid (A : Type*) [CommRing A] [IsLocalRing A] [Module A V]
-    (F : I → Module.End K V) (u : V) (β : I →₀ ℕ) : Setoid {x // IsOperatorWord F u β x} where
-  r x y := (x : V) - y ∈ maximalIdeal A • contentWordLattice A F u β
-  iseqv := ⟨fun x => by simp, fun {x y} h => by simpa using neg_mem h,
-    fun {x y z} h h' => by simpa using add_mem h h'⟩
+    (F : I → Module.End K V) (u : V) (β : I →₀ ℕ) : Setoid {x // IsOperatorWord F u β x} :=
+  (Submodule.quotientRel (maximalIdeal A • contentWordLattice A F u β)).comap Subtype.val
 
 /-- The classes of the words of content `β` modulo the maximal ideal of the commutative local ring
 `A`. -/
@@ -304,7 +302,7 @@ theorem eq_of_contentWordClassRep_sub_mem {β : I →₀ ℕ} {b c : ContentWord
     (h : contentWordClassRep A F u ⟨β, b⟩ - contentWordClassRep A F u ⟨β, c⟩ ∈
       maximalIdeal A • contentWordLattice A F u β) : b = c := by
   rw [← Quotient.out_eq b, ← Quotient.out_eq c]
-  exact Quotient.sound h
+  exact Quotient.sound ((Submodule.quotientRel_def _).2 h)
 
 /-- Every member of the classes of content `β` is congruent to a chosen word of content `β`. -/
 theorem exists_sub_contentWordClassRep_mem {β : I →₀ ℕ} {x : V}
@@ -313,7 +311,8 @@ theorem exists_sub_contentWordClassRep_mem {β : I →₀ ℕ} {x : V}
   obtain ⟨w, hw, h⟩ := mem_contentWordClasses.1 hx
   let b : ContentWordClassIndex A F u β := Quotient.mk (contentWordSetoid A F u β) ⟨w, hw⟩
   have h1 : w - contentWordClassRep A F u ⟨β, b⟩ ∈ maximalIdeal A • contentWordLattice A F u β :=
-    Quotient.exact (s := contentWordSetoid A F u β) (Quotient.out_eq b).symm
+    (Submodule.quotientRel_def _).1
+      (Quotient.exact (s := contentWordSetoid A F u β) (Quotient.out_eq b).symm)
   exact ⟨b, by simpa using add_mem h h1⟩
 
 /-- The chosen words of content `β` span the lattice of content `β`. -/
