@@ -233,7 +233,7 @@ theorem _root_.ContDiffOn.abs_sub_eval_le_of_nodal_error_le {ι : Type*} [Decida
   · have hdeg : (p - q).degree < s.card :=
       (degree_sub_le _ _).trans_lt (max_lt (degree_interpolate_lt _ hu) hq)
     rw [← eval_sub]
-    refine (abs_eval_le_lebesgueConstant_mul_sum_abs_eval hv hab hdeg hx).trans ?_
+    refine (abs_eval_le_lebesgueConstant_mul_sum_abs_eval hv hdeg hx).trans ?_
     refine (mul_le_mul_of_nonneg_left (Finset.sum_le_card_nsmul _ _ ε fun i hi ↦ ?_)
       lebesgueConstant_nonneg).trans_eq (by rw [nsmul_eq_mul]; ring)
     rw [eval_sub, eval_interpolate_at_node (f ∘ u) hu hi, Function.comp_apply]
@@ -261,28 +261,7 @@ theorem abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le {ι : Type*} [Decid
     exact (abs_sub_le _ (f (u i)) _).trans
       (add_le_add ((abs_sub_comm _ _).trans_le (hD _ (hmem i hi))) (he i hi))
   have hdeg : (p - q).degree < s.card := (degree_sub_le _ _).trans_lt (max_lt hp hq)
-  have hpq : |(p - q).eval x| ≤ lebesgueConstant 0 1 s v * (D + ε) := by
-    rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
-    · have h0 : p - q = 0 := (eq_interpolate hv hdeg).trans (interpolate_empty _)
-      simp [h0]
-    have hDε : 0 ≤ D + ε := (abs_nonneg _).trans (hnode i hi)
-    rcases hab.eq_or_lt with rfl | hab
-    · obtain rfl : x = a := le_antisymm hx.2 hx.1
-      have h : |(p - q).eval x| ≤ D + ε := by simpa [u] using hnode i hi
-      exact h.trans (le_mul_of_one_le_left hDε (one_le_lebesgueConstant hv ⟨i, hi⟩ zero_le_one))
-    have hba : 0 < b - a := sub_pos.2 hab
-    have hu : InjOn u s := fun i hi j hj hij ↦
-      hv hi hj (mul_right_cancel₀ hba.ne' (add_left_cancel hij))
-    -- The Lebesgue function of the nodes `u` at `x` is that of `v` at `(x - a) / (b - a)`.
-    have hΛ : lebesgueFunction s u x ≤ lebesgueConstant 0 1 s v := by
-      have h := lebesgueFunction_mul_add hba.ne' a s v ((x - a) / (b - a))
-      rw [mul_div_cancel₀ _ hba.ne', sub_add_cancel] at h
-      have hu' : u = fun i ↦ (b - a) * v i + a := funext fun i ↦ by simp only [u]; ring
-      rw [hu', h]
-      exact lebesgueFunction_le_lebesgueConstant
-        ⟨div_nonneg (sub_nonneg.2 hx.1) hba.le, (div_le_one hba).2 (sub_le_sub_right hx.2 a)⟩
-    rw [eq_interpolate hu hdeg]
-    exact (abs_eval_interpolate_le hnode x).trans (mul_le_mul_of_nonneg_right hΛ hDε)
+  have hpq := abs_eval_le_lebesgueConstant_mul_of_abs_eval_le hv hdeg hnode hx
   rw [eval_sub] at hpq
   linarith [(abs_sub_le (f x) (p.eval x) (q.eval x)).trans (add_le_add (hD x hx) hpq)]
 

@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.ContinuousMap.Convex
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.IteratedDeriv
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
-import TauCeti.Topology.ContinuousOn.Extension
+import TauCeti.Topology.ContinuousMap.ExtendZero
 
 /-!
 # Regularity of solutions of weakly singular Volterra equations
@@ -62,71 +62,53 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {T α : ℝ}
 
 /-! ### The integral operator on continuous functions on `[0, 1]` -/
 
-/-- A continuous map on the triangle `0 ≤ s ≤ t ≤ 1`, as a function of `t` and `s`, extended by
-zero. -/
-private noncomputable def triangleExtend {F : Type*} [NormedAddCommGroup F]
-    (v : C(volterraTriangle 1, F)) (t s : ℝ) : F :=
-  Function.extend Subtype.val v 0 (t, s)
-
-private theorem triangleExtend_apply {F : Type*} [NormedAddCommGroup F]
-    (v : C(volterraTriangle 1, F)) {t s : ℝ} (h : (t, s) ∈ volterraTriangle 1) :
-    triangleExtend v t s = v ⟨(t, s), h⟩ :=
-  Subtype.val_injective.extend_apply v 0 ⟨(t, s), h⟩
-
-private theorem continuousOn_triangleExtend {F : Type*} [NormedAddCommGroup F]
-    (v : C(volterraTriangle 1, F)) :
-    ContinuousOn (Function.uncurry (triangleExtend v)) (volterraTriangle 1) :=
-  v.continuous.continuousOn_extend_subtypeVal 0
-
 private theorem mem_triangle_of_mem_uIcc {t s : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (hs : s ∈ uIcc 0 t) :
     (t, s) ∈ volterraTriangle 1 := by
   rw [uIcc_of_le ht.1] at hs
   exact mem_volterraTriangle.2 ⟨hs.1, hs.2, ht.2⟩
 
-private theorem intervalIntegrable_triangleExtend (hα : α < 1) (v : C(volterraTriangle 1, E))
-    (t : ℝ) : IntervalIntegrable (fun s ↦ (t - s) ^ (-α) • triangleExtend v t s) volume 0 t := by
+private theorem intervalIntegrable_sub_rpow_smul_extendZero (hα : α < 1)
+    (v : C(volterraTriangle 1, E)) (t : ℝ) :
+    IntervalIntegrable (fun s ↦ (t - s) ^ (-α) • v.extendZero (t, s)) volume 0 t := by
   by_cases ht : t ∈ Icc (0 : ℝ) 1
   swap
   · -- For `t` outside `[0, 1]` the integrand vanishes.
-    have h (s : ℝ) : triangleExtend v t s = 0 :=
-      Function.extend_apply' _ _ _ fun ⟨p, hp⟩ ↦ ht <| by
-        obtain ⟨h0, hs, h1⟩ := mem_volterraTriangle.1 p.property
-        rw [hp] at h0 hs h1
+    have h (s : ℝ) : v.extendZero (t, s) = 0 :=
+      v.extendZero_of_notMem fun hp ↦ ht <| by
+        obtain ⟨h0, hs, h1⟩ := mem_volterraTriangle.1 hp
         exact ⟨h0.trans hs, h1⟩
     simp only [h, smul_zero]
     exact intervalIntegrable_const
   exact (intervalIntegrable_sub_rpow (by linarith) 0 t).smul_continuousOn <|
-    (continuousOn_triangleExtend v).comp (f := fun s ↦ (t, s)) (by fun_prop)
+    v.continuousOn_extendZero.comp (f := fun s ↦ (t, s)) (by fun_prop)
       fun _ hs ↦ mem_triangle_of_mem_uIcc ht hs
 
 /-- The integral `t ↦ ∫₀ᵗ (t - s)^(-α) v(t, s) ds` of a continuous function on the triangle. -/
 private noncomputable def triangleIntegralFun (hα : α < 1) (v : C(volterraTriangle 1, E)) :
     C(Icc (0 : ℝ) 1, E) :=
-  ⟨fun t ↦ ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • triangleExtend v t s,
-    (continuousOn_integral_sub_rpow_smul hα (continuousOn_triangleExtend v)).domRestrict⟩
+  ⟨fun t ↦ ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • v.extendZero (t, s),
+    (continuousOn_integral_sub_rpow_smul hα (F := Function.curry v.extendZero)
+      v.continuousOn_extendZero).domRestrict⟩
 
 private theorem triangleIntegralFun_apply (hα : α < 1) (v : C(volterraTriangle 1, E))
     (t : Icc (0 : ℝ) 1) : triangleIntegralFun hα v t =
-      ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • triangleExtend v t s :=
+      ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • v.extendZero (t, s) :=
   rfl
 
 private theorem triangleIntegralFun_add (hα : α < 1) (v w : C(volterraTriangle 1, E)) :
     triangleIntegralFun hα (v + w) = triangleIntegralFun hα v + triangleIntegralFun hα w := by
   refine ContinuousMap.ext fun t ↦ ?_
   simp only [add_apply, triangleIntegralFun_apply]
-  rw [← intervalIntegral.integral_add (intervalIntegrable_triangleExtend hα v t)
-    (intervalIntegrable_triangleExtend hα w t)]
-  refine intervalIntegral.integral_congr fun s hs ↦ ?_
-  simp only [triangleExtend_apply _ (mem_triangle_of_mem_uIcc t.property hs), add_apply, smul_add]
+  rw [← intervalIntegral.integral_add (intervalIntegrable_sub_rpow_smul_extendZero hα v t)
+    (intervalIntegrable_sub_rpow_smul_extendZero hα w t)]
+  simp only [extendZero_add, Pi.add_apply, smul_add]
 
 private theorem triangleIntegralFun_smul (hα : α < 1) (c : ℝ) (v : C(volterraTriangle 1, E)) :
     triangleIntegralFun hα (c • v) = c • triangleIntegralFun hα v := by
   refine ContinuousMap.ext fun t ↦ ?_
   simp only [smul_apply, triangleIntegralFun_apply]
   rw [← intervalIntegral.integral_smul]
-  refine intervalIntegral.integral_congr fun s hs ↦ ?_
-  simp only [triangleExtend_apply _ (mem_triangle_of_mem_uIcc t.property hs), smul_apply,
-    smul_comm c]
+  simp only [extendZero_smul, Pi.smul_apply, smul_comm c]
 
 private theorem norm_triangleIntegralFun_le (hα : α < 1) (v : C(volterraTriangle 1, E)) :
     ‖triangleIntegralFun hα v‖ ≤ 1 / (1 - α) * ‖v‖ := by
@@ -137,9 +119,8 @@ private theorem norm_triangleIntegralFun_le (hα : α < 1) (v : C(volterraTriang
     (u := -α) (by linarith) ht.1 ?_).trans ?_
   · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
     have h := Real.rpow_nonneg (sub_nonneg.2 hs.2) (-α)
-    rw [norm_smul, Real.norm_of_nonneg h, mul_comm, triangleExtend_apply v
-      (mem_volterraTriangle.2 ⟨hs.1.le, hs.2, ht.2⟩)]
-    exact mul_le_mul_of_nonneg_right (v.norm_coe_le_norm _) h
+    rw [norm_smul, Real.norm_of_nonneg h, mul_comm]
+    exact mul_le_mul_of_nonneg_right (v.norm_extendZero_le _) h
   · rw [sub_zero, neg_add_eq_sub, mul_comm]
     gcongr
     exact Real.rpow_le_one ht.1 ht.2 hα'.le
@@ -156,7 +137,8 @@ private noncomputable def triangleIntegral (E : Type*) [NormedAddCommGroup E] [N
 
 private theorem triangleIntegral_apply (hα : α < 1) (v : C(volterraTriangle 1, E))
     (t : Icc (0 : ℝ) 1) :
-    triangleIntegral E hα v t = ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • triangleExtend v t s :=
+    triangleIntegral E hα v t =
+      ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • v.extendZero (t, s) :=
   rfl
 
 /-- The second coordinate on the triangle, as a map to `[0, 1]`. -/
@@ -184,7 +166,7 @@ private theorem kernelOp_apply (hα : α < 1) {k : C(volterraTriangle 1, E →L[
   rw [kernelOp, ContinuousLinearMap.comp_apply, triangleIntegral_apply]
   refine intervalIntegral.integral_congr fun s hs ↦ ?_
   have h := mem_triangle_of_mem_uIcc t.property hs
-  simp only [triangleExtend_apply _ h, ContinuousLinearMap.comp_apply,
+  simp only [extendZero_of_mem _ h, ContinuousLinearMap.comp_apply,
     applyContinuousLinearMap_apply, compCLM_apply, comp_apply, hK, hw, triangleSnd_apply]
 
 /-- The values of `(1 - V) u`, for functions `K` and `w` of real variables with the values of the
@@ -210,10 +192,10 @@ private theorem isUnit_one_sub_kernelOp (hα : α < 1)
   swap
   · simp [kernelOp_of_not_completeSpace hE]
   have hsol (g : C(Icc (0 : ℝ) 1, E)) := volterra_weaklySingular_existsUnique_solution_clm hα
-    (continuousOn_triangleExtend k)
+    (K := Function.curry k.extendZero) k.continuousOn_extendZero
     ((g.continuous.comp (continuous_projIcc (h := zero_le_one))).continuousOn (s := Icc 0 1))
-  have hk (p : volterraTriangle 1) : k p = triangleExtend k (p : ℝ × ℝ).1 (p : ℝ × ℝ).2 :=
-    (triangleExtend_apply k p.property).symm
+  have hk (p : volterraTriangle 1) : k p = Function.curry k.extendZero p.val.1 p.val.2 :=
+    (k.extendZero_apply p).symm
   have hproj (g : C(Icc (0 : ℝ) 1, E)) (x : Icc (0 : ℝ) 1) :
       (g ∘ projIcc 0 1 zero_le_one) x = g x := by simp
   rw [ContinuousLinearMap.isUnit_iff_bijective]

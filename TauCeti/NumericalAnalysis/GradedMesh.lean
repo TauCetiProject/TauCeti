@@ -233,18 +233,21 @@ private theorem exists_polynomial_abs_sub_eval_le (hd : ContDiffOn ℝ m y (Ioc 
 
 /-- On a cell that is at most a point, the error is at most the amplified nodal error. -/
 private theorem abs_sub_eval_le_of_le (hc : Function.Injective c) {a b : ℝ} (hab : b ≤ a)
-    {q : ℝ[X]} (hq : q.natDegree < m) {ε : ℝ}
+    {q : ℝ[X]} (hm : 0 < m) {ε : ℝ}
     (he : ∀ j, |y (a + c j * (b - a)) - q.eval (a + c j * (b - a))| ≤ ε)
     {s : ℝ} (hs : s ∈ Icc a b) :
     |y s - q.eval s| ≤ m * lebesgueConstant 0 1 univ c * ε := by
   obtain rfl : a = b := (hs.1.trans hs.2).antisymm hab
   obtain rfl : s = a := hs.2.antisymm hs.1
-  have hm : 0 < m := Nat.zero_lt_of_lt hq
-  have hs' : |y s - q.eval s| ≤ ε := by simpa using he ⟨0, hm⟩
-  have hΛ : 1 ≤ lebesgueConstant 0 1 univ c :=
-    one_le_lebesgueConstant hc.injOn ⟨⟨0, hm⟩, mem_univ _⟩ zero_le_one
-  exact hs'.trans (le_mul_of_one_le_left ((abs_nonneg _).trans hs')
-    (one_le_mul_of_one_le_of_one_le (by exact_mod_cast hm) hΛ))
+  have hdeg : (C (y s - q.eval s)).degree < (univ : Finset (Fin m)).card := by
+    rw [card_univ, Fintype.card_fin]
+    exact degree_C_le.trans_lt (by exact_mod_cast hm)
+  have hε := (abs_nonneg _).trans (he ⟨0, hm⟩)
+  rw [← eval_C (a := y s - q.eval s) (x := s)]
+  refine (abs_eval_le_lebesgueConstant_mul_of_abs_eval_le hc.injOn hdeg
+    (M := ε) (fun j _ ↦ ?_) hs).trans (mul_le_mul_of_nonneg_right
+      (le_mul_of_one_le_left lebesgueConstant_nonneg (by exact_mod_cast hm)) hε)
+  simpa using he j
 
 /-- A cell of the power mesh other than the first is empty for a negative exponent. -/
 private theorem nonneg_of_cell_le (hT : 0 < T) {i : Fin N} (hi : 0 < i.val)
@@ -298,7 +301,8 @@ private theorem cell_error_le (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hT : 0 < T)
   have hm := (Nat.zero_lt_of_lt hq).ne'
   rcases (nonneg_of_cell_le hT hi (hs.1.trans hs.2)).eq_or_lt with rfl | hr
   · -- For `r = 0` all nodes are equal to `T`, so the cell is a point.
-    refine (abs_sub_eval_le_of_le hc (by simp [gradedMesh_apply]) hq he hs).trans (le_of_eq ?_)
+    refine (abs_sub_eval_le_of_le hc (by simp [gradedMesh_apply]) hm.bot_lt he hs).trans
+      (le_of_eq ?_)
     simp [hm]
   set a := gradedMesh T r N i.castSucc with ha_def
   set b := gradedMesh T r N i.succ
@@ -346,7 +350,7 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
   · refine ⟨0, le_rfl, ?_⟩
     intro N i a b q hq ε he s hs
     rw [zero_mul, zero_add]
-    refine abs_sub_eval_le_of_le hc ?_ hq he hs
+    refine abs_sub_eval_le_of_le hc ?_ (Nat.zero_lt_of_lt hq) he hs
     simp only [a, b, gradedMesh_apply, Fin.val_succ, Fin.val_castSucc]
     exact mul_le_mul_of_nonpos_left (by gcongr; lia) hT
   rcases eq_or_ne m 0 with rfl | hm
@@ -369,7 +373,7 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
     field_simp
   rcases hr.eq_or_lt with rfl | hr₀
   · -- For `r = 0` all nodes are equal to `T`, so the cell is a point.
-    exact (abs_sub_eval_le_of_le hc (by simp [a, b, gradedMesh_apply]) hq he hs).trans
+    exact (abs_sub_eval_le_of_le hc (by simp [a, b, gradedMesh_apply]) hm.bot_lt he hs).trans
       (le_add_of_nonneg_left (by positivity))
   rcases Nat.eq_zero_or_pos i.val with hi | hi
   · have ha : a = 0 := by simp [a, gradedMesh_apply, hi, Real.zero_rpow hr₀.ne']

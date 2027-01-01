@@ -241,7 +241,7 @@ private theorem exists_integral_eval_eq_of_collocationMoment_eq_zero {m κ : ℕ
         (I.continuous.intervalIntegrable a b), sub_eq_zero] at hqI
     · rw [card_univ, Fintype.card_fin]
       exact_mod_cast Nat.le_add_right m κ
-  · refine (abs_eval_le_lebesgueConstant_mul_sum_abs_eval hc.injOn hab hIdeg hs).trans_eq ?_
+  · refine (abs_eval_le_lebesgueConstant_mul_sum_abs_eval hc.injOn hIdeg hs).trans_eq ?_
     simp only [x, hIx]
 
 /-- **Integrals of functions vanishing at the collocation points, from a polynomial
