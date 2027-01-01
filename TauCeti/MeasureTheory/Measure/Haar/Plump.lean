@@ -22,8 +22,8 @@ measurability.
 
 ## Main statements
 
-* `TauCeti.IsPlump.interior_ae_eq`: a plump set is almost everywhere equal to its interior.
-* `TauCeti.IsPlump.nullMeasurableSet`: plump sets are null-measurable.
+* `Set.IsPlump.interior_ae_eq`: a plump set is almost everywhere equal to its interior.
+* `Set.IsPlump.nullMeasurableSet`: plump sets are null-measurable.
 -/
 
 public section
@@ -31,17 +31,17 @@ public section
 open Filter MeasureTheory Metric Set
 open scoped Topology
 
-namespace TauCeti.IsPlump
+namespace Set.IsPlump
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] {s : Set E} {R δ : ℝ}
+  [MeasurableSpace E] [BorelSpace E] {s : Set E} {R δ : ℝ}
 
 /-- A set that is plump up to a scale `R > 0` with ratio `δ > 0` agrees with its interior up to a
 null set for an additive Haar measure. -/
-theorem interior_ae_eq (hs : IsPlump s R δ) (hR : 0 < R) (hδ : 0 < δ) :
-    interior s =ᵐ[μ] s := by
+theorem interior_ae_eq (hs : s.IsPlump R δ) (μ : Measure E) [μ.IsAddHaarMeasure] (hR : 0 < R)
+    (hδ : 0 < δ) : interior s =ᵐ[μ] s := by
   refine ae_eq_set.2 ⟨by simp [sdiff_eq_empty.2 interior_subset], ?_⟩
-  refine measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff μ fun x hx ↦
+  refine TauCeti.measure_eq_zero_of_forall_exists_ball_subset_closedBall_sdiff μ fun x hx ↦
     ⟨δ, hδ, Eventually.frequently ?_⟩
   filter_upwards [Ioc_mem_nhdsGT hR] with r hr
   obtain ⟨y, hy⟩ := hs.exists_ball_subset hx.1 hr.1 hr.2
@@ -50,7 +50,8 @@ theorem interior_ae_eq (hs : IsPlump s R δ) (hR : 0 < R) (hδ : 0 < δ) :
 
 /-- A set that is plump up to a scale `R > 0` with ratio `δ > 0` is null-measurable for an additive
 Haar measure. -/
-theorem nullMeasurableSet (hs : IsPlump s R δ) (hR : 0 < R) (hδ : 0 < δ) : NullMeasurableSet s μ :=
+theorem nullMeasurableSet (hs : s.IsPlump R δ) (μ : Measure E) [μ.IsAddHaarMeasure] (hR : 0 < R)
+    (hδ : 0 < δ) : NullMeasurableSet s μ :=
   isOpen_interior.measurableSet.nullMeasurableSet.congr (hs.interior_ae_eq μ hR hδ)
 
-end TauCeti.IsPlump
+end Set.IsPlump

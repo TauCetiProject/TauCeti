@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Convolution.Young
 import Mathlib.MeasureTheory.Integral.Average
-import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Constructions.Pi.Cond
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
@@ -741,26 +740,18 @@ private theorem eLpNorm_indicator_mul_normalized_le {B W : Set G}
   have hp1 : (1 : ℝ≥0∞) < p := by dsimp [p]; norm_cast; omega
   have hp0 : p ≠ 0 := by positivity
   have hpt : p ≠ ∞ := by finiteness
-  have hq0 : q ≠ 0 := (zero_lt_one.trans (ENNReal.one_lt_conjExponent hpt)).ne'
+  have : p.HolderConjugate q := .conjExponent hp1.le
   have hB_norm : eLpNorm (B.indicator (1 : G → 𝕜)) p μ = μ B ^ (1 / p.toReal) := by
     rw [Pi.one_def,
       eLpNorm_indicator_const (μ := μ) (s := B) (c := (1 : 𝕜)) hB hp0 hpt]
     simp only [eNorm_one, one_mul]
-  have hW_norm : eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : G → 𝕜)) q μ =
-      (μ W)⁻¹ * μ W ^ (1 / q.toReal) :=
-    eLpNorm_measureReal_inv_smul_indicator_one hW hW₀ hq0
-  rw [hB_norm, hW_norm]
+  rw [hB_norm, eLpNorm_measureReal_inv_smul_indicator_one_eq_rpow (p := p) hW hW₀ hW₁]
   by_cases hB0 : μ B = 0
   · rw [hB0, ENNReal.zero_rpow_of_pos (by rw [hp_real]; positivity), zero_mul]; exact zero_le
   have hBpos : 0 < μ.real B := ENNReal.toReal_pos hB0 hB₁
   have hWpos : 0 < μ.real W := ENNReal.toReal_pos hW₀ hW₁
-  have hreal : (μ.real B) ^ (1 / p.toReal) * ((μ.real W)⁻¹ * (μ.real W) ^ (1 / q.toReal)) ≤
-      Real.exp 1 := by
-    have hexp : 1 / q.toReal = 1 - 1 / p.toReal := by
-      simpa only [one_div] using ENNReal.inv_toReal_conjExponent hp1.le
-    have hW_pow : (μ.real W)⁻¹ * (μ.real W) ^ (1 / q.toReal) = (μ.real W) ^ (-(1 / p.toReal)) := by
-      rw [hexp, Real.rpow_sub hWpos, Real.rpow_one, Real.rpow_neg hWpos.le]; field_simp
-    rw [hW_pow, Real.rpow_neg hWpos.le, ← div_eq_mul_inv, ← Real.div_rpow hBpos.le hWpos.le,
+  have hreal : (μ.real B) ^ (1 / p.toReal) * (μ.real W) ^ (-(1 / p.toReal)) ≤ Real.exp 1 := by
+    rw [Real.rpow_neg hWpos.le, ← div_eq_mul_inv, ← Real.div_rpow hBpos.le hWpos.le,
       Real.rpow_def_of_pos (div_pos hBpos hWpos)]
     refine Real.exp_le_exp.2 ?_
     rw [hp_real]
@@ -768,12 +759,10 @@ private theorem eLpNorm_indicator_mul_normalized_le {B W : Set G}
         ≤ (m : ℝ) * (1 / (2 * (m : ℝ))) := by gcongr
       _ = 1 / 2 := by field_simp
       _ ≤ 1 := by norm_num
-  have hLHS : μ B ^ (1 / p.toReal) * ((μ W)⁻¹ * μ W ^ (1 / q.toReal)) =
-      ENNReal.ofReal ((μ.real B) ^ (1 / p.toReal) *
-        ((μ.real W)⁻¹ * (μ.real W) ^ (1 / q.toReal))) := by
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ← ENNReal.ofReal_rpow_of_pos hBpos, ← ENNReal.ofReal_rpow_of_pos hWpos,
-      ENNReal.ofReal_inv_of_pos hWpos, ofReal_measureReal hB₁, ofReal_measureReal hW₁]
+  have hLHS : μ B ^ (1 / p.toReal) * μ W ^ (-(1 / p.toReal)) =
+      ENNReal.ofReal ((μ.real B) ^ (1 / p.toReal) * (μ.real W) ^ (-(1 / p.toReal))) := by
+    rw [ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_pos hBpos,
+      ← ENNReal.ofReal_rpow_of_pos hWpos, ofReal_measureReal hB₁, ofReal_measureReal hW₁]
   exact hLHS ▸ ENNReal.ofReal_le_ofReal hreal
 
 /-- **The `L^∞` Croot–Sisask lemma for triple convolutions.** For null-measurable `A, S, B, W`

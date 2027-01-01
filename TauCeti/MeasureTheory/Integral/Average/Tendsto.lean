@@ -23,7 +23,9 @@ used when an inequality proved on each set of an exhaustion is passed to the who
 
 Continuity at a point also makes the average norm of the deviation over shrinking balls tend to
 zero, for any measure, and upper semicontinuity at a point bounds the limit superior of the averages
-of an extended nonnegative function over shrinking balls by its value there.
+of an extended nonnegative function over shrinking balls by its value there. If the average norm of
+`f - v` over shrinking balls tends to zero, then so does that of `g ∘ f - g v` for a Lipschitz map
+`g`, again for any measure.
 
 ## Main results
 
@@ -33,6 +35,8 @@ of an extended nonnegative function over shrinking balls by its value there.
 
 * `ContinuousAt.tendsto_setAverage_ball_norm_sub`: continuity implies vanishing average deviation
   over shrinking balls.
+* `LipschitzWith.tendsto_setAverage_ball_norm_sub`: Lipschitz maps preserve Lebesgue points along
+  centred balls.
 * `UpperSemicontinuousAt.limsup_setLAverage_ball_le`: upper semicontinuity bounds the averages of
   an extended nonnegative function over shrinking balls by its value in the limit.
 * `TauCeti.tendsto_setAverage_of_tendsto_measure_compl`: averages over sets whose complements
@@ -143,6 +147,30 @@ theorem ContinuousAt.tendsto_setAverage_ball_norm_sub {E F : Type*} [PseudoMetri
   intro y hy
   simpa only [norm_norm, dist_eq_norm] using
     (hcont ((Metric.mem_ball.mp hy).trans hr.2)).le
+
+/-- **Lipschitz images of Lebesgue points.** Let `f` be integrable near `x`, and suppose the average
+norm of `f - v` over `B(x, r)` tends to zero as `r → 0⁺`. Then for a Lipschitz map `g` the same
+holds for `g ∘ f` and the value `g v`. The measure need not be finite near `x`, since averages over
+balls of infinite measure are zero. -/
+theorem LipschitzWith.tendsto_setAverage_ball_norm_sub {X F G : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [NormedAddCommGroup F] [SeminormedAddCommGroup G] {μ : Measure X}
+    {f : X → F} {x : X} {v : F} {g : F → G} {K : NNReal} (hg : LipschitzWith K g)
+    (hf : IntegrableAtFilter f (𝓝 x) μ)
+    (hx : Tendsto (fun r ↦ ⨍ y in Metric.ball x r, ‖f y - v‖ ∂μ) (𝓝[>] 0) (𝓝 0)) :
+    Tendsto (fun r ↦ ⨍ y in Metric.ball x r, ‖g (f y) - g v‖ ∂μ) (𝓝[>] 0) (𝓝 0) := by
+  refine squeeze_zero' (.of_forall fun _ ↦ average_nonneg fun _ ↦ norm_nonneg _) ?_
+    (by simpa using hx.const_mul (K : ℝ))
+  filter_upwards [((tendsto_closedBall_smallSets x).mono_left nhdsWithin_le_nhds).eventually
+    hf.eventually] with r hfr
+  by_cases hμr : μ (Metric.ball x r) = ⊤
+  · simp [setAverage_eq, measureReal_def, hμr]
+  have hsub : IntegrableOn (fun y ↦ f y - v) (Metric.ball x r) μ :=
+    (hfr.mono_set Metric.ball_subset_closedBall).sub (integrableOn_const hμr)
+  simp only [setAverage_eq, smul_eq_mul]
+  rw [mul_left_comm, ← integral_const_mul (K : ℝ)]
+  exact mul_le_mul_of_nonneg_left (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
+    (hsub.norm.const_mul _) (.of_forall fun y ↦ hg.norm_sub_le _ _))
+    (inv_nonneg.2 measureReal_nonneg)
 
 /-- At a point of upper semicontinuity, the averages of an extended nonnegative function over
 shrinking balls are at most its value in the limit. No measurability or finiteness assumption is

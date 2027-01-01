@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
@@ -170,6 +171,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `X`.
 * `ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul`: `C H < A ^ (1 / q)` and `A ≤ L H` give
   `C A ^ (1 / p) < L` for conjugate `p, q` and `0 < A < ∞`.
+* `ENNReal.inv_mul_rpow_one_div_toReal`: `x⁻¹ * x ^ (1 / q) = x ^ (-(1 / p))` for conjugate `p, q`
+  in `[1, ∞]` and `x ≠ 0, ∞`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
 * `ENNReal.rpow_eq_iSup_min_natCast_rpow`: `x ^ r = ⨆ n : ℕ, min x n ^ r` for `0 < r`, the
   truncation of a power at finite heights.
@@ -352,6 +355,18 @@ theorem mul_rpow_lt_of_lt_rpow_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
   refine lt_of_not_ge fun hle ↦ (h₁.trans_le hL).not_ge ?_
   calc L * H ≤ C * A ^ (1 / p) * H := by gcongr
     _ = C * H * A ^ (1 / p) := by ring
+
+/-- For conjugate exponents `p` and `q` in `[1, ∞]` and `x ≠ 0, ∞`, the product of `x⁻¹` and
+`x ^ (1 / q)` is `x ^ (-(1 / p))`. At the endpoints `1 / ∞` is read as `0`. -/
+theorem inv_mul_rpow_one_div_toReal (p q : ℝ≥0∞) [p.HolderConjugate q] {x : ℝ≥0∞} (hx0 : x ≠ 0)
+    (hx : x ≠ ∞) : x⁻¹ * x ^ (1 / q.toReal) = x ^ (-(1 / p.toReal)) := by
+  have hpq : p.toReal⁻¹ + q.toReal⁻¹ = 1 := by
+    rw [← toReal_inv, ← toReal_inv, ← toReal_add (inv_ne_top.2 (HolderConjugate.ne_zero p q))
+      (inv_ne_top.2 (HolderConjugate.ne_zero q p)), HolderConjugate.inv_add_inv_eq_one p q,
+      toReal_one]
+  rw [← rpow_neg_one, ← rpow_add _ _ hx0 hx, one_div, one_div]
+  congr 1
+  linarith
 
 /-- For `1 ≤ p`, `a ^ p = a * a ^ (p - 1)` in `ℝ≥0∞`. -/
 theorem rpow_eq_mul_rpow_sub_one (a : ℝ≥0∞) {p : ℝ} (hp : 1 ≤ p) :
