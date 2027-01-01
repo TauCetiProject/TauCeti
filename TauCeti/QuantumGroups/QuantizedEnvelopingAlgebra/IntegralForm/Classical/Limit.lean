@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Lie.Chevalley.Presentation
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.AtOne.ClassicalMap
 
-import TauCeti.Algebra.Lie.UniversalEnveloping.Composition
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Rational
 
@@ -143,8 +142,8 @@ noncomputable def envelopingHom :
 /-- The value on the image of `x : 𝔤` in `U(𝔤)`. The simp lemma is
 `envelopingHom_mkAlgHom_ι`, because Mathlib's simp lemma `UniversalEnvelopingAlgebra.ι_apply`
 rewrites the left side here. -/
-theorem envelopingHom_ι (x : 𝔤) : envelopingHom σ c hR (ιU x) = chevalleyHom σ c hR x :=
-  _root_.UniversalEnvelopingAlgebra.lift_ι_apply ..
+theorem envelopingHom_ι (x : 𝔤) : envelopingHom σ c hR (ιU x) = chevalleyHom σ c hR x := by
+  rw [envelopingHom, _root_.UniversalEnvelopingAlgebra.lift_ι_apply ℚ (A := IntegralFormAtOne D R)]
 
 /-- `envelopingHom_ι` with the left side in the form to which `simp` brings it. -/
 @[simp]
@@ -217,12 +216,12 @@ theorem map_chevalleyHom (x : 𝔤) :
 theorem map_envelopingHom (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
     map D R S (envelopingHom σ c hR x) = envelopingHom σ c
       (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x := by
-  have h := UniversalEnvelopingAlgebra.comp_lift ℚ (A := IntegralFormAtOne D R)
-    (B := IntegralFormAtOne D S) ((map D R S).restrictScalars ℚ) (chevalleyHom σ c hR)
-  refine (DFunLike.congr_fun h x).trans ?_
-  rw [envelopingHom]
-  congr 2
-  exact LieHom.ext (map_chevalleyHom σ c hR S)
+  obtain ⟨z, rfl⟩ := UniversalEnvelopingAlgebra.map_surjective_of_surjective ℚ
+    (σ.presentedLieEquiv c (coweightBasis P)).toLieHom
+    (σ.presentedLieEquiv c (coweightBasis P)).surjective x
+  rw [← AlgHom.comp_apply (envelopingHom σ c hR), envelopingHom_comp_map_presentedLieEquiv,
+    map_classicalEnvelopingHom, ← envelopingHom_comp_map_presentedLieEquiv σ c,
+    AlgHom.comp_apply]
 
 end Map
 
@@ -233,8 +232,8 @@ noncomputable def envelopingBaseChangeHom :
 
 @[simp]
 theorem envelopingBaseChangeHom_tmul (r : R) (x : _root_.UniversalEnvelopingAlgebra ℚ 𝔤) :
-    envelopingBaseChangeHom σ c hR (r ⊗ₜ x) = r • envelopingHom σ c hR x :=
-  AlgHom.liftEquiv_tmul ..
+    envelopingBaseChangeHom σ c hR (r ⊗ₜ x) = r • envelopingHom σ c hR x := by
+  rw [envelopingBaseChangeHom, AlgHom.liftEquiv_tmul]
 
 /-- The `R`-linear extensions of the maps from the enveloping algebras of the presented and of the
 Chevalley Lie algebra agree, for every basis of `Y`. -/

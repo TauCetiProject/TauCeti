@@ -66,8 +66,9 @@ theorem cartanElement_repr (y : Y) :
 /-- The Cartan elements of two coweights commute. -/
 @[simp]
 theorem lie_coweightElement_coweightElement (y z : Y) :
-    ⁅D.coweightElement b y, D.coweightElement b z⁆ = 0 :=
-  KacMoody.lie_cartanElement_cartanElement ..
+    ⁅D.coweightElement b y, D.coweightElement b z⁆ = 0 := by
+  rw [← cartanElement_coordinateMap, ← cartanElement_coordinateMap,
+    KacMoody.lie_cartanElement_cartanElement]
 
 /-- The raising generator `eᵢ` has weight `αᵢ`. -/
 @[simp]
@@ -102,10 +103,14 @@ theorem presented_hom_ext {f g : KacMoody.PresentedLieAlgebra (D.realization b) 
     (hE : ∀ i, f (KacMoody.positiveGenerator (D.realization b) i) =
       g (KacMoody.positiveGenerator (D.realization b) i))
     (hF : ∀ i, f (KacMoody.negativeGenerator (D.realization b) i) =
-      g (KacMoody.negativeGenerator (D.realization b) i)) : f = g :=
-  KacMoody.hom_ext (LinearMap.congr_fun <| (b.isBaseChange_coordinateMap ℚ).algHom_ext
+      g (KacMoody.negativeGenerator (D.realization b) i)) : f = g := by
+  refine KacMoody.hom_ext (fun x ↦ ?_) hE hF
+  have h := (b.isBaseChange_coordinateMap ℚ).algHom_ext
     ((f : _ →ₗ[ℚ] L) ∘ₗ KacMoody.cartanElement (D.realization b))
-    ((g : _ →ₗ[ℚ] L) ∘ₗ KacMoody.cartanElement (D.realization b)) hH) hE hF
+    ((g : _ →ₗ[ℚ] L) ∘ₗ KacMoody.cartanElement (D.realization b)) fun y ↦ by
+      simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap, cartanElement_coordinateMap]
+        using hH y
+  simpa only [LinearMap.comp_apply, LieHom.coe_toLinearMap] using LinearMap.congr_fun h x
 
 /-- **Relations for the realization of a Cartan datum, checked on the coweight lattice.** Let the
 values of a `ℤ`-linear map `θ` on the coweights commute, let `Eᵢ` and `Fᵢ` have weights `αᵢ` and

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Module.Rat
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Relations
 public import TauCeti.RingTheory.DividedPowers.Associative
 
-import TauCeti.Algebra.Lie.UniversalEnveloping.Composition
 import TauCeti.Algebra.Polynomial.Laurent.AlgebraMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Classical.Rational
 
@@ -116,8 +115,9 @@ theorem classicalHom_coweightElement (y : Y) :
 `classicalEnvelopingHom_mkAlgHom_ι`, because Mathlib's simp lemma
 `UniversalEnvelopingAlgebra.ι_apply` rewrites the left side here. -/
 theorem classicalEnvelopingHom_ι (x : KacMoody.PresentedLieAlgebra (D.realization b)) :
-    classicalEnvelopingHom D b hR (UniversalEnvelopingAlgebra.ι ℚ x) = classicalHom D b hR x :=
-  UniversalEnvelopingAlgebra.lift_ι_apply ..
+    classicalEnvelopingHom D b hR (UniversalEnvelopingAlgebra.ι ℚ x) = classicalHom D b hR x := by
+  rw [classicalEnvelopingHom,
+    UniversalEnvelopingAlgebra.lift_ι_apply ℚ (A := IntegralFormAtOne D R)]
 
 /-- `classicalEnvelopingHom_ι` with the left side in the form to which `simp` brings it. -/
 @[simp]
@@ -243,12 +243,14 @@ theorem map_classicalEnvelopingHom
     (x : UniversalEnvelopingAlgebra ℚ (KacMoody.PresentedLieAlgebra (D.realization b))) :
     map D R S (classicalEnvelopingHom D b hR x) = classicalEnvelopingHom D b
       (by rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]) x := by
-  have h := TauCeti.UniversalEnvelopingAlgebra.comp_lift ℚ (A := IntegralFormAtOne D R)
-    (B := IntegralFormAtOne D S) ((map D R S).restrictScalars ℚ) (classicalHom D b hR)
-  rw [classicalEnvelopingHom_eq_lift, classicalEnvelopingHom_eq_lift]
-  refine (DFunLike.congr_fun h x).trans ?_
-  congr 2
-  exact LieHom.ext (map_classicalHom hR S)
+  have hS : algebraMap ℤ[T;T⁻¹] S (T 1) = 1 := by
+    rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] R S, hR, map_one]
+  have h := (UniversalEnvelopingAlgebra.lift_unique ℚ (A := IntegralFormAtOne D S)
+    (classicalHom D b hS)
+    (((map D R S).restrictScalars ℚ).comp (classicalEnvelopingHom D b hR))).1 <| funext fun z ↦ by
+      rw [Function.comp_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+        classicalEnvelopingHom_ι, map_classicalHom]
+  rw [classicalEnvelopingHom_eq_lift D b hS, ← h, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
 
 end Map
 
@@ -264,8 +266,8 @@ variable {D b} in
 @[simp]
 theorem classicalEnvelopingBaseChangeHom_tmul (r : R)
     (x : UniversalEnvelopingAlgebra ℚ (KacMoody.PresentedLieAlgebra (D.realization b))) :
-    classicalEnvelopingBaseChangeHom D b hR (r ⊗ₜ x) = r • classicalEnvelopingHom D b hR x :=
-  AlgHom.liftEquiv_tmul ..
+    classicalEnvelopingBaseChangeHom D b hR (r ⊗ₜ x) = r • classicalEnvelopingHom D b hR x := by
+  rw [classicalEnvelopingBaseChangeHom, AlgHom.liftEquiv_tmul]
 
 /-- **The classical map is onto after extension of scalars to `R`**: the generators `Eᵢ`, `Fᵢ` and
 `H_y` of the quotient are images of elements of the classical Lie algebra. -/
@@ -273,8 +275,8 @@ theorem classicalEnvelopingBaseChangeHom_surjective :
     Function.Surjective (classicalEnvelopingBaseChangeHom D b hR) := by
   have h (x : KacMoody.PresentedLieAlgebra (D.realization b)) :
       classicalHom D b hR x ∈ (classicalEnvelopingBaseChangeHom D b hR).range :=
-    ⟨1 ⊗ₜ UniversalEnvelopingAlgebra.ι ℚ x, (classicalEnvelopingBaseChangeHom_tmul ..).trans <| by
-      rw [one_smul, classicalEnvelopingHom_ι]⟩
+    (AlgHom.mem_range _).2 ⟨1 ⊗ₜ UniversalEnvelopingAlgebra.ι ℚ x, by
+      rw [classicalEnvelopingBaseChangeHom_tmul, one_smul, classicalEnvelopingHom_ι]⟩
   rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_eq_top D hR, Algebra.adjoin_le_iff]
   rintro _ ((⟨i, rfl⟩ | ⟨i, rfl⟩) | ⟨y, rfl⟩)
   · simpa using h (KacMoody.positiveGenerator (D.realization b) i)

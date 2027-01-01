@@ -275,10 +275,16 @@ theorem lieSpan_cartan_union_root_eq_top :
       exact LieSubalgebra.subset_lieSpan (.inr ⟨i, rfl⟩)
   rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.top_toSubmodule, eq_top_iff,
     ← range_baseChange_cartan_sup_derivedSeries_one c A]
-  refine sup_le ?_ fun x hx ↦ hD (LieSubalgebra.mem_top (⟨x, hx⟩ : derivedSeries A A₀ 1))
-  rw [LinearMap.range_baseChange, Submodule.baseChange_le_iff_le_comap]
-  rintro _ ⟨y, rfl⟩
-  exact LieSubalgebra.subset_lieSpan (.inl (.inl ⟨y, rfl⟩))
+  refine sup_le ?_ fun x hx ↦ ?_
+  · rw [LinearMap.range_baseChange, Submodule.baseChange_le_iff_le_comap]
+    rintro _ ⟨y, rfl⟩
+    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, LieSubalgebra.mem_toSubmodule,
+      TensorProduct.mk_apply]
+    exact LieSubalgebra.subset_lieSpan (.inl (.inl ⟨y, rfl⟩))
+  · have h := hD (LieSubalgebra.mem_top
+      (⟨x, (LieSubmodule.mem_toSubmodule _).1 hx⟩ : derivedSeries A A₀ 1))
+    rw [LieSubalgebra.mem_comap, LieIdeal.incl_apply] at h
+    rwa [LieSubalgebra.mem_toSubmodule]
 
 omit [Invertible (2 : A)] in
 private theorem linearIndependent_derivedCoroot :

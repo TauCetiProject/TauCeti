@@ -77,7 +77,9 @@ private theorem satisfiesRelations_chevalley :
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c (σ i))
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))) := by
   refine D.satisfiesRelations_lift bY
-    (fun y z ↦ ChevalleyLieAlgebra.tmul_cartan_lie_tmul_cartan c y z) ?_ (fun y i ↦ ?_)
+    (fun y z ↦ by
+      rw [cartanMap_apply, cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_cartan])
+    ?_ (fun y i ↦ ?_)
     fun y i ↦ ?_
   · have h := (b.isSerreSystem_tmul_root c ℚ).submatrix (f := σ) σ.injective
     convert h using 1
@@ -85,8 +87,8 @@ private theorem satisfiesRelations_chevalley :
       simp
     · ext i
       simp
-    · rfl
-    · rfl
+    · simp only [Function.comp_def]
+    · simp only [Function.comp_def]
   · rw [cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root]
     simp [σ.toLinearMap_eq, Int.cast_smul_eq_zsmul]
   · rw [cartanMap_apply, ChevalleyLieAlgebra.tmul_cartan_lie_tmul_root_reflectionPerm]
@@ -102,11 +104,13 @@ theorem isPinning_chevalley :
       (fun i ↦ 1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm (σ i) (σ i))) where
   toSatisfiesRelations := σ.satisfiesRelations_chevalley c bY
   injective := by
-    have h : LinearIndependent ℚ fun k ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (bY k) :=
-      Module.Flat.linearIndependent_one_tmul <| bY.linearIndependent.map'
-        (ChevalleyLieAlgebra.cartan c)
-        (LinearMap.ker_eq_bot.2 (ChevalleyLieAlgebra.cartan_injective c))
+    have h : LinearIndependent ℚ fun k ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (bY k) := by
+      simpa only [Function.comp_apply] using
+        Module.Flat.linearIndependent_one_tmul (S := ℚ) <| bY.linearIndependent.map'
+          (ChevalleyLieAlgebra.cartan c)
+          (LinearMap.ker_eq_bot.2 (ChevalleyLieAlgebra.cartan_injective c))
     rw [bY.isBaseChange_coordinateMap_lift]
+    simp only [cartanMap_apply]
     exact (Pi.basisFun ℚ κ').injective_constr_of_linearIndependent h
   lieSpan_eq_top := by
     rw [eq_top_iff, ← b.lieSpan_cartan_union_root_eq_top c ℚ, LieSubalgebra.lieSpan_le]
@@ -141,6 +145,7 @@ private theorem presentedLieEquiv_apply (x : KacMoody.PresentedLieAlgebra (D.rea
     σ.presentedLieEquiv c bY x = KacMoody.lift (σ.satisfiesRelations_chevalley c bY) x := by
   let : Fintype ι := @Fintype.ofFinite ι σ.finite_index
   let : DecidableEq ι := Classical.decEq ι
+  rw [presentedLieEquiv]
   exact congrFun ((σ.isPinning_chevalley c bY).coe_presentationEquiv (σ.isFiniteCartan c bY)) x
 
 /-- On the Cartan space the isomorphism is the `ℚ`-linear extension of the Cartan vectors of the

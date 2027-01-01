@@ -59,8 +59,9 @@ theorem coordinateMap_self [DecidableEq κ] (k : κ) :
   simp [Finsupp.single_apply, Pi.single_apply, eq_comm, apply_ite (algebraMap R A)]
 
 /-- **The coordinate map of a finite basis is a base change.** -/
-theorem isBaseChange_coordinateMap : IsBaseChange A (b.coordinateMap A) :=
-  (IsBaseChange.finitePow κ (.linearMap R A)).comp_equiv b.equivFun _
+theorem isBaseChange_coordinateMap : IsBaseChange A (b.coordinateMap A) := by
+  rw [coordinateMap]
+  exact (IsBaseChange.finitePow κ (.linearMap R A)).comp_equiv b.equivFun _
 
 variable {A} {V : Type*} [AddCommMonoid V] [Module R V] [Module A V] [IsScalarTower R A V]
 
