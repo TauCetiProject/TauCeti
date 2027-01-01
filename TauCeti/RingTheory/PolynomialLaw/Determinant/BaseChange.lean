@@ -14,9 +14,9 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 
 For a `d`-dimensional `A`-valued determinant `D` on an `A`-algebra `R` and a commutative
 `A`-algebra `S`, the scalar extension `D ⊗_A S` is an `S`-valued `d`-dimensional determinant on
-`S ⊗[A] R`. Its polynomial law is the scalar extension of the law of `D`
-(`PolynomialLaw.baseChange`), followed by `S ⊗[A] A ≃ S`; after scalar extension to a
-commutative `S`-algebra `T` it is the law of `D` on `T ⊗[A] R`. On `1 ⊗ x` it takes the value
+`S ⊗[A] R`. The law of `D.baseChange S` is `D.toLaw.baseChangeScalar S`. After further
+scalar extension to a commutative `S`-algebra `T`, it is the law of `D` on `T ⊗[A] R`.
+On `1 ⊗ x` it takes the value
 `D x` read in `S`, and its characteristic coefficients, trace and characteristic polynomial at
 `1 ⊗ x` are the images of those of `D` at `x`.
 
@@ -149,7 +149,7 @@ theorem baseChange_comap {R' : Type*} [Semiring R'] [Algebra A R'] (φ : R' →�
     simp
   refine Determinant.ext ?_
   rw [toLaw_baseChange, toLaw_comap, toLaw_comap, toLaw_baseChange,
-    PolynomialLaw.baseChangeScalar_comp_toPolynomialLaw, hφ]
+    PolynomialLaw.baseChangeScalar_comp, LinearMap.toPolynomialLaw_baseChange, hφ]
 
 /-- Scalar extension in two steps `A → S → T` is scalar extension to `T`, under
 `T ⊗[S] (S ⊗[A] R) ≃ T ⊗[A] R`. -/

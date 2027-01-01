@@ -19,7 +19,8 @@ For a commutative `R`-algebra `S` and a polynomial law `f : M →ₚₗ[R] N`, t
 transported along the cancellation isomorphisms `T ⊗[S] (S ⊗[R] -) ≃ T ⊗[R] -`
 (`TensorProduct.AlgebraTensorModule.cancelBaseChange`). Its ground map is the scalar extension
 `f.toFun S` of `f`, and it is homogeneous, or multiplicative, whenever `f` is. Scalar extension
-of the law of a determinant is how a determinant over `R` becomes a determinant over `S`.
+with the codomain identified with the new base ring gives `D.toLaw.baseChangeScalar S`,
+the law of `Determinant.baseChange`.
 
 ## Main declarations
 
@@ -40,6 +41,14 @@ of the law of a determinant is how a determinant over `R` becomes a determinant 
   extension to `T`, under `T ⊗[S] (S ⊗[R] -) ≃ T ⊗[R] -`.
 * `PolynomialLaw.IsHomogeneousOfDegree.baseChange`, `PolynomialLaw.IsMultiplicative.baseChange`:
   scalar extension preserves homogeneity of a given degree and multiplicativity.
+
+* `PolynomialLaw.baseChangeScalar`: scalar extension of an `R`-valued law, with its codomain
+  identified with `S` via the tensor right unitor.
+* `PolynomialLaw.rid_toFun_baseChangeScalar`, `PolynomialLaw.ground_baseChangeScalar`:
+  evaluation after further scalar extension and at the new base ring, respectively.
+* `PolynomialLaw.IsHomogeneousOfDegree.baseChangeScalar`,
+  `PolynomialLaw.IsMultiplicative.baseChangeScalar`: preservation of homogeneous degree
+  and multiplicativity for scalar-valued laws.
 
 ## References
 
@@ -274,15 +283,28 @@ theorem baseChangeScalar_def (f : M →ₚₗ[R] R) :
         (f.baseChange S) :=
   (rfl)
 
-/-- Scalar-valued base change commutes with precomposition by a linear map. -/
-theorem baseChangeScalar_comp_toPolynomialLaw {L : Type*} [AddCommMonoid L] [Module R L]
-    (f : M →ₚₗ[R] R) (g : L →ₗ[R] M) :
-    (f.comp g.toPolynomialLaw).baseChangeScalar S =
-      (f.baseChangeScalar S).comp (g.baseChange S).toPolynomialLaw := by
-  rw [baseChangeScalar_def, baseChange_comp, LinearMap.toPolynomialLaw_baseChange, comp_assoc,
-    ← baseChangeScalar_def]
+/-- Scalar-valued base change commutes with precomposition by a polynomial law. -/
+@[simp]
+theorem baseChangeScalar_comp {L : Type*} [AddCommMonoid L] [Module R L]
+    (f : M →ₚₗ[R] R) (g : L →ₚₗ[R] M) :
+    (f.comp g).baseChangeScalar S = (f.baseChangeScalar S).comp (g.baseChange S) := by
+  rw [baseChangeScalar_def, baseChange_comp, comp_assoc, ← baseChangeScalar_def]
 
-/-- Reading scalar-valued base change at any further scalar extension. -/
+/-- Scalar-valued laws over an algebra agree if their evaluations agree, after applying
+the right unitor, over every test algebra in a compatible scalar tower. -/
+theorem ext_rid_toFun {P : Type*} [AddCommMonoid P] [Module S P] {f g : P →ₚₗ[S] S}
+    (h : ∀ (T : Type v) [CommSemiring T] [Algebra R T] [Algebra S T] [IsScalarTower R S T]
+      (z : T ⊗[S] P),
+      Algebra.TensorProduct.rid S S T (f.toFun T z) =
+        Algebra.TensorProduct.rid S S T (g.toFun T z)) : f = g := by
+  ext T _ _ z
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq' rfl
+  simpa only [toFun'_eq_toFun] using (Algebra.TensorProduct.rid S S T).injective (h T z)
+
+/-- Scalar-valued base change evaluates through cancellation over a compatible tower
+`R → S → T`, with the two scalar codomains identified with `T` by the right unitors. -/
+@[simp]
 theorem rid_toFun_baseChangeScalar (f : M →ₚₗ[R] R) {T : Type*} [CommSemiring T] [Algebra R T]
     [Algebra S T] [IsScalarTower R S T] (x : T ⊗[S] (S ⊗[R] M)) :
     Algebra.TensorProduct.rid S S T ((f.baseChangeScalar S).toFun T x) =
@@ -295,6 +317,7 @@ theorem rid_toFun_baseChangeScalar (f : M →ₚₗ[R] R) {T : Type*} [CommSemir
   | tmul t a => simp [Algebra.smul_def, IsScalarTower.algebraMap_apply R S T, mul_comm]
 
 /-- At the new base ring, a scalar-extended law evaluates through the tensor right unitor. -/
+@[simp]
 theorem ground_baseChangeScalar (f : M →ₚₗ[R] R) (y : S ⊗[R] M) :
     (f.baseChangeScalar S).ground y = Algebra.TensorProduct.rid R R S (f.toFun S y) := by
   have h := f.rid_toFun_baseChangeScalar S (T := S) (1 ⊗ₜ[S] y)
