@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.ParahoricIndex
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Parahoric.Index
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
 
 /-!

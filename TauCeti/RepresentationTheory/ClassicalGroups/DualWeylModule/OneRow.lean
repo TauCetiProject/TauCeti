@@ -32,8 +32,6 @@ and symmetric powers over every commutative ring and for arbitrary rectangular m
   the row, so `schurMatrix μ g` is the transpose of the matrix of `polynomialAction gᵀ` on
   monomials, whose columns are indexed by the source; it is not in general the matrix of
   `polynomialAction g`.
-* `TauCeti.DualWeylModule.schurMatrix_bot`, `TauCeti.DualWeylModule.schurRep_bot_zero`: the Schur
-  matrices of the empty diagram are the identity, and its untwisted Schur representation is trivial.
 
 ## Provenance
 
@@ -139,27 +137,6 @@ theorem schurMatrix_apply_eq_coeff_polynomialAction_of_colLen_le_one {k : ℕ} {
     schurMatrix μ g T U = (polynomialAction gᵀ (monomial T.weight 1)).coeff U.weight := by
   rw [schurMatrix_of_colLen_le_one hμ g T U, polynomialAction_monomial, C_1, one_mul]
   simp only [transpose_apply]
-
-/-- The Schur matrix of the empty diagram is the identity, for every square matrix. -/
-@[simp]
-theorem schurMatrix_bot {k : ℕ} [DecidableEq (BoundedSSYT k ⊥)] (g : Matrix (Fin k) (Fin k) R) :
-    schurMatrix (⊥ : YoungDiagram) g = 1 := by
-  have hcol : (⊥ : YoungDiagram).colLen 0 ≤ 1 := by simp
-  have hw (T : BoundedSSYT k (⊥ : YoungDiagram)) : T.weight = 0 := by
-    ext i
-    have hsum := T.sum_weight
-    rw [show (⊥ : YoungDiagram).card = 0 by simp [YoungDiagram.card],
-      Finset.sum_eq_zero_iff] at hsum
-    exact hsum i (Finset.mem_univ i)
-  ext T U
-  rw [Subsingleton.elim U T, schurMatrix_apply_eq_coeff_polynomialAction_of_colLen_le_one hcol, hw,
-    monomial_zero', C_1, map_one, AddMonoidAlgebra.coeff_one_zero, Matrix.one_apply_eq]
-
-/-- The untwisted Schur representation of the empty diagram is trivial. -/
-@[simp]
-theorem schurRep_bot_zero {k : ℕ} [DecidableEq (BoundedSSYT k ⊥)] (g : GL (Fin k) R) :
-    schurRep (⊥ : YoungDiagram) 0 g = 1 :=
-  Units.ext (by simp)
 
 end DualWeylModule
 

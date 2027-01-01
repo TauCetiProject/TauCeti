@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Marked.Existence
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Level
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Commute
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.SplitHecke.Level
 
 /-!
 # The scaled Hecke operators of a marked set
@@ -39,6 +39,8 @@ application, `A_𝔩 = a · #{τ ∈ Φ_a : w_τ = 𝔩}` and `K` is the level o
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.commute_scaledHeckeOperator`: the `Y_𝔩` commute.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.scaledHeckeProduct_eq_list_prod`: `Y_Λ` is the
   product of the list of the `Y_𝔩` along any enumeration of `Λ`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.sourceScaledHeckeOperator_eq`: the defining
+  equality of `sourceScaledHeckeOperator` in `Module.End ℂ D.sourceForms`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.coe_sourceScaledHeckeOperator_apply`: value of
   `sourceScaledHeckeOperator` on a source form.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.commute_sourceScaledHeckeOperator`: the scaled
@@ -190,6 +192,14 @@ def IsMarked.sourceScaledHeckeOperator (h : D.IsMarked p ι Λ) (l : Λ) :
     (X₀).algebraicModularFormsOfLevelSplitHeckeOperator D.sourceWeightRep
       (h.conjPlace_ne l.property) (h.sphericalSubgroup_le_sourceLevel l.property)
       (fun _ _ ↦ one_apply _) (D.sourceLevel_le_integralOn _) (D.ceilLogLifts p)
+
+/-- `Y_l` is `p ^ A_l` times the split Hecke operator `T_{l, 𝔯(p)}` on `D.sourceForms`. -/
+theorem IsMarked.sourceScaledHeckeOperator_eq (h : D.IsMarked p ι Λ) (l : Λ) :
+    h.sourceScaledHeckeOperator l = (p : ℂ) ^ D.heckeScalingExponent p ι l •
+      (X₀).algebraicModularFormsOfLevelSplitHeckeOperator D.sourceWeightRep
+        (h.conjPlace_ne l.property) (h.sphericalSubgroup_le_sourceLevel l.property)
+        (fun _ _ ↦ one_apply _) (D.sourceLevel_le_integralOn _) (D.ceilLogLifts p) :=
+  (rfl)
 
 /-- On a source form `φ`, `Y_l φ` is `p ^ A_l • T_{l, 𝔯(p)} φ`. -/
 @[simp]

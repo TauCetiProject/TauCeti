@@ -13,8 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Complete
 
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.OneRow
-
 /-!
 # The source forms of an admissible datum
 
@@ -134,6 +132,7 @@ instance finite_quotient_sourceLevel : Finite (DoubleCoset.Quotient
 
 /-- Outside the a-places the untwisted Schur representation of the source weight is trivial, over
 every commutative ring. -/
+@[simp]
 theorem schurRep_sourceWeightDiagram_of_notMem_aPlaces {τ : InfinitePlace E}
     [DecidableEq (BoundedSSYT n₀ (D.sourceWeightDiagram τ))]
     (hτ : P.hostPlaceEquiv (22 * D.e) τ ∉ D.aPlaces) {R : Type*} [CommRing R]

@@ -270,14 +270,12 @@ private theorem exists_offPlace_schur_single {l : HeightOneSpectrum (𝓞 E)}
         (P.hostPlaceEquiv (22 * D.e) τ.val)).conjPlace := by
       simp only [v, Φ, Parameters.embedding_hostCMType, Parameters.hostPadicPrime_def]
       exact RingHom.padicPrime_comp_star p ι _
-    have hnot : ¬ (P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ.val) = l ∨
-        P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ.val) = l.conjPlace) :=
+    have hnot : P.hostPadicPrime (22 * D.e) p ι (P.hostPlaceEquiv (22 * D.e) τ.val) ∉
+        ({l, l.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) :=
       fun hor ↦ τ.property ((hQ τ.val).mpr ⟨hτ, hor⟩)
-    rw [not_or] at hnot
-    have hvl : v ≠ l ∧ v ≠ l.conjPlace :=
-      ⟨fun h1 ↦ hnot.2 (by rw [← conjPlace_conjPlace (P.hostPadicPrime _ _ _ _), ← hv_eq, h1]),
-       fun h2 ↦ hnot.1 (by rw [← conjPlace_conjPlace (P.hostPadicPrime _ _ _ _), ← hv_eq, h2,
-         conjPlace_conjPlace])⟩
+    have hvl : v ≠ l ∧ v ≠ l.conjPlace := by
+      rw [← preimage_conjPlace_pair, Set.mem_preimage, ← hv_eq] at hnot
+      simpa only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] using hnot
     have hpv : (p : 𝓞 E) ∈ v.asIdeal := RingHom.natCast_p_mem_padicPrime _ p
     have hγ := (padicComponents_mem_range_iff p
       (fun τ : InfinitePlace E ↦ ι.comp (ComplexEmbedding.conjugate (Φ.embedding τ)))
@@ -524,16 +522,80 @@ private theorem exists_edgeLift_localization {l : HeightOneSpectrum (𝓞 E)} (h
     rw [FramedHermitianSpace.frame_standard] at hstd
     simpa only [Prod.snd_one, map_one, inv_one, one_mul, mul_one] using hstd.symm
   · congr 1
-    · rw [← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp_apply]
-      exact congrArg (fun f ↦ GeneralLinearGroup.map f gW)
-        (l.algebraMap_comp_localizationToCompletionIntegers (K := E)).symm
+    · rw [← MonoidHom.comp_apply, ← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
+        ← GeneralLinearGroup.map_comp, l.algebraMap_comp_localizationToCompletionIntegers]
     · rw [map_minusculeDiag]; congr 1; exact Units.ext (by simp)
+
+omit [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
+variable (D ι) in
+/-- The source form whose values at the representatives `c q` have the coordinates `G q ∘ J`, for a
+bijection `J` of the coordinates of the source weight with another index type. -/
+private def sourceFormOfReindexedValues {I : Type*}
+    (J : (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)) ≃ I)
+    [DecidableEq (InfinitePlace E)]
+    [∀ τ : InfinitePlace E, DecidableEq (BoundedSSYT n₀ (D.sourceWeightDiagram τ))]
+    {c : Q₀ → finiteAdelicUnitaryGroup E (Fin n₀)}
+    (hc : ∀ q, DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel (c q) = q) :
+    (Q₀ → I → 𝒪) →ₗ[𝒪] D.sourceForms :=
+  D.sourceFormOfIntegralValues ι hc ∘ₗ (LinearEquiv.funCongrLeft 𝒪 𝒪 J).toLinearMap.compLeft Q₀
+
+/-- At representatives that are integral above `p`, the forms `sourceFormOfReindexedValues` are the
+integral source forms. -/
+private theorem range_sourceFormOfReindexedValues {I : Type*}
+    (J : (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)) ≃ I)
+    [DecidableEq (InfinitePlace E)]
+    [∀ τ : InfinitePlace E, DecidableEq (BoundedSSYT n₀ (D.sourceWeightDiagram τ))]
+    {c : Q₀ → finiteAdelicUnitaryGroup E (Fin n₀)}
+    (hc : ∀ q, DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel (c q) = q)
+    (hcp : ∀ q,
+      c q ∈ integralOn E (Fin n₀) {v : HeightOneSpectrum (𝓞 E) | (p : 𝓞 E) ∈ v.asIdeal}) :
+    (D.sourceFormOfReindexedValues ι J hc).range = D.integralSourceForms p ι :=
+  (LinearMap.range_comp_of_range_eq_top _ <| LinearMap.range_eq_top.mpr
+    (LinearEquiv.funCongrLeft 𝒪 𝒪 J).surjective.comp_left).trans
+    (D.range_sourceFormOfIntegralValues p ι hc fun q ↦
+      integralOn_above_le_integralOn_range_padicPrime p _ (hcp q))
+
+omit [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
+/-- The value of `sourceFormOfReindexedValues` at the representative `c q` has the coordinates
+`G q ∘ J`. -/
+private theorem coords_sourceFormOfReindexedValues {I : Type*}
+    (J : (∀ τ : InfinitePlace E, BoundedSSYT n₀ (D.sourceWeightDiagram τ)) ≃ I)
+    [DecidableEq (InfinitePlace E)]
+    [∀ τ : InfinitePlace E, DecidableEq (BoundedSSYT n₀ (D.sourceWeightDiagram τ))]
+    {c : Q₀ → finiteAdelicUnitaryGroup E (Fin n₀)}
+    (hc : ∀ q, DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel (c q) = q)
+    (G : Q₀ → I → 𝒪) (q : Q₀) :
+    ((D.sourceFormOfReindexedValues ι J hc G).val.val (c q)).coords = (𝒪).subtype ∘ G q ∘ J :=
+  funext fun A ↦ (P.hostCMType (22 * D.e)).coords_formOfIntegralValues_apply_rep
+    D.sourceWeightDiagram 0 ι D.isUnitaryLevel_sourceLevel.isOpen hc
+    (fun q' ↦ D.mackeySubgroup_sourceLevel_eq_bot (c q')) (fun q' A' ↦ G q' (J A')) q A
+
+/-- If `a • M` is the image of a matrix `K` along `φ`, reindexed along `J`, then `a • M` acts as `K`
+does on the images of vectors, reindexed along `J`. -/
+private theorem smul_mulVec_comp_eq {R S m n : Type*} [CommSemiring R] [CommSemiring S] [Fintype m]
+    [Fintype n] {φ : R →+* S} {a : S} {M : Matrix m m S} {K : Matrix n n R} {J : m ≃ n}
+    (h : a • M = (K.submatrix J J).map φ) (v : n → R) :
+    a • (M *ᵥ (φ ∘ v ∘ J)) = φ ∘ (K *ᵥ v) ∘ J := by
+  rw [← Matrix.smul_mulVec, h]
+  funext i
+  rw [← RingHom.map_mulVec, Matrix.submatrix_mulVec_equiv]
+  simp only [Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id, Function.comp_apply]
+
+omit [Fact p.Prime] [NormedAlgebra ℚ_[p] F] in
+variable (D) in
+/-- The classes of the source level have representatives that are integral at every prime above
+`p`. -/
+private theorem exists_sourceLevel_rep_integralOn_above (hp : p ≠ 0) :
+    ∃ c : Q₀ → finiteAdelicUnitaryGroup E (Fin n₀),
+      (∀ q, DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel (c q) = q) ∧
+      ∀ q, c q ∈ integralOn E (Fin n₀) {v : HeightOneSpectrum (𝓞 E) | (p : 𝓞 E) ∈ v.asIdeal} :=
+  (X₀).exists_rep_mem_integralOn D.sourceLevel
+    (TauCeti.finite_setOf_mem_asIdeal (Nat.cast_ne_zero.mpr hp : (p : 𝓞 E) ≠ 0))
 
 /-- If the edge blocks of `𝓔`, reindexed along a bijection `J` of the coordinates of the source
 weight, are the scaled weight matrices of the rational parts of the edges of `T_{l, 𝔯(p)}`, then
-the integral source forms have a presentation that intertwines `Y_l` with the edge Hecke
-operator. -/
-private theorem exists_comp_eq_of_edgeBlock (h : D.IsMarked p ι Λ)
+`sourceFormOfReindexedValues` intertwines `Y_l` with the edge Hecke operator. -/
+private theorem sourceScaledHeckeOperator_comp_eq_of_edgeBlock (h : D.IsMarked p ι Λ)
     [DecidableEq (InfinitePlace E)]
     [∀ τ : InfinitePlace E, DecidableEq (BoundedSSYT n₀ (D.sourceWeightDiagram τ))]
     {l : HeightOneSpectrum (𝓞 E)} (hl : l ∈ Λ) {N : ℕ}
@@ -543,7 +605,7 @@ private theorem exists_comp_eq_of_edgeBlock (h : D.IsMarked p ι Λ)
       Exponent N n₀ (x * D.b) × H)
     (c : Q₀ → finiteAdelicUnitaryGroup E (Fin n₀))
     (hc : ∀ q, DoubleCoset.mk (X₀).finiteRationalPoints D.sourceLevel (c q) = q)
-    (hcp : ∀ q, c q ∈ integralOn E (Fin n₀) {v : HeightOneSpectrum (𝓞 E) | (p : 𝓞 E) ∈ v.asIdeal})
+    (hcl : ∀ q, c q ∈ integralOn E (Fin n₀) {l})
     (gHat : ParahoricCosets (l.adicCompletionIntegers E) n₀ (D.ceilLogLifts p) →
       GL (Fin n₀) (l.adicCompletionIntegers E))
     (hgHat : ∀ b', (QuotientGroup.mk (gHat b') :
@@ -565,54 +627,42 @@ private theorem exists_comp_eq_of_edgeBlock (h : D.IsMarked p ι Λ)
             (l.parahoricCosetsEquivCompletion (K := E)
               (twoBlockLabel (D.ceilLogLifts p)) b)).val)).val =
       ((𝓔.edgeHeckeBlock T (x * D.b) (q, b)).submatrix J J).map (𝒪).subtype) :
-    ∃ f : (Q₀ → Exponent N n₀ (x * D.b) × H → 𝒪) →ₗ[𝒪] D.sourceForms,
-      f.range = D.integralSourceForms p ι ∧
-      (h.sourceScaledHeckeOperator ⟨l, hl⟩).restrictScalars 𝒪 ∘ₗ f =
-        f ∘ₗ 𝓔.edgeHeckeOperator T (x * D.b) := by
+    (h.sourceScaledHeckeOperator ⟨l, hl⟩).restrictScalars 𝒪 ∘ₗ
+        D.sourceFormOfReindexedValues ι J hc =
+      D.sourceFormOfReindexedValues ι J hc ∘ₗ 𝓔.edgeHeckeOperator T (x * D.b) := by
   classical
-  let R := (LinearEquiv.funCongrLeft 𝒪 𝒪 J).toLinearMap.compLeft Q₀
-  have hR : R.range = ⊤ :=
-    LinearMap.range_eq_top.mpr (LinearEquiv.funCongrLeft 𝒪 𝒪 J).surjective.comp_left
-  let f := (D.sourceFormOfIntegralValues ι hc).comp R
-  refine ⟨f, (LinearMap.range_comp_of_range_eq_top _ hR).trans
-    (D.range_sourceFormOfIntegralValues p ι hc fun q ↦
-      integralOn_above_le_integralOn_range_padicPrime p _ (hcp q)), ?_⟩
-  let r := D.ceilLogLifts p; let Φ := P.hostCMType (22 * D.e)
+  let f := D.sourceFormOfReindexedValues ι J hc; let r := D.ceilLogLifts p
   let eP := l.parahoricCosetsEquivCompletion (K := E) (n := Fin n₀) (twoBlockLabel r)
   let π : (l.adicCompletion E)ˣ := Units.mk0 (p : l.adicCompletion E)
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-  -- The coordinates of `f G` at the representatives are the values of `G`, reindexed along `J`.
-  have hcoord (G : Q₀ → Exponent N n₀ (x * D.b) × H → 𝒪) (q') :
-      ((f G).val.val (c q')).coords = (𝒪).subtype ∘ G q' ∘ J :=
-    funext fun A' ↦ Φ.coords_formOfIntegralValues_apply_rep D.sourceWeightDiagram 0 ι
-      D.isUnitaryLevel_sourceLevel.isOpen hc (fun q'' ↦ D.mackeySubgroup_sourceLevel_eq_bot (c q''))
-      (fun q'' A'' ↦ G q'' (J A'')) q' A'
   refine LinearMap.ext fun F ↦
     (X₀).algebraicModularFormsOfLevel_ext D.sourceWeightRep c hc fun q ↦ ?_
-  apply WeylCoord.ext; funext A
+  apply WeylCoord.ext
   let := T.finite_residueField
   let := Fintype.ofFinite (ParahoricCosets (Localization.AtPrime l.asIdeal) n₀ r)
   let := Fintype.ofEquiv _ eP
-  have hval := congrArg (fun g : coindV _ _ ↦ (g.val (c q)).coords A)
-    (h.coe_sourceScaledHeckeOperator_apply ⟨l, hl⟩ (f F))
-  simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, Submodule.coe_smul_of_tower,
-    Pi.smul_apply, WeylCoord.coords_smul, smul_eq_mul] at hval ⊢
-  rw [hval, (X₀).splitHeckeOperator_apply_rep_eq_finsum_parahoric D.sourceWeightRep D.sourceLevel
-    c hc (h.conjPlace_ne hl) (h.irreducible_natCast_adicCompletionIntegers hl)
-    (show algebraMap (l.adicCompletionIntegers E) (l.adicCompletion E) p = π by simp [π])
-    gHat hgHat
-    (integralOn_antitone (Set.singleton_subset_iff.mpr (h.natCast_mem_asIdeal hl)) (hcp q))
-    (h.sphericalSubgroup_le_sourceLevel hl) (f F).property,
-    finsum_eq_sum_of_fintype, ← eP.sum_comp, ← funext (htHat q), WeylCoord.coords_sum,
-    Finset.sum_apply, Finset.mul_sum]
-  rw [hcoord, Function.comp_apply, Function.comp_apply, EdgeCoordinates.edgeHeckeOperator_apply,
-    finsum_eq_sum_of_fintype, Finset.sum_apply, map_sum]
-  refine Finset.sum_congr rfl fun b _ ↦ ?_
-  -- One edge: the scaled weight matrix is the edge block, reindexed along `J`.
-  rw [Φ.coords_coefficientRep_schurWeightRep_standard D.sourceWeightDiagram 0, ← horig q b, hcoord,
-    ← smul_eq_mul, ← Pi.smul_apply, ← Matrix.smul_mulVec, hblock q b, ← RingHom.map_mulVec,
-    Matrix.submatrix_mulVec_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id,
-    Function.comp_apply]
+  -- Both sides are sums over the edges with target `q`.
+  have hsource : ((h.sourceScaledHeckeOperator ⟨l, hl⟩ (f F)).val.val (c q)).coords =
+      ∑ b, (𝒪).subtype ∘ (𝓔.edgeHeckeBlock T (x * D.b) (q, b) *ᵥ F (𝓔.origin (q, b))) ∘ J := by
+    rw [h.coe_sourceScaledHeckeOperator_apply ⟨l, hl⟩ (f F), Submodule.coe_smul_of_tower,
+      Pi.smul_apply, WeylCoord.coords_smul,
+      (X₀).splitHeckeOperator_apply_rep_eq_finsum_parahoric D.sourceWeightRep D.sourceLevel
+        c hc (h.conjPlace_ne hl) (h.irreducible_natCast_adicCompletionIntegers hl)
+        (show algebraMap (l.adicCompletionIntegers E) (l.adicCompletion E) p = π by simp [π])
+        gHat hgHat (hcl q)
+        (h.sphericalSubgroup_le_sourceLevel hl) (f F).property,
+      finsum_eq_sum_of_fintype, ← eP.sum_comp, WeylCoord.coords_sum, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun b _ ↦ ?_
+    rw [← funext (htHat q), (P.hostCMType _).coords_coefficientRep_schurWeightRep_standard
+      D.sourceWeightDiagram 0, ← horig q b, coords_sourceFormOfReindexedValues,
+      smul_mulVec_comp_eq (hblock q b)]
+  have htarget : ((f (𝓔.edgeHeckeOperator T (x * D.b) F)).val.val (c q)).coords =
+      ∑ b, (𝒪).subtype ∘ (𝓔.edgeHeckeBlock T (x * D.b) (q, b) *ᵥ F (𝓔.origin (q, b))) ∘ J := by
+    rw [coords_sourceFormOfReindexedValues, EdgeCoordinates.edgeHeckeOperator_apply,
+      finsum_eq_sum_of_fintype]
+    funext A
+    simp only [Function.comp_apply, Finset.sum_apply, map_sum]
+  exact hsource.trans htarget.symm
 
 omit [IsUltrametricDist F] in
 private theorem splitEdgeOrigin_prodMk_inverseTranspose_injective (h : D.IsMarked p ι Λ)
@@ -703,9 +753,7 @@ theorem IsMarked.exists_edgeCoordinates_sourceScaledHeckeOperator_comp_eq (h : D
   let r := D.ceilLogLifts p; let W := Localization.AtPrime l.asIdeal
   let π : (l.adicCompletion E)ˣ := Units.mk0 (p : l.adicCompletion E)
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-  obtain ⟨c, hc, hcp⟩ := (X₀).exists_rep_mem_integralOn D.sourceLevel
-    (TauCeti.finite_setOf_mem_asIdeal
-      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero : (p : 𝓞 E) ≠ 0))
+  obtain ⟨c, hc, hcp⟩ := D.exists_sourceLevel_rep_integralOn_above (Fact.out : p.Prime).ne_zero
   have hcl (q) : c q ∈ integralOn E (Fin n₀) {l} :=
     integralOn_antitone (Set.singleton_subset_iff.mpr (h.natCast_mem_asIdeal hl)) (hcp q)
   -- Step 2: lift parahoric coset reps and edge origin-change matrices from `𝒪_l` to `W`.
@@ -741,11 +789,13 @@ theorem IsMarked.exists_edgeCoordinates_sourceScaledHeckeOperator_comp_eq (h : D
         splitEdgeOrigin_prodMk_inverseTranspose_injective h hl c hc hcl gHat hgHat
           tHat (fun _ _ ↦ rfl) hW hhW_hat }
   have ha (s : ZMod N) := ((hQ (t s).val).mp (t s).property).1
-  refine ⟨𝓔, exists_comp_eq_of_edgeBlock h hl T (D.sourceWeightEquiv t ha) c hc hcp gHat hgHat tHat
+  refine ⟨𝓔, _, range_sourceFormOfReindexedValues (D.sourceWeightEquiv t ha) hc hcp,
+    sourceScaledHeckeOperator_comp_eq_of_edgeBlock h hl T _ c hc hcl gHat hgHat tHat
     (fun _ _ ↦ rfl) 𝓔 (fun _ _ ↦ rfl) fun q b ↦ ?_⟩
   simpa only [EdgeCoordinates.edgeHeckeBlock_def, 𝓔] using
     edgeHeckeBlock_eq_prod_schurMatrix T (h.frobeniusCycle_p_eq hl T) t ha hι
-      (h.heckeScalingExponent_eq_mul_card_isEven hl T hQ t) _ (hW (q, b)) (gW b)
+      (D.heckeScalingExponent_eq_mul_card_isEven ι h.isExceptional.legendreSym_eq_neg_one
+        h.isExceptional.odd_o₀ T hQ t) _ (hW (q, b)) (gW b)
       (hhW_E (q, b)) (μ (q, b)) (hμ (q, b))
 
 /-- **Integrality of the scaled Hecke operator.** At a marked prime `l ∈ Λ`, the scaled Hecke
@@ -757,7 +807,7 @@ theorem IsMarked.sourceScaledHeckeOperator_mem_integralSourceForms (h : D.IsMark
     {φ : D.sourceForms} (hφ : φ ∈ D.integralSourceForms p ι) :
     h.sourceScaledHeckeOperator ⟨l, hl⟩ φ ∈ D.integralSourceForms p ι := by
   classical
-  obtain ⟨N, T, t, hι⟩ := h.exists_frobeniusCycle hl
+  obtain ⟨N, T, t, -, -, hι⟩ := h.exists_frobeniusCycle hl
   obtain ⟨𝓔, f, hrange, hlift⟩ :=
     h.exists_edgeCoordinates_sourceScaledHeckeOperator_comp_eq hl T (fun _ ↦ Iff.rfl) t hι
   rw [← hrange] at hφ ⊢

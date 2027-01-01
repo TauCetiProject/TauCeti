@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.LocalRing.RingHom.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.ZMod.Units
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.EntriesAndInv
@@ -30,6 +30,9 @@ congruence subgroups of `GL_n(O)` can be computed over `O ⧸ I`.
 
 * `Matrix.GeneralLinearGroup.map_surjective`: a surjective ring homomorphism that reflects units
   is surjective on general linear groups.
+* `Matrix.GeneralLinearGroup.exists_map_residue_map_eq`: a matrix over a local ring `S` agrees
+  modulo the maximal ideal with the image of a matrix over `R`, for any local homomorphism
+  `R →+* S` meeting every residue class of `S`.
 * `Matrix.GeneralLinearGroup.exists_map_eq_and_det_eq`: along a ring homomorphism that is
   surjective on special linear groups, a matrix lifts with any prescribed determinant lifting its
   own.
@@ -62,6 +65,15 @@ theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjecti
     Function.Surjective (map (n := n) φ) :=
   IsLocalRing.surjective_units_map_of_local_ringHom (φ.mapMatrix (m := n))
     (Matrix.map_surjective hφ) inferInstance
+
+/-- If `φ : R →+* S` is a local homomorphism into a local ring `S` meeting every residue class of
+`S`, every matrix in `GL n S` has the same reduction as the image of a matrix in `GL n R`. -/
+theorem exists_map_residue_map_eq [IsLocalRing S] (φ : R →+* S) [IsLocalHom φ]
+    (hφ : Function.Surjective ((IsLocalRing.residue S).comp φ)) (g' : GL n S) :
+    ∃ g : GL n R, map (IsLocalRing.residue S) (map φ g) = map (IsLocalRing.residue S) g' := by
+  have : IsLocalHom ((IsLocalRing.residue S).comp φ) := RingHom.isLocalHom_comp _ _
+  obtain ⟨g, hg⟩ := map_surjective _ hφ (map (IsLocalRing.residue S) g')
+  exact ⟨g, by rw [← hg, map_comp, MonoidHom.comp_apply]⟩
 
 /-- **Lifting with a prescribed determinant.** Let `φ : R →+* S` be surjective on special linear
 groups. Then an invertible matrix `g` over `S` lifts to an invertible matrix over `R` with any

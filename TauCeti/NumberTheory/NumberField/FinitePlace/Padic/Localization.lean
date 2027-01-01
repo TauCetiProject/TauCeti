@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Analysis.Normed.Ring.IntegralScalars
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
@@ -50,7 +51,7 @@ This file sends that localization into the `ι`-integral elements of `K`
 
 public section
 
-open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
+open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum TauCeti
 
 namespace RingHom
 
@@ -118,7 +119,7 @@ theorem dvd_localizationToIntegralScalars_of_mem_maximalIdeal
 /-- A prime `l` is the `ι ∘ τ`-adic prime as soon as `τ` extends to a ring map from the
 localization of `𝓞 E` at `l` into the `ι`-integral scalars of `K`: the elements outside `l` become
 units, so they have `ι ∘ τ`-norm one. -/
-theorem padicPrime_comp_eq_of_localization {E K F : Type*} [Field E] [NumberField E] [CommRing K]
+theorem padicPrime_comp_eq_of_localization {E K F : Type*} [Field E] [NumberField E] [Ring K]
     [NormedDivisionRing F] [IsUltrametricDist F] {τ : E →+* K} {ι : K →+* F} (p : ℕ)
     [Fact p.Prime] [NormedAlgebra ℚ_[p] F] {l : IsDedekindDomain.HeightOneSpectrum (𝓞 E)}
     (φ : Localization.AtPrime l.asIdeal →+* ι.integralScalarSubring)
@@ -127,12 +128,12 @@ theorem padicPrime_comp_eq_of_localization {E K F : Type*} [Field E] [NumberFiel
   refine HeightOneSpectrum.ext_iff.mpr <|
     ((ι.comp τ).padicPrime p).isMaximal.eq_of_le l.isPrime.ne_top fun z hz ↦ ?_
   by_contra hzl
-  obtain ⟨u, hu⟩ := (IsLocalization.map_units (Localization.AtPrime l.asIdeal)
-    (⟨z, hzl⟩ : l.asIdeal.primeCompl)).map φ
-  have hmul : ‖ι (u : ι.integralScalarSubring)‖ * ‖ι (↑u⁻¹ : ι.integralScalarSubring)‖ = 1 := by
-    rw [← norm_mul, ← map_mul, ← Subring.coe_mul, u.mul_inv, Subring.coe_one, map_one, norm_one]
-  rw [mem_padicPrime_iff, comp_apply, RingOfIntegers.coe_eq_algebraMap, ← hφ, ← hu] at hz
-  exact hmul.not_lt <| (mul_le_of_le_one_right (norm_nonneg _)
-    (mem_integralScalarSubring.mp (↑u⁻¹ : ι.integralScalarSubring).property)).trans_lt hz
+  have hnorm := norm_map_eq_one_of_isUnit (φ := ι.comp ι.integralScalarSubring.subtype)
+    (fun x ↦ (mem_integralScalarSubring (place := ι)).mp x.property)
+    ((IsLocalization.map_units (Localization.AtPrime l.asIdeal)
+      (⟨z, hzl⟩ : l.asIdeal.primeCompl)).map φ)
+  rw [comp_apply, Subring.coe_subtype, hφ] at hnorm
+  rw [mem_padicPrime_iff, comp_apply, RingOfIntegers.coe_eq_algebraMap, hnorm] at hz
+  exact lt_irrefl _ hz
 
 end RingHom

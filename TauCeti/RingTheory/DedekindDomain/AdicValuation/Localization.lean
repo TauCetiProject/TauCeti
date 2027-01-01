@@ -42,6 +42,8 @@ dense subring of the completed discrete valuation ring `𝒪_v`.
   preserves and reflects divisibility and irreducibility.
 * `IsDedekindDomain.HeightOneSpectrum.denseRange_localizationToCompletionIntegers`: its range is
   dense in `𝒪_v`.
+* `IsDedekindDomain.HeightOneSpectrum.residue_comp_localizationToCompletionIntegers_surjective`: it
+  meets every residue class of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.maximalIdeal_map_completion`: its maximal ideal generates
   the maximal ideal of `𝒪_v`.
 * `IsDedekindDomain.HeightOneSpectrum.maximalIdeal_pow_map_completion`: the same is true for
@@ -80,6 +82,14 @@ theorem localizationToCompletionIntegers_algebraMap (v : HeightOneSpectrum R) (x
         (algebraMap R (Localization.AtPrime v.asIdeal) x) =
       algebraMap R (v.adicCompletionIntegers K) x :=
   by simp [localizationToCompletionIntegers]
+
+/-- The canonical map `R_v → 𝒪_v` meets every residue class of `𝒪_v`. -/
+theorem residue_comp_localizationToCompletionIntegers_surjective (v : HeightOneSpectrum R) :
+    Function.Surjective ((IsLocalRing.residue (v.adicCompletionIntegers K)).comp
+      (v.localizationToCompletionIntegers (K := K))) := fun y ↦ by
+  obtain ⟨r, hr⟩ := v.residue_algebraMap_adicCompletionIntegers_surjective (K := K) y
+  exact ⟨algebraMap R _ r, by
+    rwa [RingHom.comp_apply, localizationToCompletionIntegers_algebraMap]⟩
 
 /-- The canonical map `R_v → 𝒪_v` commutes with the embeddings of `R_v` and `𝒪_v` into `K_v`. -/
 theorem algebraMap_comp_localizationToCompletionIntegers (v : HeightOneSpectrum R) :

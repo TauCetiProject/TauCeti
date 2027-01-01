@@ -13,7 +13,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 
 import TauCeti.Data.Finset.Image
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Uniformizer
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!

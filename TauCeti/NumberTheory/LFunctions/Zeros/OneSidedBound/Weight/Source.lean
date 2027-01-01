@@ -70,12 +70,14 @@ theorem colLen_sourceWeightDiagram_le_one (v : InfinitePlace (P.hostField (22 * 
   split_ifs <;> omega
 
 /-- At an a-place the source diagram has `x * D.b` boxes. -/
+@[simp]
 theorem card_sourceWeightDiagram_of_mem_aPlaces {v : InfinitePlace (P.hostField (22 * D.e))}
     (hv : P.hostPlaceEquiv (22 * D.e) v ∈ D.aPlaces) :
     (D.sourceWeightDiagram v).card = x * D.b := by
   rw [D.sourceWeightDiagram_def, ite_eq_left (D.mem_aPlaces.mp hv), YoungDiagram.card_rect, one_mul]
 
 /-- Outside the a-places the source diagram is empty. -/
+@[simp]
 theorem sourceWeightDiagram_eq_bot_of_notMem_aPlaces
     {v : InfinitePlace (P.hostField (22 * D.e))}
     (hv : P.hostPlaceEquiv (22 * D.e) v ∉ D.aPlaces) : D.sourceWeightDiagram v = ⊥ := by

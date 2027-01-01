@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Collisio
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
 import TauCeti.GroupTheory.OrderOfElement.MarkedFibers
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.APlaceOrbit
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ConjugateFixed
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.SmallPrimeDisjointness
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.PrincipalLevel
@@ -83,15 +84,10 @@ theorem exists_isFullMark (D : AdmissibleData P vacuumBound x) (ι : ℂ →+* F
     have hne : w.conjPlace ≠ w := P.conjPlace_ne_of_even_orderOf_placeOfInt
       (P.natCast_mem_hostPadicPrime (22 * D.e) ι τ) (even_iff_two_dvd.mpr
         ((dvd_pow_self 2 D.e_pos.ne').trans (h.two_pow_dvd_orderOf_placeOfInt Fact.out)))
-    have hpartner_mem : τ * P.placeOfInt (22 * D.e) (-((p ^ P.o₀ p : ℕ) : ℤ)) ∈ D.aPlaces := by
-      rw [mem_aPlaces, map_mul, D.mem_aPlaces.mp hτ, one_mul, Nat.cast_pow,
-        P.placeOfInt_neg_pow _ _ h.odd_o₀, map_pow, P.o₀_eq_orderOf_unitsMap_placeOfInt (22 * D.e),
-        pow_orderOf_eq_one]
     have hconj_img : w.conjPlace ∈ D.aPlaces.image (P.hostPadicPrime (22 * D.e) p ι) := by
-      refine mem_image.mpr ⟨_, hpartner_mem, ?_⟩
-      rw [P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (22 * D.e) ι τ
+      refine mem_image.mpr ⟨_, (D.mul_placeOfInt_neg_pow_mem_aPlaces_iff h.odd_o₀ τ).mpr hτ, ?_⟩
+      rw [mul_comm τ, P.hostPadicPrime_placeOfInt_neg_pow_mul_eq_conjPlace (22 * D.e) ι τ
         h.legendreSym_eq_neg_one h.odd_o₀]
-      exact (HeightOneSpectrum.conjPlace_eq_restrictScalars_smul _).symm
     rcases lt_or_gt_of_ne hne.symm with hlt | hlt
     · exact Or.inl (mem_filter.mpr ⟨mem_image_of_mem _ hτ, hlt⟩)
     · exact Or.inr (mem_filter.mpr ⟨hconj_img, by rwa [HeightOneSpectrum.conjPlace_conjPlace]⟩)

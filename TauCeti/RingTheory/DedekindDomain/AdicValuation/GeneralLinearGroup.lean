@@ -9,8 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.ParahoricLift
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.FaithfullyFlat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Parahoric.Lift
 
 /-!
 # General linear groups over localizations and completions of Dedekind domains
@@ -48,12 +47,6 @@ namespace IsDedekindDomain.HeightOneSpectrum
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R]
   [Field K] [Algebra R K] [IsFractionRing R K]
 
-private theorem residue_comp_algebraMap_localization_surjective (v : HeightOneSpectrum R) :
-    Function.Surjective ((residue (v.adicCompletionIntegers K)).comp
-      (algebraMap (Localization.AtPrime v.asIdeal) (v.adicCompletionIntegers K))) := fun y ↦ by
-  obtain ⟨r, hr⟩ := v.residue_algebraMap_adicCompletionIntegers_surjective (K := K) y
-  exact ⟨algebraMap R _ r, by rwa [RingHom.comp_apply, ← IsScalarTower.algebraMap_apply]⟩
-
 /-- The natural map on parahoric cosets induced by `R_v → 𝒪_v` is a bijection. -/
 def parahoricCosetsEquivCompletion (v : HeightOneSpectrum R)
     {n α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] (τ : n → α) :
@@ -61,9 +54,8 @@ def parahoricCosetsEquivCompletion (v : HeightOneSpectrum R)
         parahoricSubgroup τ (maximalIdeal (Localization.AtPrime v.asIdeal)) ≃
       GL n (v.adicCompletionIntegers K) ⧸
         parahoricSubgroup τ (maximalIdeal (v.adicCompletionIntegers K)) :=
-  parahoricCosetsEquivOfIsLocalHom
-    (algebraMap (Localization.AtPrime v.asIdeal) (v.adicCompletionIntegers K))
-    v.residue_comp_algebraMap_localization_surjective τ
+  parahoricCosetsEquivOfResidueSurjective (v.localizationToCompletionIntegers (K := K))
+    v.residue_comp_localizationToCompletionIntegers_surjective τ
 
 /-- `parahoricCosetsEquivCompletion` sends the coset of `g` to the coset of its image in
 `GL n 𝒪_v`. -/
@@ -74,8 +66,7 @@ theorem parahoricCosetsEquivCompletion_mk (v : HeightOneSpectrum R)
     v.parahoricCosetsEquivCompletion (K := K) τ (QuotientGroup.mk g) =
       QuotientGroup.mk
         (GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := K)) g) := by
-  rw [parahoricCosetsEquivCompletion, parahoricCosetsEquivOfIsLocalHom_mk,
-    v.algebraMap_localization_adicCompletionIntegers (K := K)]
+  rw [parahoricCosetsEquivCompletion, parahoricCosetsEquivOfResidueSurjective_mk]
 
 /-- If a matrix in `GL n K` has completion image lying in `GL n 𝒪_v`, it lifts to `GL n R_v`. -/
 theorem exists_gl_localization_of_map_eq (v : HeightOneSpectrum R)
@@ -86,19 +77,18 @@ theorem exists_gl_localization_of_map_eq (v : HeightOneSpectrum R)
     ∃ L : GL n (Localization.AtPrime v.asIdeal),
       GeneralLinearGroup.map (algebraMap (Localization.AtPrime v.asIdeal) K) L = M ∧
       GeneralLinearGroup.map (v.localizationToCompletionIntegers (K := K)) L = M' := by
+  -- Read an equality of matrices over `K_v` as equalities of entries.
+  have hentry {N : GL n K} {N' : GL n (v.adicCompletionIntegers K)}
+      (h : GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) N =
+        GeneralLinearGroup.map (algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) N')
+      (a c : n) : IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) (N.val a c) :=
+    (v.isInteger_adicCompletionIntegers_algebraMap_iff (N.val a c)).mp ⟨N'.val a c, by
+      rw [← GeneralLinearGroup.map_apply, ← GeneralLinearGroup.map_apply, h]⟩
   have hmem : M ∈ (GeneralLinearGroup.map (n := n)
       (algebraMap (Localization.AtPrime v.asIdeal) K)).range :=
     (GeneralLinearGroup.mem_range_map_iff_of_injective
       (FaithfulSMul.algebraMap_injective (Localization.AtPrime v.asIdeal) K)).mpr
-      ⟨fun a c ↦ (v.isInteger_adicCompletionIntegers_algebraMap_iff (M.val a c)).mp
-          ⟨M'.val a c,
-            (congrArg (fun u : GL n (v.adicCompletion K) ↦ u.val a c) hM).symm⟩,
-       fun a c ↦ (v.isInteger_adicCompletionIntegers_algebraMap_iff (M⁻¹.val a c)).mp
-          ⟨M'⁻¹.val a c, by
-            have hinv := congrArg (fun u : GL n (v.adicCompletion K) ↦ (u⁻¹).val a c) hM
-            rw [← map_inv, ← map_inv, GeneralLinearGroup.val_map_apply,
-              GeneralLinearGroup.val_map_apply, Matrix.map_apply, Matrix.map_apply] at hinv
-            exact hinv.symm⟩⟩
+      ⟨hentry hM, hentry (by rw [map_inv, map_inv, hM])⟩
   obtain ⟨L, hL⟩ := hmem
   refine ⟨L, hL, GeneralLinearGroup.map_injective
     (f := algebraMap (v.adicCompletionIntegers K) (v.adicCompletion K)) Subtype.val_injective ?_⟩

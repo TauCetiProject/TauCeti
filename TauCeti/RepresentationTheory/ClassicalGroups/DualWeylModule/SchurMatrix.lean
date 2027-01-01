@@ -89,6 +89,8 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_one`, `TauCeti.DualWeylModule.schurMatrix_mul` and
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
   matrices, and `S(t • z) = t ^ |μ| • S(z)`.
+* `TauCeti.DualWeylModule.schurMatrix_bot` and `TauCeti.DualWeylModule.schurRep_bot_zero`: the Schur
+  matrices of the empty diagram are the identity, and its untwisted representation is trivial.
 * `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
   `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_mulVec_prod_evalVector`:
   `S(z) *ᵥ ev_y = ev_{z * y}` and its multi-place Kronecker-product lift.
@@ -443,6 +445,21 @@ theorem schurMatrix_smul (t : R) (z : Matrix (Fin N') (Fin N) R) :
   ext T U
   simp only [diagonal_mul, Finset.prod_pow_eq_pow_sum, BoundedSSYT.sum_weight, Matrix.smul_apply,
     smul_eq_mul]
+
+/-- The Schur matrix of the empty diagram is the identity, for every square matrix. -/
+@[simp]
+theorem schurMatrix_bot [DecidableEq (BoundedSSYT N ⊥)] (g : Matrix (Fin N) (Fin N) R) :
+    schurMatrix ⊥ g = 1 := by
+  have h (z : Matrix (Fin N) (Fin N) R) : schurMatrix ⊥ (0 : Matrix (Fin N) (Fin N) R) =
+      schurMatrix ⊥ z := by
+    simpa [YoungDiagram.card] using schurMatrix_smul ⊥ 0 z
+  rw [← h g, h 1, schurMatrix_one]
+
+/-- The untwisted Schur representation of the empty diagram is trivial. -/
+@[simp]
+theorem schurRep_bot_zero [DecidableEq (BoundedSSYT N ⊥)] (g : GL (Fin N) R) :
+    schurRep ⊥ 0 g = 1 :=
+  Units.ext (by simp)
 
 /-- **The character is the Schur polynomial.** The trace of the Schur matrix of `diagonal x` is the
 Schur polynomial of `μ` in `N` variables evaluated at `x`. -/

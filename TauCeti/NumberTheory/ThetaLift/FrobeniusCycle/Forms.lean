@@ -258,16 +258,23 @@ theorem Exponent.ext {β γ : Exponent N k n} (h : ∀ x, β.val x = γ.val x) :
 `Fin k`, one for each letter `s : ZMod N`. -/
 noncomputable def exponentEquivFunSym {N : ℕ} [NeZero N] (k n : ℕ) :
     Exponent N k n ≃ (ZMod N → Sym (Fin k) n) :=
-  { toFun := fun β s ↦ (Sym.equivNatSumOfFintype (Fin k) n).symm
-      ⟨fun b ↦ β.val (b, s), β.property s⟩
-    invFun := fun β ↦ ⟨Finsupp.equivFunOnFinite.symm fun p ↦
-        (Sym.equivNatSumOfFintype (Fin k) n (β p.2)).val p.1,
-      fun s ↦ by simp⟩
-    left_inv := fun β ↦ Exponent.ext fun ⟨b, s⟩ ↦ by simp
-    right_inv := fun β ↦ funext fun s ↦ (Sym.equivNatSumOfFintype (Fin k) n).injective (by
-      apply Subtype.ext
-      funext b
-      simp) }
+  (((Finsupp.equivFunOnFinite.trans (Equiv.curry _ _ _)).trans
+      (Equiv.piComm fun _ _ ↦ ℕ)).subtypeEquiv
+      (q := fun f ↦ ∀ s, ∑ b, f s b = n) fun _ ↦ Iff.rfl).trans <|
+    Equiv.subtypePiEquivPi.trans <|
+      Equiv.piCongrRight fun _ ↦ (Sym.equivNatSumOfFintype (Fin k) n).symm
+
+/-- The multiplicity of `b` in `exponentEquivFunSym k n β s` is `β.val (b, s)`. -/
+@[simp]
+theorem count_exponentEquivFunSym_apply {N : ℕ} [NeZero N] (k n : ℕ)
+    (β : Exponent N k n) (s : ZMod N) (b : Fin k) :
+    Multiset.count b (exponentEquivFunSym k n β s : Multiset (Fin k)) = β.val (b, s) := by
+  have h (m : Sym (Fin k) n) : (Sym.equivNatSumOfFintype (Fin k) n m).val b =
+      Multiset.count b (m : Multiset (Fin k)) := by
+    simp [Sym.equivNatSumOfFintype, Sym.coe_equivNatSum_apply_apply]
+  have hβ : exponentEquivFunSym k n β s = (Sym.equivNatSumOfFintype (Fin k) n).symm
+      ⟨fun a ↦ β.val (a, s), β.property s⟩ := rfl
+  rw [← h, hβ, Equiv.apply_symm_apply]
 
 /-- The entry of `(exponentEquivFunSym k n).symm f` at `(b, s)` is the multiplicity of `b` in
 `f s`. -/
@@ -275,14 +282,7 @@ noncomputable def exponentEquivFunSym {N : ℕ} [NeZero N] (k n : ℕ) :
 theorem exponentEquivFunSym_symm_apply_val {N : ℕ} [NeZero N] (k n : ℕ)
     (f : ZMod N → Sym (Fin k) n) (b : Fin k) (s : ZMod N) :
     ((exponentEquivFunSym k n).symm f).val (b, s) = Multiset.count b (f s : Multiset (Fin k)) := by
-  simp [exponentEquivFunSym, Sym.equivNatSumOfFintype, Sym.coe_equivNatSum_apply_apply]
-
-/-- The multiplicity of `b` in `exponentEquivFunSym k n β s` is `β.val (b, s)`. -/
-@[simp]
-theorem count_exponentEquivFunSym_apply {N : ℕ} [NeZero N] (k n : ℕ)
-    (β : Exponent N k n) (s : ZMod N) (b : Fin k) :
-    Multiset.count b (exponentEquivFunSym k n β s : Multiset (Fin k)) = β.val (b, s) := by
-  rw [← exponentEquivFunSym_symm_apply_val, Equiv.symm_apply_apply]
+  rw [← count_exponentEquivFunSym_apply, Equiv.apply_symm_apply]
 
 /-- The exponents of block degree `n` are independently counted by stars and bars in
 each letter. -/
