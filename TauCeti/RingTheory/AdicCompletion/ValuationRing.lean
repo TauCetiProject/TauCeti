@@ -6,16 +6,41 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
+public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+
+import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+import Mathlib.RingTheory.KrullDimension.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Principal
+import TauCeti.RingTheory.AdicCompletion.Regular.Basic
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.KrullDimension.LocalRing
+import TauCeti.RingTheory.Valuation.FinsetDvd
+import TauCeti.RingTheory.Valuation.AdicSeparated
 
 /-!
 # Adic completions of pre-valuation rings
 
 This file provides the `PreValuationRing` instance for the `I`-adic completion of a
 `PreValuationRing` `R` in two cases: `R` is `I`-adically precomplete, or `I` is principal.
+
+For a principal ideal `(t)`, every nonzero element of the completion `R̂` is associated to an
+element of `R`, so ideals of `R̂` are detected on `R` and the Krull dimension does not grow. When
+`t` is a regular nonunit, `R̂` is moreover a domain, hence a valuation ring.
+
+For a valuation domain `V` of rank at most one and a nonzero nonunit `t`, this makes the
+`t`-adic completion `V̂` a valuation domain of rank exactly one, into which `V` embeds by an
+injective local homomorphism (`AdicCompletion.algebraMap_injective_of_krullDimLE_one` and
+`AdicCompletion.isLocalHom_algebraMap_of_ne_top`), that is, by an extension of valuation rings. By
+`IsAdicComplete.span_singleton_iff_of_krullDimLE_one` the resulting notion of completeness does
+not depend on `t`. If `V` is absolutely integrally closed, so is `V̂`: roots of a monic polynomial
+over `V̂` are limits of roots of its approximations over `V`. Complete absolutely integrally closed
+valuation domains of rank one are the test rings of the arc-topology in its variants for an
+element or an ideal, and completion is how a general test is replaced by a complete one.
 
 ## Main results
 
@@ -25,6 +50,21 @@ This file provides the `PreValuationRing` instance for the `I`-adic completion o
   element of the `(t)`-adic completion of `R` is associated to an element of `R`.
 * `AdicCompletion.preValuationRing_span_singleton`: instance showing the `(t)`-adic completion of a
   `PreValuationRing` is a `PreValuationRing`.
+* `AdicCompletion.comap_algebraMap_le_comap_iff`: inclusion of ideals of the `(t)`-adic completion
+  of a `PreValuationRing` is detected on their preimages.
+* `AdicCompletion.ringKrullDim_span_singleton_le`, `AdicCompletion.krullDimLE_span_singleton`: the
+  `(t)`-adic completion of a `PreValuationRing` has at most its Krull dimension.
+* `AdicCompletion.isDomain_span_singleton`, `AdicCompletion.valuationRing_span_singleton`: for a
+  regular nonunit `t`, the `(t)`-adic completion of a `PreValuationRing` is a valuation domain.
+* `AdicCompletion.ringKrullDim_span_singleton_eq_one`: the completion of a valuation domain of rank
+  at most one at a nonzero nonunit has rank exactly one.
+* `AdicCompletion.isAbsolutelyIntegrallyClosed_span_singleton`: instance showing the `(t)`-adic
+  completion of an absolutely integrally closed valuation domain is absolutely integrally closed.
+
+## References
+
+* B. Bhatt and A. Mathew, *The arc-topology*, Duke Math. J. 170 (2021), 1899–1988,
+  arXiv:1807.04725v4, Proposition 6.2.
 
 ## Provenance
 
@@ -93,6 +133,166 @@ instance preValuationRing_span_singleton : PreValuationRing (AdicCompletion (spa
         ((map_dvd (algebraMap R (AdicCompletion (span {t}) R)) ⟨c, hc.symm⟩))).trans ha.dvd
       exact ⟨d, .inr hd.symm⟩
 
+/-- In the `(t)`-adic completion of a ring with total divisibility, inclusion of ideals is detected
+on their preimages in the ring. -/
+theorem comap_algebraMap_le_comap_iff {P Q : Ideal (AdicCompletion (span {t}) R)} :
+    P.comap (algebraMap R _) ≤ Q.comap (algebraMap R _) ↔ P ≤ Q := by
+  refine ⟨fun h x hx ↦ ?_, fun h ↦ Ideal.comap_mono h⟩
+  rcases eq_or_ne x 0 with rfl | hx0
+  · exact Q.zero_mem
+  obtain ⟨a, ha⟩ := exists_associated_algebraMap hx0
+  exact (Q.mem_iff_of_associated ha).mp (h ((P.mem_iff_of_associated ha).mpr hx))
+
+/-- The `(t)`-adic completion of a ring with total divisibility has at most the Krull dimension of
+the ring. -/
+theorem ringKrullDim_span_singleton_le :
+    ringKrullDim (AdicCompletion (span {t}) R) ≤ ringKrullDim R :=
+  Order.krullDim_le_of_strictMono
+    (fun P ↦ ⟨P.asIdeal.comap (algebraMap R (AdicCompletion (span {t}) R)), inferInstance⟩)
+    (Monotone.strictMono_of_injective (fun _ _ h ↦ Ideal.comap_mono h) fun _ _ h ↦
+      PrimeSpectrum.ext <| le_antisymm
+        (comap_algebraMap_le_comap_iff.mp (congrArg PrimeSpectrum.asIdeal h).le)
+        (comap_algebraMap_le_comap_iff.mp (congrArg PrimeSpectrum.asIdeal h).ge))
+
+/-- The `(t)`-adic completion of a ring with total divisibility of dimension at most `n` has
+dimension at most `n`. -/
+instance krullDimLE_span_singleton {n : ℕ} [Ring.KrullDimLE n R] :
+    Ring.KrullDimLE n (AdicCompletion (span {t}) R) :=
+  Ring.krullDimLE_iff.mpr (ringKrullDim_span_singleton_le.trans (Ring.krullDimLE_iff.mp ‹_›))
+
+/-- The `(t)`-adic completion of a ring with total divisibility is a domain when `t` is a regular
+nonunit. -/
+theorem isDomain_span_singleton (ht : IsRegular t) (ht' : ¬IsUnit t) :
+    IsDomain (AdicCompletion (span {t}) R) := by
+  have : Nontrivial (AdicCompletion (span {t}) R) := by
+    rw [← not_subsingleton_iff_nontrivial, Ideal.subsingleton_adicCompletion_iff,
+      Ideal.span_singleton_eq_top]
+    exact ht'
+  have : NoZeroDivisors (AdicCompletion (span {t}) R) :=
+    ht.adicCompletion.noZeroDivisors_of_isHausdorff
+  exact NoZeroDivisors.to_isDomain _
+
+/-- A `(t)`-adic completion of a ring with total divisibility which is a domain is a valuation
+ring. By `AdicCompletion.isDomain_span_singleton` this applies when `t` is a regular nonunit. -/
+instance valuationRing_span_singleton [IsDomain (AdicCompletion (span {t}) R)] :
+    ValuationRing (AdicCompletion (span {t}) R) where
+
 end SpanSingleton
+
+section RankOne
+
+variable {V : Type*} [CommRing V] [IsDomain V] [ValuationRing V] [Ring.KrullDimLE 1 V] {t : V}
+
+/-- The `(t)`-adic completion of a valuation domain of rank at most one has Krull dimension exactly
+one when `t` is a nonzero nonunit. -/
+theorem ringKrullDim_span_singleton_eq_one (ht0 : t ≠ 0) (ht : ¬IsUnit t) :
+    ringKrullDim (AdicCompletion (span {t}) V) = 1 := by
+  have := isDomain_span_singleton (isRegular_iff_ne_zero.mpr ht0) ht
+  set τ := algebraMap V (AdicCompletion (span {t}) V) t
+  have hτ0 : τ ≠ 0 := (map_ne_zero_iff _ (algebraMap_injective_of_krullDimLE_one ht)).mpr ht0
+  have hτ : ¬IsUnit τ :=
+    IsAdicComplete.not_isUnit_of_mem (I := span {τ}) (mem_span_singleton_self τ)
+  -- `τ` is a nonzero nonunit, so the completion is not a field.
+  have hfield : ¬IsField (AdicCompletion (span {t}) V) := fun h ↦
+    have ⟨_, hb⟩ := h.mul_inv_cancel hτ0
+    hτ (IsUnit.of_mul_eq_one _ hb)
+  refine ringKrullDim_eq_one_iff_of_isLocalRing_isDomain.mpr
+    ⟨hfield, fun x hx y hy ↦ ?_⟩
+  obtain ⟨n, hn⟩ := TauCeti.IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one
+    (Ring.krullDimLE_iff.mp inferInstance) (mem_nonZeroDivisors_of_ne_zero hx) hy
+  exact ⟨n, mem_span_singleton.mpr hn⟩
+
+end RankOne
+
+section RootApproximation
+
+open Polynomial TauCeti
+
+variable {R : Type*} [CommRing R] [PreValuationRing R] {t : R}
+  [IsDomain (AdicCompletion (span {t}) R)]
+
+/-- One step of the approximation of a root: if `t ^ (d * k)` divides `P(α)` for a monic `P` of
+degree `d > 0` over the completion of an absolutely integrally closed ring, then some `β` with
+`t ^ k ∣ β - α` has `t ^ (d * (k + 1)) ∣ P(β)`. -/
+private theorem exists_pow_dvd_sub_and_pow_dvd_eval [IsAbsolutelyIntegrallyClosed R]
+    {P : (AdicCompletion (span {t}) R)[X]} (hP : P.Monic) (hd : 0 < P.natDegree)
+    {α : AdicCompletion (span {t}) R} {k : ℕ}
+    (hα : algebraMap R _ t ^ (P.natDegree * k) ∣ P.eval α) :
+    ∃ β, algebraMap R _ t ^ k ∣ β - α ∧ algebraMap R _ t ^ (P.natDegree * (k + 1)) ∣ P.eval β := by
+  classical
+  set τ := algebraMap R (AdicCompletion (span {t}) R) t
+  set d := P.natDegree
+  obtain ⟨Q, hQm, hQd, hQ⟩ := exists_monic_algebraMap_pow_dvd_eval_sub hP (d * (k + 1))
+  -- The image `Q'` of `Q` in the completion splits, with `d` roots.
+  set Q' := Q.map (algebraMap R (AdicCompletion (span {t}) R))
+  have hQ's : Q'.Splits := (IsAbsolutelyIntegrallyClosed.splits hQm).map _
+  have hQ'm : Q'.Monic := hQm.map _
+  have hcard : Q'.roots.card = d := by
+    rw [← hQ's.natDegree_eq_card_roots, hQm.natDegree_map, hQd]
+  -- Choose the root `β` closest to `α`: every `α - r` over the roots `r` divides `α - β`.
+  have hne : Q'.roots.toFinset.Nonempty := by
+    rw [Multiset.toFinset_nonempty, ne_eq, ← Multiset.card_eq_zero, hcard]
+    exact hd.ne'
+  obtain ⟨β, hβ, hβmax⟩ := PreValuationRing.exists_mem_forall_dvd' hne (α - ·)
+  rw [Multiset.mem_toFinset] at hβ
+  refine ⟨β, ?_, ?_⟩
+  · have h₁ : τ ^ (d * k) ∣ (Q'.roots.map (α - ·)).prod := by
+      have h := (pow_dvd_pow τ (Nat.mul_le_mul_left d k.le_succ)).trans (hQ α)
+      rw [← hQ's.eval_eq_prod_roots_of_monic hQ'm]
+      simpa using dvd_sub hα h
+    have h₂ : (Q'.roots.map (α - ·)).prod ∣ (α - β) ^ d :=
+      calc (Q'.roots.map (α - ·)).prod ∣ (Q'.roots.map fun _ ↦ α - β).prod :=
+            Multiset.prod_dvd_prod_of_dvd _ _ fun r hr ↦ hβmax r (Multiset.mem_toFinset.mpr hr)
+        _ = (α - β) ^ d := by rw [Multiset.map_const', Multiset.prod_replicate, hcard]
+    have h₃ : (τ ^ k) ^ d ∣ (α - β) ^ d := by
+      rw [← pow_mul, mul_comm]
+      exact h₁.trans h₂
+    exact dvd_sub_comm.mp ((IsIntegrallyClosed.pow_dvd_pow_iff hd.ne').mp h₃)
+  · have h₀ : Q'.eval β = 0 := (mem_roots hQ'm.ne_zero).mp hβ
+    simpa [h₀] using hQ β
+
+end RootApproximation
+
+section AbsolutelyIntegrallyClosed
+
+open Polynomial TauCeti
+
+variable {R : Type*} [CommRing R] {t : R}
+
+/-- The `(t)`-adic completion of an absolutely integrally closed valuation domain is absolutely
+integrally closed. -/
+instance isAbsolutelyIntegrallyClosed_span_singleton [IsDomain R] [ValuationRing R]
+    [IsAbsolutelyIntegrallyClosed R] :
+    IsAbsolutelyIntegrallyClosed (AdicCompletion (span {t}) R) := by
+  -- A root of a monic `P` of degree `d` is the limit of roots of monic approximations of `P` over
+  -- `R`, each chosen closest to the previous one.
+  rcases eq_or_ne t 0 with rfl | ht0
+  · exact .of_surjective _ (algebraMap_surjective (span {0}))
+  by_cases ht : IsUnit t
+  · have : Subsingleton (AdicCompletion (span {t}) R) :=
+      Ideal.subsingleton_adicCompletion_iff.mpr (span_singleton_eq_top.mpr ht)
+    exact .of_subsingleton
+  have := isDomain_span_singleton (isRegular_iff_ne_zero.mpr ht0) ht
+  refine ⟨fun P hP hd ↦ ?_⟩
+  set τ := algebraMap R (AdicCompletion (span {t}) R) t
+  set d := P.natDegree
+  -- Approximate roots: `u k` is a point at which `P` is divisible by `τ ^ (d * k)`, and
+  -- consecutive points agree modulo `τ ^ k`.
+  choose f hf₁ hf₂ using fun k (α : AdicCompletion (span {t}) R) (h : τ ^ (d * k) ∣ P.eval α) ↦
+    exists_pow_dvd_sub_and_pow_dvd_eval hP hd h
+  let u : (k : ℕ) → {α // τ ^ (d * k) ∣ P.eval α} := fun k ↦
+    Nat.rec ⟨0, by simp⟩ (fun k a ↦ ⟨f k a.val a.property, hf₂ k a.val a.property⟩) k
+  obtain ⟨L, hL⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem (I := span {τ})
+    (u := fun k ↦ (u k).val) fun k ↦
+      (Ideal.mem_span_singleton_pow_smul_top_iff τ _ k).mpr (hf₁ k (u k).val (u k).property)
+  -- The limit `L` is a root, as `P(L)` is divisible by every power of `τ`.
+  refine ⟨L, IsHausdorff.eq_zero_of_forall_pow_dvd τ fun k ↦ ?_⟩
+  have h₁ : τ ^ k ∣ P.eval (u k).val :=
+    (pow_dvd_pow τ (Nat.le_mul_of_pos_left k hd)).trans (u k).property
+  have h₂ : τ ^ k ∣ P.eval (u k).val - P.eval L :=
+    ((Ideal.mem_span_singleton_pow_smul_top_iff τ _ k).mp (hL k)).trans (sub_dvd_eval_sub _ _ P)
+  simpa using dvd_sub h₁ h₂
+
+end AbsolutelyIntegrallyClosed
 
 end AdicCompletion
