@@ -212,7 +212,8 @@ noncomputable def externalProductPiπ (i : ι) :
 
 /-- The projection of an external product to the base change of `U i`, followed by the projection of
 the base change, is the projection to `U i`. -/
-@[reassoc (attr := simp)]
+-- The reassociated lemma is not a simp lemma, as `simp` proves it from this one.
+@[simp, reassoc]
 theorem externalProductPiπ_hom_left_fst (i : ι) :
     (externalProductPiπ ha hc U i).hom.hom.left ≫ pullbackFst (c.proj i).left (U i) =
       externalProductPiProj ha hc U i :=
