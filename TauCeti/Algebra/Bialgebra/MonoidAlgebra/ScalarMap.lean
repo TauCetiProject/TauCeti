@@ -43,13 +43,6 @@ namespace BialgHom
 variable {k L M N H X : Type*} [CommSemiring k] [CommSemiring L] [CommSemiring M] [CommSemiring N]
   [Algebra k L] [Algebra k M] [Algebra k N] [Semiring H] [Bialgebra k H] [CommMonoid X]
 
-/-- Two morphisms of bialgebras out of `L ⊗[k] H` are equal if they agree on the elements
-`1 ⊗ h`. -/
-theorem ext_one_tmul {B : Type*} [Semiring B] [Bialgebra L B] [Algebra k B]
-    [IsScalarTower k L B] {f f' : L ⊗[k] H →ₐc[L] B}
-    (h : ∀ x : H, f (1 ⊗ₜ x) = f' (1 ⊗ₜ x)) : f = f' :=
-  coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext h))
-
 /-- The extension of scalars of a morphism `f : L ⊗[k] H → L[X]` along a homomorphism `ι : L → M` of
 `k`-algebras. It is the morphism `M ⊗[k] H → M[X]` whose value at `1 ⊗ h` is obtained from
 `f (1 ⊗ h)` by applying `ι` to the coefficients. -/
@@ -142,7 +135,6 @@ theorem exists_mapScalars_eq_iff {ι : L →ₐ[k] M} (hι : Function.Injective 
       rw [comp_apply, BialgEquiv.coe_toBialgHom, h1, map_smul, MonoidAlgebra.coeff_smul]
       exact mul_mem ⟨l, rfl⟩ (hF h x)
   refine ⟨f, ?_⟩
-  rw [mapScalars, hf, comp_assoc]
-  exact BialgHom.ext fun x ↦ congrArg F (e.apply_symm_apply x)
+  rw [mapScalars, hf, comp_assoc, BialgEquiv.comp_symm, comp_id]
 
 end BialgHom

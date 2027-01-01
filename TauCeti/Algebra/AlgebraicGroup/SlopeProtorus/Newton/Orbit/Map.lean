@@ -80,7 +80,8 @@ theorem mapScalars_frobenius_newtonHom (b : WithConv (H →ₐ[E] Breve E)) :
   refine BialgHom.mapScalars_eq_iff.2 fun h ↦ ?_
   have hb := newtonHom_mapValue_frobenius_rTensor b (1 ⊗ₜ h)
   rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at hb
-  exact hb
+  ext x
+  simpa using congrArg (·.coeff x) hb
 
 /-- The Newton morphism of the `σ`-conjugate `g b σ(g)⁻¹` is the conjugate by `g` of the Newton
 morphism of `b`. -/
@@ -145,30 +146,42 @@ private theorem exists_newtonOrbitSpace (x : KottwitzSet E H) :
       (ι : AlgebraicClosure E →ₐ[E] M) (j : Breve E →ₐ[E] M),
       DiagonalizableHomClasses.mapScalars ι q.val =
         DiagonalizableHomClasses.mapScalars j x.newtonClass := by
-  obtain ⟨M, _, _, _, ι, j, hT⟩ := exists_isAlgClosed_forall_exists_algHom_extends_galAction E
+  obtain ⟨M, _, _, _, ι, j, -, hT⟩ := exists_isAlgClosed_forall_exists_algEquiv_extends_galAction E
   obtain ⟨c, hc⟩ := SlopeProtorus.mapScalars_surjective ι
     (DiagonalizableHomClasses.mapScalars j x.newtonClass)
+  let : MulAction (Field.absoluteGaloisGroup E)
+      (DiagonalizableHomClasses E H (Multiplicative ℚ) (AlgebraicClosure E)) :=
+    MulAction.compHom _ Field.absoluteGaloisGroup.toAlgEquiv.toMonoidHom
+  have hact (σ : Field.absoluteGaloisGroup E) :
+      σ • c = Field.absoluteGaloisGroup.toAlgEquiv σ • c :=
+    MulAction.compHom_smul_def ..
   -- If the action of `σ` on `Breve E` fixes the class of the Newton morphism, then `σ` fixes `c`.
-  have key (σ : Gal(AlgebraicClosure E/E))
+  have key (σ : Field.absoluteGaloisGroup E)
       (hσ : galAction (restrictMaximalUnramifiedHom E σ) • x.newtonClass = x.newtonClass) :
       σ • c = c := by
     obtain ⟨T, hTι, hTj⟩ := hT σ
+    rw [hact]
     exact DiagonalizableHomClasses.smul_eq_self_of_mapScalars_eq
       (DiagonalizableHomClasses.mapScalars_injective ι) hc hTι hTj hσ
-  refine ⟨⟨c, fun σ ↦ ?_⟩, M, inferInstance, inferInstance, inferInstance, ι, j, hc⟩
+  have hopen : IsOpen (MulAction.stabilizer (Field.absoluteGaloisGroup E) c :
+      Set (Field.absoluteGaloisGroup E)) := by
+    -- The absolute Galois group inherits the Krull topology of these automorphisms.
+    have hcont : Continuous (Field.absoluteGaloisGroup.toAlgEquiv (k := E)) := continuous_id
+    convert (DiagonalizableHomClasses.isOpen_stabilizer c).preimage hcont using 1
+    ext σ
+    simp only [Set.mem_preimage, SetLike.mem_coe, MulAction.mem_stabilizer_iff, hact]
   -- Inertia acts trivially on `Breve E`, and a Frobenius lift acts as the Frobenius.
   obtain ⟨φ, hφ⟩ := exists_isArithFrobeniusLift (K := E)
-  let act : MulAction Gal(AlgebraicClosure E/E)
-      (DiagonalizableHomClasses E H (Multiplicative ℚ) (AlgebraicClosure E)) := inferInstance
-  let : MulAction (Field.absoluteGaloisGroup E)
-      (DiagonalizableHomClasses E H (Multiplicative ℚ) (AlgebraicClosure E)) := act
-  refine hφ.smul_eq_self_of_forall_mem_inertiaSubgroup
-    (Subgroup.isClosed_of_isOpen _ (DiagonalizableHomClasses.isOpen_stabilizer c))
-    (fun g hg ↦ key g ?_) (key φ ?_) σ
-  · rw [← ker_restrictMaximalUnramifiedHom, MonoidHom.mem_ker] at hg
-    rw [hg, map_one, one_smul]
-  · rw [isArithFrobeniusLift_def.1 hφ, ← frobenius_eq_galAction]
-    exact frobenius_smul_newtonClass x
+  have hfix (σ : Field.absoluteGaloisGroup E) : σ • c = c := by
+    refine hφ.smul_eq_self_of_forall_mem_inertiaSubgroup (Subgroup.isClosed_of_isOpen _ hopen)
+      (fun g hg ↦ key g ?_) (key φ ?_) σ
+    · rw [← ker_restrictMaximalUnramifiedHom, MonoidHom.mem_ker] at hg
+      rw [hg, map_one, one_smul]
+    · rw [isArithFrobeniusLift_def.1 hφ, ← frobenius_eq_galAction]
+      exact frobenius_smul_newtonClass x
+  refine ⟨⟨c, fun σ ↦ ?_⟩, M, inferInstance, inferInstance, inferInstance, ι, j, hc⟩
+  simpa only [hact, MulEquiv.apply_symm_apply] using
+    hfix (Field.absoluteGaloisGroup.toAlgEquiv.symm σ)
 
 /-- **The Newton map** `ν : B(G) → N(G)` of an affine group `G = Spec H` of finite type over a
 nonarchimedean local field `E`. Its value at the class of `b` is the element of the Newton orbit
@@ -198,6 +211,7 @@ theorem newtonMap_eq_iff {x : KottwitzSet E H} {q : NewtonOrbitSpace E H} {M : T
     Subtype.val_inj, eq_comm]
 
 /-- **The Newton map is functorial in `G`.** -/
+@[simp]
 theorem newtonMap_mapDomain {H' : Type u} [CommRing H'] [HopfAlgebra E H'] [Algebra.FiniteType E H']
     (f : H' →ₐc[E] H) (x : KottwitzSet E H) :
     newtonMap (AlgHom.TwistedConjClasses.mapDomain _ f x) = NewtonOrbitSpace.map f x.newtonMap := by

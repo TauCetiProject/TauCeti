@@ -37,6 +37,8 @@ Galois extension be recognised over an algebraic closure.
   original algebra.
 * `AlgHom.counitAlgHom_comp_baseChange_iff`: test preservation of the counit on the original
   algebra.
+* `BialgHom.ext_one_tmul`: a bialgebra morphism out of a scalar extension is determined by its
+  restriction to the original bialgebra.
 * `BialgHom.coe_tensorProduct_map_id`: the scalar extension of a bialgebra morphism is
   that of the underlying linear map.
 * `BialgEquiv.baseChange`: the base change `A ⊗[R] H ≃ₐc[A] A ⊗[R] G` of a bialgebra equivalence
@@ -126,6 +128,13 @@ theorem _root_.AlgHom.counitAlgHom_comp_baseChange_iff (F : T ⊗[R] H →ₐ[T]
         (Algebra.ofId R T).comp (Bialgebra.counitAlgHom R H) := by
   rw [← (AlgHom.liftEquiv R T H T).symm.injective.eq_iff, AlgHom.ext_iff, AlgHom.ext_iff]
   simp [Algebra.algebraMap_eq_smul_one]
+
+/-- Two morphisms of bialgebras out of a scalar extension `T ⊗[R] H` are equal if they agree on the
+elements `1 ⊗ h`. -/
+theorem _root_.BialgHom.ext_one_tmul {B : Type*} [Semiring B] [_root_.Bialgebra T B] [Algebra R B]
+    [IsScalarTower R T B] {f f' : T ⊗[R] H →ₐc[T] B}
+    (h : ∀ x : H, f (1 ⊗ₜ x) = f' (1 ⊗ₜ x)) : f = f' :=
+  BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext h))
 
 end ScalarExtension
 

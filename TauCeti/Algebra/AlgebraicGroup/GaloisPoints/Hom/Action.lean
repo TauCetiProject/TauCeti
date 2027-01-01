@@ -82,8 +82,8 @@ theorem smul_bialgHom_comp (φ : H' →ₐc[k] H) (g : GaloisPoints k H L) (f : 
     (BialgHom.comp_pointConjugationAlgHom_mapDomain
       (Bialgebra.TensorProduct.map (.id L L) φ) (baseChangeEquiv k L H g)).symm
 
-/-- The map on conjugacy classes `[f] ↦ [φ ∘ f]` of a homomorphism `G → G'` over `k`, given by its
-coordinate map `φ`. -/
+/-- The map on conjugacy classes `[f] ↦ [u ∘ f]` of a homomorphism `u : G → G'` over `k`, given by
+its coordinate map `φ`. In coordinates it is `[f] ↦ [f ∘ (id ⊗ φ)]`. -/
 noncomputable def mapBialgHomQuotient (φ : H' →ₐc[k] H) :
     MulAction.orbitRel.Quotient (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] B) →
       MulAction.orbitRel.Quotient (GaloisPoints k H' L) (L ⊗[k] H' →ₐc[L] B) :=
@@ -125,9 +125,7 @@ variable {k L H B : Type*} [CommSemiring k] [CommRing L] [Algebra k L] [CommSemi
 /-- Conjugation fixes the central homomorphisms. -/
 theorem smul_bialgHom_eq_self_of_isCentralPoint
     (hf : HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv f.toAlgHom)) : g • f = f := by
-  refine BialgHom.coe_toAlgHom_injective ?_
-  rw [smul_bialgHom_def, BialgHom.comp_toAlgHom, HopfAlgebra.pointConjugationBialgEquiv_toAlgHom]
-  exact hf.comp_pointConjugationAlgHom_eq_self _
+  rw [smul_bialgHom_def, hf.comp_pointConjugationBialgEquiv_eq_self]
 
 -- Keep this rewrite explicit because it requires a proof of centrality for the second argument.
 /-- A homomorphism is conjugate to a central homomorphism precisely when they are equal. -/
@@ -143,9 +141,7 @@ theorem quotientMk_eq_quotientMk_iff_of_isCentralPoint {f' : L ⊗[k] H →ₐc[
 theorem isCentralPoint_smul_bialgHom_iff :
     HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv (g • f).toAlgHom) ↔
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv f.toAlgHom) := by
-  rw [← HopfAlgebra.isCentralPoint_mapDomain_bialgEquiv_iff
-    (HopfAlgebra.pointConjugationBialgEquiv (baseChangeEquiv k L H g)) (toConv f.toAlgHom),
-    BialgHom.mapDomain_apply, smul_bialgHom_def, BialgHom.comp_toAlgHom, ofConv_toConv]
+  rw [smul_bialgHom_def, HopfAlgebra.isCentralPoint_comp_pointConjugationBialgEquiv_iff]
 
 end Central
 

@@ -10,10 +10,11 @@ public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.ScalarMap
 public import Mathlib.FieldTheory.Normal.Defs
 import Mathlib.FieldTheory.KrullTopology
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints.Conjugacy
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.FiniteType.Generators
-import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Conjugacy classes of homomorphisms from a diagonalizable group
@@ -134,19 +135,18 @@ theorem exists_smul_eq_of_smul_mapScalars_eq {k L M H X : Type*} [CommRing k] [F
   let := ι.toRingHom.toAlgebra
   have : IsScalarTower k L M := .of_algebraMap_eq fun a ↦ (ι.commutes a).symm
   -- `x` has values in an `L`-subalgebra `A` of `M` of finite type, which has a point `p` over `L`.
-  let F : L ⊗[k] H →ₐ[L] M := AlgHom.liftEquiv k L H M ((equiv k H M).symm x).ofConv
-  let A := F.range
-  have : Algebra.FiniteType L A := .of_surjective F.rangeRestrict F.rangeRestrict_surjective
-  obtain ⟨p⟩ := nonempty_algHom (k := L) (K := L) (A := A)
+  obtain ⟨A, s, hs, ⟨p⟩⟩ := exists_subalgebra_mapValue_val_eq L
+    (AlgHom.baseChangePointsMulEquiv (K := L) ((equiv k H M).symm x))
   let i : A →ₐ[k] M := A.val.restrictScalars k
   let j : L →ₐ[k] A := (Algebra.ofId L A).restrictScalars k
   let q : A →ₐ[k] L := p.restrictScalars k
-  let y : GaloisPoints k H A := equiv k H A <| toConv <|
-    (F.rangeRestrict.restrictScalars k).comp Algebra.TensorProduct.includeRight
+  let y : GaloisPoints k H A := equiv k H A (AlgHom.baseChangePointsMulEquiv.symm s)
   have hy : mapValue H i y = x := by
     ext a
-    simp [y, i, F]
-  have hij : i.comp j = ι := rfl
+    simpa [y, i] using DFunLike.congr_fun (congrArg WithConv.ofConv hs) (1 ⊗ₜ[k] a)
+  have hij : i.comp j = ι := by
+    ext a
+    simp [i, j, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra]
   have hqj : q.comp j = .id k L := by
     ext a
     simp [q, j, Algebra.ofId_apply]
@@ -206,8 +206,8 @@ theorem mk_smul (g : GaloisPoints k H L) (f : L ⊗[k] H →ₐc[L] MonoidAlgebr
     mk (g • f) = mk f :=
   (mk_eq_mk_iff.2 ⟨g, rfl⟩).symm
 
-/-- The map on conjugacy classes `[f] ↦ [φ ∘ f]` of a homomorphism `G → G'` over `k`, given by its
-coordinate map `φ`. -/
+/-- The map on conjugacy classes `[f] ↦ [u ∘ f]` of a homomorphism `u : G → G'` over `k`, given by
+its coordinate map `φ`. In coordinates it is `[f] ↦ [f ∘ (id ⊗ φ)]`. -/
 noncomputable def map (φ : H' →ₐc[k] H) :
     DiagonalizableHomClasses k H X L → DiagonalizableHomClasses k H' X L :=
   GaloisPoints.mapBialgHomQuotient φ
@@ -267,7 +267,7 @@ theorem map_mapScalars (φ : H' →ₐc[k] H) (ι : L →ₐ[k] M) (c : Diagonal
 /-- The automorphisms `σ` of `L` over `k` act on the conjugacy classes of homomorphisms
 `D(X)_L → G_L` by `σ • [f] = [σ f]`, where `σ f` is obtained by applying `σ` to the coefficients
 of `f`. -/
-noncomputable instance : MulAction (L ≃ₐ[k] L) (DiagonalizableHomClasses k H X L) where
+@[no_expose] noncomputable instance : MulAction (L ≃ₐ[k] L) (DiagonalizableHomClasses k H X L) where
   smul σ := mapScalars (σ : L →ₐ[k] L)
   one_smul := mapScalars_id
   mul_smul σ τ c := (mapScalars_mapScalars (σ : L →ₐ[k] L) (τ : L →ₐ[k] L) c).symm
@@ -280,15 +280,15 @@ theorem smul_def (σ : L ≃ₐ[k] L) (c : DiagonalizableHomClasses k H X L) :
 /-- The Galois conjugate of the class of `f` is the class of the Galois conjugate of `f`. -/
 @[simp]
 theorem smul_mk (σ : L ≃ₐ[k] L) (f : L ⊗[k] H →ₐc[L] MonoidAlgebra L X) :
-    σ • mk f = mk (BialgHom.mapScalars (σ : L →ₐ[k] L) f) :=
-  mapScalars_mk _ f
+    σ • mk f = mk (BialgHom.mapScalars (σ : L →ₐ[k] L) f) := by
+  rw [smul_def, mapScalars_mk]
 
 /-- The extension of scalars of `σ • c` along `ι` is the extension of scalars of `c` along
 `ι ∘ σ`. -/
 @[simp]
 theorem mapScalars_smul (ι : L →ₐ[k] M) (σ : L ≃ₐ[k] L) (c : DiagonalizableHomClasses k H X L) :
-    mapScalars ι (σ • c) = mapScalars (ι.comp (σ : L →ₐ[k] L)) c :=
-  mapScalars_mapScalars ι _ c
+    mapScalars ι (σ • c) = mapScalars (ι.comp (σ : L →ₐ[k] L)) c := by
+  rw [smul_def, mapScalars_mapScalars]
 
 /-- **Transport of invariance.** Suppose that a class `c` over `L` and a class `d` over `N` agree
 over `M`. Let `T` be an endomorphism of `M` which restricts to automorphisms `σ` of `L` and `ρ` of
@@ -307,8 +307,8 @@ theorem smul_eq_self_of_mapScalars_eq {c : DiagonalizableHomClasses k H X L}
 /-- The map on conjugacy classes of a homomorphism over `k` is Galois equivariant. -/
 @[simp]
 theorem map_smul (φ : H' →ₐc[k] H) (σ : L ≃ₐ[k] L) (c : DiagonalizableHomClasses k H X L) :
-    map φ (σ • c) = σ • map φ c :=
-  map_mapScalars φ _ c
+    map φ (σ • c) = σ • map φ c := by
+  rw [smul_def, map_mapScalars, smul_def]
 
 end Functoriality
 
