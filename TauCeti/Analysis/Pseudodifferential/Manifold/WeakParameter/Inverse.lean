@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Estimate
 import TauCeti.Analysis.Pseudodifferential.Manifold.Positivity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
 import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.ResolventParametrix
 import TauCeti.Analysis.Pseudodifferential.Manifold.WeakParameter.Sobolev
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
@@ -34,9 +35,15 @@ frequency order `0` and anisotropy `d`
 
 A uniform bound cannot be omitted: when `P` has a nontrivial Jordan block at the eigenvalue `0`,
 the inverses `Q(r)` are unbounded on it as `r → ∞`. For an elliptic `P` with `0 ≤ ∫ ⟪P u, u⟫ dμ` for
-all smooth `u`, the bound on `L²(M, μ)` holds, and `Q(r)` only needs to be a right inverse of
-`1 - r P`, for the same sets `R`
-(`TauCeti.IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg`).
+all smooth `u`, the bound on `L²(M, μ)` holds, and so does the existence of the inverses: the
+spectrum of `P` on the smooth functions lies in `[0, ∞)`
+(`TauCeti.IsClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg`), so `1 - r P` is invertible for
+every `r` which is not a positive real
+(`TauCeti.IsClassicalElliptic.isUnit_one_sub_smul_of_nonneg`). Hence, for the same sets `R`, the
+inverses `(1 - r P)⁻¹` are weakly parametric without further hypotheses
+(`TauCeti.IsClassicalElliptic.inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`),
+and the resolvent `(1 / r - P)⁻¹` has frequency order `-d` for bounded `R`
+(`TauCeti.IsClassicalElliptic.resolvent_inv_mem_weakParameterPseudodifferentialOperators`).
 
 ## Implementation notes
 
@@ -53,9 +60,14 @@ applies. No composition theorem for weakly parametric operators is used.
   bounded inverses of `1 - r P` are weakly parametric of frequency order `0`.
 * `TauCeti.smul_mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one`: multiplied
   by `r`, they have frequency order `-d` if `r Q(r)` is uniformly bounded.
-* `TauCeti.IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg`,
-  `TauCeti.IsClassicalElliptic.smul_mem_weakParameterPseudodifferentialOperators_of_nonneg`: the
-  case of a nonnegative elliptic operator; the second one is for bounded sets of parameters.
+* `TauCeti.IsClassicalElliptic.isUnit_one_sub_smul_of_nonneg`: for a nonnegative elliptic operator
+  `P` of positive order, `1 - r P` is invertible unless `r > 0`.
+* `inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`,
+  `smul_inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`,
+  `resolvent_inv_mem_weakParameterPseudodifferentialOperators`, in the namespace
+  `TauCeti.IsClassicalElliptic`: for such a `P` the inverses of `1 - r P` have frequency order `0`,
+  and their multiples by `r`, which are the values of the resolvent at `1 / r`, have frequency order
+  `-d`; the last two are for bounded sets of parameters.
 
 ## References
 
@@ -468,7 +480,6 @@ section Nonneg
 variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [MeasurableSpace M]
   [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ] {d δ c : ℝ}
   {P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-  {Q : R → Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] in
 /-- For a nonnegative `P` the operators `1 - r P` are bounded below in `L²(M, μ)`, uniformly in a
@@ -505,101 +516,134 @@ private theorem exists_pos_mul_norm_toL2_le (hc : c < 1)
   · rw [pow_two, ← mul_assoc] at h3
     exact le_of_mul_le_mul_right h3 h
 
+/-- **Invertibility of `1 - r P` for a nonnegative elliptic operator.** Let `P` be elliptic of order
+`d > 0` on a compact manifold with a smooth positive density measure `μ`, with `0 ≤ ∫ ⟪P u, u⟫ dμ`
+for every smooth `u`. Then `1 - r P` is bijective on the smooth functions for every complex number
+`r` which is not a positive real. -/
+theorem IsClassicalElliptic.isUnit_one_sub_smul_of_nonneg (hPe : IsClassicalElliptic d P)
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (hd : 0 < d)
+    (hnonneg : ∀ u, 0 ≤ ∫ x, ⟪P u x, u x⟫_ℂ ∂μ) {r : ℂ} (hr : ¬0 < r) : IsUnit (1 - r • P) := by
+  rcases eq_or_ne r 0 with rfl | h0
+  · simp
+  have h : r⁻¹ ∉ spectrum ℂ P := fun h ↦ hr <| inv_pos.1 <|
+    (hPe.spectrum_subset_Ici_zero_of_nonneg hμ hd hnonneg h).lt_of_ne (inv_ne_zero h0).symm
+  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one] at h
+  simpa [smul_sub, smul_smul, Units.smul_def, h0] using h.smul (Units.mk0 r h0)
+
 variable (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
   (hnonneg : ∀ u, 0 ≤ ∫ x, ⟪P u x, u x⟫_ℂ ∂μ) (hc : c < 1) (hR : ∀ r ∈ R, r.re ≤ c * ‖r‖)
-  (hQ : ∀ r : R, (1 - (r : ℂ) • P) * Q r = 1)
 
-include hμ hnonneg hc hR hQ
+include hμ hnonneg hc hR
 
-/-- For a nonnegative `P`, a right inverse of `1 - r P` is a left inverse. -/
-private theorem mul_one_sub_smul_eq_one_of_nonneg (r : R) : Q r * (1 - (r : ℂ) • P) = 1 := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  have hinj : Function.Injective
-      (1 - (r : ℂ) • P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :=
-    (injective_iff_map_eq_zero _).2 fun v hv ↦ by
-      obtain ⟨k, hk, hkP⟩ := exists_pos_mul_norm_toL2_le (μ := μ) hc hnonneg
-      have h := hkP r (hR r r.property) v
-      rw [hv, map_zero, norm_zero] at h
-      refine ContMDiffMap.toL2_injective (μ := μ) ?_
-      rw [map_zero, ← norm_le_zero_iff]
-      exact nonpos_of_mul_nonpos_right h hk
-  ext1 v
-  refine hinj ?_
-  simpa only [mul_apply_eq_comp, one_apply_eq_self] using
-    congr($(hQ r) ((1 - (r : ℂ) • P) v))
+/-- In a sector `re r ≤ c |r|` with `c < 1`, which contains no positive real, `1 - r P` is
+invertible for a nonnegative elliptic `P`. -/
+private theorem IsClassicalElliptic.isUnit_one_sub_smul_of_mem (hPe : IsClassicalElliptic d P)
+    (hd : 0 < d) (r : R) : IsUnit (1 - (r : ℂ) • P) :=
+  hPe.isUnit_one_sub_smul_of_nonneg hμ hd hnonneg fun h ↦ by
+    have hr := hR r r.property
+    have hre : (r : ℂ).re = ‖(r : ℂ)‖ := congr(Complex.re $(Complex.eq_coe_norm_of_nonneg h.le))
+    rw [hre] at hr
+    nlinarith [norm_pos_iff.2 h.ne']
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- For a nonnegative `P`, right inverses of `1 - r P` are uniformly bounded on `H⁰(M)`. -/
+/-- For a nonnegative `P`, the inverses of `1 - r P` are uniformly bounded on `H⁰(M)`. -/
 private theorem exists_norm_chartReading_zero_le_of_nonneg
+    (hu : ∀ r : R, IsUnit (1 - (r : ℂ) • P))
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) :
-    ∃ C : ℝ, ∀ (r : R) u, ‖chartReading he ψ 0 (Q r u)‖ ≤ C * ‖chartReading he ψ 0 u‖ := by
+    ∃ C : ℝ, ∀ (r : R) u, ‖chartReading he ψ 0 (Ring.inverse (1 - (r : ℂ) • P) u)‖ ≤
+      C * ‖chartReading he ψ 0 u‖ := by
   obtain ⟨C, hC⟩ := exists_norm_chartReading_zero_le_norm_toLp he ψ hμ
   obtain ⟨D, hD⟩ := exists_norm_toLp_le_norm_chartReading_zero he ψ hμ hψ
   simp only [← ContMDiffMap.toL2_apply] at hC hD
   obtain ⟨k, hk, hkP⟩ := exists_pos_mul_norm_toL2_le (μ := μ) hc hnonneg
   refine ⟨|C| * (k⁻¹ * D), fun r u ↦ (hC _).trans ?_⟩
-  have h := hkP r (hR r r.property) (Q r u)
-  have hQu : (1 - (r : ℂ) • P) (Q r u) = u := by
-    simpa only [mul_apply_eq_comp, one_apply_eq_self] using congr($(hQ r) u)
+  have h := hkP r (hR r r.property) (Ring.inverse (1 - (r : ℂ) • P) u)
+  have hQu : (1 - (r : ℂ) • P) (Ring.inverse (1 - (r : ℂ) • P) u) = u :=
+    congr($(Ring.mul_inverse_cancel _ (hu r)) u)
   rw [hQu, mul_comm, ← le_div_iff₀ hk, div_eq_inv_mul] at h
   rw [mul_assoc, mul_assoc]
   exact mul_le_mul (le_abs_self C) (h.trans (mul_le_mul_of_nonneg_left (hD u) (by positivity)))
     (norm_nonneg _) (abs_nonneg C)
 
-/-- The common part of the two theorems for a nonnegative elliptic `P`: a finite chart partition of
-`M` in which the right inverses `Q(r)` are bounded on `H⁰(M)` uniformly in `r`, the positivity of
-the principal symbol of `P`, and the fact that the `Q(r)` are also left inverses. -/
-private theorem exists_chartPartition_of_nonneg (hPe : IsClassicalElliptic d P) :
+/-- The common part of the theorems for a nonnegative elliptic `P`: a finite chart partition of
+`M` in which the inverses of `1 - r P` are bounded on `H⁰(M)` uniformly in `r`, and the positivity
+of the principal symbol of `P`. -/
+private theorem exists_chartPartition_of_nonneg (hPe : IsClassicalElliptic d P) (hd : 0 < d) :
     ∃ (N : ℕ) (e : Fin N → OpenPartialHomeomorph M (CoordinateSpace n))
       (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
       (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)),
       (∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1) ∧
-      (∃ C : ℝ, ∀ (r : R) u, ‖chartReading he ψ 0 (Q r u)‖ ≤ C * ‖chartReading he ψ 0 u‖) ∧
-      (∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-        0 < classicalPrincipalSymbol d P x ξ) ∧
-      ∀ r : R, Q r * (1 - (r : ℂ) • P) = 1 := by
+      (∃ C : ℝ, ∀ (r : R) u, ‖chartReading he ψ 0 (Ring.inverse (1 - (r : ℂ) • P) u)‖ ≤
+        C * ‖chartReading he ψ 0 u‖) ∧
+      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+        0 < classicalPrincipalSymbol d P x ξ := by
   obtain ⟨N, x, ρ, hρ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
     (E := CoordinateSpace n) (M := M)
   have hψ (y : M) := hρ y (mem_univ y)
-  exact ⟨N, _, _, ρ, hψ, exists_norm_chartReading_zero_le_of_nonneg hμ hnonneg hc hR hQ hψ,
+  exact ⟨N, _, _, ρ, hψ, exists_norm_chartReading_zero_le_of_nonneg hμ hnonneg hc hR
+      (hPe.isUnit_one_sub_smul_of_mem hμ hnonneg hc hR hd) hψ,
     fun y _ hξ ↦ hPe.classicalPrincipalSymbol_pos hμ.isPositiveDensityMeasure
-      (fun f _ ↦ hnonneg f) y hξ,
-    mul_one_sub_smul_eq_one_of_nonneg hμ hnonneg hc hR hQ⟩
+      (fun f _ ↦ hnonneg f) y hξ⟩
 
-/-- **The exact resolvent of a nonnegative elliptic operator is weakly parametric.** Let `P` be
-elliptic of order `d > 0` on a compact manifold with a smooth positive density measure `μ`, with
-`0 ≤ ∫ ⟪P u, u⟫ dμ` for every smooth `u`. If `(1 - r P) Q(r) = 1` for `r ∈ R`, then `(Q(r))` is a
-weakly parametric pseudodifferential operator of frequency order `0` and anisotropy `d`.
+variable (hPe : IsClassicalElliptic d P) (hd : 0 < d) (hδ : 0 < δ)
+  (hseg : ∀ r ∈ R, ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) δ, r + t * v ∈ R)
+
+include hPe hd hδ hseg
+
+/-- **The inverses of `1 - r P` are weakly parametric.** Let `P` be elliptic of order `d > 0` on a
+compact manifold with a smooth positive density measure `μ`, with `0 ≤ ∫ ⟪P u, u⟫ dμ` for every
+smooth `u`. Then `((1 - r P)⁻¹)` for `r ∈ R` is a weakly parametric pseudodifferential operator of
+frequency order `0` and anisotropy `d`. The inverses exist by
+`TauCeti.IsClassicalElliptic.isUnit_one_sub_smul_of_nonneg`.
 
 The set `R` is open, lies in the sector `re r ≤ c |r|`, and from each of its points it contains a
 segment of a fixed length `δ`; see `TauCeti.exists_forall_add_mul_mem_of_forall_mul_mem` for sectors
 and `TauCeti.exists_forall_add_mul_mem_inter_ball` for truncated sectors. -/
-theorem IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg
-    (hPe : IsClassicalElliptic d P) (hd : 0 < d) (hδ : 0 < δ)
-    (hseg : ∀ r ∈ R, ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) δ, r + t * v ∈ R) :
-    Q ∈ weakParameterPseudodifferentialOperators R d 0 := by
-  obtain ⟨N, e, he, ψ, hψ, ⟨C, hC⟩, hpos, hl⟩ :=
-    exists_chartPartition_of_nonneg hμ hnonneg hc hR hQ hPe
+theorem IsClassicalElliptic.inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators :
+    (fun r : R ↦ Ring.inverse (1 - (r : ℂ) • P)) ∈
+      weakParameterPseudodifferentialOperators R d 0 := by
+  have hu := hPe.isUnit_one_sub_smul_of_mem hμ hnonneg hc hR hd
+  obtain ⟨N, e, he, ψ, hψ, ⟨C, hC⟩, hpos⟩ :=
+    exists_chartPartition_of_nonneg hμ hnonneg hc hR hPe hd
   exact mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one hψ hδ hseg hc hR
-    hd hpos hl hQ ⟨0, 0, C, hC⟩
+    hd hpos (fun r ↦ Ring.inverse_mul_cancel _ (hu r)) (fun r ↦ Ring.mul_inverse_cancel _ (hu r))
+    ⟨0, 0, C, hC⟩
 
-/-- **The exact resolvent of a nonnegative elliptic operator has order `-d`.** Under the hypotheses
-of `TauCeti.IsClassicalElliptic.mem_weakParameterPseudodifferentialOperators_of_nonneg`, if moreover
-`R` is bounded, that is, the spectral parameters `1 / r` stay away from `0`, then `(r Q(r))` is a
-weakly parametric pseudodifferential operator of frequency order `-d` and anisotropy `d`. -/
-theorem IsClassicalElliptic.smul_mem_weakParameterPseudodifferentialOperators_of_nonneg
-    (hPe : IsClassicalElliptic d P) (hd : 0 < d) (hδ : 0 < δ)
-    (hseg : ∀ r ∈ R, ∃ v : ℂ, ‖v‖ = 1 ∧ ∀ t ∈ Icc (0 : ℝ) δ, r + t * v ∈ R)
+/-- **The operators `r (1 - r P)⁻¹` have order `-d`.** Under the hypotheses of
+`IsClassicalElliptic.inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`, if moreover
+`R` is bounded, that is, the spectral parameters `1 / r` stay away from `0`, then
+`(r (1 - r P)⁻¹)` is a weakly parametric pseudodifferential operator of frequency order `-d` and
+anisotropy `d`. -/
+theorem IsClassicalElliptic.smul_inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators
     (hb : Bornology.IsBounded (R : Set ℂ)) :
-    (fun r : R ↦ (r : ℂ) • Q r) ∈ weakParameterPseudodifferentialOperators R d (-d) := by
-  obtain ⟨N, e, he, ψ, hψ, ⟨C, hC⟩, hpos, hl⟩ :=
-    exists_chartPartition_of_nonneg hμ hnonneg hc hR hQ hPe
+    (fun r : R ↦ (r : ℂ) • Ring.inverse (1 - (r : ℂ) • P)) ∈
+      weakParameterPseudodifferentialOperators R d (-d) := by
+  have hu := hPe.isUnit_one_sub_smul_of_mem hμ hnonneg hc hR hd
+  obtain ⟨N, e, he, ψ, hψ, ⟨C, hC⟩, hpos⟩ :=
+    exists_chartPartition_of_nonneg hμ hnonneg hc hR hPe hd
   obtain ⟨B, hB⟩ := hb.exists_norm_le
   refine smul_mem_weakParameterPseudodifferentialOperators_of_mul_one_sub_smul_eq_one hψ hδ hseg
-    hc hR hd hpos hl hQ ⟨0, 0, |B| * C, fun r u ↦ ?_⟩
+    hc hR hd hpos (fun r ↦ Ring.inverse_mul_cancel _ (hu r))
+    (fun r ↦ Ring.mul_inverse_cancel _ (hu r)) ⟨0, 0, |B| * C, fun r u ↦ ?_⟩
   rw [map_smul, norm_smul, mul_assoc]
   exact mul_le_mul ((hB r r.property).trans (le_abs_self B)) (hC r u) (norm_nonneg _)
     (abs_nonneg B)
+
+/-- **The resolvent of a nonnegative elliptic operator is weakly parametric.** Let `P` be elliptic
+of order `d > 0` on a compact manifold with a smooth positive density measure `μ`, with
+`0 ≤ ∫ ⟪P u, u⟫ dμ` for every smooth `u`, and let `R` be a bounded open set as in
+`IsClassicalElliptic.inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators` which does
+not contain `0`. Then the resolvent `(1 / r - P)⁻¹`, which exists for every `r ∈ R`, is a weakly
+parametric pseudodifferential operator of frequency order `-d` and anisotropy `d`. -/
+theorem IsClassicalElliptic.resolvent_inv_mem_weakParameterPseudodifferentialOperators
+    (hb : Bornology.IsBounded (R : Set ℂ)) (h0 : (0 : ℂ) ∉ R) :
+    (fun r : R ↦ resolvent P (r : ℂ)⁻¹) ∈ weakParameterPseudodifferentialOperators R d (-d) := by
+  convert hPe.smul_inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators hμ hnonneg hc
+    hR hd hδ hseg hb using 2 with r
+  have hr : (r : ℂ) ≠ 0 := fun h ↦ h0 (h ▸ r.property)
+  have h := spectrum.units_smul_resolvent_self (r := (Units.mk0 (r : ℂ) hr)⁻¹) (a := P)
+  rw [inv_inv, inv_smul_eq_iff] at h
+  simpa [resolvent, Units.smul_def] using h
 
 end Nonneg
 

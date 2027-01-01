@@ -13,6 +13,8 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.Spectrum
 import TauCeti.Analysis.Pseudodifferential.Manifold.Fredholm
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.TrivialLineBundle
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Geometry.Manifold.Sobolev.Smooth
 import TauCeti.Topology.Algebra.Module.LinearPMap.CommonDomain
@@ -28,8 +30,8 @@ formally self-adjoint elliptic `P` in positive dimension `n`, this realization h
 **compact resolvent**, and that `L²(M, μ)` has a Hilbert basis of **smooth eigenfunctions** of `P`
 with real eigenvalues, only finitely many of which lie in any bounded set. This is the
 eigenfunction expansion through which functions of such an operator, its powers among them, are
-defined by their action on the eigenvalues. The results that use formal self-adjointness assume
-`n ≠ 0`; the others hold in every dimension.
+defined by their action on the eigenvalues. The results on the realization and on the eigenbasis
+that use formal self-adjointness assume `n ≠ 0`; the others hold in every dimension.
 
 * **Compact resolvent.** The domain `H^m(M)` embeds compactly in `L²(M, μ)` by Rellich's theorem
   (`TauCeti.isCompactOperator_chartSobolevToLp`), so the resolvent `(λ - P)⁻¹`, which maps
@@ -73,9 +75,17 @@ defined by their action on the eigenvalues. The results that use formal self-adj
   resolvent, then for any orthonormal family of smooth eigenfunctions the eigenvalues in a bounded
   set are finitely many (`TauCeti.northcott_norm_of_orthonormal_toLp`), since the compact resolvent
   at a point `ζ` multiplies the eigenfunction for `λ` by `(ζ - λ)⁻¹` and sends an orthonormal
-  family to a relatively compact set. So, for `n ≠ 0` and a formally self-adjoint elliptic `P`,
-  each eigenvalue has finite multiplicity, and the eigenvalues of `P` form a discrete subset of `ℂ`
-  (`TauCeti.IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`).
+  family to a relatively compact set. So, for `n ≠ 0` and a formally self-adjoint elliptic `P`, each
+  eigenvalue has finite multiplicity.
+* **The spectrum on smooth functions.** For a formally self-adjoint elliptic `P` of positive order,
+  in every dimension, `z - P` is bijective on the smooth functions unless `z` is an eigenvalue
+  (`TauCeti.IsClassicalElliptic.hasEigenvalue_iff_mem_spectrum`), and the eigenvalues of `P` form a
+  discrete subset of `ℂ` (`TauCeti.IsClassicalElliptic.finite_inter_spectrum`,
+  `TauCeti.IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`). They lie in `ℝ`
+  (`TauCeti.IsClassicalElliptic.spectrum_subset_range_ofReal`), and in `[0, ∞)` if
+  `0 ≤ ∫ ⟪P u, u⟫ dμ` for every smooth `u`
+  (`TauCeti.IsClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg`). These are the statements of
+  `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Spectrum` for the trivial line bundle.
 
 ## Main results
 
@@ -99,9 +109,15 @@ defined by their action on the eigenvalues. The results that use formal self-adj
 * `TauCeti.northcott_norm_of_orthonormal_toLp`: if the realization has compact resolvent, the
   eigenvalues of an orthonormal family of smooth eigenfunctions lie in a bounded set only finitely
   often.
-* `TauCeti.IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`: for `n ≠ 0`, a formally
-  self-adjoint elliptic operator of positive order has only finitely many eigenvalues in a bounded
-  set.
+* `TauCeti.IsClassicalElliptic.hasEigenvalue_iff_mem_spectrum`,
+  `TauCeti.IsClassicalElliptic.spectrum_subset_range_ofReal`,
+  `TauCeti.IsClassicalElliptic.finite_inter_spectrum`: the spectrum on the smooth functions of a
+  formally self-adjoint elliptic operator of positive order consists of eigenvalues, is real, and
+  is discrete.
+* `TauCeti.IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul`: such an operator has only
+  finitely many eigenvalues in a bounded set.
+* `TauCeti.IsClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg`: the spectrum on the smooth
+  functions of a nonnegative elliptic operator of positive order lies in `[0, ∞)`.
 
 ## References
 
@@ -117,7 +133,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set OpenPartialHomeomorph
-open scoped ENNReal NNReal ContDiff Manifold Distributions BesselPotentialSpace
+open scoped ComplexOrder ENNReal NNReal ContDiff Manifold Distributions BesselPotentialSpace
 
 namespace TauCeti
 
@@ -393,31 +409,96 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
   simpa only [Complex.norm_real, Real.norm_eq_abs] using
     northcott_norm_of_orthonormal_toLp hμ hc ψ hψ P hm.le hP hK (hub ▸ b.orthonormal) hPu
 
-include hμ in
+/-! ### The spectrum on smooth functions -/
+
+section SmoothSpectrum
+
+variable {P : Module.End ℂ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+  (hPe : IsClassicalElliptic m P) (hm : 0 < m)
+
+omit [MeasurableSpace M] [BorelSpace M] in
+include hPe in
+/-- On a compact manifold, the operator on the trivial line bundle corresponding to an elliptic
+operator of order `m` has order `m`. -/
+private theorem IsClassicalElliptic.trivialLineBundleAlgEquiv_mem :
+    trivialLineBundleAlgEquiv n M P ∈ sectionClassicalPseudodifferentialOperators m :=
+  trivialLineBundleAlgEquiv_mem_sectionClassicalPseudodifferentialOperators_iff.2
+    (hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P))
+
+section SelfAdjoint
+
+variable (hPP : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+  ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (P v x) ∂μ)
+
+include hμ hPe hm hPP
+
+/-- **The spectrum of a self-adjoint elliptic operator consists of eigenvalues.** On a compact
+manifold, let `P` be a formally self-adjoint elliptic classical pseudodifferential operator of order
+`m > 0` on functions. If `z` is not an eigenvalue of `P`, then `z - P` is bijective on the smooth
+functions. -/
+theorem IsClassicalElliptic.hasEigenvalue_iff_mem_spectrum {z : ℂ} :
+    P.HasEigenvalue z ↔ z ∈ spectrum ℂ P := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  rw [← hasEigenvalue_trivialLineBundleAlgEquiv_iff,
+    ← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
+  exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
+    hPe).hasEigenvalue_iff_mem_spectrum hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
+      fun u v ↦ by
+        simpa using hPP (ContMDiffSection.trivialEquiv u) (ContMDiffSection.trivialEquiv v)
+
+/-- **The spectrum of a self-adjoint elliptic operator is real.** On a compact manifold, let `P` be
+a formally self-adjoint elliptic classical pseudodifferential operator of order `m > 0` on
+functions. Then `z - P` is bijective on the smooth functions for every `z ∉ ℝ`. -/
+theorem IsClassicalElliptic.spectrum_subset_range_ofReal :
+    spectrum ℂ P ⊆ range Complex.ofReal := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  rw [← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
+  exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
+    hPe).spectrum_subset_range_ofReal hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
+      fun u v ↦ by
+        simpa using hPP (ContMDiffSection.trivialEquiv u) (ContMDiffSection.trivialEquiv v)
+
+/-- **The spectrum of a self-adjoint elliptic operator is discrete.** On a compact manifold, let `P`
+be a formally self-adjoint elliptic classical pseudodifferential operator of order `m > 0` on
+functions. Then `z - P` fails to be bijective on the smooth functions for only finitely many `z` in
+any bounded set. -/
+theorem IsClassicalElliptic.finite_inter_spectrum {s : Set ℂ} (hs : Bornology.IsBounded s) :
+    (s ∩ spectrum ℂ P).Finite := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  rw [← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
+  exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
+    hPe).finite_inter_spectrum hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
+      (fun u v ↦ by
+        simpa using hPP (ContMDiffSection.trivialEquiv u) (ContMDiffSection.trivialEquiv v)) hs
+
 /-- **The eigenvalues of a self-adjoint elliptic operator are discrete.** On a compact manifold
-modelled on `ℝⁿ` with `n ≠ 0`, with a finite measure `μ` that has a smooth positive density, let
-`P` be a formally self-adjoint elliptic classical pseudodifferential operator of order `m > 0`.
-Then a bounded set `s ⊆ ℂ` contains only finitely many eigenvalues of `P`, the `z` with
-`P u = z u` for some nonzero smooth function `u`. -/
-theorem IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul [NeZero n] {P}
-    (hPe : IsClassicalElliptic m P) (hm : 0 < m)
-    (hPP : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
-      ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (P v x) ∂μ) {s : Set ℂ}
+modelled on `ℝⁿ`, with a finite measure `μ` that has a smooth positive density, let `P` be a
+formally self-adjoint elliptic classical pseudodifferential operator of order `m > 0`. Then a
+bounded set `s ⊆ ℂ` contains only finitely many eigenvalues of `P`, the `z` with `P u = z u` for
+some nonzero smooth function `u`. -/
+theorem IsClassicalElliptic.finite_inter_setOf_exists_ne_zero_eq_smul {s : Set ℂ}
     (hs : Bornology.IsBounded s) :
     (s ∩ {z | ∃ u, u ≠ 0 ∧ P u = z • u}).Finite := by
-  -- A chart partition of `M`, defining the realization of `P` in `L²(M, μ)`.
-  obtain ⟨N, c, hc, ψ, hψ, hA, -⟩ := hPe.exists_chartSobolevRealization hμ hm hPP
-  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  -- Its spectrum is discrete, and contains every eigenvalue of `P`.
-  refine (finite_inter_spectrum_chartSobolevRealization hμ hc ψ hψ P hm
-    ⟨_, hA.I_mem_continuousResolventSet⟩ hs).subset ?_
-  rintro z ⟨hzs, u, hu, hPu⟩
-  refine ⟨hzs, (LinearPMap.mem_spectrum_iff _ z).2 fun hz ↦ hu (ContMDiffMap.toL2_injective μ ?_)⟩
-  have h := LinearPMap.eq_zero_of_apply_eq_smul hz
-    ⟨_, toLp_mem_domain_chartSobolevRealization hμ hc ψ hψ P hm.le u⟩
-    (chartSobolevRealization_toLp_of_eq_smul hμ hc ψ hψ P hm.le hP hPu)
-  rw [map_zero, ContMDiffMap.toL2_apply]
-  simpa using congrArg Subtype.val h
+  refine (hPe.finite_inter_spectrum hμ hm hPP hs).subset
+    (inter_subset_inter_right _ fun z ⟨u, hu, hPu⟩ ↦ ?_)
+  exact (Module.End.hasEigenvalue_of_hasEigenvector
+    ⟨Module.End.mem_eigenspace_iff.2 hPu, hu⟩).mem_spectrum
+
+end SelfAdjoint
+
+include hμ hPe hm in
+/-- **The spectrum of a nonnegative elliptic operator lies in `[0, ∞)`.** On a compact manifold, let
+`P` be an elliptic classical pseudodifferential operator of order `m > 0` on functions with
+`0 ≤ ∫ ⟪P u, u⟫ dμ` for every smooth `u`. Then `z - P` is bijective on the smooth functions for
+every `z ∉ [0, ∞)`. -/
+theorem IsClassicalElliptic.spectrum_subset_Ici_zero_of_nonneg
+    (hnonneg : ∀ u, 0 ≤ ∫ x, inner ℂ (P u x) (u x) ∂μ) : spectrum ℂ P ⊆ Ici 0 := by
+  have := ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
+  rw [← AlgEquiv.spectrum_eq (trivialLineBundleAlgEquiv n M) P]
+  exact (isSectionClassicalElliptic_trivialLineBundleAlgEquiv_iff.2
+    hPe).spectrum_subset_Ici_zero_of_nonneg hμ inferInstance hPe.trivialLineBundleAlgEquiv_mem hm
+      fun u ↦ by simpa using hnonneg (ContMDiffSection.trivialEquiv u)
+
+end SmoothSpectrum
 
 end TauCeti
