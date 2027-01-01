@@ -21,6 +21,13 @@ tends to one in the closed unit disc of `ℝ` or `ℂ`
 A mean-one law with a second moment, other than the point mass at one, has positive variance
 (`TauCeti.Probability.variance_pos_of_offspringMean_eq_one`).
 
+An expansion `f(s) = s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `α > 1`, forces a
+measure on `ℕ`, which is then a probability measure
+(`TauCeti.Probability.isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow`), to have mean one, with
+`c ≥ 0` (`TauCeti.Probability.offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow`,
+`TauCeti.Probability.nonneg_of_tendsto_pgf_sub_div_rpow`). For `α < 2` and `c ≠ 0` the variance is
+infinite (`TauCeti.Probability.evariance_eq_top_of_tendsto_pgf_sub_div_rpow`).
+
 The comparison of the factorial moment with the extended variance adapts the algebra in
 [Axiom Math's variance formula][variance]. The reciprocal difference
 `(1 - f(s))⁻¹ - (1 - s)⁻¹` is used in the classical generating-function proof of
@@ -221,5 +228,71 @@ theorem tendsto_inv_one_sub_pgf_sub_inv_one_sub_of_offspringMean_eq_one {ν : Me
   have ht := (tendsto_inv_one_sub_integral_pow_sub_inv_one_sub_of_offspringMean_eq_one
     (𝕜 := ℝ) hmean hvar).mono_left hle
   simpa [pgf_def, RCLike.ofReal_real_eq_id] using ht
+
+/-! ### Power expansions at one -/
+
+section PowerExpansion
+
+variable {ν : Measure ℕ} {α c : ℝ}
+
+/-- A measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`,
+with `α > 1`, has mean one. -/
+theorem offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow (hα : 1 < α)
+    (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
+    ν.offspringMean = 1 := by
+  have := isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (zero_lt_one.trans hα) hν
+  have hpow : Tendsto (fun s : ℝ ↦ (1 - s) ^ (α - 1)) (𝓝[<] 1) (𝓝 0) :=
+    (((continuous_sub_left 1).tendsto' 1 0 (sub_self 1)).rpow_const_nhds_zero
+      (sub_pos.2 hα)).mono_left nhdsWithin_le_nhds
+  have hlim : Tendsto (fun s ↦ ENNReal.ofReal ((pgf id ν 1 - pgf id ν s) / (1 - s))) (𝓝[<] 1)
+      (𝓝 1) := by
+    have h := ENNReal.tendsto_ofReal ((hν.mul hpow).const_sub 1)
+    rw [mul_zero, sub_zero, ENNReal.ofReal_one] at h
+    refine h.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    have hs' : 0 < 1 - s := sub_pos.2 hs
+    congr 1
+    rw [Real.rpow_sub_one hs'.ne', pgf_one, probReal_univ]
+    have := (Real.rpow_pos_of_pos hs' α).ne'
+    field_simp
+    ring
+  rw [Measure.offspringMean_def]
+  exact tendsto_nhds_unique (tendsto_ofReal_pgf_secant_nhdsLT_one ν) hlim
+
+/-- If the generating function of a measure on `ℕ` is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as
+`s ↑ 1`, with `α > 1`, then `c ≥ 0`, since a generating function of mean one lies above the
+identity. -/
+theorem nonneg_of_tendsto_pgf_sub_div_rpow (hα : 1 < α)
+    (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) : 0 ≤ c := by
+  have := isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (zero_lt_one.trans hα) hν
+  refine ge_of_tendsto hν ?_
+  filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 1 by norm_num)] with s hs
+  exact div_nonneg (sub_nonneg.2 (self_le_pgf_of_offspringMean_eq_one
+    (offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow hα hν) ⟨hs.1.le, hs.2.le⟩))
+    (Real.rpow_nonneg (sub_nonneg.2 hs.2.le) _)
+
+/-- A measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`,
+with `1 < α < 2` and `c ≠ 0`, has infinite variance. -/
+theorem evariance_eq_top_of_tendsto_pgf_sub_div_rpow (hα : α ∈ Ioo 1 2) (hc : c ≠ 0)
+    (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
+    eVar[(fun k : ℕ ↦ (k : ℝ)); ν] = ∞ := by
+  have := isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (zero_lt_one.trans hα.1) hν
+  have hsub : Tendsto (fun s : ℝ ↦ 1 - s) (𝓝[<] 1) (𝓝[>] 0) := by
+    simp only [Tendsto, Filter.map_subLeft_nhdsLT, sub_self, le_refl]
+  have hlim : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ 2) (𝓝[<] 1) atTop := by
+    have hpow := (tendsto_rpow_neg_nhdsGT_zero (sub_neg.2 hα.2)).comp hsub
+    have hc' : 0 < c := (nonneg_of_tendsto_pgf_sub_div_rpow hα.1 hν).lt_of_ne' hc
+    refine (hν.pos_mul_atTop hc' hpow).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    have hs' : 0 < 1 - s := sub_pos.2 hs
+    rw [Function.comp_apply, Real.rpow_sub hs', Real.rpow_two]
+    have := (Real.rpow_pos_of_pos hs' α).ne'
+    field_simp
+  have h := tendsto_nhds_unique (tendsto_ofReal_pgf_quadratic_of_offspringMean_eq_one
+    (offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow hα.1 hν)) (ENNReal.tendsto_ofReal_nhds_top.2
+      hlim)
+  simpa [ENNReal.div_eq_top_iff] using h
+
+end PowerExpansion
 
 end TauCeti.Probability

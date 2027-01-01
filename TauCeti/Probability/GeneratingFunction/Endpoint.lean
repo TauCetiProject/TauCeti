@@ -23,6 +23,11 @@ derivative at one (`TauCeti.Probability.hasDerivWithinAt_integral_pow_one`), and
 moment it has the corresponding quadratic expansion there
 (`TauCeti.Probability.tendsto_integral_pow_quadratic_nhdsWithin_one`).
 
+A measure on `ℕ`, not assumed finite, is a probability measure when its generating function is
+`s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `α > 0`
+(`TauCeti.Probability.isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow`). An exact formula near one
+gives such an expansion (`TauCeti.Probability.tendsto_pgf_sub_div_rpow_of_pgf_eq`).
+
 The endpoint arguments adapt the nonnegative coefficient calculations in Axiom Math's
 [first-order Abel theorem][mean] and [second-order Abel converse][second].
 
@@ -307,5 +312,57 @@ theorem tendsto_integral_pow_quadratic_nhdsWithin_one
   refine hlim.congr' ?_
   filter_upwards [hball] with w ⟨hw, hw1⟩
   exact integral_quadraticGeometric_eq hk hw hw1
+
+/-! ### Power expansions at one -/
+
+section PowerExpansion
+
+variable {ν : Measure ℕ} {α c : ℝ}
+
+/-- If the generating function of `ν` is exactly `s + (1 - s) ^ α / d` for `s < 1` close to `1`,
+then it has the expansion `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`, with `c = 1 / d`. -/
+theorem tendsto_pgf_sub_div_rpow_of_pgf_eq {d : ℝ}
+    (hν : ∀ᶠ s in 𝓝[<] (1 : ℝ), pgf id ν s = s + (1 - s) ^ α / d) :
+    Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 (1 / d)) := by
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [hν, self_mem_nhdsWithin] with s h hs
+  have := (Real.rpow_pos_of_pos (sub_pos.2 hs) α).ne'
+  rw [h, add_sub_cancel_left]
+  field_simp
+
+/-- A measure on `ℕ` whose generating function is `s + c (1 - s) ^ α + o((1 - s) ^ α)` as `s ↑ 1`,
+with `α > 0`, is a probability measure. Finiteness need not be assumed: the generating function
+tends to `1`, so its integrals converge near `1`, and their limit is the total mass. -/
+theorem isProbabilityMeasure_of_tendsto_pgf_sub_div_rpow (hα : 0 < α)
+    (hν : Tendsto (fun s ↦ (pgf id ν s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 c)) :
+    IsProbabilityMeasure ν := by
+  have hpow : Tendsto (fun s : ℝ ↦ (1 - s) ^ α) (𝓝[<] 1) (𝓝 0) :=
+    (((continuous_sub_left 1).tendsto' 1 0 (sub_self 1)).rpow_const_nhds_zero hα).mono_left
+      nhdsWithin_le_nhds
+  have hzero : Tendsto (fun s ↦ pgf id ν s - s) (𝓝[<] 1) (𝓝 0) := by
+    refine (by simpa using hν.mul hpow : Tendsto _ _ (𝓝 (0 : ℝ))).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    exact div_mul_cancel₀ _ (Real.rpow_pos_of_pos (sub_pos.2 hs) α).ne'
+  have hone : Tendsto (pgf id ν) (𝓝[<] 1) (𝓝 1) := by
+    simpa using hzero.add (tendsto_id.mono_left nhdsWithin_le_nhds)
+  -- The lower integrals of `s ^ k` tend to the total mass.
+  have hmass : Tendsto (fun s : ℝ ↦ ∫⁻ k : ℕ, ENNReal.ofReal (s ^ k) ∂ν) (𝓝[<] 1)
+      (𝓝 (∫⁻ _, 1 ∂ν)) := by
+    refine tendsto_lintegral_countable_of_eventually_le ?_ fun k ↦ ?_
+    · filter_upwards [eventually_left_one] with s hs k
+      exact ENNReal.ofReal_le_one.2 (pow_le_one₀ hs.1 hs.2.le)
+    · simpa using (ENNReal.tendsto_ofReal ((continuous_pow k).tendsto (1 : ℝ))).mono_left
+        nhdsWithin_le_nhds
+  rw [lintegral_one] at hmass
+  refine ⟨tendsto_nhds_unique hmass ?_⟩
+  rw [← ENNReal.ofReal_one]
+  refine (ENNReal.tendsto_ofReal hone).congr' ?_
+  -- Where the generating function is not zero, `s ^ k` is integrable.
+  filter_upwards [hone.eventually_ne one_ne_zero, eventually_left_one] with s hne hs
+  rw [pgf_def] at hne ⊢
+  exact ofReal_integral_eq_lintegral_ofReal (.of_integral_ne_zero hne)
+    (.of_forall fun k ↦ pow_nonneg hs.1 k)
+
+end PowerExpansion
 
 end TauCeti.Probability

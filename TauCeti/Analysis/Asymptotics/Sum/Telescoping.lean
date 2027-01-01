@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Pow.ForwardDiff
 
@@ -39,6 +41,13 @@ then `v = o(w)` (`Asymptotics.IsLittleO.of_succ_sub`). Comparison with `w n = n 
 the exact order of the decrements of a sequence `v → 0` into that of the sequence: if
 `n ^ (p + 1) (v n - v (n + 1)) → C`, then `n ^ p v n → C / p`
 (`Filter.Tendsto.rpow_mul_of_sub_succ`).
+
+The decrements may also be given in terms of the sequence itself, as for the iterates of a function
+tangent to the identity at a fixed point. If `u → 0` is positive and
+`(u n - u (n + 1)) / u n ^ (p + 1) → c` with `p > 0`, then the increments of `u n ^ (-p)` tend to
+`p c`, so `u n ^ (-p) / n → p c` (`Filter.Tendsto.rpow_neg_div_natCast_of_sub_succ_div_rpow`), and
+`n ^ (1 / p) u n → (p c) ^ (-1 / p)` when `c > 0`
+(`Filter.Tendsto.rpow_inv_mul_of_sub_succ_div_rpow`).
 -/
 
 public section
@@ -269,5 +278,81 @@ theorem _root_.Filter.Tendsto.rpow_mul_of_sub_succ {v : ℕ → ℝ} {p C : ℝ}
   have hn' : (n : ℝ) ^ p ≠ 0 := (Real.rpow_pos_of_pos (Nat.cast_pos.2 hn) _).ne'
   rw [Real.rpow_neg n.cast_nonneg, sub_div, mul_div_cancel_right₀ _ (inv_ne_zero hn'),
     sub_add_cancel, div_inv_eq_mul, mul_comm]
+
+/-- **Power decay from decrements on the scale of the sequence.** If `u` is eventually positive,
+`u → 0` and `(u n - u (n + 1)) / u n ^ (p + 1) → c` with `p > 0`, then `u n ^ (-p) / n → p c`. -/
+theorem _root_.Filter.Tendsto.rpow_neg_div_natCast_of_sub_succ_div_rpow {u : ℕ → ℝ} {p c : ℝ}
+    (h : Tendsto (fun n ↦ (u n - u (n + 1)) / u n ^ (p + 1)) atTop (𝓝 c)) (hp : 0 < p)
+    (hu : Tendsto u atTop (𝓝 0)) (hpos : ∀ᶠ n in atTop, 0 < u n) :
+    Tendsto (fun n : ℕ ↦ u n ^ (-p) / n) atTop (𝓝 (p * c)) := by
+  -- With `x n = (u n - u (n + 1)) / u n → 0`, the increment of `u n ^ (-p)` is
+  -- `u n ^ (-p) * ((1 - x n) ^ (-p) - 1)`, and `(1 - x) ^ (-p) - 1 = x * g x` with `g x → p`.
+  set g : ℝ → ℝ := dslope (fun x ↦ (1 - x) ^ (-p)) 0 with hg
+  have hderiv : HasDerivAt (fun x : ℝ ↦ (1 - x) ^ (-p)) p 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).const_sub 1).rpow_const (p := -p) (by simp)
+  have hg0 : Tendsto g (𝓝 0) (𝓝 p) := by
+    have h0 := (continuousAt_dslope_same.2 hderiv.differentiableAt).tendsto
+    rwa [dslope_same, hderiv.deriv] at h0
+  have hx : Tendsto (fun n ↦ (u n - u (n + 1)) / u n) atTop (𝓝 0) := by
+    have hup := hu.rpow_const (Or.inr hp.le)
+    rw [Real.zero_rpow hp.ne'] at hup
+    refine (by simpa using h.mul hup : Tendsto _ _ (𝓝 (0 : ℝ))).congr' ?_
+    filter_upwards [hpos] with n hn
+    rw [Real.rpow_add_one hn.ne']
+    field_simp
+  have hinc : Tendsto (fun n ↦ u (n + 1) ^ (-p) - u n ^ (-p)) atTop (𝓝 (p * c)) := by
+    rw [mul_comm]
+    refine (h.mul (hg0.comp hx)).congr' ?_
+    filter_upwards [hpos, (tendsto_add_atTop_nat 1).eventually hpos] with n hn hn1
+    have hdiff := sub_smul_dslope (fun x : ℝ ↦ (1 - x) ^ (-p)) 0 ((u n - u (n + 1)) / u n)
+    have hratio : 1 - (u n - u (n + 1)) / u n = u (n + 1) / u n := by
+      field_simp
+      ring
+    simp only [sub_zero, smul_eq_mul, Real.one_rpow, hratio, Real.div_rpow hn1.le hn.le,
+      ← hg] at hdiff
+    have hup : u n ^ (-p) ≠ 0 := (Real.rpow_pos_of_pos hn _).ne'
+    calc _ = u n ^ (-p) * ((u n - u (n + 1)) / u n * g ((u n - u (n + 1)) / u n)) := by
+          rw [Function.comp_apply, Real.rpow_add_one hn.ne', Real.rpow_neg hn.le]
+          field_simp
+      _ = _ := by
+          rw [hdiff]
+          field_simp
+  have hmean := hinc.cesaro.add (tendsto_const_div_atTop_nhds_zero_nat (u 0 ^ (-p)))
+  rw [add_zero] at hmean
+  refine hmean.congr fun n ↦ ?_
+  rw [sum_range_sub fun k ↦ u k ^ (-p)]
+  ring
+
+/-- **Power decay from decrements on the scale of the sequence.** If `u` is eventually positive and
+`(u n - u (n + 1)) / u n ^ (p + 1) → c` with `p > 0` and `c > 0`, then
+`n ^ (1 / p) u n → (p c) ^ (-1 / p)`. In particular `u → 0`, which need not be assumed. -/
+theorem _root_.Filter.Tendsto.rpow_inv_mul_of_sub_succ_div_rpow {u : ℕ → ℝ} {p c : ℝ}
+    (h : Tendsto (fun n ↦ (u n - u (n + 1)) / u n ^ (p + 1)) atTop (𝓝 c)) (hp : 0 < p)
+    (hc : 0 < c) (hpos : ∀ᶠ n in atTop, 0 < u n) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) ^ p⁻¹ * u n) atTop (𝓝 ((p * c) ^ (-p⁻¹))) := by
+  have hu : Tendsto u atTop (𝓝 0) := by
+    -- `u` is eventually decreasing and positive, and its limit cannot be positive.
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (hpos.and (h.eventually (lt_mem_nhds hc)))
+    have hanti : Antitone fun k ↦ u (k + N) := antitone_nat_of_succ_le fun k ↦ by
+      obtain ⟨hk, hk'⟩ := hN (k + N) (Nat.le_add_left N k)
+      have := (div_pos_iff_of_pos_right (Real.rpow_pos_of_pos hk _)).1 hk'
+      rw [Nat.add_right_comm]
+      linarith
+    have hnonneg (k : ℕ) : 0 ≤ u (k + N) := (hN _ (Nat.le_add_left N k)).1.le
+    have hl := (tendsto_add_atTop_iff_nat N).1
+      (tendsto_atTop_ciInf hanti ⟨0, Set.forall_mem_range.2 hnonneg⟩)
+    rcases (le_ciInf hnonneg).eq_or_lt with h0 | h0
+    · rwa [← h0] at hl
+    · have hquot := (hl.sub (hl.comp (tendsto_add_atTop_nat 1))).div
+        (hl.rpow_const (p := p + 1) (Or.inl h0.ne')) (Real.rpow_pos_of_pos h0 _).ne'
+      rw [sub_self, zero_div] at hquot
+      exact absurd (tendsto_nhds_unique h hquot) hc.ne'
+  refine ((h.rpow_neg_div_natCast_of_sub_succ_div_rpow hp hu hpos).rpow_const
+    (p := -p⁻¹) (Or.inl (by positivity))).congr' ?_
+  filter_upwards [hpos] with n hn
+  have hroot : (u n ^ (-p)) ^ (-p⁻¹) = u n := by
+    rw [← inv_neg, Real.rpow_rpow_inv hn.le (neg_ne_zero.2 hp.ne')]
+  rw [Real.div_rpow (by positivity) n.cast_nonneg, hroot, Real.rpow_neg n.cast_nonneg]
+  field_simp
 
 end TauCeti

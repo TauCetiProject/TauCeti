@@ -9,6 +9,7 @@ public import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 public import TauCeti.Probability.GaltonWatson.LocalLimit.Stable
 public import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Basic
+import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -22,7 +23,8 @@ of the offspring law is `w + c (1 - w) ^ α + o(|1 - w| ^ α)`.
   `c = 1 / 2` and `d = 2`. The limit is `2 / √(2π)`, the one given by the finite variance theorem
   `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount`.
 * For `1 < α < 2`, the offspring law with generating function `w + (1 - w) ^ α / α`: the span is
-  `1` and the limit is `α ^ (1 / α) / (α Γ(1 - 1 / α))`.
+  `1` and the limit is `α ^ (1 / α) / (α Γ(1 - 1 / α))`. This law charges every `k ≥ 2` and has
+  mean one and infinite variance.
 -/
 
 public section
@@ -116,6 +118,19 @@ theorem stableMass_nonneg (hα : α ∈ Set.Ioc 1 2) (k : ℕ) : 0 ≤ stableMas
         linarith [hα.2, Nat.cast_nonneg (α := ℝ) k]
       exact nonneg_of_mul_nonneg_right (h ▸ mul_nonneg hk ih) (by positivity)
 
+/-- For `1 < α < 2` the offspring law with generating function `w + (1 - w) ^ α / α` charges every
+`k ≥ 2`. -/
+theorem stableMass_pos (hα : α ∈ Set.Ioo 1 2) {k : ℕ} (hk : 2 ≤ k) : 0 < stableMass α k := by
+  induction k, hk using Nat.le_induction with
+  | base =>
+    rw [stableMass_two (zero_lt_one.trans hα.1).ne']
+    linarith [hα.1]
+  | succ k hk ih =>
+    have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
+    have h := mul_pos (show 0 < k - α by linarith [hα.2]) ih
+    rw [← add_one_mul_stableMass_add_one hk] at h
+    exact pos_of_mul_pos_right h (by positivity)
+
 /-- The mass of `stableOffspring α` at `k`. -/
 theorem stableOffspring_singleton (α : ℝ) (k : ℕ) :
     stableOffspring α {k} = ENNReal.ofReal (stableMass α k) :=
@@ -140,20 +155,23 @@ theorem integral_pow_stableOffspring (hα : α ∈ Set.Ioc 1 2) {w : ℂ} (hw : 
   · simp [hk]
     ring
 
+/-- For `1 < α ≤ 2`, the generating function of `stableOffspring α` is `s + (1 - s) ^ α / α` on
+`[-1, 1]`. -/
+theorem pgf_stableOffspring (hα : α ∈ Set.Ioc 1 2) {s : ℝ} (hs : |s| ≤ 1) :
+    pgf id (stableOffspring α) s = s + (1 - s) ^ α / α := by
+  have h := integral_pow_stableOffspring hα (w := s) (by simpa using hs)
+  rw [← Complex.ofReal_inj, pgf_def, ← integral_complex_ofReal]
+  simp only [id_eq, Complex.ofReal_pow, h, Complex.ofReal_add, Complex.ofReal_div,
+    Complex.ofReal_one, Complex.ofReal_cpow (sub_nonneg.2 (abs_le.1 hs).2), Complex.ofReal_sub]
+  ring
+
 /-- The span of `stableOffspring α` is `1` for `1 < α < 2`, since it charges `2` and `3`. For
 `α = 2` it is the law `½ δ₀ + ½ δ₂`, of span `2`. -/
 theorem offspringSpan_stableOffspring (hα : α ∈ Set.Ioo 1 2) :
     (stableOffspring α).offspringSpan = 1 := by
-  have h2 : 0 < stableMass α 2 := by
-    rw [stableMass_two (by linarith [hα.1])]
-    linarith [hα.1]
-  have h3 : 0 < stableMass α 3 := by
-    have h := add_one_mul_stableMass_add_one (α := α) le_rfl
-    norm_num at h
-    nlinarith [mul_pos (sub_pos.2 hα.2) h2]
-  have hdvd {k : ℕ} (hk : 0 < stableMass α k) : (stableOffspring α).offspringSpan ∣ k :=
-    offspringSpan_dvd (by simpa [stableOffspring_singleton] using hk)
-  simpa using Nat.dvd_sub (hdvd h3) (hdvd h2)
+  have hdvd {k : ℕ} (hk : 2 ≤ k) : (stableOffspring α).offspringSpan ∣ k :=
+    offspringSpan_dvd (by simpa [stableOffspring_singleton] using stableMass_pos hα hk)
+  simpa using Nat.dvd_sub (hdvd (Nat.le_succ 2)) (hdvd le_rfl)
 
 /-- For `1 < α ≤ 2`, the generating function of `stableOffspring α` is
 `w + (1 - w) ^ α / α + o(|1 - w| ^ α)` as `w → 1` on the unit circle. This is the hypothesis of
@@ -166,6 +184,32 @@ theorem isLittleO_integral_pow_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
   filter_upwards [self_mem_nhdsWithin] with w hw
   rw [integral_pow_stableOffspring hα (mem_sphere_zero_iff_norm.1 hw).le]
   ring
+
+/-- For `1 < α ≤ 2`, `stableOffspring α` is a probability measure. -/
+theorem isProbabilityMeasure_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
+    IsProbabilityMeasure (stableOffspring α) :=
+  isProbabilityMeasure_of_isLittleO_integral_pow_sub_cpow (zero_lt_one.trans hα.1).ne'
+    (isLittleO_integral_pow_stableOffspring hα)
+
+/-- For `1 < α ≤ 2`, the generating function of `stableOffspring α` is
+`s + (1 - s) ^ α / α + o((1 - s) ^ α)` as `s ↑ 1`. This is the hypothesis of
+`MeasureTheory.Measure.IsGaltonWatson.tendsto_rpow_mul_measureReal_pos`, with `c = 1 / α`. -/
+theorem tendsto_pgf_stableOffspring_sub_div_rpow (hα : α ∈ Set.Ioc 1 2) :
+    Tendsto (fun s ↦ (pgf id (stableOffspring α) s - s) / (1 - s) ^ α) (𝓝[<] 1) (𝓝 (1 / α)) :=
+  tendsto_pgf_sub_div_rpow_of_pgf_eq <| eventually_of_mem (Icc_mem_nhdsLT (by norm_num))
+    fun _ hs ↦ pgf_stableOffspring hα (abs_le.2 hs)
+
+/-- For `1 < α ≤ 2`, `stableOffspring α` has mean one. -/
+theorem offspringMean_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
+    (stableOffspring α).offspringMean = 1 :=
+  offspringMean_eq_one_of_tendsto_pgf_sub_div_rpow hα.1
+    (tendsto_pgf_stableOffspring_sub_div_rpow hα)
+
+/-- For `1 < α < 2`, `stableOffspring α` has infinite variance. -/
+theorem evariance_stableOffspring (hα : α ∈ Set.Ioo 1 2) :
+    evariance (fun k : ℕ ↦ (k : ℝ)) (stableOffspring α) = ∞ :=
+  evariance_eq_top_of_tendsto_pgf_sub_div_rpow hα (one_div_pos.2 (zero_lt_one.trans hα.1)).ne'
+    (tendsto_pgf_stableOffspring_sub_div_rpow (Set.Ioo_subset_Ioc_self hα))
 
 /-- For the offspring law with generating function `w + (1 - w) ^ α / α`, `1 < α < 2`,
 `n ^ (1 + 1 / α) P(|T| = n) → α ^ (1 / α) / (α Γ(1 - 1 / α))`. -/
