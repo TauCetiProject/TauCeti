@@ -42,7 +42,7 @@ to level-2 rough paths.
   `TauCeti.RoughPath.StepTwoGroup.norm_level₂_le`,
   `TauCeti.RoughPath.StepTwoGroup.norm_le_add_sqrt`: the comparison `‖a‖ ≤ ‖(a, A)‖`,
   `‖A‖ ≤ ‖(a, A)‖ ^ 2` and `‖(a, A)‖ ≤ ‖a‖ + √‖A‖`.
-* `TauCeti.RoughPath.StepTwoGroup.enorm_rpow_le`:
+* `TauCeti.RoughPath.StepTwoGroup.eNorm_rpow_le`:
   `‖(a, A)‖ ^ q ≤ 2 ^ q (‖a‖ ^ q + ‖A‖ ^ (q / 2))`, the form used for moments.
 * `TauCeti.RoughPath.inv_stepTwoPath_mul_stepTwoPath`: under Chen's relation the increment of
   `stepTwoPath X XX` over `[s, t]` is `(X t - X s, XX s t)`.
@@ -215,7 +215,7 @@ theorem norm_le_add_sqrt (g : StepTwoGroup d) : ‖g‖ ≤ ‖g.level₁‖ + �
 
 /-- The `q`-th power of the homogeneous norm of `(a, A)` is at most
 `2 ^ q (‖a‖ ^ q + ‖A‖ ^ (q / 2))`. -/
-theorem enorm_rpow_le {q : ℝ} (hq : 0 ≤ q) (g : StepTwoGroup d) :
+theorem eNorm_rpow_le {q : ℝ} (hq : 0 ≤ q) (g : StepTwoGroup d) :
     ‖g‖ₑ ^ q ≤ 2 ^ q * (‖g.level₁‖ₑ ^ q + ‖g.level₂‖ₑ ^ (q / 2)) := by
   have hle : ‖g‖ₑ ≤ ‖g.level₁‖ₑ + ‖g.level₂‖ₑ ^ (1 / 2 : ℝ) := by
     rw [← ofReal_norm', ← ofReal_norm, ← ofReal_norm,

@@ -67,7 +67,7 @@ private theorem lintegral_edist_stepTwoPath_le (hq : 0 ≤ q)
         filter_upwards [hchen] with ω hω
         rw [eDist_eq_eNorm_inv_mul, inv_stepTwoPath_mul_stepTwoPath (X := (X · ω)) hω]
         simpa only [StepTwoGroup.level₁_of, StepTwoGroup.level₂_of] using
-          StepTwoGroup.enorm_rpow_le hq (.of (X t ω - X s ω) (XX s t ω))
+          StepTwoGroup.eNorm_rpow_le hq (.of (X t ω - X s ω) (XX s t ω))
     _ = 2 ^ q * (∫⁻ ω, ‖X t ω - X s ω‖ₑ ^ q ∂P + ∫⁻ ω, ‖XX s t ω‖ₑ ^ (q / 2) ∂P) := by
         rw [lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg hq (by simp)),
           lintegral_add_left' (hXm.eNorm.pow_const q)]
