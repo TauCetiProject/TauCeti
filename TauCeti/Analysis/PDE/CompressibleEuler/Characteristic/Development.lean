@@ -48,7 +48,8 @@ the intersection of the domains; these are the order and the compatibility of
 * `TauCeti.CompressibleEuler.EquationOfState.CharacteristicDevelopment.isMax_of_domain_eq`: a
   development on the whole wedge is maximal.
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_characteristicWedge_const`: for a constant
-  cone field, every point of the wedge of a characteristic hyperplane depends on the initial slice.
+  cone field with positive sound speed, every point of the wedge of a characteristic hyperplane
+  depends on the initial slice.
 * `TauCeti.CompressibleEuler.EquationOfState.isCharacteristicDevelopment_const`: for a constant
   state with a characteristic hyperplane, the wedge with the constant state is a development.
 
@@ -68,8 +69,7 @@ namespace TauCeti.CompressibleEuler
 
 /-- **Dependence in the wedge of a constant cone.** Let `ζ` be a future null covector of the
 constant sound speed and velocity `κ = (c, v)`, with `c > 0`. In the wedge `{t₀ ≤ t, 0 ≤ ζ (p - q)}`
-every point depends on the initial slice. In the half-space this holds by completeness, and null
-lines stay in the wedge. -/
+every point depends on the initial slice. -/
 theorem futureDomainOfDependence_characteristicWedge_const {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {κ : ℝ × E} {ζ : (ℝ × E) →L[ℝ] ℝ}
     (hζ : IsFutureNullCovector κ ζ) (hc : 0 < κ.1) (t₀ : ℝ) (q : ℝ × E) :
@@ -78,6 +78,7 @@ theorem futureDomainOfDependence_characteristicWedge_const {E : Type*} [NormedAd
   have hIci := (isWedgeDomain_characteristicWedge t₀ univ fun p ↦ ζ (p - q)).subset_Ici_prod
   have hK := inter_eq_right.2 hIci
   refine futureDomainOfDependence_subset.antisymm fun p hp ↦ ?_
+  -- In the half-space this holds by completeness, and null lines stay in the wedge.
   have hO : p ∈ futureDomainOfDependence (fun _ ↦ κ) (Ici t₀ ×ˢ univ) ({t₀} ×ˢ univ) :=
     mem_futureDomainOfDependence_of_isComplete (isHalfSpaceDomain_Ici_prod_univ t₀)
       continuousOn_const (fun _ _ ↦ hc) (hIci hp)
@@ -143,6 +144,14 @@ variable {e : EquationOfState} {t₀ : ℝ} {Λ : AddSubgroup (EuclideanSpace �
   {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
 
+/-- The initial slice up to the edge lies in the set carrying the data, since the points over the
+edge are on the hypersurface. -/
+private theorem singleton_prod_union_edge_subset :
+    {t₀} ×ˢ (S₀ ∪ characteristicEdge t₀ W φ) ⊆
+      {t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ := by
+  rintro ⟨t, x⟩ ⟨rfl, hx⟩
+  exact hx.imp (fun h ↦ ⟨rfl, h⟩) mk_mem_characteristicHypersurface_iff.2
+
 namespace IsCharacteristicDevelopment
 
 /-- The initial points of a development are those carrying the initial data and those of the
@@ -165,7 +174,8 @@ theorem mem_futureDomainOfDependence (h : e.IsCharacteristicDevelopment t₀ Λ 
       ({t₀} ×ˢ S₀ ∪ characteristicHypersurface t₀ W φ) :=
   h.futureDomainOfDependence_eq.symm ▸ hp
 
-/-- The field of a development of characteristic data attains the initial data also on the edge. -/
+/-- If the initial and the characteristic data agree on the edge, then the field of a development
+attains the initial data also on the edge. -/
 theorem apply_initial_of_mem_union_edge
     (h : e.IsCharacteristicDevelopment t₀ Λ W φ S₀ Ubar UC D U)
     (hdata : ∀ x ∈ characteristicEdge t₀ W φ, Ubar x = UC (t₀, x)) {x : EuclideanSpace ℝ (Fin n)}
@@ -240,17 +250,13 @@ theorem restrict (h : e.IsCharacteristicDevelopment t₀ Λ W φ S₀ Ubar UC D 
   apply_hypersurface p hp := h.apply_hypersurface p (hC.symm.subset hp).2
   futureDomainOfDependence_eq := by
     refine futureDomainOfDependence_subset.antisymm fun p hp ↦ ?_
-    have hp' := futureDomainOfDependence_inter_subset hsub hpast
-      ⟨h.mem_futureDomainOfDependence (hsub hp), hp⟩
-    refine CompressibleEuler.mem_futureDomainOfDependence.2 ⟨hp, fun J x hx hinext ↦ ?_⟩
-    obtain ⟨t, ht, htS, htD'⟩ :=
-      (CompressibleEuler.mem_futureDomainOfDependence.1 hp').2 J x hx hinext
-    refine ⟨t, ht, ?_⟩
-    rcases htS with ⟨rfl, -⟩ | htC
-    · have hmem : (t, x t) ∈ ({t} : Set ℝ) ×ˢ (S' ∪ characteristicEdge t W' φ) :=
-        hS' ▸ ⟨htD', rfl, mem_univ _⟩
-      exact hmem.2.imp (fun h ↦ ⟨rfl, h⟩) mk_mem_characteristicHypersurface_iff.2
-    · exact .inr (hC ▸ ⟨htD', htC⟩)
+    refine futureDomainOfDependence_subset_of_inter_Ici_prod
+      (inter_eq_left.2 hD'.subset_Ici_prod) (eqOn_refl _ _) ?_
+      (futureDomainOfDependence_inter_subset hsub hpast
+        ⟨h.mem_futureDomainOfDependence (hsub hp), hp⟩)
+    rintro q ⟨hq | hq, hqD'⟩
+    · exact singleton_prod_union_edge_subset (hS'.subset ⟨hqD', hq.1, mem_univ _⟩)
+    · exact .inr (hC.subset ⟨hqD', hq⟩)
 
 /-- **Truncation in time.** The part before a time `T > t₀` of a development is a development of the
 data restricted to the times before `T`, as in `IsCharacteristicData.inter_lt`. -/
@@ -274,22 +280,15 @@ the developments of the initial data on `S₀`. -/
 @[simp]
 theorem isCharacteristicDevelopment_empty_region_iff :
     e.IsCharacteristicDevelopment t₀ Λ ∅ φ S₀ Ubar UC D U ↔ e.IsDevelopment t₀ Λ S₀ Ubar D U := by
-  have hC : characteristicHypersurface t₀ ∅ φ = ∅ := by
-    ext
-    simp
-  have hE : characteristicEdge t₀ ∅ φ = ∅ := by
-    ext
-    simp
   constructor
   · intro h
     exact ⟨isWedgeDomain_empty_region_iff.1 h.isWedgeDomain, h.add_mem,
-      by simpa only [hE, union_empty] using h.inter_initialSlice, h.isSolution, h.apply_add,
-      h.apply_initial, by simpa only [hC, union_empty] using h.futureDomainOfDependence_eq⟩
+      by simpa using h.inter_initialSlice, h.isSolution, h.apply_add, h.apply_initial,
+      by simpa using h.futureDomainOfDependence_eq⟩
   · intro h
     exact ⟨isWedgeDomain_empty_region_iff.2 h.isHalfSpaceDomain, h.add_mem,
-      hC.subset.trans (empty_subset D), by simpa only [hE, union_empty] using h.inter_initialSlice,
-      h.isSolution, h.apply_add, h.apply_initial, fun p hp ↦ (hC.subset hp).elim,
-      by simpa only [hC, union_empty] using h.futureDomainOfDependence_eq⟩
+      by simp, by simpa using h.inter_initialSlice, h.isSolution, h.apply_add, h.apply_initial,
+      by simp, by simpa using h.futureDomainOfDependence_eq⟩
 
 /-! ### The type of developments and its order -/
 
@@ -317,8 +316,7 @@ noncomputable abbrev IsCharacteristicDevelopment.toCharacteristicDevelopment
     e.CharacteristicDevelopment t₀ Λ W φ S₀ Ubar UC :=
   .ofIndicator D U (h.congr eqOn_indicator)
 
-/-- **A development on the whole wedge is maximal**: the domain of every development lies in the
-wedge. -/
+/-- **A development on the whole wedge is maximal.** -/
 theorem CharacteristicDevelopment.isMax_of_domain_eq
     {d : e.CharacteristicDevelopment t₀ Λ W φ S₀ Ubar UC}
     (hd : d.domain = characteristicWedge t₀ W φ) : IsMax d := fun d' h ↦ by
@@ -370,11 +368,10 @@ theorem isCharacteristicDevelopment_const {U₀ : ℝ × EuclideanSpace ℝ (Fin
   rw [acousticalCone_const]
   have hp' := (futureDomainOfDependence_characteristicWedge_const hζ (e.soundSpeed_pos hU) t₀
     (t₀, x₀)).symm.subset hp
-  refine CompressibleEuler.mem_futureDomainOfDependence.2 ⟨hp, fun J x hx hinext ↦ ?_⟩
-  obtain ⟨t, ht, htS⟩ := (CompressibleEuler.mem_futureDomainOfDependence.1 hp').2 J x hx hinext
-  obtain ⟨ht₀, hxt⟩ := hslice.subset ⟨hx.mem t ht, htS⟩
-  refine ⟨t, ht, hxt.imp (fun h ↦ ⟨ht₀, h⟩) fun h ↦ ?_⟩
-  obtain rfl : t = t₀ := ht₀
-  exact mk_mem_characteristicHypersurface_iff.2 h
+  exact futureDomainOfDependence_subset_of_inter_Ici_prod
+    (inter_eq_left.2 (isWedgeDomain_characteristicWedge _ _ _).subset_Ici_prod) (eqOn_refl _ _)
+    (((inter_comm _ _).trans hslice).subset.trans singleton_prod_union_edge_subset)
+    (futureDomainOfDependence_inter_subset Subset.rfl
+      (fun _ _ ↦ CompressibleEuler.causalPast_subset) ⟨hp', hp⟩)
 
 end TauCeti.CompressibleEuler.EquationOfState

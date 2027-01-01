@@ -16,8 +16,9 @@ Let `O` be a subset of the half-space `[t₀, ∞) × E` in which every past-ine
 ending at `p` reaches the initial slice. In a relatively closed subset `D` of `O`, a causal curve
 may be past-inextendible because every continuation leaves `D`. It cannot stop before the initial
 slice if each point of `D` is the end of a causal curve in `D` which starts on the initial
-slice. This applies to a closed set bounded by a characteristic hypersurface, whose null generators
-are such curves.
+slice. For a constant cone with positive sound speed this applies to the wedge of a characteristic
+hyperplane: through each of its points there is a null line, parallel to the hyperplane, which stays
+in the wedge back to the initial slice.
 
 ## Main results
 

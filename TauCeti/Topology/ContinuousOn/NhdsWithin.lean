@@ -69,16 +69,12 @@ variable {K D D' : Set X}
 within `K`, of each of its points. -/
 theorem exists_isOpen_eq_inter_iff :
     (∃ V, IsOpen V ∧ D = V ∩ K) ↔ D ⊆ K ∧ ∀ p ∈ D, D ∈ 𝓝[K] p := by
-  refine ⟨?_, fun ⟨hsub, h⟩ ↦ ?_⟩
+  rw [← mem_nhdsSetWithin_iff_forall, mem_nhdsSetWithin]
+  constructor
   · rintro ⟨V, hV, rfl⟩
-    exact ⟨inter_subset_right, fun p hp ↦
-      inter_mem (mem_nhdsWithin_of_mem_nhds (hV.mem_nhds hp.1)) self_mem_nhdsWithin⟩
-  choose! V hV hpV hVD using fun p hp ↦ mem_nhdsWithin.1 (h p hp)
-  refine ⟨⋃ p ∈ D, V p, isOpen_biUnion hV, Subset.antisymm
-    (fun p hp ↦ ⟨mem_biUnion hp (hpV p hp), hsub hp⟩) ?_⟩
-  rintro q ⟨hq, hq'⟩
-  obtain ⟨p, hp, hqp⟩ := mem_iUnion₂.1 hq
-  exact hVD p hp ⟨hqp, hq'⟩
+    exact ⟨inter_subset_right, V, hV, inter_subset_left, Subset.rfl⟩
+  · rintro ⟨hK, V, hV, hDV, h⟩
+    exact ⟨V, hV, (subset_inter hDV hK).antisymm h⟩
 
 /-- A union of traces on `K` of open sets is the trace of an open set. -/
 theorem exists_isOpen_iUnion_eq_inter {ι : Sort*} {D : ι → Set X}

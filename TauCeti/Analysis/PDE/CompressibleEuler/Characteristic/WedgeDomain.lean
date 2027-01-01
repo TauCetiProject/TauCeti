@@ -29,12 +29,14 @@ points of the edge, near which it is a corner between `C` and the initial slice.
 * `TauCeti.CompressibleEuler.IsWedgeDomain.iUnion` and
   `TauCeti.CompressibleEuler.IsWedgeDomain.inter`: unions and finite intersections of wedge domains
   are wedge domains.
-* `TauCeti.CompressibleEuler.IsWedgeDomain.isLocallyClosed`: wedge domains are locally closed in
-  spacetime.
-* `TauCeti.CompressibleEuler.IsWedgeDomain.mem_nhds_of_pos`: a wedge domain is a neighbourhood of
-  its points after the time `t₀` where `φ > 0`.
-* `TauCeti.CompressibleEuler.IsWedgeDomain.uniqueDiffOn`: if the spatial part of `dφ` does not
-  vanish on `C`, then wedge domains in `W` are uniquely differentiable, also at the edge.
+* `TauCeti.CompressibleEuler.IsWedgeDomain.isLocallyClosed`: if `W` is open and `φ` is continuous on
+  `W`, then wedge domains are locally closed in spacetime.
+* `TauCeti.CompressibleEuler.IsWedgeDomain.mem_nhds_of_pos`: if `W` is open and `φ` is continuous on
+  `W`, then a wedge domain is a neighbourhood of its points in `W` after the time `t₀` where
+  `φ > 0`.
+* `TauCeti.CompressibleEuler.IsWedgeDomain.uniqueDiffOn`: if `φ` is differentiable on `W` and the
+  spatial part of `dφ` does not vanish on `C`, then wedge domains in `W` are uniquely
+  differentiable, also at the edge.
 * `TauCeti.CompressibleEuler.IsWedgeDomain.inter_region`: restriction to an open subset of the
   region.
 * `TauCeti.CompressibleEuler.wedgeCharacteristicBoundary`: the characteristic boundary of a wedge
@@ -85,10 +87,7 @@ theorem isWedgeDomain_empty (t₀ : ℝ) (W : Set (ℝ × E)) (φ : ℝ × E →
 half-space domains. -/
 @[simp]
 theorem isWedgeDomain_empty_region_iff : IsWedgeDomain t₀ ∅ φ D ↔ IsHalfSpaceDomain t₀ D := by
-  have h : characteristicWedge t₀ ∅ φ = Ici t₀ ×ˢ (univ : Set E) := by
-    ext p
-    simp
-  rw [isWedgeDomain_def, isHalfSpaceDomain_def, h]
+  rw [isWedgeDomain_def, isHalfSpaceDomain_def, characteristicWedge_empty_region]
 
 namespace IsWedgeDomain
 
@@ -152,14 +151,15 @@ theorem inter_region (hD : IsWedgeDomain t₀ W φ D) (hV : IsOpen V) :
   simp only [mem_inter_iff, mem_characteristicWedge]
   tauto
 
-/-- A wedge domain is locally closed in spacetime. -/
+/-- If `W` is open and `φ` is continuous on `W`, then a wedge domain is locally closed in
+spacetime. -/
 theorem isLocallyClosed (hD : IsWedgeDomain t₀ W φ D) (hW : IsOpen W) (hφ : ContinuousOn φ W) :
     IsLocallyClosed D := by
   obtain ⟨V, hV, rfl⟩ := hD
   exact ⟨V, _, hV, isClosed_characteristicWedge hW hφ, rfl⟩
 
-/-- A wedge domain is a neighbourhood in spacetime of its points `p` after the time `t₀` which lie
-in the region and have `φ p > 0`. -/
+/-- If `W` is open and `φ` is continuous on `W`, then a wedge domain is a neighbourhood in spacetime
+of its points `p` after the time `t₀` which lie in `W` and have `φ p > 0`. -/
 theorem mem_nhds_of_pos (hD : IsWedgeDomain t₀ W φ D) (hW : IsOpen W) (hφ : ContinuousOn φ W)
     (hp : p ∈ D) (hpW : p ∈ W) (ht : t₀ < p.1) (hpos : 0 < φ p) : D ∈ 𝓝 p := by
   obtain ⟨V, hV, rfl⟩ := hD
@@ -197,7 +197,8 @@ theorem wedgeCharacteristicBoundary_empty_region :
   ext p
   simp
 
-/-- A wedge domain does not meet its characteristic boundary inside the region. -/
+/-- If `W` is open and `φ` is continuous on `W`, then a wedge domain does not meet its
+characteristic boundary inside `W`. -/
 theorem IsWedgeDomain.notMem_wedgeCharacteristicBoundary (hD : IsWedgeDomain t₀ W φ D)
     (hW : IsOpen W) (hφ : ContinuousOn φ W) (hp : p ∈ D) (hpW : p ∈ W) :
     p ∉ wedgeCharacteristicBoundary t₀ W φ D := by
@@ -207,8 +208,8 @@ theorem IsWedgeDomain.notMem_wedgeCharacteristicBoundary (hD : IsWedgeDomain t�
   have hpos : 0 < φ p := ((mem_characteristicWedge.1 (hD.subset hp)).2 hpW).lt_of_ne hne.symm
   exact hfr.2 (mem_interior_iff_mem_nhds.2 (hD.mem_nhds_of_pos hW hφ hp hpW ht hpos))
 
-/-- If the region is the whole spacetime, then the wedge itself has empty characteristic
-boundary. -/
+/-- If the region is the whole spacetime and `φ` is continuous, then the wedge itself has empty
+characteristic boundary. -/
 theorem wedgeCharacteristicBoundary_characteristicWedge_univ (hφ : Continuous φ) :
     wedgeCharacteristicBoundary t₀ univ φ (characteristicWedge t₀ univ φ) = ∅ :=
   eq_empty_of_forall_notMem fun p hp ↦
