@@ -113,6 +113,26 @@ private lemma ev₁_app_pathVertex {x y : X _⦋0⦌} (e : Edge x y) :
   rw [pathVertex, evalAt_app_ihomObj₀Equiv_symm, ← yonedaEquiv_comp,
     stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.apply_symm_apply, e.tgt_eq]
 
+/-- Every vertex of `Fun(Δ[1], X)` is the vertex given by an edge of `X`. -/
+private lemma exists_pathVertex_mk'_eq (v : ((ihom Δ[1]).obj X) _⦋0⦌) :
+    ∃ s : X _⦋1⦌, pathVertex (Edge.mk' s) = v :=
+  ⟨yonedaEquiv (ihomObj₀Equiv Δ[1] X v), by
+    rw [pathVertex, Edge.mk'_edge, Equiv.symm_apply_apply, Equiv.symm_apply_apply]⟩
+
+/-- The map `A ⟶ Fun(Δ[1], X)` adjoint to a homotopy from `f₀` to `f₁`, followed by the
+evaluation at `0`, is `f₀`. -/
+private lemma curry_homotopy_comp_ev₀ {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H : Homotopy f₀ f₁) :
+    curry ((β_ Δ[1] A).hom ≫ H.h) ≫ ev₀ X = f₀ := by
+  rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_one_eq_const, yonedaEquiv_const]
+  exact H.h₀
+
+/-- The map `A ⟶ Fun(Δ[1], X)` adjoint to a homotopy from `f₀` to `f₁`, followed by the
+evaluation at `1`, is `f₁`. -/
+private lemma curry_homotopy_comp_ev₁ {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H : Homotopy f₀ f₁) :
+    curry ((β_ Δ[1] A).hom ≫ H.h) ≫ ev₁ X = f₁ := by
+  rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
+  exact H.h₁
+
 private lemma bijective_map_ev₀ [KanComplex X] {v : ((ihom Δ[1]).obj X) _⦋0⦌} {x : X _⦋0⦌}
     (h : (ev₀ X).app _ v = x) : Function.Bijective (map (n := n) (ev₀ X) h) :=
   bijective_map_of_rlp_monomorphisms (rlp_monomorphisms_evalAt (anodyneExtensions_δ 1) X) v h
@@ -182,14 +202,11 @@ theorem basepointChange_map_of_homotopy {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H 
   subst hx hy
   obtain rfl : H.component a = e := Edge.ext he
   -- The homotopy is adjoint to a map `A ⟶ Fun(Δ[1], X)`, sending `a` to its component at `a`.
-  refine basepointChange_map_of_comp_eq (curry ((β_ Δ[1] A).hom ≫ H.h)) _ ?_ ?_ ?_ rfl rfl w
-  · apply (ihomObj₀Equiv Δ[1] X).injective
-    rw [pathVertex, Equiv.apply_symm_apply, ihomObj₀Equiv_app, uncurry_curry,
-      Homotopy.component_edge, Equiv.symm_apply_apply, lift_braiding_hom_assoc]
-  · rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_one_eq_const, yonedaEquiv_const]
-    exact H.h₀
-  · rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
-    exact H.h₁
+  refine basepointChange_map_of_comp_eq (curry ((β_ Δ[1] A).hom ≫ H.h)) _ ?_
+    (curry_homotopy_comp_ev₀ H) (curry_homotopy_comp_ev₁ H) rfl rfl w
+  apply (ihomObj₀Equiv Δ[1] X).injective
+  rw [pathVertex, Equiv.apply_symm_apply, ihomObj₀Equiv_app, uncurry_curry,
+    Homotopy.component_edge, Equiv.symm_apply_apply, lift_braiding_hom_assoc]
 
 /-- Let `p` and `q` be pointed `n`-simplices at `x` and `y`, and `H` a homotopy from `p` to `q`
 whose restriction to `∂Δ[n] ⊗ Δ[1]` is the projection to `Δ[1]` followed by an edge `e` from `x`
@@ -209,16 +226,14 @@ theorem basepointChange_mk_of_homotopy (e : Edge x y) {p : X.PtSimplex n x}
     rw [map_mk]
     congr 1
     ext : 1
-    rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map, curry_evalAt,
-      lift_braiding_hom_assoc, stdSimplex.δ_one_eq_const, yonedaEquiv_const]
-    exact H.h₀
+    rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map]
+    exact curry_homotopy_comp_ev₀ H
   have h₁ : map (ev₁ X) (ev₁_app_pathVertex e) (mk P) = mk q := by
     rw [map_mk]
     congr 1
     ext : 1
-    rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map, curry_evalAt,
-      lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
-    exact H.h₁
+    rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map]
+    exact curry_homotopy_comp_ev₁ H
   rw [← h₀, ← h₁]
   exact spanEquiv_map _ _ _ _ _ _ _
 
@@ -235,9 +250,7 @@ lemma zeroEquiv_basepointChange (e : Edge x y) (a : π 0 X x) :
   rw [basepointChange, spanEquiv_map, zeroEquiv_map, zeroEquiv_map]
   induction zeroEquiv _ _ p using π₀.rec with | mk v => ?_
   -- The two evaluations of a vertex of `Fun(Δ[1], X)` are joined by the edge it gives.
-  obtain ⟨s, rfl⟩ := (yonedaEquiv.symm.trans (ihomObj₀Equiv Δ[1] X).symm).surjective v
-  change mapπ₀ (ev₁ X) (π₀.mk (pathVertex (Edge.mk' s))) =
-    mapπ₀ (ev₀ X) (π₀.mk (pathVertex (Edge.mk' s)))
+  obtain ⟨s, rfl⟩ := exists_pathVertex_mk'_eq v
   rw [mapπ₀_mk, mapπ₀_mk, ev₀_app_pathVertex, ev₁_app_pathVertex]
   exact (π₀.sound (Edge.mk' s)).symm
 
@@ -304,7 +317,7 @@ lemma functor_map_homMk (e : Edge x y) :
 lemma functor_map_homMk_apply (e : Edge x y) (w : π n X x) :
     (functor n X).map (FundamentalGroupoid.homMk e) w = basepointChange e w := by
   rw [functor_map_homMk]
-  rfl
+  exact TypeCat.ofHom_apply (basepointChange e) w
 
 /-- Change of basepoint only depends on the class of the edge in the fundamental groupoid. -/
 theorem basepointChange_eq_of_homMk_eq {e e' : Edge x y}
@@ -318,8 +331,9 @@ theorem basepointChange_eq_of_homMk_eq {e e' : Edge x y}
 theorem basepointChange_id (x : X _⦋0⦌) :
     basepointChange (n := n) (Edge.id x) = Equiv.refl (π n X x) := by
   ext w
-  rw [← functor_map_homMk_apply, FundamentalGroupoid.homMk_id, CategoryTheory.Functor.map_id]
-  rfl
+  rw [← functor_map_homMk_apply, FundamentalGroupoid.homMk_id, CategoryTheory.Functor.map_id,
+    Equiv.refl_apply]
+  exact types_id_apply _ w
 
 /-- Change of basepoint along an inverse edge is the inverse bijection. -/
 @[simp]
