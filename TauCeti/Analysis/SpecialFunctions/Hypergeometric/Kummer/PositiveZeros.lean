@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Algebra.Order.Floor.Semiring
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.LowerParameterPole
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
-import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.Data.Nat.Cast.Basic
 
 /-!
 # The number of positive zeros of Kummer's function
@@ -28,8 +30,6 @@ since the series has nonnegative terms.
 
 ## Main results
 
-* `Complex.inv_Gamma_le_regularizedHGFun_singleton_ofReal_re`: `𝐌(a, b, x) ≥ 1 / Γ(b)` for `a ≥ 0`,
-  `b ≥ -1` and `x ≥ 0`.
 * `Complex.regularizedHGFun_ne_zero_of_nonneg`: there are no zeros on `[0, ∞)` for `a ≥ 0` and
   `b > 0` (DLMF 13.9.2).
 * `Complex.ncard_pos_zeros_regularizedHGFun_of_pos_right`: `⌈-a⌉₊` positive zeros for `b > 0`
@@ -42,11 +42,12 @@ since the series has nonnegative terms.
   `⌈-b⌉ ≤ ⌈-a⌉` and `b < 1`, `b ∉ {0, -1, -2, …}` (DLMF 13.9.5).
 * `Complex.ncard_pos_zeros_regularizedHGFun_of_ceil_lt`: one or no positive zero, by the parity of
   `⌈-b⌉ - ⌈-a⌉`, for `⌈-a⌉ < ⌈-b⌉`, `a < 1` and `a, b ∉ {0, -1, -2, …}` (DLMF 13.9.6).
+* `Complex.pos_zeros_regularizedHGFun_neg_natCast_eq_empty` excludes positive zeros for
+  `a = -n` and `b < -n` away from poles of `Γ(b)`.
 * `Complex.ncard_neg_zeros_regularizedHGFun`: the negative zeros of `𝐌(a, b, ·)` are as many as the
   positive zeros of `𝐌(b - a, b, ·)` (DLMF 13.9.7).
-* `Complex.finite_real_zeros_regularizedHGFun`: finitely many real zeros for
-  `b ∉ {0, -1, -2, …}`. Hence `Set.ncard` in the counts above is the number of zeros of a finite
-  set.
+* `Complex.finite_real_zeros_regularizedHGFun`: finitely many real zeros unless
+  `a = -m` and `b = -n` for natural numbers `m ≤ n`, when the function vanishes identically.
 
 ## References
 
@@ -136,6 +137,17 @@ private theorem strictAntiOn (hf : ∀ x, HasDerivAt f (c * g x) x) (hc : c < 0)
     rw [(hf x).deriv]
     exact mul_neg_of_neg_of_pos hc (hg x hx)
 
+/-- A strictly decreasing crossing on `[p, q]` adds one zero to the pattern after `q`. -/
+private theorem cons_of_strictAntiOn (hpq : p ≤ q) (hcont : ContinuousOn f (Icc p q))
+    (hanti : StrictAntiOn f (Icc p q)) (hp : 0 < f p) (hq : f q < 0)
+    (hd : ∀ x ∈ Ioo p q, f' x < 0) (ht : ZeroPattern (-f) (-f') q m) :
+    ZeroPattern f f' p (m + 1) := by
+  obtain ⟨z, hz, hz0⟩ := intermediate_value_Ioo' hpq hcont ⟨hq, hp⟩
+  have hz' := Ioo_subset_Icc_self hz
+  refine .cons hz.1 (fun x hx hxz ↦ ?_) hz0 (hd z hz) (ht.extend hz.2.le fun x hx hxq ↦ ?_)
+  · exact hz0 ▸ hanti ⟨hx.le, (hxz.trans hz.2).le⟩ hz' hxz
+  · exact neg_pos.2 (hz0 ▸ hanti hz' ⟨(hz.1.trans hx).le, hxq⟩ hx)
+
 /-- If `f' = c g` with `c < 0`, `f` is positive at `p`, and `f` has the sign of `g'` at the zeros
 of `g`, then `f` has one zero more than `g`. -/
 private theorem of_neg_of_pos (h : ZeroPattern g g' p m) (hf : ∀ x, HasDerivAt f (c * g x) x)
@@ -145,25 +157,23 @@ private theorem of_neg_of_pos (h : ZeroPattern g g' p m) (hf : ∀ x, HasDerivAt
   induction h generalizing f with
   | @nil g g' p δ X hpos hδ hX =>
     obtain ⟨Y, hY⟩ := exists_forall_ge_le_neg_one hf hc hδ hX
-    have hanti : StrictAntiOn f (Ici p) := strictAntiOn hf hc (convex_Ici p) (by simpa using hpos)
-    have hq : f (max p Y) < 0 := (hY _ (le_max_right _ _)).trans_lt (by norm_num)
-    obtain ⟨z, ⟨hpz, -⟩, hz0⟩ := intermediate_value_Ioo' (le_max_left p Y) (hcont _) ⟨hq, hp⟩
-    refine .cons hpz (fun x hx hxz ↦ hz0 ▸ hanti hx.le hpz.le hxz) hz0
-      (mul_neg_of_neg_of_pos hc (hpos z hpz)) (.nil (δ := 1) (X := Y) (fun x hx ↦ ?_) one_pos
-        fun x hx ↦ le_neg_of_le_neg (hY x hx))
-    exact neg_pos.2 (hz0 ▸ hanti hpz.le (hpz.trans hx).le hx)
+    have hneg (x : ℝ) (hx : Y ≤ x) : 1 ≤ (-f) x := le_neg_of_le_neg (hY x hx)
+    refine cons_of_strictAntiOn (le_max_left p Y) (hcont _)
+      (strictAntiOn hf hc (convex_Icc _ _) ?_) hp ((hY _ (le_max_right _ _)).trans_lt (by norm_num))
+      (fun x hx ↦ mul_neg_of_neg_of_pos hc (hpos x hx.1))
+      (.nil (fun x hx ↦ one_pos.trans_le (hneg x ((le_max_right _ _).trans hx.le))) one_pos hneg)
+    rw [interior_Icc]
+    exact fun x hx ↦ hpos x hx.1
   | @cons g g' p y m hpy hpos hy hd _ ih =>
     obtain ⟨k, hk, hfy⟩ := hz y hpy hy
     have hfy' : f y < 0 := hfy ▸ mul_neg_of_pos_of_neg hk hd
     have hanti : StrictAntiOn f (Icc p y) :=
       strictAntiOn hf hc (convex_Icc p y) (by simpa using hpos)
-    obtain ⟨z, ⟨hpz, hzy⟩, hz0⟩ := intermediate_value_Ioo' hpy.le (hcont _) ⟨hfy', hp⟩
     have ht := ih (f := -f) (fun x ↦ by simpa using (hf x).neg) (fun x hx h0 ↦ by
       obtain ⟨k, hk, h⟩ := hz x (hpy.trans hx) (by simpa using h0)
       exact ⟨k, hk, by simp [h]⟩) (neg_pos.2 hfy') (fun s ↦ (hcont s).neg)
-    refine .cons hpz (fun x hx hxz ↦ hz0 ▸ hanti ⟨hx.le, (hxz.trans hzy).le⟩ ⟨hpz.le, hzy.le⟩ hxz)
-      hz0 (mul_neg_of_neg_of_pos hc (hpos z hpz hzy)) (.extend ?_ hzy.le fun x hx hxy ↦
-        neg_pos.2 (hz0 ▸ hanti ⟨hpz.le, hzy.le⟩ ⟨(hpz.trans hx).le, hxy⟩ hx))
+    refine cons_of_strictAntiOn hpy.le (hcont _) hanti hp hfy'
+      (fun x hx ↦ mul_neg_of_neg_of_pos hc (hpos x hx.1 hx.2)) ?_
     simpa [Pi.neg_def] using ht
 
 /-- If `f' = c g` with `c > 0`, `f` is positive at `p`, and `f` has the opposite sign to `g'` at the
@@ -253,6 +263,12 @@ private theorem hasDerivAt_kummerReal (a b x : ℝ) :
   push_cast
   field_simp
 
+private theorem ofReal_kummerReal (a b x : ℝ) :
+    (kummerReal a b x : ℂ) = Gamma b * regularizedHGFun {(a : ℂ)} {(b : ℂ)} x := by
+  rw [kummerReal, ofReal_mul, Gamma_ofReal]
+  congr 1
+  simp [Complex.ext_iff]
+
 /-- At a zero of `M(a + 1, b + 1, ·)`, Kummer's equation gives
 `M(a, b, x) = (x / b) M'(a + 1, b + 1, x)`. -/
 private theorem kummerReal_eq_of_eq_zero {x : ℝ} (hx : kummerReal (a + 1) (b + 1) x = 0) :
@@ -263,27 +279,19 @@ private theorem kummerReal_eq_of_eq_zero {x : ℝ} (hx : kummerReal (a + 1) (b +
   rcases eq_or_ne (b + 1) 0 with hb₁ | hb₁
   · have hΓ : Real.Gamma b = 0 := Real.Gamma_eq_zero_iff b |>.2 ⟨1, by push_cast; linarith⟩
     simp [kummerReal, hb₁, hΓ]
-  have h := congrArg re (regularizedHGFun_singleton_contiguous_diagonal a b x)
-  have hK₂ : kummerReal (a + 1 + 1) (b + 1 + 1) x =
-      (b + 1) * (b * Real.Gamma b) * (regularizedHGFun {(a : ℂ) + 2} {(b : ℂ) + 2} x).re := by
-    rw [kummerReal, Real.Gamma_add_one hb₁, Real.Gamma_add_one hb]
-    push_cast
-    simp only [add_assoc, one_add_one_eq_two]
-  rw [kummerReal, Real.Gamma_add_one hb] at hx
-  push_cast at hx
-  have h' : (a + 1) * x * (regularizedHGFun {(a : ℂ) + 2} {(b : ℂ) + 2} x).re +
-      (b - x) * (regularizedHGFun {(a : ℂ) + 1} {(b : ℂ) + 1} x).re -
-        (regularizedHGFun {(a : ℂ)} {(b : ℂ)} x).re = 0 := by
-    simpa [← ofReal_one, ← ofReal_add, ← ofReal_mul, ← ofReal_sub, -ofReal_add, -ofReal_mul,
-      -ofReal_sub, -ofReal_one] using h
-  have hK₁ : Real.Gamma b * (regularizedHGFun {(a : ℂ) + 1} {(b : ℂ) + 1} x).re = 0 :=
-    (mul_eq_zero.1 ((mul_assoc _ _ _).symm.trans hx)).resolve_left hb
-  have hcancel : x / b * ((a + 1) / (b + 1) * ((b + 1) * (b * Real.Gamma b) *
-      (regularizedHGFun {(a : ℂ) + 2} {(b : ℂ) + 2} x).re)) =
-        x * (a + 1) * Real.Gamma b * (regularizedHGFun {(a : ℂ) + 2} {(b : ℂ) + 2} x).re := by
-    field_simp
-  rw [hK₂, hcancel, kummerReal]
-  linear_combination (-Real.Gamma b) * h' + (b - x) * hK₁
+  have h : (a + 1) * x * kummerReal (a + 2) (b + 2) x +
+      (b + 1) * (b - x) * kummerReal (a + 1) (b + 1) x -
+      b * (b + 1) * kummerReal a b x = 0 := by
+    apply ofReal_injective
+    simp only [ofReal_add, ofReal_sub, ofReal_mul, ofReal_kummerReal, ofReal_zero, ofReal_one,
+      ofReal_ofNat]
+    exact Gamma_mul_regularizedHGFun_singleton_contiguous_diagonal _
+      (ofReal_ne_zero.mpr hb)
+      (by exact_mod_cast (show b ≠ -1 from fun he ↦ hb₁ (by rw [he, neg_add_cancel]))) _
+  rw [hx, mul_zero, add_zero] at h
+  simp only [add_assoc, one_add_one_eq_two]
+  field_simp
+  linear_combination -h
 
 private theorem setOf_pos_zeros_eq (hb : ∀ n : ℕ, b ≠ -n) :
     {x : ℝ | 0 < x ∧ regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0} =
@@ -309,30 +317,6 @@ private theorem ncard_eq (h : KummerPattern a b m) :
     {x : ℝ | 0 < x ∧ regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.ncard = m := by
   rw [ncard, h.encard_eq, ENat.toNat_natCast]
 
-end KummerPattern
-
-/-- For `a ≥ 0`, `b ≥ -1` and `x ≥ 0` all terms of the series of `𝐌(a, b, x)` after the first are
-nonnegative, so `𝐌(a, b, x)` is at least its first term `1 / Γ(b)`. -/
-theorem inv_Gamma_le_regularizedHGFun_singleton_ofReal_re (ha : 0 ≤ a) (hb : -1 ≤ b) {x : ℝ}
-    (hx : 0 ≤ x) : (Real.Gamma b)⁻¹ ≤ (regularizedHGFun {(a : ℂ)} {(b : ℂ)} x).re := by
-  have hcoeff (n : ℕ) : regularizedHGFunCoeff {(a : ℂ)} {(b : ℂ)} n * (x : ℂ) ^ n =
-      (((ascPochhammer ℝ n).eval a / (n.factorial * Real.Gamma (b + n)) * x ^ n : ℝ) : ℂ) := by
-    have h := regularizedHGFunCoeff_map_ofReal {a} {b} n
-    simp only [Multiset.map_singleton, Multiset.prod_singleton] at h
-    rw [h, ofReal_mul, ofReal_pow]
-  have hsum := hasSum_re (hasSum_regularizedHGFun (a := {(a : ℂ)}) (b := {(b : ℂ)}) (by simp) x)
-  simp only [hcoeff, ofReal_re] at hsum
-  have h := le_hasSum hsum 0 fun n hn ↦ by
-    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-    have := Real.Gamma_nonneg_of_nonneg (show 0 ≤ b + n by linarith)
-    have := TauCeti.ascPochhammer_eval_nonneg ha n
-    positivity
-  simpa using h
-
-namespace KummerPattern
-
-variable {m : ℕ}
-
 private theorem of_nonneg_of_pos (ha : 0 ≤ a) (hb : 0 < b) : KummerPattern a b 0 := by
   have h (x : ℝ) (hx : 0 ≤ x) : 1 ≤ kummerReal a b x := by
     have hΓ := Real.Gamma_pos_of_pos hb
@@ -346,7 +330,7 @@ private theorem of_eq_zero (hb : ∀ n : ℕ, b ≠ -n) : KummerPattern 0 b 0 :=
       ofReal_re, mul_inv_cancel₀ (Real.Gamma_ne_zero hb)]
   exact .nil (δ := 1) (X := 0) (fun x _ ↦ by simp [h]) one_pos fun x _ ↦ (h x).ge
 
-/-- If `b ≠ 0` and `M(a + 1, b + 1, ·)` has a zero pattern, then `M(a, b, 0) = 1`. -/
+/-- If `b ≠ 0` and `M(a + 1, b + 1, ·)` has a zero pattern, then `M(a, b, 0) > 0`. -/
 private theorem kummerReal_zero_pos (h : KummerPattern (a + 1) (b + 1) m) (hb : b ≠ 0) :
     0 < kummerReal a b 0 := by
   rw [kummerReal_apply_zero fun n hn ↦ ?_]
@@ -376,20 +360,6 @@ private theorem of_pos_of_neg (h : KummerPattern (a + 1) (b + 1) m) (ha : 0 < a)
     (fun y hy h0 ↦ ⟨y / b, div_neg_of_pos_of_neg hy hb, kummerReal_eq_of_eq_zero h0⟩)
     (h.kummerReal_zero_pos hb.ne)
 
-/-- If `b` is not a nonpositive integer, neither is `b + 1`. -/
-private theorem add_one_ne_neg_natCast (hb : ∀ n : ℕ, b ≠ -n) (n : ℕ) : b + 1 ≠ -n := fun h ↦
-  hb (n + 1) (by push_cast; linarith)
-
-/-- For `b < 1` that is not a nonpositive integer, `⌈-b⌉` lies strictly between `-b` and
-`1 - b`. -/
-private theorem natCeil_neg_bounds (hb : ∀ n : ℕ, b ≠ -n) (hb₁ : b < 1) :
-    -b < ⌈-b⌉₊ ∧ (⌈-b⌉₊ : ℝ) < 1 - b := by
-  refine ⟨lt_of_le_of_ne (Nat.le_ceil _) fun h ↦ hb ⌈-b⌉₊ (by linarith), ?_⟩
-  rcases le_or_gt 0 (-b) with h | h
-  · linarith [Nat.ceil_lt_add_one h]
-  · rw [Nat.ceil_eq_zero.2 h.le, Nat.cast_zero]
-    linarith
-
 /-- For `b > 0` there are `⌈-a⌉` sign changes, by induction from `a ≥ 0`. -/
 private theorem of_pos_right (hb : 0 < b) : KummerPattern a b ⌈-a⌉₊ := by
   induction hn : ⌈-a⌉₊ generalizing a b with
@@ -407,7 +377,8 @@ private theorem of_pos_left (ha : 0 < a) (hb : ∀ n : ℕ, b ≠ -n) :
     exact .of_nonneg_of_pos ha.le <| lt_of_le_of_ne (by simpa using hn) fun h ↦ hb 0 (by simp [← h])
   | succ n ih =>
     have hb₀ : b < 0 := neg_pos.1 (Nat.ceil_pos.1 (by omega))
-    obtain ⟨-, h⟩ := of_pos_of_neg (ih (add_pos ha one_pos) (add_one_ne_neg_natCast hb)
+    obtain ⟨-, h⟩ := of_pos_of_neg (ih (add_pos ha one_pos)
+      (by simpa using TauCeti.add_natCast_ne_neg_natCast hb 1)
       (by rw [neg_add', Nat.ceil_sub_one, hn, Nat.add_sub_cancel])) ha hb₀
     rwa [show (n + 1) % 2 = 1 - n % 2 by omega]
 
@@ -431,7 +402,7 @@ private theorem exists_kummerPattern (a : ℝ) (hb : ∀ n : ℕ, b ≠ -n) :
     exact ⟨_, .of_pos_right <| lt_of_le_of_ne (by simpa using hn) fun h ↦ hb 0 (by simp [← h])⟩
   | succ n ih =>
     rcases lt_trichotomy a 0 with ha | rfl | ha
-    · obtain ⟨m, hm⟩ := ih (a + 1) (add_one_ne_neg_natCast hb)
+    · obtain ⟨m, hm⟩ := ih (a + 1) (by simpa using TauCeti.add_natCast_ne_neg_natCast hb 1)
         (by rw [neg_add', Nat.ceil_sub_one, hn, Nat.add_sub_cancel])
       exact ⟨m, of_neg_of_neg hm ha (neg_pos.1 (Nat.ceil_pos.1 (by omega)))⟩
     · exact ⟨0, .of_eq_zero hb⟩
@@ -463,7 +434,9 @@ theorem ncard_pos_zeros_regularizedHGFun_of_pos_of_lt_one (ha : 0 < a) (hb : b <
     ({x : ℝ | 0 < x ∧ regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.ncard : ℤ) =
       ⌊-b / 2⌋ - ⌊-(b + 1) / 2⌋ := by
   rw [(KummerPattern.of_pos_left ha hb').ncard_eq]
-  obtain ⟨h₁, h₂⟩ := KummerPattern.natCeil_neg_bounds hb' hb
+  have h₁ : -b < ⌈-b⌉₊ := Nat.lt_ceil_of_ne_natCast fun n hn ↦ hb' n (by linarith)
+  have h₂ : (⌈-b⌉₊ : ℝ) < 1 - b := by
+    linarith [Nat.ceil_lt_add_one_of_gt_neg_one (show -1 < -b by linarith)]
   generalize ⌈-b⌉₊ = n at h₁ h₂
   obtain ⟨k, rfl | rfl⟩ := n.even_or_odd'
   · push_cast at h₁ h₂
@@ -482,10 +455,7 @@ theorem ncard_pos_zeros_regularizedHGFun_of_pos_of_lt_one (ha : 0 < a) (hb : b <
 (DLMF 13.9.3, printed there for `a ≥ 0`; for `a = 0` there are no zeros). -/
 theorem ncard_pos_zeros_regularizedHGFun_of_pos_of_neg (ha : 0 < a) (hb : -1 < b) (hb₀ : b < 0) :
     {x : ℝ | 0 < x ∧ regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.ncard = 1 := by
-  have hb' (n : ℕ) : b ≠ -n := by
-    rintro rfl
-    have h₁ : n < 1 := by exact_mod_cast (neg_lt_neg_iff.1 hb)
-    simp [Nat.lt_one_iff.1 h₁] at hb₀
+  have hb' := Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero hb hb₀.ne
   have hc : ⌈-b⌉₊ = 1 := (Nat.ceil_eq_iff one_ne_zero).2 ⟨by simpa using hb₀, by norm_num; linarith⟩
   simpa [hc] using (KummerPattern.of_pos_left ha hb').ncard_eq
 
@@ -494,7 +464,9 @@ theorem ncard_pos_zeros_regularizedHGFun_of_pos_of_neg (ha : 0 < a) (hb : -1 < b
 theorem ncard_pos_zeros_regularizedHGFun_of_ceil_le (hb : ∀ n : ℕ, b ≠ -n) (hb₁ : b < 1)
     (h : ⌈-b⌉ ≤ ⌈-a⌉) :
     ({x : ℝ | 0 < x ∧ regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.ncard : ℤ) = ⌈-a⌉ - ⌈-b⌉ := by
-  obtain ⟨hbl, hbr⟩ := KummerPattern.natCeil_neg_bounds hb hb₁
+  have hbl : -b < ⌈-b⌉₊ := Nat.lt_ceil_of_ne_natCast fun n hn ↦ hb n (by linarith)
+  have hbr : (⌈-b⌉₊ : ℝ) < 1 - b := by
+    linarith [Nat.ceil_lt_add_one_of_gt_neg_one (show -1 < -b by linarith)]
   have hn : (⌈-b⌉₊ : ℤ) = ⌈-b⌉ := Int.natCast_ceil_eq_ceil_of_neg_one_lt (by linarith)
   have han : (⌈-b⌉₊ : ℝ) < 1 - a := by
     have h₁ : ((⌈-b⌉₊ : ℤ) : ℝ) ≤ ⌈-a⌉ := by exact_mod_cast hn.trans_le h
@@ -506,21 +478,34 @@ theorem ncard_pos_zeros_regularizedHGFun_of_ceil_le (hb : ∀ n : ℕ, b ≠ -n)
 
 /-- For `a < 1` and `a, b ∉ {0, -1, -2, …}` with `⌈-a⌉ < ⌈-b⌉`, the number of positive zeros of
 Kummer's function `𝐌(a, b, ·)` is `⌊(d + 1) / 2⌋ - ⌊d / 2⌋` with `d = ⌈-b⌉ - ⌈-a⌉`, which is `1` if
-`d` is odd and `0` if it is even (DLMF 13.9.6, printed there without excluding the nonpositive
-integers `a`; for `a = -1` and `b = -3 / 2` the zero of the polynomial is negative). -/
+`d` is odd and `0` if it is even (DLMF 13.9.6, printed there for `⌈-a⌉ > 0` without excluding the
+negative integers `a`). For `a = -1` and `b = -3 / 2` the zero of the polynomial is negative. -/
 theorem ncard_pos_zeros_regularizedHGFun_of_ceil_lt (ha : ∀ n : ℕ, a ≠ -n) (hb : ∀ n : ℕ, b ≠ -n)
     (ha₁ : a < 1) (h : ⌈-a⌉ < ⌈-b⌉) :
     ({x : ℝ | 0 < x ∧ regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.ncard : ℤ) =
       (⌈-b⌉ - ⌈-a⌉ + 1) / 2 - (⌈-b⌉ - ⌈-a⌉) / 2 := by
-  obtain ⟨hal, har⟩ := KummerPattern.natCeil_neg_bounds ha ha₁
+  have hal : -a < ⌈-a⌉₊ := Nat.lt_ceil_of_ne_natCast fun n hn ↦ ha n (by linarith)
+  have har : (⌈-a⌉₊ : ℝ) < 1 - a := by
+    linarith [Nat.ceil_lt_add_one_of_gt_neg_one (show -1 < -a by linarith)]
   have hn : (⌈-a⌉₊ : ℤ) = ⌈-a⌉ := Int.natCast_ceil_eq_ceil_of_neg_one_lt (by linarith)
   have hbn : (⌈-a⌉₊ : ℝ) < -b := by exact_mod_cast Int.lt_ceil.1 (hn.trans_lt h)
-  have hb' (k : ℕ) : b + ⌈-a⌉₊ ≠ -k := fun hk ↦ hb (k + ⌈-a⌉₊) (by push_cast; linarith)
+  have hb' := TauCeti.add_natCast_ne_neg_natCast hb ⌈-a⌉₊
   have hc : (⌈-(b + ⌈-a⌉₊)⌉₊ : ℤ) = ⌈-b⌉ - ⌈-a⌉ := by
     rw [Int.natCast_ceil_eq_ceil_of_neg_one_lt (by linarith), neg_add', Int.ceil_sub_natCast, hn]
   rw [((KummerPattern.of_pos_left (by linarith) hb').of_add_natCast _ har
     (by linarith)).ncard_eq]
   omega
+
+/-- In the terminating case omitted from the parity formula, `𝐌(-n, b, ·)` has no positive
+zeros when `b < -n` and `Γ(b)` has no pole. -/
+theorem pos_zeros_regularizedHGFun_neg_natCast_eq_empty (n : ℕ) (hb : ∀ k : ℕ, b ≠ -k)
+    (h : b < -n) :
+    {x : ℝ | 0 < x ∧ regularizedHGFun {-(n : ℂ)} {(b : ℂ)} x = 0} = ∅ := by
+  have hp : KummerPattern (-n) b 0 := by
+    apply KummerPattern.of_add_natCast n (by linarith) (by linarith)
+    rw [neg_add_cancel]
+    exact .of_eq_zero (TauCeti.add_natCast_ne_neg_natCast hb n)
+  simpa using hp.encard_eq
 
 /-! ### Negative zeros and finiteness -/
 
@@ -535,9 +520,7 @@ theorem ncard_neg_zeros_regularizedHGFun (a b : ℝ) :
   rw [image_neg_eq_neg, Set.mem_neg]
   simp [regularizedHGFun_singleton_eq_exp_mul (a : ℂ), exp_ne_zero]
 
-/-- For real `a` and real `b ∉ {0, -1, -2, …}`, Kummer's function `𝐌(a, b, ·)` has finitely many
-real zeros. -/
-theorem finite_real_zeros_regularizedHGFun (a : ℝ) (hb : ∀ n : ℕ, b ≠ -n) :
+private theorem finite_real_zeros_of_ne_neg_natCast (a : ℝ) (hb : ∀ n : ℕ, b ≠ -n) :
     {x : ℝ | regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.Finite := by
   have hpos (a : ℝ) : {x : ℝ | 0 < x ∧ regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.Finite := by
     obtain ⟨m, hm⟩ := KummerPattern.exists_kummerPattern a hb
@@ -549,5 +532,25 @@ theorem finite_real_zeros_regularizedHGFun (a : ℝ) (hb : ∀ n : ℕ, b ≠ -n
     simpa [exp_ne_zero] using hx
   · exact .inl h
   · exact .inr (.inl ⟨h, hx⟩)
+
+/-- The real zeros of `𝐌(a, b, ·)` form a finite set outside the identically zero case
+`a = -m`, `b = -n` with natural numbers `m ≤ n`. -/
+theorem finite_real_zeros_regularizedHGFun (h : ∀ m n : ℕ, m ≤ n → ¬(a = -m ∧ b = -n)) :
+    {x : ℝ | regularizedHGFun {(a : ℂ)} {(b : ℂ)} x = 0}.Finite := by
+  by_cases hb : ∀ n : ℕ, b ≠ -n
+  · exact finite_real_zeros_of_ne_neg_natCast a hb
+  push Not at hb
+  obtain ⟨n, rfl⟩ := hb
+  have hc : (ascPochhammer ℂ (n + 1)).eval (a : ℂ) ≠ 0 := by
+    rw [Ne, ascPochhammer_eval_eq_zero_iff]
+    rintro ⟨m, hm, he⟩
+    exact h m n (Nat.le_of_lt_succ hm) ⟨by exact_mod_cast (neg_eq_iff_eq_neg.mp he.symm), rfl⟩
+  have ht := finite_real_zeros_of_ne_neg_natCast (a + n + 1) (b := n + 2)
+    (fun k ↦ by linarith [Nat.cast_nonneg (α := ℝ) n, Nat.cast_nonneg (α := ℝ) k])
+  refine (ht.insert 0).subset fun x hx ↦ ?_
+  by_cases hx₀ : x = 0
+  · exact .inl hx₀
+  right
+  simpa [regularizedHGFun_singleton_neg_natCast_right, hc, hx₀] using hx
 
 end Complex

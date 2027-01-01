@@ -122,6 +122,8 @@ with no condition on the lower parameters.
   all the parameters and the argument conjugates the coefficients and the function; the case
   `Complex.regularizedHGFun_zero_singleton_conj` is `₀F₁(; conj b; conj z) = conj ₀F₁(; b; z)`,
   and `Complex.regularizedHGFun_zero_ofReal_singleton_conj` covers real `b`.
+* `Complex.inv_Gamma_le_regularizedHGFun_singleton_ofReal_re` gives the lower bound `1 / Γ(b)`
+  for the regularized Kummer function when `a ≥ 0`, `b ≥ -1` and `x ≥ 0`.
 * `Complex.inv_Gamma_le_regularizedHGFun_zero_singleton_ofReal_re`,
   `Complex.regularizedHGFun_zero_singleton_ofReal_re_pos` — for `y ≥ 0`, `₀F₁(; b; y) ≥ 1 / Γ(b)`
   when `b > -1`, and `₀F₁(; b; y) > 0` when `b > 0`.
@@ -777,6 +779,25 @@ open scoped ComplexConjugate in
 theorem regularizedHGFun_zero_ofReal_singleton_conj (z : ℂ) (b : ℝ) :
     regularizedHGFun 0 {(b : ℂ)} (conj z) = conj (regularizedHGFun 0 {(b : ℂ)} z) := by
   simpa using regularizedHGFun_zero_singleton_conj b z
+
+/-- For `a ≥ 0`, `b ≥ -1` and `x ≥ 0` all terms of the series of `𝐌(a, b, x)` after the first are
+nonnegative, so `𝐌(a, b, x)` is at least its first term `1 / Γ(b)`. -/
+theorem inv_Gamma_le_regularizedHGFun_singleton_ofReal_re {a b : ℝ}
+    (ha : 0 ≤ a) (hb : -1 ≤ b) {x : ℝ}
+    (hx : 0 ≤ x) : (Real.Gamma b)⁻¹ ≤ (regularizedHGFun {(a : ℂ)} {(b : ℂ)} x).re := by
+  have hcoeff (n : ℕ) : regularizedHGFunCoeff {(a : ℂ)} {(b : ℂ)} n * (x : ℂ) ^ n =
+      (((ascPochhammer ℝ n).eval a / (n.factorial * Real.Gamma (b + n)) * x ^ n : ℝ) : ℂ) := by
+    have h := regularizedHGFunCoeff_map_ofReal {a} {b} n
+    simp only [Multiset.map_singleton, Multiset.prod_singleton] at h
+    rw [h, ofReal_mul, ofReal_pow]
+  have hsum := hasSum_re (hasSum_regularizedHGFun (a := {(a : ℂ)}) (b := {(b : ℂ)}) (by simp) x)
+  simp only [hcoeff, ofReal_re] at hsum
+  have h := le_hasSum hsum 0 fun n hn ↦ by
+    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+    have := Real.Gamma_nonneg_of_nonneg (show 0 ≤ b + n by linarith)
+    have := TauCeti.ascPochhammer_eval_nonneg ha n
+    positivity
+  simpa using h
 
 /-- For `b > -1` and `y ≥ 0` every term of the real series of `₀F₁(; b; y)` after the first is
 nonnegative, so `₀F₁(; b; y)` is at least its first term `1 / Γ(b)`. -/
