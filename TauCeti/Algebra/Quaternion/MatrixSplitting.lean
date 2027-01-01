@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.Algebra.Quaternion.ReducedTrace
 import TauCeti.Algebra.Quaternion.SpecialLinear
-import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.Algebra.Quaternion.Splitting.Criterion
 import TauCeti.Algebra.Quaternion.SquareSplit
 import TauCeti.LinearAlgebra.Matrix.Trace.Duality
 import TauCeti.RingTheory.Henselian.BinaryForm

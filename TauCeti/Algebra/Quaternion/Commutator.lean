@@ -10,7 +10,7 @@ public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.Algebra.Quaternion.NormForm
 import TauCeti.Algebra.Quaternion.CentralSimple
 import TauCeti.Algebra.Quaternion.SpecialLinear
-import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.Algebra.Quaternion.Splitting.Criterion
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 
 /-!
