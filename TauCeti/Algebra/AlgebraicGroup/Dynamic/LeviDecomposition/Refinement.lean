@@ -119,7 +119,7 @@ theorem ker_refinementLimit :
 include h in
 /-- **Unique factorization in the refinement.** Every point of `(P ∩ Q)U` is uniquely
 a point of `(L ∩ V)U` times a point of `L ∩ M`. -/
-theorem isComplement'_refinement :
+theorem isComplement'_levi_inf_unipotent_sup_unipotent_levi_inf_levi :
     let D := (parabolic A l ⊓ parabolic A m) ⊔ unipotent A l
     (((levi A l ⊓ unipotent A m) ⊔ unipotent A l).subgroupOf D).IsComplement'
       ((levi A l ⊓ levi A m).subgroupOf D) := by
