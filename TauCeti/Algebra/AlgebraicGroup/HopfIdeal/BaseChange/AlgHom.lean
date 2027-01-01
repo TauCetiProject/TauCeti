@@ -227,8 +227,8 @@ theorem mapScalarsHopfIdeal_sup (f : S →ₐ[k] S') (I J : HopfIdeal S (S ⊗[k
       HopfIdeal.sup_toIdeal, HopfIdeal.sup_toIdeal, mapScalarsHopfIdeal_toIdeal,
       mapScalarsHopfIdeal_toIdeal, Ideal.map_sup]
 
-/-- Base change of Hopf ideals along an algebra homomorphism preserves suprema of families, which cut
-out intersections of closed subgroups. -/
+/-- Base change of Hopf ideals along an algebra homomorphism preserves suprema of families, which
+cut out intersections of closed subgroups. -/
 @[simp]
 theorem mapScalarsHopfIdeal_iSup {ι : Sort*} (f : S →ₐ[k] S')
     (I : ι → HopfIdeal S (S ⊗[k] H)) :
@@ -240,8 +240,8 @@ theorem mapScalarsHopfIdeal_iSup {ι : Sort*} (f : S →ₐ[k] S')
 
 /-- Base change along `f : S →ₐ[k] S'` commutes with pulling a Hopf ideal back along the scalar
 extension `id ⊗ φ` of a surjective homomorphism `φ : H → L`. Contravariantly, `φ` embeds `Spec L` as
-a closed subgroup of `Spec H`, and a closed subgroup of `(Spec L)_S` has the same base change whether
-it is viewed in the smaller or in the larger group.
+a closed subgroup of `Spec H`, and a closed subgroup of `(Spec L)_S` has the same base change
+whether it is viewed in the smaller or in the larger group.
 
 The scalar extension is written `Bialgebra.TensorProduct.map (.id S S) φ`, to which `simp` rewrites
 the underlying homomorphism of `baseChangeMap`. -/

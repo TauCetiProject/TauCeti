@@ -86,8 +86,8 @@ private theorem exists_algebra_mapScalarsHopfIdeal_eq (f : K₁ →ₐ[R] K₂)
     simp [h, Algebra.ofId_apply, RingHom.algebraMap_toAlgebra]
 
 /-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `f : K₁ →ₐ[R] K₂` to
-the coefficients, then base change along `f` carries the dynamic parabolic subgroup of `l` to that of
-`l'`. -/
+the coefficients, then base change along `f` carries the dynamic parabolic subgroup of `l` to that
+of `l'`. -/
 theorem _root_.AlgHom.mapScalarsHopfIdeal_parabolicDefiningHopfIdeal_of_apply_one_tmul
     (f : K₁ →ₐ[R] K₂)
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapAlgHom ℤ f (l (1 ⊗ₜ x))) :
@@ -100,8 +100,8 @@ theorem _root_.AlgHom.mapScalarsHopfIdeal_parabolicDefiningHopfIdeal_of_apply_on
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
 
 /-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `f : K₁ →ₐ[R] K₂` to
-the coefficients, then base change along `f` carries the dynamic unipotent subgroup of `l` to that of
-`l'`. -/
+the coefficients, then base change along `f` carries the dynamic unipotent subgroup of `l` to that
+of `l'`. -/
 theorem _root_.AlgHom.mapScalarsHopfIdeal_unipotentDefiningHopfIdeal_of_apply_one_tmul
     (f : K₁ →ₐ[R] K₂)
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapAlgHom ℤ f (l (1 ⊗ₜ x))) :
@@ -114,8 +114,8 @@ theorem _root_.AlgHom.mapScalarsHopfIdeal_unipotentDefiningHopfIdeal_of_apply_on
       (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K₁ H K₂).symm.injective]
 
 /-- If the cocharacter `l'` over `K₂` arises from `l` over `K₁` by applying `f : K₁ →ₐ[R] K₂` to
-the coefficients, then base change along `f` carries the dynamic Levi subgroup of `l` to that of
-`l'`. -/
+the coefficients, then base change along `f` carries the dynamic Levi subgroup of `l` to that
+of `l'`. -/
 theorem _root_.AlgHom.mapScalarsHopfIdeal_leviDefiningHopfIdeal_of_apply_one_tmul
     (f : K₁ →ₐ[R] K₂)
     (h : ∀ x, l' (1 ⊗ₜ x) = AddMonoidAlgebra.mapAlgHom ℤ f (l (1 ⊗ₜ x))) :
@@ -130,7 +130,8 @@ end AlgHom
 
 variable {S : Type w} [CommRing S] [Algebra R S]
 
-/-- The cocharacter `σ λ` arises from `λ` by applying `σ`, as a homomorphism, to the coefficients. -/
+/-- The cocharacter `σ λ` arises from `λ` by applying `σ`, as a homomorphism, to the
+coefficients. -/
 private theorem scalarConjCocharacter_one_tmul_eq_mapAlgHom (σ : S ≃ₐ[R] S)
     (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) (x : H) :
     l.scalarConjCocharacter σ (1 ⊗ₜ x) =
