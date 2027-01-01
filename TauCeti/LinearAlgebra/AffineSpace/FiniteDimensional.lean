@@ -20,7 +20,9 @@ dimension one is the line `AffineSubspace.mk' p (k ∙ v)` through a point `p` i
 direction `v` (`AffineSubspace.exists_eq_mk'_span_singleton`), whose points are the points
 `t • v +ᵥ p` (`AffineSubspace.mem_mk'_span_singleton_iff`), each for a single parameter `t`
 (`TauCeti.smul_vadd_left_injective`). A set is contained in a line if and only if any three of its
-points are (`TauCeti.collinear_iff_forall_triple`).
+points are (`TauCeti.collinear_iff_forall_triple`). For a division ring `K` over a field `k`, the
+line of `ι → K` spanned by a line of `ι → k` has no further points with coordinates in `k`
+(`AffineSubspace.algebraMap_comp_mem_mk'_span_singleton_iff`).
 
 Adding a point outside its affine span to a nonempty set with a finite-dimensional vector span
 raises the dimension of the vector span by exactly one
@@ -94,6 +96,38 @@ theorem mem_mk'_span_singleton_iff {p q : P} {v : V} :
     q ∈ mk' p (k ∙ v) ↔ ∃ t : k, t • v +ᵥ p = q := by
   rw [mem_mk', Submodule.mem_span_singleton]
   exact exists_congr fun t ↦ by rw [eq_comm, ← eq_vadd_iff_vsub_eq, eq_comm]
+
+end AffineSubspace
+
+namespace AffineSubspace
+
+variable {k K ι : Type*} [Field k] [DivisionRing K] [Algebra k K]
+
+/-- Let `K` be a division ring that is an algebra over a field `k`. A point `x` of `ι → k` lies on
+the line through `p` in the direction `v` exactly when its image in `ι → K` lies on the line over
+`K` through the image of `p` in the direction of the image of `v`. So the line over `K` spanned by
+a line over `k` contains no further points with coordinates in `k`. -/
+theorem algebraMap_comp_mem_mk'_span_singleton_iff {p v x : ι → k} :
+    algebraMap k K ∘ x ∈ mk' (algebraMap k K ∘ p) (K ∙ (algebraMap k K ∘ v)) ↔
+      x ∈ mk' p (k ∙ v) := by
+  have hinj : Function.Injective (algebraMap k K ∘ · : (ι → k) → ι → K) :=
+    (algebraMap k K).injective.comp_left
+  simp only [mem_mk'_span_singleton_iff, vadd_eq_add]
+  refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨s, hs⟩ ↦ ⟨algebraMap k K s, by
+    subst hs
+    ext
+    simp [Algebra.smul_def]⟩⟩
+  by_cases hv : v = 0
+  · exact ⟨0, hinj (by simpa [hv] using ht)⟩
+  -- On a coordinate `i` where `v` does not vanish, the parameter `t` is the image of an element
+  -- of `k`.
+  obtain ⟨i, hi : v i ≠ 0⟩ := Function.ne_iff.mp hv
+  have hti : t * algebraMap k K (v i) + algebraMap k K (p i) = algebraMap k K (x i) := by
+    simpa using congrFun ht i
+  obtain rfl : t = algebraMap k K ((x i - p i) / v i) := by
+    rw [map_div₀, map_sub, ← hti, add_sub_cancel_right,
+      mul_div_cancel_right₀ _ ((map_ne_zero _).mpr hi)]
+  exact ⟨(x i - p i) / v i, hinj (by beta_reduce; rw [← ht]; ext; simp [Algebra.smul_def])⟩
 
 end AffineSubspace
 
