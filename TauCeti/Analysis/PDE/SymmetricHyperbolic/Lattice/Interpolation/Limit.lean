@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Tim
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Topology.MetricSpace.ProperSpace
+import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 
@@ -266,30 +266,34 @@ end Complete
 
 /-! ### Approximation uniformly in time -/
 
-/-- **Approximation uniformly in time.** Let `φ` be continuous on `[0, T] × X`, with `X` a proper
+/-- **Approximation uniformly in time.** Let `φ` be continuous on `[0, T] × X`, with `X` a
 pseudometric space, let `y₀` be continuous on `[0, T]`, and let `y c m` approximate `y₀` at the
 times `m k c ∈ [0, T]`, uniformly in `m`. Then `φ (m k) (y c m)` approximates `φ (m k) (y₀ (m k))`
 within `ε > 0` at all these times, eventually in `c`. -/
 theorem eventually_forall_norm_sub_lt_of_continuousOn {X Z : Type*} [PseudoMetricSpace X]
-    [ProperSpace X] [SeminormedAddCommGroup Z] {φ : ℝ → X → Z}
+    [SeminormedAddCommGroup Z] {φ : ℝ → X → Z}
     (hφ : ContinuousOn (uncurry φ) (Icc 0 T ×ˢ Set.univ)) {y₀ : ℝ → X}
     (hy₀ : ContinuousOn y₀ (Icc 0 T)) {k : ι → ℝ} {y : ι → ℕ → X}
     (hy : ∀ δ > 0, ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T → dist (y c m) (y₀ (m * k c)) < δ)
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ c in l, ∀ m : ℕ, m * k c ∈ Icc 0 T →
       ‖φ (m * k c) (y c m) - φ (m * k c) (y₀ (m * k c))‖ < ε := by
-  set K := Icc 0 T ×ˢ Metric.cthickening 1 (y₀ '' Icc 0 T)
-  have hK : IsCompact K := isCompact_Icc.prod (isCompact_Icc.image_of_continuousOn hy₀).cthickening
-  obtain ⟨δ, hδ, hδφ⟩ := Metric.uniformContinuousOn_iff.1
-    (hK.uniformContinuousOn_of_continuous (hφ.mono fun p hp ↦ ⟨hp.1, Set.mem_univ _⟩)) ε hε
-  filter_upwards [hy (min δ 1) (by positivity)] with c hc m hm
-  have hd := hc m hm
-  rw [← dist_eq_norm]
-  refine hδφ (m * k c, y c m) ⟨hm, Metric.mem_cthickening_of_dist_le _ _ _ _
-      (mem_image_of_mem y₀ hm) (hd.le.trans (min_le_right _ _))⟩ (m * k c, y₀ (m * k c))
-    ⟨hm, Metric.self_subset_cthickening _ (mem_image_of_mem y₀ hm)⟩ ?_
-  rw [Prod.dist_eq, dist_self]
-  exact max_lt hδ (hd.trans_le (min_le_left _ _))
+  -- `φ` is uniformly continuous near the compact graph of `y₀`, inside the slab.
+  set S := Icc 0 T ×ˢ (Set.univ : Set X)
+  have hG : IsCompact ((↑) ⁻¹' ((fun t ↦ (t, y₀ t)) '' Icc 0 T) : Set S) := by
+    rw [Subtype.isCompact_iff, Subtype.image_preimage_coe, Set.inter_eq_right.2
+      (Set.image_subset_iff.2 fun t ht ↦ mk_mem_prod ht (Set.mem_univ (y₀ t)))]
+    exact isCompact_Icc.image_of_continuousOn (continuousOn_id.prodMk hy₀)
+  obtain ⟨δ, hδ, hδφ⟩ := Metric.mem_uniformity_dist.1 (hG.uniformContinuousAt_of_continuousAt
+    (S.domRestrict (uncurry φ))
+    (fun _ _ ↦ (continuousOn_iff_continuous_domRestrict.1 hφ).continuousAt)
+    (Metric.dist_mem_uniformity hε))
+  filter_upwards [hy δ hδ] with c hc m hm
+  rw [← dist_eq_norm, dist_comm]
+  refine hδφ (a := ⟨(m * k c, y₀ (m * k c)), hm, Set.mem_univ _⟩)
+    (b := ⟨(m * k c, y c m), hm, Set.mem_univ _⟩) ?_ ⟨m * k c, hm, rfl⟩
+  rw [Subtype.dist_eq, Prod.dist_eq, dist_self, dist_comm]
+  exact max_lt hδ (hc m hm)
 
 /-- **Node values approximate the limit uniformly in time.** Let the meshes `h` be eventually
 nonzero, the time steps `k` eventually positive with `T ≤ M k`, and let the space-time interpolants
