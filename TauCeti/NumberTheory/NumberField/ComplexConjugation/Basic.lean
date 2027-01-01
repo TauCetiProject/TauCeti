@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
+public import TauCeti.FieldTheory.Galois.Restriction
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
 
 /-!
@@ -57,6 +58,8 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
   embedding generates the stabilizer of its place.
 * `NumberField.ComplexEmbedding.isConj_restrictScalars_iff`: being a complex conjugation does not
   depend on the base field.
+* `NumberField.ComplexEmbedding.IsConj.restrictNormalHom`: restricting a complex conjugation along
+  an embedding of a normal extension gives the complex conjugation of the restricted embedding.
 * `TauCeti.NumberField.isTotallyComplex_fixedField_of_complexConjugationAt_notMem`: the fixed field
   of a subgroup of the Galois group of a totally complex field, containing no complex
   conjugation, is totally complex.
@@ -317,5 +320,15 @@ theorem IsConj.nonneg_of_mul_apply_eq_ratCast {k K : Type*} [Field k] [Field K] 
   have h : ((s : ℝ) : ℂ) = ((‖φ x‖ ^ 2 : ℝ) : ℂ) := by
     rw [Complex.ofReal_ratCast, ← map_ratCast φ, ← hs, hσ.apply_mul_apply, Complex.ofReal_pow]
   exact_mod_cast (Complex.ofReal_injective h).symm ▸ sq_nonneg _
+
+/-- **Complex conjugation restricts to complex conjugation.** Let `f : M →ₐ[k] K` embed a normal
+extension `M/k` into `K`. If `σ ∈ Gal(K/k)` is the complex conjugation of the embedding
+`φ : K →+* ℂ`, then its restriction `f.restrictNormalHom σ ∈ Gal(M/k)` along `f` is the complex
+conjugation of the embedding `φ ∘ f` of `M`. -/
+theorem IsConj.restrictNormalHom {k K M : Type*} [Field k] [Field K] [Field M] [Algebra k K]
+    [Algebra k M] [Normal k M] {φ : K →+* ℂ} {σ : Gal(K/k)} (hσ : IsConj φ σ) (f : M →ₐ[k] K) :
+    IsConj (φ.comp (f : M →+* K)) (f.restrictNormalHom σ) := by
+  ext x
+  simp [hσ.eq]
 
 end NumberField.ComplexEmbedding

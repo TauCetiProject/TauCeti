@@ -185,6 +185,14 @@ theorem ofLE_apply {O O' : NumberFieldOrder K}
     (h : O.toSubalgebra ≤ O'.toSubalgebra) (x : K) :
     ofLE h x = x := by simp [ofLE]
 
+/-- Inclusions between orders of the same field compose: for `O ⊆ O' ⊆ O''`, the inclusion
+`O' → O''` after `O → O'` is the inclusion `O → O''`. -/
+@[simp]
+theorem ofLE_comp_ofLE {O O' O'' : NumberFieldOrder K} (h : O.toSubalgebra ≤ O'.toSubalgebra)
+    (h' : O'.toSubalgebra ≤ O''.toSubalgebra) :
+    (ofLE h').comp (ofLE h) = ofLE (h.trans h') :=
+  ext fun _ ↦ rfl
+
 end Hom
 
 end NumberFieldOrder

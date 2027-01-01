@@ -36,6 +36,8 @@ that of conductor `c`.
   contraction `J ∩ O` gives the class of `J ∩ O'`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.mapPic_ofLE_comp_rayClassToPic`: compatibility
   with the congruence descriptions of the two Picard groups.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.mapPic_ofLE_mapPic_ofLE`: extension of Picard
+  classes is transitive along `O ⊆ O' ⊆ O''`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.mapPic_ofLE_surjective`: `Pic O → Pic O'` is
   surjective.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.card_pic_eq_card_ker_mapPic_ofLE_mul`:
@@ -141,6 +143,14 @@ theorem mapPic_ofLE_comp_rayClassToPic (h : O.toSubalgebra ≤ O'.toSubalgebra) 
   obtain ⟨J, rfl⟩ := idealClass_surjective _ c
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, rayClassToPic_idealClass, classMap_idealClass,
     rayClassToPic_idealClass, mapPic_ofLE_picClass]
+
+/-- **Extension of Picard classes is transitive.** For orders `O ⊆ O' ⊆ O''`, extending a Picard
+class from `O` to `O'` and then to `O''` is extending it from `O` to `O''` directly. -/
+@[simp]
+theorem mapPic_ofLE_mapPic_ofLE {O'' : NumberFieldOrder K} (h : O.toSubalgebra ≤ O'.toSubalgebra)
+    (h' : O'.toSubalgebra ≤ O''.toSubalgebra) (x : Pic O) :
+    (Hom.ofLE h').mapPic ((Hom.ofLE h).mapPic x) = (Hom.ofLE (h.trans h')).mapPic x := by
+  rw [← MonoidHom.comp_apply, ← Hom.mapPic_comp, Hom.ofLE_comp_ofLE]
 
 /-- **Extension of Picard classes to an overorder is surjective.** For orders `O ⊆ O'` of a number
 field, every invertible ideal class of `O'` is the extension of one of `O`. -/

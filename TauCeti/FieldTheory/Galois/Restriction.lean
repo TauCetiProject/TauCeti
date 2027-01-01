@@ -65,6 +65,8 @@ restriction, and conjugation transport properties.
   restriction.
 * `AlgHom.restrictNormalHom_restrictNormalHom`: restriction along a composite of embeddings is
   the composite of the restrictions.
+* `AlgHom.restrictNormalHom_restrictScalars`: restriction along an embedding commutes with
+  restriction of scalars to a smaller base field.
 * `IntermediateField.restrictNormalHom_inclusion`: restricting through a larger normal
   intermediate field agrees with direct restriction.
 * `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
@@ -293,6 +295,20 @@ theorem AlgHom.restrictNormalHom_restrictNormalHom {N : Type*} [Field N] [Algebr
   ((f.comp h).restrictNormalHom_eq_iff.2 fun x ↦ by
     rw [AlgHom.comp_apply, AlgHom.comp_apply, h.restrictNormalHom_commutes,
       f.restrictNormalHom_commutes]).symm
+
+/-- **Restriction commutes with restriction of scalars**: for a tower `k ⊆ F`, restricting
+`σ ∈ Gal(K/F)` along `f : M →ₐ[F] K` and then restricting scalars to `k` is restricting
+`σ.restrictScalars k` along `f.restrictScalars k`. -/
+@[simp]
+theorem AlgHom.restrictNormalHom_restrictScalars {k : Type*} [Field k] [Algebra k F]
+    [Algebra k K] [Algebra k M] [IsScalarTower k F K] [IsScalarTower k F M] [Normal F M]
+    [Normal k M] (f : M →ₐ[F] K) (σ : Gal(K/F)) :
+    (f.restrictScalars k).restrictNormalHom (σ.restrictScalars k) =
+      (f.restrictNormalHom σ).restrictScalars k := by
+  rw [AlgHom.restrictNormalHom_eq_iff]
+  intro x
+  rw [AlgHom.restrictScalars_apply, AlgEquiv.restrictScalars_apply, AlgEquiv.restrictScalars_apply,
+    AlgHom.restrictScalars_apply, AlgHom.restrictNormalHom_commutes]
 
 /-- Restricting first to a normal intermediate field and then along an inclusion is the same
 as restricting directly to the smaller field. -/
