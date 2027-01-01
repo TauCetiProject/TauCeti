@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Concentration.Poincare.Gaussian.ContDiff
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.OrnsteinUhlenbeck.DirichletForm
 
@@ -41,6 +42,9 @@ formula vanish.
   for functions of polynomial growth.
 * `TauCeti.Probability.integral_mul_laplacian_sub_fderiv_multivariateGaussian_of_hasCompactSupport`:
   the Green formula for compactly supported `f` and an arbitrary `C¹` function `g`.
+* `TauCeti.Probability.integral_inner_mul_laplacian_sub_fderiv_multivariateGaussian`: linear
+  functions are eigenfunctions of the generator with eigenvalue `-1`, in weak form, tested against
+  compactly supported functions.
 * `Differentiable.variance_le_neg_integral_mul_laplacian_sub_fderiv_multivariateGaussian`: the
   spectral gap.
 
@@ -124,6 +128,21 @@ theorem integral_mul_laplacian_sub_fderiv_multivariateGaussian_of_hasCompactSupp
     by_cases hx : x ∈ tsupport f
     · rw [(heq x hx).gradient_eq]
     · simp [gradient_of_notMem_tsupport hx]
+
+/-- **Linear functions are eigenfunctions** of the Ornstein–Uhlenbeck generator of `N(0, v I)`,
+`v ≥ 0`, with eigenvalue `-1`, in weak form: for `f` of class `C²` with compact support and every
+vector `a`, `∫ ⟪a, x⟫ (v Δ f - Df(x) x) = -∫ ⟪a, x⟫ f`. -/
+theorem integral_inner_mul_laplacian_sub_fderiv_multivariateGaussian (hv : 0 ≤ v)
+    (a : EuclideanSpace ℝ ι) {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f)
+    (hfc : HasCompactSupport f) :
+    ∫ x, ⟪a, x⟫ * (v * Δ f x - fderiv ℝ f x x) ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) =
+      -∫ x, ⟪a, x⟫ * f x ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) := by
+  have h := integral_inner_sub_smul_multivariateGaussian_of_hasCompactSupport hv 0 a
+    (hf.of_le one_le_two) hfc
+  rw [integral_mul_laplacian_sub_fderiv_multivariateGaussian_of_hasCompactSupport hv
+    (g := fun x ↦ ⟪a, x⟫) (innerSL ℝ a).contDiff hf hfc]
+  simp only [sub_zero, smul_eq_mul] at h
+  simp [gradient_inner_const_left, inner_gradient_right, h]
 
 /-- **The spectral gap of `N(0, v I)`**, `v ≥ 0`: `Var f ≤ -∫ f (v Δ f - Df(x) x)` for `f` twice
 differentiable whose second derivative grows at most polynomially. The constant `1` does not depend

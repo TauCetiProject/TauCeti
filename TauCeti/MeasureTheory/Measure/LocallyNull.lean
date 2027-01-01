@@ -12,12 +12,15 @@ public import Mathlib.Topology.Compactness.LocallyCompact
 # Locally null images
 
 This file provides local-to-global criteria for sets to have measure zero: for the image of a set,
+for the failure of a property on a set that fails it only on a null set near each of its points,
 and for the failure of a property outside a closed set of a second-countable locally compact space,
 which is null as soon as it is null on every compact set disjoint from the closed set.
 
 ## Main results
 
 * `TauCeti.measure_image_null_of_locally_null`: an image is null as soon as it is locally null.
+* `TauCeti.ae_restrict_of_forall_exists_mem_nhdsWithin`: a property holding almost everywhere near
+  every point of a set holds almost everywhere on it.
 * `TauCeti.ae_notMem_imp_of_forall_isCompact`: a property holding almost everywhere on every compact
   set disjoint from a closed set `s` holds almost everywhere outside `s`.
 -/
@@ -47,6 +50,19 @@ theorem measure_image_null_of_locally_null (hs : IsLindelof s)
   rintro _ ⟨y, hy, rfl⟩
   obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 (hst hy)
   exact mem_iUnion₂.2 ⟨x, hx, mem_image_of_mem f (hvu x (hts x hx) ⟨hyx, hy⟩)⟩
+
+/-- **Almost everywhere on a set, from neighbourhoods.** In a second-countable space, a property
+holds almost everywhere on `s` as soon as every point of `s` has a neighbourhood within `s` on
+which it holds almost everywhere: countably many of these neighbourhoods cover `s`. This is the
+almost-everywhere form of `MeasureTheory.measure_null_of_locally_null`; no measurability is
+needed. -/
+theorem ae_restrict_of_forall_exists_mem_nhdsWithin {X : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [MeasurableSpace X] {μ : Measure X} {s : Set X} {p : X → Prop}
+    (h : ∀ x ∈ s, ∃ u ∈ 𝓝[s] x, ∀ᵐ y ∂μ.restrict u, p y) : ∀ᵐ x ∂μ.restrict s, p x := by
+  choose! u hu hpu using h
+  obtain ⟨t, hts, htc, hst⟩ := TopologicalSpace.countable_cover_nhdsWithin hu
+  exact ae_restrict_of_ae_restrict_of_subset hst
+    ((ae_restrict_biUnion_iff u htc p).2 fun x hx ↦ hpu x (hts hx))
 
 /-- **Almost everywhere outside a closed set, from compact pieces.** In a second-countable locally
 compact space, a property that holds almost everywhere on every compact set disjoint from a closed

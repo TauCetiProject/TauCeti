@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.WeilF
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.BumpFunction.Multiplicative
-import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.ZeroFreeRegion
 
 /-!

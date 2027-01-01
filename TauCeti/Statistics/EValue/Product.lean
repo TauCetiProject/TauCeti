@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Prod
+public import TauCeti.Statistics.EValue.Basic
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
@@ -27,12 +28,14 @@ hypothesis for a pair of observations is the set of the products `μ.prod ν` fo
 `Q`. So an optimal bet on the pair is to bet on `x` and `y` separately, although an e-variable for
 the products need not be a product. The same holds for finite families of observations.
 
-The conditions on e-variables and numeraires are written out in the statements.
+The conditions on e-variables and numeraires are written out in the statements, except in
+`TauCeti.IsEVar.mul_prod`.
 
 ## Main results
 
 * `TauCeti.lintegral_prod_mul_le_one`, `TauCeti.lintegral_pi_prod_le_one`: products of e-variables
   are e-variables.
+* `TauCeti.IsEVar.mul_prod`: the case of two observations, for the predicate `TauCeti.IsEVar`.
 * `TauCeti.lintegral_div_mul_le_measure_prod`, `TauCeti.lintegral_div_prod_le_measure_pi`: products
   of numeraires are numeraires.
 * `TauCeti.lintegral_div_mul_le_mul`, `TauCeti.lintegral_div_prod_le_prod`: the same for arbitrary
@@ -139,6 +142,15 @@ theorem lintegral_prod_mul_le_one (hXS : ∀ μ ∈ S, ∫⁻ x, X x ∂μ ≤ 1
   · simp [hx]
   · rw [lintegral_const_mul' _ _ hx]
     exact mul_le_of_le_one_right' (hYT ν hν)
+
+/-- The product of an e-variable for `S` and an e-variable for `T`, evaluated at two observations,
+is an e-variable for the set of the products of a measure of `S` and a measure of `T`. -/
+theorem IsEVar.mul_prod (hX : IsEVar X S) (hY : IsEVar Y T) :
+    IsEVar (fun z : 𝓧 × 𝓨 ↦ X z.1 * Y z.2) (image2 Measure.prod S T) := by
+  refine ⟨(hX.measurable.comp measurable_fst).mul (hY.measurable.comp measurable_snd), ?_⟩
+  rintro _ ⟨μ, hμ, ν, hν, rfl⟩
+  exact lintegral_prod_mul_le_one (fun _ h ↦ hX.lintegral_le_one h)
+    (fun _ h ↦ hY.lintegral_le_one h) μ hμ ν hν
 
 /-- Let `S` and `T` be sets of measures of mass at most `1`, let `X` and `Y` be measurable, and let
 `a` and `b` be finite. If `∫⁻ Z / X ∂P ≤ a` for the e-variables `Z` for `S` and `∫⁻ Z / Y ∂Q ≤ b`

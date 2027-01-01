@@ -147,6 +147,20 @@ theorem gaugeCoeff_add_intCast {η : ι → ℂ} {F : ℍ → ι → ℂ} {j : �
   rw [gaugeCoeff_def, gaugeComponent_add_intCast,
     laurentQExpansion_coeff_exponentGauge_intCast one_pos hF, gaugeCoeff_def]
 
+/-- The integral vector `e_j` read in `ℂ`. -/
+private theorem intCast_single_one [DecidableEq ι] (j : ι) :
+    (fun l ↦ ((Pi.single j 1 : ι → ℤ) l : ℂ)) = Pi.single j 1 := by
+  funext l
+  rcases eq_or_ne l j with rfl | h <;> simp [*]
+
+/-- Raising the `j`-th entry of the exponent by one shifts the coefficients of the `j`-th
+component by one and leaves the other components unchanged. -/
+theorem gaugeCoeff_add_single [DecidableEq ι] {η : ι → ℂ} {F : ℍ → ι → ℂ} {i : ι}
+    (hF : MeromorphicAt (cuspFunction 1 (gaugeComponent η F i)) 0) (j : ι) (n : ℤ) :
+    gaugeCoeff (η + Pi.single j 1) F i n =
+      gaugeCoeff η F i (n + (Pi.single j 1 : ι → ℤ) i) := by
+  rw [← intCast_single_one, gaugeCoeff_add_intCast hF]
+
 /-- The gauged Laurent coefficients are additive on functions whose gauged components are
 meromorphic at the cusp. -/
 theorem gaugeCoeff_add {η : ι → ℂ} {F G : ℍ → ι → ℂ} {j : ι}
@@ -308,6 +322,12 @@ theorem IsExponent.add_one {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
     (hη : IsExponent ρ η) : IsExponent ρ (η + 1) := by
   convert hη.add_intCast 1
   simp
+
+/-- Shifting a single component of an exponent by one gives an exponent. -/
+theorem IsExponent.add_single {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (j : ι) : IsExponent ρ (η + Pi.single j 1) := by
+  rw [← intCast_single_one]
+  exact hη.add_intCast _
 
 /-- If `ρ(T) ^ n = 1`, then `n` times every exponent is an integer. -/
 theorem IsExponent.exists_natCast_mul_eq_intCast {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ} {n : ℕ}
