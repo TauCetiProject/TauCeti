@@ -10,20 +10,24 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.RingTheory.Smooth.Fiber
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.Algebra.Module.SpanRank
+import TauCeti.RingTheory.Ideal.Retraction
 import TauCeti.RingTheory.KrullDimension.Fiber
 import TauCeti.RingTheory.LocalRing.Retraction
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.MiracleFlatness
 import TauCeti.RingTheory.RegularLocalRing.Quotient
 import TauCeti.RingTheory.RegularLocalRing.Smooth
-import TauCeti.RingTheory.Smooth.Fiber.Basic
 
 /-!
 # Regular local algebras with a retraction to the base
 
-Let `R` and `A` be regular local rings and let `A` be an `R`-algebra with an `R`-algebra
-retraction `g : A →ₐ[R] R`. Geometrically, `A` is the local ring of a scheme over `Spec R` at
-a point through which a section passes, and both the scheme and the base are regular there.
+A commutative ring that is a retract of a regular local ring is regular local
+(`RingHom.isRegularLocalRing_of_leftInverse`).
+
+Let `A` be a regular local ring and an algebra over a commutative ring `R`, with an `R`-algebra
+retraction `g : A →ₐ[R] R`. Then `R` is a retract of `A`, so it is a regular local ring too.
+Geometrically, `A` is the local ring of a scheme over `Spec R` at a point through which a section
+passes, and the scheme is regular there.
 
 The closed fibre `A ⧸ 𝔪_R A` is then again a regular local ring and
 `dim A = dim R + dim (A ⧸ 𝔪_R A)`. Indeed, the kernel of `g` is cut out by part of a regular system
@@ -32,26 +36,28 @@ of parameters of `A`, because its quotient `R` is regular. The remaining paramet
 and the kernel of `g` (`AlgHom.maximalIdeal_eq_map_sup_ker`), the closed fibre has embedding
 dimension at most `dim A - dim R`, which Krull's height theorem bounds by its dimension.
 
-By miracle flatness `A` is flat over `R`. If `A` is moreover essentially of finite presentation
-over `R`, it is formally smooth over `R`: the closed fibre is a regular local ring, essentially of
-finite type over the residue field `k` of `R`, whose residue field is `k` itself, so it is formally
-smooth over `k`, and a flat local algebra with formally smooth closed fibre is formally smooth.
+By miracle flatness `A` is flat over `R`. If `A` is moreover essentially of finite type over `R`,
+it is formally smooth over `R`: the closed fibre is a regular local ring, essentially of finite type
+over the residue field `k` of `R`, whose residue field is `k` itself, so it is formally smooth over
+`k`, and a flat local algebra with formally smooth closed fibre is formally smooth.
 
 So no flatness hypothesis is needed: a section of a morphism locally of finite presentation
-through a point at which both the source and the base are regular lands in the smooth locus
+through a point at which the source is regular lands in the smooth locus
 (`AlgebraicGeometry.Scheme.Hom.mem_smoothLocus_of_isRegularLocalRing`).
 
 ## Main results
 
+* `RingHom.isRegularLocalRing_of_leftInverse`: a commutative ring that is a retract of a regular
+  local ring is regular local.
 * `AlgHom.isRegularLocalRing_quotient_map_maximalIdeal`: the closed fibre is regular.
 * `AlgHom.ringKrullDim_eq_add_ringKrullDim_quotient`: `dim A = dim R + dim (A ⧸ 𝔪_R A)`.
 * `AlgHom.flat_of_isRegularLocalRing`: `A` is flat over `R`.
 * `AlgHom.formallySmooth_residueField_tensor_of_isRegularLocalRing`: the closed fibre `k ⊗[R] A`
   is formally smooth over `k` when `A` is essentially of finite type over `R`.
 * `AlgHom.formallySmooth_of_isRegularLocalRing`: `A` is formally smooth over `R` when it is
-  essentially of finite presentation.
-* `Algebra.IsSmoothAt.of_isRegularLocalRing`: the same at a prime of a finitely presented algebra,
-  phrased with a left inverse of the map of localizations `R_p → S_q`.
+  essentially of finite type.
+* `Algebra.IsSmoothAt.of_isRegularLocalRing`: the same at a prime of an algebra
+  essentially of finite type, phrased with a left inverse of the map of localizations `R_p → S_q`.
 
 ## References
 
@@ -69,19 +75,34 @@ public section
 
 open IsLocalRing Ideal TensorProduct
 
+/-- A commutative ring that is a retract of a regular local ring is regular local. -/
+theorem RingHom.isRegularLocalRing_of_leftInverse {A R : Type*} [CommRing A] [CommRing R]
+    [IsRegularLocalRing A] (g : A →+* R) (f : R →+* A) (h : Function.LeftInverse g f) :
+    IsRegularLocalRing R := by
+  have := f.domain_nontrivial
+  have hker : RingHom.ker g ≤ maximalIdeal A := le_maximalIdeal (RingHom.ker_ne_top _)
+  have := Ideal.isRegularLocalRing_quotient_of_inf_sq_le hker
+    (g.ker_inf_sq_eq_of_leftInverse f h hker).le
+  exact .of_ringEquiv (RingHom.quotientKerEquivOfSurjective h.surjective)
+
 namespace AlgHom
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 section Regular
 
-variable [IsRegularLocalRing R] [IsRegularLocalRing A]
+variable [IsRegularLocalRing A]
+
+/-- The base of a regular local algebra with a retraction is regular local. -/
+private theorem isRegularLocalRing_base (g : A →ₐ[R] R) : IsRegularLocalRing R :=
+  (g : A →+* R).isRegularLocalRing_of_leftInverse (algebraMap R A) fun r ↦ by simp
 
 /-- The closed fibre has embedding dimension at most `dim A - dim R`. -/
-private theorem spanFinrank_map_add_spanFinrank_le (g : A →ₐ[R] R) :
+private theorem spanFinrank_map_add_spanFinrank_le [IsLocalRing R] (g : A →ₐ[R] R) :
     ((maximalIdeal A).map (Ideal.Quotient.mk ((maximalIdeal R).map (algebraMap R A)))).spanFinrank
       + (maximalIdeal R).spanFinrank ≤ (maximalIdeal A).spanFinrank := by
   set I := (maximalIdeal R).map (algebraMap R A)
+  have := g.isRegularLocalRing_base
   have hsurj : Function.Surjective g := fun r ↦ ⟨algebraMap R A r, by simp⟩
   have : IsRegularLocalRing (A ⧸ RingHom.ker (g : A →+* R)) :=
     .of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj).symm
@@ -127,10 +148,11 @@ private theorem spanFinrank_map_add_spanFinrank_le (g : A →ₐ[R] R) :
 
 /-- The closed fibre is regular and dimension adds up: its embedding dimension is at most
 `dim A - dim R`, which Krull's height theorem bounds by its dimension. -/
-private theorem isRegularLocalRing_quotient_and_ringKrullDim_eq (g : A →ₐ[R] R) :
+private theorem isRegularLocalRing_quotient_and_ringKrullDim_eq [IsLocalRing R] (g : A →ₐ[R] R) :
     IsRegularLocalRing (A ⧸ (maximalIdeal R).map (algebraMap R A)) ∧
       ringKrullDim A = ringKrullDim R + ringKrullDim (A ⧸ (maximalIdeal R).map (algebraMap R A))
       := by
+  have := g.isRegularLocalRing_base
   have := g.isLocalHom_algebraMap
   have hI : (maximalIdeal R).map (algebraMap R A) ≤ maximalIdeal A :=
     (maximalIdeal_eq_map_sup_ker g).ge.trans' le_sup_left
@@ -155,32 +177,35 @@ private theorem isRegularLocalRing_quotient_and_ringKrullDim_eq (g : A →ₐ[R]
   norm_cast at hle hdim ⊢
   exact ⟨.of_spanFinrank_maximalIdeal_le _ (by rw [hn]; exact_mod_cast (by omega)), by omega⟩
 
-/-- **The closed fibre of a regular local algebra with a retraction is regular.** If `R` and `A`
-are regular local rings and `A` has an `R`-algebra retraction `A →ₐ[R] R`, then
+/-- **The closed fibre of a regular local algebra with a retraction is regular.** If `R` is
+a local ring and `A` a regular local `R`-algebra with an `R`-algebra retraction `A →ₐ[R] R`, then
 `A ⧸ 𝔪_R A` is a regular local ring. -/
-theorem isRegularLocalRing_quotient_map_maximalIdeal (g : A →ₐ[R] R) :
+theorem isRegularLocalRing_quotient_map_maximalIdeal [IsLocalRing R] (g : A →ₐ[R] R) :
     IsRegularLocalRing (A ⧸ (maximalIdeal R).map (algebraMap R A)) :=
   g.isRegularLocalRing_quotient_and_ringKrullDim_eq.1
 
-/-- **Dimension is additive along a retraction.** If `R` and `A` are regular local rings and `A`
-has an `R`-algebra retraction, then `dim A = dim R + dim (A ⧸ 𝔪_R A)`. -/
-theorem ringKrullDim_eq_add_ringKrullDim_quotient (g : A →ₐ[R] R) :
+/-- **Dimension is additive along a retraction.** If `R` is a local ring and `A` a regular
+local `R`-algebra with an `R`-algebra retraction, then `dim A = dim R + dim (A ⧸ 𝔪_R A)`. -/
+theorem ringKrullDim_eq_add_ringKrullDim_quotient [IsLocalRing R] (g : A →ₐ[R] R) :
     ringKrullDim A = ringKrullDim R + ringKrullDim (A ⧸ (maximalIdeal R).map (algebraMap R A)) :=
   g.isRegularLocalRing_quotient_and_ringKrullDim_eq.2
 
-/-- **A regular local algebra with a retraction to a regular local base is flat.** This is miracle
-flatness, as `A` is Cohen–Macaulay and its dimension is that of `R` plus that of its closed fibre.
--/
+/-- **A regular local algebra with a retraction to its base is flat.** If a regular local ring `A`
+is an algebra over a commutative ring `R` and has an `R`-algebra retraction, then `A` is flat
+over `R`. -/
 theorem flat_of_isRegularLocalRing (g : A →ₐ[R] R) : Module.Flat R A :=
+  -- miracle flatness: `A` is Cohen–Macaulay and its dimension is that of `R` plus that of its
+  -- closed fibre
+  have := g.isRegularLocalRing_base
   have := g.isLocalHom_algebraMap
   TauCeti.Algebra.flat_of_isCohenMacaulay TauCeti.IsRegularLocalRing.isCohenMacaulay
     g.ringKrullDim_eq_add_ringKrullDim_quotient
 
 /-- **The closed fibre of a regular local algebra with a retraction is formally smooth.** If `R`
-and `A` are regular local rings, `A` is essentially of finite type over `R` and has an `R`-algebra
-retraction, then the closed fibre `k ⊗[R] A` is formally smooth over the residue field `k` of `R`:
-it is a regular local ring whose residue field is `k`. -/
-theorem formallySmooth_residueField_tensor_of_isRegularLocalRing (g : A →ₐ[R] R)
+is a local ring and `A` a regular local `R`-algebra, essentially of finite type, with an
+`R`-algebra retraction, then the closed fibre `k ⊗[R] A` is formally smooth over the residue field
+`k` of `R`: it is a regular local ring whose residue field is `k`. -/
+theorem formallySmooth_residueField_tensor_of_isRegularLocalRing [IsLocalRing R] (g : A →ₐ[R] R)
     [Algebra.EssFiniteType R A] :
     Algebra.FormallySmooth (ResidueField R) (ResidueField R ⊗[R] A) := by
   have := g.isRegularLocalRing_quotient_map_maximalIdeal
@@ -193,33 +218,33 @@ theorem formallySmooth_residueField_tensor_of_isRegularLocalRing (g : A →ₐ[R
     .of_equiv (AlgEquiv.ofBijective (Algebra.ofId k _) g.bijective_algebraMap_residueField_tensor)
   exact TauCeti.formallySmooth_of_isRegularLocalRing
 
-/-- **A regular local algebra with a retraction to a regular local base is formally smooth**, when
-it is essentially of finite presentation: a localization of a finitely presented `R`-algebra `P`.
--/
-theorem formallySmooth_of_isRegularLocalRing (g : A →ₐ[R] R) {P : Type*} [CommRing P]
-    [Algebra R P] [Algebra P A] [IsScalarTower R P A] (M : Submonoid P) [IsLocalization M A]
-    [Algebra.FinitePresentation R P] :
+/-- **A regular local algebra with a retraction to its base is formally smooth**, when it is
+essentially of finite type: if a regular local ring `A` is an algebra essentially of finite type
+over a commutative ring `R` and has an `R`-algebra retraction, then `A` is formally smooth
+over `R`. -/
+theorem formallySmooth_of_isRegularLocalRing (g : A →ₐ[R] R) [Algebra.EssFiniteType R A] :
     Algebra.FormallySmooth R A := by
+  have := g.isRegularLocalRing_base
   have := g.isLocalHom_algebraMap
   have := g.flat_of_isRegularLocalRing
-  have : Algebra.EssFiniteType R A :=
-    have : Algebra.EssFiniteType P A := .of_isLocalization A M
-    .comp R P A
   have := g.formallySmooth_residueField_tensor_of_isRegularLocalRing
-  exact Algebra.FormallySmooth.of_formallySmooth_residueField_tensor M
+  -- `R` is Noetherian, so `A` is a localization of a finitely presented algebra
+  have : Algebra.FinitePresentation R (Algebra.EssFiniteType.subalgebra R A) :=
+    Algebra.FinitePresentation.of_finiteType.mp inferInstance
+  exact Algebra.FormallySmooth.of_formallySmooth_residueField_tensor
+    (Algebra.EssFiniteType.submonoid R A)
 
 end Regular
 
 end AlgHom
 
-/-- **Smoothness at a point through which a section passes.** Let `S` be a finitely presented
-`R`-algebra and `q` a prime of `S` over the prime `p` of `R`, with both local rings `R_p` and `S_q`
-regular. If the map `R_p → S_q` has a left inverse ring homomorphism, then `S` is smooth over `R`
-at `q`. -/
+/-- **Smoothness at a point through which a section passes.** Let `S` be an `R`-algebra
+essentially of finite type and `q` a prime of `S` over the prime `p` of `R`, with regular local
+ring `S_q`. If the map `R_p → S_q` has a left inverse ring homomorphism, then `S_q` is formally
+smooth over `R`. -/
 theorem Algebra.IsSmoothAt.of_isRegularLocalRing {R S : Type*} [CommRing R] [CommRing S]
-    [Algebra R S] [Algebra.FinitePresentation R S] (p : Ideal R) (q : Ideal S) [p.IsPrime]
-    [q.IsPrime] [q.LiesOver p] [IsRegularLocalRing (Localization.AtPrime p)]
-    [IsRegularLocalRing (Localization.AtPrime q)]
+    [Algebra R S] [Algebra.EssFiniteType R S] (p : Ideal R) (q : Ideal S) [p.IsPrime]
+    [q.IsPrime] [q.LiesOver p] [IsRegularLocalRing (Localization.AtPrime q)]
     (g : Localization.AtPrime q →+* Localization.AtPrime p)
     (hg : g.comp (Localization.localRingHom p q (algebraMap R S) Ideal.LiesOver.over) =
       RingHom.id _) :
@@ -229,7 +254,7 @@ theorem Algebra.IsSmoothAt.of_isRegularLocalRing {R S : Type*} [CommRing R] [Com
   let := Localization.AtPrime.algebraOfLiesOver p q
   let g' : Sq →ₐ[Rp] Rp := { g with
     commutes' := fun r ↦ by rw [Localization.AtPrime.algebraMap_eq p q]; exact congr($hg r) }
-  have := g'.flat_of_isRegularLocalRing
   have : Algebra.EssFiniteType Rp Sq := .of_comp R _ _
-  have := g'.formallySmooth_residueField_tensor_of_isRegularLocalRing
-  exact .of_flat_of_formallySmooth_residueField_tensor p q
+  have := g'.formallySmooth_of_isRegularLocalRing
+  have : Algebra.FormallySmooth R Rp := .of_isLocalization p.primeCompl
+  exact Algebra.FormallySmooth.comp R Rp Sq

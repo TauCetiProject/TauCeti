@@ -90,9 +90,6 @@ theorem smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
   obtain ⟨_, hx, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  have : IsLocallyNoetherian (Spec (.of k)) := inferInstance
-  have : IsRegularLocalRing ((Spec (.of k)).presheaf.stalk (IsLocalRing.closedPoint k)) :=
-    isRegularLocalRing_stalk_Spec (.of k) _
   have hxsm : x ∈ (Y' ↘ Spec (.of k)).smoothLocus :=
     hσx ▸ (Y' ↘ Spec (.of k)).mem_smoothLocus_of_isRegularLocalRing hσ (IsLocalRing.closedPoint k)
   have hsm : Smooth (Y' ↘ Spec (.of k)) := by

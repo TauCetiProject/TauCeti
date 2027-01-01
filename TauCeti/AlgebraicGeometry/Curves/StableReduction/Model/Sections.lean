@@ -10,8 +10,7 @@ public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
-import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Regular
 
 /-!
 # Extending markings to proper models
@@ -204,6 +203,6 @@ theorem range_extendSection_subset_smoothLocus (M : Model R K C toK) [M.IsProper
     [∀ x : M.total, IsRegularLocalRing (M.total.presheaf.stalk x)]
     (p : Spec (.of K) ⟶ C) (hp : p ≫ toK = 𝟙 _) :
     Set.range (M.extendSection p hp) ⊆ M.toBase.smoothLocus :=
-  M.toBase.range_subset_smoothLocus_of_isRegularLocalRing (M.extendSection_toBase p hp)
+  M.toBase.range_subset_smoothLocus_of_smooth_of_isRegularLocalRing (M.extendSection_toBase p hp)
 
 end TauCeti.Model

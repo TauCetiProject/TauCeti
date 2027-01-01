@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.CategoryTheory.MorphismProperty.Retract
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.RingTheory.Smooth.Retract
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Section
 
 /-!
 # Smooth morphisms are stable under retracts
@@ -59,18 +60,11 @@ theorem Smooth.of_retract_of_comp_eq (f : X ⟶ S) (g : Y ⟶ S) (i : X ⟶ Y) (
   rw [← Scheme.Hom.smoothLocus_eq_top_iff, eq_top_iff]
   rintro x -
   have hx : r (i x) = x := by rw [← Scheme.Hom.comp_apply, hir]; rfl
-  -- the stalk map of a morphism equal to the identity is undone by the specialization
-  have hid (φ : X ⟶ X) (hφ : φ = 𝟙 X) (h : φ x ⤳ x) :
-      φ.stalkMap x ≫ X.presheaf.stalkSpecializes h = 𝟙 _ := by
-    subst hφ
-    exact (congrArg (· ≫ _) (Scheme.Hom.stalkMap_id X x)).trans
-      ((Category.id_comp _).trans (TopCat.Presheaf.stalkSpecializes_refl _ _))
   have key : (f.stalkMap (r (i x))).hom.FormallySmooth := by
     refine RingHom.FormallySmooth.of_retract (r.stalkMap (i x)).hom
-      (i.stalkMap x ≫ X.presheaf.stalkSpecializes (Inseparable.of_eq hx).specializes).hom ?_ ?_
-    · rw [← CommRingCat.hom_comp, ← CommRingCat.hom_id, ← Category.assoc,
-        ← Scheme.Hom.stalkMap_comp]
-      exact congrArg CommRingCat.Hom.hom (hid _ hir _)
+      (i.stalkMap x ≫ (X.presheaf.stalkCongr (.of_eq hx)).inv).hom ?_ ?_
+    · rw [← CommRingCat.hom_comp, ← CommRingCat.hom_id,
+        r.stalkMap_comp_stalkMap_of_section_assoc hir, Iso.hom_inv_id]
     · rw [← CommRingCat.hom_comp, ← Scheme.Hom.stalkMap_comp]
       exact Scheme.Hom.mem_smoothLocus.mp ((r ≫ f).smoothLocus_eq_top ▸ trivial)
   exact Scheme.Hom.mem_smoothLocus.mpr (hx ▸ key)

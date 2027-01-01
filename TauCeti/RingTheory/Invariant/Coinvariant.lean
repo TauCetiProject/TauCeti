@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.RingTheory.Ideal.Retraction
 import TauCeti.RingTheory.Ideal.SquareZero
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -309,18 +310,11 @@ theorem coinvariantIdeal_inf_sq_le (hG : IsUnit (Nat.card G : A)) {J : Ideal A}
   have := Fintype.ofFinite G
   -- An element of `J ^ 2` is moved by elements of `J * I`.
   have hdiff (g : G) {x : A} (hx : x ∈ J ^ 2) : g • x - x ∈ J * coinvariantIdeal G A := by
-    rw [pow_two] at hx
-    induction hx using Submodule.mul_induction_on' with
-    | mem_mul_mem y hy z hz =>
-      have hgy : g • y ∈ J := by simpa using add_mem (hJ (sub_mem_coinvariantIdeal g y)) hy
-      have : g • (y * z) - y * z = g • y * (g • z - z) + z * (g • y - y) := by
-        rw [smul_mul']; ring
-      rw [this]
-      exact add_mem (Ideal.mul_mem_mul hgy (sub_mem_coinvariantIdeal g z))
-        (Ideal.mul_mem_mul hz (sub_mem_coinvariantIdeal g y))
-    | add y _ z _ hy hz =>
-      rw [smul_add, add_sub_add_comm]
-      exact add_mem hy hz
+    have hφ (a : A) : MulSemiringAction.toRingHom G A g a - a ∈ coinvariantIdeal G A := by
+      rw [MulSemiringAction.toRingHom_apply]
+      exact sub_mem_coinvariantIdeal g a
+    simpa only [MulSemiringAction.toRingHom_apply] using
+      Ideal.apply_sub_mem_mul_of_mem_sq (MulSemiringAction.toRingHom G A g) (fun a _ ↦ hφ a) hJ hx
   rintro x ⟨hxI, hxJ⟩
   have hcard : (Nat.card G : A) * x = ∑ g : G, g • x - ∑ g : G, (g • x - x) := by
     simp [Nat.card_eq_fintype_card]
