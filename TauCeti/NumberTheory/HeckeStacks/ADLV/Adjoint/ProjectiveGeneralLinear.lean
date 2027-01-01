@@ -126,7 +126,7 @@ theorem affineDeligneLusztigPoints_nonempty_iff_ord_det_eq_and_nonempty_PGL
       (GeneralLinearGroup.range_map_le_ker_kottwitzHom hvO.map_le_one))
     (ProjGenLinGroup.ker_mk_inf_ker_kottwitzHom_le_map hvO hJ)
     fun z _ a hz ↦ ⟨1, one_mem _, by simpa using hz⟩]
-  simp [← Multiplicative.toAdd.injective.eq_iff]
+  simp [Multiplicative.ext_iff]
 
 /-- **Nonemptiness for `PGL_n` in terms of `GL_n`.** Let `J` be a subgroup of `GL_n(O)` which
 contains the scalar matrices, and let `u` be a unit of `L` of order `1`. The affine Deligne–Lusztig
@@ -151,8 +151,9 @@ theorem affineDeligneLusztigPoints_PGL_nonempty_iff_exists_zpow (hvO : v.Integer
     · rw [ProjGenLinGroup.ker_mk]
       exact scalar_mem_center _
     · rw [mem_ker, ← toAdd_eq_zero]
-      simp [-GeneralLinearGroup.toAdd_kottwitzHom_apply,
-        GeneralLinearGroup.toAdd_kottwitzHom_scalar, hu, mul_comm]
+      simp only [map_mul, map_inv, map_zpow, toAdd_mul, toAdd_inv, toAdd_zpow,
+        GeneralLinearGroup.toAdd_kottwitzHom_scalar, hu, smul_eq_mul]
+      ring
   rwa [← affineDeligneLusztigPoints_mul_left_of_mem _ b hz, ← mul_assoc, ← map_mul,
     inv_mul_cancel_right]
 

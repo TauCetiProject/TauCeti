@@ -53,10 +53,7 @@ namespace ProjGenLinGroup
 determinant of a representative, modulo `n`. -/
 def kottwitzHom (v : Valuation R ℤᵐ⁰) : PGL(ι, R) →* Multiplicative (ZMod (Fintype.card ι)) :=
   lift ((Int.castAddHom (ZMod (Fintype.card ι))).toMultiplicative.comp
-    (GeneralLinearGroup.kottwitzHom v)) <| MonoidHom.ext fun u ↦ by
-      apply Multiplicative.toAdd.injective
-      simp [-GeneralLinearGroup.toAdd_kottwitzHom_apply,
-        GeneralLinearGroup.toAdd_kottwitzHom_scalar]
+    (GeneralLinearGroup.kottwitzHom v)) <| MonoidHom.ext fun u ↦ by simp
 
 /-- The Kottwitz homomorphism of `PGL_n` is induced by that of `GL_n`. -/
 theorem kottwitzHom_comp_mk (v : Valuation R ℤᵐ⁰) :
@@ -69,7 +66,8 @@ theorem kottwitzHom_comp_mk (v : Valuation R ℤᵐ⁰) :
 @[simp]
 theorem toAdd_kottwitzHom_mk (v : Valuation R ℤᵐ⁰) (b : GL ι R) :
     (kottwitzHom v (mk b)).toAdd = (v.ord (b : Matrix ι ι R).det : ZMod (Fintype.card ι)) := by
-  simp [← MonoidHom.comp_apply, kottwitzHom_comp_mk]
+  rw [kottwitzHom, lift_mk]
+  simp
 
 variable {v : Valuation R ℤᵐ⁰}
 
