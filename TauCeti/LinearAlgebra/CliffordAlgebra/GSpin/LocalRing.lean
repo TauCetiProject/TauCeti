@@ -11,8 +11,8 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Odd
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.LocalRing.Defs
 import TauCeti.Algebra.Central.End
-import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
+import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Isometry
 import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Split.Odd
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.IsometryEquiv
 import TauCeti.LinearAlgebra.GeneralLinearGroup.AlgEquiv
@@ -135,25 +135,14 @@ theorem exists_mem_specialCliffordGroup_forall_ι_eq_conj_of_splitEvenDickson_eq
     rw [Units.eq_mul_inv_iff_mul_eq] at h
     exact h.symm
   -- an odd element `y` satisfies `y z = (1 - z) y`, so the odd part `b` of `u` vanishes
-  have hodd (y : CliffordAlgebra q) (hy : y ∈ evenOdd q 1) : y * z = (1 - z) * y := by
-    induction y, hy using odd_induction with
-    | ι v => exact ι_mul_splitEvenCentralIdempotent v
-    | add x y _ _ hx hy => rw [add_mul, hx, hy, mul_add]
-    | ι_mul_ι_mul v w x _ hx =>
-      have hvw : ι q v * ι q w * (1 - z) = (1 - z) * (ι q v * ι q w) := by
-        rw [mul_assoc, (ι_mul_one_sub_splitEvenCentralIdempotent w).eq, ← mul_assoc,
-          ι_mul_splitEvenCentralIdempotent, mul_assoc]
-      rw [mul_assoc, hx, ← mul_assoc, hvw, mul_assoc]
-  have heven (y : CliffordAlgebra q) (hy : y ∈ even q) : y * z = z * y := by
-    have h := congrArg Subtype.val
-      (Subalgebra.mem_center_iff.mp splitEvenCentralIdempotent_mem_center ⟨y, hy⟩)
-    rwa [Subalgebra.coe_mul, Subalgebra.coe_mul] at h
   obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp
     ((evenOdd_isCompl q).sup_eq_top.symm ▸ Submodule.mem_top : (u : CliffordAlgebra q) ∈ _)
   have hzz : z * z = z := isIdempotentElem_coe_splitEvenCentralIdempotent
   have hb0 : b = 0 := by
     have h1 : (1 - z) * b = z * b := by
-      rw [← hab, add_mul, mul_add, heven a ha, hodd b hb] at hz
+      rw [← hab, add_mul, mul_add,
+        (commute_splitEvenCentralIdempotent_of_mem_evenOdd_zero ha).eq,
+        (semiconjBy_splitEvenCentralIdempotent_of_mem_evenOdd_one hb).eq] at hz
       exact add_left_cancel hz
     have h2 : z * b = 0 := by
       have := congrArg (z * ·) h1
