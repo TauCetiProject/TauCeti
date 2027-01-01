@@ -60,6 +60,8 @@ functional on `(q ≫ f)^* F ≅ q^* f^* F`
   (`relativeSpecSymmetricAlgebraHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst`) and on
   linear functionals
   (`relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst`).
+* `AlgebraicGeometry.Scheme.Hom.isPullback_relativeSpecSymmetricAlgebraPullbackFst`: the fibre
+  square of this base change.
 
 ## References
 
@@ -356,6 +358,22 @@ lemma relativeSpecSymmetricAlgebraBaseChangeIso_hom_app_left_fst :
   -- rewrite it, so the reassociation is applied as a term.
   exact (Category.assoc _ _ _).trans
     (congrArg (_ ≫ ·) (relativeSpecPullbackIso_hom_left_fst ((symmetricAlgebra X).obj F) f))
+
+/-- The relative spectrum `Spec_Y (Sym (f^* F))` is the fibre product `Y ×_X Spec_X (Sym F)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isPullback_relativeSpecSymmetricAlgebraPullbackFst :
+    IsPullback (relativeSpecSymmetricAlgebraPullbackFst f F).left
+      ((relativeSpec Y).obj (op ((symmetricAlgebra Y).obj
+        ((QuasicoherentSheaf.pullback f).obj F)))).hom
+      ((relativeSpec X).obj (op ((symmetricAlgebra X).obj F))).hom f := by
+  let i := (MorphismProperty.Over.forget _ _ Y ⋙ Over.forget Y).mapIso
+    ((relativeSpecSymmetricAlgebraBaseChangeIso f).app (op F))
+  -- By definition, `((Over.map f).obj T).hom` is `T.hom ≫ f` (`Over.map_obj_hom`), `i.hom` is the
+  -- underlying morphism of `(relativeSpecSymmetricAlgebraBaseChangeIso f).hom.app (op F)`, and the
+  -- structure morphism of the target of `i` is `pullback.snd`. The functor
+  -- `MorphismProperty.Over.forget` keeps the structure morphism of an object, also by definition.
+  exact .of_iso_pullback ⟨Over.w (relativeSpecSymmetricAlgebraPullbackFst f F)⟩ i
+    (relativeSpecSymmetricAlgebraBaseChangeIso_hom_app_left_fst f F)
+    (Over.w ((relativeSpecSymmetricAlgebraBaseChangeIso f).hom.app (op F)).hom)
 
 /-- **Base change of `Spec_X (Sym F)` on points, as module maps.** For a scheme `q : T ⟶ Y` over
 `Y` and a morphism `t : T ⟶ Spec_Y (Sym (f^* F))` over `Y`, the module map `F ⟶ (q ≫ f)_* 𝒪_T` of
