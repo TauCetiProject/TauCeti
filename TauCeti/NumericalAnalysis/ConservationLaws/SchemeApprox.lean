@@ -152,24 +152,8 @@ theorem measurable_uncurry_schemeApprox (p q : ℕ) (F : (Fin (p + q + 1) → �
 values on each bounded set. The parameters `μ` and `Δx` may be any real numbers. -/
 theorem locallyIntegrable_uncurry_schemeApprox (p q : ℕ) (F : (Fin (p + q + 1) → ℝ) → ℝ)
     (μ Δx : ℝ) (u₀ : ℝ → ℝ) {ν : Measure (ℝ × ℝ)} [IsLocallyFiniteMeasure ν] :
-    LocallyIntegrable (Function.uncurry (schemeApprox p q F μ Δx u₀)) ν := by
-  refine locallyIntegrable_iff.2 fun K hK ↦ ?_
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
-  set v : ℕ × ℤ → ℝ := fun z ↦ (conservativeUpdate p q F μ)^[z.1] (cellAverage Δx u₀) z.2
-  set S := Finset.Iic ⌊R / |μ * Δx|⌋₊ ×ˢ Finset.Icc ⌊-(R / |Δx|)⌋ ⌊R / |Δx|⌋
-  refine Measure.integrableOn_of_bounded (M := ∑ z ∈ S, ‖v z‖) hK.measure_lt_top.ne
-    (measurable_uncurry_schemeApprox p q F μ Δx u₀).aestronglyMeasurable
-    (ae_restrict_of_forall_mem hK.measurableSet fun z hz ↦ ?_)
-  have hzR := hR hz
-  rw [mem_closedBall_zero_iff, Prod.norm_def, max_le_iff] at hzR
-  have hdiv {a c : ℝ} (ha : ‖a‖ ≤ R) : |a / c| ≤ R / |c| := by
-    rw [abs_div]
-    exact div_le_div_of_nonneg_right ha (abs_nonneg c)
-  simp only [Function.uncurry_def, schemeApprox_def]
-  refine Finset.single_le_sum (f := fun z ↦ ‖v z‖) (fun _ _ ↦ norm_nonneg _)
-    (a := (⌊z.1 / (μ * Δx)⌋₊, ⌊z.2 / Δx⌋)) ?_
-  have h2 := abs_le.1 (hdiv (c := Δx) hzR.2)
-  exact Finset.mem_product.2 ⟨Finset.mem_Iic.2 (Nat.floor_mono ((le_abs_self _).trans
-    (hdiv hzR.1))), Finset.mem_Icc.2 ⟨Int.floor_mono h2.1, Int.floor_mono h2.2⟩⟩
+    LocallyIntegrable (Function.uncurry (schemeApprox p q F μ Δx u₀)) ν :=
+  locallyIntegrable_gridCell_apply
+    (fun n ↦ (conservativeUpdate p q F μ)^[n] (cellAverage Δx u₀)) _ _
 
 end TauCeti

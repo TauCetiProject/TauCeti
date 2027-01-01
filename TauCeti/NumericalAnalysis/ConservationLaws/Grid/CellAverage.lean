@@ -49,8 +49,8 @@ of `u₀` to the reconstruction of its cell averages by `Δx` times the essentia
 
 ## Main results
 
-* `TauCeti.measurable_gridCell_apply`: a function of the time level and of the cell of a point in
-  time and space is measurable.
+* `TauCeti.measurable_gridCell_apply`, `TauCeti.locallyIntegrable_gridCell_apply`: a function of the
+  time level and of the cell of a point in time and space is measurable, and locally integrable.
 * `TauCeti.cellAverage_finiteVolumeReconstruction`: the cell averages of the reconstruction of
   `v` are `v` when the values lie in a complete real normed space.
 * `MeasureTheory.LocallyIntegrable.ae_tendsto_finiteVolumeReconstruction_cellAverage`: the
@@ -106,6 +106,32 @@ theorem measurable_gridCell_apply [MeasurableSpace E] (c : ℕ → ℤ → E) (�
     Measurable fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋ :=
   (measurable_of_countable fun z : ℕ × ℤ ↦ c z.1 z.2).comp
     ((measurable_fst.div_const _).nat_floor.prodMk (measurable_snd.div_const _).floor)
+
+/-- A grid function in time and space, evaluated at the time level `⌊t / τ⌋₊` and the cell `⌊x / h⌋`
+of `(t, x)`, is locally integrable, since it takes finitely many values on each bounded set. The
+steps `τ` and `h` may be any real numbers. -/
+theorem locallyIntegrable_gridCell_apply [NormedAddCommGroup E] (c : ℕ → ℤ → E) (τ h : ℝ)
+    {ν : Measure (ℝ × ℝ)} [IsLocallyFiniteMeasure ν] :
+    LocallyIntegrable (fun z : ℝ × ℝ ↦ c ⌊z.1 / τ⌋₊ ⌊z.2 / h⌋) ν := by
+  refine locallyIntegrable_iff.2 fun K hK ↦ ?_
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  set v : ℕ × ℤ → E := fun z ↦ c z.1 z.2
+  set S := Finset.Iic ⌊R / |τ|⌋₊ ×ˢ Finset.Icc ⌊-(R / |h|)⌋ ⌊R / |h|⌋
+  refine Measure.integrableOn_of_bounded (M := ∑ z ∈ S, ‖v z‖) hK.measure_lt_top.ne
+    ((continuous_of_discreteTopology (f := v)).stronglyMeasurable.comp_measurable
+      ((measurable_fst.div_const _).nat_floor.prodMk
+        (measurable_snd.div_const _).floor)).aestronglyMeasurable
+    (ae_restrict_of_forall_mem hK.measurableSet fun z hz ↦ ?_)
+  have hzR := hR hz
+  rw [mem_closedBall_zero_iff, Prod.norm_def, max_le_iff] at hzR
+  have hdiv {a c : ℝ} (ha : ‖a‖ ≤ R) : |a / c| ≤ R / |c| := by
+    rw [abs_div]
+    exact div_le_div_of_nonneg_right ha (abs_nonneg c)
+  refine Finset.single_le_sum (f := fun z ↦ ‖v z‖) (fun _ _ ↦ norm_nonneg _)
+    (a := (⌊z.1 / τ⌋₊, ⌊z.2 / h⌋)) ?_
+  have h2 := abs_le.1 (hdiv (c := h) hzR.2)
+  exact Finset.mem_product.2 ⟨Finset.mem_Iic.2 (Nat.floor_mono ((le_abs_self _).trans
+    (hdiv hzR.1))), Finset.mem_Icc.2 ⟨Int.floor_mono h2.1, Int.floor_mono h2.2⟩⟩
 
 /-- The reconstruction is locally integrable for every mesh width, including zero and
 negative widths. -/

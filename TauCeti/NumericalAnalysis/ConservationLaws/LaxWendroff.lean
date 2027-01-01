@@ -72,7 +72,7 @@ private theorem eqOn_mul_gridDiff (a b : ℕ → ℤ → ℝ) {μ : ℝ} (hτ : 
     EqOn (fun z : ℝ × ℝ ↦ φ z *
         (a (⌊z.1 / (μ * h)⌋₊ + 1) ⌊z.2 / h⌋ - a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ +
           μ * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ - b ⌊z.1 / (μ * h)⌋₊ (⌊z.2 / h⌋ - 1))))
-      (fun z ↦ φ z * (a ⌊(z + (μ * h, 0)).1 / (μ * h)⌋₊ ⌊(z + (μ * h, 0)).2 / h⌋ -
+      (fun z ↦ φ z * (a ⌊(z.1 + μ * h) / (μ * h)⌋₊ ⌊z.2 / h⌋ -
           a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋) +
         μ * (φ z * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ -
           b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋))) (Ici 0 ×ˢ univ) := by
@@ -80,7 +80,7 @@ private theorem eqOn_mul_gridDiff (a b : ℕ → ℤ → ℝ) {μ : ℝ} (hτ : 
   have h1 : ⌊(t + μ * h) / (μ * h)⌋₊ = ⌊t / (μ * h)⌋₊ + 1 := by
     rw [add_div, div_self hτ.ne', Nat.floor_add_one (div_nonneg ht hτ.le)]
   have h2 : ⌊(x - h) / h⌋ = ⌊x / h⌋ - 1 := by rw [sub_div, div_self hh.ne', Int.floor_sub_one]
-  simp only [Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero, h1, h2]
+  simp only [Prod.mk_sub_mk, sub_zero, h1, h2]
   ring
 
 /-- **Summation by parts on a space-time grid.** For bounded grid functions `a n` and `b n`, one
@@ -115,16 +115,16 @@ private theorem neg_inv_mul_setIntegral_eq {a b : ℕ → ℤ → ℝ} {μ : ℝ
         b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋) =
       -∫ z in Ici 0 ×ˢ univ, b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ * (φ (z + (0, h)) - φ z) := by
     have hmul := setIntegral_comp_add_sub_mul_eq (μ := volume) (s := Ici (0 : ℝ) ×ˢ univ)
-      (a := ((0, h) : ℝ × ℝ))
-      (measurableSet_Ici.prod .univ).nullMeasurableSet (by ext; simp) hφi.integrableOn
+      (a := ((0, h) : ℝ × ℝ)) (by ext; simp) hφi.integrableOn
       (memLp_top_of_bound hBm.aestronglyMeasurable C (.of_forall fun z ↦ hb _ _))
     simp only [mul_comm (b _ _)]
     rw [hmul, ← integral_neg]
     congr 1 with z
     ring
-  have i1 : Integrable fun z : ℝ × ℝ ↦ φ z * (a ⌊(z + (μ * h, 0)).1 / (μ * h)⌋₊
-      ⌊(z + (μ * h, 0)).2 / h⌋ - a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋) :=
-    hφi.mul_bdd ((hAm.comp (measurable_add_const _)).sub hAm).aestronglyMeasurable
+  have i1 : Integrable fun z : ℝ × ℝ ↦ φ z * (a ⌊(z.1 + μ * h) / (μ * h)⌋₊ ⌊z.2 / h⌋ -
+      a ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋) :=
+    hφi.mul_bdd ((hAm.comp ((measurable_fst.add_const _).prodMk measurable_snd)).sub
+      hAm).aestronglyMeasurable
       (.of_forall fun z ↦ (norm_sub_le _ _).trans (add_le_add (ha _ _) (ha _ _)))
   have i2 : Integrable fun z : ℝ × ℝ ↦ φ z * (b ⌊z.1 / (μ * h)⌋₊ ⌊z.2 / h⌋ -
       b ⌊(z - (0, h)).1 / (μ * h)⌋₊ ⌊(z - (0, h)).2 / h⌋) :=

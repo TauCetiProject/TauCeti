@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -34,13 +35,18 @@ precomposing with it preserves integrability and integrals
 `MeasureTheory.MeasurePreserving.integral_comp_invFun`). This is the form `ω ∘ (φ t)⁻¹` in which a
 density is transported by the time maps `φ t` of a flow.
 
+If such an `e` maps a space to itself, the difference `w ∘ e - w` of an integrable function against
+an essentially bounded function `φ` has the same integral as `w` against `φ ∘ e.symm - φ`
+(`MeasureTheory.MeasurePreserving.integral_comp_sub_mul_eq`). For a translation this is summation by
+parts.
+
 The reflection `(x, y) ↦ (-x, y)` preserves integrals against a product measure whose first factor
 is invariant under negation (`MeasureTheory.integral_comp_neg_fst`).
 -/
 
 public section
 
-open scoped InnerProductSpace
+open scoped ENNReal InnerProductSpace
 
 namespace MeasureTheory
 
@@ -81,6 +87,23 @@ theorem MeasurePreserving.integrable_comp_invFun [NormedAddCommGroup G]
     Integrable (fun y ↦ f (Function.invFun e y)) ν := by
   rw [Function.invFun_eq_of_injective_of_rightInverse e.injective e.apply_symm_apply]
   exact ((he.symm e).integrable_comp_emb e.symm.measurableEmbedding).2 hf
+
+/-- **Summation by parts for a measure-preserving equivalence.** The difference along `e` moves from
+the integrable function `w` to the essentially bounded function `φ`, where it is taken along
+`e.symm`. -/
+theorem MeasurePreserving.integral_comp_sub_mul_eq {R : Type*} [NormedCommRing R] [NormedSpace ℝ R]
+    {e : α ≃ᵐ α} (he : MeasurePreserving e μ μ) {w φ : α → R} (hw : Integrable w μ)
+    (hφ : MemLp φ ∞ μ) :
+    ∫ x, (w (e x) - w x) * φ x ∂μ = ∫ y, (φ (e.symm y) - φ y) * w y ∂μ := by
+  have h1 : Integrable (fun y ↦ w y * φ (e.symm y)) μ :=
+    hw.mul_of_top_left (hφ.comp_measurePreserving (he.symm e))
+  have h2 : Integrable (fun y ↦ w y * φ y) μ := hw.mul_of_top_left hφ
+  have h3 : Integrable (fun x ↦ w (e x) * φ x) μ := by
+    simpa [Function.comp_def] using (he.integrable_comp_emb e.measurableEmbedding).2 h1
+  simp only [sub_mul, mul_comm (φ _)]
+  rw [integral_sub h3 h2, integral_sub h1 h2,
+    ← he.integral_comp e.measurableEmbedding fun y ↦ w y * φ (e.symm y)]
+  simp
 
 /-- Negating the first coordinate preserves integrals against a product measure `μ.prod ν` whose
 first factor is invariant under negation. No integrability or finiteness is needed. -/
