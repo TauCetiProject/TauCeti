@@ -91,7 +91,8 @@ theorem HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype {k G V :
   have : HasCompactMatrixCoefficients (ρ.comp H.subtype) :=
     hasCompactMatrixCoefficients_comp_subtype hH hHZ
   have := ρ.finite_asModule_comp_subtype_of_forall_apply_eq_smul H hρ
-  exact HasCompactMatrixCoefficients.isAdmissible (hG.openSubgroup ⟨H, hH⟩)
+  obtain ⟨U, hU, hA, -⟩ := (hG.openSubgroup ⟨H, hH⟩).exists_le ⊤
+  exact HasCompactMatrixCoefficients.isAdmissible U hU hA
 
 section Irreducible
 
