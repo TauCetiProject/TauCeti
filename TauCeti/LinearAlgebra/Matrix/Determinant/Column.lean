@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.LinearAlgebra.Alternating.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Ring.NegOnePow
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.List.ProdOfFn
@@ -27,6 +29,10 @@ pairwise commute over an arbitrary ring it lifts to a matrix over a commutative 
 (`Matrix.columnDet_eq_zero_of_column_eq`, `Matrix.columnDet_submatrix_eq_zero_of_not_injective`,
 `Matrix.columnDet_permute'`) and invariant under transposition
 (`Matrix.columnDet_transpose_of_commute`).
+
+A matrix of polynomials of degree at most `d` has column determinant of degree at most `n * d`
+(`Matrix.natDegree_columnDet_le`), and its coefficient there is the column determinant of the
+coefficients of degree `d` (`Matrix.coeff_columnDet_of_natDegree_le`).
 
 See A. Chervov, G. Falqui and V. Rubtsov, *Algebraic properties of Manin matrices I*, §3.1.
 -/
@@ -226,5 +232,39 @@ theorem columnDet_transpose_of_commute (A : Matrix (Fin n) (Fin n) R)
   obtain ⟨S, _, B, rfl⟩ := exists_isMulCommutative_subring_map_eq A hcomm
   rw [← Matrix.transpose_map, ← RingHom.map_columnDet, ← RingHom.map_columnDet, columnDet_eq_det,
     columnDet_eq_det, det_transpose]
+
+/-! ### Matrices of polynomials -/
+
+section Polynomial
+
+open Polynomial
+
+/-- The column determinant of an `n × n` matrix of polynomials of degree at most `d` has degree at
+most `n * d`. -/
+theorem natDegree_columnDet_le (A : Matrix (Fin n) (Fin n) R[X]) {d : ℕ}
+    (hA : ∀ i j, (A i j).natDegree ≤ d) : A.columnDet.natDegree ≤ n * d := by
+  rw [columnDet_apply]
+  refine natDegree_sum_le_of_forall_le _ _ fun σ _ ↦ ?_
+  rw [Units.smul_def]
+  refine (natDegree_smul_le _ _).trans ((natDegree_list_prod_le _).trans ?_)
+  refine (List.sum_le_length_nsmul _ d ?_).trans (by simp)
+  simp only [List.map_ofFn, List.mem_ofFn, Function.comp_apply, forall_exists_index,
+    forall_apply_eq_imp_iff]
+  exact fun j ↦ hA _ _
+
+/-- The coefficient of degree `n * d` of the column determinant of an `n × n` matrix of polynomials
+of degree at most `d` is the column determinant of the matrix of coefficients of degree `d`. -/
+theorem coeff_columnDet_of_natDegree_le (A : Matrix (Fin n) (Fin n) R[X]) {d : ℕ}
+    (hA : ∀ i j, (A i j).natDegree ≤ d) :
+    A.columnDet.coeff (n * d) = (A.map fun p ↦ p.coeff d).columnDet := by
+  simp only [columnDet_apply, finsetSum_coeff, Units.smul_def,
+    AddMonoidAlgebra.coeff_smul_apply, map_apply]
+  refine Finset.sum_congr rfl fun σ _ ↦ congrArg _ ?_
+  have h := coeff_list_prod_of_natDegree_le (List.ofFn fun j ↦ A (σ j) j) d (by
+    simpa only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff] using
+      fun j ↦ hA (σ j) j)
+  rwa [List.length_ofFn, List.map_ofFn] at h
+
+end Polynomial
 
 end Matrix
