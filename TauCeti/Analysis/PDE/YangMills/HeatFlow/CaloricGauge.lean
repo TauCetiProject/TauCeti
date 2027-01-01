@@ -60,57 +60,11 @@ namespace TauCeti
 variable {ι W E 𝔸 : Type*} [Fintype ι] [NormedAddCommGroup W] [NormedSpace ℝ W]
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸]
 
-/-! ### The divergence of the curvature in terms of the connection -/
+/-! ### The flow equation in the de Turck gauge -/
 
 section Pointwise
 
 variable {e : ι → W} {σ : W} {A : W → W →L[ℝ] 𝔸} {z : W}
-
-/-- The covariant divergence of the curvature in terms of the connection:
-`D^ℓF_{ℓv} = D^ℓD_ℓA_v - D^ℓ∂_vA_ℓ`. -/
-theorem curvatureDivergence_eq_connectionLaplacian_sub (hA : ContDiffAt ℝ 2 A z) (v : W) :
-    curvatureDivergence e A z v = connectionLaplacian e A (fun y ↦ A y v) z -
-      ∑ ℓ, connectionCovariantDerivative ℝ A (fun y ↦ fderiv ℝ A y v (e ℓ)) z (e ℓ) := by
-  rw [curvatureDivergence_def, connectionLaplacian_def, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
-  have hev : (fun y ↦ connectionCurvature ℝ A y (e ℓ) v) =ᶠ[𝓝 z]
-      fun y ↦ connectionCovariantDerivative ℝ A (fun x ↦ A x v) y (e ℓ) -
-        fderiv ℝ A y v (e ℓ) := by
-    filter_upwards [hA.eventually (by simp)] with y hy
-    rw [connectionCurvature_apply_swap A y v (e ℓ), connectionCurvature_apply_eq_fderiv_sub
-      (hy.differentiableAt two_ne_zero), neg_sub]
-  rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_sub
-    (((hA.of_le (by norm_num)).connectionCovariantDerivative_apply (m := 1)
-      (hA.clm_apply contDiffAt_const) (by norm_num) _).differentiableAt one_ne_zero)
-    ((((hA.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const).clm_apply
-      contDiffAt_const).differentiableAt one_ne_zero), sub_apply]
-
-omit [Fintype ι] in
-/-- If `A_σ = 0` near a point, then `F_{σv} = ∂_σA_v` there. -/
-theorem connectionCurvature_apply_of_eventually_eq_zero (hA : DifferentiableAt ℝ A z)
-    (hσ : ∀ᶠ y in 𝓝 z, A y σ = 0) (v : W) :
-    connectionCurvature ℝ A z σ v = fderiv ℝ A z σ v := by
-  rw [connectionCurvature_apply_eq_fderiv_sub hA, connectionCovariantDerivative_congr rfl hσ,
-    connectionCovariantDerivative_zero, zero_apply, sub_zero]
-
-omit [Fintype ι] in
-/-- Mixed second derivatives of a `C²` connection, with the derivatives exchanged. -/
-private theorem fderiv_fderiv_apply_swap (hA : ContDiffAt ℝ 2 A z) (u v w : W) :
-    fderiv ℝ (fun y ↦ fderiv ℝ A y v w) z u = fderiv ℝ (fun y ↦ fderiv ℝ A y u w) z v := by
-  have hd : DifferentiableAt ℝ (fderiv ℝ A) z :=
-    (hA.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
-  rw [fderiv_clm_apply_const_apply₂ hd, fderiv_clm_apply_const_apply₂ hd,
-    hA.isSymmSndFDerivAt (by simp [minSmoothness_of_isRCLikeNormedField]) u v]
-
-/-- The derivative of the divergence `∂^ℓA_ℓ` in the direction `u` is `∂^ℓ∂_uA_ℓ`. -/
-private theorem fderiv_sum_fderiv_apply (hA : ContDiffAt ℝ 2 A z) (u : W) :
-    fderiv ℝ (fun y ↦ ∑ ℓ, fderiv ℝ A y (e ℓ) (e ℓ)) z u =
-      ∑ ℓ, fderiv ℝ (fun y ↦ fderiv ℝ A y u (e ℓ)) z (e ℓ) := by
-  have hd (ℓ : ι) : DifferentiableAt ℝ (fun y ↦ fderiv ℝ A y (e ℓ) (e ℓ)) z :=
-    (((hA.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const).clm_apply
-      contDiffAt_const).differentiableAt one_ne_zero
-  rw [fderiv_fun_sum fun ℓ _ ↦ hd ℓ, sum_apply]
-  exact Finset.sum_congr rfl fun ℓ _ ↦ fderiv_fderiv_apply_swap hA u (e ℓ) (e ℓ)
 
 /-- The identity `F_{σv} - D^ℓF_{ℓv} = ∂_σA_v - D^ℓD_ℓA_v - [A_v, ∂^ℓA_ℓ] + [A^ℓ, ∂_vA_ℓ]` in the
 gauge `A_σ = ∂^ℓA_ℓ`: the second derivatives `∂_v∂^ℓA_ℓ` cancel. -/
@@ -122,7 +76,7 @@ private theorem connectionCurvature_sub_curvatureDivergence_of_deTurck (hA : Con
   rw [connectionCurvature_apply_eq_fderiv_sub (hA.differentiableAt two_ne_zero),
     connectionCovariantDerivative_congr rfl hσ, curvatureDivergence_eq_connectionLaplacian_sub hA]
   simp only [connectionCovariantDerivative_apply, Finset.sum_add_distrib,
-    fderiv_sum_fderiv_apply hA]
+    fderiv_sum_fderiv_apply_apply hA (by simp [minSmoothness_of_isRCLikeNormedField])]
   abel
 
 end Pointwise
@@ -136,8 +90,9 @@ theorem IsYangMillsHeatFlowOn.fderiv_sum_fderiv {U : Set W} {σ : W} {e : ι →
     fderiv ℝ (fun y ↦ ∑ ℓ, fderiv ℝ A y (e ℓ) (e ℓ)) z σ =
       -∑ k, ⁅A z (e k), curvatureDivergence e A z (e k)⁆ := by
   have hA : ContDiffAt ℝ 3 A z := (h.contDiffAt hz).of_le (by norm_cast)
-  rw [fderiv_sum_fderiv_apply (hA.of_le (by norm_num)), ← sub_eq_zero, sub_neg_eq_add,
-    ← Finset.sum_add_distrib, ← sum_covariantDerivative_curvatureDivergence (e := e) hA]
+  rw [fderiv_sum_fderiv_apply_apply hA (by norm_num [minSmoothness_of_isRCLikeNormedField]),
+    ← sub_eq_zero, sub_neg_eq_add, ← Finset.sum_add_distrib,
+    ← sum_connectionCovariantDerivative_curvatureDivergence (e := e) hA]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have hev : (fun y ↦ fderiv ℝ A y σ (e k)) =ᶠ[𝓝 z] fun y ↦ curvatureDivergence e A y (e k) := by
     filter_upwards [isOpen_interior.mem_nhds hz] with y hy
@@ -162,17 +117,6 @@ private theorem contDiffAt_of_interior (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ))
     (hs : s ∈ interior J) (x : E) : ContDiffAt ℝ 2 A (s, x) :=
   (hA.contDiffAt (prod_mem_nhds (mem_interior_iff_mem_nhds.1 hs) univ_mem)).of_le (by norm_cast)
 
-/-- The covariant flow equation at the interior times, for any orthonormal basis and one space
-direction at a time. -/
-private theorem isCovariantYangMillsHeatFlow_iff_forall (b : OrthonormalBasis ι ℝ E)
-    (hA : ContDiffOn ℝ ∞ A (J ×ˢ univ)) :
-    IsCovariantYangMillsHeatFlow J A ↔ ∀ s ∈ interior J, ∀ x v : E,
-      connectionCurvature ℝ A (s, x) (1, 0) (0, v) =
-        curvatureDivergence (fun i ↦ (0, b i)) A (s, x) (0, v) := by
-  rw [isCovariantYangMillsHeatFlow_iff b, isYangMillsHeatFlowOn_prod_iff, and_iff_right hA]
-  simp only [interior_prod_eq, interior_univ, mem_prod, mem_univ, and_true, Prod.forall]
-  exact ⟨fun h s hs x ↦ h s x hs, fun h s x hs ↦ h s hs x⟩
-
 /-- **The flow in the local caloric gauge.** A connection with `A_s = 0` is a covariant Yang–Mills
 heat flow exactly when `∂_sA_i = D^ℓD_ℓA_i - D^ℓ∂_iA_ℓ`. -/
 theorem isCovariantYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis ι ℝ E)
@@ -182,7 +126,7 @@ theorem isCovariantYangMillsHeatFlow_iff_of_localCaloric (b : OrthonormalBasis �
         connectionLaplacian (fun i ↦ (0, b i)) A (fun y ↦ A y (0, v)) (s, x) -
           ∑ i, connectionCovariantDerivative ℝ A
             (fun y ↦ fderiv ℝ A y (0, v) (0, b i)) (s, x) (0, b i) := by
-  rw [isCovariantYangMillsHeatFlow_iff_forall b hA]
+  rw [isCovariantYangMillsHeatFlow_iff_forall b, and_iff_right hA]
   refine forall₂_congr fun s hs ↦ forall₂_congr fun x v ↦ ?_
   have hz := contDiffAt_of_interior hA hs x
   rw [connectionCurvature_apply_of_eventually_eq_zero (hz.differentiableAt two_ne_zero)
@@ -208,7 +152,7 @@ theorem isCovariantYangMillsHeatFlow_iff_of_deTurck (b : OrthonormalBasis ι ℝ
           connectionLaplacian (fun i ↦ (0, b i)) A (fun y ↦ A y (0, v)) (s, x) =
         ⁅A (s, x) (0, v), ∑ k, fderiv ℝ A (s, x) (0, b k) (0, b k)⁆ -
           ∑ k, ⁅A (s, x) (0, b k), fderiv ℝ A (s, x) (0, v) (0, b k)⁆ := by
-  rw [isCovariantYangMillsHeatFlow_iff_forall b hA]
+  rw [isCovariantYangMillsHeatFlow_iff_forall b, and_iff_right hA]
   refine forall₂_congr fun s hs ↦ forall₂_congr fun x v ↦ ?_
   rw [← sub_eq_zero, connectionCurvature_sub_curvatureDivergence_of_deTurck
     (contDiffAt_of_interior hA hs x) (eventually_of_forall_interior h0 hs x), sub_eq_zero]

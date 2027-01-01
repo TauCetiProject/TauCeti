@@ -23,7 +23,10 @@ pulled back connection being `(φ^* A)_v = A_{∂ᵥφ}`.
 
 * `TauCeti.connectionCovariantDerivative_lie`: `D_v[B, C] = [D_vB, C] + [B, D_vC]`.
 * `ContDiffAt.connectionCovariantDerivative`, `ContDiffAt.connectionCurvature`: regularity.
+* `TauCeti.exists_contDiffOn_eqOn_gaugeAction`: the gauge transform is regular up to the boundary of
+  a set with unique derivatives.
 * `TauCeti.connectionCurvature_apply_eq_fderiv_sub`: `F_{vw} = ∂ᵥA_w - D_wA_v`.
+* `TauCeti.connectionCurvature_apply_of_eventually_eq_zero`: `F_{uv} = ∂ᵤA_v` if `A_u = 0`.
 * `TauCeti.connectionCovariantDerivative_pullback`, `TauCeti.connectionCurvature_pullback`:
   naturality under pullback.
 
@@ -37,8 +40,8 @@ public section
 
 noncomputable section
 
-open ContinuousLinearMap Filter
-open scoped ContDiff Topology
+open ContinuousLinearMap Filter Set
+open scoped ContDiff Ring Topology
 
 namespace TauCeti
 
@@ -114,6 +117,15 @@ theorem connectionCurvature_apply_eq_fderiv_sub (hA : DifferentiableAt 𝕜 A x)
     fderiv_clm_apply_const_apply hA, Ring.lie_def, Ring.lie_def]
   noncomm_ring
 
+/-- If `A_u = 0` near a point, then `F_{uv} = ∂ᵤA_v` there. -/
+theorem connectionCurvature_apply_of_eventually_eq_zero (hA : DifferentiableAt 𝕜 A x) {u : E}
+    (hu : ∀ᶠ y in 𝓝 x, A y u = 0) (v : E) :
+    connectionCurvature 𝕜 A x u v = fderiv 𝕜 A x u v := by
+  have hu' : (fun y ↦ A y u) =ᶠ[𝓝 x] fun _ ↦ 0 := hu
+  rw [connectionCurvature_apply_eq_fderiv_sub hA, connectionCovariantDerivative_apply,
+    hu'.fderiv_eq, hu.self_of_nhds]
+  simp [Ring.lie_def]
+
 /-- The curvature vanishes on equal vectors: `F_{vv} = 0`. -/
 theorem connectionCurvature_apply_self (A : E → E →L[𝕜] 𝔸) (x v : E) :
     connectionCurvature 𝕜 A x v v = 0 := by
@@ -165,6 +177,26 @@ theorem _root_.ContDiffAt.connectionCurvature {m n : ℕ∞ω} (hA : ContDiffAt 
     hflip (hmulA.clm_comp hA')
   rw [connectionCurvature_def]
   exact (hd.sub (hflip hd)).add (hmul.sub (hflip hmul))
+
+/-- **The gauge transform is regular up to the boundary.** On a set `S` with unique derivatives, let
+the connection `A` be `C^m` and the gauge transformation `O` be `C^n` with `m + 1 ≤ n` and with
+invertible values. Then the gauge transform `O·A` in the interior of `S` is the restriction of a
+connection that is `C^m` on `S`. -/
+theorem exists_contDiffOn_eqOn_gaugeAction [HasSummableGeomSeries 𝔸] {m n : ℕ∞ω} {S : Set E}
+    (hS : UniqueDiffOn 𝕜 S) {O : E → 𝔸} (hA : ContDiffOn 𝕜 m A S) (hO : ContDiffOn 𝕜 n O S)
+    (hmn : m + 1 ≤ n) (hu : ∀ x ∈ S, IsUnit (O x)) :
+    ∃ A' : E → E →L[𝕜] 𝔸, ContDiffOn 𝕜 m A' S ∧ EqOn A' (gaugeAction 𝕜 O A) (interior S) := by
+  have hO' : ContDiffOn 𝕜 m O S := hO.of_le (le_self_add.trans hmn)
+  have hinv : ContDiffOn 𝕜 m (fun x ↦ (O x)⁻¹ʳ) S := fun x hx ↦ by
+    obtain ⟨u, hxu⟩ := hu x hx
+    exact ContDiffAt.comp_contDiffWithinAt x (hxu ▸ contDiffAt_ringInverse 𝕜 u) (hO' x hx)
+  refine ⟨fun x ↦ ((mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L mul 𝕜 𝔸 (O x)) ∘L A x -
+    (mul 𝕜 𝔸).flip (O x)⁻¹ʳ ∘L fderivWithin 𝕜 O S x, ?_, fun x hx ↦ ?_⟩
+  · have hR := (mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hinv
+    exact ((hR.clm_comp ((mul 𝕜 𝔸).contDiff.comp_contDiffOn hO')).clm_comp hA).sub
+      (hR.clm_comp (hO.fderivWithin hS hmn))
+  · ext v
+    simp [fderivWithin_of_mem_nhds (mem_interior_iff_mem_nhds.1 hx)]
 
 /-! ### Naturality under pullback -/
 

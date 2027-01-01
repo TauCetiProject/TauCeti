@@ -42,10 +42,11 @@ are pointwise and follow from the Ricci and Bianchi identities.
 
 ## Main results
 
+* `TauCeti.curvatureDivergence_eq_connectionLaplacian_sub`: `D^ℓF_{ℓv} = D^ℓD_ℓA_v - D^ℓ∂_vA_ℓ`.
 * `TauCeti.curvatureDivergence_gaugeAction`: `D^ℓ F_ℓ` transforms by `Ad(O)`.
-* `TauCeti.covariantDerivative_curvatureDivergence_sub_swap`: the identity
+* `TauCeti.connectionCovariantDerivative_curvatureDivergence_sub_swap`: the identity
   `D_v(D^ℓ F_{ℓw}) - D_w(D^ℓ F_{ℓv}) = Δ_A F_{vw} - 2 ∑ ℓ, [F_{vℓ}, F_{wℓ}]`.
-* `TauCeti.sum_covariantDerivative_curvatureDivergence`: `D^k D^ℓ F_{ℓk} = 0`.
+* `TauCeti.sum_connectionCovariantDerivative_curvatureDivergence`: `D^k D^ℓ F_{ℓk} = 0`.
 * `TauCeti.hasDerivAt_connectionCurvature_add_smul`,
   `TauCeti.hasDerivAt_curvatureDivergence_add_smul`: the variations are derivatives along `A + t B`.
 * `TauCeti.curvatureVariation_connectionCovariantDerivative`,
@@ -218,6 +219,25 @@ theorem curvatureDivergence_comp_orthonormalBasis {E κ κ' : Type*} [Fintype κ
   simp only [curvatureDivergence_def, hT]
   rw [← LinearMap.BilinMap.metricTrace_eq_sum T b, ← LinearMap.BilinMap.metricTrace_eq_sum T b']
 
+/-- The covariant divergence of the curvature in terms of the connection:
+`D^ℓF_{ℓv} = D^ℓD_ℓA_v - D^ℓ∂_vA_ℓ`. -/
+theorem curvatureDivergence_eq_connectionLaplacian_sub (hA : ContDiffAt ℝ 2 A x) (v : W) :
+    curvatureDivergence e A x v = connectionLaplacian e A (fun y ↦ A y v) x -
+      ∑ ℓ, connectionCovariantDerivative ℝ A (fun y ↦ fderiv ℝ A y v (e ℓ)) x (e ℓ) := by
+  rw [curvatureDivergence_def, connectionLaplacian_def, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
+  have hev : (fun y ↦ connectionCurvature ℝ A y (e ℓ) v) =ᶠ[𝓝 x]
+      fun y ↦ connectionCovariantDerivative ℝ A (fun z ↦ A z v) y (e ℓ) -
+        fderiv ℝ A y v (e ℓ) := by
+    filter_upwards [hA.eventually (by simp)] with y hy
+    rw [connectionCurvature_apply_swap A y v (e ℓ), connectionCurvature_apply_eq_fderiv_sub
+      (hy.differentiableAt two_ne_zero), neg_sub]
+  rw [connectionCovariantDerivative_congr rfl hev, connectionCovariantDerivative_sub
+    (((hA.of_le (by norm_num)).connectionCovariantDerivative_apply (m := 1)
+      (hA.clm_apply contDiffAt_const) (by norm_num) _).differentiableAt one_ne_zero)
+    ((((hA.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const).clm_apply
+      contDiffAt_const).differentiableAt one_ne_zero), sub_apply]
+
 /-! ### Covariance under gauge transformations -/
 
 /-- **The covariant divergence of the curvature transforms by the adjoint action**,
@@ -243,7 +263,7 @@ theorem curvatureDivergence_gaugeAction [HasSummableGeomSeries 𝔸] {O : W → 
 /-! ### Consequences of the Ricci and Bianchi identities -/
 
 /-- The Ricci identity over `ℝ`, for the components of the curvature of a `C³` connection. -/
-private theorem covariantDerivative_covariantDerivative_connectionCurvature
+private theorem connectionCovariantDerivative_connectionCovariantDerivative_connectionCurvature
     (hA : ContDiffAt ℝ 3 A x) (u v w a : W) :
     connectionCovariantDerivative ℝ A (fun y ↦ connectionCovariantDerivative ℝ A
         (fun z ↦ connectionCurvature ℝ A z w a) y v) x u =
@@ -255,7 +275,7 @@ private theorem covariantDerivative_covariantDerivative_connectionCurvature
     (by simp [minSmoothness_of_isRCLikeNormedField]) (hA.differentiableAt three_ne_zero)]
   abel
 
-private theorem differentiableAt_covariantDerivative_connectionCurvature
+private theorem differentiableAt_connectionCovariantDerivative_connectionCurvature
     (hA : ContDiffAt ℝ 3 A x) (u v w : W) :
     DifferentiableAt ℝ (fun y ↦ connectionCovariantDerivative ℝ A
       (fun z ↦ connectionCurvature ℝ A z v w) y u) x :=
@@ -285,9 +305,9 @@ theorem connectionCovariantDerivative_curvatureDivergence (hA : ContDiffAt ℝ 3
           ⁅connectionCurvature ℝ A x v (e ℓ), connectionCurvature ℝ A x (e ℓ) w⁆) := by
   simp only [curvatureDivergence_def]
   rw [connectionCovariantDerivative_sum fun ℓ _ ↦
-    differentiableAt_covariantDerivative_connectionCurvature hA _ _ _, sum_apply]
+    differentiableAt_connectionCovariantDerivative_connectionCurvature hA _ _ _, sum_apply]
   exact Finset.sum_congr rfl fun ℓ _ ↦
-    covariantDerivative_covariantDerivative_connectionCurvature hA _ _ _ _
+    connectionCovariantDerivative_connectionCovariantDerivative_connectionCurvature hA _ _ _ _
 
 /-- **The variation of `D^ℓ F_ℓ` in the direction `F_{u ·}`** is `D_u (D^ℓ F_ℓ)_v`. -/
 theorem curvatureDivergenceVariation_connectionCurvature (hA : ContDiffAt ℝ 3 A x) (u v : W) :
@@ -300,7 +320,8 @@ theorem curvatureDivergenceVariation_connectionCurvature (hA : ContDiffAt ℝ 3 
 
 /-- **The curl of the covariant divergence of the curvature**:
 `D_v(D^ℓ F_{ℓw}) - D_w(D^ℓ F_{ℓv}) = Δ_A F_{vw} - 2 ∑ ℓ, [F_{vℓ}, F_{wℓ}]`. -/
-theorem covariantDerivative_curvatureDivergence_sub_swap (hA : ContDiffAt ℝ 3 A x) (v w : W) :
+theorem connectionCovariantDerivative_curvatureDivergence_sub_swap (hA : ContDiffAt ℝ 3 A x)
+    (v w : W) :
     connectionCovariantDerivative ℝ A (fun y ↦ curvatureDivergence e A y w) x v -
         connectionCovariantDerivative ℝ A (fun y ↦ curvatureDivergence e A y v) x w =
       connectionLaplacian e A (fun y ↦ connectionCurvature ℝ A y v w) x -
@@ -310,8 +331,8 @@ theorem covariantDerivative_curvatureDivergence_sub_swap (hA : ContDiffAt ℝ 3 
     Finset.smul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun ℓ _ ↦ ?_
   have h := connectionCovariantDerivative_sub (A := A)
-    (differentiableAt_covariantDerivative_connectionCurvature hA v (e ℓ) w)
-    (differentiableAt_covariantDerivative_connectionCurvature hA w (e ℓ) v)
+    (differentiableAt_connectionCovariantDerivative_connectionCurvature hA v (e ℓ) w)
+    (differentiableAt_connectionCovariantDerivative_connectionCurvature hA w (e ℓ) v)
   have hev : (fun y ↦ connectionCovariantDerivative ℝ A
         (fun z ↦ connectionCurvature ℝ A z (e ℓ) w) y v -
       connectionCovariantDerivative ℝ A (fun z ↦ connectionCurvature ℝ A z (e ℓ) v) y w) =ᶠ[𝓝 x]
@@ -326,7 +347,7 @@ theorem covariantDerivative_curvatureDivergence_sub_swap (hA : ContDiffAt ℝ 3 
   noncomm_ring
 
 /-- **The covariant divergence of `D^ℓ F_ℓ` vanishes**: `D^k D^ℓ F_{ℓk} = 0`. -/
-theorem sum_covariantDerivative_curvatureDivergence (hA : ContDiffAt ℝ 3 A x) :
+theorem sum_connectionCovariantDerivative_curvatureDivergence (hA : ContDiffAt ℝ 3 A x) :
     ∑ k, connectionCovariantDerivative ℝ A (fun y ↦ curvatureDivergence e A y (e k)) x (e k) =
       0 := by
   let T (k ℓ : ι) : 𝔸 := connectionCovariantDerivative ℝ A (fun y ↦
@@ -348,7 +369,7 @@ theorem sum_covariantDerivative_curvatureDivergence (hA : ContDiffAt ℝ 3 A x) 
     simp only [curvatureDivergence_def]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [connectionCovariantDerivative_sum fun ℓ _ ↦
-      differentiableAt_covariantDerivative_connectionCurvature hA _ _ _, sum_apply,
+      differentiableAt_connectionCovariantDerivative_connectionCurvature hA _ _ _, sum_apply,
       ← Finset.sum_neg_distrib]
     exact Finset.sum_congr rfl fun ℓ _ ↦ by rw [hT ℓ k, neg_neg]
   rw [Finset.sum_congr rfl fun k _ ↦ h k] at h' ⊢
@@ -444,21 +465,14 @@ theorem connectionCurvature_add_smul (hA : DifferentiableAt ℝ A x) (hB : Diffe
     mul_smul]
   abel
 
-/-- The derivative at `0` of a cubic polynomial with coefficients in `𝔸`. -/
-private theorem hasDerivAt_cubic (a b c d : 𝔸) :
-    HasDerivAt (fun t : ℝ ↦ a + t • b + t ^ 2 • c + t ^ 3 • d) b 0 := by
-  have h := ((((hasDerivAt_id' (0 : ℝ)).smul_const b).const_add a).fun_add
-    ((hasDerivAt_pow 2 (0 : ℝ)).smul_const c)).fun_add ((hasDerivAt_pow 3 (0 : ℝ)).smul_const d)
-  simpa using h
-
 /-- **`d_A B` is the derivative of the curvature** along `t ↦ A + t B` at `t = 0`. -/
 theorem hasDerivAt_connectionCurvature_add_smul (hA : DifferentiableAt ℝ A x)
     (hB : DifferentiableAt ℝ B x) (v w : W) :
     HasDerivAt (fun t : ℝ ↦ connectionCurvature ℝ (fun y ↦ A y + t • B y) x v w)
       (curvatureVariation A B x v w) 0 := by
   simp only [connectionCurvature_add_smul hA hB]
-  simpa using hasDerivAt_cubic (connectionCurvature ℝ A x v w) (curvatureVariation A B x v w)
-    ⁅B x v, B x w⁆ 0
+  simpa using (((hasDerivAt_id' (0 : ℝ)).smul_const _).const_add _).fun_add
+    ((hasDerivAt_pow 2 (0 : ℝ)).smul_const ⁅B x v, B x w⁆)
 
 /-- **The variation of `D^ℓ F_ℓ` is its derivative** along `t ↦ A + t B` at `t = 0`. -/
 theorem hasDerivAt_curvatureDivergence_add_smul (hA : ContDiffAt ℝ 2 A x)
@@ -505,7 +519,9 @@ theorem hasDerivAt_curvatureDivergence_add_smul (hA : ContDiffAt ℝ 2 A x)
       one_mul, mul_assoc]
     abel
   simp only [hpoly]
-  exact hasDerivAt_cubic _ _ _ _
+  exact HasDerivAt.congr_deriv ((((hasDerivAt_id' (0 : ℝ)).smul_const _).const_add _).fun_add
+    ((hasDerivAt_pow 2 (0 : ℝ)).smul_const _) |>.fun_add
+      ((hasDerivAt_pow 3 (0 : ℝ)).smul_const _)) (by simp)
 
 /-- **Independence of the orthonormal basis.** Along the image of an orthonormal basis of a
 Euclidean space under a linear map, the variation of `D^ℓ F_ℓ` does not depend on the basis. -/

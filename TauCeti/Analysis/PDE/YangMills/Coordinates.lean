@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
+import TauCeti.Analysis.PDE.YangMills.Divergence
 
 /-!
 # Coordinate calculus for Yang–Mills potentials
@@ -19,9 +19,10 @@ and `TauCeti.GeometricWaveEquations.covDeriv`. An example is the matrix algebra
 
 The Ricci identity `TauCeti.GeometricWaveEquations.covDeriv_covDeriv_sub_covDeriv_covDeriv`
 is obtained from `TauCeti.connectionCovariantDerivative_sub_connectionCovariantDerivative_swap`.
-Together with antisymmetry of the curvature, it gives the compatibility identity
-`TauCeti.GeometricWaveEquations.sum_covDeriv_sum_covDeriv_ymCurvature_eq_zero`:
-`∑_k D_k(∑_j D_jF_{jk}) = 0` for a potential of regularity at least `C³`.
+The compatibility identity
+`TauCeti.GeometricWaveEquations.sum_covDeriv_sum_covDeriv_ymCurvature_eq_zero`,
+`∑_k D_k(∑_j D_jF_{jk}) = 0` for a potential of regularity at least `C³`, is the case of the
+standard basis in `TauCeti.sum_connectionCovariantDerivative_curvatureDivergence`.
 
 ## References
 
@@ -150,6 +151,12 @@ private theorem oneForm_apply_single (A : EuclideanSpace ℝ ι → ι → 𝔸)
   simp [oneForm]
 
 omit [DecidableEq ι] in
+private theorem contDiffAt_oneForm {n : WithTop ℕ∞} {A : EuclideanSpace ℝ ι → ι → 𝔸}
+    {x : EuclideanSpace ℝ ι} (hA : ContDiffAt ℝ n A x) : ContDiffAt ℝ n (oneForm A) x :=
+  ContDiffAt.sum fun j _ ↦ (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (EuclideanSpace ℝ ι) 𝔸
+    (EuclideanSpace.proj j)).contDiff.contDiffAt.comp x (contDiffAt_pi.1 hA j)
+
+omit [DecidableEq ι] in
 private theorem differentiableAt_oneForm {A : EuclideanSpace ℝ ι → ι → 𝔸}
     {x : EuclideanSpace ℝ ι} (hA : DifferentiableAt ℝ A x) : DifferentiableAt ℝ (oneForm A) x := by
   have h (j : ι) : DifferentiableAt ℝ
@@ -202,34 +209,19 @@ theorem sum_covDeriv_sum_covDeriv_ymCurvature_eq_zero {n : WithTop ℕ∞}
     {x : EuclideanSpace ℝ ι} (hA : ContDiffAt ℝ n A x) (hn : 3 ≤ n) :
     ∑ k, covDeriv A k (fun y ↦ ∑ j, covDeriv A j (fun z ↦ ymCurvature A z j k) y) x = 0 := by
   have hA := hA.of_le hn
-  have hA1 : DifferentiableAt ℝ A x := hA.differentiableAt (by simp)
-  have hF (j k : ι) : ContDiffAt ℝ 2 (fun z ↦ ymCurvature A z j k) x :=
-    hA.ymCurvature (by norm_num) j k
-  have hDF (j k : ι) : DifferentiableAt ℝ (fun y ↦ covDeriv A j (fun z ↦ ymCurvature A z j k) y)
-      x :=
-    ((hA.of_le (by norm_num)).covDeriv (m := 1) (hF j k) (by norm_num) j).differentiableAt (by simp)
-  simp only [covDeriv_sum _ _ _ fun j _ ↦ hDF j _]
-  -- By the Ricci identity and `F_{kj} = -F_{jk}`, `D_kD_jF_{jk} = D_jD_kF_{jk}`.
-  have hcomm (j k : ι) : covDeriv A k (fun y ↦ covDeriv A j (fun z ↦ ymCurvature A z j k) y) x =
-      covDeriv A j (fun y ↦ covDeriv A k (fun z ↦ ymCurvature A z j k) y) x := by
-    have h := covDeriv_covDeriv_sub_covDeriv_covDeriv hA1 (hF j k) le_rfl k j
-    rw [ymCurvature_swap A x k j] at h
-    simpa [sub_eq_zero] using h
-  -- Exchanging the names of the indices turns the sum into its negative.
-  have hneg (j k : ι) : covDeriv A j (fun y ↦ covDeriv A k (fun z ↦ ymCurvature A z j k) y) x =
-      -covDeriv A j (fun y ↦ covDeriv A k (fun z ↦ ymCurvature A z k j) y) x := by
-    simp only [ymCurvature_swap A _ k j, covDeriv_neg]
-  set S := ∑ k, ∑ j, covDeriv A k (fun y ↦ covDeriv A j (fun z ↦ ymCurvature A z j k) y) x
-  have hS : S = -S := by
-    calc S = ∑ k, ∑ j, covDeriv A j (fun y ↦ covDeriv A k (fun z ↦ ymCurvature A z j k) y) x :=
-          Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ hcomm j k
-      _ = ∑ k, ∑ j, -covDeriv A j (fun y ↦ covDeriv A k (fun z ↦ ymCurvature A z k j) y) x :=
-          Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ hneg j k
-      _ = -S := by
-          rw [Finset.sum_comm]
-          simp only [Finset.sum_neg_distrib, S]
-  have h2 : (2 : ℝ) • S = 0 := by
-    simpa only [two_smul, add_eq_zero_iff_eq_neg] using hS
-  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
+  have hF {y : EuclideanSpace ℝ ι} (hy : ContDiffAt ℝ 3 A y) (k : ι) :
+      ∑ j, covDeriv A j (fun z ↦ ymCurvature A z j k) y =
+        curvatureDivergence (fun j ↦ EuclideanSpace.single j 1) (oneForm A) y
+          (EuclideanSpace.single k 1) := by
+    rw [curvatureDivergence_def]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [covDeriv_eq_connectionCovariantDerivative, connectionCovariantDerivative_congr rfl]
+    filter_upwards [hy.eventually (by simp)] with z hz
+    exact ymCurvature_eq_connectionCurvature (hz.differentiableAt three_ne_zero) j k
+  rw [← sum_connectionCovariantDerivative_curvatureDivergence
+    (e := fun j ↦ EuclideanSpace.single j 1) (contDiffAt_oneForm hA)]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [covDeriv_eq_connectionCovariantDerivative, connectionCovariantDerivative_congr rfl]
+  filter_upwards [hA.eventually (by simp)] with y hy using hF hy k
 
 end TauCeti.GeometricWaveEquations
