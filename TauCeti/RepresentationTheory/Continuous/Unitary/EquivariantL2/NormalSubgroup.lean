@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.EquivariantL2.Haar
 import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.DiscreteDecomposition
+import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 
 /-!
 # Vectors of `L²(H \ G, ω)` fixed by a normal subgroup
@@ -54,32 +55,10 @@ open MeasureTheory Measure MulAction Set
 
 namespace TauCeti.EquivariantL2
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-
-/-- Let `F` be a continuous function that is invariant under left translation by `K` and under right
-translation by the normal subgroup `S`. Then it is invariant under right translation by each normal
-subgroup in the closure of `K ⊔ S`. -/
-private theorem apply_mul_eq_of_mem_normal {S N : Subgroup G} [S.Normal] [N.Normal]
-    {E : Type*} [TopologicalSpace E] [T2Space E] {K : Subgroup G}
-    (hN : N ≤ (K ⊔ S).topologicalClosure) {F : G → E} (hF : Continuous F)
-    (hK : ∀ k ∈ K, ∀ x, F (k * x) = F x) (hS : ∀ s ∈ S, ∀ x, F (x * s) = F x) {y : G}
-    (hy : y ∈ N) (x : G) : F (x * y) = F x := by
-  let P : Subgroup G :=
-    { carrier := {y | ∀ x, F (y * x) = F x}
-      one_mem' := by simp
-      mul_mem' := fun {a b} ha hb x ↦ by rw [mul_assoc, ha, hb]
-      inv_mem' := fun {a} ha x ↦ by rw [← ha, mul_inv_cancel_left] }
-  have hP : IsClosed (P : Set G) := by
-    have : (P : Set G) = ⋂ x, {y | F (y * x) = F x} := by ext; simp [P]
-    exact this ▸ isClosed_iInter fun x ↦
-      isClosed_eq (hF.comp (continuous_mul_const x)) continuous_const
-  have hle : N ≤ P := hN.trans <| Subgroup.topologicalClosure_minimal _ (sup_le hK fun s hs x ↦ by
-    simpa [mul_assoc] using hS _ (‹S.Normal›.conj_mem' s hs x) x) hP
-  simpa using hle (‹N.Normal›.conj_mem y hy x) x
-
-variable [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
-  [BorelSpace G] {H : Subgroup G} [IsClosed (H : Set G)] {ω : H →* unitary ℂ}
-  {ρ : Measure (orbitRel.Quotient H G)} [IsFiniteMeasureOnCompacts ρ]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G] {H : Subgroup G}
+  [IsClosed (H : Set G)] {ω : H →* unitary ℂ} {ρ : Measure (orbitRel.Quotient H G)}
+  [IsFiniteMeasureOnCompacts ρ]
   [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] {E : Type*} [NormedAddCommGroup E]
   [InnerProductSpace ℂ E]
 
@@ -130,7 +109,7 @@ theorem invariants_rightTranslation_restrict_le {S N : Subgroup G} [S.Normal] [N
     at hfix ⊢
   simp only [hF.rightTranslation_eq_self_iff hFc] at hfix
   rw [_root_.sub_apply, one_apply_eq_self, sub_eq_zero, hF.rightTranslation_eq_self_iff hFc]
-  refine apply_mul_eq_of_mem_normal hN hFc ?_ hfix hy
+  refine Subgroup.apply_mul_eq_of_le_topologicalClosure_sup hN hFc ?_ hfix hy
   rintro _ ⟨h, hh, rfl⟩ x
   have := hF.map_smul h x
   rw [MonoidHom.mem_ker.1 hh] at this

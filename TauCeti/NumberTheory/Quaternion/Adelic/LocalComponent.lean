@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Quaternion.Adelic.CentralCharacterL2
-public import TauCeti.NumberTheory.Quaternion.Adelic.PlaceProd
+public import TauCeti.NumberTheory.Quaternion.Adelic.Place.Prod
 public import TauCeti.NumberTheory.Quaternion.Ramification.Basic
 public import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Basic
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
-import TauCeti.NumberTheory.NumberField.Global.DivisionAlgebra.Cocompact
 import TauCeti.NumberTheory.Quaternion.Adelic.StrongApproximation
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Factorization
 import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.NormalSubgroup
@@ -48,8 +47,8 @@ one-dimensional are infinite-dimensional at all finite places where `D` is split
   uniqueness of the local component.
 * `TauCeti.QuaternionAlgebra.invariants_rightTranslation_restrict_le_of_not_isRamifiedAt`: vectors
   fixed by the norm one group at a split finite place are fixed by the adelic norm one group.
-* `TauCeti.QuaternionAlgebra.finrank_eq_one_of_finiteDimensional`: a constituent with a
-  finite-dimensional component at a split finite place is one-dimensional.
+* `TauCeti.QuaternionAlgebra.finrank_eq_one_of_finiteDimensional_restrict_finitePlaceEmbedding`: a
+  constituent with a finite-dimensional component at a split finite place is one-dimensional.
 * `TauCeti.QuaternionAlgebra.existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one`: the
   one-dimensional constituents are the characters `χ ∘ Nrd` with `χ² = ω`.
 
@@ -86,23 +85,9 @@ variable {F : Type*} [Field F] [NumberField F] {a b : Fˣ} {ω : 𝔸[F]ˣ →* 
       ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) ρ]
   {v : HeightOneSpectrum (𝓞 F)}
 
-/-! ### The adelic quotient
-
-The next instances collect the properties of `Dˣ 𝔸ˣ \ D(𝔸)ˣ` used below. They are given explicitly,
-since the search for them does not see through `rationalUnitsMulIdeles`. -/
-
+-- `QuaternionAlgebra.isTopologicalRing` is a theorem, so instance search needs this case of it.
 private instance : IsTopologicalRing ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b] :=
   _root_.QuaternionAlgebra.isTopologicalRing (algebraMap F 𝔸[F] a) 0 (algebraMap F 𝔸[F] b)
-
-private instance : IsClosed (rationalUnitsMulIdeles a b :
-    Set ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :=
-  isClosed_unitsMulIdeles (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
-
-private instance [IsDomain ℍ[F,(a : F),(b : F)]] :
-    CompactSpace (orbitRel.Quotient (rationalUnitsMulIdeles a b)
-      ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ) :=
-  compactSpace_orbitRelQuotient_range_unitsMap_sup_range_algebraMap
-    (isBaseChange_mapAlgHom F 𝔸[F] (a : F) 0 (b : F) rfl (map_zero _) rfl)
 
 /-! ### Rigidity at split finite places -/
 
@@ -171,7 +156,7 @@ that occurs in `L²(Dˣ 𝔸ˣ \ D(𝔸)ˣ, ω; ρ)`. If a finite-dimensional re
 nonzero intertwining map to the restriction of `π`, then `π` is one-dimensional. By
 `existsUnique_heckeCharacter_apply_eq_smul_of_finrank_eq_one`, it is then `χ ∘ Nrd` for a Hecke
 character `χ`. -/
-theorem finrank_eq_one_of_finiteDimensional (hv : ¬IsRamifiedAt a b v)
+theorem finrank_eq_one_of_finiteDimensional_restrict_finitePlaceEmbedding (hv : ¬IsRamifiedAt a b v)
     (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
     {T : π →ⁱL EquivariantL2.rightTranslation ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ ℂ
       (rationalUnitsMulIdelesCharacter a b hω) ρ} (hT : T ≠ 0) {X : Type*} [AddCommGroup X]

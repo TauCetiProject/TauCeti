@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Quaternion.Adelic.Place
+public import TauCeti.NumberTheory.Quaternion.Adelic.Place.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 public import TauCeti.Topology.Algebra.Quaternion.ModuleTopology
 
@@ -52,6 +52,7 @@ def unitsAwayFinitePlace (v : HeightOneSpectrum (𝓞 F)) :
 
 variable {a b} in
 /-- An adelic unit lies in the subgroup exactly if its component at `v` is `1`. -/
+@[simp]
 theorem mem_unitsAwayFinitePlace {v : HeightOneSpectrum (𝓞 F)}
     {x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ} :
     x ∈ unitsAwayFinitePlace a b v ↔ Units.map (evalFinitePlace a b v : _ →*
@@ -77,6 +78,7 @@ def unitsAwayInfinitePlace (w : InfinitePlace F) :
 
 variable {a b} in
 /-- An adelic unit lies in the subgroup exactly if its component at `w` is `1`. -/
+@[simp]
 theorem mem_unitsAwayInfinitePlace {w : InfinitePlace F}
     {x : ℍ[𝔸[F],algebraMap F 𝔸[F] a,algebraMap F 𝔸[F] b]ˣ} :
     x ∈ unitsAwayInfinitePlace a b w ↔ Units.map (evalInfinitePlace a b w : _ →*

@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.VonNeumannAlgebra.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import TauCeti.MeasureTheory.Integral.CompactlySupported
@@ -65,6 +66,8 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContIntertwiningMap.comp_integratedOperatorCc`: intertwining maps commute with the operators.
 * `ContRepresentation.integratedOperatorCc_restrict`: compatibility with restriction along a
   measure-preserving continuous homomorphism.
+* `ContRepresentation.isCompactOperator_integratedOperatorCc_restrict`: if all operators `π(f)` are
+  compact, then so are those of the representation of an isomorphic group.
 * `ContRepresentation.coe_integratedOperatorCc_subrepresentation`: on a closed invariant subspace,
   the integrated operator is the restriction of `π(f)`.
 
@@ -289,6 +292,43 @@ theorem integratedOperatorCc_eq_comp_of_mconvolution [IsTopologicalGroup G] [Mea
   dsimp only
   rw [← (π g : V →L[𝕜] V).integral_comp_comm (integrable_compactlySupported_smul π hπ μ f₂ v)]
   simp only [map_mul, mul_apply_eq_comp, map_smul]
+
+/-- **Compactness along an isomorphism of groups.** Let all the operators `π(f)` be compact, for a
+Haar measure on `G`, and let `e : H ≃ₜ* G` be an isomorphism. Then the integrated operators of the
+representation `π ∘ e` of `H` are compact, for each left invariant measure on `H` that is finite on
+compact sets. -/
+theorem isCompactOperator_integratedOperatorCc_restrict [IsTopologicalGroup G] [BorelSpace G]
+    (μ : Measure G) [μ.IsHaarMeasure]
+    (hc : ∀ f : C_c(G, 𝕜), IsCompactOperator (integratedOperatorCc π hπ μ f))
+    {H : Type*} [Group H] [TopologicalSpace H] [MeasurableSpace H] [BorelSpace H] (ν : Measure H)
+    [ν.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts ν] (e : H ≃ₜ* G) (f : C_c(H, 𝕜)) :
+    IsCompactOperator (integratedOperatorCc (π.restrict (e : H →* G))
+      (continuous_restrict_apply hπ e.continuous) ν f) := by
+  have : IsTopologicalGroup H := e.toHomeomorph.isInducing.isTopologicalGroup e
+  have : (ν.map e).IsMulLeftInvariant :=
+    isMulLeftInvariant_map (e : H →ₙ* G) e.continuous.measurable e.surjective
+  have : IsFiniteMeasureOnCompacts (ν.map e) :=
+    Measure.IsFiniteMeasureOnCompacts.map ν e.toHomeomorph
+  let f' : C_c(G, 𝕜) := ⟨⟨f ∘ e.symm, f.continuous.comp e.symm.continuous⟩,
+    f.hasCompactSupport.comp_homeomorph e.symm.toHomeomorph⟩
+  rw [integratedOperatorCc_restrict π hπ (ν.map e) e.continuous ⟨e.continuous.measurable, rfl⟩
+    (f := f') fun p ↦ by simp [f']]
+  -- Both measures integrate functions that are continuous of compact support in the same way, up to
+  -- a constant.
+  have hν : integratedOperatorCc π hπ (ν.map e) f' =
+      (Measure.haarScalarFactor (ν.map e) μ : ℝ) • integratedOperatorCc π hπ μ f' := by
+    ext v
+    refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℝ)).2 fun φ ↦ ?_
+    have h := Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport (ν.map e) μ
+      (φ.continuous.comp (f'.continuous.smul (hπ v)))
+      (f'.hasCompactSupport.smul_right.comp_left (map_zero φ))
+    simp only [Function.comp_def] at h
+    rw [smul_apply, integratedOperatorCc_apply, integratedOperatorCc_apply, map_smul,
+      ← φ.integral_comp_comm (integrable_compactlySupported_smul π hπ _ f' v),
+      ← φ.integral_comp_comm (integrable_compactlySupported_smul π hπ _ f' v)]
+    simpa [integral_smul_nnreal_measure, NNReal.smul_def] using h
+  rw [hν]
+  exact IsCompactOperator.smul (hc f') _
 
 end Group
 

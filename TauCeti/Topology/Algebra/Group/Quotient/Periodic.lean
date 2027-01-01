@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Algebra.Group.Subgroup
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 
@@ -21,6 +22,10 @@ that `g` induces on `G ⧸ s` is continuous.
 Likewise a continuous function that is invariant under left multiplication by a subgroup `H` gives a
 continuous function `q ↦ f q.out` on the space `H \ G` of right cosets.
 
+A continuous function that is invariant under left multiplication by `K` and under right
+multiplication by a normal subgroup `S` is invariant under each normal subgroup in the closure of
+`K ⊔ S`.
+
 ## Main results
 
 * `QuotientGroup.continuous_apply_out`, `QuotientAddGroup.continuous_apply_out`: continuity of
@@ -32,6 +37,9 @@ continuous function `q ↦ f q.out` on the space `H \ G` of right cosets.
 * `Subgroup.continuous_apply_out_of_forall_mul_eq`,
   `Subgroup.continuous_uncurry_apply_out_of_forall_mul_eq`, with their additive forms: the analogues
   for left `H`-invariant functions and `H \ G`, where the parameter is the second variable.
+* `Subgroup.apply_mul_eq_of_le_topologicalClosure_sup`,
+  `AddSubgroup.apply_add_eq_of_le_topologicalClosure_sup`: invariance under the normal subgroups in
+  the closure of `K ⊔ S`.
 -/
 
 public section
@@ -101,5 +109,29 @@ theorem continuous_apply_out_of_forall_mul_eq {G X : Type*} [Group G] [Topologic
     Continuous fun q : orbitRel.Quotient H G ↦ f q.out :=
   isQuotientMap_quotient_mk'.continuous_iff.2
     (hc.congr fun g ↦ (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) g).symm)
+
+/-- Let `F` be a continuous function that is invariant under left multiplication by `K` and under
+right multiplication by the normal subgroup `S`. Then it is invariant under right multiplication by
+each normal subgroup in the closure of `K ⊔ S`. -/
+@[to_additive /-- Let `F` be a continuous function that is invariant under left addition of `K` and
+under right addition of the normal subgroup `S`. Then it is invariant under right addition of each
+normal subgroup in the closure of `K ⊔ S`. -/]
+theorem apply_mul_eq_of_le_topologicalClosure_sup {G X : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [TopologicalSpace X] [T0Space X] {K S N : Subgroup G} [S.Normal]
+    [N.Normal] (hN : N ≤ (K ⊔ S).topologicalClosure) {F : G → X} (hF : Continuous F)
+    (hK : ∀ k ∈ K, ∀ x, F (k * x) = F x) (hS : ∀ s ∈ S, ∀ x, F (x * s) = F x) {y : G}
+    (hy : y ∈ N) (x : G) : F (x * y) = F x := by
+  have hKS (z : G) (hz : z ∈ K ⊔ S) (x : G) : F (z * x) = F x := by
+    obtain ⟨k, hk, s, hs, rfl⟩ := mem_sup_of_normal_right.1 hz
+    rw [mul_assoc, hK k hk]
+    simpa [mul_assoc] using hS _ (‹S.Normal›.conj_mem' s hs x) x
+  have hN' (z : G) (hz : z ∈ N) (x : G) : F x ⤳ F (z * x) :=
+    specializes_iff_mem_closure.2 <| map_mem_closure (f := fun w ↦ F (w * x))
+      (hF.comp (continuous_mul_const x)) (hN hz) fun w hw ↦ hKS w hw x
+  -- This for an element of `N` and for its inverse gives equality.
+  have hz := ‹N.Normal›.conj_mem y hy x
+  have h₁ : F (x * y) ⤳ F x := by simpa [mul_assoc] using hN' _ (inv_mem hz) (x * y)
+  have h₂ : F x ⤳ F (x * y) := by simpa using hN' _ hz x
+  exact (h₁.antisymm h₂).eq
 
 end Subgroup

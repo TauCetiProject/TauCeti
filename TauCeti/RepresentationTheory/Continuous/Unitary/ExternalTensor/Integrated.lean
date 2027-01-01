@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.Integrated.CompactSupport
 public import TauCeti.RepresentationTheory.Continuous.Unitary.ExternalTensor.Factorization
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
 /-!
@@ -92,32 +92,6 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_of_forall_integrated
     (integratedOperatorCc_mem_adjoin_range _ hH m b)).symm
   simp [restrict_apply, ← map_mul]
 
-/-- If all the integrated operators of `π` for a Haar measure on `G` are compact, then so are those
-of the representation of an isomorphic group. -/
-private theorem isCompactOperator_integratedOperatorCc_restrict {G G' V : Type*}
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
-    [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
-    [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G'] [MeasurableSpace G'] [BorelSpace G']
-    {π : ContRepresentation ℂ G V} (hπ : ∀ v, Continuous fun g ↦ π g v) (μ : Measure G)
-    [μ.IsHaarMeasure] (hc : ∀ f : C_c(G, ℂ), IsCompactOperator (integratedOperatorCc π hπ μ f))
-    (ν : Measure G') [ν.IsHaarMeasure] (e : G' ≃ₜ* G) (f : C_c(G', ℂ)) :
-    IsCompactOperator (integratedOperatorCc (π.restrict (e : G' →* G))
-      (continuous_restrict_apply hπ e.continuous) ν f) := by
-  have : (ν.map e).IsHaarMeasure := e.isHaarMeasure_map ν
-  let f' : C_c(G, ℂ) := ⟨⟨f ∘ e.symm, f.continuous.comp e.symm.continuous⟩,
-    f.hasCompactSupport.comp_homeomorph e.symm.toHomeomorph⟩
-  rw [integratedOperatorCc_restrict π hπ (ν.map e) e.continuous ⟨e.continuous.measurable, rfl⟩
-    (f := f') fun p ↦ by simp [f']]
-  have hν : integratedOperatorCc π hπ (ν.map e) f' =
-      haarScalarFactor (ν.map e) μ • integratedOperatorCc π hπ μ f' := by
-    ext v
-    rw [smul_apply, integratedOperatorCc_apply, integratedOperatorCc_apply,
-      ← integral_smul_nnreal_measure]
-    exact congrArg (fun m ↦ ∫ g, f' g • π g v ∂m) (isMulLeftInvariant_eq_smul (ν.map e) μ)
-  rw [hν]
-  exact IsCompactOperator.smul (hc f') _
-
 /-- **Irreducible unitary representations factor along a product decomposition of the group.** Let
 `π` be an irreducible unitary strongly continuous representation of `G` such that the operators
 `π(f)` are compact for all `f ∈ C_c(G)`, and let `e : G₁ × G₂ ≃ₜ* G` be an isomorphism that
@@ -127,7 +101,7 @@ occurring in `π ∘ i` and an irreducible representation of `G₂` occurring in
 theorem exists_unitarilyEquivalent_externalTensorCompletion_restrict
     {G G₁ G₂ V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
     [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
-    [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
+    [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
     [Group G₁] [TopologicalSpace G₁] [Group G₂] [TopologicalSpace G₂]
     {π : ContRepresentation ℂ G V} (hirr : π.IsTopologicallyIrreducible) (hu : π.IsUnitary)
     (hπ : ∀ v, Continuous fun g ↦ π g v) (μ : Measure G) [μ.IsHaarMeasure]
@@ -149,30 +123,27 @@ theorem exists_unitarilyEquivalent_externalTensorCompletion_restrict
   obtain rfl : (e : G₁ × G₂ →* G).comp (.inl G₁ G₂) = i := MonoidHom.ext hi
   obtain rfl : (e : G₁ × G₂ →* G).comp (.inr G₁ G₂) = j := MonoidHom.ext hj
   -- The factors inherit the topological properties of `G`.
-  have : T2Space (G₁ × G₂) := e.toHomeomorph.isEmbedding.t2Space
   have : SecondCountableTopology (G₁ × G₂) := e.toHomeomorph.secondCountableTopology
   have : LocallyCompactSpace (G₁ × G₂) := e.toHomeomorph.isClosedEmbedding.locallyCompactSpace
   have : IsTopologicalGroup (G₁ × G₂) := e.toHomeomorph.isInducing.isTopologicalGroup e
-  have h₁ : Topology.IsClosedEmbedding (MonoidHom.inl G₁ G₂) :=
-    Function.LeftInverse.isClosedEmbedding (f := Prod.fst) (fun _ ↦ rfl) continuous_fst
-      (.prodMk_left 1)
-  have h₂ : Topology.IsClosedEmbedding (MonoidHom.inr G₁ G₂) :=
-    Function.LeftInverse.isClosedEmbedding (f := Prod.snd) (fun _ ↦ rfl) continuous_snd
-      (.prodMk_right 1)
-  have : IsTopologicalGroup G₁ := h₁.isInducing.isTopologicalGroup _
-  have : IsTopologicalGroup G₂ := h₂.isInducing.isTopologicalGroup _
-  have : T2Space G₁ := h₁.isEmbedding.t2Space
-  have : T2Space G₂ := h₂.isEmbedding.t2Space
-  have : SecondCountableTopology G₁ := h₁.isInducing.secondCountableTopology
-  have : SecondCountableTopology G₂ := h₂.isInducing.secondCountableTopology
-  have : LocallyCompactSpace G₁ := h₁.locallyCompactSpace
-  have : LocallyCompactSpace G₂ := h₂.locallyCompactSpace
+  have h₁ : Topology.IsInducing (MonoidHom.inl G₁ G₂) :=
+    (isEmbedding_prodMkLeft (1 : G₂)).isInducing
+  have h₂ : Topology.IsInducing (MonoidHom.inr G₁ G₂) :=
+    (isEmbedding_prodMkRight (1 : G₁)).isInducing
+  have : IsTopologicalGroup G₁ := h₁.isTopologicalGroup _
+  have : IsTopologicalGroup G₂ := h₂.isTopologicalGroup _
+  have : SecondCountableTopology G₁ := h₁.secondCountableTopology
+  have : SecondCountableTopology G₂ := h₂.secondCountableTopology
+  have : LocallyCompactSpace G₁ :=
+    (isOpenQuotientMap_fst (X := G₁) (Y := G₂)).locallyCompactSpace
+  have : LocallyCompactSpace G₂ :=
+    (isOpenQuotientMap_snd (X := G₁) (Y := G₂)).locallyCompactSpace
   borelize G₁ G₂
   have hπe := continuous_restrict_apply (φ := (e : G₁ × G₂ →* G)) hπ e.continuous
   have hirr' : (π.restrict (e : G₁ × G₂ →* G)).IsTopologicallyIrreducible :=
     (π.isTopologicallyIrreducible_restrict_iff e.surjective).2 hirr
   exact hirr'.exists_unitarilyEquivalent_externalTensorCompletion_of_forall_integratedOperatorCc
     (hu.restrict _) hπe haar haar
-    fun f ↦ isCompactOperator_integratedOperatorCc_restrict hπ μ hc _ e f
+    fun f ↦ isCompactOperator_integratedOperatorCc_restrict π hπ μ hc _ e f
 
 end ContRepresentation.IsTopologicallyIrreducible
