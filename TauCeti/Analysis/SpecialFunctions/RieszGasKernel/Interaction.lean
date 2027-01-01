@@ -330,8 +330,8 @@ theorem gasMutualInteraction_zero_eq_integral (μ ν : Measure E) [IsFiniteMeasu
 `-log ‖x - y‖`. -/
 theorem gasInteraction_zero_eq_integral (μ : Measure E) [IsFiniteMeasure μ]
     [NullSingletonClass μ] (h : Integrable (fun z : E × E ↦ Real.log ‖z.1 - z.2‖) (μ.prod μ)) :
-    gasInteraction 0 μ = ((-∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod μ : ℝ) : EReal) :=
-  gasMutualInteraction_zero_eq_integral μ μ h
+    gasInteraction 0 μ = ((-∫ z, Real.log ‖z.1 - z.2‖ ∂μ.prod μ : ℝ) : EReal) := by
+  simpa only [gasMutualInteraction_self] using gasMutualInteraction_zero_eq_integral μ μ h
 
 end LogarithmicExponent
 
