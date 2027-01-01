@@ -116,7 +116,7 @@ theorem hasLaw_and_indep_withDensity_of_tendsto {ν : ι → ProbabilityMeasure 
       simpa using congr($(hBA i) univ)
     have hB_lim : Tendsto (fun n ↦ Q n B) atTop (𝓝 (Q₀ B)) :=
       tendsto_withDensity_apply (.of_forall fun n ↦ (h n).1) hlim (by simp [h1])
-        (by simp only [hQ, h1, tendsto_const_nhds]) hB
+        (by simp only [hQ, h1, tendsto_const_nhds]) B
     rw [← show Q₀ B = Q₀ A from hr none, ← show Q₀.restrict B = Q₀.restrict A from hBA none,
       restrict_withDensity hB]
     have hsmul (κ : Measure Ω) [IsFiniteMeasure κ] (η : ProbabilityMeasure E) :

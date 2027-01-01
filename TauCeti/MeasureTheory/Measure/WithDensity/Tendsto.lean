@@ -28,7 +28,7 @@ integrals of `g i` against `μ.withDensity (f i)`. This is Fatou's lemma for the
 * `MeasureTheory.aemeasurable_withDensity_of_tendsto`: measurability of the limit.
 * `MeasureTheory.lintegral_withDensity_le_liminf`: Fatou's lemma with converging densities.
 * `MeasureTheory.tendsto_withDensity_apply`: if the integrals of the densities converge to a finite
-  one, then the measures of every measurable set converge.
+  one, then the measures of every set converge.
 -/
 
 public section
@@ -102,11 +102,8 @@ theorem lintegral_withDensity_le_liminf {g : ι → α → ℝ≥0∞} {g₀ : �
   exact ((ENNReal.Tendsto.mul h1 (.inl h0.1) (h2 h0.1) (.inl h0.2)).congr'
     (hF.mono fun i h ↦ h a)).liminf_eq.ge
 
-/-- **Convergence of the measures of sets.** Let the densities `f i` converge to `f₀` almost
-everywhere along a countably generated filter, where `f₀` has a finite integral, and let the
-integrals of the `f i` converge to the one of `f₀`. Then the measure with density `f i` of every
-measurable set converges to the measure with density `f₀` of this set. -/
-theorem tendsto_withDensity_apply (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
+/-- The case of a measurable set in `MeasureTheory.tendsto_withDensity_apply`. -/
+private theorem tendsto_withDensity_apply_of_measurableSet (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
     (hlim : ∀ᵐ a ∂μ, Tendsto (f · a) l (𝓝 (f₀ a))) (hfin : ∫⁻ a, f₀ a ∂μ ≠ ∞)
     (hmass : Tendsto (fun i ↦ ∫⁻ a, f i a ∂μ) l (𝓝 (∫⁻ a, f₀ a ∂μ))) {s : Set α}
     (hs : MeasurableSet s) :
@@ -134,5 +131,22 @@ theorem tendsto_withDensity_apply (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
     ((limsup_le_limsup (.of_forall fun i ↦ ?_)).trans_eq h.limsup_eq)
   exact ENNReal.le_sub_of_add_le_right (ne_top_of_le_ne_top hfin'.2 (min_le_right _ _))
     (add_le_add_right (min_le_left _ _) _)
+
+/-- **Convergence of the measures of sets.** Let the densities `f i` converge to `f₀` almost
+everywhere along a countably generated filter, where `f₀` has a finite integral, and let the
+integrals of the `f i` converge to the one of `f₀`. Then the measure with density `f i` of every
+set, measurable or not, converges to the measure with density `f₀` of this set. -/
+theorem tendsto_withDensity_apply (hf : ∀ᶠ i in l, AEMeasurable (f i) μ)
+    (hlim : ∀ᵐ a ∂μ, Tendsto (f · a) l (𝓝 (f₀ a))) (hfin : ∫⁻ a, f₀ a ∂μ ≠ ∞)
+    (hmass : Tendsto (fun i ↦ ∫⁻ a, f i a ∂μ) l (𝓝 (∫⁻ a, f₀ a ∂μ))) (s : Set α) :
+    Tendsto (fun i ↦ μ.withDensity (f i) s) l (𝓝 (μ.withDensity f₀ s)) := by
+  refine tendsto_of_seq_tendsto fun u hu ↦ ?_
+  -- a measurable superset of `s` with the same mass under all the measures of the sequence
+  obtain ⟨t, -, ht, h⟩ := exists_measurable_superset_forall_eq
+    (fun i : Option ℕ ↦ μ.withDensity (i.elim f₀ fun n ↦ f (u n))) s
+  have h₀ : μ.withDensity f₀ t = μ.withDensity f₀ s := h none
+  rw [← h₀]
+  exact ((tendsto_withDensity_apply_of_measurableSet hf hlim hfin hmass ht).comp hu).congr
+    fun n ↦ h (some n)
 
 end MeasureTheory
