@@ -82,10 +82,11 @@ universally finite de Rham complex of `B`, and `extDeriv_semilinearMap_mapSemili
   `TauCeti.Dagger.Omega.extDeriv_semilinearMap_mapSemilinear`,
   `TauCeti.Dagger.Omega.extDeriv_semilinearMap_map`: compatibility with the exterior derivatives.
 * `TauCeti.Dagger.Omega.mapSemilinear_id`, `TauCeti.Dagger.Omega.mapSemilinear_comp`,
-  `TauCeti.Dagger.Omega.map_eq_mapSemilinear`, `TauCeti.Dagger.Omega.map_id`,
-  `TauCeti.Dagger.Omega.map_comp`, `TauCeti.Dagger.Omega.map_apply_symm_apply`,
-  `TauCeti.Dagger.Omega.map_symm_apply_apply`: specialization, identity, composition, and inverse
-  cancellation laws.
+  `TauCeti.Dagger.Omega.mapEquiv_refl_apply`, `TauCeti.Dagger.Omega.mapEquiv_trans_apply`,
+  `TauCeti.Dagger.Omega.mapEquiv_symm`, `TauCeti.Dagger.Omega.map_eq_mapSemilinear`,
+  `TauCeti.Dagger.Omega.map_id`, `TauCeti.Dagger.Omega.map_comp`,
+  `TauCeti.Dagger.Omega.map_apply_symm_apply`, `TauCeti.Dagger.Omega.map_symm_apply_apply`:
+  specialization, identity, composition, symmetry, and inverse cancellation laws.
 
 ## Provenance
 
@@ -536,6 +537,34 @@ attribute [local instance] RingHomInvPair.of_ringEquiv in
 theorem mapEquiv_symm_smul (e : A ≃ₐ[K] B) (b : B) (ω : Omega K B) :
     (mapEquiv e).symm (b • ω) = e.symm b • (mapEquiv e).symm ω :=
   (mapEquiv e).symm.map_smulₛₗ b ω
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- The map induced by the identity algebra equivalence fixes every differential. -/
+@[simp]
+theorem mapEquiv_refl_apply (ω : Omega K A) :
+    mapEquiv (AlgEquiv.refl : A ≃ₐ[K] A) ω = ω := by
+  obtain ⟨ω, rfl⟩ := ofKaehler_surjective K A ω
+  rw [mapEquiv_ofKaehler, AlgEquiv.refl_toAlgHom, KaehlerDifferential.mapSemilinear_id_apply]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- Pointwise functoriality of `mapEquiv` under composition of `K`-algebra equivalences. -/
+@[simp]
+theorem mapEquiv_trans_apply {C : Type*} [CommRing C] [Algebra K C]
+    (e : A ≃ₐ[K] B) (e' : B ≃ₐ[K] C) (ω : Omega K A) :
+    mapEquiv (e.trans e') ω = mapEquiv e' (mapEquiv e ω) := by
+  obtain ⟨ω, rfl⟩ := ofKaehler_surjective K A ω
+  have htrans : (e.trans e').toAlgHom = e'.toAlgHom.comp e.toAlgHom :=
+    AlgHom.ext fun a ↦ by
+      rw [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
+        AlgEquiv.toAlgHom_apply, AlgEquiv.trans_apply]
+  rw [mapEquiv_ofKaehler, mapEquiv_ofKaehler, mapEquiv_ofKaehler, htrans,
+    KaehlerDifferential.mapSemilinear_comp_apply]
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- The inverse of `mapEquiv e` acts as `mapEquiv e.symm`. -/
+theorem mapEquiv_symm (e : A ≃ₐ[K] B) (ω : Omega K B) :
+    (mapEquiv e).symm ω = mapEquiv e.symm ω :=
+  (mapEquiv_symm_eq_mapSemilinear e ω).trans (mapEquiv_eq_mapSemilinear e.symm ω).symm
 
 end MapEquiv
 
