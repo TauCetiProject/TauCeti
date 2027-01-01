@@ -137,14 +137,16 @@ variable (K) in
 def componentMap (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints) :
     orbitRel.Quotient (stabilizer (AdelicPoints.levelArithmetic a K) c)
       (c.toSubMulAction (AdelicPoints.levelArithmetic a K)) → AnalyticPoints D K :=
-  fiberMap K a ∘ (c.toSubMulAction (AdelicPoints.levelArithmetic a K)).orbitRelQuotientMap
+  LocallySymmetricSpace.fiberMap K a ∘
+    (c.toSubMulAction (AdelicPoints.levelArithmetic a K)).orbitRelQuotientMap
 
 /-- The map `Γ\c → Sh_K(G, X)` sends the orbit of `x` to `[x, a]_K`. -/
 @[simp]
 theorem componentMap_mk (c : ConnectedComponents D.Point) (a : D.FiniteAdelicPoints)
     (x : c.toSubMulAction (AdelicPoints.levelArithmetic a K)) :
     componentMap K c a (Quotient.mk _ x) = LocallySymmetricSpace.mk K (x : D.Point) a := by
-  rw [componentMap, Function.comp_apply, SubMulAction.orbitRelQuotientMap_mk, fiberMap_mk]
+  rw [componentMap, Function.comp_apply, SubMulAction.orbitRelQuotientMap_mk,
+    LocallySymmetricSpace.fiberMap_mk]
 
 /-- The map `Γ\c → Sh_K(G, X)` is the map of the balanced product `Sh_K(G, X)` for the label
 `a K`, whose stabilizer is `Γ_a`. -/

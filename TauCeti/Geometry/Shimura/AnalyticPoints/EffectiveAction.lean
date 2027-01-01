@@ -213,10 +213,10 @@ theorem isLocalHomeomorph_mk {L : Type*} [Field L] [Algebra ℚ L] [IsAlgClosed 
     (hKo : IsOpen (K : Set D.FiniteAdelicPoints)) (hL : IsNeatLevel L K)
     (a : D.FiniteAdelicPoints) :
     IsLocalHomeomorph fun x : D.Point ↦ LocallySymmetricSpace.mk K x a := by
-  convert (isOpenEmbedding_fiberMap hKo a).isLocalHomeomorph.comp
+  convert (LocallySymmetricSpace.isOpenEmbedding_fiberMap hKo a).isLocalHomeomorph.comp
     (PureDatum.isQuotientCoveringMap_quotientMk hKc hL a).isLocalHomeomorph using 1
   ext x
-  exact (fiberMap_mk a x).symm
+  exact (LocallySymmetricSpace.fiberMap_mk a x).symm
 
 end AnalyticPoints
 

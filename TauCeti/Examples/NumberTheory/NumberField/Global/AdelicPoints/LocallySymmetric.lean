@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.GeneralLinear
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LocallySymmetric.Basic
-import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # Examples of arithmetic locally symmetric spaces
@@ -147,17 +147,17 @@ theorem exists_homeomorph_glTwo_upperHalfPlane :
         (GeneralLinear.pointsContinuousMulEquiv_apply 2))
   have : Subsingleton (ClassSet (integralLevel 2)) :=
     (classSetGeneralLinearEquiv ℤ ℚ 2).subsingleton
-  -- By class number one every class has a representative `(z, 1)`.
-  have hq := (LocallySymmetricSpace.isOpenMap_mk_left (E := ℍ) hU 1).isQuotientMap
-    (LocallySymmetricSpace.continuous_mk continuous_id continuous_const)
-    (LocallySymmetricSpace.surjective_mk_left 1)
-  refine ⟨hq.orbitRelQuotientHomeomorph fun z w ↦ ?_, hq.orbitRelQuotientHomeomorph_mk _⟩
-  rw [eq_comm, LocallySymmetricSpace.mk_eq_mk_left_iff, mem_orbit_iff]
-  constructor
-  · rintro ⟨γ, hγ, rfl⟩
-    exact ⟨⟨_, map_rationalToGLReal_levelArithmetic ▸ Subgroup.mem_map_of_mem _ hγ⟩, rfl⟩
-  · rintro ⟨⟨g, hg⟩, rfl⟩
-    obtain ⟨γ, hγ, rfl⟩ := Subgroup.mem_map.1 (map_rationalToGLReal_levelArithmetic ▸ hg)
-    exact ⟨γ, hγ, rfl⟩
+  -- Both groups act through `GL₂(ℝ)`, where they have the same image.
+  have horb (z w : ℍ) :
+      orbitRel (GeneralLinearGroup.map (n := Fin 2) (algebraMap ℤ ℝ)).range ℍ z w ↔
+        orbitRel (levelArithmetic 1 (integralLevel 2)) ℍ z w := by
+    simp only [← map_rationalToGLReal_levelArithmetic, orbitRel_apply, mem_orbit_iff,
+      Subtype.exists, Subgroup.mk_smul, compHom_smul_def, Subgroup.mem_map, exists_prop,
+      exists_exists_and_eq_and]
+  -- By class number one the piece of the finite adelic point `1` is the whole space.
+  refine ⟨(Homeomorph.Quotient.congrRight horb).trans
+    (LocallySymmetricSpace.isHomeomorph_fiberMap hU 1).homeomorph, fun z ↦ ?_⟩
+  rw [Homeomorph.trans_apply, Homeomorph.Quotient.congrRight_mk]
+  exact LocallySymmetricSpace.fiberMap_mk 1 z
 
 end TauCeti.Examples.LocallySymmetricSpace
