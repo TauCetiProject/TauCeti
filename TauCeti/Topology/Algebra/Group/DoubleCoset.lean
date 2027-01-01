@@ -12,6 +12,9 @@ public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.GroupTheory.DoubleCoset.Map
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
+import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.Topology.Algebra.GroupAction.Transitive
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Topology of double cosets
@@ -35,6 +38,8 @@ map, and so are the maps induced by an open quotient homomorphism `G → G'`
 every double coset of an open subgroup `K` meets `L`
 (`DoubleCoset.quotientMap_surjective_of_denseRange`). Right translation by `g` is a homeomorphism
 from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g` (`DoubleCoset.quotientMulRightHomeomorph`).
+If `H` is open, then a compact subset of `G ⧸ K` meets only finitely many double cosets
+(`DoubleCoset.finite_image_mk_preimage_mk`).
 
 If a group `Γ` acts on `G ⧸ U` through a homomorphism `φ : Γ → G`, the space `φ(Γ) \ G / U` is
 homeomorphic to the orbit space of this action
@@ -117,6 +122,21 @@ theorem isOpenQuotientMap_mk [SeparatelyContinuousMul G] : IsOpenQuotientMap (mk
   rw [key]
   exact isOpen_biUnion fun a _ ↦ isOpen_biUnion fun b _ ↦
     hW.preimage ((continuous_mul_const b).comp (continuous_const_mul a))
+
+variable {H} in
+variable (K) in
+/-- For an open subgroup `H` and any subgroup `K`, a compact subset of `G ⧸ K` meets only finitely
+many double cosets in `H \ G / K`. -/
+theorem finite_image_mk_preimage_mk [SeparatelyContinuousMul G] (hH : IsOpen (H : Set G))
+    {S : Set (G ⧸ K)} (hS : IsCompact S) :
+    (mk H K '' ((QuotientGroup.mk : G → G ⧸ K) ⁻¹' S)).Finite := by
+  -- The double cosets are the `H`-orbits in `G ⧸ K`, and the projection to these is locally
+  -- constant.
+  refine (((QuotientGroup.isLocallyConstant_orbitRel_mk K ⟨H, hH⟩).finite_image_of_isCompact
+    hS).image ((TauCeti.doubleCosetQuotientEquivOrbitRelQuotient K H).symm.trans
+      (quotientInvEquiv K H))).subset ?_
+  rintro _ ⟨g, hg, rfl⟩
+  exact ⟨_, mem_image_of_mem _ hg, by simp⟩
 
 /-- If `K` is open, then the space of double cosets `H \ G / K` is discrete. -/
 theorem discreteTopology_quotient [SeparatelyContinuousMul G] (hK : IsOpen (K : Set G)) :

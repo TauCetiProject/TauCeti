@@ -14,6 +14,12 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `Subgroup.contractingSubmonoid`.
 public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
+-- `Set.indicator`, for the fundamental cocharacters.
+public import Mathlib.Algebra.Notation.Indicator
+-- `Set.finite_Icc` for tuples of integers.
+import Mathlib.Data.Pi.Interval
+-- `Antitone.exists_antitone_sub_indicator_Iio`.
+import TauCeti.Order.Fin.Antitone
 -- `TauCeti.commute_diagonal_of_apply_eq_zero`.
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 -- `Finset.prod_zpow_eq_zpow_sum`.
@@ -70,6 +76,9 @@ submonoid; see the examples file for `diag(1, ϖ)`.
 
 * `TauCeti.blockCocharacter_add`, `TauCeti.blockCocharacter_neg`: evaluation at `ϖ` sends sums of
   cocharacters to products.
+* `TauCeti.exists_finite_forall_blockCocharacter_mem_mul_center`: for blocks indexed by `Fin n`, the
+  positive cocharacters from which no `k`-fold fundamental cocharacter `(1, …, 1, 0, …, 0)` can be
+  split off have finitely many values modulo the centre.
 * `TauCeti.det_blockCocharacter`: the determinant of `ν_a(ϖ)` is `ϖ ^ ∑ i, a (b i)`.
 * `TauCeti.commute_blockCocharacter`: block-central cocharacters commute with the Levi subgroup.
 * `TauCeti.blockDiagonal'GL_mem_leviSubgroup`: the block-diagonal embedding of `∏ᵢ GL (κ i) L` takes
@@ -115,7 +124,7 @@ submonoid; see the examples file for `diag(1, ϖ)`.
 
 public section
 
-open Matrix OrderDual
+open Matrix OrderDual Set
 
 namespace TauCeti
 
@@ -196,6 +205,34 @@ theorem blockCocharacter_nsmul (ϖ : Lˣ) (k : ℕ) (a : β → ℤ) :
 theorem blockCocharacter_const (ϖ : Lˣ) (c : ℤ) :
     blockCocharacter b ϖ (fun _ ↦ c) = GeneralLinearGroup.scalar I (ϖ ^ c) :=
   diagGL_const _
+
+open scoped Pointwise in
+/-- Let `b` be a ranking of the rows by `Fin n`, and let `ωᵢ = (1, …, 1, 0, …, 0)`, with `i` entries
+`1`, be the fundamental cocharacters. The values at `ϖ` of the antitone cocharacters `a` for which
+no `a - k • ωᵢ` with `i ≠ 0` is antitone lie in the product of a finite set and the centre. -/
+theorem exists_finite_forall_blockCocharacter_mem_mul_center {n : ℕ} (b : I → Fin n) (ϖ : Lˣ)
+    (k : ℕ) :
+    ∃ S : Set (GL I L), S.Finite ∧ ∀ a : Fin n → ℤ, Antitone a →
+      (∀ i : Fin n, 0 < (i : ℕ) → ¬ Antitone (a - k • (Set.Iio i).indicator 1)) →
+        blockCocharacter b ϖ a ∈ S * (Subgroup.center (GL I L) : Set (GL I L)) := by
+  obtain _ | n := n
+  · have := Function.isEmpty b
+    exact ⟨{1}, finite_singleton 1, fun a _ _ ↦ ⟨1, rfl, 1, one_mem _, Subsingleton.elim _ _⟩⟩
+  -- Up to its last entry, such an `a` takes values between `0` and `n * k`.
+  refine ⟨blockCocharacter b ϖ '' Icc 0 fun _ ↦ n • (k : ℤ), (finite_Icc _ _).image _,
+    fun a ha h ↦ ?_⟩
+  have hle : a 0 - a (Fin.last n) ≤ n • (k : ℤ) := not_lt.1 fun hlt ↦ by
+    obtain ⟨i, hi⟩ := ha.exists_antitone_sub_indicator_Iio hlt
+    refine h i.succ i.succ_pos ?_
+    convert hi using 2
+    ext j
+    simp [indicator_apply]
+  refine ⟨_, mem_image_of_mem _ (x := a - fun _ ↦ a (Fin.last n))
+    ⟨fun j ↦ sub_nonneg.2 (ha j.le_last), fun j ↦ (sub_le_sub_right (ha j.zero_le) _).trans hle⟩,
+    blockCocharacter b ϖ fun _ ↦ a (Fin.last n), ?_, ?_⟩
+  · rw [blockCocharacter_const]
+    exact scalar_mem_center _
+  · simp only [← blockCocharacter_add, sub_add_cancel]
 
 /-- Conjugation by the value of a block-central cocharacter multiplies the entry `(i, j)` by
 `ϖ ^ (a (b i) - a (b j))`. -/
