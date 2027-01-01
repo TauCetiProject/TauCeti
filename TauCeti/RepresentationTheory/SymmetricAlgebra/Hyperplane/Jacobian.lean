@@ -156,7 +156,7 @@ theorem exists_ι_dvd_of_prime_of_dvd_jacobian (b : Module.Basis n K (Module.Dua
   obtain ⟨m, hm, hspan, hfix⟩ := ρ.exists_eq_span_singleton_ι_and_ker_eq_of_mem_inertia
     (Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors
       (mem_nonZeroDivisors_of_ne_zero hp.ne_zero) hp.not_isUnit) hg
-      (dual_apply_eq_one_iff.not.1 hρg)
+      (dual_apply_eq_one_iff.not.1 (MonoidHom.mem_ker.not.1 hρg))
   have hfix' : (ρ g).fixedSubmodule = LinearMap.ker m := by
     rw [LinearMap.fixedSubmodule_eq_ker, ← Module.End.one_eq_id, hfix]
   have hH : LinearMap.ker m ∈ ρ.reflectingHyperplanes :=

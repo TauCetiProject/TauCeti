@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.FixedSubmodule
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Ramification
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
-import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.SymmetricAlgebra.BasicInvariants.Basic
 import TauCeti.RingTheory.Invariant.Derivation
@@ -192,7 +191,9 @@ theorem jacobian_notMem_of_inertia_le_ker (b : Basis n K M) {f : n → ρ.symmet
   let := ρ.symmetricAlgebraMulSemiringAction
   -- The basis vectors are basic invariants of the inertia group `I`.
   let τ : Representation K (Q.inertia G) M := ρ.comp (Q.inertia G).subtype
-  have hτ (g : Q.inertia G) : τ g = 1 := hQ g.property
+  have hτ (g : Q.inertia G) : τ g = 1 := by
+    simp only [τ, MonoidHom.comp_apply]
+    exact MonoidHom.mem_ker.mp (hQ g.property)
   have hinv (x : SymmetricAlgebra K M) : x ∈ τ.symmetricAlgebraInvariants := by
     refine (mem_symmetricAlgebraInvariants _ _).2 fun g ↦ ?_
     rw [symmetricAlgebra_apply, hτ, Module.End.one_eq_id, SymmetricAlgebra.map_id, AlgHom.id_apply]
@@ -222,6 +223,7 @@ theorem jacobian_ne_zero_of_surjective_aeval [IsDomain R] [Finite G]
     jacobian b (fun i ↦ (f i : SymmetricAlgebra R M)) ≠ 0 := by
   have := Module.Free.of_basis b
   let := ρ.symmetricAlgebraMulSemiringAction
+  rw [ne_eq, ← Ideal.mem_bot]
   apply ρ.jacobian_notMem_of_inertia_le_ker b hf (Q := ⊥)
   rw [← ρ.ker_symmetricAlgebra]
   intro g hg

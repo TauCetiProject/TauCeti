@@ -35,26 +35,36 @@ namespace LinearMap
 
 section Span
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R M]
-  [Module.Finite R M]
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- If an endomorphism of a finite free module is the identity modulo the span of a vector, it
-multiplies that vector by its determinant. -/
-theorem apply_eq_det_smul_of_sub_mem_span (f : M →ₗ[R] M) {x : M}
-    (hf : ∀ v, v - f v ∈ R ∙ x) : f x = LinearMap.det f • x := by
+/-- On a projective module, an endomorphism that is the identity modulo the span of `x`
+differs from the identity by a linear form times `x`. -/
+theorem exists_apply_eq_add_smul_of_sub_mem_span [Module.Projective R M] (f : M →ₗ[R] M)
+    {x : M} (hf : ∀ v, v - f v ∈ R ∙ x) :
+    ∃ ψ : Module.Dual R M, ∀ v, f v = v + ψ v • x := by
   -- `f - 1` has values in the span of `x`, so it factors through `a ↦ a • x`.
   obtain ⟨ψ, hψ⟩ := TauCeti.exists_comp_eq_of_range_le (a := f - 1)
     (b := toSpanSingleton R M x) (by
       rintro _ ⟨v, rfl⟩
       rw [range_toSpanSingleton, ← Submodule.neg_mem_iff]
       simpa using hf v)
-  have hrepr : f = 1 + (toSpanSingleton R M x).comp ψ := by
-    rw [hψ, add_sub_cancel]
+  refine ⟨ψ, fun v ↦ ?_⟩
+  have h := LinearMap.congr_fun hψ v
+  simpa [eq_sub_iff_add_eq, add_comm, eq_comm] using h
+
+variable [Module.Free R M] [Module.Finite R M]
+
+/-- If an endomorphism of a finite free module is the identity modulo the span of a vector, it
+multiplies that vector by its determinant. -/
+theorem apply_eq_det_smul_of_sub_mem_span (f : M →ₗ[R] M) {x : M}
+    (hf : ∀ v, v - f v ∈ R ∙ x) : f x = LinearMap.det f • x := by
+  obtain ⟨ψ, hψ⟩ := f.exists_apply_eq_add_smul_of_sub_mem_span hf
+  have hrepr : f = 1 + (toSpanSingleton R M x).comp ψ := LinearMap.ext hψ
   have hd : LinearMap.det f = 1 + ψ x := by
     rw [hrepr, det_one_add_comp_comm]
     simp
   rw [hd, add_smul, one_smul]
-  simpa using LinearMap.congr_fun hrepr x
+  exact hψ x
 
 end Span
 

@@ -16,6 +16,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Coset
 import TauCeti.RepresentationTheory.Intertwining.Transport
@@ -60,6 +61,10 @@ provided each element of its image lifts through `red`. The resulting representa
 ## Main results
 
 * `Representation.mem_weightSpace`: membership is the equation `ρ g v = c g • v` for every `g`.
+* `Representation.exists_mem_weightSpace_of_forall_exists_apply_eq_smul`: over a domain, a common
+  eigenvector in a torsion-free module lies in a weight space. In particular, a monoid moving
+  a vector by multiples of itself acts on it through a character
+  (`Representation.exists_character_of_sub_mem_span_singleton`).
 * `Representation.weightSpace_eq_iInf_eigenspace`: over a ring, `ρ.weightSpace c` is the
   intersection of the eigenspaces of the `ρ g` for the eigenvalues `c g`.
 * `Representation.weightSpace_one`: for a group `G`, the trivial character cuts out the invariants.
@@ -134,6 +139,33 @@ def weightSpace (ρ : Representation k G V) (c : G →* k) : Submodule k V :=
 theorem mem_weightSpace {ρ : Representation k G V} {c : G →* k} {v : V} :
     v ∈ ρ.weightSpace c ↔ ∀ g, ρ g v = c g • v := by
   simp [weightSpace]
+
+/-- A common eigenvector lies in a weight space. For the zero vector we take the trivial
+character. -/
+theorem exists_mem_weightSpace_of_forall_exists_apply_eq_smul
+    {k V : Type*} [CommRing k] [IsDomain k] [AddCommGroup V] [Module k V]
+    [Module.IsTorsionFree k V] (ρ : Representation k G V) {v : V}
+    (hv : ∀ g, ∃ c : k, ρ g v = c • v) : ∃ c : G →* k, v ∈ ρ.weightSpace c := by
+  by_cases hv0 : v = 0
+  · exact ⟨1, hv0 ▸ zero_mem _⟩
+  choose c hc using hv
+  have hmem (g : G) : v ∈ Module.End.eigenspace (ρ g) (c g) :=
+    Module.End.mem_eigenspace_iff.mpr (hc g)
+  exact ⟨{ toFun := c
+           map_one' := MonoidHom.eigenvalue_one_of_jointEigenvector ρ c v hv0 hmem
+           map_mul' := MonoidHom.eigenvalue_mul_of_jointEigenvector ρ c v hv0 hmem },
+    mem_weightSpace.mpr hc⟩
+
+/-- If each monoid element moves `ℓ` by a multiple of itself, it acts on `ℓ` by a character. -/
+theorem exists_character_of_sub_mem_span_singleton
+    {K M : Type*} [CommRing K] [IsDomain K] [AddCommGroup M] [Module K M]
+    [Module.IsTorsionFree K M] (τ : Representation K G M)
+    {ℓ : M} (hτ : ∀ g, ℓ - τ g ℓ ∈ K ∙ ℓ) :
+    ∃ χ : G →* K, ∀ g, τ g ℓ = χ g • ℓ := by
+  obtain ⟨χ, hχ⟩ := τ.exists_mem_weightSpace_of_forall_exists_apply_eq_smul (v := ℓ) fun g ↦ by
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hτ g)
+    exact ⟨1 - c, by rw [sub_smul, one_smul, hc, sub_sub_cancel]⟩
+  exact ⟨χ, mem_weightSpace.mp hχ⟩
 
 /-- Over a ring, `ρ.weightSpace c` is the intersection of the eigenspaces of the `ρ g` for the
 eigenvalues `c g`. -/

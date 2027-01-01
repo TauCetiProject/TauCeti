@@ -38,8 +38,8 @@ variable {K G V : Type*} [Field K] [Group G]
   [AddCommGroup V] [Module K V] [FiniteDimensional K V]
   (ρ : Representation K G V)
 
-/-- Determinant is faithful on the pointwise stabilizer of a hyperplane, expressed as the
-inertia group of its defining linear form in the polynomial functions `Sym(V*)`. -/
+/-- For a faithful representation, if the inertia group of `(ℓ)` has order invertible in `K`,
+the determinant is injective on that group. For `ℓ = 0` the group is trivial. -/
 theorem det_injective_on_dual_inertia_span_singleton_ι
     (hρ : Function.Injective ρ) {ℓ : Module.Dual K V}
     (hI : letI := ρ.dual.symmetricAlgebraMulSemiringAction
@@ -67,9 +67,9 @@ theorem det_injective_on_dual_inertia_span_singleton_ι
   · exact hI
   · rw [← map_pow, ← Subgroup.coe_pow, pow_card_eq_one', OneMemClass.coe_one, map_one]
 
-/-- A hyperplane inertia group has an element whose determinant is a primitive root of
-unity of order equal to the group's cardinality. Thus its determinant character has the
-full stabilizer order, including order one for a trivial stabilizer. -/
+/-- For a faithful representation, if the inertia group of `(ℓ)` has order `e` invertible in
+`K`, some element has determinant a primitive `e`-th root of unity. For `ℓ = 0` the group is
+trivial and `e = 1`. -/
 theorem exists_isPrimitiveRoot_det_dual_inertia_span_singleton_ι
     (hρ : Function.Injective ρ)
     {ℓ : Module.Dual K V}

@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.Basic
 public import TauCeti.RingTheory.Ideal.Inertia
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.End.SquareZero
-import TauCeti.RepresentationTheory.LinearCharacter.Semisimple
+import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.KrullDimension.Integral
 

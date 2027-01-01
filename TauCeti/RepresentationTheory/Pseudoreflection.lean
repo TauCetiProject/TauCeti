@@ -42,6 +42,13 @@ group of every codimension-one point of `Spec Sym(V*)`, so the residual quotient
 
 ## Main results
 
+* `Representation.exists_basis_forall_apply_eq_of_sub_mem_span_singleton`: if a semisimple
+  action is trivial modulo a line, a generator of that line extends to a basis whose other
+  vectors are fixed.
+* `Representation.forall_pow_eq_one_iff_card_dvd_of_fixed_basis_compl`: for a faithful action
+  with such a basis, a power of the character on the line is trivial exactly when the group
+  order divides the exponent. This determines the invariant powers for tame hyperplane inertia.
+
 * `Representation.finrank_quotient_fixedSubmodule_conj`: conjugation preserves the codimension
   of the fixed space.
 * `Representation.fixedSubmodule_inv`: an element and its inverse have the same fixed space.

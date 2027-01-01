@@ -25,6 +25,10 @@ The vanishing-order argument for semi-invariants then gives the full power, incl
 when `e > 2`. Neither a choice of complementary coordinates nor a polynomial
 presentation of the invariant algebra is required.
 
+In arbitrary characteristic, `Module.Basis.ι_dvd_jacobian` gives a factor of `ℓ` whenever
+`σ ≠ 1` is the identity modulo `K ∙ ℓ`. A first-order expansion proves this even for
+transvections, whose determinant is one.
+
 ## References
 
 * J. E. Humphreys, *Reflection Groups and Coxeter Groups*, Cambridge (1990), Chapter 3.
@@ -65,13 +69,7 @@ theorem _root_.Module.Basis.ι_dvd_jacobian (b : Module.Basis n K M) {ℓ : M} {
     have h := hσ (b i)
     rw [Submodule.span_zero_singleton, Submodule.mem_bot, sub_eq_zero] at h
     exact hi h.symm
-  -- Write `σ m = m + φ m • ℓ`.
-  obtain ⟨ψ, hψ⟩ := Projective.exists_dual_eq_one K hℓ
-  let φ : Dual K M := ψ ∘ₗ (σ - 1)
-  have hφ (m : M) : σ m = m + φ m • ℓ := by
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (hσ m)
-    have h : σ m = m - c • ℓ := by rw [hc, sub_sub_cancel]
-    simp [φ, h, hψ, sub_eq_add_neg]
+  obtain ⟨φ, hφ⟩ := σ.exists_apply_eq_add_smul_of_sub_mem_span hσ
   have hp : Prime (ι K M ℓ) := prime_ι hℓ
   have hdvd (k : n) : ι K M ℓ ∣ pderiv φ (f k) := by
     obtain ⟨y, hy⟩ := exists_map_eq_add_mul_pderiv_add hφ (f k)
