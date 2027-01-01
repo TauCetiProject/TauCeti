@@ -20,12 +20,13 @@ import TauCeti.SetTheory.Cardinal.Finite
 /-!
 # The Frobenius over a finite base field
 
-Let `K` be a finite field with `q` elements. Over any `K`-algebra `A` the `q`-power map is the
-algebra endomorphism `FiniteField.frobeniusAlgHom K A`; its iterates raise every element to a
-`q ^ n`-th power, and the elements they fix form a `K`-subalgebra. Both statements hold for every
-`K`-algebra, with no characteristic hypothesis on `A`: `TauCeti.frobeniusFixedSubring` is the same
-subset when `A` has exponential characteristic `p` and `q` is a power of `p`, but that hypothesis
-fails for the zero ring, which a subgroup scheme still has to be evaluated at.
+Let `K` be a finite field with `q` elements. Over any commutative `K`-algebra `A` the `q`-power map
+is the algebra endomorphism `FiniteField.frobeniusAlgHom K A`; its `n`-th iterate raises every
+element to the `q ^ n`-th power, and the elements that it fixes form a `K`-subalgebra. Both
+statements hold for every commutative `K`-algebra, with no characteristic hypothesis on `A`:
+`TauCeti.frobeniusFixedSubring` is the same subset when `A` has exponential characteristic `p` and
+`q` is a power of `p`, but that hypothesis fails for the zero ring, which a subgroup scheme still
+has to be evaluated at.
 
 For a field extension `L` of `K` the range of the `q`-power map is a subfield over which `L` is
 purely inseparable: every `x : L` has `x ^ q` in that image, and `q` is a power of the exponential
@@ -43,20 +44,21 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 
 ## Main definitions
 
-* `TauCeti.FiniteField.frobeniusFixedSubalgebra`: the subalgebra fixed by an iterate of the
-  Frobenius.
+* `TauCeti.FiniteField.frobeniusFixedSubalgebra`: the subalgebra of a commutative `K`-algebra fixed
+  by an iterate of the Frobenius.
 
 ## Main results
 
-* `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: the `n`-th iterate is the `q ^ n`-power map.
-* `TauCeti.FiniteField.exists_ringHom_forall_apply_eq_pow_natCard`: the `q`-power map is a ring
-  homomorphism.
-* `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map is additive,
-  `(x - y) ^ q = x ^ q - y ^ q`.
+* `TauCeti.FiniteField.frobeniusAlgHom_pow_apply`: on a commutative `K`-algebra the `n`-th iterate
+  is the `q ^ n`-power map.
+* `TauCeti.FiniteField.exists_ringHom_forall_apply_eq_pow_natCard`: the `q`-power map of a
+  commutative `K`-algebra is a ring homomorphism.
+* `TauCeti.FiniteField.sub_pow_natCard`: the `q`-power map of a commutative `K`-algebra respects
+  subtraction, `(x - y) ^ q = x ^ q - y ^ q`.
 * `TauCeti.FiniteField.neg_pow_natCard`: the `q`-power map commutes with negation, in every
   `K`-algebra.
-* `TauCeti.FiniteField.add_mul_pow_natCard`: the `q`-power map fixes coefficients from `K`,
-  `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
+* `TauCeti.FiniteField.add_mul_pow_natCard`: in a commutative `K`-algebra the `q`-power map fixes
+  coefficients from `K`, `(m + n * e) ^ q = m + n * e ^ q` for `m n : K`.
 * `TauCeti.FiniteField.pow_natCard_sq_eq_self_of_sq_eq_algebraMap`: in a ring without zero
   divisors, a square root of an element of `K` is fixed by the `q ^ 2`-power map.
 * `TauCeti.FiniteField.mem_frobeniusFixedSubalgebra`: membership in the fixed subalgebra is the
@@ -68,7 +70,8 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.map_zpow_apply_of_forall_apply_eq_pow`: a multiplicative map intertwines
   the integer powers of automorphisms acting as `x ↦ x ^ q`.
 * `TauCeti.FiniteField.eq_of_forall_zpow_apply_eq`: for `1 < q`, the exponent of an integer
-  power of an automorphism acting as `x ↦ x ^ q` is determined by its values on an infinite domain.
+  power of an automorphism acting as `x ↦ x ^ q` is determined by its values on an infinite
+  commutative domain.
 * `TauCeti.FiniteField.frobeniusAlgEquivFieldRange`: the automorphism `x ↦ x ^ q` of a perfect
   field over an extension `κ` of a field with `q` elements.
 * `TauCeti.FiniteField.involutive_of_natCard_eq_sq_of_eq_pow`: on a field of order `q ^ 2`, any
@@ -82,8 +85,9 @@ nonzero element `a` with `a ^ 2 ≠ σ a`.
 * `TauCeti.FiniteField.frobeniusEquiv_involutive`: on a field of exponential characteristic `p`
   with `Nat.card K = p ^ 2` and `[PerfectRing K p]` (automatic once `K` is finite), the Frobenius
   automorphism `x ↦ x ^ p` is an involution.
-* `TauCeti.FiniteField.iterateFrobeniusEquiv_symm_mul_apply`: on a field with `p ^ f` elements,
-  the inverse of the `(n * f)`-th Frobenius iterate is the identity.
+* `TauCeti.FiniteField.iterateFrobeniusEquiv_symm_mul_apply`: on a field of exponential
+  characteristic `p` with `p ^ f` elements, the inverse of the `(n * f)`-th Frobenius iterate is the
+  identity.
 * `TauCeti.FiniteField.exists_iterateFrobenius_ne_of_card_eq_sq`: on a field of exponential
   characteristic `p` with `Nat.card K = (p ^ n) ^ 2`, the iterated Frobenius `x ↦ x ^ p ^ n` is not
   the identity.
@@ -123,8 +127,8 @@ theorem exists_ringHom_forall_apply_eq_pow_natCard (K A : Type*) [Field K] [Fini
   let _ := Fintype.ofFinite K
   exact ⟨(_root_.FiniteField.frobeniusAlgHom K A).toRingHom, fun x ↦ by simp⟩
 
-/-- **Raising to the order of a finite base field is additive**: in a `K`-algebra,
-`(x - y) ^ q = x ^ q - y ^ q` for `q` the number of elements of `K`. -/
+/-- **Raising to the order of a finite base field respects subtraction**: in a commutative
+`K`-algebra, `(x - y) ^ q = x ^ q - y ^ q` for `q` the number of elements of `K`. -/
 -- Not `@[simp]`: whenever a `Fintype K` instance is available, `Nat.card_eq_fintype_card` rewrites
 -- the left-hand side to `(x - y) ^ Fintype.card K`, so the simpNF linter rejects the attribute.
 theorem sub_pow_natCard (K A : Type*) [Field K] [Finite K] [CommRing A] [Algebra K A] (x y : A) :
@@ -182,8 +186,8 @@ theorem map_zpow_apply_of_forall_apply_eq_pow {R S A B G : Type*} [CommSemiring 
     (fun x ↦ by rw [AlgEquiv.smul_def, AlgEquiv.smul_def, hφ, hψ, map_pow]) n x
 
 /-- Let `φ` be an automorphism acting as `x ↦ x ^ q` with `1 < q`. If the integer powers `φ ^ a` and
-`φ ^ b` agree on the image of an infinite domain under an injective ring homomorphism, then
-`a = b`. -/
+`φ ^ b` agree on the image of an infinite commutative domain under an injective ring homomorphism,
+then `a = b`. -/
 theorem eq_of_forall_zpow_apply_eq {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     [CommRing B] [IsDomain B] [Infinite B] {f : B →+* A} (hf : Function.Injective f)
     {φ : A ≃ₐ[R] A} {q : ℕ} (hφ : ∀ x, φ x = x ^ q) (hq : 1 < q) {a b : ℤ}
@@ -240,15 +244,16 @@ end FieldRange
 
 variable (K A : Type*) [Field K] [Fintype K] [CommRing A] [Algebra K A]
 
-/-- The `n`-th iterate of the Frobenius over a finite base field raises every element to the
-`(Nat.card K) ^ n`-th power. -/
+/-- The `n`-th iterate of the Frobenius over a finite base field raises every element of a
+commutative `K`-algebra to the `(Nat.card K) ^ n`-th power. -/
 theorem frobeniusAlgHom_pow_apply (n : ℕ) (x : A) :
     ((FiniteField.frobeniusAlgHom K A) ^ n) x = x ^ (Nat.card K) ^ n := by
   rw [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate,
     Nat.card_eq_fintype_card]
 
-/-- **The subalgebra fixed by an iterate of the Frobenius over a finite base field**, the
-equalizer of that iterate with the identity, that is, the solutions of `a ^ (Nat.card K) ^ n = a`.
+/-- **The subalgebra of a commutative `K`-algebra `A` fixed by an iterate of the Frobenius over a
+finite base field `K`**, the equalizer of that iterate with the identity, that is, the solutions of
+`a ^ (Nat.card K) ^ n = a`.
 
 For `K = 𝔽_q`, `A` an algebraic closure of `K` and `0 < n` this is the subfield of `q ^ n`
 elements, but nothing of the sort is asserted here. Unlike `TauCeti.frobeniusFixedSubring`, which
@@ -381,7 +386,8 @@ variable {k L M : Type*} [Field k] [_root_.Finite k] [Field L] [Field M]
 
 attribute [local instance low] Fintype.ofFinite
 
-/-- An embedding over a finite field intertwines the arithmetic Frobenius powers. -/
+/-- An embedding of algebraic extension fields of a finite field intertwines the powers of their
+arithmetic Frobenius automorphisms. -/
 theorem AlgHom.semiconj_frobeniusAlgEquivOfAlgebraic_pow (f : L →ₐ[k] M) (r : ℕ) :
     Function.Semiconj f (frobeniusAlgEquivOfAlgebraic k L ^ r : L ≃ₐ[k] L)
       (frobeniusAlgEquivOfAlgebraic k M ^ r : M ≃ₐ[k] M) := by
