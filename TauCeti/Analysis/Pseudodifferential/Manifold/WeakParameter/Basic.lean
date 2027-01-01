@@ -11,7 +11,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.CoordinateChange
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Quantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
-import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz
+import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Schwartz.Basic
 
 /-!
 # Weakly parametric pseudodifferential operators on a manifold
@@ -64,6 +64,8 @@ vanishes (`TauCeti.WeakParameterSymbol.exists_coefficient_eq_coordinateChange_of
   function on either side.
 * `TauCeti.mem_weakParameterPseudodifferentialOperators_of_forall_mulLeft_comp_mem`: the class is
   local.
+* `TauCeti.mem_weakParameterPseudodifferentialOperators_iff_forall_isCompact`: membership is decided
+  on the functions supported in compact sets.
 * `TauCeti.conj_mem_weakParameterPseudodifferentialOperators_iff`: invariance under
   diffeomorphisms.
 * `TauCeti.mulLeft_comp_comp_mulLeft_mem_weakParameterPseudodifferentialOperators`: uniform
@@ -140,6 +142,23 @@ theorem mem_weakParameterPseudodifferentialOperators_iff :
               e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x :=
   Iff.rfl
 
+/-- The weakly parameter-dependent symbol of the chart compressions of a family by `φ` and `ψ` has
+compact spatial support, since at every parameter the outputs of the compression are supported in
+the compact support of `φ`. -/
+theorem WeakParameterSymbol.hasCompactSpatialSupport_of_eq_complexChartCompression
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {b : WeakParameterSymbol n R ℂ ℂ d m}
+    (hb : ∀ (r : R) (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+      quantizeSchwartzValue (b.toSymbol r.property).coefficient u y =
+        e.complexChartCompression he φ ψ (P r) (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) :
+    b.HasCompactSpatialSupport := by
+  refine hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset.2
+    ⟨tsupport φ, φ.hasCompactSupport.isCompact, fun r hr u _ ↦ closure_mono <|
+      Function.support_subset_iff'.2 fun y hy ↦ ?_⟩
+  rw [hb ⟨r, hr⟩, OpenPartialHomeomorph.complexChartCompression_apply,
+    Function.notMem_support.1 hy, zero_smul]
+
 /-- **Inclusion of orders.** A weakly parametric pseudodifferential operator of frequency order `m`
 and anisotropy `d` has every frequency order `m' ≥ m` and every anisotropy `d' ≥ d`. -/
 theorem weakParameterPseudodifferentialOperators_mono (hd : d ≤ d') (hm : m ≤ m') :
@@ -187,6 +206,24 @@ theorem mem_weakParameterPseudodifferentialOperators_of_forall_mulLeft_comp_mem
   obtain ⟨g, hg1, hgP⟩ := h _ (e.isCompact_symm_image_tsupport φ)
   obtain ⟨a, ha⟩ := (mem_weakParameterPseudodifferentialOperators_iff.1 hgP).2 e he φ ψ
   exact ⟨a, fun r u x ↦ by rw [ha, e.complexChartCompression_mulLeft_comp_of_eqOn_one he hg1]⟩
+
+/-- **Membership is decided on compactly supported inputs.** A family `P` is a weakly parametric
+pseudodifferential operator exactly when it is uniformly properly supported and, for every compact
+set `K`, it agrees on the functions supported in `K` with some weakly parametric pseudodifferential
+operator `Q` of the same orders, which may depend on `K`. This is
+`TauCeti.mem_classicalPseudodifferentialOperators_iff_forall_isCompact` for families. -/
+theorem mem_weakParameterPseudodifferentialOperators_iff_forall_isCompact :
+    P ∈ weakParameterPseudodifferentialOperators R d m ↔ IsUniformlyProperlySupported P ∧
+      ∀ K : Set M, IsCompact K → ∃ Q ∈ weakParameterPseudodifferentialOperators R d m,
+        ∀ (r : R) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+          tsupport f ⊆ K → P r f = Q r f := by
+  refine ⟨fun hP ↦ ⟨hP.1, fun _ _ ↦ ⟨P, hP, fun _ _ _ ↦ rfl⟩⟩, fun ⟨hP, h⟩ ↦ ?_⟩
+  refine mem_weakParameterPseudodifferentialOperators_iff.2 ⟨hP, fun e he φ ψ ↦ ?_⟩
+  obtain ⟨Q, hQ, hPQ⟩ := h _ (e.isCompact_symm_image_tsupport ψ)
+  obtain ⟨a, ha⟩ := (mem_weakParameterPseudodifferentialOperators_iff.1 hQ).2 e he φ ψ
+  refine ⟨a, fun r u x ↦ ?_⟩
+  rw [ha, e.complexChartCompression_apply, e.complexChartCompression_apply,
+    hPQ r _ (e.tsupport_complexCutoffPullback_subset he ψ _)]
 
 /-! ### Invariance under diffeomorphisms -/
 

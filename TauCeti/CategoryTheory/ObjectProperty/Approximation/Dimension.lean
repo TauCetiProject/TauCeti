@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.Injective.Dimension
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.CategoryTheory.ObjectProperty.Approximation.Special
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # Dimension shifting along approximations
@@ -77,10 +78,9 @@ theorem positiveExtRightOrthogonal_of_exists_mono
     intro Y hY e
     obtain ⟨B, j, hB, _, hK⟩ := h hY
     rw [← ShortComplex.cokernelSequence_X₂ j] at hB
-    obtain ⟨a, rfl⟩ := Ext.contravariant_sequence_exact₁ (cokernelSequence_shortExact j) M e
-      (Nat.one_add (i + 1)) (extRightOrthogonal_iff.1 (ih (i + 1) (by omega)) hK _)
-    rw [extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 hM i) hB a]
-    apply Ext.comp_zero
+    exact (cokernelSequence_shortExact j).ext_X₁_eq_zero
+      (extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 hM i) hB)
+      (extRightOrthogonal_iff.1 (ih (i + 1) (by omega)) hK) e
 
 variable [P.IsStableUnderRetracts]
 

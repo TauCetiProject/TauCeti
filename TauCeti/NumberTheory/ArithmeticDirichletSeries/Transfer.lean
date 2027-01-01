@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.AbelSummation
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 
 /-!
-# From the weighted prime count to the unweighted one
+# Partial summation for prime counts and reciprocal norms
 
 A prime-number-theorem argument delivers its conclusion for a *logarithmically weighted* count: a
 Tauberian theorem applied to a logarithmic derivative sees the von Mangoldt coefficients, hence the
@@ -33,6 +33,10 @@ taken as given, and the transfer covers the zero-density case `δ = 0` as well.
 
 ## Main results
 
+* `Set.primeSummatory_inv_absNorm_sub_log_log_eq`: the change in the reciprocal sum
+  minus `δ log log x` between two cutoffs in terms of the error `π(x) - δ Li(x)`.
+* `TauCeti.exists_primeSummatory_inv_absNorm_sub_log_log_eq`: the corresponding constant
+  and exact remainder when the weighted error is integrable at infinity.
 * `TauCeti.primeCount_sub_mul_logIntegral_eq`: the exact identity
   `π(x) - δ Li(x) = (ϑ(x) - δx)/log x + ∫ t in 2..x, (ϑ(t) - δt)/(t log² t) + 2δ/log 2`.
 * `TauCeti.primeCount_sub_mul_logIntegral_isLittleO`: the transfer itself, stated so that it covers
@@ -85,6 +89,66 @@ theorem primeCount_sub_mul_logIntegral_eq (S : Set (HeightOneSpectrum (𝓞 K)))
   rw [primeCount_eq_primeTheta_div_log_add_integral, ← intervalIntegral.integral_of_le hx, hsplit,
     Real.logIntegral_eq_div_log_sub_add (one_lt_two.trans_le hx), sub_div]
   ring
+
+/-- **Reciprocal prime norms by partial summation.** For any real `δ`, the error in the
+reciprocal sum changes by the boundary and integral terms of the prime-count error.
+For `a ≤ b` the difference counts each prime of `S` with norm in `(a, b]` separately. -/
+theorem _root_.Set.primeSummatory_inv_absNorm_sub_log_log_eq (S : Set (HeightOneSpectrum (𝓞 K)))
+    (δ : ℝ) {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    primeSummatory K (S.indicator fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) b -
+      primeSummatory K (S.indicator fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) a -
+      δ * (Real.log (Real.log b) - Real.log (Real.log a)) =
+    (primeCount K S b - δ * Real.logIntegral b) / b -
+      (primeCount K S a - δ * Real.logIntegral a) / a +
+      ∫ t in a..b, (primeCount K S t - δ * Real.logIntegral t) / t ^ 2 := by
+  have hπ {x : ℝ} (hx : 1 < x) :
+      IntervalIntegrable (fun t ↦ primeCount K S t / t ^ 2) volume 1 x := by
+    simp only [div_eq_mul_inv]
+    refine (primeCount_mono S).intervalIntegrable.mul_continuousOn ?_
+    rw [Set.uIcc_of_le hx.le]
+    exact (continuousOn_id.pow 2).inv₀ fun _ ht ↦ pow_ne_zero _ (zero_lt_one.trans_le ht.1).ne'
+  have hsub : Set.uIcc a b ⊆ Set.Ioi (1 : ℝ) := Set.ordConnected_Ioi.uIcc_subset ha hb
+  have hLi : IntervalIntegrable (fun t ↦ Real.logIntegral t / t ^ 2) volume a b :=
+    ((Real.differentiableOn_logIntegral.continuousOn.mono hsub).div (continuousOn_id.pow 2)
+      fun _ ht ↦ pow_ne_zero _ (zero_lt_one.trans (hsub ht)).ne').intervalIntegrable
+  have hmain : (∫ t in a..b, Real.logIntegral t / t ^ 2) =
+      (Real.log (Real.log b) - Real.logIntegral b / b) -
+        (Real.log (Real.log a) - Real.logIntegral a / a) := by
+    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (f := fun t ↦ Real.log (Real.log t) - Real.logIntegral t / t) (fun t ht ↦ ?_) hLi
+    have ht₁ : 1 < t := hsub ht
+    have ht₀ := (zero_lt_one.trans ht₁).ne'
+    have hl := (Real.log_pos ht₁).ne'
+    convert ((Real.hasDerivAt_log ht₀).log hl).sub
+      ((Real.hasDerivAt_logIntegral ht₁).div (hasDerivAt_id' t) ht₀) using 1
+    field_simp
+    ring
+  have hdiff := intervalIntegral.integral_interval_sub_left (hπ hb) (hπ ha)
+  rw [intervalIntegral.integral_of_le hb.le, intervalIntegral.integral_of_le ha.le] at hdiff
+  simp_rw [sub_div, mul_div_assoc]
+  rw [intervalIntegral.integral_sub ((hπ ha).symm.trans (hπ hb)) (hLi.const_mul δ),
+    intervalIntegral.integral_const_mul]
+  linear_combination S.primeSummatory_inv_absNorm_eq b - S.primeSummatory_inv_absNorm_eq a +
+    hdiff + δ * hmain
+
+/-- **A constant and exact remainder for reciprocal prime norms.** If the prime-count error
+`E(t) = π(t) - δ Li(t)` is integrable against `dt / t²`, the remainder is `E(x) / x`
+minus the tail integral. In particular, if `E(x) / x → 0`, then `C` is the limiting constant. -/
+theorem exists_primeSummatory_inv_absNorm_sub_log_log_eq {a : ℝ} (ha : 1 < a)
+    (hint : IntegrableOn (fun t ↦ (primeCount K S t - δ * Real.logIntegral t) / t ^ 2)
+      (Set.Ioi a)) :
+    ∃ C : ℝ, ∀ x ≥ a,
+      primeSummatory K (S.indicator fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) x -
+        δ * Real.log (Real.log x) - C =
+      (primeCount K S x - δ * Real.logIntegral x) / x -
+        ∫ t in Set.Ioi x, (primeCount K S t - δ * Real.logIntegral t) / t ^ 2 := by
+  refine ⟨primeSummatory K (S.indicator fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) a -
+    δ * Real.log (Real.log a) - (primeCount K S a - δ * Real.logIntegral a) / a +
+    ∫ t in Set.Ioi a, (primeCount K S t - δ * Real.logIntegral t) / t ^ 2, ?_⟩
+  intro x hx
+  have h := S.primeSummatory_inv_absNorm_sub_log_log_eq δ ha (ha.trans_le hx)
+  rw [← intervalIntegral.integral_Ioi_sub_Ioi hint hx] at h
+  linear_combination h
 
 /-- **The transfer from `ϑ` to `π`.**  If the logarithmically weighted count of the primes of `S`
 satisfies `ϑ(x) = δx + o(x)`, then the unweighted count satisfies `π(x) = δ Li(x) + o(x/log x)`.

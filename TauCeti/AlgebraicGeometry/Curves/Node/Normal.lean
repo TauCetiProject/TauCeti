@@ -5,34 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.Node.Basic
-import TauCeti.AlgebraicGeometry.Curves.Node.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
-import TauCeti.AlgebraicGeometry.SpecialFiber.Normal
-import TauCeti.RingTheory.Node.Reduced
-import TauCeti.RingTheory.RegularLocalRing.Node.Basic
+import TauCeti.RingTheory.Node.Normal
 
 /-!
 # Normality of the smoothings of a node
 
-Let `R` be a discrete valuation ring and `a ∈ R` nonzero. The surface `xy = a` over `R`, the
-spectrum of `TauCeti.NodeAlgebra R a`, is normal, by the criterion
-`isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber` in the namespace
-`AlgebraicGeometry.Scheme.Hom`: it is flat over `R`, its generic fibre `xy = a` over the fraction
-field is smooth, and its special fibre `xy = ā` over the residue field is reduced. When `a` is not a
-unit the special fibre is the node `xy = 0`, which is not normal.
+Let `R` be an integrally closed domain and `a ∈ R` nonzero. The scheme `xy = a` over `R`, the
+spectrum of `TauCeti.NodeAlgebra R a`, is normal, since its coordinate ring is a normal domain
+(`TauCeti.NodeAlgebra.isIntegrallyClosed`).
 
-For a uniformizer `π` the ring `R[x, y] ⧸ (xy - πⁿ)` is thus normal for every `n`, although for
-`n ≥ 2` it is not regular at the origin. Such rings arise from the case `n = 1` by base change to a
-ramified extension of discrete valuation rings, which turns `π` into a power of a uniformizer times
-a unit.
+When `R` is a discrete valuation ring and `a` is not a unit, this is a normal surface whose special
+fibre is the node `xy = 0`, which is not normal. For a uniformizer `π` the ring
+`R[x, y] ⧸ (xy - πⁿ)` is thus normal for every `n`, although for `n ≥ 2` it is not regular at the
+origin. Such rings arise from the case `n = 1` by base change to a ramified extension of discrete
+valuation rings, which turns `π` into a power of a uniformizer times a unit.
 
 ## Main results
 
-* `TauCeti.NodeAlgebra.isNormalScheme_Spec`: over a discrete valuation ring, the surface `xy = a` is
-  normal for `a ≠ 0`.
+* `TauCeti.NodeAlgebra.isNormalScheme_Spec`: over an integrally closed domain, the scheme `xy = a`
+  is normal for `a ≠ 0`.
 
 ## References
 
@@ -44,25 +37,16 @@ public section
 
 universe u
 
-open AlgebraicGeometry CategoryTheory TauCeti.AlgebraicGeometry
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
 
 namespace TauCeti.NodeAlgebra
 
-/-- **The smoothings of a node are normal.** Over a discrete valuation ring `R`, the surface
+/-- **The smoothings of a node are normal.** Over an integrally closed domain `R`, the scheme
 `xy = a` is normal for every nonzero `a ∈ R`. -/
-theorem isNormalScheme_Spec {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    {a : R} (ha : a ≠ 0) : IsNormalScheme (Spec (.of (NodeAlgebra R a))) := by
-  let K := FractionRing R
-  let k := IsLocalRing.ResidueField R
-  let f := Spec.map (CommRingCat.ofHom (algebraMap R (NodeAlgebra R a)))
-  have : IsNoetherianRing (NodeAlgebra R a) := Algebra.FiniteType.isNoetherianRing R _
-  -- The generic fibre `xy = a` over `K` is regular, since `a` is a unit of `K`.
-  have : IsRegularRing (NodeAlgebra K (algebraMap R K a)) :=
-    isRegularRing_of_isUnit (isUnit_iff_ne_zero.mpr (by simpa using ha))
-  have : IsNormalScheme (genericFiber R K f).left := .of_isOpenImmersion (baseChangeIso a K).hom
-  -- The special fibre `xy = a` over the residue field is reduced.
-  have : IsReduced (specialFiber R f).left :=
-    isReduced_of_isOpenImmersion (baseChangeIso a k).hom
-  exact f.isNormalScheme_of_isNormalScheme_genericFiber_of_isReduced_specialFiber K
+theorem isNormalScheme_Spec {R : Type u} [CommRing R] [IsDomain R] [IsIntegrallyClosed R] {a : R}
+    (ha : a ≠ 0) : IsNormalScheme (Spec (.of (NodeAlgebra R a))) :=
+  have := isDomain ha
+  have := isIntegrallyClosed ha
+  inferInstance
 
 end TauCeti.NodeAlgebra

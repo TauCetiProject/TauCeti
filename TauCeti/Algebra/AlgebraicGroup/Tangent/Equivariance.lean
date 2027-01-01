@@ -117,6 +117,21 @@ theorem derivationComp_adDerivation (φ : A' →ₐc[R] A)
 
 end TauCeti
 
+open TauCeti in
+attribute [local instance] Derivation.adjointComodule in
+/-- A commutative affine group acts trivially on its Lie algebra. -/
+@[simp]
+theorem WithConv.basePointsRepresentation_adjointComodule_of_isCocomm
+    {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [Coalgebra.IsCocomm R H]
+    [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] (g : WithConv (H →ₐ[R] R)) :
+    Comodule.basePointsRepresentation (H := H)
+      (Module.Dual R (Bialgebra.CotangentSpace R H)) g = LinearMap.id := by
+  ext x
+  rw [Comodule.basePointsRepresentation_apply,
+    AlgHom.adjointComodule_endOfPoint_eq_self_of_isCocomm]
+  simp
+
 namespace BialgHom
 
 open TauCeti WithConv Derivation

@@ -41,6 +41,7 @@ def adjointModulusSqrt : WithConv (H →ₐ[R] k) →ₜ* ℂˣ :=
     exact NNReal.continuous_coe.comp (continuous_adjointModulus R H k)⟩
 
 /-- The complex character takes the positive real square root at every point. -/
+@[simp]
 theorem coe_adjointModulusSqrt_apply (g : WithConv (H →ₐ[R] k)) :
     (adjointModulusSqrt R H k g : ℂ) = Real.sqrt (adjointModulus R H k g : ℝ) := by
   rw [adjointModulusSqrt, ContinuousMonoidHom.comp_toFun]
@@ -53,7 +54,7 @@ theorem adjointModulusSqrt_eq_one_of_isCocomm [Coalgebra.IsCocomm R H] :
     adjointModulusSqrt R H k = 1 := by
   ext1 g
   apply Units.ext
-  simp [coe_adjointModulusSqrt_apply]
+  simp
 
 /-- The square root of the adjoint modulus is trivial on any compact subgroup. -/
 theorem adjointModulusSqrt_eq_one_of_mem_of_isCompact {U : Subgroup (WithConv (H →ₐ[R] k))}
@@ -80,6 +81,6 @@ theorem coe_adjointModulusSqrt_apply_ker [CommRing T] [HopfAlgebra k T]
         (LinearMap.det (M := ↥(φ.dualCotangentIntertwiner.ker.toSubmodule))
         (φ.dualCotangentIntertwiner.ker.toRepresentation g)) : ℚ≥0) : ℝ) := by
   rw [coe_adjointModulusSqrt_apply, adjointModulus_apply,
-    Derivation.det_adjointRepresentation_eq_det_ker φ, ← NNReal.coe_toRealHom, map_nnratCast]
+    BialgHom.det_adjointRepresentation_eq_det_ker φ, ← NNReal.coe_toRealHom, map_nnratCast]
 
 end TauCeti.LocalIntegration

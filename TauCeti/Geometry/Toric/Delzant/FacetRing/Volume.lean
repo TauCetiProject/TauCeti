@@ -54,7 +54,7 @@ The proof is by induction on the rank, through the facets.
   from the facets, `h = ∑ j, d j D j`, so `hⁿ = ∑ j, d j (n - 1)! vol(F j) pt`. The polytope is the
   union of the pyramids with apex `x₀` over its facets, overlapping in a null set, and the pyramid
   over `F j` has volume `d j vol(F j) / n`
-  (`TauCeti.Toric.dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin`,
+  (`TauCeti.Toric.measure_facetPolyhedron_eq_sum_measure_convexJoin`,
   `TauCeti.Toric.dualMeasure_convexJoin_facetFace_eq_mul_volume`). Hence `hⁿ = n! vol(Δ) pt`.
 
 In rank zero the polytope is a point, of volume one, and its point class is `1`.
@@ -481,8 +481,8 @@ private theorem volumeIdentity_succ {n : ℕ} (IH : VolumeIdentity.{uι, uN, uV}
   have : Nonempty ι := ⟨j₀⟩
   have hvol : hi.dualMeasure (facetPolyhedron i u c) =
       ∑ j, ENNReal.ofReal (d j / (n + 1)) * w j := by
-    rw [dualMeasure_facetPolyhedron_eq_sum_dualMeasure_convexJoin hi hΔ.isBounded hΔ.irredundant
-      hlt]
+    rw [measure_facetPolyhedron_eq_sum_measure_convexJoin hi.dualMeasure hΔ.isBounded
+      hΔ.irredundant hlt]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [dualMeasure_convexJoin_facetFace_eq_mul_volume hi (b j) (hb j) x₀, abs_of_pos (hd j)]
   have hpow : Ideal.Quotient.mk (facetIdeal i u c ℝ) (-supportClass c) ^ (n + 1) =

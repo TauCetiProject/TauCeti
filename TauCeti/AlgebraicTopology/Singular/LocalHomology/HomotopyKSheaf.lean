@@ -18,6 +18,8 @@ each compact subset `K` of `X`. For an integer `p`, the K-presheaf of cochain co
 `K ↦ C_(p - •)(M, M ∖ Z K)` (`TauCeti.localChainKPresheaf`) places the relative singular chains
 `C_n(M, M ∖ Z K)` in cochain degree `p - n`, through Mathlib's embedding
 `ComplexShape.embeddingUpIntLE p`, and restricts along the maps induced by the identity of `M`.
+A continuous map `j : N → M` induces a map of these K-presheaves
+(`TauCeti.localChainKPresheafMap`), from local chains of `N` along sets containing the preimages.
 
 This file proves that it is a homotopy K-sheaf (`TopCat.KPresheaf.IsHomotopyKSheaf`, Pardon,
 Definition A.2.5) when `Z` takes `⊥` to `∅`, unions to unions and intersections to intersections,
@@ -91,6 +93,37 @@ lemma localChainKPresheaf_map {K L : (Compacts X)ᵒᵖ} (h : K ⟶ L) :
     (localChainKPresheaf R Z p).map h =
       extendMap (localChainRestriction R (Z.monotone (leOfHom h.unop))) _ :=
   (rfl)
+
+section Map
+
+variable {N : Type w} [TopologicalSpace N] (j : C(N, M))
+
+-- The body is exposed so that the components, and with them the mapping cones formed from them, are
+-- definitionally those of `localChainMap`.
+/-- The map of K-presheaves of local chains `C_(p - •)(N, N ∖ Z' K) ⟶ C_(p - •)(M, M ∖ Z K)`
+induced by a continuous map `j : N → M`, for monotone assignments `Z'` and `Z` of subsets of `N`
+and of `M` to the compact subsets `K` of `X` with `j ⁻¹' Z K ⊆ Z' K`. -/
+@[expose]
+def localChainKPresheafMap {Z' : Compacts X →o Set N} {Z : Compacts X →o Set M}
+    (h : ∀ K, j ⁻¹' Z K ⊆ Z' K) (p : ℤ) :
+    localChainKPresheaf R Z' p ⟶ localChainKPresheaf R Z p where
+  app K := extendMap (localChainMap R j (h K.unop)) _
+  naturality _ _ _ := by
+    -- The restriction maps are by definition `extendMap (localChainRestriction ..)`
+    -- (`localChainKPresheaf_map`), between the values `(localChainKPresheaf ..).obj K`. These are
+    -- only definitionally the extended complexes in the statement of `extendMap_comp`, so
+    -- `rw [← extendMap_comp]` does not find it, and rewriting with `localChainKPresheaf_map` first
+    -- leaves an ill-typed motive; the two composites are matched with it by `Eq.trans` instead.
+    refine (extendMap_comp _ _ _).symm.trans (Eq.trans ?_ (extendMap_comp _ _ _))
+    rw [localChainRestriction_comp_localChainMap, localChainMap_comp_localChainRestriction]
+
+@[simp]
+lemma localChainKPresheafMap_app {Z' : Compacts X →o Set N} {Z : Compacts X →o Set M}
+    (h : ∀ K, j ⁻¹' Z K ⊆ Z' K) (p : ℤ) (K : (Compacts X)ᵒᵖ) :
+    (localChainKPresheafMap R j h p).app K = extendMap (localChainMap R j (h K.unop)) _ :=
+  (rfl)
+
+end Map
 
 /-- **The empty-set axiom.** If `Z ⊥ = ∅`, the chains `C(M, M ∖ Z ⊥) = C(M, M)` vanish. -/
 theorem acyclic_localChainKPresheaf_obj_bot (hZ : Z ⊥ = ∅) :

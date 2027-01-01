@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
 import Mathlib.RingTheory.RingHom.EssFiniteType
 import Mathlib.RingTheory.Unramified.Field
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.Epi
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.FieldTheory.IsSepClosed
@@ -224,10 +225,9 @@ are formally unramified. -/
 theorem FormallyUnramified.of_formallyUnramified_fiberToSpecResidueField
     (f : X ⟶ Y) [LocallyOfFiniteType f]
     (h : ∀ y : Y, FormallyUnramified (f.fiberToSpecResidueField y)) :
-    FormallyUnramified f := by
-  refine f.formallyUnramified_of_formallyUnramified_baseChange_field fun K _ s ↦ ?_
-  rw [← Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K Y s]
-  exact MorphismProperty.pullback_snd_comp (P := @FormallyUnramified) f _ _ (h _)
+    FormallyUnramified f :=
+  f.formallyUnramified_of_formallyUnramified_baseChange_field
+    ((f.forall_fiberToSpecResidueField_mem_iff @FormallyUnramified).mp h)
 
 /-- A morphism locally of finite type is formally unramified exactly when all its residue-field
 fibres are formally unramified. -/

@@ -13,6 +13,7 @@ import Mathlib.Algebra.Order.Group.Int
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Logic.Equiv.Fin.Basic
+import TauCeti.Order.Fin.InitialSegment
 
 /-!
 # Cells of the Kuhn subdivision
@@ -25,6 +26,11 @@ The facets on the last-coordinate hyperplane of a positive-scale subdivision are
 of the lower-dimensional subdivision with a zero appended. For `N > 0` the corner `N • e_n` of the
 simplex lies in a single cell (`single_last_mem_kuhnCellVertices_iff`), which is also the only cell
 with that base point (`single_last_mem_kuhnCells_iff`).
+
+`exists_subset_kuhnCellVertices_iff` recognizes the sets of vertices of a staircase chain by partial
+sums, without a chain at hand: the points have the same coordinate sum, and for any two of them all
+partial sums of one exceed those of the other by `0` or `1`. The vertex set of a chain is a maximal
+set with this property (`mem_kuhnCellVertices_iff_forall_prefixSum`).
 -/
 
 -- Cell and boundary-facet formalization adapted from TauCetiProject/TauCeti#58337.
@@ -70,6 +76,15 @@ def kuhnCellVertices {n : ℕ} (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n))
 @[simp] theorem card_kuhnCellVertices {n : ℕ} (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) :
     (kuhnCellVertices c).card = n + 1 := by
   simp [kuhnCellVertices, card_image_of_injective _ (kuhnVertex_injective c.1 c.2)]
+
+/-- The image of the vertex set of a staircase chain, listed from its last vertex to its first. -/
+theorem image_kuhnCellVertices_eq_image_rev {n : ℕ} {β : Type*} [DecidableEq β]
+    (c : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)) (f : (Fin (n + 1) → ℤ) → β) :
+    (kuhnCellVertices c).image f =
+      univ.image fun t : Fin (n + 1) ↦ f (kuhnVertex c.1 c.2 t.rev) := by
+  ext x
+  simp only [mem_image, mem_kuhnCellVertices, exists_exists_eq_and, mem_univ, true_and]
+  exact Fin.rev_surjective.exists
 
 /-- The cells are exactly the pairs whose vertex sets are contained in the grid. -/
 theorem mem_kuhnCells_iff_kuhnCellVertices_subset {n N : ℕ}
@@ -190,6 +205,71 @@ theorem kuhnCellVertices_injective (n : ℕ) : Function.Injective (kuhnCellVerti
     {c d : (Fin (n + 1) → ℤ) × Equiv.Perm (Fin n)} :
     kuhnCellVertices c = kuhnCellVertices d ↔ c = d :=
   (kuhnCellVertices_injective n).eq_iff
+
+/-- **Sets of vertices of a staircase chain by partial sums.** A finite set of integer points lies
+in the vertex set of a staircase chain exactly when all its points have the same coordinate sum and,
+for any two of them, all partial sums of one exceed those of the other by `0` or `1`. -/
+theorem exists_subset_kuhnCellVertices_iff {n : ℕ} {s : Finset (Fin (n + 1) → ℤ)} :
+    (∃ c, s ⊆ kuhnCellVertices c) ↔ ∀ x ∈ s, ∀ y ∈ s, ∑ i, x i = ∑ i, y i ∧
+      ((∀ k, prefixSum k y = prefixSum k x ∨ prefixSum k y = prefixSum k x + 1) ∨
+        ∀ k, prefixSum k x = prefixSum k y ∨ prefixSum k x = prefixSum k y + 1) := by
+  constructor
+  · rintro ⟨c, hc⟩ x hx y hy
+    obtain ⟨a, rfl⟩ := mem_kuhnCellVertices.1 (hc hx)
+    obtain ⟨b, rfl⟩ := mem_kuhnCellVertices.1 (hc hy)
+    refine ⟨by simp, (le_total a b).imp (fun hab ↦ ?_) fun hba ↦ ?_⟩
+    · exact prefixSum_kuhnVertex_eq_or_eq_add_one c.1 c.2 hab
+    · exact prefixSum_kuhnVertex_eq_or_eq_add_one c.1 c.2 hba
+  · intro h
+    obtain rfl | hne := s.eq_empty_or_nonempty
+    · exact ⟨(0, 1), empty_subset _⟩
+    obtain ⟨v, hv, hmin⟩ := s.exists_minimalFor (fun x k ↦ prefixSum k x) hne
+    have hstep {y : Fin (n + 1) → ℤ} (hy : y ∈ s) (k : ℕ) :
+        prefixSum k y = prefixSum k v ∨ prefixSum k y = prefixSum k v + 1 := by
+      refine (h v hv y hy).2.elim (fun hvy ↦ hvy k) fun hyv ↦ .inl ?_
+      have hle (k : ℕ) : prefixSum k y ≤ prefixSum k v := by have := hyv k; omega
+      exact (hle k).antisymm (hmin hy hle k)
+    -- The steps taken on the way from `v` to the points of `s` form comparable sets.
+    let U (x : Fin (n + 1) → ℤ) : Set (Fin n) :=
+      {j | prefixSum (j.val + 1) x = prefixSum (j.val + 1) v + 1}
+    have hU : IsChain (· ⊆ ·) (U '' s) := by
+      rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ -
+      refine (h x hx y hy).2.imp (fun hxy j (hj : _ = _) ↦ ?_) fun hyx j (hj : _ = _) ↦ ?_
+      · exact (hstep hy _).resolve_left (by have := hxy (j.val + 1); omega)
+      · exact (hstep hx _).resolve_left (by have := hyx (j.val + 1); omega)
+    obtain ⟨e, he⟩ := hU.exists_equiv_fin_forall_mem_iff_lt (Nat.card_fin n)
+    refine ⟨(v, e.symm), fun x hx ↦ mem_kuhnCellVertices.2 ?_⟩
+    obtain ⟨t, ht⟩ := he _ ⟨x, hx, rfl⟩
+    refine ⟨t, eq_of_sum_eq_of_forall_prefixSum_eq (by simpa using (h v hv x hx).1) fun j ↦ ?_⟩
+    have hj : prefixSum (j.val + 1) x = prefixSum (j.val + 1) v + 1 ↔ _ := ht j
+    have := hstep hx (j.val + 1)
+    rw [prefixSum_kuhnVertex, Equiv.symm_symm]
+    grind
+
+/-- **Cells are maximal.** A point with the coordinate sum of a cell is one of its vertices exactly
+when, for each of its vertices, all partial sums of one of the two points exceed those of the other
+by `0` or `1`. -/
+theorem mem_kuhnCellVertices_iff_forall_prefixSum {k : ℕ}
+    {c : (Fin (k + 1) → ℤ) × Equiv.Perm (Fin k)} {x : Fin (k + 1) → ℤ}
+    (hx : ∑ i, x i = ∑ i, c.1 i) : x ∈ kuhnCellVertices c ↔ ∀ y ∈ kuhnCellVertices c,
+      (∀ j, prefixSum j x = prefixSum j y ∨ prefixSum j x = prefixSum j y + 1) ∨
+        ∀ j, prefixSum j y = prefixSum j x ∨ prefixSum j y = prefixSum j x + 1 := by
+  have hc := exists_subset_kuhnCellVertices_iff.1 ⟨c, subset_rfl⟩
+  refine ⟨fun h y hy ↦ (hc y hy x h).2, fun h ↦ ?_⟩
+  have hsum (y) (hy : y ∈ kuhnCellVertices c) : ∑ i, x i = ∑ i, y i := by
+    obtain ⟨t, rfl⟩ := mem_kuhnCellVertices.1 hy
+    rw [hx, sum_kuhnVertex]
+  -- Adding `x` gives a subset of a cell, which has no more vertices than `c`.
+  obtain ⟨d, hd⟩ := exists_subset_kuhnCellVertices_iff (s := insert x (kuhnCellVertices c)).2 <| by
+    intro a ha b hb
+    obtain rfl | ha' := mem_insert.1 ha <;> obtain rfl | hb' := mem_insert.1 hb
+    · exact ⟨rfl, .inl fun _ ↦ .inl rfl⟩
+    · exact ⟨hsum b hb', (h b hb').symm⟩
+    · exact ⟨(hsum a ha').symm, h a ha'⟩
+    · exact hc a ha' b hb'
+  have := eq_of_subset_of_card_le ((subset_insert _ _).trans hd)
+    (by rw [card_kuhnCellVertices, card_kuhnCellVertices])
+  exact this ▸ hd (mem_insert_self _ _)
 
 /-- The only cell of the subdivision that can contain the corner `N • e_n` of the simplex is the
 staircase from it that takes its steps in decreasing order; for `N > 0` this is a cell, by
