@@ -102,18 +102,6 @@ private theorem IsThomClass.isFiberGenerator_cast
   subst hn
   exact (isThomClass_iff.1 hu).2
 
-/-- The Euler class of a relative class read in an equal degree is its Euler class read in that
-degree. -/
-private theorem eulerClass_cast [VectorBundle ℝ F E] {m n : ℕ} (h : m = n)
-    (u : (thomPair F E).singularCohomology (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2)
-      (ModuleCat.of (ZMod 2) (ZMod 2)) m) :
-    eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2)) F E n
-        (h ▸ u) =
-      h ▸ eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
-        F E m u := by
-  subst h
-  rfl
-
 variable [FiniteDimensional ℝ F] [VectorBundle ℝ F E]
 
 /-- In a degree equal to the rank there is exactly one class restricting to generators on the
