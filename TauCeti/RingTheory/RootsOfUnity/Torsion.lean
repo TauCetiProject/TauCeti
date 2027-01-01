@@ -41,6 +41,8 @@ finitely many values, since `R` has finitely many `n`-th roots of unity for each
   exactly when its image is finite.
 * `TauCeti.nsmul_eq_zero_iff_toMul_mem_rootsOfUnity`: in the group of all roots of unity of `M`,
   written additively, the elements killed by `n` are the `n`-th roots of unity.
+* `TauCeti.rootsOfUnityEquivTorsionBy`: for `n ≠ 0`, this is an isomorphism of the group of `n`-th
+  roots of unity with the `n`-torsion of the group of all roots of unity.
 * `IsPrimitiveRoot.dvd_natCard_torsion_units`: if `M` has a primitive `n`-th root of unity with
   `n ≠ 0`, then `n ∣ #μ(M)`.
 * `TauCeti.hasEnoughRootsOfUnity_natCard_torsion_units`: a domain with finitely many roots of
@@ -127,24 +129,46 @@ theorem nsmul_eq_zero_iff_toMul_mem_rootsOfUnity {M : Type*} [CommMonoid M] {n :
     n • x = 0 ↔ (x.toMul : Mˣ) ∈ rootsOfUnity n M := by
   rw [mem_rootsOfUnity, ← Subgroup.coe_pow, OneMemClass.coe_eq_one, ← toMul_nsmul, toMul_eq_one]
 
+/-- **The `n`-th roots of unity are the `n`-torsion of the group of all roots of unity**, written
+additively, for `n ≠ 0`. -/
+def rootsOfUnityEquivTorsionBy (M : Type*) [CommMonoid M] (n : ℕ) [NeZero n] :
+    Additive (rootsOfUnity n M) ≃+
+      Submodule.torsionBy ℤ (Additive (CommGroup.torsion Mˣ)) n where
+  toFun ζ := ⟨.ofMul ⟨ζ.toMul, (CommGroup.mem_torsion _).2 <| isOfFinOrder_iff_pow_eq_one.2
+      ⟨n, NeZero.pos n, (mem_rootsOfUnity _ _).1 ζ.toMul.property⟩⟩, by
+    rw [Submodule.mem_torsionBy_iff, natCast_zsmul, nsmul_eq_zero_iff_toMul_mem_rootsOfUnity]
+    exact ζ.toMul.property⟩
+  invFun x := .ofMul ⟨(x : Additive (CommGroup.torsion Mˣ)).toMul,
+    nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 <| by
+      rw [← natCast_zsmul, Submodule.smul_coe_torsionBy]⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+
+/-- The identification of the `n`-th roots of unity with the `n`-torsion of the group of all roots
+of unity does not change the underlying unit. -/
+@[simp]
+theorem coe_toMul_rootsOfUnityEquivTorsionBy {M : Type*} [CommMonoid M] {n : ℕ} [NeZero n]
+    (ζ : Additive (rootsOfUnity n M)) :
+    (((rootsOfUnityEquivTorsionBy M n ζ : Additive (CommGroup.torsion Mˣ)).toMul :
+      CommGroup.torsion Mˣ) : Mˣ) = ζ.toMul :=
+  (rfl)
+
+/-- The inverse of `rootsOfUnityEquivTorsionBy` does not change the underlying unit. -/
+@[simp]
+theorem coe_toMul_rootsOfUnityEquivTorsionBy_symm {M : Type*} [CommMonoid M] {n : ℕ} [NeZero n]
+    (x : Submodule.torsionBy ℤ (Additive (CommGroup.torsion Mˣ)) n) :
+    (((rootsOfUnityEquivTorsionBy M n).symm x).toMul : Mˣ) =
+      (x : Additive (CommGroup.torsion Mˣ)).toMul :=
+  (rfl)
+
 /-- In a commutative monoid with enough `n`-th roots of unity, exactly `n` elements of the group of
 all roots of unity, written additively, are killed by `n`. -/
 theorem natCard_torsionBy_torsion_units (M : Type*) [CommMonoid M] (n : ℕ) [NeZero n]
     [HasEnoughRootsOfUnity M n] :
-    Nat.card (Submodule.torsionBy ℤ (Additive (CommGroup.torsion Mˣ)) n) = n := by
-  have hmem (x : Submodule.torsionBy ℤ (Additive (CommGroup.torsion Mˣ)) n) :
-      ((x : Additive (CommGroup.torsion Mˣ)).toMul : Mˣ) ∈ rootsOfUnity n M :=
-    nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 <| by
-      rw [← natCast_zsmul, Submodule.smul_coe_torsionBy]
-  refine .trans (Nat.card_eq_of_bijective (fun x ↦ (⟨_, hmem x⟩ : rootsOfUnity n M))
-    ⟨fun x y h ↦ ?_, fun ζ ↦ ?_⟩) (HasEnoughRootsOfUnity.natCard_rootsOfUnity M n)
-  · simpa using h
-  · have hζ : (ζ : Mˣ) ∈ CommGroup.torsion Mˣ := (CommGroup.mem_torsion _).2 <|
-      isOfFinOrder_iff_pow_eq_one.2 ⟨n, NeZero.pos n, (mem_rootsOfUnity _ _).1 ζ.property⟩
-    refine ⟨⟨.ofMul ⟨ζ, hζ⟩, ?_⟩, Subtype.ext (by simp)⟩
-    rw [Submodule.mem_torsionBy_iff, natCast_zsmul, nsmul_eq_zero_iff_toMul_mem_rootsOfUnity,
-      toMul_ofMul]
-    exact ζ.property
+    Nat.card (Submodule.torsionBy ℤ (Additive (CommGroup.torsion Mˣ)) n) = n :=
+  (Nat.card_congr (rootsOfUnityEquivTorsionBy M n).symm.toEquiv).trans <|
+    (Nat.card_congr Additive.toMul).trans (HasEnoughRootsOfUnity.natCard_rootsOfUnity M n)
 
 /-- A domain with finitely many roots of unity has enough `w`-th roots of unity for their number
 `w = #μ(R)`: the finite group `μ(R)` of roots of unity is cyclic. -/

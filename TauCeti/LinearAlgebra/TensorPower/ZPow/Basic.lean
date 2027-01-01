@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Topology.Constructions
-import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Determinant.Trivialization
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
@@ -55,6 +54,8 @@ dual.
 * `TauCeti.tensorZPow.mul`, `TauCeti.tensorZPow.mulEquiv`: the multiplication
   `L^{⊗i} ⊗ L^{⊗j} ≃ L^{⊗(i + j)}`.
 * `TauCeti.tensorZPow.dualEquiv`: the identification of `L^{⊗(-j)}` with the dual of `L^{⊗j}`.
+* `TauCeti.tensorZPow.homEquiv`: for `i + j = k`, the identification of `L^{⊗i}` with the module of
+  linear maps `L^{⊗j} → L^{⊗k}`, given by the multiplication.
 * `TauCeti.tensorZPow.congr`: functoriality in linear equivalences `L ≃ L'`, and
   `TauCeti.tensorZPow.congrAut`, the induced action of the automorphisms of `L`.
 
@@ -64,12 +65,16 @@ dual.
   determined by its coordinates, and already by the one in a single trivialization.
 * `TauCeti.tensorZPow.trivialization_smul`: the trivialization of `L^{⊗j}` induced by `u • e` is
   `u ^ j` times the one induced by `e`.
+* `TauCeti.tensorZPow.natCard_eq`: `L^{⊗j}` has as many elements as `R`, if `L` has a
+  trivialization.
 * `TauCeti.tensorZPow.mul_trivialization`: the trivializations are multiplicative in the weight.
 * `TauCeti.tensorZPow.dualEquiv_trivialization`: the basis vectors of `L^{⊗(-j)}` and `L^{⊗j}`
   induced by `e` are dual to each other.
 * `TauCeti.tensorZPow.congr_eq_zpow_smul`, `TauCeti.tensorZPow.congr_eq_det_zpow_smul`:
   multiplication by a unit `u` on `L` induces multiplication by `u ^ j` on `L^{⊗j}`, and every
   automorphism `φ` of `L` induces multiplication by `(det φ) ^ j`.
+* `TauCeti.tensorZPow.apply_val_congr_apply`: in a trivialization of `L`, an automorphism `φ` acts
+  on `L^{⊗j}` as `φ ^ j` acts on `L`.
 
 ## References
 
@@ -195,6 +200,34 @@ theorem trivialization_smul (u : Rˣ) (e : R ≃ₗ[R] L) (j : ℤ) :
   refine (eq_trivialization_iff.2 ?_).symm
   rw [val_apply_smul, LinearEquiv.smul_apply, Submodule.coe_smul, Pi.smul_apply,
     val_trivialization_apply_self, smul_eq_mul, zpow_neg, Units.inv_mul_cancel_left]
+
+/-- **Dependence on the trivialization**: the map `L^{⊗j} → L`, `f ↦ e (f e)`, which sends
+`r • (e 1)^{⊗j}` to `r • e 1`, is multiplied by `u ^ (1 - j)` when `e` is multiplied by `u`. -/
+theorem units_smul_apply_val (u : Rˣ) (e : R ≃ₗ[R] L) (f : tensorZPow R L j) :
+    (u • e) (f.val (u • e)) = u ^ (1 - j) • e (f.val e) := by
+  rw [LinearEquiv.smul_apply, val_apply_smul, sub_eq_add_neg, zpow_add, zpow_one, mul_smul,
+    Units.smul_def u, Units.smul_def (u ^ (-j)), ← smul_eq_mul, map_smul]
+
+/-- **`L^{⊗j}` is finite** when the base ring is. -/
+instance [Finite R] : Finite (tensorZPow R L j) := by
+  cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
+  | inl h => exact inferInstance
+  | inr h =>
+    obtain ⟨e⟩ := h
+    exact .of_equiv R (trivialization e j).toEquiv
+
+/-- **`L^{⊗j}` is a cyclic group** when the base ring is, for example when it is `ℤ/n`. -/
+instance [IsAddCyclic R] : IsAddCyclic (tensorZPow R L j) := by
+  cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
+  | inl h => exact inferInstance
+  | inr h =>
+    obtain ⟨e⟩ := h
+    exact isAddCyclic_of_surjective (trivialization e j) (trivialization e j).surjective
+
+variable (R L j) in
+/-- **`L^{⊗j}` has as many elements as the base ring**, if `L` has a trivialization. -/
+theorem natCard_eq [Nonempty (R ≃ₗ[R] L)] : Nat.card (tensorZPow R L j) = Nat.card R :=
+  Nat.card_congr (trivialization (Classical.arbitrary _) j).symm.toEquiv
 
 /-! ### Weights zero, one and minus one -/
 
@@ -379,6 +412,67 @@ theorem dualEquiv_negOneEquiv_oneEquiv [Nonempty (R ≃ₗ[R] L)] (φ : Module.D
   rw [dualEquiv_apply _ _ e, val_oneEquiv_apply, ← negOneEquiv_symm_apply,
     LinearEquiv.symm_apply_apply]
 
+/-! ### Linear maps between tensor powers -/
+
+variable {k : ℤ}
+
+/-- **The linear maps `L^{⊗j} → L^{⊗k}` are the multiplications by elements of `L^{⊗i}`**, for
+`i + j = k`. If `L` has no trivialization, both sides are zero. -/
+def homEquiv (h : i + j = k) :
+    tensorZPow R L i ≃ₗ[R] (tensorZPow R L j →ₗ[R] tensorZPow R L k) :=
+  .ofBijective ((mul R L i j).compr₂
+    (LinearEquiv.ofEq _ _ (congrArg (tensorZPow R L) h)).toLinearMap) <| by
+    have hval (f : tensorZPow R L i) (g : tensorZPow R L j) (e : R ≃ₗ[R] L) :
+        ((mul R L i j).compr₂ (LinearEquiv.ofEq _ _ (congrArg (tensorZPow R L) h)).toLinearMap
+          f g).val e = f.val e * g.val e := by simp
+    cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
+    | inl _ => exact ⟨Function.injective_of_subsingleton _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+    | inr hL =>
+      obtain ⟨e⟩ := hL
+      refine ⟨fun f g hfg ↦ ext_of_apply_eq e ?_,
+        fun φ ↦ ⟨trivialization e i ((φ (trivialization e j 1)).val e), ?_⟩⟩
+      · have h1 := congrArg (fun φ ↦ (φ (trivialization e j 1)).val e) hfg
+        simpa only [hval, val_trivialization_apply_self, mul_one] using h1
+      · refine LinearMap.ext fun g ↦ ext_of_apply_eq e ?_
+        obtain ⟨r, rfl⟩ := (trivialization e j).surjective g
+        have hr : trivialization e j r = r • trivialization e j 1 := by
+          rw [← map_smul, smul_eq_mul, mul_one]
+        rw [hval, hr]
+        simp [mul_comm]
+
+/-- The coordinate of the product of `f ∈ L^{⊗i}` and `g ∈ L^{⊗j}` in `L^{⊗k}`, for `i + j = k`, is
+the product of the coordinates. -/
+@[simp]
+theorem val_homEquiv_apply (h : i + j = k) (f : tensorZPow R L i) (g : tensorZPow R L j)
+    (e : R ≃ₗ[R] L) : (homEquiv h f g).val e = f.val e * g.val e :=
+  (rfl)
+
+/-- **The trivializations induced by `e` are compatible with `homEquiv`**: for `i + j = k` the
+linear map attached to `r • (e 1)^{⊗i}` sends `s • (e 1)^{⊗j}` to `(r * s) • (e 1)^{⊗k}`. -/
+@[simp]
+theorem homEquiv_trivialization (h : i + j = k) (e : R ≃ₗ[R] L) (r s : R) :
+    homEquiv h (trivialization e i r) (trivialization e j s) = trivialization e k (r * s) :=
+  eq_trivialization_iff.2 (by simp)
+
+/-- The element of `L^{⊗i}` corresponding to a linear map `φ : L^{⊗j} → L^{⊗k}` has as coordinate
+with respect to `e` the coordinate of the image of the basis vector `(e 1)^{⊗j}`. -/
+@[simp]
+theorem val_homEquiv_symm_apply (h : i + j = k) (φ : tensorZPow R L j →ₗ[R] tensorZPow R L k)
+    (e : R ≃ₗ[R] L) : ((homEquiv h).symm φ).val e = (φ (trivialization e j 1)).val e := by
+  obtain ⟨f, rfl⟩ := (homEquiv h).surjective φ
+  rw [LinearEquiv.symm_apply_apply, val_homEquiv_apply, val_trivialization_apply_self, mul_one]
+
+/-- For `k = i + j` the linear map attached to `f ∈ L^{⊗i}` is the multiplication by `f`. -/
+theorem homEquiv_rfl_apply (f : tensorZPow R L i) :
+    homEquiv (rfl : i + j = i + j) f = mul R L i j f :=
+  LinearMap.ext fun g ↦ tensorZPow.ext fun e ↦ by simp
+
+/-- For `k = 0` the linear map attached to `f ∈ L^{⊗(-j)}` is the pairing with `f`. -/
+theorem homEquiv_neg_add_cancel_apply [Nonempty (R ≃ₗ[R] L)] (f : tensorZPow R L (-j))
+    (g : tensorZPow R L j) :
+    homEquiv (neg_add_cancel j) f g = zeroEquiv R L (dualEquiv R L j f g) :=
+  tensorZPow.ext fun e ↦ by simp [dualEquiv_apply f g e]
+
 /-! ### Functoriality -/
 
 section Congr
@@ -426,6 +520,13 @@ theorem congr_trivialization (φ : L ≃ₗ[R] L') (e : R ≃ₗ[R] L) (r : R) :
 theorem congr_mul (φ : L ≃ₗ[R] L') (f : tensorZPow R L i) (g : tensorZPow R L j) :
     congr (i + j) φ (mul R L i j f g) = mul R L' i j (congr i φ f) (congr j φ g) :=
   (rfl)
+
+/-- Functoriality is compatible with the identification of `L^{⊗i}` with the linear maps
+`L^{⊗j} → L^{⊗k}`. -/
+theorem congr_homEquiv_apply {k : ℤ} (h : i + j = k) (φ : L ≃ₗ[R] L') (f : tensorZPow R L i)
+    (g : tensorZPow R L j) :
+    congr k φ (homEquiv h f g) = homEquiv h (congr i φ f) (congr j φ g) :=
+  tensorZPow.ext fun e ↦ by simp
 
 /-- In weight zero `congr 0 φ` is the identity of `R`. -/
 @[simp]
@@ -476,11 +577,15 @@ theorem congr_eq_det_zpow_smul (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
   | inl h => exact Subsingleton.elim _ _
   | inr h =>
     obtain ⟨e⟩ := h
-    have : Module.Free R L := .of_equiv e
-    have hL : Module.finrank R L = 1 := e.finrank_eq.symm.trans (CommSemiring.finrank_self R)
-    refine congr_eq_zpow_smul (fun x ↦ ?_) f
-    rw [Units.smul_def, LinearEquiv.coe_det]
-    exact LinearMap.apply_eq_det_smul_of_finrank_eq_one hL φ.toLinearMap x
+    exact congr_eq_zpow_smul (e.apply_eq_det_smul_of_equiv φ) f
+
+/-- **In a trivialization `e` of `L`, an automorphism `φ` acts on `L^{⊗j}` as `φ ^ j` acts on `L`**:
+if `f` has coordinate `r` with respect to `e`, the coordinate `r'` of `congr j φ f` satisfies
+`e r' = (φ ^ j) (e r)`. -/
+theorem apply_val_congr_apply (e : R ≃ₗ[R] L) (φ : L ≃ₗ[R] L) (f : tensorZPow R L j) :
+    e ((congr j φ f).val e) = (φ ^ j) (e (f.val e)) := by
+  rw [congr_eq_det_zpow_smul, e.apply_eq_det_smul_of_equiv (φ ^ j), map_zpow]
+  simp [Units.smul_def, -smul_eq_mul]
 
 variable (R L j) in
 /-- The action of the automorphisms of `L` on `L^{⊗j}`. -/
