@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Regular.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.AdicCompletion.Surjective
 
 /-!
@@ -27,11 +29,15 @@ of a basic open subset.
 
 We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
 `f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
-`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective, and `Ideal.quotientMap_bijective_of_eq`, which
-transports bijectivity of `Ideal.quotientMap` along an equality of target ideals. Homomorphisms that
-are bijective modulo `I` compose (`Ideal.quotientMap_comp_bijective`). Conversely, for a composite
-`ψ ∘ φ` that is bijective modulo `I`, with `φ` surjective modulo `I`, both `φ` and `ψ` are bijective
-modulo `I` (`Ideal.quotientMap_bijective_of_comp_of_surjective`).
+`R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective. If `f ξ` is regular, it suffices that
+`R ⧸ I → S ⧸ (f ξ)` is bijective (`Ideal.quotientMap_pow_bijective_of_isRegular`). The lemma
+`Ideal.quotientMap_bijective_of_eq` transports bijectivity of `Ideal.quotientMap` along an equality
+of target ideals. Homomorphisms that are bijective modulo `I` compose
+(`Ideal.quotientMap_comp_bijective`). Conversely, for a composite `ψ ∘ φ` that is bijective modulo
+`I`, with `φ` surjective modulo `I`, both `φ` and `ψ` are bijective modulo `I`
+(`Ideal.quotientMap_bijective_of_comp_of_surjective`). Bijectivity on quotients is invariant under
+ring isomorphisms of the source and of the target that carry the ideals to each other
+(`Ideal.quotientMap_bijective_iff_of_ringEquiv`).
 
 Finally, `Ideal.map_comap_of_quotientMap_surjective` generalises Mathlib's
 `Ideal.map_comap_of_surjective`: if `f` is surjective modulo `J S` for an ideal `J` of `R`, then
@@ -42,7 +48,9 @@ algebra `A → B` that is surjective modulo `I B`, at a prime `Q` of `B` contain
 `p`, the maximal ideal of `A_p` generates that of `B_Q`
 (`Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective`), and `A_p` maps onto
 `B_Q ⧸ 𝔪_p B_Q`, the residue field of `B_Q`
-(`Ideal.quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective`).
+(`Ideal.quotientMk_map_maximalIdeal_localization_comp_surjective_of_quotientMap_surjective`). If
+`f` is bijective modulo `J S`, then moreover every ideal of `R` containing `J` is contracted from
+its extension (`Ideal.comap_map_of_quotientMap_bijective`).
 
 Separately, surjectivity modulo an ideal survives base change: if `R ⧸ J → R' ⧸ J R'` is
 surjective, then so is `A ⧸ J A → (A ⊗[R] R') ⧸ J (A ⊗[R] R')` for every `R`-algebra `A`
@@ -78,6 +86,39 @@ theorem quotientMap_bijective_congr {φ φ' : R →+* S} (e : φ = φ') {I : Ide
     Function.Bijective (quotientMap (I.map φ') φ' le_comap_map) := by
   subst e
   exact h
+
+/-- Let `f : R →+* S` induce a bijection `R ⧸ I → S ⧸ I S`. Then every ideal `J` of `R` containing
+`I` is contracted from `S`. The counterpart for the ideals of `S` is
+`Ideal.map_comap_of_quotientMap_surjective`. -/
+theorem comap_map_of_quotientMap_bijective {I J : Ideal R}
+    (h : Function.Bijective (quotientMap (I.map f) f le_comap_map)) (hJ : I ≤ J) :
+    (J.map f).comap f = J := by
+  have hmap : (J.map f).map (Quotient.mk (I.map f)) =
+      (J.map (Quotient.mk I)).map (quotientMap (I.map f) f le_comap_map) := by
+    rw [map_map, map_map, quotientMap_comp_mk]
+  have hcomap (L : Ideal (S ⧸ I.map f)) : (L.comap (Quotient.mk (I.map f))).comap f =
+      (L.comap (quotientMap (I.map f) f le_comap_map)).comap (Quotient.mk I) := by
+    rw [comap_comap, comap_comap, quotientMap_comp_mk]
+  rw [← comap_map_mk (map_mono hJ), hcomap, hmap, comap_map_of_bijective _ h, comap_map_mk hJ]
+
+/-- Bijectivity of a map of quotients is invariant under ring isomorphisms: if `f : A → B` and
+`f' : A' → B'` correspond to each other under `eA : A ≃+* A'` and `eB : B ≃+* B'`, and these carry
+the ideals `I` and `J` to `I'` and `J'`, then `A ⧸ I → B ⧸ J` is bijective if and only if
+`A' ⧸ I' → B' ⧸ J'` is. -/
+theorem quotientMap_bijective_iff_of_ringEquiv {A B A' B' : Type*} [CommRing A] [CommRing B]
+    [CommRing A'] [CommRing B'] {I : Ideal A} {J : Ideal B} {I' : Ideal A'} {J' : Ideal B'}
+    {f : A →+* B} {f' : A' →+* B'} (eA : A ≃+* A') (eB : B ≃+* B')
+    (h : ∀ a, eB (f a) = f' (eA a)) (hI : I.map (eA : A →+* A') = I')
+    (hJ : J.map (eB : B →+* B') = J') (H : I ≤ J.comap f) (H' : I' ≤ J'.comap f') :
+    Function.Bijective (quotientMap J f H) ↔ Function.Bijective (quotientMap J' f' H') := by
+  let qA := quotientEquiv I I' eA hI.symm
+  let qB := quotientEquiv J J' eB hJ.symm
+  have hq : qB ∘ quotientMap J f H = quotientMap J' f' H' ∘ qA := by
+    funext a
+    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+    simp [qA, qB, h]
+  rw [← Function.Bijective.of_comp_iff' qB.bijective, hq,
+    Function.Bijective.of_comp_iff _ qA.bijective]
 
 section Comp
 
@@ -191,6 +232,23 @@ theorem quotientMap_pow_bijective (f : R →+* S) {I : Ideal R} {ξ : R} (hI : I
     intro q
     obtain ⟨x, hx⟩ := hn q
     exact ⟨Ideal.Quotient.mk _ x, by rwa [Ideal.quotientMap_mk]⟩
+
+/-- **Bijectivity modulo the powers of a regular element may be checked modulo the element.** If
+`f ξ` is regular and the map `R ⧸ (ξ) → S ⧸ (f ξ)` induced by `f : R →+* S` is bijective, then so is
+`R ⧸ (ξ) ^ n → S ⧸ (f ξ) ^ n` for every `n`. -/
+theorem quotientMap_pow_bijective_of_isRegular (f : R →+* S) {I : Ideal R} {J : Ideal S} {ξ : R}
+    (hI : I = span {ξ}) (hJ : J = span {f ξ}) (hξ : IsRegular (f ξ)) {hIJ : I ≤ J.comap f}
+    (h : Function.Bijective (quotientMap J f hIJ)) (n : ℕ) {hn : I ^ n ≤ (J ^ n).comap f} :
+    Function.Bijective (quotientMap (J ^ n) f hn) := by
+  subst hI hJ
+  refine quotientMap_pow_bijective f rfl (fun y ↦ ?_) n fun x ↦
+    TauCeti.pow_dvd_of_map_pow_dvd f hξ fun a ha ↦ ?_
+  · obtain ⟨x, hx⟩ := h.2 (Quotient.mk _ y)
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective x
+    rw [quotientMap_mk, eq_comm, Quotient.eq, mem_span_singleton] at hx
+    exact ⟨x, hx⟩
+  · rw [← mem_span_singleton, ← Quotient.eq_zero_iff_mem] at ha ⊢
+    exact h.1 (by rw [quotientMap_mk, ha, map_zero])
 
 /-- If `A ⧸ I → B ⧸ IB` is surjective, then at a prime `Q` of `B` containing `IB`, lying over
 `p`, the maximal ideal of `A_p` generates the maximal ideal of `B_Q`. -/

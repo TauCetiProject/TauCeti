@@ -7,9 +7,11 @@ module
 
 public import TauCeti.FieldTheory.GaloisCohomology.Inflation
 public import TauCeti.FieldTheory.GaloisCohomology.Norm.Basic
+public import TauCeti.GroupTheory.GroupExtension.Cohomology
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.HerbrandQuotient
 public import Mathlib.FieldTheory.Galois.Basic
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Cyclic
 import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
@@ -63,6 +65,8 @@ Herbrand quotient, such as `h(Lˣ) = [L : K]` for local fields, bounds `H²`.
   `L`.
 * `TauCeti.H2π_eq_cyclicClass`: a `2`-cocycle with the values of the carry cocycle of `a`
   represents the class of `a`.
+* `TauCeti.cohomologyClass_factorSet_eq_cyclicClass`: an extension of `Gal(L/K)` by `Lˣ` in which a
+  lift of `g` has `n`-th power `a`, for `n` the order of `g`, has class `cyclicClass hg a`.
 * `TauCeti.map_cyclicClass`: inflation along a tower of cyclic Galois extensions sends the class of
   `a` to the class of `a ^ [M : L]`.
 * `TauCeti.map_cyclicClass_baseChange`: base change of cyclic Galois extensions with
@@ -319,6 +323,20 @@ theorem H2π_eq_cyclicClass (z : cocycles₂ (Rep.ofMulDistribMulAction (L ≃�
   -- Both values are read in `Additive Lˣ`, where `0` is `1` and the fixed element `a` is the
   -- image of `a` under `Rep.toAdditive.symm`, the identity.
   split_ifs <;> rfl
+
+/-- **The class of an extension of a cyclic Galois group is a power of a lift of the generator.**
+Let `S` be an extension of `Gal(L/K) = ⟨g⟩` by `Lˣ` that induces the Galois action. If `e` lifts `g`
+and `e ^ n = a ∈ Kˣ`, for `n` the order of `g`, then the class of `S` is `cyclicClass hg a`. -/
+theorem cohomologyClass_factorSet_eq_cyclicClass {E : Type*} [Group E]
+    {S : GroupExtension Lˣ E (L ≃ₐ[K] L)} (hact : S.InducesAction) (σ : S.Section) (hσ : σ 1 = 1)
+    {e : E} (he : S.rightHom e = g) {a : Kˣ}
+    (ha : e ^ orderOf g = S.inl (Units.map (algebraMap K L : K →* L) a)) :
+    (GroupExtension.factorSet σ hσ hact).cohomologyClass = cyclicClass hg (Additive.ofMul a) := by
+  have := isCyclic_of_forall_mem_zpowers hg
+  let _ := IsCyclic.commGroup (α := L ≃ₐ[K] L)
+  rw [cyclicClass_apply]
+  exact GroupExtension.cohomologyClass_factorSet_eq_groupCohomologyπEven hact σ hσ hg he _
+    (by simpa only [AddEquiv.apply_symm_apply, toMul_ofMul] using ha)
 
 variable [IsGalois K L]
 

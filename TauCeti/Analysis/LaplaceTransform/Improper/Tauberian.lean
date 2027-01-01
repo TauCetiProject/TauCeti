@@ -112,7 +112,7 @@ theorem hasImproperLaplace_zero_iff_isLittleO (hf : LocallyIntegrableOn f (Ici 0
   -- Both sides are statements about the primitive `Φ(t) = ∫₀^t f`.
   have hlhs : HasImproperLaplace f 0 A ↔
       Tendsto (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, f u) atTop (𝓝 A) := by
-    simp [hasImproperLaplace_iff, hf]
+    simp [hasImproperLaplace_zero_iff, hf]
   have hrhs : (fun t : ℝ ↦ ∫ u in (0 : ℝ)..t, (u : ℂ) • f u) =o[atTop] (fun t : ℝ ↦ t) ↔
       Tendsto (fun t : ℝ ↦ (∫ u in (0 : ℝ)..t, f u) -
         t⁻¹ • ∫ s in (0 : ℝ)..t, ∫ u in (0 : ℝ)..s, f u) atTop (𝓝 0) := by

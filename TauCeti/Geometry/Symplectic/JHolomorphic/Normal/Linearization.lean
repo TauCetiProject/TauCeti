@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
-public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient.Basic
 
 /-!
 # Descent of the Cauchy–Riemann linearization to normal directions

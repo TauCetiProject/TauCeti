@@ -22,6 +22,8 @@ is nondegenerate without these assumptions. For a root datum, there may be a cen
 
 * `RootPairing.Base.cartanMatrix_apply_int`: the entries of the Cartan matrix of an integral root
   datum are pairings.
+* `RootPairing.Base.cartanMatrixIn_apply_eq_of_apply_root_eq`: a map matching simple roots and
+  simple coroots matches the entries of the Cartan matrices.
 * `RootPairing.Base.cartanMatrix_nondegenerate'`: the Cartan matrix is nondegenerate, without
   the assumptions that the roots and the coroots span and that the ring is a domain.
 -/
@@ -36,6 +38,23 @@ theorem cartanMatrix_apply_int {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y
     {P : RootPairing ι ℤ X Y} (b : P.Base) (i j : b.support) :
     b.cartanMatrix i j = P.pairing i j := by
   simpa using b.algebraMap_cartanMatrixIn_apply ℤ i j
+
+/-- **Matching simple roots and simple coroots have the same Cartan matrix.** If a map `f` of the
+weight modules carries the simple roots of `b` to simple roots of `c` along `e`, and the simple
+coroots take the same values on the simple roots and on their images, then the entries of the Cartan
+matrices agree along `e`. The map `S → R` need not be injective, since `RootPairing.pairingIn` is
+chosen from the pairing in `R` alone. -/
+theorem cartanMatrixIn_apply_eq_of_apply_root_eq {ι ι₂ R M N M₂ N₂ : Type*} [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+    {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} (S : Type*) [CommRing S] [Algebra S R]
+    [P.IsValuedIn S] [Q.IsValuedIn S] (b : P.Base) (c : Q.Base) (f : M → M₂)
+    (e : b.support → c.support) (hroot : ∀ i : b.support, f (P.root i) = Q.root (e i))
+    (hcoroot : ∀ i j : b.support, Q.coroot' (e i) (f (P.root j)) = P.coroot' i (P.root j))
+    (i j : b.support) : c.cartanMatrixIn S (e i) (e j) = b.cartanMatrixIn S i j := by
+  have h : Q.pairing (e i) (e j) = P.pairing i j := by
+    rw [← Q.root_coroot'_eq_pairing, ← hroot, hcoroot, P.root_coroot'_eq_pairing]
+  simp only [cartanMatrixIn_def, pairingIn, h]
 
 /-- **The Cartan matrix of a finite crystallographic root pairing over a commutative ring of
 characteristic zero is nondegenerate.** Unlike in `RootPairing.Base.cartanMatrix_nondegenerate`, the

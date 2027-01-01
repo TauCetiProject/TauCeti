@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Separation.Regular
 public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.InductiveDimension.Functions
+import TauCeti.Topology.Bases.Pi
 
 /-!
 # Embeddings into Cantor space
@@ -17,6 +18,12 @@ and zero dimensional. Empty spaces are included.
 
 The construction uses a countable clopen basis and its Boolean indicator coordinates.
 The clopen-coordinate embedding argument also appears in Mathlib's `Nobeling.isClosedEmbedding`.
+
+The spaces with a closed embedding into `ℕ → Bool` are exactly the compact Hausdorff second
+countable totally disconnected spaces (`TauCeti.exists_isClosedEmbedding_nat_bool_iff`). Second
+countability cannot be dropped: a power `ι → Bool` embeds only when `ι` is countable
+(`TauCeti.exists_isEmbedding_pi_bool_nat_bool_iff`), so `ℝ → Bool` is a compact Hausdorff totally
+disconnected space that does not embed.
 
 ## References
 
@@ -89,5 +96,32 @@ theorem exists_isEmbedding_nat_bool_iff :
   · rintro ⟨h0, h2, hz⟩
     obtain ⟨f, hf⟩ := exists_isInducing_nat_bool (X := X)
     exact ⟨f, hf.isEmbedding⟩
+
+/-- A space admits a closed embedding into Cantor space `ℕ → Bool` if and only if it is compact,
+Hausdorff, second countable and totally disconnected, that is, compact, metrizable and totally
+disconnected. For instance the middle-thirds Cantor set and the `p`-adic integers do. -/
+theorem exists_isClosedEmbedding_nat_bool_iff :
+    (∃ f : X → (ℕ → Bool), IsClosedEmbedding f) ↔
+      CompactSpace X ∧ T2Space X ∧ SecondCountableTopology X ∧ TotallyDisconnectedSpace X := by
+  constructor
+  · rintro ⟨f, hf⟩
+    exact ⟨hf.compactSpace, hf.isEmbedding.t2Space, hf.isEmbedding.secondCountableTopology,
+      hf.isEmbedding.isTotallyDisconnected_range.1
+        (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
+  · rintro ⟨_, _, _, _⟩
+    obtain ⟨f, hf⟩ := (exists_isEmbedding_nat_bool_iff (X := X)).2
+      ⟨inferInstance, inferInstance, inferInstance⟩
+    exact ⟨f, hf.continuous.isClosedEmbedding hf.injective⟩
+
+/-- A power `ι → Bool` of the two-point discrete space embeds into Cantor space `ℕ → Bool` if and
+only if the index type `ι` is countable. So `ℝ → Bool` does not embed, although it is compact,
+Hausdorff and totally disconnected: it is not first countable. -/
+theorem exists_isEmbedding_pi_bool_nat_bool_iff {ι : Type*} :
+    (∃ f : (ι → Bool) → (ℕ → Bool), IsEmbedding f) ↔ Countable ι := by
+  refine ⟨fun ⟨f, hf⟩ ↦ ?_, fun _ ↦ ?_⟩
+  · have := hf.secondCountableTopology
+    simpa [countable_univ_iff, (inferInstance : NontrivialTopology Bool)] using
+      (firstCountableTopology_pi_iff (π := fun _ : ι ↦ Bool)).1 inferInstance |>.2
+  · exact exists_isEmbedding_nat_bool_iff.2 ⟨inferInstance, inferInstance, inferInstance⟩
 
 end TauCeti

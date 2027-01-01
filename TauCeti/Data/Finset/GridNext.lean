@@ -28,6 +28,8 @@ This describes a finite subdivision of a time interval without enumerating its p
 
 * `Finset.pairwiseDisjoint_Ioc_gridNext`: the intervals `(s, G.gridNext s]`, `s ∈ G`, are pairwise
   disjoint.
+* `Finset.exists_mem_Ico_gridNext`, `Finset.biUnion_Ioc_gridNext`: the intervals between
+  consecutive points of the grid cover the interval between two of its points.
 * `Finset.sum_gridNext_sub`: telescoping along a finite grid.
 * `Finset.exists_sum_filter_gridNext_sub_eq`: telescoping along a finite grid before a time `r`.
 
@@ -104,6 +106,36 @@ theorem pairwiseDisjoint_Ioc_gridNext (G : Finset ι) :
   rcases lt_or_gt_of_ne hne with h | h
   · exact Set.Ioc_disjoint_Ioc_of_le (gridNext_le hs' h)
   · exact (Set.Ioc_disjoint_Ioc_of_le (gridNext_le hs h)).symm
+
+/-- If a downward closed property holds at `a` and fails at `b`, for points `a` and `b` of `G`, then
+it holds at some point of `G` in `[a, b)` and fails at its successor. -/
+private theorem exists_and_not_gridNext {a b : ι} (ha : a ∈ G) (hb : b ∈ G) {p : ι → Prop}
+    (hp : ∀ ⦃u v⦄, u ≤ v → p v → p u) (hpa : p a) (hpb : ¬p b) :
+    ∃ s ∈ G, s ∈ Set.Ico a b ∧ p s ∧ ¬p (G.gridNext s) := by
+  classical
+  have hne : {s ∈ G | p s}.Nonempty := ⟨a, mem_filter.2 ⟨ha, hpa⟩⟩
+  obtain ⟨hsG, hs⟩ := mem_filter.1 (max'_mem _ hne)
+  have hmax (u : ι) (hu : u ∈ G) (hpu : p u) : u ≤ max' _ hne :=
+    le_max' _ u (mem_filter.2 ⟨hu, hpu⟩)
+  have hsb : max' _ hne < b := lt_of_not_ge fun h ↦ hpb (hp h hs)
+  exact ⟨_, hsG, ⟨hmax a ha hpa, hsb⟩, hs, fun h ↦
+    (lt_gridNext_iff.2 ⟨b, hb, hsb⟩).not_ge (hmax _ (gridNext_mem hsG) h)⟩
+
+/-- A point `x ∈ [a, b)`, with `a` and `b` in `G`, lies in one of the intervals `[s, G.gridNext s)`
+for a point `s ∈ [a, b)` of `G`. -/
+theorem exists_mem_Ico_gridNext {a b x : ι} (ha : a ∈ G) (hb : b ∈ G) (hx : x ∈ Set.Ico a b) :
+    ∃ s ∈ G, s ∈ Set.Ico a b ∧ x ∈ Set.Ico s (G.gridNext s) := by
+  simpa using exists_and_not_gridNext ha hb (p := (· ≤ x)) (fun _ _ ↦ le_trans) hx.1 hx.2.not_ge
+
+/-- The intervals `(s, G.gridNext s]`, for the points `s ∈ [a, b)` of `G`, cover `(a, b]` if `a` and
+`b` are points of `G`. -/
+theorem biUnion_Ioc_gridNext {a b : ι} (ha : a ∈ G) (hb : b ∈ G) :
+    ⋃ s ∈ {s ∈ G | s ∈ Set.Ico a b}, Set.Ioc s (G.gridNext s) = Set.Ioc a b := by
+  ext x
+  simp only [Set.mem_iUnion₂, mem_filter, exists_prop, and_assoc]
+  refine ⟨fun ⟨s, _, hs, hx⟩ ↦ ⟨hs.1.trans_lt hx.1, hx.2.trans (gridNext_le hb hs.2)⟩, fun hx ↦ ?_⟩
+  simpa using exists_and_not_gridNext ha hb (p := (· < x)) (fun _ _ ↦ lt_of_le_of_lt) hx.1
+    hx.2.not_gt
 
 /-- **Telescoping along a finite grid.** -/
 theorem sum_gridNext_sub {M : Type*} [AddCommGroup M] (f : ι → M) {a b : ι} (ha : a ∈ G)

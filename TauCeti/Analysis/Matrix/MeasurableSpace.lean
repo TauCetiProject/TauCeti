@@ -6,6 +6,8 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Normed.Lp.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
@@ -89,6 +91,17 @@ def matrixVecMeasurableEquiv {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
 theorem matrixVecMeasurableEquiv_apply {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
     (A : Matrix m n α) : matrixVecMeasurableEquiv p A = WithLp.toLp p A.vec :=
   (rfl)
+
+open scoped Matrix Kronecker in
+/-- Vectorization turns `X ↦ A * X * B + C` into the affine map with linear part `Bᵀ ⊗ₖ A`. -/
+theorem _root_.Matrix.matrixVecMeasurableEquiv_mul_mul_add {R ι κ ι' κ' : Type*}
+    [CommRing R] [MeasurableSpace R] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+    (A : Matrix ι' ι R) (B : Matrix κ κ' R) (C : Matrix ι' κ' R) (X : Matrix ι κ R)
+    (p : ENNReal) :
+    matrixVecMeasurableEquiv p (A * X * B + C) =
+      Matrix.toLpLin p p (Bᵀ ⊗ₖ A) (matrixVecMeasurableEquiv p X) +
+        matrixVecMeasurableEquiv p C := by
+  simp [Matrix.kronecker_mulVec_vec]
 
 @[simp]
 theorem matrixVecMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
@@ -221,6 +234,14 @@ theorem measurable_matrix_mul {l m n R : Type*} [Fintype m] [MeasurableSpace R]
   simp only [Matrix.mul_apply]
   exact Finset.measurable_sum _ fun k _ =>
     measurable_fst.eval_matrix.mul measurable_snd.eval_matrix
+
+open scoped Matrix.Norms.Frobenius in
+/-- The squared Frobenius norm of a product is jointly measurable in its factors. -/
+@[fun_prop]
+theorem measurable_frobenius_norm_mul_sq {l m n R : Type*} [Fintype l] [Fintype m] [Fintype n]
+    [NormedRing R] [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] :
+    Measurable fun p : Matrix l m R × Matrix m n R ↦ ‖p.1 * p.2‖ ^ 2 :=
+  (by fun_prop : Measurable fun X : Matrix l n R ↦ ‖X‖ ^ 2).comp measurable_matrix_mul
 
 /-- The Gram matrix `X * Xᴴ` is measurable in `X`. -/
 @[fun_prop]

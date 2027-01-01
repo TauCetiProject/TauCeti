@@ -24,6 +24,8 @@ conjugation `a ↦ u a u` by a self-adjoint unitary `u`.
 
 ## Main declarations
 
+* `TauCeti.StarGrading.GradedDerives`: preservation of a set by the graded commutator with a
+  homogeneous element.
 * `TauCeti.StarGrading A`: a grading, an involutive `⋆`-automorphism, coerced to functions through
   `EquivLike`, `AlgEquivClass` and `StarRingEquivClass` instances; `StarGrading.trivial`, and
   `StarGrading.op`, the grading of `Aᵐᵒᵖ` induced by a grading of `A`.
@@ -161,6 +163,52 @@ theorem eq_zero_of_mem_even_of_mem_odd {a : A} (he : a ∈ γ.even) (ho : a ∈ 
   simpa using h2
 
 theorem mem_even_trivial (a : A) : a ∈ (trivial A).even := mem_even.mpr (trivial_apply a)
+
+section Derives
+
+variable (γ)
+
+/-- A homogeneous element `d` *graded-derives* a set `B` if the graded commutator of `d` with every
+element of `B` lies in `B`: this is `d * b - b * d` for even `d`, and `d * b - γ b * d` for odd
+`d`. -/
+def GradedDerives (B : Set A) (d : A) : Prop :=
+  d ∈ γ.even ∧ (∀ b ∈ B, d * b - b * d ∈ B) ∨ d ∈ γ.odd ∧ ∀ b ∈ B, d * b - γ b * d ∈ B
+
+variable {γ}
+
+/-- Unfolding formula for `TauCeti.StarGrading.GradedDerives`. -/
+theorem gradedDerives_iff {B : Set A} {d : A} :
+    γ.GradedDerives B d ↔
+      d ∈ γ.even ∧ (∀ b ∈ B, d * b - b * d ∈ B) ∨ d ∈ γ.odd ∧ ∀ b ∈ B, d * b - γ b * d ∈ B :=
+  Iff.rfl
+
+/-- For even elements the graded commutator is the ordinary commutator. -/
+theorem gradedDerives_iff_of_mem_even {B : Set A} {d : A} (hd : d ∈ γ.even) :
+    γ.GradedDerives B d ↔ ∀ b ∈ B, d * b - b * d ∈ B := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Or.inl ⟨hd, h⟩⟩
+  rcases h with ⟨-, h⟩ | ⟨ho, h⟩
+  · exact h
+  · simpa only [eq_zero_of_mem_even_of_mem_odd hd ho, zero_mul, mul_zero] using h
+
+/-- For odd elements the second term in the graded commutator is twisted by the grading. -/
+theorem gradedDerives_iff_of_mem_odd {B : Set A} {d : A} (hd : d ∈ γ.odd) :
+    γ.GradedDerives B d ↔ ∀ b ∈ B, d * b - γ b * d ∈ B := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Or.inr ⟨hd, h⟩⟩
+  rcases h with ⟨he, h⟩ | ⟨-, h⟩
+  · simpa only [eq_zero_of_mem_even_of_mem_odd he hd, zero_mul, mul_zero] using h
+  · exact h
+
+/-- Zero graded-derives every set containing zero. -/
+theorem gradedDerives_zero {B : Set A} (h : 0 ∈ B) : γ.GradedDerives B 0 :=
+  (gradedDerives_iff_of_mem_even (zero_mem _)).mpr fun _ _ ↦ by simpa using h
+
+/-- For the trivial grading, graded-deriving `B` is deriving `B`. -/
+@[simp]
+theorem gradedDerives_trivial {B : Set A} {d : A} :
+    (trivial A).GradedDerives B d ↔ ∀ b ∈ B, d * b - b * d ∈ B := by
+  exact gradedDerives_iff_of_mem_even (mem_even_trivial d)
+
+end Derives
 
 /-! ### The even/odd decomposition -/
 

@@ -234,7 +234,7 @@ theorem exists_unitary_frame_isFredholm_and_index_eq_index
   have hJ₄ (α : M) : ContDiffOn ℝ (4 : ℕ∞) (almostComplexInChartAt I α J)
       (univ ×ˢ (extChartAt I α).target) := (hJ α).of_le (by exact_mod_cast le_top)
   have hJs (z : ℝ × ℝ) (y : M) :=
-    contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt isOpen_univ hJ₄ (mem_univ z) y
+    contMDiffAt_mk_of_contDiffOn_almostComplexInChartAt (hJ₄ y) (Filter.univ_mem (f := 𝓝 z))
   have hJₑs := contMDiff_mk_of_contDiffOn_almostComplexInChartAt_of_eq isOpen_univ hJ₄
     (φ := fun t ↦ realChart p.cylindricalEndLift (p.endSign * T₀, t))
     ((contDiff_realChart p.contDiff_cylindricalEndLift).comp
