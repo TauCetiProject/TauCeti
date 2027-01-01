@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.RingTheory.PowerSeries.PiTopology
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.QCalculus.Series
+import Mathlib.Analysis.Normed.Ring.Lemmas
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.PowerSeries.PiTopology
 import TauCeti.RingTheory.PowerSeries.PiTopology.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
 
@@ -25,11 +28,14 @@ converges for the coefficientwise topology of `𝕜⟦X⟧` that comes from the 
 need not be complete. The expansion of the function `1 / (z; u)_∞` for `‖z‖ < 1`, over a complete
 field, is `TauCeti.hasSum_inv_tprod_one_sub_mul_pow`.
 
-The proof iterates the shift identity `(1 - X) U_u(X) = U_u(u X)`.
+The proof iterates the shift identity `(1 - X) U_u(X) = U_u(u X)`. Substituting `t Xᵈ` for `X`
+gives `∏_{r ≥ 1} (1 - uʳ t Xᵈ)⁻¹ = U_u(u t Xᵈ)`, the form of the factors of the cycle index of the
+matrix algebra over a finite field.
 
 ## Main results
 
 * `TauCeti.hasProd_inv_one_sub_pow_mul_X`: Euler's product in `𝕜⟦X⟧`.
+* `TauCeti.hasProd_inv_one_sub_pow_mul_C_mul_X_pow`: Euler's product at `t Xᵈ`.
 
 ## References
 
@@ -63,5 +69,27 @@ theorem hasProd_inv_one_sub_pow_mul_X {𝕜 : Type*} [NormedField 𝕜] {u : �
           rw [← mul_assoc, PowerSeries.inv_mul_cancel _ (by simp), one_mul]
       _ = _ := by rw [one_sub_X_mul_qPochhammerInvSeries hunit, map_mul]
   simpa using WithPiTopology.hasProd_rescale_pow hu (by simp) hshift
+
+/-- **Euler's product at `t Xᵈ`** in `𝕜⟦X⟧`: for `‖u‖ < 1` in a normed field `𝕜`, `t ∈ 𝕜` and
+`d ≠ 0`, `∏_{r ≥ 1} (1 - uʳ t Xᵈ)⁻¹ = U_u(u t Xᵈ) = ∑_{k ≥ 0} uᵏ tᵏ X ^ (d k) / (u; u)ₖ`, the
+product converging unconditionally for the coefficientwise topology. The factors are indexed by
+`r - 1`. -/
+theorem hasProd_inv_one_sub_pow_mul_C_mul_X_pow {𝕜 : Type*} [NormedField 𝕜] {u : 𝕜} (hu : ‖u‖ < 1)
+    (t : 𝕜) {d : ℕ} (hd : d ≠ 0) :
+    HasProd (fun r : ℕ ↦ (1 - C (u ^ (r + 1) * t) * X ^ d : 𝕜⟦X⟧)⁻¹)
+      (expand d hd (rescale (u * t) (qPochhammerInvSeries u))) := by
+  -- Apply the continuous substitution `ψ : X ↦ t Xᵈ` to Euler's product.
+  let ψ : 𝕜⟦X⟧ →+* 𝕜⟦X⟧ := (expand d hd : 𝕜⟦X⟧ →ₐ[𝕜] 𝕜⟦X⟧).toRingHom.comp (rescale t)
+  have hψ (f : 𝕜⟦X⟧) : ψ f = expand d hd (rescale t f) := rfl
+  have h := (hasProd_inv_one_sub_pow_mul_X hu).map ψ
+    ((WithPiTopology.continuous_expand d hd).comp (WithPiTopology.continuous_coe_rescale t))
+  rw [hψ, rescale_rescale] at h
+  refine h.congr_fun fun r ↦ ?_
+  have h1 : ψ (1 - C (u ^ (r + 1)) * X) = 1 - C (u ^ (r + 1) * t) * X ^ d := by
+    simp [hψ, rescale_X, expand_C, expand_X, mul_assoc]
+  have h0 (a : 𝕜) : constantCoeff (1 - C a * X ^ d : 𝕜⟦X⟧) ≠ 0 := by
+    simp [zero_pow hd]
+  rw [Function.comp_apply, eq_comm, PowerSeries.eq_inv_iff_mul_eq_one (h0 _), ← h1, ← map_mul,
+    PowerSeries.inv_mul_cancel _ (by simp), map_one]
 
 end TauCeti

@@ -146,6 +146,14 @@ theorem universalSigned_exsLast (s : Bool) {k : ℕ}
   | zero => simp
   | succ k ih => cases s <;> simp [ih]
 
+@[simp]
+theorem universalSigned_allsLast (s : Bool) {k : ℕ}
+    (φ : L.BoundedFormulaInf ι α (n + k)) :
+    universalSigned s (allsLast φ) ↔ (k = 0 ∨ s = true) ∧ universalSigned s φ := by
+  induction k with
+  | zero => simp
+  | succ k ih => cases s <;> simp [ih]
+
 /-- Atomic formulas belong to either signed class. -/
 theorem IsAtomic.universalSigned {φ : L.BoundedFormulaInf ι α n} (h : φ.IsAtomic) (s : Bool) :
     universalSigned s φ := by

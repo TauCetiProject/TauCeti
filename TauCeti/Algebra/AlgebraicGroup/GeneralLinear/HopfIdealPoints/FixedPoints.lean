@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Presentation
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Fixed points of a coefficient endomorphism on a presented matrix point group
@@ -56,7 +55,7 @@ variable (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation 
 `f : B →+* A`, a presented point over `A` is the image of a presented point over `B` exactly
 when its matrix is the image of an invertible matrix over `B`: that matrix satisfies the
 equations of the Hopf ideal over `B` because its image does over `A`, by
-`TauCeti.GeneralLinear.map_hopfIdealPointsSubgroup_eq_inf_range_of_injective`. -/
+`TauCeti.GeneralLinear.IntegralPointsPresentation.map_mem_iff_of_injective`. -/
 theorem mem_range_map_iff {f : B →+* A} (hinj : Function.Injective f) {x : P.val} :
     x ∈ (Q.map P f).range ↔
       (x : Matrix.GeneralLinearGroup (Fin n) A) ∈
@@ -64,17 +63,9 @@ theorem mem_range_map_iff {f : B →+* A} (hinj : Function.Injective f) {x : P.v
   refine ⟨?_, fun hx => ?_⟩
   · rintro ⟨g, rfl⟩
     exact ⟨g, (Q.coe_map P f g).symm⟩
-  · -- Read `f` as a homomorphism of `ℤ`-algebras, the form in which the Hopf ideal sees it.
-    have hφ : Function.Injective f.toIntAlgHom := by rwa [RingHom.toIntAlgHom_coe]
-    have hmem : (x : Matrix.GeneralLinearGroup (Fin n) A) ∈
-        hopfIdealPointsSubgroup n I A ⊓
-          (Matrix.GeneralLinearGroup.map (n := Fin n) f).range :=
-      Subgroup.mem_inf.mpr ⟨P.property.le x.property, hx⟩
-    rw [← f.toIntAlgHom_toRingHom,
-      ← map_hopfIdealPointsSubgroup_eq_inf_range_of_injective n I hφ,
-      f.toIntAlgHom_toRingHom] at hmem
-    obtain ⟨g, hg, hgx⟩ := hmem
-    exact ⟨⟨g, Q.property.ge hg⟩, Subtype.ext ((Q.coe_map P f _).trans hgx)⟩
+  · obtain ⟨g, hg⟩ := hx
+    exact ⟨⟨g, (Q.map_mem_iff_of_injective P hinj).mp (hg ▸ x.property)⟩,
+      Subtype.ext ((Q.coe_map P f _).trans hg)⟩
 
 /-- A presented point is fixed by the endomorphism induced by a ring endomorphism `τ` of the
 value ring exactly when each of its matrix entries is fixed by `τ`. -/

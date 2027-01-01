@@ -41,6 +41,7 @@ The diagonal element `natDiagGL` itself, `diag(a₁,...,aₙ)` in `GL_n(ℚ)`, i
   `diagCoset a` for a positive divisibility chain `a` (Smith normal form).
 * `mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset`: an element whose double coset is `diagCoset a`
   lies in the double coset of `natDiagGL n a`.
+* `multiplicity_diagCoset_mul_ne_zero`: `T(a b)` occurs in the product `T(a) · T(b)`.
 * `diagCoset_bijective`: positive divisibility chains biject with the double cosets.
 * `diagCosetEquiv`: that bijection as an equivalence, the canonical index of the double
   cosets.
@@ -183,6 +184,19 @@ lemma diagCoset_eq_iff (a b : Fin n → ℕ) :
     doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) =
     doubleCoset (natDiagGL n b) (SLnZ n) (SLnZ n) := by
   rw [diagCoset, diagCoset, HeckeCoset.eq_iff]
+
+/-- `T(a b)` occurs in `T(a) · T(b)`, for positive `a` and `b`. They need not be divisibility
+chains. -/
+lemma multiplicity_diagCoset_mul_ne_zero {a b : Fin n → ℕ} (ha : ∀ i, 0 < a i)
+    (hb : ∀ i, 0 < b i) :
+    multiplicity (SLnZ n) (SLnZ n) (SLnZ n) ((diagCoset a).rep : GL (Fin n) ℚ)
+      ((diagCoset b).rep : GL (Fin n) ℚ) ((diagCoset (a * b)).rep : GL (Fin n) ℚ) ≠ 0 := by
+  have h : diagCoset (a * b) = HeckeCoset.mk (SLnZ n) (SLnZ n)
+      (⟨natDiagGL n a, natDiagGL_mem_posDetInt n a⟩ *
+        ⟨natDiagGL n b, natDiagGL_mem_posDetInt n b⟩) :=
+    (diagCoset_def _).trans (HeckeCoset.mk_congr_val (natDiagGL_mul n a b ha hb).symm)
+  rw [h, diagCoset_def, diagCoset_def]
+  exact HeckeCoset.multiplicity_rep_mk_mul_ne_zero _ _
 
 end DiagCoset
 

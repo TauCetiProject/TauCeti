@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Separated
 import TauCeti.AlgebraicGeometry.ValuativeCriterion
 
 /-!
@@ -75,8 +76,8 @@ theorem restrictIntegralPointsHom_injective [IsSeparated G.hom]
       P.left ≫ G.hom = Spec.map (CommRingCat.ofHom (algebraMap R R)) := by
     rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
     exact Over.w P
-  have hPQ := G.specOverMap_comp_injective hRK (a₁ := Over.homMk P.left (hw P))
-    (a₂ := Over.homMk Q.left (hw Q)) <| Over.OverMorphism.ext <| by
+  have hPQ := G.specOverMap_comp_injective (IsScalarTower.toAlgHom R R B) hRK
+    (a₁ := Over.homMk P.left (hw P)) (a₂ := Over.homMk Q.left (hw Q)) <| Over.OverMorphism.ext <| by
       simpa only [Over.comp_left, TauCeti.AlgebraicGeometry.specOverMap_left,
         AlgHom.toRingHom_eq_coe, IsScalarTower.coe_toAlgHom, Over.homMk_left,
         restrictIntegralPointsHom_apply_left] using congrArg Over.Hom.left h

@@ -61,24 +61,13 @@ theorem exists_isLeftResolution_biproduct_corestrict_freeOne [Module.Finite R D]
         Nonempty (K.X n ≅ ⨁ fun _ : ι ↦ (corestrict f).obj (freeOne R D)) := by
   have : Module.Projective R V := (isProjective_iff V).mp hV
   obtain ⟨W, ⟨e⟩⟩ := f.exists_corestrict_iso_of_injective hf V h
-  -- Corestriction keeps the underlying module (`corestrict_obj_coe`), so `e` gives a linear
-  -- equivalence between `W` and `V`.
-  have hW : isProjective R D W := (isProjective_iff W).mpr
-    (.of_equiv (M := V) (ComoduleCat.isoToLinearEquiv R _ (incl.mapIso e)).symm)
-  obtain ⟨K, ε, hε, hK⟩ := exists_isLeftResolution ⊤
-    (fun W ↦ ∃ (ι : Type) (_ : Finite ι), Nonempty (W ≅ ⨁ fun _ : ι ↦ freeOne R D))
-    (fun _ _ _ _ _ ↦ trivial)
-    (fun W ⟨_, _, ⟨e⟩⟩ ↦ ⟨(isProjective R D).prop_of_iso e.symm <|
-      (isProjective R D).prop_of_isLimit_fan (biproduct.isLimit _) fun _ ↦
-        (isProjective_iff _).mpr inferInstance, trivial⟩)
-    (fun V _ _ ↦ have ⟨n, p, hp⟩ := exists_biproduct_freeOne_surjective V
-      ⟨_, ⟨Fin n, inferInstance, ⟨Iso.refl _⟩⟩, p, hp⟩) W hW trivial
-  have hεe : IsLeftResolution (K := ((corestrict f).mapHomologicalComplex _).obj K)
-      ((corestrict f).map ε ≫ e.hom) := by
-    rw [IsLeftResolution, Functor.map_comp]
-    exact ComoduleCat.IsLeftResolution.comp_iso (hε.corestrict f) (incl.mapIso e)
-  refine ⟨_, _, hεe, fun n ↦ ?_⟩
-  obtain ⟨ι, _, ⟨i⟩⟩ := hK n
+  obtain ⟨K, ε, hε, hK⟩ := f.exists_isLeftResolution_corestrict
+    (𝒲 := fun W ↦ ∃ (ι : Type) (_ : Finite ι), Nonempty (W ≅ ⨁ fun _ : ι ↦ freeOne R D))
+    (fun V _ ↦ have ⟨n, p, hp⟩ := exists_biproduct_freeOne_surjective V
+      ⟨_, ⟨(isProjective R D).prop_of_isLimit_fan (biproduct.isLimit _) fun _ ↦
+        isProjective_free R D R, Fin n, inferInstance, ⟨Iso.refl _⟩⟩, p, hp⟩) e hV
+  refine ⟨_, ε, hε, fun n ↦ ?_⟩
+  obtain ⟨-, ι, _, ⟨i⟩⟩ := hK n
   -- The `n`-th term of the corestricted complex is the corestriction of `K.X n`.
   exact ⟨ι, inferInstance, ⟨(corestrict f).mapIso i ≪≫ (corestrict f).mapBiproduct _⟩⟩
 

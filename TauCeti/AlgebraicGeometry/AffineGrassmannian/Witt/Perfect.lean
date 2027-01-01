@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.Ring.Perfect
 public import TauCeti.Algebra.Module.ProjectiveLattice.Determinant
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
 public import TauCeti.RingTheory.WittVector.Defs
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Incidence
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -31,7 +32,10 @@ Scholze.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor p n k`: the same functor on perfect
   `k`-algebras with `p = 0`, for a commutative ring `k`.
 * `TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_apply`: maps of `k`-algebras act
-  by base change.
+  by base change, in particular structure maps
+  (`TauCeti.AffineGrassmannian.perfectAlgebraWittLatticeFunctor_map_perfectStructureMap`).
+* `TauCeti.AffineGrassmannian.exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff`: on perfect
+  `k`-algebras, equality of two lattices is a closed condition.
 * `TauCeti.AffineGrassmannian.determinantWittLatticeSubfunctor p n N`: the lattices of determinant
   `p ^ N`.
 
@@ -138,5 +142,32 @@ theorem perfectAlgebraWittLatticeFunctor_map_apply
     (perfectAlgebraWittLatticeFunctor p n k).map f Λ =
       Λ.awayNatCastBaseChange (WittVector.map (f.hom.hom : S.obj →+* T.obj)) :=
   (rfl)
+
+/-- The structure map `S → T` of a perfect algebra `T` over a perfect `k`-algebra `S` acts on Witt
+vector lattices by base change along `W(S) → W(T)`. -/
+theorem perfectAlgebraWittLatticeFunctor_map_perfectStructureMap
+    {S : (CommAlgCat.isPerfectFpAlgebra.{u} (R := k) p).FullSubcategory}
+    (T : (CommAlgCat.isPerfectFpAlgebra.{u} (R := S.obj) p).FullSubcategory)
+    (Λ : ProjectiveLattice (WittVector p S.obj) (Localization.Away (p : WittVector p S.obj))
+      (Fin n → Localization.Away (p : WittVector p S.obj))) :
+    (perfectAlgebraWittLatticeFunctor p n k).map (CommAlgCat.perfectStructureMap T) Λ =
+      Λ.awayNatCastBaseChange (WittVector.map (algebraMap S.obj T.obj)) :=
+  -- By definition, the restriction of scalars of `T` to `k` has the same underlying ring as `T`.
+  congrArg (fun f : S.obj →+* T.obj ↦ Λ.awayNatCastBaseChange (WittVector.map f))
+    (RingHom.ext (CommAlgCat.perfectStructureMap_hom_hom_apply T))
+
+/-- **The functor of Witt vector lattices has closed diagonal.** For two lattices over a perfect
+`k`-algebra `S` there is an ideal of `S` which a map `S ⟶ T` of perfect `k`-algebras kills exactly
+when the base changes of the two lattices to `T` agree. -/
+theorem exists_ideal_perfectAlgebraWittLatticeFunctor_map_eq_iff {n : ℕ} {k : Type v} [CommRing k]
+    {S : CommAlgCat.PerfectFpAlgCat.{u} p k}
+    (Λ Λ' : (perfectAlgebraWittLatticeFunctor p n k).obj S) :
+    ∃ I : Ideal S.obj, ∀ {T : CommAlgCat.PerfectFpAlgCat.{u} p k} (φ : S ⟶ T),
+      (perfectAlgebraWittLatticeFunctor p n k).map φ Λ =
+        (perfectAlgebraWittLatticeFunctor p n k).map φ Λ' ↔
+          I ≤ RingHom.ker (φ.hom.hom : S.obj →+* T.obj) := by
+  refine ⟨wittIncidenceIdeal Λ Λ' ⊔ wittIncidenceIdeal Λ' Λ, fun {T} φ ↦ ?_⟩
+  rw [perfectAlgebraWittLatticeFunctor_map_apply, perfectAlgebraWittLatticeFunctor_map_apply,
+    wittIncidenceIdeal_sup_le_ker_iff T.property.natCast_eq_zero]
 
 end TauCeti.AffineGrassmannian

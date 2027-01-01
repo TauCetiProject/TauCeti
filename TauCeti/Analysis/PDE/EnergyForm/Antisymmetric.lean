@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Ellipticity.InverseCoercive
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
@@ -22,11 +23,13 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.PlaneWave
 import TauCeti.Analysis.PDE.ClassicalSolution
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Drift
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.Wkp.MeyersSerrin
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -49,7 +52,7 @@ and `g` are bounded, and then it needs only entries of `K` that are locally Lips
 row divergence is bounded in terms of its Lipschitz constant
 (`TauCeti.norm_le_of_eq_sum_fderiv_of_lipschitzOnWith`), and adding such a `K` to a bounded
 principal coefficient `a` is the same as adding `g` to the drift
-(`TauCeti.PDE.energyFormH1_add_eq_of_transpose_eq_neg`). In particular a uniformly elliptic `a`
+(`TauCeti.PDE.energyFormH1_add_eq_of_transpose_eq_neg`). In particular an inverse-coercive `a`
 whose antisymmetric part `a - aₛ` is Lipschitz on `Ω` has, on `H¹(Ω) × H¹₀(Ω)`, the energy form of
 its symmetric part `aₛ = (a + aᵀ) / 2` with the row divergence of `a - aₛ` added to the drift
 (`TauCeti.PDE.exists_energyFormH1_eq_coefficientSymmetricPart`). A constant antisymmetric matrix has
@@ -127,7 +130,7 @@ All in the `TauCeti.PDE` namespace, except
   Lipschitz entries and essentially bounded `g`.
 * `energyFormH1_add_eq_of_transpose_eq_neg`: adding such an antisymmetric matrix field to the
   principal coefficient adds its row divergence to the drift.
-* `exists_energyFormH1_eq_coefficientSymmetricPart`: a uniformly elliptic coefficient with
+* `exists_energyFormH1_eq_coefficientSymmetricPart`: an inverse-coercive coefficient with
   Lipschitz antisymmetric part may be replaced by its symmetric part and a bounded drift.
 * `MeasureTheory.AEStronglyMeasurable.coefficientSymmetricPart`: the symmetric part of a measurable
   coefficient field is measurable, as `exists_energyFormH1_eq_coefficientSymmetricPart` requires.
@@ -541,20 +544,22 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.coefficientSymmetricPart {n X 
   exact ((continuous_id.add continuous_id.matrix_transpose).const_smul
     (1 / 2 : ℝ)).comp_aestronglyMeasurable ha
 
-/-- **The antisymmetric part of the principal coefficient is a bounded drift.** Let `a` be uniformly
-elliptic on `Ω`, with measurable symmetric part `aₛ = (a + aᵀ) / 2`, and let `b`, `c` be bounded
-and measurable. If the antisymmetric part `a - aₛ` of `a` is `L`-Lipschitz on `Ω` as a field of
-bilinear forms, there is a measurable field `g`, bounded on `Ω` by `n² L`, such that on
-`H¹(Ω) × H¹₀(Ω)` the energy form of `(a, b, c)` is that of `(aₛ, b + g, c)`. The field `g` is the
-row divergence `gᵢ = ∑ⱼ ∂ⱼ(a - aₛ)ᵢⱼ` of `a - aₛ`. -/
+/-- **The antisymmetric part of the principal coefficient is a bounded drift.** Let `a` be
+inverse-coercive on `Ω` (`TauCeti.PDE.IsUniformlyEllipticAE`), with measurable symmetric part
+`aₛ = (a + aᵀ) / 2`, and let `b`, `c` be measurable and bounded almost everywhere on `Ω`. If the
+antisymmetric part `a - aₛ` of `a` is `L`-Lipschitz on `Ω` as a field of bilinear forms, there is a
+measurable field `g`, bounded on `Ω` by `n² L`, such that on `H¹(Ω) × H¹₀(Ω)` the energy form of
+`(a, b, c)` is that of `(aₛ, b + g, c)`. The field `g` is the row divergence
+`gᵢ = ∑ⱼ ∂ⱼ(a - aₛ)ᵢⱼ` of `a - aₛ`. -/
 theorem exists_energyFormH1_eq_coefficientSymmetricPart {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
     {lam Lam beta gamma : ℝ}
     (hS : AEStronglyMeasurable (fun x ↦ coefficientSymmetricPart (a x)) (mu.restrict Ω))
-    (hell : UniformlyEllipticOn (Ω : Set (EuclideanSpace ℝ ι)) a lam Lam) {L : ℝ≥0}
+    (hell : IsUniformlyEllipticAE mu (Ω : Set (EuclideanSpace ℝ ι)) a lam Lam) {L : ℝ≥0}
     (hL : LipschitzOnWith L (fun x ↦ matrixBilinearForm (a x - coefficientSymmetricPart (a x))) Ω)
     (hb : AEStronglyMeasurable b (mu.restrict Ω)) (hc : AEStronglyMeasurable c (mu.restrict Ω))
-    (hb_bound : ∀ x ∈ Ω, ‖b x‖ ≤ beta) (hc_bound : ∀ x ∈ Ω, ‖c x‖ ≤ gamma) :
+    (hb_bound : ∀ᵐ x ∂mu.restrict Ω, ‖b x‖ ≤ beta)
+    (hc_bound : ∀ᵐ x ∂mu.restrict Ω, ‖c x‖ ≤ gamma) :
     ∃ g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι, AEStronglyMeasurable g (mu.restrict Ω) ∧
       (∀ x ∈ Ω, ‖g x‖ ≤ Fintype.card ι ^ 2 * L) ∧
       (∀ x i, g x i = ∑ j, fderiv ℝ (fun y ↦ (a y - coefficientSymmetricPart (a y)) i j) x
@@ -571,14 +576,19 @@ theorem exists_energyFormH1_eq_coefficientSymmetricPart {a : EuclideanSpace ℝ 
     fun x i ↦ by simp [g]
   have hgb : ∀ x ∈ Ω, ‖g x‖ ≤ Fintype.card ι ^ 2 * L := fun x hx ↦
     norm_le_of_eq_sum_fderiv_of_lipschitzOnWith hKij (Ω.isOpen.mem_nhds hx) (hgi x)
-  have hKb : ∀ x ∈ Ω, ‖matrixBilinearForm (K x)‖ ≤ Lam + Lam := fun x hx ↦ by
-    rw [matrixBilinearForm_sub]
-    exact (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm (S x))).trans
-      (add_le_add (hell.opNorm_matrixBilinearForm_le hx)
-        (hell.coefficientSymmetricPart.opNorm_matrixBilinearForm_le hx))
+  -- `K` is continuous on `Ω`, so its almost-everywhere bound holds at every point of `Ω`.
+  have hKc : ContinuousOn (fun x ↦ ‖matrixBilinearForm (K x)‖) Ω :=
+    (continuous_norm (E := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ)).comp_continuousOn
+      hL.continuousOn
+  have hKb : ∀ x ∈ Ω, ‖matrixBilinearForm (K x)‖ ≤ Lam + Lam :=
+    ContinuousOn.le_of_ae_le (μ := mu) Ω.isOpen hKc continuousOn_const <| by
+      filter_upwards [hell.ae_opNorm_matrixBilinearForm_le,
+        hell.coefficientSymmetricPart.ae_opNorm_matrixBilinearForm_le] with x hax hSx
+      rw [matrixBilinearForm_sub]
+      exact (norm_sub_le (matrixBilinearForm (a x)) (matrixBilinearForm (S x))).trans
+        (add_le_add hax hSx)
   have hcoeff : MemLp (fun x ↦ energyIntegrand (S x) (b x) (c x)) ⊤ (mu.restrict Ω) :=
-    memLp_energyIntegrand_of_bounds hell.upper_nonneg hS hb hc
-      (fun x hx ↦ hell.coefficientSymmetricPart.upper_bound hx) hb_bound hc_bound
+    hell.coefficientSymmetricPart.memLp_energyIntegrand hS hb hc hb_bound hc_bound
   refine ⟨g, aestronglyMeasurable_of_ae_eq_sum_fderiv (ae_of_all _ hgi), hgb, hgi, fun u v ↦ ?_⟩
   have haSK : a = S + K := funext fun x ↦ by simp [K]
   rw [haSK]
@@ -711,14 +721,14 @@ theorem energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport
   obtain ⟨Λ, β, hKb, hgb⟩ := exists_bounds_of_hasCompactSupport hK hg hKc hKΩ
   -- A cutoff equal to `1` near the support of `K` moves `v` into `H¹₀(Ω)` without changing its jet
   -- where the coefficients live.
-  obtain ⟨χ, M, hχ, -, hχ1, hχc, hχΩ, hM, hχM, hgradM⟩ :=
+  obtain ⟨χ, M, hχ, -, hχ1, hχc, hχΩ, -, hχM, hgradM⟩ :=
     hKc.isCompact.exists_contDiff_cutoff_with_bounds Ω.isOpen hKΩ
-  set w := W1p.contDiffSMul χ hχ hM (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v
+  set w := W1p.contDiffSMul χ hχ (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v
   have hw : w ∈ w1p0Submodule mu Ω 2 :=
-    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hχ hM _ _ hχc hχΩ v
+    W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by simp) hχ _ _ hχc hχΩ v
   have hjet : ∀ᵐ x ∂mu.restrict Ω, x ∈ tsupport K → jetField v x = jetField w x := by
-    filter_upwards [W1p.value_contDiffSMul_ae hχ hM (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v,
-      W1p.gradient_contDiffSMul_ae hχ hM (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v]
+    filter_upwards [W1p.value_contDiffSMul_ae hχ (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v,
+      W1p.gradient_contDiffSMul_ae hχ (fun x _ ↦ hχM x) (fun x _ ↦ hgradM x) v]
       with x hv hgr hx
     have h1 : χ =ᶠ[𝓝 x] fun _ ↦ 1 :=
       Filter.eventually_of_mem (isOpen_interior.mem_nhds (hχ1 hx)) fun y hy ↦ interior_subset hy

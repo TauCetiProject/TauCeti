@@ -10,9 +10,10 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Analysis.Normed.Operator.Mul
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
-# Unit and unitary norms in C⋆-rings
+# Norms of units, unitary elements and orthogonal sums in C⋆-rings
 
 In a C⋆-ring, left and right multiplication by a unitary element preserve the norm
 (`CStarRing.norm_coe_unitary_mul`, `CStarRing.norm_mul_coe_unitary`), so unitary conjugation
@@ -38,10 +39,15 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
 * `CStarRing.norm_inv_norm_sq_smul_star_mul_self`: normalizing `x⋆ x` by `‖x‖ ^ 2` gives an
   element of norm `1`.
 * `CStarRing.norm_self_mul_star_mul_self`: `‖a * star a * a‖ = ‖a‖ ^ 3` in a C⋆-ring.
+* `CStarRing.norm_add_sq_le_of_star_mul_eq_zero`,
+  `CStarRing.norm_sum_sq_le_of_pairwise_star_mul_eq_zero`: the Pythagorean inequality
+  `‖x + y‖ ^ 2 ≤ ‖x‖ ^ 2 + ‖y‖ ^ 2` for `star x * y = 0`, and its version for finite sums.
 * `ContinuousLinearMap.opNorm_mulLeftRight_apply_apply_self`: the operator norm of
   `E ↦ a * E * a` is `‖a‖ ^ 2` in a C⋆-ring.
 * `TauCeti.norm_star_mul_self_sub_one_le`: `‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖)` in any
   seminormed ring with isometric star.
+* `TauCeti.eq_zero_of_mul_eq_zero_of_dense_span`: in a C⋆-ring, an element which annihilates a set
+  with dense span is zero.
 -/
 
 public section
@@ -64,6 +70,18 @@ theorem TauCeti.norm_star_mul_self_sub_one_le {A : Type*} [SeminormedRing A] [St
   calc _ ≤ ‖star (a - 1)‖ * ‖a - 1‖ + ‖star (a - 1)‖ + ‖a - 1‖ :=
         (norm_add₃_le).trans (by gcongr; exact norm_mul_le _ _)
     _ = ‖a - 1‖ * (2 + ‖a - 1‖) := by rw [norm_star]; ring
+
+/-- In a C⋆-ring, an element `a` with `a * s = 0` for all `s` in a set with dense span is zero. -/
+theorem TauCeti.eq_zero_of_mul_eq_zero_of_dense_span {R A : Type*} [Semiring R]
+    [NonUnitalNormedRing A] [StarRing A] [CStarRing A] [Module R A] [SMulCommClass R A A]
+    {S : Set A} (hS : Dense (Submodule.span R S : Set A)) {a : A} (h : ∀ s ∈ S, a * s = 0) :
+    a = 0 := by
+  have hc : Continuous (LinearMap.mulLeft R a) :=
+    (continuous_const_mul a).congr fun x ↦ (LinearMap.mulLeft_apply R a x).symm
+  have := hc.apply_mem_of_dense_span hS (p := ⊥) isClosed_singleton
+    (fun s hs ↦ by rw [LinearMap.mulLeft_apply, h s hs]; exact zero_mem _) (star a)
+  rw [LinearMap.mulLeft_apply, Submodule.mem_bot] at this
+  exact mul_star_self_eq_zero.1 this
 
 namespace CStarRing
 
@@ -125,9 +143,36 @@ theorem norm_average_unitary_conj_le {𝕜 ι : Type*} [RCLike 𝕜] [NormedAlge
     _ = s.card * ‖x‖ := by simp only [norm_unitary_conj, Finset.sum_const, nsmul_eq_mul]
 
 /-- Normalizing `x⋆ x` by `‖x‖ ^ 2` gives an element of norm `1`. -/
-theorem norm_inv_norm_sq_smul_star_mul_self [NormedSpace ℝ E] {x : E} (hx : x ≠ 0) :
+theorem norm_inv_norm_sq_smul_star_mul_self {R : Type*} [NonUnitalNormedRing R] [StarRing R]
+    [CStarRing R] [NormedSpace ℝ R] {x : R} (hx : x ≠ 0) :
     ‖(‖x‖ ^ 2)⁻¹ • (star x * x)‖ = 1 := by
   simp [norm_smul, norm_star_mul_self, ← sq, hx]
+
+/-- **Pythagorean inequality** in a C⋆-ring: if `star x * y = 0`, then
+`‖x + y‖ ^ 2 ≤ ‖x‖ ^ 2 + ‖y‖ ^ 2`. -/
+theorem norm_add_sq_le_of_star_mul_eq_zero {R : Type*} [NonUnitalNormedRing R] [StarRing R]
+    [CStarRing R] {x y : R} (h : star x * y = 0) : ‖x + y‖ ^ 2 ≤ ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
+  have h' : star y * x = 0 := by simpa using congrArg star h
+  have hxy : star (x + y) * (x + y) = star x * x + star y * y := by
+    simp [add_mul, mul_add, h, h']
+  rw [norm_sq, norm_sq, norm_sq, hxy]
+  exact norm_add_le _ _
+
+/-- **Pythagorean inequality** for finite sums in a C⋆-ring: if `star (d i) * d j = 0` for distinct
+`i, j ∈ s`, then `‖∑ i ∈ s, d i‖ ^ 2 ≤ ∑ i ∈ s, ‖d i‖ ^ 2`. -/
+theorem norm_sum_sq_le_of_pairwise_star_mul_eq_zero {ι R : Type*} [NonUnitalNormedRing R]
+    [StarRing R] [CStarRing R] {s : Finset ι} {d : ι → R}
+    (hd : (s : Set ι).Pairwise fun i j ↦ star (d i) * d j = 0) :
+    ‖∑ i ∈ s, d i‖ ^ 2 ≤ ∑ i ∈ s, ‖d i‖ ^ 2 := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih =>
+    rw [Finset.sum_cons, Finset.sum_cons]
+    refine (norm_add_sq_le_of_star_mul_eq_zero ?_).trans
+      (add_le_add_right (ih (hd.mono (by simp))) _)
+    rw [Finset.mul_sum]
+    exact Finset.sum_eq_zero fun j hj ↦
+      hd (by simp) (by simp [hj]) (ne_of_mem_of_not_mem hj ha).symm
 
 /-- In a C⋆-ring, `‖a * star a * a‖ = ‖a‖ ^ 3`. -/
 theorem norm_self_mul_star_mul_self {R : Type*} [NonUnitalNormedRing R] [StarRing R]

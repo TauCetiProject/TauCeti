@@ -26,8 +26,8 @@ and universal number quantification `∀ⁿ φ`.
   specializations.
 * `TauCeti.SecondOrder.Theory`: sets of second-order sentences.
 * `TauCeti.SecondOrder.BoundedFormula.relabel`, `subst`, `substBoundN`, `substLast`,
-  `substLastShift`, `liftN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`, `exsS`, and
-  `exs`: variable-management combinators and quantifier closures.
+  `substLastShift`, `liftN`, `insertN`, `renameS`, `liftS`, `allsN`, `allsS`, `alls`, `exsN`,
+  `exsS`, and `exs`: variable-management combinators and quantifier closures.
 * `TauCeti.SecondOrder.BoundedFormula.wrapQ` and `peelMatch`: polarity-indexed unbounded number
   quantifier wrapper and size-decreasing quantifier matcher.
 * `TauCeti.SecondOrder.BoundedFormula.IsSetQF`: language-polymorphic predicate for formulas
@@ -580,6 +580,66 @@ section SubstBoundNSimp
   | allN _ ih => rw [substBoundN_allN, Term.liftSubst_var, ih]
   | allS _ ih => rw [substBoundN_allS, ih]
 
+/-- Two successive bound number-variable substitutions compose into a single substitution. -/
+theorem substBoundN_substBoundN {m k n s : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k))
+    (τ : Fin k → L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β m s) :
+    (φ.substBoundN σ).substBoundN τ =
+      φ.substBoundN fun i => (σ i).subst (Sum.elim (Term.var ∘ Sum.inl) τ) := by
+  induction φ generalizing k n with
+  | falsum => rfl
+  | equal => simp only [substBoundN_equal, Term.subst_sumElim_subst_sumElim_var_inl]
+  | rel => simp only [substBoundN_rel, Term.subst_sumElim_subst_sumElim_var_inl]
+  | mem => simp only [substBoundN_mem, Term.subst_sumElim_subst_sumElim_var_inl]
+  | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
+  | allN _ ih => simp only [substBoundN_allN, ih, Term.subst_liftSubst_liftSubst]
+  | allS _ ih => simp [ih]
+
+/-- Free number-variable substitution commutes with bound number-variable substitution,
+substituting `σ` inside the bound-substitution terms. -/
+theorem subst_substBoundN {m n s : ℕ} (σ : α → L.Term α')
+    (τ : Fin m → L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β m s) :
+    (φ.substBoundN τ).subst σ =
+      (φ.subst σ).substBoundN fun i =>
+        (τ i).subst (Sum.elim (Term.relabel Sum.inl ∘ σ) (Term.var ∘ Sum.inr)) := by
+  induction φ generalizing n with
+  | falsum => rfl
+  | equal =>
+    simp only [substBoundN_equal, subst_equal,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | rel =>
+    simp only [substBoundN_rel, subst_rel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | mem =>
+    simp only [substBoundN_mem, subst_mem,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
+  | allN _ ih =>
+    simp only [substBoundN_allN, subst_allN, ih, Term.subst_liftSubst_sumElim_relabel_inl]
+  | allS _ ih => simp [ih]
+
+/-- Free-variable relabelling commutes with bound number-variable substitution, relabelling
+the free number variables inside the bound-substitution terms. -/
+theorem relabel_substBoundN {m n s : ℕ} (f : α → α') (g : β → β')
+    (τ : Fin m → L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β m s) :
+    (φ.substBoundN τ).relabel f g =
+      (φ.relabel f g).substBoundN fun i => (τ i).relabel (Sum.map f id) := by
+  induction φ generalizing n with
+  | falsum => rfl
+  | equal =>
+    simp only [substBoundN_equal, relabel_equal, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | rel =>
+    simp only [substBoundN_rel, relabel_rel, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | mem =>
+    simp only [substBoundN_mem, relabel_mem, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_sumElim_relabel_inl_subst_sumElim_var_inl]
+  | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
+  | allN _ ih =>
+    simp only [substBoundN_allN, relabel_allN, ih, ← Term.subst_sumElim_var_eq_relabel,
+      Term.subst_liftSubst_sumElim_relabel_inl]
+  | allS _ ih => simp [ih]
+
 end SubstBoundNSimp
 
 /-- Substitute `t` for the most recently bound number variable (`Fin.last n`). -/
@@ -598,6 +658,13 @@ preserving all existing bound variable indices (`Fin.castSucc`). -/
 def liftN {n s : ℕ} (φ : BoundedFormula L α β n s) : BoundedFormula L α β (n + 1) s :=
   φ.substBoundN (fun i => &(i.castSucc))
 
+/-- Insert an unused bound number variable at position `p : Fin (n + 1)`, keeping bound
+variables below `p` unchanged and shifting those at or above `p` up by `1` via
+`Fin.succAbove`. -/
+def insertN {n s : ℕ} (p : Fin (n + 1)) (φ : BoundedFormula L α β n s) :
+    BoundedFormula L α β (n + 1) s :=
+  φ.substBoundN (fun i => &(p.succAbove i))
+
 theorem substLast_def {n s : ℕ} (t : L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β (n + 1) s) :
     φ.substLast t = φ.substBoundN (Fin.snoc (fun i => &i) t) :=
   (rfl)
@@ -610,6 +677,15 @@ theorem substLastShift_def {n s : ℕ} (t : L.Term (α ⊕ Fin (n + 1)))
 theorem liftN_def {n s : ℕ} (φ : BoundedFormula L α β n s) :
     φ.liftN = φ.substBoundN (fun i => &(i.castSucc)) :=
   (rfl)
+
+theorem insertN_def {n s : ℕ} (p : Fin (n + 1)) (φ : BoundedFormula L α β n s) :
+    φ.insertN p = φ.substBoundN (fun i => &(p.succAbove i)) :=
+  (rfl)
+
+/-- Inserting an unused bound number variable at `Fin.last n` agrees with `liftN`. -/
+@[simp] theorem insertN_last {n s : ℕ} (φ : BoundedFormula L α β n s) :
+    φ.insertN (Fin.last n) = φ.liftN := by
+  simp [insertN_def, liftN_def]
 
 /-- Simultaneous renaming of bound set variables. -/
 def renameS {n s s' : ℕ} (τ : Fin s → Fin s') :
@@ -717,6 +793,19 @@ theorem renameS_comp {n s s' s'' : ℕ} (τ : Fin s → Fin s') (τ' : Fin s' �
     simp only [renameS_allS, ih]
     congr 2
     exact Fin.snoc_comp_snoc_castSucc_comp (Fin.castSucc ∘ τ') (Fin.last _) τ
+
+/-- Bound set-variable renaming commutes with bound number-variable substitution. -/
+theorem renameS_substBoundN {m n s s' : ℕ} (τ : Fin s → Fin s')
+    (σ : Fin m → L.Term (α ⊕ Fin n)) (φ : BoundedFormula L α β m s) :
+    (φ.substBoundN σ).renameS τ = (φ.renameS τ).substBoundN σ := by
+  induction φ generalizing n s' with
+  | falsum => rfl
+  | equal => rfl
+  | rel => rfl
+  | mem t X => cases X <;> rfl
+  | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
+  | allN _ ih => simp [ih]
+  | allS _ ih => simp [ih]
 
 end RenameSSimp
 
@@ -843,6 +932,10 @@ inductive IsSetQF : {n s : ℕ} → BoundedFormula L α β n s → Prop
 @[simp] theorem isSetQF_exN_iff {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
     (∃ⁿ φ).IsSetQF ↔ φ.IsSetQF := by simp [exN_def]
 
+@[simp] theorem isSetQF_wrapQ_iff {isEx : Bool} {n s : ℕ} {φ : BoundedFormula L α β (n + 1) s} :
+    (wrapQ isEx φ).IsSetQF ↔ φ.IsSetQF := by
+  cases isEx <;> simp
+
 @[simp] theorem not_isSetQF_exS {n s : ℕ} (φ : BoundedFormula L α β n (s + 1)) :
     ¬ (∃ˢ φ).IsSetQF := by simp [exS_def]
 
@@ -900,6 +993,11 @@ theorem IsSetQF.substLastShift {n s : ℕ} {φ : BoundedFormula L α β (n + 1) 
 theorem IsSetQF.liftN {n s : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF) :
     φ.liftN.IsSetQF := by
   rw [liftN_def]; exact h.substBoundN _
+
+/-- Inserting an unused bound number variable preserves `IsSetQF`. -/
+theorem IsSetQF.insertN {n s : ℕ} {p : Fin (n + 1)} {φ : BoundedFormula L α β n s}
+    (h : φ.IsSetQF) : (φ.insertN p).IsSetQF := by
+  rw [insertN_def]; exact h.substBoundN _
 
 /-- Bound set-variable renaming preserves `IsSetQF`. -/
 theorem IsSetQF.renameS {n s s' : ℕ} {φ : BoundedFormula L α β n s} (h : φ.IsSetQF)

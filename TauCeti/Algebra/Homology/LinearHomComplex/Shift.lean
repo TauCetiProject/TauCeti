@@ -34,7 +34,7 @@ mapping cocone `Cone(f∨)⟦-1⟧` of the transpose, is `TauCeti.linearHomCompl
 
 ## Main definitions
 
-* `TauCeti.linearHomComplexLeftShiftIso`: `Hom(K⟦a⟧, L) ≅ Hom(K, L)⟦-a⟧`.
+* `TauCeti.linearHomComplexLeftShiftIso`: `Hom(K⟦a⟧, L) ≅ Hom(K, L)⟦b⟧` for `a + b = 0`.
 * `TauCeti.linearHomComplexRightShiftIso`: `Hom(K, L⟦a⟧) ≅ Hom(K, L)⟦a⟧`.
 * `CochainComplex.shiftLinearDualShiftIso`: for `n = n' + 2 a`, the comparison
   `(K∨⟦-n⟧)⟦a⟧ ≅ (K⟦a⟧)∨⟦-n'⟧` of the targets of the adjoints of a dimension-`n` pairing on `K`
@@ -81,31 +81,33 @@ section LeftShift
 
 variable (K L : CochainComplex C ℤ) (a : ℤ)
 
-/-- **Shifting the source of a Hom complex.** The `R`-linear Hom complex out of the shift
-`K⟦a⟧` is the shift by `-a` of the Hom complex out of `K`. In degree `n` the inverse sends a
-cochain `γ` of degree `n + -a` from `K` to the cochain `Cochain.leftShift γ a n` from `K⟦a⟧`,
-whose components are those of `γ` multiplied by `(-1)^(a n + a (a - 1) / 2)`
-(`TauCeti.linearHomComplexLeftShiftIso_inv_f_apply`). -/
-def linearHomComplexLeftShiftIso :
-    linearHomComplex R (K⟦a⟧) L ≅ (linearHomComplex R K L)⟦-a⟧ :=
+/-- **Shifting the source of a Hom complex.** For `a + b = 0`, the `R`-linear Hom complex out of
+the shift `K⟦a⟧` is the shift by `b` of the Hom complex out of `K`. In degree `n` the inverse
+sends a cochain `γ` of degree `n + b` from `K` to the cochain `Cochain.leftShift γ a n` from
+`K⟦a⟧`, whose components are those of `γ` multiplied by `(-1)^(a n + a (a - 1) / 2)`
+(`TauCeti.linearHomComplexLeftShiftIso_inv_f_apply`). The shift `b` is a separate argument so
+that for `a = -n` the target can be written `Hom(K, L)⟦n⟧` rather than `Hom(K, L)⟦-(-n)⟧`. -/
+def linearHomComplexLeftShiftIso (b : ℤ) (h : a + b = 0) :
+    linearHomComplex R (K⟦a⟧) L ≅ (linearHomComplex R K L)⟦b⟧ :=
   (HomologicalComplex.Hom.isoOfComponents
-    (fun n ↦ (Cochain.leftShiftLinearEquiv R K L (n + -a) a n (by omega)).toModuleIso)
+    (fun n ↦ (Cochain.leftShiftLinearEquiv R K L (n + b) a n (by omega)).toModuleIso)
     (by
       rintro n m rfl
       ext γ
       dsimp only [LinearEquiv.toModuleIso]
+      obtain rfl : b = -a := by omega
       simpa [Int.negOnePow_neg] using Cochain.δ_leftShift γ a n (n + 1) _ (n + 1 + -a) _)).symm
 
-variable {K L a}
+variable {K L a} {b : ℤ} {h : a + b = 0}
 
 /-- The inverse of `TauCeti.linearHomComplexLeftShiftIso` in degree `n` is Mathlib's
 `Cochain.leftShift`. -/
 @[simp]
 theorem linearHomComplexLeftShiftIso_inv_f_apply (n : ℤ)
-    (γ : ((linearHomComplex R K L)⟦-a⟧).X n) :
+    (γ : ((linearHomComplex R K L)⟦b⟧).X n) :
     dsimp% only [linearHomComplex_X, shiftFunctor_obj_X']
-      ((linearHomComplexLeftShiftIso R K L a).inv.f n).hom γ =
-        Cochain.leftShift (n := n + -a) γ a n (by omega) :=
+      ((linearHomComplexLeftShiftIso R K L a b h).inv.f n).hom γ =
+        Cochain.leftShift (n := n + b) γ a n (by omega) :=
   (rfl)
 
 /-- The forward map of `TauCeti.linearHomComplexLeftShiftIso` in degree `n` is Mathlib's
@@ -114,20 +116,20 @@ theorem linearHomComplexLeftShiftIso_inv_f_apply (n : ℤ)
 theorem linearHomComplexLeftShiftIso_hom_f_apply (n : ℤ)
     (γ : (linearHomComplex R (K⟦a⟧) L).X n) :
     dsimp% only [linearHomComplex_X, shiftFunctor_obj_X']
-      ((linearHomComplexLeftShiftIso R K L a).hom.f n).hom γ =
-        Cochain.leftUnshift (n' := n) γ (n + -a) (by omega) :=
+      ((linearHomComplexLeftShiftIso R K L a b h).hom.f n).hom γ =
+        Cochain.leftUnshift (n' := n) γ (n + b) (by omega) :=
   (rfl)
 
-variable (a)
+variable (a b h)
 
 /-- The identification `Hom(K⟦a⟧, L) ≅ Hom(K, L)⟦-a⟧` is natural in the source `K`: it
 intertwines precomposition by `φ⟦a⟧'` with the shift of precomposition by `φ`. -/
 @[reassoc]
 theorem linearHomComplexLeftShiftIso_hom_naturality_source {K₁ K₂ : CochainComplex C ℤ}
     (φ : K₁ ⟶ K₂) (L : CochainComplex C ℤ) :
-    linearHomComplexPrecomp R (φ⟦a⟧') L ≫ (linearHomComplexLeftShiftIso R K₁ L a).hom =
-      (linearHomComplexLeftShiftIso R K₂ L a).hom ≫
-        (linearHomComplexPrecomp R φ L)⟦-a⟧' := by
+    linearHomComplexPrecomp R (φ⟦a⟧') L ≫ (linearHomComplexLeftShiftIso R K₁ L a b h).hom =
+      (linearHomComplexLeftShiftIso R K₂ L a b h).hom ≫
+        (linearHomComplexPrecomp R φ L)⟦b⟧' := by
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
   ext n γ : 3
   dsimp only [linearHomComplex_X, shiftFunctor_obj_X'] at γ
@@ -143,9 +145,9 @@ theorem linearHomComplexLeftShiftIso_hom_naturality_source {K₁ K₂ : CochainC
 @[reassoc]
 theorem linearHomComplexLeftShiftIso_hom_naturality_target (K : CochainComplex C ℤ)
     {L₁ L₂ : CochainComplex C ℤ} (ψ : L₁ ⟶ L₂) :
-    linearHomComplexPostcomp R (K⟦a⟧) ψ ≫ (linearHomComplexLeftShiftIso R K L₂ a).hom =
-      (linearHomComplexLeftShiftIso R K L₁ a).hom ≫
-        (linearHomComplexPostcomp R K ψ)⟦-a⟧' := by
+    linearHomComplexPostcomp R (K⟦a⟧) ψ ≫ (linearHomComplexLeftShiftIso R K L₂ a b h).hom =
+      (linearHomComplexLeftShiftIso R K L₁ a b h).hom ≫
+        (linearHomComplexPostcomp R K ψ)⟦b⟧' := by
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
   ext n γ : 3
   dsimp only [linearHomComplex_X, shiftFunctor_obj_X'] at γ
@@ -246,7 +248,8 @@ of degree `n` of `K∨⟦-a⟧`, to `(-1)^(a n + a (a - 1) / 2) f`, a form on `(
 theorem linearDualXEquiv_linearHomComplexLeftShiftIso_inv_f_apply (a : ℤ) {p n : ℤ}
     (h : p + n = 0) (f : ((linearDual R K)⟦-a⟧).X n) (x : (K⟦a⟧).X p) :
     linearDualXEquiv (K⟦a⟧) h
-        (((TauCeti.linearHomComplexLeftShiftIso R K _ a).inv.f n).hom f) x =
+        (((TauCeti.linearHomComplexLeftShiftIso R K _ a (-a) (add_neg_cancel a)).inv.f n).hom
+          f) x =
       (a * n + a * (a - 1) / 2).negOnePow •
         linearDualXEquiv K (p := p + a) (show p + a + (n + -a) = 0 by omega) f x := by
   rw [linearDualXEquiv_apply, linearDualXEquiv_apply,
@@ -262,10 +265,11 @@ sends a form `g` on `(K⟦a⟧)^p`, of degree `n`, to `(-1)^(a n + a (a - 1) / 2
 theorem linearDualXEquiv_linearHomComplexLeftShiftIso_hom_f_apply (a : ℤ) {p n : ℤ}
     (h : p + n = 0) (g : (linearDual R (K⟦a⟧)).X n) (x : K.X (p + a)) :
     linearDualXEquiv K (p := p + a) (show p + a + (n + -a) = 0 by omega)
-        (((TauCeti.linearHomComplexLeftShiftIso R K _ a).hom.f n).hom g) x =
+        (((TauCeti.linearHomComplexLeftShiftIso R K _ a (-a) (add_neg_cancel a)).hom.f n).hom
+          g) x =
       (a * n + a * (a - 1) / 2).negOnePow • linearDualXEquiv (K⟦a⟧) h g x := by
   have key := linearDualXEquiv_linearHomComplexLeftShiftIso_inv_f_apply a h
-    (((TauCeti.linearHomComplexLeftShiftIso R K _ a).hom.f n).hom g) x
+    (((TauCeti.linearHomComplexLeftShiftIso R K _ a (-a) (add_neg_cancel a)).hom.f n).hom g) x
   rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f, Iso.hom_inv_id,
     HomologicalComplex.id_f, ModuleCat.id_apply] at key
   rw [key, smul_smul, Int.units_mul_self, one_smul]
@@ -275,7 +279,8 @@ theorem linearDualXEquiv_linearHomComplexLeftShiftIso_hom_f_apply (a : ℤ) {p n
 theorem linearDualXEquiv_linearHomComplexLeftShiftIso_one_inv_f_apply {p n : ℤ}
     (h : p + n = 0) (f : ((linearDual R K)⟦-1⟧).X n) (x : (K⟦1⟧).X p) :
     linearDualXEquiv (K⟦1⟧) h
-        (((TauCeti.linearHomComplexLeftShiftIso R K _ 1).inv.f n).hom f) x =
+        (((TauCeti.linearHomComplexLeftShiftIso R K _ 1 (-1) (add_neg_cancel 1)).inv.f n).hom
+          f) x =
       n.negOnePow •
         linearDualXEquiv K (p := p + 1) (show p + 1 + (n + -1) = 0 by omega) f x := by
   simpa using linearDualXEquiv_linearHomComplexLeftShiftIso_inv_f_apply 1 h f x
@@ -292,7 +297,7 @@ def shiftLinearDualShiftIso {n : ℤ} (a n' : ℤ) (hn : n = n' + 2 * a) :
     ((CategoryTheory.shiftFunctorAdd' _ (-n) a (a - n) (by omega)).symm.app (linearDual R K) ≪≫
       (CategoryTheory.shiftFunctorAdd' _ (-a) (-n') (a - n) (by omega)).app (linearDual R K) ≪≫
       (CategoryTheory.shiftFunctor _ (-n')).mapIso
-        (TauCeti.linearHomComplexLeftShiftIso R K _ a).symm)
+        (TauCeti.linearHomComplexLeftShiftIso R K _ a (-a) (add_neg_cancel a)).symm)
 
 /-- The comparison `(K∨⟦-n⟧)⟦a⟧ ≅ (K⟦a⟧)∨⟦-n'⟧` multiplies a form on `K^(q + a)`, of degree `p`,
 by `(-1)^(a p)`. -/

@@ -26,6 +26,8 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
   in an algebra containing the scalar ring, dividing by a signed power of that unit stays
   in the scalar ring exactly when the corresponding natural power divides the numerator.
 * `Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff`: the division ring formulation.
+* `Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le`: comparing two scalars multiplied by
+  integer powers of a scalar which becomes a unit in an algebra containing the scalars.
 * `IsUnit.algebraMap_of_dvd`: a divisor of a scalar mapping to a unit maps to a unit.
 * `IsUnit.algebraMap_powers`: the powers of a scalar mapping to a unit map to units.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
@@ -103,3 +105,17 @@ theorem Function.Injective.inv_zpow_mul_algebraMap_mem_range_iff
     ((π : K) ^ a)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ ϖ ^ a.toNat ∣ r := by
   simpa only [Units.val_inv_eq_inv_val, Units.val_zpow_eq_zpow_val] using
     hinj.val_inv_zpow_mul_algebraMap_mem_range_iff hπ a r
+
+/-- Let a scalar `ϖ` map to a unit `π` of an algebra containing the scalars, and let `c ≤ d` be
+integers. Then the equation `π ^ c * r = π ^ d * s` for scalars `r` and `s` means that `r` is `s`
+times the natural power `ϖ ^ (d - c)`. -/
+theorem Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le
+    {S K : Type*} [CommSemiring S] [Semiring K] [Algebra S K]
+    (hinj : Function.Injective (algebraMap S K)) {ϖ : S} {π : Kˣ} (hπ : algebraMap S K ϖ = π)
+    {c d : ℤ} (hcd : c ≤ d) {r s : S} :
+    (↑(π ^ c) : K) * algebraMap S K r = (↑(π ^ d) : K) * algebraMap S K s ↔
+      r = ϖ ^ (d - c).toNat * s := by
+  have hu : IsUnit (algebraMap S K ϖ) := hπ ▸ π.isUnit
+  obtain rfl : hu.unit = π := Units.ext (hu.unit_spec.trans hπ)
+  rw [hu.val_unit_zpow_eq_mul_algebraMap_pow_of_le hcd, mul_assoc, ← map_mul, Units.mul_right_inj,
+    hinj.eq_iff]

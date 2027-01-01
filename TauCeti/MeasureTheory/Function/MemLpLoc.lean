@@ -17,10 +17,12 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
+import TauCeti.MeasureTheory.Measure.WithDensity.Compact
 
 /-!
 # Local `Lᵖ` classes
@@ -316,25 +318,10 @@ theorem memLpLoc_withDensity_iff {w : X → ℝ} (hw : ContinuousOn w U)
   simp only [memLpLoc_iff]
   refine forall₂_congr fun K hKU ↦ forall_congr' fun hK ↦ ?_
   rw [restrict_withDensity hK.measurableSet]
-  -- On the compact set `K` the density lies between `c⁻¹` and `C` for positive constants.
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hw.mono hKU)
-  obtain ⟨c, hc⟩ := hK.exists_bound_of_continuousOn
-    ((hw.mono hKU).inv₀ fun x hx ↦ (hpos x (hKU hx)).ne')
-  constructor
-  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal c) ENNReal.ofReal_ne_top ?_
-    calc μ.restrict K = (μ.restrict K).withDensity 1 := withDensity_one.symm
-      _ ≤ (μ.restrict K).withDensity (ENNReal.ofReal c • fun x ↦ ENNReal.ofReal (w x)) := by
-        refine withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ?_)
-        have hwx := hpos x (hKU hx)
-        have hcx : (w x)⁻¹ ≤ c := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hc x hx)
-        have h1 : 1 ≤ c * w x := by rwa [inv_le_iff_one_le_mul₀' hwx, mul_comm] at hcx
-        simpa [← ENNReal.ofReal_mul ((inv_nonneg.2 hwx.le).trans hcx)] using
-          ENNReal.ofReal_le_ofReal h1
-      _ = _ := withDensity_smul' _ _ ENNReal.ofReal_ne_top
-  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal C) ENNReal.ofReal_ne_top ?_
-    rw [← withDensity_const]
-    exact withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦
-      ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (Real.norm_eq_abs _ ▸ hC x hx)))
+  obtain ⟨C, hle, hge⟩ := μ.exists_withDensity_ofReal_le_smul_restrict_and_restrict_le_smul hK
+    (hw.mono hKU) fun x hx ↦ hpos x (hKU hx)
+  exact ⟨fun hf ↦ hf.of_measure_le_smul ENNReal.coe_ne_top hge,
+    fun hf ↦ hf.of_measure_le_smul ENNReal.coe_ne_top hle⟩
 
 end Measurable
 
@@ -360,16 +347,9 @@ theorem memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow [LocallyCompactSpace X
     MemLpLoc n U f μ ↔ LocallyIntegrableOn (fun x ↦ ‖f x‖ ^ n) U μ := by
   rw [memLpLoc_iff, locallyIntegrableOn_iff hU]
   refine forall₃_congr fun K hK hc ↦ ?_
-  have hfK : AEStronglyMeasurable f (μ.restrict K) :=
-    hf.mono_measure (Measure.restrict_mono hK le_rfl)
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp only [Nat.cast_zero, pow_zero]
-    exact iff_of_true (memLp_zero_iff.2
-      ⟨hfK, (measure_mono (Set.subset_univ _)).trans_lt (by simpa using hc.measure_lt_top)⟩)
-      (integrableOn_const hc.measure_lt_top.ne)
-  · rw [← integrable_norm_rpow_iff hfK (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n),
-      IntegrableOn]
-    simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
+  have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hc.measure_lt_top.ne
+  exact (hf.mono_measure (Measure.restrict_mono hK le_rfl)).memLp_natCast_iff_integrable_norm_pow
+    fun _ ↦ measure_ne_top _ _
 
 variable [NormedSpace ℝ F] [NormedSpace ℝ G]
 

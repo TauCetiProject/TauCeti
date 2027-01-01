@@ -24,6 +24,8 @@ of p-adic analytic spaces, II: The C_st-conjecture*, §5.3.1. The input is the r
 descent. No action on the period rings is needed once the comparison is given.
 
 * `TauCeti.PhiNLatticeModule.ofFiltration` equips the isocrystal with this lattice.
+* `TauCeti.PhiNLatticeModule.ofFiltration_eq_of_associated` shows that the result depends on the
+  parameter only up to a unit.
 * `TauCeti.PhiNLatticeModule.zpow_neg_tmul_mem_lattice_ofFiltration_iff`
   recovers the steps for a nonunit.
 * `TauCeti.PhiNLatticeModule.ofFiltrationHom` lifts compatible maps of
@@ -79,6 +81,14 @@ theorem monodromy_ofFiltration :
 theorem lattice_ofFiltration :
     (ofFiltration N hN e hϖ hF hex hsep).lattice =
       (filtrationLattice B ϖ F).map (e.restrictScalars A).toLinearMap := (rfl)
+
+/-- `ofFiltration` depends on `ϖ` only up to a unit of `A`: for a discrete valuation ring `A` it is
+the same for every uniformizer. -/
+theorem ofFiltration_eq_of_associated {ϖ' : A} (hϖ' : ϖ' ≠ 0) (h : Associated ϖ ϖ') :
+    ofFiltration N hN e hϖ hF hex hsep = ofFiltration N hN e hϖ' hF hex hsep := by
+  -- `ϖ` enters the data of `ofFiltration` only through `filtrationLattice B ϖ F`; the other
+  -- fields that mention it are proofs.
+  simp only [ofFiltration, filtrationLattice_eq_of_associated h]
 
 /-- Comparison identifies membership in the convolution lattice with membership in its image. -/
 @[simp↓]
