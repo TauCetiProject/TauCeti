@@ -85,21 +85,15 @@ theorem isToward_mk_mk_iff {L M : fullLattices O K V}
   refine ⟨?_, fun h ↦ ⟨L, M, rfl, rfl, h₁, h₂, h⟩⟩
   rintro ⟨L', M', hL, hM, h₁', h₂', a, ha, ha'⟩
   obtain ⟨c, rfl⟩ := mk_eq_mk_iff.1 hL.symm
-  -- The lattices `M` and `c M'` represent the same neighbour of the class of `L = c L'`.
-  have h₃ : maximalIdeal O • ((c • L' : fullLattices O K V) : Submodule O V) <
-      (c • M' : fullLattices O K V) := by
-    rw [SubMulAction.val_smul, SubMulAction.val_smul]
-    exact (ideal_smul_pointwise_smul _ _ _).trans_lt (pointwise_smul_lt_pointwise_smul_iff.2 h₁')
-  have h₄ : ((c • M' : fullLattices O K V) : Submodule O V) < (c • L' : fullLattices O K V) := by
-    rw [SubMulAction.val_smul, SubMulAction.val_smul]
-    exact pointwise_smul_lt_pointwise_smul_iff.2 h₂'
-  have h := congrArg (fun y ↦ (neighborEquiv (c • L') y : Submodule O V))
-    (Subtype.ext (hM.symm.trans (mk_smul c M').symm) :
-      (⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ : (graph O K V).neighborSet (mk (c • L'))) =
-        ⟨mk (c • M'), graph_adj_mk_of_lt h₃ h₄⟩)
-  rw [coe_neighborEquiv_mk h₁ h₂, coe_neighborEquiv_mk h₃ h₄] at h
+  -- Multiplication by `c` takes the representative `M'` of the neighbour to `M`.
+  have h := (LinearEquiv.smulOfUnit c : V ≃ₗ[K] V).coe_neighborEquiv_smul
+    (fullLattices.smulOfUnit_smul c L') ⟨mk M', graph_adj_mk_of_lt h₁' h₂'⟩
+    ⟨mk M, graph_adj_mk_of_lt h₁ h₂⟩ ((smulOfUnit_smul c _).trans hM)
+  rw [coe_neighborEquiv_mk h₁ h₂, coe_neighborEquiv_mk h₁' h₂',
+    ← fullLattices.val_linearEquiv_smul_eq_map, fullLattices.smulOfUnit_smul,
+    SubMulAction.val_smul] at h
   refine ⟨c * a, ?_, ?_⟩
-  · rw [h, SubMulAction.val_smul, mul_smul]
+  · rw [h, mul_smul]
     exact (smul_mem_pointwise_smul_iff₀ c.ne_zero _ _).2 ha
   · rw [SubMulAction.val_smul, mul_smul]
     exact fun hc ↦ ha' <| (smul_mem_pointwise_smul_iff₀ c.ne_zero _ _).1
