@@ -85,6 +85,7 @@ noncomputable def tensorBarMap (g : M →ₛₗ[σ] N) (g' : M' →ₛₗ[σ] N'
 variable (g : M →ₛₗ[σ] N) (g' : M' →ₛₗ[σ] N') (h : IsQuasiRFinite D q N N')
 
 /-- The defining formula of `tensorBarMap`, on the underlying tensor products. -/
+@[simp]
 theorem tensorEquiv_tensorBarMap (x : Tensor K U M M') :
     tensorEquiv K U N N' (tensorBarMap hq hq2 g g' h x) =
       lusztigQuasiROperator hq hq2 h (TensorProduct.map g g' (tensorEquiv K U M M' x)) := by
@@ -190,13 +191,12 @@ theorem tensorBarMap_tensorBarMap {g₁ : N →ₛₗ[σ] M} {g₁' : N' →ₛ�
     (h' : IsQuasiRFinite D q M M') (h₁ : Function.LeftInverse g₁ g)
     (h₁' : Function.LeftInverse g₁' g') (x : Tensor K U M M') :
     tensorBarMap hq hq2 g₁ g₁' h' (tensorBarMap hq hq2 g g' h x) = x := by
-  have hinv (y : M ⊗[K] M') : TensorProduct.map g₁ g₁' (TensorProduct.map g g' y) = y := by
-    induction y with
-    | add y z hy hz => rw [map_add, map_add, hy, hz]
-    | tmul m m' => rw [TensorProduct.map_tmul, TensorProduct.map_tmul, h₁, h₁']
+  have : RingHomCompTriple σ σ (RingHom.id K) := ⟨RingHom.ext hσ₂⟩
   apply (tensorEquiv K U M M').injective
   rw [tensorEquiv_tensorBarMap, tensorEquiv_tensorBarMap,
-    ← map_quasiROperator hq hq2 h hσ hσ₂ hg hg' h', hinv, lusztigQuasiROperator_quasiROperator]
+    ← map_quasiROperator hq hq2 h hσ hσ₂ hg hg' h', TensorProduct.map_map,
+    LinearMap.ext (f := g₁ ∘ₛₗ g) (g := .id) h₁, LinearMap.ext (f := g₁' ∘ₛₗ g') (g := .id) h₁',
+    TensorProduct.map_id, LinearMap.id_apply, lusztigQuasiROperator_quasiROperator]
 
 omit hg hg' in
 /-- **`Ψ` is an involution** of `M ⊗ M'` if `ψ_M` and `ψ_(M')` are, and both are compatible with

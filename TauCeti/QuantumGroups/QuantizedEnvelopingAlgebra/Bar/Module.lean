@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.TensorProduct
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Maps of modules compatible with the bar involution
@@ -73,13 +74,12 @@ theorem map_tensorPairAction_eq_tensorBar {g : M →ₛₗ[σ] N} {g' : M' →�
     (t : U ⊗[K] U) (x : M ⊗[K] M') :
     TensorProduct.map g g' (tensorPairAction K M M' t x) =
       tensorPairAction K N N' (tensorBar D hq hσ hσ₂ t) (TensorProduct.map g g' x) := by
-  induction t with
-  | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-  | tmul a b =>
-    induction x with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul m n =>
-      rw [tensorPairAction_tmul, TensorProduct.map_tmul, TensorProduct.map_tmul, tensorBar_tmul,
-        tensorPairAction_tmul, hg, hg']
+  let ψ : U →ₛₗ[σ] U := (lusztigBar D hq hσ hσ₂).toRingHom.toSemilinearMapOfAlgebra
+    (lusztigBar_algebraMap D hq hσ hσ₂)
+  have hψ (u : U) : ψ u = lusztigBar D hq hσ hσ₂ u := by simp [ψ]
+  have h : tensorBar D hq hσ hσ₂ = TensorProduct.map ψ ψ := TensorProduct.ext' fun a b => by
+    rw [tensorBar_tmul, TensorProduct.map_tmul, hψ, hψ]
+  rw [h]
+  exact map_tensorPairAction K (fun u m => by rw [hg, hψ]) (fun u m => by rw [hg', hψ]) t x
 
 end TauCeti.QuantizedEnvelopingAlgebra

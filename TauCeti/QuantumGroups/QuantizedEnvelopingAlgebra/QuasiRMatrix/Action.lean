@@ -55,8 +55,10 @@ Chevalley twist of `M`.
   and `αᵢ` to vanish. In rank one they hold on two-dimensional simple modules.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiROperator_tmul_of_f_smul_f_smul_eq_zero`: the same
   formula if `Fⱼ m = 0` for `j ≠ i` and `Fⱼ Fᵢ m = 0` for all `j`.
-* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiROperator_tmul_sub_mem`: `Θ^L (m ⊗ n) - m ⊗ n`
-  lies in each subspace that contains the `x⁻ m ⊗ y⁺ n` for `x` and `y` of the same nonzero degree.
+* `TauCeti.QuantizedEnvelopingAlgebra.lusztigQuasiROperator_tmul_sub_mem`,
+  `TauCeti.QuantizedEnvelopingAlgebra.quasiROperator_tmul_sub_mem`: `Θ^L (m ⊗ n) - m ⊗ n` and
+  `Θ (m ⊗ n) - m ⊗ n` lie in each subspace that contains the `x⁻ m ⊗ y⁺ n` for `x` and `y` of the
+  same nonzero degree.
 
 ## References
 
@@ -95,16 +97,27 @@ theorem isQuasiRFinite_iff : IsQuasiRFinite D q M N ↔
     ∀ x : M ⊗[K] N, {ν | ∃ t ∈ tensorHalfPiece D q ν, tensorPairAction K M N t x ≠ 0}.Finite :=
   Iff.rfl
 
+/-- An element of `U⁻_(-ν) ⊗ U⁺_ν` maps `m ⊗ n` into a subspace if the products `x⁻ ⊗ y⁺` do. -/
+private theorem tensorPairAction_tmul_mem {ν : ι →₀ ℕ} {m : M} {n : N} {P : Submodule K (M ⊗[K] N)}
+    (h : ∀ x ∈ ℋ ν, ∀ y ∈ ℋ ν, (negativeHalf D q x • m) ⊗ₜ[K] (positiveHalf D q y • n) ∈ P)
+    {t : U ⊗[K] U} (ht : t ∈ tensorHalfPiece D q ν) :
+    tensorPairAction K M N t (m ⊗ₜ n) ∈ P := by
+  have hle : tensorHalfPiece D q ν ≤
+      P.comap ((tensorPairAction K M N (A := U) (B := U)).toLinearMap.flip (m ⊗ₜ n)) := by
+    rw [tensorHalfPiece_eq_span, Submodule.span_le]
+    rintro _ ⟨x, hx, y, hy, rfl⟩
+    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.flip_apply, AlgHom.toLinearMap_apply,
+      tensorPairAction_tmul]
+    exact h x hx y hy
+  exact hle ht
+
 /-- An element of `U⁻_(-ν) ⊗ U⁺_ν` kills `m ⊗ n` if the products `x⁻ ⊗ y⁺` do. -/
 private theorem tensorPairAction_tmul_eq_zero {ν : ι →₀ ℕ} {m : M} {n : N}
     (h : ∀ x ∈ ℋ ν, ∀ y ∈ ℋ ν, (negativeHalf D q x • m) ⊗ₜ[K] (positiveHalf D q y • n) = 0)
     {t : U ⊗[K] U} (ht : t ∈ tensorHalfPiece D q ν) :
-    tensorPairAction K M N t (m ⊗ₜ n) = 0 := by
-  rw [tensorHalfPiece_eq_span] at ht
-  refine LinearMap.eqOn_span
-    (f := (tensorPairAction K M N (A := U) (B := U)).toLinearMap.flip (m ⊗ₜ n)) (g := 0) ?_ ht
-  rintro _ ⟨x, hx, y, hy, rfl⟩
-  exact (tensorPairAction_tmul K M N _ _ m n).trans (h x hx y hy)
+    tensorPairAction K M N t (m ⊗ₜ n) = 0 :=
+  (Submodule.mem_bot K).1 <| tensorPairAction_tmul_mem
+    (fun x hx y hy => (Submodule.mem_bot K).2 (h x hx y hy)) ht
 
 /-- The finiteness condition holds if for all `m` and `n` there are only finitely many degrees `ν`
 in which some `x⁻ m ⊗ y⁺ n` with `x` and `y` of degree `ν` is nonzero. -/
@@ -205,14 +218,26 @@ private theorem tensorPairAction_familyOperator_of_commute {c : U ⊗[K] U}
     (MvPowerSeries.finite_smul_ne_zero_of_mem hZ (h x))).symm.trans
       ((congrArg (·.sumSMul x) hZc).trans (MvPowerSeries.mul_C_sumSMul Z c x))
 
+/-- If `Z_0 = 1`, and the products `x⁻ ⊗ y⁺` of nonzero degree map `m ⊗ n` into a subspace, then
+`Z (m ⊗ n) - m ⊗ n` lies in this subspace. -/
+private theorem familyOperator_tmul_sub_mem (h0 : MvPowerSeries.coeff 0 Z = 1) {m : M} {n : N}
+    {P : Submodule K (M ⊗[K] N)} (hP : ∀ ν ≠ 0, ∀ x ∈ ℋ ν, ∀ y ∈ ℋ ν,
+      (negativeHalf D q x • m) ⊗ₜ[K] (positiveHalf D q y • n) ∈ P) :
+    familyOperator h hZ (m ⊗ₜ n) - m ⊗ₜ n ∈ P := by
+  rw [familyOperator_eq_finsum, ← add_finsum_cond_ne 0 ((h (m ⊗ₜ n)).subset fun ν hν =>
+      ⟨_, hZ ν, hν⟩), h0, map_one, one_apply_eq_self, add_sub_cancel_left]
+  exact finsum_induction (· ∈ P) (zero_mem _) (fun _ _ => add_mem) fun ν =>
+    finsum_induction (· ∈ P) (zero_mem _) (fun _ _ => add_mem) fun hν =>
+      tensorPairAction_tmul_mem (hP ν hν) (hZ ν)
+
 /-- If `Z_0 = 1`, and the products `x⁻ ⊗ y⁺` of nonzero degree kill `m ⊗ n`, then
 `Z (m ⊗ n) = m ⊗ n`. -/
 private theorem familyOperator_tmul_eq_self (h0 : MvPowerSeries.coeff 0 Z = 1) {m : M} {n : N}
     (hmn : ∀ ν ≠ 0, ∀ x ∈ ℋ ν, ∀ y ∈ ℋ ν,
       (negativeHalf D q x • m) ⊗ₜ[K] (positiveHalf D q y • n) = 0) :
-    familyOperator h hZ (m ⊗ₜ n) = m ⊗ₜ n := by
-  rw [familyOperator_eq_finsum, finsum_eq_single _ 0 fun ν hν =>
-    tensorPairAction_tmul_eq_zero (hmn ν hν) (hZ ν), h0, map_one, one_apply_eq_self]
+    familyOperator h hZ (m ⊗ₜ n) = m ⊗ₜ n :=
+  sub_eq_zero.1 <| (Submodule.mem_bot K).1 <| familyOperator_tmul_sub_mem h hZ h0
+    fun ν hν x hx y hy => (Submodule.mem_bot K).2 (hmn ν hν x hx y hy)
 
 /-- If `Z_0 = 1`, and the products `x⁻ ⊗ y⁺` of degree other than `0` and `αᵢ` kill `m ⊗ n`, then
 `Z (m ⊗ n) = m ⊗ n + Z_(αᵢ) (m ⊗ n)`. -/
@@ -349,20 +374,16 @@ theorem lusztigQuasiROperator_tmul_of_f_smul_f_smul_eq_zero {m : M} (n : N) {i :
 theorem lusztigQuasiROperator_tmul_sub_mem {m : M} {n : N} {W : Submodule K (M ⊗[K] N)}
     (hW : ∀ ν ≠ 0, ∀ x ∈ ℋ ν, ∀ y ∈ ℋ ν,
       (negativeHalf D q x • m) ⊗ₜ[K] (positiveHalf D q y • n) ∈ W) :
-    lusztigQuasiROperator hq hq2 h (m ⊗ₜ n) - m ⊗ₜ n ∈ W := by
-  have hmem (ν : ι →₀ ℕ) (hν : ν ≠ 0) : tensorHalfPiece D q ν ≤
-      W.comap ((tensorPairAction K M N (A := U) (B := U)).toLinearMap.flip (m ⊗ₜ n)) := by
-    rw [tensorHalfPiece_eq_span, Submodule.span_le]
-    rintro _ ⟨x, hx, y, hy, rfl⟩
-    rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.flip_apply, AlgHom.toLinearMap_apply,
-      tensorPairAction_tmul]
-    exact hW ν hν x hx y hy
-  rw [lusztigQuasiROperator_apply, ← add_finsum_cond_ne 0 ((h (m ⊗ₜ n)).subset fun ν hν =>
-      ⟨_, lusztigQuasiRComponent_mem_tensorHalfPiece hq hq2 ν, hν⟩),
-    lusztigQuasiRComponent_zero, map_one, one_apply_eq_self, add_sub_cancel_left]
-  exact finsum_induction (· ∈ W) (zero_mem _) (fun _ _ => add_mem) fun ν =>
-    finsum_induction (· ∈ W) (zero_mem _) (fun _ _ => add_mem) fun hν =>
-      hmem ν hν (lusztigQuasiRComponent_mem_tensorHalfPiece hq hq2 ν)
+    lusztigQuasiROperator hq hq2 h (m ⊗ₜ n) - m ⊗ₜ n ∈ W :=
+  familyOperator_tmul_sub_mem h _ (lusztigQuasiRComponent_zero hq hq2) hW
+
+/-- **Triangularity.** The vector `Θ (m ⊗ n) - m ⊗ n` lies in each subspace `W` that contains
+`x⁻ m ⊗ y⁺ n` for all `x` and `y` of the same nonzero degree. -/
+theorem quasiROperator_tmul_sub_mem {m : M} {n : N} {W : Submodule K (M ⊗[K] N)}
+    (hW : ∀ ν ≠ 0, ∀ x ∈ ℋ ν, ∀ y ∈ ℋ ν,
+      (negativeHalf D q x • m) ⊗ₜ[K] (positiveHalf D q y • n) ∈ W) :
+    quasiROperator hq hq2 h (m ⊗ₜ n) - m ⊗ₜ n ∈ W :=
+  familyOperator_tmul_sub_mem h _ (quasiRComponent_zero hq hq2) hW
 
 /-! ### The intertwining relations -/
 
