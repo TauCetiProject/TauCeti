@@ -197,13 +197,6 @@ theorem smoothOfRelativeDimension_blowup_planeIdealSheaf (hj : j = 2 ∨ j = 3) 
 
 /-! ### The fibre over the vertex -/
 
-/-- The plane `V(x, t)`, where `t` is the coordinate `j`, is cut out in the opposite plane by a
-regular sequence. -/
-private theorem isWeaklyRegular_restrictOppositePlane (hj : j = 2 ∨ j = 3) :
-    RingTheory.Sequence.IsWeaklyRegular (MvPolynomial (Fin 2) k)
-      ([coord k 0, coord k j].map (restrictOppositePlane k j)) := by
-  simpa [hj] using isWeaklyRegular_map_X (R := k) [(0 : Fin 2), 1] (by decide)
-
 variable (k) in
 /-- **The fibre over the vertex is a projective line.** For every `k`-algebra `K`, the fibre over
 the vertex `Spec K ⟶ Spec k ⟶ Z` of the blowup of the threefold node `Z` along the plane `V(x, z)`
@@ -261,24 +254,6 @@ theorem exists_vertex_fiber_iso_projectiveLine {k : Type u} [Field k] (hj : j = 
       projectiveLine.eulerDegree_twistingSheafClass]
 
 /-! ### The centre of the blowup morphism -/
-
-/-- Where the coordinate `l` is invertible, one of the two coordinates of the plane generates its
-ideal. -/
-private theorem exists_span_eq_planeIdeal_and_mul_mem (hj : j = 2 ∨ j = 3) (l : Fin 4) :
-    ∃ s t : Fin 4, Ideal.span {coord k s, coord k t} = planeIdeal k j ∧
-      coord k l * coord k t ∈ Ideal.span {coord k s} := by
-  have hne : j ≠ 0 := by rcases hj with rfl | rfl <;> simp
-  have hne' : j ≠ opposite 0 := by rcases hj with rfl | rfl <;> simp
-  have h' : Ideal.span {coord k j, coord k 0} = planeIdeal k j :=
-    (congrArg _ (Set.pair_comm _ _)).trans (planeIdeal_def j).symm
-  have hmul (s t : Fin 4) : coord k (opposite t) * coord k t ∈ Ideal.span {coord k s} := by
-    rw [mul_comm, coord_mul_coord_opposite, ← coord_mul_coord_opposite k s]
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
-  have hself (s t : Fin 4) : coord k s * coord k t ∈ Ideal.span {coord k s} :=
-    Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
-  rcases eq_or_eq_opposite_or hne hne' l with rfl | rfl | rfl | rfl
-  exacts [⟨0, j, (planeIdeal_def j).symm, hself _ _⟩, ⟨j, 0, h', hmul _ _⟩,
-    ⟨l, 0, h', hself _ _⟩, ⟨0, j, (planeIdeal_def j).symm, hmul _ _⟩]
 
 /-- The blowup of a plane is an isomorphism over the locus where some coordinate is invertible. -/
 private theorem mem_isoLocus_of_coord_notMem (hj : j = 2 ∨ j = 3)
