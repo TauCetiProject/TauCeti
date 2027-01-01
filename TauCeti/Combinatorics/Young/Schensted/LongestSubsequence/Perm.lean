@@ -43,8 +43,6 @@ subsequence of length `2`, matching the shape `(2, 1)`.
 * `Equiv.Perm.longestIncreasingLength_eq_rowLen_zero`,
   `Equiv.Perm.longestDecreasingLength_eq_colLen_zero`: the two lengths are the first row and the
   first column of the Robinson–Schensted shape.
-* `TauCeti.sum_perm_longestLength_descentSet`: a sum over permutations of a function of the two
-  lengths and the two descent sets is a sum over tableau pairs of each shape.
 * `TauCeti.card_perm_descentSet_pair_longest`: the refinement of the count of pairs of descent
   sets by these two lengths.
 
@@ -124,21 +122,6 @@ end Equiv.Perm
 namespace TauCeti
 
 open Equiv.Perm
-
-/-- A sum over permutations of a function of the longest increasing and decreasing lengths and of
-the two descent sets is the corresponding sum over pairs of standard tableaux of each shape. -/
-theorem sum_perm_longestLength_descentSet {M : Type*} [AddCommMonoid M] (n : ℕ)
-    (F : ℕ → ℕ → Finset ℕ → Finset ℕ → M) :
-    ∑ σ : Equiv.Perm (Fin n),
-        F σ.longestIncreasingLength σ.longestDecreasingLength (descentSet ⇑σ⁻¹)
-          (descentSet σ) =
-      ∑ μ : n.Partition, ∑ P : StandardYoungTableau (YoungDiagram.ofPartition μ),
-        ∑ Q : StandardYoungTableau (YoungDiagram.ofPartition μ),
-          F ((YoungDiagram.ofPartition μ).rowLen 0) ((YoungDiagram.ofPartition μ).colLen 0)
-            P.descents Q.descents := by
-  simp only [longestIncreasingLength_eq_rowLen_zero, longestDecreasingLength_eq_colLen_zero]
-  exact sum_perm_descentSet_inv_descentSet n fun μ A B =>
-    F ((YoungDiagram.ofPartition μ).rowLen 0) ((YoungDiagram.ofPartition μ).colLen 0) A B
 
 /-- **Pairs of descent sets, refined by longest subsequences**: the permutations `σ` of `Fin n`
 with `Des(σ⁻¹) = S`, `Des(σ) = T`, longest increasing subsequence of length `p` and longest

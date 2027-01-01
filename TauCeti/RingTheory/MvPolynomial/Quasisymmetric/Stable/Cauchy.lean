@@ -109,30 +109,6 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- Expanding `C_n` in the Schur basis and applying Gessel's expansion writes `(ι ⊗ ι)(C_n)` as a
-sum over pairs of standard tableaux of the same shape. -/
-theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_tableau (n : ℕ) :
-    Algebra.TensorProduct.map (toQuasisymmetricFunction R) (toQuasisymmetricFunction R)
-        (TensorProduct.map (lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
-          (lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (stableCauchy R n)) =
-      ∑ μ : n.Partition,
-        ∑ P : StandardYoungTableau (YoungDiagram.ofPartition μ),
-          ∑ Q : StandardYoungTableau (YoungDiagram.ofPartition μ),
-            of _ n (stableFundamentalQuasisymmetric R
-                (Composition.ofDescentSet n P.descents)) ⊗ₜ[R]
-              of _ n (stableFundamentalQuasisymmetric R
-                (Composition.ofDescentSet n Q.descents)) := by
-  classical
-  rw [map_lof_stableCauchy, map_sum]
-  simp_rw [Algebra.TensorProduct.map_tmul,
-    Nat.Partition.toQuasisymmetricFunction_of_stableSchur_tmul_self]
-  rw [sum_fiberwise univ fun σ : Equiv.Perm (Fin n) => (rsk n σ).1]
-  exact sum_perm_descentSet_inv_descentSet n fun _ A B =>
-    of (fun i => stableQuasisymmetricSubmodule R i) n
-        (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n A)) ⊗ₜ[R]
-      of (fun i => stableQuasisymmetricSubmodule R i) n
-        (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n B))
-
 /-- **The quasisymmetric expansion of the Cauchy element**: `(ι ⊗ ι)(C_n)` is the sum, over the
 permutations `σ` of `Fin n`, of `F_(comp σ⁻¹) ⊗ F_(comp σ)`. -/
 theorem map_toQuasisymmetricFunction_map_lof_stableCauchy (n : ℕ) :

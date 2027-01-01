@@ -69,7 +69,7 @@ theorem exists_sortedLE_sublist_length_bounded_iff_le_countP_headD_robinsonSchen
     | succ n =>
       rw [exists_sortedLE_sublist_append_singleton_iff, ih, ih,
         robinsonSchensted_append_singleton, headD_rowInsert,
-        countP_le_rowBump_iff x a (isTableauRows_robinsonSchensted_fst w).sortedLE_headD]
+        le_countP_rowBump_fst_iff x a (isTableauRows_robinsonSchensted_fst w).sortedLE_headD]
       simp only [Nat.add_le_add_iff_right]
 
 /-- Schensted's theorem for words: there is a weakly increasing subsequence of length `n`

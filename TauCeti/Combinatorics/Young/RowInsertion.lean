@@ -399,7 +399,7 @@ open List in
 /-- For a weakly increasing row, the row obtained by inserting `x` has at least `n`
 entries at most `a` exactly when the original row does, or when `x ≤ a` and the original
 row has at least `n - 1` entries at most `x`. -/
-theorem countP_le_rowBump_iff (x a : α) {row : List α} (hrow : row.SortedLE)
+theorem le_countP_rowBump_fst_iff (x a : α) {row : List α} (hrow : row.SortedLE)
     (n : ℕ) :
     n ≤ ((rowBump x row).1.countP (fun y => y ≤ a)) ↔
       n ≤ row.countP (fun y => y ≤ a) ∨

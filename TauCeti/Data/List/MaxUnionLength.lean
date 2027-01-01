@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.Fin
 public import Mathlib.Order.Lattice.Nat
+import TauCeti.Data.List.Sort
 
 /-!
 # Largest unions of chains of positions in a list
@@ -316,10 +317,8 @@ subsequence and the longest strictly increasing subsequence have the same length
 theorem Nodup.maxUnionLength_le_eq_maxUnionLength_lt [PartialOrder α] (hw : w.Nodup) :
     w.maxUnionLength (· ≤ ·) 1 = w.maxUnionLength (· < ·) 1 := by
   refine eq_of_forall_le_iff fun l => ?_
-  simp only [le_maxUnionLength_one_iff]
-  refine exists_congr fun s => and_congr_right fun hs => and_congr_left' ⟨fun h => ?_, ?_⟩
-  · have hn : s.Pairwise (· ≠ ·) := hw.sublist hs
-    exact (h.and hn).imp fun ⟨hle, hne⟩ => lt_of_le_of_ne hle hne
-  · exact fun h => h.imp fun hlt => hlt.le
+  simp only [le_maxUnionLength_one_iff, ← sortedLE_iff_pairwise, ← sortedLT_iff_pairwise]
+  exact exists_congr fun s => and_congr_right fun hs =>
+    and_congr_left' (hw.sublist hs).sortedLT_iff_sortedLE.symm
 
 end List
