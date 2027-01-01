@@ -12,8 +12,9 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Section.Pullback
 /-!
 # Sections of a bundle clutched by an invertible matrix
 
-Let `X` be the pushout of a closed embedding `m : S ⟶ A` and a map `g : S ⟶ B`. An invertible matrix
-`u` of size `n` of real or complex functions on `S` clutches a bundle over `X`
+Let `X` be the pushout of a closed embedding `m : S ⟶ A` into a paracompact normal space and of a
+map `g : S ⟶ B` to a regular space. An invertible matrix `u` of size `n` of real or complex
+continuous functions on `S` clutches a bundle over `X`
 (`TauCeti.FiniteRankAtlas.matrixClutching`), which is trivialized over `A` and over `B`. In the two
 trivializations, a section over `X` is a vector `a` of `n` functions on `A` and a vector `b` of `n`
 functions on `B`, and two such vectors come from a section exactly when `u(s) a(m s) = b(g s)` for

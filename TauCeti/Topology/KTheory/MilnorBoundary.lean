@@ -26,11 +26,15 @@ with the topological `K⁰(X)` (`TauCeti.TopologicalKZero.kZeroEquiv`), so there
 
 `δ : K₁(C(S, 𝕜)) → K⁰(X)`
 
-(`TauCeti.TopologicalKZero.milnorBoundary`). On the topological side, an invertible matrix `u` of
-size `n` over `C(S, 𝕜)` clutches a bundle `E_u` over `X`, and `[u] ↦ [E_u] - n` is the clutching
-homomorphism (`TauCeti.TopologicalKZero.clutchingHom`). This file proves that the two constructions
-agree. The reason is that the continuous sections of `E_u` form the projective module that Milnor
-patches from `u` (`TauCeti.FiniteRankAtlas.matrixClutchingSectionEquiv`).
+(`TauCeti.TopologicalKZero.milnorBoundary`).
+
+Suppose moreover that `m` is a closed embedding, `A` is paracompact and normal, and `B` is regular.
+Then an invertible matrix `u` of size `n` over `C(S, 𝕜)` clutches a bundle `E_u` over `X`, and this
+file proves that `δ [u] = [E_u] - n`. The reason is that the continuous sections of `E_u` form the
+projective module that Milnor patches from `u`
+(`TauCeti.FiniteRankAtlas.matrixClutchingSectionEquiv`). If also `S` is compact and `A` is R₁, then
+`[u] ↦ [E_u] - n` is the clutching homomorphism (`TauCeti.TopologicalKZero.clutchingHom`), which
+therefore agrees with `δ`.
 
 The sign of `δ` depends on the order of the two sides: `u` carries coordinates over `A` to
 coordinates over `B`, and exchanging `A` and `B` replaces `δ` by `-δ`.
@@ -51,7 +55,8 @@ the other order it is `-β`. The corresponding statement for the projective line
 
 * `TauCeti.TopologicalKZero.milnorBoundary_mk`: the boundary of the class of an invertible matrix
   `u` of size `n` is `[E_u] - n`.
-* `TauCeti.TopologicalKZero.milnorBoundary_ofMul`: the boundary is the clutching homomorphism.
+* `TauCeti.TopologicalKZero.milnorBoundary_ofMul`: for compact `S`, the boundary is the clutching
+  homomorphism.
 * `TauCeti.TopologicalKZero.milnorBoundary_flip`: exchanging the two sides changes the sign.
 * `TauCeti.TopologicalKZero.milnorBoundary_ofMul_eq_zero_iff`: exactness at `K₁(C(S, 𝕜))`.
 * `TauCeti.TopologicalKZero.sphereMilnorBoundary_ofUnits_circleCoordinateUnit`: `δ [z] = β`, and
@@ -133,8 +138,9 @@ variable [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
   (h : Function.Surjective (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom : C(A, 𝕜) →+* C(S, 𝕜)) ∨
     Function.Surjective (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom : C(B, 𝕜) →+* C(S, 𝕜)))
 
-/-- **The boundary of an invertible matrix.** If `S` is closed in `A`, the boundary of the class of
-an invertible matrix `u` of size `n` is `[E] - n`, for the bundle `E` clutched by `u`. -/
+/-- **The boundary of an invertible matrix.** If `A` is paracompact and normal, `B` is regular and
+`m : S ⟶ A` is a closed embedding, the boundary of the class of an invertible matrix `u` of size `n`
+is `[E] - n`, for the bundle `E` clutched by `u`. -/
 theorem milnorBoundary_mk (n : ℕ) (u : GL (Fin n) C(S, 𝕜)) :
     milnorBoundary sq h (.ofMul (AlgebraicK1.mk _ n u)) =
       SplitK0.of (matrixClutching sq hm u) - n := by
@@ -157,10 +163,10 @@ variable [R1Space A] [ParacompactSpace A] [RegularSpace B] [CompactSpace S]
   (h : Function.Surjective (ContinuousMap.compRightAlgHom 𝕜 𝕜 m.hom : C(A, 𝕜) →+* C(S, 𝕜)) ∨
     Function.Surjective (ContinuousMap.compRightAlgHom 𝕜 𝕜 g.hom : C(B, 𝕜) →+* C(S, 𝕜)))
 
-/-- **The Milnor boundary is the clutching homomorphism.** If `S` is compact and closed in `A`, the
-boundary of a class of the algebraic `K₁(C(S, 𝕜))` depends only on its image in the stable component
-group, and is the value there of the clutching homomorphism
-`TauCeti.TopologicalKZero.clutchingHom`. -/
+/-- **The Milnor boundary is the clutching homomorphism.** If `A` is paracompact and R₁, `B` is
+regular, `S` is compact and `m : S ⟶ A` is a closed embedding, the boundary of a class of the
+algebraic `K₁(C(S, 𝕜))` depends only on its image in the stable component group, and is the value
+there of the clutching homomorphism `TauCeti.TopologicalKZero.clutchingHom`. -/
 theorem milnorBoundary_ofMul (x : AlgebraicK1 C(S, 𝕜)) :
     milnorBoundary sq h (.ofMul x) =
       (clutchingHom sq hm (AlgebraicK1.toStableComponentGroup _ x)).toAdd := by
