@@ -49,12 +49,13 @@ When its modules are projective it is a chain homotopy equivalence
   coefficients, a map of pairs inducing isomorphisms on relative homology in every degree induces a
   cochain homotopy equivalence of relative cochains, and isomorphisms on relative cohomology.
 * `TopPair.homotopyEquivalences_singularCochainComplexMap_of_isWeakHomotopyEquivalence`,
-  `TopPair.isIso_singularCohomologyMap_of_isWeakHomotopyEquivalence`: the special case of a map
-  of pairs which is a weak homotopy equivalence on both spaces. Only the cochain homotopy
-  equivalence requires projective chain coefficients.
+  `TopPair.isIso_singularCohomologyMap_of_isWeakHomotopyEquivalence`: a weak homotopy equivalence
+  on both spaces of a pair induces an isomorphism on relative cohomology for any `R`.
+  The cochain homotopy equivalence requires projective chain coefficients.
 * `TopPair.homotopyEquivalences_twistedCochainComplexMap_of_isWeakHomotopyEquivalence`,
-  `TopPair.isIso_twistedCohomologyMap_of_isWeakHomotopyEquivalence`: the same for relative
-  cohomology of pairs with local coefficients.
+  `TopPair.isIso_twistedCohomologyMap_of_isWeakHomotopyEquivalence`: both the cochain homotopy
+  equivalence and the isomorphism on relative cohomology assume a local system with projective
+  fibres.
 
 ## References
 

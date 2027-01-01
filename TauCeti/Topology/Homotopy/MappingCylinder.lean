@@ -254,6 +254,63 @@ lemma proj_mkCyl (p : I × X) : proj f (mkCyl f p) = f p.2 := (rfl)
 @[simp]
 lemma proj_mkBase (y : Y) : proj f (mkBase f y) = y := (rfl)
 
+private lemma isOpen_image_mkCyl {s : Set (I × X)} (hs : IsOpen s)
+    (ht : ∀ p ∈ s, p.1 ≠ 1) : IsOpen (mkCyl f '' s) := by
+  have cyl : mkCyl f ⁻¹' (mkCyl f '' s) = s := by
+    refine Subset.antisymm ?_ (subset_preimage_image _ _)
+    rintro ⟨t, x⟩ ⟨⟨u, y⟩, hy, he⟩
+    rcases mkCyl_eq_mkCyl_iff.mp he with ⟨rfl, rfl⟩ | h
+    · exact hy
+    · exact (ht _ hy h.1).elim
+  have base : mkBase f ⁻¹' (mkCyl f '' s) = ∅ := by
+    apply eq_empty_of_forall_notMem
+    rintro y ⟨⟨t, x⟩, hx, he⟩
+    exact ht _ hx (mkCyl_eq_mkBase_iff.mp he).1
+  rw [← isQuotientMap_sumElim_mkCyl_mkBase.isOpen_preimage, isOpen_sum_iff]
+  exact ⟨cyl.symm ▸ hs, base.symm ▸ isOpen_empty⟩
+
+/-- The mapping cylinder of a map between Hausdorff spaces is Hausdorff. -/
+instance [T2Space X] [T2Space Y] : T2Space (MappingCylinder f) where
+  t2 := by
+    intro a b hab
+    let height := lift (f := f) (⟨Prod.fst, continuous_fst⟩ : C(I × X, I))
+      (ContinuousMap.const Y 1) (fun _ => rfl)
+    by_cases h : height a = height b
+    · by_cases ha : height a = 1
+      · have top (m : MappingCylinder f) (hm : height m = 1) : mkBase f (proj f m) = m := by
+          induction m using ind with
+          | base => rfl
+          | cyl p =>
+            obtain ⟨t, x⟩ := p
+            change t = 1 at hm
+            subst t
+            exact (mkCyl_one x).symm
+        have ne : proj f a ≠ proj f b := fun e =>
+          hab ((top a ha).symm.trans ((congrArg (mkBase f) e).trans (top b (h.symm.trans ha))))
+        obtain ⟨u, v, hu, hv, ha, hb, hd⟩ := t2_separation ne
+        exact ⟨_, _, hu.preimage (proj f).continuous, hv.preimage (proj f).continuous,
+          ha, hb, hd.preimage _⟩
+      · have rep (m : MappingCylinder f) (hm : height m ≠ 1) :
+            ∃ p : I × X, p.1 ≠ 1 ∧ mkCyl f p = m := by
+          induction m using ind with
+          | base => exact (hm rfl).elim
+          | cyl p => exact ⟨p, hm, rfl⟩
+        obtain ⟨p, hp, rfl⟩ := rep a ha
+        obtain ⟨q, hq, rfl⟩ := rep b (h.symm ▸ ha)
+        obtain ⟨u, v, hu, hv, hpu, hqv, hd⟩ := t2_separation (mt (congrArg (mkCyl f)) hab)
+        have ho : IsOpen {p : I × X | p.1 ≠ 1} := isOpen_ne_fun continuous_fst continuous_const
+        refine ⟨_, _, isOpen_image_mkCyl (f := f) (hu.inter ho) (fun _ h => h.2),
+          isOpen_image_mkCyl (hv.inter ho) (fun _ h => h.2),
+          ⟨p, ⟨hpu, hp⟩, rfl⟩, ⟨q, ⟨hqv, hq⟩, rfl⟩, ?_⟩
+        rw [Set.disjoint_left]
+        rintro _ ⟨⟨t, x⟩, hx, rfl⟩ ⟨⟨s, y⟩, hy, he⟩
+        rcases mkCyl_eq_mkCyl_iff.mp he with ⟨rfl, rfl⟩ | he
+        · exact Set.disjoint_left.mp hd hx.1 hy.1
+        · exact hy.2 he.1
+    · obtain ⟨u, v, hu, hv, ha, hb, hd⟩ := t2_separation h
+      exact ⟨_, _, hu.preimage height.continuous, hv.preimage height.continuous,
+        ha, hb, hd.preimage _⟩
+
 @[simp]
 lemma proj_comp_mkBase : (proj f).comp (mkBase f) = ContinuousMap.id Y := by
   ext y

@@ -206,9 +206,7 @@ theorem isWeakHomotopyEquivalence_map (A : FilteredCWApproximation X) (hX : Mono
 end FilteredCWApproximation
 
 /-- **Existence of filtered CW approximations.** An increasing family `X q` of subspaces of a space
-`Y`, `q : ℤ`, which is constant below some index `a` has a filtered CW approximation: iterate the
-factorization of `TauCeti.exists_cwComplex_isWeakHomotopyEquivalence_comp_eq` and pass to the
-colimit. The iteration has to start somewhere, which is what the hypothesis on `a` is for. -/
+`Y`, `q : ℤ`, which is constant below some index `a` has a filtered CW approximation. -/
 theorem nonempty_filteredCWApproximation {Y : TopCat.{u}} {X : ℤ → Set Y} (hX : Monotone X) {a : ℤ}
     (ha : ∀ q ≤ a, X q = X a) : Nonempty (FilteredCWApproximation X) := by
   have hA : Monotone fun k : ℕ ↦ X (a + k) := fun _ _ h ↦ hX (by lia)

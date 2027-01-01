@@ -40,7 +40,6 @@ at `0` and `g` at `1`. This gluing map is cellular as `g` is, so the CW structur
 
 * `TauCeti.MappingCylinder.coe_map_inclCell`, `TauCeti.MappingCylinder.coe_map_mkBaseCell` and
   `TauCeti.MappingCylinder.map_cylCell_apply`: their characteristic maps.
-* `TauCeti.MappingCylinder.t2Space_of_cwComplex`: the mapping cylinder is Hausdorff.
 
 ## References
 
@@ -203,12 +202,6 @@ private theorem isPushout :
     · exact (ConcreteCategory.congr_hom hl ⟨(q.2, q.1), mem_univ _, mem_univ _⟩).trans
         (desc_cylMap g _ _ hs _).symm
     · exact (ConcreteCategory.congr_hom hr ⟨⟨true⟩, y⟩).trans (desc_endsMap g _ _ hs _).symm
-
-/-- The mapping cylinder of a map from a Hausdorff CW complex to a Hausdorff space is Hausdorff. -/
-theorem t2Space_of_cwComplex [T2Space Y] : T2Space (MappingCylinder g) :=
-  (isPushout g).t2Space
-
-attribute [local instance] t2Space_of_cwComplex
 
 variable [T2Space Y] [CWComplex (univ : Set Y)]
 variable {g} (hg : ∀ n : ℕ, MapsTo g (skeletonLT (univ : Set X) (n : ℕ∞))

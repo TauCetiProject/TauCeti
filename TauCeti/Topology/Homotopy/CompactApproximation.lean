@@ -306,8 +306,7 @@ open Topology
 
 /-- **A space whose compact subsets lie in the stages of a directed diagram of subspaces is
 approximated coherently on compact sets**, with constant homotopies. The legs of the cocone `c` are
-embeddings, and every compact subset of the apex lies in the image of a leg, from where it is read
-back through the embedding. No topology on the apex is prescribed: it need not be the colimit. -/
+embeddings, and every compact subset of the apex lies in the image of a leg. -/
 theorem isCoherentCompactApprox_of_isEmbedding {J : Type*} [Preorder J] [IsDirectedOrder J]
     {F : J ⥤ TopCat.{w}} {c : Cocone F} (hι : ∀ j, IsEmbedding (c.ι.app j))
     (hc : ∀ K : Set c.pt, IsCompact K → ∃ j, K ⊆ range (c.ι.app j)) :

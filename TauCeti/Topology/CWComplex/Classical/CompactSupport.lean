@@ -133,9 +133,8 @@ theorem exists_subset_skeletonLT_of_isCompact {K : Set X} (hK : IsCompact K) (hK
     refine mem_skeletonLT_iff.2 (Or.inr ⟨m, ?_, i, hxi⟩)
     exact_mod_cast Nat.lt_succ_of_le (hN ⟨⟨m, i⟩, ⟨x, hx, hxi⟩, rfl⟩)
 
-/-- **Compact subsets of a directed union of subcomplexes lie in one of the subcomplexes.** A
-compact set meets only finitely many open cells, and a subcomplex containing a point of an open cell
-contains the cell. -/
+/-- If a compact set lies in the union of a nonempty directed family of subcomplexes
+`E`, it lies in some `E i`. -/
 theorem exists_subset_subcomplex_of_isCompact {ι : Type*} [Nonempty ι] {E : ι → Subcomplex C}
     (hE : Directed (· ≤ ·) E) {K : Set X} (hK : IsCompact K) (hKE : K ⊆ ⋃ i, (E i : Set X)) :
     ∃ i, K ⊆ E i := by
