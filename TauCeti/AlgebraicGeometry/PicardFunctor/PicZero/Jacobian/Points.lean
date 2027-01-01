@@ -15,11 +15,12 @@ import TauCeti.AlgebraicGeometry.Curves.Picard.AbelJacobiBaseChange
 # The group of rational points of the Jacobian of a pointed curve
 
 Let `X` be a smooth proper geometrically connected curve over a field `k` with a rational point
-`x₀`. The equivalence `picardComponentIdEquivOfSection` identifies the `k`-points of the
-degree-zero Picard component with the degree-zero line-bundle classes on `X` itself, compatibly
-with the group laws. This identifies the group of `k`-points of the Jacobian of `X` with
-`Pic⁰ X`; a `k`-point is read as a section over `𝟙_ (Over (Spec k))`
-through `specSectionsMulEquiv` and transported along `jacobian_toOver` by `Hom.mulEquivCongrRight`.
+`x₀`. The equivalence `picardComponentIdEquivOfSection` identifies the `k`-points of the degree-zero
+Picard component with the degree-zero line-bundle classes on `X` itself, compatibly with the group
+laws; `picardComponentZeroIdAddEquiv` packages this as an isomorphism onto `Pic⁰ X`. This identifies
+the group of `k`-points of the Jacobian of `X` with `Pic⁰ X`; a `k`-point is read as a section over
+`𝟙_ (Over (Spec k))` through `specSectionsMulEquiv` and transported along `jacobian_toOver` by
+`Hom.mulEquivCongrRight`.
 
 ## Main declarations
 
@@ -52,31 +53,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 -- Both are needed to state `LineBundleClass.picZero k X`; no instance can derive them, since
 -- `k` is not determined by `X`.
 variable [IsIntegral X] [Fact (∀ y : X, Order.coheight y ≤ 1)]
-
-/-- The rational points of the degree-zero Picard component form the additive group `Pic⁰ X`,
-through `picardComponentIdEquivOfSection`. -/
-private def picardComponentZeroIdAddEquiv :
-    Additive (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0) ≃+
-      LineBundleClass.picZero k X where
-  toFun φ := ⟨Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val,
-    (LineBundleClass.mem_picZero_iff k).2 (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).property⟩
-  invFun a := Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0).symm
-    ⟨a.val.toMul, (LineBundleClass.mem_picZero_iff k).1 a.property⟩)
-  left_inv φ := by simp
-  right_inv a := by
-    apply Subtype.ext
-    simp
-  map_add' φ ψ := by
-    apply Subtype.ext
-    let : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
-      ⟨pullback.fst _ _⟩
-    -- Addition in `Additive` is the product of the underlying monoids, and the value of the
-    -- equivalence is the class given by `picardComponentIdEquivOfSection`.
-    change Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 (φ.toMul * ψ.toMul)).val =
-      Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val *
-        (picardComponentIdEquivOfSection hx₀ 0 ψ.toMul).val)
-    simp only [coe_picardComponentIdEquivOfSection,
-      ← picardComponentZeroToLineBundleClassOfSection_apply, map_mul, LineBundleClass.pullback_mul]
 
 /-- **The rational points of the Jacobian of a pointed curve are its group `Pic⁰`.** Let `X` be a
 smooth proper geometrically connected curve over `k` with a rational point `x₀`. This sends a
@@ -118,12 +94,10 @@ theorem coe_jacobianPointsAddEquivPicZero
       (MulEquiv.toAdditive_apply_apply _ _).trans <|
         congrArg Additive.ofMul <| congrArg _ <| congrArg Additive.toMul <|
           MulEquiv.toAdditive_apply_apply _ _
-  -- By definition, `picardComponentZeroIdAddEquiv` sends a point to its value under
-  -- `picardComponentIdEquivOfSection`.
   have hzero :
       ((picardComponentZeroIdAddEquiv hx₀ t : LineBundleClass.picZero k X) :
         Additive (LineBundleClass X)).toMul =
-      (picardComponentIdEquivOfSection hx₀ 0 t.toMul).val := rfl
+      (picardComponentIdEquivOfSection hx₀ 0 t.toMul).val := coe_picardComponentZeroIdAddEquiv hx₀ t
   exact (congrArg (fun a : LineBundleClass.picZero k X ↦
         (a : Additive (LineBundleClass X)).toMul) hcomp).trans <|
     hzero.trans <| congrArg (fun q ↦ (picardComponentIdEquivOfSection hx₀ 0 q).val)

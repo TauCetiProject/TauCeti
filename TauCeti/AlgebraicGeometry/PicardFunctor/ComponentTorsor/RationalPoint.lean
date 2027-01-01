@@ -51,6 +51,8 @@ need not be the class of a line bundle on `X_k`; for the pointless real conic, `
 * `TauCeti.AlgebraicGeometry.picardComponentZeroToLineBundleClassOfSection`: the injective group
   homomorphism from the `k`-points of `Pic⁰_{X/S}` to `Pic(X_k)`, whose range is the degree-zero
   classes (`TauCeti.AlgebraicGeometry.mem_range_picardComponentZeroToLineBundleClassOfSection_iff`);
+* `TauCeti.AlgebraicGeometry.picardComponentZeroIdAddEquiv`: the group of `k`-points of
+  `Pic⁰_{X/k}`, for an integral curve `X` over `k` with a rational point, is `Pic⁰ X`;
 * `TauCeti.AlgebraicGeometry.coe_picardComponentEquivOfSection_smul`: the comparison carries the
   action of `Pic⁰_{X/S}` on `Picᵈ_{X/S}` to tensor product of line-bundle classes.
 
@@ -296,6 +298,52 @@ theorem coe_picardComponentEquivOfSection_smul (m : Over.mk g ⟶ picardComponen
     coe_picardComponentEquivOfSection_apply, picardComponentRepresentableBy_homEquiv_smul_val,
     ofAdd_add]
   exact map_mul _ _ _
+
+section IdentityGroup
+
+variable [X.Over (Spec (.of k))] {x₀ : Spec (.of k) ⟶ X} (hx₀ : x₀ ≫ (X ↘ Spec (.of k)) = 𝟙 _)
+  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
+  [GeometricallyConnected (X ↘ Spec (.of k))] [HasPicardComponent (X ↘ Spec (.of k)) 0]
+  [IsIntegral X] [Fact (∀ y : X, Order.coheight y ≤ 1)]
+
+/-- **The rational points of `Pic⁰` of a pointed curve form the group `Pic⁰ X`.** Let `X` be a
+smooth proper geometrically connected integral curve over `k` with a rational point `x₀`, whose
+degree-zero Picard component is represented by `picardComponent (X ↘ Spec k) 0`. Sending a
+`k`-point of this component to its line-bundle class on `X`
+(`picardComponentIdEquivOfSection`) is an isomorphism of groups onto `Pic⁰ X`. -/
+def picardComponentZeroIdAddEquiv :
+    Additive (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0) ≃+
+      LineBundleClass.picZero k X where
+  toFun φ := ⟨Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val,
+    (LineBundleClass.mem_picZero_iff k).2 (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).property⟩
+  invFun a := Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0).symm
+    ⟨a.val.toMul, (LineBundleClass.mem_picZero_iff k).1 a.property⟩)
+  left_inv φ := by simp
+  right_inv a := by
+    apply Subtype.ext
+    simp
+  map_add' φ ψ := by
+    apply Subtype.ext
+    let : (pullback (𝟙 (Spec (.of k))) (X ↘ Spec (.of k))).Over (Spec (.of k)) :=
+      ⟨pullback.fst _ _⟩
+    -- Addition in `Additive` is the product of the underlying monoids, and the value of the
+    -- equivalence is the class given by `picardComponentIdEquivOfSection`.
+    change Additive.ofMul (picardComponentIdEquivOfSection hx₀ 0 (φ.toMul * ψ.toMul)).val =
+      Additive.ofMul ((picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val *
+        (picardComponentIdEquivOfSection hx₀ 0 ψ.toMul).val)
+    simp only [coe_picardComponentIdEquivOfSection,
+      ← picardComponentZeroToLineBundleClassOfSection_apply, map_mul, LineBundleClass.pullback_mul]
+
+/-- `picardComponentZeroIdAddEquiv` sends a rational point to the line-bundle class given by
+`picardComponentIdEquivOfSection`. -/
+@[simp]
+theorem coe_picardComponentZeroIdAddEquiv
+    (φ : Additive (Over.mk (𝟙 (Spec (.of k))) ⟶ picardComponent (X ↘ Spec (.of k)) 0)) :
+    (picardComponentZeroIdAddEquiv hx₀ φ : Additive (LineBundleClass X)).toMul =
+      (picardComponentIdEquivOfSection hx₀ 0 φ.toMul).val :=
+  (rfl)
+
+end IdentityGroup
 
 end Group
 
