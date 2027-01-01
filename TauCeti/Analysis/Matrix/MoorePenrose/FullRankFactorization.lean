@@ -46,10 +46,9 @@ open scoped ComplexOrder
 and `G` of full row rank, `(F * G)⁺ = Gᴴ * (G * Gᴴ)⁻¹ * (Fᴴ * F)⁻¹ * Fᴴ`. -/
 theorem moorePenroseInverse_mul_of_rank_eq_card {F : Matrix m k 𝕜} {G : Matrix k n 𝕜}
     (hF : F.rank = Fintype.card k) (hG : G.rank = Fintype.card k) :
-    (F * G).moorePenroseInverse = Gᴴ * (G * Gᴴ)⁻¹ * (Fᴴ * F)⁻¹ * Fᴴ := by
-  have h := isMoorePenroseInverse_of_eq_mul (A := F * G) rfl hF hG
-  exact (eq_moorePenroseInverse_of_penrose h.mul_mul_self h.mul_mul_self' h.isHermitian_mul
-    h.isHermitian_mul').symm
+    (F * G).moorePenroseInverse = Gᴴ * (G * Gᴴ)⁻¹ * (Fᴴ * F)⁻¹ * Fᴴ :=
+  (isMoorePenroseInverse_iff_eq_moorePenroseInverse.mp
+    (isMoorePenroseInverse_of_eq_mul (A := F * G) rfl hF hG)).symm
 
 /-- For a full-rank factorization `F * G` the Moore–Penrose inverse reverses the product:
 `(F * G)⁺ = G⁺ * F⁺`. -/
