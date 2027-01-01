@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Module.Generator
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.Generator
+import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.Ext.Ideal
 import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.CategoryTheory.Exact.ExtOrthogonal.AdditiveClosure
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -21,10 +23,10 @@ For modules `N` and `M` over a commutative ring `R`, the `R`-module `Ext N M n` 
 the annihilator of `N` and by the annihilator of `M`, since multiplication by `r` on `Ext N M n`
 is induced by multiplication by `r` on either argument. In particular `Ext N M n` vanishes when
 these two annihilators are comaximal, for example `Ext (R ⧸ I) M n = 0` when `I M = M` for a
-finite module `M`. Any map `f : K ⟶ F` lying in `I • ⊤` (for an ideal `I` killing `N`) induces
-zero on `Ext N - n`. In particular, a map out of a projective module with image in `I F` induces
-zero on `Ext N - n` whenever either the domain or `I` is finitely generated; for `N` the residue
-field of a local ring this is the property of minimal free presentations used to compute depths.
+finite module `M`. For an ideal `I` killing `N`, a map out of a projective module with image in
+`I F` induces zero on `Ext N - n` whenever either the domain or `I` is finitely generated; for `N`
+the residue field of a local ring this is the property of minimal free presentations used to compute
+depths.
 
 Over any ring `R`, a finitely generated projective module `P` lies in the additive closure of
 any generator `G`, so `Ext M P j` vanishes as soon as `Ext M G j` does.
@@ -47,11 +49,12 @@ degree. This gives dimension shifting along a projective-injective embedding eve
   of either argument act by zero on `Ext N M n`.
 * `CategoryTheory.Abelian.Ext.subsingleton_of_annihilator_sup_eq_top`: `Ext N M n` vanishes when
   the annihilators of `N` and `M` are comaximal.
-* `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_mem_smul_top`,
-  `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_range_le_smul_top`, and
+* `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_range_le_smul_top` and
   `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_range_le_smul_top_of_fg`: if `I` annihilates `N`,
-  a map `K ⟶ F` in `I • ⊤` (in particular, a map from a projective module with image in `I • ⊤`
-  when either `K` or `I` is finitely generated) induces zero on `Ext N - n`.
+  a map `K ⟶ F` from a projective module with image in `I • ⊤` induces zero on `Ext N - n` when
+  either `K` or `I` is finitely generated. Both are instances of
+  `CategoryTheory.Abelian.Ext.comp_mk₀_eq_zero_of_mem_smul_top`, for morphisms in `I • ⊤` of any
+  linear abelian category.
 * `TauCeti.subsingleton_ext_of_subsingleton_ext_generator`: if `Ext M G j` vanishes for a
   generator `G`, then so does `Ext M P j` for every finitely generated projective module `P`.
 -/
@@ -123,27 +126,19 @@ theorem Ext.smul_eq_zero_of_mem_annihilator_right {r : R} (hr : r ∈ Module.ann
 /-- `Ext N M n` vanishes when the annihilators of `N` and `M` are comaximal. -/
 theorem Ext.subsingleton_of_annihilator_sup_eq_top
     (h : Module.annihilator R N ⊔ Module.annihilator R M = ⊤) (n : ℕ) :
-    Subsingleton (Ext.{w} N M n) := by
-  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp (h ▸ Submodule.mem_top : (1 : R) ∈ _)
-  refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-  rw [← one_smul R z, ← hab, add_smul, smul_eq_zero_of_mem_annihilator_left ha,
-    smul_eq_zero_of_mem_annihilator_right hb, add_zero]
+    Subsingleton (Ext.{w} N M n) :=
+  Ext.subsingleton_of_sup_eq_top h (fun _ ↦ ModuleCat.smul_id_eq_zero_iff_mem_annihilator.2)
+    (fun _ ↦ ModuleCat.smul_id_eq_zero_iff_mem_annihilator.2) n
 
-/-- Let the ideal `I` annihilate `N`, and let `f : K ⟶ F` lie in `I • ⊤` inside `K →ₗ[R] F`.
-Then `f` induces the zero map `Ext N K n → Ext N F n`. -/
-theorem Ext.comp_mk₀_eq_zero_of_mem_smul_top {K F : ModuleCat.{v} R} {I : Ideal R}
-    (hI : I ≤ Module.annihilator R N) (f : K ⟶ F) (hf : f.hom ∈ I • (⊤ : Submodule R (K →ₗ[R] F)))
-    {n : ℕ} (x : Ext.{w} N K n) :
-    x.comp (Ext.mk₀ f) (add_zero n) = 0 := by
+omit [HasExt.{w} (ModuleCat.{v} R)] in
+/-- A morphism of modules lies in `I • ⊤` if its underlying linear map does. -/
+private theorem mem_smul_top_of_hom_mem {K F : ModuleCat.{v} R} {I : Ideal R} {f : K ⟶ F}
+    (hf : f.hom ∈ I • (⊤ : Submodule R (K →ₗ[R] F))) : f ∈ I • (⊤ : Submodule R (K ⟶ F)) := by
   let e : (K ⟶ F) ≃ₗ[R] (K →ₗ[R] F) := ModuleCat.homLinearEquiv (S := R)
-  have key : ∀ g ∈ I • (⊤ : Submodule R (K →ₗ[R] F)),
-      x.comp (Ext.mk₀ (e.symm g)) (add_zero n) = 0 := by
-    intro g hg
-    refine Submodule.smul_induction_on hg (fun a ha h _ ↦ ?_) (fun g₁ g₂ h₁ h₂ ↦ ?_)
-    · rw [map_smul, Ext.mk₀_smul, Ext.comp_smul, smul_eq_zero_of_mem_annihilator_left (hI ha)]
-    · rw [map_add, Ext.mk₀_add, Ext.comp_add, h₁, h₂, add_zero]
   -- `ModuleCat.homLinearEquiv` sends `f` to `f.hom` by definition.
-  simpa only [e, LinearEquiv.symm_apply_apply] using key (e f) hf
+  have h : e.symm (e f) ∈ I • (⊤ : Submodule R (K ⟶ F)) :=
+    Submodule.smul_top_le_comap_smul_top I e.symm.toLinearMap hf
+  rwa [e.symm_apply_apply] at h
 
 /-- Let the ideal `I` annihilate `N`, and let `f : K ⟶ F` be a map out of a finitely generated
 projective module whose image lies in `I • F`. Then `f` induces the zero map
@@ -152,7 +147,10 @@ theorem Ext.comp_mk₀_eq_zero_of_range_le_smul_top {K F : ModuleCat.{v} R} [Mod
     [Module.Finite R K] {I : Ideal R} (hI : I ≤ Module.annihilator R N) (f : K ⟶ F)
     (hf : LinearMap.range f.hom ≤ I • ⊤) {n : ℕ} (x : Ext.{w} N K n) :
     x.comp (Ext.mk₀ f) (add_zero n) = 0 :=
-  Ext.comp_mk₀_eq_zero_of_mem_smul_top hI f (f.hom.mem_smul_top_of_range_le_smul_top hf) x
+  Ext.comp_mk₀_eq_zero_of_mem_smul_top
+    (fun _ hr ↦ ModuleCat.smul_id_eq_zero_iff_mem_annihilator.2 (hI hr))
+    (mem_smul_top_of_hom_mem <| f.hom.mem_smul_top_of_forall_apply_mem fun k ↦
+      hf (f.hom.mem_range_self k)) x
 
 /-- Let the finitely generated ideal `I` annihilate `N`, and let `f : K ⟶ F` be a map out of a
 projective module whose image lies in `I • F`. Then `f` induces the zero map
@@ -161,8 +159,10 @@ theorem Ext.comp_mk₀_eq_zero_of_range_le_smul_top_of_fg {K F : ModuleCat.{v} R
     [Module.Projective R K] {I : Ideal R} (hI_fg : I.FG) (hI : I ≤ Module.annihilator R N)
     (f : K ⟶ F) (hf : LinearMap.range f.hom ≤ I • ⊤) {n : ℕ} (x : Ext.{w} N K n) :
     x.comp (Ext.mk₀ f) (add_zero n) = 0 :=
-  Ext.comp_mk₀_eq_zero_of_mem_smul_top hI f
-    (f.hom.mem_smul_top_of_range_le_smul_top_of_fg hI_fg hf) x
+  Ext.comp_mk₀_eq_zero_of_mem_smul_top
+    (fun _ hr ↦ ModuleCat.smul_id_eq_zero_iff_mem_annihilator.2 (hI hr))
+    (mem_smul_top_of_hom_mem <| f.hom.mem_smul_top_of_forall_apply_mem_of_fg hI_fg fun k ↦
+      hf (f.hom.mem_range_self k)) x
 
 end CategoryTheory.Abelian
 
