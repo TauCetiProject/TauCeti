@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Jacobson.Radical
-import Mathlib.Algebra.Algebra.Bilinear
 import TauCeti.RingTheory.Idempotents.Nakayama
 
 /-!
@@ -19,10 +18,9 @@ ideal of `R` in the Jacobson radical. An idempotent of `A` which is central modu
 (`IsIdempotentElem.isMulCentral_of_map`). So the lifts to `A` of a complete family of orthogonal
 central idempotents of `A ⧸ I A` decompose `A` itself as a product.
 
-For idempotents `a` and `b` of `A` with `a A b ⊆ I A` the map `x ↦ a x b` is an idempotent
-endomorphism of `A` with image in `I A`, so it is zero by Nakayama's lemma
-(`IsIdempotentElem.eq_zero_of_range_le_smul_top`). For an idempotent `e` central modulo `I A` this
-applies to `e` and `1 - e`.
+By Nakayama's lemma, idempotents `a` and `b` of `A` with `a A b ⊆ I A` satisfy `a A b = 0`
+(`IsIdempotentElem.mul_mul_eq_zero_of_forall_mem_smul_top`). For an idempotent `e` central modulo
+`I A` this applies to `e` and `1 - e`.
 
 It is not enough that the idempotent is central modulo the Jacobson radical of `A`: in the upper
 triangular matrices over a field the diagonal matrix units are central modulo the radical.
@@ -32,20 +30,6 @@ public section
 
 variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Module.Finite R A] [Ring B]
   {I : Ideal R}
-
-/-- If `a` and `b` are idempotents of a module-finite `R`-algebra `A` and `a A b ⊆ I A`, for an
-ideal `I` of `R` in the Jacobson radical, then `a A b = 0`. -/
-theorem IsIdempotentElem.mul_mul_eq_zero_of_forall_mem_smul_top (hI : I ≤ Ring.jacobson R) {a b : A}
-    (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
-    (h : ∀ x, a * x * b ∈ I • (⊤ : Submodule R A)) (x : A) : a * x * b = 0 := by
-  let u := LinearMap.mulLeftRight R (a, b)
-  have hu (y : A) : u y = a * y * b := LinearMap.mulLeftRight_apply a b y
-  have hidem : IsIdempotentElem u := LinearMap.ext fun y ↦ by
-    rw [mul_apply_eq_comp, hu, hu, ← mul_assoc, ← mul_assoc, ha.eq, mul_assoc _ b b, hb.eq]
-  have h0 : u = 0 := hidem.eq_zero_of_range_le_smul_top hI <| by
-    rintro _ ⟨y, rfl⟩
-    exact hu y ▸ h y
-  rw [← hu, h0, LinearMap.zero_apply]
 
 /-- **Lifts of central idempotents are central.** Let `A` be a module-finite `R`-algebra, `I` an
 ideal of `R` in the Jacobson radical, and `f` a ring homomorphism from `A` whose kernel lies in
