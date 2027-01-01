@@ -10,8 +10,10 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Basic
 public import TauCeti.LinearAlgebra.Determinant.Sign
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Ring.Int
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Regularity
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Counting Floer pairs of pants with signs
@@ -51,6 +53,12 @@ assumed here.
   ETH Zürich (1995), on the pair-of-pants product with integral coefficients.
 * A. Abbondandolo and M. Schwarz, *Floer homology of cotangent bundles and the loop product*,
   Geom. Topol. 14 (2010), 1569–1722.
+
+## Provenance
+
+The signed count, its integral matrix, their dependence on the orientations and the reduction modulo
+two are adapted from the signed count of connecting trajectories in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.SignedCount`.
 -/
 
 public section
@@ -336,24 +344,22 @@ theorem exists_eqOn_of_mem_floerPairsOfPantsWithEnds
       (fun r _ ↦
         isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem
           (hHs r) (hHp r) (hL r) _ (hnd r)) hKs hKt hJ hE hux
-  have hlim : Tendsto (fun s ↦ C * Real.exp (-(κ * s))) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hκ)).const_mul C
   refine ⟨⟨thricePuncturedSphereReal.indicator u,
     (contDiffOn_one_of_mem_floerPairsOfPants hE).congr heq, fun z hz ↦ indicator_of_notMem hz u,
     fun r ↦ tendstoUniformlyOn_univ.1 ((tendstoUniformlyOn_univ.2 (hux r)).congr ?_),
     fun r ↦ ?_⟩, heq⟩
   · filter_upwards [eventually_gt_atTop 0] with s hs t _
     exact (heq (hS r hs)).symm
-  · refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-    filter_upwards [hC, hlim.eventually_lt_const hε, eventually_gt_atTop 0] with s hs hsε hs₀ t
+  · refine tendstoUniformly_of_eventually_norm_sub_le
+      (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) ?_
+    filter_upwards [hC, eventually_gt_atTop 0] with s hs hs₀ t
     have hev : thricePuncturedSphereReal.indicator u ∘ positiveEndChart r =ᶠ[𝓝 (s, t)]
         u ∘ positiveEndChart r := by
       filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hs₀] with ζ hζ
       exact heq (hS r hζ)
     rw [hev.fderiv_eq, (hasDerivAt_comp_endSign_mul_positiveEndHamiltonian (H := H)
-      (periodicOrbitsIn.hasDerivAt (x r)) t).deriv, dist_comm, dist_eq_norm]
-    exact ((le_add_of_nonneg_left (norm_nonneg _)).trans (hs r t)).trans_lt hsε
+      (periodicOrbitsIn.hasDerivAt (x r)) t).deriv]
+    exact (le_add_of_nonneg_left (norm_nonneg _)).trans (hs r t)
 
 end Solutions
 
@@ -462,10 +468,8 @@ theorem bijective_floerConformalSobolevOperator_of_mem_floerPairsOfPantsWithEnds
   have hs := hreg E _ u hE
   obtain ⟨hf, hi⟩ := isFredholm_and_index_eq_of_mem_floerPairsOfPantsWithEnds (hHs := hHs) hω hKH hH
     hB hJeq hL hnd hKs hKt hJ hJc hu
-  have := ((isFredholm_iff_finite_ker_coker _).1 hf).1
-  rw [ContinuousLinearMap.index_of_surjective _ hs, hdeg, add_sub_cancel_left, sub_self,
-    Nat.cast_eq_zero, Submodule.finrank_eq_zero] at hi
-  exact ⟨LinearMap.ker_eq_bot.1 hi, hs⟩
+  exact ContinuousLinearMap.bijective_of_surjective_of_index_eq_zero _ hf.finite_ker hs
+    (by rw [hi, hdeg, add_sub_cancel_left, sub_self])
 
 /-- **The signed number of pairs of pants reduces modulo two to their number**, for regular data and
 every orientation, if `deg x_0 + deg x_1 = deg x_∞ + dim_ℂ F`. -/

@@ -11,8 +11,11 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Compact
 import TauCeti.Topology.Instances.Real.Periodic
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The space of maps of the pair of pants asymptotic to three loops
@@ -43,6 +46,12 @@ which are equal to `y_q(t)` far out on every end are dense
   geometry*, Math. Z. 212 (1993), 13–38, on the spaces of maps with fixed asymptotics.
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on the maps of surfaces with cylindrical ends.
+
+## Provenance
+
+The structure of asymptotic maps, its topology, the lines `lineMap` with their continuity and the
+contraction are adapted from the formalization for the cylinder in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Basic`.
 -/
 
 public section
@@ -167,55 +176,30 @@ theorem continuous_deriv_end (q : Puncture) : Continuous (deriv (y q)) := by
 
 /-! ### Bounds -/
 
-/-- A map continuous on the pair of pants and bounded far out on each end is bounded on it. -/
-private theorem exists_forall_norm_le_of_forall_positiveEndChart {W : Type*}
-    [SeminormedAddCommGroup W] {g : ℝ × ℝ → W} (hg : ContinuousOn g thricePuncturedSphereReal)
-    (hge : ∀ q, ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖g (positiveEndChart q ζ)‖ ≤ C) :
-    ∃ C, ∀ z ∈ thricePuncturedSphereReal, ‖g z‖ ≤ C := by
-  choose b C hC using hge
-  obtain ⟨T, hT⟩ := (finite_range b).bddAbove
-  obtain ⟨C₀, hC₀⟩ := (isCompact_preimage_truncation T).exists_bound_of_continuousOn
-    (hg.mono (preimage_truncation_subset_thricePuncturedSphereReal T))
-  obtain ⟨C₁, hC₁⟩ := (finite_range C).bddAbove
-  refine ⟨max C₀ C₁, fun z hz ↦ ?_⟩
-  by_cases hzT : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation T
-  · exact (hC₀ z hzT).trans (le_max_left _ _)
-  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
-  have h := hC q (positiveEndCoord q z) ((hT ⟨q, rfl⟩).trans hq.le)
-  rw [positiveEndChart_positiveEndCoord q (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q)]
-    at h
-  exact (h.trans (hC₁ ⟨q, rfl⟩)).trans (le_max_right _ _)
-
 /-- An asymptotic map is bounded on the pair of pants, and so is its derivative in the cylindrical
 metric. -/
 theorem exists_forall_norm_le : ∃ C, ∀ z ∈ thricePuncturedSphereReal,
     ‖(u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z)‖ ≤ C := by
-  obtain ⟨C₀, hC₀⟩ := exists_forall_norm_le_of_forall_positiveEndChart u.contDiffOn.continuousOn
-    fun q ↦ by
-      obtain ⟨C, hC⟩ := (u.periodic_end q).exists_forall_norm_le one_ne_zero (u.continuous_end q)
-      obtain ⟨b, hb⟩ := eventually_atTop.1
-        (Metric.tendstoUniformly_iff.1 (u.tendstoUniformly q) 1 one_pos)
-      refine ⟨b, C + 1, fun ζ hζ ↦ ?_⟩
-      have h := hb ζ.1 hζ ζ.2
-      rw [dist_eq_norm] at h
-      linarith [norm_le_norm_add_norm_sub (y q ζ.2) (u (positiveEndChart q ζ)), hC ζ.2]
+  -- The values of `u` and of its asymptotic loops form a compact set.
+  obtain ⟨C₀, hC₀⟩ := (isCompact_image_union_iUnion_image_of_tendsto_positiveEndChart
+    u.contDiffOn.continuousOn (fun q ↦ (u.continuous_end q).continuousOn) fun q t _ ↦
+      tendsto_prod_of_tendstoUniformlyOn_Icc (u := u ∘ positiveEndChart q) one_pos
+        (fun s t ↦ congrArg u (positiveEndChart_add_one q s t)) (u.continuous_end q)
+        (u.periodic_end q) (u.tendstoUniformly q).tendstoUniformlyOn t).isBounded.exists_norm_le
   obtain ⟨C₁, hC₁⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le u.contDiffOn
     fun q ↦ by
       obtain ⟨C, hC⟩ := (u.periodic_end q).deriv.exists_forall_norm_le one_ne_zero
         (u.continuous_deriv_end q)
-      obtain ⟨b, hb⟩ := eventually_atTop.1
-        (Metric.tendstoUniformly_iff.1 (u.tendstoUniformly_fderiv q) 1 one_pos)
-      refine ⟨b, C + 1, fun ζ hζ ↦ ?_⟩
-      have h := hb ζ.1 hζ ζ.2
-      rw [dist_eq_norm] at h
-      have h' : ‖(ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (y q) ζ.2)‖ ≤ C := by
-        rw [ContinuousLinearMap.norm_smulRight_apply]
-        exact (mul_le_of_le_one_left (norm_nonneg _)
-          (ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ)).trans (hC ζ.2)
-      linarith [norm_le_norm_add_norm_sub ((ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        (deriv (y q) ζ.2)) (fderiv ℝ (u ∘ positiveEndChart q) ζ)]
+      obtain ⟨b, hb⟩ := eventually_atTop.1 <|
+        ((u.tendstoUniformly_fderiv q).tendstoUniformlyOn
+          (s := univ)).eventually_forall_norm_le_add_one (c := C) fun t _ ↦ by
+            rw [ContinuousLinearMap.norm_smulRight_apply]
+            exact (mul_le_of_le_one_left (norm_nonneg _)
+              (ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ)).trans (hC t)
+      exact ⟨b, C + 1, fun ζ hζ ↦ hb ζ.1 hζ ζ.2 (mem_univ _)⟩
   exact ⟨max C₀ C₁, fun z hz ↦ norm_prod_le_iff.2
-    ⟨(hC₀ z hz).trans (le_max_left _ _), (hC₁ z hz).trans (le_max_right _ _)⟩⟩
+    ⟨(hC₀ _ (.inl (mem_image_of_mem u hz))).trans (le_max_left _ _),
+      (hC₁ z hz).trans (le_max_right _ _)⟩⟩
 
 /-! ### The topology -/
 
@@ -287,48 +271,27 @@ theorem continuous_lineMap (u : PairOfPantsAsymptoticMap y) :
   refine continuous_iff_continuousAt.2 fun ⟨r₀, v₀⟩ ↦ tendsto_nhds_iff.2 ?_
   obtain ⟨C, hC⟩ := u.exists_forall_norm_le
   obtain ⟨C₀, hC₀⟩ := v₀.exists_forall_norm_le
-  have hv := Metric.tendstoUniformlyOn_iff.1 (tendsto_nhds_iff.1
-    (continuous_snd.tendsto ((r₀, v₀) : I × PairOfPantsAsymptoticMap y)))
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  have hr : Tendsto (fun p : I × PairOfPantsAsymptoticMap y ↦ |(p.1 : ℝ) - r₀| * (C₀ + C))
-      (𝓝 (r₀, v₀)) (𝓝 0) := by
-    have : Continuous fun p : I × PairOfPantsAsymptoticMap y ↦ |(p.1 : ℝ) - r₀| * (C₀ + C) := by
-      fun_prop
-    simpa using this.tendsto (r₀, v₀)
-  filter_upwards [hv (ε / 2) (half_pos hε), hr.eventually (gt_mem_nhds (half_pos hε))]
-    with p hp hpr z hz
-  -- With `a`, `b` and `c` the weighted jets of `v₀`, `p.2` and `u` at `z`, the difference is
-  -- `(r₀ - r) • (a - c) + r • (a - b)`, for `r = p.1`.
-  have h₁ := hp z hz
-  have hseg (v : PairOfPantsAsymptoticMap y) (r : ℝ) :
-      (lineMap u v r z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ (lineMap u v r) z) =
-        (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) +
+  -- The weighted jet of `u + r (v - u)` is `c + r • (b - c)`, for those `b` of `v` and `c` of `u`.
+  have hr : Tendsto (fun p : I × PairOfPantsAsymptoticMap y ↦ (p.1 : ℝ)) (𝓝 (r₀, v₀)) (𝓝 r₀) :=
+    (continuous_subtypeVal.comp continuous_fst).tendsto (r₀, v₀)
+  have hu := tendstoUniformlyOn_const (fun z ↦ (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z))
+    (𝓝 (r₀, v₀)) thricePuncturedSphereReal
+  have hv := (tendsto_nhds_iff.1 (continuous_snd.tendsto (r₀, v₀))).fun_sub hu
+  have hseg (v : PairOfPantsAsymptoticMap y) (r : ℝ) {z : ℝ × ℝ}
+      (hz : z ∈ thricePuncturedSphereReal) :
+      (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) +
           r • ((v z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ v z) -
-            (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z)) := by
+            (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z)) =
+        (lineMap u v r z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ (lineMap u v r) z) := by
     rw [fderiv_lineMap u v r hz]
     refine Prod.ext (by simp) ?_
     simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sub]
     module
-  rw [hseg, hseg]
-  have ha := hC₀ z hz
-  have hc := hC z hz
-  generalize (v₀ z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ v₀ z) = a at *
-  generalize (p.2 z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ p.2 z) = b at *
-  generalize (u z, (√(cylindricalWeight z))⁻¹ • fderiv ℝ u z) = c at *
-  have hr₁ : |(p.1 : ℝ)| ≤ 1 := abs_le.2 ⟨by linarith [p.1.property.1], p.1.property.2⟩
-  calc dist (c + (r₀ : ℝ) • (a - c)) (c + (p.1 : ℝ) • (b - c))
-      = ‖((r₀ : ℝ) - p.1) • (a - c) + (p.1 : ℝ) • (a - b)‖ := by
-        rw [dist_eq_norm]
-        congr 1
-        module
-    _ ≤ |(p.1 : ℝ) - r₀| * (C₀ + C) + 1 * dist a b := by
-        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [norm_smul, Real.norm_eq_abs, abs_sub_comm]
-          gcongr
-          exact (norm_sub_le _ _).trans (add_le_add ha hc)
-        · rw [norm_smul, Real.norm_eq_abs, dist_eq_norm]
-          gcongr
-    _ < ε := by linarith
+  refine ((hu.fun_add ((hr.tendstoUniformlyOn_const _).smul₀_of_isBounded hv
+    (Bornology.isBounded_singleton.subset (image_subset_iff.2 fun _ _ ↦ rfl)) ?_)).congr
+      (.of_forall fun p z hz ↦ hseg p.2 p.1 hz)).congr_right fun z hz ↦ hseg v₀ r₀ hz
+  exact isBounded_iff_forall_norm_le.2 ⟨C₀ + C, forall_mem_image.2 fun z hz ↦
+    (norm_sub_le _ _).trans (add_le_add (hC₀ z hz) (hC z hz))⟩
 
 /-- **The space of maps of the pair of pants with fixed asymptotics is contractible**, unless it
 is empty. The lines through a fixed map give a contraction. -/

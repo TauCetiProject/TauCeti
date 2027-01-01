@@ -45,6 +45,12 @@ compatible with the gluing of cylinders to the ends are called coherent.
   geometry*, Math. Z. 212 (1993), 13–38.
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on orientations for surfaces with cylindrical ends.
+
+## Provenance
+
+The type `FloerOrientation` and the proofs that an orientation exists and is unique up to sign are
+adapted from the formalization for the cylinder in
+`TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Orientation`.
 -/
 
 public section

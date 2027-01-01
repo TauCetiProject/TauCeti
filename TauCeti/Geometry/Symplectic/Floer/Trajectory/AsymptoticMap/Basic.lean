@@ -10,6 +10,7 @@ public import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
@@ -238,44 +239,22 @@ theorem continuous_lineMap (hH : ContDiff ℝ 2 (uncurry H)) (u : AsymptoticMap 
   refine continuous_iff_continuousAt.2 fun ⟨r₀, v₀⟩ ↦ tendsto_nhds_iff.2 ?_
   obtain ⟨C, hC⟩ := u.exists_forall_norm_le hH
   obtain ⟨C₀, hC₀⟩ := v₀.exists_forall_norm_le hH
-  have hv := Metric.tendstoUniformlyOn_iff.1 (tendsto_nhds_iff.1
-    (continuous_snd.tendsto ((r₀, v₀) : I × AsymptoticMap ω H x₀ x₁)))
-  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  have hr : Tendsto (fun p : I × AsymptoticMap ω H x₀ x₁ ↦ |(p.1 : ℝ) - r₀| * (C₀ + C))
-      (𝓝 (r₀, v₀)) (𝓝 0) := by
-    have : Continuous fun p : I × AsymptoticMap ω H x₀ x₁ ↦ |(p.1 : ℝ) - r₀| * (C₀ + C) := by
-      fun_prop
-    simpa using this.tendsto (r₀, v₀)
-  filter_upwards [hv (ε / 2) (half_pos hε), hr.eventually (gt_mem_nhds (half_pos hε))]
-    with p hp hpr z hz
-  -- With `a`, `b` and `c` the values and `t`-derivatives of `v₀`, `p.2` and `u` at `z`, the
-  -- difference is `(r₀ - r) • (a - c) + r • (a - b)`, for `r = p.1`.
-  have h₁ := hp z hz
-  have hseg (v : AsymptoticMap ω H x₀ x₁) (r : ℝ) :
-      (lineMap hH u v r z, fderiv ℝ (lineMap hH u v r) z (0, 1)) =
-        (u z, fderiv ℝ u z (0, 1)) +
-          r • ((v z, fderiv ℝ v z (0, 1)) - (u z, fderiv ℝ u z (0, 1))) := by
+  -- The value and `t`-derivative of `u + r (v - u)` are `c + r • (b - c)`, for those `b` of `v`
+  -- and `c` of `u`.
+  have hr : Tendsto (fun p : I × AsymptoticMap ω H x₀ x₁ ↦ (p.1 : ℝ)) (𝓝 (r₀, v₀)) (𝓝 r₀) :=
+    (continuous_subtypeVal.comp continuous_fst).tendsto (r₀, v₀)
+  have hu := tendstoUniformlyOn_const (fun z ↦ (u z, fderiv ℝ u z (0, 1))) (𝓝 (r₀, v₀))
+    (univ ×ˢ Icc (0 : ℝ) 1)
+  have hv := (tendsto_nhds_iff.1 (continuous_snd.tendsto (r₀, v₀))).fun_sub hu
+  have hseg (v : AsymptoticMap ω H x₀ x₁) (r : ℝ) (z : ℝ × ℝ) :
+      (u z, fderiv ℝ u z (0, 1)) + r • ((v z, fderiv ℝ v z (0, 1)) - (u z, fderiv ℝ u z (0, 1))) =
+        (lineMap hH u v r z, fderiv ℝ (lineMap hH u v r) z (0, 1)) := by
     ext <;> simp [fderiv_lineMap_apply]
-  rw [hseg, hseg]
-  have ha := hC₀ z hz
-  have hc := hC z hz
-  generalize (v₀ z, fderiv ℝ v₀ z (0, 1)) = a at *
-  generalize (p.2 z, fderiv ℝ p.2 z (0, 1)) = b at *
-  generalize (u z, fderiv ℝ u z (0, 1)) = c at *
-  have hr₁ : |(p.1 : ℝ)| ≤ 1 := abs_le.2 ⟨by linarith [p.1.property.1], p.1.property.2⟩
-  calc dist (c + (r₀ : ℝ) • (a - c)) (c + (p.1 : ℝ) • (b - c))
-      = ‖((r₀ : ℝ) - p.1) • (a - c) + (p.1 : ℝ) • (a - b)‖ := by
-        rw [dist_eq_norm]
-        congr 1
-        module
-    _ ≤ |(p.1 : ℝ) - r₀| * (C₀ + C) + 1 * dist a b := by
-        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-        · rw [norm_smul, Real.norm_eq_abs, abs_sub_comm]
-          gcongr
-          exact (norm_sub_le _ _).trans (add_le_add ha hc)
-        · rw [norm_smul, Real.norm_eq_abs, dist_eq_norm]
-          gcongr
-    _ < ε := by linarith
+  refine ((hu.fun_add ((hr.tendstoUniformlyOn_const _).smul₀_of_isBounded hv
+    (Bornology.isBounded_singleton.subset (image_subset_iff.2 fun _ _ ↦ rfl)) ?_)).congr
+      (.of_forall fun p z _ ↦ hseg p.2 p.1 z)).congr_right fun z _ ↦ hseg v₀ r₀ z
+  exact isBounded_iff_forall_norm_le.2 ⟨C₀ + C, forall_mem_image.2 fun z hz ↦
+    (norm_sub_le _ _).trans (add_le_add (hC₀ z hz) (hC z hz))⟩
 
 /-- **The space of maps with fixed asymptotics is contractible**, unless it is empty. The
 lines through a fixed map give a contraction. -/
