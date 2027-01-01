@@ -10,11 +10,9 @@ public import TauCeti.NumberTheory.LocalField.AddChar.Conductor
 public import TauCeti.NumberTheory.LocalField.CoordinateBox
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Analysis.Complex.Circle
-import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.LinearEquiv
+import TauCeti.NumberTheory.LocalField.AddChar.CoordinateSpace
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.Topology.Algebra.AddChar
-import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Stable integrals over a nonarchimedean local field
@@ -33,7 +31,6 @@ averages over `c`.
 
 ## Main results
 
-* `TauCeti.setIntegral_valuationBox_addChar_dotProduct`: the integral of `y ↦ ψ (y ⬝ x)` over a box.
 * `TauCeti.setIntegral_addChar_mul_eq_setIntegral_inter`: stability of oscillatory integrals.
 
 ## References
@@ -52,33 +49,6 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F]
   [IsNonarchimedeanLocalField F] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 variable [MeasurableSpace F] [BorelSpace F] (μ : Measure (ι → F)) [μ.IsAddHaarMeasure]
-
-omit [DecidableEq ι] in
-/-- The integral of `y ↦ ψ (y ⬝ᵥ x)` over the box `(P ^ r)^ι` is the volume of the box if `x` lies
-in the dual box `(P ^ (-ν(ψ) - r))^ι`, and zero otherwise. -/
-theorem setIntegral_valuationBox_addChar_dotProduct {ψ : AddChar F Circle} (hψ : Continuous ψ)
-    (hψ1 : ψ ≠ 1) (r : ℤ) (x : ι → F) :
-    ∫ y in (valuationBox F ι r : Set (ι → F)), (ψ (y ⬝ᵥ x) : ℂ) ∂μ =
-      (valuationBox F ι (-ψ.conductorExponent - r) : Set (ι → F)).indicator
-        (fun _ ↦ (μ.real (valuationBox F ι r) : ℂ)) x := by
-  set U := valuationBox F ι r
-  have hUm : MeasurableSet (U : Set (ι → F)) := (isOpen_valuationBox r).measurableSet
-  have hU : (U.characterAnnihilator ψ⁻¹ (dotProductBilin F F) : Set (ι → F)) =
-      valuationBox F ι (-ψ.conductorExponent - r) := by
-    ext y
-    simpa [U, AddSubgroup.mem_characterAnnihilator, AddChar.map_neg_eq_inv] using
-      AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le
-        (AddChar.setOf_eq_one_mem_nhds_zero hψ) hψ1 r y
-  -- the integral is the Fourier transform of the indicator of the box, for the character `ψ⁻¹`
-  have h := congrFun (VectorFourier.fourierIntegral_indicator_addSubgroup ψ⁻¹ μ
-    (dotProductBilin F F) hUm (1 : ℂ)) x
-  have hpt (y : ι → F) : (U : Set (ι → F)).indicator (fun y ↦ (ψ (y ⬝ᵥ x) : ℂ)) y =
-      ψ (x ⬝ᵥ y) • (U : Set (ι → F)).indicator (fun _ ↦ (1 : ℂ)) y := by
-    rw [dotProduct_comm x, ← Set.indicator_const_smul_apply]
-    exact Set.indicator_eq_indicator Iff.rfl (by rw [Circle.smul_def, smul_eq_mul, mul_one])
-  rw [hU, VectorFourier.fourierIntegral_inv_dotProductBilin] at h
-  rw [← integral_indicator hUm, integral_congr_ae (.of_forall hpt), h]
-  simp only [Complex.real_smul, mul_one]
 
 /-- **Stability of oscillatory integrals.** Let `f` be integrable on the subgroup `L`. Suppose that
 for all `c ∈ (P ^ r)^ι` the linear map `x ↦ x + (c ⬝ᵥ x) eᵢ` is given by a matrix `g` with
@@ -132,7 +102,7 @@ theorem setIntegral_addChar_mul_eq_setIntegral_inter {ψ : AddChar F Circle} (h�
             ((ψ (x i) : ℂ) * f x)) x ∂μ := by
         rw [integral_integral_swap hint]
         congr 1 with x
-        rw [integral_mul_const, setIntegral_valuationBox_addChar_dotProduct μ hψ hψ1]
+        rw [integral_mul_const, AddChar.setIntegral_valuationBox_dotProduct μ hψ hψ1]
         by_cases hx : x ∈ valuationBox F ι (-ψ.conductorExponent - r) <;> simp [Set.indicator, hx]
     _ = _ := by
         rw [setIntegral_indicator (hBm _), integral_const_mul]

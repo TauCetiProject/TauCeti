@@ -287,7 +287,7 @@ private theorem setIntegral_apply_columnRep_eq (hB : IsCornerScaled ρ B s) (hψ
     ((ρ.isLocallyConstant_orbit w).comp (B v)).continuous.comp
       (Continuous.leftCornerGL (f := fun _ ↦ 1) continuous_const continuous_id)
   have key := setIntegral_addChar_mul_eq_setIntegral_inter μ (ψ := ψ⁻¹)
-    (hψ.inv.congr fun x ↦ (AddChar.inv_apply' ψ x).symm) (by simpa)
+    (AddChar.continuous_inv hψ) (by simpa)
     (Fin.last n) r (L := (valuationBox F (Fin (n + 1)) R).comap
       (DistribSMul.toAddMonoidHom (Fin (n + 1) → F) A))
     hL.measurableSet (hc.continuousOn.integrableOn_compact hL) ?_
