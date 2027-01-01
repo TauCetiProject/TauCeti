@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.EventuallyMeasurable
+public import TauCeti.Probability.Process.Filtration.NullAugmentation
 public import TauCeti.Probability.Process.StochasticInterval
 public import TauCeti.Topology.Order.Announces
 
@@ -25,8 +26,12 @@ order whose order topology is second countable. Then the map `ω ↦ (τ ω, ω)
 place of an infinite value, is measurable from `𝓕_{τ−}` to the predictable σ-algebra
 (`MeasureTheory.Filtration.measurable_untopD_bot_prodMk`). Hence the value at `τ` of a predictable
 process, on `{τ < ∞}`, is `𝓕_{τ−}`-measurable
-(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left`). This is what
-is needed to condition a martingale or a jump on the strict past at a predictable time.
+(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left`). On an event
+of `𝓕_{τ−}` on which `τ` is finite, no countable cofinal subset is needed
+(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left_of_measurableSet`),
+for instance on an event `{τ ≤ t}` of a linear order
+(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_Iic_stoppedValue_left`). This is
+what is needed to condition a martingale or a jump on the strict past at a predictable time.
 
 Comparison events also belong to the strict past if the time set is linearly ordered and its order
 topology is second countable: for a stopping time `σ` and an arbitrary random time `τ`, both
@@ -38,7 +43,9 @@ time `τ` which is announced at every `ω` by stopping times `σ n`, in the sens
 surely, each of the two σ-algebras is contained in the other one up to null sets.
 
 The strict pasts of two random times agree on the event that the times are equal, when this event
-belongs to them (`MeasureTheory.Filtration.measurableSet_leftMeasurableSpace_inter_eq`).
+belongs to them (`MeasureTheory.Filtration.measurableSet_leftMeasurableSpace_inter_eq`). Adjoining
+the null sets to the filtration adjoins them to the strict past
+(`MeasureTheory.Filtration.leftMeasurableSpace_nullAugment`).
 
 ## References
 
@@ -58,6 +65,7 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 public section
 
 open Filter Set TopologicalSpace
+open scoped symmDiff
 
 namespace MeasureTheory
 
@@ -98,6 +106,12 @@ theorem bot_le_leftMeasurableSpace (𝓕 : Filtration ι m) (τ : Ω → WithTop
     𝓕 ⊥ ≤ 𝓕.leftMeasurableSpace τ :=
   (leftMeasurableSpace_le_iff.1 le_rfl).1
 
+/-- The strict past of a random time grows with the filtration. -/
+theorem leftMeasurableSpace_mono_filtration {𝓖 : Filtration ι m} (h : 𝓕 ≤ 𝓖)
+    (τ : Ω → WithTop ι) : 𝓕.leftMeasurableSpace τ ≤ 𝓖.leftMeasurableSpace τ :=
+  leftMeasurableSpace_le_iff.2 ⟨(h ⊥).trans (𝓖.bot_le_leftMeasurableSpace τ), fun t _ hA ↦
+    (leftMeasurableSpace_le_iff.1 le_rfl).2 t _ (h t _ hA)⟩
+
 /-- An event known at time `t` belongs to the strict past of `τ` once restricted to `{t < τ}`. -/
 theorem measurableSet_leftMeasurableSpace_inter_const_lt {t : ι} (hA : MeasurableSet[𝓕 t] A) :
     MeasurableSet[𝓕.leftMeasurableSpace τ] (A ∩ {ω | t < τ ω}) :=
@@ -112,6 +126,27 @@ theorem measurableSet_leftMeasurableSpace_const_lt (𝓕 : Filtration ι m) (τ 
 theorem le_leftMeasurableSpace_const {s : ι} {t : WithTop ι} (hst : s < t) :
     𝓕 s ≤ 𝓕.leftMeasurableSpace fun _ ↦ t := fun A hA ↦ by
   simpa [hst] using measurableSet_leftMeasurableSpace_inter_const_lt (τ := fun _ ↦ t) hA
+
+/-- Adjoining the null sets to a filtration adjoins them to the strict past of every random time. -/
+theorem leftMeasurableSpace_nullAugment (𝓕 : Filtration ι m) (P : Measure Ω) (τ : Ω → WithTop ι) :
+    (𝓕.nullAugment P).leftMeasurableSpace τ =
+      eventuallyMeasurableSpace (𝓕.leftMeasurableSpace τ) (ae P) := by
+  refine le_antisymm (leftMeasurableSpace_le_iff.2 ⟨?_, fun t A hA ↦ ?_⟩) fun s ⟨B, hB, hsB⟩ ↦ ?_
+  · intro A hA
+    obtain ⟨B, hB, hAB⟩ := (𝓕.measurableSet_nullAugment_iff P ⊥ A).1 hA
+    exact ⟨B, 𝓕.bot_le_leftMeasurableSpace τ _ hB, hAB⟩
+  · obtain ⟨B, hB, hAB⟩ := (𝓕.measurableSet_nullAugment_iff P t A).1 hA
+    exact ⟨B ∩ {ω | t < τ ω}, measurableSet_leftMeasurableSpace_inter_const_lt hB,
+      hAB.inter .rfl⟩
+  · -- `s` differs from an event of the strict past by a null set, which is known at time `⊥`
+    have hle : 𝓕.leftMeasurableSpace τ ≤ (𝓕.nullAugment P).leftMeasurableSpace τ :=
+      leftMeasurableSpace_le_iff.2
+        ⟨(𝓕.le_nullAugment P ⊥).trans ((𝓕.nullAugment P).bot_le_leftMeasurableSpace τ),
+          fun t A hA ↦ measurableSet_leftMeasurableSpace_inter_const_lt (𝓕 := 𝓕.nullAugment P)
+            (𝓕.le_nullAugment P t _ hA)⟩
+    rw [← symmDiff_symmDiff_cancel_left B s]
+    exact (hle _ hB).symmDiff ((𝓕.nullAugment P).bot_le_leftMeasurableSpace τ _
+      (𝓕.measurableSet_nullAugment_of_null P ⊥ (measure_symmDiff_eq_zero_iff.2 hsB.symm)))
 
 /-- The strict past of the constant time `⊥` is the initial σ-algebra. -/
 @[simp]
@@ -149,6 +184,73 @@ end Preorder
 
 end Filtration
 
+section PartialOrder
+
+variable [PartialOrder ι] [OrderBot ι] {𝓕 : Filtration ι m} {τ : Ω → WithTop ι}
+
+namespace Filtration
+
+/-- The map `ω ↦ (τ ω, ω)`, with the time `⊥` where `τ` is infinite, is measurable from the strict
+past of `τ` to the predictable σ-algebra, if the event `{τ = ⊤}` belongs to the strict past. This
+holds for instance if `τ` is finite everywhere, on every time set. -/
+theorem measurable_untopD_bot_prodMk_of_measurableSet_eq_top
+    (htop : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | τ ω = ⊤}) :
+    Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable] fun ω ↦ ((τ ω).untopD ⊥, ω) := by
+  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
+  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
+  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' ({⊥} ×ˢ A) =
+        ({ω | ((⊥ : ι) : WithTop ι) < τ ω}ᶜ ∪ {ω | τ ω = ⊤}) ∩ A := by
+      ext ω
+      cases h : τ ω <;> simp [h]
+    rw [MeasurableSpace.map_def, he]
+    exact ((𝓕.measurableSet_leftMeasurableSpace_const_lt τ ⊥).compl.union htop).inter
+      (𝓕.bot_le_leftMeasurableSpace τ _ hA)
+  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' (Ioi i ×ˢ A) =
+        A ∩ {ω | i < τ ω} ∩ {ω | τ ω = ⊤}ᶜ := by
+      ext ω
+      cases h : τ ω <;> simp [h, and_comm]
+    rw [MeasurableSpace.map_def, he]
+    exact (measurableSet_leftMeasurableSpace_inter_const_lt hA).inter htop.compl
+
+end Filtration
+
+/-- The value of a strongly predictable process at a random time `τ`, on an event `A` of the strict
+past of `τ` on which `τ` is finite, is strongly measurable for the strict past of `τ`. No countable
+cofinal subset of the time set is needed. -/
+theorem IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left_of_measurableSet
+    {E : Type*} [TopologicalSpace E] [Zero E] {X : ι → Ω → E} (hX : IsStronglyPredictable 𝓕 X)
+    {A : Set Ω} (hA : MeasurableSet[𝓕.leftMeasurableSpace τ] A) (hfin : A ⊆ {ω | τ ω ≠ ⊤}) :
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ] (A.indicator (stoppedValue X τ)) := by
+  classical
+  -- sample `X` at `τ` on `A` and at `⊥` elsewhere: this time is finite everywhere
+  set σ : Ω → WithTop ι := A.piecewise τ fun _ ↦ ((⊥ : ι) : WithTop ι) with hσ
+  have hle : 𝓕.leftMeasurableSpace σ ≤ 𝓕.leftMeasurableSpace τ := by
+    refine Filtration.leftMeasurableSpace_le_iff.2
+      ⟨𝓕.bot_le_leftMeasurableSpace τ, fun t B hB ↦ ?_⟩
+    have he : B ∩ {ω | t < σ ω} = B ∩ {ω | t < τ ω} ∩ A := by
+      ext ω
+      by_cases hω : ω ∈ A <;> simp [hσ, hω]
+    rw [he]
+    exact (Filtration.measurableSet_leftMeasurableSpace_inter_const_lt hB).inter hA
+  have htop : {ω | σ ω = ⊤} = ∅ := eq_empty_of_forall_notMem fun ω (hω : σ ω = ⊤) ↦ by
+    by_cases h : ω ∈ A
+    · exact hfin h (by simpa [hσ, h] using hω)
+    · simp [hσ, h] at hω
+  have hm : Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable]
+      fun ω ↦ ((σ ω).untopD ⊥, ω) :=
+    (Filtration.measurable_untopD_bot_prodMk_of_measurableSet_eq_top
+      (htop ▸ @MeasurableSet.empty _ (𝓕.leftMeasurableSpace σ))).mono hle le_rfl
+  have he : A.indicator (stoppedValue X τ) =
+      A.indicator fun ω ↦ Function.uncurry X ((σ ω).untopD ⊥, ω) := by
+    refine indicator_congr fun ω hω ↦ ?_
+    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 (hfin hω)
+    simp [stoppedValue, hσ, hω, ← ht]
+  rw [he]
+  -- Strong predictability is strong measurability of the uncurried process.
+  exact (StronglyMeasurable.comp_measurable hX hm).indicator hA
+
+end PartialOrder
+
 section CountableCofinality
 
 variable [PartialOrder ι] [OrderBot ι] [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated]
@@ -173,23 +275,9 @@ theorem measurableSet_leftMeasurableSpace_lt_top (𝓕 : Filtration ι m) (τ : 
 /-- The map `ω ↦ (τ ω, ω)`, with the time `⊥` where `τ` is infinite, is measurable from the strict
 past of `τ` to the predictable σ-algebra. -/
 theorem measurable_untopD_bot_prodMk (𝓕 : Filtration ι m) (τ : Ω → WithTop ι) :
-    Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable] fun ω ↦ ((τ ω).untopD ⊥, ω) := by
-  have htop := 𝓕.measurableSet_leftMeasurableSpace_eq_top τ
-  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
-  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
-  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' ({⊥} ×ˢ A) =
-        ({ω | ((⊥ : ι) : WithTop ι) < τ ω}ᶜ ∪ {ω | τ ω = ⊤}) ∩ A := by
-      ext ω
-      cases h : τ ω <;> simp [h]
-    rw [MeasurableSpace.map_def, he]
-    exact ((𝓕.measurableSet_leftMeasurableSpace_const_lt τ ⊥).compl.union htop).inter
-      (𝓕.bot_le_leftMeasurableSpace τ _ hA)
-  · have he : (fun ω ↦ ((τ ω).untopD ⊥, ω)) ⁻¹' (Ioi i ×ˢ A) =
-        A ∩ {ω | i < τ ω} ∩ {ω | τ ω = ⊤}ᶜ := by
-      ext ω
-      cases h : τ ω <;> simp [h, and_comm]
-    rw [MeasurableSpace.map_def, he]
-    exact (measurableSet_leftMeasurableSpace_inter_const_lt hA).inter htop.compl
+    Measurable[𝓕.leftMeasurableSpace τ, 𝓕.predictable] fun ω ↦ ((τ ω).untopD ⊥, ω) :=
+  measurable_untopD_bot_prodMk_of_measurableSet_eq_top
+    (𝓕.measurableSet_leftMeasurableSpace_eq_top τ)
 
 /-- For a predictable set `B` and any random time `τ`, the event that `τ` is finite and
 `(τ ω, ω) ∈ B`, that is the projection of the part of the graph of `τ` in `B`, belongs to the
@@ -213,16 +301,9 @@ measurable for the strict past of `τ`. -/
 theorem IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left {E : Type*}
     [TopologicalSpace E] [Zero E] {X : ι → Ω → E} (hX : IsStronglyPredictable 𝓕 X)
     (τ : Ω → WithTop ι) :
-    StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) := by
-  have he : {ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) =
-      {ω | τ ω ≠ ⊤}.indicator fun ω ↦ Function.uncurry X ((τ ω).untopD ⊥, ω) := by
-    refine indicator_congr fun ω hω ↦ ?_
-    obtain ⟨t, ht⟩ := WithTop.ne_top_iff_exists.1 hω
-    simp [stoppedValue, ← ht]
-  rw [he]
-  -- Strong predictability is strong measurability of the uncurried process.
-  exact (StronglyMeasurable.comp_measurable hX (𝓕.measurable_untopD_bot_prodMk τ)).indicator
-    (𝓕.measurableSet_leftMeasurableSpace_eq_top τ).compl
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) :=
+  hX.stronglyMeasurable_indicator_stoppedValue_left_of_measurableSet
+    (𝓕.measurableSet_leftMeasurableSpace_eq_top τ).compl subset_rfl
 
 end CountableCofinality
 
@@ -271,6 +352,17 @@ theorem IsStoppingTime.leftMeasurableSpace_mono (hσ : IsStoppingTime 𝓕 σ) (
   rw [he]
   exact Filtration.measurableSet_leftMeasurableSpace_inter_const_lt
     (hA.inter (hσ.measurableSet_gt t))
+
+/-- The value of a strongly predictable process at a random time `τ`, on `{τ ≤ t}`, is strongly
+measurable for the strict past of `τ`. -/
+theorem IsStronglyPredictable.stronglyMeasurable_indicator_Iic_stoppedValue_left {E : Type*}
+    [TopologicalSpace E] [Zero E] {X : ι → Ω → E}
+    (hX : IsStronglyPredictable 𝓕 X) (τ : Ω → WithTop ι) (t : ι) :
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ] ({ω | τ ω ≤ t}.indicator (stoppedValue X τ)) := by
+  have ht : MeasurableSet[𝓕.leftMeasurableSpace τ] {ω | τ ω ≤ t} := by
+    simpa only [compl_ofPred, not_lt] using (𝓕.measurableSet_leftMeasurableSpace_const_lt τ t).compl
+  exact hX.stronglyMeasurable_indicator_stoppedValue_left_of_measurableSet ht
+    fun ω (hω : τ ω ≤ t) ↦ (hω.trans_lt (WithTop.coe_lt_top t)).ne
 
 section SecondCountable
 

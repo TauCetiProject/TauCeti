@@ -8,7 +8,10 @@ module
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Completion
 public import TauCeti.Probability.Process.Filtration.NullAugmentation
 public import Mathlib.Probability.Martingale.Basic
+public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.LocalProperty
+public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Probability.Process.AEStronglyAdapted
 
 /-!
 # Martingales under null augmentation
@@ -22,6 +25,10 @@ initial-time indicators. In particular, no integrability or literal adaptation o
 original local process is inferred or required: only its native stopped stages are lifted.
 This is the completion step in passing from raw to usual stochastic bases; taking the
 right-continuous hull is a separate operation.
+
+A martingale with almost surely càdlàg paths moreover has, after null augmentation, a version all
+of whose paths are càdlàg (`MeasureTheory.Martingale.exists_isCadlag_nullAugment`). This reduces
+statements about almost surely càdlàg martingales to everywhere càdlàg ones.
 
 ## References
 
@@ -84,6 +91,20 @@ theorem StronglyAdapted.martingale_nullAugment_iff (hX : StronglyAdapted ℱ X) 
   have hce := ℱ.condExp_nullAugment_completion (P := P) s (f := X t)
   have heq := hce.symm.trans (h.condExp_ae_eq hst)
   rwa [P.ae_completion] at heq
+
+/-- A martingale with almost surely càdlàg paths has, once the null sets are adjoined to the
+filtration, a version all of whose paths are càdlàg. -/
+theorem Martingale.exists_isCadlag_nullAugment [TopologicalSpace ι] (hX : Martingale X ℱ P)
+    (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
+    ∃ Y : ι → Ω → E,
+      @Martingale (NullMeasurableSpace Ω P) E ι _ _ _ _ Y (ℱ.nullAugment P) P.completion ∧
+      (∀ ω, IsCadlag (Y · ω)) ∧ X ≡ᵐ[P] Y := by
+  have hadapted : StronglyAdapted (ℱ.nullAugment P) X := fun t ↦
+    (hX.stronglyMeasurable t).mono (ℱ.le_nullAugment P t)
+  obtain ⟨Y, hY, hYc, hXY⟩ := hadapted.exists_indist_forall_of_ae (P := P.completion)
+    (p := IsCadlag) ⟨_, (continuous_const (y := (0 : E))).isCadlag⟩ (P.ae_completion ▸ hc)
+  exact ⟨Y, hX.nullAugment.congr hY fun t ↦ hXY.mono fun _ h ↦ h t, hYc,
+    hXY.filter_mono P.ae_completion.ge⟩
 
 end Preorder
 

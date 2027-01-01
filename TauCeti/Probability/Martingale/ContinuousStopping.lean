@@ -40,6 +40,9 @@ gives the following, with no progressivity assumption:
 * `MeasureTheory.Martingale.setIntegral_stoppedValue_eq`: `∫_A M_τ = ∫_A M_t` for every event `A` of
   the past of `τ`, and `MeasureTheory.Martingale.setIntegral_indicator_stoppedValue_eq` is the same
   statement on the event `{τ ≤ t}` for an unbounded `τ`;
+* `MeasureTheory.Martingale.condExp_indicator_stoppedValue_ae_eq_condExp_indicator`:
+  `M_τ 1_{τ ≤ t}` and `M_t 1_{τ ≤ t}` have the same conditional expectation given any
+  sub-σ-algebra of the past of `τ`;
 * `MeasureTheory.Martingale.integral_sq_norm_sub_norm_stoppedValue_le`:
   `E (‖M_τ‖ - ‖M_σ‖)² ≤ E[‖M_τ‖² - ‖M_σ‖²]` for `σ ≤ τ ≤ t` when `M_t ∈ L²`;
 * `MeasureTheory.Martingale.integral_stoppedValue_sub_eq`: if `X - A` is such a martingale, then
@@ -250,6 +253,22 @@ theorem setIntegral_indicator_stoppedValue_eq (hM : Martingale M ℱ μ)
   refine setIntegral_congr_fun hAt fun ω hω ↦ ?_
   have hω' : τ ω ≤ t := hω.2
   simp only [stoppedValue, min_eq_left hω']
+
+/-- For a martingale with almost surely right-continuous paths, a stopping time `τ` and a time `t`,
+the variables `M_τ 1_{τ ≤ t}` and `M_t 1_{τ ≤ t}` have the same conditional expectation given any
+sub-σ-algebra of the past of `τ`. The time `τ` may be unbounded, and no progressivity is needed. -/
+theorem condExp_indicator_stoppedValue_ae_eq_condExp_indicator (hM : Martingale M ℱ μ)
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (t : ι)
+    {m : MeasurableSpace Ω} (hm : m ≤ hτ.measurableSpace) :
+    μ[{ω | τ ω ≤ t}.indicator (stoppedValue M τ) | m] =ᵐ[μ]
+      μ[{ω | τ ω ≤ t}.indicator (M t) | m] := by
+  have hm' := hm.trans hτ.measurableSpace_le
+  refine ae_eq_condExp_of_forall_setIntegral_eq hm'
+    ((hM.integrable t).indicator (ℱ.le t _ (hτ.measurableSet_le t)))
+    (fun _ _ _ ↦ integrable_condExp.integrableOn) (fun A hA _ ↦ ?_)
+    stronglyMeasurable_condExp.aestronglyMeasurable
+  rw [setIntegral_condExp hm' (hM.integrable_indicator_stoppedValue hcont hτ t) hA]
+  exact hM.setIntegral_indicator_stoppedValue_eq hcont hτ t (hm _ hA)
 
 /-- **The norms of a martingale at two stopping times.** For a martingale with values in a Banach
 space and almost surely right-continuous paths, which is square integrable at time `t`, and stopping

@@ -46,6 +46,8 @@ the class. They are the main tool for constructing compensators.
   `MeasureTheory.IsProjection.clm_comp`: linearity, for every projection setting. Sums and
   continuous linear maps require the values of the projected processes at the times of `S` to be
   integrable.
+* `MeasureTheory.IsProjection.isProjection_iff_of_past_le`: if `Z` is a projection of `X` for a
+  setting with more times and more information, then `Z` and `X` have the same projections.
 * `MeasureTheory.IsProjection.exists_norm_le`: for every projection setting, a process bounded by
   `C` which has a projection has a projection bounded by `C`.
 * `MeasureTheory.IsProjection.limUnder`, `MeasureTheory.IsProjection.limUnder_of_norm_le`:
@@ -57,7 +59,9 @@ the class. They are the main tool for constructing compensators.
   strongly measurable for `S.measurableSpace`, the process `Z Y` is a projection of `Z X` when `Y`
   is a projection of `X`, provided that the values of `X` and of `Z X` at the times of `S` are
   integrable. For bounded `Z`, integrability of the values of `X` suffices
-  (`MeasureTheory.IsProjection.smul_left_of_norm_le`).
+  (`MeasureTheory.IsProjection.smul_left_of_norm_le`). In particular one can multiply by the
+  indicator of a set of `S.measurableSpace` (`MeasureTheory.IsProjection.indicator`), in particular
+  of a set of times (`MeasureTheory.IsProjection.indicator_times`).
 * `MeasureTheory.ProjectionSetting.IsCompatible.isProjection_iff_integral_eq`: for a compatible
   setting, a measure which is σ-finite on the σ-algebras `S.past τ` and processes with integrable
   values at the times of `S`, characterization by the expectations
@@ -223,6 +227,31 @@ theorem clm_comp [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 end IsProjection
 
 end Linear
+
+/-! ### Tower property -/
+
+/-- *Tower property of projections*: let `Z` be a projection of `X` for a setting `T` which has all
+the times of `S` and knows at least as much as `S` at them. Then `Z` and `X` have the same
+projections for `S`. -/
+theorem IsProjection.isProjection_iff_of_past_le [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {T : ProjectionSetting ι Ω} {X Y Z : ι → Ω → E} (hZ : IsProjection T P X Z)
+    (hsub : S.times ⊆ T.times) (hle : ∀ τ (hτ : τ ∈ S.times), S.past τ hτ ≤ T.past τ (hsub hτ))
+    (hT : ∀ τ (hτ : τ ∈ S.times), T.past τ (hsub hτ) ≤ mΩ) :
+    IsProjection S P Z Y ↔ IsProjection S P X Y := by
+  have key (τ) (hτ : τ ∈ S.times) :
+      P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue Z τ) | S.past τ hτ] =ᵐ[P]
+        P[{ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ) | S.past τ hτ] := by
+    have hS := (hle τ hτ).trans (hT τ hτ)
+    by_cases hσ : SigmaFinite (P.trim hS)
+    · have : SigmaFinite (P.trim (hT τ hτ)) := sigmaFiniteTrim_mono (hT τ hτ) (hle τ hτ)
+      exact (condExp_congr_ae (hZ.indicator_stoppedValue_ae_eq τ (hsub hτ))).trans
+        (condExp_condExp_of_le (hle τ hτ) (hT τ hτ))
+    -- otherwise both conditional expectations vanish by convention
+    · rw [condExp_of_not_sigmaFinite hS hσ, condExp_of_not_sigmaFinite hS hσ]
+  exact ⟨fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
+      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ)⟩,
+    fun h ↦ ⟨h.stronglyMeasurable, fun τ hτ ↦
+      (h.indicator_stoppedValue_ae_eq τ hτ).trans (key τ hτ).symm⟩⟩
 
 /-! ### Bounded projections -/
 
@@ -397,6 +426,40 @@ theorem IsProjection.smul_left_of_norm_le [CompleteSpace E] {X Y : ι → Ω →
   exact (hX τ hτ).bdd_smul C ((hS.stronglyMeasurable_indicator_stoppedValue hZ hτ).mono
     (hS.past_le τ hτ)).aestronglyMeasurable (ae_of_all _ fun ω ↦
       (norm_indicator_le_norm_self _ ω).trans (hC _ ω))
+
+/-- For a compatible setting `S` and a set `B` of `S.measurableSpace`, if `Y` is a projection of
+`X`, then `1_B Y` is a projection of `1_B X`, provided that the values of `X` at the times of `S`
+are integrable. -/
+theorem IsProjection.indicator [CompleteSpace E] {X Y : ι → Ω → E} (hY : IsProjection S P X Y)
+    (hS : S.IsCompatible) {B : Set (ι × Ω)} (hB : MeasurableSet[S.measurableSpace] B)
+    (hX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
+    IsProjection S P (Function.curry (B.indicator (uncurry X)))
+      (Function.curry (B.indicator (uncurry Y))) := by
+  have hZ : StronglyMeasurable[S.measurableSpace]
+      (uncurry (Function.curry (B.indicator (1 : ι × Ω → ℝ)))) := by
+    rw [uncurry_curry]
+    exact stronglyMeasurable_one.indicator hB
+  have hmul (N : ι → Ω → E) :
+      Function.curry (B.indicator (1 : ι × Ω → ℝ)) • N =
+        Function.curry (B.indicator (uncurry N)) := by
+    ext t ω
+    by_cases h : (t, ω) ∈ B <;> simp [h]
+  simpa only [hmul] using hY.smul_left_of_norm_le hS hZ (C := 1)
+    (fun t ω ↦ by by_cases h : (t, ω) ∈ B <;> simp [h]) hX
+
+/-- For a compatible setting `S` and a set `T` of times such that `T × Ω` belongs to
+`S.measurableSpace`, if `Y` is a projection of `X`, then `1_T Y` is a projection of `1_T X`,
+provided that the values of `X` at the times of `S` are integrable. -/
+theorem IsProjection.indicator_times [CompleteSpace E] {X Y : ι → Ω → E}
+    (hY : IsProjection S P X Y) (hS : S.IsCompatible) {T : Set ι}
+    (hT : MeasurableSet[S.measurableSpace] (Prod.fst ⁻¹' T : Set (ι × Ω)))
+    (hX : ∀ τ ∈ S.times, Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P) :
+    IsProjection S P (T.indicator X) (T.indicator Y) := by
+  have h (N : ι → Ω → E) :
+      Function.curry ((Prod.fst ⁻¹' T).indicator (uncurry N)) = T.indicator N := by
+    ext t ω
+    by_cases ht : t ∈ T <;> simp [ht]
+  simpa only [h] using hY.indicator hS hT hX
 
 namespace ProjectionSetting.IsCompatible
 
