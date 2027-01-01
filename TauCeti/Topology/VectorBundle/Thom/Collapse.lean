@@ -107,7 +107,6 @@ theorem _root_.Function.Injective.thomSpaceCollapse_comp_apply {Y : Type*} {g : 
   rw [hj.extend_comp hg, hg.extend_apply, comp_def]
 
 /-- The Thom collapse from the one-point compactification sends infinity to the basepoint. -/
-@[simp]
 theorem thomSpaceCollapse_infty : thomSpaceCollapse (fun v ↦ (j v : OnePoint X)) ∞ =
     thomSpaceBasepoint F E :=
   thomSpaceCollapse_of_notMem_range fun ⟨_, h⟩ ↦ OnePoint.coe_ne_infty _ h
