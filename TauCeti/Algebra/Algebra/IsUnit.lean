@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.Group.Submonoid.Membership
+public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Algebra.GroupWithZero.Divisibility
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -35,6 +36,9 @@ and powers of a scalar acting invertibly on `M` act invertibly. For instance, th
   of `R`.
 * `IsUnit.val_unit_zpow_eq_mul_algebraMap_pow_of_le`: for a scalar `a` mapping to a unit and
   integers `m ≤ n`, the power `a ^ n` in `A` is `a ^ m` times the image of `a ^ (n - m)`.
+* `IsUnit.span_singleton_zpow_le_iff`: if the non-unit `a` of `R` maps to a unit of an algebra
+  containing `R`, then `a ^ k R ⊆ a ^ m R` for integers `m` and `k` exactly when `m ≤ k`; so these
+  submodules are pairwise different (`IsUnit.span_singleton_zpow_inj`).
 * `TauCeti.dvd_algebraMap_iff_eq_zero`: over a field, a non-unit of a commutative algebra divides no
   nonzero scalar.
 -/
@@ -130,3 +134,44 @@ theorem Function.Injective.val_zpow_mul_algebraMap_eq_iff_of_le
   obtain rfl : hu.unit = π := Units.ext (hu.unit_spec.trans hπ)
   rw [hu.val_unit_zpow_eq_mul_algebraMap_pow_of_le hcd, mul_assoc, ← map_mul, Units.mul_right_inj,
     hinj.eq_iff]
+
+namespace IsUnit
+
+/-- For a scalar `a` mapping to a unit of an `R`-algebra, the submodules `a ^ m R` for integers `m`
+decrease. -/
+theorem span_singleton_zpow_antitone {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    {a : R} (h : IsUnit (algebraMap R A a)) :
+    Antitone fun m : ℤ ↦ Submodule.span R {((h.unit ^ m : Aˣ) : A)} := fun m k hmk ↦ by
+  refine (Submodule.span_singleton_le_iff_mem _ _).mpr <|
+    Submodule.mem_span_singleton.mpr ⟨a ^ (k - m).toNat, ?_⟩
+  rw [h.val_unit_zpow_eq_mul_algebraMap_pow_of_le hmk, Algebra.smul_def, Algebra.commutes]
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [FaithfulSMul R A] {a : R}
+
+/-- Let `A` be an algebra containing `R` and `a ∈ R` a non-unit that becomes a unit in `A`. Then
+`a ^ k R ⊆ a ^ m R` exactly when `m ≤ k`. -/
+theorem span_singleton_zpow_le_iff (h : IsUnit (algebraMap R A a))
+    (ha : ¬ IsUnit a) {m k : ℤ} :
+    Submodule.span R {((h.unit ^ k : Aˣ) : A)} ≤ Submodule.span R {((h.unit ^ m : Aˣ) : A)} ↔
+      m ≤ k := by
+  refine ⟨fun hle ↦ ?_, fun hmk ↦ h.span_singleton_zpow_antitone hmk⟩
+  obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp
+    ((Submodule.span_singleton_le_iff_mem _ _).mp hle)
+  by_contra! hlt
+  -- Otherwise `a ^ (m - k)` divides `1`.
+  have h1 : 1 = a ^ (m - k).toNat * r :=
+    ((FaithfulSMul.algebraMap_injective R A).val_zpow_mul_algebraMap_eq_iff_of_le
+      h.unit_spec.symm hlt.le).mp <| by
+        rw [map_one, mul_one, ← hr, Algebra.smul_def, Algebra.commutes]
+  exact ha ((isUnit_pow_iff (by omega : (m - k).toNat ≠ 0)).mp
+    (isUnit_of_dvd_one (Dvd.intro r h1.symm)))
+
+/-- Let `A` be an algebra containing `R` and `a ∈ R` a non-unit that becomes a unit in `A`. Then
+the submodules `a ^ m R` for different integers `m` are different. -/
+theorem span_singleton_zpow_inj (h : IsUnit (algebraMap R A a)) (ha : ¬ IsUnit a) {m k : ℤ} :
+    Submodule.span R {((h.unit ^ m : Aˣ) : A)} = Submodule.span R {((h.unit ^ k : Aˣ) : A)} ↔
+      m = k := by
+  rw [le_antisymm_iff, h.span_singleton_zpow_le_iff ha, h.span_singleton_zpow_le_iff ha, and_comm,
+    ← le_antisymm_iff]
+
+end IsUnit

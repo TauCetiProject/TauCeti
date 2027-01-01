@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Order.Interval.Finset.Fin
+public import Mathlib.Order.UpperLower.Basic
 import Mathlib.Algebra.Group.Pi.Lemmas
 import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -21,6 +22,7 @@ public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Order.Fin.Basic
 
 /-!
 # The dominance order on finite vectors
@@ -68,6 +70,8 @@ The pairing `⟨2ρ, ν⟩ = ∑_{i < j} (νᵢ - νⱼ)` of a vector with the s
 * `TauCeti.Dominates.add_right`, `TauCeti.Dominates.of_add_right`: dominance is compatible with
   adding a common vector.
 * `TauCeti.dominates_iff_forall_prefixSum_le`: dominance compares prefix sums of every length.
+* `TauCeti.dominates_iff_forall_isUpperSet_sum_le`: dominance compares the sums over upper sets of
+  indices.
 * `TauCeti.dominates_of_forall_prefixSum_le_of_lt`: for antitone vectors with the same total,
   dominance need only be tested at the lengths at which the first vector drops strictly.
 * `TauCeti.dominates_intCast_iff`, `TauCeti.dominates_natCast_iff`: casting integer or natural
@@ -168,6 +172,34 @@ theorem dominates_iff_forall_prefixSum_le [AddCommMonoid M] [LE M] {a g : Fin n 
       -- through their equality and reflexivity.
       simpa only [prefixSum_of_le hk.le, Fin.castLE_rfl, id] using h n le_rfl
   · simpa only [prefixSum_eq_sum_castLE hk] using h k
+
+/-- **Dominance through sums over upper sets.** In an ordered cancellative commutative monoid, `a`
+dominates `g` exactly when the two have the same total and the sum of `g` over every upper set of
+indices is at most that of `a`. These are the sums of the last coordinates. -/
+theorem dominates_iff_forall_isUpperSet_sum_le [AddCommMonoid M] [LE M] [AddRightMono M]
+    [AddRightReflectLE M] {a g : Fin n → M} :
+    Dominates a g ↔ ∑ i, g i = ∑ i, a i ∧
+      ∀ s : Finset (Fin n), IsUpperSet (s : Set (Fin n)) → ∑ i ∈ s, g i ≤ ∑ i ∈ s, a i := by
+  rw [dominates_iff_forall_prefixSum_le]
+  refine and_congr_right fun hsum ↦ ?_
+  -- Complementary sets have complementary sums, so compare the sums over lower sets.
+  have hcompl (s : Finset (Fin n)) :
+      ∑ i ∈ s, g i ≤ ∑ i ∈ s, a i ↔ ∑ i ∈ sᶜ, a i ≤ ∑ i ∈ sᶜ, g i := by
+    rw [← add_le_add_iff_right (∑ i ∈ sᶜ, a i), sum_add_sum_compl, ← hsum, ← sum_compl_add_sum s g,
+      add_comm, add_le_add_iff_right]
+  constructor
+  · intro h s hs
+    rw [hcompl]
+    obtain ⟨m, hm⟩ := Fin.isLowerSet_iff_exists_eq_setOf_val_lt.mp hs.compl
+    have hsm : sᶜ = univ.filter fun i : Fin n ↦ (i : ℕ) < m := by
+      rw [← coe_inj, coe_compl, hm, coe_filter_univ]
+    simpa only [hsm, prefixSum_def] using h m
+  · intro h k
+    have := (hcompl (univ.filter fun i : Fin n ↦ (i : ℕ) < k)ᶜ).mp (h _ ?_)
+    · simpa only [compl_compl, prefixSum_def] using this
+    · rw [coe_compl]
+      exact IsLowerSet.compl fun i j hij hi ↦ by
+        simpa using lt_of_le_of_lt (Fin.le_def.mp hij) (by simpa using hi)
 
 /-- Casting integer vectors, for instance to `ℚ`, preserves and reflects dominance. -/
 @[simp, norm_cast]

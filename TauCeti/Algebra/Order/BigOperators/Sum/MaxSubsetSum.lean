@@ -36,6 +36,8 @@ the convex functions `t ↦ max (t - c) 0` detect it.
 * `TauCeti.maxSubsetSum_le_iff`, `TauCeti.sum_le_maxSubsetSum`,
   `TauCeti.exists_sum_eq_maxSubsetSum`: `maxSubsetSum i a` is the maximum of the sums of `a`
   over the subsets of size `i`.
+* `TauCeti.exists_card_eq_forall_sum_le`: a sum over a subset of given size is minimal on some
+  subset.
 * `TauCeti.maxSubsetSum_of_val_eq_zero`, `TauCeti.maxSubsetSum_of_val_eq_one`,
   `TauCeti.maxSubsetSum_const`, `TauCeti.maxSubsetSum_zero`: the values at sizes `0` and `1`, and
   on constant vectors.
@@ -122,6 +124,12 @@ theorem exists_sum_eq_maxSubsetSum (i : Fin (Fintype.card ι)) (a : ι → M) :
   obtain ⟨s, hs, h⟩ := exists_mem_eq_sup' (s := univ.powersetCard i)
     (powersetCard_nonempty.mpr (by rw [card_univ]; exact i.isLt.le)) fun s ↦ ∑ j ∈ s, a j
   exact ⟨s, (mem_powersetCard.mp hs).2, by rw [maxSubsetSum_def, h]⟩
+
+/-- Among the finsets of the size of `s` there is one on which the sum of `y` is minimal. -/
+theorem exists_card_eq_forall_sum_le {ι : Type*} [Finite ι] (y : ι → M) (s : Finset ι) :
+    ∃ t : Finset ι, #t = #s ∧ ∀ t' : Finset ι, #t' = #s → ∑ i ∈ t, y i ≤ ∑ i ∈ t', y i := by
+  have := Fintype.ofFinite ι
+  simpa using exists_min_image (powersetCard #s univ) (fun t ↦ ∑ i ∈ t, y i) ⟨s, by simp⟩
 
 /-- The largest sum of no coordinates is `0`. -/
 @[simp]
