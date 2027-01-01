@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
 import Mathlib.RingTheory.Noetherian.Nilpotent
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 
 /-!
-# Infinitesimal kernels of quotients by Hopf subalgebras
+# Infinitesimal kernels and extensions of infinitesimal groups
 
 Let `A` be a Hopf subalgebra of a commutative Hopf algebra `H` over a commutative ring `R`, with
 `H` and `A` flat over `R`, so that `A` is the coordinate ring of a quotient `Spec H → Spec A`. The
@@ -26,6 +27,10 @@ nilpotent ideal, and the kernel is an infinitesimal group
 
 This applies to the Hopf subalgebra of `p ^ n`-th powers in characteristic `p`, and supplies the
 nilpotence hypothesis of `CommHopfAlgCat.Hom.free_of_injective_of_isNilpotent_augmentation`.
+
+The infinitesimal groups, those whose coordinate algebra has a nilpotent augmentation ideal, are
+stable under closed subgroups (`CommHopfAlgCat.Hom.isNilpotent_augmentation_of_surjective`) and
+under extensions (`TauCeti.CommHopfAlgCat.IsShortExact.isNilpotent_augmentation`).
 
 ## References
 
@@ -72,5 +77,37 @@ theorem isNilpotent_augmentation_quotient_kernelHopfIdeal_hopfSubalgebraι {A : 
   rw [← map_pow]
   exact Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr
     (mem_kernelHopfIdeal_of_mem_augmentation (hopfSubalgebraι hA) hz))
+
+/-- **A closed subgroup of an infinitesimal group is infinitesimal.** If `f : H ⟶ K` is a surjective
+morphism of commutative Hopf algebras and the augmentation ideal of `H` is nilpotent, then so is
+that of `K`. -/
+theorem _root_.CommHopfAlgCat.Hom.isNilpotent_augmentation_of_surjective
+    {K : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (hf : Function.Surjective f.hom)
+    (hH : IsNilpotent (HopfIdeal.augmentation R H).toIdeal) :
+    IsNilpotent (HopfIdeal.augmentation R K).toIdeal := by
+  have h := hH.map (Ideal.mapHom (f.hom : H →+* K))
+  rwa [Ideal.mapHom_apply, ← kernelHopfIdeal_toIdeal,
+    kernelHopfIdeal_eq_augmentation_of_surjective f hf] at h
+
+/-- **An extension of an infinitesimal group by an infinitesimal group is infinitesimal.** If
+`1 → N → G → Q → 1` is a short exact sequence of affine groups and the augmentation ideals of the
+coordinate algebras of `Q` and `N` are nilpotent, then so is that of `G`. -/
+theorem IsShortExact.isNilpotent_augmentation {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G}
+    {i : G ⟶ N} (h : IsShortExact p i) (hQ : IsNilpotent (HopfIdeal.augmentation R Q).toIdeal)
+    (hN : IsNilpotent (HopfIdeal.augmentation R N).toIdeal) :
+    IsNilpotent (HopfIdeal.augmentation R G).toIdeal := by
+  obtain ⟨m, hm⟩ := hQ
+  obtain ⟨n, hn⟩ := hN
+  -- The `n`-th power of the augmentation ideal of `G` vanishes on `N`, so it lies in the kernel
+  -- ideal `O(G) · O(Q)⁺`, whose `m`-th power is zero.
+  have hker : (kernelHopfIdeal p).toIdeal ^ m = 0 := by
+    rw [kernelHopfIdeal_toIdeal, ← Ideal.map_pow, hm, Ideal.zero_eq_bot, Ideal.map_bot,
+      Ideal.zero_eq_bot]
+  have hle : (HopfIdeal.augmentation R G).toIdeal ^ n ≤ (kernelHopfIdeal p).toIdeal := by
+    rw [HopfIdeal.augmentation_toIdeal] at hn ⊢
+    rw [← h.ker_eq]
+    exact fun x hx ↦ by simpa [hn] using i.hom.apply_mem_augmentationIdeal_pow hx
+  exact ⟨n * m, le_bot_iff.mp (by
+    rw [pow_mul, ← Ideal.zero_eq_bot, ← hker]; exact Ideal.pow_right_mono hle m)⟩
 
 end TauCeti.CommHopfAlgCat

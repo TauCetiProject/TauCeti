@@ -43,8 +43,9 @@ constant function `1`.
 
 * `TauCeti.AlphaP.hopfIdeal_toIdeal_eq_augmentationIdeal_pow`: the ideal of `αₚ` in `𝔾ₐ` is the
   `p`-th power of the augmentation ideal.
-* `TauCeti.AlphaP.augmentationIdeal_pow_eq_bot`, `TauCeti.AlphaP.distributionAlgebra_eq_top`:
-  `αₚ` is infinitesimal, and every functional on its coordinate ring is a distribution.
+* `TauCeti.AlphaP.augmentationIdeal_pow_eq_bot`, `TauCeti.AlphaP.isNilpotent_augmentation`,
+  `TauCeti.AlphaP.distributionAlgebra_eq_top`: `αₚ` is infinitesimal, and every functional on its
+  coordinate ring is a distribution.
 * `TauCeti.AlphaP.mem_range_distributionAlgebraMap_mkBialgHom_iff`: a distribution of `𝔾ₐ` comes
   from `αₚ` exactly when its order is at most `p - 1`.
 * `TauCeti.AlphaP.dividedPowerBasis`: the basis `γ₀, …, γ_(p - 1)` of `Dist(αₚ)`, with
@@ -102,6 +103,11 @@ theorem augmentationIdeal_pow_eq_bot :
       (Bialgebra.Quotient.mkBialgHom_surjective (R := R) (hopfIdeal (R := R) p).toIdeal),
     ← Ideal.map_pow, ← hopfIdeal_toIdeal_eq_augmentationIdeal_pow]
   exact Ideal.map_quotient_self _
+
+/-- The augmentation Hopf ideal of the coordinate ring of `αₚ` is nilpotent. -/
+theorem isNilpotent_augmentation :
+    IsNilpotent (HopfIdeal.augmentation R (CoordinateRing (R := R) p)).toIdeal :=
+  ⟨p, by rw [HopfIdeal.augmentation_toIdeal]; exact augmentationIdeal_pow_eq_bot p⟩
 
 /-- Every linear functional on the coordinate ring of `αₚ` is a distribution. -/
 theorem distributionAlgebra_eq_top :

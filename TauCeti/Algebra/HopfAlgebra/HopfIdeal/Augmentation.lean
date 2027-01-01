@@ -38,6 +38,8 @@ induced morphism of affine group schemes (`TauCeti.CommHopfAlgCat.kernelHopfIdea
   pullback along a surjective bialgebra morphism.
 * `TauCeti.HopfIdeal.counitBialgEquivOfAugmentationEqBot`: a Hopf algebra with zero
   augmentation ideal is bialgebra-equivalent to its base ring via the counit.
+* `TauCeti.HopfIdeal.augmentation_eq_bot_iff_algebraMap_surjective`: the augmentation ideal is zero
+  exactly when the structure map of the Hopf algebra is surjective.
 * `TauCeti.HopfIdeal.augmentation_quotient_eq_bot_iff`: the quotient by a Hopf ideal has zero
   augmentation ideal exactly when the Hopf ideal is the augmentation ideal.
 
@@ -275,6 +277,18 @@ theorem counitBialgEquivOfAugmentationEqBot_symm_apply
     r = Bialgebra.counitBialgHom S K (algebraMap S K r) := by simp
     _ = e (algebraMap S K r) :=
       (counitBialgEquivOfAugmentationEqBot_apply h (algebraMap S K r)).symm
+
+/-- The augmentation ideal of a Hopf algebra is zero exactly when every element is a scalar: the
+coordinate algebra of an affine group is the base ring if and only if the group is trivial. -/
+theorem augmentation_eq_bot_iff_algebraMap_surjective :
+    augmentation S K = ⊥ ↔ Function.Surjective (algebraMap S K) := by
+  refine ⟨fun h x ↦ ⟨counitBialgEquivOfAugmentationEqBot h x, ?_⟩, fun h ↦
+    eq_bot_iff.mpr fun x hx ↦ ?_⟩
+  · rw [← counitBialgEquivOfAugmentationEqBot_symm_apply h, BialgEquiv.symm_apply_apply]
+  · obtain ⟨c, rfl⟩ := h x
+    rw [mem_augmentation, Bialgebra.counit_algebraMap] at hx
+    rw [hx, map_zero]
+    exact zero_mem _
 
 /-- The coordinate Hopf algebra `H ⧸ I` of the closed subgroup cut out by a Hopf ideal `I` has
 zero augmentation ideal, so that the subgroup is trivial, exactly when `I` is the augmentation

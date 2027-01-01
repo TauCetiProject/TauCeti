@@ -10,9 +10,13 @@ public import Mathlib.RingTheory.Binomial
 public import Mathlib.RingTheory.Algebraic.Basic
 public import Mathlib.RingTheory.Bialgebra.Equiv
 public import Mathlib.RingTheory.Bialgebra.Primitive
-public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Module.Rat
 public import TauCeti.RingTheory.DividedPowers.Associative
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.RingTheory.Bialgebra.TensorProduct
+import TauCeti.Algebra.CharP.Bialgebra
+import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.Nilpotent.Exp.Basic
 
 /-!
 # Primitive elements in a bialgebra
@@ -24,14 +28,17 @@ families when the underlying element has counit zero.
 
 An isomorphism of bialgebras preserves and reflects primitive elements.
 
-A nonzero square-zero primitive element in a bialgebra over a field forces
-characteristic two. Thus a square-zero differential cannot be modeled by an
-ordinary primitive Hopf-algebra generator in other characteristics: its tensor
-product differential needs a sign, rather than the ordinary tensor multiplication.
-Neither an antipode nor finite dimensionality is needed for the obstruction.
-The calculation uses `TauCeti.Bialgebra.comul_pow_of_primitive`: the two mixed
-terms in the coproduct of the square are both `d ⊗ d`. A linear functional
-taking value one on `d` detects their sum without a choice of basis.
+In exponential characteristic `p` the powers `a ^ p ^ n` of a primitive element `a` are primitive,
+since `p`-th powers of commuting elements are additive.
+
+Over a field, the order of nilpotency of a nonzero nilpotent primitive element `d` is zero in the
+field. Indeed if `d ^ n = 0` with `n` minimal, the product of `d ^ (n - 2) ⊗ 1` with the binomial
+expansion of `Δ (d ^ n) = 0` is `n • d ^ (n - 1) ⊗ d ^ (n - 1)`. In particular, in characteristic
+`p` a nonzero primitive element with vanishing `p`-th power has order of nilpotency `p`, and a
+nonzero square-zero primitive element exists only in characteristic two. Thus a square-zero
+differential cannot be modeled by an ordinary primitive Hopf-algebra generator in other
+characteristics: its tensor product differential needs a sign, rather than the ordinary tensor
+multiplication. Neither an antipode nor finite dimensionality is needed for these facts.
 
 In a commutative bialgebra that is a domain, a nonzero primitive element is transcendental over the
 base ring, because the counit sends it to zero.
@@ -46,8 +53,12 @@ base ring, because the counit sends it to zero.
   has the same coefficient-one formula.
 * `Bialgebra.isPrimitiveElem_map_equiv`: a bialgebra isomorphism preserves and reflects primitive
   elements.
-* `Bialgebra.IsPrimitiveElem.two_eq_zero_of_sq_eq_zero`: a nonzero square-zero primitive
-  element forces characteristic two.
+* `Bialgebra.IsPrimitiveElem.pow_expChar_pow`: in exponential characteristic `p`, the powers
+  `a ^ p ^ n` of a primitive element are primitive.
+* `Bialgebra.IsPrimitiveElem.natCast_nilpotencyClass_eq_zero`: over a field, the order of nilpotency
+  of a nonzero primitive element vanishes in the field.
+* `Bialgebra.IsPrimitiveElem.nilpotencyClass_eq_of_pow_eq_zero`: in characteristic `p`, a nonzero
+  primitive element with vanishing `p`-th power has order of nilpotency `p`.
 * `Bialgebra.IsPrimitiveElem.eq_zero_of_sq_eq_zero`: outside characteristic two, every
   square-zero primitive element is zero.
 * `Bialgebra.IsPrimitiveElem.transcendental`: a nonzero primitive element of a
@@ -91,19 +102,62 @@ theorem Bialgebra.isPrimitiveElem_map_equiv {R A B F : Type*} [CommSemiring R] [
     (f : F) {a : A} : Bialgebra.IsPrimitiveElem R (f a) ↔ Bialgebra.IsPrimitiveElem R a := by
   simpa only [map_one] using Coalgebra.isSkewPrimitiveElem_map_equiv (R := R) (g := 1) (h := 1) f
 
+/-- **Frobenius powers of primitive elements are primitive** in exponential characteristic `p`. -/
+theorem Bialgebra.IsPrimitiveElem.pow_expChar_pow {R A : Type*} [CommSemiring R] [Semiring A]
+    [Bialgebra R A] (p : ℕ) [ExpChar R p] {a : A} (ha : Bialgebra.IsPrimitiveElem R a) (n : ℕ) :
+    Bialgebra.IsPrimitiveElem R (a ^ p ^ n) := by
+  have : ExpChar (A ⊗[R] A) p := TauCeti.expChar_of_bialgebra R p
+  have hcomm : Commute ((1 : A) ⊗ₜ[R] a) (a ⊗ₜ[R] 1) :=
+    (Commute.one_left _).tmul (Commute.one_right _)
+  refine ⟨by rw [Bialgebra.counit_pow, ha.counit_eq_zero,
+    zero_pow (pow_ne_zero n (expChar_ne_zero R p))], ?_⟩
+  rw [Bialgebra.comul_pow, ha.comul_eq_tmul_add_tmul, add_pow_expChar_pow_of_commute _ _ hcomm,
+    Algebra.TensorProduct.tmul_pow, Algebra.TensorProduct.tmul_pow, one_pow]
+
 namespace Bialgebra.IsPrimitiveElem
 
 variable {k A : Type*} [Field k] [Ring A] [Bialgebra k A] {d : A}
 
-/-- A nonzero square-zero primitive element forces characteristic two. -/
-theorem two_eq_zero_of_sq_eq_zero (hd : Bialgebra.IsPrimitiveElem k d)
-    (hd0 : d ≠ 0) (hsq : d ^ 2 = 0) : (2 : k) = 0 := by
-  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one k hd0
-  have hΔ := TauCeti.Bialgebra.comul_pow_of_primitive d
-    (by simpa only [add_comm] using hd.comul_eq_tmul_add_tmul) 2
-  have h := congrArg (fun t : A ⊗[k] A =>
-    TensorProduct.lid k k (TensorProduct.map f f t)) hΔ
-  simpa [hsq, Finset.Nat.antidiagonal_succ, ← Nat.cast_smul_eq_nsmul k, hf] using h.symm
+/-- **The order of nilpotency of a primitive element.** The order of nilpotency of a nonzero
+primitive element vanishes in the ground field; by convention it is `0` if the element is not
+nilpotent. In particular, in characteristic zero every nilpotent primitive element is zero. -/
+theorem natCast_nilpotencyClass_eq_zero (hd : Bialgebra.IsPrimitiveElem k d) (hd0 : d ≠ 0) :
+    (nilpotencyClass d : k) = 0 := by
+  obtain h0 | hpos := (nilpotencyClass d).eq_zero_or_pos
+  · rw [h0, Nat.cast_zero]
+  obtain ⟨n, hn⟩ : ∃ n, nilpotencyClass d = n + 1 + 1 := by
+    have hne := mt eq_zero_of_nilpotencyClass_eq_one hd0
+    exact ⟨nilpotencyClass d - 2, by omega⟩
+  obtain ⟨hzero, hlast⟩ := nilpotencyClass_eq_succ_iff.mp hn
+  -- Multiply the comultiplication of `d ^ (n + 2) = 0` by `d ^ n ⊗ 1`: only the term
+  -- `(n + 2) • d ^ (n + 1) ⊗ d ^ (n + 1)` survives.
+  have hsum : (0 : A ⊗[k] A) = (n + 1 + 1) • ((d ^ (n + 1)) ⊗ₜ[k] (d ^ (n + 1))) := by
+    have hΔ := congrArg ((d ^ n) ⊗ₜ[k] (1 : A) * ·) (TauCeti.Bialgebra.comul_pow_of_primitive d
+      (by simpa only [add_comm] using hd.comul_eq_tmul_add_tmul) (n + 1 + 1))
+    rw [hzero, map_zero, mul_zero, Finset.mul_sum, Finset.sum_eq_single (1, n + 1)] at hΔ
+    · rwa [mul_smul_comm, Algebra.TensorProduct.tmul_mul_tmul, ← pow_add, one_mul,
+        Nat.choose_one_right] at hΔ
+    · rintro ⟨i, j⟩ hij hne
+      rw [Finset.mem_antidiagonal] at hij
+      rw [mul_smul_comm, Algebra.TensorProduct.tmul_mul_tmul, ← pow_add, one_mul]
+      obtain rfl | hi : i = 0 ∨ 2 ≤ i := by
+        have : i ≠ 1 := by rintro rfl; exact hne (by simp; omega)
+        omega
+      · rw [show j = n + 1 + 1 by omega, hzero, TensorProduct.tmul_zero, smul_zero]
+      · rw [pow_eq_zero_of_le (by omega : n + 1 + 1 ≤ n + i) hzero, TensorProduct.zero_tmul,
+          smul_zero]
+    · exact fun h ↦ (h (Finset.mem_antidiagonal.mpr (by omega))).elim
+  rw [← Nat.cast_smul_eq_nsmul k, eq_comm, smul_eq_zero] at hsum
+  exact hn ▸ hsum.resolve_right (TauCeti.tmul_ne_zero hlast hlast)
+
+/-- In characteristic `p`, a nonzero primitive element with vanishing `p`-th power has order of
+nilpotency `p`. -/
+theorem nilpotencyClass_eq_of_pow_eq_zero (p : ℕ) [CharP k p]
+    (hd : Bialgebra.IsPrimitiveElem k d) (hd0 : d ≠ 0) (hp : d ^ p = 0) : nilpotencyClass d = p :=
+  have : Nontrivial A := ⟨d, 0, hd0⟩
+  (TauCeti.nilpotencyClass_le_of_pow_eq_zero hp).antisymm <| Nat.le_of_dvd
+    (pos_nilpotencyClass_iff.mpr ⟨p, hp⟩) <|
+    (CharP.cast_eq_zero_iff k p _).mp (hd.natCast_nilpotencyClass_eq_zero hd0)
 
 /-- Outside characteristic two a square-zero primitive element is zero.
 In particular, the usual square-zero differential generator cannot be primitive
@@ -111,7 +165,9 @@ in an ordinary Hopf algebra over such a field. -/
 theorem eq_zero_of_sq_eq_zero (hd : Bialgebra.IsPrimitiveElem k d)
     (h2 : (2 : k) ≠ 0) (hsq : d ^ 2 = 0) : d = 0 := by
   by_contra hd0
-  exact h2 (hd.two_eq_zero_of_sq_eq_zero hd0 hsq)
+  have h : nilpotencyClass d = 2 :=
+    (nilpotencyClass_eq_succ_iff (k := 1)).mpr ⟨hsq, by rwa [pow_one]⟩
+  exact h2 (by simpa [h] using hd.natCast_nilpotencyClass_eq_zero hd0)
 
 /-- **Nonzero primitive elements are transcendental**: an integral affine group has no nontrivial
 homomorphism to `𝔾ₐ` satisfying a polynomial equation over the base ring. -/
