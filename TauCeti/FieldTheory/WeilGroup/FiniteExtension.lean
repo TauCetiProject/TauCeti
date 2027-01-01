@@ -34,7 +34,8 @@ group `W_F` of `F` over `k`:
   is algebraic, then `W_M` carries the topology induced from `W_F`, and if `M / F` is finite and
   `k'` is contained in `M`, then `W_M` is moreover open in `W_F`.
 * If `F` has finitely many constants, `E / F` is normal and `M / F` is finite, then the map
-  `W_F / W_M → Gal(E/F) / Gal(E/M)` is bijective.
+  `W_F / (W_F ∩ Gal(E/M)) → Gal(E/F) / Gal(E/M)` is bijective. If `k'` is contained in `M`, then
+  `W_F ∩ Gal(E/M)` is the image of `W_M`.
 
 The subgroup `Gal(E/M)` of `Gal(E/F)` is `TauCeti.embeddingSubgroup F M E`.
 
@@ -53,8 +54,8 @@ The subgroup `Gal(E/M)` of `Gal(E/F)` is `TauCeti.embeddingSubgroup F M E`.
   `TauCeti.WeilGroup.isOpenEmbedding_restrictScalars`: if `E` has infinitely many constants and
   `M / F` is algebraic, then `W_M` is a topological subgroup of `W_F`; it is open if moreover
   `M / F` is finite and `k'` is contained in `M`.
-* `TauCeti.WeilGroup.bijective_mapComap_toGal`: `W_F / W_M → Gal(E/F) / Gal(E/M)` is bijective if
-  `F` has finitely many constants, `E / F` is normal and `M / F` is finite.
+* `TauCeti.WeilGroup.bijective_mapComap_toGal`: `W_F / (W_F ∩ Gal(E/M)) → Gal(E/F) / Gal(E/M)` is
+  bijective if `F` has finitely many constants, `E / F` is normal and `M / F` is finite.
 
 ## References
 
@@ -144,9 +145,9 @@ theorem range_restrictScalars [Algebra k' M] [IsScalarTower k' M E] :
     map_restrictScalarsHom_weilSubgroup k k' F M E, Subgroup.map_comap_eq, range_toGal]
 
 /-- **Cosets of the Weil group of a finite extension.** If `F` has finitely many constants, `E / F`
-is normal and `M / F` is finite, then the map `W_F / W_M → Gal(E/F) / Gal(E/M)` induced by the
-inclusion is bijective. Here `W_M` is the subgroup of the elements of `W_F` that fix `M`, which is
-the image of `restrictScalars` (`range_restrictScalars`). -/
+is normal and `M / F` is finite, then the map `W_F / (W_F ∩ Gal(E/M)) → Gal(E/F) / Gal(E/M)` induced
+by `toGal` is bijective. If a finite extension `k'` of `k` is contained in `M`, then
+`W_F ∩ Gal(E/M)` is the image of the Weil group of `M` over `k'` (`range_restrictScalars`). -/
 theorem bijective_mapComap_toGal [Algebra k F] [IsScalarTower k F E] [Normal F E]
     [FiniteDimensional k (algebraicClosure k F)] [FiniteDimensional F M] :
     Function.Bijective (QuotientGroup.mapComap (toGal k F E) (embeddingSubgroup F M E)) := by
