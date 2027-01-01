@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.DirectSum.Component
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Projective
 import TauCeti.Algebra.MvPolynomial.Monomial
@@ -27,6 +28,10 @@ degreewise on the symmetric algebra.
 ## Main declarations
 
 * `SymmetricPower.toSymmetricAlgebra` multiplies the generators of a pure symmetric tensor.
+* `SymmetricPower.toSymmetricAlgebra_mapₛₗ` and `SymmetricPower.toSymmetricAlgebra_map` are its
+  naturality for semilinear and for linear maps.
+* `SymmetricPower.tprod_removeNth_comp_perm` computes the product of the remaining factors after
+  a permutation.
 * `SymmetricPower.toHomogeneous` restricts multiplication to its homogeneous component.
 * `SymmetricPower.equivHomogeneous` is the resulting equivalence.
 * `SymmetricPower.exists_linearMap_mk_eq_homogeneousProj` factors the projection to the `n`-th
@@ -70,14 +75,29 @@ theorem toSymmetricAlgebra_tprod (n : ℕ) (m : Fin n → M) :
   simp [toSymmetricAlgebra, algebraMultilinear]
 
 variable {R M} in
+/-- Multiplication of generators is natural for semilinear maps. -/
+@[simp]
+theorem toSymmetricAlgebra_mapₛₗ {R' M' : Type*} [CommSemiring R'] [AddCommMonoid M']
+    [Module R' M'] {a : R →+* R'} (n : ℕ) (f : M →ₛₗ[a] M') (x : Sym[R]^n M) :
+    toSymmetricAlgebra R' M' n (mapₛₗ f x) =
+      SymmetricAlgebra.mapₛₗ f (toSymmetricAlgebra R M n x) := by
+  have hx : x ∈ Submodule.span R (Set.range (tprod R)) := span_tprod_eq_top R (Fin n) M ▸ trivial
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨m, rfl⟩ := hx
+    simp
+  | zero => simp
+  | add x y _ _ hx hy => simp [hx, hy]
+  | smul r x _ hx => simp [hx, SymmetricAlgebra.mapₛₗ_smul]
+
+variable {R M} in
 /-- Multiplication of generators is natural in the module. -/
 @[simp]
 theorem toSymmetricAlgebra_map {N : Type w} [AddCommMonoid N] [Module R N] (n : ℕ)
     (f : M →ₗ[R] N) (x : Sym[R]^n M) :
-    toSymmetricAlgebra R N n (map f x) = SymmetricAlgebra.map R f (toSymmetricAlgebra R M n x) :=
-  LinearMap.congr_fun (SymmetricPower.ext (g := toSymmetricAlgebra R N n ∘ₗ map f)
-    (h := (SymmetricAlgebra.map R f).toLinearMap ∘ₗ toSymmetricAlgebra R M n)
-    fun m ↦ by simp) x
+    toSymmetricAlgebra R N n (map f x) = SymmetricAlgebra.map R f (toSymmetricAlgebra R M n x) := by
+  simpa only [mapₛₗ_eq_map, SymmetricAlgebra.mapₛₗ_eq_map, RingHom.coe_coe] using
+    toSymmetricAlgebra_mapₛₗ n f x
 
 /-- Multiplication preserves the degree of a symmetric tensor. -/
 theorem toSymmetricAlgebra_mem_homogeneousSubmodule (n : ℕ) (x : Sym[R]^n M) :
@@ -239,6 +259,16 @@ theorem toSymmetricAlgebra_injective (n : ℕ) :
     Function.Injective (toSymmetricAlgebra R M n) :=
   Function.LeftInverse.injective (g := ofSymmetricAlgebra R M n)
     (LinearMap.congr_fun (ofSymmetricAlgebra_comp_toSymmetricAlgebra R M n))
+
+/-- Omitting the `i`-th factor of a reordered product omits the `σ i`-th factor of the product. -/
+theorem tprod_removeNth_comp_perm {n : ℕ} (σ : Equiv.Perm (Fin (n + 1))) (v : Fin (n + 1) → M)
+    (i : Fin (n + 1)) :
+    (⨂ₛ[R] j, i.removeNth (fun k ↦ v (σ k)) j) = ⨂ₛ[R] j, (σ i).removeNth v j := by
+  apply toSymmetricAlgebra_injective n
+  simp only [toSymmetricAlgebra_tprod, Fin.removeNth_apply]
+  rw [Fin.prod_univ_succAbove_eq_erase (fun k ↦ SymmetricAlgebra.ι R M (v (σ k))) i,
+    Fin.prod_univ_succAbove_eq_erase (fun k ↦ SymmetricAlgebra.ι R M (v k)) (σ i)]
+  exact Finset.prod_equiv σ (by simp) fun _ _ ↦ rfl
 
 /-- The symmetric tensor power of a module is canonically its degree-`n` homogeneous
 symmetric-algebra component. -/

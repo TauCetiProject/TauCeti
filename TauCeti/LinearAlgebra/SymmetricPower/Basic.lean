@@ -15,7 +15,10 @@ public import Mathlib.LinearAlgebra.TensorPower.Symmetric
 
 This file equips Mathlib's symmetric tensor power with the linear map induced by a linear map of
 the underlying modules, and the linear equivalence induced by a linear equivalence. It proves the
-expected action on pure tensors, identity law, composition law, and homogeneity. It also records
+expected action on pure tensors, identity law, composition law, and homogeneity. More generally, a
+semilinear map over a homomorphism of commutative semirings induces a semilinear map of symmetric
+powers, of which the linear case is a specialization. For `f : M → S ⊗[R] M`, `m ↦ 1 ⊗ₜ m`, this is
+the map to the symmetric power of the scalar extension. The file also records
 that a symmetric power indexed by a finite type is finitely generated when its underlying module
 is, and that it is spanned by the pure symmetric tensors of elements of any spanning family.
 
@@ -35,7 +38,9 @@ power. That is the statement a Young symmetrizer of a one-row shape consumes.
 
 ## Main definitions
 
-* `SymmetricPower.map` is the map induced on a symmetric tensor power.
+* `SymmetricPower.mapₛₗ` is the semilinear map induced on a symmetric tensor power by a semilinear
+  map.
+* `SymmetricPower.map` is the linear map induced on a symmetric tensor power by a linear map.
 * `SymmetricPower.congr` is the linear equivalence induced by a linear equivalence.
 * `SymmetricPower.toTensorPower` is the symmetrization, from the symmetric power back into the
   tensor power.
@@ -99,9 +104,14 @@ theorem _root_.LinearMap.apply_mem_of_forall_symmetricPower_tprod (f : Sym[R] ι
     Submodule.span_le.2 (Set.range_subset_iff.2 fun m => Submodule.mem_comap.2 (h m))
   exact hle (span_tprod_eq_top R ι M ▸ Submodule.mem_top)
 
-private theorem map_rel (f : M →ₗ[R] N) :
+section Semilinear
+
+variable {R' R'' M' M'' : Type*} [CommSemiring R'] [CommSemiring R''] [AddCommMonoid M']
+  [AddCommMonoid M''] [Module R' M'] [Module R'' M''] {a : R →+* R'}
+
+private theorem mapₛₗ_rel (f : M →ₛₗ[a] M') :
     addConGen (Rel R ι M) ≤
-      AddCon.ker ((mk R ι N).toAddMonoidHom.comp
+      AddCon.ker ((mk R' ι M').toAddMonoidHom.comp
         (PiTensorProduct.map fun _ : ι => f).toAddMonoidHom) := by
   apply AddCon.addConGen_le.2
   intro x y h
@@ -110,31 +120,62 @@ private theorem map_rel (f : M →ₗ[R] N) :
       apply (AddCon.ker_rel _).2
       simpa only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
         PiTensorProduct.map_tprod, tprod, LinearMap.compMultilinearMap_apply,
-        Function.comp_apply] using (tprod_equiv (R := R) e (f ∘ m)).symm
+        Function.comp_apply] using (tprod_equiv (R := R') e (f ∘ m)).symm
 
-/-- A linear map induces a linear map on every symmetric tensor power. -/
-noncomputable def map (f : M →ₗ[R] N) : Sym[R] ι M →ₗ[R] Sym[R] ι N where
+/-- For a homomorphism `a : R →+* R'` of commutative semirings, an `a`-semilinear map `f : M → M'`
+induces an `a`-semilinear map on every symmetric tensor power, applying `f` to each factor. -/
+noncomputable def mapₛₗ (f : M →ₛₗ[a] M') : Sym[R] ι M →ₛₗ[a] Sym[R'] ι M' where
   toFun :=
     (addConGen (Rel R ι M)).lift
-      ((mk R ι N).toAddMonoidHom.comp
+      ((mk R' ι M').toAddMonoidHom.comp
         (PiTensorProduct.map fun _ : ι => f).toAddMonoidHom)
-      (map_rel f)
+      (mapₛₗ_rel f)
   map_add' := map_add _
   map_smul' r x := AddCon.induction_on x fun x =>
-    congrArg (mk R ι N) ((PiTensorProduct.map fun _ : ι => f).map_smul r x)
+    congrArg (mk R' ι M') ((PiTensorProduct.map fun _ : ι => f).map_smulₛₗ r x)
+
+/-- The semilinear map on symmetric powers commutes with the quotient map from the tensor power. -/
+@[simp]
+theorem mapₛₗ_mk (f : M →ₛₗ[a] M') (x : ⨂[R] (_ : ι), M) :
+    mapₛₗ f (mk R ι M x) = mk R' ι M' (PiTensorProduct.map (fun _ : ι => f) x) :=
+  AddCon.lift_mk' (mapₛₗ_rel f) x
+
+/-- The semilinear map induced on symmetric powers applies `f` to each factor of a pure symmetric
+tensor. -/
+@[simp]
+theorem mapₛₗ_tprod (f : M →ₛₗ[a] M') (m : ι → M) :
+    mapₛₗ f (⨂ₛ[R] i, m i) = ⨂ₛ[R'] i, f (m i) := by
+  simp only [tprod, LinearMap.compMultilinearMap_apply, mapₛₗ_mk,
+    PiTensorProduct.map_tprod]
+
+/-- The map induced by a composite of semilinear maps is the composite of the induced maps. -/
+theorem mapₛₗ_comp {b : R' →+* R''} {c : R →+* R''} [RingHomCompTriple a b c]
+    (g : M' →ₛₗ[b] M'') (f : M →ₛₗ[a] M') :
+    mapₛₗ (ι := ι) (g ∘ₛₗ f) = mapₛₗ g ∘ₛₗ mapₛₗ f :=
+  LinearMap.ext_on_range (span_tprod_eq_top R ι M) fun m ↦ by simp
+
+end Semilinear
+
+/-- A linear map induces a linear map on every symmetric tensor power. -/
+noncomputable def map (f : M →ₗ[R] N) : Sym[R] ι M →ₗ[R] Sym[R] ι N :=
+  mapₛₗ f
+
+/-- For a linear map, the induced semilinear map is `SymmetricPower.map`. -/
+@[simp]
+theorem mapₛₗ_eq_map (f : M →ₗ[R] N) : mapₛₗ (ι := ι) f = map f :=
+  (rfl)
 
 /-- The map on symmetric powers commutes with the quotient map from the tensor power. -/
 @[simp]
 theorem map_mk (f : M →ₗ[R] N) (x : ⨂[R] (_ : ι), M) :
     map f (mk R ι M x) = mk R ι N (PiTensorProduct.map (fun _ : ι => f) x) :=
-  AddCon.lift_mk' (map_rel f) x
+  mapₛₗ_mk f x
 
 /-- The map induced on symmetric powers sends a pure tensor to the tensor of the images. -/
 @[simp]
 theorem map_tprod (f : M →ₗ[R] N) (m : ι → M) :
-    map f (⨂ₛ[R] i, m i) = ⨂ₛ[R] i, f (m i) := by
-  simp only [tprod, LinearMap.compMultilinearMap_apply, map_mk,
-    PiTensorProduct.map_tprod]
+    map f (⨂ₛ[R] i, m i) = ⨂ₛ[R] i, f (m i) :=
+  mapₛₗ_tprod f m
 
 /-- The map induced by the identity is the identity on the symmetric power. -/
 @[simp]

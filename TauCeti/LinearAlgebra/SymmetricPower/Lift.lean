@@ -37,7 +37,8 @@ factors, so it lifts to `SymmetricPower.consMul : M →ₗ[R] Sym[R]^k M →ₗ[
 * `SymmetricPower.lift_tprod`: `lift f` agrees with `f` on pure symmetric tensors.
 * `SymmetricPower.consMul_tprod` and `SymmetricPower.consMul_comm`: `consMul` prepends a factor
   to a pure tensor, and multiplications by two factors commute.
-* `SymmetricPower.map_consMul`: multiplication by one more factor is natural in the module.
+* `SymmetricPower.mapₛₗ_consMul` and `SymmetricPower.map_consMul`: multiplication by one more factor
+  is natural for semilinear and for linear maps.
 -/
 
 public section
@@ -137,17 +138,25 @@ theorem consMul_comm (k : ℕ) (m m' : M) (x : Sym[R]^k M) :
   exact congrArg (fun f : Fin (k + 2) → M ↦ ⨂ₛ[R] i, f i)
     (Matrix.cons_cons_comp_swap_zero_one m m' v)
 
+/-- Multiplication of a symmetric tensor by one more factor is natural for semilinear maps. -/
+@[simp]
+theorem mapₛₗ_consMul {R' M' : Type*} [CommSemiring R'] [AddCommMonoid M'] [Module R' M']
+    {a : R →+* R'} (f : M →ₛₗ[a] M') (k : ℕ) (m : M) (x : Sym[R]^k M) :
+    mapₛₗ f (consMul R M k m x) = consMul R' M' k (f m) (mapₛₗ f x) := by
+  suffices h : mapₛₗ f ∘ₛₗ consMul R M k m = consMul R' M' k (f m) ∘ₛₗ mapₛₗ f from
+    LinearMap.congr_fun h x
+  refine LinearMap.ext_on_range (span_tprod_eq_top R _ M) fun v ↦ ?_
+  simp only [LinearMap.comp_apply, consMul_tprod, mapₛₗ_tprod]
+  congr 1
+  funext i
+  cases i using Fin.cases <;> simp
+
 /-- Multiplication of a symmetric tensor by one more factor is natural in the module. -/
 @[simp]
 theorem map_consMul {N : Type w} [AddCommMonoid N] [Module R N] (g : M →ₗ[R] N) (k : ℕ)
     (m : M) (x : Sym[R]^k M) :
     map g (consMul R M k m x) = consMul R N k (g m) (map g x) := by
-  suffices h : map g ∘ₗ consMul R M k m = consMul R N k (g m) ∘ₗ map g from LinearMap.congr_fun h x
-  refine SymmetricPower.ext fun v ↦ ?_
-  simp only [LinearMap.comp_apply, consMul_tprod, map_tprod]
-  congr 1
-  funext i
-  cases i using Fin.cases <;> simp
+  simpa only [mapₛₗ_eq_map] using mapₛₗ_consMul g k m x
 
 end ConsMul
 
