@@ -239,11 +239,16 @@ theorem joinedIn_inter_lt_of_forall_exists_pos (hKc : IsClosed K) (hK : Convex �
     (hW : ∀ x ∈ K, HasFDerivWithinAt W (W' x) K x) (hW' : ContinuousOn W' K)
     (hΛK : ∀ v ∈ Λ, ∀ x ∈ K, x + v ∈ K) (hΛW : ∀ v ∈ Λ, ∀ x ∈ K, W (x + v) = W x)
     (hΛW' : ∀ v ∈ Λ, ∀ x ∈ K, W' (x + v) = W' x)
-    (hC : IsCompact C) (hCK : C ⊆ K) (hΛC : ∀ x ∈ K, ∃ v ∈ Λ, x + v ∈ C)
+    (hC : IsCompact C) (hΛC : ∀ x ∈ K, ∃ v ∈ Λ, x + v ∈ C)
     (hpos : ∀ x ∈ K, W x ≤ c → ∃ y ∈ K, 0 < W' x (y - x)) {a b : E} (ha : a ∈ K) (hb : b ∈ K)
     (hac : c < W a) (hbc : c < W b) : JoinedIn (K ∩ {x | c < W x}) a b := by
+  -- Replace `C` by its intersection with `K`.
+  have hCK : C ∩ K ⊆ K := inter_subset_right
+  have hCc : IsCompact (C ∩ K) := hC.inter_right hKc
+  have hΛCK : ∀ x ∈ K, ∃ v ∈ Λ, x + v ∈ C ∩ K := fun x hx ↦
+    (hΛC x hx).imp fun v hv ↦ ⟨hv.1, hv.2, hΛK v hv.1 x hx⟩
   obtain ⟨δ, hδ, f, hf, hfK, hfδ, hfj⟩ :=
-    exists_deformation hKc hK hW hW' hΛK hΛW hΛW' hC hCK hΛC hpos
+    exists_deformation hKc hK hW hW' hΛK hΛW hΛW' hCc hCK hΛCK hpos
   -- If the superlevel above `e - δ` is path connected, then so is the superlevel above `e ≤ c`.
   have hstep (e : ℝ) (he : e ≤ c)
       (h : ∀ a ∈ K, ∀ b ∈ K, e - δ < W a → e - δ < W b → JoinedIn (K ∩ {x | e - δ < W x}) a b) :
@@ -271,10 +276,10 @@ theorem joinedIn_inter_lt_of_forall_exists_pos (hKc : IsClosed K) (hK : Convex �
       rwa [this]
   -- `W` is bounded below on `K`, so a far enough superlevel is the convex set `K`.
   obtain ⟨m, hm⟩ : ∃ m, ∀ x ∈ K, m ≤ W x := by
-    obtain ⟨m, hm⟩ := (hC.image_of_continuousOn
+    obtain ⟨m, hm⟩ := (hCc.image_of_continuousOn
       fun x hx ↦ ((hW x (hCK hx)).continuousWithinAt.mono hCK)).bddBelow
     refine ⟨m, fun x hx ↦ ?_⟩
-    obtain ⟨v, hv, hxv⟩ := hΛC x hx
+    obtain ⟨v, hv, hxv⟩ := hΛCK x hx
     exact hΛW v hv x hx ▸ hm (mem_image_of_mem W hxv)
   obtain ⟨n, hn⟩ := exists_nat_gt ((c - m) / δ)
   rw [div_lt_iff₀ hδ] at hn
@@ -291,7 +296,7 @@ theorem exists_lt_forall_le_zero_of_isMaxOn [ProperSpace E] (hKc : IsClosed K) (
     (hW : ∀ x ∈ K, HasFDerivWithinAt W (W' x) K x) (hW' : ContinuousOn W' K)
     (hΛK : ∀ v ∈ Λ, ∀ x ∈ K, x + v ∈ K) (hΛW : ∀ v ∈ Λ, ∀ x ∈ K, W (x + v) = W x)
     (hΛW' : ∀ v ∈ Λ, ∀ x ∈ K, W' (x + v) = W' x)
-    (hC : IsCompact C) (hCK : C ⊆ K) (hΛC : ∀ x ∈ K, ∃ v ∈ Λ, x + v ∈ C) {a b : E}
+    (hC : IsCompact C) (hΛC : ∀ x ∈ K, ∃ v ∈ Λ, x + v ∈ C) {a b : E}
     (ha : a ∈ K) (hmax : IsMaxOn W K a) (hiso : ∀ᶠ x in 𝓝[K] a, W x = W a → x = a)
     (hb : b ∈ K) (hab : W b = W a) (hne : b ≠ a) :
     ∃ x ∈ K, W x < W a ∧ ∀ y ∈ K, W' x (y - x) ≤ 0 := by
@@ -311,7 +316,7 @@ theorem exists_lt_forall_le_zero_of_isMaxOn [ProperSpace E] (hKc : IsClosed K) (
       rw [this, dist_self] at hd
       linarith
   -- A path from `a` to `b` on which `W > c` has to cross that sphere.
-  obtain ⟨γ, hγ⟩ := joinedIn_inter_lt_of_forall_exists_pos hKc hK hW hW' hΛK hΛW hΛW' hC hCK hΛC
+  obtain ⟨γ, hγ⟩ := joinedIn_inter_lt_of_forall_exists_pos hKc hK hW hW' hΛK hΛW hΛW' hC hΛC
     (fun x hx hxc ↦ hcon x hx (hxc.trans_lt hca)) ha hb hca (hab ▸ hca)
   obtain ⟨t, ht⟩ := mem_range_of_exists_le_of_exists_ge (c := ε / 2)
     (show Continuous fun t ↦ dist (γ t) a by fun_prop) ⟨0, by rw [γ.source, dist_self]; positivity⟩

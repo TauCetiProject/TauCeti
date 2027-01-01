@@ -22,21 +22,21 @@ every maximiser is a periodic configuration of type `(p, q)`
 (`TauCeti.ConvexTable.isPeriodicConfiguration_of_isMaxOn`). This file finds a second one:
 **every convex table has two geometrically distinct periodic configurations of each type**
 (`TauCeti.ConvexTable.exists_two_periodic_orbits`), that is, two which are not related by shifts of
-the index and translations by multiples of `ℓ`. For coprime `p` and `q` the first of them can be any
-maximiser of `W`
-(`TauCeti.ConvexTable.exists_isPeriodicConfiguration_forall_ne_configurationShift`), and the two
-configurations give two disjoint billiard orbits of least period `q`
+the index and translations by multiples of `ℓ`. In particular there is one which is not related to a
+given maximiser of `W`
+(`TauCeti.ConvexTable.exists_isPeriodicConfiguration_forall_ne_configurationShift`). For coprime `p`
+and `q` the two configurations give two disjoint billiard orbits of least period `q`
 (`TauCeti.ConvexTable.exists_two_minimalPeriod_billiardMap_eq`).
 
-The second configuration is a minimax point of `W`. Let `s` be a maximiser and let `σ s` be its
-shift by one index, which is another maximiser. If all periodic configurations were shifts and
-translates of `s`, then the maximisers would form a discrete set, and the periodic configurations,
-which are the stationary points of `W` on the convex set `cl D_{p,q}`
+For coprime `p` and `q`, to which the general case reduces, the second configuration is a minimax
+point of `W`. Let `s` be a maximiser and let `σ s` be its shift by one index, which is another
+maximiser. If all periodic configurations were shifts and translates of `s`, then the maximisers
+would form a discrete set, and the periodic configurations, which are the stationary points of `W`
+on the convex set `cl D_{p,q}`
 (`TauCeti.ConvexTable.isPeriodicConfiguration_iff_forall_perimeterVariation_nonpos`), would all be
 maximisers. But a path in `cl D_{p,q}` from `s` to `σ s` has to leave the discrete set of
 maximisers, so the largest possible minimum of `W` along such a path is less than the maximum, and
-there is a stationary point at most that high
-(`TauCeti.exists_lt_forall_le_zero_of_isMaxOn`).
+there is a stationary point at most that high (`TauCeti.exists_lt_forall_le_zero_of_isMaxOn`).
 
 ## References
 
@@ -266,7 +266,7 @@ private theorem exists_isPeriodicConfiguration_lt [NeZero q] (hp : 0 < p) (hpq :
     (by
       rintro _ ⟨n, rfl⟩ x -
       exact T.perimeterDeriv_add_zsmul x n)
-    isCompact_closedSet_inter inter_subset_left
+    isCompact_closedSet_inter
     (fun x hx => by
       obtain ⟨n, hn⟩ :=
         exists_configurationShift_zero_mem_Icc (Fact.out : 0 < ℓ) (ofCoords ℓ p x)
@@ -281,11 +281,10 @@ private theorem exists_isPeriodicConfiguration_lt [NeZero q] (hp : 0 < p) (hpq :
   have h := hxst (toCoords q r) (hmem hr)
   rwa [perimeterDeriv_sub, hcoe hr] at h
 
-/-- **The second periodic configuration.** For coprime `0 < p < q`, let `s` be a configuration of
-type `(p, q)` of maximal perimeter among all configurations of this type, which is then a periodic
-configuration. There is a periodic configuration of type `(p, q)` which is not obtained from `s` by
-a shift of the index and a translation by a multiple of `ℓ`. -/
-theorem exists_isPeriodicConfiguration_forall_ne_configurationShift (hp : 0 < p) (hpq : p < q)
+/-- **The second periodic configuration**, for coprime `p` and `q`: besides a configuration `s` of
+maximal perimeter there is a periodic configuration which is not obtained from `s` by a shift of the
+index and a translation by a multiple of `ℓ`. -/
+private theorem exists_forall_ne_configurationShift_of_isMaxOn (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) (hs : s ∈ closedBirkhoffConfigurations ℓ p q)
     (hmax : IsMaxOn (T.configurationPerimeter q) (closedBirkhoffConfigurations ℓ p q) s) :
     ∃ s', T.IsPeriodicConfiguration p q s' ∧ ∀ m n : ℤ, s' ≠ configurationShift ℓ m n s := by
@@ -320,7 +319,7 @@ theorem exists_two_periodic_orbits (hp : 0 < p) (hpq : p < q) :
   have hlt : p / p.gcd q < q / p.gcd q :=
     Nat.div_lt_div_of_lt_of_dvd (Nat.gcd_dvd_right p q) hpq
   obtain ⟨s, hs, hmax⟩ := T.exists_isMaxOn_configurationPerimeter h₀ hlt
-  obtain ⟨s', hs', hne⟩ := T.exists_isPeriodicConfiguration_forall_ne_configurationShift h₀ hlt
+  obtain ⟨s', hs', hne⟩ := T.exists_forall_ne_configurationShift_of_isMaxOn h₀ hlt
     (Nat.coprime_div_gcd_div_gcd hd) hs hmax
   have hs := T.isPeriodicConfiguration_of_isMaxOn h₀ hlt hs hmax
   refine ⟨s, s', ?_, ?_, fun m n => ?_⟩
@@ -328,6 +327,23 @@ theorem exists_two_periodic_orbits (hp : 0 < p) (hpq : p < q) :
   · simpa only [hp', hq'] using hs'.mul hd
   · by_contra! h
     exact hne m n (funext fun j => (h j).trans (configurationShift_apply m n s j).symm)
+
+/-- For `0 < p < q` and every sequence `s`, for instance a periodic configuration of maximal
+perimeter, every convex table has a periodic configuration of type `(p, q)` which is not obtained
+from `s` by a shift of the index and a translation by a multiple of `ℓ`. -/
+theorem exists_isPeriodicConfiguration_forall_ne_configurationShift (hp : 0 < p) (hpq : p < q)
+    (s : ℤ → ℝ) :
+    ∃ s', T.IsPeriodicConfiguration p q s' ∧ ∀ m n : ℤ, s' ≠ configurationShift ℓ m n s := by
+  by_contra! hcon
+  obtain ⟨r, r', hr, hr', hne⟩ := T.exists_two_periodic_orbits hp hpq
+  obtain ⟨a, b, rfl⟩ := hcon r hr
+  obtain ⟨a', b', rfl⟩ := hcon r' hr'
+  obtain ⟨j, hj⟩ := hne (a' - a) (b' - b)
+  refine hj ?_
+  simp only [configurationShift_apply]
+  push_cast
+  rw [show j + (a' - a) + a = j + a' by ring]
+  ring
 
 /-- **Two periodic billiard orbits of every coprime type.** For coprime `0 < p < q`, the billiard
 map of every convex table has two points of least period `q` in the open phase cylinder, with

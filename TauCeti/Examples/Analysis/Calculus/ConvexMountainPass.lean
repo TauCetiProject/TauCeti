@@ -36,7 +36,7 @@ example : ∃ x : ℝ, Real.cos x < 1 ∧ Real.sin x = 0 := by
     (fun _ _ _ _ ↦ mem_univ _)
     (by rintro _ ⟨n, rfl⟩ x -; simp)
     (by rintro _ ⟨n, rfl⟩ x -; simp)
-    isCompact_Icc (subset_univ _)
+    isCompact_Icc
     (fun x _ ↦ by
       obtain ⟨n, hn, -⟩ := existsUnique_add_zsmul_mem_Ico (by positivity : 0 < 2 * Real.pi) x 0
       exact ⟨n • (2 * Real.pi), ⟨n, rfl⟩, by simpa using Ico_subset_Icc_self hn⟩)
