@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.STFT.TraceDefect
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Function.Lp.Translation
+import TauCeti.MeasureTheory.Measure.Haar.Rescale
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
@@ -91,18 +92,6 @@ private theorem leakage_eq_integral_measureReal_sdiff (g : H) (hΩ : MeasurableS
   rw [integral_mul_const, integral_indicator_one hm, measureReal_restrict_apply hm,
     Set.preimage_compl, Set.inter_comm, Set.sdiff_eq]
 
-/-- The volume carried out of `Ω` by a translation is half the volume of the symmetric
-difference of `Ω` and its translate. -/
-private theorem two_mul_measureReal_sdiff_preimage_add (hΩ : MeasurableSet Ω)
-    (hfin : volume Ω ≠ ∞) (u : E × E) :
-    2 * volume.real (Ω \ (fun x ↦ x + u) ⁻¹' Ω) = volume.real (((fun x ↦ x + u) ⁻¹' Ω) ∆ Ω) := by
-  have hA : MeasurableSet ((fun x ↦ x + u) ⁻¹' Ω) := measurable_add_const u hΩ
-  have hvol : volume ((fun x ↦ x + u) ⁻¹' Ω) = volume Ω := measure_preimage_add_right _ _ _
-  have hAfin : volume ((fun x ↦ x + u) ⁻¹' Ω) ≠ ∞ := hvol ▸ hfin
-  rw [measureReal_symmDiff_eq hA hΩ hAfin hfin, measureReal_def, measureReal_def,
-    measure_sdiff_symm hA.nullMeasurableSet hΩ.nullMeasurableSet hvol
-      (measure_ne_top_of_subset Set.inter_subset_right hfin), two_mul]
-
 /-- Twice the leakage of a window across the boundary of a measurable region of finite volume
 is the average, against the spectrogram `|V_g g|²`, of the volume of the symmetric difference
 of the region and its translates. -/
@@ -112,13 +101,8 @@ theorem two_mul_leakage (g : H) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ �
   rw [leakage_eq_integral_measureReal_sdiff g hΩ hfin, ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
   simp only
-  rw [← two_mul_measureReal_sdiff_preimage_add hΩ hfin u]
+  rw [← two_mul_measureReal_sdiff_preimage_add_right hΩ hfin u]
   ring
-
-/-- Dilating a subset of phase space by `R > 0` multiplies its volume by `R ^ (2d)`. -/
-private theorem measureReal_smul_set {R : ℝ} (hR : 0 < R) (s : Set (E × E)) :
-    volume.real (R • s) = R ^ (2 * finrank ℝ E) * volume.real s := by
-  simp [measureReal_def, Measure.addHaar_smul, finrank_prod, two_mul, abs_of_pos hR, hR.le]
 
 /-- The dilation law for leakage: for `R > 0`, twice the leakage across the boundary of `R • Ω`,
 divided by `R ^ (2d)`, averages the volume of the symmetric difference of `Ω` and its translate
@@ -127,16 +111,16 @@ theorem two_mul_leakage_smul_div_pow (g : H) (hΩ : MeasurableSet Ω) (hfin : vo
     {R : ℝ} (hR : 0 < R) :
     2 * leakage g (R • Ω) / R ^ (2 * finrank ℝ E) =
       ∫ u, ‖stft g g u‖ ^ 2 * volume.real (((fun x ↦ x + R⁻¹ • u) ⁻¹' Ω) ∆ Ω) := by
-  have hRfin : volume (R • Ω) ≠ ∞ := by simp [Measure.addHaar_smul, ENNReal.mul_eq_top, hfin]
-  rw [two_mul_leakage g (hΩ.const_smul₀ R) hRfin, div_eq_iff (pow_pos hR _).ne',
-    ← integral_mul_const]
+  rw [two_mul_leakage g (hΩ.const_smul₀ R) (Measure.addHaar_smul_ne_top _ hfin R),
+    div_eq_iff (pow_pos hR _).ne', ← integral_mul_const]
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
   -- Translating `R • Ω` by `u` is dilating the translate of `Ω` by `R⁻¹ • u`.
   have hpre : (fun x ↦ x + u) ⁻¹' (R • Ω) = R • ((fun x ↦ x + R⁻¹ • u) ⁻¹' Ω) := by
     ext x
     simp [Set.mem_smul_set_iff_inv_smul_mem₀ hR.ne', smul_add]
   simp only
-  rw [hpre, ← Set.smul_set_symmDiff₀ hR.ne', measureReal_smul_set hR]
+  rw [hpre, ← Set.smul_set_symmDiff₀ hR.ne', Measure.addHaar_real_smul, finrank_prod, ← two_mul,
+    abs_of_pos (pow_pos hR _)]
   ring
 
 /-- The leakage of any window across the boundary of the dilates `R • Ω` of a measurable region
@@ -196,11 +180,10 @@ theorem tendsto_ncard_div_pow_of_concentration_smul (hg : ‖g‖ = 1) (hΩ : Me
   rw [zero_div] at hlim
   refine squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
   filter_upwards [he, hs, hs', eventually_gt_atTop 0] with R he hs hs' hR
-  have hRfin : volume (R • Ω) ≠ ∞ := by simp [Measure.addHaar_smul, ENNReal.mul_eq_top, hfin]
   have hpow : 0 < R ^ (2 * finrank ℝ E) := pow_pos hR _
-  have h := (finite_and_abs_ncard_sub_volume_real_le_leakage_div hg (hΩ.const_smul₀ R) hRfin
-    he ht₀ ht₁ hs hs').2
-  rw [measureReal_smul_set hR] at h
+  have h := (finite_and_abs_ncard_sub_volume_real_le_leakage_div hg (hΩ.const_smul₀ R)
+    (Measure.addHaar_smul_ne_top _ hfin R) he ht₀ ht₁ hs hs').2
+  rw [Measure.addHaar_real_smul, finrank_prod, ← two_mul, abs_of_pos hpow] at h
   rw [Real.norm_eq_abs, div_sub' hpow.ne', abs_div, abs_of_pos hpow, div_right_comm]
   gcongr
 
@@ -226,7 +209,7 @@ theorem tendsto_ncard_Icc_div_pow_of_concentration_smul (hg : ‖g‖ = 1) (hΩ 
   · filter_upwards [eventually_gt_atTop 0] with R hR
     positivity
   filter_upwards [he, eventually_gt_atTop 0] with R he hR
-  have hRfin : volume (R • Ω) ≠ ∞ := by simp [Measure.addHaar_smul, ENNReal.mul_eq_top, hfin]
+  have hRfin := Measure.addHaar_smul_ne_top volume hfin R
   have h := (finite_and_ncard_le_re_trace_concentration_sub_sq_div hg.le (hΩ.const_smul₀ R)
     hRfin he hδ₀ hδ₁).2
   rw [re_trace_concentration_sub_sq hg (hΩ.const_smul₀ R) hRfin] at h

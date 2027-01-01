@@ -83,6 +83,9 @@ for a `C¹` function, and needs no integrability of the function itself.
   moves continuously in measure under translation, and
   `MeasureTheory.measurable_measure_preimage_add_right_symmDiff`: the measure lost under
   translation of a measurable set depends measurably on the translation.
+* `MeasureTheory.two_mul_measureReal_sdiff_preimage_add_right`: the measure carried out of a set
+  of finite measure by a translation is half the measure of its symmetric difference with the
+  translate.
 * `MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub`: translation increments of the
   indicator of a set of finite measure tend to zero, for every `p < ∞`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_sub`: translation increments of an `Lᵖ` function
@@ -411,6 +414,19 @@ theorem _root_.MeasureTheory.measurable_measure_preimage_add_right_symmDiff [Mea
     Measurable fun h : E ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s) :=
   measurable_measure_prodMk_left (((measurable_snd.add measurable_fst) hs).symmDiff
     (measurable_snd hs))
+
+/-- For a right-invariant measure, the measure carried out of a measurable set `s` of finite
+measure by the translation by `h` is half the measure of the symmetric difference of `s` and its
+translate. -/
+theorem _root_.MeasureTheory.two_mul_measureReal_sdiff_preimage_add_right [MeasurableAdd E]
+    {s : Set E} (hs : MeasurableSet s) (hμs : mu s ≠ ∞) (h : E) :
+    2 * mu.real (s \ (fun x ↦ x + h) ⁻¹' s) = mu.real (((fun x ↦ x + h) ⁻¹' s) ∆ s) := by
+  have hA : MeasurableSet ((fun x ↦ x + h) ⁻¹' s) := measurable_add_const h hs
+  have hvol : mu ((fun x ↦ x + h) ⁻¹' s) = mu s :=
+    (measurePreserving_add_right mu h).measure_preimage hs.nullMeasurableSet
+  rw [measureReal_symmDiff_eq hA hs (hvol ▸ hμs) hμs, measureReal_def, measureReal_def,
+    measure_sdiff_symm hA.nullMeasurableSet hs.nullMeasurableSet hvol
+      (measure_ne_top_of_subset inter_subset_right hμs), two_mul]
 
 /-- Translation increments of the indicator of a set of finite measure tend to zero in `Lᵖ` as the
 translation tends to zero, for every `p < ∞`: the increment is supported on the symmetric
