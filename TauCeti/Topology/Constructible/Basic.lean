@@ -14,6 +14,9 @@ import TauCeti.Topology.LocallyClosed
 
 Every constructible set is retrocompact. In a quasi-compact space it is quasi-compact.
 
+A constructible subspace of a prespectral space is prespectral. If the space is moreover
+quasi-separated, so is the subspace.
+
 A constructible set has nowhere dense frontier. Consequently, a dense constructible set
 has dense interior. This supplies the open subset of a dominant finite-presentation image
 used in conjunction with Chevalley's theorem.
@@ -57,5 +60,23 @@ theorem isRetrocompact (hs : IsConstructible s) : IsRetrocompact s := by
 /-- A constructible subset of a quasi-compact space is quasi-compact. -/
 theorem isCompact [CompactSpace X] (hs : IsConstructible s) : IsCompact s :=
   hs.isRetrocompact.isCompact
+
+/-- A constructible subspace of a quasi-compact space is quasi-compact. -/
+theorem compactSpace [CompactSpace X] (hs : IsConstructible s) : CompactSpace s :=
+  isCompact_iff_compactSpace.1 hs.isCompact
+
+/-- A constructible subspace of a space with a basis of quasi-compact open sets has such a basis. -/
+theorem prespectralSpace [PrespectralSpace X] (hs : IsConstructible s) : PrespectralSpace s :=
+  .of_isInducing _ .subtypeVal (IsRetrocompact_iff_isSpectralMap_subtypeVal.1 hs.isRetrocompact)
+
+/-- A constructible subspace of a quasi-separated space with a basis of quasi-compact open sets is
+quasi-separated. -/
+theorem quasiSeparatedSpace [QuasiSeparatedSpace X] [PrespectralSpace X]
+    (hs : IsConstructible s) : QuasiSeparatedSpace s := by
+  have hb := (IsInducing.subtypeVal (t := s)).isTopologicalBasis PrespectralSpace.isTopologicalBasis
+  refine .of_isTopologicalBasis (image_eq_range _ _ ▸ hb) fun ⟨U, hU, hU'⟩ ⟨V, hV, hV'⟩ ↦ ?_
+  have hf := IsRetrocompact_iff_isSpectralMap_subtypeVal.1 hs.isRetrocompact
+  exact hf.isCompact_preimage_of_isOpen (hU.inter hV)
+    (QuasiSeparatedSpace.inter_isCompact U V hU hU' hV hV')
 
 end Topology.IsConstructible
