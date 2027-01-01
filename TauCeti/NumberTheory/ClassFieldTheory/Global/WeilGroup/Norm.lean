@@ -389,8 +389,8 @@ def globalWeilAbsNorm : GlobalWeilGroup K →* ℝ≥0ˣ :=
 theorem _root_.AlgHom.relativeGlobalWeilAbsNorm_globalWeilToRelative
     (ι : L →ₐ[K] SeparableClosure K) (w : GlobalWeilGroup K) :
     relativeGlobalWeilAbsNorm K L (ι.globalWeilToRelative w) = globalWeilAbsNorm K w := by
-  have h := (ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative (Algebra.ofId K L)).map_eq
-    (relativeGlobalWeilAbsNorm K K) w
+  have h := (ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative
+    (Algebra.ofId K L)).map_eq (relativeGlobalWeilAbsNorm K K) w
   have hι : ι.comp (Algebra.ofId K L) = Algebra.ofId K (SeparableClosure K) := Subsingleton.elim _ _
   rw [← AlgHom.relativeGlobalWeilAbsNorm_relativeGlobalWeilTransition (Algebra.ofId K L), h, hι,
     globalWeilAbsNorm, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
