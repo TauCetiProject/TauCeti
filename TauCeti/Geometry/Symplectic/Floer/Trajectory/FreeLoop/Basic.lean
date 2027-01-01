@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Flow.ConnectingOrbit
 public import TauCeti.Dynamics.Flow.Translation
 public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
+public import TauCeti.Topology.Instances.AddCircle.Coe
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.CompactSet
@@ -43,6 +44,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsFloerCylinder ω H J u`: `u` is a Floer cylinder.
 * `floerCylinderSpace ω H J Q`: the Floer cylinders with values in `Q`, in `C(ℝ × ℝ, M)`.
+* `floerCylinderLoop ω H J Q`: the loop `u(0, ·)` of a Floer cylinder `u`, as a continuous map to
+  the free loop space.
 * `IsFreeLoopFloerTrajectory ω H J x₀ x₁ u`: `u` is a Floer trajectory from `x₀` to `x₁`.
 * `freeLoopFloerTrajectorySpace ω H J x₀ x₁`: the Floer trajectories from `x₀` to `x₁`, in
   `C(ℝ × ℝ, M)`.
@@ -142,6 +145,23 @@ theorem isInvariant_translationFlow_floerCylinderSpace :
   intro c u hu
   rw [mem_floerCylinderSpace, ContinuousMap.coe_translationFlow_one_zero]
   exact ⟨hu.1.comp_add c, fun z ↦ hu.2 _⟩
+
+/-! ### The loop of a Floer cylinder -/
+
+/-- **The loop `u(0, ·)` of a Floer cylinder `u`**, as a continuous map to the free loop space. -/
+noncomputable def floerCylinderLoop (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
+    (J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)) (Q : Set M) :
+    C(floerCylinderSpace ω H J Q, C(AddCircle (1 : ℝ), M)) :=
+  AddCircle.liftCurry (fun z ↦ z.1.val (0, z.2))
+    (continuous_eval.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_const.prodMk continuous_snd)))
+    fun u ↦ (mem_floerCylinderSpace.1 u.property).1.apply_add_one 0
+
+/-- The loop of the cylinder `u` is `t ↦ u(0, t)`. -/
+@[simp]
+theorem floerCylinderLoop_apply_coe (u : floerCylinderSpace ω H J Q) (t : ℝ) :
+    floerCylinderLoop ω H J Q u t = u.val (0, t) :=
+  AddCircle.liftCurry_apply_coe ..
 
 /-! ### Floer trajectories between free loops -/
 

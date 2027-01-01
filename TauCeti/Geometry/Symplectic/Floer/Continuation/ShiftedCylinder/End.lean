@@ -33,6 +33,8 @@ homotopy, and different homotopies with the same end share it.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.isEmbedding_endCylinder`,
   `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.endCylinder_floerCylinderFlow`: it is an
   embedding that commutes with the translations.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.shiftedCylinderLoop_endCylinder`: it
+  preserves the loop `u(0, ·)`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.mem_range_endCylinder_iff`: its image
   consists of the shifted cylinders over the end.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.exists_endCylinder_eq_of_forall_eq`: the
@@ -105,6 +107,12 @@ def endCylinder (u : floerCylinderSpace ω H' J' Q) : shiftedCylinderSpace ω r 
 theorem coe_endCylinder (u : floerCylinderSpace ω H' J' Q) :
     (h.endCylinder hE u).val = (σ, u.val) :=
   (rfl)
+
+/-- **The loop of a Floer cylinder of an end** is the loop of its shifted cylinder. -/
+@[simp]
+theorem shiftedCylinderLoop_endCylinder (u : floerCylinderSpace ω H' J' Q) :
+    shiftedCylinderLoop ω r G J Q (h.endCylinder hE u) = floerCylinderLoop ω H' J' Q u :=
+  TauCeti.AddCircle.continuousMap_ext_coe fun t ↦ by simp
 
 /-- The Floer cylinders of an end form a subspace of the space of shifted cylinders. -/
 theorem isEmbedding_endCylinder : IsEmbedding (h.endCylinder (Q := Q) hE) :=
