@@ -75,6 +75,8 @@ as groups.
 * `TauCeti.ClassFieldTheory.unramifiedCoordinate_weilDegree`,
   `TauCeti.ClassFieldTheory.weilDegree_eq_ofAdd_one_iff`: the degree is the unramified coordinate,
   and the elements of degree `1` are the arithmetic Frobenius lifts.
+* `TauCeti.ClassFieldTheory.mk_eq_weilFrobenius_iff`: the elements over the Frobenius element
+  `TauCeti.ClassFieldTheory.weilFrobenius` of `W_K / I_K` are the arithmetic Frobenius lifts.
 
 ## References
 
@@ -318,6 +320,21 @@ theorem ker_weilDegree :
   ext w
   rw [MonoidHom.mem_ker, weilDegree_eq_iff, toAdd_one, zpow_zero, Subgroup.mem_comap,
     ← ker_restrictMaximalUnramifiedHom, MonoidHom.mem_ker]
+
+/-- **The Frobenius element of `W_K / I_K`**: the class of the elements of degree one. Here the
+inertia group `I_K` is given as the kernel of the degree (`ker_weilDegree`). -/
+def weilFrobenius : WeilGroup K ⧸ (weilDegree K).ker :=
+  (QuotientGroup.quotientKerEquivOfSurjective (weilDegree K) (surjective_weilDegree K)).symm
+    (.ofAdd 1)
+
+variable {K} in
+/-- The elements over the Frobenius element of `W_K / I_K` are the arithmetic Frobenius lifts. -/
+theorem mk_eq_weilFrobenius_iff {w : WeilGroup K} :
+    (w : WeilGroup K ⧸ (weilDegree K).ker) = weilFrobenius K ↔
+      IsArithFrobeniusLift K (weilToAbsolute K w) := by
+  rw [weilFrobenius, MulEquiv.eq_symm_apply, ← weilDegree_eq_ofAdd_one_iff]
+  -- The isomorphism `W_K / ker ≃ ℤ` sends the class of `w` to the degree of `w` by definition.
+  exact Iff.rfl
 
 /-! ### Inertia in the Weil group -/
 

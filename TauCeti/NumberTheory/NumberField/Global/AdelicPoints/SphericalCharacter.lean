@@ -66,6 +66,7 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {F : Type u} [Field F] [A
   {V : Type*} [AddCommGroup V] [Module k V] [LieRingModule 𝔤 V] [LieModule k 𝔤 V]
   {N : GKModule Ad V}
 
+omit [DecidableEq (HeightOneSpectrum R)] in
 /-- **Spherical characters exist at almost all finite places.** Let the completed local rings `𝒪_v`
 be compact and let `k` be algebraically closed of characteristic zero. Let `G = Spec H` be an affine
 group of finite type over `F` with an integral model `M` away from a finite set `S` of places, and
@@ -73,8 +74,8 @@ let `N` be irreducible and admissible for the joint action of `𝔤`, `K` and `G
 algebra of `(G(F_v), M.level v)` is commutative for almost all `v`, then for almost all `v` it acts
 on the vectors of `N` fixed by `M.level v`, which are not all zero, through a unique character.
 
-An element of `G(F_v)` acts as the finite adelic point with trivial components away from `v`; see
-`TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_symm_mulSingle_eq_iff`. -/
+An element of `G(F_v)` acts as the finite adelic point with trivial components away from `v`, by
+`TauCeti.AdelicPoints.finiteLocalEmbed`. -/
 theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_level
     {H : Type u} [CommRing H] [HopfAlgebra F H] [Algebra.FiniteType F H]
     {A : CommutingAction N (FiniteAdelicPoints R F H)} (hA : A.IsIrreducible)
@@ -82,10 +83,9 @@ theorem IsIrreducible.eventually_existsUnique_hasSphericalCharacter_level
     (hS : S.Finite)
     (hcomm : ∀ᶠ v in cofinite, IsMulCommutative ((M.level v).HeckeFunctionAlgebra k)) :
     ∀ᶠ v in cofinite, ∃! χ : (M.level v).HeckeFunctionAlgebra k →ₐ[k] k,
-      (A.comp (((M.restrictedProductContinuousMulEquiv hS).symm :
-        (Πʳ v, [LocalPoints R F H v, M.level v]) →* FiniteAdelicPoints R F H).comp
-          (RestrictedProduct.mulSingleMonoidHom M.level v))).ρ.HasSphericalCharacter
-            (M.level v) χ := by
+      (A.comp (finiteLocalEmbed R F H v)).ρ.HasSphericalCharacter (M.level v) χ := by
+  classical
+  simp only [← M.restrictedProductContinuousMulEquiv_symm_comp_mulSingleMonoidHom hS]
   obtain ⟨M'⟩ := SIntegerModel.nonempty (R := R) (K := F) (H := H) ∅
   have hc : ∀ᶠ v in cofinite, CompactSpace (M.level v) := hS.eventually_cofinite_notMem.mono
     fun v hv ↦ isCompact_iff_compactSpace.1 (M.isCompact_level v hv)

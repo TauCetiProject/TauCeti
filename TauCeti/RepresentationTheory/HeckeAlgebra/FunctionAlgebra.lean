@@ -29,6 +29,8 @@ of left cosets.
   `H`, a Hecke function is supported on finitely many cosets of `H ∩ K`, and
   `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`: its values there can be computed at any
   representatives of these cosets.
+* `Subgroup.HeckeFunctionAlgebra.comapEquiv`: the isomorphism of algebras of Hecke functions given
+  by an isomorphism of groups.
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
@@ -350,6 +352,76 @@ theorem heckeOp_mul (f f' : K.HeckeFunctionAlgebra A) (π : Representation A G W
   rw [coe_mul, f'.isHeckeFunction.heckeOp_comp f.isHeckeFunction hv]
 
 end Subgroup.HeckeFunctionAlgebra
+
+/-! ### Isomorphisms of groups -/
+
+section Comap
+
+variable {G' : Type*} [Group G'] {K : Subgroup G} {f : G → A} (e : G' ≃* G)
+
+open TauCeti.QuotientGroup in
+/-- A Hecke function composed with an isomorphism of groups is a Hecke function. -/
+theorem Subgroup.IsHeckeFunction.comp_mulEquiv (hf : K.IsHeckeFunction f) :
+    (K.comap (e : G' →* G)).IsHeckeFunction (f ∘ e) := by
+  let E := congrComapOfSurjectiveMk (e : G' →* G) K
+    (QuotientGroup.mk_surjective.comp e.surjective)
+  have hr (g : G') (k) (hk : k ∈ K.comap (e : G' →* G)) : (f ∘ e) (g * k) = (f ∘ e) g := by
+    simpa using hf.mul_right (e g) hk
+  refine Subgroup.isHeckeFunction_iff.2 ⟨(hf.finite_support.preimage E.injective.injOn).subset
+    fun q hq ↦ ?_, fun g k hk ↦ ⟨by simpa using hf.mul_left (e g) hk, hr g k hk⟩⟩
+  induction q using QuotientGroup.induction_on with | H g =>
+  rw [Set.mem_ofPred_eq, QuotientGroup.apply_out_mk hr] at hq
+  simpa [E, QuotientGroup.apply_out_mk fun g _ ↦ hf.mul_right g] using hq
+
+/-- Composition with an isomorphism of groups preserves and detects Hecke functions. -/
+theorem Subgroup.isHeckeFunction_comp_mulEquiv_iff :
+    (K.comap (e : G' →* G)).IsHeckeFunction (f ∘ e) ↔ K.IsHeckeFunction f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp_mulEquiv e⟩
+  simpa [Subgroup.comap_comap, Function.comp_assoc] using h.comp_mulEquiv e.symm
+
+open TauCeti.QuotientGroup in
+/-- **The algebra of Hecke functions under an isomorphism of groups** `e : G' ≃* G`: composition
+with `e` identifies the algebra of `(G, K)` with the algebra of `(G', e⁻¹(K))`. -/
+def Subgroup.HeckeFunctionAlgebra.comapEquiv :
+    K.HeckeFunctionAlgebra A ≃ₐ[A] (K.comap (e : G' →* G)).HeckeFunctionAlgebra A :=
+  AlgEquiv.ofBijective
+    (AlgHom.ofLinearMap
+      { toFun f := ⟨f ∘ e, f.isHeckeFunction.comp_mulEquiv e⟩
+        map_add' _ _ := ext fun _ ↦ by simp
+        map_smul' _ _ := ext fun _ ↦ by simp }
+      (ext fun x ↦ by by_cases h : e x ∈ K <;> simp [h])
+      fun f f' ↦ ext fun x ↦ by
+        let E := congrComapOfSurjectiveMk (e : G' →* G) K
+          (QuotientGroup.mk_surjective.comp e.surjective)
+        rw [LinearMap.coe_mk, AddHom.coe_mk, coe_mk, Function.comp_apply, mul_apply, mul_apply,
+          ← finsum_comp_equiv E]
+        refine finsum_congr fun q ↦ ?_
+        induction q using QuotientGroup.induction_on with | H g =>
+        have h₁ := (f.isHeckeFunction.comp_mulEquiv e).apply_mul_out 1 g
+        have h₂ := (f'.isHeckeFunction.comp_mulEquiv e).apply_out_inv_mul g x
+        have hE : E g = (e g : G ⧸ K) := congrComapOfSurjectiveMk_mk ..
+        rw [one_mul, one_mul] at h₁
+        simp only [coe_mk]
+        rw [h₁, h₂, hE, apply_out, f'.isHeckeFunction.apply_out_inv_mul]
+        simp)
+    ⟨fun f f' h ↦ ext fun x ↦ by simpa using DFunLike.congr_fun h (e.symm x), fun f ↦
+      ⟨⟨f ∘ e.symm, (isHeckeFunction_comp_mulEquiv_iff e).1
+        (by simpa [Function.comp_assoc] using f.isHeckeFunction)⟩, ext fun x ↦ by simp⟩⟩
+
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.coe_comapEquiv (f : K.HeckeFunctionAlgebra A) :
+    ⇑(comapEquiv e f) = f ∘ e :=
+  (rfl)
+
+@[simp]
+theorem Subgroup.HeckeFunctionAlgebra.coe_comapEquiv_symm
+    (f : (K.comap (e : G' →* G)).HeckeFunctionAlgebra A) :
+    ⇑((comapEquiv e).symm f) = f ∘ e.symm := by
+  conv_rhs => rw [← (comapEquiv e).apply_symm_apply f, coe_comapEquiv]
+  ext x
+  simp
+
+end Comap
 
 /-- **Hecke operators commute with intertwining maps.** An intertwining map carries the operator of
 a Hecke function on its source to the operator of the same function on its target. -/

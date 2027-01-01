@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Relative
+import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IdentityComponent
 
 /-!
 # The local Weil maps of the global Weil group
@@ -54,6 +55,8 @@ arithmetically: uniformizers correspond to arithmetic Frobenius lifts.
   maps `W_{L/K} → C_K` to the idele class group of `K`.
 * `AlgHom.exists_localWeilMap_eq_conj`: if the embeddings `j` and `j'` differ by the image of an
   element of `W_K`, their local Weil maps are conjugate.
+* `AlgHom.exists_forall_localWeilMap_eq_conj`: the local Weil maps of any two embeddings are
+  conjugate.
 
 ## References
 
@@ -230,5 +233,13 @@ theorem _root_.AlgHom.exists_localWeilMap_eq_conj
     simpa using h g
   rw [eq_inv_mul_of_mul_eq (eq_mul_inv_of_mul_eq hg.symm)]
   group
+
+/-- **The local Weil maps of any two embeddings are conjugate** by an element of `W_K`. -/
+theorem _root_.AlgHom.exists_forall_localWeilMap_eq_conj
+    (j j' : SeparableClosure K →ₐ[K] SeparableClosure (v.adicCompletion K)) :
+    ∃ u : GlobalWeilGroup K, ∀ g, j'.localWeilMap g = u * j.localWeilMap g * u⁻¹ := by
+  obtain ⟨σ, rfl⟩ := j'.exists_comp_eq_of_normal j
+  obtain ⟨z, rfl⟩ := globalWeilToAbsolute_surjective K σ
+  exact (AlgHom.exists_localWeilMap_eq_conj z fun _ ↦ rfl).imp fun _ ↦ And.right
 
 end TauCeti.ClassFieldTheory

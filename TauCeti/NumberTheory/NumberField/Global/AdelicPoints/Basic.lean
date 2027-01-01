@@ -81,6 +81,8 @@ its infinite coordinate is the identity point, not zero.
   `TauCeti.AdelicPoints.finiteLocalProjection` and `TauCeti.AdelicPoints.infiniteLocalProjection`.
 * `TauCeti.AdelicPoints.exists_finiteLocalProjection_eq_and_forall_ne`: the component of a finite
   adelic point at one finite place can be replaced by any point of `G(K_v)`.
+* `TauCeti.AdelicPoints.finiteLocalEmbed`: the embedding `G(K_v) → G(𝔸_{K,f})` at a finite place,
+  with `TauCeti.AdelicPoints.finiteLocalEmbed_eq_iff`.
 * `TauCeti.AdelicPoints.localProjection_diagonal`,
   `TauCeti.AdelicPoints.infinitePlaceProjection_diagonal`: the local components of a rational point
   are its images in the local points.
@@ -451,6 +453,60 @@ theorem exists_finiteLocalProjection_eq_and_forall_ne (y : FiniteAdelicPoints R 
     fun x y ↦ FiniteAdeleRing.ext K fun w ↦ by obtain rfl | h := eq_or_ne w v <;> simp [*]
   exact ⟨toConv f, WithConv.ext <| AlgHom.ext fun h ↦ by simpa [f] using hv h,
     fun w h ↦ WithConv.ext <| AlgHom.ext fun x ↦ by simpa [f] using hw w h x⟩
+
+/-- A finite adelic point is determined by its components at the finite places. -/
+theorem ext_finiteLocalProjection {x y : FiniteAdelicPoints R K H}
+    (h : ∀ v, finiteLocalProjection R K H v x = finiteLocalProjection R K H v y) : x = y :=
+  WithConv.ext <| AlgHom.ext fun a ↦ FiniteAdeleRing.ext K fun v ↦ by
+    simpa only [finiteLocalProjection_apply_apply] using
+      DFunLike.congr_fun (congrArg WithConv.ofConv (h v)) a
+
+variable (R K H) in
+/-- **The embedding `G(K_v) → G(𝔸_{K,f})`**: the finite adelic point with component `g` at the
+finite place `v` and trivial components at all other finite places. -/
+noncomputable def finiteLocalEmbed (v : HeightOneSpectrum R) :
+    LocalPoints R K H v →* FiniteAdelicPoints R K H :=
+  have h := exists_finiteLocalProjection_eq_and_forall_ne (1 : FiniteAdelicPoints R K H) v
+  have key (g : LocalPoints R K H v) {x} (hx : finiteLocalProjection R K H v x = g)
+      (hx' : ∀ w ≠ v, finiteLocalProjection R K H w x = 1) : (h g).choose = x :=
+    ext_finiteLocalProjection fun w ↦ by
+      obtain rfl | hw := eq_or_ne w v
+      · rw [(h g).choose_spec.1, hx]
+      · rw [(h g).choose_spec.2 w hw, hx' w hw, map_one]
+  { toFun g := (h g).choose
+    map_one' := key 1 (map_one _) fun _ _ ↦ map_one _
+    map_mul' g g' := key _ (by rw [map_mul, (h g).choose_spec.1, (h g').choose_spec.1])
+      fun w hw ↦ by rw [map_mul, (h g).choose_spec.2 w hw, (h g').choose_spec.2 w hw]; simp }
+
+/-- The component at `v` of the finite adelic point of `g ∈ G(K_v)` is `g`. -/
+@[simp]
+theorem finiteLocalProjection_finiteLocalEmbed (v : HeightOneSpectrum R)
+    (g : LocalPoints R K H v) :
+    finiteLocalProjection R K H v (finiteLocalEmbed R K H v g) = g :=
+  (exists_finiteLocalProjection_eq_and_forall_ne (1 : FiniteAdelicPoints R K H) v g).choose_spec.1
+
+/-- The component at `w ≠ v` of the finite adelic point of `g ∈ G(K_v)` is trivial. -/
+theorem finiteLocalProjection_finiteLocalEmbed_of_ne {v w : HeightOneSpectrum R} (hw : w ≠ v)
+    (g : LocalPoints R K H v) :
+    finiteLocalProjection R K H w (finiteLocalEmbed R K H v g) = 1 :=
+  ((exists_finiteLocalProjection_eq_and_forall_ne (1 : FiniteAdelicPoints R K H) v
+    g).choose_spec.2 w hw).trans (map_one _)
+
+/-- A finite adelic point is the image of `g ∈ G(K_v)` exactly when its component at `v` is `g` and
+its other components are trivial. -/
+theorem finiteLocalEmbed_eq_iff {v : HeightOneSpectrum R} {g : LocalPoints R K H v}
+    {x : FiniteAdelicPoints R K H} : finiteLocalEmbed R K H v g = x ↔
+      finiteLocalProjection R K H v x = g ∧ ∀ w ≠ v, finiteLocalProjection R K H w x = 1 := by
+  refine ⟨?_, fun ⟨h, h'⟩ ↦ ext_finiteLocalProjection fun w ↦ ?_⟩
+  · rintro rfl
+    exact ⟨by simp, fun w hw ↦ finiteLocalProjection_finiteLocalEmbed_of_ne hw g⟩
+  · obtain rfl | hw := eq_or_ne w v
+    · rw [finiteLocalProjection_finiteLocalEmbed, h]
+    · rw [finiteLocalProjection_finiteLocalEmbed_of_ne hw, h' w hw]
+
+theorem finiteLocalEmbed_injective (v : HeightOneSpectrum R) :
+    Function.Injective (finiteLocalEmbed R K H v) :=
+  Function.LeftInverse.injective (finiteLocalProjection_finiteLocalEmbed v)
 
 /-- The component at an infinite place `w` of the infinite diagonal image of a rational point
 is its image in `G(K_w)`. -/
