@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 public import TauCeti.NumberTheory.ModularForms.GeodesicIntegral.BetweenCusps
+import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
 /-!
 # Periods of cusp forms are values of their `L`-functions
@@ -48,22 +49,30 @@ namespace TauCeti
 variable {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
   [CuspFormClass F Γ k]
 
-/-- The period integrand of a cusp form of positive weight along the imaginary axis is integrable,
+/-- The period integrand of a cusp form of any weight along the imaginary axis is integrable,
 for every exponent. -/
 theorem integrableOn_resToImagAxis_mul_pow {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic]
-    {k : ℤ} {F : Type*} [FunLike F ℍ ℂ] [CuspFormClass F Γ k] (hk : 0 < k) (f : F) (j : ℕ) :
+    {k : ℤ} {F : Type*} [FunLike F ℍ ℂ] [CuspFormClass F Γ k] (f : F) (j : ℕ) :
     IntegrableOn (resToImagAxis (fun τ : ℍ ↦ f τ * (τ : ℂ) ^ j)) (Ioi 0) := by
-  have h : IntegrableOn
-      (fun t : ℝ ↦ (t : ℂ) ^ ((j + 1 : ℂ) - 1) • f (ofComplex (I * t))) (Ioi 0) :=
-    ((CuspForm.isStrongFEPair hk f).hasMellin (j + 1)).1
-  have hh : IntegrableOn
-      (fun t : ℝ ↦ I ^ j * ((t : ℂ) ^ ((j + 1 : ℂ) - 1) • f (ofComplex (I * t)))) (Ioi 0) :=
-    h.const_mul (I ^ j)
-  refine IntegrableOn.congr_fun hh (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
-  simp only [smul_eq_mul]
-  rw [resToImagAxis_of_pos _ ht, ofComplex_apply_of_im_pos (by simpa using ht),
-    add_sub_cancel_right, cpow_natCast, mul_pow]
-  ring
+  by_cases hk : 0 < k
+  · have h : IntegrableOn
+        (fun t : ℝ ↦ (t : ℂ) ^ ((j + 1 : ℂ) - 1) • f (ofComplex (I * t))) (Ioi 0) :=
+      ((CuspForm.isStrongFEPair hk f).hasMellin (j + 1)).1
+    have hh : IntegrableOn
+        (fun t : ℝ ↦ I ^ j * ((t : ℂ) ^ ((j + 1 : ℂ) - 1) • f (ofComplex (I * t)))) (Ioi 0) :=
+      h.const_mul (I ^ j)
+    refine IntegrableOn.congr_fun hh (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
+    simp only [smul_eq_mul]
+    rw [resToImagAxis_of_pos _ ht, ofComplex_apply_of_im_pos (by simpa using ht),
+      add_sub_cancel_right, cpow_natCast, mul_pow]
+    ring
+  · have hf := _root_.CuspForm.coe_eq_zero_of_weight_nonpos (le_of_not_gt hk) f
+    have hz : (fun τ : ℍ ↦ f τ * (τ : ℂ) ^ j) = 0 := by
+      funext τ
+      have : f τ = 0 := congrFun hf τ
+      simp [this]
+    rw [hz, resToImagAxis_zero]
+    exact integrableOn_zero
 
 /-- **Periods are completed `L`-values**: the period `∫₀^{i∞} f(τ) τⁿ dτ` of a cusp form `f` of
 positive weight on an arithmetic subgroup is `iⁿ⁺¹ Λ(f, n + 1)`, for Mathlib's completed

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.Basic
 public import TauCeti.NumberTheory.ModularForms.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # The weight-`k` slash action of `GL(2, ℚ)`
@@ -127,6 +128,16 @@ lemma det_map_ratCast_pos {g : GL (Fin 2) ℚ} (hg : 0 < (g : Matrix (Fin 2) (Fi
       Matrix (Fin 2) (Fin 2) ℝ).det := by
   rw [Matrix.GeneralLinearGroup.val_map_apply, ← RingHom.mapMatrix_apply, ← RingHom.map_det]
   simpa using hg
+
+/-- Slashing a function `F : ℍ → ℂ` by the rational shift matrix `[1, x; 0, 1]` in any weight
+`k` is the shift `τ ↦ F (x +ᵥ τ)`. -/
+lemma rat_slash_upperRightHom_apply (k : ℤ) (x : ℚ) (F : ℍ → ℂ) (τ : ℍ) :
+    (F ∣[k] (Matrix.GeneralLinearGroup.upperRightHom x : GL (Fin 2) ℚ)) τ =
+      F ((x : ℝ) +ᵥ τ) := by
+  rw [rat_slash, Matrix.GeneralLinearGroup.map_upperRightHom, _root_.ModularForm.slash_apply,
+    _root_.UpperHalfPlane.upperRightHom_smul]
+  simp [σ, _root_.UpperHalfPlane.denom, Matrix.GeneralLinearGroup.val_det_apply,
+    Matrix.GeneralLinearGroup.upperRightHom_apply]
 
 /-- **The expanded formula for a positive-determinant rational slash**, with no `σ` twist:
 

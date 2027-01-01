@@ -278,6 +278,26 @@ theorem descFactorial_mul_choose {m i : ℕ} (hmi : m ≤ i) (A : ℕ) :
   rw [descFactorial_eq_factorial_mul_choose, descFactorial_eq_factorial_mul_choose,
     mul_assoc, mul_assoc, mul_comm (i.choose m) (A.choose i), choose_mul hmi]
 
+/-- For `j ≤ w` and any `l`, `j! * C(w, l) * (w - l).descFactorial (w - j) =
+w! * C(j, l)`. Both sides vanish when `j < l`. -/
+theorem factorial_mul_choose_mul_descFactorial {w j l : ℕ} (hj : j ≤ w) :
+    j ! * w.choose l * (w - l).descFactorial (w - j) = w ! * j.choose l := by
+  rcases le_or_gt l j with hl | hl
+  · have h1 := Nat.choose_mul_factorial_mul_factorial (hl.trans hj)
+    have h2 := Nat.choose_mul_factorial_mul_factorial hl
+    have h3 := Nat.factorial_mul_descFactorial (n := w - l) (k := w - j) (by omega)
+    rw [show w - l - (w - j) = j - l by omega, mul_comm] at h3
+    have hpos : 0 < l ! * (j - l)! := Nat.mul_pos (Nat.factorial_pos _) (Nat.factorial_pos _)
+    apply Nat.eq_of_mul_eq_mul_right hpos
+    calc j ! * w.choose l * (w - l).descFactorial (w - j) * (l ! * (j - l)!)
+        = j ! * (w.choose l * l ! * ((w - l).descFactorial (w - j) * (j - l)!)) := by ring
+      _ = j ! * w ! := by rw [h3, h1]
+      _ = w ! * j.choose l * (l ! * (j - l)!) := by rw [← h2]; ring
+  · rw [choose_eq_zero_of_lt hl, mul_zero]
+    rcases le_or_gt l w with hlw | hlw
+    · rw [descFactorial_eq_zero_iff_lt.mpr (show w - l < w - j by omega), mul_zero]
+    · rw [choose_eq_zero_of_lt hlw, mul_zero, zero_mul]
+
 /-- **A rising factorial absorbed into a multiset coefficient:**
 `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`, where `n⁽ᵐ⁾` is the rising
 factorial `n.ascFactorial m` and `multichoose r k = C(r + k - 1, k)`.

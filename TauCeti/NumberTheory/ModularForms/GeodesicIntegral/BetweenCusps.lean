@@ -12,9 +12,7 @@ import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.NumberTheory.ModularForms.Cusps.ModularGroup
 import TauCeti.NumberTheory.ModularForms.Primitive
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
-import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.SlashActionRat
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Integrals along geodesics between cusps, and their additivity
@@ -59,6 +57,7 @@ cusp form transforms under `SL(2, ℤ)` up to periods.
 * `TauCeti.cuspIntegral_same`, `TauCeti.cuspIntegral_symm`: `∫_a^a = 0` and `∫_b^a = -∫_a^b`.
 * `TauCeti.cuspIntegral_slash`: the substitution `z ↦ γ • z`,
   `∫_a^b (F ∣[2] γ)(z) dz = ∫_{γ • a}^{γ • b} F(z) dz`.
+* `TauCeti.cuspIntegral_vadd_mul_pow_zero_infty`: translation of vertical periods.
 * `TauCeti.cuspIntegral_slash_of_det_neg`: the substitution `z ↦ D • z` for `det D < 0`,
   `∫_a^b (F ∣[2] D)(z) dz = -conj (∫_{D • a}^{D • b} F(z) dz)`; for the reflection
   `J = diag(-1, 1)`, `τ ↦ -conj τ`, the cusps `J • a`, `J • b` are `-a`, `-b`.
@@ -376,31 +375,22 @@ section Translation
 
 open Matrix.GeneralLinearGroup (upperRightHom)
 
-private lemma det_upperRightHom_rat (x : ℚ) :
-    0 < ((upperRightHom x : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ).det := by
-  simp [Matrix.det_fin_two]
-
-private lemma rat_slash_upperRightHom (x : ℚ) (F : ℍ → ℂ) (τ : ℍ) :
-    (F ∣[(2 : ℤ)] (upperRightHom x : GL (Fin 2) ℚ)) τ = F ((x : ℝ) +ᵥ τ) := by
-  rw [ModularForm.rat_slash, Matrix.GeneralLinearGroup.map_upperRightHom]
-  simpa using ModularForm.slash_upperRightHom_apply 2 (x : ℝ) F τ
-
-private lemma vadd_shift_eq (F : ℍ → ℂ) (x : ℚ) (j : ℕ) :
-    ((fun z : ℍ ↦ F z * ((z : ℂ) - x) ^ j) ∣[(2 : ℤ)]
-      (upperRightHom x : GL (Fin 2) ℚ)) =
-      fun z : ℍ ↦ F ((x : ℝ) +ᵥ z) * (z : ℂ) ^ j := by
-  funext z
-  rw [rat_slash_upperRightHom, UpperHalfPlane.coe_vadd]
-  push_cast
-  ring_nf
-
 /-- **Translation of vertical periods.** For a rational `x`, integrating `F(z + x) zʲ dz` from
 `0` to `i∞` is the same as integrating `F(z) (z - x)ʲ dz` from `x` to `i∞`. -/
 theorem cuspIntegral_vadd_mul_pow_zero_infty (F : ℍ → ℂ) (x : ℚ) (j : ℕ) :
     cuspIntegral (fun z : ℍ ↦ F ((x : ℝ) +ᵥ z) * (z : ℂ) ^ j)
         ((0 : ℚ) : OnePoint ℚ) ∞ =
       cuspIntegral (fun z : ℍ ↦ F z * ((z : ℂ) - x) ^ j) (x : OnePoint ℚ) ∞ := by
-  rw [← vadd_shift_eq, cuspIntegral_slash _ (det_upperRightHom_rat x)]
+  have hshift : ((fun z : ℍ ↦ F z * ((z : ℂ) - x) ^ j) ∣[(2 : ℤ)]
+        (upperRightHom x : GL (Fin 2) ℚ)) =
+        fun z : ℍ ↦ F ((x : ℝ) +ᵥ z) * (z : ℂ) ^ j := by
+    funext z
+    rw [ModularForm.rat_slash_upperRightHom_apply, UpperHalfPlane.coe_vadd]
+    push_cast
+    ring_nf
+  have hdet : 0 < ((upperRightHom x : GL (Fin 2) ℚ) : Matrix (Fin 2) (Fin 2) ℚ).det := by
+    simp [Matrix.det_fin_two]
+  rw [← hshift, cuspIntegral_slash _ hdet]
   have h0 : (upperRightHom x : GL (Fin 2) ℚ) • ((0 : ℚ) : OnePoint ℚ) = (x : OnePoint ℚ) := by
     simp [OnePoint.smul_some_eq_ite, Matrix.GeneralLinearGroup.upperRightHom_apply]
   have hinf : (upperRightHom x : GL (Fin 2) ℚ) • (∞ : OnePoint ℚ) = ∞ := by
