@@ -78,6 +78,8 @@ give residue-field generators even after restricting the source to an open subsc
   between schemes and rings, for instance for étale neighbourhoods built from algebras. For a
   homomorphism of fields `φ : k →+* K` it is an isomorphism iff `φ` is surjective
   (`RingHom.isIso_SpecMap_residueFieldMap_iff_surjective`).
+* `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_iff_surjective_map`: `κ(f x) → κ(x)` is an
+  isomorphism iff it is surjective.
 * `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_lift`: a lift along `f` of a morphism
   `Spec A ⟶ X` from a local ring, inducing an isomorphism of residue fields, sends the closed point
   to a preimage of `x` at which `f` induces an isomorphism of residue fields.
@@ -604,6 +606,16 @@ theorem Scheme.eq_of_SpecMap_comp_fromSpecResidueField {X : Scheme.{u}} {x : X}
     (h : Spec.map a ≫ X.fromSpecResidueField x = Spec.map b ≫ X.fromSpecResidueField x) :
     a = b :=
   Spec.map_injective ((cancel_mono _).mp h)
+
+/-- The homomorphism `κ(f x) → κ(x)` induced by a morphism of schemes is an isomorphism if and only
+if it is surjective. Here it is written as the homomorphism of residue fields induced by the stalk
+map. -/
+theorem Scheme.Hom.isIso_residueFieldMap_iff_surjective_map {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (x : X) : IsIso (f.residueFieldMap x) ↔
+      Function.Surjective (IsLocalRing.ResidueField.map (f.stalkMap x).hom) := by
+  rw [ConcreteCategory.isIso_iff_bijective]
+  -- `f.residueFieldMap x` is by definition `IsLocalRing.ResidueField.map` of the stalk map.
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨(f.residueFieldMap x).hom.injective, h⟩⟩
 
 /-- A morphism surjective on stalks induces isomorphisms on residue fields. -/
 instance Scheme.Hom.isIso_residueFieldMap_of_surjectiveOnStalks {X Y : Scheme.{u}}
