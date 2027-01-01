@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Module.GeneralLinearGroup
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Coordinate
-import TauCeti.LinearAlgebra.Dual.FiniteProjective
+import TauCeti.Topology.Algebra.Module.ModuleTopology.LinearMap
 
 /-!
 # Continuity of the action of points on a representation
@@ -63,7 +63,6 @@ theorem continuous_endOfPoint [Module.Projective R V] [Module.Finite R V] :
   have : IsModuleTopology A (A ⊗[R] V) := ⟨rfl⟩
   have : ContinuousAdd (A ⊗[R] V) := IsModuleTopology.toContinuousAdd A _
   have : ContinuousSMul A (A ⊗[R] V) := IsModuleTopology.toContinuousSMul A _
-  have : ContinuousAdd (Module.End A (A ⊗[R] V)) := IsModuleTopology.toContinuousAdd A _
   -- the image of `1 ⊗ v` is a continuous function of the point
   have hv (t : V ⊗[R] H) : Continuous fun x : WithConv (H →ₐ[R] A) ↦
       TensorProduct.comm R V A (x.ofConv.toLinearMap.lTensor V t) := by
@@ -73,15 +72,10 @@ theorem continuous_endOfPoint [Module.Projective R V] [Module.Finite R V] :
         (continuous_const (y := (1 : A) ⊗ₜ[R] w))).congr fun x ↦ ?_
       simp [TensorProduct.smul_tmul']
     | add t₁ t₂ h₁ h₂ => simpa only [map_add] using! h₁.add h₂
-  -- an endomorphism depends linearly on its values on the vectors `w i` of a dual basis
-  obtain ⟨n, w, φ, hw⟩ := exists_sum_dual_smul_eq (R := R) (M := V)
-  have h := continuous_finsetSum Finset.univ fun i _ ↦
-    (IsModuleTopology.continuous_of_linearMap ((LinearMap.smulRightₗ : _ →ₗ[A] A ⊗[R] V →ₗ[A]
-      Module.End A (A ⊗[R] V)) ((φ i).baseChange A))).comp (hv (Comodule.coact (w i)))
-  refine h.congr fun x ↦ ?_
-  ext m
-  conv_rhs => rw [← hw m]
-  simp [map_sum]
+  refine (IsModuleTopology.continuous_linearMap_iff_forall_apply _).2 fun m ↦ ?_
+  induction m using TensorProduct.inductionOn with
+  | tmul a v => simpa using! (hv (Comodule.coact v)).const_smul a
+  | add m₁ m₂ h₁ h₂ => simpa only [map_add] using! h₁.add h₂
 
 end Bialgebra
 

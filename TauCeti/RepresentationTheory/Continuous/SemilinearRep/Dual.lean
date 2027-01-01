@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Continuous.SemilinearRep.Basic
+import TauCeti.Topology.Algebra.Module.ModuleTopology.LinearMap
 
 /-!
 # Duals of continuous semilinear representations
@@ -21,9 +22,9 @@ exactly the equivariant linear maps, which are the morphisms of representations
 gives the contragredient representation, its action on morphisms, and the equivariant map to
 the double dual.
 
-The algebraic construction uses Mathlib's `LinearEquiv.arrowCongr`. The continuity argument
-uses finite dual coordinates, as for `TauCeti.ContinuousRep.linHom` and
-`TauCeti.ContinuousRep.dual`.
+The algebraic construction uses Mathlib's `LinearEquiv.arrowCongr`. Continuity is
+tested on each vector (`IsModuleTopology.continuous_linearMap_iff_forall_apply`), as for
+`TauCeti.ContinuousRep.linHom` and `TauCeti.ContinuousRep.dual`.
 -/
 
 public section
@@ -57,21 +58,14 @@ variable [ContinuousInv G] [TopologicalSpace B] [IsTopologicalSemiring B]
 private theorem continuous_linHomAction (ρ : SemilinearRep G B M) (σ : SemilinearRep G B N) :
     Continuous fun p : G × (M →ₗ[B] N) => linHomAction ρ σ p.1 p.2 := by
   have := IsModuleTopology.toContinuousAdd B N
-  have := IsModuleTopology.toContinuousAdd B (M →ₗ[B] N)
-  obtain ⟨n, b, φ, hb⟩ := exists_sum_dual_smul_eq (R := B) (M := M)
   have hev : Continuous fun p : (M →ₗ[B] N) × M => p.1 p.2 :=
-    (IsModuleTopology.continuous_linearMap_apply_iff_of_projective
-      (fun f : M →ₗ[B] N => f)).mpr fun x =>
-        IsModuleTopology.continuous_of_linearMap (LinearMap.applyₗ x)
-  have h : Continuous fun p : G × (M →ₗ[B] N) =>
-      ∑ j, LinearMap.smulRightₗ (φ j) (σ.act p.1 (p.2 (ρ.act p.1⁻¹ (b j)))) := by
-    refine continuous_finsetSum _ fun j _ => ?_
-    exact (IsModuleTopology.continuous_of_linearMap (LinearMap.smulRightₗ (φ j))).comp
-      (σ.continuous_act.comp (continuous_fst.prodMk
-        (hev.comp (continuous_snd.prodMk
-          ((ρ.continuous_orbit (b j)).comp continuous_fst.inv)))))
-  refine h.congr fun p => LinearMap.ext fun x => ?_
-  simpa [linHomAction_apply] using congrArg (linHomAction ρ σ p.1 p.2) (hb x)
+    (IsModuleTopology.continuous_linearMap_apply_iff_of_projective _).2
+      ((IsModuleTopology.continuous_linearMap_iff_forall_apply _).1 continuous_id)
+  refine (IsModuleTopology.continuous_linearMap_iff_forall_apply _).2 fun x ↦ ?_
+  simpa only [linHomAction_apply, Function.comp_def] using
+    σ.continuous_act.comp (continuous_fst.prodMk
+      (hev.comp (continuous_snd.prodMk
+        ((ρ.continuous_orbit x).comp (continuous_inv.comp continuous_fst)))))
 
 /-- The semilinear conjugation action on linear maps, jointly continuous for the module topology
 when the source is finite projective. Its fixed vectors are the equivariant linear maps. -/
