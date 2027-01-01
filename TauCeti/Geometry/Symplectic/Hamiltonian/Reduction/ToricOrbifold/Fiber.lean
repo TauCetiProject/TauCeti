@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Co
 import Mathlib.Topology.Maps.Strict.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Submersion
+import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isotropy
 import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Slice
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Fiber
@@ -16,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Slice
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.Topology.Algebra.GroupAction.Orbit.ConnectedFiber
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.ProperAction.ClopenSubgroup
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
@@ -80,6 +82,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPres
   it is enough that `G` acts properly on `P` and that `P / K` is connected.
 * `preimage_singleton_eq_orbit`: every fibre of `μ` is an orbit of `G`.
 * `apply_eq_apply_iff_exists_smul_eq`: `μ x = μ y` exactly when `g • x = y` for some `g`.
+* `preconnectedSpace_torus`: the compact group `T` is connected, so it is a torus.
 * `map_nhds_eq_nhdsWithin_range`: `μ` is open onto its image.
 * `exists_isOpen_preimage_eq_of_smul_mem`: every invariant open set is the preimage under `μ` of an
   open set.
@@ -349,6 +352,37 @@ orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K
 theorem apply_eq_apply_iff_exists_smul_eq (h : σ.IsToricOrbifoldPresentation I π μ) {x y : P} :
     μ x = μ y ↔ ∃ g : G, g • x = y := by
   rw [eq_comm, ← mem_singleton_iff, ← mem_preimage, h.preimage_singleton_eq_orbit x, mem_orbit_iff]
+
+/-- **The torus of a compact connected toric orbifold is connected.** Let `σ`, `π : G → T` and `μ`
+be a toric orbifold presentation with `T` compact, such that the orbifold `P / K`, where `K` is the
+kernel of `π`, is nonempty, compact and connected. Then the compact commutative Lie group `T` is
+connected: the orbits of `T` in `P / K` are fibres of the moment map, so they are connected, and the
+isotropy groups of `T` are connected too. -/
+theorem preconnectedSpace_torus [Nonempty P] (h : σ.IsToricOrbifoldPresentation I π μ) :
+    PreconnectedSpace T := by
+  obtain ⟨x⟩ := ‹Nonempty P›
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsTopologicalGroup T := topologicalGroup_of_lieGroup IT ∞
+  have := IT.locallyPathConnectedSpace_of_chartedSpace T
+  have := h.properSMul
+  -- The orbit of `x` is a fibre of `μ`, so its image in `P / K` is connected.
+  have hfib := h.isPreconnected_image_preimage_singleton (μ x)
+  rw [h.preimage_singleton_eq_orbit x] at hfib
+  -- The preimage of the identity component of `T` is open and closed, and contains `G_x`.
+  have hN : (Subgroup.connectedComponentOfOne T).comap π = ⊤ :=
+    ProperSMul.eq_top_of_isClopen_of_isPreconnected_image (K := π.ker) (x := x)
+      ⟨isClosed_connectedComponent.preimage h.contMDiff_hom.continuous,
+        isOpen_connectedComponent.preimage h.contMDiff_hom.continuous⟩
+      (fun g hg ↦ by
+        rw [Subgroup.mem_comap, MonoidHom.mem_ker.1 hg]
+        exact one_mem _)
+      (fun g hg ↦ ((h.isTorus_stabilizer x).isConnected.isPreconnected.image π
+        h.contMDiff_hom.continuous.continuousOn).subset_connectedComponent
+          ⟨1, one_mem _, map_one π⟩ (mem_image_of_mem π hg)) hfib
+  refine (Subgroup.connectedComponentOfOne_eq_top_iff.1 (eq_top_iff.2 fun t _ ↦ ?_))
+    |>.toPreconnectedSpace
+  obtain ⟨g, rfl⟩ := h.surjective_hom t
+  exact Subgroup.mem_comap.1 (hN ▸ Subgroup.mem_top g)
 
 omit [I.Boundaryless] [CompactSpace T] [IP.Boundaryless]
   [PreconnectedSpace (Quotient (orbitRel π.ker P))] in

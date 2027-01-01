@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Curve
 import TauCeti.MeasureTheory.Function.MetricDerivative.Basic
-import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Length integrands of locally absolutely continuous curves are integrable
@@ -91,36 +90,21 @@ theorem locallyIntegrableOn_comp_apply_curveVelocity
     (hle : ∀ x, |f x| ≤ √|x|) :
     LocallyIntegrableOn (fun t ↦ f (g (γ t) (curveVelocity I γ t) (curveVelocity I γ t))) s := by
   intro t ht
-  obtain ⟨U, hU, hac⟩ := (isLocallyAbsolutelyContinuousCurveOn_iff.1 h).2 t ht
-  have hsrc : γ ⁻¹' (extChartAt I (γ t)).source ∈ 𝓝[s] t :=
-    h.continuousOn t ht (extChartAt_source_mem_nhds (γ t))
   -- A compact interval in `s` around `t` on which the chart at `γ t` can be used.
-  obtain ⟨O, hO, htO, hOs⟩ := mem_nhdsWithin.1 (Filter.inter_mem hU hsrc)
-  obtain ⟨a, b, htab, hab, habO⟩ := exists_Icc_mem_subset_of_mem_nhds (hO.mem_nhds htO)
-  obtain ⟨c, d, hcds, -, htcd, hcd⟩ := hs.exists_Icc_mem_nhdsWithin ht ht
-  have hsub : Icc (a ⊔ c) (b ⊓ d) ⊆ O ∩ s := by
-    rw [← Icc_inter_Icc]
-    exact inter_subset_inter habO hcds
-  have hpq : a ⊔ c ≤ b ⊓ d := (sup_le htab.1 htcd.1).trans (le_inf htab.2 htcd.2)
-  have hsrc' : MapsTo γ (Icc (a ⊔ c) (b ⊓ d)) (extChartAt I (γ t)).source :=
-    fun r hr ↦ (hOs (hsub hr)).2
-  have hG : ContinuousOn (fun r ↦ g.chartMetric (γ t) ((extChartAt I (γ t) ∘ γ) r))
-      (Icc (a ⊔ c) (b ⊓ d)) :=
+  obtain ⟨p, q, htpq, hnhds, hsub, hmaps, hac⟩ :=
+    h.exists_Icc_mem_nhdsWithin hs ht Filter.univ_mem
+  have hsrc : MapsTo γ (Icc p q) (extChartAt I (γ t)).source := fun r hr ↦ (hmaps hr).2
+  have hG : ContinuousOn (fun r ↦ g.chartMetric (γ t) ((extChartAt I (γ t) ∘ γ) r)) (Icc p q) :=
     (g.contDiffOn_chartMetric_of_le (n := 0) zero_le (γ t)).continuousOn.comp
-      ((continuousOn_extChartAt (γ t)).comp
-        (h.continuousOn.mono (hsub.trans inter_subset_right)) hsrc')
-      fun _ hr ↦ (extChartAt I (γ t)).map_source (hsrc' hr)
-  have hint := integrableOn_comp_chartMetric_deriv g hpq
-    (hac.on_uIcc ((uIcc_of_le hpq).trans_subset fun r hr ↦ (hOs (hsub hr)).1)) hG hf hle
-  refine ⟨Icc (a ⊔ c) (b ⊓ d), ?_, ?_⟩
-  · rw [← Icc_inter_Icc]
-    exact Filter.inter_mem (mem_nhdsWithin_of_mem_nhds hab) hcd
+      ((continuousOn_extChartAt (γ t)).comp (h.continuousOn.mono hsub) hsrc)
+      fun _ hr ↦ (extChartAt I (γ t)).map_source (hsrc hr)
+  have hint := integrableOn_comp_chartMetric_deriv g (htpq.1.trans htpq.2) hac hG hf hle
+  refine ⟨Icc p q, hnhds, ?_⟩
   rw [integrableOn_Icc_iff_integrableOn_Ioo] at hint ⊢
   refine hint.congr_fun (fun r hr ↦ ?_) measurableSet_Ioo
-  have hrs : s ∈ 𝓝 r := Filter.mem_of_superset (Icc_mem_nhds hr.1 hr.2)
-    (hsub.trans inter_subset_right)
+  have hrs : s ∈ 𝓝 r := Filter.mem_of_superset (Icc_mem_nhds hr.1 hr.2) hsub
   exact congrArg f (g.apply_curveVelocity_eq_chartMetric (h.continuousOn.continuousAt hrs)
-    (hsrc' (Ioo_subset_Icc_self hr))).symm
+    (hsrc (Ioo_subset_Icc_self hr))).symm
 
 /-- Let `γ` be a locally absolutely continuous curve on `[a, b]` and `g` a continuous nondegenerate
 metric. If `f` is continuous and `|f x| ≤ √|x|`, then `f(g(γ', γ'))` is interval integrable. -/

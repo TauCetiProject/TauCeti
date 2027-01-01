@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
@@ -60,6 +61,8 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
   diagonal matrices with entries in `Rˣ` and the transvections over `R` lie in `GL_ι(R)`.
 * `HeckeRing.GLn.leviProjection_mem_integralGL`: the Levi projection of a standard parabolic
   subgroup maps `P ∩ GL_ι(R)` into `GL_ι(R)`.
+* `HeckeRing.GLn.diag_mem_range_unitsMap_of_mem_integralGL`: the diagonal entries of an upper
+  triangular matrix in `GL_ι(R)` are units of `R`, if `R → K` is injective.
 * `HeckeRing.GLn.map_det_integralGL`: `det GL_ι(R) = Rˣ` for nonempty `ι`, so that a character
   `μ ∘ det` is trivial on `GL_ι(R)` exactly when `μ` is trivial on `Rˣ`
   (`HeckeRing.GLn.integralGL_le_ker_comp_det_iff`).
@@ -266,6 +269,20 @@ theorem diagonal_mem_integralGL_of_mul_mem {m R K : Type*} [Fintype m] [LinearOr
     (p := Subgroup.inclusion TauCeti.leviSubgroup_le_blockTriangularGroup t' * u') h
   rwa [map_mul, TauCeti.leviProjection_inclusion, (TauCeti.leviProjection_eq_one_iff u').2 hu',
     mul_one] at this
+
+/-- When `R → K` is injective, the diagonal entries of an upper triangular matrix in `GL_m(R)` are
+units of `R`. -/
+theorem diag_mem_range_unitsMap_of_mem_integralGL [FaithfulSMul R K] {m : Type*} [Fintype m]
+    [LinearOrder m] {b : TauCeti.upperTriangularGroup m K} (hb : (b : GL m K) ∈ integralGL R K m)
+    (i : m) :
+    TauCeti.UpperTriangularGroup.diag b i ∈ (Units.map (algebraMap R K : R →* K)).range := by
+  obtain ⟨a, ha⟩ := hb
+  have hij (i j : m) : algebraMap R K (a i j) = (b : GL m K) i j := by
+    rw [← ha, GeneralLinearGroup.map_apply]
+  have hau : a ∈ TauCeti.upperTriangularGroup m R :=
+    TauCeti.UpperTriangularGroup.mem_iff.2 fun i j h ↦ FaithfulSMul.algebraMap_injective R K <| by
+      rw [hij, map_zero, TauCeti.UpperTriangularGroup.isUpperTriangular b h]
+  exact ⟨TauCeti.UpperTriangularGroup.diag ⟨a, hau⟩ i, Units.ext <| by simp [hij]⟩
 
 /-- The determinant of a conjugate `g⁻¹ γ g` of an element `γ` of `GL_ι(R)` by `g ∈ GL_ι(K)` is
 the image of the determinant of `γ`. -/
