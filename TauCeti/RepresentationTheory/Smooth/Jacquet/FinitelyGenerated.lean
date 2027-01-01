@@ -14,7 +14,7 @@ import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 
 Let `N` be a normal subgroup of a topological group `P` and `φ : M → P` a continuous homomorphism
 with `P = φ(M) N`, for instance the inclusion of a Levi factor of a parabolic subgroup `P = M ⋉ N`.
-If a smooth representation `V` of `P` is finitely generated, so is its Jacquet module `V_N` as a
+If a representation `V` of `P` is finitely generated, so is its Jacquet module `V_N` as a
 representation of `M`, since `N` acts trivially on it.
 
 If `P` is a subgroup of `G` with `G = P C` for a compact set `C`, a finitely generated smooth
@@ -25,6 +25,8 @@ decomposition gives such a `C`. The coefficients are an arbitrary commutative ri
 
 ## Main results
 
+* `Representation.finite_asModule_toCoinvariants_comp`: for an arbitrary representation of `P`,
+  without topologies.
 * `TauCeti.SmoothRep.finite_asModule_jacquetFunctor`: for `V` finitely generated over `P`.
 * `TauCeti.SmoothRep.finite_asModule_jacquetFunctor_resFunctor`: for `V` finitely generated over
   `G = P C`.
@@ -41,6 +43,28 @@ open CategoryTheory Representation
 open scoped MonoidAlgebra Pointwise
 open TauCeti.ContinuousMonoidHom (subgroupSubtype)
 
+namespace Representation
+
+/-- **The coinvariants of a finitely generated representation are finitely generated.** If
+`P = φ(M) N` and the representation `V` of `P` is finitely generated over `A[P]`, then `V_N` is
+finitely generated over `A[M]`, by the classes of generators of `V`. -/
+theorem finite_asModule_toCoinvariants_comp {A P M V : Type*} [CommRing A] [Group P]
+    [Group M] [AddCommGroup V] [Module A V]
+    (ρ : Representation A P V) [Module.Finite A[P] ρ.asModule] {N : Subgroup P} [N.Normal]
+    {φ : M →* P} (hφ : φ.range ⊔ N = ⊤) :
+    Module.Finite A[M] (asModule ((ρ.toCoinvariants N).comp φ)) := by
+  have : Module.Finite A[P] (ρ.toCoinvariants N).asModule :=
+    finite_asModule_of_surjective (ρ.toCoinvariantsMkQ N) (Coinvariants.mk_surjective _)
+  -- `N` acts trivially on `V_N`, so each vector has a single translate by `N`.
+  refine (ρ.toCoinvariants N).finite_asModule_comp_of_finite_image φ
+    (C := (N : Set P)) (fun p ↦ ?_) fun x ↦ (Set.finite_singleton x).subset ?_
+  · obtain ⟨_, ⟨m, rfl⟩, n, hn, h⟩ := Subgroup.mem_sup_of_normal_right.1 (hφ ▸ Subgroup.mem_top p)
+    exact ⟨m, n, hn, h⟩
+  · rintro _ ⟨n, hn, rfl⟩
+    exact isTrivial_apply ((ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
+
+end Representation
+
 namespace TauCeti.SmoothRep
 
 universe w u v v'
@@ -55,16 +79,8 @@ theorem finite_asModule_jacquetFunctor {P : Type v} [Group P] [TopologicalSpace 
     (hφ : (φ : M →* P).range ⊔ N = ⊤) (V : SmoothRep.{w} A P)
     [Module.Finite A[P] V.obj.ρ.asModule] :
     Module.Finite A[M] ((jacquetFunctor A N φ).obj V).obj.ρ.asModule := by
-  have : Module.Finite A[P] (V.obj.ρ.toCoinvariants N).asModule :=
-    finite_asModule_of_surjective (V.obj.ρ.toCoinvariantsMkQ N) (Coinvariants.mk_surjective _)
   rw [jacquetFunctor_obj_obj_ρ]
-  -- `N` acts trivially on `V_N`, so each vector has a single translate by `N`.
-  refine (V.obj.ρ.toCoinvariants N).finite_asModule_comp_of_finite_image (φ : M →* P)
-    (C := (N : Set P)) (fun p ↦ ?_) fun x ↦ (Set.finite_singleton x).subset ?_
-  · obtain ⟨_, ⟨m, rfl⟩, n, hn, h⟩ := Subgroup.mem_sup_of_normal_right.1 (hφ ▸ Subgroup.mem_top p)
-    exact ⟨m, n, hn, h⟩
-  · rintro _ ⟨n, hn, rfl⟩
-    exact isTrivial_apply ((V.obj.ρ.toCoinvariants N).comp N.subtype) ⟨n, hn⟩ x
+  exact finite_asModule_toCoinvariants_comp V.obj.ρ hφ
 
 /-- **Jacquet modules preserve finite generation.** Let `P` be a subgroup of `G` with `G = P C` for
 a compact set `C`, and let `P = φ(M) N`. If the smooth representation `V` of `G` is finitely
