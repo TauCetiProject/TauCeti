@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.RepresentationTheory.Species.PiBimodule
 public import TauCeti.RingTheory.Ideal.Cotangent.Presentation
 
