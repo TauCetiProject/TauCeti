@@ -275,7 +275,7 @@ complement of `x`. The link of `l` in the hyperbolic lists orthogonal to both `x
 the set of hyperbolic lists in the orthogonal complement of a hyperbolic list: subtracting multiples
 of `x` from the vectors of `l` makes them orthogonal to `y`, and changes neither the form on them
 nor their pairings with vectors orthogonal to `x`. -/
-private theorem exists_isMixedList_link_eq [Nontrivial R] (hB : B.IsAlt) {x y : M}
+private theorem exists_isMixedList_link_eq (hB : B.IsAlt) {x y : M}
     (hxy : IsLetter B S (x, y)) (hyx : B y x = 1) (hl0 : ∀ b ∈ l, b.2 ≠ 0)
     (hl : IsMixedList B (perp B S [(x, 0)]) l) :
     ∃ l' : List (M × M), l'.length = l.length + 1 ∧ IsMixedList B S l' ∧
@@ -301,7 +301,7 @@ private theorem exists_isMixedList_link_eq [Nontrivial R] (hB : B.IsAlt) {x y : 
     have h₁ := hσB c.2 (hx0 (hl'.1 c hc).1)
     rw [(LinearMap.BilinForm.isHyperbolicList_iff.1 hl'.2).1 c hc] at h₁
     rw [Prod.map_snd] at h
-    simp [h] at h₁
+    exact hl0 c hc (Module.eq_zero_of_zero_eq_one (R := R) c.2 (by simpa [h] using h₁))
   have hmem {m : M} : m ∈ perp B S ((x, y) :: l.map (Prod.map σ σ)) ↔
       m ∈ perp B S [(x, y)] ∧ m ∈ perp B (perp B S [(x, 0)]) l := by
     rw [perp_cons, mem_perp, mem_perp (l := l), List.forall_mem_map]
@@ -405,8 +405,8 @@ private theorem exists_isComplemented_lagrangian (φ : (Fin g ⊕ Fin g → R) �
     omega
   · rw [LinearMap.ker_prod, Submodule.mem_inf, LinearMap.mem_ker, LinearMap.mem_ker]
     refine and_congr ⟨fun h ↦ ⟨v ∘ Sum.inl, ?_⟩, ?_⟩ ?_
-    · conv_lhs => rw [← Sum.elim_comp_inl_inr v]
-      exact congrArg _ h
+    · have h' : v ∘ Sum.inr = 0 := by simpa [funext_iff, LinearMap.funLeft_apply] using h
+      rw [← h', Sum.elim_comp_inl_inr]
     · rintro ⟨c, rfl⟩
       ext; simp [LinearMap.funLeft_apply]
     · simp [funext_iff, List.forall_mem_iff_getElem, Fin.forall_iff]
@@ -583,7 +583,7 @@ theorem LinearMap.BilinForm.IsAlt.isWordExactAt_isHyperbolicList {B : LinearMap.
       rw [hb, LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin'])
   have hS : HasHyperbolicRank B ⊤ g :=
     ⟨e.symm.toLinearEquiv, e.toLinearEquiv, fun _ ↦ Submodule.mem_top, by simp,
-      fun x _ y _ ↦ (e.map_app y x).symm⟩
+      fun x _ y _ ↦ by simp⟩
   rw [Module.finrank_eq_two_mul_card_of_basis_sum b, Fintype.card_fin] at hp
   convert hS.isWordExactAt_hyperbolic k hB (p := p) (by omega) using 1
   ext l

@@ -426,7 +426,7 @@ private theorem exists_sub_mem_length_tail_le {K : Submodule k (List V →₀ k)
           rintro l (⟨⟨h₁, h₂, h₃⟩, hne⟩ | ⟨h₁, h₂, h₃⟩)
           · exact ⟨h₁, h₂, h₃.imp_right fun h ↦ ⟨h.1, Finset.mem_of_mem_insert_of_ne h.2 hne⟩⟩
           · exact ⟨h₁, h₂, Or.inl h₃⟩) hz₁)
-        (by rwa [← sub_eq_zero.1 ((map_sub _ _ _).symm.trans (hKd hzz₁))])
+        (by rwa [← LinearMap.sub_mem_ker_iff.1 (hKd hzz₁)])
       exact ⟨z₂, hz₂, by simpa using add_mem hzz₁ hzz₂⟩
     · push Not at hw
       refine ihT z (fun l hl ↦ ?_) hdz
@@ -467,7 +467,7 @@ private theorem exists_sub_mem {K : Submodule k (List V →₀ k)}
     intro z hz hdz
     obtain ⟨z₁, hz₁, hzz₁⟩ := exists_sub_mem_length_tail_le hF hKd hK hz hdz
     obtain ⟨z₂, hz₂, hzz₂⟩ := ih z₁ hz₁
-      (by rwa [← sub_eq_zero.1 ((map_sub _ _ _).symm.trans (hKd hzz₁))])
+      (by rwa [← LinearMap.sub_mem_ker_iff.1 (hKd hzz₁)])
     exact ⟨z₂, hz₂, by simpa using add_mem hzz₁ hzz₂⟩
 
 /-- If the link in `X` of a word `w = v t` is exact, then a cycle `x = ∂y` on it gives a chain
@@ -508,13 +508,16 @@ theorem exists_sub_wordBoundary_mem_supported
     (hdz : wordBoundary k V z = 0) :
     ∃ y ∈ supported k k {l ∈ F | l.length = p + 1}, z - wordBoundary k V y ∈
       supported k k {l ∈ {l ∈ F | ∀ a ∈ l, a ∈ X} | l.length = p} := by
-  obtain ⟨z', hz', y, hy, hyz⟩ := exists_sub_mem (X := X)
+  obtain ⟨z', hz', hzz'⟩ := exists_sub_mem (X := X)
     (K := (supported k k {l ∈ F | l.length = p + 1}).map (wordBoundary k V)) hF
-    (Submodule.map_le_iff_le_comap.2 fun y _ ↦ wordBoundary_wordBoundary k y)
+    (Submodule.map_le_iff_le_comap.2 fun y _ ↦
+      Submodule.mem_comap.2 (LinearMap.mem_ker.2 (wordBoundary_wordBoundary k y)))
     (fun v hv t ht htp x hx hdx ↦ by
       obtain ⟨y, hy, h⟩ :=
         exists_sub_wordBoundary_mem_of_isWordExactAt hF htp (hlink v hv t ht htp) hx hdx
-      exact ⟨_, h, y, hy, (sub_sub_cancel _ _).symm⟩) hz (by rw [hdz]; exact zero_mem _)
+      exact ⟨_, h, Submodule.mem_map.2 ⟨y, hy, (sub_sub_cancel _ _).symm⟩⟩) hz
+    (by rw [hdz]; exact zero_mem _)
+  obtain ⟨y, hy, hyz⟩ := Submodule.mem_map.1 hzz'
   exact ⟨y, hy, by rwa [hyz, sub_sub_cancel]⟩
 
 /-- **Reduction of fillings to a smaller alphabet.** Let `F` be a set of words closed under passing
@@ -552,7 +555,7 @@ theorem exists_mem_supported_wordBoundary_eq
       · obtain ⟨y, -, h⟩ := exists_sub_wordBoundary_mem_of_isWordExactAt hF htp
           (by simpa using hlink v hv t ht0 ht (Nat.lt_succ_iff.1 htp)) hx hdx
         exact ⟨_, h, by simp⟩) hy hdy
-  exact ⟨y', hy', (sub_eq_zero.1 ((map_sub _ _ _).symm.trans h)).symm⟩
+  exact ⟨y', hy', (LinearMap.sub_mem_ker_iff.1 h).symm⟩
 
 /-- **Van der Kallen's gluing lemma**, first form. Let `F` be a set of words closed under passing to
 subwords. If the words of `F` in the alphabet `X` are exact in degree `p`, and the link in `X` of

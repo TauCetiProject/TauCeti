@@ -75,7 +75,7 @@ theorem finite_of_injective_of_rank_lt_aleph0 {R M N : Type*} [CommRing R] [IsDo
   obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank (le_refl (Module.finrank R N))
   refine .of_injective (LinearMap.pi fun i ↦ p.flip (v i))
     ((injective_iff_map_eq_zero _).2 fun m hm ↦ hp ?_)
-  replace hm (i) : p m (v i) = 0 := congrFun hm i
+  replace hm (i) : p m (v i) = 0 := by simpa using congrFun hm i
   ext x
   -- the family `v` is maximal, so a nonzero multiple of `x` lies in its span
   have hx : ¬ LinearIndependent R (Fin.snoc v x : Fin (Module.finrank R N + 1) → N) := fun hx ↦ by
