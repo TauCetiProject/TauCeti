@@ -158,6 +158,16 @@ theorem mixedTransportCompIso_hom_app_hom_hom_apply
   -- the identity.
   rfl
 
+/-- The inverse of `mixedTransportCompIso` is the identity on elements. -/
+theorem mixedTransportCompIso_inv_app_hom_hom_apply
+    (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    ((mixedTransportCompIso he hf (hD := hD) (hE := hE) (h := h) h₁ h₂ h₃ h₄).inv.app M).hom.hom m =
+      m := by
+  let i := mixedTransportCompIso.{w} he hf (hD := hD) (hE := hE) (h := h) h₁ h₂ h₃ h₄
+  exact (congrArg (i.inv.app M).hom.hom
+    (mixedTransportCompIso_hom_app_hom_hom_apply he hf h₁ h₂ h₃ h₄ M m)).symm.trans
+      (congrArg (fun φ ↦ φ.hom.hom m) (i.hom_inv_id_app M))
+
 end CompIso
 
 /-- The module underlying the mixed transport of `M` is the mixed restriction of `M`. -/

@@ -45,6 +45,11 @@ lemma pullbackActionTransportIso_hom_app (X : C (ψ.obj l)) :
     (L.pullbackActionTransportIso ψ g).hom.app X = 𝟙 ((L.actionTransport (ψ.map g)).obj X) :=
   (rfl)
 
+@[simp]
+lemma pullbackActionTransportIso_inv_app (X : C (ψ.obj l)) :
+    (L.pullbackActionTransportIso ψ g).inv.app X = 𝟙 ((L.actionTransport (ψ.map g)).obj X) :=
+  (rfl)
+
 /-- The identification of transport in the pullback is equivariant. -/
 instance isLeftLinear_pullbackActionTransportIso_hom :
     NatTrans.IsLeftLinear (L.pullbackActionTransportIso ψ g).hom (Discrete H) :=

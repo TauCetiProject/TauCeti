@@ -39,12 +39,11 @@ commutators over `K[ε, η]/(ε², η²)` are not treated.
   infinitesimal arrows over `K[ε]`, the pullback of its value
   `TauCeti.RelativeEquivariantLift.twistLift` for the twisting action.
 * `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison`: the first-order comparisons.
-* `TauCeti.CurrentAlgebra.ArtinianLift.InfinitesimalComparison.firstOrderTransportIso`: the
-  resulting equivariant isomorphisms of transport functors.
 
-The isomorphisms of transport functors are those given by any morphism to the lift of a first-order
-cocycle, `TauCeti.derivationLieAlgebra.FirstOrderCocycle.homTransportIso`. The results there show
-that they are equivariant and compatible with identities and with composition.
+The isomorphisms of transport functors given by a comparison are those given by any morphism to the
+lift of a first-order cocycle, `TauCeti.derivationLieAlgebra.FirstOrderCocycle.homTransportIso`, for
+the cocycle `TauCeti.CurrentAlgebra.infinitesimalOperCocycle`. The results there show that they are
+equivariant and compatible with identities and with composition.
 
 ## References
 
@@ -148,23 +147,6 @@ from the restriction of `L` to the infinitesimal arrows over `K[ε]` to the cohe
 Every morphism of equivariant lifts is an equivalence, so there is no further condition. -/
 abbrev InfinitesimalComparison (L : ArtinianOperLift hΦ hΦs h) : Type _ :=
   L.infinitesimalRestriction.Hom (infinitesimalOperLift.{u} hΦ hΦs h)
-
-namespace InfinitesimalComparison
-
-variable {L : ArtinianOperLift hΦ hΦs h} (φ : InfinitesimalComparison L)
-  {p q : InfinitesimalOperGroupoid K K} (f : p ⟶ q)
-
-/-- **A first-order comparison identifies the transport of the lift along an infinitesimal arrow `f`
-with restriction of scalars along `1 + ε D_f`.** -/
--- An abbreviation, so that the results on `FirstOrderCocycle.homTransportIso` apply to it: it is
--- equivariant, and compatible with identities and composition.
-abbrev firstOrderTransportIso : L.infinitesimalRestriction.actionTransport f ≅
-    ((infinitesimalOperCocycle hΦ hΦs h).transport.{u} f).functor :=
-  -- `infinitesimalOperLift` is by definition the lift of the cocycle, see
-  -- `infinitesimalOperLift_eq_lift`.
-  (infinitesimalOperCocycle hΦ hΦs h).homTransportIso φ f
-
-end InfinitesimalComparison
 
 end ArtinianLift
 
