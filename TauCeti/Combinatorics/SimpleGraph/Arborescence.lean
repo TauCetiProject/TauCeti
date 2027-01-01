@@ -17,16 +17,17 @@ import TauCeti.Dynamics.ForwardOrbit
 /-!
 # Forgetting the directions of an arborescence
 
-The graph `TauCeti.parentGraph r p` has the unordered edges `{v, p v}` for `v ≠ r`.
+The graph `TauCeti.parentGraph r p` has the unordered edges `{v, p v}` for `v ≠ r` with `p v ≠ v`.
 If `p` is an arborescence converging to `r`, this graph is a tree. Conversely, every tree
 has exactly one parent-function arborescence converging to a specified root whose arcs
 are edges of the tree. Thus forgetting directions gives a bijection between these
 arborescences and trees on the same vertex type, so by Cayley's formula there are `n ^ (n - 2)`
 arborescences converging to any root of a vertex type with `n` elements.
 
-A function that vanishes at the root and increases by one along every parent arc measures the
-graph distance from the root, and the degree of a vertex counts its children together with its
-parent when it is not the root. The number of children of `v` read from distances,
+A function that vanishes at the root and decreases by one along every parent arc, from a vertex
+`v ≠ r` to its parent `p v`, measures the graph distance from the root, and the degree of a vertex
+counts its children together with its parent when it is not the root. The number of children of `v`
+read from distances,
 `SimpleGraph.childCount`, is the number of vertices other than the root with parent `v`.
 
 The nonroot vertices also biject with the edges of the resulting tree. Consequently,
@@ -132,7 +133,7 @@ noncomputable def IsArborescence.parentEdgeEquiv (hp : IsArborescence r p) :
 theorem IsArborescence.parentEdgeEquiv_apply (hp : IsArborescence r p) (v : {v : V // v ≠ r}) :
     (hp.parentEdgeEquiv v).val = s(v.val, p v.val) := (rfl)
 
-/-- **Distances to the root.** If `d` vanishes at `r` and increases by one along every parent
+/-- **Distances to the root.** If `d` vanishes at `r` and decreases by one along every parent
 arc `v → p v` with `v ≠ r`, then `d v` is the graph distance from `r` to `v` in the parent graph.
 Such a height function exists exactly when iterating `p` from every vertex reaches `r`, in
 particular for arborescences, and then `d v` counts the parent steps from `v` to `r`. -/

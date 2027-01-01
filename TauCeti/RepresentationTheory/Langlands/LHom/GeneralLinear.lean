@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
 public import TauCeti.RepresentationTheory.Langlands.LGroup.GeneralLinear
-public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
+public import TauCeti.RepresentationTheory.Langlands.LHom.Admissible
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Commutative
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Semisimple
 
 /-!
 # L-homomorphisms between general linear groups
@@ -47,6 +48,8 @@ are the power maps `x ↦ x ^ k`.
   `TauCeti.Langlands.LHom.ofContinuousMonoidHom_comap`,
   `TauCeti.Langlands.LHom.smul_ofContinuousMonoidHom`: composition, pull-back and conjugation of the
   L-homomorphism of `r`.
+* `TauCeti.Langlands.LHom.isAdmissible_ofContinuousMonoidHom_iff`: the L-homomorphism of `r` is
+  admissible exactly when all matrices `r(w)` are semisimple.
 * `TauCeti.Langlands.LHom.determinantZPow_one_one`,
   `TauCeti.Langlands.LHom.determinantZPow_comp_determinantZPow`,
   `TauCeti.Langlands.LHom.determinantZPow_comap`, `TauCeti.Langlands.LHom.smul_determinantZPow`:
@@ -203,6 +206,17 @@ theorem smul_ofContinuousMonoidHom
       ((ContinuousMonoidHom.ofClass (ContinuousAut.conj (pointsMulEquiv m g))).comp r) :=
   (smul_ofCocycle ..).trans <| LHom.ext (by rw [ofCocycle_hom, ofContinuousMonoidHom_hom]) <|
     CrossedCocycle.ext fun w ↦ (pointsMulEquiv m).injective <| by simp
+
+/-- **The L-homomorphism of `r` is admissible** exactly when every matrix `r(w)` is semisimple. -/
+@[simp]
+theorem isAdmissible_ofContinuousMonoidHom_iff {E : Type u} [Field E] [CharZero E]
+    [TopologicalSpace E] [IsTopologicalRing E] {r : W →ₜ* GL (Fin m) E} :
+    (ofContinuousMonoidHom n r).IsAdmissible ↔
+      ∀ w, Module.End.IsSemisimple (r w).val.mulVecLin := by
+  refine isAdmissible_iff.trans <| forall_congr' fun w ↦ ?_
+  rw [LGroup.isSemisimple_iff_of_map_right_eq_one (one_apply _), pointHom_inr,
+    GeneralLinear.isSemisimplePoint_iff_isSemisimple_toLin', ofContinuousMonoidHom_cocycle_apply]
+  simp [GeneralLinear.pointsMulEquiv_symm_apply]
 
 /-! ### Powers of the determinant -/
 

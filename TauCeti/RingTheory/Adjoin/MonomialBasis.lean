@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.Adjoin.Basic
+public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.PowerBasis
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import Mathlib.RingTheory.AlgebraTower
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.BigOperators.Pi
@@ -26,7 +28,11 @@ contains the generated algebra. Before stabilization their dimensions strictly i
 starting with the constants in dimension one.
 
 This supplies the relative monomial basis used in auxiliary functions for linear forms
-in logarithms.
+in logarithms. In a field `E = F(δ, x₁, …, x_n)` finite over `F`, combining the power basis of
+`F(δ)` with these monomials over `F(δ)` gives a basis of `E` over `F` made of the monomials
+`δ ^ e₀ ∏ i, x_i ^ k_i` with `e₀ < [F(δ) : F]` and `∑ i, k_i < [E : F(δ)]`
+(`TauCeti.exists_basis_eq_pow_mul_prod_pow_of_adjoin_eq_top`). This is the shape of Yu's basis
+(2.52).
 
 ## References
 
@@ -210,3 +216,36 @@ theorem exists_basis_eq_pow_mul_prod_pow (pb : PowerBasis R K) (x : ι → A)
   rw [Basis.smulTower_apply, pb.basis_eq_pow, hb, Algebra.smul_def, map_pow]
 
 end PowerBasis
+
+namespace TauCeti
+
+open IntermediateField
+
+variable {F E ι : Type*} [Field F] [Field E] [Algebra F E] [FiniteDimensional F E] [Fintype ι]
+
+/-- **Yu's monomial basis** (Yu 1990, (2.52)). If `E = F(δ, x₁, …, x_n)` is finite over `F`,
+then `E` has a basis over `F`, indexed by `Fin [E : F]`, made of monomials
+`δ ^ e₀ d * ∏ i, x i ^ k d i` with `e₀ d < [F(δ) : F]` and `∑ i, k d i < [E : F(δ)]`: the
+products of the power basis of `F(δ)` with a monomial basis of `E` over `F(δ)`. -/
+theorem exists_basis_eq_pow_mul_prod_pow_of_adjoin_eq_top (δ : E) (x : ι → E)
+    (h : adjoin F (insert δ (Set.range x)) = ⊤) :
+    ∃ (e₀ : Fin (Module.finrank F E) → ℕ) (k : Fin (Module.finrank F E) → ι → ℕ)
+      (b : Basis (Fin (Module.finrank F E)) F E),
+      (∀ d, e₀ d < Module.finrank F F⟮δ⟯) ∧ (∀ d, ∑ i, k d i < Module.finrank F⟮δ⟯ E) ∧
+        ∀ d, b d = δ ^ e₀ d * ∏ i, x i ^ k d i := by
+  have hδ : IsIntegral F δ := Algebra.IsIntegral.isIntegral δ
+  let pb := adjoin.powerBasis hδ
+  have : FiniteDimensional F⟮δ⟯ E := Module.Finite.of_restrictScalars_finite F _ _
+  have hx : Algebra.adjoin F⟮δ⟯ (Set.range x) = ⊤ := adjoin_eq_top_iff.1 (by
+    rw [← restrictScalars_eq_top_iff (K := F), adjoin_adjoin_left, Set.singleton_union, h])
+  obtain ⟨e, he, b, hb⟩ := pb.exists_basis_eq_pow_mul_prod_pow x hx
+  have hdim : pb.dim * Module.finrank F⟮δ⟯ E = Module.finrank F E := by
+    rw [← pb.finrank, Module.finrank_mul_finrank]
+  let eqv := finProdFinEquiv.trans (finCongr hdim)
+  refine ⟨fun d ↦ (eqv.symm d).1, fun d ↦ e (eqv.symm d).2, b.reindex eqv, fun d ↦ ?_,
+    fun d ↦ he _, fun d ↦ ?_⟩
+  · rw [pb.finrank]
+    exact (eqv.symm d).1.isLt
+  · rw [Basis.reindex_apply, hb, adjoin.powerBasis_gen, AdjoinSimple.algebraMap_gen]
+
+end TauCeti
