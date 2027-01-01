@@ -12,7 +12,9 @@ public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.LinearAlgebra.ExteriorPower.Localization
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Logic.Function.Basic
+import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.LinearAlgebra.BilinearForm.Squares
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
@@ -45,6 +47,7 @@ wedges of basis vectors are such pairings.
 ## Main declarations
 
 * `exteriorPower.pairingDual_comp_map_dualMap`: naturality of the pairing.
+* `exteriorPower.evalDet`: the evaluation of `⋀ⁿ M` on `n` linear maps with values in an algebra.
 * `exteriorPower.toDualBilin`: the alternating form on the dual induced by an exterior two-form.
 * `exteriorPower.bijective_pairingDual_of_projective`: the pairing is bijective for finite
   projective modules.
@@ -78,6 +81,41 @@ open scoped TensorProduct
 namespace exteriorPower
 
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+section Algebra
+
+variable {S : Type*} [CommRing S] [Algebra R S] {n : ℕ}
+
+/-- The evaluation of elements of `⋀ⁿ M` on `n` linear maps `δⱼ : M → S` with values in an
+`R`-algebra `S`. It sends `v₁ ∧ ⋯ ∧ vₙ` to `det (δⱼ vᵢ)`. For `S = R` it is the pairing with
+`δ₁ ∧ ⋯ ∧ δₙ` (`exteriorPower.evalDet_eq_pairingDual`). -/
+def evalDet (δ : Fin n → M →ₗ[R] S) : ⋀[R]^n M →ₗ[R] S :=
+  alternatingMapLinearEquiv
+    ((Matrix.detRowAlternating.restrictScalars R).compLinearMap (LinearMap.pi δ))
+
+/-- The evaluation of `v₁ ∧ ⋯ ∧ vₙ` on `δ₁, …, δₙ` is the determinant of the values. -/
+@[simp]
+theorem evalDet_ιMulti (δ : Fin n → M →ₗ[R] S) (v : Fin n → M) :
+    evalDet δ (ιMulti R n v) = Matrix.det (.of fun i j ↦ δ j (v i)) := by
+  rw [evalDet, alternatingMapLinearEquiv_apply_ιMulti, AlternatingMap.compLinearMap_apply,
+    AlternatingMap.restrictScalars_apply, Matrix.detRowAlternating_apply]
+  refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+  rw [Matrix.of_apply, Matrix.of_apply, LinearMap.pi_apply]
+
+/-- Evaluation on linear forms is the pairing with their exterior product. -/
+theorem evalDet_eq_pairingDual (δ : Fin n → Dual R M) :
+    evalDet δ = pairingDual R M n (ιMulti R n δ) :=
+  LinearMap.ext_on_range (v := ιMulti R n) (ιMulti_span R n M) fun v ↦ by simp
+
+/-- Evaluation is compatible with linear maps `f : M → N`. -/
+@[simp]
+theorem evalDet_map (δ : Fin n → N →ₗ[R] S) (f : M →ₗ[R] N) (x : ⋀[R]^n M) :
+    evalDet δ (map n f x) = evalDet (fun j ↦ δ j ∘ₗ f) x := by
+  refine congr($(LinearMap.ext_on_range (v := ιMulti R n) (ιMulti_span R n M)
+    (f := evalDet δ ∘ₗ map n f) (g := evalDet fun j ↦ δ j ∘ₗ f) fun v ↦ ?_) x)
+  simp
+
+end Algebra
 
 /-- **Naturality of the exterior power pairing.** For `f : M →ₗ[R] N`, pairing `⋀ⁿ (f^*) ω` with
 `⋀ⁿ M` is pairing `ω` with `⋀ⁿ N` after `⋀ⁿ f`. -/

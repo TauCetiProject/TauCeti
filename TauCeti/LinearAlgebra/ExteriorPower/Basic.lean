@@ -57,6 +57,8 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.mem_span_ιMulti`: every element of `⋀[R]^n M` is in the span of the
   decomposable vectors.
 * `exteriorPower.coe_ιMulti_two`: in the exterior algebra, `m ∧ a` is the product `ι m * ι a`.
+* `exteriorPower.coe_eq_smul_ιMulti_iff`: an equation `x = c • v₁ ∧ ⋯ ∧ vₙ` can be checked in the
+  exterior algebra.
 * `TauCeti.exteriorPower.subsingleton_of_le`: if `⋀ᵏ M = 0`, then `⋀ⁱ M = 0` for `i ≥ k`.
 * `exteriorPower.eq_zero_of_finrank_lt` states that every element of `⋀[R]^d M` is zero when
   `Module.finrank R M < d`; over a nontrivial ring this characterises the vanishing exterior
@@ -221,6 +223,13 @@ theorem coe_ιMulti_two [CommRing R] [AddCommGroup M] [Module R M] (m a : M) :
     (ιMulti R 2 ![m, a] : _root_.ExteriorAlgebra R M) =
       _root_.ExteriorAlgebra.ι R m * _root_.ExteriorAlgebra.ι R a := by
   simp [_root_.ExteriorAlgebra.ιMulti_apply]
+
+/-- The equation `x = c • v₁ ∧ ⋯ ∧ vₙ` in `⋀[R]^n M` can be checked in the exterior algebra. -/
+theorem coe_eq_smul_ιMulti_iff [CommRing R] [AddCommGroup M] [Module R M] {n : ℕ} {x : ⋀[R]^n M}
+    {c : R} {v : Fin n → M} :
+    (x : _root_.ExteriorAlgebra R M) = c • _root_.ExteriorAlgebra.ιMulti R n v ↔
+      x = c • ιMulti R n v := by
+  rw [← ιMulti_apply_coe, ← Submodule.coe_smul, Subtype.coe_inj]
 
 section Vanishing
 

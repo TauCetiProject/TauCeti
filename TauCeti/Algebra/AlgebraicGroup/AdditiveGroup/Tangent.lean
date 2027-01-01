@@ -8,6 +8,7 @@ module
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
@@ -42,6 +43,10 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
 * `TauCeti.AdditiveGroup.dualNumberPoint_gaTangentLinearEquiv_symm`: the dual-number point of the
   tangent vector with parameter `b` is the point `ε b` of `𝔾ₐ`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
+* `TauCeti.AdditiveGroup.cotangentSpaceEquiv`: the cotangent space at the identity of the vector
+  group of `M` is `M`, by the classes of the generators; so it has the rank of `M`
+  (`TauCeti.AdditiveGroup.finrank_cotangentSpace`), which is one for `𝔾ₐ`
+  (`TauCeti.AdditiveGroup.finrank_gaCotangentSpace`).
 * `TauCeti.AdditiveGroup.leftInvariantDerivation_eq_pderiv`: the left-invariant derivations are the
   directional derivatives.
 * `TauCeti.AdditiveGroup.exists_iterate_leftInvariantDerivation_eq_zero`: they are locally
@@ -191,6 +196,81 @@ theorem tangent_bracket_eq_zero
   trivial_lie_zero _ _ d e
 
 end Lie
+
+section Cotangent
+
+variable (R : Type u) [CommRing R]
+
+/-- The cotangent classes of the generators `ι(x)`, for `x ∈ M`, span the cotangent space at the
+identity of the vector group of `M`. -/
+theorem span_range_cotangentMap_ι_eq_top (M : Type v) [AddCommMonoid M] [Module R M] :
+    Submodule.span R (Set.range fun x : M ↦
+      cotangentMap R (SymmetricAlgebra R M) (SymmetricAlgebra.ι R M x)) = ⊤ := by
+  rw [eq_top_iff]
+  rintro c -
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R (SymmetricAlgebra R M) c
+  induction a using SymmetricAlgebra.induction with
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+  | ι x => exact Submodule.subset_span ⟨x, rfl⟩
+  | mul a b ha hb =>
+    rw [cotangentMap_mul]
+    exact Submodule.add_mem _ (Submodule.smul_mem _ _ ‹_›) (Submodule.smul_mem _ _ ‹_›)
+  | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
+
+variable (M : Type v) [AddCommGroup M] [Module R M]
+
+/-- The **cotangent space of a vector group**: `x ↦ [ι(x)]` is a linear equivalence of `M` with the
+cotangent space at the identity of the vector group of `M`. -/
+noncomputable def cotangentSpaceEquiv : M ≃ₗ[R] CotangentSpace R (SymmetricAlgebra R M) :=
+  LinearEquiv.ofBijective (cotangentMap R (SymmetricAlgebra R M) ∘ₗ SymmetricAlgebra.ι R M) <| by
+    refine ⟨?_, LinearMap.range_eq_top.1 ?_⟩
+    · -- the functional with values in `R ⊕ M` of the tangent vector `x ↦ (0, x)` is a left inverse
+      let _ : Module Rᵐᵒᵖ M := Module.compHom _ ((RingHom.id R).fromOpposite mul_comm)
+      have : IsCentralScalar R M := ⟨fun _ _ ↦ rfl⟩
+      let φ : CotangentSpace R (SymmetricAlgebra R M) →ₗ[R] TrivSqZeroExt R M :=
+        Derivation.cotangentLinearEquiv.symm (tangentLinearEquiv.symm (TrivSqZeroExt.inrHom R M))
+      have hφ (x : M) : φ (cotangentMap R _ (SymmetricAlgebra.ι R M x)) = TrivSqZeroExt.inr x := by
+        rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, LinearEquiv.apply_symm_apply,
+          ← tangentLinearEquiv_apply, LinearEquiv.apply_symm_apply, TrivSqZeroExt.inrHom_apply]
+      exact fun x y hxy ↦ TrivSqZeroExt.inr_injective <| by
+        rw [← hφ, ← hφ]
+        exact congrArg φ hxy
+    · rw [← Submodule.span_eq (LinearMap.range _), LinearMap.coe_range]
+      exact span_range_cotangentMap_ι_eq_top R M
+
+/-- The equivalence sends `x` to the cotangent class of the generator `ι(x)`. -/
+@[simp]
+theorem cotangentSpaceEquiv_apply (x : M) :
+    cotangentSpaceEquiv R M x =
+      cotangentMap R (SymmetricAlgebra R M) (SymmetricAlgebra.ι R M x) :=
+  (rfl)
+
+/-- The inverse equivalence sends the cotangent class of the generator `ι(x)` to `x`. -/
+@[simp]
+theorem cotangentSpaceEquiv_symm_cotangentMap_ι (x : M) :
+    (cotangentSpaceEquiv R M).symm
+      (cotangentMap R (SymmetricAlgebra R M) (SymmetricAlgebra.ι R M x)) = x := by
+  rw [← cotangentSpaceEquiv_apply, LinearEquiv.symm_apply_apply]
+
+variable {M} in
+/-- The cotangent class of a generator `ι(x)` is zero only for `x = 0`. -/
+@[simp]
+theorem cotangentMap_ι_eq_zero_iff {x : M} :
+    cotangentMap R (SymmetricAlgebra R M) (SymmetricAlgebra.ι R M x) = 0 ↔ x = 0 := by
+  rw [← cotangentSpaceEquiv_apply, LinearEquiv.map_eq_zero_iff]
+
+/-- The cotangent space at the identity of the vector group of `M` has the rank of `M`. -/
+@[simp]
+theorem finrank_cotangentSpace :
+    Module.finrank R (CotangentSpace R (SymmetricAlgebra R M)) = Module.finrank R M :=
+  (cotangentSpaceEquiv R M).finrank_eq.symm
+
+/-- The cotangent space of `𝔾ₐ` at the identity has rank one. -/
+theorem finrank_gaCotangentSpace [Nontrivial R] :
+    Module.finrank R (CotangentSpace R (SymmetricAlgebra R R)) = 1 := by
+  rw [finrank_cotangentSpace, Module.finrank_self]
+
+end Cotangent
 
 section InvariantDerivation
 
