@@ -9,18 +9,20 @@ public import TauCeti.Analysis.CStarAlgebra.ReducedGroupAlgebra.Powers
 public import TauCeti.GroupTheory.FreeGroup.PowersPartition
 
 /-!
-# The trace on the reduced C⋆-algebra of a free group
+# Simplicity and the trace of the reduced C⋆-algebra of a free group
 
 A free group on a type of generators with two distinct elements is a Powers group
-(`FreeGroup.isPowersGroup`), so Powers averaging applies to its reduced group C⋆-algebra: every
-continuous tracial linear functional taking the value `1` at the unit is the canonical trace
-`τ(x) = ⟪δ_1, x δ_1⟫`. The statement here pins the left-regular unitaries only by their coordinate
-law `(λ_g ξ)(h) = ξ(g⁻¹ h)`, and writes the trace as this inner product.
+(`FreeGroup.isPowersGroup`), so Powers averaging applies to its reduced group C⋆-algebra: it is a
+simple ring, and every continuous tracial linear functional taking the value `1` at the unit is the
+canonical trace `τ(x) = ⟪δ_1, x δ_1⟫`. The statements here pin the left-regular unitaries only by
+their coordinate law `(λ_g ξ)(h) = ξ(g⁻¹ h)`, and write the trace as this inner product.
 
 ## Main statements
 
 * `FreeGroup.apply_eq_inner_of_trace`: uniqueness of the trace on the reduced C⋆-algebra of a
   free group on at least two generators.
+* `FreeGroup.isSimpleRing_generatedCStarAlgebra`: simplicity of the reduced C⋆-algebra of a free
+  group on at least two generators.
 
 ## References
 
@@ -57,5 +59,22 @@ theorem apply_eq_inner_of_trace {𝕜 ι : Type*} [RCLike 𝕜] [DecidableEq ι]
     rw [hlam, lp.leftRegular_apply_apply]
   rw [(isPowersGroup a b hab).apply_eq_canonicalTrace_of_trace φ hone htrace x,
     lp.canonicalTrace_apply]
+
+/-- **Simplicity of the reduced C⋆-algebra of a free group** on a type of generators with two
+distinct elements, of arbitrary cardinality. Let `λ_g` be the left-regular unitaries on
+`ℓ²(FreeGroup ι)`, pinned by their coordinate law `(λ_g ξ)(h) = ξ(g⁻¹ h)`. The C⋆-algebra
+`TauCeti.generatedCStarAlgebra lam` they generate is a simple ring: every two-sided ideal, closed
+or not, is `⊥` or `⊤`. -/
+theorem isSimpleRing_generatedCStarAlgebra {𝕜 ι : Type*} [RCLike 𝕜] (a b : ι) (hab : a ≠ b)
+    (lam : FreeGroup ι → (ℓ²(FreeGroup ι, 𝕜) →L[𝕜] ℓ²(FreeGroup ι, 𝕜)))
+    (hlam : ∀ g ξ h, (lam g ξ) h = ξ (g⁻¹ * h)) :
+    IsSimpleRing (TauCeti.generatedCStarAlgebra lam) := by
+  classical
+  obtain rfl : lam = fun g ↦ (lp.leftRegular 𝕜 (FreeGroup ι) g :
+      ℓ²(FreeGroup ι, 𝕜) →L[𝕜] ℓ²(FreeGroup ι, 𝕜)) := by
+    funext g
+    ext ξ h
+    rw [hlam, lp.leftRegular_apply_apply]
+  exact (isPowersGroup a b hab).isSimpleRing_generatedCStarAlgebra
 
 end FreeGroup
