@@ -94,6 +94,8 @@ summing these bounds controls the difference of the product integrals.
   product over a finite set of coordinates, up to the product of the masses of the other factors;
   `TauCeti.integral_finset_prod_eq_prod` and `TauCeti.integral_finset_prod_volume_eq_prod` are its
   forms for probability measures and for the volume.
+* `TauCeti.integral_finset_sum_comp_eval`: for probability measures, the integral of a sum of
+  functions of one coordinate each is the sum of the integrals of these functions.
 * `TauCeti.integral_comp_eval_mul_comp_eval`: functions of two distinct coordinates factorise,
   up to the product of the masses of the other factors.
 * `TauCeti.integral_pi_sum_mul`: Fubini over a sum of index types, for a product of a function of
@@ -342,6 +344,16 @@ theorem integral_finset_prod_volume_eq_prod {ι 𝕜 : Type*} [Fintype ι] [RCLi
     (s : Finset ι) (f : ∀ i, α i → 𝕜) :
     ∫ x : ∀ i, α i, ∏ i ∈ s, f i (x i) = ∏ i ∈ s, ∫ x, f i x :=
   integral_finset_prod_eq_prod s f
+
+/-- For a finite product of probability measures, the integral of `∑ i ∈ s, f i (x i)` is the sum
+over `s` of the integrals of the `f i`, if these are integrable. -/
+theorem integral_finset_sum_comp_eval {ι E : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : ∀ i, Measure (α i)}
+    [∀ i, IsProbabilityMeasure (μ i)] (s : Finset ι) {f : ∀ i, α i → E}
+    (hf : ∀ i ∈ s, Integrable (f i) (μ i)) :
+    ∫ x, ∑ i ∈ s, f i (x i) ∂Measure.pi μ = ∑ i ∈ s, ∫ a, f i a ∂μ i := by
+  rw [integral_finsetSum _ fun i hi ↦ integrable_comp_eval (hf i hi)]
+  exact Finset.sum_congr rfl fun i hi ↦ integral_comp_eval (hf i hi).aestronglyMeasurable
 
 /-- **Factorization over two distinct coordinates.** For `j ≠ i` and a product of σ-finite
 measures, the Bochner integral of `x ↦ u (xⱼ) * v (xᵢ)` is the product of the Bochner integrals

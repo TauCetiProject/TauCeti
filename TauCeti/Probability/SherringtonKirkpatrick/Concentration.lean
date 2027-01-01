@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.Prod
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Concentration.EfronStein
 import TauCeti.Probability.Distributions.Gaussian.SupLipschitz
 
@@ -248,16 +249,10 @@ private theorem integrable_and_integral_sum_field (ξ : Mixture) {κ : Measure �
     [IsProbabilityMeasure κ] {g : ℝ → ℝ} (hg : Integrable g κ) :
     Integrable (fun ω : Disorder ι ↦ ∑ i, g (ω.2 i)) (disorderLaw ξ κ ι) ∧
       ∫ ω : Disorder ι, ∑ i, g (ω.2 i) ∂disorderLaw ξ κ ι = Fintype.card ι * ∫ x, g x ∂κ := by
-  have hi (i : ι) : Integrable (fun ω : Disorder ι ↦ g (ω.2 i)) (disorderLaw ξ κ ι) := by
-    rw [disorderLaw_def]
-    exact (integrable_comp_eval (i := i) hg).comp_snd _
-  refine ⟨integrable_finsetSum _ fun i _ ↦ hi i, ?_⟩
-  rw [integral_finsetSum _ fun i _ ↦ hi i]
-  have e (i : ι) : ∫ ω : Disorder ι, g (ω.2 i) ∂disorderLaw ξ κ ι = ∫ x, g x ∂κ := by
-    rw [disorderLaw_def, integral_fun_snd fun h : ι → ℝ ↦ g (h i),
-      integral_comp_eval hg.aestronglyMeasurable]
-    simp
-  simp [e]
+  rw [disorderLaw_def]
+  refine ⟨(integrable_finsetSum _ fun i _ ↦ integrable_comp_eval (i := i) hg).comp_snd _, ?_⟩
+  rw [integral_fun_snd fun h : ι → ℝ ↦ ∑ i, g (h i), integral_finset_sum_comp_eval _ fun _ _ ↦ hg]
+  simp
 
 /-- The variance bound for truncated external fields: `h i` is replaced by `0` unless
 `-K < h i ≤ K`. -/
