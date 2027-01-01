@@ -721,8 +721,7 @@ noncomputable def contractionLast (n : ℕ) :
 lemma contractionLast_h_app_apply {n m : ℕ} (σ : Δ[n] _⦋m⦌) (e : Δ[1] _⦋m⦌)
     (i : Fin (m + 1)) :
     dsimp% (contractionLast n).h.app (op ⦋m⦌) (σ, e) i = if e i = 0 then σ i else Fin.last n := by
-  rw [contractionLast, Homotopy.mk'_h, homotopyOfLE_h_app_apply, SimplexCategory.id_toOrderHom,
-    OrderHom.id_coe, id_eq, SimplexCategory.const_apply]
+  simp [contractionLast]
 
 /-- The contraction of `Δ[n]` onto its last vertex fixes that vertex. -/
 @[reassoc]

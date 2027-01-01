@@ -124,15 +124,11 @@ theorem leftAnodyneExtensions_stdSimplex_map_subinterval_zero {j n : ℕ} (h : 0
   refine stdSimplex.hom_ext fun ⟨x, t⟩ ↦ stdSimplex.ext _ _ fun i ↦ ?_
   have hx : (ε ≫ ρ ≫ ε).toOrderHom (x i) = ε.toOrderHom (x i) := by
     rw [reassoc_of% hερ]
-  -- The first projection of `Δ[j] ⊗ Δ[1]` is `Prod.fst` on simplices, by definition of the
-  -- cartesian product of types; Mathlib states no evaluation lemma for it.
-  have hfst : (fst Δ[j] Δ[1]).app (Opposite.op ⦋0⦌) (x, t) = x := rfl
-  rw [Homotopy.mk'_h, NatTrans.comp_app_apply, NatTrans.comp_app_apply, Monoidal.whiskerRight_app,
-    SSet.whiskerRight_app_apply, hfst, stdSimplex.homotopyOfLE_h_app_apply,
-    stdSimplex.hom_app_apply, stdSimplex.yonedaEquiv_map_apply]
-  split_ifs
-  · simpa only [SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply] using hx
-  · rw [SimplexCategory.id_toOrderHom, OrderHom.id_coe, id_eq]
+  -- `simp` evaluates the first projection of `Δ[j] ⊗ Δ[1]` to that of the product of types of
+  -- vertices, which is `Prod.fst` by definition; Mathlib states no evaluation lemma for it.
+  have hfst : fst (Δ[j] _⦋0⦌) (Δ[1] _⦋0⦌) (x, t) = x := rfl
+  simpa [hfst, stdSimplex.hom_app_apply, stdSimplex.yonedaEquiv_map_apply]
+    using fun _ : t i = 0 ↦ hx
 
 /-- The inclusion of any vertex of `Δ[n]` is anodyne. It is the inclusion of the last vertex of the
 initial face ending at that vertex, which is right anodyne, followed by the inclusion of that face,
@@ -144,10 +140,9 @@ theorem anodyneExtensions_stdSimplex_vertex {n : ℕ} (v : Δ[0] ⟶ (Δ[n] : SS
   -- The inclusion of the face sends its last vertex `j` to the vertex `j` of `Δ[n]`.
   have hv : v = const (stdSimplex.obj₀Equiv.symm (Fin.last j.val)) ≫
       stdSimplex.map (SimplexCategory.subinterval 0 j.val h) := by
-    rw [← stdSimplex.map_const_zero, ← Functor.map_comp, SimplexCategory.const_subinterval_eq,
-      stdSimplex.map_const_zero, eq_const_yonedaEquiv v,
-      ← stdSimplex.obj₀Equiv.symm_apply_apply (yonedaEquiv v)]
-    exact congrArg (const ∘ stdSimplex.obj₀Equiv.symm) (Fin.ext (by simp [j]))
+    refine yonedaEquiv.injective (stdSimplex.ext _ _ fun i ↦ Fin.ext ?_)
+    simp [j, Fin.fin_one_eq_zero i, yonedaEquiv_const, stdSimplex.hom_app_apply,
+      stdSimplex.yonedaEquiv_map_apply, SimplexCategory.val_subinterval_toOrderHom_apply]
   rw [hv]
   exact anodyneExtensions.comp_mem _ _
     (rightAnodyneExtensions_le_anodyneExtensions _ (rightAnodyneExtensions_const_last _))
