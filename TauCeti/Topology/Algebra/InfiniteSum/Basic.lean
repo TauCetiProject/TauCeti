@@ -72,17 +72,6 @@ public section
 
 open Function
 
-/-- Weighting a family by coefficients extended by zero along an injection gives the
-same sum as restricting the family to the original indices. -/
-theorem Function.Injective.tsum_extend_zero_smul {α β R M : Type*} [Zero R] [AddCommMonoid M]
-    [SMulWithZero R M] [TopologicalSpace M] {f : α → β} (hf : Injective f) (v : α → R)
-    (g : β → M) : ∑' b, extend f v 0 b • g b = ∑' a, v a • g (f a) := by
-  rw [← hf.tsum_eq]
-  · simp [hf.extend_apply]
-  · intro b hb
-    by_contra h
-    exact hb (by simp [extend_apply' (f := f) v 0 b h])
-
 namespace TauCeti
 
 /-- Two products over subtypes agree when their factors, extended by one, agree. -/

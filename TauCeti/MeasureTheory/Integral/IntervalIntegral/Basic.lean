@@ -913,6 +913,22 @@ theorem integral_integral_sub_mul_mul {𝕜 : Type*} [RCLike 𝕜] {μ ν : Meas
   rw [intervalIntegral.integral_sub (hF.mul_const _) (hF₁.mul_const _),
     intervalIntegral.integral_mul_const, intervalIntegral.integral_mul_const]
 
+/-- Proportional functions with the same normalized square integral coincide if the same
+scale factor relates two data with positive real parts. -/
+theorem eq_of_normalized_smul {a b : ℝ} {r : ℂ}
+    {w u : ℂ → ℂ} {c x y : ℂ} (hwc : w = c • u)
+    (hn : r * ∫ t in a..b, w t ^ 2 = 1)
+    (hu : r * ∫ t in a..b, u t ^ 2 = 1)
+    (hx : 0 < x.re) (hy : 0 < y.re) (hxy : x = c * y) : w = u := by
+  have hc₂ : c ^ 2 = 1 := by
+    simp_rw [hwc, Pi.smul_apply, smul_eq_mul, mul_pow, intervalIntegral.integral_const_mul] at hn
+    rw [mul_left_comm, hu, mul_one] at hn
+    exact hn
+  rcases sq_eq_sq_iff_eq_or_eq_neg.1 (hc₂.trans (one_pow 2).symm) with h | h
+  · rw [hwc, h, one_smul]
+  · rw [hxy, h, neg_one_mul, Complex.neg_re] at hx
+    linarith
+
 /-- Scale a continuous function nonzero somewhere on a compact interval to have prescribed
 positive squared integral, choosing the sign of the multiplier to agree with `S`. -/
 theorem exists_integral_mul_sq_eq {U : ℝ → ℝ} {a b r S x : ℝ} (hab : a < b) (hr : 0 < r)

@@ -202,6 +202,17 @@ theorem IsEigenvalueEnumeration.sum_eq_trace {A : Matrix n n R} {α : n → R}
   rw [trace_eq_sum_roots_charpoly_of_splits h.splits,
     ← (isEigenvalueEnumeration_iff_map_univ A α).1 h, Finset.sum_eq_multiset_sum]
 
+/-- A strictly increasing enumeration of the roots of a diagonal characteristic polynomial
+agrees with the diagonal when its entries are strictly increasing. -/
+theorem eq_of_strictMono_charpoly_diagonal {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [PartialOrder R] {f g : ι → R}
+    (hf : StrictMono f) (hg : StrictMono g)
+    (h : (diagonal g).charpoly = ∏ i, (X - C (f i))) : f = g := by
+  apply (hf.range_inj_of_wellFoundedLT hg).1
+  exact (Polynomial.IsRootEnumeration.range_eq_rootSet
+    (isEigenvalueEnumeration_iff_charpoly_eq_prod.2 h)).trans
+      (Polynomial.IsRootEnumeration.range_eq_rootSet (isEigenvalueEnumeration_diagonal g)).symm
+
 end CommRing
 
 section Field
