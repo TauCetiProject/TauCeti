@@ -24,7 +24,8 @@ unitary.
 
 * `Representation.IsInvariantSesqForm.contRepresentation`: the representation `ρ` as a continuous
   representation on `LinearMap.PairingSpace B`.
-* `Representation.IsInvariantSesqForm.equiv`: it has the underlying representation `ρ`.
+* `Representation.IsInvariantSesqForm.equivContRepresentation`: the equivalence of `ρ` with the
+  algebraic representation underlying `contRepresentation`.
 
 ## Main results
 
@@ -83,8 +84,9 @@ theorem isUnitary_contRepresentation (hB : IsInvariantSesqForm ρ B) :
   (ContRepresentation.isUnitary_iff_norm_map _).2 fun g ↦
     (PairingSpace.linearIsometry B (ρ g) (isInvariantSesqForm_iff.1 hB g)).norm_map
 
-/-- The representation underlying the one on `LinearMap.PairingSpace B` is `ρ`. -/
-noncomputable def equiv (hB : IsInvariantSesqForm ρ B) :
+/-- The equivalence of `ρ` with the representation underlying `hB.contRepresentation`, given by the
+identification `LinearMap.PairingSpace.equiv B` of `V` with `LinearMap.PairingSpace B`. -/
+noncomputable def equivContRepresentation (hB : IsInvariantSesqForm ρ B) :
     ρ.Equiv hB.contRepresentation.toRepresentation :=
   .mk (PairingSpace.equiv B) fun g ↦ LinearMap.ext fun v ↦
     (hB.contRepresentation_apply_equiv g v).symm
@@ -92,7 +94,8 @@ noncomputable def equiv (hB : IsInvariantSesqForm ρ B) :
 /-- The equivalence of `ρ` with the representation on `LinearMap.PairingSpace B` is the identity of
 `V`, read as a map to `LinearMap.PairingSpace B`. -/
 @[simp]
-theorem equiv_apply (hB : IsInvariantSesqForm ρ B) (v : V) : hB.equiv v = PairingSpace.equiv B v :=
+theorem equivContRepresentation_apply (hB : IsInvariantSesqForm ρ B) (v : V) :
+    hB.equivContRepresentation v = PairingSpace.equiv B v :=
   (rfl)
 
 end Representation.IsInvariantSesqForm

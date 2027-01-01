@@ -48,6 +48,9 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_and_unitarilyEquivalent`: a nonzero
   bounded intertwining map `T` from an irreducible unitary representation to a unitary
   representation has closed range, and its source is unitarily equivalent to that range.
+* `ContRepresentation.IsTopologicallyIrreducible.unitarilyEquivalent_of_ne_zero`: irreducible
+  unitary representations with a nonzero bounded intertwining map between them are unitarily
+  equivalent.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_unitarilyEquivalent_subrepresentation`: an
   irreducible unitary representation with a nonzero bounded intertwining map to a unitary
   representation `σ` is unitarily equivalent to a closed subrepresentation of `σ`.
@@ -163,6 +166,16 @@ theorem isClosed_range_and_unitarilyEquivalent (hirr : π.IsTopologicallyIrreduc
   refine ⟨by rwa [hrange] at hclosed, unitarilyEquivalent_iff.2
     ⟨J.equivRange.trans (LinearIsometryEquiv.ofEq _ _ hrange), fun g v ↦ Subtype.ext ?_⟩⟩
   simpa using hJ g v
+
+/-- Two topologically irreducible unitary representations on Hilbert spaces with a nonzero bounded
+intertwining map from one to the other are unitarily equivalent. -/
+theorem unitarilyEquivalent_of_ne_zero (hirr : π.IsTopologicallyIrreducible) (hπ : π.IsUnitary)
+    (hσirr : σ.IsTopologicallyIrreducible) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ}
+    (hT : T ≠ 0) : π.UnitarilyEquivalent σ := by
+  have htop : T.toIntertwiningMap.range = ⊤ :=
+    T.toIntertwiningMap.surjective_iff_range_eq_top.1 (hσirr.surjective_of_ne_zero hπ hσ hT)
+  exact (hirr.isClosed_range_and_unitarilyEquivalent hπ hσ hT).2.trans (unitarilyEquivalent_iff.2
+    ⟨LinearIsometryEquiv.ofTop W _ (by simp [htop]), by simp⟩)
 
 /-- A topologically irreducible unitary representation with a nonzero bounded intertwining map to a
 unitary representation `σ` on a Hilbert space is unitarily equivalent to the restriction of `σ` to a

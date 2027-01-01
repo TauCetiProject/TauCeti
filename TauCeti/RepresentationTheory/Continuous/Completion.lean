@@ -31,15 +31,17 @@ unitary representation on a Hilbert space that contains `π` as a dense subrepre
 
 ## Main results
 
-* `ContRepresentation.isTopologicallyIrreducible_of_completion`: a representation is topologically
-  irreducible if its completion is.
+* `ContRepresentation.isTopologicallyIrreducible_of_completion`: a representation on a Hausdorff
+  space is topologically irreducible if its completion is.
 * `ContRepresentation.IsUnitary.completion`: the completion of a unitary representation is
   unitary.
 * `ContRepresentation.IsUnitary.continuous_completion_apply`: it is strongly continuous if the
   given representation is.
-* `LinearIsometry.existsUnique_completion_equiv`, `LinearIsometry.unitarilyEquivalent_completion`:
-  an equivariant isometry of `π` onto a dense subspace of a representation on a Hilbert space
-  extends uniquely to a unitary equivalence from the completion of `π`.
+* `LinearIsometry.existsUnique_completion_equiv`: an equivariant isometry of `π` onto a dense
+  subspace of a representation on a Banach space extends uniquely to an equivariant isometric
+  isomorphism from the completion of `π`.
+* `LinearIsometry.unitarilyEquivalent_completion`: if that space is a Hilbert space, the completion
+  of `π` is unitarily equivalent to the representation on it.
 * `ContRepresentation.unitarilyEquivalent_completion_subrepresentation`: a representation on a
   Hilbert space is the completion of its restriction to any dense invariant subspace.
 -/
@@ -108,7 +110,7 @@ theorem toCompletion_apply (π : ContRepresentation R G V) (v : V) : π.toComple
   (rfl)
 
 /-- The embedding of a representation on a Hausdorff space into its completion is injective. -/
-theorem injective_toCompletion [T0Space V] (π : ContRepresentation R G V) :
+theorem toCompletion_injective [T0Space V] (π : ContRepresentation R G V) :
     Function.Injective π.toCompletion :=
   Completion.coe_injective V
 
@@ -130,10 +132,10 @@ theorem isTopologicallyIrreducible_of_completion [T0Space V] {π : ContRepresent
   -- The closure in the completion of a closed invariant subspace `S` of `V` meets `V` in `S`.
   let S' := (S.map Completion.toComplL.toLinearMap).topologicalClosure
   have hS' (v : V) : (v : Completion V) ∈ S' ↔ v ∈ S := by
-    have := (Completion.isUniformInducing_coe V).isInducing.closure_eq_preimage_closure_image
+    have h := (Completion.isUniformInducing_coe V).isInducing.closure_eq_preimage_closure_image
       (S : Set V)
-    rw [hS.closure_eq] at this
-    exact (Set.ext_iff.1 this v).symm
+    rw [hS.closure_eq] at h
+    simpa [S', ← SetLike.mem_coe] using (Set.ext_iff.1 h v).symm
   refine (h S' (Submodule.isClosed_topologicalClosure _) fun g x hx ↦ ?_).imp (fun h0 ↦ ?_)
     fun h1 ↦ ?_
   · refine map_mem_closure (π.completion g).continuous hx ?_
@@ -172,6 +174,35 @@ theorem _root_.ContIntertwiningMap.completion_ext {U : Type*} [AddCommGroup U] [
 
 end Uniform
 
+section NormedSpace
+
+variable {𝕜 G V W : Type*} [NormedField 𝕜] [Monoid G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
+  [NormedAddCommGroup W] [NormedSpace 𝕜 W] {π : ContRepresentation 𝕜 G V}
+  {ρ : ContRepresentation 𝕜 G W}
+
+/-- **The universal property of the completion for isometries.** An equivariant isometric embedding
+`J` of `π` with dense image in a representation `ρ` on a Banach space extends uniquely to an
+isometric isomorphism of the completion of `V` with that space, and the extension is equivariant. -/
+theorem _root_.LinearIsometry.existsUnique_completion_equiv [CompleteSpace W] (J : V →ₗᵢ[𝕜] W)
+    (hJ : DenseRange J) (hJρ : ∀ g v, J (π g v) = ρ g (J v)) :
+    ∃! e : Completion V ≃ₗᵢ[𝕜] W, (∀ v : V, e v = J v) ∧
+      ∀ g x, e (π.completion g x) = ρ g (e x) := by
+  let e : Completion V ≃ₗᵢ[𝕜] W :=
+    (LinearEquiv.refl 𝕜 V).extendOfIsometry Completion.toComplₗᵢ.toLinearMap J.toLinearMap
+      Completion.denseRange_coe hJ fun v ↦ by simp
+  have he (v : V) : e v = J v :=
+    (LinearEquiv.refl 𝕜 V).extendOfIsometry_eq Completion.toComplₗᵢ.toLinearMap J.toLinearMap
+      Completion.denseRange_coe hJ _ v
+  refine ⟨e, ⟨he, fun g x ↦ ?_⟩, fun e' ⟨he', _⟩ ↦ LinearIsometryEquiv.coe_injective <|
+    Completion.ext e'.continuous e.continuous fun v ↦ (he' v).trans (he v).symm⟩
+  induction x using Completion.induction_on with
+  | hp =>
+    exact isClosed_eq (e.continuous.comp (ContinuousLinearMap.continuous _))
+      ((ContinuousLinearMap.continuous _).comp e.continuous)
+  | ih v => rw [completion_apply_coe, he, he, hJρ]
+
+end NormedSpace
+
 section InnerProductSpace
 
 variable {𝕜 G V W : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
@@ -196,28 +227,6 @@ theorem IsUnitary.continuous_completion_apply [TopologicalSpace G] (hπ : π.IsU
       exact ((Completion.continuous_coe V).comp (hc v)).congr fun g ↦
         (completion_apply_coe π g v).symm) x
 
-/-- **The universal property of the completion of a unitary representation.** An equivariant
-isometric embedding `J` of `π` with dense image in a representation `ρ` on a Hilbert space extends
-uniquely to an isometric isomorphism of the completion of `V` with that space, and the extension is
-equivariant. -/
-theorem _root_.LinearIsometry.existsUnique_completion_equiv [CompleteSpace W] (J : V →ₗᵢ[𝕜] W)
-    (hJ : DenseRange J) (hJρ : ∀ g v, J (π g v) = ρ g (J v)) :
-    ∃! e : Completion V ≃ₗᵢ[𝕜] W, (∀ v : V, e v = J v) ∧
-      ∀ g x, e (π.completion g x) = ρ g (e x) := by
-  let e : Completion V ≃ₗᵢ[𝕜] W :=
-    (LinearEquiv.refl 𝕜 V).extendOfIsometry Completion.toComplₗᵢ.toLinearMap J.toLinearMap
-      Completion.denseRange_coe hJ fun v ↦ by simp
-  have he (v : V) : e v = J v :=
-    (LinearEquiv.refl 𝕜 V).extendOfIsometry_eq Completion.toComplₗᵢ.toLinearMap J.toLinearMap
-      Completion.denseRange_coe hJ _ v
-  refine ⟨e, ⟨he, fun g x ↦ ?_⟩, fun e' ⟨he', _⟩ ↦ LinearIsometryEquiv.coe_injective <|
-    Completion.ext e'.continuous e.continuous fun v ↦ (he' v).trans (he v).symm⟩
-  induction x using Completion.induction_on with
-  | hp =>
-    exact isClosed_eq (e.continuous.comp (ContinuousLinearMap.continuous _))
-      ((ContinuousLinearMap.continuous _).comp e.continuous)
-  | ih v => rw [completion_apply_coe, he, he, hJρ]
-
 /-- A representation on a Hilbert space with a dense equivariant isometric image of `π` is
 unitarily equivalent to the completion of `π`. -/
 theorem _root_.LinearIsometry.unitarilyEquivalent_completion [CompleteSpace W] (J : V →ₗᵢ[𝕜] W)
@@ -236,7 +245,8 @@ theorem unitarilyEquivalent_completion_subrepresentation [CompleteSpace V] {S : 
 /-- A representation on a Hilbert space is unitarily equivalent to its completion. -/
 theorem unitarilyEquivalent_completion_self [CompleteSpace V] (π : ContRepresentation 𝕜 G V) :
     π.completion.UnitarilyEquivalent π :=
-  (LinearIsometry.id (R := 𝕜) (E := V)).unitarilyEquivalent_completion denseRange_id fun _ _ ↦ rfl
+  (LinearIsometry.id (R := 𝕜) (E := V)).unitarilyEquivalent_completion denseRange_id
+    fun _ _ ↦ by simp
 
 end InnerProductSpace
 

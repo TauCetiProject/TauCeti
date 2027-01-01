@@ -19,7 +19,7 @@ Checks for `Representation.IsInvariantSesqForm.hilbertCompletion` and
 * For the trivial action of a profinite group on an incomplete inner product space `V`, for instance
   an infinite direct sum of lines, every vector of the completion is smooth, so the smooth vectors
   are more than `V`. The action on `V` is smooth but not admissible. So admissibility cannot be
-  dropped in `ContRepresentation.completionSmoothVectorsEquiv`.
+  dropped in `ContRepresentation.equivCompletionSmoothVectors`.
 -/
 
 public section
