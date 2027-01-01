@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import TauCeti.CategoryTheory.Limits.Pi
+public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 
 /-!
 # Indexed products of preadditive categories
@@ -13,7 +14,8 @@ public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 An indexed product `∀ i, C i` of preadditive categories is preadditive, with componentwise addition
 of morphisms. Evaluation and reindexing are additive, and a functor into the product is
 additive when its components are. More generally, in a product of categories with zero
-morphisms, binary biproducts are computed componentwise whenever they exist in the factors.
+morphisms, evaluation preserves binary biproducts. When the components admit biproducts,
+so do the families, and `(Pi.eval C i).mapBiprod X Y` identifies `(X ⊞ Y) i` with `X i ⊞ Y i`.
 -/
 
 public section
@@ -73,36 +75,32 @@ instance preservesZeroMorphisms_eval (i : I) : (eval C i).PreservesZeroMorphisms
 
 -- `CategoryTheory.pi.hasLimit_of_hasLimit_comp_eval` does not apply: it asks for the index type `I`
 -- and the shape of the limit to lie in the universe `v` of the morphisms.
-private noncomputable def binaryBiproductData (X Y : ∀ i, C i)
-    [∀ i, HasBinaryBiproduct (X i) (Y i)] : BinaryBiproductData X Y where
-  bicone :=
-    { pt := fun i ↦ X i ⊞ Y i
-      fst := fun _ ↦ biprod.fst
-      snd := fun _ ↦ biprod.snd
-      inl := fun _ ↦ biprod.inl
-      inr := fun _ ↦ biprod.inr
-      inl_fst := funext fun _ ↦ biprod.inl_fst
-      inl_snd := funext fun _ ↦ biprod.inl_snd
-      inr_fst := funext fun _ ↦ biprod.inr_fst
-      inr_snd := funext fun _ ↦ biprod.inr_snd }
-  isBilimit :=
-    { isLimit := BinaryFan.IsLimit.mk _ (fun f g i ↦ biprod.lift (f i) (g i))
-        (fun _ _ ↦ funext fun _ ↦ biprod.lift_fst _ _)
-        (fun _ _ ↦ funext fun _ ↦ biprod.lift_snd _ _)
-        (fun _ _ _ hf hg ↦ funext fun i ↦ biprod.hom_ext _ _
-          ((congrFun hf i).trans (biprod.lift_fst _ _).symm)
-          ((congrFun hg i).trans (biprod.lift_snd _ _).symm))
-      isColimit := BinaryCofan.IsColimit.mk _ (fun f g i ↦ biprod.desc (f i) (g i))
-        (fun _ _ ↦ funext fun _ ↦ biprod.inl_desc _ _)
-        (fun _ _ ↦ funext fun _ ↦ biprod.inr_desc _ _)
-        (fun _ _ _ hf hg ↦ funext fun i ↦ biprod.hom_ext' _ _
-          ((congrFun hf i).trans (biprod.inl_desc _ _).symm)
-          ((congrFun hg i).trans (biprod.inr_desc _ _).symm)) }
-
 /-- Two families admit a biproduct if their components do. -/
 instance hasBinaryBiproduct (X Y : ∀ i, C i) [∀ i, HasBinaryBiproduct (X i) (Y i)] :
-    HasBinaryBiproduct X Y :=
-  .mk (binaryBiproductData X Y)
+    HasBinaryBiproduct X Y := .mk
+  { bicone :=
+      { pt := fun i ↦ X i ⊞ Y i
+        fst := fun _ ↦ biprod.fst
+        snd := fun _ ↦ biprod.snd
+        inl := fun _ ↦ biprod.inl
+        inr := fun _ ↦ biprod.inr
+        inl_fst := funext fun _ ↦ biprod.inl_fst
+        inl_snd := funext fun _ ↦ biprod.inl_snd
+        inr_fst := funext fun _ ↦ biprod.inr_fst
+        inr_snd := funext fun _ ↦ biprod.inr_snd }
+    isBilimit :=
+      { isLimit := BinaryFan.IsLimit.mk _ (fun f g i ↦ biprod.lift (f i) (g i))
+          (fun _ _ ↦ funext fun _ ↦ biprod.lift_fst _ _)
+          (fun _ _ ↦ funext fun _ ↦ biprod.lift_snd _ _)
+          (fun _ _ _ hf hg ↦ funext fun i ↦ biprod.hom_ext _ _
+            ((congrFun hf i).trans (biprod.lift_fst _ _).symm)
+            ((congrFun hg i).trans (biprod.lift_snd _ _).symm))
+        isColimit := BinaryCofan.IsColimit.mk _ (fun f g i ↦ biprod.desc (f i) (g i))
+          (fun _ _ ↦ funext fun _ ↦ biprod.inl_desc _ _)
+          (fun _ _ ↦ funext fun _ ↦ biprod.inr_desc _ _)
+          (fun _ _ _ hf hg ↦ funext fun i ↦ biprod.hom_ext' _ _
+            ((congrFun hf i).trans (biprod.inl_desc _ _).symm)
+            ((congrFun hg i).trans (biprod.inr_desc _ _).symm)) } }
 
 /-- An indexed product of categories with binary biproducts has binary biproducts. -/
 instance hasBinaryBiproducts [∀ i, HasBinaryBiproducts (C i)] :
@@ -112,11 +110,7 @@ instance hasBinaryBiproducts [∀ i, HasBinaryBiproducts (C i)] :
 /-- A decomposition in the product amounts to a decomposition in every factor. -/
 theorem nonempty_iso_biprod_iff (X Y Z : ∀ i, C i) [∀ i, HasBinaryBiproduct (Y i) (Z i)] :
     Nonempty (X ≅ Y ⊞ Z) ↔ ∀ i, Nonempty (X i ≅ Y i ⊞ Z i) := by
-  let e : (fun i ↦ Y i ⊞ Z i) ≅ Y ⊞ Z :=
-    biprod.uniqueUpToIso Y Z (binaryBiproductData Y Z).isBilimit
-  constructor
-  · rintro ⟨f⟩ i
-    exact ⟨isoApp (f ≪≫ e.symm) i⟩
-  · exact fun h ↦ ⟨(isoMk fun i ↦ (h i).some) ≪≫ e⟩
+  let e (i : I) : (Y ⊞ Z) i ≅ Y i ⊞ Z i := (eval C i).mapBiprod Y Z
+  exact ⟨fun ⟨f⟩ i ↦ ⟨isoApp f i ≪≫ e i⟩, fun h ↦ ⟨isoMk fun i ↦ (h i).some ≪≫ (e i).symm⟩⟩
 
 end CategoryTheory.Pi
