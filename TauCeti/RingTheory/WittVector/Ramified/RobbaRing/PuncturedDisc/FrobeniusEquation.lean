@@ -200,14 +200,13 @@ theorem exists_forall_mulVec_puncturedDiscFrobenius_sub_eq [DecidableEq κ]
           V.map (puncturedDiscRestrict hpow hπ hc r≤qr) *ᵥ
             (puncturedDiscFrobenius hpow hπ hc r ∘ x) -
         puncturedDiscRestrict hpow hπ hc r≤qr ∘ x = y := by
-  obtain ⟨N, hN⟩ := exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le
+  obtain ⟨N, C, hC⟩ := exists_forall_mulVec_boundaryFrobenius_sub_eq_norm_le
     (U := V.map (puncturedDiscToInterval hr r≤qr le_rfl)) (by
       convert hV using 1
       ext i j
       simp [boundaryRestrict_apply])
   refine ⟨N, fun n hn y ↦ ?_⟩
-  obtain ⟨C, hC⟩ := hN n hn
-  obtain ⟨x, hx, -⟩ := hC (puncturedDiscToInterval hr le_rfl le_rfl ∘ y)
+  obtain ⟨x, hx, -⟩ := hC n hn (puncturedDiscToInterval hr le_rfl le_rfl ∘ y)
   obtain ⟨X, ⟨-, hX⟩, -⟩ :=
     existsUnique_puncturedDiscToInterval_eq_and_mulVec_puncturedDiscFrobenius_sub_eq hr
     (M := puncturedDiscUniformizer hpow hπ hc r ^ (-n) •

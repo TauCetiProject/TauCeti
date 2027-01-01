@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
 import TauCeti.Analysis.Normed.Group.ControlledClosure
+import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -46,6 +47,8 @@ circle with exponent `r` or `t`, at the cost of a constant factor in the bound o
   a difference of functions on the two annuli of at most the same norm.
 * `TauCeti.RamifiedWittVector.exists_intervalRingRestrict_sub_eq_norm_le_rpow`: such a difference
   with a threshold `δ > 0`, which controls the norms of the two functions on the outer circles.
+* `TauCeti.RamifiedWittVector.isCoprime_intervalRing_iff`: two functions generate the unit ideal if
+  and only if their restrictions to the two annuli do.
 
 ## References
 
@@ -285,5 +288,36 @@ theorem existsUnique_intervalRingRestrict_eq
     exact ⟨x, max_lt hx.1 hx.2⟩
   obtain ⟨x, hx⟩ := hyz
   exact ⟨x, Prod.ext_iff.1 hx, fun x' hx' ↦ hρ.injective ((Prod.ext_iff.2 hx').trans hx.symm)⟩
+
+/-- **Coprimality is local for the cover of an annulus by two overlapping annuli**: two functions
+on `[r, t]` generate the unit ideal if and only if their restrictions to `[r, s']` and to `[s, t]`
+do. -/
+theorem isCoprime_intervalRing_iff
+    {x y : B[hr, ((hr.trans_le hrs).trans_le hss').trans_le hst]} :
+    IsCoprime x y ↔
+      IsCoprime (intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst x)
+          (intervalRingRestrict hpow hπ hc hr _ le_rfl (hrs.trans hss') hst y) ∧
+        IsCoprime (intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl x)
+          (intervalRingRestrict hpow hπ hc hr _ hrs (hss'.trans hst) le_rfl y) := by
+  have hs := hr.trans_le hrs
+  have hs' := hs.trans_le hss'
+  have ht := hs'.trans_le hst
+  let g₁ := (intervalRingRestrict hpow hπ hc hr ht le_rfl (hrs.trans hss') hst).toRingHom
+  let g₂ := (intervalRingRestrict hpow hπ hc hr ht hrs (hss'.trans hst) le_rfl).toRingHom
+  refine ⟨fun h ↦ ⟨h.map g₁, h.map g₂⟩, fun ⟨⟨a₁, b₁, h₁⟩, a₂, b₂, h₂⟩ ↦ ?_⟩
+  refine IsCoprime.of_map_of_forall_exists_sub_eq (g := g₁.prod g₂)
+    (d₀ := (intervalRingRestrict hpow hπ hc hr hs' hrs hss' le_rfl).toRingHom.comp (.fst _ _))
+    (d₁ := (intervalRingRestrict hpow hπ hc hs ht le_rfl hss' hst).toRingHom.comp (.snd _ _))
+    ?_ ?_ ?_ ?_ ⟨(a₁, a₂), (b₁, b₂), Prod.ext h₁ h₂⟩
+  · intro x x' h
+    exact (existsUnique_intervalRingRestrict_eq hrs hss' hst (by simp [g₁, g₂])).unique
+      (Prod.ext_iff.1 h) ⟨rfl, rfl⟩
+  · ext x
+    simp [g₁, g₂]
+  · exact fun p hp ↦ (existsUnique_intervalRingRestrict_eq hrs hss' hst hp).exists.imp
+      fun _ h ↦ Prod.ext h.1 h.2
+  · intro w
+    obtain ⟨y, z, h, -⟩ := exists_intervalRingRestrict_sub_eq hrs hss' hst w
+    exact ⟨(y, z), h⟩
 
 end TauCeti.RamifiedWittVector

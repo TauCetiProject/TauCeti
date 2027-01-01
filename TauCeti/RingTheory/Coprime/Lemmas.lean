@@ -40,6 +40,10 @@ Powers of distinct rational primes are pairwise coprime in any commutative ring,
 `Finset.prod_primes_dvd` gives only the squarefree product `∏ p ∈ P, p`. In particular a positive
 integer `n` divides `z` in any commutative ring as soon as each prime power `p ^ v_p(n)` does.
 
+Coprimality can be checked on a cover whose first Čech cohomology vanishes: two coefficients for a
+Bézout identity are unique up to a multiple of `(y, -x)`, so the obstruction to gluing local
+identities `a x + b y = 1` is a class in this cohomology group.
+
 An element `a` acts bijectively on every module each of whose elements is killed by some element
 coprime to `a`, for instance on a module all of whose elements are killed by powers of a fixed `b`
 coprime to `a`: if `u * a + v * b = 1`, then `u` inverts the action of `a` on the elements killed by
@@ -66,6 +70,8 @@ endomorphism, is nonzero, and so is that image, in any nontrivial commutative se
   `a² + a b + b²`.
 * `IsCoprime.mul_add_mul_of_isUnit`: an invertible linear change `(a x + b y, c x + d y)` of a
   coprime pair is coprime.
+* `IsCoprime.of_map_of_forall_exists_sub_eq`: coprimality descends along the equalizer of two ring
+  homomorphisms whose difference is surjective.
 * `Finset.prod_primes_pow_dvd`: prime powers dividing `z` combine to their product.
 * `TauCeti.natCast_pow_multiplicity_dvd`: `p ^ v_p(n)` divides `n` in any semiring.
 * `TauCeti.natCast_dvd_iff_forall_pow_multiplicity_dvd`: `n ∣ z` iff `p ^ v_p(n) ∣ z` for each
@@ -148,6 +154,34 @@ theorem IsCoprime.mul_add_mul_of_isUnit {x y c d : R} (h : IsCoprime x y)
   -- `Y = c x + d y`
   exact ⟨e * (u * d - v * c), e * (v * a - u * b), by
     linear_combination (e * (a * d - b * c)) * huv + he⟩
+
+/-- **Coprimality descends along an equalizer without first cohomology.** Let `g : R → P` be the
+equalizer of two ring homomorphisms `d₀, d₁ : P → C` whose difference is surjective. If the images
+of `x` and `y` in `P` are coprime, then so are `x` and `y`. For instance, `P` can be the product of
+the rings of functions on the members of a cover, and `C` that of the overlaps. -/
+theorem IsCoprime.of_map_of_forall_exists_sub_eq {P C : Type*} [CommRing P] [CommRing C]
+    {g : R →+* P} (hg : Function.Injective g) {d₀ d₁ : P →+* C} (h : d₀.comp g = d₁.comp g)
+    (hP : ∀ p, d₀ p = d₁ p → ∃ z, g z = p) (hC : ∀ w, ∃ p, d₀ p - d₁ p = w) {x y : R}
+    (hxy : IsCoprime (g x) (g y)) : IsCoprime x y := by
+  obtain ⟨a, b, hab⟩ := hxy
+  have hx := RingHom.congr_fun h x
+  have hy := RingHom.congr_fun h y
+  have h₀ := congrArg d₀ hab
+  have h₁ := congrArg d₁ hab
+  simp only [RingHom.comp_apply, map_add, map_mul, map_one] at hx hy h₀ h₁
+  rw [hx, hy] at h₀
+  -- The two images of the coefficients `(a, b)` differ by a multiple of `(y, -x)`. Modify `a` and
+  -- `b` by such a multiple so that the images agree.
+  obtain ⟨p, hp⟩ := hC (d₀ a * d₁ b - d₁ a * d₀ b)
+  obtain ⟨a', ha'⟩ := hP (a - p * g y) (by
+    simp only [map_sub, map_mul, hy]
+    linear_combination d₁ a * h₀ - d₀ a * h₁ - d₁ (g y) * hp)
+  obtain ⟨b', hb'⟩ := hP (b + p * g x) (by
+    simp only [map_add, map_mul, hx]
+    linear_combination d₁ b * h₀ - d₀ b * h₁ + d₁ (g x) * hp)
+  refine ⟨a', b', hg ?_⟩
+  rw [map_add, map_mul, map_mul, ha', hb', map_one, ← hab]
+  ring
 
 /-- If `(p : R) ^ e p` divides `z` for each prime `p` in a finite set `P`, then so does the product
 `∏ p ∈ P, (p : R) ^ e p`: distinct primes give pairwise coprime prime powers. -/

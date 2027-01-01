@@ -196,10 +196,8 @@ theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d
   obtain ⟨w, hw, hw1, hwn⟩ := exists_pow_eq_zpow n.succ_ne_zero hc hd
   obtain ⟨θ, hθ0, hθ, h⟩ :=
     exists_forall_boundaryFrobenius_add_boundaryRestrict_eq_norm_le hpow hπ hc hr hw hw1
-  obtain ⟨D, hD, h⟩ := h 1
   lift w to NNReal using hw.le
   lift θ to NNReal using hθ0.le
-  lift D to NNReal using hD
   let π₁ := intervalRingUniformizer hpow hπ hc hr (mul_pos (Nat.cast_pos.2 Nat.card_pos) hr :
     0 < q * r)
   refine AddMonoidHom.exists_forall_apply_eq_norm_le_of_cyclic
@@ -207,7 +205,7 @@ theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d
     (ρ := (boundaryRestrict hpow hπ hc hr : B₁ →+ B₀)) (μ := fun x ↦ ((π₁ ^ d : B₁ˣ) : B₁) * x)
     (ν := .mulLeft ((intervalRingUniformizer hpow hπ hc hr hr ^ (-d) : B₀ˣ) : B₀))
     (T := (standardDifference hpow hπ hc hr n d).toAddMonoidHom)
-    (w := w) (θ := θ) (D := D) (K := ⟨c ^ d, hcd.le⟩) continuous_standardDifference
+    (w := w) (θ := θ) (D := w⁻¹) (K := ⟨c ^ d, hcd.le⟩) continuous_standardDifference
     (fun x ↦ by simp) (fun x i ↦ by simp)
     (by exact_mod_cast hθ) (fun x ↦ ?_) (fun y ↦ ?_) (fun x ↦ ?_)
     (fun x ↦ ?_) fun y ↦ ?_
@@ -216,10 +214,12 @@ theorem exists_forall_standardDifference_eq_norm_le_of_pos (n : ℕ) (hd : 0 < d
     simp
   · simp [hwn, π₁]
   · exact (norm_intervalRingUniformizer_zpow_mul ..).le
-  · obtain ⟨a, b, h, ha, hb, hab⟩ := h y
-    simp only [pow_one] at ha hb
-    refine ⟨a, b, by simpa [← h] using by positivity, ?_, hb, hab⟩
-    rwa [mul_right_comm, NNReal.coe_inv, ← div_eq_mul_inv, le_div_iff₀' hw]
+  · obtain ⟨a, b, h, ha, hb, ha', hb'⟩ := h 1 y
+    simp only [pow_one] at ha hb ha'
+    refine ⟨a, b, by simpa [← h] using by positivity, ?_, hb, ?_, hb'.trans ?_⟩
+    · rwa [mul_right_comm, NNReal.coe_inv, ← div_eq_mul_inv, le_div_iff₀' hw]
+    · rwa [NNReal.coe_inv, le_inv_mul_iff₀ hw]
+    · exact le_mul_of_one_le_left (norm_nonneg y) (one_le_inv₀ hw |>.2 hw1.le)
 
 /-- **Vanishing of `H¹` in positive slope.** For `d > 0`, the map `F - 1` of the cyclic Frobenius
 module of rank `n + 1` and degree `d` is surjective. -/
