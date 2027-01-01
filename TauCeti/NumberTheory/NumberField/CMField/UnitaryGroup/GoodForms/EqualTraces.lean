@@ -37,9 +37,11 @@ Let `c` be a tuple with an irreducible component `c x`, where `K x` is algebraic
 multiplied on the left by a spherical element then yields a test function cuspidal at `w x`
 (`TauCeti.isCuspidalAt_convIndicator_tupleIdempotent`). Let `ρ j` and `ρ j'` be unitary
 representations of rank at least `2` with finite-dimensional invariants at every compact open
-subgroup, and suppose they have equal traces on test functions that are cuspidal at `w x` and have a
-simple zero at some split place. Then `A * τ.asAlgebraHom (tupleIdempotent T ι c)` has the same
-trace on both (`TauCeti.trace_mul_tupleIdempotent_eq`).
+subgroup, and suppose they have equal traces on test functions that are cuspidal at `w x` and for
+which, at some split place `v`, every element of the support has integral `v`-component whose
+reduced characteristic polynomial has a simple root at zero. Then
+`A * τ.asAlgebraHom (tupleIdempotent T ι c)` has the same trace on both
+(`TauCeti.trace_mul_tupleIdempotent_eq`).
 
 Fix `i₀ : σ`. Every good tuple has an irreducible component at some `x` with `π x = π i₀`. So if
 every `K i` is algebraically closed, every `T i` is injective on the roots of unity attached to
@@ -50,14 +52,16 @@ away from `w` on the good forms of `ρ j` and `ρ j'`
 characteristic polynomials (`AlgHom.charpoly_apply_eq_of_trace_eq`), equal determinants
 (`LinearMap.det_eq_of_charpoly_eq`), and equal dimensions (`A = 1`) follow directly.
 
-Finally, suppose that the full principal-level invariants of `ρ j` and `ρ j'` are
-finite-dimensional, that on both representations pairing with a principal-level invariant vector is
-unchanged by the part of the principal level supported away from `w`, and that every spherical
-Hecke operator away from `w` has the same trace on two residue images. Then any pair of
+Finally, suppose that for a finite family of representations `ρ (idx b)` the full principal-level
+invariants are finite-dimensional, pairing with a principal-level invariant vector is unchanged by
+the part of the principal level supported away from `w`, and every spherical Hecke operator away
+from `w` has the same trace on each residue image as on a reference member `j₀`. Then any family of
 endomorphisms of the principal-level invariants whose matrix coefficients are given by a common
 convergent off-level translate series (in particular the Rallis series) is realized by a single
-spherical Hecke operator, preserves both residue images, and has the same determinant on both
-(`TauCeti.exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates`).
+spherical Hecke operator, preserves every residue image, and has the same determinant on each as on
+`j₀` (`TauCeti.exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates`, with
+pair specialization
+`TauCeti.exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates_pair`).
 
 ## Attribution
 
@@ -165,11 +169,12 @@ include hτ hτ' hw hconj in
 /-- **Equal traces for an irreducible tuple idempotent.** Suppose `ρ j` and `ρ j'` are unitary
 representations of `G_f` of rank at least `2` with finite-dimensional spaces of vectors fixed by
 every compact open subgroup, and suppose they have equal traces on test functions that are cuspidal
-at `w x` and have a simple zero at some split place `v`. Suppose also that `K x` is algebraically
-closed, that `c x` is irreducible, and that `T x` is injective on the `(q ^ deg P - 1)`-th roots of
-unity for every irreducible `P ∣ c x`, with `q` the order of the residue field at `w x`. Then for
-every spherical Hecke operator `A` away from `w`, the operators `A * τ(e_c)` and `A * τ'(e_c)` have
-the same trace on the principal-level invariants. -/
+at `w x` and for which, at some split place `v`, every element of the support has integral
+`v`-component whose reduced characteristic polynomial has a simple root at zero. Suppose also that
+`K x` is algebraically closed, that `c x` is irreducible, and that `T x` is injective on the
+`(q ^ deg P - 1)`-th roots of unity for every irreducible `P ∣ c x`, with `q` the order of the
+residue field at `w x`. Then for every spherical Hecke operator `A` away from `w`, the operators
+`A * τ(e_c)` and `A * τ'(e_c)` have the same trace on the principal-level invariants. -/
 theorem trace_mul_tupleIdempotent_eq (hn : 2 ≤ Fintype.card ι)
     (cV : InnerProductSpace.Core ℂ (V j))
     (hcV : ∀ g x y, cV.inner (ρ j g x) (ρ j g y) = cV.inner x y)
@@ -223,7 +228,7 @@ theorem trace_mul_tupleIdempotent_eq (hn : 2 ≤ Fintype.card ι)
   have hf_mem : f ∈ U.toSubgroup.toSubmonoid.universalLevelAlgebra ℂ :=
     mul_mem
       (Subgroup.mem_sphericalSubalgebra_iff_mapDomainAlgHom_mem_universalLevelAlgebra.mp a.property)
-      (Subgroup.mapDomain_mem_universalLevelAlgebra_of_forall_conj_mem fun g _ k hk ↦
+      (Submonoid.mapDomain_mem_universalLevelAlgebra_of_forall_conj_mem fun g _ k hk ↦
         (Subgroup.mem_normalizer_iff''.mp
           (integralAdelicUnitaryGroup_le_normalizer_residueLevel_bot (s g).property) k).mp hk)
   have hf_cusp : IsCuspidalAt (hconj x x) (convIndicator ℂ U hU f).val :=
@@ -265,9 +270,11 @@ fixed by every compact open subgroup. Let every `K i` be algebraically closed an
 injective on the `(q ^ deg P - 1)`-th roots of unity for irreducible `P` of degree at most `|ι|`,
 with `q` the order of the residue field at `w i`. Fix `i₀ : σ` and suppose that, for every `x` with
 `π x = π i₀`, the two representations have equal traces on test functions that are cuspidal at
-`w x` and have a simple zero at some split place. Then every spherical Hecke operator `A` away from
-`w` has the same trace on the good forms of `ρ j` and `ρ j'`. No irreducibility is assumed: every
-good tuple has an irreducible component at some `x` with `π x = π i₀`. -/
+`w x` and for which, at some split place `v`, every element of the support has integral
+`v`-component whose reduced characteristic polynomial has a simple root at zero. Then every
+spherical Hecke operator `A` away from `w` has the same trace on the good forms of `ρ j` and
+`ρ j'`. No irreducibility is assumed: every good tuple has an irreducible component at some `x`
+with `π x = π i₀`. -/
 theorem trace_heckeAlgebraAwayFromLevelOnResidueImage_goodIdempotent_eq {J : Type*}
     (hn : 2 ≤ Fintype.card ι)
     (cV : InnerProductSpace.Core ℂ (V j))
@@ -345,33 +352,95 @@ variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E]
   {𝕜 κ : Type*} [RCLike 𝕜] {V : κ → Type*}
   [∀ k, NormedAddCommGroup (V k)] [∀ k, InnerProductSpace 𝕜 (V k)]
   (ρ : ∀ k, Representation 𝕜 (finiteAdelicUnitaryGroup E ι) (V k))
-  {j j' : κ}
-  (τ : Representation 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
-    (invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype)))
-  (hτ : ∀ (g : integralAdelicUnitaryGroup E ι),
-    (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) →
-    ∀ v : invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype),
-    (τ (residuePi E ι w g) v : V j) = ρ j (g : finiteAdelicUnitaryGroup E ι) v)
-  (τ' : Representation 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
-    (invariants ((ρ j').comp (residueLevel E ι w ⊥).subtype)))
-  (hτ' : ∀ (g : integralAdelicUnitaryGroup E ι),
-    (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) →
-    ∀ v : invariants ((ρ j').comp (residueLevel E ι w ⊥).subtype),
-    (τ' (residuePi E ι w g) v : V j') = ρ j' (g : finiteAdelicUnitaryGroup E ι) v)
   (hw : Function.Injective w) (hconj : ∀ i l, (w i).conjPlace ≠ w l)
 
-include hτ hτ' hw hconj in
-/-- **Equal determinants of an off-level translate series on two residue images.** Suppose that
-the full spaces of principal-level invariants of `ρ j` and `ρ j'` are finite-dimensional, and that
-on both representations pairing with a principal-level invariant vector is unchanged by the elements
-of the principal level supported away from `w` (as for unitary representations). Suppose also that
-every spherical Hecke operator away from `w` has the same trace on the residue images
-`range (τ.asAlgebraHom e)` and `range (τ'.asAlgebraHom e')` inside these spaces, and that `R`, `R'`
-are endomorphisms of the full spaces whose matrix coefficients are given by a common convergent
-series `∑_i a i * ⟪y, ρ (g i) x⟫` of off-level translates (as in the Rallis inner product formula).
-Then one spherical Hecke operator away from `w` realizes both `R` and `R'`; in particular `R` and
-`R'` preserve the residue images and have the same determinant on them. -/
+include hw hconj in
+/-- **Equal determinants of an off-level translate series on a finite family of residue images.**
+Suppose that for a finite family of representations `ρ (idx b)` the full spaces of principal-level
+invariants are finite-dimensional, and that pairing with a principal-level invariant vector is
+unchanged by the elements of the principal level supported away from `w` (as for unitary
+representations). Suppose also that every spherical Hecke operator away from `w` has the same trace
+on each residue image `range ((τ b).asAlgebraHom (e b))` as on `j₀`, and that `R b` are
+endomorphisms of the full spaces whose matrix coefficients are given by a common convergent series
+`∑_i a i * ⟪y, ρ (idx b) (g i) x⟫` of off-level translates (as in the Rallis inner product formula).
+Then one spherical Hecke operator away from `w` realizes every `R b`; in particular every `R b`
+preserves its residue image and has the same determinant on it as `R j₀`. -/
 theorem exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates
+    {J : Type*} [Finite J] (idx : J → κ) (j₀ : J)
+    (τ : ∀ b, Representation 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
+      (invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype)))
+    (hτ : ∀ b (g : integralAdelicUnitaryGroup E ι),
+      (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) →
+      ∀ v : invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype),
+      (τ b (residuePi E ι w g) v : V (idx b)) = ρ (idx b) (g : finiteAdelicUnitaryGroup E ι) v)
+    (e : J → MonoidAlgebra 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))))
+    [∀ b, FiniteDimensional 𝕜 (invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype))]
+    (hρ : ∀ b (k : ↥(residueLevel E ι w ⊥ ⊓
+        supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ))
+      (y : invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype)) (z : V (idx b)),
+      ⟪(y : V (idx b)), ρ (idx b) (k : finiteAdelicUnitaryGroup E ι) z⟫_𝕜 =
+        ⟪(y : V (idx b)), z⟫_𝕜)
+    (htrace : ∀ b (A : (residueLevel E ι w ⊥).heckeAlgebraAwayFromLevel
+        (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ),
+      LinearMap.trace 𝕜 (LinearMap.range ((τ b).asAlgebraHom (e b)))
+          (heckeAlgebraAwayFromLevelOnResidueImage ρ (τ b) (hτ b) hw hconj (e b) A) =
+        LinearMap.trace 𝕜 (LinearMap.range ((τ j₀).asAlgebraHom (e j₀)))
+          (heckeAlgebraAwayFromLevelOnResidueImage ρ (τ j₀) (hτ j₀) hw hconj (e j₀) A))
+    {I : Type*} (g : I → supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) (a : I → 𝕜)
+    {R : ∀ b, Module.End 𝕜 (invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype))}
+    (hR : ∀ b (x y : invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype)),
+      HasSum (fun i ↦ a i * ⟪(y : V (idx b)), ρ (idx b) (g i) x⟫_𝕜) ⟪y, R b x⟫_𝕜) :
+    ∃ A : (residueLevel E ι w ⊥).heckeAlgebraAwayFromLevel
+        (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ,
+      (∀ b, A.val (idx b) = R b) ∧
+      ∃ hPR : ∀ b, ∀ x ∈ LinearMap.range ((τ b).asAlgebraHom (e b)),
+          R b x ∈ LinearMap.range ((τ b).asAlgebraHom (e b)),
+        ∀ b, ((R b).restrict (hPR b)).det = ((R j₀).restrict (hPR j₀)).det := by
+  let H := (residueLevel E ι w ⊥).heckeAlgebraAwayFromLevel
+    (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ
+  -- Lift each translate to a Hecke operator with the same matrix coefficients.
+  choose T hT using fun i ↦ exists_heckeAlgebraAwayFromLevel_inner_eq_inner_translate w ⊥ ρ (g i)
+  let F (b : J) := invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype)
+  let ev (b : J) : H →ₐ[𝕜] Module.End 𝕜 (F b) := (Pi.evalAlgHom 𝕜 (fun k ↦ Module.End 𝕜
+    (invariants ((ρ k).comp (residueLevel E ι w ⊥).subtype))) (idx b)).comp H.val
+  have ev_apply (b : J) (B : H) : ev b B = B.val (idx b) := by
+    simp only [ev, AlgHom.comp_apply, Pi.evalAlgHom_apply, Subalgebra.val_apply]
+  let P (b : J) : Submodule 𝕜 (F b) := LinearMap.range ((τ b).asAlgebraHom (e b))
+  have hP (b : J) (B : H) (x : F b) (hx : x ∈ P b) : ev b B x ∈ P b := by
+    rw [ev_apply]
+    exact heckeAlgebraAwayFromLevel_apply_mem_range ρ (τ b) (hτ b) hw hconj (e b) B hx
+  have hev (b : J) (B : H) : (ev b).restrictEnd (P b) (hP b) B =
+      heckeAlgebraAwayFromLevelOnResidueImage ρ (τ b) (hτ b) hw hconj (e b) B :=
+    LinearMap.ext fun x ↦ Subtype.ext <| by
+      rw [AlgHom.coe_restrictEnd_apply, ev_apply, coe_heckeAlgebraAwayFromLevelOnResidueImage_apply]
+  have hsum (b : J) (x y : F b) :
+      HasSum (fun i ↦ ⟪y, ev b (a i • T i) x⟫_𝕜) ⟪y, R b x⟫_𝕜 := by
+    convert hR b x y using 2 with i
+    rw [map_smul, ev_apply, LinearMap.smul_apply, inner_smul_right]
+    exact congrArg _ (hT i (idx b) (hρ b) x y)
+  obtain ⟨A, hA, hQ, hdet⟩ :=
+    AlgHom.exists_eq_and_det_restrict_eq_of_trace_eq_of_hasSum_inner_apply ev P hP j₀
+      (fun b B ↦ by rw [hev b B, hev j₀ B]; exact htrace b B) hsum
+  exact ⟨A, fun b ↦ (ev_apply b A).symm.trans (hA b), hQ, hdet⟩
+
+include hw hconj in
+/-- **Equal determinants of an off-level translate series on two residue images.** Specialization
+of `exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates` to a pair of
+representations `ρ j` and `ρ j'`. -/
+theorem exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates_pair
+    {j j' : κ}
+    (τ : Representation 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
+      (invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype)))
+    (hτ : ∀ (g : integralAdelicUnitaryGroup E ι),
+      (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) →
+      ∀ v : invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype),
+      (τ (residuePi E ι w g) v : V j) = ρ j (g : finiteAdelicUnitaryGroup E ι) v)
+    (τ' : Representation 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
+      (invariants ((ρ j').comp (residueLevel E ι w ⊥).subtype)))
+    (hτ' : ∀ (g : integralAdelicUnitaryGroup E ι),
+      (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι (⋃ i, {w i, (w i).conjPlace}) →
+      ∀ v : invariants ((ρ j').comp (residueLevel E ι w ⊥).subtype),
+      (τ' (residuePi E ι w g) v : V j') = ρ j' (g : finiteAdelicUnitaryGroup E ι) v)
     (e e' : MonoidAlgebra 𝕜 (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E))))
     [FiniteDimensional 𝕜 (invariants ((ρ j).comp (residueLevel E ι w ⊥).subtype))]
     [FiniteDimensional 𝕜 (invariants ((ρ j').comp (residueLevel E ι w ⊥).subtype))]
@@ -403,46 +472,16 @@ theorem exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_transl
         (hPR' : ∀ x ∈ LinearMap.range (τ'.asAlgebraHom e'),
           R' x ∈ LinearMap.range (τ'.asAlgebraHom e')),
         (R.restrict hPR).det = (R'.restrict hPR').det := by
-  let H := (residueLevel E ι w ⊥).heckeAlgebraAwayFromLevel
-    (supportedOn E ι (⋃ i, {w i, (w i).conjPlace})ᶜ) ρ
-  -- Lift each translate to a Hecke operator with the same matrix coefficients.
-  choose T hT using fun i ↦ exists_heckeAlgebraAwayFromLevel_inner_eq_inner_translate w ⊥ ρ (g i)
-  -- Compare the evaluations of the Hecke algebra at `j` (`true`) and at `j'` (`false`).
-  let idx : Bool → κ := fun b ↦ bif b then j else j'
-  let F (b : Bool) := invariants ((ρ (idx b)).comp (residueLevel E ι w ⊥).subtype)
-  have : ∀ b, FiniteDimensional 𝕜 (F b) := by rintro (_ | _) <;> assumption
-  let ev (b : Bool) : H →ₐ[𝕜] Module.End 𝕜 (F b) := (Pi.evalAlgHom 𝕜 (fun k ↦ Module.End 𝕜
-    (invariants ((ρ k).comp (residueLevel E ι w ⊥).subtype))) (idx b)).comp H.val
-  let P : ∀ b, Submodule 𝕜 (F b) :=
-    Bool.rec (LinearMap.range (τ'.asAlgebraHom e')) (LinearMap.range (τ.asAlgebraHom e))
-  let Q : ∀ b, Module.End 𝕜 (F b) := Bool.rec R' R
-  have hP : ∀ b B x, x ∈ P b → ev b B x ∈ P b := by
-    rintro (_ | _) B x hx
-    · exact heckeAlgebraAwayFromLevel_apply_mem_range ρ τ' hτ' hw hconj e' B hx
-    · exact heckeAlgebraAwayFromLevel_apply_mem_range ρ τ hτ hw hconj e B hx
-  have hev B : (ev true).restrictEnd (P true) (hP true) B =
-      heckeAlgebraAwayFromLevelOnResidueImage ρ τ hτ hw hconj e B :=
-    LinearMap.ext fun x ↦ Subtype.ext <| (AlgHom.coe_restrictEnd_apply _ _ _ B x).trans
-      (coe_heckeAlgebraAwayFromLevelOnResidueImage_apply ρ τ hτ hw hconj e B x).symm
-  have hev' B : (ev false).restrictEnd (P false) (hP false) B =
-      heckeAlgebraAwayFromLevelOnResidueImage ρ τ' hτ' hw hconj e' B :=
-    LinearMap.ext fun x ↦ Subtype.ext <| (AlgHom.coe_restrictEnd_apply _ _ _ B x).trans
-      (coe_heckeAlgebraAwayFromLevelOnResidueImage_apply ρ τ' hτ' hw hconj e' B x).symm
-  have hsum : ∀ b (x y : F b), HasSum (fun i ↦ ⟪y, ev b (a i • T i) x⟫_𝕜) ⟪y, Q b x⟫_𝕜 := by
-    have hterm b i (x y : F b) : ⟪y, ev b (a i • T i) x⟫_𝕜 = a i * ⟪y, (T i).val (idx b) x⟫_𝕜 := by
-      rw [map_smul, LinearMap.smul_apply, inner_smul_right]; rfl
-    rintro (_ | _) x y
-    · convert hR' x y using 2 with i
-      exact (hterm false i x y).trans (congrArg _ (hT i j' hρ' x y))
-    · convert hR x y using 2 with i
-      exact (hterm true i x y).trans (congrArg _ (hT i j hρ x y))
-  obtain ⟨A, hA, hQ, hdet⟩ :=
-    AlgHom.exists_eq_and_det_restrict_eq_of_trace_eq_of_hasSum_inner_apply ev P hP true (by
-      rintro (_ | _) B
-      · rw [hev B, hev' B]
-        exact (htrace B).symm
-      · rfl) hsum
-  exact ⟨A, hA true, hA false, hQ true, hQ false, (hdet false).symm⟩
+  have : ∀ b : Bool, FiniteDimensional 𝕜
+      (invariants ((ρ (Bool.rec j' j b)).comp (residueLevel E ι w ⊥).subtype)) := by
+    rintro (_ | _) <;> assumption
+  obtain ⟨A, hA, hPR, hdet⟩ :=
+    exists_heckeAlgebraAwayFromLevel_eq_and_det_restrict_eq_of_hasSum_translates
+      ρ hw hconj (Bool.rec j' j) true (Bool.rec τ' τ) (Bool.rec hτ' hτ) (Bool.rec e' e)
+      (Bool.rec hρ' hρ)
+      (fun b B ↦ by cases b with | false => exact (htrace B).symm | true => rfl)
+      g a (R := Bool.rec R' R) (Bool.rec hR' hR)
+  exact ⟨A, hA true, hA false, hPR true, hPR false, (hdet false).symm⟩
 
 end TranslateSeriesDet
 

@@ -15,10 +15,12 @@ import TauCeti.RepresentationTheory.HeckeAlgebra.TranslateSeries
 Cutting at a conjugation-stable set of residue places splits the residue level into a supported
 part and an off-level part that commute. The off-level part is the same as for the integral
 level, so finite relative index follows from compactness and openness of the integral level.
-Hence each off-level translate has the matrix coefficients of a Hecke element
+Hence, whenever pairing with a level-fixed vector is invariant under the off-level part of the
+level, each off-level translate has the matrix coefficients of a Hecke element
 (`TauCeti.finiteAdelicUnitaryGroup.exists_heckeAlgebraAwayFromLevel_inner_eq_inner_translate`).
-A convergent series of off-level translate coefficients on the residue-level spaces is then
-realized by one Hecke element when the scaled joint spherical action has finite-dimensional range.
+Under the same pairing-invariance hypothesis, a convergent series of off-level translate
+coefficients on the residue-level spaces is then realized by one Hecke element when the scaled
+joint spherical action has finite-dimensional range.
 
 These are the realizations used in `New.Data.exists_heckeAlgebra_inner_eq_inner_translate` and
 `New.Data.exists_hecke_eq_rallisOperator` in

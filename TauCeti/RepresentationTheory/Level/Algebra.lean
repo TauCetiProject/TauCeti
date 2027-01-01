@@ -68,9 +68,9 @@ and an element `a ∈ k[G]` lies in it if and only if `a` maps the basis vector
   the universal level algebra of a subgroup via `Representation.ofMulAction k G (G ⧸ K)`.
 * `Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff_mapDomain`: `a` lies in the universal level
   algebra of a subgroup `K` if and only if its coset function on `G ⧸ K` is left `K`-invariant.
-* `Subgroup.mapDomain_mem_universalLevelAlgebra_of_forall_conj_mem`: an element supported on
+* `Submonoid.mapDomain_mem_universalLevelAlgebra_of_forall_conj_mem`: an element supported on
   elements `g` with `g⁻¹ K g ⊆ K` (for instance on the normalizer of `K`) lies in the universal
-  level algebra of a subgroup `K`.
+  level algebra of a submonoid `K`.
 * `MonoidAlgebra.mapDomain_coeff_mul_apply_of_mem_universalLevelAlgebra`: for `b` in the universal
   level algebra of `K`, the coset function of `a * b` is the convolution `m ∗ (b ⋆ 1_K)` of the
   coset function `m` of `a` with that of `b`, so it depends on `a` only through `m`.
@@ -311,6 +311,24 @@ theorem mapDomain_mem_universalLevelAlgebra {k : Type u} {H : Type v} {G : Type 
     MonoidAlgebra.mapDomain f a ∈ (K.map f).universalLevelAlgebra k :=
   K.map_mapDomainAlgHom_universalLevelAlgebra_le f ⟨a, ha, rfl⟩
 
+/-- **Pushforward into the universal level algebra.** If `s : α → G` takes every point `x` of the
+support of `a` to an element with `(s x)⁻¹ K (s x) ⊆ K`, then the pushforward of `a` along `s`
+preserves the `K`-fixed vectors of every representation of `G`. The map `s` need not be
+multiplicative. -/
+theorem mapDomain_mem_universalLevelAlgebra_of_forall_conj_mem {k : Type u} {G : Type v}
+    {α : Type*} [CommSemiring k] [Group G] {K : Submonoid G} {s : α → G} {a : MonoidAlgebra k α}
+    (hs : ∀ x ∈ a.coeff.support, ∀ g ∈ K, (s x)⁻¹ * g * s x ∈ K) :
+    MonoidAlgebra.mapDomain s a ∈ K.universalLevelAlgebra k := by
+  refine mem_universalLevelAlgebra.2 fun V _ _ ρ ↦
+    Representation.mem_levelAlgebra.2 fun v hv ↦ ?_
+  rw [Representation.asAlgebraHom_apply, MonoidAlgebra.coeff_mapDomain,
+    Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul])]
+  refine Submodule.sum_mem _ fun x hx ↦ Submodule.smul_mem _ _ ?_
+  refine Representation.mem_weightSpace_comp_subtype_one_iff.2 fun g hg ↦ ?_
+  have hfix := Representation.mem_weightSpace_comp_subtype_one_iff.1 hv _ (hs x hx g hg)
+  rw [← mul_apply_eq_comp, ← map_mul, show g * s x = s x * ((s x)⁻¹ * g * s x) by group, map_mul,
+    mul_apply_eq_comp, hfix]
+
 end UniversalLevelAlgebra
 
 end Submonoid
@@ -347,24 +365,6 @@ theorem mem_universalLevelAlgebra_toSubmonoid_iff {k : Type u} {G : Type v} [Com
     rw [← hφ, ← φ.isIntertwining]
     exact congrArg φ
       (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.1 ha u hu)
-
-/-- **Pushforward into the universal level algebra.** If `s : α → G` takes every point `x` of the
-support of `a` to an element with `(s x)⁻¹ K (s x) ⊆ K`, for instance to an element of the
-normalizer of `K`, then the pushforward of `a` along `s` preserves the `K`-fixed vectors of every
-representation of `G`. The map `s` need not be multiplicative. -/
-theorem mapDomain_mem_universalLevelAlgebra_of_forall_conj_mem {k : Type u} {G : Type v}
-    {α : Type*} [CommSemiring k] [Group G] {K : Subgroup G} {s : α → G} {a : MonoidAlgebra k α}
-    (hs : ∀ x ∈ a.coeff.support, ∀ g ∈ K, (s x)⁻¹ * g * s x ∈ K) :
-    MonoidAlgebra.mapDomain s a ∈ K.toSubmonoid.universalLevelAlgebra k := by
-  refine Submonoid.mem_universalLevelAlgebra.2 fun V _ _ ρ ↦
-    Representation.mem_levelAlgebra_toSubmonoid_iff.2 fun v hv ↦ ?_
-  rw [Representation.asAlgebraHom_apply, MonoidAlgebra.coeff_mapDomain,
-    Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul])]
-  refine Submodule.sum_mem _ fun x hx ↦ Submodule.smul_mem _ _ ?_
-  refine Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun g hg ↦ ?_
-  have hfix := Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.1 hv _ (hs x hx g hg)
-  rw [← mul_apply_eq_comp, ← map_mul, show g * s x = s x * ((s x)⁻¹ * g * s x) by group, map_mul,
-    mul_apply_eq_comp, hfix]
 
 /-- **Preserving fixed vectors, through the coset function.** An element `a ∈ MonoidAlgebra k G`
 maps the `K`-fixed vectors to `K`-fixed vectors in every representation of `G` over `k` if and only
