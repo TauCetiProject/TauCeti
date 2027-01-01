@@ -14,8 +14,8 @@ public import TauCeti.MeasureTheory.Constructions.BorelSpace.Perm
 /-!
 # The left regular representation of the infinite Hecke algebra at `q = ±1`
 
-When `q = q⁻¹`, the algebra map `T i ↦ (i i+1)` from the infinite type-A Hecke algebra to the group
-algebra of the group `S_∞` of finitely supported permutations of `ℕ`, constructed in
+When `q = q⁻¹`, the algebra isomorphism `T i ↦ (i i+1)` from the infinite type-A Hecke algebra to
+the group algebra of the group `S_∞` of finitely supported permutations of `ℕ`, constructed in
 `TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra`, pulls back the coefficient of the identity to the
 Ocneanu trace with parameter `0`, the **regular trace**.
 
@@ -35,7 +35,8 @@ starting at the generator `T m` is `L(S_{≥ m})`, where `S_{≥ m}` is the grou
 ## Main declarations
 
 * `TauCeti.InfiniteTypeAHeckeAlgebra.finitaryRegularRep`: the left regular representation on
-  `ℓ²(S_∞)`; it preserves the involution (`finitaryRegularRep_star`).
+  `ℓ²(S_∞)`; it is faithful (`finitaryRegularRep_injective`) and preserves the involution
+  (`finitaryRegularRep_star`).
 * `TauCeti.InfiniteTypeAHeckeAlgebra.tailVonNeumannAlgebra_finitaryRegularRep`: its von Neumann
   tails.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.isFactor_tailVonNeumannAlgebra_finitaryRegularRep`: the tails
@@ -64,11 +65,11 @@ def finitaryRegularRep : InfiniteTypeAHeckeAlgebra ℂ q →ₐ[ℂ]
     (Lp ℂ 2 (Measure.count : Measure (finitary ℕ)) →L[ℂ]
       Lp ℂ 2 (Measure.count : Measure (finitary ℕ))) :=
   ((groupVonNeumannAlgebra (finitary ℕ)).toStarSubalgebra.toSubalgebra.val.comp
-    (groupAlgebraToVonNeumannAlgebra (finitary ℕ))).comp (toFinitaryGroupAlgebra hq)
+    (groupAlgebraToVonNeumannAlgebra (finitary ℕ))).comp (finitaryGroupAlgebraEquiv hq).toAlgHom
 
 theorem finitaryRegularRep_apply (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     finitaryRegularRep hq x =
-      groupAlgebraToVonNeumannAlgebra (finitary ℕ) (toFinitaryGroupAlgebra hq x) :=
+      groupAlgebraToVonNeumannAlgebra (finitary ℕ) (finitaryGroupAlgebraEquiv hq x) :=
   (rfl)
 
 @[simp]
@@ -76,6 +77,13 @@ theorem finitaryRegularRep_T (i : ℕ) :
     finitaryRegularRep hq (T q i) =
       (Measure.count : Measure (finitary ℕ)).leftRegular ℂ ℂ 2 (finitarySwap i (i + 1)) := by
   simp [finitaryRegularRep_apply]
+
+/-- The left regular representation is faithful. -/
+theorem finitaryRegularRep_injective : Function.Injective (finitaryRegularRep hq) := by
+  intro x y h
+  rw [finitaryRegularRep_apply, finitaryRegularRep_apply] at h
+  exact (finitaryGroupAlgebraEquiv hq).injective
+    (groupAlgebraToVonNeumannAlgebra_injective (Subtype.val_injective h))
 
 /-- The left regular representation is a star representation, for the involution of the Hecke
 algebra with self-adjoint generators. -/
@@ -124,7 +132,7 @@ trace with parameter `0`. -/
 theorem groupVonNeumannCoeff_finitaryRegularRep_one (x : InfiniteTypeAHeckeAlgebra ℂ q) :
     groupVonNeumannCoeff (finitaryRegularRep hq x) 1 = ocneanuTrace ℂ q 0 x := by
   rw [finitaryRegularRep_apply, groupVonNeumannCoeff_groupAlgebraToVonNeumannAlgebra,
-    coeff_one_toFinitaryGroupAlgebra]
+    coeff_one_finitaryGroupAlgebraEquiv]
 
 /-- The von Neumann tails of the left regular representation are factors. -/
 theorem isFactor_tailVonNeumannAlgebra_finitaryRegularRep (m : ℕ) :

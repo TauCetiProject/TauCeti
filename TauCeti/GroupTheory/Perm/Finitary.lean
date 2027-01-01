@@ -31,6 +31,12 @@ it, the first when `s` has infinite complement.
 For `α = ℕ`, the group of finitely supported permutations supported in an interval `I` is generated
 by the transpositions of neighbouring points of `I` (`Set.closure_finitarySwap_image`).
 
+An embedding of a finite type into `α` extends its permutations by the identity to finitely
+supported permutations of `α` (`Equiv.Perm.finitaryViaEmbeddingHom`). The image of this homomorphism
+is the pointwise stabilizer of the complement of the range, and for `α = ℕ` every finitely supported
+permutation is in the image for some `Fin n`
+(`Equiv.Perm.exists_finitaryViaEmbeddingHom_valEmbedding_eq`).
+
 These facts control the group von Neumann algebra of the finitary symmetric group and the
 inclusions of its tail subalgebras.
 -/
@@ -48,6 +54,12 @@ every point of `s`. -/
 theorem mem_fixingSubgroup_finitary_iff {s : Set α} {g : finitary α} :
     g ∈ fixingSubgroup (finitary α) s ↔ ∀ a ∈ s, (g : Perm α) a = a := by
   simp only [mem_fixingSubgroup_iff, Subgroup.smul_def, Perm.smul_def]
+
+/-- A finitely supported permutation that fixes every point outside `s` preserves `s`. -/
+theorem apply_mem_iff_of_mem_fixingSubgroup_finitary_compl {s : Set α} {g : finitary α}
+    (hg : g ∈ fixingSubgroup (finitary α) sᶜ) {a : α} : (g : Perm α) a ∈ s ↔ a ∈ s := by
+  simpa only [Subgroup.smul_def, Perm.smul_def] using smul_mem_of_set_mem_fixedBy
+    (set_mem_fixedBy_of_movedBy_subset ((mem_fixingSubgroup_compl_iff_movedBy_subset _).1 hg))
 
 section Swap
 
@@ -99,6 +111,67 @@ theorem finitarySwap_mem_fixingSubgroup {s : Set α} {a b : α} (ha : a ∉ s) (
       swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem hc ha) (ne_of_mem_of_not_mem hc hb)]
 
 end Swap
+
+section ViaEmbedding
+
+variable {β : Type*} [Finite α] (e : α ↪ β)
+
+/-- The homomorphism from the permutations of a finite type `α` to the finitary symmetric group of
+`β` that extends a permutation along an embedding `e : α ↪ β` by the identity outside the range. -/
+noncomputable def finitaryViaEmbeddingHom : Perm α →* finitary β :=
+  (viaEmbeddingHom e).codRestrict (finitary β) fun g ↦ mem_finitary.2 <| by
+    rw [viaEmbeddingHom_apply, compl_fixedBy_viaEmbedding]
+    exact (Set.toFinite _).image _
+
+@[simp]
+theorem coe_finitaryViaEmbeddingHom (g : Perm α) :
+    (finitaryViaEmbeddingHom e g : Perm β) = g.viaEmbedding e := (rfl)
+
+theorem finitaryViaEmbeddingHom_injective : Function.Injective (finitaryViaEmbeddingHom e) := by
+  rw [finitaryViaEmbeddingHom, MonoidHom.injective_codRestrict]
+  exact viaEmbeddingHom_injective e
+
+/-- Extending the transposition of `a` and `b` along `e` gives the transposition of `e a` and
+`e b`. -/
+@[simp]
+theorem finitaryViaEmbeddingHom_swap [DecidableEq α] [DecidableEq β] (a b : α) :
+    finitaryViaEmbeddingHom e (swap a b) = finitarySwap (e a) (e b) := by
+  refine Subtype.ext (Equiv.ext fun c ↦ ?_)
+  rw [coe_finitaryViaEmbeddingHom, coe_finitarySwap]
+  by_cases hc : c ∈ Set.range e
+  · obtain ⟨c, rfl⟩ := hc
+    rw [viaEmbedding_apply, e.injective.map_swap]
+  · rw [viaEmbedding_apply_of_notMem _ _ _ hc, swap_apply_of_ne_of_ne] <;>
+      exact fun h ↦ hc (h ▸ Set.mem_range_self _)
+
+/-- The permutations extended along `e` are those fixing every point outside the range of `e`. -/
+theorem range_finitaryViaEmbeddingHom :
+    (finitaryViaEmbeddingHom e).range = fixingSubgroup (finitary β) (Set.range e)ᶜ := by
+  ext g
+  constructor
+  · rintro ⟨g, rfl⟩
+    refine mem_fixingSubgroup_finitary_iff.2 fun b hb ↦ ?_
+    rw [coe_finitaryViaEmbeddingHom, viaEmbedding_apply_of_notMem _ _ _ hb]
+  · intro hg
+    refine ⟨(ofInjective e e.injective).symm.permCongr ((g : Perm β).subtypePerm
+      fun _ ↦ apply_mem_iff_of_mem_fixingSubgroup_finitary_compl hg),
+      Subtype.ext (Equiv.ext fun b ↦ ?_)⟩
+    rw [coe_finitaryViaEmbeddingHom]
+    by_cases hb : b ∈ Set.range e
+    · obtain ⟨a, rfl⟩ := hb
+      simp [viaEmbedding_apply, permCongr_apply, apply_ofInjective_symm]
+    · rw [viaEmbedding_apply_of_notMem _ _ _ hb, mem_fixingSubgroup_finitary_iff.1 hg b hb]
+
+/-- Every finitely supported permutation of `ℕ` extends a permutation of `Fin n` by the identity,
+for some `n`. -/
+theorem exists_finitaryViaEmbeddingHom_valEmbedding_eq (g : finitary ℕ) :
+    ∃ (n : ℕ) (w : Perm (Fin n)), finitaryViaEmbeddingHom Fin.valEmbedding w = g := by
+  obtain ⟨n, hn⟩ := TauCeti.eventually_eq_self_of_finite_compl_fixedBy (mem_finitary.1 g.property)
+  refine ⟨n, MonoidHom.mem_range.1 ?_⟩
+  rw [range_finitaryViaEmbeddingHom, mem_fixingSubgroup_finitary_iff]
+  exact fun i hi ↦ hn i (not_lt.1 fun h ↦ hi ⟨⟨i, h⟩, rfl⟩)
+
+end ViaEmbedding
 
 end Equiv.Perm
 
@@ -156,14 +229,10 @@ theorem Set.Nonempty.exists_natCard_eq_disjoint_fixingSubgroup_finitary (hs : s.
   let f : C ↪ α := (Finite.equivFinOfCardEq hC).toEmbedding.trans f'
   let e : C ↪ α := f.trans (swap (f 1) a).toEmbedding
   have he : e 1 = a := by simp [e]
-  let φ : C →* finitary α := ((viaEmbeddingHom e).comp (toPermHom C C)).codRestrict (finitary α)
-    fun c ↦ mem_finitary.2 <| by
-      rw [MonoidHom.comp_apply, viaEmbeddingHom_apply, compl_fixedBy_viaEmbedding]
-      exact (Set.toFinite _).image _
+  let φ : C →* finitary α := (finitaryViaEmbeddingHom e).comp (toPermHom C C)
   have hφ (c : C) : (φ c : Perm α) a = e c := by
-    have h : (φ c : Perm α) = (toPermHom C C c).viaEmbedding e := by
-      simp only [φ, MonoidHom.codRestrict_apply, MonoidHom.comp_apply, viaEmbeddingHom_apply]
-    rw [h, ← he, viaEmbedding_apply, toPermHom_apply, toPerm_apply, smul_eq_mul, mul_one]
+    rw [MonoidHom.comp_apply, coe_finitaryViaEmbeddingHom, ← he, viaEmbedding_apply,
+      toPermHom_apply, toPerm_apply, smul_eq_mul, mul_one]
   have hinj : Function.Injective φ := fun c d hcd ↦ e.injective (by rw [← hφ, ← hφ, hcd])
   refine ⟨φ.range, ?_, disjoint_def.2 ?_⟩
   · rw [← Nat.card_congr (φ.ofInjective hinj).toEquiv]
@@ -198,7 +267,7 @@ theorem Set.closure_finitarySwap_image (I : Set ℕ) [I.OrdConnected] :
     refine (mem_closure_isSwap hS).2 ⟨mem_finitary.1 g.property, fun i ↦ ?_⟩
     by_cases hi : i ∈ I
     · have hgi : (g : Perm ℕ) i ∈ I :=
-        by_contra fun h ↦ h (by rwa [(g : Perm ℕ).injective (hfix _ h)])
+        (apply_mem_iff_of_mem_fixingSubgroup_finitary_compl hg).2 hi
       rcases le_total i ((g : Perm ℕ) i) with h | h
       · exact horbit h hi hgi
       · exact mem_orbit_symm.1 (horbit h hgi hi)

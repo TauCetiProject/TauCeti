@@ -39,10 +39,10 @@ No finiteness, semisimplicity, or invertibility of the order of `W` is required.
 system parameter allows a concrete group model to be used without changing the comparison.
 
 The infinite Hecke algebra has the analogous specialization
-`TauCeti.InfiniteTypeAHeckeAlgebra.toFinitaryGroupAlgebra`: for `q = q⁻¹` it maps to the group
-algebra of the finitely supported permutations of `ℕ`, sending `T i` to the transposition `(i i+1)`.
-The image of the stage of the first `n` strands is supported on the permutations fixing every
-`i ≥ n` (`TauCeti.InfiniteTypeAHeckeAlgebra.coeff_toFinitaryGroupAlgebra_eq_zero`).
+`TauCeti.InfiniteTypeAHeckeAlgebra.finitaryGroupAlgebraEquiv`: for `q = q⁻¹` it is the group algebra
+of the finitely supported permutations of `ℕ`, with `T i` corresponding to the transposition
+`(i i+1)`. On each finite stage it restricts to `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`
+(`TauCeti.InfiniteTypeAHeckeAlgebra.finitaryGroupAlgebraEquiv_toInfinite`).
 
 ## References
 
@@ -311,13 +311,12 @@ end TauCeti.TypeAHeckeAlgebra
 
 namespace TauCeti.InfiniteTypeAHeckeAlgebra
 
-open MulAction Equiv.Perm
+open Equiv.Perm TypeAHeckeAlgebra
 
 variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ} (hq : q = q⁻¹)
 
-/-- For `q = q⁻¹`, the algebra map from the infinite type-A Hecke algebra to the group algebra of
-the finitary symmetric group of `ℕ` that sends `T i` to the transposition `(i i+1)`. -/
-noncomputable def toFinitaryGroupAlgebra :
+/-- The algebra map underlying `finitaryGroupAlgebraEquiv`. -/
+private noncomputable def finitaryGroupAlgebraHom :
     InfiniteTypeAHeckeAlgebra R q →ₐ[R] MonoidAlgebra R (finitary ℕ) :=
   lift (fun i ↦ MonoidAlgebra.single (finitarySwap i (i + 1)) 1)
     (fun i ↦ by
@@ -330,24 +329,82 @@ noncomputable def toFinitaryGroupAlgebra :
       simp only [MonoidAlgebra.single_mul_single, mul_one]
       rw [finitarySwap_mul_comm (by simp; omega)])
 
-@[simp]
-theorem toFinitaryGroupAlgebra_T (i : ℕ) :
-    toFinitaryGroupAlgebra hq (T q i) = MonoidAlgebra.single (finitarySwap i (i + 1)) 1 :=
-  lift_T _ _ _ _ i
+private theorem finitaryGroupAlgebraHom_toInfinite (x : TypeAHeckeAlgebra R q n) :
+    finitaryGroupAlgebraHom hq (toInfinite R q n x) =
+      MonoidAlgebra.mapDomainAlgHom R R (finitaryViaEmbeddingHom Fin.valEmbedding)
+        (groupAlgebraEquiv (permCoxeterSystem n) hq x) := by
+  have h : (finitaryGroupAlgebraHom hq).comp (toInfinite R q n) =
+      (MonoidAlgebra.mapDomainAlgHom R R (finitaryViaEmbeddingHom Fin.valEmbedding)).comp
+        (groupAlgebraEquiv (permCoxeterSystem n) hq).toAlgHom := by
+    apply TypeAHeckeAlgebra.hom_ext
+    intro i
+    simp [finitaryGroupAlgebraHom, permCoxeterSystem_simple, BraidGroup.transposition_eq_swap]
+  simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using DFunLike.congr_fun h x
 
-/-- The image of the stage of the first `n` strands is supported on the permutations fixing every
-`i ≥ n`. -/
-theorem coeff_toFinitaryGroupAlgebra_eq_zero {x : InfiniteTypeAHeckeAlgebra R q}
-    (hx : x ∈ stage R q n) {g : finitary ℕ} (hg : g ∉ fixingSubgroup (finitary ℕ) (Set.Ici n)) :
-    (toFinitaryGroupAlgebra hq x).coeff g = 0 := by
-  let K := fixingSubgroup (finitary ℕ) (Set.Ici n)
-  have hle : stage R q n ≤
-      (MonoidAlgebra.mapDomainAlgHom R R K.subtype).range.comap (toFinitaryGroupAlgebra hq) :=
-    stage_le_iff.2 fun i hi ↦ (Subalgebra.mem_comap _ _ _).2 <| (AlgHom.mem_range _).2
-      ⟨.single ⟨finitarySwap i (i + 1), finitarySwap_mem_fixingSubgroup
-        (by simp; omega) (by simpa using hi)⟩ 1, by simp⟩
-  obtain ⟨y, hy⟩ := (AlgHom.mem_range _).1 ((Subalgebra.mem_comap _ _ _).1 (hle hx))
-  rw [← hy, MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.coeff_mapDomain]
-  exact Finsupp.mapDomain_of_notMem_range _ _ (by simpa [K] using hg)
+private theorem finitaryGroupAlgebraHom_bijective :
+    Function.Bijective (finitaryGroupAlgebraHom hq) := by
+  constructor
+  · refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+    obtain ⟨n, hn⟩ := exists_mem_stage x
+    obtain ⟨y, rfl⟩ := (AlgHom.mem_range _).1 (range_toInfinite.ge hn)
+    have hinj : Function.Injective (MonoidAlgebra.mapDomainAlgHom R R
+        (finitaryViaEmbeddingHom (Fin.valEmbedding (n := n)))) :=
+      fun x y h ↦ MonoidAlgebra.mapDomain_injective (finitaryViaEmbeddingHom_injective _) <| by
+        simpa only [MonoidAlgebra.mapDomainAlgHom_apply] using h
+    rw [finitaryGroupAlgebraHom_toInfinite, map_eq_zero_iff _ hinj, EmbeddingLike.map_eq_zero_iff]
+      at hx
+    rw [hx, map_zero]
+  · intro f
+    induction f using MonoidAlgebra.induction_linear with
+    | zero => exact ⟨0, map_zero _⟩
+    | add f g hf hg =>
+      obtain ⟨x, rfl⟩ := hf
+      obtain ⟨y, rfl⟩ := hg
+      exact ⟨x + y, map_add _ _ _⟩
+    | single g r =>
+      obtain ⟨n, w, rfl⟩ := exists_finitaryViaEmbeddingHom_valEmbedding_eq g
+      exact ⟨toInfinite R q n ((groupAlgebraEquiv (permCoxeterSystem n) hq).symm (.single w r)),
+        by simp [finitaryGroupAlgebraHom_toInfinite]⟩
+
+/-- For `q = q⁻¹`, the infinite type-A Hecke algebra is the group algebra of the finitary symmetric
+group of `ℕ`. The generator `T i` maps to the transposition `(i i+1)`. -/
+noncomputable def finitaryGroupAlgebraEquiv :
+    InfiniteTypeAHeckeAlgebra R q ≃ₐ[R] MonoidAlgebra R (finitary ℕ) :=
+  AlgEquiv.ofBijective (finitaryGroupAlgebraHom hq) (finitaryGroupAlgebraHom_bijective hq)
+
+/-- The comparison sends the generator `T i` to the transposition `(i i+1)`. -/
+@[simp]
+theorem finitaryGroupAlgebraEquiv_T (i : ℕ) :
+    finitaryGroupAlgebraEquiv hq (T q i) = MonoidAlgebra.single (finitarySwap i (i + 1)) 1 := by
+  rw [finitaryGroupAlgebraEquiv, AlgEquiv.ofBijective_apply, finitaryGroupAlgebraHom, lift_T]
+
+/-- On the image of the Hecke algebra on `n` strands, the comparison with the group algebra of the
+finitary symmetric group is the finite comparison `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`,
+followed by extending the permutations of `Fin n` to `ℕ` by the identity. -/
+theorem finitaryGroupAlgebraEquiv_toInfinite (x : TypeAHeckeAlgebra R q n) :
+    finitaryGroupAlgebraEquiv hq (toInfinite R q n x) =
+      MonoidAlgebra.mapDomainAlgHom R R (finitaryViaEmbeddingHom Fin.valEmbedding)
+        (groupAlgebraEquiv (permCoxeterSystem n) hq x) := by
+  rw [finitaryGroupAlgebraEquiv, AlgEquiv.ofBijective_apply, finitaryGroupAlgebraHom_toInfinite]
+
+/-- The inverse comparison sends a multiple of the transposition `(i i+1)` to the same multiple of
+the generator `T i`. -/
+@[simp]
+theorem finitaryGroupAlgebraEquiv_symm_single_finitarySwap (i : ℕ) (r : R) :
+    (finitaryGroupAlgebraEquiv hq).symm (.single (finitarySwap i (i + 1)) r) = r • T q i := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp
+
+/-- The inverse comparison sends a multiple of the extension to `ℕ` of a permutation `w` of `Fin n`
+to the same multiple of the image of `T_w`. Every finitely supported permutation of `ℕ` is such an
+extension, by `Equiv.Perm.exists_finitaryViaEmbeddingHom_valEmbedding_eq`. -/
+@[simp]
+theorem finitaryGroupAlgebraEquiv_symm_single_finitaryViaEmbeddingHom (w : Equiv.Perm (Fin n))
+    (r : R) :
+    (finitaryGroupAlgebraEquiv hq).symm
+        (.single (finitaryViaEmbeddingHom Fin.valEmbedding w) r) =
+      r • toInfinite R q n (Tw q (permCoxeterSystem n) w) := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp [finitaryGroupAlgebraEquiv_toInfinite]
 
 end TauCeti.InfiniteTypeAHeckeAlgebra

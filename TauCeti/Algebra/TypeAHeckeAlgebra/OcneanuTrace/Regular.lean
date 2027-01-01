@@ -9,7 +9,6 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.CanonicalTrace.Tower
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.TraceRadical
-import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # The zero-parameter Ocneanu trace
@@ -21,9 +20,9 @@ identity. These restrictions describe the regular character of the union of the 
 symmetric groups, with the generators sent to adjacent transpositions for either sign of `q`.
 
 That union is the group `S_∞` of finitely supported permutations of `ℕ`. For `q = q⁻¹` the map
-`T i ↦ (i i+1)` of `TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra` sends the whole infinite algebra
-to the group algebra of `S_∞`, and the coefficient of the identity pulls back to the Ocneanu trace
-with parameter `0`, the **regular trace**.
+`T i ↦ (i i+1)` of `TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra` is an isomorphism from the whole
+infinite algebra to the group algebra of `S_∞`, and the coefficient of the identity pulls back to
+the Ocneanu trace with parameter `0`, the **regular trace**.
 Everything here holds over an arbitrary commutative ring.
 
 ## Main declarations
@@ -33,7 +32,7 @@ Everything here holds over an arbitrary commutative ring.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.finiteRadical_ocneanuTrace_zero`: its finite radicals vanish.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv`: for
   `q = q⁻¹` its restriction to a finite stage is the coefficient of the identity.
-* `TauCeti.InfiniteTypeAHeckeAlgebra.coeff_one_toFinitaryGroupAlgebra`: the regular trace is the
+* `TauCeti.InfiniteTypeAHeckeAlgebra.coeff_one_finitaryGroupAlgebraEquiv`: the regular trace is the
   Ocneanu trace with parameter `0`.
 
 ## References
@@ -78,37 +77,18 @@ theorem ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv (hq : q = q⁻¹
   rw [ocneanuTrace_zero_toInfinite, canonicalTrace_apply,
     CoxeterSystem.basisTw_repr_eq_coeff_groupAlgebraEquiv _ hq]
 
-section FinitaryGroupAlgebra
-
-open MulAction Equiv.Perm
-
-variable (hq : q = q⁻¹)
-
-/-- The coefficient of the identity in the group algebra of the finitary symmetric group pulls back
-to a Markov trace with parameter `0`. -/
-theorem isMarkovTrace_coeff_one_toFinitaryGroupAlgebra :
-    IsMarkovTrace 0 (FunLike.evalLinearMap R (finitary ℕ →₀ R) 1 ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv R).toLinearMap ∘ₗ
-        (toFinitaryGroupAlgebra hq).toLinearMap) where
-  map_one := by simp [MonoidAlgebra.one_def]
-  map_mul_comm x y := by
-    simpa using MonoidAlgebra.coeff_one_mul_comm (toFinitaryGroupAlgebra hq x) _
-  map_mul_T {n x} hx := by
-    have hg : (1 : finitary ℕ) * (finitarySwap n (n + 1))⁻¹ ∉
-        fixingSubgroup (finitary ℕ) (Set.Ici (n + 1)) := fun h ↦ by
-      simpa using mem_fixingSubgroup_finitary_iff.1 (inv_mem h) (n + 1) (Set.mem_Ici.2 le_rfl)
-    simpa using coeff_toFinitaryGroupAlgebra_eq_zero hq hx hg
-
 /-- **The regular trace.** The coefficient of the identity permutation in the image of `x` in the
 group algebra of the finitary symmetric group is the value at `x` of the Ocneanu trace with
 parameter `0`. -/
 @[simp]
-theorem coeff_one_toFinitaryGroupAlgebra (x : InfiniteTypeAHeckeAlgebra R q) :
-    (toFinitaryGroupAlgebra hq x).coeff 1 = ocneanuTrace R q 0 x := by
-  simpa using
-    DFunLike.congr_fun (isMarkovTrace_coeff_one_toFinitaryGroupAlgebra hq).eq_ocneanuTrace x
-
-end FinitaryGroupAlgebra
+theorem coeff_one_finitaryGroupAlgebraEquiv (hq : q = q⁻¹) (x : InfiniteTypeAHeckeAlgebra R q) :
+    (finitaryGroupAlgebraEquiv hq x).coeff 1 = ocneanuTrace R q 0 x := by
+  obtain ⟨n, hn⟩ := exists_mem_stage x
+  obtain ⟨y, rfl⟩ := (AlgHom.mem_range _).1 (range_toInfinite.ge hn)
+  rw [finitaryGroupAlgebraEquiv_toInfinite, ocneanuTrace_zero_toInfinite_eq_coeff_groupAlgebraEquiv,
+    MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.coeff_mapDomain,
+    ← map_one (Equiv.Perm.finitaryViaEmbeddingHom (Fin.valEmbedding (n := n))),
+    Finsupp.mapDomain_apply_of_injective (Equiv.Perm.finitaryViaEmbeddingHom_injective _)]
 
 end InfiniteTypeAHeckeAlgebra
 

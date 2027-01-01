@@ -16,8 +16,9 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.VonNeumann
 
 A subgroup `H` of a group `Γ` gives the von Neumann subalgebra `L(H)` of the group von Neumann
 algebra `L(Γ)`, generated on `ℓ²(Γ)` by the left regular unitaries `u_h` with `h ∈ H`. This file
-describes the inclusion `L(H) ⊆ L(Γ)` by Fourier coefficients. The results below assume that
-singletons in `Γ` are measurable, for instance that `Γ` is discrete.
+describes the inclusion `L(H) ⊆ L(Γ)` by Fourier coefficients. The construction assumes that
+multiplication in `Γ` is measurable (`[MeasurableMul Γ]`), and the results below also that
+singletons are measurable (`[MeasurableSingletonClass Γ]`). Both hold when `Γ` is discrete.
 
 * An element of `L(Γ)` lies in `L(H)` exactly when its Fourier coefficients vanish off `H`. Hence
   `H ↦ L(H)` is injective and carries intersections to intersections.
@@ -266,24 +267,20 @@ theorem mem_commutant_vonNeumannSubalgebra_iff_of_mem
     (hx : x ∈ groupVonNeumannAlgebra Γ) :
     x ∈ H.vonNeumannSubalgebra.commutant ↔
       ∀ h ∈ H, ∀ g, groupVonNeumannCoeff x (h * g * h⁻¹) = groupVonNeumannCoeff x g := by
-  let u := (Measure.count : Measure Γ).leftRegular ℂ ℂ 2
+  have hiff (h : Γ) := commute_unitary_iff_star_right_conjugate (x := x)
+    ((Measure.isUnitary_leftRegular (𝕜 := ℂ) (E := ℂ) (Measure.count : Measure Γ)).mem_unitary h)
+  simp only [Measure.star_leftRegular, commute_iff_eq] at hiff
   rw [mem_commutant_vonNeumannSubalgebra_iff]
-  refine ⟨fun hcomm h hh g ↦ ?_, fun hconj h hh ↦ ?_⟩
-  · have hxu : u h⁻¹ * x * u h⁻¹⁻¹ = x := by
-      rw [hcomm h⁻¹ (inv_mem hh), mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
-    have hg := groupVonNeumannCoeff_leftRegular_conj hx h⁻¹ g
-    rw [hxu, inv_inv] at hg
+  refine ⟨fun hcomm h hh g ↦ ?_, fun hconj h hh ↦ (hiff h).2 ?_⟩
+  · have hg := groupVonNeumannCoeff_leftRegular_conj hx h⁻¹ g
+    rw [(hiff h⁻¹).1 (hcomm h⁻¹ (inv_mem hh)), inv_inv] at hg
     exact hg.symm
-  · have hxu : u h * x * u h⁻¹ = x := by
-      refine eq_of_groupVonNeumannCoeff_eq
-        (mul_mem (mul_mem (leftRegular_mem_groupVonNeumannAlgebra h) hx)
-          (leftRegular_mem_groupVonNeumannAlgebra h⁻¹)) hx fun g ↦ ?_
-      rw [groupVonNeumannCoeff_leftRegular_conj hx, ← hconj h hh]
-      congr 1
-      group
-    calc u h * x = u h * x * u h⁻¹ * u h := by
-          rw [mul_assoc (u h * x), ← map_mul, inv_mul_cancel, map_one, mul_one]
-      _ = x * u h := by rw [hxu]
+  · refine eq_of_groupVonNeumannCoeff_eq
+      (mul_mem (mul_mem (leftRegular_mem_groupVonNeumannAlgebra h) hx)
+        (leftRegular_mem_groupVonNeumannAlgebra h⁻¹)) hx fun g ↦ ?_
+    rw [groupVonNeumannCoeff_leftRegular_conj hx, ← hconj h hh]
+    congr 1
+    group
 
 /-- An element of `L(Γ)` commuting with `L(H)` has vanishing Fourier coefficients on the infinite
 orbits of the conjugation action of `H`. -/
