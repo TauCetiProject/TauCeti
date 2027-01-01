@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Coordinates
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Homogeneous coefficients of the Rees module sheaf
@@ -23,7 +22,7 @@ on sections, as required for the graded cohomology argument in formal functions
 
 public section
 
-open CategoryTheory TauCeti.AlgebraicGeometry TensorProduct DirectSum
+open CategoryTheory
 
 universe u
 
@@ -34,54 +33,7 @@ noncomputable section
 variable {X : Scheme.{u}} (I : X.IdealSheafData) (M : X.Modules) [M.IsQuasicoherent]
   {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
 
-local notation "total" => GradedQuasicoherentAlgebra.toQuasicoherentAlgebra
-local notation "T" => (⊤ : X.IdealSheafData)
 local notation "P" => Functor.obj (Modules.pushforward (reesSpecToBase I)) (reesModuleSheaf I M)
-local notation "L" => Functor.obj (Modules.pushforward (reesSpecToBase T))
-  (Functor.obj (Modules.pullback (reesSpecToBase T)) M)
-
-/-- Restriction of a pure tensor on the Rees scheme restricts both factors. -/
-theorem reesPullbackSectionsEquiv_naturality_tmul (j : V ⟶ U)
-    (x : Γ(((total).obj I.reesAlgebra).obj.X, U)) (s : Γ(M, U)) :
-    ((Modules.pushforward I.reesSpecToBase).obj
-      ((Modules.pullback I.reesSpecToBase).obj M)).presheaf.map j.op
-        (I.reesPullbackSectionsEquiv M hU (x ⊗ₜ s)) =
-      I.reesPullbackSectionsEquiv M hV
-        ((((total).obj I.reesAlgebra).obj.restrictSections j x) ⊗ₜ M.presheaf.map j.op s) := by
-  rw [reesPullbackSectionsEquiv_tmul, reesPullbackSectionsEquiv_tmul,
-    CommMon.sectionsAlgHom_restrictSections]
-  rw [← I.reesSpecToBase.pullbackSections_restrict M U j s]
-  rw [Hom.pushforwardStructureAlgebraSectionsRingEquiv_apply,
-    Hom.pushforwardStructureAlgebraSectionsRingEquiv_apply, CommMon.restrictSections_apply]
-  let p := I.reesSpecToBase
-  exact ((Modules.pullback p).obj M).val.map_smul ((TopologicalSpace.Opens.map p.base).map j).op
-    (CommMon.sectionsAlgHom I.reesSpecPushforwardIso.hom U x) (p.pullbackSections M U s)
-
-private theorem lineCoeff_naturality (j : V ⟶ U) (s : Γ(L, U)) (n : ℕ) :
-    (hV.reesTopTensorEquiv Γ(M, V) (((T).reesPullbackSectionsEquiv M hV).symm
-      ((L).presheaf.map j.op s))).coeff n =
-    M.presheaf.map j.op ((hU.reesTopTensorEquiv Γ(M, U)
-      (((T).reesPullbackSectionsEquiv M hU).symm s)).coeff n) := by
-  obtain ⟨z, rfl⟩ := ((T).reesPullbackSectionsEquiv M hU).surjective s
-  rw [LinearEquiv.symm_apply_apply]
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    simp only [map_add, PolynomialModule.coeff_add, _root_.add_apply, hx, hy]
-  | tmul x m =>
-    rw [reesPullbackSectionsEquiv_naturality_tmul T M hU hV, LinearEquiv.symm_apply_apply]
-    simp only [IsAffineOpen.reesTopTensorEquiv_tmul, PolynomialModule.smul_single_apply,
-      zero_le, ↓reduceIte, Nat.sub_zero]
-    erw [reesAlgebraTotalSectionsEquiv_restrictSections T hV hU j.le,
-      _root_.reesAlgebra.coe_map, Polynomial.coeff_map]
-    exact (M.val.map_smul j.op _ m).symm
-
-/-- Restricting a Rees section restricts each homogeneous coefficient. -/
-theorem reesModuleSheafSectionsEquiv_naturality (j : V ⟶ U) (s : Γ(P, U)) (n : ℕ) :
-    (I.reesModuleSheafSectionsEquiv M hV ((P).presheaf.map j.op s) n : Γ(M, V)) =
-      M.presheaf.map j.op (I.reesModuleSheafSectionsEquiv M hU s n : Γ(M, U)) := by
-  rw [reesModuleSheafSectionsEquiv_apply, reesModuleSheafSectionsEquiv_apply,
-    (I.reesModuleSheafToLine M).naturality_apply]
-  exact lineCoeff_naturality M hU hV j _ n
 
 private def coeffLinearMap (n : ℕ) :
     Γ(P, U) →ₗ[Γ(X, U)] Γ(M, U) :=
@@ -130,33 +82,28 @@ private def projLinearMap (n : ℕ) : Γ(P, U) →ₗ[Γ(X, U)] Γ(P, U) :=
     inferInstanceAs (Module Γ(X, U) Γ(P, U))
   let A := fun i : ℕ ↦ ↥(I.ideal ⟨U, hU⟩ ^ i • (⊤ : Submodule Γ(X, U) Γ(M, U)))
   let e := I.reesModuleSheafSectionsEquiv M hU
-  e.symm.toLinearMap ∘ₗ DirectSum.lof Γ(X, U) ℕ A n ∘ₗ
-    DirectSum.component Γ(X, U) ℕ A n ∘ₗ e.toLinearMap
+  e.symm.conj (DFinsupp.filterLinearMap Γ(X, U) A (· = n))
 
 private theorem coeff_projLinearMap (n k : ℕ) (s : Γ(P, U)) :
     (I.reesModuleCoeff M k).app U (I.projLinearMap M hU n s) =
       if k = n then (I.reesModuleCoeff M k).app U s else 0 := by
   rw [reesModuleCoeff_app I M hU, reesModuleCoeff_app I M hU]
-  erw [projLinearMap, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, DirectSum.lof_eq_of Γ(X, U)]
-  split
-  · subst k
-    rw [DirectSum.of_eq_same]
-    rfl
-  · rename_i h
-    rw [DirectSum.of_eq_of_ne _ _ _ h, Submodule.coe_zero]
+  let : Module Γ(X, U) Γ(I.reesModuleSheaf M, I.reesSpecToBase ⁻¹ᵁ U) :=
+    inferInstanceAs (Module Γ(X, U) Γ(P, U))
+  erw [projLinearMap, LinearEquiv.conj_apply_apply (I.reesModuleSheafSectionsEquiv M hU).symm,
+    LinearEquiv.symm_symm,
+    LinearEquiv.apply_symm_apply, DFinsupp.filterLinearMap_apply, DFinsupp.filter_apply]
+  rw [apply_ite Subtype.val, Submodule.coe_zero]
 
 /-- Sections on any open are determined by their homogeneous coefficients. -/
 theorem reesModuleCoeff_app_ext {s t : Γ(P, U)}
     (h : ∀ k, (I.reesModuleCoeff M k).app U s = (I.reesModuleCoeff M k).app U t) : s = t := by
-  refine TopCat.Sheaf.eq_of_locally_eq' ⟨_, (P).isSheaf⟩
-    (fun W : {W : X.affineOpens // W.val ≤ U} ↦ W.val.val) U
-    (fun W ↦ homOfLE W.property) U.le_iSup_affineOpens s t fun W ↦ ?_
-  apply (I.reesModuleSheafSectionsEquiv M W.val.property).injective
+  refine Modules.sections_ext_of_isAffineOpen (M := P) fun W hW hWU ↦ ?_
+  apply (I.reesModuleSheafSectionsEquiv M hW).injective
   refine DFinsupp.ext fun k ↦ Subtype.ext ?_
-  have e := congrArg (M.presheaf.map (homOfLE W.property).op) (h k)
+  have e := congrArg (M.presheaf.map (homOfLE hWU).op) (h k)
   rw [← (I.reesModuleCoeff M k).naturality_apply, ← (I.reesModuleCoeff M k).naturality_apply,
-    reesModuleCoeff_app I M W.val.property, reesModuleCoeff_app I M W.val.property] at e
+    reesModuleCoeff_app I M hW, reesModuleCoeff_app I M hW] at e
   exact e
 
 private theorem projLinearMap_naturality (n : ℕ) (j : V ⟶ U) (s : Γ(P, U)) :
@@ -179,12 +126,23 @@ def reesModuleProj (n : ℕ) : P ⟶ P :=
 theorem reesModuleProj_comp_reesModuleCoeff (n k : ℕ) :
     I.reesModuleProj M n ≫ I.reesModuleCoeff M k = if k = n then I.reesModuleCoeff M k else 0 := by
   refine TauCeti.SheafOfModules.hom_ext_of_isBasis X.isBasis_range_affineOpens fun U s ↦ ?_
+  change Γ(P, U.val) at s
   have hp : (I.reesModuleProj M n).app U.val s = I.projLinearMap M U.property n s :=
     TauCeti.SheafOfModules.homOfIsBasis_app (M := P) (N := P) X.isBasis_range_affineOpens
       (fun W ↦ I.projLinearMap M W.property n)
       (fun {W Z} j ↦ I.projLinearMap_naturality M Z.property W.property n j) U s
+  change (I.reesModuleProj M n ≫ I.reesModuleCoeff M k).app U.val s =
+    (if k = n then I.reesModuleCoeff M k else 0).app U.val s
   erw [Modules.Hom.comp_app_apply, hp, coeff_projLinearMap]
-  split <;> rfl
+  split <;> simp only [Modules.Hom.zero_app, AddCommGrpCat.zero_apply]
+
+/-- On any open, projecting onto degree `n` preserves that coefficient and kills the others. -/
+@[simp↓]
+theorem reesModuleCoeff_app_reesModuleProj_app (n k : ℕ) (s : Γ(P, U)) :
+    (I.reesModuleCoeff M k).app U ((I.reesModuleProj M n).app U s) =
+      if k = n then (I.reesModuleCoeff M k).app U s else 0 := by
+  rw [← Modules.Hom.comp_app_apply, reesModuleProj_comp_reesModuleCoeff]
+  split <;> simp only [Modules.Hom.zero_app, AddCommGrpCat.zero_apply]
 
 /-- A morphism into the direct image of the Rees module sheaf is determined by its
 homogeneous coefficients. -/
