@@ -19,9 +19,8 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Generation
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Multiplication
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.RankOne
 import TauCeti.LinearAlgebra.RootSystem.LongestElement
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Valuation
 import TauCeti.RingTheory.Spectrum.Prime.Point
-import TauCeti.RingTheory.Valuation.Center
-import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Points of a Chevalley group scheme over local rings
@@ -71,8 +70,12 @@ rings used here have arbitrary value groups.
   (`ChevalleyDatum.elementarySubgroup_eq_top_of_weightLattice_eq_top`), and when the units of the
   local ring are divisible, as for an algebraically closed field
   (`ChevalleyDatum.elementarySubgroup_eq_top`).
+* `ChevalleyDatum.closure_simpleRootPair_eq_top_of_weightLattice_eq_top` and
+  `ChevalleyDatum.hom_ext_of_weightLattice_eq_top`: for such a datum the positive and negative
+  simple root subgroups already generate the points over a local ring, so they determine every
+  homomorphism out of the points.
 * `ChevalleyDatum.exists_inv_mul_mem_range_bigCellMul`: over a local ring, the translates of the big
-  cell by representatives of the Weyl group cover the points.
+  cell by representatives of the Weyl group in `D.weylSubgroup A` cover the points.
 * `ChevalleyDatum.exists_mem_borelSubgroup_mul_map_eq`: the Iwasawa decomposition
   `G(L) = B(L) E(A)` for a valuation ring `A` with fraction field `L`.
 * `ChevalleyDatum.exists_mem_negativePoints_mul_torusPoints_mul_map_eq`: its form
@@ -214,41 +217,29 @@ residue field of a valuation ring of the function field of the big cell with cen
 private theorem map_residueField_universalPoint_mem
     (p : Ideal D.coordinateHopfAlgebra) [p.IsPrime] :
     (D.pointsPresentation _).map (D.pointsPresentation p.ResidueField)
-        (algebraMap D.coordinateHopfAlgebra p.ResidueField) D.universalPoint ∈
+        (algebraMap D.coordinateHopfAlgebra p.ResidueField)
+        (D.pointsPresentation _).universalPoint ∈
       D.extendedElementarySubgroup p.ResidueField := by
-  have he := D.map_evalRingHom_universalPoint D.genericBigCellPoint
-  have he' : Function.Injective (D.evalRingHom D.genericBigCellPoint) := by
-    simpa only [evalRingHom_eq_mulEquiv_symm, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
-      D.ofConv_symm_genericBigCellPoint_injective
-  set e := D.evalRingHom D.genericBigCellPoint
+  have he' : Function.Injective
+      ((D.pointsPresentation _).evalRingHom D.genericBigCellPoint) := by
+    simpa only [GeneralLinear.IntegralPointsPresentation.evalRingHom_eq_mulEquiv_symm,
+      AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using D.ofConv_symm_genericBigCellPoint_injective
   let L := FractionRing t.BigCellCoordinateRing
-  let j : D.coordinateHopfAlgebra →+* L := (algebraMap t.BigCellCoordinateRing L).comp e
+  let j : D.coordinateHopfAlgebra →+* L :=
+    (algebraMap t.BigCellCoordinateRing L).comp
+      ((D.pointsPresentation _).evalRingHom D.genericBigCellPoint)
   have hj : Function.Injective j :=
     (IsFractionRing.injective t.BigCellCoordinateRing L).comp he'
-  obtain ⟨V, hV, hp⟩ := j.exists_valuationSubring_mem_and_mem_nonunits_iff p
-    (by rw [(RingHom.injective_iff_ker_eq_bot j).mp hj]; exact bot_le)
-  let jV : D.coordinateHopfAlgebra →+* V := j.codRestrict V.toSubring hV
-  -- For this algebra structure `algebraMap` is `j` by definition, so `hV` and `hp` give the centre.
-  let := j.toAlgebra
-  have hc : V.IsCenteredAt p := ⟨hV, hp⟩
-  have hcomp : hc.residueFieldMap.comp (algebraMap D.coordinateHopfAlgebra p.ResidueField) =
-      (IsLocalRing.residue V).comp jV := RingHom.ext hc.residueFieldMap_algebraMap
-  rw [← D.map_mem_extendedElementarySubgroup_iff hc.residueFieldMap, ← MonoidHom.comp_apply,
-    ← GeneralLinear.IntegralPointsPresentation.map_comp, hcomp,
-    GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation V)]
+  obtain ⟨V, ψ, v, hv, hψ⟩ :=
+    GeneralLinear.IntegralPointsPresentation.exists_valuationSubring_map_eq D.pointsPresentation
+      D.pointsPresentation j p ((RingHom.injective_iff_ker_eq_bot j).mp hj ▸ bot_le)
+      (D.pointsPresentation _).universalPoint
+  rw [← D.map_mem_extendedElementarySubgroup_iff ψ, ← hψ]
   refine D.map_extendedElementarySubgroup_le _ (Subgroup.mem_map_of_mem _
     (D.mem_extendedElementarySubgroup_of_map_mem V L ?_))
   -- Over the function field the universal point is the generic point of the big cell.
-  have hgen : (D.pointsPresentation V).map (D.pointsPresentation L) (algebraMap V L)
-      ((D.pointsPresentation _).map (D.pointsPresentation V) jV D.universalPoint) =
-      (D.pointsPresentation _).map (D.pointsPresentation L)
-        (algebraMap t.BigCellCoordinateRing L) D.genericBigCellPoint := by
-    rw [← he, ← MonoidHom.comp_apply, ← MonoidHom.comp_apply,
-      ← GeneralLinear.IntegralPointsPresentation.map_comp,
-      ← GeneralLinear.IntegralPointsPresentation.map_comp]
-    -- Both homomorphisms are `j`, since `jV` is `j` with its codomain restricted to `V`.
-    rfl
-  rw [hgen]
+  rw [hv, ← (D.pointsPresentation _).map_map_of_comp_eq (D.pointsPresentation _) _ rfl,
+    GeneralLinear.IntegralPointsPresentation.map_evalRingHom_universalPoint]
   obtain ⟨x, hx⟩ := D.map_genericBigCellPoint_mem_range_bigCellMul
     (algebraMap t.BigCellCoordinateRing L)
   rw [← hx]
@@ -258,9 +249,10 @@ private theorem map_residueField_universalPoint_mem
 field in `ChevalleyDatum.extendedElementarySubgroup_eq_top`. -/
 private theorem mem_extendedElementarySubgroup_of_field {K : Type*} [Field K] (g : D.points K) :
     g ∈ D.extendedElementarySubgroup K := by
-  obtain ⟨p, l, h⟩ := (D.evalRingHom g).exists_comp_algebraMap_residueField_eq
-  rw [← D.map_evalRingHom_universalPoint g, ← h, GeneralLinear.IntegralPointsPresentation.map_comp _
-    (D.pointsPresentation p.asIdeal.ResidueField), MonoidHom.comp_apply,
+  obtain ⟨p, l, h⟩ :=
+    ((D.pointsPresentation K).evalRingHom g).exists_comp_algebraMap_residueField_eq
+  rw [← (D.pointsPresentation _).map_evalRingHom_universalPoint (D.pointsPresentation K) g,
+    ← (D.pointsPresentation _).map_map_of_comp_eq (D.pointsPresentation p.asIdeal.ResidueField) _ h,
     D.map_mem_extendedElementarySubgroup_iff]
   exact D.map_residueField_universalPoint_mem p.asIdeal
 
@@ -314,9 +306,9 @@ section LocalRing
 variable (A : Type*) [CommRing A] [IsLocalRing A]
 
 /-- **The Weyl translates of the big cell cover the points over a local ring.** For any choice of
-representatives `n_w` over a local ring `A` of the elements of the Weyl group, every point over `A`
-lies in one of the translates `n_w Ω(A)`. Over a general ring this can fail: a point can lie in
-different translates at different points of the spectrum. -/
+representatives `n_w` of the elements of the Weyl group in the Weyl subgroup `D.weylSubgroup A`,
+every point over the local ring `A` lies in one of the translates `n_w Ω(A)`. Over a general ring
+this can fail: a point can lie in different translates at different points of the spectrum. -/
 theorem exists_inv_mul_mem_range_bigCellMul
     (rep : (t.simplyConnectedRootDatum ht).weylGroup → D.weylSubgroup A)
     (hrep : ∀ w, D.weylSubgroupQuotientMulEquiv A (QuotientGroup.mk (rep w)) = w)
@@ -339,7 +331,7 @@ theorem extendedElementarySubgroup_eq_top : D.extendedElementarySubgroup A = ⊤
   refine eq_top_iff.mpr fun g _ => ?_
   obtain ⟨w, x, hx⟩ := D.exists_inv_mul_mem_range_bigCellMul A
     (fun w => (D.weylQuotientLift A w).out)
-    (fun w => by rw [QuotientGroup.out_eq', weylSubgroupQuotientMulEquiv_weylQuotientLift]) g
+    (D.weylSubgroupQuotientMulEquiv_mk_out_weylQuotientLift A) g
   rw [← eq_inv_mul_iff_mul_eq.mp hx]
   exact mul_mem
     (D.weylSubgroup_le_extendedElementarySubgroup A (D.weylQuotientLift A w).out.property)
@@ -365,6 +357,31 @@ generated by the root subgroups. -/
 @[simp]
 theorem elementarySubgroup_eq_top [IsRootableBy Aˣ ℕ] : D.elementarySubgroup A = ⊤ :=
   D.elementarySubgroup_eq_top_of_surjective A (D.fullWeightTorusRestriction_surjective A)
+
+/-- **The positive and negative simple root subgroups generate the points** over a local ring,
+when the weights of the datum span the full weight lattice, as for the simply connected datum. -/
+theorem closure_simpleRootPair_eq_top_of_weightLattice_eq_top (hD : D.weightLattice = ⊤) :
+    Subgroup.closure (⋃ i : Fin t.rank,
+      Set.range (D.rootSubgroupPoints (t.simpleIndex ht i) A) ∪
+        Set.range (D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) A)) = ⊤ := by
+  rw [← D.elementarySubgroup_eq_closure_simpleRootPair,
+    D.elementarySubgroup_eq_top_of_weightLattice_eq_top A hD]
+
+/-- **Homomorphisms out of the points are determined by the signed simple root subgroups**, over a
+local ring, when the weights of the datum span the full weight lattice. -/
+theorem hom_ext_of_weightLattice_eq_top (hD : D.weightLattice = ⊤) {M : Type*} [Monoid M]
+    {f g : D.points A →* M}
+    (hpos : ∀ i u, f (D.rootSubgroupPoints (t.simpleIndex ht i) A u) =
+      g (D.rootSubgroupPoints (t.simpleIndex ht i) A u))
+    (hneg : ∀ i u,
+      f (D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) A u) =
+        g (D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+          (t.simpleIndex ht i) (t.simpleIndex ht i)) A u)) :
+    f = g :=
+  MonoidHom.ext fun x => D.eqOn_elementarySubgroup_of_rootSubgroupPoints hpos hneg
+    (D.elementarySubgroup_eq_top_of_weightLattice_eq_top A hD ▸ Subgroup.mem_top x)
 
 end LocalRing
 

@@ -179,6 +179,17 @@ theorem mapCLM_eq_localOperatorCLM :
   ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by
     rw [mapCLM_apply, localOperatorCLM_apply, ContMDiffSection.mapLinearMap_apply]
 
+/-- Composing a functional with the action of a smooth bundle map on tests is the transpose of the
+local operator `ContMDiffSection.mapLinearMap`. -/
+theorem precompCompactConvergenceCLM_mapCLM_eq_localOperatorDualCLM {U : Type*} [AddCommGroup U]
+    [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U] [ContinuousConstSMul ℝ U] :
+    (mapCLM ϕ hϕ).precompCompactConvergenceCLM U =
+      localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) fun _ _ ↦
+        ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ϕ hϕ := by
+  ext T s
+  rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply, localOperatorDualCLM_apply,
+    mapCLM_eq_localOperatorCLM]
+
 end Map
 
 section RightInverse

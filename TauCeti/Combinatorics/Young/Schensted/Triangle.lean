@@ -266,6 +266,13 @@ theorem shapeTriangle_of_forall_mem (h : ∀ x ∈ w, k ≤ x ∧ x < j) :
 theorem shapeTriangle_of_le (w : List ℕ) (h : j ≤ k) : w.shapeTriangle k j = ⊥ := by
   rw [shapeTriangle_def, filter_eq_nil_iff.mpr (by grind), wordShape_nil]
 
+/-- If all letters of the word are less than `n`, the triangle of shapes does not depend on `j` for
+`n ≤ j`. -/
+theorem shapeTriangle_of_forall_lt {n : ℕ} (hw : ∀ x ∈ w, x < n) (hj : n ≤ j) :
+    w.shapeTriangle k j = w.shapeTriangle k n := by
+  rw [shapeTriangle_def, shapeTriangle_def]
+  exact congrArg wordShape (filter_congr fun x hx => by simp [hw x hx, (hw x hx).trans_le hj])
+
 /-- The diagram at `(k, j)` has one cell for each letter in `[k, j)`. -/
 @[simp]
 theorem card_shapeTriangle (w : List ℕ) (k j : ℕ) :

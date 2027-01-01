@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.LocallyConstant
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.KernelPoints
 public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Topology.Separation.Connected
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Module
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Character
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus.Extension
 
 /-!
 # The relative modulus of a closed subgroup
@@ -41,6 +43,10 @@ unimodular it is the modular character of `H`, and then
 * `TauCeti.HaarMeasureWithValues.coe_relativeModulus_apply_eq_relIndex`: the index formula when
   `G` is unimodular.
 * `TauCeti.HaarMeasureWithValues.isSmoothCharacter_relativeModulus`: it is a smooth character.
+* `TauCeti.HaarMeasureWithValues.relativeModulus_eq_modulusChar`: for a parabolic subgroup it is the
+  modulus character `δ_P`, if `G` and the Levi quotient are unimodular.
+* `TauCeti.HaarMeasureWithValues.sq_modulusChar_eq_relativeModulus`: under the same
+  assumptions, the character `δ_P^{1/2}` attached to a square root of `q` is a square root of it.
 
 ## References
 
@@ -143,6 +149,59 @@ theorem coe_relativeModulus_apply_eq_relIndex (hG : rightTranslationCharacter A 
     (OpenSubgroup.toSubgroup_comap _ _ _).trans (Subgroup.comap_subtype _ _)
   rw [inv_inv, hW] at key
   rw [relativeModulus_eq_inv hU₀ h hH hG, inv_apply, ← map_inv, key]
+
+/-- **The relative modulus of a parabolic subgroup** is its modulus character `δ_P`. Let `P` be a
+closed subgroup of `G`, and let `φ : P → M` be a continuous open homomorphism with kernel `N`, such
+as the projection of a parabolic subgroup onto its Levi quotient. Suppose that the character of
+right translation of `G` is trivial on `P`, and that conjugation by `φ p` has modulus `1` on `M` for
+all `p ∈ P`; both hold if `G` and `M` are unimodular. Then the relative modulus of `P` sends `p` to
+`q ^ k` when conjugation by `p` has modulus `q ^ k` on `N`. The unit `u` is `q`, as an element of
+`Aˣ`. -/
+theorem relativeModulus_eq_modulusChar {P N : Subgroup G} [NonarchimedeanGroup N]
+    [WeaklyLocallyCompactSpace N] {M : Type*} [Group M] [TopologicalSpace M]
+    [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M] (hP : IsClosed (P : Set G))
+    (hG : ∀ p : P, rightTranslationCharacter A hU₀ h p = 1) (hNP : N ≤ P) {φ : P →* M}
+    (hM : ∀ p : P, ContinuousAut.modulus M (ContinuousAut.conj (φ p)) = 1)
+    (hφ : Continuous φ) (hφo : IsOpenMap φ) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
+    (hPN : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
+    (hmod : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hPN p) = (q : ℚ≥0) ^ k)
+    {u : Aˣ} (hu : (u : A) = q) :
+    relativeModulus A hU₀ h hP = N.modulusChar hPN hq hmod u := by
+  have : LocallyCompactSpace G :=
+    hU₀.locallyCompactSpace_of_mem_nhds_of_group (U₀.isOpen.mem_nhds (one_mem U₀))
+  have : LocallyCompactSpace P := hP.locallyCompactSpace
+  refine MonoidHom.ext fun p ↦ ?_
+  obtain ⟨k, hk⟩ := hmod p
+  -- The modulus of `P` is the product of those of `N` and of `M`, and the latter is `1`.
+  have hp : ContinuousAut.modulus P (ContinuousAut.conj p) = (q : ℚ≥0) ^ k := by
+    rw [← hk, Subgroup.conjModulus_apply,
+      ContinuousAut.modulus_eq_mul (i := Subgroup.inclusion hNP) (f := φ)
+        (IsEmbedding.inclusion hNP).isInducing hφ hφo ?_ (ContinuousAut.conj p)
+        (Subgroup.normalizerConj N (Subgroup.inclusion hPN p)) (ContinuousAut.conj (φ p))
+        (fun n ↦ Subtype.ext (by simp)) (by simp), hM, one_mul]
+    ext n
+    rw [Subgroup.inclusion_range, Subgroup.mem_subgroupOf, MonoidHom.mem_ker]
+    exact hN n
+  rw [relativeModulus_apply, hG, one_mul,
+    rightTranslationCharacter_apply_eq_zpow _ _ hu hp, zpow_neg, inv_inv,
+    Subgroup.modulusChar_apply_of_conjModulus_eq hPN hq hmod u hk]
+
+/-- **The square of `δ_P^{1/2}` is the relative modulus** `δ_P / δ_G`, for a unit `r` with `r² = q`.
+As in `relativeModulus_eq_modulusChar`, the unimodularity of `G` and `M` is only needed for elements
+of `P` and for their images in `M`. -/
+theorem sq_modulusChar_eq_relativeModulus {P N : Subgroup G} [NonarchimedeanGroup N]
+    [WeaklyLocallyCompactSpace N] {M : Type*} [Group M] [TopologicalSpace M]
+    [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M] (hP : IsClosed (P : Set G))
+    (hG : ∀ p : P, rightTranslationCharacter A hU₀ h p = 1) (hNP : N ≤ P) {φ : P →* M}
+    (hM : ∀ p : P, ContinuousAut.modulus M (ContinuousAut.conj (φ p)) = 1)
+    (hφ : Continuous φ) (hφo : IsOpenMap φ) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
+    (hPN : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
+    (hmod : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hPN p) = (q : ℚ≥0) ^ k)
+    {r : Aˣ} (hr : (r : A) ^ 2 = q) :
+    N.modulusChar hPN hq hmod r ^ 2 = relativeModulus A hU₀ h hP :=
+  (Subgroup.sq_modulusChar_of_sq_eq hPN hq hmod rfl).trans <| Eq.symm <|
+    relativeModulus_eq_modulusChar hU₀ h hP hG hNP hM hφ hφo hN hPN hq hmod <| by
+      rw [Units.val_pow_eq_pow_val, hr]
 
 end HaarMeasureWithValues
 

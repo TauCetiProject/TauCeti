@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Lift
+public import TauCeti.Algebra.Lie.Current.AdjointLift.BaseChange.Sugawara
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.OperFamily
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.FirstOrder
-public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.Oper.LoopEquivariance
+public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Relative.SpecialLinear
 
 /-!
 # The coherent lift of the critical categories along infinitesimal arrows of opers

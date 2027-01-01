@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.KrullDimension.LocalRing
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.KrullDimension.LocalRing
 
 /-!
 # Localizing a one-dimensional local semiring
@@ -30,14 +30,6 @@ theorem Submonoid.isLocalization_iff_isFractionRing_of_ringKrullDim_le_one
     (K : Type*) [CommSemiring K] [Algebra R K] : IsLocalization M K ↔ IsFractionRing R K := by
   obtain ⟨x, hx, hxu⟩ := hu
   refine IsLocalization.iff_of_le_of_exists_dvd _ _ hM fun y hy ↦ ?_
-  have hrad : x ∈ (Ideal.span {y}).radical := by
-    rw [Ideal.radical_eq_sInf, Ideal.mem_sInf]
-    rintro J ⟨hle, hprime⟩
-    -- A prime containing a nonzerodivisor cannot be minimal.
-    have hmax := (Ring.krullDimLE_one_iff.mp (Ring.krullDimLE_iff.mpr hdim) J hprime).resolve_left
-      fun hm ↦ notMem_nonZeroDivisors_of_mem_mem_minimalPrimes
-        (hle (Ideal.mem_span_singleton_self y)) hm hy
-    rw [IsLocalRing.eq_maximalIdeal hmax]
-    exact (IsLocalRing.mem_maximalIdeal x).mpr hxu
-  obtain ⟨n, hn⟩ := hrad
-  exact ⟨x ^ n, M.pow_mem hx n, Ideal.mem_span_singleton.mp hn⟩
+  obtain ⟨n, hn⟩ := TauCeti.IsLocalRing.exists_dvd_pow_of_ringKrullDim_le_one hdim hy
+    ((IsLocalRing.mem_maximalIdeal x).mpr hxu)
+  exact ⟨x ^ n, M.pow_mem hx n, hn⟩
