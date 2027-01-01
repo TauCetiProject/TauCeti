@@ -266,6 +266,7 @@ def dCoordinate : 𝒪E :=
     (toMultiplicativeZMod_comp_powMonoidHom 2) (.single (.ofAdd 1) 1)
 
 /-- The function `[(g, z)] ↦ z²` is a character of `(G × 𝔾ₘ) / μ₂`. -/
+@[simp]
 theorem isGroupLikeElem_dCoordinate : IsGroupLikeElem k (dCoordinate hε) :=
   (MonoidAlgebra.isGroupLikeElem_single_one _).map _
 
@@ -296,6 +297,7 @@ theorem mul_ofConv_dCoordinate (y y' : WithConv (𝒪E →ₐ[k] A)) :
   simp only [← val_dGroupLike, ← GroupLike.val_characterValue, map_mul, Units.val_mul]
 
 /-- The value of the function `[(g, z)] ↦ z²` at the unit is `1`. -/
+-- Not `@[simp]`: `AlgHom.convOne_apply` and `isGroupLikeElem_dCoordinate` already prove it.
 theorem one_ofConv_dCoordinate : (1 : WithConv (𝒪E →ₐ[k] A)).ofConv (dCoordinate hε) = 1 := by
   rw [← val_dGroupLike, ← GroupLike.val_characterValue, map_one, Units.val_one]
 
