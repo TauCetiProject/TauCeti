@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Probability.RandomMatrices.Ginibre.Gordon
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Probability.Distributions.Chi.Gaussian
-import TauCeti.Probability.Distributions.Chi.Moments
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.HasLaw
@@ -53,7 +51,8 @@ theorem integral_norm_toEuclideanLin_toMatrix (u : EuclideanSpace ℝ n) :
   have hlp : HasLaw (fun x : EuclideanSpace ℝ (m × n) ↦ (toMatrix x).toEuclideanLin u)
       ((stdGaussian (EuclideanSpace ℝ m)).map fun z ↦ ‖u‖ • z) (stdGaussian _) := by
     have h := (HasLaw.mk (by fun_prop) (map_toLp_pi_gaussianReal_zero _)).comp hGu
-    rwa [dotProduct_ofLp_self, Real.coe_toNNReal _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg u)] at h
+    rw [dotProduct_ofLp_self, Real.coe_toNNReal _ (sq_nonneg _), Real.sqrt_sq (norm_nonneg u)] at h
+    simpa only [Matrix.toLpLin_apply, Function.comp_def] using h
   refine (hlp.integral_comp (f := fun y ↦ ‖y‖) (by fun_prop)).trans ?_
   rw [integral_map (by fun_prop) (by fun_prop)]
   simp [norm_smul, integral_const_mul]

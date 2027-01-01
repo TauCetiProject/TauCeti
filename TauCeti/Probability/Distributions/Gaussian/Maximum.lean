@@ -27,9 +27,13 @@ import TauCeti.Probability.RandomSums.CoefficientLaw
 /-!
 # The expected maximum of Gaussians
 
-For two independent centered Gaussian variables of variances `v` and `w`, the expected maximum
-is `√(2 * (v + w) / π) / 2`, half the mean absolute difference. More generally, two coordinates of a
-centered Gaussian vector with covariance matrix `S` have expected maximum
+If `X` is integrable and `Y - X` has law `N(0, v)`, then `𝔼 max (X, Y) = 𝔼 X + √(v / (2π))` and
+`𝔼 min (X, Y) = 𝔼 X - √(v / (2π))`
+(`ProbabilityTheory.HasLaw.integral_max_of_sub_gaussianReal`,
+`ProbabilityTheory.HasLaw.integral_min_of_sub_gaussianReal`). For two independent centered Gaussian
+variables of variances `v` and `w`, the expected maximum is therefore `√(2 * (v + w) / π) / 2`, half
+the mean absolute difference. Two coordinates of a centered Gaussian vector with covariance matrix
+`S` have expected maximum
 `√((S i i + S j j - 2 S i j) / (2π))`, and expected minimum the negative of this
 (`TauCeti.Probability.integral_max_eval_multivariateGaussian`,
 `TauCeti.Probability.integral_min_eval_multivariateGaussian`).
@@ -98,6 +102,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Set Real
+open scoped NNReal
 
 namespace TauCeti.Probability
 
@@ -190,11 +195,42 @@ theorem sqrt_log_card_div_le_integral_sup'_abs (hindep : iIndepFun g P)
 
 end TauCeti.Probability
 
-open scoped NNReal in
+section
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ} {v w : ℝ≥0}
+
+/-- **The expected maximum of two variables with a centered Gaussian difference.** If `X` is
+integrable and `Y - X` has law `N(0, v)`, then `E max (X, Y) = E X + √(v / (2π))`. Nothing else is
+assumed on the joint law; `X` and `Y` have the same mean. -/
+theorem ProbabilityTheory.HasLaw.integral_max_of_sub_gaussianReal
+    (hd : HasLaw (fun ω ↦ Y ω - X ω) (gaussianReal 0 v) P) (hX : Integrable X P) :
+    ∫ ω, max (X ω) (Y ω) ∂P = ∫ ω, X ω ∂P + √(v / (2 * π)) := by
+  have hD := hd.integrable IsGaussian.integrable_id
+  have habs := hd.integral_abs_sub_gaussianReal
+  simp only [sub_zero] at habs
+  have hmax (ω : Ω) : max (X ω) (Y ω) = X ω + 2⁻¹ * ((Y ω - X ω) + |Y ω - X ω|) := by
+    rw [sup_eq_half_smul_add_add_abs_sub' ℝ, smul_eq_mul]
+    ring
+  simp_rw [hmax]
+  rw [integral_add hX ((hD.fun_add hD.abs).const_mul _), integral_const_mul,
+    integral_add hD hD.abs, hd.integral_gaussianReal, habs, zero_add,
+    show 2 * (v : ℝ) / π = 2 ^ 2 * (v / (2 * π)) by field_simp, sqrt_mul (by positivity),
+    sqrt_sq zero_le_two, inv_mul_cancel_left₀ two_ne_zero]
+
+/-- **The expected minimum of two variables with a centered Gaussian difference.** If `X` is
+integrable and `Y - X` has law `N(0, v)`, then `E min (X, Y) = E X - √(v / (2π))`. -/
+theorem ProbabilityTheory.HasLaw.integral_min_of_sub_gaussianReal
+    (hd : HasLaw (fun ω ↦ Y ω - X ω) (gaussianReal 0 v) P) (hX : Integrable X P) :
+    ∫ ω, min (X ω) (Y ω) ∂P = ∫ ω, X ω ∂P - √(v / (2 * π)) := by
+  have hd' : HasLaw (fun ω ↦ -Y ω - -X ω) (gaussianReal 0 v) P := by
+    simpa only [Pi.neg_def, neg_sub, neg_sub_neg, neg_zero] using gaussianReal_neg hd
+  have h := hd'.integral_max_of_sub_gaussianReal hX.fun_neg
+  simp only [max_neg_neg, integral_neg] at h
+  linarith
+
 /-- Two independent centered Gaussian variables of variances `v` and `w` have expected
 maximum `√(2 * (v + w) / π) / 2`, even if either variance vanishes. -/
 theorem ProbabilityTheory.IndepFun.integral_max_gaussianReal
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ} {v w : ℝ≥0}
     (hi : IndepFun X Y P) (hX : HasLaw X (gaussianReal 0 v) P)
     (hY : HasLaw Y (gaussianReal 0 w) P) :
     ∫ ω, max (X ω) (Y ω) ∂P = √(2 * (↑v + ↑w) / π) / 2 := by
@@ -202,20 +238,34 @@ theorem ProbabilityTheory.IndepFun.integral_max_gaussianReal
     refine ⟨hY.aemeasurable.sub hX.aemeasurable, ?_⟩
     simpa only [sub_eq_add_neg, Pi.add_def, Pi.neg_def, neg_zero, add_zero] using
       gaussianReal_add_gaussianReal_of_indepFun hi.symm.neg_right hY (gaussianReal_neg hX)
-  have hx := hX.integrable IsGaussian.integrable_id
-  have hy := hY.integrable IsGaussian.integrable_id
-  have habs := hd.integral_abs_sub_gaussianReal
-  simp only [sub_zero, NNReal.coe_add, add_comm (w : ℝ)] at habs
-  simp_rw [sup_eq_half_smul_add_add_abs_sub' ℝ, smul_eq_mul]
-  have hs : Integrable (fun ω ↦ X ω + Y ω) P := hx.add hy
-  have ht : Integrable (fun ω ↦ |Y ω - X ω|) P := (hy.sub hx).abs
-  rw [integral_const_mul, integral_add hs ht, integral_add hx hy,
-    hX.integral_gaussianReal, hY.integral_gaussianReal, habs, zero_add, zero_add,
-    inv_mul_eq_div]
+  rw [hd.integral_max_of_sub_gaussianReal (hX.integrable IsGaussian.integrable_id),
+    hX.integral_gaussianReal, zero_add, NNReal.coe_add, add_comm (w : ℝ),
+    show 2 * ((v : ℝ) + w) / π = 2 ^ 2 * ((v + w) / (2 * π)) by field_simp,
+    sqrt_mul (by positivity), sqrt_sq zero_le_two, mul_div_cancel_left₀ _ two_ne_zero]
+
+end
 
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
+
+/-- The increment `x j - x i` of a centred Gaussian vector with positive semidefinite covariance
+`S` is centred Gaussian of variance `S i i + S j j - 2 S i j`. -/
+private theorem hasLaw_eval_sub_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι ι ℝ}
+    (hS : S.PosSemidef) (i j : ι) :
+    HasLaw (fun x : EuclideanSpace ℝ ι ↦ x j - x i)
+        (gaussianReal 0 (S i i + S j j - 2 * S i j).toNNReal) (multivariateGaussian 0 S) ∧
+      0 ≤ S i i + S j j - 2 * S i j := by
+  let v : EuclideanSpace ℝ ι := EuclideanSpace.single j 1 - EuclideanSpace.single i 1
+  have hvar : v.ofLp ⬝ᵥ S.mulVec v.ofLp = S i i + S j j - 2 * S i j := by
+    have hsymm : S j i = S i j := by simpa using hS.isHermitian.apply i j
+    simp only [v, WithLp.ofLp_sub, PiLp.ofLp_single, Matrix.mulVec_sub, Matrix.mulVec_single_one,
+      dotProduct_sub, sub_dotProduct, single_dotProduct, Matrix.col_apply, one_mul, hsymm]
+    ring
+  refine ⟨?_, by simpa [hvar] using hS.dotProduct_mulVec_nonneg v.ofLp⟩
+  have hlaw := (measurePreserving_inner_multivariateGaussian (μ := 0) hS v).hasLaw
+  simpa only [inner_zero_right, hvar, v, inner_sub_left, EuclideanSpace.inner_single_left,
+    map_one, one_mul] using hlaw
 
 /-- **The expected maximum of two coordinates** of a centred Gaussian vector with positive
 semidefinite covariance `S` is `√((S i i + S j j - 2 S i j) / (2π))`. It depends only on the mean
@@ -224,31 +274,9 @@ theorem integral_max_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι �
     (hS : S.PosSemidef) (i j : ι) :
     ∫ x, max (x i) (x j) ∂multivariateGaussian 0 S =
       √((S i i + S j j - 2 * S i j) / (2 * π)) := by
-  set μ := multivariateGaussian 0 S
-  let v : EuclideanSpace ℝ ι := EuclideanSpace.single j 1 - EuclideanSpace.single i 1
-  -- The increment `x j - x i` is centred Gaussian, with the variance `vᵀ S v`.
-  have hlaw := (measurePreserving_inner_multivariateGaussian (μ := 0) hS v).hasLaw
-  have hvar : v.ofLp ⬝ᵥ S.mulVec v.ofLp = S i i + S j j - 2 * S i j := by
-    have hsymm : S j i = S i j := by simpa using hS.isHermitian.apply i j
-    simp only [v, WithLp.ofLp_sub, PiLp.ofLp_single, Matrix.mulVec_sub, Matrix.mulVec_single_one,
-      dotProduct_sub, sub_dotProduct, single_dotProduct, Matrix.col_apply, one_mul, hsymm]
-    ring
-  have hpos : 0 ≤ S i i + S j j - 2 * S i j := by
-    simpa [hvar] using hS.dotProduct_mulVec_nonneg v.ofLp
-  rw [inner_zero_right, hvar] at hlaw
-  have habs := hlaw.integral_abs_sub_gaussianReal
-  simp only [v, sub_zero, inner_sub_left, EuclideanSpace.inner_single_left, map_one, one_mul,
-    Real.coe_toNNReal _ hpos] at habs
-  have hi (k : ι) : Integrable (fun x : EuclideanSpace ℝ ι ↦ x k) μ :=
-    IsGaussian.integrable_id.eval_piLp k
-  have hd : Integrable (fun x : EuclideanSpace ℝ ι ↦ |x j - x i|) μ := ((hi j).sub (hi i)).abs
-  have hmean (k : ι) : ∫ x, x k ∂μ = 0 := integral_eval_multivariateGaussian 0 S k
-  simp_rw [sup_eq_half_smul_add_add_abs_sub' ℝ, smul_eq_mul]
-  rw [integral_const_mul, integral_add ((hi i).fun_add (hi j)) hd,
-    integral_add (hi i) (hi j), hmean, hmean, habs, zero_add, zero_add,
-    show 2 * (S i i + S j j - 2 * S i j) / π =
-      2 ^ 2 * ((S i i + S j j - 2 * S i j) / (2 * π)) by field_simp, sqrt_mul (by positivity),
-    sqrt_sq zero_le_two, inv_mul_cancel_left₀ two_ne_zero]
+  obtain ⟨hlaw, hpos⟩ := hasLaw_eval_sub_eval_multivariateGaussian hS i j
+  rw [hlaw.integral_max_of_sub_gaussianReal (IsGaussian.integrable_id.eval_piLp i),
+    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_add, coe_toNNReal _ hpos]
 
 /-- **The expected minimum of two coordinates** of a centred Gaussian vector with positive
 semidefinite covariance `S` is the negative of their expected maximum. -/
@@ -256,14 +284,9 @@ theorem integral_min_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι �
     (hS : S.PosSemidef) (i j : ι) :
     ∫ x, min (x i) (x j) ∂multivariateGaussian 0 S =
       -√((S i i + S j j - 2 * S i j) / (2 * π)) := by
-  have hi (k : ι) : Integrable (fun x : EuclideanSpace ℝ ι ↦ x k) (multivariateGaussian 0 S) :=
-    IsGaussian.integrable_id.eval_piLp k
-  have hsum := integral_add ((hi i).inf (hi j)) ((hi i).sup (hi j))
-  simp only [Pi.inf_apply, Pi.sup_apply, min_add_max] at hsum
-  rw [integral_add (hi i) (hi j), integral_eval_multivariateGaussian,
-    integral_eval_multivariateGaussian, integral_max_eval_multivariateGaussian hS] at hsum
-  simp only [PiLp.zero_apply, add_zero] at hsum
-  linarith
+  obtain ⟨hlaw, hpos⟩ := hasLaw_eval_sub_eval_multivariateGaussian hS i j
+  rw [hlaw.integral_min_of_sub_gaussianReal (IsGaussian.integrable_id.eval_piLp i),
+    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_sub, coe_toNNReal _ hpos]
 
 /-- The expected maximum of the coordinates is at least the mean of one coordinate, `0`. -/
 private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :

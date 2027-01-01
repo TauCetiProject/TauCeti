@@ -8,19 +8,18 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Bivariate.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Interpolation
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.SecondDerivative.PiLp
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Distributions.Gaussian.Gordon
 import TauCeti.Probability.Distributions.Gaussian.Maximum
-import TauCeti.Probability.Distributions.Gaussian.MomentRecursion
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Slepian
 import TauCeti.Probability.Distributions.Gaussian.SudakovFernique
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -67,33 +66,13 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Gaussian interpolation -/
 
-/-- The mean of `x i * x j` under `N(0, S)` is `S i j`. -/
-private theorem integral_eval_mul_eval {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (i j : ι) :
-    ∫ x, x i * x j ∂multivariateGaussian 0 S = S i j := by
-  simpa using integral_eval_mul_prod_multivariateGaussian hS {j} id i
-
-/-- The second partial derivatives of `x ↦ x i * x j`. -/
-private theorem iteratedFDeriv_two_eval_mul_eval (i j k l : ι) (x : EuclideanSpace ℝ ι) :
-    iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ ι ↦ x i * x j) x
-        ![EuclideanSpace.single k 1, EuclideanSpace.single l 1] =
-      (Pi.single k 1 : ι → ℝ) i * (Pi.single l 1 : ι → ℝ) j +
-        (Pi.single l 1 : ι → ℝ) i * (Pi.single k 1 : ι → ℝ) j := by
-  let p (a : ι) : StrongDual ℝ (EuclideanSpace ℝ ι) := EuclideanSpace.proj a
-  have h := fderiv_fderiv_fun_mul_apply (x := x) (p i).contDiff.contDiffAt (p j).contDiff.contDiffAt
-    (EuclideanSpace.single k 1) (EuclideanSpace.single l 1)
-  simp only [ContinuousLinearMap.fderiv_fderiv, ContinuousLinearMap.fderiv] at h
-  rw [iteratedFDeriv_two_apply]
-  refine h.trans ?_
-  simp only [p, PiLp.proj_apply, PiLp.ofLp_single, Pi.zero_apply, zero_apply, mul_zero, zero_add]
-  ring
-
 /-- For `f x = x i * x j`, the interpolated expectation `∫ f dN(0, s S + (1 - s) T)` is
 `s S i j + (1 - s) T i j`, of derivative `S i j - T i j` in `s`. -/
 example {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (hT : T.PosSemidef) (i j : ι) {s : ℝ}
     (hs : s ∈ Set.Icc 0 1) :
     ∫ x, x i * x j ∂multivariateGaussian 0 (s • S + (1 - s) • T) =
       s * S i j + (1 - s) * T i j := by
-  rw [integral_eval_mul_eval ((hS.smul hs.1).add (hT.smul (sub_nonneg.2 hs.2)))]
+  rw [integral_mul_multivariateGaussian ((hS.smul hs.1).add (hT.smul (sub_nonneg.2 hs.2)))]
   simp
 
 /-- For `f x = x i * x j`, the right side of the interpolation formula is `S i j - T i j`. The
@@ -105,8 +84,7 @@ example {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (hT : T.PosSemidef) (i j : 
           ∂multivariateGaussian 0 (t • S + (1 - t) • T) = S i j - T i j := by
   have hS' : S j i = S i j := by simpa using hS.isHermitian.apply i j
   have hT' : T j i = T i j := by simpa using hT.isHermitian.apply i j
-  simp [iteratedFDeriv_two_eval_mul_eval, mul_add, Finset.sum_add_distrib, Pi.single_apply, hS',
-    hT']
+  simp [PiLp.iteratedFDeriv_two_apply_mul_apply, mul_add, Finset.sum_add_distrib, hS', hT']
   ring
 
 /-- **The growth hypothesis of the interpolation formula is needed.** For one coordinate, `S = 1`,
@@ -143,10 +121,11 @@ example :
         -iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ (Fin 1) ↦ x 0 * x 0) x :=
       iteratedFDeriv_neg_apply
     simp only [h, neg_apply, Finset.univ_unique, Finset.sum_singleton,
-      Fin.default_eq_zero, iteratedFDeriv_two_eval_mul_eval]
+      Fin.default_eq_zero, PiLp.iteratedFDeriv_two_apply_mul_apply]
     norm_num
-  · rw [integral_neg, integral_eval_mul_eval Matrix.PosSemidef.one, Matrix.one_apply_eq]
-  · rw [integral_neg, integral_eval_mul_eval Matrix.PosSemidef.zero, Matrix.zero_apply, neg_zero]
+  · rw [integral_neg, integral_mul_multivariateGaussian Matrix.PosSemidef.one, Matrix.one_apply_eq]
+  · rw [integral_neg, integral_mul_multivariateGaussian Matrix.PosSemidef.zero, Matrix.zero_apply,
+      neg_zero]
 
 /-- **Nonincreasing functions of correlated Gaussians.** Let `h` be a nonincreasing `C²` function
 with bounded derivatives of order at most two. The Hessian sum of the comparison principle for
@@ -164,6 +143,9 @@ example {h : ℝ → ℝ} (hh : ContDiff ℝ 2 h) (hanti : Antitone h)
     have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 zero_le_two 0)
     let p (i : Fin 2) : StrongDual ℝ (EuclideanSpace ℝ (Fin 2)) := EuclideanSpace.proj i
     have hp (i : Fin 2) : ‖p i‖ ≤ 1 := PiLp.norm_proj_le_one i
+    have hf : (fun x : EuclideanSpace ℝ (Fin 2) ↦ ∏ i, h (x i)) = fun x ↦ ∏ i, (h ∘ p i) x := by
+      simp only [p, Function.comp_apply, EuclideanSpace.coe_proj]
+    rw [hf]
     refine ⟨_, fun x ↦ norm_iteratedFDeriv_prod_le_of_forall_le (C := fun _ ↦ C) Finset.univ
       (f := fun i ↦ h ∘ p i) (fun i _ ↦ hh.comp (p i).contDiff) le_rfl (fun i _ l hl ↦ ?_)
       2 le_rfl⟩
