@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Power
+import TauCeti.FieldTheory.RatFunc.PowerTower
 
 /-!
 # Coordinate powers of the projective line and the fields `k(xⁿ) ⊆ k(x)`
@@ -38,6 +39,8 @@ with `y² = x`, of degree `2`, in every characteristic. Over any domain `R`, a d
   defined by `t` followed by the `n`-th coordinate power.
 * `TauCeti.AlgebraicGeometry.projectiveLine.coordinatePower_eq_homToProjectiveLine`: the `n`-th
   coordinate power is the cover of `ℙ¹_k` defined by `xⁿ`.
+* `TauCeti.AlgebraicGeometry.projectiveLine.finrank_adjoin_coordinateFunction_pow`: the function
+  field `k(x)` of `ℙ¹_k` has degree `n` over its subfield `k(xⁿ)`.
 
 ## References
 
@@ -49,6 +52,7 @@ with `y² = x`, of degree `2`, in every characteristic. Over any domain `R`, a d
 public section
 
 open CategoryTheory TauCeti TauCeti.AlgebraicGeometry
+open scoped IntermediateField
 
 universe u
 
@@ -87,5 +91,12 @@ theorem coordinatePower_eq_homToProjectiveLine (n : ℕ) [NeZero n] :
         ((transcendental_coordinateFunction k).pow (Nat.pos_of_neZero n)) := by
   rw [Scheme.homToProjectiveLine_pow (transcendental_coordinateFunction k),
     homToProjectiveLine_coordinateFunction, Category.id_comp]
+
+/-- **`[k(x) : k(xⁿ)] = n`**: the function field `k(x)` of `ℙ¹_k` has degree `n` over the subfield
+generated over `k` by the `n`-th power of the affine coordinate. -/
+theorem finrank_adjoin_coordinateFunction_pow (n : ℕ) :
+    Module.finrank k⟮coordinateFunction k ^ n⟯ (projectiveLine k).functionField = n := by
+  rw [← IntermediateField.relfinrank_top_right, ← adjoin_coordinateFunction_eq_top,
+    (transcendental_coordinateFunction k).relfinrank_adjoin_pow_adjoin n]
 
 end TauCeti.AlgebraicGeometry.projectiveLine
