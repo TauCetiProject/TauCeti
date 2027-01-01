@@ -134,18 +134,16 @@ private theorem slice_right_mul_of_mem {K : Subgroup G} {f : compactlySupported 
   ext
   simp [slice_apply, mul_assoc]
 
-/-- Evaluation at `y`, on the `K`-invariants of the induced representation. -/
+/-- Evaluation at `y` (`TauCeti.SmoothRep.indEval`), on the `K`-invariants of the induced
+representation. -/
 private def evalInvariants (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y : G) :
-    invariants (((indFunctor A H).obj X).obj.ρ.comp (K : Subgroup G).subtype) →ₗ[A] X.obj where
-  toFun w := w.val.val.val y
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+    invariants (((indFunctor A H).obj X).obj.ρ.comp (K : Subgroup G).subtype) →ₗ[A] X.obj :=
+  indEval H X y ∘ₗ Submodule.subtype _
 
-/-- `evalInvariants` is evaluation, by definition. -/
 private theorem evalInvariants_apply (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y : G)
     (w : invariants (((indFunctor A H).obj X).obj.ρ.comp (K : Subgroup G).subtype)) :
     evalInvariants X K y w = w.val.val.val y :=
-  rfl
+  indEval_apply X y w.val
 
 private theorem evalInvariants_mul_of_mem (X : SmoothRep.{max v w} A H) (K : OpenSubgroup G) (y : G)
     {k : G} (hk : k ∈ K) : evalInvariants X K (y * k) = evalInvariants X K y :=
@@ -173,12 +171,12 @@ private def spread (K : OpenSubgroup G) {f : compactlySupported A G A}
   map_smul' _ _ := by ext; simp
 
 /-- Evaluation at `x` after `spread` at `y` is the operator of the test function `f(x⁻¹ h y)`. This
-holds by the definitions of these two maps. -/
+is the definition of `spread`. -/
 private theorem evalInvariants_comp_spread (K : OpenSubgroup G) {f : compactlySupported A G A}
     (hf : f ∈ invariants ((compactlySupportedRep A G G A).comp (K : Subgroup G).subtype))
     (x y : G) : evalInvariants X K x ∘ₗ spread hH X ν K hf y =
       integratedAction ν X.obj.ρ (slice hH x y f) :=
-  rfl
+  LinearMap.ext fun v ↦ evalInvariants_apply X K x (spread hH X ν K hf y v)
 
 /-- `evalInvariants_comp_spread` on a vector. -/
 private theorem evalInvariants_spread (K : OpenSubgroup G) {f : compactlySupported A G A}
@@ -236,17 +234,16 @@ private theorem smul_apply_integratedAction_eq_integral (hH : IsClosed (H : Set 
     hKc.locallyCompactSpace_of_mem_nhds_of_group (hK.mem_nhds K.one_mem)
   have : LocallyCompactSpace H := hH.locallyCompactSpace
   let ρ := ((indFunctor 𝕜 H).obj X).obj.ρ
-  let φ : ((indFunctor 𝕜 H).obj X).obj →ₗ[𝕜] 𝕜 :=
-    { toFun w := L (w.val.val x)
-      map_add' _ _ := map_add L _ _
-      map_smul' _ _ := map_smul L _ _ }
+  let φ : ((indFunctor 𝕜 H).obj X).obj →ₗ[𝕜] 𝕜 := L ∘ₗ indEval H X x
+  have hφ (g : G) : φ (ρ g w) = L (w.val.val (x * g)) := by
+    rw [LinearMap.comp_apply, indEval_apply, indFunctor_obj_ρ_apply_val_val]
   -- The integrand after the translation `g ↦ x⁻¹ g`, a test function up to translation.
   let F (g : G) : 𝕜 := (f : LocallyConstant G 𝕜) (x⁻¹ * g) • L (w.val.val g)
   have hF : Integrable F μ := by
     have h : F = fun g ↦ ((compactlySupported.map φ (ρ.orbitIntegrand f w) :
         compactlySupported 𝕜 G 𝕜) : LocallyConstant G 𝕜) (x⁻¹ * g) := by
       ext g
-      simp [F, φ, ρ]
+      simp [F, hφ, -map_mul]
     rw [h]
     exact (compactlySupported.integrable μ _).comp_mul_left x⁻¹
   have hm := map_mul_prod_eq_smul_of_isOpen hK hHK μ ν κ
@@ -262,8 +259,9 @@ private theorem smul_apply_integratedAction_eq_integral (hH : IsClosed (H : Set 
   calc _ = c.toReal • ∫ g, F g ∂μ := by
         rw [hc, ENNReal.toReal_mul, ENNReal.toReal_div, ← integral_mul_left_eq_self F x]
         refine congrArg ((κ.real univ / μ.real K * ν.real (K.subgroupOf H)) • ·)
-          ((map_integratedAction_ofMeasureRCLike μ ρ φ f w).trans ?_)
-        simp [F, φ, ρ]
+          ((congrArg L (indEval_apply X x _)).symm.trans
+            ((map_integratedAction_ofMeasureRCLike μ ρ φ f w).trans ?_))
+        simp [F, hφ]
     _ = ∫ p : H × K, F (p.1 * p.2) ∂(ν.prod κ) := by
         rw [← integral_smul_measure, ← hm, integral_map hmul.aemeasurable hFm]
     _ = ∫ k : K, ∫ h : H, F (h * k) ∂ν ∂κ := integral_prod_symm _ hFi
