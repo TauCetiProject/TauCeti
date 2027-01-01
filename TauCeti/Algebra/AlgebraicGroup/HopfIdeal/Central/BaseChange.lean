@@ -23,8 +23,8 @@ transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects 
   ideals.
 * `TauCeti.CommHopfAlgCat.isCentral_baseChangeHopfIdeal_iff`: a faithfully flat base change
   preserves and reflects centrality of closed subgroup schemes.
-* `TauCeti.CommHopfAlgCat.isCentral_mapBaseChangeHopfIdeal_iff`: transport of Hopf ideals along a
-  `k`-algebra equivalence preserves and reflects centrality.
+* `TauCeti.CommHopfAlgCat.isCentral_mapScalarsHopfIdeal_algEquiv_iff`: transport of Hopf ideals
+  along a `k`-algebra equivalence preserves and reflects centrality.
 
 ## References
 
@@ -54,14 +54,14 @@ theorem isCentral_baseChangeHopfIdeal
     isCentralPoint_of_mem_quotientPointsSubgroup H J hJ _ hrestrictMem
   exact (isCentralPoint_baseChangePointsMulEquiv_iff H A g).mp hrestrictCentral
 
-private theorem isCentral_mapBaseChangeHopfIdeal
+private theorem isCentral_mapScalarsHopfIdeal
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
-    (e : K₁ ≃ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsCentral) :
-    (mapBaseChangeHopfIdeal e I).IsCentral := by
-  let _ : Algebra K₁ K₂ := e.toRingHom.toAlgebra
+    (f : K₁ →ₐ[k] K₂) {I : HopfIdeal K₁ (baseChange (K := K₁) H)} (hI : I.IsCentral) :
+    (mapScalarsHopfIdeal f I).IsCentral := by
+  let _ : Algebra K₁ K₂ := f.toRingHom.toAlgebra
   let _ : IsScalarTower k K₁ K₂ :=
-    IsScalarTower.of_algebraMap_eq fun c ↦ (e.commutes c).symm
-  rw [mapBaseChangeHopfIdeal_eq_comapOfSurjective_baseChangeTowerBialgEquiv e (fun _ ↦ rfl)]
+    IsScalarTower.of_algebraMap_eq fun c ↦ (f.commutes c).symm
+  rw [mapScalarsHopfIdeal_eq_comapOfSurjective f (fun _ ↦ rfl)]
   exact (isCentral_baseChangeHopfIdeal hI).comapOfSurjective_of_bijective _
     (EquivLike.injective
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
@@ -110,11 +110,11 @@ end FaithfullyFlat
 
 /-- Transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects centrality. -/
 @[simp]
-theorem isCentral_mapBaseChangeHopfIdeal_iff
+theorem isCentral_mapScalarsHopfIdeal_algEquiv_iff
     {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
     (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
-    (mapBaseChangeHopfIdeal e I).IsCentral ↔ I.IsCentral :=
-  ⟨fun h ↦ by simpa only [mapBaseChangeHopfIdeal_symm_mapBaseChangeHopfIdeal] using
-    isCentral_mapBaseChangeHopfIdeal e.symm h, isCentral_mapBaseChangeHopfIdeal e⟩
+    (mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I).IsCentral ↔ I.IsCentral :=
+  ⟨fun h ↦ by simpa using isCentral_mapScalarsHopfIdeal (e.symm : K₂ →ₐ[k] K₁) h,
+    isCentral_mapScalarsHopfIdeal _⟩
 
 end TauCeti.CommHopfAlgCat

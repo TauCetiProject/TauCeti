@@ -26,8 +26,8 @@ image of `L_w` is a finite unramified extension of `K_v` in `Ω`, and it contain
 * `AlgHom.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport`: at a place outside the
   ramified support of `L/K`, every embedding of `L` over `K` in an extension field of `K_v` has
   image in a finite unramified extension of `K_v`.
-* `AlgHom.nonempty_algHom_breve_of_notMem_ramifiedSupport`: at such a place, `L` embeds over `K` in
-  the completed maximal unramified extension of `K_v`.
+* `TauCeti.NumberField.nonempty_algHom_breve_of_notMem_ramifiedSupport`: at such a place, `L` embeds
+  over `K` in the completed maximal unramified extension of `K_v`.
 
 ## References
 
@@ -41,7 +41,7 @@ open scoped AdicCompletionExtension
 
 namespace AlgHom
 
-open TauCeti TauCeti.MaxUnramifiedCompletion
+open TauCeti
 
 /-- **A number field embeds in an unramified extension of the completion at an unramified place.**
 Let `L/K` be an extension of number fields and `v` a finite place of `K` outside its ramified
@@ -70,13 +70,19 @@ theorem exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport {K L Ω : 
     (isFiniteUnramifiedSubextension_iff_finite_and_le_maximalUnramifiedExtension _ _ _).mpr
       ⟨inferInstance, hle⟩⟩, fun x ↦ ⟨_, (hφ x).symm⟩⟩
 
+end AlgHom
+
+namespace TauCeti.NumberField
+
+open MaxUnramifiedCompletion
+
 /-- **A number field embeds in the completed maximal unramified extension at an unramified place.**
 Let `L/K` be an extension of number fields and `v` a finite place of `K` outside its ramified
 support. Then there is a `K`-embedding of `L` into the completion of the maximal unramified
 extension of `K_v`. -/
 theorem nonempty_algHom_breve_of_notMem_ramifiedSupport {K L : Type*} [Field K] [NumberField K]
     [Field L] [NumberField L] [Algebra K L] {v : HeightOneSpectrum (𝓞 K)}
-    (hv : v ∉ TauCeti.NumberField.ramifiedSupport K L) :
+    (hv : v ∉ ramifiedSupport K L) :
     Nonempty (L →ₐ[K] Breve (v.adicCompletion K)) := by
   let φ : L →ₐ[K] AlgebraicClosure (v.adicCompletion K) := IsAlgClosed.lift
   obtain ⟨M, hM⟩ := φ.exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
@@ -85,4 +91,4 @@ theorem nonempty_algHom_breve_of_notMem_ramifiedSupport {K L : Type*} [Field K] 
       (φ.codRestrict ((Unramified (v.adicCompletion K)).toSubalgebra.restrictScalars K)
         fun x ↦ M.le_maximalUnramifiedExtension (hM x))⟩
 
-end AlgHom
+end TauCeti.NumberField

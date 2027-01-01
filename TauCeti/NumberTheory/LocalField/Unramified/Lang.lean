@@ -11,8 +11,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.AlgHom
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Algebra.AlgebraicGroup.Borel.Descent
-import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Lang
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
+import TauCeti.AlgebraicGeometry.GroupScheme.Lang.CompleteLocalRing
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.NumberTheory.LocalField.Unramified.ResidueField
 
@@ -65,8 +65,6 @@ theorem exists_inv_mul_mapValue_integerFrobenius_eq [Algebra R 𝒪[E]] [Algebra
       (CommHopfAlgCat.baseChange (K := 𝓀[E]) H)) (y : WithConv (H →ₐ[R] 𝒪[Breve E])) :
     ∃ x : WithConv (H →ₐ[R] 𝒪[Breve E]),
       x⁻¹ * AlgHom.mapValue ((integerFrobenius E).toAlgHom.restrictScalars R) x = y := by
-  have : IsScalarTower R 𝓀[E] 𝓀[Breve E] := .of_algebraMap_eq fun r ↦
-    congrArg (IsLocalRing.residue 𝒪[Breve E]) (IsScalarTower.algebraMap_apply R 𝒪[E] 𝒪[Breve E] r)
   exact HopfAlgebra.exists_inv_mul_mapValue_eq (k := 𝓀[E])
     (φ := (integerFrobenius E).toAlgHom.restrictScalars R) H hH (IsNoetherian.noetherian _)
     (fun x ↦ residue_integerFrobenius x) y
@@ -89,12 +87,13 @@ theorem exists_mapValue_frobenius_mul_eq {K : Type u} [Field K] [Algebra R K] [A
   let _ : Algebra R 𝒪[Breve E] := ((algebraMap 𝒪[E] 𝒪[Breve E]).comp (algebraMap R 𝒪[E])).toAlgebra
   have : IsScalarTower R 𝒪[E] 𝒪[Breve E] := .of_algebraMap_eq fun _ ↦ rfl
   let _ : Algebra R (Breve E) := ((algebraMap K (Breve E)).comp (algebraMap R K)).toAlgebra
-  have : IsScalarTower R K (Breve E) := ⟨fun r a x ↦ by
-    rw [Algebra.smul_def r a]
-    exact (mul_smul (algebraMap R K r) a x).trans (Algebra.smul_def (algebraMap R K r) (a • x))⟩
-  have hcoe (r : R) : (algebraMap R 𝒪[Breve E] r : Breve E) = algebraMap R (Breve E) r :=
-    (congrArg (algebraMap E (Breve E)) (hR r)).symm.trans
-      (IsScalarTower.algebraMap_apply K E (Breve E) (algebraMap R K r)).symm
+  -- `algebraMap R (Breve E) r` is the image of `algebraMap R K r` by definition. The action of `K`
+  -- on `Breve E` is that on the completion, so `IsScalarTower.of_algebraMap_eq` does not apply.
+  have : IsScalarTower R K (Breve E) := .of_algebraMap_smul fun r x ↦
+    (Algebra.smul_def (algebraMap R K r) x).trans (Algebra.smul_def r x).symm
+  have hcoe (r : R) : (algebraMap R 𝒪[Breve E] r : Breve E) = algebraMap R (Breve E) r := by
+    rw [IsScalarTower.algebraMap_apply R 𝒪[E] 𝒪[Breve E], Valuation.HasExtension.val_algebraMap,
+      ← hR, ← IsScalarTower.algebraMap_apply K E (Breve E), ← IsScalarTower.algebraMap_apply R K]
   let ι : 𝒪[Breve E] →ₐ[R] Breve E := { 𝒪[Breve E].subtype with commutes' := hcoe }
   let O : Subalgebra R (Breve E) :=
     { 𝒪[Breve E].toSubsemiring with algebraMap_mem' := fun a ↦ hcoe a ▸ Subtype.property _ }

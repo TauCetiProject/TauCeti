@@ -133,7 +133,7 @@ theorem reductiveCommHopfAlgProperty.eventually_exists_isBorel_adicCompletion
       ((g σ).ofConv (M.genericFiberEquiv (1 ⊗ₜ a)))).eventually_forall_algHom_mem_integer (R := 𝓞 K)
   filter_upwards [S.finite_toSet.compl_mem_cofinite, hint,
     (NumberField.ramifiedSupport K L).finite_toSet.compl_mem_cofinite] with v hvS hv hvL
-  obtain ⟨ι⟩ := AlgHom.nonempty_algHom_breve_of_notMem_ramifiedSupport hvL
+  obtain ⟨ι⟩ := NumberField.nonempty_algHom_breve_of_notMem_ramifiedSupport hvL
   -- the automorphism of `L` induced by the Frobenius
   let φ := MaxUnramifiedCompletion.frobenius (v.adicCompletion K)
   let σ : L ≃ₐ[K] L := ι.restrictNormalHom (φ.restrictScalars K)

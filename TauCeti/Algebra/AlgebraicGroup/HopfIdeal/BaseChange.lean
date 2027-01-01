@@ -93,7 +93,7 @@ along `h ↦ 1 ⊗ h`.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free`: free base change,
   `Module.Basis.coefficientHopfIdeal`, and base change of `commonKernelHopfIdeal`.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv`: transport of base-changed Hopf
-  ideals along `k`-algebra equivalences (`mapBaseChangeHopfIdeal`).
+  ideals along `k`-algebra equivalences (`mapScalarsHopfIdealOrderIso`).
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType`: the comparisons in the full
   subcategory of finite-type Hopf algebras, for a Hopf ideal after base change that is known only
   up to equality (`FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq`).

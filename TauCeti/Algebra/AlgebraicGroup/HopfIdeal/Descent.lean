@@ -145,20 +145,20 @@ theorem _root_.Module.Basis.mem_coefficientHopfIdeal_iff_of_forall_map_mem
 
 /-- Along a field extension `L / k` whose automorphism group has fixed field `k`, for instance a
 Galois extension, a Hopf ideal of `L ⊗[k] H` is the base change of a Hopf ideal of `H` exactly when
-it is fixed by the scalar-factor transport `mapBaseChangeHopfIdeal` along every automorphism,
+it is fixed by the base change `mapScalarsHopfIdeal` along every automorphism,
 and that Hopf ideal of `H` is then unique. Geometrically, a closed subgroup of the base-changed
 group is defined over `k` exactly when it is stable under `Gal(L / k)`. -/
 theorem existsUnique_baseChangeHopfIdeal_eq_iff (I : HopfIdeal L (baseChange (K := L) H)) :
     (∃! J : HopfIdeal k H, baseChangeHopfIdeal (K := L) J = I) ↔
-      ∀ σ : L ≃ₐ[k] L, mapBaseChangeHopfIdeal σ I = I := by
+      ∀ σ : L ≃ₐ[k] L, mapScalarsHopfIdeal (σ : L →ₐ[k] L) I = I := by
   constructor
   · rintro ⟨J, rfl, -⟩ σ
-    exact mapBaseChangeHopfIdeal_baseChangeHopfIdeal σ J
+    exact mapScalarsHopfIdeal_baseChangeHopfIdeal (σ : L →ₐ[k] L) J
   · intro hI
     classical
     let b := Module.Free.chooseBasis k L
     have hmem : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ I, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I :=
-      fun σ x hx ↦ hI σ ▸ (mem_mapBaseChangeHopfIdeal_map_iff σ I x).mpr hx
+      fun σ x hx ↦ hI σ ▸ map_mem_mapScalarsHopfIdeal (σ : L →ₐ[k] L) hx
     have hb := b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I hmem
     exact ⟨b.coefficientHopfIdeal I, hb, fun J hJ ↦
       baseChangeHopfIdeal_injective (hJ.trans hb.symm)⟩
