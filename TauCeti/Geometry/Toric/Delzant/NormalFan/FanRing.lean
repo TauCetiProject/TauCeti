@@ -102,7 +102,7 @@ theorem freelyGenerated_normalFan :
     FreelyGenerated u (latticePointsFamily i (hΔ.normalFan hi).cones) := by
   have hu : (fun ρ : (hΔ.normalFan hi).Ray ↦ ρ.primitiveGenerator) ∘ hΔ.facetRayEquiv hi = u :=
     funext fun j ↦ by simp
-  have h := (freelyGenerated_comp_equiv (hΔ.facetRayEquiv hi)).2
+  have h := (freelyGenerated_comp_equiv_iff (hΔ.facetRayEquiv hi)).2
     (hΔ.isRegular_normalFan hi).freelyGenerated
   rwa [hu] at h
 
