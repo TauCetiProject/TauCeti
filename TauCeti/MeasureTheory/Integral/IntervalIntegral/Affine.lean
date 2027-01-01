@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Topology.Algebra.Field
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Affine changes of variables in interval integrals
@@ -117,28 +118,20 @@ theorem integral_comp_two_mul_sub_one {E : Type*} [NormedAddCommGroup E] [Normed
   norm_num only [mul_zero, zero_add, mul_one] at h
   simpa only [← sub_eq_add_neg] using h.symm
 
-end intervalIntegral
-
 /-- Fold an interval about its midpoint, integrating the sum of the two reflected values.
 The formula also holds when the endpoints are reversed. -/
-theorem intervalIntegral.integral_eq_integral_add_sub_midpoint {E : Type*}
+theorem integral_eq_integral_add_sub_midpoint {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ}
     (hf : IntervalIntegrable f volume a b) :
     ∫ x in a..b, f x = ∫ t in (0 : ℝ)..(b - a) / 2,
       (f ((a + b) / 2 + t) + f ((a + b) / 2 - t)) := by
-  let m := (a + b) / 2
-  have hm : m ∈ uIcc a b := by
-    rcases le_total a b with h | h
-    · rw [uIcc_of_le h]; exact ⟨by unfold m; linarith, by unfold m; linarith⟩
-    · rw [uIcc_of_ge h]; exact ⟨by unfold m; linarith, by unfold m; linarith⟩
-  have hl := hf.mono_set (uIcc_subset_uIcc_left hm)
-  have hr := hf.mono_set (uIcc_subset_uIcc_right hm)
-  have hp := hr.comp_add_left m
-  have hn := hl.symm.comp_sub_left m
-  rw [sub_self, show b - m = (b - a) / 2 by unfold m; ring] at hp
-  rw [sub_self, show m - a = (b - a) / 2 by unfold m; ring] at hn
-  rw [intervalIntegral.integral_add hp hn, intervalIntegral.integral_comp_add_left,
-    intervalIntegral.integral_comp_sub_left, add_zero, sub_zero,
-    show m + (b - a) / 2 = b by unfold m; ring,
-    show m - (b - a) / 2 = a by unfold m; ring, add_comm,
-    intervalIntegral.integral_add_adjacent_intervals hl hr]
+  have hl : -((b - a) / 2) = a - (a + b) / 2 := by ring
+  have hr : (b - a) / 2 = b - (a + b) / 2 := by ring
+  have h := integral_sub_integral_eq_integral_comp_neg_add (T := 0)
+    (f := fun t ↦ f ((a + b) / 2 + t)) (H := (b - a) / 2)
+    (by rw [hl, hr]; exact hf.comp_add_left _) (by simp)
+  rw [neg_zero, integral_same, sub_zero, integral_comp_add_left, hl, hr, add_sub_cancel,
+    add_sub_cancel, ← hr] at h
+  simpa only [← sub_eq_add_neg, add_comm (f (_ - _))] using h
+
+end intervalIntegral

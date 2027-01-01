@@ -44,14 +44,6 @@ open scoped Interval Nat Real
 
 namespace Complex
 
-/-- A bound for `cos(bθ)` on `[0, π/2]`. -/
-private theorem norm_cos_mul_ofReal_le (b : ℂ) {θ : ℝ} (hθ : θ ∈ Ι 0 (π / 2)) :
-    ‖cos (b * θ)‖ ≤ Real.exp (|b.im| * (π / 2)) := by
-  rw [uIoc_of_le (by positivity)] at hθ
-  refine (norm_cos_le_exp_abs_im _).trans (Real.exp_le_exp.2 ?_)
-  rw [im_mul_ofReal, abs_mul, abs_of_pos hθ.1]
-  exact mul_le_mul_of_nonneg_left hθ.2 (abs_nonneg _)
-
 /-- Compare the hypergeometric product coefficient with the integrated Bessel coefficient. -/
 private theorem coeff_product_eq {μ ν : ℂ} (h : -1 < (μ + ν).re) (z : ℂ) (k : ℕ) :
     (z / 2) ^ (μ + ν) * ((ascPochhammer ℂ k).eval (μ + 1 + (ν + 1) + k - 1) /
@@ -82,41 +74,39 @@ theorem besselJ_mul_besselJ_eq_integral_besselJ_mul_cos {μ ν z : ℂ}
     besselJ μ z * besselJ ν z =
       2 / π * ∫ θ in (0 : ℝ)..π / 2,
         besselJ (μ + ν) (2 * z * Real.cos θ) * cos ((μ - ν) * θ) := by
-  let s := μ + ν
-  let F (θ : ℝ) := z ^ s * regularizedHGFun 0 {s + 1} (-z ^ 2 * (Real.cos θ : ℂ) ^ 2)
-  let t (k : ℕ) := z ^ s * ((k ! * Gamma (s + 1 + k))⁻¹ * (-z ^ 2) ^ k)
-  have ht (θ : ℝ) : HasSum (fun k ↦ t k * (Real.cos θ : ℂ) ^ (2 * k)) (F θ) := by
-    refine ((hasSum_regularizedHGFun (a := 0) (b := {s + 1}) (by simp)
-      (-z ^ 2 * (Real.cos θ : ℂ) ^ 2)).mul_left (z ^ s)).congr_fun fun k ↦ ?_
-    rw [regularizedHGFunCoeff_zero_singleton, mul_pow, pow_mul]
-    unfold t
+  obtain ⟨t, ht⟩ : ∃ t : ℕ → ℂ, ∀ k,
+      t k = z ^ (μ + ν) * ((k ! * Gamma (μ + ν + 1 + k))⁻¹ * (-z ^ 2) ^ k) := ⟨_, fun _ ↦ rfl⟩
+  have hF (θ : ℝ) : HasSum (fun k ↦ t k * (Real.cos θ : ℂ) ^ (2 * k))
+      (z ^ (μ + ν) * regularizedHGFun 0 {μ + ν + 1} (-z ^ 2 * (Real.cos θ : ℂ) ^ 2)) := by
+    refine ((hasSum_regularizedHGFun (a := 0) (b := {μ + ν + 1}) (by simp)
+      (-z ^ 2 * (Real.cos θ : ℂ) ^ 2)).mul_left (z ^ (μ + ν))).congr_fun fun k ↦ ?_
+    rw [regularizedHGFunCoeff_zero_singleton, mul_pow, pow_mul, ht]
     ring
-  have hp : 0 < (s + 1).re := by rw [add_re, one_re]; unfold s; linarith
+  have hp : 0 < (μ + ν + 1).re := by rw [add_re, one_re]; linarith
   have hg := (integral_cos_cpow_mul_cos hp (μ - ν)).1
   simp only [add_sub_cancel_right] at hg
   have hR := hg.hasSum_integral_pow_mul Real.continuous_cos.continuousOn
-    (c := t) (fun k ↦ 2 * k) (fun θ _ ↦ ht θ)
+    (c := t) (fun k ↦ 2 * k) (fun θ _ ↦ hF θ)
   have hL := (hasSum_regularizedHGFun_zero_singleton_mul (μ + 1) (ν + 1) (-(z / 2) ^ 2)).mul_left
-    ((z / 2) ^ s)
-  have heq : besselJ μ z * besselJ ν z = (z / 2) ^ s *
+    ((z / 2) ^ (μ + ν))
+  have heq : besselJ μ z * besselJ ν z = (z / 2) ^ (μ + ν) *
       (regularizedHGFun 0 {μ + 1} (-(z / 2) ^ 2) * regularizedHGFun 0 {ν + 1} (-(z / 2) ^ 2)) := by
-    rw [besselJ_def, show s = μ + ν from rfl, cpow_add _ _ (div_ne_zero hz two_ne_zero)]
+    rw [besselJ_def, cpow_add _ _ (div_ne_zero hz two_ne_zero)]
     ring
   rw [heq]
   refine Eq.trans (hL.unique ((hR.mul_left (2 / π : ℂ)).congr_fun fun k ↦ ?_)) ?_
-  · refine (coeff_product_eq h z k).trans ?_
-    change 2 / (π : ℂ) * (t k * _) = _
+  · rw [coeff_product_eq h z k, ht]
     congr 2
-    have hk : 0 < (s + 1 + k + k).re := by
+    have hk : 0 < (μ + ν + 1 + k + k).re := by
       rw [add_re, add_re, natCast_re]
       positivity
     have hm := (integral_cos_cpow_mul_cos hk (μ - ν)).2
-    rw [show (s + 1 + k + k + (μ - ν) + 1) / 2 = μ + 1 + k by unfold s; ring,
-      show (s + 1 + k + k - (μ - ν) + 1) / 2 = ν + 1 + k by unfold s; ring] at hm
+    rw [show (μ + ν + 1 + k + k + (μ - ν) + 1) / 2 = μ + 1 + k by ring,
+      show (μ + ν + 1 + k + k - (μ - ν) + 1) / 2 = ν + 1 + k by ring] at hm
     refine hm.symm.trans (intervalIntegral.integral_congr_Ioo_of_le (by positivity) fun θ hθ ↦ ?_)
     have hc := Real.cos_pos_of_mem_Ioo (show θ ∈ Ioo (-(π / 2)) (π / 2) from
       ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩)
-    rw [show s + 1 + k + k - 1 = ((2 * k : ℕ) : ℂ) + s by push_cast; ring,
+    rw [show μ + ν + 1 + k + k - 1 = ((2 * k : ℕ) : ℂ) + (μ + ν) by push_cast; ring,
       cpow_add _ _ (ofReal_ne_zero.mpr hc.ne'), cpow_natCast, mul_assoc]
   · congr 1
     refine intervalIntegral.integral_congr fun θ hθ ↦ ?_
@@ -124,10 +114,18 @@ theorem besselJ_mul_besselJ_eq_integral_besselJ_mul_cos {μ ν z : ℂ}
     have hc := Real.cos_nonneg_of_mem_Icc (show θ ∈ Icc (-(π / 2)) (π / 2) from
       ⟨le_trans (by linarith [Real.pi_pos]) hθ.1, hθ.2⟩)
     simp only [besselJ_def]
-    rw [mul_assoc 2, mul_div_cancel_left₀ _ two_ne_zero, mul_ofReal_cpow z hc, mul_pow]
-    unfold F s
-    rw [neg_mul]
+    rw [mul_assoc 2, mul_div_cancel_left₀ _ two_ne_zero, mul_ofReal_cpow z hc, mul_pow, neg_mul]
     ring
+
+/-- A bound for `J_n(2z cos θ)` that is uniform in the real number `θ`. -/
+private theorem norm_besselJ_natCast_two_mul_cos_le (n : ℕ) (z : ℂ) (θ : ℝ) :
+    ‖besselJ n (2 * z * Real.cos θ)‖ ≤ ‖z‖ ^ n / n ! * Real.exp (‖z‖ ^ 2) := by
+  have hle : ‖2 * z * Real.cos θ‖ / 2 ≤ ‖z‖ := by
+    rw [norm_mul, norm_mul, norm_ofNat, norm_real, Real.norm_eq_abs, mul_assoc,
+      mul_div_cancel_left₀ _ two_ne_zero]
+    exact mul_le_of_le_one_right (norm_nonneg _) (Real.abs_cos_le_one θ)
+  refine (norm_besselJ_natCast_le _ _).trans ?_
+  gcongr
 
 /-- Let `cₖ ∈ ℂ` and `nₖ ∈ ℕ` be such that `∑ |cₖ| |z|^{nₖ} / nₖ!` converges, where `z ≠ 0`. Then
 `∑ cₖ J_{(nₖ - ν)/2}(z) J_{(nₖ + ν)/2}(z) = (2/π) ∫₀^{π/2} (∑ cₖ J_{nₖ}(2z cos θ)) cos(νθ) dθ`. -/
@@ -138,14 +136,10 @@ theorem hasSum_mul_besselJ_mul_besselJ {ι : Type*} {c : ι → ℂ} {n : ι →
         (∑' k, c k * besselJ (n k) (2 * z * Real.cos θ)) * cos (ν * θ)) := by
   have hbound (k : ι) (θ : ℝ) : ‖c k * besselJ (n k) (2 * z * Real.cos θ)‖ ≤
       ‖c k‖ * (‖z‖ ^ n k / (n k)!) * Real.exp (‖z‖ ^ 2) := by
-    have hle : ‖2 * z * Real.cos θ‖ / 2 ≤ ‖z‖ := by
-      rw [norm_mul, norm_mul, norm_ofNat, norm_real, Real.norm_eq_abs, mul_assoc,
-        mul_div_cancel_left₀ _ two_ne_zero]
-      exact mul_le_of_le_one_right (norm_nonneg _) (Real.abs_cos_le_one θ)
     rw [norm_mul, mul_assoc ‖c k‖]
-    refine mul_le_mul_of_nonneg_left ((norm_besselJ_natCast_le _ _).trans ?_)
-      (norm_nonneg (c k))
-    gcongr
+    exact mul_le_mul_of_nonneg_left (norm_besselJ_natCast_two_mul_cos_le _ z θ) (norm_nonneg _)
+  have habs {θ : ℝ} (hθ : θ ∈ Ι 0 (π / 2)) : |θ| ≤ π / 2 := by
+    simpa [abs_of_pos Real.pi_div_two_pos] using abs_sub_left_of_mem_uIcc (uIoc_subset_uIcc hθ)
   have hcont (k : ι) : Continuous fun θ : ℝ ↦ besselJ (n k) (2 * z * Real.cos θ) := by
     have h := (analyticOnNhd_besselJ_int (n k : ℤ)).continuousOn
     rw [Int.cast_natCast, continuousOn_univ] at h
@@ -170,10 +164,10 @@ theorem hasSum_mul_besselJ_mul_besselJ {ι : Type*} {c : ι → ℂ} {n : ι →
     (fun k ↦ ((continuous_const.mul (hcont k)).mul (by fun_prop)).aestronglyMeasurable)
     (fun k ↦ .of_forall fun θ hθ ↦ by
       rw [norm_mul]
-      exact mul_le_mul (hbound k θ) (norm_cos_mul_ofReal_le _ hθ) (norm_nonneg _) (by positivity))
+      exact mul_le_mul (hbound k θ) (norm_cos_mul_ofReal_le _ (habs hθ)) (norm_nonneg _)
+        (by positivity))
     (.of_forall fun θ _ ↦ ((hc.subtype (· ∈ S)).mul_right _).mul_right _) intervalIntegrable_const
-    (.of_forall fun θ _ ↦
-      (hsum θ).mul_right _)
+    (.of_forall fun θ _ ↦ (hsum θ).mul_right _)
   refine (hR.mul_left (2 / π : ℂ)).congr_fun fun k ↦ ?_
   simp only [Function.comp_apply]
   have hadd : ((n k : ℂ) - ν) / 2 + (n k + ν) / 2 = n k := by ring

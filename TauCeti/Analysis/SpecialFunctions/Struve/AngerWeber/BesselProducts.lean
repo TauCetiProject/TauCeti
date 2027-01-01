@@ -11,7 +11,9 @@ public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Generating
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.ProductIntegral
 import TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.IntegerOrder
+import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Anger, Weber and Struve functions as series of products of Bessel functions
@@ -69,8 +71,11 @@ private theorem integral_angerWeber_phase (G : ℂ → ℂ) (ν z : ℂ)
   rw [intervalIntegral.integral_eq_integral_add_sub_midpoint hf, zero_add, sub_zero]
   refine intervalIntegral.integral_congr fun ψ _ ↦ ?_
   rw [add_comm (π / 2) ψ, Real.sin_add_pi_div_two, Real.sin_pi_div_two_sub]
-  push_cast
-  ring_nf
+  have h₁ : ν * ((ψ + π / 2 : ℝ) : ℂ) - z * Real.cos ψ =
+      (ν * π / 2 - z * Real.cos ψ) + ν * ψ := by push_cast; ring
+  have h₂ : ν * ((π / 2 - ψ : ℝ) : ℂ) - z * Real.cos ψ =
+      (ν * π / 2 - z * Real.cos ψ) - ν * ψ := by push_cast; ring
+  rw [h₁, h₂]
 
 private theorem intervalIntegrable_mul_cos {G : ℂ → ℂ} (hG : Continuous G) (ν z : ℂ) :
     IntervalIntegrable (fun θ : ℝ ↦ G (z * Real.cos θ) * cos (ν * θ)) volume 0 (π / 2) :=
@@ -114,12 +119,6 @@ private theorem weberE_eq_integral_sub (ν z : ℂ) :
 
 /-! ### Series of products with orders `k ± ν / 2` and `k + 1 / 2 ± ν / 2` -/
 
-private theorem summable_norm_mul_pow_div_factorial {c : ℕ → ℂ} {n : ℕ → ℕ}
-    (hn : Function.Injective n) (hc : ∀ k, ‖c k‖ ≤ 2) (z : ℂ) :
-    Summable fun k ↦ ‖c k‖ * (‖z‖ ^ n k / (n k)!) :=
-  (((Real.summable_pow_div_factorial ‖z‖).comp_injective hn).mul_left 2).of_nonneg_of_le
-    (fun k ↦ by positivity) fun k ↦ mul_le_mul_of_nonneg_right (hc k) (by positivity)
-
 private theorem hasSum_products_odd (ν z : ℂ) :
     HasSum (fun k : ℕ ↦ 2 * (-1) ^ k *
         (besselJ (k + 1 / 2 - ν / 2) (z / 2) * besselJ (k + 1 / 2 + ν / 2) (z / 2)))
@@ -139,18 +138,13 @@ private theorem hasSum_products_odd (ν z : ℂ) :
     simpa [mul_assoc] using hasSum_neg_one_pow_mul_besselJ_odd w
   have hs := hasSum_mul_besselJ_mul_besselJ (c := fun k ↦ 2 * (-1) ^ k) (n := fun k ↦ 2 * k + 1)
     (div_ne_zero hz two_ne_zero)
-    (summable_norm_mul_pow_div_factorial (fun a b h ↦ by simpa using h) (by simp) _) ν
+    (Function.Injective.summable_norm_mul_pow_div_factorial (C := 2) (fun a b h ↦ by simpa using h)
+      (by simp) _) ν
   simp only [mul_div_cancel₀ z two_ne_zero, (h _).tsum_eq] at hs
   refine hs.congr_fun fun k ↦ ?_
-  push_cast
-  ring_nf
-
-/-- A series given by its first term and twice the other terms. -/
-private theorem hasSum_ite_mul {f : ℕ → ℂ} {s : ℂ}
-    (h : HasSum (fun k ↦ 2 * f (k + 1)) (s - f 0)) :
-    HasSum (fun k ↦ (if k = 0 then 1 else 2) * f k) s := by
-  rw [← hasSum_nat_add_iff' 1]
-  simpa using h
+  have e₁ : (((2 * k + 1 : ℕ) : ℂ) - ν) / 2 = k + 1 / 2 - ν / 2 := by push_cast; ring
+  have e₂ : (((2 * k + 1 : ℕ) : ℂ) + ν) / 2 = k + 1 / 2 + ν / 2 := by push_cast; ring
+  rw [e₁, e₂]
 
 /-- The series over the even orders, with the sign `εᵏ` for `ε = ± 1`. -/
 private theorem hasSum_products_even (ε : ℤˣ) {g : ℂ → ℂ}
@@ -162,16 +156,17 @@ private theorem hasSum_products_even (ε : ℤˣ) {g : ℂ → ℂ}
   have hε (k : ℕ) : ‖(ε : ℂ) ^ k‖ = 1 := by rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
   have h (w : ℂ) : HasSum (fun k : ℕ ↦ (if k = 0 then 1 else 2) * (ε : ℂ) ^ k *
       besselJ (2 * k : ℕ) w) (g w) := by
-    simpa only [mul_assoc] using hasSum_ite_mul (f := fun k ↦ (ε : ℂ) ^ k * besselJ (2 * k : ℕ) w)
-      (by simpa [mul_add] using hg w)
+    simpa only [mul_assoc] using (TauCeti.hasSum_ite_zero_one_two_mul_iff
+      (f := fun k ↦ (ε : ℂ) ^ k * besselJ (2 * k : ℕ) w)).2 (by simpa [mul_add] using hg w)
   have hs := hasSum_mul_besselJ_mul_besselJ (c := fun k ↦ (if k = 0 then 1 else 2) * (ε : ℂ) ^ k)
     (n := fun k ↦ 2 * k) (div_ne_zero hz two_ne_zero)
-    (summable_norm_mul_pow_div_factorial (fun a b h ↦ by simpa using h)
+    (Function.Injective.summable_norm_mul_pow_div_factorial (C := 2) (fun a b h ↦ by simpa using h)
       (fun k ↦ by rw [norm_mul, hε]; split_ifs <;> simp) _) ν
   simp only [mul_div_cancel₀ z two_ne_zero, (h _).tsum_eq] at hs
   refine hs.congr_fun fun k ↦ ?_
-  push_cast
-  ring_nf
+  have e₁ : (((2 * k : ℕ) : ℂ) - ν) / 2 = k - ν / 2 := by push_cast; ring
+  have e₂ : (((2 * k : ℕ) : ℂ) + ν) / 2 = k + ν / 2 := by push_cast; ring
+  rw [e₁, e₂]
 
 private theorem hasSum_products_cos (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     HasSum (fun k : ℕ ↦ (if k = 0 then 1 else 2) * (-1) ^ k *

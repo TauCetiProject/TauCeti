@@ -86,6 +86,8 @@ lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
   error recursion with `0 ≤ q < 1` is at most `c / (1 - q)`.
 * `TauCeti.tendsto_sqrt_mul_pow_of_lt_one`: `√n ηⁿ → 0` for `0 ≤ η < 1`.
 * `TauCeti.not_tendsto_pow_of_one_le_norm`: `rⁿ` has no limit if `r ≠ 1` and `1 ≤ ‖r‖`.
+* `Function.Injective.summable_norm_mul_pow_div_factorial`: `∑ |cₖ| x^{nₖ} / nₖ!` converges for
+  bounded `c` and injective `n`.
 -/
 
 public section
@@ -732,5 +734,16 @@ theorem tendsto_pow_mul_pow_choose_two_div_factorial_atTop {a γ : ℝ} (ha : 0 
   linarith
 
 end TauCeti
+
+open scoped Nat in
+/-- If `n` is injective and `c` is bounded, then `∑ |cₖ| x^{nₖ} / nₖ!` converges for every real `x`,
+by comparison with the exponential series. -/
+theorem Function.Injective.summable_norm_mul_pow_div_factorial {ι E : Type*}
+    [SeminormedAddGroup E] {n : ι → ℕ} (hn : Function.Injective n) {c : ι → E} {C : ℝ}
+    (hc : ∀ k, ‖c k‖ ≤ C) (x : ℝ) : Summable fun k ↦ ‖c k‖ * (x ^ n k / (n k)!) :=
+  .of_norm_bounded (((Real.summable_pow_div_factorial x).abs.comp_injective hn).mul_left C)
+    fun k ↦ by
+      rw [norm_mul, Real.norm_of_nonneg (norm_nonneg (c k)), Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_right (hc k) (abs_nonneg _)
 
 end

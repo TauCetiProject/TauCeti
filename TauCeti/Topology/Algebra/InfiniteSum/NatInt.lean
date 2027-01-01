@@ -95,6 +95,8 @@ or sums over `ℕ` to ordinary ones.
   `Summable.hasSum_int_add_one_sub` is the same for the forward differences `g (j + 1) - g j`.
 * `TauCeti.exists_tendsto_atTop_of_summable_add_one_sub`: in a complete uniform additive group, a
   family over `ℤ` with summable forward differences converges at `+∞`.
+* `TauCeti.hasSum_ite_zero_one_two_mul_iff`: a series whose terms after the first are doubled,
+  in terms of the series of the doubled terms.
 -/
 
 public section
@@ -524,3 +526,11 @@ theorem Summable.ite_adjacent {G : Type*} [AddCommMonoid G] [TopologicalSpace G]
     simpa [Function.comp_def] using hu
   refine ((h 1).add (h (-1))).congr fun p ↦ ?_
   split_ifs <;> first | omega | simp
+
+/-- The series `f 0 + 2 f 1 + 2 f 2 + ⋯`, in which every term but the first is doubled, has sum `s`
+if and only if `2 f 1 + 2 f 2 + ⋯` has sum `s - f 0`. -/
+theorem TauCeti.hasSum_ite_zero_one_two_mul_iff {R : Type*} [NonAssocRing R] [TopologicalSpace R]
+    [IsTopologicalAddGroup R] {f : ℕ → R} {s : R} :
+    HasSum (fun k ↦ (if k = 0 then 1 else 2) * f k) s ↔
+      HasSum (fun k ↦ 2 * f (k + 1)) (s - f 0) := by
+  simpa using (hasSum_nat_add_iff' (f := fun k ↦ (if k = 0 then 1 else 2) * f k) (g := s) 1).symm
