@@ -232,8 +232,10 @@ theorem continuous_completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange 
 theorem baseChangeLoopDividedChange_apply_one :
     baseChangeLoopDividedChange S hΦ hΦs a g 1 = 0 := by
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
-  rw [map_zero, completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange (q := 0), map_zero]
-  rw [mul_zero, Subalgebra.coe_one, ← Algebra.TensorProduct.one_def, map_one, map_one, sub_self]
+  rw [map_zero,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference]
+  refine AlgHom.dividedDifference_eq_zero _ _ _ _ ?_
+  simp only [OneMemClass.coe_one, ← Algebra.TensorProduct.one_def, map_one]
 
 /-- **The Leibniz rule** for the divided change. -/
 theorem baseChangeLoopDividedChange_apply_mul (x y : baseChangeLoopFixedLift S hΦ hΦs a g) :
@@ -282,9 +284,10 @@ theorem baseChangeLoopDividedChange_eq_add_of_eq_add_mul
 @[simp]
 theorem baseChangeLoopDividedChange_one : baseChangeLoopDividedChange S hΦ hΦs a 1 = 0 := by
   refine LinearMap.ext fun x ↦ (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1 ?_
-  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange (q := 0), LinearMap.zero_apply,
-    map_zero, map_zero]
-  rw [mul_zero, map_one, AlgEquiv.one_apply, sub_self]
+  rw [completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
+    LinearMap.zero_apply, map_zero]
+  refine AlgHom.dividedDifference_eq_zero _ _ _ _ ?_
+  simp only [map_one, AlgEquiv.toAlgHom_apply, AlgEquiv.one_apply]
 
 /-- **The cocycle law**: if the specialization of `x` is fixed by the loops `g` and `g'`, then the
 divided changes of `x` satisfy `b (g g') = b g + g · b g'`. The specialization of `x` need not be
@@ -298,18 +301,30 @@ theorem baseChangeLoopDividedChange_mul {g' : Derivation.adjointFormStabilizer S
       baseChangeLoopDividedChange S hΦ hΦs a g ⟨x, hx⟩ +
         baseChangeLoopCompletedEnvelopingAut S hΦ hΦs a g
           (baseChangeLoopDividedChange S hΦ hΦs a g' ⟨x, hx'⟩) := by
-  obtain ⟨p, hp⟩ := exists_levelParameter_mul_eq_levelDeformationAut_sub ⟨x, hx⟩
-  obtain ⟨q, hq⟩ := exists_levelParameter_mul_eq_levelDeformationAut_sub ⟨x, hx'⟩
+  have hcomp : (ρS (g * g')).toAlgHom = (ρS g).toAlgHom.comp (ρS g').toAlgHom :=
+    AlgHom.ext fun y ↦ by
+      rw [map_mul, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
+        AlgEquiv.toAlgHom_apply, AlgEquiv.mul_apply]
+  -- The domain of the divided difference depends on the endomorphism.
+  have key (α : LevelDeformation ΦS hΦS hΦsS aS →ₐ[S] LevelDeformation ΦS hΦS hΦsS aS)
+      (hα : α = (ρS g).toAlgHom.comp (ρS g').toAlgHom)
+      (h : Eℏ (1 ⊗ₜ x) ∈ AlgHom.equalizer ((πS).comp α) πS) :
+      levelDividedDifference α ⟨_, h⟩ =
+        levelDividedDifference (ρS g).toAlgHom
+            ⟨_, levelDeformationBaseChangeHom_mem_equalizer ⟨x, hx⟩⟩ +
+          (baseChangeLoopMaurerCartanAction S Φ).completedEnvelopingAut hΦS hΦsS aS g
+            (levelDividedDifference (ρS g').toAlgHom
+              ⟨_, levelDeformationBaseChangeHom_mem_equalizer ⟨x, hx'⟩⟩) := by
+    subst hα
+    exact AlgHom.dividedDifference_comp _ _ _ _
+      (MaurerCartanAction.levelDeformationAut_levelParameter _ _ _ _ g)
+      (MaurerCartanAction.levelSpecialization_levelDeformationAut _ _ _ _ g) _ _
   apply (completedEnvelopingBaseChangeHom_bijective S Φ hΦ hΦs a).1
   rw [map_add, completedEnvelopingBaseChangeHom_baseChangeLoopCompletedEnvelopingAut,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange hp,
-    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange hq,
-    ← MaurerCartanAction.levelSpecialization_levelDeformationAut, ← map_add]
-  refine completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange ?_
-  have hq' := congrArg (ρS g) hq
-  rw [map_mul, MaurerCartanAction.levelDeformationAut_levelParameter, map_sub] at hq'
-  rw [mul_add, hp, hq', map_mul, AlgEquiv.mul_apply]
-  abel
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference,
+    completedEnvelopingBaseChangeHom_baseChangeLoopDividedChange_eq_levelDividedDifference]
+  exact key _ hcomp _
 
 /-- **The divided change under a loop over `R`** is the extension `1 ⊗ b` of the divided difference
 `b = (g x - x) / ℏ mod ℏ` over `R`. -/
