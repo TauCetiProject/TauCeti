@@ -87,7 +87,7 @@ to `σ`. -/
 private theorem exists_mem_isotypicComponent_sub_mem_reject
     (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G) [IsSmooth ρ] (v : V) :
     ∃ t ∈ ρ.isotypicComponent σ, v - t ∈ ρ.reject σ := by
-  obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+  obtain ⟨_, hU₀, hA, -⟩ := hG.exists_le ⊤
   have : IsAdmissible σ := isAdmissible hU₀ hA
   -- The values at `v` of the maps to `σ` are fixed by a compact open subgroup, so they span a
   -- finite-dimensional space.
@@ -119,7 +119,7 @@ private theorem exists_mem_isotypicComponent_sub_mem_reject
       (U.toRepresentation.isotypicComponent σ).map p.toLinearMap :=
     (isotypicComponent_le_iff _ σ).2 fun g ↦ by
       rintro _ ⟨w, rfl⟩
-      obtain ⟨g', rfl⟩ := exists_comp_eq_of_surjective_of_isIrreducible hU₀ p hp g
+      obtain ⟨g', rfl⟩ := exists_comp_eq_of_surjective_of_isIrreducible hG p hp g
       exact ⟨g' w, apply_mem_isotypicComponent g' w, by simp⟩
   have hvU : v ∈ U := mem_cyclicSubrepresentation_self v
   obtain ⟨t, ht, htv⟩ := hle (htop.ge (Submodule.mem_top (x := p ⟨v, hvU⟩)))
@@ -142,7 +142,7 @@ theorem isCompl_isotypicComponentSubrep_reject (hG : TauCeti.HasCofinalUnitProOr
     obtain ⟨f, hf⟩ := exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top
       (isotypicComponent_toRepresentation_isotypicComponentSubrep_eq_top ρ σ)
       (v := (⟨v, hv⟩ : T.toSubmodule)) fun h ↦ hv0 (congrArg Subtype.val h)
-    obtain ⟨U₀, hU₀, hA, -⟩ := hG.exists_le ⊤
+    obtain ⟨_, hU₀, hA, -⟩ := hG.exists_le ⊤
     have : IsAdmissible σ := isAdmissible hU₀ hA
     obtain ⟨g, rfl⟩ := exists_comp_eq_of_injective hG T.subtype T.subtype_injective f
     exact hf (by simpa using mem_reject_iff.1 hv' g)

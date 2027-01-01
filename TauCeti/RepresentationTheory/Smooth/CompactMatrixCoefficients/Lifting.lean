@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RepresentationTheory.OfMulAction.SesquilinearForm
-import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
+import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
 import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
 import TauCeti.RepresentationTheory.Smooth.Projective
 
@@ -24,11 +24,11 @@ fixed by `K`, the subgroup `K` is compact, and the matrix coefficients of `l` gi
 map from `ρ` to the permutation representation on `G ⧸ K`
 (`Representation.cosetMatrixCoefficient`).
 
-Suppose moreover that `G` has a compact open subgroup. Then such `K` and `l` exist, and the map has
-a left inverse `[g K] ↦ ρ(g) v` for a suitable vector `v` fixed by `K`. So `ρ` is a direct summand
-of the permutation representation on `G ⧸ K`, and intertwining maps out of `ρ` lift along
-surjections of smooth representations. If the compact open subgroups of `G` form a neighbourhood
-basis of `1`, the lifting property holds for every compact representation, irreducible or not
+Suppose moreover that the compact open subgroups of `G` form a neighbourhood basis of `1`. Then
+such `K` and `l` exist if `ρ` is irreducible, and the map has a left inverse `[g K] ↦ ρ(g) v` for a
+suitable vector `v` fixed by `K`. So `ρ` is a direct summand of the permutation representation on
+`G ⧸ K`, and intertwining maps out of `ρ` lift along surjections of smooth representations. The
+lifting property holds for every compact representation, irreducible or not
 (`TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.Semisimple`).
 
 ## Main results
@@ -105,28 +105,26 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
 
 /-- **Lifting out of an irreducible compact representation**: over a star-ordered field, an
 intertwining map from an irreducible compact representation to a quotient of a smooth representation
-lifts, if `G` has a compact open subgroup. -/
+lifts, if the compact open subgroups of `G` form a neighbourhood basis of `1`. -/
 theorem HasCompactMatrixCoefficients.exists_comp_eq_of_surjective_of_isIrreducible
-    [HasCompactMatrixCoefficients ρ] [ρ.IsIrreducible] {U₀ : OpenSubgroup G}
-    (hU₀ : IsCompact (U₀ : Set G))
+    [HasCompactMatrixCoefficients ρ] [ρ.IsIrreducible] (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G)
     {U U' : Type*} [AddCommGroup U] [Module 𝕜 U] [AddCommGroup U'] [Module 𝕜 U']
     {σ : Representation 𝕜 G U} {τ : Representation 𝕜 G U'} [IsSmooth σ]
     (p : σ.IntertwiningMap τ) (hp : Surjective p) (f : ρ.IntertwiningMap τ) :
     ∃ g : ρ.IntertwiningMap σ, p.comp g = f := by
-  have : CharZero 𝕜 := AddMonoidWithOne.toCharZero
-  have hA (K : OpenSubgroup G) [CompactSpace K] : TauCeti.HasUnitProOrder 𝕜 K :=
-    have : SeparatelyContinuousMul K := (K : Subgroup G).toSubmonoid.separatelyContinuousMul
-    TauCeti.hasUnitProOrder_of_algebra 𝕜
-  have : CompactSpace U₀ := isCompact_iff_compactSpace.1 hU₀
-  have := IsIrreducible.nontrivial (ρ := ρ) ‹_›
-  have := ρ.nontrivial_smoothDual hU₀ (hA U₀)
-  obtain ⟨⟨l, hls⟩, hl⟩ := exists_ne (0 : ρ.dual.smoothVectors.toSubmodule)
-  obtain ⟨K, hKl⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hls
-  have hl0 : l ≠ 0 := fun h ↦ hl (Subtype.ext h)
-  have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_of_le_stabilizer_dual hKl hl0)
+  obtain ⟨_, hU₀, hA, -⟩ := hG.exists_le ⊤
+  have := isAdmissible (ρ := ρ) hU₀ hA
+  -- The smooth dual is irreducible, so it contains a nonzero linear form.
+  have := (IsIrreducible.smoothDual (ρ := ρ) ‹_› hG).nontrivial
+  obtain ⟨⟨l, hls⟩, hl0⟩ := exists_ne (0 : ρ.dual.smoothVectors.toSubmodule)
+  obtain ⟨N, hN⟩ := mem_smoothVectors_iff_exists_openSubgroup.1 hls
+  obtain ⟨K, hK, hKu, hKN⟩ := hG.exists_le N
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hKl : (K : Subgroup G) ≤ ρ.dual.stabilizer l := fun _ hx ↦ hN (hKN hx)
   -- `ρ` is a retract of `𝕜[G ⧸ K]`, and maps out of `𝕜[G ⧸ K]` lift by averaging over `K`.
-  obtain ⟨v, hv, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K hKl hl0
-  obtain ⟨g, hg⟩ := exists_comp_eq_of_surjective_ofMulAction_quotient K (hA K) p hp
+  obtain ⟨v, hv, h⟩ := exists_cosetLift_comp_cosetMatrixCoefficient_eq_id K hKl
+    fun h ↦ hl0 (Subtype.ext h)
+  obtain ⟨g, hg⟩ := exists_comp_eq_of_surjective_ofMulAction_quotient K hKu p hp
     (f.comp (ρ.cosetLift K v hv))
   refine ⟨g.comp (ρ.cosetMatrixCoefficient K l hKl),
     IntertwiningMap.ext <| LinearMap.ext fun w ↦ ?_⟩

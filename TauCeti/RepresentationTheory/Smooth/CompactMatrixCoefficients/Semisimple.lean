@@ -93,8 +93,7 @@ theorem HasCompactMatrixCoefficients.isSemisimpleRepresentation [HasCompactMatri
   have : HasCompactMatrixCoefficients N.quotient := .of_surjective N.mkQ N.mkQ_surjective
   have : N.quotient.IsIrreducible :=
     Subrepresentation.isIrreducible_quotient_iff_isCoatom.2 ((e.isCoatom_iff N).1 hN')
-  obtain ⟨U₀, hU₀, -⟩ := hG.exists_le ⊤
-  obtain ⟨s, hs⟩ := exists_comp_eq_of_surjective_of_isIrreducible hU₀ N.mkQ N.mkQ_surjective (.id _)
+  obtain ⟨s, hs⟩ := exists_comp_eq_of_surjective_of_isIrreducible hG N.mkQ N.mkQ_surjective (.id _)
   have hsq (x) : N.toSubmodule.mkQ (s x) = x := by simpa using congr($hs x)
   refine ⟨s.range, Subrepresentation.isCompl_toSubmodule.1 ?_⟩
   have := LinearMap.isCompl_range_ker_of_leftInverse (f := s.toLinearMap) hsq
@@ -118,8 +117,7 @@ theorem HasCompactMatrixCoefficients.exists_comp_eq_of_surjective [HasCompactMat
   obtain ⟨S, hS, ⟨E⟩⟩ := exists_nonempty_equiv_directSum_isIrreducible_of_linearEquiv e hs
   have hSc (m) : HasCompactMatrixCoefficients (S m).toRepresentation :=
     .of_injective hG (S m).subtype (S m).subtype_injective
-  obtain ⟨U₀, hU₀, -⟩ := hG.exists_le ⊤
-  choose g hg using fun m ↦ exists_comp_eq_of_surjective_of_isIrreducible hU₀ p hp
+  choose g hg using fun m ↦ exists_comp_eq_of_surjective_of_isIrreducible hG p hp
     ((f.comp E.symm.toIntertwiningMap).comp (IntertwiningMap.lof _ m))
   have h : p.comp (IntertwiningMap.directSumToModule g) = f.comp E.symm.toIntertwiningMap :=
     IntertwiningMap.directSum_ext fun m ↦ IntertwiningMap.ext <| LinearMap.ext fun x ↦ by
