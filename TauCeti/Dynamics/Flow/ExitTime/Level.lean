@@ -178,8 +178,7 @@ theorem continuousOn_exitTime_preimage_Icc :
     (upperSemicontinuous_exitTime (isClosed_Icc.preimage hg)).semicontinuousOn _⟩
   -- at a time `s` between `r` and the exit time of `x`, the orbit of `x` is strictly above `a`, and
   -- so are the orbits of the points near `x`, which then stay in the band until time `s`
-  obtain ⟨s, -, hrs, hsx⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
-  have hs : 0 ≤ s := (ENNReal.ofReal_pos.1 (bot_le.trans_lt hrs)).le
+  obtain ⟨s, hs, hrs, hsx⟩ := ENNReal.lt_iff_exists_real_btwn.1 hr
   have hlt : a < g (ϕ s x) := lt_of_le_of_ne (apply_mem_of_lt_exitTime hs hsx).1
     (apply_ne_of_ofReal_lt_exitTime ha hs hsx).symm
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
