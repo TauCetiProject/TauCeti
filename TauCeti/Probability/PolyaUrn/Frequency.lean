@@ -12,7 +12,6 @@ public import TauCeti.Probability.PolyaUrn.Basic
 public import TauCeti.Probability.Process.Tail.ShiftInvariant
 import TauCeti.Probability.Distributions.Beta.Cdf
 import TauCeti.Probability.Exchangeability.Contractability
-import TauCeti.Probability.Exchangeability.Frequency
 import TauCeti.Probability.Exchangeability.PathSpace.HewittSavage
 import TauCeti.Probability.PolyaUrn.TwoColours
 
@@ -20,8 +19,10 @@ import TauCeti.Probability.PolyaUrn.TwoColours
 # Pólya urns: limiting frequencies and the failure of the zero-one law
 
 Let `s` be a set of colours of a Pólya urn with initial weights `a`, such that `s` and its
-complement are nonempty. The frequency `#{i < n | X i ∈ s} / n` of draws with colour in `s`
-converges almost surely, and its limit has the law `Beta(∑ c ∈ s, a c, ∑ c ∈ sᶜ, a c)`.
+complement are nonempty. The draws are exchangeable, hence stationary, so the frequency
+`#{i < n | X i ∈ s} / n` of draws with colour in `s` converges almost surely
+(`MeasureTheory.MeasurePreserving.ae_tendsto_card_filter_mem_div`). Its limit has the law
+`Beta(∑ c ∈ s, a c, ∑ c ∈ sᶜ, a c)`.
 
 The upper limit of these frequencies is a shift-invariant function of the sequence of draws, so it
 does not change when finitely many draws are permuted. Since it has a continuous law, an urn with at
@@ -32,9 +33,8 @@ and hence identically distributed. In particular the draws are not independent.
 
 ## Main results
 
-* `TauCeti.Probability.IsPolyaUrn.ae_tendsto_card_filter_mem_div`: the frequency of the draws with
-  colour in `s` converges almost surely to its upper limit.
-* `TauCeti.Probability.IsPolyaUrn.hasLaw_limsup_card_filter_mem_div`: the limit has a Beta law.
+* `TauCeti.Probability.IsPolyaUrn.hasLaw_limsup_card_filter_mem_div`: the limiting frequency of the
+  draws with colour in `s` has a Beta law.
 * `TauCeti.Probability.IsPolyaUrn.measureReal_pathLaw_limsup_card_filter_mem_div_le`: the
   distribution function of the limit, as the probability of a shift-invariant set of paths.
 * `TauCeti.Probability.IsPolyaUrn.exists_measurableSet_invariants_shift_measureReal_eq`: for an urn
@@ -64,16 +64,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] [MeasurableSpace ι] [Measur
   {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → ι} {a : ι → ℝ}
 
 /-! ### The limiting frequency of a set of colours -/
-
-/-- **The frequency of a set of colours converges.** For a Pólya urn and a set `s` of colours, the
-frequency `#{i < n | X i ∈ s} / n` of the draws with colour in `s` converges almost surely. The
-limit is written as the upper limit of the frequencies, which is a function of the draws. -/
-theorem IsPolyaUrn.ae_tendsto_card_filter_mem_div (h : IsPolyaUrn μ X a) (s : Finset ι) :
-    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => (#{i ∈ range n | X i ω ∈ s} : ℝ) / n) atTop
-      (𝓝 (limsup (fun n : ℕ => (#{i ∈ range n | X i ω ∈ s} : ℝ) / n) atTop)) := by
-  have := h.isProbabilityMeasure
-  exact h.exchangeable.ae_tendsto_card_filter_mem_div (fun i => (h.measurable i).aemeasurable)
-    (s := (s : Set ι)) s.measurableSet
 
 /-- **The Beta law of the limiting frequency of a set of colours.** For a Pólya urn with initial
 weights `a` and a nonempty set `s` of colours with nonempty complement, the limit of the frequency

@@ -8,7 +8,8 @@ module
 public import TauCeti.Probability.Exchangeability.PathSpace.Exchangeable.Sigma
 public import TauCeti.Probability.PolyaUrn.TwoColours
 import TauCeti.Probability.Distributions.Beta.Uniform
-import TauCeti.Probability.Exchangeability.Contractability
+import TauCeti.Probability.Ergodic.StationaryFrequency
+import TauCeti.Probability.Exchangeability.Stationary
 import TauCeti.Probability.PolyaUrn.Frequency
 
 /-!
@@ -108,6 +109,18 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → 
         (measurableSet_singleton _))
   rw [h0, h1, h01] at hmul
   norm_num at hmul
+
+/-- The frequency of a colour converges almost surely, since the draws are exchangeable and hence
+stationary. So the upper limiting frequency in the next example is a limit. -/
+example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → Bool} {a : Bool → ℝ}
+    (h : IsPolyaUrn μ X a) :
+    ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ => (#{i ∈ range n | X i ω = true} : ℝ) / n) atTop
+      (𝓝 (limsup (fun n : ℕ => (#{i ∈ range n | X i ω = true} : ℝ) / n) atTop)) := by
+  have := h.isProbabilityMeasure
+  have hX (i : ℕ) : AEMeasurable (X i) μ := (h.measurable i).aemeasurable
+  simpa only [Set.mem_singleton_iff] using
+    (h.exchangeable.measurePreserving_shift hX).ae_tendsto_card_filter_mem_div hX
+      (measurableSet_singleton true).nullMeasurableSet
 
 /-- The Hewitt–Savage zero-one law needs independence: for the urn started with one ball of each of
 two colours, the event that the upper limiting frequency of `true` is at most `1 / 2` is
