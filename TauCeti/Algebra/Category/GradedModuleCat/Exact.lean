@@ -32,9 +32,10 @@ theorem mem_range_iff_exists_mem_piece (f : M ⟶ N) (p : ℤ) {y : N} (hy : y �
     y ∈ Set.range f.hom ↔ ∃ x ∈ M.grading.piece p, f.hom x = y := by
   constructor
   · intro h
-    change y ∈ (M.grading.piece p).map (f.hom.restrictScalars k)
-    rw [(f.isHomogeneous.restrictScalars k).map_piece_eq_inf_range_of_degree_zero p]
-    exact ⟨hy, h⟩
+    have hm : y ∈ (M.grading.piece p).map (f.hom.restrictScalars k) := by
+      rw [(f.isHomogeneous.restrictScalars k).map_piece_eq_inf_range_of_degree_zero p]
+      exact ⟨hy, h⟩
+    exact Submodule.mem_map.mp hm
   · rintro ⟨x, _, rfl⟩
     exact ⟨x, rfl⟩
 
