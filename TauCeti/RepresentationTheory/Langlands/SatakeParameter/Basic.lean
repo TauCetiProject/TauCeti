@@ -327,4 +327,15 @@ theorem hasSatakeParameter_ofLinearCharacter_det_iff {χ : Kˣ →* ℂˣ} {t : 
       exact h u
   exact GeneralLinearGroup.det_injective_of_subsingleton ((hdet hu).2.trans ht.symm) ▸ hu
 
+/-- **Powers of an unramified character**: if `χ` has the Satake parameter `s` as a representation
+of `GL₁(K)`, then `χ ^ k` has the Satake parameter `s ^ k`. -/
+theorem HasSatakeParameter.ofLinearCharacter_zpow {χ : Kˣ →* ℂˣ} {s : GL (Fin 1) ℂ}
+    (h : (ofLinearCharacter
+      (χ.comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameter R s) (k : ℤ) :
+    (ofLinearCharacter
+      ((χ ^ k).comp (GeneralLinearGroup.det (n := Fin 1)))).HasSatakeParameter R (s ^ k) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  rw [hasSatakeParameter_ofLinearCharacter_det_iff hϖ hπ] at h ⊢
+  exact ⟨fun u ↦ by simp [h.1 u], by simp [h.2]⟩
+
 end Representation
