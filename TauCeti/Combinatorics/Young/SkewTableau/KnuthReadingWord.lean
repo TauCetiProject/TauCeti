@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.List.Intervals
+public import TauCeti.Combinatorics.Young.ReadingOrder
 public import TauCeti.Combinatorics.Young.Schensted.WordShape
 public import TauCeti.Combinatorics.Young.SkewTableau.Restrict
 
@@ -32,7 +32,9 @@ word is that of the list of rows of the tableau, in the sense of `List.rowsKnuth
 The word of a row (`TauCeti.SkewSemistandardYoungTableau.rowKnuthReadingWord`) can be split into
 segments of the row (`TauCeti.SkewSemistandardYoungTableau.rowSegment`), and the word of the tableau
 can be split at a row
-(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`).
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_append`). The word lists the entries
+along the cells of the shape in reading order, `YoungDiagram.skewReadingCells`
+(`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_eq_map_skewReadingCells`).
 
 The word of the restriction of a tableau to an interval of letters is obtained by deleting the other
 letters (`TauCeti.SkewSemistandardYoungTableau.knuthReadingWord_restrict`), which is compatible with
@@ -253,6 +255,12 @@ theorem knuthReadingWord_eq_rowsKnuthReadingWord (T : SkewSemistandardYoungTable
       rowsKnuthReadingWord ((range (outer.colLen 0)).map T.rowKnuthReadingWord) := by
   rw [knuthReadingWord_def, rowsKnuthReadingWord_def, ← map_reverse, flatMap_def]
 
+/-- The Knuth reading word lists the entries of the cells of the skew shape in reading order. -/
+theorem knuthReadingWord_eq_map_skewReadingCells (T : SkewSemistandardYoungTableau inner outer) :
+    T.knuthReadingWord = (inner.skewReadingCells outer).map fun c => T c.1 c.2 := by
+  simp [YoungDiagram.skewReadingCells_def, knuthReadingWord_def,
+    funext (rowKnuthReadingWord_def T), rowSegment_def, map_flatMap, Function.comp_def]
+
 /-- The Knuth reading word contains each letter as often as the tableau does. -/
 @[simp]
 theorem count_knuthReadingWord (T : SkewSemistandardYoungTableau inner outer) (k : ℕ) :
@@ -279,6 +287,28 @@ theorem mem_knuthReadingWord (T : SkewSemistandardYoungTableau inner outer) {k :
     k ∈ T.knuthReadingWord ↔ ∃ i j, (i, j) ∉ inner ∧ (i, j) ∈ outer ∧ T i j = k := by
   rw [← count_pos_iff, count_knuthReadingWord, content_apply, Finset.card_pos]
   simp [Finset.Nonempty, and_assoc, and_left_comm]
+
+/-- Two entries of a skew tableau occur in the Knuth reading word in the order in which their cells
+are read: first the one in the lower row, and in the same row the left one. -/
+theorem pair_sublist_knuthReadingWord (T : SkewSemistandardYoungTableau inner outer) {c d : ℕ × ℕ}
+    (hc : c ∈ outer.cells \ inner.cells) (hd : d ∈ outer.cells \ inner.cells)
+    (h : d.1 < c.1 ∨ d.1 = c.1 ∧ c.2 < d.2) :
+    [T c.1 c.2, T d.1 d.2] <+ T.knuthReadingWord := by
+  have hmem : T d.1 d.2 ∈ T.rowSegment c.1 (c.2 + 1) (outer.rowLen c.1) ++
+      (range c.1).reverse.flatMap T.rowKnuthReadingWord := by
+    obtain ⟨hdo, hdi⟩ := Finset.mem_sdiff.mp hd
+    obtain h | ⟨h, hlt⟩ := h
+    · exact mem_append_right _ <| mem_flatMap.mpr
+        ⟨d.1, by simpa using h, T.mem_rowKnuthReadingWord.mpr ⟨d.2, hdi, hdo, rfl⟩⟩
+    · rw [← h]
+      exact mem_append_left _ <|
+        T.mem_rowSegment.mpr ⟨d.2, ⟨hlt, YoungDiagram.mem_iff_lt_rowLen.mp hdo⟩, rfl⟩
+  obtain ⟨hco, hci⟩ := Finset.mem_sdiff.mp hc
+  rw [T.knuthReadingWord_eq_append c.1 le_rfl, rowKnuthReadingWord_def,
+    T.rowSegment_eq_append_cons (not_lt.mp (mt YoungDiagram.mem_iff_lt_rowLen.mpr hci))
+      (YoungDiagram.mem_iff_lt_rowLen.mp hco)]
+  simpa using (((singleton_sublist.mpr hmem).cons_cons (T c.1 c.2)).trans
+    (sublist_append_right _ _)).trans (sublist_append_right _ _)
 
 /-- **A tableau of a given skew shape is determined by its Knuth reading word.** -/
 theorem knuthReadingWord_injective :

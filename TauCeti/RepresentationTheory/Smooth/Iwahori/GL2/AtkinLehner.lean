@@ -125,7 +125,10 @@ theorem uOperator_mem_of_atkinLehnerUnitGL_mem (hϖ : IsUniformizer F ϖ)
   have ht (n : ℕ) : ∀ v ∈ N,
       ρ.uOperator 𝓘 hI (GeneralLinearGroup.diagonal ![ϖ, 1] ^ n) v ∈ N := by
     have hpow := ρ.invariantsUOperator_pow 𝓘 hI
-      (fun c hc ↦ exists_eq_mul_diagGL_vec2_one_conj_mem_map_iwahori hπϖ.symm hc) n
+      (fun k c hc ↦ by
+        obtain ⟨a, b, hab, ha, hb⟩ :=
+          exists_eq_mul_diagGL_vec2_one_conj_mem_map_iwahori hπϖ.symm hc
+        exact ⟨a, b, hab, ha, hb k⟩) n
     intro v hv
     rw [← ρ.coe_invariantsUOperator_apply 𝓘 hI _ ⟨v, hN hv⟩, ← hpow]
     clear hpow

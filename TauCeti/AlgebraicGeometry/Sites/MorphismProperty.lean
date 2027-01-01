@@ -33,6 +33,8 @@ surjective.
 
 * `AlgebraicGeometry.Scheme.ofArrows_pair_mem_precoverage`: two morphisms with `Q` whose images
   cover a scheme form a covering family of `Scheme.precoverage Q`.
+* `AlgebraicGeometry.Scheme.ofTwoArrows_mem_grothendieckTopology`: they generate a covering sieve
+  for the topology of `Scheme.precoverage Q`.
 * `AlgebraicGeometry.Scheme.isLocallySurjective_sigmaDesc`: a jointly surjective family of morphisms
   `G i ⟶ F` representable by morphisms with `Q` gives a locally surjective morphism `∐ G ⟶ F`.
 * `CategoryTheory.MorphismProperty.respectsLeft_of_isLocalAtSource_precoverage`: source locality
@@ -71,6 +73,18 @@ theorem ofArrows_pair_mem_precoverage {Q : MorphismProperty Scheme.{u}}
   (Scheme.ofArrows_mem_precoverage_iff Q).mpr
     ⟨fun x ↦ (hcov x).elim (fun hx ↦ ⟨true, hx⟩) fun hx ↦ ⟨false, hx⟩, by
       rintro (_ | _); exacts [he₂, he₁]⟩
+
+/-- Two jointly surjective morphisms with `Q` generate a covering sieve for the topology of
+`Scheme.precoverage Q`. -/
+theorem ofTwoArrows_mem_grothendieckTopology {Q : MorphismProperty Scheme.{u}} {U V X : Scheme.{u}}
+    (f : U ⟶ X) (g : V ⟶ X) (hf : Q f) (hg : Q g) (h : Set.range f ∪ Set.range g = Set.univ) :
+    Sieve.ofTwoArrows f g ∈ grothendieckTopology Q X := by
+  refine Precoverage.generate_mem_toGrothendieck
+    ((ofArrows_mem_precoverage_iff _).2 ⟨fun x ↦ ?_, ?_⟩)
+  · obtain hx | hx := h.ge (Set.mem_univ x)
+    exacts [⟨.left, hx⟩, ⟨.right, hx⟩]
+  · rintro (_ | _)
+    exacts [hf, hg]
 
 /-- Let `f i : G i ⟶ F` be morphisms of presheaves on schemes that are representable by morphisms
 with `Q`. If their base changes along every `g : h_T ⟶ F` are jointly surjective onto `T`, then
