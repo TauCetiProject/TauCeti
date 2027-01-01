@@ -119,20 +119,6 @@ private lemma exists_pathVertex_mk'_eq (v : ((ihom Δ[1]).obj X) _⦋0⦌) :
   ⟨yonedaEquiv (ihomObj₀Equiv Δ[1] X v), by
     rw [pathVertex, Edge.mk'_edge, Equiv.symm_apply_apply, Equiv.symm_apply_apply]⟩
 
-/-- The map `A ⟶ Fun(Δ[1], X)` adjoint to a homotopy from `f₀` to `f₁`, followed by the
-evaluation at `0`, is `f₀`. -/
-private lemma curry_homotopy_comp_ev₀ {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H : Homotopy f₀ f₁) :
-    curry ((β_ Δ[1] A).hom ≫ H.h) ≫ ev₀ X = f₀ := by
-  rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_one_eq_const, yonedaEquiv_const]
-  simpa only [ι₀] using H.h₀
-
-/-- The map `A ⟶ Fun(Δ[1], X)` adjoint to a homotopy from `f₀` to `f₁`, followed by the
-evaluation at `1`, is `f₁`. -/
-private lemma curry_homotopy_comp_ev₁ {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H : Homotopy f₀ f₁) :
-    curry ((β_ Δ[1] A).hom ≫ H.h) ≫ ev₁ X = f₁ := by
-  rw [curry_evalAt, lift_braiding_hom_assoc, stdSimplex.δ_zero_eq_const, yonedaEquiv_const]
-  simpa only [ι₁] using H.h₁
-
 private lemma bijective_map_ev₀ [KanComplex X] {v : ((ihom Δ[1]).obj X) _⦋0⦌} {x : X _⦋0⦌}
     (h : (ev₀ X).app _ v = x) : Function.Bijective (map (n := n) (ev₀ X) h) :=
   bijective_map_of_rlp_monomorphisms (rlp_monomorphisms_evalAt (anodyneExtensions_δ 1) X) v h
@@ -203,7 +189,7 @@ theorem basepointChange_map_of_homotopy {A : SSet.{u}} {f₀ f₁ : A ⟶ X} (H 
   obtain rfl : H.component a = e := Edge.ext he
   -- The homotopy is adjoint to a map `A ⟶ Fun(Δ[1], X)`, sending `a` to its component at `a`.
   refine basepointChange_map_of_comp_eq (curry ((β_ Δ[1] A).hom ≫ H.h)) _ ?_
-    (curry_homotopy_comp_ev₀ H) (curry_homotopy_comp_ev₁ H) rfl rfl w
+    H.curry_comp_evalAt_zero H.curry_comp_evalAt_one rfl rfl w
   apply (ihomObj₀Equiv Δ[1] X).injective
   rw [pathVertex, Equiv.apply_symm_apply, ihomObj₀Equiv_app, uncurry_curry,
     Homotopy.component_edge, Equiv.symm_apply_apply, lift_braiding_hom_assoc]
@@ -227,13 +213,13 @@ theorem basepointChange_mk_of_homotopy (e : Edge x y) {p : X.PtSimplex n x}
     congr 1
     ext : 1
     rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map]
-    exact curry_homotopy_comp_ev₀ H
+    exact H.curry_comp_evalAt_zero
   have h₁ : map (ev₁ X) (ev₁_app_pathVertex e) (mk P) = mk q := by
     rw [map_mk]
     congr 1
     ext : 1
     rw [RelativeMorphism.comp_map, RelativeMorphism.ofSimplex₀_map]
-    exact curry_homotopy_comp_ev₁ H
+    exact H.curry_comp_evalAt_one
   rw [← h₀, ← h₁]
   exact spanEquiv_map _ _ _ _ _ _ _
 
@@ -294,6 +280,15 @@ theorem basepointChange_trans {e₀₁ : Edge x y} {e₁₂ : Edge y z} {e₀₂
     basepointChange_map_of_comp_eq _ e₁₂ h₁₂ k₁' k₂ hy hz,
     basepointChange_map_of_comp_eq _ e₀₂ h₀₂ k₀' k₂' hx hz]
 
+/-- The composition law for `SSet.KanComplex.π.functor`, in the core of the category of types. -/
+private lemma coreHom_basepointChange_comp {e₀₁ : Edge x y} {e₁₂ : Edge y z} {e₀₂ : Edge x z}
+    (h : Edge.CompStruct e₀₁ e₁₂ e₀₂) :
+    CategoryStruct.comp (X := Core.mk (π n X x)) (Y := Core.mk (π n X y)) (Z := Core.mk (π n X z))
+      (CoreHom.mk (basepointChange e₀₁).toIso) (CoreHom.mk (basepointChange e₁₂).toIso) =
+      CoreHom.mk (basepointChange e₀₂).toIso := by
+  ext w
+  simp [← basepointChange_trans h]
+
 variable (n X) in
 /-- The homotopy classes of pointed `n`-simplices of a Kan complex `X`, as a functor on the
 fundamental groupoid of `X` acting by change of basepoint: the vertex `x` goes to `π n X x`, and
@@ -301,7 +296,7 @@ the class of an edge `e` to `SSet.KanComplex.π.basepointChange e`. -/
 @[expose] noncomputable def functor : FundamentalGroupoid X ⥤ Type u :=
   FundamentalGroupoid.desc (D := Core (Type u)) (fun x ↦ ⟨π n X x⟩)
     (fun e ↦ CoreHom.mk (basepointChange e).toIso)
-    (fun h ↦ Core.hom_ext (by ext w; exact congr($(basepointChange_trans h) w))) ⋙
+    (fun h ↦ by exact coreHom_basepointChange_comp h) ⋙
   Core.inclusion _
 
 @[simp]
@@ -309,9 +304,11 @@ lemma functor_obj_mk (x : X _⦋0⦌) : (functor n X).obj (FundamentalGroupoid.m
   (rfl)
 
 lemma functor_map_homMk (e : Edge x y) :
-    (functor n X).map (FundamentalGroupoid.homMk e) = TypeCat.ofHom (basepointChange e) :=
-  congrArg (Core.inclusion _).map (FundamentalGroupoid.desc_map_homMk _ _
-    (fun h ↦ Core.hom_ext (by ext w; exact congr($(basepointChange_trans h) w))) e)
+    (functor n X).map (FundamentalGroupoid.homMk e) = TypeCat.ofHom (basepointChange e) := by
+  -- `functor` also occurs in the type of this equation, so it cannot be unfolded by rewriting:
+  -- `change` unfolds it, and the composition with `Core.inclusion`, by definition.
+  change (Core.inclusion _).map ((FundamentalGroupoid.desc _ _ _).map _) = _
+  rw [FundamentalGroupoid.desc_map_homMk, Core.inclusion_map, Equiv.toIso]
 
 @[simp]
 lemma functor_map_homMk_apply (e : Edge x y) (w : π n X x) :
@@ -358,6 +355,14 @@ theorem map_basepointChange [KanComplex Y] (f : X ⟶ Y) (e : Edge x y) (w : π 
     basepointChange_map_of_comp_eq ((ihom Δ[1]).map f) (e.map f) hg (ihom_map_evalAt _ f)
       (ihom_map_evalAt _ f)]
 
+/-- The naturality square for `SSet.KanComplex.π.functorMap`, in the category of types. -/
+private lemma ofHom_basepointChange_comp_ofHom_map [KanComplex Y] (f : X ⟶ Y) (e : Edge x y) :
+    TypeCat.ofHom (basepointChange (n := n) e) ≫ TypeCat.ofHom (map f rfl) =
+      TypeCat.ofHom (map f rfl) ≫ TypeCat.ofHom (basepointChange (e.map f)) := by
+  refine ConcreteCategory.hom_ext _ _ fun w ↦ ?_
+  rw [types_comp_apply, types_comp_apply, TypeCat.ofHom_apply, TypeCat.ofHom_apply,
+    TypeCat.ofHom_apply, TypeCat.ofHom_apply, map_basepointChange]
+
 /-- The naturality of `SSet.KanComplex.π.functor` with respect to a map `f` of Kan complexes,
 given at a vertex `x` by the map `π n X x → π n Y (f x)` induced by `f`. -/
 noncomputable def functorMap [KanComplex Y] (f : X ⟶ Y) :
@@ -366,13 +371,23 @@ noncomputable def functorMap [KanComplex Y] (f : X ⟶ Y) :
     fun e ↦ by
       rw [Functor.comp_map, mapFundamentalGroupoid_map_homMk, functor_map_homMk,
         functor_map_homMk]
-      ext w
-      exact map_basepointChange f e w
+      -- The goal is typed by the objects `(functor n X).obj (mk x)`, which are `π n X x` by
+      -- definition (`functor_obj_mk`), so the square is applied up to this identification.
+      exact ofHom_basepointChange_comp_ofHom_map f e
 
-@[simp]
 lemma functorMap_app_mk [KanComplex Y] (f : X ⟶ Y) (x : X _⦋0⦌) :
     (functorMap (n := n) f).app (FundamentalGroupoid.mk x) = TypeCat.ofHom (map f rfl) :=
   (rfl)
+
+-- The codomain is given explicitly in the form to which `simp` brings it (with `Functor.comp_obj`
+-- and `mapFundamentalGroupoid_obj_mk`): with the codomain read off from `functorMap`, this lemma
+-- would not fire.
+@[simp]
+lemma functorMap_app_mk_apply [KanComplex Y] (f : X ⟶ Y) (x : X _⦋0⦌) (w : π n X x) :
+    ConcreteCategory.hom (Y := (functor n Y).obj (FundamentalGroupoid.mk (f.app _ x)))
+      ((functorMap (n := n) f).app (FundamentalGroupoid.mk x)) w = map f rfl w := by
+  rw [functorMap_app_mk]
+  exact TypeCat.ofHom_apply (map f rfl) w
 
 /-- Change of basepoint along an edge `e` of a Kan complex, as an isomorphism of the homotopy
 groups in positive degree. -/
