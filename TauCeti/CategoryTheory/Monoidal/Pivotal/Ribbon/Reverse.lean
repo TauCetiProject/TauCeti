@@ -13,10 +13,10 @@ public import TauCeti.CategoryTheory.Monoidal.Pivotal.Balanced
 # The twist of the reversed braiding
 
 A pivotal structure on a braided rigid category gives a twist `θ`. With the same pivotal structure,
-the reversed braiding `(β_{Y,X})⁻¹ : X ⊗ Y ≅ Y ⊗ X` gives another twist, whose component at `X` is
-the inverse of `θ_{Xᘁ}`, transported to `X`
-(`TauCeti.balancedOfBraidedPivotal_reverseBraiding_twist_hom_app`). It is the inverse of `θ`
-exactly when `θ` is ribbon.
+the reversed braiding `(β_{Y,X})⁻¹ : X ⊗ Y ≅ Y ⊗ X` gives another twist. Its component at `X` is
+the right adjoint mate of the inverse of `θ_{Xᘁ}`, an endomorphism of `Xᘁᘁ`, transported to `X`
+along the pivotal isomorphism (`TauCeti.balancedOfBraidedPivotal_reverseBraiding_twist_hom_app`).
+The new twist is the inverse of `θ` exactly when `θ` is ribbon.
 
 ## Main results
 
