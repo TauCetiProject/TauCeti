@@ -14,11 +14,11 @@ import TauCeti.Topology.Algebra.Monoid.CompactUnits
 # Compactifications that are topological monoids and topological groups
 
 Let `A` be a closed star subalgebra of the bounded continuous functions on a semigroup `M` with
-separately continuous multiplication. If `A` is admissible, its compactification is a compact
+separately continuous multiplication. If `A` is `m`-admissible, its compactification is a compact
 Hausdorff semigroup whose multiplication is continuous in the left variable. This file shows that
 the multiplication is jointly continuous if and only if the translates `y ↦ f (a * y)` of every
 `f ∈ A` form a totally bounded set for the supremum norm, that is, if every `f ∈ A` is almost
-periodic. In that case, `A` is admissible as soon as it is invariant under left and right
+periodic. In that case, `A` is `m`-admissible as soon as it is invariant under left and right
 translations, and if `M` is a group then so is the compactification.
 
 Applied to the algebra of all almost periodic functions on a topological group, this constructs the
@@ -26,8 +26,8 @@ Bohr compactification as a compact Hausdorff topological group.
 
 ## Main results
 
-* `StarSubalgebra.IsAdmissible.of_totallyBounded`: a closed algebra of almost periodic functions
-  that is invariant under translations on both sides is admissible.
+* `StarSubalgebra.IsMAdmissible.of_totallyBounded`: a closed algebra of almost periodic functions
+  that is invariant under translations on both sides is `m`-admissible.
 * `StarSubalgebra.Compactification.continuousMul_iff_totallyBounded`: the multiplication of the
   compactification is jointly continuous if and only if the translates of every function in the
   algebra form a totally bounded set.
@@ -71,16 +71,16 @@ variable {M : Type*} [TopologicalSpace M] [Mul M] [SeparatelyContinuousMul M]
   {A : StarSubalgebra ℂ (M →ᵇ ℂ)} [IsClosed (A : Set (M →ᵇ ℂ))]
 
 /-- A closed algebra of bounded continuous functions that is invariant under translations on both
-sides is admissible if the translates `y ↦ f (a * y)` of each of its elements form a totally bounded
-set for the supremum norm. -/
+sides is `m`-admissible if the translates `y ↦ f (a * y)` of each of its elements form a totally
+bounded set for the supremum norm. -/
 @[to_additive /-- A closed algebra of bounded continuous functions that is invariant under
-translations on both sides is admissible if the translates `y ↦ f (a + y)` of each of its elements
-form a totally bounded set for the supremum norm. -/]
-theorem IsAdmissible.of_totallyBounded
+translations on both sides is `m`-admissible if the translates `y ↦ f (a + y)` of each of its
+elements form a totally bounded set for the supremum norm. -/]
+theorem IsMAdmissible.of_totallyBounded
     (hl : ∀ f ∈ A, ∀ a, f.compContinuous (ContinuousMap.mulLeft a) ∈ A)
     (hr : ∀ f ∈ A, ∀ a, f.compContinuous (ContinuousMap.mulRight a) ∈ A)
     (h : ∀ f ∈ A, TotallyBounded (Set.range fun a ↦ f.compContinuous (ContinuousMap.mulLeft a))) :
-    A.IsAdmissible where
+    A.IsMAdmissible where
   compContinuous_mulLeft_mem hf a := hl _ hf a
   exists_forall_apply_eq f q := by
     let L (x : M) : A := ⟨_, hl f f.property x⟩
@@ -121,7 +121,7 @@ theorem IsAdmissible.of_totallyBounded
 
 namespace Compactification
 
-variable [A.IsAdmissible]
+variable [A.IsMAdmissible]
 
 /-- If the translates of `f ∈ A` form a totally bounded set, then the function
 `x ↦ q (y ↦ f (x * y))` depends continuously on the point `q` for the supremum norm. -/
@@ -141,10 +141,10 @@ theorem continuous_slice_apply {f : A}
     (half_lt_self hε)
   simpa [dist_eq_norm] using (hp _ ⟨x, rfl⟩).le
 
-/-- The multiplication of the compactification attached to an admissible algebra `A` is jointly
+/-- The multiplication of the compactification attached to an `m`-admissible algebra `A` is jointly
 continuous if and only if the translates `y ↦ f (a * y)` of every `f ∈ A` form a totally bounded set
 for the supremum norm. -/
-@[to_additive /-- The addition of the compactification attached to an admissible algebra `A` is
+@[to_additive /-- The addition of the compactification attached to an `m`-admissible algebra `A` is
 jointly continuous if and only if the translates `y ↦ f (a + y)` of every `f ∈ A` form a totally
 bounded set for the supremum norm. -/]
 theorem continuousMul_iff_totallyBounded :
@@ -153,10 +153,10 @@ theorem continuousMul_iff_totallyBounded :
   refine ⟨fun _ f hf ↦ ?_, fun h ↦ ⟨continuous_iff.2 fun f ↦ ?_⟩⟩
   · exact totallyBounded_range_of_apply_eq
       ⟨fun z : A.Compactification × A.Compactification ↦ (z.1 * z.2) ⟨f, hf⟩,
-        (continuous_eval _).comp continuous_mul⟩
+        (continuous_eval_const _).comp continuous_mul⟩
       A.toCompactification fun a x ↦ by simp
   · simp_rw [mul_apply]
-    exact continuous_eval₂.comp
+    exact continuous_eval.comp
       (continuous_fst.prodMk ((continuous_slice_apply (h f f.property)).comp continuous_snd))
 
 end Compactification
@@ -166,7 +166,7 @@ end Mul
 section Group
 
 variable {G : Type*} [TopologicalSpace G] [Group G] [SeparatelyContinuousMul G]
-  {A : StarSubalgebra ℂ (G →ᵇ ℂ)} [IsClosed (A : Set (G →ᵇ ℂ))] [A.IsAdmissible]
+  {A : StarSubalgebra ℂ (G →ᵇ ℂ)} [IsClosed (A : Set (G →ᵇ ℂ))] [A.IsMAdmissible]
   [ContinuousMul A.Compactification]
 
 /-- If the multiplication of the compactification of a group is jointly continuous, then every point
@@ -178,10 +178,10 @@ theorem Compactification.isUnit (p : A.Compactification) : IsUnit p :=
     rintro _ ⟨x, rfl⟩
     simpa using (Group.isUnit x).map A.toCompactificationHom) p
 
-/-- The compactification of a group attached to an admissible algebra is a group if its
+/-- The compactification of a group attached to an `m`-admissible algebra is a group if its
 multiplication is jointly continuous. -/
-@[to_additive /-- The compactification of an additive group attached to an admissible algebra is an
-additive group if its addition is jointly continuous. -/]
+@[to_additive /-- The compactification of an additive group attached to an `m`-admissible algebra is
+an additive group if its addition is jointly continuous. -/]
 instance : Group A.Compactification where
   inv p := ↑(Compactification.isUnit p).unit⁻¹
   inv_mul_cancel p := (Compactification.isUnit p).val_inv_mul

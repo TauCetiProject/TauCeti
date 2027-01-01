@@ -10,6 +10,8 @@ public import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 public import Mathlib.Topology.Separation.CompletelyRegular
 public import TauCeti.Topology.Algebra.StarSubalgebra
 
+import TauCeti.Topology.MetricSpace.Equicontinuity
+
 /-!
 # The compactification attached to a closed algebra of bounded continuous functions
 
@@ -109,10 +111,8 @@ theorem Compactification.continuous_iff {A : StarSubalgebra ℂ (X →ᵇ ℂ)} 
     fun h ↦ Continuous.subtype_mk (WeakDual.continuous_of_continuous_eval h) _⟩
 
 /-- The value of a point of the compactification at `f ∈ A` depends continuously on the point. -/
-@[fun_prop]
-theorem Compactification.continuous_eval {A : StarSubalgebra ℂ (X →ᵇ ℂ)} (f : A) :
-    Continuous fun p : A.Compactification ↦ p f :=
-  Compactification.continuous_iff.1 continuous_id f
+instance : ContinuousEvalConst A.Compactification A ℂ where
+  continuous_eval_const := Compactification.continuous_iff.1 continuous_id
 
 variable [IsClosed (A : Set (X →ᵇ ℂ))]
 
@@ -133,30 +133,21 @@ theorem extend_apply (f : A) (p : A.Compactification) : A.extend f p = p f :=
 
 /-- The value of a point of the compactification at `f ∈ A` is jointly continuous in the point and,
 for the norm topology, in `f`. -/
-theorem Compactification.continuous_eval₂ {A : StarSubalgebra ℂ (X →ᵇ ℂ)}
-    [IsClosed (A : Set (X →ᵇ ℂ))] : Continuous fun z : A.Compactification × A ↦ z.1 z.2 := by
-  simp_rw [← extend_apply]
-  exact ((StarAlgEquiv.isometry A.extend).continuous.comp continuous_snd).eval continuous_fst
+instance : ContinuousEval A.Compactification A ℂ where
+  continuous_eval := by
+    simp_rw [← extend_apply]
+    exact ((StarAlgEquiv.isometry A.extend).continuous.comp continuous_snd).eval continuous_fst
 
 /-- Convergence in the compactification is uniform on totally bounded subsets of `A`. -/
 theorem Compactification.eventually_forall_norm_sub_lt {A : StarSubalgebra ℂ (X →ᵇ ℂ)}
     [IsClosed (A : Set (X →ᵇ ℂ))] {S : Set A} (hS : TotallyBounded S) (p : A.Compactification)
     {ε : ℝ} (hε : 0 < ε) : ∀ᶠ q in 𝓝 p, ∀ f ∈ S, ‖q f - p f‖ < ε := by
-  obtain ⟨t, ht, hSt⟩ := Metric.totallyBounded_iff.1 hS (ε / 3) (by positivity)
-  have h : ∀ᶠ q in 𝓝 p, ∀ g ∈ t, ‖q g - p g‖ < ε / 3 :=
-    (Filter.eventually_all_finite ht).2 fun g _ ↦ by
-      simpa [dist_eq_norm] using
-        Metric.tendsto_nhds.1 (continuous_eval g).continuousAt (ε / 3) (by positivity)
-  filter_upwards [h] with q hq f hf
-  obtain ⟨g, hg, hfg⟩ := Set.mem_iUnion₂.1 (hSt hf)
-  rw [Metric.mem_ball, dist_eq_norm] at hfg
-  have h₁ : ‖q f - q g‖ < ε / 3 := by
-    rw [← map_sub]; exact (NonUnitalAlgHom.norm_apply_le_self q _).trans_lt hfg
-  have h₂ : ‖p g - p f‖ < ε / 3 := by
-    rw [norm_sub_rev, ← map_sub]; exact (NonUnitalAlgHom.norm_apply_le_self p _).trans_lt hfg
-  calc ‖q f - p f‖ = ‖(q f - q g) + (q g - p g) + (p g - p f)‖ := by ring_nf
-    _ ≤ ‖q f - q g‖ + ‖q g - p g‖ + ‖p g - p f‖ := norm_add₃_le
-    _ < ε := by linarith [hq g hg]
+  have h := TauCeti.tendstoUniformlyOn_of_lipschitzWith (l := 𝓝 p)
+    (F := fun (q : A.Compactification) f ↦ q f) (f := p) (K := 1)
+    (.of_forall fun q ↦ LipschitzWith.of_dist_le_mul fun f g ↦ by
+      simpa [dist_eq_norm, ← map_sub] using NonUnitalAlgHom.norm_apply_le_self q (f - g)) hS
+    fun f _ ↦ (continuous_eval_const f).tendsto p
+  simpa only [dist_eq_norm, norm_sub_rev] using Metric.tendstoUniformlyOn_iff.1 h ε hε
 
 /-- The canonical continuous map from `X` to its compactification attached to `A`, which sends a
 point to the evaluation at that point. -/

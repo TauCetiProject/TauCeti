@@ -29,7 +29,7 @@ open scoped BoundedContinuousFunction
 /-- The product of two points of `M` in the compactification evaluates `f` at their product, in the
 same order. -/
 example {M : Type*} [Monoid M] [TopologicalSpace M] [SeparatelyContinuousMul M]
-    (A : StarSubalgebra ℂ (M →ᵇ ℂ)) [IsClosed (A : Set (M →ᵇ ℂ))] [A.IsAdmissible] (x y : M)
+    (A : StarSubalgebra ℂ (M →ᵇ ℂ)) [IsClosed (A : Set (M →ᵇ ℂ))] [A.IsMAdmissible] (x y : M)
     (f : A) : (A.toCompactification x * A.toCompactification y) f = (f : M →ᵇ ℂ) (x * y) := by
   simp
 
