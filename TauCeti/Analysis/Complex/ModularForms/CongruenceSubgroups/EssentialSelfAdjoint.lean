@@ -44,6 +44,8 @@ special role in it.
   of `Δ₀`.
 * `Subgroup.mem_graph_friedrichsLaplacian_iff`, `Subgroup.mem_domain_friedrichsLaplacian_iff`:
   **the domain of `Δ` is the maximal domain.**
+* `Subgroup.mem_graph_friedrichsLaplacian_of_ae_eq`: a class whose lift is a `C²` function `g`
+  lies in the domain of `Δ`, which acts on it by the pointwise hyperbolic Laplacian of `g`.
 
 ## References
 
@@ -263,6 +265,21 @@ theorem mem_domain_friedrichsLaplacian_iff {u : Lp ℂ 2 Γ.quotientVolume} :
         ∫ z, u (Quotient.mk (orbitRel Γ ℍ) z) * conj (hyperbolicLaplacianTestFunction φ z) =
           ∫ z, w (Quotient.mk (orbitRel Γ ℍ) z) * conj (φ z) := by
   simp only [← mem_graph_friedrichsLaplacian_iff, LinearPMap.mem_domain_iff]
+
+/-- **Classical solutions.** Let `Γ` have finite index. If the lift of `u ∈ L²(Γ \ ℍ, μ_Γ)` to `ℍ`
+agrees almost everywhere with a function `g` of class `C²` on `ℍ`, and the lift of
+`w ∈ L²(Γ \ ℍ, μ_Γ)` agrees almost everywhere with its hyperbolic Laplacian
+`Δ g = -y² (∂ₓ² + ∂ᵧ²) g`, then `u` lies in the domain of the hyperbolic Laplacian of `Γ \ ℍ` and
+`Δ u = w`. -/
+theorem mem_graph_friedrichsLaplacian_of_ae_eq {u w : Lp ℂ 2 Γ.quotientVolume} {g : ℍ → ℂ}
+    (hg : ContDiffOn ℝ 2 (g ∘ ofComplex) upperHalfPlaneSet)
+    (hu : ∀ᵐ z : ℍ, u (Quotient.mk (orbitRel Γ ℍ) z) = g z)
+    (hw : ∀ᵐ z : ℍ, w (Quotient.mk (orbitRel Γ ℍ) z) = hyperbolicLaplacian g z) :
+    (u, w) ∈ Γ.friedrichsLaplacian.graph := by
+  refine (mem_graph_friedrichsLaplacian_iff Γ).2 fun φ ↦ ?_
+  rw [integral_congr_ae (hu.mono fun z hz ↦ by rw [hz]),
+    ← integral_hyperbolicLaplacian_mul_conj_testFunction hg]
+  exact integral_congr_ae (hw.mono fun z hz ↦ by simp only [hz])
 
 end FiniteIndex
 
