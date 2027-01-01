@@ -85,8 +85,7 @@ theorem IsBorel.mapScalarsHopfIdeal {K L : Type u} [Field K] [Field L] [Algebra 
 /-- **Descent of a Borel subgroup along one automorphism.** Let `Ω / E` be an extension of fields
 and `φ` an automorphism of `Ω` over `E` with fixed field `E`, and let `B` be a Borel subgroup of
 `G_Ω`. Suppose that `φ` carries `B` to its conjugate by `c ∈ G(Ω)`, and that `φ(h) c = h` for some
-`h ∈ G(Ω)`. Then `G_E` has a Borel subgroup: the conjugate of `B` by `h` is fixed by `φ`, and it
-descends to `E`. -/
+`h ∈ G(Ω)`. Then `G_E` has a Borel subgroup. -/
 theorem IsBorel.exists_isBorel_of_mapScalarsHopfIdeal_eq_conjugate {E Ω : Type u} [Field E]
     [Field Ω] [Algebra k E] [Algebra k Ω] [Algebra E Ω] [IsScalarTower k E Ω] {φ : Ω ≃ₐ[E] Ω}
     (hφ : ∀ x, φ x = x → x ∈ Set.range (algebraMap E Ω))

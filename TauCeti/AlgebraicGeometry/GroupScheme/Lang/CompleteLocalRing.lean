@@ -259,9 +259,8 @@ theorem exists_inv_mul_mapValue_eq (H : _root_.CommHopfAlgCat.{u} R) [Algebra.Fo
   obtain ⟨w, -, hw⟩ := exists_inv_mul_mapValue_eq_of_mem (φ := φ) (y := y) (z := toConv z) h𝔪
     f.ne_zero (fun x ↦ by rw [hφ, Nat.card_eq_fintype_card, hf])
     (mem_congruenceSubgroup_iff.2 fun a ↦ by
-      rw [AlgHom.mapValue_apply] at hzy
-      rw [← residue_eq_zero_iff, map_sub, sub_eq_zero, ← hr, ← hr, AlgHom.commutes]
-      exact (DFunLike.congr_fun (congrArg ofConv hzy) a).trans (AlgHom.convOne_apply a))
+      rw [← residue_eq_zero_iff, ← hr]
+      exact RingHom.mem_ker.1 ((mapValue_eq_one_iff r).1 hzy a))
   exact ⟨w, hw⟩
 
 end Connected

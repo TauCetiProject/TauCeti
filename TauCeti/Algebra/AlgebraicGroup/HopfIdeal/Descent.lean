@@ -160,9 +160,8 @@ theorem existsUnique_baseChangeHopfIdeal_eq_iff (I : HopfIdeal L (baseChange (K 
     have hmem (σ : L ≃ₐ[k] L) (x) (hx : x ∈ I) :
         TensorProduct.map σ.toLinearMap LinearMap.id x ∈ I := by
       have h := map_mem_mapScalarsHopfIdeal (σ : L →ₐ[k] L) hx
-      rw [hI σ] at h
-      -- as functions, a tensor product of algebra maps is that of the linear maps by definition
-      exact h
+      rwa [hI σ, ScalarAut.algebraTensorProductMap_eq_smul,
+        ← ScalarAut.tensorProductMap_eq_smul] at h
     have hb := b.baseChangeHopfIdeal_coefficientHopfIdeal_of_forall_map_mem I hmem
     exact ⟨b.coefficientHopfIdeal I, hb, fun J hJ ↦
       baseChangeHopfIdeal_injective (hJ.trans hb.symm)⟩
@@ -195,14 +194,9 @@ theorem exists_mapScalarsHopfIdeal_toAlgHom_eq {φ : Ω ≃ₐ[E] Ω}
   let W : Submodule Ω (Ω ⊗[E] (E ⊗[k] H)) := I'.toIdeal.restrictScalars Ω
   have htφ (x : Ω ⊗[E] (E ⊗[k] H)) : t (φ • x) =
       Algebra.TensorProduct.map ((φ : Ω →ₐ[E] Ω).restrictScalars k) (AlgHom.id k H) (t x) := by
-    induction x using TensorProduct.inductionOn with
-    | tmul s y =>
-      induction y using TensorProduct.inductionOn with
-      | tmul e h => simp [t]
-      | add y z hy hz =>
-        rw [TensorProduct.tmul_add, TauCeti.ScalarAut.smul_add_tensor, map_add, map_add, map_add,
-          hy, hz]
-    | add x y hx hy => rw [TauCeti.ScalarAut.smul_add_tensor, map_add, map_add, map_add, hx, hy]
+    refine EquivLike.injective t.symm ?_
+    rw [TensorProduct.baseChangeTowerBialgEquiv_symm_map, BialgEquiv.symm_apply_apply,
+      BialgEquiv.symm_apply_apply, ScalarAut.algebraTensorProductMap_eq_smul]
   have hmemW (x : Ω ⊗[E] (E ⊗[k] H)) : x ∈ W ↔ t x ∈ I := by
     rw [Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal, HopfIdeal.mem_comapOfSurjective,
       BialgEquiv.coe_toBialgHom]

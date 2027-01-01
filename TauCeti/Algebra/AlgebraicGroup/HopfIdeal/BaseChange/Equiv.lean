@@ -19,8 +19,9 @@ ideals of `K₂ ⊗[k] H`. This file shows that it is an order isomorphism. No `
 
 * `TauCeti.CommHopfAlgCat.mem_mapScalarsHopfIdeal_algEquiv_iff`: membership in the transported Hopf
   ideal is tested by applying `e.symm ⊗ id`.
-* `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_le_iff`: transport preserves and reflects
-  containment.
+* `TauCeti.CommHopfAlgCat.map_mem_mapScalarsHopfIdeal_algEquiv_iff` and
+  `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_algEquiv_iff`: transport
+  preserves and reflects membership and containment.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdealOrderIso`: transport of Hopf ideals along a
   `k`-algebra equivalence as an order isomorphism.
 
@@ -45,7 +46,7 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k}
 `e.symm ⊗ id`. -/
 @[simp]
 theorem mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂)
-    (I : HopfIdeal K₁ (baseChange (K := K₁) H)) (y : K₂ ⊗[k] H) :
+    (I : HopfIdeal K₁ (K₁ ⊗[k] H)) (y : K₂ ⊗[k] H) :
     y ∈ mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ↔
       TensorProduct.map e.symm.toLinearMap LinearMap.id y ∈ I := by
   let t : K₁ ⊗[k] H ≃ₐ[k] K₂ ⊗[k] H := Algebra.TensorProduct.congr e AlgEquiv.refl
@@ -58,10 +59,20 @@ theorem mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂)
   rw [← HopfIdeal.mem_toIdeal, mapScalarsHopfIdeal_toIdeal, ht, ← hy, ← HopfIdeal.mem_toIdeal,
     Ideal.symm_apply_mem_of_equiv_iff]
 
+/-- For an equivalence `e`, the image of `x` under `e ⊗ id` lies in the transport of `I` exactly
+when `x` lies in `I`. The priority is higher than that of `mem_mapScalarsHopfIdeal_algEquiv_iff`,
+which applies to the same goals. -/
+@[simp high]
+theorem map_mem_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (K₁ ⊗[k] H))
+    (x : K₁ ⊗[k] H) :
+    Algebra.TensorProduct.map (e : K₁ →ₐ[k] K₂) (AlgHom.id k H) x ∈
+      mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ↔ x ∈ I :=
+  map_mem_mapScalarsHopfIdeal_iff (.of_bijective e.bijective)
+
 /-- Transport of Hopf ideals along a `k`-algebra equivalence `e : K₁ ≃ₐ[k] K₂` as an order
 isomorphism. -/
 noncomputable def mapScalarsHopfIdealOrderIso (e : K₁ ≃ₐ[k] K₂) :
-    HopfIdeal K₁ (baseChange (K := K₁) H) ≃o HopfIdeal K₂ (baseChange (K := K₂) H) :=
+    HopfIdeal K₁ (K₁ ⊗[k] H) ≃o HopfIdeal K₂ (K₂ ⊗[k] H) :=
   Equiv.toOrderIso
     { toFun := mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂)
       invFun := mapScalarsHopfIdeal (e.symm : K₂ →ₐ[k] K₁)
@@ -72,14 +83,14 @@ noncomputable def mapScalarsHopfIdealOrderIso (e : K₁ ≃ₐ[k] K₂) :
 /-- Applying `mapScalarsHopfIdealOrderIso e` is base change along `e`. -/
 @[simp]
 theorem mapScalarsHopfIdealOrderIso_apply (e : K₁ ≃ₐ[k] K₂)
-    (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
+    (I : HopfIdeal K₁ (K₁ ⊗[k] H)) :
     mapScalarsHopfIdealOrderIso (H := H) e I = mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I :=
   (rfl)
 
 /-- Transport along a `k`-algebra equivalence preserves and reflects containment of Hopf ideals. -/
 @[simp]
-theorem mapScalarsHopfIdeal_algEquiv_le_iff (e : K₁ ≃ₐ[k] K₂)
-    (I J : HopfIdeal K₁ (baseChange (K := K₁) H)) :
+theorem mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_algEquiv_iff (e : K₁ ≃ₐ[k] K₂)
+    (I J : HopfIdeal K₁ (K₁ ⊗[k] H)) :
     mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I ≤ mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) J ↔ I ≤ J :=
   mapScalarsHopfIdeal_le_mapScalarsHopfIdeal_iff (.of_bijective e.bijective)
 

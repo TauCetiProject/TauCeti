@@ -30,8 +30,6 @@ Conjugation therefore carries subgroup points to subgroup points after base chan
   ideal is contained in the normal core of its extension.
 * `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal`: base change along a homomorphism of
   `k`-algebras preserves normal Hopf ideals.
-* `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_algEquiv_iff`: transport of Hopf ideals along
-  a `k`-algebra equivalence preserves and reflects normality.
 * `TauCeti.CommHopfAlgCat.mapScalarsHopfIdeal_algEquiv_normalCore`: transport of Hopf ideals along a
   `k`-algebra equivalence commutes with taking the normal core.
 
@@ -98,15 +96,6 @@ theorem isNormal_mapScalarsHopfIdeal
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
     (EquivLike.surjective
       (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂).symm)
-
-/-- Transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects normality. -/
-@[simp]
-theorem isNormal_mapScalarsHopfIdeal_algEquiv_iff
-    {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
-    (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
-    (mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I).IsNormal ↔ I.IsNormal :=
-  ⟨fun h ↦ by simpa using isNormal_mapScalarsHopfIdeal (e.symm : K₂ →ₐ[k] K₁) h,
-    isNormal_mapScalarsHopfIdeal _⟩
 
 /-- Transport along a `k`-algebra equivalence commutes with taking the normal core. -/
 @[simp]

@@ -224,7 +224,7 @@ theorem existsUnique_baseChangeHopfIdeal_eq_comapOfSurjective
         (ConcreteCategory.bijective_of_isIso e.hom).2 := by
   have hσ (σ : Gal(L/k)) (J : CommHopfAlgCat.{v} k) (I' : HopfIdeal L (baseChange (K := L) J))
       (x : L ⊗[k] J) : σ • x ∈ mapScalarsHopfIdeal (σ : L →ₐ[k] L) I' ↔ x ∈ I' := by
-    rw [← ScalarAut.tensorProductMap_eq_smul]
+    rw [← ScalarAut.algebraTensorProductMap_eq_smul]
     exact map_mem_mapScalarsHopfIdeal_iff (.of_bijective σ.bijective)
   -- The preimage of `I` is stable under `σ`, as `e (σ • z)` is the value of the cocycle at
   -- `σ • e z`.

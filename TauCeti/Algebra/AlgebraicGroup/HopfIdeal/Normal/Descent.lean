@@ -21,8 +21,10 @@ normality condition in the construction of solvable radicals.
 * `TauCeti.CommHopfAlgCat.isNormal_of_baseChangeHopfIdeal` and
   `TauCeti.CommHopfAlgCat.isNormal_baseChangeHopfIdeal_iff`: a faithfully flat base change reflects
   normality of closed subgroup schemes.
-* `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_iff`: the same for base change along a
-  faithfully flat homomorphism of `k`-algebras.
+* `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_iff` and
+  `TauCeti.CommHopfAlgCat.isNormal_mapScalarsHopfIdeal_algEquiv_iff`: normality is preserved and
+  reflected by base change along a faithfully flat homomorphism of `k`-algebras, in particular along
+  an equivalence.
 -/
 
 public section
@@ -96,5 +98,13 @@ theorem isNormal_mapScalarsHopfIdeal_iff
   rw [← comapOfSurjective_mapScalarsHopfIdeal f fun _ ↦ rfl]
   exact h.comapOfSurjective_of_bijective _
     (EquivLike.injective (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K₁ H K₂)) _
+
+/-- Transport of Hopf ideals along a `k`-algebra equivalence preserves and reflects normality. -/
+@[simp]
+theorem isNormal_mapScalarsHopfIdeal_algEquiv_iff
+    {K₁ : Type w} {K₂ : Type x} [CommRing K₁] [CommRing K₂] [Algebra k K₁] [Algebra k K₂]
+    (e : K₁ ≃ₐ[k] K₂) (I : HopfIdeal K₁ (baseChange (K := K₁) H)) :
+    (mapScalarsHopfIdeal (e : K₁ →ₐ[k] K₂) I).IsNormal ↔ I.IsNormal :=
+  isNormal_mapScalarsHopfIdeal_iff (.of_bijective e.bijective)
 
 end TauCeti.CommHopfAlgCat
