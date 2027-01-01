@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.VectorQuotient

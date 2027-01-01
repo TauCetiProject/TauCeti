@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.Automorphic.CuspForm
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Convergence
 import Mathlib.Topology.Baire.LocallyCompactRegular
-import TauCeti.NumberTheory.NumberField.Global.Adeles.BlockUnipotent
 import TauCeti.Topology.Algebra.Group.Strict
 
 /-!

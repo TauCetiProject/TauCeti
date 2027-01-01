@@ -591,7 +591,8 @@ theorem generalLinearGroupMap_rightCornerGL {R S : Type*} [CommRing R] [CommRing
 @[simp]
 theorem generalLinearGroupMap_rightCornerGL_zero {R S : Type*} [CommRing R] [CommRing S]
     (f : R →+* S) (b : GL (Fin n) R) :
-    GeneralLinearGroup.map f (rightCornerGL b 0) = rightCornerGL (GeneralLinearGroup.map f b) 0 := by
+    GeneralLinearGroup.map f (rightCornerGL b 0) =
+      rightCornerGL (GeneralLinearGroup.map f b) 0 := by
   rw [generalLinearGroupMap_rightCornerGL, Pi.comp_zero, map_zero, Function.const_zero]
 
 /-- `L(a, y)` is sent to the identity by a ring homomorphism `f` exactly when `a` is and `f`

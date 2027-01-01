@@ -40,8 +40,8 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
   decay if `|H|` is bounded on compact sets.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
   along which `|H|` tends to infinity.
-* `TauCeti.exists_mul_mul_pow_le_of_forall`: rapid decay in two variables, each up to powers of the
-  other one, gives rapid decay in their product.
+* `TauCeti.exists_mul_mul_pow_le_of_forall`: rapid decay in `x` up to powers of `y`, and in `y` up
+  to a fixed power of `x y`, gives rapid decay in the product `x y`.
 * `TauCeti.hasRapidDecay_const_iff`: if `|H|` is unbounded, the only constant function of rapid
   decay is zero.
 -/

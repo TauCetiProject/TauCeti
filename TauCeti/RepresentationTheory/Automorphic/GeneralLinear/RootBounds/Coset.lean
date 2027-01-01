@@ -29,8 +29,9 @@ and a coset in `Nₙ(K) \ GLₙ(K)` (`TauCeti.UpperUnitriangularQuotient.lastRow
 product of the affine heights of the last rows. At `[[γ, 0], [0, 1]] g` the function `F` transforms
 under the conjugates by `g⁻¹` of the root subgroups of the last column by the frequencies `ξⱼ`, so
 it decays rapidly in the height of `ξ`, up to powers of the heights of `g` and of a representative
-`γ`. By induction it decays rapidly in the remaining coset, up to powers of the heights of `g` and
-`ξ`. The two together give the decay in both variables
+`γ`. Here the exponent for the height of `γ` is the one in the root bounds of `F`, whatever the rate
+of decay. By induction it decays rapidly in the remaining coset, up to powers of the heights of `g`
+and `ξ`. The two together give the decay in both variables
 (`TauCeti.exists_mul_mul_pow_le_of_forall`).
 
 ## Main results

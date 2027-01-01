@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Quotient
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.Cuspidal.Whittaker
 public import TauCeti.RepresentationTheory.Automorphic.GeneralLinear.RootBounds.Smooth
 import Mathlib.Analysis.Normed.Group.FunctionSeries
