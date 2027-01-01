@@ -54,6 +54,15 @@ structure IsOutgoingCompletion (F : DirectedDiagram (d := d) h H (ι ⊕ κ)) : 
   /-- Path products in the extension depend only on endpoints at every order. -/
   consistent : F.IsConsistent
 
+variable {D} in
+/-- A consistent diagram, with no walls added, is an outgoing completion of itself. -/
+theorem IsConsistent.isOutgoingCompletion_sum [IsEmpty κ] (hD : D.IsConsistent)
+    (E : DirectedDiagram (d := d) h H κ) : D.IsOutgoingCompletion (D.sum E) where
+  wall_inl := sum_wall_inl D E
+  outgoing := isEmptyElim
+  consistent := (isConsistent_iff _).mpr fun k =>
+    (D.isConsistent_iff.mp hD k).sum (Set.eq_empty_of_isEmpty _)
+
 section Assembly
 
 variable {η : ℕ → Type*} (C : ∀ b, DirectedDiagram (d := d) h H (η b))

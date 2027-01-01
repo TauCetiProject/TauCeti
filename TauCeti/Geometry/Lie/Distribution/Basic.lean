@@ -10,13 +10,12 @@ public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
 import TauCeti.Analysis.Distribution.Support
-import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FunctionalFamily
-import TauCeti.Topology.Algebra.OpenMapping.FSpace
+import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
 # The convolution algebra of compactly supported distributions on a Lie group
@@ -42,6 +41,8 @@ product of distributions supported on `A` and on a compact set `B` is supported 
 
 * `TauCeti.CompactlySupportedDistribution I G`: the compactly supported distributions on `G`, with
   convolution as product.
+* `TauCeti.CompactlySupportedDistribution.eval`: the pairing with smooth functions, as
+  linear functionals on the distributions.
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator`: the action on smooth functions,
   `T ↦ (f ↦ (x ↦ T (y ↦ f (x * y))))`, as an algebra homomorphism.
 * `TauCeti.CompactlySupportedDistribution.delta`: the point masses, as a homomorphism from `G`.
@@ -53,9 +54,16 @@ product of distributions supported on `A` and on a compact set `B` is supported 
 ## Main results
 
 * `TauCeti.CompactlySupportedDistribution.mul_apply`: the formula for the convolution.
+* `TauCeti.CompactlySupportedDistribution.exists_isCompact_mem_supportedOn`: every distribution on
+  this space has compact support.
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator_injective`: the action on smooth
   functions is faithful.
+* `TauCeti.CompactlySupportedDistribution.contMDiff_delta_mul_apply`,
+  `TauCeti.CompactlySupportedDistribution.contMDiff_mul_delta_apply`: the translates of a
+  distribution by `g` depend smoothly on `g`.
 * `TauCeti.CompactlySupportedDistribution.mul_mem_supportedOn`: the support of a convolution.
+* `TauCeti.CompactlySupportedDistribution.mem_of_forall_apply_eq_zero`: a finite-dimensional
+  space of distributions is determined by the functions it kills.
 
 ## References
 
@@ -96,6 +104,39 @@ theorem ext {S T : CompactlySupportedDistribution I G}
     (h : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, S f = T f) : S = T :=
   WithConv.ext (ContinuousLinearMap.ext h)
 
+/-- Evaluation of distributions at smooth functions: the linear functional `T ↦ T f` on the
+distributions, linearly in `f`. -/
+def eval : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Module.Dual ℂ (CompactlySupportedDistribution I G) :=
+  (topDualPairing ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ∘ₗ (WithConv.linearEquiv ℂ _).toLinearMap).flip
+
+@[simp]
+theorem eval_apply (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (T : CompactlySupportedDistribution I G) :
+    eval f T = T f :=
+  (rfl)
+
+/-- The evaluations at smooth functions separate the distributions. -/
+theorem exists_eval_ne_zero {T : CompactlySupportedDistribution I G} (hT : T ≠ 0) :
+    ∃ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, eval f T ≠ 0 := by
+  contrapose! hT
+  exact ext fun f ↦ by simpa using hT f
+
+/-- **Duality for finite-dimensional spaces of distributions.** A distribution `T` lies in a
+finite-dimensional space `W` of distributions as soon as it kills every function killed by `W`. -/
+theorem mem_of_forall_apply_eq_zero {W : Submodule ℂ (CompactlySupportedDistribution I G)}
+    (hW : W.FG) {T : CompactlySupportedDistribution I G}
+    (hT : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, (∀ S ∈ W, S f = 0) → T f = 0) : T ∈ W := by
+  let e := WithConv.linearEquiv ℂ (C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ →L[ℂ] ℂ)
+  have := (Submodule.fg_iff_finiteDimensional _).1 (hW.map e.toLinearMap)
+  have h : e T ∈ W.map e.toLinearMap := by
+    rw [← Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
+      (W.map e.toLinearMap)]
+    simp only [Submodule.mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply]
+    intro f hf
+    rw [WithConv.linearEquiv_apply]
+    refine hT f fun S hS ↦ ?_
+    simpa only [e, WithConv.linearEquiv_apply] using hf (e S) (Submodule.mem_map_of_mem hS)
+  rwa [Submodule.mem_map_equiv, e.symm_apply_apply] at h
+
 /-! ### Support -/
 
 /-- The distributions **supported on** `A`: those which kill every function vanishing near `A`. It
@@ -115,6 +156,31 @@ theorem mem_supportedOn_iff {A : Set G} {T : CompactlySupportedDistribution I G}
 theorem supportedOn_mono {A B : Set G} (h : A ⊆ B) :
     supportedOn (I := I) A ≤ supportedOn B :=
   fun _ hT ↦ mem_supportedOn_iff.2 ((mem_supportedOn_iff.1 hT).mono (compl_subset_compl.2 h))
+
+/-- **Every compactly supported distribution has compact support.** By continuity `T f` is bounded
+by the derivatives of `f` on finitely many compact sets in charts. -/
+theorem exists_isCompact_mem_supportedOn (T : CompactlySupportedDistribution I G) :
+    ∃ C : Set G, IsCompact C ∧ T ∈ supportedOn C := by
+  let L := T.ofConv.restrictScalars ℝ
+  obtain ⟨s, c, -, hs⟩ := Seminorm.bound_of_continuous
+    (ContMDiffMap.withSeminorms_manifoldWeakWhitney (I := I) (M := G) (F := ℂ) (n := ∞))
+    ((normSeminorm ℝ ℂ).comp L.toLinearMap) (continuous_norm.comp L.continuous)
+  refine ⟨⋃ i ∈ s, (fun z : (extChartAt I i.1).target ↦ (extChartAt I i.1).symm z) '' i.2.2,
+    s.isCompact_biUnion fun i _ ↦ i.2.2.isCompact.image
+      (continuousOn_extChartAt_symm i.1).domRestrict,
+    mem_supportedOn_iff.2 fun f hf ↦ ?_⟩
+  have hTf : ‖T f‖ ≤ c * (s.sup ContMDiffMap.chartSeminormFamily) f := by
+    simpa [L, NNReal.smul_def] using hs f
+  -- All the seminorms in the bound vanish on `f`.
+  have h : (s.sup ContMDiffMap.chartSeminormFamily) f ≤ 0 :=
+    Seminorm.finset_sup_apply_le le_rfl fun i hi ↦ by
+      rw [ContMDiffMap.chartSeminormFamily_apply,
+        ContMDiffMap.chartDerivativeSeminorm_le_iff _ _ _ _ _ le_rfl]
+      intro z hz
+      rw [ContMDiffMap.chartIteratedFDeriv_eq_zero_of_eventuallyEq_zero _ _ _ _
+        (notMem_tsupport_iff_eventuallyEq.1 fun hzf ↦ hf hzf
+          (mem_iUnion₂.2 ⟨i, hi, mem_image_of_mem _ hz⟩)), norm_zero]
+  exact norm_le_zero_iff.1 (hTf.trans (mul_nonpos_of_nonneg_of_nonpos c.coe_nonneg h))
 
 end CompactlySupportedDistribution
 
@@ -174,13 +240,11 @@ private def convolveCLM (T : CompactlySupportedDistribution I G) :
       have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
       have := ContMDiffMap.metrizableSpace_manifoldWeakWhitney_of_sigmaCompact (I := I) (M := G)
         (F := ℂ) (n := ∞)
-      refine L.continuous_of_seq_closed_graph_of_hasZeroSequenceOfUnits fun f f₀ h hf hh ↦ ?_
-      refine ContMDiffMap.ext fun x ↦ ?_
-      have hx := (ContMDiffMap.continuous_eval_const_manifoldWeakWhitney x).tendsto h
-      refine tendsto_nhds_unique (hx.comp hh) ?_
-      exact ((T.ofConv.continuous.comp
-        (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
-          (continuous_id.prodMk continuous_const))).tendsto f₀).comp hf }
+      refine (L.restrictScalars ℝ).continuous_of_forall_continuous_contMDiffMap_apply fun x ↦ ?_
+      have hL (f) : L f x = T (f.comp (𝑳 I x)) := convolve_apply T f x
+      simp only [LinearMap.coe_restrictScalars, hL]
+      exact T.ofConv.continuous.comp (ContMDiffMap.continuous_comp_manifoldWeakWhitney.comp
+        (continuous_id.prodMk continuous_const)) }
 
 private theorem convolveCLM_apply (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) (x : G) :
@@ -342,6 +406,24 @@ theorem mul_delta_apply (g : G) (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     (T * delta g : CompactlySupportedDistribution I G) f = T (f.comp (𝑹 I g)) := by
   simp
+
+/-- The left translates `δ_g * T` of a distribution, paired with a smooth function, depend smoothly
+on `g`. -/
+theorem contMDiff_delta_mul_apply (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ContMDiff I 𝓘(ℝ, ℂ) ∞ fun g ↦ (delta g * T : CompactlySupportedDistribution I G) f :=
+  (convolutionOperator T f).contMDiff.congr fun g ↦ by
+    rw [delta_mul_apply, convolutionOperator_apply_apply]
+
+/-- The right translates `T * δ_g` of a distribution, paired with a smooth function, depend smoothly
+on `g`. -/
+theorem contMDiff_mul_delta_apply (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ContMDiff I 𝓘(ℝ, ℂ) ∞ fun g ↦ (T * delta g : CompactlySupportedDistribution I G) f := by
+  have := ContMDiffMul.boundarylessManifold (I := I) (G := G)
+  simpa using ContMDiff.contMDiff_continuousLinearMap_apply (T.ofConv.restrictScalars ℝ)
+    (f := fun g ↦ f.comp (𝑹 I g))
+    (f.contMDiff.comp ((contMDiff_mul I ∞).comp (contMDiff_snd.prodMk contMDiff_fst)))
 
 /-! ### Translations -/
 

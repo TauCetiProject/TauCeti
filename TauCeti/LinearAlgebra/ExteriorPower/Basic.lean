@@ -138,6 +138,8 @@ by vectors of that submodule does not change the product.
 * `TauCeti.ExteriorAlgebra.exteriorPower_map_map`: the image of `⋀ⁿ M` in the exterior algebra
   under the map induced by `f` is the `n`th power of the degree-one image of `f`; in particular
   that map preserves the exterior degree (`LinearMap.exteriorAlgebra_map_mem_exteriorPower`).
+* `exteriorPower.map_subtype_range_map`: inside the exterior algebra, the image of the map `⋀ⁿ f` is
+  the `n`th power of the degree-one image of `f`.
 * `TauCeti.ExteriorAlgebra.ι_mem_exteriorPower_one` and
   `TauCeti.ExteriorAlgebra.ι_ιInv_of_mem_exteriorPower_one`: the first exterior power consists of
   the vectors, and `ExteriorAlgebra.ιInv` recovers the vector from its image.
@@ -972,6 +974,14 @@ theorem exteriorPower_map_map (n : ℕ) (f : M →ₗ[R] N) :
       ((LinearMap.range f).map (_root_.ExteriorAlgebra.ι R)) ^ n := by
   rw [_root_.ExteriorAlgebra.exteriorPower, Submodule.map_pow,
     _root_.ExteriorAlgebra.ι_range_map_map]
+
+/-- Inside the exterior algebra of `N`, the image of `⋀ⁿ f : ⋀ⁿ M → ⋀ⁿ N` for a linear map
+`f : M → N` is the `n`th power of the degree-one image of the range of `f`. -/
+theorem _root_.exteriorPower.map_subtype_range_map (n : ℕ) (f : M →ₗ[R] N) :
+    (LinearMap.range (exteriorPower.map n f)).map (⋀[R]^n N).subtype =
+      ((LinearMap.range f).map (_root_.ExteriorAlgebra.ι R)) ^ n := by
+  rw [← LinearMap.range_comp, exteriorPower.subtype_comp_map_eq, LinearMap.range_comp,
+    Submodule.range_subtype, exteriorPower_map_map]
 
 /-- The map of exterior algebras induced by a linear map preserves the exterior degree: it carries
 `⋀ⁿ M` into `⋀ⁿ N`. -/

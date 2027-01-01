@@ -247,7 +247,7 @@ theorem apply_le_iSup_plucker_of_submatrix_eq_one [Finite ι] (v : AbsoluteValue
     v (x i j) ≤ ⨆ s, v (plucker x.row s) := by
   have hb := v.det_submatrix_le_iSup_plucker x (Function.update e i j)
   rw [← Matrix.updateCol_submatrix_eq_submatrix_update, h, ← Matrix.cramer_apply,
-    Matrix.cramer_one] at hb
+    Matrix.cramer_one, one_apply_eq_self] at hb
   exact hb
 
 end Ring

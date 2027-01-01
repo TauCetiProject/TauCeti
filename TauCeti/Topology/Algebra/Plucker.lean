@@ -52,19 +52,22 @@ variable [AddCommGroup R] [Module 𝕜 R] [TopologicalSpace R] [IsTopologicalAdd
 
 variable [Finite ι] (b : Module.Basis ι 𝕜 R)
 
-/-- Each Plücker coordinate is the determinant of the selected rows of the frame. -/
-theorem ContinuousLinearMap.plucker_eq_det_selectedRows_comp
+/-- Each Plücker coordinate is the determinant of the frame followed by the
+projection onto the selected basis coordinates. -/
+theorem ContinuousLinearMap.plucker_eq_det_selectedCoords_comp
     (B : (Fin k → 𝕜) →L[𝕜] R) (s : powersetCard ι k) :
     plucker (fun i ↦ b.equivFun (B.toLinearMap (Pi.single i 1))) s =
-      LinearMap.det ((b.selectedRows s).comp B).toLinearMap := by
-  rw [ContinuousLinearMap.toLinearMap_comp, Module.Basis.selectedRows_toLinearMap]
+      LinearMap.det ((b.selectedCoords s).comp B).toLinearMap := by
+  rw [ContinuousLinearMap.toLinearMap_comp, Module.Basis.selectedCoords_toLinearMap]
   simpa only [Module.Basis.equivFun_apply] using
     LinearMap.plucker_eq_det_pi_coord_comp b B.toLinearMap s
 
 /-- The Plücker coordinates depend continuously on the frame. -/
-theorem ContinuousLinearMap.continuous_plucker :
+theorem Module.Basis.continuous_plucker :
     Continuous (fun B : (Fin k → 𝕜) →L[𝕜] R ↦
       plucker (fun i ↦ b.equivFun (B.toLinearMap (Pi.single i 1)))) := by
   refine TauCeti.continuous_plucker.comp (continuous_pi fun i ↦ ?_)
-  exact b.equivFunL.continuous.comp
-    (continuous_eval_const (F := (Fin k → 𝕜) →L[𝕜] R) (Pi.single i 1))
+  simpa only [Function.comp_def, ← b.equivFunL_toLinearEquiv,
+    ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearMap.coe_coe] using
+    b.equivFunL.continuous.comp
+      (continuous_eval_const (F := (Fin k → 𝕜) →L[𝕜] R) (Pi.single i 1))

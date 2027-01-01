@@ -463,10 +463,16 @@ theorem plucker_ne_zero_iff [IsDomain R] (x : Fin p → ι → R) :
   · intro h
     obtain ⟨s, hs⟩ := Function.ne_iff.1 h
     rw [plucker_apply] at hs
-    exact LinearIndependent.of_comp (LinearMap.funLeft R R (ofFinEmbEquiv.symm s))
-      (Matrix.linearIndependent_rows_of_det_ne_zero hs)
+    have he : (LinearMap.funLeft R R (ofFinEmbEquiv.symm s)) ∘ x =
+        (Matrix.of fun i j ↦ x i (ofFinEmbEquiv.symm s j)).row := by
+      funext i j
+      rw [Function.comp_apply, LinearMap.funLeft_apply, Matrix.row_apply, Matrix.of_apply]
+    apply LinearIndependent.of_comp (LinearMap.funLeft R R (ofFinEmbEquiv.symm s))
+    rw [he]
+    exact Matrix.linearIndependent_rows_of_det_ne_zero hs
   · intro hx
-    obtain ⟨e, he⟩ := LinearIndependent.exists_det_submatrix_ne_zero (A := Matrix.of x) hx
+    obtain ⟨e, he⟩ := LinearIndependent.exists_det_submatrix_ne_zero (A := Matrix.of x)
+      (by simpa only [Matrix.row_of] using hx)
     obtain ⟨σ, hσ⟩ := e.exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := R)
     refine Function.ne_iff.2 ⟨ofFinEmb p ι e, ?_⟩
     intro h

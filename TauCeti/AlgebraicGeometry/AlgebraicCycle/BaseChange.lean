@@ -117,8 +117,7 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree (f : X ⟶ Y) [IsFinit
     (y : Y) :
     ∑ᶠ x ∈ f ⁻¹' {y}, pullbackMultiplicity f x * f.residueDegree x = f.finrank y := by
   let p : f.fiber y ⟶ Spec (.of (Y.residueField y)) := f.fiberToSpecResidueField y
-  have h := f.finrank_pullback_snd (Y.fromSpecResidueField y) (closedPoint (Y.residueField y))
-  replace h := h.trans (congrArg f.finrank (Y.fromSpecResidueField_apply y _))
+  have h := f.finrank_fiberToSpecResidueField y (closedPoint (Y.residueField y))
   rw [← h, ← f.range_fiberι, finsum_mem_range (f.fiberι y).isEmbedding.injective]
   refine Eq.trans ?_ (Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length
     (K := Y.residueField y) p _).symm

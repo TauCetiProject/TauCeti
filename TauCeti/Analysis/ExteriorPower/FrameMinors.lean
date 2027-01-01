@@ -18,7 +18,7 @@ import TauCeti.Analysis.Normed.Operator.RingOpNorm
 
 In a Hausdorff topological vector space over a complete nontrivially normed field,
 `Function.Injective.exists_normalized_frame` selects a minor of maximum norm for an
-injective frame. Its inverse gives a change of coordinates. The selected rows give
+injective frame. Its inverse gives a change of coordinates. The selected coordinates give
 a left inverse of the new frame. The new Plücker coordinates have norm one.
 
 If the ambient space has a norm, `Function.LeftInverse.norm_le_mul_norm_plucker`
@@ -48,16 +48,16 @@ variable [AddCommGroup R] [Module 𝕜 R] [TopologicalSpace R] [IsTopologicalAdd
 
 variable [Fintype ι] {B : (Fin k → 𝕜) →L[𝕜] R}
 
-open ContinuousLinearMap (plucker_eq_det_selectedRows_comp)
+open ContinuousLinearMap (plucker_eq_det_selectedCoords_comp)
 
 /-- Choose a maximal minor of an injective frame and invert it. The resulting frame
 has the same range, has an identity minor and has Plücker coordinates of norm one. -/
 theorem Function.Injective.exists_normalized_frame (hi : Function.Injective B)
     (b : Module.Basis ι 𝕜 R) :
     ∃ (s : powersetCard ι k) (D : (Fin k → 𝕜) →L[𝕜] R),
-      Function.LeftInverse (b.selectedRows s) D ∧
+      Function.LeftInverse (b.selectedCoords s) D ∧
       LinearMap.range D.toLinearMap = LinearMap.range B.toLinearMap ∧
-      B = D.comp ((b.selectedRows s).comp B) ∧
+      B = D.comp ((b.selectedCoords s).comp B) ∧
       ‖plucker (fun i ↦ b.equivFun (B.toLinearMap (Pi.single i 1))) s‖ =
         ‖plucker (fun i ↦ b.equivFun (B.toLinearMap (Pi.single i 1)))‖ ∧
       ‖plucker (fun i ↦ b.equivFun (D.toLinearMap (Pi.single i 1)))‖ = 1 := by
@@ -65,17 +65,17 @@ theorem Function.Injective.exists_normalized_frame (hi : Function.Injective B)
     Matrix.of fun i ↦ b.equivFun (B.toLinearMap (Pi.single i 1))
   have hne : plucker x.row ≠ 0 := by
     simpa only [x, Matrix.row_of, Module.Basis.equivFun_apply] using
-      (LinearMap.plucker_ne_zero_iff b (B := B.toLinearMap)).mpr hi
+      (b.plucker_ne_zero_iff (B := B.toLinearMap)).mpr hi
   have := (Function.ne_iff.mp hne).nonempty
   obtain ⟨s, he⟩ := (IsGreatest.pi_norm (plucker x.row)).1
   have hp := norm_pos_iff.mpr hne
   have hn := norm_pos_iff.mp (hp.trans_eq he.symm : 0 < ‖plucker x.row s‖)
   simp only [x, Matrix.row_of] at hn he hp
-  rw [plucker_eq_det_selectedRows_comp] at hn
-  set T := (b.selectedRows s).comp B with hT
+  rw [plucker_eq_det_selectedCoords_comp] at hn
+  set T := (b.selectedCoords s).comp B with hT
   let e := T.toContinuousLinearEquivOfDetNeZero hn
   set D := B.comp e.symm.toContinuousLinearMap with hD
-  have hl : Function.LeftInverse (b.selectedRows s) D := by
+  have hl : Function.LeftInverse (b.selectedCoords s) D := by
     intro z
     simpa only [e, T, D, ContinuousLinearMap.toContinuousLinearEquivOfDetNeZero_apply,
       ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] using e.apply_symm_apply z
@@ -90,7 +90,7 @@ theorem Function.Injective.exists_normalized_frame (hi : Function.Injective B)
   have hs := LinearMap.plucker_comp_eq_det_smul b D.toLinearMap T.toLinearMap
   simp only [← Module.Basis.equivFun_apply] at hs
   rw [ContinuousLinearMap.toLinearMap_comp, hs, norm_smul, hT,
-    ← plucker_eq_det_selectedRows_comp, he] at hh
+    ← plucker_eq_det_selectedCoords_comp, he] at hh
   exact mul_left_cancel₀ hp.ne' (hh.symm.trans (mul_one _).symm)
 
 end
@@ -100,7 +100,7 @@ variable [NormedAddCommGroup R] [NormedSpace 𝕜 R] [Fintype ι]
 
 /-- An identity minor bounds the operator norm in terms of the Plücker coordinates. -/
 theorem Function.LeftInverse.norm_le_mul_norm_plucker {s : powersetCard ι k}
-    (hl : Function.LeftInverse (b.selectedRows s) B) :
+    (hl : Function.LeftInverse (b.selectedCoords s) B) :
     ‖B‖ ≤ k * ‖plucker (fun i ↦ b.equivFun (B.toLinearMap (Pi.single i 1)))‖ *
       ‖b.equivFunL.symm.toContinuousLinearMap‖ := by
   let x : Matrix (Fin k) ι 𝕜 :=
@@ -108,7 +108,7 @@ theorem Function.LeftInverse.norm_le_mul_norm_plucker {s : powersetCard ι k}
   have hx : x.submatrix id (ofFinEmbEquiv.symm s) = 1 := by
     ext i j
     have h := congrFun (hl (Pi.single i 1)) j
-    rw [Module.Basis.selectedRows_apply, Module.Basis.coord_apply] at h
+    rw [Module.Basis.selectedCoords_apply, Module.Basis.coord_apply] at h
     simpa only [x, Matrix.submatrix_apply, id_eq, Matrix.of_apply, ContinuousLinearMap.coe_coe,
       Module.Basis.equivFun_apply, Matrix.one_eq_pi_single] using h
   let e := b.equivFunL
@@ -140,7 +140,7 @@ theorem Function.LeftInverse.norm_le_mul_norm_plucker {s : powersetCard ι k}
 
 /-- A frame normalized by a maximal minor has uniformly bounded norm. -/
 theorem Function.LeftInverse.norm_le_of_norm_plucker_eq_one {s : powersetCard ι k}
-    (hl : Function.LeftInverse (b.selectedRows s) B)
+    (hl : Function.LeftInverse (b.selectedCoords s) B)
     (hm : ‖plucker (fun i ↦ b.equivFun (B.toLinearMap (Pi.single i 1)))‖ = 1) :
     ‖B‖ ≤ k * ‖b.equivFunL.symm.toContinuousLinearMap‖ := by
   simpa only [hm, mul_one] using hl.norm_le_mul_norm_plucker

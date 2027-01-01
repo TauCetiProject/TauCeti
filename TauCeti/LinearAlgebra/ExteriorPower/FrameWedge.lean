@@ -144,7 +144,7 @@ theorem repr_frameWedge (B : (Fin k → 𝕜) →ₗ[𝕜] R) :
   funext s
   simp only [frameWedge_def, Module.Basis.exteriorPower_repr_ιMulti]
 
-/-- The minor of the rows indexed by `s` is the determinant of the frame followed by
+/-- The minor of the columns indexed by `s` is the determinant of the frame followed by
 projection onto the corresponding basis coordinates. -/
 theorem plucker_eq_det_pi_coord_comp (B : (Fin k → 𝕜) →ₗ[𝕜] R) (s : powersetCard ι k) :
     plucker (fun i j ↦ b.repr (B (Pi.single i 1)) j) s =
@@ -156,15 +156,19 @@ theorem plucker_eq_det_pi_coord_comp (B : (Fin k → 𝕜) →ₗ[𝕜] R) (s : 
     LinearMap.comp_apply, LinearMap.pi_apply, Module.Basis.coord_apply]
 
 /-- The Plücker coordinates of the columns detect injectivity of a frame. -/
-theorem plucker_ne_zero_iff [IsDomain 𝕜] :
+theorem _root_.Module.Basis.plucker_ne_zero_iff [IsDomain 𝕜] :
     plucker (fun i j ↦ b.repr (B (Pi.single i 1)) j) ≠ 0 ↔
       Function.Injective B := by
   rw [TauCeti.plucker_ne_zero_iff, B.injective_iff_linearIndependent_single]
   have hc : Function.Injective (LinearMap.pi b.coord) := by
     intro x y h
-    exact b.ext_elem_iff.mpr fun i ↦ congrFun h i
-  exact (LinearMap.pi b.coord).linearIndependent_iff
-    (v := fun i ↦ B (Pi.single i 1)) (LinearMap.ker_eq_bot.mpr hc)
+    refine b.ext_elem_iff.mpr fun i ↦ ?_
+    simpa only [LinearMap.pi_apply, Module.Basis.coord_apply] using congrFun h i
+  have he : (LinearMap.pi b.coord) ∘ (fun i ↦ B (Pi.single i 1)) =
+      fun i j ↦ b.repr (B (Pi.single i 1)) j := by
+    funext i j
+    rw [Function.comp_apply, LinearMap.pi_apply, Module.Basis.coord_apply]
+  rw [← he, (LinearMap.pi b.coord).linearIndependent_iff (LinearMap.ker_eq_bot.mpr hc)]
 
 /-- Precomposition scales the Plücker coordinates by the determinant. -/
 theorem plucker_comp_eq_det_smul (B : (Fin k → 𝕜) →ₗ[𝕜] R)
@@ -189,5 +193,5 @@ theorem Ne.exists_plucker_comp_eq_zero_iff_mem_range {𝕜 R ι : Type*} [Field 
   obtain ⟨L, hL⟩ := hv.exists_frameWedge_comp_eq_zero_iff_mem_range (𝕜 := 𝕜)
   refine ⟨L, ?_⟩
   intro k B hi
-  rw [← not_iff_not, ← ne_eq, LinearMap.plucker_ne_zero_iff,
+  rw [← not_iff_not, ← ne_eq, b.plucker_ne_zero_iff,
     ← LinearMap.frameWedge_ne_zero_iff, ne_eq, hL B hi]

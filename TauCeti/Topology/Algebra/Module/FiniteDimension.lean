@@ -23,6 +23,7 @@ public import TauCeti.LinearAlgebra.Basis.Semilinear
 -- Private: `Subspace.dual_finrank_eq` is used only inside proofs.
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Topology.Algebra.Module.Multilinear.ModuleTopology
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
@@ -41,7 +42,7 @@ A linear map `T` on the algebraic dual of a finite-dimensional normed space is r
 continuous linear map `LinearMap.compCoeStrongDual T` on the continuous dual
 (`LinearMap.compCoeStrongDual_apply`).
 
-For a finite ordered basis, `Module.Basis.selectedRows` is the continuous linear map
+For a finite ordered basis, `Module.Basis.selectedCoords` is the continuous linear map
 that reads a fixed subset of coordinates in increasing order.
 
 Since every linear functional on a finite-dimensional Hausdorff topological vector space is
@@ -137,6 +138,11 @@ A linear map `Λ` vanishing on the kernel of a continuous linear map `J` into a 
 Hausdorff topological vector space is continuous, since it factors through the finite-dimensional
 range of `J`: `LinearMap.continuous_of_ker_le_ker`. No topological assumption on the domain is
 needed.
+
+When every linear relation between vectors `f i` of a finite-dimensional Hausdorff topological
+vector space over a complete nontrivially normed field also holds between vectors `T i` of a
+topological vector space, some continuous linear map sends each `f i` to `T i`:
+`TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le`.
 
 An injective continuous affine map with finite-dimensional domain is a closed embedding, hence
 proper: `ContinuousAffineMap.isClosedEmbedding_of_injective`, the affine companion of Mathlib's
@@ -603,19 +609,19 @@ open Set Set.powersetCard
 variable [LinearOrder ι] [Finite ι] (b : Basis ι 𝕜 E) {k : ℕ}
 
 /-- Project to the selected ambient coordinates in increasing order. -/
-noncomputable def selectedRows (s : powersetCard ι k) :
+noncomputable def selectedCoords (s : powersetCard ι k) :
     E →L[𝕜] (Fin k → 𝕜) :=
   (Pi.compRightL 𝕜 (fun _ ↦ 𝕜) (ofFinEmbEquiv.symm s)).comp
     b.equivFunL.toContinuousLinearMap
 
 /-- The selected entry is the corresponding ambient coordinate. -/
-@[simp] theorem selectedRows_apply (s : powersetCard ι k) (x : E) (i : Fin k) :
-    b.selectedRows s x i = b.coord (ofFinEmbEquiv.symm s i) x := by
-  simp [selectedRows]
+@[simp] theorem selectedCoords_apply (s : powersetCard ι k) (x : E) (i : Fin k) :
+    b.selectedCoords s x i = b.coord (ofFinEmbEquiv.symm s i) x := by
+  simp [selectedCoords]
 
 /-- The underlying linear map reads the selected coordinate forms. -/
-@[simp] theorem selectedRows_toLinearMap (s : powersetCard ι k) :
-    (b.selectedRows s).toLinearMap =
+@[simp] theorem selectedCoords_toLinearMap (s : powersetCard ι k) :
+    (b.selectedCoords s).toLinearMap =
       LinearMap.pi fun i ↦ b.coord (ofFinEmbEquiv.symm s i) := by
   ext x i
   simp
@@ -901,6 +907,23 @@ theorem isClosedEmbedding_of_injective {f : E →ᴬ[𝕜] F} (hf : Function.Inj
     (LinearMap.isClosedEmbedding_of_injective hker)
 
 end ContinuousAffineMap
+
+/-- **Vectors with the linear relations of a family are linear images of it.** Let `f i` be vectors
+in a finite-dimensional Hausdorff topological vector space `V` over a complete nontrivially normed
+field, and `T i` vectors in a topological vector space `W` over the same field, such that every
+linear relation between the `f i` holds between the `T i`. Then there is a continuous linear map `L`
+from `V` to `W` with `L (f i) = T i` for every `i`. -/
+theorem TauCeti.exists_forall_apply_eq_of_ker_linearCombination_le {𝕜 ι V W : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul 𝕜 V] [T2Space V]
+    [FiniteDimensional 𝕜 V] [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] [ContinuousSMul 𝕜 W] {f : ι → V} {T : ι → W}
+    (h : LinearMap.ker (Finsupp.linearCombination 𝕜 f) ≤
+      LinearMap.ker (Finsupp.linearCombination 𝕜 T)) :
+    ∃ L : V →L[𝕜] W, ∀ i, L (f i) = T i := by
+  obtain ⟨L, hL⟩ := (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).2 h
+  exact ⟨LinearMap.toContinuousLinearMap L, fun i ↦ by
+    simpa using LinearMap.congr_fun hL (Finsupp.single i 1)⟩
 
 /-- The affine line `t ↦ y + t • e` through `y` in a nonzero direction `e` of a Hausdorff
 topological vector space is a closed embedding of the scalars. -/

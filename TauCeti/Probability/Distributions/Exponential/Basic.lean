@@ -15,6 +15,7 @@ import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.Exponential.PDF
+import TauCeti.MeasureTheory.Measure.NNReal
 import TauCeti.Probability.Distributions.Gamma.CharFun
 import TauCeti.Probability.Moments.Basic
 -- Non-public: the finite-extrema CDF formulas are used only inside proofs.
@@ -687,13 +688,8 @@ theorem lintegral_coe_nnrealExpMeasure (r : ℝ) :
 @[simp]
 theorem nnrealExpMeasure_map_coe (r : ℝ) :
     (nnrealExpMeasure r).map ((↑) : ℝ≥0 → ℝ) = expMeasure r := by
-  rw [nnrealExpMeasure_def, Measure.map_map measurable_coe_nnreal_real measurable_real_toNNReal]
-  calc
-    (expMeasure r).map (((↑) : ℝ≥0 → ℝ) ∘ Real.toNNReal) = (expMeasure r).map id := by
-      apply Measure.map_congr
-      filter_upwards [ae_pos_expMeasure r] with x hx
-      exact Real.coe_toNNReal x hx.le
-    _ = expMeasure r := Measure.map_id
+  rw [nnrealExpMeasure_def,
+    Measure.map_coe_map_toNNReal_of_ae_nonneg ((ae_pos_expMeasure r).mono fun _ hx ↦ hx.le)]
 
 /-- The tail probability of the exponential law of positive rate on `ℝ≥0`, above a real
 threshold: it is the tail `measure_Ioi_expMeasure` of the exponential law on `ℝ`. -/

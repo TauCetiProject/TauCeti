@@ -110,6 +110,8 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
 ## Main definitions
 
 * `TauCeti.Floer.OrbitCapClass`: the cap classes of the orbit, with the orientation of discs.
+* `TauCeti.Floer.OrbitCapClass.congrOrbit`: the identification of the cap classes of two orbits,
+  possibly of different fields, which are the same curve.
 * `TauCeti.Floer.CappedOrbit`: the capped contractible orbits.
 * `TauCeti.Floer.CappedOrbit.action`: the capped action of a capped orbit.
 * `TauCeti.Floer.CappedOrbit.conleyZehnderIndex`: the Conley–Zehnder index of a capped orbit.
@@ -260,6 +262,61 @@ protected theorem vsub_add_vsub_cancel (q₁ q₂ q₃ : OrbitCapClass ω c x) :
 instance : Nonempty (OrbitCapClass ω c x) :=
   ⟨toSphericalCapClass.symm (SphericalCapClass.mk ω c (Classical.arbitrary (RawCap (orbitLoop x))))⟩
 
+section CongrOrbit
+
+variable {X' : ℝ → (x : M) → TangentSpace I x} {x' : contractiblePeriodicSolutions X' 1}
+
+/-- The identification of the cap classes of two orbits which are the same curve in `M`. The orbits
+may be solutions of different fields, so that they are not equal as terms. On the cap classes of the
+loops it is `TauCeti.Floer.SphericalCapClass.congrLoop`. -/
+def congrOrbit (h : ∀ t, x'.val t = x.val t) : OrbitCapClass ω c x ≃ OrbitCapClass ω c x' :=
+  toSphericalCapClass.trans ((SphericalCapClass.congrLoop (h 0).symm fun t ↦ by
+    rw [orbitLoop_apply, orbitLoop_apply, h]).trans toSphericalCapClass.symm)
+
+/-- The identification of the cap classes of two orbits which are the same curve is computed on the
+cap classes of the loops by `TauCeti.Floer.SphericalCapClass.congrLoop`. -/
+@[simp]
+theorem toSphericalCapClass_congrOrbit (h : ∀ t, x'.val t = x.val t) (q : OrbitCapClass ω c x) :
+    toSphericalCapClass (congrOrbit h q) = SphericalCapClass.congrLoop (h 0).symm
+      (fun t ↦ by rw [orbitLoop_apply, orbitLoop_apply, h]) (toSphericalCapClass q) :=
+  Equiv.apply_symm_apply _ _
+
+/-- From an orbit to itself, `TauCeti.Floer.OrbitCapClass.congrOrbit` is the identity. -/
+@[simp]
+theorem congrOrbit_refl (h : ∀ t, x.val t = x.val t) (q : OrbitCapClass ω c x) :
+    congrOrbit h q = q :=
+  toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_congrOrbit, SphericalCapClass.congrLoop_refl])
+
+/-- Identifying the cap classes of orbits which are the same curve twice is identifying them
+once. -/
+@[simp]
+theorem congrOrbit_trans {X'' : ℝ → (x : M) → TangentSpace I x}
+    {x'' : contractiblePeriodicSolutions X'' 1} (h : ∀ t, x'.val t = x.val t)
+    (h' : ∀ t, x''.val t = x'.val t) (q : OrbitCapClass ω c x) :
+    congrOrbit h' (congrOrbit h q) = congrOrbit (fun t ↦ (h' t).trans (h t)) q :=
+  toSphericalCapClass.injective (by
+    rw [toSphericalCapClass_congrOrbit, toSphericalCapClass_congrOrbit,
+      toSphericalCapClass_congrOrbit, SphericalCapClass.congrLoop_trans])
+
+/-- The inverse of the identification of the cap classes of two orbits which are the same curve is
+the identification in the other direction. -/
+@[simp]
+theorem congrOrbit_symm (h : ∀ t, x'.val t = x.val t) :
+    (congrOrbit (ω := ω) (c := c) h).symm = congrOrbit fun t ↦ (h t).symm :=
+  Equiv.ext fun q ↦ (congrOrbit h).injective (by
+    rw [Equiv.apply_symm_apply, congrOrbit_trans, congrOrbit_refl])
+
+/-- Identifying the cap classes of orbits which are the same curve preserves the classes by which
+they differ. -/
+@[simp]
+theorem congrOrbit_vsub_congrOrbit (h : ∀ t, x'.val t = x.val t) (q' q : OrbitCapClass ω c x) :
+    congrOrbit h q' -ᵥ congrOrbit h q = q' -ᵥ q := by
+  rw [vsub_def, vsub_def, toSphericalCapClass_congrOrbit, toSphericalCapClass_congrOrbit,
+    SphericalCapClass.congrLoop_vsub_congrLoop]
+
+end CongrOrbit
+
 variable [PathConnectedSpace M]
 
 instance : VAdd (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) :=
@@ -271,6 +328,16 @@ to the corresponding cap class of the loop. -/
 theorem toSphericalCapClass_vadd (B : SphericalPeriodGroup ω c) (q : OrbitCapClass ω c x) :
     toSphericalCapClass (B +ᵥ q) = (-B) +ᵥ toSphericalCapClass q :=
   Equiv.apply_symm_apply _ _
+
+/-- Identifying the cap classes of orbits which are the same curve commutes with recapping. -/
+@[simp]
+theorem congrOrbit_vadd {X' : ℝ → (x : M) → TangentSpace I x}
+    {x' : contractiblePeriodicSolutions X' 1} (h : ∀ t, x'.val t = x.val t)
+    (B : SphericalPeriodGroup ω c) (q : OrbitCapClass ω c x) :
+    congrOrbit h (B +ᵥ q) = B +ᵥ congrOrbit h q :=
+  toSphericalCapClass.injective (by
+    simp only [toSphericalCapClass_congrOrbit, toSphericalCapClass_vadd,
+      SphericalCapClass.congrLoop_vadd])
 
 instance : AddTorsor (SphericalPeriodGroup ω c) (OrbitCapClass ω c x) where
   vadd B q := B +ᵥ q
@@ -290,6 +357,18 @@ end OrbitCapClass
 class of it, with the orientation of discs. They are the generators of the capped Floer complex. -/
 abbrev CappedOrbit (X : ℝ → (x : M) → TangentSpace I x) : Type :=
   Σ x : contractiblePeriodicSolutions X 1, OrbitCapClass ω c x
+
+variable {ω c} in
+/-- **Equality of capped orbits.** Two capped orbits of the same field are equal if the orbits are
+the same curve and the cap classes correspond under the identification
+`TauCeti.Floer.OrbitCapClass.congrOrbit` of the cap classes of the two orbits. -/
+theorem CappedOrbit.ext_of_congrOrbit {p p' : CappedOrbit ω c X}
+    (h : ∀ t, p'.1.val t = p.1.val t) (h' : OrbitCapClass.congrOrbit h p.2 = p'.2) : p = p' := by
+  obtain ⟨x, q⟩ := p
+  obtain ⟨x', q'⟩ := p'
+  obtain rfl : x = x' := Subtype.ext (funext fun t ↦ (h t).symm)
+  rw [OrbitCapClass.congrOrbit_refl] at h'
+  exact congrArg _ h'
 
 namespace CappedOrbit
 
@@ -632,18 +711,14 @@ capped complexes of `X` and of `X'`. -/
 @[simp]
 theorem reflect_reflect (p : CappedOrbit ω c X) :
     reflect (X' := X) (fun t y ↦ by rw [hX'X, sub_sub_cancel, neg_neg]) (reflect hX'X p) = p := by
-  -- Capped orbits with equal orbits and cap classes identified along the equal loops are equal.
-  have key (y : contractiblePeriodicSolutions X 1) (h : p.1 = y) {hx} {hγ} :
-      (⟨y, OrbitCapClass.toSphericalCapClass.symm (SphericalCapClass.congrLoop hx hγ
-        (OrbitCapClass.toSphericalCapClass p.2))⟩ : CappedOrbit ω c X) = p := by
-    subst h
-    rw [SphericalCapClass.congrLoop_refl, Equiv.symm_apply_apply]
   rw [reflect_def, reflect_def]
   simp only [Equiv.apply_symm_apply, SphericalCapClass.reflect_congrLoop,
     SphericalCapClass.reflect_reflect]
   rw [SphericalCapClass.glue_eqToHom (Path.symm_symm _), SphericalCapClass.congrLoop_trans,
     SphericalCapClass.congrLoop_trans]
-  exact key _ (reflectOrbit_reflectOrbit hX'X p.1).symm
+  -- The cap classes are identified along the equal loops, by `OrbitCapClass.congrOrbit`.
+  exact (ext_of_congrOrbit (fun t ↦ congrArg (·.val t) (reflectOrbit_reflectOrbit hX'X p.1))
+    rfl).symm
 
 section Action
 
