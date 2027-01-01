@@ -71,6 +71,10 @@ set of the earlier ones.
 * `Fin.forall_snoc_eq_iff_snoc_eq`: appending one entry to each of two tuples gives the same
   equality pattern exactly when the old patterns agree and the new entries repeat the same
   positions.
+* `Fin.tail_comp_castAdd`, `Fin.tail_comp_natAdd`, `Fin.init_comp_castAdd` and
+  `Fin.init_comp_natAdd`: restricting a tuple after dropping an endpoint.
+* `Fin.init_comp_cast_castAdd`, `Fin.tail_comp_cast_natAdd` and
+  `Fin.apply_cast_castAdd_last`: comparing the two splits at adjacent positions.
 * `Fin.update_append_castAdd`, `Fin.update_append_natAdd`: updating an entry of `Fin.append u v`
   updates the corresponding entry of `u` or of `v`.
 * `Fin.append_comp_swap_castAdd`, `Fin.append_comp_swap_natAdd`: exchanging two entries of
@@ -290,6 +294,48 @@ theorem forall_snoc_eq_iff_snoc_eq {β : Sort*} {n : ℕ} {a : Fin n → α} {b 
     iff_self, and_true]
   exact ⟨fun h => ⟨fun i => (h.1 i).1, fun i => (h.1 i).2⟩,
     fun h => ⟨fun i => ⟨h.1 i, h.2 i⟩, h.2⟩⟩
+
+/-- The first block after dropping the first entry is the tail of the enlarged first block. -/
+theorem tail_comp_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α) :
+    (fun i : Fin p ↦ tail a (castAdd q i)) =
+      tail (fun i : Fin (p + 1) ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (castAdd q i))) :=
+  rfl
+
+/-- Dropping the first entry shifts the start of the final block by one. -/
+theorem tail_comp_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α) :
+    (fun j : Fin q ↦ tail a (natAdd p j)) =
+      (fun j : Fin q ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (natAdd (p + 1) j))) :=
+  funext fun j ↦ congrArg a (Fin.ext (by simp [Nat.add_right_comm]))
+
+/-- Dropping the last entry leaves the first block unchanged. -/
+theorem init_comp_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α) :
+    (fun i : Fin p ↦ init a (castAdd q i)) =
+      (fun i : Fin p ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (castAdd (q + 1) i))) :=
+  rfl
+
+/-- The final block after dropping the last entry is the init of the enlarged final block. -/
+theorem init_comp_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α) :
+    (fun j : Fin q ↦ init a (natAdd p j)) =
+      init (fun j : Fin (q + 1) ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (natAdd p j))) :=
+  rfl
+
+/-- Dropping the last entry of the first block moves the split one step to the left. -/
+theorem init_comp_cast_castAdd {p q : ℕ} (a : Fin (p + q + 1) → α) :
+    init (fun i : Fin (p + 1) ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (castAdd q i))) =
+      (fun i : Fin p ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (castAdd (q + 1) i))) :=
+  rfl
+
+/-- Dropping the first entry of the final block moves the split one step to the right. -/
+theorem tail_comp_cast_natAdd {p q : ℕ} (a : Fin (p + q + 1) → α) :
+    tail (fun j : Fin (q + 1) ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (natAdd p j))) =
+      (fun j : Fin q ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (natAdd (p + 1) j))) :=
+  funext fun j ↦ congrArg a (Fin.ext (by simp; omega))
+
+/-- The last entry of the enlarged first block is the first entry of the enlarged final block. -/
+theorem apply_cast_castAdd_last {p q : ℕ} (a : Fin (p + q + 1) → α) :
+    a (Fin.cast (Nat.add_right_comm p 1 q) (castAdd q (last p))) =
+      a (Fin.cast (Nat.add_assoc p q 1).symm (natAdd p 0)) :=
+  congrArg a (Fin.ext (by simp))
 
 /-- Updating `Fin.append u v` at a position of `u` is appending the updated `u` to `v`. -/
 @[simp]

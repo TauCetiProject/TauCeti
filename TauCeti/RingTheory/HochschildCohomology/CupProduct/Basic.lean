@@ -173,33 +173,13 @@ theorem hochschildBimoduleCoboundary_hochschildCupProduct {p q n : ℕ} (h : p +
   -- Identify the remaining restrictions of `a` to the two blocks of entries.
   have hX₀ : a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q 0)) = a 0 :=
     congrArg a (Fin.ext (by simp))
-  have hXl : a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q (Fin.last p))) =
-      a (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p 0)) :=
-    congrArg a (Fin.ext (by simp))
   have hYl : a (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p (Fin.last q))) =
-      a (Fin.last (p + q)) :=
-    congrArg a (Fin.ext (by simp))
-  have hT : (fun i : Fin p ↦ Fin.tail a (Fin.castAdd q i)) =
-      Fin.tail fun i : Fin (p + 1) ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i)) :=
-    funext fun i ↦ congrArg a (Fin.ext (by simp))
-  have hT' : (fun j : Fin q ↦ Fin.tail a (Fin.natAdd p j)) =
-      fun j ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.natAdd (p + 1) j)) :=
-    funext fun j ↦ congrArg a (Fin.ext (by grind))
-  have hI : (fun i : Fin p ↦ Fin.init a (Fin.castAdd q i)) =
-      fun i ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (Fin.castAdd (q + 1) i)) :=
-    funext fun i ↦ congrArg a (Fin.ext (by simp))
-  have hI' : (fun j : Fin q ↦ Fin.init a (Fin.natAdd p j)) =
-      Fin.init fun j : Fin (q + 1) ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p j)) :=
-    funext fun j ↦ congrArg a (Fin.ext (by simp))
-  have hIX : (Fin.init fun i : Fin (p + 1) ↦
-      a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.castAdd q i))) =
-      fun i ↦ a (Fin.cast (Nat.add_assoc p q 1).symm (Fin.castAdd (q + 1) i)) :=
-    funext fun i ↦ congrArg a (Fin.ext (by simp))
-  have hTY : (Fin.tail fun j : Fin (q + 1) ↦
-      a (Fin.cast (Nat.add_assoc p q 1).symm (Fin.natAdd p j))) =
-      fun j ↦ a (Fin.cast (Nat.add_right_comm p 1 q) (Fin.natAdd (p + 1) j)) :=
-    funext fun j ↦ congrArg a (Fin.ext (by grind))
-  simp only [hX₀, hXl, hYl, hT, hT', hI, hI', hIX, hTY, smul_eq_mul, op_smul_eq_mul,
+      a (Fin.last (p + q)) := by
+    rw [Fin.natAdd_last]
+    rfl
+  simp only [hX₀, hYl, Fin.tail_comp_castAdd, Fin.tail_comp_natAdd, Fin.init_comp_castAdd,
+    Fin.init_comp_natAdd, Fin.init_comp_cast_castAdd, Fin.tail_comp_cast_natAdd,
+    Fin.apply_cast_castAdd_last, smul_eq_mul, op_smul_eq_mul,
     Fin.val_castAdd, Fin.val_natAdd, add_mul, mul_add, Finset.sum_mul, Finset.mul_sum,
     smul_mul_assoc, mul_smul_comm, smul_add, Finset.smul_sum, smul_smul, ← pow_add, mul_assoc,
     add_assoc]

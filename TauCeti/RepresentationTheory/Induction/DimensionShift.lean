@@ -6,7 +6,7 @@ Authors: Claude
 module
 
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 public import TauCeti.RepresentationTheory.Induction.TrivialSubgroup
 

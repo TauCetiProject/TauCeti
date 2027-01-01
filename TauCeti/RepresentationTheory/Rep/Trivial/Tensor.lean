@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.RepresentationTheory.Rep.Basic
-public import TauCeti.RepresentationTheory.Rep.TensorInvariant
+public import TauCeti.RepresentationTheory.Rep.Tensor.Invariant
 public import TauCeti.RepresentationTheory.Rep.Trivial.Basic
 import TauCeti.Algebra.Category.ModuleCat.LinearFunctor
 

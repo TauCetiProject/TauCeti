@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.GroupCohom
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Coinduced
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 public import TauCeti.Topology.Algebra.MulAction.Discrete
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 import TauCeti.RepresentationTheory.Coinduced
 
 /-!

@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LongExactSequence
 
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
-import TauCeti.RepresentationTheory.Rep.TensorShortExact
+import TauCeti.RepresentationTheory.Rep.Tensor.ShortExact
 
 /-!
 # One-cocycles and extensions of the trivial representation
