@@ -102,6 +102,34 @@ theorem isOpenEmbedding_spaComapLoc :
   exact (isOpen_val_preimage_rationalSubset Aplus T s).isOpenEmbedding_subtypeVal.comp
     (spaCompletedLocalizationHomeomorph P Aplus hP T s S hden).isOpenEmbedding
 
+/-- The pullback of an open along `j` is the preimage of its underlying set. -/
+@[simp]
+theorem coe_locOpensComap (V : Opens ↥(spa Aplus)) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    (locOpensComap P Aplus T s S hden V : Set ↥(spa (completedPlusSubring P Aplus T s S hden))) =
+      spaComapLoc P Aplus T s S hden ⁻¹' V :=
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  Set.ext fun v ↦ mem_locOpensComap P Aplus T s S hden V v
+
+/-- **The pullback along `j` of a rational open is a rational open.** This is
+`spaComapLoc_preimage_mem_spaRationalFamily` for `Opens`. -/
+theorem locOpensComap_mem_spaRationalOpens {V : Opens ↥(spa Aplus)}
+    (hV : V ∈ spaRationalOpens Aplus) :
+    letI := locUniformSpace P T s S hden
+    letI := isUniformAddGroup_locUniformSpace P T s S hden
+    letI := isTopologicalRing_locUniformSpace P T s S hden
+    locOpensComap P Aplus T s S hden V ∈
+      spaRationalOpens (completedPlusSubring P Aplus T s S hden) := by
+  let _ := locUniformSpace P T s S hden
+  have _ := isUniformAddGroup_locUniformSpace P T s S hden
+  have _ := isTopologicalRing_locUniformSpace P T s S hden
+  rw [mem_spaRationalOpens, coe_locOpensComap]
+  exact spaComapLoc_preimage_mem_spaRationalFamily P Aplus T s S hden (mem_spaRationalOpens.mp hV)
+
 end
 
 variable (S : Type v) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
@@ -156,19 +184,6 @@ theorem isOpenEmbedding_spaComapLocHom :
   isOpenEmbedding_spaComapLoc P Aplus hP T s S hden
 
 /-! ### Images and preimages of opens along `j` -/
-
-/-- The pullback of an open along `j` is the preimage of its underlying set. -/
-@[simp]
-theorem coe_locOpensComap (V : Opens ↥(spa Aplus)) :
-    letI := locUniformSpace P T s S hden
-    letI := isUniformAddGroup_locUniformSpace P T s S hden
-    letI := isTopologicalRing_locUniformSpace P T s S hden
-    (locOpensComap P Aplus T s S hden V : Set ↥(spa (completedPlusSubring P Aplus T s S hden))) =
-      spaComapLoc P Aplus T s S hden ⁻¹' V :=
-  let _ := locUniformSpace P T s S hden
-  have _ := isUniformAddGroup_locUniformSpace P T s S hden
-  have _ := isTopologicalRing_locUniformSpace P T s S hden
-  Set.ext fun v ↦ mem_locOpensComap P Aplus T s S hden V v
 
 /-- **Pulling back the image of an open along `j` gives the open back**: `j⁻¹(j(W)) = W`, since
 `j` is injective. -/
@@ -258,21 +273,6 @@ theorem spaComapLoc_functor_obj_mem_spaRationalOpens
     exists_mem_spaRationalOpens_locOpensComap_eq P Aplus T s S hden hT W hW
   rw [spaComapLoc_functor_obj_locOpensComap P Aplus hP T s S hden hVT]
   exact hV
-
-/-- **The pullback along `j` of a rational open is a rational open.** This is
-`spaComapLoc_preimage_mem_spaRationalFamily` for `Opens`. -/
-theorem locOpensComap_mem_spaRationalOpens {V : Opens ↥(spa Aplus)}
-    (hV : V ∈ spaRationalOpens Aplus) :
-    letI := locUniformSpace P T s S hden
-    letI := isUniformAddGroup_locUniformSpace P T s S hden
-    letI := isTopologicalRing_locUniformSpace P T s S hden
-    locOpensComap P Aplus T s S hden V ∈
-      spaRationalOpens (completedPlusSubring P Aplus T s S hden) := by
-  let _ := locUniformSpace P T s S hden
-  have _ := isUniformAddGroup_locUniformSpace P T s S hden
-  have _ := isTopologicalRing_locUniformSpace P T s S hden
-  rw [mem_spaRationalOpens, coe_locOpensComap]
-  exact spaComapLoc_preimage_mem_spaRationalFamily P Aplus T s S hden (mem_spaRationalOpens.mp hV)
 
 end TauCeti.ValuationSpectrum
 

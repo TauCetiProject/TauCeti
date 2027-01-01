@@ -13,9 +13,10 @@ import TauCeti.Topology.Homeomorph.SetCongr
 # Recognizing rational localizations on adic spectra
 
 The structure morphism of a completed rational localization identifies its spectrum with
-the prescribed rational subset. Given another pair mapping homeomorphically onto this
-subset on spectra, any comparison extending the structure morphism induces a homeomorphism
-on spectra. For complete separated targets the comparison exists by
+the rational subset `R(T/s)` of `Spa(A, A⁺)`. Suppose a morphism `(A, A⁺) → (B, B⁺)`
+identifies `Spa(B, B⁺)` homeomorphically with this subset. Then any extension of this
+morphism across the structure morphism to `(A⟨T/s⟩, A_U⁺) → (B, B⁺)` induces a homeomorphism
+on adic spectra. For complete separated targets the extension exists by
 `existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset`.
 
 This uses the universal property and point comparison of Wedhorn, *Adic Spaces*, Lemma 8.1
@@ -62,8 +63,9 @@ theorem isOpenEmbedding_spaComap_toCompletionLocHom_and_range :
 variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
   {U} {V : Pair B}
 
-/-- Suppose a map from the localization to a second Huber pair exhibits the same rational
-subset on spectra. The comparison itself induces a homeomorphism on spectra. -/
+/-- Let `f : (A⟨T/s⟩, A_U⁺) → V` be a morphism of Huber pairs. If its composite with the
+structure morphism `(A, A⁺) → (A⟨T/s⟩, A_U⁺)` induces an embedding of adic spectra with range
+the rational subset `R(T/s)`, then `f` induces a homeomorphism of adic spectra. -/
 theorem isHomeomorph_spaComap_of_comp_toCompletionLocHom :
     letI := P.locUniformSpace T s S hden
     haveI := P.isUniformAddGroup_locUniformSpace T s S hden
