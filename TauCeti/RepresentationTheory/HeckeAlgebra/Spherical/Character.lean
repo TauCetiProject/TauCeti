@@ -22,6 +22,8 @@ left cosets for each. For the level algebra, the kernel of `x ↦ f x⁻¹` must
 right as the scalar `χ f` for every Hecke function `f`
 (`Representation.hasSphericalCharacter_iff_rightAction`). The character passes to every
 subrepresentation with nonzero fixed vectors (`Representation.HasSphericalCharacter.of_injective`).
+It determines the matrix coefficients of the fixed vectors up to the index of a double coset
+(`Representation.HasSphericalCharacter.relIndex_smul_map_apply`).
 
 On a torsion-free module over a commutative ring without zero divisors, for instance a vector space,
 the algebra acts through a unique character exactly when the fixed space is nonzero and every
@@ -67,6 +69,18 @@ theorem hasSphericalCharacter_iff :
     exact h.2 f v v.property
 
 variable {π K χ} {σ : Representation A G W}
+
+open scoped Pointwise in
+/-- **Matrix coefficients of spherical vectors.** Let the Hecke algebra act on the `K`-fixed vectors
+of `π` through `χ`, let `v` be `K`-fixed and let `l` be a `K`-invariant linear map. Then
+`[K : K ∩ g K g⁻¹] • l (π g v) = χ (1_{K g K}) • l v`, over any coefficients. -/
+theorem HasSphericalCharacter.relIndex_smul_map_apply (h : π.HasSphericalCharacter K χ) {v : V}
+    (hv : v ∈ weightSpace (π.comp K.subtype) 1) (l : V →ₗ[A] W)
+    (hl : ∀ k ∈ K, ∀ w, l (π k w) = l w) (g : G) [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :
+    (ConjAct.toConjAct g • K).relIndex K • l (π g v) = χ (indicatorDoubleCoset K A g) • l v := by
+  rw [← map_smul l, ← ((π.hasSphericalCharacter_iff K χ).1 h).2 _ v hv,
+    heckeOp_indicatorDoubleCoset]
+  exact (π.map_doubleCosetOperator_apply l.toAddMonoidHom (fun k hk ↦ hl k hk _) hv).symm
 
 /-- Uniqueness holds whenever the action of the coefficients on the fixed space is faithful. -/
 theorem HasSphericalCharacter.unique

@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.GroupTheory.Coset.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 
 /-!
@@ -32,8 +32,10 @@ image of a unit of `R` for `k ≠ 0`.
   many `a`.
 * `HeckeRing.GLn.finite_setOf_apply_diagGL_zpow_ne_zero`: such a function is nonzero at `ϖ ^ a` for
   only finitely many `a`.
-* `HeckeRing.GLn.exists_diagGL_mul_mul_inv_mem_integralGL`: if `K` is the total fraction ring of
-  `R`, every upper unitriangular matrix is conjugate to one over `R` by a diagonal matrix.
+* `HeckeRing.GLn.exists_diagGL_mul_mul_inv_mem_integralGL`: if `K` is a localization of `R`, every
+  upper unitriangular matrix over `K` is conjugate to one over `R` by a diagonal matrix.
+* `HeckeRing.GLn.map_eq_one_of_mem_upperUnitriangularGroup`: so a homomorphism from the upper
+  triangular group which is trivial on the matrices over `R` is trivial on the unitriangular ones.
 -/
 
 public section
@@ -125,15 +127,14 @@ theorem finite_setOf_apply_diagGL_zpow_ne_zero [DecidableEq m] (hϖ : ¬IsUnit �
   exact (finite_setOf_exists_apply_diagGL_zpow_mul_ne_zero hϖ hπ hf hf_fin).subset fun _ ha ↦
     ⟨1, one_mem _, by simpa using ha⟩
 
-/-- **Clearing denominators by the diagonal torus.** If `K` is the total fraction ring of `R`, every
-upper unitriangular matrix over `K` has a conjugate by a diagonal matrix in the image of
-`GL_m(R)`. -/
+/-- **Clearing denominators by the diagonal torus.** If `K` is a localization of `R`, every upper
+unitriangular matrix over `K` has a conjugate by a diagonal matrix in the image of `GL_m(R)`. -/
 theorem exists_diagGL_mul_mul_inv_mem_integralGL {R K m : Type*} [CommRing R] [CommRing K]
-    [Algebra R K] [IsFractionRing R K] [Fintype m] [LinearOrder m] {u : GL m K}
+    [Algebra R K] (S : Submonoid R) [IsLocalization S K] [Fintype m] [LinearOrder m] {u : GL m K}
     (hu : u ∈ upperUnitriangularGroup m K) :
     ∃ t : m → Kˣ, GeneralLinearGroup.diagonal t * u * (GeneralLinearGroup.diagonal t)⁻¹ ∈
       integralGL R K m := by
-  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R)
+  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite S
     fun p : m × m ↦ (u : Matrix m m K) p.1 p.2
   -- conjugate by the diagonal matrix with entries the powers `b ^ #{j | i < j}`
   let c : Kˣ := (IsLocalization.map_units K b).unit
@@ -154,9 +155,24 @@ theorem exists_diagGL_mul_mul_inv_mem_integralGL {R K m : Type*} [CommRing R] [C
         rw [mul_inv_eq_iff_eq_mul, ← pow_add]
         exact congrArg (c ^ ·) (by simp only [e, hk]; ring)
       rw [UpperUnitriangularGroup.coe_diagGLConj_apply_apply, map_mul, hr, map_pow, ← hc,
-        Algebra.smul_def, ← hc, mul_right_comm, ht]
-      ring
+        Algebra.smul_def, ← hc]
+      calc (c : K) ^ k * (c * (u : Matrix m m K) i j)
+          = c ^ (k + 1) * (u : Matrix m m K) i j := by ring
+        _ = t i * (u : Matrix m m K) i j * ((t j)⁻¹ : Kˣ) := by rw [← ht]; ring
   refine ⟨t, w, ?_⟩
   rw [← UpperUnitriangularGroup.coe_map, hw, UpperUnitriangularGroup.coe_diagGLConj_apply]
+
+/-- A homomorphism from the upper triangular group over a localization of `R` to a monoid is trivial
+on all unitriangular matrices if it is trivial on the matrices in the image of `GL_m(R)`. -/
+theorem map_eq_one_of_mem_upperUnitriangularGroup {R K m M : Type*} [CommRing R] [CommRing K]
+    [Algebra R K] (S : Submonoid R) [IsLocalization S K] [Fintype m] [LinearOrder m] [Monoid M]
+    {φ : upperTriangularGroup m K →* M}
+    (hφ : ∀ b : upperTriangularGroup m K, (b : GL m K) ∈ integralGL R K m → φ b = 1)
+    {b : upperTriangularGroup m K} (hb : (b : GL m K) ∈ upperUnitriangularGroup m K) :
+    φ b = 1 := by
+  obtain ⟨t, ht⟩ := exists_diagGL_mul_mul_inv_mem_integralGL S hb
+  let d := UpperTriangularGroup.diagonalHom (R := K) t
+  have h : d * b * d⁻¹ ∈ φ.ker := hφ _ (by simpa [d] using ht)
+  simpa [mul_assoc] using φ.normal_ker.conj_mem _ h d⁻¹
 
 end HeckeRing.GLn

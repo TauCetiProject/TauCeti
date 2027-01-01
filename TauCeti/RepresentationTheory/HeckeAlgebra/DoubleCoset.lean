@@ -339,7 +339,9 @@ theorem Representation.heckeOp_indicatorDoubleCoset {G A V : Type*} [Group G] [C
 
 open Subgroup.HeckeFunctionAlgebra in
 /-- The sum of the indicator function of `K g K` over `G ⧸ K` is the number `[K : K ∩ g K g⁻¹]` of
-left cosets of `K` in `K g K`. -/
+left cosets of `K` in `K g K`. Simplify before the coercion of the indicator expands into a set
+indicator. -/
+@[simp↓]
 theorem Subgroup.HeckeFunctionAlgebra.finsum_indicatorDoubleCoset_out {G A : Type*} [Group G]
     [CommSemiring A] {K : Subgroup G} (g : G) [(ConjAct.toConjAct g • K).IsFiniteRelIndex K] :
     ∑ᶠ q : G ⧸ K, indicatorDoubleCoset K A g q.out = (ConjAct.toConjAct g • K).relIndex K := by

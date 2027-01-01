@@ -27,7 +27,6 @@ the coinduced representation: it is `q σ(diag(π, 1)) + σ(diag(1, π))`.
 * `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL`: the formula above.
 * `Representation.coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq`: with `q = s²` and the
   two values normalized by `s⁻¹` and `s`, the eigenvalue is `s (t₁ + t₂)`.
-* `HeckeRing.GLn.relIndex_diagGL_two`: the double coset has `q + 1` left cosets of `U`.
 * `Representation.sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq`: the value at `diag(π, 1)`
   of the spherical function of the coinduced representation is `s (t₁ + t₂) / (q + 1)`.
 
@@ -42,18 +41,6 @@ public section
 open Matrix
 open scoped Pointwise
 open Subgroup.HeckeFunctionAlgebra
-
-/-- The double coset `U diag(π, 1) U` in `GL₂(K)`, for `U` the image of `GL₂(R)`, is the union of
-`q + 1` left cosets of `U`, if `ϖ R` is a maximal ideal, `π` is the image of `ϖ` in `K` and `R ⧸ ϖ`
-is finite with `q` elements. -/
-theorem HeckeRing.GLn.relIndex_diagGL_two {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
-    [FaithfulSMul R K] {ϖ : R} {π : Kˣ} [(Ideal.span {ϖ}).IsMaximal] [Finite (R ⧸ Ideal.span {ϖ})]
-    (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![π, 1]) •
-      integralGL R K (Fin 2)).relIndex (integralGL R K (Fin 2)) =
-        Nat.card (R ⧸ Ideal.span {ϖ}) + 1 := by
-  rw [← (TauCeti.isCosetSystem_diagGL_upperTriangular_out hπ).natCard_eq_relIndex,
-    Finite.card_option]
 
 namespace Representation
 
@@ -137,15 +124,12 @@ theorem sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq {A : Type*} [Semif
     (hq : (Nat.card (R ⧸ Ideal.span {ϖ}) : A) = (s : A) ^ 2)
     (h₁ : σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 = (↑s⁻¹ : A) * t₁)
     (h₂ : σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1 = s * t₂) :
-    Subgroup.HeckeFunctionAlgebra.sphericalFunction (σ.coindHeckeCharacter hBK hσ)
-        (GeneralLinearGroup.diagonal ![π, 1]) =
+    (σ.coindHeckeCharacter hBK hσ).sphericalFunction (GeneralLinearGroup.diagonal ![π, 1]) =
       s * (t₁ + t₂) / (Nat.card (R ⧸ Ideal.span {ϖ}) + 1) := by
   have : Finite (R ⧸ Ideal.span {ϖ}) := Nat.finite_of_card_ne_zero fun h0 ↦
     pow_ne_zero 2 s.ne_zero (by rw [← hq, h0, Nat.cast_zero])
-  rw [Subgroup.HeckeFunctionAlgebra.sphericalFunction_apply,
+  rw [AlgHom.sphericalFunction_apply,
     coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq σ hBK hσ hπ s t₁ t₂ hq h₁ h₂,
-    HeckeRing.GLn.relIndex_diagGL_two hπ, div_eq_inv_mul]
-  push_cast
-  rfl
+    relIndex_diagGL_two hπ, Nat.cast_add_one, div_eq_inv_mul]
 
 end Representation
