@@ -70,7 +70,8 @@ theorem exists_grading_not_smul_mem {F : Type*} {K : Type u} {X : Type*} [Field 
   · rw [hband d, map_one, one_smul, one_apply, Units.val_one, one_smul]
   · have hmem := h (SemidirectProduct.inr σ) x (1 : K) (by simp)
     rcases (InternalGrading.mem_concentrated_piece K K).mp hmem with hx | hv
-    · rw [show S.rightHom (SemidirectProduct.inr σ) = σ from SemidirectProduct.rightHom_inr _] at hx
+    · simp only [S, SemidirectProduct.toGroupExtension_rightHom,
+        SemidirectProduct.rightHom_inr] at hx
       exact hσ hx
     · exact one_ne_zero ((smul_eq_zero_iff_eq (SemidirectProduct.inr σ)).mp hv)
 
