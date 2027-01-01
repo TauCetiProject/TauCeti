@@ -17,7 +17,9 @@ Let a closed normal subgroup act on a group by left multiplication.
 Right multiplication by a subgroup element scales each s-finite measure
 invariant under left multiplication by the subgroup. The factor is the
 modular character of that element. An orbit cutoff reduces
-the formula to the same one for Haar measure on the subgroup.
+the formula to the same one for Haar measure on the subgroup. For a Haar measure of the whole group
+it says that the modular character of the subgroup is the restriction of that of the group
+(`Subgroup.modularCharacter_coe_of_normal`).
 -/
 
 public section
@@ -73,5 +75,20 @@ theorem Measure.map_right_mul_eq_modularCharacter_smul_of_normal [LocallyCompact
     lintegral_prod (fun p : G × N ↦ f (p.2 • p.1)) (hf.comp hp.measurable).aemeasurable,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   exact lintegral_congr fun x ↦ lintegral_smul_mul_right ν b x f
+
+omit [MeasurableSpace G] [BorelSpace G] in
+variable (N) in
+/-- **The modular character of a closed normal subgroup** `N` is the restriction of that of `G`. -/
+theorem _root_.Subgroup.modularCharacter_coe_of_normal [LocallyCompactSpace N] (n : N) :
+    Measure.modularCharacter (n : G) = Measure.modularCharacter n := by
+  borelize G
+  have h := Measure.map_right_mul_eq_modularCharacter_smul_of_normal (Measure.haar : Measure G) n
+  rw [Measure.map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace] at h
+  -- Evaluate at a compact neighbourhood of the identity, and cancel its measure.
+  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds (1 : G)
+  have hK' := congrArg (fun μ : Measure G ↦ μ K) h
+  simp only [Measure.coe_nnreal_smul_apply] at hK'
+  exact ENNReal.coe_inj.1 <| (ENNReal.mul_left_inj (Measure.measure_pos_of_mem_nhds _ hK).ne'
+    hKc.measure_ne_top).1 hK'
 
 end MeasureTheory

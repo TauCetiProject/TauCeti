@@ -43,6 +43,10 @@ Hausdorff and the homomorphism is a closed map
 (`IsClosedMap.discreteTopology_subgroup_map`), for instance when it is proper, such as the
 projection modulo a compact normal subgroup.
 
+If a continuous homomorphism `f` to a Hausdorff group maps `Γ` into a discrete subgroup, then
+`ker f · Γ` is a closed subgroup (`MonoidHom.isClosed_ker_sup`), in which `ker f` is open
+(`MonoidHom.isOpen_ker_subgroupOf_ker_sup`).
+
 Conjugating a discrete subgroup gives a discrete subgroup. So if `U` is a subset of `G` such that,
 for every discrete subgroup `Δ`, the elements of `Δ` in `U` generate a nilpotent group (for instance
 a Zassenhaus neighbourhood of `1`), then every conjugate `h U h⁻¹` has the same property
@@ -171,3 +175,31 @@ theorem IsClosedMap.discreteTopology_subgroup_map {G G' : Type*} [Group G] [Topo
   SetLike.isDiscrete_iff_discreteTopology.1 <|
     (SetLike.isDiscrete_iff_discreteTopology.2 ‹_›).image_of_isClosedMap
       Γ.isClosed_of_discreteTopology hf
+
+section KerSup
+
+variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
+  {f : G →* G'} {Γ : Subgroup G} {Γ' : Subgroup G'} [DiscreteTopology Γ']
+
+/-- If a continuous homomorphism `f` maps the subgroup `Γ` into a discrete subgroup, then the
+subgroup `ker f · Γ` is closed. -/
+theorem MonoidHom.isClosed_ker_sup [IsTopologicalGroup G'] [T1Space G'] (hf : Continuous f)
+    (hΓ : Γ.map f ≤ Γ') : IsClosed ((f.ker ⊔ Γ : Subgroup G) : Set G) := by
+  have : DiscreteTopology (Γ.map f) := .of_subset ‹DiscreteTopology Γ'› hΓ
+  rw [sup_comm, ← Subgroup.comap_map_eq]
+  exact (Γ.map f).isClosed_of_discreteTopology.preimage hf
+
+/-- If a continuous homomorphism `f` maps the subgroup `Γ` into a discrete subgroup, then `ker f` is
+open in `ker f · Γ`. -/
+theorem MonoidHom.isOpen_ker_subgroupOf_ker_sup (hf : Continuous f) (hΓ : Γ.map f ≤ Γ') :
+    IsOpen (f.ker.subgroupOf (f.ker ⊔ Γ) : Set ↥(f.ker ⊔ Γ)) := by
+  have hS (x : ↥(f.ker ⊔ Γ)) : f x ∈ Γ' := by
+    refine hΓ (Subgroup.mem_comap.1 ?_)
+    rw [Subgroup.comap_map_eq, sup_comm]
+    exact x.property
+  convert (isOpen_discrete {(1 : Γ')}).preimage
+    (by fun_prop : Continuous fun x : ↥(f.ker ⊔ Γ) ↦ (⟨f x, hS x⟩ : Γ'))
+  ext x
+  simp [Subgroup.mem_subgroupOf]
+
+end KerSup

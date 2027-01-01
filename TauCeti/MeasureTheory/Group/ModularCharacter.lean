@@ -28,7 +28,8 @@ The modular character of a locally compact group is continuous. Its real value c
 computed as the ratio of the integrals of a compactly supported continuous test function
 and its right translate. This supplies the continuous weight used in convolution involutions.
 It is trivial on compact subgroups, whose image in `ℝ≥0` is bounded and closed under powers and
-inverses, and on the centre, where right translation is left translation.
+inverses, and at every element commuting with a neighbourhood of the identity, where right
+translation is left translation near the identity. In particular it is trivial on the centre.
 
 We use Mathlib's convention: right translation of the argument multiplies an integral by
 `c(g) = Measure.modularCharacter g`. This is the inverse of the modular function in Dana Williams,
@@ -70,6 +71,12 @@ cover gives the right translation identity for every Haar measure on this group.
   `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ` for a right invariant measure `μ`.
 * `TauCeti.le_ker_modularCharacter_of_isCompact` and `TauCeti.center_le_ker_modularCharacter`:
   the modular character is trivial on every compact subgroup and on the centre.
+* `TauCeti.modularCharacter_eq_one_of_eventually_commute`: it is trivial at every element that
+  commutes with a neighbourhood of the identity.
+* `Subgroup.modularCharacter_coe_eq_of_le_ker`: if the modular character of `G` is trivial on a
+  discrete subgroup, it restricts to that of the subgroup.
+* `Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`: a right invariant measure is invariant
+  under left multiplication by a subgroup on which the modular character is trivial.
 * `TauCeti.modularCharacter_eq_one_of_discreteTopology`: discrete groups are unimodular.
 * `Subgroup.modularCharacter_mk_eq_of_le`: if the modular characters of `H ≤ K` are the
   restrictions of that of `G`, then that of `H` is the restriction of that of `K`.
@@ -214,23 +221,6 @@ theorem modularCharacter_eq_one_of_mem_of_isCompact {K : Subgroup G}
 theorem le_ker_modularCharacter_of_isCompact {K : Subgroup G} (hK : IsCompact (K : Set G)) :
     K ≤ (Measure.modularCharacter (G := G)).ker := fun _ hk =>
   modularCharacter_eq_one_of_mem_of_isCompact hK hk
-
-/-- The modular character is trivial on the centre: right translation by a central element is
-left translation, which preserves a left Haar measure. -/
-theorem modularCharacter_eq_one_of_mem_center {z : G} (hz : z ∈ Subgroup.center G) :
-    Measure.modularCharacter z = 1 := by
-  borelize G
-  rw [modularCharacter_apply,
-    Measure.modularCharacterFun_eq_haarScalarFactor (Measure.haar : Measure G) z]
-  have h : Measure.map (· * z) (Measure.haar : Measure G) = Measure.haar := by
-    rw [show (fun x : G => x * z) = (z * ·) from funext fun x => Subgroup.mem_center_iff.mp hz x,
-      map_mul_left_eq_self]
-  simp only [h, Measure.haarScalarFactor_self]
-
-/-- The centre lies in the kernel of the modular character. -/
-theorem center_le_ker_modularCharacter :
-    Subgroup.center G ≤ (Measure.modularCharacter (G := G)).ker := fun _ hz =>
-  modularCharacter_eq_one_of_mem_center hz
 
 /-- An element conjugate to its square has trivial modular character: the modular character
 takes values in a commutative group, where `Δ(m) = Δ(m)²` forces `Δ(m) = 1`. -/
@@ -648,6 +638,41 @@ end MeasureTheory.Measure
 
 namespace TauCeti
 
+section Commute
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+
+/-- The modular character is trivial at an element that commutes with every element of some
+neighbourhood of the identity. -/
+theorem modularCharacter_eq_one_of_eventually_commute {g : G}
+    (hg : ∀ᶠ x in nhds (1 : G), Commute g x) : Measure.modularCharacter g = 1 := by
+  borelize G
+  -- On a small compact neighbourhood `K` of the identity, right translation by `g` is left
+  -- translation, which preserves Haar measure.
+  obtain ⟨K, hK, hKg, hKc⟩ := local_compact_nhds hg
+  have hmap : (· * g) ⁻¹' ((g * ·) '' K) = K := by
+    ext x
+    exact ⟨fun ⟨y, hy, h⟩ ↦ mul_right_cancel (h.symm.trans (hKg hy).eq) ▸ hy,
+      fun hx ↦ ⟨x, hx, (hKg hx).eq⟩⟩
+  have h := Measure.measure_preimage_mul_right_eq_modularCharacter_mul_of_regular
+    (Measure.haar : Measure G) g ((g * ·) '' K)
+  rw [hmap, Set.image_mul_left, measure_preimage_mul] at h
+  exact ENNReal.coe_eq_one.1 <| (ENNReal.mul_eq_right (Measure.measure_pos_of_mem_nhds _ hK).ne'
+    hKc.measure_ne_top).1 h.symm
+
+/-- The modular character is trivial on the centre. -/
+theorem modularCharacter_eq_one_of_mem_center {z : G} (hz : z ∈ Subgroup.center G) :
+    Measure.modularCharacter z = 1 :=
+  modularCharacter_eq_one_of_eventually_commute <|
+    .of_forall fun x ↦ (Subgroup.mem_center_iff.1 hz x).symm
+
+/-- The centre lies in the kernel of the modular character. -/
+theorem center_le_ker_modularCharacter :
+    Subgroup.center G ≤ (Measure.modularCharacter (G := G)).ker := fun _ hz =>
+  MonoidHom.mem_ker.2 (modularCharacter_eq_one_of_mem_center hz)
+
+end Commute
+
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   [μ.IsHaarMeasure] [μ.Regular]
@@ -801,6 +826,23 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [μ.IsMulRightInvarian
       simp only [Function.comp_def, mul_inv_rev, inv_inv]
     _ = _ := by rw [he, Measure.inv_def, Measure.map_smul _ measurable_inv.aemeasurable,
       ← Measure.inv_def, Measure.inv_inv]
+
+omit [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G] in
+/-- If the modular character of `G` is trivial on a discrete subgroup `Γ`, then it restricts to the
+modular character of `Γ`. -/
+theorem _root_.Subgroup.modularCharacter_coe_eq_of_le_ker {Γ : Subgroup G} [DiscreteTopology Γ]
+    (hΓ : Γ ≤ (Measure.modularCharacter (G := G)).ker) (γ : Γ) :
+    Measure.modularCharacter (γ : G) = Measure.modularCharacter γ := by
+  rw [MonoidHom.mem_ker.1 (hΓ γ.property), TauCeti.modularCharacter_eq_one_of_discreteTopology]
+
+/-- A right invariant measure finite on compact sets is invariant under left multiplication by every
+subgroup on which the modular character is trivial. -/
+theorem _root_.Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter {H : Subgroup G}
+    (hH : H ≤ (Measure.modularCharacter (G := G)).ker) (μ : Measure G) [μ.IsMulRightInvariant]
+    [IsFiniteMeasureOnCompacts μ] : SMulInvariantMeasure H G μ := by
+  refine ((smulInvariantMeasure_tfae H μ).out 1 6).2 fun h ↦ ?_
+  simpa [Subgroup.smul_def, MonoidHom.mem_ker.1 (hH h.property)] using
+    Measure.map_left_mul_eq_modularCharacter_inv_smul (μ := μ) (h : G)
 
 /-- **The inversion formula for a right invariant measure**:
 `∫ Δ(h⁻¹) f(h⁻¹) dμ(h) = ∫ f dμ`, for every integrand. -/

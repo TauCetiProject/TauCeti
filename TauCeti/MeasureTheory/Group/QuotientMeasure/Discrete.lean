@@ -59,6 +59,9 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
 * `Subgroup.measurePreserving_quotientMk_mul`: if `Γ \ G` has finite volume, the invariant measure
   on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
   compatible with `Γ`.
+* `Subgroup.exists_unique_quotientMeasure_count`: if the modular character of `G` is trivial on `Γ`,
+  the quotient measure of a right Haar measure is the unique right invariant measure on `Γ \ G`
+  for which the unfolding formula holds.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -219,6 +222,37 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
     Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
 
 end Invariant
+
+variable {Γ} in
+/-- If the modular character of `G` is trivial on the discrete subgroup `Γ`, then for a right Haar
+measure `μ` on `G` the quotient measure on `Γ \ G` is right invariant. -/
+theorem smulInvariantMeasure_quotientMeasure_count (hΓ : Γ ≤ (modularCharacter (G := G)).ker)
+    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] :
+    SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ((count : Measure Γ).quotientMeasure μ) :=
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  Γ.smulInvariantMeasure_quotientMeasure (modularCharacter_coe_eq_of_le_ker hΓ)
+
+variable {Γ} in
+/-- **The invariant measure on `Γ \ G`.** Let `Γ` be a discrete subgroup of `G` on which the modular
+character of `G` is trivial, and `μ` a right Haar measure on `G`. There is exactly one right
+invariant measure `ρ` on `Γ \ G`, finite on compact sets, with `∫_G f dμ = ∫_{Γ \ G} ∑_γ f(γ g) dρ`
+for every compactly supported continuous `f`. -/
+theorem exists_unique_quotientMeasure_count (hΓ : Γ ≤ (modularCharacter (G := G)).ker)
+    [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] :
+    ∃! ρ : Measure (orbitRel.Quotient Γ G), IsFiniteMeasureOnCompacts ρ ∧
+      SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ρ ∧
+      ∀ f : G → ℝ, Continuous f → HasCompactSupport f →
+        ∫ g, f g ∂μ = ∫ q, ∑' γ : Γ, f (γ * q.out) ∂ρ := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have h := Γ.exists_unique_quotientMeasure μ count (modularCharacter_coe_eq_of_le_ker hΓ)
+  convert h using 8 with ρ f hf hfc
+  refine integral_congr_ae <| .of_forall fun q ↦ (integral_count_eq_tsum ?_).symm
+  -- `γ ↦ f (γ q)` is continuous with compact support on the closed subgroup `Γ`.
+  exact (by fun_prop : Continuous fun γ : Γ ↦ f (γ * q.out)).integrable_of_hasCompactSupport <|
+    (hfc.comp_homeomorph (Homeomorph.mulRight q.out)).comp_isClosedEmbedding
+      (IsClosed.isClosedEmbedding_subtypeVal this)
 
 /-- If `Γ` is a discrete subgroup of `G` with `Γ \ G` compact, then `Γ \ G` carries a nonzero finite
 right invariant measure. -/
