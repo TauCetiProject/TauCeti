@@ -35,8 +35,10 @@ morphism `Q → P` of root data. We show that the composites `f ∘ x_i` are a s
 `T'` and `Q`.
 
 So a split group with root datum `P` yields a split group with root datum `Q`. The base ring is
-arbitrary and the kernel of `f` need not be smooth, so this covers `SLₙ → PGLₙ` over `ℤ`. A split
-torus in `G'` to which `f` restricts from `T` is maximal by `TauCeti.SplitMaximalTorus.ofIsogeny`.
+arbitrary and the kernel of `f` need not be smooth, so this covers `SLₙ → PGLₙ` over `ℤ`. Suppose
+that `T` is its own centralizer on geometric points, for instance that the geometric fibres of `G`
+are connected (`RootGroups.mem_range_mapDomain_of_forall_commute`). Then a split torus in `G'` to
+which `f` restricts from `T` is maximal by `TauCeti.SplitMaximalTorus.ofIsogeny`.
 
 For the Lie algebra, we reduce to fibres. There `f` can be inseparable, and then `Lie G → Lie G'` is
 not surjective. But `Lie T'` and the `Lie (f ∘ x_i)` are independent, as they have different weights
