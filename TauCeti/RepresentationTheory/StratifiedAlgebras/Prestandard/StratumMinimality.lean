@@ -66,7 +66,7 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
   obtain ⟨hΔ, hC⟩ := (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mp
-    (stratumEssentialLE_le D (ι := ι) hρ (fun i ↦ ⟨ι i, (hι i).mono⟩))
+    (stratumEssentialLE_le D ι hρ (fun i ↦ ⟨ι i, (hι i).mono⟩))
   let := r
   apply (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ ?_, fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hC j)⟩

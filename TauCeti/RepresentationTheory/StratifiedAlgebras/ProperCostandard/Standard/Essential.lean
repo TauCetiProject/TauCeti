@@ -104,7 +104,7 @@ section Bounds
 
 variable [Preorder I] [∀ i, Injective (E i)] {ρ : I → Λ}
 
-variable (D)
+variable (D ι)
 
 /-- A preorder on strata bounds the projected relation whenever the labelling map
 is monotone and each simple embeds into its ambient injective. The marks `ι`
@@ -119,14 +119,18 @@ theorem stratumEssentialLE_le [Preorder Λ] (hρ : Monotone ρ)
       (supportedOn_properCostandard_of_mono j (fun i _ ↦ hu i)
         (fun _ _ ↦ inferInstance))⟩
 
+variable {ι}
+
 /-- If the map from preordered labels to partially ordered strata is monotone and
 each simple embeds in its ambient injective, the projected relation is antisymmetric
 for arbitrary marks. -/
 theorem stratumEssentialLE_antisymm [PartialOrder Λ] (hρ : Monotone ρ)
     (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) {a b : Λ}
     (hab : stratumEssentialLE D ι ρ a b) (hba : stratumEssentialLE D ι ρ b a) : a = b :=
-  le_antisymm (stratumEssentialLE_le D (ι := ι) hρ hu _ _ hab)
-    (stratumEssentialLE_le D (ι := ι) hρ hu _ _ hba)
+  le_antisymm (stratumEssentialLE_le D ι hρ hu _ _ hab)
+    (stratumEssentialLE_le D ι hρ hu _ _ hba)
+
+variable (ι)
 
 /-- The essential partial order on the fixed strata for a monotone labelling map
 and embeddings of the simples into their ambient injectives. The marks are arbitrary. -/
@@ -136,13 +140,13 @@ and embeddings of the simples into their ambient injectives. The marks are arbit
   lt i j := stratumEssentialLE D ι ρ i j ∧ ¬ stratumEssentialLE D ι ρ j i
   le_refl := stratumEssentialLE_refl
   le_trans _ _ _ := stratumEssentialLE_trans
-  le_antisymm _ _ := stratumEssentialLE_antisymm D (ι := ι) hρ hu
+  le_antisymm _ _ := stratumEssentialLE_antisymm D hρ hu
 
 /-- The underlying relation of the essential order on strata. -/
 @[simp]
 theorem stratumEssentialOrder_le [PartialOrder Λ] (hρ : Monotone ρ)
     (hu : ∀ i, ∃ u : D.L i ⟶ E i, Mono u) :
-    (stratumEssentialOrder D (ι := ι) hρ hu).le = stratumEssentialLE D ι ρ :=
+    (stratumEssentialOrder D ι hρ hu).le = stratumEssentialLE D ι ρ :=
   (rfl)
 
 end Bounds

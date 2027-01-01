@@ -58,7 +58,7 @@ theorem IsAdapted.stratumEssentialLE_le_of_iso_standardQuotient
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   let := s
   have hΔ := ((stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mp
-    (stratumEssentialLE_le D (ι := ι) hρ (fun i ↦ (ht i).imp fun _ h ↦ h.mono))).1
+    (stratumEssentialLE_le D ι hρ (fun i ↦ (ht i).imp fun _ h ↦ h.mono))).1
   let := r
   apply (stratumEssentialLE_le_iff D (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hΔ j), fun j ↦ ?_⟩
