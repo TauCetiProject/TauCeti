@@ -149,6 +149,19 @@ theorem IsPolyhomogeneous.inclusion {a : WeakParameterSymbol n R V W d m}
   obtain ⟨ρ, t, ht, hat⟩ := ha
   exact hat.isPolyhomogeneous (fun k ↦ by linarith) ht (by simp)
 
+/-- Restricting the parameters to a smaller open set keeps weak polyhomogeneity and its degree. -/
+theorem IsPolyhomogeneous.restrict {R' : TopologicalSpace.Opens ℂ}
+    {a : WeakParameterSymbol n R V W d m} (ha : a.IsPolyhomogeneous μ) (h : R' ≤ R) :
+    (WeakParameterSymbol.restrict h a).IsPolyhomogeneous μ := by
+  obtain ⟨ρ, t, ht, hat⟩ := ha
+  refine ⟨ρ, fun k ↦ WeakParameterSymbol.restrict h (t k), fun k ↦ (ht k).restrict h,
+    isAsymptoticSum_iff.2 fun N ↦ ?_⟩
+  obtain ⟨c, hc⟩ := isAsymptoticSum_iff.1 hat N
+  refine ⟨WeakParameterSymbol.restrict h c, funext fun p ↦ funext fun r ↦ ?_⟩
+  by_cases hr : r ∈ R'
+  · simpa [hr] using congrFun (congrFun hc p) r
+  · simp [coefficient_of_notMem _ p r hr]
+
 /-- **Weak polyhomogeneity is a property of the symbol modulo symbols of order `-∞`.** If `b - a` is
 a weakly parameter-dependent symbol of every order and `a` is weakly polyhomogeneous, then so is
 `b`, of the same degree. -/

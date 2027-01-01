@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Deriv
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Restrict
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
 /-!
@@ -44,6 +45,8 @@ symbols, `TauCeti.ParameterSymbol.IsQuasiHomogeneousAbove`
 * It is preserved by the linear operations, finite sums and the inclusions between frequency
   orders, and pointwise compositions add the degrees
   (`TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.comp`).
+* `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.of_coefficient_eq_smul`: multiplication by
+  the parameter `r` lowers the degree by `d`.
 * `TauCeti.WeakParameterSymbol.eq_zero_of_eventually_coefficient_smul_eq`: a symbol cannot grow
   along a dilation orbit with an exponent larger than its order.
 * `TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.coefficient_eq_zero_of_lt`: a
@@ -166,6 +169,23 @@ theorem IsQuasiHomogeneousAbove.comp {b : WeakParameterSymbol n R W U d m'}
     simp only [coefficient_comp, hb x ξ hξ r hr t ht htr, ha x ξ hξ r hr t ht htr,
       ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_smul,
       Real.rpow_add (zero_lt_one.trans_le ht), mul_comm]
+
+/-- Multiplication by the parameter `r` lowers the degree of quasi-homogeneity by the anisotropy
+`d`, since `r` is scaled by `t ^ (-d)`. -/
+theorem IsQuasiHomogeneousAbove.of_coefficient_eq_smul {a : WeakParameterSymbol n R V W d m}
+    (ha : a.IsQuasiHomogeneousAbove μ ρ) {b : WeakParameterSymbol n R V W d m'}
+    (hb : ∀ p r, b.coefficient p r = r • a.coefficient p r) :
+    b.IsQuasiHomogeneousAbove (μ - d) ρ := fun x ξ hξ r hr t ht htr => by
+  have ht0 : 0 < t := zero_lt_one.trans_le ht
+  rw [hb, hb, ha x ξ hξ r hr t ht htr, Real.rpow_sub ht0, div_eq_mul_inv, mul_smul, smul_assoc,
+    smul_comm r (t ^ μ), smul_comm ((t ^ d)⁻¹) (t ^ μ)]
+
+/-- Restricting the parameters to a smaller open set keeps quasi-homogeneity. -/
+theorem IsQuasiHomogeneousAbove.restrict {R' : TopologicalSpace.Opens ℂ}
+    {a : WeakParameterSymbol n R V W d m} (ha : a.IsQuasiHomogeneousAbove μ ρ) (h : R' ≤ R) :
+    (WeakParameterSymbol.restrict h a).IsQuasiHomogeneousAbove μ ρ := fun x ξ hξ r hr t ht htr => by
+  rw [coefficient_restrict h a _ hr, coefficient_restrict h a _ htr,
+    ha x ξ hξ r (h hr) t ht (h htr)]
 
 /-- A parameter-independent symbol homogeneous of degree `μ` above the radius `ρ` is
 quasi-homogeneous of degree `μ` above `ρ`, for every anisotropy. -/
