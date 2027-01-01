@@ -21,7 +21,7 @@ centroids exist.
 
 The reason is combinatorial. Let `x` and `y` be the ends of an edge of a tree. The component of `y`
 in the tree without `x` and the component of `x` in the tree without `y` are complements of each
-other (`SimpleGraph.IsTree.isFlap_singleton_compl`), so they do not both have weight more than
+other (`SimpleGraph.IsBridge.isFlap_singleton_compl`), so they do not both have weight more than
 `W / 2`. Hence a walk that always steps into a component of weight more than `W / 2` never turns
 back, and it stops at a centroid. The argument applies to every property of sets of vertices that
 never holds for both a set and its complement
@@ -29,7 +29,9 @@ never holds for both a set and its complement
 
 The weights may also sit on the elements of another type that is mapped to the vertices of the tree
 (`SimpleGraph.IsTree.exists_forall_isFlap_singleton_finsum_preimage_le_half`). In this form the
-theorem yields balanced separators of a graph from a tree decomposition.
+theorem yields balanced separators of a graph from a tree decomposition. That type may be infinite.
+All weights of sets are sums `∑ᶠ`, which are `0` by convention when infinitely many terms are
+nonzero, even if the series converges.
 
 ## Main results
 
@@ -51,35 +53,7 @@ open Function Set
 
 namespace SimpleGraph
 
-variable {V α : Type*} {G : SimpleGraph V} {C : Set V} {x y : V}
-
-/-- Let `x` and `y` be adjacent vertices of a tree. The component of `y` in the tree without `x` is
-the complement of a component of the tree without `y`, namely that of `x`. -/
-theorem IsTree.isFlap_singleton_compl (hG : G.IsTree) (hxy : G.Adj x y) (hC : G.IsFlap {x} C)
-    (hy : y ∈ C) : G.IsFlap {y} Cᶜ := by
-  have hxC : x ∉ C := disjoint_singleton_left.mp hC.disjoint
-  obtain ⟨D, hD, hxD⟩ := exists_isFlap_mem (G := G) (X := {y}) hxy.ne
-  have hyD : y ∉ D := disjoint_singleton_left.mp hD.disjoint
-  suffices D = Cᶜ from this ▸ hD
-  refine Subset.antisymm (fun z hzD hzC ↦ ?_) fun z hz ↦ ?_
-  · -- A common vertex `z` would join `x` to `y` without the edge between them.
-    refine isBridge_iff.mp (isAcyclic_iff_forall_adj_isBridge.mp hG.isAcyclic hxy) ?_
-    have key {S : Set V} (hS : (G.induce S).Connected) (h : x ∉ S ∨ y ∉ S) {a b : V} (ha : a ∈ S)
-        (hb : b ∈ S) : (G.deleteEdges {s(x, y)}).Reachable a b := by
-      refine (hS ⟨a, ha⟩ ⟨b, hb⟩).map (G' := G.deleteEdges {s(x, y)}) ⟨Subtype.val, ?_⟩
-      rintro ⟨u, hu⟩ ⟨v, hv⟩ huv
-      refine deleteEdges_adj.mpr ⟨huv, fun he ↦ ?_⟩
-      grind
-    exact (key hD.connected (.inr hyD) hxD hzD).trans (key hC.connected (.inl hxC) hzC hy)
-  · -- A vertex `z ≠ x` outside `C` lies in another component of the tree without `x`, which has a
-    -- neighbour of `x`.
-    obtain rfl | hzx := eq_or_ne z x
-    · exact hxD
-    obtain ⟨E, hE, hzE⟩ := exists_isFlap_mem (G := G) (X := {x}) hzx
-    have hyE : y ∉ E := fun h ↦ hz (hE.eq_of_inter_nonempty hC ⟨y, h, hy⟩ ▸ hzE)
-    obtain ⟨u, hu, _, rfl, hux⟩ := hE.exists_adj hG.preconnected (singleton_nonempty x)
-    refine hD.subset_of_connected hE.connected (by simpa using hyE) ⟨u, ?_, hu⟩ hzE
-    exact hD.mem_of_adj hxD hux.symm fun h ↦ hyE (h ▸ hu)
+variable {V α : Type*} {G : SimpleGraph V}
 
 /-- Let `P` be a property of sets of vertices of a finite tree that never holds for both a set and
 its complement. Then some vertex `x` is such that `P` holds for no component of the tree
@@ -97,12 +71,17 @@ theorem IsTree.exists_forall_isFlap_singleton_not [Finite V] (hG : G.IsTree) {P 
   obtain hDC | hDC := (D ∩ Cᶜ).eq_empty_or_nonempty
   · rw [← sdiff_eq, sdiff_eq_empty] at hDC
     exact hyD (hmin ⟨y, hD, hPD⟩ hDC hy)
-  · exact hP C hPC (hD.eq_of_inter_nonempty (hG.isFlap_singleton_compl hyx.symm hC hy) hDC ▸ hPD)
+  · have hb := isAcyclic_iff_forall_adj_isBridge.mp hG.isAcyclic hyx.symm
+    exact hP C hPC <|
+      hD.eq_of_inter_nonempty (hb.isFlap_singleton_compl hG.preconnected hC hy) hDC ▸ hPD
 
 /-- **The anchored centroid of a tree.** Give the elements of a type `α` real weights and assign to
 each of them a vertex of a finite tree. Then some vertex `x` is such that, for every component of
 the tree without `x`, the elements assigned to its vertices have at most half of the total
-weight. -/
+weight.
+
+Both the weight of a component and the total weight are sums `∑ᶠ`. If `α` is infinite, such a sum is
+`0` by convention when infinitely many of its terms are nonzero, even if the series converges. -/
 theorem IsTree.exists_forall_isFlap_singleton_finsum_preimage_le_half [Finite V] (hG : G.IsTree)
     (u : α → V) (w : α → ℝ) :
     ∃ x, ∀ C, G.IsFlap {x} C → ∑ᶠ a ∈ u ⁻¹' C, w a ≤ (∑ᶠ a, w a) / 2 := by

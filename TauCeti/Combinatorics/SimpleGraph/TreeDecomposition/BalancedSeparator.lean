@@ -20,15 +20,17 @@ import TauCeti.Combinatorics.SimpleGraph.LineGraph.Clique
 # Balanced separators from tree decompositions
 
 Give the vertices of a graph `G` nonnegative weights with total `W`. A set of vertices or edges is a
-balanced separator when deleting it leaves only components of weight at most `W / 2`.
+balanced separator when deleting it leaves only components of weight at most `W / 2`. All
+decomposition trees in this file are finite.
 
 A tree decomposition of `G` over a finite tree has a bag that is a balanced separator. Hence a graph
 of treewidth at most `k` has a balanced separator of at most `k + 1` vertices.
 
 Edges are separated through the line graph of `G`, whose vertices are the edges of `G`. If no
-vertex has weight more than `W / 2`, then a tree decomposition of the line graph has a bag whose
-edges form a balanced separator. So small balanced sets of edges exist when the line graph has small
-treewidth. The condition on the weights is needed, since deleting edges keeps every vertex.
+vertex has weight more than `W / 2`, then a tree decomposition of the line graph over a finite tree
+has a bag whose edges form a balanced separator. So, for such weights, small balanced sets of edges
+exist when the line graph has small treewidth. The condition on the weights is needed in both
+results on edges, since deleting edges keeps every vertex.
 
 In both cases every vertex `v` of `G` is assigned a node of the tree: one whose bag contains `v`, or
 one whose bag contains all edges at `v`, which form a clique of the line graph. The bag is that of
@@ -38,13 +40,15 @@ an anchored centroid of the tree for this assignment
 ## Main results
 
 * `SimpleGraph.TreeDecomposition.exists_forall_isFlap_bag_finsum_le_half`: some bag of a tree
-  decomposition of `G` is a balanced separator.
+  decomposition of `G` over a finite tree is a balanced separator.
 * `SimpleGraph.HasTreewidthLE.exists_forall_isFlap_finsum_le_half`: a graph of treewidth at most `k`
   has a balanced separator of at most `k + 1` vertices.
-* `SimpleGraph.TreeDecomposition.exists_forall_connectedComponent_deleteEdges_finsum_le_half`: some
-  bag of a tree decomposition of the line graph of `G` is a balanced set of edges.
-* `SimpleGraph.HasTreewidthLE.exists_forall_connectedComponent_deleteEdges_finsum_le_half`: a graph
-  whose line graph has treewidth at most `k` has a balanced separator of at most `k + 1` edges.
+* `SimpleGraph.TreeDecomposition.exists_forall_connectedComponent_deleteEdges_finsum_le_half`: if
+  every vertex has weight at most `W / 2`, some bag of a tree decomposition of the line graph of `G`
+  over a finite tree is a balanced set of edges.
+* `SimpleGraph.HasTreewidthLE.exists_forall_connectedComponent_deleteEdges_finsum_le_half`: if
+  every vertex has weight at most `W / 2` and the line graph of `G` has treewidth at most `k`, then
+  `G` has a balanced separator of at most `k + 1` edges.
 
 ## References
 
