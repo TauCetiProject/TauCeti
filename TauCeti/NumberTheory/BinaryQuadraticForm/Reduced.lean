@@ -42,14 +42,14 @@ decidable. Weighted, it counts the Hurwitz class number `TauCeti.hurwitzClassNum
   `TauCeti.IsReducedForm.neg_discrim_le_four_mul_c_sq`: the coefficients of a reduced form of
   discriminant `-D` satisfy `3 a² ≤ D ≤ 4 c²`.
 * `TauCeti.IsReducedForm.sqrt_div_two_le_c`: the real form `√D / 2 ≤ c` of the last bound.
-* `TauCeti.sum_reducedForms_eq_sum_sum`: a sum over `reducedForms D` as a double sum over the first
+* `Nat.sum_reducedForms_eq_sum_sum`: a sum over `reducedForms D` as a double sum over the first
   two coefficients `a` and `b`, which determine `c = (b² + D) / (4 a)`.
 
 ## Implementation notes
 
 The definitions are exposed, so that the kernel can evaluate `reducedForms D`, as `decide` does when
 it counts the forms in `TauCeti.primitiveReducedForms D`, and `IsReducedForm` in the double sum of
-`TauCeti.hurwitzClassNumber_eq_sum_sum`.
+`Nat.hurwitzClassNumber_eq_sum_sum`.
 
 ## References
 
@@ -223,7 +223,7 @@ sum over the pairs `(a, b)` with `1 ≤ a ≤ √(D / 3)` and `-a < b ≤ a` for
 `b² + D` and the form `a x² + b x y + c y²` with `c = (b² + D) / (4 a)` is reduced. The discriminant
 `b² - 4 a c = -D` leaves no other choice for `c`. For `D = 0` both sides are `0`, since
 `reducedForms 0` and the range of `a` are empty. -/
-theorem sum_reducedForms_eq_sum_sum {M : Type*} [AddCommMonoid M] (D : ℕ)
+theorem _root_.Nat.sum_reducedForms_eq_sum_sum {M : Type*} [AddCommMonoid M] (D : ℕ)
     (φ : BinaryQuadraticForm ℤ → M) :
     ∑ f ∈ reducedForms D, φ f = ∑ a ∈ Icc 1 ((D / 3).sqrt : ℤ),
       ∑ b ∈ Ioc (-a) a with 4 * a ∣ b ^ 2 + D ∧ IsReducedForm ⟨a, b, (b ^ 2 + D) / (4 * a)⟩,
