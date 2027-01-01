@@ -6,14 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
+public import Mathlib.RingTheory.LocalRing.Defs
+public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.DiscriminantIdeal
 public import TauCeti.LinearAlgebra.IntegralLattice.Dual.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Gram
 public import TauCeti.RingTheory.IntegralOrder.Maximal
 public import TauCeti.RingTheory.Semisimple.Trace.Reduced.Form
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.Index
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Lattice
+import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 import TauCeti.RingTheory.Semisimple.Trace.Reduced.Functorial
 import TauCeti.RingTheory.Semisimple.Trace.Reduced.Integral
 
@@ -90,6 +94,11 @@ often called the reduced discriminant of the order.
   maximal over `R_P` for every prime `P` of `R` not containing its discriminant ideal.
 * `TauCeti.IntegralOrder.IsOrder.isMaximalOrder_adjoin_of_discr_notMem`: a `ℤ`-order becomes maximal
   over `ℤ_P` for every prime `P` not containing its discriminant.
+* `TauCeti.IntegralOrder.IsOrder.smul_mem_span_of_algebraMap_eq_semisimpleReducedTraceDiscr`: the
+  reduced trace discriminant of a family of `dim_F B` elements of `Λ` multiplies `Λ` into the span
+  of the family.
+* `TauCeti.IntegralOrder.IsOrder.free_tensorProduct_of_map_discrIdeal_eq_top`: an order becomes free
+  over every local `R`-algebra in which its discriminant ideal generates the unit ideal.
 * `TauCeti.IntegralOrder.IsOrder.discr_eq_numberField_discr`: for the ring of integers of a number
   field `K` it is the discriminant of `K`.
 * `TauCeti.IntegralOrder.IsOrder.isFullLattice_inverseDifferent`: over a noetherian ring, in
@@ -109,6 +118,7 @@ often called the reduced discriminant of the order.
 public section
 
 open Module Submodule
+open scoped TensorProduct
 
 namespace TauCeti.IntegralOrder
 
@@ -409,6 +419,67 @@ theorem isMaximalOrder_adjoin_of_isUnit_semisimpleReducedTraceDiscr (S : Type*) 
   hΛ.isMaximalOrder_adjoin_of_map_discrIdeal_eq_top S <| by
     rwa [hΛ.discrIdeal_eq_span_singleton b hd, Ideal.map_span, Set.image_singleton,
       Ideal.span_singleton_eq_top]
+
+omit [FiniteDimensional F B] in
+/-- If the discriminant `d` of a family `v` of `finrank F B` elements of an order `Λ` lies in `R`,
+then multiplication by `d` maps `Λ` into the span of `v`. -/
+theorem smul_mem_span_of_algebraMap_eq_semisimpleReducedTraceDiscr [IsIntegrallyClosed R]
+    (hΛ : IsOrder F Λ) (hι : Fintype.card ι = finrank F B) {v : ι → Λ} {d : R}
+    (hd : algebraMap R F d = semisimpleReducedTraceDiscr F (fun i ↦ (v i : B))) (x : Λ) :
+    d • x ∈ Submodule.span R (Set.range v) := by
+  have := hΛ.finiteDimensional
+  have hmap : (Submodule.span R (Set.range v)).map Λ.val.toLinearMap =
+      Submodule.span R (Set.range fun i ↦ (v i : B)) := by
+    rw [Submodule.map_span, ← Set.range_comp, AlgHom.coe_toLinearMap, Subalgebra.coe_val,
+      Function.comp_def]
+  rw [← Submodule.comap_map_eq_of_injective (f := Λ.val.toLinearMap) Subtype.val_injective
+    (Submodule.span R (Set.range v)), Submodule.mem_comap, hmap, map_smul]
+  have hM : Submodule.span R (Set.range fun i ↦ (v i : B)) ≤ Subalgebra.toSubmodule Λ :=
+    Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (v i).property)
+  have hle := (hΛ.toSubmodule_le_inverseDifferent.trans_eq (inverseDifferent_def F Λ)).trans
+    (LinearMap.BilinForm.dualSubmodule_anti _ hM)
+  rw [Algebra.semisimpleReducedTraceDiscr_eq_gramDet] at hd
+  exact LinearMap.BilinForm.smul_mem_of_mem_discrIdeal (hM.trans hle)
+    (LinearMap.BilinForm.mem_discrIdeal_of_algebraMap_eq_gramDet hι
+      (fun i ↦ Submodule.subset_span (Set.mem_range_self i)) hd) (hle x.property)
+
+omit [FiniteDimensional F B] in
+/-- **An order is free where its discriminant ideal is the unit ideal.** Let `A` be a local
+`R`-algebra in which the discriminant ideal of the `R`-order `Λ` generates the unit ideal. Then
+`A ⊗[R] Λ` is a free `A`-module. The order need not be flat over `R`. -/
+theorem free_tensorProduct_of_map_discrIdeal_eq_top [IsIntegrallyClosed R] (hΛ : IsOrder F Λ)
+    (A : Type*) [CommRing A] [IsLocalRing A] [Algebra R A]
+    (h : (discrIdeal F Λ).map (algebraMap R A) = ⊤) : Module.Free A (A ⊗[R] Λ) := by
+  have := hΛ.finiteDimensional
+  -- The discriminant `d` of some family `v` in `Λ` is a unit of `A`.
+  obtain ⟨v, d, hd, hdA⟩ : ∃ (v : Fin (finrank F B) → Λ) (d : R),
+      algebraMap R F d = semisimpleReducedTraceDiscr F (fun i ↦ (v i : B)) ∧
+        IsUnit (algebraMap R A d) := by
+    by_contra! hcon
+    have hle : discrIdeal F Λ ≤ (IsLocalRing.maximalIdeal A).comap (algebraMap R A) :=
+      discrIdeal_le_iff.mpr fun v d hd ↦ (IsLocalRing.mem_maximalIdeal _).mpr (hcon v d hd)
+    exact (IsLocalRing.maximalIdeal.isMaximal A).ne_top
+      (top_unique (h.ge.trans (Ideal.map_le_iff_le_comap.mpr hle)))
+  have hd0 : semisimpleReducedTraceDiscr F (fun i ↦ (v i : B)) ≠ 0 := by
+    rw [← hd, map_ne_zero_iff _ (IsFractionRing.injective R F)]
+    rintro rfl
+    simp at hdA
+  rw [Algebra.semisimpleReducedTraceDiscr_eq_gramDet, LinearMap.BilinForm.gramDet_def] at hd0
+  have hli : LinearIndependent F (fun i ↦ (v i : B)) :=
+    (Algebra.semisimpleReducedTraceForm F B).linearIndependent_of_det_ne_zero hd0
+  have hliR : LinearIndependent R v := by
+    refine .of_comp Λ.val.toLinearMap ?_
+    exact hli.restrict_scalars' R
+  have hfree : Module.Free R (Submodule.span R (Set.range v)) := .of_basis (Basis.span hliR)
+  -- As `d` maps `Λ` into the span of `v`, the inclusion of the span is an isomorphism over `A`.
+  have hbij := LinearMap.baseChange_bijective_of_forall_smul_mem_range
+    (f := (Submodule.span R (Set.range v)).subtype) (r := d)
+    (fun m hm ↦ by rw [(Submodule.subtype_injective _) (hm.trans (map_zero _).symm), smul_zero])
+    (fun x ↦ by
+      rw [Submodule.range_subtype]
+      exact hΛ.smul_mem_span_of_algebraMap_eq_semisimpleReducedTraceDiscr (Fintype.card_fin _) hd x)
+    A hdA
+  exact .of_equiv (LinearEquiv.ofBijective _ hbij)
 
 end UnitDiscriminant
 

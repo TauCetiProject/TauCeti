@@ -12,9 +12,7 @@ public import TauCeti.RingTheory.IntegralOrder.Discriminant.ReducedTrace
 import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 import Mathlib.RingTheory.Artinian.Ring
 import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.LinearAlgebra.TensorProduct.ScaledInverse
 import TauCeti.RingTheory.Henselian.SemisimpleFiber
 import TauCeti.RingTheory.Semisimple.Trace.Reduced.Representation
 
@@ -32,20 +30,25 @@ local `A`-algebras
 (`TauCeti.IntegralOrder.IsOrder.exists_algEquiv_pi_matrix_etale_of_not_discrIdeal_le`).
 
 An element `x` of `Λ` whose image in `k ⊗[R] Λ` lies in the radical has `x y` nilpotent modulo `𝔪`
-for every `y` in `Λ`, so `Trd(x y)` lies in `𝔪`. This holds even if the degrees of the simple
-factors are divisible by the characteristic of `k`. The discriminant ideal multiplies such an `x`
+for every `y` in `Λ`, so `Trd(x y)` lies in `𝔪`. The discriminant ideal multiplies such an `x`
 into `𝔪 Λ`, and contains an element prime to `𝔪`, so `x` lies in `𝔪 Λ` and has image zero.
+
+The discriminant ideal is the classical one if the degrees of the simple factors of the algebra are
+nonzero in `F`. These degrees may be zero in `k`, for instance for `M_p(ℤ)` at the prime `p`. If the
+degree of some simple factor is zero in `F`, then `TauCeti.Algebra.semisimpleReducedTrace` vanishes
+on that factor, so the discriminant ideal is zero and the results below do not apply. For instance,
+they say nothing about `M_p(𝔽_p[t])`, although its classical discriminant is a unit.
 
 ## References
 
 * K.-W. Lan, *Arithmetic compactifications of PEL-type Shimura varieties*, Proposition 1.1.1.17.
-* I. Reiner, *Maximal Orders*, §22 and §25.
+* I. Reiner, *Maximal Orders*, §25.
 -/
 
 public section
 
 open IsLocalRing Module Polynomial
-open TauCeti.Algebra (semisimpleReducedTrace semisimpleReducedTraceDiscr)
+open TauCeti.Algebra (semisimpleReducedTrace)
 open scoped TensorProduct
 
 namespace TauCeti.IntegralOrder.IsOrder
@@ -139,65 +142,6 @@ theorem isSemisimpleRing_tensorProduct_of_not_discrIdeal_le (hΛ : IsOrder F Λ)
   rw [← TensorProduct.smul_tmul, ← Algebra.algebraMap_eq_smul_one] at hdx'
   have := congrArg ((algebraMap R k d)⁻¹ • ·) hdx'
   simpa only [TensorProduct.smul_tmul', smul_eq_mul, inv_mul_cancel₀ hdk, smul_zero] using this
-
-/-- If the discriminant `d` of a family `v` of `finrank F B` elements of an order `Λ` lies in `R`,
-then multiplication by `d` maps `Λ` into the span of `v`. -/
-theorem smul_mem_span_of_algebraMap_eq_semisimpleReducedTraceDiscr (hΛ : IsOrder F Λ) {ι : Type*}
-    [Fintype ι] [DecidableEq ι] (hι : Fintype.card ι = finrank F B) {v : ι → Λ} {d : R}
-    (hd : algebraMap R F d = semisimpleReducedTraceDiscr F (fun i ↦ (v i : B))) (x : Λ) :
-    d • x ∈ Submodule.span R (Set.range v) := by
-  have := hΛ.finiteDimensional
-  have hmap : (Submodule.span R (Set.range v)).map Λ.val.toLinearMap =
-      Submodule.span R (Set.range fun i ↦ (v i : B)) := by
-    rw [Submodule.map_span, ← Set.range_comp, AlgHom.coe_toLinearMap, Subalgebra.coe_val,
-      Function.comp_def]
-  rw [← Submodule.comap_map_eq_of_injective (f := Λ.val.toLinearMap) Subtype.val_injective
-    (Submodule.span R (Set.range v)), Submodule.mem_comap, hmap, map_smul]
-  have hM : Submodule.span R (Set.range fun i ↦ (v i : B)) ≤ Subalgebra.toSubmodule Λ :=
-    Submodule.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ (v i).property)
-  have hle := (hΛ.toSubmodule_le_inverseDifferent.trans_eq (inverseDifferent_def F Λ)).trans
-    (LinearMap.BilinForm.dualSubmodule_anti _ hM)
-  rw [Algebra.semisimpleReducedTraceDiscr_eq_gramDet] at hd
-  exact LinearMap.BilinForm.smul_mem_of_mem_discrIdeal (hM.trans hle)
-    (LinearMap.BilinForm.mem_discrIdeal_of_algebraMap_eq_gramDet hι
-      (fun i ↦ Submodule.subset_span (Set.mem_range_self i)) hd) (hle x.property)
-
-/-- **An order is free where its discriminant ideal is the unit ideal.** Let `A` be a local
-`R`-algebra in which the discriminant ideal of the `R`-order `Λ` generates the unit ideal. Then
-`A ⊗[R] Λ` is a free `A`-module. The order need not be flat over `R`. -/
-theorem free_tensorProduct_of_map_discrIdeal_eq_top (hΛ : IsOrder F Λ) (A : Type*) [CommRing A]
-    [IsLocalRing A] [Algebra R A] (h : (discrIdeal F Λ).map (algebraMap R A) = ⊤) :
-    Module.Free A (A ⊗[R] Λ) := by
-  have := hΛ.finiteDimensional
-  -- The discriminant `d` of some family `v` in `Λ` is a unit of `A`.
-  obtain ⟨v, d, hd, hdA⟩ : ∃ (v : Fin (finrank F B) → Λ) (d : R),
-      algebraMap R F d = semisimpleReducedTraceDiscr F (fun i ↦ (v i : B)) ∧
-        IsUnit (algebraMap R A d) := by
-    by_contra! hcon
-    have hle : discrIdeal F Λ ≤ (maximalIdeal A).comap (algebraMap R A) :=
-      discrIdeal_le_iff.mpr fun v d hd ↦ (mem_maximalIdeal _).mpr (hcon v d hd)
-    exact (maximalIdeal.isMaximal A).ne_top
-      (top_unique (h.ge.trans (Ideal.map_le_iff_le_comap.mpr hle)))
-  have hd0 : semisimpleReducedTraceDiscr F (fun i ↦ (v i : B)) ≠ 0 := by
-    rw [← hd, map_ne_zero_iff _ (IsFractionRing.injective R F)]
-    rintro rfl
-    simp at hdA
-  rw [Algebra.semisimpleReducedTraceDiscr_eq_gramDet, LinearMap.BilinForm.gramDet_def] at hd0
-  have hli : LinearIndependent F (fun i ↦ (v i : B)) :=
-    (Algebra.semisimpleReducedTraceForm F B).linearIndependent_of_det_ne_zero hd0
-  have hliR : LinearIndependent R v := by
-    refine .of_comp Λ.val.toLinearMap ?_
-    exact hli.restrict_scalars' R
-  have hfree : Module.Free R (Submodule.span R (Set.range v)) := .of_basis (Basis.span hliR)
-  -- As `d` maps `Λ` into the span of `v`, the inclusion of the span is an isomorphism over `A`.
-  have hbij := LinearMap.baseChange_bijective_of_forall_smul_mem_range
-    (f := (Submodule.span R (Set.range v)).subtype) (r := d)
-    (fun m hm ↦ by rw [(Submodule.subtype_injective _) (hm.trans (map_zero _).symm), smul_zero])
-    (fun x ↦ by
-      rw [Submodule.range_subtype]
-      exact hΛ.smul_mem_span_of_algebraMap_eq_semisimpleReducedTraceDiscr (Fintype.card_fin _) hd x)
-    A hdA
-  exact .of_equiv (LinearEquiv.ofBijective _ hbij)
 
 /-- **The structure of an order away from its discriminant ideal.** Let `A` be a Henselian local
 `R`-algebra with finite residue field `k`, such that the map from `R` to `k` is surjective and its

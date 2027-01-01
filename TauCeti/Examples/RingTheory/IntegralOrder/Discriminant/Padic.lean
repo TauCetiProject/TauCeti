@@ -65,7 +65,8 @@ example : ¬ IsSemisimpleRing (ZMod 2 ⊗[ℤ]
       rw [this, TensorProduct.zero_tmul]⟩
     exact hnil.eq_zero
   have hmem : x ∈ LinearMap.ker (TensorProduct.mk ℤ (ZMod 2)
-      (Algebra.adjoin ℤ {(2 * ω : QuadraticAlgebra ℚ (-1) 0)}) 1) := h0
+      (Algebra.adjoin ℤ {(2 * ω : QuadraticAlgebra ℚ (-1) 0)}) 1) := by
+    rwa [LinearMap.mem_ker, TensorProduct.mk_apply]
   rw [TensorProduct.ker_mk_one_of_surjective (ZMod.ringHom_surjective _), algebraMap_int_eq,
     ZMod.ker_intCastRingHom, Submodule.ideal_span_singleton_smul] at hmem
   obtain ⟨y, -, hy⟩ := hmem

@@ -9,8 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.Jacobson.Radical
 import Mathlib.Algebra.Algebra.Bilinear
-import Mathlib.RingTheory.Finiteness.Basic
-import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Idempotents.Nakayama
 
 /-!
 # Lifts of central idempotents are central
@@ -20,8 +19,10 @@ ideal of `R` in the Jacobson radical. An idempotent of `A` which is central modu
 (`IsIdempotentElem.isMulCentral_of_map`). So the lifts to `A` of a complete family of orthogonal
 central idempotents of `A ⧸ I A` decompose `A` itself as a product.
 
-For idempotents `a` and `b` of `A` with `a A b ⊆ I A` one has `a A b = I (a A b)`, so `a A b = 0` by
-Nakayama's lemma; for an idempotent `e` central modulo `I A` this applies to `e` and `1 - e`.
+For idempotents `a` and `b` of `A` with `a A b ⊆ I A` the map `x ↦ a x b` is an idempotent
+endomorphism of `A` with image in `I A`, so it is zero by Nakayama's lemma
+(`IsIdempotentElem.eq_zero_of_range_le_smul_top`). For an idempotent `e` central modulo `I A` this
+applies to `e` and `1 - e`.
 
 It is not enough that the idempotent is central modulo the Jacobson radical of `A`: in the upper
 triangular matrices over a field the diagonal matrix units are central modulo the radical.
@@ -39,17 +40,12 @@ theorem IsIdempotentElem.mul_mul_eq_zero_of_forall_mem_smul_top (hI : I ≤ Ring
     (h : ∀ x, a * x * b ∈ I • (⊤ : Submodule R A)) (x : A) : a * x * b = 0 := by
   let u := LinearMap.mulLeftRight R (a, b)
   have hu (y : A) : u y = a * y * b := LinearMap.mulLeftRight_apply a b y
-  have hbot : LinearMap.range u = ⊥ := by
-    refine Submodule.eq_bot_of_le_smul_of_le_jacobson I _
-      (Module.Finite.iff_fg.mp inferInstance) ?_ hI
+  have hidem : IsIdempotentElem u := LinearMap.ext fun y ↦ by
+    rw [mul_apply_eq_comp, hu, hu, ← mul_assoc, ← mul_assoc, ha.eq, mul_assoc _ b b, hb.eq]
+  have h0 : u = 0 := hidem.eq_zero_of_range_le_smul_top hI <| by
     rintro _ ⟨y, rfl⟩
-    -- `a y b = a (a y b) b` is the image under `u` of an element of `I A`.
-    have hy : u (u y) = u y := by
-      rw [hu, hu, ← mul_assoc, ← mul_assoc, ha.eq, mul_assoc _ b b, hb.eq]
-    rw [← hy, ← Submodule.map_top, ← Submodule.map_smul'']
-    exact Submodule.mem_map_of_mem (hu y ▸ h y)
-  have := LinearMap.mem_range_self u x
-  rwa [hbot, Submodule.mem_bot, hu] at this
+    exact hu y ▸ h y
+  rw [← hu, h0, LinearMap.zero_apply]
 
 /-- **Lifts of central idempotents are central.** Let `A` be a module-finite `R`-algebra, `I` an
 ideal of `R` in the Jacobson radical, and `f` a ring homomorphism from `A` whose kernel lies in

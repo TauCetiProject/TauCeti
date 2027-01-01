@@ -10,15 +10,8 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Etale.Basic
 public import TauCeti.RingTheory.IntegralOrder.Discriminant.ReducedTrace
 import Mathlib.Algebra.CharP.Quotient
-import Mathlib.RingTheory.DedekindDomain.IntegralClosure
-import Mathlib.RingTheory.LocalRing.Module
-import Mathlib.RingTheory.Smooth.Flat
-import Mathlib.RingTheory.TensorProduct.Pi
-import TauCeti.Algebra.Matrix.BaseChange
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.DiscreteValuationRing.Etale
-import TauCeti.RingTheory.IntegralOrder.BaseChange
-import TauCeti.RingTheory.IntegralOrder.Discriminant.SemisimpleFiber
+import TauCeti.RingTheory.IntegralOrder.Discriminant.DiscreteValuationRing
 
 /-!
 # Orders over the `p`-adic integers at the primes not dividing the discriminant
@@ -31,7 +24,9 @@ there are finite unramified extensions `L_i` of `ℚ_p`, with rings of integers 
 `ℤ_p ⊗ Λ ≃ ∏ M_{n_i}(𝒪_i)`, compatibly with an isomorphism `ℚ_p ⊗ B ≃ ∏ M_{n_i}(L_i)`
 (`TauCeti.IntegralOrder.IsOrder.exists_algEquiv_pi_matrix_integralClosure`).
 
-Here unramified means that `𝒪_i`, the integral closure of `ℤ_p` in `L_i`, is étale over `ℤ_p`.
+Here unramified means that `𝒪_i`, the integral closure of `ℤ_p` in `L_i`, is étale over `ℤ_p`. Both
+statements are special cases of those for orders over Henselian discrete valuation rings in
+`TauCeti.RingTheory.IntegralOrder.Discriminant.DiscreteValuationRing`.
 
 ## References
 
@@ -42,55 +37,32 @@ Here unramified means that `𝒪_i`, the integral closure of `ℤ_p` in `L_i`, i
 public section
 
 open IsLocalRing
-open scoped nonZeroDivisors TensorProduct
+open scoped TensorProduct
 
 namespace TauCeti.IntegralOrder.IsOrder
 
 universe v
 
-section BaseChange
-
-variable {R F A K B : Type*} [CommRing R] [Field F] [Algebra R F] [IsFractionRing R F] [CommRing A]
-  [Algebra R A] [Field K] [Algebra A K] [IsFractionRing A K] [Algebra F K]
-  [Algebra R K] [IsScalarTower R A K] [IsScalarTower R F K] [Ring B] [Algebra F B] [Algebra R B]
-  [IsScalarTower R F B] {Λ : Subalgebra R B}
-
-/-- A presentation of `A ⊗[R] Λ` as a product of matrix algebras over the integral closures of `A`
-in algebraic extensions `L i` of its fraction field `K` extends to a presentation of `K ⊗[F] B` as
-the product of the matrix algebras over the `L i`. -/
-theorem exists_algEquiv_pi_matrix_of_integralClosure (hΛ : IsOrder F Λ) {ι : Type*} [Finite ι]
-    {n : ι → ℕ} {L : ι → Type*}
-    [∀ i, Field (L i)] [∀ i, Algebra K (L i)] [∀ i, Algebra A (L i)]
-    [∀ i, IsScalarTower A K (L i)] [∀ i, Algebra.IsAlgebraic K (L i)]
-    (e : A ⊗[R] Λ ≃ₐ[A] ∀ i, Matrix (Fin (n i)) (Fin (n i)) (integralClosure A (L i))) :
-    ∃ e' : K ⊗[F] B ≃ₐ[K] ∀ i, Matrix (Fin (n i)) (Fin (n i)) (L i),
-      ∀ (x : Λ) (i : ι), e' (1 ⊗ₜ (x : B)) i =
-        (e (1 ⊗ₜ x) i).map (algebraMap (integralClosure A (L i)) (L i)) := by
-  classical
-  have := Fintype.ofFinite ι
-  have : IsDomain A := (IsFractionRing.isDomain_iff_isField (K := K)).2 (Field.toIsField K)
-  have (i : ι) : Algebra.IsPushout A K (integralClosure A (L i)) (L i) := by
-    have := IsIntegralClosure.isLocalization A K (L i) (integralClosure A (L i))
-    exact (Algebra.isPushout_of_isLocalization A⁰ K (integralClosure A (L i)) (L i)).symm
-  let E : K ⊗[A] (∀ i, Matrix (Fin (n i)) (Fin (n i)) (integralClosure A (L i))) ≃ₐ[K]
-      ∀ i, Matrix (Fin (n i)) (Fin (n i)) (L i) :=
-    (Algebra.TensorProduct.piRight A K K _).trans <| AlgEquiv.piCongrRight fun i ↦
-      (Algebra.matrixCoeffBaseChangeAlgEquiv A K (Fin (n i)) (integralClosure A (L i))).trans
-        (Algebra.IsPushout.equiv A K (integralClosure A (L i)) (L i)).mapMatrix
-  refine ⟨((hΛ.baseChangeAlgEquiv K).symm.trans
-    (Algebra.TensorProduct.baseChangeTowerAlgEquiv R A Λ K).symm).trans
-      ((Algebra.TensorProduct.congr .refl e).trans E), fun x i ↦ ?_⟩
-  have hx : (hΛ.baseChangeAlgEquiv K).symm (1 ⊗ₜ (x : B)) = 1 ⊗ₜ x := by
-    rw [AlgEquiv.symm_apply_eq, baseChangeAlgEquiv_tmul]
-  ext j k
-  simp [hx, E, Algebra.IsPushout.equiv_tmul]
-
-end BaseChange
-
-section Int
+/-- Every element of the residue field of `ℤ_p` is the class of an integer. -/
+private theorem surjective_algebraMap_int_residueField (p : ℕ) [Fact p.Prime] :
+    Function.Surjective (algebraMap ℤ (ResidueField ℤ_[p])) := fun y ↦ by
+  obtain ⟨x, rfl⟩ := residue_surjective y
+  refine ⟨x.zmodRepr, ?_⟩
+  have := (residue_eq_zero_iff _).mpr x.zmodRepr_spec.2
+  rw [map_sub, sub_eq_zero, map_natCast] at this
+  rw [this, map_natCast]
 
 variable {B : Type v} [Ring B] [Algebra ℚ B] [FiniteDimensional ℚ B] [IsSemisimpleRing B]
   {Λ : Subalgebra ℤ B}
+
+/-- A prime not dividing the discriminant of `Λ` generates an ideal not containing the discriminant
+ideal. -/
+private theorem not_discrIdeal_le_ker_algebraMap_residueField (hΛ : IsOrder ℚ Λ) (p : ℕ)
+    [Fact p.Prime] (h : ¬ (p : ℤ) ∣ hΛ.discr) :
+    ¬ discrIdeal ℚ Λ ≤ RingHom.ker (algebraMap ℤ (ResidueField ℤ_[p])) := by
+  have hker : RingHom.ker (algebraMap ℤ (ResidueField ℤ_[p])) = Ideal.span {(p : ℤ)} :=
+    CharP.ker_intAlgebraMap_eq_span p
+  rwa [hker, hΛ.discrIdeal_eq_span_discr, Ideal.span_singleton_le_span_singleton]
 
 /-- **An order at a prime not dividing its discriminant.** Let `p` be a prime not dividing the
 reduced trace discriminant of an order `Λ` in a finite-dimensional semisimple `ℚ`-algebra. Then
@@ -104,24 +76,12 @@ theorem exists_algEquiv_pi_matrix_isDiscreteValuationRing (hΛ : IsOrder ℚ Λ)
         (∀ i, Module.Finite ℤ_[p] (S i)) ∧ (∀ i, Algebra.Etale ℤ_[p] (S i)) ∧
         (∀ i, Irreducible (p : S i)) ∧
         Nonempty (ℤ_[p] ⊗[ℤ] Λ ≃ₐ[ℤ_[p]] ∀ i, Matrix (Fin (n i)) (Fin (n i)) (S i)) := by
-  have hsurj : Function.Surjective (algebraMap ℤ (ResidueField ℤ_[p])) := fun y ↦ by
-    obtain ⟨x, rfl⟩ := residue_surjective y
-    refine ⟨x.zmodRepr, ?_⟩
-    have := (residue_eq_zero_iff _).mpr x.zmodRepr_spec.2
-    rw [map_sub, sub_eq_zero, map_natCast] at this
-    rw [this, map_natCast]
-  have hker : RingHom.ker (algebraMap ℤ (ResidueField ℤ_[p])) = Ideal.span {(p : ℤ)} :=
-    CharP.ker_intAlgebraMap_eq_span p
-  obtain ⟨r, n, S, _, _, hn, _, _, _, he⟩ :=
-    hΛ.exists_algEquiv_pi_matrix_etale_of_not_discrIdeal_le ℤ_[p] hsurj <| by
-      rwa [hker, hΛ.discrIdeal_eq_span_discr, Ideal.span_singleton_le_span_singleton]
-  have key (i : Fin r) := by
-    have : Module.Free ℤ_[p] (S i) := Module.free_of_flat_of_isLocalRing
-    exact IsDiscreteValuationRing.exists_isDiscreteValuationRing_of_etale (R := ℤ_[p]) (S := S i)
-  choose hdom hdvr hirr using key
-  refine ⟨r, n, S, inferInstance, hdom, inferInstance, hn, hdvr, inferInstance, inferInstance,
-    fun i ↦ ?_, he⟩
-  simpa using hirr i p PadicInt.irreducible_p
+  obtain ⟨r, n, S, _, _, _, hn, hS, hfin, het, hirr, he⟩ :=
+    hΛ.exists_algEquiv_pi_matrix_isDiscreteValuationRing_of_not_discrIdeal_le ℤ_[p]
+      (surjective_algebraMap_int_residueField p)
+      (hΛ.not_discrIdeal_le_ker_algebraMap_residueField p h)
+  exact ⟨r, n, S, inferInstance, inferInstance, inferInstance, hn, hS, hfin, het,
+    fun i ↦ by simpa using hirr i p PadicInt.irreducible_p, he⟩
 
 /-- **An order at a prime not dividing its discriminant is a product of matrix algebras over the
 integers of unramified extensions.** Let `p` be a prime not dividing the reduced trace discriminant
@@ -141,33 +101,9 @@ theorem exists_algEquiv_pi_matrix_integralClosure (hΛ : IsOrder ℚ Λ) (p : �
             ∀ i, Matrix (Fin (n i)) (Fin (n i)) (integralClosure ℤ_[p] (L i)))
           (e' : ℚ_[p] ⊗[ℚ] B ≃ₐ[ℚ_[p]] ∀ i, Matrix (Fin (n i)) (Fin (n i)) (L i)),
           ∀ (x : Λ) (i : Fin r), e' (1 ⊗ₜ (x : B)) i =
-            (e (1 ⊗ₜ x) i).map (algebraMap (integralClosure ℤ_[p] (L i)) (L i)) := by
-  obtain ⟨r, n, S, _, _, _, hn, _, _, _, _, ⟨e⟩⟩ :=
-    hΛ.exists_algEquiv_pi_matrix_isDiscreteValuationRing p h
-  have key (i : Fin r) : ∃ (L : Type v) (_ : Field L) (_ : Algebra ℚ_[p] L) (_ : Algebra ℤ_[p] L)
-      (_ : IsScalarTower ℤ_[p] ℚ_[p] L), FiniteDimensional ℚ_[p] L ∧
-        Nonempty (S i ≃ₐ[ℤ_[p]] integralClosure ℤ_[p] L) := by
-    have : Module.Free ℤ_[p] (S i) := Module.free_of_flat_of_isLocalRing
-    let L := FractionRing (S i)
-    let : Algebra ℚ_[p] L := (IsFractionRing.lift (K := ℚ_[p])
-      (FaithfulSMul.algebraMap_injective ℤ_[p] L)).toAlgebra
-    have : IsScalarTower ℤ_[p] ℚ_[p] L := .of_algebraMap_eq fun x ↦
-      (IsFractionRing.lift_algebraMap _ x).symm
-    have : IsIntegralClosure (S i) ℤ_[p] L := inferInstance
-    have : Algebra.IsAlgebraic ℤ_[p] L := .trans ℤ_[p] (S i) L
-    have : Algebra.IsAlgebraic ℚ_[p] L := (IsFractionRing.comap_isAlgebraic_iff (A := ℤ_[p])).mp ‹_›
-    have := IsIntegralClosure.isLocalization ℤ_[p] ℚ_[p] L (S i)
-    exact ⟨L, inferInstance, inferInstance, inferInstance, inferInstance,
-      .of_isLocalization ℤ_[p] (S i) ℤ_[p]⁰,
-      ⟨IsIntegralClosure.equiv ℤ_[p] (S i) L (integralClosure ℤ_[p] L)⟩⟩
-  choose L _ _ _ _ hL f using key
-  have hint (i : Fin r) : Algebra.Etale ℤ_[p] (integralClosure ℤ_[p] (L i)) := .of_equiv (f i).some
-  let e₀ : ℤ_[p] ⊗[ℤ] Λ ≃ₐ[ℤ_[p]]
-      ∀ i, Matrix (Fin (n i)) (Fin (n i)) (integralClosure ℤ_[p] (L i)) :=
-    e.trans (AlgEquiv.piCongrRight fun i ↦ (f i).some.mapMatrix)
-  exact ⟨r, n, L, inferInstance, inferInstance, inferInstance, inferInstance, hn, hL, hint, e₀,
-    hΛ.exists_algEquiv_pi_matrix_of_integralClosure e₀⟩
-
-end Int
+            (e (1 ⊗ₜ x) i).map (algebraMap (integralClosure ℤ_[p] (L i)) (L i)) :=
+  hΛ.exists_algEquiv_pi_matrix_integralClosure_of_not_discrIdeal_le ℤ_[p] ℚ_[p]
+    (surjective_algebraMap_int_residueField p)
+    (hΛ.not_discrIdeal_le_ker_algebraMap_residueField p h)
 
 end TauCeti.IntegralOrder.IsOrder

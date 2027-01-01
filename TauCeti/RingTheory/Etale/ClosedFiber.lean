@@ -19,12 +19,10 @@ import TauCeti.RingTheory.Ideal.GoingUp
 /-!
 # Finite algebras whose closed fibre is a field
 
-Let `R` be a local ring with maximal ideal `𝔪`, and `S` a finite commutative `R`-algebra whose
-closed fibre `S ⧸ 𝔪 S` is a field. Then `S` is a local ring with maximal ideal `𝔪 S`
-(`TauCeti.isLocalRing_of_ker_eq_map_maximalIdeal`, `TauCeti.maximalIdeal_eq_map_of_ker_eq`). If
-moreover `S` is flat over `R` and the residue field of `R` is perfect, then `S` is étale over `R`
-(`TauCeti.etale_of_ker_eq_map_maximalIdeal`). The closed fibre is given by a surjective ring
-homomorphism from `S` to a field with kernel `𝔪 S`.
+Let `R` be a local ring with maximal ideal `𝔪` and perfect residue field, and `S` a finite flat
+commutative `R`-algebra whose closed fibre `S ⧸ 𝔪 S` is a field, that is, such that the ideal `𝔪 S`
+is maximal. Then `S` is étale over `R` (`TauCeti.etale_of_isMaximal_map_maximalIdeal`). It is a
+local ring by `TauCeti.isLocalRing_iff_isMaximal_radical_map_maximalIdeal`.
 -/
 
 public section
@@ -33,38 +31,20 @@ open IsLocalRing
 
 namespace TauCeti
 
-variable {R S K : Type*} [CommRing R] [IsLocalRing R] [CommRing S] [Algebra R S] [Field K]
-  {f : S →+* K}
-
-/-- An integral algebra `S` over a local ring `R` with maximal ideal `𝔪` is local if `S ⧸ 𝔪 S` is a
-field. -/
-theorem isLocalRing_of_ker_eq_map_maximalIdeal [Algebra.IsIntegral R S]
-    (hf : Function.Surjective f) (hker : RingHom.ker f = (maximalIdeal R).map (algebraMap R S)) :
-    IsLocalRing S := by
-  rw [isLocalRing_iff_isMaximal_radical_map_maximalIdeal (R := R), ← hker,
-    (RingHom.ker_isPrime f).radical]
-  exact RingHom.ker_isMaximal_of_surjective f hf
-
-/-- If `S` is a local algebra over a local ring `R` with maximal ideal `𝔪` and `S ⧸ 𝔪 S` is a field,
-then the maximal ideal of `S` is `𝔪 S`. -/
-theorem maximalIdeal_eq_map_of_ker_eq [IsLocalRing S] (hf : Function.Surjective f)
-    (hker : RingHom.ker f = (maximalIdeal R).map (algebraMap R S)) :
-    maximalIdeal S = (maximalIdeal R).map (algebraMap R S) := by
-  rw [← hker, IsLocalRing.eq_maximalIdeal (RingHom.ker_isMaximal_of_surjective f hf)]
-
 /-- **A finite flat algebra whose closed fibre is a field is étale.** Let `R` be a local ring with
-maximal ideal `𝔪` and perfect residue field, and `S` a finite flat commutative `R`-algebra. If
-`S ⧸ 𝔪 S` is a field, then `S` is étale over `R`. -/
-theorem etale_of_ker_eq_map_maximalIdeal [Module.Finite R S] [Module.Flat R S]
-    [PerfectField (ResidueField R)] (hf : Function.Surjective f)
-    (hker : RingHom.ker f = (maximalIdeal R).map (algebraMap R S)) : Algebra.Etale R S := by
-  have := isLocalRing_of_ker_eq_map_maximalIdeal hf hker
-  have hmax := maximalIdeal_eq_map_of_ker_eq hf hker
+maximal ideal `𝔪` and perfect residue field, and `S` a finite flat commutative `R`-algebra. If the
+ideal `𝔪 S` is maximal, then `S` is étale over `R`. -/
+theorem etale_of_isMaximal_map_maximalIdeal {R S : Type*} [CommRing R] [IsLocalRing R] [CommRing S]
+    [Algebra R S] [Module.Finite R S] [Module.Flat R S] [PerfectField (ResidueField R)]
+    (h : ((maximalIdeal R).map (algebraMap R S)).IsMaximal) : Algebra.Etale R S := by
+  have : IsLocalRing S := isLocalRing_iff_isMaximal_radical_map_maximalIdeal.mpr <| by
+    rwa [h.isPrime.radical]
+  have hmax : (maximalIdeal R).map (algebraMap R S) = maximalIdeal S := eq_maximalIdeal h
   have : IsLocalHom (algebraMap R S) :=
-    ((IsLocalRing.local_hom_tfae (algebraMap R S)).out 1 3).mpr hmax.ge
+    ((local_hom_tfae (algebraMap R S)).out 1 3).mpr hmax.le
   have : Module.Free R S := Module.free_of_flat_of_isLocalRing
   have : Module.FinitePresentation R S := Module.finitePresentation_of_projective R S
-  have : Algebra.FormallyUnramified R S := .of_map_maximalIdeal hmax.symm
+  have : Algebra.FormallyUnramified R S := .of_map_maximalIdeal hmax
   exact Algebra.Etale.of_formallyUnramified_of_flat
 
 end TauCeti
