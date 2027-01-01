@@ -13,10 +13,10 @@ public import TauCeti.Algebra.Lie.Basic
 
 The centralizer of a subset `s` of a Lie algebra `L` consists of the elements of `L` that commute
 with every element of `s`. It is a Lie subalgebra of `L`, by the Leibniz rule. For a single element
-`y` it is `TauCeti.lieAnnihilator R L y`, the annihilator of `y` for the adjoint action. The centralizer of a
-Lie subalgebra `H` is contained in the normalizer of `H`, and its underlying submodule is the space
-of invariants of `H` in `L`. Extension of scalars of centralizers is studied in
-`TauCeti.Algebra.Lie.BaseChange.Centralizer`.
+`y` it is `TauCeti.lieAnnihilator R L y`, the annihilator of `y` for the adjoint action. The
+centralizer of a Lie subalgebra `H` is contained in the normalizer of `H`, and its underlying
+submodule is the space of invariants of `H` in `L`. Extension of scalars of centralizers is studied
+in `TauCeti.Algebra.Lie.BaseChange.Centralizer`.
 
 For an ideal of `L` the centralizer is again an ideal, namely the kernel of the action of `L` on it
 (`LieIdeal.mem_module_ker_iff`).

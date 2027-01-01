@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.Flat.Basic
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.LinearAlgebra.End.DiagonalAction
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -184,25 +184,20 @@ instance LieModule.IsFaithful.baseChange {R A L M : Type*} [CommRing R] [CommRin
     [Module.Projective R A] [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M]
     [LieRingModule L M] [LieModule R L M] [IsFaithful R L M] :
     IsFaithful A (A ⊗[R] L) (A ⊗[R] M) := by
-  classical
-  -- Embed `A` in a free module. In coordinates, `x` then acts on `1 ⊗ m` coordinatewise.
-  obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := A)
-  have key (x : A ⊗[R] L) (m : M) (i : A) :
-      TensorProduct.finsuppScalarLeft R M A (s.rTensor M ⁅x, (1 : A) ⊗ₜ[R] m⁆) i =
-        ⁅TensorProduct.finsuppScalarLeft R L A (s.rTensor L x) i, m⁆ := by
+  -- Faithfulness embeds `L` in the product `M → M`, by the maps `f m : y ↦ ⁅y, m⁆`.
+  let f (m : M) : L →ₗ[R] M := (toEnd R L M : L →ₗ[R] Module.End R M).flip m
+  have hf : Function.Injective (LinearMap.pi f) := (injective_iff_map_eq_zero _).mpr fun y hy ↦
+    (isFaithful_iff' R L M).mp inferInstance y (congrFun hy)
+  have key (x : A ⊗[R] L) (m : M) : (f m).lTensor A x = ⁅x, (1 : A) ⊗ₜ[R] m⁆ := by
     induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [add_lie (M := A ⊗[R] M), map_add, add_apply, hx, hy, add_lie]
-    | tmul a x => simp
+    | add x y hx hy => rw [map_add, hx, hy, add_lie (M := A ⊗[R] M)]
+    | tmul a x => simp [f]
   refine (isFaithful_iff' ..).mpr fun x hx ↦ ?_
-  have hinj : Function.Injective (s.rTensor L) := by
-    have h : Finsupp.linearCombination R id ∘ₗ s = LinearMap.id := LinearMap.ext hs
-    refine Function.LeftInverse.injective (g := (Finsupp.linearCombination R id).rTensor L) ?_
-    intro y
-    rw [← LinearMap.rTensor_comp_apply, h, LinearMap.rTensor_id_apply]
-  refine (map_eq_zero_iff _ hinj).mp <|
-    (TensorProduct.finsuppScalarLeft R L A).map_eq_zero_iff.mp (Finsupp.ext fun i ↦ ?_)
-  refine (isFaithful_iff' R L M).mp inferInstance _ fun m ↦ ?_
-  rw [← key, hx, map_zero, map_zero, zero_apply]
+  apply Module.Flat.lTensor_preserves_injective_linearMap (M := A) _ hf
+  apply TensorProduct.piRightHom_injective R
+  rw [TensorProduct.piRightHom_lTensor_pi, map_zero, map_zero]
+  funext m
+  rw [key, hx, Pi.zero_apply]
 
 namespace Submodule
 
