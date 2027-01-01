@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
+public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.HuberPair
+public import TauCeti.RingTheory.Huber.LocalizationTopology.Pair
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.OpenEmbedding
 import TauCeti.Topology.Homeomorph.SetCongr
 
@@ -17,7 +18,7 @@ the rational subset `R(T/s)` of `Spa(A, A⁺)`. Suppose a morphism `(A, A⁺) �
 identifies `Spa(B, B⁺)` homeomorphically with this subset. Then any extension of this
 morphism across the structure morphism to `(A⟨T/s⟩, A_U⁺) → (B, B⁺)` induces a homeomorphism
 on adic spectra. For complete separated targets the extension exists by
-`existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset`.
+`TauCeti.Huber.PairOfDefinition.existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset`.
 
 This uses the universal property and point comparison of Wedhorn, *Adic Spaces*, Lemma 8.1
 and Proposition 8.2.
