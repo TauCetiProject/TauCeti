@@ -61,6 +61,8 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 * `Representation.exists_hasSatakeParameter_iff`: existence.
 * `Representation.HasSatakeParameter.isConj`, `Representation.HasSatakeParameter.congr_isConj`:
   the parameters of `ρ` form one conjugacy class.
+* `Representation.HasSatakeParameter.congr_charpoly`: among semisimple matrices they are determined
+  by the characteristic polynomial.
 * `Representation.Equiv.hasSatakeParameter_iff`: invariance under isomorphism.
 * `Representation.hasSatakeParameter_comp_mapEquiv_iff`: invariance under the automorphisms of the
   algebra `M_n(K)`.
@@ -145,6 +147,14 @@ theorem isConj (h : ρ.HasSatakeParameter R t) (h' : ρ.HasSatakeParameter R t')
     (by rwa [toLin'_apply'])).2 <|
       ((Units.mk0 _ (pow_ne_zero (n - 1) hq)).charpoly_smul_inj _ _).1
         ((hP ϖ π hϖ hπ).symm.trans (hP' ϖ π hϖ hπ))
+
+/-- A semisimple matrix with the characteristic polynomial of a Satake parameter is a Satake
+parameter. -/
+theorem congr_charpoly (h : ρ.HasSatakeParameter R t)
+    (ht' : Module.End.IsSemisimple t'.val.mulVecLin) (ht : t.val.charpoly = t'.val.charpoly) :
+    ρ.HasSatakeParameter R t' :=
+  h.congr_isConj <| (GeneralLinearGroup.isConj_iff_charpoly_eq_of_isSemisimple t
+    (by rw [toLin'_apply']; exact h.isSemisimple) (by rwa [toLin'_apply'])).2 ht
 
 /-- Isomorphic representations have the same Satake parameters. -/
 theorem of_equiv (h : ρ.HasSatakeParameter R t) (e : ρ.Equiv σ) : σ.HasSatakeParameter R t :=
