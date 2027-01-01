@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convolution
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Triangle
 import TauCeti.MeasureTheory.Integral.RpowLaplace
@@ -106,15 +107,11 @@ theorem integral_mul_sub_rpow_smul (p : ℝ) {c : ℝ} (hc : 0 ≤ c) (t : ℝ) 
       · rw [intervalIntegral.integral_smul_const, h0, zero_smul, smul_zero]
       · simp [intervalIntegral, integral_of_not_completeSpace hE]
     · rw [Real.zero_rpow (by grind), zero_smul]
-  have hpow (x : ℝ) : (c * x) ^ p = c ^ p * x ^ p := by
-    rcases le_or_gt 0 x with hx | hx
-    · exact Real.mul_rpow hc.le hx
-    · rw [Real.rpow_def_of_neg (mul_neg_of_pos_of_neg hc hx), Real.rpow_def_of_neg hx,
-        Real.rpow_def_of_pos hc, Real.log_mul hc.ne' hx.ne, add_mul, Real.exp_add, mul_assoc]
   have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := t)
     (fun s ↦ (c * t - s) ^ p • F s) c
   rw [mul_zero] at h
-  simp only [← h, ← mul_sub, hpow, mul_smul, intervalIntegral.integral_smul]
+  simp only [← h, ← mul_sub, Real.mul_rpow_of_nonneg_left hc.le, mul_smul,
+    intervalIntegral.integral_smul]
   rw [Real.rpow_add_one hc.ne', mul_comm, mul_smul]
 
 /-- **Continuity of weakly singular Volterra integrals.** If `F` is continuous on the triangle

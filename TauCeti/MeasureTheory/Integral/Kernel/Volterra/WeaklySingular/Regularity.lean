@@ -165,6 +165,10 @@ private def triangleSnd : C(volterraTriangle 1, Icc (0 : ℝ) 1) :=
     (mem_volterraTriangle.1 p.property).2.1.trans (mem_volterraTriangle.1 p.property).2.2⟩,
     by fun_prop⟩
 
+private theorem triangleSnd_apply (p : volterraTriangle 1) :
+    (triangleSnd p : ℝ) = (p : ℝ × ℝ).2 :=
+  rfl
+
 /-- The operator `u ↦ ∫₀ᵗ (t - s)^(-α) k(t, s) u(s) ds` on the continuous functions on `[0, 1]`. -/
 private noncomputable def kernelOp (hα : α < 1) (k : C(volterraTriangle 1, E →L[ℝ] E)) :
     C(Icc (0 : ℝ) 1, E) →L[ℝ] C(Icc (0 : ℝ) 1, E) :=
@@ -181,12 +185,16 @@ private theorem kernelOp_apply (hα : α < 1) {k : C(volterraTriangle 1, E →L[
   refine intervalIntegral.integral_congr fun s hs ↦ ?_
   have h := mem_triangle_of_mem_uIcc t.property hs
   simp only [triangleExtend_apply _ h, ContinuousLinearMap.comp_apply,
-    applyContinuousLinearMap_apply, compCLM_apply, comp_apply, hK, hw]
-  rfl
+    applyContinuousLinearMap_apply, compCLM_apply, comp_apply, hK, hw, triangleSnd_apply]
 
-private theorem smul_kernelOp (hα : α < 1) (ρ : ℝ) (k : C(volterraTriangle 1, E →L[ℝ] E)) :
-    ρ • kernelOp hα k = kernelOp hα (ρ • k) := by
-  simp only [kernelOp, map_smul, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul]
+/-- The values of `(1 - V) u`, for functions `K` and `w` of real variables with the values of the
+kernel `k` of `V` and of `u`. -/
+private theorem one_sub_kernelOp_apply (hα : α < 1) {k : C(volterraTriangle 1, E →L[ℝ] E)}
+    {K : ℝ → ℝ → E →L[ℝ] E} (hK : ∀ p : volterraTriangle 1, k p = K (p : ℝ × ℝ).1 (p : ℝ × ℝ).2)
+    {u : C(Icc (0 : ℝ) 1, E)} {w : ℝ → E} (hw : ∀ x : Icc (0 : ℝ) 1, u x = w x)
+    (t : Icc (0 : ℝ) 1) :
+    (1 - kernelOp hα k) u t = w t - ∫ s in 0..(t : ℝ), ((t : ℝ) - s) ^ (-α) • K t s (w s) := by
+  simp only [sub_apply, one_apply_eq_self, hw, kernelOp_apply hα hK hw]
 
 /-- In an incomplete space the integral is zero by definition. -/
 private theorem kernelOp_of_not_completeSpace (hE : ¬CompleteSpace E) (hα : α < 1)
@@ -215,31 +223,37 @@ private theorem isUnit_one_sub_kernelOp (hα : α < 1)
     refine ContinuousMap.ext fun x ↦ ?_
     have hu' := hy (u ∘ projIcc 0 1 zero_le_one)
       (u.continuous.comp continuous_projIcc).continuousOn fun t ht ↦ ?_
-    · rw [← hproj u x, hu' x.property, ← hzero x.property]
-      rfl
+    · rw [← hproj u x, hu' x.property, ← hzero x.property, Pi.zero_apply, zero_apply]
     · have h := DFunLike.congr_fun hu ⟨t, ht⟩
-      rw [sub_apply, one_apply_eq_self, sub_apply, zero_apply,
-        sub_eq_zero, kernelOp_apply hα hk (fun x ↦ (hproj u x).symm)] at h
+      rw [one_sub_kernelOp_apply hα hk (fun x ↦ (hproj u x).symm), zero_apply, sub_eq_zero] at h
       simpa [projIcc_of_mem zero_le_one ht] using h
   · obtain ⟨y, hyc, hy, -⟩ := hsol g
     let v : C(Icc (0 : ℝ) 1, E) := ⟨fun x ↦ y x, hyc.domRestrict⟩
     have hv (x : Icc (0 : ℝ) 1) : v x = y x := rfl
     refine ⟨v, ContinuousMap.ext fun x ↦ ?_⟩
-    rw [sub_apply, one_apply_eq_self, sub_apply, kernelOp_apply hα hk hv, sub_eq_iff_eq_add, hv,
-      hy x x.property, hproj]
+    rw [one_sub_kernelOp_apply hα hk hv, sub_eq_iff_eq_add, hy x x.property, hproj]
 
 /-! ### Dilation -/
 
-/-- If `f` has a Taylor series up to order `n` on a convex set `s`, then `λ ↦ (x ↦ f (λ ι(x)))` is
-`C^n` in the uniform norm on every set of numbers `λ` with `λ ι(x) ∈ s` for all `x`. -/
-private theorem contDiffOn_mkD_dilation {X G F : Type*} [TopologicalSpace X] [CompactSpace X]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
-    {f : G → F} {p : G → FormalMultilinearSeries ℝ G F} {s : Set G}
-    (hf : HasFTaylorSeriesUpToOn n f p s) (hs : Convex ℝ s) (ι : C(X, G)) {J : Set ℝ}
-    (hι : ∀ c ∈ J, ∀ x, c • ι x ∈ s) :
-    ContDiffOn ℝ n (fun c : ℝ ↦ mkD (fun x ↦ f (c • ι x)) 0) J :=
-  (hf.contDiffOn_mkD_comp hs 0).comp
-    (f := fun c : ℝ ↦ c • ι) (by fun_prop) hι
+/-- If `f` has a Taylor series up to order `n` on a convex set `s`, then `λ ↦ (x ↦ f (λ x))`, with
+`x` in a compact set `A`, is `C^n` in the uniform norm on every set of numbers `λ` with
+`λ A ⊆ s`. -/
+private theorem contDiffOn_mkD_dilation {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞} {f : G → F}
+    {p : G → FormalMultilinearSeries ℝ G F} {s A : Set G} [CompactSpace A]
+    (hf : HasFTaylorSeriesUpToOn n f p s) (hs : Convex ℝ s) {J : Set ℝ}
+    (hJ : ∀ c ∈ J, ∀ x : A, c • (x : G) ∈ s) :
+    ContDiffOn ℝ n (fun c : ℝ ↦ mkD (fun x : A ↦ f (c • (x : G))) 0) J := by
+  let ι : C(A, G) := ⟨Subtype.val, continuous_subtypeVal⟩
+  have h := (hf.contDiffOn_mkD_comp hs 0).comp (f := fun c : ℝ ↦ c • ι) (s := J) (by fun_prop)
+    fun c hc x ↦ by simpa only [ι, smul_apply, coe_mk] using hJ c hc x
+  simpa only [Function.comp_def, ι, smul_apply, coe_mk] using h
+
+private theorem mkD_dilation_apply {G F : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [NormedAddCommGroup F] {f : G → F} {s A : Set G} (hf : ContinuousOn f s) {c : ℝ}
+    (hc : ∀ x : A, c • (x : G) ∈ s) (x : A) :
+    mkD (fun x : A ↦ f (c • (x : G))) 0 x = f (c • (x : G)) :=
+  mkD_apply_of_continuous (hf.comp_continuous (by fun_prop) hc)
 
 /-- `(λ, ρ) ↦ (1 - ρ V)⁻¹ f` is `C^n` if the kernel of `V` and the function `f` are `C^n` functions
 of `λ` in the uniform norm. -/
@@ -278,10 +292,15 @@ private theorem one_sub_kernelOp_dilation (hα : α < 1) {K : ℝ → ℝ → E 
     (1 - kernelOp hα (c ^ (1 - α) • k)) u = f := by
   refine ContinuousMap.ext fun x ↦ ?_
   have hx := x.property
-  rw [← smul_kernelOp, sub_apply, one_apply_eq_self, sub_apply, smul_apply, smul_apply,
-    kernelOp_apply hα (K := fun t s ↦ K (c * t) (c * s)) hk (w := fun s ↦ y (c * s)) hu, hu, hf,
+  have hdil : ∫ s in 0..(x : ℝ), ((x : ℝ) - s) ^ (-α) •
+        (c ^ (1 - α) • K (c * x) (c * s)) (y (c * s)) =
+      ∫ s in 0..c * x, (c * x - s) ^ (-α) • K (c * x) s (y s) := by
+    rw [integral_mul_sub_rpow_smul (-α) hc.1, neg_add_eq_sub, ← intervalIntegral.integral_smul]
+    simp only [smul_apply, smul_comm (c ^ (1 - α))]
+  rw [one_sub_kernelOp_apply hα (K := fun t s ↦ c ^ (1 - α) • K (c * t) (c * s))
+    (w := fun s ↦ y (c * s)) (fun p ↦ by rw [smul_apply, hk]) hu, hdil, hf,
     heq _ ⟨mul_nonneg hc.1 hx.1, (mul_le_of_le_one_right hc.1 hx.2).trans hc.2⟩,
-    integral_mul_sub_rpow_smul (-α) hc.1, neg_add_eq_sub, add_sub_cancel_right]
+    add_sub_cancel_right]
 
 /-! ### Regularity of the solution -/
 
@@ -297,38 +316,38 @@ theorem exists_contDiffOn_prod_of_volterra_weaklySingular (hα : α < 1) {n : �
       ∀ t ∈ Icc 0 T, y t = Φ (t, t ^ (1 - α)) := by
   rcases le_or_gt T 0 with hT | hT
   · exact ⟨fun _ ↦ y 0, contDiffOn_const, fun t ht ↦ by rw [le_antisymm (ht.2.trans hT) ht.1]⟩
-  let ι₂ : C(volterraTriangle 1, ℝ × ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let ι₁ : C(Icc (0 : ℝ) 1, ℝ) := ⟨Subtype.val, continuous_subtypeVal⟩
-  have hι₂ : ∀ c ∈ Icc 0 T, ∀ p, c • ι₂ p ∈ volterraTriangle T := fun c hc p ↦ by
+  have hmem₂ : ∀ c ∈ Icc 0 T, ∀ p : volterraTriangle 1,
+      c • (p : ℝ × ℝ) ∈ volterraTriangle T := fun c hc p ↦ by
     obtain ⟨h0, hst, ht⟩ := mem_volterraTriangle.1 p.property
     exact mem_volterraTriangle.2 ⟨mul_nonneg hc.1 h0, mul_le_mul_of_nonneg_left hst hc.1,
       (mul_le_of_le_one_right hc.1 ht).trans hc.2⟩
-  have hι₁ : ∀ c ∈ Icc 0 T, ∀ x, c • ι₁ x ∈ Icc 0 T := fun c hc x ↦
+  have hmem₁ : ∀ c ∈ Icc 0 T, ∀ x : Icc (0 : ℝ) 1, c • (x : ℝ) ∈ Icc 0 T := fun c hc x ↦
     ⟨mul_nonneg hc.1 x.property.1, (mul_le_of_le_one_right hc.1 x.property.2).trans hc.2⟩
   let k (c : ℝ) : C(volterraTriangle 1, E →L[ℝ] E) :=
-    mkD (fun p ↦ Function.uncurry K (c • ι₂ p)) 0
-  let f (c : ℝ) : C(Icc (0 : ℝ) 1, E) := mkD (fun x ↦ g (c • ι₁ x)) 0
+    mkD (fun p : volterraTriangle 1 ↦ Function.uncurry K (c • (p : ℝ × ℝ))) 0
+  let f (c : ℝ) : C(Icc (0 : ℝ) 1, E) := mkD (fun x : Icc (0 : ℝ) 1 ↦ g (c • (x : ℝ))) 0
   have hΦ := contDiffOn_inverse_kernelOp hα
     (contDiffOn_mkD_dilation (hK.ftaylorSeriesWithin (uniqueDiffOn_volterraTriangle hT.ne'))
-      (convex_volterraTriangle T) ι₂ hι₂)
-    (contDiffOn_mkD_dilation (hg.ftaylorSeriesWithin (uniqueDiffOn_Icc hT)) (convex_Icc 0 T)
-      ι₁ hι₁)
-  let one : Icc (0 : ℝ) 1 := ⟨1, zero_le_one, le_rfl⟩
+      (convex_volterraTriangle T) hmem₂)
+    (contDiffOn_mkD_dilation (hg.ftaylorSeriesWithin (uniqueDiffOn_Icc hT)) (convex_Icc 0 T) hmem₁)
   -- `by exact` matches the compact-open topology of `C([0, 1], E)` with its normed topology.
-  have hone : ContDiff ℝ n fun v : C(Icc (0 : ℝ) 1, E) ↦ v one := by
-    exact ContinuousLinearMap.contDiff (E := C(Icc (0 : ℝ) 1, E)) (evalCLM ℝ one)
-  refine ⟨fun p ↦ Ring.inverse (1 - kernelOp hα (p.2 • k p.1)) (f p.1) one,
+  have hone : ContDiff ℝ n fun v : C(Icc (0 : ℝ) 1, E) ↦ v 1 := by
+    exact ContinuousLinearMap.contDiff (E := C(Icc (0 : ℝ) 1, E)) (evalCLM ℝ 1)
+  refine ⟨fun p ↦ Ring.inverse (1 - kernelOp hα (p.2 • k p.1)) (f p.1) 1,
     hone.comp_contDiffOn hΦ, fun t ht ↦ ?_⟩
-  let u : C(Icc (0 : ℝ) 1, E) := mkD (fun x ↦ y (t • ι₁ x)) 0
-  have hu : ∀ x, u x = y (t * x) := hy.mkD_comp_apply (h := t • ι₁) (hι₁ t ht) 0
-  have hdil := one_sub_kernelOp_dilation hα heq ht (k := k t) (f := f t)
-    (hK.continuousOn.mkD_comp_apply (h := t • ι₂) (hι₂ t ht) 0) hu
-    (hg.continuousOn.mkD_comp_apply (h := t • ι₁) (hι₁ t ht) 0)
+  have hk (p : volterraTriangle 1) : k t p = K (t * (p : ℝ × ℝ).1) (t * (p : ℝ × ℝ).2) := by
+    rw [mkD_dilation_apply hK.continuousOn (hmem₂ t ht)]
+    simp only [Function.uncurry_def, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  have hf (x : Icc (0 : ℝ) 1) : f t x = g (t * x) := by
+    rw [mkD_dilation_apply hg.continuousOn (hmem₁ t ht), smul_eq_mul]
+  have hu (x : Icc (0 : ℝ) 1) :
+      mkD (fun x : Icc (0 : ℝ) 1 ↦ y (t • (x : ℝ))) 0 x = y (t * x) := by
+    rw [mkD_dilation_apply hy (hmem₁ t ht), smul_eq_mul]
+  have hdil := one_sub_kernelOp_dilation hα heq ht hk hu hf
   have hU := isUnit_one_sub_kernelOp hα (t ^ (1 - α) • k t)
   beta_reduce
-  rw [← hdil, ← mul_apply_eq_comp, Ring.inverse_mul_cancel _ hU,
-    one_apply_eq_self, hu]
-  exact congrArg y (mul_one t).symm
+  rw [← hdil, ← mul_apply_eq_comp, Ring.inverse_mul_cancel _ hU, one_apply_eq_self, hu,
+    Icc.coe_one, mul_one]
 
 /-- A continuous solution of `y(t) = g(t) + ∫₀ᵗ (t - s)^(-α) K(t, s) y(s) ds` on `[0, T]`, with
 `α < 1` and data `K` and `g` of class `C^n`, `n ≤ ∞`, is `C^n` on `(0, T]`. -/

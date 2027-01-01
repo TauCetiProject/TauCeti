@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Polynomial.TaylorApproximation
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Graded meshes for Volterra collocation
@@ -21,8 +22,9 @@ compensate for this loss of smoothness. For `r > 0` the global width bound is
 remainder even when the highest derivative grows at the origin.
 
 `ContDiffOn.exists_abs_sub_eval_le_gradedMesh` combines the inexact interpolation estimate
-`ContDiffOn.abs_sub_eval_le_of_nodal_error_le` away from zero with the Lebesgue constant
-bound on the first cell. There the solution is compared with a polynomial given by
+`ContDiffOn.abs_sub_eval_le_of_nodal_error_le` away from zero with the near-best approximation
+estimate `TauCeti.abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le` on the first cell. There the
+solution is compared with a polynomial given by
 `ContDiffOn.exists_polynomial_abs_sub_eval_le_rpow`, which only needs continuity at zero.
 
 ## References
@@ -229,30 +231,6 @@ private theorem exists_polynomial_abs_sub_eval_le (hd : ContDiffOn ℝ m y (Ioc 
     refine ⟨p, Nat.lt_succ_of_le hp, fun s hs ↦ (hpy s hs).trans_eq ?_⟩
     rw [sub_zero, div_mul_eq_mul_div]
 
-/-- If a polynomial `p` of degree less than `m` differs from `y` by at most `D` on `[0, b]`, then a
-polynomial with nodal errors at most `ε` differs from `y` by at most `(1 + mΛ) D + mΛ ε` there. -/
-private theorem abs_sub_eval_le_of_approx (hc : Function.Injective c)
-    (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1) {p q : ℝ[X]} (hp : p.natDegree < m) (hq : q.natDegree < m)
-    {b D ε : ℝ} (hD : ∀ s ∈ Icc 0 b, |y s - p.eval s| ≤ D)
-    (he : ∀ j, |y (c j * b) - q.eval (c j * b)| ≤ ε) {s : ℝ} (hs : s ∈ Icc 0 b) :
-    |y s - q.eval s| ≤ (1 + m * lebesgueConstant 0 1 univ c) * D +
-      m * lebesgueConstant 0 1 univ c * ε := by
-  have hb : 0 ≤ b := hs.1.trans hs.2
-  -- Apply the interpolation estimate to the function `0` and the polynomial `q - p`.
-  have herr := ContDiffOn.abs_sub_eval_le_of_nodal_error_le (f := fun _ ↦ 0) (q := q - p)
-    (s := univ) (v := c) (M := 0) (ε := D + ε) contDiffOn_const
-    (by simp) hc.injOn (fun j _ ↦ hc01 j) Subset.rfl
-    (degree_le_natDegree.trans_lt
-      (by simpa using (natDegree_sub_le q p).trans_lt (max_lt hq hp)))
-    (fun j _ ↦ by
-      have h := (abs_sub_le (p.eval (c j * b)) (y (c j * b)) (q.eval (c j * b))).trans
-        (add_le_add ((abs_sub_comm _ _).trans_le (hD _ ⟨mul_nonneg (hc01 j).1 hb,
-          mul_le_of_le_one_left hb (hc01 j).2⟩)) (he j))
-      simpa using h) hs
-  rw [card_univ, Fintype.card_fin, zero_div, zero_mul, zero_add, eval_sub, zero_sub,
-    neg_sub] at herr
-  linarith [(abs_sub_le (y s) (p.eval s) (q.eval s)).trans (add_le_add (hD s hs) herr)]
-
 /-- On a cell that is at most a point, the error is at most the amplified nodal error. -/
 private theorem abs_sub_eval_le_of_le (hc : Function.Injective c) {a b : ℝ} (hab : b ≤ a)
     {q : ℝ[X]} (hq : q.natDegree < m) {ε : ℝ}
@@ -300,13 +278,8 @@ private theorem abs_le_mul_rpow_of_mem_cell {f : ℝ → ℝ} (hT : 0 < T)
   refine (hM z ⟨hz₀, hz.2.trans (gradedMesh_mem_Icc hT.le hr _).2⟩).trans ?_
   rw [mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ hM₀
-  rcases le_total β m with hβm | hβm
-  · exact (Real.rpow_le_rpow_of_nonpos ha hz.1 (sub_nonpos.mpr hβm)).trans
-      (le_mul_of_one_le_left (by positivity) (le_max_left _ _))
-  · refine (Real.rpow_le_rpow hz₀.le (hz.2.trans hb) (sub_nonneg.mpr hβm)).trans ?_
-    rw [Real.mul_rpow (by positivity) ha.le]
-    gcongr
-    exact le_max_right _ _
+  simpa only [Real.one_rpow] using
+    Real.rpow_le_max_mul_rpow one_pos ha.le (by simpa using hz.1) (hz.2.trans hb) (β - m)
 
 /-- On a cell with positive left endpoint use the bound of the `m`-th derivative. -/
 private theorem cell_error_le (hd : ContDiffOn ℝ m y (Ioc 0 T)) (hT : 0 < T)
@@ -380,7 +353,7 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
   · exact ⟨0, le_rfl, fun _ _ q hq ↦ absurd hq q.natDegree.not_lt_zero⟩
   obtain ⟨B, hB, hfirst⟩ := exists_polynomial_abs_sub_eval_le hd hm hy hM
   let d := min (r * β) (m : ℝ)
-  let A := (1 + m * lebesgueConstant 0 1 univ c) * B
+  let A := (1 + lebesgueConstant 0 1 univ c) * B
   let G := M * max 1 ((2 ^ r) ^ (β - m))
   let D := G / (m.factorial : ℝ) * (r * max 1 (2 ^ (r - 1))) ^ m
   let F := max A (max D 0)
@@ -400,15 +373,18 @@ theorem _root_.ContDiffOn.exists_abs_sub_eval_le_gradedMesh
       (le_add_of_nonneg_left (by positivity))
   rcases Nat.eq_zero_or_pos i.val with hi | hi
   · have ha : a = 0 := by simp [a, gradedMesh_apply, hi, Real.zero_rpow hr₀.ne']
-    simp only [ha, zero_add, sub_zero] at he hs
     have hb : 0 < b := by simp only [b, gradedMesh_apply, Fin.val_succ]; positivity
     obtain ⟨p, hp, hpy⟩ := hfirst b ⟨hb, (gradedMesh_mem_Icc hT.le hr _).2⟩
-    refine (abs_sub_eval_le_of_approx hc hc01 hp hq hpy he hs).trans (add_le_add_left ?_ _)
+    rw [← ha] at hpy
+    have herr := abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le (s := univ) hc.injOn
+      (fun j _ ↦ hc01 j) (degree_le_natDegree.trans_lt (by simpa using hp)) hpy
+      (degree_le_natDegree.trans_lt (by simpa using hq)) (fun j _ ↦ he j) hs
+    have hΛ := lebesgueConstant_nonneg (a := 0) (b := 1) (s := univ) (v := c)
+    have hε : 0 ≤ ε := (abs_nonneg _).trans (he ⟨0, hm.bot_lt⟩)
+    refine herr.trans (add_le_add ?_ (mul_le_mul_of_nonneg_right
+      (le_mul_of_one_le_left hΛ (by exact_mod_cast hm.bot_lt)) hε))
     refine le_trans ?_ (hle (le_max_left _ _))
     rw [mul_assoc]
-    have : 0 ≤ 1 + m * lebesgueConstant 0 1 univ c := by
-      have := lebesgueConstant_nonneg (a := 0) (b := 1) (s := univ) (v := c)
-      positivity
     gcongr
     simp only [b, gradedMesh_apply, Fin.val_succ, hi, zero_add, Nat.cast_one]
     rw [Real.mul_rpow hT.le (by positivity), ← Real.rpow_mul (by positivity)]

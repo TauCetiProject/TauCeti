@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Calculus.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.DegreeLT
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Polynomial approximation by Taylor's theorem
@@ -114,9 +114,7 @@ theorem _root_.ContDiffOn.exists_polynomial_abs_sub_eval_le_rpow {f : ℝ → �
     intervalIntegral.integral_symm, abs_neg]
   have hM₀ : 0 ≤ M := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hM b ⟨hab, le_rfl⟩))
     (Real.rpow_pos_of_pos (sub_pos.2 hab) _)
-  have hint : IntervalIntegrable (fun t ↦ (t - a) ^ (β - 1)) volume x b := by
-    simpa using (intervalIntegral.intervalIntegrable_rpow' (a := x - a) (b := b - a)
-      (r := β - 1) (by linarith)).comp_sub_right a
+  have hint := intervalIntegrable_sub_const_rpow (r := β - 1) (by linarith) a x b
   have hbound (t : ℝ) (ht : t ∈ Ioc x b) :
       ‖((x - t) ^ n / (n.factorial : ℝ)) • iteratedDerivWithin (n + 1) f (uIcc b x) t‖ ≤
         M / n.factorial * (t - a) ^ (β - 1) := by

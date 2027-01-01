@@ -33,6 +33,9 @@ subfield of `ℝ`, for instance `ℚ`, it is a polynomial with coefficients in t
 * `TauCeti.exists_sub_eval_interpolate_eq`: the interpolation error for distinct nodes.
 * `ContDiffOn.abs_sub_eval_le_of_nodal_error_le`: a uniform bound on a cell for interpolation
   with inexact nodal values.
+* `TauCeti.abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le`: a polynomial with small nodal
+  errors is, up to the Lebesgue constant, as close to a function on a cell as any other polynomial
+  of the same degree bound.
 * `ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero`: a function whose `#s`-th derivative
   vanishes on an interval agrees there with its interpolant at any `#s` nodes.
 * `ContDiffOn.exists_forall_eq_eval₂_of_iteratedDeriv_eq_zero`: if in addition the nodes and the
@@ -235,5 +238,52 @@ theorem _root_.ContDiffOn.abs_sub_eval_le_of_nodal_error_le {ι : Type*} [Decida
       lebesgueConstant_nonneg).trans_eq (by rw [nsmul_eq_mul]; ring)
     rw [eval_sub, eval_interpolate_at_node (f ∘ u) hu hi, Function.comp_apply]
     exact he i hi
+
+/-- **Near-best approximation from inexact interpolation data.** Let `p` and `q` have degree less
+than `#s`. If `p` differs from `f` by at most `D` on `[a, b]`, and `q` fits `f` within `ε` at the
+affine images of the distinct nodes `v` in `[0, 1]`, then `q` differs from `f` on `[a, b]` by at
+most `(1 + Λ) D + Λ ε`, where `Λ` is the Lebesgue constant on `[0, 1]`. No regularity of `f` is
+assumed. For exact data this is `TauCeti.norm_sub_interpolate_le_mul_norm_sub`. -/
+theorem abs_sub_eval_le_of_abs_sub_eval_le_of_nodal_error_le {ι : Type*} [DecidableEq ι]
+    {s : Finset ι} {v : ι → ℝ} {a b D ε : ℝ} {f : ℝ → ℝ} {p q : ℝ[X]}
+    (hv : InjOn v s) (hv01 : ∀ i ∈ s, v i ∈ Icc (0 : ℝ) 1)
+    (hp : p.degree < s.card) (hD : ∀ x ∈ Icc a b, |f x - p.eval x| ≤ D) (hq : q.degree < s.card)
+    (he : ∀ i ∈ s, |f (a + v i * (b - a)) - q.eval (a + v i * (b - a))| ≤ ε)
+    {x : ℝ} (hx : x ∈ Icc a b) :
+    |f x - q.eval x| ≤ (1 + lebesgueConstant 0 1 s v) * D + lebesgueConstant 0 1 s v * ε := by
+  have hab : a ≤ b := hx.1.trans hx.2
+  let u (i : ι) := a + v i * (b - a)
+  have hmem (i : ι) (hi : i ∈ s) : u i ∈ Icc a b := by
+    simpa only [u, smul_eq_mul] using (convex_Icc a b).add_smul_sub_mem
+      (left_mem_Icc.mpr hab) (right_mem_Icc.mpr hab) (hv01 i hi)
+  have hnode (i : ι) (hi : i ∈ s) : |(p - q).eval (u i)| ≤ D + ε := by
+    rw [eval_sub]
+    exact (abs_sub_le _ (f (u i)) _).trans
+      (add_le_add ((abs_sub_comm _ _).trans_le (hD _ (hmem i hi))) (he i hi))
+  have hdeg : (p - q).degree < s.card := (degree_sub_le _ _).trans_lt (max_lt hp hq)
+  have hpq : |(p - q).eval x| ≤ lebesgueConstant 0 1 s v * (D + ε) := by
+    rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+    · have h0 : p - q = 0 := (eq_interpolate hv hdeg).trans (interpolate_empty _)
+      simp [h0]
+    have hDε : 0 ≤ D + ε := (abs_nonneg _).trans (hnode i hi)
+    rcases hab.eq_or_lt with rfl | hab
+    · obtain rfl : x = a := le_antisymm hx.2 hx.1
+      have h : |(p - q).eval x| ≤ D + ε := by simpa [u] using hnode i hi
+      exact h.trans (le_mul_of_one_le_left hDε (one_le_lebesgueConstant hv ⟨i, hi⟩ zero_le_one))
+    have hba : 0 < b - a := sub_pos.2 hab
+    have hu : InjOn u s := fun i hi j hj hij ↦
+      hv hi hj (mul_right_cancel₀ hba.ne' (add_left_cancel hij))
+    -- The Lebesgue function of the nodes `u` at `x` is that of `v` at `(x - a) / (b - a)`.
+    have hΛ : lebesgueFunction s u x ≤ lebesgueConstant 0 1 s v := by
+      have h := lebesgueFunction_mul_add hba.ne' a s v ((x - a) / (b - a))
+      rw [mul_div_cancel₀ _ hba.ne', sub_add_cancel] at h
+      have hu' : u = fun i ↦ (b - a) * v i + a := funext fun i ↦ by simp only [u]; ring
+      rw [hu', h]
+      exact lebesgueFunction_le_lebesgueConstant
+        ⟨div_nonneg (sub_nonneg.2 hx.1) hba.le, (div_le_one hba).2 (sub_le_sub_right hx.2 a)⟩
+    rw [eq_interpolate hu hdeg]
+    exact (abs_eval_interpolate_le hnode x).trans (mul_le_mul_of_nonneg_right hΛ hDε)
+  rw [eval_sub] at hpq
+  linarith [(abs_sub_le (f x) (p.eval x) (q.eval x)).trans (add_le_add (hD x hx) hpq)]
 
 end TauCeti

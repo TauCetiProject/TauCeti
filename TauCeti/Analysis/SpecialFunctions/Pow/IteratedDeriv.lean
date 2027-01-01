@@ -15,10 +15,11 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 # Derivatives of a smooth function of `t` and a power of `t`
 
 Let `0 ≤ β ≤ 1`, and let `Φ` be of class `C^m` on the closed rectangle `[0, T] × [0, T^β]`. The
-function `t ↦ Φ(t, t^β)` is `C^m` on `(0, T]`, but for `β < 1` its derivatives are in general
-unbounded at `0`. They grow no faster than those of `t^β` itself: the derivative of order `j`, for
-`1 ≤ j ≤ m`, is at most a constant times `t^(β - j)`. Solutions of weakly singular Volterra
-equations have this form, with `β = 1 - α` for a kernel with the singularity `(t - s)^(-α)`.
+function `t ↦ Φ(t, t^β)` is `C^m` on `(0, T]`, but for `0 < β < 1` its derivatives are in general
+unbounded at `0`. For `0 ≤ β ≤ 1` the derivative of order `j`, `1 ≤ j ≤ m`, is at most a constant
+times `t^(β - j)`, which for `0 < β < 1` is the growth of the derivative of `t^β` itself. Solutions
+of weakly singular Volterra equations have this form, with `β = 1 - α` for a kernel with the
+singularity `(t - s)^(-α)`.
 
 ## Main results
 

@@ -9,16 +9,14 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Algebra.Polynomial.BigOperators
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.MeanValue
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Polynomial.TaylorApproximation
 
 /-!
 # The Peano kernel of a quadrature rule
@@ -296,17 +294,12 @@ theorem integral_sub_sum_eq_integral_peanoKernel {ι : Type*} [Fintype ι] {a b 
     have hxa : ∀ i, x i = a := fun i ↦ le_antisymm (hx i).2 (hx i).1
     simp [hxa, ← Finset.sum_mul, ← hone]
   set g := iteratedDerivWithin (m + 1) f (Icc a b)
-  set P : ℝ[X] := ∑ j ∈ Finset.range (m + 1),
-    C ((j ! : ℝ)⁻¹ * iteratedDerivWithin j f (Icc a b) a) * (X - C a) ^ j
+  obtain ⟨P, hPdeg, hP⟩ := exists_polynomial_eval_eq_taylorWithinEval f m (Icc a b) a
   set R : ℝ → ℝ := fun y ↦
     (m ! : ℝ)⁻¹ * ∫ t in a..b, (if t < y then (y - t) ^ m else 0) * g t
   -- On `[a, b]`, `f` is its Taylor polynomial `P` at `a` plus the integral remainder `R`.
   have hrep : ∀ y ∈ Icc a b, f y = P.eval y + R y := fun y hy ↦ by
-    have hP : P.eval y = ∑ j ∈ Finset.range (m + 1),
-        (j ! : ℝ)⁻¹ * (y - a) ^ j * iteratedDerivWithin j f (Icc a b) a := by
-      simp only [P, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_sub, eval_X]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [hP]
+    rw [hP, taylor_within_apply]
     exact eq_taylor_add_integral_truncatedPow hab hf hy
   -- `R = f - P` on `[a, b]`, so `R` is integrable there.
   have hRint : IntervalIntegrable R volume a b := by
@@ -324,11 +317,6 @@ theorem integral_sub_sum_eq_integral_peanoKernel {ι : Type*} [Fintype ι] {a b 
       Finset.sum_congr rfl fun i _ ↦ by rw [hrep (x i) (hx i)]]
     simp only [mul_add, Finset.sum_add_distrib]
     ring
-  have hPdeg : P.natDegree ≤ m := natDegree_sum_le_of_forall_le _ _ fun j hj ↦ by
-    refine (natDegree_C_mul_le _ _).trans <|
-      (natDegree_pow_le_of_le j (natDegree_X_sub_C_le a)).trans ?_
-    have := Finset.mem_range.1 hj
-    omega
   rw [hsplit, hexact P hPdeg, sub_self, zero_add,
     ← integral_sub_sum_integral_truncatedPow_mul hab.le w x m
       (hf.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab))]

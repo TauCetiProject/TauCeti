@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
+import TauCeti.Topology.ContinuousMap.MkD
 
 /-!
 # Superposition on continuous maps with values in a convex set
@@ -17,15 +18,15 @@ smooth extension to a neighbourhood of `s`. The superposition operator `h ↦ f 
 `C^n`, in the uniform norm, on the set of the continuous maps `h : K → E` with values in `s`.
 
 The operator is totalized by `ContinuousMap.mkD`, since `f ∘ h` need not be continuous when `h`
-leaves `s`. The corresponding statement at a single map whose range lies in an open set is
-`ContinuousMap.contDiffAt_mkD_comp`.
+leaves `s`; its values are given by `ContinuousOn.mkD_comp_apply`, and its continuity is
+`ContinuousOn.continuousOn_mkD_comp`. The corresponding statement at a single map whose range lies
+in an open set is `ContinuousMap.contDiffAt_mkD_comp`.
 
 ## Main results
 
-* `ContinuousOn.mkD_comp_apply`: the totalized composition of a map continuous on `s` with a
-  continuous map with values in `s` is the pointwise composition.
-* `ContinuousOn.continuousOn_mkD_comp`: superposition with a map continuous on a set `s` is
-  continuous on the continuous maps with values in `s`.
+* `ContinuousMap.hasFDerivWithinAt_mkD_comp`: if `f` has the continuous derivative `f'` on a convex
+  set `s`, the derivative of superposition at a map `g` with values in `s`, within the continuous
+  maps with values in `s`, is `k ↦ (t ↦ f' (g t) (k t))`.
 * `HasFTaylorSeriesUpToOn.contDiffOn_mkD_comp`: superposition with a map that has a Taylor series
   up to order `n` on a convex set `s` is `C^n` on the continuous maps with values in `s`.
 
@@ -42,38 +43,14 @@ open scoped ContDiff
 
 universe u v
 
-variable {K : Type*} [TopologicalSpace K]
+variable {K : Type*} [TopologicalSpace K] [CompactSpace K]
+  {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- If `f` is continuous on `s` and the continuous map `h` has values in `s`, then the totalized
-composition `mkD (f ∘ h) default` has the values of `f ∘ h`. -/
-theorem ContinuousOn.mkD_comp_apply {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    {f : X → Y} {s : Set X} (hf : ContinuousOn f s) {h : C(K, X)} (hh : ∀ t, h t ∈ s)
-    (default : C(K, Y)) (t : K) : mkD (fun t ↦ f (h t)) default t = f (h t) :=
-  mkD_apply_of_continuous (hf.comp_continuous h.continuous hh)
-
-/-- If `f` is continuous on `s`, then `h ↦ f ∘ h` is continuous, in the compact-open topology, on
-the set of the continuous maps with values in `s`. -/
-theorem ContinuousOn.continuousOn_mkD_comp {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] {f : X → Y} {s : Set X} (hf : ContinuousOn f s) (default : C(K, Y)) :
-    ContinuousOn (fun h : C(K, X) ↦ mkD (fun t ↦ f (h t)) default) {h | ∀ t, h t ∈ s} := by
-  -- The operator factors through `C(K, s)`, whose topology is induced from `C(K, X)`.
-  let j (h : {h : C(K, X) | ∀ t, h t ∈ s}) : C(K, s) :=
-    ⟨fun t ↦ ⟨h.val t, h.property t⟩, by fun_prop⟩
-  have hj : Continuous j := (isInducing_postcomp
-    (⟨Subtype.val, continuous_subtypeVal⟩ : C(s, X)) .subtypeVal).continuous_iff.2
-      continuous_subtypeVal
-  rw [continuousOn_iff_continuous_domRestrict]
-  refine ((continuous_postcomp ⟨s.domRestrict f, hf.domRestrict⟩).comp hj).congr fun h ↦ ?_
-  exact ContinuousMap.ext fun t ↦ (hf.mkD_comp_apply h.property default t).symm
-
-variable [CompactSpace K]
-
-variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- On the continuous maps with values in a convex set `s` on which `f` has the continuous
-derivative `f'`, the operator `h ↦ f ∘ h` has at `g` the derivative `k ↦ (t ↦ f' (g t) (k t))`. -/
-private theorem hasFDerivWithinAt_mkD_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    {f : E → F} {f' : E → E →L[ℝ] F} {s : Set E} (hs : Convex ℝ s)
+/-- **The derivative of superposition on a convex set.** On the continuous maps with values in a
+convex set `s` on which `f` has the continuous derivative `f'`, the operator `h ↦ f ∘ h` has at `g`
+the derivative `k ↦ (t ↦ f' (g t) (k t))`. The set `s` need not be open. -/
+theorem ContinuousMap.hasFDerivWithinAt_mkD_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : E → F} {f' : E → E →L[ℝ] F} {s : Set E} (hs : Convex ℝ s)
     (hf : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x) (hf' : ContinuousOn f' s) (default : C(K, F))
     {g : C(K, E)} (hg : ∀ t, g t ∈ s) :
     HasFDerivWithinAt (fun h : C(K, E) ↦ mkD (fun t ↦ f (h t)) default)
