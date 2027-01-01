@@ -39,7 +39,7 @@ is not assumed that `G(K)` or `M` is unimodular; for reductive `G` the group `G(
 `TauCeti.reductiveCommHopfAlgProperty.modularCharacter_eq_one`, and `N` always is, by
 `BialgHom.modularCharacter_unipotent_eq_one`.
 
-The formula is the case of `MeasureTheory.lintegral_iwasawa_eq_of_isOpen` in which the Levi
+The formula is the case of `MeasureTheory.lintegral_mul_iwasawa_eq_of_isOpen` in which the Levi
 subgroup normalizes `N` and the limit homomorphism `P(λ) → Z(λ)` preserves integral points. For
 `GL₂` and its diagonal torus see `TauCeti.GL2.lintegral_iwasawa`.
 
@@ -116,14 +116,14 @@ theorem lintegral_iwasawa {f : WithConv (K ⊗[𝒪[K]] H →ₐ[K] K) → ℝ�
     κ univ * ν ((integralPoints 𝒪[K] K H).subgroupOf (levi K (l.baseChangeCocharacter K))) *
       lam ((integralPoints 𝒪[K] K H).subgroupOf (unipotent K (l.baseChangeCocharacter K))) /
         μ (integralPoints 𝒪[K] K H) * ∫⁻ g, f g ∂μ := by
-  rw [← Subgroup.comap_subtype, ← lintegral_iwasawa_eq_of_isOpen (κ := κ) (ν := ν) (lam := lam)
+  rw [← Subgroup.comap_subtype, ← lintegral_mul_iwasawa_eq_of_isOpen (κ := κ) (ν := ν) (lam := lam)
     (i := (levi K (l.baseChangeCocharacter K)).subtype) μ
     (isOpen_integralPoints H isOpenEmbedding_ofId_integer.isOpen_range) continuous_subtypeVal
     (exists_eq_unipotent_mul_levi_mul_integralPoints hl)
     (fun m f _ ↦ lintegral_levi_conj lam m f) levi_mem_integralPoints_of_mul_mem hf]
-  refine lintegral_congr fun k ↦ lintegral_congr fun m ↦ ?_
-  simpa [mul_assoc] using ((l.baseChangeCocharacter K).lintegral_unipotent_conj lam
-    (leviToParabolic K _ m) fun x ↦ f (x * m * k)).symm
+  simp only [Subgroup.subtype_apply, ENNReal.ofReal_inv_of_pos (coe_normalizedAbsoluteValue_pos _),
+    ← ENNReal.ofReal_coe_nnreal]
+  norm_cast
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
