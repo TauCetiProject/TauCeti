@@ -6,12 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LocalizedModule.Away
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.Module
+public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.Algebra.Module.LocalizedModule.Basic
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Module.LocalizedModule.Mk
+import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.FreeModule.Filtration
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Localizations of modules away from an element
@@ -28,6 +35,11 @@ module is described by divisibility rather than by an existing action of the loc
 particular, for `R = ℤ` it turns a uniquely `r`-divisible abelian group into a module over
 `ℤ[r⁻¹]`.
 
+Let `A` be an algebra over a ring `R`, let `a ∈ A`, and let `M` be an `A`-module on which `a` acts
+injectively. If `M` and `M / a M` are free over `R`, then so is the localization `M_a`. For `M_a` is
+the increasing union of the submodules `a⁻ᵏ M`, all isomorphic to `M`, with successive quotients
+isomorphic to `M / a M`.
+
 ## Main statements
 
 * `IsLocalizedModule.Away.pow_smul_eq_zero_of_pow_smul_eq`: if `fᵏ σ = φ x` and `(f g)ⁿ x = 0`,
@@ -39,6 +51,8 @@ particular, for `R = ℤ` it turns a uniquely `r`-divisible abelian group into a
   power can be chosen for finitely many elements.
 * `IsLocalizedModule.injective_of_isSMulRegular_powers`: `l : M →ₗ[R] Mᵣ` is injective when `r` is
   `M`-regular.
+* `Module.Free.of_isLocalizedModule_powers`, `Module.Free.of_isLocalization_away`: freeness of
+  `M_a` and `A_a` over the base ring.
 * `TauCeti.isLocalizedModule_id_of_bijective_smul` (in `LocalizedModule/Basic.lean`): if every
   element of a submonoid `S` acts bijectively, the identity is a localization map at `S`.
 * `Function.Bijective.isLocalizedModule_id_powers`: if multiplication by `r` is bijective, the
@@ -153,3 +167,58 @@ theorem bijective_smul_of_localizationAwayModule (E : Type*) [CommSemiring E] [A
   exact (Module.End.isUnit_iff _).mp (hloc.map_units ⟨r, hr⟩)
 
 end TauCeti
+
+section Free
+
+open scoped Pointwise
+
+/-- **Freeness of a localization away from an element.** Let `a` be an element of an `R`-algebra
+`A`, and let `M` be an `A`-module on which `a` acts injectively. If `M` and `M / a M` are free over
+`R`, then so is the localization of `M` at the powers of `a`. -/
+theorem Module.Free.of_isLocalizedModule_powers {R A M M' : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+    [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M'] {a : A}
+    (g : M →ₗ[A] M') [IsLocalizedModule (.powers a) g] (ha : IsSMulRegular M a)
+    [Module.Free R M] [Module.Free R (QuotSMulTop a M)] : Module.Free R M' := by
+  let : AddCommGroup M' := Module.addCommMonoidToAddCommGroup A
+  -- The map `φ k` sends `m` to `m / a ^ k`. The filtration of `M'` is by the ranges of the `φ k`.
+  let φ (k : ℕ) : M →ₗ[R] M' :=
+    (IsLocalizedModule.mk'LinearMap g (Submonoid.pow a k)).restrictScalars R
+  have φ_apply (k : ℕ) (m : M) : φ k m = IsLocalizedModule.mk' g m (Submonoid.pow a k) :=
+    IsLocalizedModule.mk'LinearMap_apply g _ m
+  have hφ (k : ℕ) : Function.Injective (φ k) := (injective_iff_map_eq_zero _).mpr fun m hm ↦
+    (map_eq_zero_iff g (IsLocalizedModule.injective_of_isSMulRegular_powers g ha)).mp <|
+      (IsLocalizedModule.mk'_eq_zero _).mp ((φ_apply k m).symm.trans hm)
+  have hsucc (k : ℕ) (m : M) : φ (k + 1) (a • m) = φ k m := by
+    rw [φ_apply, φ_apply, ← IsLocalizedModule.mk'_cancel_left g m (Submonoid.pow a 1)]
+    congr 1
+    · simp [Submonoid.smul_def, Submonoid.pow_apply]
+    · exact Subtype.ext (by simp [Submonoid.pow_apply, pow_succ'])
+  have hle (k : ℕ) : (φ k).range ≤ (φ (k + 1)).range := by
+    rintro _ ⟨m, rfl⟩
+    exact ⟨a • m, hsucc k m⟩
+  refine .of_filtration (fun k ↦ (φ k).range) (monotone_nat_of_le_succ hle)
+    (.of_equiv (LinearEquiv.ofInjective _ (hφ 0))) ?_ fun k ↦ ?_
+  · refine eq_top_iff.mpr fun x _ ↦ ?_
+    obtain ⟨⟨m, _, k, rfl⟩, rfl⟩ := IsLocalizedModule.mk'_surjective (.powers a) g x
+    exact Submodule.mem_iSup_of_mem k ⟨m, φ_apply k m⟩
+  · -- Division by `a ^ (k + 1)` identifies the subquotient with `M / a M`.
+    have e := LinearMap.cokerEquivOfComp (f := (LinearMap.lsmul A M a).restrictScalars R)
+      (g := Submodule.inclusion (hle k)) (LinearEquiv.ofInjective _ (hφ k))
+      (LinearEquiv.ofInjective _ (hφ (k + 1))) (LinearMap.ext fun m ↦ Subtype.ext (hsucc k m))
+    rw [Submodule.range_inclusion, LinearMap.range_restrictScalars, ← Submodule.map_top] at e
+    exact .of_equiv
+      ((Submodule.Quotient.restrictScalarsEquiv R (a • ⊤ : Submodule A M)).symm.trans e)
+
+/-- Let `a` be a non-zero-divisor of a commutative `R`-algebra `A`. If `A` and `A / (a)` are free
+over `R`, then so is the localization `B` of `A` away from `a`. -/
+theorem Module.Free.of_isLocalization_away {R A : Type*} (B : Type*) [CommRing R] [CommRing A]
+    [CommSemiring B] [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B] {a : A}
+    [IsLocalization.Away a B] (ha : a ∈ nonZeroDivisors A) [Module.Free R A]
+    [Module.Free R (A ⧸ Ideal.span {a})] : Module.Free R B := by
+  have : Module.Free R (QuotSMulTop a A) :=
+    .of_equiv ((QuotSMulTop.equivQuotSpanSingleton a).restrictScalars R).symm
+  exact .of_isLocalizedModule_powers (a := a) (Algebra.linearMap A B)
+    ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors a).mpr ha)
+
+end Free

@@ -61,6 +61,8 @@ non-discrete totally disconnected topological group admitting a compact open pro
 * `TauCeti.hasUnitProOrder_iff_forall_profiniteOrder_ne_zero`,
   `TauCeti.hasUnitProOrder_iff_forall_dvd_profiniteOrder`: equivalence with every prime dividing
   `TauCeti.profiniteOrder U` casting to a unit of `A`.
+* `TauCeti.hasUnitProOrder_of_algebra`, `IsCompact.hasUnitProOrder_of_algebra`: compact groups and
+  compact subgroups have invertible pro-order in characteristic zero.
 * `TauCeti.HasUnitProOrder.of_isOpen`, `TauCeti.HasUnitProOrder.openSubgroup`,
   `OpenSubgroup.hasUnitProOrder_and_isUnit_index_iff`: open-subgroup inheritance and the index
   multiplicativity equivalence on compact groups.
@@ -171,6 +173,17 @@ algebra over a characteristic-zero semifield `K`, for instance in every `ℚ`-al
 theorem hasUnitProOrder_of_algebra (K : Type*) [Semifield K] [CharZero K] [Algebra K A]
     [SeparatelyContinuousMul U] [CompactSpace U] : HasUnitProOrder A U :=
   fun _ ↦ isUnit_natCast_of_ne_zero K Nat.card_pos.ne'
+
+/-- Every compact subgroup of a group with separately continuous multiplication has invertible
+pro-order in any algebra over a characteristic-zero semifield `K`. The subgroup may be bundled, for
+instance as an `OpenSubgroup`. -/
+theorem _root_.IsCompact.hasUnitProOrder_of_algebra [SeparatelyContinuousMul U] {S : Type*}
+    [SetLike S U] [SubgroupClass S U] {V : S} (hV : IsCompact (V : Set U)) (K : Type*)
+    [Semifield K] [CharZero K] [Algebra K A] : HasUnitProOrder A V :=
+  have := isCompact_iff_compactSpace.1 hV
+  have : SeparatelyContinuousMul V :=
+    Topology.IsInducing.separatelyContinuousMul (SubgroupClass.subtype V) .subtypeVal
+  TauCeti.hasUnitProOrder_of_algebra K
 
 /-- Invertible pro-order is preserved along semiring homomorphisms. -/
 theorem HasUnitProOrder.map {B : Type w} [Semiring B] (hU : HasUnitProOrder A U) (f : A →+* B) :
