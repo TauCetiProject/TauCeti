@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.LogConcave
 public import TauCeti.Probability.Moments.ThinShell.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
@@ -15,18 +14,18 @@ import TauCeti.MeasureTheory.Integral.Pi
 # Thin-shell quantities of product measures
 
 Let `ν i` be probability measures on `ℝ` with mean `0` and second moment `1`, and let `μ` be their
-product, as a measure on `EuclideanSpace ℝ ι`. Then `μ` is isotropic, and its thin-shell
-quantities are given by the third and fourth moments of the factors: the thin-shell variance is
-`∑ i, (∫ x⁴ ∂ν i - 1)`, and the vector of mixed third moments `∫ ‖x‖² x ∂μ` has coordinates
-`∫ x³ ∂ν i`. For `n` equal factors the thin-shell variance is `n (∫ x⁴ - 1)` and the directional
-width is `|∫ x³|`, whatever the dimension. So products of skewed laws bound the directional width
-from below in every dimension.
+product, as a measure on `EuclideanSpace ℝ ι`. Then `μ` is isotropic
+(`TauCeti.isCenteredWithCovariance_map_toLp_pi`), and its thin-shell quantities are given by the
+third and fourth moments of the factors. If the fourth moments are finite, then the thin-shell
+variance is `∑ i, (∫ x⁴ ∂ν i - 1)`. If the third moments are finite, then the vector of mixed third
+moments `∫ ‖x‖² x ∂μ` has coordinates `∫ x³ ∂ν i`. Under the same assumptions, for `n ≥ 1` equal
+factors the thin-shell variance is `n (∫ x⁴ - 1)` and the directional width is `|∫ x³|`, whatever
+the dimension. So products of skewed laws bound the directional width from below in every positive
+dimension.
 
 ## Main results
 
-* `TauCeti.isCenteredWithCovariance_map_toLp_pi`: the product is isotropic.
-* `TauCeti.hasLogConcaveDensity_map_toLp_pi`: it is log-concave when the factors are.
-* `TauCeti.thinShellVar_map_toLp_pi`: its thin-shell variance.
+* `TauCeti.thinShellVar_map_toLp_pi`: the thin-shell variance of the product.
 * `TauCeti.integral_norm_sq_smul_map_toLp_pi`, `TauCeti.directionalThinShellWidth_map_toLp_pi`: its
   third moment vector and its directional thin-shell width;
   `TauCeti.directionalThinShellWidth_map_toLp_pi_const` is the case of equal factors.
@@ -41,49 +40,10 @@ open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
 
-variable {ι : Type*} [Fintype ι] {ν : ι → Measure ℝ}
+variable {ι : Type*} [Fintype ι] {ν : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (ν i)]
 
-/-- A finite product of log-concave measures on `ℝ` is a log-concave measure on Euclidean
-space. -/
-theorem hasLogConcaveDensity_map_toLp_pi [∀ i, SigmaFinite (ν i)]
-    (hν : ∀ i, (ν i).HasLogConcaveDensity volume) :
-    ((Measure.pi ν).map (WithLp.toLp 2)).HasLogConcaveDensity
-      (volume : Measure (EuclideanSpace ℝ ι)) :=
-  (Measure.HasLogConcaveDensity.pi hν).map_linearEquiv (WithLp.linearEquiv 2 ℝ (ι → ℝ)).symm _
-
-variable [∀ i, IsProbabilityMeasure (ν i)]
-
-/-- A product of probability measures on `ℝ` with mean `0` and second moment `1` is isotropic. -/
-theorem isCenteredWithCovariance_map_toLp_pi (h1 : ∀ i, ∫ x, x ∂ν i = 0)
-    (h2 : ∀ i, ∫ x, x ^ 2 ∂ν i = 1) :
-    IsCenteredWithCovariance id LinearMap.id
-      ((Measure.pi ν).map (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)) := by
-  classical
-  have hL (i : ι) : MemLp id 2 (ν i) := (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 <|
-    .of_integral_ne_zero (by simp [h2 i])
-  have hX (i : ι) : MemLp (fun x : ι → ℝ ↦ x i) 2 (Measure.pi ν) :=
-    (hL i).comp_measurePreserving (measurePreserving_eval ν i)
-  have hm (i : ι) : ∫ x : ι → ℝ, x i ∂Measure.pi ν = 0 :=
-    (integral_comp_eval (μ := ν) (i := i) (f := fun x ↦ x) (by fun_prop)).trans (h1 i)
-  have hcov (i j : ι) :
-      cov[fun x : ι → ℝ ↦ x i, fun x ↦ x j; Measure.pi ν] = if i = j then 1 else 0 := by
-    simp only [covariance, hm, sub_zero]
-    split_ifs with hij
-    · subst hij
-      simp only [← sq]
-      rw [integral_comp_eval (μ := ν) (i := i) (f := fun x ↦ x ^ 2) (by fun_prop), h2]
-    · simpa [h1] using integral_comp_eval_mul_comp_eval ν hij (fun x : ℝ ↦ x) fun x : ℝ ↦ x
-  rw [isCenteredWithCovariance_id_map_iff (by fun_prop),
-    isCenteredWithCovariance_iff_covarianceBilin]
-  refine ⟨.of_eval_piLp hX, ?_, fun u v ↦ ?_⟩
-  · ext i
-    rw [eval_integral_piLp fun i ↦ (hX i).integrable one_le_two]
-    exact hm i
-  · rw [covarianceBilin_apply_pi hX]
-    simp [hcov, PiLp.inner_apply, mul_comm]
-
-/-- The thin-shell variance of a product of probability measures on `ℝ` with second moment `1` is
-the sum of the variances `∫ x⁴ ∂ν i - 1` of the squared coordinates. -/
+/-- The thin-shell variance of a product of probability measures on `ℝ` with second moment `1` and
+finite fourth moments is the sum of the variances `∫ x⁴ ∂ν i - 1` of the squared coordinates. -/
 theorem thinShellVar_map_toLp_pi (h2 : ∀ i, ∫ x, x ^ 2 ∂ν i = 1)
     (h4 : ∀ i, Integrable (fun x ↦ x ^ 4) (ν i)) :
     ((Measure.pi ν).map (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)).thinShellVar =
@@ -123,7 +83,7 @@ theorem integrable_norm_sq_smul_map_toLp_pi (h3 : ∀ i, Integrable (fun x ↦ x
   (integrable_map_measure (by fun_prop) (by fun_prop)).2 (integrable_norm_sq_smul_toLp_pi h3)
 
 /-- The third moment vector `∫ ‖x‖² x` of a product of probability measures on `ℝ` with mean `0`
-has the third moments of the factors as coordinates. -/
+and finite third moments has the third moments of the factors as coordinates. -/
 theorem integral_norm_sq_smul_map_toLp_pi (h1 : ∀ i, ∫ x, x ∂ν i = 0)
     (h3 : ∀ i, Integrable (fun x ↦ x ^ 3) (ν i)) :
     ∫ x, ‖x‖ ^ 2 • x ∂(Measure.pi ν).map (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) =
@@ -152,7 +112,8 @@ theorem integral_norm_sq_smul_map_toLp_pi (h1 : ∀ i, ∫ x, x ∂ν i = 0)
   simp [hval]
 
 /-- The directional thin-shell width of a product of `n` probability measures on `ℝ` with mean `0`
-is the Euclidean norm of the vector of their third moments, divided by `√n`. -/
+and finite third moments is the Euclidean norm of the vector of their third moments, divided by
+`√n`. -/
 theorem directionalThinShellWidth_map_toLp_pi (h1 : ∀ i, ∫ x, x ∂ν i = 0)
     (h3 : ∀ i, Integrable (fun x ↦ x ^ 3) (ν i)) :
     ((Measure.pi ν).map
@@ -163,8 +124,9 @@ theorem directionalThinShellWidth_map_toLp_pi (h1 : ∀ i, ∫ x, x ∂ν i = 0)
     integral_norm_sq_smul_map_toLp_pi h1 h3, finrank_euclideanSpace, EuclideanSpace.norm_eq]
   simp
 
-/-- The directional thin-shell width of a product of equal factors with mean `0` is the
-absolute third moment `|∫ x³|` of a factor, in every positive dimension. -/
+/-- The directional thin-shell width of a product of equal factors with mean `0` and finite third
+moment is the absolute value `|∫ x³|` of the third moment of a factor, in every positive
+dimension. -/
 theorem directionalThinShellWidth_map_toLp_pi_const [Nonempty ι] {ν : Measure ℝ}
     [IsProbabilityMeasure ν] (h1 : ∫ x, x ∂ν = 0)
     (h3 : Integrable (fun x ↦ x ^ 3) ν) :

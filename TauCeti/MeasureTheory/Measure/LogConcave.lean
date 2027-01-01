@@ -66,6 +66,8 @@ position, centred with the identity as covariance operator, which again has a lo
   `MeasureTheory.Measure.HasLogConcaveDensity.map_linearMap`,
   `MeasureTheory.Measure.HasLogConcaveDensity.map_affineMap`: stability under convolution,
   products, marginals and surjective affine maps.
+* `MeasureTheory.Measure.HasLogConcaveDensity.map_toLp_pi`: a finite product of log-concave measures
+  on `ℝ` is a log-concave measure on Euclidean space.
 * `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
   nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
 * `TauCeti.LogConcave.iSup_ne_top`: such a function is bounded.
@@ -76,7 +78,8 @@ position, centred with the identity as covariance operator, which again has a lo
 * `MeasureTheory.Measure.HasLogConcaveDensity.exists_integrable_exp_mul_norm`: a finite measure
   with a log-concave Haar density has an exponential moment.
 * `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
-  finite order.
+  finite order; `MeasureTheory.Measure.HasLogConcaveDensity.memLp_norm_sq` is the square
+  integrability of `‖x‖ ^ 2`.
 * `MeasureTheory.Measure.HasLogConcaveDensity.covarianceBilin_self_pos`: the covariance of a
   nonzero finite measure with a log-concave Haar density is positive definite.
 * `MeasureTheory.Measure.HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id`: a
@@ -559,6 +562,14 @@ theorem HasLogConcaveDensity.map_linearEquiv (hμ : μ.HasLogConcaveDensity ρ)
     exact hf.comp m.symm.measurable
   · exact hfc.comp_affineMap e.symm.toAffineMap
 
+/-- A finite product of log-concave measures on `ℝ` is a log-concave measure on Euclidean
+space. -/
+theorem HasLogConcaveDensity.map_toLp_pi {ι : Type*} [Fintype ι] {ν : ι → Measure ℝ}
+    [∀ i, SigmaFinite (ν i)] (hν : ∀ i, (ν i).HasLogConcaveDensity volume) :
+    ((Measure.pi ν).map (WithLp.toLp 2)).HasLogConcaveDensity
+      (volume : Measure (EuclideanSpace ℝ ι)) :=
+  (HasLogConcaveDensity.pi hν).map_linearEquiv (WithLp.linearEquiv 2 ℝ (ι → ℝ)).symm _
+
 /-- A surjective linear map sends a measure with a log-concave Haar density to a measure
 with a log-concave density relative to any Haar measure on the target. This includes
 projections onto arbitrary subspaces. -/
@@ -624,6 +635,13 @@ theorem HasLogConcaveDensity.memLp_id [IsFiniteMeasure μ] (hμ : μ.HasLogConca
   lift p to NNReal using hp
   exact (memLp_norm_iff aestronglyMeasurable_id).1
     (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet h0 p)
+
+/-- The squared norm is square integrable under a finite measure with a log-concave Haar density. -/
+theorem HasLogConcaveDensity.memLp_norm_sq [IsFiniteMeasure μ] (hμ : μ.HasLogConcaveDensity ρ) :
+    MemLp (fun x ↦ ‖x‖ ^ 2) 2 μ :=
+  (memLp_two_iff_integrable_sq (by fun_prop)).2 <|
+    ((hμ.memLp_id 4 (by norm_num)).integrable_norm_pow four_ne_zero).congr <|
+      .of_forall fun x ↦ by simp [← pow_mul]
 
 end MeasureTheory.Measure
 

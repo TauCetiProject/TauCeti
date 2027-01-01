@@ -34,8 +34,9 @@ covered, by isometry invariance. Independent centred exponential coordinates giv
 
 ## Main results
 
-* `MeasureTheory.Measure.HasLogConcaveDensity.thinShellVar_le`: the thin-shell variance of an
-  isotropic log-concave probability measure is at most a universal multiple of `n²`.
+* `MeasureTheory.Measure.HasLogConcaveDensity.thinShellVar_le`: the thin-shell variance of a
+  log-concave probability measure with mean squared radius `n`, for instance an isotropic one, is at
+  most a universal multiple of `n²`.
 * `TauCeti.two_le_supDirectionalThinShellWidth`: `2 ≤ τ_n` for `n ≥ 1`.
 * `TauCeti.supThinShellWidth_le_sqrt_of_thinShellVar_le` and
   `TauCeti.supDirectionalThinShellWidth_le_sqrt_of_thinShellVar_le`: a bound `C n` for the
@@ -68,24 +69,24 @@ open TauCeti
 
 namespace MeasureTheory.Measure.HasLogConcaveDensity
 
-/-- The thin-shell variance of an isotropic log-concave probability measure in dimension `n` is at
-most `(8 e^{7/2})⁴ n²`. -/
+/-- The thin-shell variance of a log-concave probability measure in dimension `n`, with mean squared
+radius `n`, is at most `(8 e^{7/2})⁴ n²`. This holds in particular in isotropic position. -/
 theorem thinShellVar_le (hμ : μ.HasLogConcaveDensity volume)
-    (h : IsCenteredWithCovariance id LinearMap.id μ) :
+    (hmean : ∫ x, ‖x‖ ^ 2 ∂μ = (finrank ℝ E : ℝ)) :
     μ.thinShellVar ≤ (8 * Real.exp (7 / 2)) ^ 4 * (finrank ℝ E : ℝ) ^ 2 := by
   have h4 : MemLp id 4 μ := hμ.memLp_id 4 (by norm_num)
-  have hmean : ∫ x, ‖x‖ ^ 2 ∂μ = finrank ℝ E := by simpa using h.integral_norm_sq
   have hrev := (LinearMap.id : E →ₗ[ℝ] E).eLpNorm_le_ofReal_mul_eLpNorm (μ := μ)
     (fun _ h0 h1 ↦ hμ.hasPrekopaLeindler h0 h1 (hasPrekopaLeindler_of_isAddHaarMeasure _ h0 h1))
     one_le_two (show (2 : ℝ≥0∞) ≤ 4 by norm_num) (by norm_num)
   have h2r : (2 : ℝ≥0∞).toReal = (2 : ℕ) := by norm_num
   have h4r : (4 : ℝ≥0∞).toReal = (4 : ℕ) := by norm_num
   rw [LinearMap.id_coe, h4.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num),
-    h.memLp.eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num),
+    (hμ.memLp_id 2 (by norm_num)).eLpNorm_eq_integral_rpow_norm (by norm_num) (by norm_num),
     ← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_le_ofReal_iff (by positivity)] at hrev
   simp only [h2r, h4r, Real.rpow_natCast, id_eq, hmean] at hrev
   have hI : 0 ≤ ∫ x, ‖x‖ ^ 4 ∂μ := integral_nonneg fun _ ↦ by positivity
-  calc μ.thinShellVar = variance (fun x ↦ ‖x‖ ^ 2) μ := h.thinShellVar_eq_variance
+  calc μ.thinShellVar = variance (fun x ↦ ‖x‖ ^ 2) μ :=
+        μ.thinShellVar_eq_variance (by fun_prop) hmean
     _ ≤ ∫ x, (‖x‖ ^ 2) ^ 2 ∂μ := variance_le_expectation_sq (by fun_prop)
     _ = ((∫ x, ‖x‖ ^ 4 ∂μ) ^ (((4 : ℕ) : ℝ)⁻¹)) ^ 4 := by
         rw [Real.rpow_inv_natCast_pow hI (by norm_num)]
@@ -97,13 +98,6 @@ theorem thinShellVar_le (hμ : μ.HasLogConcaveDensity volume)
         ring
     _ = _ := by rw [Real.rpow_inv_natCast_pow (by positivity) two_ne_zero]
 
-/-- The squared norm is square integrable under a log-concave probability measure. -/
-private theorem memLp_norm_sq (hμ : μ.HasLogConcaveDensity volume) :
-    MemLp (fun x ↦ ‖x‖ ^ 2) 2 μ :=
-  (memLp_two_iff_integrable_sq (by fun_prop)).2 <|
-    ((hμ.memLp_id 4 (by norm_num)).integrable_norm_pow four_ne_zero).congr <|
-      .of_forall fun x ↦ by simp [← pow_mul]
-
 /-- The directional thin-shell width of an isotropic log-concave probability measure in
 dimension `n` is at most `(8 e^{7/2})² √n`. -/
 theorem directionalThinShellWidth_le (hμ : μ.HasLogConcaveDensity volume)
@@ -111,7 +105,8 @@ theorem directionalThinShellWidth_le (hμ : μ.HasLogConcaveDensity volume)
     μ.directionalThinShellWidth ≤ (8 * Real.exp (7 / 2)) ^ 2 * √(finrank ℝ E) := by
   refine (h.directionalThinShellWidth_le hμ.memLp_norm_sq).trans ?_
   rw [Real.sqrt_le_left (by positivity), mul_pow, Real.sq_sqrt (by positivity), ← pow_mul]
-  refine div_le_of_le_mul₀ (by positivity) (by positivity) ((hμ.thinShellVar_le h).trans_eq ?_)
+  refine div_le_of_le_mul₀ (by positivity) (by positivity)
+    ((hμ.thinShellVar_le (by simpa using h.integral_norm_sq)).trans_eq ?_)
   ring
 
 end MeasureTheory.Measure.HasLogConcaveDensity

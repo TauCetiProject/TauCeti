@@ -89,6 +89,26 @@ theorem thinShellWidth_sq_le (μ : Measure E) [IsFiniteMeasure μ]
         (by nlinarith [Real.sq_sqrt hn'.le, norm_nonneg x, Real.sqrt_nonneg n]) (sq_nonneg _)
     _ = (‖x‖ ^ 2 - n) ^ 2 := by rw [← mul_pow, mul_comm, ← sq_sub_sq, Real.sq_sqrt hn'.le]
 
+/-- For a probability measure with mean squared radius equal to the dimension `n`, the thin-shell
+width is at most `√(2 n)`. -/
+theorem thinShellWidth_le_sqrt (μ : Measure E) [IsProbabilityMeasure μ]
+    (hmean : ∫ x, ‖x‖ ^ 2 ∂μ = (finrank ℝ E : ℝ)) :
+    μ.thinShellWidth ≤ √(2 * finrank ℝ E) := by
+  rw [thinShellWidth_def]
+  rcases eq_or_ne (finrank ℝ E) 0 with hn | hn
+  · simp [hn, hmean]
+  have h2 : Integrable (fun x : E ↦ ‖x‖ ^ 2) μ :=
+    .of_integral_ne_zero (hmean.trans_ne (Nat.cast_ne_zero.2 hn))
+  refine Real.sqrt_le_sqrt ?_
+  calc ∫ x, (‖x‖ - √(finrank ℝ E)) ^ 2 ∂μ ≤ ∫ x, (‖x‖ ^ 2 + finrank ℝ E) ∂μ := by
+        refine integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
+          (h2.add (integrable_const _)) (.of_forall fun x ↦ ?_)
+        have := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (finrank ℝ E))
+        nlinarith [mul_nonneg (norm_nonneg x) (Real.sqrt_nonneg (finrank ℝ E))]
+    _ = 2 * finrank ℝ E := by
+        rw [integral_add h2 (integrable_const _), hmean]
+        simp [two_mul]
+
 /-- When the mean squared radius equals the dimension, thin-shell variance is the
 variance of the squared radius. -/
 theorem thinShellVar_eq_variance (μ : Measure E)
@@ -281,19 +301,8 @@ variable {μ : Measure E} [FiniteDimensional ℝ E] [IsProbabilityMeasure μ]
 
 /-- In isotropic position in dimension `n` the thin-shell width is at most `√(2 n)`. -/
 theorem thinShellWidth_le_sqrt (h : IsCenteredWithCovariance id LinearMap.id μ) :
-    μ.thinShellWidth ≤ √(2 * finrank ℝ E) := by
-  have h2 : Integrable (fun x : E ↦ ‖x‖ ^ 2) μ := h.memLp.integrable_norm_pow two_ne_zero
-  have hmean : ∫ x, ‖x‖ ^ 2 ∂μ = finrank ℝ E := by simpa using h.integral_norm_sq
-  rw [Measure.thinShellWidth_def]
-  refine Real.sqrt_le_sqrt ?_
-  calc ∫ x, (‖x‖ - √(finrank ℝ E)) ^ 2 ∂μ ≤ ∫ x, (‖x‖ ^ 2 + finrank ℝ E) ∂μ := by
-        refine integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
-          (h2.add (integrable_const _)) (.of_forall fun x ↦ ?_)
-        have := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (finrank ℝ E))
-        nlinarith [mul_nonneg (norm_nonneg x) (Real.sqrt_nonneg (finrank ℝ E))]
-    _ = 2 * finrank ℝ E := by
-        rw [integral_add h2 (integrable_const _), hmean]
-        simp [two_mul]
+    μ.thinShellWidth ≤ √(2 * finrank ℝ E) :=
+  μ.thinShellWidth_le_sqrt (by simpa using h.integral_norm_sq)
 
 /-- In isotropic position the thin-shell variance is the variance of the squared radius. -/
 theorem thinShellVar_eq_variance (h : IsCenteredWithCovariance id LinearMap.id μ) :

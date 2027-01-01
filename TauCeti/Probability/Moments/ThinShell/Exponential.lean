@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Moments.ThinShell.Basic
 public import TauCeti.MeasureTheory.Measure.LogConcave
 public import Mathlib.Probability.Distributions.Exponential
-import Mathlib.Tactic.NormNum.NatFactorial
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Exponential.LogConcave
 import TauCeti.Probability.Moments.ThinShell.Product
@@ -53,35 +52,23 @@ private instance : IsProbabilityMeasure centeredExp := by
   rw [centeredExp]
   infer_instance
 
-/-- The moments of the centred standard exponential law, by the binomial formula. -/
 private theorem integral_pow_centeredExp (k : ℕ) :
-    ∫ x, x ^ k ∂centeredExp =
-      ∑ m ∈ Finset.range (k + 1), (m.factorial : ℝ) * (-1) ^ (k - m) * k.choose m := by
+    ∫ x, x ^ k ∂centeredExp = ∫ x, (x - 1⁻¹) ^ k ∂expMeasure 1 := by
   rw [centeredExp, integral_map (by fun_prop) (by fun_prop)]
-  simp_rw [add_pow]
-  rw [integral_finsetSum _ fun m _ ↦
-    ((Probability.integrable_pow_expMeasure m).mul_const _).mul_const _]
-  simp [integral_mul_const, Probability.integral_pow_expMeasure one_pos]
+  simp [sub_eq_add_neg]
 
 private theorem integral_id_centeredExp : ∫ x, x ∂centeredExp = 0 := by
-  simpa [Finset.sum_range_succ] using integral_pow_centeredExp 1
+  simpa [numDerangements] using
+    (integral_pow_centeredExp 1).trans (Probability.integral_sub_inv_pow_expMeasure one_pos 1)
 
 private theorem integral_sq_centeredExp : ∫ x, x ^ 2 ∂centeredExp = 1 := by
-  rw [integral_pow_centeredExp]
-  norm_num [Finset.sum_range_succ, Nat.factorial, Nat.choose]
-
-private theorem integral_pow_three_centeredExp : ∫ x, x ^ 3 ∂centeredExp = 2 := by
-  rw [integral_pow_centeredExp]
-  norm_num [Finset.sum_range_succ, Nat.factorial, Nat.choose]
-
-private theorem integral_pow_four_centeredExp : ∫ x, x ^ 4 ∂centeredExp = 9 := by
-  rw [integral_pow_centeredExp]
-  norm_num [Finset.sum_range_succ, Nat.factorial, Nat.choose]
+  rw [integral_pow_centeredExp, Probability.integral_sub_inv_pow_expMeasure one_pos]
+  simp [numDerangements]
 
 private theorem integrable_pow_centeredExp (k : ℕ) :
-    Integrable (fun x ↦ x ^ k) centeredExp :=
-  ((((Probability.hasLogConcaveDensity_expMeasure 1).map_add_right (-1)).memLp_id k
-    (by simp)).integrable_norm_pow').mono (by fun_prop) (.of_forall fun x ↦ by simp)
+    Integrable (fun x ↦ x ^ k) centeredExp := by
+  rw [centeredExp, integrable_map_measure (by fun_prop) (by fun_prop)]
+  exact Probability.integrable_sub_pow_expMeasure 1 k
 
 variable (ι : Type*) [Fintype ι]
 
@@ -104,7 +91,7 @@ instance : IsProbabilityMeasure (centeredExpProduct ι) := by
 /-- The law of independent centred exponential coordinates is log-concave. -/
 theorem hasLogConcaveDensity_centeredExpProduct :
     (centeredExpProduct ι).HasLogConcaveDensity volume :=
-  centeredExpProduct_eq ι ▸ hasLogConcaveDensity_map_toLp_pi fun _ ↦
+  centeredExpProduct_eq ι ▸ .map_toLp_pi fun _ ↦
     (Probability.hasLogConcaveDensity_expMeasure 1).map_add_right (-1)
 
 /-- The law of independent centred exponential coordinates is isotropic. -/
@@ -118,14 +105,16 @@ theorem isCenteredWithCovariance_centeredExpProduct :
     (centeredExpProduct ι).thinShellVar = 8 * Fintype.card ι := by
   rw [centeredExpProduct_eq, thinShellVar_map_toLp_pi (fun _ ↦ integral_sq_centeredExp)
     fun _ ↦ integrable_pow_centeredExp 4]
-  norm_num [integral_pow_four_centeredExp, mul_comm]
+  simp only [integral_pow_centeredExp, Probability.integral_sub_inv_pow_four_expMeasure one_pos]
+  norm_num [mul_comm]
 
 /-- The directional thin-shell width of independent centred exponential coordinates is `2` in every
 positive dimension. -/
 @[simp] theorem directionalThinShellWidth_centeredExpProduct [Nonempty ι] :
     (centeredExpProduct ι).directionalThinShellWidth = 2 := by
   rw [centeredExpProduct_eq, directionalThinShellWidth_map_toLp_pi_const integral_id_centeredExp
-    (integrable_pow_centeredExp 3), integral_pow_three_centeredExp]
+    (integrable_pow_centeredExp 3), integral_pow_centeredExp,
+    Probability.integral_sub_inv_pow_three_expMeasure one_pos]
   norm_num
 
 end TauCeti
