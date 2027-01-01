@@ -35,7 +35,8 @@ In the trivialization at any point, the fiber coordinate of a form at `y` is the
 along the inverse tangent trivialization at `y`
 (`FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd`),
 with no chart-domain hypothesis. Hence a form is `C^n` exactly when its values on the frames of
-these trivializations are (`TauCeti.isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply`).
+these trivializations are (`TauCeti.isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply`,
+pointwise `TauCeti.RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply`).
 
 Smoothness is expressed through the total-space charts of the topological alternating bundle.  The
 module operations use Mathlib's smooth-section API, so this carrier does not require a chosen
@@ -651,6 +652,21 @@ theorem IsSmoothForm.fun_smul_of_continuous [IsManifold I 1 M] {n : WithTop ℕ�
     IsSmoothForm I 0 (fun x ↦ f x • φ x) :=
   (hφ.of_le bot_le).fun_smul (contMDiff_zero_iff.2 hf)
 
+/-- **Regularity of a form at a point, read in the tangent trivialization**: for a
+finite-dimensional model space, a form is `C^n` at `x` as an alternating-bundle section exactly
+when its values on the frame `e.symmL y ∘ v` of the tangent trivialization `e` at `x`, for each
+fixed tuple `v` of model vectors, are `C^n` at `x`. -/
+theorem RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply [IsManifold I 1 M]
+    [FiniteDimensional ℝ E] {n : WithTop ℕ∞} {φ : RoughForm I M F k} {x : M} :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+        (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (φ y)) x ↔
+      ∀ v : Fin k → E, ContMDiffAt I 𝓘(ℝ, F) n
+        (fun y ↦ φ y ((trivializationAt E (TangentSpace I) x).symmL ℝ y ∘ v)) x := by
+  simp only [contMDiffAt_section_iff,
+    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
+    contMDiffAt_continuousAlternatingMap_apply,
+    ContinuousAlternatingMap.compContinuousLinearMap_apply]
+
 /-- **Smoothness of a form read in tangent trivializations**: for a finite-dimensional model
 space, a form is `C^n` exactly when, near each point `x`, its values on the frame
 `e.symmL y ∘ v` of the tangent trivialization `e` at `x`, for each fixed tuple `v` of model
@@ -661,11 +677,7 @@ theorem isSmoothForm_iff_forall_contMDiffAt_trivializationAt_apply [IsManifold I
     IsSmoothForm I n φ ↔ ∀ (x : M) (v : Fin k → E), ContMDiffAt I 𝓘(ℝ, F) n
       (fun y ↦ φ y ((trivializationAt E (TangentSpace I) x).symmL ℝ y ∘ v)) x := by
   rw [isSmoothForm_def]
-  refine forall_congr' fun x ↦ ?_
-  simp only [contMDiffAt_section_iff,
-    FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd,
-    contMDiffAt_continuousAlternatingMap_apply,
-    ContinuousAlternatingMap.compContinuousLinearMap_apply]
+  exact forall_congr' fun _ ↦ RoughForm.contMDiffAt_iff_forall_contMDiffAt_trivializationAt_apply
 
 /-- A smooth fixed-coefficient rough form lies in the smooth bundle-form submodule. -/
 theorem IsSmoothForm.mem_smoothBundleForms [IsManifold I 1 M] {φ : RoughForm I M F k}
@@ -682,6 +694,13 @@ abbrev SmoothForm (I : ModelWithCorners ℝ E H) (M : Type*) [TopologicalSpace M
 namespace SmoothForm
 
 variable {I : ModelWithCorners ℝ E H} [IsManifold I 1 M]
+
+/-- The additive group of smooth `k`-forms. This is the instance of a submodule, restated because
+with that one instance resolution does not find the classes of the ring of smooth forms of all
+degrees, such as `LeftDistribClass (⨁ k, SmoothForm I M ℝ k)`. It has low priority, so that the
+instance of the submodule is used wherever it suffices. -/
+instance (priority := low) instAddCommGroup (k : ℕ) : AddCommGroup (SmoothForm I M F k) :=
+  (smoothBundleForms I F (Bundle.Trivial M F) k).addCommGroup
 
 /-- The underlying rough form of a smooth form is a smooth bundle section. -/
 theorem isSmoothBundleForm (φ : SmoothForm I M F k) :
@@ -1004,6 +1023,31 @@ def bilinFormAt (φ : SmoothForm I M ℝ 2) (x : M) :
 theorem bilinFormAt_apply (φ : SmoothForm I M ℝ 2) (x : M) (v w : TangentSpace I x) :
     φ.bilinFormAt x v w = φ.eval₂ x v w :=
   by simp [bilinFormAt, SmoothBundleForm.eval₂]
+
+/-- The bilinear form represented by a sum of degree-two forms is the sum of the bilinear forms. -/
+@[simp]
+theorem bilinFormAt_add (φ ψ : SmoothForm I M ℝ 2) (x : M) :
+    (φ + ψ).bilinFormAt x = φ.bilinFormAt x + ψ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, SmoothBundleForm.eval₂_add, LinearMap.add_apply]
+
+/-- The bilinear form represented by a difference of degree-two forms is the difference of the
+bilinear forms. -/
+@[simp]
+theorem bilinFormAt_sub (φ ψ : SmoothForm I M ℝ 2) (x : M) :
+    (φ - ψ).bilinFormAt x = φ.bilinFormAt x - ψ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, SmoothBundleForm.eval₂_sub, LinearMap.sub_apply]
+
+/-- The bilinear form represented by a real multiple of a degree-two form is the multiple of the
+bilinear form. -/
+@[simp]
+theorem bilinFormAt_smul (c : ℝ) (φ : SmoothForm I M ℝ 2) (x : M) :
+    (c • φ).bilinFormAt x = c • φ.bilinFormAt x := by
+  ext v w
+  simp only [bilinFormAt_apply, LinearMap.smul_apply]
+  -- Real multiples of forms are evaluated pointwise, as in `SmoothBundleForm.eval₂_add`.
+  rfl
 
 /-- The bilinear form represented by a degree-two smooth form is alternating. -/
 theorem isAlt_bilinFormAt (φ : SmoothForm I M ℝ 2) (x : M) :

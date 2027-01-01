@@ -43,6 +43,13 @@ tubular neighbourhood of the diagonal, on `(f × g)_*[M × N]`
 for all points, by which the intersection number and the evaluation of `c` on `M × N` also differ.
 The two signs cancel.
 
+Since the evaluation on `M × N` depends only on the homotopy class of `f × g : M × N → X × X`, the
+same count holds for the coincidences of any two maps `a, b : M × N → X` with `(a, b)` homotopic to
+`f × g` (`TauCeti.HomologicalOrientation.`
+`intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex_of_homotopic`). The maps `a`
+and `b` may depend on both variables, so two maps with infinitely many coincidences, such as
+`f = g`, can be moved apart near some of them only.
+
 ## Main results
 
 * `TauCeti.exists_diagonalClass`: a class supported on the diagonal of `X × X` which computes
@@ -51,6 +58,9 @@ The two signs cancel.
   `intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex`: the intersection number of
   two maps of closed oriented manifolds of half the dimension is the signed sum of their local
   intersection indices.
+* `TauCeti.HomologicalOrientation.`
+  `intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex_of_homotopic`: the same
+  count for a perturbation of the pair of maps.
 * `TauCeti.HomologicalOrientation.`
   `intersectionForm_mapFundamentalClass_eq_sum_intersectionIndex`: for two maps of closed oriented
   surfaces into a closed oriented four-manifold, the value of the intersection form is the sum of
@@ -148,25 +158,25 @@ variable {M N EM EN : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
   [TopologicalSpace N] [T2Space N] [CompactSpace N] [NormedAddCommGroup EN] [NormedSpace ℝ EN]
   [FiniteDimensional ℝ EN] [ChartedSpace EN N] [ChartedSpace (EM × EN) (M × N)]
 
-omit [ConnectedSpace X] [CompactSpace M] [CompactSpace N] [ChartedSpace EM M] [ChartedSpace EN N] in
-/-- The evaluation on `(f × g)_*[M × N]` of a class of the diagonal whose value on every slice is
+omit [ConnectedSpace X] in
+/-- The evaluation on `(a, b)_*[P]` of a class of the diagonal whose value on every slice is
 `ε` is the sum of the intersection indices times `ε`. -/
-private theorem evalFundamentalClass_prodMap_eq_sum_mul [CompactSpace (M × N)]
+private theorem evalFundamentalClass_prodMk_eq_sum_mul {P EP : Type} [TopologicalSpace P]
+    [T2Space P] [CompactSpace P] [NormedAddCommGroup EP] [NormedSpace ℝ EP] [FiniteDimensional ℝ EP]
+    [ChartedSpace EP P]
     (c : (TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomology
       (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + p)) {ε : ℤ}
     (hε : ∀ x₀ : X, (oX.evalFundamentalClass hn (ModuleCat.of ℤ (ULift.{0} ℤ))
       ⟨fun x ↦ (x, x₀), by fun_prop⟩
       ((TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomologyπ
         (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + p) c)).down = ε)
-    (oP : HomologicalOrientation (M × N) (EM × EN) (p + p))
-    (hP : finrank ℝ (EM × EN) = p + p) (f : C(M, X)) (g : C(N, X))
-    (hfin : {q : M × N | f q.1 = g q.2}.Finite) :
-    (oP.evalFundamentalClass hP (ModuleCat.of ℤ (ULift.{0} ℤ)) (f.prodMap g)
+    (oP : HomologicalOrientation P EP (p + p)) (hP : finrank ℝ EP = p + p) (a b : C(P, X))
+    (hfin : {q | a q = b q}.Finite) :
+    (oP.evalFundamentalClass hP (ModuleCat.of ℤ (ULift.{0} ℤ)) (a.prodMk b)
       ((TopPair.ofSubset (X := TopCat.of (X × X)) (diagonal X)ᶜ).singularCohomologyπ
         (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (p + p) c)).down =
-      (∑ q ∈ hfin.toFinset,
-        oP.intersectionIndex oX (f.comp .fst) (g.comp .snd) q) * ε := by
-  have hpre : (f.prodMap g) ⁻¹' (diagonal X)ᶜᶜ = {q : M × N | f q.1 = g q.2} := by
+      (∑ q ∈ hfin.toFinset, oP.intersectionIndex oX a b q) * ε := by
+  have hpre : (a.prodMk b) ⁻¹' (diagonal X)ᶜᶜ = {q | a q = b q} := by
     ext; simp
   -- The slice through `x₀` meets the diagonal only in `x₀`.
   have hslice (x₀ : X) : (oX.localEval (ModuleCat.of ℤ (ULift.{0} ℤ)) c
@@ -183,10 +193,34 @@ private theorem evalFundamentalClass_prodMap_eq_sum_mul [CompactSpace (M × N)]
   refine (map_sum (AddEquiv.ulift : ULift.{0} ℤ ≃+ ℤ) _ _).trans ?_
   simp only [hpre]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  have h := oP.localEval_prodMk oX (f.comp .fst) (g.comp .snd) hn _ c q
+  have h := oP.localEval_prodMk oX a b hn _ c q
   refine (congrArg ULift.down h).trans ?_
   refine (ULift.smul_down _ _).trans ?_
   rw [hslice, smul_eq_mul]
+
+/-- **The intersection number is computed by any perturbation of the pair of maps.** Let `X` be a
+closed connected smooth manifold of dimension `2p > 0`, orientable, with a homological orientation
+`oX`, and let `f : M → X` and `g : N → X` be continuous maps from closed oriented `p`-manifolds.
+Let `a, b : M × N → X` be maps such that `(a, b)` is homotopic to `f × g` as a map to `X × X`, with
+only finitely many coincidences. Then the intersection number `f_*[M] · g_*[N]` is `(-1)ᵖᵖ` times
+the sum of the intersection indices of `a` and `b` at their coincidences, for the product
+orientation of `M × N`. The maps `a` and `b` may depend on both variables, so `f` and `g` can be
+moved apart near some of their coincidences only. -/
+theorem intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex_of_homotopic
+    [Orientable I X] (hp : p ≠ 0) (oM : HomologicalOrientation M EM p)
+    (oN : HomologicalOrientation N EN p) (hM : finrank ℝ EM = p) (hN : finrank ℝ EN = p)
+    (f : C(M, X)) (g : C(N, X)) {a b : C(M × N, X)} (hab : (f.prodMap g).Homotopic (a.prodMk b))
+    (hfin : {q | a q = b q}.Finite) :
+    oX.intersectionPairing hn rfl
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom f)).hom (oM.intFundamentalClass hM))
+        ((((singularHomologyFunctor (ModuleCat.{0} ℤ) p).obj (𝟙_ (ModuleCat.{0} ℤ))).map
+          (TopCat.ofHom g)).hom (oN.intFundamentalClass hN)) =
+      (-1) ^ (p * p) * ∑ q ∈ hfin.toFinset, (oM.prod hM oN).intersectionIndex oX a b q := by
+  obtain ⟨c, ε, hε, hs, hc⟩ := exists_diagonalClass I oX hn hp
+  rw [hc oM oN hM hN f g, (oM.prod hM oN).evalFundamentalClass_eq_of_homotopic _ _ hab,
+    evalFundamentalClass_prodMk_eq_sum_mul oX hn c hs _ _ a b hfin]
+  rcases hε with rfl | rfl <;> ring
 
 /-- **The intersection number is the sum of the local intersection indices.** Let `X` be a closed
 connected smooth manifold of dimension `2p > 0`, orientable, with a homological orientation
@@ -205,9 +239,8 @@ theorem intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex
           (TopCat.ofHom g)).hom (oN.intFundamentalClass hN)) =
       (-1) ^ (p * p) * ∑ q ∈ hfin.toFinset,
         (oM.prod hM oN).intersectionIndex oX (f.comp .fst) (g.comp .snd) q := by
-  obtain ⟨c, ε, hε, hs, hc⟩ := exists_diagonalClass I oX hn hp
-  rw [hc oM oN hM hN f g, evalFundamentalClass_prodMap_eq_sum_mul oX hn c hs _ _ f g hfin]
-  rcases hε with rfl | rfl <;> ring
+  exact intersectionPairing_map_intFundamentalClass_eq_sum_intersectionIndex_of_homotopic I oX hn
+    hp oM oN hM hN f g (a := f.comp .fst) (b := g.comp .snd) (.refl _) hfin
 
 /-- **The intersection number of two surfaces in a four-manifold is the sum of the local
 intersection indices.** Let `X` be a closed connected oriented smooth four-manifold, and let

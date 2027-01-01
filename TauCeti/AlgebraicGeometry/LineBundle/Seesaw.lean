@@ -44,7 +44,9 @@ either zero or nowhere vanishing.
 Over an affine base `Spec R`, let `L` be trivial on every residue fibre. If the degree-zero base
 change maps of `L` to the residue fields are surjective, every section of `L` along `e` lifts to a
 global section
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackSections_surjective_of_fiberwise_trivial`).
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.pullbackSections_surjective_of_fiberwise_trivial`),
+and if `L` is moreover trivial along `e`, then `L` is trivial
+(`InvertibleSheaf.mk_eq_one_of_fiberwise_trivial_of_surjective_cohomologyBaseChange`).
 When `R` is reduced and Noetherian and `X ⟶ Spec R` is proper, flat and geometrically integral,
 fibrewise triviality makes the degree-zero cohomology of every residue fibre one-dimensional.
 Properness gives finite cohomology, so the canonical degree-zero Grauert comparison gives this
@@ -78,7 +80,6 @@ Over a field `K`, the projection `S ×_K X ⟶ S` is such a family whenever `X` 
 geometrically integral with a rational point and `S` is reduced and locally Noetherian, so the
 seesaw holds for it
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_pullback_fst_of_geometrically_fiberwise_trivial`).
-This is the seesaw principle used to prove the theorem of the cube over a field.
 
 ## References
 
@@ -335,22 +336,30 @@ variable {R : Type u} [CommRing R] [IsNoetherianRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
 omit [IsNoetherianRing R] in
-/-- A generating section along the section of the family trivializes a fibrewise trivial line
-bundle whenever it lifts to a global section. -/
-private theorem mk_eq_one_of_fiberwise_trivial_of_surjective_sections (L : InvertibleSheaf X)
+/-- On a universally closed, geometrically integral family over an affine base, a line bundle
+trivial on each fibre and along a section of the family is trivial, provided its degree-zero base
+change maps to the residue fields are surjective: a generating section along the section of the
+family then lifts to a global section. The base may be nonreduced. -/
+theorem mk_eq_one_of_fiberwise_trivial_of_surjective_cohomologyBaseChange (L : InvertibleSheaf X)
     [UniversallyClosed (X ↘ Spec (.of R))] [GeometricallyIntegral (X ↘ Spec (.of R))]
     {e : Spec (.of R) ⟶ X} (he : e ≫ (X ↘ Spec (.of R)) = 𝟙 _)
     (hL : ∀ p, LineBundleClass.pullback ((X ↘ Spec (.of R)).fiberι p)
       (LineBundleClass.mk L) = 1)
     (heL : LineBundleClass.pullback e (LineBundleClass.mk L) = 1)
-    (h : Function.Surjective (e.pullbackSections L.obj ⊤)) :
+    (hBC : ∀ p : PrimeSpectrum R, Function.Surjective
+      (cohomologyBaseChange (R := R) (R' := p.asIdeal.ResidueField)
+        (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+          (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))).toCommSq L.obj 0)) :
     LineBundleClass.mk L = 1 := by
   have hE : LineBundleClass.mk ((InvertibleSheaf.pullback e).obj L) = 1 := by
     simpa only [LineBundleClass.pullback_mk] using heL
   obtain ⟨v, hv⟩ := (mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).mp hE
   let i : ((InvertibleSheaf.pullback e).obj L).obj ≅ (Scheme.Modules.pullback e).obj L.obj :=
     eqToIso (InvertibleSheaf.pullback_obj_obj e L)
-  obtain ⟨s, hs⟩ := h (i.hom.app ⊤ v)
+  obtain ⟨s, hs⟩ := L.pullbackSections_surjective_of_fiberwise_trivial he (fun p ↦ by
+    simpa only [LineBundleClass.pullback_mk] using
+      (LineBundleClass.mk L).pullback_eq_one_of_fiberwise_trivial _ hL (residueMap p)) hBC
+    (i.hom.app ⊤ v)
   refine (mk_eq_one_iff_exists_nonvanishingLocus_eq_top L).mpr ⟨s, ?_⟩
   apply L.nonvanishingLocus_eq_top_of_section_of_fiberwise_trivial _ he hL
   rw [← e.nonvanishingLocus_pullbackSections, hs]
@@ -392,7 +401,7 @@ theorem mk_eq_one_of_fiberwise_trivial (L : InvertibleSheaf X)
     have hM : LineBundleClass.mk M = LineBundleClass.mk ((InvertibleSheaf.pullback i).obj L) :=
       LineBundleClass.mk_eq_mk_iff.mpr ⟨(eqToIso (InvertibleSheaf.pullback_obj_obj i L)).symm⟩
     exact M.finrank_cohomology_zero_eq_one_of_mk_eq_one K (hM.trans (hclass p))
-  have H := L.pullbackSections_surjective_of_fiberwise_trivial he hclass fun p ↦
+  exact L.mk_eq_one_of_fiberwise_trivial_of_surjective_cohomologyBaseChange he hL heL fun p ↦
     (bijective_cohomologyBaseChange_of_isLocallyConstant (n := 0) L.obj hflat
       (L.obj.finite_cohomology_of_isProper R)
       (IsLocallyConstant.of_constant _ fun p q ↦ by
@@ -400,7 +409,6 @@ theorem mk_eq_one_of_fiberwise_trivial (L : InvertibleSheaf X)
           fiberCohomologyFinrank_eq_finrank_cohomology_pullback]
         exact (hrank p).trans (hrank q).symm)
       (IsPullback.of_hasPullback f (residueMap p))).surjective
-  exact L.mk_eq_one_of_fiberwise_trivial_of_surjective_sections he hL heL H
 
 /-- On a proper, flat, geometrically integral family over a Noetherian affine base, a line bundle
 trivial on each fibre and along a section is trivial if its first cohomology vanishes on all
@@ -420,13 +428,8 @@ theorem mk_eq_one_of_fiberwise_trivial_of_subsingleton_cohomology_one_fiber (L :
   have : IsSeparated (terminal.from X) := by
     rw [← terminal.comp_from f]
     infer_instance
-  apply L.mk_eq_one_of_fiberwise_trivial_of_surjective_sections he hL heL
-  apply L.pullbackSections_surjective_of_fiberwise_trivial he
-  · intro p
-    simpa only [LineBundleClass.pullback_mk] using
-      (LineBundleClass.mk L).pullback_eq_one_of_fiberwise_trivial f hL (residueMap p)
-  · intro p
-    exact (bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
+  exact L.mk_eq_one_of_fiberwise_trivial_of_surjective_cohomologyBaseChange he hL heL fun p ↦
+    (bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
       L.obj (fun x ↦ L.obj.flat_stalk_over_base R x) (L.obj.finite_cohomology_of_isProper R) h₁
       (IsPullback.of_hasPullback f (residueMap p))).surjective
 

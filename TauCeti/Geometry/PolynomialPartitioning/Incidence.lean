@@ -349,13 +349,8 @@ theorem incidences_le_of_finrank_direction_eq_one (P : Finset (EuclideanSpace �
     ⟨fun ℓ => ℓ, SetLike.coe_injective⟩
   have he : incidences P (L.map e) = incidences P L := by
     simpa using incidences_map (.refl _) e P L fun p _ ℓ _ => Iff.rfl
-  have h : HasDegreesOfFreedom (L.map e) 2 1 := by
-    refine hasDegreesOfFreedom_two_one_iff.2 ?_
-    simp only [forall_mem_map]
-    exact fun ℓ hℓ ℓ' hℓ' hne => hasDegreesOfFreedom_two_one_iff.1
-      (hasDegreesOfFreedom_two_one_of_finrank_direction_eq_one L hL) ℓ hℓ ℓ' hℓ'
-      (ne_of_apply_ne e hne)
-  have key := incidences_le_of_hasDegreesOfFreedom h
+  have key := incidences_le_of_hasDegreesOfFreedom
+    ((hasDegreesOfFreedom_two_one_of_finrank_direction_eq_one L hL).map e fun _ _ _ => Iff.rfl)
     (forall_mem_map.2 fun ℓ hℓ => .line (hL ℓ hℓ)) P
   rw [he, card_map] at key
   exact key.trans_eq (by norm_num)

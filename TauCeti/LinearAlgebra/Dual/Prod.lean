@@ -27,6 +27,10 @@ Functionals and vectors on a product pair block-diagonally: pairing functionals 
 functionals on `V₂` with vectors of `V₁` followed by vectors of `V₂` gives a matrix whose
 determinant is the product of the determinants of the two diagonal blocks
 (`TauCeti.det_pairing_append`).
+
+For a reflexive vector space `V`, the functionals on `K × V^*` are the maps `(a, φ) ↦ c a + φ z`
+with `c : K` and `z : V`. So a linear map into `K × V^*` is surjective exactly when none of them
+except the trivial one vanishes on its image (`LinearMap.surjective_iff_forall_fst_snd_dual`).
 -/
 
 public section
@@ -148,6 +152,34 @@ theorem cokerDualMapProdMapEquiv_symm_mk (Φ : Module.Dual R (M × M')) :
   rw [LinearEquiv.symm_apply_eq, cokerDualMapProdMapEquiv_mk, coprod_comp_inl_inr]
 
 end CommRing
+
+section Field
+
+variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [Module.IsReflexive K V]
+  [AddCommGroup W] [Module K W]
+
+/-- A linear map `T` into `K × V^*`, for a reflexive `V`, is surjective exactly when no functional
+`(a, φ) ↦ c a + φ z` except the trivial one vanishes on its image. -/
+theorem surjective_iff_forall_fst_snd_dual (T : W →ₗ[K] K × Module.Dual K V) :
+    Function.Surjective T ↔
+      ∀ (c : K) (z : V), (∀ w, c * (T w).1 + (T w).2 z = 0) → c = 0 ∧ z = 0 := by
+  refine ⟨fun hT c z h ↦ ?_, fun h ↦ dualMap_injective_iff.1 <|
+    (injective_iff_map_eq_zero T.dualMap).2 fun ψ hψ ↦ ?_⟩
+  · replace h (p : K × Module.Dual K V) : c * p.1 + p.2 z = 0 := by
+      obtain ⟨w, rfl⟩ := hT p
+      exact h w
+    exact ⟨by simpa using h (1, 0),
+      (Module.forall_dual_apply_eq_zero_iff K z).1 fun φ ↦ by simpa using h (0, φ)⟩
+  · -- Since `V` is reflexive, `ψ` is the functional of `c = ψ (1, 0)` and some `z`.
+    obtain ⟨z, hz⟩ := (Module.evalEquiv K V).surjective (ψ ∘ₗ inr K K _)
+    have hψz (p : K × Module.Dual K V) : ψ p = ψ (1, 0) * p.1 + p.2 z := by
+      have hφ : p.2 z = ψ (0, p.2) := LinearMap.congr_fun hz p.2
+      rw [hφ, mul_comm, ← smul_eq_mul, ← map_smul, ← map_add]
+      simp
+    obtain ⟨hc, rfl⟩ := h (ψ (1, 0)) z fun w ↦ (hψz (T w)).symm.trans (LinearMap.congr_fun hψ w)
+    exact LinearMap.ext fun p ↦ by rw [hψz, hc]; simp
+
+end Field
 
 end LinearMap
 

@@ -20,10 +20,11 @@ import Mathlib.Algebra.Ring.Int.Field
 import Mathlib.RingTheory.Ideal.NatInt
 -- Proof-only: supports, residue fields and faithful flatness, for Nakayama's lemma at a point.
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import Mathlib.RingTheory.LocalRing.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Support
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
@@ -69,6 +70,8 @@ The generators can be chosen from any subset whose image spans the fibre
 The point need not be a residue field of `R`: it factors through the residue field of its kernel,
 over which `F` is faithfully flat. A submodule of `M` that generates the fibre at every maximal
 ideal is all of `M` (`Submodule.eq_top_of_forall_isMaximal_baseChange_eq_top`).
+For each maximal ideal `m` the quotient `R ⧸ m` may be replaced by any `R`-algebra `K` with
+`m K ≠ K` (`Submodule.eq_top_of_forall_exists_baseChange_eq_top`).
 
 ## References
 
@@ -140,18 +143,28 @@ theorem eq_bot_of_forall_prime_le_smul {M : Type*} [AddCommGroup M] {N : Submodu
   · exact absurd rfl (Ring.ne_bot_of_isMaximal_of_not_isField hm Int.not_isField)
   · exact h p hp
 
+/-- **Nakayama's lemma after scalar extensions.** Let `N` be a submodule of `M` with a finite
+quotient `M ⧸ N`. If every maximal ideal `m` of `R` has an `R`-algebra `K`, not necessarily
+commutative, with `m K ≠ K` and such that `N` generates `K ⊗[R] M` over `K`, then `N = M`. For
+example `K` can be a nonzero algebra over `R ⧸ m`, or the localization of `R` at `m`. -/
+theorem eq_top_of_forall_exists_baseChange_eq_top {N : Submodule R M} [Module.Finite R (M ⧸ N)]
+    (h : ∀ m : Ideal R, m.IsMaximal → ∃ (K : Type*) (_ : Ring K) (_ : Algebra R K),
+      m • (⊤ : Submodule R K) ≠ ⊤ ∧ N.baseChange K = ⊤) : N = ⊤ := by
+  choose K _ _ hK hN using fun m : MaximalSpectrum R ↦ h m.asIdeal m.isMaximal
+  rw [← Quotient.subsingleton_iff, Module.subsingleton_iff_forall_subsingleton_tensorProduct
+    (P := K) fun m hm ↦ ⟨⟨m, hm⟩, hK _⟩]
+  exact fun m ↦ (baseChange_eq_top_iff_subsingleton (K m) N).mp (hN m)
+
 /-- **Nakayama's lemma on the fibres.** Let `N` be a submodule of `M` with a finite quotient
 `M ⧸ N`, for example any submodule of a finite module. If `N` generates the fibre of `M` at every
 maximal ideal, then `N = M`. -/
 theorem eq_top_of_forall_isMaximal_baseChange_eq_top {N : Submodule R M}
     [Module.Finite R (M ⧸ N)]
-    (h : ∀ m : Ideal R, m.IsMaximal → N.baseChange (R ⧸ m) = ⊤) : N = ⊤ := by
-  rw [← Quotient.subsingleton_iff, ← subsingleton_iff R,
-    ← subsingleton_iff_bot_eq_top, eq_comm]
-  refine eq_bot_of_forall_isMaximal_le_smul Module.Finite.fg_top fun m hm ↦ ?_
-  have := (baseChange_eq_top_iff_subsingleton _ N).1 (h m hm)
-  rw [top_le_iff, ← Quotient.subsingleton_iff]
-  exact (TensorProduct.quotTensorEquivQuotSMul (M ⧸ N) m).symm.injective.subsingleton
+    (h : ∀ m : Ideal R, m.IsMaximal → N.baseChange (R ⧸ m) = ⊤) : N = ⊤ :=
+  eq_top_of_forall_exists_baseChange_eq_top fun m hm ↦
+    have := Ideal.Quotient.nontrivial_iff.mpr hm.ne_top
+    ⟨R ⧸ m, inferInstance, inferInstance,
+      Ideal.smul_top_ne_top_of_le_ker_algebraMap (Ideal.mk_ker (I := m)).ge, h m hm⟩
 
 /-- **Minimal generators and Nakayama's lemma.** Let `q` be a finitely generated submodule and `J`
 an ideal contained in the Jacobson radical. A linear map, or a semilinear map along a surjective

@@ -86,6 +86,16 @@ theorem closure_range_map_natCast :
 theorem intCast_eq_const [IntCast Y] (n : ℤ) : (n : LocallyConstant X Y) = const X (n : Y) :=
   (rfl)
 
+/-- Changing coefficients along `f : A →+* B` sends the `A`-valued Dirac measure to the
+`B`-valued Dirac measure on locally constant integer-valued test functions. -/
+@[simp]
+theorem _root_.RingHom.mapAddMonoidHom_comp_intCast [NonAssocRing A] [NonAssocRing B]
+    (f : A →+* B) :
+    (mapAddMonoidHom ↑f).comp (mapAddMonoidHom (Int.castAddHom A)) =
+      (mapAddMonoidHom (Int.castAddHom B) : LocallyConstant X ℤ →+ LocallyConstant X B) := by
+  ext φ x
+  simp
+
 /-- Mathlib's `LocallyConstant.comapRingHom f` is pullback `LocallyConstant.comap f` along `f`. -/
 @[simp]
 theorem comapRingHom_apply [TopologicalSpace Y] {Z : Type*} [Semiring Z] (f : C(X, Y))

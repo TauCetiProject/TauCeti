@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Probability.IdentDistrib
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.MeasureTheory.Measure.NullMeasurable
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 
 /-!
@@ -37,6 +38,8 @@ satisfies the Laplace identity above against every measurable functional `G ≥ 
 * `TauCeti.Probability.isBESQLaw_zero` and `TauCeti.Probability.not_isBESQLaw_zero`: the zero
   process has the law of dimension `0` from `0`, and of no positive dimension from `0` on a
   horizon `T > 0`.
+* `TauCeti.Probability.not_isBESQLaw_const_add_mul`: for `x > 0` and `δ ≥ 0` the deterministic
+  process `x + δ h` does not have the law of dimension `δ` from `x` on a horizon `T > 0`.
 
 The uniqueness proof computes the multi-level Laplace transforms `E exp(-∑ᵢ cᵢ Z_{tᵢ})`, for
 sorted levels and coefficients `cᵢ ≥ 0`, by peeling off the last level with the Laplace identity;
@@ -133,6 +136,11 @@ theorem mono (hZ : IsBESQLaw P δ x T Z) {T' : ℝ≥0∞} (hT : T' ≤ T) : IsB
   ae_nonneg h hh := hZ.ae_nonneg h (hh.trans hT)
   ae_eq_start := hZ.ae_eq_start
   lintegral_mul_exp a b hab hbT := hZ.lintegral_mul_exp a b hab (hbT.trans hT)
+
+/-- The path of a squared Bessel process up to its horizon is null-measurable. -/
+theorem nullMeasurable_path (hZ : IsBESQLaw P δ x T Z) :
+    NullMeasurable (fun ω (h : {h : ℝ≥0 // (h : ℝ≥0∞) ≤ T}) ↦ Z h ω) P :=
+  nullMeasurable_pi_iff.2 fun h ↦ (hZ.aemeasurable h h.property).nullMeasurable
 
 /-- **The one-level Laplace transform** of the squared Bessel law:
 `E e^{-λ Z_h} = (1 + 2λh)^{-δ/2} exp(-λx / (1 + 2λh))` for `λ ≥ 0` and `h ≤ T`. -/
@@ -260,5 +268,24 @@ theorem not_isBESQLaw_zero {P : Measure Ω} [IsProbabilityMeasure P] {δ : ℝ} 
   simp only [Pi.zero_apply, mul_zero, neg_zero, Real.exp_zero, ENNReal.ofReal_one,
     lintegral_const, measure_univ, mul_one] at key
   exact (ENNReal.ofReal_lt_one.2 hlt).ne key.symm
+
+/-- For `x > 0` and `δ ≥ 0`, the deterministic process `x + δ h` does not have the squared Bessel
+law of dimension `δ` from `x` on a nondegenerate horizon. It is nonnegative and continuous and
+has the drift of the squared Bessel law, so a characterization of this law by a martingale problem
+also needs a condition on the square of the process. -/
+theorem not_isBESQLaw_const_add_mul {P : Measure Ω} [IsProbabilityMeasure P] {δ x : ℝ} (hδ : 0 ≤ δ)
+    (hx : 0 < x) {T : ℝ≥0∞} (hT : 0 < T) : ¬ IsBESQLaw P δ x T fun h _ ↦ x + δ * h := by
+  intro hZ
+  obtain ⟨h, h0, hT⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hT
+  have hh : (0 : ℝ) < h := by exact_mod_cast h0
+  have key := hZ.lintegral_exp_neg_mul hT.le zero_le_one
+  have h1 : 0 < 1 + 2 * 1 * (h : ℝ) := by positivity
+  rw [lintegral_const, measure_univ, mul_one, ENNReal.ofReal_eq_ofReal_iff (Real.exp_nonneg _)
+    (by positivity), Real.rpow_def_of_pos h1, ← Real.exp_add, Real.exp_eq_exp] at key
+  have h2 : 1 / (1 + 2 * 1 * (h : ℝ)) * x < x :=
+    mul_lt_of_lt_one_left hx ((div_lt_one h1).2 (by linarith))
+  have h3 := Real.log_le_sub_one_of_pos h1
+  have h4 := mul_le_mul_of_nonneg_right h3 (div_nonneg hδ zero_le_two)
+  linarith
 
 end TauCeti.Probability

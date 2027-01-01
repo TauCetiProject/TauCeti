@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Index
 import Mathlib.Geometry.Manifold.Metrizable
 import Mathlib.Topology.Compactness.CountablyCompact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Data.Fin.Chain
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.TotalEnergy
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -69,6 +70,8 @@ also discrete, so it is finite: its elements are the trajectories counted by the
   between the same orbits.
 * `TauCeti.SmoothTwoForm.isCompact_setOf_index_eq_one`: the trajectories of index `1` form a compact
   set up to translation.
+* `TauCeti.SmoothTwoForm.finite_setOf_index_eq_one`: there are finitely many trajectories of index
+  `1` up to translation, if they are isolated.
 
 ## References
 
@@ -233,16 +236,10 @@ theorem exists_subseq_tendsto_isFloerTrajectory_of_index_eq_one {u : ℕ → ℝ
   have key (κ : ∀ j, OrbitCapClass a c (γ j)) :
       ∃ i, (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) = 1 ∧
         ∀ j ≠ i, (hw j).index hσ hc hH (κ j.castSucc) (κ j.succ) = 0 := by
-    have hnn (i : Fin m) := (hind (hw i) (κ i.castSucc) (κ i.succ)).1
-    obtain ⟨i, -, hi⟩ : ∃ i ∈ Finset.univ,
-        (hw i).index hσ hc hH (κ i.castSucc) (κ i.succ) ≠ 0 :=
-      Finset.exists_ne_zero_of_sum_ne_zero ((hsum κ).trans_ne one_ne_zero)
-    have h := hsum κ
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at h
-    have h₀ := Finset.sum_nonneg fun j (_ : j ∈ Finset.univ.erase i) ↦ hnn j
-    have := hnn i
-    exact ⟨i, by lia, fun j hj ↦ (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ hnn j).1 (by lia) j
-      (Finset.mem_erase.2 ⟨hj, Finset.mem_univ j⟩)⟩
+    obtain ⟨h, -⟩ | ⟨-, h⟩ := Fintype.eq_one_or_exists_eq_one_of_add_sum_eq_one le_rfl
+      (fun i ↦ (hind (hw i) (κ i.castSucc) (κ i.succ)).1) ((zero_add _).trans (hsum κ))
+    · exact absurd h zero_ne_one
+    · exact h
   -- The other steps of the chain do not change the orbit.
   obtain ⟨i, hi₁, hi⟩ := key fun _ ↦ Classical.arbitrary _
   obtain ⟨h₀, h₁⟩ := Fin.apply_castSucc_eq_apply_zero_and_apply_succ_eq_apply_last fun j hj ↦
@@ -285,16 +282,25 @@ theorem isCompact_setOf_index_eq_one (κ₀ : OrbitCapClass a c x₀) (κ₁ : O
     ⟨⟨w, hw.contMDiff_one.continuous⟩, mem_floerTrajectorySpace.2 hw⟩
   refine ⟨Quotient.mk _ g, (FloerModuliSpace.index_mk hσ hc hH g κ₀ κ₁).trans hw₁, φ, hφ, ?_⟩
   -- Translating a representative does not change its class.
-  have hq' (n : ℕ) : q (φ n) = Quotient.mk _ ((translationFlow ((1, 0) : ℝ × ℝ)).restrict
-      isInvariant_translationFlow_floerTrajectorySpace (s n) (f (φ n))) := by
-    rw [← hfq, Flow.quotient_mk_restrict_apply]
-  simp only [comp_def, hq']
-  refine (continuous_quotient_mk'.tendsto g).comp (tendsto_subtype_rng.2 ?_)
+  simp only [comp_def, ← hfq]
+  refine Flow.tendsto_quotient_mk_of_tendsto_apply isInvariant_translationFlow_floerTrajectorySpace
+    (τ := fun n ↦ s n) ?_
   have : TopologicalSpace.MetrizableSpace M := Manifold.metrizableSpace I M
   let := TopologicalSpace.metrizableSpaceMetric M
   refine ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (tendstoLocallyUniformlyOn_univ.1 <|
     (isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
       g.val.continuous.continuousOn).2 fun z _ ↦ (hconv z).congr fun p ↦ ?_)
   simp
+
+/-- **Finiteness of the Floer trajectories of index one in a monotone manifold.** Under the
+assumptions of `TauCeti.SmoothTwoForm.isCompact_setOf_index_eq_one`, if the points of index `1` of
+the moduli space of Floer trajectories from `x₀` to `x₁` are isolated, as for regular data, then
+there are finitely many of them. -/
+theorem finite_setOf_index_eq_one (κ₀ : OrbitCapClass a c x₀) (κ₁ : OrbitCapClass a c x₁)
+    (hiso : IsDiscrete {q : FloerModuliSpace σ H J x₀.val x₁.val |
+      FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = 1}) :
+    {q : FloerModuliSpace σ H J x₀.val x₁.val |
+      FloerModuliSpace.index hσ hc hH κ₀ κ₁ q = 1}.Finite :=
+  (isCompact_setOf_index_eq_one hσ ha hc hH hHper hJ hJper hJt hnd hτ hmon hind κ₀ κ₁).finite hiso
 
 end TauCeti.SmoothTwoForm

@@ -15,9 +15,9 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 Let `E₁`, `E₂`, `Z₁`, `Z₂` be smooth real vector bundles over a manifold `M`. An operator
 `Γ(E₁ ⊕ E₂) → Γ(Z₁ ⊕ Z₂)` is a `2 × 2` matrix of operators `Pᵢⱼ : Γ(Eⱼ) → Γ(Zᵢ)`
 (`ContMDiffSection.blockLinearMap`). This file proves that it is a differential operator of order at
-most `m` exactly when its four entries are, that its principal symbol is the matrix of the principal
-symbols of the entries, and that a diagonal operator `[[P, 0], [0, Q]]` is elliptic exactly when `P`
-and `Q` are.
+most `m` exactly when its four entries are, for operators on `C^n` sections with any `n`. For smooth
+sections it proves that its principal symbol is the matrix of the principal symbols of the entries,
+and that a diagonal operator `[[P, 0], [0, Q]]` is elliptic exactly when `P` and `Q` are.
 
 The corresponding statements for classical pseudodifferential operators between complex bundles are
 in `TauCeti/Analysis/Pseudodifferential/Manifold/VectorBundle/DirectSum.lean`.
@@ -61,20 +61,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Order
 
-variable {P₁₁ : Cₛ^∞⟮I; F₁, E₁⟯ →ₗ[ℝ] Cₛ^∞⟮I; G₁, Z₁⟯}
-  {P₁₂ : Cₛ^∞⟮I; F₂, E₂⟯ →ₗ[ℝ] Cₛ^∞⟮I; G₁, Z₁⟯} {P₂₁ : Cₛ^∞⟮I; F₁, E₁⟯ →ₗ[ℝ] Cₛ^∞⟮I; G₂, Z₂⟯}
-  {P₂₂ : Cₛ^∞⟮I; F₂, E₂⟯ →ₗ[ℝ] Cₛ^∞⟮I; G₂, Z₂⟯}
+variable {n : ℕ∞ω} {P₁₁ : Cₛ^n⟮I; F₁, E₁⟯ →ₗ[ℝ] Cₛ^n⟮I; G₁, Z₁⟯}
+  {P₁₂ : Cₛ^n⟮I; F₂, E₂⟯ →ₗ[ℝ] Cₛ^n⟮I; G₁, Z₁⟯} {P₂₁ : Cₛ^n⟮I; F₁, E₁⟯ →ₗ[ℝ] Cₛ^n⟮I; G₂, Z₂⟯}
+  {P₂₂ : Cₛ^n⟮I; F₂, E₂⟯ →ₗ[ℝ] Cₛ^n⟮I; G₂, Z₂⟯}
 
 /-- **Block operators.** The operator `Γ(E₁ ⊕ E₂) → Γ(Z₁ ⊕ Z₂)` with matrix
 `[[P₁₁, P₁₂], [P₂₁, P₂₂]]` is a differential operator of order at most `m` exactly when its four
 entries are. -/
 theorem blockLinearMap_mem_differentialOperators_iff :
-    blockLinearMap P₁₁ P₁₂ P₂₁ P₂₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
-        Cₛ^∞⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯ Cₛ^∞⟮I; G₁ × G₂, Z₁ ×ᵇ Z₂⟯ m ↔
-      P₁₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m ∧
-        P₁₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m ∧
-          P₂₁ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m ∧
-            P₂₂ ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m := by
+    blockLinearMap P₁₁ P₁₂ P₂₁ P₂₂ ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯
+        Cₛ^n⟮I; F₁ × F₂, E₁ ×ᵇ E₂⟯ Cₛ^n⟮I; G₁ × G₂, Z₁ ×ᵇ Z₂⟯ m ↔
+      P₁₁ ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ _ _ m ∧
+        P₁₂ ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ _ _ m ∧
+          P₂₁ ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ _ _ m ∧
+            P₂₂ ∈ differentialOperators ℝ C^n⟮I, M; ℝ⟯ _ _ m := by
   refine ⟨fun h ↦ ⟨?_, ?_, ?_, ?_⟩, fun ⟨h₁₁, h₁₂, h₂₁, h₂₂⟩ ↦ ?_⟩
   · simpa using comp_mem_differentialOperators (m := 0) fstLinearMap_mem_differentialOperators_zero
       (comp_mem_differentialOperators h inlLinearMap_mem_differentialOperators_zero)
@@ -94,19 +94,19 @@ theorem blockLinearMap_mem_differentialOperators_iff :
           (comp_mem_differentialOperators h₂₂ sndLinearMap_mem_differentialOperators_zero)))
 
 /-- The commutator of a block operator with multiplication by a function is taken entrywise. -/
-theorem smulCommutator_blockLinearMap (f : C^∞⟮I, M; ℝ⟯) :
+theorem smulCommutator_blockLinearMap (f : C^n⟮I, M; ℝ⟯) :
     smulCommutator ℝ f (blockLinearMap P₁₁ P₁₂ P₂₁ P₂₂) =
       blockLinearMap (smulCommutator ℝ f P₁₁) (smulCommutator ℝ f P₁₂) (smulCommutator ℝ f P₂₁)
         (smulCommutator ℝ f P₂₂) := by
   refine LinearMap.ext fun s ↦ ?_
-  have h₁ : fstLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ (f • s) = f • fstLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ s :=
+  have h₁ : fstLinearMap ℝ I F₁ F₂ n E₁ E₂ (f • s) = f • fstLinearMap ℝ I F₁ F₂ n E₁ E₂ s :=
     mem_differentialOperators_zero_iff.1 fstLinearMap_mem_differentialOperators_zero f s
-  have h₂ : sndLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ (f • s) = f • sndLinearMap ℝ I F₁ F₂ ∞ E₁ E₂ s :=
+  have h₂ : sndLinearMap ℝ I F₁ F₂ n E₁ E₂ (f • s) = f • sndLinearMap ℝ I F₁ F₂ n E₁ E₂ s :=
     mem_differentialOperators_zero_iff.1 sndLinearMap_mem_differentialOperators_zero f s
   ext x <;> simp [smulCommutator_apply_apply, h₁, h₂, smul_add] <;> abel
 
 /-- The iterated form of `TauCeti.smulCommutator_blockLinearMap`. -/
-theorem smulCommutator_pow_blockLinearMap (f : C^∞⟮I, M; ℝ⟯) (k : ℕ) :
+theorem smulCommutator_pow_blockLinearMap (f : C^n⟮I, M; ℝ⟯) (k : ℕ) :
     (smulCommutator ℝ f ^ k) (blockLinearMap P₁₁ P₁₂ P₂₁ P₂₂) =
       blockLinearMap ((smulCommutator ℝ f ^ k) P₁₁) ((smulCommutator ℝ f ^ k) P₁₂)
         ((smulCommutator ℝ f ^ k) P₂₁) ((smulCommutator ℝ f ^ k) P₂₂) := by

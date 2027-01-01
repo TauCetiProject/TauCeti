@@ -64,7 +64,9 @@ points of `D` by `-a` or multiplying them by `u` translates or scales this produ
 Without zero divisors, a nonzero constant multiple of `∏_{i ∈ s} (X - r i)` has exactly the
 roots `r i` with `i ∈ s` (`TauCeti.isRoot_C_mul_prod_X_sub_C_iff`). Over any commutative ring,
 every `a ∈ s` is a root of `∏_{a ∈ s} (X - a)`, and a ring homomorphism maps this product to the
-product over the images (`Polynomial.map_multiset_prod_X_sub_C`). Along a homomorphism `f` into a
+product over the images (`Polynomial.map_multiset_prod_X_sub_C`). If a group acts on a
+commutative ring by ring maps, an element `g` sends the product over a finite set `s` to the product
+over `g • s` (`Finset.map_prod_X_sub_C_smul`). Along a homomorphism `f` into a
 domain, every root has the image of some `a ∈ s`
 (`Polynomial.exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C`).
 
@@ -189,6 +191,18 @@ theorem map_multiset_prod_X_sub_C {S : Type*} [CommRing S] (f : R →+* S) (s : 
     ((s.map fun a ↦ X - C a).prod).map f = ((s.map f).map fun a ↦ X - C a).prod := by
   rw [Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
   exact congrArg Multiset.prod (Multiset.map_congr rfl fun a _ ↦ by simp)
+
+open scoped Pointwise in
+-- Not `@[simp]`: `Polynomial.map_prod` rewrites the left side first.
+/-- Acting on the coefficients of a product of linear factors sends its roots to their
+translates under the same group element. -/
+theorem _root_.Finset.map_prod_X_sub_C_smul {G L : Type*} [Group G] [CommRing L]
+    [MulSemiringAction G L] [DecidableEq L] (s : Finset L) (g : G) :
+    (∏ y ∈ s, (X - C y)).map (MulSemiringAction.toRingHom G L g) =
+      ∏ y ∈ g • s, (X - C y) := by
+  rw [Finset.smul_finset_def, Finset.prod_image fun x _ y _ h ↦ MulAction.injective g h,
+    Polynomial.map_prod]
+  simp
 
 /-- Every element of `s` is a root of `∏_{a ∈ s} (X - a)`, over any commutative ring. -/
 theorem isRoot_multiset_prod_X_sub_C_of_mem {s : Multiset R} {b : R} (hb : b ∈ s) :

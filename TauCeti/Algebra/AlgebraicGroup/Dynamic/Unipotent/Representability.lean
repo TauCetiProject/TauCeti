@@ -179,6 +179,15 @@ theorem _root_.TauCeti.Cocharacter.mapValue_mem_unipotent_iff {B : Type*} [CommR
     ← quotientPointsSubgroup_unipotentDefiningHopfIdeal]
   exact CommHopfAlgCat.mapValue_mem_quotientPointsSubgroup_iff (.of R H) _ hφ g
 
+/-- The extension over the origin of the conjugation family of a point of the dynamic unipotent
+subgroup has the counit as its constant coefficient. -/
+theorem _root_.TauCeti.Cocharacter.coeff_zero_extend_of_mem_unipotent
+    {l : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] A)} (hg : g ∈ unipotent A l) (h : H) :
+    ((extend A l ⟨g, unipotent_le_parabolic hg⟩).ofConv h).coeff 0 =
+      algebraMap R A (Coalgebra.counit h) := by
+  rw [coeff_extend, Int.natCast_zero, conjugationCoeff_apply]
+  exact ofConv_coeff_zero_conjugationAlgHom_of_mem_unipotent hg h
+
 /-- **Multiplication by a unipotent point is triangular for the weights of conjugation.** Let
 `cₙ(h)` be the `n`-th coefficient of universal conjugation. For `g ∈ P(l)(A)` and `u ∈ U(l)(A)`, the
 difference `cₙ(h)(g u) - cₙ(h)(g)` is a sum of products `cᵢ(a)(g) cⱼ(b)(u)` with `i + j = n` and

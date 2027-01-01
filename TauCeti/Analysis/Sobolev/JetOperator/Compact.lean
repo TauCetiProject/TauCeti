@@ -74,7 +74,7 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_indicator [CompleteSpace 
       exact hz hzs
   rw [dist_eq_norm, ← ContinuousLinearMap.sub_comp, hsplit]
   exact (ContinuousLinearMap.opNorm_le_bound ((jetOperator p μ (sᶜ.indicator G)).comp S.subtypeL)
-    (half_pos hε).le fun x ↦ norm_jetOperator_apply_le hGf hbound (x : Lp (V × V × V) p μ)).trans_lt
+    (half_pos hε).le fun x ↦ norm_jetOperator_apply_le hbound (x : Lp (V × V × V) p μ)).trans_lt
     (half_lt_self hε)
 
 end TauCeti

@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
+import TauCeti.Algebra.Category.Grp.Ulift
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -432,6 +433,13 @@ theorem grpObjPointsMulEquiv_symm_apply (H : _root_.CommHopfAlgCat.{u} R)
     p) = _
   rw [HopfAlgebra.pointsHomEquiv_symm_apply]
 
+-- Not `@[simp]`: `grpObjPointsMulEquiv_symm_apply` already rewrites the left side.
+/-- The algebra homomorphism underlying the categorical point given by `p` is `p`. -/
+theorem grpObjPointsMulEquiv_symm_apply_unop_hom (H : _root_.CommHopfAlgCat.{u} R)
+    (X : (CommAlgCat.{u} R)ᵒᵖ) (p : HopfAlgebra.points (R := R) (H := H) X.unop) :
+    ((grpObjPointsMulEquiv H X).symm p).unop.hom = p.ofConv := by
+  rw [grpObjPointsMulEquiv_symm_apply, opEquiv_symm_apply, Quiver.Hom.unop_op, CommAlgCat.hom_ofHom]
+
 /-- Under the group-object point equivalences, composition with the morphism represented by `f`
 is precomposition of algebra-valued points with `f`. -/
 @[simp]
@@ -697,15 +705,13 @@ private theorem isRepresentable_unopUnop_comp_iff_isCorepresentable
   · rintro ⟨X, ⟨e⟩⟩
     exact e.unopUnop.isRepresentable
 
-/-- Presenting the corepresentable underlying points functor on the double opposite of
-`CommAlgCat R` produces a representable presheaf on `(CommAlgCat R)ᵒᵖ`. -/
+/-- The underlying points functor on the double opposite is representable when the
+coordinate algebra and test algebras share a universe, independently of the base ring. -/
 instance pointsFunctorForget_unopUnop_isRepresentable
-    (H : Type u) [CommRing H] [_root_.HopfAlgebra R H] :
-    (unopUnop (CommAlgCat.{u} R) ⋙
-      (HopfAlgebra.pointsFunctor (R := R) (H := H) ⋙ forget GrpCat.{u})).IsRepresentable :=
-  (isRepresentable_unopUnop_comp_iff_isCorepresentable
-    (R := R) (HopfAlgebra.pointsFunctor (R := R) (H := H) ⋙
-      forget GrpCat.{u})).mpr inferInstance
+    (H : Type v) [CommRing H] [_root_.HopfAlgebra R H] :
+    (unopUnop (CommAlgCat.{v} R) ⋙
+      (HopfAlgebra.pointsFunctor (R := R) (H := H) ⋙ forget GrpCat.{v})).IsRepresentable :=
+  (HopfAlgebra.pointsCorepresentableBy (R := R) H).unopUnop.isRepresentable
 
 /-- Transport the generic essential image of group-object Yoneda across the double-opposite
 equivalence. -/
@@ -749,14 +755,14 @@ namespace HopfAlgebra
 
 variable {R : Type u} [CommRing R]
 
-/-- The type-valued points presheaf is represented by the coordinate algebra on the opposite
-category. -/
-instance pointsPresheaf_isRepresentable (H : _root_.CommHopfAlgCat.{u} R) :
+/-- The type-valued points presheaf on test algebras in the universe of the coordinate
+algebra is represented by that algebra on the opposite category. -/
+instance pointsPresheaf_isRepresentable (H : _root_.CommHopfAlgCat.{v} R) :
     (pointsPresheaf H).IsRepresentable := by
   -- Unfolding the two presheaf abbreviations exposes the registered representability of the
   -- underlying points functor after precomposition by the double-opposite equivalence.
-  change (unopUnop (CommAlgCat.{u} R) ⋙
-    (pointsFunctor (R := R) (H := H) ⋙ forget GrpCat.{u})).IsRepresentable
+  change (unopUnop (CommAlgCat.{v} R) ⋙
+    (pointsFunctor (R := R) (H := H) ⋙ forget GrpCat.{v})).IsRepresentable
   exact CommHopfAlgCat.pointsFunctorForget_unopUnop_isRepresentable H
 
 end HopfAlgebra
@@ -767,9 +773,18 @@ namespace CommHopfAlgCat
 
 open TauCeti
 
-universe u v
+universe u v w
 
 variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{v} R)
+
+/-- Forgetting the universe lift of the group-valued points presheaf agrees with universe-lifting
+its underlying type-valued points presheaf. -/
+theorem pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift :
+    HopfAlgebra.pointsGroupPresheaf H ⋙ GrpCat.uliftFunctor.{w, v} ⋙
+        forget GrpCat.{max v w} =
+      HopfAlgebra.pointsPresheaf H ⋙ CategoryTheory.uliftFunctor.{w, v} := by
+  rw [GrpCat.uliftFunctor_comp_forget_eq_forget_comp_uliftFunctor]
+  rfl
 
 /-- Right multiplication by the extension of a ground-ring point `g`, as a natural endomorphism
 of the universe-lifted points presheaf of `H`. -/

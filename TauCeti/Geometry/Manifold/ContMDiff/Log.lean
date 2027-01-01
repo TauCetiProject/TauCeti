@@ -19,6 +19,7 @@ factor `e^(2φ)` is smooth.
 ## Main results
 
 * `ContMDiffAt.log`, `ContMDiff.log`: `x ↦ Real.log (u x)` is `C^n` where `u` does not vanish.
+* `ContMDiff.of_eq_exp_two_mul`: if `e^(2φ)` is `C^n`, then so is `φ`.
 -/
 
 public section
@@ -40,3 +41,11 @@ theorem ContMDiffAt.log (hu : ContMDiffAt I 𝓘(ℝ) n u x) (h : u x ≠ 0) :
 theorem ContMDiff.log (hu : ContMDiff I 𝓘(ℝ) n u) (h : ∀ x, u x ≠ 0) :
     ContMDiff I 𝓘(ℝ) n (fun y ↦ Real.log (u y)) :=
   fun x ↦ (hu x).log (h x)
+
+/-- If `u = e^(2φ)` is `C^n`, then so is `φ`. -/
+theorem ContMDiff.of_eq_exp_two_mul {φ : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) n u)
+    (huφ : ∀ x, u x = Real.exp (2 * φ x)) : ContMDiff I 𝓘(ℝ) n φ := by
+  have hlog : ContMDiff I 𝓘(ℝ) n fun x ↦ Real.log (u x) :=
+    hu.log fun x ↦ (huφ x).trans_ne (Real.exp_pos _).ne'
+  simpa only [Function.comp_def, id, huφ, Real.log_exp, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)]
+    using (contDiff_id.div_const (2 : ℝ)).contMDiff.comp hlog

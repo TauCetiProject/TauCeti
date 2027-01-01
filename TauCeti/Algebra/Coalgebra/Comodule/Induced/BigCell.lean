@@ -51,6 +51,8 @@ factors of the universal point of the big cell.
 
 * `GroupLike.map_comul_eq_counit_smul_tmul_of_mem_leftWeightSubcomodule`:
   `F(b u) = F(1) χ(b) ψ(u)`.
+* `GroupLike.mem_leftWeightSubcomodule_of_map_comul_eq_tmul`: when `(f ⊗ g) ∘ Δ` is injective, a
+  function whose restriction to `B × U` is `χ(b) e(u)` lies in the induced comodule.
 * `GroupLike.counit_smul_eq_counit_smul_of_mem_leftWeightSubcomodule` and
   `GroupLike.eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero`: when `(f ⊗ g) ∘ Δ` is
   injective, two functions of weights `χ` and `ψ` are proportional, and one vanishing at the
@@ -98,6 +100,27 @@ theorem map_comul_eq_counit_smul_tmul_of_mem_leftWeightSubcomodule {c : C}
   rw [← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, hcψ, LinearMap.rTensor_tmul,
     CoalgHom.coe_linearMapOfClass, apply_eq_counit_smul_of_mem_leftWeightSubcomodule hc,
     TensorProduct.smul_tmul']
+
+/-- **Extending a semi-invariant function from the big cell.** Let `(f ⊗ g) ∘ Δ` be injective and
+`D` flat over `R`. If the restriction of a function `c` on `G` to the image of `B × U → G` is
+`c(b u) = χ(b) e(u)` for some `e`, then `c(b g) = χ(b) c(g)` on all of `G`. In terms of coalgebras,
+`(f ⊗ g) (Δ c) = χ ⊗ e` implies `∑ f c₁ ⊗ c₂ = χ ⊗ c`. -/
+theorem mem_leftWeightSubcomodule_of_map_comul_eq_tmul [Module.Flat R D]
+    (hfg : Function.Injective
+      (TensorProduct.map (f : C →ₗ[R] D) (g : C →ₗ[R] E) ∘ₗ Coalgebra.comul))
+    {c : C} {e : E}
+    (hc : TensorProduct.map (f : C →ₗ[R] D) (g : C →ₗ[R] E) (Coalgebra.comul c) =
+      (χ : D) ⊗ₜ[R] e) : c ∈ χ.leftWeightSubcomodule f := by
+  -- Both sides agree on `B × B × U`, by coassociativity.
+  have h := Comodule.lTensor_map_comp_comul_rTensor_coact (M := C) (f : C →ₗ[R] D)
+    (f : C →ₗ[R] D) (g : C →ₗ[R] E) c
+  rw [Comodule.instSelf_coact, CoalgHomClass.map_comp_comul, LinearMap.rTensor_comp_apply,
+    ← LinearMap.comp_apply (g := (g : C →ₗ[R] E).lTensor C), LinearMap.rTensor_comp_lTensor,
+    hc] at h
+  rw [mem_leftWeightSubcomodule]
+  apply Module.Flat.lTensor_preserves_injective_linearMap (M := D) _ hfg
+  rw [h]
+  simp [χ.isGroupLikeElem_val.comul_eq_tmul_self, hc]
 
 /-- **Functions of weights `χ` and `ψ` are proportional when the big cell is dense.** If
 `(f ⊗ g) ∘ Δ` is injective, two functions `c` and `c'` on `G` with `F(b g) = χ(b) F(g)` and

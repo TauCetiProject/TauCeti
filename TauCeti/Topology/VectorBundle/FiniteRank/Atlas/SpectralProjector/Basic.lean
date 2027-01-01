@@ -12,6 +12,8 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Biproduct
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.ClusterSpace
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Chart
 
@@ -48,6 +50,10 @@ which the elementary proof of Bott periodicity reduces the general linear clutch
   `TauCeti.FiniteRankAtlas.ker_fiberMap_spectralProjector`: its range and its kernel on each fibre.
 * `TauCeti.FiniteRankAtlas.finrank_range_fiberMap_spectralProjector`: its rank counts the
   eigenvalues in `U` with their algebraic multiplicities.
+* `TauCeti.FiniteRankAtlas.spectralProjector_eq_of_maxGenEigenspace_le`: endomorphisms with
+  corresponding generalized eigenspaces have the same spectral projectors.
+* `TauCeti.FiniteRankAtlas.isIso_smul_add_smul_id_iff`: when `s f + t` is an isomorphism, for
+  functions `s` and `t` on the base.
 * `TauCeti.FiniteRankAtlas.fiberCLM_spectralProjector_ball`: the contour integral formula.
 * `TauCeti.FiniteRankAtlas.spectralProjector_comp_of_comp_eq`,
   `TauCeti.FiniteRankAtlas.pullbackMap_spectralProjector`,
@@ -162,6 +168,20 @@ theorem spectrumAvoids_biprodMap_iff {f : A ⟶ A} {f' : D ⟶ D} {Z : Set ℂ} 
       h.of_comp_eq (Retract.finiteRankAtlas_fiberMap_i_injective
         ⟨biprod.inr, biprod.snd, biprod.inr_snd⟩) (biprod.inr_map f f').symm⟩,
     fun h ↦ h.1.biprodMap h.2⟩
+
+open Polynomial in
+/-- For an endomorphism `f` and continuous functions `s` and `t` on the base, `s f + t` is an
+isomorphism exactly when `s x * ν + t x ≠ 0` for every eigenvalue `ν` of `f` on the fibre over
+`x`. -/
+theorem isIso_smul_add_smul_id_iff {f : A ⟶ A} {s t : C(X, ℂ)} :
+    IsIso (s • f + t • 𝟙 A) ↔ ∀ x ν, HasEigenvalue (f.fiberMap x) ν → s x * ν + t x ≠ 0 := by
+  refine (isIso_iff_bijective _).trans (forall_congr' fun x ↦ ?_)
+  have h : (s • f + t • 𝟙 A).fiberMap x =
+      aeval (f.fiberMap x) (C (s x) * Polynomial.X + C (t x)) := by
+    ext v
+    simp [Module.algebraMap_end_apply]
+  rw [h, bijective_aeval_iff]
+  simp
 
 /-! ### The spectral projector -/
 
@@ -332,6 +352,26 @@ theorem eq_spectralProjector_iff (h : SpectrumAvoids f (frontier U)) {p : A ⟶ 
   by_cases hν : ν ∈ U
   · rw [(hp x ν v hv).1 hν, fiberMap_spectralProjector_apply_of_mem h hν hv]
   · rw [(hp x ν v hv).2 hν, fiberMap_spectralProjector_apply_of_notMem h hν hv]
+
+/-- Let `f` and `f'` be endomorphisms of the same bundle. If every generalized eigenspace of `f` for
+an eigenvalue `ν` lies in one of `f'` for a scalar `ν'` that is in `U'` exactly when `ν` is in `U`,
+the spectral projectors of `f` for `U` and of `f'` for `U'` agree. For instance `f'` can be a
+function of `f` that maps `U` to `U'` and the complement of `U` to that of `U'`. -/
+theorem spectralProjector_eq_of_maxGenEigenspace_le {f f' : A ⟶ A} {U U' : Set ℂ}
+    (h : SpectrumAvoids f (frontier U)) (h' : SpectrumAvoids f' (frontier U'))
+    (H : ∀ x ν, HasEigenvalue (f.fiberMap x) ν → ∃ ν', (ν' ∈ U' ↔ ν ∈ U) ∧
+      maxGenEigenspace (f.fiberMap x) ν ≤ maxGenEigenspace (f'.fiberMap x) ν') :
+    spectralProjector f U h = spectralProjector f' U' h' := by
+  refine ((eq_spectralProjector_iff h).2 fun x ν v hv ↦ ?_).symm
+  by_cases hν : HasEigenvalue (f.fiberMap x) ν
+  · obtain ⟨ν', hU, hle⟩ := H x ν hν
+    exact ⟨fun hν ↦ fiberMap_spectralProjector_apply_of_mem h' (hU.2 hν) (hle hv),
+      fun hν ↦ fiberMap_spectralProjector_apply_of_notMem h' (mt hU.1 hν) (hle hv)⟩
+  · -- A scalar that is not an eigenvalue has no generalized eigenvectors besides zero.
+    obtain rfl : v = 0 := by
+      by_contra hv0
+      exact hν (maxGenEigenspace_ne_bot_iff.1 fun h0 ↦ hv0 (by simpa [h0] using hv))
+    simp
 
 /-! ### Contour integrals, pullbacks and direct sums -/
 

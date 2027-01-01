@@ -29,6 +29,8 @@ There is no finiteness, projectivity or flatness hypothesis on `V` or on `H`.
   of comodules.
 * `TauCeti.ComoduleCat.qcohRepresentation R H`: the resulting functor on the category of
   comodules.
+* `TauCeti.ComoduleCat.qcohRepresentationCompForgetIso R H`: forgetting the action gives the
+  quasi-coherent module of the underlying module.
 
 ## Main results
 
@@ -36,6 +38,9 @@ There is no finiteness, projectivity or flatness hypothesis on `V` or on `H`.
   `q : T ⟶ Spec R` acts on `q^* V~` by `TauCeti.Comodule.tildeEnd V g`.
 * `TauCeti.Comodule.qcohRepresentation_action_inv_hom`: its inverse acts by
   `TauCeti.Comodule.tildeEnd V g⁻¹`.
+
+* `BialgHom.qcohRepresentation_obj_corestrict_action_hom`: a point acts on a
+  corestricted comodule through its image under the homomorphism of group schemes.
 
 ## Reference
 
@@ -141,6 +146,49 @@ def qcohRepresentation : ComoduleCat.{u, u, u} R H ⥤ qcohPseudofunctor.{u}.Rep
     -- are the images under tildeEquiv.functor, both by definition.
     exact (tildeEquiv (R := .of R)).functor.map_comp (ModuleCat.ofHom φ.toLinearMap)
       (ModuleCat.ofHom ψ.toLinearMap)
+
+/-- Forgetting the action on the representation of a comodule `V` gives the quasi-coherent module
+`V~` of the underlying module. -/
+def qcohRepresentationCompForgetIso :
+    qcohRepresentation R H ⋙ Pseudofunctor.Representation.forget qcohPseudofunctor.{u}
+        (yonedaGrp.obj ((hopfSpec (.of R)).obj (op (.of R H)))) ≅
+      forget₂ (ComoduleCat.{u, u, u} R H) (ModuleCat.{u} R) ⋙ (tildeEquiv (R := .of R)).functor :=
+  -- Both functors send `V` to `tildeEquiv.functor.obj (.of R V)` by definition.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun φ ↦ (Category.comp_id _).trans
+    ((Comodule.qcohRepresentationMap_hom φ).trans (Category.id_comp _).symm)
+
+-- The next two lemmas are not `simp` lemmas. If `simp` replaced the components by identities, then
+-- `Iso.hom_inv_id_app` and `Iso.inv_hom_id_app` would no longer apply.
+/-- The components of `qcohRepresentationCompForgetIso R H` are identities. -/
+theorem qcohRepresentationCompForgetIso_hom_app (V : ComoduleCat.{u, u, u} R H) :
+    (qcohRepresentationCompForgetIso R H).hom.app V =
+      𝟙 ((tildeEquiv (R := .of R)).functor.obj (.of R V)) :=
+  (rfl)
+
+/-- The inverse components of `qcohRepresentationCompForgetIso R H` are identities. -/
+theorem qcohRepresentationCompForgetIso_inv_app (V : ComoduleCat.{u, u, u} R H) :
+    (qcohRepresentationCompForgetIso R H).inv.app V =
+      𝟙 ((tildeEquiv (R := .of R)).functor.obj (.of R V)) :=
+  (rfl)
+
+variable {R H} in
+/-- **Corestriction.** For a comodule `V` over `A` and a homomorphism `π : A ⟶ H`, a point `g` of
+`Spec H` acts on the corestricted comodule as its image under `Spec π` acts on `V`. -/
+theorem _root_.BialgHom.qcohRepresentation_obj_corestrict_action_hom
+    {A : Type u} [CommRing A] [HopfAlgebra R A]
+    (π : A →ₐc[R] H) (V : ComoduleCat.{u, u, u} R A) {T : Scheme.{u}} (q : T ⟶ Spec (.of R))
+    (g : Over.mk q ⟶ (Spec (.of H)).asOver (Spec (.of R))) :
+    (((qcohRepresentation R H).obj ((corestrict π.toCoalgHom).obj V)).action q g).hom =
+      (((qcohRepresentation R A).obj V).action q
+        (g ≫ ((hopfSpec (.of R)).map (CommHopfAlgCat.ofHom π).op).hom.hom)).hom := by
+  have point : ((hopfSpec (.of R)).map (CommHopfAlgCat.ofHom π).op).hom.hom =
+      (Spec.map (CommRingCat.ofHom (π : A →ₐ[R] H).toRingHom)).asOver (Spec (.of R)) := by
+    ext1
+    exact hopfSpec_map_hom_hom_left (S := .of R) (CommHopfAlgCat.ofHom π)
+  erw [point]
+  exact InducedCategory.hom_ext <| (Comodule.qcohRepresentation_action_hom_hom H _ q g).trans <|
+    (Comodule.tildeEnd_corestrict V π (T := Over.mk q) g).trans
+      (Comodule.qcohRepresentation_action_hom_hom A V q _).symm
 
 end ComoduleCat
 

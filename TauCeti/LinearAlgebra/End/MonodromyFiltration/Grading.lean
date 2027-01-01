@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.DirectSum.Module
+public import TauCeti.Algebra.Module.Filtration.Splitting
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 
@@ -42,6 +43,10 @@ geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjectur
   degrees `≤ a` is a monodromy filtration centred at `c`.
 * `Module.End.IsMonodromyGrading.monodromyFiltration_eq_biSup_le`: the kernel-image filtration in
   degree `a` is the sum of the pieces of degree at most `c + a`.
+* `Module.End.IsMonodromyGrading.isFiltrationSplitting`: a monodromy grading splits the monodromy
+  filtration.
+* `Module.End.IsMonodromyGrading.finrank_eq`: two monodromy gradings of the same endomorphism with
+  the same centre have pieces of the same dimensions.
 * `Module.End.IsMonodromyGrading.eq_bot_iff_of_add_eq` and
   `Module.End.IsMonodromyGrading.eq_bot_of_le`: the degrees of the nonzero pieces are symmetric
   about the centre and form unbroken strings with step two.
@@ -50,6 +55,8 @@ geometric Frobenius lift, `(r, N)` is pure of weight `c` (Deligne, *La conjectur
 * `Module.End.IsMonodromyGrading.eq_of_le_iSup_inf`: two monodromy gradings of the same
   endomorphism with the same centre are equal if the pieces of one are sums of their intersections
   with the pieces of the other.
+* `Module.End.IsMonodromyGrading.of_surjective_of_injective`: a grading that receives a surjection
+  from a monodromy grading and embeds in another one, with the same centre, is a monodromy grading.
 
 ## References
 
@@ -147,6 +154,31 @@ theorem IsMonodromyGrading.monodromyFiltration_eq_biSup_le [Module.Finite R V]
     (h : N.IsMonodromyGrading c G) (a : ℤ) : N.monodromyFiltration a = ⨆ k ≤ c + a, G k :=
   h.isMonodromyFiltration.monodromyFiltration_eq a
 
+/-- A monodromy grading centred at `c`, with the degree counted from `c`, splits the monodromy
+filtration: `G (c + a)` is a complement of the step `a - 1` in the step `a`. -/
+theorem IsMonodromyGrading.isFiltrationSplitting [Module.Finite R V]
+    (h : N.IsMonodromyGrading c G) :
+    TauCeti.IsFiltrationSplitting (fun a ↦ G (c + a)) N.monodromyFiltration := by
+  have hsplit (a : ℤ) : N.monodromyFiltration a = G (c + a) ⊔ N.monodromyFiltration (a - 1) := by
+    simp only [h.monodromyFiltration_eq_biSup_le, biSup_le_eq_sup (i := c + a), sup_comm (G _),
+      ← add_sub_assoc, Int.le_sub_one_iff]
+  refine ⟨fun a ↦ ?_, fun a ↦ ?_, fun a ↦ ?_⟩
+  · rw [Submodule.restrictScalars_self, hsplit]
+    exact le_sup_left
+  · rw [Submodule.restrictScalars_self, Submodule.restrictScalars_self, hsplit]
+  · rw [Submodule.restrictScalars_self, h.monodromyFiltration_eq_biSup_le]
+    exact h.isInternal.submodule_iSupIndep.disjoint_biSup (y := Set.Iic (c + (a - 1)))
+      (by simp)
+
+/-- **The dimensions of the pieces are determined by the endomorphism.** Two monodromy gradings of
+the same endomorphism with the same centre have pieces of the same rank in every degree, although
+the pieces themselves may differ. -/
+theorem IsMonodromyGrading.finrank_eq [Module.Finite R V] {G' : ℤ → Submodule R V}
+    (h : N.IsMonodromyGrading c G) (h' : N.IsMonodromyGrading c G') (k : ℤ) :
+    Module.finrank R (G k) = Module.finrank R (G' k) := by
+  have key := (h.isFiltrationSplitting.comparison h'.isFiltrationSplitting (k - c)).finrank_eq
+  rwa [add_sub_cancel] at key
+
 /-- The piece of degree `c - j` of a monodromy grading is the image of the piece of degree `c + j`
 under `N ^ j`. -/
 theorem IsMonodromyGrading.map_pow_eq (h : N.IsMonodromyGrading c G) (j : ℕ) :
@@ -234,5 +266,44 @@ theorem IsMonodromyGrading.eq_of_le_iSup_inf [Module.Finite R V] (h : N.IsMonodr
   · exact (hdisj h'.isInternal.submodule_iSupIndep (fun a ↦ (hF a).symm) hkj).le_bot.trans bot_le
   · exact inf_le_right
   · exact (hdisj h.isInternal.submodule_iSupIndep hF hjk).symm.le_bot.trans bot_le
+
+/-- **Monodromy gradings between a quotient and a subobject.** Let `p : V₁ → V` be a surjection and
+`i : V → V₂` an injection which intertwine the endomorphisms `N₁`, `N` and `N₂` and respect the
+families `G₁`, `G` and `G₂`. If `G₁` and `G₂` are monodromy gradings centred at `c`, then so is `G`.
+Surjectivity of `N ^ j : G (c + j) → G (c - j)` comes from `V₁` and its injectivity from `V₂`.
+Neither map is enough alone: for `N₁ = E₁₂` on `R²`, graded with `N₁` lowering the degree from `1`
+to `-1`, the quotient by the image of `N₁` lies in degree `1` and is not centred at `0`. -/
+theorem IsMonodromyGrading.of_surjective_of_injective {V₁ V₂ : Type*} [AddCommGroup V₁]
+    [Module R V₁] [AddCommGroup V₂] [Module R V₂] {N₁ : Module.End R V₁} {N₂ : Module.End R V₂}
+    {G₁ : ℤ → Submodule R V₁} {G₂ : ℤ → Submodule R V₂} (h₁ : N₁.IsMonodromyGrading c G₁)
+    (h₂ : N₂.IsMonodromyGrading c G₂) {p : V₁ →ₗ[R] V} (hp : Function.Surjective p)
+    (hpN : p ∘ₗ N₁ = N ∘ₗ p) (hpG : ∀ k, (G₁ k).map p ≤ G k) {i : V →ₗ[R] V₂}
+    (hi : Function.Injective i) (hiN : i ∘ₗ N = N₂ ∘ₗ i) (hiG : ∀ k, (G k).map i ≤ G₂ k) :
+    N.IsMonodromyGrading c G := by
+  have hind : iSupIndep G := fun k ↦ disjoint_def.2 fun x hx hx' ↦ hi <| by
+    have hix := mem_map_of_mem (f := i) hx'
+    simp only [Submodule.map_iSup] at hix
+    rw [map_zero]
+    exact disjoint_def.1 (h₂.isInternal.submodule_iSupIndep k) _ (hiG k (mem_map_of_mem hx))
+      (iSup₂_mono (fun j _ ↦ hiG j) hix)
+  have htop : ⨆ k, (G₁ k).map p = ⊤ := by
+    rw [← Submodule.map_iSup, h₁.isInternal.submodule_iSup_eq_top, Submodule.map_top,
+      LinearMap.range_eq_top.2 hp]
+  -- The pieces of `G` are the images of those of `G₁`.
+  have hG (k : ℤ) : (G₁ k).map p = G k :=
+    congr_fun ((hind.le_iff_eq_of_iSup_eq_top htop).1 hpG) k
+  have hpow (j : ℕ) : (N ^ j) ∘ₗ p = p ∘ₗ (N₁ ^ j) := commute_pow_left_of_commute hpN.symm j
+  have hipow (j : ℕ) : (N₂ ^ j) ∘ₗ i = i ∘ₗ (N ^ j) := commute_pow_left_of_commute hiN.symm j
+  refine ⟨DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind
+    (by simpa only [hG] using htop), fun k ↦ ?_, fun j ↦ ?_, fun j ↦ ?_⟩
+  · rw [← hG, ← hG, ← Submodule.map_comp, ← hpN, Submodule.map_comp]
+    exact Submodule.map_mono (h₁.map_le k)
+  · rw [← hG, ← hG, ← Submodule.map_comp, hpow, Submodule.map_comp]
+    exact Submodule.map_mono (h₁.le_map_pow j)
+  · refine disjoint_def.2 fun x hx hNx ↦ hi ?_
+    rw [map_zero]
+    refine disjoint_def.1 (h₂.disjoint_ker_pow j) _ (hiG _ (mem_map_of_mem hx)) ?_
+    rw [LinearMap.mem_ker, ← LinearMap.comp_apply, hipow, LinearMap.comp_apply,
+      LinearMap.mem_ker.1 hNx, map_zero]
 
 end Module.End

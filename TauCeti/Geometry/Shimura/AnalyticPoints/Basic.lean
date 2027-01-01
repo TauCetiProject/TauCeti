@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.Geometry.Shimura.ShimuraData.PointTopology
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.LevelArithmetic
+public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Arithmetic
 public import TauCeti.Topology.Covering.BalancedProduct.Basic
 
 /-!
@@ -89,11 +90,7 @@ theorem ind {motive : AnalyticPoints D K → Prop} (mk : ∀ x a, motive (mk K x
 `q ∈ G(ℚ)` and `k ∈ K`. -/
 theorem mk_eq_mk_iff {x y : D.Point} {a b : D.FiniteAdelicPoints} :
     mk K x a = mk K y b ↔ ∃ q : D.RationalPoints, ∃ k ∈ K, y = q • x ∧ b = q • a * k := by
-  rw [eq_comm, mk_def, mk_def, BalancedProduct.mk_eq_mk_iff]
-  refine exists_congr fun q ↦ ?_
-  rw [AdelicPoints.rational_smul_mk, QuotientGroup.eq, ← AdelicPoints.rational_smul_def]
-  exact ⟨fun ⟨hx, hk⟩ ↦ ⟨_, hk, hx.symm, by group⟩,
-    by rintro ⟨k, hk, rfl, rfl⟩; exact ⟨rfl, by simpa using hk⟩⟩
+  rw [mk_def, mk_def, BalancedProduct.mk_coe_eq_mk_coe_iff]
 
 /-- The class is unchanged under right translation of the finite adelic point by the level. -/
 theorem mk_mul_of_mem (x : D.Point) (a : D.FiniteAdelicPoints) {k : D.FiniteAdelicPoints}
@@ -180,9 +177,13 @@ theorem continuous_iff_forall_continuous_mk [TopologicalSpace Z]
 /-- **Change of level.** For `K' ≤ K`, the map `Sh_{K'}(G, X) → Sh_K(G, X)`,
 `[x, a]_{K'} ↦ [x, a]_K`. -/
 def levelMap (h : K' ≤ K) : AnalyticPoints D K' → AnalyticPoints D K :=
-  BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) fun q a ↦
-    QuotientGroup.induction_on a fun a ↦ by
-      simp only [AdelicPoints.rational_smul_mk, Subgroup.quotientMapOfLE_apply_mk]
+  BalancedProduct.mapRight (Subgroup.quotientMapOfLE h) (Subgroup.quotientMapOfLE_smul h)
+
+/-- The change-of-level map is the map of balanced products induced by `G(𝔸_f)/K' → G(𝔸_f)/K`. -/
+theorem levelMap_def (h : K' ≤ K) (s : AnalyticPoints D K') :
+    levelMap h s = BalancedProduct.mapRight (Subgroup.quotientMapOfLE h)
+      (Subgroup.quotientMapOfLE_smul h) s :=
+  (rfl)
 
 /-- The change-of-level map sends `[x, a]_{K'}` to `[x, a]_K`. -/
 @[simp]

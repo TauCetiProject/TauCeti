@@ -129,4 +129,13 @@ theorem index_comapWithPrincipalLevel (H : Subgroup (GL n (R ⧸ J))) {I : Ideal
       mem_comapWithPrincipalLevel_iff]
   rw [← h, K.index_comap_of_surjective e.surjective, Subgroup.index_prod, Subgroup.index_bot]
 
+/-- For coprime ideals `I` and `J`, the kernel of reduction modulo `I` from the general linear
+group over `R / (I * J)` has index the order of the general linear group over `R / I`. -/
+theorem index_ker_map_quotient_factor_left {I : Ideal R} (hIJ : IsCoprime I J) :
+    (GeneralLinearGroup.map (n := n)
+      (Ideal.Quotient.factor (Ideal.mul_le_left : I * J ≤ I))).ker.index =
+      Nat.card (GL n (R ⧸ I)) := by
+  simpa only [comapWithPrincipalLevel, comap_top, inf_top_eq, index_top, mul_one] using
+    index_comapWithPrincipalLevel (⊤ : Subgroup (GL n (R ⧸ J))) hIJ
+
 end Subgroup

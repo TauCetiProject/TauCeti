@@ -38,7 +38,9 @@ matrices whose entries above the diagonal are supported on a prescribed set of p
 * `TauCeti.UpperUnitriangularGroup.mul_apply_of_covBy`: for a covering pair `i ⋖ j`, the
   `(i, j)` entry of a product is the sum of the entries of the factors;
   `TauCeti.UpperUnitriangularGroup.inv_apply_of_covBy` is the corresponding inverse entry.
-* `TauCeti.UpperUnitriangularGroup.map`: base change along a ring homomorphism.
+* `TauCeti.UpperUnitriangularGroup.map`: base change along a ring homomorphism;
+  `TauCeti.UpperUnitriangularGroup.mem_range_map_iff`: its image consists of the matrices whose
+  entries above the diagonal are in the image of the homomorphism.
 * `OrderIso.reindexUpperUnitriangularGroup`: order-preserving reindexing as a group isomorphism.
 * `TauCeti.UpperUnitriangularGroup.isUnipotent_toLin`: the natural representation of every
   element of `Uₙ(R)` is unipotent.
@@ -268,11 +270,25 @@ theorem coe_mulVec_apply_of_isTop (g : upperUnitriangularGroup m R) (v : m → R
   · rw [apply_diag, Matrix.one_apply_eq]
   · rw [isUpperTriangular g ((hj k).lt_of_ne hk), Matrix.one_apply_ne hk.symm]
 
+/-- Left multiplication by an element of `Uₙ(R)` does not change the row at a greatest index. -/
+theorem row_coe_mul_of_isTop {n : Type*} (g : upperUnitriangularGroup m R) (X : Matrix m n R)
+    {j : m} (hj : IsTop j) : (((g : GL m R) : Matrix m m R) * X).row j = X.row j := by
+  funext k
+  rw [Matrix.row_apply, Matrix.row_apply, ← Matrix.col_apply (_ * X), Matrix.col_mul_eq_mulVec_col,
+    coe_mulVec_apply_of_isTop g _ hj, Matrix.col_apply]
+
 end Ring
 
 section CommRing
 
 variable [CommRing R]
+
+/-- The determinant of an element of `Uₙ(R)` is one. -/
+@[simp]
+theorem det_coe (g : upperUnitriangularGroup m R) :
+    Matrix.GeneralLinearGroup.det (g : GL m R) = 1 :=
+  Units.ext <| by
+    rw [Matrix.GeneralLinearGroup.val_det_apply, (isUpperUnitriangular g).det_eq_one, Units.val_one]
 
 /-- Applying a ring homomorphism entrywise gives the base-change homomorphism between
 upper-unitriangular groups. -/
@@ -425,6 +441,14 @@ theorem upperUnitriangularEntries_apply (g : upperUnitriangularGroup ι R)
     (p : {p : ι × ι // p.1 < p.2}) :
     upperUnitriangularEntries g p = ((g : GL ι R) : Matrix ι ι R) p.val.1 p.val.2 := (rfl)
 
+/-- The entries above the diagonal of the identity are zero. -/
+@[simp]
+theorem upperUnitriangularEntries_one :
+    upperUnitriangularEntries (1 : upperUnitriangularGroup ι R) = 0 := by
+  ext p
+  rw [upperUnitriangularEntries_apply, Subgroup.coe_one, Units.val_one, one_apply_ne p.property.ne,
+    Pi.zero_apply]
+
 /-- The matrix of `upperUnitriangularOfEntries f` is
 `TauCeti.unitDiagonalMatrixOfEntries` of `f`. -/
 @[simp]
@@ -446,6 +470,21 @@ theorem upperUnitriangularEntries_upperUnitriangularOfEntries
 theorem upperUnitriangularOfEntries_upperUnitriangularEntries (g : upperUnitriangularGroup ι R) :
     upperUnitriangularOfEntries (upperUnitriangularEntries g) = g :=
   Equiv.symm_apply_apply _ g
+
+/-- An upper-unitriangular matrix over `S` lifts along a ring homomorphism `f : R →+* S` to an
+upper-unitriangular matrix over `R` exactly when its entries above the diagonal are in the image
+of `f`. -/
+theorem UpperUnitriangularGroup.mem_range_map_iff {R S : Type*} [CommRing R] [CommRing S]
+    {f : R →+* S} {g : upperUnitriangularGroup ι S} :
+    g ∈ (map (m := ι) f).range ↔
+      ∀ i j, i < j → ((g : GL ι S) : Matrix ι ι S) i j ∈ f.range := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨u, rfl⟩ i j -
+    exact ⟨_, (map_apply f u i j).symm⟩
+  · choose a ha using h
+    refine ⟨upperUnitriangularOfEntries fun p ↦ a p.val.1 p.val.2 p.property, ext fun i j hij ↦ ?_⟩
+    rw [map_apply, coe_upperUnitriangularOfEntries_apply,
+      unitDiagonalMatrixOfEntries_apply_of_mem _ _ hij.ne hij, ha]
 
 end Coordinates
 

@@ -27,6 +27,9 @@ smaller set, and comparing measures on a finite space.
   finite nonzero scalar `c`.
 * `MeasureTheory.Measure.absolutelyContinuous_of_smul_le`: if `c ν ≤ μ` with `c ≠ 0`, then `ν` is
   absolutely continuous with respect to `μ`.
+* `MeasureTheory.Measure.absolutelyContinuous_smul_add_smul_left`,
+  `MeasureTheory.Measure.absolutelyContinuous_smul_add_smul_right`: `μ` and `ν` are absolutely
+  continuous with respect to a combination `a • μ + b • ν` in which they have a nonzero weight.
 * `MeasureTheory.Measure.AbsolutelyContinuous.exists_le_smul`: on a finite space, a finite measure
   is at most a multiple of any measure with respect to which it is absolutely continuous.
 -/
@@ -74,6 +77,20 @@ theorem smul_le_iff_le_inv_smul {α : Type*} [MeasurableSpace α] {μ ν : Measu
 theorem absolutelyContinuous_of_smul_le {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {c : ℝ≥0∞}
     (hc : c ≠ 0) (h : c • ν ≤ μ) : ν ≪ μ :=
   (absolutelyContinuous_smul hc).trans (absolutelyContinuous_of_le h)
+
+/-- A measure is absolutely continuous with respect to a combination `a • μ + b • ν` in which it has
+a nonzero weight `a : ℝ≥0`. -/
+theorem absolutelyContinuous_smul_add_smul_left {α : Type*} [MeasurableSpace α] {a : ℝ≥0}
+    (ha : a ≠ 0) (b : ℝ≥0) (μ ν : Measure α) : μ ≪ a • μ + b • ν := by
+  rw [← coe_nnreal_smul a μ]
+  exact (absolutelyContinuous_smul (ENNReal.coe_ne_zero.2 ha)).add_right _
+
+/-- A measure is absolutely continuous with respect to a combination `a • μ + b • ν` in which it has
+a nonzero weight `b : ℝ≥0`. -/
+theorem absolutelyContinuous_smul_add_smul_right {α : Type*} [MeasurableSpace α] (a : ℝ≥0)
+    {b : ℝ≥0} (hb : b ≠ 0) (μ ν : Measure α) : ν ≪ a • μ + b • ν := by
+  rw [add_comm]
+  exact absolutelyContinuous_smul_add_smul_left hb a ν μ
 
 /-- On a finite space, a finite measure is at most a positive multiple of any measure with respect
 to which it is absolutely continuous. -/

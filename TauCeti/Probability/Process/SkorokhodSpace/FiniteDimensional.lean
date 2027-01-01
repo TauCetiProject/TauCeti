@@ -164,7 +164,7 @@ theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] (h : Tendsto P L (𝓝 R)) {
           ⟨hu t, .of_forall fun k ↦ (huS t k).1⟩))).tendsto
   have hlim : Tendsto (fun k ↦ Q.map fun x (t : J) ↦ x (u t k)) atTop
       (𝓝 (R.map fun x (t : J) ↦ x t)) :=
-    hjoint.tendsto_of_forall_tendsto' hfst
+    hjoint.tendsto_of_eventually_tendsto' (.of_forall hfst)
   simpa using congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hlim hsnd)
 
 /-- **Weak convergence from tightness and finite-dimensional laws**, for laws of càdlàg paths. If

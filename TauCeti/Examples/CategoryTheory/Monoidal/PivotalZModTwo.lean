@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.GroupDuality
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Spherical
-public import Mathlib.Data.ZMod.Basic
+public import TauCeti.Examples.CategoryTheory.Monoidal.CocycleZModTwo
 
 /-!
 # Checks for duality and pivotal structures of the group of order two
@@ -28,53 +28,28 @@ all other entries are `1`.
 public section
 
 open CategoryTheory CategoryTheory.MonoidalCategory TauCeti.GradedObject TauCeti.FSymbols
-  TauCeti.FSymbols.Model
+  TauCeti.FSymbols.Model TauCeti.Examples.CocycleZModTwo
 
 namespace TauCeti.Examples.PivotalZModTwo
-
-/-- The group of order two, written multiplicatively. -/
-abbrev C₂ : Type := Multiplicative (ZMod 2)
-
-/-- The nontrivial element of the group of order two. -/
-abbrev g : C₂ := .ofAdd 1
-
-private theorem eq_one_or_g (a : C₂) : a = 1 ∨ a = g := by decide +revert
-
-private theorem inv_eq_self (a : C₂) : a⁻¹ = a := by decide +revert
-
-private theorem g_mul_g : g * g = 1 := by decide
 
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R] (c : TwistingCocycle (Additive C₂) R)
 
-/-- The value `ω(1, 1, 1)`. -/
-private abbrev w : Rˣ := c.ω (.ofMul g) (.ofMul g) (.ofMul g)
-
-private theorem w_mul_w : w c * w c = 1 := by
-  have hg : -(.ofMul g : Additive C₂) = .ofMul g := by decide
-  simpa only [hg] using c.ω_mul_ω_neg_eq_one (.ofMul g)
-
-private theorem w_inv : (w c)⁻¹ = w c := inv_eq_of_mul_eq_one_right (w_mul_w c)
-
-/-- `F^{111}_1 = ω(1, 1, 1)`. -/
-private theorem F_eq_w (x y) : (ofTwistingCocycle c).F g g g g x y = w c := by
-  rw [ofTwistingCocycle_F, w_inv]
-
 private theorem scalar_one : (isDuality_ofTwistingCocycle c).scalar 1 = 1 := by
   simp [c.ω_zero_left]
 
 private theorem scalar_g : (isDuality_ofTwistingCocycle c).scalar g = w c := by
-  rw [scalar_ofTwistingCocycle, inv_eq_self, w_inv]
+  rw [scalar_ofTwistingCocycle, inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one, w_inv]
 
 /-- The zigzag scalars are multiplicative. -/
 private theorem scalar_mul (a b : C₂) : (isDuality_ofTwistingCocycle c).scalar (a * b) =
     (isDuality_ofTwistingCocycle c).scalar a * (isDuality_ofTwistingCocycle c).scalar b := by
-  obtain rfl | rfl := eq_one_or_g a
+  obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
   · rw [one_mul, scalar_one, one_mul]
-  obtain rfl | rfl := eq_one_or_g b
+  obtain rfl | rfl := b.eq_one_or_eq_ofAdd_one
   · rw [mul_one, scalar_one, mul_one]
-  · rw [g_mul_g, scalar_one, scalar_g, w_mul_w]
+  · rw [ofAdd_one_mul_ofAdd_one, scalar_one, scalar_g, w_mul_w]
 
 /-- The zigzag scalar is `s_1 = F^{111}_1`. -/
 example (x y) : (isDuality_ofTwistingCocycle c).scalar g = (ofTwistingCocycle c).F g g g g x y := by
@@ -82,24 +57,26 @@ example (x y) : (isDuality_ofTwistingCocycle c).scalar g = (ofTwistingCocycle c)
 
 /-- `Ρ^{110} = 1`. -/
 example (i m) : (isDuality_ofTwistingCocycle c).rotation
-    (inv_eq_self g) (inv_eq_self 1) g i m = 1 := by
+    (inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one) inv_one g i m = 1 := by
   rw [rotation_ofTwistingCocycle, ofMul_one, TwistingCocycle.ω_zero, mul_one, w_mul_w,
     Units.val_one]
 
 /-- `Ρ^{101} = 1`. -/
 example (i m) : (isDuality_ofTwistingCocycle c).rotation
-    (inv_eq_self g) (inv_eq_self g) 1 i m = 1 := by
+    (inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one)
+    (inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one) 1 i m = 1 := by
   rw [rotation_ofTwistingCocycle, ofMul_one, c.ω_zero_right, mul_one, w_mul_w, Units.val_one]
 
 /-- `Ρ^{011} = 1`. -/
 example (i m) : (isDuality_ofTwistingCocycle c).rotation
-    (inv_eq_self 1) (inv_eq_self g) g i m = 1 := by
+    inv_one (inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one) g i m = 1 := by
   rw [rotation_ofTwistingCocycle, ofMul_one, c.ω_zero_left, c.ω_zero_left, c.ω_zero_left, mul_one,
     mul_one, Units.val_one]
 
 /-- `D^{11}_0 = 1`. -/
 example : (isDuality_ofTwistingCocycle c).doubleDual g g 1 = 1 := by
-  rw [doubleDual_ofTwistingCocycle, ← scalar_mul, g_mul_g, div_self', Units.val_one, one_smul]
+  rw [doubleDual_ofTwistingCocycle, ← scalar_mul, ofAdd_one_mul_ofAdd_one, div_self',
+    Units.val_one, one_smul]
 
 /-- The equations for a pivotal structure are `t_0 = 1` and `t_1² = 1`. -/
 theorem isPivotalScalar_iff (t : C₂ → Rˣ) :
@@ -114,29 +91,29 @@ theorem isPivotalScalar_iff (t : C₂ → Rˣ) :
   · intro ht
     have hm (a b : C₂) : t (a * b) = t a * t b := (hs a b).1 (ht a b (a * b) (by simp))
     have h₁ : t 1 = 1 := left_eq_mul.1 ((congrArg t (one_mul 1)).symm.trans (hm 1 1))
-    exact ⟨h₁, by rw [← hm, g_mul_g, h₁]⟩
+    exact ⟨h₁, by rw [← hm, ofAdd_one_mul_ofAdd_one, h₁]⟩
   · rintro ⟨h₁, hg⟩ a b d hN
     obtain rfl : a * b = d := FusionRules.mul_eq_of_ofMul ⟨0, Nat.pos_of_ne_zero hN⟩
     refine (hs a b).2 ?_
-    obtain rfl | rfl := eq_one_or_g a
+    obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
     · rw [one_mul, h₁, one_mul]
-    obtain rfl | rfl := eq_one_or_g b
+    obtain rfl | rfl := b.eq_one_or_eq_ofAdd_one
     · rw [mul_one, h₁, mul_one]
-    · rw [g_mul_g, h₁, hg]
+    · rw [ofAdd_one_mul_ofAdd_one, h₁, hg]
 
 end CommSemiring
 
 variable {R : Type*} [CommRing R] (c : TwistingCocycle (Additive C₂) R)
 
 /-- A pivotal structure of the model is determined by `t_1`. -/
-example : Function.Injective fun Q ↦
+theorem modelPivotalEquiv_g_injective : Function.Injective fun Q ↦
     ((isDuality_ofTwistingCocycle c).modelPivotalEquiv Q).val g := by
   intro Q Q' h
   refine (isDuality_ofTwistingCocycle c).modelPivotalEquiv.injective (Subtype.ext (funext ?_))
   have h₁ (Q) : ((isDuality_ofTwistingCocycle c).modelPivotalEquiv Q).val 1 = 1 :=
     ((isPivotalScalar_iff c _).1 (Subtype.property _)).1
   intro a
-  obtain rfl | rfl := eq_one_or_g a
+  obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
   · rw [h₁, h₁]
   · exact h
 
@@ -151,7 +128,7 @@ theorem range_modelPivotalEquiv_g : Set.range (fun Q ↦
     exact (Units.val_mul _ _).symm.trans ((congrArg Units.val h).trans Units.val_one)
   · intro hr
     let t : C₂ → Rˣ := fun a ↦ if a = 1 then 1 else ⟨r, r, hr, hr⟩
-    have hg : t g = ⟨r, r, hr, hr⟩ := ite_eq_right (by decide)
+    have hg : t g = ⟨r, r, hr, hr⟩ := ite_eq_right one_ne_ofAdd_one.symm
     have ht : (isDuality_ofTwistingCocycle c).IsPivotalScalar t :=
       (isPivotalScalar_iff c t).2 ⟨ite_eq_left rfl, by rw [hg]; exact Units.ext hr⟩
     refine ⟨(isDuality_ofTwistingCocycle c).modelPivotalEquiv.symm ⟨t, ht⟩, ?_⟩
@@ -184,10 +161,9 @@ example :
   refine ((isDuality_ofTwistingCocycle c).sphericalCategory_model_iff Q).2 fun a ↦ ?_
   obtain ⟨h₁, hg⟩ := (isPivotalScalar_iff c _).1
     ((isDuality_ofTwistingCocycle c).modelPivotalEquiv Q).property
-  rw [inv_eq_self, div_self', sq]
-  obtain rfl | rfl := eq_one_or_g a
-  · rw [h₁, one_mul]
-  · exact hg
+  obtain rfl | rfl := a.eq_one_or_eq_ofAdd_one
+  · rw [inv_one, div_self', sq, h₁, one_mul]
+  · rw [inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one, div_self', sq, hg]
 
 /-- The right dimension of `simple 1` is `F^{111}_1 t_1`. -/
 example (x y) :
@@ -212,7 +188,8 @@ example (x y) :
   intro Q
   have ht := ((isPivotalScalar_iff c _).1
     ((isDuality_ofTwistingCocycle c).modelPivotalEquiv Q).property).2
-  rw [(isDuality_ofTwistingCocycle c).leftDim_simple Q, inv_eq_self, scalar_g, mul_inv, w_inv,
+  rw [(isDuality_ofTwistingCocycle c).leftDim_simple Q,
+    inv_eq_of_mul_eq_one_right ofAdd_one_mul_ofAdd_one, scalar_g, mul_inv, w_inv,
     inv_eq_of_mul_eq_one_right ht, F_eq_w, Units.val_mul, mul_comm]
 
 end TauCeti.Examples.PivotalZModTwo
