@@ -13,6 +13,7 @@ public import TauCeti.Geometry.RingedSpace.SheafedSpace.Pushforward
 
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.CyclicQuotient
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.Topology.Category.TopCat.CyclicQuotient
 
 /-!
@@ -368,7 +369,12 @@ theorem exists_isLocalBasis_quotientEquivariantHomSheaf
   have := RingHomInvPair.of_ringEquiv σ
   have : RingHomInvPair (σ.symm : L →+* L) (σ : L →+* L) := .of_ringEquiv σ.symm
   -- the bases `Fᵏ ∘ b`
-  obtain ⟨B, rfl, hB⟩ := b.exists_zpow_mapₛₗ (LinearEquiv.ofBijective F hF)
+  let F' := LinearEquiv.ofBijective F hF
+  let T : Equiv.Perm (Module.Basis I L M) :=
+    ⟨(·.mapₛₗ F'), (·.mapₛₗ F'.symm), fun _ ↦ by ext; simp, fun _ ↦ by ext; simp⟩
+  let B (k : ℤ) : Module.Basis I L M := (T ^ k) b
+  have hB (k : ℤ) : B (k + 1) = (B k).mapₛₗ F' := by
+    simp only [B, add_comm k, zpow_one_add, Equiv.Perm.mul_apply, T, Equiv.coe_fn_mk]
   have hBF (k : ℤ) (i : I) : B (k + 1) i = F (B k i) := by
     rw [hB, Module.Basis.mapₛₗ_apply, LinearEquiv.ofBijective_apply]
   have hBr (i : I) (k : ℤ) (m : M) : (B (k + 1)).coord i (F m) = σ ((B k).coord i m) := by

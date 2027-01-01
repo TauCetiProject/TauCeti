@@ -236,36 +236,12 @@ instance preservesFiniteLimits_isocrystalSheaf [HasWeakSheafify J AddCommGrpCat.
   obtain ⟨-, hex, hsurj⟩ := hS.finiteIsocrystal_shortExact_dualMap
   refine ⟨(ShortComplex.sheafOfModules_exact_iff_imageSieve_mem _).mpr fun U x hx ↦ ?_,
     mono_equivariantHomSheafMap _ _ hsurj⟩
-  -- An equivariant map `x` out of `D₂^∨` with zero restriction to `D₃^∨` factors through `D₁^∨`. By
-  -- definition the sections of the terms of the mapped complex are equivariant maps, and its
-  -- morphisms are given by `equivariantHomSheafMap`, also as maps of presheaves of abelian groups.
-  let x' : (equivariantHomSheaf hT c ι φ hφ S.X₂.dualFrobenius).val.obj (op U) := x
-  have hx' (ℓ : Module.Dual L S.X₃) : equivariantHomSheaf.coe x' (S.g.hom.dualMap ℓ) = 0 := by
-    have h : (equivariantHomSheafMap hT c ι φ hφ _ S.g.dualMap_dualFrobenius).val.app (op U) x' =
-      0 := hx
-    exact congr($((coe_equivariantHomSheafMap_app _ _ x').symm.trans
-      ((congrArg _ h).trans equivariantHomSheaf.coe_zero)) ℓ)
-  obtain ⟨r, hr⟩ := S.f.hom.dualMap.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.mpr hsurj)
-  have hxr (ℓ : Module.Dual L S.X₂) : equivariantHomSheaf.coe x' (r (S.f.hom.dualMap ℓ)) =
-      equivariantHomSheaf.coe x' ℓ := by
-    obtain ⟨ℓ', hℓ'⟩ := (hex (r (S.f.hom.dualMap ℓ) - ℓ)).mp (by
-      rw [map_sub, sub_eq_zero]
-      exact congr($hr _))
-    rw [← sub_eq_zero, ← map_sub, ← hℓ', hx']
-  let y : (equivariantHomSheaf hT c ι φ hφ S.X₁.dualFrobenius).val.obj (op U) :=
-    equivariantHomSheaf.mk ((equivariantHomSheaf.coe x').comp r) fun ℓ ↦ by
-      obtain ⟨ℓ, rfl⟩ := hsurj ℓ
-      rw [← FiniteIsocrystal.Hom.dualMap_dualFrobenius, LinearMap.comp_apply, LinearMap.comp_apply,
-        hxr, hxr, equivariantHomSheaf.app_coe_apply]
-  have hy : (equivariantHomSheafMap hT c ι φ hφ _ S.f.dualMap_dualFrobenius).val.app (op U) y =
-      x' := equivariantHomSheaf.ext <| (coe_equivariantHomSheafMap_app _ _ y).trans <|
-    LinearMap.ext fun ℓ ↦ by
-      rw [equivariantHomSheaf.coe_mk, LinearMap.comp_apply, LinearMap.comp_apply, hxr]
-  let G := isocrystalSheaf σ hT c ι φ hφ
-  exact J.superset_covering (fun V f _ ↦ ⟨(G.obj S.X₁).val.map f.op y,
-    (PresheafOfModules.naturality_apply _ f.op y).trans congr((G.obj S.X₂).val.map f.op $hy)⟩)
-      (J.top_mem U)
+  -- by definition the morphisms of the mapped complex are given by `equivariantHomSheafMap`, also as
+  -- maps of presheaves of abelian groups
+  obtain ⟨y, rfl⟩ := (exact_equivariantHomSheafMap_app (hφ := hφ) _ S.f.dualMap_dualFrobenius _
+    S.g.dualMap_dualFrobenius hex hsurj (op U) x).mp hx
+  exact (Presheaf.imageSieve_app ((PresheafOfModules.toPresheaf _).map
+    ((isocrystalSheaf σ hT c ι φ hφ).map S.f).val) y).symm ▸ J.top_mem U
 
 end LeftExact
 

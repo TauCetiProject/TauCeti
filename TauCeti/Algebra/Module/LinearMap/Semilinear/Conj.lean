@@ -5,7 +5,9 @@ Authors: weiwensangsang
 -/
 module
 
-public import TauCeti.LinearAlgebra.Basis.Semilinear
+public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Algebra.Module.Equiv.Basic
+import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # Semilinear conjugation of linear maps and normalizer stability
@@ -49,8 +51,6 @@ Mathlib already lets the units of a ring of scalars act on linear equivalences b
   conditions under a commuting operator `T`.
 * `LinearMap.exists_zpow_conj_of_comp_eq_id`: the conjugates of a linear retraction by the integer
   powers of semilinear automorphisms are linear retractions.
-* `Module.Basis.exists_zpow_mapₛₗ`: the images of a basis under the integer powers of a semilinear
-  automorphism are bases.
 
 ## Provenance
 
@@ -279,15 +279,3 @@ theorem LinearMap.exists_zpow_conj_of_comp_eq_id {R M M' : Type*} [Semiring R] [
   | zero => simpa using hr
   | succ k ih => rwa [hstep, hTf]
   | pred k ih => rwa [← hTf, ← hstep, sub_add_cancel]
-
-/-- The images `Fᵏ ∘ b` of a basis `b` of `M` under the integer powers of a semilinear automorphism
-`F` of `M`, as bases. -/
-theorem Module.Basis.exists_zpow_mapₛₗ {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-    {τ τ' : R →+* R} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
-    (b : Basis ι R M) (F : M ≃ₛₗ[τ] M) :
-    ∃ B : ℤ → Basis ι R M, B 0 = b ∧ ∀ k, B (k + 1) = (B k).mapₛₗ F := by
-  let T : Equiv.Perm (Basis ι R M) :=
-    ⟨fun b ↦ b.mapₛₗ F, fun b ↦ b.mapₛₗ F.symm, fun b ↦ by ext; simp, fun b ↦ by ext; simp⟩
-  have hT (k : ℤ) : (T ^ (k + 1)) b = T ((T ^ k) b) := by
-    rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply]
-  exact ⟨fun k ↦ (T ^ k) b, by simp, hT⟩

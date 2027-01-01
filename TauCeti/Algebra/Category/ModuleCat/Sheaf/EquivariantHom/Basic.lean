@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SemilinearMap
@@ -42,6 +43,12 @@ product because they need no choice of a basis to be glued.
 * `TauCeti.SheafOfModules.equivariantHomSheafIsoEigensheaf`: if `φ ∘ c = c ∘ σ` and `M` is free of
   rank one, with `F` given by a global section of `A`, then the sheaf of equivariant maps is an
   eigensheaf of `φ`.
+
+## Main results
+
+* `TauCeti.SheafOfModules.mono_equivariantHomSheafMap`,
+  `TauCeti.SheafOfModules.exact_equivariantHomSheafMap_app`: the sheaf of equivariant maps carries
+  an exact sequence `M'' → M → M' → 0` to a left exact sequence.
 -/
 
 public section
@@ -273,6 +280,41 @@ theorem mono_equivariantHomSheafMap (f : M' →ₗ[L] M) (hf : ∀ m, f (F' m) =
     LinearMap.cancel_right hsurj |>.mp <| by
       simpa only [SheafOfModules.comp_val, PresheafOfModules.comp_app, ModuleCat.comp_apply,
         coe_equivariantHomSheafMap_app] using congr(equivariantHomSheaf.coe (($h).val.app U s))
+
+/-- **Equivariant maps are left exact.** If `M'' → M → M' → 0` is an exact sequence of modules whose
+maps intertwine the semilinear endomorphisms, then an equivariant map out of `M` comes from `M'` if
+and only if its restriction to `M''` is zero. By `mono_equivariantHomSheafMap` it comes from only
+one equivariant map. -/
+theorem exact_equivariantHomSheafMap_app {M : Type u} [AddCommGroup M] [Module L M]
+    {F : M →ₛₗ[σ] M} (f : M →ₗ[L] M') (hf : ∀ m, f (F m) = F' (f m)) (f' : M'' →ₗ[L] M)
+    (hf' : ∀ m, f' (F'' m) = F (f' m)) (hex : Function.Exact f' f) (hsurj : Function.Surjective f)
+    (U : Cᵒᵖ) :
+    Function.Exact ((equivariantHomSheafMap hT c ι φ hφ f hf).val.app U)
+      ((equivariantHomSheafMap hT c ι φ hφ f' hf').val.app U) := by
+  refine fun (x : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) ↦ ⟨fun hx ↦ ?_, ?_⟩
+  · have hx' (m : M'') : equivariantHomSheaf.coe x (f' m) = 0 :=
+      congr($((coe_equivariantHomSheafMap_app f' hf' x).symm.trans
+        ((congrArg _ hx).trans equivariantHomSheaf.coe_zero)) m)
+    have hfac : Function.FactorsThrough (equivariantHomSheaf.coe x) f := fun m m' h ↦ by
+      obtain ⟨n, hn⟩ := (hex (m - m')).mp (by
+        rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero])
+      rw [← sub_eq_zero, ← map_sub, ← hn, hx']
+    let y : M' →ₛₗ[B.coefficientHom hT c U] B.obj.obj U :=
+      { toFun := Function.extend f (equivariantHomSheaf.coe x) 0
+        map_add' := hsurj.forall₂.mpr fun m m' ↦ by
+          rw [← map_add, hfac.extend_apply, hfac.extend_apply, hfac.extend_apply, map_add]
+        map_smul' a := hsurj.forall.mpr fun m ↦ by
+          rw [← map_smul, hfac.extend_apply, hfac.extend_apply, map_smulₛₗ] }
+    have hy (m : M) : y (f m) = equivariantHomSheaf.coe x m := hfac.extend_apply 0 m
+    refine ⟨equivariantHomSheaf.mk y <| hsurj.forall.mpr fun m ↦ by
+      rw [← hf, hy, hy, equivariantHomSheaf.app_coe_apply], equivariantHomSheaf.ext <|
+        (coe_equivariantHomSheafMap_app f hf _).trans <| LinearMap.ext fun m ↦ ?_⟩
+    rw [equivariantHomSheaf.coe_mk, LinearMap.comp_apply, hy]
+  · rintro ⟨y, rfl⟩
+    refine equivariantHomSheaf.ext <| (coe_equivariantHomSheafMap_app f' hf' _).trans <|
+      LinearMap.ext fun m ↦ ?_
+    rw [coe_equivariantHomSheafMap_app f hf y, equivariantHomSheaf.coe_zero, LinearMap.comp_apply,
+      LinearMap.comp_apply, hex.apply_apply_eq_zero, map_zero, LinearMap.zero_apply]
 
 /-! ### Rank one -/
 
