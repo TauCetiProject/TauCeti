@@ -126,10 +126,14 @@ theorem exists_comp_eq_of_injective (hG : IsUnit (Nat.card G : k)) [Module.Injec
       (f.lcomp_apply τ h).trans (LinearMap.ext hh)
   obtain ⟨h, hh⟩ := Rep.invariantsFunctor_map_surjective (Rep.ofHom (f.lcomp τ)) hs
     ((invariantsEquivIntertwiningMap ρ τ).symm g)
-  exact ⟨invariantsEquivIntertwiningMap σ τ h,
-    IntertwiningMap.toLinearMap_injective _ _ <|
-      (f.lcomp_apply τ h.val).symm.trans <|
-        (Rep.invariantsFunctor_map_hom_apply_coe _ h).symm.trans (congrArg Subtype.val hh)⟩
+  have key : h.val ∘ₗ f.toLinearMap = g.toLinearMap := by
+    rw [← f.lcomp_apply τ, ← Rep.hom_ofHom (f.lcomp τ), ← Rep.invariantsFunctor_map_hom_apply_coe,
+      hh]
+    -- The inverse of `invariantsEquivIntertwiningMap` keeps the linear map, by definition.
+    rfl
+  -- `invariantsEquivIntertwiningMap` also keeps the underlying linear map, by definition.
+  exact ⟨invariantsEquivIntertwiningMap σ τ h, IntertwiningMap.toLinearMap_injective _ _ <|
+    (IntertwiningMap.comp_toLinearMap _ _ _ _ f).trans key⟩
 
 end Injective
 

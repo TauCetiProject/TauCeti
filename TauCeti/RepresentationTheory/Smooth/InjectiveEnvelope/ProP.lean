@@ -84,9 +84,16 @@ theorem isEssentialMono_resIndAdjunction_unit_app {k : Type u} [CommRing k] [Cha
   · -- A `P`-invariant `f` has `f (h * y) = f h = h • f 1`, so it is the image of `f 1`.
     refine ⟨f.val.val 1, indFunctor_obj_ext fun g ↦ ?_⟩
     obtain ⟨h, hh, y, hy, rfl⟩ : g ∈ (H : Set G) * (P : Set G) := hHP ▸ Set.mem_univ g
+    let φ : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
+    -- By the definition of `indFunctor`, the action on `Ind_H^G (X|_H)` is the one on the smooth
+    -- vectors of the coinduced representation, so `hf` is a statement about the latter.
+    have hf' : f.val ∈ Representation.invariants
+        ((((resFunctor k φ).obj X).obj.ρ.coind H.subtype).comp P.subtype) :=
+      Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 hf
+    -- By the definition of `resFunctor`, the modules of `X|_H` and `X` are the same.
     have h1 : f.val.val (h * 1 * y) = X.obj.ρ h (f.val.val 1) :=
-      Representation.coindV_val_mul_mul_of_mem_invariants _ (f := f.val)
-        (Subrepresentation.mem_invariants_toRepresentation_comp_iff.1 hf) ⟨h, hh⟩ 1 hy
+      (Representation.coindV_val_mul_mul_of_mem_invariants _ hf' ⟨h, hh⟩ 1 hy).trans
+        (LinearMap.congr_fun (resFunctor_obj_obj_ρ_apply φ X ⟨h, hh⟩) (f.val.val 1))
     have h2 : X.obj.ρ y = 1 := hX hy
     refine (hval _ _).trans ?_
     rw [← mul_one h, h1, mul_one, map_mul, h2, mul_one]

@@ -296,14 +296,12 @@ private noncomputable def indBotIsoLocallyConstantRep {A : Type u} [Ring A] {K :
     Subgroup.isComplement'_bot_top).trans
       (LocallyConstant.congrLeftₗ A (t.trans (Homeomorph.inv K)))
   have he (f : (σ.coind (⊥ : Subgroup K).subtype).smoothVectors.toSubmodule) (x : K) :
-      e f x = f.val.val x⁻¹ :=
-    (σ.smoothVectorsCoindEquivLocallyConstant_apply _ _ f (t.symm x⁻¹)).trans
-      (congrArg f.val.val (Subgroup.coe_topContinuousMulEquiv_symm_apply x⁻¹))
+      e f x = f.val.val x⁻¹ := by
+    simp [e, t]
   mkIso (V := (indFunctor.{u, v, w} A (⊥ : Subgroup K)).obj (of σ)) e fun g ↦
     LinearMap.ext fun f ↦ LocallyConstant.ext fun x ↦ by
-      refine (he _ x).trans
-        (Eq.trans ?_ ((locallyConstantRep_apply g (e f) x).trans (he f (g⁻¹ • x))).symm)
-      rw [smul_eq_mul, mul_inv_rev, inv_inv]
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he,
+        locallyConstantRep_apply, he, smul_eq_mul, mul_inv_rev, inv_inv]
       exact indFunctor_obj_ρ_apply_val_val.{u, v, w} (of σ) g f x⁻¹
 
 /-- **Locally constant functions on a compact group are injective.** The locally constant functions
