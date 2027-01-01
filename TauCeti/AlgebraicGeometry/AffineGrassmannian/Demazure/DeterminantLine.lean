@@ -89,8 +89,10 @@ section Graded
 /-- The classified kernels of consecutive members of the chain are nested. -/
 theorem demazureSchemeStep_submodule_le (i : ℕ)
     (U : (demazureScheme R n μ).left.affineOpens) :
-    (stableClassifiedKernelData _ _ _ (demazureSchemeStep_toSpec (i + 1))).submodule U ≤
-      (stableClassifiedKernelData _ _ _ (demazureSchemeStep_toSpec i)).submodule U := by
+    (stableClassifiedKernelData _ _ (demazureSchemeStep R n μ (i + 1))
+        (demazureSchemeStepToLatticeChart_left_toSpec _)).submodule U ≤
+      (stableClassifiedKernelData _ _ (demazureSchemeStep R n μ i)
+        (demazureSchemeStepToLatticeChart_left_toSpec _)).submodule U := by
   let := (demazureScheme R n μ).sectionsAlgebra U
   rw [stableClassifiedKernelData_submodule_le_iff]
   simp only [demazureSchemeStep, ← latticeChartEquiv_stepLattice_demazureSchemeChain U.property,
@@ -103,16 +105,18 @@ variable (R n μ) in
 whose sections over an affine open `U` are the quotient `L i ⧸ L (i + 1)` of consecutive members of
 the universal chain over `U` (`sectionsDemazureGradedEquiv`). -/
 def demazureGraded (i : ℕ) : FiniteLocallyFreeSheaf (demazureScheme R n μ).left :=
-  stableClassifiedSubquotient _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
-    (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+  stableClassifiedSubquotient _ _
+    (demazureSchemeStep R n μ i) (demazureSchemeStepToLatticeChart_left_toSpec _)
+    (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
     (demazureSchemeStep_submodule_le i)
 
 /-- The graded bundle is the subquotient of the classified kernels of consecutive members of the
 chain. -/
 theorem demazureGraded_def (i : ℕ) :
     demazureGraded R n μ i =
-      stableClassifiedSubquotient _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
-        (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+      stableClassifiedSubquotient _ _
+        (demazureSchemeStep R n μ i) (demazureSchemeStepToLatticeChart_left_toSpec _)
+        (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
         (demazureSchemeStep_submodule_le i) :=
   (rfl)
 
@@ -132,8 +136,10 @@ def sectionsDemazureGradedEquiv (i : ℕ) {U : (demazureScheme R n μ).left.Open
         ((demazureSchemeChain hU).stepLattice hX (i + 1)) :=
   have hμ (i : ℕ) (j : Fin n) : min i (μ j) ≤ univ.sup μ :=
     (min_le_right _ _).trans (le_sup (mem_univ j))
-  sectionsLatticeChartSubquotientEquiv _ (demazureSchemeStep_toSpec i) _
-    (demazureSchemeStep_toSpec (i + 1)) (demazureSchemeStep_submodule_le i) hU
+  sectionsLatticeChartSubquotientEquiv
+    (demazureSchemeStep R n μ i) (demazureSchemeStepToLatticeChart_left_toSpec _)
+    (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
+    (demazureSchemeStep_submodule_le i) hU
     ⟨_, (demazureSchemeChain hU).isBounded_stepLattice i (hμ i)⟩
     ⟨_, (demazureSchemeChain hU).isBounded_stepLattice (i + 1) (hμ (i + 1))⟩
     (latticeChartEquiv_stepLattice_demazureSchemeChain hU (hμ i))
@@ -159,9 +165,11 @@ underlying morphisms of those of `pullbackLatticeChartQuotientIso`. -/
 private abbrev demazureSchemeStepIso (i : ℕ) :
     ((FiniteLocallyFreeSheaf.pullback (demazureSchemeStep R n μ i)).obj
         (latticeChartQuotient R n (univ.sup μ))).obj ≅
-      (stableClassifiedQuotient _ _ _ (demazureSchemeStep_toSpec (R := R) (μ := μ) i)).obj :=
+      (stableClassifiedQuotient _ _ (demazureSchemeStep R n μ i)
+        (demazureSchemeStepToLatticeChart_left_toSpec _)).obj :=
   (Scheme.Modules.isFiniteLocallyFree _).ι.mapIso
-    (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec i))
+    (pullbackLatticeChartQuotientIso (demazureSchemeStep R n μ i)
+      (demazureSchemeStepToLatticeChart_left_toSpec _))
 
 variable (R n μ) in
 /-- The **inclusion of the graded bundle** `gr i ⟶ (p (i + 1))^* Q`, where `p i` is the morphism
@@ -171,8 +179,9 @@ def demazureGradedι (i : ℕ) :
     (demazureGraded R n μ i).obj ⟶
       ((FiniteLocallyFreeSheaf.pullback (demazureSchemeStep R n μ (i + 1))).obj
         (latticeChartQuotient R n (univ.sup μ))).obj :=
-  stableClassifiedSubquotientι _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
-      (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+  stableClassifiedSubquotientι _ _
+      (demazureSchemeStep R n μ i) (demazureSchemeStepToLatticeChart_left_toSpec _)
+      (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
       (demazureSchemeStep_submodule_le i) ≫
     (demazureSchemeStepIso (i + 1)).inv
 
@@ -186,8 +195,9 @@ def demazureQuotientMap (i : ℕ) :
       ((FiniteLocallyFreeSheaf.pullback (demazureSchemeStep R n μ i)).obj
         (latticeChartQuotient R n (univ.sup μ))).obj :=
   (demazureSchemeStepIso (i + 1)).hom ≫
-    stableClassifiedQuotientMap _ _ (demazureSchemeStep R n μ i) (demazureSchemeStep_toSpec i)
-      (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStep_toSpec (i + 1))
+    stableClassifiedQuotientMap _ _
+      (demazureSchemeStep R n μ i) (demazureSchemeStepToLatticeChart_left_toSpec _)
+      (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
       (demazureSchemeStep_submodule_le i) ≫
     (demazureSchemeStepIso i).inv
 
@@ -195,8 +205,7 @@ def demazureQuotientMap (i : ℕ) :
 @[reassoc (attr := simp)]
 theorem demazureGradedι_demazureQuotientMap (i : ℕ) :
     demazureGradedι R n μ i ≫ demazureQuotientMap R n μ i = 0 := by
-  have hz := stableClassifiedSubquotientι_stableClassifiedQuotientMap _ _ _
-    (demazureSchemeStep_toSpec i) _ (demazureSchemeStep_toSpec (i + 1))
+  have hz := stableClassifiedSubquotientι_stableClassifiedQuotientMap _ _ _ _ _ _
     (demazureSchemeStep_submodule_le (R := R) (μ := μ) i)
   -- The two maps are composites with `demazureSchemeStepIso`, and `demazureGraded` is the
   -- subquotient, by definition.
@@ -209,8 +218,8 @@ theorem demazureGradedι_demazureQuotientMap (i : ℕ) :
 `0 ⟶ L i ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L (i + 1) ⟶ X ^ (-N) A⟦X⟧ⁿ ⧸ L i ⟶ 0`. -/
 theorem shortExact_demazureGraded (i : ℕ) :
     (ShortComplex.mk _ _ (demazureGradedι_demazureQuotientMap (R := R) (μ := μ) i)).ShortExact := by
-  have hS := shortExact_stableClassifiedSubquotient _ _ _ (demazureSchemeStep_toSpec i) _
-    (demazureSchemeStep_toSpec (i + 1)) (demazureSchemeStep_submodule_le (R := R) (μ := μ) i)
+  have hS := shortExact_stableClassifiedSubquotient _ _ _ _ _ _
+    (demazureSchemeStep_submodule_le (R := R) (μ := μ) i)
   -- The sequence is isomorphic to the one of the classified subquotient. The squares commute since
   -- the maps are composites with `demazureSchemeStepIso` by definition.
   exact ShortComplex.shortExact_of_iso (ShortComplex.isoMk
@@ -265,7 +274,7 @@ theorem rank_demazureGraded (i : ℕ) (y : (demazureScheme R n μ).left) :
   refine (FiniteLocallyFreeSheaf.forall_rankAtStalk_sections_iff _ (P := (· = #{j | i < μ j}))).1
     (fun V p ↦ ?_) y
   rw [Module.rankAtStalk_eq_of_equiv (sectionsDemazureGradedEquiv i V.property)]
-  exact (demazureSchemeChain V.property).rankAtStalk_relQuotient_stepLattice_succ i p
+  exact (demazureSchemeChain V.property).rankAtStalk_relQuotient_stepLattice_stepLattice_succ i p
 
 private theorem mk_det_demazureGraded_mul (i : ℕ) :
     LineBundleClass.mk (demazureGraded R n μ i).det *
@@ -274,9 +283,11 @@ private theorem mk_det_demazureGraded_mul (i : ℕ) :
       LineBundleClass.pullback (demazureSchemeStep R n μ (i + 1))
         (.mk (latticeChartDeterminant R n _)) := by
   rw [LineBundleClass.pullback_mk_det _
-      (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec i)),
+      (pullbackLatticeChartQuotientIso (demazureSchemeStep R n μ i)
+        (demazureSchemeStepToLatticeChart_left_toSpec _)),
     LineBundleClass.pullback_mk_det _
-      (pullbackLatticeChartQuotientIso _ (demazureSchemeStep_toSpec (i + 1))),
+      (pullbackLatticeChartQuotientIso (demazureSchemeStep R n μ (i + 1))
+        (demazureSchemeStepToLatticeChart_left_toSpec _)),
     demazureGraded_def]
   exact mk_det_stableClassifiedSubquotient_mul ..
 

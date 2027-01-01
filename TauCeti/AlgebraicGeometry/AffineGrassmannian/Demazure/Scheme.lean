@@ -462,7 +462,7 @@ private theorem demazureSchemeEquiv_comp_toLatticeChart
   exact hcomp.symm.trans <| h.trans <| boundedLatticeSubfunctorIso_hom_app_left (A := .of R A) _
 
 -- By definition `demazureSchemeToLatticeChart` and `demazureSchemeStepToLatticeChart` below are
--- values of `toLatticeChart`. The lemmas on them unfold this to quote the lemmas on `toLatticeChart`.
+-- values of `toLatticeChart`. The lemmas on them unfold this to quote those on `toLatticeChart`.
 
 variable (R n μ) in
 /-- **The map from the Demazure resolution to the lattices, as a morphism of schemes.** The morphism
@@ -502,6 +502,13 @@ such that `min i (μ j) ≤ N` for all `j`. -/
 noncomputable def demazureSchemeStepToLatticeChart {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
     demazureScheme R n μ ⟶ Over.mk (latticeChartToSpec R n N) :=
   toLatticeChart (demazureResolutionStepToBounded R n μ hN)
+
+/-- The morphisms of the members of the chain are morphisms over `Spec R`. -/
+@[reassoc (attr := simp)]
+theorem demazureSchemeStepToLatticeChart_left_toSpec {i N : ℕ} (hN : ∀ j, min i (μ j) ≤ N) :
+    (demazureSchemeStepToLatticeChart R n μ hN).left ≫ latticeChartToSpec R n N =
+      (demazureScheme R n μ).hom :=
+  Over.w (demazureSchemeStepToLatticeChart R n μ hN)
 
 variable (R n μ) in
 /-- On functors of points, the morphism of the `i`-th member of the chain is the map
@@ -561,12 +568,6 @@ noncomputable abbrev demazureSchemeStep (i : ℕ) :
     (demazureScheme R n μ).left ⟶ latticeChart R n (univ.sup μ) :=
   (demazureSchemeStepToLatticeChart R n μ (i := i)
     fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j))).left
-
-/-- The morphisms of the members of the chain are morphisms over `Spec R`. -/
-theorem demazureSchemeStep_toSpec (i : ℕ) :
-    demazureSchemeStep R n μ i ≫ latticeChartToSpec R n (univ.sup μ) = (demazureScheme R n μ).hom :=
-  Over.w (demazureSchemeStepToLatticeChart R n μ (i := i)
-    fun j ↦ (min_le_right _ _).trans (le_sup (mem_univ j)))
 
 section Chain
 

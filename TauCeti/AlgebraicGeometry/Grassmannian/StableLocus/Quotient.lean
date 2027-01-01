@@ -605,9 +605,9 @@ theorem shortExact_stableClassifiedSubquotient :
     (ShortComplex.mk _ _
       (stableClassifiedSubquotientι_stableClassifiedQuotientMap d t f hf f' hf' h)).ShortExact :=
   -- By definition the two maps are `AffineSubmoduleData.quotientMap` and the morphism that
-  -- `stableClassifiedQuotientDesc`, which is `AffineSubmoduleData.desc`, induces from the projection
-  -- `stableClassifiedQuotientπ`, which is `AffineSubmoduleData.π`, and the sheaves are the quotients
-  -- by the classified kernels.
+  -- `stableClassifiedQuotientDesc`, which is `AffineSubmoduleData.desc`, induces from
+  -- `stableClassifiedQuotientπ`, which is `AffineSubmoduleData.π`, and the sheaves are the
+  -- quotients by the classified kernels.
   Scheme.Modules.AffineSubmoduleData.shortExact_quotient_submoduleOf _ _ h
 
 /-- **The determinant of nested classified quotients.** The determinant of the larger classified

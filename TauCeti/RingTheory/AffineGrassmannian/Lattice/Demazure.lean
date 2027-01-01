@@ -34,8 +34,8 @@ both directions of this description.
 
 * `TauCeti.ProjectiveLattice.DemazureSublattice.rankAtStalk_relQuotient_stepLattice`: the quotient
   of `Λ₀` by the `i`-th lattice of the chain of a point has rank `∑ j, min i (μ j)`;
-  `TauCeti.ProjectiveLattice.DemazureSublattice.rankAtStalk_relQuotient_stepLattice_succ`: the
-  quotient of the `i`-th lattice by the next one has rank `#{j | i < μ j}`.
+  `TauCeti.ProjectiveLattice.DemazureSublattice.rankAtStalk_relQuotient_stepLattice_stepLattice_succ`:
+  the quotient of the `i`-th lattice by the next one has rank `#{j | i < μ j}`.
 * `TauCeti.ProjectiveLattice.DemazureSublattice.isBounded_stepLattice`: for the standard lattice
   `Λ₀`, the `i`-th lattice of the chain lies between `X ^ N R⟦X⟧^ι` and `X ^ (-N) R⟦X⟧^ι` if
   `min i (μ j) ≤ N` for all `j`.
@@ -61,9 +61,9 @@ variable {R : Type*} [CommRing R] {ι : Type*} [Finite ι] {κ : Type*} [Fintype
 /-- **The colength of consecutive members of a chain.** For a point of type `μ` for the ideal `(X)`,
 the quotient of the `i`-th member of the chain by the next one has rank `#{j | i < μ j}` over `R`.
 The chain may consist of lattices in any module. -/
-theorem rankAtStalk_relQuotient_stepLattice_succ {K V : Type*} [CommRing K] [Algebra R⟦X⟧ K]
-    [AddCommGroup V] [Module R⟦X⟧ V] [Module K V] [IsScalarTower R⟦X⟧ K V] [Module R V]
-    [IsScalarTower R R⟦X⟧ V] {Λ₀ : ProjectiveLattice R⟦X⟧ K V}
+theorem rankAtStalk_relQuotient_stepLattice_stepLattice_succ {K V : Type*} [CommRing K]
+    [Algebra R⟦X⟧ K] [AddCommGroup V] [Module R⟦X⟧ V] [Module K V] [IsScalarTower R⟦X⟧ K V]
+    [Module R V] [IsScalarTower R R⟦X⟧ V] {Λ₀ : ProjectiveLattice R⟦X⟧ K V}
     (x : DemazureSublattice (Ideal.span {(PowerSeries.X : R⟦X⟧)}) μ Λ₀) (i : ℕ)
     (𝔭 : PrimeSpectrum R) :
     rankAtStalk (R := R)
@@ -95,7 +95,7 @@ theorem rankAtStalk_relQuotient_stepLattice
     have hle (i : ℕ) : x.stepLattice hX i ≤ Λ₀ :=
       (x.stepLattice_antitone hX i.zero_le).trans_eq (x.stepLattice_zero hX)
     rw [rankAtStalk_relQuotient_eq_add (hle i) (x.stepLattice_antitone hX i.le_succ), Pi.add_apply,
-      ih, sum_min_add_one, add_comm, x.rankAtStalk_relQuotient_stepLattice_succ]
+      ih, sum_min_add_one, add_comm, x.rankAtStalk_relQuotient_stepLattice_stepLattice_succ]
 
 section OfLattices
 
