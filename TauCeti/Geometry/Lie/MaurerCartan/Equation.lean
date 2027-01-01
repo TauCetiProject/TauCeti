@@ -42,6 +42,8 @@ again a flat potential.
   `dθ (ξ^L, η^L) = -[ξ, η]` on left-invariant vector fields.
 * `TauCeti.mextDeriv_leftMaurerCartanForm_apply`: the Maurer–Cartan equation
   `dθ (v, w) = -[θ v, θ w]`.
+* `TauCeti.mextDeriv_rightMaurerCartanForm_apply`: the equation `dθ_R (v, w) = [θ_R v, θ_R w]` for
+  the right Maurer–Cartan form.
 * `TauCeti.gaugeCurvature_leftMaurerCartanForm`: the curvature `dθ + ½ [θ ∧ θ]` of the Maurer–Cartan
   form vanishes.
 * `TauCeti.gaugeCurvature_mpullback_leftMaurerCartanForm`: the pullback `u^* θ` by a smooth map
@@ -133,5 +135,22 @@ theorem gaugeCurvature_neg_rightMaurerCartanForm
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) :
     gaugeCurvature β (-rightMaurerCartanForm I G) = 0 := by
   rw [neg_rightMaurerCartanForm, gaugeCurvature_mpullback_leftMaurerCartanForm hβ]
+
+/-- **The Maurer–Cartan equation for the right Maurer–Cartan form**: for the bracket `β` of the Lie
+algebra, `dθ_R (v, w) = [θ_R v, θ_R w]`. The sign is opposite to that of the left form, since `-θ_R`
+is flat (`TauCeti.gaugeCurvature_neg_rightMaurerCartanForm`). -/
+theorem mextDeriv_rightMaurerCartanForm_apply (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
+    (g : G) (v w : TangentSpace I g) :
+    mextDeriv (rightMaurerCartanForm I G).val g ![v, w] =
+      β ((rightMaurerCartanForm I G).val g ![v]) ((rightMaurerCartanForm I G).val g ![w]) := by
+  have hskew (a b : GroupLieAlgebra I G) : β a b = -β b a := by
+    rw [hβ a b, hβ b a]
+    exact (lie_skew a b).symm
+  have h := congrArg (fun φ : SmoothForm I G E 2 ↦ φ.val g ![v, w])
+    (gaugeCurvature_neg_rightMaurerCartanForm (I := I) (G := G) hβ)
+  rw [gaugeCurvature_val β hskew, ← mextDerivₗ_apply, map_neg] at h
+  simp only [Submodule.coe_neg, Submodule.coe_zero, Pi.neg_apply, Pi.zero_apply, neg_apply,
+    FunLike.coe_zero, map_neg, neg_neg, neg_add_eq_zero] at h
+  rw [← mextDerivₗ_apply, h]
 
 end TauCeti

@@ -61,6 +61,12 @@ the form takes values in `E`, as `TauCeti.leftMaurerCartanEval` does.
 * `TauCeti.rightMaurerCartanForm_apply_mulRightInvariantVectorField`,
   `TauCeti.rightMaurerCartanForm_apply_mulInvariantVectorField`: at `g`, `θ_R` takes the value `ξ`
   on the right-invariant vector field of `ξ` and `Ad(g) ξ` on the left-invariant one.
+* `TauCeti.rightMaurerCartanForm_apply_eq_adjointContinuousLinearMap`: `(θ_R)_g = Ad(g) ∘ θ_g`.
+* `TauCeti.leftMaurerCartanForm_apply_mfderiv_conj`,
+  `TauCeti.rightMaurerCartanForm_apply_mfderiv_conj`: conjugation by `k` transforms `θ` and `θ_R`
+  by `Ad(k)`.
+* `TauCeti.leftMaurerCartanForm_apply_mfderiv_fun_mul`: along a pointwise product `u h` of maps
+  into `G`, `θ(d(u h)) = Ad(h⁻¹) (θ(du) + θ_R(dh))`.
 * `TauCeti.mpullback_mul_right_rightMaurerCartanForm`: right translations preserve `θ_R`.
 * `TauCeti.mpullback_mul_left_rightMaurerCartanForm`: left translation by `h` transforms `θ_R` by
   `Ad(h)`.
@@ -280,6 +286,43 @@ theorem rightMaurerCartanForm_apply_mulInvariantVectorField (ξ : GroupLieAlgebr
   rw [Lie.mulInvariantVectorField_eq_mulRightInvariantVectorField_adjoint,
     rightMaurerCartanForm_apply_mulRightInvariantVectorField]
 
+/-- **The right Maurer–Cartan form in terms of the left one**: `(θ_R)_g v = Ad(g) (θ_g v)`. -/
+theorem rightMaurerCartanForm_apply_eq_adjointContinuousLinearMap (g : G) (v : TangentSpace I g) :
+    (rightMaurerCartanForm I G).val g ![v] =
+      Lie.adjointContinuousLinearMap (I := I) g ((leftMaurerCartanForm I G).val g ![v]) := by
+  obtain ⟨ξ, rfl⟩ := exists_mulInvariantVectorField_eq (I := I) (G := G) (g := g) v
+  rw [rightMaurerCartanForm_apply_mulInvariantVectorField,
+    leftMaurerCartanForm_apply_mulInvariantVectorField]
+
+/-- **The left Maurer–Cartan form under conjugation**: conjugation by `k` transforms `θ` by `Ad(k)`.
+-/
+theorem leftMaurerCartanForm_apply_mfderiv_conj (k g : G) (v : TangentSpace I g) :
+    (leftMaurerCartanForm I G).val (k * g * k⁻¹) ![mfderiv I I (fun x ↦ k * x * k⁻¹) g v] =
+      Lie.adjointContinuousLinearMap (I := I) k ((leftMaurerCartanForm I G).val g ![v]) := by
+  have hcomp : mfderiv I I (fun x ↦ k * x * k⁻¹) g v =
+      mfderiv I I (· * k⁻¹) (k * g) (mfderiv I I (k * ·) g v) :=
+    mfderiv_comp_apply g (g := fun x : G ↦ x * k⁻¹) (f := fun x : G ↦ k * x)
+      ((contMDiff_mul_right (I := I) (n := ∞)).mdifferentiableAt (by simp))
+      ((contMDiff_mul_left (I := I) (n := ∞)).mdifferentiableAt (by simp)) v
+  have hleft := congrArg (fun φ : SmoothForm I G E 1 ↦ φ.val g ![v])
+    (mpullback_mul_left_leftMaurerCartanForm (I := I) k)
+  rw [SmoothForm.mpullback_apply_one] at hleft
+  rw [hcomp, leftMaurerCartanForm_apply_mfderiv_mul_right, inv_inv, hleft]
+
+/-- **The right Maurer–Cartan form under conjugation**: conjugation by `k` transforms `θ_R` by
+`Ad(k)`. -/
+theorem rightMaurerCartanForm_apply_mfderiv_conj (k g : G) (v : TangentSpace I g) :
+    (rightMaurerCartanForm I G).val (k * g * k⁻¹) ![mfderiv I I (fun x ↦ k * x * k⁻¹) g v] =
+      Lie.adjointContinuousLinearMap (I := I) k ((rightMaurerCartanForm I G).val g ![v]) := by
+  rw [rightMaurerCartanForm_apply_eq_adjointContinuousLinearMap,
+    leftMaurerCartanForm_apply_mfderiv_conj,
+    rightMaurerCartanForm_apply_eq_adjointContinuousLinearMap]
+  simp only [Lie.adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply]
+  -- The value of `θ` lies in `E`, which is the Lie algebra only by definition.
+  exact congrArg (fun y ↦ Lie.adjointContinuousLinearMap (I := I) k
+    (Lie.adjointContinuousLinearMap (I := I) g y))
+      (Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap k _)
+
 /-- The right Maurer–Cartan form is injective on each tangent space: `(θ_R)_g v = 0` only for
 `v = 0`, since `(θ_R)_g` is the differential of the right translation by `g⁻¹`, which is injective
 (`TauCeti.injective_mfderiv_mul_right`). -/
@@ -355,7 +398,31 @@ theorem leftMaurerCartanForm_apply_eq_zero_iff {g : G} {v : TangentSpace I g} :
 
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+
+/-- **The Maurer–Cartan form of a product of maps.** For maps `u` and `h` into `G`, the left
+Maurer–Cartan form takes on the derivative of the pointwise product `u h` the value
+`Ad(h⁻¹) (θ(du) + θ_R(dh))`. -/
+theorem leftMaurerCartanForm_apply_mfderiv_fun_mul {u h : M → G} {x : M}
+    (hu : MDifferentiableAt IM I u x) (hh : MDifferentiableAt IM I h x) (v : TangentSpace IM x) :
+    (leftMaurerCartanForm I G).val (u x * h x) ![mfderiv IM I (fun y ↦ u y * h y) x v] =
+      Lie.adjointContinuousLinearMap (I := I) (h x)⁻¹
+        (HAdd.hAdd (α := E) (β := E) ((leftMaurerCartanForm I G).val (u x) ![mfderiv IM I u x v])
+          ((rightMaurerCartanForm I G).val (h x) ![mfderiv IM I h x v])) := by
+  have hcomp : mfderiv IM I (fun y ↦ u y * h y) x v =
+      mfderiv (I.prod I) I (fun p : G × G ↦ p.1 * p.2) (u x, h x)
+        (mfderiv IM I u x v, mfderiv IM I h x v) := by
+    have := mfderiv_comp x ((contMDiff_mul I ∞).mdifferentiableAt (x := (u x, h x)) (by simp))
+      (hu.prodMk hh)
+    rw [mfderiv_prodMk hu hh] at this
+    exact congrArg (fun L ↦ L v) this
+  rw [hcomp, leftMaurerCartanForm_apply_mfderiv_mul,
+    rightMaurerCartanForm_apply_eq_adjointContinuousLinearMap]
+  refine Eq.trans ?_ (map_add (Lie.adjointContinuousLinearMap (I := I) (h x)⁻¹) _ _).symm
+  refine congrArg₂ (HAdd.hAdd (α := E) (β := E)) rfl ?_
+  exact (Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap (h x) _).symm
+
+variable [IsManifold IM 1 M]
 
 /-- **A map into a Lie group with vanishing logarithmic derivative is locally constant**: for a
 smooth map `u : M → G`, the pullback `u^* θ`, which is `u⁻¹ du` for a matrix group, vanishes
