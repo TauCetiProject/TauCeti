@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Homogeneous.Dilation
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Line.Derivation
 import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
@@ -85,12 +86,12 @@ theorem evalGradient_eq_zero_iff (f : MvPolynomial ι R) (z : ι → R) :
 theorem evalGradient_ne_zero_of_totalDegree_eq_one (hf : f.totalDegree = 1) (z : ι → R) :
     f.evalGradient z ≠ 0 := by
   have hf0 : f ≠ 0 := by rintro rfl; simp at hf
-  obtain ⟨m, hm, he⟩ : ∃ m ∈ f.support, f.totalDegree = m.degree :=
-    f.support.exists_mem_eq_sup (support_nonempty.mpr hf0) Finsupp.degree
-  obtain ⟨i, rfl⟩ := (Finsupp.sum_eq_one_iff m).mp (he.symm.trans hf)
+  obtain ⟨i, hi⟩ := (homogeneousComponent_isHomogeneous 1 f).exists_coeff_single_ne_zero
+    (hf ▸ homogeneousComponent_totalDegree_ne_zero f hf0)
+  simp only [coeff_homogeneousComponent, Finsupp.degree_single, ↓reduceIte] at hi
   rw [evalGradient_eq_of_totalDegree_le_one hf.le z 0, Ne, evalGradient_eq_zero_iff]
   intro h
-  apply mem_support_iff.mp hm
+  apply hi
   simpa [eval_zero, constantCoeff_eq, coeff_pderiv] using h i
 
 /-- Over an additively torsion-free ring (`HasUniqueDiv R`), every critical point of a
