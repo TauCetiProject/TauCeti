@@ -35,8 +35,8 @@ families meet (`TauCeti.exists_smul_pullback_eq`).
 
 ## Main results
 
-* `TauCeti.contMDiff_of_smul_eq`: the labels of a refinement are smooth as soon as they are
-  continuous.
+* `TauCeti.contMDiff_label_of_smul_eq`, `TauCeti.contMDiff_of_smul_eq`: the labels and the map of a
+  refinement are smooth as soon as they are continuous.
 * `TauCeti.isLocalDiffeomorph_of_smul_eq`: a refinement between two families of slices is a local
   diffeomorphism.
 * `TauCeti.exists_smul_pullback_eq`,
@@ -69,14 +69,15 @@ theorem exists_smul_pullback_eq [Group G] [MulAction G M] {σ : X → M} {τ : Y
   obtain ⟨k, y, hy⟩ := hτ
   exact ⟨k, ⟨((k⁻¹ * g, x), y), by simp [mul_smul, hx, ← hy]⟩, hy⟩
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H}
-  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
-  {I' : ModelWithCorners ℝ E' H'}
-  {F K : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace K]
-  {J : ModelWithCorners ℝ F K}
-  {F' K' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace K']
-  {J' : ModelWithCorners ℝ F' K'} {n : ℕ∞ω}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H}
+  {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [TopologicalSpace H']
+  {I' : ModelWithCorners 𝕜 E' H'}
+  {F K : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace K]
+  {J : ModelWithCorners 𝕜 F K}
+  {F' K' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [TopologicalSpace K']
+  {J' : ModelWithCorners 𝕜 F' K'} {n : ℕ∞ω}
   [Group G] [TopologicalSpace G] [ChartedSpace H G]
   [TopologicalSpace X] [ChartedSpace K X] [TopologicalSpace Y] [ChartedSpace K' Y]
   [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] {σ : X → M} {τ : Y → M}
@@ -84,11 +85,20 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-- **The labels of a refinement are smooth.** If the slice map of `σ` is a `C^n` local
 diffeomorphism, `τ` is `C^n`, `φ` and `b` are continuous and `b y • σ (φ y) = τ y`, then `b` is
 `C^n`: the slice map of `σ` sends the continuous map `y ↦ (b y, φ y)` to `τ`. -/
-theorem contMDiff_of_smul_eq {φ : Y → X} {b : Y → G}
+theorem contMDiff_label_of_smul_eq {φ : Y → X} {b : Y → G}
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
     (hτ : ContMDiff J' I' n τ) (hφ : Continuous φ) (hb : Continuous b)
     (h : ∀ y, b y • σ (φ y) = τ y) : ContMDiff J' I n b :=
   contMDiff_fst.comp <| (hΦ.comp_contMDiff_iff (hb.prodMk hφ)).1 (hτ.congr h)
+
+/-- **The map of a refinement is smooth.** If the slice map of `σ` is a `C^n` local diffeomorphism,
+`τ` is `C^n`, `φ` and `b` are continuous and `b y • σ (φ y) = τ y`, then `φ` is `C^n`. The companion
+for the labels `b` is `TauCeti.contMDiff_label_of_smul_eq`. -/
+theorem contMDiff_of_smul_eq {φ : Y → X} {b : Y → G}
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
+    (hτ : ContMDiff J' I' n τ) (hφ : Continuous φ) (hb : Continuous b)
+    (h : ∀ y, b y • σ (φ y) = τ y) : ContMDiff J' J n φ :=
+  contMDiff_snd.comp <| (hΦ.comp_contMDiff_iff (hb.prodMk hφ)).1 (hτ.congr h)
 
 /-- **Refinements between families of slices are local diffeomorphisms.** If the slice maps of `σ`
 and `τ` are `C^n` local diffeomorphisms, `φ` and `b` are continuous and `b y • σ (φ y) = τ y`, then
@@ -98,7 +108,8 @@ theorem isLocalDiffeomorph_of_smul_eq [LieGroup I n G] {φ : Y → X} {b : Y →
     (hΨ : IsLocalDiffeomorph (I.prod J') I' n fun p : G × Y ↦ p.1 • τ p.2)
     (hφ : Continuous φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y) :
     IsLocalDiffeomorph J' J n φ := by
-  have hb := contMDiff_of_smul_eq hΦ (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ hb h
+  have hb :=
+    contMDiff_label_of_smul_eq hΦ (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ hb h
   -- The sheared swap `(y, t) ↦ (t * (b y)⁻¹, y)`, after which the slice map of `τ` is the swapped
   -- slice map of `σ` after `φ × id`.
   let S : (Y × G) ≃ₘ^n⟮J'.prod I, I.prod J'⟯ (G × Y) :=
@@ -122,56 +133,53 @@ theorem isLocalDiffeomorph_of_smul_eq [LieGroup I n G] {φ : Y → X} {b : Y →
   exact fun y ↦ (hid (y, 1)).fst_of_prodMap
 
 /-- **The common refinement of two families of slices refines the second along its projection.**
-Let the slice maps of `σ : X → M` and `τ : Y → M` be `C^n` local diffeomorphisms, and let `Z` be the
-fibre product of the slice map of `σ` with `τ`, whose points are the `(g, x, y)` with
-`g • σ x = τ y`, with the charts of `Y` pulled back along `(g, x, y) ↦ y`. Then `(g, x, y) ↦ y` is a
-`C^n` local diffeomorphism `Z → Y`, along which the family `(g, x, y) ↦ τ y` refines `τ` with
-labels `1`. -/
+Let the slice map of `σ : X → M` be a `C^n` local diffeomorphism, let `τ : Y → M` be continuous, for
+instance another family of slices, and let `Z` be the fibre product of the slice map of `σ` with
+`τ`, whose points are the `(g, x, y)` with `g • σ x = τ y`, with the charts of `Y` pulled back along
+`(g, x, y) ↦ y`. Then `(g, x, y) ↦ y` is a `C^n` local diffeomorphism `Z → Y`, along which the
+family `(g, x, y) ↦ τ y` refines `τ` with labels `1`. -/
 theorem isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul
-    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
-    (hΨ : IsLocalDiffeomorph (I.prod J') I' n fun p : G × Y ↦ p.1 • τ p.2) :
-    letI := (hΦ.isLocalHomeomorph.pullback_snd
-      (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff).continuous).chartedSpaceComap (H := K')
+    (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2) (hτ : Continuous τ) :
+    letI := (hΦ.isLocalHomeomorph.pullback_snd hτ).chartedSpaceComap (H := K')
     IsLocalDiffeomorph J' J' n (Pullback.snd : (fun p : G × X ↦ p.1 • σ p.2).Pullback τ → Y) :=
-  (hΦ.isLocalHomeomorph.pullback_snd (contMDiff_of_contMDiff_smul_slice
-    hΨ.contMDiff).continuous).isLocalDiffeomorph_chartedSpaceComap
+  (hΦ.isLocalHomeomorph.pullback_snd hτ).isLocalDiffeomorph_chartedSpaceComap
 
 /-- **The labels of the common refinement of two families of slices are smooth.** In the setting of
-`TauCeti.isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul`, the labels
-`(g, x, y) ↦ g`, with which `(g, x, y) ↦ τ y` refines `σ`, are `C^n` on the fibre product. -/
+`TauCeti.isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul`, if `τ` is `C^n`, then the
+labels `(g, x, y) ↦ g`, with which `(g, x, y) ↦ τ y` refines `σ`, are `C^n` on the fibre product. -/
 theorem contMDiff_fst_pullback_fst_of_isLocalDiffeomorph_smul
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
-    (hΨ : IsLocalDiffeomorph (I.prod J') I' n fun p : G × Y ↦ p.1 • τ p.2) :
-    letI := (hΦ.isLocalHomeomorph.pullback_snd
-      (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff).continuous).chartedSpaceComap (H := K')
+    (hτ : ContMDiff J' I' n τ) :
+    letI := (hΦ.isLocalHomeomorph.pullback_snd hτ.continuous).chartedSpaceComap (H := K')
     ContMDiff J' I n (fun z : (fun p : G × X ↦ p.1 • σ p.2).Pullback τ ↦ z.fst.1) := by
-  have hτ := contMDiff_of_contMDiff_smul_slice hΨ.contMDiff
   let := (hΦ.isLocalHomeomorph.pullback_snd hτ.continuous).chartedSpaceComap (H := K')
   have hfstc : Continuous (Pullback.fst : (fun p : G × X ↦ p.1 • σ p.2).Pullback τ → G × X) :=
     continuous_fst.comp continuous_subtypeVal
   -- The slice map of `σ` after `(g, x, y) ↦ (g, x)` is the smooth map `(g, x, y) ↦ τ y`.
   exact contMDiff_fst.comp <| (hΦ.comp_contMDiff_iff hfstc).1
-    ((hτ.comp (isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul hΦ hΨ).contMDiff).congr
-      fun z ↦ z.property)
+    ((hτ.comp (isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul hΦ
+      hτ.continuous).contMDiff).congr fun z ↦ z.property)
 
 /-- **Two families of slices have a common refinement.** In the setting of
-`TauCeti.isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul`, the family `(g, x, y) ↦ τ y`
-on the fibre product also refines `σ`, along the map `(g, x, y) ↦ x` with the `C^n` labels
-`(g, x, y) ↦ g` (`TauCeti.contMDiff_fst_pullback_fst_of_isLocalDiffeomorph_smul`), and this map is a
-`C^n` local diffeomorphism. -/
+`TauCeti.isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul`, if the slice map of `τ` is
+also a `C^n` local diffeomorphism, then the family `(g, x, y) ↦ τ y` on the fibre product also
+refines `σ`, along the map `(g, x, y) ↦ x` with the `C^n` labels `(g, x, y) ↦ g`
+(`TauCeti.contMDiff_fst_pullback_fst_of_isLocalDiffeomorph_smul`), and this map is a `C^n` local
+diffeomorphism. -/
 theorem isLocalDiffeomorph_snd_pullback_fst_of_isLocalDiffeomorph_smul [LieGroup I n G]
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
     (hΨ : IsLocalDiffeomorph (I.prod J') I' n fun p : G × Y ↦ p.1 • τ p.2) :
     letI := (hΦ.isLocalHomeomorph.pullback_snd
       (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff).continuous).chartedSpaceComap (H := K')
     IsLocalDiffeomorph J' J n (fun z : (fun p : G × X ↦ p.1 • σ p.2).Pullback τ ↦ z.fst.2) := by
-  let := (hΦ.isLocalHomeomorph.pullback_snd
-    (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff).continuous).chartedSpaceComap (H := K')
-  have hsnd := isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul hΦ hΨ
+  have hτ := contMDiff_of_contMDiff_smul_slice hΨ.contMDiff
+  let := (hΦ.isLocalHomeomorph.pullback_snd hτ.continuous).chartedSpaceComap (H := K')
+  have hsnd :=
+    isLocalDiffeomorph_pullback_snd_of_isLocalDiffeomorph_smul (J' := J') hΦ hτ.continuous
   have hZ := hΨ.smul_slice_refine (τ := fun z ↦ τ (Pullback.snd z)) hsnd
     (contMDiff_const (c := (1 : G))) fun z ↦ one_smul G _
   exact isLocalDiffeomorph_of_smul_eq hΦ hZ
     (continuous_snd.comp (continuous_fst.comp continuous_subtypeVal))
-    (contMDiff_fst_pullback_fst_of_isLocalDiffeomorph_smul hΦ hΨ).continuous fun z ↦ z.property
+    (contMDiff_fst_pullback_fst_of_isLocalDiffeomorph_smul hΦ hτ).continuous fun z ↦ z.property
 
 end TauCeti

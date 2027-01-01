@@ -284,12 +284,12 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {σ : X → M} {τ : Y → M} {φ : Y → X} {b : Y → G}
 
 /-- **The functor of a refinement is smooth.** If the slice maps of `σ` and `τ` are `C^n` local
-diffeomorphisms, `φ` is `C^n`, `b` is continuous and `b y • σ (φ y) = τ y`, then the functor of the
+diffeomorphisms, `φ` and `b` are continuous and `b y • σ (φ y) = τ y`, then the functor of the
 refinement is `C^n` on total arrows, for the charts pulled back along the source. -/
 theorem contMDiff_mapTotal_actionCategoryRefine
     (hΦ : IsLocalDiffeomorph (I.prod J) I' n fun p : G × X ↦ p.1 • σ p.2)
     (hΨ : IsLocalDiffeomorph (I.prod J') I' n fun p : G × Y ↦ p.1 • τ p.2)
-    (hφ : ContMDiff J' J n φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y) :
+    (hφ : Continuous φ) (hb : Continuous b) (h : ∀ y, b y • σ (φ y) = τ y) :
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
       hΦ.isLocalHomeomorph).chartedSpaceComap (H := K)
     letI := (isLocalHomeomorph_source_of_isLocalHomeomorph_smul
@@ -299,10 +299,11 @@ theorem contMDiff_mapTotal_actionCategoryRefine
   set hsτ := isLocalHomeomorph_source_of_isLocalHomeomorph_smul hΨ.isLocalHomeomorph
   let := hsσ.chartedSpaceComap (H := K)
   let := hsτ.chartedSpaceComap (H := K')
+  have hφ' := contMDiff_of_smul_eq hΦ (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ hb h
   refine hsσ.contMDiff_chartedSpaceComap_iff.2
     ⟨continuous_mapTotal_actionCategoryRefine h
-      (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff).continuous hφ.continuous hb, ?_⟩
-  exact (hφ.comp hsτ.contMDiff_chartedSpaceComap).congr fun a ↦ actionCategoryRefine_obj h a.left
+      (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff).continuous hφ hb, ?_⟩
+  exact (hφ'.comp hsτ.contMDiff_chartedSpaceComap).congr fun a ↦ actionCategoryRefine_obj h a.left
 
 end Smooth
 
@@ -368,7 +369,7 @@ theorem mapsTo_mpullback_invariantForms_of_smul_eq
     (hs := hsτ.contMDiff_chartedSpaceComap)
     (ht := contMDiff_target_of_isLocalDiffeomorph_smul hΨ)
     (hobj.symm ▸ hφ)
-    (contMDiff_mapTotal_actionCategoryRefine hΦ hΨ hφ hb h) hη
+    (contMDiff_mapTotal_actionCategoryRefine hΦ hΨ hφ.continuous hb h) hη
   rwa [SmoothForm.mpullback_congr _ hφ hobj] at this
 
 variable [CompleteSpace E] [CompleteSpace E'] [LieGroup I ∞ G] [IsManifold I' ∞ M]
@@ -411,7 +412,7 @@ theorem bijOn_mpullback_invariantForms_of_smul_eq
   have hBσ := hΦ.bijOn_mpullback_basicForms_invariantForms hcovσ V k
   have hBτ := hΨ.bijOn_mpullback_basicForms_invariantForms hcov V k
   have hτ := contMDiff_of_contMDiff_smul_slice hΨ.contMDiff
-  have hb' := contMDiff_of_smul_eq hΦ hτ hφ.continuous hb h
+  have hb' := contMDiff_label_of_smul_eq hΦ hτ hφ.continuous hb h
   -- On basic forms, restricting to `σ` and then along `φ` is restricting to `τ`.
   have hcomp {α : SmoothForm I' M V k} (hα : α ∈ basicForms I G I' M V k) :=
     SmoothForm.mpullback_mpullback_eq_of_smul_eq (contMDiff_of_contMDiff_smul_slice hΦ.contMDiff)
@@ -456,7 +457,7 @@ theorem map_basicCohomologyEquivInvariantCohomology_of_smul_eq
     DeRhamSubcomplex.map_mk]
   refine congrArg _ (Subtype.ext ?_)
   rw [DeRhamSubcomplex.coe_closedFormsPullback]
-  exact SmoothForm.mpullback_mpullback_eq_of_smul_eq _ _ hφ (contMDiff_of_smul_eq hΦ
+  exact SmoothForm.mpullback_mpullback_eq_of_smul_eq _ _ hφ (contMDiff_label_of_smul_eq hΦ
     (contMDiff_of_contMDiff_smul_slice hΨ.contMDiff) hφ.continuous hb h) h hα
 
 end InvariantForm
