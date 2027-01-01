@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.HochschildHomology.GradedAlgebra
 public import TauCeti.RingTheory.HochschildHomology.HKR.Basic
-public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 
 /-!
@@ -45,8 +44,9 @@ alternating signs, and this is the expansion of an antisymmetrized chain along i
   when every factorial is a unit in `A`.
 * `TauCeti.formsToGradedHochschildHomology_bijective_iff`: the homomorphism of algebras is an
   isomorphism exactly when every `εₙ` is bijective.
-* `TauCeti.formsToGradedHochschildHomology_smul_ιMulti`: the value of the homomorphism of algebras
-  on an elementary form.
+* `TauCeti.formsToGradedHochschildHomology_smul_ιMulti`,
+  `TauCeti.formsToGradedHochschildHomology_ιMulti`: the value of the homomorphism of algebras on an
+  elementary form.
 * `AlgHom.gradedHochschildHomologyMap_formsToGradedHochschildHomology`: naturality in `A`.
 
 ## References
@@ -197,12 +197,25 @@ private theorem formsToGradedLinear_mul_algebraMap (x : ExteriorAlgebra A (Ω[A�
   induction x using DeRham.exteriorAlgebra_induction_elementary with
   | add x y hx hy => rw [add_mul, map_add, map_add, hx, hy, add_mul]
   | elem n r₀ c =>
-    rw [← Algebra.commutes, ← Algebra.smul_def, smul_smul, formsToGradedLinear_smul_ιMulti,
-      formsToGradedLinear_smul_ιMulti, formsToGradedLinear_algebraMap,
-      of_mul_of_hochschildHomology (add_zero n), hochschildHomologyMul_comm, mul_zero, pow_zero,
-      one_smul, ← smul_hochschildCommAntisymmetrizedCycle, map_smul]
-    exact congrArg _
-      (hochschildCommHomologyRestrictScalarsIso_hom_smul_eq_hochschildHomologyMul _ _)
+    -- the product of forms: multiplying by `a` in degree zero multiplies the coefficient
+    have hx : (r₀ • ExteriorAlgebra.ιMulti A n fun i ↦ KaehlerDifferential.D k A (c i)) *
+        algebraMap A _ a =
+          (a * r₀) • ExteriorAlgebra.ιMulti A n fun i ↦ KaehlerDifferential.D k A (c i) := by
+      rw [← Algebra.commutes, ← Algebra.smul_def, smul_smul]
+    -- the product of classes: multiplying by the class of `a` in degree zero is the action of `a`
+    have hmul : hochschildHomologyMul k A n 0 n (add_zero n)
+        ((hochschildCommHomologyRestrictScalarsIso k A A n).hom
+          ((hochschildCommChainComplex k A A).homologyπ n
+            (hochschildCommAntisymmetrizedCycle k r₀ c)))
+        (hochschildHomologyZeroMk k A A a) =
+          (hochschildCommHomologyRestrictScalarsIso k A A n).hom
+            ((hochschildCommChainComplex k A A).homologyπ n
+              (hochschildCommAntisymmetrizedCycle k (a * r₀) c)) := by
+      rw [hochschildHomologyMul_comm, mul_zero, pow_zero, one_smul,
+        ← smul_hochschildCommAntisymmetrizedCycle, map_smul]
+      exact (hochschildCommHomologyRestrictScalarsIso_hom_smul_eq_hochschildHomologyMul _ _).symm
+    simp only [hx, formsToGradedLinear_smul_ιMulti, formsToGradedLinear_algebraMap]
+    rw [of_mul_of_hochschildHomology (add_zero n), hmul]
 
 /-- The linear map is multiplicative when the right factor is an exact form `da`. -/
 private theorem formsToGradedLinear_mul_ι_D (x : ExteriorAlgebra A (Ω[A⁄k])) (a : A) :
@@ -212,12 +225,17 @@ private theorem formsToGradedLinear_mul_ι_D (x : ExteriorAlgebra A (Ω[A⁄k]))
   induction x using DeRham.exteriorAlgebra_induction_elementary with
   | add x y hx hy => rw [add_mul, map_add, map_add, hx, hy, add_mul]
   | elem n r₀ c =>
-    have hc : (Fin.snoc (fun i ↦ KaehlerDifferential.D k A (c i)) (KaehlerDifferential.D k A a) :
-        Fin (n + 1) → Ω[A⁄k]) =
-          fun i ↦ KaehlerDifferential.D k A (Fin.snoc (α := fun _ ↦ A) c a i) :=
-      (Fin.comp_snoc (KaehlerDifferential.D k A) c a).symm
-    rw [smul_mul_assoc, ← ExteriorAlgebra.ιMulti_snoc, hc, formsToGradedLinear_smul_ιMulti,
-      formsToGradedLinear_smul_ιMulti, formsToGradedLinear_ι_D, of_mul_of_hochschildHomology rfl,
+    -- the product of forms: multiplying by `da` appends `a` to the entries
+    have hx : (r₀ • ExteriorAlgebra.ιMulti A n fun i ↦ KaehlerDifferential.D k A (c i)) *
+        ExteriorAlgebra.ι A (KaehlerDifferential.D k A a) =
+          r₀ • ExteriorAlgebra.ιMulti A (n + 1)
+            fun i ↦ KaehlerDifferential.D k A (Fin.snoc (α := fun _ ↦ A) c a i) := by
+      rw [smul_mul_assoc, ← ExteriorAlgebra.ιMulti_snoc]
+      exact congrArg (fun v ↦ r₀ • ExteriorAlgebra.ιMulti A (n + 1) v)
+        (Fin.comp_snoc (KaehlerDifferential.D k A) c a).symm
+    simp only [hx, formsToGradedLinear_smul_ιMulti, formsToGradedLinear_ι_D]
+    -- the product of classes
+    rw [of_mul_of_hochschildHomology rfl,
       hochschildHomologyMul_hochschildCommAntisymmetrizedCycle_hochschildCommTmulCycle, mul_one]
 
 /-- The linear map is multiplicative: the elements `y` which satisfy the statement for every `x`
@@ -271,6 +289,18 @@ theorem formsToGradedHochschildHomology_smul_ιMulti {n : ℕ} (r₀ : A) (a : F
           ((hochschildCommChainComplex k A A).homologyπ n
             (hochschildCommAntisymmetrizedCycle k r₀ a))) :=
   formsToGradedLinear_smul_ιMulti r₀ a
+
+/-- The homomorphism of algebras sends `dr₁ ∧ ⋯ ∧ drₙ` to the class of
+`∑_σ sgn(σ) 1 ⊗ r_σ(1) ⊗ ⋯ ⊗ r_σ(n)`, in degree `n`. -/
+@[simp]
+theorem formsToGradedHochschildHomology_ιMulti {n : ℕ} (a : Fin n → A) :
+    formsToGradedHochschildHomology k A
+        (ExteriorAlgebra.ιMulti A n fun i ↦ KaehlerDifferential.D k A (a i)) =
+      DirectSum.of (fun n ↦ hochschildHomology k A A n) n
+        ((hochschildCommHomologyRestrictScalarsIso k A A n).hom
+          ((hochschildCommChainComplex k A A).homologyπ n
+            (hochschildCommAntisymmetrizedCycle k 1 a))) := by
+  simpa only [one_smul] using formsToGradedHochschildHomology_smul_ιMulti (k := k) (1 : A) a
 
 /-- The homomorphism of algebras sends the exact form `da` to the class of `1 ⊗ a`. -/
 @[simp]

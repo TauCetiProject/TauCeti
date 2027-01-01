@@ -50,6 +50,8 @@ algebra signed insertion anticommutes with the Hochschild boundary
 * `TauCeti.hochschildBoundary_antisymmetrizedHochschildChain`: antisymmetrized chains are cycles.
 * `TauCeti.antisymmetrizedHochschildChain_update_mul_sub_mem_range`: the Leibniz rule up to a
   boundary.
+* `TauCeti.hochschildBoundary_hochschildSignedInsertion`: signed insertion anticommutes with the
+  Hochschild boundary.
 * `TauCeti.antisymmetrizedHochschildChain_cons`, `TauCeti.antisymmetrizedHochschildChain_snoc`:
   expansion of an antisymmetrized chain along its first and its last entry, by signed insertion.
 * `hochschildCommHomologyRestrictScalarsIso_hom_homologyπ_hochschildCommAntisymmetrizedCycle_zero`:
@@ -242,8 +244,9 @@ theorem hochschildSignedInsertion_tmul_tprod {n : ℕ} (x r₀ : R) (a : Fin n �
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rcases neg_one_pow_eq_or ℤ p.val with h | h <;> simp [h, TensorProduct.tmul_neg]
 
+variable {k} in
 /-- Signed insertion anticommutes with the Hochschild boundary of a commutative algebra. -/
-private theorem hochschildBoundary_hochschildSignedInsertion {n : ℕ} (x : R)
+theorem hochschildBoundary_hochschildSignedInsertion {n : ℕ} (x : R)
     (c : hochschildChains k R R (n + 1)) :
     hochschildBoundary k R R (n + 1) (hochschildSignedInsertion k (n + 1) x c) =
       -hochschildSignedInsertion k n x (hochschildBoundary k R R n c) := by
@@ -406,6 +409,7 @@ theorem homologyπ_hochschildCommAntisymmetrizedCycle_update_mul {n : ℕ} (r₀
 
 /-- **The antisymmetrized class of degree zero** with coefficient `r₀` is the class of `r₀`, in
 Hochschild homology over `k`. -/
+@[simp]
 theorem
     hochschildCommHomologyRestrictScalarsIso_hom_homologyπ_hochschildCommAntisymmetrizedCycle_zero
     (r₀ : R) (a : Fin 0 → R) :

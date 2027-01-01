@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.SimplicialObject
 public import TauCeti.AlgebraicTopology.SimplicialSet.Shuffle
+import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 
 /-!
 # The shuffle map of simplicial objects
@@ -324,12 +325,6 @@ lemma ιTensorObj_shuffle_f_zero :
   rw [ιTensorObj_shuffle_f_zero_left A B (𝟙 ⦋0⦌), op_id, CategoryTheory.Functor.map_id,
     id_whiskerRight]
 
-/-- The `n`-simplex `stdSimplex.objMk₁ i` of `Δ[1]` is the morphism `SimplexCategory.toMk₁ i`. -/
-private lemma stdSimplex_objEquiv_objMk₁ {n : ℕ} (i : Fin (n + 2)) :
-    stdSimplex.objEquiv (stdSimplex.objMk₁.{0} i) = SimplexCategory.toMk₁ i :=
-  -- both are defined by the monotone map `j ↦ if j.castSucc < i then 0 else 1`
-  rfl
-
 /-- The shuffle product with a chain of degree one on the right: in bidegree `(p, 1)` the shuffle
 map is the signed sum over `r ≤ p` of the degeneracy `s_r` of `A`, tensored with the operator of `B`
 given by the morphism `⦋p + 1⦌ ⟶ ⦋1⦌` whose value is `0` on `0, …, r` and `1` on
@@ -345,7 +340,7 @@ lemma ιTensorObj_shuffle_f_one_right (p : ℕ) :
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [Preadditive.zsmul_comp, ιChainComplex_evalProdChains_f,
     prodStdSimplex₁.nonDegenerateEquiv_fst, prodStdSimplex₁.nonDegenerateEquiv_snd,
-    Equiv.apply_symm_apply, stdSimplex_objEquiv_objMk₁, Fin.succ_castSucc, SimplicialObject.σ_def]
+    Equiv.apply_symm_apply, stdSimplex.objEquiv_objMk₁, Fin.succ_castSucc, SimplicialObject.σ_def]
 
 /-- In bidegree `(1, 1)` the shuffle map is `s₁ ⊗ s₀ - s₀ ⊗ s₁`. -/
 @[reassoc]

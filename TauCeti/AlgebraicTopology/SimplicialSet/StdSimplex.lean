@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
+public import Mathlib.AlgebraicTopology.SimplexCategory.ToMkOne
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
@@ -74,6 +75,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
   (`SSet.stdSimplex.lift_const_one_contraction_h`).
 * `SSet.stdSimplex.objEquiv_objMk₁_zero`, `SSet.stdSimplex.objEquiv_objMk₁_last`: the extreme
   simplices `objMk₁ 0` and `objMk₁ (Fin.last _)` of `Δ[1]` are constant.
+* `SSet.stdSimplex.objEquiv_objMk₁`: the simplex `objMk₁ i` of `Δ[1]` is the morphism
+  `SimplexCategory.toMk₁ i`.
 * `SSet.stdSimplex.objEquiv_symm_notMem_boundary_iff`: a simplex of `Δ[n]` lies outside the
   boundary `∂Δ[n]` exactly when its underlying morphism of `SimplexCategory` is an epimorphism.
 * `SSet.horn_one_ι_eq_const`: each horn `Λ[1, i]` of `Δ[1]` is the vertex `i`.
@@ -522,6 +525,12 @@ lemma objEquiv_objMk₁_last (m : ℕ) :
     dsimp% objEquiv (objMk₁.{u} (Fin.last (m + 1))) = SimplexCategory.const ⦋m⦌ ⦋1⦌ 0 := by
   ext i : 3
   exact (objMk₁_apply_eq_zero_iff.{u} (Fin.last (m + 1)) i).2 (Fin.castSucc_lt_last i)
+
+/-- The `n`-simplex `objMk₁ i` of `Δ[1]` is the morphism `SimplexCategory.toMk₁ i`. -/
+lemma objEquiv_objMk₁ {n : ℕ} (i : Fin (n + 2)) :
+    objEquiv (objMk₁.{u} i) = SimplexCategory.toMk₁ i :=
+  -- both are defined by the monotone map `j ↦ if j.castSucc < i then 0 else 1`
+  rfl
 
 /-- An `m`-simplex of `Δ[n]` lies outside the boundary `∂Δ[n]` exactly when its underlying
 morphism `⦋m⦌ ⟶ ⦋n⦌` is an epimorphism. -/
