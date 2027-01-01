@@ -10,6 +10,7 @@ public import TauCeti.SecondOrderArithmetic.OmegaModels.JumpIdeal
 import Mathlib.Data.List.GetD
 import TauCeti.Computability.Approximation.Jump
 import TauCeti.Computability.SingleOracle.Combinators
+import TauCeti.Computability.SingleOracle.FiniteStem
 import TauCeti.SecondOrderArithmetic.OmegaModels.KleeneTree
 
 /-!
@@ -92,91 +93,83 @@ private theorem computableIn_jumpBoolMatrix (A : Set ℕ) :
   exact (Primrec.beq.computableIn.comp (h.pair (ComputableIn.const 1))).of_eq fun p =>
     congrArg Part.some (Bool.eq_iff_iff.2 (by simp [jumpBoolMatrix]))
 
-private def witnessTreeTest (l σ : List ℕ) : Bool :=
-  (List.range σ.length).all fun i =>
-    let v := σ.getD i 0
-    if v == 0 then
-      (List.range σ.length).all fun s =>
-        !(Code.evaln (fun z => l[z]?) s (Denumerable.ofNat Code i) i).isSome
-    else
-      (Code.evaln (fun z => l[z]?) (v - 1) (Denumerable.ofNat Code i) i).isSome &&
-      (List.range (v - 1)).all fun t =>
-        !(Code.evaln (fun z => l[z]?) t (Denumerable.ofNat Code i) i).isSome
+private def finiteJumpMatrix (l : List ℕ) (p : ℕ × ℕ) : Bool :=
+  (Code.evaln (fun z => l[z]?) p.2 (Denumerable.ofNat Code p.1) p.1).isSome
 
-private theorem primrec₂_witnessTreeTest : Primrec₂ witnessTreeTest := by
-  let evalHalts : (List ℕ × List ℕ) × ℕ × ℕ → Bool := fun q =>
-    (Code.evaln (fun z => q.1.1[z]?) q.2.2 (Denumerable.ofNat Code q.2.1) q.2.1).isSome
-  have heval : Primrec evalHalts :=
+private theorem primrecRel_mem_witnessCodeTree_finiteJumpMatrix :
+    PrimrecRel fun (σ l : List ℕ) => σ ∈ witnessCodeTree (finiteJumpMatrix l) := by
+  have heval : Primrec fun q : (List ℕ × List ℕ) × ℕ × ℕ =>
+      finiteJumpMatrix q.1.2 q.2 :=
     Primrec.option_isSome.comp <|
       Code.primrec_evaln_list.comp <|
-        (Primrec.fst.comp Primrec.fst).pair <|
+        (Primrec.snd.comp Primrec.fst).pair <|
           (Primrec.snd.comp Primrec.snd).pair <|
             ((Primrec.ofNat Code).comp (Primrec.fst.comp Primrec.snd)).pair
               (Primrec.fst.comp Primrec.snd)
-  have hlen : Primrec fun p : List ℕ × List ℕ => p.2.length :=
-    Primrec.list_length.comp Primrec.snd
-  have hv : Primrec fun q : (List ℕ × List ℕ) × ℕ => q.1.2.getD q.2 0 :=
-    (Primrec.list_getD 0).comp (Primrec.snd.comp Primrec.fst) Primrec.snd
-  have hzero : Primrec fun q : (List ℕ × List ℕ) × ℕ =>
-      (List.range q.1.2.length).all fun s => !evalHalts (q.1, q.2, s) :=
-    Primrec.list_all (Primrec.list_range.comp (hlen.comp Primrec.fst)) <|
-      (Primrec.not.comp <| heval.comp <|
-        (Primrec.fst.comp Primrec.fst).pair ((Primrec.snd.comp Primrec.fst).pair Primrec.snd)).to₂
-  have hpos1 : Primrec fun q : (List ℕ × List ℕ) × ℕ =>
-      evalHalts (q.1, q.2, q.1.2.getD q.2 0 - 1) :=
-    heval.comp <| Primrec.fst.pair (Primrec.snd.pair (Primrec.pred.comp hv))
-  have hpos2 : Primrec fun q : (List ℕ × List ℕ) × ℕ =>
-      (List.range (q.1.2.getD q.2 0 - 1)).all fun t => !evalHalts (q.1, q.2, t) :=
-    Primrec.list_all (Primrec.list_range.comp (Primrec.pred.comp hv)) <|
-      (Primrec.not.comp <| heval.comp <|
-        (Primrec.fst.comp Primrec.fst).pair ((Primrec.snd.comp Primrec.fst).pair Primrec.snd)).to₂
-  have hcoord : Primrec₂ fun (p : List ℕ × List ℕ) (i : ℕ) =>
-      if p.2.getD i 0 == 0 then
-        (List.range p.2.length).all fun s => !evalHalts (p, i, s)
-      else
-        evalHalts (p, i, p.2.getD i 0 - 1) &&
-          (List.range (p.2.getD i 0 - 1)).all fun t => !evalHalts (p, i, t) :=
-    (Primrec.cond (Primrec.beq.comp hv (Primrec.const 0))
-      hzero (Primrec.and.comp hpos1 hpos2)).to₂.of_eq fun _ _ => by
-      simp [Bool.cond_eq_ite]
-  exact (Primrec.list_all (Primrec.list_range.comp hlen) hcoord).to₂.of_eq fun _ _ => by
-    simp [witnessTreeTest, evalHalts]
+  have hlen : Primrec fun q : (List ℕ × List ℕ) × ℕ => q.1.1.length :=
+    Primrec.list_length.comp (Primrec.fst.comp Primrec.fst)
+  have hentry : Primrec fun q : (List ℕ × List ℕ) × ℕ => q.1.1.getD q.2 0 :=
+    (Primrec.list_getD 0).comp (Primrec.fst.comp Primrec.fst) Primrec.snd
+  have hfalse : PrimrecRel fun (s : ℕ) (q : (List ℕ × List ℕ) × ℕ) =>
+      finiteJumpMatrix q.1.2 (q.2, s) = false :=
+    (Primrec.eq.comp (heval.comp ((Primrec.fst.comp Primrec.snd).pair
+      ((Primrec.snd.comp Primrec.snd).pair Primrec.fst))) (Primrec.const false)).primrecRel
+  have hzero : PrimrecRel fun (i : ℕ) (p : List ℕ × List ℕ) => p.1.getD i 0 = 0 :=
+    (Primrec.eq.comp (hentry.comp (Primrec.snd.pair Primrec.fst)) (Primrec.const 0)).primrecRel
+  have hnone : PrimrecRel fun (i : ℕ) (p : List ℕ × List ℕ) =>
+      ∀ s < p.1.length, finiteJumpMatrix p.2 (i, s) = false :=
+    ((hfalse.forall_mem_list.comp
+      (Primrec.list_range.comp (hlen.comp (Primrec.snd.pair Primrec.fst)))
+      (Primrec.snd.pair Primrec.fst)).primrecRel).of_eq fun _ _ => by simp
+  have htrue : PrimrecRel fun (i : ℕ) (p : List ℕ × List ℕ) =>
+      finiteJumpMatrix p.2 (i, p.1.getD i 0 - 1) = true :=
+    (Primrec.eq.comp (heval.comp (Primrec.snd.pair
+      (Primrec.fst.pair (Primrec.pred.comp (hentry.comp (Primrec.snd.pair Primrec.fst))))))
+      (Primrec.const true)).primrecRel
+  have hprev : PrimrecRel fun (i : ℕ) (p : List ℕ × List ℕ) =>
+      ∀ t < p.1.getD i 0 - 1, finiteJumpMatrix p.2 (i, t) = false :=
+    ((hfalse.forall_mem_list.comp
+      (Primrec.list_range.comp (Primrec.pred.comp (hentry.comp (Primrec.snd.pair Primrec.fst))))
+      (Primrec.snd.pair Primrec.fst)).primrecRel).of_eq fun _ _ => by simp
+  have hcoord : PrimrecRel fun (i : ℕ) (p : List ℕ × List ℕ) =>
+      (p.1.getD i 0 = 0 ∧ ∀ s < p.1.length, finiteJumpMatrix p.2 (i, s) = false) ∨
+      (p.1.getD i 0 ≠ 0 ∧ finiteJumpMatrix p.2 (i, p.1.getD i 0 - 1) = true ∧
+        ∀ t < p.1.getD i 0 - 1, finiteJumpMatrix p.2 (i, t) = false) :=
+    (hzero.and hnone).or (hzero.not.and (htrue.and hprev))
+  refine (hcoord.forall_mem_list.comp
+    (Primrec.list_range.comp (Primrec.list_length.comp Primrec.fst)) Primrec.id).of_eq ?_
+  rintro ⟨σ, l⟩
+  simp [mem_witnessCodeTree_iff_bounded]
 
-private theorem witnessTreeTest_eq_true_iff (A : Set ℕ) (σ : List ℕ) :
-    witnessTreeTest ((List.range (σ.length + σ.sum)).map (A.indicator 1)) σ = true ↔
-      σ ∈ witnessCodeTree (jumpBoolMatrix A) := by
-  rw [witnessTreeTest, mem_witnessCodeTree_iff_bounded]
-  simp only [List.all_eq_true, List.mem_range]
+private theorem finiteJumpMatrix_range_map_eq (A : Set ℕ) {σ : List ℕ} {i s : ℕ}
+    (hs : s ≤ σ.length + σ.sum) :
+    finiteJumpMatrix ((List.range (σ.length + σ.sum)).map (A.indicator 1)) (i, s) =
+      jumpBoolMatrix A (i, s) := by
+  apply Bool.eq_iff_iff.2
+  simp only [finiteJumpMatrix, jumpBoolMatrix, decide_eq_true_eq]
+  rw [Code.evaln_range_map_of_le (A.indicator 1) hs]
+  have hset : (fun z => some (A.indicator 1 z)) = Code.setAnswers A :=
+    funext fun z => (Code.setAnswers_apply A z).symm
+  rw [hset, Set.jumpApproximation_eq_one_iff]
+
+private theorem exists_code_computesCharFun_witnessCodeTree_jump :
+    ∃ Φ : Code, ∀ A : Set ℕ,
+      ComputesCharFun A.oracle Φ (encodeNatTree (witnessCodeTree (jumpBoolMatrix A))) := by
+  classical
+  refine exists_code_computesCharFun_encodeTree
+    (Primrec.nat_add.comp Primrec.list_length (Primrec.list_sum Primrec.id)).to_comp
+    primrecRel_mem_witnessCodeTree_finiteJumpMatrix.decide.to_comp fun A σ => ?_
+  simp only [decide_eq_true_iff, mem_witnessCodeTree_iff_bounded, id_eq]
   refine forall₂_congr fun i hi => ?_
   have hvle : σ.getD i 0 ≤ σ.sum := by
     rw [List.getD_eq_getElem σ 0 hi]
     exact List.single_le_sum (fun _ _ => Nat.zero_le _) _ (List.getElem_mem hi)
-  have hrun (s : ℕ) (hs : s ≤ σ.length + σ.sum) :
-      (Code.evaln (fun z => ((List.range (σ.length + σ.sum)).map (A.indicator 1))[z]?)
-        s (Denumerable.ofNat Code i) i).isSome = true ↔
-      jumpBoolMatrix A (i, s) = true := by
-    rw [Code.evaln_range_map_of_le (A.indicator 1) hs]
-    have hset : (fun z => some (A.indicator 1 z)) = Code.setAnswers A :=
-      funext fun z => (Code.setAnswers_apply A z).symm
-    rw [hset]
-    simp [jumpBoolMatrix, Set.jumpApproximation_eq_one_iff]
-  by_cases hv : σ.getD i 0 = 0
-  · simp only [hv, beq_self_eq_true, ↓reduceIte, List.all_eq_true, List.mem_range,
-      Bool.not_eq_true', Bool.eq_false_iff, ne_eq, true_and, not_true_eq_false, false_and, or_false]
-    exact forall₂_congr fun s hs => not_congr (hrun s (by omega))
-  · simp only [hv, beq_false_of_ne hv, ↓reduceIte, Bool.false_eq_true, Bool.and_eq_true,
-      List.all_eq_true, List.mem_range, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, false_and,
-      not_false_eq_true, true_and, false_or]
-    exact and_congr (hrun (σ.getD i 0 - 1) (by omega))
-      (forall₂_congr fun t ht => not_congr (hrun t (by omega)))
-
-private theorem exists_code_computesCharFun_witnessCodeTree_jump :
-    ∃ Φ : Code, ∀ A : Set ℕ,
-      ComputesCharFun A.oracle Φ (encodeNatTree (witnessCodeTree (jumpBoolMatrix A))) :=
-  exists_code_computesCharFun_encodeTree
-    (Primrec.nat_add.comp Primrec.list_length (Primrec.list_sum Primrec.id)).to_comp
-    (primrec₂_witnessTreeTest.comp Primrec.snd Primrec.fst).to₂.to_comp
-    witnessTreeTest_eq_true_iff
+  refine or_congr
+    (and_congr_right fun _ => forall₂_congr fun s hs => by
+      rw [finiteJumpMatrix_range_map_eq A (by omega)])
+    (and_congr_right fun _ => and_congr
+      (by rw [finiteJumpMatrix_range_map_eq A (by omega)])
+      (forall₂_congr fun t ht => by rw [finiteJumpMatrix_range_map_eq A (by omega)]))
 
 private theorem exists_code_computesCharFun_jump_of_witnessCode :
     ∃ Ψ : Code, ∀ A : Set ℕ,
@@ -313,10 +306,9 @@ private theorem extendsBits_map_fst_ne_zero {C : Set ℕ} {b : ℕ × ℕ → Bo
     (hb : ∀ i, i ∈ C ↔ ∃ s, b (i, s) = true) {f : ℕ → ℕ}
     (hf : ∀ i, (f i).unpair.1 = witnessCode b i) (n : ℕ) :
     C.ExtendsBits ((Descriptive.Tree.initialSegment f n).map fun x => x.unpair.1 != 0) := by
-  refine Set.extendsBits_iff_getElem.2 fun i hi => ?_
-  simp only [List.getElem_map, Descriptive.Tree.getElem_initialSegment, hf i, bne_iff_ne, ne_eq,
-    witnessCode_eq_zero_iff, hb i]
-  simp
+  rw [← Descriptive.Tree.initialSegment_comp, Set.extendsBits_initialSegment_iff]
+  intro i _
+  simp [hf i, hb i, witnessCode_eq_zero_iff]
 
 /-- Pairing `witnessCode b` with any infinite path `g` through a binary tree `B` whose encoding is
 computed from `C = {i | ∃ s, b (i, s) = true}` by `e` produces an infinite path through

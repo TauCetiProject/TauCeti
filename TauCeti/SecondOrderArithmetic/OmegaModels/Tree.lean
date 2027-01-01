@@ -76,11 +76,12 @@ the Turing jump `X'`, so `leftmostPath T` is computable in `X'`.
   tree is `Π⁰₁(X)`.
 * `TauCeti.SecondOrderArithmetic.isSigma_succ_finite_tree`: finiteness of a uniform family of
   trees over a finite alphabet with `Σ⁰_{n+1}(X)` nonmembership is `Σ⁰_{n+1}(X)`.
-* `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_computableIn`,
+* `TauCeti.SecondOrderArithmetic.exists_isPath_computableIn_of_append_singleton`,
+  `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_computableIn`,
   `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_computableIn_iterate_jump`:
+  every tree with a computable step function has a computable infinite path, and in particular
   every infinite finitely branching tree over a `Primcodable` alphabet with `Y`-decidable
-  extendability has a `Y`-computable infinite path (in particular, in `X⁽ⁿ⁺²⁾` when membership is
-  `Σ⁰_{n+1}(X)`).
+  extendability has a `Y`-computable infinite path (in `X⁽ⁿ⁺²⁾` when membership is `Σ⁰_{n+1}(X)`).
 * `TauCeti.SecondOrderArithmetic.computableIn_jump_leftmostPath`,
   `TauCeti.SecondOrderArithmetic.IsInfiniteTree.exists_isPath_turingReducible_jump`: relativized
   Kleene's basis theorem—every infinite `X`-computable binary tree has an `X'`-computable path
@@ -653,6 +654,26 @@ theorem turingReducible_pathSet_leftmostPath_jump {X : Set ℕ} {T : Set (List B
     TuringReducible (pathSet (leftmostPath T)).oracle X.jump.oracle :=
   (turingReducible_pathSet_iff_computableIn _ _).mpr (computableIn_jump_leftmostPath hTc)
 
+/-- If `next : List α → α` is computable relative to `O`, `[] ∈ T`, and appending `next σ`
+preserves membership in `T`, then iterating `next` produces an `O`-computable infinite path
+through `T`. -/
+theorem exists_isPath_computableIn_of_append_singleton {α : Type*} [Primcodable α]
+    {O : Set (ℕ →. ℕ)} {T : Set (List α)} {next : List α → α} (hnext : ComputableIn O next)
+    (h0 : [] ∈ T) (hstep : ∀ σ ∈ T, σ ++ [next σ] ∈ T) :
+    ∃ f : ℕ → α, IsPath f T ∧ ComputableIn O f := by
+  let pref : ℕ → List α := Nat.rec (motive := fun _ => List α) [] fun _ σ => σ ++ [next σ]
+  have hpref : ComputableIn O pref := hnext.nat_rec_append_singleton
+  let f : ℕ → α := fun n => next (pref n)
+  have hseg : ∀ n, pref n = Descriptive.Tree.initialSegment f n := fun n => by
+    induction n with
+    | zero => simp [pref]
+    | succ n ih => simp [pref, f, Descriptive.Tree.initialSegment_succ, ih]
+  have hmem : ∀ n, pref n ∈ T := fun n => by
+    induction n with
+    | zero => exact h0
+    | succ n ih => exact hstep _ ih
+  exact ⟨f, fun n => hseg n ▸ hmem n, hnext.comp hpref⟩
+
 /-- Every infinite finitely branching tree over a `Primcodable` alphabet whose extendability
 predicate is decidable in `Y` has an infinite path computable in `Y`. -/
 theorem IsInfiniteTree.exists_isPath_computableIn {α : Type*} [Primcodable α] {Y : Set ℕ}
@@ -680,30 +701,17 @@ theorem IsInfiniteTree.exists_isPath_computableIn {α : Type*} [Primcodable α] 
   let next : List α → α := fun σ => d (Nat.find (hex σ))
   have hnext : ComputableIn {Y.oracle} next :=
     hd.computableIn.comp (ComputableIn.find (by simpa using htest) hex)
-  let pref : ℕ → List α := Nat.rec (motive := fun _ => List α) [] fun _ σ => σ ++ [next σ]
-  have hpref : ComputableIn {Y.oracle} pref := hnext.nat_rec_append_singleton
-  let f : ℕ → α := fun n => next (pref n)
-  have hseg : ∀ n, pref n = Descriptive.Tree.initialSegment f n := fun n => by
-    induction n with
-    | zero => simp [pref]
-    | succ n ih => simp [pref, f, Descriptive.Tree.initialSegment_succ, ih]
-  have hpref_ext : ∀ n, IsExtendable T (pref n) := fun n => by
-    induction n with
-    | zero => exact hT.isExtendable_nil hfin
-    | succ n ih =>
-      exact ((htest_iff (pref n) _).1 (Nat.find_spec (hex (pref n)))).resolve_left
-        (not_not.2 ih)
-  exact ⟨f, fun n => by rw [← hseg n]; exact (hpref_ext n).mem, hnext.comp hpref⟩
+  obtain ⟨f, hf, hfc⟩ := exists_isPath_computableIn_of_append_singleton
+    (T := {σ | IsExtendable T σ}) hnext (hT.isExtendable_nil hfin) fun σ hσ =>
+      ((htest_iff σ _).1 (Nat.find_spec (hex σ))).resolve_left (not_not.2 hσ)
+  exact ⟨f, fun n => (hf n).mem, hfc⟩
 
 /-- **Relativized Kleene's basis theorem**: every infinite `X`-computable binary tree has an
 infinite path computable in the Turing jump `X'` (Dzhafarov–Mummert, 2.8.17). -/
 theorem IsInfiniteTree.exists_isPath_turingReducible_jump {X : Set ℕ} {T : Set (List Bool)}
     (hT : IsInfiniteBinaryTree T) (hTc : TuringReducible (encodeTree T).oracle X.oracle) :
-    ∃ f : ℕ → Bool, IsPath f T ∧ TuringReducible (pathSet f).oracle X.jump.oracle := by
-  obtain ⟨f, hf, hfc⟩ := hT.exists_isPath_computableIn (isFinitelyBranching_of_finite T) <|
-    TauCeti.ArithmeticalHierarchy.isDelta_succ_iff_isSigma_zero_iterate_jump.1
-      (isPi_one_isExtendable hTc).delta_succ
-  exact ⟨f, hf, (turingReducible_pathSet_iff_computableIn f X.jump).2 hfc⟩
+    ∃ f : ℕ → Bool, IsPath f T ∧ TuringReducible (pathSet f).oracle X.jump.oracle :=
+  ⟨leftmostPath T, hT.isPath_leftmostPath, turingReducible_pathSet_leftmostPath_jump hTc⟩
 
 /-- Extendability in a tree over a `Primcodable` alphabet whose membership predicate is
 `Σ⁰_{n+1}(X)` is a `Π⁰_{n+2}(X)` predicate. -/
