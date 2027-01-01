@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Bialgebra.Module.Triangular
 public import TauCeti.Algebra.Category.HopfModuleCat.Braided
 
+import TauCeti.CategoryTheory.Monoidal.Ext
+
 /-!
 # Triangular R-matrices and symmetric braidings on all modules
 
@@ -28,6 +30,8 @@ the regular module to be an object, that is, `H` small in the universe of `k`.
 
 * `TauCeti.HopfModuleCat.braidedCategory_reverse_braiding`: the braiding of `R₂₁⁻¹` is
   `c'_{M,N} = c_{N,M}⁻¹`, the braiding of `CategoryTheory.reverseBraiding`.
+* `TauCeti.HopfModuleCat.braidedCategory_reverse`: the braided structure of `R₂₁⁻¹` is
+  `CategoryTheory.reverseBraiding`.
 * `TauCeti.HopfModuleCat.braidedCategory_braiding_hom_comp_braiding_hom_of_isTriangular`: the
   braiding of a triangular R-matrix is symmetric, for any bialgebra `H`.
 * `TauCeti.HopfModuleCat.isTriangular_iff_braiding_hom_comp_braiding_hom`: `R` is triangular if
@@ -61,6 +65,14 @@ theorem braidedCategory_reverse_braiding (M N : HopfModuleCat k H) :
   Iso.ext (hom_ext (by
     rw [Iso.symm_hom, braidedCategory_braiding_hom_hom, braidedCategory_braiding_inv_hom,
       braiding_reverse]))
+
+/-- The braided structure of the reverse R-matrix `R₂₁⁻¹` is the reversed braided structure of `R`,
+`CategoryTheory.reverseBraiding`. -/
+theorem braidedCategory_reverse :
+    braidedCategory r.reverse =
+      letI := braidedCategory r
+      reverseBraiding (HopfModuleCat k H) :=
+  BraidedCategory.ext fun M N => congrArg Iso.hom (braidedCategory_reverse_braiding r M N)
 
 /-- The symmetric structure on all modules over a bialgebra `H` defined by a triangular R-matrix
 `R = Σ aᵢ ⊗ bᵢ`, with braiding `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`. Not an instance, as it
