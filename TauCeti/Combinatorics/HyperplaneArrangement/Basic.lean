@@ -34,7 +34,8 @@ other indices, with the same equations; its flats are flats of `A`
 ## Main definitions
 
 * `TauCeti.Arrangement`: a hyperplane arrangement, with `TauCeti.Arrangement.hyperplane` and
-  `TauCeti.Arrangement.flat`.
+  `TauCeti.Arrangement.flat`; the direction of a nonempty flat is the common kernel of its
+  normals (`TauCeti.Arrangement.vectorSpan_flat`).
 * `TauCeti.Arrangement.delete`: the deletion of one hyperplane.
 * `TauCeti.Arrangement.complement`: the set of points on no hyperplane.
 * `TauCeti.Arrangement.IntersectionPoset`: the intersection poset, with its least element
@@ -329,6 +330,13 @@ theorem mem_vectorSpan_flat_iff {B : Finset ι} {x₀ : d → K} (hx₀ : x₀ �
   rw [A.flat_eq_mk'_iInf_ker hx₀, ← AffineSubspace.direction_eq_vectorSpan,
     AffineSubspace.direction_mk']
   simp [Submodule.mem_iInf]
+
+/-- The direction of a nonempty flat is the common kernel of the normals of its hyperplanes. -/
+theorem vectorSpan_flat {B : Finset ι} (hB : (A.flat B).Nonempty) :
+    vectorSpan K (A.flat B) = ⨅ i ∈ B, LinearMap.ker (dotProductBilin K K (A.normal i)) := by
+  obtain ⟨x₀, hx₀⟩ := hB
+  rw [A.flat_eq_mk'_iInf_ker hx₀, ← AffineSubspace.direction_eq_vectorSpan,
+    AffineSubspace.direction_mk']
 
 end Ring
 
