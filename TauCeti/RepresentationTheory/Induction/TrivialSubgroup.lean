@@ -604,7 +604,8 @@ theorem tensorIndBotIso_hom_hom_apply (A : Rep k G) (X : Type u) [AddCommGroup X
         (Representation.trivial k (⊥ : Subgroup G) (X ⊗[k] A.V)) g (x ⊗ₜ[k] A.ρ g a) := by
   have h : (BraidedCategory.braiding A (indBot k G X)).hom.hom (a ⊗ₜ[k]
         IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) =
-      IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x ⊗ₜ[k] a := by
+      IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x ⊗ₜ[k]
+        a := by
     rw [hom_braiding]
     exact TensorProduct.comm_tmul ..
   rw [tensorIndBotIso, Iso.trans_hom, Iso.trans_hom, hom_comp, hom_comp,
@@ -626,8 +627,10 @@ theorem tensorIndBotIso_inv_hom_apply (A : Rep k G) (X : Type u) [AddCommGroup X
         (Representation.trivial k (⊥ : Subgroup G) (X ⊗[k] A.V)) g (x ⊗ₜ[k] a)) =
       A.ρ g⁻¹ a ⊗ₜ[k]
         IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x := by
-  rw [← A.ρ.self_inv_apply g a, ← tensorIndBotIso_hom_hom_apply, A.ρ.self_inv_apply g a]
-  exact congr($((tensorIndBotIso A X).hom_inv_id).hom _)
+  have h := tensorIndBotIso_hom_hom_apply A X (A.ρ g⁻¹ a) g x
+  rw [A.ρ.self_inv_apply] at h
+  rw [← h]
+  exact inv_hom_apply _ _ (tensorIndBotIso A X) _
 
 end Induction
 

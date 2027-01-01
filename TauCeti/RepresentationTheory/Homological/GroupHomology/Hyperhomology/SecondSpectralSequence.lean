@@ -149,6 +149,19 @@ abbrev groupHyperhomologyBicomplexFlipMap :
     C.groupHyperhomologyBicomplex.flip ⟶ C'.groupHyperhomologyBicomplex.flip :=
   (HomologicalComplex₂.flipFunctor _ _ _).map ((groupHyperhomologyBicomplexFunctor k G).map φ)
 
+@[simp]
+lemma groupHyperhomologyBicomplexFlipMap_id :
+    groupHyperhomologyBicomplexFlipMap (𝟙 C) = 𝟙 C.groupHyperhomologyBicomplex.flip := by
+  rw [groupHyperhomologyBicomplexFlipMap, CategoryTheory.Functor.map_id]
+  exact CategoryTheory.Functor.map_id _ _
+
+@[simp, reassoc]
+lemma groupHyperhomologyBicomplexFlipMap_comp {C'' : ChainComplex (Rep.{u} k G) ℕ} (ψ : C' ⟶ C'') :
+    groupHyperhomologyBicomplexFlipMap (φ ≫ ψ) =
+      groupHyperhomologyBicomplexFlipMap φ ≫ groupHyperhomologyBicomplexFlipMap ψ := by
+  rw [groupHyperhomologyBicomplexFlipMap, CategoryTheory.Functor.map_comp,
+    CategoryTheory.Functor.map_comp]
+
 private lemma flipMap_f_comp_groupHyperhomologyBicomplexFlipXIso_hom (p : ℕ) :
     (groupHyperhomologyBicomplexFlipMap φ).f p ≫
         (C'.groupHyperhomologyBicomplexFlipXIso p).hom =
@@ -273,6 +286,22 @@ variable {C C' : ChainComplex (Rep.{u} k G) ℕ} (φ : C ⟶ C')
 abbrev groupHyperhomologySecondSpectralSequenceMap :
     C.groupHyperhomologySecondSpectralSequence ⟶ C'.groupHyperhomologySecondSpectralSequence :=
   HomologicalComplex₂.columnFiltrationSpectralSequenceMap (groupHyperhomologyBicomplexFlipMap φ)
+
+@[simp]
+lemma groupHyperhomologySecondSpectralSequenceMap_id :
+    groupHyperhomologySecondSpectralSequenceMap (𝟙 C) =
+      𝟙 C.groupHyperhomologySecondSpectralSequence := by
+  rw [groupHyperhomologySecondSpectralSequenceMap, groupHyperhomologyBicomplexFlipMap_id,
+    HomologicalComplex₂.columnFiltrationSpectralSequenceMap_id]
+
+@[simp, reassoc]
+lemma groupHyperhomologySecondSpectralSequenceMap_comp {C'' : ChainComplex (Rep.{u} k G) ℕ}
+    (ψ : C' ⟶ C'') :
+    groupHyperhomologySecondSpectralSequenceMap (φ ≫ ψ) =
+      groupHyperhomologySecondSpectralSequenceMap φ ≫
+        groupHyperhomologySecondSpectralSequenceMap ψ := by
+  rw [groupHyperhomologySecondSpectralSequenceMap, groupHyperhomologyBicomplexFlipMap_comp,
+    HomologicalComplex₂.columnFiltrationSpectralSequenceMap_comp]
 
 private lemma groupHyperhomologyBicomplexRowsHomologyIso_hom_naturality (q : ℕ) :
     ((homologyFunctor (ModuleCat.{u} k) (ComplexShape.down ℕ) q).mapHomologicalComplex _).map

@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Coinvariants.Stages
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Conjugation
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Hyperhomology.SecondSpectralSequence
+import TauCeti.Algebra.Homology.HomologicalComplex.MapHomologyFunctorIso
 import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
 import TauCeti.RepresentationTheory.Homological.GroupHomology.ChangeOfGroups
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Induced.Tensor
@@ -342,6 +343,7 @@ def homologyHochschildSerreComplexIso (q : ℕ) :
   mkIso <| .mk (forgetHomologyHochschildSerreComplexIso N P A q).toLinearEquiv fun g ↦ by
     induction g using QuotientGroup.induction_on with | H g => ?_
     rw [quotientConjNormalRepresentation_mk, conjNormalRepresentation_apply]
+    -- The linear map underlying `Iso.toLinearEquiv` is the one underlying `Iso.hom`, by definition.
     exact congrArg ModuleCat.Hom.hom (ρ_comp_forgetHomologyHochschildSerreComplexIso_hom N P A q g)
 
 /-- The linear map underlying the identification of the homology of `(A ⊗ P)_N` with `H_q(N, A)`:
@@ -377,17 +379,15 @@ private lemma map_comp_forgetHomologyHochschildSerreComplexIso_hom {B : Rep.{u} 
         (forgetHomologyHochschildSerreComplexIso N P B q).hom =
       (forgetHomologyHochschildSerreComplexIso N P A q).hom ≫
         groupHomology.map (MonoidHom.id N) ((resFunctor N.subtype).map f) q := by
-  have h₁ := ((forget₂ (Rep.{u} k (G ⧸ N))
-    (ModuleCat.{u} k)).mapHomologicalComplexCompHomologyFunctorIso
-      (ComplexShape.down ℕ) q).inv.naturality ((hochschildSerreComplex N P.complex).map f)
-  have h₂ := congrArg (homologyMap · q) (map_comp_forgetHochschildSerreComplexIso_hom N P f)
-  simp only [homologyMap_comp] at h₂
-  have h₃ := groupHomologyIso_inv_naturality ((resFunctor N.subtype).map f) q
+  have h := (forget₂ (Rep.{u} k (G ⧸ N))
+    (ModuleCat.{u} k)).map_homologyMap_comp_mapHomologicalComplexCompHomologyFunctorIso_inv
+      _ _ (forgetHochschildSerreComplexIso N P A) (forgetHochschildSerreComplexIso N P B)
+      (map_comp_forgetHochschildSerreComplexIso_hom N P f) q
+  have h' := groupHomologyIso_inv_naturality ((resFunctor N.subtype).map f) q
     ((resFunctor N.subtype).mapProjectiveResolution P)
-  simp only [Functor.comp_map, homologyFunctor_map] at h₁
   simp only [forgetHomologyHochschildSerreComplexIso, Iso.trans_hom, Iso.symm_hom,
     homologyMapIso_hom, Category.assoc, Iso.app_inv]
-  rw [reassoc_of% h₁, reassoc_of% h₂, h₃]
+  rw [reassoc_of% h, h']
 
 variable {A} in
 /-- The identification of the homology of the Hochschild–Serre complex with the homology of `N` is
@@ -396,9 +396,14 @@ natural in the representation. -/
 theorem homologyHochschildSerreComplexIso_hom_naturality {B : Rep.{u} k G} (f : A ⟶ B) (q : ℕ) :
     homologyMap ((hochschildSerreComplex N P.complex).map f) q ≫
         (homologyHochschildSerreComplexIso N P B q).hom =
-      (homologyHochschildSerreComplexIso N P A q).hom ≫ (quotientConjNormalFunctor k N q).map f :=
-  Rep.hom_ext <| Representation.IntertwiningMap.ext <| congrArg ModuleCat.Hom.hom
-    (map_comp_forgetHomologyHochschildSerreComplexIso_hom N P f q)
+      (homologyHochschildSerreComplexIso N P A q).hom ≫ (quotientConjNormalFunctor k N q).map f := by
+  apply (forget₂ (Rep.{u} k (G ⧸ N)) (ModuleCat.{u} k)).map_injective
+  rw [Functor.map_comp, Functor.map_comp]
+  -- By definition, the linear maps underlying `homologyHochschildSerreComplexIso` and
+  -- `(quotientConjNormalFunctor k N q).map f` are `forgetHomologyHochschildSerreComplexIso` and the
+  -- map that `f` induces on `H_q(N, -)`. A rewrite does not apply, because the underlying module of
+  -- `(quotientConjNormalFunctor k N q).obj A` is `H_q(N, A)` only after unfolding.
+  exact map_comp_forgetHomologyHochschildSerreComplexIso_hom N P f q
 
 end Homology
 
@@ -469,6 +474,19 @@ abbrev hochschildSerreSpectralSequenceMap :
     hochschildSerreSpectralSequence N A ⟶ hochschildSerreSpectralSequence N B :=
   groupHyperhomologySecondSpectralSequenceMap
     ((hochschildSerreComplex N (barResolution k G).complex).map f)
+
+@[simp]
+lemma hochschildSerreSpectralSequenceMap_id :
+    hochschildSerreSpectralSequenceMap N (𝟙 A) = 𝟙 (hochschildSerreSpectralSequence N A) := by
+  rw [hochschildSerreSpectralSequenceMap, CategoryTheory.Functor.map_id,
+    groupHyperhomologySecondSpectralSequenceMap_id]
+
+@[simp, reassoc]
+lemma hochschildSerreSpectralSequenceMap_comp {D : Rep.{u} k G} (g : B ⟶ D) :
+    hochschildSerreSpectralSequenceMap N (f ≫ g) =
+      hochschildSerreSpectralSequenceMap N f ≫ hochschildSerreSpectralSequenceMap N g := by
+  rw [hochschildSerreSpectralSequenceMap, CategoryTheory.Functor.map_comp,
+    groupHyperhomologySecondSpectralSequenceMap_comp]
 
 /-- **Naturality of the second page.** The morphism of Hochschild–Serre spectral sequences induced
 by `f : A ⟶ B` is, on `E²_(p,q)`, the map `H_p(G ⧸ N, H_q(N, A)) ⟶ H_p(G ⧸ N, H_q(N, B))` induced
