@@ -354,19 +354,14 @@ private theorem exists_minorProd_ne_zero_forall_dvd {H : Subgroup (D.points K)}
       ∀ e e' : D.points O, φ e ∈ H → φ e' ∈ H → ∃ c : O,
         Δ(φ e * (φ k * g * φ k') * φ e') = algebraMap O K c * Δ(φ k * g * φ k') := by
   obtain ⟨b, hb, hint⟩ := D.exists_forall_algebraMap_eq_mul_minorProd (O := O) g
-  have hb' : algebraMap O K b ≠ 0 := by simpa using hb
   -- Take a value of least valuation.
-  obtain ⟨c, ⟨k, k', hk, hk', hc⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT (fun c : O ↦
-    ∃ k k' : D.points O, φ k ∈ H ∧ φ k' ∈ H ∧
-      algebraMap O K c = algebraMap O K b * Δ(φ k * g * φ k'))
-    (IsDiscreteValuationRing.addVal O)
-    ((hint 1 1).imp fun c hc ↦ ⟨1, 1, by simp [one_mem], by simp [one_mem], hc⟩)
+  obtain ⟨⟨k, k'⟩, ⟨hk, hk'⟩, hmin⟩ := IsDiscreteValuationRing.exists_mem_forall_eq_mul_algebraMap
+    (S := {a : D.points O × D.points O | φ a.1 ∈ H ∧ φ a.2 ∈ H})
+    (F := fun a ↦ Δ(φ a.1 * g * φ a.2)) ⟨1, by simp [one_mem]⟩ hb
+    fun a _ ↦ (hint a.1 a.2).imp fun c hc ↦ by rw [hc, Algebra.smul_def]
   have hmul (e e' : D.points O) (he : φ e ∈ H) (he' : φ e' ∈ H) :
-      ∃ d : O, Δ(φ e * g * φ e') = algebraMap O K d * Δ(φ k * g * φ k') := by
-    obtain ⟨c', hc'⟩ := hint e e'
-    obtain ⟨d, rfl⟩ := IsDiscreteValuationRing.addVal_le_iff_dvd.mp
-      ((le_total _ _).elim id (hmin ⟨e, e', he, he', hc'⟩))
-    exact ⟨d, mul_left_cancel₀ hb' (by rw [← hc', map_mul, hc]; ring)⟩
+      ∃ d : O, Δ(φ e * g * φ e') = algebraMap O K d * Δ(φ k * g * φ k') :=
+    (hmin (e, e') ⟨he, he'⟩).imp fun _ hd ↦ hd.trans (mul_comm _ _)
   refine ⟨k, k', hk, hk', fun h0 ↦ ?_, fun e e' he he' ↦ ?_⟩
   · -- By the Iwasawa decomposition the product of the minors is nonzero somewhere.
     obtain ⟨v, hv, s, e, he, hge⟩ := hopp g hg
