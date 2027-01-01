@@ -147,8 +147,8 @@ theorem hasEigenvalue_mulLeft_of_mem_eigenvalues {K S : Type*} [Field K] [Decida
   refine Module.End.hasEigenvalue_of_hasEigenvector (x := smevalRingHom K x q)
     (Module.End.hasEigenvector_iff.2 ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ ?_⟩)
   · have h : smevalRingHom K x (minpoly K x) = 0 := smevalRingHom_minpoly x
-    rwa [hq, map_mul, map_sub, smevalRingHom_X, smevalRingHom_C, sub_mul, smul_mul_assoc, one_mul,
-      sub_eq_zero] at h
+    rw [hq] at h
+    simpa [sub_mul, smul_mul_assoc, sub_eq_zero] using h
   · have h1 : (X - C μ) * q ∣ 1 * q := by simpa [← hq] using (minpoly_dvd_iff x).2 h
     exact not_isUnit_X_sub_C μ (isUnit_of_dvd_one ((mul_dvd_mul_iff_right hq0).1 h1))
 
