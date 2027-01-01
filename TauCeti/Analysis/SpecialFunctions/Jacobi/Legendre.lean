@@ -35,9 +35,10 @@ identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomi
 * `Polynomial.one_sub_X_sq_mul_derivative_jacobi_zero_zero`,
   `Polynomial.derivative_jacobi_zero_zero_succ` and
   `Polynomial.two_mul_iterate_derivative_jacobi_zero_zero_succ`: relations between the
-  derivatives of consecutive Legendre polynomials. The first two are the Gegenbauer identities
-  `Polynomial.derivative_gegenbauer_succ_eq` and `Polynomial.X_mul_derivative_gegenbauer`
-  at parameter `1/2`.
+  derivatives of consecutive Legendre polynomials. `Polynomial.derivative_jacobi_zero_zero_succ`
+  is `Polynomial.derivative_gegenbauer_succ_eq` at parameter `1/2`, and
+  `Polynomial.one_sub_X_sq_mul_derivative_jacobi_zero_zero` combines it with
+  `Polynomial.X_mul_derivative_gegenbauer` at the same parameter.
 
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
 * `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
