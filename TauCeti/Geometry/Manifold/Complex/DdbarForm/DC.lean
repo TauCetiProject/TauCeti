@@ -154,11 +154,14 @@ theorem ddbarForm_apply_eq_inv_two_smul_mextDerivₗ_dC_apply {u : M → ℝ}
   rw [mextDerivₗ_apply, mextDeriv_eq_extDeriv_inChartAt,
     (inChartAt_dC_eventuallyEq f hf x).extDeriv_eq]
   refine Eq.trans ?_ (congrArg ((2 : ℂ)⁻¹ • ·) key.symm)
-  -- Read `i∂∂bar u` through the Levi form, and use the symmetry of the second derivative.
-  have hsymm := hhC.isSymmSndFDerivAt (by simp)
+  -- Read `i∂∂bar u` in the same chart, through the second derivative of `h`.
   have hz₀ : chartAt E x x = z₀ := by simp [z₀]
-  rw [ddbarForm_apply_vecCons, manifoldLeviForm_def, hz₀, im_leviForm_apply, im_leviForm_apply,
-    hsymm (Complex.I • v) w, hsymm (Complex.I • w) v]
+  have hu : ddbarForm E u x ![v, w] = ddbarForm E h z₀ ![v, w] := by
+    rw [← hz₀]
+    -- The two forms are stated on the tangent spaces of `M` at `x` and of `E` at `chartAt E x x`,
+    -- which are both `E` by definition, so they are evaluated at `![v, w]` as forms on `E`.
+    exact congrArg (fun η : E [⋀^Fin 2]→L[ℝ] ℝ ↦ η ![v, w]) (ddbarForm_comp_chartAt_symm u x).symm
+  rw [hu, ddbarForm_modelSpace_apply_of_contDiffAt hhC]
   push_cast
   ring
 

@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Manifold.Complex.LeviForm
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 public import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 /-!
 # The real (1,1)-form `i∂∂bar u` on a complex manifold
@@ -29,6 +32,8 @@ expression is alternating for every `u`, and it is `2·Im L_u(x)(v, w)` as soon 
 ## Main definitions
 
 * `TauCeti.ddbarForm E u`: the real two-form `i∂∂bar u`.
+* `TauCeti.negHalfCompI`: the map `A ↦ -(1/2) A(i ·)` on real covectors, which sends `du` to
+  `(1/2) dᶜ u`.
 
 ## Main results
 
@@ -44,6 +49,13 @@ expression is alternating for every `u`, and it is `2·Im L_u(x)(v, w)` as soon 
 * `TauCeti.isSmoothForm_ddbarForm`: for `C²` `u`, the form `i∂∂bar u` is continuous.
 * `TauCeti.ddbarForm_const`, `TauCeti.ddbarForm_add`, `TauCeti.ddbarForm_neg`,
   `TauCeti.ddbarForm_smul`: `i∂∂bar c = 0` and `i∂∂bar` is real linear on `C²` functions.
+* `TauCeti.ddbarForm_modelSpace_apply_of_contDiffAt`: on a complex vector space, for `C²` `u`,
+  `(i∂∂bar u)(v, w) = (D²u(w, i v) - D²u(v, i w)) / 2`.
+* `TauCeti.ddbarForm_eq_extDeriv`: on a complex vector space, for `C²` `u`,
+  `i∂∂bar u = d(-(1/2) du(i ·))`.
+* `TauCeti.contDiffAt_ddbarForm` and `TauCeti.extDeriv_ddbarForm_eq_zero`: on a complex vector
+  space, `i∂∂bar u` is `C^m` at a point where `u` is `C^(m+2)`, and closed at a point where `u` is
+  `C³`.
 * `TauCeti.ddbarForm_norm_sq`: on a complex inner product space,
   `(i∂∂bar |z|²)(v, w) = 2·Im ⟪v, w⟫`.
 
@@ -250,10 +262,110 @@ end Chart
 
 /-! ### On a complex vector space -/
 
+/-- On the model space, `i∂∂bar u` is the alternation of the imaginary part of the Levi form, as a
+form at `z`. -/
+theorem ddbarForm_modelSpace (u : E → ℝ) (z : E) :
+    ddbarForm E u z =
+      ContinuousAlternatingMap.alternatizeBilinCLM ℝ E ℝ (imLeviFormCLM u z) := by
+  refine (ddbarForm_def u z).trans ?_
+  -- The preferred chart of the model space is the identity.
+  simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_apply,
+    CompTriple.comp_eq, id_eq]
+  -- The two sides are now the same form, stated once on the tangent space at `z` and once on `E`,
+  -- which is that tangent space by definition.
+  rfl
+
+/-- The form `i∂∂bar u` at `x` is `i∂∂bar` of the coordinate expression of `u` in the preferred
+chart at `x`. -/
+theorem ddbarForm_comp_chartAt_symm (u : M → ℝ) (x : M) :
+    ddbarForm E (u ∘ (chartAt E x).symm) (chartAt E x x) = ddbarForm E u x :=
+  -- The two sides are forms on the tangent spaces of `E` at `chartAt E x x` and of `M` at `x`,
+  -- which are both `E` by definition.
+  (ddbarForm_modelSpace _ _).trans (ddbarForm_def u x).symm
+
 /-- On the model space, `i∂∂bar u` is the alternation of the imaginary part of the Levi form. -/
 theorem ddbarForm_modelSpace_apply (u : E → ℝ) (z v w : E) :
     ddbarForm E u z ![v, w] = (leviForm u z v w).im - (leviForm u z w v).im := by
   simp [ddbarForm_apply_vecCons]
+
+/-- **`i∂∂bar u` through the second derivative.** On the model space, where `u` is `C²`,
+`(i∂∂bar u)(v, w) = (D²u(w, i v) - D²u(v, i w)) / 2`. The right side is the exterior derivative of
+the one-form `(1/2) dᶜ u = -(1/2) du(i ·)`. -/
+theorem ddbarForm_modelSpace_apply_of_contDiffAt {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ 2 u z)
+    (v w : E) :
+    ddbarForm E u z ![v, w] =
+      (2 : ℝ)⁻¹ * (fderiv ℝ (fderiv ℝ u) z w (I • v) - fderiv ℝ (fderiv ℝ u) z v (I • w)) := by
+  have hsymm := hu.isSymmSndFDerivAt (by simp)
+  rw [ddbarForm_modelSpace_apply, im_leviForm_apply, im_leviForm_apply, hsymm (I • v) w,
+    hsymm (I • w) v]
+  ring
+
+/-- The real-linear map `A ↦ (v ↦ -(1/2) A (i • v))` on real covectors. It sends the differential
+`du` of a real function to the covector of the one-form `(1/2) dᶜ u`. -/
+def negHalfCompI : (E →L[ℝ] ℝ) →L[ℝ] E →L[ℝ] ℝ :=
+  (-2⁻¹ : ℝ) • (ContinuousLinearMap.compL ℝ E E ℝ).flip (I • ContinuousLinearMap.id ℝ E)
+
+@[simp]
+theorem negHalfCompI_apply_apply (A : E →L[ℝ] ℝ) (v : E) :
+    negHalfCompI A v = -2⁻¹ * A (I • v) := by
+  simp [negHalfCompI]
+
+/-- **`i∂∂bar u = d ((1/2) dᶜ u)`** on a complex vector space, where `u` is `C²`. -/
+theorem ddbarForm_eq_extDeriv {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ 2 u z) :
+    (ddbarForm E u z : E [⋀^Fin 2]→L[ℝ] ℝ) = extDeriv (fun y ↦
+      ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (negHalfCompI (fderiv ℝ u y))) z := by
+  have hd : HasFDerivAt (fderiv ℝ u) (fderiv ℝ (fderiv ℝ u) z) z :=
+    ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
+  have hL : HasFDerivAt (fun y ↦ negHalfCompI (fderiv ℝ u y))
+      (negHalfCompI ∘L fderiv ℝ (fderiv ℝ u) z) z := negHalfCompI.hasFDerivAt.comp z hd
+  have hD (a b : E) : fderiv ℝ (fun y ↦ negHalfCompI (fderiv ℝ u y)) z a b =
+      -2⁻¹ * fderiv ℝ (fderiv ℝ u) z a (I • b) := by
+    rw [hL.fderiv, ContinuousLinearMap.comp_apply, negHalfCompI_apply_apply]
+  -- The form `ddbarForm E u z` is stated on the tangent space of `E` at `z`, which is `E` by
+  -- definition. The statement reads it as a form on `E`, where `extDeriv` lives, so the two lemmas
+  -- below are applied as terms: rewriting with them does not match.
+  refine _root_.ContinuousAlternatingMap.ext fun (v : Fin 2 → E) ↦ ?_
+  rw [← FinVec.etaExpand_eq v]
+  refine (ddbarForm_modelSpace_apply_of_contDiffAt hu (v 0) (v 1)).trans
+    (Eq.trans ?_ (extDeriv_ofSubsingletonLIE_apply_pair z (v 0) (v 1)).symm)
+  rw [hD, hD]
+  ring
+
+/-- On a complex vector space, `i∂∂bar u` is `C^m` where `u` is `C^(m+2)`. -/
+theorem contDiffAt_ddbarForm {m : ℕ∞ω} {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ (m + 2) u z) :
+    ContDiffAt (E := E) (F := E [⋀^Fin 2]→L[ℝ] ℝ) ℝ m (ddbarForm E u) z := by
+  have h₂ : ContDiffAt ℝ m (fderiv ℝ (fderiv ℝ u)) z :=
+    (hu.fderiv_right (m := m + 1) (by rw [add_assoc, one_add_one_eq_two])).fderiv_right le_rfl
+  have h : ContDiffAt ℝ m (imLeviFormCLM u) z := by
+    have hL := ContinuousLinearMap.contDiff (n := m) (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] ℝ)
+      (F := E →L[ℝ] E →L[ℝ] ℝ) (ContinuousLinearMap.imLeviFormL E)
+    exact (hL.contDiffAt.comp z h₂).congr_of_eventuallyEq
+      (.of_eq (funext fun y ↦ imLeviFormCLM_def u y))
+  have hA := ContinuousLinearMap.contDiff (n := m) (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] ℝ)
+    (F := E [⋀^Fin 2]→L[ℝ] ℝ) (ContinuousAlternatingMap.alternatizeBilinCLM ℝ E ℝ)
+  -- The form `ddbarForm E u y` is stated on the tangent space of `E` at `y`, with values in the
+  -- trivial bundle; these are `E` and `ℝ` by definition. This is why the target space `F` is given
+  -- in the statement, and why `ddbarForm_modelSpace` is applied as a term.
+  exact (hA.contDiffAt.comp z h).congr_of_eventuallyEq
+    (.of_eq (funext fun y ↦ ddbarForm_modelSpace u y))
+
+/-- On a complex vector space, `i∂∂bar u` is closed at every point where `u` is `C³`. -/
+theorem extDeriv_ddbarForm_eq_zero {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ 3 u z) :
+    extDeriv (E := E) (F := ℝ) (ddbarForm E u) z = 0 := by
+  -- The form `ddbarForm E u y` is stated on the tangent space of `E` at `y`, with values in the
+  -- trivial bundle; these are `E` and `ℝ` by definition. This is why `E`, `F` and `β` are given
+  -- here, and why `heq` is applied as a term in the last step.
+  have heq : Filter.EventuallyEq (β := E [⋀^Fin 2]→L[ℝ] ℝ) (𝓝 z) (ddbarForm E u)
+      (extDeriv fun y ↦
+        ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (negHalfCompI (fderiv ℝ u y))) := by
+    filter_upwards [(hu.of_le (m := 2) (by norm_num)).eventually (by simp)] with y hy
+    exact ddbarForm_eq_extDeriv hy
+  have h : ContDiffAt ℝ 2 (fun y ↦
+      ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (negHalfCompI (fderiv ℝ u y))) z :=
+    (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ)
+      (0 : Fin 1)).contDiff.contDiffAt.comp z
+      (negHalfCompI.contDiff.contDiffAt.comp z (hu.fderiv_right (by norm_num)))
+  exact heq.extDeriv_eq.trans (extDeriv_extDeriv_apply h (by simp))
 
 /-- **`i∂∂bar |z|² = 2ω`.** On a complex inner product space,
 `(i∂∂bar |z|²)(v, w) = 2·Im ⟪v, w⟫`, twice the standard Kähler form `Im ⟪v, w⟫`. -/
