@@ -431,6 +431,13 @@ theorem val_homEquiv_apply (h : i + j = k) (f : tensorZPow R L i) (g : tensorZPo
     (e : R ≃ₗ[R] L) : (homEquiv h f g).val e = f.val e * g.val e :=
   (rfl)
 
+/-- **The trivializations induced by `e` are compatible with `homEquiv`**: for `i + j = k` the
+linear map attached to `r • (e 1)^{⊗i}` sends `s • (e 1)^{⊗j}` to `(r * s) • (e 1)^{⊗k}`. -/
+@[simp]
+theorem homEquiv_trivialization (h : i + j = k) (e : R ≃ₗ[R] L) (r s : R) :
+    homEquiv h (trivialization e i r) (trivialization e j s) = trivialization e k (r * s) :=
+  eq_trivialization_iff.2 (by simp)
+
 /-- The element of `L^{⊗i}` corresponding to a linear map `φ : L^{⊗j} → L^{⊗k}` has as coordinate
 with respect to `e` the coordinate of the image of the basis vector `(e 1)^{⊗j}`. -/
 @[simp]

@@ -30,17 +30,18 @@ isomorphism
 H²(K, ℤ/n(j)) ≃ Hom(H⁰(K, ℤ/n(1 - j)), ℤ/n).
 ```
 
-Since `H⁰(K, ℤ/n(j))` is the `n`-torsion of the cyclic group `H⁰(K, ℚ/ℤ(j))`, and
-`w_{1-j}(K) = w_{j-1}(K)`, both groups are cyclic, of orders `gcd(n, w_j(K))` and
-`gcd(n, w_{j-1}(K))`. For a finite extension `K` of `ℚ_p`, Tate's Euler characteristic formula then
-gives
+The group `H⁰(K, ℤ/n(j))` is the `n`-torsion of `H⁰(K, ℚ/ℤ(j))`, which is finite and cyclic for
+`j ≠ 0`, and `w_{1-j}(K) = w_{j-1}(K)`. So `H⁰(K, ℤ/n(j))` and `H²(K, ℤ/n(j))` are cyclic, of orders
+`gcd(n, w_j(K))` and `gcd(n, w_{j-1}(K))`. For a finite extension `K` of `ℚ_p`, Tate's
+Euler characteristic formula then gives
 
 ```text
 #H¹(K, ℤ/n(j)) = gcd(n, w_j(K)) · gcd(n, w_{j-1}(K)) · p ^ ([K : ℚ_p] · v_p(n)).
 ```
 
-The group `H⁰(K, ℚ/ℤ(0)) = ℚ/ℤ` is infinite, and `w_0(K) = 0`. As `gcd(n, 0) = n`, the formulas hold
-in all weights, including `H⁰(K, ℤ/n(0)) = ℤ/n` and `H²(K, ℤ/n(1)) ≃ ℤ/n`.
+In weight `0` the group `H⁰(K, ℚ/ℤ(0))` consists of all roots of unity of the separable closure, the
+prime-to-`char K` part of `ℚ/ℤ`. It is infinite, and `w_0(K) = 0`. As `gcd(n, 0) = n`, the
+formulas hold in all weights, including `H⁰(K, ℤ/n(0)) = ℤ/n` and `H²(K, ℤ/n(1)) ≃ ℤ/n`.
 
 If `n = ℓ ^ m` is a power of `ℓ` and `W_j(K)` is finite, `w_j(K)` can be replaced in
 `gcd(n, w_j(K))` by the order of the `ℓ`-primary part of `W_j(K)`, by

@@ -198,6 +198,14 @@ theorem oneEquiv_smul [NeZero (n : K)] (g : AbsoluteGaloisGroup K) (x : KummerCo
     oneEquiv (ZMod n) (KummerCoeff K n) (g • x) = g • oneEquiv (ZMod n) (KummerCoeff K n) x := by
   rw [smul_def, congr_oneEquiv, DistribMulAction.toLinearEquiv_apply]
 
+/-- The identification `ℤ/n(1) = μₙ` is equivariant. -/
+@[simp]
+theorem oneEquiv_symm_smul [NeZero (n : K)] (g : AbsoluteGaloisGroup K)
+    (x : FiniteTateTwist K n 1) :
+    (oneEquiv (ZMod n) (KummerCoeff K n)).symm (g • x) =
+      g • (oneEquiv (ZMod n) (KummerCoeff K n)).symm x := by
+  rw [LinearEquiv.symm_apply_eq, oneEquiv_smul, LinearEquiv.apply_symm_apply]
+
 /-- The multiplication `ℤ/n(i) × ℤ/n(j) → ℤ/n(i + j)` is equivariant. -/
 @[simp]
 theorem mul_smul_smul (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n i)
@@ -205,6 +213,13 @@ theorem mul_smul_smul (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n i)
     mul (ZMod n) (KummerCoeff K n) i j (g • x) (g • y) =
       g • mul (ZMod n) (KummerCoeff K n) i j x y := by
   rw [smul_def, smul_def, smul_def, congr_mul]
+
+/-- The multiplication `ℤ/n(i) × ℤ/n(j) → ℤ/n(k)`, for `i + j = k`, is equivariant. -/
+@[simp]
+theorem homEquiv_smul_smul {k : ℤ} (h : i + j = k) (g : AbsoluteGaloisGroup K)
+    (x : FiniteTateTwist K n i) (y : FiniteTateTwist K n j) :
+    homEquiv h (g • x) (g • y) = g • homEquiv h x y := by
+  rw [smul_def, smul_def, smul_def, congr_homEquiv_apply]
 
 /-- The pairing `ℤ/n(-j) × ℤ/n(j) → ℤ/n` is Galois invariant. -/
 @[simp]
@@ -293,6 +308,15 @@ theorem _root_.IsPrimitiveRoot.mul_tateTwistTrivialization (r s : ZMod n) :
     mul (ZMod n) (KummerCoeff K n) i j (hζ.tateTwistTrivialization i r)
       (hζ.tateTwistTrivialization j s) = hζ.tateTwistTrivialization (i + j) (r * s) :=
   mul_trivialization _ r s
+
+/-- **Tensor coherence for the linear maps between the twists**: for `i + j = k`, the linear map
+`ℤ/n(j) → ℤ/n(k)` attached to `τ_{ζ,i}(r)` sends `τ_{ζ,j}(s)` to `τ_{ζ,k}(r * s)`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.homEquiv_tateTwistTrivialization {k : ℤ} (h : i + j = k)
+    (r s : ZMod n) :
+    homEquiv h (hζ.tateTwistTrivialization i r) (hζ.tateTwistTrivialization j s) =
+      hζ.tateTwistTrivialization k (r * s) :=
+  homEquiv_trivialization h _ r s
 
 /-- **Tensor coherence as an equality of maps**: under `ℤ/n(i) ⊗ ℤ/n(j) ≃ ℤ/n(i + j)`, the tensor
 product `τ_{ζ,i} ⊗ τ_{ζ,j}` is `τ_{ζ,i+j}`, for all integers `i`, `j`. -/

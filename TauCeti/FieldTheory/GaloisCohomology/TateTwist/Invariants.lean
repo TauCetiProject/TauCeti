@@ -92,6 +92,15 @@ theorem coe_toMul_equivTorsionBy (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n)
       CommGroup.torsion (SeparableClosure K)ˣ) : (SeparableClosure K)ˣ) = (e (x.val e)).toMul := by
   simp [equivTorsionBy]
 
+/-- The element of `ℤ/n(j)` attached to a root of unity `ξ` killed by `n` has as coordinate `r` with
+respect to `e` the one with `e r = ξ`. -/
+@[simp]
+theorem coe_toMul_apply_val_equivTorsionBy_symm (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n)
+    (y : Submodule.torsionBy ℤ (Additive (CommGroup.torsion (SeparableClosure K)ˣ)) n) :
+    ((e (((equivTorsionBy e j).symm y).val e)).toMul : (SeparableClosure K)ˣ) =
+      (y : Additive (CommGroup.torsion (SeparableClosure K)ˣ)).toMul := by
+  rw [← coe_toMul_equivTorsionBy, AddEquiv.apply_symm_apply]
+
 /-- An element of `ℤ/n(j)` is Galois invariant exactly when the root of unity corresponding to it
 in a trivialization of `μₙ` lies in `W_j(K)`. -/
 theorem mem_H0_iff (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) {x : FiniteTateTwist K n j} :

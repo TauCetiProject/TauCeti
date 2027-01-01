@@ -43,8 +43,8 @@ identification through which Tate duality for local and global fields relates th
 
 ## References
 
-* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., (7.2.6) and (7.3.1),
-  for the dual `Hom(A, μₙ)` in local duality.
+* J. Neukirch, A. Schmidt, K. Wingberg, *Cohomology of Number Fields*, 2nd ed., (7.2.6), for
+  the dual `Hom(A, μₙ)` in local duality.
 -/
 
 public section
@@ -70,7 +70,7 @@ def toInternalHom (h : i + j = k) :
     rw [MonoidHom.id_apply, InternalHom.smul_of, homAction_apply]
     obtain ⟨y, rfl⟩ := MulAction.surjective g y
     rw [inv_smul_smul]
-    simp only [LinearMap.toAddMonoidHom_coe, smul_def, congr_homEquiv_apply]
+    simp only [LinearMap.toAddMonoidHom_coe, homEquiv_smul_smul]
 
 /-- The homomorphism attached to `x ∈ ℤ/n(i)` is the multiplication by `x`. -/
 @[simp]
@@ -95,7 +95,7 @@ variable (K n) in
 /-- The identification `ℤ/n(1) = μₙ`, as an equivariant homomorphism. -/
 def toKummerCoeff : FiniteTateTwist K n 1 →+[AbsoluteGaloisGroup K] KummerCoeff K n :=
   { (oneEquiv (ZMod n) (KummerCoeff K n)).symm.toAddMonoidHom with
-    map_smul' g x := (oneEquiv (ZMod n) (KummerCoeff K n)).injective (by simp) }
+    map_smul' := oneEquiv_symm_smul }
 
 /-- The map `ℤ/n(1) → μₙ` is the inverse of `TauCeti.tensorZPow.oneEquiv`. -/
 @[simp]
@@ -152,5 +152,15 @@ theorem coe_invariantsEquivKummerDual (h : i + j = 1)
     (invariantsEquivKummerDual h x : InternalHom _ _ _) =
       toKummerDual h (x : FiniteTateTwist K n i) :=
   coe_explicitCoeff0 _ _ _ x
+
+/-- The inverse of the isomorphism on invariants is the restriction of the inverse of
+`toKummerDual`. -/
+@[simp]
+theorem toKummerDual_coe_invariantsEquivKummerDual_symm (h : i + j = 1)
+    (φ : H0 (AbsoluteGaloisGroup K)
+      (InternalHom (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) (KummerCoeff K n))) :
+    toKummerDual h ((invariantsEquivKummerDual h).symm φ : FiniteTateTwist K n i) =
+      (φ : InternalHom _ _ _) := by
+  rw [← coe_invariantsEquivKummerDual, AddEquiv.apply_symm_apply]
 
 end TauCeti.FiniteTateTwist

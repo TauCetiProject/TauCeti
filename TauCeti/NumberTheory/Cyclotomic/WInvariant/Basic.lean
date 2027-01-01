@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.RootsOfUnity.Twist
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Group.Primary.Card
 import TauCeti.Algebra.Module.Torsion.Int
-import TauCeti.Algebra.Module.Torsion.Subgroup
 import TauCeti.FieldTheory.Normal.FixedField
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.GroupTheory.Torsion.Decomposition
@@ -296,19 +295,10 @@ theorem natCard_primary [Finite (WInvariant F K i)] {ℓ : ℕ} (hℓ : ℓ.Prim
   AddCommGroup.natCard_primaryComponent _ hℓ
 
 /-- The number `w_i(F)` and the order of the `ℓ`-primary part of `W_i(F)` have the same greatest
-common divisor with a power of `ℓ`, when `W_i(F)` is finite: both are the number of elements of
-`W_i(F)` killed by that power. -/
+common divisor with a power of `ℓ`, when `W_i(F)` is finite. -/
 theorem gcd_pow_natCard_primary [Finite (WInvariant F K i)] (ℓ m : ℕ) :
-    (ℓ ^ m).gcd (Nat.card (primary F K i ℓ)) = (ℓ ^ m).gcd (wInvariant F K i) := by
-  have : IsAddCyclic (primary F K i ℓ) :=
-    isAddCyclic_of_injective (primary F K i ℓ).subtype.toAddMonoidHom Subtype.val_injective
-  rw [← natCard_torsionBy, ← IsAddCyclic.natCard_torsionBy]
-  -- By definition `A[n]` is the additive group of the submodule `Submodule.torsionBy ℤ A n`. The
-  -- primary part contains the `ℓ ^ m`-torsion.
-  let _ := AddSubgroup.torsionBy.zmodModule (A := WInvariant F K i) (n := ℓ ^ m)
-  let _ := AddSubgroup.torsionBy.zmodModule (A := (primary F K i ℓ).toAddSubgroup) (n := ℓ ^ m)
-  exact Nat.card_congr ((primary F K i ℓ).toAddSubgroup.torsionByEquivOfLE (ℓ ^ m) fun x hx ↦
-    mem_primary_iff.2 ⟨m, AddSubgroup.torsionBy.nsmul_iff.1 hx⟩).toEquiv.symm
+    (ℓ ^ m).gcd (Nat.card (primary F K i ℓ)) = (ℓ ^ m).gcd (wInvariant F K i) :=
+  AddCommGroup.gcd_pow_natCard_primaryComponent _ ℓ m
 
 /-- In characteristic `ℓ` there are no nontrivial roots of unity of `ℓ`-power order, so the
 `ℓ`-primary part of `W_i(F)` is trivial. -/

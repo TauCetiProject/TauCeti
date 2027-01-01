@@ -18,7 +18,8 @@ Let `A` be a commutative group and `n` a natural number, and write `A[n^∞]` fo
 `AddCommGroup.primaryComponent A n`, the subgroup of elements killed by some power of `n` (`n`
 need not be prime). For a finite commutative group `A`, the order of `A[n^∞]` is the `n`-part of
 `#A`: its prime factors divide `n`, and the index `[A : A[n^∞]]` is prime to `n` (both by Cauchy's
-theorem). So finite groups of the same order have `n`-primary components of the same order.
+theorem). So `#A[n^∞]` and `#A` have the same greatest common divisor with every power of `n`, and
+finite groups of the same order have `n`-primary components of the same order.
 
 For a prime `p` this pins the order down: `#A[p^∞]` is the full power of `p` dividing `#A`. The
 same holds for a finite commutative group `G` written multiplicatively and Mathlib's
@@ -27,6 +28,7 @@ same holds for a finite commutative group `G` written multiplicatively and Mathl
 ## Main results
 
 * `TauCeti.AddCommGroup.coprime_index_primaryComponent`: `[A : A[n^∞]]` is prime to `n`.
+* `TauCeti.AddCommGroup.gcd_pow_natCard_primaryComponent`: `gcd(n ^ m, #A[n^∞]) = gcd(n ^ m, #A)`.
 * `TauCeti.AddCommGroup.dvd_of_prime_dvd_natCard_primaryComponent`: a prime dividing `#A[n^∞]`
   divides `n`.
 * `TauCeti.AddCommGroup.natCard_primaryComponent_dvd_of_natCard_dvd` and
@@ -74,6 +76,14 @@ theorem coprime_index_primaryComponent (n : ℕ)
       rw [this, hk, nsmul_zero]⟩
   rw [hx0, addOrderOf_zero] at hx
   exact hp.one_lt.ne hx
+
+/-- **The orders of `A` and of its `n`-primary component have the same greatest common divisor with
+every power of `n`**, if the `n`-primary component has finite index. -/
+theorem gcd_pow_natCard_primaryComponent (A : Type*) [AddCommGroup A] (n m : ℕ)
+    [(AddCommGroup.primaryComponent A n).FiniteIndex] :
+    (n ^ m).gcd (Nat.card (AddCommGroup.primaryComponent A n)) = (n ^ m).gcd (Nat.card A) := by
+  rw [← (AddCommGroup.primaryComponent A n).card_mul_index,
+    ((coprime_index_primaryComponent n).pow_right m).gcd_mul_right_cancel_right]
 
 /-- **The order of the `n`-primary component has only prime factors dividing `n`** whenever it is
 finite. -/
