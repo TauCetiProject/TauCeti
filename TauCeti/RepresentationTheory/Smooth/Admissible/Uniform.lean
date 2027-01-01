@@ -30,7 +30,9 @@ follows that `(dim V^K) ^ 2 ≤ (a * b) ^ (2 ^ l)`; for `a = b = d` this is `dim
 For reductive groups and `k = ℂ` such a decomposition of `H` comes from the Cartan decomposition,
 for `K` a congruence subgroup in good position. For any other `K` one passes to a smaller subgroup
 `K'` of this kind, as `V^K ⊆ V^K'`. Admissibility is used only to know that `V^K'` is
-finite-dimensional.
+finite-dimensional. This is carried out for `GL_n` in
+`TauCeti.RepresentationTheory.Smooth.Admissible.GeneralLinear`, and for split semisimple groups in
+`TauCeti.RepresentationTheory.Smooth.Admissible.Chevalley`.
 
 Groups that are compact modulo their centre have a direct proof, which is in
 `TauCeti.RepresentationTheory.Smooth.CentralCharacter.CompactQuotient`.

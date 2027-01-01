@@ -47,8 +47,13 @@ subgroup. By the Cartan decomposition `G = K₀ D S K₀` with `D` finite, and o
   `H = H(K₀) · H(D) · H(S) · H(K₀)`. It is a case of
   `Subgroup.doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_isExactMul`, for four sets whose
   successive products are exact and whose product meets every double coset of `K`.
+* `Subgroup.doubleCosetSpan_mul_mul_eq_top_of_mul_mul_eq_univ`: if `G = K₀ S K₀`, then
+  `H = H(K₀) · H(S) · H(K₀)`, for an arbitrary set `S`.
 * `Subgroup.exists_finite_span_mul_doubleCosetSpan_mul_span_eq_top`: `H` is a finite sum
   `∑ uᵢ H(S) vⱼ`.
+
+The case of `GLₙ` is in `TauCeti.NumberTheory.HeckeRing.GLn.PrincipalCongruence`, and that of split
+semisimple groups in `TauCeti.NumberTheory.HeckeRing.Chevalley`.
 
 ## References
 
@@ -101,6 +106,20 @@ theorem doubleCosetSpan_mul_doubleCosetSpan_eq_top_of_mul_eq_univ
     (fun _ hx _ _ ↦ .of_mem_normalizer_left (hK₀ hx))
     (fun _ _ _ hy ↦ .of_mem_normalizer_right (hK₀ hy))
     fun g ↦ ⟨g, h ▸ Set.mem_univ g, mem_doubleCoset_self K K g⟩
+
+/-- **Decomposition of the Hecke ring along a Cartan decomposition without finite factor.** Let `K₀`
+be a subgroup of the normalizer of `K`. If `G = K₀ S K₀` for a set `S`, as for a split reductive
+group and the values of its dominant cocharacters at a uniformizer, then the Hecke ring of `(G, K)`
+is the product `H₀ · C · H₀` of the spans of the double cosets of `K₀`, `S` and `K₀`. The elements
+of `S` need not be contracting. -/
+theorem doubleCosetSpan_mul_mul_eq_top_of_mul_mul_eq_univ (hK₀ : K₀ ≤ normalizer (K : Set G))
+    {S : Set G} (h : (K₀ : Set G) * S * (K₀ : Set G) = Set.univ) :
+    doubleCosetSpan K A (K₀ : Set G) * doubleCosetSpan K A S * doubleCosetSpan K A (K₀ : Set G) =
+      ⊤ := by
+  rw [doubleCosetSpan_mul_doubleCosetSpan_of_isExactMul fun _ hx _ _ ↦
+      .of_mem_normalizer_left (hK₀ hx),
+    doubleCosetSpan_mul_doubleCosetSpan_of_isExactMul fun _ _ _ hy ↦
+      .of_mem_normalizer_right (hK₀ hy), h, doubleCosetSpan_univ]
 
 /-- **The Hecke ring is a finite sum `∑ uᵢ C vⱼ`.** Suppose that the Hecke ring `H` of `(G, K)` is
 the product `H₀ · 𝒟 · C · H₀` of the spans of the double cosets of `K₀`, `D`, `S` and `K₀`, where
