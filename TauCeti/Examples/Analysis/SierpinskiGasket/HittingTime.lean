@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.HittingTime
 
 import TauCeti.MeasureTheory.Measure.NatCast
-import TauCeti.Probability.Distributions.Geometric.Basic
 
 /-!
 # Hitting times on the first level graphs of the Sierpiński gasket
@@ -77,27 +76,26 @@ private theorem walkLaw_one_real_hittingAfter_eq (t : ℕ) :
     (walkLaw 1 (cornerVertex 1 0)).real
       {ω | Function.hittingAfter ω {cornerVertex 1 1} 0 = (t : WithTop ℕ)} =
       ∑ c ∈ Finset.range (t / 2), (1 / 2) ^ (c + 1) * (crossingLaw.gwKernel (c + 1)).real {t} := by
-  have h := congrArg (· {(t : WithTop ℕ)})
+  have h := congrArg (·.real {(t : WithTop ℕ)})
     (map_hittingAfter_cornerVertex 1 (zero_ne_one : (0 : Fin 3) ≠ 1))
-  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / 2)) :
-      (crossingLaw.gwKernel (c + 1)) {t} = 0 := by
-    refine measure_mono_null (fun x hx ↦ ?_)
-      (ae_iff.1 (ae_two_mul_le_gwKernel_crossingLaw (c + 1)))
-    simp only [Finset.mem_range, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hc hx ⊢
-    omega
-  simp only [Measure.map_natCast_singleton, pow_one, Measure.gwKernel_one] at h
+  -- The masses of the number of crossings.
+  have hsucc (c : ℕ) :
+      ((geometricMeasure unitInterval.half).map (· + 1)).real {c + 1} = (1 / 2) ^ (c + 1) := by
+    have hpre : (· + 1) ⁻¹' ({c + 1} : Set ℕ) = {c} := by ext; simp
+    rw [map_measureReal_apply .of_discrete (measurableSet_singleton _), hpre, measureReal_def,
+      geometricMeasure_half_singleton]
+    simp
+  have hzero : ((geometricMeasure unitInterval.half).map (· + 1)).real {0} = 0 := by
+    have hpre : (· + 1) ⁻¹' ({0} : Set ℕ) = ∅ := by ext; simp
+    rw [map_measureReal_apply .of_discrete (measurableSet_singleton _), hpre, measureReal_empty]
+  simp only [measureReal_def, Measure.map_natCast_singleton, pow_one, Measure.gwKernel_one] at h
   rw [Measure.map_apply (measurable_hittingAfter_coord (measurableSet_singleton _) 0)
-      (measurableSet_singleton _), Measure.bind_apply (measurableSet_singleton _)
-      (measurable_of_countable _).aemeasurable, lintegral_map (measurable_of_countable _)
-      .of_discrete, lintegral_countable', tsum_eq_sum (s := Finset.range (t / 2))
-      fun c hc ↦ by rw [← Measure.gwKernel_apply, hzero c hc, zero_mul]] at h
-  rw [measureReal_def]
-  refine (congrArg ENNReal.toReal h).trans ?_
-  rw [ENNReal.toReal_sum fun c _ ↦ by finiteness]
-  refine Finset.sum_congr rfl fun c _ ↦ ?_
-  rw [geometricMeasure_half_singleton, ENNReal.toReal_mul, mul_comm, measureReal_def,
-    Measure.gwKernel_apply]
-  simp
+    (measurableSet_singleton _)] at h
+  refine h.trans ?_
+  have : SigmaFinite ((geometricMeasure unitInterval.half).map (· + 1)) :=
+    IsFiniteMeasure.toSigmaFinite _
+  rw [← measureReal_def, bind_convolutionPower_crossingLaw_real_singleton, Finset.sum_range_succ']
+  simp only [hsucc, hzero, zero_mul, add_zero]
 
 /-- `ℙ(η = 2) = 1/8`, `ℙ(η = 3) = 3/32` and `ℙ(η = 4) = 11/128` for the time `η` that the walk on
 the level-`1` graph needs to go from `p₀` to `p₁`. -/

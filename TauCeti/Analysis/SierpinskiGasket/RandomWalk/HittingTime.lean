@@ -153,8 +153,8 @@ theorem map_hittingAfter_cornerVertex_zero {i j : Fin 3} (hij : i ≠ j) :
       exact hy (Subtype.ext (by simp [hk]))
     rw [levelNetwork_walk_apply_singleton, ite_eq_left, ← hk, card_neighbors_corner]
     · simp
-    · rw [← mem_neighbors, ← hk, neighbors_zero_corner, coe_cornerVertex]
-      fin_cases k <;> fin_cases j <;> simp at hkj ⊢
+    · rw [← mem_neighbors, ← hk, coe_cornerVertex]
+      simpa [IFS.wordMap_nil] using wordMap_corner_mem_neighbors [] hkj
   rw [walkLaw_def, (Measure.hasLaw_hittingAfter_zero_geometricMeasure _
     (measurableSet_singleton _) unitInterval.half_ne_zero hstart hstep).map_eq,
     Measure.map_map .of_discrete .of_discrete]

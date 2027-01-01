@@ -40,7 +40,10 @@ In the Galton–Watson process with offspring law `ν`, `c` individuals have `2 
 probability `C(c + k - 1, k) (1/4)^c (3/4)^k`, a negative binomial law shifted by `2 c`
 (`gwKernel_crossingLaw`, `gwKernel_crossingLaw_real_singleton`). In particular they have at least
 `2 c` children, so generation `n` has at least `2 ^ n * j` individuals when the process starts from
-`j` (`ae_two_pow_mul_le_gwKernel_pow_crossingLaw`).
+`j` (`ae_two_pow_mul_le_gwKernel_pow_crossingLaw`). For the same reason, if `N` is independent of
+a sequence of independent variables of law `ν`, then only the values `c ≤ t / 2` of `N` contribute
+to the probability that the sum of the first `N` of them is `t`
+(`bind_convolutionPower_crossingLaw_real_singleton`).
 
 ## References
 
@@ -219,6 +222,26 @@ theorem ae_two_pow_mul_le_gwKernel_pow_crossingLaw (n j : ℕ) :
     ∀ᵐ t ∂(crossingLaw.gwKernel ^ n) j, 2 ^ n * j ≤ t :=
   Measure.ae_pow_mul_le_gwKernel_pow ae_two_le_crossingLaw n j
 
+/-- **The masses of a random sum of crossing times.** The mass at `t` of the law of the sum of `N`
+independent variables of law `ν`, with `N` independent of them of law `ρ`, as a sum over the values
+`c` of `N`. As each of the `c` variables is at least `2`, only the `c` with `c ≤ t / 2`
+contribute. -/
+theorem bind_convolutionPower_crossingLaw_real_singleton (ρ : Measure ℕ) [SigmaFinite ρ] (t : ℕ) :
+    (ρ.bind crossingLaw.convolutionPower).real {t} =
+      ∑ c ∈ Finset.range (t / 2 + 1), ρ.real {c} * (crossingLaw.gwKernel c).real {t} := by
+  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / 2 + 1)) :
+      (crossingLaw.gwKernel c) {t} = 0 := by
+    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 (ae_two_mul_le_gwKernel_crossingLaw c))
+    simp only [Finset.mem_range, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hc hx ⊢
+    omega
+  rw [measureReal_def, Measure.bind_apply (measurableSet_singleton _)
+    (measurable_of_countable _).aemeasurable, lintegral_countable']
+  simp only [← Measure.gwKernel_apply]
+  rw [tsum_eq_sum (s := Finset.range (t / 2 + 1)) fun c hc ↦ by rw [hzero c hc, zero_mul],
+    ENNReal.toReal_sum fun c _ ↦ ENNReal.mul_ne_top (by finiteness)
+      (measure_singleton_lt_top (μ := ρ)).ne]
+  simp only [ENNReal.toReal_mul, measureReal_def, mul_comm]
+
 /-- The probability that generation `n + 1` has `t` individuals when the process starts from `j`, as
 a sum over the number `c` of individuals of generation `n`. As `c` individuals have at least `2 c`
 children, only the `c` with `c ≤ t / 2` contribute. -/
@@ -226,14 +249,7 @@ theorem gwKernel_pow_succ_crossingLaw_real_singleton (n j t : ℕ) :
     ((crossingLaw.gwKernel ^ (n + 1)) j).real {t} =
       ∑ c ∈ Finset.range (t / 2 + 1),
         ((crossingLaw.gwKernel ^ n) j).real {c} * (crossingLaw.gwKernel c).real {t} := by
-  have hzero (c : ℕ) (hc : c ∉ Finset.range (t / 2 + 1)) :
-      (crossingLaw.gwKernel c) {t} = 0 := by
-    refine measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 (ae_two_mul_le_gwKernel_crossingLaw c))
-    simp only [Finset.mem_range, Set.mem_singleton_iff, Set.mem_ofPred_eq] at hc hx ⊢
-    omega
-  rw [measureReal_def, Kernel.pow_add_apply_eq_tsum, pow_one,
-    tsum_eq_sum (s := Finset.range (t / 2 + 1)) fun c hc ↦ by rw [hzero c hc, mul_zero],
-    ENNReal.toReal_sum fun c _ ↦ by finiteness]
-  simp only [ENNReal.toReal_mul, measureReal_def]
+  rw [← Measure.gwKernel_pow_apply_bind_convolutionPower,
+    bind_convolutionPower_crossingLaw_real_singleton]
 
 end TauCeti.SierpinskiGasket

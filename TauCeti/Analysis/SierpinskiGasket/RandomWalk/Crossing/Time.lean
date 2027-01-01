@@ -32,19 +32,21 @@ level `n + 1`, the function `x ↦ E_x s ^ τ_A` is `1` on `A`, and elsewhere it
 mean over the neighbours. Eliminating the vertices that are not of level `n`
 (`mul_card_neighbors_mul_eq_sq_mul_sum_neighbors`) turns this into the same system on the graph of
 level `n`, with `s` replaced by `s² / (4 - 3 s)`, the generating function `Ψ(s)` of `ν`. For
-`|s| < 1` also `|Ψ(s)| < 1`, and that system has only one bounded solution. So for `|s| < 1` the
-hitting time of `A` for the walk of level `n + 1` has at `s` the generating function that the
-hitting time of `A` for the walk of level `n` has at `Ψ(s)` (`hittingPGF_levelNetwork_succ`), as if
-every step took an independent time of law `ν`.
+`|s| < 1` also `|Ψ(s)| < 1`, and that system has only one bounded solution. So if both walks start
+at the same vertex of level `n`, then for `|s| < 1` the generating function at `s` of the hitting
+time of `A` for the walk of level `n + 1` is that for the walk of level `n` at `Ψ(s)`
+(`hittingPGF_levelNetwork_succ`), as if every step took an independent time of law `ν`.
 
-By iteration, and by continuity at `s = ±1`, the generating functions of the hitting times of a set
-`A` of vertices of level `m` for the walks of levels `n ≥ m` and `m` are related by the
-`(n - m)`-th iterate of `Ψ` (`hittingPGF_levelNetwork_of_le`), which is the generating function of
-generation `n - m`. This determines the law of the hitting time of level `n`: it is a sum of `N`
-independent times with the law of generation `n - m`, where `N` is independent of them and has the
-law of the hitting time of level `m` (`map_hittingAfter_preimage_of_le`). On the triangle the
-crossing takes one step, so for `m = 0` this is the law of `τ_n`, and `E s ^ τ_n = Ψ^[n](s)` for
-`|s| ≤ 1` (`hittingPGF_levelNetwork_cornerVertex`).
+Now let `A` be a set of vertices of level `m`, let `n ≥ m`, and start the walks of levels `n` and
+`m` at the same vertex of level `m`. By iteration, and by continuity at `s = ±1`, the generating
+functions of their hitting times of `A` are related by the `(n - m)`-th iterate of `Ψ`
+(`hittingPGF_levelNetwork_of_le`), which is the generating function of generation `n - m`. If the
+hitting time of level `m` is almost surely finite, so that its law is a law `ρ` on `ℕ`, this
+determines the law of the hitting time of level `n`: it is that of a sum of `N` independent times
+with the law of generation `n - m`, where `N` is independent of them and has the law `ρ`
+(`map_hittingAfter_preimage_of_le`). On the triangle the walk started at `p₀` hits `{p₁, p₂}` after
+one step, so for `m = 0` and this set the sum has one term: `τ_n` has the law of generation `n`, and
+`E s ^ τ_n = Ψ^[n](s)` for `|s| ≤ 1` (`hittingPGF_levelNetwork_cornerVertex`).
 
 For `n = 1` the law of `τ₁` is `ν` itself (`map_crossingTime_one`). For every `n` the crossing takes
 at least `2 ^ n` steps, the graph distance from `p₀` to `{p₁, p₂}` (`ae_two_pow_le_crossingTime`).
