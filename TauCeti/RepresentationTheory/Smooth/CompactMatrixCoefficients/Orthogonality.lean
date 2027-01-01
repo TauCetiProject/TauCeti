@@ -102,8 +102,8 @@ private theorem exists_isInvariantSesqForm_apply_eq_finsum [PartialOrder 𝕜] [
       simp [F, ← hi, hw0])
     simpa [F] using hy
 
-/-- **Schur orthogonality for a linear form with finitely supported matrix coefficients.** Let `ρ` be
-irreducible and smooth over a star-ordered field, and `l ≠ 0` a linear form fixed by a compact
+/-- **Schur orthogonality for a linear form with finitely supported matrix coefficients.** Let `ρ`
+be irreducible and smooth over a star-ordered field, and `l ≠ 0` a linear form fixed by a compact
 subgroup `K` whose invariants are finite-dimensional. Let `H` be a subgroup such that `l ∘ ρ(h)`,
 for `h ∈ H`, is the multiple of `l` by a scalar of absolute value one, and such that for every `w`
 the function `x ↦ l(ρ(x⁻¹) w)` on the chosen representatives of `G ⧸ H` has finite support. Then
