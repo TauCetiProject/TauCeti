@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Delzant
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Reindex
-import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.TangentLattice
+import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Tangent.Lattice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
