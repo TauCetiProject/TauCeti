@@ -12,11 +12,10 @@ public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import Mathlib.RingTheory.Smooth.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StabilizerHopfIdeal
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
-import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Flat
@@ -324,9 +323,9 @@ theorem _root_.AlgHom.exists_forall_pointAct_apply_ne_zero_exists_pointAct_eq
   -- The largest reduced closed subgroup `Spec (H ⧸ I)` of `G` has the same rational points.
   let I := HopfIdeal.reduction k H
   let π : H →ₐc[k] H ⧸ I.toIdeal := Bialgebra.Quotient.mkBialgHom I.toIdeal
-  have hπ : Function.Surjective (BialgHom.mapDomain (A := k) π) := fun g ↦
-    I.mem_range_mapDomain_mkBialgHom_iff.mpr fun x hx ↦
-      (((HopfIdeal.mem_reduction k H).mp hx).map g.ofConv).eq_zero
+  have hπ : Function.Surjective (BialgHom.mapDomain (A := k) π) :=
+    (HopfIdeal.mapDomain_mkBialgHom_bijective_of_le_nilradical
+      (HopfIdeal.reduction_toIdeal k H).le k).surjective
   let := Corestrict (A := A) π
   obtain ⟨g, rfl⟩ := hπ g
   obtain ⟨a, ha, h⟩ := exists_forall_pointAct_ne_zero_of_isGeometricallyReduced (A := A) q

@@ -9,9 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.PointLimit
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.FieldPoints
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Reduction
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
-import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.HilbertMumford
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.RingTheory.LocalRing.Card
@@ -107,14 +106,13 @@ theorem BialgHom.IsCocharacterLimit.exists_mem_unipotent_pointAct_eq
   -- Replace `G` by its largest reduced closed subgroup `Spec (H ⧸ I)`, which has the same rational
   -- points.
   let I := HopfIdeal.reduction k H
-  have hI (x : H) (hx : x ∈ I) : IsNilpotent x := (HopfIdeal.mem_reduction k H).mp hx
   let f : H →ₐc[k] H ⧸ I.toIdeal := Bialgebra.Quotient.mkBialgHom I.toIdeal
   obtain ⟨l, rfl⟩ : ∃ l' : H ⧸ I.toIdeal →ₐc[k] LaurentPolynomial k, l'.comp f = l :=
     ⟨Bialgebra.Quotient.liftBialgHom I.toIdeal l fun x hx ↦
-        ((hI x (HopfIdeal.mem_toIdeal.mp hx)).map l).eq_zero,
+        (((HopfIdeal.mem_reduction k H).mp (HopfIdeal.mem_toIdeal.mp hx)).map l).eq_zero,
       Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ _ _⟩
-  obtain ⟨g, rfl⟩ := I.mem_range_mapDomain_mkBialgHom_iff.mpr fun x hx ↦
-    ((hI x hx).map g.ofConv).eq_zero
+  obtain ⟨g, rfl⟩ := (HopfIdeal.mapDomain_mkBialgHom_bijective_of_le_nilradical
+    (HopfIdeal.reduction_toIdeal k H).le k).surjective g
   let := Corestrict (A := A) f
   obtain ⟨u, hu, hpu⟩ := BialgHom.IsCocharacterLimit.exists_mem_unipotent_of_isReduced
     ((BialgHom.isCocharacterLimit_corestrict_iff f l).mpr h)
