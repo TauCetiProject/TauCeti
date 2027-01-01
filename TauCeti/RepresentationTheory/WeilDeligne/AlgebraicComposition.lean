@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.GroupValued.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MixedPoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
+import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -327,13 +328,8 @@ a parameter with values in `GLₙ`. -/
 theorem ofLinear_algebraicComp_eq_map :
     ofLinear (D.algebraicComp M) c = D.map (coordinateBialgHom (H := H) c) := by
   refine GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
-  · apply (pointsMulEquiv (R := E) n).injective
-    ext i j
-    rw [ofLinear_φ, ← pointsMulEquiv_symm_apply (R := E) n, MulEquiv.apply_symm_apply, map_φ,
-      BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
-      Representation.coe_matrixHom, Matrix.map_apply, coefficientMatrix_apply,
-      LinearMap.toMatrix_apply, algebraicComp_r]
-    exact (apply_matrixCoefficient (D.φ w) (c.coord i) (c j)).symm
+  · rw [ofLinear_φ, map_φ, mapDomain_coordinateBialgHom]
+    exact congrArg _ (Units.ext (by simp only [Representation.coe_matrixHom, algebraicComp_r]))
   · apply (tangentLinearEquivMatrix (R := E) (B := E) n).injective
     rw [tangentLinearEquivMatrix_apply, tangentLinearEquivMatrix_apply, ofLinear_N,
       tangentMatrix_tangentLieEquivMatrix_symm, map_N,
