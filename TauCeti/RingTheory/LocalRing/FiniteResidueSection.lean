@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-public import Mathlib.RingTheory.Ideal.Operations
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Ideal.Maps
 
-/-! A nilpotent residue extension in equal characteristic has a unique
-finite coefficient field, obtained by a sufficiently high Frobenius power. -/
+/-!
+# Explicit sections of finite residue maps
+
+Suppose a surjective ring map onto a finite field of cardinality q has
+kernel annihilated elementwise by the q^n-th power map. In equal characteristic
+this power map factors through the residue map, giving the unique ring section.
+The exponent bound is pointwise and does not require a finitely generated kernel.
+-/
 
 public section
 
@@ -18,8 +23,7 @@ namespace FiniteField
 
 variable {A F : Type*} [CommRing A] [Field F] [Finite F]
 
-/-- The coefficient field of a nilpotent thickening in equal characteristic is
-unique. When each kernel element has vanishing q ^ n-th power, the section sends
+/-- When each kernel element has vanishing q ^ n-th power, the unique section sends
 the image of any element to the q ^ n-th power of that element, where q is the
 cardinality of the field. This formula is independent of the choice of lift. -/
 theorem exists_section_pow_card_of_pow_eq_zero_on_ker (p : ℕ) [ExpChar A p] [CharP F p]
@@ -30,23 +34,18 @@ theorem exists_section_pow_card_of_pow_eq_zero_on_ker (p : ℕ) [ExpChar A p] [C
       ∀ t : F →+* A, ev.comp t = RingHom.id F → t = s := by
   let := Fintype.ofFinite F
   rw [Nat.card_eq_fintype_card] at hn ⊢
-  let I := RingHom.ker ev
   obtain ⟨d, _, hd⟩ := FiniteField.card F p
   let q := Fintype.card F
   let f := iterateFrobenius A p ((d : ℕ) * n)
   have hf (a : A) : f a = a ^ (q ^ n) := by
     change a ^ (p ^ ((d : ℕ) * n)) = a ^ (q ^ n)
     rw [pow_mul, ← hd]
-  have hK : I ≤ RingHom.ker f := by
+  have hK : RingHom.ker ev ≤ RingHom.ker f := by
     intro a ha
     exact RingHom.mem_ker.mpr ((hf a).trans (hn a ha))
-  let E := RingHom.quotientKerEquivOfSurjective hs
-  let s := (Ideal.Quotient.lift I f hK).comp E.symm.toRingHom
-  have hS (a : A) : s (ev a) = f a := by
-    have hE : E (Ideal.Quotient.mk I a) = ev a := rfl
-    change Ideal.Quotient.lift I f hK (E.symm (ev a)) = f a
-    rw [←hE, E.symm_apply_apply]
-    rfl
+  let s := ev.liftOfSurjective hs ⟨f, hK⟩
+  have hS (a : A) : s (ev a) = f a :=
+    ev.liftOfSurjective_comp_apply hs ⟨f, hK⟩ a
   have hh : ev.comp s = RingHom.id F := by
     ext b
     obtain ⟨a, rfl⟩ := hs b
