@@ -27,7 +27,7 @@ field is the additive martingale at `st` of the original one, realisation by rea
 `ν_{st}` has a first moment, the derivative martingale at `s` of the image field is likewise `t`
 times the derivative martingale at `st` of the original one.
 
-The *boundary case* (`TauCeti.BranchingRandomWalk.BoundaryCase`) of a branching random walk is
+The *boundary case* (`TauCeti.BranchingRandomWalk.IsBoundaryCase`) of a branching random walk is
 the normalization in which the mean number of children exceeds one, `m(1) = 1`, and the tilted
 step law `ν₁` is centred with finite positive variance. In terms of the Laplace exponent
 `ψ = log m`, the last two conditions say `ψ(1) = 0 = ψ'(1)`, where `ψ'(t) = -∫ x νₜ(dx)` is the
@@ -37,7 +37,7 @@ Start instead from any supercritical family law, an admissible parameter `t` at 
 square integrable, and the critical relation `t ψ'(t) = ψ(t)`, that is
 `t ∫ x νₜ(dx) + ψ(t) = 0`. Replacing every displacement `x` by `t x + ψ(t)` gives the
 *normalized law* `TauCeti.BranchingRandomWalk.normalizedLaw L t`, which is in the boundary case
-(`TauCeti.BranchingRandomWalk.boundaryCase_normalizedLaw`): the new expected weight is
+(`TauCeti.BranchingRandomWalk.isBoundaryCase_normalizedLaw`): the new expected weight is
 `e^{-ψ(t)} m(t) = 1`, the new step is `t X + ψ(t)` for `X` of law `νₜ` and is centred by the
 critical relation, and a zero variance would put every normalized displacement at zero, so that the
 unit expected weight would be the mean number of children
@@ -50,7 +50,7 @@ it would say that the mean number of children is one.
 
 * `TauCeti.BranchingRandomWalk.mapFamily φ f`, `TauCeti.BranchingRandomWalk.mapField φ ω`:
   apply `φ` to every displacement of a family, of a field.
-* `TauCeti.BranchingRandomWalk.BoundaryCase L`: supercriticality, `m(1) = 1` and a centred tilted
+* `TauCeti.BranchingRandomWalk.IsBoundaryCase L`: supercriticality, `m(1) = 1` and a centred tilted
   step law `ν₁` with finite positive variance.
 * `TauCeti.BranchingRandomWalk.normalizedLaw L t`: the image of `L` under `x ↦ t x + ψ(t)` in
   every slot.
@@ -59,6 +59,8 @@ it would say that the mean number of children is one.
 
 * `TauCeti.BranchingRandomWalk.fieldLaw_map_mapField`: the image of the field law is the field law
   of the image family law.
+* `TauCeti.BranchingRandomWalk.childMeasure_mapFamily`: the point measure of the image family is
+  the image of the point measure.
 * `TauCeti.BranchingRandomWalk.intensity_map_mapFamily`: the offspring intensity of the image law
   is the image of the offspring intensity.
 * `TauCeti.BranchingRandomWalk.position_mapField_affine`: after the affine change, a present
@@ -70,8 +72,8 @@ it would say that the mean number of children is one.
   two fields agree.
 * `TauCeti.BranchingRandomWalk.derivativeMartingale_mapField_affine`: the derivative martingale at
   `s` of the image field is `t` times the original derivative martingale at `st`.
-* `TauCeti.BranchingRandomWalk.boundaryCase_normalizedLaw`: the normalized law of a critical tilt is
-  in the boundary case.
+* `TauCeti.BranchingRandomWalk.isBoundaryCase_normalizedLaw`: the normalized law of a critical
+  tilt is in the boundary case.
 * `TauCeti.BranchingRandomWalk.stepLaw_normalizedLaw`,
   `TauCeti.BranchingRandomWalk.fieldLaw_normalizedLaw`,
   `TauCeti.BranchingRandomWalk.additiveMartingale_normalizedLaw`: its tilted step law is the image
@@ -159,6 +161,15 @@ theorem lintegral_numChildren_map_mapFamily {φ : ℝ → ℝ} (hφ : Measurable
   rw [lintegral_map (by fun_prop) (measurable_mapFamily hφ)]
   simp
 
+/-- The point measure of a family with changed displacements is the image of the point measure of
+the original family. -/
+theorem childMeasure_mapFamily {φ : ℝ → ℝ} (hφ : Measurable φ) (f : Family) :
+    childMeasure (mapFamily φ f) = (childMeasure f).map φ := by
+  refine Measure.ext_of_lintegral _ fun G hG ↦ ?_
+  rw [lintegral_map hG hφ, lintegral_childMeasure, lintegral_childMeasure]
+  congr 1 with i
+  cases h : f i <;> simp [h]
+
 /-- Sums over the children of a family of the image law are sums of the composed function over the
 children of a family of the original law. -/
 theorem lintegral_tsum_elim_map_mapFamily {φ : ℝ → ℝ} (hφ : Measurable φ) {G : ℝ → ℝ≥0∞}
@@ -169,8 +180,8 @@ theorem lintegral_tsum_elim_map_mapFamily {φ : ℝ → ℝ} (hφ : Measurable �
     Measurable.tsum fun i ↦ (Option.measurable_elim 0 hG).comp (measurable_pi_apply i)
   rw [lintegral_map hm (measurable_mapFamily hφ)]
   congr 1 with f
-  congr 1 with i
-  cases h : f i <;> simp [h]
+  rw [← lintegral_childMeasure, ← lintegral_childMeasure, childMeasure_mapFamily hφ,
+    lintegral_map hG hφ]
 
 /-- **The offspring intensity of the image law** is the image of the offspring intensity. -/
 theorem intensity_map_mapFamily {φ : ℝ → ℝ} (hφ : Measurable φ) :
@@ -316,7 +327,7 @@ theorem derivativeMartingale_mapField_affine (t c s : ℝ)
 `m(1) = 1`, and the tilted step law `ν₁` is centred, square integrable and nondegenerate. With
 `ψ = log m`, the conditions on `m` and `ν₁` are `ψ(1) = 0` and `ψ'(1) = -∫ x ν₁(dx) = 0`. This is
 the case in which the derivative martingale is the signed sum `∑_{|u| = n} V(u) e^{-V(u)}`. -/
-structure BoundaryCase (L : Measure Family) : Prop where
+structure IsBoundaryCase (L : Measure Family) : Prop where
   /-- The mean number of children exceeds one. -/
   one_lt_lintegral_numChildren : 1 < ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L
   /-- The expected sum of `e^{-Xᵢ}` over the children of a family is one. -/
@@ -325,7 +336,7 @@ structure BoundaryCase (L : Measure Family) : Prop where
   centeredFiniteVariance : (stepLaw L 1).CenteredFiniteVariance
 
 /-- In the boundary case the parameter one is admissible. -/
-theorem BoundaryCase.admissible_one (hL : BoundaryCase L) : Admissible L 1 := by
+theorem IsBoundaryCase.admissible_one (hL : IsBoundaryCase L) : Admissible L 1 := by
   simp [admissible_def, hL.laplace_one]
 
 /-- **Nondegeneracy of the tilted step law.** If `m(s)` is finite and is not the mean number of
@@ -445,10 +456,10 @@ theorem ne_zero_of_mul_integral_stepLaw_add_logLaplace_eq_zero
 `t` be an admissible parameter at which the tilted step law `νₜ` is square integrable and
 `t ψ'(t) = ψ(t)`, written `t ∫ x νₜ(dx) + ψ(t) = 0`. Then replacing every displacement `x` by
 `t x + ψ(t)` gives a family law in the boundary case. -/
-theorem boundaryCase_normalizedLaw (hN : 1 < ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L) {t : ℝ}
+theorem isBoundaryCase_normalizedLaw (hN : 1 < ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L) {t : ℝ}
     (ht : Admissible L t) (hv : MemLp id 2 (stepLaw L t))
     (hd : t * ∫ y, y ∂stepLaw L t + logLaplace (intensity L) t = 0) :
-    BoundaryCase (normalizedLaw L t) := by
+    IsBoundaryCase (normalizedLaw L t) := by
   have : IsProbabilityMeasure (stepLaw L t) := isProbabilityMeasure_stepLaw ht
   set c := logLaplace (intensity L) t
   have hφ : Measurable fun z : ℝ ↦ t * z + c := by fun_prop
