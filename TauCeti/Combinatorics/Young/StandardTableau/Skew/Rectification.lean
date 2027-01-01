@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Young.SkewTableau.Slide.Rectification
-public import TauCeti.Combinatorics.Young.StandardTableau.Skew.KnuthReadingWord
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Slide
 
 /-!
 # Rectification of standard skew tableaux
@@ -19,9 +18,11 @@ off from Schensted insertion of the Knuth reading word
 
 Rectification commutes with standardization
 (`TauCeti.SkewSemistandardYoungTableau.rectify_toSemistandard_standardize`), because standardization
-preserves the Knuth equivalence of reading words. Hence standardization is a bijection from the
-semistandard tableaux of a given skew shape whose rectification is a given tableau `U` onto the
-standard tableaux of that skew shape whose rectification is the standardization of `U`
+preserves the Knuth equivalence of reading words. For the rectification
+`TauCeti.SkewStandardYoungTableau.rectify` of standard skew tableaux this is
+`TauCeti.SkewSemistandardYoungTableau.rectify_standardize`. Hence standardization is a bijection
+from the semistandard tableaux of a given skew shape whose rectification is a given tableau `U` onto
+the standard tableaux of that skew shape whose rectification is the standardization of `U`
 (`TauCeti.SkewSemistandardYoungTableau.bijOn_standardize_rectify_eq`). To find a semistandard
 tableau with a given standardization, relabel the entries as `U` is obtained from its own
 standardization.
@@ -34,6 +35,8 @@ standardization.
   rectification to a standard Young tableau in terms of Schensted insertion.
 * `TauCeti.SkewSemistandardYoungTableau.rectify_toSemistandard_standardize`: rectification commutes
   with standardization.
+* `TauCeti.SkewSemistandardYoungTableau.rectify_standardize`: the same for the rectification of the
+  standardization as a standard Young tableau.
 * `TauCeti.SkewSemistandardYoungTableau.bijOn_standardize_rectify_eq`: standardization is a
   bijection between the tableaux with corresponding rectifications.
 
@@ -74,11 +77,8 @@ open SkewSemistandardYoungTableau
 theorem exists_rectify_toSemistandard_eq (T : SkewStandardYoungTableau inner outer) :
     ∃ U : StandardYoungTableau T.toSemistandard.rectify.1,
       T.toSemistandard.rectify = ⟨_, ((botEquiv _).symm U).toSemistandard⟩ := by
-  have h : ⇑T.toSemistandard.rectify.2.content = fun k =>
-      if k < T.toSemistandard.rectify.1.card - (⊥ : YoungDiagram).card then 1 else 0 := by
-    ext k
-    simp [YoungDiagram.card]
-  exact ⟨botEquiv _ (ofSemistandard _ h), by simp⟩
+  rw [← T.toSemistandard_rectify]
+  exact ⟨T.rectify.2, rfl⟩
 
 /-- A standard Young tableau `U` is the rectification of a standard skew tableau exactly when
 Schensted insertion of the Knuth reading word of the skew tableau gives the rows of `U`. -/
@@ -103,6 +103,15 @@ theorem rectify_toSemistandard_standardize (T : SkewSemistandardYoungTableau inn
       ⟨T.rectify.1, T.rectify.2.standardize.toSemistandard⟩ := by
   rw [← jdtEquiv_bot_iff_rectify_eq, jdtEquiv_iff_knuthEquiv]
   simpa using T.knuthEquiv_knuthReadingWord_rectify.symm.stdWord
+
+/-- **Rectification commutes with standardization**, as standard Young tableaux: the standard Young
+tableau to which the standardization rectifies is the standardization of the rectification. -/
+@[simp]
+theorem rectify_standardize (T : SkewSemistandardYoungTableau inner outer) :
+    T.standardize.rectify =
+      ⟨T.rectify.1, SkewStandardYoungTableau.botEquiv _ T.rectify.2.standardize⟩ := by
+  rw [SkewStandardYoungTableau.rectify_eq_iff, rectify_toSemistandard_standardize,
+    Equiv.symm_apply_apply]
 
 /-- **Standardization is a bijection between tableaux with corresponding rectifications**: it maps
 the semistandard tableaux of a skew shape that rectify to `U` bijectively onto the standard tableaux

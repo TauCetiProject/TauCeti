@@ -83,6 +83,7 @@ variable (T : SkewSemistandardYoungTableau inner outer) {f : ℕ → ℕ} (hf : 
 
 /-- The entries of the relabelled tableau: the images of the entries of `T` in the skew shape, and
 `0` off it. -/
+@[grind =]
 theorem map_apply (i j : ℕ) :
     T.map f hf hcol i j = if (i, j) ∈ outer.cells \ inner.cells then f (T i j) else 0 := (rfl)
 
