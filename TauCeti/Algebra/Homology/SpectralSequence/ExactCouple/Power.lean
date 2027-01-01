@@ -109,6 +109,46 @@ lemma kernelSubobject_iPow_mono {m n : ℕ} (hmn : m ≤ n) ⦃x y z : κ⦄
   have : HasKernel (X.iPow m hy ≫ X.iPow l hyz) := e ▸ ‹HasKernel (X.iPow (m + l) hz)›
   convert kernelSubobject_comp_le (X.iPow m hy) (X.iPow l hyz)
 
+/-- The zeroth power of `i` on a single object is the identity. -/
+lemma iPow_zero_self ⦃x : κ⦄ (h : x + 0 • a = x) : X.iPow 0 h = 𝟙 (X.D x) := by
+  rw [iPow_zero]
+  simp
+
+/-- `iⁿ⁺¹` is `i` followed by `iⁿ`. -/
+@[reassoc, elementwise]
+lemma iPow_succ' (n : ℕ) ⦃w x y : κ⦄ (hwy : w + (n + 1) • a = y) (hwx : w + a = x)
+    (hxy : x + n • a = y) : X.iPow (n + 1) hwy = X.i hwx ≫ X.iPow n hxy := by
+  have H {m m' : ℕ} (e : m = m') (hm : w + m • a = y) (hm' : w + m' • a = y) :
+      X.iPow m hm = X.iPow m' hm' := by
+    subst e
+    rfl
+  have h' : w + (1 + n) • a = y := by rwa [Nat.add_comm 1 n]
+  rw [H (Nat.add_comm n 1) hwy h', X.iPow_add 1 n h' (by simpa using hwx) hxy, X.iPow_one]
+
+/-- A positive power of `i` followed by `j` vanishes. -/
+@[reassoc (attr := simp), elementwise]
+lemma iPow_succ_comp_j (n : ℕ) ⦃w x y : κ⦄ (hwx : w + (n + 1) • a = x) (hxy : x + b = y) :
+    X.iPow (n + 1) hwx ≫ X.j hxy = 0 := by
+  rw [X.iPow_succ n hwx (rfl : w + n • a = w + n • a) (by rw [← hwx, succ_nsmul, add_assoc]),
+    Category.assoc, X.i_comp_j, Limits.comp_zero]
+
+/-- `k` followed by a positive power of `i` vanishes. -/
+@[reassoc (attr := simp), elementwise]
+lemma k_comp_iPow_succ (n : ℕ) ⦃w x y : κ⦄ (hwx : w + c = x) (hxy : x + (n + 1) • a = y) :
+    X.k hwx ≫ X.iPow (n + 1) hxy = 0 := by
+  rw [X.iPow_succ' n hxy (rfl : x + a = x + a)
+    (by rw [← hxy, add_assoc, ← succ_nsmul']),
+    ← Category.assoc, X.k_comp_i, Limits.zero_comp]
+
+/-- Changing the degree of `j` along an equality does not change the powers of `i`. -/
+@[simp]
+lemma ofDegreeEq_iPow {b' : κ} (hb : b = b') (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) :
+    (X.ofDegreeEq hb).iPow n h = X.iPow n h := by
+  subst hb
+  -- Along reflexivity, `ofDegreeEq` leaves the exact couple, its objects `D` and
+  -- its maps `i` unchanged.
+  rfl
+
 end Power
 
 section Image
@@ -220,6 +260,37 @@ lemma imageSubobject_iPow (n : ℕ) ⦃x y : κ⦄ (h : x + n • a = y) :
   rw [← X.toIterateD_comp_iterateDι n h, imageSubobject_comp_eq_of_epi, imageSubobject_mono]
 
 end Abelian
+
+section DerivedPowers
+
+variable [Abelian C] {κ : Type*} [AddCommGroup κ] {a b c : κ} (X : ExactCouple C a b c)
+
+/-- The powers of `i` on the derived couple are the restrictions of the powers of `i`. -/
+@[reassoc, elementwise]
+lemma derived_iPow_comp_derivedDι (b' : κ) (hb : b' + a = b) (n : ℕ) ⦃x y : κ⦄
+    (h : x + n • a = y) :
+    (X.derived b' hb).iPow n h ≫ X.derivedDι y = X.derivedDι x ≫ X.iPow n h := by
+  induction n generalizing y with
+  | zero =>
+    obtain rfl : x = y := by simpa using h
+    -- Both sides reduce by composing with identities, up to the identification
+    -- `(X.derived b' hb).D = X.derivedD`.
+    erw [(X.derived b' hb).iPow_zero_self h, X.iPow_zero_self h, Category.id_comp,
+      Category.comp_id]
+  | succ n ih =>
+    have hx : x + n • a + a = y := by rw [← h, succ_nsmul, add_assoc]
+    have hi : (X.derived b' hb).i hx ≫ X.derivedDι y = X.derivedDι (x + n • a) ≫ X.i hx := by
+      rw [derived_i]
+      exact X.derivedI_ι hx
+    rw [(X.derived b' hb).iPow_succ n h (rfl : x + n • a = _) hx,
+      X.iPow_succ n h (rfl : x + n • a = _) hx]
+    -- The morphisms are composed up to the identification
+    -- `(X.derived b' hb).D = X.derivedD`.
+    erw [Category.assoc, hi, ← Category.assoc, ih, Category.assoc]
+    rfl
+
+end DerivedPowers
+
 
 end ExactCouple
 
