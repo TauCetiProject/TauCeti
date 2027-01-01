@@ -46,6 +46,8 @@ homomorphisms between them may live in independent universes.
 
 * `TauCeti.IsProC.of_surjective`, `TauCeti.IsProC.quotient`: the pro-`C` property passes to
   continuous surjective images and to quotients.
+* `TauCeti.isProC_congr`: the pro-`C` property is invariant under topological group isomorphism.
+* `TauCeti.IsProC.subgroup`: a subgroup of a profinite pro-`C` group is pro-`C`.
 * `TauCeti.isClosed_proCKernel`: the `C`-kernel is closed, so the completion is profinite again.
 * `TauCeti.exists_openNormalSubgroup_memFinite_le`: an open subgroup containing the `C`-kernel
   contains a member of the defining family.
@@ -136,6 +138,11 @@ lie in `C`. -/
 theorem IsProC.quotient (hG : IsProC C G) (N : Subgroup G) [N.Normal] : IsProC C (G ⧸ N) :=
   hG.of_surjective (QuotientGroup.mk' N) QuotientGroup.continuous_mk
     (QuotientGroup.mk'_surjective N)
+
+/-- Being pro-`C` is invariant under topological group isomorphism. -/
+theorem isProC_congr (e : G ≃ₜ* H) : IsProC C G ↔ IsProC C H :=
+  ⟨fun hG ↦ hG.of_surjective e.toMulEquiv.toMonoidHom e.continuous e.surjective,
+    fun hH ↦ hH.of_surjective e.symm.toMulEquiv.toMonoidHom e.symm.continuous e.symm.surjective⟩
 
 /-- Membership in the `C`-kernel, unfolded over the defining family. -/
 theorem mem_proCKernel_iff {x : G} :
@@ -443,6 +450,24 @@ theorem proCCompletion.idempotentEquiv_mk (x : proCCompletion C G) :
   proCCompletion.equivOfIsProC_mk isProC_proCCompletion x
 
 end Idempotence
+
+/-! ### Subgroups -/
+
+section Subgroup
+
+variable [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
+
+/-- **A subgroup of a profinite pro-`C` group is pro-`C`**, in the subspace topology. An open
+normal subgroup `V` of `K` contains the trace on `K` of an open normal subgroup `N` of `G`, and
+`K ⧸ V` is a quotient of `K ⧸ (N ∩ K)`, which embeds in `G ⧸ N`. No closedness of `K` is
+needed. -/
+theorem IsProC.subgroup (hG : IsProC C G) (K : Subgroup G) : IsProC C K := fun V ↦ by
+  obtain ⟨N, hN⟩ := K.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
+  exact ((isProC_iff.mp hG N).quotient_comap K.subtype).of_surjective
+    (QuotientGroup.map _ _ (MonoidHom.id K) hN)
+    (QuotientGroup.map_surjective_of_surjective _ _ _ QuotientGroup.mk_surjective hN)
+
+end Subgroup
 
 /-! ### Distinguished classes of finite groups -/
 
