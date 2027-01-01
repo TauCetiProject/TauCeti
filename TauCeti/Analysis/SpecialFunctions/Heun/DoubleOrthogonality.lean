@@ -119,7 +119,9 @@ theorem heunPoly_double_orthogonal (ha : 1 < a) (hγ : 0 < γ) (hδ : 0 < δ) (h
     intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_zero_one ha₀₁ hγ hδ
   have hρ₁ : IntervalIntegrable ρ volume 1 a :=
     intervalIntegrable_rpow_mul_abs_one_sub_rpow_mul_abs_sub_rpow_one_a ha₀ hδ hε
-  have hdet := integral_integral_sub_mul_mul (hint hρ₀ hw) (hint hρ₁ hw)
+  have hdet := intervalIntegral.integral_integral_apply_sub_apply_mul_mul
+    (hint hρ₀ hw) ((hint hρ₀ hw).continuousOn_mul RCLike.continuous_ofReal.continuousOn)
+    (hint hρ₁ hw) ((hint hρ₁ hw).continuousOn_mul RCLike.continuous_ofReal.continuousOn)
   simp_rw [RCLike.ofReal_eq_complex_ofReal] at hdet
   simp_rw [show ∀ s t : ℝ, (((t - s) * ρ s * ρ t : ℝ) : ℂ) * (w₁ s * w₁ t * w₂ s * w₂ t) =
     ((t : ℂ) - s) * ((ρ s : ℂ) * (w₁ s * w₂ s)) * ((ρ t : ℂ) * (w₁ t * w₂ t)) from
