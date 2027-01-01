@@ -200,7 +200,8 @@ private theorem exists_average (μ : Measure (Fin (n + 1) → F)) [μ.IsAddHaarM
     rw [← Complex.real_smul]
     exact (columnRep ρ ψ A).setIntegral_apply_apply_eq_measureReal_smul_smoothAverage
       (G := Multiplicative (Fin (n + 1) → F)) μ K hK φ v
-  · exact map_smoothAverage_of_forall_apply_eq _ hK φ fun k ↦ hφ k.val.toAdd ((hKmem _).1 k.property)
+  · exact map_smoothAverage_of_forall_apply_eq _ hK φ fun k ↦
+      hφ k.val.toAdd ((hKmem _).1 k.property)
   · exact isSelfAdjoint_smoothAverage ((columnRep ρ ψ A).comp K.subtype) hK B
       (fun k ↦ hB k.val.toAdd) w v
 
