@@ -16,10 +16,17 @@ Mathlib's `Complex.norm_log_one_add_half_le_self` bounds a single principal loga
 with `‖uₖ - 1‖ ≤ 1/2`, it bounds `∑ₖ log uₖ`, a logarithm of `∏ₖ uₖ`, by `3/2 ∑ₖ ‖uₖ - 1‖`. This
 is the estimate that places an `m`-th root `exp ((∑ₖ log uₖ) / m)` of such a product near `1`.
 
+The real part of `log u` is `-(1 - Re u)` up to an error of order `‖u - 1‖²`. For rows of factors
+that tend uniformly to `1`, with `∑ₖ ‖uₖ - 1‖` bounded, a limit `exp (-c)` of the products therefore
+gives the limit `c` of the sums `∑ₖ (1 - Re uₖ)`. Applied to characteristic functions, this passes
+from the law of a sum of independent variables to a sum over the individual variables.
+
 ## Main results
 
 * `Complex.norm_sum_log_le_sum_norm_sub_one`: if `‖uₖ - 1‖ ≤ 1/2` for `k ∈ s`, then
   `‖∑ k ∈ s, log uₖ‖ ≤ 3/2 ∑ k ∈ s, ‖uₖ - 1‖`.
+* `Filter.Tendsto.sum_one_sub_re_of_prod`: if `φ n i → 1` uniformly in `i`, with
+  `∑ i, ‖φ n i - 1‖` bounded, and `∏ i, φ n i → exp (-c)`, then `∑ i, (1 - Re (φ n i)) → c`.
 -/
 
 public section

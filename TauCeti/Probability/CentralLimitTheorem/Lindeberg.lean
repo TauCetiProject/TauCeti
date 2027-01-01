@@ -48,6 +48,8 @@ variables with diverging variance are the basic example.
 
 * `MeasureTheory.MemLp.norm_charFun_sub_one_sub_le`: the truncation estimate
   `‖φ_X t - (1 - t² E[X²] / 2)‖ ≤ |t|³ ε E[X²] / 6 + t² E[X²; ε ≤ |X|]` for a centred `X ∈ L²`.
+* `MeasureTheory.MemLp.norm_charFun_sub_one_le`: the bound `‖φ_X t - 1‖ ≤ (3 / 2) t² E[X²]` for a
+  centred `X ∈ L²`.
 * `TauCeti.Probability.norm_prod_charFun_sub_exp_le`: the product of the characteristic
   functions of one row with variance sum `V` is close to `exp (-t² V / 2)`, with an explicit error.
 * `ProbabilityTheory.HasLaw.tendstoInDistribution_sum_of_lindeberg`: the Lindeberg–Feller theorem
