@@ -51,7 +51,9 @@ value inequality bounds the difference quotient uniformly, including near the di
 ## Main results
 
 * `TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_bulk`: the rescaled Hermite kernels
-  converge locally uniformly to the sine kernel.
+  converge locally uniformly to the sine kernel;
+  `TauCeti.Probability.tendstoLocallyUniformly_hermiteKernel_two_mul_bulk` is the limit along the
+  even sizes `N = 2m`.
 * `TauCeti.Probability.tendsto_measureReal_gueMeasure_particleCount_bulk_eq_zero`: the bulk gap
   probability of the GUE tends to the Fredholm determinant of the sine kernel.
 * `TauCeti.Probability.tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_bulk_notMem`: the
@@ -592,6 +594,25 @@ theorem tendstoLocallyUniformly_hermiteKernel_bulk (hE : |E| < 2) :
           rw [sub_add_sub_cancel]
     _ ≤ _ := abs_add_le _ _
     _ < ε := by linarith
+
+/-- **The bulk scaling limit of the Hermite kernel along the even sizes** `N = 2m`: for `|E| < 2`
+and `h = 2π / (2m √(4 - E²))`, the kernels `h K₂ₘ(E + h x, E + h y)` converge to the sine kernel
+uniformly on compact subsets of `ℝ²`, as `m → ∞`. The bulk limits of the Gaussian orthogonal
+ensemble of even size use this form. -/
+theorem tendstoLocallyUniformly_hermiteKernel_two_mul_bulk (hE : |E| < 2) :
+    TendstoLocallyUniformly (fun m : ℕ ↦ uncurry fun x y ↦
+      2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)) * hermiteKernel (2 * m)
+        (E + 2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)) * x)
+        (E + 2 * π / ((2 * m : ℕ) * √(4 - E ^ 2)) * y))
+      (uncurry sineKernel) atTop := by
+  intro u hu p
+  obtain ⟨t, ht, h⟩ := tendstoLocallyUniformly_hermiteKernel_bulk hE u hu p
+  have hn : Tendsto (fun m : ℕ ↦ 2 * m - 1) atTop atTop :=
+    tendsto_atTop_mono (fun m ↦ (by omega : m - 1 ≤ 2 * m - 1)) (tendsto_sub_atTop_nat 1)
+  refine ⟨t, ht, ?_⟩
+  filter_upwards [hn.eventually h, eventually_ge_atTop 1] with m hm hm1
+  have hsize : 2 * m - 1 + 1 = 2 * m := by omega
+  simpa only [← Nat.cast_add_one, hsize] using hm
 
 /-- The scale `N ρ_sc(E) = N √(4 - E²) / (2π)` is positive in the bulk. -/
 private theorem bulkRate_pos (hE : |E| < 2) (n : ℕ) :

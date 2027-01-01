@@ -75,15 +75,6 @@ private def skewGram (c : ℝ) (m : ℕ) (B : Set ℝ) : Matrix (Fin (2 * m)) (F
   of fun i j ↦ ∫ p : ℝ × ℝ, dilatedHermiteFunction c i p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) *
     dilatedHermiteFunction c j p.2 ∂(volume.restrict B).prod (volume.restrict B)
 
-private theorem integrable_skewGram (c : ℝ) (B : Set ℝ) (i j : ℕ) : Integrable
-    (fun p : ℝ × ℝ ↦ dilatedHermiteFunction c i p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) *
-    dilatedHermiteFunction c j p.2) ((volume.restrict B).prod (volume.restrict B)) := by
-  refine ((((integrable_dilatedHermiteFunction c i).restrict (s := B)).mul_prod
-    ((integrable_dilatedHermiteFunction c j).restrict (s := B))).bdd_mul (c := 1 / 2)
-    measurable_sign_sub_div_two.aestronglyMeasurable (.of_forall fun p ↦
-    by simpa only [Real.norm_eq_abs] using abs_sign_div_two_le _)).congr (.of_forall fun p ↦ ?_)
-  ring
-
 /-- The coefficient of the correction by `φ₂ₘ` in column `k` of the matrix of the derivative
 (`TauCeti.sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix`): `c √m` for `k = 2m - 1`, and
 `0` for the other `k`. -/
@@ -101,8 +92,9 @@ private theorem skewGram_mul_derivMatrix (c : ℝ) (B : Set ℝ) (i k : Fin (2 *
       dilatedHermiteDerivMatrix c (2 * m) j k :=
     integrable_finsetSum _ fun j _ ↦ (integrable_dilatedHermiteFunction c j).mul_const _
   simp only [← hs.integrableOn.setIntegral_sign_sub_div_two_mul (measure_singleton _)]
-  have hj (j : Fin (2 * m)) := (integrable_skewGram c B i j).mul_const
-    (dilatedHermiteDerivMatrix c (2 * m) j k)
+  have hj (j : Fin (2 * m)) := ((integrable_dilatedHermiteFunction c i).restrict (s := B)
+    |>.mul_sign_sub_div_two_mul ((integrable_dilatedHermiteFunction c j).restrict (s := B)))
+    |>.mul_const (dilatedHermiteDerivMatrix c (2 * m) j k)
   have h1 := integral_finsetSum Finset.univ fun j _ ↦ hj j
   have h2 := integral_prod _ (integrable_finsetSum Finset.univ fun j _ ↦ hj j)
   simp only [Matrix.mul_apply, skewGram, of_apply, ← integral_mul_const]
@@ -288,7 +280,8 @@ private theorem exists_measureReal_forall_mem_eq (m : ℕ) : ∃ κ : ℝ, ∀ B
     (measurable_hermiteBetaPDFReal 1 _).aemeasurable, volume_pi, Measure.restrict_pi_pi]
   simp only [hpdf]
   rw [integral_const_mul, integral_det_mul_pfaffian (fun x y ↦ sign_sub_div_two_swap x y)
-    fun i j _ ↦ integrable_skewGram _ B i j, skewGram, mul_comm _ (a / _), mul_assoc,
+    fun i j _ ↦ (integrable_dilatedHermiteFunction _ i).restrict.mul_sign_sub_div_two_mul
+      (integrable_dilatedHermiteFunction _ j).restrict, skewGram, mul_comm _ (a / _), mul_assoc,
     inv_mul_cancel_left₀ hf]
 
 /-- The square of the Pfaffian of the skew Gram matrix is its determinant. -/

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Determinantal.Kernel.Parity
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Pfaffian
-import TauCeti.Algebra.BigOperators.Finset.Range
-import TauCeti.LinearAlgebra.SymplecticGroup
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.Determinant.SymmetricGap
 import TauCeti.Probability.Determinantal.Kernel.FiniteRank
 
@@ -29,8 +27,6 @@ not depend on `s`, and `s = 0` shows that it is `1`.
 
 ## Main results
 
-* `TauCeti.Probability.evenKernel_hermiteKernel_two_mul`,
-  `TauCeti.Probability.oddKernel_hermiteKernel_two_mul`: the parts of the Hermite kernel.
 * `TauCeti.Probability.measureReal_hermiteBetaEnsemble_one_particleCount_Ioo_neg_eq_zero_eq_det`,
   `TauCeti.Probability.measureReal_hermiteBetaEnsemble_one_particleCount_Ioo_neg_eq_zero`: Gaudin's
   formula, as a finite determinant and as a Fredholm determinant.
@@ -53,35 +49,6 @@ open MeasureTheory Matrix Real Set
 open scoped Nat
 
 namespace TauCeti.Probability
-
-/-! ### The parts of the Hermite kernel -/
-
-/-- **The even part of the Hermite kernel** of size `2m` is the kernel of the Hermite functions of
-even index. -/
-theorem evenKernel_hermiteKernel_two_mul (m : ℕ) (x y : ℝ) :
-    evenKernel (hermiteKernel (2 * m)) x y = ∑ i : Fin m,
-      hermiteEnsembleFunction (2 * m) (2 * i) x * hermiteEnsembleFunction (2 * m) (2 * i) y := by
-  rw [evenKernel_apply, hermiteKernel_eq_sum, hermiteKernel_eq_sum, ← Finset.sum_add_distrib,
-    Finset.sum_range_two_mul, ← Finset.sum_add_distrib, Finset.sum_div, Finset.sum_range]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction, dilatedHermiteFunction_neg,
-    (even_two_mul _).neg_one_pow, (even_two_mul _).add_one.neg_one_pow]
-  ring
-
-/-- **The odd part of the Hermite kernel** of size `2m` is the kernel of the Hermite functions of
-odd index. -/
-theorem oddKernel_hermiteKernel_two_mul (m : ℕ) (x y : ℝ) :
-    oddKernel (hermiteKernel (2 * m)) x y = ∑ i : Fin m,
-      hermiteEnsembleFunction (2 * m) (2 * i + 1) x *
-        hermiteEnsembleFunction (2 * m) (2 * i + 1) y := by
-  rw [oddKernel_apply, hermiteKernel_eq_sum, hermiteKernel_eq_sum, ← Finset.sum_sub_distrib,
-    Finset.sum_range_two_mul, ← Finset.sum_add_distrib, Finset.sum_div, Finset.sum_range]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [hermiteEnsembleFunction_eq_dilatedHermiteFunction, dilatedHermiteFunction_neg,
-    (even_two_mul _).neg_one_pow, (even_two_mul _).add_one.neg_one_pow]
-  ring
-
-/-! ### Gaudin's formula -/
 
 /-- The Gram matrix of the even Hermite functions off `(-s, s)`. -/
 private theorem of_setIntegral_compl_Ioo_eq (m : ℕ) (s : ℝ) :
@@ -106,37 +73,32 @@ private theorem exists_measureReal_particleCount_Ioo_neg_eq (m : ℕ) : ∃ C : 
         hermiteEnsembleFunction (2 * m) (2 * j) x).det := by
   let e : Fin (2 * m) ≃ Fin m ⊕ Fin m := (finCongr (two_mul m)).trans finSumFinEquiv.symm
   set c := √((2 * m : ℕ) / 2) with hc
-  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
-    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _)
-    (fun x ↦ of fun i ↦
-      ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
-    (fun x y ↦ (SignType.sign (x - y) : ℝ) / 2) e
+  -- As in `exists_measureReal_forall_mem_eq` of the file `HalfLine.lean` beside this one, the
+  -- density is a determinant times a Pfaffian, which de Bruijn's formula integrates over a product
+  -- set. The determinant here is that of the skew-orthogonal functions, and not that of the first
+  -- `2m` Hermite functions as in `TauCeti.exists_kernelPfaffian_skewHermiteKernel_eq`.
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_skewHermiteKernel_eq_det_skewHermiteFunction c e
   refine ⟨((2 * m)! : ℝ)⁻¹ * (a * ((2 * m)! * ((J (Fin m) ℝ).submatrix e e).pfaffian)),
     fun s ↦ ?_⟩
-  -- The density, as a determinant times a Pfaffian.
+  have hu : skewHermiteFunction c m =
+      Sum.elim (fun k : Fin m ↦ deriv (dilatedHermiteFunction c (2 * k)))
+        fun k : Fin m ↦ dilatedHermiteFunction c (2 * k) := by
+    ext (i | i) y <;> simp
   have hpdf (x : Fin (2 * m) → ℝ) : hermiteBetaPDFReal 1 (2 * m) x = ((2 * m)! : ℝ)⁻¹ * (a *
-      ((of fun i j ↦ Sum.elim (fun k : Fin m ↦ deriv (dilatedHermiteFunction c (2 * k)))
-          (fun k : Fin m ↦ dilatedHermiteFunction c (2 * k)) (e i) (x j)).det *
+      ((of fun i j ↦ skewHermiteFunction c m (e i) (x j)).det *
         (of fun i j ↦ (SignType.sign (x i - x j) : ℝ) / 2).pfaffian)) := by
-    have h := kernelPfaffian_goeKernel m x
-    rw [goeKernel_def, skewHermiteKernel_def, ha] at h
-    have hf (i : Fin m ⊕ Fin m) (y : ℝ) : skewHermiteFunction c m i y =
-        Sum.elim (fun k : Fin m ↦ deriv (dilatedHermiteFunction c (2 * k)))
-          (fun k : Fin m ↦ dilatedHermiteFunction c (2 * k)) i y := by
-      rcases i with i | i <;> simp
-    simp only [of_apply, cons_val_zero, hf] at h
-    rw [eq_inv_mul_iff_mul_eq₀ (by positivity), ← h, mul_assoc]
+    rw [eq_inv_mul_iff_mul_eq₀ (by positivity), ← kernelPfaffian_goeKernel, goeKernel_def, ha,
+      mul_assoc]
   have hset : {x : Fin (2 * m) → ℝ | particleCount x (Ioo (-s) s) = 0} =
       univ.pi fun _ ↦ (Ioo (-s) s)ᶜ := by
     ext x
     simp [particleCount_eq_zero_iff]
-  have hmeas : MeasurableSet (univ.pi fun _ : Fin (2 * m) ↦ (Ioo (-s) s)ᶜ) :=
-    .univ_pi fun _ ↦ measurableSet_Ioo.compl
-  rw [hset, measureReal_def, hermiteBetaEnsemble_def, withDensity_apply _ hmeas]
-  simp only [hermiteBetaPDF_def]
-  rw [← integral_eq_lintegral_of_nonneg_ae (.of_forall fun x ↦ hermiteBetaPDFReal_nonneg 1 _ x)
-    (measurable_hermiteBetaPDFReal 1 _).aestronglyMeasurable, volume_pi, Measure.restrict_pi_pi]
-  simp only [hpdf]
+  rw [hset, hermiteBetaEnsemble_def, funext (hermiteBetaPDF_def 1 (2 * m)),
+    TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+      (.of_forall fun x ↦ hermiteBetaPDFReal_nonneg 1 _ x)
+      (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo.compl).nullMeasurableSet
+      (measurable_hermiteBetaPDFReal 1 _).aemeasurable, volume_pi, Measure.restrict_pi_pi]
+  simp only [hpdf, hu]
   rw [integral_const_mul, integral_const_mul, integral_det_mul_pfaffian_sign_compl_Ioo
     (fun i x ↦ (hasDerivAt_dilatedHermiteFunction c (2 * i) x).differentiableAt.hasDerivAt)
     (fun i ↦ integrable_dilatedHermiteFunction c _)

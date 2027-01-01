@@ -16,7 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Measure.Lebesgue.SymmetricInterval
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
 # The sine kernel
@@ -312,8 +312,8 @@ theorem fredholmDet_sineKernel_restrict_Ioo (a b : ℝ) :
     fredholmDet_map _ _ (measurableEmbedding_addRight _), hK]
   have := Measure.isNegInvariant_restrict (μ := volume) (s := Ioo (-((b - a) / 2)) ((b - a) / 2))
     (by rw [neg_Ioo, neg_neg])
-  exact fredholmDet_eq_evenKernel_mul_oddKernel (c := 1) continuous_sineKernel.measurable
+  exact continuous_sineKernel.measurable.fredholmDet_eq_evenKernel_mul_oddKernel (c := 1)
     (ae_restrict_mem measurableSet_Ioo) (fun x _ y _ ↦ abs_sineKernel_le_one x y)
-    sineKernel_neg_neg
+    fun x _ y _ ↦ sineKernel_neg_neg x y
 
 end TauCeti

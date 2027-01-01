@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Determinantal.Kernel.Fredholm
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
-import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.Data.Nat.Choose.Cast
+import TauCeti.LinearAlgebra.Matrix.Determinant.Perturbation
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -25,8 +26,8 @@ determinant of a block triangular matrix, and the series becomes a Cauchy produc
 
 ## Main results
 
-* `TauCeti.integral_det_submatrix_add`: the integrated kernel determinants of `K + L`.
-* `TauCeti.fredholmDet_add`: the Fredholm determinant of `K + L`.
+* `Measurable.integral_det_submatrix_add`: the integrated kernel determinants of `K + L`.
+* `Measurable.fredholmDet_add`: the Fredholm determinant of `K + L`.
 
 ## References
 
@@ -42,12 +43,6 @@ namespace TauCeti
 
 variable {S 𝕜 ι : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure S} [IsFiniteMeasure μ]
   {K L : S → S → 𝕜} {s : Set S} {c : ℝ} [Fintype ι] [DecidableEq ι]
-
-/-- The expansion of a determinant over the permutations, along the rows. -/
-private theorem det_eq_sum_sign_mul_prod (A : Matrix ι ι 𝕜) :
-    A.det = ∑ σ : Equiv.Perm ι, ((σ.sign : ℤ) : 𝕜) * ∏ i, A i (σ i) := by
-  rw [← Matrix.det_transpose, Matrix.det_apply']
-  simp only [Matrix.transpose_apply]
 
 /-- The products of kernel values in the expansion of a kernel determinant whose rows in `T` are
 those of `K` and whose other rows are those of `L` are integrable. -/
@@ -104,29 +99,8 @@ private theorem integral_prod_ite_eq_zero (hKm : Measurable (uncurry K))
   rcases smul_eq_zero.1 h.symm with h | h
   · -- If `μ = 0`, then so is the product measure.
     have hμ : μ = 0 := Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff).1 h)
-    have hpi : (Measure.pi fun _ : ι ↦ μ) = 0 := by
-      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
-      exact prod_eq_zero (mem_univ i) (by simp [hμ])
-    simp [hpi]
+    simp [Measure.pi_eq_zero_of_eq_zero (μ := fun _ : ι ↦ μ) (k := i) hμ]
   · exact h
-
-/-- The integral of a kernel determinant over the points indexed by a finite type depends only on
-the number of points. -/
-private theorem integral_det_kernel_eq_fin (K : S → S → 𝕜) (ι : Type*) [Fintype ι]
-    [DecidableEq ι] {n : ℕ} (hn : Fintype.card ι = n) :
-    ∫ x : ι → S, (Matrix.of fun i j ↦ K (x i) (x j)).det ∂(Measure.pi fun _ ↦ μ) =
-      ∫ x : Fin n → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) := by
-  let e : ι ≃ Fin n := Fintype.equivFinOfCardEq hn
-  have hmp := measurePreserving_piCongrLeft (fun _ : Fin n ↦ μ) e
-  rw [← hmp.integral_comp (MeasurableEquiv.measurableEmbedding _)]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only
-  rw [← Matrix.det_submatrix_equiv_self e]
-  congr 1
-  ext i j
-  simp only [Matrix.submatrix_apply, Matrix.of_apply, MeasurableEquiv.coe_piCongrLeft]
-  rw [Equiv.piCongrLeft_apply_apply (fun _ ↦ S) e x i,
-    Equiv.piCongrLeft_apply_apply (fun _ ↦ S) e x j]
 
 omit [MeasurableSpace S] in
 /-- Cutting off the entries of `K` outside `T` gives a block triangular matrix, whose determinant is
@@ -134,17 +108,17 @@ the product of those of the two blocks. -/
 private theorem det_ite_eq_mul (K L : S → S → 𝕜) (T : Finset ι) (x : ι → S) :
     (Matrix.of fun i j ↦
         if i ∈ T ∧ j ∉ T then 0 else (if i ∈ T then K else L) (x i) (x j)).det =
-      (Matrix.of fun i j : {i // i ∈ T} ↦ K (x i) (x j)).det *
-        (Matrix.of fun i j : {i // i ∉ T} ↦ L (x i) (x j)).det := by
+      ((Matrix.of K).submatrix (fun i : {i // i ∈ T} ↦ x i) fun i : {i // i ∈ T} ↦ x i).det *
+        ((Matrix.of L).submatrix (fun i : {i // i ∉ T} ↦ x i) fun i : {i // i ∉ T} ↦ x i).det := by
   rw [Matrix.twoBlockTriangular_det' _ (· ∈ T) fun i hi j hj ↦ by simp [hi, hj]]
   congr 1
   · convert rfl using 2
     ext i j
-    simp only [Matrix.toBlock_apply, Matrix.of_apply, i.property, j.property, not_true_eq_false,
+    simp only [Matrix.submatrix_apply, Matrix.of_apply, i.property, j.property, not_true_eq_false,
       and_false, ite_false, ite_true]
   · congr 1
     ext i j
-    simp only [Matrix.toBlock_apply, Matrix.of_apply, i.property, false_and, ite_false]
+    simp only [Matrix.submatrix_apply, Matrix.of_apply, i.property, false_and, ite_false]
 
 /-- The entries of `K` outside `T` do not contribute to the integral of the determinant whose rows
 in `T` are those of `K` and whose other rows are those of `L`. -/
@@ -154,8 +128,10 @@ private theorem integral_det_ite_eq_integral_mul (hKm : Measurable (uncurry K))
     (h0 : ∀ x ∈ s, ∀ y ∈ s, ∫ z, K x z * L z y ∂μ = 0) (T : Finset ι) :
     ∫ x : ι → S, (Matrix.of fun i j ↦ (if i ∈ T then K else L) (x i) (x j)).det
         ∂(Measure.pi fun _ ↦ μ) =
-      ∫ x : ι → S, (Matrix.of fun i j : {i // i ∈ T} ↦ K (x i) (x j)).det *
-        (Matrix.of fun i j : {i // i ∉ T} ↦ L (x i) (x j)).det ∂(Measure.pi fun _ ↦ μ) := by
+      ∫ x : ι → S,
+        ((Matrix.of K).submatrix (fun i : {i // i ∈ T} ↦ x i) fun i : {i // i ∈ T} ↦ x i).det *
+          ((Matrix.of L).submatrix (fun i : {i // i ∉ T} ↦ x i) fun i : {i // i ∉ T} ↦ x i).det
+        ∂(Measure.pi fun _ ↦ μ) := by
   simp only [← det_ite_eq_mul]
   let M (x : ι → S) (i j : ι) : 𝕜 :=
     if i ∈ T ∧ j ∉ T then 0 else (if i ∈ T then K else L) (x i) (x j)
@@ -177,7 +153,10 @@ private theorem integral_det_ite_eq_integral_mul (hKm : Measurable (uncurry K))
     rcases hterm σ with h | h
     · simpa only [h] using hint σ
     · simp only [h.1, mul_zero, integrable_fun_zero]
-  simp only [det_eq_sum_sign_mul_prod, Matrix.of_apply]
+  have hdet (A : Matrix ι ι 𝕜) :
+      A.det = ∑ σ : Equiv.Perm ι, ((σ.sign : ℤ) : 𝕜) * ∏ i, A i (σ i) := by
+    simpa using Matrix.det_submatrix_id_symm_eq_sum A (Equiv.refl ι)
+  simp only [hdet, Matrix.of_apply]
   rw [integral_finsetSum _ fun σ _ ↦ hint σ, integral_finsetSum _ fun σ _ ↦ hintM σ]
   refine sum_congr rfl fun σ _ ↦ ?_
   rcases hterm σ with h | h
@@ -195,20 +174,22 @@ private theorem integral_det_ite (hKm : Measurable (uncurry K))
         ∂(Measure.pi fun _ ↦ μ) =
       (∫ x : Fin #T → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)) *
         ∫ x : Fin n → S, ((Matrix.of L).submatrix x x).det ∂(Measure.pi fun _ ↦ μ) := by
+  have hT : Fintype.card {i // i ∈ T} = #T := by simp
   rw [integral_det_ite_eq_integral_mul hKm hLm hs hK hL h0,
-    ← integral_det_kernel_eq_fin K {i // i ∈ T} (n := #T) (by simp),
-    ← integral_det_kernel_eq_fin L {i // i ∉ T} hn, ← integral_prod_mul]
+    ← integral_det_submatrix_equiv (Fintype.equivFinOfCardEq hT),
+    ← integral_det_submatrix_equiv (Fintype.equivFinOfCardEq hn), ← integral_prod_mul]
   -- The coordinates in `T` and the other ones are independent.
-  convert (measurePreserving_piEquivPiSubtypeProd (fun _ : ι ↦ μ) (· ∈ T)).integral_comp
-    (MeasurableEquiv.measurableEmbedding _) fun p : ({i // i ∈ T} → S) × ({i // i ∉ T} → S) ↦
-      (Matrix.of fun i j ↦ K (p.1 i) (p.1 j)).det *
-        (Matrix.of fun i j ↦ L (p.2 i) (p.2 j)).det <;> rfl
+  have h := (measurePreserving_piEquivPiSubtypeProd (fun _ : ι ↦ μ) (· ∈ T)).integral_comp'
+    fun p ↦ ((Matrix.of K).submatrix p.1 p.1).det * ((Matrix.of L).submatrix p.2 p.2).det
+  simp only [MeasurableEquiv.piEquivPiSubtypeProd_apply] at h
+  -- `h` has another instance of `Fintype {i // i ∈ T}`.
+  convert h
 
 /-- **Integrated kernel determinants of a sum of orthogonal kernels.** Let the finite measure `μ` be
 carried by a set `s` on which the measurable kernels `K` and `L` are bounded, and suppose
 `∫ K(x, z) L(z, y) dμ(z) = 0` for `x, y ∈ s`. Then the integral of `det [(K + L)(xᵢ, xⱼ)]` over
 `n`-tuples is the binomial convolution of those of `K` and of `L`. -/
-theorem integral_det_submatrix_add (hKm : Measurable (uncurry K))
+theorem _root_.Measurable.integral_det_submatrix_add (hKm : Measurable (uncurry K))
     (hLm : Measurable (uncurry L)) (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c)
     (hL : ∀ x ∈ s, ∀ y ∈ s, ‖L x y‖ ≤ c)
     (h0 : ∀ x ∈ s, ∀ y ∈ s, ∫ z, K x z * L z y ∂μ = 0) (n : ℕ) :
@@ -218,15 +199,20 @@ theorem integral_det_submatrix_add (hKm : Measurable (uncurry K))
           ∫ x : Fin (n - k) → S, ((Matrix.of L).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)) := by
   have hexp (x : Fin n → S) : ((Matrix.of (K + L)).submatrix x x).det =
       ∑ T : Finset (Fin n), (Matrix.of fun i j ↦ (if i ∈ T then K else L) (x i) (x j)).det := by
-    have h := (Matrix.detRowAlternating (R := 𝕜) (n := Fin n)).map_add_univ
-      (fun i j ↦ K (x i) (x j)) fun i j ↦ L (x i) (x j)
-    refine h.trans (sum_congr rfl fun T _ ↦ ?_)
-    refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
-    by_cases hi : i ∈ T <;> simp [Finset.piecewise, hi]
+    have h : (Matrix.of (K + L)).submatrix x x =
+        (Matrix.of K).submatrix x x + (Matrix.of L).submatrix x x := by
+      ext i j
+      simp
+    rw [h, Matrix.det_add_eq_sum]
+    refine sum_congr rfl fun T _ ↦ congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
+    simp only [Matrix.of_apply, Matrix.submatrix_apply, ite_apply]
   have hint (T : Finset (Fin n)) : Integrable
       (fun x : Fin n → S ↦ (Matrix.of fun i j ↦ (if i ∈ T then K else L) (x i) (x j)).det)
       (Measure.pi fun _ ↦ μ) := by
-    simp only [det_eq_sum_sign_mul_prod, Matrix.of_apply]
+    have hdet (A : Matrix (Fin n) (Fin n) 𝕜) :
+        A.det = ∑ σ : Equiv.Perm (Fin n), ((σ.sign : ℤ) : 𝕜) * ∏ i, A i (σ i) := by
+      simpa using Matrix.det_submatrix_id_symm_eq_sum A (Equiv.refl _)
+    simp only [hdet, Matrix.of_apply]
     exact integrable_finsetSum _ fun σ _ ↦
       (integrable_prod_ite hKm hLm hs hK hL T σ).const_mul _
   simp only [hexp]
@@ -241,8 +227,8 @@ theorem integral_det_submatrix_add (hKm : Measurable (uncurry K))
 /-- **The Fredholm determinant of a sum of orthogonal kernels.** Let the finite measure `μ` be
 carried by a set `s` on which the measurable kernels `K` and `L` are bounded. If
 `∫ K(x, z) L(z, y) dμ(z) = 0` for `x, y ∈ s`, then `det(I - K - L) = det(I - K) det(I - L)`. -/
-theorem fredholmDet_add (hKm : Measurable (uncurry K)) (hLm : Measurable (uncurry L))
-    (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c)
+theorem _root_.Measurable.fredholmDet_add (hKm : Measurable (uncurry K))
+    (hLm : Measurable (uncurry L)) (hs : ∀ᵐ x ∂μ, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c)
     (hL : ∀ x ∈ s, ∀ y ∈ s, ‖L x y‖ ≤ c)
     (h0 : ∀ x ∈ s, ∀ y ∈ s, ∫ z, K x z * L z y ∂μ = 0) :
     fredholmDet (K + L) μ = fredholmDet K μ * fredholmDet L μ := by
@@ -250,16 +236,15 @@ theorem fredholmDet_add (hKm : Measurable (uncurry K)) (hLm : Measurable (uncurr
     (hasSum_fredholmDet hs hK).summable.norm (hasSum_fredholmDet hs hL).summable.norm,
     fredholmDet_def]
   refine tsum_congr fun n ↦ ?_
-  rw [integral_det_submatrix_add hKm hLm hs hK hL h0, Finset.mul_sum]
+  rw [hKm.integral_det_submatrix_add hLm hs hK hL h0, Finset.mul_sum]
   refine sum_congr rfl fun k hk ↦ ?_
   have hk : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
-  have h1 : (n.choose k : 𝕜) * k.factorial * (n - k).factorial = n.factorial := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial hk
+  have h1 := Nat.inv_factorial_mul_choose (K := 𝕜) n k (n - k) (Nat.add_sub_cancel' hk)
   have h2 : (-1 : 𝕜) ^ n = (-1) ^ k * (-1) ^ (n - k) := by rw [← pow_add, Nat.add_sub_cancel' hk]
-  have hk0 : (k.factorial : 𝕜) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
-  have hnk0 : ((n - k).factorial : 𝕜) ≠ 0 := by exact_mod_cast (n - k).factorial_ne_zero
-  have hc0 : (n.choose k : 𝕜) ≠ 0 := by exact_mod_cast (Nat.choose_pos hk).ne'
-  rw [nsmul_eq_mul, h2, ← h1]
-  field_simp
+  rw [nsmul_eq_mul, h2]
+  simp only [div_eq_mul_inv]
+  linear_combination (-1 : 𝕜) ^ k * (-1) ^ (n - k) *
+    ((∫ x : Fin k → S, ((Matrix.of K).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)) *
+      ∫ x : Fin (n - k) → S, ((Matrix.of L).submatrix x x).det ∂(Measure.pi fun _ ↦ μ)) * h1
 
 end TauCeti

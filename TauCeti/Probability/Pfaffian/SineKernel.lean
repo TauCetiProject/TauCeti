@@ -25,7 +25,7 @@ bulk are described by the `2 × 2` matrix kernel
 `pf [K(xᵢ, xⱼ)]`, and the limiting gap probabilities the Fredholm Pfaffians of `K`. This file
 defines the kernel and proves its elementary properties. The convergence of the kernels of the
 Gaussian orthogonal ensembles to it is in
-`TauCeti.Probability.RandomMatrices.GaussianEnsemble.OrthogonalBulkLimit`.
+`TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.BulkLimit`.
 
 ## Main definitions
 

@@ -9,8 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Function.L2Space.HalfLineTranslate
 public import TauCeti.Probability.Determinantal.Count
+public import TauCeti.Probability.Determinantal.Kernel.Parity
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import Mathlib.Data.Nat.Factorial.SuperFactorial
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Tail
 import TauCeti.Data.Nat.Factorial.SuperFactorial
 
@@ -67,6 +69,9 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
   translates of the first `n` Hermite functions, dilated by any `c > 0`.
 * `TauCeti.Probability.inv_mul_hermiteKernel_add_inv_mul`: an affine rescaling of the Hermite kernel
   in terms of dilated and translated Hermite functions.
+* `TauCeti.Probability.evenKernel_hermiteKernel_two_mul`,
+  `TauCeti.Probability.oddKernel_hermiteKernel_two_mul`: the even and the odd part of the Hermite
+  kernel of size `2m` are the sums over the even and over the odd `k`.
 * `TauCeti.Probability.integral_hermiteKernel_self`: `∫ Kₙ(x, x) dx = n`.
 * `TauCeti.Probability.hermiteKernel_self_nonneg`, `TauCeti.Probability.abs_hermiteKernel_le` and
   `TauCeti.Probability.integrable_hermiteKernel_self`: the diagonal `Kₙ(x, x)` is nonnegative and
@@ -204,6 +209,37 @@ theorem hermiteKernel_neg_neg (n : ℕ) (x y : ℝ) :
     dilatedHermiteFunction_neg]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+
+/-- The Hermite kernel of size `2m`, as a sum over the even and a sum over the odd indices. -/
+private theorem hermiteKernel_two_mul_eq_add (m : ℕ) (x y : ℝ) :
+    hermiteKernel (2 * m) x y =
+      ∑ i : Fin m, hermiteEnsembleFunction (2 * m) (2 * i) x *
+        hermiteEnsembleFunction (2 * m) (2 * i) y +
+      ∑ i : Fin m, hermiteEnsembleFunction (2 * m) (2 * i + 1) x *
+        hermiteEnsembleFunction (2 * m) (2 * i + 1) y := by
+  rw [hermiteKernel_eq_sum, Finset.sum_range_two_mul, Finset.sum_range, Finset.sum_range]
+
+/-- **The even part of the Hermite kernel** of size `2m` is the kernel of the Hermite functions of
+even index. -/
+theorem evenKernel_hermiteKernel_two_mul (m : ℕ) (x y : ℝ) :
+    evenKernel (hermiteKernel (2 * m)) x y = ∑ i : Fin m,
+      hermiteEnsembleFunction (2 * m) (2 * i) x * hermiteEnsembleFunction (2 * m) (2 * i) y := by
+  simp only [evenKernel_apply, hermiteKernel_two_mul_eq_add,
+    hermiteEnsembleFunction_eq_dilatedHermiteFunction, dilatedHermiteFunction_neg,
+    (even_two_mul _).neg_one_pow, (even_two_mul _).add_one.neg_one_pow, one_mul, neg_mul, mul_neg,
+    Finset.sum_neg_distrib]
+  ring
+
+/-- **The odd part of the Hermite kernel** of size `2m` is the kernel of the Hermite functions of
+odd index. -/
+theorem oddKernel_hermiteKernel_two_mul (m : ℕ) (x y : ℝ) :
+    oddKernel (hermiteKernel (2 * m)) x y = ∑ i : Fin m,
+      hermiteEnsembleFunction (2 * m) (2 * i + 1) x *
+        hermiteEnsembleFunction (2 * m) (2 * i + 1) y := by
+  have h := congrFun₂ (evenKernel_add_oddKernel (hermiteKernel (2 * m))) x y
+  rw [Pi.add_apply, Pi.add_apply, evenKernel_hermiteKernel_two_mul,
+    hermiteKernel_two_mul_eq_add] at h
+  exact add_left_cancel h
 
 /-- The diagonal of the Hermite kernel is nonnegative: `Kₙ(x, x) = ∑_{k<n} φₖ(x)²`. -/
 theorem hermiteKernel_self_nonneg (n : ℕ) (x : ℝ) : 0 ≤ hermiteKernel n x x := by

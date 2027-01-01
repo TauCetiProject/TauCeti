@@ -5,26 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Determinantal.Kernel.Parity
-public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.OrthogonalBulkLimit
-import TauCeti.MeasureTheory.Measure.Lebesgue.SymmetricInterval
+public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Orthogonal.BulkLimit
+import Mathlib.Algebra.Order.Field.Pointwise
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Gaudin
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.BulkLimit
 
 /-!
 # The bulk gap probability of the Gaussian orthogonal ensemble as a Fredholm determinant
 
-The probability that the rescaled eigenvalues of the Gaussian orthogonal ensemble (GOE) leave an
-interval empty tends, in the bulk, to the Fredholm Pfaffian of the matrix sine kernel on the
-interval. This file proves Gaudin's formula for the limit: for an interval of length `2s`,
+The probability that the rescaled eigenvalues of the Gaussian orthogonal ensemble (GOE) of even size
+`N = 2m` leave an interval empty tends, in the bulk and as `m → ∞`, to the Fredholm Pfaffian of the
+matrix sine kernel on the interval. This file proves Gaudin's formula for this limit along the even
+sizes: for an interval of length `2s`,
 
-`lim P(no rescaled eigenvalue in (a, a + 2s)) = det(I - K₊)` on `L²(-s, s)`,
-`K₊(x, y) = (S(x - y) + S(x + y)) / 2`, `S(t) = sin (π t) / (π t)`,
+`lim_{m → ∞} P(no rescaled eigenvalue of the GOE of size 2m in (a, a + 2s)) = det(I - K₊)`
 
-the Fredholm determinant of the even part of the sine kernel. The limit for the Gaussian unitary
-ensemble (GUE), `det(I - K)` with the sine kernel `K(x, y) = S(x - y)`, is the product
-`det(I - K₊) det(I - K₋)` over both parities (`TauCeti.fredholmDet_sineKernel_restrict_Ioo`), so
-that it is the limit for the GOE times `det(I - K₋)`.
+on `L²(-s, s)`, with `K₊(x, y) = (S(x - y) + S(x + y)) / 2` and `S(t) = sinc (π t)`, that is
+`S(t) = sin (π t) / (π t)` for `t ≠ 0` and `S(0) = 1`. This is the Fredholm determinant of the even
+part of the sine kernel. The limit for the Gaussian unitary ensemble (GUE), `det(I - K)` with the
+sine kernel `K(x, y) = S(x - y)`, is the product `det(I - K₊) det(I - K₋)` over both parities
+(`TauCeti.fredholmDet_sineKernel_restrict_Ioo`), so that it is the limit for the GOE times
+`det(I - K₋)`.
 
 At finite size `2m` the formula holds on symmetric intervals, with the even part of the Hermite
 kernel (`TauCeti.Probability.fredholmPfaffian_goeKernel_restrict_Ioo_neg`). Rescaled about `E = 0`,
@@ -41,7 +43,8 @@ at every point `E` of the bulk.
   matrix sine kernel on an interval.
 * `TauCeti.Probability.tendsto_measureReal_goeMeasure_particleCount_Ioo_bulk_eq_zero`,
   `TauCeti.Probability.tendsto_measureReal_forall_eigenvalues_gaussianEnsemble_one_Ioo_bulk_notMem`:
-  the bulk gap probability of the GOE, under the GOE measure and in Gaussian coordinates.
+  the limit of the bulk gap probabilities of the GOE of size `2m`, under the GOE measure and in
+  Gaussian coordinates.
 
 ## References
 
@@ -58,6 +61,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter Topology Set Real Function Matrix selfAdjoint
+open scoped Pointwise
 
 namespace TauCeti.Probability
 
@@ -71,25 +75,6 @@ theorem measureReal_goeMeasure_particleCount_orderedEigenvalues_Ioo_neg_eq_zero 
   rw [measureReal_goeMeasure_particleCount_orderedEigenvalues_eq_zero measurableSet_Ioo,
     fredholmPfaffian_goeKernel_restrict_Ioo_neg]
 
-/-- Dilations of a symmetric interval in the Fredholm determinant. -/
-private theorem fredholmDet_restrict_Ioo_neg_mul (K : ℝ → ℝ → ℝ) {h : ℝ} (hh : 0 < h) (s : ℝ) :
-    fredholmDet K (volume.restrict (Ioo (-(h * s)) (h * s))) =
-      fredholmDet (fun x y ↦ h * K (h * x) (h * y)) (volume.restrict (Ioo (-s) s)) := by
-  have he : MeasurableEmbedding (h * · : ℝ → ℝ) := measurableEmbedding_mulLeft₀ hh.ne'
-  have hpre : (h * · : ℝ → ℝ) ⁻¹' Ioo (-(h * s)) (h * s) = Ioo (-s) s := by
-    ext x
-    simp only [mem_preimage, mem_Ioo, ← mul_neg, mul_lt_mul_iff_right₀ hh]
-  have hvol : volume.restrict (Ioo (-(h * s)) (h * s)) =
-      h.toNNReal • (volume.restrict (Ioo (-s) s)).map (h * ·) := by
-    have hv := Real.smul_map_volume_mul_left hh.ne'
-    rw [abs_of_pos hh] at hv
-    conv_lhs => rw [← hv]
-    rw [Measure.restrict_smul, he.restrict_map, hpre]
-    rfl
-  have := he.sigmaFinite_map (μ := volume.restrict (Ioo (-s) s))
-  rw [hvol, fredholmDet_smul_measure, fredholmDet_map _ _ he, Real.coe_toNNReal _ hh.le]
-  rfl
-
 /-- Gaudin's formula for the eigenvalues of the GOE of size `2m` rescaled about `0`. -/
 private theorem measureReal_goeMeasure_particleCount_mul_Ioo_neg_eq_zero (m : ℕ) {h : ℝ}
     (hh : 0 < h) (s : ℝ) :
@@ -97,8 +82,13 @@ private theorem measureReal_goeMeasure_particleCount_mul_Ioo_neg_eq_zero (m : �
         {H | particleCount (fun i ↦ h⁻¹ * orderedEigenvalues H i) (Ioo (-s) s) = 0} =
       fredholmDet (fun x y ↦ h * evenKernel (hermiteKernel (2 * m)) (h * x) (h * y))
         (volume.restrict (Ioo (-s) s)) := by
-  rw [← fredholmDet_restrict_Ioo_neg_mul _ hh,
-    ← measureReal_goeMeasure_particleCount_orderedEigenvalues_Ioo_neg_eq_zero]
+  have hI : h • Ioo (-s) s = Ioo (-(h * s)) (h * s) := by
+    rw [LinearOrderedField.smul_Ioo hh, mul_neg]
+  have hdet := fredholmDet_restrict_smul (evenKernel (hermiteKernel (2 * m))) volume hh.ne'
+    (Ioo (-s) s)
+  simp only [hI, Module.finrank_self, pow_one, abs_of_pos hh, smul_eq_mul,
+    RCLike.ofReal_real_eq_id, id] at hdet
+  rw [← hdet, ← measureReal_goeMeasure_particleCount_orderedEigenvalues_Ioo_neg_eq_zero]
   simp only [particleCount_eq_zero_iff, mem_Ioo, inv_mul_lt_iff₀ hh, lt_inv_mul_iff₀ hh, mul_neg]
 
 /-! ### The matrix sine kernel on an interval -/
@@ -111,17 +101,12 @@ private theorem tendstoUniformlyOn_evenKernel_hermiteKernel (s : ℝ) :
           (2 * π / ((2 * m : ℕ) * √(4 - 0 ^ 2)) * y))
       (uncurry (evenKernel sineKernel)) atTop (Ioo (-s) s ×ˢ Ioo (-s) s) := by
   have hK := (tendstoLocallyUniformly_iff_forall_isCompact.1
-    (tendstoLocallyUniformly_hermiteKernel_bulk (E := 0) (by simp))) (Icc (-s) s ×ˢ Icc (-s) s)
-    (isCompact_Icc.prod isCompact_Icc)
-  have hn : Tendsto (fun m : ℕ ↦ 2 * m - 1) atTop atTop :=
-    tendsto_atTop_mono (fun m ↦ (by omega : m - 1 ≤ 2 * m - 1)) (tendsto_sub_atTop_nat 1)
+    (tendstoLocallyUniformly_hermiteKernel_two_mul_bulk (E := 0) (by simp)))
+    (Icc (-s) s ×ˢ Icc (-s) s) (isCompact_Icc.prod isCompact_Icc)
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  filter_upwards [hn.eventually (Metric.tendstoUniformlyOn_iff.1 hK ε hε), eventually_ge_atTop 1]
-    with m hm hm1
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hK ε hε] with m hm
   rintro ⟨x, y⟩ ⟨hx, hy⟩
-  have hsize : 2 * m - 1 + 1 = 2 * m := by omega
-  have hcast : ((2 * m - 1 : ℕ) : ℝ) + 1 = (2 * m : ℕ) := by rw [← Nat.cast_add_one, hsize]
-  simp only [hcast, hsize, zero_add] at hm
+  simp only [zero_add] at hm
   set h := 2 * π / ((2 * m : ℕ) * √(4 - 0 ^ 2))
   have h1 := hm (x, y) ⟨Ioo_subset_Icc_self hx, Ioo_subset_Icc_self hy⟩
   have h2 := hm (x, -y) ⟨Ioo_subset_Icc_self hx, neg_le_neg hy.2.le, by linarith [hy.1]⟩

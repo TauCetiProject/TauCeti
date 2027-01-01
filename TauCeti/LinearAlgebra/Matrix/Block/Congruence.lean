@@ -7,10 +7,11 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.SymplecticGroup
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
-# Congruences of block diagonal matrices
+# Congruences of block matrices
 
 Multiplying a block diagonal matrix by a stack of row blocks multiplies each row block
 separately. The form of the block diagonal matrix on two stacks, and in particular the congruence
@@ -26,6 +27,9 @@ the columns `F diag(x, 1)` have the Gram matrix `diag(S, B₀)`
 For a hermitian form, the columns `(P | Y)` have the Gram matrix `diag(A, D)` exactly when `P` and
 `Y` have the Gram matrices `A` and `D` and are orthogonal
 (`Matrix.IsHermitian.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_iff`).
+
+The congruence `M J Mᵀ` of the canonical skew-symmetric matrix `J` by a block matrix `M` has the
+blocks of `Matrix.fromBlocks_mul_J_mul_transpose`.
 -/
 
 public section
@@ -67,6 +71,16 @@ theorem IsHermitian.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_i
       Pᴴ * G * P = A ∧ Yᴴ * G * Y = D ∧ (Pᴴ * G) * Y = 0 := by
   rw [hG.conjTranspose_fromCols_mul_mul_fromCols, fromBlocks_inj, conjTranspose_eq_zero]
   tauto
+
+/-- **The canonical skew-symmetric matrix under congruence by a block matrix.** In terms of the
+blocks of `M = [[A, B], [C, D]]`, the matrix `M J Mᵀ` is
+`[[B Aᵀ - A Bᵀ, B Cᵀ - A Dᵀ], [D Aᵀ - C Bᵀ, D Cᵀ - C Dᵀ]]`. -/
+theorem fromBlocks_mul_J_mul_transpose {l m n R : Type*} [Fintype l] [DecidableEq l] [CommRing R]
+    (A B : Matrix m l R) (C D : Matrix n l R) :
+    fromBlocks A B C D * J l R * (fromBlocks A B C D)ᵀ =
+      fromBlocks (B * Aᵀ - A * Bᵀ) (B * Cᵀ - A * Dᵀ) (D * Aᵀ - C * Bᵀ) (D * Cᵀ - C * Dᵀ) := by
+  rw [J, fromBlocks_transpose, fromBlocks_multiply, fromBlocks_multiply]
+  simp [sub_eq_add_neg]
 
 variable {R m n k ι : Type*}
 

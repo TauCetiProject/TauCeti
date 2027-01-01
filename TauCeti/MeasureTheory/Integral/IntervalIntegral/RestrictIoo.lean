@@ -43,7 +43,9 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
 * `TauCeti.measurePreserving_add_right_restrict_Ioo` and
   `TauCeti.tendsto_add_right_nhdsGT_inf_ae`: translation in time maps Lebesgue measure on
   `(a - c, b - c)` to Lebesgue measure on `(a, b)`, and right neighbourhoods of `a - c` to right
-  neighbourhoods of `a`, outside null sets.
+  neighbourhoods of `a`, outside null sets;
+* `TauCeti.measurePreserving_add_midpoint_restrict_Ioo`: translation by the midpoint `(a + b) / 2`
+  maps Lebesgue measure on the symmetric interval of length `b - a` to Lebesgue measure on `(a, b)`.
 -/
 
 public section
@@ -186,6 +188,15 @@ theorem measurePreserving_add_right_restrict_Ioo (a b c : ℝ) :
   have h := (measurePreserving_add_right volume c).restrict_preimage (s := Ioo a b)
     measurableSet_Ioo
   rwa [preimage_add_const_Ioo] at h
+
+/-- **The translation by the midpoint** `(a + b) / 2` carries Lebesgue measure on the symmetric
+interval of length `b - a` to Lebesgue measure on `(a, b)`. -/
+theorem measurePreserving_add_midpoint_restrict_Ioo (a b : ℝ) :
+    MeasurePreserving (· + (a + b) / 2)
+      (volume.restrict (Ioo (-((b - a) / 2)) ((b - a) / 2))) (volume.restrict (Ioo a b)) := by
+  have h := measurePreserving_add_right_restrict_Ioo a b ((a + b) / 2)
+  rwa [(by ring : a - (a + b) / 2 = -((b - a) / 2)),
+    (by ring : b - (a + b) / 2 = (b - a) / 2)] at h
 
 /-- Translation by `c` maps right neighbourhoods of `a - c` to right neighbourhoods of `a`, outside
 null sets. -/

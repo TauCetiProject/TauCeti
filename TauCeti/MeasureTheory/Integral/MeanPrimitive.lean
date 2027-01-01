@@ -38,8 +38,13 @@ matrix theory.
   `x ↦ ∫_{-∞}^x f` minus the constant `½ ∫ f`.
 * `TauCeti.meanPrimitive_eq_of_hasDerivAt`: the mean primitive inverts the derivative.
 * `TauCeti.integral_mul_meanPrimitive`: skew-adjointness.
-* `TauCeti.meanPrimitive_indicator_compl_Ioo_of_odd`: cutting off an odd function in a symmetric
-  interval does not change its mean primitive outside the interval.
+* `MeasureTheory.Integrable.mul_sign_sub_div_two_mul`,
+  `MeasureTheory.Integrable.integral_mul_sign_sub_div_two_mul`: the double integral of
+  `f(x) ½ sign(x - y) g(y)`, as an integral against a mean primitive.
+* `MeasureTheory.Integrable.meanPrimitive_indicator_compl_Ioo`,
+  `MeasureTheory.Integrable.meanPrimitive_indicator_compl_Ioo_of_odd`: cutting off a function in an
+  interval over which its integral vanishes, for instance an odd function in a symmetric interval,
+  does not change its mean primitive outside the interval.
 
 ## References
 
@@ -92,6 +97,32 @@ theorem integrable_sign_sub_div_two_mul (hf : Integrable f) (x : ℝ) :
     Integrable fun y ↦ (SignType.sign (x - y) : ℝ) / 2 * f y :=
   hf.bdd_mul (measurable_sign_sub_div_two.comp measurable_prodMk_left).aestronglyMeasurable
     (.of_forall fun y ↦ by simpa only [Real.norm_eq_abs] using abs_sign_div_two_le (x - y))
+
+/-- The product of integrable functions `f` and `g` of two variables with the half-sign kernel,
+`f(x) ½ sign(x - y) g(y)`, is integrable. -/
+theorem _root_.MeasureTheory.Integrable.mul_sign_sub_div_two_mul {μ ν : Measure ℝ}
+    (hf : Integrable f μ) (hg : Integrable g ν) :
+    Integrable (fun p : ℝ × ℝ ↦ f p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) * g p.2)
+      (μ.prod ν) := by
+  refine ((hf.mul_prod hg).bdd_mul measurable_sign_sub_div_two.aestronglyMeasurable
+    (.of_forall fun p ↦ by
+      simpa only [Real.norm_eq_abs] using abs_sign_div_two_le (p.1 - p.2))).congr
+    (.of_forall fun p ↦ ?_)
+  ring
+
+/-- **Pairings through the half-sign kernel are integrals against mean primitives**: the integral of
+`f(x) ½ sign(x - y) g(y)` over `y ∈ B` and over `x` is `∫ f · ε (1_B g)`. -/
+theorem _root_.MeasureTheory.Integrable.integral_mul_sign_sub_div_two_mul {μ : Measure ℝ}
+    [SFinite μ] {B : Set ℝ} (hf : Integrable f μ) (hg : IntegrableOn g B)
+    (hB : NullMeasurableSet B) :
+    ∫ p : ℝ × ℝ, f p.1 * ((SignType.sign (p.1 - p.2) : ℝ) / 2) * g p.2 ∂μ.prod (volume.restrict B) =
+      ∫ x, f x * meanPrimitive (B.indicator g) x ∂μ := by
+  rw [integral_prod _ (hf.mul_sign_sub_div_two_mul hg)]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [mul_assoc]
+  rw [integral_const_mul, meanPrimitive_def]
+  simp only [← indicator_mul_right B fun y ↦ (SignType.sign (x - y) : ℝ) / 2]
+  rw [integral_indicator₀ hB]
 
 /-- The mean primitive of `f` is bounded by half the `L¹` norm of `f`. -/
 theorem abs_meanPrimitive_le (hf : Integrable f) (x : ℝ) :
@@ -190,16 +221,11 @@ theorem meanPrimitive_eq_of_hasDerivAt (hd : ∀ x, HasDerivAt g (f x) x) (hf : 
 /-- **Skew-adjointness of the mean primitive**: `∫ f · ε g = -∫ g · ε f`. -/
 theorem integral_mul_meanPrimitive (hf : Integrable f) (hg : Integrable g) :
     ∫ x, f x * meanPrimitive g x = -∫ x, g x * meanPrimitive f x := by
-  have hi : Integrable (fun p : ℝ × ℝ ↦
-      (SignType.sign (p.1 - p.2) : ℝ) / 2 * (f p.1 * g p.2)) (volume.prod volume) :=
-    (hf.mul_prod hg).bdd_mul measurable_sign_sub_div_two.aestronglyMeasurable
-      (.of_forall fun p ↦ by simpa only [Real.norm_eq_abs] using abs_sign_div_two_le _)
   calc ∫ x, f x * meanPrimitive g x
-      = ∫ x, ∫ y, (SignType.sign (x - y) : ℝ) / 2 * (f x * g y) := by
-        simp_rw [meanPrimitive_def, ← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun x ↦ integral_congr_ae (.of_forall fun y ↦ by
-          ring))
-    _ = ∫ y, ∫ x, (SignType.sign (x - y) : ℝ) / 2 * (f x * g y) := integral_integral_swap hi
+      = ∫ x, ∫ y, f x * ((SignType.sign (x - y) : ℝ) / 2) * g y := by
+        simp_rw [meanPrimitive_def, ← integral_const_mul, mul_assoc]
+    _ = ∫ y, ∫ x, f x * ((SignType.sign (x - y) : ℝ) / 2) * g y :=
+        integral_integral_swap (hf.mul_sign_sub_div_two_mul hg)
     _ = -∫ y, g y * meanPrimitive f y := by
         rw [← integral_neg]
         simp_rw [meanPrimitive_def, ← integral_const_mul, ← integral_neg]
@@ -233,30 +259,34 @@ theorem meanPrimitive_add (hf : Integrable f) (hg : Integrable g) :
   simp only [meanPrimitive_def, Pi.add_apply, mul_add]
   exact integral_add (integrable_sign_sub_div_two_mul hf x) (integrable_sign_sub_div_two_mul hg x)
 
+/-- **Cutting off a function in an interval over which its integral vanishes** does not change its
+mean primitive outside the interval. -/
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_indicator_compl_Ioo (hf : Integrable f)
+    {a b x : ℝ} (h0 : ∫ y in Ioo a b, f y = 0) (hx : x ∉ Ioo a b) :
+    meanPrimitive ((Ioo a b)ᶜ.indicator f) x = meanPrimitive f x := by
+  -- On the interval `sign (x - y)` does not depend on `y`.
+  obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ y ∈ Ioo a b, (SignType.sign (x - y) : ℝ) / 2 * f y = c * f y := by
+    rcases le_or_gt x a with hxa | hxa
+    · exact ⟨-1 / 2, fun y hy ↦ by simp [sign_neg (sub_neg.2 (hxa.trans_lt hy.1))]⟩
+    · have hbx : b ≤ x := not_lt.1 fun h ↦ hx ⟨hxa, h⟩
+      exact ⟨1 / 2, fun y hy ↦ by simp [sign_pos (sub_pos.2 (hy.2.trans_le hbx))]⟩
+  have hcut : meanPrimitive ((Ioo a b).indicator f) x = 0 := by
+    rw [meanPrimitive_def]
+    simp only [← indicator_mul_right (Ioo a b) fun y ↦ (SignType.sign (x - y) : ℝ) / 2]
+    rw [integral_indicator measurableSet_Ioo, setIntegral_congr_fun measurableSet_Ioo hc,
+      integral_const_mul, h0, mul_zero]
+  have h := congrFun (meanPrimitive_add (hf.indicator (measurableSet_Ioo (a := a) (b := b)).compl)
+    (hf.indicator (measurableSet_Ioo (a := a) (b := b)))) x
+  rw [indicator_compl_add_self, Pi.add_apply, hcut, add_zero] at h
+  exact h.symm
+
 /-- **Cutting off an odd function in a symmetric interval** does not change its mean primitive
 outside the interval. -/
-theorem meanPrimitive_indicator_compl_Ioo_of_odd (hf : Integrable f) (ho : f.Odd)
-    {s x : ℝ} (hx : s ≤ |x|) :
-    meanPrimitive ((Ioo (-s) s)ᶜ.indicator f) x = meanPrimitive f x := by
-  have h0 : meanPrimitive ((Ioo (-s) s).indicator f) x = 0 := by
-    have hsign : ∀ y ∈ Ioo (-s) s,
-        (SignType.sign (x - y) : ℝ) / 2 * f y = (SignType.sign x : ℝ) / 2 * f y := by
-      intro y hy
-      rcases lt_or_ge 0 x with hx0 | hx0
-      · rw [abs_of_pos hx0] at hx
-        rw [sign_pos hx0, sign_pos (sub_pos.2 (hy.2.trans_le hx))]
-      · rw [abs_of_nonpos hx0] at hx
-        have hxy : x < y := by linarith [hy.1]
-        have hx0' : x < 0 := by linarith [hy.1, hy.2]
-        rw [sign_neg hx0', sign_neg (sub_neg.2 hxy)]
-    rw [meanPrimitive_def]
-    simp only [← indicator_mul_right (Ioo (-s) s) fun y ↦ (SignType.sign (x - y) : ℝ) / 2]
-    rw [integral_indicator measurableSet_Ioo, setIntegral_congr_fun measurableSet_Ioo hsign,
-      integral_const_mul, setIntegral_eq_zero_of_odd (by simp) (.of_forall ho), mul_zero]
-  have h := congrFun (meanPrimitive_add (hf.indicator (measurableSet_Ioo (a := -s) (b := s)).compl)
-    (hf.indicator (measurableSet_Ioo (a := -s) (b := s)))) x
-  rw [indicator_compl_add_self, Pi.add_apply, h0, add_zero] at h
-  exact h.symm
+theorem _root_.MeasureTheory.Integrable.meanPrimitive_indicator_compl_Ioo_of_odd
+    (hf : Integrable f) (ho : f.Odd) {s x : ℝ} (hx : s ≤ |x|) :
+    meanPrimitive ((Ioo (-s) s)ᶜ.indicator f) x = meanPrimitive f x :=
+  hf.meanPrimitive_indicator_compl_Ioo (setIntegral_eq_zero_of_odd (by simp) (.of_forall ho))
+    fun h ↦ hx.not_gt (abs_lt.2 h)
 
 /-- The mean primitive of a difference of integrable functions. -/
 theorem meanPrimitive_sub (hf : Integrable f) (hg : Integrable g) :
