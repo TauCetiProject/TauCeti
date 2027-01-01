@@ -85,13 +85,13 @@ private def monomialValues (d : Derivation R H C) : ℤ →+ B :=
 
 private lemma monomialValues_apply (d : Derivation R H C) (n : ℤ) :
     monomialValues d n = CounitAlgebra.algEquivSelf R H B (d (LaurentPolynomial.T n)) := by
-  rw [monomialValues, AddEquiv.addMonoidHomCongrLeft_apply, AddMonoidHom.comp_apply,
-    AddMonoidHom.coe_ofClass, AddEquiv.additiveMultiplicative_symm_apply,
+  rw [monomialValues, AddEquiv.addMonoidHomCongrLeft_apply, AddMonoidHom.comp_apply]
+  simp only [AddMonoidHom.coe_ofClass, AddEquiv.additiveMultiplicative_symm_apply,
     DiagonalizableGroup.tangentAddHomEquiv_apply,
-    DiagonalizableGroup.characterToTangentDual_apply, toMul_ofMul,
-    algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, BialgEquiv.toBialgHom_eq_ofClass,
-    BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
-    toAdd_ofAdd, LaurentPolynomial.T]
+    DiagonalizableGroup.characterToTangentDual_apply, toMul_ofMul]
+  rw [algEquivSelf_derivationComp_apply]
+  simp only [BialgHom.coe_toAlgHom, BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass,
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single, toAdd_ofAdd, LaurentPolynomial.T]
 
 /-- Two tangent derivations of the Laurent polynomial algebra are equal if they agree on `T`. -/
 @[ext]
@@ -133,13 +133,15 @@ private theorem tangentCoordinate_surjective :
     Function.Surjective (tangentCoordinate (R := R) (B := B)) := by
   intro b
   let f := (zmultiplesHom B b).comp (AddEquiv.additiveMultiplicative ℤ).toAddMonoidHom
-  refine ⟨derivationComp (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom
-    (DiagonalizableGroup.tangentAddHomEquiv.symm f), ?_⟩
-  rw [tangentCoordinate_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
-    BialgEquiv.toBialgHom_eq_ofClass, BialgHom.coe_ofClass, LaurentPolynomial.T,
-    AddMonoidAlgebra.toMultiplicativeBialgEquiv_single,
-    DiagonalizableGroup.tangentAddHomEquiv_symm_apply_single]
-  simp only [f, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+  let e := AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+  refine ⟨derivationComp e.toBialgHom (DiagonalizableGroup.tangentAddHomEquiv.symm f), ?_⟩
+  have he : e.toBialgHom.comp e.symm.toBialgHom = BialgHom.id R _ :=
+    BialgHom.ext fun x ↦ e.apply_symm_apply x
+  rw [tangentCoordinate_apply, ← monomialValues_apply, monomialValues,
+    derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ he,
+    LinearEquiv.apply_symm_apply, AddEquiv.addMonoidHomCongrLeft_apply]
+  simp only [f, AddMonoidHom.comp_apply, AddMonoidHom.coe_ofClass,
+    AddEquiv.additiveMultiplicative_symm_apply, AddEquiv.coe_toAddMonoidHom,
     AddEquiv.additiveMultiplicative_apply, toMul_ofMul, toAdd_ofAdd, zmultiplesHom_apply,
     one_zsmul]
 
@@ -155,10 +157,10 @@ noncomputable def tangentLinearEquiv : Derivation R H C ≃ₗ[B] B :=
 theorem tangentLinearEquiv_apply (d : Derivation R H C) :
     tangentLinearEquiv d =
       CounitAlgebra.algEquivSelf R H B (d (LaurentPolynomial.T 1)) := by
-  have h := LinearEquiv.ofBijective_apply tangentCoordinate
-    (hf := ⟨fun _ _ h => derivation_ext ((CounitAlgebra.algEquivSelf R H B).injective h),
-      tangentCoordinate_surjective⟩) d
-  exact h.trans (tangentCoordinate_apply d)
+  unfold tangentLinearEquiv
+  -- Matching the constructor unfolds Function.Bijective. Its forward map tangentCoordinate
+  -- evaluates on the Laurent generator by definition.
+  erw [LinearEquiv.ofBijective_apply]
 
 /-- The derivation corresponding to `b : B` takes the Laurent monomial `Tⁿ` to `n • b`.
 Values are transported to `B` through `CounitAlgebra.algEquivSelf`; in particular, the values

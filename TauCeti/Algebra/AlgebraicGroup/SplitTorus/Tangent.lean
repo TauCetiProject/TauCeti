@@ -283,7 +283,7 @@ theorem existsUnique_characterToTangentDual_eq_iff [Finite I] [CharZero B]
       rw [characterToTangentDual_apply, algEquivSelf_tangentBasis_single, hn]
       simp only [m, toMul_ofMul, toAdd_ofAdd, x, Finsupp.coe_equivFunOnFinite_symm]
     have : Module.Free ℤ (Additive (Multiplicative (I →₀ ℤ))) :=
-      inferInstanceAs (Module.Free ℤ (I →₀ ℤ))
+      .of_equiv (AddEquiv.additiveMultiplicative (I →₀ ℤ)).symm.toIntLinearEquiv
     exact ⟨m, hm, fun k hk ↦ characterToTangentDual_injective R B (hk.trans hm.symm)⟩
 
 /-- Every tangent vector is the sum of its coordinate values times the coordinate

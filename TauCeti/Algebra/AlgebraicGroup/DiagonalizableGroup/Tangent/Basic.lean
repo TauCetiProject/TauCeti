@@ -22,8 +22,9 @@ The differential of characters is additive: `Derivation.algEquivSelf_apply_singl
 values of a tangent vector at products and inverses.
 
 `tangentAddHomEquiv` identifies tangent derivations with additive maps
-`Additive X →+ B` by a `B`-linear equivalence. With exponents in `ℤ` this
-identifies the tangent space of `𝔾ₘ` with `B`.
+`Additive X →+ B` by a `B`-linear equivalence. When `B` is a ring, taking
+exponents in `ℤ` and evaluating at `1` identifies the tangent space of `𝔾ₘ`
+with `B`. See `TauCeti.MultiplicativeGroup.tangentLinearEquiv`.
 
 For an additive character group `X` and a coefficient ring `B`, `tangentLinearEquiv`
 expresses the same correspondence using `ℤ`-linear maps on `X`. Changing the character
@@ -200,9 +201,10 @@ def tangentAddHomEquiv : Derivation R A C ≃ₗ[B] (Additive X →+ B) :=
 @[simp]
 theorem tangentAddHomEquiv_apply (d : Derivation R A C) (m : Additive X) :
     tangentAddHomEquiv d m = characterToTangentDual R B m d := by
-  have h := LinearEquiv.ofBijective_apply monomialValues
-    (hf := ⟨monomialValues_injective, monomialValues_surjective⟩) d
-  exact (DFunLike.congr_fun h m).trans (monomialValues_apply d m)
+  unfold tangentAddHomEquiv
+  -- The constructor stores the two components of Function.Bijective as a conjunction.
+  erw [LinearEquiv.ofBijective_apply]
+  exact monomialValues_apply d m
 
 /-- The tangent vector associated to an additive function differentiates each
 monomial to the value of that function on its exponent. -/
@@ -244,11 +246,13 @@ theorem tangentLinearEquiv_apply
       CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative X)) B
         (d (MonoidAlgebra.single (.ofAdd x) 1)) := by
   rw [tangentLinearEquiv, LinearEquiv.trans_apply]
-  -- Comparing the additive instances on X and Additive (Multiplicative X) needs unfolding.
-  erw [LinearEquiv.trans_apply, addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap,
-    AddEquiv.addMonoidHomCongrLeftLinearEquiv_apply,
-    AddEquiv.additiveMultiplicative_symm_apply, tangentAddHomEquiv_apply,
-    characterToTangentDual_apply, toMul_ofMul]
+  -- The second composition uses the additive structure on Additive (Multiplicative X).
+  erw [LinearEquiv.trans_apply]
+  simp only [addMonoidHomLequivInt_apply, AddMonoidHom.coe_toIntLinearMap]
+  -- The same mismatch occurs when evaluating the change of domain. After removing the
+  -- type tags, the monomial evaluation in tangentAddHomEquiv is definitional.
+  erw [AddEquiv.addMonoidHomCongrLeftLinearEquiv_apply,
+    AddEquiv.additiveMultiplicative_symm_apply]
 
 /-- The tangent vector of an additive map `c` differentiates the character `x` to `c x`. -/
 -- Apply before the underlying algebra equivalence is unfolded.
