@@ -17,7 +17,14 @@ Let a closed normal subgroup act on a group by left multiplication.
 Right multiplication by a subgroup element scales each s-finite measure
 invariant under left multiplication by the subgroup. The factor is the
 modular character of that element. An orbit cutoff reduces
-the formula to the same one for Haar measure on the subgroup.
+the formula to the same one for Haar measure on the subgroup. For a Haar measure of the whole group
+it says that the modular character of the subgroup is the restriction of that of the group
+(`Subgroup.modularCharacter_coe_of_normal`). When the subgroup is the whole group, it gives the
+translation formulas for s-finite invariant measures, which need not be finite on compact sets
+(`MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_sFinite`,
+`MeasureTheory.Measure.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite`). So an s-finite right
+invariant measure is invariant under left multiplication by each subgroup on which the modular
+character is trivial (`Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`).
 -/
 
 public section
@@ -73,5 +80,55 @@ theorem Measure.map_right_mul_eq_modularCharacter_smul_of_normal [LocallyCompact
     lintegral_prod (fun p : G × N ↦ f (p.2 • p.1)) (hf.comp hp.measurable).aemeasurable,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   exact lintegral_congr fun x ↦ lintegral_smul_mul_right ν b x f
+
+omit [MeasurableSpace G] [BorelSpace G] in
+variable (N) in
+/-- **The modular character of a closed normal subgroup** `N` is the restriction of that of `G`. -/
+theorem _root_.Subgroup.modularCharacter_coe_of_normal [LocallyCompactSpace N] (n : N) :
+    Measure.modularCharacter (n : G) = Measure.modularCharacter n := by
+  borelize G
+  rw [TauCeti.modularCharacter_apply,
+    Measure.modularCharacterFun_eq_haarScalarFactor (Measure.haar : Measure G)]
+  simp [Measure.map_right_mul_eq_modularCharacter_smul_of_normal]
+
+/-- Right translation scales every s-finite left invariant measure by the modular character. -/
+theorem Measure.map_right_mul_eq_modularCharacter_smul_of_sFinite (μ : Measure G) [SFinite μ]
+    [μ.IsMulLeftInvariant] (a : G) : μ.map (· * a) = Measure.modularCharacter a • μ := by
+  have h_closed : IsClosed ((⊤ : Subgroup G) : Set G) := by simp
+  have : LocallyCompactSpace (⊤ : Subgroup G) := h_closed.locallyCompactSpace
+  have h := μ.map_right_mul_eq_modularCharacter_smul_of_normal
+    (⟨a, Subgroup.mem_top a⟩ : (⊤ : Subgroup G))
+  rwa [← Subgroup.modularCharacter_coe_of_normal] at h
+
+/-- Left translation scales every s-finite right invariant measure by the modular character of the
+inverse. -/
+theorem Measure.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite (μ : Measure G) [SFinite μ]
+    [μ.IsMulRightInvariant] (a : G) : μ.map (a * ·) = Measure.modularCharacter a⁻¹ • μ :=
+  μ.map_left_mul_eq_modularCharacter_inv_smul_of_inv a <|
+    μ.inv.map_right_mul_eq_modularCharacter_smul_of_sFinite a⁻¹
+
+/-- If the modular character is trivial, every s-finite left invariant measure is right invariant.
+For Haar measures on a σ-compact group see
+`MeasureTheory.Measure.isMulRightInvariant_of_modularCharacter_eq_one`. -/
+theorem Measure.isMulRightInvariant_of_modularCharacter_eq_one_of_sFinite (μ : Measure G)
+    [SFinite μ] [μ.IsMulLeftInvariant] (h : ∀ g : G, Measure.modularCharacter g = 1) :
+    μ.IsMulRightInvariant :=
+  ⟨fun g ↦ by rw [μ.map_right_mul_eq_modularCharacter_smul_of_sFinite, h, one_smul]⟩
+
+/-- If the modular character is trivial, every s-finite right invariant measure is left
+invariant. -/
+theorem Measure.isMulLeftInvariant_of_modularCharacter_eq_one_of_sFinite (μ : Measure G)
+    [SFinite μ] [μ.IsMulRightInvariant] (h : ∀ g : G, Measure.modularCharacter g = 1) :
+    μ.IsMulLeftInvariant :=
+  ⟨fun g ↦ by rw [μ.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite, h, one_smul]⟩
+
+/-- Every s-finite right invariant measure, for instance a right Haar measure, is invariant under
+left multiplication by each subgroup on which the modular character is trivial. -/
+theorem _root_.Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter (H : Subgroup G)
+    (hH : H ≤ (Measure.modularCharacter (G := G)).ker) (μ : Measure G) [SFinite μ]
+    [μ.IsMulRightInvariant] : SMulInvariantMeasure H G μ := by
+  refine ((smulInvariantMeasure_tfae H μ).out 1 6).2 fun h ↦ ?_
+  simpa [Subgroup.smul_def, MonoidHom.mem_ker.1 (hH h.property)] using
+    μ.map_left_mul_eq_modularCharacter_inv_smul_of_sFinite (h : G)
 
 end MeasureTheory

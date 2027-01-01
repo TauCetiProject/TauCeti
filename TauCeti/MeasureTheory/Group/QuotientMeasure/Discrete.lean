@@ -59,6 +59,15 @@ Every nonzero finite right invariant measure on `Γ \ G` is the quotient measure
 * `Subgroup.measurePreserving_quotientMk_mul`: if `Γ \ G` has finite volume, the invariant measure
   on `Γ \ G` is reproduced by left multiplication by a random element of `G` whose law is
   compatible with `Γ`.
+* `Subgroup.isFiniteMeasureOnCompacts_quotientMeasure_count`: the quotient measure on `Γ \ G` of a
+  measure on `G`, finite on compact sets and invariant under left multiplication by `Γ`, is finite
+  on compact sets.
+* `Subgroup.smulInvariantMeasure_quotientMeasure_count`: if the measure on `G` is s-finite, right
+  invariant and invariant under left multiplication by `Γ`, then the quotient measure is right
+  invariant.
+* `Subgroup.exists_unique_quotientMeasure_count`: for each right invariant measure on `G`, finite on
+  compact sets and invariant under left multiplication by `Γ`, there is a unique right invariant
+  measure on `Γ \ G`, finite on compact sets, for which the unfolding formula holds.
 * `Subgroup.quotientMeasureEqMeasurePreimage_map_quotientRightRelHomeomorphQuotientLeftRel`:
   inversion carries the quotient measure on `Γ \ G` to that on `G ⧸ Γ`.
 * `Subgroup.integral_automorphize_map_quotientRightRelHomeomorphQuotientLeftRel`: inversion carries
@@ -169,6 +178,40 @@ end Countable
 
 /-! ### Discrete subgroups -/
 
+section SigmaCompact
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [SigmaCompactSpace G]
+  [T2Space G] [MeasurableSpace G] [BorelSpace G] (Γ : Subgroup G) [DiscreteTopology Γ]
+  (μ : Measure G) [SMulInvariantMeasure Γ G μ]
+
+/-- For a discrete subgroup `Γ` with counting measure and a measure `μ` on `G`, finite on compact
+sets and preserved by left multiplication by `Γ`, the quotient measure on `Γ \ G` is finite on
+compact sets. -/
+@[to_additive /-- For a discrete additive subgroup `Γ` with counting measure and a measure `μ` on
+`G`, finite on compact sets and preserved by left addition by `Γ`, the quotient measure on `Γ \ G`
+is finite on compact sets. -/]
+instance isFiniteMeasureOnCompacts_quotientMeasure_count [LocallyCompactSpace G]
+    [IsFiniteMeasureOnCompacts μ] :
+    IsFiniteMeasureOnCompacts ((count : Measure Γ).quotientMeasure μ) :=
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  Measure.isFiniteMeasureOnCompacts_quotientMeasure measurePreserving_cutoffMeasure
+
+/-- For a discrete subgroup `Γ` with counting measure and an s-finite right invariant measure `μ` on
+`G` preserved by left multiplication by `Γ`, the quotient measure on `Γ \ G` is right invariant. -/
+@[to_additive /-- For a discrete additive subgroup `Γ` with counting measure and an s-finite right
+invariant measure `μ` on `G` preserved by left addition by `Γ`, the quotient measure on `Γ \ G` is
+right invariant. -/]
+instance smulInvariantMeasure_quotientMeasure_count [SFinite μ] [μ.IsMulRightInvariant] :
+    SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ((count : Measure Γ).quotientMeasure μ) :=
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  have : MeasurableSMul₂ Γ G := measurableSMul₂_of_countable
+  Measure.smulInvariantMeasure_quotientMeasure measurePreserving_cutoffMeasure _
+
+end SigmaCompact
+
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   (Γ : Subgroup G) [DiscreteTopology Γ] (μ : Measure G)
@@ -217,6 +260,38 @@ theorem integral_quotientMeasure_count_tsum [SFinite μ]
   have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
   simpa only [Subgroup.smul_def, smul_eq_mul] using
     Measure.integral_quotientMeasure_count_tsum (H := Γ) μ hf
+
+/-- **The invariant measure on `Γ \ G`.** Let `Γ` be a discrete subgroup of `G`, and `μ` a right
+invariant measure on `G`, finite on compact sets and preserved by left multiplication by `Γ`. There
+is exactly one right invariant measure `ρ` on `Γ \ G`, finite on compact sets, with
+`∫_G f dμ = ∫_{Γ \ G} ∑_γ f(γ g) dρ` for every compactly supported continuous `f`. It is
+`Measure.count.quotientMeasure μ`. If the modular character of `G` is trivial on `Γ`, every right
+Haar measure on `G` is preserved by left multiplication by `Γ`
+(`Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter`). -/
+@[to_additive /-- **The invariant measure on `Γ \ G`.** Let `Γ` be a discrete additive subgroup of
+`G`, and `μ` a right invariant measure on `G`, finite on compact sets and preserved by left addition
+by `Γ`. There is exactly one right invariant measure `ρ` on `Γ \ G`, finite on compact sets, with
+`∫_G f dμ = ∫_{Γ \ G} ∑_γ f(γ + g) dρ` for every compactly supported continuous `f`. It is
+`Measure.count.addQuotientMeasure μ`. -/]
+theorem exists_unique_quotientMeasure_count [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ] :
+    ∃! ρ : Measure (orbitRel.Quotient Γ G), IsFiniteMeasureOnCompacts ρ ∧
+      SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient Γ G) ρ ∧
+      ∀ f : G → ℝ, Continuous f → HasCompactSupport f →
+        ∫ g, f g ∂μ = ∫ q, ∑' γ : Γ, f (γ * q.out) ∂ρ := by
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have : IsClosed (Γ : Set G) := Γ.isClosed_of_discreteTopology
+  refine ⟨(count : Measure Γ).quotientMeasure μ, ⟨inferInstance, inferInstance, fun f hf hfc ↦
+    (Γ.integral_quotientMeasure_count_tsum μ (hf.integrable_of_hasCompactSupport hfc)).symm⟩,
+    fun ρ ⟨_, _, hρ⟩ ↦ eq_quotientMeasure_of_integral_eq fun f hf hfc ↦ ?_⟩
+  rw [hρ f hf hfc]
+  simp only [Subgroup.smul_def, smul_eq_mul]
+  refine integral_congr_ae <| .of_forall fun q ↦ integral_count_eq_tsum ?_
+  -- `γ ↦ f (γ q)` is continuous with compact support on the closed subgroup `Γ`.
+  have h_emb : Topology.IsClosedEmbedding ((↑) : Γ → G) := this.isClosedEmbedding_subtypeVal
+  have h_supp : HasCompactSupport fun γ : Γ ↦ f (γ * q.out) := by
+    simpa only [Function.comp_def, Homeomorph.coe_mulRight] using
+      (hfc.comp_homeomorph (Homeomorph.mulRight q.out)).comp_isClosedEmbedding h_emb
+  exact (by fun_prop : Continuous fun γ : Γ ↦ f (γ * q.out)).integrable_of_hasCompactSupport h_supp
 
 end Invariant
 

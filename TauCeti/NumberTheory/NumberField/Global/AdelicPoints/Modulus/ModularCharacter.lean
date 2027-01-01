@@ -15,7 +15,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Separation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Unimodular
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
-import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
 import TauCeti.MeasureTheory.Group.ModularCharacter.Prod
 import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Basic
 import TauCeti.NumberTheory.LocalField.AdjointModulus.ModularCharacter
@@ -67,6 +67,12 @@ Haar measure on any of them is right invariant.
   are products of the local ones.
 * `TauCeti.AdelicPoints.modularCharacter_eq_adjointModulus`: the modular character of `G(𝔸_K)` is
   the modulus of `G`.
+* `WithConv.modularCharacter_diagonal_eq_one`,
+  `TauCeti.AdelicPoints.modularCharacter_normOne_eq_one`: it is trivial on `G(K)`, and
+  `G(𝔸_K)^1` is unimodular.
+* `MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne`,
+  `MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne`: an s-finite measure on
+  `G(𝔸_K)^1`, for instance a Haar measure, is left invariant if and only if it is right invariant.
 * `TauCeti.AdelicPoints.modularCharacter_quotientPointsSubgroup_eq_adjointModulus`: for a closed
   subgroup `M` of `G`, the modular character of `M(𝔸_K) ⊆ G(𝔸_K)` is the modulus of `M`.
 * `TauCeti.AdelicPoints.modularCharacter_infinitePoints_eq_one`,
@@ -180,6 +186,41 @@ theorem modularCharacter_eq_adjointModulus (x : AdelicPoints (𝓞 K) K H) :
     refine (NNReal.toRealHom.toMonoidHom.map_finprod_of_injective NNReal.coe_injective _).trans
       (finprod_congr fun v ↦ ?_)
     simp
+
+/-! ### Rational points and the norm-one subgroup -/
+
+/-- The modular character of `G(𝔸_K)` is trivial at rational points, by the product formula. -/
+@[simp]
+theorem _root_.WithConv.modularCharacter_diagonal_eq_one (γ : WithConv (H →ₐ[K] K)) :
+    modularCharacter (diagonal (𝓞 K) K H γ) = 1 := by
+  simp [modularCharacter_eq_adjointModulus]
+
+/-- The modular character of `G(𝔸_K)` is trivial on `G(K)`. -/
+theorem range_diagonal_le_ker_modularCharacter :
+    (diagonal (𝓞 K) K H).range ≤ (modularCharacter (G := AdelicPoints (𝓞 K) K H)).ker := by
+  rintro _ ⟨γ, rfl⟩
+  exact MonoidHom.mem_ker.2 γ.modularCharacter_diagonal_eq_one
+
+/-- **The norm-one group `G(𝔸_K)^1` is unimodular**, for every affine group `G` of finite type over
+a number field `K`. -/
+@[simp]
+theorem modularCharacter_normOne_eq_one (x : normOne K H) : modularCharacter x = 1 := by
+  rw [← Subgroup.modularCharacter_coe_of_normal, modularCharacter_eq_adjointModulus,
+    adjointModulus_eq_one_of_mem_normOne x.property, Units.val_one]
+
+/-- Every s-finite left invariant measure on `G(𝔸_K)^1` is right invariant, for every affine group
+`G` of finite type over a number field `K`. -/
+instance _root_.MeasureTheory.Measure.isMulRightInvariant_adelicPointsNormOne
+    [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
+    [SFinite μ] [μ.IsMulLeftInvariant] : μ.IsMulRightInvariant :=
+  μ.isMulRightInvariant_of_modularCharacter_eq_one_of_sFinite modularCharacter_normOne_eq_one
+
+/-- Every s-finite right invariant measure on `G(𝔸_K)^1` is left invariant, for every affine group
+`G` of finite type over a number field `K`. -/
+instance _root_.MeasureTheory.Measure.isMulLeftInvariant_adelicPointsNormOne
+    [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
+    [SFinite μ] [μ.IsMulRightInvariant] : μ.IsMulLeftInvariant :=
+  μ.isMulLeftInvariant_of_modularCharacter_eq_one_of_sFinite modularCharacter_normOne_eq_one
 
 /-! ### Reductive groups -/
 
