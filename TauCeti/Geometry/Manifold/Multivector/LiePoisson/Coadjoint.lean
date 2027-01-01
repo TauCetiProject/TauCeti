@@ -53,8 +53,7 @@ theorem isPoissonMap_smul (g : G) :
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   refine MultivectorField.isPoissonMap_liePoisson (dualEquiv I G) (dualEquiv I G)
     (tangentAd (I := I) g⁻¹ : GroupLieAlgebra I G →ₗ⁅ℝ⁆ GroupLieAlgebra I G) _ fun a ξ ↦ ?_
-  refine (DFunLike.congr_fun (dualEquiv_smul g a) ξ).trans ?_
-  rw [coadjointRepresentation_apply]
-  exact congrArg _ (tangentAd_apply g⁻¹ ξ).symm
+  rw [Diffeomorph.coe_coe, Diffeomorph.smul_apply, dualEquiv_smul, coadjointRepresentation_apply,
+    LieEquiv.coe_toLieHom, tangentAd_apply]
 
 end TauCeti.Lie.CoadjointModule
