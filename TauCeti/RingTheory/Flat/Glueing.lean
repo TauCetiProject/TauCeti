@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Flat.Tensor
@@ -16,6 +17,7 @@ import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Regular.TensorProduct
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Glueing flatness along a nonzerodivisor
@@ -41,6 +43,7 @@ to those of `R`, but `M` is not flat over `R`.
 * `Module.Flat.of_isLocalizedModule_of_flat_quotSMulTop`: the glueing of flatness.
 * `Module.FaithfullyFlat.of_isLocalizedModule_of_faithfullyFlat_quotSMulTop`: the glueing of
   faithful flatness.
+* `RingHom.FaithfullyFlat.of_isLocalizationAway_of_ker_eq_span`: the same for a ring homomorphism.
 
 ## Implementation notes
 
@@ -128,6 +131,53 @@ theorem of_isLocalizedModule_of_faithfullyFlat_quotSMulTop (g : M →ₗ[R] Mₓ
     have := Submodule.localized'_smul Rₓ (.powers x) g ⊤ 𝔪
     rw [h, Submodule.localized'_top, Ideal.localized'_eq_map] at this
     exact this.symm
+
+/-- **Glueing faithful flatness of a ring homomorphism along a nonzerodivisor.** Let `f : R →+* S`
+be a ring homomorphism and `x ∈ R` such that `x` and `f x` are nonzerodivisors. Suppose that the
+ring homomorphism `R[1/x] → S[1/f x]` induced by `f` is faithfully flat, and so is the ring
+homomorphism `R₀ → S₀` induced by `f` on quotients `R₀` and `S₀` of `R` and `S` by `(x)` and
+`(f x)`. Then `f` is faithfully flat. -/
+theorem _root_.RingHom.FaithfullyFlat.of_isLocalizationAway_of_ker_eq_span
+    {R S Rₓ Sₓ R₀ S₀ : Type*} [CommRing R] [CommRing S] [CommRing Rₓ] [CommRing Sₓ] [CommRing R₀]
+    [CommRing S₀] {f : R →+* S} {x : R} (hxR : IsSMulRegular R x) (hxS : IsSMulRegular S (f x))
+    [Algebra R Rₓ] [IsLocalization.Away x Rₓ] [Algebra S Sₓ] [IsLocalization.Away (f x) Sₓ]
+    {g : Rₓ →+* Sₓ} (hg : g.FaithfullyFlat)
+    (hgf : g.comp (algebraMap R Rₓ) = (algebraMap S Sₓ).comp f)
+    {π : R →+* R₀} (hπ : Function.Surjective π) (hπx : RingHom.ker π = Ideal.span {x})
+    {ρ : S →+* S₀} (hρ : Function.Surjective ρ) (hρx : RingHom.ker ρ = Ideal.span {f x})
+    {h : R₀ →+* S₀} (hh : h.FaithfullyFlat) (hhf : h.comp π = ρ.comp f) : f.FaithfullyFlat := by
+  -- Identify `R₀` with `R ⧸ (x)`, and regard `S₀` as a faithfully flat algebra over it.
+  let e : R ⧸ Ideal.span {x} ≃+* R₀ :=
+    (Ideal.quotEquivOfEq hπx.symm).trans (RingHom.quotientKerEquivOfSurjective hπ)
+  have he (r : R) : h (e (Ideal.Quotient.mk _ r)) = ρ (f r) := RingHom.congr_fun hhf r
+  have hh' : (h.comp e.toRingHom).FaithfullyFlat :=
+    .comp (.of_bijective e.bijective) hh
+  algebraize [f, g, h.comp e.toRingHom, (algebraMap S Sₓ).comp f, ρ.comp f]
+  have : IsScalarTower R Rₓ Sₓ := .of_algebraMap_eq' hgf.symm
+  have : IsScalarTower R (R ⧸ Ideal.span {x}) S₀ := .of_algebraMap_eq fun r ↦ (he r).symm
+  have : IsScalarTower R S Sₓ := .of_algebraMap_eq' rfl
+  have : IsLocalization (Algebra.algebraMapSubmonoid S (.powers x)) Sₓ := by
+    rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers]
+    exact ‹IsLocalization.Away (f x) Sₓ›
+  have := isLocalizedModule_iff_isLocalization (S := Submonoid.powers x) (A := S) (Aₛ := Sₓ)
+    |>.mpr ‹_›
+  -- `S ⧸ x S` is `S₀`, as a module over `R ⧸ (x)`.
+  let ρ' : S →ₗ[R] S₀ := (AlgHom.mk' ρ fun r s ↦ by
+    simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]).toLinearMap
+  have hρ' : LinearMap.ker ρ' = x • (⊤ : Submodule R S) := by
+    ext s
+    have : ρ s = 0 ↔ s ∈ Ideal.span {f x} := by rw [← hρx, RingHom.mem_ker]
+    refine this.trans ?_
+    rw [Ideal.mem_span_singleton', Submodule.mem_smul_pointwise_iff_exists]
+    simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
+  let E : QuotSMulTop x S ≃ₗ[R ⧸ Ideal.span {x}] S₀ :=
+    ((Submodule.quotEquivOfEq _ _ hρ'.symm).trans
+      (ρ'.quotKerEquivOfSurjective hρ)).extendScalarsOfSurjective Ideal.Quotient.mk_surjective
+  have : Module.FaithfullyFlat (R ⧸ Ideal.span {x}) (QuotSMulTop x S) := .of_linearEquiv _ _ E
+  have hxS' : IsSMulRegular S x :=
+    .of_map f (fun _ ↦ by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra]) hxS
+  exact of_isLocalizedModule_of_faithfullyFlat_quotSMulTop Rₓ
+    (IsScalarTower.toAlgHom R S Sₓ).toLinearMap hxR hxS'
 
 end FaithfullyFlat
 
