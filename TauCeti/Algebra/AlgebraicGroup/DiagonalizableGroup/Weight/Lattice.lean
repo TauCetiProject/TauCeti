@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Module.Lattice.Full
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+import Mathlib.Algebra.Ring.Hom.InjSurj
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Basis
+import TauCeti.Algebra.Coalgebra.Comodule.StableLattice
+
+/-!
+# Weight bases of stable lattices
+
+Let `R` be a principal ideal domain with fraction field `F`, let `G = Spec C` be a flat affine group
+scheme over `R`, and let `D(X) → G` be a homomorphism from a diagonalizable group, given by
+`π : C → R[X]`. A finite-dimensional representation `V` of the generic fibre of `G` has a full
+`R`-lattice that is a representation of `G`. This file proves that the lattice has an `R`-basis of
+weight vectors for `D(X)`. It is also an `F`-basis of `V`, by
+`Module.Basis.extendOfIsFullLattice`, and consists of weight vectors of `V` of the same weights.
+
+So the matrices of the points of `G` in `V` can be computed in a basis which is adapted both to the
+integral structure and to the weights.
+
+## Main results
+
+* `TauCeti.DiagonalizableGroup.coe_mem_weightSpace_of_mem_weightSpace`: weight vectors of a stable
+  lattice are weight vectors of the representation of the generic fibre.
+* `TauCeti.DiagonalizableGroup.exists_isFullLattice_basis_mem_weightSpace`: the existence of stable
+  lattices with a basis of weight vectors.
+
+## References
+
+* J.-P. Serre, *Groupe de Grothendieck des schémas en groupes réductifs déployés*, Publ. Math.
+  IHÉS 34 (1968), §1.5 and §3.4, for stable lattices in representations of split reductive groups
+  and their weights.
+-/
+
+public section
+
+open scoped TensorProduct
+open Module
+
+namespace TauCeti.DiagonalizableGroup
+
+section RestrictScalars
+
+variable {R A C X V : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Semiring C]
+  [Bialgebra R C] [Module.Flat R C] [CommMonoid X] [AddCommMonoid V] [Module A V] [Module R V]
+  [IsScalarTower R A V] [Comodule A (A ⊗[R] C) V] (π : C →ₐc[R] MonoidAlgebra R X)
+
+/-- **Weight vectors of a subcomodule over `R` are weight vectors over `A`.** Let `V` be a comodule
+over the base change `A ⊗[R] C`, and `L` a subcomodule of its restriction to `R`. A vector of `L` of
+weight `x` for `π : C → R[X]` has weight `x` in `V` for the base change of `π` to `A`. -/
+theorem coe_mem_weightSpace_of_mem_weightSpace
+    (L : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V); Subcomodule R C V)
+    {v : L} {x : X}
+    (hv : letI := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V)
+      v ∈ weightSpace L π.toCoalgHom x) :
+    (v : V) ∈ weightSpace V (π.monoidAlgebraBaseChange A).toCoalgHom x := by
+  let := Comodule.restrictScalars (R := R) (A := A) (C := C) (M := V)
+  let := Comodule.baseChange (R := R) (H := C) (M := L) A
+  have h : (1 ⊗ₜ[R] v : A ⊗[R] L) ∈ weightSpace (A ⊗[R] L)
+      (π.monoidAlgebraBaseChange A).toCoalgHom x := by
+    rw [weightSpace_monoidAlgebraBaseChange]
+    exact Submodule.tmul_mem_baseChange_of_mem 1 hv
+  simpa using map_mem_weightSpace (π.monoidAlgebraBaseChange A).toCoalgHom
+    (Comodule.Hom.liftBaseChangeEquiv (A := A) L.subtype) h
+
+end RestrictScalars
+
+variable {R F C X : Type*} {V : Type*} [CommRing R] [IsPrincipalIdealRing R]
+  [Field F] [Algebra R F] [IsFractionRing R F] [Ring C] [Bialgebra R C] [Module.Flat R C]
+  [CommMonoid X] [AddCommGroup V] [Module F V] [Module R V] [IsScalarTower R F V]
+  [Comodule F (F ⊗[R] C) V] [Module.Finite F V]
+
+variable (V) in
+/-- **Stable lattices with a basis of weight vectors.** Let `G = Spec C` be a flat affine group
+scheme over a principal ideal domain `R` with fraction field `F`, and let `π : C → R[X]` give a
+homomorphism `D(X) → G`. Every finite-dimensional representation `V` of the generic fibre of `G` has
+a full `R`-lattice that is a representation of `G` and has an `R`-basis of weight vectors. -/
+theorem exists_isFullLattice_basis_mem_weightSpace (π : C →ₐc[R] MonoidAlgebra R X) :
+    letI := Comodule.restrictScalars (R := R) (A := F) (C := C) (M := V)
+    ∃ (L : Subcomodule R C V) (_ : L.toSubmodule.IsFullLattice F) (n : ℕ)
+      (b : Basis (Fin n) R L) (wt : Fin n → X), ∀ i, b i ∈ weightSpace L π.toCoalgHom (wt i) := by
+  let := Comodule.restrictScalars (R := R) (A := F) (C := C) (M := V)
+  have : IsDomain R := (IsFractionRing.injective R F).isDomain _
+  obtain ⟨L, -, hL⟩ := Subcomodule.exists_le_isFullLattice (O := R) (C := C) (V := V) F
+    Submodule.fg_bot
+  have : Module.Finite R L := Module.Finite.iff_fg.mpr hL.fg
+  have : Module.IsTorsionFree R V := .trans_faithfulSMul R F V
+  have : Module.IsTorsionFree R L := L.toSubmodule.instIsTorsionFree
+  obtain ⟨ι, _, b, wt, hb⟩ := exists_basis_mem_weightSpace L π.toCoalgHom
+  exact ⟨L, hL, _, b.reindex (Fintype.equivFin ι), wt ∘ (Fintype.equivFin ι).symm,
+    fun i ↦ by simpa using hb _⟩
+
+end TauCeti.DiagonalizableGroup

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # Bases of weight vectors for a diagonalizable group
@@ -14,8 +15,8 @@ Let `V` be a comodule over a coalgebra `C` and let `π : C → R[X]` be a coalge
 instance the coordinate morphism of a homomorphism `D(X) → G`. This file describes the weight spaces
 `TauCeti.DiagonalizableGroup.weightSpace V π x` through a basis of `V` consisting of weight vectors.
 The basis vectors of weight `x` span the `x`-weight space, so the multiplicity of `x` is the number
-of basis vectors of weight `x`. Every finite-dimensional `V` over a field has such a
-basis.
+of basis vectors of weight `x`. Every finite torsion-free `V` over a principal ideal domain has such
+a basis, and so does every finite-dimensional `V` over a field.
 
 ## Main statements
 
@@ -25,8 +26,8 @@ basis.
   space is the number of basis vectors of weight `x`.
 * `Module.Basis.diagonalizableGroupWeightSpace_ne_bot_iff`: the weights are the weights of the
   basis vectors.
-* `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace`: a finite-dimensional comodule has a
-  basis of weight vectors.
+* `TauCeti.DiagonalizableGroup.exists_basis_mem_weightSpace`: a finite torsion-free comodule
+  over a principal ideal domain has a basis of weight vectors.
 
 ## References
 
@@ -82,16 +83,20 @@ theorem _root_.Module.Basis.diagonalizableGroupWeightSpace_ne_bot_iff [Nontrivia
 
 end Semiring
 
-variable {k C : Type*} {V : Type w} {X : Type v} [Field k] [AddCommMonoid C] [Module k C]
-  [Coalgebra k C] [AddCommGroup V] [Module k V] [Comodule k C V] (π : C →ₗc[k] MonoidAlgebra k X)
+variable {R C : Type*} {V : Type w} {X : Type v} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+  [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommGroup V] [Module R V] [Comodule R C V]
+  (π : C →ₗc[R] MonoidAlgebra R X)
 
 variable (V) in
-/-- **Every finite-dimensional comodule has a basis of weight vectors.** -/
-theorem exists_basis_mem_weightSpace [Module.Finite k V] :
-    ∃ (ι : Type (max v w)) (_ : Fintype ι) (b : Basis ι k V) (wt : ι → X),
+/-- **Finite torsion-free comodules have a basis of weight vectors**, over a principal ideal domain.
+In particular every finite-dimensional comodule over a field has one. -/
+theorem exists_basis_mem_weightSpace [Module.Finite R V] [Module.IsTorsionFree R V] :
+    ∃ (ι : Type (max v w)) (_ : Fintype ι) (b : Basis ι R V) (wt : ι → X),
       ∀ i, b i ∈ weightSpace V π (wt i) := by
-  simp only [weightSpace_eq_comoduleWeightSpace]
-  let : Comodule k (MonoidAlgebra k X) V := Comodule.Corestrict π
-  exact Comodule.exists_basis_mem_weightSpace k X V
+  classical
+  let b := (isInternal_weightSpace V π).collectedBasis fun x ↦
+    Module.Free.chooseBasis R (weightSpace V π x)
+  have := Module.Finite.finite_basis b
+  exact ⟨_, Fintype.ofFinite _, b, Sigma.fst, (isInternal_weightSpace V π).collectedBasis_mem _⟩
 
 end TauCeti.DiagonalizableGroup
