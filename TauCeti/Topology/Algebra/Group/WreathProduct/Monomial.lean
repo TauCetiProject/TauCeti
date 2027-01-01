@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.Group.TransversalWord
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import TauCeti.GroupTheory.Index.Map
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
@@ -67,7 +66,7 @@ theorem isOpen_ker_map_comp_monomialHom [TopologicalSpace G] [SeparatelyContinuo
   have : U.FiniteIndex := finiteIndex_of_finite_quotient
   have := finiteIndex_normalizer_map_subtype U f.ker
   rw [ker_map_comp_monomialHom]
-  exact isOpen_normalCore (isOpen_map_subtype hU hf)
+  exact isOpen_normalCore (by rw [coe_map]; exact hU.isOpenMap_subtypeVal _ hf)
 
 /-- The continuous monomial homomorphism for an open subgroup and a chosen transversal. -/
 noncomputable def monomialContinuousHom [TopologicalSpace G] [SeparatelyContinuousMul G]
