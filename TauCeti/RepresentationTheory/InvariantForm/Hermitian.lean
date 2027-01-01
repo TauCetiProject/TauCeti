@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.SesquilinearForm.Complex
+public import Mathlib.Algebra.Order.Star.Basic
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.Algebra.MonoidAlgebra.SesquilinearForm
@@ -24,26 +25,24 @@ the invariant forms are a submodule of all sesquilinear forms, and summing an ar
 the group makes it invariant, exactly as
 `TauCeti/RepresentationTheory/InvariantForm/SumOfConjugates.lean` does for a bilinear form.
 
-Positivity is what asks for more, and the second half of the file is over `ℂ`.  There a positive
-invariant form has to be Hermitian rather than bilinear: a `ℂ`-bilinear form satisfies
-`B (I • x) (I • x) = -B x x`, so it is never positive on the diagonal unless it vanishes there.
-The sum of the coordinate Hermitian forms over the conjugates is **positive definite**, because each
-summand is nonnegative and a sum of nonnegative complex numbers vanishes only when every summand
-does -- the Hermitian counterpart of the positive definiteness of a conjugate sum over an ordered
-field, `Representation.posDef_toQuadraticMap_sumOfConjugatesForm`.  So the construction gives an
-invariant inner product outright.
+Positivity is what asks for more, and the second half of the file is over a star-ordered ring, such
+as `ℝ` or `ℂ`.  Over `ℂ` a positive invariant form has to be Hermitian rather than bilinear: a
+`ℂ`-bilinear form satisfies `B (I • x) (I • x) = -B x x`, so it is never positive on the diagonal
+unless it vanishes there.  The sum of the coordinate Hermitian forms over the conjugates is
+**positive definite**, because each summand is nonnegative and a sum of nonnegative elements
+vanishes only when every summand does -- the Hermitian counterpart of the positive definiteness of a
+conjugate sum over an ordered field, `Representation.posDef_toQuadraticMap_sumOfConjugatesForm`.  So
+the construction gives an invariant inner product outright.
 
-Positive semidefiniteness is Mathlib's `LinearMap.IsPosSemidef` for the complex order (activate it
-with `open scoped ComplexOrder`), which packages Hermitian symmetry `conj (H x y) = H y x`
-(`LinearMap.IsSymm` for the conjugation `starRingEnd ℂ`) together with `0 ≤ H x x`.  Definiteness
-is carried separately as `H x x ≠ 0` off the origin, which is the form the Schur-lemma argument
-downstream consumes.
+Positive semidefiniteness is Mathlib's `LinearMap.IsPosSemidef`, which packages Hermitian symmetry
+`conj (H x y) = H y x` (`LinearMap.IsSymm` for the conjugation `starRingEnd R`) together with
+`0 ≤ H x x`; for the order on `ℂ` use `open scoped ComplexOrder`.  Definiteness is carried
+separately as `H x x ≠ 0` off the origin, which is the form the Schur-lemma argument downstream
+consumes.
 
-The positivity half is stated over `ℂ` rather than over an `RCLike` field.  The order that
-`LinearMap.IsPosSemidef` needs is the one `Complex.partialOrder` supplies in the `ComplexOrder`
-scope, and `RCLike` supplies a second, lower-priority partial order in the same scope; stating the
-positivity results over `RCLike` would fix the wrong one of the two for the `ℂ`-only consumer,
-`TauCeti/RepresentationTheory/InvariantForm/StructureMap.lean`.
+The positivity half takes the order of the scalars as an argument rather than working over an
+`RCLike` field.  The `ComplexOrder` scope supplies two instances of the order on `ℂ`,
+`Complex.partialOrder` and the one of `RCLike`, and the statements apply to both.
 
 ## Main definitions
 
@@ -63,7 +62,8 @@ positivity results over `RCLike` would fix the wrong one of the two for the `ℂ
 * `Representation.isInvariantSesqForm_iff_of_closure_eq_top`: invariance may be tested on a
   generating set of the group.
 * `Representation.exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero`: **a
-  complex representation of a finite group carries a positive definite invariant Hermitian
+  representation of a finite group on a projective module over a star-ordered ring with proper star,
+  for instance on a vector space over `ℝ` or `ℂ`, carries a positive definite invariant Hermitian
   form.**  This is the unitarian trick for a finite group, with the undivided sum in
   place of the average.
 * `Representation.IsInvariantSesqForm.nondegenerate`: a nonzero invariant sesquilinear form on an
@@ -101,8 +101,6 @@ class inner product of complex forms.
 -/
 
 public section
-
-open scoped ComplexOrder
 
 open TauCeti
 
@@ -364,8 +362,9 @@ end GroupAlgebra
 
 section Positivity
 
-variable {G V : Type*} [Monoid G] [Fintype G] [AddCommMonoid V] [Module ℂ V]
-  {ρ : Representation ℂ G V} {H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ}
+variable {R G V : Type*} [CommSemiring R] [StarRing R] [PartialOrder R] [IsOrderedAddMonoid R]
+  [Monoid G] [Fintype G] [AddCommMonoid V] [Module R V]
+  {ρ : Representation R G V} {H : V →ₗ⋆[R] V →ₗ[R] R}
 
 /-- The sum over the conjugates of a nonnegative form is nonnegative. -/
 theorem isNonneg_sumOfConjugatesSesqForm (hH : H.IsNonneg) :
@@ -396,32 +395,38 @@ end Positivity
 
 section Existence
 
-variable {G V : Type*} [Group G] [Finite G] [AddCommGroup V] [Module ℂ V]
+variable {R G V : Type*} [CommSemiring R] [StarRing R] [PartialOrder R] [StarOrderedRing R]
+  [IsProperStar R] [Group G] [Finite G] [AddCommMonoid V] [Module R V] [Module.Projective R V]
 
-/-- **A complex representation of a finite group carries a positive definite invariant Hermitian
-form**: some `ρ`-invariant sesquilinear form on `V` is positive semidefinite and nonzero at every
-nonzero vector.  The space `V` need not be finite-dimensional.
+/-- **A representation of a finite group carries a positive definite invariant Hermitian form**, on
+a projective module over a star-ordered ring with proper star, for instance on a vector space over
+`ℝ` or `ℂ`: some `ρ`-invariant sesquilinear form on `V` is positive semidefinite and nonzero at
+every nonzero vector.  The module `V` need not be finitely generated.
 
 This is the unitarian trick for a finite group, with the undivided sum over the group in place of
 the average, so no invertibility of the group order is needed.  Its bilinear counterpart over an
 ordered field is `Representation.exists_isInvariantForm_isSymm_ne_zero`; over `ℂ` the form has to be
 Hermitian, since a `ℂ`-bilinear form satisfies `B (I • x) (I • x) = -B x x` and so cannot be
 positive on the diagonal. -/
-theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero (ρ : Representation ℂ G V) :
-    ∃ H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ,
+theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero (ρ : Representation R G V) :
+    ∃ H : V →ₗ⋆[R] V →ₗ[R] R,
       IsInvariantSesqForm ρ H ∧ H.IsPosSemidef ∧ ∀ x : V, x ≠ 0 → H x x ≠ 0 := by
   classical
   have : Fintype G := Fintype.ofFinite G
-  -- Sum the coordinate Hermitian form `H₀ x y = ∑ i, conj (b.repr x i) * b.repr y i` of a basis
-  -- over the conjugates; the sum stays nonnegative, and definite by its summand at `g = 1`.
-  set b := Module.Free.chooseBasis ℂ V with _
-  let e := b.repr ≪≫ₗ (MonoidAlgebra.coeffLinearEquiv ℂ).symm
-  set H₀ : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ :=
-    (MonoidAlgebra.sesqForm.compl₂ e.toLinearMap).comp e.toLinearMap
+  -- Embed `V` in a free module by `s`, and sum the form `H₀ x y = ∑ i, conj (s x i) * s y i` over
+  -- the conjugates; the sum stays nonnegative, and definite by its summand at `g = 1`.
+  obtain ⟨s, hs⟩ := Module.projective_def.1 ‹Module.Projective R V›
+  let e := (MonoidAlgebra.coeffLinearEquiv R).symm.toLinearMap ∘ₗ s
+  have he : Function.Injective e :=
+    (MonoidAlgebra.coeffLinearEquiv R).symm.injective.comp hs.injective
+  set H₀ : V →ₗ⋆[R] V →ₗ[R] R :=
+    (MonoidAlgebra.sesqForm.compl₂ e).comp e
   have hH₀nonneg : H₀.IsNonneg := ⟨fun x => MonoidAlgebra.sesqForm_self_nonneg (e x)⟩
-  have hH₀symm : H₀.IsSymm := hH₀nonneg.isSymm
+  have hH₀symm : H₀.IsSymm := ⟨fun x y => by
+    simp only [H₀, LinearMap.comp_apply, LinearMap.compl₂_apply, starRingEnd_apply,
+      MonoidAlgebra.star_sesqForm]⟩
   have hH₀def : ∀ x : V, H₀ x x = 0 → x = 0 := fun x hx =>
-    e.map_eq_zero_iff.mp (MonoidAlgebra.sesqForm_self_eq_zero.mp hx)
+    (map_eq_zero_iff e he).mp (MonoidAlgebra.sesqForm_self_eq_zero.mp hx)
   refine ⟨sumOfConjugatesSesqForm ρ H₀, isInvariantSesqForm_sumOfConjugatesSesqForm ρ H₀,
     isPosSemidef_sumOfConjugatesSesqForm ⟨hH₀symm, hH₀nonneg⟩, fun x hx hzero => hx ?_⟩
   exact hH₀def x
