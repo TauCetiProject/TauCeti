@@ -75,6 +75,11 @@ theorem IsMaximalTorus.baseChange_weilRestriction {H : _root_.CommHopfAlgCat.{u}
     rw [mem_kerOfSurjective, CommHopfAlgCat.hom_conjugateMap]
     -- `conjugate τ H` is by definition `baseChange H`, for the algebra structure given by `τ`.
     exact (CommHopfAlgCat.mem_baseChangeHopfIdeal_iff T x).symm
-  exact hker ▸ hT.baseChange_of_algebraicClosure (AlgebraicClosure Ω)
+  -- Embed the algebraic closure of `L` over `τ`, to extend scalars from there.
+  let φ : AlgebraicClosure L →ₐ[L] AlgebraicClosure Ω := IsAlgClosed.lift
+  let _ : Algebra (AlgebraicClosure L) (AlgebraicClosure Ω) := φ.toAlgebra
+  have : IsScalarTower L (AlgebraicClosure L) (AlgebraicClosure Ω) := .of_algHom φ
+  exact hker ▸ (isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (AlgebraicClosure Ω)).mp
+    (hT.baseChange (AlgebraicClosure Ω))
 
 end TauCeti.HopfIdeal

@@ -48,8 +48,6 @@ injective (`RingHom.injective_of_surjective_of_isNoetherianRing`), so `T_K = T'`
   torus stays maximal after any field extension.
 * `TauCeti.HopfIdeal.IsMaximalTorus.of_baseChange_of_isAlgebraic`: a closed subgroup which becomes a
   maximal torus after an algebraic extension is a maximal torus.
-* `TauCeti.HopfIdeal.IsMaximalTorus.baseChange_of_algebraicClosure`: a closed subgroup which is a
-  maximal torus over an algebraic closure is a maximal torus over every field extension.
 * `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_of_maximal_points`: a split torus over a
   ring is maximal on a geometric fiber if its points there are a maximal commutative subgroup.
 
@@ -196,26 +194,6 @@ theorem IsMaximalTorus.of_baseChange_of_isAlgebraic {L : Type u} [Field L] [Alge
       (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I)) : IsMaximalTorus k H I :=
   isMaximalTorus_of_baseChange I _ (Iso.refl _)
     (.of_quotient_baseChangeHopfIdeal hI.torus) (map_id _) hI
-
-/-- **A maximal torus over an algebraic closure is one over every extension.** If a closed subgroup
-of an affine group of finite type over `k` becomes a maximal torus over an algebraic closure of `k`,
-then it becomes a maximal torus over every field extension `K` of `k`. It is not enough that it is a
-maximal torus over `k`. -/
-theorem IsMaximalTorus.baseChange_of_algebraicClosure
-    (hI : IsMaximalTorus (AlgebraicClosure k)
-      (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) I))
-    (K : Type u) [Field K] [Algebra k K] :
-    IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H)
-      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
-  -- Extend scalars to an algebraic closure of `K`, and descend from there to `K`.
-  let φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K := IsAlgClosed.lift
-  let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toAlgebra
-  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) := .of_algHom φ
-  exact .of_baseChange_of_isAlgebraic (L := AlgebraicClosure K)
-    ((isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (AlgebraicClosure K)).mpr
-      ((isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (AlgebraicClosure K)).mp
-        (hI.baseChange (AlgebraicClosure K))))
 
 end HopfIdeal
 
