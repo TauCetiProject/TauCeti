@@ -82,8 +82,7 @@ theorem map_baseChange_cartan {f : A₀ →ₗ⁅K⁆ Matrix n n K}
   induction t with
   | add x y hx hy => simp only [map_add, hx, hy, Matrix.diagonal_add]
   | tmul x y =>
-    rw [LinearMap.baseChange_tmul, ← mul_one x, ← smul_eq_mul, ← TensorProduct.smul_tmul',
-      map_smul, hf]
+    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul x, map_smul, hf]
     ext a a'
     by_cases h : a = a' <;> simp [h, Matrix.diagonal, mul_comm]
 
@@ -137,10 +136,8 @@ theorem injective_of_span_eq_top {f : A₀ →ₗ⁅K⁆ Matrix n n K}
   rw [baseChangeEquiv_symm_apply, map_add, map_baseChange_cartan hf,
     Finsupp.sum_fintype _ _ (by simp), map_sum] at hx
   have hentry (a a' : n) := congrFun (congrFun hx a) a'
-  have hsmul (i : ι) : f (g i ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i) = g i • f e[i] := by
-    rw [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  simp only [hsmul, Matrix.add_apply, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
-    Matrix.zero_apply] at hentry
+  simp only [TensorProduct.tmul_eq_smul_one_tmul (g _), map_smul, Matrix.add_apply,
+    Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] at hentry
   have ht : t = 0 := by
     have := Module.IsReflexive.of_isPerfPair P.toLinearMap.flip
     have : Module.Free ℤ Y := inferInstance
