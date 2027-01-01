@@ -26,6 +26,16 @@ namespace BialgHom
 
 universe u
 
+/-- The cotangent space at the identity of the dynamic Levi is finitely generated
+over the base ring if that of the parabolic is. -/
+theorem finite_cotangentSpace_leviGroup {R H : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] (l : H →ₐc[R] LaurentPolynomial R)
+    [Module.Finite R (Bialgebra.CotangentSpace R l.parabolicGroup)] :
+    Module.Finite R (Bialgebra.CotangentSpace R l.leviGroup) :=
+  Module.Finite.of_surjective _
+    (Bialgebra.cotangentSpaceMap_surjective (CommHopfAlgCat.quotientMapOfLe_surjective
+      (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)))
+
 variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
   (l : H →ₐc[R] LaurentPolynomial R)
 

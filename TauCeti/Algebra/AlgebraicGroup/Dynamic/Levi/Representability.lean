@@ -199,3 +199,14 @@ theorem quotientPointsHom_leviPointsIso_inv_app_apply
     (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l) (fun A ↦ levi A l) _ A g
 
 end TauCeti.Cocharacter
+
+namespace BialgHom
+
+open TauCeti TauCeti.Cocharacter
+
+/-- The affine group representing the dynamic Levi of a cocharacter. -/
+noncomputable abbrev leviGroup {R H : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+    (l : H →ₐc[R] LaurentPolynomial R) :=
+  CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l)
+
+end BialgHom

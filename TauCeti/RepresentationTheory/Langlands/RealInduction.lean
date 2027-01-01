@@ -1,13 +1,11 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Cotangent
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.RealModulus
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.RealModulus
 public import TauCeti.RepresentationTheory.Coinduced.KFinite
 
 /-!
@@ -26,35 +24,9 @@ public section
 
 noncomputable section
 
-open TauCeti TauCeti.Cocharacter WithConv BialgHom Derivation Representation
+open TauCeti TauCeti.Cocharacter WithConv Representation
 
-namespace TauCeti.Langlands.RealInduction
-
-section
-
-universe u
-
-variable {R A : Type u} [CommRing R] [CommRing A] [HopfAlgebra R A]
-  (l : A →ₐc[R] LaurentPolynomial R)
-
-/-- The represented dynamic parabolic of a cocharacter. -/
-abbrev parabolicGroup :=
-  CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R A) (parabolicDefiningHopfIdeal l)
-
-/-- The represented dynamic Levi of a cocharacter. -/
-abbrev leviGroup :=
-  CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R A) (leviDefiningHopfIdeal l)
-
-/-- The Levi is closed in the parabolic, so its cotangent space is a quotient
-of that of the parabolic. -/
-theorem finite_cotangentSpace_leviGroup
-    [Module.Finite R (Bialgebra.CotangentSpace R (parabolicGroup l))] :
-    Module.Finite R (Bialgebra.CotangentSpace R (leviGroup l)) :=
-  Module.Finite.of_surjective _
-    (Bialgebra.cotangentSpaceMap_surjective (CommHopfAlgCat.quotientMapOfLe_surjective
-      (_root_.CommHopfAlgCat.of R A) (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)))
-
-end
+namespace BialgHom
 
 attribute [local instance] finite_cotangentSpace_leviGroup
 
@@ -72,55 +44,26 @@ variable {V : Type*} [AddCommMonoid V] [Module ℂ V]
 def normalizedAction : Representation ℂ (WithConv (parabolicGroup l →ₐ[ℝ] ℝ)) V :=
   charTwist (φ).realHalfModulus (σ.comp (mapDomain φ))
 
+/-- The normalized action as a character twist of the inflated representation. -/
+theorem normalizedAction_def :
+    l.normalizedAction σ = charTwist (φ).realHalfModulus (σ.comp (mapDomain φ)) :=
+  (rfl)
+
+@[simp]
 theorem normalizedAction_apply (p : WithConv (parabolicGroup l →ₐ[ℝ] ℝ)) (v : V) :
     normalizedAction l σ p v = ((φ).realHalfModulus p : ℂ) • σ (mapDomain φ p) v := by
   rw [normalizedAction, charTwist_apply_apply, MonoidHom.comp_apply]
 
 end
 
-attribute [local instance] adjointComodule
-
-private def unipotentEquiv :
-    ↥(φ).dualCotangentIntertwiner.ker.toSubmodule ≃ₗ[ℝ] unipotentLieIdeal (B := ℝ) l :=
-  (LinearEquiv.ofEq _ _ (by
-    rw [IntertwiningMap.ker_toSubmodule, toLinearMap_dualCotangentIntertwiner])).trans
-      l.parabolicLimitKerEquivUnipotentLieIdeal
-
-private theorem coe_unipotentEquiv_apply (x : (φ).dualCotangentIntertwiner.ker.toSubmodule) :
-    (unipotentEquiv l x).val =
-      HopfIdeal.quotientLieEquiv (parabolicDefiningHopfIdeal l) (cotangentLinearEquiv x.val) := by
-  rw [unipotentEquiv, LinearEquiv.trans_apply,
-    coe_parabolicLimitKerEquivUnipotentLieIdeal_apply]
-  rfl
-
-/-- The adjoint action on the Lie algebra of the dynamic unipotent subgroup. -/
-def unipotentAdjoint : Representation ℝ (WithConv (parabolicGroup l →ₐ[ℝ] ℝ))
-    (unipotentLieIdeal (B := ℝ) l) :=
-  (unipotentEquiv l).conjRingEquiv.toMonoidHom.comp
-    (φ).dualCotangentIntertwiner.ker.toRepresentation
-
-/-- In the Lie algebra of the parabolic this is the actual adjoint action. -/
-theorem coe_unipotentAdjoint_apply (p : WithConv (parabolicGroup l →ₐ[ℝ] ℝ))
-    (v : unipotentLieIdeal (B := ℝ) l) :
-    (unipotentAdjoint l p v).val =
-      HopfIdeal.quotientLieEquiv (parabolicDefiningHopfIdeal l)
-        (adjointRepresentation ℝ (parabolicGroup l) ℝ p
-          ((HopfIdeal.quotientLieEquiv (parabolicDefiningHopfIdeal l)).symm v.val)) := by
-  obtain ⟨x, rfl⟩ := (unipotentEquiv l).surjective v
-  change (unipotentEquiv l ((φ).dualCotangentIntertwiner.ker.toRepresentation p
-    ((unipotentEquiv l).symm (unipotentEquiv l x)))).val = _
-  rw [LinearEquiv.symm_apply_apply, coe_unipotentEquiv_apply, coe_unipotentEquiv_apply,
-    LieEquiv.symm_apply_apply]
-  exact congrArg _ (cotangentLinearEquiv_basePointsRepresentation p x.val)
-
-/-- The normalizing factor is the positive square root of the absolute determinant on
-the Lie algebra of the kernel of the dynamic Levi projection. -/
-theorem realHalfModulus_eq_sqrt_det (p : WithConv (parabolicGroup l →ₐ[ℝ] ℝ)) :
-    ((φ).realHalfModulus p : ℂ) =
-      Real.sqrt |LinearMap.det (unipotentAdjoint l p)| := by
-  rw [coe_realHalfModulus_apply]
-  congr 3
-  exact (LinearMap.det_conj _ (unipotentEquiv l)).symm
+/-- Left covariance in normalized induction already holds on all coinduced functions. -/
+theorem coindV_val_mul_left_normalizedAction {G W : Type*} [Monoid G] [AddCommMonoid W]
+    [Module ℂ W] {e : WithConv (l.parabolicGroup →ₐ[ℝ] ℝ) →* G}
+    {σ : Representation ℂ (WithConv (l.leviGroup →ₐ[ℝ] ℝ)) W}
+    (f : coindV e (l.normalizedAction σ)) (p : WithConv (l.parabolicGroup →ₐ[ℝ] ℝ)) (x : G) :
+    f.val (e p * x) = (Real.sqrt |LinearMap.det (l.unipotentAdjoint ℝ p)| : ℂ) •
+      σ (mapDomain φ p) (f.val x) := by
+  rw [mem_coindV.mp f.property, normalizedAction_apply, realHalfModulus_eq_sqrt_abs_det]
 
 open Manifold
 open scoped Manifold ContDiff
@@ -138,8 +81,9 @@ theorem value_mul_left_normalizedAction
     (f : (kFiniteContMDiffCoind I e (normalizedAction l σ) κ).toSubmodule)
     (p : WithConv (parabolicGroup l →ₐ[ℝ] ℝ)) (x : G) :
     kFiniteContMDiffCoind.value f (e p * x) =
-      (Real.sqrt |LinearMap.det (unipotentAdjoint l p)| : ℂ) •
+      (Real.sqrt |LinearMap.det (l.unipotentAdjoint ℝ p)| : ℂ) •
         σ (mapDomain φ p) (kFiniteContMDiffCoind.value f x) := by
-  rw [kFiniteContMDiffCoind.value_mul_left, normalizedAction_apply, realHalfModulus_eq_sqrt_det]
+  rw [kFiniteContMDiffCoind.value_apply, kFiniteContMDiffCoind.value_apply]
+  exact l.coindV_val_mul_left_normalizedAction f.val.val p x
 
-end TauCeti.Langlands.RealInduction
+end BialgHom
