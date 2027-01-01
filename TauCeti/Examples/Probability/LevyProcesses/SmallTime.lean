@@ -116,12 +116,12 @@ example (hX : IsLevyProcessInLaw X P) {r : ℝ≥0}
   have hvan : ∃ ε > 0, ∀ x, |x| < ε → ratioRamp x = 0 :=
     ⟨1 / 2, by norm_num, fun x hx ↦ ratioRamp_eq_zero (le_abs_self x |>.trans hx.le)⟩
   refine ⟨fun t ↦ ?_, ?_, ?_, ?_⟩
-  · simp_rw [hX.integral_eval_eq_tsum_of_poisson h1 ratioRamp t, ratioRamp_natCast]
+  · simp_rw [hX.integral_eval_eq_tsum_of_poisson h1 ratioRamp t, ratioRamp_natCast, smul_eq_mul]
   · simpa [hf1, div_eq_mul_inv] using tendsto_integral_div_of_poisson hX h1 ratioRamp hvan
-  · have hg (k : ℕ) : |(k : ℝ) / (1 + k)| ≤ 1 := by
-      rw [abs_of_nonneg (by positivity)]
+  · have hg (k : ℕ) : ‖(k : ℝ) / (1 + k)‖ ≤ 1 := by
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       exact div_one_add_le_one (Nat.cast_nonneg k)
-    simpa [one_add_one_eq_two, div_eq_mul_inv] using
+    simpa [one_add_one_eq_two, div_eq_mul_inv, mul_comm] using
       Probability.tendsto_tsum_poisson_div hg (by simp) r
   · simp [integral_smul_nnreal_measure, NNReal.smul_def, hf1, div_eq_mul_inv]
 

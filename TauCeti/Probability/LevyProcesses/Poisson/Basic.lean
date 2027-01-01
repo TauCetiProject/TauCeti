@@ -80,11 +80,13 @@ theorem map_eval_eq_map_cast_poissonMeasure (hX : IsLevyProcessInLaw X P) {r : �
   exact hX.hasLevyTriplet_map (h1 ▸ hasLevyTriplet_map_cast_poissonMeasure r) t
 
 /-- If `X 1` has the Poisson law of mean `r`, then `E f(X t)` is the Poisson average
-`∑ e^{-t r} (t r)^k / k! f(k)`, for every `f`: the law of `X t` lives on the natural numbers, so no
-measurability of `f` is needed. -/
-theorem integral_eval_eq_tsum_of_poisson (hX : IsLevyProcessInLaw X P) {r : ℝ≥0}
-    (h1 : P.map (X 1) = (poissonMeasure r).map (Nat.cast : ℕ → ℝ)) (f : ℝ → ℝ) (t : ℝ≥0) :
-    ∫ ω, f (X t ω) ∂P = ∑' k : ℕ, Real.exp (-(t * r)) * (t * r) ^ k / k ! * f k := by
+`∑ e^{-t r} (t r)^k / k! f(k)`, for every `f` with values in a finite-dimensional real vector space:
+the law of `X t` lives on the natural numbers, so no measurability of `f` is needed. When `f (X t)`
+is not integrable, both sides are `0` by convention. -/
+theorem integral_eval_eq_tsum_of_poisson {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (hX : IsLevyProcessInLaw X P) {r : ℝ≥0}
+    (h1 : P.map (X 1) = (poissonMeasure r).map (Nat.cast : ℕ → ℝ)) (f : ℝ → E) (t : ℝ≥0) :
+    ∫ ω, f (X t ω) ∂P = ∑' k : ℕ, (Real.exp (-(t * r)) * (t * r) ^ k / k !) • f k := by
   have hmap := hX.map_eval_eq_map_cast_poissonMeasure h1 t
   have hf : AEStronglyMeasurable f (P.map (X t)) := by
     rw [hmap, MeasurableEmbedding.natCast.aestronglyMeasurable_map_iff]
