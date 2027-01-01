@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Localized.Embedding
+public import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
+import TauCeti.Analysis.Distribution.TestFunction.SynthesisCarrier.ContMDiff
 import TauCeti.Analysis.Sobolev.Conformal.Superposition
 import TauCeti.Analysis.Sobolev.QuasilinearSection.Parametric
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.TestFunction
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Frame
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.ChainRule
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 import all TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.Manifold.Parametric
@@ -28,8 +32,12 @@ the Baire category theorem, countably many such conditions can be imposed at the
 
 The Banach space is the carrier `TauCeti.SupportedInCarrier ((ℝ × ℝ) × V) ℝ ⊤ C` of smooth functions
 `h` supported in a compact set `C ⊆ U × V`, where `e : M → V` is a smooth embedding in a
-vector space. The function `h` perturbs `K_s` by the Hamiltonians `h(z, e x)`;
-see `TauCeti.Geometry.Symplectic.Hamiltonian.Localized.Embedding`.
+vector space. The function `h` perturbs `K_s` by the Hamiltonians `h(z, e x)`, which are smooth in
+`h`, `z` and `x` together (`TauCeti.contMDiff_supportedInCarrierMap_comp`). Their Hamiltonian vector
+fields are combinations of those of the coordinates of `e`, with coefficients the partial
+derivatives of `h(z, ·)` (`TauCeti.SmoothTwoForm.hamiltonianVectorField_comp_eq_sum`). If `M` is
+compact and boundaryless, there are `e` and `C` which serve all maps `u₀` at the same time
+(`TauCeti.exists_isSmoothEmbedding_compacts_forall_mem_interior`).
 
 ## Main results
 
@@ -52,7 +60,9 @@ see `TauCeti.Geometry.Symplectic.Hamiltonian.Localized.Embedding`.
 `(h, z, v) ↦ h(z, v)` is smooth. The Hamiltonian variations supported near the graph of `u₀` span
 the cokernel of the linearized operator `D`
 (`sup_span_conformalFrameHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem`). Each of them is the
-restriction to `M` of a smooth function supported in `C`, and the carrier is dense among these. So
+restriction to `M` of a smooth function supported in `C`
+(`Manifold.IsSmoothEmbedding.exists_contDiffMapSupportedIn_comp_eq`), and the carrier is dense among
+these. So
 the range of `D` and the variations by the carrier have a dense sum, which is all of `Lᵖ` since the
 range of `D` is closed of finite codimension. The Sard-Smale theorem for quasilinear equations
 (`TauCeti.exists_mem_nhds_isNowhereDense_forall_exists_ae_linearization_add_eq`) then applies.
