@@ -80,8 +80,10 @@ theorem fiberEquiv_fiberAwayNatCastEquiv :
         (B' ⊗[B] RelQuotient Λ₀ Λ),
       fiberEquiv (awayNatCastBaseChange_mono f h) (fiberAwayNatCastEquiv f rfl h F) =
         Ideal.DemazureFiltration.congr (Ideal.map_span_natCast _ n)
-          (relQuotientAwayNatCastBaseChangeEquiv f h) F :=
-  fun _ ↦ Equiv.apply_symm_apply ..
+          (relQuotientAwayNatCastBaseChangeEquiv f h) F := by
+  let := f.toAlgebra
+  intro F
+  rw [fiberAwayNatCastEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
 
 /-- A vector lies in the `i`-th member of the chain attached to a filtration `F` of
 `B' ⊗ (Λ₀ ⧸ Λ)` exactly when it is the image in `B'[1/n]^κ` of an element of `B' ⊗ Λ₀` whose class

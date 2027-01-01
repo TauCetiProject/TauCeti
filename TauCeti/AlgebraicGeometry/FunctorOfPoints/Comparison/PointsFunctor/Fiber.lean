@@ -71,6 +71,8 @@ private theorem comp_fst_comp_hom (g : Spec (.of T.obj) ⟶ pullback f.left q)
   have hT := Over.w (((perfectPointsFunctor p R).obj Y).map (perfectStructureMap T) s)
   rw [perfectPointsFunctor_obj_map_perfectStructureMap_left, hq] at hT
   rw [← Over.w f, Category.assoc, pullback.condition_assoc, ← Category.assoc, hg]
+  -- By definition of `perfectPointsFunctor` a point over `T` is a morphism over `Spec R` from the
+  -- object which `algSpec` attaches to `T`, so the right side of `hT` is its structure morphism.
   exact (Category.assoc ..).symm.trans hT
 
 /-- The projection to `Spec S` of a point `z` of `X ×_Y Spec S` with values in `T` is the structure

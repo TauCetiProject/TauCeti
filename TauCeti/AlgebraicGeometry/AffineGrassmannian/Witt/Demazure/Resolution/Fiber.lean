@@ -123,6 +123,7 @@ theorem wittDemazureResolutionLatticeFiberMap_app_apply (T : PerfectFpAlgCat.{u}
     (wittDemazureResolutionLatticeFiberMap hΛ).app T F =
       (DemazureSublattice.fiberAwayNatCastEquiv (B' := 𝕎 T.obj)
         (WittVector.map (algebraMap S.obj T.obj)) (awayNatCastBaseChange_standard _) hΛ F).val :=
+  -- Both the map and `latticeFiberEquiv` are defined by this equivalence.
   (rfl)
 
 /-- The `i`-th lattice of the chain attached to a Demazure filtration `F` of `W(T) ⊗ (W(S)ⁿ ⧸ Λ)`
@@ -171,11 +172,14 @@ theorem isFiber_perfectAlgebraWittDemazureResolutionToSchubert
   let i : perfectAlgebraSchubertWittLattice.{v, u} p n μ k ⟶
       perfectAlgebraWittLatticeFunctor p n k :=
     Functor.whiskerLeft _ (Functor.whiskerLeft _ (schubertWittLatticeSubfunctor p n μ).ι)
-  have : Mono i := (NatTrans.mono_iff_mono_app _).2 fun T ↦
-    (mono_iff_injective _).2 Subtype.val_injective
+  -- By definition whiskering with a functor does not change the components of a natural map, and
+  -- the components of `Subfunctor.ι` are the inclusions of subtypes.
+  have hi {T} (z : (perfectAlgebraSchubertWittLattice p n μ k).obj T) : i.app T z = z.val := rfl
+  have : Mono i := (NatTrans.mono_iff_mono_app _).2 fun T ↦ (mono_iff_injective _).2
+    fun z z' h ↦ Subtype.ext ((hi z).symm.trans (h.trans (hi z')))
   refine (FunctorOfPoints.Perfect.IsFiber.comp_mono_iff
     (π := perfectAlgebraWittDemazureResolutionToSchubert p n μ k) (g := y) i).1 ?_
-  rw [perfectAlgebraWittDemazureResolutionToSchubert_ι]
+  rw [hi, perfectAlgebraWittDemazureResolutionToSchubert_ι]
   exact isFiber_wittDemazureResolutionLatticeFiberMap _
 
 end TauCeti.AffineGrassmannian
