@@ -47,8 +47,9 @@ closed representatives are conjugate. By the Noetherian property they are gauge 
 
 ## Main results
 
-* `TauCeti.InvariantWordAlgebra.IsClosedRepresentative.ofFreeGroup_comp`: the substitution of words
-  in a closed representative.
+* `TauCeti.InvariantWordAlgebra.IsClosedRepresentative.exists_isPolystable_evalCocycle_eq`: a closed
+  representative that extends in exactly one way to each longer tuple gives a polystable crossed
+  cocycle with the evaluation `χ`.
 * `AlgHom.exists_isPolystable_evalCocycle_eq`: each character is the evaluation at a polystable
   crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.IsPolystable.evalCocycle_eq_iff_exists_smul_eq`: two polystable
@@ -87,85 +88,24 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x)}
   {Γ : Type w} [Group Γ] {η : Γ →* Q} {χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k}
 
-/-- **Substitution of words in a closed representative.** Let `z` be a closed representative of `χ`
-at `ε`. Let the part `z ∘ r` be a closed representative at `ε ∘ r`, and let each rational point that
-fixes this part fix `z`. Then the values at `z` of words `T j` are a closed representative of `χ` at
-the values of these words at `ε`, if the letters of the part `r` are among the words. -/
-theorem IsClosedRepresentative.ofFreeGroup_comp {n m l : ℕ} {ε : Fin m → Γ}
-    {z : Fin m → 𝐏[k, H].obj (.of k k)} (hz : IsClosedRepresentative φ hφ χ ε z)
-    {r : Fin n → Fin m} (hr : IsClosedRepresentative φ hφ χ (ε ∘ r) (z ∘ r))
-    (hstab : ∀ g : 𝐏[k, H].obj (.of k k),
-      (∀ i, g * z (r i) * (φ (.of k k) (η (ε (r i))) g)⁻¹ = z (r i)) →
-        ∀ j, g * z j * (φ (.of k k) (η (ε j)) g)⁻¹ = z j)
-    {T : Fin l → FreeGroup (Fin m)} {s : Fin n → Fin l} (hs : T ∘ s = FreeGroup.of ∘ r) :
-    IsClosedRepresentative φ hφ χ (FreeGroup.lift ε ∘ T)
-      (CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp (η.comp (FreeGroup.lift ε))) z ∘ T) := by
-  let c : CrossedCocycle ((φ (.of k k)).comp (η.comp (FreeGroup.lift ε))) :=
-    CrossedCocycle.ofFreeGroup z
-  have hθ : (η.comp (FreeGroup.lift ε)).comp (FreeGroup.lift T) =
-      η.comp (FreeGroup.lift (FreeGroup.lift ε ∘ T)) := FreeGroup.ext_hom _ _ fun i ↦ by simp
-  refine (isClosedRepresentative_iff_hasClosedGaugeOrbit rfl).2 ⟨?_, fun f ↦ ?_⟩
-  · have hr' := ((isClosedRepresentative_iff_hasClosedGaugeOrbit
-      (θ := (η.comp (FreeGroup.lift ε)).comp (FreeGroup.lift (FreeGroup.of ∘ r)))
-      (FreeGroup.ext_hom _ _ fun i ↦ by simp)).1 hr).1
-    have h := HasClosedGaugeOrbit.comapOfEq_lift (c := c) (δ := FreeGroup.of ∘ r)
-      (by
-        rw [c.comap_eq_ofFreeGroup]
-        simpa [c, Function.comp_def] using hr')
-      (fun g hg ↦ CrossedCocycle.ext_freeGroup fun j ↦ by
-        simpa [c] using hstab g (fun i ↦ by simpa [c] using hg i) j) hs hθ
-    convert h using 1
-    exact CrossedCocycle.ext_freeGroup fun i ↦ by simp [c]
-  · have hlift : (fun j ↦ ⟨c (T j), η (FreeGroup.lift ε (T j))⟩ :
-        Fin l → (points 𝐏[k, H] φ hφ).obj (.of k k)) =
-        FreeGroup.lift (fun i ↦ ⟨z i, η (ε i)⟩) ∘ T := by
-      rw [← CrossedCocycle.toSemidirectHom_ofFreeGroup (η := η.comp (FreeGroup.lift ε))
-        (fun i ↦ ⟨z i, η (ε i)⟩) (by simp)]
-      exact funext fun j ↦ SemidirectProduct.ext (by simp [c]) (by simp)
-    rw [← ι_substitute, ← (isClosedRepresentative_iff.1 hz).2]
-    exact (congrArg (f.val (.of k k)) hlift).trans (substitute_apply _ _ _ T f _ _).symm
-
-/-- **Words in an extension of a closed representative.** Let `x` be a closed representative of `χ`
-at `δ`, and let `(x, y)` be one at `(δ, ε)`. Let each rational point that fixes `x` fix `y`. Then
-for each word `w` in the letters of `(δ, ε)`, the value of `w` at `(x, y)` extends `x` to a closed
-representative of `χ` at `δ` and the value of `w` at `(δ, ε)`. -/
-theorem IsClosedRepresentative.append_ofFreeGroup {n m : ℕ} {δ : Fin n → Γ} {ε : Fin m → Γ}
-    {x : Fin n → 𝐏[k, H].obj (.of k k)} {y : Fin m → 𝐏[k, H].obj (.of k k)}
-    (hx : IsClosedRepresentative φ hφ χ δ x)
-    (hy : IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y))
-    (hstab : ∀ g : 𝐏[k, H].obj (.of k k),
-      (∀ i, g * x i * (φ (.of k k) (η (δ i)) g)⁻¹ = x i) →
-        ∀ j, g * y j * (φ (.of k k) (η (ε j)) g)⁻¹ = y j) (w : FreeGroup (Fin (n + m))) :
-    IsClosedRepresentative φ hφ χ
-      (Fin.append δ fun _ : Fin 1 ↦ FreeGroup.lift (Fin.append δ ε) w)
-      (Fin.append x fun _ ↦ CrossedCocycle.ofFreeGroup
-        (α := (φ (.of k k)).comp (η.comp (FreeGroup.lift (Fin.append δ ε))))
-          (Fin.append x y) w) := by
-  have hδε : Fin.append δ ε ∘ Fin.castAdd m = δ := funext (Fin.append_left δ ε)
-  have hxy : Fin.append x y ∘ Fin.castAdd m = x := funext (Fin.append_left x y)
-  have h := hy.ofFreeGroup_comp (r := Fin.castAdd m) (by rwa [hδε, hxy])
-    (fun g hg ↦ Fin.addCases (by simpa using hg) (by simpa using hstab g (by simpa using hg)))
-    (T := Fin.append (FreeGroup.of ∘ Fin.castAdd m) fun _ : Fin 1 ↦ w) (s := Fin.castAdd 1)
-    (funext (Fin.append_left _ _))
-  convert h using 1 <;> exact funext (Fin.addCases (by simp) (by simp))
-
 /-- Let `x` be a closed representative of `χ` at `δ` that extends in exactly one way to each longer
-tuple, and let each rational point that fixes `x` fix these extensions. Then the extensions of `x`
-by one entry are a crossed cocycle, and its values at a tuple `ε` are the extension of `x` to
-`(δ, ε)`. -/
+tuple. Then the extensions of `x` by one entry are a crossed cocycle, and its values at a tuple `ε`
+are the extension of `x` to `(δ, ε)`. -/
 private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → Γ}
     {x : Fin n → 𝐏[k, H].obj (.of k k)} (hx : IsClosedRepresentative φ hφ χ δ x)
     (hu : ∀ (m : ℕ) (ε : Fin m → Γ),
-      ∃! y, IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y))
-    (hstab : ∀ (m : ℕ) (ε : Fin m → Γ) (y : Fin m → 𝐏[k, H].obj (.of k k)),
-      IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y) →
-        ∀ g : 𝐏[k, H].obj (.of k k),
-          (∀ i, g * x i * (φ (.of k k) (η (δ i)) g)⁻¹ = x i) →
-            ∀ j, g * y j * (φ (.of k k) (η (ε j)) g)⁻¹ = y j) :
+      ∃! y, IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y)) :
     ∃ c : CrossedCocycle ((φ (.of k k)).comp η), (∀ i, c (δ i) = x i) ∧
       ∀ (m : ℕ) (ε : Fin m → Γ),
         IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x fun j ↦ c (ε j)) := by
   choose y hy hyu using hu
+  -- A rational point that fixes `x` moves an extension of `x` to an extension of `x`.
+  have hstab {m : ℕ} (ε : Fin m → Γ) (g : 𝐏[k, H].obj (.of k k))
+      (hg : ∀ i, g * x i * (φ (.of k k) (η (δ i)) g)⁻¹ = x i) (j : Fin m) :
+      g * y m ε j * (φ (.of k k) (η (ε j)) g)⁻¹ = y m ε j := by
+    refine congrFun (hyu m ε (fun j ↦ g * y m ε j * (φ (.of k k) (η (ε j)) g)⁻¹) ?_) j
+    convert (WithConv.isClosedRepresentative_conj_iff g).2 (hy m ε) using 1
+    exact funext (Fin.addCases (by simp [hg]) (by simp))
   -- The value at `γ` is the unique extension of `x` by one entry.
   let c₀ (γ : Γ) : 𝐏[k, H].obj (.of k k) := y 1 (fun _ ↦ γ) 0
   -- The values at words in `(δ, ε)` are the values of the cocycle of the free group.
@@ -173,7 +113,8 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
       c₀ (FreeGroup.lift (Fin.append δ ε) w) = CrossedCocycle.ofFreeGroup
         (α := (φ (.of k k)).comp (η.comp (FreeGroup.lift (Fin.append δ ε))))
         (Fin.append x (y m ε)) w :=
-    (congrFun (hyu 1 _ _ (hx.append_ofFreeGroup (hy m ε) (hstab m ε _ (hy m ε)) w)) 0).symm
+    (congrFun (hyu 1 _ _ ((hy m ε).append_ofFreeGroup
+      ((isClosedRepresentative_iff_hasClosedGaugeOrbit rfl).1 hx).1 (hstab ε) w)) 0).symm
   have hcε {m : ℕ} (ε : Fin m → Γ) (j : Fin m) : c₀ (ε j) = y m ε j := by
     simpa using key ε (.of (Fin.natAdd n j))
   refine ⟨⟨c₀, fun γ γ' ↦ ?_⟩, fun i ↦ ?_, fun m ε ↦ ?_⟩
@@ -185,6 +126,37 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
     rwa [FreeGroup.lift_apply_of, CrossedCocycle.ofFreeGroup_of, Fin.append_left,
       Fin.append_left] at h
   · simpa only [CrossedCocycle.coe_mk, hcε] using hy m ε
+
+/-- **Reconstruction from an extremal tuple.** Let `x` be a closed representative of `χ` at a tuple
+`δ` that extends in exactly one way to a closed representative at `(δ, ε)`, for each tuple `ε`. Then
+`χ` is the evaluation at a polystable crossed cocycle `c` that has the values `x` at `δ`, and the
+values of `c` at `ε` are the extension of `x`. Here `Spec H` does not have to be geometrically
+reductive. For a geometrically reductive group such a tuple exists, by
+`AlgHom.exists_forall_existsUnique_isClosedRepresentative_append`. -/
+theorem IsClosedRepresentative.exists_isPolystable_evalCocycle_eq {n : ℕ} {δ : Fin n → Γ}
+    {x : Fin n → 𝐏[k, H].obj (.of k k)} (hx : IsClosedRepresentative φ hφ χ δ x)
+    (hu : ∀ (m : ℕ) (ε : Fin m → Γ),
+      ∃! y, IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y)) :
+    ∃ c : CrossedCocycle ((φ (.of k k)).comp η), IsPolystable φ hφ c ∧
+      evalCocycle (hφ := hφ) c = χ ∧ (∀ i, c (δ i) = x i) ∧
+        ∀ (m : ℕ) (ε : Fin m → Γ),
+          IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x fun j ↦ c (ε j)) := by
+  obtain ⟨c, hcx, hc⟩ := exists_crossedCocycle_forall_apply_eq hx hu
+  have hχ : evalCocycle (hφ := hφ) c = χ := hom_ext fun {m} ε f ↦ by
+    have h := (isClosedRepresentative_iff.1 (hc m ε)).2 (reindex _ φ hφ (Fin.natAdd n) f)
+    have hε : Fin.append δ ε ∘ Fin.natAdd n = ε := funext (Fin.append_right δ ε)
+    rw [ι_reindex, hε] at h
+    rw [evalCocycle_ι, ← h]
+    refine (congrArg (f.val (.of k k)) (funext fun j ↦ ?_)).trans
+      (reindex_apply _ _ _ _ f _ _).symm
+    exact SemidirectProduct.ext
+      ((c.left_toSemidirectHom (ε j)).trans (Fin.append_right x (fun j ↦ c (ε j)) j).symm)
+      ((c.right_toSemidirectHom (ε j)).trans (congrArg η (Fin.append_right δ ε j)).symm)
+  refine ⟨c, isPolystable_iff.2 fun m ε ↦ ⟨n + m, Fin.append δ ε, Fin.natAdd n,
+    funext (Fin.append_right δ ε), isClosedRepresentative_evalCocycle_iff.1 ?_⟩, hχ, hcx, hc⟩
+  rw [hχ]
+  convert hc m ε using 1
+  exact funext (Fin.addCases (by simp [hcx]) (by simp))
 
 variable (χ) in
 /-- **Reconstruction of a crossed cocycle from its invariants.** Let `Spec H` be a geometrically
@@ -198,27 +170,8 @@ theorem _root_.AlgHom.exists_isPolystable_evalCocycle_eq
     ∃ c : CrossedCocycle ((φ (.of k k)).comp η), IsPolystable φ hφ c ∧
       evalCocycle (hφ := hφ) c = χ := by
   obtain ⟨n, δ, x, hx, hδ⟩ := χ.exists_forall_existsUnique_isClosedRepresentative_append hH
-  obtain ⟨c, hcx, hc⟩ := exists_crossedCocycle_forall_apply_eq hx (fun m ε ↦ (hδ m ε).1)
-    fun m ε ↦ (hδ m ε).2
-  obtain rfl : (fun i ↦ c (δ i)) = x := funext hcx
-  refine ⟨c, isPolystable_iff_exists_forall_smul_eq.2 ⟨n, δ, ?_, fun g hg ↦ ?_⟩, ?_⟩
-  · rw [c.comap_eq_ofFreeGroup]
-    simpa only [FreeGroup.lift_apply_of] using
-      ((isClosedRepresentative_iff_hasClosedGaugeOrbit rfl).1 hx).1
-  · exact CrossedCocycle.ext fun γ ↦ (CrossedCocycle.smul_apply g c γ).trans <|
-      (hδ 1 fun _ ↦ γ).2 _ (hc 1 _) g (fun i ↦ (CrossedCocycle.smul_apply g c (δ i)).symm.trans
-        (hg i)) 0
-  · refine hom_ext fun {m} ε f ↦ ?_
-    have h := (isClosedRepresentative_iff.1 (hc m ε)).2 (reindex _ φ hφ (Fin.natAdd n) f)
-    have hε : Fin.append δ ε ∘ Fin.natAdd n = ε := funext (Fin.append_right δ ε)
-    rw [ι_reindex, hε] at h
-    rw [evalCocycle_ι, ← h]
-    refine (congrArg (f.val (.of k k)) (funext fun j ↦ ?_)).trans
-      (reindex_apply _ _ _ _ f _ _).symm
-    exact SemidirectProduct.ext
-      ((c.left_toSemidirectHom (ε j)).trans
-        (Fin.append_right (fun i ↦ c (δ i)) (fun j ↦ c (ε j)) j).symm)
-      ((c.right_toSemidirectHom (ε j)).trans (congrArg η (Fin.append_right δ ε j)).symm)
+  obtain ⟨c, hc, hχ, -⟩ := hx.exists_isPolystable_evalCocycle_eq fun m ε ↦ (hδ m ε).1
+  exact ⟨c, hc, hχ⟩
 
 /-- **Uniqueness of the reconstruction.** Let `Spec H` be a geometrically reductive group of finite
 type over an algebraically closed field. Two polystable crossed cocycles have the same evaluation on
@@ -245,9 +198,9 @@ theorem _root_.TauCeti.crossedCocycleFunctor.IsPolystable.evalCocycle_eq_iff_exi
   rw [← hi, hg]
   exact CrossedCocycle.smul_apply g c _
 
-/-- **Characters of the invariant word algebra are gauge classes of crossed cocycles.** Let
-`Spec H` be a geometrically reductive group of finite type over an algebraically closed field `k`.
-The class of a polystable crossed cocycle `c` corresponds to the evaluation at `c`. -/
+/-- **Characters of the invariant word algebra are gauge classes of polystable crossed cocycles.**
+Let `Spec H` be a geometrically reductive group of finite type over an algebraically closed field
+`k`. The class of a polystable crossed cocycle `c` corresponds to the evaluation at `c`. -/
 noncomputable def polystableClassEquiv (hH : Bialgebra.IsGeometricallyReductive k H) :
     Quotient ((MulAction.orbitRel (𝐏[k, H].obj (.of k k))
       (CrossedCocycle ((φ (.of k k)).comp η))).comap

@@ -7,19 +7,19 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.CrossedCocycle
 import TauCeti.GroupTheory.Finiteness
-import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # Polystable crossed cocycles
 
 Let a monoid `Q` act on an affine group `G = Spec H` over `k`, and let `q : Γ →* Q` be a
-homomorphism. The crossed cocycles of `Γ` with values in `G` are the points of an affine scheme. If
-the group `Γ` is finitely generated and `G` is of finite type, then this scheme is of finite type,
-and one can ask if the gauge orbit of a crossed cocycle `c : Γ → G(k)` is closed in it. For a
-general group `Γ` this file uses the tuples of values instead. The crossed cocycle `c` is called
-polystable if each tuple of elements of `Γ` is a part of a tuple `ε` such that the orbit of the
-tuple `c ∘ ε` is closed. The name is the one of geometric invariant theory for a point with a closed
-orbit.
+homomorphism. If `Γ` is small relative to the universe of `H`, then the crossed cocycles of `Γ` with
+values in `G` are the points of an affine scheme in this universe. Without this condition, such a
+scheme does not always exist. If the group `Γ` is finitely generated and `G` is of finite type, then
+the scheme exists and is of finite type, and one can ask if the gauge orbit of a crossed cocycle
+`c : Γ → G(k)` is closed in it. For a general group `Γ` this file uses the tuples of values instead.
+The crossed cocycle `c` is called polystable if each tuple of elements of `Γ` is a part of a tuple
+`ε` such that the orbit of the tuple `c ∘ ε` is closed. The name is the one of geometric invariant
+theory for a point with a closed orbit.
 
 If `Γ` is finitely generated, then `c` is polystable exactly when its gauge orbit is closed. Over an
 algebraically closed field and for `G` of finite type, one tuple is sufficient for each `Γ`: `c` is
@@ -33,8 +33,9 @@ each gauge transformation that fixes the values of `c` at `δ` fixes `c`.
 
 ## Main results
 
-* `TauCeti.crossedCocycleFunctor.isPolystable_smul_iff`: the condition is invariant under gauge
-  transformations.
+* `TauCeti.crossedCocycleFunctor.isPolystable_congr`: the condition depends only on the action of
+  `Γ` on `G`.
+* `WithConv.isPolystable_smul_iff`: the condition is invariant under gauge transformations.
 * `TauCeti.crossedCocycleFunctor.IsPolystable.exists_forall_smul_eq` and
   `TauCeti.crossedCocycleFunctor.isPolystable_iff_exists_forall_smul_eq`: the criterion with one
   tuple.
@@ -86,9 +87,21 @@ theorem isPolystable_iff : IsPolystable φ hφ c ↔
         (c.comap (FreeGroup.lift ε)) :=
   Iff.rfl
 
+/-- Whether a crossed cocycle of `Γ` is polystable depends only on its values and on the action of
+`Γ` on `Spec H`, and not on the monoid `Q` through which `Γ` acts. -/
+theorem isPolystable_congr {Q' : Type*} [Monoid Q'] {φ' : ∀ R, Q' →* MulAut (𝐏[k, H].obj R)}
+    {hφ' : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q') (n : 𝐏[k, H].obj R),
+      𝐏[k, H].map f (φ' R q n) = φ' T q (𝐏[k, H].map f n)}
+    {q' : Γ →* Q'} (h : ∀ R, (φ R).comp q = (φ' R).comp q')
+    {c' : CrossedCocycle ((φ' (.of k k)).comp q')} (hc : ∀ γ, c γ = c' γ) :
+    IsPolystable φ hφ c ↔ IsPolystable φ' hφ' c' :=
+  forall₂_congr fun _ _ ↦ exists₃_congr fun _ ε _ ↦ and_congr_right' <|
+    hasClosedGaugeOrbit_congr (fun R ↦ by rw [← MonoidHom.comp_assoc, h, MonoidHom.comp_assoc])
+      fun w ↦ by rw [CrossedCocycle.comap_apply, CrossedCocycle.comap_apply, hc]
+
 /-- A gauge transform of a crossed cocycle is polystable exactly when the crossed cocycle is. -/
 @[simp]
-theorem isPolystable_smul_iff (g : 𝐏[k, H].obj (.of k k)) :
+theorem _root_.WithConv.isPolystable_smul_iff (g : 𝐏[k, H].obj (.of k k)) :
     IsPolystable φ hφ (g • c) ↔ IsPolystable φ hφ c := by
   refine forall₂_congr fun n δ ↦ exists₃_congr fun m ε t ↦ and_congr_right' ?_
   rw [CrossedCocycle.comap_smul]
@@ -112,8 +125,8 @@ a finitely generated group is polystable if and only if its gauge orbit is close
 theorem isPolystable_iff_hasClosedGaugeOrbit [Group.FG Γ] :
     IsPolystable φ hφ c ↔ HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _) c := by
   have key {m : ℕ} (ε : Fin m → Γ) (hε : Subgroup.closure (Set.range ε) = ⊤) :=
-    hasClosedGaugeOrbit_comap_iff_of_surjective (hφ := hφ) (c := c)
-      (FreeGroup.lift_surjective_iff_closure_range_eq_top.2 hε)
+    (FreeGroup.lift_surjective_iff_closure_range_eq_top.2 hε).hasClosedGaugeOrbit_comap_iff
+      (hφ := hφ) (ν := 𝟙 _) (c := c)
   obtain ⟨n, σ, hσ⟩ := Group.fg_iff_exists_fin_generating_family.1 ‹Group.FG Γ›
   refine ⟨fun h ↦ ?_, fun h m δ ↦ ?_⟩
   · obtain ⟨m, ε, t, rfl, hε⟩ := h n σ

@@ -37,7 +37,8 @@ polynomials as `r`, so `s` and `r` are conjugate.
 ## Main results
 
 * `TauCeti.GeneralLinear.isPolystable_iff_isSemisimpleRepresentation_ofGL`: the polystable
-  homomorphisms to `GL_n(k)` are the semisimple ones.
+  homomorphisms to `GL_n(k)` are the semisimple ones, for each action through which `Γ` acts
+  trivially.
 * `AlgHom.exists_isSemisimpleRepresentation_evalInvariantWord_eq`: each character is the evaluation
   at a semisimple homomorphism.
 
@@ -81,19 +82,13 @@ private theorem isSemisimpleRepresentation_of_isPolystable
       rw [pointsAction_one, MonoidHom.comp_apply, _root_.one_apply, MulAut.one_apply]
   have hd (t : Γ →* GL (Fin n) k) (γ : Γ) : d t γ = (pointsMulEquiv n).symm (t γ) :=
     (CrossedCocycle.ofMonoidHom_apply _ _ _).trans (toPoints_apply t γ)
-  have key (ψ : ∀ R : CommAlgCat.{u} k, Q →* MulAut (𝐏[k, n].obj R))
-      (hψ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (a : Q) (x : 𝐏[k, n].obj R),
-        𝐏[k, n].map f (ψ R a x) = ψ T a (𝐏[k, n].map f x))
-      (d : CrossedCocycle ((ψ (.of k k)).comp q)) (h : ψ = fun _ ↦ 1)
-      (hd : ∀ γ, d γ = c γ) : IsPolystable ψ hψ d := by
-    subst h
-    rwa [CrossedCocycle.ext hd]
   have hlim : CrossedCocycle.IsCocharacterLimit l (d r) (d s) :=
     (CrossedCocycle.isCocharacterLimit_iff_of_comp_eq fun γ ↦ by ext; simp).2 fun γ ↦ by
       simpa only [hd] using ⟨hl γ, hs γ⟩
   obtain ⟨g, hg⟩ := hlim.exists_smul_eq_of_isPolystable
-    (key (fun R ↦ pointsAction 1 R) _ (d r) (funext fun R ↦ pointsAction_one R)
-      fun γ ↦ (hd r γ).trans (hr γ).symm)
+    ((isPolystable_congr (fun R ↦ congrArg (MonoidHom.comp · q)
+      (pointsAction_one (H := coordinateHopfAlgebra k n) R))
+        fun γ ↦ (hd r γ).trans (hr γ).symm).2 hc)
   have hconj (γ : Γ) : pointsMulEquiv n g * r γ = s γ * pointsMulEquiv n g := by
     have h := DFunLike.congr_fun hg γ
     rw [CrossedCocycle.smul_apply, hd, hd, MonoidHom.comp_apply, pointsAction_one,
@@ -132,11 +127,8 @@ theorem _root_.AlgHom.exists_isSemisimpleRepresentation_evalInvariantWord_eq
   let ⟨_, r, hr, hc, h⟩ := exists_isPolystable_evalInvariantWord_eq χ
   ⟨r, isSemisimpleRepresentation_of_isPolystable hr hc, h⟩
 
-/-- **Polystable homomorphisms to `GL_n` are the semisimple ones.** Let `k` be an algebraically
-closed field of any characteristic, and let `Q` act trivially on `GL_n`. The crossed cocycle given
-by a homomorphism `r : Γ →* GL_n(k)` is polystable if and only if the representation of `Γ` on
-`k ^ n` is semisimple. -/
-theorem isPolystable_iff_isSemisimpleRepresentation_ofGL
+/-- The equivalence of polystable and semisimple, for the trivial action of a group. -/
+private theorem isPolystable_one_iff_isSemisimpleRepresentation_ofGL
     {c : CrossedCocycle ((1 : Q →* MulAut (𝐏[k, n].obj (.of k k))).comp q)}
     {r : Γ →* GL (Fin n) k} (hr : ∀ γ, c γ = (pointsMulEquiv n).symm (r γ)) :
     IsPolystable (fun _ ↦ 1) (map_one_apply _) c ↔
@@ -151,7 +143,27 @@ theorem isPolystable_iff_isSemisimpleRepresentation_ofGL
     rw [map_mul, map_mul, map_inv, ← hs, ← hr] at h
     rw [CrossedCocycle.smul_apply, MonoidHom.comp_apply, _root_.one_apply, MulAut.one_apply]
     exact h.symm
-  exact hcd ▸ (isPolystable_smul_iff g).2 hd
+  exact hcd ▸ (WithConv.isPolystable_smul_iff g).2 hd
+
+/-- **Polystable homomorphisms to `GL_n` are the semisimple ones.** Let `k` be an algebraically
+closed field of any characteristic, and let a monoid `Q'` act on `GL_n` such that `Γ` acts trivially
+through `q'`. The crossed cocycle given by a homomorphism `r : Γ →* GL_n(k)` is polystable if and
+only if the representation of `Γ` on `k ^ n` is semisimple. For the trivial action of `Q'` the
+condition `h` is `fun _ ↦ MonoidHom.one_comp q'`. -/
+theorem isPolystable_iff_isSemisimpleRepresentation_ofGL {Q' : Type*} [Monoid Q'] {q' : Γ →* Q'}
+    {φ : ∀ R, Q' →* MulAut (𝐏[k, n].obj R)}
+    {hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (a : Q') (x : 𝐏[k, n].obj R),
+      𝐏[k, n].map f (φ R a x) = φ T a (𝐏[k, n].map f x)}
+    (h : ∀ R, (φ R).comp q' = 1) {c : CrossedCocycle ((φ (.of k k)).comp q')}
+    {r : Γ →* GL (Fin n) k} (hr : ∀ γ, c γ = (pointsMulEquiv n).symm (r γ)) :
+    IsPolystable φ hφ c ↔ (Representation.ofGL r).IsSemisimpleRepresentation := by
+  -- Compare with the trivial action of the group `Γ`.
+  let d : CrossedCocycle ((1 : Γ →* MulAut (𝐏[k, n].obj (.of k k))).comp (.id Γ)) :=
+    c.comapOfEq (.id Γ) (by rw [h, MonoidHom.one_comp])
+  have hd (γ : Γ) : d γ = c γ := c.comapOfEq_apply _ _ γ
+  exact (isPolystable_congr (hφ' := map_one_apply _)
+    (fun R ↦ (h R).trans (MonoidHom.one_comp _).symm) fun γ ↦ (hd γ).symm).trans
+      (isPolystable_one_iff_isSemisimpleRepresentation_ofGL fun γ ↦ (hd γ).trans (hr γ))
 
 variable (k q n) in
 /-- **Characters of the invariant word algebra of `GL_n` are classes of semisimple
