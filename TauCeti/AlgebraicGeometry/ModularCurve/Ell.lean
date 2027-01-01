@@ -502,9 +502,9 @@ theorem negIso_inv (X : EllObj B) : X.negIso.inv = X.negIso.hom :=
 theorem negIso_symm (X : EllObj B) : X.negIso.symm = X.negIso :=
   Iso.ext X.negIso_inv
 
-/-- **The automorphisms of an elliptic curve with `j ≠ 0, 1728` are `±1`**: an arrow in `Ell/B`, over
-the identity of the base, from an elliptic curve with `j ≠ 0, 1728` over a field to itself is the
-identity or the negation automorphism. Such an arrow is an automorphism, by
+/-- **The automorphisms of an elliptic curve with `j ≠ 0, 1728` are `±1`**: an arrow in `Ell/B`,
+over the identity of the base, from an elliptic curve with `j ≠ 0, 1728` over a field to itself is
+the identity or the negation automorphism. Such an arrow is an automorphism, by
 `EllObj.isIso_iff_isIso_base`. -/
 theorem hom_eq_id_or_eq_negIso_hom {K : Type u} [Field K] {s : Spec (.of K) ⟶ B}
     {E : EllipticCurveGeom (Spec (.of K))} (h0 : E.j ≠ 0) (h1 : E.j ≠ 1728)

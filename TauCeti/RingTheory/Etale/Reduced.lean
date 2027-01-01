@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.IsSepClosed
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Etale.Splitting
 import TauCeti.RingTheory.Localization.Reduced
 

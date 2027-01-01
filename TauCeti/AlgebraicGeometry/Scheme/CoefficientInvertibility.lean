@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.RingTheory.Noetherian.ULift
 
 /-!
 # Invertible coefficient orders on schemes
@@ -326,7 +327,6 @@ theorem exists_ringHom_of_forall_natCast_residueField_ne_zero [NeZero n] {R : Ty
   have : IsInvertibleOn n (Spec (.of R)) :=
     (isInvertibleOn_iff_forall_residueField_ne_zero _ _).mpr hn
   have : CharZero (ULift.{u} ℤ) := CharP.charP_to_charZero _
-  have : IsNoetherianRing (ULift.{u} ℤ) := isNoetherianRing_of_ringEquiv ℤ ULift.ringEquiv.symm
   have hle : Submonoid.powers (n : ULift.{u} ℤ) ≤ nonZeroDivisors _ :=
     powers_le_nonZeroDivisors_of_noZeroDivisors (Nat.cast_ne_zero.mpr (NeZero.ne n))
   exact ⟨Localization.Away (n : ULift.{u} ℤ), inferInstance,
