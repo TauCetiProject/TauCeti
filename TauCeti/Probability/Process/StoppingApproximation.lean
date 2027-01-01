@@ -51,13 +51,14 @@ A measurable random time is a stopping time for the constant filtration, so the 
 applies to it. Hence, on a second-countable linear order, the value at an almost everywhere
 measurable random time of a process with almost everywhere strongly measurable values is almost
 everywhere strongly measurable, if the paths are almost surely right-continuous at that time when it
-is finite (`AEMeasurable.aestronglyMeasurable_stoppedValue_of_continuousWithinAt`). If the paths are
-almost surely right-continuous, then the values of the stopped process are almost everywhere
-strongly measurable (`AEMeasurable.aestronglyMeasurable_stoppedProcess`). Both apply to stopping
-times (`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedValue_of_continuousWithinAt`,
-`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedProcess`). For a stopping time, right
-continuity at the time of evaluation is enough for the value of the stopped process
-(`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedProcess_of_continuousWithinAt`).
+is finite (`AEMeasurable.aestronglyMeasurable_stoppedValue_of_continuousWithinAt`). For the value at
+one time of the process stopped at such a random time, almost sure right continuity at the time of
+evaluation is enough (`AEMeasurable.aestronglyMeasurable_stoppedProcess_of_continuousWithinAt`), so
+in particular almost surely right-continuous paths are
+(`AEMeasurable.aestronglyMeasurable_stoppedProcess`). All three apply to stopping times
+(`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedValue_of_continuousWithinAt`,
+`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedProcess_of_continuousWithinAt`,
+`MeasureTheory.IsStoppingTime.aestronglyMeasurable_stoppedProcess`).
 
 Finite stopping times for the right-continuation of the filtration are delayed a little before they
 are rounded, and so become stopping times for the filtration itself
@@ -391,19 +392,34 @@ theorem _root_.AEMeasurable.aestronglyMeasurable_stoppedValue_of_continuousWithi
   · exact TauCeti.tendsto_stoppedValue_of_tendsto_of_le X h_top (hlim ω) (.of_forall (hle · ω))
       (hω h_top)
 
+/-- Let `X` be a process with almost everywhere strongly measurable values, `τ` an almost everywhere
+measurable random time and `t` a time. If the paths of `X` are almost surely right-continuous at the
+time `min t τ`, then the value at `t` of `X` stopped at `τ` is almost everywhere strongly
+measurable. No filtration is involved, and `τ` may be infinite. -/
+theorem _root_.AEMeasurable.aestronglyMeasurable_stoppedProcess_of_continuousWithinAt
+    {Ω ι E : Type*} [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {τ : Ω → WithTop ι} {X : ι → Ω → E}
+    (hτ : AEMeasurable τ P) (hX : ∀ t, AEStronglyMeasurable (X t) P) (t : ι)
+    (hX_rc : ∀ᵐ ω ∂P, ContinuousWithinAt (X · ω) (Ici (min (t : WithTop ι) (τ ω)).untopA)
+      (min (t : WithTop ι) (τ ω)).untopA) :
+    AEStronglyMeasurable (stoppedProcess X τ t) P := by
+  rw [stoppedProcess_eq_stoppedValue]
+  exact (aemeasurable_const.min hτ).aestronglyMeasurable_stoppedValue_of_continuousWithinAt hX
+    (hX_rc.mono fun _ hω _ ↦ hω)
+
 /-- A process with almost everywhere strongly measurable values and almost surely right-continuous
 paths keeps almost everywhere strongly measurable values when it is stopped at an almost everywhere
 measurable random time. No filtration is involved. -/
 theorem _root_.AEMeasurable.aestronglyMeasurable_stoppedProcess
     {Ω ι E : Type*} [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
     [SecondCountableTopology ι] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
-    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {τ : Ω → WithTop ι} {X : ι → Ω → E}
+    {_ : MeasurableSpace Ω} {P : Measure Ω} {τ : Ω → WithTop ι} {X : ι → Ω → E}
     (hτ : AEMeasurable τ P)
     (hX : ∀ t, AEStronglyMeasurable (X t) P) (hX_rc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (t : ι) :
-    AEStronglyMeasurable (stoppedProcess X τ t) P := by
-  rw [stoppedProcess_eq_stoppedValue]
-  exact (aemeasurable_const.min hτ).aestronglyMeasurable_stoppedValue_of_continuousWithinAt hX
-    (hX_rc.mono fun _ hω _ ↦ continuousWithinAt_Ioi_iff_Ici.1 (hω _))
+    AEStronglyMeasurable (stoppedProcess X τ t) P :=
+  hτ.aestronglyMeasurable_stoppedProcess_of_continuousWithinAt hX t
+    (hX_rc.mono fun _ hω ↦ continuousWithinAt_Ioi_iff_Ici.1 (hω _))
 
 /-- Let `X` be a process with almost everywhere strongly measurable values and `τ` a stopping time.
 If the paths of `X` are almost surely right-continuous at the time `τ` when it is finite, then the
@@ -430,10 +446,8 @@ theorem aestronglyMeasurable_stoppedProcess_of_continuousWithinAt {Ω ι E : Typ
     (hτ : IsStoppingTime ℱ τ) (hX : ∀ t, AEStronglyMeasurable (X t) P) (t : ι)
     (hX_rc : ∀ᵐ ω ∂P, ContinuousWithinAt (X · ω) (Ici (min (t : WithTop ι) (τ ω)).untopA)
       (min (t : WithTop ι) (τ ω)).untopA) :
-    AEStronglyMeasurable (stoppedProcess X τ t) P := by
-  rw [stoppedProcess_eq_stoppedValue]
-  exact ((isStoppingTime_const ℱ t).min hτ).aestronglyMeasurable_stoppedValue_of_continuousWithinAt
-    hX (hX_rc.mono fun _ hω _ ↦ hω)
+    AEStronglyMeasurable (stoppedProcess X τ t) P :=
+  hτ.measurable'.aemeasurable.aestronglyMeasurable_stoppedProcess_of_continuousWithinAt hX t hX_rc
 
 /-- Let `X` be a process with almost everywhere strongly measurable values and almost surely
 right-continuous paths. The values of `X` stopped at a stopping time are almost everywhere strongly
