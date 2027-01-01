@@ -234,8 +234,7 @@ private theorem immigrationKernel_apply_singleton_ne_one (hρ : ρ ≠ dirac 0) 
   rw [eq_dirac_of_measure_singleton_eq_one h, lintegral_dirac, hk, ← offspringMean_def] at hmean
   have h0 : ρ.offspringMean = 0 :=
     (ENNReal.add_right_inj (ENNReal.natCast_ne_top k)).1 (by rw [← hmean, add_zero])
-  refine hρ (eq_dirac_of_measure_singleton_eq_one ?_)
-  exact (prob_compl_eq_zero_iff (measurableSet_singleton 0)).1 (offspringMean_eq_zero_iff.1 h0)
+  exact hρ (eq_dirac_zero_of_offspringMean_eq_zero h0)
 
 /-- **The hypotheses of Seneta's theorem are needed.** Let `Z` be a Galton–Watson process with
 immigration, with offspring mean `m` in `(0, ∞)` and not without immigration. If `m ≤ 1`, or if the

@@ -19,13 +19,19 @@ infinitely many times, because the chain stays in `B` for `n` further steps with
 In particular a chain that stays at a state `a` with probability less than one cannot rest there
 forever. On a countable state space it follows that almost every path that is eventually constant
 ends at an absorbing state, one with `κ a {a} = 1`. For a chain with values in `ℕ` or `ℤ`, being
-eventually constant is the same as convergence to a finite limit, so this decides whether such a
-chain can converge.
+eventually constant is the same as convergence to a finite limit, so almost every convergent path of
+such a chain has an absorbing state as its limit. In particular, a chain without absorbing states
+almost surely does not converge to a finite limit.
 
 The initial measure can be arbitrary.
 
 ## Main results
 
+* `ProbabilityTheory.Kernel.markovChainLaw_setOf_forall_lt_succ_mem_le`: a chain that stays in `B`
+  with probability at most `q` from every state of `B` spends the times `0, …, n` in `B` with mass
+  at most `ν B * q ^ n`, where `ν` is the initial measure;
+  `ProbabilityTheory.Kernel.markovChainLaw_dirac_setOf_forall_lt_succ_mem_le` is the bound for the
+  chain started at a point.
 * `ProbabilityTheory.Kernel.ae_frequently_notMem`: almost every path is infinitely often outside a
   set that the chain leaves with a probability bounded below.
 * `ProbabilityTheory.Kernel.ae_frequently_ne`: if `κ a {a} ≠ 1`, almost every path is different from
@@ -46,7 +52,7 @@ variable {S : Type*} [MeasurableSpace S]
 /-- If the chain stays in `B` with probability at most `q` from every state of `B`, then it spends
 the times `0, …, n` in `B` with probability at most `q ^ n`, and with probability zero if it starts
 outside `B`. -/
-private theorem markovChainLaw_dirac_setOf_forall_lt_succ_mem_le (κ : Kernel S S) [IsMarkovKernel κ]
+theorem markovChainLaw_dirac_setOf_forall_lt_succ_mem_le (κ : Kernel S S) [IsMarkovKernel κ]
     {B : Set S} (hB : MeasurableSet B) {q : ℝ≥0∞} (h : ∀ x ∈ B, κ x B ≤ q) (n : ℕ) (x : S) :
     markovChainLaw (Measure.dirac x) κ {w | ∀ i < n + 1, w i ∈ B} ≤
       B.indicator (fun _ ↦ q ^ n) x := by
@@ -63,6 +69,21 @@ private theorem markovChainLaw_dirac_setOf_forall_lt_succ_mem_le (κ : Kernel S 
         _ = q ^ n * κ x B := lintegral_indicator_const hB _
         _ ≤ q ^ (n + 1) := by rw [pow_succ]; gcongr; exact h x hx
     · simp [hx]
+
+/-- **Geometric bound for staying in a set.** If the chain stays in `B` with probability at most `q`
+from every state of `B`, then from every initial measure `ν` the mass of the paths that are in `B`
+at all the times `0, …, n` is at most `ν B * q ^ n`. No finiteness or normalization of `ν` is
+required. -/
+theorem markovChainLaw_setOf_forall_lt_succ_mem_le (κ : Kernel S S) [IsMarkovKernel κ]
+    (ν : Measure S) {B : Set S} (hB : MeasurableSet B) {q : ℝ≥0∞} (h : ∀ x ∈ B, κ x B ≤ q)
+    (n : ℕ) : markovChainLaw ν κ {w | ∀ i < n + 1, w i ∈ B} ≤ ν B * q ^ n := by
+  have hE : MeasurableSet {w : ℕ → S | ∀ i < n + 1, w i ∈ B} := by measurability
+  rw [Measure.markovChainLaw_eq_comp, Measure.bind_apply hE (Kernel.aemeasurable _)]
+  calc ∫⁻ x, κ.markovChainKernel x {w | ∀ i < n + 1, w i ∈ B} ∂ν
+      ≤ ∫⁻ x, B.indicator (fun _ ↦ q ^ n) x ∂ν := lintegral_mono fun x ↦ by
+        simpa only [markovChainKernel_apply] using
+          κ.markovChainLaw_dirac_setOf_forall_lt_succ_mem_le hB h n x
+    _ = ν B * q ^ n := by rw [lintegral_indicator_const hB, mul_comm]
 
 /-- **A Markov chain does not stay forever in a set that it leaves with probability bounded below.**
 If from every state of `B` the next state lies in `B` with probability at most `q < 1`, then almost
