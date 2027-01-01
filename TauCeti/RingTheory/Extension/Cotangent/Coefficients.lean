@@ -67,7 +67,7 @@ The coefficients `N` are a module over an `S`-algebra `T`, and the homology is a
 * `Algebra.Extension.coeffH1Cotangent.map_bijective_of_smooth`: invariance under smooth maps.
 * `Algebra.Extension.finrank_tensor_cotangent_add_finrank_tensor_cotangentSpace`: at a field-valued
   point, the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` have the same difference of dimensions for all
-  formally smooth presentations.
+  formally smooth presentations for which they are finite-dimensional.
 
 ## References
 
@@ -588,7 +588,8 @@ variable (F : Type*) [Field F] [Algebra S F]
 
 /-- **The Euler characteristic of the naive cotangent complex at a field-valued point.** At a point
 `S → F`, the fibres of `I/I²` and `S ⊗[P] Ω[P⁄R]` have the same difference of dimensions as the
-first homology with coefficients in `F` and the fibre of `Ω[S⁄R]`. -/
+first homology with coefficients in `F` and the fibre of `Ω[S⁄R]`, if the fibres of `I/I²` and
+`S ⊗[P] Ω[P⁄R]` are finite-dimensional. -/
 theorem finrank_coeffH1Cotangent_add_finrank_tensor_cotangentSpace (P : Extension.{w} R S)
     [Module.Finite F (F ⊗[S] P.Cotangent)] [Module.Finite F (F ⊗[S] P.CotangentSpace)] :
     finrank F (P.coeffH1Cotangent F F) + finrank F (F ⊗[S] P.CotangentSpace) =

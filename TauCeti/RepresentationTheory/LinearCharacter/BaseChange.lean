@@ -52,9 +52,9 @@ which is `Representation.finrank_charEigenspace_baseChange_eq_add_torsion`. For 
 characteristic `p` this compares the multiplicity of a character in a finitely generated abelian
 group modulo `p` with its multiplicity in characteristic zero.
 
-Dually, the linear forms on `A ⊗[R] V` on which `G` acts by `χ_A` are the `R`-linear maps to `A`
-from the coinvariants of the twist of `ρ` by `χ⁻¹`
-(`Representation.coinvariantsCharTwistInvHomEquiv`).
+Dually, the linear forms `ψ` on `A ⊗[R] V` with `ψ (g • v) = χ_A g * ψ v`, on which `G` acts by
+`χ_A⁻¹` in the dual representation, are the `R`-linear maps to `A` from the coinvariants of the
+twist of `ρ` by `χ⁻¹` (`Representation.coinvariantsCharTwistInvHomEquiv`).
 
 ## Main results
 

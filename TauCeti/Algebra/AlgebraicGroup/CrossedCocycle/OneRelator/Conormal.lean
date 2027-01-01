@@ -31,9 +31,9 @@ to a crossed cocycle over `A[ε]` of the *free* group. Such a deformation has th
 `c`. It is determined by its values `v` at the two generators. The value of `z` at `r` is the Fox
 derivative of `r` at `v`. So the dual of the differential is the Fox derivative of the relator.
 
-If `G` is smooth, then `Ω` is the sum of two copies of the base change of `ω`. If the relative
-dimension of `A` is the dimension of `G`, then `I/I²` is the base change of `ω`, and each element of
-`A ⊗ 𝔤` is a linear form on `I/I²`.
+If `G` is smooth, then `Ω` is the sum of two copies of the base change of `ω`. If moreover `A` is
+standard syntomic of the same relative dimension as `G`, then `I/I²` is the base change of `ω`, and
+each element of `A ⊗ 𝔤` is a linear form on `I/I²`.
 
 ## Main definitions
 
@@ -48,7 +48,7 @@ dimension of `A` is the dimension of `G`, then `I/I²` is the base change of `ω
 * `TauCeti.CrossedCocycle.identityIdeal_presentationRelator`: the hypothesis on `A` holds if `A`
   corepresents the crossed cocycles of `Γ`.
 * `TauCeti.CrossedCocycle.conormalMap_presentationRelator_bijective`: the conormal module is the
-  base change of `ω` if the relative dimension of `A` is the dimension of `G`.
+  base change of `ω` if `G` is smooth and `A` is standard syntomic of the same relative dimension.
 * `TauCeti.CrossedCocycle.mem_range_dualMap_cotangentComplex_iff`: the image of the dual of the
   differential consists of the Fox derivatives of the relator.
 

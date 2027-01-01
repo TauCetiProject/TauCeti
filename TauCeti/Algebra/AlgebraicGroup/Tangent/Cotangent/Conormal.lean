@@ -20,11 +20,10 @@ augmentation ideal of `H` to `I`, so it induces an `A`-linear map `A ⊗[k] ω �
 map* of `δ`. It sends the class of `h` to the class of `δ(h) - ε(h)`.
 
 If `Spec A` is the whole locus in `Spec P` where `δ` is the identity, then the conormal map is
-surjective. So `Spec A` is cut out by as many equations as the dimension of `G`. If `G` is smooth
-and the closed immersion `Spec A → Spec P` has this number as its codimension, in the sense that
-`I/I²` is locally free of the rank of `ω`, then the conormal map is an isomorphism. A scheme of
-homomorphisms from a group with one relation has this form: `Spec P` is the scheme of families of
-values at the generators, and `δ` is the value of the relator.
+surjective, so `I/I²` is a quotient of `A ⊗[k] ω`. If `ω` is finite projective, for instance if `G`
+is smooth, and `I/I²` is projective of the same rank as `A ⊗[k] ω`, then the conormal map is an
+isomorphism. A scheme of homomorphisms from a group with one relation has this form: `Spec P` is the
+scheme of families of values at the generators, and `δ` is the value of the relator.
 
 ## Main definitions
 
@@ -35,7 +34,8 @@ values at the generators, and `δ` is the value of the relator.
 ## Main results
 
 * `WithConv.conormalMap_surjective`: it is surjective for the identity locus of `δ`.
-* `WithConv.conormalMap_bijective`: it is bijective if the ranks agree.
+* `WithConv.conormalMap_bijective`: it is bijective if both modules are projective and their ranks
+  agree.
 
 ## References
 
@@ -89,8 +89,8 @@ theorem conormalMap_surjective (h : δ.identityIdeal = P.ker) :
   rintro _ ⟨x, rfl⟩
   exact ⟨1 ⊗ₜ cotangentMap k H x, by rw [conormalMap_tmul_cotangentMap, one_smul]⟩
 
-/-- **The conormal module of an identity locus of the expected codimension.** Let `Spec A` be the
-locus where `δ` is the identity. If the cotangent space `ω` at the identity is finite projective,
+/-- **The conormal module of an identity locus of the expected rank.** Let `Spec A` be the locus
+where `δ` is the identity. If the cotangent space `ω` at the identity is finite projective,
 and if the conormal module `I/I²` is projective and has the rank of `ω` at each maximal ideal of
 `A`, then the conormal map `A ⊗ ω → I/I²` is bijective. -/
 theorem conormalMap_bijective (h : δ.identityIdeal = P.ker)

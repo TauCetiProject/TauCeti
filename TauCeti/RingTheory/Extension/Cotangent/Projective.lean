@@ -144,7 +144,7 @@ include hn
 
 /-- At a field-valued point of a standard syntomic algebra `S` of relative dimension `n`, the
 dimension of the fibre of the conormal module of a formally smooth presentation `Q` is `n` less than
-that of the fibre of `S ⊗[Q] Ω[Q⁄R]`. -/
+that of the fibre of `S ⊗[Q] Ω[Q⁄R]`, if `S ⊗[Q] Ω[Q⁄R]` is a finite `S`-module. -/
 theorem finrank_tensor_cotangent_add_eq_of_isStandardSyntomicOfRelativeDimension (F : Type*)
     [Field F] [Algebra S F] :
     finrank F (F ⊗[S] Q.Cotangent) + n = finrank F (F ⊗[S] Q.CotangentSpace) := by
@@ -164,8 +164,9 @@ theorem finrank_tensor_cotangent_add_eq_of_isStandardSyntomicOfRelativeDimension
   lia
 
 /-- **The rank of the conormal module.** Let `S` be standard syntomic over `R` of relative dimension
-`n`. For a formally smooth presentation `Q → S` with kernel `I`, the rank of `I/I²` at each prime is
-`n` less than the rank of `S ⊗[Q] Ω[Q⁄R]`. -/
+`n`. For a formally smooth presentation `Q → S` with kernel `I` for which the `S`-module
+`S ⊗[Q] Ω[Q⁄R]` is finite, the rank of `I/I²` at each prime is `n` less than that of
+`S ⊗[Q] Ω[Q⁄R]`. -/
 theorem rankAtStalk_cotangent_add_eq_of_isStandardSyntomicOfRelativeDimension
     (p : PrimeSpectrum S) :
     rankAtStalk Q.Cotangent p + n = rankAtStalk Q.CotangentSpace p := by
