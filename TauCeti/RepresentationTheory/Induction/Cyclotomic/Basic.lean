@@ -71,6 +71,7 @@ theorem _root_.IsPrimitiveRoot.exists_virtualCharacter_indFDRep
     ∃ f ∈ virtualCharacters K G,
       (indFDRep (FDRep.ofLinearCharacter χ)).character = algebraMap K L ∘ f := by
   obtain ⟨ψ, hψ, -⟩ := χ.existsUnique_unitsMap_comp_eq_of_isPrimitiveRoot hζ hχ
+    (Units.map_injective (algebraMap K L).injective)
   refine ⟨(indFDRep (FDRep.ofLinearCharacter ψ)).character,
     character_mem_virtualCharacters _, ?_⟩
   rw [← hψ, character_indFDRep_ofLinearCharacter_map]
@@ -91,6 +92,7 @@ theorem _root_.IsPrimitiveRoot.exists_nonempty_iso_baseChange_indFDRep
       Nonempty (FDRep.of (Representation.baseChange L
         (indFDRep (FDRep.ofLinearCharacter ψ)).ρ) ≅ indFDRep (FDRep.ofLinearCharacter χ)) := by
   obtain ⟨ψ, hψ, -⟩ := χ.existsUnique_unitsMap_comp_eq_of_isPrimitiveRoot hζ hχ
+    (Units.map_injective (algebraMap K L).injective)
   rw [← hψ]
   exact ⟨ψ, ψ.nonempty_iso_baseChange_indFDRep_ofLinearCharacter⟩
 
