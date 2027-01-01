@@ -128,7 +128,7 @@ theorem comp_hom_hom_apply {U V W : SmoothRep.{w} A G} (f : U ⟶ V) (g : V ⟶ 
 
 /-- The zero morphism of smooth representations is zero on vectors. -/
 @[simp]
-theorem zero_hom_hom_apply {A : Type u} [Ring A] {V W : SmoothRep.{w} A G} (v : V.obj) :
+theorem zero_hom_hom_apply {V W : SmoothRep.{w} A G} (v : V.obj) :
     (0 : V ⟶ W).hom.hom v = 0 := by
   rw [ObjectProperty.zero_hom, Rep.zero_hom, IntertwiningMap.coe_zero, Pi.zero_apply]
 

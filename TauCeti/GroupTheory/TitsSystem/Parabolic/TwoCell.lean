@@ -14,10 +14,10 @@ import TauCeti.GroupTheory.TitsSystem.Parabolic.Conjugate
 /-!
 # Tits systems with two double cosets
 
-Let `T` be a Tits system of a group `G` with Borel subgroup `B`, and let `U` be a subgroup of `B`.
-Suppose that `G` is the union of `B` and one double coset `B w U`, as for the upper triangular
-subgroup of `GL₂` over a field and its unipotent radical. Then `T` has at most one simple
-reflection, and every element which normalizes `U` lies in `B`.
+Let `T` be a Tits system of a group `G` with Borel subgroup `B`. If `G` is the union of `B` and one
+double coset `B w B`, then `T` has at most one simple reflection. If moreover `G` is the union of
+`B` and `B w U` for a subgroup `U` of `B`, then every element which normalizes `U` lies in `B`. An
+example is the upper triangular subgroup of `GL₂` over a field with its unipotent radical `U`.
 
 `TauCeti.TitsSystem.ofRankOne` goes in the other direction: it constructs a Tits system from a
 decomposition `G = B ∪ B w B`.
@@ -38,19 +38,18 @@ public section
 
 namespace TauCeti.TitsSystem
 
-variable {G : Type*} [Group G] (T : TitsSystem G) {U : Subgroup G} {w : G} (hU : U ≤ T.subgroupB)
-  (h : ∀ g, g ∈ T.subgroupB ∨ g ∈ DoubleCoset.doubleCoset w (T.subgroupB : Set G) (U : Set G))
+variable {G : Type*} [Group G] (T : TitsSystem G) {w : G}
 
-include hU h
-
-/-- If `G` is the union of `B` and one double coset `B w U` for a subgroup `U` of `B`, the Tits
-system has at most one simple reflection. -/
-theorem subsingleton_simple_of_mem_or_mem_doubleCoset : Subsingleton T.simple := ⟨fun s t ↦ by
+/-- If `G` is the union of `B` and one double coset `B w B`, the Tits system has at most one simple
+reflection. -/
+theorem subsingleton_simple_of_mem_or_mem_doubleCoset
+    (h : ∀ g, g ∈ T.subgroupB ∨
+      g ∈ DoubleCoset.doubleCoset w (T.subgroupB : Set G) (T.subgroupB : Set G)) :
+    Subsingleton T.simple := ⟨fun s t ↦ by
   -- A subgroup `P_J` with `J ≠ ∅` strictly contains `B`, so it is the whole group.
-  -- The double cosets `B w U` and `B w B` are by definition products of sets, so `B w U ⊆ B w B`.
   have key (u : T.simple) : T.standardParabolic {u} = ⊤ :=
     (Subgroup.eq_or_eq_top_of_le_of_notMem_imp_mem_doubleCoset _ _ w
-      (fun {g} hg ↦ Set.mul_subset_mul_left hU ((h g).resolve_left hg))
+      (fun {g} hg ↦ (h g).resolve_left hg)
       (T.subgroupB_le_standardParabolic _)).resolve_left fun e ↦
         (Set.singleton_nonempty u).ne_empty <| Set.subset_empty_iff.1 <|
           (T.standardParabolic_le_standardParabolic_iff _ _).1 <|
@@ -60,7 +59,9 @@ theorem subsingleton_simple_of_mem_or_mem_doubleCoset : Subsingleton T.simple :=
 
 /-- If `G` is the union of `B` and one double coset `B w U` for a subgroup `U` of `B`, the
 normalizer of `U` is contained in `B`. -/
-theorem normalizer_le_subgroupB_of_mem_or_mem_doubleCoset :
+theorem normalizer_le_subgroupB_of_mem_or_mem_doubleCoset {U : Subgroup G} (hU : U ≤ T.subgroupB)
+    (h : ∀ g, g ∈ T.subgroupB ∨
+      g ∈ DoubleCoset.doubleCoset w (T.subgroupB : Set G) (U : Set G)) :
     Subgroup.normalizer (U : Set G) ≤ T.subgroupB := fun t ht ↦ by
   by_contra htB
   -- Otherwise the complement of `B` is `B t U = B t`, so `t` normalizes `B`.

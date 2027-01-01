@@ -59,8 +59,8 @@ half-spaces (Schneider–Stuhler; Colmez–Dospinescu–Nizioł, *Cohomology of 
 * `TauCeti.TitsSystem.generalizedSteinbergMk_empty_eq_zero_iff`: if there is exactly one simple
   reflection, a function vanishes in `Sp_∅(M)` if and only if it is constant.
 * `TauCeti.TitsSystem.isTorsionFree_generalizedSteinberg_compl_singleton`,
-  `TauCeti.TitsSystem.isTorsionFree_generalizedSteinberg_empty`: in these cases `Sp_J(M)` is
-  torsion-free if `M` is.
+  `TauCeti.TitsSystem.isTorsionFree_generalizedSteinberg_empty`: if one simple reflection is
+  missing from `J`, or if `J = ∅` and there is at most one, `Sp_J(M)` is torsion-free if `M` is.
 * `TauCeti.TitsSystem.isSmooth_generalizedSteinberg`: when `G ⧸ B` is compact, `Sp_J(M)` is a
   smooth representation.
 * `TauCeti.TitsSystem.generalizedSteinberg_apply_of_mem_normalCore`: the normal core of `P_J` acts
@@ -257,13 +257,19 @@ instance isTorsionFree_generalizedSteinberg_compl_singleton (s : T.simple)
     have h (x) : r • f x = m := (LocallyConstant.congr_fun hm x).symm
     exact ⟨f (1 : G), LocallyConstant.ext fun x ↦ hr.isSMulRegular ((h _).trans (h _).symm)⟩
 
-/-- If there is exactly one simple reflection and the module `M` of coefficients is torsion-free,
+/-- If there is at most one simple reflection and the module `M` of coefficients is torsion-free,
 the Steinberg representation `Sp_∅(M)` is torsion-free. -/
-instance isTorsionFree_generalizedSteinberg_empty [Subsingleton T.simple] [Nonempty T.simple]
+instance isTorsionFree_generalizedSteinberg_empty [Subsingleton T.simple]
     [Module.IsTorsionFree R M] :
     Module.IsTorsionFree R
       (LocallyConstant (G ⧸ T.standardParabolic ∅) M ⧸ T.steinbergRelations R M ∅) := by
-  obtain ⟨s⟩ := ‹Nonempty T.simple›
+  obtain h | ⟨⟨s⟩⟩ := isEmpty_or_nonempty T.simple
+  · -- Without simple reflections there are no relations.
+    refine Submodule.isTorsionFree_quotient_iff.2 fun r f hr hf ↦ ?_
+    have h0 : T.steinbergRelations R M ∅ = ⊥ := by simp [steinbergRelations]
+    rw [h0, Submodule.mem_bot] at hf ⊢
+    exact LocallyConstant.ext fun x ↦ hr.isSMulRegular <| by
+      simpa using LocallyConstant.congr_fun hf x
   rw [← Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun t ↦ Subsingleton.elim t s :
     ({s} : Set T.simple) = Set.univ)]
   infer_instance

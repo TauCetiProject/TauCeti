@@ -153,7 +153,9 @@ private theorem generalizedSteinbergMk_res_surjective (N : Subgroup G) :
 private theorem ker_generalizedSteinbergMk_res :
     ((T.generalizedSteinbergMk R M ∅).res N.subtype).ker = (bigCellIntertwiningMap h R M).ker :=
   have hB : T.subgroupB.HasOpenBigCell N w := T.standardParabolic_empty ▸ h
-  have := T.subsingleton_simple_of_mem_or_mem_doubleCoset hB.le hB.mem_or_mem_doubleCoset
+  -- Double cosets are by definition products of sets, so `P w N ⊆ P w P`.
+  have := T.subsingleton_simple_of_mem_or_mem_doubleCoset fun g ↦
+    (hB.mem_or_mem_doubleCoset g).imp_right fun hg ↦ Set.mul_subset_mul_left hB.le hg
   have : Nonempty T.simple := Set.nonempty_coe_sort.2 <| Set.ne_empty_iff_nonempty.1 fun hT ↦
     hB.mul_mul_notMem 1 1 (T.subgroupB_eq_top_iff.2 hT ▸ Subgroup.mem_top _)
   SetLike.ext fun f ↦ by
