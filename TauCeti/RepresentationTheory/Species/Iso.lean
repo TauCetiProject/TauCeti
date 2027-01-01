@@ -63,6 +63,121 @@ theorem arrow_right (i j : ι) : (e.arrow i j).right = e.scalar i := (rfl)
 @[simp]
 theorem arrow_map (i j : ι) : (e.arrow i j).map = e.map i j := (rfl)
 
+/-- The inverse arrow map is semilinear for the inverse scalar map at the target. -/
+@[simp] theorem map_symm_smul (i j : ι) (a : T.D (e.vertex j))
+    (y : T.M (e.vertex i) (e.vertex j)) :
+    (e.map i j).symm (a • y) = (e.scalar j).symm a • (e.map i j).symm y :=
+  (e.arrow i j).map_symm_smul a y
+
+/-- The inverse arrow map respects the inverse scalar map at the source. -/
+@[simp] theorem map_symm_op_smul (i j : ι) (b : T.D (e.vertex i))
+    (y : T.M (e.vertex i) (e.vertex j)) :
+    (e.map i j).symm (MulOpposite.op b • y) =
+      MulOpposite.op ((e.scalar i).symm b) • (e.map i j).symm y :=
+  (e.arrow i j).map_symm_op_smul b y
+
+-- The scalar and arrow types depend on the vertex projection, so the three operations
+-- expose that projection to dependent type checking.
+/-- The identity fixes the vertices, their rings and the arrow bimodules. -/
+@[expose, reducible] def refl (S : Species.{u} ι) : S.Iso S where
+  vertex := .refl _
+  scalar _ := .refl _
+  map _ _ := .refl _
+  map_smul _ _ _ _ := rfl
+  map_op_smul _ _ _ _ := rfl
+
+@[simp] theorem refl_vertex (S : Species.{u} ι) : (refl S).vertex = Equiv.refl ι := (rfl)
+
+@[simp] theorem refl_scalar (S : Species.{u} ι) (i : ι) :
+    (refl S).scalar i = RingEquiv.refl (S.D i) := (rfl)
+
+@[simp] theorem refl_map (S : Species.{u} ι) (i j : ι) :
+    (refl S).map i j = AddEquiv.refl (S.M i j) := (rfl)
+
+-- Simplify applications before the dependent vertex indices change.
+@[simp↓] theorem refl_scalar_apply (S : Species.{u} ι) (i : ι) (a : S.D i) :
+    (refl S).scalar i a = a := (rfl)
+
+@[simp↓] theorem refl_map_apply (S : Species.{u} ι) (i j : ι) (x : S.M i j) :
+    (refl S).map i j x = x := (rfl)
+
+variable {ν : Type*} {U : Species.{u} ν} (f : T.Iso U)
+
+/-- Compose two changes of presentation in diagram order. -/
+@[expose, reducible] def trans : S.Iso U where
+  vertex := e.vertex.trans f.vertex
+  scalar i := (e.scalar i).trans (f.scalar (e.vertex i))
+  map i j := (e.map i j).trans (f.map (e.vertex i) (e.vertex j))
+  map_smul i j a x := (congrArg (f.map (e.vertex i) (e.vertex j)) (e.map_smul i j a x)).trans
+    (f.map_smul _ _ _ _)
+  map_op_smul i j b x :=
+    (congrArg (f.map (e.vertex i) (e.vertex j)) (e.map_op_smul i j b x)).trans
+      (f.map_op_smul _ _ _ _)
+
+@[simp] theorem trans_vertex : (e.trans f).vertex = e.vertex.trans f.vertex := (rfl)
+
+@[simp] theorem trans_scalar (i : ι) :
+    (e.trans f).scalar i = (e.scalar i).trans (f.scalar (e.vertex i)) := (rfl)
+
+@[simp] theorem trans_map (i j : ι) :
+    (e.trans f).map i j = (e.map i j).trans (f.map (e.vertex i) (e.vertex j)) := (rfl)
+
+@[simp↓] theorem trans_scalar_apply (i : ι) (a : S.D i) :
+    (e.trans f).scalar i a = f.scalar (e.vertex i) (e.scalar i a) := (rfl)
+
+@[simp↓] theorem trans_map_apply (i j : ι) (x : S.M i j) :
+    (e.trans f).map i j x = f.map (e.vertex i) (e.vertex j) (e.map i j x) := (rfl)
+
+private theorem ofEq_left {i j i' j' : κ} (hi : i = i') (hj : j = j') :
+    (Arrow.Iso.ofEq (congrArg₂ T.arrowAt hi hj)).left = RingEquiv.cast (R := T.D) hj := by
+  cases hi
+  cases hj
+  rw [Arrow.Iso.ofEq_left]
+  rfl
+
+private theorem ofEq_right {i j i' j' : κ} (hi : i = i') (hj : j = j') :
+    (Arrow.Iso.ofEq (congrArg₂ T.arrowAt hi hj)).right = RingEquiv.cast (R := T.D) hi := by
+  cases hi
+  cases hj
+  rw [Arrow.Iso.ofEq_right]
+  rfl
+
+local notation "back" => fun i => Eq.symm (Equiv.apply_symm_apply e.vertex i)
+
+/-- Reverse a presentation comparison. First identify each vertex with the image of
+its preimage, then invert the original scalar and arrow maps. -/
+@[expose, reducible] def symm : T.Iso S where
+  vertex := e.vertex.symm
+  scalar i := (RingEquiv.cast (R := T.D) (back i)).trans (e.scalar (e.vertex.symm i)).symm
+  map i j := (Arrow.Iso.ofEq (congrArg₂ T.arrowAt (back i) (back j))).map.trans
+    (e.map (e.vertex.symm i) (e.vertex.symm j)).symm
+  map_smul i j a y := by
+    rw [AddEquiv.trans_apply, Arrow.Iso.map_left, ofEq_left (back i) (back j),
+      map_symm_smul,
+      RingEquiv.trans_apply, AddEquiv.trans_apply]
+  map_op_smul i j b y := by
+    rw [AddEquiv.trans_apply, Arrow.Iso.map_right, ofEq_right (back i) (back j),
+      map_symm_op_smul,
+      RingEquiv.trans_apply, AddEquiv.trans_apply]
+
+@[simp] theorem symm_vertex : e.symm.vertex = e.vertex.symm := (rfl)
+
+@[simp] theorem symm_scalar (i : κ) :
+    e.symm.scalar i =
+      (RingEquiv.cast (R := T.D) (back i)).trans (e.scalar (e.vertex.symm i)).symm := (rfl)
+
+@[simp] theorem symm_map (i j : κ) :
+    e.symm.map i j = (Arrow.Iso.ofEq (congrArg₂ T.arrowAt (back i) (back j))).map.trans
+      (e.map (e.vertex.symm i) (e.vertex.symm j)).symm := (rfl)
+
+@[simp↓] theorem symm_scalar_apply (i : κ) (a : T.D i) :
+    e.symm.scalar i a = (e.scalar (e.vertex.symm i)).symm (RingEquiv.cast (R := T.D) (back i) a) :=
+  (rfl)
+
+@[simp↓] theorem symm_map_apply (i j : κ) (x : T.M i j) :
+    e.symm.map i j x = (e.map (e.vertex.symm i) (e.vertex.symm j)).symm
+      ((Arrow.Iso.ofEq (congrArg₂ T.arrowAt (back i) (back j))).map x) := (rfl)
+
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 /-- Both ranks are preserved, in source–target order. -/
