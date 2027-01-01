@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.DualBasis
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.CategoryTheory.Preadditive.HomOrthogonal
 
 /-!
 # Splitting bases and the splitting matrix
