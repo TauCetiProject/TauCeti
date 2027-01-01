@@ -36,7 +36,9 @@ of conjugation on `N`, are in `TauCeti.Topology.Algebra.Group.IwahoriFactorizati
 
 * `Subgroup.hasIwahoriFactorization_iff_of_disjoint`: a criterion for the factors to be unique.
 * `Subgroup.inv_mem_positiveSubmonoid_iff`: passing to inverses exchanges `N` and `N'`.
-* `Subgroup.mem_positiveSubmonoid_map_iff`: compatibility with injective homomorphisms `G → G'`.
+* `Subgroup.mem_positiveSubmonoid_map`: homomorphisms `G → G'` preserve positive elements.
+* `Subgroup.map_mul_positiveSubmonoid_mul_map_eq_univ`: a decomposition `G = K φ(M⁺) K`, where `M⁺`
+  consists of the positive elements, is transported along surjective homomorphisms `G → G'`.
 * `Subgroup.HasIwahoriFactorization.subset_mul_conjAct_smul`: `K ⊆ (K ∩ N) (a K a⁻¹)` for positive
   `a` with `a⁻¹ K_M a ⊆ K_M`.
 * `Subgroup.relIndex_conjAct_smul_eq_of_subset_mul`: the index of `K ∩ g K g⁻¹` in `K` can be
@@ -160,16 +162,42 @@ theorem inv_mem_positiveSubmonoid_iff :
   simp only [mem_positiveSubmonoid_iff, map_inv, inv_inv]
   exact and_comm
 
-/-- **Positive elements and injective homomorphisms.** Let `ψ : G → G'` be injective, and let
-`a ∈ M` and `a' ∈ M'` have `φ'(a') = ψ(φ(a))`. Then `a'` is positive for `ψ(K)` and subgroups `N`
-and `N'` of `G'` if and only if `a` is positive for `K`, `ψ⁻¹(N)` and `ψ⁻¹(N')`. -/
-theorem mem_positiveSubmonoid_map_iff {G' M' : Type*} [Group G'] [Group M'] {ψ : G →* G'}
-    (hψ : Function.Injective ψ) {N N' : Subgroup G'} {φ' : M' →* G'} {a' : M'}
-    (h : φ' a' = ψ (φ a)) :
-    a' ∈ (K.map ψ).positiveSubmonoid N N' φ' ↔
-      a ∈ K.positiveSubmonoid (N.comap ψ) (N'.comap ψ) φ := by
-  simp only [mem_positiveSubmonoid_iff, h, mem_inf, mem_map, mem_comap, and_imp,
-    forall_exists_index, forall_apply_eq_imp_iff₂, ← map_inv, ← map_mul, hψ.eq_iff, exists_eq_right]
+/-- **Images of positive elements.** Let `ψ : G → G'` be a homomorphism, and let `a ∈ M` and
+`a' ∈ M'` have `φ'(a') = ψ(φ(a))`. If `a` is positive for `K`, `ψ⁻¹(N)` and `ψ⁻¹(N')`, where `N` and
+`N'` are subgroups of `G'`, then `a'` is positive for `ψ(K)`, `N` and `N'`. -/
+theorem mem_positiveSubmonoid_map {G' M' : Type*} [Group G'] [Group M'] {ψ : G →* G'}
+    {N N' : Subgroup G'} {φ' : M' →* G'} {a' : M'} (h : φ' a' = ψ (φ a))
+    (ha : a ∈ K.positiveSubmonoid (N.comap ψ) (N'.comap ψ) φ) :
+    a' ∈ (K.map ψ).positiveSubmonoid N N' φ' := by
+  rw [mem_positiveSubmonoid_iff] at ha ⊢
+  rw [h]
+  constructor
+  · rintro _ ⟨⟨n, hn, rfl⟩, hnN⟩
+    have := ha.1 n ⟨hn, hnN⟩
+    simpa using (⟨mem_map_of_mem ψ this.1, this.2⟩ : ψ _ ∈ K.map ψ ⊓ N)
+  · rintro _ ⟨⟨n, hn, rfl⟩, hnN⟩
+    have := ha.2 n ⟨hn, hnN⟩
+    simpa using (⟨mem_map_of_mem ψ this.1, this.2⟩ : ψ _ ∈ K.map ψ ⊓ N')
+
+/-- **Decompositions with positive elements and surjective homomorphisms.** Let `ψ : G → G'` be
+surjective, and let `φ' : M' → G'` be a homomorphism whose image contains `ψ(φ(M))`. If
+`G = K φ(M⁺) K`, where `M⁺` consists of the positive elements of `M` for `K`, `ψ⁻¹(N)` and
+`ψ⁻¹(N')`, then `G' = ψ(K) φ'(M'⁺) ψ(K)`, where `M'⁺` consists of the positive elements of `M'` for
+`ψ(K)`, `N` and `N'`. -/
+theorem map_mul_positiveSubmonoid_mul_map_eq_univ {G' M' : Type*} [Group G'] [Group M']
+    {ψ : G →* G'} (hψ : Function.Surjective ψ) {N N' : Subgroup G'} {φ' : M' →* G'}
+    (hφ : ∀ a, ∃ a', φ' a' = ψ (φ a))
+    (h : (K : Set G) * ((K.positiveSubmonoid (N.comap ψ) (N'.comap ψ) φ).map φ : Set G) *
+      (K : Set G) = Set.univ) :
+    (K.map ψ : Set G') * (((K.map ψ).positiveSubmonoid N N' φ').map φ' : Set G') *
+      (K.map ψ : Set G') = Set.univ := by
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨g, rfl⟩ := hψ g
+  obtain ⟨_, ⟨x, hx, _, ⟨a, ha, rfl⟩, rfl⟩, y, hy, rfl⟩ := h.ge (Set.mem_univ g)
+  obtain ⟨a', ha'⟩ := hφ a
+  rw [map_mul, map_mul, ← ha']
+  exact Set.mul_mem_mul (Set.mul_mem_mul (mem_map_of_mem ψ hx)
+    ⟨a', mem_positiveSubmonoid_map ha' ha, rfl⟩) (mem_map_of_mem ψ hy)
 
 /-- An element `a` of `φ⁻¹(K)` is positive if conjugation by `φ a` maps `N` into itself and
 conjugation by `(φ a)⁻¹` maps `N'` into itself. -/

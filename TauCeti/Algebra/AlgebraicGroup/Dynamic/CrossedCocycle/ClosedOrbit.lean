@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CartanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.Semisimple
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.CrossedCocycle
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.CrossedCocycle.PointLimit

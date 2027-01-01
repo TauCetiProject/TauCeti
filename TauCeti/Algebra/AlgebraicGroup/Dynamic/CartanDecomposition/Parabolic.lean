@@ -52,11 +52,11 @@ coset `G(R) g G(R)`. By the Iwasawa decomposition this double coset contains poi
 
 ## Main results
 
-* `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mul_mul_eq`: the decomposition over
-  any discrete valuation ring, for a cocharacter with a separating parabolic semi-invariant and
-  Iwasawa decompositions for `P(λ)` and `P(-λ)`.
-* `TauCeti.Cocharacter.exists_mul_mul_eq`: the decomposition over a henselian
-  discrete valuation ring with finite residue field.
+* `TauCeti.Cocharacter.IsSeparatingParabolicSemiInvariant.exists_mapValue_ofId_mul_mul_mapValue_ofId_eq`:
+  the decomposition over any discrete valuation ring, for a cocharacter with a separating parabolic
+  semi-invariant and Iwasawa decompositions for `P(λ)` and `P(-λ)`.
+* `TauCeti.Cocharacter.exists_mapValue_ofId_mul_mul_mapValue_ofId_eq`: the decomposition over a
+  henselian discrete valuation ring with finite residue field.
 * `TauCeti.Cocharacter.integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ` and
   `TauCeti.Cocharacter.integralPoints_mul_levi_mul_integralPoints_eq_univ`: the decompositions as
   equalities of subsets of the points of the generic fibre.
@@ -129,7 +129,7 @@ variable [Algebra.Smooth R H]
 a cocharacter of a smooth affine group `G` over `R` that has a separating parabolic semi-invariant
 function, and suppose that `G(K) = G(R) P(λ)(K)` and `G(K) = G(R) P(-λ)(K)`. Then every point of
 `G(K)` is a product `x z y` with `x` and `y` in `G(R)` and a positive element `z` of `Z(λ)(K)`. -/
-theorem exists_mul_mul_eq (hf : IsSeparatingParabolicSemiInvariant l f)
+theorem exists_mapValue_ofId_mul_mul_mapValue_ofId_eq (hf : IsSeparatingParabolicSemiInvariant l f)
     (hI : ∀ g : WithConv (H →ₐ[R] K), ∃ w : WithConv (H →ₐ[R] R), ∃ q ∈ parabolic K l, ι w * q = g)
     (hI' : ∀ g : WithConv (H →ₐ[R] K), ∃ w : WithConv (H →ₐ[R] R),
       ∃ q ∈ parabolic K l.oppositeCocharacter, ι w * q = g)
@@ -194,7 +194,7 @@ variable [HenselianLocalRing R] [Finite (ResidueField R)] [Algebra.Smooth R H]
 field and fraction field `K`, let `G` be a smooth affine group over `R` with connected fibres, and
 let `λ` be a cocharacter such that `P(λ)` and `P(-λ)` are parabolic subgroups of `G`. Every point of
 `G(K)` is a product `x z y` with `x` and `y` in `G(R)` and a positive element `z` of `Z(λ)(K)`. -/
-theorem exists_mul_mul_eq [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
+theorem exists_mapValue_ofId_mul_mul_mapValue_ofId_eq [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
     (hl : HopfIdeal.IsParabolicOver R (.of R H) (parabolicDefiningHopfIdeal l))
     (hl' : HopfIdeal.IsParabolicOver R (.of R H)
       (parabolicDefiningHopfIdeal l.oppositeCocharacter))
@@ -203,7 +203,7 @@ theorem exists_mul_mul_eq [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
       (unipotent K l.oppositeCocharacter) (levi K l).subtype, ∃ y : WithConv (H →ₐ[R] R),
         ι x * z * ι y = g := by
   obtain ⟨f, hf⟩ := exists_isSeparatingParabolicSemiInvariant l hl
-  exact hf.exists_mul_mul_eq (exists_mapValue_ofId_mul_eq hl)
+  exact hf.exists_mapValue_ofId_mul_mul_mapValue_ofId_eq (exists_mapValue_ofId_mul_eq hl)
     (exists_mapValue_ofId_mul_eq hl') g
 
 variable (K) [ConnectedSpace (PrimeSpectrum (K ⊗[R] H))]
@@ -228,16 +228,13 @@ theorem integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ
   have hU (l : H →ₐc[R] LaurentPolynomial R) :
       (unipotent K (l.baseChangeCocharacter K)).comap e.toMonoidHom = unipotent K l :=
     Subgroup.ext fun g ↦ baseChangePointsMulEquiv_mem_unipotent_iff l g
+  rw [hP]
+  refine Subgroup.map_mul_positiveSubmonoid_mul_map_eq_univ (φ := (levi K l).subtype) e.surjective
+    (fun z ↦ ⟨⟨e z, (baseChangePointsMulEquiv_mem_levi_iff l _).mpr z.property⟩, rfl⟩) ?_
+  rw [BialgHom.oppositeCocharacter_baseChangeCocharacter, hU, hU]
   refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨g, rfl⟩ := e.surjective g
-  obtain ⟨x, z, hz, y, rfl⟩ := exists_mul_mul_eq hl hl' g
-  rw [map_mul, map_mul, hP]
-  refine Set.mul_mem_mul (Set.mul_mem_mul (Subgroup.mem_map_of_mem _ ⟨x, rfl⟩)
-    ⟨⟨e z, (baseChangePointsMulEquiv_mem_levi_iff l _).mpr z.property⟩, ?_, rfl⟩)
-    (Subgroup.mem_map_of_mem _ ⟨y, rfl⟩)
-  refine (Subgroup.mem_positiveSubmonoid_map_iff (ψ := e.toMonoidHom) (a := z)
-    (φ := (levi K l).subtype) (φ' := (levi K _).subtype) e.injective rfl).mpr ?_
-  rwa [BialgHom.oppositeCocharacter_baseChangeCocharacter, hU, hU]
+  obtain ⟨x, z, hz, y, rfl⟩ := exists_mapValue_ofId_mul_mul_mapValue_ofId_eq hl hl' g
+  exact Set.mul_mem_mul (Set.mul_mem_mul ⟨x, rfl⟩ ⟨z, hz, rfl⟩) ⟨y, rfl⟩
 
 /-- **Cartan decomposition** `G(K) = G(R) Z(λ)(K) G(R)`, as subsets of the group of points of the
 generic fibre `G_K`. -/
@@ -249,9 +246,9 @@ theorem integralPoints_mul_levi_mul_integralPoints_eq_univ
       (levi K (l.baseChangeCocharacter K) : Set (WithConv (K ⊗[R] H →ₐ[K] K))) *
       (IntegralModel.integralPoints R K H : Set (WithConv (K ⊗[R] H →ₐ[K] K))) = Set.univ :=
   Set.eq_univ_of_univ_subset <|
-    (integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ K hl hl').ge.trans <|
-      Set.mul_subset_mul_right <| Set.mul_subset_mul_left <| by
-        rintro _ ⟨z, -, rfl⟩
-        exact z.property
+    (integralPoints_mul_positiveSubmonoid_mul_integralPoints_eq_univ K hl hl').ge.trans <| by
+      gcongr
+      rintro _ ⟨z, -, rfl⟩
+      exact z.property
 
 end TauCeti.Cocharacter

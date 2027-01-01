@@ -184,14 +184,14 @@ theorem isUnit_apply (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} 
 
 /-- A semi-invariant function is constant along the family `λ(T) g λ(T)⁻¹`, for every point `g` of
 `G`. -/
-theorem conjugate_apply (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A]
+theorem apply_conjugate (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A]
     [Algebra R A] (g : WithConv (H →ₐ[R] A)) :
     (conjugate A l g).ofConv f = LaurentPolynomial.C (g.ofConv f) := by
   have hs : genericPoint A l ∈ parabolic _ l := levi_le_parabolic (genericPoint_mem_levi l)
   calc (conjugate A l g).ofConv f
     _ = (genericPoint A l).ofConv f * (genericPoint A l)⁻¹.ofConv f *
         (constPoint A g).ofConv f := by
-      rw [Cocharacter.conjugate_apply, hf.apply_mul_of_mem_parabolic _ (inv_mem hs),
+      rw [conjugate_apply, hf.apply_mul_of_mem_parabolic _ (inv_mem hs),
         genericPoint_eq_pointsHom, hf.apply_pointsHom_mul]
       ring
     _ = LaurentPolynomial.C (g.ofConv f) := by
@@ -201,7 +201,7 @@ theorem conjugate_apply (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type 
 `Z(λ)`. -/
 theorem apply_limit (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [CommRing A]
     [Algebra R A] (p : parabolic A l) : (limit A l p).ofConv f = p.val.ofConv f := by
-  rw [limit_apply_eq_coeff_conjugate, hf.conjugate_apply, LaurentPolynomial.C_apply,
+  rw [limit_apply_eq_coeff_conjugate, hf.apply_conjugate, LaurentPolynomial.C_apply,
     ite_eq_left rfl]
 
 /-- A semi-invariant function takes the same value at a point of `P(-λ)` and at its limit in
@@ -209,7 +209,7 @@ theorem apply_limit (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u} [
 theorem apply_limit_oppositeCocharacter (hf : IsSeparatingParabolicSemiInvariant l f) {A : Type u}
     [CommRing A] [Algebra R A] (q : parabolic A l.oppositeCocharacter) :
     (limit A l.oppositeCocharacter q).ofConv f = q.val.ofConv f := by
-  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate_oppositeCocharacter, hf.conjugate_apply,
+  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate_oppositeCocharacter, hf.apply_conjugate,
     LaurentPolynomial.C_apply, ite_eq_left neg_zero]
 
 /-- A semi-invariant function takes the value `1` on the unipotent subgroup `U(λ)`. -/
