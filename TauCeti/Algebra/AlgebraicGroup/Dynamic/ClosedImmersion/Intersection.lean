@@ -30,7 +30,8 @@ For cocharacters `ψ`, `ψ'` and `ψ''` of a diagonalizable subgroup `D(X)` of a
 group, `P(ψ'') = P(ψ) ∩ P(ψ')` as soon as the nontrivial adjoint weights pairing nonnegatively with
 `ψ''` are those pairing nonnegatively with both `ψ` and `ψ'`
 (`BialgHom.parabolicDefiningHopfIdeal_cocharacter_eq_sup`): the intersection is smooth and
-connected, and its Lie algebra contains that of `P(ψ'')`.
+connected, and its Lie algebra is contained in that of `P(ψ'')` (its adjoint weights pair
+nonnegatively with `ψ''`), so it lies in `P(ψ'')`.
 -/
 
 public section

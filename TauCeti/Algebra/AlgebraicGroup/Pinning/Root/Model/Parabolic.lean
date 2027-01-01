@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.ClosedImmersion.Intersection
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Parabolic
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
@@ -93,6 +94,13 @@ does not depend on the coweight, by `standardParabolicHopfIdeal_eq_parabolicDefi
 def standardParabolicHopfIdeal (J : Set b.support) : HopfIdeal k H :=
   parabolicDefiningHopfIdeal (M.cocharacter (-(b.exists_isStandardCoweight J).choose))
 
+/-- The standard parabolic subgroup of `J` is the dynamic parabolic subgroup of the negative of the
+chosen standard coweight for `J`. -/
+theorem standardParabolicHopfIdeal_def (J : Set b.support) :
+    M.standardParabolicHopfIdeal J =
+      parabolicDefiningHopfIdeal (M.cocharacter (-(b.exists_isStandardCoweight J).choose)) :=
+  (rfl)
+
 /-- The standard parabolic subgroup of `J` is the dynamic parabolic subgroup of `-y` for some
 coweight `y` that is standard for `J`. For smooth connected groups every such coweight has this
 property, by `standardParabolicHopfIdeal_eq_parabolicDefiningHopfIdeal`. -/
@@ -105,7 +113,7 @@ theorem exists_isStandardCoweight_and_standardParabolicHopfIdeal_eq (J : Set b.s
 ideals reverse inclusions of closed subgroups. -/
 theorem standardParabolicHopfIdeal_le_standardLeviHopfIdeal (J : Set b.support) :
     M.standardParabolicHopfIdeal J ≤ M.standardLeviHopfIdeal J := by
-  rw [standardParabolicHopfIdeal, M.standardLeviHopfIdeal_def, cocharacter_neg,
+  rw [M.standardParabolicHopfIdeal_def, M.standardLeviHopfIdeal_def, cocharacter_neg,
     ← leviDefiningHopfIdeal_oppositeCocharacter]
   exact parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _
 
@@ -197,16 +205,6 @@ theorem standardParabolicHopfIdeal_eq_parabolicDefiningHopfIdeal (hy : b.IsStand
   · rw [map_neg, neg_nonneg] at hi ⊢
     exact hy.root'_nonpos_iff.mpr (h.root'_nonpos_iff.mp hi)
 
-/-- The negative `-α_j` of a simple root is a root of `P_J` exactly when `j ∈ J`: it is not
-positive, and it lies in the span of `J` exactly when `α_j` does. -/
-private theorem isPos_or_mem_leviRoots_reflectionPerm_self_iff (j : b.support) :
-    b.IsPos (P.reflectionPerm j j) ∨ P.reflectionPerm j j ∈ leviRoots P b J ↔ j ∈ J := by
-  have hpos : ¬ b.IsPos (P.reflectionPerm j j) :=
-    (RootPairing.Base.IsPos.neg_iff_not (b := b) (j : ι)).not.mpr
-      (not_not.mpr (RootPairing.Base.isPos_of_mem_support j.property))
-  rw [or_iff_right hpos, mem_leviRoots, RootPairing.root_reflectionPerm,
-    RootPairing.reflection_apply_self, neg_mem_iff, ← mem_leviRoots, coe_mem_leviRoots_iff]
-
 /-- **Inclusion of standard parabolic subgroups is inclusion of sets of simple roots**: `P_J ⊆ P_J'`
 if and only if `J ⊆ J'`. Hopf ideals reverse inclusions of closed subgroups. -/
 @[simp]
@@ -219,8 +217,8 @@ theorem standardParabolicHopfIdeal_le_iff :
     M.parabolicDefiningHopfIdeal_cocharacter_le_iff]
   simp_rw [map_neg, neg_nonneg, hy.root'_nonpos_iff, hy'.root'_nonpos_iff]
   refine ⟨fun h j hj ↦ ?_, fun h i ↦ Or.imp_right fun hi ↦ leviRoots_mono b h hi⟩
-  exact (isPos_or_mem_leviRoots_reflectionPerm_self_iff j).mp
-    (h _ ((isPos_or_mem_leviRoots_reflectionPerm_self_iff j).mpr hj))
+  exact (isPos_reflectionPerm_self_or_mem_leviRoots_iff j).mp
+    (h _ ((isPos_reflectionPerm_self_or_mem_leviRoots_iff j).mpr hj))
 
 /-- Different sets of simple roots have different standard parabolic subgroups. -/
 theorem standardParabolicHopfIdeal_injective :
@@ -278,6 +276,7 @@ theorem standardParabolicHopfIdeal_eq_bot_iff :
     M.standardParabolicHopfIdeal J = ⊥ ↔ J = Set.univ := by
   rw [← M.standardParabolicHopfIdeal_univ, M.standardParabolicHopfIdeal_injective.eq_iff]
 
+omit [Algebra.Smooth k H] in
 include D in
 /-- **Inclusion of standard parabolic subgroups on points.** If the group has root groups, then the
 points of standard parabolic subgroups over any nonzero `k`-algebra detect inclusion of the sets of
@@ -288,6 +287,7 @@ theorem quotientPointsSubgroup_standardParabolicHopfIdeal_le_iff
     quotientPointsSubgroup H (M.standardParabolicHopfIdeal J) (CommAlgCat.of k A) ≤
         quotientPointsSubgroup H (M.standardParabolicHopfIdeal J') (CommAlgCat.of k A) ↔
       J ⊆ J' := by
+  have := D.algebraSmooth
   refine ⟨fun h j hj ↦ ?_, fun h ↦
     quotientPointsSubgroup_le_of_le H (M.standardParabolicHopfIdeal_le_iff.mpr h) _⟩
   -- One of the root groups has the root `-α_j`.
@@ -295,10 +295,11 @@ theorem quotientPointsSubgroup_standardParabolicHopfIdeal_le_iff
     (M.root_mem_nontrivialAdjointWeights (P.reflectionPerm j j))
   have hmem (J : Set b.support) :=
     M.rootPoints_mem_quotientPointsSubgroup_standardParabolicHopfIdeal_iff (J := J) D hi (1 : A)
-  have hJ := (hmem J).mpr (.inl ((isPos_or_mem_leviRoots_reflectionPerm_self_iff j).mpr hj))
-  exact (isPos_or_mem_leviRoots_reflectionPerm_self_iff j).mp
+  have hJ := (hmem J).mpr (.inl ((isPos_reflectionPerm_self_or_mem_leviRoots_iff j).mpr hj))
+  exact (isPos_reflectionPerm_self_or_mem_leviRoots_iff j).mp
     (((hmem J').mp (h hJ)).resolve_right one_ne_zero)
 
+omit [Algebra.Smooth k H] in
 /-- **The standard parabolic subgroup is generated by the torus and root groups**: over an
 algebraically closed field `k`, the group `P_J(k)` is generated by `T(k)` and by the `x_i(k)` for
 the roots `α_i` that are positive or lie in the span of `J`. -/
