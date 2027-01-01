@@ -38,9 +38,9 @@ each gauge transformation that fixes the values of `c` at `δ` fixes `c`.
 * `WithConv.isPolystable_smul_iff`: the condition is invariant under gauge transformations.
 * `Function.Surjective.isPolystable_comap_iff`: the condition is preserved and reflected by the
   restriction along a surjective homomorphism.
-* `TauCeti.crossedCocycleFunctor.IsPolystable.exists_forall_smul_eq` and
-  `TauCeti.crossedCocycleFunctor.isPolystable_iff_exists_forall_smul_eq`: the criterion with one
-  tuple.
+* `TauCeti.crossedCocycleFunctor.IsPolystable.exists_hasClosedGaugeOrbit_and_forall_smul_eq` and
+  `TauCeti.crossedCocycleFunctor.isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq`:
+  the criterion with one tuple.
 * `TauCeti.crossedCocycleFunctor.isPolystable_iff_hasClosedGaugeOrbit`: for a finitely generated
   group, the polystable crossed cocycles are those with a closed gauge orbit.
 
@@ -142,8 +142,10 @@ theorem _root_.Function.Surjective.isPolystable_comap_iff {Δ : Type*} [Group Δ
 /-- Let `H` be Noetherian. For a polystable crossed cocycle `c` there is a tuple `δ` such that the
 orbit of `c ∘ δ` is closed, and such that each gauge transformation that fixes the values of `c` at
 `δ` fixes `c`. Here `k` can be an arbitrary ring. Over an algebraically closed field and for `H` of
-finite type this is an equivalence, by `isPolystable_iff_exists_forall_smul_eq`. -/
-theorem IsPolystable.exists_forall_smul_eq [IsNoetherianRing H] (hc : IsPolystable φ hφ c) :
+finite type this is an equivalence, by
+`isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq`. -/
+theorem IsPolystable.exists_hasClosedGaugeOrbit_and_forall_smul_eq [IsNoetherianRing H]
+    (hc : IsPolystable φ hφ c) :
     ∃ (n : ℕ) (δ : Fin n → Γ),
       HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
         (c.comap (FreeGroup.lift δ)) ∧
@@ -184,13 +186,13 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
 field. A crossed cocycle `c` is polystable if and only if there is a tuple `δ` such that the orbit
 of the tuple `c ∘ δ` is closed, and such that each rational gauge transformation that fixes the
 values of `c` at `δ` fixes `c`. -/
-theorem isPolystable_iff_exists_forall_smul_eq : IsPolystable φ hφ c ↔
+theorem isPolystable_iff_exists_hasClosedGaugeOrbit_and_forall_smul_eq : IsPolystable φ hφ c ↔
     ∃ (n : ℕ) (δ : Fin n → Γ),
       HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _) (θ := q.comp (FreeGroup.lift δ))
         (c.comap (FreeGroup.lift δ)) ∧
       ∀ g : 𝐏[k, H].obj (.of k k), (∀ i, (g • c) (δ i) = c (δ i)) → g • c = c := by
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  refine ⟨fun hc ↦ hc.exists_forall_smul_eq, ?_⟩
+  refine ⟨fun hc ↦ hc.exists_hasClosedGaugeOrbit_and_forall_smul_eq, ?_⟩
   rintro ⟨n, δ, hδ, hstab⟩ m ε
   have h := hδ.comapOfEq_lift hstab (ε := Fin.append δ ε) (t := Fin.castAdd m)
     (funext (Fin.append_left δ ε)) rfl

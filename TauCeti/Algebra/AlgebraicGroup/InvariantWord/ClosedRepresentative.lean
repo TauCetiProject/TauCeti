@@ -27,16 +27,20 @@ crossed cocycle `Γ → G(k)` from `χ`.
 
 ## Main results
 
-* `TauCeti.InvariantWordAlgebra.isClosedRepresentative_iff_hasClosedGaugeOrbit`: the condition on
-  the orbit in terms of the crossed cocycle of a free group.
+* `TauCeti.InvariantWordAlgebra.isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq`:
+  the condition on the orbit in terms of the crossed cocycle of a free group.
 * `TauCeti.InvariantWordAlgebra.isClosedRepresentative_evalCocycle_iff`: the values of a crossed
   cocycle `c` at a tuple are a closed representative of the evaluation at `c` if and only if they
   have a closed orbit.
+* `TauCeti.InvariantWordAlgebra.isClosedRepresentative_ofFreeGroup_comp_iff`: if the invariant
+  functions have the values of `χ` at a tuple, then the values of words at this tuple are a closed
+  representative if and only if they have a closed orbit.
 
 The other results assume that `k` is an algebraically closed field and that `G` is of finite type.
 
 * `TauCeti.InvariantWordAlgebra.IsClosedRepresentative.ofFreeGroup_comp`: the substitution of words
-  in a closed representative.
+  in a closed representative, if the words contain the letters of a part that has a closed orbit and
+  determines the stabilizer.
 
 The results below also assume that `G` is geometrically reductive.
 
@@ -102,7 +106,7 @@ theorem isClosedRepresentative_iff {n : ℕ} {δ : Fin n → Γ} {x : Fin n → 
 with the values `x` has a closed gauge orbit, and the invariant functions have the values of `χ` at
 `x`. The homomorphism `θ` with the values `η (δ i)` is a variable, so that the criterion applies to
 each form of this homomorphism. -/
-theorem isClosedRepresentative_iff_hasClosedGaugeOrbit {n : ℕ} {δ : Fin n → Γ}
+theorem isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq {n : ℕ} {δ : Fin n → Γ}
     {x : Fin n → 𝐏[k, H].obj (.of k k)} {θ : FreeGroup (Fin n) →* Q}
     (hθ : η.comp (FreeGroup.lift δ) = θ) :
     IsClosedRepresentative φ hφ χ δ x ↔
@@ -122,11 +126,43 @@ theorem isClosedRepresentative_evalCocycle_iff {c : CrossedCocycle ((φ (.of k k
         (c.comap (FreeGroup.lift δ)) := by
   have hc : c.comap (FreeGroup.lift δ) = CrossedCocycle.ofFreeGroup fun i ↦ c (δ i) :=
     (c.comap_eq_ofFreeGroup _).trans <| by simp only [FreeGroup.lift_apply_of]
-  rw [isClosedRepresentative_iff_hasClosedGaugeOrbit rfl, hc]
+  rw [isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq rfl, hc]
   refine and_iff_left fun f ↦ ?_
   rw [evalCocycle_ι]
   exact congrArg (f.val (.of k k)) (funext fun i ↦ SemidirectProduct.ext
     (c.left_toSemidirectHom (δ i)).symm (c.right_toSemidirectHom (δ i)).symm)
+
+/-- **Substitution of words.** Let the invariant functions have the values of `χ` at a tuple `z`, for
+the elements `ε` of `Γ`. Then the values at `z` of words `T j` are a closed representative of `χ` at
+the values of these words at `ε` if and only if they have a closed orbit. The orbit of `z` does not
+have to be closed. -/
+theorem isClosedRepresentative_ofFreeGroup_comp_iff {m l : ℕ} {ε : Fin m → Γ}
+    {z : Fin m → 𝐏[k, H].obj (.of k k)}
+    (hz : ∀ f : invariants 𝐏[k, H] φ hφ m,
+      f.val (.of k k) (fun i ↦ ⟨z i, η (ε i)⟩) = χ (ι 𝐏[k, H] φ hφ η ε f))
+    {T : Fin l → FreeGroup (Fin m)} :
+    letI c : CrossedCocycle ((φ (.of k k)).comp (η.comp (FreeGroup.lift ε))) :=
+      CrossedCocycle.ofFreeGroup z
+    IsClosedRepresentative φ hφ χ (FreeGroup.lift ε ∘ T) (c ∘ T) ↔
+      HasClosedGaugeOrbit 𝐏[k, H] φ hφ (𝟙 _)
+        (θ := (η.comp (FreeGroup.lift ε)).comp (FreeGroup.lift T))
+        (c.comap (FreeGroup.lift T)) := by
+  set c : CrossedCocycle ((φ (.of k k)).comp (η.comp (FreeGroup.lift ε))) :=
+    CrossedCocycle.ofFreeGroup z
+  have hc : c.comap (FreeGroup.lift T) = CrossedCocycle.ofFreeGroup (c ∘ T) :=
+    CrossedCocycle.ext_freeGroup fun i ↦ by simp
+  have hθ : η.comp (FreeGroup.lift (FreeGroup.lift ε ∘ T)) =
+      (η.comp (FreeGroup.lift ε)).comp (FreeGroup.lift T) := FreeGroup.ext_hom _ _ fun i ↦ by simp
+  rw [isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq hθ, hc]
+  refine and_iff_left fun f ↦ ?_
+  have hlift : (fun j ↦ ⟨c (T j), η (FreeGroup.lift ε (T j))⟩ :
+      Fin l → (points 𝐏[k, H] φ hφ).obj (.of k k)) =
+      FreeGroup.lift (fun i ↦ ⟨z i, η (ε i)⟩) ∘ T := by
+    rw [← CrossedCocycle.toSemidirectHom_ofFreeGroup (η := η.comp (FreeGroup.lift ε))
+      (fun i ↦ ⟨z i, η (ε i)⟩) (by simp)]
+    exact funext fun j ↦ SemidirectProduct.ext (by simp [c]) (by simp)
+  rw [← ι_substitute, ← hz]
+  exact (congrArg (f.val (.of k k)) hlift).trans (substitute_apply _ _ _ T f _ _).symm
 
 /-- The condition on the invariant functions as an equality of characters of the coinvariants. -/
 private theorem isClosedRepresentative_iff_comp_val_eq {n : ℕ} {δ : Fin n → Γ}
@@ -212,29 +248,18 @@ theorem IsClosedRepresentative.ofFreeGroup_comp {n m l : ℕ} {ε : Fin m → Γ
       (CrossedCocycle.ofFreeGroup (α := (φ (.of k k)).comp (η.comp (FreeGroup.lift ε))) z ∘ T) := by
   let c : CrossedCocycle ((φ (.of k k)).comp (η.comp (FreeGroup.lift ε))) :=
     CrossedCocycle.ofFreeGroup z
-  have hθ : (η.comp (FreeGroup.lift ε)).comp (FreeGroup.lift T) =
-      η.comp (FreeGroup.lift (FreeGroup.lift ε ∘ T)) := FreeGroup.ext_hom _ _ fun i ↦ by simp
-  refine (isClosedRepresentative_iff_hasClosedGaugeOrbit rfl).2 ⟨?_, fun f ↦ ?_⟩
-  · have hη : η.comp (FreeGroup.lift (ε ∘ r)) =
-        (η.comp (FreeGroup.lift ε)).comp (FreeGroup.lift (FreeGroup.of ∘ r)) :=
-      FreeGroup.ext_hom _ _ fun i ↦ by simp
-    have hcr : CrossedCocycle.ofFreeGroup (z ∘ r) = c.comapOfEq (FreeGroup.lift (FreeGroup.of ∘ r))
-        (congrArg (φ (.of k k)).comp hη.symm) := CrossedCocycle.ext_freeGroup fun i ↦ by simp [c]
-    have h := HasClosedGaugeOrbit.comapOfEq_lift (c := c) (δ := FreeGroup.of ∘ r)
-      ((hasClosedGaugeOrbit_congr (hφ' := hφ) (fun R ↦ congrArg (φ R).comp hη)
-        fun w ↦ by simp [hcr]).1 hr)
-      (fun g hg ↦ CrossedCocycle.ext_freeGroup fun j ↦ by
-        simpa [c] using hstab g (fun i ↦ by simpa [c] using hg i) j) hs hθ
-    convert h using 1
-    exact CrossedCocycle.ext_freeGroup fun i ↦ by simp [c]
-  · have hlift : (fun j ↦ ⟨c (T j), η (FreeGroup.lift ε (T j))⟩ :
-        Fin l → (points 𝐏[k, H] φ hφ).obj (.of k k)) =
-        FreeGroup.lift (fun i ↦ ⟨z i, η (ε i)⟩) ∘ T := by
-      rw [← CrossedCocycle.toSemidirectHom_ofFreeGroup (η := η.comp (FreeGroup.lift ε))
-        (fun i ↦ ⟨z i, η (ε i)⟩) (by simp)]
-      exact funext fun j ↦ SemidirectProduct.ext (by simp [c]) (by simp)
-    rw [← ι_substitute, ← (isClosedRepresentative_iff.1 hz).2]
-    exact (congrArg (f.val (.of k k)) hlift).trans (substitute_apply _ _ _ T f _ _).symm
+  have hη : η.comp (FreeGroup.lift (ε ∘ r)) =
+      (η.comp (FreeGroup.lift ε)).comp (FreeGroup.lift (FreeGroup.of ∘ r)) :=
+    FreeGroup.ext_hom _ _ fun i ↦ by simp
+  have hcr : CrossedCocycle.ofFreeGroup (z ∘ r) = c.comapOfEq (FreeGroup.lift (FreeGroup.of ∘ r))
+      (congrArg (φ (.of k k)).comp hη.symm) := CrossedCocycle.ext_freeGroup fun i ↦ by simp [c]
+  have h := HasClosedGaugeOrbit.comapOfEq_lift (c := c) (δ := FreeGroup.of ∘ r)
+    ((hasClosedGaugeOrbit_congr (hφ' := hφ) (fun R ↦ congrArg (φ R).comp hη)
+      fun w ↦ by simp [hcr]).1 hr)
+    (fun g hg ↦ CrossedCocycle.ext_freeGroup fun j ↦ by
+      simpa [c] using hstab g (fun i ↦ by simpa [c] using hg i) j) hs rfl
+  rw [CrossedCocycle.comapOfEq_rfl] at h
+  exact (isClosedRepresentative_ofFreeGroup_comp_iff (isClosedRepresentative_iff.1 hz).2).2 h
 
 /-- **Words in an extension of a closed representative.** Let `(x, y)` be a closed representative of
 `χ` at `(δ, ε)`. Let `x` have a closed orbit, and let each rational point that fixes `x` fix `y`.

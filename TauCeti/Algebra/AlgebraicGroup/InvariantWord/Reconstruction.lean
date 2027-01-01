@@ -43,13 +43,14 @@ closed representatives are conjugate. By the Noetherian property they are gauge 
 * `TauCeti.InvariantWordAlgebra.polystableClassEquiv`: the gauge classes of polystable crossed
   cocycles are the characters of the invariant word algebra.
 * `TauCeti.ConstantGroup.polystableClassEquivPseudocharacter`: for a finite group `Q`, they are the
-  pseudocharacters for the group `Spec H ⋊ Q` with the projection `η`.
+  relative pseudocharacters of `Γ` for conjugation by the normal factor `Spec H` of `Spec H ⋊ Q`
+  that have the projection `η`.
 
 ## Main results
 
-* `TauCeti.InvariantWordAlgebra.IsClosedRepresentative.exists_isPolystable_evalCocycle_eq`: a closed
-  representative that extends in exactly one way to each longer tuple gives a polystable crossed
-  cocycle with the evaluation `χ`.
+* `TauCeti.InvariantWordAlgebra.exists_isPolystable_evalCocycle_eq_of_forall_existsUnique`:
+  a tuple that extends in exactly one way to a closed representative at each longer tuple gives a
+  polystable crossed cocycle with the evaluation `χ`.
 * `AlgHom.exists_isPolystable_evalCocycle_eq`: each character is the evaluation at a polystable
   crossed cocycle.
 * `TauCeti.crossedCocycleFunctor.IsPolystable.evalCocycle_eq_iff_exists_smul_eq`: two polystable
@@ -88,16 +89,20 @@ variable {k H : Type u} [Field k] [IsAlgClosed k] [CommRing H] [_root_.HopfAlgeb
     𝐏[k, H].map f (φ R q x) = φ T q (𝐏[k, H].map f x)}
   {Γ : Type w} [Group Γ] {η : Γ →* Q} {χ : InvariantWordAlgebra 𝐏[k, H] φ hφ η →ₐ[k] k}
 
-/-- Let `x` be a closed representative of `χ` at `δ` that extends in exactly one way to each longer
-tuple. Then the extensions of `x` by one entry are a crossed cocycle, and its values at a tuple `ε`
+/-- Let `x` be a tuple that extends in exactly one way to a closed representative of `χ` at `(δ, ε)`,
+for each tuple `ε`. Then the extensions of `x` by one entry are a crossed cocycle, and its values at a tuple `ε`
 are the extension of `x` to `(δ, ε)`. -/
 private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → Γ}
-    {x : Fin n → 𝐏[k, H].obj (.of k k)} (hx : IsClosedRepresentative φ hφ χ δ x)
+    {x : Fin n → 𝐏[k, H].obj (.of k k)}
     (hu : ∀ (m : ℕ) (ε : Fin m → Γ),
       ∃! y, IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y)) :
     ∃ c : CrossedCocycle ((φ (.of k k)).comp η), (∀ i, c (δ i) = x i) ∧
       ∀ (m : ℕ) (ε : Fin m → Γ),
         IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x fun j ↦ c (ε j)) := by
+  -- The extension by the empty tuple is `x` itself.
+  have hx : IsClosedRepresentative φ hφ χ δ x := by
+    obtain ⟨y, hy, -⟩ := hu 0 Fin.elim0
+    simpa [Subsingleton.elim y Fin.elim0, Fin.append_elim0] using hy
   choose y hy hyu using hu
   -- A rational point that fixes `x` moves an extension of `x` to an extension of `x`.
   have hstab {m : ℕ} (ε : Fin m → Γ) (g : 𝐏[k, H].obj (.of k k))
@@ -114,7 +119,7 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
         (α := (φ (.of k k)).comp (η.comp (FreeGroup.lift (Fin.append δ ε))))
         (Fin.append x (y m ε)) w :=
     (congrFun (hyu 1 _ _ ((hy m ε).append_ofFreeGroup
-      ((isClosedRepresentative_iff_hasClosedGaugeOrbit rfl).1 hx).1 (hstab ε) w)) 0).symm
+      ((isClosedRepresentative_iff_hasClosedGaugeOrbit_and_forall_eval_eq rfl).1 hx).1 (hstab ε) w)) 0).symm
   have hcε {m : ℕ} (ε : Fin m → Γ) (j : Fin m) : c₀ (ε j) = y m ε j := by
     simpa using key ε (.of (Fin.natAdd n j))
   refine ⟨⟨c₀, fun γ γ' ↦ ?_⟩, fun i ↦ ?_, fun m ε ↦ ?_⟩
@@ -127,21 +132,22 @@ private theorem exists_crossedCocycle_forall_apply_eq {n : ℕ} {δ : Fin n → 
       Fin.append_left] at h
   · simpa only [CrossedCocycle.coe_mk, hcε] using hy m ε
 
-/-- **Reconstruction from an extremal tuple.** Let `x` be a closed representative of `χ` at a tuple
-`δ` that extends in exactly one way to a closed representative at `(δ, ε)`, for each tuple `ε`. Then
+/-- **Reconstruction from an extremal tuple.** Let `δ` be a tuple in `Γ`, and let `x` be a tuple of
+rational points that extends in exactly one way to a closed representative of `χ` at `(δ, ε)`, for
+each tuple `ε`. For the empty tuple `ε` this says that `x` is a closed representative at `δ`. Then
 `χ` is the evaluation at a polystable crossed cocycle `c` that has the values `x` at `δ`, and the
 values of `c` at `ε` are the extension of `x`. Here `Spec H` does not have to be geometrically
 reductive. For a geometrically reductive group such a tuple exists, by
 `AlgHom.exists_forall_existsUnique_isClosedRepresentative_append`. -/
-theorem IsClosedRepresentative.exists_isPolystable_evalCocycle_eq {n : ℕ} {δ : Fin n → Γ}
-    {x : Fin n → 𝐏[k, H].obj (.of k k)} (hx : IsClosedRepresentative φ hφ χ δ x)
+theorem exists_isPolystable_evalCocycle_eq_of_forall_existsUnique {n : ℕ} {δ : Fin n → Γ}
+    {x : Fin n → 𝐏[k, H].obj (.of k k)}
     (hu : ∀ (m : ℕ) (ε : Fin m → Γ),
       ∃! y, IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x y)) :
     ∃ c : CrossedCocycle ((φ (.of k k)).comp η), IsPolystable φ hφ c ∧
       evalCocycle (hφ := hφ) c = χ ∧ (∀ i, c (δ i) = x i) ∧
         ∀ (m : ℕ) (ε : Fin m → Γ),
           IsClosedRepresentative φ hφ χ (Fin.append δ ε) (Fin.append x fun j ↦ c (ε j)) := by
-  obtain ⟨c, hcx, hc⟩ := exists_crossedCocycle_forall_apply_eq hx hu
+  obtain ⟨c, hcx, hc⟩ := exists_crossedCocycle_forall_apply_eq hu
   have hχ : evalCocycle (hφ := hφ) c = χ := hom_ext fun {m} ε f ↦ by
     have h := (isClosedRepresentative_iff.1 (hc m ε)).2 (reindex _ φ hφ (Fin.natAdd n) f)
     have hε : Fin.append δ ε ∘ Fin.natAdd n = ε := funext (Fin.append_right δ ε)
@@ -169,8 +175,9 @@ theorem _root_.AlgHom.exists_isPolystable_evalCocycle_eq
     (hH : Bialgebra.IsGeometricallyReductive k H) :
     ∃ c : CrossedCocycle ((φ (.of k k)).comp η), IsPolystable φ hφ c ∧
       evalCocycle (hφ := hφ) c = χ := by
-  obtain ⟨n, δ, x, hx, hδ⟩ := χ.exists_forall_existsUnique_isClosedRepresentative_append hH
-  obtain ⟨c, hc, hχ, -⟩ := hx.exists_isPolystable_evalCocycle_eq fun m ε ↦ (hδ m ε).1
+  obtain ⟨n, δ, x, -, hδ⟩ := χ.exists_forall_existsUnique_isClosedRepresentative_append hH
+  obtain ⟨c, hc, hχ, -⟩ :=
+    exists_isPolystable_evalCocycle_eq_of_forall_existsUnique fun m ε ↦ (hδ m ε).1
   exact ⟨c, hc, hχ⟩
 
 /-- **Uniqueness of the reconstruction.** Let `Spec H` be a geometrically reductive group of finite
@@ -182,7 +189,7 @@ theorem _root_.TauCeti.crossedCocycleFunctor.IsPolystable.evalCocycle_eq_iff_exi
     evalCocycle (hφ := hφ) c = evalCocycle c' ↔ ∃ g : 𝐏[k, H].obj (.of k k), g • c = c' := by
   refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ (evalCocycle_smul g c).symm⟩
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  obtain ⟨n, δ, hδ, hstab⟩ := isPolystable_iff_exists_forall_smul_eq.1 hc
+  obtain ⟨n, δ, hδ, hstab⟩ := hc.exists_hasClosedGaugeOrbit_and_forall_smul_eq
   refine (exists_smul_eq_iff_forall_exists_smul_apply_eq (φ := fun R ↦ (φ R).comp η)
     (hφ := fun _ _ f γ x ↦ hφ f (η γ) x)).2 fun m κ ↦ ?_
   -- The tuple `κ` is a part of a tuple at which both crossed cocycles have a closed orbit.
