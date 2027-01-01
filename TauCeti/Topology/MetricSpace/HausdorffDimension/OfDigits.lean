@@ -28,7 +28,8 @@ the digit set has Hausdorff dimension at least `log k / log R`.
 
 ## Implementation notes
 
-The proof is our own and uses neither measures nor covers. Choosing, after each word, the `k`
+The proof is our own and uses neither measures nor covers. For `k ≤ 1`, the lower bound is
+trivial because `log k / log R ≤ 0`. For `k ≥ 2`, choosing, after each word, the `k`
 smallest admissible digits turns a base-`k` digit sequence `i` into an admissible base-`R` digit
 sequence `ω(i)`. The value of the first `n` digits of `ω(i)` determines that of the first `n`
 digits of `i`, and differences of the former bound differences of the latter. Hence the map
@@ -233,8 +234,7 @@ private theorem abs_ofDigits_sub_le_liftDigit_rpow
     exact Real.rpow_logb hR0 hR1.ne' hk0
   have hpow : ∀ m : ℕ, (((R : ℝ)⁻¹) ^ m) ^ (Real.log k / Real.log R) = ((k : ℝ)⁻¹) ^ m := by
     intro m
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), mul_comm,
-      Real.rpow_mul (by positivity), Real.inv_rpow hR0.le, hRs, Real.rpow_natCast]
+    rw [← Real.rpow_pow_comm (inv_pos.mpr hR0).le, Real.inv_rpow hR0.le, hRs]
   have hδ1 : |Real.ofDigits (liftDigit e i) - Real.ofDigits (liftDigit e i')| ≤ 1 := by
     simpa using abs_sub_le_of_le_of_le (Real.ofDigits_nonneg (liftDigit e i))
       (Real.ofDigits_le_one _) (Real.ofDigits_nonneg (liftDigit e i')) (Real.ofDigits_le_one _)
@@ -306,7 +306,8 @@ theorem log_div_log_le_dimH_ofDigits_prefixRestricted {R k : ℕ}
       (Real.digits z k)
     rw [← hx, ← hx, hinv] at h
     -- the right side vanishes, so the two index sequences have the same value
-    rw [sub_self, abs_zero, Real.zero_rpow hs.ne', mul_zero, abs_nonpos_iff, sub_eq_zero] at h
+    replace h := sub_eq_zero.1 <| abs_nonpos_iff.1 <|
+      h.trans_eq (by simp only [sub_self, abs_zero, Real.zero_rpow hs.ne', mul_zero])
     -- the image map is a lambda applied to `x (digits z k)`; `change` beta-reduces it
     change Real.ofDigits (Function.invFun x (x (Real.digits z k))) = z
     rw [h]

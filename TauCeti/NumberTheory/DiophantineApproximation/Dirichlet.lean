@@ -40,8 +40,6 @@ lower bounds behind exponents of approximation.
   satisfy `q ‖q α‖ ‖q β‖ ≤ 1`.
 * `Real.exists_rat_abs_sub_lt_and_den_le`: for every real `ξ` and real `X ≥ 1` there is a
   rational `r` with `r.den ≤ X` and `|ξ - r| < 1 / (r.den X)`.
-* `TauCeti.one_div_mul_le_abs_div_sub_div`: in a linearly ordered field, distinct fractions
-  `a/q ≠ a'/q'` with integer denominators satisfy `1/(q q') ≤ |a/q - a'/q'|`.
 
 ## Implementation notes
 
@@ -342,29 +340,5 @@ theorem _root_.Real.exists_rat_abs_sub_lt_and_den_le (ξ : ℝ) {X : ℝ} (hX : 
   rw [mul_comm (r.den : ℝ)]
   gcongr
   exact Nat.lt_floor_add_one X
-
-/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer denominators are
-at distance at least `1/(q q')`. When both denominators are nonzero, this holds because
-`a q' - q a'` is a nonzero integer. -/
-theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a a' q q' : ℤ}
-    (h : (a : K) / q ≠ a' / q') : 1 / ((q : K) * q') ≤ |(a : K) / q - a' / q'| := by
-  by_cases hq : q = 0
-  · simp [hq]
-  by_cases hq' : q' = 0
-  · simp [hq']
-  have hq0 : (q : K) ≠ 0 := Int.cast_ne_zero.2 hq
-  have hq0' : (q' : K) ≠ 0 := Int.cast_ne_zero.2 hq'
-  have hne : a * q' - q * a' ≠ 0 := by
-    refine fun h' => h ?_
-    rw [div_eq_div_iff hq0 hq0', mul_comm (a' : K)]
-    exact_mod_cast sub_eq_zero.1 h'
-  have hone : (1 : K) ≤ |((a * q' - q * a' : ℤ) : K)| := by
-    exact_mod_cast Int.one_le_abs hne
-  push_cast at hone
-  rw [div_sub_div _ _ hq0 hq0', abs_div]
-  calc 1 / ((q : K) * q') ≤ |1 / ((q : K) * q')| := le_abs_self _
-    _ = 1 / |(q : K) * q'| := by rw [abs_div, abs_one]
-    _ ≤ _ := div_le_div_of_nonneg_right hone (abs_nonneg _)
 
 end TauCeti

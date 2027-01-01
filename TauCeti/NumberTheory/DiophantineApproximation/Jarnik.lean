@@ -8,7 +8,9 @@ module
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.NumberTheory.DiophantineApproximation.BadlyApproximable
 import TauCeti.Analysis.Real.OfDigits
-import TauCeti.NumberTheory.DiophantineApproximation.Dirichlet
+import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Data.Int.Interval
 import TauCeti.Topology.MetricSpace.HausdorffDimension.OfDigits
 
 /-!
@@ -26,10 +28,11 @@ Hausdorff dimension: Jarník showed that it has dimension `1`.
 Fix a base `R ≥ 2`. After a word `w` of `n` base-`R` digits, call a digit `d` admissible if every
 number whose expansion begins with `w d` keeps distance at least `R⁻⁽ⁿ⁺¹⁾ / 2` from every fraction
 `a / q` with `R² q² < Rⁿ⁺¹`. Two different such fractions are more than `(R + 1) R⁻⁽ⁿ⁺¹⁾` apart,
-so a single fraction removes digits after `w`, and it removes at most two adjacent ones. Every
+so at most one fraction removes digits after `w`, and it removes at most two adjacent digits. Every
 number all of whose digits are admissible is badly approximable, with constant `1 / (2 R³)`, and
 by `TauCeti.log_div_log_le_dimH_ofDigits_prefixRestricted` these numbers form a set of dimension
-at least `log (R - 2) / log R`. Letting `R = 2ʲ` with `j → ∞` gives the lower bound `1`.
+at least `log (R - 2) / log R`. Letting `R = n + 2` with `n → ∞`, the ratio
+`log n / log (n + 2)` tends to `1`, which gives the lower bound `1`.
 
 ## References
 
@@ -112,18 +115,18 @@ private theorem sub_two_le_card_filter_far (w : List (Fin R))
     R - 2 ≤ (Finset.univ.filter (Far R w)).card := by
   set s := Finset.univ.filter (Far R w)
   have hB : sᶜ.card ≤ 2 := by
-    rcases sᶜ.eq_empty_or_nonempty with h | hne
-    · simp [h]
-    · have hnf : ∀ d ∈ sᶜ, ¬Far R w d := fun d hd ↦ by simpa [s] using hd
-      have hsub : sᶜ.map Fin.valEmbedding ⊆
-          Finset.Icc ((sᶜ.min' hne : Fin R) : ℕ) ((sᶜ.min' hne : Fin R) + 1) := by
-        intro y hy
-        obtain ⟨d, hd, rfl⟩ := Finset.mem_map.1 hy
-        exact Finset.mem_Icc.2 ⟨Finset.min'_le _ _ hd,
-          le_add_one_of_not_far (hnf _ (Finset.min'_mem _ _)) (hnf d hd)⟩
-      calc sᶜ.card = (sᶜ.map Fin.valEmbedding).card := (Finset.card_map _).symm
-        _ ≤ _ := Finset.card_le_card hsub
-        _ = 2 := by rw [Nat.card_Icc]; omega
+    have hcard := Finset.cast_card_le_of_forall_sub_le (R := ℤ)
+      (sᶜ.map (Fin.valEmbedding.trans Nat.castEmbedding)) (d := 1) (by norm_num) (by
+        intro m hm n hn _
+        obtain ⟨x, hx, rfl⟩ := Finset.mem_map.1 hm
+        obtain ⟨y, hy, rfl⟩ := Finset.mem_map.1 hn
+        have hxy := le_add_one_of_not_far (w := w) (d := x) (d' := y)
+          (by simpa [s] using hx) (by simpa [s] using hy)
+        -- The composite embedding sends each digit to the corresponding integer.
+        change ((y : ℕ) : ℤ) - ((x : ℕ) : ℤ) ≤ 1
+        omega)
+    rw [Finset.card_map] at hcard
+    omega
   have hc := Finset.card_compl s
   have hle := Finset.card_le_univ s
   rw [Fintype.card_fin] at hc hle
@@ -166,32 +169,20 @@ theorem dimH_setOf_badlyApproximable : dimH {x : ℝ | BadlyApproximable x} = 1 
       fun w ↦ sub_two_le_card_filter_far w).trans (dimH_mono ?_)
     rintro _ ⟨ω, hω, rfl⟩
     exact badlyApproximable_ofDigits_of_forall_far hR fun n ↦ (Finset.mem_filter.1 (hω n)).2
-  have hlim : Filter.Tendsto (fun j : ℕ ↦ ENNReal.ofReal (1 - 1 / (j : ℝ))) Filter.atTop
-      (nhds 1) := by
-    have h := (tendsto_const_nhds : Filter.Tendsto (fun _ : ℕ ↦ (1 : ℝ)) Filter.atTop
-      (nhds 1)).sub tendsto_one_div_atTop_nhds_zero_nat
-    rw [sub_zero] at h
-    simpa using ENNReal.tendsto_ofReal h
-  refine le_of_tendsto hlim (Filter.eventually_atTop.2 ⟨2, fun j hj ↦ ?_⟩)
-  obtain ⟨m, rfl⟩ : ∃ m, j = m + 2 := ⟨j - 2, by omega⟩
-  have ht : 2 ≤ 2 ^ (m + 1) :=
-    calc 2 = 2 ^ 1 := rfl
-      _ ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have h4 : 2 ≤ 2 ^ (m + 2) := by rw [pow_succ]; omega
-  refine (ENNReal.ofReal_le_ofReal ?_).trans (hbound (2 ^ (m + 2)) h4)
-  have hsub : 2 ^ (m + 1) ≤ 2 ^ (m + 2) - 2 := by rw [pow_succ 2 (m + 1)]; omega
-  have hle := Real.log_le_log (by positivity)
-    (show ((2 ^ (m + 1) : ℕ) : ℝ) ≤ ((2 ^ (m + 2) - 2 : ℕ) : ℝ) by exact_mod_cast hsub)
-  rw [Nat.cast_pow, Real.log_pow] at hle
-  have hlog : Real.log ((2 ^ (m + 2) : ℕ) : ℝ) = ((m + 2 : ℕ) : ℝ) * Real.log 2 := by
-    rw [Nat.cast_pow, Real.log_pow]
-    norm_num
-  rw [hlog, le_div_iff₀ (by positivity)]
-  push_cast at hle ⊢
-  have hm : (1 - 1 / ((m : ℝ) + 2)) * (((m : ℝ) + 2) * Real.log 2) =
-      ((m : ℝ) + 1) * Real.log 2 := by
-    rw [sub_mul, one_div, inv_mul_cancel_left₀ (by positivity)]
-    ring
-  linarith
+  have hg : Filter.Tendsto (fun n : ℕ ↦ (n : ℝ) + 2) Filter.atTop Filter.atTop :=
+    Filter.tendsto_atTop_mono
+      (fun n : ℕ ↦ le_add_of_nonneg_right (by norm_num : (0 : ℝ) ≤ 2))
+      tendsto_natCast_atTop_atTop
+  have heq := TauCeti.Real.isEquivalent_log_of_tendsto_div zero_lt_one
+    (tendsto_natCast_div_add_atTop (2 : ℝ)) hg
+  have hnz : ∀ᶠ n : ℕ in Filter.atTop, Real.log ((n : ℝ) + 2) ≠ 0 := by
+    filter_upwards [Filter.eventually_ge_atTop 1] with n hn
+    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
+    have hpos : (1 : ℝ) < (n : ℝ) + 2 := by linarith
+    exact (Real.log_pos hpos).ne'
+  have hlim := ENNReal.tendsto_ofReal ((Asymptotics.isEquivalent_iff_tendsto_one hnz).1 heq)
+  rw [ENNReal.ofReal_one] at hlim
+  refine le_of_tendsto hlim (Filter.Eventually.of_forall fun n ↦ ?_)
+  simpa using hbound (n + 2) (by omega)
 
 end TauCeti

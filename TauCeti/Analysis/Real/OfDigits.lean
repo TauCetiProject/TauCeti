@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Real.OfDigits
 
 /-!
@@ -69,9 +70,8 @@ theorem ofDigits_le_sum_ofDigitsTerm_add (a : ℕ → Fin b) (n : ℕ) :
   exact add_le_add_right (mul_le_of_le_one_right (by positivity) (ofDigits_le_one _)) _
 
 /-- The integer whose base-`b` digits are the first `n` digits of `a`, most significant first. -/
-def prefixVal (a : ℕ → Fin b) : ℕ → ℤ
-  | 0 => 0
-  | n + 1 => b * prefixVal a n + ((a n : ℕ) : ℤ)
+def prefixVal (a : ℕ → Fin b) (n : ℕ) : ℤ :=
+  ((finFunctionFinEquiv (fun i : Fin n ↦ a i.rev)).val : ℤ)
 
 @[simp]
 theorem prefixVal_zero (a : ℕ → Fin b) : prefixVal a 0 = 0 := by
@@ -80,29 +80,22 @@ theorem prefixVal_zero (a : ℕ → Fin b) : prefixVal a 0 = 0 := by
 @[simp]
 theorem prefixVal_succ (a : ℕ → Fin b) (n : ℕ) :
     prefixVal a (n + 1) = b * prefixVal a n + ((a n : ℕ) : ℤ) := by
-  simp [prefixVal]
+  have h : (finFunctionFinEquiv (fun i : Fin (n + 1) ↦ a i.rev) : ℕ) =
+      b * (finFunctionFinEquiv (fun i : Fin n ↦ a i.rev) : ℕ) + (a n : ℕ) := by
+    rw [finFunctionFinEquiv_apply, finFunctionFinEquiv_apply, Fin.sum_univ_succ,
+      Finset.mul_sum, add_comm]
+    simp [Fin.rev_succ, pow_succ', mul_left_comm]
+  unfold prefixVal
+  exact_mod_cast h
 
 /-- The integer formed by the first `n` digits is nonnegative. -/
-theorem prefixVal_nonneg (a : ℕ → Fin b) (n : ℕ) : 0 ≤ prefixVal a n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [prefixVal_succ]
-    exact add_nonneg (mul_nonneg (Int.natCast_nonneg b) ih) (Int.natCast_nonneg _)
+theorem prefixVal_nonneg (a : ℕ → Fin b) (n : ℕ) : 0 ≤ prefixVal a n :=
+  Int.natCast_nonneg _
 
 /-- The integer formed by the first `n` digits in base `b` is less than `b ^ n`. -/
 theorem prefixVal_lt_pow (a : ℕ → Fin b) (n : ℕ) : prefixVal a n < (b : ℤ) ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have ha : ((a n : ℕ) : ℤ) + 1 ≤ b := by
-      have := (a n).isLt
-      omega
-    have hb : (0 : ℤ) ≤ b := Int.natCast_nonneg b
-    have hle : prefixVal a n + 1 ≤ (b : ℤ) ^ n := by omega
-    have hmul := mul_le_mul_of_nonneg_left hle hb
-    rw [prefixVal_succ, pow_succ]
-    nlinarith
+  unfold prefixVal
+  exact_mod_cast (finFunctionFinEquiv (fun i : Fin n ↦ a i.rev)).isLt
 
 /-- The `n`-th partial sum of a digit sequence is the integer `prefixVal a n` over `bⁿ`. -/
 theorem sum_ofDigitsTerm_eq_prefixVal_div_pow (a : ℕ → Fin b) (n : ℕ) :
