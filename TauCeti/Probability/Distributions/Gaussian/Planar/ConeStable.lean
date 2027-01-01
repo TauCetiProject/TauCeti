@@ -39,7 +39,8 @@ half-plane, and these sets converge to the two-dimensional symmetral.
 ## References
 
 * A. Ehrhard, *Symétrisation dans l'espace de Gauss*, Math. Scand. 53 (1983), 281–301,
-  Proposition 1.5.
+  Proposition 1.5 for the cone inclusion and Théorème 1.6 for the convergence in the Hausdorff
+  metric, whose uniform step is the main theorem here.
 -/
 
 public section
