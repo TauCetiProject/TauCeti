@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
-public import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 public import TauCeti.Algebra.Homology.AInfinity.Curved.Twist
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.EnergyFiltration
 public import TauCeti.Topology.Algebra.Nonarchimedean.EnergyFiltration

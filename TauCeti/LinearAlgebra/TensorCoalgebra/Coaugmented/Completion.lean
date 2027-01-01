@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.EnergyFiltration
 public import TauCeti.Topology.Algebra.Nonarchimedean.Completion.Energy
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
+import TauCeti.Topology.Algebra.Nonarchimedean.EquicontinuousSum
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 
@@ -244,29 +245,29 @@ theorem summable_completedInsertions (x : EnergyCompletion wordAnti) :
   obtain ⟨c, hc⟩ := h.exists_mem x
   exact h.summable_of_mem_add_nat_mul hε (fun t ↦ completedInsertions_mem ha t hc)
 
+include hF hε in
+private theorem exists_insertionSeries :
+    ∃ I : EnergyCompletion wordAnti →L[R] EnergyCompletion wordAnti,
+      ∀ x, HasSum (fun t ↦ completedInsertions ha t x) (I x) := by
+  have h := isEnergyFiltration_completedFiltration wordAnti (exists_mem_energyFiltration hF)
+  have := h.nonarchimedeanAddGroup
+  refine exists_continuousLinearMap_hasSum_of_tendsto_cofinite (completedInsertions ha)
+    (fun x ↦ (summable_completedInsertions hF ha hε x).tendsto_cofinite_zero) ?_
+  intro U hU
+  obtain ⟨c, -, hc⟩ := h.hasBasis_nhds_zero.mem_iff.mp hU
+  filter_upwards [h.mem_nhds_zero c] with x hx t
+  exact hc (h.antitone (le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg t) hε.le))
+    (completedInsertions_mem ha t hx))
+
 /-- The continuous sum of insertions of a positive-energy letter on the completed tensor words.
 In particular, its value on the empty word includes every tensor power of the letter. -/
-def insertionSeries : EnergyCompletion wordAnti →L[R] EnergyCompletion wordAnti := by
-  let f : EnergyCompletion wordAnti →ₗ[R] EnergyCompletion wordAnti :=
-    linearMapOfTendsto (fun x ↦ ∑' t, completedInsertions ha t x)
-      (fun n ↦ ∑ t ∈ Finset.range n, (completedInsertions ha t).toLinearMap)
-      (l := atTop) <| tendsto_pi_nhds.mpr fun x ↦ by
-        simpa only [LinearMap.sum_apply, ContinuousLinearMap.coe_coe] using
-          (summable_completedInsertions hF ha hε x).hasSum.tendsto_sum_nat
-  have h := isEnergyFiltration_completedFiltration wordAnti (exists_mem_energyFiltration hF)
-  refine ⟨f, h.continuous_of_forall_mem h f.toAddMonoidHom (fun c x hx ↦ ?_)⟩
-  simpa only [Finset.sum_range_zero, sub_zero, add_zero, Nat.cast_zero, zero_mul,
-    Submodule.mem_toAddSubgroup, f, LinearMap.toAddMonoidHom_coe, linearMapOfTendsto_apply] using
-    h.sub_sum_mem_of_hasSum hε.le (fun t ↦ completedInsertions_mem ha t hx)
-      (summable_completedInsertions hF ha hε x).hasSum 0
+def insertionSeries : EnergyCompletion wordAnti →L[R] EnergyCompletion wordAnti :=
+  (exists_insertionSeries hF ha hε).choose
 
 /-- The sum defining the insertion operator, on an arbitrary completed input. -/
 theorem hasSum_insertionSeries (x : EnergyCompletion wordAnti) :
-    HasSum (fun t ↦ completedInsertions ha t x) (insertionSeries hF ha hε x) := by
-  rw [← ContinuousLinearMap.coe_coe]
-  dsimp only [insertionSeries]
-  rw [linearMapOfTendsto_apply]
-  exact (summable_completedInsertions hF ha hε x).hasSum
+    HasSum (fun t ↦ completedInsertions ha t x) (insertionSeries hF ha hε x) :=
+  (exists_insertionSeries hF ha hε).choose_spec x
 
 /-- At length `n`, the full insertion series is a finite sum with at most `n` insertions. -/
 theorem lengthProjection_insertionSeries (n : ℕ) (x : EnergyCompletion wordAnti) :
