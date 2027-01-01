@@ -119,6 +119,13 @@ theorem mul_eq [DecidableEq ι] (hp : IsCompleteSystem p) (i j : ι) :
   · rw [hij, (hp.isIdempotentElem j).eq]
   · exact hp.orthogonal hij
 
+/-- Adding a scalar multiple of `1` to a combination of a complete system shifts every
+coefficient by that scalar. -/
+theorem sum_smul_add_smul_one {R : Type*} [Semiring R] [Module R J]
+    (hp : IsCompleteSystem p) (a : ι → R) (t : R) :
+    ∑ i, a i • p i + t • (1 : J) = ∑ i, (a i + t) • p i := by
+  simp_rw [add_smul, Finset.sum_add_distrib, ← Finset.smul_sum, hp.sum_eq_one]
+
 /-- Any partial sum of a complete system is idempotent. -/
 theorem isIdempotentElem_sum (hp : IsCompleteSystem p) (S : Finset ι) :
     IsIdempotentElem (∑ i ∈ S, p i) := by

@@ -5,17 +5,14 @@ Authors: Bryan Ehrlich
 -/
 module
 
-public import TauCeti.Algebra.Jordan.Basic
-public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Algebra.DirectSum.Component
+public import TauCeti.Algebra.Jordan.Basic
+public import TauCeti.Algebra.Jordan.Quadratic.Basic
 public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.RingTheory.NonUnitalSubring.Defs
-
-import Mathlib.Tactic.Module
-import TauCeti.Algebra.DirectSum.Internal
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Peirce decomposition at an idempotent
@@ -610,5 +607,36 @@ theorem peirceHalf_comp_peirceHalf_eq_four_smul {p q : J} (hp : IsIdempotentElem
   rw [hqx, mul_add, hpq1, zero_add, mul_smul_comm, hpy, smul_smul, smul_smul, h4, one_smul]
 
 end Orthogonal
+
+section Quadratic
+
+variable {R J : Type*} [CommRing R] [NonUnitalNonAssocCommRing J] [Module R J]
+  [SMulCommClass R J J] {c : J}
+
+/-- For an idempotent `c`, `P(c)` is the polynomial `peirceOne R c = 2 L_c² - L_c` in left
+multiplication by `c`. This needs neither the Jordan identity nor injective doubling. With both,
+`P(c)` is a projection, see `IsIdempotentElem.isProj_quadratic`. -/
+theorem _root_.IsIdempotentElem.quadratic_eq_peirceOne (hc : IsIdempotentElem c) :
+    quadratic R c = peirceOne R c := by
+  ext y
+  simp [quadratic_apply, peirceOne_apply, hc.eq]
+
+/-- For an idempotent `c` of a commutative Jordan algebra without `2`-torsion, `P(c)` is the
+projection onto the Peirce `1`-space of `c`. -/
+theorem _root_.IsIdempotentElem.isProj_quadratic [IsCommJordan J] (hc : IsIdempotentElem c)
+    (h₂ : IsSMulRegular J (2 : ℕ)) :
+    LinearMap.IsProj (peirceSpace R c 1) (quadratic R c) where
+  map_mem y := by
+    rw [mem_peirceSpace, one_smul, hc.quadratic_eq_peirceOne, peirceOne_apply]
+    have h := mul_mul_mul_sub_add_add_eq_zero h₂ c c y c
+    simp only [hc.eq, mul_comm y c, mul_comm (c * y) c] at h
+    rw [mul_sub, mul_smul_comm, ← sub_eq_zero]
+    convert h using 1
+    module
+  map_id x hx := by
+    rw [hc.quadratic_eq_peirceOne]
+    exact peirceOne_of_mem_peirceSpace_one hx
+
+end Quadratic
 
 end TauCeti.Jordan

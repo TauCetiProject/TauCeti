@@ -19,7 +19,9 @@ of degree two. In a unital algebra, `quadratic R 1` is the identity and
 If a module-valued bilinear map satisfies `B (x * y) z = B y (x * z)`
 for all `x`, `y` and `z`, then `L x` and `quadratic R x` are self-adjoint for that map
 (`isSelfAdjoint_mulLeft` and `isSelfAdjoint_quadratic`). This applies in particular to
-the trace form of a finite-dimensional real Jordan algebra.
+the trace form of a finite-dimensional real Jordan algebra. Multiplicative additive maps
+intertwine `quadratic` (`map_quadratic`), and multiplicative linear equivalences conjugate
+it (`LinearEquiv.quadratic_map_equiv`).
 
 See Faraut and Korányi, *Analysis on Symmetric Cones*, §II.3 for the quadratic
 representation and §III.1 for the Euclidean setting.
@@ -108,5 +110,25 @@ theorem quadratic_apply_one (x : J) : quadratic R x 1 = x * x := by
   simp [quadratic_apply, two_smul]
 
 end Unital
+
+section Maps
+
+/-- A multiplicative additive map intertwines the quadratic representations. -/
+theorem map_quadratic {R J J' F : Type*} [CommSemiring R] [NonUnitalNonAssocRing J] [Module R J]
+    [SMulCommClass R J J] [NonUnitalNonAssocRing J'] [Module R J'] [SMulCommClass R J' J']
+    [FunLike F J J'] [NonUnitalRingHomClass F J J'] (f : F) (x y : J) :
+    f (quadratic R x y) = quadratic R (f x) (f y) := by
+  simp [quadratic_apply, two_smul]
+
+/-- For a multiplicative linear equivalence `e`, `P(e x) = e ∘ P(x) ∘ e⁻¹`. -/
+theorem _root_.LinearEquiv.quadratic_map_equiv {R J J' : Type*} [CommSemiring R]
+    [NonUnitalNonAssocRing J] [Module R J] [SMulCommClass R J J] [NonUnitalNonAssocRing J']
+    [Module R J'] [SMulCommClass R J' J'] (e : J ≃ₗ[R] J')
+    (hmul : ∀ a b : J, e (a * b) = e a * e b) (x : J) :
+    quadratic R (e x) = e.toLinearMap ∘ₗ quadratic R x ∘ₗ e.symm.toLinearMap := by
+  ext z
+  simp [quadratic_apply, hmul]
+
+end Maps
 
 end TauCeti.Jordan

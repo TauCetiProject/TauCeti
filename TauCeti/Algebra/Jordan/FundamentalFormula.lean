@@ -6,9 +6,9 @@ Authors: Bryan Ehrlich
 module
 
 public import TauCeti.Algebra.Jordan.Basic
-public import TauCeti.Algebra.Jordan.Quadratic
-import Mathlib.Tactic.Abel
+public import TauCeti.Algebra.Jordan.Quadratic.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Jordan.PowerAssoc
 
 /-!
 # The fundamental formula for the quadratic representation
@@ -38,6 +38,8 @@ invertible squares whenever `x` is invertible.
 public section
 
 namespace TauCeti.Jordan
+
+section Fundamental
 
 variable {J : Type*}
 
@@ -112,5 +114,48 @@ theorem fundamentalFormula (x y : J) :
     ← triple_quadratic_left R h₂, ← map_nsmul] at h
   rw [two_triple_triple R h₂, triple_self R, map_add] at h
   exact (add_left_cancel (h.trans (add_comm _ _))).symm
+
+end Fundamental
+
+section Consequences
+
+/-- If doubling is injective on `J`, then `P(P(x) y)` is invertible iff both `P(x)` and `P(y)` are.
+No unit or finiteness is needed. -/
+theorem _root_.IsSMulRegular.isUnit_quadratic_apply_iff {R J : Type*} [CommSemiring R]
+    [NonUnitalNonAssocCommRing J] [Module R J] [SMulCommClass R J J] [IsCommJordan J]
+    (h₂ : IsSMulRegular J (2 : ℕ)) (x y : J) :
+    IsUnit (quadratic R (quadratic R x y)) ↔ IsUnit (quadratic R x) ∧ IsUnit (quadratic R y) := by
+  rw [fundamentalFormula R h₂, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp]
+  refine ⟨fun h ↦ ?_, fun ⟨hx, hy⟩ ↦ hx.mul (hy.mul hx)⟩
+  obtain ⟨u, hu⟩ := id h
+  have hx : IsUnit (quadratic R x) := isUnit_iff_exists_and_exists.mpr
+    ⟨⟨quadratic R y * quadratic R x * ↑u⁻¹, by rw [← mul_assoc, ← hu, Units.mul_inv]⟩,
+      ⟨↑u⁻¹ * (quadratic R x * quadratic R y), by
+        rw [mul_assoc, mul_assoc, ← hu, Units.inv_mul]⟩⟩
+  obtain ⟨v, hv⟩ := id hx
+  rw [← hv, Units.isUnit_units_mul, Units.isUnit_mul_units] at h
+  exact ⟨hx, h⟩
+
+/-- If doubling is injective on `J`, the quadratic representation commutes with powers:
+`P(x ^ n) = P(x) ^ n`. Powers in `J` are `npowRec`, since `J` is not associative. -/
+theorem _root_.IsSMulRegular.quadratic_npowRec {R J : Type*} [CommSemiring R] [NonAssocCommRing J]
+    [Module R J] [SMulCommClass R J J] [IsCommJordan J] (h₂ : IsSMulRegular J (2 : ℕ)) (x : J)
+    (n : ℕ) : quadratic R (npowRec n x) = quadratic R x ^ n := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp [npowRec]
+  | one => simp [npowRec]
+  | more n ih _ =>
+    have step : npowRec (n + 2) x = quadratic R x (npowRec n x) := by
+      have h : npowRec (n + 2) x = x * x * npowRec n x := by
+        rw [Jordan.npowRec_add h₂ x n 2, mul_comm (npowRec n x)]
+        simp [npowRec]
+      have h' : x * (x * npowRec n x) = npowRec (n + 2) x := by
+        rw [mul_comm x (npowRec n x), mul_comm x, npowRec, npowRec]
+      rw [quadratic_apply, h', ← h, two_smul, add_sub_cancel_right]
+    rw [step, fundamentalFormula R h₂, ih, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp,
+      pow_succ, pow_succ' _ n]
+    simp only [mul_assoc]
+
+end Consequences
 
 end TauCeti.Jordan

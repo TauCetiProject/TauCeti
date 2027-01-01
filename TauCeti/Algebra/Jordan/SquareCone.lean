@@ -8,9 +8,7 @@ module
 public import Mathlib.Geometry.Convex.Cone.Dual
 public import TauCeti.Algebra.Jordan.AssociativeForm
 public import TauCeti.Algebra.Jordan.Euclidean
-public import TauCeti.Algebra.Jordan.Quadratic
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Algebra.Order.Invertible
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 
 /-!
