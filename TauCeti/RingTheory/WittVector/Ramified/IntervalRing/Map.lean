@@ -62,7 +62,8 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict_toIntervalRing`,
   `TauCeti.RamifiedWittVector.intervalRingFrobenius_toIntervalRing`,
   `TauCeti.RamifiedWittVector.intervalRingMap_toIntervalRing`: the three kinds of maps on the image
-  of `W_π(R)`, for an algebra `R` whose image in `A` lies in `{f ≤ 1}`.
+  of `W_π(R)`, for an algebra `R` whose image in `A` lies in `{f ≤ 1}`. For restriction, also with
+  `π` inverted (`TauCeti.RamifiedWittVector.intervalRingRestrict_awayToIntervalRing`).
 * `TauCeti.RamifiedWittVector.map_intervalRingUniformizer_zpow`,
   `TauCeti.RamifiedWittVector.intervalRingRestrict_intervalRingUniformizer_zpow`: these maps
   preserve the integer powers of `π`.
@@ -319,6 +320,19 @@ theorem intervalRingRestrict_toIntervalRing {R : Type*} [CommRing R] [Algebra O 
     intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (toIntervalRing hpow hπ hc hr hs hR x) =
       toIntervalRing hpow hπ hc _ _ hR x := by
   rw [toIntervalRing_apply, AlgHom.commutes, toIntervalRing_apply]
+
+/-- Restriction to a subinterval is compatible with the maps from `W_π(R)[1 / π]`. -/
+@[simp]
+theorem intervalRingRestrict_awayToIntervalRing {R : Type*} [CommRing R] [Algebra O R]
+    [Algebra R A] [IsScalarTower O R A] {hR : ∀ a, f (algebraMap R A a) ≤ 1}
+    (x : Localization.Away (algebraMap O (W R) π)) :
+    intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂ (awayToIntervalRing hpow hπ hc hr hs hR x) =
+      awayToIntervalRing hpow hπ hc _ _ hR x := by
+  have key : ((intervalRingRestrict hpow hπ hc hr hs h₁ h₁₂ h₂).restrictScalars O).comp
+      (awayToIntervalRing hpow hπ hc hr hs hR) = awayToIntervalRing hpow hπ hc _ _ hR :=
+    IsLocalization.algHom_ext (.powers (algebraMap O (W R) π)) <| AlgHom.ext fun x ↦ by
+      simp [Algebra.algHom]
+  exact DFunLike.congr_fun key x
 
 @[fun_prop]
 theorem continuous_intervalRingRestrict :

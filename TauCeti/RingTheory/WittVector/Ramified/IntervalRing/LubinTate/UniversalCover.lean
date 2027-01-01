@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!

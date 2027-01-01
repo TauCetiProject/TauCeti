@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.DyadicParti
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecificLimits.DyadicSum
@@ -104,13 +105,8 @@ theorem exists_integral_norm_fourierInv_le (hψ : IsDyadicFamily ψ) :
   obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_smul_le 0
   refine ⟨C, fun j ↦ ?_⟩
   -- The constant function `1` is a symbol of order `0`.
-  have h1 (i : ℕ) (ξ : E) :
-      ‖iteratedFDeriv ℝ i (fun _ : E ↦ (1 : ℂ)) ξ‖ ≤ 1 * (1 + ‖ξ‖ ^ 2) ^ (((0 : ℝ) - i) / 2) := by
-    rcases i with _ | i
-    · simp
-    · rw [iteratedFDeriv_succ_const]
-      simpa using by positivity
-  simpa using hC contDiff_const (fun i _ ↦ h1 i) j
+  simpa using hC contDiff_const
+    (fun i _ ↦ norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow (1 : ℂ) i) j
 
 variable [NormedAddCommGroup F] [NormedSpace ℂ F]
 
@@ -199,17 +195,8 @@ theorem exists_fourierMultiplierCLM_eq_sum_Ico (hψ : IsDyadicPartition ψ)
       ∑ k ∈ Finset.Ico (j - L) (j + L), fourierMultiplierCLM F (fun ξ ↦ (ψ' j ξ : ℂ))
         (fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u) := by
   obtain ⟨L, hL⟩ := hψ'.exists_eq_sum_Ico_mul hψ
-  refine ⟨L, fun j u ↦ ?_⟩
-  have hsymb : (fun ξ ↦ (ψ' j ξ : ℂ)) = fun ξ ↦ ∑ k ∈ Finset.Ico (j - L) (j + L),
-      ((fun ξ ↦ (ψ k ξ : ℂ)) * fun ξ ↦ (ψ' j ξ : ℂ)) ξ := by
-    funext ξ
-    conv_lhs => rw [hL j ξ]
-    simp [mul_comm]
-  conv_lhs => rw [hsymb, fourierMultiplierCLM_sum F fun k _ ↦
-    (hψ.hasTemperateGrowth_ofReal k).mul (hψ'.hasTemperateGrowth_ofReal j)]
-  rw [sum_apply]
-  exact Finset.sum_congr rfl fun k _ ↦ (fourierMultiplierCLM_fourierMultiplierCLM_apply
-    (hψ.hasTemperateGrowth_ofReal k) (hψ'.hasTemperateGrowth_ofReal j) u).symm
+  exact ⟨L, fun j u ↦ fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
+    (fun k _ ↦ hψ.hasTemperateGrowth_ofReal k) (fun ξ ↦ by exact_mod_cast hL j ξ) u⟩
 
 /-- **The blocks of a dyadic partition control those of a dyadic family.** If the blocks `ψₖ(D) u`
 of a tempered distribution for a dyadic partition are `Lᵖ` functions `fₖ`, then the blocks

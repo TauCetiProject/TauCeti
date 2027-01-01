@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Transfer
 public import TauCeti.GroupTheory.PiCore
 public import TauCeti.GroupTheory.SpecificGroups.Quaternion.Subgroup
 public import TauCeti.GroupTheory.TrivialIntersection
-import TauCeti.GroupTheory.Hall
+import TauCeti.GroupTheory.Hall.Basic
 import TauCeti.GroupTheory.Sylow.Basic
 
 /-!
