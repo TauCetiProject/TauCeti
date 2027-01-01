@@ -38,7 +38,8 @@ it is the **performance difference lemma** (`MDP.value_sub_value_eq_integral_occ
 difference of the values of `π` and `σ` is `(1 - γ)⁻¹` times the occupancy average under `π` of
 the `π`-mean of the advantage `Q^σ(t, a) - V^σ t` of `σ`, where
 `Q^σ(t, a) = reward t a + γ ∫ V^σ d(trans t a)`. This is the countable-state, measure-theoretic
-counterpart of the matrix identity `MDP.objective_sub_objective` for finite weight tables.
+counterpart of the matrix identity `MDP.objective_sub_objective` for finite weight tables. The
+`π`-mean of the advantage of `π` itself is `0` (`MDP.sum_toReal_mul_sub_value_eq_zero`).
 
 ## References
 

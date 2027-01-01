@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Basic
 import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexEvaluation
+import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
 # Subcomplexes transported along isomorphisms, and the empty subcomplex
@@ -52,6 +53,9 @@ sequence, compatible maps out of its members glue to a map out of the simplicial
   holds for the inclusion of the range of `i ≫ f` into the range of `f`.
 * `SSet.Subcomplex.preimage_eq_subfunctor_preimage`: the preimage of a subcomplex is its preimage
   as a subfunctor.
+* `SSet.Subcomplex.morphismProperty_preimage_ι_iff`: for a monomorphism `f` into `X`, a subcomplex
+  `A` of `X` and a class `W` of morphisms respecting isomorphisms, `W` holds for the inclusion of
+  the preimage of `A` exactly when it holds for the inclusion of `A ⊓ range f` into `range f`.
 * `SSet.Subcomplex.image_injective`: subcomplexes with the same image under a monomorphism are
   equal.
 * `SSet.Subcomplex.not_nonempty_bot`: the empty subcomplex `⊥` is not nonempty.
@@ -190,6 +194,16 @@ subfunctor. -/
 lemma preimage_eq_subfunctor_preimage (A : X.Subcomplex) (p : Y ⟶ X) :
     A.preimage p = Subfunctor.preimage A p :=
   Subfunctor.ext (funext fun n ↦ by rw [preimage_obj, Subfunctor.preimage_obj])
+
+/-- Let `f : Y ⟶ X` be a monomorphism of simplicial sets and `A` a subcomplex of `X`. A class of
+morphisms respecting isomorphisms contains the inclusion of the preimage of `A` into `Y` exactly
+when it contains the inclusion of the simplices of `A` in the range of `f` into the range of `f`. -/
+lemma morphismProperty_preimage_ι_iff (W : MorphismProperty SSet.{u})
+    [W.RespectsIso] (A : X.Subcomplex) (f : Y ⟶ X) [Mono f] :
+    W (A.preimage f).ι ↔ W (homOfLE (inf_le_right : A ⊓ range f ≤ range f)) := by
+  refine morphismProperty_iff_homOfLE_of_range_eq W _ f _ ?_ rfl
+  rw [← image_eq_range, image, preimage_eq_subfunctor_preimage,
+    Subfunctor.image_preimage_eq_range_inf, inf_comm]
 
 /-- `Subfunctor.fromPreimage A p` factors through `A.fromPreimage p` via `homOfLE`. -/
 @[simp]

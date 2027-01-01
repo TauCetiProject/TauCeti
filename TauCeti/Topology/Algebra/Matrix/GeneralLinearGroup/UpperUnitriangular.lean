@@ -105,7 +105,7 @@ theorem tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup {ι R : 
   · -- By definition, topological nilpotence is convergence of the powers to `0`.
     simpa only [IsTopologicallyNilpotent, id, Pi.pow_apply, ← inv_pow, ← mul_pow,
       Units.val_pow_eq_pow_val] using hs hij
-  · rwa [unitriangularSubgroup_id]
+  · rwa [unitriangularSubgroup_eq_upperUnitriangularGroup strictMono_id]
 
 /-- Let `s` be a tuple of units such that `s i / s j` is topologically nilpotent for all `i < j`,
 and suppose that the upper-unitriangular group is locally compact and nonarchimedean. Then every

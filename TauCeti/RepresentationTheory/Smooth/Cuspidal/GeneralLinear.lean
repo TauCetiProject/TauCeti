@@ -17,6 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.PositiveMonoid
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients.ModCenter
 import TauCeti.RepresentationTheory.Smooth.Jacquet.CartanDecomposition
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
@@ -138,7 +139,9 @@ variable {F : Type u} [Field F] [TopologicalSpace F] {n : ℕ} {A V : Type*} [Co
 /-- For a quasi-cuspidal representation of `GLₙ`, read as a representation of the group of
 invertible matrices, the vectors `u v - v` with `u` block unitriangular span the whole space, for
 the blocks given by any ranking `b` of the indices that takes at least two values. These matrices
-form the unipotent radical of the parabolic subgroup of block upper triangular matrices. -/
+form the unipotent radical of the parabolic subgroup of block upper triangular matrices. Conversely,
+the two-block rankings `j ↦ decide (i ≤ j)` suffice to test quasi-cuspidality
+(`Representation.isQuasiCuspidal_comp_pointsMulEquiv_iff`). -/
 theorem IsQuasiCuspidal.coinvariantsKer_unitriangularSubgroup_eq_top [IsQuasiCuspidal ρ]
     {β : Type*} [LinearOrder β] {b : Fin n → β} {r s : Fin n} (hrs : b r < b s) :
     Coinvariants.ker ((ρ.comp (pointsMulEquiv (R := F) (A := F) n).symm.toMonoidHom).comp
@@ -148,23 +151,24 @@ theorem IsQuasiCuspidal.coinvariantsKer_unitriangularSubgroup_eq_top [IsQuasiCus
   let w : Fin n → ℤ := (b ⁻¹' Iio (b s)).indicator 1
   have hw : weightParabolicDefiningHopfIdeal F w ≠ ⊥ := fun h ↦ by
     simpa [w, hrs] using (weightParabolicDefiningHopfIdeal_eq_bot_iff F).1 h r s
-  have h := IsQuasiCuspidal.coinvariantsKer_eq_top (ρ := ρ)
-    (isParabolic_weightParabolicDefiningHopfIdeal F w) hw
-  rw [HopfIdeal.unipotentRadicalPoints, unipotentRadical_weightParabolicDefiningHopfIdeal] at h
-  rw [eq_top_iff, ← h]
-  -- The matrix of a rational point of the unipotent radical is block unitriangular.
-  let ψ : CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra F n)
-      (weightUnipotentDefiningHopfIdeal F w) (CommAlgCat.of F F) →*
-        unitriangularSubgroup b F :=
-    ((pointsMulEquiv (R := F) (A := F) n).toMonoidHom.comp (Subgroup.subtype _)).codRestrict _
-      fun g ↦ (mem_unitriangularSubgroup _).2 <| blockUnitriangular_iff_forall_le.2 fun j j' hj ↦ by
-        refine (mem_weightUnipotentDefiningPointsSubgroup_iff F w g.val).1 g.property j j' ?_
-        by_cases h₁ : b j < b s
-        · simp [w, h₁, hj.trans_lt h₁]
-        · simpa [w, h₁] using indicator_nonneg (f := (1 : Fin n → ℤ)) (fun _ _ ↦ zero_le_one) j'
-  convert coinvariantsKer_comp_le _ ψ using 2
+  -- The rational points of the unipotent radical are, as matrices, the block unitriangular ones for
+  -- the ranking by decreasing `w`, and these are block unitriangular for `b`.
+  have hle : unitriangularSubgroup (OrderDual.toDual ∘ w) F ≤ unitriangularSubgroup b F := by
+    refine fun g hg ↦ (mem_unitriangularSubgroup _).2 <|
+      blockUnitriangular_iff_forall_le.2 fun j j' hj ↦
+        blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup _).1 hg) j j'
+          (OrderDual.toDual_le_toDual.2 ?_)
+    by_cases h₁ : b j < b s
+    · simp [w, h₁, hj.trans_lt h₁]
+    · simpa [w, h₁] using indicator_nonneg (f := (1 : Fin n → ℤ)) (fun _ _ ↦ zero_le_one) j'
+  refine top_le_iff.1 (le_trans ?_ (coinvariantsKer_comp_le _ (Subgroup.inclusion hle)))
+  rw [← IsQuasiCuspidal.coinvariantsKer_eq_top (ρ := ρ)
+      (isParabolic_weightParabolicDefiningHopfIdeal F w) hw, MonoidHom.comp_assoc,
+    Subgroup.subtype_comp_inclusion, ← map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal]
+  refine le_of_eq (.trans ?_ (coinvariantsKer_comp_comp_subtype _ _ _))
+  congr 2
   ext g v
-  simp [ψ]
+  simp
 
 variable [ValuativeRel F] [IsNonarchimedeanLocalField F]
 
@@ -191,11 +195,8 @@ theorem IsQuasiCuspidal.exists_isCompact_forall_apply_mem_coinvariantsKer_genera
   let K' : OpenSubgroup (GL (Fin n) F) := K.comap _ he
   have hker : Coinvariants.ker (ρ.comp K.toSubgroup.subtype) =
       Coinvariants.ker (σ.comp K'.toSubgroup.subtype) := by
-    have hK : K.toSubgroup =
-        ((pointsMulEquiv n).symm.toMonoidHom.comp K'.toSubgroup.subtype).range := by
-      rw [MonoidHom.range_comp, Subgroup.range_subtype, OpenSubgroup.toSubgroup_comap,
-        Subgroup.map_comap_eq_self_of_surjective (pointsMulEquiv n).symm.surjective]
-    rw [hK, coinvariantsKer_comp_subtype_range, hσ, MonoidHom.comp_assoc]
+    rw [hσ, coinvariantsKer_comp_comp_subtype, OpenSubgroup.toSubgroup_comap,
+      Subgroup.map_comap_eq_self_of_surjective (pointsMulEquiv n).symm.surjective]
   obtain ⟨C, hC, h⟩ := exists_isCompact_forall_apply_mem_coinvariantsKer_generalLinearGroup
     (ρ := σ) (IsSmooth.mem_smoothVectors v) (fun i hi _ _ ↦ by
       rw [hσ, coinvariantsKer_unitriangularSubgroup_eq_top (r := ⟨0, hi.trans i.isLt⟩) (s := i)

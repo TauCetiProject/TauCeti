@@ -291,8 +291,7 @@ theorem extendContinuous_unique [FiniteDimensional ℝ E] {L : 𝓓^{0}(Ω, F) �
   refine LinearMap.ext fun φ => sub_eq_zero.1 ?_
   refine apply_eq_zero_of_forall_monoCLM_eq_zero hsub (fun ψ => ?_) φ
   have hψ : (monoCLM ℝ ψ : 𝓓^{0}(Ω, F)) = monoCLM ℝ (monoCLM ℝ ψ : 𝓓^{n}(Ω, F)) :=
-    TestFunction.ext fun x => by
-      simp [coe_monoCLM_of_le le_top le_rfl, coe_monoCLM_of_le zero_le le_rfl]
+    (DFunLike.congr_fun (monoCLM_comp_monoCLM le_top zero_le le_rfl le_rfl) ψ).symm
   rw [LinearMap.sub_apply, hψ, h, ContinuousLinearMap.coe_coe, extendContinuous_monoCLM hT,
     sub_self]
 

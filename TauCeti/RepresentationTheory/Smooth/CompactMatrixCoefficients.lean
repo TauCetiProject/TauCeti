@@ -55,6 +55,8 @@ admissible if the subgroups `K` form a neighbourhood basis of `1`.
 
 ## Main results
 
+* `Representation.isLocallyConstant_matrixCoefficient`: matrix coefficients of smooth
+  representations are locally constant.
 * `Representation.isOpen_stabilizer_support_matrixCoefficient`: the support of the matrix
   coefficient of a smooth linear form is stable under left translation by an open subgroup. So it
   is closed (`Representation.tsupport_matrixCoefficient_eq_support`), and so is its image in the
@@ -117,6 +119,13 @@ section Defs
 
 variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommMonoid V] [Module A V] (ρ : Representation A G V)
+
+/-- The matrix coefficients of a smooth representation are locally constant. The linear form need
+not be smooth. -/
+theorem isLocallyConstant_matrixCoefficient [IsSmooth ρ] (l : Dual A V) (v : V) :
+    IsLocallyConstant (ρ.matrixCoefficient l v) := by
+  rw [funext (ρ.matrixCoefficient_apply l v)]
+  exact (ρ.isLocallyConstant_orbit v).comp l
 
 /-- A smooth representation is *compact* when the matrix coefficients `g ↦ l (ρ(g) v)` of all
 smooth linear forms `l` and all vectors `v` are compactly supported. -/
