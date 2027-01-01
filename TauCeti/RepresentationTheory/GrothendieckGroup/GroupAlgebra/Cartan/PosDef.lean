@@ -38,8 +38,8 @@ matrix `D`.
 
 ## Main results
 
-* `TauCeti.posDef_finrank_linearMap_projective`: the matrix of the `dim_k Hom(P i, P j)` is
-  positive definite.
+* `TauCeti.posDef_finrank_linearMap_of_isProjectiveCover`: the matrix of the
+  `dim_k Hom(P i, P j)` is positive definite.
 * `TauCeti.posDef_diagonal_finrank_end_mul_cartanMatrix`: so is `diagonal (dim_k End(S i)) * C`.
 * `TauCeti.isSymm_cartanMatrix`, `TauCeti.posDef_cartanMatrix`: the Cartan matrix is symmetric and
   positive definite if `End(S i) = k` for every `i`.
@@ -82,7 +82,7 @@ positive definite.** Let `(P i)` be the indecomposable projective modules over `
 `k` and finite group `G`, given as the projective covers of the simple modules `(S i)`, each once up
 to isomorphism. Then the matrix
 with entries `dim_k Hom(P i, P j)` is positive definite. -/
-theorem posDef_finrank_linearMap_projective :
+theorem posDef_finrank_linearMap_of_isProjectiveCover :
     (Matrix.of fun i j ↦ (Module.finrank k ((P i).obj →ₗ[k[G]] (P j).obj) : ℤ)).PosDef := by
   classical
   let _ := Fintype.ofFinite I
@@ -128,7 +128,7 @@ theorem posDef_diagonal_finrank_end_mul_cartanMatrix [DecidableEq I] :
       cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).PosDef := by
   rw [diagonal_finrank_end_mul_cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
     k hf]
-  exact posDef_finrank_linearMap_projective P S hSnoniso hSexhaustive hf
+  exact posDef_finrank_linearMap_of_isProjectiveCover P S hSnoniso hSexhaustive hf
 
 variable (hend : ∀ i, Module.finrank k (Module.End k[G] (S i)) = 1)
 
@@ -141,7 +141,7 @@ theorem posDef_cartanMatrix :
     (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).PosDef := by
   rw [cartanMatrix_eq_finrank_linearMap P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive k hf
     hend]
-  exact posDef_finrank_linearMap_projective P S hSnoniso hSexhaustive hf
+  exact posDef_finrank_linearMap_of_isProjectiveCover P S hSnoniso hSexhaustive hf
 
 include hf hend in
 /-- **The Cartan matrix of a finite group algebra is symmetric** (Webb, Corollary 9.5.6), if every
