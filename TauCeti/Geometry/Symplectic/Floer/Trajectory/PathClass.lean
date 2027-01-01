@@ -169,8 +169,8 @@ noncomputable def FloerModuliSpace.pathClass (q : FloerModuliSpace ω H J x y) :
 @[simp]
 theorem FloerModuliSpace.pathClass_mk (u : floerTrajectorySpace ω H J x y) :
     FloerModuliSpace.pathClass (Quotient.mk _ u : FloerModuliSpace ω H J x y) =
-      .mk
-        (mem_floerTrajectorySpace.1 u.property).isFreeLoopFloerTrajectory_orbitCircleLoop.loopPath :=
+      .mk (IsFloerTrajectory.isFreeLoopFloerTrajectory_orbitCircleLoop
+        (mem_floerTrajectorySpace.1 u.property)).loopPath :=
   (rfl)
 
 end Contractible
