@@ -50,6 +50,8 @@ it is also projective.
 
 ## Main declarations
 
+* `IsStarProjection.isParsevalFrame_rightFixedSubmodule`: for a projection `p`, the vector `p`
+  is a one-element frame of `pB`.
 * `CStarModule.IsParsevalFrame A x`: the reconstruction formula `∑ i, ⟪x i, z⟫_A • x i = z`, and
   `CStarModule.IsParsevalFrame.sum_inner_smul_map`: its image under an `A`-linear map.
 * `TauCeti.AdjointableMap.synthesis A x` and `TauCeti.AdjointableMap.analysis A x`: the synthesis
@@ -81,7 +83,7 @@ it is also projective.
   `TauCeti.AdjointableMap.unop_analysis_synthesis_apply` shows that the former acts as left
   multiplication by the latter.
 * `CStarModule.isParsevalFrame_single`: over a unital `A`, the standard basis of `A^ι` is a
-  Parseval frame.
+  Parseval frame, and `CStarMatrix.gram_single_one`: its Gram matrix is the identity.
 * `Module.Finite.of_isParsevalFrame` and `Module.Projective.of_isParsevalFrame`: over a unital
   `A`, a module with a finite Parseval frame is finitely generated and projective; so is a
   complete module whose identity operator is module-compact
@@ -348,6 +350,29 @@ theorem isParsevalFrame_single [DecidableEq ι] :
     Finset.sum_ite_eq_of_mem _ j (fun i ↦ z i) (Finset.mem_univ j)
 
 end CStarModule
+
+open TauCeti.CStarSubmodule in
+/-- The single vector `p` is a Parseval frame of the right ideal `pB` of a projection. -/
+theorem IsStarProjection.isParsevalFrame_rightFixedSubmodule {B : Type*}
+    [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B] {p : B}
+    (hp : IsStarProjection p) :
+    IsParsevalFrame Bᵐᵒᵖ fun _ : Unit ↦
+      (⟨p, mem_rightFixedSubmodule.mpr hp.isIdempotentElem.eq⟩ : rightFixedSubmodule p) := by
+  refine isParsevalFrame_iff.mpr fun z ↦ Subtype.ext ?_
+  simp [inner_coe, hp.isSelfAdjoint.star_eq, mem_rightFixedSubmodule.mp z.property]
+
+namespace CStarMatrix
+
+/-- The Gram matrix of the standard basis of the standard right Hilbert module `Bⁿ` over a unital
+C⋆-algebra `B` is the identity. -/
+@[simp]
+theorem gram_single_one {B n : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    [Fintype n] [DecidableEq n] :
+    gram B (fun i : n ↦ (WithCStarModule.equiv Bᵐᵒᵖ (n → Bᵐᵒᵖ)).symm (Pi.single i 1)) = 1 := by
+  ext i j
+  simp [WithCStarModule.inner_def, Pi.single_apply, one_apply, apply_ite unop, eq_comm]
+
+end CStarMatrix
 
 section Projective
 

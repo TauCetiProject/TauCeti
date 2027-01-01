@@ -91,12 +91,11 @@ theorem baseChange_tmul (b : B) (m : M) :
   (liftAddHom_tmul _ (fun a ↦ baseChangePair_balanced c d' φ a (hφ a)) b m).trans
     (baseChangePair_apply ..)
 
-/-- If `(n : A) = 0`, the pullback connection commutes with scalar multiplication by `s ^ n`
+/-- If `(n : B) = 0`, the pullback connection commutes with scalar multiplication by `s ^ n`
 for every `s : A`. -/
-theorem baseChange_pow_smul_of_natCast_eq_zero {n : ℕ} (hnA : (n : A) = 0) (s : A)
+theorem baseChange_pow_smul_of_natCast_eq_zero {n : ℕ} (hnB : (n : B) = 0) (s : A)
     (y : B ⊗[A] M) :
     c.baseChange d' φ hφ (s ^ n • y) = algebraMap A B (s ^ n) • c.baseChange d' φ hφ y := by
-  have hnB : (n : B) = 0 := by rw [← map_natCast (algebraMap A B), hnA, map_zero]
   rw [← algebraMap_smul B (s ^ n) y, map_pow,
     (c.baseChange d' φ hφ).pow_smul_of_natCast_eq_zero hnB]
 

@@ -60,8 +60,8 @@ theorem exists_conjModulus_unitriangularSubgroup_subgroupOf_leviSubgroup_eq_zpow
   -- The modulus of `Q` is the product of the moduli of `P` and `Q ∩ M`.
   have key := Subgroup.conjModulus_eq_mul (N := unitriangularSubgroup b F)
     (N' := unitriangularSubgroup b' F)
-    (S := (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)) (φ := leviProjection b F) hO
-    (unitriangularSubgroup_le_blockTriangularGroup _)
+    (S := (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F)) (φ := leviProjection b F)
+    hO.continuous hO.isOpenMap (unitriangularSubgroup_le_blockTriangularGroup _)
     ((unitriangularSubgroup_le_blockTriangularGroup _).trans hQP)
     (fun p ↦ (leviProjection_eq_one_iff p).symm)
     (fun p ↦ (leviProjection_mem_unitriangularSubgroup_iff h p).symm) (p := x)

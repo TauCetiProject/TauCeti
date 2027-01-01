@@ -46,7 +46,8 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
   the standard chain are points.
 * `TauCeti.AffineGrassmannian.preimage_wittFlags_piMap_wittTranslateHom`: invariance under the
   translations by `GL_n(W(k)[1/p])`.
-* `TauCeti.AffineGrassmannian.pi_map_perfectStructureMap_smul_standardChain`: the base change of the
+* `TauCeti.AffineGrassmannian.pi_map_smul_standardChain` and
+  `TauCeti.AffineGrassmannian.pi_map_perfectStructureMap_smul_standardChain`: the base change of the
   translate `g L` of the standard chain to a perfect algebra.
 * `TauCeti.AffineGrassmannian.mem_wittChainPositionLocus_iff_of_isField` and
   `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittChainPositionLocus_ι`: the points over
@@ -167,6 +168,24 @@ theorem isFieldwiseEmbedding_wittFlags_ι : IsFieldwiseEmbedding (wittFlags.{w} 
 
 /-! ### Loci of flags in a given relative position -/
 
+/-- A map `φ : S ⟶ T` of perfect `k`-algebras sends the flag `g L`, for the standard chain `L`, to
+the flag `φ(g) L` over `T`. -/
+theorem pi_map_smul_standardChain
+    {S T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory} (φ : S ⟶ T)
+    (g : GL (Fin n) (Localization.Away (p : 𝕎 S.obj))) :
+    (FunctorToTypes.pi fun _ : Fin n ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).map φ
+        (fun i ↦ g • standardChain (IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)) i) =
+      fun i ↦ Matrix.GeneralLinearGroup.map
+          (Localization.awayNatCastMap p (WittVector.map (φ.hom.hom : S.obj →+* T.obj))) g •
+        standardChain (IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : 𝕎 T.obj)) (p : 𝕎 T.obj)) i := by
+  refine funext fun i ↦ (FunctorToTypes.pi_map_apply ..).trans ?_
+  rw [perfectAlgebraWittLatticeFunctor_map_apply]
+  refine (awayNatCastBaseChange_GL_smul _ _ _).trans ?_
+  rw [awayNatCastBaseChange_standardChain _ _
+    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T.obj))]
+
 /-- The structure map `S → T` of a perfect algebra `T` over a perfect `k`-algebra `S` sends the flag
 `g L`, for the standard chain `L`, to the flag `g L` over `T`. -/
 theorem pi_map_perfectStructureMap_smul_standardChain
@@ -178,10 +197,10 @@ theorem pi_map_perfectStructureMap_smul_standardChain
           (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)) i) =
       fun i ↦ wittMapGL T.obj g • standardChain (IsLocalization.Away.algebraMap_isUnit
         (S := Localization.Away (p : 𝕎 T.obj)) (p : 𝕎 T.obj)) i := by
-  refine funext fun i ↦ (FunctorToTypes.pi_map_apply ..).trans <|
-    (perfectAlgebraWittLatticeFunctor_map_perfectStructureMap T _).trans ?_
-  rw [awayNatCastBaseChange_GL_smul, ← wittMapGL_def, awayNatCastBaseChange_standardChain _ _
-    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T.obj))]
+  have h : RingHomClass.toRingHom (perfectStructureMap T).hom.hom = algebraMap S.obj T.obj :=
+    RingHom.ext (perfectStructureMap_hom_hom_apply T)
+  rw [wittMapGL_def, ← h]
+  exact pi_map_smul_standardChain (perfectStructureMap T) g
 
 section ChainPosition
 

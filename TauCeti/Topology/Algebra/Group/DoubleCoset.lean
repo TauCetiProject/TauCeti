@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.GroupTheory.DoubleCoset.Map
+public import TauCeti.GroupTheory.DoubleCoset.Orbits
 
 /-!
 # Topology of double cosets
@@ -24,12 +25,18 @@ cosets (`QuotientGroup.finite_support_indicator_doubleCoset`).
 The space `H \ G / K` of double cosets of two subgroups carries the quotient topology
 (`DoubleCoset.instTopologicalSpaceQuotient`). The projection `G → H \ G / K` is an open quotient
 map, and so are the maps induced by an open quotient homomorphism `G → G'`
-(`DoubleCoset.isOpenQuotientMap_quotientMap`), in particular by enlarging `H` or `K`. A continuous
-homomorphism induces a continuous map (`DoubleCoset.continuous_quotientMap`). If
-`G = N L` and `H` contains a dense subset of `N`, then every double coset of an open subgroup `K`
-meets `L` (`DoubleCoset.quotientMap_surjective_of_denseRange`). Right translation by `g` is a
-homeomorphism from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g`
-(`DoubleCoset.quotientMulRightHomeomorph`).
+(`DoubleCoset.isOpenQuotientMap_quotientMap`), in particular by enlarging `H` or `K`. So
+`H \ G / K` is locally compact when `G` is. For open `K` the space `H \ G / K` is discrete
+(`DoubleCoset.discreteTopology_quotient`). A continuous homomorphism induces a continuous map
+(`DoubleCoset.continuous_quotientMap`). If `G = N L` and `H` contains a dense subset of `N`, then
+every double coset of an open subgroup `K` meets `L`
+(`DoubleCoset.quotientMap_surjective_of_denseRange`). Right translation by `g` is a homeomorphism
+from `H \ G / K` to `H \ G / K'` when `K' = g⁻¹ K g` (`DoubleCoset.quotientMulRightHomeomorph`).
+
+If a group `Γ` acts on `G ⧸ U` through a homomorphism `φ : Γ → G`, the space `φ(Γ) \ G / U` is
+homeomorphic to the orbit space of this action
+(`TauCeti.doubleCosetRangeHomeomorphOrbitRelQuotient`). So topological properties of the action,
+such as proper discontinuity, give properties of the space of double cosets.
 
 ## References
 
@@ -94,6 +101,22 @@ theorem isOpenQuotientMap_mk [SeparatelyContinuousMul G] : IsOpenQuotientMap (mk
   rw [key]
   exact isOpen_biUnion fun a _ ↦ isOpen_biUnion fun b _ ↦
     hW.preimage ((continuous_mul_const b).comp (continuous_const_mul a))
+
+/-- If `K` is open, then the space of double cosets `H \ G / K` is discrete. -/
+theorem discreteTopology_quotient [SeparatelyContinuousMul G] (hK : IsOpen (K : Set G)) :
+    DiscreteTopology (Quotient (H : Set G) K) := by
+  refine discreteTopology_iff_isOpen_singleton.2 fun q ↦ ?_
+  induction q using Quotient.inductionOn with | _ g
+  have h : mk H K '' ((g * ·) '' K) = {mk H K g} := by
+    refine Set.Subset.antisymm ?_ (Set.singleton_subset_iff.2 ⟨g, ⟨1, K.one_mem, mul_one g⟩, rfl⟩)
+    rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
+    exact (eq.2 ⟨1, H.one_mem, k, hk, by simp⟩).symm
+  exact h ▸ (isOpenQuotientMap_mk H K).isOpenMap _ (isOpenMap_mul_left g _ hK)
+
+/-- The space of double cosets of two subgroups of a locally compact group is locally compact. -/
+instance instLocallyCompactSpaceQuotient [SeparatelyContinuousMul G] [LocallyCompactSpace G] :
+    LocallyCompactSpace (Quotient (H : Set G) (K : Set G)) :=
+  (isOpenQuotientMap_mk H K).locallyCompactSpace
 
 /-- A continuous homomorphism `φ : G →* G'` that carries `H` into `H'` and `K` into `K'` induces a
 continuous map `H \ G / K → H' \ G' / K'`. -/
@@ -172,3 +195,42 @@ theorem quotientMulRightHomeomorph_symm_apply_mk [SeparatelyContinuousMul G] (g 
   (rfl)
 
 end DoubleCoset
+
+open MulAction
+
+namespace TauCeti
+
+variable {G Γ : Type*} [Group G] [TopologicalSpace G] [Group Γ] (φ : Γ →* G) {U : Subgroup G}
+  [MulAction Γ (G ⧸ U)] (hφ : ∀ (γ : Γ) (g : G), γ • (g : G ⧸ U) = ((φ γ * g : G) : G ⧸ U))
+
+/-- **The space of double cosets is an orbit space.** If `Γ` acts on `G ⧸ U` through `φ`, the
+bijection `TauCeti.doubleCosetRangeEquivOrbitRelQuotient` from the double cosets `φ(Γ) \ G / U` to
+the orbits of `Γ` on `G ⧸ U` is a homeomorphism for the quotient topologies. -/
+noncomputable def doubleCosetRangeHomeomorphOrbitRelQuotient :
+    DoubleCoset.Quotient (φ.range : Set G) U ≃ₜ orbitRel.Quotient Γ (G ⧸ U) :=
+  (doubleCosetRangeEquivOrbitRelQuotient φ hφ).toHomeomorph fun s ↦ by
+    -- Both sides carry the quotient topology of `G`.
+    have h₁ : IsQuotientMap (DoubleCoset.mk φ.range U) := isQuotientMap_quotient_mk'
+    have h₂ : IsQuotientMap (Quotient.mk (orbitRel Γ (G ⧸ U)) ∘ (QuotientGroup.mk : G → G ⧸ U)) :=
+      isQuotientMap_quotient_mk'.comp (QuotientGroup.isQuotientMap_mk U)
+    rw [← h₁.isOpen_preimage, ← h₂.isOpen_preimage, ← Set.preimage_comp]
+    exact Iff.of_eq (congrArg IsOpen (congrArg (· ⁻¹' s)
+      (funext (doubleCosetRangeEquivOrbitRelQuotient_mk φ hφ))))
+
+/-- The homeomorphism of `φ(Γ) \ G / U` with the orbit space sends the double coset of `g` to the
+orbit of the coset `gU`. (Not a simp lemma, for the same reason as
+`TauCeti.doubleCosetRangeEquivOrbitRelQuotient_mk`.) -/
+theorem doubleCosetRangeHomeomorphOrbitRelQuotient_mk (g : G) :
+    doubleCosetRangeHomeomorphOrbitRelQuotient φ hφ (DoubleCoset.mk φ.range U g) =
+      Quotient.mk'' (g : G ⧸ U) :=
+  doubleCosetRangeEquivOrbitRelQuotient_mk φ hφ g
+
+/-- The inverse of the homeomorphism of `φ(Γ) \ G / U` with the orbit space sends the orbit of the
+coset `gU` to the double coset of `g`. (Not a simp lemma, for the same reason as
+`TauCeti.doubleCosetRangeEquivOrbitRelQuotient_mk`.) -/
+theorem doubleCosetRangeHomeomorphOrbitRelQuotient_symm_mk (g : G) :
+    (doubleCosetRangeHomeomorphOrbitRelQuotient φ hφ).symm (Quotient.mk'' (g : G ⧸ U)) =
+      DoubleCoset.mk φ.range U g :=
+  doubleCosetRangeEquivOrbitRelQuotient_symm_mk φ hφ g
+
+end TauCeti

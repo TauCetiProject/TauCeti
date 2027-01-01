@@ -57,6 +57,7 @@ theorem baseChange_one_tmul_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Ty
   constructor
   · intro h
     have h0 : (1 : B) ⊗ₜ[A] c m = 0 := by
+      rw [← LinearEquiv.coe_lTensor, LinearEquiv.coe_toLinearMap] at h
       simpa using (φ.lTensor (B ⊗[A] M)).map_eq_zero_iff.mp h
     obtain ⟨⟨s, hs⟩, hsm⟩ :=
       (IsLocalizedModule.eq_zero_iff S (TensorProduct.mk A B (M ⊗[A] Ω) 1)).mp h0
@@ -79,7 +80,8 @@ theorem baseChange_apply_eq_zero_iff_of_isLocalization {R A T B Ω Ω' M : Type*
     (S : Submonoid A) [IsLocalization S B] {n : ℕ} (hn : n ≠ 0) (hnA : (n : A) = 0)
     {x : B ⊗[A] M} : c.baseChange d' φ.toLinearMap hφ x = 0 ↔
       ∃ m, c m = 0 ∧ ∃ s ∈ S, s ^ n • x = (1 : B) ⊗ₜ[A] m := by
-  have hs := baseChange_pow_smul_of_natCast_eq_zero c d' φ.toLinearMap hφ hnA
+  have hnB : (n : B) = 0 := by rw [← map_natCast (algebraMap A B), hnA, map_zero]
+  have hs := baseChange_pow_smul_of_natCast_eq_zero c d' φ.toLinearMap hφ hnB
   constructor
   · intro hx
     obtain ⟨⟨m, s, hsS⟩, h⟩ := IsLocalizedModule.surj S (TensorProduct.mk A B M 1) x
