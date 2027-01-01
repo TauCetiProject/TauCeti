@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+import Mathlib.LinearAlgebra.Dimension.Finite
 
 /-!
 # Finiteness of perfect pairings
@@ -18,6 +19,10 @@ Over a field, perfectly paired spaces are finite-dimensional
 and have equal dimension.
 Thus a linear map between them is bijective exactly when it is injective
 (`LinearMap.bijective_iff_injective_of_isPerfPair`).
+
+Over a noetherian domain a module which embeds into the dual of a module of finite rank is finitely
+generated (`LinearMap.finite_of_injective_of_rank_lt_aleph0`). So the modules in a perfect pairing
+are finitely generated as soon as they have finite rank.
 -/
 
 public section
@@ -58,5 +63,31 @@ theorem bijective_iff_injective_of_isPerfPair (f : M →ₗ[K] N)
   have := h.finiteDimensional_right
   have hd := (Module.finrank_of_isPerfPair B).symm
   rw [Function.Bijective, ← injective_iff_surjective_of_finrank_eq_finrank hd, and_self]
+
+/-- **Finite generation from a pairing.** Let `R` be a noetherian domain and let `p : M → Dual N` be
+injective, for instance a perfect pairing. If `N` has finite rank, then `M` is finitely generated:
+it embeds into `Rⁿ` by the pairings with a maximal linearly independent family of `N`. -/
+theorem finite_of_injective_of_rank_lt_aleph0 {R M N : Type*} [CommRing R] [IsDomain R]
+    [IsNoetherianRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (p : M →ₗ[R] N →ₗ[R] R) (hp : Function.Injective p)
+    (h : Module.rank R N < Cardinal.aleph0) :
+    Module.Finite R M := by
+  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_finrank (le_refl (Module.finrank R N))
+  refine .of_injective (LinearMap.pi fun i ↦ p.flip (v i))
+    ((injective_iff_map_eq_zero _).2 fun m hm ↦ hp ?_)
+  replace hm (i) : p m (v i) = 0 := by simpa using congrFun hm i
+  ext x
+  -- the family `v` is maximal, so a nonzero multiple of `x` lies in its span
+  have hx : ¬ LinearIndependent R (Fin.snoc v x : Fin (Module.finrank R N + 1) → N) := fun hx ↦ by
+    have := Cardinal.toNat_le_toNat hx.cardinal_lift_le_rank (Cardinal.lift_lt_aleph0.2 h)
+    simp [Module.finrank] at this
+  obtain ⟨c, hc, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hx
+  rw [Fin.sum_univ_castSucc] at hc
+  simp only [Fin.snoc_castSucc, Fin.snoc_last] at hc
+  have h0 : c (Fin.last _) ≠ 0 := fun h0 ↦ hi <| by
+    rw [h0, zero_smul, add_zero] at hc
+    exact Fin.lastCases h0 (Fintype.linearIndependent_iff.1 hv _ hc) i
+  have := congrArg (p m) hc
+  simpa [hm, h0] using this
 
 end LinearMap
