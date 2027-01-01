@@ -28,6 +28,14 @@ weighted sum of the integrals of the compositions `g ∘ f k` against `μ`
 Adding to `μ` a measure for which `f` vanishes almost everywhere does not change the integral of
 `f`, whether or not `f` is integrable (`TauCeti.integral_add_measure_of_ae_eq_zero`).
 
+## Further results
+
+* `MeasureTheory.abs_integral_sub_mul_integral_le_of_minorization`: minorization bounds
+  the difference of integrals using an integrable weight.
+* `MeasureTheory.abs_integral_sub_integral_le_of_smul_le_of_ae_abs_sub_le`:
+  a common minorant and bounds on the difference from a constant give a bound on the
+  difference of integrals for two probability measures.
+
 ## References
 
 The statement and proof of `MeasureTheory.exists_integral_eq_mul_of_smul_measure` are adapted
@@ -127,3 +135,67 @@ theorem integral_sum_smul_map {κ X Y E : Type*} [Fintype κ] [MeasurableSpace X
   rw [integral_map (hf k) ((integrable_smul_measure h0 htop).1 (hint k hk)).aestronglyMeasurable]
 
 end TauCeti
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- If `α ν ≤ μ` with `0 ≤ α`, `φ` is a.e. strongly measurable, `|φ| ≤ w` almost everywhere,
+and `w` is integrable for `μ`, then
+`|∫ φ ∂μ - α * ∫ φ ∂ν| ≤ ∫ w ∂μ - α * ∫ w ∂ν`. -/
+theorem abs_integral_sub_mul_integral_le_of_minorization {μ ν : Measure E}
+    {α : ℝ} (hα : 0 ≤ α) (hmin : ENNReal.ofReal α • ν ≤ μ)
+    {φ w : E → ℝ} (hφ : AEStronglyMeasurable φ μ) (habs : ∀ᵐ y ∂μ, |φ y| ≤ w y)
+    (hwi : Integrable w μ) :
+    |∫ y, φ y ∂μ - α * ∫ y, φ y ∂ν| ≤ ∫ y, w y ∂μ - α * ∫ y, w y ∂ν := by
+  have hφi : Integrable φ μ := hwi.mono' hφ (by simpa [Real.norm_eq_abs] using habs)
+  have hsub := integral_mono_measure hmin
+    (habs.mono fun y hy ↦ sub_nonneg.2 ((le_abs_self (φ y)).trans hy)) (hwi.sub hφi)
+  have hadd := integral_mono_measure (f := fun y ↦ w y + φ y) hmin
+    (habs.mono fun y hy ↦ show 0 ≤ w y + φ y by
+      linarith [neg_abs_le (φ y)]) (hwi.add hφi)
+  have hφs := hφi.mono_measure hmin
+  have hws := hwi.mono_measure hmin
+  rw [integral_sub hwi hφi, integral_sub hws hφs] at hsub
+  rw [integral_add hwi hφi, integral_add hws hφs] at hadd
+  simp only [integral_smul_measure, ENNReal.toReal_ofReal hα, smul_eq_mul] at hsub hadd
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- Let `μ` and `τ` be probability measures with `α ν ≤ μ` and `α ν ≤ τ`, where `0 ≤ α`.
+For `φ` a.e. strongly measurable and `w` integrable for each measure, if `|φ - a| ≤ w` almost
+everywhere for each, then `|∫ φ ∂μ - ∫ φ ∂τ|` is at most
+`(∫ w ∂μ - α ∫ w ∂ν) + (∫ w ∂τ - α ∫ w ∂ν)`. -/
+theorem abs_integral_sub_integral_le_of_smul_le_of_ae_abs_sub_le {μ τ ν : Measure E}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure τ] {α : ℝ} (hα : 0 ≤ α)
+    (hx : ENNReal.ofReal α • ν ≤ μ) (hy : ENNReal.ofReal α • ν ≤ τ)
+    {φ w : E → ℝ} {a : ℝ} (hφμ : AEStronglyMeasurable φ μ) (hφτ : AEStronglyMeasurable φ τ)
+    (hwμ : Integrable w μ) (hwτ : Integrable w τ)
+    (haμ : ∀ᵐ z ∂μ, |φ z - a| ≤ w z) (haτ : ∀ᵐ z ∂τ, |φ z - a| ≤ w z) :
+    |∫ z, φ z ∂μ - ∫ z, φ z ∂τ| ≤
+      (∫ z, w z ∂μ - α * ∫ z, w z ∂ν) + (∫ z, w z ∂τ - α * ∫ z, w z ∂ν) := by
+  have hψμ : AEStronglyMeasurable (fun z ↦ φ z - a) μ := hφμ.sub aestronglyMeasurable_const
+  have hψτ : AEStronglyMeasurable (fun z ↦ φ z - a) τ := hφτ.sub aestronglyMeasurable_const
+  have hcx := abs_integral_sub_mul_integral_le_of_minorization hα hx hψμ haμ hwμ
+  have hcy := abs_integral_sub_mul_integral_le_of_minorization hα hy hψτ haτ hwτ
+  have hμ := integrable_of_norm_sub_le hφμ (integrable_const a) hwμ
+    (by simpa only [Real.norm_eq_abs, abs_sub_comm a] using haμ)
+  have hτ := integrable_of_norm_sub_le hφτ (integrable_const a) hwτ
+    (by simpa only [Real.norm_eq_abs, abs_sub_comm a] using haτ)
+  rw [integral_sub hμ (integrable_const a), integral_const, probReal_univ, one_smul] at hcx
+  rw [integral_sub hτ (integrable_const a), integral_const, probReal_univ, one_smul] at hcy
+  rw [← sub_sub_sub_cancel_right (∫ z, φ z ∂μ) (∫ z, φ z ∂τ) a]
+  rw [abs_sub_comm] at hcy
+  linarith [abs_sub_le ((∫ z, φ z ∂μ) - a) (α * ∫ z, (φ z - a) ∂ν) ((∫ z, φ z ∂τ) - a)]
+
+end MeasureTheory
+
+end
+
+end

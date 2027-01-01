@@ -38,6 +38,9 @@ dominated by integrable functions which converge almost everywhere to an integra
   the functions is assumed.
 * `TauCeti.ae_frequently_lt_of_frequently_integral_lt`: hence, for each `ε > 0`, almost everywhere
   the values are frequently smaller than `ε`.
+* `MeasureTheory.integrable_and_integral_le_of_forall_integral_min_le`: For a finite measure
+  `π`, if `V` is a.e. strongly measurable and a.e. nonnegative and `∫ min (V y) N ∂π ≤ B` for
+  every natural `N`, then `V` is integrable and `∫ V ∂π ≤ B`.
 -/
 
 public section
@@ -216,3 +219,38 @@ theorem ae_frequently_lt_of_frequently_integral_lt {α ι : Type*} {mα : Measur
     (hx.trans_lt (ENNReal.ofReal_pos.2 hε))).mono fun _ ↦ (ENNReal.ofReal_lt_ofReal_iff hε).1
 
 end TauCeti
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- For a finite measure `π`, if `V` is a.e. strongly measurable and a.e. nonnegative, and
+`∫ min (V y) N ∂π ≤ B` for every natural `N`, then `V` is integrable and `∫ V ∂π ≤ B`. -/
+theorem integrable_and_integral_le_of_forall_integral_min_le {π : Measure E} [IsFiniteMeasure π]
+    {V : E → ℝ} (hV : AEStronglyMeasurable V π) (hV0 : ∀ᵐ x ∂π, 0 ≤ V x) {B : ℝ}
+    (hminV : ∀ N : ℕ, ∫ y, min (V y) (N : ℝ) ∂π ≤ B) :
+    Integrable V π ∧ ∫ y, V y ∂π ≤ B := by
+  have hF : ∀ᶠ N : ℕ in atTop, Integrable (fun y ↦ min (V y) (N : ℝ)) π :=
+    .of_forall fun N ↦ Integrable.of_mem_Icc (0 : ℝ) N (hV.aemeasurable.min aemeasurable_const)
+      (hV0.mono fun _ hy ↦ ⟨le_min hy (Nat.cast_nonneg N), min_le_right _ _⟩)
+  have hF₀ : ∀ᶠ N : ℕ in atTop, 0 ≤ᵐ[π] fun y ↦ min (V y) (N : ℝ) :=
+    .of_forall fun _ ↦ hV0.mono fun _ hy ↦ le_min hy (Nat.cast_nonneg _)
+  have hlim : ∀ᵐ y ∂π, Tendsto (fun N : ℕ ↦ min (V y) (N : ℝ)) atTop (𝓝 (V y)) :=
+    ae_of_all _ fun y ↦ tendsto_const_nhds.congr' <| by
+      filter_upwards [eventually_ge_atTop ⌈V y⌉₊] with N hN
+      exact (min_eq_left ((Nat.le_ceil _).trans (Nat.cast_le.2 hN))).symm
+  have hD : ∃ᶠ N : ℕ in atTop, ∫ y, min (V y) (N : ℝ) ∂π ≤ B := .of_forall hminV
+  exact ⟨TauCeti.integrable_of_tendsto_of_integral_le hF hF₀ hlim hD,
+    TauCeti.integral_le_of_tendsto_of_integral_le hF hF₀ hlim hD⟩
+
+end MeasureTheory
+
+end
+
+end

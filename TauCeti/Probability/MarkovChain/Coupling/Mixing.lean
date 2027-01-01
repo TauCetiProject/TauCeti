@@ -15,8 +15,8 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 A Markovian coupling `η` of a kernel `κ` bounds the worst-case distances of `κ`. If, for every pair
 of starting states `(x, y)`, the coordinates of the chain of `η` differ at time `t` with
 probability at most `r`, then the worst-case distance between starts `κ.tvBetweenStarts t` is at
-most `r`; for an invariant probability measure `π` on a finite space with measurable singletons,
-so is the distance to stationarity `κ.tvToStationary π t`. For a coalescing coupling
+most `r`; for an invariant probability measure `π` on a finite space, so is the
+distance to stationarity `κ.tvToStationary π t`. For a coalescing coupling
 (`ProbabilityTheory.Kernel.coalescingCoupling`) the probability of differing at time `t` is the
 probability that the coupling time exceeds `t`.
 
@@ -63,14 +63,14 @@ theorem tvBetweenStarts_le_of_isMarkovCoupling [Nonempty α] (hη : κ.IsMarkovC
     (h z.1 z.2)) (measureReal_nonneg.trans (h x x))
 
 /-- **Coupling bound on the distance to stationarity.** Let `π` be an invariant probability
-measure of a kernel `κ` on a finite space with measurable singletons. If `η` is a Markovian
-coupling of `κ` and, from every pair of states, its coordinates differ at time `t` with
-probability at most `r`, then the distance to stationarity at time `t` is at most `r`.
+measure of a kernel `κ` on a finite space. If `η` is a Markovian coupling of `κ` and, from every
+pair of states, its coordinates differ at time `t` with probability at most `r`, then the distance
+to stationarity at time `t` is at most `r`.
 
 The kernel `κ` is then a Markov kernel: a Markovian coupling forces all rows of `κ` to have the
 same mass, and an invariant probability measure forces that mass to be `1`. -/
-theorem tvToStationary_le_of_isMarkovCoupling [Finite α] [MeasurableSingletonClass α]
-    [IsProbabilityMeasure π] (hπ : κ.Invariant π) (hη : κ.IsMarkovCoupling η)
+theorem tvToStationary_le_of_isMarkovCoupling [Finite α] [IsProbabilityMeasure π]
+    (hπ : κ.Invariant π) (hη : κ.IsMarkovCoupling η)
     (h : ∀ x y, ((η ^ t) (x, y)).real {z | z.1 ≠ z.2} ≤ r) : κ.tvToStationary π t ≤ r := by
   have : Nonempty α := nonempty_of_isProbabilityMeasure π
   -- Every row has the mass of the row at a fixed state `x₀`, and invariance makes it `1`.

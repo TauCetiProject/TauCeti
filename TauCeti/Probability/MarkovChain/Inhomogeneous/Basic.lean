@@ -92,6 +92,7 @@ theorem IsWeaklyErgodic.exists_strictMono_not_summable {P : ℕ → Kernel S S}
 
 variable [Finite S] [MeasurableSingletonClass S] {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
 
+omit [MeasurableSingletonClass S] in
 /-- The coefficient of an interval is at most the product of the coefficients of two consecutive
 subintervals. -/
 theorem dobrushinCoeff_inhomProd_add_le (m n n' : ℕ) :
@@ -100,12 +101,14 @@ theorem dobrushinCoeff_inhomProd_add_le (m n n' : ℕ) :
   rw [inhomProd_add]
   exact Kernel.dobrushinCoeff_comp_le _ _
 
+omit [MeasurableSingletonClass S] in
 /-- Extending an interval of transitions does not increase its Dobrushin coefficient. -/
 theorem dobrushinCoeff_inhomProd_antitone (m : ℕ) :
     Antitone fun n ↦ (inhomProd P m n).dobrushinCoeff :=
   antitone_nat_of_succ_le fun n ↦ (dobrushinCoeff_inhomProd_add_le m n 1).trans
     (mul_le_of_le_one_right Kernel.tvBetweenStarts_nonneg Kernel.tvBetweenStarts_le_one)
 
+omit [MeasurableSingletonClass S] in
 /-- For a monotone sequence of times `k`, the coefficient of the interval from `k J` to `k J'` is
 at most the product of the coefficients of the blocks from `k j` to `k (j + 1)`, `J ≤ j < J'`. -/
 theorem dobrushinCoeff_inhomProd_le_prod {k : ℕ → ℕ} (hk : Monotone k) {J J' : ℕ}
@@ -127,6 +130,7 @@ theorem dobrushinCoeff_inhomProd_le_prod {k : ℕ → ℕ} (hk : Monotone k) {J 
     rw [hstart]
     exact mul_le_mul_of_nonneg_right ih Kernel.tvBetweenStarts_nonneg
 
+omit [MeasurableSingletonClass S] in
 /-- If the coefficients of the blocks cut out by a strictly increasing sequence of times `k`
 satisfy `∑ j, (1 - δ_j) = ∞`, the chain is weakly ergodic. -/
 theorem IsWeaklyErgodic.of_not_summable {k : ℕ → ℕ} (hk : StrictMono k)
@@ -163,6 +167,7 @@ theorem IsWeaklyErgodic.of_not_summable {k : ℕ → ℕ} (hk : StrictMono k)
   exact (tendsto_iff_tendsto_subseq_of_antitone (dobrushinCoeff_inhomProd_antitone m) hφ).2
     (squeeze_zero (fun _ ↦ Kernel.tvBetweenStarts_nonneg) hle hprod)
 
+omit [MeasurableSingletonClass S] in
 /-- **The block criterion.** A sequence of Markov kernels on a finite state space is weakly
 ergodic if and only if, for some strictly increasing sequence of times `k`, the coefficients `δ_j`
 of the blocks from `k j` to `k (j + 1)` satisfy `∑ j, (1 - δ_j) = ∞`

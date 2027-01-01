@@ -33,8 +33,8 @@ one minus the sum of the common singleton masses on a finite state space, and
 kernels attain this bound.
 `Kernel.dobrushinCoeff_eq_iSup` gives the supremum directly in terms of the one-step rows.
 `Kernel.dobrushinCoeff_comp_le` bounds the coefficient of `η ∘ₖ κ` by the product of their
-coefficients when `κ` is Markov and `η` is finite, on a finite state space with measurable
-singletons. `Kernel.dobrushinCoeff_list_prod_le` extends the bound to lists of Markov kernels.
+coefficients when `κ` is Markov and `η` is finite, on a finite state space.
+`Kernel.dobrushinCoeff_list_prod_le` extends the bound to lists of Markov kernels.
 On any measurable space, `Kernel.dobrushinCoeff_le_one_sub_of_le_measureReal_singleton` bounds the
 coefficient by `1 - η` when every row gives mass at least `η` to one common state.
 
@@ -212,10 +212,10 @@ theorem dobrushinCoeff_eq_one_sub_sum_iInf_of_apply_eq_smul_dirac_add_smul [Fint
     dobrushinCoeff_eq_of_apply_eq_smul_dirac_add_smul hb hκ]
   linarith
 
-/-- On a finite state space with measurable singletons, the Dobrushin coefficient of the
-product of a list of Markov kernels is at most the product of their coefficients.
+/-- On a finite state space, the Dobrushin coefficient of the product of a list of Markov
+kernels is at most the product of their coefficients.
 In the kernel product, the last entry acts first. -/
-theorem dobrushinCoeff_list_prod_le [Finite α] [MeasurableSingletonClass α]
+theorem dobrushinCoeff_list_prod_le [Finite α]
     {ks : List (Kernel α α)} (hks : ∀ κ ∈ ks, IsMarkovKernel κ) :
     ks.prod.dobrushinCoeff ≤ (ks.map dobrushinCoeff).prod := by
   induction ks with

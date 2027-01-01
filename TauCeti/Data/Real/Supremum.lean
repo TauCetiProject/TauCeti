@@ -29,6 +29,11 @@ This file collects elementary lemmas about suprema and infima of sets of real nu
 * `Real.le_of_forall_le_half_or_le`: halving. If every value of a function bounded above is at
   most half of each nonnegative upper bound or at most `c ≥ 0`, the function is at most `c`.
 * `Real.sSup_image_mul_const_Icc`: the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`.
+
+## Further results
+
+* `TauCeti.exists_forall_abs_sub_le_of_abs_sub_le_add`: If `|φ x - φ y| ≤ w x + w y` for all `x` and
+  `y`, then there is a constant `a` such that `|φ x - a| ≤ w x` for every `x`.
 -/
 
 public section
@@ -158,3 +163,37 @@ theorem sSup_image_mul_const_Icc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
   rw [← uIcc_of_le hab, image_mul_const_uIcc, uIcc, csSup_Icc min_le_max]
 
 end Real
+
+section
+open Set
+
+public section
+
+namespace TauCeti
+
+/-- If `|φ x - φ y| ≤ w x + w y` for all `x` and `y`, then there is a constant `a` such that
+`|φ x - a| ≤ w x` for every `x`.
+
+Compare the centering argument in M. Cipollina, `MCMC.ToMathlib.Probability.Kernel.Contraction`.
+-/
+theorem exists_forall_abs_sub_le_of_abs_sub_le_add {X : Type*} {φ w : X → ℝ}
+    (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) :
+    ∃ a, ∀ x, |φ x - a| ≤ w x := by
+  rcases isEmpty_or_nonempty X with hX | hX
+  · exact ⟨0, fun x ↦ isEmptyElim x⟩
+  let _ := hX
+  obtain ⟨a, ha, ha'⟩ := exists_between_of_forall_le (range_nonempty fun x ↦ φ x - w x)
+    (range_nonempty fun x ↦ φ x + w x) (by
+      rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+      linarith [(abs_le.1 (hlip x y)).2])
+  refine ⟨a, fun x ↦ abs_le.2 ⟨?_, ?_⟩⟩
+  · have h : a ≤ φ x + w x := ha' (mem_range_self x)
+    linarith
+  · have h : φ x - w x ≤ a := ha (mem_range_self x)
+    linarith
+
+end TauCeti
+
+end
+
+end

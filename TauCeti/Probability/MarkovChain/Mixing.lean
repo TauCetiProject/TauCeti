@@ -400,6 +400,7 @@ theorem tvDist_pow_comp_div_two_le_tvToStationary [IsFiniteKernel κ] (μ : Meas
   · simpa only [tvDist_of_not_isFiniteMeasure_right hπ, zero_div] using
       (tvToStationary_nonneg (κ := κ) (π := π) (t := t))
 
+omit [MeasurableSingletonClass α] in
 /-- After `t` steps, the distance between the evolved laws is bounded by the initial
 distance multiplied by the worst-case distance between point starts. -/
 theorem tvDist_pow_comp_le_mul_tvBetweenStarts [IsFiniteKernel κ] (μ ν : Measure α)
@@ -411,6 +412,7 @@ theorem tvDist_pow_comp_le_mul_tvBetweenStarts [IsFiniteKernel κ] (μ ν : Meas
       linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) x y]
   linarith
 
+omit [MeasurableSingletonClass α] in
 /-- After `t` steps, any two initial distributions have distance at most the worst-case
 distance between point starts. -/
 theorem tvDist_pow_comp_div_two_le_tvBetweenStarts [IsFiniteKernel κ] (μ ν : Measure α)
@@ -433,6 +435,7 @@ theorem isGreatest_tvToStationary [Nonempty α] [IsFiniteKernel κ] :
   · rintro _ ⟨μ, rfl⟩
     exact κ.tvDist_pow_comp_div_two_le_tvToStationary (μ : Measure α)
 
+omit [MeasurableSingletonClass α] in
 /-- The worst-case distance between starts is attained over all pairs of initial
 probability laws, including pairs of point masses. -/
 theorem isGreatest_tvBetweenStarts [Nonempty α] [IsFiniteKernel κ] :
@@ -449,6 +452,7 @@ theorem isGreatest_tvBetweenStarts [Nonempty α] [IsFiniteKernel κ] :
   · rintro _ ⟨⟨μ, ν⟩, rfl⟩
     exact κ.tvDist_pow_comp_div_two_le_tvBetweenStarts (μ : Measure α) (ν : Measure α)
 
+omit [MeasurableSingletonClass α] in
 /-- For an invariant probability measure, the distance to stationarity is at most the
 worst-case distance between starts. -/
 theorem tvToStationary_le_tvBetweenStarts [IsFiniteKernel κ] [IsProbabilityMeasure π]
@@ -459,9 +463,9 @@ theorem tvToStationary_le_tvBetweenStarts [IsFiniteKernel κ] [IsProbabilityMeas
   simpa only [Measure.dirac_bind (κ ^ t).measurable, hπ.pow_comp] using
     κ.tvDist_pow_comp_div_two_le_tvBetweenStarts (t := t) (Measure.dirac x) π
 
+omit [MeasurableSingletonClass α] in
 /-- The Dobrushin coefficient of a composition is at most the product of the coefficients
-when the first kernel is Markov and the second is finite, on a finite state space with
-measurable singletons. -/
+when the first kernel is Markov and the second is finite, on a finite state space. -/
 theorem dobrushinCoeff_comp_le (κ η : Kernel α α) [IsMarkovKernel κ] [IsFiniteKernel η] :
     (η ∘ₖ κ).dobrushinCoeff ≤ κ.dobrushinCoeff * η.dobrushinCoeff := by
   have hκ : 0 ≤ κ.dobrushinCoeff := tvBetweenStarts_nonneg
@@ -478,6 +482,7 @@ theorem dobrushinCoeff_comp_le (κ η : Kernel α α) [IsMarkovKernel κ] [IsFin
 
 variable {κ} [IsMarkovKernel κ]
 
+omit [MeasurableSingletonClass α] in
 /-- The worst-case distance between starts is submultiplicative in time. -/
 theorem tvBetweenStarts_add_le :
     κ.tvBetweenStarts (s + t) ≤ κ.tvBetweenStarts s * κ.tvBetweenStarts t := by
@@ -485,6 +490,7 @@ theorem tvBetweenStarts_add_le :
     tvBetweenStarts_eq_dobrushinCoeff_pow, Nat.add_comm, Kernel.pow_add]
   exact (κ ^ s).dobrushinCoeff_comp_le (κ ^ t)
 
+omit [MeasurableSingletonClass α] in
 /-- For an invariant probability measure, the worst-case distance after `s + t` steps is at
 most the distance to stationarity at time `s` times the distance between starts at time `t`. -/
 theorem tvToStationary_add_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) :
@@ -506,6 +512,7 @@ theorem tvToStationary_antitone : Antitone (κ.tvToStationary π) := by
   rw [Kernel.pow_add, Kernel.comp_apply]
   exact κ.tvDist_pow_comp_div_two_le_tvToStationary ((κ ^ u) x)
 
+omit [MeasurableSingletonClass α] in
 /-- The worst-case distance between starts is nonincreasing in time. -/
 theorem tvBetweenStarts_antitone : Antitone κ.tvBetweenStarts := by
   intro s t hst
@@ -520,6 +527,7 @@ theorem mixingTime_le_iff {ε : ℝ} : κ.mixingTime π ε ≤ t ↔ κ.tvToStat
   mixingTime_le_iff_exists.trans
     ⟨fun ⟨_, hst, hs⟩ ↦ (tvToStationary_antitone hst).trans hs, fun h ↦ ⟨t, le_rfl, h⟩⟩
 
+omit [MeasurableSingletonClass α] in
 /-- The worst-case distance between starts after `k * t` steps is at most its `k`-th power at
 time `t`. -/
 theorem tvBetweenStarts_mul_le (k : ℕ) :
@@ -528,6 +536,7 @@ theorem tvBetweenStarts_mul_le (k : ℕ) :
   simpa only [add_zero] using (h.apply_mul_add_le k t 0 tvBetweenStarts_nonneg).trans
     (mul_le_of_le_one_right (pow_nonneg tvBetweenStarts_nonneg k) tvBetweenStarts_le_one)
 
+omit [MeasurableSingletonClass α] in
 /-- For an invariant probability measure `π`, `t` steps of the chain contract the total variation
 distance from any initial probability law to `π` by the factor `κ.dobrushinCoeff ^ t`. -/
 theorem Invariant.tvDist_pow_comp_le_dobrushinCoeff_pow [IsProbabilityMeasure π]
@@ -539,6 +548,7 @@ theorem Invariant.tvDist_pow_comp_le_dobrushinCoeff_pow [IsProbabilityMeasure π
     simpa only [mul_one] using tvBetweenStarts_mul_le (κ := κ) (t := 1) t
   exact h.trans (mul_le_mul_of_nonneg_right hD (div_nonneg tvDist_nonneg zero_le_two))
 
+omit [MeasurableSingletonClass α] in
 /-- For an invariant probability measure, the distance to stationarity after `k * t` steps is at
 most `(2 d(t)) ^ k`, where `d(t)` is the distance to stationarity at time `t`. -/
 theorem tvToStationary_mul_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) (k : ℕ) :

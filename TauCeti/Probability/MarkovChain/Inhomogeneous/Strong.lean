@@ -166,6 +166,7 @@ theorem IsStronglyErgodic.tendsto_measureReal_comp [∀ k, IsFiniteKernel (P k)]
   rw [Real.dist_eq]
   exact abs_measureReal_sub_le_tvDist A.toFinite.measurableSet
 
+omit [MeasurableSingletonClass S] in
 /-- **The Isaacson–Madsen theorem.** Let the Markov kernels `P k` on a finite set have the
 stationary probability measures `π k`, with summable total variation distances between `π k` and
 `π (k + 1)`. If the chain is weakly ergodic and the `π k` tend to the finite measure `π'` in total
@@ -216,6 +217,7 @@ theorem IsWeaklyErgodic.isStronglyErgodic [∀ k, IsMarkovKernel (P k)] (hP : Is
   rw [Real.dist_0_eq_abs, abs_of_nonneg Kernel.tvToStationary_nonneg]
   linarith [hle j n]
 
+omit [MeasurableSingletonClass S] in
 /-- **The Isaacson–Madsen theorem, with the existence of the limit.** Let the Markov kernels `P k`
 on a finite set have the stationary probability measures `π k`, with summable total variation
 distances between `π k` and `π (k + 1)`. If the chain is weakly ergodic, then the `π k` have a limit
