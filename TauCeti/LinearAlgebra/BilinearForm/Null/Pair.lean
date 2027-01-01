@@ -21,6 +21,11 @@ indices `(p - 1, q - 1)`, and a reflexive `b` is nondegenerate on it as soon as 
 Lorentzian form the complement is positive definite; it is the tangent space of the spheres of a
 double null foliation. The form `b` itself may be degenerate.
 
+If the whole space is a plane, every vector `w` is a combination of `x` and `y` with coefficients
+given by `b x w` and `b y w`, and `b w w` is a multiple of the product `b x w * b y w`. So the null
+vectors are the multiples of `x` and of `y`, and those in a half-plane `b t w < 0` containing `x`
+and `y` are their positive multiples.
+
 ## Main results
 
 * `LinearMap.BilinForm.linearIndependent_pair_of_null` and
@@ -31,6 +36,10 @@ double null foliation. The form `b` itself may be degenerate.
 * `LinearMap.BilinForm.restrict_orthogonal_span_pair_nondegenerate_of_null` and
   `LinearMap.BilinForm.sigPos_sigNeg_restrict_orthogonal_span_pair_of_null`: its orthogonal
   complement.
+* `LinearMap.BilinForm.eq_smul_add_smul_of_null` and
+  `LinearMap.BilinForm.apply_mul_apply_self_of_null`: vectors of the plane and their squares in
+  terms of the pairings with `x` and `y`.
+* `LinearMap.BilinForm.exists_pos_eq_smul_of_null`: the two null rays in a half-plane.
 -/
 
 public section
@@ -84,7 +93,48 @@ theorem restrict_orthogonal_span_pair_nondegenerate_of_null [FiniteDimensional K
     (b.isCompl_orthogonal_of_restrict_nondegenerate hr
       (restrict_span_pair_nondegenerate_of_null hr hx hy hxy)).sup_eq_top
 
+/-- In a plane, a vector is the combination of two null vectors `x`, `y` that are not orthogonal
+with coefficients given by its pairings with them. -/
+theorem eq_smul_add_smul_of_null (hs : b.IsSymm) (hV : finrank K V = 2) (hx : b x x = 0)
+    (hy : b y y = 0) (hxy : b x y ≠ 0) (w : V) :
+    w = (b y w / b x y) • x + (b x w / b x y) • y := by
+  have : FiniteDimensional K V := FiniteDimensional.of_finrank_pos (by omega)
+  have htop : Submodule.span K {x, y} = ⊤ :=
+    Submodule.eq_top_of_finrank_eq ((finrank_span_pair_eq_two_of_null hx hxy).trans hV.symm)
+  obtain ⟨c, d, rfl⟩ := Submodule.mem_span_pair.mp (htop ▸ Submodule.mem_top : w ∈ _)
+  simp [hx, hy, hs.eq y x, hxy]
+
+/-- In a plane with two null vectors `x`, `y`, the square of a vector is determined by its pairings
+with them: `b x y * b w w = 2 * (b x w * b y w)`. -/
+theorem apply_mul_apply_self_of_null (hs : b.IsSymm) (hV : finrank K V = 2) (hx : b x x = 0)
+    (hy : b y y = 0) (hxy : b x y ≠ 0) (w : V) :
+    b x y * b w w = 2 * (b x w * b y w) := by
+  have h := congrArg (fun v ↦ b v w) (eq_smul_add_smul_of_null hs hV hx hy hxy w)
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul] at h
+  rw [h]
+  field_simp
+  ring
+
 variable [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- **The two null rays in a half-plane.** In a plane, let the null vectors `x`, `y` be not
+orthogonal and let `b t x` and `b t y` be negative. Then every null vector `w` with `b t w < 0` is a
+positive multiple of `x` or of `y`. -/
+theorem exists_pos_eq_smul_of_null (hs : b.IsSymm) (hV : finrank K V = 2) (hx : b x x = 0)
+    (hy : b y y = 0) (hxy : b x y ≠ 0) {t w : V} (htx : b t x < 0) (hty : b t y < 0)
+    (hw : b w w = 0) (htw : b t w < 0) : ∃ c : K, 0 < c ∧ (w = c • x ∨ w = c • y) := by
+  have hw' := eq_smul_add_smul_of_null hs hV hx hy hxy w
+  have h := apply_mul_apply_self_of_null hs hV hx hy hxy w
+  rw [hw, mul_zero, eq_comm, mul_eq_zero, or_iff_right two_ne_zero, mul_eq_zero] at h
+  rcases h with h | h
+  · rw [h, zero_div, zero_smul, add_zero] at hw'
+    refine ⟨_, ?_, .inl hw'⟩
+    rw [hw', map_smul, smul_eq_mul] at htw
+    exact pos_of_mul_neg_left htw htx.le
+  · rw [h, zero_div, zero_smul, zero_add] at hw'
+    refine ⟨_, ?_, .inr hw'⟩
+    rw [hw', map_smul, smul_eq_mul] at htw
+    exact pos_of_mul_neg_left htw hty.le
 
 /-- The plane spanned by two null vectors that are not orthogonal has inertia indices `(1, 1)`. -/
 theorem sigPos_sigNeg_restrict_span_pair_of_null (hs : b.IsSymm) (hx : b x x = 0)

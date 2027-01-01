@@ -1,0 +1,279 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Lorentzian.Null.NormalPlane
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Immersion.Expansion
+
+/-!
+# Trapped, marginally trapped and untrapped surfaces
+
+Let `F : S → M` be a spacelike immersion of codimension two into a manifold with a Lorentzian metric
+`g`, a time orientation `τ` and a covariant derivative `∇`, usually the Levi-Civita connection. The
+*null expansions* of `F` at `y` are the values of its expansion `θ`
+(`TauCeti.Manifold.ContMDiffNondegenerateMetric.normalExpansion`) on the future-directed null normal
+vectors at `y`. These vectors form two rays, and `θ` is linear, so on each ray its sign is constant.
+At `y` the surface is
+
+* *trapped* if `θ` is negative on both rays;
+* *marginally trapped* if `θ` is zero on one ray and negative on the other;
+* *untrapped* if `θ` is positive on one ray and negative on the other.
+
+These definitions do not mention an order of the two rays or a normalization of the vectors. For a
+normalized pair `p`, `q` of null normals, `θ(p) θ(q) = -g(H, H)` with the trace `H` of the second
+fundamental form. Hence the surface is trapped, marginally trapped or untrapped at `y` exactly when
+`-H` is future-directed timelike, future-directed null, or spacelike and nonzero. The remaining
+cases are `H = 0` and those in which `H` itself is future-directed causal; the latter are the first
+two conditions for the opposite time orientation.
+
+Some authors call a surface marginally trapped as soon as the expansion of one ray vanishes, without
+a condition on the other.
+
+## Main definitions
+
+In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientation`:
+
+* `IsTrappedAt`, `IsMarginallyTrappedAt`, `IsUntrappedAt`: the three conditions at a point.
+
+## Main results
+
+In the namespace `TauCeti.Manifold.LorentzianMetric.TimeOrientation`:
+
+* `IsNullNormalPair.isTrappedAt_iff`, `IsNullNormalPair.isMarginallyTrappedAt_iff` and
+  `IsNullNormalPair.isUntrappedAt_iff`: the conditions in terms of the expansions of a normalized
+  pair.
+* `IsNullNormalPair.normalExpansion_mul_normalExpansion`: `θ(p) θ(q) = -g(H, H)`.
+* `isTrappedAt_iff_isFutureTimelike`, `isMarginallyTrappedAt_iff_isFutureNullNormal` and
+  `isUntrappedAt_iff_apply_self_pos`: the conditions in terms of `H`.
+* `isTrappedAt_or_isTrappedAt_neg_iff`: the surface is trapped for one of the two opposite time
+  orientations exactly when `H` is timelike.
+
+## References
+
+* G. J. Galloway, *Null geometry and the Einstein equations*, 2004, §3.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Module
+open scoped ContDiff Manifold
+
+namespace TauCeti.Manifold.LorentzianMetric.TimeOrientation
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  {S : Type*} [TopologicalSpace S] [ChartedSpace H' S] [IsManifold J 2 S] {k : ℕ∞ω}
+  {g : LorentzianMetric I M k} (τ : g.TimeOrientation)
+  (cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)) (F : S → M) (y : S)
+
+/-! ### The three conditions -/
+
+variable (J) in
+/-- A spacelike surface `F` of codimension two is **trapped at `y`** if its expansion in the
+direction of every future-directed null normal vector at `y` is negative. There are two rays of such
+vectors, see `IsNullNormalPair.isTrappedAt_iff`. -/
+def IsTrappedAt : Prop :=
+  ∀ v, τ.IsFutureNullNormal J F y v → g.val.normalExpansion J cov F y v < 0
+
+variable (J) in
+/-- A spacelike surface `F` of codimension two is **marginally trapped at `y`** if its expansion is
+zero in the direction of one future-directed null normal vector at `y`, and negative in the
+direction of another. -/
+def IsMarginallyTrappedAt : Prop :=
+  ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
+    g.val.normalExpansion J cov F y v = 0 ∧ g.val.normalExpansion J cov F y w < 0
+
+variable (J) in
+/-- A spacelike surface `F` of codimension two is **untrapped at `y`** if its expansion is positive
+in the direction of one future-directed null normal vector at `y`, and negative in the direction of
+another. -/
+def IsUntrappedAt : Prop :=
+  ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
+    0 < g.val.normalExpansion J cov F y v ∧ g.val.normalExpansion J cov F y w < 0
+
+variable {τ cov F y}
+
+theorem isTrappedAt_iff : τ.IsTrappedAt J cov F y ↔
+    ∀ v, τ.IsFutureNullNormal J F y v → g.val.normalExpansion J cov F y v < 0 :=
+  Iff.rfl
+
+theorem isMarginallyTrappedAt_iff : τ.IsMarginallyTrappedAt J cov F y ↔
+    ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
+      g.val.normalExpansion J cov F y v = 0 ∧ g.val.normalExpansion J cov F y w < 0 :=
+  Iff.rfl
+
+theorem isUntrappedAt_iff : τ.IsUntrappedAt J cov F y ↔
+    ∃ v w, τ.IsFutureNullNormal J F y v ∧ τ.IsFutureNullNormal J F y w ∧
+      0 < g.val.normalExpansion J cov F y v ∧ g.val.normalExpansion J cov F y w < 0 :=
+  Iff.rfl
+
+/-- A surface is not both trapped and marginally trapped at a point. -/
+theorem IsTrappedAt.not_isMarginallyTrappedAt (h : τ.IsTrappedAt J cov F y) :
+    ¬τ.IsMarginallyTrappedAt J cov F y :=
+  fun ⟨v, _, hv, _, hv0, _⟩ ↦ (h v hv).ne hv0
+
+/-- A surface is not both trapped and untrapped at a point. -/
+theorem IsTrappedAt.not_isUntrappedAt (h : τ.IsTrappedAt J cov F y) :
+    ¬τ.IsUntrappedAt J cov F y :=
+  fun ⟨v, _, hv, _, hv0, _⟩ ↦ (h v hv).not_gt hv0
+
+/-! ### In terms of a normalized pair of null normals -/
+
+section CodimTwo
+
+variable (hdim : finrank ℝ E' + 2 = finrank ℝ E)
+  (hpos : (g.val.inducedForm J F y).toQuadraticMap.PosDef)
+  {p q : TangentSpace I (F y)}
+include hdim hpos
+
+namespace IsNullNormalPair
+
+variable (h : τ.IsNullNormalPair J F y p q)
+include h
+
+/-- The product of the two null expansions of a normalized pair is minus the square of the trace of
+the second fundamental form. -/
+theorem normalExpansion_mul_normalExpansion :
+    g.val.normalExpansion J cov F y p * g.val.normalExpansion J cov F y q =
+      -g (F y) (g.val.traceSecondFundamentalForm J cov F y)
+        (g.val.traceSecondFundamentalForm J cov F y) := by
+  rw [h.apply_self_eq_neg_mul hdim hpos (g.val.traceSecondFundamentalForm_mem J cov F y),
+    ContMDiffNondegenerateMetric.normalExpansion_apply,
+    ContMDiffNondegenerateMetric.normalExpansion_apply, val_apply, g.apply_comm _ p,
+    g.apply_comm _ q]
+  ring
+
+/-- A surface is trapped exactly when both expansions of a normalized pair of null normals are
+negative. -/
+theorem isTrappedAt_iff : τ.IsTrappedAt J cov F y ↔
+    g.val.normalExpansion J cov F y p < 0 ∧ g.val.normalExpansion J cov F y q < 0 := by
+  refine ⟨fun ht ↦ ⟨ht p h.left, ht q h.right⟩, fun ⟨hp, hq⟩ v hv ↦ ?_⟩
+  obtain ⟨c, hc, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hv <;>
+    simpa [hc, mul_neg_iff, hc.not_gt]
+
+/-- A surface is marginally trapped exactly when one expansion of a normalized pair of null normals
+is zero and the other is negative. -/
+theorem isMarginallyTrappedAt_iff : τ.IsMarginallyTrappedAt J cov F y ↔
+    g.val.normalExpansion J cov F y p = 0 ∧ g.val.normalExpansion J cov F y q < 0 ∨
+      g.val.normalExpansion J cov F y p < 0 ∧ g.val.normalExpansion J cov F y q = 0 := by
+  refine ⟨fun ⟨v, w, hv, hw, hv0, hw0⟩ ↦ ?_, ?_⟩
+  · obtain ⟨c, hc, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hv <;>
+      obtain ⟨d, hd, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hw <;>
+      simp_all [hc.ne', mul_neg_iff, hd.not_gt]
+  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
+    exacts [⟨p, q, h.left, h.right, h1, h2⟩, ⟨q, p, h.right, h.left, h2, h1⟩]
+
+/-- A surface is untrapped exactly when the two expansions of a normalized pair of null normals have
+opposite signs. -/
+theorem isUntrappedAt_iff : τ.IsUntrappedAt J cov F y ↔
+    g.val.normalExpansion J cov F y p * g.val.normalExpansion J cov F y q < 0 := by
+  rw [mul_neg_iff]
+  refine ⟨fun ⟨v, w, hv, hw, hv0, hw0⟩ ↦ ?_, ?_⟩
+  · obtain ⟨c, hc, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hv <;>
+      obtain ⟨d, hd, rfl | rfl⟩ := (h.isFutureNullNormal_iff hdim hpos).1 hw <;>
+      simp only [map_smul, smul_eq_mul, mul_pos_iff_of_pos_left hc, mul_neg_iff, hd, hd.not_gt,
+        true_and, false_and, or_false] at hv0 hw0
+    exacts [absurd hv0 hw0.not_gt, .inl ⟨hv0, hw0⟩, .inr ⟨hw0, hv0⟩, absurd hv0 hw0.not_gt]
+  · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
+    exacts [⟨p, q, h.left, h.right, h1, h2⟩, ⟨q, p, h.right, h.left, h2, h1⟩]
+
+end IsNullNormalPair
+
+/-! ### In terms of the trace of the second fundamental form -/
+
+omit hdim hpos in
+/-- The pairing of `-H` with a vector is its expansion. -/
+private theorem apply_neg_traceSecondFundamentalForm (v : TangentSpace I (F y)) :
+    g (F y) (-g.val.traceSecondFundamentalForm J cov F y) v =
+      g.val.normalExpansion J cov F y v := by
+  rw [ContMDiffNondegenerateMetric.normalExpansion_apply, val_apply, map_neg, neg_apply]
+
+/-- A surface is trapped at `y` exactly when minus the trace of its second fundamental form is
+future-directed timelike. -/
+theorem isTrappedAt_iff_isFutureTimelike : τ.IsTrappedAt J cov F y ↔
+    τ.IsFutureTimelike (-g.val.traceSecondFundamentalForm J cov F y) := by
+  obtain ⟨p, q, h⟩ := τ.exists_isNullNormalPair hdim hpos
+  refine ⟨fun ht ↦ ?_, fun ht v hv ↦ ?_⟩
+  · obtain ⟨hp, hq⟩ := (h.isTrappedAt_iff hdim hpos).1 ht
+    have hH : (g (F y)).toBilinForm.IsTimelike
+        (-g.val.traceSecondFundamentalForm J cov F y) := by
+      have := h.normalExpansion_mul_normalExpansion (cov := cov) hdim hpos
+      have := mul_pos_of_neg_of_neg hp hq
+      rw [LinearMap.BilinForm.isTimelike_iff]
+      simpa using by linarith
+    refine isFutureTimelike_iff.2
+      ⟨hH, h.isFutureTimelike_add.isFutureCausal_iff.2 ⟨hH.isCausal, ?_⟩⟩
+    rw [apply_neg_traceSecondFundamentalForm, map_add]
+    exact add_neg hp hq
+  · rw [← apply_neg_traceSecondFundamentalForm, g.apply_comm]
+    exact hv.isFutureCausal.apply_neg ht
+
+/-- A surface is trapped at `y` for one of the two opposite time orientations exactly when the trace
+of its second fundamental form is timelike. -/
+theorem isTrappedAt_or_isTrappedAt_neg_iff :
+    τ.IsTrappedAt J cov F y ∨ (-τ).IsTrappedAt J cov F y ↔
+      g (F y) (g.val.traceSecondFundamentalForm J cov F y)
+        (g.val.traceSecondFundamentalForm J cov F y) < 0 := by
+  have hself : (g (F y)).toBilinForm.IsTimelike (-g.val.traceSecondFundamentalForm J cov F y) ↔
+      g (F y) (g.val.traceSecondFundamentalForm J cov F y)
+        (g.val.traceSecondFundamentalForm J cov F y) < 0 := by
+    rw [LinearMap.BilinForm.isTimelike_iff]
+    simp
+  rw [isTrappedAt_iff_isFutureTimelike hdim hpos, isTrappedAt_iff_isFutureTimelike hdim hpos]
+  refine ⟨fun h ↦ hself.1 (h.elim (·.isTimelike) (·.isTimelike)), fun h ↦ ?_⟩
+  rw [isFutureTimelike_neg_iff_not (hself.2 h)]
+  exact em _
+
+/-- A surface is marginally trapped at `y` exactly when minus the trace of its second fundamental
+form is a future-directed null vector. -/
+theorem isMarginallyTrappedAt_iff_isFutureNullNormal : τ.IsMarginallyTrappedAt J cov F y ↔
+    τ.IsFutureNullNormal J F y (-g.val.traceSecondFundamentalForm J cov F y) := by
+  obtain ⟨p, q, h⟩ := τ.exists_isNullNormalPair hdim hpos
+  have hmul := h.normalExpansion_mul_normalExpansion (cov := cov) hdim hpos
+  have hadd : g (F y) (-g.val.traceSecondFundamentalForm J cov F y) (p + q) =
+      g.val.normalExpansion J cov F y p + g.val.normalExpansion J cov F y q := by
+    rw [apply_neg_traceSecondFundamentalForm, map_add]
+  have hself : g (F y) (-g.val.traceSecondFundamentalForm J cov F y)
+      (-g.val.traceSecondFundamentalForm J cov F y) =
+        -(g.val.normalExpansion J cov F y p * g.val.normalExpansion J cov F y q) := by
+    rw [hmul]
+    simp
+  rw [h.isMarginallyTrappedAt_iff hdim hpos]
+  refine ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩
+  · have h0 : g (F y) (-g.val.traceSecondFundamentalForm J cov F y)
+        (-g.val.traceSecondFundamentalForm J cov F y) = 0 := by
+      rw [hself]
+      rcases ht with ht | ht <;> simp [ht]
+    have hneg : g (F y) (-g.val.traceSecondFundamentalForm J cov F y) (p + q) < 0 := by
+      rw [hadd]
+      rcases ht with ht | ht <;> simp [ht]
+    refine isFutureNullNormal_iff.2 ⟨neg_mem (g.val.traceSecondFundamentalForm_mem J cov F y), h0,
+      h.isFutureTimelike_add.isFutureCausal_iff.2
+        ⟨LinearMap.BilinForm.isCausal_iff.2 ⟨by simpa using h0.le, fun h1 ↦ ?_⟩, hneg⟩⟩
+    rw [h1] at hneg
+    simp at hneg
+  · have h0 := ht.apply_self
+    have hneg := ht.isFutureCausal.apply_neg h.isFutureTimelike_add
+    rw [hself, neg_eq_zero, mul_eq_zero] at h0
+    rw [hadd] at hneg
+    rcases h0 with h0 | h0 <;> rw [h0] at hneg ⊢ <;> simpa using hneg
+
+/-- A surface is untrapped at `y` exactly when the trace of its second fundamental form is spacelike
+and nonzero. -/
+theorem isUntrappedAt_iff_apply_self_pos : τ.IsUntrappedAt J cov F y ↔
+    0 < g (F y) (g.val.traceSecondFundamentalForm J cov F y)
+      (g.val.traceSecondFundamentalForm J cov F y) := by
+  obtain ⟨p, q, h⟩ := τ.exists_isNullNormalPair hdim hpos
+  rw [h.isUntrappedAt_iff hdim hpos, h.normalExpansion_mul_normalExpansion hdim hpos, neg_lt_zero]
+
+end CodimTwo
+
+end TauCeti.Manifold.LorentzianMetric.TimeOrientation
