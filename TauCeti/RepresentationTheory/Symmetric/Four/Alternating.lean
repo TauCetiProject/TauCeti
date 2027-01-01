@@ -50,7 +50,7 @@ representations `Res E ≃ L_ζ ⊕ L_{ζ²}`; over `ℂ` and for `ζ = ω` this
 
 The other irreducible representations of `S₄` restrict as follows: the trivial and sign
 representations to `L₁` (`TauCeti.signLinearCharacter_comp_alternatingGroup_subtype`), and the
-standard representation and its sign twist to `T` (`FDRep.resSignTwistAlternatingGroupIso`).
+standard representation and its sign twist to `T` (`FDRep.resCharTwistIsoOfLeKer`).
 Hence, over an algebraically closed field of characteristic zero, each of the four irreducible
 representations `L₁`, `L_ζ`, `L_{ζ²}`, `T` of `A₄` occurs in the restriction of an irreducible
 representation of `S₄`: `E` lies over `L_ζ` and `L_{ζ²}` through the eigenvectors `v_ζ`, `v_{ζ²}`.
