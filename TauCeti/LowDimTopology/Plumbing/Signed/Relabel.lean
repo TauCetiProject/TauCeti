@@ -145,9 +145,9 @@ theorem orientationEquiv_trans {X : Type*} [LinearOrder X] (e : V ≃ W) (f : W 
   refine LinearEquiv.toLinearMap_injective (Finsupp.lhom_ext' fun C => LinearMap.ext_ring ?_)
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.trans_apply, orientationEquiv_single, map_map, map_directions, mul_one]
-  have h := neg_one_pow_card_inversions_comp (R := A) e.toEmbedding (s := C.directions)
-    f.injective.injOn
-  rw [Equiv.coe_toEmbedding] at h
+  have h := neg_one_pow_card_inversions_comp (R := A) (s := C.directions)
+    e.toEmbedding.injective.injOn f.injective.injOn
+  rw [← map_eq_image, Equiv.coe_toEmbedding] at h
   rw [Equiv.coe_trans, h, mul_comm]
 
 /-- **A relabelling of the vertices induces the orientation isomorphism.** For an equivalence

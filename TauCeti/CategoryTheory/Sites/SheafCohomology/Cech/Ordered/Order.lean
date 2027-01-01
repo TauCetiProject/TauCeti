@@ -58,10 +58,10 @@ private lemma changeOrder_absorption (o₁ o₂ : LinearOrder ι) :
       (σ.surjective.range_comp b)
     -- Multiplicativity of inversion signs makes sorting in either order compatible.
     have hsign₁ := @Finset.neg_one_pow_card_inversions_comp _ _ ι _ _ o₁ ℤ _ _
-      σ.toEmbedding b univ hb.injOn
+      σ b univ σ.injective.injOn hb.injOn
     have hsign₂ := @Finset.neg_one_pow_card_inversions_comp _ _ ι _ _ o₂ ℤ _ _
-      σ.toEmbedding b univ hb.injOn
-    simp only [map_univ_equiv, Equiv.coe_toEmbedding] at hsign₁ hsign₂
+      σ b univ σ.injective.injOn hb.injOn
+    simp only [image_univ_equiv] at hsign₁ hsign₂
     dsimp only [σ] at hsign₂
     have hmono := @Tuple.strictMono_comp_sort ι o₂ _ b hb
     rw [inversions_eq_empty_of_monotoneOn (hmono.monotone.monotoneOn _), card_empty,

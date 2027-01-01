@@ -260,9 +260,9 @@ lemma cubeComplexReindexIso_trans {H : Finset μ ⥤ C} (e₁ : ι ≃ κ) (e₂
       F.cubeComplexReindexIso e₁ α₁ h₁ ≪≫ G.cubeComplexReindexIso e₂ α₂ h₂ := by
   ext r : 2
   refine F.cubeComplex_hom_ext fun S ↦ ?_
-  have hsign := neg_one_pow_card_inversions_comp (R := ℤ) e₁.toEmbedding (s := S.val)
-    e₂.injective.injOn
-  simp only [Equiv.coe_toEmbedding] at hsign
+  have hsign := neg_one_pow_card_inversions_comp (R := ℤ) (s := S.val)
+    e₁.toEmbedding.injective.injOn e₂.injective.injOn
+  rw [← map_eq_image, Equiv.coe_toEmbedding] at hsign
   simp only [Iso.trans_hom, HomologicalComplex.comp_f, ι_cubeComplexReindexIso_hom_f_assoc,
     ι_cubeComplexReindexIso_hom_f, Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.assoc,
     smul_smul, eqToIso.hom, Equiv.coe_trans]

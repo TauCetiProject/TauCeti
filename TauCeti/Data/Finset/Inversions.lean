@@ -99,7 +99,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
   with distinct letters has `n.choose 2` minus the number of inversions of `w`.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
-* `Equiv.Perm.eq_one_of_monotone`: a monotone permutation of a finite linear order is the identity.
+* `Equiv.Perm.eq_one_of_monotone`: a monotone permutation of a well-ordered type, for instance of a
+  finite linear order, is the identity.
 * `exists_covBy_inversion_of_not_monotone`: a non-monotone map from a finite partial order to a
   linear order has an adjacent inversion `i ⋖ j` with `f j < f i`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
@@ -511,45 +512,48 @@ theorem neg_one_pow_card_inversions_insert {R : Type*} [Monoid R] [HasDistribNeg
     pow_add _ _ (2 * _), pow_mul, neg_one_sq, one_pow, mul_one]
 
 /-- The parities of the inversion counts of `f` on `s`, of `g` on `f(s)` and of `g ∘ f` on `s` add
-up to zero. -/
-theorem even_card_inversions_comp [LinearOrder γ] {f : α ↪ β} {g : β → γ} {s : Finset α}
-    (hg : Set.InjOn g (s.map f)) :
-    Even (#(s.inversions (g ∘ f)) + #(s.inversions f) + #((s.map f).inversions g)) := by
+up to zero, for `f` injective on `s` and `g` injective on `f(s)`. -/
+theorem even_card_inversions_comp [LinearOrder γ] {f : α → β} {g : β → γ} {s : Finset α}
+    (hf : Set.InjOn f s) (hg : Set.InjOn g (s.image f)) :
+    Even (#(s.inversions (g ∘ f)) + #(s.inversions f) + #((s.image f).inversions g)) := by
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    have hfa : f a ∉ s.map f := by simpa using ha
-    have hg' : Set.InjOn g (s.map f) := hg.mono <| by
-      intro x hx
-      exact mem_coe.mpr (map_subset_map.mpr (subset_insert a s) hx)
+    have hs : (s : Set α) ⊆ (insert a s : Finset α) := coe_subset.mpr (subset_insert a s)
+    have hfa : f a ∉ s.image f := by
+      simp only [mem_image, not_exists, not_and]
+      exact fun b hb h ↦ ha <| hf (mem_insert_of_mem hb) (mem_insert_self a s) h ▸ hb
+    have hgf : Set.InjOn (g ∘ f) (insert a s : Finset α) :=
+      hg.comp hf fun b hb ↦ mem_image_of_mem f hb
     have h₁ := card_inversions_insert_add_card_filter_lt (g ∘ f) ha
     have h₂ := card_inversions_insert_add_card_filter_lt f ha
     have h₃ := card_inversions_insert_add_card_filter_lt g hfa
     have heq₁ : #{b ∈ s | b < a ∧ g (f b) = g (f a)} = 0 :=
       card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b hb ⟨hlt, heq⟩ ↦
-        hlt.ne <| f.injective <| hg (mem_coe.mpr <| mem_map.mpr ⟨b, mem_insert_of_mem hb, rfl⟩)
-          (mem_coe.mpr <| mem_map.mpr ⟨a, mem_insert_self a s, rfl⟩) heq
+        hlt.ne <| hgf (mem_insert_of_mem hb) (mem_insert_self a s) heq
     have heq₂ : #{b ∈ s | b < a ∧ f b = f a} = 0 :=
-      card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b _ ⟨hlt, heq⟩ ↦ hlt.ne (f.injective heq)
-    have heq₃ : #{b ∈ s.map f | b < f a ∧ g b = g (f a)} = 0 :=
       card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun b hb ⟨hlt, heq⟩ ↦
-        hlt.ne <| hg (mem_coe.mpr <| map_subset_map.mpr (subset_insert a s) hb)
-          (mem_coe.mpr <| mem_map.mpr ⟨a, mem_insert_self a s, rfl⟩) heq
-    rw [map_insert]
-    rw [filter_map, card_map, filter_map, card_map] at h₃
+        hlt.ne <| hf (mem_insert_of_mem hb) (mem_insert_self a s) heq
+    have heq₃ : #{c ∈ s.image f | c < f a ∧ g c = g (f a)} = 0 :=
+      card_eq_zero.mpr <| filter_eq_empty_iff.mpr fun c hc ⟨hlt, heq⟩ ↦
+        hlt.ne <| hg (image_subset_image (subset_insert a s) hc)
+          (mem_image_of_mem f (mem_insert_self a s)) heq
+    rw [image_insert]
+    rw [filter_image, filter_image, card_image_of_injOn (hf.mono fun b hb ↦ by grind),
+      card_image_of_injOn (hf.mono fun b hb ↦ by grind)] at h₃
     simp only [comp_apply, heq₁, heq₂, heq₃, add_zero] at h₁ h₂ h₃ ⊢
+    have ih := ih (hf.mono hs) (hg.mono (coe_subset.mpr (image_subset_image (subset_insert a s))))
     rw [Nat.even_iff] at ih ⊢
-    have := ih hg'
     omega
 
-/-- **Inversion signs are multiplicative.** For an embedding `f` and a map `g` injective on `f(s)`,
+/-- **Inversion signs are multiplicative.** For `f` injective on `s` and `g` injective on `f(s)`,
 the inversion sign of `g ∘ f` on `s` is the product of the inversion signs of `f` on `s` and of `g`
 on `f(s)`. -/
 theorem neg_one_pow_card_inversions_comp [LinearOrder γ] {R : Type*} [Monoid R] [HasDistribNeg R]
-    (f : α ↪ β) {g : β → γ} {s : Finset α} (hg : Set.InjOn g (s.map f)) :
+    {f : α → β} {g : β → γ} {s : Finset α} (hf : Set.InjOn f s) (hg : Set.InjOn g (s.image f)) :
     (-1 : R) ^ #(s.inversions (g ∘ f)) =
-      (-1) ^ #(s.inversions f) * (-1) ^ #((s.map f).inversions g) := by
-  have h := even_card_inversions_comp (f := f) hg
+      (-1) ^ #(s.inversions f) * (-1) ^ #((s.image f).inversions g) := by
+  have h := even_card_inversions_comp hf hg
   rw [add_assoc, Nat.even_add] at h
   rw [← pow_add]
   exact neg_one_pow_congr h
@@ -626,22 +630,22 @@ theorem neg_one_pow_card_univ_inversions_comp_succAbove [LinearOrder β]
     have h₂ := card_univ_inversions_eq_comp_succAbove b k
     have hf₁ : {i ∈ univ.erase k | i < k ∧ b k < b i} =
         {i ∈ (univ : Finset (Fin (n + 1))) | i < k ∧ b k < b i} := by
-      ext i; simp; grind
+      ext i; grind
     have hf₂ : {j ∈ univ.erase k | k < j ∧ b j < b k} =
         {j ∈ (univ : Finset (Fin (n + 1))) | k < j ∧ b j < b k} := by
-      ext j; simp; grind
+      ext j; grind
     rw [hf₁, hf₂] at h₁
     omega
   have hk : #{i ∈ univ.erase k | i < k} = (k : ℕ) := by
     have : {i ∈ univ.erase k | i < k} = Iio k := by
-      ext i; simp; grind
+      ext i; grind
     rw [this, Fin.card_Iio]
   have hlt : {i ∈ univ.erase k | b i < b k} =
       {i ∈ (univ : Finset (Fin (n + 1))) | b i < b k} := by
-    ext i; simp; grind
+    ext i; grind
   have heq : {i ∈ univ.erase k | i < k ∧ b i = b k} =
       {i ∈ (univ : Finset (Fin (n + 1))) | i < k ∧ b i = b k} := by
-    ext i; simp; grind
+    ext i; grind
   rw [hcard, hk, hlt, heq] at hins
   rw [← pow_add, ← pow_add]
   exact neg_one_pow_congr (by rw [Nat.even_iff, Nat.even_iff]; omega)
@@ -733,10 +737,13 @@ namespace Equiv.Perm
 
 open _root_.Finset
 
-/-- A monotone permutation of a finite linear order is the identity. -/
-theorem eq_one_of_monotone {α : Type*} [LinearOrder α] [Finite α] {π : Equiv.Perm α}
+/-- A monotone permutation of a well-ordered type, for instance of a finite linear order, is the
+identity. -/
+theorem eq_one_of_monotone {α : Type*} [LinearOrder α] [WellFoundedLT α] {π : Equiv.Perm α}
     (h : Monotone π) : π = 1 :=
-  Equiv.ext fun _ ↦ (h.strictMono_of_injective π.injective).apply_eq
+  Equiv.ext fun x ↦ by
+    simpa using DFunLike.congr_fun (Subsingleton.elim
+      ((h.strictMono_of_injective π.injective).orderIsoOfSurjective π π.surjective) (.refl α)) x
 
 /-- Swapping adjacent values that occur in increasing order adds exactly the inversion
 between their preimages. All other inversions, as pairs of source positions, are unchanged. -/
