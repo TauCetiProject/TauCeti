@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Plane.End.Structure
 public import TauCeti.Geometry.Symplectic.Floer.Plane.ModuliSpace.Manifold.Count.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Count.Differential
+import TauCeti.Data.Finite.Sigma
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -264,11 +265,7 @@ theorem finite_brokenPlaneSpace {p₀ : CappedOrbit a c fun t ↦ σ.hamiltonian
   have hS := finite_setOf_nonempty_brokenPlaneSpace hσ ha hc hK hKH hH hHs hJ hJt hJe hnd p₀
   have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (htraj p₁).to_subtype
   have (p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t)) := (hplane p₁).to_subtype
-  exact .of_equiv _ <| Equiv.sigmaSubtypeEquivOfSubset
-    (fun p₁ : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H t) ↦
-      rigidFloerTrajectorySpace hσ hc hHs Jₑ p₀.2 p₁.2 0 ×
-        rigidFloerPlaneSpace hσ hc hHs .negative K J p₁.2)
-    (· ∈ hS.toFinset) fun _ b ↦ hS.mem_toFinset.2 ⟨⟨_, b.1.property⟩, ⟨_, b.2.property⟩⟩
+  exact hS.finite_sigma_of_forall_mem fun _ b ↦ ⟨⟨_, b.1.property⟩, ⟨_, b.2.property⟩⟩
 
 variable [PathConnectedSpace M]
   [Finite (contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H t)) 1)]

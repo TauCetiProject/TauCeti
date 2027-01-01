@@ -278,19 +278,16 @@ theorem kernelProduct_kernelProduct_sub_kernelProduct_kernelProduct_of_mem_grade
         (i.negOnePow : R) • kernelMap hk hkfin (tensor (tensor a (kernelMap hδ₂ hδ₂fin b)) c) +
         ((i + j).negOnePow : R) •
           kernelMap hk hkfin (tensor (tensor a b) (kernelMap hδ₃ hδ₃fin c)) := by
-  -- The tensor differentials of the double and of the triple tensor product are supported.
-  have hD₁₂ (p q : S₁ × S₂) (h : tensorDifferential d₁ δ₁ δ₂ p q ≠ 0) :=
-    potential_le_of_tensorDifferential_ne_zero hδ₁ hδ₂ h
-  have hD₁₂fin := tensorDifferential_mem (d₁ := d₁) hδ₁fin hδ₂fin
+  -- The tensor differential of the triple tensor product is supported.
   have hD (p q : (S₁ × S₂) × S₃) (h : tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
       (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0) :=
-    potential_le_of_tensorDifferential_ne_zero hD₁₂ hδ₃ h
-  have hDfin := tensorDifferential_mem (d₁ := fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2) hD₁₂fin hδ₃fin
+    potential_le_of_tensorDifferential_tensorDifferential_ne_zero hδ₁ hδ₂ hδ₃ h
+  have hDfin := tensorDifferential_tensorDifferential_mem (d₁ := d₁) (d₂ := d₂) hδ₁fin hδ₂fin hδ₃fin
   rw [kernelProduct_kernelProduct_sub_kernelProduct_kernelProduct hn hfin hn' hfin' hm hmfin hm'
       hmfin' hk hkfin hδ₀ hδ₀fin hD hDfin hassoc,
-    kernelMap_tensorDifferential_tensor hD₁₂ hD₁₂fin hδ₃ hδ₃fin hD hDfin (tensor_mem_gradeBy ha hb),
-    kernelMap_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hD₁₂ hD₁₂fin ha]
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, add_assoc]
+    kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃
+      hδ₃fin hk hkfin hD hDfin ha hb c]
+  simp only [add_assoc]
 
 section Cohomology
 

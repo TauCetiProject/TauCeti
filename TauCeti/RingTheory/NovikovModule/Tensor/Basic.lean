@@ -84,6 +84,12 @@ continuity, are in `TauCeti.RingTheory.NovikovModule.Tensor.Topology`.
   `kernelMap_tensorDifferential_zero_kernelMap_tensorDifferential_zero_tensor_ne_zero`, in the
   namespace `TauCeti.NovikovModule`: without the Koszul sign the cross terms add up, and the tensor
   differential does not square to zero.
+* `TauCeti.NovikovModule.kernelComp_tensorDifferential_tensorDifferential` and
+  `TauCeti.NovikovModule.kernelMap_tensorDifferential_tensorDifferential_tensor`: the differential
+  of a triple tensor product as a sum of three terms with their Koszul signs, for kernels and on
+  tensor products.
+* `TauCeti.NovikovModule.kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor`: the
+  value of a kernel map on the differential of a triple tensor product, as the same signed sum.
 * `TauCeti.NovikovModule.tensor_eq_zero_iff`: over a ring without zero divisors, a tensor product
   vanishes exactly when one of its factors does.
 
@@ -563,6 +569,115 @@ theorem kernelMap_tensorDifferential_zero_kernelMap_tensorDifferential_zero_tens
   simp [h₂, ha, hb]
 
 end Differential
+
+/-! ### The differential of a triple tensor product -/
+
+section TripleDifferential
+
+variable {S₃ : Type*} [CommRing R] [DecidableEq S₁] [DecidableEq S₂] [DecidableEq S₃]
+  {F₁ : S₁ → ℝ} {F₂ : S₂ → ℝ} {F₃ : S₃ → ℝ} {F₀ : S₀ → ℝ} {d₁ : S₁ → ℤ} {d₂ : S₂ → ℤ}
+  {δ₁ : S₁ → S₁ → R} {δ₂ : S₂ → S₂ → R} {δ₃ : S₃ → S₃ → R} {C₁ C₂ C₃ C D : ℝ}
+  (hδ₁ : ∀ p q, δ₁ p q ≠ 0 → F₁ q ≤ F₁ p + C₁) (hδ₁fin : ∀ p, δ₁ p ∈ NovikovModule R F₁)
+  (hδ₂ : ∀ p q, δ₂ p q ≠ 0 → F₂ q ≤ F₂ p + C₂) (hδ₂fin : ∀ p, δ₂ p ∈ NovikovModule R F₂)
+  (hδ₃ : ∀ p q, δ₃ p q ≠ 0 → F₃ q ≤ F₃ p + C₃) (hδ₃fin : ∀ p, δ₃ p ∈ NovikovModule R F₃)
+
+include hδ₁ hδ₂ hδ₃ in
+/-- **Potential bound of the differential of a triple tensor product.** The constant of
+`(δ₁ ⊗ 1 + (-1)^(d₁) ⊗ δ₂) ⊗ 1 + (-1)^(d₁ + d₂) ⊗ δ₃` is the largest of the constants of the three
+differentials. -/
+theorem potential_le_of_tensorDifferential_tensorDifferential_ne_zero {p q : (S₁ × S₂) × S₃}
+    (h : tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2) (tensorDifferential d₁ δ₁ δ₂) δ₃
+      p q ≠ 0) :
+    F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 ≤ F₁ p.1.1 + F₂ p.1.2 + F₃ p.2 + max (max C₁ C₂) C₃ :=
+  potential_le_of_tensorDifferential_ne_zero (F₁ := fun q : S₁ × S₂ => F₁ q.1 + F₂ q.2)
+    (fun _ _ => potential_le_of_tensorDifferential_ne_zero hδ₁ hδ₂) hδ₃ h
+
+include hδ₁fin hδ₂fin hδ₃fin in
+/-- **Completed outputs of the differential of a triple tensor product.** -/
+theorem tensorDifferential_tensorDifferential_mem (p : (S₁ × S₂) × S₃) :
+    tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2) (tensorDifferential d₁ δ₁ δ₂) δ₃ p ∈
+      NovikovModule R fun q : (S₁ × S₂) × S₃ => F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 :=
+  tensorDifferential_mem (F₁ := fun q : S₁ × S₂ => F₁ q.1 + F₂ q.2)
+    (tensorDifferential_mem hδ₁fin hδ₂fin) hδ₃fin p
+
+include hδ₁fin hδ₂fin hδ₃fin in
+/-- **Composing with the differential of a triple tensor product.** The composite of
+`(δ₁ ⊗ 1 + (-1)^(d₁) ⊗ δ₂) ⊗ 1 + (-1)^(d₁ + d₂) ⊗ δ₃` with a kernel `k` out of the triple tensor
+product which satisfies a potential bound is the Koszul sum
+`∑ δ₁(p₁, p) k(p, p₂, p₃; p₀) + (-1)^(d₁ p₁) ∑ δ₂(p₂, p) k(p₁, p, p₃; p₀)
+  + (-1)^(d₁ p₁ + d₂ p₂) ∑ δ₃(p₃, p) k(p₁, p₂, p; p₀)`. -/
+theorem kernelComp_tensorDifferential_tensorDifferential {k : (S₁ × S₂) × S₃ → S₀ → R}
+    (hk : ∀ (q : (S₁ × S₂) × S₃) p₀, k q p₀ ≠ 0 → F₀ p₀ ≤ F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 + D)
+    (p₁ : S₁) (p₂ : S₂) (p₃ : S₃) (p₀ : S₀) :
+    kernelComp (tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
+        (tensorDifferential d₁ δ₁ δ₂) δ₃) k ((p₁, p₂), p₃) p₀ =
+      kernelComp δ₁ (fun p => k ((p, p₂), p₃)) p₁ p₀ +
+        ((d₁ p₁).negOnePow : R) * kernelComp δ₂ (fun p => k ((p₁, p), p₃)) p₂ p₀ +
+        ((d₁ p₁ + d₂ p₂).negOnePow : R) * kernelComp δ₃ (fun p => k ((p₁, p₂), p)) p₃ p₀ := by
+  rw [kernelComp_tensorDifferential k (p₁, p₂) p₃ p₀
+      (finite_support_mul (T := F₀ p₀ - F₃ p₃ - D) (fun p hp => by linarith [hk _ _ hp])
+        ⟨_, tensorDifferential_mem (d₁ := d₁) hδ₁fin hδ₂fin (p₁, p₂)⟩)
+      (finite_support_mul (T := F₀ p₀ - F₁ p₁ - F₂ p₂ - D)
+        (fun p hp => by linarith [hk _ _ hp]) ⟨_, hδ₃fin p₃⟩),
+    kernelComp_tensorDifferential (fun q => k (q, p₃)) p₁ p₂ p₀
+      (finite_support_mul (T := F₀ p₀ - F₂ p₂ - F₃ p₃ - D)
+        (fun p hp => by linarith [hk _ _ hp]) ⟨_, hδ₁fin p₁⟩)
+      (finite_support_mul (T := F₀ p₀ - F₁ p₁ - F₃ p₃ - D)
+        (fun p hp => by linarith [hk _ _ hp]) ⟨_, hδ₂fin p₂⟩)]
+
+include hδ₁ hδ₂ in
+/-- **The Leibniz rule for the differential of a triple tensor product.** On `(a ⊗ b) ⊗ c`, for `a`
+of degree `i`, `b` of degree `j` and any `c`, the differential
+`(δ₁ ⊗ 1 + (-1)^(d₁) ⊗ δ₂) ⊗ 1 + (-1)^(d₁ + d₂) ⊗ δ₃` is
+`(δ₁ a ⊗ b) ⊗ c + (-1)^i (a ⊗ δ₂ b) ⊗ c + (-1)^(i + j) (a ⊗ b) ⊗ δ₃ c`. -/
+theorem kernelMap_tensorDifferential_tensorDifferential_tensor
+    (hD : ∀ p q, tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0 →
+        F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 ≤ F₁ p.1.1 + F₂ p.1.2 + F₃ p.2 + C)
+    (hDfin : ∀ p, tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p ∈
+        NovikovModule R fun q : (S₁ × S₂) × S₃ => F₁ q.1.1 + F₂ q.1.2 + F₃ q.2)
+    {i j : ℤ} {a : NovikovModule R F₁} (ha : a ∈ gradeBy R F₁ d₁ i)
+    {b : NovikovModule R F₂} (hb : b ∈ gradeBy R F₂ d₂ j) (c : NovikovModule R F₃) :
+    kernelMap hD hDfin (tensor (tensor a b) c) =
+      tensor (tensor (kernelMap hδ₁ hδ₁fin a) b) c +
+        (i.negOnePow : R) • tensor (tensor a (kernelMap hδ₂ hδ₂fin b)) c +
+        ((i + j).negOnePow : R) • tensor (tensor a b) (kernelMap hδ₃ hδ₃fin c) := by
+  have hD₁₂ (p q : S₁ × S₂) (h : tensorDifferential d₁ δ₁ δ₂ p q ≠ 0) :=
+    potential_le_of_tensorDifferential_ne_zero hδ₁ hδ₂ h
+  have hD₁₂fin := tensorDifferential_mem (d₁ := d₁) hδ₁fin hδ₂fin
+  rw [kernelMap_tensorDifferential_tensor hD₁₂ hD₁₂fin hδ₃ hδ₃fin hD hDfin
+      (tensor_mem_gradeBy ha hb),
+    kernelMap_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hD₁₂ hD₁₂fin ha]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply]
+
+include hδ₁ hδ₂ in
+/-- **A kernel map on the differential of a triple tensor product.** For a kernel map `K` out of the
+triple tensor product, `a` of degree `i`, `b` of degree `j` and any `c`, the value of `K` on the
+differential of `(a ⊗ b) ⊗ c` is
+`K ((δ₁ a ⊗ b) ⊗ c) + (-1)^i K ((a ⊗ δ₂ b) ⊗ c) + (-1)^(i + j) K ((a ⊗ b) ⊗ δ₃ c)`. -/
+theorem kernelMap_kernelMap_tensorDifferential_tensorDifferential_tensor
+    {k : (S₁ × S₂) × S₃ → S₀ → R}
+    (hk : ∀ (q : (S₁ × S₂) × S₃) p₀, k q p₀ ≠ 0 → F₀ p₀ ≤ F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 + D)
+    (hkfin : ∀ q, k q ∈ NovikovModule R F₀)
+    (hD : ∀ p q, tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p q ≠ 0 →
+        F₁ q.1.1 + F₂ q.1.2 + F₃ q.2 ≤ F₁ p.1.1 + F₂ p.1.2 + F₃ p.2 + C)
+    (hDfin : ∀ p, tensorDifferential (fun q : S₁ × S₂ => d₁ q.1 + d₂ q.2)
+      (tensorDifferential d₁ δ₁ δ₂) δ₃ p ∈
+        NovikovModule R fun q : (S₁ × S₂) × S₃ => F₁ q.1.1 + F₂ q.1.2 + F₃ q.2)
+    {i j : ℤ} {a : NovikovModule R F₁} (ha : a ∈ gradeBy R F₁ d₁ i)
+    {b : NovikovModule R F₂} (hb : b ∈ gradeBy R F₂ d₂ j) (c : NovikovModule R F₃) :
+    kernelMap hk hkfin (kernelMap hD hDfin (tensor (tensor a b) c)) =
+      kernelMap hk hkfin (tensor (tensor (kernelMap hδ₁ hδ₁fin a) b) c) +
+        (i.negOnePow : R) • kernelMap hk hkfin (tensor (tensor a (kernelMap hδ₂ hδ₂fin b)) c) +
+        ((i + j).negOnePow : R) •
+          kernelMap hk hkfin (tensor (tensor a b) (kernelMap hδ₃ hδ₃fin c)) := by
+  rw [kernelMap_tensorDifferential_tensorDifferential_tensor hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₃ hδ₃fin hD
+    hDfin ha hb c]
+  simp only [map_add, map_smul]
+
+end TripleDifferential
 
 end NovikovModule
 
