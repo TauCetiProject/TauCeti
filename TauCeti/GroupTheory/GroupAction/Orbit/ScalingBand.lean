@@ -69,7 +69,7 @@ theorem bijOn_orbitRelQuotient_mk_preimage_Ico (hr : ∀ y, 0 < r y) (hq : 1 < q
         _ = q ^ n * q * r y := by ring
     rw [zpow_lt_zpow_iff_right₀ hq] at h1 h2
     obtain rfl : n = 0 := by omega
-    rfl
+    rw [zpow_zero, Equiv.Perm.one_apply]
   · -- Move a representative `z` of the orbit into the band by a power of `φ`.
     induction x using Quotient.inductionOn with | h z =>
     obtain ⟨n, hn⟩ := exists_mem_Ico_zpow (div_pos (hr z) ha) hq
