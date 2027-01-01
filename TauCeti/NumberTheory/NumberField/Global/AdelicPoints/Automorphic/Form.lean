@@ -8,8 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Automorphic.Data
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePoints.LieGroup
+public import TauCeti.RepresentationTheory.Automorphic.Comap
 public import TauCeti.RepresentationTheory.Automorphic.Form
 import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Automorphic forms on the adelic points of a smooth affine group
@@ -37,6 +39,7 @@ No reductivity is assumed; the classical theory is the case of a reductive group
 
 * `TauCeti.AdelicPoints.smoothFunctions`: the smooth functions of finite level on
   `∏_w G(K_w) × G(𝔸_{K,f})`.
+* `BialgHom.comapSmoothFunctions`: the pullback of these functions along a homomorphism `G' → G`.
 * `TauCeti.AdelicPoints.AutomorphicData.automorphicForms`: the space of automorphic forms.
 * `TauCeti.AdelicPoints.AutomorphicData.automorphicFormsSubrepresentation`: the action of the
   normalizer of `K_∞` and of `G(𝔸_{K,f})` on it.
@@ -80,6 +83,105 @@ abbrev smoothFunctions :
     Subalgebra ℂ ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H → ℂ) :=
   adelicSmoothFunctions (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w)
     (FiniteAdelicPoints (𝓞 K) K H)
+
+variable {H' : Type*} [CommRing H'] [HopfAlgebra K H'] [Algebra.Smooth K H']
+
+/-- **Pullback along a homomorphism of groups.** A homomorphism `G' → G` of smooth affine groups,
+given by a homomorphism `φ` of Hopf algebras, pulls smooth functions of finite level on `G(𝔸_K)`
+back to `G'(𝔸_K)`. -/
+def _root_.BialgHom.comapSmoothFunctions (φ : H →ₐc[K] H') :
+    smoothFunctions K H →ₐ[ℂ] smoothFunctions K H' :=
+  adelicSmoothFunctions.comap φ.mapInfinitePoints
+    ⟨BialgHom.mapDomain φ, BialgHom.continuous_mapDomain φ⟩
+
+theorem _root_.BialgHom.comapSmoothFunctions_def (φ : H →ₐc[K] H') :
+    φ.comapSmoothFunctions = adelicSmoothFunctions.comap φ.mapInfinitePoints
+      ⟨BialgHom.mapDomain φ, BialgHom.continuous_mapDomain φ⟩ :=
+  (rfl)
+
+/-- The values of the pullback in the coordinates over the infinite places and the finite adeles. -/
+@[simp]
+theorem _root_.BialgHom.comapSmoothFunctions_apply_prod (φ : H →ₐc[K] H') (f : smoothFunctions K H)
+    (y : (∀ w, InfiniteLocalPoints K H' w) × FiniteAdelicPoints (𝓞 K) K H') :
+    (φ.comapSmoothFunctions f).val y =
+      f.val (φ.mapInfinitePoints y.1, BialgHom.mapDomain φ y.2) := by
+  rw [BialgHom.comapSmoothFunctions_def, adelicSmoothFunctions.comap_apply,
+    ContinuousMonoidHom.coe_mk]
+
+/-- On `G'(𝔸_K)`, the pullback is the composition with `G'(𝔸_K) → G(𝔸_K)`. -/
+theorem _root_.BialgHom.comapSmoothFunctions_apply (φ : H →ₐc[K] H') (f : smoothFunctions K H)
+    (x : AdelicPoints (𝓞 K) K H') :
+    (φ.comapSmoothFunctions f).val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H' x) =
+      f.val (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H (BialgHom.mapDomain φ x)) := by
+  rw [infinitePlacesFiniteContinuousMulEquiv_mapDomain, BialgHom.comapSmoothFunctions_apply_prod]
+  exact congrArg (fun y ↦ f.val (y, _)) (funext fun w ↦ φ.mapInfinitePoints_apply _ w)
+
+@[simp]
+theorem _root_.BialgHom.comapSmoothFunctions_id :
+    (BialgHom.id K H).comapSmoothFunctions = AlgHom.id ℂ (smoothFunctions K H) :=
+  AlgHom.ext fun f ↦ Subtype.ext <| funext fun y ↦ by simp
+
+/-- Pulling back along `G'' → G'` and `G' → G` is pulling back along `G'' → G`. -/
+theorem _root_.BialgHom.comapSmoothFunctions_comp {H'' : Type*} [CommRing H''] [HopfAlgebra K H'']
+    [Algebra.Smooth K H''] (ψ : H' →ₐc[K] H'') (φ : H →ₐc[K] H') :
+    (ψ.comp φ).comapSmoothFunctions = ψ.comapSmoothFunctions.comp φ.comapSmoothFunctions :=
+  AlgHom.ext fun f ↦ Subtype.ext <| funext fun y ↦ by
+    simp [BialgHom.mapInfinitePoints_comp, BialgHom.mapDomain_comp]
+
+/-- Pullback intertwines right translation by the image of `y` in `G(𝔸_K)` with right translation by
+`y`. -/
+theorem _root_.BialgHom.comapSmoothFunctions_rightTranslate (φ : H →ₐc[K] H')
+    (y : (∀ w, InfiniteLocalPoints K H' w) × FiniteAdelicPoints (𝓞 K) K H')
+    (f : smoothFunctions K H) :
+    φ.comapSmoothFunctions (adelicSmoothFunctions.rightTranslate (infinitePointsModel K H) _ _
+        (φ.mapInfinitePoints y.1, BialgHom.mapDomain φ y.2) f) =
+      adelicSmoothFunctions.rightTranslate (infinitePointsModel K H') _ _ y
+        (φ.comapSmoothFunctions f) := by
+  rw [BialgHom.comapSmoothFunctions_def, ← adelicSmoothFunctions.comap_rightTranslate,
+    ContinuousMonoidHom.coe_mk]
+
+/-- Pullback intertwines the actions of the enveloping algebras, along the homomorphism induced by
+the differential of `G' → G`. -/
+theorem _root_.BialgHom.comapSmoothFunctions_representation (φ : H →ₐc[K] H')
+    (u : UniversalEnvelopingAlgebra ℂ
+      (ℂ ⊗[ℝ] GroupLieAlgebra (infinitePointsModel K H') (∀ w, InfiniteLocalPoints K H' w)))
+    (f : smoothFunctions K H) :
+    φ.comapSmoothFunctions (UniversalEnvelopingAlgebra.representation ℂ _ (smoothFunctions K H)
+        (UniversalEnvelopingAlgebra.map ℂ
+          (φ.mapInfinitePoints.groupLieAlgebraLieHom.baseChange ℂ) u) f) =
+      UniversalEnvelopingAlgebra.representation ℂ _ (smoothFunctions K H') u
+        (φ.comapSmoothFunctions f) := by
+  rw [BialgHom.comapSmoothFunctions_def, adelicSmoothFunctions.comap_representation]
+
+/-- If a subgroup `Γ` of `G(𝔸_K)` contains the image of `G'(K)`, then `G'(K)` lies in the preimage
+of `Γ` in `G'(𝔸_K)`, in the coordinates over the infinite places and the finite adeles. -/
+theorem rationalSubgroupOfInfinitePlacesFinite_le_comap {φ : H →ₐc[K] H'}
+    {Γ : Subgroup ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H)}
+    (hΓ : ∀ γ : WithConv (H' →ₐ[K] K), infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
+      (diagonal (𝓞 K) K H (BialgHom.mapDomain φ γ)) ∈ Γ) :
+    rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H' ≤
+      Γ.comap (φ.mapInfinitePoints.toMonoidHom.prodMap (BialgHom.mapDomain φ)) := by
+  rw [rationalSubgroupOfInfinitePlacesFinite_def]
+  rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩
+  have h := hΓ γ
+  rwa [← mapDomain_diagonal, infinitePlacesFiniteContinuousMulEquiv_mapDomain,
+    ← funext (φ.mapInfinitePoints_apply _)] at h
+
+/-- If `f` is left invariant under a subgroup of `G(𝔸_K)` which contains the image of `G'(K)`, for
+instance under `G(K)`, then its pullback is left invariant under `G'(K)`. -/
+theorem _root_.BialgHom.comapSmoothFunctions_mem_leftInvariant {φ : H →ₐc[K] H'}
+    {f : smoothFunctions K H}
+    {Γ : Subgroup ((∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H)}
+    (hΓ : ∀ γ : WithConv (H' →ₐ[K] K), infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H
+      (diagonal (𝓞 K) K H (BialgHom.mapDomain φ γ)) ∈ Γ)
+    (hf : f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K H) Γ) :
+    φ.comapSmoothFunctions f ∈ adelicSmoothFunctions.leftInvariant (infinitePointsModel K H')
+      (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H') := by
+  rw [BialgHom.comapSmoothFunctions_def]
+  exact adelicSmoothFunctions.leftInvariant_antitone
+    (rationalSubgroupOfInfinitePlacesFinite_le_comap hΓ)
+    (adelicSmoothFunctions.comap_mem_leftInvariant φ.mapInfinitePoints
+      ⟨BialgHom.mapDomain φ, BialgHom.continuous_mapDomain φ⟩ hf)
 
 end
 

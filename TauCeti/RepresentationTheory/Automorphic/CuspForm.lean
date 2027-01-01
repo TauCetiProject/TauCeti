@@ -274,10 +274,7 @@ theorem mem_cuspFormsSubrepresentation :
 /-- The action of `D` on the space of cusp forms is smooth: every cusp form has an open level. -/
 instance isSmooth_cuspFormsSubrepresentation :
     Representation.IsSmooth ((cuspFormsSubrepresentation I Γ K N h hy).toRepresentation.comp
-      (MonoidHom.inr (Subgroup.normalizer (K : Set G)) D)) := by
-  refine Representation.IsSmooth.of_injective (σ := finiteRightTranslate I G D)
-    ⟨(cuspFormsSubrepresentation I Γ K N h hy).toSubmodule.subtype, fun t ↦
-      LinearMap.ext fun v ↦ ?_⟩ (Submodule.injective_subtype _)
-  simp [Subrepresentation.coe_toRepresentation_apply, ← rightTranslate_one_mk]
+      (MonoidHom.inr (Subgroup.normalizer (K : Set G)) D)) :=
+  isSmooth_toRepresentation_comp_inr _
 
 end TauCeti.adelicSmoothFunctions
