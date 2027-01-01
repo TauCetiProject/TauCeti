@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.Distribution
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing.Distribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ContMDiffSection
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
@@ -26,7 +27,9 @@ For a measure on `M` with a smooth nonvanishing density in every chart, the loca
 operators are the integral operators with smooth kernels
 (`mem_testSectionSmoothingPseudodifferentialOperators_iff_exists_forall_apply_eq_integral`, in
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.SmoothKernel`). The
-proofs here do not use the kernel, and the formula for `A T` in terms of it is not proved here.
+proofs here do not use the kernel. The formula for `A T` in terms of it is
+`TauCeti.apply_testSectionSmoothingExtension_eq_kernelDualDensity`, in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.NonproperSupport.KernelFormula`.
 
 Every classical pseudodifferential operator `A`, without proper support, is a properly supported one
 `P` plus a locally smoothing operator
@@ -46,7 +49,9 @@ Every classical pseudodifferential operator `A`, without proper support, is a pr
   `TauCeti.testSectionSmoothingExtension_sub`, `TauCeti.testSectionSmoothingExtension_smul`) and is
   compatible with composition with properly supported operators on either side
   (`TauCeti.testSectionSmoothingExtension_comp_left`,
-  `TauCeti.testSectionSmoothingExtension_comp_testLinearMap`).
+  `TauCeti.testSectionSmoothingExtension_comp_testLinearMap`). For the restriction of a properly
+  supported smoothing operator `P` to bundle tests it agrees with the action of `P` on all
+  distributional sections (`TauCeti.testSectionSmoothingExtension_comp_toSection`).
 * `TauCeti.extendCompactlySupportedBundleDistribution_sub_mem_range_ofContMDiffSection`: if
   `A - A'` is locally smoothing, then `A T - A' T` is a smooth section, for any linear maps `A` and
   `A'` from the bundle tests of `E` to `Γ(F)`. So `A T` and `A' T` have the same wave front sets and
@@ -300,6 +305,23 @@ theorem testSectionSmoothingExtension_sub
       testSectionSmoothingExtension A hA - testSectionSmoothingExtension A' hA' := by
   simp_rw [sub_eq_add_neg, ← testSectionSmoothingExtension_neg hA',
     ← testSectionSmoothingExtension_add hA (neg_mem hA')]
+
+/-- **Agreement with the extension of a properly supported smoothing operator.** For a properly
+supported smoothing operator `P : Γ(E) → Γ(F)` and a compactly supported distributional section `T`
+of `E`, the extension of the restriction of `P` to bundle tests sends `T` to the smooth section
+`P T`. -/
+theorem testSectionSmoothingExtension_comp_toSection
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
+    (T : BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E) :
+    testSectionSmoothingExtension (P ∘ₗ BundleTest.toSection ℂ _ V E)
+        (comp_toSection_mem_testSectionSmoothingPseudodifferentialOperators hP) T =
+      sectionSmoothingExtension P hP T.val := by
+  have hP0 :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0 hP
+  rw [testSectionSmoothingExtension_eq_iff,
+    extendCompactlySupportedBundleDistribution_comp_toSection hP0,
+    ofSection_sectionSmoothingExtension hP0 hP]
 
 /-! ### The action modulo smooth sections -/
 

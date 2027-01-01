@@ -25,7 +25,8 @@ of structured arrow categories. Weak contractibility implies connectedness. The 
 description `CategoryTheory.nerve.homEquiv` turns simplicial connectedness of those nerves
 into the zigzag condition for `CategoryTheory.Functor.Final`.
 For a right adjoint the unit provides initial objects in these structured arrow categories,
-so their nerves are contractible. The nerve of a right adjoint stays final after lifting it to a
+so their nerves are contractible. The nerve of a right adjoint is final
+(`CategoryTheory.Functor.isFinal_nerveMap_of_isRightAdjoint`) and stays final after lifting it to a
 larger universe (`CategoryTheory.Functor.isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint`), and
 the lifted nerve of a left adjoint has a final opposite
 (`CategoryTheory.Functor.isFinal_opFunctor_map_uliftFunctor_map_nerveMap_of_isLeftAdjoint`).
@@ -73,7 +74,7 @@ theorem isFinal_nerveMap_iff (F : C ⥤ D) :
 
 /-- The nerve of a right adjoint is final. Its structured arrow categories admit initial
 objects, given by components of the unit. -/
-theorem isFinal_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
+private theorem isFinal_nerveMap_of_isRightAdjoint_small (F : C ⥤ D) [F.IsRightAdjoint] :
     SSet.IsFinal (nerveMap F) := by
   rw [F.isFinal_nerveMap_iff]
   intro d
@@ -109,7 +110,18 @@ theorem isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsR
   have : (AsSmall.up.{v, u, w} (C := D)).IsRightAdjoint :=
     inferInstanceAs AsSmall.equiv.functor.IsRightAdjoint
   rw [isFinal_uliftFunctor_map_nerveMap_iff]
-  exact isFinal_nerveMap_of_isRightAdjoint _
+  exact isFinal_nerveMap_of_isRightAdjoint_small _
+
+/-- The nerve of a right adjoint is final, even when morphisms and objects live in
+different universes. -/
+theorem isFinal_nerveMap_of_isRightAdjoint (F : C ⥤ D) [F.IsRightAdjoint] :
+    SSet.IsFinal (nerveMap F) := by
+  let e := SSet.uliftFunctorTrivial.{max u v, 0}
+  have he := e.hom.naturality (nerveMap F)
+  rw [Functor.id_map] at he
+  rw [← isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (e.hom.app (nerve C))),
+    ← he, isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ (e.hom.app (nerve D)))]
+  exact isFinal_uliftFunctor_map_nerveMap_of_isRightAdjoint.{0} F
 
 /-- The opposite of the nerve of a left adjoint, lifted to any universe, is final. -/
 theorem isFinal_opFunctor_map_uliftFunctor_map_nerveMap_of_isLeftAdjoint (F : C ⥤ D)

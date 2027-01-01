@@ -49,6 +49,8 @@ two and three marked points: `ℂ ⋊ ℂˣ`, `ℂˣ` and the trivial group.
   terms of the entries of a matrix.
 * `OnePoint.pglFixingZeroInftyEquiv`, `OnePoint.pslFixingZeroInftyEquiv`: the subgroup fixing `0`
   and `∞` is the multiplicative group of dilations.
+* `OnePoint.commute_of_smul_eq_of_smul_eq`: two matrices in `GL(2, K)` fixing the same two distinct
+  points commute.
 * `OnePoint.fixingSubgroup_pgl_eq_bot`, `OnePoint.fixingSubgroup_psl_eq_bot`: the subgroup fixing
   three distinct points is trivial.
 * `OnePoint.comap_mk_stabilizer`: the projection from `GL(2, K)` to `PGL(2, K)` pulls point
@@ -250,6 +252,28 @@ theorem fixingSubgroup_pgl_eq_bot {x y z : OnePoint K} (hxy : x ≠ y) (hxz : x 
   obtain ⟨h, hh, huniq⟩ := existsUnique_pgl_smul_zero_one_infty_eq hxy hxz hyz
   have hgh : g * h = h := huniq _ <| by simp only [mul_smul, hh.1, hh.2.1, hh.2.2, hg, and_self]
   simpa using hgh
+
+/-! ### Two points -/
+
+/-- **Two matrices fixing the same two points commute.** If two distinct points of the projective
+line are fixed by both `A` and `B` in `GL(2, K)`, then `A` and `B` commute: they are diagonal in a
+common basis. -/
+theorem commute_of_smul_eq_of_smul_eq {x y : OnePoint K} (hxy : x ≠ y) {A B : GL (Fin 2) K}
+    (hAx : A • x = x) (hAy : A • y = y) (hBx : B • x = x) (hBy : B • y = y) : Commute A B := by
+  obtain ⟨τ, -, rfl, rfl⟩ := exists_smul_zero_infty_eq hxy
+  -- Conjugation by `τ⁻¹` moves the two points to `0` and `∞`, and makes both matrices diagonal.
+  have key {C : GL (Fin 2) K} (h0 : C • τ • ((0 : K) : OnePoint K) = τ • ((0 : K) : OnePoint K))
+      (hi : C • τ • (∞ : OnePoint K) = τ • ∞) :
+      (τ⁻¹ * C * τ) 0 1 = 0 ∧ (τ⁻¹ * C * τ) 1 0 = 0 := by
+    rw [← smul_zero_eq_self_iff, ← smul_infty_eq_self_iff]
+    simp only [mul_smul, h0, hi, inv_smul_smul, and_self]
+  have hA := key hAx hAy
+  have hB := key hBx hBy
+  rw [← Commute.conj_iff τ⁻¹, inv_inv]
+  generalize τ⁻¹ * A * τ = A' at *
+  generalize τ⁻¹ * B * τ = B' at *
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hA, hB, mul_comm]
 
 section Pair
 

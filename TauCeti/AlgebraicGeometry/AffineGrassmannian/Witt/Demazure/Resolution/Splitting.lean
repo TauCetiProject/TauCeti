@@ -296,7 +296,7 @@ theorem step_two_eq_smul_step_zero_iff :
 
 section Lattice
 
-variable (y : DemazureSublattice (Ideal.span {(p : WittVector p S)}) (fun j ↦ min (μ j) 1)
+variable (hμ : ∀ i, μ i ≤ 1) (y : DemazureSublattice (Ideal.span {(p : WittVector p S)}) μ
     (standard (WittVector p S) (Localization.Away (p : WittVector p S)) ι))
   [Module.Invertible S (wittFirstStep y).toSubmodule]
 
@@ -307,7 +307,7 @@ noncomputable def wittLatticeSplitting :
     y.lattice.toSubmodule →ₛₗ[(constantCoeff : 𝕎 S →+* S)]
       (wittFirstStep y).toSubmodule × ((ι → S) ⧸ (wittFirstStep y).toSubmodule) :=
   (wittFirstStepSplitting y).comp (LinearEquiv.ofEq _ _
-    (y.step_eq_of_forall_le fun _ ↦ min_le_right _ _).symm).toLinearMap
+    (y.step_eq_of_forall_le hμ).symm).toLinearMap
 
 variable {y} in
 /-- The splitting in terms of coordinates in `W(S)`. -/
@@ -315,22 +315,22 @@ variable {y} in
 theorem wittLatticeSplitting_mk {w : ι → 𝕎 S}
     (hw : (fun i ↦ algebraMap (𝕎 S) (Localization.Away (p : 𝕎 S)) (w i)) ∈
       y.lattice.toSubmodule) :
-    wittLatticeSplitting y ⟨_, hw⟩ = (⟨fun i ↦ (w i).coeff 0, coeff_zero_mem_wittFirstStep_iff.mpr
-        ((y.step_eq_of_forall_le fun _ ↦ min_le_right _ _).ge hw)⟩,
+    wittLatticeSplitting hμ y ⟨_, hw⟩ = (⟨fun i ↦ (w i).coeff 0,
+        coeff_zero_mem_wittFirstStep_iff.mpr ((y.step_eq_of_forall_le hμ).ge hw)⟩,
       Submodule.Quotient.mk fun i ↦ (w i).teichmullerCoeff 1) := by
-  have h := y.step_eq_of_forall_le fun _ ↦ min_le_right _ _
+  have h := y.step_eq_of_forall_le hμ
   have : LinearEquiv.ofEq _ _ h.symm ⟨_, hw⟩ = ⟨_, h.ge hw⟩ :=
     Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
   rw [wittLatticeSplitting, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, this,
     wittFirstStepSplitting_mk]
 
 /-- The splitting on the lattice `Λ` of `y` is surjective. -/
-theorem wittLatticeSplitting_surjective : Function.Surjective (wittLatticeSplitting y) :=
+theorem wittLatticeSplitting_surjective : Function.Surjective (wittLatticeSplitting hμ y) :=
   (wittFirstStepSplitting_surjective y).comp (LinearEquiv.surjective _)
 
 /-- The kernel of the splitting on the lattice `Λ` of `y` is `p Λ`. -/
 theorem ker_wittLatticeSplitting :
-    LinearMap.ker (wittLatticeSplitting y) = Ideal.span {(p : 𝕎 S)} • ⊤ := by
+    LinearMap.ker (wittLatticeSplitting hμ y) = Ideal.span {(p : 𝕎 S)} • ⊤ := by
   rw [wittLatticeSplitting, LinearMap.ker_comp, ker_wittFirstStepSplitting,
     ← LinearEquiv.symm_symm (LinearEquiv.ofEq _ _ _), ← Submodule.map_equiv_eq_comap_symm]
   simp [Submodule.map_smul'']

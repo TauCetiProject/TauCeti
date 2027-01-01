@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 import Mathlib.Algebra.CharP.Subring
+import Mathlib.FieldTheory.Finite.Valuation
+import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 import TauCeti.NumberTheory.LocalField.Henselian
@@ -25,6 +27,8 @@ differentials `Ω[K⁄ℤ]` are a line over `K`, and their exterior powers of de
 ## Main results
 
 * `TauCeti.IsNonarchimedeanLocalField.finrank_fieldRange_frobenius`: `[K : K ^ p] = p`.
+* `TauCeti.IsNonarchimedeanLocalField.exists_natCard_residueField_eq_pow`: if `K` contains a finite
+  field `k`, the cardinality of the residue field is a positive power of `#k`.
 * `TauCeti.IsNonarchimedeanLocalField.finrank_kaehlerDifferential_int_of_charP`,
   `TauCeti.IsNonarchimedeanLocalField.subsingleton_exteriorPower_kaehlerDifferential_int_of_charP`:
   `Ω[K⁄ℤ]` has dimension one, and `⋀ⁿ Ω[K⁄ℤ] = 0` for `n ≥ 2`.
@@ -52,6 +56,16 @@ theorem finrank_fieldRange_frobenius [ExpChar K p] :
       have : Fact p.Prime := ⟨hp⟩
       infer_instance
   exact finrank_fieldRange_frobenius_of_isDiscreteValuationRing 𝒪[K] K p
+
+omit p in
+/-- If a nonarchimedean local field `K` contains a finite field `k`, the cardinality of its residue
+field is a positive power of the cardinality of `k`. -/
+theorem exists_natCard_residueField_eq_pow (k : Type*) [Field k] [Finite k] [Algebra k K] :
+    ∃ d ≠ 0, Nat.card 𝓀[K] = Nat.card k ^ d := by
+  have h (x : k) : algebraMap k K x ∈ 𝒪[K] :=
+    (Valuation.mem_integer_iff _ _).2 (FiniteField.valuation_algebraMap_le_one _ x)
+  let := ((IsLocalRing.residue 𝒪[K]).comp ((algebraMap k K).codRestrict 𝒪[K] h)).toAlgebra
+  exact ⟨_, Module.finrank_pos.ne', Module.natCard_eq_pow_finrank (K := k)⟩
 
 variable [Fact p.Prime] [CharP K p]
 

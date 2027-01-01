@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMa
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Curve.Chart
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.Geometry.Manifold.Riemannian.ShortCurve
 
@@ -104,11 +104,9 @@ private theorem norm_sectionCoord_sub_le {p : M} {N : Set M} {γ : ℝ → M} {W
     have hφ : deriv (extChartAt I p ∘ γ) s =
         (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ (γ s)
           (mfderiv 𝓘(ℝ, ℝ) I γ s (1 : ℝ)) := by
-      rw [← fderiv_apply_one_eq_deriv,
-        TangentBundle.continuousLinearMapAt_trivializationAt (hNp hsN)]
-      -- The derivative of the chart takes values in `TangentSpace 𝓘(ℝ, E) _`, which is `E`.
+      rw [← curveVelocity_apply]
       exact ((hW.contMDiffOn_curve s (Ioo_subset_Icc_self hs1)).continuousWithinAt.continuousAt
-        (Icc_mem_nhds hs1.1 hs1.2)).fderiv_extChartAt_comp_apply (by simpa using hNp hsN) (1 : ℝ)
+        (Icc_mem_nhds hs1.1 hs1.2)).deriv_extChartAt_comp (by simpa using hNp hsN)
     have hd := (hW.hasDerivAt_sectionCoord hs1 (hNb hsN) hsT).deriv
     rw [hφ] at hd
     rw [hd]

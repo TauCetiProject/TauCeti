@@ -43,7 +43,8 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
 * `Flow.antitone_apply_of_lt`: a function strictly decreasing along nonconstant orbits is antitone
   along every orbit.
 * `Flow.apply_lt_of_not_forall_eq`: such a function decreases strictly at every positive time along
-  the orbit of a point which is not a rest point.
+  the orbit of a point which is not a rest point;
+  `Flow.strictAnti_apply_of_not_forall_eq`: so it decreases strictly along this orbit.
 * `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: an orbit
   trapped in a compact set converges forward, and backward, in time to a point of `C`.
 * `Flow.exists_tendsto_atTop_of_finite` and `Flow.exists_tendsto_atBot_of_finite`: on a compact
@@ -63,6 +64,10 @@ the parameter space: the parametrization is then a homeomorphism onto the stable
   continuous function.
 * `Flow.lt_of_mem_closure_stableSet` and `Flow.lt_of_mem_closure_unstableSet`: for a continuous
   strict Lyapunov function the closure bounds are strict away from rest points.
+* `Flow.strictAnti_apply_of_mem_unstableSet_inter_stableSet` and
+  `Flow.apply_mem_Ioo_of_mem_unstableSet_inter_stableSet`: a strict Lyapunov function decreases
+  strictly along an orbit between different points, and if it is continuous its values there lie
+  strictly between those at the ends.
 * `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
@@ -125,6 +130,18 @@ theorem apply_lt_of_not_forall_eq (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (
   simp only [hfix] at hle
   exact (hlt x s hs hne).not_ge hle
 
+/-- **A strict Lyapunov function decreases strictly along the orbit of every point that is not a
+rest point.** -/
+theorem strictAnti_apply_of_not_forall_eq (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x)
+    (hx : ¬ ∀ t, φ t x = x) : StrictAnti fun t ↦ g (φ t x) := by
+  intro s t hst
+  -- The point `φ s x` is not a rest point either: otherwise `x` would be `φ s x`.
+  have hs : ¬ ∀ t, φ t (φ s x) = φ s x := fun h ↦ hx <| by
+    have hxs := h (-s)
+    rw [← φ.map_add, neg_add_cancel, φ.map_zero_apply] at hxs
+    rwa [← hxs] at h
+  simpa only [← φ.map_add, sub_add_cancel] using apply_lt_of_not_forall_eq hlt hs (sub_pos.2 hst)
+
 /-- If the orbit of `y` converges to `x` in forward time, a function antitone along the orbit and
 continuous at `x` takes at `y` a value at least its value at `x`. -/
 theorem le_of_mem_stableSet_of_antitone (hy : y ∈ φ.stableSet x) (hg : ContinuousAt g x)
@@ -177,6 +194,28 @@ theorem lt_of_mem_closure_unstableSet {f : α → ℝ} (hf : Continuous f)
   exact neg_lt_neg_iff.mp (lt_of_mem_closure_stableSet (f := -f) hf.neg
     (lt_reverse_neg hlt) hy fun hfix ↦ hne fun t ↦ by
       simpa only [reverse_apply, neg_neg] using hfix (-t))
+
+section Connecting
+
+variable [T1Space α] {p q : α}
+
+/-- **A strict Lyapunov function decreases strictly along an orbit between different points.** -/
+theorem strictAnti_apply_of_mem_unstableSet_inter_stableSet
+    (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (hpq : p ≠ q)
+    (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) : StrictAnti fun t ↦ g (φ t x) :=
+  strictAnti_apply_of_not_forall_eq hlt
+    (not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet hpq hx)
+
+/-- The values of a continuous strict Lyapunov function along an orbit between different points lie
+strictly between its values at these points. -/
+theorem apply_mem_Ioo_of_mem_unstableSet_inter_stableSet
+    (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (hg : Continuous g) (hpq : p ≠ q)
+    (hx : x ∈ φ.unstableSet p ∩ φ.stableSet q) : g x ∈ Ioo (g q) (g p) :=
+  have hx' := not_forall_eq_of_ne_of_mem_unstableSet_inter_stableSet hpq hx
+  ⟨lt_of_mem_closure_stableSet hg hlt (subset_closure hx.2) hx',
+    lt_of_mem_closure_unstableSet hg hlt (subset_closure hx.1) hx'⟩
+
+end Connecting
 
 /-- **A Lyapunov function attains its infimum along an orbit at the cluster points.** If `g` is
 antitone along the orbit of `y` and continuous at a cluster point `x` of the forward orbit, then

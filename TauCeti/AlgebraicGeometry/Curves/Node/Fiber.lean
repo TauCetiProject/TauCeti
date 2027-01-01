@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.Node.Relative
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
+import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Fiber
 import TauCeti.CategoryTheory.MorphismProperty.Limits
@@ -150,9 +151,8 @@ theorem atWorstNodalOfRelativeDimensionOne_iff_syntomic_and_fiberToSpecResidueFi
         ∀ y : Y, AtWorstNodalOfRelativeDimensionOne (f.fiberToSpecResidueField y) := by
   refine ⟨fun hf ↦ ⟨hf.syntomic, fun y ↦ MorphismProperty.pullback_snd _ _ hf⟩, ?_⟩
   rintro ⟨hf, h⟩
-  refine AtWorstNodalOfRelativeDimensionOne.of_baseChange_field f fun K _ s ↦ ?_
-  rw [← Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K Y s]
-  exact MorphismProperty.pullback_snd_comp f _ _ (h _)
+  exact AtWorstNodalOfRelativeDimensionOne.of_baseChange_field f
+    ((f.forall_fiberToSpecResidueField_mem_iff @AtWorstNodalOfRelativeDimensionOne).mp h)
 
 /-- **The fibrewise criterion for nodal curves.** A morphism is at worst nodal of relative
 dimension one exactly when it is flat and locally of finite presentation and each of its fibres

@@ -42,8 +42,8 @@ categorical quotients, such as their uniqueness up to isomorphism, are those of 
   a surjective homomorphism does not change its categorical quotients.
 * `TauCeti.CategoryTheory.IsCategoricalQuotient.isIso_of_forall_eq_one`: the categorical quotient by
   a trivial action is an isomorphism.
-* `TauCeti.CategoryTheory.IsCategoricalQuotient.of_map`: a functor which reflects colimits, such as
-  `Over S ⥤ C`, reflects categorical quotients.
+* `TauCeti.CategoryTheory.IsCategoricalQuotient.of_map`: an invariant morphism is a categorical
+  quotient if its image under a functor which reflects colimits, such as `Over S ⥤ C`, is one.
 -/
 
 public section
@@ -65,9 +65,9 @@ def invariantCocone (ρ : G →* Aut X) (q : X ⟶ Y) (hq : ∀ g, (ρ g).asIso.
   ι := SingleObj.natTrans q fun g ↦ by simpa using hq g
 
 /-- A morphism `q : X ⟶ Y` is a **categorical quotient** of `X` by an action `ρ` of `G` when it is
-`G`-invariant and the cocone over the action which it gives is a colimit. Equivalently, every
-`G`-invariant morphism out of `X` factors uniquely through it (`of_existsUnique_comp_eq`, `desc`,
-`hom_ext`). -/
+`G`-invariant and the cocone over the action which it gives is a colimit. Equivalently, `q` is
+`G`-invariant and every `G`-invariant morphism out of `X` factors uniquely through it
+(`of_existsUnique_comp_eq`, `desc`, `hom_ext`). -/
 structure IsCategoricalQuotient (ρ : G →* Aut X) (q : X ⟶ Y) : Prop where
   /-- The quotient morphism is invariant. -/
   asIso_hom_comp (g : G) : (ρ g).asIso.hom ≫ q = q
@@ -91,9 +91,11 @@ theorem of_existsUnique_comp_eq (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
       simpa using s.w (j := SingleObj.star G) (j' := SingleObj.star G) g
     exact ⟨f', fun _ ↦ hf', fun f'' hf'' ↦ huniq f'' (hf'' (SingleObj.star G))⟩⟩
 
-/-- **A functor which reflects colimits reflects categorical quotients.** For the functor
-`Over.forget S`, this says that an invariant morphism over `S` is a categorical quotient among
-objects over `S` if it is one in `C`. -/
+/-- **A functor which reflects colimits reflects categorical quotients among invariant morphisms**:
+if `q` is invariant and `F.map q` is a categorical quotient by the induced action on `F.obj X`, then
+`q` is a categorical quotient. The invariance of `q` is a hypothesis; for faithful `F` it follows
+from that of `F.map q`. For the functor `Over.forget S`, this says that an invariant morphism over
+`S` is a categorical quotient among objects over `S` if it is one in `C`. -/
 theorem of_map {D : Type*} [Category* D] (F : C ⥤ D) [ReflectsColimitsOfShape (SingleObj G) F]
     (hq : ∀ g, (ρ g).asIso.hom ≫ q = q)
     (h : IsCategoricalQuotient ((F.mapAut X).comp ρ) (F.map q)) : IsCategoricalQuotient ρ q where

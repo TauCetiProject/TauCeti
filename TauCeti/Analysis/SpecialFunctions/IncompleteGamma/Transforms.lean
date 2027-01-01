@@ -10,11 +10,11 @@ public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Upper
 import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.MellinTransform
-import TauCeti.Analysis.MellinTransform.Convolution
+import TauCeti.Analysis.MellinTransform.Convolution.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.RateFamily
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Laplace
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.EulerIntegral.HalfLine
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Elementary.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary

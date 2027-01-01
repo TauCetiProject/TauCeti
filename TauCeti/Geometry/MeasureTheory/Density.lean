@@ -50,8 +50,11 @@ This file proves:
   if `Θ^{*k}(μ, x) ≥ c` on `A`, then `c μHE[k] A ≤ μ U` for every open `U ⊇ A`
   (`MeasureTheory.Measure.mul_euclideanHausdorffMeasure_le_measure_of_isOpen_of_le_upperDensity`);
   if `Θ^{*k}(μ, x) < c` on `A`, then `μ A ≤ 2 ^ k c μHE[k] A`
-  (`MeasureTheory.Measure.measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt`); and an
-  outer regular measure has upper density `0` at `μHE[k]`-almost every point of a `μ`-null set
+  (`MeasureTheory.Measure.measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt`), so a
+  measure carried by `s` whose upper density is finite almost everywhere is absolutely continuous
+  with respect to `μHE[k]⌞s`
+  (`MeasureTheory.Measure.absolutelyContinuous_euclideanHausdorffMeasure_restrict`); and an outer
+  regular measure has upper density `0` at `μHE[k]`-almost every point of a `μ`-null set
   (`MeasureTheory.Measure.ae_upperDensity_eq_zero_of_measure_eq_zero`). Applied to
   `μ = θ μHE[k]⌞Γ` and the complement of `Γ`, the last statement says that such a measure, when it
   is outer regular (for instance, when it is locally finite on a Euclidean space), has upper
@@ -595,6 +598,21 @@ theorem measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt (μ : Measur
   rw [measure_mono_null hcover (measure_iUnion_null hB)]
   exact zero_le
 
+/-- A measure `μ` is absolutely continuous with respect to `μHE[k]⌞s` if it is carried by `s` and
+its upper density is finite at `μ`-almost every point. -/
+theorem absolutelyContinuous_euclideanHausdorffMeasure_restrict {μ : Measure X} {k : ℕ} {s : Set X}
+    (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ᵐ x ∂μ, μ.upperDensity k x ≠ ∞) : μ ≪ μHE[k].restrict s := by
+  refine AbsolutelyContinuous.mk fun A hA hA0 ↦ ?_
+  rw [Measure.restrict_apply hA] at hA0
+  have hcover : A ≤ᵐ[μ] ⋃ n : ℕ, {x ∈ A ∩ s | μ.upperDensity k x < n} := by
+    filter_upwards [hs, h] with x hxs hx hxA
+    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hx
+    exact mem_iUnion.2 ⟨n, ⟨hxA, hxs⟩, hn⟩
+  refine measure_mono_null_ae hcover (measure_iUnion_null fun n ↦ nonpos_iff_eq_zero.1 ?_)
+  refine (measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt μ k
+    (A := {x ∈ A ∩ s | μ.upperDensity k x < n}) fun x hx ↦ hx.2).trans ?_
+  rw [measure_mono_null (sep_subset _ _) hA0, mul_zero]
+
 /-- **Zero upper density on a null set.** If `μ` is outer regular, then at `μHE[k]`-almost every
 point of a `μ`-null set `A`, the upper density of `μ` is `0`. When `μ = θ μHE[k]⌞Γ` is outer
 regular (for instance, locally finite on a Euclidean space), taking `A` to be the complement of `Γ`
@@ -627,14 +645,14 @@ namespace AffineSubspace
 
 open MeasureTheory MeasureTheory.Measure TauCeti Module
 
-variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
 
 /-- The measure `μHE[k]⌞s` of an affine subspace `s` of dimension `k` gives every ball of radius `R`
 about a point of `s` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every
 positive radius. -/
-theorem densityRatio_euclideanHausdorffMeasure_restrict {s : AffineSubspace ℝ P} {x : P}
-    (hx : x ∈ s) {R : ℝ} (hR : 0 < R) :
+theorem densityRatio_euclideanHausdorffMeasure_restrict {s : AffineSubspace ℝ P}
+    [FiniteDimensional ℝ s.direction] {x : P} (hx : x ∈ s) {R : ℝ} (hR : 0 < R) :
     (μHE[finrank ℝ s.direction].restrict (s : Set P)).densityRatio (finrank ℝ s.direction) x R =
       1 := by
   borelize V

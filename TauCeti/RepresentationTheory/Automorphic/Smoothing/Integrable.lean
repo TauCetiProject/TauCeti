@@ -20,19 +20,17 @@ decays faster than every power of `K` on `G × Gf`
 (`TauCeti.AdelicSchwartzFunction.exists_forall_pow_mul_norm_le`).
 
 Suppose that some negative power of `K (·, 1)` is integrable for the measure `μ` on `G`, and let `ν`
-be an s-finite measure on `Gf`, finite on compact sets, for instance a Haar measure on a second
-countable `Gf`. If `φ` is a measurable function on `G × Gf` with `φ = O(K ^ N)`, then the products
-of `φ` with the translates `p ↦ Φ (x⁻¹ * p)` are integrable for `μ × ν`, and they are dominated by
-one integrable function as long as `x` stays in a compact set. This is the estimate behind the
-absolute convergence of `∫ Φ p * φ (x * p) d(μ × ν)(p)` and behind differentiating it under the
-integral sign.
+be a measure on `Gf` which is finite on compact sets, for instance a Haar measure. If `φ` is a
+measurable function on `G × Gf` with `φ = O(K ^ N)`, then the products of `φ` with the translates
+`p ↦ Φ (x⁻¹ * p)` are integrable for `μ × ν`, and they are dominated by one integrable function as
+long as `x` stays in a compact set. This is the estimate behind the absolute convergence of
+`∫ Φ p * φ (x * p) d(μ × ν)(p)` and behind differentiating it under the integral sign.
 
 ## Main results
 
 * `TauCeti.AdelicSchwartzFunction.exists_integrable_forall_norm_mul_le`: the locally uniform
   domination.
 * `TauCeti.AdelicSchwartzFunction.integrable_mul`: absolute convergence.
-* `TauCeti.AdelicSchwartzFunction.integrable_pow_mul_norm`: `K ^ k * ‖Φ‖` is integrable.
 
 ## References
 
@@ -56,7 +54,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] {μ : Measure G}
   (hK : K.restrictFst.HasIntegrableInvPow μ)
-  [MeasurableSpace Gf] [BorelSpace Gf] {ν : Measure Gf} [SFinite ν] [IsFiniteMeasureOnCompacts ν]
+  [MeasurableSpace Gf] [BorelSpace Gf] {ν : Measure Gf} [IsFiniteMeasureOnCompacts ν]
   {φ : G × Gf → ℂ} {N : ℝ} (hφ : φ =O[⊤] fun p ↦ K p ^ N)
 include hK hφ
 
@@ -75,7 +73,7 @@ theorem exists_integrable_forall_norm_mul_le (Φ : AdelicSchwartzFunction I K.re
   refine ⟨(univ ×ˢ closure (Prod.snd '' Q * (S : Set Gf))).indicator
     fun p ↦ C ^ (r + ⌈N⌉₊) * B * A * (K p ^ r)⁻¹, ?_, fun x hx p ↦ ?_⟩
   · exact (integrable_indicator_iff (MeasurableSet.univ.prod isClosed_closure.measurableSet)).2
-      ((hr _ hS' isClosed_closure.measurableSet).const_mul _)
+      ((hr _ hS').const_mul _)
   have hKp := K.pos p
   by_cases hp : x⁻¹.2 * p.2 ∈ S
   · have hmem : p ∈ (univ : Set G) ×ˢ closure (Prod.snd '' Q * (S : Set Gf)) :=
@@ -110,15 +108,5 @@ theorem integrable_mul (hφm : AEStronglyMeasurable φ (μ.prod ν))
   obtain ⟨b, hb, h⟩ := Φ.exists_integrable_forall_norm_mul_le hK hφ isCompact_singleton (ν := ν)
   exact hb.mono' (Φ.continuous.aestronglyMeasurable.mul hφm)
     (.of_forall fun p ↦ by simpa using h 1 rfl p)
-
-omit hφ in
-/-- **Integrability against powers of the height.** If some negative power of `K (·, 1)` is
-`μ`-integrable, then `K ^ k * ‖Φ‖` is integrable for `μ × ν`, for every natural number `k`. -/
-theorem integrable_pow_mul_norm (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (k : ℕ) :
-    Integrable (fun p ↦ K p ^ k * ‖Φ p‖) (μ.prod ν) :=
-  (integrable_mul hK (N := k) (φ := fun p ↦ ((K p ^ k : ℝ) : ℂ))
-    (isBigO_of_le ⊤ fun p ↦ by simp)
-    (Complex.continuous_ofReal.comp (K.continuous.pow k)).aestronglyMeasurable Φ).norm.congr
-      (.of_forall fun p ↦ by simp [abs_of_nonneg (K.nonneg p), mul_comm])
 
 end TauCeti.AdelicSchwartzFunction
