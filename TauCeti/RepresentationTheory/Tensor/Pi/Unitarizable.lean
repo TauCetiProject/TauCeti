@@ -59,6 +59,7 @@ theorem IsUnitarizable.piExternalTensor (h : ∀ i, (ρ i).IsUnitarizable) :
 
 /-- **Unitarizability of external tensor products.** The external tensor product of a finite family
 of nonzero representations is unitarizable exactly when each factor is. -/
+@[simp]
 theorem isUnitarizable_piExternalTensor_iff [∀ i, Nontrivial (V i)] :
     (piExternalTensor ρ).IsUnitarizable ↔ ∀ i, (ρ i).IsUnitarizable := by
   classical

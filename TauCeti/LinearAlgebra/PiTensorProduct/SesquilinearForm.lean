@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.PiTensorProduct.Dual
 public import TauCeti.Analysis.InnerProductSpace.PairingSpace
 import Mathlib.LinearAlgebra.PiTensorProduct.Basis
-import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
+import TauCeti.LinearAlgebra.PiTensorProduct.Map
 
 /-!
 # The product of sesquilinear forms on a tensor product of a finite family

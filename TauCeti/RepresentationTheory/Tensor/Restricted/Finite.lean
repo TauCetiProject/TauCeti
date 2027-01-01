@@ -27,7 +27,7 @@ Questions about such a representation `τ` then reduce to its factors, for insta
 representations of a product of groups such as an adjoint group:
 
 * `τ` has a nonzero vector fixed by a product of subgroups exactly when each factor has one
-  (`Representation.Equiv.invariants_comp_piMap_ne_bot_iff`), so the factors of a spherical
+  (`Representation.Equiv.invariants_comp_subtype_pi_ne_bot_iff`), so the factors of a spherical
   representation are spherical;
 * over `ℂ`, `τ` is unitarizable exactly when each factor is
   (`Representation.Equiv.isUnitarizable_iff_forall`);

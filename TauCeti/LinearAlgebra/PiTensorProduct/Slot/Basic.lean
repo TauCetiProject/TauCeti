@@ -20,8 +20,6 @@ tensor product `⨂ i, V i` in the slot `j`, as
 `PiTensorProduct.map (Function.update (fun _ ↦ LinearMap.id) j f)`. This file collects facts about
 this action. The stability result and the contractions need a finite index type.
 
-* Every tensor lies in the tensor product of finitely generated submodules of the factors
-  (`PiTensorProduct.exists_fg_mem_range_map_subtype`).
 * The families of endomorphisms whose tensor map preserves a set of tensors form a submonoid
   (`TauCeti.PiTensorProduct.mapStabilizer`), and so do the endomorphisms of `V i` which preserve it
   when they act in the slot `i` (`TauCeti.PiTensorProduct.slotStabilizer`).
@@ -44,33 +42,6 @@ this action. The stability result and the contractions need a finite index type.
 public section
 
 open scoped TensorProduct
-
-namespace PiTensorProduct
-
-variable {ι R : Type*} [CommSemiring R] {V : ι → Type*}
-  [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)]
-
-/-- Every tensor lies in the image of `⨂ i, P i` for some finitely generated submodules `P i` of the
-factors. -/
-theorem exists_fg_mem_range_map_subtype (x : ⨂[R] i, V i) :
-    ∃ P : ∀ i, Submodule R (V i), (∀ i, (P i).FG) ∧
-      x ∈ LinearMap.range (map fun i ↦ (P i).subtype) := by
-  have hle {P Q : ∀ i, Submodule R (V i)} (h : ∀ i, P i ≤ Q i) :
-      LinearMap.range (map fun i ↦ (P i).subtype) ≤
-        LinearMap.range (map fun i ↦ (Q i).subtype) := by
-    simp_rw [← fun i ↦ Submodule.subtype_comp_inclusion _ _ (h i), map_comp]
-    exact LinearMap.range_comp_le_range _ _
-  induction x using PiTensorProduct.induction_on with
-  | smul_tprod r v =>
-    exact ⟨fun i ↦ R ∙ v i, fun i ↦ Submodule.fg_span_singleton _, r • tprod R fun i ↦
-      ⟨v i, Submodule.mem_span_singleton_self _⟩, by simp⟩
-  | add x y hx hy =>
-    obtain ⟨P, hP, hx⟩ := hx
-    obtain ⟨Q, hQ, hy⟩ := hy
-    exact ⟨fun i ↦ P i ⊔ Q i, fun i ↦ (hP i).sup (hQ i),
-      add_mem (hle (fun _ ↦ le_sup_left) hx) (hle (fun _ ↦ le_sup_right) hy)⟩
-
-end PiTensorProduct
 
 namespace TauCeti.PiTensorProduct
 

@@ -81,6 +81,7 @@ theorem piExternalTensorFunctional_tprod [Fintype ι]
 /-- **Equivariant functionals on external tensor products.** The external tensor product of a finite
 family of representations `ρ i` has a nonzero functional transforming by `g ↦ ∏ i, χ i (g i)`
 exactly when each `ρ i` has a nonzero functional transforming by `χ i`. -/
+@[simp]
 theorem nontrivial_intertwiningMap_piExternalTensor_ofLinearCharacter_iff [Fintype ι]
     [NoZeroDivisors k] [Nontrivial k] :
     Nontrivial (IntertwiningMap (piExternalTensor ρ)

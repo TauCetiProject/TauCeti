@@ -107,6 +107,7 @@ theorem IsUnitarizable.charTwist (hρ : ρ.IsUnitarizable) {χ : G →* 𝕜ˣ}
 
 /-- Twisting by a character with values of absolute value `1` preserves and reflects
 unitarizability. -/
+@[simp]
 theorem isUnitarizable_charTwist_iff {χ : G →* 𝕜ˣ} (hχ : ∀ g, ‖(χ g : 𝕜)‖ = 1) :
     (Representation.charTwist χ ρ).IsUnitarizable ↔ ρ.IsUnitarizable := by
   refine ⟨fun h ↦ ?_, (·.charTwist hχ)⟩
@@ -115,6 +116,7 @@ theorem isUnitarizable_charTwist_iff {χ : G →* 𝕜ˣ} (hχ : ∀ g, ‖(χ g
 end Monoid
 
 /-- A linear character is unitarizable exactly when its values have absolute value `1`. -/
+@[simp]
 theorem isUnitarizable_ofLinearCharacter_iff {𝕜 G : Type*} [RCLike 𝕜] [Monoid G] {χ : G →* 𝕜ˣ} :
     (ofLinearCharacter χ).IsUnitarizable ↔ ∀ g, ‖(χ g : 𝕜)‖ = 1 := by
   refine ⟨fun h g ↦ h.norm_eq_one (one_ne_zero (α := 𝕜)) (ofLinearCharacter_apply χ g 1),

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Tensor.Pi.External
+import TauCeti.Algebra.Group.Subgroup.Pi
 import TauCeti.LinearAlgebra.PiTensorProduct.Dual
 import TauCeti.LinearAlgebra.PiTensorProduct.Map
 import TauCeti.LinearAlgebra.PiTensorProduct.Slot.Basic
@@ -34,6 +35,9 @@ tensor product of given subspaces (`TauCeti.PiTensorProduct.mem_range_map_subtyp
 * `Representation.Equiv.invariants_comp_piMap_ne_bot_iff`: a representation which is equivalent to
   an external tensor product has a nonzero vector fixed by a product of groups `H i`, acting through
   homomorphisms `H i →* G i`, exactly when each factor has one fixed by `H i`.
+* `Representation.Equiv.invariants_comp_subtype_pi_ne_bot_iff`: the same for the product of
+  subgroups `H i` of `G i`. For hyperspecial subgroups this is the criterion for spherical
+  representations.
 -/
 
 public section
@@ -96,8 +100,8 @@ theorem invariants_piExternalTensor_ne_bot_iff :
 /-- **Fixed vectors are tested on the tensor factors.** Let `τ` be equivalent to the external tensor
 product of a finite family of representations `σ i` of monoids `M i` over a field, and let groups
 `G i` act through homomorphisms `φ i : G i →* M i`. Then `τ` has a nonzero vector fixed by
-`∏ i, G i` exactly when each `σ i` has a nonzero vector fixed by `G i`. If the `φ i` are the
-inclusions of hyperspecial subgroups, this says that `τ` is spherical exactly when each `σ i` is. -/
+`∏ i, G i` exactly when each `σ i` has a nonzero vector fixed by `G i`. For the inclusions of
+subgroups see `Representation.Equiv.invariants_comp_subtype_pi_ne_bot_iff`. -/
 theorem Equiv.invariants_comp_piMap_ne_bot_iff {M : ι → Type*} [∀ i, Monoid (M i)] {W : Type*}
     [AddCommGroup W] [Module k W] {τ : Representation k (∀ i, M i) W}
     {σ : ∀ i, Representation k (M i) (V i)} (e : τ.Equiv (Representation.piExternalTensor σ))
@@ -107,5 +111,22 @@ theorem Equiv.invariants_comp_piMap_ne_bot_iff {M : ι → Type*} [∀ i, Monoid
   rw [← invariants_piExternalTensor_ne_bot_iff, ← piExternalTensor_comp_piMap,
     ← Submodule.nontrivial_iff_ne_bot, ← Submodule.nontrivial_iff_ne_bot,
     e'.toEquiv.nontrivial_congr]
+
+/-- **Vectors fixed by a product of subgroups are tested on the tensor factors.** Let `τ` be
+equivalent to the external tensor product of a finite family of representations `σ i` of groups
+`G i` over a field. Then `τ` has a nonzero vector fixed by the product of subgroups `H i` of `G i`
+exactly when each `σ i` has a nonzero vector fixed by `H i`. If the `H i` are hyperspecial, this
+says that `τ` is spherical exactly when each `σ i` is. -/
+theorem Equiv.invariants_comp_subtype_pi_ne_bot_iff {W : Type*} [AddCommGroup W] [Module k W]
+    {τ : Representation k (∀ i, G i) W} {σ : ∀ i, Representation k (G i) (V i)}
+    (e : τ.Equiv (Representation.piExternalTensor σ)) (H : ∀ i, Subgroup (G i)) :
+    invariants (τ.comp (Subgroup.pi Set.univ H).subtype) ≠ ⊥ ↔
+      ∀ i, invariants ((σ i).comp (H i).subtype) ≠ ⊥ := by
+  have h : (τ.comp (Subgroup.pi Set.univ H).subtype).comp (Subgroup.piEquiv H).symm.toMonoidHom =
+      τ.comp (MonoidHom.piMap fun i ↦ (H i).subtype) :=
+    MonoidHom.ext fun x ↦ congrArg τ (Subgroup.coe_piEquiv_symm_apply H x)
+  rw [← e.invariants_comp_piMap_ne_bot_iff, ← h,
+    invariants_comp_of_surjective _ (Subgroup.piEquiv H).symm.toMonoidHom
+      (Subgroup.piEquiv H).symm.surjective]
 
 end Representation

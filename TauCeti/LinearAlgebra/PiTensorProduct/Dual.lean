@@ -88,6 +88,7 @@ theorem tprod_eq_zero_iff {v : ∀ i, M i} : tprod R v = 0 ↔ ∃ i, v i = 0 :=
 
 /-- Over a nontrivial commutative semiring without zero divisors, a tensor product of finitely many
 projective modules is nonzero exactly when all of its factors are. -/
+@[simp]
 theorem nontrivial_iff : Nontrivial (⨂[R] i, M i) ↔ ∀ i, Nontrivial (M i) := by
   refine ⟨fun _ i ↦ ?_, fun _ ↦ ?_⟩
   · obtain ⟨v, hv⟩ := exists_tprod_ne_zero R M
