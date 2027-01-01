@@ -24,9 +24,10 @@ the `π i`, which is not formalized here. The sets `Φ v` of Frobenius elements 
 the conventions explained there. In particular the definition is meant for sets `Φ v` that are
 nonempty at almost all places.
 
-If `β` is the direct sum, then `P` has at almost all places the Satake parameters of the isobaric
-sum of the `π i`; if `β` is a tensor product `GL_a × GL_b → GL_{ab}`, then `P` is a weak functorial
-product `π₁ ⊠ π₂`. Nothing is claimed about the existence of automorphic `P`.
+Suppose that the sets `Φ v` are nonempty at almost all places. If `β` is the direct sum, then `P`
+has at almost all places the Satake parameters of the isobaric sum of the `π i`; if `β` is a tensor
+product `GL_a × GL_b → GL_{ab}`, then `P` is a weak functorial product `π₁ ⊠ π₂`. Nothing is claimed
+about the existence of automorphic `P`.
 
 The main theorem compares lifts of one representation with lifts of a family. Let `φ i` be
 L-homomorphisms from the L-group of `GL_k` to the L-groups of the `GL_{n i}`, and let `π i` be a
@@ -208,8 +209,8 @@ theorem isWeakLift_comp_pi_iff (hφ : ∀ i, (φ i).IsWeakLift Φ ρ (π i))
   refine ⟨fun i ↦ (φ i).generalLinearHom (t, w₀), fun i ↦ hφ i t ht w₀ hw₀, fun w hw ↦ ?_⟩
   refine (h w hw).congr_isConj ?_
   rw [generalLinearHom_comp_pi_apply]
-  exact β.piGeneralLinearHom.toMonoidHom.map_isConj <| (Prod.isConj_iff _ _).2
-    ⟨Pi.isConj_iff.2 fun i ↦ (hφ i t ht w hw).isConj (hφ i t ht w₀ hw₀), .refl w⟩
+  exact β.piGeneralLinearHom.toMonoidHom.map_isConj <| IsConj.prodMk
+    (Pi.isConj_iff.2 fun i ↦ (hφ i t ht w hw).isConj (hφ i t ht w₀ hw₀)) (.refl w)
 
 end Finite
 
@@ -221,8 +222,10 @@ variable [Fintype ι] [DecidableEq ι] {Φ : HeightOneSpectrum O → Set W}
   {π : ∀ i, Representation ℂ (GL (Fin (n i)) (FiniteAdeleRing O F)) (V i)}
   {P : Representation ℂ (GL (Fin m) (FiniteAdeleRing O F)) V'}
 
-/-- **Weak lifts along the direct sum.** At almost all places where there are Frobenius elements,
-the Satake parameter of `P` is the block diagonal matrix of Satake parameters of the `π i`. -/
+/-- **Weak lifts along the direct sum.** The representation `P` is a weak lift of the family `π`
+along the direct sum exactly if at almost all places the `π i` have Satake parameters `t i` and,
+where there are Frobenius elements, the block diagonal matrix of the `t i` is a Satake parameter of
+`P`. -/
 theorem isPiWeakLift_blockDiagonal_iff {e : (Σ i, Fin (n i)) ≃ Fin m} :
     (blockDiagonal ℂ W e).IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
       (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧ ((Φ v).Nonempty →
@@ -230,8 +233,10 @@ theorem isPiWeakLift_blockDiagonal_iff {e : (Σ i, Fin (n i)) ≃ Fin m} :
   simp only [isPiWeakLift_iff, piGeneralLinearHom_blockDiagonal_apply, Set.Nonempty,
     forall_exists_index]
 
-/-- **Weak lifts along the tensor product.** At almost all places where there are Frobenius
-elements, the Satake parameter of `P` is the Kronecker product of Satake parameters of the `π i`. -/
+/-- **Weak lifts along the tensor product.** The representation `P` is a weak lift of the family `π`
+along the tensor product exactly if at almost all places the `π i` have Satake parameters `t i` and,
+where there are Frobenius elements, the Kronecker product of the `t i` is a Satake parameter of
+`P`. -/
 theorem isPiWeakLift_kroneckerPi_iff {e : (∀ i, Fin (n i)) ≃ Fin m} :
     (kroneckerPi ℂ W e).IsPiWeakLift Φ π P ↔ ∀ᶠ v in cofinite, ∃ t : ∀ i, GL (Fin (n i)) ℂ,
       (∀ i, (π i).HasSatakeParameterAt v (t i)) ∧ ((Φ v).Nonempty → P.HasSatakeParameterAt v

@@ -37,6 +37,11 @@ theorem isConj_iff (a b : M × N) :
 
 end Prod
 
+/-- Pairs of conjugate elements are conjugate in the product. -/
+theorem IsConj.prodMk {M N : Type*} [Monoid M] [Monoid N] {a b : M} {c d : N} (h₁ : IsConj a b)
+    (h₂ : IsConj c d) : IsConj (a, c) (b, d) :=
+  (Prod.isConj_iff _ _).2 ⟨h₁, h₂⟩
+
 /-- Two elements of a product of a family of monoids are conjugate exactly when all their components
 are conjugate. -/
 @[simp]
@@ -58,9 +63,8 @@ noncomputable def prodEquiv : ConjClasses (M × N) ≃ ConjClasses M × ConjClas
       obtain ⟨a, rfl⟩ := mk_surjective C
       obtain ⟨b, rfl⟩ := mk_surjective D
       apply mk_eq_mk_iff_isConj.mpr
-      exact (Prod.isConj_iff a b).mpr
-        ⟨mk_eq_mk_iff_isConj.mp (congrArg Prod.fst h),
-          mk_eq_mk_iff_isConj.mp (congrArg Prod.snd h)⟩
+      exact (mk_eq_mk_iff_isConj.mp (congrArg Prod.fst h)).prodMk
+        (mk_eq_mk_iff_isConj.mp (congrArg Prod.snd h))
     · rintro ⟨C, D⟩
       obtain ⟨a, rfl⟩ := mk_surjective C
       obtain ⟨b, rfl⟩ := mk_surjective D

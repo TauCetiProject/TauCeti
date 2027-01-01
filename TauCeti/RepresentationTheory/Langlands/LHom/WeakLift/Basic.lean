@@ -131,19 +131,15 @@ theorem isWeakLiftOf_congr_isConj (h : ∀ x, IsConj (f x) (f' x)) :
 variable [Monoid H] [Monoid W] {𝓕 : Type*} [FunLike 𝓕 (H × W) (GL (Fin m) ℂ)]
   [MonoidHomClass 𝓕 (H × W) (GL (Fin m) ℂ)] {f : 𝓕}
 
-private theorem isConj_apply (f : 𝓕) {t t' : H} {w w' : W} (ht : IsConj t t') (hw : IsConj w w') :
-    IsConj (f (t, w)) (f (t', w')) := by
-  simpa using (f : H × W →* GL (Fin m) ℂ).map_isConj ((Prod.isConj_iff (t, w) (t', w')).2 ⟨ht, hw⟩)
-
 /-- If the source parameters at each place are conjugate, then their choice does not matter. -/
 theorem isWeakLiftOf_iff_forall (hS : ∀ v t t', S v t → S v t' → IsConj t t') :
     IsWeakLiftOf f Φ S P ↔ (∀ᶠ v in cofinite, ∃ t, S v t) ∧
       ∀ᶠ v in cofinite, ∀ t, S v t → ∀ w ∈ Φ v, P.HasSatakeParameterAt v (f (t, w)) := by
   rw [isWeakLiftOf_iff, ← eventually_and]
-  exact eventually_congr (.of_forall fun v ↦
-    ⟨fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, fun t' ht' w hw ↦
-      (h w hw).congr_isConj (isConj_apply f (hS v t t' ht ht') (.refl w))⟩,
+  refine eventually_congr (.of_forall fun v ↦
+    ⟨fun ⟨t, ht, h⟩ ↦ ⟨⟨t, ht⟩, fun t' ht' w hw ↦ (h w hw).congr_isConj ?_⟩,
     fun ⟨⟨t, ht⟩, h⟩ ↦ ⟨t, ht, h t ht⟩⟩)
+  simpa using (f : H × W →* GL (Fin m) ℂ).map_isConj ((hS v t t' ht ht').prodMk (.refl w))
 
 /-- Weak lifts depend only on the conjugacy classes of the Frobenius elements. -/
 theorem IsWeakLiftOf.of_isConj (h : IsWeakLiftOf f Φ S P)
@@ -151,7 +147,8 @@ theorem IsWeakLiftOf.of_isConj (h : IsWeakLiftOf f Φ S P)
   filter_upwards [h, hΦ] with v ⟨t, ht, h⟩ hΦ
   refine ⟨t, ht, fun w' hw' ↦ ?_⟩
   obtain ⟨w, hw, hww⟩ := hΦ w' hw'
-  exact (h w hw).congr_isConj (isConj_apply f (.refl t) hww)
+  refine (h w hw).congr_isConj ?_
+  simpa using (f : H × W →* GL (Fin m) ℂ).map_isConj ((IsConj.refl t).prodMk hww)
 
 /-- If the source parameters at each place are conjugate and there are Frobenius elements at almost
 all places, then two weak lifts have conjugate Satake parameters at almost all places. -/
