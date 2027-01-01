@@ -48,6 +48,8 @@ a commutative group, such as the dual group of a torus, it says that `N = 0`
 * `TauCeti.LocalCrossedWeilDeligneParameter.instMulAction`: the gauge action of `G(Λ)`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.ofCocycle`: the parameter with monodromy zero.
 * `TauCeti.LocalCrossedWeilDeligneParameter.mapAlgHom`: change of coefficients.
+* `TauCeti.LocalCrossedWeilDeligneParameter.congrAction`: the parameters depend only on the action
+  of `W_K` on `G`, and not on the group `Q` through which it factors.
 * `TauCeti.LocalCrossedWeilDeligneParameter.equivCocycleMonodromy`: the parameters are the pairs
   `(c, N)` that satisfy the eigenvalue equation, with no condition on the cone.
 
@@ -353,6 +355,97 @@ theorem mapAlgHom_ofCocycle (f : Λ →ₐ[k] Λ')
   ext <;> simp
 
 end Map
+
+/-! ### Change of the acting group -/
+
+section CongrAction
+
+variable {Q' : Type*} [Group Q'] [TopologicalSpace Q'] {ρ' : Q' →* Aut H} {η' : WeilGroup K →ₜ* Q'}
+
+/-- The underlying map of `TauCeti.LocalCrossedWeilDeligneParameter.congrAction`. -/
+private def congrActionAux (h : ∀ w, ρ' (η' w) = ρ (η w))
+    (D : LocalCrossedWeilDeligneParameter K ρ η Λ) :
+    LocalCrossedWeilDeligneParameter K ρ' η' Λ where
+  cocycle := D.cocycle.comapOfEq (MonoidHom.id _) <|
+    MonoidHom.ext fun w ↦ (pointsAction_congr (h w) Λ).symm
+  exists_openSubgroup := by simpa using D.exists_openSubgroup
+  monodromy := D.monodromy
+  monodromy_mem := D.monodromy_mem
+  apply_monodromy w := by
+    rw [← D.apply_monodromy w]
+    exact DFunLike.congr_fun (semidirectAdjoint_congr (by simp) (by simpa using h w)) _
+
+/-- **Change of the acting group.** If `W_K` acts on `Spec H` in the same way through `η : W_K → Q`
+and through `η' : W_K → Q'`, then the parameters for the two actions correspond, with the same
+cocycle and the same monodromy. For example `Q'` can be a larger finite quotient of `W_K`. -/
+def congrAction (h : ∀ w, ρ' (η' w) = ρ (η w)) :
+    LocalCrossedWeilDeligneParameter K ρ η Λ ≃ LocalCrossedWeilDeligneParameter K ρ' η' Λ where
+  toFun := congrActionAux h
+  invFun := congrActionAux fun w ↦ (h w).symm
+  left_inv D := by ext <;> simp [congrActionAux]
+  right_inv D := by ext <;> simp [congrActionAux]
+
+variable (h : ∀ w, ρ' (η' w) = ρ (η w)) (D : LocalCrossedWeilDeligneParameter K ρ η Λ)
+
+/-- The cocycle of `congrAction h D` is that of `D`, for the equal action of `W_K`. -/
+@[simp]
+theorem cocycle_congrAction : (congrAction h D).cocycle =
+    D.cocycle.comapOfEq (MonoidHom.id _)
+      (MonoidHom.ext fun w ↦ (pointsAction_congr (h w) Λ).symm) :=
+  (rfl)
+
+/-- The cocycle of `congrAction h D` has the same values as that of `D`. -/
+theorem cocycle_congrAction_apply (w : WeilGroup K) :
+    (congrAction h D).cocycle w = D.cocycle w :=
+  CrossedCocycle.comapOfEq_apply _ _ _ w
+
+/-- The monodromy of `congrAction h D` is that of `D`. -/
+@[simp]
+theorem monodromy_congrAction : (congrAction h D).monodromy = D.monodromy :=
+  (rfl)
+
+/-- The inverse of a change of the acting group is the change in the other direction. -/
+@[simp]
+theorem congrAction_symm :
+    (congrAction (Λ := Λ) h).symm = congrAction fun w ↦ (h w).symm :=
+  (rfl)
+
+/-- For a single action, change of the acting group does nothing. -/
+@[simp]
+theorem congrAction_self (h : ∀ w, ρ (η w) = ρ (η w)) : congrAction h D = D := by
+  ext <;> simp
+
+/-- Successive changes of the acting group are one change. -/
+@[simp]
+theorem congrAction_congrAction {Q'' : Type*} [Group Q''] [TopologicalSpace Q'']
+    {ρ'' : Q'' →* Aut H} {η'' : WeilGroup K →ₜ* Q''} (h' : ∀ w, ρ'' (η'' w) = ρ' (η' w)) :
+    congrAction h' (congrAction h D) = congrAction (fun w ↦ (h' w).trans (h w)) D := by
+  ext <;> simp
+
+/-- Change of the acting group commutes with gauge. -/
+@[simp]
+theorem congrAction_smul [DiscreteTopology Q] [DiscreteTopology Q'] (g : WithConv (H →ₐ[k] Λ)) :
+    congrAction h (g • D) = g • congrAction h D := by
+  refine CrossedWeilDeligneParameter.ext ?_ (by simp)
+  rw [cocycle_congrAction, cocycle_smul, cocycle_smul, cocycle_congrAction]
+  exact CrossedCocycle.comapOfEq_smul _ _ _ g
+
+/-- Change of the acting group commutes with change of coefficients. -/
+@[simp]
+theorem mapAlgHom_congrAction {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] (f : Λ →ₐ[k] Λ') :
+    (congrAction h D).mapAlgHom f = congrAction h (D.mapAlgHom f) := by
+  ext <;> simp
+
+/-- Change of the acting group preserves parameters with monodromy zero. -/
+@[simp]
+theorem congrAction_ofCocycle (c : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom))
+    (hc : ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, c (inertiaToWeil K σ) = 1) :
+    congrAction h (ofCocycle c hc) =
+      ofCocycle (c.comapOfEq (MonoidHom.id _)
+        (MonoidHom.ext fun w ↦ (pointsAction_congr (h w) Λ).symm)) (by simpa using hc) := by
+  ext <;> simp
+
+end CongrAction
 
 end LocalCrossedWeilDeligneParameter
 

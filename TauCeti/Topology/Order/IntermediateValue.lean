@@ -54,6 +54,12 @@ uniform order statements:
 * `TauCeti.isPreconnected_Ici_of_preconnectedSpace` and
   `TauCeti.isPreconnected_Iic_of_preconnectedSpace`: the closed rays `[a, ∞)` and `(-∞, a]` of a
   preconnected space are preconnected if the supremum, respectively the infimum, is continuous.
+* `IsUpperSet.isPreconnected` and `IsLowerSet.isPreconnected`: the same for every upper,
+  respectively lower, set. In particular the complement of a minimal, respectively maximal, element
+  is preconnected (`IsMin.isPreconnected_compl_singleton`, `IsMax.isPreconnected_compl_singleton`).
+* `IsPreconnected.isMin_or_isMax`: if the complement of a point of a linearly ordered space is
+  preconnected, then the point is the least or the greatest element. In a preconnected space the
+  converse holds as well (`TauCeti.isPreconnected_compl_singleton_iff_isMin_or_isMax`).
 * `TauCeti.isTotallyDisconnected_of_interior_eq_empty`: a subset of a linearly ordered space with
   empty interior is totally disconnected; `TauCeti.isTotallyDisconnected_iff_interior_eq_empty`:
   in a nontrivial densely ordered conditionally complete linear order, such as `ℝ`, the converse
@@ -397,6 +403,43 @@ theorem isPreconnected_Ici_of_preconnectedSpace {L : Type*} [TopologicalSpace L]
   have hr : range (a ⊔ ·) = Ici a :=
     (range_subset_iff.2 fun _ ↦ le_sup_left).antisymm fun x hx ↦ ⟨x, sup_eq_right.2 hx⟩
   exact hr ▸ isPreconnected_range (continuous_const.sup continuous_id)
+
+/-- In a preconnected space with a continuous supremum, for instance in a preconnected linearly
+ordered space, every upper set is preconnected. -/
+@[to_dual /-- In a preconnected space with a continuous infimum, for instance in a preconnected
+linearly ordered space, every lower set is preconnected. -/]
+theorem _root_.IsUpperSet.isPreconnected {L : Type*} [TopologicalSpace L] [PreconnectedSpace L]
+    [SemilatticeSup L] [ContinuousSup L] {t : Set L} (ht : IsUpperSet t) : IsPreconnected t :=
+  isPreconnected_of_forall_pair fun y hy z hz ↦
+    ⟨Ici y ∪ Ici z, union_subset (ht.Ici_subset hy) (ht.Ici_subset hz), .inl self_mem_Ici,
+      .inr self_mem_Ici, isPreconnected_Ici_of_preconnectedSpace.union (y ⊔ z) le_sup_left
+        le_sup_right isPreconnected_Ici_of_preconnectedSpace⟩
+
+/-- In a preconnected space with a continuous supremum, for instance in a preconnected linearly
+ordered space, the complement of a minimal element is preconnected. -/
+@[to_dual /-- In a preconnected space with a continuous infimum, for instance in a preconnected
+linearly ordered space, the complement of a maximal element is preconnected. -/]
+theorem _root_.IsMin.isPreconnected_compl_singleton {L : Type*} [TopologicalSpace L]
+    [PreconnectedSpace L] [SemilatticeSup L] [ContinuousSup L] {x : L} (hx : IsMin x) :
+    IsPreconnected {x}ᶜ :=
+  IsUpperSet.isPreconnected fun _ _ hyz hy hzx ↦ hy (hx.eq_of_le (hyz.trans_eq hzx))
+
+/-- If the complement of a point of a linearly ordered space is preconnected, then the point is the
+least or the greatest element. -/
+theorem _root_.IsPreconnected.isMin_or_isMax {x : α} (h : IsPreconnected {x}ᶜ) :
+    IsMin x ∨ IsMax x := by
+  by_contra! hx
+  obtain ⟨a, ha⟩ := not_isMin_iff.1 hx.1
+  obtain ⟨b, hb⟩ := not_isMax_iff.1 hx.2
+  exact h.ordConnected.out ha.ne hb.ne' ⟨ha.le, hb.le⟩ rfl
+
+/-- In a preconnected linearly ordered space, the points whose complement is preconnected are the
+least and the greatest element, if there are any. -/
+@[simp]
+theorem isPreconnected_compl_singleton_iff_isMin_or_isMax [PreconnectedSpace α] {x : α} :
+    IsPreconnected {x}ᶜ ↔ IsMin x ∨ IsMax x :=
+  ⟨IsPreconnected.isMin_or_isMax, fun h ↦ h.elim IsMin.isPreconnected_compl_singleton
+    IsMax.isPreconnected_compl_singleton⟩
 
 /-- A subset with empty interior of a linearly ordered space is totally disconnected. -/
 theorem isTotallyDisconnected_of_interior_eq_empty {t : Set α} (ht : interior t = ∅) :

@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Kaehler.FormallyEtale
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 import Mathlib.RingTheory.Unramified.Finite
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.FinitePresentation.MvPolynomial
+import TauCeti.RingTheory.Kaehler.DualDerivation
 import TauCeti.RingTheory.MvPolynomial.OrderAt
 import TauCeti.RingTheory.RingHom.Etale
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -31,8 +33,10 @@ invariance under reindexing (`RingHom.FormallyEtale.aeval_comp_equiv`,
 `RingHom.Etale.aeval_comp_equiv`). For trivial square-zero extensions `A ⊕ M → A`, the lift with
 prescribed second components at the coordinates is
 `RingHom.FormallyEtale.existsUnique_algHom_trivSqZeroExt_aeval`. The differentials of étale
-coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`). The basic example is
-the polynomial ring with its variables (`MvPolynomial.formallyEtale_aeval_X`).
+coordinates form a basis of `Ω[R⁄k]` (`RingHom.FormallyEtale.kaehlerBasis`), in which the
+coordinates of `d (p (x))` are the partial derivatives of `p` at `x`
+(`RingHom.FormallyEtale.kaehlerBasis_repr_D_aeval`).
+The basic example is the polynomial ring with its variables (`MvPolynomial.formallyEtale_aeval_X`).
 
 For a single coordinate `s` one can use `Polynomial.aeval s : k[X] →ₐ[k] R` in place of
 `MvPolynomial.aeval` (`RingHom.Etale.polynomial_aeval_of_mvPolynomial`); it stays étale in étale
@@ -152,6 +156,26 @@ theorem RingHom.FormallyEtale.kaehlerBasis_apply
   rw [kaehlerBasis, TauCeti.kaehlerBasisOfFormallyEtale_apply,
     KaehlerDifferential.mvPolynomialBasis_apply, KaehlerDifferential.map_D, algebraMap_toAlgebra]
   simp
+
+/-- In the basis `(d (x i))ᵢ` given by formally étale coordinates, `d (x j)` has coordinate
+vector `Finsupp.single j 1`. -/
+@[simp]
+theorem RingHom.FormallyEtale.kaehlerBasis_repr_D
+    (hx : (aeval (R := k) x).toRingHom.FormallyEtale) (j : ι) :
+    hx.kaehlerBasis.repr (KaehlerDifferential.D k R (x j)) = Finsupp.single j 1 := by
+  rw [← hx.kaehlerBasis_apply, Module.Basis.repr_self]
+
+/-- In the basis `(d (x i))ᵢ` given by formally étale coordinates, the coordinates of the
+differential of `p (x)` are the partial derivatives `(∂ p / ∂ Xᵢ) (x)`. -/
+@[simp]
+theorem RingHom.FormallyEtale.kaehlerBasis_repr_D_aeval
+    (hx : (aeval (R := k) x).toRingHom.FormallyEtale) (p : MvPolynomial ι k) (i : ι) :
+    hx.kaehlerBasis.repr (KaehlerDifferential.D k R (aeval x p)) i = aeval x (pderiv i p) := by
+  classical
+  rw [← Module.Basis.dualDerivation_apply]
+  refine (hx.kaehlerBasis.dualDerivation i).map_aeval_eq_aeval_pderiv (fun j ↦ ?_) p
+  simp [Module.Basis.dualDerivation_apply_of_kaehlerD_eq fun i ↦ (hx.kaehlerBasis_apply i).symm,
+    eq_comm]
 
 /-- If `MvPolynomial.aeval x` is formally unramified, a map `ψ : R → TrivSqZeroExt k M` (for
 instance `ψ : R → k[ε]`, where `M = k`) with `ψ ∘ x = q` is constant: it is the composite of its

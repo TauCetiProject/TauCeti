@@ -8,7 +8,7 @@ module
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.Computability.TypeTwo.Basic
 import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Computability.TypeTwo.Join
+import TauCeti.Computability.TypeTwo.Join.Basic
 
 /-!
 # Lightface and relativized analytical pointclasses

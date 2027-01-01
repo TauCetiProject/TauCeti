@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Matrix
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Equivariant
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Simple.Basic
 public import Mathlib.FieldTheory.IntermediateField.Basic
 import Mathlib.LinearAlgebra.Matrix.Basis
 

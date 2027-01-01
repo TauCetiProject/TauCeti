@@ -243,7 +243,7 @@ private theorem exists_forall_energyFormH1_contDiffSMul_cylCutoff_eq {μ Lam ρ 
     {w : W1p volume Ω 2}
     (hw : W1p.value w =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 2))))]
       cylindricalMeyersSolution μ)
-    (hη : ContDiff ℝ (⊤ : ℕ∞) (cylCutoff (n := n) ρ)) (hN : 0 ≤ N)
+    (hη : ContDiff ℝ (⊤ : ℕ∞) (cylCutoff (n := n) ρ))
     (hηN : ∀ x ∈ Ω, |cylCutoff ρ x| ≤ N)
     (hgradN : ∀ x : EuclideanSpace ℝ (Fin (n + 2)), ‖∇ (cylCutoff ρ) x‖ ≤ N) :
     ∃ (f : EuclideanSpace ℝ (Fin (n + 2)) → ℝ)
@@ -253,7 +253,7 @@ private theorem exists_forall_energyFormH1_contDiffSMul_cylCutoff_eq {μ Lam ρ 
       (∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 2)))), ‖f x‖ ≤ c) ∧
       (∀ᵐ x ∂volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 2)))), ‖G x‖ ≤ c) ∧
       ∀ φ : W1p0 volume Ω 2, energyFormH1 (Lam • cylindricalMeyersCoefficient μ) 0 0
-        (W1p.contDiffSMul (cylCutoff ρ) hη hN hηN (fun x _ => hgradN x) w)
+        (W1p.contDiffSMul (cylCutoff ρ) hη hηN (fun x _ => hgradN x) w)
           (φ : W1p volume Ω 2) =
         ∫ x in Ω, f x * W1p.value (φ : W1p volume Ω 2) x ∂volume +
           ∫ x in Ω, ⟪G x, W1p.gradient (φ : W1p volume Ω 2) x⟫_ℝ ∂volume := by
@@ -287,7 +287,7 @@ private theorem exists_forall_energyFormH1_contDiffSMul_cylCutoff_eq {μ Lam ρ 
       (ha.transpose.opNorm_matrixBilinearForm_le hx2) (hgradN x) (norm_nonneg _) (by positivity))
   obtain ⟨hfm, hGm⟩ := aestronglyMeasurable_cutoffData ham w hη
   exact ⟨_, _, c, hfm.neg, hGm, hfb, hGb, energyFormH1_contDiffSMul_eq_add ha ham
-    (energyFormH1_smul_cylindricalMeyersCoefficient_eq_zero hμ0 Lam w hw) hη hN hηN
+    (energyFormH1_smul_cylindricalMeyersCoefficient_eq_zero hμ0 Lam w hw) hη hηN
     (fun x _ => hgradN x)⟩
 
 /-- The arithmetic of conjugate exponents behind the lower range: if `1/p + 1/q = 1` and
@@ -336,14 +336,14 @@ private theorem toReal_mul_one_sub_lt_two_of_forall_eLpNorm_gradient_le {μ Lam 
     (tsupport_cylCutoff_subset hρ).trans ((closedBall_subset_ball
       (by rw [Real.sqrt_sq (by positivity)]; linarith)).trans hεΩ)
   have hη := contDiff_cylCutoff (n := n) ((ε / 3) ^ 2)
-  obtain ⟨N, hN, hηN, hgradN⟩ :=
+  obtain ⟨N, -, hηN, hgradN⟩ :=
     (hη.of_le (by simp)).exists_abs_le_and_norm_gradient_le (hasCompactSupport_cylCutoff hρ)
   obtain ⟨f, G, c, hfm, hGm, hfb, hGb, heq⟩ := exists_forall_energyFormH1_contDiffSMul_cylCutoff_eq
-    hμ0 hμ1 hLam hρ hb hw hη hN (fun x _ => hηN x) hgradN
-  have hv0 := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hη hN
+    hμ0 hμ1 hLam hρ hb hw hη (fun x _ => hηN x) hgradN
+  have hv0 := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (by norm_num) hη
     (fun x _ => hηN x) (fun x _ => hgradN x) (hasCompactSupport_cylCutoff hρ) hts w
   -- By duality, `∇(η u) ∈ L^q(Ω)`.
-  have hvq : MemLp (W1p.gradient (W1p.contDiffSMul (cylCutoff ((ε / 3) ^ 2)) hη hN
+  have hvq : MemLp (W1p.gradient (W1p.contDiffSMul (cylCutoff ((ε / 3) ^ 2)) hη
       (fun x _ => hηN x) (fun x _ => hgradN x) w)) q
       (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin (n + 2))))) :=
     memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
@@ -354,11 +354,11 @@ private theorem toReal_mul_one_sub_lt_two_of_forall_eLpNorm_gradient_le {μ Lam 
   set U := {y : EuclideanSpace ℝ (Fin (n + 2)) |
     y 0 ^ 2 + y 1 ^ 2 < (ε / 3) ^ 2 ∧ ‖y‖ ^ 2 - y 0 ^ 2 - y 1 ^ 2 < (ε / 3) ^ 2}
   have hU0 : (0 : EuclideanSpace ℝ (Fin (n + 2))) ∈ U := by simp [U, hρ]
-  have hgrad : W1p.gradient (W1p.contDiffSMul (cylCutoff ((ε / 3) ^ 2)) hη hN
+  have hgrad : W1p.gradient (W1p.contDiffSMul (cylCutoff ((ε / 3) ^ 2)) hη
       (fun x _ => hηN x) (fun x _ => hgradN x) w) =ᵐ[volume.restrict (U ∩ Ω)]
         W1p.gradient w := by
     filter_upwards [ae_restrict_of_ae_restrict_of_subset inter_subset_right
-      (W1p.gradient_contDiffSMul_ae hη hN (fun x _ => hηN x) (fun x _ => hgradN x) w),
+      (W1p.gradient_contDiffSMul_ae hη (fun x _ => hηN x) (fun x _ => hgradN x) w),
       ae_restrict_mem ((isOpen_cylCutoff_core _).inter Ω.isOpen).measurableSet] with x hx hxU
     obtain ⟨h1, h2⟩ := cylCutoff_eq_one_and_gradient_eq_zero hρ hxU.1
     rw [hx, h1, h2, one_smul, smul_zero, add_zero]
