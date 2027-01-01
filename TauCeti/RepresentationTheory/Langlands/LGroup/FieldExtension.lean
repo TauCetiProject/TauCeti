@@ -32,21 +32,20 @@ For the Weil form, restrict the lifts to the Weil groups with
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.restrictProlongation`: the lift for `G_K` given
-  by one for `G`.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.baseChange`: the lift for `G_K` given by
+  one for `G`.
 * `TauCeti.Langlands.LGroup.ofFieldExtension`: the homomorphism from the L-group of `G_K` to that
   of `G`.
-* `TauCeti.Langlands.LGroup.changeOfProlongation`: the isomorphism between the L-groups of `G_K` for
+* `TauCeti.Langlands.LGroup.changeOfEmbedding`: the isomorphism between the L-groups of `G_K` for
   two embeddings.
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinate_baseChange`: every lift for `G_K` is
-  the restriction of that for `G`.
+* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinate_eq_comp_restrictAbsoluteGaloisGroup`:
+  every lift for `G_K` is the restriction of that for `G`.
 * `TauCeti.Langlands.LGroup.existsUnique_ofFieldExtension_eq`: the L-group of `G_K` is a pullback.
-* `TauCeti.Langlands.LGroup.changeOfProlongation_def`: the change of embedding is a change of
-  pinning.
-* `TauCeti.Langlands.LGroup.ofFieldExtension_changeOfProlongation`: the change of embedding is
+* `TauCeti.Langlands.LGroup.changeOfEmbedding_def`: the change of embedding is a change of pinning.
+* `TauCeti.Langlands.LGroup.ofFieldExtension_changeOfEmbedding`: the change of embedding is
   conjugation by `γ` in the L-group of `G`.
 
 ## References
@@ -81,8 +80,10 @@ variable {R : Type w} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
 namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
 variable (φ) in
-/-- A lift of the dual Galois action for `G` restricts along `φ` to one for `G_K`. -/
-def restrictProlongation : N.PinnedAction
+/-- **The lift for `G_K` given by one for `G`**, by restriction along `φ`. The extension is that of
+the ground field of `G`, as in `TauCeti.AbsoluteRootData.baseChange`. The pinned group and its
+coefficient ring `R` stay the same. -/
+def baseChange : N.PinnedAction
     ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction) :=
   .ofIsPinnedIso (L.coordinate.comp
         (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom))
@@ -91,7 +92,7 @@ def restrictProlongation : N.PinnedAction
       exact L.isPinnedIso_coordinate _
 
 @[simp]
-theorem restrictProlongation_coordinate : (L.restrictProlongation φ).coordinate =
+theorem baseChange_coordinate : (L.baseChange φ).coordinate =
     L.coordinate.comp
         (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) :=
   ofIsPinnedIso_coordinate _ _
@@ -110,10 +111,10 @@ variable {R : Type w} [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHop
 namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
 /-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
-theorem coordinate_baseChange : L'.coordinate =
+theorem coordinate_eq_comp_restrictAbsoluteGaloisGroup : L'.coordinate =
     L.coordinate.comp
         (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
-  rw [Subsingleton.elim L' (L.restrictProlongation φ), restrictProlongation_coordinate]
+  rw [Subsingleton.elim L' (L.baseChange φ), baseChange_coordinate]
 
 end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
@@ -125,12 +126,12 @@ variable (A : Type*) [CommRing A] [Algebra R A]
 of the algebraic closures: the identity of the dual group and the restriction `Γ_K → Γ_k`. -/
 def ofFieldExtension : LGroup L'.coordinate A →* LGroup L.coordinate A :=
   map (𝟙 H) (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom)
-    (fun σ ↦ by simp [L.coordinate_baseChange L']) A
+    (fun σ ↦ by simp [L.coordinate_eq_comp_restrictAbsoluteGaloisGroup L']) A
 
 /-- The definition of `ofFieldExtension`, in terms of the functoriality of the L-group. -/
 theorem ofFieldExtension_def : ofFieldExtension L L' A =
     map (𝟙 H) (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom)
-      (fun σ ↦ by simp [L.coordinate_baseChange L']) A :=
+      (fun σ ↦ by simp [L.coordinate_eq_comp_restrictAbsoluteGaloisGroup L']) A :=
   (rfl)
 
 @[simp]
@@ -172,7 +173,7 @@ theorem continuous_ofFieldExtension [TopologicalSpace A] :
     Continuous (ofFieldExtension L L' A) :=
   continuous_map _ _ _ A φ.restrictAbsoluteGaloisGroup.continuous_toFun
 
-section Prolongation
+section Embedding
 
 variable (γ : Field.absoluteGaloisGroup k) (L'' : N.PinnedAction
   ((D.baseChange (φ.comp (toAlgEquiv γ).toAlgHom)).base.dualGaloisAction
@@ -181,66 +182,66 @@ variable (γ : Field.absoluteGaloisGroup k) (L'' : N.PinnedAction
 /-- **The L-group of `G_K` for another embedding of the algebraic closures.** The L-group for
 `φ ∘ γ` is isomorphic to that for `φ`, through the action of `γ` on the dual group and the identity
 of `Γ_K`. -/
-def changeOfProlongation : LGroup L''.coordinate A ≃* LGroup L'.coordinate A :=
+def changeOfEmbedding : LGroup L''.coordinate A ≃* LGroup L'.coordinate A :=
   changeOfPinning A (L.isPinnedIso_coordinate γ) L'' L'
     (D.dualGaloisAction_baseChange_eq_autCongr φ γ)
 
 /-- **The change of embedding is a change of pinning**, for the dual action of `γ` on the root datum
 and its lift to the dual group. -/
-theorem changeOfProlongation_def : changeOfProlongation L L' A γ L'' =
+theorem changeOfEmbedding_def : changeOfEmbedding L L' A γ L'' =
     changeOfPinning A (L.isPinnedIso_coordinate γ) L'' L'
       (D.dualGaloisAction_baseChange_eq_autCongr φ γ) :=
   (rfl)
 
 /-- On the dual group the change of embedding is the action of `γ`. -/
 @[simp]
-theorem changeOfProlongation_left (x : LGroup L''.coordinate A) :
-    (changeOfProlongation L L' A γ L'' x).left =
+theorem changeOfEmbedding_left (x : LGroup L''.coordinate A) :
+    (changeOfEmbedding L L' A γ L'' x).left =
       CommHopfAlgCat.pointsAction L.coordinate A γ x.left := by
-  rw [changeOfProlongation, changeOfPinning_left, CommHopfAlgCat.pointsAction_apply,
+  rw [changeOfEmbedding, changeOfPinning_left, CommHopfAlgCat.pointsAction_apply,
     Aut.inv_asIso, Iso.symm_hom]
 
 @[simp]
-theorem changeOfProlongation_right (x : LGroup L''.coordinate A) :
-    (changeOfProlongation L L' A γ L'' x).right = x.right :=
+theorem changeOfEmbedding_right (x : LGroup L''.coordinate A) :
+    (changeOfEmbedding L L' A γ L'' x).right = x.right :=
   changeOfPinning_right ..
 
 @[simp]
-theorem changeOfProlongation_inl (g : WithConv (H →ₐ[R] A)) :
-    changeOfProlongation L L' A γ L'' (inl g) =
+theorem changeOfEmbedding_inl (g : WithConv (H →ₐ[R] A)) :
+    changeOfEmbedding L L' A γ L'' (inl g) =
       inl (CommHopfAlgCat.pointsAction L.coordinate A γ g) :=
   SemidirectProduct.ext (by simp) (by simp)
 
 @[simp]
-theorem changeOfProlongation_inr (σ : Field.absoluteGaloisGroup K) :
-    changeOfProlongation L L' A γ L'' (inr σ) = inr σ :=
+theorem changeOfEmbedding_inr (σ : Field.absoluteGaloisGroup K) :
+    changeOfEmbedding L L' A γ L'' (inr σ) = inr σ :=
   changeOfPinning_inr ..
 
 /-- The change of embedding is natural in the coefficients. -/
-theorem mapValue_changeOfProlongation {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+theorem mapValue_changeOfEmbedding {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
     (x : LGroup L''.coordinate A) :
-    mapValue _ f (changeOfProlongation L L' A γ L'' x) =
-      changeOfProlongation L L' B γ L'' (mapValue _ f x) :=
+    mapValue _ f (changeOfEmbedding L L' A γ L'' x) =
+      changeOfEmbedding L L' B γ L'' (mapValue _ f x) :=
   mapValue_changeOfPinning ..
 
 /-- The change of embedding is continuous. -/
-theorem continuous_changeOfProlongation [TopologicalSpace A] :
-    Continuous (changeOfProlongation L L' A γ L'') :=
+theorem continuous_changeOfEmbedding [TopologicalSpace A] :
+    Continuous (changeOfEmbedding L L' A γ L'') :=
   continuous_changeOfPinning ..
 
 /-- **The change of embedding is conjugation by `γ` in the L-group of `G`.** -/
-theorem ofFieldExtension_changeOfProlongation (x : LGroup L''.coordinate A) :
-    ofFieldExtension L L' A (changeOfProlongation L L' A γ L'' x) =
+theorem ofFieldExtension_changeOfEmbedding (x : LGroup L''.coordinate A) :
+    ofFieldExtension L L' A (changeOfEmbedding L L' A γ L'' x) =
       inr γ * ofFieldExtension L L'' A x * (inr γ)⁻¹ := by
   rw [ofFieldExtension, ofFieldExtension, ← map_congr_eq_conj A _ _ (γ := γ) fun σ ↦ ?_]
   · exact congrArg _ (SemidirectProduct.ext (by
-      rw [changeOfProlongation_left, congr_left, CommHopfAlgCat.pointsAction_apply, Aut.inv_asIso,
+      rw [changeOfEmbedding_left, congr_left, CommHopfAlgCat.pointsAction_apply, Aut.inv_asIso,
         Iso.symm_hom]) (by simp))
   · simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
       ContinuousMonoidHom.coe_toMonoidHom]
     rw [φ.restrictAbsoluteGaloisGroup_comp (toAlgEquiv γ), map_mul, map_mul, map_inv,
       MulEquiv.symm_apply_apply]
 
-end Prolongation
+end Embedding
 
 end TauCeti.Langlands.LGroup
