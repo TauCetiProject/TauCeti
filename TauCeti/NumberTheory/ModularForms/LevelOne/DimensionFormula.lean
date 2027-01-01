@@ -23,8 +23,6 @@ records that the Eisenstein series `E₄` spans the modular forms of weight `4`,
 ## Main results
 
 * `CuspForm.levelOne_odd_weight_eq_zero`: every cusp form of odd weight on `SL(2, ℤ)` is zero.
-* `CuspForm.twelve_le_weight_of_ne_zero`: a nonzero cusp form on `SL(2, ℤ)` has weight at least
-  `12`.
 * `CuspForm.dimension_level_one`: for even `k`, `dim S_k(SL(2, ℤ))` is `⌊k / 12⌋ - 1` if
   `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise.
 * `CuspForm.subsingleton_weight_fourteen`: there are no nonzero cusp forms of weight `14` on
@@ -49,12 +47,6 @@ namespace CuspForm
 `ModularForm.levelOne_odd_weight_eq_zero`. -/
 theorem levelOne_odd_weight_eq_zero {k : ℤ} (hk : Odd k) (f : CuspForm 𝒮ℒ k) : f = 0 :=
   toModularFormₗ_injective (ModularForm.levelOne_odd_weight_eq_zero hk f)
-
-/-- A nonzero level-one cusp form has weight at least `12`, since `S_k(SL(2, ℤ)) = 0` for
-`k < 12` (`CuspForm.rank_eq_zero_of_weight_lt_twelve`). -/
-theorem twelve_le_weight_of_ne_zero {k : ℤ} {f : CuspForm 𝒮ℒ k} (hf : f ≠ 0) : 12 ≤ k := by
-  by_contra! hk
-  exact hf (rank_zero_iff_forall_zero.mp (rank_eq_zero_of_weight_lt_twelve hk) f)
 
 /-- **The dimension formula for level-one cusp forms of even weight**: `dim S_k(SL(2, ℤ))` is
 `⌊k / 12⌋ - 1` if `k ≡ 2 (mod 12)` and `⌊k / 12⌋` otherwise. This is the `CuspForm` companion to

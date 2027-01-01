@@ -34,6 +34,7 @@ These are the weights `k ≤ 0`, which the even-weight dimension formulas
 * `CuspForm.coe_eq_zero_of_weight_nonpos`, `CuspForm.qExpansion_eq_zero_of_weight_nonpos`: a cusp
   form of nonpositive weight and its `q`-expansion are zero, so `S_k(𝒢) = 0` for `k ≤ 0`
   (`CuspForm.finrank_eq_zero_of_weight_nonpos`).
+* `CuspForm.weight_pos_of_ne_zero`: a nonzero cusp form has positive weight.
 * `ModularForm.eq_iff_apply_eq_of_weight_zero`: a form in `M_0(𝒢)` is determined by its value
   at any single point.
 * `ModularForm.evalEquiv`: evaluation at a point, as a linear equivalence `M_0(𝒢) ≃ₗ[ℂ] ℂ`.
@@ -166,6 +167,13 @@ theorem coe_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.Is
       ⟨𝒢.isCusp_of_mem_strictPeriods 𝒢.strictWidthInfty_pos 𝒢.strictWidthInfty_mem_strictPeriods⟩
     exact CuspFormClass.coe_eq_zero_of_coe_eq_const
       ((ModularFormClass.coe_modularForm f).symm.trans hc)
+
+/-- The weight of a nonzero cusp form is positive, since a cusp form of nonpositive weight is zero
+(`CuspForm.coe_eq_zero_of_weight_nonpos`). -/
+theorem weight_pos_of_ne_zero {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic] {k : ℤ}
+    {f : CuspForm 𝒢 k} (hf : f ≠ 0) : 0 < k := by
+  by_contra! hk
+  exact hf (DFunLike.coe_injective (coe_eq_zero_of_weight_nonpos hk f))
 
 /-- **`dim S_k(𝒢) = 0` in nonpositive weight**, in particular in weight `0`. -/
 theorem finrank_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic]

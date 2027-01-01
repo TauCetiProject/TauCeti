@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Petersson.RankinSelberg
 public import TauCeti.NumberTheory.EulerProduct.RankinSelberg
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
+import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
@@ -184,10 +184,6 @@ theorem LSeriesSummable_unitaryHeckeCoeff_sq (f : CuspForm 𝒮ℒ k) {s : ℂ} 
   · simp
   · simp only [LSeries.norm_term_eq, hn, ↓reduceIte, norm_pow]
 
-/-- The weight of a nonzero level-one cusp form is positive. -/
-private theorem weight_pos_of_ne_zero {f : CuspForm 𝒮ℒ k} (hf : f ≠ 0) : (0 : ℝ) < k := by
-  exact_mod_cast (show (0 : ℤ) < 12 by norm_num).trans_le (twelve_le_weight_of_ne_zero hf)
-
 /-- **The residue of the Rankin–Selberg series at `s = 1`.** Let `f` be a level-one cusp form with
 first coefficient `a(1)` and unitary coefficients `λ = f.unitaryHeckeCoeff`. Then, as real
 `s → 1⁺`,
@@ -206,7 +202,7 @@ theorem tendsto_sub_one_mul_tsum_norm_sq_unitaryHeckeCoeff_div_rpow (f : CuspFor
   by_cases h1 : (qExpansion 1 f).coeff 1 = 0
   · -- Both sides vanish: `λ = 0`, and the limit divides by `|a(1)|² = 0`.
     simp [h1]
-  have hk : (0 : ℝ) < k := weight_pos_of_ne_zero (f := f) <| by
+  have hk : (0 : ℝ) < k := Int.cast_pos.mpr <| weight_pos_of_ne_zero (f := f) <| by
     rintro rfl; simp [qExpansion_zero] at h1
   -- The factor `Γ(k + s - 1) (4π)^(-(k + s - 1)) |a(1)|²` of the Mellin evaluation.
   set G : ℝ → ℝ := fun s ↦
@@ -401,7 +397,7 @@ theorem tendsto_mul_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (α β :
   · -- Both sides vanish.
     simp [qExpansion_zero]
   have h1 := f.qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne h hf
-  have hk := Real.Gamma_pos_of_pos (weight_pos_of_ne_zero hf)
+  have hk := Real.Gamma_pos_of_pos (Int.cast_pos.mpr (weight_pos_of_ne_zero hf))
   convert (f.tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff h hf α β hαβ).const_mul
     ((‖(qExpansion 1 f).coeff 1‖ ^ 2 * Real.Gamma k / (4 * π) ^ (k : ℝ) : ℝ) : ℂ) using 2
   rw [← Complex.ofReal_mul]
@@ -421,7 +417,7 @@ theorem exists_pos_tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff (
       (𝓝[>] 1) (𝓝 (L : ℂ)) := by
   refine ⟨_, ?_, f.tendsto_tprod_inv_symPowerEulerFactor_two_unitaryHeckeCoeff h hf α β hαβ⟩
   have h1 := f.qExpansion_coeff_one_ne_zero_of_forall_prime_heckeTCuspLevelOne h hf
-  have hk := Real.Gamma_pos_of_pos (weight_pos_of_ne_zero hf)
+  have hk := Real.Gamma_pos_of_pos (Int.cast_pos.mpr (weight_pos_of_ne_zero hf))
   have := peterssonInnerFd_self_re_pos hf
   positivity
 
