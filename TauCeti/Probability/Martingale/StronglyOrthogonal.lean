@@ -9,7 +9,6 @@ public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.ExpectedStoppedValue
-import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
@@ -547,6 +546,14 @@ variable [Nonempty ι] [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] [CompleteSpace E] [IsFiniteMeasure P] {ℱ : Filtration ι m}
   {p q : ℝ≥0∞} [p.HolderConjugate q] {M N : ι → Ω → E} {τ σ : Ω → WithTop ι}
 
+/-- Stopping a martingale with almost surely right-continuous paths keeps its value at time `t` in
+`Lᵖ`, for `1 ≤ p`. -/
+private theorem memLp_stoppedProcess_of_isRightContinuous (hM : Martingale M ℱ P)
+    (hMc : ∀ᵐ ω ∂P, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) (hp : 1 ≤ p) {t : ι}
+    (hMp : MemLp (M t) p P) : MemLp (stoppedProcess M τ t) p P :=
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
+    ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt hMp.eLpNorm_lt_top)
+
 /-- A process `M` stopped at `τ` is strongly orthogonal to the part `N - N^τ` after `τ` of a
 martingale `N` with almost surely right-continuous paths, provided that the stopped processes `M^τ`
 and `N^τ` are strongly adapted and that the inner products `⟪M^τ, N - N^τ⟫` are integrable. The
@@ -579,14 +586,10 @@ theorem _root_.MeasureTheory.Martingale.isStronglyOrthogonal_stoppedProcess_sub
     IsStronglyOrthogonal (stoppedProcess M τ) (N - stoppedProcess N τ) ℱ P := by
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
-  have hMτp (t : ι) : MemLp (stoppedProcess M τ t) p P :=
-    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
-      ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt (hMp t).eLpNorm_lt_top)
-  have hNτq (t : ι) : MemLp (stoppedProcess N τ t) q P :=
-    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hq)).2
-      ((hN.eLpNorm_stoppedProcess_le hNc hτ hq t).trans_lt (hNq t).eLpNorm_lt_top)
   exact hN.isStronglyOrthogonal_stoppedProcess_sub_of_integrable_inner hNc hMτ hNτ hτ
-    fun t ↦ MemLp.integrable_inner_of_holderConjugate (hMτp t) ((hNq t).sub (hNτq t))
+    fun t ↦ MemLp.integrable_inner_of_holderConjugate
+      (memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t))
+      ((hNq t).sub (memLp_stoppedProcess_of_isRightContinuous hN hNc hτ hq (hNq t)))
 
 namespace IsStronglyOrthogonal
 
@@ -601,11 +604,9 @@ theorem stoppedProcess_left (h : IsStronglyOrthogonal M N ℱ P) (hM : Martingal
     IsStronglyOrthogonal (stoppedProcess M τ) N ℱ P := by
   have hp : 1 ≤ p := ENNReal.HolderConjugate.one_le p q
   have hq : 1 ≤ q := ENNReal.HolderConjugate.one_le q p
-  have hMτp (t : ι) : MemLp (stoppedProcess M τ t) p P :=
-    (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
-      ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt (hMp t).eLpNorm_lt_top)
   refine hMτ.isStronglyOrthogonal_of_forall_integral_inner_stoppedValue_of_finite_range
-    hN.stronglyAdapted (fun t ↦ MemLp.integrable_inner_of_holderConjugate (hMτp t) (hNq t))
+    hN.stronglyAdapted (fun t ↦ MemLp.integrable_inner_of_holderConjugate
+      (memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t)) (hNq t))
     (c := ∫ ω, ⟪M (Classical.arbitrary ι) ω, N (Classical.arbitrary ι) ω⟫ ∂P)
     fun σ t hσ hfin hσt ↦ ?_
   have hρ := hτ.min hσ
@@ -660,8 +661,7 @@ theorem stoppedProcess_stoppedProcess (h : IsStronglyOrthogonal M N ℱ P) (hM :
   (h.stoppedProcess_left hM hN hMτ hMc hNc hMp hNq hτ).stoppedProcess_right
     (hM.stoppedProcess_of_stronglyAdapted_stoppedProcess hMτ hMc hτ) hN hNσ
     (hMc.mono fun _ h ↦ h.stoppedProcess) hNc
-    (fun t ↦ (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
-      ((hM.eLpNorm_stoppedProcess_le hMc hτ hp t).trans_lt (hMp t).eLpNorm_lt_top)) hNq hσ
+    (fun t ↦ memLp_stoppedProcess_of_isRightContinuous hM hMc hτ hp (hMp t)) hNq hσ
 
 end IsStronglyOrthogonal
 
