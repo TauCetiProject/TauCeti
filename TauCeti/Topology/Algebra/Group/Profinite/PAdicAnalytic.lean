@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Frattini
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.MaximalSubgroup
 
 /-!
@@ -166,8 +167,8 @@ theorem IsPowerful.exists_openNormalSubgroup_isUniform_subset {U : Subgroup G}
   have e := Subgroup.subgroupOfContinuousMulEquivOfLe hWU
   have hW := (isPowerful_congr e).mp (hU.of_pLowerCentralSeries_le_of_le hp.out hP hfg hlo hhi)
   have hWo : IsOpen (W : Set G) := by
-    rw [← Subgroup.map_subgroupOf_eq_of_le hWU, Subgroup.coe_map]
-    exact hUo.isOpenMap_subtypeVal _ ho
+    rw [← Subgroup.map_subgroupOf_eq_of_le hWU]
+    exact Subgroup.isOpen_map_subtype hUo ho
   exact hW.exists_openNormalSubgroup_isUniform_subset_of_normal hWo (hP.mono hWU)
     ((isTopologicallyFinitelyGenerated_congr e).mp (hfg.of_openSubgroup ⟨_, ho⟩)) hS
 
