@@ -23,7 +23,8 @@ namespace TauCeti
 
 section Map
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N]
 
 /-- The image of an Artinian submodule under a linear map is Artinian. -/
 instance (priority := low) isArtinian_map {f : M →ₗ[R] N} {p : Submodule R M} [IsArtinian R p] :

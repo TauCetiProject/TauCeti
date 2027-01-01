@@ -229,13 +229,11 @@ theorem multiplicityPreservingExtension_eq_self
   rw [← isSimpleModule_iff_isAtom] at hL
   obtain ⟨i, ⟨e⟩⟩ := h L hL
   have hone := jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv (T i) e
-  have hmono := jordanHolderMultiplicity_mono (S := T i) hle
-  have hD := p.mkQ.jordanHolderMultiplicity_map_add_inf_ker (S := T i)
-    (multiplicityPreservingExtension T p)
-  have hker := jordanHolderMultiplicity_mono (S := T i)
-    (le_inf (le_multiplicityPreservingExtension (T := T)) p.ker_mkQ.ge)
-  rw [jordanHolderMultiplicity_multiplicityPreservingExtension] at hD
-  lia
+  -- By functoriality `L` lies in the extension of `⊥`, hence in `⊥`.
+  exact hL.isAtom.ne_bot <| le_bot_iff.1 <|
+    le_of_isAtom_of_le_multiplicityPreservingExtension hL.isAtom
+      (hle.trans (map_multiplicityPreservingExtension_le T p.mkQ p.mkQ_map_self.le))
+      (hone ▸ one_ne_zero)
 
 variable (T) in
 /-- If `p` is semisimple and essential in `M`, it is the socle of its extension. -/
