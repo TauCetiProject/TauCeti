@@ -11,11 +11,11 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.GenericClass.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.SimpleReflection
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Frobenius
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.MinimalDisplacement
 import TauCeti.NumberTheory.HeckeStacks.ADLV.ReductionPath
 import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.IwahoriWeyl
-import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.ResidueField
@@ -308,8 +308,7 @@ theorem mk_eq_mk_iwahoriWeylLift_of_isTwistedTerminal {x : GL (Fin (n + 1)) L}
   obtain ⟨g, hwg, hg⟩ :=
     exists_twistedReduces_forall_affineDeligneLusztigPoints_nonempty_iff hσ hf hφ hπ hφπ hu w
   rw [← hg, ← affineDeligneLusztigPoints_iwahoriWeylLift_nonempty_iff_of_twistedReduces
-    (map_map_algebraMap_iwahori_of_surjective hσ
-      (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ))
+    (map_iwahori_eq_of_residue_eq_pow (Fin _) hσ hφ hπ.maximalIdeal_eq hφπ)
     hπ.maximalIdeal_eq hu (by rw [hu, hσ, hφπ]) hwg (isTwistedTerminal_iff.1 hw _ hwg),
     ← mk_mem_occurringClasses_iff]
   exact mem_occurringClasses_iff.2 ⟨x, hx, rfl⟩

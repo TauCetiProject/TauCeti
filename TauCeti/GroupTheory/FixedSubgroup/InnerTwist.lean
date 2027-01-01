@@ -57,6 +57,8 @@ shift of `m` copies of a group `Q`, they are isomorphic to the centralizer of th
 * `MonoidHom.conj_comp_comp_conj_comp_of_comp_eq`: an intertwining homomorphism `ψ` followed by
   conjugation with `y` intertwines the inner twists by `t` and by `b`, for
   `ψ t = y⁻¹ * b * F' y`.
+* `MonoidHom.twistedStabilizerMap`: the resulting homomorphism between the stabilizers under twisted
+  conjugation.
 * `MonoidHom.mem_fixedSubgroup_conj_comp_iff`: `g` is fixed by the inner twist of `F` by `x`
   when `x * F g * x⁻¹ = g`; equivalently, by
   `MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul`, when `x * F g = g * x`.
@@ -232,6 +234,26 @@ theorem conj_comp_comp_conj_comp_of_comp_eq {G' : Type*} [Group G'] {F : G →* 
   have hb : y * ψ t * (F' y)⁻¹ = b := by rw [ht]; group
   rw [comp_assoc, comp_conj_comp_of_comp_eq ψ hψ t, ← comp_assoc, conj_comp_conj_comp, hb,
     comp_assoc]
+
+/-- A homomorphism `ψ` intertwining `F` with `F'` carries the stabilizer of `t` under `F`-twisted
+conjugation to the stabilizer of `b = y * ψ t * (F' y)⁻¹` under `F'`-twisted conjugation, by
+`g ↦ y * ψ g * y⁻¹`. -/
+def twistedStabilizerMap {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'} {ψ : G →* G'}
+    (hψ : ψ.comp F = F'.comp ψ) {t : G} {b y : G'} (ht : y * ψ t * (F' y)⁻¹ = b) :
+    @MulAction.stabilizer G G _ F.twistedConjAction t →*
+      @MulAction.stabilizer G' G' _ F'.twistedConjAction b :=
+  have ht' : ψ t = y⁻¹ * b * F' y := by simp [← ht, mul_assoc]
+  ((F'.stabilizerTwistedConjActionEquiv b).symm.toMonoidHom.comp
+    (fixedSubgroupMap _ (conj_comp_comp_conj_comp_of_comp_eq ψ hψ ht'))).comp
+      (F.stabilizerTwistedConjActionEquiv t).toMonoidHom
+
+/-- The map of twisted stabilizers sends `g` to `y * ψ g * y⁻¹`. -/
+@[simp]
+theorem coe_twistedStabilizerMap {G' : Type*} [Group G'] {F : G →* G} {F' : G' →* G'}
+    {ψ : G →* G'} (hψ : ψ.comp F = F'.comp ψ) {t : G} {b y : G'} (ht : y * ψ t * (F' y)⁻¹ = b)
+    (g : @MulAction.stabilizer G G _ F.twistedConjAction t) :
+    (twistedStabilizerMap hψ ht g : G') = y * ψ g * y⁻¹ := by
+  simp [twistedStabilizerMap]
 
 /-- Changing the representative `b` to `g * b * (F g)⁻¹` transports the fixed subgroup
 of the inner twist by conjugation with `g`. -/

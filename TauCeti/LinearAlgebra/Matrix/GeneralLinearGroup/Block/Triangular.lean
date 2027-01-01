@@ -72,7 +72,7 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.leviSubgroup_comp_of_injective`, `TauCeti.leviSubgroup_toDual`: the Levi subgroup only
   depends on which indices have the same label, and not on the order of the labels.
 * `TauCeti.map_mem_leviSubgroup`: a ring homomorphism maps block-diagonal matrices to block-diagonal
-  matrices.
+  matrices. `TauCeti.leviSubgroupMap` is the resulting homomorphism of Levi subgroups.
 * `TauCeti.comap_generalLinearGroupMap_leviSubgroup`: along an injective ring homomorphism, a matrix
   is block diagonal exactly when its image is.
 * `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
@@ -452,6 +452,25 @@ variable {τ} in
 theorem map_mem_leviSubgroup {S : Type*} [CommRing S] (f : R →+* S) {g : GL n R}
     (hg : g ∈ leviSubgroup τ R) : GeneralLinearGroup.map f g ∈ leviSubgroup τ S :=
   (mem_leviSubgroup τ).2 fun i j hij ↦ by simp [(mem_leviSubgroup τ).1 hg i j hij]
+
+/-- The homomorphism of Levi subgroups which applies a ring homomorphism to the entries. -/
+def leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) :
+    leviSubgroup τ R →* leviSubgroup τ S :=
+  ((GeneralLinearGroup.map f).comp (leviSubgroup τ R).subtype).codRestrict _ fun g ↦
+    map_mem_leviSubgroup f g.property
+
+/-- The homomorphism of Levi subgroups applies the ring homomorphism to the entries. -/
+@[simp]
+theorem coe_leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) (g : leviSubgroup τ R) :
+    (leviSubgroupMap τ f g : GL n S) = GeneralLinearGroup.map f g :=
+  (rfl)
+
+/-- The homomorphism of Levi subgroups is compatible with the inclusions in the general linear
+groups. -/
+theorem subtype_comp_leviSubgroupMap {S : Type*} [CommRing S] (f : R →+* S) :
+    (leviSubgroup τ S).subtype.comp (leviSubgroupMap τ f) =
+      (GeneralLinearGroup.map f).comp (leviSubgroup τ R).subtype :=
+  (rfl)
 
 /-- For a constant labelling, the Levi subgroup is all of `GL n R`. -/
 @[simp]
