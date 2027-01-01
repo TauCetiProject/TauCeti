@@ -241,7 +241,7 @@ instance isEquivalence_sheafPushforwardContinuous_toSmallEtale :
 
 /-- **Sheaves on the small étale site of `F` are sheaves on the schemes étale over `F`.** The
 inverse functor restricts a sheaf to schemes (Stacks, Lemma 66.18.3 (03G1)). -/
-@[stacks 03G1]
+@[expose, stacks 03G1]
 noncomputable def smallEtaleSchemeSheafEquiv :
     Sheaf (smallEtaleSchemeTopology F) A ≌ Sheaf (smallEtaleTopology F) A :=
   Functor.IsDenseSubsite.sheafEquiv _ _ (toSmallEtale F) A
@@ -259,6 +259,22 @@ noncomputable def smallEtaleSchemeSheafEquivFunctorIso
     (G : Sheaf (smallEtaleSchemeTopology F) A) :
     (toSmallEtale F).op ⋙ ((smallEtaleSchemeSheafEquiv F A).functor.obj G).obj ≅ G.obj :=
   Functor.IsDenseSubsite.sheafEquivFunctorIso (toSmallEtale F) G
+
+variable {F A} in
+/-- The morphism from the restriction of the extension of `G` to `G` is the inverse of the unit of
+the equivalence `smallEtaleSchemeSheafEquiv`. -/
+theorem smallEtaleSchemeSheafEquivFunctorIso_hom (G : Sheaf (smallEtaleSchemeTopology F) A) :
+    (smallEtaleSchemeSheafEquivFunctorIso G).hom =
+      ((smallEtaleSchemeSheafEquiv F A).unitIso.inv.app G).hom :=
+  Functor.IsDenseSubsite.sheafEquivFunctorIso_hom (toSmallEtale F) G
+
+variable {F A} in
+/-- The morphism from `G` to the restriction of its extension is the unit of the equivalence
+`smallEtaleSchemeSheafEquiv`. -/
+theorem smallEtaleSchemeSheafEquivFunctorIso_inv (G : Sheaf (smallEtaleSchemeTopology F) A) :
+    (smallEtaleSchemeSheafEquivFunctorIso G).inv =
+      ((smallEtaleSchemeSheafEquiv F A).unitIso.hom.app G).hom :=
+  Functor.IsDenseSubsite.sheafEquivFunctorIso_inv (toSmallEtale F) G
 
 variable {F A} in
 /-- The isomorphism `smallEtaleSchemeSheafEquivFunctorIso` is natural: the extension of a morphism
