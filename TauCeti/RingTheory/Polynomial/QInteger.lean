@@ -40,8 +40,8 @@ every ring. For `m = 1` there are no such `p`, whereas `Φ_1 = X - 1`.
   containing `p`.
 * `TauCeti.isEisensteinAt_qInteger_one_add_X`: `[p]_{1 + X}` is Eisenstein at `(p)` over a domain
   in which `p` is prime.
-* `TauCeti.aeval_qInteger_one_add_X_sub_one`: `[n]_{1 + X}` vanishes at `ζ - 1`, for a primitive
-  `n`-th root of unity `ζ` in a domain and `n > 1`.
+* `IsPrimitiveRoot.aeval_sub_one_qInteger_one_add_X_eq_zero`: `[n]_{1 + X}` vanishes at `ζ - 1`,
+  for a primitive `n`-th root of unity `ζ` in a domain and `n > 1`.
 * `TauCeti.exists_qInteger_eq_natCast_mul_add_sub_one_pow`: in every ring,
   `[p]_q = p (1 + (q - 1) w) + (q - 1) ^ (p - 1)` for some `w`.
 * `TauCeti.exists_natCast_eq_sub_one_pow_mul_add_qInteger_mul`: in every ring,
@@ -183,8 +183,9 @@ end XPow
 
 /-- For `n > 1`, the polynomial `[n]_{1 + X}` vanishes at `ζ - 1`, for a primitive `n`-th root of
 unity `ζ` in a domain. -/
-theorem aeval_qInteger_one_add_X_sub_one {R O : Type*} [CommRing R] [CommRing O] [IsDomain O]
-    [Algebra R O] {n : ℕ} {ζ : O} (hζ : IsPrimitiveRoot ζ n) (hn : 1 < n) :
+theorem _root_.IsPrimitiveRoot.aeval_sub_one_qInteger_one_add_X_eq_zero {R O : Type*} [CommRing R]
+    [CommRing O] [IsDomain O] [Algebra R O] {n : ℕ} {ζ : O} (hζ : IsPrimitiveRoot ζ n)
+    (hn : 1 < n) :
     aeval (ζ - 1) (QCrys.qInteger (1 + X : R[X]) n) = 0 := by
   simpa [QCrys.map_qInteger, QCrys.qInteger_eq_sum] using hζ.geom_sum_eq_zero hn
 

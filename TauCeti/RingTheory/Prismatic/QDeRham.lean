@@ -154,7 +154,7 @@ def qDeRhamReductionEquiv :
   have := hζ.faithfulSMul_padicInt hp.out.ne_zero dvd_rfl
   (Ideal.quotientEquivAlgOfEq ℤ_[p] (by simp)).trans <|
     hE.isWeaklyEisensteinAt.quotientSpanCoeAlgEquiv hu <|
-      hirr.isAdjoinRoot (aeval_qInteger_one_add_X_sub_one hζ hp.out.one_lt)
+      hirr.isAdjoinRoot (hζ.aeval_sub_one_qInteger_one_add_X_eq_zero hp.out.one_lt)
         ((Algebra.adjoin_sub_one_eq_adjoin ζ).trans hadj)
 
 /-- The isomorphism `ℤ_[p]⟦q - 1⟧ ⧸ ([p]_q) ≃ ℤ_p[ζ]` evaluates polynomials in `t = q - 1` at
