@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.RestrictScalars
+import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.AlgebraicTopology.Cohomology.CochainValues
 
 /-!
 # Change of the coefficient ring in singular cohomology
@@ -16,7 +18,8 @@ A homomorphism `f : R →+* k` of commutative rings turns an `R`-valued cochain 
 `TopCat.singularCohomologyRingCoefficientMap f n : Hⁿ(X; R) → Hⁿ(X; k)`,
 
 which is semilinear along `f` and natural in the space `X`. For `f : ℤ →+* ℚ` it reads an integral
-class, such as a Chern class, in rational cohomology.
+class, such as a Chern class, in rational cohomology. In each degree the composite of the
+changes along `ℚ → ℝ` and `ℝ → ℂ` agrees with the direct change along `ℚ → ℂ`.
 
 Here `Hⁿ(X; R)` is computed from singular chains over `R` and `Hⁿ(X; k)` from singular chains over
 `k`, both with unit coefficients, as in the cohomology ring of
@@ -35,8 +38,16 @@ composing with `f`, and `TopCat.restrictScalarsCohomologyMap` identifies the coh
   over `R`, the image of a class is that class with its values changed along `f`.
 * `TopCat.singularCohomologyRingCoefficientMap_naturality`: change of coefficients commutes with
   pullback along continuous maps.
+* `TopCat.exists_cocycle_singularCohomologyRingCoefficientMap`: a representative is obtained
+  by applying the ring homomorphism to the value on each simplex.
+* `TopCat.singularCohomologyRingCoefficientMap_id` and
+  `TopCat.singularCohomologyRingCoefficientMap_comp`: identity and composition in each degree.
 
 ## References
+
+* [HodgeConjecture, Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/8e2c6e031559b77a70734c30de60f6df95fc7eba/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean#L822-L851),
+  by the HodgeConjecture contributors, for the comparison of rational, real and complex
+  coefficient maps in the Hodge filtration.
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.1 (cohomology with coefficients) and Section 3.A (change of coefficients).
@@ -46,7 +57,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory
+open CategoryTheory MonoidalCategory Simplicial HomologicalComplex AlgebraicTopology
 
 universe w
 
@@ -118,5 +129,124 @@ theorem singularCohomologyRingCoefficientMap_naturality {X Y : TopCat.{w}} (g : 
     -- the module structure of `ULift R`.
     rfl
   exact ConcreteCategory.congr_hom h a
+
+/-- Let `α` be an `R`-valued and `β` a `k`-valued cochain that agree as cochains with values in `k`
+on the chains with coefficients in `ULift R`. Then `β(σ) = f (α(σ))` for every simplex `σ`. -/
+private theorem cochainValuesEquiv_eq_of_restrictScalars_eq {p : ℕ}
+    {α : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} R))).X p ⟶ 𝟙_ (ModuleCat.{w} R)}
+    {β : ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} k))).X p ⟶ 𝟙_ (ModuleCat.{w} k)}
+    (h : (((SSet.chainComplexFunctor (ModuleCat.{w} R)).map (ModuleCat.ofHom
+          (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap)).app (toSSet.obj X)).f p ≫
+        (α ≫ ModuleCat.unitToRestrictScalars f) =
+      (X.restrictScalarsChainMap f (ModuleCat.uliftUnitToRestrictScalars f)).f p ≫
+        (ModuleCat.restrictScalars f).map β) (σ : (toSSet.obj X) _⦋p⦌) :
+    TauCeti.cochainValuesEquiv k (𝟙_ (ModuleCat.{w} k)) (toSSet.obj X) p β σ =
+      f (TauCeti.cochainValuesEquiv R (𝟙_ (ModuleCat.{w} R)) (toSSet.obj X) p α σ) := by
+  -- Evaluate both sides of `h`, which are cochains on chains over `ULift R`, on `σ`.
+  have h₁ := ConcreteCategory.congr_hom (((toSSet.obj X).ιChainComplex
+    (R := ModuleCat.of R (ULift.{w} R)) σ) ≫= h) ⟨1⟩
+  have h₂ := ConcreteCategory.congr_hom
+    ((toSSet.obj X).ιChainComplex_chainComplexFunctor_map_app_f (ModuleCat.ofHom
+      (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap) σ =≫
+      (α ≫ ModuleCat.unitToRestrictScalars f)) ⟨1⟩
+  rw [TauCeti.cochainValuesEquiv_apply, TauCeti.cochainValuesEquiv_apply]
+  rw [← Category.assoc] at h₁
+  conv at h₁ =>
+    rhs
+    rw [ModuleCat.comp_apply]
+  conv at h₂ =>
+    rhs
+    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply,
+      ModuleCat.ofHom_apply, LinearEquiv.coe_toLinearMap, ULift.moduleEquiv_apply]
+  exact (((restrictScalarsChainMap_uliftUnit_comp_map_apply f β σ).symm.trans h₁.symm).trans
+    h₂).trans (ModuleCat.unitToRestrictScalars_apply f _)
+
+/-- **Change of coefficients on cocycles.** For an `R`-valued cocycle `a` there is a `k`-valued
+cocycle `b` with `b(σ) = f (a(σ))` for every simplex `σ`, and its class is the image of the class of
+`a`. -/
+theorem exists_cocycle_singularCohomologyRingCoefficientMap (p : ℕ)
+    (a : (X.singularCochainComplex (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R))).cycles p) :
+    ∃ b : (X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).cycles p,
+      (∀ σ : (toSSet.obj X) _⦋p⦌,
+        TauCeti.cochainValuesEquiv k (𝟙_ (ModuleCat.{w} k)) (toSSet.obj X) p
+            ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k
+              (𝟙_ (ModuleCat.{w} k))).iCycles p b) σ =
+          f (TauCeti.cochainValuesEquiv R (𝟙_ (ModuleCat.{w} R)) (toSSet.obj X) p
+            ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} R)) R
+              (𝟙_ (ModuleCat.{w} R))).iCycles p a) σ)) ∧
+        (X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k))).homologyπ p b =
+          X.singularCohomologyRingCoefficientMap f p
+            ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} R)) R
+              (𝟙_ (ModuleCat.{w} R))).homologyπ p a) := by
+  let v := ((toSSet.obj X).chainComplex (𝟙_ (ModuleCat.{w} R))).linearYonedaObjMap R
+    (ModuleCat.unitToRestrictScalars f)
+  let c := (TauCeti.ChainComplex.linearYonedaFunctor R
+    ((ModuleCat.restrictScalars f).obj (𝟙_ (ModuleCat.{w} k)))).map
+      (((SSet.chainComplexFunctor (ModuleCat.{w} R)).map
+        (ModuleCat.ofHom (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap)).app
+          (toSSet.obj X)).op
+  let r := X.restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f)
+  let i := (((X.singularCochainComplex (𝟙_ (ModuleCat.{w} k)) k
+    (𝟙_ (ModuleCat.{w} k))).sc p).mapCyclesIso (ModuleCat.restrictScalars f))
+  let b := i.hom (inv (cyclesMap r p) (cyclesMap c p (cyclesMap v p a)))
+  have hb : cyclesMap r p (i.inv b) = cyclesMap c p (cyclesMap v p a) := by
+    simp [b]
+  -- The source and target of `c` are cochain complexes written with `linearYonedaFunctor`, which
+  -- unfold to the `singularCochainComplex` of the lemmas, so the equations are composed as terms.
+  refine ⟨b, fun σ ↦ ?_, ?_⟩
+  · have h := (congrArg ((X.singularCochainComplex _ R _).iCycles p) hb).symm.trans
+      (X.iCycles_cyclesMap_restrictScalarsCochainMap f (ModuleCat.uliftUnitToRestrictScalars f) p b)
+    have h' := (congrArg (c.f p) (moduleCat_iCycles_cyclesMap_apply _ p v a)).symm.trans
+      ((moduleCat_iCycles_cyclesMap_apply _ p c (cyclesMap v p a)).symm.trans h)
+    have h₄ : c.f p (v.f p ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} R)) R
+        (𝟙_ (ModuleCat.{w} R))).iCycles p a)) =
+        (((SSet.chainComplexFunctor (ModuleCat.{w} R)).map (ModuleCat.ofHom
+          (ULift.moduleEquiv.{w, w} (R := R) (M := R)).toLinearMap)).app (toSSet.obj X)).f p ≫
+        ((X.singularCochainComplex (𝟙_ (ModuleCat.{w} R)) R
+          (𝟙_ (ModuleCat.{w} R))).iCycles p a ≫ ModuleCat.unitToRestrictScalars f) :=
+      (TauCeti.ChainComplex.linearYonedaFunctor_map_f_hom_apply ..).trans
+        (congrArg _ (ChainComplex.linearYonedaObjMap_f_hom_apply ..))
+    exact X.cochainValuesEquiv_eq_of_restrictScalars_eq f (h₄.symm.trans h') σ
+  · apply (ConcreteCategory.bijective_of_isIso
+      (X.restrictScalarsCohomologyMap f (ModuleCat.uliftUnitToRestrictScalars f) p)).1
+    rw [restrictScalarsCohomologyMap_singularCohomologyRingCoefficientMap]
+    have h := ConcreteCategory.congr_hom (X.map_homologyπ_restrictScalarsCohomologyMap f
+      (ModuleCat.uliftUnitToRestrictScalars f) p) b
+    simp only [ModuleCat.comp_apply, ModuleCat.restrictScalars.map_apply] at h
+    refine h.trans ((congrArg ((X.singularCochainComplex _ R _).homologyπ p) hb).trans ?_)
+    exact (moduleCat_homologyMap_homologyπ c p (cyclesMap v p a)).symm.trans
+      (congrArg (homologyMap c p) (moduleCat_homologyMap_homologyπ v p a).symm)
+
+variable {S K : Type w} [CommRing S] [CommRing K]
+
+/-- The identity coefficient change fixes each singular cohomology class. -/
+@[simp]
+theorem singularCohomologyRingCoefficientMap_id (n : ℕ)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n) :
+    X.singularCohomologyRingCoefficientMap (RingHom.id R) n a = a := by
+  obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ _ a
+  obtain ⟨b, hb, hb'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap (RingHom.id R) n a
+  have h : b = a := by
+    apply singularCocycle_ext
+    intro σ
+    simpa only [RingHom.id_apply] using hb σ
+  rw [h] at hb'
+  exact hb'.symm
+
+/-- Successive changes of coefficients agree with change along the composite ring homomorphism. -/
+theorem singularCohomologyRingCoefficientMap_comp (f : R →+* S) (g : S →+* K) (n : ℕ)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} R)) R (𝟙_ (ModuleCat.{w} R)) n) :
+    X.singularCohomologyRingCoefficientMap (g.comp f) n a =
+      X.singularCohomologyRingCoefficientMap g n
+        (X.singularCohomologyRingCoefficientMap f n a) := by
+  obtain ⟨a, rfl⟩ := HomologicalComplex.moduleCat_homologyπ_surjective _ _ a
+  obtain ⟨b, hb, hb'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap f n a
+  obtain ⟨c, hc, hc'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap g n b
+  obtain ⟨d, hd, hd'⟩ := X.exists_cocycle_singularCohomologyRingCoefficientMap (g.comp f) n a
+  have h : d = c := by
+    apply singularCocycle_ext
+    intro σ
+    rw [hd, hc, hb, RingHom.comp_apply]
+  rw [← hb', ← hc', ← hd', h]
 
 end TopCat

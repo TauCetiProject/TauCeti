@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.Span.Comap
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 import Mathlib.Algebra.CharP.Algebra
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.Polynomial.Div
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
@@ -189,6 +190,9 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   algebra map from the residue field `F[X]/(π₁)` of an irreducible polynomial to `F[X]/(π₂)` for a
   polynomial `π₂` of the same degree is bijective. Mathlib's `Algebra.IsAlgebraic.algHom_bijective`
   is the case of an endomorphism.
+* `Polynomial.isField_of_irreducible_of_aeval_eq_zero`: a nonzero finite `F`-algebra of dimension
+  at most `deg f` in which the irreducible polynomial `f` has a root is a field, namely
+  `F[X] ⧸ (f)`.
 * `Polynomial.exists_algEquiv_comp_quotientMap`: an `F`-isomorphism `F[X]/(π₁) ≃ F[X]/(π₂)`
   extends to `F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which `π₁` stays
   irreducible, compatibly with the maps `F[X]/(πᵢ) → F'[X]/(πᵢ)`.
@@ -197,7 +201,7 @@ The filtered count `AdjoinRoot.natCard_algHom_eq_card_filter` identifies algebra
 a predicate on a polynomial class with the corresponding distinct-root count, over integral domains.
 
 Otherwise stated over arbitrary commutative rings.
-The exceptions, stated over a field, are `Irreducible.orderOf_eq_orderOf_root` and the three
+The exceptions, stated over a field, are `Irreducible.orderOf_eq_orderOf_root` and the four
 `Polynomial` results on quotients by polynomials over a field above.
 
 ## Provenance
@@ -1354,6 +1358,26 @@ theorem quotientSpan_algHom_bijective_of_irreducible_of_natDegree_eq {π₁ π�
   refine ⟨hφ, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_
     (f := φ.toLinearMap)).1 hφ⟩
   rw [finrank_quotient_span_eq_natDegree, finrank_quotient_span_eq_natDegree, hdeg]
+
+/-- If an irreducible polynomial `f` over a field `F` has a root in a nonzero `F`-algebra `A` of
+finite dimension at most `deg f`, then `A` is a field: the homomorphism from `F[X] ⧸ (f)` to `A`
+given by the root is an isomorphism. -/
+theorem isField_of_irreducible_of_aeval_eq_zero {A : Type*} [Ring A] [Algebra F A] [Nontrivial A]
+    [Module.Finite F A] {f : F[X]} (hf : Irreducible f) {a : A} (ha : aeval a f = 0)
+    (hA : Module.finrank F A ≤ f.natDegree) : IsField A := by
+  have : (Ideal.span {f}).IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible hf
+  let := Ideal.Quotient.field (Ideal.span {f})
+  let φ : (F[X] ⧸ Ideal.span {f}) →ₐ[F] A := Ideal.Quotient.liftₐ _ (aeval a) fun p hp ↦ by
+    obtain ⟨q, rfl⟩ := Ideal.mem_span_singleton.mp hp
+    rw [map_mul, ha, zero_mul]
+  have hdim : Module.finrank F (F[X] ⧸ Ideal.span {f}) = f.natDegree :=
+    finrank_quotient_span_eq_natDegree
+  have : FiniteDimensional F (F[X] ⧸ Ideal.span {f}) :=
+    Module.finite_of_finrank_pos (hdim ▸ hf.natDegree_pos)
+  have hφ : Function.Injective φ.toLinearMap := φ.toRingHom.injective
+  let e := φ.algEquivOfFinrankEq
+    (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) (hdim ▸ hA))
+  exact e.symm.toMulEquiv.isField (Field.toIsField _)
 
 /-- An `F`-isomorphism `σ : F[X]/(π₁) ≃ F[X]/(π₂)` extends to an `F'`-isomorphism
 `F'[X]/(π₁) ≃ F'[X]/(π₂)` over a field extension `F' / F` over which `π₁` stays irreducible,

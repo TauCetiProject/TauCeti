@@ -25,6 +25,8 @@ absolute norm.
   integers `R` of `ℚ` is the rational prime it corresponds to, so it is prime
   (`Rat.HeightOneSpectrum.prime_absNorm_asIdeal`); `Rat.HeightOneSpectrum.exists_absNorm_eq` and
   `Rat.HeightOneSpectrum.absNorm_asIdeal_injective` show every rational prime arises uniquely.
+* `Rat.HeightOneSpectrum.eventually_coprime_absNorm_asIdeal`: almost every one of these primes is
+  coprime to a given nonzero natural number.
 * `Rat.HeightOneSpectrum.natCast_prime_mem_asIdeal_iff_eq_primesEquiv_symm`: the only height-one
   prime of `R` containing a rational prime `p` is the one above `p`.
 * `Rat.HeightOneSpectrum.absNorm_asIdeal_eq_of_natCast_mem` and
@@ -166,6 +168,15 @@ theorem exists_absNorm_eq {p : ℕ} (hp : p.Prime) :
 theorem absNorm_asIdeal_injective :
     Function.Injective fun v : HeightOneSpectrum R ↦ Ideal.absNorm v.asIdeal := fun _ _ h ↦
   natGenerator_injective (by simpa only [absNorm_asIdeal] using h)
+
+/-- The rational prime of almost every height-one prime of `R` is coprime to a given nonzero natural
+number. -/
+theorem eventually_coprime_absNorm_asIdeal {n : ℕ} (hn : n ≠ 0) :
+    ∀ᶠ v : HeightOneSpectrum R in Filter.cofinite, (Ideal.absNorm v.asIdeal).Coprime n := by
+  filter_upwards [absNorm_asIdeal_injective.tendsto_cofinite.eventually
+    n.primeFactors.eventually_cofinite_notMem] with v hv
+  exact (prime_absNorm_asIdeal v).coprime_iff_not_dvd.mpr fun h ↦
+    hv (Nat.mem_primeFactors.mpr ⟨prime_absNorm_asIdeal v, h, hn⟩)
 
 /-- The multiplicity of a height-one prime `v` of `R` in an ideal `J` is the `p`-adic valuation
 of the absolute norm of `J`, where `p` is the rational prime of `v`. -/

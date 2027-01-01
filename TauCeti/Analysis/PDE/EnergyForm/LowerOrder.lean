@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 
 /-!
 # Lower-order terms of the divergence-form energy form on `H¹(Ω)`
@@ -34,6 +34,9 @@ between the two sides of a weak equation.
   plus the pairing `∫_Ω ⟪b, ∇u⟫ v`, as soon as this pairing is integrable;
   `TauCeti.PDE.energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner` is the case of a bounded
   drift.
+* `TauCeti.PDE.forall_energyFormH1_eq_setIntegral_iff_zero_drift`: consequently `u` is a weak
+  solution of the equation with drift and datum `f` if and only if it is one of the equation without
+  drift and with the datum `f - ⟪b, ∇u⟫`.
 * `TauCeti.PDE.integrable_inner_gradient_mul_value`: the pairing is integrable for a measurable
   drift `‖b‖ ≤ β + |d|` with `d ∈ Lᵖ(Ω)` and a test `v ∈ H¹(Ω) ∩ L^q(Ω)`, `1/p + 1/q = 1/2`, by
   the Hölder bound `TauCeti.integrable_const_add_norm_mul_norm_mul_norm`.
@@ -217,6 +220,29 @@ theorem energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner
       ∫ x in Omega, ⟪b x, W1p.gradient u x⟫_ℝ * W1p.value v x ∂mu :=
   energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner_of_integrable ha hc
     ((memLp_inner_gradient hb u).integrable_mul (Lp.memLp _))
+
+/-- **The drift term as a datum.** With an essentially bounded principal energy density and bounded
+lower-order coefficients, a function `u ∈ H¹(Ω)` is a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = f` if and only if it is one of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - ⟪b, ∇u⟫`. The datum `f` only has to have integrable products with the
+functions of `H¹₀(Ω)`. -/
+theorem forall_energyFormH1_eq_setIntegral_iff_zero_drift
+    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega))
+    (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.restrict Omega))
+    {f : EuclideanSpace ℝ ι → ℝ} (u : W1p mu Omega 2)
+    (hf : ∀ v : W1p0 mu Omega 2,
+      Integrable (fun x => f x * W1p.value (v : W1p mu Omega 2) x) (mu.restrict Omega)) :
+    (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) ↔
+      ∀ v : W1p0 mu Omega 2, energyFormH1 a 0 c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, (f x - ⟪b x, W1p.gradient u x⟫_ℝ) *
+          W1p.value (v : W1p mu Omega 2) x ∂mu := by
+  refine forall_congr' fun v => ?_
+  have hbv : Integrable (fun x => ⟪b x, W1p.gradient u x⟫_ℝ * W1p.value (v : W1p mu Omega 2) x)
+      (mu.restrict Omega) := (memLp_inner_gradient hb u).integrable_mul (Lp.memLp _)
+  simp_rw [sub_mul]
+  rw [integral_sub (hf v) hbv, energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner ha hb hc,
+    eq_sub_iff_add_eq]
 
 /-- **Moving the lower-order terms to the right-hand side.** If `u ∈ H¹(Ω)` is a weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = f` in `Ω`, with an essentially bounded principal energy density,

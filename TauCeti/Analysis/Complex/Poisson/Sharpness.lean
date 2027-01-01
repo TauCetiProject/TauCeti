@@ -15,7 +15,8 @@ import TauCeti.Probability.Distributions.Steinhaus.PhaseLaw
 
 Contractivity of Poisson dilation from `Lᵖ` to `L^q` on any nonzero real Banach
 space forces `ρ² (q - 1) ≤ p - 1`, for positive finite exponents and `0 ≤ ρ ≤ 1`.
-It suffices to test continuous functions. In particular, when `p = 1 < q`,
+It suffices to test continuous functions. In truncated subtraction the same condition is
+necessary for all extended exponents. In particular, when `p = 1 < q`,
 only the averaging radius zero is contractive.
 
 The test is `1 + t Re(e₁)`, where `e₁` is the first Fourier character. The real part
@@ -98,6 +99,47 @@ theorem sq_mul_sub_le_of_eLpNorm_poissonDilation_le {E : Type*}
   have hd := aestronglyMeasurable_poissonDilation hρ0 hρ1 hf'
   simpa only [poissonDilation_smul_const, hf'.eLpNorm_smul_const,
     hd.eLpNorm_smul_const, hv', mul_one] using h (fun x ↦ f x • v) (hf.smul continuous_const)
+
+/-- The first-mode obstruction in extended exponents. For finite input exponent
+and infinite output exponent, any positive radius violates this inequality. -/
+theorem ofReal_sq_mul_sub_le_of_eLpNorm_poissonDilation_le {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Nontrivial E]
+    {p q : ℝ≥0∞} {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    (h : ∀ f : UnitAddCircle → E, Continuous f →
+      eLpNorm (poissonDilation ρ f) q AddCircle.haarAddCircle ≤
+        eLpNorm f p AddCircle.haarAddCircle) :
+    ENNReal.ofReal (ρ ^ 2) * (q - 1) ≤ p - 1 := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · simp
+  -- Raising the input exponent to at least one leaves the truncated difference unchanged.
+  have ha : 0 < max p.toReal 1 := zero_lt_one.trans_le (le_max_right _ _)
+  have hpa : p ≤ ENNReal.ofReal (max p.toReal 1) := by
+    rw [ENNReal.ofReal_max, ENNReal.ofReal_toReal hp']
+    exact le_max_left _ _
+  have ht (b : ℝ) (hb : 0 < b) (hbq : ENNReal.ofReal b ≤ q) :
+      ρ ^ 2 * (b - 1) ≤ max p.toReal 1 - 1 := by
+    refine sq_mul_sub_le_of_eLpNorm_poissonDilation_le (E := E)
+      ha hb hρ0 hρ1 fun f hf ↦ ?_
+    exact (eLpNorm_le_eLpNorm_of_exponent_le hbq).trans
+      ((h f hf).trans (eLpNorm_le_eLpNorm_of_exponent_le hpa))
+  rcases eq_or_ne q ∞ with rfl | hq'
+  · by_cases hr : ρ = 0
+    · simp [hr]
+    have hpos := sq_pos_of_ne_zero hr
+    have hh := ht (max p.toReal 1 / ρ ^ 2 + 1) (by positivity) le_top
+    rw [add_sub_cancel_right, mul_div_cancel₀ _ hpos.ne'] at hh
+    linarith
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
+  have hh := ENNReal.ofReal_le_ofReal (ht q.toReal (ENNReal.toReal_pos hq hq')
+    ENNReal.ofReal_toReal_le)
+  have hsub : max p 1 - 1 = p - 1 := by
+    rcases le_total p 1 with h | h
+    · rw [max_eq_right h, tsub_self, tsub_eq_zero_of_le h]
+    · rw [max_eq_left h]
+  simpa only [ENNReal.ofReal_mul (sq_nonneg ρ), ENNReal.ofReal_sub _ zero_le_one,
+    ENNReal.ofReal_max, ENNReal.ofReal_toReal hp', ENNReal.ofReal_toReal hq',
+    ENNReal.ofReal_one, hsub] using hh
 
 /-- For `q > 1`, including `q = ∞`, Poisson dilation contracts `L¹` into `L^q` on a
 nonzero Banach space exactly at radius zero, where it is averaging. -/

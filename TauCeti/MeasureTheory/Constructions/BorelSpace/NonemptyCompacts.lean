@@ -46,23 +46,33 @@ counted by a random measure evaluated at that set.
 * `TauCeti.measurableSet_setOf_smul_inter_nonempty` and
   `measurableSet_setOf_vadd_inter_nonempty`: this set is measurable for the product σ-algebra
   when the acting space has measurable open sets and either product factor is second countable.
-* `TauCeti.measurableSet_setOf_mem_interior`, `TauCeti.measurableSet_setOf_interior_nonempty` and
+* `TauCeti.measurableSet_setOfPred_const_mem_interior`,
+  `TauCeti.measurableSet_setOf_interior_nonempty` and
   `Measurable.measurableSet_setOf_measure_mem_interior_eq_zero`: in a second-countable T₁ space, the
   nonempty compact sets with `x` in their interior form a measurable set, and so do those with
   nonempty interior and, for a measurable family `N` of measures, the pairs `(x, ω)` for which
   `N ω` gives mass zero to the sets with `x` in their interior.
+* `TauCeti.measurableSet_setOfPred_mem_interior`: in a second-countable `T₁` space with
+  measurable open sets, the pairs `(x, K)` with `x` in the interior of `K` form a measurable set
+  for the product σ-algebra.
 * `MeasureTheory.Measure.prod_setOf_smul_inter_nonempty` and
   `MeasureTheory.Measure.prod_setOf_vadd_inter_nonempty`: in a group, the `μ ⊗ Q`-measure of
   the set is `∫⁻ K, μ (F / K) ∂Q`, additively `∫⁻ K, μ (F - K) ∂Q`.
 * `TopologicalSpace.NonemptyCompacts.measurable_shift`: the shift map `(x, K) ↦ K + x` of
   `TauCeti.Topology.Algebra.NonemptyCompacts` is measurable.
 * `TopologicalSpace.NonemptyCompacts.measurable_shift_left`: the translation `K ↦ K + x` by a
-  fixed `x` is measurable.
+  fixed `x` is measurable, and `TopologicalSpace.NonemptyCompacts.measure_coe_shift`: it preserves
+  every right-invariant measure.
+* `TopologicalSpace.NonemptyCompacts.measurable_measure_coe`: in a Hausdorff space with measurable
+  open sets, where the space or the Vietoris space of its nonempty compact sets is second
+  countable, the measure of a nonempty compact set under an s-finite measure depends measurably
+  on the set.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
 * `TopologicalSpace.NonemptyCompacts.center_eq_shift`: `K - c K` is the translate of `K` by `-c K`.
 * `TopologicalSpace.NonemptyCompacts.shift_center`: translating the centring `K - c K` back by
-  `c K` recovers `K`.
+  `c K` recovers `K`; `TopologicalSpace.NonemptyCompacts.interior_center`: the interior of the
+  centring is the centring of the interior.
 * `TauCeti.IsCentreFunction`: a centre function, a measurable centre map with
   `c (K + x) = c K + x`; it does not see translations or previous centrings
   (`TauCeti.IsCentreFunction.center_shift`, `TauCeti.IsCentreFunction.center_center`).
@@ -71,9 +81,6 @@ counted by a random measure evaluated at that set.
   map to the product of the left-invariant measure `μ` and the law of `K - c K` under `Q`.
 * `MeasureTheory.Measure.measurable_measure_coe_sub`: for a negation-invariant measure, the
   integrand `K ↦ μ (K - F)` is measurable.
-* `MeasureTheory.Measure.measure_coe_shift`: `μ (K + x) = μ K` for a right-invariant measure `μ`.
-* `MeasureTheory.Measure.measurable_measure_coe_nonemptyCompacts`: for an s-finite measure `μ` on
-  a second-countable Hausdorff space, `K ↦ μ K` is measurable.
 * `MeasureTheory.Measure.measurable_measure_preimage_add_inter`: for a measurable set `U`, the
   function `(x, K) ↦ μ ((· + x)⁻¹' U ∩ K)` is measurable.
 * `MeasureTheory.Measure.toReal_lintegral_measure_sub_pair`: for a translation- and
@@ -155,11 +162,26 @@ theorem measurable_shift [MeasurableSpace E] [OpensMeasurableSpace E]
   rw [funext shift_def]
   exact measurable_snd.nonemptyCompacts_map (f := fun x y ↦ y + x) measurable_fst (by fun_prop)
 
+/-- A translation-invariant measure gives the translate `K + x` the measure of `K`. -/
+theorem measure_coe_shift {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousAdd E]
+    [MeasurableSpace E] [MeasurableAdd E] {μ : Measure E} [μ.IsAddRightInvariant] (x : E)
+    (K : NonemptyCompacts E) : μ (shift (x, K) : Set E) = μ K := by
+  rw [coe_shift, image_add_right, measure_preimage_add_right]
+
 /-- The translation `K ↦ K + x` of nonempty compact sets by a fixed `x` is measurable. -/
 theorem measurable_shift_left (x : E) : Measurable fun K : NonemptyCompacts E ↦ shift (x, K) := by
   have : BorelSpace (NonemptyCompacts E) := TauCeti.borelSpace_nonemptyCompacts E
   simp_rw [shift_def]
   exact (continuous_add_const x).nonemptyCompacts_map.measurable
+
+/-- In a Hausdorff space with measurable open sets, where the space or the Vietoris space of its
+nonempty compact sets is second countable, the measure of a nonempty compact set under an s-finite
+measure depends measurably on the set. -/
+theorem measurable_measure_coe {X : Type*} [TopologicalSpace X] [T2Space X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [SecondCountableTopologyEither X (NonemptyCompacts X)]
+    {μ : Measure X} [SFinite μ] : Measurable fun K : NonemptyCompacts X ↦ μ K := by
+  have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
+  exact measurable_measure_prodMk_right isClosed_setOfPred_mem.measurableSet
 
 section Center
 
@@ -201,6 +223,13 @@ theorem shift_center {E : Type*} [AddGroup E] [TopologicalSpace E] [IsTopologica
     (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) : shift (c K, center c K) = K := by
   refine NonemptyCompacts.ext ?_
   simp only [coe_shift, coe_center, image_image, sub_add_cancel, image_id']
+
+/-- The interior of the centring `K - c K` is the image of the interior of `K` under
+`y ↦ y - c K`. -/
+theorem interior_center {E : Type*} [AddGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
+    interior (center c K : Set E) = (· - c K) '' interior (K : Set E) := by
+  rw [coe_center, ← Homeomorph.coe_subRight, Homeomorph.image_interior]
 
 end Center
 
@@ -271,6 +300,31 @@ theorem measurableSet_setOf_smul_inter_nonempty [MeasurableSpace M] [OpensMeasur
   have : BorelSpace (NonemptyCompacts α) := TauCeti.borelSpace_nonemptyCompacts α
   exact (isClosed_setOf_smul_inter_nonempty hF).measurableSet
 
+section Interior
+
+variable {X : Type*} [TopologicalSpace X] [T1Space X]
+
+/-- In a second-countable `T₁` space with measurable open sets, the pairs `(x, K)` of a point and a
+nonempty compact set with `x` in the interior of `K` form a measurable set for the product
+σ-algebra. -/
+theorem measurableSet_setOfPred_mem_interior [SecondCountableTopology X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] :
+    MeasurableSet {p : X × NonemptyCompacts X | p.1 ∈ interior (p.2 : Set X)} := by
+  have : BorelSpace (NonemptyCompacts X) := TauCeti.borelSpace_nonemptyCompacts X
+  obtain ⟨B, hBc, -, hB⟩ := exists_countable_basis X
+  -- The set is the union over the basic open sets `b` of the products of `b` with the closed set
+  -- of nonempty compact sets containing `b`.
+  have h : {p : X × NonemptyCompacts X | p.1 ∈ interior (p.2 : Set X)} =
+      ⋃ b ∈ B, b ×ˢ {K : NonemptyCompacts X | b ⊆ (K : Set X)} := by
+    ext ⟨x, K⟩
+    simp only [mem_ofPred_eq, mem_interior_iff_mem_nhds, hB.mem_nhds_iff, mem_iUnion, mem_prod,
+      exists_prop]
+  rw [h]
+  exact .biUnion hBc fun b hb ↦
+    (hB.isOpen hb).measurableSet.prod (NonemptyCompacts.isClosed_supersets b).measurableSet
+
+end Interior
+
 end TauCeti
 
 section Interior
@@ -285,7 +339,7 @@ open scoped Topology
 
 /-- In a T₁ space, if `x` has a countable neighbourhood basis, the nonempty compact sets
 having `x` in their interior form a measurable set. -/
-theorem measurableSet_setOf_mem_interior [T1Space X] (x : X)
+theorem measurableSet_setOfPred_const_mem_interior [T1Space X] (x : X)
     [(𝓝 x).IsCountablyGenerated] :
     MeasurableSet {K : NonemptyCompacts X | x ∈ interior (K : Set X)} := by
   have := borelSpace_nonemptyCompacts X
@@ -307,7 +361,7 @@ theorem measurableSet_setOf_interior_nonempty [T1Space X] [FirstCountableTopolog
     obtain ⟨x, hxK, hxD⟩ := hDd.inter_open_nonempty _ isOpen_interior hK
     exact ⟨x, hxD, hxK⟩
   rw [h]
-  exact .biUnion hD fun x _ ↦ measurableSet_setOf_mem_interior x
+  exact .biUnion hD fun x _ ↦ measurableSet_setOfPred_const_mem_interior x
 
 /-- Let `X` be a second-countable T₁ space with measurable open sets. For a measurable
 family `N` of measures on the nonempty compact sets, the pairs `(x, ω)` for
@@ -419,22 +473,6 @@ theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [Topologica
   ext x
   simp only [mem_preimage, mem_ofPred_eq, Set.vadd_inter_nonempty_iff', Set.mem_sub]
   aesop
-
-/-- A right-invariant measure of a nonempty compact set does not change under translations. -/
-theorem MeasureTheory.Measure.measure_coe_shift {E : Type*} [AddGroup E] [TopologicalSpace E]
-    [ContinuousAdd E] [MeasurableSpace E] [MeasurableAdd E] (μ : Measure E)
-    [μ.IsAddRightInvariant] (x : E) (K : NonemptyCompacts E) :
-    μ (NonemptyCompacts.shift (x, K) : Set E) = μ K := by
-  rw [NonemptyCompacts.coe_shift, image_add_right, measure_preimage_add_right]
-
-/-- For an s-finite measure `μ` on a second-countable Hausdorff space with measurable
-open sets, the measure `μ K` of a nonempty compact set depends measurably on `K`. -/
-theorem MeasureTheory.Measure.measurable_measure_coe_nonemptyCompacts {X : Type*}
-    [TopologicalSpace X] [T2Space X] [SecondCountableTopology X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] (μ : Measure X) [SFinite μ] :
-    Measurable fun K : NonemptyCompacts X ↦ μ K := by
-  have := TauCeti.borelSpace_nonemptyCompacts X
-  exact measurable_measure_prodMk_right NonemptyCompacts.isClosed_setOfPred_mem.measurableSet
 
 /-- For a measurable set `U` in a second-countable Hausdorff space with a continuous addition, the
 measure `μ ((· + x)⁻¹' U ∩ K)` of the part of `K` translated into `U` by `x` depends measurably on

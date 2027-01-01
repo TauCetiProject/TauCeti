@@ -233,6 +233,13 @@ theorem isRandomTessellation_const {T : Set (NonemptyCompacts E)} (hT : IsTessel
   ae_isFaceToFace := .of_forall fun _ ↦ hT'
   measurable_faceMeasure _ := measurable_const
 
+/-- A space with a random tessellation under a nonzero measure has a tessellation. -/
+theorem IsRandomTessellation.exists_isTessellation (hX : IsRandomTessellation P X) (hP : P ≠ 0) :
+    ∃ T : Set (NonemptyCompacts E), IsTessellation T :=
+  have : NeZero P := ⟨hP⟩
+  let ⟨ω, hT⟩ := hX.ae_isTessellation.exists
+  ⟨X ω, hT⟩
+
 /-- The image of a random tessellation under a continuous affine equivalence is a random
 tessellation. -/
 theorem IsRandomTessellation.image_map (hX : IsRandomTessellation P X) (e : E ≃ᴬ[ℝ] F) :

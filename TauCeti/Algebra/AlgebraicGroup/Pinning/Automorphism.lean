@@ -42,6 +42,10 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
   roots.
 * `TauCeti.Pinning.dualCotangentMap_rootVector`: the differential of a pinned automorphism
   permutes the simple root vectors.
+* `TauCeti.Pinning.conjAut_mem_pinnedAut`: conjugation by an isomorphism which matches two pinnings
+  carries pinned automorphisms to pinned automorphisms.
+* `TauCeti.Pinning.characterAction_injective_of_comapOfIso_injective`: the action on characters is
+  faithful if automorphisms are determined by the pinning to which they transport `P`.
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
 
@@ -77,6 +81,19 @@ def pinnedAut : Subgroup (Aut H) where
 theorem mem_pinnedAut_iff {σ : Aut H} :
     σ ∈ P.pinnedAut ↔ ∃ φ, P.comapOfIso σ.asIso = P.reindex φ := Iff.rfl
 
+variable {P} in
+/-- Conjugation by an isomorphism which matches two pinnings, up to reindexing, carries pinned
+automorphisms to pinned automorphisms. -/
+theorem conjAut_mem_pinnedAut {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
+    [Algebra.Smooth R L] {Q : Pinning R L r} {f : H ≅ L}
+    (hf : ∃ φ, Q.comapOfIso f = P.reindex φ) {σ : Aut H} (hσ : σ ∈ P.pinnedAut) :
+    f.conjAut σ ∈ Q.pinnedAut := by
+  obtain ⟨φ, hφ⟩ := hf
+  obtain ⟨ψ, hψ⟩ := P.mem_pinnedAut_iff.mp hσ
+  rw [mem_pinnedAut_iff, Iso.conjAut_apply]
+  exact ⟨_, comapOfIso_trans_eq_reindex (comapOfIso_trans_eq_reindex hφ hψ)
+    (comapOfIso_symm_eq_reindex hφ)⟩
+
 private theorem exists_reindex_eq (σ : P.pinnedAut) :
     ∃ φ, P.comapOfIso (σ : Aut H).asIso = P.reindex φ :=
   P.mem_pinnedAut_iff.mp σ.property
@@ -110,17 +127,15 @@ given by its action on the characters. -/
 theorem hom_comp_torus_coordinateMap (σ : P.pinnedAut) :
     (σ : Aut H).asIso.hom ≫ P.torus.coordinateMap =
       P.torus.coordinateMap ≫
-        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom := by
-  have h := congrArg (·.torus.coordinateMap) (P.comapOfIso_eq_reindex_characterAction σ)
-  simpa only [comapOfIso_torus, reindex_torus, SplitMaximalTorus.comapOfIso_coordinateMap,
-    SplitMaximalTorus.reindex_coordinateMap] using h
+        (SplitTorus.characterCoordinateRingIso R (P.characterAction σ).toAdd).hom :=
+  hom_comp_coordinateMap_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ)
 
 /-- **A pinned automorphism preserves the Borel subgroup of the pinning.** -/
 @[simp]
 theorem comapOfSurjective_borel (σ : P.pinnedAut) :
     P.borel.comapOfSurjective (σ : Aut H).asIso.hom.hom
-      (ConcreteCategory.bijective_of_isIso (σ : Aut H).asIso.hom).2 = P.borel := by
-  rw [← comapOfIso_borel, comapOfIso_eq_reindex_characterAction, reindex_borel]
+      (ConcreteCategory.bijective_of_isIso (σ : Aut H).asIso.hom).2 = P.borel :=
+  comapOfSurjective_borel_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ)
 
 /-- Pinned automorphisms permute the positive roots. -/
 @[simp]
@@ -139,8 +154,8 @@ theorem isPositiveRoot_characterAction_iff (σ : P.pinnedAut) (α : ULift.{u} (F
 theorem isSimpleRoot_characterAction_iff (σ : P.pinnedAut) (α : ULift.{u} (Fin r) →₀ ℤ) :
     P.torus.IsSimpleRoot P.borel ((P.characterAction σ).toAdd α) ↔
       P.torus.IsSimpleRoot P.borel α := by
-  rw [← P.isSimpleRoot_comapOfIso_iff (σ : Aut H).asIso, comapOfIso_eq_reindex_characterAction,
-    isSimpleRoot_reindex_iff, AddEquiv.symm_apply_apply]
+  rw [← isSimpleRoot_symm_iff_of_comapOfIso_eq_reindex (P.comapOfIso_eq_reindex_characterAction σ),
+    AddEquiv.symm_apply_apply]
 
 /-- **The differential of a pinned automorphism permutes the simple root vectors**: the differential
 of the coordinate map sends the root vector of a simple root `β` to the root vector of the simple
@@ -151,20 +166,25 @@ theorem dualCotangentMap_rootVector (σ : P.pinnedAut)
     Derivation.dualCotangentMap (σ : Aut H).asIso.hom.hom (P.rootVector β) =
       P.rootVector ⟨(P.characterAction σ).toAdd.symm β.val,
         (P.isSimpleRoot_characterAction_iff σ _).mp
-          (by rw [AddEquiv.apply_symm_apply]; exact β.property)⟩ := by
-  have h := rootVector_congr (P.comapOfIso_eq_reindex_characterAction σ) β.val
-    ((P.isSimpleRoot_comapOfIso_iff _ _).mpr β.property)
-    ((P.isSimpleRoot_reindex_iff _ _).mpr <| (P.isSimpleRoot_characterAction_iff σ _).mp
-      (by rw [AddEquiv.apply_symm_apply]; exact β.property))
-  rwa [comapOfIso_rootVector, reindex_rootVector] at h
+          (by rw [AddEquiv.apply_symm_apply]; exact β.property)⟩ :=
+  dualCotangentMap_rootVector_of_comapOfIso_eq_reindex
+    (P.comapOfIso_eq_reindex_characterAction σ) β
+
+/-- If an automorphism is determined by the pinning to which it transports `P`, then a pinned
+automorphism is determined by its action on the characters of the split maximal torus. -/
+theorem characterAction_injective_of_comapOfIso_injective {H : CommHopfAlgCat.{u} R}
+    [Algebra.Smooth R H] (P : Pinning R H r)
+    (hP : Function.Injective fun e : H ≅ H ↦ P.comapOfIso e) :
+    Function.Injective P.characterAction := by
+  intro σ τ h
+  refine Subtype.ext (Aut.isoEquiv.injective (hP ?_))
+  exact (P.comapOfIso_eq_reindex_characterAction σ).trans
+    (h ▸ (P.comapOfIso_eq_reindex_characterAction τ).symm)
 
 /-- **A pinned automorphism is determined by its action on the characters of the split maximal
 torus**, over a domain of characteristic zero. -/
 theorem characterAction_injective [IsDomain R] [CharZero R] :
-    Function.Injective P.characterAction := by
-  intro σ τ h
-  refine Subtype.ext (Aut.isoEquiv.injective (P.comapOfIso_injective ?_))
-  exact (P.comapOfIso_eq_reindex_characterAction σ).trans
-    (h ▸ (P.comapOfIso_eq_reindex_characterAction τ).symm)
+    Function.Injective P.characterAction :=
+  P.characterAction_injective_of_comapOfIso_injective P.comapOfIso_injective
 
 end TauCeti.Pinning
