@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.MeanValue
 public import TauCeti.Analysis.Normed.Module.Basic
 public import TauCeti.Topology.MetricSpace.Holder
@@ -175,6 +176,22 @@ theorem _root_.LipschitzWith.norm_differenceQuotient_le {C : ℝ≥0} {u : E →
   rw [differenceQuotient_apply, norm_smul, norm_inv]
   calc ‖t‖⁻¹ * ‖u (x + t • v) - u x‖ ≤ ‖t‖⁻¹ * (C * (‖t‖ * ‖v‖)) := by gcongr
     _ = C * ‖v‖ := by field_simp
+
+/-- A difference of a function under a translation by `t • v` with `‖t‖ ≤ 1` vanishes outside
+the closed `‖v‖`-thickening of its support. -/
+theorem sub_add_smul_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
+    {f : E → M} {t : ℝ} (ht : ‖t‖ ≤ 1) {x v : E}
+    (hx : x ∉ cthickening ‖v‖ (tsupport f)) : f (x + t • v) - f x = 0 := by
+  have h1 : f x = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
+  have h2 : f (x + t • v) = 0 := by
+    apply image_eq_zero_of_notMem_tsupport
+    intro h
+    apply hx
+    refine mem_cthickening_of_dist_le x (x + t • v) ‖v‖ _ h ?_
+    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
+    exact mul_le_of_le_one_left (norm_nonneg v) ht
+  rw [h1, h2, sub_self]
 
 /-- Hölder continuity of the derivative passes uniformly to directional difference quotients. -/
 theorem holderOnWith_differenceQuotient {U S : Set E}

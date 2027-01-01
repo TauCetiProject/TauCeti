@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
-public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Calculus.LineDeriv.DifferenceQuotient
 
 import Mathlib.Analysis.Calculus.FDeriv.Const
@@ -88,22 +87,6 @@ namespace LipschitzWith
 open Metric
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {u η : E → ℝ} {C D : ℝ≥0}
-
-/-- A difference of a function under a translation by `t • v` with `‖t‖ ≤ 1` vanishes outside
-the closed `‖v‖`-thickening of its support. -/
-theorem _root_.TauCeti.sub_add_smul_eq_zero_of_notMem_cthickening {M : Type*} [AddGroup M]
-    {f : E → M} {t : ℝ} (ht : ‖t‖ ≤ 1) {x v : E}
-    (hx : x ∉ cthickening ‖v‖ (tsupport f)) : f (x + t • v) - f x = 0 := by
-  have h1 : f x = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hx (self_subset_cthickening _ h)
-  have h2 : f (x + t • v) = 0 := by
-    apply image_eq_zero_of_notMem_tsupport
-    intro h
-    apply hx
-    refine mem_cthickening_of_dist_le x (x + t • v) ‖v‖ _ h ?_
-    rw [dist_eq_norm, sub_add_cancel_left, norm_neg, norm_smul]
-    exact mul_le_of_le_one_left (norm_nonneg v) ht
-  rw [h1, h2, sub_self]
 
 /-- The product of the directional derivatives of two Lipschitz functions, one of them compactly
 supported, is integrable. -/
