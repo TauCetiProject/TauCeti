@@ -21,7 +21,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ReducedForm
 
 Let a Lie group `G` act smoothly on a manifold `M` with a symplectic form `σ` and a moment map
 `μ : M → 𝔤*`, and let `K` be a compact subgroup of `G` preserving `σ`. At a singular value `c`
-the level `μ⁻¹(c)` is not a manifold, and neither is the singular reduced space `μ⁻¹(c) / G_c`.
+the level `μ⁻¹(c)` and the singular reduced space `μ⁻¹(c) / G_c` need not be manifolds.
 Following Lerman–Sjamaar and Bates–Lerman, it is stratified by orbit types: the points of the
 level with stabilizer `K` (and fixed tangent spaces of a given dimension) form a smooth piece
 `μ⁻¹(c) ∩ M_K` with tangent spaces `ker dμ ∩ (T M)^K`

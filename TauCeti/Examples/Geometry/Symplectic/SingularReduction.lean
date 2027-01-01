@@ -16,7 +16,7 @@ public import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
 /-!
 # Checks: singular reduction of `ℂ²` by a circle
 
-At a singular value of a moment map the reduced space `μ⁻¹(0) / G` is not a manifold, and
+At a singular value of a moment map the reduced space `μ⁻¹(0) / G` need not be a manifold, and
 singular reduction (Sjamaar–Lerman, Bates–Lerman) describes it as a stratified space whose strata
 are the images of the orbit-type pieces of the level, each with a reduced symplectic form. This
 file checks that description on the two circle actions on `ℂ²` at the singular value `0`.
