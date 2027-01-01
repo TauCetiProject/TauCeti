@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hamilton
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Legendre.Metric
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The kinetic Hamiltonian of a metric with constant coefficients
@@ -95,6 +97,33 @@ theorem hamiltonianVectorField_kineticHamiltonian_of_forall_apply_eq
   exact congrArg (fun v : E ↦ ((v, 0) : E × (E →L[ℝ] ℝ)))
     (sharp_eq_inverse_of_forall_apply_eq hg z.proj z.snd).symm
 
+/-- The integral curves of the field `(q, p) ↦ (S p, 0)` on a product of normed spaces are the lines
+`t ↦ (q + t S(p), p)`. -/
+private theorem isMIntegralCurve_apply_snd_zero_iff {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] (S : G → F) {c : ℝ → F × G} :
+    IsMIntegralCurve (I := 𝓘(ℝ, F × G)) c (fun y ↦ ((S y.2, 0) : F × G)) ↔
+      ∀ t, c t = ((c 0).1 + t • S (c 0).2, (c 0).2) := by
+  refine ⟨fun h t ↦ ?_, fun h ↦ isMIntegralCurve_iff_isIntegralCurve.2 fun t ↦ ?_⟩
+  · have h' := isMIntegralCurve_iff_isMIntegralCurveOn.1 h
+    have hfst (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.fst y v = v.1 :=
+      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_fst, ContinuousLinearMap.coe_fst'])
+    have hsnd (y v : F × G) : mvfderiv 𝓘(ℝ, F × G) Prod.snd y v = v.2 :=
+      (mvfderiv_eq_fderiv_apply _ y v).trans (by rw [fderiv_snd, ContinuousLinearMap.coe_snd'])
+    have hp (r : ℝ) : (c r).2 = (c 0).2 := by
+      simpa using h'.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.snd) (c := 0)
+        isPreconnected_univ (fun _ _ ↦ differentiableAt_snd.mdifferentiableAt)
+        (fun u _ ↦ hsnd (c u) (S (c u).2, 0))
+        (Set.mem_univ 0) (Set.mem_univ r)
+    refine Prod.ext ?_ (hp t)
+    simpa using h'.apply_eq_add_smul_of_mvfderiv_apply_eq (g := Prod.fst) (c := S (c 0).2)
+      isPreconnected_univ (fun _ _ ↦ differentiableAt_fst.mdifferentiableAt)
+      (fun u _ ↦ (hfst (c u) (S (c u).2, 0)).trans (congrArg S (hp u)))
+      (Set.mem_univ 0) (Set.mem_univ t)
+  · have h1 : HasDerivAt (fun t : ℝ ↦ (c 0).1 + t • S (c 0).2) (S (c 0).2) t := by
+      simpa using ((hasDerivAt_id' t).smul_const (S (c 0).2)).const_add (c 0).1
+    rw [h t, funext h]
+    exact h1.prodMk (hasDerivAt_const t (c 0).2)
+
 /-- **The Hamiltonian flow of a metric with constant coefficients is by straight lines.** A curve in
 `T*E` whose momentum at time `0` has sharp `u` is an integral curve of the Hamiltonian vector field
 of `½ g⁻¹(p, p)` exactly when its momentum is constant and its position moves on the line with
@@ -105,53 +134,23 @@ theorem isMIntegralCurve_kineticHamiltonian_iff_of_forall_apply_eq
     IsMIntegralCurve δ ((symplecticForm 𝓘(ℝ, E) E).hamiltonianVectorField g.kineticHamiltonian) ↔
       ∀ t, δ t = TotalSpace.mk' (E →L[ℝ] ℝ) ((δ 0).proj + t • u) (δ 0).snd := by
   let S : (E →L[ℝ] ℝ) →L[ℝ] E := B.inverse
-  let q : ℝ → E := fun t ↦ (δ t).proj
-  let p : ℝ → (E →L[ℝ] ℝ) := fun t ↦ (δ t).snd
-  obtain rfl : S (p 0) = u := (sharp_eq_inverse_of_forall_apply_eq hg _ (p 0)).symm.trans hu
-  -- In the global coordinates the integral-curve equation is `q' = S p`, `p' = 0`.
-  have hcoord : modelSpaceDiffeomorph E ∘ δ = fun t ↦ (q t, p t) :=
-    funext fun t ↦ modelSpaceDiffeomorph_apply E (δ t)
-  have hode : IsMIntegralCurve δ
-      ((symplecticForm 𝓘(ℝ, E) E).hamiltonianVectorField g.kineticHamiltonian) ↔
-      ∀ t, HasDerivAt (fun t ↦ (q t, p t)) (S (p t), (0 : E →L[ℝ] ℝ)) t := by
-    have hconj := (modelSpaceDiffeomorph E).isMIntegralCurveOn_comp_iff (by simp)
-      (X := (symplecticForm 𝓘(ℝ, E) E).hamiltonianVectorField g.kineticHamiltonian)
-      (Y := fun y ↦ ((S y.2, 0) : E × (E →L[ℝ] ℝ))) (γ := δ) (s := Set.univ) fun z ↦ by
-        rw [mfderiv_modelSpaceDiffeomorph_apply,
-          hamiltonianVectorField_kineticHamiltonian_of_forall_apply_eq hg,
-          modelSpaceDiffeomorph_apply]
-        exact congrArg (fun v : E ↦ ((v, 0) : E × (E →L[ℝ] ℝ)))
-          (sharp_eq_inverse_of_forall_apply_eq hg z.proj z.snd)
-    rw [hcoord] at hconj
-    refine isMIntegralCurve_iff_isMIntegralCurveOn.trans (hconj.symm.trans
-      (isMIntegralCurve_iff_isMIntegralCurveOn.symm.trans ?_))
-    exact isMIntegralCurve_iff_isIntegralCurve
-  have hline : (∀ t, δ t = TotalSpace.mk' (E →L[ℝ] ℝ) ((δ 0).proj + t • S (p 0)) (δ 0).snd) ↔
-      ∀ t, q t = q 0 + t • S (p 0) ∧ p t = p 0 := by
-    refine forall_congr' fun t ↦ (modelSpaceDiffeomorph E).injective.eq_iff.symm.trans ?_
-    rw [Diffeomorph.coe_toEquiv, modelSpaceDiffeomorph_apply, modelSpaceDiffeomorph_apply]
-    exact Prod.ext_iff
-  rw [hode, hline]
-  refine ⟨fun h t ↦ ?_, fun h t ↦ ?_⟩
-  · have hp' (t : ℝ) : HasDerivAt p 0 t :=
-      (ContinuousLinearMap.snd ℝ E (E →L[ℝ] ℝ)).hasFDerivAt.comp_hasDerivAt t (h t)
-    have hp (t : ℝ) : p t = p 0 :=
-      is_const_of_deriv_eq_zero (fun t ↦ (hp' t).differentiableAt) (fun t ↦ (hp' t).deriv) t 0
-    have hq (t : ℝ) : HasDerivAt (fun t ↦ q t - t • S (p 0)) 0 t := by
-      have h1 : HasDerivAt q (S (p t)) t :=
-        (ContinuousLinearMap.fst ℝ E (E →L[ℝ] ℝ)).hasFDerivAt.comp_hasDerivAt t (h t)
-      have h2 : HasDerivAt (fun t ↦ q t - t • S (p 0)) (S (p t) - (1 : ℝ) • S (p 0)) t :=
-        h1.sub ((hasDerivAt_id' t).smul_const (S (p 0)))
-      rwa [hp t, one_smul, sub_self] at h2
-    have h0 := is_const_of_deriv_eq_zero (fun t ↦ (hq t).differentiableAt)
-      (fun t ↦ (hq t).deriv) t 0
-    rw [zero_smul, sub_zero, sub_eq_iff_eq_add] at h0
-    exact ⟨h0, hp t⟩
-  · have hqp : (fun t ↦ (q t, p t)) = fun t ↦ (q 0 + t • S (p 0), p 0) :=
-      funext fun t ↦ Prod.ext (h t).1 (h t).2
-    rw [hqp, (h t).2]
-    have h1 : HasDerivAt (fun t : ℝ ↦ q 0 + t • S (p 0)) (S (p 0)) t := by
-      simpa using ((hasDerivAt_id' t).smul_const (S (p 0))).const_add (q 0)
-    exact h1.prodMk (hasDerivAt_const t (p 0))
+  obtain rfl : S (δ 0).snd = u :=
+    (sharp_eq_inverse_of_forall_apply_eq hg _ (δ 0).snd).symm.trans hu
+  -- In the global coordinates `(q, p)` the vector field is `(S p, 0)`.
+  have hconj := (modelSpaceDiffeomorph E).isMIntegralCurveOn_comp_iff (by simp)
+    (X := (symplecticForm 𝓘(ℝ, E) E).hamiltonianVectorField g.kineticHamiltonian)
+    (Y := fun y ↦ ((S y.2, 0) : E × (E →L[ℝ] ℝ))) (γ := δ) (s := Set.univ) fun z ↦ by
+      rw [mfderiv_modelSpaceDiffeomorph_apply,
+        hamiltonianVectorField_kineticHamiltonian_of_forall_apply_eq hg,
+        modelSpaceDiffeomorph_apply]
+      exact congrArg (fun v : E ↦ ((v, 0) : E × (E →L[ℝ] ℝ)))
+        (sharp_eq_inverse_of_forall_apply_eq hg z.proj z.snd)
+  refine isMIntegralCurve_iff_isMIntegralCurveOn.trans <| hconj.symm.trans <|
+    isMIntegralCurve_iff_isMIntegralCurveOn.symm.trans <|
+    (isMIntegralCurve_apply_snd_zero_iff S).trans <|
+    forall_congr' fun t ↦ Iff.trans ?_ (modelSpaceDiffeomorph E).injective.eq_iff
+  simp only [Diffeomorph.coe_toEquiv, Function.comp_apply, modelSpaceDiffeomorph_apply]
+  -- The fibres of `T*E` are `E →L[ℝ] ℝ` by definition, so the two sides are the same equation.
+  exact Iff.rfl
 
 end TauCeti.Manifold.ContMDiffNondegenerateMetric

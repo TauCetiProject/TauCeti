@@ -51,6 +51,8 @@ introduced locally with `have`.
 * `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray`
   and `CovariantDerivative.IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq`: **uniqueness of
   geodesics** on a preconnected parameter set, whose endpoints may belong to it.
+* `CovariantDerivative.IsGeodesicOn.curveVelocityWithin_ne_zero`: a geodesic whose velocity is
+  nonzero at one parameter has nonzero velocity throughout.
 * `CovariantDerivative.isGeodesicOn_maximalGeodesic` and
   `CovariantDerivative.IsGeodesicOn.eqOn_maximalGeodesic`: the maximal geodesic is a geodesic and
   extends every geodesic with the same initial data on an open interval containing `0`.
@@ -263,6 +265,20 @@ theorem IsGeodesicOn.eqOn_curveVelocityLiftWithin
     (h : curveVelocityLiftWithin I γ s a = curveVelocityLiftWithin I δ s a) :
     EqOn (curveVelocityLiftWithin I γ s) (curveVelocityLiftWithin I δ s) s :=
   hγ.eqOn_curveVelocityLiftWithin_of_contMDiff_geodesicSpray cov.contMDiff_geodesicSpray hδ hs ha h
+
+/-- **The velocity of a geodesic vanishes nowhere or everywhere.** A geodesic of a `C¹` connection
+on a smooth Hausdorff manifold, on a preconnected parameter set, whose velocity is nonzero at one
+parameter has nonzero velocity at every parameter. -/
+theorem IsGeodesicOn.curveVelocityWithin_ne_zero
+    (hγ : cov.IsGeodesicOn γ s) (hs : IsPreconnected s) (ha : a ∈ s) (hb : b ∈ s)
+    (h : curveVelocityWithin I γ s a ≠ 0) : curveVelocityWithin I γ s b ≠ 0 := by
+  intro h0
+  -- Otherwise `γ` has the velocity lift of the constant geodesic at `γ b`.
+  have hlift := hγ.eqOn_curveVelocityLiftWithin
+    (cov.isGeodesicOn_const hγ.uniqueDiffOn (γ b)) hs hb
+    (by rw [curveVelocityLiftWithin_const, curveVelocityLiftWithin_apply, h0]) ha
+  rw [curveVelocityLiftWithin_const, curveVelocityLiftWithin_apply] at hlift
+  exact h (congrArg (fun z : TangentBundle I M ↦ (z.snd : E)) hlift)
 
 /-- **Uniqueness of geodesics.** Two geodesics of a `C¹` connection on a smooth Hausdorff manifold,
 on a preconnected parameter set, with the same position and velocity at one parameter, agree. That

@@ -32,9 +32,7 @@ differential `(s, y) ↦ a s + ⟪b, y⟫` is `(-a, b)`, and `g⁻¹(du, du) = -
 
 ## Main results
 
-* `TauCeti.Manifold.sharp_minkowskiMetric_of_forall_apply_eq` and
-  `TauCeti.Manifold.gradient_minkowskiMetric_of_hasFDerivAt`: the sharp map and the gradient on
-  Minkowski space.
+* `TauCeti.Manifold.gradient_minkowskiMetric_of_hasFDerivAt`: the gradient on Minkowski space.
 * `TauCeti.Manifold.isOpticalFunctionOn_fst_sub`: `t - f(x)` is optical where the spatial gradient
   of `f` has norm one.
 * `TauCeti.Manifold.isOpticalFunctionOn_fst_sub_inner` and
@@ -62,26 +60,14 @@ open ContMDiffNondegenerateMetric LorentzianMetric
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {k : ℕ∞ω}
 
-/-- **The sharp map on Minkowski space.** The covector `(s, y) ↦ a s + ⟪b, y⟫` has sharp
-`(-a, b)`. -/
-theorem sharp_minkowskiMetric_of_forall_apply_eq {p : ℝ × E} {a : ℝ} {b : E}
-    {φ : ℝ × E →L[ℝ] ℝ} (hφ : ∀ v : ℝ × E, φ v = a * v.1 + ⟪b, v.2⟫_ℝ) :
-    (minkowskiMetric E k).val.sharp p (φ : ℝ × E →ₗ[ℝ] ℝ) = ((-a, b) : ℝ × E) := by
-  refine (((minkowskiMetric E k).val.eq_sharp_iff p _ _).2 fun w ↦ ?_).symm
-  rw [val_apply]
-  -- Read the tangent vector `w` as an element of `ℝ × E`.
-  have key (v : ℝ × E) : minkowskiForm E (-a, b) v = φ v := by simp [hφ]
-  exact (minkowskiMetric_apply p _ w).trans (key w)
-
 /-- **The gradient on Minkowski space.** A function whose differential at `p` is
 `(s, y) ↦ a s + ⟪b, y⟫` has gradient `(-a, b)` at `p`. -/
 theorem gradient_minkowskiMetric_of_hasFDerivAt {u : ℝ × E → ℝ} {p : ℝ × E} {a : ℝ} {b : E}
     {φ : ℝ × E →L[ℝ] ℝ} (hu : HasFDerivAt u φ p) (hφ : ∀ v : ℝ × E, φ v = a * v.1 + ⟪b, v.2⟫_ℝ) :
     (minkowskiMetric E k).val.gradient u p = ((-a, b) : ℝ × E) := by
   rw [gradient_def, ← sharp_minkowskiMetric_of_forall_apply_eq (k := k) (p := p) hφ]
-  exact congrArg _ (LinearMap.ext fun w ↦ by
-    rw [ContinuousLinearMap.coe_coe, mvfderiv_eq_fderiv_apply, hu.fderiv]
-    rfl)
+  exact congrArg _ (LinearMap.ext fun w ↦
+    (mvfderiv_eq_fderiv_apply u p w).trans (DFunLike.congr_fun hu.fderiv w))
 
 /-! ### Screen spaces -/
 
