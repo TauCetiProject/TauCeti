@@ -181,8 +181,8 @@ section KerSup
 variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
   {f : G →* G'} {Γ : Subgroup G} {Γ' : Subgroup G'} [DiscreteTopology Γ']
 
-/-- If a continuous homomorphism `f` maps the subgroup `Γ` into a discrete subgroup, then the
-subgroup `ker f · Γ` is closed. -/
+/-- If a continuous homomorphism `f` to a `T₁` topological group maps the subgroup `Γ` into a discrete
+subgroup, then the subgroup `ker f · Γ` is closed. -/
 theorem MonoidHom.isClosed_ker_sup [IsTopologicalGroup G'] [T1Space G'] (hf : Continuous f)
     (hΓ : Γ.map f ≤ Γ') : IsClosed ((f.ker ⊔ Γ : Subgroup G) : Set G) := by
   have : DiscreteTopology (Γ.map f) := .of_subset ‹DiscreteTopology Γ'› hΓ

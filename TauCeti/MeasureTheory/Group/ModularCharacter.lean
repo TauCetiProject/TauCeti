@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Measure.WithDensity
 public import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.Topology
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Instances.NNReal
 
 /-!
@@ -818,14 +819,9 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_smul [SigmaCompactSpace G]
     μ.map (a * ·) = Measure.modularCharacter a⁻¹ • μ := by
   by_cases hμ : μ = 0
   · simp [hμ]
-  -- Some compact set has positive measure for the left invariant measure `μ.inv`.
-  obtain ⟨n, hn⟩ : ∃ n, μ.inv (compactCovering G n) ≠ 0 := by
-    by_contra! h
-    have h0 := measure_iUnion_null h
-    rw [iUnion_compactCovering, Measure.measure_univ_eq_zero] at h0
-    exact (Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ h0
-  have := isOpenPosMeasure_of_mulLeftInvariant_of_compact _
-    (isCompact_compactCovering G n) hn
+  obtain ⟨K, hK, hKμ⟩ := μ.inv.exists_isCompact_measure_ne_zero <|
+    (Measure.map_ne_zero_iff measurable_inv.aemeasurable).2 hμ
+  have := isOpenPosMeasure_of_mulLeftInvariant_of_compact K hK hKμ
   have : μ.inv.IsHaarMeasure := {}
   have he := Measure.map_right_mul_eq_modularCharacter_smul_of_sigmaCompactSpace μ.inv a⁻¹
   calc

@@ -66,7 +66,7 @@ Haar measure on any of them is right invariant.
   are products of the local ones.
 * `TauCeti.AdelicPoints.modularCharacter_eq_adjointModulus`: the modular character of `G(𝔸_K)` is
   the modulus of `G`.
-* `TauCeti.AdelicPoints.modularCharacter_diagonal`,
+* `TauCeti.AdelicPoints.modularCharacter_diagonal_eq_one`,
   `TauCeti.AdelicPoints.modularCharacter_normOne_eq_one`: it is trivial on `G(K)`, and
   `G(𝔸_K)^1` is unimodular.
 * `MeasureTheory.Measure.isMulRightInvariant_normOne`: Haar measures on `G(𝔸_K)^1` are right
@@ -183,7 +183,7 @@ theorem modularCharacter_eq_adjointModulus (x : AdelicPoints (𝓞 K) K H) :
 
 /-- The modular character of `G(𝔸_K)` is trivial at rational points, by the product formula. -/
 @[simp]
-theorem modularCharacter_diagonal (γ : WithConv (H →ₐ[K] K)) :
+theorem modularCharacter_diagonal_eq_one (γ : WithConv (H →ₐ[K] K)) :
     modularCharacter (diagonal (𝓞 K) K H γ) = 1 := by
   simp [modularCharacter_eq_adjointModulus]
 
@@ -191,7 +191,7 @@ theorem modularCharacter_diagonal (γ : WithConv (H →ₐ[K] K)) :
 theorem range_diagonal_le_ker_modularCharacter :
     (diagonal (𝓞 K) K H).range ≤ (modularCharacter (G := AdelicPoints (𝓞 K) K H)).ker := by
   rintro _ ⟨γ, rfl⟩
-  exact MonoidHom.mem_ker.2 (modularCharacter_diagonal γ)
+  exact MonoidHom.mem_ker.2 (modularCharacter_diagonal_eq_one γ)
 
 /-- **The norm-one group `G(𝔸_K)^1` is unimodular**, for every affine group `G` of finite type over
 a number field `K`. -/
@@ -199,6 +199,11 @@ a number field `K`. -/
 theorem modularCharacter_normOne_eq_one (x : normOne K H) : modularCharacter x = 1 := by
   rw [← Subgroup.modularCharacter_coe_of_normal, modularCharacter_eq_adjointModulus,
     adjointModulus_eq_one_of_mem_normOne x.property, Units.val_one]
+
+/-- The modular character of `G(𝔸_K)^1` is trivial on `G(K)`. -/
+theorem rationalSubgroupOfNormOne_le_ker_modularCharacter :
+    rationalSubgroupOfNormOne K H ≤ (modularCharacter (G := normOne K H)).ker :=
+  fun γ _ ↦ MonoidHom.mem_ker.2 (modularCharacter_normOne_eq_one γ)
 
 /-- Every Haar measure on `G(𝔸_K)^1` is right invariant, for every affine group `G` of finite type
 over a number field `K`. -/

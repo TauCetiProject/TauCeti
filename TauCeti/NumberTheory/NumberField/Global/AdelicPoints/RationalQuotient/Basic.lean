@@ -36,8 +36,9 @@ multiplication, and right translation by `g` is the action of `MulOpposite.op g`
 * `MeasureTheory.Measure.exists_isFundamentalDomain_range_diagonal`,
   `MeasureTheory.Measure.exists_isFundamentalDomain_rationalSubgroupOfNormOne`: Borel fundamental
   domains for `G(K)` on `G(𝔸_K)` and on `G(𝔸_K)^1`.
-* `MeasureTheory.Measure.smulInvariantMeasure_range_diagonal`: right Haar measures on `G(𝔸_K)` are
-  invariant under left multiplication by `G(K)`.
+* `MeasureTheory.Measure.smulInvariantMeasure_range_diagonal`,
+  `MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne`: right Haar measures on
+  `G(𝔸_K)` and on `G(𝔸_K)^1` are invariant under left multiplication by `G(K)`.
 * `MeasureTheory.Measure.exists_unique_measure_range_diagonal`,
   `MeasureTheory.Measure.exists_unique_measure_rationalSubgroupOfNormOne`: the invariant measures on
   `G(K)\G(𝔸_K)` and `G(K)\G(𝔸_K)^1`, characterized by unfolding and equal to the image of Haar
@@ -127,6 +128,12 @@ section NormOne
 variable [MeasurableSpace (normOne K H)] [BorelSpace (normOne K H)] (μ : Measure (normOne K H))
   [μ.IsMulRightInvariant] [IsFiniteMeasureOnCompacts μ]
 
+/-- A right Haar measure on `G(𝔸_K)^1` is invariant under left multiplication by `G(K)`. -/
+instance _root_.MeasureTheory.Measure.smulInvariantMeasure_rationalSubgroupOfNormOne :
+    SMulInvariantMeasure (rationalSubgroupOfNormOne K H) (normOne K H) μ :=
+  Subgroup.smulInvariantMeasure_of_le_ker_modularCharacter
+    rationalSubgroupOfNormOne_le_ker_modularCharacter μ
+
 /-- The quotient measure on `G(K)\G(𝔸_K)^1` of a right Haar measure on `G(𝔸_K)^1` is invariant under
 right translation. -/
 instance
@@ -134,8 +141,8 @@ instance
     SMulInvariantMeasure (normOne K H)ᵐᵒᵖ
       (orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H))
       ((count : Measure (rationalSubgroupOfNormOne K H)).quotientMeasure μ) :=
-  Subgroup.smulInvariantMeasure_quotientMeasure_count _ μ fun γ _ ↦
-    MonoidHom.mem_ker.2 (modularCharacter_normOne_eq_one γ)
+  Subgroup.smulInvariantMeasure_quotientMeasure_count _ μ
+    rationalSubgroupOfNormOne_le_ker_modularCharacter
 
 /-- **The invariant measure on `G(K)\G(𝔸_K)^1`**, for an affine group `G` of finite type over a
 number field `K` and a right Haar measure `μ` on `G(𝔸_K)^1`, which is the same as a left Haar
@@ -150,8 +157,8 @@ theorem _root_.MeasureTheory.Measure.exists_unique_measure_rationalSubgroupOfNor
         (orbitRel.Quotient (rationalSubgroupOfNormOne K H) (normOne K H)) ρ ∧
       ∀ f : normOne K H → ℝ, Continuous f → HasCompactSupport f →
         ∫ g, f g ∂μ = ∫ q, ∑' γ : rationalSubgroupOfNormOne K H, f (γ * q.out) ∂ρ :=
-  Subgroup.exists_unique_quotientMeasure_count _ μ fun γ _ ↦
-    MonoidHom.mem_ker.2 (modularCharacter_normOne_eq_one γ)
+  Subgroup.exists_unique_quotientMeasure_count _ μ
+    rationalSubgroupOfNormOne_le_ker_modularCharacter
 
 end NormOne
 

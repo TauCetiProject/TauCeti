@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FundamentalDomain
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Center
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RationalQuotient.Center
 import TauCeti.MeasureTheory.Group.FundamentalDomain

@@ -107,7 +107,8 @@ private theorem exists_ker_eq_quotientPointsSubgroup (hI : I.IsNormal) :
       (p : A ⟶ H), kernelHopfIdeal p = I :=
     ⟨_, hI.finiteType_coinvariants, coinvariantsι hI, kernelHopfIdeal_coinvariantsι hI⟩
   refine ⟨A, hA, p.hom.mapDomain, BialgHom.continuous_mapDomain _, ?_, ?_⟩
-  · exact (quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor p (.of K _)).symm
+  · -- On points, `mapPointsFunctor p` is `p.hom.mapDomain` by definition.
+    exact (quotientPointsSubgroup_kernelHopfIdeal_eq_ker_mapPointsFunctor p (.of K _)).symm
   · rintro _ ⟨_, ⟨γ, rfl⟩, rfl⟩
     exact ⟨p.hom.mapDomain γ, (mapDomain_diagonal (𝓞 K) p.hom γ).symm⟩
 
