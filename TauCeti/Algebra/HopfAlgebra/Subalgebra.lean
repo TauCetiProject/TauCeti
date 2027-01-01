@@ -38,7 +38,8 @@ flatness hypotheses, `hA.hopfAlgebra` supplies the restricted Hopf structure and
 `hA.valBialgHom` its inclusion.
 For a bialgebra homomorphism `f : K →ₐc[R] H` with `hf : ∀ x, f x ∈ A`,
 `hA.codRestrict f hf` is the corestriction to `A`; `hA.coe_codRestrict_apply f hf x`
-identifies its value in `H` with `f x`.
+identifies its value in `H` with `f x`. For a Hopf subalgebra `B` with `h : A ≤ B` and
+`hB : B.IsHopfSubalgebra`, flat over `R`, `hA.inclusion hB h` is the inclusion `A → B`.
 
 Install the restricted structure locally with `letI : HopfAlgebra R A := hA.hopfAlgebra`.
 Then `hA.comul_apply x`, `hA.counit_apply x`, and `hA.coe_antipode_apply x` identify its
@@ -60,6 +61,8 @@ and the antipode is read off from its inverse.
   and the range of a bialgebra morphism of Hopf algebras are Hopf subalgebras.
 * `Subalgebra.IsHopfSubalgebra.hopfAlgebra`: the restricted Hopf algebra structure, under
   flatness.
+* `Subalgebra.IsHopfSubalgebra.inclusion`: the inclusion of a Hopf subalgebra in a larger one, as
+  a homomorphism of bialgebras.
 * `Subalgebra.IsHopfSubalgebra.of_finiteDimensional`: over a field, a finite-dimensional
   subalgebra of a commutative Hopf algebra stable under comultiplication is a Hopf subalgebra.
 * `TauCeti.CommHopfAlgCat.HopfSubalgebra`: the Hopf subalgebras, ordered by inclusion.
@@ -318,6 +321,56 @@ theorem coe_codRestrict_apply {K : Type*} [Semiring K] [Bialgebra R K]
   let : HopfAlgebra R A := hA.hopfAlgebra
   rw [← hA.valBialgHom_apply, codRestrict]
   exact BialgHom.codRestrictOfInjective_comp_apply f hA.valBialgHom _ _ x
+
+variable {B : Subalgebra R H} [Module.Flat R B] (hB : B.IsHopfSubalgebra) (h : A ≤ B)
+
+/-- The inclusion of a Hopf subalgebra `A` in a Hopf subalgebra `B` that contains it, as a
+homomorphism of bialgebras. -/
+noncomputable def inclusion :
+    letI := hA.hopfAlgebra
+    letI := hB.hopfAlgebra
+    A →ₐc[R] B :=
+  letI := hA.hopfAlgebra
+  hB.codRestrict hA.valBialgHom fun x ↦ h (hA.valBialgHom_apply x ▸ x.property)
+
+/-- The inclusion `A → B` does not change the element of `H`. -/
+@[simp]
+theorem coe_inclusion_apply (x : A) :
+    letI := hA.hopfAlgebra
+    letI := hB.hopfAlgebra
+    (hA.inclusion hB h x : H) = x :=
+  letI := hA.hopfAlgebra
+  (hB.coe_codRestrict_apply hA.valBialgHom _ x).trans (hA.valBialgHom_apply x)
+
+/-- The algebra homomorphism underlying the inclusion `A → B` is `Subalgebra.inclusion`. -/
+@[simp]
+theorem inclusion_toAlgHom :
+    letI := hA.hopfAlgebra
+    letI := hB.hopfAlgebra
+    (hA.inclusion hB h).toAlgHom = Subalgebra.inclusion h :=
+  letI := hA.hopfAlgebra
+  letI := hB.hopfAlgebra
+  AlgHom.ext fun x ↦ Subtype.ext <| by
+    rw [BialgHom.coe_toAlgHom, hA.coe_inclusion_apply hB h, Subalgebra.coe_inclusion]
+
+/-- The inclusion `A → B` followed by the inclusion `B → H` is the inclusion `A → H`. -/
+@[simp]
+theorem valBialgHom_comp_inclusion :
+    letI := hA.hopfAlgebra
+    letI := hB.hopfAlgebra
+    hB.valBialgHom.comp (hA.inclusion hB h) = hA.valBialgHom :=
+  letI := hA.hopfAlgebra
+  letI := hB.hopfAlgebra
+  BialgHom.ext fun x ↦ by
+    rw [BialgHom.comp_apply, hB.valBialgHom_apply, hA.coe_inclusion_apply hB h,
+      hA.valBialgHom_apply]
+
+/-- The inclusion `A → B` is injective. -/
+theorem inclusion_injective :
+    letI := hA.hopfAlgebra
+    letI := hB.hopfAlgebra
+    Function.Injective (hA.inclusion hB h) := fun x y hxy ↦
+  Subtype.ext <| by rw [← hA.coe_inclusion_apply hB h x, hxy, hA.coe_inclusion_apply hB h y]
 
 end IsHopfSubalgebra
 

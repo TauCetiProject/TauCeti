@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Borel.Basic
 
+import Mathlib.Algebra.DirectSum.Finsupp
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerIndependence
@@ -26,6 +27,7 @@ This file shows that `P_i = ∑ₙ B_R Eᵢ^(n)`, because Lusztig's commutation 
 `Eᵢ^(m)` to the right of the generators of `B_R`. The `Eᵢ^(n)` are linearly independent over `B_R`
 by `QuantizedEnvelopingAlgebra.linearIndependent_specializedNegativeBorel_specializedDividedE`. So
 `P_i` is a free left `B_R`-module with basis the `Eᵢ^(n)`, for every `R`, also at a root of unity.
+As an `R`-module, `P_i` is a direct sum of copies of `B_R`, so it is flat if `B_R` is flat.
 
 ## Main definitions
 
@@ -39,6 +41,8 @@ by `QuantizedEnvelopingAlgebra.linearIndependent_specializedNegativeBorel_specia
   span of the `Eᵢ^(n)` over `B_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_linearCombination_specializedDividedE_eq`: every
   element of `P_i` is `∑ₙ bₙ Eᵢ^(n)` for unique `bₙ ∈ B_R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.flat_specializedMinimalParabolic`: `P_i` is flat over `R` if
+  `B_R` is.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedMinimalParabolic_eq_top`: if `i` is the only simple
   root, then `P_i = U_R`.
 
@@ -73,7 +77,7 @@ theorem specializedMinimalParabolic_le_iff {S : Subalgebra R (IntegralFormBaseCh
     specializedMinimalParabolic D R i ≤ S ↔
       specializedNegativeBorel D R ≤ S ∧ ∀ n, specializedDividedE D R i n ∈ S := by
   rw [specializedMinimalParabolic_def, sup_le_iff, Algebra.adjoin_le_iff, Set.range_subset_iff]
-  rfl
+  simp only [SetLike.mem_coe]
 
 theorem specializedNegativeBorel_le_specializedMinimalParabolic :
     specializedNegativeBorel D R ≤ specializedMinimalParabolic D R i :=
@@ -158,6 +162,26 @@ theorem existsUnique_linearCombination_specializedDividedE_eq {x : IntegralFormB
       i).mem_span_range_iff_existsUnique x).1 (mem_specializedMinimalParabolic_iff_mem_span.1 hx)
 
 variable (D R i)
+
+/-- `P_i` is flat over `R` if `B_R` is, because it is a direct sum of copies of `B_R`. -/
+instance flat_specializedMinimalParabolic [Module.Flat R (specializedNegativeBorel D R)] :
+    Module.Flat R (specializedMinimalParabolic D R i) := by
+  let f : (ℕ →₀ B_R) →ₗ[R] IntegralFormBaseChange D R :=
+    (Finsupp.linearCombination B_R (specializedDividedE D R i)).restrictScalars R
+  have hf : Function.Injective f := by
+    unfold f
+    rw [LinearMap.coe_restrictScalars]
+    exact (linearIndependent_specializedNegativeBorel_specializedDividedE D R
+      i).finsuppLinearCombination_injective
+  have hr : LinearMap.range f = Subalgebra.toSubmodule (specializedMinimalParabolic D R i) := by
+    unfold f
+    ext x
+    rw [LinearMap.range_restrictScalars, Submodule.restrictScalars_mem,
+      Finsupp.range_linearCombination, Subalgebra.mem_toSubmodule,
+      mem_specializedMinimalParabolic_iff_mem_span]
+  have : Module.Flat R (ℕ →₀ B_R) := .of_linearEquiv (finsuppLEquivDirectSum R B_R ℕ)
+  exact .of_linearEquiv (((LinearEquiv.ofInjective f hf).trans (LinearEquiv.ofEq _ _ hr)).trans
+    (Subalgebra.toSubmoduleEquiv _)).symm
 
 /-- If `i` is the only simple root, then `P_i` is the whole algebra `U_R`. -/
 theorem specializedMinimalParabolic_eq_top [Subsingleton ι] :
