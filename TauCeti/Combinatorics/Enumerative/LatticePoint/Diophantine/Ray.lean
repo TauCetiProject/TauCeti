@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Submonoid.CompletelyFundamental
 public import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Cone
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Primitive
+import TauCeti.Data.Int.Cast.Pi
 import TauCeti.Geometry.Toric.Algebraic.Ray.CompletelyFundamental
 
 /-!

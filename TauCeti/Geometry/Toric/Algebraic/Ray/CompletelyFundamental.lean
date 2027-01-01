@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Group.Submonoid.CompletelyFundamental
 public import TauCeti.Geometry.Convex.Cone.LatticePoints
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Primitive
 import TauCeti.Geometry.Toric.Algebraic.Cone.Finiteness
-import TauCeti.Geometry.Toric.Algebraic.FanRing.Cone
 import TauCeti.Geometry.Toric.Algebraic.Ray.Generation
 
 /-!
@@ -91,7 +90,8 @@ theorem isCompletelyFundamental_latticePoints_iff (hi : IsIntegralLattice i)
     (T := Set.range (primitiveGenerator hi hσ)) (Set.forall_mem_range.2 fun ρ => ?_) ?_
   · have hρ := ρ.val.isFaceOf
     refine ((isCompletelyFundamental_iff_of_addSaturated_comap
-      (PointedCone.latticePoints_mono hρ.le i) (addSaturated_comap_subtype_latticePoints i
+      (PointedCone.latticePoints_mono hρ.le i)
+      (PointedCone.addSaturated_comap_subtype_latticePoints i
         ((inf_eq_left.2 hρ.le).symm ▸ hρ))).1 ?_).1
     rw [(isPrimitiveGenerator_primitiveGenerator hi hσ ρ).latticePoints_eq_multiples hi
       (hσ.face ρ.val).salient]
