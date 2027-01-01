@@ -11,6 +11,9 @@ public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 import TauCeti.Algebra.Coalgebra.Convolution.Points
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Topology.Algebra.Group.Basic
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
@@ -29,10 +32,15 @@ this scheme is.
 
 The limit homomorphism `P(λ)(A) → Z(λ)(A)` evaluates points at the constant coefficients of
 universal conjugation, so it is continuous, and the inclusion of `Z(λ)(A)` is a continuous section.
-If `A` is a topological semiring, this homomorphism is an open quotient map, and it is also a limit
-for the topology of `A`: if `t` is a unit that tends to `0` in `A`, then `λ(t) g λ(t)⁻¹` tends to
-the limit of `g`. If moreover `0` is a limit of units of `A`, a smooth character of `G(A)` has the
-same value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`.
+If the multiplication of `G(A)` is separately continuous, this homomorphism is an open quotient map.
+This is the case if `A` is a topological semiring, and then the homomorphism is also a limit for the
+topology of `A`: if `t` is a unit that tends to `0` in `A`, then `λ(t) g λ(t)⁻¹` tends to the limit
+of `g`. If moreover `0` is a limit of units of `A`, a smooth character of `G(A)` has the same value
+at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ)(A)`.
+
+The results on the limit as a continuous open homomorphism are modelled on those of
+`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection` for the standard parabolic
+subgroups of `GL m R`.
 
 ## Main definitions
 
@@ -41,15 +49,15 @@ same value at a point of `P(λ)(A)` and at its limit, and it is trivial on `U(λ
 
 ## Main results
 
-* `TauCeti.Cocharacter.continuous_coeff_conjugate`: the coefficients of the universal conjugate
-  `λ(T) g λ(T)⁻¹` depend continuously on `g`.
+* `BialgHom.continuous_coeff_conjugate`: the coefficients of the universal conjugate `λ(T) g λ(T)⁻¹`
+  depend continuously on `g`.
 * `BialgHom.continuous_pointsHom`: a cocharacter is continuous on points.
 * `BialgHom.isClosed_parabolic`, `BialgHom.isClosed_unipotent`: `P(λ)(A)` and `U(λ)(A)` are closed
   in `G(A)` if `A` is T1.
 * `BialgHom.locallyCompactSpace_unipotent`: `U(λ)(A)` is locally compact if the points of the
   coordinate ring of `U(λ)` are.
-* `TauCeti.Cocharacter.isOpenQuotientMap_continuousLimitToLevi`: the limit homomorphism is an open
-  quotient map if `A` is a topological semiring.
+* `BialgHom.isOpenQuotientMap_continuousLimitToLevi`: the limit homomorphism is an open quotient map
+  if the multiplication of `G(A)` is separately continuous.
 * `TauCeti.Cocharacter.tendsto_pointsHom_mul_mul_inv_nhds_limit`: `λ(t) g λ(t)⁻¹` tends to the limit
   of `g` if `t` tends to `0` in the topological semiring `A`.
 * `TauCeti.IsSmoothCharacter.apply_eq_one_of_mem_unipotent`: a smooth character of `G(A)` is trivial
@@ -62,16 +70,16 @@ open Coalgebra Filter Topology TauCeti TauCeti.Cocharacter TauCeti.PointTopology
 
 /-- The coefficients of the universal conjugate `λ(T) g λ(T)⁻¹` depend continuously on the point
 `g`, for every topology on `A`: each of them is the value of `g` at an element of `H`. -/
-theorem TauCeti.Cocharacter.continuous_coeff_conjugate {R H A : Type*} [CommSemiring R] [Semiring H]
+theorem BialgHom.continuous_coeff_conjugate {R H A : Type*} [CommSemiring R] [Semiring H]
     [HopfAlgebra R H] [CommSemiring A] [Algebra R A] [TopologicalSpace A]
     (l : H →ₐc[R] LaurentPolynomial R) (h : H) (n : ℤ) :
     Continuous fun g : WithConv (H →ₐ[R] A) ↦ ((conjugate A l g).ofConv h).coeff n := by
   have key (p q : LaurentPolynomial R) (a : A) :
       (AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R A) p * LaurentPolynomial.C a *
         AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R A) q).coeff n = (p * q).coeff n • a := by
-    rw [mul_right_comm, ← map_mul, mul_comm, ← LaurentPolynomial.smul_eq_C_mul,
-      AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, AddMonoidAlgebra.coeff_mapAlgHom,
-      Algebra.ofId_apply, Algebra.smul_def, mul_comm]
+    rw [mul_right_comm, ← map_mul, mul_comm]
+    simp only [LaurentPolynomial.coeff_C_mul, AddMonoidAlgebra.coeff_mapAlgHom, Algebra.ofId_apply,
+      Algebra.smul_def, mul_comm]
   -- The value of `λ(T) g λ(T)⁻¹` at `h` is the sum of the `l(h₁) g(h₂) l(S h₃)`.
   let s := ℛ R h
   let t := fun i ↦ ℛ R (s.left i)
@@ -107,7 +115,7 @@ theorem isClosed_parabolic {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAl
       Set.mem_iInter, Set.mem_ofPred_eq]
   rw [h_eq]
   exact isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦ isClosed_iInter fun _ ↦
-    isClosed_singleton.preimage (continuous_coeff_conjugate l _ _)
+    isClosed_singleton.preimage (l.continuous_coeff_conjugate _ _)
 
 /-- The points of the dynamic unipotent subgroup with values in a T1 algebra are closed in the
 points of the ambient group. -/
@@ -123,7 +131,7 @@ theorem isClosed_unipotent {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAl
       exists_prop, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq]
   rw [h_eq]
   exact l.isClosed_parabolic.inter <| isClosed_iInter fun _ ↦
-    isClosed_singleton.preimage (continuous_coeff_conjugate l _ _)
+    isClosed_singleton.preimage (l.continuous_coeff_conjugate _ _)
 
 /-- The points of a dynamic unipotent subgroup are a locally compact subgroup of the ambient points
 if the points of its coordinate ring are a locally compact space. This holds, for example, over a
@@ -148,10 +156,10 @@ variable {R H A : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H] [CommSe
 namespace Cocharacter
 
 /-- The limit homomorphism `P(λ)(A) → G(A)` is continuous. -/
-theorem continuous_limit : Continuous (limit A l) := by
+theorem _root_.BialgHom.continuous_limit : Continuous (limit A l) := by
   refine continuous_withConv_iff.2 fun h ↦ ?_
   simp only [limit_apply_eq_coeff_conjugate]
-  exact (continuous_coeff_conjugate l h 0).comp continuous_subtypeVal
+  exact (l.continuous_coeff_conjugate h 0).comp continuous_subtypeVal
 
 variable (A) in
 /-- **The limit homomorphism** `P(λ)(A) → Z(λ)(A)`, `g ↦ lim_{t → 0} λ(t) g λ(t)⁻¹`, as a continuous
@@ -159,31 +167,35 @@ homomorphism. It is the projection of the Levi decomposition `P(λ) = Z(λ) ⋉ 
 noncomputable def continuousLimitToLevi : parabolic A l →ₜ* levi A l where
   toMonoidHom := limitToLevi A l
   continuous_toFun := continuous_induced_rng.2 <|
-    (continuous_limit l).congr fun g ↦ (coe_limitToLevi_apply A l g).symm
+    l.continuous_limit.congr fun g ↦ (coe_limitToLevi_apply A l g).symm
 
 /-- The function underlying `continuousLimitToLevi` is `limitToLevi`. -/
 @[simp]
-theorem coe_continuousLimitToLevi : ⇑(continuousLimitToLevi A l) = limitToLevi A l := by
+theorem _root_.BialgHom.coe_continuousLimitToLevi :
+    ⇑(continuousLimitToLevi A l) = limitToLevi A l := by
   rfl
 
 /-- The homomorphism underlying `continuousLimitToLevi` is `limitToLevi`. -/
 @[simp]
-theorem toMonoidHom_continuousLimitToLevi :
+theorem _root_.BialgHom.toMonoidHom_continuousLimitToLevi :
     (continuousLimitToLevi A l : parabolic A l →* levi A l) = limitToLevi A l := by
   rfl
 
 /-- The inclusion `Z(λ)(A) → P(λ)(A)` is continuous. -/
-theorem continuous_leviToParabolic : Continuous (leviToParabolic A l) :=
+theorem _root_.BialgHom.continuous_leviToParabolic : Continuous (leviToParabolic A l) :=
   continuous_induced_rng.2 <| continuous_subtypeVal.congr fun z ↦
     (coe_leviToParabolic_apply A l z).symm
 
-/-- **The limit homomorphism `P(λ)(A) → Z(λ)(A)` is an open quotient map** over a topological
-semiring `A`. The inclusion of `Z(λ)(A)` is a continuous section. -/
-theorem isOpenQuotientMap_continuousLimitToLevi [IsTopologicalSemiring A] :
+/-- **The limit homomorphism `P(λ)(A) → Z(λ)(A)` is an open quotient map** if the multiplication of
+`G(A)` is separately continuous, for instance if `A` is a topological semiring. The inclusion of
+`Z(λ)(A)` is a continuous section. -/
+theorem _root_.BialgHom.isOpenQuotientMap_continuousLimitToLevi
+    [SeparatelyContinuousMul (WithConv (H →ₐ[R] A))] :
     IsOpenQuotientMap (continuousLimitToLevi A l) :=
-  MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
-    IsQuotientMap.of_inverse (continuous_leviToParabolic l) (continuousLimitToLevi A l).continuous
-      fun z ↦ by rw [coe_continuousLimitToLevi, limitToLevi_leviToParabolic]
+  have h : IsQuotientMap (continuousLimitToLevi A l : parabolic A l →* levi A l) :=
+    IsQuotientMap.of_inverse l.continuous_leviToParabolic (continuousLimitToLevi A l).continuous
+      fun z ↦ by rw [l.toMonoidHom_continuousLimitToLevi, limitToLevi_leviToParabolic]
+  ⟨h.surjective, h.continuous, MonoidHom.isOpenMap_of_isQuotientMap h⟩
 
 variable {l} in
 /-- **The limit homomorphism is a limit in the topology of `G(A)`**: if the unit `t` of the

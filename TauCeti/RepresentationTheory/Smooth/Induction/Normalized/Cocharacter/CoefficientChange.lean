@@ -14,18 +14,20 @@ import TauCeti.Topology.Algebra.Group.Profinite.Section
 /-!
 # Change of coefficients for normalized parabolic induction along a cocharacter
 
-Let `G` be an affine group of finite type over a nonarchimedean local field `K` with residue field
-of order `q`, and let `λ` be a cocharacter of `G` such that `U(λ)` is smooth and `G(K) ⧸ P(λ)(K)` is
-compact, for instance because `G` is smooth and `P(λ)` is a parabolic subgroup. Let `B` be a
-commutative algebra over `A`, and let `r` be a unit of `A` with `r² = q`. For a smooth
-representation `σ` of `Z(λ)(K)` over `A`,
+Let `G` be an affine group over a nonarchimedean local field `K` with residue field of order `q`,
+such that `G(K)` is locally compact, for instance because `G` is of finite type. Let `λ` be a
+cocharacter of `G` such that `U(λ)` is smooth and `G(K) ⧸ P(λ)(K)` is compact, for instance because
+`G` is smooth and `P(λ)` is a parabolic subgroup. Let `B` be a commutative algebra over `A`, and let
+`r` be a unit of `A` with `r² = q`. For a smooth representation `σ` of `Z(λ)(K)` over `A`,
 
 `B ⊗_A i_{P(λ)}^G(σ) ≅ i_{P(λ)}^G(B ⊗_A σ)`
 
 by `b ⊗ f ↦ (g ↦ b ⊗ f(g))`, where the functor over `A` is normalized by `r` and the functor over
 `B` by the image of `r` in `B`. This is the general comparison
 `TauCeti.SmoothRep.normalizedParabolicIndExtendScalarsIso`: the group `G(K)` is locally profinite,
-and `P(λ)(K)` is closed with compact quotient.
+and `P(λ)(K)` is closed with compact quotient. The file is modelled on
+`TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear.CoefficientChange`, which
+treats the standard parabolic subgroups of `GL m F`.
 
 ## Main definitions
 
@@ -49,19 +51,21 @@ universe a b u w
 
 variable {A : Type a} [CommRing A] (B : Type b) [CommRing B] [Algebra A B] {K H : Type u} [Field K]
   [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [CommRing H]
-  [HopfAlgebra K H] [Algebra.FiniteType K H] (l : H →ₐc[K] LaurentPolynomial K)
+  [HopfAlgebra K H] [WeaklyLocallyCompactSpace (WithConv (H →ₐ[K] K))]
+  (l : H →ₐc[K] LaurentPolynomial K)
 
 variable [Algebra.Smooth K (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)]
   [CompactSpace (WithConv (H →ₐ[K] K) ⧸ parabolic K l)] (r : Aˣ)
 
 /-- **Normalized parabolic induction for a cocharacter commutes with scalar extension** if
-`G(K) ⧸ P(λ)(K)` is compact: the isomorphisms `B ⊗_A i_{P(λ)}^G(σ) ≅ i_{P(λ)}^G(B ⊗_A σ)`, natural
-in the smooth representation `σ` of `Z(λ)(K)`. The functor over `A` is normalized by `r`, which
-stands for a square root of the order of the residue field, and the functor over `B` by the image of
-`r` in `B`. The algebra `B` need not be flat over `A`. -/
+`G(K)` is locally compact and `G(K) ⧸ P(λ)(K)` is compact: the isomorphisms
+`B ⊗_A i_{P(λ)}^G(σ) ≅ i_{P(λ)}^G(B ⊗_A σ)`, natural in the smooth representation `σ` of `Z(λ)(K)`.
+The functor over `A` is normalized by `r`, which stands for a square root of the order of the
+residue field, and the functor over `B` by the image of `r` in `B`. The algebra `B` need not be flat
+over `A`. -/
 noncomputable def normalizedParabolicIndCocharacterExtendScalarsIso :
-    normalizedParabolicIndCocharacter.{a, u, max b w} l A r ⋙ extendScalars.{max u w} B ≅
-      extendScalars.{max u w} B ⋙ normalizedParabolicIndCocharacter.{b, u, max b w} l B
+    normalizedParabolicIndCocharacter.{a, u, max b w} A l r ⋙ extendScalars.{max u w} B ≅
+      extendScalars.{max u w} B ⋙ normalizedParabolicIndCocharacter.{b, u, max b w} B l
         (Units.map (algebraMap A B : A →* B) r) :=
   have hP := l.isClosed_parabolic (A := K)
   normalizedParabolicIndExtendScalarsIso.{a, b, u, u, w} B
@@ -70,7 +74,7 @@ noncomputable def normalizedParabolicIndCocharacterExtendScalarsIso :
     (continuousLimitToLevi K l) _ _ _ r
 
 variable {l} (W : SmoothRep.{max b u w} A (levi K l)) (c : B)
-  (f : ((normalizedParabolicIndCocharacter.{a, u, max b w} l A r).obj W).obj)
+  (f : ((normalizedParabolicIndCocharacter.{a, u, max b w} A l r).obj W).obj)
 
 -- As for `indFunctor`, the evaluation lemmas are not `@[simp]`: `simp` first normalizes the functor
 -- objects in the types of their left sides.
@@ -90,7 +94,7 @@ theorem normalizedParabolicIndCocharacterExtendScalarsIso_hom_app_hom_hom_apply_
 /-- The inverse of the comparison for normalized parabolic induction along a cocharacter sends the
 function `g ↦ c ⊗ f(g)` to `c ⊗ f`. -/
 theorem normalizedParabolicIndCocharacterExtendScalarsIso_inv_app_hom_hom_apply_eq
-    (F : ((normalizedParabolicIndCocharacter.{b, u, max b w} l B
+    (F : ((normalizedParabolicIndCocharacter.{b, u, max b w} B l
       (Units.map (algebraMap A B : A →* B) r)).obj ((extendScalars.{max u w} B).obj W)).obj)
     (hF : ∀ g, F.val.val g = c ⊗ₜ[A] f.val.val g) :
     ((normalizedParabolicIndCocharacterExtendScalarsIso.{a, b, u, w} B l r).inv.app W).hom.hom F =

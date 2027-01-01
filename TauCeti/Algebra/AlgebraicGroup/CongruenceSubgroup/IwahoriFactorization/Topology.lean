@@ -10,9 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactoriza
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IntegralPoints
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.IwahoriFactorization.Contraction
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
+import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
-import TauCeti.Topology.Algebra.ValuativeRel.AdicTopology
 
 /-!
 # Iwahori factorizations over a nonarchimedean local field
@@ -29,7 +28,8 @@ every cocharacter `λ` of `G` over `𝒪[E]` at once
 the image of a congruence subgroup of level `𝓂[E] ^ m` with `m ≥ 1`.
 
 Let `ϖ ≠ 0` lie in `𝓂[E]`, for instance a uniformizer. Conjugation by powers of `λ(ϖ)` contracts
-`U(λ)(E)` to the identity (`TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`), and conjugation by
+`U(λ)(E)` to the identity (`TauCeti.Cocharacter.tendsto_pow_conj_nhds_one`). This holds for every
+affine group over `𝒪[E]`, and it suffices that the value group of `E` is archimedean. Conjugation by
 powers of `λ(ϖ)⁻¹` contracts the integral points of `U(-λ)` to the identity uniformly
 (`TauCeti.Cocharacter.eventually_forall_inv_pow_conj_mem`).
 
@@ -83,26 +83,27 @@ theorem exists_isCompact_isOpen_forall_exists_eq_mul_mul [IsNonarchimedeanLocalF
     isOpen_map_mapValue_of_congruenceSubgroup_le le_rfl, fun l _ hc ↦ exists_eq_mul_mul_of_mem_map _
       (fun _ ↦ exists_mul_mul_eq_of_mem_congruenceSubgroup l hJ) hc⟩
 
-variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
-  {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {ϖ : 𝒪[E]} {t : Eˣ}
-
 /-- **Powers of `λ(ϖ)` contract `U(λ)(E)` to the identity**, for an element `ϖ ≠ 0` of the maximal
-ideal of the valuation ring of a discretely valued field `E` and a cocharacter `λ` of an affine
-group over `𝒪[E]`. -/
-theorem tendsto_pow_conj_nhds_one {H : Type*} [Semiring H] [HopfAlgebra 𝒪[E] H]
-    {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
+ideal of the valuation ring of a field `E` with archimedean value group and a cocharacter `λ` of an
+affine group over `𝒪[E]`. The valuation need not be discrete. -/
+theorem tendsto_pow_conj_nhds_one [IsValuativeTopology E] [MulArchimedean (ValueGroupWithZero E)]
+    {H : Type*} [Semiring H] [HopfAlgebra 𝒪[E] H] {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]}
+    {ϖ : 𝒪[E]} {t : Eˣ} (hϖ : ϖ ∈ 𝓂[E]) (ht : algebraMap 𝒪[E] E ϖ = t)
     {n : WithConv (H →ₐ[𝒪[E]] E)} (hn : n ∈ unipotent E l) :
     Tendsto (fun k : ℕ ↦ pointsHom E l t ^ k * n * (pointsHom E l t ^ k)⁻¹) atTop (𝓝 1) := by
   -- The powers of `t` tend to `0`, and `λ(t ^ k) n λ(t ^ k)⁻¹` tends to the limit `1` of `n`.
   have h₀ : Tendsto (fun k : ℕ ↦ ((t ^ k : Eˣ) : E)) atTop (𝓝 0) := by
-    have h : IsTopologicallyNilpotent (t : E) := ht ▸
-      ((isAdic_maximalIdeal E).isTopologicallyNilpotent_of_mem hϖ).map (φ := algebraMap 𝒪[E] E)
-        (continuous_algebraMap 𝒪[E] E)
+    have h : IsTopologicallyNilpotent (t : E) := isTopologicallyNilpotent_of_valuation_lt_one <|
+      ht ▸ Valuation.Integer.not_isUnit_iff_valuation_lt_one.1
+        ((IsLocalRing.mem_maximalIdeal ϖ).1 hϖ)
     -- Topological nilpotence of `t` is by definition the convergence of its powers to `0`.
     exact Tendsto.congr (fun k ↦ (Units.val_pow_eq_pow_val t k).symm) h
   obtain ⟨hP, h₁⟩ := mem_unipotent_iff.1 hn
   have h := (tendsto_pointsHom_mul_mul_inv_nhds_limit ⟨n, hP⟩).comp (tendsto_comap_iff.2 h₀)
   simpa only [Function.comp_def, map_pow, h₁] using h
+
+variable [IsValuativeTopology E] [IsDiscreteValuationRing 𝒪[E]] [Algebra.FiniteType 𝒪[E] H]
+  {l : H →ₐc[𝒪[E]] LaurentPolynomial 𝒪[E]} {ϖ : 𝒪[E]} {t : Eˣ}
 
 /-- **Powers of `λ(ϖ)⁻¹` contract the integral points of `U(-λ)` uniformly to the identity**, for an
 element `ϖ ≠ 0` of the maximal ideal: every neighbourhood of the identity of `G(E)` contains the

@@ -89,6 +89,14 @@ theorem limit_mem_iff_of_unipotent_le {K : Subgroup (WithConv (H →ₐ[R] A))}
     (hK : unipotent A l ≤ K) (g : parabolic A l) : limit A l g ∈ K ↔ g.val ∈ K := by
   rw [← K.mul_mem_cancel_left (hK (mul_limit_inv_mem_unipotent g.property)), inv_mul_cancel_right]
 
+variable {A l} in
+/-- If a subgroup `K` of `G(A)` contains `U(l)(A)`, a point of `P(l)(A)` lies in `K` exactly when
+its limit lies in the subgroup `K ∩ Z(l)(A)` of `Z(l)(A)`. -/
+theorem limitToLevi_mem_subgroupOf_iff {K : Subgroup (WithConv (H →ₐ[R] A))}
+    (hK : unipotent A l ≤ K) (g : parabolic A l) :
+    limitToLevi A l g ∈ K.subgroupOf (levi A l) ↔ g.val ∈ K := by
+  rw [Subgroup.mem_subgroupOf, coe_limitToLevi_apply, limit_mem_iff_of_unipotent_le hK]
+
 /-- Inclusion of the dynamic unipotent subgroup into the dynamic parabolic. -/
 noncomputable def unipotentToParabolic : unipotent A l →* parabolic A l :=
   Subgroup.inclusion (unipotent_le_parabolic (A := A) (l := l))

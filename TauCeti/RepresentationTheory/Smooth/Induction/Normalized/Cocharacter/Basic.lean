@@ -34,6 +34,10 @@ is then exact and preserves admissibility, over every commutative ring `A`. Ever
 `χ` of `G(K)` takes the same values at a point of `P(λ)(K)` and at its limit, so induction is
 compatible with the twists by `χ` and by its restriction to `Z(λ)(K)`.
 
+The definition, its covariance formula and the exactness theorem are modelled on
+`TauCeti.RepresentationTheory.Smooth.Induction.Normalized.GeneralLinear`, which treats the standard
+parabolic subgroups of `GL m F`.
+
 ## Main definitions
 
 * `TauCeti.SmoothRep.normalizedParabolicIndCocharacter A l r`: normalized parabolic induction from
@@ -64,9 +68,8 @@ universe a u w
 
 namespace TauCeti.SmoothRep
 
-variable {K H : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
+variable (A : Type a) [CommRing A] {K H : Type u} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [CommRing H] [HopfAlgebra K H] (l : H →ₐc[K] LaurentPolynomial K)
-  (A : Type a) [CommRing A]
 
 section SmoothUnipotent
 
@@ -88,10 +91,10 @@ variable {A l} (r : Aˣ)
 /-- A vector `f` of the normalized parabolic induction of `σ` satisfies
 `f (p * g) = δ^{1/2}(p) • σ (lim p) (f g)`, where `lim p = lim_{t → 0} λ(t) p λ(t)⁻¹`. -/
 theorem normalizedParabolicIndCocharacter_obj_apply_mul (W : SmoothRep.{max u w} A (levi K l))
-    (f : ((normalizedParabolicIndCocharacter.{a, u, w} l A r).obj W).obj) (p : parabolic K l)
+    (f : ((normalizedParabolicIndCocharacter.{a, u, w} A l r).obj W).obj) (p : parabolic K l)
     (g : WithConv (H →ₐ[K] K)) :
     f.val.val (p * g) = l.parabolicModulusChar r p • W.obj.ρ (limitToLevi K l p) (f.val.val g) := by
-  rw [l.parabolicModulusChar_def, ← coe_continuousLimitToLevi]
+  rw [l.parabolicModulusChar_def, ← l.coe_continuousLimitToLevi]
   exact twistedParabolicInd_obj_apply_mul.{a, u, u, w} _ _ W f p g
 
 /-- **Normalized parabolic induction for a cocharacter preserves admissibility**, over every
@@ -101,9 +104,9 @@ and `P(λ)` is a parabolic subgroup, by
 theorem isAdmissible_normalizedParabolicIndCocharacter_obj
     [CompactSpace (WithConv (H →ₐ[K] K) ⧸ parabolic K l)] (W : SmoothRep.{max u w} A (levi K l))
     [IsAdmissible W.obj.ρ] :
-    IsAdmissible ((normalizedParabolicIndCocharacter.{a, u, w} l A r).obj W).obj.ρ :=
+    IsAdmissible ((normalizedParabolicIndCocharacter.{a, u, w} A l r).obj W).obj.ρ :=
   isAdmissible_normalizedParabolicInd_obj.{a, u, u, w} W
-    l.isClosed_parabolic (isOpenQuotientMap_continuousLimitToLevi l).isOpenMap _ _ _ r
+    l.isClosed_parabolic l.isOpenQuotientMap_continuousLimitToLevi.isOpenMap _ _ _ r
 
 section Twist
 
@@ -113,9 +116,9 @@ variable {χ : WithConv (H →ₐ[K] K) →* Aˣ} (hχ : IsSmoothCharacter χ)
 `G(K)`, twisting the induced representation by `χ` is inducing the twist by the restriction of `χ`
 to `Z(λ)(K)`. -/
 noncomputable def normalizedParabolicIndCocharacterCompTwistIso :
-    normalizedParabolicIndCocharacter.{a, u, w} l A r ⋙ twist χ hχ ≅
+    normalizedParabolicIndCocharacter.{a, u, w} A l r ⋙ twist χ hχ ≅
       twist (χ.comp (levi K l).subtype) (hχ.comp continuous_subtypeVal) ⋙
-        normalizedParabolicIndCocharacter.{a, u, w} l A r :=
+        normalizedParabolicIndCocharacter.{a, u, w} A l r :=
   twistedParabolicIndCompTwistIso.{a, u, u, w} _ _ hχ _ fun p ↦ by
     simpa using (hχ.apply_limit Units.zero_mem_closure_range_val p).symm
 
@@ -123,7 +126,7 @@ noncomputable def normalizedParabolicIndCocharacterCompTwistIso :
 `g ↦ χ(g) f(g)`. -/
 theorem normalizedParabolicIndCocharacterCompTwistIso_hom_app_hom_hom_apply_val_val
     (W : SmoothRep.{max u w} A (levi K l))
-    (f : ((normalizedParabolicIndCocharacter.{a, u, w} l A r).obj W).obj)
+    (f : ((normalizedParabolicIndCocharacter.{a, u, w} A l r).obj W).obj)
     (g : WithConv (H →ₐ[K] K)) :
     (((normalizedParabolicIndCocharacterCompTwistIso.{a, u, w} r hχ).hom.app W).hom.hom f).val.val
       g = χ g • f.val.val g :=
@@ -133,7 +136,7 @@ theorem normalizedParabolicIndCocharacterCompTwistIso_hom_app_hom_hom_apply_val_
 `g ↦ χ(g)⁻¹ f(g)`. -/
 theorem normalizedParabolicIndCocharacterCompTwistIso_inv_app_hom_hom_apply_val_val
     (W : SmoothRep.{max u w} A (levi K l))
-    (f : ((normalizedParabolicIndCocharacter.{a, u, w} l A r).obj
+    (f : ((normalizedParabolicIndCocharacter.{a, u, w} A l r).obj
       ((twist (χ.comp (levi K l).subtype) (hχ.comp continuous_subtypeVal)).obj W)).obj)
     (g : WithConv (H →ₐ[K] K)) :
     (((normalizedParabolicIndCocharacterCompTwistIso.{a, u, w} r hχ).inv.app W).hom.hom f).val.val
@@ -150,7 +153,7 @@ exact**, over every commutative ring of coefficients. Whenever `G` is of finite 
 `G(K) ⧸ P(λ)(K)` is compact and `U(λ)` is smooth, exactness is available as an instance. -/
 theorem preservesHomology_normalizedParabolicIndCocharacter [Algebra.Smooth K H] (r : Aˣ)
     (hl : HopfIdeal.IsParabolic K (.of K H) (parabolicDefiningHopfIdeal l)) :
-    (normalizedParabolicIndCocharacter.{a, u, w} l A r).PreservesHomology :=
+    (normalizedParabolicIndCocharacter.{a, u, w} A l r).PreservesHomology :=
   have := hl.compactSpace_quotient_parabolic
   inferInstance
 

@@ -22,7 +22,8 @@ subgroup `P` defined by `b`. Let `M` be the Levi subgroup of `P`. Then `Q ∩ M`
 subgroup of `M` with unipotent radical `N_Q ∩ M`, where `N_Q` is the unipotent radical of `Q`. This
 file shows that conjugation by an element of `Q ∩ M` scales the Haar measures of `N_Q ∩ M` by a
 power of the order `q` of the residue field. So the square root of the modulus character of `Q ∩ M`
-is defined over every ring with a chosen square root of `q`, as for `P` and `Q`.
+is defined over every commutative ring with a chosen invertible square root of `q`, as for `P` and
+`Q`.
 
 ## Main results
 

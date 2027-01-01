@@ -9,18 +9,27 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Intersect
 public import TauCeti.Topology.Algebra.PointTopology.Dynamic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.Group.Basic
+import TauCeti.Topology.Algebra.Group.OpenQuotient
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
 
 /-!
 # Limit homomorphisms for nested dynamic parabolic subgroups
 
 Let `λ` and `μ` be cocharacters of an affine group `G` over `R`, and let `A` be an `R`-algebra with
-a topology. Suppose that `P(μ)(A) ≤ P(λ)(A)` and `U(λ)(A) ≤ U(μ)(A)`, as for two nested parabolic
-subgroups of a reductive group and their unipotent radicals. Then `P(μ) ∩ Z(λ)` is a subgroup of the
-Levi subgroup `Z(λ)` of `P(λ)`, and it is a parabolic subgroup of `Z(λ)` in the reductive case. The
-limit for `λ` maps `P(μ)(A)` to `(P(μ) ∩ Z(λ))(A)`, the limit for `μ` maps `(P(μ) ∩ Z(λ))(A)` onto
-`Z(μ)(A)`, and the composite is the limit for `μ`. This file defines both as continuous
-homomorphisms.
+a topology. Suppose that `P(μ)(A) ≤ P(λ)(A)` and `U(λ)(A) ≤ U(μ)(A)`. The limit for `λ` maps
+`P(μ)(A)` to the points of the subgroup `P(μ) ∩ Z(λ)` of the Levi subgroup `Z(λ)` of `P(λ)`, the
+limit for `μ` maps `(P(μ) ∩ Z(λ))(A)` onto `Z(μ)(A)`, and the composite is the limit for `μ`. This
+file defines both as continuous homomorphisms.
+
+The assumptions hold if `G` is reductive, `P(λ)` and `P(μ)` are parabolic subgroups, and
+`P(μ) ≤ P(λ)` as subgroup schemes. Then `P(μ) ∩ Z(λ)` is a parabolic subgroup of `Z(λ)`. The
+inclusions on `A`-points for a single algebra `A` do not imply this.
+
+The constructions are modelled on `TauCeti.leviSubgroupLeviProjection` and
+`TauCeti.leviProjectionRestrict` in
+`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.LeviProjection`, for the standard parabolic
+subgroups of `GL m R`.
 
 ## Main definitions
 
@@ -36,8 +45,8 @@ homomorphisms.
   `(U(μ) ∩ Z(λ))(A)`.
 * `TauCeti.Cocharacter.leviLimitToLevi_surjective`: the limit for `μ` maps `(P(μ) ∩ Z(λ))(A)` onto
   `Z(μ)(A)`.
-* `TauCeti.Cocharacter.isOpenQuotientMap_leviLimitToLevi`: this map is an open quotient map if `A`
-  is a topological semiring.
+* `TauCeti.Cocharacter.isOpenQuotientMap_leviLimitToLevi`: this map is an open quotient map if the
+  multiplication of `G(A)` is separately continuous.
 * `TauCeti.Cocharacter.locallyCompactSpace_unipotent_subgroupOf_levi`: `(U(μ) ∩ Z(λ))(A)` is locally
   compact if `A` is T1 and `U(μ)(A)` is locally compact.
 -/
@@ -66,7 +75,7 @@ noncomputable def leviLimitToLevi : (parabolic A m).subgroupOf (levi A l) →ₜ
 theorem coe_leviLimitToLevi (g : (parabolic A m).subgroupOf (levi A l)) :
     (leviLimitToLevi A l m g : WithConv (H →ₐ[R] A)) =
       limit A m ⟨g, Subgroup.mem_subgroupOf.1 g.property⟩ := by
-  rw [← coe_limitToLevi_apply, ← coe_continuousLimitToLevi]
+  rw [← coe_limitToLevi_apply, ← m.coe_continuousLimitToLevi]
   exact congrArg (fun p ↦ (continuousLimitToLevi A m p : WithConv (H →ₐ[R] A)))
     (Subtype.ext (ContinuousMonoidHom.subgroupComap_apply_coe
       (ContinuousMonoidHom.subgroupSubtype (levi A l)) (parabolic A m) g))
@@ -84,10 +93,10 @@ noncomputable def limitRestrict (hP : parabolic A m ≤ parabolic A l)
     (hU : unipotent A l ≤ parabolic A m) :
     parabolic A m →ₜ* (parabolic A m).subgroupOf (levi A l) where
   toMonoidHom := ((limitToLevi A l).comp (Subgroup.inclusion hP)).codRestrict _ fun g ↦
-    (limitToLevi_mem_parabolic_subgroupOf_iff hU _).2 g.property
+    (limitToLevi_mem_subgroupOf_iff hU _).2 g.property
   continuous_toFun := by
     have h := map_continuous (continuousLimitToLevi A l)
-    rw [coe_continuousLimitToLevi] at h
+    rw [l.coe_continuousLimitToLevi] at h
     exact (h.comp (continuous_inclusion hP)).subtype_mk _
 
 /-- The underlying point of `limitRestrict hP hU g` is the limit of `g` for `λ`. -/
@@ -120,18 +129,22 @@ theorem leviLimitToLevi_surjective (hP : parabolic A m ≤ parabolic A l)
   ⟨limitRestrict hP (hU.trans unipotent_le_parabolic) (leviToParabolic A m z), by
     rw [leviLimitToLevi_limitRestrict hP hU, limitToLevi_leviToParabolic]⟩
 
-/-- **The limit homomorphism `(P(μ) ∩ Z(λ))(A) → Z(μ)(A)` is an open quotient map** over a
-topological semiring `A`, if `P(μ)(A) ≤ P(λ)(A)` and `U(λ)(A) ≤ U(μ)(A)`. The limit for `λ` on
-`Z(μ)(A)` is a continuous section. -/
-theorem isOpenQuotientMap_leviLimitToLevi [IsTopologicalSemiring A]
+/-- **The limit homomorphism `(P(μ) ∩ Z(λ))(A) → Z(μ)(A)` is an open quotient map** if
+`P(μ)(A) ≤ P(λ)(A)` and `U(λ)(A) ≤ U(μ)(A)`, and if the multiplication of `G(A)` is separately
+continuous, for instance if `A` is a topological semiring. The limit for `λ` on `Z(μ)(A)` is a
+continuous section. -/
+theorem isOpenQuotientMap_leviLimitToLevi [SeparatelyContinuousMul (WithConv (H →ₐ[R] A))]
     (hP : parabolic A m ≤ parabolic A l) (hU : unipotent A l ≤ unipotent A m) :
     IsOpenQuotientMap (leviLimitToLevi A l m) :=
-  MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
+  have h : IsQuotientMap
+      (leviLimitToLevi A l m : (parabolic A m).subgroupOf (levi A l) →* levi A m) :=
     IsQuotientMap.of_inverse
       ((map_continuous (limitRestrict hP (hU.trans unipotent_le_parabolic))).comp
-        (continuous_leviToParabolic m))
+        m.continuous_leviToParabolic)
       (leviLimitToLevi A l m).continuous fun z ↦ by
-        rw [Function.comp_apply, leviLimitToLevi_limitRestrict hP hU, limitToLevi_leviToParabolic]
+        rw [Function.comp_apply, MonoidHom.coe_ofClass, leviLimitToLevi_limitRestrict hP hU,
+          limitToLevi_leviToParabolic]
+  ⟨h.surjective, h.continuous, MonoidHom.isOpenMap_of_isQuotientMap h⟩
 
 end Limits
 
