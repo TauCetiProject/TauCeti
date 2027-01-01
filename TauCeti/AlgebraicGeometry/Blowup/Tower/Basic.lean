@@ -84,6 +84,22 @@ namespace BlowupTower
 
 variable {X Y Z : Scheme.{u}} {m n : ℕ}
 
+/-- The ideal of the iterated strict transform of a closed subscheme along a blowup tower. -/
+noncomputable def strictTransformIdeal :
+    {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y → X.IdealSheafData → Y.IdealSheafData
+  | _, _, .nil, H => H
+  | _, _, .snoc T P, H => (P.blowupMap (T.strictTransformIdeal H).subschemeι).ker
+
+/-- At the bottom of a blowup tower the strict-transform ideal is the original ideal. -/
+@[simp] theorem strictTransformIdeal_nil (H : X.IdealSheafData) :
+    (nil (X := X)).strictTransformIdeal H = H := (rfl)
+
+/-- At the next stage the strict-transform ideal is the kernel of the induced blowup map. -/
+@[simp] theorem strictTransformIdeal_snoc (T : BlowupTower X n Y) (P : Y.IdealSheafData)
+    (H : X.IdealSheafData) :
+    (T.snoc P).strictTransformIdeal H = (P.blowupMap (T.strictTransformIdeal H).subschemeι).ker :=
+  (rfl)
+
 /-- The composite projection from the top of a tower to its base. -/
 def toBase : {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y → (Y ⟶ X)
   | _, _, .nil => 𝟙 X

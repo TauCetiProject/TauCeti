@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2027 Tau Ceti Project. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Blowup.MaximalContact
+public import TauCeti.AlgebraicGeometry.Blowup.Tower.Basic
+
+/-!
+# Maximal contact along admissible blowup towers
+
+At each stage the center is smooth and in the cosupport of the current controlled transform.
+The order bound and the maximal-contact condition on the iterated strict transform persist
+through any finite tower.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.BlowupTower
+
+universe u
+
+variable {k : Type u} [Field k] [CharZero k] {X : Scheme.{u}}
+
+/-- At each step the controlled transform is taken along a smooth center contained in
+the marked cosupport. -/
+inductive HasAdmissibleControlledTransform
+    (f : X ⟶ Spec (.of k)) (m : ℕ) (I : X.IdealSheafData) :
+    {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y → Y.IdealSheafData → Prop
+  | nil : HasAdmissibleControlledTransform f m I .nil I
+  | snoc {n : ℕ} {Y : Scheme.{u}} {T : BlowupTower X n Y} {J : Y.IdealSheafData}
+      (hT : HasAdmissibleControlledTransform f m I T J) (P : Y.IdealSheafData)
+      (hs : Smooth (P.subschemeι ≫ T.toBase ≫ f))
+      (hP : (P.support : Set Y) ⊆ J.cosupport m) :
+      HasAdmissibleControlledTransform f m I (.snoc T P) (P.blowupTransform J m)
+
+/-- The top of an admissible tower over a smooth scheme is smooth over the ground field. -/
+theorem HasAdmissibleControlledTransform.smooth {f : X ⟶ Spec (.of k)} [Smooth f] {m n : ℕ}
+    {I : X.IdealSheafData} {Y : Scheme.{u}} {T : BlowupTower X n Y} {J : Y.IdealSheafData}
+    (hT : HasAdmissibleControlledTransform f m I T J) : Smooth (T.toBase ≫ f) := by
+  induction hT with
+  | nil => simpa only [toBase_nil, Category.id_comp] using (inferInstance : Smooth f)
+  | @snoc n Y T _ _ P hs _ ih =>
+    have : Smooth (T.toBase ≫ f) := ih
+    have : Smooth (P.subschemeι ≫ T.toBase ≫ f) := hs
+    simpa only [toBase_snoc, Category.assoc] using
+      P.smooth_blowupToBase_comp_of_smooth_subscheme (T.toBase ≫ f)
+
+/-- An order bound on the initial ideal is an order bound on its controlled transform
+after any finite admissible tower. -/
+theorem HasAdmissibleControlledTransform.stalkOrder_le
+    {f : X ⟶ Spec (.of k)} [Smooth f] {m n : ℕ} {I : X.IdealSheafData}
+    {Y : Scheme.{u}} {T : BlowupTower X n Y} {J : Y.IdealSheafData}
+    (hT : HasAdmissibleControlledTransform f m I T J) (hI : ∀ x, I.stalkOrder x ≤ m) :
+    ∀ y, J.stalkOrder y ≤ m := by
+  induction hT with
+  | nil => exact hI
+  | @snoc n Y T J hT P hs hP ih =>
+    let : Y.Over (Spec (.of k)) := ⟨T.toBase ≫ f⟩
+    let : P.blowup.Over (Spec (.of k)) := ⟨P.blowupToBase ≫ T.toBase ≫ f⟩
+    let : P.blowupToBase.IsOver (Spec (.of k)) := ⟨rfl⟩
+    have : Smooth (T.toBase ≫ f) := hT.smooth
+    have : Smooth (Y ↘ Spec (.of k)) := hT.smooth
+    have : Smooth (P.subschemeι ≫ T.toBase ≫ f) := hs
+    have : Smooth (P.blowup ↘ Spec (.of k)) :=
+      P.smooth_blowupToBase_comp_of_smooth_subscheme (T.toBase ≫ f)
+    have hJ := Scheme.IdealSheafData.le_pow_of_support_subset_cosupport (T.toBase ≫ f) P J m hP
+    exact P.stalkOrder_le_of_comap_eq_exceptional_pow_mul (K := k) J (P.blowupTransform J m) m
+      (Scheme.IdealSheafData.comap_blowupToBase_eq_pow_mul_blowupTransform hJ) ih
+
+/-- A maximal-contact hypersurface stays of maximal contact after every step of a finite
+admissible blowup tower. -/
+theorem HasAdmissibleControlledTransform.maximalContact_blowupTower
+    {f : X ⟶ Spec (.of k)} [Smooth f] {m n : ℕ} {I H : X.IdealSheafData}
+    {Y : Scheme.{u}} {T : BlowupTower X n Y} {J : Y.IdealSheafData}
+    (hT : HasAdmissibleControlledTransform f (m + 1) I T J)
+    (hH : letI : X.Over (Spec (.of k)) := ⟨f⟩
+          letI : Smooth (X ↘ Spec (.of k)) := ‹Smooth f›
+          H.IsMaximalContact k I m) :
+    letI : Y.Over (Spec (.of k)) := ⟨T.toBase ≫ f⟩
+    letI : Smooth (Y ↘ Spec (.of k)) := hT.smooth
+    (T.strictTransformIdeal H).IsMaximalContact k J m := by
+  induction hT with
+  | nil =>
+    rw [strictTransformIdeal_nil]
+    exact (Scheme.IdealSheafData.isMaximalContact_iff_of_eq k
+      (by rw [toBase_nil, Category.id_comp]) _ _ H I m).mp hH
+  | @snoc n Y T J hT P hs hP ih =>
+    let : Y.Over (Spec (.of k)) := ⟨T.toBase ≫ f⟩
+    have : Smooth (T.toBase ≫ f) := hT.smooth
+    have : Smooth (Y ↘ Spec (.of k)) := hT.smooth
+    have : Smooth (P.subschemeι ≫ Y ↘ Spec (.of k)) := hs
+    rw [strictTransformIdeal_snoc]
+    exact (Scheme.IdealSheafData.isMaximalContact_iff_of_eq k
+      (show P.blowupToBase ≫ T.toBase ≫ f = (T.snoc P).toBase ≫ f by
+        rw [toBase_snoc, Category.assoc]) _ _ _ _ m).mp (ih.blowupTransform k P hP)
+
+end TauCeti.AlgebraicGeometry.BlowupTower

@@ -244,3 +244,39 @@ theorem iterate_derivativeIdeal_le_pow {m n : ℕ} (h : I ≤ J ^ (n + m)) :
     exact ih (derivativeIdeal_le_pow_of_le_pow_succ k (by rwa [← add_assoc] at h))
 
 end Ideal
+
+namespace AlgEquiv
+
+open Function
+
+variable {k A B : Type*} [CommSemiring k] [CommSemiring A] [CommSemiring B]
+  [Algebra k A] [Algebra k B]
+
+private theorem map_derivativeIdeal_le (e : A ≃ₐ[k] B) (I : Ideal A) :
+    (I.derivativeIdeal k).map e.toRingHom ≤ (I.map e.toRingHom).derivativeIdeal k := by
+  rw [Ideal.map_le_iff_le_comap, Ideal.derivativeIdeal_le_iff]
+  refine ⟨Ideal.map_le_iff_le_comap.mp (Ideal.le_derivativeIdeal k _), fun D x hx ↦ ?_⟩
+  rw [Ideal.mem_comap]
+  simpa using Ideal.apply_mem_derivativeIdeal k (D.conjAlgEquiv e)
+    (Ideal.mem_map_of_mem e.toRingHom hx)
+
+/-- Taking a derivative ideal commutes with transport along an algebra equivalence. -/
+theorem map_derivativeIdeal (e : A ≃ₐ[k] B) (I : Ideal A) :
+    (I.derivativeIdeal k).map e.toRingHom = (I.map e.toRingHom).derivativeIdeal k := by
+  refine le_antisymm (e.map_derivativeIdeal_le I) fun y hy ↦ ?_
+  have h := e.symm.map_derivativeIdeal_le (I.map e.toRingHom)
+    (Ideal.mem_map_of_mem e.symm.toRingHom hy)
+  have he : e.symm.toRingHom.comp e.toRingHom = RingHom.id A := by ext x; exact e.symm_apply_apply x
+  rw [Ideal.map_map, he, Ideal.map_id] at h
+  simpa using Ideal.mem_map_of_mem e.toRingHom h
+
+/-- Taking any iterate of the derivative ideal commutes with transport along an algebra
+equivalence. -/
+theorem map_iterate_derivativeIdeal (e : A ≃ₐ[k] B) (I : Ideal A) (n : ℕ) :
+    ((Ideal.derivativeIdeal k)^[n] I).map e.toRingHom =
+      (Ideal.derivativeIdeal k)^[n] (I.map e.toRingHom) := by
+  exact (show Function.Semiconj (Ideal.map e.toRingHom)
+    (Ideal.derivativeIdeal k) (Ideal.derivativeIdeal k) from
+    e.map_derivativeIdeal).iterate_right n I
+
+end AlgEquiv
