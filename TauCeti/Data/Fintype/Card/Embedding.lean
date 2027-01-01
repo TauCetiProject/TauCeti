@@ -81,9 +81,10 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   of cells is the product of falling factorials of the cell sizes at the occurrence counts.
 * `Fintype.prod_embedding_snoc`, `Fintype.sum_embedding_snoc`: a product or sum over the
   injective `(n + 1)`-tuples is one over the injective `n`-tuples and a new last entry.
-* `TauCeti.sum_embedding_prod_eq_factorial_mul_sum_powersetCard`: a sum over injective tuples is
-  `k!` times the sum over `k`-element subsets;
-  `Finset.sum_embedding_prod_eq_factorial_mul_sum_powersetCard` is the same for the injective
+* `TauCeti.sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard`: a sum over injective tuples
+  of a function of the image is `k!` times the sum over `k`-element subsets;
+  `TauCeti.sum_embedding_prod_eq_factorial_mul_sum_powersetCard` is the case of products, and
+  `Finset.sum_embedding_prod_eq_factorial_mul_sum_powersetCard` is that case for the injective
   tuples of elements of a finset.
 * `Fintype.sum_embedding_le_sum_of_nonneg`: a sum of nonnegative terms over the injective maps is at
   most the sum over all maps.
@@ -412,28 +413,31 @@ theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*}
       comp_apply]
 
 
-/-- **Sums over injective tuples by their images.** Summing `∏ₚ h (e p)` over the injective
-`k`-tuples `e` of `ι` counts each `k`-element subset of `ι` exactly `k!` times. -/
+/-- **Sums over injective tuples by their images.** Summing a function `F` of the image over the
+injective `k`-tuples of `ι` counts each `k`-element subset of `ι` exactly `k!` times. -/
+theorem sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard {ι M : Type*} [Fintype ι]
+    [AddCommMonoid M] (F : Finset ι → M) (k : ℕ) :
+    ∑ e : Fin k ↪ ι, F (univ.map e) =
+      k.factorial • ∑ T ∈ powersetCard k (univ : Finset ι), F T := by
+  classical
+  have hmaps : ∀ e ∈ (univ : Finset (Fin k ↪ ι)), univ.map e ∈ powersetCard k (univ : Finset ι) :=
+    fun e _ ↦ mem_powersetCard.2 ⟨subset_univ _, by simp⟩
+  rw [← sum_fiberwise_of_maps_to hmaps, ← sum_nsmul]
+  refine sum_congr rfl fun T hT ↦ ?_
+  have hc : #{e : Fin k ↪ ι | univ.map e = T} = k.factorial := by
+    rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
+      natCard_embedding_map_univ_eq_factorial (by simpa using (mem_powersetCard.1 hT).2),
+      Fintype.card_fin]
+  rw [sum_congr rfl fun e he ↦ congrArg F (mem_filter.1 he).2, sum_const, hc]
+
+/-- Summing `∏ₚ h (e p)` over the injective `k`-tuples `e` of `ι` counts each `k`-element subset of
+`ι` exactly `k!` times. -/
 theorem sum_embedding_prod_eq_factorial_mul_sum_powersetCard {ι R : Type*} [Fintype ι]
     [CommSemiring R] (h : ι → R) (k : ℕ) :
     ∑ e : Fin k ↪ ι, ∏ p, h (e p) =
       k.factorial * ∑ T ∈ powersetCard k (univ : Finset ι), ∏ t ∈ T, h t := by
-  classical
-  have hmaps : ∀ e ∈ (univ : Finset (Fin k ↪ ι)), univ.map e ∈ powersetCard k (univ : Finset ι) :=
-    fun e _ ↦ mem_powersetCard.2 ⟨subset_univ _, by simp⟩
-  rw [← sum_fiberwise_of_maps_to hmaps, mul_sum]
-  refine sum_congr rfl fun T hT ↦ ?_
-  have hfib (e : Fin k ↪ ι) (he : e ∈ ({e | univ.map e = T} : Finset (Fin k ↪ ι))) :
-      ∏ p, h (e p) = ∏ t ∈ T, h t := by
-    rw [← (mem_filter.1 he).2, prod_map]
-  rw [sum_congr rfl hfib, sum_const, nsmul_eq_mul]
-  congr 1
-  have := natCard_embedding_map_univ_eq_factorial (α := Fin k) (t := T)
-    (by simpa using (mem_powersetCard.1 hT).2)
-  rw [Fintype.card_fin, Nat.card_eq_fintype_card, Fintype.card_subtype] at this
-  have hc : #{e : Fin k ↪ ι | univ.map e = T} = k.factorial := by
-    convert this using 2
-  rw [hc]
+  simpa only [prod_map, nsmul_eq_mul] using
+    sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard (fun T ↦ ∏ t ∈ T, h t) k
 
 /-- **Weighted sums of factorial count moments.** Realize counts `a j` by the labels
 `Σ j, Fin (a j)`, the label `⟨j, r⟩` lying in the cell `j`. Summing the products of the falling
