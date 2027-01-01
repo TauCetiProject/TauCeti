@@ -54,12 +54,17 @@ by induction on the height.
   exactly when it has `d + 1` prime ideals, exactly when `Γ_A` has `d + 1` convex subgroups.
 * `ValuationSubring.ringKrullDim_eq_one_iff`: `A` has height one exactly when `Γ_A` is
   nontrivial and `MulArchimedean`.
+* `ValuationSubring.mulArchimedean_valueGroup_iff`: `Γ_A` is `MulArchimedean` exactly when the
+  only coarsenings of `A` are `A` and `⊤`.
 * `ValuationSubring.ringKrullDim_eq_ringKrullDim_add_ringKrullDim_mapResidue`: the height of `A`
   is the height of a coarsening `B` plus the height of the image of `A` in the residue field of
   `B`.
 * `ValuationSubring.existsUnique_le_ringKrullDim_eq`: a valuation subring of height `d` has
   exactly one coarsening of each height `i ≤ d`.
 * `ValuationSubring.ringKrullDim_mapResidue_eq`: the image in its residue field has height `d - i`.
+* `ValuationSubring.exists_comapResidue_eq_of_not_mulArchimedean`: if `Γ_A` is not
+  `MulArchimedean`, then `A` is the composite of a coarsening `B ≠ ⊤` with a valuation subring
+  `U ≠ ⊤` of `κ(B)`.
 
 ## References
 
@@ -234,6 +239,19 @@ theorem ringKrullDim_eq_one_iff :
       exact ⟨⊥, ⊤, fun h ↦ hγ (ConvexSubgroup.mem_bot.mp (h ▸ ConvexSubgroup.mem_top))⟩
     exact { eq_bot_or_eq_top := h }
 
+/-- **Archimedean value groups.** The value group of a valuation subring `A` is `MulArchimedean`
+exactly when `A` has no coarsening other than `A` itself and `⊤`. -/
+theorem mulArchimedean_valueGroup_iff :
+    MulArchimedean A.ValueGroupˣ ↔ ∀ W : ValuationSubring K, A ≤ W → W = A ∨ W = ⊤ := by
+  rw [ConvexSubgroup.mulArchimedean_iff_forall_eq_bot_or_eq_top]
+  refine ⟨fun h W hW ↦ ?_, fun h H ↦ ?_⟩
+  · rw [← ofConvexSubgroup_convexKerMapOfLE hW]
+    exact (h (convexKerMapOfLE A W hW)).imp (fun h' ↦ by rw [h', ofConvexSubgroup_bot])
+      fun h' ↦ by rw [h', ofConvexSubgroup_top]
+  · exact (h _ (le_ofConvexSubgroup H)).imp
+      (fun h' ↦ A.ofConvexSubgroup_injective (h'.trans ofConvexSubgroup_bot.symm))
+      fun h' ↦ A.ofConvexSubgroup_injective (h'.trans ofConvexSubgroup_top.symm)
+
 end Height
 
 section Chain
@@ -301,6 +319,18 @@ theorem ringKrullDim_mapResidue_eq {B : ValuationSubring K} (h : A ≤ B) {d i :
   have : d = i + r.toNat := by exact_mod_cast hsum
   rw [this, Nat.add_sub_cancel_left]
   norm_cast
+
+/-- **Non-archimedean valuations are composites.** A valuation subring `A` whose value group is
+not `MulArchimedean` is the composite `B.comapResidue U` of a coarsening `B ≠ ⊤` of `A` with a
+valuation subring `U ≠ ⊤` of the residue field of `B`. -/
+theorem exists_comapResidue_eq_of_not_mulArchimedean (h : ¬MulArchimedean A.ValueGroupˣ) :
+    ∃ (B : ValuationSubring K) (U : ValuationSubring (IsLocalRing.ResidueField B)),
+      B ≠ ⊤ ∧ U ≠ ⊤ ∧ B.comapResidue U = A := by
+  obtain ⟨B, hAB, hB⟩ : ∃ B : ValuationSubring K, A ≤ B ∧ B ≠ A ∧ B ≠ ⊤ := by
+    by_contra! h'
+    exact h (A.mulArchimedean_valueGroup_iff.mpr fun W hW ↦ or_iff_not_imp_left.mpr (h' W hW))
+  refine ⟨B, B.mapResidue hAB, hB.2, fun hU ↦ hB.1 ?_, comapResidue_mapResidue hAB⟩
+  rw [← comapResidue_mapResidue hAB, hU, comapResidue_top]
 
 end Chain
 
