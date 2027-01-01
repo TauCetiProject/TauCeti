@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Group.Convolution.AlmostPeriods
 import TauCeti.MeasureTheory.Group.Convolution.CrootSisask
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.TypeTags
-import TauCeti.MeasureTheory.Measure.Regular.NullMeasurable
+import TauCeti.MeasureTheory.Measure.Regular
 
 /-!
 # Almost periods inside the product set `A⁻¹ * A * B * B⁻¹`
