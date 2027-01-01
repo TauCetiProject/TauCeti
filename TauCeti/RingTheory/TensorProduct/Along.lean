@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Basic
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.TensorProduct.Twist
 
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -24,7 +25,9 @@ is not installed as an instance, so that `B = A` with `f` an endomorphism is all
 for commutative `S`, `B ⊗[A, f] S` is the twist `TauCeti.AlgebraTwist f S`
 (`TauCeti.TensorAlong.algebraTwistEquiv`).
 
-If `S` is commutative and formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`.
+If `S` is commutative and formally étale or étale over `A`, then so is `B ⊗[A, f] S` over `B`. If
+`f` is faithfully flat, then so is `S → B ⊗[A, f] S`
+(`TauCeti.TensorAlong.faithfullyFlat_includeRightRingHom`).
 
 ## Main definitions
 
@@ -232,6 +235,23 @@ instance instFormallyEtale [Algebra.FormallyEtale A S] :
 instance instEtale [Algebra.Etale A S] : Algebra.Etale B (TensorAlong f S) :=
   letI := f.toAlgebra
   (inferInstance : Algebra.Etale B (B ⊗[A] S))
+
+variable {f} in
+/-- Faithfully flat ring homomorphisms are stable under base change: if `f : A →+* B` is faithfully
+flat, then so is the map `s ↦ 1 ⊗ s` from `S` to `B ⊗[A, f] S`. -/
+theorem faithfullyFlat_includeRightRingHom (hf : f.FaithfullyFlat) :
+    (includeRightRingHom f S).FaithfullyFlat := by
+  let := f.toAlgebra
+  have : Module.FaithfullyFlat A B :=
+    RingHom.faithfullyFlat_algebraMap_iff.1 (by rwa [RingHom.algebraMap_toAlgebra])
+  -- By definition, `B ⊗[A, f] S` is `B ⊗[A] S`. As an algebra through the right factor, it is
+  -- isomorphic to `S ⊗[A] B`.
+  let := Algebra.TensorProduct.rightAlgebra (R := A) (A := B) (B := S)
+  have h : (algebraMap S (B ⊗[A] S)).FaithfullyFlat := RingHom.faithfullyFlat_algebraMap_iff.2
+    (.of_linearEquiv S (S ⊗[A] B) (Algebra.TensorProduct.commRight A S B).symm.toLinearEquiv)
+  have key : algebraMap S (B ⊗[A] S) = includeRightRingHom f S := RingHom.ext fun s ↦ by
+    rw [includeRightRingHom_apply, tmul_def, Algebra.TensorProduct.right_algebraMap_apply]
+  rwa [key] at h
 
 end Ring
 
