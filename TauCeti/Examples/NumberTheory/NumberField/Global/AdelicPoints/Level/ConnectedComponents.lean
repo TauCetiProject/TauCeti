@@ -43,24 +43,6 @@ example {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   rw [(connectedComponentsEquivClassSet hU).subsingleton_congr]
   exact (hasStrongApproximation_specialLinear R K n ∅).subsingleton_doubleCosetQuotient hU
 
-/-- The level `GLₙ(R̂)`, as a subgroup of the finite adelic points of `GLₙ`. -/
-noncomputable abbrev integralLevel (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K]
-    [Algebra R K] [IsFractionRing R K] (n : ℕ) :
-    Subgroup (FiniteAdelicPoints R K (coordinateHopfAlgebra K n)) :=
-  (integralGL K (Fin n) (R := R)).range.comap
-    (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n :
-      FiniteAdelicPoints R K (coordinateHopfAlgebra K n) →* _)
-
-/-- The level `GLₙ(R̂)` is open. -/
-theorem isOpen_integralLevel (R K : Type*) [CommRing R] [IsDedekindDomain R] [Field K]
-    [Algebra R K] [IsFractionRing R K] (n : ℕ) :
-    IsOpen (integralLevel R K n : Set (FiniteAdelicPoints R K (coordinateHopfAlgebra K n))) := by
-  have h := (isOpenEmbedding_integralGL (R := R) K (Fin n)).isOpen_range.preimage
-    (GeneralLinear.pointsContinuousMulEquiv (k := K) (R := FiniteAdeleRing R K) n).continuous
-  convert h using 1
-  ext x
-  simp
-
 /-- **`GLₙ`** over a number field `F`, for `n ≥ 1`: the quotient at the level `GLₙ(Ô)` has as many
 connected components as the class number of `F`. -/
 example (F : Type*) [Field F] [NumberField F] (n : ℕ) [NeZero n]

@@ -77,9 +77,7 @@ theorem connectedComponent_mk_mk [PreconnectedSpace E]
       range fun e' : E ↦
         BalancedProduct.mk (WithConv (H →ₐ[K] K)) e' (x : FiniteAdelicPoints R K H ⧸ U) := by
   have := discreteTopology_orbitRelQuotient hU
-  rw [← BalancedProduct.range_orbitRelQuotientStabilizerMap_eq_connectedComponent,
-    ← Quotient.mk_surjective.range_comp]
-  exact congrArg range (funext (TauCeti.MulAction.orbitRelQuotientStabilizerMap_mk _))
+  exact BalancedProduct.connectedComponent_mk e _
 
 /-- **The set of connected components of `G(K)\(E × G(𝔸_{K,f})/U)`.** For open `U` and connected
 `E`, it is the class set `G(K)\G(𝔸_{K,f})/U`. -/
@@ -170,8 +168,8 @@ theorem connectedComponentsEquivClassSet_coe [ConnectedSpace (InfinitePoints K H
   have := DoubleCoset.discreteTopology_quotient (finiteDiagonal R K H).range hU
   exact ConnectedComponents.equivOfContinuousOfIsConnectedFiber_mk _ _ q
 
-/-- The double coset of the finite component of `x` corresponds to the component of the class
-of `x`. -/
+/-- The double coset of `x` corresponds to the component of the class of the adelic point `(1, x)`,
+that is, of `finiteEmbed R K H x`. -/
 @[simp]
 theorem connectedComponentsEquivClassSet_symm_mk [ConnectedSpace (InfinitePoints K H ⧸ Kinf)]
     (hU : IsOpen (U : Set (FiniteAdelicPoints R K H))) (x : FiniteAdelicPoints R K H) :
