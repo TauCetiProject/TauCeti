@@ -68,8 +68,8 @@ private theorem exists_units_of_mul_torusPoints_mem_range (hf : Function.Injecti
       GeneralLinear.IntegralPointsPresentation.coe_map_apply]
     exact ⟨_, rfl⟩
   -- The inverse of `u T(s)` is `u' T(s⁻¹)` with `u' = T(s)⁻¹ u⁻¹ T(s) ∈ U(A)`.
-  have h' := hchar (D.inv_mul_inv_mul_mem_positivePoints hu s) (s := s⁻¹)
-    (by simpa [map_inv] using inv_mem h)
+  have h' := hchar ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff s).mpr (inv_mem hu))
+    (s := s⁻¹) (by simpa [map_inv] using inv_mem h)
   have hmem (i : Fin t.rank) : s i ∈ (Units.map f.toMonoidHom).range :=
     apply_mem_of_span_eq_top_of_torusCharacter_mem D.span_range_coordinateWeight_eq_top
       (fun j ↦ exists_units_map_eq_of_mem_range hf (hchar hu h j)
@@ -117,7 +117,7 @@ theorem exists_mul_torusPoints_mul_map_eq_iff (hf : Function.Injective f)
   · rintro ⟨u, hu, k, h⟩
     -- `k = T(s)⁻¹ u⁻¹ T(s')` is `(T(s)⁻¹ u⁻¹ T(s)) T(s⁻¹ s')`.
     obtain ⟨r, hr⟩ := D.exists_units_of_mul_torusPoints_mem_range hf
-      (D.inv_mul_inv_mul_mem_positivePoints hu s) (s := s⁻¹ * s')
+      ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff s).mpr (inv_mem hu)) (s := s⁻¹ * s')
       ⟨k, by rw [map_mul, map_inv, ← h]; group⟩
     exact ⟨r, by rw [hr, mul_inv_cancel_left]⟩
   · rintro ⟨r, rfl⟩

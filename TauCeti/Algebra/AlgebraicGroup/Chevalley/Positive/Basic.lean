@@ -216,12 +216,15 @@ theorem range_torusPoints_le_normalizer_positivePoints (A : Type v) [CommRing A]
   rw [D.positivePoints_def]
   exact D.range_torusPoints_le_normalizer_subsystemPoints _ A
 
-/-- Conjugation by `T(s)⁻¹` carries the inverse of a positive point to a positive point. -/
-theorem inv_mul_inv_mul_mem_positivePoints {A : Type v} [CommRing A] {u : D.points A}
-    (hu : u ∈ D.positivePoints A) (s : Fin t.rank → Aˣ) :
-    (D.torusPoints A s)⁻¹ * u⁻¹ * D.torusPoints A s ∈ D.positivePoints A := by
-  simpa using (Subgroup.mem_normalizer_iff.mp (D.range_torusPoints_le_normalizer_positivePoints A
-    (inv_mem ⟨s, rfl⟩)) u⁻¹).mp (inv_mem hu)
+/-- The conjugate of a point by the inverse of a torus point is a positive point exactly when the
+point itself is. -/
+@[simp]
+theorem inv_torusPoints_mul_mul_mem_positivePoints_iff {A : Type v} [CommRing A] {u : D.points A}
+    (s : Fin t.rank → Aˣ) :
+    (D.torusPoints A s)⁻¹ * u * D.torusPoints A s ∈ D.positivePoints A ↔
+      u ∈ D.positivePoints A :=
+  (Subgroup.mem_normalizer_iff''.mp
+    (D.range_torusPoints_le_normalizer_positivePoints A ⟨s, rfl⟩) u).symm
 
 /-- Ring maps preserve positive points. -/
 theorem map_positivePoints_le {A : Type v} {B : Type w} [CommRing A] [CommRing B]

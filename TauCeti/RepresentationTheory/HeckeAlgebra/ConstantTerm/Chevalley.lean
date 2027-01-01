@@ -141,11 +141,12 @@ theorem isTriangularFamily_torusPoints_zpow_inv (hp : Irreducible p)
     exact ⟨l, hl, inv_inv g ▸ inv_mem_doubleCoset_inv_iff.mpr h⟩
   rel_of_mem_doubleCoset hm _ hu h :=
     D.dominanceLE_of_torusPoints_zpow_mul_mem_doubleCoset (IsFractionRing.injective O K)
-      hp.not_isUnit hπ hm (D.inv_mul_inv_mul_mem_positivePoints hu _)
+      hp.not_isUnit hπ hm ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff _).mpr (inv_mem hu))
       (D.torusPoints_mul_conj_mem_doubleCoset h)
   mem_of_mem_doubleCoset {l} hl u hu h := by
     have h := (D.torusPoints_zpow_mul_mem_doubleCoset_self_iff hπ hl
-      (D.inv_mul_inv_mul_mem_positivePoints hu _)).mp (D.torusPoints_mul_conj_mem_doubleCoset h)
+      ((D.inv_torusPoints_mul_mul_mem_positivePoints_iff _).mpr (inv_mem hu))).mp
+        (D.torusPoints_mul_conj_mem_doubleCoset h)
     rwa [← mul_assoc, mul_inv_cancel_right, mul_inv_cancel_left, inv_mem_iff] at h
   trans _ _ _ := DominanceLE.trans
   antisymm _ _ := DominanceLE.antisymm

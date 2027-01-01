@@ -11,6 +11,7 @@ import TauCeti.LinearAlgebra.FreeModule.Int
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Coweight
 import TauCeti.LinearAlgebra.RootSystem.Dominance.TraceForm
 import TauCeti.LinearAlgebra.RootSystem.Dominance.WellFounded
+import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # The dominance order on the cocharacters of the torus of a Chevalley datum
@@ -82,8 +83,8 @@ theorem dominanceLE_iff {l l' : Fin t.rank → ℤ} : D.DominanceLE l l' ↔
   let e := D.weightLatticeBasis.equivFun
   have hroot (i : Fin t.rank) (μ : D.weightLattice) :
       D.rootDatum.flip.root' (t.simpleIndex ht i) μ = D.weightLatticeEmbedding (e μ) i := by
-    rw [Module.Basis.equivFun_apply, weightLatticeEmbedding_repr]
-    simp [RootPairing.root', t.coroot'_simpleIndex_apply ht]
+    rw [RootPairing.flip_root', rootDatum_coroot'_simpleIndex_apply, Module.Basis.equivFun_apply,
+      weightLatticeEmbedding_repr]
   rw [dominanceLE_iff_ratLE, RootPairing.Base.ratLE_iff_forall_toLinearMap_apply_le,
     e.surjective.forall]
   refine forall_congr' fun μ ↦ imp_congr ?_ (by simp [e])
@@ -146,6 +147,23 @@ theorem finite_setOf_dominanceLE_mem_dominantCocharacters (l : Fin t.rank → �
   rw [← RootPairing.coe_dominantWeights]
   exact D.mem_dominantCocharacters_iff_mem_dominantWeights.mp hm
 
+/-- The simple reflections of the root datum of `D` permute the weights of the representation. -/
+private theorem exists_perm_weight_eq_reflection (i : Fin t.rank) :
+    ∃ e : Equiv.Perm (Fin D.dim), ∀ j,
+      (⟨D.weight (e j), D.weight_mem_weightLattice _⟩ : D.weightLattice) =
+        D.rootDatum.reflection (t.simpleIndex ht i) ⟨D.weight j, D.weight_mem_weightLattice j⟩ := by
+  obtain ⟨e, he⟩ := D.exists_perm_coordinateWeight_eq i
+  refine ⟨e, fun j ↦ Subtype.ext ?_⟩
+  -- The coordinates and the inclusion of the weight lattice both intertwine the reflections.
+  have h := congrArg D.weightLatticeEmbedding (he j)
+  rw [weightLatticeEmbedding_simpleReflectionCharacterMap,
+    weightLatticeEmbedding_coordinateWeight, weightLatticeEmbedding_coordinateWeight] at h
+  have h' := D.rootDatumHom.weightMap_reflection (t.simpleIndex ht i)
+    ⟨D.weight j, D.weight_mem_weightLattice j⟩
+  rw [rootDatumHom_weightMap, rootDatumHom_indexEquiv, Equiv.refl_apply, Submodule.subtype_apply,
+    Submodule.subtype_apply] at h'
+  exact h.trans h'.symm
+
 /-- A nonzero multiple of a dominant character `χ` is `∑ j, η (ω j) • ω j`, where the `ω j` are the
 weights of the representation and `η` is nonnegative on the simple roots. -/
 theorem exists_nsmul_eq_sum_zsmul_coordinateWeight {χ : Fin t.rank → ℤ}
@@ -155,36 +173,18 @@ theorem exists_nsmul_eq_sum_zsmul_coordinateWeight {χ : Fin t.rank → ℤ}
       n • χ = ∑ j, η (D.weight j) • D.coordinateWeight j := by
   let P := D.rootDatum
   let ω (j : Fin D.dim) : D.weightLattice := ⟨D.weight j, D.weight_mem_weightLattice j⟩
-  have hcoroot (i : Fin t.rank) (μ : D.weightLattice) :
-      P.coroot' (t.simpleIndex ht i) μ = (μ : Fin t.rank → ℤ) i := by
-    simp [P, t.coroot'_simpleIndex_apply ht]
   have hω : AddSubgroup.closure (Set.range ω) = ⊤ := by
-    have hrange : Set.range ω = (↑) ⁻¹' Set.range D.weight := by
-      ext μ
-      simp [ω, Subtype.ext_iff]
-    rw [← Submodule.span_int_eq_addSubgroupClosure, hrange, Submodule.span_span_coe_preimage,
+    rw [← Submodule.span_int_eq_addSubgroupClosure, D.span_range_weight_eq_top,
       Submodule.top_toAddSubgroup]
-  have hrefl : ∀ i ∈ Set.range (t.simpleIndex ht), ∃ e : Equiv.Perm (Fin D.dim),
-      ∀ j, ω (e j) = P.reflection i (ω j) := by
-    rintro _ ⟨i, rfl⟩
-    obtain ⟨e, he⟩ := D.exists_perm_coordinateWeight_eq i
-    refine ⟨e, fun j ↦ Subtype.ext ?_⟩
-    -- The coordinates and the inclusion of the weight lattice both intertwine the reflections.
-    have h := congrArg D.weightLatticeEmbedding (he j)
-    rw [weightLatticeEmbedding_simpleReflectionCharacterMap,
-      weightLatticeEmbedding_coordinateWeight, weightLatticeEmbedding_coordinateWeight] at h
-    have h' := D.rootDatumHom.weightMap_reflection (t.simpleIndex ht i) (ω j)
-    rw [rootDatumHom_weightMap, rootDatumHom_indexEquiv, Equiv.refl_apply, Submodule.subtype_apply,
-      Submodule.subtype_apply] at h'
-    exact h.trans h'.symm
   have hx : ∀ i ∈ Set.range (t.simpleIndex ht),
       0 ≤ P.coroot' i (D.weightLatticeBasis.equivFun.symm χ) := by
     rintro _ ⟨i, rfl⟩
-    rw [hcoroot, ← weightLatticeEmbedding_repr, ← Module.Basis.equivFun_apply,
-      LinearEquiv.apply_symm_apply]
+    rw [rootDatum_coroot'_simpleIndex_apply, ← weightLatticeEmbedding_repr,
+      ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
     exact hχ i
   obtain ⟨n, ξ, hn, hξ, h⟩ :=
-    P.exists_nsmul_eq_sum_apply_zsmul_of_forall_coroot'_nonneg hω hrefl hx
+    P.exists_nsmul_eq_sum_apply_zsmul_of_forall_coroot'_nonneg hω
+      (Set.forall_mem_range.mpr D.exists_perm_weight_eq_reflection) hx
   -- A multiple of `ξ` extends to the lattice of all integral weights, which has the same rank.
   obtain ⟨N, hN, g, -, hg⟩ := LinearMap.exists_comp_eq_nsmul_id_of_injective
     D.weightLattice.injective_subtype (by

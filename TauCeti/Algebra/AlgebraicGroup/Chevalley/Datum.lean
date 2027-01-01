@@ -206,20 +206,21 @@ theorem coordinateWeight_eq_of_coe_weightLatticeBasis
   rw [D.coordinateWeight_def]
   exact D.weightLatticeBasis_repr_of_coe_weightLatticeBasis hb _ i
 
+/-- The weights, as elements of the weight lattice, span it. -/
+theorem span_range_weight_eq_top : Submodule.span ℤ (Set.range fun j ↦
+    (⟨D.weight j, D.weight_mem_weightLattice j⟩ : D.weightLattice)) = ⊤ := by
+  convert Submodule.span_span_coe_preimage (R := ℤ) (s := Set.range D.weight)
+  ext μ
+  simp [Subtype.ext_iff]
+
 /-- **The coordinate weights span the character lattice.** The weights span `Λ(D)` by definition,
 and reading `Λ(D)` in the chosen basis is a linear isomorphism onto `Fin t.rank → ℤ`. -/
 theorem span_range_coordinateWeight_eq_top :
     Submodule.span ℤ (Set.range D.coordinateWeight) = ⊤ := by
-  have hrange : Set.range D.coordinateWeight =
-      D.weightLatticeBasis.equivFun '' ((↑) ⁻¹' Set.range D.weight) := by
-    ext μ
-    constructor
-    · rintro ⟨j, rfl⟩
-      exact ⟨⟨D.weight j, D.weight_mem_weightLattice j⟩, ⟨j, rfl⟩,
-        D.weightLatticeBasis.equivFun_apply _⟩
-    · rintro ⟨⟨_, _⟩, ⟨j, rfl⟩, rfl⟩
-      exact ⟨j, (D.weightLatticeBasis.equivFun_apply _).symm⟩
-  rw [hrange, Submodule.span_image_linearEquiv, Submodule.span_span_coe_preimage,
+  have h : D.coordinateWeight = D.weightLatticeBasis.equivFun ∘ fun j ↦
+      (⟨D.weight j, D.weight_mem_weightLattice j⟩ : D.weightLattice) :=
+    funext fun _ ↦ (D.weightLatticeBasis.equivFun_apply _).symm
+  rw [h, Set.range_comp, Submodule.span_image_linearEquiv, span_range_weight_eq_top,
     Submodule.map_top, LinearEquiv.range]
 
 /-! ## The roots in the weight lattice -/
