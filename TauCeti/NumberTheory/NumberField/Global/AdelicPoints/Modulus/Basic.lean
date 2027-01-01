@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Character
-public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra.Basic
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AdjointDeterminant
 
 /-!

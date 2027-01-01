@@ -7,6 +7,8 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Iwasawa
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -46,6 +48,8 @@ groups, where the unitary subgroup is maximal compact
   `U(n)`.
 * `NumberField.InfinitePlace.maximal_isCompact_maxCompact`,
   `NumberField.InfinitePlace.isCompact_maxCompact`: it is a maximal compact subgroup.
+* `NumberField.InfinitePlace.exists_mem_upperTriangularGroup_mul_eq`: the Iwasawa decomposition
+  of `GL n (K_v)` for the upper triangular subgroup and the standard maximal compact subgroup.
 
 ## References
 
@@ -135,5 +139,41 @@ theorem maximal_isCompact_maxCompact :
 /-- The standard maximal compact subgroup of `GL ι (K_v)` is compact. -/
 theorem isCompact_maxCompact : IsCompact (v.maxCompact ι : Set (GL ι v.Completion)) :=
   maximal_isCompact_maxCompact.1
+
+/-- If the standard compact subgroup is the preimage of the unitary group under an isomorphism of
+`K_v` with `𝕜 = ℝ` or `ℂ`, the Iwasawa decomposition of `GL n 𝕜` gives that of `GL n (K_v)`. -/
+private theorem exists_mem_upperTriangularGroup_mul_eq_of_ringEquiv {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+    (e : v.Completion ≃+* 𝕜)
+    (he : ∀ k : GL (Fin n) v.Completion, k ∈ v.maxCompact (Fin n) ↔
+      GeneralLinearGroup.map (e : v.Completion →+* 𝕜) k ∈ unitarySubgroup (GL (Fin n) 𝕜))
+    (g : GL (Fin n) v.Completion) :
+    ∃ b ∈ TauCeti.upperTriangularGroup (Fin n) v.Completion, ∃ k ∈ v.maxCompact (Fin n),
+      b * k = g := by
+  have hinv (x : GL (Fin n) 𝕜) : GeneralLinearGroup.map (e : v.Completion →+* 𝕜)
+      (GeneralLinearGroup.map (e.symm : 𝕜 →+* v.Completion) x) = x := by
+    ext; simp
+  obtain ⟨b, hb, k, hk, hbk⟩ := GeneralLinearGroup.exists_mem_upperTriangularGroup_mul_eq
+    (GeneralLinearGroup.map (e : v.Completion →+* 𝕜) g)
+  refine ⟨GeneralLinearGroup.map (e.symm : 𝕜 →+* v.Completion) b,
+    TauCeti.UpperTriangularGroup.coe_map (e.symm : 𝕜 →+* v.Completion) ⟨b, hb⟩ ▸
+      SetLike.coe_mem _,
+    GeneralLinearGroup.map (e.symm : 𝕜 →+* v.Completion) k, (he _).2 ((hinv k).symm ▸ hk), ?_⟩
+  rw [← map_mul, hbk]
+  ext; simp
+
+/-- **The Iwasawa decomposition at an infinite place**: every invertible matrix over `K_v` is the
+product of an invertible upper triangular matrix and an element of the standard maximal compact
+subgroup. -/
+theorem exists_mem_upperTriangularGroup_mul_eq {n : ℕ} (g : GL (Fin n) v.Completion) :
+    ∃ b ∈ TauCeti.upperTriangularGroup (Fin n) v.Completion, ∃ k ∈ v.maxCompact (Fin n),
+      b * k = g := by
+  rcases v.isReal_or_isComplex with hv | hv
+  · refine exists_mem_upperTriangularGroup_mul_eq_of_ringEquiv (ringEquivRealOfIsReal hv)
+      (fun k ↦ ?_) g
+    have he : (ringEquivRealOfIsReal hv : v.Completion →+* ℝ) = extensionEmbeddingOfIsReal hv :=
+      RingHom.ext (ringEquivRealOfIsReal_apply hv)
+    rw [mem_maxCompact_iff_of_isReal hv, he]
+  · exact exists_mem_upperTriangularGroup_mul_eq_of_ringEquiv (ringEquivComplexOfIsComplex hv)
+      (fun _ ↦ mem_maxCompact_iff_of_isComplex hv) g
 
 end NumberField.InfinitePlace

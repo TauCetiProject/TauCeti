@@ -252,6 +252,14 @@ theorem quotientPointsHom_pointsMulEquiv_symm (g : upperTriangularGroup (Fin n) 
   rw [GeneralLinear.pointsMulEquiv_apply, pointsMulEquiv_coe,
     MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
 
+/-- The inclusion of the upper-triangular subgroup into `GL_n`, on points, takes the point attached
+to an upper-triangular matrix to the point attached to the same matrix. -/
+theorem mapDomain_coordinateMap_pointsMulEquiv_symm (g : upperTriangularGroup (Fin n) A) :
+    (coordinateMap R n).hom.mapDomain ((pointsMulEquiv (R := R) (n := n) (A := A)).symm g) =
+      (GeneralLinear.pointsMulEquiv (R := R) (A := A) n).symm g.val := by
+  rw [← quotientPointsHom_pointsMulEquiv_symm, coordinateMap_def,
+    CommHopfAlgCat.coe_quotientPointsHom]
+
 variable {B : Type w'} [CommRing B] [Algebra R B]
 
 /-- The upper-triangular point equivalence is natural in the value algebra. -/

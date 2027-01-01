@@ -42,7 +42,9 @@ continuous.
 * `TauCeti.AdelicPoints.harishChandra_diagonal`,
   `TauCeti.AdelicPoints.harishChandra_eq_one_of_isCompact`: it vanishes on rational points and on
   compact subgroups.
-* `TauCeti.AdelicPoints.harishChandra_mapDomain`: naturality, `H_{G'} ∘ φ_𝔸 = a(φ) ∘ H_G`.
+* `TauCeti.AdelicPoints.harishChandra_mapDomain`: naturality, `H_{G'} ∘ φ_𝔸 = a(φ) ∘ H_G`. In
+  particular `H_{G'} ∘ φ_𝔸` is trivial when all characters of `G'` are trivial on `G`
+  (`TauCeti.AdelicPoints.harishChandra_mapDomain_eq_one`).
 * `TauCeti.AdelicPoints.continuous_harishChandra`: continuity, for finitely generated
   characters.
 * `TauCeti.AdelicPoints.harishChandra_apply_groupLikeT`: for `𝔾ₘ`, the pairing with the
@@ -118,6 +120,16 @@ theorem harishChandra_mapDomain {H' : Type*} [Semiring H'] [HopfAlgebra K H']
     harishChandra K H' (φ.mapDomain x) =
       .ofAdd (RealCharacterSpace.map φ (harishChandra K H x).toAdd) :=
   RealCharacterSpace.logHom_mapDomain _ φ x
+
+/-- The Harish-Chandra map of `G'` is trivial on the image of a homomorphism `G → G'` along which
+every rational character of `G'` pulls back to the trivial character. -/
+theorem harishChandra_mapDomain_eq_one {H' : Type*} [Semiring H'] [HopfAlgebra K H']
+    {φ : H' →ₐc[K] H} (hφ : ∀ χ, φ.mapGroupLike χ = 1) (x : AdelicPoints (𝓞 K) K H) :
+    harishChandra K H' (φ.mapDomain x) = 1 := by
+  rw [harishChandra_mapDomain, ofAdd_eq_one]
+  ext χ
+  rw [RealCharacterSpace.map_apply, hφ, RealCharacterSpace.apply_one,
+    RealCharacterSpace.zero_apply]
 
 variable (K H) in
 /-- **Continuity of the Harish-Chandra map.** When the rational characters of `G` are finitely

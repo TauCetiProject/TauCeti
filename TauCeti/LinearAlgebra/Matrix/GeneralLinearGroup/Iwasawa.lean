@@ -87,6 +87,8 @@ statement here is topological; the real smooth diffeomorphism is supplied in
 * `Matrix.GeneralLinearGroup.exists_eq_mul_diagonal_mul`,
   `Matrix.GeneralLinearGroup.eq_and_eq_and_eq_of_mul_diagonal_mul_eq`: the decomposition with the
   factors in the opposite order, `g = u a k`, in terms of matrices.
+* `Matrix.GeneralLinearGroup.exists_mem_upperTriangularGroup_mul_eq`: the decomposition
+  `GL n 𝕜 = B K` for the group `B` of invertible upper triangular matrices.
 
 ## References
 
@@ -435,6 +437,14 @@ theorem exists_eq_mul_diagonal_mul (g : GL (Fin n) 𝕜) :
     (coe_eq_diagonal_of_mem_posDiagonalSubgroup (a⁻¹).property), ← Units.val_mul, ← Units.val_mul,
     ← inv_inv g, ← h]
   simp [mul_assoc]
+
+/-- **The Iwasawa decomposition `GL n 𝕜 = B K`**: every invertible matrix over `𝕜 = ℝ` or `ℂ` is
+the product of an invertible upper triangular matrix and a unitary matrix. -/
+theorem exists_mem_upperTriangularGroup_mul_eq (g : GL (Fin n) 𝕜) :
+    ∃ b ∈ upperTriangularGroup (Fin n) 𝕜, ∃ k ∈ unitarySubgroup (GL (Fin n) 𝕜), b * k = g := by
+  obtain ⟨k, hk, hb⟩ := exists_mem_unitarySubgroup_mul_mem_posUpperTriangularGroup g⁻¹
+  refine ⟨(k⁻¹ * g⁻¹)⁻¹, inv_mem ?_, k⁻¹, inv_mem hk, by group⟩
+  exact UpperTriangularGroup.mem_iff.2 (PosUpperTriangularGroup.mem_iff.1 hb).1
 
 /-- A product `u * diagonal a * k` comes from the Iwasawa decomposition `k⁻¹ a⁻¹ u⁻¹` of its
 inverse. -/
