@@ -78,7 +78,7 @@ theorem QuadraticFamily.squareClassSetoid_iff {f g : squarefreePolysOfDegree K n
 /-- **The family `S_n` of quadratic function fields of degree `n`.** The squarefree polynomials
 `f ∈ K[t]` of degree `n` up to multiplication by the squares of `Kˣ`. A class `[f]` stands for the
 quadratic algebra `L_f = K(t)[y] / (y² - f)` (`Polynomial.QuadraticFunctionField`), which is
-determined by the class up to isomorphism and determines it
+determined by the class up to isomorphism and, when `2 ≠ 0` in `K`, determines it
 (`TauCeti.QuadraticFamily.mk_eq_mk_iff_nonempty_algEquiv`). -/
 def QuadraticFamily : Type _ :=
   Quotient (QuadraticFamily.squareClassSetoid K n)
@@ -136,10 +136,8 @@ theorem mk_eq_mk_iff_nonempty_algEquiv [NeZero (2 : K)] {f g : squarefreePolysOf
 instance [Finite K] : Finite (QuadraticFamily K n) :=
   Quotient.finite _
 
-/-- **Every class of `S_n` has `(q - 1) / 2` representatives**, in the form `2 · #[f] = q - 1`: the
-representatives of `[f]` are the `s f` for `s` in the subgroup of squares of `𝔽_qˣ`, which has
-index two when `q` is odd. Cardinalities are `Nat.card`, so for an infinite field both sides are
-`0`. -/
+/-- **Every class of `S_n` has `(q - 1) / 2` representatives**, in the form `2 · #[f] = q - 1`, for
+`q` odd. Cardinalities are `Nat.card`, so for an infinite field both sides are `0`. -/
 theorem two_mul_natCard_fiber [NeZero (2 : K)] (x : QuadraticFamily K n) :
     2 * Nat.card {f // mk f = x} = Nat.card K - 1 := by
   obtain ⟨f, rfl⟩ := mk_surjective x
@@ -166,11 +164,11 @@ theorem natCard_fiber [NeZero (2 : K)] (x : QuadraticFamily K n) :
     Nat.card {f // mk f = x} = (Nat.card K - 1) / 2 := by
   rw [← two_mul_natCard_fiber x, Nat.mul_div_cancel_left _ two_pos]
 
-/-- Distinct monic polynomials have distinct classes: `u² f = g` with `f, g` monic forces
-`u² = 1`. -/
+/-- Distinct monic squarefree polynomials of degree `n` have distinct classes in `S_n`. -/
 theorem injOn_mk_monic : Set.InjOn (mk : squarefreePolysOfDegree K n → _) {f | (f : K[X]).Monic} :=
   fun f hf g hg hfg ↦ by
     obtain ⟨u, hu⟩ := mk_eq_mk_iff.mp hfg
+    -- Comparing leading coefficients in `g = u² f`.
     have h1 : (u : K) ^ 2 = 1 := by
       have := congrArg leadingCoeff hu
       rwa [leadingCoeff_mul, leadingCoeff_C, hf.leadingCoeff, hg.leadingCoeff, mul_one,
@@ -200,12 +198,12 @@ theorem exists_monic_mk_eq_iff {f : squarefreePolysOfDegree K n} :
 end QuadraticFamily
 
 /-- **Size of the family `S_n`.** Over a finite field `𝔽_q` with `q` odd, `|S_n| = 2 s_n`, where
-`s_n` is the number of monic squarefree polynomials of degree `n`: the `(q - 1) s_n` squarefree
-polynomials of degree `n` fall into classes of `(q - 1) / 2`. -/
+`s_n` is the number of monic squarefree polynomials of degree `n`. -/
 theorem natCard_quadraticFamily [Finite K] [NeZero (2 : K)] :
     Nat.card (QuadraticFamily K n) = 2 * (monicSquarefreePolysOfDegree K n).ncard := by
   have := Fintype.ofFinite (QuadraticFamily K n)
   have hq : 0 < Nat.card K - 1 := Nat.sub_pos_of_lt Finite.one_lt_card
+  -- The `(q - 1) s_n` squarefree polynomials of degree `n` fall into classes of `(q - 1) / 2`.
   have hP : Nat.card (squarefreePolysOfDegree K n) * 2 = Nat.card (QuadraticFamily K n) *
       (Nat.card K - 1) := by
     rw [← Nat.card_congr (Equiv.sigmaFiberEquiv QuadraticFamily.mk), Nat.card_sigma,
@@ -235,8 +233,7 @@ namespace QuadraticFamily
 
 variable {K n}
 
-/-- **The monic representatives cover exactly half of `S_n`** over `𝔽_q` with `q` odd: `P_n^mon`
-injects into `S_n` (`TauCeti.QuadraticFamily.injOn_mk_monic`) and `|S_n| = 2 s_n`. -/
+/-- **The monic representatives cover exactly half of `S_n`** over `𝔽_q` with `q` odd. -/
 theorem two_mul_ncard_image_mk_monic [Finite K] [NeZero (2 : K)] :
     2 * (mk '' {f : squarefreePolysOfDegree K n | (f : K[X]).Monic}).ncard =
       Nat.card (QuadraticFamily K n) := by

@@ -389,8 +389,7 @@ private noncomputable def squarefreePolysOfDegreeEquiv (n : ℕ) :
       .prodCongr (.refl _) (Equiv.subtypeEquivRight fun _ ↦
         mem_monicSquarefreePolysOfDegree_iff.symm)
 
-/-- Over a finite field there are finitely many squarefree polynomials of each degree: each is a
-nonzero constant times a monic squarefree one. -/
+/-- Over a finite field there are finitely many squarefree polynomials of each degree. -/
 instance (n : ℕ) : Finite (squarefreePolysOfDegree K n) :=
   .of_equiv _ (squarefreePolysOfDegreeEquiv K n).symm
 

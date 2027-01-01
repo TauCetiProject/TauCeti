@@ -9,11 +9,11 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.FieldTheory.KummerPolynomial
 import Mathlib.RingTheory.Polynomial.RationalRoot
-import TauCeti.Algebra.Polynomial.Squarefree.Basic
 import TauCeti.Algebra.QuadraticAlgebra.AdjoinRoot
 import TauCeti.Algebra.QuadraticAlgebra.AlgEquiv
 import TauCeti.FieldTheory.RatFunc.Polynomial.Separated
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.RingTheory.Localization.NumDen
 
 /-!
 # Quadratic function fields `y² = f`
@@ -32,8 +32,8 @@ Kummer form.
   whereas `L_f` here is indexed by `f` alone, in the Kummer form `Y² - f`.
 * Away from characteristic two, two squarefree polynomials give `K(t)`-isomorphic algebras exactly
   when they differ by a square constant (`Polynomial.nonempty_algEquiv_quadraticFunctionField_iff`).
-  This is the classification `QuadraticAlgebra.nonempty_algEquiv_iff_squareClass_eq` of the
-  algebras `K(t)(√d)` by square classes, read for squarefree polynomials `d`.
+  This is the classification `QuadraticAlgebra.nonempty_algEquiv_iff_exists_eq_sq_mul` of the
+  algebras `K(t)(√d)` up to unit squares, read for squarefree polynomials `d`.
 -/
 
 public section
@@ -62,10 +62,8 @@ theorem natDegree_quadraticPoly (f : K[X]) : (quadraticPoly f).natDegree = 2 :=
 /-- `y² - f` is irreducible over `K(t)` exactly when `f` is not a square in `K[t]`. -/
 theorem irreducible_quadraticPoly_iff {f : K[X]} :
     Irreducible (quadraticPoly f) ↔ ¬IsSquare f := by
-  rw [quadraticPoly, irreducible_X_pow_sub_C_iff_of_prime Nat.prime_two,
-    ← IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := RatFunc K)]
-  simp only [IsSquare, sq, ne_eq, not_exists]
-  exact ⟨fun h b hb ↦ h b hb.symm, fun h b hb ↦ h b hb.symm⟩
+  rw [quadraticPoly, irreducible_X_sq_sub_C_iff_not_isSquare,
+    IsIntegrallyClosedIn.isSquare_algebraMap_iff]
 
 /-- **`y² - f` is irreducible for `f` of odd degree.** -/
 theorem irreducible_quadraticPoly {f : K[X]} (hf : Odd f.natDegree) :
@@ -102,8 +100,7 @@ theorem nonempty_algEquiv_quadraticFunctionField_iff [NeZero (2 : K)] {f g : K[X
       ∃ u : Kˣ, g = C ((u : K) ^ 2) * f := by
   have : NeZero (2 : RatFunc K) := NeZero.nat_of_injective (n := 2)
     (f := algebraMap K (RatFunc K)) (algebraMap K (RatFunc K)).injective
-  have hinj := IsFractionRing.injective K[X] (RatFunc K)
-  -- `L_h` is the two-coordinate model `K(t)(√h)`, whose isomorphism classes are square classes.
+  -- `L_h` is the two-coordinate model `K(t)(√h)`, classified by `h` up to squares of `K(t)ˣ`.
   have e (h : K[X]) : Nonempty (QuadraticFunctionField h ≃ₐ[RatFunc K]
       QuadraticAlgebra (RatFunc K) (algebraMap K[X] (RatFunc K) h) 0) := by
     have σ := (TauCeti.QuadraticAlgebra.equivAdjoinRoot (-algebraMap K[X] (RatFunc K) h) 0).symm
@@ -112,12 +109,19 @@ theorem nonempty_algEquiv_quadraticFunctionField_iff [NeZero (2 : K)] {f g : K[X
     exact ⟨σ⟩
   obtain ⟨ef⟩ := e f
   obtain ⟨eg⟩ := e g
-  rw [← hf.isSquare_mul_iff_exists_eq_C_sq_mul hg,
-    ← IsIntegrallyClosedIn.isSquare_algebraMap_iff (A := RatFunc K), map_mul,
-    (AlgEquiv.equivCongr ef eg).nonempty_congr,
-    QuadraticAlgebra.nonempty_algEquiv_iff_squareClass_eq
-      ((map_ne_zero_iff _ hinj).mpr hf.ne_zero) ((map_ne_zero_iff _ hinj).mpr hg.ne_zero),
-    TauCeti.squareClass_eq_iff_isSquare_mul, ← Units.isSquare_coe_iff, Units.val_mul,
-    Units.val_mk0, Units.val_mk0]
+  rw [(AlgEquiv.equivCongr ef eg).nonempty_congr,
+    QuadraticAlgebra.nonempty_algEquiv_iff_exists_eq_sq_mul (.of_ne_zero two_ne_zero)]
+  constructor
+  · rintro ⟨u, hu⟩
+    -- A square ratio of squarefree polynomials is the square of a constant.
+    obtain ⟨v, hv, hvu⟩ := IsFractionRing.exists_isUnit_algebraMap_eq_of_sq_mul_eq hg hf hu.symm
+    obtain ⟨c, hc, rfl⟩ := Polynomial.isUnit_iff.mp hv
+    have hfg : f = C c ^ 2 * g := IsFractionRing.injective K[X] (RatFunc K) (by
+      rw [hu, ← hvu, map_mul, map_pow])
+    refine ⟨hc.unit⁻¹, ?_⟩
+    rw [hfg, ← C_pow, ← mul_assoc, ← C_mul, ← mul_pow, hc.val_inv_mul, one_pow, C_1, one_mul]
+  · rintro ⟨u, rfl⟩
+    refine ⟨Units.map (algebraMap K (RatFunc K)).toMonoidHom u⁻¹, ?_⟩
+    simp
 
 end Polynomial
