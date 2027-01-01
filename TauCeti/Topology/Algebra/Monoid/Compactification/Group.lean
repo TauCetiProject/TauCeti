@@ -89,35 +89,26 @@ theorem IsMAdmissible.of_totallyBounded
       rw [← totallyBounded_image_iff isUniformEmbedding_subtypeVal.isUniformInducing,
         ← Set.range_comp]
       exact h f f.property
-    -- The right translates of `f` are uniformly close to `x ↦ q (L x)` near `q`, so they converge
-    -- uniformly along the filter of neighbourhoods of `q`.
-    have hq (ε : ℝ) (hε : 0 < ε) :
-        ∀ᶠ b in Filter.comap A.toCompactification (𝓝 q), ∀ x, ‖(R b : M →ᵇ ℂ) x - q (L x)‖ < ε := by
+    -- The right translates of `f` converge uniformly to `x ↦ q (L x)` along the filter of
+    -- neighbourhoods of `q`.
+    have hq : TendstoUniformly (fun b ↦ ⇑(R b : M →ᵇ ℂ)) (fun x ↦ q (L x))
+        (Filter.comap A.toCompactification (𝓝 q)) := by
+      refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
       filter_upwards [preimage_mem_comap (q.eventually_forall_norm_sub_lt hL hε)] with b hb x
       have hx := hb (L x) ⟨x, rfl⟩
-      rw [toCompactification_apply] at hx
-      exact hx
+      rwa [toCompactification_apply, ← dist_eq_norm, dist_comm] at hx
     have : (Filter.comap A.toCompactification (𝓝 q)).NeBot :=
       comap_neBot fun t ht ↦ by
         obtain ⟨_, hb, b, rfl⟩ := mem_closure_iff_nhds.1 (A.denseRange_toCompactification q) t ht
         exact ⟨b, hb⟩
-    have hR : Cauchy (Filter.map R (Filter.comap A.toCompactification (𝓝 q))) := by
-      refine Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε ↦ ?_⟩
-      refine ⟨_, image_mem_map (hq (ε / 3) (by positivity)), ?_⟩
-      rintro _ ⟨b, hb, rfl⟩ _ ⟨c, hc, rfl⟩
-      refine lt_of_le_of_lt ((BoundedContinuousFunction.dist_le (C := 2 * (ε / 3))
-        (by positivity)).2 fun x ↦ ?_) (by linarith)
-      have := dist_triangle_right ((R b : M →ᵇ ℂ) x) ((R c : M →ᵇ ℂ) x) (q (L x))
-      rw [dist_eq_norm, dist_eq_norm, dist_eq_norm] at this
-      rw [dist_eq_norm]
-      linarith [hb x, hc x]
-    obtain ⟨g, hg⟩ := CompleteSpace.complete hR
-    refine ⟨g, fun x ↦ tendsto_nhds_unique (f := fun b ↦ (R b : M →ᵇ ℂ) x)
-      (l := Filter.comap A.toCompactification (𝓝 q)) ?_ ?_⟩
-    · exact (((BoundedContinuousFunction.lipschitz_eval_const x).continuous.comp
-        continuous_subtypeVal).tendsto g).comp hg
-    · refine Metric.tendsto_nhds.2 fun ε hε ↦ (hq ε hε).mono fun b hb ↦ ?_
-      simpa [dist_eq_norm] using hb x
+    have hLf (x : M) : ‖q (L x)‖ ≤ ‖f‖ := (NonUnitalAlgHom.norm_apply_le_self q (L x)).trans <|
+      (BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun y ↦ f.val.norm_coe_le_norm (x * y)
+    let g : M →ᵇ ℂ := .ofNormedAddCommGroup (fun x ↦ q (L x))
+      (hq.continuous (.of_forall fun b ↦ (R b : M →ᵇ ℂ).continuous)) ‖f‖ hLf
+    have hg : Tendsto (fun b ↦ (R b : M →ᵇ ℂ)) (Filter.comap A.toCompactification (𝓝 q)) (𝓝 g) :=
+      BoundedContinuousFunction.tendsto_iff_tendstoUniformly.2 hq
+    have hA : IsClosed (A : Set (M →ᵇ ℂ)) := inferInstance
+    exact ⟨⟨g, hA.mem_of_tendsto hg (.of_forall fun b ↦ (R b).property)⟩, fun _ ↦ rfl⟩
 
 namespace Compactification
 
@@ -125,12 +116,12 @@ variable [A.IsMAdmissible]
 
 /-- If the translates of `f ∈ A` form a totally bounded set, then the function
 `x ↦ q (y ↦ f (x * y))` depends continuously on the point `q` for the supremum norm. -/
-@[to_additive continuous_addSlice_apply /-- If the translates of `f ∈ A` form a totally bounded set,
-then the function `x ↦ q (y ↦ f (x + y))` depends continuously on the point `q` for the supremum
-norm. -/]
-theorem continuous_slice_apply {f : A}
+@[to_additive continuous_addIntroversion_apply /-- If the translates of `f ∈ A` form a totally
+bounded set, then the function `x ↦ q (y ↦ f (x + y))` depends continuously on the point `q` for the
+supremum norm. -/]
+theorem continuous_introversion_apply {f : A}
     (h : TotallyBounded (Set.range fun a ↦ f.val.compContinuous (ContinuousMap.mulLeft a))) :
-    Continuous fun q : A.Compactification ↦ slice q f := by
+    Continuous fun q : A.Compactification ↦ introversion q f := by
   have hL : TotallyBounded (Set.range fun a ↦ A.compMulLeft a f) := by
     rw [← totallyBounded_image_iff isUniformEmbedding_subtypeVal.isUniformInducing,
       ← Set.range_comp]
@@ -157,7 +148,7 @@ theorem continuousMul_iff_totallyBounded :
       A.toCompactification fun a x ↦ by simp
   · simp_rw [mul_apply]
     exact continuous_eval.comp
-      (continuous_fst.prodMk ((continuous_slice_apply (h f f.property)).comp continuous_snd))
+      (continuous_fst.prodMk ((continuous_introversion_apply (h f f.property)).comp continuous_snd))
 
 end Compactification
 

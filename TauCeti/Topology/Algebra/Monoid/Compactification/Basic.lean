@@ -34,8 +34,8 @@ compactification and its weakly almost periodic compactification.
 
 * `StarSubalgebra.IsMAdmissible A`: the algebra `A` is translation-invariant and contains the
   functions `x ↦ q (y ↦ f (x * y))`.
-* `StarSubalgebra.Compactification.slice q`: the homomorphism `f ↦ (x ↦ q (y ↦ f (x * y)))` from
-  `A` to itself.
+* `StarSubalgebra.Compactification.introversion q`: the introversion operator of `q`, which is the
+  homomorphism `f ↦ (x ↦ q (y ↦ f (x * y)))` from `A` to itself.
 * The instances `Semigroup A.Compactification` and, for a monoid `M`, `Monoid A.Compactification`.
 * `StarSubalgebra.toCompactificationHom A`: the canonical continuous homomorphism from `M`.
 * `StarSubalgebra.Compactification.liftHom`: the universal property for homomorphisms.
@@ -67,14 +67,14 @@ open scoped BoundedContinuousFunction
 
 namespace StarSubalgebra
 
-section Slice
+section Introversion
 
 variable {X : Type*} [TopologicalSpace X] {A : StarSubalgebra ℂ (X →ᵇ ℂ)}
   [IsClosed (A : Set (X →ᵇ ℂ))]
 
 /-- The homomorphism `f ↦ (x ↦ q (L x f))` from `A` to itself, for a family `L` of endomorphisms
 of `A` such that these functions belong to `A`. -/
-private def Compactification.sliceAux (L : X → A →⋆ₐ[ℂ] A) (q : A.Compactification)
+private def Compactification.introversionAux (L : X → A →⋆ₐ[ℂ] A) (q : A.Compactification)
     (h : ∀ f : A, ∃ g : A, ∀ x, (g : X →ᵇ ℂ) x = q (L x f)) : A →⋆ₐ[ℂ] A where
   toFun f := (h f).choose
   map_one' := by ext x; exact ((h 1).choose_spec x).trans (by simp)
@@ -92,12 +92,12 @@ private def Compactification.sliceAux (L : X → A →⋆ₐ[ℂ] A) (q : A.Comp
     ext x
     exact ((h (star f)).choose_spec x).trans (by simp [(h f).choose_spec x, map_star])
 
-private theorem Compactification.sliceAux_apply (L : X → A →⋆ₐ[ℂ] A) (q : A.Compactification)
-    (h : ∀ f : A, ∃ g : A, ∀ x, (g : X →ᵇ ℂ) x = q (L x f)) (f : A) (x : X) :
-    (sliceAux L q h f : X →ᵇ ℂ) x = q (L x f) :=
+private theorem Compactification.introversionAux_apply (L : X → A →⋆ₐ[ℂ] A)
+    (q : A.Compactification) (h : ∀ f : A, ∃ g : A, ∀ x, (g : X →ᵇ ℂ) x = q (L x f)) (f : A)
+    (x : X) : (introversionAux L q h f : X →ᵇ ℂ) x = q (L x f) :=
   (h f).choose_spec x
 
-end Slice
+end Introversion
 
 section Mul
 
@@ -172,18 +172,19 @@ namespace Compactification
 
 variable {A} [A.IsMAdmissible]
 
-/-- For a point `q` of the compactification attached to an `m`-admissible algebra `A`, regarded as a
-character of `A`, the homomorphism `f ↦ (x ↦ q (y ↦ f (x * y)))` from `A` to itself. -/
-@[to_additive addSlice /-- For a point `q` of the compactification attached to an `m`-admissible
-algebra `A`, regarded as a character of `A`, the homomorphism `f ↦ (x ↦ q (y ↦ f (x + y)))` from `A`
-to itself. -/]
-def slice (q : A.Compactification) : A →⋆ₐ[ℂ] A :=
-  sliceAux A.compMulLeft q fun f ↦ IsMAdmissible.exists_forall_apply_eq f q
+/-- The (left) introversion operator determined by a point `q` of the compactification attached to
+an `m`-admissible algebra `A`, regarded as a character of `A`: the homomorphism
+`f ↦ (x ↦ q (y ↦ f (x * y)))` from `A` to itself. -/
+@[to_additive addIntroversion /-- The (left) introversion operator determined by a point `q` of the
+compactification attached to an `m`-admissible algebra `A`, regarded as a character of `A`: the
+homomorphism `f ↦ (x ↦ q (y ↦ f (x + y)))` from `A` to itself. -/]
+def introversion (q : A.Compactification) : A →⋆ₐ[ℂ] A :=
+  introversionAux A.compMulLeft q fun f ↦ IsMAdmissible.exists_forall_apply_eq f q
 
-@[to_additive (attr := simp) addSlice_apply]
-theorem slice_apply (q : A.Compactification) (f : A) (x : M) :
-    (slice q f : M →ᵇ ℂ) x = q (A.compMulLeft x f) :=
-  sliceAux_apply _ _ _ f x
+@[to_additive (attr := simp) addIntroversion_apply]
+theorem introversion_apply (q : A.Compactification) (f : A) (x : M) :
+    (introversion q f : M →ᵇ ℂ) x = q (A.compMulLeft x f) :=
+  introversionAux_apply _ _ _ f x
 
 /-- The product of two points of the compactification attached to an `m`-admissible algebra. It is
 determined by `StarSubalgebra.Compactification.mul_apply`. -/
@@ -191,15 +192,15 @@ determined by `StarSubalgebra.Compactification.mul_apply`. -/
 algebra. It is determined by `StarSubalgebra.Compactification.add_apply`. -/]
 instance : Mul A.Compactification where
   mul p q := A.compactificationHomeomorphCharacterSpace.symm
-    (WeakDual.CharacterSpace.compContinuousMap (slice q)
+    (WeakDual.CharacterSpace.compContinuousMap (introversion q)
       (A.compactificationHomeomorphCharacterSpace p))
 
 /-- The product of the compactification: `(p * q) f = p (x ↦ q (y ↦ f (x * y)))` for `f ∈ A`. -/
 @[to_additive (attr := simp) /-- The sum of the compactification:
 `(p + q) f = p (x ↦ q (y ↦ f (x + y)))` for `f ∈ A`. -/]
-theorem mul_apply (p q : A.Compactification) (f : A) : (p * q) f = p (slice q f) :=
+theorem mul_apply (p q : A.Compactification) (f : A) : (p * q) f = p (introversion q f) :=
   (A.compactificationHomeomorphCharacterSpace_symm_apply _ f).trans
-    (A.compactificationHomeomorphCharacterSpace_apply p (slice q f))
+    (A.compactificationHomeomorphCharacterSpace_apply p (introversion q f))
 
 /-- The multiplication of the compactification extends the multiplication of `M`. -/
 @[to_additive (attr := simp) /-- The addition of the compactification extends the addition of
@@ -212,7 +213,7 @@ theorem toCompactification_mul (x y : M) :
 /-- The multiplication of the compactification is continuous in the left variable. -/
 @[to_additive /-- The addition of the compactification is continuous in the left variable. -/]
 protected theorem continuous_mul_const (q : A.Compactification) : Continuous (· * q) :=
-  continuous_iff.2 fun f ↦ by simpa using continuous_eval_const (slice q f)
+  continuous_iff.2 fun f ↦ by simpa using continuous_eval_const (introversion q f)
 
 /-- Left multiplication by an element of `M` is continuous on the compactification. -/
 @[to_additive /-- Left addition of an element of `M` is continuous on the compactification. -/]
@@ -261,7 +262,7 @@ variable {A} in
 @[to_additive /-- An `m`-admissible algebra is invariant under right translations. -/]
 theorem IsMAdmissible.compContinuous_mulRight_mem [A.IsMAdmissible] {f : M →ᵇ ℂ} (hf : f ∈ A)
     (b : M) : f.compContinuous (ContinuousMap.mulRight b) ∈ A := by
-  convert (Compactification.slice (A.toCompactification b) ⟨f, hf⟩).property
+  convert (Compactification.introversion (A.toCompactification b) ⟨f, hf⟩).property
   ext x
   simp
 
@@ -304,19 +305,19 @@ namespace Compactification
 
 variable [IsClosed (A : Set (M →ᵇ ℂ))]
 
-@[to_additive addSlice_compAddLeft]
-theorem slice_compMulLeft (q : A.Compactification) (a : M) (f : A) :
-    slice q (A.compMulLeft a f) = A.compMulLeft a (slice q f) :=
+@[to_additive addIntroversion_compAddLeft]
+theorem introversion_compMulLeft (q : A.Compactification) (a : M) (f : A) :
+    introversion q (A.compMulLeft a f) = A.compMulLeft a (introversion q f) :=
   Subtype.ext <| BoundedContinuousFunction.ext fun x ↦ by simp [compMulLeft_mul_apply]
 
-@[to_additive addSlice_add_apply]
-theorem slice_mul_apply (p q : A.Compactification) (f : A) :
-    slice (p * q) f = slice p (slice q f) :=
-  Subtype.ext <| BoundedContinuousFunction.ext fun x ↦ by simp [slice_compMulLeft]
+@[to_additive addIntroversion_add_apply]
+theorem introversion_mul_apply (p q : A.Compactification) (f : A) :
+    introversion (p * q) f = introversion p (introversion q f) :=
+  Subtype.ext <| BoundedContinuousFunction.ext fun x ↦ by simp [introversion_compMulLeft]
 
 @[to_additive]
 instance : Semigroup A.Compactification where
-  mul_assoc p q r := by ext f; simp [slice_mul_apply]
+  mul_assoc p q r := by ext f; simp [introversion_mul_apply]
 
 end Compactification
 
@@ -349,7 +350,8 @@ instance : Monoid A.Compactification where
   one_mul q := by
     rw [← toCompactification_one]
     ext f
-    simp only [Compactification.mul_apply, toCompactification_apply, Compactification.slice_apply]
+    simp only [Compactification.mul_apply, toCompactification_apply,
+      Compactification.introversion_apply]
     congr 1
     ext x
     simp
