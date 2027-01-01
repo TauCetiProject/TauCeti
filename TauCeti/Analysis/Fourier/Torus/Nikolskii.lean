@@ -14,7 +14,7 @@ import TauCeti.Analysis.Fourier.Torus.Bernstein
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!

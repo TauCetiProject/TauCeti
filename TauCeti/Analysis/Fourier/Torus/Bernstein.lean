@@ -148,22 +148,6 @@ private noncomputable def box (d : Type*) [Fintype d] [DecidableEq d] (R : ℝ) 
     Finset (d → ℤ) :=
   Fintype.piFinset fun _ : d ↦ Finset.Icc (-⌈2 * R⌉) ⌈2 * R⌉
 
-private theorem exists_lt_abs_of_notMem_box [DecidableEq d] {n : d → ℤ} {R : ℝ}
-    (hn : n ∉ box d R) : ∃ i, 2 * R < |(n i : ℝ)| := by
-  simp only [box, Fintype.mem_piFinset, not_forall] at hn
-  obtain ⟨i, hi⟩ := hn
-  rw [Finset.mem_Icc, ← abs_le, not_le] at hi
-  have h : (⌈2 * R⌉ : ℝ) < |(n i : ℝ)| := by exact_mod_cast hi
-  exact ⟨i, (Int.le_ceil _).trans_lt h⟩
-
-private theorem lt_norm_of_notMem_box [DecidableEq d] {R : ℝ} (hR : 0 < R) {n : d → ℤ}
-    (hn : n ∉ box d R) :
-    R < ‖n‖ := by
-  obtain ⟨i, hi⟩ := exists_lt_abs_of_notMem_box hn
-  calc R < |(n i : ℝ)| := by linarith
-    _ = ‖n i‖ := (Int.norm_eq_abs _).symm
-    _ ≤ ‖n‖ := norm_le_pi_norm n i
-
 /-- The box `box d R`, `R ≥ 1`, has at most `(7 R) ^ d` points. -/
 private theorem card_box_le [DecidableEq d] {R : ℝ} (hR : 1 ≤ R) :
     ((box d R).card : ℝ) ≤ (7 * R) ^ Fintype.card d := by
@@ -203,12 +187,8 @@ private theorem eLpNorm_sum_box_le [DecidableEq d] {τ : EuclideanSpace ℝ d �
       ∑ n ∈ box d R, τ (R⁻¹ • latticePoint n) * mFourier n x := by
     simp only [hS]
     refine tsum_eq_sum fun n hn ↦ ?_
-    have hnR : 2 * R < ‖n‖ := lt_norm_of_notMem_piFinset_Icc_ceil hn
-    obtain ⟨i, hi⟩ : ∃ i, 2 * R < |(n i : ℝ)| := by
-      by_contra! h
-      refine (not_le_of_gt hnR) ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_)
-      rw [Int.norm_eq_abs]
-      exact h i
+    unfold box at hn
+    obtain ⟨i, hi⟩ := exists_lt_abs_of_notMem_piFinset_Icc_ceil (R := 2 * R) hn
     rw [h0 _ i ?_, zero_mul]
     rw [PiLp.smul_apply, latticePoint_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hR,
       lt_inv_mul_iff₀ hR]
@@ -447,9 +427,10 @@ private theorem ae_eq_convolution_of_mFourierCoeff_eq_smul [DecidableEq d] {R : 
     g =ᵐ[volume]
       (fun t ↦ ∑ n ∈ box d R, c n * mFourier n t) ⋆[ContinuousLinearMap.lsmul ℂ ℂ, volume] f := by
   refine hg.ae_eq_convolution_of_mFourierCoeff_eq_smul hf
-    (fun n hn ↦ by rw [hfg, hspec n
-        (lt_of_le_of_lt (by linarith : R ≤ 2 * R)
-          (lt_norm_of_notMem_piFinset_Icc_ceil (R := 2 * R) hn)), smul_zero]) fun n _ ↦ ?_
+    (fun n hn ↦ by
+      unfold box at hn
+      rw [hfg, hspec n ((by linarith : R ≤ 2 * R).trans_lt
+        (lt_norm_of_notMem_piFinset_Icc_ceil (R := 2 * R) hn)), smul_zero]) fun n _ ↦ ?_
   by_cases hn : ‖n‖ ≤ R
   · rw [hc n hn, hfg]
   · rw [hfg, hspec n (not_le.1 hn), smul_zero, smul_zero]
@@ -564,9 +545,9 @@ private theorem exists_eLpNorm_le_of_mFourierCoeff_eq_prod_derivSymbol_smul :
       rw [mFourierCoeff_sum_mFourier_smul]
       split_ifs with hn
       · rfl
-      · rw [hcdef, hspec n
-          (lt_of_le_of_lt (by linarith : R ≤ 2 * R)
-            (lt_norm_of_notMem_piFinset_Icc_ceil (R := 2 * R) hn)), smul_zero]
+      · unfold box at hn
+        rw [hcdef, hspec n ((by linarith : R ≤ 2 * R).trans_lt
+          (lt_norm_of_notMem_piFinset_Icc_ceil (R := 2 * R) hn)), smul_zero]
     have hhspec (n : d → ℤ) (hn : R < ‖n‖) : mFourierCoeff h n = 0 := by
       rw [hhc, hcdef, hspec n hn, smul_zero]
     have hgh (n : d → ℤ) :

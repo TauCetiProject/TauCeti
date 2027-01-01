@@ -33,9 +33,7 @@ real bound `MeasureTheory.eLpNorm_le_ofReal_of_exponent_le`).
 This comparison is useful for embeddings of real interpolation spaces. With separate bounds, an
 almost everywhere strongly measurable function `f` with `‖f‖ ≤ C` almost everywhere satisfies
 `‖f‖_q ^ q ≤ C ^ (q - p) ‖f‖_p ^ p` for `0 < p ≤ q < ∞`
-(`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`), or equivalently
-`‖f‖_q ≤ C ^ (1 - p / q) ‖f‖_p ^ (p / q)` for `0 < p ≤ q ≤ ∞`
-(`MeasureTheory.eLpNorm_le_rpow_one_sub_mul_rpow_of_ae_le`). A function bounded almost
+(`MeasureTheory.eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le`). A function bounded almost
 everywhere and vanishing off a set of finite measure lies in every `Lᵖ`
 (`MeasureTheory.memLp_of_norm_le_of_measure_support_ne_top`), and so does the restriction of a
 function to a set of finite measure on which it is bounded
@@ -296,29 +294,6 @@ theorem eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le {ε : Type*} [Topolog
   calc ‖f x‖ₑ ^ q.toReal = ‖f x‖ₑ ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by
         rw [← ENNReal.rpow_add_of_nonneg _ _ hr ENNReal.toReal_nonneg, sub_add_cancel]
     _ ≤ C ^ (q.toReal - p.toReal) * ‖f x‖ₑ ^ p.toReal := by gcongr
-
-/-- **`Lᵖ`–`L^∞` interpolation for a bounded function, root form.** If `f` is almost everywhere
-strongly measurable and `‖f‖ ≤ C` almost everywhere, then
-`‖f‖_q ≤ C ^ (1 - p / q) ‖f‖_p ^ (p / q)` for `0 < p ≤ q ≤ ∞`. -/
-theorem eLpNorm_le_rpow_one_sub_mul_rpow_of_ae_le {ε : Type*} [TopologicalSpace ε]
-    [ContinuousENorm ε] {f : α → ε} {C : ℝ≥0∞} (hf : AEStronglyMeasurable f μ) (hp : p ≠ 0)
-    (hpq : p ≤ q) (hC : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ C) :
-    eLpNorm f q μ ≤ C ^ (1 - p.toReal / q.toReal) * eLpNorm f p μ ^ (p.toReal / q.toReal) := by
-  rcases eq_or_ne q ∞ with rfl | hq
-  · simp only [ENNReal.toReal_top, div_zero, sub_zero, ENNReal.rpow_one, ENNReal.rpow_zero,
-      mul_one, eLpNorm_exponent_top hf]
-    exact eLpNormEssSup_le_of_ae_eNorm_bound hC
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos ((pos_iff_ne_zero.2 hp).trans_le hpq).ne' hq
-  rw [← ENNReal.rpow_le_rpow_iff hq0]
-  have he₁ : (1 - p.toReal / q.toReal) * q.toReal = q.toReal - p.toReal := by
-    rw [sub_mul, one_mul, div_mul_cancel₀ _ hq0.ne']
-  have he₂ : p.toReal / q.toReal * q.toReal = p.toReal := div_mul_cancel₀ _ hq0.ne'
-  have hrhs :
-      (C ^ (1 - p.toReal / q.toReal) * eLpNorm f p μ ^ (p.toReal / q.toReal)) ^ q.toReal =
-        C ^ (q.toReal - p.toReal) * eLpNorm f p μ ^ p.toReal := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ hq0.le, ← ENNReal.rpow_mul, ← ENNReal.rpow_mul, he₁, he₂]
-  rw [hrhs]
-  exact eLpNorm_rpow_le_rpow_sub_mul_eLpNorm_rpow_of_ae_le hf hp hpq hq hC
 
 /-- For `0 < p ≤ q`, a common bound for the `Lᵖ` seminorm and the essential supremum bounds the
 `Lᵠ` seminorm. No finiteness assumption on the measure is needed. -/
