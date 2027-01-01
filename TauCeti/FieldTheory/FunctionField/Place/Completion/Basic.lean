@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 public import Mathlib.Topology.Algebra.Valued.WithVal
 public import Mathlib.RingTheory.AdicCompletion.Noetherian
+import TauCeti.Topology.Algebra.Valued.Nonarchimedean
 
 /-!
 # Completion at a place
@@ -220,10 +221,7 @@ of the filtration around `x`. -/
 theorem exists_forall_sub_mem_completionPlace_filtration_mem {x : P.Completion}
     {U : Set P.Completion} (hU : U ∈ 𝓝 x) :
     ∃ b : ℤ, ∀ y, y - x ∈ P.completionPlace.filtration b → y ∈ U := by
-  obtain ⟨γ, hγ⟩ := Valued.mem_nhds.1 hU
-  obtain ⟨c, hc0, hc⟩ : ∃ c : ℤᵐ⁰, c ≠ 0 ∧ ∀ y, Valued.v (y - x) < c → y ∈ U :=
-    ⟨MonoidWithZeroHom.ValueGroup₀.embedding γ.val, by simp,
-      fun y hy ↦ hγ ((Valuation.restrict_lt_iff_lt_embedding _).2 hy)⟩
+  obtain ⟨c, hc0, hc⟩ := Valued.exists_forall_valued_sub_lt_mem hU
   refine ⟨1 - WithZero.log c, fun y hy ↦ hc y ?_⟩
   rw [mem_filtration_iff, completionPlace_valuation] at hy
   refine hy.trans_lt ?_
@@ -405,6 +403,11 @@ theorem algebraMap_completion (x : F) :
     algebraMap F P.Completion x = P.completionEmbedding x := by
   rw [UniformSpace.Completion.algebraMap_def, WithVal.algebraMap_right_apply,
     Algebra.algebraMap_self_apply, P.completionEmbedding_apply]
+
+/-- The function field is dense in its completion at `P`, for the algebra structure
+`TauCeti.Place.completionAlgebra`. -/
+theorem denseRange_algebraMap_completion : DenseRange (algebraMap F P.Completion) := by
+  simpa only [funext P.algebraMap_completion] using P.denseRange_completionEmbedding
 
 /-- The scoped `𝒪_P`-algebra structure on `F̂_P` acts via `TauCeti.Place.completionEmbedding`. -/
 @[simp]

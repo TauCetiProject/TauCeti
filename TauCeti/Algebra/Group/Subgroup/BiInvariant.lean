@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.GroupTheory.DoubleCoset
+import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
 # Bi-invariant functions
@@ -29,6 +31,8 @@ conjugation by `H`. This file records that the two sets of functions are in bije
 * `Subgroup.biInvariant_bot`, `Subgroup.biInvariant_top_iff`: the trivial and the full subgroup.
 * `Subgroup.BiInvariant.comp_eq_of_forall_mem_doubleCoset`: a map sending every `x` into its
   double coset `K x K` fixes every bi-invariant function.
+* `Subgroup.biInvariant_sum_sum_mul_mul`: for a finite subgroup `K`, the sum of the translates
+  `x ↦ F (l * x * l')` over `l, l' ∈ K` is `K`-bi-invariant.
 * `Subgroup.tupleBiInvariantFunctions`: the functions on `H × (ι → G)` invariant under diagonal
   left and right multiplication by `H`.
 * `Subgroup.tupleConjInvariantFunctions`: the functions on `ι → G` invariant under simultaneous
@@ -104,6 +108,14 @@ theorem BiInvariant.comp_eq_of_forall_mem_doubleCoset {σ : G → G}
     (fun y ↦ f (σ y)) = f := funext fun y ↦ by
   obtain ⟨k₁, hk₁, k₂, hk₂, hy⟩ := hσK y
   rw [hy, hf.mul_right _ hk₂, hf.mul_left _ hk₁]
+
+/-- For a finite subgroup `K` and any function `F` on `G`, the sum of the translates
+`x ↦ ∑_{l, l' ∈ K} F (l * x * l')` is `K`-bi-invariant. -/
+theorem biInvariant_sum_sum_mul_mul {M : Type*} [AddCommMonoid M] [Fintype K] (F : G → M) :
+    K.BiInvariant fun x ↦ ∑ l : K, ∑ l' : K, F (l * x * l') := fun a b x ↦
+  -- Translating by `a` and `b` reindexes the two sums over `K`.
+  Fintype.sum_equiv (Equiv.mulRight a) _ _ fun l ↦
+    Fintype.sum_equiv (Equiv.mulLeft b) _ _ fun l' ↦ by simp [mul_assoc]
 
 end BiInvariant
 

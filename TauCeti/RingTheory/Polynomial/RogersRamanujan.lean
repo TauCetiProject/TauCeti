@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
-import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Schur's polynomial identities
@@ -286,23 +286,26 @@ private theorem altSum_term_sub (t : R) (a : ℕ) (e : ℤ → ℕ)
 private theorem altSum_add_two (t : R) (a : ℕ) (e : ℤ → ℕ)
     (he : ∀ h, (e (h + 1) : ℤ) = e h + 5 * h + 3 + a) (n : ℕ) :
     altSum t a e (n + 2) = altSum t a e (n + 1) + t ^ (n + 1 + a) * altSum t a e n := by
-  have hfin (m : ℕ) (N : ℤ) (c : ℤ → R) :
-      HasFiniteSupport fun h ↦ c h * gaussianBinomialInt t m ((N - 5 * h) / 2) :=
-    hasFiniteSupport_of_gaussianBinomialInt t m N fun h h₀ ↦ by rw [h₀, mul_zero]
+  let f (j : ℕ) (h : ℤ) := negOnePowCast R h * t ^ e h *
+    gaussianBinomialInt t (n + j + a) ((((n + j : ℕ) : ℤ) - 5 * h) / 2)
+  let c : ℕ → R
+    | 0 => t ^ (n + 1 + a)
+    | 1 => 1
+    | _ => -1
+  have hfin (j : ℕ) (_ : j ∈ Finset.range 3) : HasFiniteSupport (f j) :=
+    hasFiniteSupport_of_gaussianBinomialInt t (n + j + a) (n + j : ℕ) fun h h₀ ↦ by
+      simp only [f, h₀, mul_zero]
   have hD : HasFiniteSupport (altSumDefect t a e n) :=
     hasFiniteSupport_of_gaussianBinomialInt t (n + a) (n + 2) fun h h₀ ↦ by
       rw [altSumDefect, h₀, mul_zero]
-  have hsum := finsum_congr (altSum_term_sub t a e he n)
-  have hshift := finsum_comp_equiv (Equiv.addRight (1 : ℤ)) (f := altSumDefect t a e n)
-  simp only [Equiv.coe_addRight] at hshift
-  rw [finsum_sub_distrib hD (hD.fun_comp_of_injective (add_left_injective 1)), hshift, sub_self,
-    finsum_sub_distrib, finsum_sub_distrib, ← mul_finsum'] at hsum
-  · rw [altSum, altSum, altSum]
-    linear_combination hsum
-  all_goals first
-    | exact hfin _ _ _
-    | exact (hfin _ _ _).fun_sub (hfin _ _ _)
-    | exact HasFiniteSupport.fun_mul_right _ (hfin _ _ _)
+  have hterm (h : ℤ) : ∑ j ∈ Finset.range 3, c j • f j h =
+      altSumDefect t a e n (h + 1) - altSumDefect t a e n h := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, smul_eq_mul, c, f]
+    linear_combination -altSum_term_sub t a e he n h
+  have hsum := sum_smul_finsum_eq_zero_of_telescoping hterm hfin hD
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, smul_eq_mul, c] at hsum
+  simp only [f, altSum, Nat.add_zero] at hsum ⊢
+  linear_combination -hsum
 
 /-- For odd `c` with `0 ≤ c ≤ 5`, `e h = h (5h + c) / 2` is a natural number with
 `e (h + 1) = e h + 5h + (c + 5) / 2`: these are the consecutive differences needed by

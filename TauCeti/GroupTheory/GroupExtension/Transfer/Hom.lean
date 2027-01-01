@@ -39,6 +39,7 @@ fundamental classes of a class formation satisfy, and transfer homomorphisms are
 * `GroupExtension.exists_isTransferHom`: existence.
 * `GroupExtension.IsTransferHom.conj`, `GroupExtension.IsTransferHom.exists_eq_conj`: uniqueness up
   to conjugation by the kernel.
+* `GroupExtension.IsTransferHom.ker_eq`: the kernel is that of the transfer.
 * `GroupExtension.IsTransferHom.surjective`: a criterion for surjectivity.
 * `GroupExtension.IsTransferHom.map_eq_prod_smul`: on the kernel it is the norm.
 * `GroupExtension.IsTransferHom.id`, `GroupExtension.IsTransferHom.comp`: the identity is a transfer
@@ -102,6 +103,21 @@ theorem apply_eq_inl_iff (h : S.IsTransferHom T q i φ) (hi : Function.Injective
   refine ⟨h.map_eq_transfer x a, fun ha ↦ ?_⟩
   obtain ⟨b, hb, hb'⟩ := h.exists_eq_inl x
   rw [hb, hi (ha.trans hb'.symm)]
+
+/-- If `i` is injective, the kernel of a transfer homomorphism is the kernel of the transfer on the
+inverse image of `ker q`. -/
+theorem ker_eq (h : S.IsTransferHom T q i φ) (hi : Function.Injective i) :
+    φ.ker = (S.restrict q.ker).transfer.ker.map (q.ker.comap S.rightHom).subtype := by
+  ext e
+  have hx (x : q.ker.comap S.rightHom) : φ x = 1 ↔ (S.restrict q.ker).transfer x = 1 := by
+    rw [← map_one T.inl, h.apply_eq_inl_iff hi, map_one, eq_comm]
+  refine ⟨fun he ↦ ?_, ?_⟩
+  · have hq : e ∈ q.ker.comap S.rightHom := by
+      rw [Subgroup.mem_comap, MonoidHom.mem_ker, ← h.rightHom_apply, MonoidHom.mem_ker.1 he,
+        map_one]
+    exact ⟨⟨e, hq⟩, (hx ⟨e, hq⟩).1 he, rfl⟩
+  · rintro ⟨x, hx', rfl⟩
+    exact (hx x).2 hx'
 
 /-- If `i` is injective and `q` is surjective, a transfer homomorphism is surjective as soon as the
 transfer of the inverse image of `ker q` takes every value in the image of `i`. -/
