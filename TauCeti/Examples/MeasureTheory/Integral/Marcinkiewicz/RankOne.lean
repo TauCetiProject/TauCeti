@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
-public import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.NormRpow
 
@@ -27,7 +27,8 @@ the sublinear operator `rankOneOperator g y = (∫_0^1 |g|) |y|^{-1/2}`, with va
 (`eNorm_setIntegral_mul_abs_rpow_le_rankOneOperator`), which equals it for nonnegative `g`
 integrable on `[0, 1]`, away from `y = 0`. Since `|y|^{-1/2}` lies in weak `L²` but not in `L²`:
 
-* `rankOneOperator` is subadditive (`rankOneOperator_add_le`);
+* `rankOneOperator` is subadditive, for one of the two functions almost everywhere measurable on
+  `[0, 1]` (`rankOneOperator_add_le`);
 * it is of weak type `(1, 2)` (`rpow_two_mul_volume_lt_rankOneOperator_le_mul_lintegral_eNorm`)
   and of weak type `(2, 2)`
   (`rpow_two_mul_volume_lt_rankOneOperator_le_mul_lintegral_eNorm_rpow_two`), both with
@@ -82,7 +83,8 @@ theorem eNorm_setIntegral_mul_abs_rpow_le_rankOneOperator (g : ℝ → ℝ) (y :
     · exact eNorm_integral_le_lintegral_eNorm _
     · rw [Real.eNorm_abs_rpow_of_ne_zero hy]
 
-/-- The rank-one operator is subadditive. -/
+/-- The rank-one operator is subadditive: `S (g + h) ≤ S g + S h` pointwise, if `g` is almost
+everywhere measurable on `[0, 1]`. -/
 theorem rankOneOperator_add_le {g : ℝ → ℝ} (hg : AEMeasurable g (volume.restrict (Icc 0 1)))
     (h : ℝ → ℝ) (y : ℝ) :
     rankOneOperator (g + h) y ≤ rankOneOperator g y + rankOneOperator h y := by
@@ -102,8 +104,9 @@ private theorem lt_div_rpow_two_of_lt_mul_rpow_neg_half {r I a : ℝ≥0∞} (hr
     rwa [ENNReal.lt_div_iff_mul_lt (Or.inl hr) (Or.inl hr')]
   rwa [one_div, ENNReal.rpow_inv_lt_iff two_pos] at h₁
 
-/-- The distribution function of the rank-one operator: `T g` lies in weak `L²`, with
-`r² |{T g > r}| ≤ 2 (∫_0^1 |g|)²`. -/
+/-- The distribution function of the rank-one operator, here written `S`, satisfies
+`r² |{S g > r}| ≤ 2 (∫_0^1 |g|)²`. So `S g` lies in weak `L²` if `∫_0^1 |g|` is finite. If it is
+infinite, the bound is trivial. -/
 theorem rpow_two_mul_volume_lt_rankOneOperator_le (g : ℝ → ℝ) (r : ℝ≥0∞) :
     r ^ (2 : ℝ) * volume {y | r < rankOneOperator g y} ≤
       2 * (∫⁻ x in Icc 0 1, ‖g x‖ₑ) ^ (2 : ℝ) := by
@@ -139,22 +142,17 @@ theorem rpow_two_mul_volume_lt_rankOneOperator_le_mul_lintegral_eNorm (g : ℝ �
 /-- **Weak type `(2, 2)`.** The rank-one operator satisfies the weak type `(2, 2)` bound with
 constant `2`, in the form of the hypotheses of the off-diagonal Marcinkiewicz theorem. By the
 Cauchy–Schwarz inequality, `(∫_0^1 |g|)² ≤ ∫_0^1 |g|²`. -/
-theorem rpow_two_mul_volume_lt_rankOneOperator_le_mul_lintegral_eNorm_rpow_two {g : ℝ → ℝ}
-    (hg : AEMeasurable g (volume.restrict (Icc 0 1))) (r : ℝ≥0∞) :
+theorem rpow_two_mul_volume_lt_rankOneOperator_le_mul_lintegral_eNorm_rpow_two (g : ℝ → ℝ)
+    (r : ℝ≥0∞) :
     r ^ (2 : ℝ) * volume {y | r < rankOneOperator g y} ≤
       2 * (∫⁻ x, ‖g x‖ₑ ^ (2 : ℝ)) ^ ((2 : ℝ) / 2) := by
   refine (rpow_two_mul_volume_lt_rankOneOperator_le g r).trans ?_
-  have hcs : ∫⁻ x in Icc 0 1, ‖g x‖ₑ ≤ (∫⁻ x in Icc 0 1, ‖g x‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-    have h := ENNReal.lintegral_mul_le_Lp_mul_Lq (volume.restrict (Icc (0 : ℝ) 1))
-      (Real.HolderConjugate.two_two) hg.eNorm aemeasurable_const (f := fun x => ‖g x‖ₑ)
-      (g := fun _ => 1)
-    simpa [Real.volume_Icc] using h
+  have hcs : (∫⁻ x in Icc 0 1, ‖g x‖ₑ) ^ (2 : ℝ) ≤ ∫⁻ x in Icc 0 1, ‖g x‖ₑ ^ (2 : ℝ) := by
+    simpa [Real.volume_Icc] using TauCeti.rpow_lintegral_le_measure_univ_rpow_mul
+      (μ := volume.restrict (Icc (0 : ℝ) 1)) (u := fun x => ‖g x‖ₑ) one_le_two
   rw [div_self two_ne_zero, ENNReal.rpow_one]
   gcongr 2 * ?_
-  calc (∫⁻ x in Icc 0 1, ‖g x‖ₑ) ^ (2 : ℝ)
-      ≤ ((∫⁻ x in Icc 0 1, ‖g x‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ)) ^ (2 : ℝ) := by gcongr
-    _ = ∫⁻ x in Icc 0 1, ‖g x‖ₑ ^ (2 : ℝ) := by rw [← ENNReal.rpow_mul]; norm_num
-    _ ≤ ∫⁻ x, ‖g x‖ₑ ^ (2 : ℝ) := setLIntegral_le_lintegral _ _
+  exact hcs.trans (setLIntegral_le_lintegral _ _)
 
 /-- The function `|y|^{-1}` is not integrable near `0`: `∫ |y|^{-1} dy = ∞` on the real line. -/
 private theorem lintegral_eNorm_rpow_neg_one_eq_top : ∫⁻ y : ℝ, ‖y‖ₑ ^ (-1 : ℝ) = ⊤ := by
@@ -183,7 +181,8 @@ private theorem not_exists_of_lintegral_indicator_eq_top {S : (ℝ → ℝ) → 
   exact hC (top_unique hv)
 
 /-- **Not of strong type `(4/3, 2)`.** No finite constant `C` bounds
-`∫ (T v)²` by `C (∫ |v|^{4/3})^{3/2}`: the indicator of `[0, 1]` has `∫ |v|^{4/3} = 1`, and its
+`∫ (S v)²` by `C (∫ |v|^{4/3})^{3/2}` for every almost everywhere measurable `v`, where `S` is the
+rank-one operator: the indicator of `[0, 1]` has `∫ |v|^{4/3} = 1`, and its
 image `|y|^{-1/2}` is not square integrable. -/
 theorem not_exists_lintegral_rankOneOperator_rpow_le :
     ¬ ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ v : ℝ → ℝ, AEMeasurable v →
@@ -206,7 +205,8 @@ theorem rpow_two_mul_volume_lt_eNorm_setIntegral_mul_abs_rpow_le (f : ℝ → �
   exact eNorm_setIntegral_mul_abs_rpow_le_rankOneOperator f _
 
 /-- **The linear rank-one operator is not of strong type `(4/3, 2)`.** No finite constant `C`
-bounds `∫ |T f|²` by `C (∫ |f|^{4/3})^{3/2}` for `T f (y) = (∫_0^1 f) |y|^{-1/2}`. -/
+bounds `∫ |T f|²` by `C (∫ |f|^{4/3})^{3/2}` for every almost everywhere measurable `f`, where
+`T f (y) = (∫_0^1 f) |y|^{-1/2}`. -/
 theorem not_exists_lintegral_eNorm_setIntegral_mul_abs_rpow_le :
     ¬ ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ f : ℝ → ℝ, AEMeasurable f →
       ∫⁻ y, ‖(∫ x in Icc 0 1, f x) * |y| ^ (-(1 / 2 : ℝ))‖ₑ ^ (2 : ℝ) ≤
