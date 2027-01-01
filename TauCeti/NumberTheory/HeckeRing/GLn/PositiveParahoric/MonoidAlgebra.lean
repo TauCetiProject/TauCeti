@@ -159,7 +159,7 @@ noncomputable def positiveParahoricHeckeAlgHom :
       obtain ⟨a₁, ha₁, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D₁
       obtain ⟨a₂, ha₂, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hϖ D₂
       rw [← positiveParahoricHeckeElem_def R ϖ ha₁, ← positiveParahoricHeckeElem_def R ϖ ha₂,
-        positiveParahoricHeckeElem_mul R ϖ hK (IsFractionRing.injective O L) hϖ ha₁ ha₂,
+        positiveParahoricHeckeElem_mul R ϖ hK hϖ ha₁ ha₂,
         heckeLinearMap_positiveParahoricHeckeElem hK hπ hϖ R ha₁,
         heckeLinearMap_positiveParahoricHeckeElem hK hπ hϖ R ha₂,
         heckeLinearMap_positiveParahoricHeckeElem hK hπ hϖ R (a := a₁ + a₂) (ha₁.add ha₂),

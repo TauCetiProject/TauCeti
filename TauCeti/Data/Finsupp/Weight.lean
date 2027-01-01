@@ -81,6 +81,10 @@ the full variable type is infinite.
 * `Finsupp.degree_eq_zero_add_tail`, `Finsupp.degree_tail_of_apply_zero`,
   `Finsupp.unique_single_degree`: `degree α = α 0 + degree α.tail`, vanishing at `0` preserves
   degree under `tail`, and in one variable `γ = single default γ.degree`.
+* `Finsupp.eq_of_comp_succAbove_eq_of_degree_eq`, `Finsupp.degree_equivFunOnFinite_symm_insertNth`:
+  a function on `Fin (n + 1)` with values in a right-cancellative additive commutative monoid is
+  determined by its degree and its values away from `i`, and inserting the value `x` at `i` adds `x`
+  to the degree.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
@@ -215,9 +219,9 @@ theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
       Multiset.toFinsupp_singleton, map_add, weight_single]
     simpa using congrArg (w i + ·) ih
 
-/-- For block weights (each variable has weight at most `1`, and a nonzero weight for at most one
-`k`), a monomial of multidegree at most `D + E` splits as the product of a monomial of multidegree
-at most `D` and one of multidegree at most `E`. -/
+/-- For block weights (each variable has weight at most `1` for every `k`, and has a block `k` such
+that its weights for all other `k'` are `0`), a monomial of multidegree at most `D + E` splits as
+the product of a monomial of multidegree at most `D` and one of multidegree at most `E`. -/
 theorem exists_add_eq_of_weight_le_add {σ κ : Type*} {w : κ → σ → ℕ} (hw₁ : ∀ k i, w k i ≤ 1)
     (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) {D E : κ → ℕ} {u : σ →₀ ℕ}
     (hu : ∀ k, Finsupp.weight (w k) u ≤ D k + E k) :
@@ -313,6 +317,25 @@ theorem degree_eq_zero_add_tail {n : ℕ} {M : Type*} [AddCommMonoid M] (γ : Fi
 theorem degree_tail_of_apply_zero {n : ℕ} {M : Type*} [AddCommMonoid M] {α : Fin (n + 1) →₀ M}
     (hα : α 0 = 0) : α.tail.degree = α.degree := by rw [degree_eq_zero_add_tail α, hα, zero_add]
 
+/-- A finitely supported function on `Fin (n + 1)` with values in a right-cancellative additive
+commutative monoid is determined by its degree and its values away from `i`. -/
+theorem eq_of_comp_succAbove_eq_of_degree_eq {n : ℕ} {M : Type*} [AddCommMonoid M]
+    [IsRightCancelAdd M] (i : Fin (n + 1)) {a b : Fin (n + 1) →₀ M}
+    (h : equivFunOnFinite.symm (a ∘ i.succAbove) = equivFunOnFinite.symm (b ∘ i.succAbove))
+    (hd : a.degree = b.degree) : a = b := by
+  have h' (j : Fin n) : a (i.succAbove j) = b (i.succAbove j) :=
+    congrFun (equivFunOnFinite.symm.injective h) j
+  simp only [degree_eq_sum, Fin.sum_univ_succAbove _ i, h', add_left_inj] at hd
+  ext j
+  exact Fin.succAboveCases i hd h' j
+
+/-- Inserting the value `x` at `i` into a finitely supported function on `Fin n` adds `x` to its
+degree. -/
+theorem degree_equivFunOnFinite_symm_insertNth {n : ℕ} {M : Type*} [AddCommMonoid M]
+    (i : Fin (n + 1)) (x : M) (b : Fin n →₀ M) :
+    (equivFunOnFinite.symm (i.insertNth x b : Fin (n + 1) → M)).degree = x + b.degree := by
+  simp [degree_eq_sum, Fin.sum_insertNth]
+
 /-- In a single variable, any finitely supported function equals `single default γ.degree`. -/
 theorem unique_single_degree {σ M : Type*} [Unique σ] [AddCommMonoid M] (γ : σ →₀ M) :
     γ = single default γ.degree := by
@@ -352,8 +375,8 @@ theorem mul_prod_pow_sumElim {α β N : Type*} [CommMonoid N] (x : N)
       x * b.prod (d · ^ ·) * a.prod (c · ^ ·) := by
   rw [prod_pow_sumElim, mul_comm (a.prod (c · ^ ·)) (b.prod (d · ^ ·)), ← mul_assoc]
 
-/-- A power `a ^ degree f` is bounded by the power `b ^ degree (f.optionElim m)` of a larger
-base `b ≥ 1`, for any value `m` at `none`. -/
+/-- For `0 ≤ a ≤ b` and `1 ≤ b`, the power `a ^ degree f` is bounded by the power
+`b ^ degree (f.optionElim m)`, for any value `m` at `none`. -/
 theorem pow_degree_le_pow_degree_optionElim {σ R : Type*} [Semiring R] [PartialOrder R]
     [IsOrderedRing R] {a b : R} (ha : 0 ≤ a) (hab : a ≤ b) (hb : 1 ≤ b) (f : σ →₀ ℕ) (m : ℕ) :
     a ^ f.degree ≤ b ^ (f.optionElim m).degree := by
@@ -905,8 +928,8 @@ section Count
 
 variable {σ β : Type*} [Finite σ]
 
-/-- Exponent vectors of a given integer weight are finite in number when all weights are
-positive: the integer-degree form of `Finsupp.finite_of_nat_weight_eq`. -/
+/-- In finitely many variables, the exponent vectors of a given integer weight are finite in number
+when all weights are positive: the integer-degree form of `Finsupp.finite_of_nat_weight_eq`. -/
 theorem finite_natCast_weight_eq (w : σ → ℕ) (hw : ∀ r, 0 < w r) (d : ℤ) :
     Finite {a : σ →₀ ℕ // (weight w a : ℤ) = d} :=
   Set.Finite.to_subtype (s := {a | (weight w a : ℤ) = d})

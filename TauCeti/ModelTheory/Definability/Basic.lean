@@ -34,6 +34,8 @@ intervals.
 * `Set.Definable.ofPred_exists`, `Set.Definable.ofPred_forall`: existential and universal
   quantification of one variable.
 * `Set.Definable.ofPred_const`: fixing one variable to a parameter.
+* `Set.Definable.definable₁_preimage_cons`: fixing the tail coordinates of a definable subset of
+  `Mⁿ⁺¹` to parameters to obtain a `Definable₁` subset of `M`.
 * `Set.Definable.ofPred_imp`, `Set.Definable.ofPred_iff`: implication and equivalence of
   definable predicates.
 * `Set.definableFun_iff_definable_setOf_eq_tail`: a function of `n` variables is definable exactly
@@ -107,6 +109,18 @@ theorem Definable.ofPred_const
       w (Sum.inr ()) = a ∧ p (w ∘ Sum.inl) (w (Sum.inr ()))} :=
     ((DefinableFun.proj L (A := A) (i := Sum.inr ())).ofPred_eq_const ha).inter h
   simpa using h'.ofPred_exists (p := fun v x ↦ x = a ∧ p v x)
+
+/-- Fixing the tail coordinates of a definable subset of `Mⁿ⁺¹` to parameters in `A`
+yields a `Definable₁` subset of `M`. -/
+theorem Definable.definable₁_preimage_cons {n : ℕ} {s : Set (Fin (n + 1) → M)}
+    (hs : A.Definable L s) {c : Fin n → M} (hc : ∀ i, c i ∈ A) :
+    A.Definable₁ L ((Fin.cons · c) ⁻¹' s) := by
+  rw [Definable₁]
+  refine hs.preimage_map (F := fun v : Fin 1 → M ↦ Fin.cons (v 0) c) ?_
+  intro i
+  refine Fin.cases ?_ (fun j ↦ ?_) i
+  · simpa using DefinableFun.proj L (A := A) (i := (0 : Fin 1))
+  · simpa using definableFun_const L (Fin 1) (hc j)
 
 /-- A function `f : Mⁿ → M` is definable exactly when its graph, read as a subset of `Mⁿ⁺¹` with the
 value as coordinate `0`, is definable. -/

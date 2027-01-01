@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Morse.DG.CellEvaluation
+public import TauCeti.Geometry.Manifold.Morse.DG.Cell.Evaluation
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region
 public import TauCeti.Topology.PathSpace.Moore.Pullback
 

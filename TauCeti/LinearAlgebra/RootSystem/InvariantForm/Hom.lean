@@ -194,7 +194,7 @@ theorem comapEquiv_symm (e : P.Equiv Q) : (comapEquiv e).symm = comapEquiv (Equi
 theorem form_weightMap_pow {σ : P.Aut} {B : P.InvariantForm}
     (hB : ∀ x y, B.form (σ.weightMap x) (σ.weightMap y) = B.form x y) (n : ℕ) (x y : M) :
     B.form ((σ ^ n).weightMap x) ((σ ^ n).weightMap y) = B.form x y := by
-  rw [Equiv.weightMap_pow]
+  rw [Equiv.toHom_pow, Hom.weightMap_pow]
   induction n with
   | zero => rw [pow_zero, one_apply_eq_self, one_apply_eq_self]
   | succ n ih => rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, hB, ih]

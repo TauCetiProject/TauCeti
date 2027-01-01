@@ -102,6 +102,32 @@ theorem affineRayCone_mem_projectiveLineFan : affineRayCone ∈ projectiveLineFa
 theorem negativeRayCone_mem_projectiveLineFan : negativeRayCone ∈ projectiveLineFan.cones := by
   simp
 
+/-- The positive ray is a maximal cone of the fan of the projective line. -/
+theorem maximal_affineRayCone_projectiveLineFan :
+    Maximal (· ∈ projectiveLineFan.cones) affineRayCone := by
+  refine ⟨affineRayCone_mem_projectiveLineFan, fun τ hτ hle ↦ ?_⟩
+  rcases (mem_projectiveLineFan_cones τ).1 hτ with rfl | rfl | rfl
+  · exact bot_le
+  · exact le_rfl
+  · have := hle ((mem_affineRayCone_iff 1).2 zero_le_one)
+    norm_num at this
+
+/-- The negative ray is a maximal cone of the fan of the projective line. -/
+theorem maximal_negativeRayCone_projectiveLineFan :
+    Maximal (· ∈ projectiveLineFan.cones) negativeRayCone := by
+  refine ⟨negativeRayCone_mem_projectiveLineFan, fun τ hτ hle ↦ ?_⟩
+  rcases (mem_projectiveLineFan_cones τ).1 hτ with rfl | rfl | rfl
+  · exact bot_le
+  · have := hle ((mem_negativeRayCone_iff (-1)).2 (by simp))
+    norm_num at this
+  · exact le_rfl
+
+/-- The zero cone is not a maximal cone of the fan of the projective line. -/
+theorem not_maximal_bot_projectiveLineFan : ¬Maximal (· ∈ projectiveLineFan.cones) ⊥ := by
+  intro h
+  have := h.2 affineRayCone_mem_projectiveLineFan bot_le ((mem_affineRayCone_iff 1).2 zero_le_one)
+  simp at this
+
 /-- The projective-line fan is regular, so its analytic realization is a complex manifold. -/
 theorem isRegular_projectiveLineFan : projectiveLineFan.IsRegular :=
   Fan.isRegular_oppositeRays (isIntegralLattice_intCast 1) isPrimitive_finOne_one

@@ -8,8 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 public import TauCeti.AlgebraicGeometry.VectorBundle.ModificationChain.Framed
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Section
-import TauCeti.AlgebraicGeometry.VectorBundle.DenseOpen
 import TauCeti.Data.Fin.Crossing
 
 /-!
@@ -169,6 +169,23 @@ lemma legsCompl_comp_of_surjective {ζ : I → J} (hζ : ζ.Surjective) (q : J �
   simp only [SetLike.mem_coe, mem_legsCompl_iff_notMem_support, Function.comp_apply]
   exact (hζ.forall (p := fun i ↦ q i = j → z ∉ (graphSection (y i)).ker.support)).symm
 
+/-- For two families of legs with ordered partitions `p` into `k` blocks and `q` into `l` blocks,
+let the blocks of `q` follow those of `p`. The complements of the legs in the `k + l` blocks are
+those for `p` followed by those for `q`. -/
+lemma legsCompl_sumElim {l : ℕ} (p : I → Fin k) (q : J → Fin l) {T : Over B}
+    (x : I → (T ⟶ Over.mk f)) (y : J → (T ⟶ Over.mk f)) :
+    legsCompl (Sum.elim (Fin.castAdd l ∘ p) (Fin.natAdd k ∘ q)) (Sum.elim x y) =
+      Fin.append (legsCompl p x) (legsCompl q y) := by
+  funext j
+  ext z
+  induction j using Fin.addCases with
+  | left j =>
+    have hj (i : Fin l) : k + (i : ℕ) ≠ j := by omega
+    simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, hj]
+  | right j =>
+    have hj (i : Fin k) : (i : ℕ) ≠ k + j := by omega
+    simp [mem_legsCompl_iff_notMem_support, Fin.ext_iff, hj]
+
 /-- Forgetting or repeating legs along a map `ζ : I → J` of index sets can only enlarge the opens on
 which the modifications are defined. -/
 lemma legsCompl_le_legsCompl_comp (q : J → Fin k) (ζ : I → J) {T : Over B}
@@ -209,17 +226,30 @@ lemma legsCompl_sup_legsCompl_eq_top [IsSeparated f] {k' : ℕ} {p : I → Fin k
   obtain ⟨⟨i, hi, hz⟩, i', hi', hz'⟩ := hz
   exact Set.disjoint_left.mp (h i i' hi hi') hz hz'
 
-/-- If `f` is separated and smooth of relative dimension one, restriction of vector bundles on
-`T ×_B X` to the complement of the graphs of finitely many legs is faithful, because the graphs are
-relative effective Cartier divisors. -/
-instance pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+/-- If `f` is separated and smooth of relative dimension one, the inclusion of
+`legsCompl p x j` is affine, because the graphs of the legs are relative effective Cartier
+divisors. In particular it is quasi-compact. -/
+instance isAffineHom_legsCompl_ι [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
-    (FiniteLocallyFreeSheaf.pullback (legsCompl p x j).ι).Faithful := by
+    IsAffineHom (legsCompl p x j).ι := by
   classical
   rw [legsCompl_def]
-  exact FiniteLocallyFreeSheaf.pullback_ι_faithful_of_isEffectiveCartier
-    (isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
-      fun i _ ↦ graphSection_fst (x i)).isEffectiveCartier
+  have h := isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
+    (t := {i | p i = j}) fun i _ ↦ graphSection_fst (x i)
+  exact Scheme.IdealSheafData.isAffineHom_support_compl_ι_of_locallyPrincipal _
+    h.isEffectiveCartier.locallyPrincipal
+
+/-- If `f` is separated and smooth of relative dimension one, `legsCompl p x j` is
+scheme-theoretically dense, because the graphs of the legs are relative effective Cartier divisors.
+Together with `isAffineHom_legsCompl_ι` this makes restriction of vector bundles to it faithful. -/
+instance isSchemeTheoreticallyDominant_legsCompl_ι [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    IsSchemeTheoreticallyDominant (legsCompl p x j).ι := by
+  classical
+  rw [legsCompl_def]
+  have h := isRelativeEffectiveCartier_prod_ker_finset (f := pullback.fst T.hom f)
+    (t := {i | p i = j}) fun i _ ↦ graphSection_fst (x i)
+  exact h.isEffectiveCartier.isSchemeTheoreticallyDominant_support_compl_ι
 
 /-- Without legs, `legsCompl p x j` is everything, so restriction of vector bundles to it is an
 equivalence. -/

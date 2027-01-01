@@ -96,9 +96,9 @@ private theorem iteratedDeriv_eq_branchCoeff {a : ℝ → ℝ} {r : ℝ} (hr : 0
     have hw : DifferentiableAt ℝ (branchCoeff N D a k) (t ^ (-(N : ℝ)⁻¹)) :=
       (analyticOnNhd_branchCoeff ha D k _
         (Real.rpow_neg_inv_natCast_mem_ball hr hN ht)).differentiableAt
-    have hd := hasDerivAt_rpow_smul_comp_rpow_smul ((k : ℝ) - D) (-(N : ℝ)⁻¹) (1 : ℝ) ht0
-      (by simpa using hw)
-    simp only [smul_eq_mul, mul_one, neg_sub, fderiv_eq_smul_deriv] at hd
+    have hd := hasDerivAt_rpow_smul_comp_rpow_smul ((D : ℝ) - k) (-(N : ℝ)⁻¹) (1 : ℝ) ht0.ne'
+      (by simpa using hw.hasDerivAt.hasFDerivAt)
+    simp only [smul_eq_mul, mul_one, ContinuousLinearMap.toSpanSingleton_apply] at hd
     rw [iteratedDeriv_succ, heq.deriv_eq, hd.deriv, branchCoeff]
     congr 2
     push_cast

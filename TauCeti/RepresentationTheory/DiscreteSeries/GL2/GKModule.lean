@@ -30,6 +30,8 @@ applies. Hence it is finitely generated over `𝔤𝔩₂(ℂ)`.
 
 ## Main statements
 
+* `TauCeti.discreteSeriesGKModule_ρ_neg_one_apply`: the element `-1` of `O(2)` acts on `D_k(μ)` by
+  `(-1) ^ k`.
 * `TauCeti.isIrreducible_discreteSeriesGKModule`: for `k ≥ 1`, `D_k(μ)` is an irreducible
   `(𝔤𝔩₂(ℂ), O(2))`-module.
 * `TauCeti.exists_lieSpan_eq_top_discreteSeries`: for `k ≥ 1`, `D_k(μ)` is generated over
@@ -77,6 +79,19 @@ theorem discreteSeriesGKModule_ρ_apply_coe (k : ℕ) (μ : ℂ) (g : Matrix.ort
     ((discreteSeriesGKModule k μ).ρ g v : CompactWeightModule (k : ℂ) μ) =
       CompactWeightModule.orthogonalRep (k : ℂ) μ g v :=
   CompactWeightModule.submodule_gkModule_ρ_apply_coe (discreteSeriesGKSubmodule k μ) g v
+
+/-- The central element `-1` of `O(2)` acts on `D_k(μ)` by `(-1) ^ k`, the common parity of its
+weights. -/
+theorem discreteSeriesGKModule_ρ_neg_one_apply (k : ℕ) (μ : ℂ) (v : discreteSeries k μ) :
+    (discreteSeriesGKModule k μ).ρ (-1) v = (-1 : ℂ) ^ k • v := by
+  have hv : CompactWeightModule.equivFinsupp (k : ℂ) μ v ∈
+      Finsupp.supported ℂ ℂ {ℓ : ℤ | (ℓ : ZMod 2) = (k : ZMod 2)} :=
+    Finsupp.supported_mono (fun ℓ hℓ ↦ (ZMod.intCast_eq_intCast_iff' ℓ k 2).2
+      (mem_discreteSeriesWeights.1 hℓ).2) (mem_discreteSeries_iff.1 v.property)
+  refine Subtype.ext ?_
+  rw [discreteSeriesGKModule_ρ_apply_coe, LieSubmodule.coe_smul,
+    CompactWeightModule.orthogonalRep_neg_one_apply hv, ZMod.val_natCast,
+    ← neg_one_pow_eq_pow_mod_two]
 
 /-- **`D_k(μ)` is an irreducible `(𝔤𝔩₂(ℂ), O(2))`-module** for `k ≥ 1`: its only
 `(𝔤𝔩₂(ℂ), O(2))`-submodules are `⊥` and `⊤`. -/

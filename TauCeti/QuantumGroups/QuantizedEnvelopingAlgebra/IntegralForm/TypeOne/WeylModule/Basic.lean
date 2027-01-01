@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Primitive
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.WeylLattice.BaseChange
 import TauCeti.Algebra.Module.GradedModule.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
@@ -39,6 +40,8 @@ let `V_A(λ) = U_A · v_λ` be the Weyl lattice in the highest-weight module `V(
 * `TauCeti.QuantizedEnvelopingAlgebra.weylModuleHighestVector_ne_zero`: `1 ⊗ v_λ ≠ 0` for `λ`
   dominant; `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_weylModule_of_not_isDominant`:
   `Δ(λ) = 0` for the other `λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.weylModuleHighestVector_mem_toralWeightSpace`: `1 ⊗ v_λ` has
+  weight `λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weylModuleGrading_piece_self`: `Δ(λ)_λ = k (1 ⊗ v_λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.bijective_algebraMap_end_weylModule`: `End Δ(λ) = k` for `λ`
   dominant.
@@ -190,6 +193,14 @@ theorem satisfiesWeightLaws_weylModule :
     exact one_tmul_quantumDividedPower_f_smul_mem_baseChange_weylLatticeGrading_piece k hm i r
 
 end Grading
+
+/-- The highest vector `1 ⊗ v_λ` of `Δ(λ)` has weight `λ`. -/
+@[simp]
+theorem weylModuleHighestVector_mem_toralWeightSpace :
+    weylModuleHighestVector D k lam ∈ toralWeightSpace D k (weylModule D k lam) lam := by
+  classical
+  rw [← satisfiesWeightLaws_weylModule.piece_eq_toralWeightSpace]
+  exact weylModuleHighestVector_mem_weylModuleGrading_piece
 
 /-- **`1 ⊗ v_λ ≠ 0`** in `Δ(λ)`, for `λ` dominant, over every field `k` and every `q`. -/
 theorem weylModuleHighestVector_ne_zero (hlam : D.IsDominant lam) :
