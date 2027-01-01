@@ -270,7 +270,9 @@ theorem IsSemisimple.of_mem_adjoin [PerfectField K] {S : Set (End K V)}
     congrArg Subtype.val (mul_comm' (⟨x, hx⟩ : adjoin K S) ⟨y, hy⟩)
   induction hf using adjoin_induction with
   | mem f hf => exact hS f hf
-  | algebraMap r => simpa [algebraMap_eq_smul_one] using! IsSemisimple_smul r isSemisimple_id
+  | algebraMap r =>
+    rw [algebraMap_eq_smul_one, one_eq_id]
+    exact IsSemisimple_smul r isSemisimple_id
   | add f g hf hg hf' hg' => exact isSemisimple_add_of_commute hf' hg' (hcomm hf hg)
   | mul f g hf hg hf' hg' => exact isSemisimple_mul_of_commute hf' hg' (hcomm hf hg)
 

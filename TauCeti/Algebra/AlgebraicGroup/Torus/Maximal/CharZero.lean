@@ -157,7 +157,6 @@ theorem IsMaximalTorus.baseChange_of_charZero (hI : IsMaximalTorus k H I) :
     fun d hd ↦ ?_
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   let _ : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
-  have := hM.finite
   let _ := Comodule.differentialLieRingModule k H M
   have _ := Comodule.differentialLieModule k H M
   have := hM.isFaithful_differentialLieModule
