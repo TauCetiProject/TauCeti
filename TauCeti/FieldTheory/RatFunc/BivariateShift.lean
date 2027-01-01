@@ -42,8 +42,8 @@ quotient `p(n) / q(n)` of polynomials in `n` alone.
   at a point of `ℕ × ℤ` and for `s ∈ ℕ` this is `TauCeti.RatFunc₂.evalNK_polyShift`.
 * `TauCeti.RatFunc₂.irreducible_polyShift_iff`: a shift of a polynomial is irreducible if and
   only if the polynomial is.
-* `TauCeti.exists_evalNK_ne_zero`: in characteristic zero a nonzero polynomial has a nonzero value
-  on `ℕ × ℤ`.
+* `TauCeti.exists_evalNK_ne_zero`: over an integral domain of characteristic zero, a nonzero
+  polynomial has a nonzero value on `ℕ × ℤ`.
 * `TauCeti.RatFunc₂.polyShift_eq_zero_iff`: a shift of a polynomial vanishes only if the
   polynomial does.
 * `TauCeti.RatFunc₂.polyShift_injective`: the shift of polynomials, followed by the embedding
@@ -158,6 +158,19 @@ theorem polyShift_zero_zero (P : MvPolynomial (Fin 2) K) : polyShift 0 0 P = P :
 theorem polyShift_neg_polyShift (s t : ℤ) (P : MvPolynomial (Fin 2) K) :
     polyShift (-s) (-t) (polyShift s t P) = P := by
   simpa [polyShift_eq_taylor] using taylor_neg_taylor ![(s : K), (t : K)] P
+
+/-- If `Q` is associated to none of its shifts `Q(n + i, k)`, `i ≥ 1`, then no two of the
+polynomials `Q(n + i, k)`, `i ∈ ℤ`, are associated. -/
+theorem not_associated_polyShift {Q : MvPolynomial (Fin 2) K}
+    (hshift : ∀ i : ℕ, i ≠ 0 → ¬Associated (polyShift i 0 Q) Q) {i j : ℤ} (hij : i ≠ j) :
+    ¬Associated (polyShift i 0 Q) (polyShift j 0 Q) := by
+  wlog hlt : j < i generalizing i j
+  · exact fun ha ↦ this hij.symm (by omega) ha.symm
+  refine fun ha ↦ hshift (i - j).toNat (by omega) ?_
+  have h := ha.map (polyShift (-j) 0)
+  rwa [polyShift_polyShift, polyShift_polyShift, add_zero, neg_add_cancel,
+    polyShift_zero_zero, neg_add_eq_sub,
+    ← Int.toNat_of_nonneg (sub_nonneg.2 hlt.le)] at h
 
 /-- The shift of polynomials followed by the embedding into rational functions is injective;
 this makes `RatFunc₂.shift` well defined. -/

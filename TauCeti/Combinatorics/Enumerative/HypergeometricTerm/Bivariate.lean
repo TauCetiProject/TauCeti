@@ -159,43 +159,65 @@ theorem HasShiftQuotients.unique {F : ℕ → ℤ → K} {u v u' v' : RatFunc₂
   exact ⟨key hQ₁ hQ₁' (fun n k ↦ F (n + 1) k) (fun n k ↦ (hrel n k).1) fun n k ↦ (hrel' n k).1,
     key hQ₂ hQ₂' (fun n k ↦ F n (k + 1)) (fun n k ↦ (hrel n k).2) fun n k ↦ (hrel' n k).2⟩
 
+/-- The denominator and coprimality witnesses for the two identical shift quotients.
+Only the vanishing of the polynomials on the grid will require characteristic `p`. -/
+private theorem shiftQuotient_polynomials.{u} {K : Type u} [CommRing K] [Nontrivial K]
+    {p : ℕ} (hp : p ≠ 1) :
+    (X 0 ^ p - X 0 : MvPolynomial (Fin 2) K) ≠ 0 ∧
+      IsRelPrime (X 1 ^ p - X 1) (X 0 ^ p - X 0 : MvPolynomial (Fin 2) K) := by
+  have hcoeff {R : Type u} [CommRing R] (i : Fin 2) :
+      (X i ^ p - X i : MvPolynomial (Fin 2) R).coeff (Finsupp.single i p) = 1 := by
+    have h : Finsupp.single i p ≠ Finsupp.single i 1 := fun h ↦
+      hp (Finsupp.single_injective i h)
+    simp [coeff_X_pow, coeff_X, h]
+  have h0 {R : Type u} [CommRing R] [Nontrivial R] (i : Fin 2) :
+      (X i ^ p - X i : MvPolynomial (Fin 2) R) ≠ 0 := fun h ↦ by
+    simpa [h] using hcoeff (R := R) i
+  refine ⟨h0 0, ?_⟩
+  intro d h₁ h₂
+  -- Reduce coefficients modulo a maximal ideal containing the common divisor.
+  by_contra hd
+  obtain ⟨I, hI, hdI⟩ := exists_max_ideal_of_mem_nonunits hd
+  let f := Ideal.Quotient.mk I
+  let g := MvPolynomial.map (σ := Fin 2) (f.comp C)
+  let R := MvPolynomial (Fin 2) K ⧸ I
+  have h₁' : g d ∣ X 1 ^ p - X 1 := by simpa [g] using map_dvd g h₁
+  have h₂' : g d ∣ X 0 ^ p - X 0 := by simpa [g] using map_dvd g h₂
+  have hdeg {i j : Fin 2} (hij : j ≠ i) {d : MvPolynomial (Fin 2) R}
+      (hd : d ∣ X i ^ p - X i) : d.degreeOf j = 0 := by
+    have h := degreeOf_le_of_dvd_of_isDomain j hd (h0 i)
+    have h1 := degreeOf_sub_le j (X i ^ p : MvPolynomial (Fin 2) R) (X i)
+    have h2 := degreeOf_pow_le j (X i : MvPolynomial (Fin 2) R) p
+    rw [degreeOf_X_of_ne hij] at h1 h2
+    omega
+  have hu : IsUnit (g d) := by
+    have he : g d = C ((g d).coeff 0) := by
+      rw [← vars_eq_empty_iff_eq_C, Finset.eq_empty_iff_forall_notMem]
+      intro i
+      rw [mem_vars_iff_degreeOf_ne_zero, not_not]
+      fin_cases i
+      · exact hdeg (by decide) h₁'
+      · exact hdeg (by decide) h₂'
+    rw [he] at h₂' ⊢
+    exact (isUnit_of_dvd_one
+      (hcoeff (R := R) 0 ▸ (C_dvd_iff_dvd_coeff _ _).1 h₂' _)).map C
+  have he : (eval fun i ↦ f (X i)).comp g = f := by ext <;> simp [g]
+  have hu' := hu.map (eval fun i ↦ f (X i))
+  rw [← RingHom.comp_apply, he, show f d = 0 from Ideal.Quotient.eq_zero_iff_mem.2 hdI] at hu'
+  exact not_isUnit_zero hu'
+
 /-- In characteristic `p` every function is a bivariate hypergeometric term: the relatively prime
 polynomials `n ^ p - n` and `k ^ p - k` vanish at every point of `ℕ × ℤ`. -/
 theorem isHypergeometricTerm₂_of_charP (p : ℕ) [NeZero p]
     [CharP K p] (F : ℕ → ℤ → K) : IsHypergeometricTerm₂ F := by
   have hp : p.Prime := (CharP.char_is_prime_or_zero K p).resolve_right (NeZero.ne p)
   have := Fact.mk hp
-  have hcoeff (i : Fin 2) :
-      (X i ^ p - X i : MvPolynomial (Fin 2) K).coeff (Finsupp.single i p) = 1 := by
-    have h : Finsupp.single i p ≠ Finsupp.single i 1 := fun h ↦
-      hp.one_lt.ne' (Finsupp.single_injective i h)
-    simp [coeff_X_pow, coeff_X, h]
-  have h0 (i : Fin 2) : (X i ^ p - X i : MvPolynomial (Fin 2) K) ≠ 0 := fun h ↦ by
-    simpa [h] using hcoeff i
-  have hdeg {i j : Fin 2} (hij : j ≠ i) {d : MvPolynomial (Fin 2) K}
-      (hd : d ∣ X i ^ p - X i) : d.degreeOf j = 0 := by
-    have h := degreeOf_le_of_dvd_of_isDomain j hd (h0 i)
-    have h1 := degreeOf_sub_le j (X i ^ p : MvPolynomial (Fin 2) K) (X i)
-    have h2 := degreeOf_pow_le j (X i : MvPolynomial (Fin 2) K) p
-    rw [degreeOf_X_of_ne hij] at h1 h2
-    omega
-  have hrel : IsRelPrime (X 1 ^ p - X 1) (X 0 ^ p - X 0 : MvPolynomial (Fin 2) K) := by
-    intro d h₁ h₂
-    have hd : d = C (d.coeff 0) := by
-      rw [← vars_eq_empty_iff_eq_C, Finset.eq_empty_iff_forall_notMem]
-      intro i
-      rw [mem_vars_iff_degreeOf_ne_zero, not_not]
-      fin_cases i
-      · exact hdeg (by decide) h₁
-      · exact hdeg (by decide) h₂
-    rw [hd] at h₂ ⊢
-    exact (isUnit_of_dvd_one
-      (hcoeff 0 ▸ (C_dvd_iff_dvd_coeff _ _).1 h₂ _)).map C
+  obtain ⟨h0, hrel⟩ := shiftQuotient_polynomials (K := K) hp.one_lt.ne'
   have hn (n : ℕ) (k : ℤ) : evalNK n k (X 0 ^ p - X 0 : MvPolynomial (Fin 2) K) = 0 := by
     simp [show (n : K) ^ p = n by rw [← frobenius_def, map_natCast]]
   have hk (n : ℕ) (k : ℤ) : evalNK n k (X 1 ^ p - X 1 : MvPolynomial (Fin 2) K) = 0 := by
     simp [show (k : K) ^ p = k by rw [← frobenius_def, map_intCast]]
-  exact (hasShiftQuotients_iff.2 ⟨_, _, _, _, h0 0, h0 0, hrel, hrel, rfl, rfl,
+  exact (hasShiftQuotients_iff.2 ⟨_, _, _, _, h0, h0, hrel, hrel, rfl, rfl,
     fun n k ↦ by simp only [hn, hk, zero_mul, and_self]⟩).isHypergeometricTerm₂
 
 /-- If `Q` and `R` have no zeros on `ℕ × ℤ`, then the reduced form `A / B` of `Q / R` satisfies

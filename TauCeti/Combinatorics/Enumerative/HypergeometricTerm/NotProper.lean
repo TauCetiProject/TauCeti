@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Bivariate
 public import TauCeti.Combinatorics.Enumerative.HypergeometricTerm.Proper
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.Fin.Two.Irreducible
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -121,25 +122,6 @@ private theorem isUnitAt_prod_factorialShiftRatio {p : MvPolynomial (Fin 2) K} (
   obtain ⟨abc, -, rfl⟩ := Multiset.mem_map.1 hx
   exact isUnitAt_factorialShiftRatio hp hlf hx0
 
-/-- The shift by `(i, 0)` maps `P(n + j, k)` to `P(n + i + j, k)`. -/
-private theorem polyShift_zero_polyShift_zero {K : Type*} [CommRing K] (i j : ℤ)
-    (P : MvPolynomial (Fin 2) K) :
-    RatFunc₂.polyShift i 0 (RatFunc₂.polyShift j 0 P) = RatFunc₂.polyShift (i + j) 0 P := by
-  rw [RatFunc₂.polyShift_polyShift, add_zero]
-
-/-- If `Q` is associated to none of its shifts `Q(n + i, k)`, `i ≥ 1`, then no two of the
-polynomials `Q(n + i, k)`, `i ∈ ℤ`, are associated. -/
-private theorem not_associated_polyShift {K : Type*} [CommRing K] {Q : MvPolynomial (Fin 2) K}
-    (hshift : ∀ i : ℕ, i ≠ 0 → ¬Associated (RatFunc₂.polyShift i 0 Q) Q) {i j : ℤ} (hij : i ≠ j) :
-    ¬Associated (RatFunc₂.polyShift i 0 Q) (RatFunc₂.polyShift j 0 Q) := by
-  wlog hlt : j < i generalizing i j
-  · exact fun ha ↦ this hij.symm (by omega) ha.symm
-  refine fun ha ↦ hshift (i - j).toNat (by omega) ?_
-  have h := ha.map (RatFunc₂.polyShift (-j) 0)
-  rwa [polyShift_zero_polyShift_zero, polyShift_zero_polyShift_zero, neg_add_cancel,
-    RatFunc₂.polyShift_zero_zero, neg_add_eq_sub,
-    ← Int.toNat_of_nonneg (sub_nonneg.2 hlt.le)] at h
-
 /-- A shift of a polynomial of total degree at least `2` divides no nonzero affine form. -/
 private theorem not_polyShift_dvd_linearForm {Q : MvPolynomial (Fin 2) K}
     (hdeg : 1 < Q.totalDegree) (i : ℤ) (abc : ℤ × ℤ × K) (h0 : linearForm abc ≠ 0) :
@@ -171,7 +153,7 @@ private theorem not_forall_polyShift_dvd {K : Type*} [CommRing K]
     (fun m : ℕ ↦ (⟨_, Associates.mk_dvd_mk.2 (hall m)⟩ : {x // x ∣ Associates.mk P}))
     fun m m' hmm ↦ ?_
   by_contra hne
-  exact not_associated_polyShift hshift (i := -(m : ℤ) - 1) (j := -(m' : ℤ) - 1) (by omega)
+  exact RatFunc₂.not_associated_polyShift hshift (i := -(m : ℤ) - 1) (j := -(m' : ℤ) - 1) (by omega)
     (Associates.mk_eq_mk_iff_associated.1 (Subtype.ext_iff.1 hmm))
 
 /-- Let `K` be a unique factorization domain and `Q` an irreducible polynomial over `K` of total
@@ -198,7 +180,8 @@ theorem shiftRatio_one_zero_ne_div [UniqueFactorizationMonoid K] (T : ProperHype
     (isUnitAt_prod_factorialShiftRatio hp hlf hD).inv
   have hB0 : B ≠ 0 := fun h0 ↦ hB (h0 ▸ dvd_zero _)
   rw [div_eq_mul_inv (Multiset.prod _), hAB, div_mul_div_comm, div_eq_div_iff
-    (by simp [hP, hB0]) (by simp [hQ.ne_zero]), ← map_mul, ← map_mul, ← map_mul, ← map_mul] at h
+    (by simp [hP, hB0]) (by simp [hQ.ne_zero])] at h
+  simp only [← map_mul] at h
   have h' : RatFunc₂.polyShift 1 0 T.poly * A * RatFunc₂.polyShift 1 0 Q = Q * (T.poly * B) :=
     IsFractionRing.injective (MvPolynomial (Fin 2) K) (RatFunc₂ K) h
   -- `Q(n + i, k)` divides `P(n + 1, k) A Q(n + 1, k)`, but neither `A` nor `Q(n + 1, k)`.
@@ -207,9 +190,10 @@ theorem shiftRatio_one_zero_ne_div [UniqueFactorizationMonoid K] (T : ProperHype
     rw [h', ← mul_assoc, mul_comm Q]
     exact hd.mul_right B
   have hd₁ := (hp.dvd_or_dvd ((hp.dvd_or_dvd hd').resolve_right fun h1 ↦
-    not_associated_polyShift hshift hi ((hirr i).associated_of_dvd (hirr 1) h1))).resolve_right hA
+    RatFunc₂.not_associated_polyShift hshift hi
+      ((hirr i).associated_of_dvd (hirr 1) h1))).resolve_right hA
   have hd₂ := map_dvd (RatFunc₂.polyShift (-1) 0) hd₁
-  rwa [polyShift_zero_polyShift_zero, polyShift_zero_polyShift_zero, neg_add_cancel,
+  rwa [RatFunc₂.polyShift_polyShift, RatFunc₂.polyShift_polyShift, add_zero, neg_add_cancel,
     RatFunc₂.polyShift_zero_zero, neg_add_eq_sub] at hd₂
 
 end ProperHypergeometricTerm
@@ -226,13 +210,10 @@ private theorem irreducible_quadric :
   simpa using irreducible_X_zero_sq_add_X_one_sq_add_C K two_ne_zero one_ne_zero
 
 /-- `n² + k² + 1` has total degree at least `2`. -/
-private theorem one_lt_totalDegree_quadric {K : Type*} [Field K] :
+private theorem one_lt_totalDegree_quadric {K : Type*} [CommSemiring K] [Nontrivial K] :
     1 < (X 0 ^ 2 + X 1 ^ 2 + 1 : MvPolynomial (Fin 2) K).totalDegree := by
-  have h : (Finsupp.single 0 2 : Fin 2 →₀ ℕ) ∈
-      (X 0 ^ 2 + X 1 ^ 2 + 1 : MvPolynomial (Fin 2) K).support := by
-    simp [mem_support_iff, coeff_X_pow, coeff_one, Finsupp.single_eq_single_iff]
-  have h' := le_totalDegree h
-  rwa [Finsupp.sum_single_index rfl] at h'
+  rw [← C_1, totalDegree_X_sq_add_X_sq_add_C zero_ne_one]
+  decide
 
 /-- `n² + k² + 1` divides none of its shifts `(n + s)² + k² + 1`, `s ≠ 0`. -/
 private theorem not_quadric_dvd_polyShift {s : ℤ} (hs : s ≠ 0) :
