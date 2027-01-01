@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
+import Mathlib.RingTheory.WittVector.InitTail
 import TauCeti.RingTheory.Jacobson.Associated
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -121,6 +122,19 @@ theorem wittVector_truncate_out {n : ℕ} (x : TruncatedWittVector p n A) :
     WittVector.truncate n x.out = x := by
   ext i
   simp
+
+/-- A truncated Witt vector is the sum of the vector of its first `N` coordinates and the vector of
+its remaining coordinates, each extended by zero. -/
+theorem exists_add_eq_of_coeff {n : ℕ} (x : TruncatedWittVector p n A) (N : ℕ) :
+    ∃ y z : TruncatedWittVector p n A, y + z = x ∧
+      (∀ i, y.coeff i = if (i : ℕ) < N then x.coeff i else 0) ∧
+      ∀ i, z.coeff i = if (i : ℕ) < N then 0 else x.coeff i := by
+  refine ⟨WittVector.truncate n (WittVector.init N x.out),
+    WittVector.truncate n (WittVector.tail N x.out), ?_, fun i ↦ ?_, fun i ↦ ?_⟩
+  · rw [← map_add, WittVector.init_add_tail, wittVector_truncate_out]
+  · simp [WittVector.init, WittVector.select]
+  · simp only [WittVector.tail, WittVector.select, WittVector.coeff_truncate, coeff_out]
+    split_ifs <;> first | rfl | omega
 
 /-- The truncated Witt vectors `W_n(A)` as an algebra over `W(A)`, through the truncation map. -/
 scoped instance truncateAlgebra (n : ℕ) : Algebra (WittVector p A) (TruncatedWittVector p n A) :=
@@ -252,6 +266,15 @@ theorem map_surjective (n : ℕ) (f : A →+* B) (hf : Function.Surjective f) :
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective (p := p) n B y
   obtain ⟨x, rfl⟩ := WittVector.map_surjective f hf x
   exact ⟨WittVector.truncate n x, map_wittVector_truncate n f x⟩
+
+/-- A truncated Witt vector comes from `A` along `f : A →+* B` exactly when its coordinates do. -/
+theorem mem_range_map_iff {n : ℕ} (f : A →+* B) {x : TruncatedWittVector p n B} :
+    x ∈ (map n f).range ↔ ∀ i, x.coeff i ∈ f.range := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨y, rfl⟩ i
+    exact ⟨y.coeff i, (map_coeff n f y i).symm⟩
+  · choose y hy using h
+    exact ⟨mk p y, by ext i; simp [hy]⟩
 
 /-- Coefficient change commutes with truncation between finite lengths. -/
 @[simp]

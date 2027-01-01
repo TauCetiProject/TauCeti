@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.WittVector.Complete
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import Mathlib.RingTheory.WittVector.Teichmuller
@@ -55,6 +56,9 @@ inverse of `V`, a frame in the sense of displays.
   characteristic `p`, `W(f)` commutes with `φ` and `φ⁻¹`.
 * `WittVector.iterate_frobenius_iterate_verschiebung` : `φⁿ (Vⁿ x) = pⁿ x` for every commutative
   ring.
+* `WittVector.prod_verschiebung`, `WittVector.det_map_verschiebung` :
+  `∏ V(xᵢ) = p ^ (m - 1) V(∏ xᵢ)` for `m ≥ 1` factors, and `det V(A) = p ^ (n - 1) V(det A)` for an
+  `n × n` matrix `A` with `n ≥ 1`.
 * `WittVector.charP_of_noZeroDivisors` : if `W(R)` has no zero divisors and `R` is nontrivial, then
   `R` has characteristic `p`.
 * `WittVector.frobenius_pow_eq_map_iterateFrobenius` : `φⁿ = W(x ↦ x ^ p ^ n)` in characteristic
@@ -199,6 +203,19 @@ theorem verschiebung_mul_verschiebung {p : ℕ} [Fact p.Prime] {R : Type*} [Comm
   rw [← verschiebung_mul_frobenius, frobenius_verschiebung, ← mul_assoc, ← nsmul_eq_mul',
     map_nsmul, nsmul_eq_mul]
 
+/-- A product of `m + 1` Verschiebung images is `p ^ m` times the Verschiebung of the product:
+`∏ V(xᵢ) = p ^ (#s - 1) * V(∏ xᵢ)` for a nonempty finite set `s`. -/
+theorem prod_verschiebung {p : ℕ} [Fact p.Prime] {R ι : Type*} [CommRing R] {s : Finset ι}
+    (hs : s.Nonempty) (x : ι → WittVector p R) :
+    ∏ i ∈ s, verschiebung (x i) =
+      (p : WittVector p R) ^ (s.card - 1) * verschiebung (∏ i ∈ s, x i) := by
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton => simp
+  | cons a s ha hs ih =>
+    obtain ⟨m, hm⟩ := Nat.exists_eq_add_one.mpr hs.card_pos
+    rw [Finset.prod_cons, ih, mul_left_comm, verschiebung_mul_verschiebung, Finset.prod_cons,
+      Finset.card_cons, hm, ← mul_assoc, Nat.add_sub_cancel, Nat.add_sub_cancel, pow_succ]
+
 /-- If `R` is nontrivial and `W(R)` has no zero divisors, then `R` has characteristic `p`. So the
 characteristic hypothesis in the instance that `W(R)` has no zero divisors is necessary. -/
 theorem charP_of_noZeroDivisors (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R]
@@ -216,11 +233,44 @@ theorem charP_of_noZeroDivisors (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R
 theorem verschiebung_pow_succ {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     (y : WittVector p R) (n : ℕ) :
     verschiebung y ^ (n + 1) = (p : WittVector p R) ^ n * verschiebung (y ^ (n + 1)) := by
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, ih, mul_assoc, verschiebung_mul_verschiebung, ← pow_succ]
-    ring
+  simpa using prod_verschiebung Finset.univ_nonempty fun _ : Fin (n + 1) ↦ y
+
+section Determinant
+
+variable {p : ℕ} [Fact p.Prime] {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+
+/-- The determinant of a nonempty `n × n` matrix of Verschiebung images is
+`det (V(A)) = p ^ (n - 1) * V(det A)`. -/
+theorem det_map_verschiebung [Nonempty ι] (A : Matrix ι ι (WittVector p R)) :
+    (A.map verschiebung).det =
+      (p : WittVector p R) ^ (Fintype.card ι - 1) * verschiebung A.det := by
+  simp only [Matrix.det_apply, map_sum, Finset.mul_sum, Matrix.map_apply, Units.smul_def,
+    map_zsmul, prod_verschiebung Finset.univ_nonempty, Finset.card_univ, mul_smul_comm]
+
+variable [CharP R p]
+
+/-- In characteristic `p`, the Witt coordinates of the determinant of an `n × n` matrix of
+Verschiebung images are, from the `n`-th on, the `p ^ (n - 1)`-th powers of those of `det A`. -/
+theorem coeff_add_card_det_map_verschiebung [Nonempty ι] (A : Matrix ι ι (WittVector p R))
+    (m : ℕ) : (A.map verschiebung).det.coeff (m + Fintype.card ι) =
+      A.det.coeff m ^ p ^ (Fintype.card ι - 1) := by
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_one.mpr (Fintype.card_pos (α := ι))
+  rw [det_map_verschiebung, hn, Nat.add_sub_cancel, mul_comm, ← add_assoc, add_right_comm,
+    mul_pow_charP_coeff_succ, verschiebung_coeff_succ]
+
+/-- In characteristic `p`, the first `n` Witt coordinates of the determinant of an `n × n` matrix of
+Verschiebung images vanish. -/
+theorem coeff_det_map_verschiebung_of_lt_card (A : Matrix ι ι (WittVector p R)) {m : ℕ}
+    (hm : m < Fintype.card ι) : (A.map verschiebung).det.coeff m = 0 := by
+  have : Nonempty ι := Fintype.card_pos_iff.mp (Nat.zero_lt_of_lt hm)
+  rw [det_map_verschiebung, mul_comm]
+  rcases (Nat.le_sub_one_of_lt hm).lt_or_eq with h | rfl
+  · exact mul_pow_charP_coeff_zero _ h
+  · have h := mul_pow_charP_coeff_succ (verschiebung A.det) (m := 0) (n := Fintype.card ι - 1)
+    rwa [Nat.zero_add, verschiebung_coeff_zero,
+      zero_pow (pow_ne_zero _ (Fact.out : p.Prime).ne_zero)] at h
+
+end Determinant
 
 section FrobeniusLift
 

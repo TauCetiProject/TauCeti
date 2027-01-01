@@ -51,6 +51,9 @@ contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and s
 * `Algebra.Presentation.ringKrullDim_quotient_of_mem_minimalPrimes` and
   `Algebra.Presentation.isPureDimensional_primeSpectrum`: if `dim A ≤ m - c`, every irreducible
   component of `Spec A` has dimension `m - c`.
+* `Algebra.Presentation.height_add_ringKrullDim_quotient` and
+  `Algebra.Presentation.height_add_toNat_trdeg_residueField`: if `dim A ≤ m - c`, every prime `p` of
+  `A` satisfies `ht p + dim (A ⧸ p) = ht p + trdeg_k κ(p) = m - c`.
 
 ## References
 
@@ -253,5 +256,34 @@ theorem isPureDimensional_primeSpectrum (hA : ringKrullDim A ≤ P.dimension) :
     TauCeti.IsPureDimensional P.dimension (PrimeSpectrum A) :=
   TauCeti.isPureDimensional_primeSpectrum_iff.mpr fun _ hQ ↦
     P.ringKrullDim_quotient_of_mem_minimalPrimes hA hQ
+
+/-- **Dimension formula for global complete intersections.** Let `A` be an algebra over a field with
+a finite presentation by `m` generators and `c` relations, such that `dim A ≤ m - c`. Then
+`ht p + dim (A ⧸ p) = m - c` for every prime `p` of `A`. -/
+theorem height_add_ringKrullDim_quotient (hA : ringKrullDim A ≤ P.dimension) (p : Ideal A)
+    [p.IsPrime] : p.height + ringKrullDim (A ⧸ p) = P.dimension := by
+  have := P.finitePresentation_of_isFinite
+  refine le_antisymm ?_ ?_
+  · rw [← (⟨p, ‹_›⟩ : PrimeSpectrum A).topologicalKrullDimAt_eq_height_add_ringKrullDim_quotient k]
+    exact (TauCeti.topologicalKrullDimAt_le _).trans
+      (PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim A ▸ hA)
+  -- Some minimal prime `Q ≤ p` has `dim (A ⧸ Q) = m - c`; use the formula in the domain `A ⧸ Q`.
+  · obtain ⟨Q, hQ, hQp⟩ := Ideal.exists_minimalPrimes_le (bot_le : ⊥ ≤ p)
+    have := hQ.1.1
+    have : (p.map (Ideal.Quotient.mk Q)).IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime hQp
+    rw [← P.ringKrullDim_quotient_of_mem_minimalPrimes hA hQ,
+      ← Ideal.height_add_ringKrullDim_quotient_of_finiteType k (p.map (Ideal.Quotient.mk Q)),
+      ringKrullDim_eq_of_ringEquiv (DoubleQuot.quotQuotEquivQuotOfLE hQp)]
+    gcongr
+    exact_mod_cast Ideal.height_map_quotientMk_le hQp
+
+/-- Let `A` be an algebra over a field `k` with a finite presentation by `m` generators and `c`
+relations, such that `dim A ≤ m - c`. Then `ht p + trdeg_k κ(p) = m - c` for every prime `p`. -/
+theorem height_add_toNat_trdeg_residueField (hA : ringKrullDim A ≤ P.dimension) (p : Ideal A)
+    [p.IsPrime] : p.height + (Algebra.trdeg k p.ResidueField).toNat = P.dimension := by
+  have := P.finitePresentation_of_isFinite
+  have h := P.height_add_ringKrullDim_quotient hA p
+  rw [Ideal.ringKrullDim_quotient_eq_toNat_trdeg_residueField k] at h
+  exact WithBot.coe_injective h
 
 end Algebra.Presentation

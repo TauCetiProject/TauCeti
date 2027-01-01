@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank.Block
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 import TauCeti.Data.Matrix.Block
 
 /-!
@@ -24,6 +25,8 @@ need not be finite.
   equations `A U = B` and `L A = C`.
 * `Matrix.rank_fromBlocks_eq_add_rank_sub`: Guttman's rank formula with `A G B = B` and
   `C G A = C`.
+* `Matrix.rank_map_eq_rank_map_schurCompl_add`: the rank of the image of a matrix with invertible
+  leading block under a ring homomorphism, through its Schur complement `Matrix.schurCompl`.
 
 ## References
 
@@ -48,7 +51,7 @@ theorem rank_fromBlocks_eq_add_rank_sub_of_mul_eq (A : Matrix m p R) {B : Matrix
   classical
   have := Fintype.ofFinite q
   rw [fromBlocks_eq_fromBlocks_zero₁₂_mul A C D hU,
-    rank_mul_eq_left_of_isUnit_det _ _ (by simp [det_fromBlocks_zero₂₁]),
+    rank_mul_eq_left_of_isUnit_det _ _ (by simp),
     rank_fromBlocks_zero₁₂_of_mul_eq A _ hL]
 
 /-- **Guttman's rank formula for generalized Schur complements.** Over a commutative domain, if
@@ -61,5 +64,19 @@ theorem rank_fromBlocks_eq_add_rank_sub (A : Matrix m p R) {B : Matrix m q R}
     (fromBlocks A B C D).rank = A.rank + (D - C * G * B).rank := by
   rw [Matrix.mul_assoc C G B]
   exact rank_fromBlocks_eq_add_rank_sub_of_mul_eq A (by rw [← Matrix.mul_assoc, hB]) hC
+
+/-- Let `M` be a square block matrix over a commutative ring `S` whose leading block `M₁₁` of size
+`m` is invertible. Then along any ring homomorphism `f` from `S` to a commutative domain, the rank
+of the image of `M` is the rank of the image of its Schur complement plus `m`. -/
+theorem rank_map_eq_rank_map_schurCompl_add {S : Type*} [CommRing S] [Finite n] [DecidableEq m]
+    (f : S →+* R) {M : Matrix (m ⊕ n) (m ⊕ n) S} (hM : IsUnit M.toBlocks₁₁.det) :
+    (M.map f).rank = ((schurCompl M).map f).rank + Fintype.card m := by
+  have h1 := congrArg (·.map f) (mul_nonsing_inv _ hM)
+  have h2 := congrArg (·.map f) (nonsing_inv_mul _ hM)
+  simp only [Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)] at h1 h2
+  conv_lhs => rw [← fromBlocks_toBlocks M, fromBlocks_map]
+  rw [rank_fromBlocks_eq_add_rank_sub _ (G := M.toBlocks₁₁⁻¹.map f) (by rw [h1, Matrix.one_mul])
+    (by rw [Matrix.mul_assoc, h2, Matrix.mul_one]), rank_of_isUnit _ (.of_mul_eq_one _ h1),
+    add_comm, schurCompl_def, Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.map_mul]
 
 end Matrix

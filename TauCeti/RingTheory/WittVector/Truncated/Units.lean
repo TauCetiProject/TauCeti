@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.WittVector.Truncated.Ghost
+public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 import TauCeti.RingTheory.WittVector.Truncated.Teichmuller
 import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
@@ -17,6 +17,10 @@ Over any commutative ring `R`, a finite Witt vector `x : W_n(R)` is a unit if an
 its ghost components are units (`TruncatedWittVector.isUnit_iff_forall_isUnit_ghostComponent`). In
 particular, an integer invertible in `R` is invertible in every `W_n(R)`, and conversely when `n`
 is positive, so `W_n(R)` is a `ℤ_(p)`-algebra whenever `R` is one.
+
+If a ring homomorphism `f : A →+* B` reflects units, then so does `W_n(f) : W_n(A) →+* W_n(B)`
+(`TruncatedWittVector.isLocalHom_map`). So if the first `h` coordinates of a unit `x` of `W(B)` come
+from `A`, then so do those of `x⁻¹` (`WittVector.coeff_mem_range_of_mul_eq_one`).
 
 ## References
 
@@ -76,4 +80,25 @@ theorem isUnit_natCast_iff {m n : ℕ} :
   ⟨fun h ↦ by simpa using h.map (ghostComponent (p := p) (R := R) (0 : Fin (n + 1))),
     fun h ↦ isUnit_natCast h _⟩
 
+/-- If `f : A →+* B` reflects units, then so does the induced map `W_n(A) →+* W_n(B)`. -/
+instance isLocalHom_map {A B : Type*} [CommRing A] [CommRing B] (n : ℕ) (f : A →+* B)
+    [IsLocalHom f] : IsLocalHom (map (p := p) n f) where
+  map_nonunit x hx := (isUnit_iff_forall_isUnit_ghostComponent x).2 fun i ↦
+    isUnit_of_map_unit f _ <| by
+      simpa using (isUnit_iff_forall_isUnit_ghostComponent _).1 hx i
+
 end TruncatedWittVector
+
+/-- Let `f : A →+* B` reflect units. If the first `h` Witt coordinates of a unit `x` of `W(B)` come
+from `A`, then so do the first `h` Witt coordinates of its inverse. -/
+theorem WittVector.coeff_mem_range_of_mul_eq_one {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A]
+    [CommRing B] (f : A →+* B) [IsLocalHom f] {h : ℕ} {x y : WittVector p B} (hxy : x * y = 1)
+    (hx : ∀ m < h, x.coeff m ∈ f.range) {m : ℕ} (hm : m < h) : y.coeff m ∈ f.range := by
+  obtain ⟨v, hv⟩ : truncate h x ∈ (TruncatedWittVector.map h f).range :=
+    (TruncatedWittVector.mem_range_map_iff _).2 fun i ↦ by simpa using hx i i.isLt
+  have hxy' : truncate h x * truncate h y = 1 := by rw [← map_mul, hxy, map_one]
+  have hxu := IsUnit.of_mul_eq_one _ hxy'
+  obtain ⟨w, hw⟩ := (isUnit_of_map_unit (TruncatedWittVector.map h f) v (hv ▸ hxu)).exists_right_inv
+  have hy : TruncatedWittVector.map h f w = truncate h y :=
+    hxu.mul_left_cancel (by rw [hxy', ← hv, ← map_mul, hw, map_one])
+  simpa using (TruncatedWittVector.mem_range_map_iff f).1 ⟨w, hy⟩ ⟨m, hm⟩

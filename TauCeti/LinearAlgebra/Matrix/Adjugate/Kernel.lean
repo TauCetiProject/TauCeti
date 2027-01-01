@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
-public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Rank
 
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
@@ -34,6 +33,8 @@ nonzero vector in the kernel of `M` (`Matrix.exists_adjugate_col_mem_ker_ne_zero
 * `Matrix.mulVec_adjugate_col_eq_zero`, `Matrix.adjugate_row_vecMul_eq_zero`: the columns and the
   rows of the adjugate of a singular matrix lie in its right and its left kernel.
 * `Matrix.adjugate_ne_zero_of_finrank_ker_eq_one`: if `dim ker M = 1`, then `M.adjugate ≠ 0`.
+* `Matrix.adjugate_ne_zero_of_card_le_rank_add_one`: if the corank of `M` is at most one, then
+  `M.adjugate ≠ 0`.
 * `Matrix.exists_adjugate_col_mem_ker_ne_zero`: if `dim ker M = 1`, some column of `M.adjugate`
   is a nonzero vector in `ker M`.
 * `Matrix.exists_adjugate_eq_smul_vecMulVec`: if `M v = 0` and `wᵀ M = 0` with `v` and `w` nonzero,
@@ -88,6 +89,17 @@ theorem adjugate_ne_zero_of_finrank_ker_eq_one {M : Matrix n n K}
   intro hadj
   apply hadj_e
   rw [adjugate_submatrix_equiv_self e M, submatrix_apply, hadj, Matrix.zero_apply]
+
+/-- If a nonempty square matrix `M` over a field has corank at most one, then `M.adjugate ≠ 0`. -/
+theorem adjugate_ne_zero_of_card_le_rank_add_one [Nonempty n] {M : Matrix n n K}
+    (h : Fintype.card n ≤ M.rank + 1) : M.adjugate ≠ 0 := by
+  have hr := M.finrank_ker_mulVecLin
+  rcases M.rank_le_card_width.lt_or_eq with hlt | heq
+  · exact adjugate_ne_zero_of_finrank_ker_eq_one (by omega)
+  · intro h0
+    obtain ⟨i⟩ := ‹Nonempty n›
+    exact (rank_eq_card_iff_det_ne_zero M).mp heq
+      (by simpa [h0] using (congrFun₂ M.mul_adjugate i i).symm)
 
 /-- If `dim ker M = 1`, some column of `M.adjugate` is a nonzero vector in `ker M`. -/
 theorem exists_adjugate_col_mem_ker_ne_zero {M : Matrix n n K}
