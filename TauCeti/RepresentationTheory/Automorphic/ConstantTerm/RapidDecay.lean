@@ -113,7 +113,54 @@ namespace adelicSmoothFunctions
 
 open _root_.TauCeti.UniversalEnvelopingAlgebra
 
-variable [FiniteDimensional ℝ E] [T2Space G] [LieGroup I ∞ G] [TopologicalSpace D]
+variable [T2Space G] [LieGroup I ∞ G] [TopologicalSpace D]
+
+section Step
+
+variable [CompleteSpace E] [IsTopologicalGroup G] [IsTopologicalGroup D] {Γ N : Subgroup (G × D)}
+  {J : Subgroup D} [LocallyCompactSpace N] [SecondCountableTopology N] [T2Space N]
+  [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)]
+
+/-- **A cuspidal function is bounded by its derivatives where `N` is contracted.** Let `f` have
+level `J` and vanishing constant term along `N`, and let `N` be contracted into `B` at `g`. Then
+`|f(g y)|` is at most a common bound, for `X ∈ B` and `0 ≤ s ≤ 1`, of the derivatives of `f` along
+`Ad(y⁻¹) X` at the points `g exp (s X) y`. -/
+theorem norm_apply_mul_le_of_isContractedAt {f : leftInvariant I Γ} (hJ : f.val.val ∈ level I G J)
+    (hf : constantTerm I Γ N f = 0) {B : Set (GroupLieAlgebra I G)} {g : G × D}
+    (hg : IsContractedAt I Γ N J B g) (y : G) {C : ℝ}
+    (hC : ∀ X ∈ B, ∀ s ∈ Icc (0 : ℝ) 1,
+      ‖(derivedAction I G D (1 ⊗ₜ[ℝ] Lie.tangentAd (I := I) y⁻¹ X) f).val
+        (g * (mulInvariantExp (s • X) * y, 1))‖ ≤ C) :
+    ‖f.val.val (g * (y, 1))‖ ≤ C := by
+  have hinv := mem_leftInvariant_iff.mp f.property
+  suffices h : ∀ n ∈ N, ‖f.val.val (n * (g * (y, 1))) - f.val.val (g * (y, 1))‖ ≤ C by
+    have h := Subgroup.norm_constantTerm_sub_le (adelicSmoothFunctions.continuous f.val)
+      (fun γ hγ ↦ hinv γ hγ.1) h
+    rw [← coe_constantTerm, hf] at h
+    simpa using h
+  intro n hn
+  obtain ⟨γ, hγ, X, hX, j, hj, e⟩ := hg n hn
+  rw [← hinv γ hγ.1]
+  obtain ⟨x, t⟩ := g
+  have hconj (s : ℝ) : y * mulInvariantExp (s • Lie.tangentAd (I := I) y⁻¹ X) =
+      mulInvariantExp (s • X) * y := by
+    rw [← map_smul, ← Lie.conj_mulInvariantExp (I := I) y⁻¹ (s • X)]
+    group
+  have hval : f.val.val (γ * (n * ((x, t) * (y, 1)))) =
+      f.val.val (x * y * mulInvariantExp (Lie.tangentAd (I := I) y⁻¹ X), t) := by
+    have h1 := hconj 1
+    rw [one_smul, one_smul] at h1
+    rw [mul_assoc x, h1, ← mul_assoc, ← mul_assoc, e]
+    simpa [mul_assoc] using mem_rightTranslationStabilizer.mp ((mem_level_iff.mp hJ).2 _ hj) t
+  rw [hval]
+  simp only [Prod.mk_mul_mk, mul_one]
+  refine norm_apply_mul_mulInvariantExp_sub_le f.val _ (x * y) t fun s hs ↦ ?_
+  rw [mul_assoc, hconj]
+  simpa [mul_assoc] using hC X hX s hs
+
+end Step
+
+variable [FiniteDimensional ℝ E]
 
 omit [T2Space G] in
 /-- The derivative along `r • X` is bounded by `|r|`, the coordinates of `X` in a basis of the Lie
@@ -156,50 +203,6 @@ private theorem exists_sum_abs_repr_tangentAd_le {κ : Type*} [Fintype κ]
     ((le_abs_self _).trans (hc (y, X) ⟨hy, hX⟩)).trans (le_max_left _ _)⟩
 
 variable [IsTopologicalGroup G] [IsTopologicalGroup D] {Γ : Subgroup (G × D)} {J : Subgroup D}
-
-section Step
-
-variable {N : Subgroup (G × D)} [LocallyCompactSpace N] [SecondCountableTopology N] [T2Space N]
-  [DiscreteTopology (Γ.subgroupOf N)] [CompactSpace (N ⧸ Γ.subgroupOf N)]
-
-/-- **A cuspidal function is bounded by its derivatives where `N` is contracted.** Let `f` have
-level `J` and vanishing constant term along `N`, and let `N` be contracted into `B` at `g`. Then
-`|f(g y)|` is at most a common bound, for `X ∈ B` and `0 ≤ s ≤ 1`, of the derivatives of `f` along
-`Ad(y⁻¹) X` at the points `g exp (s X) y`. -/
-theorem norm_apply_mul_le_of_isContractedAt {f : leftInvariant I Γ} (hJ : f.val.val ∈ level I G J)
-    (hf : constantTerm I Γ N f = 0) {B : Set (GroupLieAlgebra I G)} {g : G × D}
-    (hg : IsContractedAt I Γ N J B g) (y : G) {C : ℝ}
-    (hC : ∀ X ∈ B, ∀ s ∈ Icc (0 : ℝ) 1,
-      ‖(derivedAction I G D (1 ⊗ₜ[ℝ] Lie.tangentAd (I := I) y⁻¹ X) f).val
-        (g * (mulInvariantExp (s • X) * y, 1))‖ ≤ C) :
-    ‖f.val.val (g * (y, 1))‖ ≤ C := by
-  have hinv := mem_leftInvariant_iff.mp f.property
-  suffices h : ∀ n ∈ N, ‖f.val.val (n * (g * (y, 1))) - f.val.val (g * (y, 1))‖ ≤ C by
-    have h := Subgroup.norm_constantTerm_sub_le (adelicSmoothFunctions.continuous f.val)
-      (fun γ hγ ↦ hinv γ hγ.1) h
-    rw [← coe_constantTerm, hf] at h
-    simpa using h
-  intro n hn
-  obtain ⟨γ, hγ, X, hX, j, hj, e⟩ := hg n hn
-  rw [← hinv γ hγ.1]
-  obtain ⟨x, t⟩ := g
-  have hconj (s : ℝ) : y * mulInvariantExp (s • Lie.tangentAd (I := I) y⁻¹ X) =
-      mulInvariantExp (s • X) * y := by
-    rw [← map_smul, ← Lie.conj_mulInvariantExp (I := I) y⁻¹ (s • X)]
-    group
-  have hval : f.val.val (γ * (n * ((x, t) * (y, 1)))) =
-      f.val.val (x * y * mulInvariantExp (Lie.tangentAd (I := I) y⁻¹ X), t) := by
-    have h1 := hconj 1
-    rw [one_smul, one_smul] at h1
-    rw [mul_assoc x, h1, ← mul_assoc, ← mul_assoc, e]
-    simpa [mul_assoc] using mem_rightTranslationStabilizer.mp ((mem_level_iff.mp hJ).2 _ hj) t
-  rw [hval]
-  simp only [Prod.mk_mul_mk, mul_one]
-  refine norm_apply_mul_mulInvariantExp_sub_le f.val _ (x * y) t fun s hs ↦ ?_
-  rw [mul_assoc, hconj]
-  simpa [mul_assoc] using hC X hX s hs
-
-end Step
 
 variable (Γ J) in
 /-- **Repeated gain at the points where `N` is contracted.** Fix a compact subset `B` of the Lie
