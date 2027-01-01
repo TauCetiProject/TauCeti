@@ -54,6 +54,8 @@ comparison. The vanishing of the first cohomology for large `n` is proved in
 
 ## Main results
 
+Both results assume that `A` contains a unit `ϖ` as above.
+
 * `Matrix.GeneralLinearGroup.exists_forall_span_extendedRobbaRing_eq_top`: the invariant vectors of
   `x ↦ π ^ (-n) U φ(x)` generate the module of all vectors over `ℛ` for large `n`.
 * `TauCeti.RamifiedWittVector.exists_forall_exists_finset_span_twist_eq_top`: for large `n`, the
@@ -258,7 +260,8 @@ private theorem exists_lift_iterate (U : GL κ R) :
     rw [hG i (by omega), hG (i + 1) (by omega), hU, Function.iterate_succ_apply']
 
 /-- **Generation by invariant vectors after a positive twist.** Let `U` be an invertible matrix over
-the relative Robba ring. For all sufficiently large `n`, the vectors `x` over `ℛ` with
+the relative Robba ring, and let `A` contain a pseudouniformizer `ϖ` which is multiplicative for the
+seminorm of `A`. For all sufficiently large `n`, the vectors `x` over `ℛ` with
 `π ^ (-n) U φ(x) = x` generate the module of all vectors, and twice as many of them as the size of
 `U` suffice. -/
 theorem _root_.Matrix.GeneralLinearGroup.exists_forall_span_extendedRobbaRing_eq_top (U : GL κ R)
