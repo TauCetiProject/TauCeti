@@ -232,7 +232,8 @@ private theorem apply_mem_adjointWeightSpace_iff {x : ULift.{u} (Fin r) →₀ �
   refine ⟨fun h y ↦ by simpa using h (1 ⊗ₜ y), fun h t ↦ ?_⟩
   induction t with
   | tmul a y =>
-    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul a, smul_lie (L := A₀), h, smul_smul]
+    rw [LinearMap.baseChange_tmul, TensorProduct.tmul_eq_smul_one_tmul a, smul_lie (L := A₀), h,
+      smul_smul]
     simp
   | add s t hs ht => rw [map_add, add_lie, hs, ht, map_add, add_smul]
 

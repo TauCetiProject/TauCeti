@@ -169,9 +169,9 @@ variable {R : Type u} (S : Type v) [CommRing R] [CommRing S] [Algebra R S]
 theorem baseChangeMap_comp_hom_surjective (hπ : Function.Surjective π.hom) :
     Function.Surjective (CommHopfAlgCat.baseChangeMap (K := S) π ≫
       (baseChangeCoordinateHopfAlgebraIso R S G).hom).hom := by
-  rw [_root_.CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
-  exact (ConcreteCategory.bijective_of_isIso _).2.comp
-    (CommHopfAlgCat.baseChangeMap_surjective _ hπ)
+  simpa only [Iso.refl_hom, Category.id_comp] using
+    _root_.CommHopfAlgCat.baseChangeMap_surjective_of_iso (K := S) π hπ (Iso.refl _)
+      (baseChangeCoordinateHopfAlgebraIso R S G)
 
 /-- The base change of a closed immersion `D(G) → Spec H`, read in the standard coordinates of
 `D(G)` over `S`, is cut out by the base change of the defining ideal. -/
