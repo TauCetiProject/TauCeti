@@ -98,6 +98,26 @@ theorem HasPseudoholomorphicDiscs.iUnion {X : Type*} [TopologicalSpace X] [Chart
   obtain ⟨v, hv0, hv1, hv⟩ := h i p hi
   exact ⟨v, hv0, hv1, hv.mono fun ζ h ↦ ⟨mem_iUnion_of_mem i h.1, h.2⟩⟩
 
+/-- The centred inverse chart `ζ ↦ χ⁻¹ (χ b + ζ)` of a surface has an invertible derivative at
+`0`. -/
+private theorem isInvertible_mfderiv_chartAt_symm_add {S : Type*} [TopologicalSpace S]
+    [ChartedSpace ℂ S] [IsManifold 𝓘(ℝ, ℂ) 1 S] (b : S) :
+    (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun ζ : ℂ ↦ (chartAt ℂ b).symm (chartAt ℂ b b + ζ))
+      0).IsInvertible := by
+  have htr : (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (fun ζ : ℂ ↦ chartAt ℂ b b + ζ) 0).IsInvertible := by
+    have hd : HasFDerivAt (fun ζ : ℂ ↦ chartAt ℂ b b + ζ) (.id ℝ ℂ) 0 :=
+      (hasFDerivAt_id 0).const_add _
+    rw [hd.hasMFDerivAt.mfderiv]
+    exact ⟨.refl ℝ ℂ, rfl⟩
+  have hsymm := isInvertible_mfderiv_extChartAt_symm (I := 𝓘(ℝ, ℂ)) (x := b)
+    (y := chartAt ℂ b b + 0) (by simp)
+  have he : (extChartAt 𝓘(ℝ, ℂ) b).symm ∘ (fun ζ : ℂ ↦ chartAt ℂ b b + ζ) =
+      fun ζ ↦ (chartAt ℂ b).symm (chartAt ℂ b b + ζ) := by
+    simp only [Function.comp_def, mfld_simps]
+  have h := isInvertible_mfderiv_comp hsymm htr
+  rw [he] at h
+  exact h
+
 /-- **Immersed curves consist of pseudoholomorphic discs.** The image of a `C¹` pseudoholomorphic
 map with injective differentials from a Riemann surface consists of pseudoholomorphic discs. The
 surface need not be compact or connected, and the map need not be injective. -/
@@ -119,21 +139,11 @@ theorem IsPseudoholomorphic.hasPseudoholomorphicDiscs_range {X S : Type*} [Topol
     hχ.mono fun ζ hζ ↦ ((contMDiffOn_chart_symm (I := 𝓘(ℝ, ℂ))).contMDiffAt
       (χ.open_target.mem_nhds hζ)).comp ζ (htr ζ)
   refine ⟨f ∘ fun ζ ↦ χ.symm (χ b + ζ), by simp [χ], fun h ↦ ?_, ?_⟩
-  · have h1 := (mfderiv_comp_eq_zero_iff_of_injective
-      (himm _)
+  · have h1 := (mfderiv_comp_eq_zero_iff_of_injective (himm _)
       (hsymm.self_of_nhds.mdifferentiableAt one_ne_zero)).1 h
-    have hinv := isInvertible_mfderiv_extChartAt_symm (I := 𝓘(ℝ, ℂ)) (x := b) (y := χ b + 0)
-      (by simpa using hχ.self_of_nhds)
-    have h2 := (mfderiv_comp_eq_zero_iff_of_injective (f := fun ζ : ℂ ↦ χ b + ζ)
-      (g := (extChartAt 𝓘(ℝ, ℂ) b).symm) hinv.injective ((htr 0).mdifferentiableAt one_ne_zero)).1
-      (by
-        have he : ⇑(extChartAt 𝓘(ℝ, ℂ) b).symm ∘ (fun ζ : ℂ ↦ χ b + ζ) =
-            fun ζ ↦ χ.symm (χ b + ζ) := by ext; simp [χ]
-        rw [he]; exact h1)
-    have hd : fderiv ℝ (fun ζ : ℂ ↦ χ b + ζ) 0 = ContinuousLinearMap.id ℝ ℂ :=
-      ((hasFDerivAt_id (0 : ℂ)).const_add (χ b)).fderiv
-    have h3 := DFunLike.congr_fun h2 ((NormedSpace.fromTangentSpace (0 : ℂ)).symm (1 : ℂ))
-    simp [mfderiv_eq_fderiv, hd] at h3
+    have h2 := (DFunLike.congr_fun h1 (1 : ℂ)).trans (zero_apply _)
+    exact one_ne_zero (α := ℂ)
+      ((isInvertible_mfderiv_chartAt_symm_add b).injective (h2.trans (map_zero _).symm))
   · filter_upwards [hχ, hsymm] with ζ hζ hζs
     refine ⟨mem_range_self _, hf.contMDiffAt.comp ζ hζs,
       (isPseudoholomorphic_iff.1 hJf _).comp

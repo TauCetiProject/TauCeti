@@ -221,15 +221,18 @@ private theorem eventually_small {K κ δ η : ℝ} (hκ : 0 < κ) (hδ : 0 < δ
     h5.eventually_lt_const (pow_pos hη 2), h6.eventually_lt_const hη] with m a b c d e f
   exact ⟨a, b, c, d, e, f⟩
 
+/-- The power `m ^ (2 s + t)` is the square of `m ^ s` times `m ^ t`. -/
+private theorem rpow_two_mul_add {m : ℝ} (hm : 0 < m) (s t : ℝ) :
+    m ^ (2 * s + t) = (m ^ s) ^ 2 * m ^ t := by
+  rw [Real.rpow_add hm, mul_comm 2 s, Real.rpow_mul hm.le, Real.rpow_ofNat]
+
 /-- A lower bound for the distance, as a power of `m`, gives one for the weighted penalty. -/
 private theorem rpow_le_penalty {K d f m e : ℝ} (hm : 0 < m) {s t : ℝ}
     (hd : m ^ s ≤ d) (hf : d ^ 2 ≤ K * f) (hst : 2 * s + t ≤ e) (hm1 : m < 1) :
     m ^ e ≤ K * (f * m ^ t) := by
   have h1 : m ^ e ≤ m ^ (2 * s + t) := Real.rpow_le_rpow_of_exponent_ge hm hm1.le hst
-  have h2 : m ^ (2 * s + t) = (m ^ s) ^ 2 * m ^ t := by
-    rw [Real.rpow_add hm, mul_comm 2 s, Real.rpow_mul hm.le, Real.rpow_ofNat]
   have h3 : (m ^ s) ^ 2 ≤ K * f := (pow_le_pow_left₀ (Real.rpow_nonneg hm.le _) hd 2).trans hf
-  calc m ^ e ≤ (m ^ s) ^ 2 * m ^ t := h1.trans h2.le
+  calc m ^ e ≤ (m ^ s) ^ 2 * m ^ t := h1.trans (rpow_two_mul_add hm s t).le
     _ ≤ K * f * m ^ t := mul_le_mul_of_nonneg_right h3 (Real.rpow_nonneg hm.le _)
     _ = _ := mul_assoc _ _ _
 
@@ -238,13 +241,11 @@ private theorem penalty_le_rpow {K d f m e : ℝ} (hK : 1 ≤ K) (hm : 0 < m) {s
     (hd : d ≤ 2 * m ^ s) (hf : f ≤ K * d ^ 2) (hst : e ≤ 2 * s + t) (hm1 : m < 1) :
     f * m ^ t ≤ 4 * K * m ^ e := by
   have h1 : m ^ (2 * s + t) ≤ m ^ e := Real.rpow_le_rpow_of_exponent_ge hm hm1.le hst
-  have h2 : m ^ (2 * s + t) = (m ^ s) ^ 2 * m ^ t := by
-    rw [Real.rpow_add hm, mul_comm 2 s, Real.rpow_mul hm.le, Real.rpow_ofNat]
   have h3 : d ^ 2 ≤ (2 * m ^ s) ^ 2 := pow_le_pow_left₀ hd0 hd 2
   calc f * m ^ t ≤ K * (2 * m ^ s) ^ 2 * m ^ t := by
         refine mul_le_mul_of_nonneg_right (hf.trans ?_) (Real.rpow_nonneg hm.le _)
         exact mul_le_mul_of_nonneg_left h3 (by linarith)
-    _ = 4 * K * m ^ (2 * s + t) := by rw [h2]; ring
+    _ = 4 * K * m ^ (2 * s + t) := by rw [rpow_two_mul_add hm]; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left h1 (by linarith)
 
 /-- The weighted penalty attains its minimum over a closed disc and the part of a closed set in a

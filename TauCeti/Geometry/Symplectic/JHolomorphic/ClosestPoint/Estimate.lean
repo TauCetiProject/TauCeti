@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.LocalBound
 import TauCeti.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Geometry.Symplectic.AlmostComplex
+import TauCeti.Geometry.Symplectic.JHolomorphic.Laplacian
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -50,7 +51,7 @@ reparametrized: see `TauCeti.exists_eventually_not_isLocalMin_sqDist_of_jHolomor
 
 public section
 
-open Filter Topology
+open Filter InnerProductSpace Topology
 
 namespace TauCeti
 
@@ -264,31 +265,6 @@ private theorem line_test {A A' : ℝ → V →L[ℝ] V →L[ℝ] ℝ} {A₂ : V
   · simp only [hψ0, Real.exp_zero, one_mul, add_apply] at hnn
     nlinarith
 
-/-- For a `J`-holomorphic map, differentiating the equation `∂ₜu = J(u) ∂ₛu` expresses the Laplacian
-`∂ₛ²u + ∂ₜ²u` through first derivatives. -/
-private theorem sum_second_deriv {J : V → V →L[ℝ] V} {u : ℂ → V} (hu : ContDiffAt ℝ 2 u 0)
-    (hJ : DifferentiableAt ℝ J (u 0)) (hsq : ∀ v, J (u 0) (J (u 0) v) = -v)
-    (hCR : ∀ᶠ z in 𝓝 0, fderiv ℝ u z Complex.I = J (u z) (fderiv ℝ u z 1)) :
-    fderiv ℝ (fderiv ℝ u) 0 1 1 + fderiv ℝ (fderiv ℝ u) 0 Complex.I Complex.I =
-      fderiv ℝ J (u 0) (J (u 0) (fderiv ℝ u 0 1)) (fderiv ℝ u 0 1) +
-        J (u 0) (fderiv ℝ J (u 0) (fderiv ℝ u 0 1) (fderiv ℝ u 0 1)) := by
-  have h1 := ((hu.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero).hasFDerivAt
-  have h0 := (hu.differentiableAt two_ne_zero).hasFDerivAt
-  have hl := h1.clm_apply (hasFDerivAt_const Complex.I (0 : ℂ))
-  have hr := (hJ.hasFDerivAt.comp (0 : ℂ) h0).clm_apply
-    (h1.clm_apply (hasFDerivAt_const (1 : ℂ) (0 : ℂ)))
-  have e := (hl.congr_of_eventuallyEq
-    (show (fun z ↦ J (u z) (fderiv ℝ u z 1)) =ᶠ[𝓝 0] _ from hCR.mono fun _ h ↦ h.symm)).unique hr
-  have eI := DFunLike.congr_fun e Complex.I
-  have e1 := DFunLike.congr_fun e 1
-  have hsymm := (hu.isSymmSndFDerivAt (by simp)).eq 1 Complex.I
-  simp only [ContinuousLinearMap.comp_zero, zero_add, ContinuousLinearMap.flip_apply,
-    Function.comp_apply, add_apply, ContinuousLinearMap.comp_apply] at eI e1
-  rw [hsymm] at e1
-  rw [eI, e1, hCR.self_of_nhds]
-  simp only [map_add, hsq]
-  abel
-
 /-- A `C²` map, its first two derivatives, and a `C²` field of endomorphisms with its derivative are
 bounded near a point. -/
 private theorem exists_eventually_jet_le {g : V → W} {J : V → V →L[ℝ] V} {x₀ : V}
@@ -303,16 +279,14 @@ private theorem exists_eventually_jet_le {g : V → W} {J : V → V →L[ℝ] V}
   have c4 := ((hJ.fderiv_right (m := 1) le_rfl).continuousAt.norm).eventually_lt_const
     (lt_add_one _)
   have c5 := hg.continuousAt.norm.eventually_lt_const (lt_add_one _)
+  have := norm_nonneg (fderiv ℝ g x₀)
+  have := norm_nonneg (fderiv ℝ (fderiv ℝ g) x₀)
+  have := norm_nonneg (J x₀)
+  have := norm_nonneg (fderiv ℝ J x₀)
+  have := norm_nonneg (g x₀)
   refine ⟨(‖g x₀‖ + 1) + (‖fderiv ℝ g x₀‖ + 1) + (‖fderiv ℝ (fderiv ℝ g) x₀‖ + 1) + (‖J x₀‖ + 1) +
-    (‖fderiv ℝ J x₀‖ + 1), ?_, ?_⟩
-  · have := norm_nonneg (fderiv ℝ g x₀); have := norm_nonneg (fderiv ℝ (fderiv ℝ g) x₀)
-    have := norm_nonneg (J x₀); have := norm_nonneg (fderiv ℝ J x₀)
-    have := norm_nonneg (g x₀)
-    linarith
+    (‖fderiv ℝ J x₀‖ + 1), by linarith, ?_⟩
   · filter_upwards [c1, c2, c3, c4, c5] with x h1 h2 h3 h4 h5
-    have := norm_nonneg (fderiv ℝ g x₀); have := norm_nonneg (fderiv ℝ (fderiv ℝ g) x₀)
-    have := norm_nonneg (J x₀); have := norm_nonneg (fderiv ℝ J x₀)
-    have := norm_nonneg (g x₀)
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> linarith
 
 /-- The bound for the sum of the second derivatives of `g ∘ u` along `1` and `i`, in terms of
@@ -381,19 +355,23 @@ private theorem comp_bounds {g : V → W} {J : V → V →L[ℝ] V} {x₀ : V} (
           (fderiv ℝ g (u 0)).le_of_opNorm_le_of_le b1 hJξ
       _ = M ^ 2 * ‖ξ‖ := by ring
       _ ≤ 4 * M ^ 3 * ‖ξ‖ := by gcongr; linarith
-  · have hsum : fderiv ℝ (fderiv ℝ (g ∘ u)) 0 1 1 +
+  · have hΔ := JHolomorphic.laplacian_eq_of_cauchyRiemann hu (hJ.differentiableAt two_ne_zero)
+      hsq hCR
+    simp only [laplacian_eq_iteratedFDeriv_complexPlane, iteratedFDeriv_two_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one] at hΔ
+    have hsum : fderiv ℝ (fderiv ℝ (g ∘ u)) 0 1 1 +
         fderiv ℝ (fderiv ℝ (g ∘ u)) 0 Complex.I Complex.I =
         fderiv ℝ (fderiv ℝ g) (u 0) ξ ξ + fderiv ℝ (fderiv ℝ g) (u 0) (J (u 0) ξ) (J (u 0) ξ) +
         fderiv ℝ g (u 0) (fderiv ℝ J (u 0) (J (u 0) ξ) ξ + J (u 0) (fderiv ℝ J (u 0) ξ ξ)) := by
       rw [fderiv_fderiv_comp_apply hg hu, fderiv_fderiv_comp_apply hg hu,
-        ← sum_second_deriv hu (hJ.differentiableAt two_ne_zero) hsq hCR, map_add, hI]
+        ← hΔ, map_add, hI]
       abel
     rw [hsum]
     exact norm_sum_second_deriv_le hM b1 b2 b3 b4
 
 /-- The Laplacians of two `J`-holomorphic maps, expressed through their first derivatives `ξ`, `η`
-as in `sum_second_deriv`, differ by at most `4 M² (n m² + m |η - ξ|)`, where `n` is the distance of
-the base points and `m = |ξ| + |η|`. -/
+as in `TauCeti.JHolomorphic.laplacian_eq_of_cauchyRiemann`, differ by at most
+`4 M² (n m² + m |η - ξ|)`, where `n` is the distance of the base points and `m = |ξ| + |η|`. -/
 private theorem second_diff {J₀ J₁ : V →L[ℝ] V} {d₀ d₁ : V →L[ℝ] V →L[ℝ] V} {ξ η : V} {M n m : ℝ}
     (hJ₀ : ‖J₀‖ ≤ M) (hJ₁ : ‖J₁‖ ≤ M) (hd₀ : ‖d₀‖ ≤ M) (hd₁ : ‖d₁‖ ≤ M)
     (hJ : ‖J₁ - J₀‖ ≤ M * n) (hd : ‖d₁ - d₀‖ ≤ M * n) (hm : ‖ξ‖ + ‖η‖ = m) :
@@ -552,9 +530,12 @@ private theorem PairBounds.sub_jet {J : V → V →L[ℝ] V} {Q : V → V →L[�
       module
     rw [hF0, sub_apply, hCRφ.self_of_nhds, hCRu.self_of_nhds, sub_apply, ← this, map_sub]
     abel
-  · have e1 := sum_second_deriv hu (h.contDiffAt_left.differentiableAt two_ne_zero) h.sq_left hCRu
-    have e2 := sum_second_deriv hφ (h.contDiffAt_right.differentiableAt two_ne_zero)
-      h.sq_right hCRφ
+  · have e1 := JHolomorphic.laplacian_eq_of_cauchyRiemann hu
+      (h.contDiffAt_left.differentiableAt two_ne_zero) h.sq_left hCRu
+    have e2 := JHolomorphic.laplacian_eq_of_cauchyRiemann hφ
+      (h.contDiffAt_right.differentiableAt two_ne_zero) h.sq_right hCRφ
+    simp only [laplacian_eq_iteratedFDeriv_complexPlane, iteratedFDeriv_two_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one] at e1 e2
     have e : fderiv ℝ (fderiv ℝ (fun z ↦ φ z - u z)) 0 1 1 +
         fderiv ℝ (fderiv ℝ (fun z ↦ φ z - u z)) 0 Complex.I Complex.I =
         (fderiv ℝ (fderiv ℝ φ) 0 1 1 + fderiv ℝ (fderiv ℝ φ) 0 Complex.I Complex.I) -

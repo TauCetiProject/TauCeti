@@ -113,13 +113,12 @@ theorem IsSectionZeroChargeLimit.limitSectionZeroCharge_pos [T2Space X] [SigmaCo
     rw [mem_ball_zero_iff] at hw ⊢
     simpa [abs_of_pos hρ] using mul_lt_mul_of_pos_left hw hρ
   · have hz' := mem_closedBall_zero_iff.1 hz
-    refine ⟨.mk (z / ρ) (by
+    have hzρ : ‖z / ρ‖ < 1 := by
       rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hρ.le, div_lt_one hρ]
-      exact hz'.trans_lt hρ₀ρ), ?_⟩
-    have e : ((θ (.mk (z / ρ) (by
-      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hρ.le, div_lt_one hρ]
-      exact hz'.trans_lt hρ₀ρ)) : 𝔻) : ℂ) = z := by
+      exact hz'.trans_lt hρ₀ρ
+    have e : (θ (.mk (z / ρ) hzρ) : ℂ) = z := by
       simp [hθ, mul_div_cancel₀ z (Complex.ofReal_ne_zero.2 hρ.ne')]
+    refine ⟨.mk (z / ρ) hzρ, ?_⟩
     rw [ContinuousMap.comp_apply, ← hu, e]
     exact hzk
 

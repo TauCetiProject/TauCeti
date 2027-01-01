@@ -10,7 +10,6 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Complex.Conformal.Laplacian
 import TauCeti.Analysis.Complex.OperatorNorm
-import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.Geometry.Symplectic.AlmostComplex
 
 /-!
@@ -98,15 +97,6 @@ private theorem exists_combination [FiniteDimensional ℝ V] (hV : Module.finran
     ((AlmostComplexStructure.ofLinearMap J hsq).linearIndependent_pair hf) c₁ c₂
     (by rw [AlmostComplexStructure.ofLinearMap_apply, ← hL]; simp)
   exact hne rfl
-
-/-- A complex linear map from `ℂ` with a nonzero zero vanishes. -/
-private theorem eq_zero_of_apply_eq_zero {J : V →L[ℝ] V} (hsq : ∀ v, J (J v) = -v) {T : ℂ →L[ℝ] V}
-    (hT : ∀ w, T (Complex.I * w) = J (T w)) {b : ℂ} (hb : b ≠ 0) (h : T b = 0) : T = 0 := by
-  have hI : T Complex.I = J (T 1) := by simpa using hT 1
-  have h1 := T.norm_mul_norm_apply_one_le_of_apply_I_eq hI hsq le_rfl b
-  rw [h, norm_zero, mul_zero] at h1
-  exact (ContinuousLinearMap.eq_zero_iff_apply_one_eq_zero_of_apply_I_eq (K := ℂ) hI).2
-    (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h1 (norm_pos_iff.2 hb)))
 
 /-- Precomposing a `J`-holomorphic map with `ζ ↦ z + a ζ` gives a `J`-holomorphic map, with
 derivative `du_z(a)` in the direction `1` at `0`. -/
@@ -226,7 +216,8 @@ theorem exists_eventually_not_isLocalMin_sqDist_of_jHolomorphic [FiniteDimension
   rw [Complex.norm_I, mul_one] at gI
   obtain ⟨ha, hη⟩ := eq_zero_of_bounds (by positivity) hM0 hG0 (norm_nonneg a) (norm_nonneg _)
     (norm_nonneg _) (norm_nonneg _) hn (by positivity) hξ (by linarith) R1 R2 hΔ
-  exact hφ1 (eq_zero_of_apply_eq_zero hsqp hCRφ.self_of_nhds
+  exact hφ1 (ContinuousLinearMap.eq_zero_of_apply_eq_zero_of_apply_I_eq
+    (by simpa using hCRφ.self_of_nhds 1) hsqp
     (hab.resolve_left (not_not.2 (norm_eq_zero.1 ha))) (norm_eq_zero.1 hη))
 
 end TauCeti

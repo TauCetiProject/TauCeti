@@ -30,7 +30,8 @@ it multiplies the operator norm by `‖c‖`
 (`ContinuousLinearMap.norm_comp_restrictScalars_smulRight_one`). Conversely, if `L I = A (L 1)`
 for an endomorphism `A` with `A² = -1` and `‖A‖ ≤ M`, then `L` is complex linear for `A`, and its
 value at any `a` controls its value at `1`: `‖a‖ * ‖L 1‖ ≤ (1 + M) * ‖L a‖`
-(`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`). When `A` is
+(`ContinuousLinearMap.norm_mul_norm_apply_one_le_of_apply_I_eq`). In particular `L` is zero if it
+vanishes at some `a ≠ 0` (`ContinuousLinearMap.eq_zero_of_apply_eq_zero_of_apply_I_eq`). When `A` is
 multiplication by `I` on a complex vector space, `L` is conformal: `‖L z‖ = ‖z‖ * ‖L 1‖`
 (`ContinuousLinearMap.norm_apply_eq_mul_norm_apply_one_of_apply_I_eq`).
 
@@ -168,6 +169,16 @@ theorem norm_mul_norm_apply_one_le_of_apply_I_eq {V : Type*} [SeminormedAddCommG
     smul_eq_mul, inv_mul_cancel₀ ha, one_mul, norm_inv] at h
   calc ‖a‖ * ‖L 1‖ ≤ ‖a‖ * ((1 + M) * ‖L a‖ * ‖a‖⁻¹) := by gcongr
     _ = (1 + M) * ‖L a‖ := by field_simp
+
+/-- A real-linear map out of `ℂ` that is complex linear for an endomorphism `A` with `A² = -1`, that
+is `L I = A (L 1)`, vanishes as soon as it has a nonzero zero. -/
+theorem eq_zero_of_apply_eq_zero_of_apply_I_eq {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {L : ℂ →L[ℝ] V} {A : V →L[ℝ] V} (hL : L Complex.I = A (L 1))
+    (hA : ∀ v, A (A v) = -v) {a : ℂ} (ha : a ≠ 0) (h : L a = 0) : L = 0 := by
+  have h1 := norm_mul_norm_apply_one_le_of_apply_I_eq hL hA le_rfl a
+  rw [h, norm_zero, mul_zero] at h1
+  exact (eq_zero_iff_apply_one_eq_zero_of_apply_I_eq (K := ℂ) hL).2
+    (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right h1 (norm_pos_iff.2 ha)))
 
 /-- **A real-linear map out of `ℂ` with `L I = I • L 1` is conformal**: it scales norms by
 `‖L 1‖`. -/

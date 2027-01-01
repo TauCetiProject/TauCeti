@@ -13,17 +13,17 @@ import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 # Metrics on a manifold that are locally comparable to the charts
 
 The Riemannian distance of a continuous Riemannian metric is comparable, near each point `x`, to the
-distance measured in the extended chart at `x`. Consequently every smooth manifold that is Hausdorff
-and σ-compact carries a metric inducing its topology with this property. Local estimates in charts
-can therefore be stated with one distance on the whole manifold, without choosing a Riemannian
-metric.
+distance measured in the extended chart at `x`. Consequently every finite-dimensional smooth
+manifold that is Hausdorff and σ-compact carries a metric inducing its topology with this property.
+Local estimates in charts can therefore be stated with one distance on the whole manifold, without
+choosing a Riemannian metric.
 
 ## Main results
 
 * `TauCeti.exists_eventually_biLipschitz_riemannianEDist_extChartAt`: the truncated Riemannian
   distance and the distance in the extended chart at `x` bound each other near `x`.
-* `TauCeti.exists_metricSpace_biLipschitz_extChartAt`: existence of a metric that is comparable to
-  all extended charts near their base points.
+* `TauCeti.exists_metricSpace_biLipschitz_extChartAt`: existence, in finite dimension, of a metric
+  that is comparable to all extended charts near their base points.
 -/
 
 public section
@@ -38,7 +38,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-- Near a point `x` of a Riemannian manifold, the Riemannian distance truncated at `1` and the
 distance in the extended chart at `x` are comparable. -/
 theorem exists_eventually_biLipschitz_riemannianEDist_extChartAt {I : ModelWithCorners ℝ E H}
-    {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X] [T3Space X]
+    {X : Type*} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I 1 X] [RegularSpace X]
     [RiemannianBundle (fun x : X ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : X ↦ TangentSpace I x)] (x : X) :
     ∃ L : ℝ, 0 < L ∧ ∀ᶠ y : X × X in 𝓝 (x, x),
@@ -47,7 +47,8 @@ theorem exists_eventually_biLipschitz_riemannianEDist_extChartAt {I : ModelWithC
         (min (Manifold.riemannianEDist I y.1 y.2) 1).toReal ≤
           L * ‖extChartAt I x y.1 - extChartAt I x y.2‖ := by
   let _ : PseudoEMetricSpace X := .ofRiemannianMetric I X
-  have hdist (a b : X) : Manifold.riemannianEDist I a b = edist a b := rfl
+  have hdist (a b : X) : Manifold.riemannianEDist I a b = edist a b :=
+    (IsRiemannianManifold.out a b).symm
   obtain ⟨U, hU, hxU, K, hK⟩ := Manifold.exists_open_lipschitzOnWith_extChartAt (I := I) x
   obtain ⟨K', t, ht, hK'⟩ := Manifold.locallyLipschitzOn_extChartAt_symm (I := I) x
     (mem_extChartAt_target x)
@@ -74,8 +75,8 @@ theorem exists_eventually_biLipschitz_riemannianEDist_extChartAt {I : ModelWithC
   · gcongr; linarith [K'.coe_nonneg]
   · gcongr; linarith [K.coe_nonneg]
 
-/-- A Hausdorff σ-compact smooth manifold has a metric, inducing its topology, that is comparable
-near each point `x` to the distance in the extended chart at `x`. -/
+/-- A finite-dimensional Hausdorff σ-compact smooth manifold has a metric, inducing its topology,
+that is comparable near each point `x` to the distance in the extended chart at `x`. -/
 theorem exists_metricSpace_biLipschitz_extChartAt [FiniteDimensional ℝ E]
     (I : ModelWithCorners ℝ E H) (X : Type*) [t : TopologicalSpace X] [ChartedSpace H X]
     [IsManifold I ∞ X] [T2Space X] [SigmaCompactSpace X] :
