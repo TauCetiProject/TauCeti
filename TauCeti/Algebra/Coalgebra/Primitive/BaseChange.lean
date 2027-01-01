@@ -33,7 +33,10 @@ ground field: `A ⊗[k] P(H) = P(A ⊗[k] H)` for every `k`-algebra `A`.
 
 * `Coalgebra.IsSkewPrimitiveElem.one_tmul`: base change of a skew-primitive element.
 * `Bialgebra.IsPrimitiveElem.one_tmul`: base change of a primitive element.
-* `Coalgebra.skewPrimitive_eq_eqLocus`: the skew-primitive elements as an equalizer.
+* `Coalgebra.skewPrimitive_eq_eqLocus_prod`: the skew-primitive elements as an equalizer, for
+  arbitrary `g` and `h`.
+* `Coalgebra.skewPrimitive_eq_eqLocus`: a simpler equalizer when the counits of `g` and `h` are
+  one.
 * `Coalgebra.baseChange_skewPrimitive`, `Coalgebra.skewPrimitiveBaseChangeEquiv`: flat base change
   of the module of skew-primitive elements.
 * `Bialgebra.baseChange_primitive`, `Bialgebra.primitiveBaseChangeEquiv`: flat base change of the
@@ -84,7 +87,17 @@ namespace Coalgebra
 section Equalizer
 
 variable {R C : Type*} [CommSemiring R] [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [IsCancelAdd C] {g h : C}
+
+/-- The `(g, h)`-skew-primitive elements are the equalizer of the linear maps `x ↦ (ε x, Δ x)` and
+`x ↦ (0, g ⊗ x + x ⊗ h)`. If the counits of `g` and `h` are one and addition in `C` is
+cancellative, the first components can be omitted: see `Coalgebra.skewPrimitive_eq_eqLocus`. -/
+theorem skewPrimitive_eq_eqLocus_prod (g h : C) :
+    skewPrimitive R g h = LinearMap.eqLocus ((counit (R := R) (A := C)).prod comul)
+      ((0 : C →ₗ[R] R).prod (TensorProduct.mk R C C g + (TensorProduct.mk R C C).flip h)) := by
+  ext a
+  simp [isSkewPrimitiveElem_iff]
+
+variable [IsCancelAdd C] {g h : C}
 
 /-- If the counits of `g` and `h` are one, the `(g, h)`-skew-primitive elements form the equalizer
 of the comultiplication and of the linear map `x ↦ g ⊗ x + x ⊗ h`. -/
@@ -98,15 +111,6 @@ end Equalizer
 
 variable {R A C : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup C] [Module R C]
   [Coalgebra R C] {g h : C}
-
-/-- The `(g, h)`-skew-primitive elements are the equalizer of `x ↦ (ε x, Δ x)` and
-`x ↦ (0, g ⊗ x + x ⊗ h)`. -/
-private theorem skewPrimitive_eq_eqLocus_prod {S D : Type*} [CommSemiring S] [AddCommMonoid D]
-    [Module S D] [Coalgebra S D] (g h : D) :
-    skewPrimitive S g h = LinearMap.eqLocus ((counit (R := S) (A := D)).prod comul)
-      ((0 : D →ₗ[S] S).prod (TensorProduct.mk S D D g + (TensorProduct.mk S D D).flip h)) := by
-  ext a
-  simp [isSkewPrimitiveElem_iff]
 
 variable (A) in
 /-- **Flat base change of skew-primitive elements.** If `A` is a flat `R`-algebra, the
