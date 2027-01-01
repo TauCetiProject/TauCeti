@@ -9,7 +9,6 @@ public import TauCeti.Probability.Process.HittingTime.Disjoint
 public import TauCeti.Probability.Process.PathLaw.Shift
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.Probability.Process.StoppedValue.Basic
-import TauCeti.Probability.Process.StoppedValue.Iterate
 
 /-!
 # Disjoint hits and iterated restarts of a path
@@ -80,14 +79,6 @@ theorem disjointRestart_succ_of_eq (h : disjointHits A (disjointRestart A ω k) 
   rw [disjointRestart_def, iterate_succ_apply', ← disjointRestart_def A ω k]
   exact stoppedValue_of_eq_natCast (u := fun m ↦ (shift S)^[m])
     (τ := fun η ↦ disjointHits A η 1) h
-
-/-- If the first `k` restart times are finite, the path after `k` restarts is the original path
-shifted by the sum of those times. -/
-theorem disjointRestart_sum (h : ∀ i < k, disjointHits A (disjointRestart A ω i) 1 ≠ ⊤) :
-    disjointRestart A ω k =
-      (shift S)^[∑ i ∈ Finset.range k, (disjointHits A (disjointRestart A ω i) 1).untopD 0] ω := by
-  simp only [disjointRestart_def] at h ⊢
-  exact iterate_stoppedValue_iterate h
 
 /-- If the disjoint hit of `A` with index `k + 1` is at the finite time `t`, then the path after
 `k + 1` restarts is the path shifted by `t`, wherever the path starts. -/
