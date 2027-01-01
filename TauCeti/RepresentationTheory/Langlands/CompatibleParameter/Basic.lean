@@ -92,7 +92,7 @@ sheaf.
 * `TauCeti.Langlands.IsCompatibleParameter.isSemisimplePoint_of_mk_eq`: the classes outside `S` are
   semisimple, if `k` is a field.
 * `TauCeti.Langlands.IsCompatibleParameter.conj`, `TauCeti.Langlands.IsCompatibleParameter.map`:
-  conjugation by `G(K)`, for discrete `Q`, and functoriality in `G`.
+  conjugation by `G(K)`, for discrete `Q`, and functoriality in `G` and `Q`.
 * `TauCeti.Langlands.IsCompatibleParameter.fgContinuousOnCompacts_algebraicComp`,
   `TauCeti.Langlands.IsCompatibleParameter.algebraicComp_apply_eq_one`: the representations
   `τ ∘ φ` are continuous, for discrete `Q`, and unramified outside `S`.
@@ -258,23 +258,27 @@ theorem conj [DiscreteTopology Q] (h : IsCompatibleParameter R η S s φ)
 
 /-! ### Functoriality -/
 
-/-- **Functoriality.** A `Q`-equivariant homomorphism `G → G'` sends compatible parameters to
-compatible parameters, for the images of the classes. -/
-theorem map {H' : _root_.CommHopfAlgCat.{u} k} {ρ' : Q →* Aut H'} {f : H' ⟶ H}
-    (h : IsCompatibleParameter R η S s φ)
-    (hf : ∀ q, (ρ' q).asIso.hom ≫ f = f ≫ (ρ q).asIso.hom) :
-    IsCompatibleParameter R η S (fun P ↦ (s P).map (LGroup.map f (.id Q) hf k))
-      ((LGroup.map f (.id Q) hf K).comp φ) where
-  right_apply w := by simp [h.right_apply]
+/-- **Functoriality.** Let `f : G → G'` be a homomorphism that is equivariant along a homomorphism
+`θ : Q → Q'` of finite groups. The homomorphism of L-groups given by `f` and `θ` sends compatible
+parameters over `η` to compatible parameters over `θ ∘ η`, for the images of the classes. With
+`θ` the identity this is functoriality in `G`, and with `f` the identity it is the change of the
+finite form of the L-group. -/
+theorem map {H' : _root_.CommHopfAlgCat.{u} k} {Q' : Type u} [Group Q'] [Finite Q']
+    [TopologicalSpace Q'] {ρ' : Q' →* Aut H'} {f : H' ⟶ H} {θ : Q →* Q'}
+    {η' : WeilGroup 𝔽 F E →ₜ* Q'} (h : IsCompatibleParameter R η S s φ)
+    (hη : ∀ w, η' w = θ (η w)) (hf : ∀ q, (ρ' (θ q)).asIso.hom ≫ f = f ≫ (ρ q).asIso.hom) :
+    IsCompatibleParameter R η' S (fun P ↦ (s P).map (LGroup.map f θ hf k))
+      ((LGroup.map f θ hf K).comp φ) where
+  right_apply w := by simp [h.right_apply, hη]
   fgContinuousOnCompacts_left a := by simpa using h.fgContinuousOnCompacts_left (f.hom a)
   isSemisimpleHom := h.isSemisimpleHom.map hf
   apply_eq_one hP _ hi := by rw [MonoidHom.comp_apply, h.apply_eq_one hP hi, map_one]
   isSemisimplePoint_apply hP _ hΦ := by
-    rw [MonoidHom.comp_apply, ← mapDomain_mapNormal_semidirectPoint_eq_map]
+    rw [MonoidHom.comp_apply, ← mapDomain_restrictActing_comp_mapNormal_semidirectPoint]
     exact (h.isSemisimplePoint_apply hP hΦ).mapDomain _
   map_eq_mk {P} hP Φ hΦ := by
     obtain ⟨y, hy⟩ := ConjClasses.exists_rep (s P)
-    have := (LGroup.map f (.id Q) hf K).map_isConj (h.isConj_mapValue hP hy hΦ)
+    have := (LGroup.map f θ hf K).map_isConj (h.isConj_mapValue hP hy hΦ)
     rw [← mapValue_map] at this
     simp only [← hy, ConjClasses.map_mk, MonoidHom.comp_apply]
     exact ConjClasses.mk_eq_mk_iff_isConj.2 this
@@ -407,22 +411,19 @@ theorem exists_isCompatibleParameter_iff [IsAlgClosed k] [IsAlgClosed K] {R : Ty
             μ ∈ (algebraMap k K).range := by
   refine ⟨fun ⟨s, h⟩ P hP Φ hΦ ↦ ⟨h.isSemisimplePoint_apply hP hΦ, fun μ hμ ↦
     h.mem_range_algebraMap_of_hasEigenvalue V hP hΦ hμ⟩, fun h ↦ ?_⟩
-  have hx (P : Place 𝔽 F) (hP : P ∉ S) : ∃ x : LGroup ρ k,
+  have hc (P : Place 𝔽 F) (hP : P ∉ S) : ∃ c : ConjClasses (LGroup ρ k),
       ∃ Φ, WeilGroup.HasLocalDegree P Φ (.ofAdd 1) ∧
         IsSemisimplePoint (ConstantGroup.semidirectPoint ρ K (φ Φ)) ∧
-          IsConj (φ Φ) (mapValue ρ (Algebra.ofId k K) x) := by
+          c.map (mapValue ρ (Algebra.ofId k K)) = ConjClasses.mk (φ Φ) := by
     obtain ⟨Φ, hΦ⟩ := WeilGroup.exists_hasLocalDegree E P (.ofAdd 1)
     obtain ⟨hs, hμ⟩ := h P hP Φ hΦ
     simp only [algebraicComp_apply_eq_endOfPoint] at hμ
     rw [← toFiniteForm_id] at hμ
-    obtain ⟨x, g, -, hg⟩ :=
-      exists_conj_mapValue_ofId_of_isSemisimplePoint_toFiniteForm _ hV
-        (by rwa [toFiniteForm_id]) hμ
-    exact ⟨x, Φ, hΦ, hs, (isConj_iff.2 ⟨inl g, hg⟩).symm⟩
-  choose! x hx using hx
-  refine ⟨fun P ↦ ConjClasses.mk (x P), .of_exists_hasLocalDegree hη hcont hss hunr fun P hP ↦ ?_⟩
-  obtain ⟨Φ, hΦ, hs, hconj⟩ := hx P hP
-  exact ⟨Φ, hΦ, hs, ConjClasses.map_mk_eq_mk_iff_isConj.2 hconj⟩
+    obtain ⟨c, hc, -⟩ := existsUnique_conjClasses_map_eq_of_isSemisimplePoint_toFiniteForm _ hV
+      (by rwa [toFiniteForm_id]) hμ
+    exact ⟨c, Φ, hΦ, hs, hc⟩
+  choose! s hs using hc
+  exact ⟨s, .of_exists_hasLocalDegree hη hcont hss hunr hs⟩
 
 end Field
 
