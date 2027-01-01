@@ -8,12 +8,13 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
+import TauCeti.LinearAlgebra.Matrix.Block.FiberDiagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.TorsionFree
 
 /-!
-# The projection of a standard parabolic subgroup of `GL m R` onto its Levi subgroup
+# Levi subgroups of `GL m R` and the projections of the parabolic subgroups onto them
 
 Let `b : m → α` be a ranking of a finite index type by a linear order. The block upper triangular
 subgroup `P = TauCeti.blockTriangularGroup R b` of `GL m R` contains the block diagonal subgroup
@@ -21,11 +22,17 @@ subgroup `P = TauCeti.blockTriangularGroup R b` of `GL m R` contains the block d
 homomorphism `P → M`. It is the identity on `M`, and its kernel is the block upper unitriangular
 subgroup `N = TauCeti.unitriangularSubgroup b R`. So `P` is the semidirect product of `M` and `N`.
 
-The target is a subgroup of `GL m R`. The same projection with values in the product of the groups
-`GL {i // b i = a} R` is `TauCeti.BlockTriangularGroup.diagBlocks`.
+For a labelling `b` by any type with decidable equality, not necessarily ordered, the block diagonal
+subgroup is the product of the groups `GL {i // b i = a} R` of its diagonal blocks.
+
+The target of the projection is a subgroup of `GL m R`. The same projection with values in the
+product of the groups `GL {i // b i = a} R` is `TauCeti.BlockTriangularGroup.diagBlocks`.
 
 ## Main definitions
 
+* `TauCeti.BlockTriangularGroup.leviDiagBlock`: a diagonal block of a block diagonal matrix.
+* `TauCeti.leviSubgroupMulEquiv R b`: the isomorphism from `leviSubgroup b R` to the product of the
+  general linear groups of its diagonal blocks.
 * `TauCeti.leviProjection b R`: the homomorphism from `blockTriangularGroup R b` onto
   `leviSubgroup b R`.
 
@@ -37,8 +44,6 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
   when its projection does.
-* `TauCeti.leviProjection_comp_blockDiagonalHom_surjective`: every element of the Levi subgroup is
-  block diagonal with invertible blocks.
 * `TauCeti.monoidHom_leviSubgroup_eq_one_of_center`: over a commutative ring where the
   transvections in each block generate the matrices of determinant one, such as a field, a
   homomorphism from the Levi subgroup to a torsion-free monoid is trivial if it is trivial on the
@@ -48,6 +53,133 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
 public section
 
 open Matrix
+
+namespace TauCeti
+
+/-! ### The Levi subgroup as a product of general linear groups -/
+
+section Product
+
+variable {m α : Type*} [Fintype m] [DecidableEq m] [DecidableEq α] {R : Type*} [CommRing R]
+  {b : m → α}
+
+namespace BlockTriangularGroup
+
+/-- The invertible diagonal block of a Levi matrix at the label `a`. -/
+def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R where
+  val := C.val.toSquareBlock b a
+  inv := C⁻¹.val.toSquareBlock b a
+  val_inv := by
+    rw [← toSquareBlock_mul_of_forall_ne_apply_eq_zero _ ((mem_leviSubgroup b).1 (inv_mem hC)),
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, toSquareBlock_one]
+  inv_val := by
+    rw [← toSquareBlock_mul_of_forall_ne_apply_eq_zero _ ((mem_leviSubgroup b).1 hC),
+      ← Units.val_mul, inv_mul_cancel, Units.val_one, toSquareBlock_one]
+
+/-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
+@[simp]
+theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
+    (leviDiagBlock hC a).val = C.val.toSquareBlock b a :=
+  (rfl)
+
+/-- Entries of a Levi diagonal block are the corresponding entries of the original matrix. -/
+@[simp↓]
+theorem leviDiagBlock_val_apply {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α)
+    (i j : {i // b i = a}) : (leviDiagBlock hC a).val i j = C.val i.val j.val := by
+  rw [coe_leviDiagBlock, Matrix.toSquareBlock_def, Matrix.toBlock_apply]
+
+end BlockTriangularGroup
+
+variable (R b) in
+/-- **The Levi subgroup is the product of its diagonal blocks**: a block diagonal matrix corresponds
+to the family of its diagonal blocks. The labels are not ordered, and there may be infinitely many;
+all but finitely many blocks are then empty. -/
+def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R where
+  toFun g := BlockTriangularGroup.leviDiagBlock g.property
+  invFun g := ⟨.mkOfMulEqOne
+      (reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
+        (blockDiagonal' fun a ↦ (g a).val))
+      (reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
+        (blockDiagonal' fun a ↦ (g a)⁻¹.val))
+      (by rw [← reindex_blockDiagonal'_mul]; simp [← Pi.one_def]),
+    (mem_leviSubgroup b).2 <| reindex_blockDiagonal'_toBlock_eq_iff.1 <| by
+      simp only [Units.val_mkOfMulEqOne, ← toSquareBlock_def, toSquareBlock_reindex_blockDiagonal']⟩
+  left_inv g := Subtype.ext <| Units.ext <| by
+    simp only [Units.val_mkOfMulEqOne, BlockTriangularGroup.coe_leviDiagBlock, toSquareBlock_def]
+    exact reindex_blockDiagonal'_toBlock_eq_iff.2 ((mem_leviSubgroup b).1 g.property)
+  right_inv g := funext fun a ↦ Units.ext <| by
+    rw [BlockTriangularGroup.coe_leviDiagBlock, Units.val_mkOfMulEqOne,
+      toSquareBlock_reindex_blockDiagonal']
+  map_mul' g h := funext fun a ↦ Units.ext <| by
+    rw [Pi.mul_apply, Units.val_mul]
+    simp only [BlockTriangularGroup.coe_leviDiagBlock, Subgroup.coe_mul, Units.val_mul]
+    exact toSquareBlock_mul_of_forall_ne_apply_eq_zero _ ((mem_leviSubgroup b).1 h.property) a
+
+/-- The component at the label `a` of a block diagonal matrix is its diagonal block at `a`. -/
+@[simp]
+theorem leviSubgroupMulEquiv_apply (g : leviSubgroup b R) (a : α) :
+    leviSubgroupMulEquiv R b g a = BlockTriangularGroup.leviDiagBlock g.property a :=
+  (rfl)
+
+/-- The inverse sends a family of invertible matrices to the block diagonal matrix with these
+blocks. -/
+@[simp]
+theorem coe_leviSubgroupMulEquiv_symm_apply (g : ∀ a, GL {i // b i = a} R) :
+    (((leviSubgroupMulEquiv R b).symm g : GL m R) : Matrix m m R) =
+      reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
+        (blockDiagonal' fun a ↦ (g a).val) :=
+  (rfl)
+
+/-- The diagonal blocks of the block diagonal matrix with the blocks `g a` are the `g a`. -/
+@[simp]
+theorem BlockTriangularGroup.leviDiagBlock_leviSubgroupMulEquiv_symm
+    (g : ∀ a, GL {i // b i = a} R) (a : α) :
+    leviDiagBlock ((leviSubgroupMulEquiv R b).symm g).property a = g a := by
+  rw [← leviSubgroupMulEquiv_apply, MulEquiv.apply_symm_apply]
+
+omit [DecidableEq α] in
+/-- Let `R` be a commutative ring over which, for each diagonal block, the transvections generate
+the matrices of determinant one, such as a field, a semilocal ring
+(`TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`) or a Euclidean domain
+(`TauCeti.elementarySubgroup_eq_ker_det_of_euclideanDomain`). A homomorphism from the block diagonal
+Levi subgroup to a torsion-free monoid, such as `ℚ≥0`, is trivial as soon as it is trivial on the
+centre. -/
+theorem monoidHom_leviSubgroup_eq_one_of_center
+    (h : ∀ a [Fintype {i // b i = a}],
+      elementarySubgroup {i // b i = a} R = GeneralLinearGroup.det.ker)
+    {N : Type*} [Monoid N] [IsMulTorsionFree N] {f : leviSubgroup b R →* N}
+    (hf : ∀ z ∈ Subgroup.center (leviSubgroup b R), f z = 1) : f = 1 := by
+  -- Replace the type `α` of labels by the range of `b`, which is finite.
+  wlog hα : Finite α generalizing α
+  · have hb : leviSubgroup (Set.rangeFactorization b) R = leviSubgroup b R :=
+      (leviSubgroup_comp_of_injective _ Subtype.val_injective R).symm
+    -- The block of `a` in the range of `b` is the block of the label `a.val`.
+    have h' (a : Set.range b) (p : m → Prop) (hp : p = fun i ↦ b i = a) [Fintype {i // p i}] :
+        elementarySubgroup {i // p i} R = GeneralLinearGroup.det.ker := by
+      subst hp
+      exact h a
+    revert f
+    rw [← hb]
+    exact fun hf ↦ this
+      (fun a ↦ h' a (Set.rangeFactorization b · = a) <| funext fun _ ↦ propext Subtype.ext_iff)
+      hf inferInstance
+  have := Fintype.ofFinite α
+  classical
+  let ψ := (leviSubgroupMulEquiv R b).symm.toMonoidHom
+  have hψ : Function.Surjective ψ := (leviSubgroupMulEquiv R b).symm.surjective
+  -- It suffices to consider one block, where the scalar matrices map to the centre.
+  refine (MonoidHom.cancel_right hψ).1 <| MonoidHom.pi_ext fun a x ↦ ?_
+  refine DFunLike.congr_fun (monoidHom_generalLinearGroup_eq_one_of_scalar (h a)
+    (f := (f.comp ψ).comp (MonoidHom.mulSingle (fun a ↦ GL {i // b i = a} R) a)) fun u ↦
+      hf _ <| Subgroup.map_center_le_center hψ <| Subgroup.mem_map_of_mem ψ ?_) x
+  rw [MonoidHom.mulSingle_apply, Subgroup.center_pi, Subgroup.mulSingle_mem_pi]
+  exact fun _ ↦ scalar_mem_center u
+
+end Product
+
+end TauCeti
+
+/-! ### The projection -/
 
 variable {m α : Type*} [LinearOrder α] {b : m → α} {R : Type*}
 
@@ -146,64 +278,5 @@ theorem leviProjection_eq_one_iff (p : blockTriangularGroup R b) :
 theorem ker_leviProjection :
     (leviProjection b R).ker = (unitriangularSubgroup b R).subgroupOf (blockTriangularGroup R b) :=
   Subgroup.ext leviProjection_eq_one_iff
-
-section Blocks
-
-open BlockTriangularGroup
-
-/-- **Every element of the Levi subgroup is block diagonal with invertible blocks**: the
-homomorphism from `∏ₐ GL {i // b i = a} R` to the Levi subgroup that sends a family of blocks to the
-block diagonal matrix is surjective. -/
-theorem leviProjection_comp_blockDiagonalHom_surjective [Fintype α] :
-    Function.Surjective ((leviProjection b R).comp (blockDiagonalHom R b)) := by
-  intro g
-  let p := Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g
-  refine ⟨diagBlocks R b p, ?_⟩
-  -- The block diagonal matrix with the blocks of `g` differs from `g` by an element of the kernel.
-  have h : blockDiagonalHom R b (diagBlocks R b p) * p⁻¹ ∈ (diagBlocks R b).ker := by
-    rw [MonoidHom.mem_ker, map_mul, diagBlocks_blockDiagonalHom, map_inv, mul_inv_cancel]
-  rwa [ker_diagBlocks, ← ker_leviProjection, MonoidHom.mem_ker, map_mul, map_inv,
-    leviProjection_inclusion, mul_inv_eq_one] at h
-
-omit [LinearOrder α] in
-/-- Let `R` be a commutative ring over which, for each diagonal block, the transvections generate
-the matrices of determinant one, such as a field, a semilocal ring
-(`TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum`) or a Euclidean domain
-(`TauCeti.elementarySubgroup_eq_ker_det_of_euclideanDomain`). A homomorphism from the block diagonal
-Levi subgroup to a torsion-free monoid, such as `ℚ≥0`, is trivial as soon as it is trivial on the
-centre. -/
-theorem monoidHom_leviSubgroup_eq_one_of_center
-    (h : ∀ a [Fintype {i // b i = a}],
-      elementarySubgroup {i // b i = a} R = GeneralLinearGroup.det.ker)
-    {N : Type*} [Monoid N] [IsMulTorsionFree N] {f : leviSubgroup b R →* N}
-    (hf : ∀ z ∈ Subgroup.center (leviSubgroup b R), f z = 1) : f = 1 := by
-  -- Replace the type `α` of labels by the range of `b`, which is finite.
-  wlog hα : Finite α generalizing α
-  · have hb : leviSubgroup (Set.rangeFactorization b) R = leviSubgroup b R :=
-      (leviSubgroup_comp_of_injective _ Subtype.val_injective R).symm
-    -- The block of `a` in the range of `b` is the block of the label `a.val`.
-    have h' (a : Set.range b) (p : m → Prop) (hp : p = fun i ↦ b i = a) [Fintype {i // p i}] :
-        elementarySubgroup {i // p i} R = GeneralLinearGroup.det.ker := by
-      subst hp
-      exact h a
-    revert f
-    rw [← hb]
-    exact fun hf ↦ this
-      (fun a ↦ h' a (Set.rangeFactorization b · = a) <| funext fun _ ↦ propext Subtype.ext_iff)
-      hf inferInstance
-  have := Fintype.ofFinite α
-  -- The projection onto the Levi subgroup needs an order on the labels. Any order will do.
-  let : LinearOrder α := LinearOrder.lift' (Fintype.equivFin α) (Fintype.equivFin α).injective
-  let ψ := (leviProjection b R).comp (blockDiagonalHom R b)
-  have hψ : Function.Surjective ψ := leviProjection_comp_blockDiagonalHom_surjective
-  -- It suffices to consider one block, where the scalar matrices map to the centre.
-  refine (MonoidHom.cancel_right hψ).1 <| MonoidHom.pi_ext fun a x ↦ ?_
-  refine DFunLike.congr_fun (monoidHom_generalLinearGroup_eq_one_of_scalar (h a)
-    (f := (f.comp ψ).comp (MonoidHom.mulSingle (fun a ↦ GL {i // b i = a} R) a)) fun u ↦
-      hf _ <| Subgroup.map_center_le_center hψ <| Subgroup.mem_map_of_mem ψ ?_) x
-  rw [MonoidHom.mulSingle_apply, Subgroup.center_pi, Subgroup.mulSingle_mem_pi]
-  exact fun _ ↦ scalar_mem_center u
-
-end Blocks
 
 end TauCeti
