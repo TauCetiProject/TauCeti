@@ -439,7 +439,12 @@ private theorem exists_isHolomorphicRectangle (h : IsCornerPairStrip Ω θ φ x 
         fun t ↦ (Sym.toMonic (q 0 t ::ₛ q 1 t ::ₛ .nil) : ℂ[X]).eval w :=
       hVq.mono fun t ht ↦ by simp only [ht]
     rw [heq.deriv_eq]
-    exact Sym.deriv_eval_toMonic_pair_ne_zero hne hd (hVq.eq_of_nhds ▸ hw)
+    rw [hVq.eq_of_nhds] at hw
+    simp only [Sym.mem_cons, Sym.notMem_nil, or_false] at hw
+    rcases hw with rfl | rfl
+    · exact Sym.deriv_eval_toMonic_pair_ne_zero hne (hd 0).2 (hd 1).1.continuousAt
+    · simp only [Sym.cons_swap (q 0 _) (q 1 _)]
+      exact Sym.deriv_eval_toMonic_pair_ne_zero hne.symm (hd 1).2 (hd 0).1.continuousAt
 
 end IsCornerPairStrip
 
