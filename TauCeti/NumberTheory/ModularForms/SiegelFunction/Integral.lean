@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.FunctionField
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.JInvariant
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.NumberTheory.ModularForms.WeakForm.IntegralOverJ
@@ -44,6 +45,10 @@ the inverses of the level-two Siegel values at imaginary quadratic points are in
 
 ## Main results
 
+* `TauCeti.ModularForm.siegelFunction_div_pow_slash`: `γ ∈ SL₂(ℤ)` sends `g_{a/N}^e` to
+  `g_{a γ/N}^e`, for `e = 12N / gcd(6, N)`.
+* `TauCeti.ModularForm.isWeakForm_siegelFunction_div_pow`: `g_{a/N}^e` is a weak form of weight
+  `0` on `Γ(N)`.
 * `TauCeti.ModularForm.isIntegral_siegelFunction_div`: `g_{a/N}` is integral over every ring
   over which `j` is integral, such as `ℤ[j]`.
 * `TauCeti.ModularForm.isIntegral_siegelFunction_div_apply`: if `j(τ)` is integral over `R`, so
@@ -147,7 +152,7 @@ variable {N : ℕ}
 
 /-- `γ ∈ SL₂(ℤ)` sends `g_{a/N}^{12N / gcd(6, N)}` to `g_{a γ/N}^{12N / gcd(6, N)}`, since the
 multiplier of the transformation law is a twelfth root of unity. -/
-private theorem siegelFunction_div_pow_slash (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
+theorem siegelFunction_div_pow_slash (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
     (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)] γ =
       fun τ : ℍ ↦ siegelFunction (fun i ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) i : ℝ) / N) τ ^
         (12 * N / Nat.gcd 6 N) := by
@@ -156,14 +161,15 @@ private theorem siegelFunction_div_pow_slash (a : Fin 2 → ℤ) (γ : SL(2, ℤ
   funext τ
   rw [hk, siegelFunction_pow_twelve_mul_smul, Matrix.vecMul_div_eq_intCast_vecMul_div]
 
-variable [NeZero N]
-
 /-- `g_{a/N}^{12N / gcd(6, N)}` is a weak form of weight `0` on `Γ(N)`: it is holomorphic,
 invariant under `Γ(N)`, and at every cusp it is again a power of a Siegel function, which is
-meromorphic at `∞`. -/
-private theorem isWeakForm_siegelFunction_div_pow (a : Fin 2 → ℤ) :
+meromorphic at `∞`. For the junk level `N = 0` it is the constant `1`. -/
+theorem isWeakForm_siegelFunction_div_pow (a : Fin 2 → ℤ) :
     IsWeakForm (CongruenceSubgroup.Gamma N) 0
       fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simpa using isWeakForm_const (Γ := CongruenceSubgroup.Gamma 0) 1
+  have : NeZero N := ⟨hN⟩
   have hinv (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N) :
       (fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N)) ∣[(0 : ℤ)]
         γ = fun τ : ℍ ↦ siegelFunction (fun i ↦ (a i : ℝ) / N) τ ^ (12 * N / Nat.gcd 6 N) := by
@@ -176,6 +182,8 @@ private theorem isWeakForm_siegelFunction_div_pow (a : Fin 2 → ℤ) :
       TauCeti.periodic_slash_comp_ofComplex hinv γ
   · rw [siegelFunction_div_pow_slash]
     exact meromorphicAt_cuspFunction_siegelFunction_pow _
+
+variable [NeZero N]
 
 /-- At every cusp, the Laurent expansion of `g_{a/N}^{12N / gcd(6, N)}` in `exp (2 π i τ / N)`
 has algebraic integer coefficients. -/
@@ -218,7 +226,8 @@ theorem isIntegral_siegelFunction_div {N : ℕ} {R : Type*} [CommRing R] [Algebr
   have : NeZero N := ⟨hN⟩
   exact IsIntegral.of_pow (twelve_mul_div_gcd_pos hN)
     ((isWeakForm_siegelFunction_div_pow a).isIntegral_of_isIntegral_laurentQExpansion_coeff
-      (isIntegral_laurentQExpansion_siegelFunction_div_pow_slash_coeff a) hj)
+      (fun γ n ↦ (isIntegral_laurentQExpansion_siegelFunction_div_pow_slash_coeff a γ n
+        ).algebraMap.tower_top) hj)
 
 /-- **Values of Siegel functions are integral over `ℤ[j(τ)]`.** For every level `N`, every
 integral vector `a` and every `τ`, if `j(τ)` is integral over `R`, so is `g_{a/N}(τ)`. -/
@@ -232,7 +241,8 @@ theorem isIntegral_siegelFunction_div_apply {N : ℕ} {R : Type*} [CommRing R] [
   have : NeZero N := ⟨hN⟩
   exact IsIntegral.of_pow (twelve_mul_div_gcd_pos hN)
     ((isWeakForm_siegelFunction_div_pow a).isIntegral_apply_of_isIntegral_laurentQExpansion_coeff
-      (isIntegral_laurentQExpansion_siegelFunction_div_pow_slash_coeff a) hj)
+      (fun γ n ↦ (isIntegral_laurentQExpansion_siegelFunction_div_pow_slash_coeff a γ n
+        ).tower_top) hj)
 
 /-- **Siegel values at imaginary quadratic points are algebraic integers.** If `τ` satisfies an
 integral quadratic equation `A τ² + B τ + C = 0` with `A ≠ 0`, then `g_{a/N}(τ)` is an algebraic
