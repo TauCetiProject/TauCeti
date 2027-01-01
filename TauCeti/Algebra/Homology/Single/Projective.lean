@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.SingleHomology
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Homology.Homotopy
+import Mathlib.Algebra.Homology.Refinements
 import TauCeti.Algebra.Homology.Single.Homology
 
 /-!
@@ -25,7 +26,8 @@ up to homotopy by their effect on `Hⁿ`:
 Both statements lift along the epimorphisms `Zⁿ(L) ⟶ Hⁿ(L)` and `Lⁿ⁻¹ ⟶ Bⁿ(L)` from the
 projective `P`. No boundedness of `L` is needed. For an arbitrary object `P`, the first statement
 holds for the morphisms `P ⟶ Hⁿ(L)` which lift to `Zⁿ(L)`
-(`CochainComplex.exists_homologyMap_eq_comp_homologyπ`).
+(`CochainComplex.exists_homologyMap_eq_comp_homologyπ`), and the second holds after an epimorphism
+`B ⟶ P` (`CochainComplex.exists_epi_nonempty_homotopy_zero_of_homologyMap_eq_zero`).
 -/
 
 public section
@@ -60,11 +62,13 @@ lemma exists_homologyMap_eq_of_projective (α : P ⟶ L.homology n) :
       homologyMap g n = (singleObjHomologySelfIso _ n P).hom ≫ α := by
   simpa using exists_homologyMap_eq_comp_homologyπ (Projective.factorThru α (L.homologyπ n))
 
-/-- A chain map from a projective object `P` placed in degree `n` which vanishes on `Hⁿ` is
-null-homotopic. -/
-lemma nonempty_homotopy_zero_of_homologyMap_eq_zero
+omit [Projective P] in
+/-- A chain map from an object `P` placed in degree `n` which vanishes on `Hⁿ` becomes
+null-homotopic after an epimorphism `B ⟶ P`. -/
+lemma exists_epi_nonempty_homotopy_zero_of_homologyMap_eq_zero
     (g : (singleFunctor C n).obj P ⟶ L) (hg : homologyMap g n = 0) :
-    Nonempty (Homotopy g 0) := by
+    ∃ (B : C) (π : B ⟶ P) (_ : Epi π),
+      Nonempty (Homotopy ((singleFunctor C n).map π ≫ g) 0) := by
   -- `g` is given by `γ : P ⟶ Zⁿ(L)`, whose image in `Hⁿ(L)` vanishes.
   let γ : P ⟶ L.cycles n :=
     L.liftCycles ((singleObjXSelf _ n P).inv ≫ g.f n) (n + 1) (by simp) (by simp)
@@ -76,15 +80,25 @@ lemma nonempty_homotopy_zero_of_homologyMap_eq_zero
     rw [hc, Category.assoc] at h
     rw [← cancel_epi (singleObjCyclesSelfIso _ n P).hom, comp_zero]
     exact h.symm
-  -- So `γ` lifts along `Lⁿ⁻¹ ⟶ Zⁿ(L)`, which gives a null-homotopy of `g`.
-  have hex : (ShortComplex.mk (L.toCycles (n - 1) n) (L.homologyπ n)
-      (L.toCycles_comp_homologyπ _ _)).Exact :=
-    ShortComplex.exact_of_g_is_cokernel _ (L.homologyIsCokernel (n - 1) n (by simp))
-  refine (nonempty_homotopy_zero_iff_of_single L (sub_add_cancel n 1) g).2
-    ⟨hex.liftFromProjective γ hγ, ?_⟩
-  have := hex.liftFromProjective_comp γ hγ
-  dsimp at this
-  rw [← L.toCycles_i, ← Category.assoc, this]
-  simp [γ]
+  -- So `γ` lifts along `Lⁿ⁻¹ ⟶ Zⁿ(L)` after an epimorphism, which gives a null-homotopy.
+  obtain ⟨B, π, hπ, y, hy⟩ :=
+    (L.comp_homologyπ_eq_zero_iff_up_to_refinements (n - 1) n (by simp) γ).1 hγ
+  refine ⟨B, π, hπ, (nonempty_homotopy_zero_iff_of_single L (sub_add_cancel n 1) _).2 ⟨y, ?_⟩⟩
+  have hf : ((singleFunctor C n).map π).f n =
+      (singleObjXSelf _ n B).hom ≫ π ≫ (singleObjXSelf _ n P).inv := single_map_f_self ..
+  have := hy =≫ L.iCycles n
+  simpa [γ, hf] using this.symm
+
+/-- A chain map from a projective object `P` placed in degree `n` which vanishes on `Hⁿ` is
+null-homotopic. -/
+lemma nonempty_homotopy_zero_of_homologyMap_eq_zero
+    (g : (singleFunctor C n).obj P ⟶ L) (hg : homologyMap g n = 0) :
+    Nonempty (Homotopy g 0) := by
+  obtain ⟨B, π, _, ⟨h⟩⟩ := exists_epi_nonempty_homotopy_zero_of_homologyMap_eq_zero g hg
+  have hs : g = (singleFunctor C n).map (Projective.factorThru (𝟙 P) π) ≫
+      (singleFunctor C n).map π ≫ g := by
+    rw [← Functor.map_comp_assoc, Projective.factorThru_comp, CategoryTheory.Functor.map_id,
+      Category.id_comp]
+  exact ⟨(Homotopy.ofEq hs).trans ((h.compLeft _).trans (Homotopy.ofEq comp_zero))⟩
 
 end CochainComplex
