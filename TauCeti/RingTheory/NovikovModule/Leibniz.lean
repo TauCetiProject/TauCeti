@@ -51,6 +51,8 @@ which counts indexed by classes of a period group enter.
 
 * `TauCeti.NovikovModule.kernelMap_kernelProduct_eq_add`: the Leibniz rule on completed
   combinations, from the Leibniz identity between kernels.
+* `TauCeti.NovikovModule.forall_kernelMap_kernelProduct_eq_add_iff`: conversely, the Leibniz rule
+  implies the Leibniz identity between kernels.
 * `TauCeti.NovikovModule.kernelMap_kernelProduct_eq_neg_of_odd`: the Leibniz rule at a closed
   input of odd degree, `δ₀ (a ⋆ b) = -(a ⋆ δ₂ b)`.
 * `TauCeti.NovikovModule.novikovMapOfMatrix_novikovProductOfMatrix_eq_add`: the Leibniz rule for
@@ -141,6 +143,30 @@ theorem kernelMap_kernelProduct_eq_add
       (fun p₁ hp₁ => funext₂ fun p₂ p₀ => by simp [k₁, k₂, hL, hp₁]) ha b,
     kernelProduct_add h₁ h₁fin hk₂ hk₂fin hk hkfin, kernelProduct_smul h₂ h₂fin _ hk₂ hk₂fin,
     LinearMap.add_apply, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.smul_apply]
+
+/-- **The Leibniz rule is an identity between kernels.** The Leibniz rule holds for all homogeneous
+completed combinations `a` and all completed combinations `b` exactly when the kernels obey the
+Leibniz identity of `NovikovModule.kernelMap_kernelProduct_eq_add`: the coefficients of the rule at
+a pair of generators are the two sides of the identity. -/
+theorem forall_kernelMap_kernelProduct_eq_add_iff :
+    (∀ (i : ℤ), ∀ a ∈ gradeBy R F₁ d₁ i, ∀ b : NovikovModule R F₂,
+      kernelMap hδ₀ hδ₀fin (kernelProduct hn hfin a b) =
+        kernelProduct hn hfin (kernelMap hδ₁ hδ₁fin a) b +
+          negOnePowCast R i • kernelProduct hn hfin a (kernelMap hδ₂ hδ₂fin b)) ↔
+      ∀ p₁ p₂ p₀, kernelComp (n p₁) δ₀ p₂ p₀ =
+        kernelComp δ₁ (fun p => n p p₂) p₁ p₀ +
+          negOnePowCast R (d₁ p₁) * kernelComp δ₂ (n p₁) p₂ p₀ := by
+  classical
+  refine ⟨fun h p₁ p₂ p₀ => ?_, fun hL _ _ ha b =>
+    kernelMap_kernelProduct_eq_add hn hfin hδ₁ hδ₁fin hδ₂ hδ₂fin hδ₀ hδ₀fin hL ha b⟩
+  have := congrFun (congrArg Subtype.val (h (d₁ p₁) (ofFinsupp F₁ (Finsupp.single p₁ 1))
+    (by rw [ofFinsupp_single]; exact single_mem_gradeBy d₁ p₁ 1)
+    (ofFinsupp F₂ (Finsupp.single p₂ 1)))) p₀
+  -- Evaluate the maps at generators first, and then the remaining map at the product.
+  simp only [Submodule.coe_add, Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+    kernelProduct_ofFinsupp_single_right_val, kernelProduct_ofFinsupp_single_left_val,
+    kernelMap_ofFinsupp_single_val] at this
+  simpa only [kernelMap_apply_val, kernelProduct_ofFinsupp_single_val, kernelComp_apply] using this
 
 /-- **The Leibniz rule at a closed input of odd degree.** Under the Leibniz identity of
 `NovikovModule.kernelMap_kernelProduct_eq_add`, if `a` has odd degree `i` and `δ₁ a = 0`, then

@@ -27,6 +27,8 @@ members of concrete families of distributions.
   compute images of tilts of Lebesgue measure under dilations.
 * `MeasureTheory.Measure.tilted_add_const`: adding a constant to the potential does not change
   the tilt.
+* `MeasureTheory.Measure.tilted_ne_zero_iff`: a tilt is nonzero exactly when the reference measure
+  is nonzero and the exponential weight is integrable.
 * `MeasureTheory.Measure.smul_le_and_le_smul_tilted`: tilting a finite measure by a function with
   values in `[a, b]` gives a measure comparable to it.
 * `MeasureTheory.Measure.pi_tilted`: tilting each factor of a finite product measure is tilting
@@ -271,6 +273,16 @@ factor `exp c`. No integrability is needed, since without it both tilts are zero
 theorem tilted_add_const {α : Type*} [MeasurableSpace α] (μ : Measure α) (f : α → ℝ) (c : ℝ) :
     μ.tilted (fun x ↦ f x + c) = μ.tilted f := by
   simp only [Measure.tilted, exp_add, integral_mul_const, mul_div_mul_right _ _ (exp_pos c).ne']
+
+/-- A tilt of `μ` by `f` is nonzero exactly when `μ` is nonzero and `exp f` is `μ`-integrable. -/
+theorem tilted_ne_zero_iff {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ} :
+    μ.tilted f ≠ 0 ↔ μ ≠ 0 ∧ Integrable (fun x ↦ exp (f x)) μ := by
+  refine ⟨fun h ↦ ⟨?_, by_contra fun hf ↦ h (tilted_of_not_integrable hf)⟩, fun ⟨h0, hf⟩ ↦ ?_⟩
+  · rintro rfl
+    exact h (tilted_zero_measure f)
+  · have : NeZero μ := ⟨h0⟩
+    have := isProbabilityMeasure_tilted hf
+    exact IsProbabilityMeasure.ne_zero _
 
 /-- Tilting a finite measure by a function with values in `[a, b]` gives a comparable measure. The
 normalising constant `log ∫ exp f` shifts both exponents, so their difference is still `b - a`. -/

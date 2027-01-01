@@ -46,8 +46,8 @@ class is that of the straight element `t_λ`, which has defect zero, and `ℓ(w)
   element whose lift lies in the generic class.
 * `TauCeti.ADLV.isCordial_iff_virtualDimension_eq_of_isStraight`: the criterion with the virtual
   dimension.
-* `TauCeti.ADLV.IsGenericClass.isCordial`: if the class of `t_λ` is generic for `w`, with `λ`
-  decreasing, and `ℓ(w) = ℓ(η(w)) + ℓ(t_λ)`, then `w` is cordial.
+* `TauCeti.ADLV.IsGenericClass.isCordial`: if the class of `t_λ` is generic for `w` and
+  `ℓ(w) = ℓ(η(w)) + ℓ(t_λ)`, then `w` is cordial.
 * `TauCeti.ADLV.isCordial_inr_mul_inl` and `TauCeti.ADLV.isCordial_revPerm_mul_inl_mul_inr`: the
   elements `x t_λ` and `w₀ t_λ y` are cordial, if `λ` is decreasing and, for the second one, no
   inversion of `y⁻¹` is orthogonal to `λ`.
@@ -155,17 +155,15 @@ theorem isCordial_iff_virtualDimension_eq_of_isStraight {Γ₀ : Type*}
 
 variable {a : Fin (n + 1) → Multiplicative ℤ}
 
-/-- If `λ` is decreasing, the class of `t_λ` is the generic class of `w`, and
+/-- If the class of the translation `t_λ` is the generic class of `w`, and
 `ℓ(w) = ℓ(η(w)) + ℓ(t_λ)`, then `w` is cordial. -/
 theorem IsGenericClass.isCordial
     (h : IsGenericClass σ (u : L) I (iwahoriWeylLift u w) (.mk _ (iwahoriWeylLift u (.inl a))))
-    (ha : Antitone a) (hw : (Δ).iwahoriWeylLength (ℰ w) =
+    (hw : (Δ).iwahoriWeylLength (ℰ w) =
       (inversions 𝒫 Δ ((Δ).finiteFactor 1 (ℰ w))).ncard + (Δ).iwahoriWeylLength (ℰ (.inl a))) :
     IsCordial σ I u w := by
-  have hstr : (MonoidHom.id _).IsStraight (Δ).iwahoriWeylLength (ℰ (.inl a)) := by
-    rw [diagonalExtendedAffineWeylGroupMulEquiv_inl]
-    exact isStraight_cocharacterTranslation (one_mem _) (fun _ ↦ by simp)
-      (toAdd_comp_down_mem_dominantChamber ha)
+  have hstr : (MonoidHom.id _).IsStraight (Δ).iwahoriWeylLength (ℰ (.inl a)) :=
+    isStraight_diagonalExtendedAffineWeylGroupMulEquiv_inl a
   refine ⟨.inl a, hstr, h, ?_⟩
   rw [hw, ← (isStraight_iff_iwahoriWeylLength_eq (one_mem _) (fun _ ↦ by simp)
     (by simp)).1 hstr,
@@ -195,7 +193,7 @@ include hσ hf hφ hπ hφπ hu ha
 /-- **The element `x t_λ` is cordial** for the Iwahori subgroup, for every decreasing vector `λ` and
 every permutation `x`. -/
 theorem isCordial_inr_mul_inl (x : Perm (Fin (n + 1))) : IsCordial σ I u (.inr x * .inl a) :=
-  (isGenericClass_inr_mul_inl hσ hf hφ hπ hφπ hu ha x).isCordial ha
+  (isGenericClass_inr_mul_inl hσ hf hφ hπ hφπ hu ha x).isCordial
     (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add
       1 ha x)
 
@@ -205,7 +203,7 @@ orthogonal to `λ`. -/
 theorem isCordial_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial σ I u (.inr Fin.revPerm * .inl a * .inr y) :=
-  (isGenericClass_revPerm_mul_inl_mul_inr hσ hf hφ hπ hφπ hu ha hy).isCordial ha
+  (isGenericClass_revPerm_mul_inl_mul_inr hσ hf hφ hπ hφπ hu ha hy).isCordial
     (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add
       1 ha hy)
 
@@ -228,7 +226,7 @@ characteristic `p`, for the Frobenius of `K(p, k)`, the uniformizer `p`, every d
 and every permutation `x`. -/
 theorem isCordial_wittVector_inr_mul_inl (x : Perm (Fin (n + 1))) :
     IsCordial φ(p, k) I u (.inr x * .inl a) :=
-  (isGenericClass_wittVector_inr_mul_inl hu ha x).isCordial ha
+  (isGenericClass_wittVector_inr_mul_inl hu ha x).isCordial
     (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add
       1 ha x)
 
@@ -239,7 +237,7 @@ orthogonal to `λ`. -/
 theorem isCordial_wittVector_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial φ(p, k) I u (.inr Fin.revPerm * .inl a * .inr y) :=
-  (isGenericClass_wittVector_revPerm_mul_inl_mul_inr hu ha hy).isCordial ha
+  (isGenericClass_wittVector_revPerm_mul_inl_mul_inr hu ha hy).isCordial
     (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add
       1 ha hy)
 
@@ -265,7 +263,7 @@ include hπ hu ha
 of the nonarchimedean local field `E`, every decreasing vector `λ` and every permutation `x`. -/
 theorem isCordial_breve_inr_mul_inl (x : Perm (Fin (n + 1))) :
     IsCordial (frobenius E : Breve E →+* Breve E) I u (.inr x * .inl a) :=
-  (isGenericClass_breve_inr_mul_inl hπ hu ha x).isCordial ha
+  (isGenericClass_breve_inr_mul_inl hπ hu ha x).isCordial
     (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_inr_mul_inl_eq_finiteFactor_add
       1 ha x)
 
@@ -275,7 +273,7 @@ decreasing vector and `y` is a permutation such that no inversion of `y⁻¹` is
 theorem isCordial_breve_revPerm_mul_inl_mul_inr {y : Perm (Fin (n + 1))}
     (hy : ∀ i j, i < j → y⁻¹ j < y⁻¹ i → a i ≠ a j) :
     IsCordial (frobenius E : Breve E →+* Breve E) I u (.inr Fin.revPerm * .inl a * .inr y) :=
-  (isGenericClass_breve_revPerm_mul_inl_mul_inr hπ hu ha hy).isCordial ha
+  (isGenericClass_breve_revPerm_mul_inl_mul_inr hπ hu ha hy).isCordial
     (iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv_revPerm_mul_eq_finiteFactor_add
       1 ha hy)
 

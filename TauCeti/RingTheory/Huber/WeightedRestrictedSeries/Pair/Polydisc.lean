@@ -59,6 +59,9 @@ of `(Pair.powerBounded K).polydisc n` over a nontrivially normed ultrametric fie
 * `TauCeti.Huber.Pair.polydisc.evalHom` and `TauCeti.Huber.Pair.polydisc.homEquiv`: evaluation of
   `S.polydisc n` at a tuple in `U.plus` over `z : Pair.Hom S U`, and the resulting bijection of
   morphisms over `S` with `Fin n → U.plus`.
+* `TauCeti.Huber.Pair.polydisc.renameHom`: reindex the coordinates over the same base pair by
+  any map of finite index sets. Evaluation after reindexing evaluates the reindexed tuple
+  (`TauCeti.Huber.Pair.polydisc.evalHom_comp_renameHom`) for a complete Hausdorff target.
 * `TauCeti.Huber.tateSeriesPair.evalHom`: evaluation morphism out of the uncompleted Tate-series
   pair `tateSeriesPair n A S` obtained by precomposing `Pair.polydisc.evalHom`.
 * `TauCeti.Huber.tateSeriesPair.evalAlgHom`: the same evaluation as an `A`-algebra map, for a target
@@ -436,6 +439,63 @@ theorem Pair.polydisc.evalHom_comp_weightedCompletionHom {S : Pair A} {U : Pair 
   apply Pair.Hom.ext
   ext a
   simp [algebraMap_completion_weightedRestrictedSubring_apply]
+
+namespace Pair.polydisc
+
+/-- Send coordinate `i` to coordinate `σ i` and fix the coefficients of the polydisc. -/
+noncomputable def renameHom (S : Pair A) {m n : ℕ} (σ : Fin m → Fin n) :
+    Pair.Hom (S.polydisc m) (S.polydisc n) :=
+  Pair.polydisc.evalHom (S.weightedCompletionHom isWeightFamily_one_weight) fun i ↦
+    ⟨Pair.polydiscVar n A (σ i), S.polydiscVar_mem_polydiscPlus n (σ i)⟩
+
+/-- Renaming along `σ` sends the variable at `i` to the variable at `σ i`. -/
+@[simp]
+theorem toRingHom_renameHom_polydiscVar (S : Pair A) {m n : ℕ}
+    (σ : Fin m → Fin n) (i : Fin m) :
+    (renameHom S σ).toRingHom (Pair.polydiscVar m A i) = Pair.polydiscVar n A (σ i) := by
+  rw [renameHom, toRingHom_evalHom_polydiscVar]
+
+/-- Renaming coordinates fixes the coefficient morphism. -/
+@[simp]
+theorem renameHom_comp_weightedCompletionHom (S : Pair A) {m n : ℕ}
+    (σ : Fin m → Fin n) :
+    (renameHom S σ).comp (S.weightedCompletionHom isWeightFamily_one_weight) =
+      S.weightedCompletionHom isWeightFamily_one_weight := by
+  rw [renameHom, evalHom_comp_weightedCompletionHom]
+
+/-- Evaluation at `t` after renaming by `σ` evaluates at the tuple `t ∘ σ`. -/
+@[simp]
+theorem evalHom_comp_renameHom {S : Pair A} {U : Pair C}
+    (z : Pair.Hom S U) {m n : ℕ} (t : Fin n → U.plus) (σ : Fin m → Fin n) :
+    (evalHom z t).comp (renameHom S σ) = evalHom z (t ∘ σ) := by
+  apply hom_ext
+  · simp only [Pair.Hom.comp_assoc, renameHom_comp_weightedCompletionHom,
+      evalHom_comp_weightedCompletionHom]
+  · intro i
+    simp only [Pair.Hom.toRingHom_comp, RingHom.comp_apply, toRingHom_renameHom_polydiscVar,
+      toRingHom_evalHom_polydiscVar, Function.comp_apply]
+
+/-- Renaming along the identity fixes the polydisc. -/
+@[simp]
+theorem renameHom_id (S : Pair A) (n : ℕ) :
+    renameHom S (_root_.id : Fin n → Fin n) = Pair.Hom.id (S.polydisc n) := by
+  apply hom_ext
+  · rw [renameHom_comp_weightedCompletionHom, Pair.Hom.id_comp]
+  · intro i
+    rw [toRingHom_renameHom_polydiscVar, Pair.Hom.toRingHom_id, RingHom.id_apply, id_eq]
+
+/-- Successive coordinate renamings compose in the order of the index maps. -/
+@[simp]
+theorem renameHom_comp_renameHom (S : Pair A) {l m n : ℕ}
+    (σ : Fin m → Fin n) (τ : Fin l → Fin m) :
+    (renameHom S σ).comp (renameHom S τ) = renameHom S (σ ∘ τ) := by
+  apply hom_ext
+  · simp only [Pair.Hom.comp_assoc, renameHom_comp_weightedCompletionHom]
+  · intro i
+    simp only [Pair.Hom.toRingHom_comp, RingHom.comp_apply, toRingHom_renameHom_polydiscVar,
+      Function.comp_apply]
+
+end Pair.polydisc
 
 /-- **Universal property of the affinoid relative closed unit polydisc.** Given a morphism of
 Huber pairs `z : Pair.Hom S U` into a complete Hausdorff Huber pair `U = (C, C⁺)` and a tuple

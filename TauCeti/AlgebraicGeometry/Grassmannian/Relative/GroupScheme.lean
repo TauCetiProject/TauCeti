@@ -16,13 +16,16 @@ Let `π : G ⟶ X` be a group scheme over a scheme `X` whose structure morphism 
 `k` be a natural number. The function algebra `π_* 𝒪_G` is a quasi-coherent sheaf on `X`, and its
 relative Grassmannian `G(k, π_* 𝒪_G)` parametrises the locally free rank-`k` quotients of
 `π_* 𝒪_G`. This file cuts out the closed subscheme of `G(k, π_* 𝒪_G)` over which the universal
-submodule is a Hopf ideal (`CategoryTheory.Over.grassmannianHopfIdealLocus`). This locus is
-intended to parametrise the closed subgroup schemes of `G` that are finite locally free of rank `k`
-over the base; over an affine base this classification is
+submodule is a Hopf ideal (`CategoryTheory.Over.grassmannianHopfIdealLocus`). This locus
+parametrises the closed subgroup schemes of the base changes of `G` that are finite locally free of
+rank `k`; over an affine base this classification is
 `Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`. Over a general base, a morphism to
 the locus is determined by the subgroup scheme it classifies
-(`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`), but that every such subgroup scheme
-arises in this way is not yet proved.
+(`CategoryTheory.Over.grassmannianHopfIdealLocus_hom_ext`), every such subgroup scheme of `G`
+itself is classified by exactly one section of the locus
+(`CategoryTheory.Over.existsUnique_comap_ker_grassmannianHopfIdealLocusFamilyToGrp_left_eq`), and
+for every `X`-scheme `T` the morphisms `T ⟶ L` over `X` correspond to such subgroup schemes of the
+base change `G ×_X T` (`CategoryTheory.Over.grassmannianHopfIdealLocusHomEquiv`).
 
 Over an affine open `U` of `X`, the sections of `π_* 𝒪_G` are the coordinate Hopf algebra
 `Γ(G ×_X Spec Γ(X, U), ⊤)` of the base change of `G` to `U`

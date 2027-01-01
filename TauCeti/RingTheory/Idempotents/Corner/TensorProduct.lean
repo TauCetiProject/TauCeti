@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
+public import TauCeti.RingTheory.Idempotents.TensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 
 /-!
@@ -16,7 +17,12 @@ For idempotents `e` of `A` and `f` of `B`, the tensor product of the corner incl
 Compressing and then including multiplies by `e ⊗ f` on both sides. Thus the corners of a
 tensor product of algebras contain a copy of `eAe ⊗ fBf`, and an element `t` of `A ⊗ B` with
 `(e ⊗ f) t (e ⊗ f) = t` comes from it. No flatness is required, since the compressions split the
-inclusions as linear maps.
+inclusions as linear maps. So `eAe ⊗ fBf` is the corner of `A ⊗ B` at `e ⊗ f`, as an algebra.
+
+## Main definitions
+
+* `IsIdempotentElem.cornerTensorEquiv`: the isomorphism of algebras
+  `eAe ⊗ fBf ≃ (e ⊗ f) (A ⊗ B) (e ⊗ f)`.
 -/
 
 public section
@@ -57,6 +63,55 @@ theorem map_cornerValLinearMap_map_compressLinearMap (t : A ⊗[R] B) :
   | tmul x y =>
     simp [val_compress, Algebra.TensorProduct.tmul_mul_tmul]
   | add s t hs ht => rw [map_add, map_add, hs, ht, mul_add, add_mul]
+
+/-- The inclusions and the compressions identify `eAe ⊗ fBf` with the corner at `e ⊗ f`. -/
+private noncomputable def cornerTensorLinearEquiv :
+    he.Corner ⊗[R] hf.Corner ≃ₗ[R] (he.tmul (k := R) hf).Corner :=
+  .ofLinearMap
+    ((he.tmul (k := R) hf).compressLinearMap ∘ₗ
+      TensorProduct.map he.cornerValLinearMap hf.cornerValLinearMap)
+    (TensorProduct.map he.compressLinearMap hf.compressLinearMap ∘ₗ
+      (he.tmul (k := R) hf).cornerValLinearMap)
+    (LinearMap.ext fun x ↦ by simp [map_cornerValLinearMap_map_compressLinearMap])
+    (TensorProduct.ext' fun x y ↦ by simp)
+
+private theorem val_cornerTensorLinearEquiv_apply (x : he.Corner ⊗[R] hf.Corner) :
+    (he.cornerTensorLinearEquiv hf x).val =
+      TensorProduct.map he.cornerValLinearMap hf.cornerValLinearMap x := by
+  simp only [cornerTensorLinearEquiv, LinearEquiv.coe_ofLinearMap, LinearMap.comp_apply,
+    compressLinearMap_apply, val_compress]
+  rw [← map_cornerValLinearMap_map_compressLinearMap, map_compressLinearMap_map_cornerValLinearMap]
+
+/-- **The corner of a tensor product at a pure tensor of idempotents is the tensor product of the
+corners**: `eAe ⊗ fBf ≃ (e ⊗ f) (A ⊗ B) (e ⊗ f)`, induced by the inclusions of the corners. -/
+noncomputable def cornerTensorEquiv :
+    he.Corner ⊗[R] hf.Corner ≃ₐ[R] (he.tmul (k := R) hf).Corner :=
+  Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct (he.cornerTensorLinearEquiv hf)
+    (fun _ _ _ _ ↦ Subtype.ext <| by
+      simp [val_cornerTensorLinearEquiv_apply, Algebra.TensorProduct.tmul_mul_tmul])
+    (Subtype.ext <| by simp [val_cornerTensorLinearEquiv_apply])
+
+/-- The isomorphism `eAe ⊗ fBf ≃ (e ⊗ f) (A ⊗ B) (e ⊗ f)` is the tensor product of the inclusions
+of the corners. -/
+theorem val_cornerTensorEquiv_apply (x : he.Corner ⊗[R] hf.Corner) :
+    (he.cornerTensorEquiv hf x).val =
+      TensorProduct.map he.cornerValLinearMap hf.cornerValLinearMap x :=
+  he.val_cornerTensorLinearEquiv_apply hf x
+
+@[simp]
+theorem val_cornerTensorEquiv_tmul (x : he.Corner) (y : hf.Corner) :
+    (he.cornerTensorEquiv (R := R) hf (x ⊗ₜ y)).val = x.val ⊗ₜ y.val := by
+  simp [val_cornerTensorEquiv_apply]
+
+/-- The inverse of `eAe ⊗ fBf ≃ (e ⊗ f) (A ⊗ B) (e ⊗ f)` is the tensor product of the compressions
+onto the corners. -/
+@[simp]
+theorem cornerTensorEquiv_symm_apply (x : (he.tmul (k := R) hf).Corner) :
+    (he.cornerTensorEquiv hf).symm x =
+      TensorProduct.map he.compressLinearMap hf.compressLinearMap x.val :=
+  (AlgEquiv.symm_apply_eq _).2 <| Subtype.ext <| by
+    rw [val_cornerTensorEquiv_apply, map_cornerValLinearMap_map_compressLinearMap, mul_corner_val,
+      corner_val_mul]
 
 end NonUnital
 

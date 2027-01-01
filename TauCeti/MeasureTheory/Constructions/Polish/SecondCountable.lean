@@ -49,7 +49,8 @@ theorem secondCountableTopology_of_standardBorelSpace (X : Type*) [TopologicalSp
   by_contra hunc
   have : StandardBorelSpace D := (hmeas subset_rfl).standardBorel
   let e : D ≃ᵐ (ℕ → Bool) := PolishSpace.measurableEquivNatBoolOfNotCountable hunc
-  obtain ⟨B, hB⟩ := exists_not_measurableSet_of_continuum_le (X := ℕ → Bool) (by simp)
+  obtain ⟨B, hB⟩ := exists_not_measurableSet_of_continuum_lt_two_power (X := ℕ → Bool)
+    (by simp [Cardinal.cantor])
   refine hB (e.symm.measurableSet_image.1 ?_)
   rw [← preimage_image_eq (e.symm '' B) Subtype.val_injective]
   exact measurable_subtypeVal (hmeas (Subtype.coe_image_subset D (e.symm '' B)))

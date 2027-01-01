@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
+public import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
+public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
 
 /-!
@@ -83,6 +85,41 @@ lemma Hom.derivedPullbackCompEtaleStalkIso_hom_app_Q_obj
     (f.smallEtalePullbackCompEtaleStalkIso Λ s).hom K
 
 end Pullback
+
+section Point
+
+open CategoryTheory.Functor
+
+variable {Λ : Type u} [Ring Λ] {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+  [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₃} (ModuleCat.{u} Λ)]
+
+/-- The derived stalk at a geometric point is computed by pulling back to the
+point and taking global sections there. -/
+def Hom.derivedEtaleStalkIso (s : Spec (.of Ω) ⟶ Y) :
+    (etaleStalk Λ s).mapDerivedCategory ≅
+      (s.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedCategory ⋙
+        (Sheaf.Γ (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ)).mapDerivedCategory :=
+  eqToIso (by rw [Category.id_comp] :
+    (etaleStalk Λ s).mapDerivedCategory =
+      (etaleStalk Λ (𝟙 _ ≫ s)).mapDerivedCategory) ≪≫
+    (s.derivedPullbackCompEtaleStalkIso Λ (𝟙 _)).symm ≪≫
+    isoWhiskerLeft _ (NatIso.mapDerivedCategory
+      (pointSmallEtaleIdSheafFiberIso (A := ModuleCat.{u} Λ) Ω))
+
+/-- The stalk identification uses pullback compatibility at the identity point,
+followed by the identification of its stalk with global sections. -/
+lemma Hom.derivedEtaleStalkIso_hom (s : Spec (.of Ω) ⟶ Y) :
+    (s.derivedEtaleStalkIso (Λ := Λ)).hom =
+      eqToHom (by rw [Category.id_comp] :
+        (etaleStalk Λ s).mapDerivedCategory =
+          (etaleStalk Λ (𝟙 _ ≫ s)).mapDerivedCategory) ≫
+      (s.derivedPullbackCompEtaleStalkIso Λ (𝟙 _)).inv ≫
+      whiskerLeft _ (NatIso.mapDerivedCategory
+        (pointSmallEtaleIdSheafFiberIso (A := ModuleCat.{u} Λ) Ω)).hom := (rfl)
+
+end Point
 
 section Constant
 
