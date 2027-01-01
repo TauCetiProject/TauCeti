@@ -480,6 +480,15 @@ lemma linearHomComplexHomEquiv_symm_naturality_left {K' : CochainComplex (Module
       f ▷ L ≫ (linearHomComplexHomEquiv K L M).symm g := by
   rw [Equiv.symm_apply_eq, linearHomComplexHomEquiv_naturality_left, Equiv.apply_symm_apply]
 
+/-- `linearHomComplexHomEquiv` is natural in the second tensor factor. -/
+lemma linearHomComplexHomEquiv_naturality_snd {L' : CochainComplex (ModuleCat.{v} R) ℤ}
+    (g : L' ⟶ L) (f : K ⊗ L ⟶ M) :
+    linearHomComplexHomEquiv K L' M (K ◁ g ≫ f) =
+      linearHomComplexHomEquiv K L M f ≫ linearHomComplexPrecomp R g M :=
+  Cochain.ofHom_injective (by
+    simp only [ofHom_linearHomComplexHomEquiv, Cochain.ofHom_comp,
+      Cochain.curry_ofHom_whiskerLeft_comp])
+
 /-- `linearHomComplexHomEquiv` is natural in the target. -/
 lemma linearHomComplexHomEquiv_naturality_right {M' : CochainComplex (ModuleCat.{v} R) ℤ}
     (f : K ⊗ L ⟶ M) (g : M ⟶ M') :
@@ -561,6 +570,27 @@ lemma tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map
   exact (Functor.map_comp _ _ _).symm
 
 variable {L}
+
+/-- The adjunction on homotopy categories is natural in the second tensor factor. -/
+lemma tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_whiskerLeft
+    {K L' M : CochainComplex (ModuleCat.{v} R) ℤ} (g : L' ⟶ L)
+    (f : (HomotopyCategory.quotient _ _).obj (K ⊗ L) ⟶ (HomotopyCategory.quotient _ _).obj M) :
+    (tensorRightLinearHomComplexHomotopyAdjunction L').homEquiv
+        ((HomotopyCategory.quotient _ _).obj K) ((HomotopyCategory.quotient _ _).obj M)
+        ((HomotopyCategory.quotient _ _).map (K ◁ g) ≫ f) =
+      (tensorRightLinearHomComplexHomotopyAdjunction L).homEquiv
+          ((HomotopyCategory.quotient _ _).obj K) ((HomotopyCategory.quotient _ _).obj M) f ≫
+        ((linearHomComplexHomotopyFunctor R (ModuleCat.{v} R)).map
+          ((HomotopyCategory.quotient _ _).map g).op).app
+            ((HomotopyCategory.quotient _ _).obj M) := by
+  obtain ⟨f, rfl⟩ := (HomotopyCategory.quotient _ _).map_surjective f
+  refine (congrArg _ (Functor.map_comp _ _ _).symm).trans ?_
+  refine (tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map L' _).trans ?_
+  refine ((congrArg _ (linearHomComplexHomEquiv_naturality_snd g f)).trans
+    (Functor.map_comp _ _ _)).trans ?_
+  exact congrArg₂ (· ≫ ·)
+    (tensorRightLinearHomComplexHomotopyAdjunction_homEquiv_quotient_map L f).symm
+    (linearHomComplexHomotopyFunctor_map_app R g M).symm
 
 /-- The `R`-linear Hom complex from a K-flat complex to a K-injective complex is K-injective. -/
 instance isKInjective_linearHomComplex (I : CochainComplex (ModuleCat.{v} R) ℤ) [L.IsKFlat]

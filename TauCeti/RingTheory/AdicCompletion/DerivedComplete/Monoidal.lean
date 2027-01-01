@@ -38,7 +38,8 @@ monoidal category.
 * `TauCeti.derivedCompleteAt.instLaxBraidedι`: the inclusion of the derived `S`-complete objects is
   lax symmetric monoidal, so it takes commutative algebra objects to commutative algebra objects.
 * `TauCeti.derivedCompleteAt.instMonoidalClosed`: the monoidal category of derived `S`-complete
-  objects is closed, with internal Hom `RHom_A(L, -)` (`TauCeti.derivedCompleteAt.ihom_obj_obj`).
+  objects is closed, with internal Hom `RHom_A(L, -)` (`TauCeti.derivedCompleteAt.ihom_obj_obj`),
+  on which a morphism `f` in `L` acts by `RHom_A(f, -)` (`TauCeti.derivedCompleteAt.pre_app_hom`).
 * `TauCeti.derivedCompleteAtTensorIsoCurriedTensor`: the comparison with the completed derived
   tensor product `TauCeti.derivedCompleteAtTensor S`.
 * `TauCeti.derivedCompletionAtBraidedOfLESaturation`: if every element of `T` divides an element
@@ -260,6 +261,37 @@ theorem curry_eq {L M N : (derivedCompleteAt.{w} S).FullSubcategory} (f : L ⊗ 
   rw [SymmetricCategory.braiding_swap_eq_inv_braiding L M]
   -- The components of a composite isomorphism of functors are the composites of the components.
   exact Category.assoc ..
+
+/-- Precomposition with `f : L' ⟶ L` on internal Homs of derived `S`-complete objects is
+`RHom_A(f, N)`. -/
+@[simp]
+theorem pre_app_hom {L L' : (derivedCompleteAt.{w} S).FullSubcategory} (f : L' ⟶ L)
+    (N : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((MonoidalClosed.pre f).app N).hom =
+      ((TauCeti.derivedHom A (ModuleCat.{u} A)).map f.hom.op).app N.obj := by
+  let M := (ihom L).obj N
+  let e : L ⊗ M ⟶ N := MonoidalClosed.uncurry (𝟙 _)
+  have he : MonoidalClosed.curry e = 𝟙 _ := MonoidalClosed.curry_uncurry _
+  have h₁ : (MonoidalClosed.pre f).app N = MonoidalClosed.curry (f ▷ M ≫ e) := by
+    rw [← MonoidalClosed.curry_pre_app, he, Category.id_comp]
+  have h₂ : ((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L' ≫ (β_ M L').hom ≫
+      f ▷ M ≫ e = ((derivedCompleteAtTensor S).obj M).map f ≫
+        ((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L ≫ (β_ M L).hom ≫ e := by
+    rw [← BraidedCategory.braiding_naturality_right_assoc, NatTrans.naturality_assoc]
+    -- `((curriedTensor _).obj M).map f` is `M ◁ f`.
+    rfl
+  have h₃ (g : ((derivedCompleteAtTensor S).obj M).obj L ⟶ N) :
+      (derivedCompletionAtUnit S).app (((derivedTensor (ModuleCat.{u} A)).obj M.obj).obj L'.obj) ≫
+          (((derivedCompleteAtTensor S).obj M).map f ≫ g).hom =
+        ((derivedTensor (ModuleCat.{u} A)).obj M.obj).map f.hom ≫ (derivedCompletionAtUnit S).app
+          (((derivedTensor (ModuleCat.{u} A)).obj M.obj).obj L.obj) ≫ g.hom :=
+    ((derivedCompletionAtUnit S).naturality_assoc
+      (((derivedTensor (ModuleCat.{u} A)).obj M.obj).map f.hom) g.hom).symm
+  have h₄ := congrArg InducedCategory.Hom.hom ((curry_eq e).symm.trans he)
+  rw [completedDerivedTensorAtHomAdj_homEquiv] at h₄
+  rw [h₁, curry_eq, completedDerivedTensorAtHomAdj_homEquiv, h₂, h₃,
+    derivedTensorHomAdj_homEquiv_naturality_one, h₄]
+  exact Category.id_comp _
 
 end derivedCompleteAt
 
