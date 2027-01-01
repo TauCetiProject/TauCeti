@@ -83,9 +83,9 @@ universe u v w x
 
 variable {k : Type u} [Field k] {A : Type v} [CommRing A] [Algebra k A]
 
-/-- **Connectedness descends along an extension of a field.** Let `A` be an algebra over a commutative
-ring `R`, let `E` be a field over `R` and let `E → F` be a homomorphism of commutative `R`-algebras.
-If the spectrum of `F ⊗[R] A` is connected, then so is that of `E ⊗[R] A`. -/
+/-- **Connectedness descends along an extension of a field.** Let `A` be a commutative algebra over
+a commutative ring `R`, let `E` be a field over `R` and let `E → F` be a homomorphism of commutative
+`R`-algebras. If the spectrum of `F ⊗[R] A` is connected, then so is that of `E ⊗[R] A`. -/
 theorem connectedSpace_primeSpectrum_tensorProduct_of_fieldHom {R A E F : Type*} [CommRing R]
     [CommRing A] [Algebra R A] [Field E] [Algebra R E] [CommRing F] [Algebra R F]
     [ConnectedSpace (PrimeSpectrum (F ⊗[R] A))] (θ : E →ₐ[R] F) :
