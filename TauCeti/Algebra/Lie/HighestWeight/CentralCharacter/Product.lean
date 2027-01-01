@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Isomorphism
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center.Basic
 import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.ChangeBase
 
 /-!

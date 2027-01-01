@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.CenterFinite
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center.Basic
 
 /-!
 # Vectors finite under the enveloping centre of a product

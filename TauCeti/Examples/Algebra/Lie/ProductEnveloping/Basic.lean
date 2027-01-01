@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Abelian
 public import TauCeti.Algebra.Lie.Sl2.Center
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center.Basic
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 
 /-!

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.CenterFinite
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Product.Center.Finite
 public import TauCeti.Geometry.Lie.Tangent.Prod
 public import TauCeti.RepresentationTheory.Automorphic.Comap
 public import TauCeti.Topology.Algebra.Group.ConjAct
