@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.PointProcess.Poisson.PointProcess
 public import TauCeti.Probability.PointProcess.Temporal.Compensator
 import TauCeti.MeasureTheory.Measure.Measurability
-import TauCeti.Probability.PointProcess.Poisson.Mecke
+import TauCeti.Probability.PointProcess.Poisson.Mecke.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
