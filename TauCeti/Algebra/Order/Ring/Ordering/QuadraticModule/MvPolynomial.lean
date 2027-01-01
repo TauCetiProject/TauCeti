@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Generated
 import Mathlib.Topology.Algebra.MvPolynomial
-import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Algebra.Ring.Semireal
 
 /-!
@@ -39,8 +38,8 @@ each `Nᵢ - xᵢ² ≥ 0` on `K(g)`; this holds for any set of variables.
 ## Main statements
 
 * `TauCeti.IsQuadraticModule.isArchimedeanCone_iff`: the Archimedean criterion.
-* `TauCeti.IsQuadraticModule.isCompact_of_isArchimedeanCone`: a closed set on which an Archimedean
-  quadratic module is nonnegative is compact.
+* `TauCeti.isCompact_of_isArchimedeanCone`: a closed set on which every element of an
+  Archimedean set is nonnegative is compact.
 * `TauCeti.isCompact_basicClosedSet`: `K(g)` is compact when `Q(g)` is Archimedean.
 
 The compactness argument is adapted from B. Braams, `lean-POLY`,
@@ -114,26 +113,29 @@ theorem isClosed_basicClosedSet {κ : Type*} (g : κ → MvPolynomial ι ℝ) :
   rw [this]
   exact isClosed_iInter fun j => isClosed_le continuous_const (MvPolynomial.continuous_eval _)
 
-/-- If `Q` is an Archimedean quadratic module and every element of `Q` is nonnegative on a closed
-set `S`, then `S` is compact: some `Nᵢ - xᵢ² ∈ Q` is nonnegative on `S` for each `i`, so `S` lies
-in a closed box. The set of variables may be infinite (product topology). -/
-theorem IsQuadraticModule.isCompact_of_isArchimedeanCone {Q : Set (MvPolynomial ι ℝ)}
-    (hQ : IsQuadraticModule Q) (h : IsArchimedeanCone Q) {S : Set (ι → ℝ)} (hS : IsClosed S)
+/-- If `Q` is Archimedean and every element of `Q` is nonnegative on a closed set `S`, then
+`S` is compact: for each `i`, some `cᵢ - xᵢ` and `cᵢ' + xᵢ` lie in `Q` and are nonnegative on `S`,
+so `S` lies in a closed box. The set of variables may be infinite (product topology). -/
+theorem isCompact_of_isArchimedeanCone {Q : Set (MvPolynomial ι ℝ)}
+    (h : IsArchimedeanCone Q) {S : Set (ι → ℝ)} (hS : IsClosed S)
     (hpos : ∀ x ∈ S, ∀ p ∈ Q, 0 ≤ eval x p) : IsCompact S := by
-  choose N hN using (hQ.isArchimedeanCone_iff_forall_sub_sq_mem
-    (MvPolynomial.adjoin_range_X (σ := ι) (R := ℝ))).1 h
-  refine (isCompact_univ_pi fun i => isCompact_Icc (a := -√(N i)) (b := √(N i))).of_isClosed_subset
+  have h' := isArchimedeanCone_def.1 h
+  choose c hc using fun i : ι => h' (X i)
+  choose c' hc' using fun i : ι => h' (-X i)
+  refine (isCompact_univ_pi fun i => isCompact_Icc (a := -c' i) (b := c i)).of_isClosed_subset
     hS fun x hx i _ => ?_
-  have hxi : x i ^ 2 ≤ N i := by
-    simpa [sub_nonneg] using hpos x hx _ (hN i)
-  exact abs_le.1 (Real.abs_le_sqrt hxi)
+  have hu : x i ≤ c i := by simpa [sub_nonneg] using hpos x hx _ (hc i)
+  have hl : -c' i ≤ x i := by
+    have hi : 0 ≤ c' i + x i := by simpa using hpos x hx _ (hc' i)
+    exact sub_nonneg.1 (by rw [sub_neg_eq_add, add_comm]; exact hi)
+  exact ⟨hl, hu⟩
 
 /-- **Compactness** (Schmüdgen, Corollary 12.9): if `Q(g)` is Archimedean, then `K(g)` is
 compact, since some `Nᵢ - xᵢ² ∈ Q(g)` is nonnegative on `K(g)` for each `i`, so `K(g)` lies in a
 closed box. The set of variables may be infinite (product topology). -/
 theorem isCompact_basicClosedSet (h : IsArchimedeanCone (quadraticModuleOf g)) :
     IsCompact (basicClosedSet g) :=
-  (isQuadraticModule_quadraticModuleOf g).isCompact_of_isArchimedeanCone h
+  isCompact_of_isArchimedeanCone h
     (isClosed_basicClosedSet g) fun _ hx _ hp => eval_nonneg_of_mem_quadraticModuleOf hx hp
 
 variable [Fintype ι]

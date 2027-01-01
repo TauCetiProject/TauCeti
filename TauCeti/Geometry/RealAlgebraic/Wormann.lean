@@ -59,7 +59,7 @@ variable {σ ι : Type*}
 theorem isCompact_of_isArchimedeanCone_preorderingClosure (g : ι → MvPolynomial σ ℝ)
     (h : IsArchimedeanCone (preorderingClosure g : Set (MvPolynomial σ ℝ))) :
     IsCompact (basicClosedSet g) :=
-  (isQuadraticModule_preorderingClosure g).isCompact_of_isArchimedeanCone h
+  isCompact_of_isArchimedeanCone h
     (isClosed_basicClosedSet g) fun x hx _ hp =>
       map_nonneg_of_mem_preorderingClosure (eval x) (mem_basicClosedSet.1 hx) hp
 
