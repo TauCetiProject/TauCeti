@@ -8,7 +8,6 @@ module
 public import TauCeti.FieldTheory.WeilGroup.Topology
 import TauCeti.FieldTheory.Finite.SepClosedSubfield
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.GroupTheory.CrossedCocycle.DenseExtension

@@ -8,10 +8,8 @@ module
 public import TauCeti.FieldTheory.WeilGroup.Topology
 public import TauCeti.RepresentationTheory.Langlands.LHom.Basic
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
-import TauCeti.FieldTheory.IsSepClosed
 import TauCeti.FieldTheory.WeilGroup.ProfiniteCompletion
 import TauCeti.GroupTheory.CrossedCocycle.DenseExtension
-import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients.Basic
 import TauCeti.RepresentationTheory.Langlands.LHom.Profinite
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.Topology.Algebra.PointTopology.NoSmallSubgroups
