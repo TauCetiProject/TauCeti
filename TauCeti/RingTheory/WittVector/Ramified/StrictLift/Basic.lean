@@ -19,6 +19,7 @@ import TauCeti.RingTheory.Etale.Lifting
 import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
@@ -85,6 +86,8 @@ any surjection `R → B` for whose kernel `R` is complete
 * `TauCeti.isStrictLift_toAlgHom_residueField`: a complete local `O`-algebra with maximal ideal
   `(π)` is a strict lift of its residue field, if that is perfect.
 * `TauCeti.isStrictLift_residue`: a complete `O` is a strict lift of its residue field.
+* `TauCeti.isStrictLift_ofId_of_surjective`: a complete `O` is a strict lift of every nontrivial
+  quotient in which `π` vanishes.
 
 ## References
 
@@ -478,8 +481,9 @@ private theorem exists_comp_eq_of_ker_pow_eq_bot (hρ : IsStrictLift π ρ) {τ 
   have := hρ.perfectRing
   obtain ⟨φ, hφ, -⟩ := Algebra.FormallyEtale.existsUnique_lift_of_perfectRing
     (B := R ⧸ Ideal.span {algebraMap O R π})
-    (by simpa [hmax, Ideal.span_singleton_le_iff_mem] using hρ.algebraMap_eq_zero)
-    (by simp [hmax, RingHom.mem_ker, ← Ideal.Quotient.mk_algebraMap])
+    (Ideal.le_ker_of_le_span_singleton hmax.le hρ.algebraMap_eq_zero)
+    (Ideal.le_ker_of_le_span_singleton hmax.le
+      (by simp [← Ideal.Quotient.mk_algebraMap]))
     (Ideal.Quotient.liftₐ _ τ hle')
     (by simpa [Function.Surjective] using Ideal.Quotient.lift_surjective_of_surjective _ hle' hτ)
     ⟨n, Ideal.ker_liftₐ_pow_eq_bot hle' (by simp [hn])⟩ ψ
@@ -633,5 +637,19 @@ theorem isStrictLift_residue [Finite (ResidueField O)] (hπ : maximalIdeal O = I
     Subsingleton.elim _ _
   rw [h]
   exact isStrictLift_toAlgHom_residueField (by simpa using hπ) (by simpa using hπ₀)
+
+/-- A complete `O` is a strict lift of every nontrivial `O`-algebra `A` in which `π` vanishes and
+whose structure map is surjective: such an `A` is isomorphic to the residue field of `O`. -/
+theorem isStrictLift_ofId_of_surjective [Finite (ResidueField O)]
+    (hπ : maximalIdeal O = Ideal.span {π}) (hπ₀ : π ∈ nonZeroDivisors O)
+    [IsAdicComplete (Ideal.span {π}) O] {A : Type*} [CommRing A] [Algebra O A] [Nontrivial A]
+    (hA : algebraMap O A π = 0) (h : Function.Surjective (algebraMap O A)) :
+    IsStrictLift π (Algebra.ofId O A) := by
+  have hker : RingHom.ker (algebraMap O A) = maximalIdeal O :=
+    ((maximalIdeal.isMaximal O).eq_of_le (RingHom.ker_ne_top _)
+      (Ideal.le_ker_of_le_span_singleton hπ.le hA)).symm
+  -- By definition, `ResidueField O` is the quotient of `O` by its maximal ideal.
+  let e : ResidueField O ≃ₐ[O] A := Ideal.quotientAlgEquivOfKerEq (f := Algebra.ofId O A) h hker
+  exact Subsingleton.elim (Algebra.ofId O A) _ ▸ (isStrictLift_residue hπ hπ₀).algEquiv_comp e
 
 end TauCeti
