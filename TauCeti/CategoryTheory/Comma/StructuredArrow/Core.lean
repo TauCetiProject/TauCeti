@@ -45,13 +45,13 @@ abbrev coreMk (X : C) (φ : F.obj X ≅ Y.of) : CostructuredArrow F.core Y :=
 /-- The isomorphism underlying a morphism is compatible with the isomorphisms to `Y`. -/
 @[reassoc (attr := simp)]
 theorem map_left_iso_hom_comp_hom_iso_hom {A B : CostructuredArrow F.core Y} (g : A ⟶ B) :
-    F.map g.left.iso.hom ≫ B.hom.iso.hom = A.hom.iso.hom :=
-  congr(($(w g)).iso.hom)
+    F.map g.left.iso.hom ≫ B.hom.iso.hom = A.hom.iso.hom := by
+  rw [← w g, coreCategory_comp_iso, Iso.trans_hom, Functor.core_map_iso_hom]
 
 /-- An isomorphism of `C` that is compatible with the isomorphisms to `Y` is a morphism. -/
 def coreHomMk {A B : CostructuredArrow F.core Y} (e : A.left.of ≅ B.left.of)
     (h : F.map e.hom ≫ B.hom.iso.hom = A.hom.iso.hom) : A ⟶ B :=
-  homMk ⟨e⟩ (Core.hom_ext h)
+  homMk ⟨e⟩ (Core.hom_ext (by simpa using h))
 
 @[simp]
 theorem coreHomMk_left_iso {A B : CostructuredArrow F.core Y} (e : A.left.of ≅ B.left.of)
@@ -65,7 +65,7 @@ theorem core_hom_ext {A B : CostructuredArrow F.core Y} {g g' : A ⟶ B}
 /-- An isomorphism of `C` that is compatible with the isomorphisms to `Y` is an isomorphism. -/
 def coreIsoMk {A B : CostructuredArrow F.core Y} (e : A.left.of ≅ B.left.of)
     (h : F.map e.hom ≫ B.hom.iso.hom = A.hom.iso.hom) : A ≅ B :=
-  isoMk (Core.isoMk e) (Core.hom_ext h)
+  isoMk (Core.isoMk e) (Core.hom_ext (by simpa using h))
 
 @[simp]
 theorem coreIsoMk_hom_left_iso {A B : CostructuredArrow F.core Y} (e : A.left.of ≅ B.left.of)
@@ -127,7 +127,7 @@ theorem coreMap₂_obj_left_of (A : CostructuredArrow F.core Y) :
 @[simp]
 theorem coreMap₂_obj_hom_iso (A : CostructuredArrow F.core Y) :
     ((coreMap₂ α β).obj A).hom.iso = α.app A.left.of ≪≫ G.mapIso A.hom.iso ≪≫ β :=
-  congrArg CoreHom.iso (map₂_obj_hom ..)
+  Iso.ext (by simp [coreMap₂])
 
 @[simp]
 theorem coreMap₂_map_left_iso {A B : CostructuredArrow F.core Y} (g : A ⟶ B) :

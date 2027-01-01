@@ -755,7 +755,12 @@ noncomputable def toWithLevel (T : Over B) : (vectorBundleLevelStack n i).obj (.
     (((forget n i).app (.mk (op T))).toFunctor.obj x)).of (trivialization x)
   map g := CostructuredArrow.homMk ((vectorBundleStack.objEquiv n X T).functor.map
     (((forget n i).app (.mk (op T))).toFunctor.map g))
-      (Core.hom_ext ((exists_map_eq_iff _).mp ⟨g, rfl⟩))
+      (Core.hom_ext (by
+        rw [coreCategory_comp_iso, Iso.trans_hom]
+        -- `Functor.core.map` is given by the map of the underlying isomorphism, by definition. `rw`
+        -- with `Functor.core_map_iso_hom` fails: the bundles in the type of this morphism are
+        -- written as first components of objects of `FixedRank.WithLevel`.
+        exact (exists_map_eq_iff _).mp ⟨g, rfl⟩))
   -- The first component of a morphism is the image under a composite of functors, by definition.
   map_id x := CostructuredArrow.hom_ext _ _
     ((((forget n i).app (.mk (op T))).toFunctor ⋙
