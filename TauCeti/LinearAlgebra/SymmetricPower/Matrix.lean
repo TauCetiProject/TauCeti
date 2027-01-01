@@ -8,8 +8,10 @@ module
 public import TauCeti.Data.Sym.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 public import TauCeti.LinearAlgebra.SymmetricPower.Basis
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Sym.Card
 import TauCeti.LinearAlgebra.SymmetricPower.Charpoly
 import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
@@ -31,6 +33,8 @@ that do not depend on `R`.
 ## Main results
 
 * `Matrix.symmetricPower_apply_ofFn`: its entries.
+* `Matrix.symmetricPower_apply_eq_coeff_polynomialAction`: for a square matrix, they are the
+  coefficients of the monomials with the variables substituted along the matrix.
 * `Module.Basis.linearMap_toMatrix_symmetricPower_map`: the matrix of `Sym^n f`, for a linear
   map `f` between free modules, is the symmetric power of the matrix of `f`.
 * `Matrix.symmetricPower_one`, `Matrix.symmetricPower_mul`, `Matrix.symmetricPower_map`,
@@ -160,6 +164,30 @@ theorem symmetricPower_one_right :
   · intro p hp hne
     rw [Finset.mem_filter, Sym.ofFn_eq_oneEquiv, Sym.oneEquiv.apply_eq_iff_eq] at hp
     exact (hne (funext fun x ↦ Subsingleton.elim x 0 ▸ hp.2)).elim
+
+open TauCeti MvPolynomial in
+/-- **The entries of a symmetric power are coefficients of substituted monomials.** The entry at
+`(s, t)` of the `d`-th symmetric power of a square matrix `A`, which for `A ∈ GL_n(R)` is a matrix
+coefficient of `Symᵈ(Rⁿ)`, is the coefficient of `Xˢ` in `Xᵗ(A)`, the monomial `Xᵗ` with the
+standard vectors substituted by their images under `A`, where `Xˢ` and `Xᵗ` are the monomials with
+exponent vectors `Multiset.toFinsupp s` and `Multiset.toFinsupp t`. -/
+theorem symmetricPower_apply_eq_coeff_polynomialAction {R σ : Type*} [CommSemiring R]
+    [Fintype σ] [DecidableEq σ] (A : Matrix σ σ R) {d : ℕ} (s t : Sym σ d) :
+    A.symmetricPower d s t =
+      (polynomialAction A (monomial (Multiset.toFinsupp (t : Multiset σ)) 1)).coeff
+        (Multiset.toFinsupp (s : Multiset σ)) := by
+  have hX (p : Fin d → σ) :
+      monomial (Multiset.toFinsupp (Sym.ofFn p : Multiset σ)) (1 : R) = ∏ i, X (p i) := by
+    rw [← prod_map_X_eq_monomial]
+    simp [List.prod_ofFn]
+  obtain ⟨q, rfl⟩ := Sym.ofFn_surjective t
+  -- Multiply out `∏ i, ∑ j, A j (q i) * X j`; the terms with the monomial `Xˢ` are those of the
+  -- orderings of `s`.
+  simp only [symmetricPower_apply_ofFn, hX, map_prod, polynomialAction_X, Finset.prod_univ_sum,
+    Fintype.piFinset_univ, Finset.prod_mul_distrib, MvPolynomial.coeff_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [← map_prod, MvPolynomial.coeff_C_mul, ← hX, MvPolynomial.coeff_monomial]
+  simp [Multiset.toFinsupp.injective.eq_iff, -Sym.coe_ofFn, eq_comm]
 
 end CommSemiring
 

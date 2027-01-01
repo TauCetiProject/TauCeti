@@ -18,6 +18,7 @@ import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixCoefficient
 import TauCeti.RingTheory.SimpleRing.Submodule
+import TauCeti.Topology.Instances.Matrix.SymmetricPower
 
 /-!
 # Matrix coefficients of `Symᵏ(K²)` and the graded algebraic functions on `SL₂(ℤ_p)`
@@ -109,9 +110,9 @@ private theorem continuous_trace_mul_symPowerSubgroupRep
   simp_rw [LinearMap.trace_eq_matrix_trace K ((Pi.basisFun K (Fin n)).symmetricPower k),
     LinearMap.toMatrix_mul, symPowerSubgroupRep_apply, SpecialLinearGroup.toGL_map,
     toMatrix_symPowerRep, GeneralLinearGroup.val_map_apply, symmetricPower_map]
-  exact (continuous_const.matrix_mul (((continuous_symmetricPower k).comp
-    (Units.continuous_val.comp
-      (SpecialLinearGroup.continuous_toGL.comp continuous_subtypeVal))).matrix_map hι)).matrix_trace
+  exact (continuous_const.matrix_mul (((Units.continuous_val.comp
+    (SpecialLinearGroup.continuous_toGL.comp continuous_subtypeVal)).matrix_symmetricPower
+      k).matrix_map hι)).matrix_trace
 
 /-- **Matrix coefficients of `Symᵏ(Kⁿ)`.** An endomorphism `A` of `Symᵏ(Kⁿ)` gives the continuous
 function `g ↦ tr(A ∘ Symᵏ(g))` on a subgroup `G` of `SL_n(ℤ_p)`, which acts through

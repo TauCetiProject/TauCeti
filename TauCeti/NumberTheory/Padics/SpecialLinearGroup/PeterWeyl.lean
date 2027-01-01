@@ -19,6 +19,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.SymmetricPower
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixCoefficient
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
+import TauCeti.Topology.Instances.Matrix.SymmetricPower
 
 /-!
 # The algebraic Peter–Weyl theorem on open subgroups of `SL₂(ℤ_p)^ι`
@@ -35,7 +36,7 @@ turns statements about Iwasawa modules into multiplicities of the algebraic repr
 
 The action is integral: in the bases of pure symmetric tensors of standard basis vectors, the
 matrix of `Sym^{kᵢ}(hᵢ)` has entries in `ℤ_p` that are polynomials in the entries of `hᵢ`
-(`Matrix.symmetricPower_map`, `Matrix.continuous_symmetricPower`). So `H` acts on
+(`Matrix.symmetricPower_map`, `Continuous.matrix_symmetricPower`). So `H` acts on
 the lattice `⨂ᵢ Sym^{kᵢ}(ℤ_pⁿ)` through a continuous homomorphism into the compact ring of
 `ℤ_p`-matrices, which extends to `ℤ_p[[H]]` by the universal property of the completed group
 algebra (`TauCeti.completedGroupAlgebra.continuousLift`). Surjectivity is the absolute
@@ -113,9 +114,8 @@ theorem continuous_symPowerMatrix [Fintype ι] [DecidableEq ι] :
   refine continuous_pi fun β ↦ continuous_pi fun α ↦ ?_
   simp only [symPowerMatrix_apply, toMatrix_symPowerRep, kroneckerPi_apply]
   refine continuous_finsetProd _ fun i _ ↦ ?_
-  exact (((continuous_symmetricPower (k i)).comp (Units.continuous_val.comp
-    (SpecialLinearGroup.continuous_toGL.comp
-      ((continuous_apply i).comp continuous_subtypeVal)))).matrix_elem _ _)
+  exact ((Units.continuous_val.comp (SpecialLinearGroup.continuous_toGL.comp
+    ((continuous_apply i).comp continuous_subtypeVal))).matrix_symmetricPower (k i)).matrix_elem _ _
 
 /-- Over `K`, the integral form of the action becomes the matrix of `⨂ᵢ Sym^{kᵢ}(hᵢ)` acting on
 `⨂ᵢ Sym^{kᵢ}(Kⁿ)`. -/
