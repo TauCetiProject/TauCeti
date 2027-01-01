@@ -62,8 +62,10 @@ families; every statement assumes the relevant boundedness. The disc norm `S_h` 
 
 ## Main results
 
-* `TauCeti.inv_lt_amiceRadius_zero_iff`: `p⁻¹ < r_0` exactly when `p ≠ 2`, and
-  `TauCeti.zpow_neg_lt_amiceRadius_zero`: `p ^ (-i) < r_0` whenever `1 < (p - 1) i`.
+* `TauCeti.inv_lt_amiceRadius_zero_iff`: `p⁻¹ < r_0` exactly when `p ≠ 2`,
+  `TauCeti.rpow_neg_div_lt_amiceRadius_zero_iff`: `p ^ (-r / e) < r_0` exactly when
+  `e < (p - 1) r`, and `TauCeti.zpow_neg_lt_amiceRadius_zero`: `p ^ (-i) < r_0` whenever
+  `1 < (p - 1) i`.
 * `TauCeti.eventually_norm_sub_one_lt_amiceRadius_zero`: near `1` the values of a continuous
   multiplicative map from a topological monoid to a normed ring are within `r_0` of `1`.
 * `TauCeti.exists_forall_norm_sub_one_lt_amiceRadius_of_generators`: a common radius for a
@@ -164,6 +166,15 @@ theorem inv_lt_amiceRadius_zero_iff : (p : ℝ)⁻¹ < amiceRadius p 0 ↔ p ≠
   rw [h]
   omega
 
+/-- For `e > 0`, the radius `p ^ (-r / e)` lies strictly inside the disc of convergence
+`r_0 = p ^ (-1 / (p - 1))` of the `p`-adic exponential exactly when `e < (p - 1) r`. In a finite
+extension of `ℚ_[p]` with absolute ramification index `e`, `p ^ (-r / e)` is the `p`-adic norm of
+the elements of normalised valuation `r`. -/
+theorem rpow_neg_div_lt_amiceRadius_zero_iff {e : ℝ} (he : 0 < e) (r : ℝ) :
+    (p : ℝ) ^ (-r / e) < amiceRadius p 0 ↔ e < ((p : ℝ) - 1) * r := by
+  rw [amiceRadius_def, Real.rpow_lt_rpow_left_iff one_lt_natCast_p, pow_zero, mul_one, neg_div,
+    neg_lt_neg_iff, div_lt_div_iff₀ sub_one_pos he, one_mul, mul_comm]
+
 /-- For a depth `i` with `1 < (p - 1) i`, the closed disc of radius `p ^ (-i)` lies inside the
 open disc of radius `r_0 = p ^ (-1 / (p - 1))`: `p ^ (-i) < r_0`. -/
 theorem zpow_neg_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
@@ -172,11 +183,7 @@ theorem zpow_neg_lt_amiceRadius_zero {i : ℕ} (hi : 1 < (p - 1) * i) :
     have h := (Nat.cast_lt (α := ℝ)).mpr hi
     push_cast [Nat.cast_sub hp.out.one_le] at h
     exact h
-  rw [← Real.rpow_intCast, amiceRadius_def]
-  refine Real.rpow_lt_rpow_of_exponent_lt one_lt_natCast_p ?_
-  push_cast
-  rw [neg_lt_neg_iff, pow_zero, mul_one, div_lt_iff₀ sub_one_pos]
-  linarith
+  simpa [← Real.rpow_intCast] using (rpow_neg_div_lt_amiceRadius_zero_iff one_pos (i : ℝ)).mpr hi'
 
 /-- For a depth `i` with `1 < (p - 1) i`, the power `pⁱ` lies in the disc of convergence of the
 `p`-adic exponential: `‖pⁱ‖ < r_0`. -/
