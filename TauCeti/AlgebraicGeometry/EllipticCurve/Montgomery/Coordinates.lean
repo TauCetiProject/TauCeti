@@ -38,9 +38,11 @@ the second stage of the elliptic-curve factorization method: the coordinate pair
 
 Since negation is the only identification it makes, the projective `x`-coordinate identifies
 the quotient of the native point group by negation, the orbit quotient of the sign action of
-`ℤˣ`, with its image. That image need not be the whole projective line: when `model A B` is
-elliptic (`2 ≠ 0`, `B ≠ 0` and `A² ≠ 4`, so every solution is nonsingular), `(r : 1)` comes from
-a `K`-rational point exactly when `(r³ + A r² + r) / B` is a square in `K`.
+`ℤˣ`, with its image. That image need not be the whole projective line: `(r : 1)` comes from a
+`K`-rational point exactly when `(r³ + A r² + r) / B` is a square in `K` and `r` is not the
+Montgomery coordinate of a singular point. The condition on the singular point is vacuous when
+`model A B` is elliptic (`2 ≠ 0`, `B ≠ 0` and `A² ≠ 4`), but it cannot be dropped in general:
+`(-1 : 1)` does not lift to `y² = x³ + 2 x² + x`, although `(-1)³ + 2 (-1)² - 1 = 0` is a square.
 
 ## Main definitions
 
@@ -72,8 +74,10 @@ a `K`-rational point exactly when `(r³ + A r² + r) / B` is a square in `K`.
   `x`-coordinate are the sets `{P, -P}`;
   `TauCeti.Montgomery.projectiveX_eq_projectiveX_iff_orbitRel` says the same with the orbits of
   `ℤˣ`.
-* `TauCeti.Montgomery.toProj_mem_range_projectiveX_iff`: for an elliptic model, `(r : 1)` lies in
-  the image of the projective `x`-coordinate exactly when `(r³ + A r² + r) / B` is a square.
+* `TauCeti.Montgomery.toProj_mem_range_projectiveX_iff`: `(r : 1)` lies in the image of the
+  projective `x`-coordinate exactly when `(r³ + A r² + r) / B` is a square and `r² ≠ 1` or
+  `2 (A + 2 r) ≠ 0`; for an elliptic model,
+  `TauCeti.Montgomery.toProj_mem_range_projectiveX_iff_isSquare` drops the second condition.
 * `TauCeti.Montgomery.cross_coordinates_zsmul_eq_zero_iff` and
   `TauCeti.Montgomery.cross_eq_zero_iff_zsmul_eq_zero_of_cross_coordinates_eq_zero`: the coordinate
   pairs of `[m] Q` and `[n] Q` (or arbitrary nonzero representatives of them) have vanishing cross
@@ -267,12 +271,14 @@ theorem projectiveX_neg (hB : B ≠ 0) (P : (model A B).toAffine.Point) :
     projectiveX A hB (-P) = projectiveX A hB P :=
   (projectiveX_eq_projectiveX_iff hB).mpr (.inr rfl)
 
-/-- **The rational points of the projective line that lift to the curve.** For an elliptic
-model, the point `(r : 1)` is the projective `x`-coordinate of a native point exactly when
-`(r³ + A r² + r) / B` is a square in `K`; the point `(1 : 0)` is always that of infinity. -/
-theorem toProj_mem_range_projectiveX_iff [(model A B).IsElliptic] (hB : B ≠ 0) (r : K) :
+/-- **The rational points of the projective line that lift to the curve.** For `B ≠ 0`, the point
+`(r : 1)` is the projective `x`-coordinate of a native point exactly when `(r³ + A r² + r) / B` is
+a square in `K` and `r` is not the coordinate of a singular point, that is, `r² ≠ 1` or
+`2 (A + 2 r) ≠ 0`; the point `(1 : 0)` is always that of infinity. The second condition is
+automatic when the model is elliptic: see `toProj_mem_range_projectiveX_iff_isSquare`. -/
+theorem toProj_mem_range_projectiveX_iff (hB : B ≠ 0) (r : K) :
     Pair.toProj ⟨r, 1⟩ (Pair.ne_zero_iff.mpr (.inr one_ne_zero)) ∈ Set.range (projectiveX A hB) ↔
-      IsSquare ((r ^ 3 + A * r ^ 2 + r) / B) := by
+      IsSquare ((r ^ 3 + A * r ^ 2 + r) / B) ∧ (r ^ 2 ≠ 1 ∨ 2 * (A + 2 * r) ≠ 0) := by
   constructor
   · rintro ⟨_ | ⟨x, y, h⟩, hP⟩
     · rw [projectiveX_def, Pair.toProj_eq_toProj_iff] at hP
@@ -280,15 +286,28 @@ theorem toProj_mem_range_projectiveX_iff [(model A B).IsElliptic] (hB : B ≠ 0)
     · rw [projectiveX_def, Pair.toProj_eq_toProj_iff, coordinates_some, Pair.cross_def] at hP
       obtain rfl : x = B * r := by linear_combination hP
       obtain ⟨t, rfl⟩ : ∃ t, y = B ^ 2 * t := ⟨y / B ^ 2, by field_simp⟩
-      refine ⟨t, ?_⟩
-      rw [← (equation_model_iff hB r t).mp h.1]
+      obtain ⟨he, hr⟩ := (nonsingular_model_iff_sq_ne_one_or hB r t).mp h
+      refine ⟨⟨t, ?_⟩, hr⟩
+      rw [← he]
       field_simp
-  · rintro ⟨t, ht⟩
-    have he : (model A B).toAffine.Equation (B * r) (B ^ 2 * t) :=
-      (equation_model_iff hB r t).mpr (by rw [div_eq_iff hB] at ht; linear_combination -ht)
-    refine ⟨.some _ _ ((model A B).toAffine.equation_iff_nonsingular.mp he), ?_⟩
-    rw [projectiveX_def, Pair.toProj_eq_toProj_iff, coordinates_some, Pair.cross_def]
-    ring
+  · rintro ⟨⟨t, ht⟩, hr⟩
+    refine ⟨.some _ _ ((nonsingular_model_iff_sq_ne_one_or hB r t).mpr ⟨?_, hr⟩), ?_⟩
+    · rw [div_eq_iff hB] at ht
+      linear_combination -ht
+    · rw [projectiveX_def, Pair.toProj_eq_toProj_iff, coordinates_some, Pair.cross_def]
+      ring
+
+/-- **The rational points of the projective line that lift to an elliptic curve.** For an elliptic
+model, the point `(r : 1)` is the projective `x`-coordinate of a native point exactly when
+`(r³ + A r² + r) / B` is a square in `K`. -/
+theorem toProj_mem_range_projectiveX_iff_isSquare [(model A B).IsElliptic] (hB : B ≠ 0) (r : K) :
+    Pair.toProj ⟨r, 1⟩ (Pair.ne_zero_iff.mpr (.inr one_ne_zero)) ∈ Set.range (projectiveX A hB) ↔
+      IsSquare ((r ^ 3 + A * r ^ 2 + r) / B) := by
+  obtain ⟨h₂, -, hA⟩ := isElliptic_model_iff_ne_zero.mp ‹(model A B).IsElliptic›
+  rw [toProj_mem_range_projectiveX_iff, and_iff_left]
+  by_contra! h
+  refine hA ?_
+  linear_combination (A - 2 * r) * (mul_eq_zero.mp h.2).resolve_left h₂ + 4 * h.1
 
 variable [DecidableEq K]
 
