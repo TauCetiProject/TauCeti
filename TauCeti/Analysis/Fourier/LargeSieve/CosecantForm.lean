@@ -40,7 +40,8 @@ the diagonal row estimate the squared rows sum to at most `9 / 4`.
 ## Main results
 
 * `TauCeti.norm_sum_div_sin_le_of_weighted_row_bound`: the spectral reduction.
-* `TauCeti.norm_sum_div_sin_le`: the weighted cosecant inequality with constant `3 / 2`.
+* `TauCeti.norm_sum_div_sin_le`: the weighted cosecant inequality with constant `3 / 2`, and
+  `Finset.norm_sum_sum_div_sin_le`, its form for points indexed by a finite set.
 * `TauCeti.norm_sum_div_sub_le`: the weighted Hilbert inequality with constant `3π / 2`.
 * `TauCeti.abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le`: the mean value theorem for finite
   exponential sums with arbitrary real frequencies.
@@ -462,3 +463,29 @@ theorem abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le (s : Finset ι) (c : ι 
 end WeightedCosecant
 
 end TauCeti
+
+namespace Finset
+
+open scoped Real
+
+variable {ι : Type*}
+
+/-- **The weighted cosecant inequality** `TauCeti.norm_sum_div_sin_le` for points indexed by a
+finite set `s`: if `δ i > 0` is at most the circular distance from `x i` to every other point of
+`s`, then `|∑_{i, j ∈ s} uᵢ conj(uⱼ) / sin (π (xᵢ - xⱼ))| ≤ (3 / 2) ∑_{i ∈ s} |uᵢ|² / δᵢ`. -/
+theorem norm_sum_sum_div_sin_le (s : Finset ι) {x δ : ι → ℝ} (hδ : ∀ i ∈ s, 0 < δ i)
+    (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ ‖((x i - x j : ℝ) : UnitAddCircle)‖) (u : ι → ℂ) :
+    ‖∑ i ∈ s, ∑ j ∈ s, u i * conj (u j) / (Real.sin (π * (x i - x j)) : ℂ)‖ ≤
+      3 / 2 * ∑ i ∈ s, ‖u i‖ ^ 2 / δ i := by
+  have h := TauCeti.norm_sum_div_sin_le (ι := s) (x := fun i ↦ x i) (δ := fun i ↦ δ i)
+    (fun i ↦ hδ i i.property)
+    (fun i j hij ↦ hsep i i.property j j.property (Subtype.coe_ne_coe.mpr hij)) (fun i ↦ u i)
+  rw [sum_coe_sort s (fun i ↦ ‖u i‖ ^ 2 / δ i)] at h
+  refine le_of_eq_of_le (congrArg norm ?_) h
+  rw [← sum_coe_sort s]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← sum_coe_sort s]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [starRingEnd_apply]
+
+end Finset
