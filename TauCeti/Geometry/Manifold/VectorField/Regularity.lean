@@ -99,6 +99,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   field.
 * `TauCeti.fderivWithin_chart_apply_mpullbackWithin`: the chain rule identifies coordinate
   directional derivatives with manifold directional derivatives.
+* `TauCeti.fderiv_chart_apply_mpullback`: the same identification with the unrestricted
+  derivative and pullback, at a point near which the chart target is a neighbourhood.
 * `TauCeti.eventuallyEq_fderivWithin_chart_apply_mpullbackWithin`: this identification holds near
   the chart centre within the model range.
 * `TauCeti.fderivWithin_fderivWithin_chart_apply_mpullbackWithin`: the chart derivative of a
@@ -737,6 +739,23 @@ theorem fderivWithin_chart_apply_mpullbackWithin
   rw [ContinuousLinearMap.comp_apply]
   exact congrArg (mfderiv% p ((extChartAt I x).symm z))
     ((isInvertible_mfderivWithin_extChartAt_symm hz).self_apply_inverse _)
+
+/-- At a point of the chart target near which the target is a neighbourhood, for instance on a
+boundaryless model, applying the coordinate derivative to the inverse-chart pullback of a vector
+field gives the manifold directional derivative. -/
+theorem fderiv_chart_apply_mpullback
+    {p : M → F} {U : ∀ y : M, TangentSpace I y} {x : M} {z : E}
+    (hz : (extChartAt I x).target ∈ 𝓝 z) :
+    (fderiv 𝕜 (p ∘ (extChartAt I x).symm) z)
+        (mpullback 𝓘(𝕜, E) I (extChartAt I x).symm U z) =
+      mvfderiv I p ((extChartAt I x).symm z) (U ((extChartAt I x).symm z)) := by
+  have hr : Set.range I ∈ 𝓝 z := Filter.mem_of_superset hz (extChartAt_target_subset_range x)
+  -- Where the model range is a neighbourhood, derivatives within it are derivatives.
+  have hU : mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm U (Set.range I) z =
+      mpullback 𝓘(𝕜, E) I (extChartAt I x).symm U z := by
+    rw [mpullbackWithin_apply, mpullback_apply, mfderivWithin_of_mem_nhds hr]
+  rw [← fderivWithin_of_mem_nhds hr, ← hU]
+  exact fderivWithin_chart_apply_mpullbackWithin (mem_of_mem_nhds hz)
 
 /-- Near the chart centre within the model range, the coordinate directional derivative
 agrees with the manifold directional derivative composed with the inverse chart. -/

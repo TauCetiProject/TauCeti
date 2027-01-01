@@ -82,6 +82,9 @@ and Labute's action is recovered by precomposing with the inversion of the actin
   `TopologicalAbelianization.map_inclusion_mk_smul`: for normal `R ≤ N`, the map
   `R^{ab} →* N^{ab}` induced by the inclusion is equivariant for conjugation by `G`, and
   intertwines the actions of `G ⧸ R` and `G ⧸ N` along the canonical map `G ⧸ R →* G ⧸ N`.
+* `ContinuousMulEquiv.topologicalAbelianizationCongr_ofSubgroups_smul`: an isomorphism
+  `G ≃ₜ* G'` carrying a normal subgroup `H` onto `H'` intertwines conjugation by `g` on `H^{ab}`
+  and by its image on `H'^{ab}`.
 * `TopologicalAbelianization.topologicalClosure_closure_univ_smul_image_mk_eq_top`: if `N` is
   the closed normal closure of a set `S`, the `(G ⧸ N)`-orbit of the classes of the elements of
   `S` topologically generates `N^{ab}`.
@@ -430,6 +433,23 @@ theorem map_inclusion_mk_smul (h : R ≤ N) (g : G) (x : TopologicalAbelianizati
     map (Subgroup.inclusion h) (Subgroup.continuous_inclusion h) ((g : G ⧸ R) • x) =
       (g : G ⧸ N) • map (Subgroup.inclusion h) (Subgroup.continuous_inclusion h) x := by
   rw [map_inclusion_quotient_smul, QuotientGroup.map_mk, MonoidHom.id_apply]
+
+/-- **Conjugation commutes with the isomorphism of abelianizations induced by an isomorphism.** A
+topological group isomorphism `e : G ≃ₜ* G'` carrying a normal subgroup `H` onto the normal
+subgroup `H'` intertwines conjugation by `g` on `H^{ab}` and conjugation by `e g` on `H'^{ab}`. -/
+theorem _root_.ContinuousMulEquiv.topologicalAbelianizationCongr_ofSubgroups_smul {G' : Type*}
+    [Group G'] [TopologicalSpace G'] [IsTopologicalGroup G'] (e : G ≃ₜ* G') {H : Subgroup G}
+    {H' : Subgroup G'} (eH : H.map e.toMulEquiv.toMonoidHom = H') [H.Normal] [H'.Normal] (g : G)
+    (x : TopologicalAbelianization H) :
+    (e.ofSubgroups H H' eH).topologicalAbelianizationCongr (ConjAct.toConjAct g • x) =
+      ConjAct.toConjAct (e g) • (e.ofSubgroups H H' eH).topologicalAbelianizationCongr x := by
+  induction x using QuotientGroup.induction_on with | H h => ?_
+  rw [MulAction.Quotient.smul_mk, ContinuousMulEquiv.topologicalAbelianizationCongr_mk,
+    ContinuousMulEquiv.topologicalAbelianizationCongr_mk, MulAction.Quotient.smul_mk]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [ContinuousMulEquiv.coe_ofSubgroups_apply, ConjAct.Subgroup.val_conj_smul,
+    ConjAct.Subgroup.val_conj_smul, ContinuousMulEquiv.coe_ofSubgroups_apply,
+    ConjAct.toConjAct_smul, ConjAct.toConjAct_smul, map_mul, map_mul, map_inv]
 
 end Conjugation
 

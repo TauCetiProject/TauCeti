@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Kernel
 
 /-!
-# Rational points of closed subgroups on adelic points
+# Adelic points of closed subgroups
 
 Let `H` be a commutative Hopf algebra over the fraction field `K` of a Dedekind domain `R`, and let
 `I` be a Hopf ideal of `H`, cutting out the closed subgroup scheme `Spec (H ⧸ I)` of `G = Spec H`.
@@ -18,6 +20,9 @@ point kills `I` after extending its coefficients to `𝔸_K` exactly when it kil
 since `K → 𝔸_K` is injective. This needs `𝔸_K` nontrivial, which holds for number fields; for
 `R = K = 𝔽_p` there are no places and `𝔸_K` is the zero ring.
 
+If `G = N ⋊ M` for a normal closed subgroup `N` and a closed subgroup `M`, then every adelic point
+of `G` is uniquely a product of adelic points of `N` and of `M`.
+
 ## Main declarations
 
 * `TauCeti.AdelicPoints.diagonal_mem_quotientPointsSubgroup_iff`: a rational point lies in the
@@ -25,6 +30,8 @@ since `K → 𝔸_K` is injective. This needs `𝔸_K` nontrivial, which holds f
 * `TauCeti.AdelicPoints.comap_diagonal_quotientPointsSubgroup`,
   `TauCeti.AdelicPoints.map_diagonal_quotientPointsSubgroup`: the same statement as a preimage and
   as an image under the rational diagonal.
+* `TauCeti.HopfIdeal.IsComplement.isComplement'_adelicPoints`: the adelic points of a normal closed
+  subgroup and of a complement are complementary subgroups.
 -/
 
 public section
@@ -67,5 +74,18 @@ theorem map_diagonal_quotientPointsSubgroup (I : HopfIdeal K H) :
   rw [← comap_diagonal_quotientPointsSubgroup R K H I, Subgroup.map_comap_eq, inf_comm]
 
 end AdelicPoints
+
+/-- Let `P = N ⋊ M`. Every adelic point of `P` is uniquely a product `n m` of adelic points `n` of
+`N` and `m` of `M`. This is `TauCeti.HopfIdeal.IsComplement.isComplement'_quotientPointsSubgroup`
+with the ambient group written as `TauCeti.AdelicPoints`, which carries the adelic topology, so that
+results on complementary subgroups of topological groups apply. -/
+theorem HopfIdeal.IsComplement.isComplement'_adelicPoints (R : Type*) [CommRing R]
+    [IsDedekindDomain R] {K : Type u} [Field K] [Algebra R K] [IsFractionRing R K]
+    {P : _root_.CommHopfAlgCat.{u} K} {I J : HopfIdeal K P} (hIJ : I.IsComplement J)
+    (hI : I.IsNormal) :
+    Subgroup.IsComplement' (G := AdelicPoints R K P)
+      (quotientPointsSubgroup P I (CommAlgCat.of K (AdeleRing R K)))
+      (quotientPointsSubgroup P J (CommAlgCat.of K (AdeleRing R K))) :=
+  (hIJ.isComplement'_quotientPointsSubgroup hI.toIdeal_eq_span_coinvariants_counit_eq_zero _).symm
 
 end TauCeti
