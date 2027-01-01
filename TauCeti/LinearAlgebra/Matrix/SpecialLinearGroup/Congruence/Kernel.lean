@@ -186,7 +186,8 @@ theorem congruenceKernel_eq_bot_iff_of_finite [Finite A] :
   have hη := ProfiniteCompletion.etaFn_bijective_of_finite (SpecialLinearGroup n A)
   rw [Subgroup.eq_bot_iff_forall, hη.surjective.forall]
   exact forall_congr' fun γ ↦
-    imp_congr etaFn_mem_congruenceKernel_iff (ProfiniteCompletion.etaFn_one (SpecialLinearGroup n A) ▸ hη.injective.eq_iff)
+    imp_congr etaFn_mem_congruenceKernel_iff
+      (ProfiniteCompletion.etaFn_one (SpecialLinearGroup n A) ▸ hη.injective.eq_iff)
 
 /-- One direction of `RingEquiv.congruenceKernel_eq_bot_iff`. -/
 private theorem congruenceKernel_eq_bot_of_ringEquiv {B : Type*} [CommRing B]
@@ -199,14 +200,13 @@ private theorem congruenceKernel_eq_bot_of_ringEquiv {B : Type*} [CommRing B]
     rw [congruenceKernel_eq_bot_iff_of_finite] at h ⊢
     refine fun γ hγ ↦ (mapEquiv n e).symm.map_eq_one_iff.1 (h _ fun I hI ↦ ?_)
     have := hγ _ (hmap hI)
-    rw [← e.map_specialLinearGroup_ker_map_quotientMk I] at this
-    obtain ⟨δ, hδ, rfl⟩ := this
-    exact ((mapEquiv n e).symm_apply_apply δ).symm ▸ hδ
+    rw [← e.map_specialLinearGroup_ker_map_quotientMk I, ← toMonoidHom_mapEquiv] at this
+    exact Subgroup.mem_map_equiv.1 this
   · have := Ring.HasFiniteQuotients.isDomain_of_infinite A
     have := e.symm.toMulEquiv.isDomain
     rw [congruenceKernel_eq_bot_iff] at h ⊢
     intro H _
-    obtain ⟨I, hI, hIH⟩ := h (H.comap (mapEquiv n e).toMonoidHom) inferInstance
+    obtain ⟨I, hI, hIH⟩ := h (H.comap (map (e : A →+* B))) inferInstance
     refine ⟨I.map (e : A →+* B), hmap hI, ?_⟩
     rw [← e.map_specialLinearGroup_ker_map_quotientMk I]
     exact Subgroup.map_le_iff_le_comap.2 hIH

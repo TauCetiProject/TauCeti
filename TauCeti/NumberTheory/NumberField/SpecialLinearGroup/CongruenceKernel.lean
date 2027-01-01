@@ -21,8 +21,8 @@ import TauCeti.RingTheory.MennickeSymbol.RelativeK1.Kubota
 /-!
 # The congruence subgroup property for `SLₙ` over arithmetic rings
 
-Let `K` be a number field, `A` a localization of `𝓞 K`, for instance the ring of `S`-integers for a
-set `S` of primes, and `n ≥ 3`. The group `SLₙ(A)` has the **congruence subgroup property** if each
+Let `K` be a number field, `A` a nonzero localization of `𝓞 K`, for instance the ring of
+`S`-integers for a set `S` of primes, and `n ≥ 3`. The group `SLₙ(A)` has the **congruence subgroup property** if each
 of its subgroups of finite index contains the principal congruence subgroup of some nonzero level.
 By `TauCeti.SpecialLinearGroup.congruenceKernel_eq_bot_iff`, this means that the congruence kernel
 of `SLₙ(A)` is trivial. This file proves the theorem of Bass, Milnor and Serre that decides when

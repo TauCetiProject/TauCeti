@@ -59,8 +59,9 @@ theorem finite_mennickeGroup : Finite (MennickeGroup I) := by
   have hM := IsLocalization.le_isUnit_submonoid_of_forall_map_ne_top
     (RingOfIntegers.not_isField K) M A (not_exists.1 hv)
   let e := IsLocalization.atUnits (𝓞 K) M hM (S := A)
-  have : IsLocalization.Away (1 : 𝓞 K) A :=
-    IsLocalization.away_of_isUnit_of_bijective _ isUnit_one e.bijective
+  have : IsLocalization.Away (1 : 𝓞 K) (𝓞 K) :=
+    IsLocalization.away_of_isUnit_of_bijective _ isUnit_one Function.bijective_id
+  have : IsLocalization.Away (1 : 𝓞 K) A := IsLocalization.isLocalization_of_algEquiv _ e
   have := isMulFG_specialLinearGroup_of_isLocalization_away (A := A) (1 : 𝓞 K)
   have : Nontrivial A := e.injective.nontrivial
   have := IsLocalization.isDedekindDomain_of_nontrivial M A

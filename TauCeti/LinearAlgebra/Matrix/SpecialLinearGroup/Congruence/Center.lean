@@ -20,8 +20,9 @@ fails, for instance over `ℤ`.
 
 A finite-index subgroup of `SLₙ(A)` contains the relative elementary subgroup `Eₙ(A, I)` of some
 nonzero ideal `I`. The nonzero primes of `A` are maximal, so `A` has stable range at most two, and
-`Eₙ(A, I) = ⁅SLₙ(A), SLₙ(A, I)⁆`. So the principal congruence subgroup of level `I` is central modulo every finite-index normal subgroup that contains `Eₙ(A, I)`, and an
-element of the congruence kernel has its coordinates in the images of these subgroups.
+`Eₙ(A, I) = ⁅SLₙ(A), SLₙ(A, I)⁆`. So the principal congruence subgroup of level `I` is central
+modulo every finite-index normal subgroup that contains `Eₙ(A, I)`, and an element of the congruence
+kernel has its coordinates in the images of these subgroups.
 
 An infinite ring is needed: if `A` is a finite field, then the profinite completion of `SLₙ(A)` is
 `SLₙ(A)` itself, and the only nonzero level is `A`, so the congruence kernel is the whole group.
