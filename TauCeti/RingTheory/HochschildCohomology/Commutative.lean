@@ -35,12 +35,16 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
 
 * `TauCeti.hochschildCommBimoduleCoboundary`: the Hochschild coboundary of a commutative algebra,
   as an `R`-linear map.
+* `TauCeti.hochschildCommBimoduleCocycles`, `TauCeti.hochschildCommBimoduleCoboundaries`: the
+  Hochschild cocycles and coboundaries of a commutative algebra, as `R`-modules.
 * `TauCeti.hochschildCommBimoduleCochainComplex`: the Hochschild cochain complex of a commutative
   algebra, as a complex of `R`-modules.
 * `TauCeti.hochschildCommBimoduleCochainComplexXIso`: its term of degree `n` is the module of
   `n`-cochains.
 * `TauCeti.hochschildCommBimoduleCohomology`: Hochschild cohomology of a commutative algebra, as an
   `R`-module.
+* `TauCeti.hochschildCommBimoduleCohomology.mk`: the class of a Hochschild cocycle, as an
+  `R`-linear map.
 * `TauCeti.hochschildCommBimoduleCochainComplexRestrictScalarsIso`: restricting scalars along
   `k → R` recovers the Hochschild cochain complex over `k`.
 * `TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso`: restricting scalars along `k → R`
@@ -56,6 +60,9 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
   of `R` on values.
 * `TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ`: the identification
   of cohomology sends the class of a cycle to the Hochschild cohomology class of the same cocycle.
+* `TauCeti.hochschildCommBimoduleCohomology.mk_surjective`,
+  `TauCeti.hochschildCommBimoduleCohomology.mk_eq_mk_iff`: every class is the class of a cocycle,
+  and two cocycles have the same class exactly when they differ by a coboundary.
 
 ## References
 
@@ -117,6 +124,41 @@ theorem restrictScalars_hochschildCommBimoduleCoboundary (n : ℕ) :
     (hochschildCommBimoduleCoboundary k R M n).restrictScalars k =
       hochschildBimoduleCoboundary k R M n :=
   (rfl)
+
+/-- The Hochschild `n`-cocycles of a commutative algebra, as an `R`-submodule of the cochains. They
+are the elements of `TauCeti.hochschildBimoduleCocycles`
+(`TauCeti.mem_hochschildCommBimoduleCocycles_iff`). -/
+def hochschildCommBimoduleCocycles (n : ℕ) : Submodule R ((Fin n → R) →ₘₗ[k] M) :=
+  LinearMap.ker (hochschildCommBimoduleCoboundary k R M n)
+
+/-- The Hochschild `n`-coboundaries of a commutative algebra, as an `R`-submodule of the cochains.
+They are the elements of `TauCeti.hochschildBimoduleCoboundaries`
+(`TauCeti.mem_hochschildCommBimoduleCoboundaries_iff`). -/
+def hochschildCommBimoduleCoboundaries : (n : ℕ) → Submodule R ((Fin n → R) →ₘₗ[k] M)
+  | 0 => ⊥
+  | n + 1 => LinearMap.range (hochschildCommBimoduleCoboundary k R M n)
+
+variable {k R M}
+
+/-- The cocycles of a commutative algebra over `R` and over `k` are the same cochains. -/
+@[simp]
+theorem mem_hochschildCommBimoduleCocycles_iff {n : ℕ} {ψ : (Fin n → R) →ₘₗ[k] M} :
+    ψ ∈ hochschildCommBimoduleCocycles k R M n ↔ ψ ∈ hochschildBimoduleCocycles k R M n := by
+  rw [hochschildCommBimoduleCocycles, LinearMap.mem_ker, hochschildCommBimoduleCoboundary_apply,
+    mem_hochschildBimoduleCocycles_iff]
+
+/-- The coboundaries of a commutative algebra over `R` and over `k` are the same cochains. -/
+@[simp]
+theorem mem_hochschildCommBimoduleCoboundaries_iff {n : ℕ} {ψ : (Fin n → R) →ₘₗ[k] M} :
+    ψ ∈ hochschildCommBimoduleCoboundaries k R M n ↔
+      ψ ∈ hochschildBimoduleCoboundaries k R M n := by
+  cases n with
+  | zero =>
+    rw [hochschildCommBimoduleCoboundaries, hochschildBimoduleCoboundaries_zero,
+      Submodule.mem_bot, Submodule.mem_bot]
+  | succ n =>
+    simp only [hochschildCommBimoduleCoboundaries, LinearMap.mem_range,
+      hochschildCommBimoduleCoboundary_apply, mem_hochschildBimoduleCoboundaries_succ_iff]
 
 end Coboundary
 
@@ -233,6 +275,88 @@ theorem hochschildCommBimoduleCochainComplexRestrictScalarsIso_inv_f_apply (n : 
 noncomputable abbrev hochschildCommBimoduleCohomology (n : ℕ) : ModuleCat.{max v w} R :=
   (hochschildCommBimoduleCochainComplex k R M).homology n
 
+private theorem mem_hochschildCommBimoduleCocycles_iff_complex (n : ℕ)
+    (ψ : (Fin n → R) →ₘₗ[k] M) :
+    ψ ∈ hochschildCommBimoduleCocycles k R M n ↔
+      (hochschildCommBimoduleCochainComplex k R M).d n (n + 1)
+        ((hochschildCommBimoduleCochainComplexXIso k R M n).inv ψ) = 0 :=
+  ((hochschildCommBimoduleCochainComplex k R M).moduleCat_d_inv_eq_zero_iff
+    (hochschildCommBimoduleCoboundary k R M) (hochschildCommBimoduleCochainComplex_d k R M) ψ).symm
+
+private theorem mem_hochschildCommBimoduleCoboundaries_iff_complex (n : ℕ)
+    (ψ : (Fin n → R) →ₘₗ[k] M) :
+    ψ ∈ hochschildCommBimoduleCoboundaries k R M n ↔
+      ∃ y : (hochschildCommBimoduleCochainComplex k R M).X ((ComplexShape.up ℕ).prev n),
+        (hochschildCommBimoduleCochainComplex k R M).d ((ComplexShape.up ℕ).prev n) n y =
+          (hochschildCommBimoduleCochainComplexXIso k R M n).inv ψ :=
+  (hochschildCommBimoduleCochainComplex k R M).moduleCat_mem_iff_exists_d_eq_inv
+    (hochschildCommBimoduleCoboundaries k R M) (hochschildCommBimoduleCoboundary k R M)
+    (hochschildCommBimoduleCochainComplex_d k R M) rfl (fun _ ↦ rfl) n ψ
+
+variable {k R M} in
+/-- Every Hochschild cocycle is the underlying cochain of a cycle of the Hochschild cochain complex
+of `R`-modules. -/
+theorem exists_iCycles_hochschildCommBimoduleCochainComplex_eq {n : ℕ}
+    (ψ : hochschildCommBimoduleCocycles k R M n) :
+    ∃ z : (hochschildCommBimoduleCochainComplex k R M).cycles n,
+      (hochschildCommBimoduleCochainComplexXIso k R M n).hom
+        ((hochschildCommBimoduleCochainComplex k R M).iCycles n z) = ψ :=
+  ⟨(hochschildCommBimoduleCochainComplex k R M).moduleCatCyclesMk _ (n + 1)
+      (CochainComplex.next ℕ n)
+      ((mem_hochschildCommBimoduleCocycles_iff_complex k R M n ψ).1 ψ.property), by
+    rw [HomologicalComplex.iCycles_moduleCatCyclesMk, Iso.inv_hom_id_apply]⟩
+
+namespace hochschildCommBimoduleCohomology
+
+/-- The class in `HHⁿ(R, M)` of a Hochschild cocycle of a commutative algebra, as an `R`-linear
+map. -/
+noncomputable def mk (n : ℕ) :
+    hochschildCommBimoduleCocycles k R M n →ₗ[R] hochschildCommBimoduleCohomology k R M n :=
+  (hochschildCommBimoduleCochainComplex k R M).moduleCatCohomologyClassOfIso
+    (fun n ↦ (Fin n → R) →ₘₗ[k] M) (hochschildCommBimoduleCocycles k R M)
+    (hochschildCommBimoduleCochainComplexXIso k R M)
+    (mem_hochschildCommBimoduleCocycles_iff_complex k R M) n
+
+/-- The class of a Hochschild cocycle `ψ` is the homology class of any cycle of the Hochschild
+cochain complex of `R`-modules whose underlying cochain is `ψ`. -/
+theorem mk_eq_homologyπ {n : ℕ} (ψ : hochschildCommBimoduleCocycles k R M n)
+    (z : (hochschildCommBimoduleCochainComplex k R M).cycles n)
+    (hz : (hochschildCommBimoduleCochainComplexXIso k R M n).hom
+      ((hochschildCommBimoduleCochainComplex k R M).iCycles n z) = ψ) :
+    mk k R M n ψ = (hochschildCommBimoduleCochainComplex k R M).homologyπ n z :=
+  (hochschildCommBimoduleCochainComplex k R M).moduleCatCohomologyClassOfIso_eq_homologyπ
+    (fun n ↦ (Fin n → R) →ₘₗ[k] M) (hochschildCommBimoduleCocycles k R M)
+    (hochschildCommBimoduleCochainComplexXIso k R M)
+    (mem_hochschildCommBimoduleCocycles_iff_complex k R M) ψ z hz
+
+/-- Every class in `HHⁿ(R, M)` is the class of a Hochschild cocycle. -/
+theorem mk_surjective (n : ℕ) : Function.Surjective (mk k R M n) :=
+  (hochschildCommBimoduleCochainComplex k R M).moduleCatCohomologyClassOfIso_surjective
+    (fun n ↦ (Fin n → R) →ₘₗ[k] M) (hochschildCommBimoduleCocycles k R M)
+    (hochschildCommBimoduleCochainComplexXIso k R M)
+    (mem_hochschildCommBimoduleCocycles_iff_complex k R M) n
+
+/-- A Hochschild cocycle has zero class exactly when it is a Hochschild coboundary. -/
+@[simp]
+theorem mk_eq_zero_iff (n : ℕ) (ψ : hochschildCommBimoduleCocycles k R M n) :
+    mk k R M n ψ = 0 ↔
+      (ψ : (Fin n → R) →ₘₗ[k] M) ∈ hochschildBimoduleCoboundaries k R M n :=
+  ((hochschildCommBimoduleCochainComplex k R M).moduleCatCohomologyClassOfIso_eq_zero_iff
+    (fun n ↦ (Fin n → R) →ₘₗ[k] M) (hochschildCommBimoduleCocycles k R M)
+    (hochschildCommBimoduleCoboundaries k R M) (hochschildCommBimoduleCochainComplexXIso k R M)
+    (mem_hochschildCommBimoduleCocycles_iff_complex k R M)
+    (mem_hochschildCommBimoduleCoboundaries_iff_complex k R M) n ψ).trans
+    mem_hochschildCommBimoduleCoboundaries_iff
+
+/-- Two Hochschild cocycles have the same class exactly when they differ by a Hochschild
+coboundary. -/
+theorem mk_eq_mk_iff (n : ℕ) (ψ φ : hochschildCommBimoduleCocycles k R M n) :
+    mk k R M n ψ = mk k R M n φ ↔
+      (ψ : (Fin n → R) →ₘₗ[k] M) - φ ∈ hochschildBimoduleCoboundaries k R M n := by
+  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
+
+end hochschildCommBimoduleCohomology
+
 /-- Restricting scalars along `k → R` turns Hochschild cohomology of a commutative algebra, an
 `R`-module, back into Hochschild cohomology over `k`. Restriction of scalars is exact, so it
 commutes with cohomology, and it carries the Hochschild cochain complex of `R`-modules to the one
@@ -315,6 +439,21 @@ theorem hochschildCommBimoduleCochainComplexXIso_hom_iCycles_hochschildCommCocyc
     Iso.inv_hom_id_apply]
 
 end Derivation
+
+variable {k R M} in
+/-- Restricting scalars and identifying sends the class of a Hochschild cocycle in `HHⁿ(R, M)`, as
+an `R`-module, to its Hochschild cohomology class over `k`. -/
+@[simp]
+theorem hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_mk {n : ℕ}
+    (ψ : hochschildCommBimoduleCocycles k R M n) :
+    (hochschildCommBimoduleCohomologyRestrictScalarsIso k R M n).hom
+        (hochschildCommBimoduleCohomology.mk k R M n ψ) =
+      hochschildBimoduleCohomology.mk k R M n
+        ⟨ψ, mem_hochschildCommBimoduleCocycles_iff.1 ψ.property⟩ := by
+  obtain ⟨z, hz⟩ := exists_iCycles_hochschildCommBimoduleCochainComplex_eq ψ
+  rw [hochschildCommBimoduleCohomology.mk_eq_homologyπ k R M ψ z hz,
+    hochschildCommBimoduleCohomologyRestrictScalarsIso_hom_homologyπ]
+  exact congrArg _ (Subtype.ext hz)
 
 section Coefficients
 

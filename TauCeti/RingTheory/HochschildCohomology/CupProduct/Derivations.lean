@@ -34,6 +34,8 @@ multiplies its class by the sign of the permutation, and the determinant cocycle
   products.
 * `TauCeti.detCochain_eq_sum_cupDerivations`: the determinant cochain is the signed sum of cup
   products.
+* `TauCeti.alternatization_cupDerivations_apply`: the determinant cochain is the alternatization of
+  the cup product in the algebra elements.
 * `TauCeti.cupDerivations_comp_perm_sub_mem_coboundaries`: permuting the factors multiplies the
   class by the sign.
 * `TauCeti.detCochain_sub_factorial_smul_cupDerivations_mem_coboundaries`: the determinant cocycle
@@ -114,6 +116,15 @@ theorem detCochain_eq_sum_cupDerivations (derivs : Fin n → Derivation k A A) :
   ext a
   rw [detCochain_apply, ← Matrix.det_transpose, Matrix.det_apply, sum_apply]
   simp [Units.smul_def]
+
+/-- **The determinant cochain is the alternatization of the cup product**:
+`∑_σ sgn(σ) D₁(a_σ(1)) ⋯ Dₙ(a_σ(n)) = det (Dⱼ aᵢ)`. -/
+@[simp]
+theorem alternatization_cupDerivations_apply (derivs : Fin n → Derivation k A A)
+    (a : Fin n → A) :
+    MultilinearMap.alternatization (cupDerivations derivs) a =
+      (Matrix.of fun i j ↦ derivs j (a i)).det := by
+  simp [MultilinearMap.alternatization_apply, Matrix.det_apply]
 
 end Cochain
 
