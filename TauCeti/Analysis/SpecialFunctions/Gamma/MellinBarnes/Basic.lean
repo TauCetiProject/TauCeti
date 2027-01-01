@@ -138,6 +138,70 @@ theorem integral_cpow_mul_one_add_cpow_neg {s a : ℂ} (hs : 0 < s.re) (hsa : s.
       Gamma s * Gamma (a - s) / Gamma a := by
   simpa [mellin] using (hasMellin_one_add_cpow_neg hs hsa).2
 
+private theorem cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg {u : ℝ} (hu : -1 < u) (b p q w : ℂ) :
+    (u : ℂ) ^ p * (1 + (u : ℂ)) ^ q *
+        (b * (1 + (u : ℂ))) ^ (-w) =
+      b ^ (-w) * ((u : ℂ) ^ p * (1 + (u : ℂ)) ^ (q - w)) := by
+  have hu1 : 0 < 1 + u := by linarith
+  have hn : (1 + (u : ℂ)) ≠ 0 := by
+    simpa only [ofReal_add, ofReal_one] using ofReal_ne_zero.mpr hu1.ne'
+  have hsplit : (b * (1 + (u : ℂ))) ^ (-w) =
+      (1 + (u : ℂ)) ^ (-w) * b ^ (-w) := by
+    have hc : 1 + (u : ℂ) = ((1 + u : ℝ) : ℂ) := by push_cast; rfl
+    rw [hc, mul_ofReal_cpow _ hu1.le, mul_comm]
+  have hpower : (1 + (u : ℂ)) ^ q * (1 + (u : ℂ)) ^ (-w) =
+      (1 + (u : ℂ)) ^ (q - w) := by
+    rw [← cpow_add _ _ hn, sub_eq_add_neg]
+  rw [hsplit, ← hpower]
+  ring
+
+/-- The norm of the weighted beta amplitude times the real power of `b(1 + u)`
+is integrable on the positive half-line for any real scale `b` when
+`-1 < Re p` and `Re p + Re q + 1 < Re w`. -/
+theorem integrableOn_norm_cpow_mul_one_add_cpow_mul_rpow (b : ℝ) {p q w : ℂ}
+    (hp : -1 < p.re) (hpqw : p.re + q.re + 1 < w.re) :
+    IntegrableOn (fun u : ℝ ↦ ‖(u : ℂ) ^ p * (1 + (u : ℂ)) ^ q‖ *
+      (b * (1 + u)) ^ (-w.re)) (Ioi 0) := by
+  have hp1 : 0 < (p + 1).re := by simp only [add_re, one_re]; linarith
+  have hpa : (p + 1).re < (w - q).re := by simp only [add_re, one_re, sub_re]; linarith
+  have hB := integrableOn_cpow_mul_one_add_cpow_neg hp1 hpa
+  rw [add_sub_cancel_right, neg_sub] at hB
+  refine IntegrableOn.congr_fun (hB.norm.const_mul (b ^ (-w.re))) ?_ measurableSet_Ioi
+  intro u hu
+  have hu' := mem_Ioi.mp hu
+  have hu1 : 0 < 1 + u := by linarith
+  have hu₀ : -1 < u := by linarith
+  have h := congrArg norm (cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg hu₀ 1 p q w)
+  simp only [one_mul, one_cpow] at h
+  have hcast : 1 + (u : ℂ) = ((1 + u : ℝ) : ℂ) := by push_cast; rfl
+  rw [norm_mul, hcast, norm_cpow_eq_rpow_re_of_pos hu1, neg_re] at h
+  rw [← hcast] at h
+  simp only [← h]
+  have hscale : (b * (1 + u)) ^ (-w.re) =
+      b ^ (-w.re) * (1 + u) ^ (-w.re) := by
+    rcases le_or_gt 0 b with hb | hb
+    · exact Real.mul_rpow hb hu1.le
+    · rw [Real.rpow_def_of_neg (mul_neg_of_neg_of_pos hb hu1), Real.rpow_def_of_neg hb,
+        Real.rpow_def_of_pos hu1, Real.log_mul hb.ne hu1.ne', add_mul, Real.exp_add]
+      ring
+  rw [hscale]
+  ring
+
+/-- The weighted second-kind beta integral for any complex scale `b`, provided
+`-1 < Re p` and `Re p + Re q + 1 < Re w`. -/
+theorem integral_cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg (b : ℂ) {p q w : ℂ}
+    (hp : -1 < p.re) (hpqw : p.re + q.re + 1 < w.re) :
+    (∫ u in Ioi (0 : ℝ), (u : ℂ) ^ p * (1 + (u : ℂ)) ^ q *
+        (b * (1 + (u : ℂ))) ^ (-w)) =
+      b ^ (-w) * (Gamma (p + 1) * Gamma (w - q - (p + 1)) / Gamma (w - q)) := by
+  have hp1 : 0 < (p + 1).re := by simp only [add_re, one_re]; linarith
+  have hpa : (p + 1).re < (w - q).re := by simp only [add_re, one_re, sub_re]; linarith
+  have hB := integral_cpow_mul_one_add_cpow_neg hp1 hpa
+  rw [add_sub_cancel_right, neg_sub] at hB
+  rw [← hB, ← integral_const_mul]
+  refine setIntegral_congr_fun measurableSet_Ioi fun u hu ↦ ?_
+  exact cpow_mul_one_add_cpow_mul_mul_one_add_cpow_neg (by linarith [mem_Ioi.mp hu]) b p q w
+
 /-- The scaled Beta integral of the second kind: for `t > 0` and `0 < Re s < Re a`, the Mellin
 transform of `x ↦ (1 + x t)^{-a}` at `s` is `t^{-s} Γ(s) Γ(a - s) / Γ(a)`. -/
 theorem hasMellin_one_add_mul_cpow_neg {s a : ℂ} (hs : 0 < s.re) (hsa : s.re < a.re)
