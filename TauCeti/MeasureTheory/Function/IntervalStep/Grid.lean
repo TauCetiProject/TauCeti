@@ -32,8 +32,9 @@ times the sum of `‖f (u 0)‖` and the variation of `f` along the grid.
   each point of `I` where `f` is continuous within `I`, and to zero outside `I`.
 * `LocallyBoundedVariationOn.exists_ae_tendsto_gridStep`: if `f` has locally bounded variation on
   `I`, then the step functions converge almost everywhere to the function equal to `f` on `I` and to
-  zero outside `I`, for every measure for which points are null sets. The topology of the target may
-  be coarser than that of its extended distance.
+  zero outside `I`, for every measure for which points are null sets. The target is an additive
+  commutative group that is also a `WeakPseudoEMetricSpace`, whose topology may be coarser than that
+  of its extended distance.
 
 Unlike the uniform sampling `MeasureTheory.intervalStep`, the grids may be arbitrary and the
 interval need not be bounded or closed.

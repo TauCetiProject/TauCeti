@@ -20,10 +20,10 @@ the same value at `x` and `y`, the function is constant on `s ∩ [x, y]`
 (`LocallyBoundedVariationOn.eqOn_of_variationOnFromTo_eq`). For locally bounded-variation
 functions, continuity of cumulative variation is equivalent to continuity of the function
 (`LocallyBoundedVariationOn.continuousWithinAt_variationOnFromTo_iff`). That continuity of
-cumulative variation implies continuity of the function is proved for every target whose topology is
-at most as fine as that of its extended distance
-(`LocallyBoundedVariationOn.continuousWithinAt_of_variationOnFromTo`). Hence the function has at
-most countably many discontinuities relative to `s`
+cumulative variation implies continuity of the function is proved for every target that is a
+`WeakPseudoEMetricSpace`, such as `ℝ≥0∞`, whose topology may be coarser than that of its extended
+distance (`LocallyBoundedVariationOn.continuousWithinAt_of_variationOnFromTo`). Hence the function
+has at most countably many discontinuities relative to `s`
 (`LocallyBoundedVariationOn.countable_not_continuousWithinAt`). On a closed interval `[c, d] ⊆ s` on
 which the function is continuous, cumulative variation is continuous
 (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`). On an interval `[c, x] ⊆ s`
@@ -326,8 +326,8 @@ theorem continuousWithinAt_of_variationOnFromTo (hf : LocallyBoundedVariationOn 
   exact hlim.mono_right (nhds_mono WeakPseudoEMetricSpace.topology_le)
 
 /-- A function of locally bounded variation on `s` is continuous within `s` at all but countably
-many points of `s`. The topology of the target may be coarser than that of its extended distance,
-as for `ℝ≥0∞`. -/
+many points of `s`. The target is a `WeakPseudoEMetricSpace`, such as `ℝ≥0∞`, whose topology may be
+coarser than that of its extended distance. -/
 theorem countable_not_continuousWithinAt [OrderTopology α] (hf : LocallyBoundedVariationOn f s) :
     {x ∈ s | ¬ContinuousWithinAt f s x}.Countable := by
   rcases s.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
