@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.Complex.ReImTopology
+import Mathlib.Analysis.SpecificLimits.RCLike
+import Mathlib.Topology.Bornology.BoundedOperation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -251,12 +253,8 @@ theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := 
 /-- The real part of `log (z + t)` tends to `+∞` as `t → +∞`. -/
 theorem tendsto_re_log_add_ofReal_atTop (z : ℂ) :
     Tendsto (fun t : ℝ ↦ (log (z + t)).re) atTop atTop := by
-  have h : Tendsto (fun t : ℝ ↦ z + t) atTop (cobounded ℂ) := by
-    refine tendsto_norm_atTop_iff_cobounded.1 (tendsto_atTop_mono (fun t ↦ ?_)
-      (tendsto_atTop_add_const_left atTop (-‖z‖) tendsto_id))
-    have h := norm_sub_norm_le (t : ℂ) (-z)
-    rw [norm_neg, sub_neg_eq_add, add_comm (t : ℂ) z, norm_real] at h
-    linarith [Real.le_norm_self t, id_eq t]
+  have h : Tendsto (fun t : ℝ ↦ z + t) atTop (cobounded ℂ) :=
+    (tendsto_const_add_cobounded z).comp (RCLike.tendsto_ofReal_atTop_cobounded ℂ)
   exact tendsto_comap_iff.1 (tendsto_log_cobounded.comp h)
 
 /-- The imaginary part of `log (z + t)` tends to `0` as `t → +∞`. -/
@@ -265,13 +263,13 @@ theorem tendsto_im_log_add_ofReal_atTop (z : ℂ) :
   have h : Tendsto (fun t : ℝ ↦ 1 + z * ((t⁻¹ : ℝ) : ℂ)) atTop (𝓝 1) := by
     simpa using (((continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero).const_mul
       z).const_add 1
-  have harg := (continuousAt_arg one_mem_slitPlane).tendsto.comp h
-  rw [arg_one] at harg
-  refine harg.congr' ?_
+  simp only [log_im]
+  rw [← arg_one]
+  refine tendsto_arg_of_tendsto_ofReal_mul (c := fun t ↦ t⁻¹) one_mem_slitPlane
+    ((eventually_gt_atTop 0).mono fun _ ht ↦ inv_pos.mpr ht) (h.congr' ?_)
   filter_upwards [eventually_gt_atTop 0] with t ht
   have ht0 : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
-  rw [Function.comp_apply, log_im, ← arg_ofReal_mul ht, ofReal_inv]
-  congr 1
+  rw [ofReal_inv]
   field_simp
   ring
 

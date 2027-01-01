@@ -14,6 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+
 /-!
 # The upper incomplete Gamma function on the logarithmic plane
 
@@ -558,5 +560,28 @@ theorem tendsto_upperIncompleteGamma_neg_sub_mul_I (a : ℂ) {x : ℝ} (hx : 0 <
       nhdsWithin_le_nhds
   · filter_upwards [self_mem_nhdsWithin] with y hy
     simpa using hy
+
+/-- On the slit plane the derivative in `z` of `e^{ca} Γ(a, z e^{-c})` is
+`−z^{a−1} e^{−z e^{−c}}`, with Γ evaluated on the logarithmic plane at `log z − c`. -/
+theorem hasDerivAt_exp_mul_upperIncompleteGammaLog_log_sub (a c : ℂ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
+    HasDerivAt (fun u ↦ cexp (c * a) * upperIncompleteGammaLog a (Complex.log u - c))
+      (-(z ^ (a - 1) * cexp (-(z * cexp (-c))))) z := by
+  have hz0 := slitPlane_ne_zero hz
+  have h := ((hasDerivAt_upperIncompleteGammaLog a (Complex.log z - c)).comp z
+    ((Complex.hasDerivAt_log hz).sub_const c)).const_mul (cexp (c * a))
+  refine h.congr_deriv ?_
+  have hexp : cexp (Complex.log z - c) = z * cexp (-c) := by
+    rw [sub_eq_add_neg, Complex.exp_add, Complex.exp_log hz0]
+  have hsplit : cexp (a * (Complex.log z - c) - z * cexp (-c)) =
+      cexp (-(c * a)) * z ^ a * cexp (-(z * cexp (-c))) := by
+    rw [cpow_def_of_ne_zero hz0, ← Complex.exp_add, ← Complex.exp_add]
+    ring_nf
+  have hc : cexp (c * a) * cexp (-(c * a)) = 1 := by
+    rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+  have hpow : z ^ (a - 1) = z ^ a * z⁻¹ := by
+    rw [cpow_sub _ _ hz0, cpow_one, div_eq_mul_inv]
+  rw [hexp, hsplit, hpow]
+  linear_combination -(z ^ a * cexp (-(z * cexp (-c))) * z⁻¹) * hc
 
 end Complex

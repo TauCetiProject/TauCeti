@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
+import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Complex.SlitPlane
+
 /-!
 # Interval integrals of complex powers
 
@@ -66,3 +69,58 @@ theorem integral_segment_const_cpow (c z : ℂ) {a : ℂ} (ha : a ≠ 1) :
   field_simp
 
 end Complex
+
+open Complex Filter MeasureTheory Set
+open scoped Topology
+
+namespace TauCeti
+
+/-- If `F` tends to `0` along the ray `z + t`, `z ∈ slitPlane`, and has the derivative
+`−u^{a−1} f(u)` on the slit plane, then `∫₀^T (z + t)^{a−1} f(z + t) dt → F(z)`. -/
+theorem tendsto_integral_cpow_mul_atTop {a z : ℂ} (hz : z ∈ slitPlane) {F f : ℂ → ℂ}
+    (hF : ∀ u ∈ slitPlane, HasDerivAt F (-(u ^ (a - 1) * f u)) u)
+    (hlim : Tendsto (fun t : ℝ ↦ F (z + t)) atTop (𝓝 0)) :
+    Tendsto (fun T : ℝ ↦ ∫ t in (0 : ℝ)..T, (z + t) ^ (a - 1) * f (z + t)) atTop (𝓝 (F z)) := by
+  have hmem {t : ℝ} (ht : 0 ≤ t) : z + t ∈ slitPlane := add_ofReal_mem_slitPlane hz ht
+  have h := hlim.const_sub (F z)
+  rw [sub_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  have hderiv (t : ℝ) (ht : t ∈ uIcc 0 T) :
+      HasDerivAt (fun t : ℝ ↦ -F (z + t)) ((z + t) ^ (a - 1) * f (z + t)) t := by
+    rw [uIcc_of_le hT] at ht
+    exact ((hF _ (hmem ht.1)).comp_const_add z (t : ℂ)).comp_ofReal.fun_neg.congr_deriv
+      (neg_neg _)
+  -- the integrand is `−F′` along the ray, and `F′` is holomorphic
+  have hcont : ContinuousOn (fun t : ℝ ↦ (z + t) ^ (a - 1) * f (z + t)) (uIcc 0 T) := by
+    have hF' : ContinuousOn (deriv F) slitPlane := (DifferentiableOn.deriv (fun u hu ↦
+      (hF u hu).differentiableAt.differentiableWithinAt) isOpen_slitPlane).continuousOn
+    rw [uIcc_of_le hT]
+    refine (hF'.neg.comp (by fun_prop : ContinuousOn (fun t : ℝ ↦ z + (t : ℂ)) (Icc 0 T))
+      fun t ht ↦ hmem ht.1).congr fun t ht ↦ ?_
+    simp [(hF _ (hmem ht.1)).deriv]
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable]
+  simp only [ofReal_zero, add_zero]
+  ring
+
+/-- The segment integral of `t^{a−1} f(t)` in terms of the integral over `[0, 1]`. -/
+theorem integral_segment_cpow_mul (a z : ℂ) (f : ℂ → ℂ) :
+    ∫ s in (0 : ℝ)..1, z * ((s : ℂ) * z) ^ (a - 1) * f (s * z) =
+      z * z ^ (a - 1) * ∫ s in (0 : ℝ)..1, (s : ℂ) ^ (a - 1) * f (s * z) := by
+  rw [← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.integral_congr_uIoo fun s hs ↦ ?_
+  rw [uIoo_of_le zero_le_one] at hs
+  simp only [ofReal_mul_cpow hs.1.le]
+  ring
+
+end TauCeti
+
+/-- Integrability of `s^{a−1} f(s z)` on `[0, 1]` implies integrability of the
+parametrized segment integrand `z (s z)^{a−1} f(s z)` there. -/
+theorem IntervalIntegrable.segment_cpow_mul {a z : ℂ} {f : ℂ → ℂ}
+    (h : IntervalIntegrable (fun s : ℝ ↦ (s : ℂ) ^ (a - 1) * f (s * z)) volume 0 1) :
+    IntervalIntegrable (fun s : ℝ ↦ z * ((s : ℂ) * z) ^ (a - 1) * f (s * z)) volume 0 1 := by
+  refine (h.const_mul (z * z ^ (a - 1))).congr fun s hs ↦ ?_
+  rw [uIoc_of_le zero_le_one] at hs
+  simp only [ofReal_mul_cpow hs.1.le]
+  ring
