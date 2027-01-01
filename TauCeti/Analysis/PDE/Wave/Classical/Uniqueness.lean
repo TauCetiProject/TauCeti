@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Wave.Classical.Forced
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.FinitePropagation
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.WaveSystem
+import TauCeti.Analysis.PDE.Wave.Operator
 
 /-!
 # Uniqueness of classical solutions of the wave equation
@@ -94,9 +96,9 @@ private theorem eq_zero_of_deriv_deriv_eq_laplacian {n : ℕ}
   have h0T : (0 : ℝ) ∈ Icc 0 T := left_mem_Icc.2 hT.le
   -- The initial gradient vanishes, so the gradient vanishes on the slab.
   have hinit (y v : EuclideanSpace ℝ (Fin n)) : fderivWithin ℝ (uncurry w) S (0, y) (0, v) = 0 := by
-    have h := (hd 0 h0T y).comp_hasFDerivAt y (hasFDerivAt_prodMk_right 0 y)
-      (.of_forall fun z ↦ ⟨h0T, mem_univ z⟩)
-    have hz : (uncurry w ∘ fun z ↦ ((0 : ℝ), z)) = fun _ ↦ 0 := funext h0
+    have h := hasFDerivAt_timeSlice_of_differentiableWithinAt h0T (mem_univ y) isOpen_univ
+      (hw.differentiableOn two_ne_zero (0, y) ⟨h0T, mem_univ y⟩)
+    have hz : (fun z ↦ uncurry w ((0 : ℝ), z)) = fun _ ↦ 0 := funext h0
     rw [hz] at h
     exact (congrArg (· v) (h.unique (hasFDerivAt_const (0 : ℝ) y)) :)
   have hU := isClassicalSolution_waveSystem (G := 0) hT hw (by simpa using hwave)
@@ -215,8 +217,9 @@ theorem eq_of_deriv_deriv_eq_laplacian_add {u v G : ℝ → E → F} (hu : ContD
   have hwave {z : ℝ → E → F}
       (hwz : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ z r x) s) t = Δ (z t) x + G t x) (s : ℝ) (y : E) :
       deriv (fun s ↦ deriv (fun r ↦ z (-r) y) s) s = Δ (z (-s)) y + G (-s) y := by
-    simp only [deriv_comp_neg (fun r ↦ z r y), deriv.fun_neg,
-      deriv_comp_neg fun r ↦ deriv (fun r ↦ z r y) r, neg_neg, hwz]
+    have h := waveOp_comp_neg z s y
+    rw [waveOp_def, waveOp_def] at h
+    exact (sub_left_inj.1 h).trans (hwz (-s) y)
   simpa using hpos (u := fun s ↦ u (-s)) (v := fun s ↦ v (-s)) (G := fun s ↦ G (-s)) (hrefl hu)
     (hrefl hv) (hwave hwu) (hwave hwv) (by simpa using h0)
     (fun y ↦ by simp [deriv_comp_neg fun r ↦ u r y, deriv_comp_neg fun r ↦ v r y, h1])

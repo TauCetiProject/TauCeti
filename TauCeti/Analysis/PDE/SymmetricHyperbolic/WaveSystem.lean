@@ -11,7 +11,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.TangentCone.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 
 /-!
 # The wave equation as a symmetric hyperbolic system
@@ -125,15 +125,6 @@ private theorem components_apply (A : (ℝ × EuclideanSpace ℝ (Fin n)) →L[�
   ext i
   refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [components]
 
-/-- The spatial trace of the second derivative in space-time is the Laplacian in space. -/
-private theorem sum_fderiv_fderiv_uncurry_eq_laplacian {w : ℝ → EuclideanSpace ℝ (Fin n) → ℝ}
-    {t : ℝ} {x : EuclideanSpace ℝ (Fin n)} (hw : ContDiffAt ℝ 2 (uncurry w) (t, x)) :
-    ∑ j, fderiv ℝ (fderiv ℝ (uncurry w)) (t, x) (0, EuclideanSpace.single j 1)
-      (0, EuclideanSpace.single j 1) = Δ (w t) x := by
-  rw [laplacian_eq_sum_fderiv_fderiv_orthonormalBasis (EuclideanSpace.basisFun (Fin n) ℝ)]
-  simp only [EuclideanSpace.basisFun_apply]
-  exact Finset.sum_congr rfl fun j _ ↦ (fderiv_fderiv_slice_right_apply hw _ _).symm
-
 /-- **The wave equation as a first-order system.** Let `T > 0` and let `w` be `C²` on the closed
 slab `[0, T] × ℝⁿ`, with `∂ₜ²w = Δw + G` at the times `0 < t < T`. Then the space-time gradient
 `(∂ₜw, ∂₁w, …, ∂ₙw)`, with derivatives taken within the slab, is a classical solution of the wave
@@ -161,8 +152,7 @@ theorem isClassicalSolution_waveSystem {w G : ℝ → EuclideanSpace ℝ (Fin n)
   set H := fderiv ℝ (fderiv ℝ (uncurry w)) (t, x)
   -- Near `(t, x)` the derivative within the slab is the derivative, whose derivative is `H`.
   have hH : HasFDerivAt (fderivWithin ℝ (uncurry w) S) H (t, x) := by
-    refine ((hw2.fderiv_right (m := 1) (by norm_num)).differentiableAt
-      one_ne_zero).hasFDerivAt.congr_of_eventuallyEq ?_
+    refine (hw2.hasFDerivAt_fderiv le_rfl).congr_of_eventuallyEq ?_
     filter_upwards [eventually_mem_nhds_iff.2 hS] with p hp using fderivWithin_of_mem_nhds hp
   -- The derivatives of the components of `U` are entries of `H`.
   have hU : HasFDerivAt (uncurry U) ((components n).comp H) (t, x) := by
@@ -185,11 +175,13 @@ theorem isClassicalSolution_waveSystem {w G : ℝ → EuclideanSpace ℝ (Fin n)
     (hw2.isSymmSndFDerivAt (by simp)).eq v v'
   have htt : H (1, 0) (1, 0) = deriv (fun s ↦ deriv (fun r ↦ w r x) s) t :=
     (fderiv_fderiv_slice_left_apply hw2 1 1).symm.trans (fderiv_fderiv_apply_one_one _ t)
+  have hlap : ∑ j, H (0, EuclideanSpace.single j 1) (0, EuclideanSpace.single j 1) = Δ (w t) x := by
+    simpa using (hw2.laplacian_comp_prodMk_eq_sum (EuclideanSpace.basisFun (Fin n) ℝ)).symm
   rw [LinearSystem.apply_def, waveSystem_A0, waveSystem_B, one_mulVec, zero_mulVec, add_zero, hUt]
   simp only [hUx, sum_waveSystem_A_mulVec, components_apply]
   ext i
   refine Fin.cases ?_ (fun k ↦ ?_) i
-  · simp [htt, H, sum_fderiv_fderiv_uncurry_eq_laplacian hw2, hwave t ht x]
+  · simp [htt, hlap, hwave t ht x]
   · simp [hsymm (1, 0)]
 
 end TauCeti.SymmetricHyperbolic
