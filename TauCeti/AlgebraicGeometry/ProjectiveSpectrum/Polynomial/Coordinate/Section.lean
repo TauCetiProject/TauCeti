@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 
 /-!
 # Tautological coordinates on polynomial projective space
@@ -17,6 +18,10 @@ standard open. On the chart where one coordinate generates `𝒪(1)`, the other
 coordinates are its multiples by the corresponding ratios. Since the coordinates generate `𝒪(1)`,
 a morphism out of its pullback along any `g : X ⟶ Proj 𝒜` is determined by its values on the
 pulled-back coordinates (`Scheme.Hom.pullbackPolynomialTwistingSheaf_hom_ext`).
+
+The isomorphism `Proj (Sym M) ≅ Proj R[Xᵢ]` given by a basis of `M` is compatible with the twisting
+sheaves (`Module.Basis.pullback_projSymmetricAlgebraIsoPolynomial_hom_twistingSheaf`), so results
+about `𝒪(n)` on `Proj (Sym M)` transport to polynomial projective space.
 
 Adapted from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
 `QPainleve/AlgebraicGeometry/ProjectiveSpectrum/Sections/TwistingSheaf.lean`.
@@ -94,6 +99,34 @@ theorem awayXRatio_smul_polynomialCoordinateSection (i j : I) :
     ⟨MvPolynomial.X j, MvPolynomial.X_mem_homogeneousSubmodule j⟩
 
 end AlgebraicGeometry.Proj
+
+namespace Module.Basis
+
+open AlgebraicGeometry TauCeti.AlgebraicGeometry
+
+universe u
+
+variable {R M ι : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+/-- **The basis isomorphism is compatible with twisting sheaves.** For a basis `b` of `M` indexed by
+`ι`, the isomorphism `Proj (Sym_R M) ≅ Proj R[Xᵢ]` pulls the class of `𝒪(n)` on polynomial
+projective space back to the class of `𝒪(n)` on `Proj (Sym_R M)`. -/
+theorem pullback_projSymmetricAlgebraIsoPolynomial_hom_twistingSheaf (b : Basis ι R M) (n : ℤ) :
+    LineBundleClass.pullback b.projSymmetricAlgebraIsoPolynomial.hom
+        (LineBundleClass.mk
+          ⟨Proj.twistingSheaf (MvPolynomial.homogeneousSubmodule ι R) n, inferInstance⟩) =
+      LineBundleClass.mk
+        ⟨Proj.twistingSheaf (TauCeti.SymmetricAlgebra.homogeneousSubmodule R M) n,
+          inferInstance⟩ := by
+  rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  refine ⟨eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫ ?_⟩
+  rw [projSymmetricAlgebraIsoPolynomial_hom]
+  exact Proj.pullbackTwistingSheafIso _ _ MvPolynomial.X MvPolynomial.X_mem_homogeneousSubmodule
+    (Proj.iSup_basicOpen_X_eq_top R ι) n
+
+end Module.Basis
 
 namespace AlgebraicGeometry.Scheme.Hom
 
