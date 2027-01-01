@@ -439,14 +439,14 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
       (unitriangularSubgroup_le_blockTriangularGroup (lev := c) (R := F))] at hctop
   obtain ⟨T, hT, hWT⟩ := (eq_top_or_exists_le_coatom W).resolve_left fun h ↦
     hW (congrArg Subrepresentation.toSubmodule h)
+  have hmk (v : V) : T.mkQ v = 0 ↔ v ∈ T := by simp [Submodule.Quotient.mk_eq_zero]
   have : T.quotient.IsIrreducible := Subrepresentation.isIrreducible_quotient_iff_isCoatom.2 hT
   have : IsAdmissible T.quotient := by
     refine isAdmissible_of_forall_coinvariantsKer_eq_top hq hc (fun u hu ↦ ?_)
       fun c' hc' hcc' hij ↦ ?_
     · refine LinearMap.ext fun w ↦ ?_
       obtain ⟨v, rfl⟩ := T.mkQ_surjective w
-      rw [← T.mkQ.isIntertwining, one_apply_eq_self, ← sub_eq_zero, ← map_sub,
-        T.mkQ_eq_zero_iff]
+      rw [← T.mkQ.isIntertwining, one_apply_eq_self, ← sub_eq_zero, ← map_sub, hmk]
       exact hWT <|
         Coinvariants.sub_mem_ker (ρ := τ.comp N.subtype) ⟨u, hu⟩ v
     · -- `N_{c'}` is larger than `N_c`, so `V = V(N_{c'})`, and this passes to the quotient.
@@ -461,7 +461,7 @@ private theorem IsIrreducible.isAdmissible_of_linearOrder [IsAlgClosed k] [Uncou
       exact LinearMap.range_eq_top.2 (by simpa using T.mkQ_surjective)
   refine IsIrreducible.isAdmissible_of_intertwiningMap_ne_zero isClosed_blockTriangularGroup
     (f := T.mkQ) fun h ↦ hT.1 <| eq_top_iff.2 fun v _ ↦
-      T.mkQ_eq_zero_iff.1 (DFunLike.congr_fun h v)
+      (hmk v).1 (DFunLike.congr_fun h v)
 
 /-- **Irreducible smooth representations of `GL_n(F)` are admissible.** Let `F` be a nonarchimedean
 local field and `k` an uncountable algebraically closed field in which the order of the residue

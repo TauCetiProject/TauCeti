@@ -84,10 +84,6 @@ lemma toLinearMap_mkQ (ρ' : Subrepresentation ρ) : ρ'.mkQ.toLinearMap = ρ'.t
 @[simp]
 lemma coe_mkQ (ρ' : Subrepresentation ρ) : ⇑ρ'.mkQ = ρ'.toSubmodule.mkQ := by rfl
 
-/-- The quotient map kills exactly the vectors of the subrepresentation. -/
-theorem mkQ_eq_zero_iff (ρ' : Subrepresentation ρ) {w : W} : ρ'.mkQ w = 0 ↔ w ∈ ρ' := by
-  rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
-
 /-- The quotient map onto the quotient by a subrepresentation is surjective. -/
 theorem mkQ_surjective (ρ' : Subrepresentation ρ) : Function.Surjective ρ'.mkQ := by
   simpa only [coe_mkQ] using ρ'.toSubmodule.mkQ_surjective

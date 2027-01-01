@@ -38,6 +38,8 @@ theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
     σ.quotient.IsIrreducible ↔ IsCoatom σ := by
   -- `ρ.asModule` is the type `V` with another module structure, and `f` has the values of `σ.mkQ`.
   let f := IntertwiningMap.equivLinearMapAsModule _ _ σ.mkQ
+  have hmk (v : V) : σ.mkQ v = 0 ↔ v ∈ σ := by
+    rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
   have hf : Function.Surjective f :=
     (IntertwiningMap.equivLinearMapAsModule_surjective_iff σ.mkQ).2 σ.mkQ_surjective
   have hker : LinearMap.ker f = σ.asSubmodule := by
@@ -45,7 +47,7 @@ theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
     rw [LinearMap.mem_ker, IntertwiningMap.equivLinearMapAsModule_apply]
     -- `ρ.asModuleEquiv` is the identity of `V`, and the zero of `σ.quotient.asModule` is the zero
     -- of the quotient.
-    exact (σ.mkQ_eq_zero_iff (w := ρ.asModuleEquiv v)).trans mem_asSubmodule_iff.symm
+    exact (hmk (ρ.asModuleEquiv v)).trans mem_asSubmodule_iff.symm
   rw [irreducible_iff_isSimpleModule_asModule,
     ← (f.quotKerEquivOfSurjective hf).isSimpleModule_iff, isSimpleModule_iff_isCoatom, hker]
   exact subrepresentationSubmoduleOrderIso.isCoatom_iff σ

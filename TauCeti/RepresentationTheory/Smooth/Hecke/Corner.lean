@@ -321,6 +321,14 @@ private theorem mem_invariantsInf {T : Subrepresentation ρ} {w : invariants (ρ
     w ∈ invariantsInf ρ T ↔ (w : V) ∈ T :=
   Iff.rfl
 
+omit [FiniteStabilizerOrbits G (G ⧸ U)] in
+/-- A vector `x` is killed by the quotient map by `averageComap hU τ ⊥` exactly when it lies in
+`averageComap hU τ ⊥`. -/
+private theorem mkQ_averageComap_eq_zero_iff {X : Type*} [AddCommGroup X] [Module k X]
+    {τ : Representation k G X} [IsSmooth τ] {x : X} :
+    (averageComap hU τ ⊥).mkQ x = 0 ↔ x ∈ averageComap hU τ ⊥ := by
+  simp [Submodule.Quotient.mk_eq_zero]
+
 /-- Quotienting a smooth representation by its largest subrepresentation without `U`-invariants
 does not change the `U`-invariants. -/
 private theorem bijective_invariantsMap_mkQ_averageComap {X : Type*} [AddCommGroup X] [Module k X]
@@ -328,7 +336,7 @@ private theorem bijective_invariantsMap_mkQ_averageComap {X : Type*} [AddCommGro
     Function.Bijective (invariantsMap U (averageComap hU τ ⊥).mkQ) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_, fun w ↦ ?_⟩
   · refine (Submodule.mem_bot k).1 (mem_of_mem_averageComap hU ?_ x.property)
-    exact (averageComap hU τ ⊥).mkQ_eq_zero_iff.1 (by simpa using congrArg Subtype.val hx)
+    exact (mkQ_averageComap_eq_zero_iff hU).1 (by simpa using congrArg Subtype.val hx)
   · obtain ⟨x, hx⟩ := ((averageComap hU τ ⊥).mkQ.res U.subtype).invariantsMap_surjective hU
       (by simpa only [IntertwiningMap.coe_res] using (averageComap hU τ ⊥).mkQ_surjective) w
     exact ⟨x, Subtype.ext (by simpa using congrArg Subtype.val hx)⟩
@@ -358,7 +366,7 @@ private theorem isIrreducible_quotient_averageComap {X : Type*} [AddCommGroup X]
     refine eq_bot_iff.2 fun v hv ↦ ?_
     obtain ⟨x, rfl⟩ := Y.mkQ_surjective v
     refine (Submodule.mem_bot k).2
-      (Y.mkQ_eq_zero_iff.2 ((mem_averageComap hU).2 fun g ↦ ?_))
+      ((mkQ_averageComap_eq_zero_iff hU).2 ((mem_averageComap hU).2 fun g ↦ ?_))
     set y := smoothAverage (τ.comp U.subtype) hU (τ g x)
     have hyU : y ∈ invariants (τ.comp U.subtype) := smoothAverage_apply_mem_invariants _ hU _
     have hqy : invariantsMap U q ⟨y, hyU⟩ ∈ invariantsInf Y.quotient T := by
