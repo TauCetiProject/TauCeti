@@ -12,9 +12,11 @@ import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
 import TauCeti.Analysis.Asymptotics.Expansion.Subsequence
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Auxiliary functions of the generalized sine and cosine integrals
@@ -183,13 +185,6 @@ Both signs are treated together, as the combination `g + s i f` with `s = 1` or 
 private def rotatedLog (s : ℝ) (z : ℂ) : ℂ :=
   Complex.log z - s * (π / 2 * I)
 
-private theorem exp_sign_mul_pi_div_two_mul_I {s : ℝ} (hs : s = 1 ∨ s = -1) :
-    cexp (s * (π / 2 * I)) = s * I := by
-  rcases hs with rfl | rfl
-  · simp [exp_pi_div_two_mul_I]
-  · rw [ofReal_neg, ofReal_one, neg_one_mul, Complex.exp_neg, exp_pi_div_two_mul_I, inv_I]
-    ring
-
 private theorem abs_sign {s : ℝ} (hs : s = 1 ∨ s = -1) : |s| = 1 := by
   rcases hs with rfl | rfl <;> simp
 
@@ -197,18 +192,13 @@ private theorem abs_sign_mul_pi_div_two_lt {s : ℝ} (hs : s = 1 ∨ s = -1) : |
   rw [abs_mul, abs_sign hs, one_mul, abs_of_pos Real.pi_div_two_pos]
   linarith [Real.pi_pos]
 
-private theorem exp_ofReal_sign_mul_pi_div_two_mul_I {s : ℝ} (hs : s = 1 ∨ s = -1) :
-    cexp ((s * (π / 2) : ℝ) * I) = s * I := by
-  rw [← exp_sign_mul_pi_div_two_mul_I hs]
-  push_cast
-  ring_nf
-
 private theorem sign_mul_self {s : ℝ} (hs : s = 1 ∨ s = -1) : (s : ℂ) * s = 1 := by
   rcases hs with rfl | rfl <;> simp
 
 private theorem exp_rotatedLog {s : ℝ} (hs : s = 1 ∨ s = -1) {z : ℂ} (hz : z ≠ 0) :
     cexp (rotatedLog s z) = -(s * I * z) := by
-  rw [rotatedLog, Complex.exp_sub, Complex.exp_log hz, exp_sign_mul_pi_div_two_mul_I hs,
+  rw [rotatedLog, Complex.exp_sub, Complex.exp_log hz, ← mul_assoc,
+    exp_sign_mul_pi_div_two_mul_I hs,
     div_eq_iff (mul_ne_zero (left_ne_zero_of_mul_eq_one (sign_mul_self hs)) I_ne_zero)]
   linear_combination z * (s * s) * I_sq - z * sign_mul_self hs
 
@@ -231,7 +221,7 @@ private theorem auxG_add_sign_mul_auxF_eq_cpow_mul {s : ℝ} (hs : s = 1 ∨ s =
     generalizedSinIntegralAuxG a z + s * I * generalizedSinIntegralAuxF a z =
       s * I * z ^ (a - 1) * (cexp ((1 - a) * rotatedLog s z + cexp (rotatedLog s z)) *
         upperIncompleteGammaLog a (rotatedLog s z)) := by
-  have h : cexp (-(s * I * z)) * cexp (a * (s * (π / 2 * I))) = cexp (s * (π / 2 * I)) *
+  have h : cexp (-(s * I * z)) * cexp (a * (s * (π / 2 * I))) = cexp (s * (π / 2) * I) *
       cexp (Complex.log z * (a - 1)) * cexp ((1 - a) * rotatedLog s z + -(s * I * z)) := by
     rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, rotatedLog]
     ring_nf
@@ -410,7 +400,9 @@ private theorem integrableOn_exp_neg_mul_one_add_cpow {s : ℝ} (hs : s = 1 ∨ 
     (hz : 0 < z.re) :
     IntegrableOn (fun t : ℝ ↦ cexp (-(z * t)) * (1 + s * I * t) ^ (a - 1)) (Ioi 0) := by
   have hθ := abs_sign_mul_pi_div_two_lt hs
-  have hrot := exp_ofReal_sign_mul_pi_div_two_mul_I hs
+  have hrot : cexp ((s * (π / 2) : ℝ) * I) = s * I := by
+    push_cast
+    exact exp_sign_mul_pi_div_two_mul_I hs
   have hz' : -(s * I * z) * (s * I) = z := by
     linear_combination (-z * (s * s)) * I_sq + z * sign_mul_self hs
   refine (integrableOn_exp_neg_mul_mul_exp_mul_I_mul_pow_mul_one_add_cpow_Ioi 0 (a - 1)
@@ -426,7 +418,9 @@ private theorem auxG_add_sign_mul_auxF_eq_integral {s : ℝ} (hs : s = 1 ∨ s =
       s * I * z ^ a * ∫ t in Ioi (0 : ℝ), cexp (-(z * t)) * (1 + s * I * t) ^ (a - 1) := by
   have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz
   have hθ := abs_sign_mul_pi_div_two_lt hs
-  have hrot := exp_ofReal_sign_mul_pi_div_two_mul_I hs
+  have hrot : cexp ((s * (π / 2) : ℝ) * I) = s * I := by
+    push_cast
+    exact exp_sign_mul_pi_div_two_mul_I hs
   have hsum : rotatedLog s z + (s * (π / 2) : ℝ) * I = Complex.log z := by
     rw [rotatedLog]
     push_cast
@@ -520,12 +514,6 @@ private theorem cpow_mul_aux_eq (a : ℂ) {z : ℂ} (hz : z ≠ 0) :
       z ^ (1 - a) * (generalizedSinIntegralAuxF a z - z ^ (a - 1) * (N₁ + N₂) / 2) * I_sq
   · linear_combination (z ^ (1 - a) / 2) * (h₁ + h₂) + I * (N₁ - N₂) / 2 * hpow
 
-/-- `(a − 1)(a − 2)⋯(a − k) = (−1)^k (1 − a)_k`. -/
-private theorem descPochhammer_eval_sub_one (a : ℂ) (k : ℕ) :
-    (descPochhammer ℂ k).eval (a - 1) = (-1) ^ k * (ascPochhammer ℂ k).eval (1 - a) := by
-  rw [← neg_sub a 1, ascPochhammer_eval_neg_eq_descPochhammer, ← mul_assoc, ← mul_pow]
-  simp
-
 /-- **DLMF 8.21.26**: `f(a, z) ∼ z^{a−1} ∑ (−1)^k (1 − a)_{2k} / z^{2k}` as `z → ∞` in
 `|ph z| ≤ π − δ`. -/
 theorem hasAsymptoticExpansion_generalizedSinIntegralAuxF (a : ℂ) {δ : ℝ} (hδ : 0 < δ) :
@@ -544,8 +532,8 @@ theorem hasAsymptoticExpansion_generalizedSinIntegralAuxF (a : ℂ) {δ : ℝ} (
     ring
   · have hodd : Odd n := Nat.not_even_iff_odd.1 fun ⟨k, hk⟩ ↦ hn ⟨k, by dsimp only; omega⟩
     simp [hodd.neg_pow]
-  · simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, descPochhammer_eval_sub_one, ofReal_one,
-      ofReal_neg, one_mul, neg_one_mul, pow_mul, neg_sq, I_sq, one_pow]
+  · simp only [Pi.smul_apply, Pi.add_apply, smul_eq_mul, ← neg_sub 1 a, descPochhammer_eval_neg,
+      ofReal_one, ofReal_neg, one_mul, neg_one_mul, pow_mul, neg_sq, I_sq, one_pow]
     ring
 
 /-- **DLMF 8.21.27**: `g(a, z) ∼ z^{a−1} ∑ (−1)^k (1 − a)_{2k+1} / z^{2k+1}` as `z → ∞` in
@@ -569,8 +557,8 @@ theorem hasAsymptoticExpansion_generalizedSinIntegralAuxG (a : ℂ) {δ : ℝ} (
     simp [heven.neg_pow]
   · have hI : I ^ (2 * k + 1) = (-1) ^ k * I := by rw [pow_succ, pow_mul, I_sq]
     have hodd : Odd (2 * k + 1) := ⟨k, rfl⟩
-    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, descPochhammer_eval_sub_one, ofReal_one,
-      ofReal_neg, one_mul, neg_one_mul, hodd.neg_pow I, hodd.neg_one_pow, hI]
+    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, ← neg_sub 1 a, descPochhammer_eval_neg,
+      ofReal_one, ofReal_neg, one_mul, neg_one_mul, hodd.neg_pow I, hodd.neg_one_pow, hI]
     linear_combination (-(-1) ^ k * (ascPochhammer ℂ (2 * k + 1)).eval (1 - a)) * I_sq
 
 end TauCeti
