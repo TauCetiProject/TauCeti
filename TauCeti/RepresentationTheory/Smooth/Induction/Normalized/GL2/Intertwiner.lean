@@ -343,21 +343,22 @@ theorem gl2Intertwiner_apply_val_val_one_of_spherical (hr : (r : ℂ) ^ 2 = Nat.
 
 /-- **The composite of the two standard intertwining operators on a spherical vector.** If
 `φ ∈ I(χ₁, χ₂)` is fixed by `GL₂(𝒪[F])` and `z = χ₁(ϖ) / χ₂(ϖ)` for a uniformizer `ϖ`, then
-`I(χ₁, χ₂) → I(χ₂, χ₁) → I(χ₁, χ₂)` multiplies `φ` by `μ(𝒪[F])² c(z) c(z⁻¹)`, where
-`c(z) = (1 - q⁻¹ z) / (1 - z)`. For `z = 1` both sides are `0`. -/
+`I(χ₁, χ₂) → I(χ₂, χ₁) → I(χ₁, χ₂)`, for Haar measures `μ` and `ν` in the first and the second
+operator, multiplies `φ` by `μ(𝒪[F]) ν(𝒪[F]) c(z) c(z⁻¹)`, where `c(z) = (1 - q⁻¹ z) / (1 - z)`.
+For `z = 1` both sides are `0`. -/
 theorem gl2Intertwiner_gl2Intertwiner_of_spherical (hr : (r : ℂ) ^ 2 = Nat.card 𝓀[F])
-    (μ : Measure F) [μ.IsAddHaarMeasure] {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
+    (μ ν : Measure F) [μ.IsAddHaarMeasure] [ν.IsAddHaarMeasure] {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
     {φ : GL2SmoothPrincipalSeriesSpace r χ₁ χ₂}
     (hφ : integralGL 𝒪[F] F (Fin 2) ≤ (gl2SmoothPrincipalSeries r χ₁ χ₂).stabilizer φ) :
-    gl2Intertwiner χ₂ χ₁ hr μ (gl2Intertwiner χ₁ χ₂ hr μ φ) =
-      ((μ.real 𝒪[F] : ℂ) ^ 2 *
+    gl2Intertwiner χ₂ χ₁ hr ν (gl2Intertwiner χ₁ χ₂ hr μ φ) =
+      ((μ.real 𝒪[F] : ℂ) * ν.real 𝒪[F] *
         ((1 - (Nat.card 𝓀[F] : ℂ)⁻¹ * ((χ₁ ϖ : ℂ) / χ₂ ϖ)) / (1 - (χ₁ ϖ : ℂ) / χ₂ ϖ)) *
         ((1 - (Nat.card 𝓀[F] : ℂ)⁻¹ * ((χ₂ ϖ : ℂ) / χ₁ ϖ)) / (1 - (χ₂ ϖ : ℂ) / χ₁ ϖ))) • φ := by
   have hJ := hφ.trans ((gl2Intertwiner χ₁ χ₂ hr μ).stabilizer_le φ)
   refine gl2SmoothPrincipalSeries_ext_of_spherical
-    (hJ.trans ((gl2Intertwiner χ₂ χ₁ hr μ).stabilizer_le _))
+    (hJ.trans ((gl2Intertwiner χ₂ χ₁ hr ν).stabilizer_le _))
     (hφ.trans (le_stabilizer_smul _ _ φ)) ?_
-  rw [gl2Intertwiner_apply_val_val_one_of_spherical hr μ hϖ hJ,
+  rw [gl2Intertwiner_apply_val_val_one_of_spherical hr ν hϖ hJ,
     gl2Intertwiner_apply_val_val_one_of_spherical hr μ hϖ hφ]
   simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul]
   ring

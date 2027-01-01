@@ -28,7 +28,7 @@ the upper triangular Borel subgroup.
 * `TauCeti.exists_isCompact_forall_diagonal_mul_upperRightHom_mem`: the entries `x` of the matrices
   `t * !![1, x; 0, 1]`, for `t` diagonal, in a set that is compact modulo the centre lie in a
   compact set.
-* `TauCeti.IsSmoothCharacter.coprod_comp_diag`: the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)` is
+* `TauCeti.GL2Borel.isSmoothCharacter_linearChar`: the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)` is
   smooth if `χ₁` and `χ₂` are.
 -/
 
@@ -77,10 +77,10 @@ theorem exists_isCompact_forall_diagonal_mul_upperRightHom_mem {F : Type*} [Fiel
 
 /-- For smooth characters `χ₁` and `χ₂` of `Fˣ`, the character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)` of the
 Borel subgroup is smooth. -/
-theorem IsSmoothCharacter.coprod_comp_diag {A F : Type*} [CommMonoid A]
+theorem GL2Borel.isSmoothCharacter_linearChar {A F : Type*} [CommMonoid A]
     [CommRing F] [TopologicalSpace F] [IsTopologicalRing F] {χ₁ χ₂ : Fˣ →* Aˣ}
     (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoothCharacter χ₂) :
-    IsSmoothCharacter ((χ₁.coprod χ₂).comp (GL2Borel.diag (R := F))) := by
+    IsSmoothCharacter (GL2Borel.linearChar χ₁ χ₂) := by
   have h (i : Fin 2) : Continuous
       ((Pi.evalMonoidHom _ i).comp (UpperTriangularGroup.diag (m := Fin 2) (R := F))) :=
     (continuous_apply i).comp UpperTriangularGroup.continuous_diag

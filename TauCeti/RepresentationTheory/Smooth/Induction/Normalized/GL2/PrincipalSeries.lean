@@ -80,7 +80,7 @@ variable {A F : Type*} [CommMonoid A] [Field F] [ValuativeRel F] [TopologicalSpa
 /-- The character `!![a, b; 0, d] ↦ χ₁(a) χ₂(d) r ^ (v(d) - v(a))` of the Borel subgroup of
 `GL₂(F)`: the product of `χ₁ ⊗ χ₂` on the diagonal and the modulus character for the unit `r`. -/
 def gl2InducingChar (r : Aˣ) (χ₁ χ₂ : Fˣ →* Aˣ) : GL2Borel F →* Aˣ :=
-  (χ₁.coprod χ₂).comp GL2Borel.diag * (blockModulusChar F (id : Fin 2 → Fin 2) r).comp
+  GL2Borel.linearChar χ₁ χ₂ * (blockModulusChar F (id : Fin 2 → Fin 2) r).comp
     (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id))
 
 variable {r : Aˣ} {χ₁ χ₂ : Fˣ →* Aˣ}
@@ -89,8 +89,8 @@ variable {r : Aˣ} {χ₁ χ₂ : Fˣ →* Aˣ}
 theorem gl2InducingChar_apply (p : GL2Borel F) :
     gl2InducingChar r χ₁ χ₂ p = χ₁ (GL2Borel.diag p).1 * χ₂ (GL2Borel.diag p).2 *
       blockModulusChar F (id : Fin 2 → Fin 2) r
-        (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) :=
-  (rfl)
+        (Subgroup.inclusion (upperTriangularGroup_le_blockTriangularGroup monotone_id) p) := by
+  rw [gl2InducingChar, mul_apply, GL2Borel.linearChar_apply, MonoidHom.comp_apply]
 
 /-- The inducing character in terms of matrix entries. -/
 @[simp]
@@ -111,7 +111,7 @@ theorem gl2InducingChar_mk (a d : Fˣ) (b : F) :
 /-- The inducing character is smooth if `χ₁` and `χ₂` are. -/
 theorem isSmoothCharacter_gl2InducingChar (h₁ : IsSmoothCharacter χ₁) (h₂ : IsSmoothCharacter χ₂) :
     IsSmoothCharacter (gl2InducingChar r χ₁ χ₂) :=
-  (h₁.coprod_comp_diag h₂).mul
+  (GL2Borel.isSmoothCharacter_linearChar h₁ h₂).mul
     ((Units.isSmoothCharacter_blockModulusChar r).comp (continuous_subtypeVal.subtype_mk _))
 
 /-- If `χ₁` and `χ₂` are unramified, then the inducing character is trivial on the upper triangular
@@ -287,7 +287,7 @@ variable {A : Type*} [CommMonoid A]
 upper triangular Borel subgroup. -/
 def gl2LeviChar {F : Type*} [CommRing F] (χ₁ χ₂ : Fˣ →* Aˣ) :
     leviSubgroup (id : Fin 2 → Fin 2) F →* Aˣ :=
-  (χ₁.coprod χ₂).comp <| GL2Borel.diag.comp <| Subgroup.inclusion <|
+  (GL2Borel.linearChar χ₁ χ₂).comp <| Subgroup.inclusion <|
     leviSubgroup_le_blockTriangularGroup.trans
       (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le
 
@@ -296,17 +296,16 @@ theorem isSmoothCharacter_gl2LeviChar {F : Type*} [CommRing F] [TopologicalSpace
     [IsTopologicalRing F] {χ₁ χ₂ : Fˣ →* Aˣ} (h₁ : IsSmoothCharacter χ₁)
     (h₂ : IsSmoothCharacter χ₂) :
     IsSmoothCharacter (gl2LeviChar χ₁ χ₂) :=
-  (h₁.coprod_comp_diag h₂).comp (continuous_subtypeVal.subtype_mk _)
+  (GL2Borel.isSmoothCharacter_linearChar h₁ h₂).comp (continuous_subtypeVal.subtype_mk _)
 
 /-- The inflation of `χ₁ ⊗ χ₂` to the Borel subgroup is `!![a, b; 0, d] ↦ χ₁(a) χ₂(d)`. -/
 @[simp]
 theorem gl2LeviChar_leviProjection {F : Type*} [CommRing F] {χ₁ χ₂ : Fˣ →* Aˣ}
     (p : blockTriangularGroup F (id : Fin 2 → Fin 2)) :
-    gl2LeviChar χ₁ χ₂ (leviProjection id F p) = (χ₁.coprod χ₂) (GL2Borel.diag (Subgroup.inclusion
-      (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p)) := by
-  rw [gl2LeviChar, MonoidHom.comp_apply, MonoidHom.comp_apply]
-  congr 1
-  ext <;> simp [coe_leviProjection]
+    gl2LeviChar χ₁ χ₂ (leviProjection id F p) = GL2Borel.linearChar χ₁ χ₂ (Subgroup.inclusion
+      (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono strictMono_id).le p) := by
+  rw [gl2LeviChar, MonoidHom.comp_apply, GL2Borel.linearChar_apply, GL2Borel.linearChar_apply]
+  congr 2 <;> ext <;> simp [coe_leviProjection]
 
 /-- The inducing character of the principal series is the modulus character times the inflation of
 the character of the Levi subgroup. -/
@@ -319,7 +318,7 @@ theorem gl2InducingChar_inclusion {r : Aˣ} {χ₁ χ₂ : Fˣ →* Aˣ}
       (Subgroup.inclusion (blockTriangularGroup_eq_upperTriangularGroup_of_strictMono
         strictMono_id).le p) = p :=
     Subtype.ext (by rw [Subgroup.coe_inclusion, Subgroup.coe_inclusion])
-  rw [gl2InducingChar_apply, gl2LeviChar_leviProjection, MonoidHom.coprod_apply, hp, mul_comm]
+  rw [gl2InducingChar_apply, gl2LeviChar_leviProjection, GL2Borel.linearChar_apply, hp, mul_comm]
 
 end LeviCharacter
 
