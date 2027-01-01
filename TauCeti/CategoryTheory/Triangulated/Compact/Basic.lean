@@ -280,8 +280,8 @@ instance instIsTriangulated : (compactAlong ι).IsTriangulated where
 
 end compactAlong
 
-/-- Let `T j` be distinguished triangles whose families of vertices have coproducts. If the
-comparison maps `⨁ j, (G ⟶ (T j).objᵢ) →+ (G ⟶ ∐ fun j ↦ (T j).objᵢ)` are surjective for the
+/-- Let `Δ j` be distinguished triangles whose families of vertices have coproducts. If the
+comparison maps `⨁ j, (G ⟶ (Δ j).objᵢ) →+ (G ⟶ ∐ fun j ↦ (Δ j).objᵢ)` are surjective for the
 first and third vertices, then so is the one for the second vertices. -/
 theorem sigmaComparisonAddHom_surjective_obj₂ (G : T) {J : Type*} (Δ : J → Triangle T)
     (hΔ : ∀ j, Δ j ∈ distTriang T) [HasCoproduct fun j ↦ (Δ j).obj₁]

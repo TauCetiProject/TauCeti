@@ -391,8 +391,7 @@ def uniformModerateGrowthSubrepresentation (K : GroupHeight (G × D)) :
     Subrepresentation (rightTranslate I G D) where
   toSubmodule := uniformModerateGrowth I K Γ
   apply_mem_toSubmodule y _ := rightTranslate_mem_uniformModerateGrowth K.one_le y
-    ((HasModerateGrowth.iff_isBigO K.nonneg).2
-      ⟨1, zero_le_one, by simpa using K.isBigO_rpow_comp_mul_right 1 y⟩)
+    (K.hasModerateGrowth_self_comp_mul_right y)
 
 @[simp]
 theorem uniformModerateGrowthSubrepresentation_toSubmodule (K : GroupHeight (G × D)) :
