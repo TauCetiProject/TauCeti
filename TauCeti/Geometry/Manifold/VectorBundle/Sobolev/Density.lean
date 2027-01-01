@@ -30,8 +30,10 @@ product space `E`, let `V → M` be a smooth real vector bundle with finite-dime
 `W^{k,p}(V)` of `TauCeti.SobolevSection A μ p k`
 (`TauCeti.SobolevSection.dense_ofContMDiffSection_contMDiff`,
 `TauCeti.SobolevSection.denseRange_ofContMDiffSection_comp_ofLE`), and hence so are the `Cᵏ`
-sections (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). The exponent must be finite:
-smooth functions are not dense in `W^{1,∞}`, as `|x|` on an interval shows.
+sections (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). The exponent must be finite: the
+closure of the smooth sections in `W^{k,∞}(V)` consists of the `Cᵏ` sections
+(`TauCeti.SobolevSection.closure_range_ofContMDiffSection_comp_ofLE_top`), which are not all of
+`W^{k,∞}(V)`, as `|x|` on an interval suggests for `k = 1`.
 
 The argument localizes with a smooth partition of unity `χ` subordinate to the chart domains of
 `A`: every `w` is the finite sum of the products `χ i • w`
