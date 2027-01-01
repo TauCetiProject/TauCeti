@@ -79,6 +79,8 @@ theorem exists_units_map_eq_of_mem_range {M N F : Type*} [Monoid M] [Monoid N]
   exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext (by simpa using ha)⟩
 
 /-- In any monoid, if both `y * x` and `x * y` are units, then `x` is a unit. -/
+@[to_additive /-- In any additive monoid, if both `y + x` and `x + y` are additive units, then `x`
+is an additive unit. -/]
 theorem isUnit_of_isUnit_mul_of_isUnit_mul {M : Type*} [Monoid M] {x y : M}
     (h₁ : IsUnit (y * x)) (h₂ : IsUnit (x * y)) : IsUnit x := by
   obtain ⟨u, hu⟩ := h₁
