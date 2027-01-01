@@ -142,20 +142,13 @@ theorem dualCotangentMap_injective [IsDomain R] (hx : x.HasConjugationWeight π 
     (h : ∀ n ≥ 2, Derivation.adjointWeightSpace π (α ^ n) = ⊥)
     (hne : x ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
     Function.Injective (Derivation.dualCotangentMap x) := by
-  classical
-  have hex : ∃ n ≠ 0, ∃ a, coeff R n (x a) ≠ 0 := by
-    simpa only [ne_eq, BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero, not_forall,
-      exists_prop] using hne
-  obtain ⟨hn, a, ha⟩ := Nat.find_spec hex
-  obtain ⟨D, hD⟩ := x.exists_dual_cotangentSpace_eq_coeff hn fun m hm hlt a ↦ by
-    by_contra hc
-    exact Nat.find_min hex hlt ⟨hm, a, hc⟩
-  have hn1 : Nat.find hex = 1 := by
+  obtain ⟨n, hn, ⟨a, ha⟩, hlt⟩ := BialgHom.exists_coeff_ne_zero_and_forall_lt hne
+  obtain ⟨D, hD⟩ := x.exists_dual_cotangentSpace_eq_coeff hn hlt
+  obtain rfl : n = 1 := by
     by_contra hn1
     have := hx.mem_adjointWeightSpace_pow hD
     rw [h _ (by lia), Submodule.mem_bot] at this
     exact ha (by rw [← hD, this, LinearMap.zero_apply])
-  rw [hn1] at ha
   refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
   obtain ⟨c, rfl⟩ := (Derivation.cotangentLinearEquiv (B := R)).symm.surjective.comp
     gaTangentLinearEquiv.symm.surjective y

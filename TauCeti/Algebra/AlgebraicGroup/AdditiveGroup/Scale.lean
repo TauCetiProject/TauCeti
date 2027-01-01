@@ -21,6 +21,7 @@ through the same character.
 
 * `TauCeti.AdditiveGroup.scaleBialgHom`: the bialgebra endomorphism `x ↦ c x`.
 * `TauCeti.AdditiveGroup.mapDomain_scaleBialgHom_gaPointsMulEquiv_symm`: on points it is `a ↦ c a`.
+* `TauCeti.AdditiveGroup.coeff_scaleBialgHom`: its effect on coefficients.
 * `TauCeti.AdditiveGroup.scaleBialgHom_surjective`: it is surjective for a unit `c`.
 * `BialgHom.HasConjugationWeight.scale`: scaling preserves the weight of a torus action.
 -/
@@ -63,14 +64,15 @@ theorem scaleBialgHom_comp_scaleBialgHom (c d : R) :
   rw [scaleBialgHom, scaleBialgHom, mapBialgHom_comp_mapBialgHom, h, scaleBialgHom]
 
 /-- Multiplication by `c` multiplies the coefficient in degree `n` by `c ^ n`. -/
+@[simp]
 theorem coeff_scaleBialgHom (c : R) (n : ℕ) (a : SymmetricAlgebra R R) :
     coeff R n (scaleBialgHom c a) = c ^ n * coeff R n a := by
-  have hι : scaleBialgHom c (ι R R 1) = c • ι R R 1 := by
-    rw [scaleBialgHom_ι, ← map_smul, smul_eq_mul]
-  rw [← (monomialBasis R).linearCombination_repr a, Finsupp.linearCombination_apply, Finsupp.sum]
-  simp only [map_sum, map_smul, monomialBasis_apply, map_pow, hι, smul_pow, coeff_pow,
-    Finset.mul_sum, smul_eq_mul]
-  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs with h <;> simp [h, mul_comm]
+  -- In polynomials this is the substitution `X ↦ c X`.
+  have h := aeval_equivPolynomial
+    ((equivPolynomial (R := R)).toAlgHom.comp (scaleBialgHom c : _ →ₐ[R] _)) a
+  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, scaleBialgHom_ι,
+    mul_one, equivPolynomial_ι, ← Polynomial.comp_eq_aeval] at h
+  rw [← coeff_equivPolynomial, ← h, Polynomial.comp_C_mul_X_coeff, coeff_equivPolynomial, mul_comm]
 
 /-- Multiplication by a unit is an automorphism, so it is surjective on functions. -/
 theorem scaleBialgHom_surjective {c : R} (hc : IsUnit c) :

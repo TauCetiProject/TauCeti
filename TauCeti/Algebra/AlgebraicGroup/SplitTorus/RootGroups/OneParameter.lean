@@ -13,18 +13,19 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
-import TauCeti.LinearAlgebra.RootSystem.Isogeny.Basic
+import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # Homomorphisms from the additive group to a group with root groups
 
-Let `G` be an affine group of finite type over a field `k` of exponential characteristic `p`, with a
-split maximal torus `T` and root groups `x_i : 𝔾ₐ → G` for a reduced root datum
-(`TauCeti.SplitMaximalTorus.RootGroups`). Let a diagonalizable group `D(X')` act on `G` through a
-homomorphism `D(X') → T` which is surjective, that is, injective on characters. Then every
-nontrivial homomorphism `y : 𝔾ₐ → G` which `D(X')` normalizes through a character `χ` of infinite
-order has the form `y(a) = x_i(c a ^ p ^ n)` for a root `i`, a constant `c ≠ 0` and some `n`, and
-the pullback of the root `i` to `D(X')` is `χ ^ p ^ n`.
+Let `G` be an affine group of finite type over a domain `R` of exponential characteristic `p`, with
+projective cotangent space at the identity, a split maximal torus `T` and root groups
+`x_i : 𝔾ₐ → G` for a reduced root datum (`TauCeti.SplitMaximalTorus.RootGroups`). Let a
+diagonalizable group `D(X')` act on `G` through a homomorphism `D(X') → T` which is surjective, that
+is, injective on characters. Then every nontrivial homomorphism `y : 𝔾ₐ → G` which `D(X')`
+normalizes through a character `χ` of infinite order has the form `y(a) = x_i(c a ^ p ^ n)` for a
+root `i`, a constant `c ≠ 0` and some `n`, and the pullback of the root `i` to `D(X')` is
+`χ ^ p ^ n`.
 
 For the proof let `p ^ n` be the lowest positive degree of `y`
 (`BialgHom.exists_coeff_pow_expChar_ne_zero`). The coefficient of `y` in this degree is a tangent
@@ -102,40 +103,26 @@ theorem rootPoints_mul_mapDomain_mul_rootPoints_inj (i : ι) {a a' b b' : A}
 
 end Ring
 
-section Field
+section Domain
 
-variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
-  {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
+variable {R : Type u} [CommRing R] [IsDomain R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
+  {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus R H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P)
   {X' : Type*} [CommGroup X'] {u : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* X'}
 
-include D in
-/-- The weights on `Lie G` of a torus which maps to `T` by an isogeny are the images of the weights
-of `T`. So a weight which is not trivial is the image of a root. -/
-theorem exists_map_root_eq_of_adjointWeightSpace_ne_bot {χ : X'} (hχ : χ ≠ 1)
-    (h : Derivation.adjointWeightSpace
-      ((MonoidAlgebra.mapDomainBialgHom k u).comp T.coordinateMap.hom) χ ≠ ⊥) :
-    ∃ i, u (.ofAdd (P.root i)) = χ := by
-  rw [Derivation.adjointWeightSpace_mapDomainBialgHom_comp, ne_eq, iSup₂_eq_bot] at h
-  push Not at h
-  obtain ⟨m, hm, hne⟩ := h
-  obtain rfl : u m = χ := hm
-  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root
-    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨fun h1 ↦ hχ (by rw [h1, map_one]), hne⟩)
-  exact ⟨i, rfl⟩
-
-/-- **Homomorphisms `𝔾ₐ → G` normalized by the torus.** Let `k` have exponential characteristic `p`,
-and let `D(X') → T` be given by an injective map `u` of characters. A nontrivial homomorphism
-`y : 𝔾ₐ → G` on which `D(X')` acts through a character `χ` of infinite order is
+/-- **Homomorphisms `𝔾ₐ → G` normalized by the torus.** Let the domain `R` have exponential
+characteristic `p`, and let `D(X') → T` be given by an injective map `u` of characters. A nontrivial
+homomorphism `y : 𝔾ₐ → G` on which `D(X')` acts through a character `χ` of infinite order is
 `a ↦ x_i(c a ^ p ^ n)` for a root `i` with `u(i) = χ ^ p ^ n` and a constant `c ≠ 0`. -/
-theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar k p]
-    (hu : Function.Injective u) {χ : X'} (hχ : ¬IsOfFinOrder χ) {y : H →ₐc[k] SymmetricAlgebra k k}
-    (hy : y.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom k u).comp T.coordinateMap.hom) χ)
-    (hne : y ≠ (Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H)) :
-    ∃ (i : ι) (n : ℕ) (c : k), c ≠ 0 ∧ u (.ofAdd (P.root i)) = χ ^ p ^ n ∧
-      y = (iterateFrobeniusBialgHom k p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom) := by
+theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar R p]
+    (hu : Function.Injective u) {χ : X'} (hχ : ¬IsOfFinOrder χ) {y : H →ₐc[R] SymmetricAlgebra R R}
+    (hy : y.HasConjugationWeight ((MonoidAlgebra.mapDomainBialgHom R u).comp T.coordinateMap.hom) χ)
+    (hne : y ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
+    ∃ (i : ι) (n : ℕ) (c : R), c ≠ 0 ∧ u (.ofAdd (P.root i)) = χ ^ p ^ n ∧
+      y = (iterateFrobeniusBialgHom R p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom) := by
   obtain ⟨n, ⟨a, ha⟩, hlt⟩ := BialgHom.exists_coeff_pow_expChar_ne_zero p hne
-  have hp : 0 < p ^ n := pow_pos (expChar_pos k p) n
+  have hp : 0 < p ^ n := pow_pos (expChar_pos R p) n
   have hχ' {m : ℕ} (hm : 0 < m) : χ ^ m ≠ 1 := fun h ↦
     hχ (isOfFinOrder_iff_pow_eq_one.mpr ⟨m, hm, h⟩)
   -- The lowest coefficient is a tangent vector of weight `χ ^ p ^ n`.
@@ -145,7 +132,7 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
   obtain ⟨i, hi⟩ := D.exists_map_root_eq_of_adjointWeightSpace_ne_bot (hχ' hp)
     (Submodule.ne_bot_iff _ |>.mpr ⟨v, hvmem, hv0⟩)
   have hw : Derivation.adjointWeightSpace
-      ((MonoidAlgebra.mapDomainBialgHom k u).comp T.coordinateMap.hom) (χ ^ p ^ n) =
+      ((MonoidAlgebra.mapDomainBialgHom R u).comp T.coordinateMap.hom) (χ ^ p ^ n) =
         Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) := by
     have hpre : u ⁻¹' {u (.ofAdd (P.root i))} = {.ofAdd (P.root i)} :=
       Set.ext fun m ↦ by simp [hu.eq_iff]
@@ -153,8 +140,8 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
     exact iSup_singleton
   rw [hw] at hvmem
   obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨v, hvmem⟩
-  have hc' (b : H) : coeff k (p ^ n) (y b) = c * coeff k 1 ((D.rootHom i).hom b) := by
-    rw [← hv, ← show (D.rootSpaceEquiv i c : Module.Dual k _) = v from congrArg Subtype.val hc,
+  have hc' (b : H) : coeff R (p ^ n) (y b) = c * coeff R 1 ((D.rootHom i).hom b) := by
+    rw [← hv, ← show (D.rootSpaceEquiv i c : Module.Dual R _) = v from congrArg Subtype.val hc,
       rootSpaceEquiv_apply_cotangentMap, smul_eq_mul, mul_comm]
   refine ⟨i, n, c, ?_, hi, hy.eq_of_forall_coeff_le (N := p ^ n) ?_ (fun m hm ↦ ?_) fun m hm b ↦ ?_⟩
   · rintro rfl
@@ -166,8 +153,8 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
     by_contra h
     obtain ⟨j, hj⟩ := D.exists_map_root_eq_of_adjointWeightSpace_ne_bot (hχ' (hp.trans hm)) h
     have hij : m • P.root i = p ^ n • P.root j := Multiplicative.ofAdd.injective <| hu <| by
-      rw [ofAdd_nsmul, ofAdd_nsmul, map_pow, map_pow, hi, hj, ← pow_mul, ← pow_mul, mul_comm]
-    have := (RootPairing.IsReduced.eq_and_eq_of_smul_root_eq_smul_root (P := P) (a := (m : ℤ))
+      simp only [ofAdd_nsmul, map_pow, hi, hj, ← pow_mul, mul_comm]
+    have := (P.eq_and_two_mul_eq_of_smul_root_eq_smul_root (a := (m : ℤ))
       (b := ((p ^ n : ℕ) : ℤ)) (by lia) (by simpa only [natCast_zsmul] using hij)).2
     lia
   · rw [BialgHom.comp_apply, BialgHom.comp_apply, coeff_iterateFrobeniusBialgHom,
@@ -178,6 +165,6 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
       · rw [hc', ite_eq_left dvd_rfl, Nat.div_self hp, pow_one]
       · rw [hlt m hm0 hlt', ite_eq_right (Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hm0) hlt')]
 
-end Field
+end Domain
 
 end TauCeti.SplitMaximalTorus.RootGroups

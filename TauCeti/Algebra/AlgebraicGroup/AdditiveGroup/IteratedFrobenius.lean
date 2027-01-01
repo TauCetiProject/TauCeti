@@ -12,15 +12,15 @@ import Mathlib.Data.Nat.Choose.Lucas
 /-!
 # The iterated Frobenius endomorphisms of the additive group
 
-Let `R` be a commutative ring of exponential characteristic `p`. The `n`-th power of the Frobenius
-endomorphism of `𝔾ₐ` is `a ↦ a ^ p ^ n`. In characteristic zero `p = 1`, and all these
+Let `R` be a commutative semiring of exponential characteristic `p`. The `n`-th power of the
+Frobenius endomorphism of `𝔾ₐ` is `a ↦ a ^ p ^ n`. In characteristic zero `p = 1`, and all these
 endomorphisms are the identity.
 
 They describe the lowest term of a homomorphism `x : 𝔾ₐ → G` to an affine monoid. Let `m` be the
-lowest positive degree in which some function `a ∘ x` on `𝔾ₐ` has a nonzero coefficient. Over a
-domain `m` is a power of `p`. Indeed the coefficients of `x` form a divided power system, so
-`(m choose i)` times the coefficient in degree `m` is a sum of products of coefficients in the
-degrees `i` and `m - i`. These vanish for `0 < i < m`, so `(m choose i) = 0` in `R`.
+lowest positive degree in which some function `a ∘ x` on `𝔾ₐ` has a nonzero coefficient. If `R` has
+no zero divisors, then `m` is a power of `p`. Indeed the coefficients of `x` form a divided power
+system, so `(m choose i)` times the coefficient in degree `m` is a sum of products of coefficients
+in the degrees `i` and `m - i`. These vanish for `0 < i < m`, so `(m choose i) = 0` in `R`.
 
 ## Main declarations
 
@@ -28,6 +28,7 @@ degrees `i` and `m - i`. These vanish for `0 < i < m`, so `(m choose i) = 0` in 
   the coordinate bialgebra.
 * `TauCeti.AdditiveGroup.mapDomain_iterateFrobeniusBialgHom_comp`: its composite with a homomorphism
   `x : 𝔾ₐ → G` is `a ↦ x(a ^ p ^ n)`.
+* `TauCeti.AdditiveGroup.iterateFrobeniusBialgHom_add`: the composites of these endomorphisms.
 * `TauCeti.AdditiveGroup.coeff_iterateFrobeniusBialgHom`: its effect on coefficients.
 * `BialgHom.HasConjugationWeight.iterateFrobeniusBialgHom_comp`: if a torus acts on `x` through
   `α ^ p ^ n`, then it acts on `a ↦ x(a ^ p ^ n)` through `α`.
@@ -53,28 +54,34 @@ noncomputable def iterateFrobeniusBialgHom (n : ℕ) :
     SymmetricAlgebra R R →ₐc[R] SymmetricAlgebra R R :=
   frobeniusBialgHom R p ^ n
 
+/-- The iterated Frobenius endomorphism is the power of `frobeniusBialgHom` in the monoid of
+bialgebra endomorphisms. -/
+theorem iterateFrobeniusBialgHom_def (n : ℕ) :
+    iterateFrobeniusBialgHom R p n = frobeniusBialgHom R p ^ n :=
+  (rfl)
+
 @[simp]
 theorem iterateFrobeniusBialgHom_zero :
     iterateFrobeniusBialgHom R p 0 = BialgHom.id R (SymmetricAlgebra R R) :=
   pow_zero _
 
-/-- The iterated Frobenius endomorphisms, one step at a time. -/
-theorem iterateFrobeniusBialgHom_succ (n : ℕ) :
-    iterateFrobeniusBialgHom R p (n + 1) =
-      (iterateFrobeniusBialgHom R p n).comp (frobeniusBialgHom R p) :=
-  pow_succ _ _
-
 @[simp]
 theorem iterateFrobeniusBialgHom_one : iterateFrobeniusBialgHom R p 1 = frobeniusBialgHom R p :=
   pow_one _
+
+/-- The composites of the iterated Frobenius endomorphisms. -/
+theorem iterateFrobeniusBialgHom_add (m n : ℕ) :
+    iterateFrobeniusBialgHom R p (m + n) =
+      (iterateFrobeniusBialgHom R p m).comp (iterateFrobeniusBialgHom R p n) :=
+  pow_add _ _ _
 
 theorem iterateFrobeniusBialgHom_ι_one (n : ℕ) :
     iterateFrobeniusBialgHom R p n (ι R R 1) = ι R R 1 ^ p ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [iterateFrobeniusBialgHom_succ, BialgHom.comp_apply, frobeniusBialgHom_ι_one, map_pow, ih,
-      ← pow_mul, pow_succ]
+    rw [iterateFrobeniusBialgHom_add, iterateFrobeniusBialgHom_one, BialgHom.comp_apply,
+      frobeniusBialgHom_ι_one, map_pow, ih, ← pow_mul, pow_succ]
 
 @[simp]
 theorem iterateFrobeniusBialgHom_ι (n : ℕ) (r : R) :
@@ -90,18 +97,18 @@ theorem iterateFrobeniusBialgHom_eq_id {n : ℕ} (h : p ^ n = 1) :
 
 /-- The coefficient of `a(x ^ p ^ n)` in degree `m` is that of `a(x)` in degree `m / p ^ n` if
 `p ^ n` divides `m`, and zero otherwise. -/
+@[simp]
 theorem coeff_iterateFrobeniusBialgHom (n m : ℕ) (a : SymmetricAlgebra R R) :
     coeff R m (iterateFrobeniusBialgHom R p n a) =
       if p ^ n ∣ m then coeff R (m / p ^ n) a else 0 := by
-  have hp : 0 < p ^ n := pow_pos (expChar_pos R p) n
-  rw [← (monomialBasis R).linearCombination_repr a, Finsupp.linearCombination_apply, Finsupp.sum]
-  simp only [map_sum, map_smul, monomialBasis_apply, map_pow, iterateFrobeniusBialgHom_ι_one,
-    ← pow_mul, coeff_pow]
-  split_ifs with h
-  · obtain ⟨d, rfl⟩ := h
-    simp [Nat.mul_div_cancel_left _ hp, expChar_ne_zero R p]
-  · exact Finset.sum_eq_zero fun i _ ↦ by
-      rw [ite_eq_right fun hi ↦ h ⟨i, hi.symm⟩, smul_zero]
+  -- In polynomials this is the substitution `X ↦ X ^ p ^ n`.
+  have h := aeval_equivPolynomial
+    ((equivPolynomial (R := R)).toAlgHom.comp (iterateFrobeniusBialgHom R p n : _ →ₐ[R] _)) a
+  simp only [AlgHom.comp_apply, BialgHom.coe_toAlgHom, AlgEquiv.coe_toAlgHom, map_pow,
+    iterateFrobeniusBialgHom_ι_one, equivPolynomial_ι_one, ← Polynomial.comp_eq_aeval,
+    ← Polynomial.expand_eq_comp_X_pow] at h
+  rw [← coeff_equivPolynomial, ← h, Polynomial.coeff_expand (pow_pos (expChar_pos R p) n),
+    coeff_equivPolynomial]
 
 variable {R} {H : Type*} [Semiring H] [Bialgebra R H]
 
@@ -113,10 +120,9 @@ theorem mapDomain_iterateFrobeniusBialgHom_comp {A : Type*} [CommSemiring A] [Al
         ((gaPointsMulEquiv (R := R)).symm (.ofAdd a)) =
       x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (a ^ p ^ n))) := by
   rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-  congr 1
-  rw [MulEquiv.eq_symm_apply, ← ofAdd_toAdd (gaPointsMulEquiv _), toAdd_gaPointsMulEquiv,
-    BialgHom.mapDomain_apply_apply, iterateFrobeniusBialgHom_ι_one, map_pow,
-    ← toAdd_gaPointsMulEquiv, MulEquiv.apply_symm_apply, toAdd_ofAdd]
+  refine congrArg _ (gaPointsMulEquiv.injective (Multiplicative.toAdd.injective ?_))
+  simp only [toAdd_gaPointsMulEquiv, BialgHom.mapDomain_apply_apply, iterateFrobeniusBialgHom_ι_one,
+    map_pow, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd]
 
 end TauCeti.AdditiveGroup
 
@@ -136,21 +142,13 @@ theorem HasConjugationWeight.iterateFrobeniusBialgHom_comp {R H X : Type*} [Comm
     h.mapDomain_mul_mapDomain, mul_pow, ← map_pow, MonoidAlgebra.single_pow, one_pow]
 
 /-- **The lowest positive degree of a nontrivial homomorphism `x : 𝔾ₐ → G` is a power of the
-exponential characteristic `p`.** Here `G` is an affine monoid over a domain `R`. In characteristic
-zero `p = 1`, and the differential of `x` is nonzero. -/
-theorem exists_coeff_pow_expChar_ne_zero {R H : Type*} [CommRing R] [IsDomain R] (p : ℕ)
+exponential characteristic `p`.** Here `G` is an affine monoid over a commutative semiring `R`
+without zero divisors. In characteristic zero `p = 1`, and the differential of `x` is nonzero. -/
+theorem exists_coeff_pow_expChar_ne_zero {R H : Type*} [CommSemiring R] [NoZeroDivisors R] (p : ℕ)
     [ExpChar R p] [Semiring H] [Bialgebra R H] {x : H →ₐc[R] SymmetricAlgebra R R}
     (hx : x ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
     ∃ n, (∃ a, coeff R (p ^ n) (x a) ≠ 0) ∧ ∀ m ≠ 0, m < p ^ n → ∀ a, coeff R m (x a) = 0 := by
-  classical
-  have hex : ∃ m ≠ 0, ∃ a, coeff R m (x a) ≠ 0 := by
-    simpa only [ne_eq, eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero, not_forall,
-      exists_prop] using hx
-  obtain ⟨hm, a, ha⟩ := Nat.find_spec hex
-  have hlt (i : ℕ) (hi : i ≠ 0) (h : i < Nat.find hex) (b : H) : coeff R i (x b) = 0 := by
-    by_contra hc
-    exact Nat.find_min hex h ⟨hi, b, hc⟩
-  generalize Nat.find hex = m at hm ha hlt
+  obtain ⟨m, hm, ⟨a, ha⟩, hlt⟩ := exists_coeff_ne_zero_and_forall_lt hx
   have hchoose (i : ℕ) (hi : i ∈ Finset.Icc 1 (m - 1)) : (m.choose i : R) = 0 := by
     obtain ⟨hi, hi'⟩ := Finset.mem_Icc.mp hi
     obtain ⟨j, rfl⟩ : ∃ j, m = i + j := ⟨m - i, by lia⟩

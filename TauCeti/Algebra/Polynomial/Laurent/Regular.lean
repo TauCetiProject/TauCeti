@@ -21,7 +21,8 @@ regularity extends to Laurent polynomials by clearing denominator monomials. The
 ring need not be commutative and can have zero divisors. The result survives any coefficient
 homomorphism, including a quotient map; in particular, the difference of any two distinct Laurent
 monomials is regular (`LaurentPolynomial.isRegular_T_sub_T`), and so is `u ^ n - 1` for the generic
-unit `u` and `n ≠ 0` (`LaurentPolynomial.isRegular_genericUnit_pow_sub_one`).
+unit `u` and `n ≠ 0` (`LaurentPolynomial.isRegular_genericUnit_pow_sub_one`). So `u` has infinite
+order over a nonzero ring (`LaurentPolynomial.not_isOfFinOrder_genericUnit`).
 -/
 
 public section
@@ -90,5 +91,12 @@ theorem isRegular_genericUnit_pow_sub_one [Ring R] {n : ℕ} (hn : n ≠ 0) :
     IsRegular ((genericUnit R : LaurentPolynomial R) ^ n - 1) := by
   rw [genericUnit_val, T_pow, mul_one, ← T_zero]
   exact isRegular_T_sub_T (Int.natCast_ne_zero.mpr hn)
+
+/-- Over a nonzero ring, the generic unit `T` has infinite order. -/
+theorem not_isOfFinOrder_genericUnit [Ring R] [Nontrivial R] : ¬IsOfFinOrder (genericUnit R) := by
+  rw [isOfFinOrder_iff_pow_eq_one]
+  rintro ⟨n, hn, h⟩
+  refine (isRegular_genericUnit_pow_sub_one (R := R) hn.ne').ne_zero ?_
+  rw [← Units.val_pow_eq_pow_val, h, Units.val_one, sub_self]
 
 end LaurentPolynomial

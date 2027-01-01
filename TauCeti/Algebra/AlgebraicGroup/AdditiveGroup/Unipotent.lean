@@ -50,6 +50,8 @@ some `d`, the `(d + 1)`-st power of the difference vanishes.
 
 * `BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero`: a homomorphism `𝔾ₐ → G` is
   trivial exactly when all its coefficients in positive degrees vanish.
+* `BialgHom.exists_coeff_ne_zero_and_forall_lt`: the lowest positive degree of a nontrivial
+  homomorphism `𝔾ₐ → G`.
 * `TauCeti.AdditiveGroup.coactComponent_coactComponent`: the divided-power components compose by
   the binomial rule `Nᵢ ∘ Nⱼ = (i + j choose i) Nᵢ₊ⱼ`.
 * `TauCeti.AdditiveGroup.exists_coactFiltration_eq_top`: the filtration of a finitely generated
@@ -189,6 +191,22 @@ theorem _root_.BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero {H
     split_ifs with hn
     · rw [hn, coeff_zero_eq_counit, CoalgHomClass.counit_comp_apply]
     · exact h n hn a
+
+variable {R} in
+/-- **The lowest positive degree of a nontrivial homomorphism `x : 𝔾ₐ → G`**: in some degree `n ≥ 1`
+a coefficient of `x` does not vanish, and all coefficients in the positive degrees below `n`
+vanish. -/
+theorem _root_.BialgHom.exists_coeff_ne_zero_and_forall_lt {H : Type*} [Semiring H] [Bialgebra R H]
+    {x : H →ₐc[R] SymmetricAlgebra R R}
+    (hx : x ≠ (Bialgebra.unitBialgHom R _).comp (Bialgebra.counitBialgHom R H)) :
+    ∃ n ≠ 0, (∃ a, coeff R n (x a) ≠ 0) ∧ ∀ m ≠ 0, m < n → ∀ a, coeff R m (x a) = 0 := by
+  classical
+  have hex : ∃ n ≠ 0, ∃ a, coeff R n (x a) ≠ 0 := by
+    simpa only [ne_eq, BialgHom.eq_unitBialgHom_comp_counitBialgHom_iff_coeff_eq_zero, not_forall,
+      exists_prop] using hx
+  refine ⟨Nat.find hex, (Nat.find_spec hex).1, (Nat.find_spec hex).2, fun m hm hlt a ↦ ?_⟩
+  by_contra hc
+  exact Nat.find_min hex hlt ⟨hm, a, hc⟩
 
 /-- **The coefficient functionals are a divided-power system.** Pairing the `i`-th and `j`-th
 coefficients across the comultiplication returns `(i + j choose i)` times the `(i + j)`-th

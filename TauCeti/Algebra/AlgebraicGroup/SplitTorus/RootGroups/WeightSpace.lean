@@ -49,6 +49,8 @@ central subgroup of `G` is contained in `T`.
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
+* `TauCeti.SplitMaximalTorus.RootGroups.exists_map_root_eq_of_adjointWeightSpace_ne_bot`: the same
+  for a diagonalizable group that acts through a homomorphism to `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_baseChange_subset_range_root`: the
   same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
@@ -210,6 +212,22 @@ theorem nontrivialAdjointWeights_subset_range_root :
   by_contra h
   exact hα ((Derivation.iSup_adjointWeightSpace_eq_top_iff _ _).mp htop α
     fun h' ↦ h (h'.resolve_left hα1))
+
+include D in
+/-- **Pullback of weights along a homomorphism to `T`.** Let a diagonalizable group `D(X')` act on
+`G` through a homomorphism `D(X') → T` with the map `u` of characters. Every nontrivial weight of
+`D(X')` on `Lie G` is the image under `u` of a root. -/
+theorem exists_map_root_eq_of_adjointWeightSpace_ne_bot {X' : Type*} [CommGroup X']
+    {u : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* X'} {χ : X'} (hχ : χ ≠ 1)
+    (h : Derivation.adjointWeightSpace
+      ((MonoidAlgebra.mapDomainBialgHom R u).comp T.coordinateMap.hom) χ ≠ ⊥) :
+    ∃ i, u (.ofAdd (P.root i)) = χ := by
+  rw [Derivation.adjointWeightSpace_mapDomainBialgHom_comp, ne_eq, iSup₂_eq_bot] at h
+  push Not at h
+  obtain ⟨m, rfl, hne⟩ := h
+  obtain ⟨i, rfl⟩ := D.nontrivialAdjointWeights_subset_range_root
+    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨fun h1 ↦ hχ (by rw [h1, map_one]), hne⟩)
+  exact ⟨i, rfl⟩
 
 include D in
 /-- **After every base change, the nontrivial weights of `T` on `Lie G` are roots of `P`**, if `T`

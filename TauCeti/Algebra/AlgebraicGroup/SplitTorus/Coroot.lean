@@ -41,6 +41,10 @@ coroots of `P` these are the homomorphisms `α_i^∨ : 𝔾ₘ → G`. The image
 * `TauCeti.SplitMaximalTorus.corootPoints_reflectionPerm_self`: the coroot of `-α_i` is the inverse
   of the coroot of `α_i`.
 * `TauCeti.SplitMaximalTorus.mapValue_corootPoints`: the coroots are natural in the ring of values.
+* `TauCeti.SplitMaximalTorus.mapDomain_corootPoints`: the image of a coroot under a homomorphism
+  `G' → G` which maps the torus of `G'` to that of `G`.
+* `TauCeti.SplitMaximalTorus.coroot'_map_eq_of_mapDomain_corootPoints_eq`: this image is determined
+  by its value at one unit of infinite order.
 * `TauCeti.SplitMaximalTorus.cocharacter_baseChange` and
   `TauCeti.SplitMaximalTorus.baseChangePointsMulEquiv_corootPoints`: the cocharacter of a fixed
   coweight of `P` commutes with base change of `T`, and so does each coroot.
@@ -165,6 +169,45 @@ theorem mapValue_corootPoints {B : Type*} [CommRing B] [Algebra R B] (φ : A →
   rw [corootPoints_def, corootPoints_def, Cocharacter.mapValue_pointsHom]
 
 end Points
+
+section Functoriality
+
+variable {H' : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H'] {r' : ℕ}
+  {T : SplitMaximalTorus R H r} {T' : SplitMaximalTorus R H' r'} {φ : H ⟶ H'}
+  {f : (ULift.{u} (Fin r) →₀ ℤ) →ₗ[ℤ] (ULift.{u} (Fin r') →₀ ℤ)}
+  {P' : RootDatum ι (ULift.{u} (Fin r') →₀ ℤ) Y} {A : Type*} [CommRing A] [Algebra R A]
+
+/-- **The image of a coroot under a homomorphism of groups.** If `G' → G` restricts to a
+homomorphism `T' → T` of split maximal tori with the map `f : X(T) → X(T')` of characters, then it
+carries the coroot `α_j^∨` of `G'` to the cocharacter `χ ↦ ⟨f χ, α_j^∨⟩` of `T`. -/
+theorem mapDomain_corootPoints
+    (hφ : T'.coordinateMap.hom.comp φ.hom =
+      (MonoidAlgebra.mapDomainBialgHom R f.toAddMonoidHom.toMultiplicative).comp
+        T.coordinateMap.hom) (j : ι) (c : Aˣ) :
+    φ.hom.mapDomain (T'.corootPoints P' j c) = Cocharacter.pointsHom A
+      (T.coordinateMap.hom.cocharacter ((P'.toLinearMap.coweightCocharacter (P'.coroot j)).comp
+        f.toAddMonoidHom.toMultiplicative)) c := by
+  rw [← T'.coordinateMap.hom.cocharacter_comp_of_comp_eq hφ, corootPoints_def, cocharacter_def,
+    Cocharacter.pointsHom_apply, Cocharacter.pointsHom_apply, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
+
+/-- **The image of a coroot is determined by one value.** Let `G' → G` restrict to a homomorphism
+`T' → T` with the map `f` of characters, as in `TauCeti.SplitMaximalTorus.mapDomain_corootPoints`.
+If the image of `α_j^∨` takes the same value as the cocharacter `ψ` of `T` at one unit of infinite
+order in some `R`-algebra, then `⟨f χ, α_j^∨⟩ = ψ(χ)` for all characters `χ`. -/
+theorem coroot'_map_eq_of_mapDomain_corootPoints_eq
+    (hφ : T'.coordinateMap.hom.comp φ.hom =
+      (MonoidAlgebra.mapDomainBialgHom R f.toAddMonoidHom.toMultiplicative).comp
+        T.coordinateMap.hom) {j : ι} {c : Aˣ} (hc : ¬IsOfFinOrder c)
+    {ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ}
+    (h : φ.hom.mapDomain (T'.corootPoints P' j c) =
+      Cocharacter.pointsHom A (T.coordinateMap.hom.cocharacter ψ) c)
+    (x : ULift.{u} (Fin r) →₀ ℤ) : P'.coroot' j (f x) = (ψ (.ofAdd x)).toAdd := by
+  rw [mapDomain_corootPoints hφ] at h
+  rw [← BialgHom.eq_of_pointsHom_cocharacter_eq T.surjective hc h]
+  simp [RootPairing.coroot']
+
+end Functoriality
 
 section BaseChange
 
