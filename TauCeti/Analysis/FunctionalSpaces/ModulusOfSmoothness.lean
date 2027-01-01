@@ -76,6 +76,8 @@ across distinct translates. Rounding `a` up to an integer `m ≤ 1 + a` then giv
   the modulus itself, `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p` and
   `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`, where the factors `(2 ^ k) ^ ρ⁻¹` and `(2 ^ r) ^ ρ⁻¹` are
   `1` for `p = 0`.
+* `MeasureTheory.Measure.modulusOfSmoothness_ne_top`: the modulus is finite if
+  `‖f‖_p` is.
 * `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le`: the dilation bound
   `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` on a real normed space, from the general
   `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le_of_forall_exists_nsmul_eq` and
@@ -374,6 +376,13 @@ theorem modulusOfSmoothness_le_two_pow_rpow_inv_mul (r : ℕ) (t : ℝ) :
       exact le_top
   exact ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow (ENNReal.toReal_min_one_pos hp)
     (modulusOfSmoothness_rpow_min_le_two_pow_mul f r t)
+
+/-- The modulus of smoothness of a function with finite `Lᵖ` seminorm is finite, for a
+translation-invariant measure. -/
+theorem modulusOfSmoothness_ne_top (hf : eLpNorm f p μ ≠ ⊤) (r : ℕ) (t : ℝ) :
+    μ.modulusOfSmoothness p r f t ≠ ⊤ :=
+  ne_top_of_le_ne_top (ENNReal.mul_ne_top (by finiteness) hf)
+    (modulusOfSmoothness_le_two_pow_rpow_inv_mul f r t)
 
 variable (f) in
 /-- **The dilation bound** `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ`, `ρ = min 1 p`, for `p ≠ 0`,
