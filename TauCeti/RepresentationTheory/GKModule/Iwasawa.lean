@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Lie.RealReductive.Iwasawa.Complexification
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.InfinitesimalCharacter
 import TauCeti.Algebra.Lie.LowerCentralSeries
-import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Symmetrization.FiniteGeneration
+import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.FiniteGeneration
 import TauCeti.Geometry.Lie.RealReductive.Iwasawa.HilbertIdeal
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.RepresentationTheory.GKModule.CenterFinite
@@ -99,20 +99,13 @@ theorem IsCompatible.exists_finset_lieSpan_𝔫ℂ_eq_top
   · rintro _ ⟨Y, hY | hY, rfl⟩
     · exact .inl (D.tmul_mem_𝔫ℂ 1 hY)
     · exact .inr ⟨Y, hY, rfl⟩
-  · -- `W` is stable under the Lie algebra of `K`, whose action is the derivative of that of `K`.
+  · -- `W` is stable under `K`, hence under the Lie algebra of `K`.
     rintro _ ⟨Y, hY, rfl⟩ v hv
     obtain ⟨X, hX⟩ : e Y ∈ (D.K.subtype.groupLieAlgebraMap J I).range := by
       rw [range_groupLieAlgebraMap_subtype]
       exact (LieSubalgebra.mem_map _ _ _).2 ⟨Y, hY, rfl⟩
-    by_contra hmem
-    obtain ⟨f, hf, hWf⟩ := Submodule.exists_le_ker_of_notMem hmem
-    refine hf ?_
-    have h := hM.mvfderiv_apply f v X
-    have h0 : (fun g ↦ f (M.ρ g v)) = fun _ ↦ 0 :=
-      funext fun g ↦ hWf (W.apply_mem_toSubmodule g hv)
-    rw [h0, mvfderiv_const, LinearMap.comp_apply, LieHom.coe_toLinearMap, hX,
-      LieAlgebra.includeRight_apply] at h
-    simpa using h.symm
+    have h := hM.lie_mem_of_forall_ρ_apply_mem (fun g ↦ W.apply_mem_toSubmodule g hv) X
+    rwa [LinearMap.comp_apply, LieHom.coe_toLinearMap, hX, LieAlgebra.includeRight_apply] at h
 
 /-- **Finiteness of the `𝔫`-adic quotients.** Let `V` be a compatible `(𝔤, K)`-module of a real
 reductive group, finitely generated over `𝔤`, whose annihilator in the centre `Z(𝔤)` has finite

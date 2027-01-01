@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 import TauCeti.Algebra.Lie.Dual
 import TauCeti.Algebra.Lie.TraceForm
+import TauCeti.Algebra.Polynomial.Degree.Map
+import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 import TauCeti.LinearAlgebra.Trace.Nilpotent
@@ -372,22 +374,66 @@ private theorem isNilpotent_map_genericActionMatrix {M : Type*} [AddCommGroup M]
         (charpoly_coeff_genericActionMatrix_mem_lieInvariants K L c i))
       (by rw [RingHom.coe_coe, SymmetricAlgebra.algebraMapInv_map,
         algebraMapInv_charpoly_coeff_genericActionMatrix_of_lt K L c hi])
-  have hdeg : A.charpoly.natDegree = Fintype.card κ := A.charpoly_natDegree_eq_dim
   have hpoly : (A.map φ).charpoly = Polynomial.X ^ Fintype.card κ := by
-    rw [← RingHom.coe_coe φ, Matrix.charpoly_map]
-    ext i
-    rw [Polynomial.coeff_map, Polynomial.coeff_X_pow, RingHom.coe_coe]
-    obtain hi | rfl | hi := lt_trichotomy i (Fintype.card κ)
-    · rw [hcoeff i hi, ite_eq_right hi.ne]
-    · rw [← hdeg, A.charpoly_monic.coeff_natDegree, map_one, ite_eq_left rfl]
-    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hdeg ▸ hi), map_zero, ite_eq_right hi.ne']
-  exact ⟨Fintype.card κ, by simpa [hpoly] using (A.map φ).aeval_self_charpoly⟩
+    rw [← RingHom.coe_coe φ, Matrix.charpoly_map, ← A.charpoly_natDegree_eq_dim]
+    exact A.charpoly_monic.map_eq_X_pow_of_map_coeff_eq_zero fun i hi ↦
+      hcoeff i (A.charpoly_natDegree_eq_dim ▸ hi)
+  exact ⟨_, Matrix.pow_eq_zero_of_charpoly_eq_X_pow hpoly⟩
 
 /-- Scalars act on the image of `L` in a quotient of `S(L)` through `L`. -/
 private theorem algebraMap_mul_mk_ι (I : Ideal (SymmetricAlgebra K L)) (a : K) (v : L) :
     algebraMap K (SymmetricAlgebra K L ⧸ I) a * Ideal.Quotient.mk I (ι K L v) =
       Ideal.Quotient.mk I (ι K L (a • v)) := by
   rw [← Algebra.smul_def, map_smul, ← Ideal.Quotient.mkₐ_eq_mk K, map_smul]
+
+section EntryDual
+
+variable {M : Type*} [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  {κ : Type*} [Fintype κ] [DecidableEq κ] (c : Basis κ K M)
+
+/-- The linear function `y ↦ (matrix of ρ_M(y) in c) p q` on `L`. -/
+private noncomputable def entryDual (p q : κ) : Dual K L :=
+  Matrix.entryLinearMap K K p q ∘ₗ
+    (LinearMap.toMatrix c c).toLinearMap ∘ₗ (LieModule.toEnd K L M).toLinearMap
+
+private theorem entryDual_apply (p q : κ) (y : L) :
+    entryDual c p q y = LinearMap.toMatrix c c (LieModule.toEnd K L M y) p q := by
+  simp [entryDual]
+
+private theorem genericActionMatrix_apply_eq_ι_entryDual (p q : κ) :
+    genericActionMatrix K L c p q = ι K (Dual K L) (entryDual c p q) := by
+  rw [genericActionMatrix_apply, entryDual]
+
+variable [FiniteDimensional K L] (hM : (LieModule.traceForm K L M).Nondegenerate)
+
+/-- The trace of the matrix of `x` times the generic matrix corresponds to `x` under the trace
+form. -/
+private theorem lieModuleEquivDual_symm_sum_smul_entryDual (x : L) :
+    ((LieModule.traceForm K L M).lieModuleEquivDual hM
+      (LieModule.traceForm_lieInvariant K L M)).symm (∑ p, ∑ r,
+        LinearMap.toMatrix c c (LieModule.toEnd K L M x) p r • entryDual c r p) = x := by
+  rw [LieModuleEquiv.symm_apply_eq]
+  ext y
+  simp [entryDual_apply, LieModule.traceForm_apply_apply, LinearMap.trace_eq_matrix_trace K c,
+    LinearMap.toMatrix_comp c c c, Matrix.trace, Matrix.mul_apply]
+
+/-- If `x` commutes on `M` with the elements orthogonal to `W`, then the entries of the commutator
+of the matrix of `x` with the generic matrix correspond to elements of `W` under the trace form. -/
+private theorem lieModuleEquivDual_symm_commutator_mem {W : Submodule K L} {x : L}
+    (hx : ∀ y ∈ (LieModule.traceForm K L M).orthogonal W,
+      Commute (LieModule.toEnd K L M x) (LieModule.toEnd K L M y)) (p q : κ) :
+    ((LieModule.traceForm K L M).lieModuleEquivDual hM
+      (LieModule.traceForm_lieInvariant K L M)).symm
+        (∑ r, LinearMap.toMatrix c c (LieModule.toEnd K L M x) p r • entryDual c r q -
+          ∑ r, LinearMap.toMatrix c c (LieModule.toEnd K L M x) r q • entryDual c p r) ∈ W := by
+  rw [← LinearMap.BilinForm.orthogonal_orthogonal hM (LieModule.traceForm_isSymm K L M).isRefl W]
+  refine LinearMap.BilinForm.mem_orthogonal_iff.2 fun y hy ↦ ?_
+  have hxy := congrArg (fun g ↦ LinearMap.toMatrix c c g p q) (hx y hy).eq
+  simp only [Module.End.mul_eq_comp, LinearMap.toMatrix_comp c c c, Matrix.mul_apply] at hxy
+  rw [LieModule.traceForm_comm, LinearMap.BilinForm.apply_lieModuleEquivDual_symm_apply]
+  simp [entryDual_apply, hxy, mul_comm]
+
+end EntryDual
 
 /-- **A nilpotence criterion modulo invariants.** Let `M` be a Lie module with nondegenerate trace
 form `B`, and let `I` be an ideal of `S(L)` containing the invariants without constant term and a
@@ -408,16 +454,14 @@ theorem SymmetricAlgebra.ι_mem_radical_of_commute_toEnd (M : Type*) [AddCommGro
   obtain ⟨_, ⟨b⟩⟩ := exists_basis_of_traceForm_ne_zero hM.ne_zero
   have := Module.Finite.of_basis b
   have := finite_of_nondegenerate_traceForm hM
-  let B := LieModule.traceForm K L M
-  let e := B.lieModuleEquivDual hM (LieModule.traceForm_lieInvariant K L M)
+  let e := (LieModule.traceForm K L M).lieModuleEquivDual hM
+    (LieModule.traceForm_lieInvariant K L M)
   let c := Free.chooseBasis K M
   let ψ : SymmetricAlgebra K (Dual K L) →ₐ[K] SymmetricAlgebra K L ⧸ I :=
     (Ideal.Quotient.mkₐ K I).comp (SymmetricAlgebra.map K (e.symm : Dual K L →ₗ[K] L))
-  let f (p q : Free.ChooseBasisIndex K M) : Dual K L := Matrix.entryLinearMap K K p q ∘ₗ
-    (LinearMap.toMatrix c c).toLinearMap ∘ₗ (LieModule.toEnd K L M).toLinearMap
   let A := (genericActionMatrix K L c).map ψ
-  have hAf (p q) : A p q = Ideal.Quotient.mk I (ι K L (e.symm (f p q))) := by
-    simp [A, ψ, f, genericActionMatrix_apply]
+  have hAf (p q) : A p q = Ideal.Quotient.mk I (ι K L (e.symm (entryDual c p q))) := by
+    simp [A, ψ, genericActionMatrix_apply_eq_ι_entryDual]
   let t := LinearMap.toMatrix c c (LieModule.toEnd K L M x)
   let X := t.map (algebraMap K (SymmetricAlgebra K L ⧸ I))
   -- The generic action matrix is nilpotent modulo `I`.
@@ -425,24 +469,14 @@ theorem SymmetricAlgebra.ι_mem_radical_of_commute_toEnd (M : Type*) [AddCommGro
   -- It commutes with the matrix of `x`, since the entries of the commutator come from `W`.
   have hXA : Commute X A := by
     ext p q
-    have hmem : e.symm (∑ r, t p r • f r q - ∑ r, t r q • f p r) ∈ W := by
-      rw [← LinearMap.BilinForm.orthogonal_orthogonal hM
-        (LieModule.traceForm_isSymm K L M).isRefl W]
-      refine LinearMap.BilinForm.mem_orthogonal_iff.2 fun y hy ↦ ?_
-      have hxy := congrArg (fun g ↦ LinearMap.toMatrix c c g p q) (hx y hy).eq
-      simp only [Module.End.mul_eq_comp, LinearMap.toMatrix_comp c c c, Matrix.mul_apply] at hxy
-      rw [LieModule.traceForm_comm, B.apply_lieModuleEquivDual_symm_apply]
-      simp [f, t, hxy, mul_comm]
     simpa only [Matrix.mul_apply, X, Matrix.map_apply, hAf, mul_comm _ (algebraMap K _ _),
       algebraMap_mul_mk_ι, map_sub, map_sum, map_smul, sub_eq_zero] using
-      Ideal.Quotient.eq_zero_iff_mem.2 (hW _ hmem)
+      Ideal.Quotient.eq_zero_iff_mem.2
+        (hW _ (lieModuleEquivDual_symm_commutator_mem c hM hx p q))
   -- The trace of the product of the two matrices is `x`.
   have htr : (X * A).trace = Ideal.Quotient.mk I (ι K L x) := by
-    have hx' : e.symm (∑ p, ∑ r, t p r • f r p) = x := by
-      rw [LieModuleEquiv.symm_apply_eq]
-      ext y
-      simp [f, t, e, B, LieModule.traceForm_apply_apply, LinearMap.trace_eq_matrix_trace K c,
-        LinearMap.toMatrix_comp c c c, Matrix.trace, Matrix.mul_apply]
+    have hx' : e.symm (∑ p, ∑ r, t p r • entryDual c r p) = x :=
+      lieModuleEquivDual_symm_sum_smul_entryDual c hM x
     simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, X, Matrix.map_apply, hAf,
       algebraMap_mul_mk_ι]
     simp only [← map_sum, ← map_smul, hx']

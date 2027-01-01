@@ -230,8 +230,8 @@ theorem apply_eq_zero_of_mem_𝔞_of_mem_𝔫 {B : LinearMap.BilinForm ℝ (Left
     (hX : X ∈ D.𝔞) (hY : Y ∈ D.𝔫) : B X Y = 0 :=
   have := finiteDimensional_leftInvariantDerivation (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint
-  LieSubalgebra.apply_eq_zero_of_mem_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top
-    D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫 hB
+  hB.apply_eq_zero_of_disjoint_restrictedRootSpace_zero D.iSup_restrictedRootSpace_eq_top
+    D.lie_mem_of_mem D.disjoint_restrictedRootSpace_zero_𝔫
     (D.isMaximalAbelianInP.le_restrictedRootSpace_zero hX) hY
 
 /-! ### Positive restricted roots -/
