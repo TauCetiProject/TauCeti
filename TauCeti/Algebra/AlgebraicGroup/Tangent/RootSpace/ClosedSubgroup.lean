@@ -28,6 +28,10 @@ this says that the positive roots can be read off after any base change, for ins
 
 * `TauCeti.HopfIdeal.lieSubalgebra_toSubmodule_eq_iSup_inf_adjointWeightSpace`: the weight
   decomposition of the Lie algebra of a closed subgroup.
+* `TauCeti.HopfIdeal.map_adjointWeightSpace_liftBialgHom`: the weight spaces of `Lie K` are its
+  intersections with those of `Lie G`.
+* `TauCeti.HopfIdeal.mem_nontrivialAdjointWeights_liftBialgHom_iff_of_lieSubalgebra_eq`: the
+  nontrivial weights of `Lie K`, if `Lie K` is a sum of weight spaces of `Lie G`.
 * `Derivation.adjointWeightSpace_le_range_dualCotangentMap_of_baseChange_le` and
   `TauCeti.HopfIdeal.adjointWeightSpace_le_comap_lieSubalgebra_of_baseChange_le`: over a ring with
   connected spectrum, containment of a weight space in the Lie algebra of a closed subgroup can be
@@ -53,7 +57,24 @@ variable {R H L M : Type*} [CommRing R] [CommRing H] [CommRing L] [HopfAlgebra R
   [HopfAlgebra R L] [CommGroup M]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R L)]
+
+/-- A nonzero vector of weight `α` lies in the sum of the weight spaces for the characters with the
+property `p` exactly when `α` has this property. -/
+theorem cotangentLinearEquiv_mem_map_iSup_adjointWeightSpace_iff (π : H →ₐc[R] MonoidAlgebra R M)
+    {p : M → Prop} {α : M} {x : Dual R (Bialgebra.CotangentSpace R H)}
+    (hx : x ∈ adjointWeightSpace π α) (hx₀ : x ≠ 0) :
+    cotangentLinearEquiv (R := R) (A := H) (B := R) x ∈
+        (⨆ (β) (_ : p β), adjointWeightSpace π β).map
+          (cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap ↔ p α := by
+  classical
+  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+  refine ⟨fun h ↦ by_contra fun hα ↦ hx₀ ?_,
+    fun h ↦ Submodule.mem_iSup_of_mem α (Submodule.mem_iSup_of_mem h hx)⟩
+  exact Submodule.disjoint_def.mp
+    ((isInternal_adjointWeightSpace π).submodule_iSupIndep.disjoint_biSup (y := {β | p β}) hα) x
+      hx h
+
+variable [Module.Projective R (Bialgebra.CotangentSpace R L)]
 
 /-- **Containment of a weight space in the Lie algebra of a closed subgroup can be tested after
 base change to one nonzero ring.** Let `φ : H → L` be the coordinate map of a closed subgroup over a
@@ -107,6 +128,56 @@ theorem adjointWeightSpace_le_comap_lieSubalgebra_of_baseChange_le
   exact Derivation.adjointWeightSpace_le_range_dualCotangentMap_of_baseChange_le S hq _ α h
 
 end CommRing
+
+section Lift
+
+variable {R H M : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup M]
+  [Module.Finite R (Bialgebra.CotangentSpace R H)]
+  [Module.Projective R (Bialgebra.CotangentSpace R H)] (I : HopfIdeal R H)
+  [Module.Finite R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
+  [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ I.toIdeal))]
+  (π : H →ₐc[R] MonoidAlgebra R M) (hπ : I.toIdeal ≤ RingHom.ker π.toAlgHom.toRingHom)
+
+/-- **The weight spaces of the Lie algebra of a closed subgroup** are its intersections with the
+weight spaces of the Lie algebra of `G`. The ideal `I` cuts out the closed subgroup, and `hπ` says
+that `π : D(M) → G` factors through it. -/
+theorem map_adjointWeightSpace_liftBialgHom (α : M) :
+    (Derivation.adjointWeightSpace (Bialgebra.Quotient.liftBialgHom I.toIdeal π hπ) α).map
+        (Derivation.dualCotangentMap (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) =
+      Derivation.adjointWeightSpace π α ⊓ (I.lieSubalgebra (B := R)).toSubmodule.comap
+        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap := by
+  have hcomap : Derivation.adjointWeightSpace (Bialgebra.Quotient.liftBialgHom I.toIdeal π hπ) α =
+      (Derivation.adjointWeightSpace π α).comap
+        (Derivation.dualCotangentMap (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)) := by
+    ext y
+    rw [Submodule.mem_comap, ← Derivation.dualCotangentMap_mem_adjointWeightSpace_iff _
+      (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal),
+      Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom]
+  rw [hcomap, Submodule.map_comap_eq, I.comap_cotangentLinearEquiv_lieSubalgebra, inf_comm]
+
+/-- **The nontrivial weights of the Lie algebra of a closed subgroup** `K`, if `Lie K` is the sum of
+the weight spaces of `Lie G` for the characters with the property `p`: they are the nontrivial
+weights of `Lie G` with this property. -/
+theorem mem_nontrivialAdjointWeights_liftBialgHom_iff_of_lieSubalgebra_eq {p : M → Prop}
+    (hI : (I.lieSubalgebra (B := R)).toSubmodule =
+      (⨆ (β) (_ : p β), Derivation.adjointWeightSpace π β).map
+        (Derivation.cotangentLinearEquiv (R := R) (A := H) (B := R)).toLinearMap) {α : M} :
+    α ∈ Derivation.nontrivialAdjointWeights (Bialgebra.Quotient.liftBialgHom I.toIdeal π hπ) ↔
+      α ∈ Derivation.nontrivialAdjointWeights π ∧ p α := by
+  have hinj := (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+    |>.dualCotangentMap_injective_of_surjective (Bialgebra.Quotient.mkBialgHom_surjective _)
+  rw [Derivation.mem_nontrivialAdjointWeights, Derivation.mem_nontrivialAdjointWeights,
+    ← (Submodule.map_injective_of_injective hinj).ne_iff, Submodule.map_bot,
+    map_adjointWeightSpace_liftBialgHom, hI, and_assoc, Submodule.ne_bot_iff, Submodule.ne_bot_iff]
+  refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
+  · rintro ⟨x, ⟨hx, hxI⟩, hx₀⟩
+    exact ⟨⟨x, hx, hx₀⟩,
+      (Derivation.cotangentLinearEquiv_mem_map_iSup_adjointWeightSpace_iff π hx hx₀).mp hxI⟩
+  · rintro ⟨⟨x, hx, hx₀⟩, hα⟩
+    exact ⟨x, ⟨hx,
+      (Derivation.cotangentLinearEquiv_mem_map_iSup_adjointWeightSpace_iff π hx hx₀).mpr hα⟩, hx₀⟩
+
+end Lift
 
 variable {k H M : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
   [CommGroup M]

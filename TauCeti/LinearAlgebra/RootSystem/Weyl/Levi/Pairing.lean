@@ -318,16 +318,7 @@ end Aut
 /-- **The Weyl group of the Levi subgroup of `J`** acts on the weights through elements of the Weyl
 group of `P`. -/
 theorem exists_weylGroup_smul_eq_of_leviPairing (v : (b.leviPairing J).weylGroup) :
-    ∃ w : P.weylGroup, ∀ x : M, w • x = v • x := by
-  have h : Equiv.weightHom _ (v : (b.leviPairing J).Aut) ∈
-      Subgroup.closure (range P.reflection) := by
-    refine Subgroup.closure_mono ?_ ((b.leviPairing J).range_weylGroup_weightHom ▸ ⟨v, rfl⟩ :
-      Equiv.weightHom _ (v : (b.leviPairing J).Aut) ∈
-        Subgroup.closure (range (b.leviPairing J).reflection))
-    rintro _ ⟨i, rfl⟩
-    exact ⟨i, (b.leviPairing_reflection J i).symm⟩
-  rw [← P.range_weylGroup_weightHom] at h
-  obtain ⟨w, hw⟩ := h
-  exact ⟨w, fun x ↦ LinearEquiv.congr_fun hw x⟩
+    ∃ w : P.weylGroup, ∀ x : M, w • x = v • x :=
+  P.exists_weylGroup_smul_eq_of_restrictIdx _ _ v
 
 end RootPairing.Base

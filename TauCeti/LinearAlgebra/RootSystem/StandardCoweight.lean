@@ -265,6 +265,7 @@ theorem IsStandardCoweight.exists_weylGroup_leviPairing_smul_eq_iff [LinearOrder
       rw [smul_neg, neg_inj]
       refine P.flip.toPerfPair.injective (LinearMap.ext fun x ↦ ?_)
       obtain ⟨x, rfl⟩ := MulAction.surjective w x
+      simp only [LinearMap.toPerfPair_apply, flip_toLinearMap, LinearMap.flip_apply]
       exact (P.toLinearMap_smul_weylGroupFlipEquiv_smul w x y).trans (h x).symm
     have hmem : weylGroupFlipEquiv P w ∈ Subgroup.closure (wallReflections P.flip b.flip (-y)) :=
       stabilizer_eq_closure_wallReflections P.flip b.flip hy.neg_mem_dominantChamber ▸ hfix

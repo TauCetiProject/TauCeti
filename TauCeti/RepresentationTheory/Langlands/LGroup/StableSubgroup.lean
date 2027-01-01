@@ -143,7 +143,8 @@ theorem range_lGroupMap_mkQuotient :
 
 /-- **The L-group of a stable closed subgroup `N` of `G`** is the subgroup `N(K) ⋊ W` of the L-group
 of `G`. Here `W` acts on `N` through an action `τ` for which the inclusion of `N` in `G` is
-equivariant. This is the restricted action `TauCeti.HopfIdeal.IsStable.quotientAction`. -/
+equivariant. This is the restricted action `TauCeti.HopfIdeal.IsStable.quotientAction`, by
+`TauCeti.HopfIdeal.IsStable.eq_quotientAction`. -/
 def semidirectSubgroupEquiv : LGroup τ K ≃* hI.semidirectSubgroup K :=
   (MonoidHom.ofInjective (LGroup.map_injective _ _ h K
     (BialgHom.mapDomain_injective_of_surjective _ (H.mkQuotient_surjective I))
@@ -156,6 +157,13 @@ theorem coe_semidirectSubgroupEquiv_apply (x : LGroup τ K) :
     (hI.semidirectSubgroupEquiv K h x : LGroup σ K) =
       LGroup.map (H.mkQuotient I) (.id W) h K x :=
   (rfl)
+
+/-- The element of the L-group of `N` that corresponds to an element `y` of `N(K) ⋊ W` is mapped to
+`y` by the homomorphism of L-groups induced by the inclusion of `N` in `G`. -/
+@[simp]
+theorem map_semidirectSubgroupEquiv_symm_apply (y : hI.semidirectSubgroup K) :
+    LGroup.map (H.mkQuotient I) (.id W) h K ((hI.semidirectSubgroupEquiv K h).symm y) = y := by
+  rw [← coe_semidirectSubgroupEquiv_apply, MulEquiv.apply_symm_apply]
 
 /-- The identification of the L-group of `N` with `N(K) ⋊ W` is a homeomorphism for the topology of
 `N(K) ⋊ W` as a subgroup of the L-group of `G`. -/

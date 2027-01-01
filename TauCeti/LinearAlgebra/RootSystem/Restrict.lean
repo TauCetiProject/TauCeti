@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.Hom
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
+public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 import TauCeti.GroupTheory.Perm.Basic
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
@@ -34,6 +35,8 @@ Three constructions are instances of this one:
 
 * `RootPairing.Equiv.restrictIdx_mul`, `RootPairing.Equiv.restrictIdx_pow`,
   `RootPairing.Equiv.inv_restrictIdx`: restriction is compatible with the group operations.
+* `RootPairing.exists_weylGroup_smul_eq_of_restrictIdx`: the Weyl group of the restriction acts on
+  the weights through elements of the Weyl group of `P`.
 
 ## References
 
@@ -126,6 +129,24 @@ instance [P.IsReduced] : (P.restrictIdx p hp).IsReduced :=
 instance [P.flip.IsReduced] : (P.restrictIdx p hp).flip.IsReduced := by
   rw [flip_restrictIdx]
   infer_instance
+
+/-! ### The Weyl group -/
+
+/-- **The Weyl group of the restriction of a root pairing** to the roots with `p` acts on the
+weights through elements of the Weyl group of `P`. -/
+theorem exists_weylGroup_smul_eq_of_restrictIdx (v : (P.restrictIdx p hp).weylGroup) :
+    ∃ w : P.weylGroup, ∀ x : M, w • x = v • x := by
+  obtain ⟨v, hv⟩ := v
+  induction hv using weylGroup.induction with
+  | mem i =>
+    exact ⟨weylGroup.ofIdx P i, fun x ↦ by
+      rw [weylGroup.ofIdx_smul, Subgroup.mk_smul, Equiv.reflection_smul, Equiv.reflection_smul,
+        restrictIdx_reflection]⟩
+  | one => exact ⟨1, fun x ↦ by rw [one_smul, Subgroup.mk_smul, one_smul]⟩
+  | mul v v' _ _ hv hv' =>
+    obtain ⟨w, hw⟩ := hv
+    obtain ⟨w', hw'⟩ := hv'
+    exact ⟨w * w', fun x ↦ by rw [mul_smul, hw', hw]; simp only [Subgroup.mk_smul, mul_smul]⟩
 
 /-! ### Automorphisms -/
 

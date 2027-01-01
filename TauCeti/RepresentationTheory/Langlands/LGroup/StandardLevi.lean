@@ -167,6 +167,15 @@ theorem coe_standardLeviEquiv_apply
         (fun w ↦ (HopfIdeal.IsStable.mkQuotient_comp_quotientAction _ w).symm) K x :=
   HopfIdeal.IsStable.coe_semidirectSubgroupEquiv_apply ..
 
+/-- The element of the L-group of `M_J` that corresponds to an element `y` of `M_J(K) ⋊ W` is mapped
+to `y` by the homomorphism of L-groups induced by the inclusion of `M_J` in `G`. -/
+@[simp]
+theorem map_standardLeviEquiv_symm_apply (y : L.standardLevi hJ K) :
+    LGroup.map (H.mkQuotient _) (.id W)
+      (fun w ↦ (HopfIdeal.IsStable.mkQuotient_comp_quotientAction _ w).symm) K
+        ((L.standardLeviEquiv hJ K).symm y) = y :=
+  HopfIdeal.IsStable.map_semidirectSubgroupEquiv_symm_apply ..
+
 /-- The identification of the L-group of `M_J` with the subgroup `M_J(K) ⋊ W` of the L-group of `G`
 is a homeomorphism. -/
 theorem isHomeomorph_standardLeviEquiv [TopologicalSpace K] [TopologicalSpace W] :
