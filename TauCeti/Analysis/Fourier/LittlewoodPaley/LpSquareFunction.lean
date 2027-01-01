@@ -118,11 +118,8 @@ theorem exists_eLpNorm_tsum_enorm_littlewoodPaleyBlockLp_sq_rpow_le (hp : 1 < p)
   set G : ℕ → Lp H p (volume : Measure E) → E → ℝ≥0∞ :=
     fun n u x ↦ (∑ j ∈ Finset.range n, ‖B j u x‖ₑ ^ 2) ^ (2⁻¹ : ℝ)
   -- The truncated square function is the pointwise norm of `(Δⱼ u)_{j < n}` in `ℓ²`.
-  have hT : ∀ n u, eLpNorm (G n u) p volume = ‖Lp.lpPi 2 (Finset.range n) B u‖ₑ := fun n u ↦ by
-    rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
-    refine eLpNorm_congr_ae ?_
-    filter_upwards [Lp.coeFn_lpPi 2 (Finset.range n) B u] with x hx
-    rw [hx, lp.enorm_sum_single]
+  have hT : ∀ n u, eLpNorm (G n u) p volume = ‖Lp.lpPi 2 (Finset.range n) B u‖ₑ := fun n u ↦
+    Lp.eLpNorm_sum_enorm_sq_rpow_eq_enorm_lpPi _ B u
   -- The truncated inequality extends from the Schwartz functions to `Lᵖ` by continuity.
   have hG : ∀ n, eLpNorm (G n f) p volume ≤ C * eLpNorm f p volume := fun n ↦ by
     rw [hT, ← Lp.eNorm_def]

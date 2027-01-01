@@ -16,7 +16,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Synthesis
-import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -102,16 +101,15 @@ private theorem eLpNorm_sum_sq_eq_eNorm_lpPi {G : Type*} [TopologicalSpace G] [A
     eLpNorm (fun x ↦ (∑ j ∈ t, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ s) * ‖T j u x‖ₑ) ^ 2) ^
       (2⁻¹ : ℝ)) p volume =
       ‖Lp.lpPi 2 t (fun j ↦ ((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) • T j) u‖ₑ := by
-  set T' : ℕ → G →L[ℂ] Lp H p (volume : Measure E) :=
-    fun j ↦ ((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) • T j
-  rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
+  rw [← Lp.eLpNorm_sum_enorm_sq_rpow_eq_enorm_lpPi]
   refine eLpNorm_congr_ae ?_
   have hT' (j : ℕ) : ∀ᵐ x ∂(volume : Measure E),
-      ‖T' j u x‖ₑ = ENNReal.ofReal (((2 : ℝ) ^ j) ^ s) * ‖T j u x‖ₑ := by
+      ‖(((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) • T j) u x‖ₑ =
+        ENNReal.ofReal (((2 : ℝ) ^ j) ^ s) * ‖T j u x‖ₑ := by
     filter_upwards [Lp.coeFn_smul ((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) (T j u)] with x hx
     rw [smul_apply, hx, Pi.smul_apply, eNorm_smul, Complex.eNorm_of_nonneg (by positivity)]
-  filter_upwards [Lp.coeFn_lpPi 2 t T' u, ae_all_iff.2 hT'] with x hx hx'
-  simp only [hx, lp.enorm_sum_single, hx']
+  filter_upwards [ae_all_iff.2 hT'] with x hx
+  simp only [hx]
 
 omit [CompleteSpace H] in
 /-- The `Lᵖ` norm of a weighted square function of finitely many terms depends continuously on the
@@ -137,39 +135,6 @@ private theorem eLpNorm_sum_sq_le_eLpNorm_tsum_sq (s : ℝ) (t : Finset ℕ)
       fun x ↦ ?_
   simp only [eNorm_eq_self]
   exact ENNReal.rpow_le_rpow (sum_le_tsum _) (by norm_num)
-
-/-- **The tails of a square function in `Lᵖ` tend to zero in `Lᵖ`**, `p < ∞`, by dominated
-convergence. -/
-private theorem tendsto_eLpNorm_tsum_nat_add {α : Type*} {m : MeasurableSpace α} {μ : Measure α}
-    {q : ℝ≥0∞} (hq0 : q ≠ 0) (hq_top : q ≠ ∞) {a : ℕ → α → ℝ≥0∞} (ha : ∀ j, AEMeasurable (a j) μ)
-    (hfin : eLpNorm (fun x ↦ (∑' j, a j x) ^ (2⁻¹ : ℝ)) q μ < ∞) :
-    Tendsto (fun n ↦ eLpNorm (fun x ↦ (∑' j, a (j + n) x) ^ (2⁻¹ : ℝ)) q μ) atTop (𝓝 0) := by
-  have hq : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
-  have hmeas (n : ℕ) : AEMeasurable (fun x ↦ (∑' j, a (j + n) x) ^ (2⁻¹ : ℝ)) μ :=
-    (AEMeasurable.tsum fun j ↦ ha (j + n)).pow_const _
-  have hm0 : AEMeasurable (fun x ↦ (∑' j, a j x) ^ (2⁻¹ : ℝ)) μ := hmeas 0
-  simp_rw [fun n ↦ eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq_top (hmeas n).aestronglyMeasurable,
-    eNorm_eq_self]
-  have hint : ∫⁻ x, ((∑' j, a j x) ^ (2⁻¹ : ℝ)) ^ q.toReal ∂μ ≠ ∞ := by
-    have h := (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hq0 hq_top
-      hm0.aestronglyMeasurable).1 hfin
-    simpa only [eNorm_eq_self] using h.ne
-  have hlim : Tendsto (fun n ↦ ∫⁻ x, ((∑' j, a (j + n) x) ^ (2⁻¹ : ℝ)) ^ q.toReal ∂μ) atTop
-      (𝓝 (∫⁻ _, 0 ∂μ)) := by
-    refine tendsto_lintegral_of_dominated_convergence' _ (fun n ↦ (hmeas n).pow_const _)
-      (fun n ↦ .of_forall fun x ↦ ?_) hint ?_
-    · refine ENNReal.rpow_le_rpow (ENNReal.rpow_le_rpow ?_ (by norm_num)) hq.le
-      exact tsum_comp_le_tsum_of_injective (add_left_injective n) fun j ↦ a j x
-    · filter_upwards [ae_lt_top' (hm0.pow_const _) hint] with x hx
-      have hx' : ∑' j, a j x ≠ ∞ := fun h ↦ by
-        simp [h, ENNReal.top_rpow_of_pos, hq] at hx
-      have h := ((ENNReal.continuous_rpow_const (y := (2⁻¹ : ℝ))).tendsto 0).comp
-        (ENNReal.tendsto_sum_nat_add (fun j ↦ a j x) hx')
-      have h' := ((ENNReal.continuous_rpow_const (y := q.toReal)).tendsto _).comp h
-      simpa [Function.comp_def, ENNReal.zero_rpow_of_pos, hq] using h'
-  rw [lintegral_zero] at hlim
-  have h := ((ENNReal.continuous_rpow_const (y := 1 / q.toReal)).tendsto 0).comp hlim
-  simpa [Function.comp_def, ENNReal.zero_rpow_of_pos, hq] using h
 
 /-! ### Approximation of spectrally localized functions -/
 
@@ -200,6 +165,8 @@ private theorem exists_schwartz_fourierMultiplierCLM_eq_self {a : ℝ} (ha : 0 <
         (0 < j → IsVanishingOn (𝓕 u : 𝓢'(E, H)) (ball 0 (2 ^ j * a))) →
           fourierMultiplierCLM H σ u = u := by
   let φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hφ₁ : φ.rIn = 1 := rfl
+  have hφ₂ : φ.rOut = 2 := rfl
   have h2 : (0 : ℝ) < 2 ^ j := by positivity
   have hR₁ : (0 : ℝ) < 2 ^ j * (|b| + 1) := by positivity
   have hR₂ : (0 : ℝ) < 2 ^ j * (a / 4) := by positivity
@@ -209,11 +176,11 @@ private theorem exists_schwartz_fourierMultiplierCLM_eq_self {a : ℝ} (ha : 0 <
     by_contra h
     refine hξ (closedBall_subset_closedBall (le_of_eq ?_)
       (φ.support_lowPassSchwartz_subset hR₁.ne' h))
-    rw [abs_of_pos hR₁]
+    rw [abs_of_pos hR₁, hφ₂]
     ring
   rcases Nat.eq_zero_or_pos j with hj | hj
   · exact ⟨σ₁, hσ₁, fun h ↦ absurd hj h.ne', fun u hu _ ↦
-      fourierMultiplierCLM_lowPassSchwartz_eq_self rfl h2 hR₁ hu⟩
+      fourierMultiplierCLM_lowPassSchwartz_eq_self hφ₁ h2 hR₁ hu⟩
   have hg : (fun ξ ↦ 1 - σ₂ ξ).HasTemperateGrowth :=
     (Function.HasTemperateGrowth.const 1).sub σ₂.hasTemperateGrowth
   refine ⟨SchwartzMap.smulLeftCLM ℂ (fun ξ ↦ 1 - σ₂ ξ) σ₁, fun ξ hξ ↦ ?_, fun _ ξ hξ ↦ ?_,
@@ -222,15 +189,15 @@ private theorem exists_schwartz_fourierMultiplierCLM_eq_self {a : ℝ} (ha : 0 <
   · have h1 : σ₂ ξ = 1 := by
       rw [φ.lowPassSchwartz_apply, φ.one_of_mem_closedBall, Complex.ofReal_one]
       rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR₂.le,
-        inv_mul_le_iff₀ hR₂]
-      exact (mem_ball_zero_iff.1 hξ).le.trans_eq (mul_one _).symm
+        inv_mul_le_iff₀ hR₂, hφ₁, mul_one]
+      exact (mem_ball_zero_iff.1 hξ).le
     rw [SchwartzMap.smulLeftCLM_apply_apply hg, h1, sub_self, zero_smul]
   · have hmul : ⇑(SchwartzMap.smulLeftCLM ℂ (fun ξ ↦ 1 - σ₂ ξ) σ₁) =
         (σ₁ : E → ℂ) * fun ξ ↦ 1 - σ₂ ξ := by
       ext ξ
       rw [SchwartzMap.smulLeftCLM_apply_apply hg, Pi.mul_apply, smul_eq_mul, mul_comm]
     rw [hmul, ← fourierMultiplierCLM_fourierMultiplierCLM_apply σ₁.hasTemperateGrowth hg,
-      fourierMultiplierCLM_lowPassSchwartz_eq_self rfl h2 hR₁ hu]
+      fourierMultiplierCLM_lowPassSchwartz_eq_self hφ₁ h2 hR₁ hu]
     refine fourierMultiplierCLM_eq_self_of_isVanishingOn (hu' hj) hg ?_
     have hsub : (fun ξ ↦ 1 - σ₂ ξ) - 1 = -⇑σ₂ := by
       ext ξ
@@ -238,8 +205,7 @@ private theorem exists_schwartz_fourierMultiplierCLM_eq_self {a : ℝ} (ha : 0 <
     rw [hsub, tsupport, Function.support_neg]
     refine (closure_minimal (φ.support_lowPassSchwartz_subset hR₂.ne') isClosed_closedBall).trans
       (closedBall_subset_ball ?_)
-    change |2 ^ j * (a / 4)| * 2 < 2 ^ j * a
-    rw [abs_of_pos hR₂]
+    rw [abs_of_pos hR₂, hφ₂]
     nlinarith [mul_pos h2 ha]
 
 /-- **Spectrally localized Schwartz functions are dense among spectrally localized functions.** A
@@ -388,7 +354,6 @@ theorem exists_hasSum_toDistr_and_eNorm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 
       ∃ v : H^{s, p}(E, H), HasSum (fun j ↦ (h j : 𝓢'(E, H))) v.toDistr ∧
         ‖v‖ₑ ≤ C * eLpNorm (fun x ↦
           (∑' j, (ENNReal.ofReal (((2 : ℝ) ^ j) ^ s) * ‖h j x‖ₑ) ^ 2) ^ (2⁻¹ : ℝ)) p volume := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
   obtain ⟨C, hC⟩ := exists_eNorm_sum_le_of_annulus (E := E) (H := H) s ha b hp hp_top
   obtain ⟨K, -, hK⟩ := exists_besselPotential_eq_and_norm_le_of_isVanishingOn (E := E) (F := H) s
     ha b
@@ -401,7 +366,7 @@ theorem exists_hasSum_toDistr_and_eNorm_le_of_annulus (s : ℝ) {a : ℝ} (ha : 
   have hsum : Summable w := by
     refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
     have hT := ENNReal.Tendsto.const_mul (a := (C : ℝ≥0∞))
-      (tendsto_eLpNorm_tsum_nat_add hp0 hp_top hA hfin) (Or.inr ENNReal.coe_ne_top)
+      (tendsto_eLpNorm_tsum_nat_add hp_top hA hfin) (Or.inr ENNReal.coe_ne_top)
     rw [mul_zero] at hT
     obtain ⟨n, hn⟩ := (hT.eventually_lt_const (ENNReal.ofReal_pos.2 hε)).exists
     refine ⟨Finset.range n, fun t ht ↦ ?_⟩
@@ -439,7 +404,7 @@ private theorem exists_clm_littlewoodPaleyBlock (s : ℝ) (j : ℕ) :
      cont := ((BesovSpace.continuous_block j).comp (toBesovSpace φ).continuous).congr
       fun u ↦ (BesovSpace.blockₗ_apply _ j).symm }, fun u ↦ by
     rw [← toDistr_toBesovSpace (φ := φ) u, ← BesovSpace.coe_block, ← BesovSpace.blockₗ_apply]
-    rfl⟩
+    simp only [ContinuousLinearMap.coe_mk', LinearMap.comp_apply, ContinuousLinearMap.coe_coe]⟩
 
 /-- For a Schwartz function `f` whose block `Δⱼ f` is represented by `g ∈ Lᵖ`, the multiplier with
 symbol `2^{js} ψⱼ` applied to `f` has norm `2^{js} ‖g‖` almost everywhere. -/
