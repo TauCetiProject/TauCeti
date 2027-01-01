@@ -54,9 +54,10 @@ boundary circles, moves the lower one by `-1/8` and the upper one by `+1/8`, and
   `y₁ = -d`. So `y₀ ∈ [0, 1]` exactly on the admissible band `-7/8 ≤ d ≤ -1/8`
   (`TauCeti.Examples.Annulus.stripGeneratingSource_shearChainGenerator_zero_snd_mem_Icc_iff`), with
   `y₀ = 0` at `d = -1/8` and `y₀ = 1` at `d = -7/8`, while `y₁ ∈ [1/8, 7/8]` there stays off the
-  faces. With the opposite sign of the generator, the convention of
-  `TauCeti.CotangentBundle.generatingSource`, the same computation gives the momentum
-  `(4/3) d + 1/6 ∈ [-1, 0]`, in `[0, 1]` only at `d = -1/8`
+  faces. If the same formula `y = -∂₁ S` is applied to `-S₀`, it gives
+  `∂₁ S₀ = (4/3) d + 1/6 ∈ [-1, 0]`, the momentum that the convention `p = ∂₁ S` of
+  `TauCeti.CotangentBundle.generatingSource` assigns to `S₀`, which is in `[0, 1]` only at
+  `d = -1/8`
   (`TauCeti.Examples.Annulus.stripGeneratingSource_neg_shearChainGenerator_zero_snd_mem_Icc_iff`).
 * **The gradient flow.** For the dot-product metric of the diagonal quotient, the gradient of the
   descended action at the class of `q` is `((d + 1/2)/3, -(d + 1/2)/3)`
@@ -70,8 +71,9 @@ boundary circles, moves the lower one by `-1/8` and the upper one by `+1/8`, and
   at once (`TauCeti.Examples.Annulus.stripGeneratingSource_shearChainGradientCurve_snd_lt_zero`,
   `TauCeti.Examples.Annulus.one_lt_stripGeneratingSource_shearChainGradientCurve_snd`): both
   boundary circles of the band belong to the exit set of the block.
-* **The opposite sign reverses the flow.** The generators `-S_k`, in the convention of
-  `TauCeti.CotangentBundle.generatingSource`, have the cyclic action `-W`
+* **The opposite sign reverses the flow.** The generators `-S_k`, which generate the same two shears
+  in the convention `p = ∂₁ S`, `P = -∂₂ S` of `TauCeti.CotangentBundle.generatingSource` and
+  `TauCeti.CotangentBundle.generatingTarget`, have the cyclic action `-W`
   (`TauCeti.Examples.Annulus.cyclicAction_neg_shearChainGenerator`), so the negative gradient flow
   of their descended action is the time reversal of the flow above
   (`TauCeti.Examples.Annulus.isMIntegralCurve_shearChainGradientCurve_neg`). Along it the momentum
@@ -84,8 +86,8 @@ boundary circles, moves the lower one by `-1/8` and the upper one by `+1/8`, and
   times, so the exit set of the block is empty
   (`TauCeti.Examples.Annulus.stripGeneratingSource_shearChainGradientCurve_neg_snd_mem_Ioo`). The
   pair `(B, ∅)` has no shifted cup module: for the closing block `B` of the chain, which has the
-  cohomology of the circle, cup product with any class of `H¹(B, ∅; Λ)` is not injective on
-  `H¹(ℝ / ℤ; Λ) ≅ Λ`, as `H²(B; Λ) = 0`
+  cohomology of the circle, and for nontrivial coefficients `Λ`, cup product with any class of
+  `H¹(B, ∅; Λ)` is not injective on `H¹(ℝ / ℤ; Λ) ≅ Λ`, as `H²(B; Λ) = 0`
   (`TauCeti.Examples.Annulus.not_injective_relativeCohomologyCup_empty_shearChain`).
 * **Two fixed points.** The two shears preserve area, twist with opposite signs and move the lower
   and upper boundary lines by `-1/8` and `1/8`, so the fixed-point count for chains of
@@ -266,9 +268,10 @@ theorem stripGeneratingSource_shearChainGenerator_zero_snd_mem_Icc_iff (x X : �
   simp only [stripGeneratingSource_shearChainGenerator_zero, mem_Icc]
   constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
 
-/-- With the opposite sign of the generator, the convention `p = ∂₁ S` of
-`TauCeti.CotangentBundle.generatingSource`, the momentum of the negative twist over `(x, X)` is
-`(4/3)(X - x) + 1/6`. -/
+/-- The strip formula `y = -∂₁ S` applied to the negated generator `-S₀` gives over `(x, X)` the
+momentum `∂₁ S₀ = (4/3)(X - x) + 1/6`, the opposite of the momentum of the negative twist. It is the
+momentum that the convention `p = ∂₁ S` of `TauCeti.CotangentBundle.generatingSource` assigns to
+`S₀`. -/
 theorem stripGeneratingSource_neg_shearChainGenerator_zero (x X : ℝ) :
     stripGeneratingSource (fun z ↦ -shearChainGenerator 0 z) (x, X) =
       (x, (4 / 3) * (X - x) + 1 / 6) := by
@@ -281,9 +284,9 @@ theorem stripGeneratingSource_neg_shearChainGenerator_zero (x X : ℝ) :
   congr 1
   ring
 
-/-- **The opposite sign misses the band.** With the opposite sign of the generator, a pair of
-positions in the admissible band `-7/8 ≤ X - x ≤ -1/8` has its momentum in `[0, 1]` only at the
-endpoint `X - x = -1/8`. -/
+/-- **The opposite sign misses the band.** For a pair of positions in the admissible band
+`-7/8 ≤ X - x ≤ -1/8`, the momentum that the strip formula `y = -∂₁ S` gives for the negated
+generator `-S₀` is in `[0, 1]` exactly at the endpoint `X - x = -1/8`. -/
 theorem stripGeneratingSource_neg_shearChainGenerator_zero_snd_mem_Icc_iff {x X : ℝ}
     (h : X - x ∈ Icc (-7 / 8 : ℝ) (-1 / 8)) :
     (stripGeneratingSource (fun z ↦ -shearChainGenerator 0 z) (x, X)).2 ∈ Icc (0 : ℝ) 1 ↔
@@ -625,9 +628,11 @@ example : ∃ z z' : ZMod 2 → ℝ × ℝ,
 /-! ### The opposite sign of the generators reverses the flow -/
 
 /-- **The components of the negative gradient for the negated generators.** For the generators
-`-S_k`, in the convention `p = ∂₁ S` of `TauCeti.CotangentBundle.generatingSource`, the momentum
-`y_i` minus `Y_(i-1)` at the vertex `i` is `±(d + 1/2)/3`, with `d = q₁ - q₀`, the sign `+` at
-`i = 0` and `-` at `i = 1`: the opposite of the components for `S_k`. -/
+`-S_k`, the strip formulas `y = -∂₁ S` and `Y = ∂₂ S` give at the vertex `i` the difference
+`y_i - Y_(i-1) = ±(d + 1/2)/3`, with `d = q₁ - q₀`, the sign `+` at `i = 0` and `-` at `i = 1`: the
+opposite of the components for `S_k`. In the convention `p = ∂₁ S`, `P = -∂₂ S` of
+`TauCeti.CotangentBundle.generatingSource`, the generators `-S_k` have the momenta of the two shears
+themselves, and this difference is `P_(i-1) - p_i`. -/
 theorem stripGeneratingSource_snd_sub_stripGeneratingTarget_snd_neg_shearChainGenerator
     (q : ZMod 2 → ℝ) (i : ZMod 2) :
     (stripGeneratingSource (fun z ↦ -shearChainGenerator i z) (q i, q (i + 1))).2 -
@@ -652,7 +657,8 @@ theorem cyclicAction_neg_shearChainGenerator (q : ZMod 2 → ℝ) :
 
 /-- **The reversed trajectories.** The time reversal `t ↦ q(-t)` of the negative gradient
 trajectory `TauCeti.Examples.Annulus.shearChainGradientCurve` solves the negative gradient
-equation `dq_i/dt = y_i - Y_(i-1)` of the negated generators. -/
+equation `dq_i/dt = y_i - Y_(i-1)` of the negated generators, where `y_i` and `Y_(i-1)` are the
+values of the strip formulas `y = -∂₁ S` and `Y = ∂₂ S` on `-S_i` and `-S_(i-1)`. -/
 theorem hasDerivAt_shearChainGradientCurve_neg (q : ZMod 2 → ℝ) (t : ℝ) :
     HasDerivAt (fun t ↦ shearChainGradientCurve q (-t))
       (fun i ↦ (stripGeneratingSource (fun z ↦ -shearChainGenerator i z)
