@@ -79,6 +79,9 @@ components of `M_k(Γ₁(N))`.
   and eigenvalues in a field contained in it. Hence, if such a submodule lies in the sum of these
   eigenspaces, it is contained in every submodule that contains its eigenvectors for these
   eigenvalues (`Submodule.le_of_forall_mem_eigenspace_algebraMap`).
+* `Module.End.iSup_eigenspace_restrict_eq_top`: if the eigenspaces of an endomorphism for a family
+  of eigenvalues span the space, then those of its restriction to an invariant submodule span the
+  submodule.
 * `iInf_eigenspace_eq_of_iSup_eq_top`, `iInf_eigenspace_eq_bot_of_iSup_eq_top`: if spanning
   summands carry pairwise distinct joint scalars of any family of endomorphisms, every summand is
   a joint eigenspace, and every other joint eigenspace is zero.
@@ -466,6 +469,19 @@ theorem _root_.Submodule.le_of_forall_mem_eigenspace_algebraMap {k K V κ : Type
     (hN : ∀ j, ∀ x ∈ p, x ∈ f.eigenspace (algebraMap k K (μ j)) → x ∈ N) : p ≤ N := by
   rw [← inf_eq_left.mpr h, p.inf_iSup_eigenspace_algebraMap hp]
   exact iSup_le fun j x hx ↦ hN j x hx.1 hx.2
+
+/-- If the eigenspaces of `f` for the eigenvalues `μ j` span the space, then the eigenspaces of the
+restriction of `f` to an invariant submodule `p` for the same eigenvalues span `p`. No finiteness is
+assumed. -/
+theorem _root_.Module.End.iSup_eigenspace_restrict_eq_top {κ : Type*} {f : Module.End K V}
+    {μ : κ → K} (hf : ⨆ j, f.eigenspace (μ j) = ⊤) {p : Submodule K V} (hp : ∀ x ∈ p, f x ∈ p) :
+    ⨆ j, Module.End.eigenspace (f.restrict hp) (μ j) = ⊤ := by
+  have h := p.inf_iSup_eigenspace_algebraMap (f := f) hp μ
+  simp only [Algebra.algebraMap_self, RingHom.id_apply] at h
+  refine Submodule.map_injective_of_injective p.subtype_injective ?_
+  rw [hf, inf_top_eq] at h
+  rw [Submodule.map_iSup, Submodule.map_top, Submodule.range_subtype]
+  exact (iSup_congr fun j ↦ (Submodule.inf_genEigenspace f p hp).symm).trans h.symm
 
 end InvariantSubmodule
 

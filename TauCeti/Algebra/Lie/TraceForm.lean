@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Character
+public import Mathlib.Algebra.Lie.Normalizer
 public import Mathlib.Algebra.Lie.TraceForm
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.LinearAlgebra.Trace.Nilpotent
+import Mathlib.Algebra.Lie.Engel
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.Exchange
 
 /-!
-# Identities for the trace form of a Lie module
+# The trace form and the trace character of a Lie module
 
 Let `M` be a representation of a Lie algebra `L` over a commutative ring `R`. Its trace form
 `B = LieModule.traceForm R L M` is symmetric and invariant, `B ⁅a, b⁆ c = B a ⁅b, c⁆`. Together
@@ -41,6 +45,11 @@ centraliser. Over a field of characteristic zero the same holds when `x` only ki
 `⁅x, ⁅x, y⁆⁆ = 0`: then `x` acts by an endomorphism commuting with the commutator of the two
 actions, and `LinearMap.trace_mul_eq_zero_of_isNilpotent_of_lie_lie_eq_zero` applies.
 
+Over a reduced ring, an ideal `I` of `L` for which `M` is a nilpotent `I`-module is orthogonal to
+all of `L`: the composite of the actions of `x ∈ I` and `y ∈ L` moves each term of the chain
+`M ⊇ I M ⊇ I (I M) ⊇ ⋯ ⊇ 0` of `L`-submodules into the next. If `M` is Noetherian then by Engel's
+theorem it is enough that each element of `I` acts nilpotently.
+
 A representation with a nonzero trace form has a finite basis, because on a module with no finite
 basis every trace vanishes. This is what makes a Lie algebra with nondegenerate Killing form finite
 and free over the base ring.
@@ -50,6 +59,14 @@ of the eigenvalues. For the Killing form this is the sum over a basis of weight 
 
 Finally, the trace of the action of a commutator vanishes on every representation, so every element
 of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-submodule of `V`.
+For the same reason `x ↦ tr (x | M)` is a character of `L`. In particular, the normalizer of a Lie
+subalgebra `T` acts on `T` by the adjoint action, and `x ↦ tr (ad x | T)` is a character of it.
+
+## Main definitions
+
+* `LieModule.traceCharacter`: the character `x ↦ tr (x | M)` of `L`.
+* `LieSubalgebra.normalizerTraceCharacter`: the character `x ↦ tr (ad x | T)` of the normalizer of
+  `T`.
 
 ## Main results
 
@@ -64,8 +81,20 @@ of a perfect Lie subalgebra `L` of `𝔤𝔩(V)` has trace zero on each `L`-subm
   for `x` acting nilpotently and `⁅x, ⁅x, y⁆⁆ = 0`.
 * `TauCeti.isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries`: in characteristic zero, a central
   element of `[L, L]` acts nilpotently on every finite-dimensional representation.
+* `LinearMap.BilinForm.Nondegenerate.isFaithful_of_traceForm`: a representation with nondegenerate
+  trace form is faithful.
+* `LinearMap.BilinForm.Nondegenerate.subsingleton_of_traceForm_of_not_finite`: if that
+  representation is not finitely generated, the Lie algebra is zero.
+* `LinearEquiv.traceForm_apply_apply_of_forall_lie_eq`: transport of the trace form along a map of
+  Lie algebras implemented by an isomorphism of the representations.
+* `TauCeti.traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent`: over a reduced ring, an ideal `I` is
+  orthogonal to the whole Lie algebra if the representation is a nilpotent `I`-module.
+* `TauCeti.traceForm_eq_zero_of_forall_isNilpotent_of_mem_lieIdeal`: the same for an ideal whose
+  elements act nilpotently on a Noetherian representation.
 * `LieSubalgebra.trace_restrict_eq_zero_of_mem`: an element of a perfect Lie subalgebra of `𝔤𝔩(V)`
   has trace zero on each of its submodules.
+* `LieSubalgebra.normalizerTraceCharacter_apply_lieEquiv`: the trace character of the normalizer is
+  compatible with equivalences of Lie algebras.
 
 ## References
 
@@ -179,6 +208,65 @@ theorem isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries {K L : Type*} [Fiel
       commute_iff_lie_eq.1 (hc b).symm, mul_zero, map_zero]
   simpa [f, pow_succ] using hf hzD
 
+omit [IsReduced R] in
+/-- A representation with nondegenerate trace form is faithful. -/
+theorem _root_.LinearMap.BilinForm.Nondegenerate.isFaithful_of_traceForm
+    (hB : (traceForm R L M).Nondegenerate) : IsFaithful R L M where
+  injective_toEnd := (injective_iff_map_eq_zero _).mpr fun x hx ↦ hB.1 x fun y ↦ by
+    rw [traceForm_apply_apply, hx, LinearMap.zero_comp, map_zero]
+
+omit [IsReduced R] in
+/-- If the trace form of a representation that is not finitely generated is nondegenerate, then the
+Lie algebra is zero, because the traces are zero by convention. -/
+theorem _root_.LinearMap.BilinForm.Nondegenerate.subsingleton_of_traceForm_of_not_finite
+    (hB : (traceForm R L M).Nondegenerate) (hM : ¬ Module.Finite R M) : Subsingleton L :=
+  subsingleton_of_forall_eq 0 fun x ↦ hB.1 x fun y ↦ by
+    rw [traceForm_apply_apply, LinearMap.trace_eq_zero_of_not_finite hM, LinearMap.zero_apply]
+
+omit [IsReduced R] in
+/-- **Transport of the trace form.** Let `M` and `M'` be representations of `L` and `L'`. If a map
+`φ : L → L'` and a linear equivalence `g : M ≃ M'` satisfy `⁅φ x, g m⁆ = g ⁅x, m⁆`, then `φ` takes
+the trace form of `M` to that of `M'`. -/
+theorem _root_.LinearEquiv.traceForm_apply_apply_of_forall_lie_eq {L' M' : Type*} [LieRing L']
+    [LieAlgebra R L'] [AddCommGroup M'] [Module R M'] [LieRingModule L' M'] [LieModule R L' M']
+    {φ : L → L'} (g : M ≃ₗ[R] M') (hg : ∀ x m, ⁅φ x, g m⁆ = g ⁅x, m⁆) (x y : L) :
+    traceForm R L' M' (φ x) (φ y) = traceForm R L M x y := by
+  have hc (x : L) : toEnd R L' M' (φ x) = g.conj (toEnd R L M x) :=
+    LinearMap.ext fun m ↦ by simpa using hg x (g.symm m)
+  rw [traceForm_apply_apply, traceForm_apply_apply, hc, hc, ← LinearEquiv.conj_comp,
+    LinearMap.trace_conj']
+
+/-- **An ideal acting nilpotently is orthogonal to the whole Lie algebra** for the trace form of a
+representation `M` over a reduced commutative ring. Here `M` is assumed to be a nilpotent module
+over the ideal. -/
+theorem traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent {I : LieIdeal R L}
+    [LieModule.IsNilpotent I M] {x : L} (hx : x ∈ I) (y : L) : traceForm R L M x y = 0 := by
+  obtain ⟨n, hn⟩ := (LieModule.isNilpotent_iff R I M).mp inferInstance
+  -- The composite of the two actions moves each term of the lower central series into the next.
+  have key (i : ℕ) (m : M) : ((toEnd R L M x ∘ₗ toEnd R L M y) ^ i) m ∈ I.lcs M i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [pow_succ', LieIdeal.lcs_succ, mul_apply_eq_comp, LinearMap.comp_apply,
+        toEnd_apply_apply, toEnd_apply_apply]
+      exact LieSubmodule.lie_mem_lie hx (LieSubmodule.lie_mem _ ih)
+  rw [traceForm_apply_apply]
+  refine (LinearMap.isNilpotent_trace_of_isNilpotent ⟨n, LinearMap.ext fun m ↦ ?_⟩).eq_zero
+  have := key n m
+  rw [← LieSubmodule.mem_toSubmodule, LieIdeal.coe_lcs_eq, hn, LieSubmodule.mem_toSubmodule,
+    LieSubmodule.mem_bot] at this
+  rw [this, LinearMap.zero_apply]
+
+/-- An ideal whose elements act nilpotently on a Noetherian representation over a reduced
+commutative ring is orthogonal to the whole Lie algebra for the trace form. -/
+theorem traceForm_eq_zero_of_forall_isNilpotent_of_mem_lieIdeal [IsNoetherian R M]
+    {I : LieIdeal R L} (hI : ∀ x ∈ I, IsNilpotent (toEnd R L M x)) {x : L} (hx : x ∈ I) (y : L) :
+    traceForm R L M x y = 0 :=
+  have : LieModule.IsNilpotent I M :=
+    -- By definition, an element of `I` acts on `M` as the underlying element of `L`.
+    (isNilpotent_iff_forall' (R := R)).mpr fun z ↦ hI z z.property
+  traceForm_eq_zero_of_mem_lieIdeal_of_isNilpotent hx y
+
 end Nilpotent
 
 end TauCeti
@@ -205,3 +293,59 @@ theorem LieSubalgebra.trace_restrict_eq_zero_of_mem {K V : Type*} [CommRing K] [
   exact LieSubmodule.mem_top _
 
 end EndSubalgebra
+
+section TraceCharacter
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- The character `x ↦ tr (x | M)` of a Lie algebra `L` defined by a representation `M`. -/
+noncomputable def LieModule.traceCharacter (R L M : Type*) [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] :
+    LieAlgebra.LieCharacter R L :=
+  { LinearMap.trace R M ∘ₗ (toEnd R L M : L →ₗ[R] Module.End R M) with
+    map_lie' := fun {x y} ↦ by
+      rw [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearMap.comp_apply,
+        LieHom.coe_toLinearMap, LieHom.map_lie, LinearMap.trace_lie,
+        LieRing.of_associative_ring_bracket, mul_comm, sub_self] }
+
+@[simp]
+theorem LieModule.traceCharacter_apply {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+    [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] (x : L) :
+    traceCharacter R L M x = LinearMap.trace R M (toEnd R L M x) :=
+  (rfl)
+
+namespace LieSubalgebra
+
+variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+/-- The character `x ↦ tr (ad x | T)` of the normalizer of a Lie subalgebra `T`. -/
+noncomputable def normalizerTraceCharacter (T : LieSubalgebra R L) :
+    LieAlgebra.LieCharacter R T.normalizer :=
+  let W : LieSubmodule R T.normalizer L :=
+    { T.toSubmodule with lie_mem := fun {x _} hm ↦ ideal_in_normalizer x.property hm }
+  LieModule.traceCharacter R T.normalizer W
+
+@[simp]
+theorem normalizerTraceCharacter_apply (T : LieSubalgebra R L) (x : T.normalizer) :
+    T.normalizerTraceCharacter x = LinearMap.trace R T.toSubmodule
+      ((LieModule.toEnd R L L x).restrict fun _ hu ↦ ideal_in_normalizer x.property hu) := by
+  rw [normalizerTraceCharacter, LieModule.traceCharacter_apply]
+  -- Both sides are traces on the same space: the module in the definition has the underlying
+  -- submodule `T.toSubmodule` by construction. So it suffices to compare the endomorphisms.
+  refine congrArg (LinearMap.trace R T.toSubmodule) (LinearMap.ext fun u ↦ Subtype.ext ?_)
+  exact (LinearMap.coe_restrict_apply (f := LieModule.toEnd R L L x) _ u).symm
+
+/-- Let `e` be an equivalence of Lie algebras which carries `T` onto `T'`. Then the character
+`tr (ad · | T')` of the normalizer of `T'` takes the same value at `e x` as `tr (ad · | T)` at
+`x`. -/
+theorem normalizerTraceCharacter_apply_lieEquiv {L' : Type*} [LieRing L'] [LieAlgebra R L']
+    (e : L ≃ₗ⁅R⁆ L') {T : LieSubalgebra R L} {T' : LieSubalgebra R L'}
+    (h : T.map (e : L →ₗ⁅R⁆ L') = T') (x : T.normalizer) (hx : e x ∈ T'.normalizer) :
+    T'.normalizerTraceCharacter ⟨e x, hx⟩ = T.normalizerTraceCharacter x := by
+  rw [normalizerTraceCharacter_apply, normalizerTraceCharacter_apply]
+  exact LinearMap.trace_restrict_eq_of_linearEquiv e.toLinearEquiv
+    (congrArg toSubmodule h) (fun u ↦ e.map_lie x u) _ _
+
+end LieSubalgebra
+
+end TraceCharacter
