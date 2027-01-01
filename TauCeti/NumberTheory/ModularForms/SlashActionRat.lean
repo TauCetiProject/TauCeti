@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.Basic
 public import TauCeti.NumberTheory.ModularForms.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 /-!
 # The weight-`k` slash action of `GL(2, ℚ)`
@@ -134,10 +135,8 @@ lemma det_map_ratCast_pos {g : GL (Fin 2) ℚ} (hg : 0 < (g : Matrix (Fin 2) (Fi
 lemma rat_slash_upperRightHom_apply (k : ℤ) (x : ℚ) (F : ℍ → ℂ) (τ : ℍ) :
     (F ∣[k] (Matrix.GeneralLinearGroup.upperRightHom x : GL (Fin 2) ℚ)) τ =
       F ((x : ℝ) +ᵥ τ) := by
-  rw [rat_slash, Matrix.GeneralLinearGroup.map_upperRightHom, _root_.ModularForm.slash_apply,
-    _root_.UpperHalfPlane.upperRightHom_smul]
-  simp [σ, _root_.UpperHalfPlane.denom, Matrix.GeneralLinearGroup.val_det_apply,
-    Matrix.GeneralLinearGroup.upperRightHom_apply]
+  rw [rat_slash, Matrix.GeneralLinearGroup.map_upperRightHom,
+    TauCeti.ModularForm.slash_upperRightHom_apply, eq_ratCast]
 
 /-- **The expanded formula for a positive-determinant rational slash**, with no `σ` twist:
 
