@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Fintype.Pi
-import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Pi.Lemmas
 import TauCeti.Data.Fintype.BigOperators
 
