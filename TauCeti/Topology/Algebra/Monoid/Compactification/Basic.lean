@@ -248,7 +248,7 @@ instance isAdmissible_top_of_discreteTopology [DiscreteTopology M] :
   exists_forall_apply_eq f q :=
     let L (x : M) : (⊤ : StarSubalgebra ℂ (M →ᵇ ℂ)) :=
       ⟨f.val.compContinuous (.mulLeft x), StarSubalgebra.mem_top⟩
-    have hL (x : M) : ‖q (L x)‖ ≤ ‖f‖ := (q.norm_apply_le (L x)).trans <|
+    have hL (x : M) : ‖q (L x)‖ ≤ ‖f‖ := (NonUnitalAlgHom.norm_apply_le_self q (L x)).trans <|
       (BoundedContinuousFunction.norm_le (norm_nonneg _)).2 fun y ↦ f.val.norm_coe_le_norm (x * y)
     ⟨⟨.ofNormedAddCommGroup (fun x ↦ q (L x)) continuous_of_discreteTopology ‖f‖ hL,
       StarSubalgebra.mem_top⟩, fun _ ↦ rfl⟩

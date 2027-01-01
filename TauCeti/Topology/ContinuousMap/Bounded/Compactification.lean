@@ -131,12 +131,6 @@ def extend : A ≃⋆ₐ[ℂ] C(A.Compactification, ℂ) :=
 theorem extend_apply (f : A) (p : A.Compactification) : A.extend f p = p f :=
   (rfl)
 
-/-- Points of the compactification are contractive on `A`. -/
-theorem Compactification.norm_apply_le {A : StarSubalgebra ℂ (X →ᵇ ℂ)}
-    [IsClosed (A : Set (X →ᵇ ℂ))] (p : A.Compactification) (f : A) : ‖p f‖ ≤ ‖f‖ := by
-  rw [← extend_apply, ← StarAlgEquiv.norm_map A.extend f]
-  exact (A.extend f).norm_coe_le_norm p
-
 /-- The value of a point of the compactification at `f ∈ A` is jointly continuous in the point and,
 for the norm topology, in `f`. -/
 theorem Compactification.continuous_eval₂ {A : StarSubalgebra ℂ (X →ᵇ ℂ)}
@@ -157,9 +151,9 @@ theorem Compactification.eventually_forall_norm_sub_lt {A : StarSubalgebra ℂ (
   obtain ⟨g, hg, hfg⟩ := Set.mem_iUnion₂.1 (hSt hf)
   rw [Metric.mem_ball, dist_eq_norm] at hfg
   have h₁ : ‖q f - q g‖ < ε / 3 := by
-    rw [← map_sub]; exact (q.norm_apply_le _).trans_lt hfg
+    rw [← map_sub]; exact (NonUnitalAlgHom.norm_apply_le_self q _).trans_lt hfg
   have h₂ : ‖p g - p f‖ < ε / 3 := by
-    rw [norm_sub_rev, ← map_sub]; exact (p.norm_apply_le _).trans_lt hfg
+    rw [norm_sub_rev, ← map_sub]; exact (NonUnitalAlgHom.norm_apply_le_self p _).trans_lt hfg
   calc ‖q f - p f‖ = ‖(q f - q g) + (q g - p g) + (p g - p f)‖ := by ring_nf
     _ ≤ ‖q f - q g‖ + ‖q g - p g‖ + ‖p g - p f‖ := norm_add₃_le
     _ < ε := by linarith [hq g hg]
