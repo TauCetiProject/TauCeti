@@ -55,6 +55,8 @@ All names are in the namespace `TauCeti.MaxUnramifiedCompletion.KottwitzSet`.
 * `isBasic_mk_iff_slopeSpace_adjoint_eq_top`: the criterion in terms of the adjoint representation.
 * `IsBasic.mapDomain`, `IsBasic.of_mapDomain`: basic classes under a homomorphism `G → G'` which is
   dominant, respectively has central kernel. `isBasic_mapDomain_iff` combines the two.
+* `IsBasic.of_mapDomain_of_surjective`: a class of a closed subgroup of `G'` is basic if its image
+  in `B(G')` is basic.
 * `isBasic_mk_of_slopeSpace_eq_top`, `isBasic_mk_iff_exists_slopeSpace_standardComodule_eq_top`:
   `b` is basic if it has only one slope on a faithful representation, and for `GL_n` this is an
   equivalence for the standard representation.
@@ -169,6 +171,26 @@ theorem IsBasic.mapDomain {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
   rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map]
   exact (isBasic_mk_iff.mp hx).comp_tensorProduct_map_of_injective hf
+
+/-- **Basic classes can be tested on a larger group.** Let `f` be the surjective coordinate map of a
+closed immersion `G → G'`. If the image in `B(G')` of a class in `B(G)` is basic, then the class is
+basic. The converse fails, for instance for a maximal torus of `GL_2`. -/
+theorem IsBasic.of_mapDomain_of_surjective {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
+    [TopologicalSpace E] [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H]
+    [CommRing H'] [HopfAlgebra E H'] {f : H' →ₐc[E] H} (hf : Function.Surjective f)
+    {x : KottwitzSet E H} (hx : IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f x)) :
+    x.IsBasic := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map] at hx
+  refine isBasic_mk_iff.mpr ((HopfAlgebra.isCentralPoint_def _).mpr fun B _ _ φ g ↦ ?_)
+  let F := Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f
+  have hF : Function.Surjective F := by
+    rw [BialgHom.coe_tensorProduct_map_id]
+    exact LinearMap.lTensor_surjective _ hf
+  refine Commute.of_map (BialgHom.mapDomain_injective_of_surjective F hF) ?_
+  rw [BialgHom.mapDomain_mapValue_apply, BialgHom.mapDomain_apply, ofConv_toConv,
+    ← BialgHom.comp_toAlgHom]
+  exact (HopfAlgebra.isCentralPoint_def _).mp hx φ (BialgHom.mapDomain F g)
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]}
