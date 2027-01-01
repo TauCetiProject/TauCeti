@@ -26,6 +26,12 @@ order. Accordingly every solution is absolutely summable when the real part of
 
 * `TauCeti.summable_norm_of_recurrence`: this criterion for absolute summability.
 
+The splitting into characteristic components follows
+`TauCeti/Analysis/Asymptotics/DifferenceEquation/PoincarePerron.lean`, adapted from
+`exists_ratio_limit_of_recurrence` in B. Braams' `lean-DLMF`
+(`DLMFMathlib/Analysis/SpecificLimits/PoincarePerron.lean`). Here we apply Raabe's test
+to a weighted sum of the component norms to prove absolute summability.
+
 ## References
 
 * G. Kristensson, *Second Order Differential Equations*, Springer, 2010, Theorem 8.1, p. 145
@@ -37,56 +43,6 @@ public section
 open Filter Topology
 
 namespace TauCeti
-
-/-- Two nonnegative sequences, the first of which is multiplied in one step by at most
-`1 - s / n` with `s > 1` and the second by at most a constant `q < 1`, up to mutual errors of
-order `1 / n`, have a summable sum. -/
-private theorem summable_add_of_coupled_le {u v : ℕ → ℝ} (hu : ∀ n, 0 ≤ u n) (hv : ∀ n, 0 ≤ v n)
-    {s q M : ℝ} (hs : 1 < s) (hq : q < 1)
-    (h₁ : ∀ᶠ n : ℕ in atTop, u (n + 1) ≤ (1 - s / n) * u n + M / n * v n)
-    (h₂ : ∀ᶠ n : ℕ in atTop, v (n + 1) ≤ M / n * u n + (q + M / n) * v n) :
-    Summable fun n ↦ u n + v n := by
-  obtain ⟨t, ht, hts⟩ := exists_between hs
-  -- The constant `M` may be increased to a positive one.
-  wlog hM : 0 < M generalizing M
-  · refine this (M := 1) (h₁.mono fun n hn ↦ hn.trans ?_) (h₂.mono fun n hn ↦ hn.trans ?_) one_pos
-    all_goals
-      have := hu n
-      have := hv n
-      gcongr <;> linarith
-  -- Raabe's test applies to `u + K * v` for a small weight `K`.
-  let K := (s - t) / M
-  have hK : 0 < K := div_pos (sub_pos.2 hts) hM
-  have hKM : K * M = s - t := div_mul_cancel₀ _ hM.ne'
-  have hw (n : ℕ) : 0 ≤ u n + K * v n := add_nonneg (hu n) (mul_nonneg hK.le (hv n))
-  have hsum : Summable fun n ↦ ‖u n + K * v n‖ := by
-    refine summable_norm_of_mul_norm_succ_le ht ?_
-    have hlarge : ∀ᶠ n : ℕ in atTop, M + K * M + K * t ≤ K * (1 - q) * n :=
-      (tendsto_natCast_atTop_atTop.const_mul_atTop
-        (mul_pos hK (sub_pos.2 hq))).eventually_ge_atTop _
-    filter_upwards [h₁, h₂, hlarge, eventually_gt_atTop 0] with n hn₁ hn₂ hn hn0
-    rw [Real.norm_of_nonneg (hw _), Real.norm_of_nonneg (hw _)]
-    calc n * (u (n + 1) + K * v (n + 1))
-        ≤ n * ((1 - s / n) * u n + M / n * v n + K * (M / n * u n + (q + M / n) * v n)) := by
-          gcongr
-      _ = (n - s + K * M) * u n + (M + K * M + K * q * n) * v n := by
-          field_simp
-          ring
-      _ ≤ (n - t) * u n + (K * n - K * t) * v n := by
-          rw [hKM, sub_add_sub_cancel]
-          gcongr
-          · exact hv n
-          · linarith
-      _ = (n - t) * (u n + K * v n) := by ring
-  refine .of_nonneg_of_le (fun n ↦ add_nonneg (hu n) (hv n)) (fun n ↦ ?_)
-    (hsum.mul_left (1 + K⁻¹))
-  rw [Real.norm_of_nonneg (hw n)]
-  have h : (1 + K⁻¹) * (u n + K * v n) = u n + v n + (K⁻¹ * u n + K * v n) := by
-    field_simp
-    ring
-  rw [h]
-  exact le_add_of_nonneg_right
-    (add_nonneg (mul_nonneg (inv_nonneg.2 hK.le) (hu n)) (mul_nonneg hK.le (hv n)))
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
@@ -109,7 +65,7 @@ private theorem summable_norm_add_norm_of_coupled {y z H G : ℕ → 𝕜} {ρ c
   have hGb := hbound hG ((le_max_right _ _).trans_lt (lt_add_one _))
   refine summable_add_of_coupled_le (s := -r) (M := M) (fun n ↦ norm_nonneg (y n))
     (fun n ↦ norm_nonneg (z n)) (by linarith) hρ ?_ ?_
-  · filter_upwards [hy, eventually_norm_one_add_le_of_tendsto_natCast_mul hH hcr, hGb]
+  · filter_upwards [hy, hH.eventually_norm_one_add_le_of_natCast_mul hcr, hGb]
       with n hn h₁ h₂
     rw [hn, neg_div, sub_neg_eq_add]
     refine (norm_add_le _ _).trans ?_

@@ -12,13 +12,14 @@ import TauCeti.Analysis.SpecialFunctions.Heun.Equivalent
 import TauCeti.Order.Filter.AtTopBot
 
 /-!
-# The local Heun series on its circle of convergence
+# The local Heun series on the boundary of the guaranteed disc
 
 The series `Hl(a, q; α, β, γ, δ; z) = ∑ cⱼ zʲ` converges for `‖z‖ < min 1 ‖a‖`. This file treats
-the boundary circle for `‖a‖ ≠ 1`. The circle passes through one singular point of Heun's
-equation: through `1`, with exponents `0` and `1 - δ`, when `‖a‖ > 1`, and through `a`, with
-exponents `0` and `1 - ε`, when `‖a‖ < 1`; here `ε = α + β + 1 - γ - δ`. The series converges
-absolutely on the closed disc if `re δ < 1` in the first case and if `re ε < 1` in the second.
+the boundary of this disc for `‖a‖ ≠ 1`. For `a ≠ 0`, the circle passes through a possible
+singularity of Heun's equation at `1` when `‖a‖ > 1` and at `a` when `‖a‖ < 1`. The respective
+exponents are `0` and `1 - δ`, or `0` and `1 - ε`, where `ε = α + β + 1 - γ - δ`. The series
+converges absolutely on the closed disc if `re δ < 1` in the first case and if `re ε < 1` in the
+second.
 
 The results are statements on the coefficients `cⱼ = heunLocalCoeff a q α β γ δ j` and hold for
 all remaining parameters. For `γ ∈ {0, -1, -2, …}`, or for `a = 0`, the coefficients are those that
@@ -52,24 +53,6 @@ open Filter Metric Topology
 namespace TauCeti
 
 variable {a q α β γ δ : ℂ}
-
-/-- `Rⱼ₊₁ = a (j + 2) (j + 1 + γ)`. -/
-private theorem heunR_add_one (a γ : ℂ) (j : ℕ) :
-    heunR a γ (j + 1) = a * ((2 + j) * ((1 + γ) + j)) := by
-  rw [heunR_def]
-  push_cast
-  ring
-
-/-- `j (b + c j) / Rⱼ₊₁` tends to `c / a`. -/
-private theorem tendsto_natCast_mul_div_heunR (a b c γ : ℂ) :
-    Tendsto (fun j : ℕ ↦ (j : ℂ) * ((b + c * j) / heunR a γ (j + 1))) atTop (𝓝 (c / a)) := by
-  have h₁ := tendsto_add_mul_div_add_mul_atTop_nhds 0 2 1 (one_ne_zero (α := ℂ))
-  have h₂ := tendsto_add_mul_div_add_mul_atTop_nhds b (1 + γ) c (one_ne_zero (α := ℂ))
-  have h := (h₁.mul h₂).const_mul a⁻¹
-  rw [div_one, div_one, one_mul, ← div_eq_inv_mul] at h
-  refine h.congr fun j ↦ ?_
-  rw [heunR_add_one, div_mul_div_comm, ← div_eq_inv_mul, div_div, mul_div_assoc']
-  congr 1 <;> ring
 
 /-- For every `γ`, the factors `j + 2` and `j + 1 + γ` of `Rⱼ₊₁` are nonzero for large `j`. -/
 private theorem eventually_heunR_factors_ne_zero (γ : ℂ) :
