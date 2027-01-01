@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Parameterization
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.CharacteristicZero
@@ -17,8 +16,8 @@ import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 Let `G` be a split reductive group over a field of characteristic zero, and let `(P, b)` be a based
 root datum realized on a split maximal torus `T` and a Borel subgroup of `G` by a root model
 (`TauCeti.SplitMaximalTorus.RootModel`). Let `e_i` be a nonzero vector in the root space of every
-simple root `α_i`. Then the `e_i` extend to root vectors `X_i` of all roots, with `[X_i, X_{-i}]` the
-coroot vector (`TauCeti.SplitMaximalTorus.RootModel.exists_forall_lie_eq_torusVector`), and these
+simple root `α_i`. Then the `e_i` extend to root vectors `X_i` of all roots, with `[X_i, X_{-i}]`
+the coroot vector (`TauCeti.SplitMaximalTorus.RootModel.exists_forall_lie_eq_torusVector`), and these
 are the root vectors of a system of root groups `x_i : 𝔾ₐ → G`.
 
 Applied to the root vectors of a pinning whose torus and Borel subgroup realize `(P, b)`, this shows

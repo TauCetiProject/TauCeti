@@ -162,17 +162,13 @@ polynomial `a ∘ x` is again of the form `b ∘ x`. -/
 theorem _root_.BialgHom.exists_coeff_eq_choose_smul {H : Type*} [Semiring H] [Bialgebra R H]
     (x : H →ₐc[R] SymmetricAlgebra R R) (a : H) (d : ℕ) :
     ∃ b : H, ∀ m, coeff R m (x b) = (m + d).choose m • coeff R (m + d) (x a) := by
-  refine ⟨TensorProduct.rid R H ((coeff R d ∘ₗ x.toCoalgHom.toLinearMap).lTensor H
-    (Coalgebra.comul (R := R) a)), fun m ↦ ?_⟩
+  refine ⟨LinearMap.tensorComponent (x.toCoalgHom.convPrecomp (toConv (coeff R d))).ofConv
+    (Coalgebra.comul (R := R) a), fun m ↦ ?_⟩
   have h := congrArg (fun z ↦ (x.toCoalgHom.convPrecomp z).ofConv a)
     (toConv_coeff_mul_toConv_coeff R m d)
-  simp only [map_mul, map_nsmul, ofConv_smul, LinearMap.smul_apply, LinearMap.convMul_apply,
-    CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply, LinearMap.coe_ofClass,
-    BialgHom.coe_toCoalgHom] at h
-  rw [← h]
-  induction Coalgebra.comul (R := R) a with
-  | add c d hc hd => simp only [map_add, hc, hd]
-  | tmul c d => simp [mul_comm]
+  simpa only [map_mul, map_nsmul, LinearMap.convMul_eq_comp_tensorComponent, ofConv_smul,
+    LinearMap.smul_apply, CoalgHom.convPrecomp_apply_ofConv, LinearMap.comp_apply,
+    LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom] using h
 
 /-- The coefficient functionals of the coordinate algebra of `𝔾ₐ` are linearly independent. -/
 theorem linearIndependent_toConv_coeff :

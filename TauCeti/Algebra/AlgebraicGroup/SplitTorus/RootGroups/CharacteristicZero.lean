@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CharacteristicZero
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Lie
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Sl2Triple.Cocharacter
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
 import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 /-!
@@ -19,14 +18,14 @@ import TauCeti.GroupTheory.OrderOfElement.InfiniteOrder
 
 Let `G` be an affine group of finite type over a field of characteristic zero, with a split maximal
 torus `T`. A vector `X` of `Lie G` of nonzero weight `α` for `T` acts nilpotently on every
-finite-dimensional representation of `G`, hence locally nilpotently on the coordinate ring, because a
-rational point of `T` multiplies it by a scalar that is not a root of unity. So `X` integrates to a
+finite-dimensional representation of `G`, hence locally nilpotently on the coordinate ring, because
+a rational point of `T` multiplies it by a scalar that is not a root of unity. So `X` integrates to a
 homomorphism `x(a) = exp(a X)` from `𝔾ₐ` to `G`, and this is the only homomorphism of weight `α`
 whose differential sends the unit tangent vector to `X`.
 
 This determines the systems of root groups `x_i : 𝔾ₐ → G` for a root datum `P` on the characters of
 `T` (`TauCeti.SplitMaximalTorus.RootGroups`) through their root vectors `X_i`. A system is
-determined by the `X_i`. Vectors `X_i` belong to a system exactly when `X_i` has weight `α_i`, the
+determined by the `X_i` (`TauCeti.SplitMaximalTorus.RootGroups.rootVector_injective`). Vectors `X_i` belong to a system exactly when `X_i` has weight `α_i`, the
 bracket `[X_i, X_{-i}]` is the coroot vector `H_i`, and the `X_i` span `Lie G` together with
 `Lie T`. The relation between `x_i`, `x_{-i}` and the coroot `α_i^∨` follows from the bracket, since
 the three vectors form an `sl₂`-triple. If `G` is reductive and every nontrivial weight of `T` on
@@ -124,16 +123,14 @@ theorem existsUnique_rootVector_eq_iff {X : ι → Derivation k H (Bialgebra.Cou
       hasConjugationWeight := fun i ↦ (hx i).1
       range_sup_iSup_range_eq_top := ?_
       mapDomain_mul_opposite := fun i A _ _ ↦ ?_ },
-      funext fun i ↦ (rootVector_def _ i).trans (hx i).2⟩ fun D D' h h' ↦ ?_
+      funext fun i ↦ (rootVector_def _ i).trans (hx i).2⟩ fun D D' h h' ↦
+        rootVector_injective (h.trans h'.symm)
     · rw [← hspan, Submodule.span_range_eq_iSup]
       simp only [range_dualCotangentMap_eq_span, (hx _).2]
     · have t' := t i
       rw [corootVector_def, ← (hx i).2, ← (hx (P.reflectionPerm i i)).2] at t'
       simpa only [corootPoints_def] using
         BialgHom.hasOppositeRootRelation_one_iff.mp (t'.hasOppositeRootRelation A)
-    · refine RootGroups.ext (funext fun i ↦ CommHopfAlgCat.hom_ext ?_)
-      exact BialgHom.eq_iff_derivationComp_gaTangentLinearEquiv_symm_one.mpr <| by
-        simpa only [rootVector_def] using congrFun (h.trans h'.symm) i
 
 /-- **Root groups of a reductive group with given root vectors.** Let `P` be a root datum on the
 characters of `T` such that every nontrivial weight of `T` on `Lie G` is a root of `P`. Over a field

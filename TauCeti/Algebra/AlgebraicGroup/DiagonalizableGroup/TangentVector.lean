@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Differential
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
@@ -127,10 +128,8 @@ theorem cotangentLinearEquiv_symm_derivationComp_cocharacter (ψ : X →+ ℤ) :
   congr 1
   rw [LinearEquiv.eq_symm_apply]
   refine LinearMap.ext fun x ↦ ?_
-  have h : (BialgHom.id R _).cocharacter ψ.toMultiplicative (MonoidAlgebra.single (.ofAdd x) 1) =
-      LaurentPolynomial.T (ψ x) := by simp
-  rw [tangentLinearEquiv_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom, h,
-    MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
+  rw [tangentLinearEquiv_apply,
+    algEquivSelf_derivationComp_cocharacter _ _ _ (BialgHom.id_apply R _ _), pairing_def]
   simp
 
 /-- For a closed subgroup `D(X)` of `G`, the vector `tangentVector π c` of `Lie G` determines the

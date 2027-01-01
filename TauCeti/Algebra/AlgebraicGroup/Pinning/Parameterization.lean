@@ -37,8 +37,8 @@ a parameterization of each simple root group.
 * `TauCeti.Pinning.ext_simpleRootHom`: a pinning is determined by `T`, `B` and the `x_α`.
 * `TauCeti.SplitMaximalTorus.existsUnique_pinning_simpleRootHom_eq`: every family of
   parameterizations of the simple root groups comes from a unique pinning.
-* `TauCeti.SplitMaximalTorus.RootGroups.pinning_simpleRootHom`: the pinning given by a system of root
-  groups `x_i` has the `x_i` of the simple roots as its parameterizations.
+* `TauCeti.SplitMaximalTorus.RootGroups.pinning_simpleRootHom`: the pinning given by a system of
+  root groups `x_i` has the `x_i` of the simple roots as its parameterizations.
 
 ## References
 
@@ -104,8 +104,8 @@ theorem simpleRootHom_surjective : Function.Surjective (p.simpleRootHom α).hom 
     rw [derivationComp_simpleRootHom]
     exact (LinearEquiv.map_ne_zero_iff _).mpr (p.rootVector_ne_zero α)
 
-/-- **A pinning is determined by its torus, its Borel subgroup and its parameterizations `x_α`.** The
-simple roots that index the parameterizations are read off from the torus and the Borel subgroup. -/
+/-- **A pinning is determined by its torus, its Borel subgroup and its parameterizations `x_α`.**
+The simple roots that index the parameterizations are read off from the torus and the Borel subgroup. -/
 theorem ext_simpleRootHom {P Q : Pinning k H r} (htorus : P.torus = Q.torus)
     (hborel : P.borel = Q.borel)
     (hroot : ∀ α (hP : P.torus.IsSimpleRoot P.borel α) (hQ : Q.torus.IsSimpleRoot Q.borel α),
@@ -148,8 +148,8 @@ theorem existsUnique_pinning_simpleRootHom_eq
 /-- **The pinning given by root groups is parameterized by them**: the parameterization of the root
 group of a simple root `α_i` that belongs to the pinning is the root group `x_i`. -/
 @[simp]
-theorem RootGroups.pinning_simpleRootHom {T : SplitMaximalTorus k H r} {ι Y : Type*} [AddCommGroup Y]
-    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {b : P.Base} {B : HopfIdeal k H}
+theorem RootGroups.pinning_simpleRootHom {T : SplitMaximalTorus k H r} {ι Y : Type*}
+    [AddCommGroup Y] {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {b : P.Base} {B : HopfIdeal k H}
     (D : T.RootGroups P)
     (hG : reductiveCommHopfAlgPropertyOver k (FiniteTypeCommHopfAlgCat.of k H))
     (hBorel : B.IsBorelOver k H) (hT : B ≤ T.definingIdeal)

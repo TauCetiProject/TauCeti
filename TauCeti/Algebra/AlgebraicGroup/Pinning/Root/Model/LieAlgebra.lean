@@ -44,8 +44,8 @@ generate `Lie G`.
 * `TauCeti.SplitMaximalTorus.RootModel.lie_torusVector`: the action of `Lie T` on a root space.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple_of_mem_adjointWeightSpace`: every nonzero
   root vector belongs to an `sl₂`-triple whose semisimple element is the coroot.
-* `TauCeti.SplitMaximalTorus.RootModel.exists_forall_lie_eq_torusVector`: nonzero simple root vectors
-  extend to root vectors of all roots whose opposite brackets are the coroots.
+* `TauCeti.SplitMaximalTorus.RootModel.exists_forall_lie_eq_torusVector`: nonzero simple root
+  vectors extend to root vectors of all roots whose opposite brackets are the coroots.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isSl2Triple`: the `sl₂`-triple of a simple root
   vector.
 * `TauCeti.SplitMaximalTorus.RootModel.exists_isPinning`: the pinning of `Lie G`.
