@@ -442,23 +442,6 @@ section SuperpositionParameter
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [CompleteSpace P]
 
-variable (μ Ω p F) in
-/-- The constant map with value `(b, 0)`. -/
-private def constProdZero (b : P) : ContinuousW1p μ Ω p (P × F) :=
-  mk (.const _ (b, 0)) 0 <| ((hasWeakFDerivOn_const (b, (0 : F))).congr_ae (by
-    filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx
-    rw [extendZero_of_mem _ (subset_closure hx), ContinuousMap.const_apply])).congr_ae_deriv
-      (Lp.coeFn_zero ..).symm
-
-private theorem contDiffAt_constProdZero (n : ℕ∞) (a : P) :
-    ContDiffAt ℝ (n : ℕ∞ω) (constProdZero μ Ω p F) a := by
-  refine contDiffAt_iff_prev_weakFDeriv.2 ⟨?_, ?_⟩
-  · simp only [constProdZero, prev_mk]
-    exact ((ContinuousLinearMap.const ℝ (closure (Ω : Set E))).comp
-      (ContinuousLinearMap.inl ℝ P F)).contDiff.contDiffAt
-  · simp only [constProdZero, weakFDeriv_mk]
-    exact contDiffAt_const
-
 /-- **Superposition with a map depending on a parameter.** If `f : P × F → G` is `C^{n+1}` at
 `(a, u x)` for every `x` in the closure of `Ω`, then `(b, v) ↦ (x ↦ f (b, v x))` is `C^n` at
 `(a, u)`, as a map to `W^{1,p}(Ω, G) ∩ C⁰(closure Ω, G)`. -/
@@ -469,11 +452,11 @@ theorem contDiffAt_superposition_prodMk (n : ℕ∞) {f : P × F → G} {a : P}
       (superposition (fun v ↦ f (q.1, v)) q.2 : ContinuousW1p μ Ω p G)) (a, u) := by
   -- The operator is superposition with `f` along the map `x ↦ (b, v x)`.
   let w (q : P × ContinuousW1p μ Ω p F) : ContinuousW1p μ Ω p (P × F) :=
-    constProdZero μ Ω p F q.1 + postcompL μ Ω p (ContinuousLinearMap.inr ℝ P F) q.2
-  have hw (q) (x) : prev _ (w q) x = (q.1, prev _ q.2 x) := by simp [w, constProdZero]
+    constL μ Ω p (q.1, 0) + postcompL μ Ω p (ContinuousLinearMap.inr ℝ P F) q.2
+  have hw (q) (x) : prev _ (w q) x = (q.1, prev _ q.2 x) := by simp [w]
   have hwC : ContDiffAt ℝ (n : ℕ∞ω) w (a, u) :=
-    ((contDiffAt_constProdZero n a).comp (a, u) contDiffAt_fst).add
-      ((postcompL μ Ω p (ContinuousLinearMap.inr ℝ P F)).contDiff.contDiffAt.comp _ contDiffAt_snd)
+    (((constL μ Ω p).contDiff.comp (contDiff_fst.prodMk contDiff_const)).add
+      ((postcompL μ Ω p (ContinuousLinearMap.inr ℝ P F)).contDiff.comp contDiff_snd)).contDiffAt
   have hf' (x) : ContDiffAt ℝ ((n + 1 : ℕ∞) : ℕ∞ω) f (prev _ (w (a, u)) x) := by
     rw [hw]
     exact hf x
