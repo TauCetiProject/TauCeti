@@ -18,6 +18,11 @@ increase. For the Dirichlet metric the network is precisely the straight segment
 a real potential, including elapsed time, every path is geodesic and the network fills the open
 strip together with the two endpoints.
 
+The vertex set `TauCeti.directedGeodesicNetworkVertices` includes both endpoints. An interior
+point is a vertex exactly when two geodesics meet there and differ at every time in some open
+interval immediately before or after the meeting. If the time projection is injective on the
+network, only the endpoints are vertices. This holds in particular for the Dirichlet metric.
+
 The paths are arbitrary functions of time, as in `TauCeti.IsDirectedGeodesic`. The network of the
 reference is the union over continuous geodesics only, so it is contained in this one and can be
 smaller.
