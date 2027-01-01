@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Gram
+public import TauCeti.Algebra.TemperleyLieb.Category.Cellular.Basic
 public import TauCeti.Combinatorics.PlanarMatching.HalfDiagram.LastDefect
 
 /-!

@@ -42,126 +42,9 @@ def defectOrderIso (B : HalfDiagram n k) (T : HalfDiagram m k) :
 
 /-- The inverse of the order-preserving correspondence between defects is the correspondence in
 the opposite direction. -/
-@[simp]
 theorem defectOrderIso_symm (B : HalfDiagram n k) (T : HalfDiagram m k) :
     (B.defectOrderIso T).symm = T.defectOrderIso B :=
   Subsingleton.elim _ _
-
-/-- An old point is a defect after adjoining a last defect exactly when it was a defect before. -/
-theorem lastDefectEquiv_symm_val_apply_castSucc_eq_iff (B : HalfDiagram n k) (i : Fin n) :
-    ((lastDefectEquiv n k).symm B).val.val i.castSucc = i.castSucc ↔ B.val i = i := by
-  rw [lastDefectEquiv_symm_apply_castSucc]
-  exact (Fin.castSucc_injective n).eq_iff
-
-/-- The extension of a defect: the same point, as a defect after adjoining a last defect. -/
-private def extendDefect (B : HalfDiagram n k) (i : {i : Fin n // B.val i = i}) :
-    {j : Fin (n + 1) // ((lastDefectEquiv n k).symm B).val.val j = j} :=
-  ⟨i.val.castSucc, (lastDefectEquiv_symm_val_apply_castSucc_eq_iff B i.val).mpr i.property⟩
-
-private theorem coe_extendDefect (B : HalfDiagram n k) (i : {i : Fin n // B.val i = i}) :
-    (extendDefect B i).val = i.val.castSucc := rfl
-
-private theorem strictMono_extendDefect (B : HalfDiagram n k) :
-    StrictMono (extendDefect B) := by
-  intro a b hab
-  rw [← Subtype.coe_lt_coe, coe_extendDefect, coe_extendDefect]
-  exact Fin.castSucc_lt_castSucc_iff.mpr (Subtype.coe_lt_coe.mpr hab)
-
-/-- The extended defects are exactly the defects other than the new last defect. -/
-private theorem mem_range_extendDefect (B : HalfDiagram n k)
-    (y : {j : Fin (n + 1) // ((lastDefectEquiv n k).symm B).val.val j = j}) :
-    y ∈ Set.range (extendDefect B) ↔ y.val ≠ Fin.last n := by
-  constructor
-  · rintro ⟨z, rfl⟩
-    rw [coe_extendDefect]
-    exact Fin.castSucc_ne_last _
-  · intro hy
-    have hlt : (y.val : ℕ) < n := by
-      have := y.val.isLt
-      have : (y.val : ℕ) ≠ n := fun h => hy (Fin.ext h)
-      omega
-    let z : Fin n := ⟨y.val, hlt⟩
-    have hz : z.castSucc = y.val := Fin.ext rfl
-    have hfix : B.val z = z := by
-      rw [← lastDefectEquiv_symm_val_apply_castSucc_eq_iff B z, hz]
-      exact y.property
-    exact ⟨⟨z, hfix⟩, Subtype.ext hz⟩
-
-/-- Adjoining a last defect to two half-diagrams, the order-preserving correspondence between
-their defects sends the new last defect of the first to the new last defect of the second. -/
-theorem defectOrderIso_last (D : HalfDiagram n k) (T : HalfDiagram m k) :
-    (((lastDefectEquiv n k).symm D).val.defectOrderIso
-      ((lastDefectEquiv m k).symm T).val
-      ⟨Fin.last n, lastDefectEquiv_symm_apply_last D⟩).val = Fin.last m := by
-  let Φ := ((lastDefectEquiv n k).symm D).val.defectOrderIso
-    ((lastDefectEquiv m k).symm T).val
-  apply le_antisymm (Fin.le_last _)
-  have htop : (⟨Fin.last m, lastDefectEquiv_symm_apply_last T⟩ :
-      {j : Fin (m + 1) // ((lastDefectEquiv m k).symm T).val.val j = j}) =
-      Φ (Φ.symm ⟨Fin.last m, lastDefectEquiv_symm_apply_last T⟩) :=
-    (Φ.apply_symm_apply _).symm
-  have hle : (Φ.symm ⟨Fin.last m, lastDefectEquiv_symm_apply_last T⟩) ≤
-      ⟨Fin.last n, lastDefectEquiv_symm_apply_last D⟩ := by
-    exact Subtype.mk_le_mk.mpr (Fin.le_last _)
-  have := Φ.monotone hle
-  rw [← htop] at this
-  exact this
-
-/-- **Adjoining a last defect preserves the correspondence of defects.** For half-diagrams
-`B` on `n` points and `T` on `m` points, each with `k` defects, adjoining a defect at the new
-last point of both sends each old defect of `B` to the same defect of `T` as before. -/
-theorem defectOrderIso_lastDefectEquiv_symm (B : HalfDiagram n k) (T : HalfDiagram m k)
-    (i : {i : Fin n // B.val i = i}) :
-    (((lastDefectEquiv n k).symm B).val.defectOrderIso
-        ((lastDefectEquiv m k).symm T).val
-        ⟨i.val.castSucc,
-          (lastDefectEquiv_symm_val_apply_castSucc_eq_iff B i.val).mpr i.property⟩).val =
-      (B.defectOrderIso T i).val.castSucc := by
-  let Φ := ((lastDefectEquiv n k).symm B).val.defectOrderIso
-    ((lastDefectEquiv m k).symm T).val
-  let lB : {j : Fin (n + 1) // ((lastDefectEquiv n k).symm B).val.val j = j} :=
-    ⟨Fin.last n, lastDefectEquiv_symm_apply_last B⟩
-  let lT : {j : Fin (m + 1) // ((lastDefectEquiv m k).symm T).val.val j = j} :=
-    ⟨Fin.last m, lastDefectEquiv_symm_apply_last T⟩
-  have hlast : Φ lB = lT := Subtype.ext (defectOrderIso_last B T)
-  -- Both sides enumerate, in increasing order, all defects other than the new last one.
-  have hf : StrictMono (fun a => Φ (extendDefect B a)) :=
-    Φ.strictMono.comp (strictMono_extendDefect B)
-  have hg : StrictMono (fun a => extendDefect T (B.defectOrderIso T a)) :=
-    (strictMono_extendDefect T).comp (B.defectOrderIso T).strictMono
-  have heq : (fun a => Φ (extendDefect B a)) =
-      fun a => extendDefect T (B.defectOrderIso T a) := by
-    rw [← StrictMono.range_inj_of_wellFoundedLT hf hg]
-    ext y
-    constructor
-    · rintro ⟨a, rfl⟩
-      dsimp only
-      have hne : (Φ (extendDefect B a)).val ≠ Fin.last m := by
-        intro hy
-        have h : Φ (extendDefect B a) = Φ lB := by
-          rw [hlast]
-          exact Subtype.ext hy
-        exact Fin.castSucc_ne_last a.val (by
-          rw [← coe_extendDefect, Φ.injective h])
-      obtain ⟨z, hz⟩ := (mem_range_extendDefect T _).mpr hne
-      refine ⟨(B.defectOrderIso T).symm z, ?_⟩
-      dsimp only
-      rw [OrderIso.apply_symm_apply, hz]
-    · rintro ⟨a, rfl⟩
-      have hy : Φ.symm (extendDefect T (B.defectOrderIso T a)) ∈
-          Set.range (extendDefect B) := by
-        rw [mem_range_extendDefect]
-        intro h
-        have he : Φ.symm (extendDefect T (B.defectOrderIso T a)) = lB := Subtype.ext h
-        have := congrArg Φ he
-        rw [Φ.apply_symm_apply, hlast] at this
-        exact Fin.castSucc_ne_last _ (by
-          rw [← coe_extendDefect T (B.defectOrderIso T a), this])
-      obtain ⟨z, hz⟩ := hy
-      refine ⟨z, ?_⟩
-      dsimp only
-      rw [hz, Φ.apply_symm_apply]
-  exact congrArg Subtype.val (congrFun heq i)
 
 private def partner (B : HalfDiagram n k) (T : HalfDiagram m k) :
     Fin n ⊕ Fin m → Fin n ⊕ Fin m
@@ -175,10 +58,10 @@ private theorem partner_involutive (B : HalfDiagram n k) (T : HalfDiagram m k) :
   have hT := Perm.isHalfDiagram_iff.mp T.property.1
   rintro (i | j)
   · by_cases hi : B.val i = i
-    · simp [partner, hi, (B.defectOrderIso T ⟨i, hi⟩).property, -defectOrderIso_symm]
+    · simp [partner, hi, (B.defectOrderIso T ⟨i, hi⟩).property]
     · simp [partner, hi, hB.1 i, Ne.symm hi]
   · by_cases hj : T.val j = j
-    · simp [partner, hj, ((B.defectOrderIso T).symm ⟨j, hj⟩).property, -defectOrderIso_symm]
+    · simp [partner, hj, ((B.defectOrderIso T).symm ⟨j, hj⟩).property]
     · simp [partner, hj, hT.1 j, Ne.symm hj]
 
 private theorem partner_ne (B : HalfDiagram n k) (T : HalfDiagram m k)
