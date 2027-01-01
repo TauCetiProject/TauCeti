@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.BesselPotential
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
 /-!
 # The Sobolev embedding of `H^s` sections into continuous sections
@@ -214,6 +214,26 @@ def projKerEvalL
   (C.evalL hs x₀).projKerOfRightInverse
     (C.ofContMDiffSection s ∘ₗ ContMDiffSection.trivialConst 𝓘(ℝ, E) M ∞).toContinuousLinearMap
     fun t ↦ by simp
+
+/-- The normalization of `w` at the base point `x₀` is `w` minus the constant section with value
+`w x₀`, in `H^s`. -/
+theorem coe_projKerEvalL_apply
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) (w : C.sobolevSpace s) :
+    (C.projKerEvalL hs x₀ w : C.sobolevSpace s) =
+      w - C.ofContMDiffSection s
+        (ContMDiffSection.trivialConst 𝓘(ℝ, E) M ∞ (C.continuousSection hs w x₀)) :=
+  ContinuousLinearMap.coe_projKerOfRightInverse_apply _ _ _ w
+
+/-- The normalization at `x₀` is the identity on the functions which vanish at `x₀`. -/
+@[simp]
+theorem projKerEvalL_apply_idem
+    (C : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x : M ↦ Trivial M F x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    (hs : finrank ℝ E < 2 * s) (x₀ : M) (w : (C.evalL hs x₀).ker) :
+    C.projKerEvalL hs x₀ w = w :=
+  ContinuousLinearMap.projKerOfRightInverse_apply_idem _ _ _ w
 
 /-- The values of the normalization of `w` at the base point `x₀` are `w x - w x₀`. -/
 @[simp]
