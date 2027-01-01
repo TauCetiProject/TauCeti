@@ -54,7 +54,7 @@ radius.
   over `(S', τ)` descends to a finite free one.
 * `TauCeti.FrobeniusModuleCat.isEquivalence_extendScalarsFiniteProjective_of_bijective`: scalar
   extension along `f` is an equivalence on finite projective Frobenius modules.
-* `TauCeti.FrobeniusModuleCat.surjective_map_extendScalars_iff`,
+* `TauCeti.FrobeniusModuleCat.map_extendScalars_surjective_iff`,
   `TauCeti.FrobeniusModuleCat.shortExact_map_extendScalarsFiniteProjective_iff`: it preserves and
   reflects surjections and short exact sequences.
 
@@ -112,7 +112,7 @@ theorem exists_iterate_frobenius_eq_oneTmul
     have hx := iterate_add_apply ((extendScalars f h).obj M).frobenius k n x
     rw [hm, extendScalars_frobenius_iterate_oneTmul, add_comm] at hx
     rw [map_smulₛₗ, ← hx,
-      RingHom.IterateColimit.map_iterate_eq_iterate_add (RingHom.congr_fun h) ht]
+      Semiconj.map_iterate_eq_iterate_add (RingHom.congr_fun h) ht]
     exact iterate_map_smulₛₗ _ _ _ _
 
 variable (hf : Bijective (RingHom.IterateColimit.map σ τ f (RingHom.congr_fun h)))
@@ -196,9 +196,12 @@ theorem exists_extendScalars_iso_of_free (P : FrobeniusModuleCat τ)
       (MatrixDifferenceSystem.realization τ).obj ⟨k, GeneralLinearGroup.map f B⟩ :=
     let d := Pi.basisFun S (Fin k)
     let d' := Pi.basisFun S' (Fin k)
+    -- By definition, `(realization _).obj X` is `X.toFrobeniusModule` (`realization_obj`).
     extendScalarsIsoOfSystemMatrixEq (M := M) d f h d' <|
-      (congrArg (GeneralLinearGroup.map f) (systemMatrix_ofSystemMatrix σ (P := .of S _) d B)).trans
-        (systemMatrix_ofSystemMatrix τ (P := .of S' _) d' (GeneralLinearGroup.map f B)).symm
+      (congrArg (GeneralLinearGroup.map f)
+        (MatrixDifferenceSystem.systemMatrix_toFrobeniusModule ⟨k, B⟩)).trans
+          (MatrixDifferenceSystem.systemMatrix_toFrobeniusModule
+            ⟨k, GeneralLinearGroup.map f B⟩).symm
   have e₂ := (MatrixDifferenceSystem.realization τ).mapIso e.symm
   exact ⟨M, hfree, hfin, ⟨e₁ ≪≫ e₂ ≪≫ eP⟩⟩
 
@@ -226,7 +229,7 @@ theorem isEquivalence_extendScalarsFiniteProjective_of_bijective :
 
 /-- If `f` induces an isomorphism of colimits along `σ` and `τ`, a morphism to a finitely
 generated Frobenius module is surjective if and only if its scalar extension along `f` is. -/
-theorem surjective_map_extendScalars_iff {M N : FrobeniusModuleCat σ} [Module.Finite S N.carrier]
+theorem map_extendScalars_surjective_iff {M N : FrobeniusModuleCat σ} [Module.Finite S N.carrier]
     (g : M ⟶ N) :
     Surjective ((extendScalars f h).map g).hom.f ↔ Surjective g.hom.f := by
   refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
@@ -275,7 +278,7 @@ theorem shortExact_map_extendScalarsFiniteProjective_iff
   have := (isFiniteProjective_iff.mp T.X₃.property).1
   have := (isFiniteProjective_iff.mp T.X₃.property).2
   have hg : Surjective T.g.hom.hom.f :=
-    (surjective_map_extendScalars_iff h hf T.g.hom).1 ((ModuleCat.epi_iff_surjective _).1 hT.epi_g)
+    (map_extendScalars_surjective_iff h hf T.g.hom).1 ((ModuleCat.epi_iff_surjective _).1 hT.epi_g)
   -- Compare `T` with the short exact sequence defined by the kernel `K` of `T.g`.
   obtain ⟨K, i, w, hK, hK', ⟨s⟩⟩ := exists_finite_projective_kernel_of_surjective T.g.hom hg
   let T' : ShortComplex (isFiniteProjective σ).FullSubcategory :=

@@ -384,6 +384,20 @@ theorem puncturedDiscFrobeniusInv_apply (hr : 0 < r) (x : D r) :
       (le_mul_of_one_le_left hr.le (Nat.one_le_cast.2 Nat.card_pos))
         ((puncturedDiscFrobeniusEquiv hpow hπ hc r).symm x) := (rfl)
 
+/-- The inverse Frobenius is given on each annulus by the inverse Frobenius of interval rings: the
+restriction of `φ⁻¹(x)` to `[q s, q t]` is the image of the restriction of `x` to `[s, t]`. -/
+@[simp]
+theorem puncturedDiscToInterval_puncturedDiscFrobeniusInv (hr : 0 < r) (hs : 0 < s) (hst : s ≤ t)
+    (htr : q * t ≤ r) (x : D r) :
+    puncturedDiscToInterval (mul_pos (Nat.cast_pos.2 Nat.card_pos) hs)
+        (mul_le_mul_of_nonneg_left hst (Nat.cast_nonneg _)) htr
+        (puncturedDiscFrobeniusInv hpow hπ hc hr x) =
+      (intervalRingFrobeniusEquiv hpow hπ hc hs (hs.trans_le hst)).symm
+        (puncturedDiscToInterval hs hst ((le_mul_of_one_le_left (hs.le.trans hst)
+          (Nat.one_le_cast.2 Nat.card_pos)).trans htr) x) := by
+  rw [puncturedDiscFrobeniusInv_apply, puncturedDiscToInterval_puncturedDiscRestrict,
+    puncturedDiscToInterval_puncturedDiscFrobeniusEquiv_symm]
+
 /-- The inverse Frobenius undoes the Frobenius `B_(0,q r] → B_(0,r]`, up to restriction. -/
 @[simp]
 theorem puncturedDiscFrobeniusInv_puncturedDiscFrobenius (hr : 0 < r) (x : D (q * r)) :
@@ -497,6 +511,15 @@ theorem puncturedDiscMap_puncturedDiscFrobenius (x : D (q * r)) :
       puncturedDiscFrobenius hpow' hπ' hc r
         (puncturedDiscMap hpow hπ hc (q * r) hpow' hπ' g hg x) :=
   PuncturedPeriodDiscRing.ext fun s hs hsr ↦ by simp [intervalRingMap_intervalRingFrobenius]
+
+/-- The induced maps commute with the inverse Frobenius. -/
+theorem puncturedDiscMap_puncturedDiscFrobeniusInv (hr : 0 < r) (x : D r) :
+    puncturedDiscMap hpow hπ hc r hpow' hπ' g hg (puncturedDiscFrobeniusInv hpow hπ hc hr x) =
+      puncturedDiscFrobeniusInv hpow' hπ' hc hr
+        (puncturedDiscMap hpow hπ hc r hpow' hπ' g hg x) := by
+  obtain ⟨y, rfl⟩ := puncturedDiscFrobenius_bijective.surjective x
+  rw [puncturedDiscFrobeniusInv_puncturedDiscFrobenius, puncturedDiscMap_puncturedDiscRestrict,
+    puncturedDiscMap_puncturedDiscFrobenius, puncturedDiscFrobeniusInv_puncturedDiscFrobenius]
 
 end Map
 

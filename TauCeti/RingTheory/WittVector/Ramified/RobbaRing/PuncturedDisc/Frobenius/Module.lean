@@ -27,7 +27,7 @@ radius.
 
 The reason is that the powers of `φ⁻¹` multiply exponents by powers of `q`, so they carry each
 element of `ℛ` into `B_(0,r]`. Hence `B_(0,r]` and `ℛ` have the same colimit along `φ⁻¹`
-(`TauCeti.RamifiedWittVector.ExtendedRobbaRing.bijective_iterateColimitMap_of`), and
+(`TauCeti.RamifiedWittVector.ExtendedRobbaRing.iterateColimitMap_bijective`), and
 `TauCeti.FrobeniusModuleCat.isEquivalence_extendScalarsFiniteProjective_of_bijective` applies.
 
 ## Main definitions
@@ -43,10 +43,12 @@ element of `ℛ` into `B_(0,r]`. Hence `B_(0,r]` and `ℛ` have the same colimit
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.isEquivalence_extendScalarsFiniteProjective_of`,
+* `TauCeti.RamifiedWittVector.puncturedDiscFrobeniusModuleFunctor_obj_frobenius_oneTmul`: the
+  Frobenius over `ℛ` sends `1 ⊗ F m` to `1 ⊗ m`, where `F` is the operator over `φ⁻¹`.
+* `TauCeti.RamifiedWittVector.isEquivalence_extendScalarsFiniteProjective_extendedRobbaRingOf`,
   `TauCeti.RamifiedWittVector.isEquivalence_extendScalarsFiniteProjective_puncturedDiscRestrict`:
   base change from `B_(0,r]` to `ℛ`, and to a smaller punctured disc, is an equivalence.
-* `TauCeti.RamifiedWittVector.shortExact_map_extendScalarsFiniteProjective_of_iff`,
+* `TauCeti.RamifiedWittVector.shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_iff`,
   `TauCeti.RamifiedWittVector.shortExact_map_puncturedDiscFrobeniusModuleFunctor_iff`: base
   change from `B_(0,r]` to `ℛ`, and the equivalence above, preserve and reflect short exact
   sequences.
@@ -83,11 +85,11 @@ abbrev PuncturedDiscFrobeniusModule (hr : 0 < r) :=
 
 /-- **Base change from `B_(0,r]` to `ℛ` is an equivalence** on finite projective modules with an
 isomorphism `(φ⁻¹)^* M ≅ M`, for every `r > 0`. -/
-theorem isEquivalence_extendScalarsFiniteProjective_of (hr : 0 < r) :
+theorem isEquivalence_extendScalarsFiniteProjective_extendedRobbaRingOf (hr : 0 < r) :
     (extendScalarsFiniteProjective _
       (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr)).IsEquivalence :=
   isEquivalence_extendScalarsFiniteProjective_of_bijective _
-    (ExtendedRobbaRing.bijective_iterateColimitMap_of hpow hπ hc hr)
+    (ExtendedRobbaRing.iterateColimitMap_bijective hpow hπ hc hr)
 
 /-- **From Frobenius modules over `B_(0,r]` to Frobenius modules over `ℛ`**: a module `M` over
 `B_(0,r]` with an isomorphism `(φ⁻¹)^* M ≅ M` goes to its base change to `ℛ`, with the Frobenius
@@ -101,7 +103,7 @@ noncomputable abbrev puncturedDiscFrobeniusModuleFunctor (hr : 0 < r) :
 -- In the next two instances, the ring homomorphism underlying the ring equivalence `φ` is the one
 -- underlying the algebra equivalence `φ` only after unfolding, so that instance search needs help.
 instance (hr : 0 < r) : (puncturedDiscFrobeniusModuleFunctor hpow hπ hc hr).IsEquivalence :=
-  have := isEquivalence_extendScalarsFiniteProjective_of hpow hπ hc hr
+  have := isEquivalence_extendScalarsFiniteProjective_extendedRobbaRingOf hpow hπ hc hr
   have : (reverseFiniteProjectiveInverse
     (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc).toRingEquiv).IsEquivalence := inferInstance
   Functor.isEquivalence_trans (extendScalarsFiniteProjective _
@@ -116,6 +118,26 @@ noncomputable instance (hr : 0 < r) :
       (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr) ⋙
     reverseFiniteProjectiveInverse
       (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc).toRingEquiv).Braided
+
+-- `simp↓`: `reverseFiniteProjectiveInverse_obj_frobenius_apply` would otherwise rewrite first.
+/-- The Frobenius of the base change of `M` to `ℛ` inverts the operator `F` of `M` that lies over
+`φ⁻¹`: it sends `1 ⊗ F m` to `1 ⊗ m`. -/
+@[simp↓]
+theorem puncturedDiscFrobeniusModuleFunctor_obj_frobenius_oneTmul (hr : 0 < r)
+    (M : PuncturedDiscFrobeniusModule hpow hπ hc hr) (m : M.obj.carrier) :
+    ((puncturedDiscFrobeniusModuleFunctor hpow hπ hc hr).obj M).obj.frobenius
+        (ModuleCat.ExtendScalars.oneTmul
+          (RingHomClass.toRingHom (ExtendedRobbaRing.of hpow hπ hc hr)) M.obj.carrier
+            (M.obj.frobenius m)) =
+      ModuleCat.ExtendScalars.oneTmul
+        (RingHomClass.toRingHom (ExtendedRobbaRing.of hpow hπ hc hr)) M.obj.carrier m := by
+  let N := (extendScalarsFiniteProjective _
+    (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr)).obj M
+  refine (reverseFiniteProjectiveInverse_obj_frobenius_apply
+    (σ := (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc).toRingEquiv) N _).trans ?_
+  refine (LinearEquiv.symm_apply_eq _).2 ?_
+  exact ((FrobeniusModuleCat.frobeniusEquiv_apply _ _).trans
+    (extendScalars_frobenius_oneTmul _ _ M.obj m)).symm
 
 /-- **Frobenius modules over `ℛ` are Frobenius modules over the punctured disc of any radius.** The
 equivalence sends a module `M` over `B_(0,r]` with an isomorphism `(φ⁻¹)^* M ≅ M` to its base change
@@ -139,14 +161,14 @@ noncomputable instance (hr : 0 < r) :
 
 /-- Base change from `B_(0,r]` to `ℛ` preserves and reflects the short exact sequences of finite
 projective Frobenius modules. -/
-theorem shortExact_map_extendScalarsFiniteProjective_of_iff (hr : 0 < r)
+theorem shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_iff (hr : 0 < r)
     (T : ShortComplex (PuncturedDiscFrobeniusModule hpow hπ hc hr)) :
     ((T.map (extendScalarsFiniteProjective _
       (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr))).map
         (ObjectProperty.ι _ ⋙ forget _)).ShortExact ↔
       (T.map (ObjectProperty.ι _ ⋙ forget _)).ShortExact :=
   shortExact_map_extendScalarsFiniteProjective_iff _
-    (ExtendedRobbaRing.bijective_iterateColimitMap_of hpow hπ hc hr) T
+    (ExtendedRobbaRing.iterateColimitMap_bijective hpow hπ hc hr) T
 
 /-- **Passage from Frobenius modules over `B_(0,r]` to Frobenius modules over `ℛ` is exact in both
 directions**: this equivalence preserves and reflects short exact sequences of underlying
@@ -161,7 +183,7 @@ theorem shortExact_map_puncturedDiscFrobeniusModuleFunctor_iff (hr : 0 < r)
     (ExtendedRobbaRing.of_comp_puncturedDiscFrobeniusInv hpow hπ hc hr))).mapNatIso
       (reverseFiniteProjectiveInverseCompForgetIso
         (σ := (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc).toRingEquiv)))).trans
-    (shortExact_map_extendScalarsFiniteProjective_of_iff hpow hπ hc hr T)
+    (shortExact_map_extendScalarsFiniteProjective_extendedRobbaRingOf_iff hpow hπ hc hr T)
 
 /-! ### Change of the radius -/
 
@@ -230,6 +252,10 @@ instance isMonoidal_puncturedDiscFrobeniusModuleFunctorRestrictIso :
   let ρ := reverseFiniteProjectiveInverse (ExtendedRobbaRing.frobeniusEquiv hpow hπ hc).toRingEquiv
   have : NatTrans.IsMonoidal (Functor.isoWhiskerRight c.symm ρ).hom :=
     NatTrans.IsMonoidal.whiskerRight c.symm.hom
+  -- By definition, `puncturedDiscFrobeniusModuleFunctorRestrictIso` is the inverse associator
+  -- followed by the whiskering of `c.symm` with `ρ`. Unfolding it does not suffice for instance
+  -- search: there the functor between the two factors is written in two ways, which agree only
+  -- after unfolding the ring homomorphism underlying `φ`. So the composite is restated.
   exact inferInstanceAs (NatTrans.IsMonoidal
     ((Functor.associator _ _ ρ).symm ≪≫ Functor.isoWhiskerRight c.symm ρ).hom)
 

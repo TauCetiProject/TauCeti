@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
 public import TauCeti.Algebra.Ring.Hom
+import TauCeti.CategoryTheory.Equivalence.FullSubcategory
 
 /-!
 # Reversal of difference modules
@@ -390,6 +391,15 @@ abbrev reverseFiniteProjectiveInverse :
     ((isFiniteProjective (σ.symm : R →+* R)).ι ⋙ (reverseEquivalence σ).inverse)
     fun M ↦ (isFiniteProjective_reverse_obj_iff (σ := σ.symm) M.obj).mpr M.property
 
+/-- The operator of the restricted reversal for `σ⁻¹` of `M` is the inverse of the operator of
+`M`. For `reverseFiniteProjective σ`, `simp` gets this from `reverse_frobenius_apply`. -/
+@[simp]
+theorem reverseFiniteProjectiveInverse_obj_frobenius_apply
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) (m : M.obj.carrier) :
+    ((reverseFiniteProjectiveInverse σ).obj M).obj.frobenius m = M.obj.frobeniusEquiv.symm m :=
+  -- The operator on the left is semilinear over `σ`, which is `σ⁻¹⁻¹` by definition.
+  reverse_frobenius_apply (σ := σ.symm) M.obj m
+
 /-- Reversal of finite projective difference modules is braided monoidal. -/
 instance : (reverseFiniteProjective σ).Braided :=
   ObjectProperty.braidedLift (isFiniteProjective (σ.symm : R →+* R))
@@ -403,9 +413,11 @@ instance : (reverseFiniteProjectiveInverse σ).Braided :=
 variable (σ) in
 /-- Reversal is an equivalence between the finite projective difference modules over `(R, σ)` and
 over `(R, σ⁻¹)`. -/
-def reverseFiniteProjectiveEquivalence :
+@[expose] def reverseFiniteProjectiveEquivalence :
     (isFiniteProjective (σ : R →+* R)).FullSubcategory ≌
       (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory :=
+  -- As for `reverseEquivalence`, the definition is exposed only so that the formulas for the unit
+  -- and the counit below can be stated: their types contain the functor and the inverse.
   (reverseEquivalence σ).congrFullSubcategory (P := isFiniteProjective (σ : R →+* R))
     (Q := isFiniteProjective (σ.symm : R →+* R)) <| by
       ext M
@@ -420,6 +432,44 @@ theorem reverseFiniteProjectiveEquivalence_functor :
 @[simp]
 theorem reverseFiniteProjectiveEquivalence_inverse :
     (reverseFiniteProjectiveEquivalence σ).inverse = reverseFiniteProjectiveInverse σ := (rfl)
+
+/-- The unit of `reverseFiniteProjectiveEquivalence σ` is the inverse round-trip isomorphism. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_unitIso_hom_app_hom
+    (M : (isFiniteProjective (σ : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).unitIso.hom.app M).hom =
+      (reverseReverseIso M.obj).inv :=
+  ((reverseEquivalence σ).congrFullSubcategory_unitIso_hom_app_hom _ M).trans
+    (reverseEquivalence_unitIso_hom_app M.obj)
+
+/-- The inverse unit of `reverseFiniteProjectiveEquivalence σ` is the round-trip isomorphism. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_unitIso_inv_app_hom
+    (M : (isFiniteProjective (σ : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).unitIso.inv.app M).hom =
+      (reverseReverseIso M.obj).hom :=
+  ((reverseEquivalence σ).congrFullSubcategory_unitIso_inv_app_hom _ M).trans
+    (reverseEquivalence_unitIso_inv_app M.obj)
+
+/-- The counit of `reverseFiniteProjectiveEquivalence σ` is the round-trip isomorphism for
+`σ⁻¹`. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_counitIso_hom_app_hom
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).counitIso.hom.app M).hom =
+      (reverseReverseIso (σ := σ.symm) M.obj).hom :=
+  ((reverseEquivalence σ).congrFullSubcategory_counitIso_hom_app_hom _ M).trans
+    (reverseEquivalence_counitIso_hom_app M.obj)
+
+/-- The inverse counit of `reverseFiniteProjectiveEquivalence σ` is the inverse round-trip
+isomorphism for `σ⁻¹`. -/
+@[simp]
+theorem reverseFiniteProjectiveEquivalence_counitIso_inv_app_hom
+    (M : (isFiniteProjective (σ.symm : R →+* R)).FullSubcategory) :
+    ((reverseFiniteProjectiveEquivalence σ).counitIso.inv.app M).hom =
+      (reverseReverseIso (σ := σ.symm) M.obj).inv :=
+  ((reverseEquivalence σ).congrFullSubcategory_counitIso_inv_app_hom _ M).trans
+    (reverseEquivalence_counitIso_inv_app M.obj)
 
 instance : (reverseFiniteProjective σ).IsEquivalence :=
   reverseFiniteProjectiveEquivalence_functor (σ := σ) ▸ inferInstance

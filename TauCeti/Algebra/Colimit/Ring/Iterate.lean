@@ -45,8 +45,7 @@ For the `p`-th power map of a ring in which `p` vanishes this colimit is the per
   criteria for the induced map of colimits to be injective or surjective.
 * `RingHom.IterateColimit.map_injective`, `RingHom.IterateColimit.map_surjective`: an injective,
   resp. surjective, map induces an injection, resp. surjection, on colimits.
-* `RingHom.IterateColimit.map_iterate_eq_iterate_add`: lifts of iterates can be moved to a later
-  stage.
+* `Function.Semiconj.map_iterate_eq_iterate_add`: lifts of iterates can be moved to a later stage.
 * `RingHom.IterateColimit.map_mapMatrix_injective`,
   `RingHom.IterateColimit.map_mapMatrix_surjective`: these properties pass to matrix rings.
 * `RingHom.IterateColimit.exists_units_map_eq_iterate`: if the induced map of colimits is
@@ -305,8 +304,9 @@ theorem map_surjective_iff (g : R →+* S) (hg : Function.Semiconj g φ ψ) :
 
 /-- If `a` lifts the iterate `ψᵏ x` along `g`, then `φˡ a` lifts the later iterate `ψˡ⁺ᵏ x`. This
 brings lifts of several elements to a common stage. -/
-theorem map_iterate_eq_iterate_add {g : R →+* S} (hg : Function.Semiconj g φ ψ) {k : ℕ} {x : S}
-    {a : R} (ha : ψ^[k] x = g a) (l : ℕ) : g (φ^[l] a) = ψ^[l + k] x := by
+theorem _root_.Function.Semiconj.map_iterate_eq_iterate_add {g : R →+* S}
+    (hg : Function.Semiconj g φ ψ) {k : ℕ} {x : S} {a : R} (ha : ψ^[k] x = g a) (l : ℕ) :
+    g (φ^[l] a) = ψ^[l + k] x := by
   rw [(hg.iterate_right l).eq, ← ha, Function.iterate_add_apply]
 
 /-- An injective ring homomorphism intertwining two endomorphisms induces an injective map of
@@ -336,7 +336,7 @@ theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ
   have hab (c d : S) (hcd : c * d = 1) (k l : ℕ) (a b : R) (ha : ψ^[k] c = g a)
       (hb : ψ^[l] d = g b) : ∃ m, φ^[m] (φ^[l] a * φ^[k] b) = 1 := by
     have hab : g (φ^[l] a * φ^[k] b) = g 1 := by
-      rw [map_mul, map_iterate_eq_iterate_add hg ha, map_iterate_eq_iterate_add hg hb, add_comm l,
+      rw [map_mul, hg.map_iterate_eq_iterate_add ha, hg.map_iterate_eq_iterate_add hb, add_comm l,
         ← iterate_map_mul, hcd, iterate_map_one, map_one]
     obtain ⟨m, hm⟩ := (map_injective_iff g hg).1 h.1 _ _ ⟨0, hab⟩
     exact ⟨m, hm.trans (iterate_map_one φ m)⟩
@@ -349,7 +349,7 @@ theorem exists_units_map_eq_iterate {g : R →+* S} (hg : Function.Semiconj g φ
     Units.ext <| (?_ : g _ = _).trans (hu _).symm⟩
   · rw [← iterate_map_mul, add_comm, Function.iterate_add_apply, hm, iterate_map_one]
   · rw [← iterate_map_mul, Function.iterate_add_apply, hm', iterate_map_one]
-  · exact map_iterate_eq_iterate_add hg (map_iterate_eq_iterate_add hg ha l).symm _
+  · exact hg.map_iterate_eq_iterate_add (hg.map_iterate_eq_iterate_add ha l).symm _
 
 section Matrix
 
@@ -386,7 +386,7 @@ theorem map_mapMatrix_surjective {g : R →+* S} (hg : Function.Semiconj g φ ψ
   -- Iterates of an entrywise map are computed entrywise.
   have hψ : Function.Semiconj (fun M : Matrix n n S ↦ M i j) ψ.mapMatrix ψ := fun M ↦ M.map_apply
   rw [(hψ.iterate_right _).eq, mapMatrix_apply, Matrix.map_apply, Matrix.of_apply,
-    map_iterate_eq_iterate_add hg (ha (i, j)),
+    hg.map_iterate_eq_iterate_add (ha (i, j)),
     Nat.sub_add_cancel (Finset.le_sup (Finset.mem_univ _))]
 
 end Matrix

@@ -439,7 +439,7 @@ public theorem _root_.Function.Semiconj.exists_iterate_eq_zero_of_one_tmul_eq_ze
   choose n r hr using (RingHom.IterateColimit.map_surjective_iff _ h).1 hbij.2
   have hlift {s : S} {k : ℕ} {t : R} (ht : τ^[k] s = algebraMap R S t) (l : ℕ) :
       algebraMap R S (σ^[l] t) = τ^[l + k] s :=
-    RingHom.IterateColimit.map_iterate_eq_iterate_add h ht l
+    h.map_iterate_eq_iterate_add ht l
   have hψ {s : S} {k : ℕ} {t : R} (ht : τ^[k] s = algebraMap R S t) (x : M) :
       mk F (n s) (r s • F^[n s] x) = mk F k (t • F^[k] x) :=
     hmk (by rw [hlift (hr s), hlift ht, add_comm]) x

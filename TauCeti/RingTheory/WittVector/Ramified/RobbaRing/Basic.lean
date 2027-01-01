@@ -63,7 +63,7 @@ inductive limit topology is in
   from an exponent of the form `q r`, to which the previous result applies.
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_iterate_frobeniusEquiv_symm_eq_of`: a power
   of `φ⁻¹` carries a given element of `ℛ` into `B_(0,r]`. So `B_(0,r]` and `ℛ` have the same colimit
-  along `φ⁻¹` (`TauCeti.RamifiedWittVector.ExtendedRobbaRing.bijective_iterateColimitMap_of`).
+  along `φ⁻¹` (`TauCeti.RamifiedWittVector.ExtendedRobbaRing.iterateColimitMap_bijective`).
 * `TauCeti.RamifiedWittVector.ExtendedRobbaRing.exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec`:
   solutions of a linear Frobenius equation over `B_(0,r]` extend to `B_(0,q r]`.
 
@@ -476,7 +476,7 @@ theorem of_comp_puncturedDiscFrobeniusInv (hr : 0 < r) :
 
 variable (hpow hπ hc) in
 /-- The inclusion `B_(0,r] → ℛ` induces an isomorphism of colimits along the inverse Frobenii. -/
-theorem bijective_iterateColimitMap_of (hr : 0 < r) :
+theorem iterateColimitMap_bijective (hr : 0 < r) :
     Function.Bijective (RingHom.IterateColimit.map
       (RingHomClass.toRingHom (puncturedDiscFrobeniusInv hpow hπ hc hr))
       ((frobeniusEquiv hpow hπ hc).toRingEquiv.symm : R →+* R)
