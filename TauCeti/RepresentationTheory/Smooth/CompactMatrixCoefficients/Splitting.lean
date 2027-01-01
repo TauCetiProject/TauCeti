@@ -50,8 +50,8 @@ property gives an element of `V_σ` with the same image as `v`.
 
 * `Representation.HasCompactMatrixCoefficients.isCompl_isotypicComponentSubrep_reject`: a smooth
   representation is the direct sum of its `σ`-isotypic component and the reject of `σ`.
-* `Representation.HasCompactMatrixCoefficients.eq_zero_of_le_reject`: `σ` is not a subquotient of
-  the reject of `σ`.
+* `Representation.HasCompactMatrixCoefficients.eq_zero_of_le_reject`: every intertwining map to `σ`
+  from a subrepresentation of the reject of `σ` is zero.
 * `Representation.isotypicProjector_apply_eq_iff`: the characterization of the projection.
 * `Representation.IntertwiningMap.map_isotypicProjector`: the projections commute with
   intertwining maps.
@@ -259,13 +259,13 @@ theorem isotypicProjector_eq_zero_of_isEmpty_equiv [σ.IsIrreducible] [ρ.IsIrre
     [IsEmpty (ρ.Equiv σ)] : ρ.isotypicProjector σ hG = 0 :=
   (isotypicProjector_eq_zero_iff hG).2 fun _ ↦ Subsingleton.elim _ _
 
-/-- The isotypic components of two inequivalent irreducible compact representations are independent:
-the projection onto one of them kills the other. -/
+/-- If there is no nonzero intertwining map from `σ'` to `σ`, then the isotypic components of these
+two admissible compact representations are independent: the projection onto the component of `σ`
+kills that of `σ'`. This applies to inequivalent irreducible representations. -/
 @[simp]
-theorem isotypicProjector_isotypicProjector_eq_zero_of_isEmpty_equiv [σ.IsIrreducible]
-    {W' : Type*} [AddCommGroup W'] [Module 𝕜 W'] {σ' : Representation 𝕜 G W'}
-    [HasCompactMatrixCoefficients σ'] [IsAdmissible σ'] [σ'.IsIrreducible]
-    [IsEmpty (σ'.Equiv σ)] (v : V) :
+theorem isotypicProjector_isotypicProjector_eq_zero {W' : Type*} [AddCommGroup W'] [Module 𝕜 W']
+    {σ' : Representation 𝕜 G W'} [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
+    [Subsingleton (IntertwiningMap σ' σ)] (v : V) :
     ρ.isotypicProjector σ hG (ρ.isotypicProjector σ' hG v) = 0 := by
   refine (isotypicProjector_apply_eq_zero_iff hG).2 (mem_reject_iff.2 fun f ↦ ?_)
   have hle : ρ.isotypicComponent σ' ≤ LinearMap.ker f.toLinearMap :=

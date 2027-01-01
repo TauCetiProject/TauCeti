@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
+import TauCeti.NumberTheory.HeckeRing.Commensurated
 import TauCeti.RepresentationTheory.FinitelyGenerated
+import TauCeti.RepresentationTheory.Irreducible.CentralElement
+import TauCeti.RepresentationTheory.Smooth.Hecke.DefinedOver
 import TauCeti.Topology.Algebra.Group.Cocompact
 
 /-!
@@ -19,9 +22,18 @@ determinant is a unit. The restriction to `H` of a smooth representation of `G` 
 modulo the centre is compact, because the map from `H` to the quotient of `G` by its centre is
 proper (`QuotientGroup.isProperMap_mk_comp_subtypeVal`).
 
-If moreover `H` has finite index modulo the centre and the centre acts by scalars, then the
-restriction of a finitely generated representation is finitely generated, so the restriction is
-admissible. It is reducible in general, also for an irreducible representation of `G`.
+Suppose moreover that the compact open subgroups of `G` whose pro-order is invertible in the field
+of coefficients form a neighbourhood basis of `1`. If `H` has finite index modulo the centre and the
+centre acts by scalars, then the restriction of a finitely generated representation is finitely
+generated, so the restriction is admissible. It is reducible in general, also for an irreducible
+representation of `G`.
+
+For an irreducible representation `V` it is not necessary that the centre acts by scalars, if `H`
+has finite index modulo a finitely generated central subgroup `Z`, such as the powers of a scalar
+uniformizer in `GL_n`. For a small compact open subgroup `K` of `H`, the space `V^K` is then a
+finitely generated module over the group algebra of `Z`. It is also irreducible as a module over the
+Hecke algebra of level `K`, which commutes with `Z`. So it is finite-dimensional, over any field
+(`Representation.IsIrreducible.finiteDimensional_of_forall_commute`).
 
 ## Main results
 
@@ -29,6 +41,9 @@ admissible. It is reducible in general, also for an irreducible representation o
   representation that is compact modulo the centre is compact.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype`: this restriction
   is admissible, if the representation is finitely generated and the centre acts by scalars.
+* `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype_of_isIrreducible`:
+  it is admissible for an irreducible representation, if `H` has finite index modulo a finitely
+  generated central subgroup.
 
 ## References
 
@@ -61,8 +76,10 @@ theorem HasCompactMatrixCoefficientsModCenter.comp_subtype {A G V : Type*} [Comm
 
 /-- **The restriction of a representation that is compact modulo the centre is admissible.** Let `H`
 be an open subgroup that meets the centre in a compact subgroup and has finite index modulo the
-centre. If a finitely generated representation, for instance an irreducible one, is compact modulo
-the centre and the centre acts by scalars, then its restriction to `H` is admissible. -/
+centre. Suppose that the compact open subgroups of `G` whose pro-order is invertible in the field
+`k` form a neighbourhood basis of `1`. If a finitely generated representation over `k`, for instance
+an irreducible one, is compact modulo the centre and the centre acts by scalars, then its
+restriction to `H` is admissible. -/
 theorem HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype {k G V : Type*} [Field k]
     [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [AddCommGroup V]
     [Module k V] {ρ : Representation k G V}
@@ -75,5 +92,129 @@ theorem HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype {k G V :
   have : HasCompactMatrixCoefficients (ρ.comp H.subtype) := comp_subtype hH hHZ
   have := ρ.finite_asModule_comp_subtype_of_forall_apply_eq_smul H hρ
   exact HasCompactMatrixCoefficients.isAdmissible (hG.openSubgroup ⟨H, hH⟩)
+
+section Irreducible
+
+variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [AddCommGroup V] [Module k V] {ρ : Representation k G V}
+
+/-- Let `ρ` be compact on `H` and finitely generated, and `H ⊔ Z` of finite index for a central
+subgroup `Z`. For a compact open subgroup `K` of `H` of invertible pro-order, the `Z`-translates of
+finitely many vectors fixed by `K` span the space of all vectors fixed by `K`. -/
+private theorem exists_finite_invariants_le {H Z : Subgroup G} (hZ : Z ≤ Subgroup.center G)
+    [(H ⊔ Z).FiniteIndex] [HasCompactMatrixCoefficients (ρ.comp H.subtype)]
+    [Module.Finite k[G] ρ.asModule] (K : OpenSubgroup H) [CompactSpace K]
+    (hK : TauCeti.HasUnitProOrder k K) :
+    ∃ s : Set V, s.Finite ∧ s ⊆ invariants ((ρ.comp H.subtype).comp (K : Subgroup H).subtype) ∧
+      ∀ Y : Submodule k V, s ⊆ Y → (∀ z ∈ Z, ∀ v ∈ Y, ρ z v ∈ Y) →
+        invariants ((ρ.comp H.subtype).comp (K : Subgroup H).subtype) ≤ Y := by
+  have := Subgroup.normal_of_le_center hZ
+  have := (finite_asModule_comp_subtype_iff ρ (H ⊔ Z)).2 ‹_›
+  obtain ⟨n, x, hx⟩ := exists_span_range_apply_eq_top (ρ.comp (H ⊔ Z).subtype)
+  let σ : Representation k K V := (ρ.comp H.subtype).comp (K : Subgroup H).subtype
+  have : IsSmooth σ := inferInstanceAs (IsSmooth ((ρ.comp H.subtype).comp (K : Subgroup H).subtype))
+  let e := σ.smoothAverage hK
+  -- The averages of the `H`-translates of the generators `x i` span a finite-dimensional space.
+  let S : Submodule k V := ⨆ i, Submodule.span k (range fun h : H ↦ e (ρ h (x i)))
+  have hS : S.FG := Submodule.fg_iSup _ fun i ↦ Module.Finite.iff_fg.1
+    (HasCompactMatrixCoefficients.finiteDimensional_span_smoothAverage K hK (x i))
+  obtain ⟨s, hs, hsS⟩ := Submodule.fg_def.1 hS
+  refine ⟨s, hs, fun v hv ↦ ?_, fun Y hY hYZ v hv ↦ ?_⟩
+  · have hvS : v ∈ S := hsS ▸ Submodule.subset_span hv
+    refine (iSup_le fun i ↦ Submodule.span_le.2 ?_ : S ≤ invariants σ) hvS
+    rintro _ ⟨h, rfl⟩
+    exact σ.smoothAverage_apply_mem_invariants hK _
+  · -- The average of every vector lies in `Y`, since averaging commutes with `Z`.
+    have hle : ⊤ ≤ Y.comap e := by
+      rw [← hx, Submodule.span_le, range_subset_iff]
+      rintro ⟨⟨g, hg⟩, i⟩
+      obtain ⟨z, hz, h, hh, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 (sup_comm H Z ▸ hg)
+      have hcomm : Commute (ρ z) e := σ.commute_smoothAverage hK fun a ↦
+        (show Commute z _ from (Subgroup.mem_center_iff.1 (hZ hz) _).symm).map ρ
+      have hmem : e (ρ h (x i)) ∈ Y := Submodule.span_le.2 hY <| hsS ▸
+        Submodule.mem_iSup_of_mem i (Submodule.subset_span ⟨⟨h, hh⟩, rfl⟩)
+      simpa using LinearMap.congr_fun hcomm.eq (ρ h (x i)) ▸ hYZ z hz _ hmem
+    rw [← σ.smoothAverage_apply_of_mem_invariants hK hv]
+    exact hle Submodule.mem_top
+
+open TauCeti.HeckeAlgebraLevel in
+/-- For an irreducible smooth representation `ρ`, a finitely generated central subgroup `Z` and a
+compact open subgroup `K` of invertible pro-order, `V^K` is finite-dimensional if it is generated by
+finitely many vectors under `Z`. -/
+private theorem finiteDimensional_invariants_of_forall_le [ρ.IsIrreducible] [IsSmooth ρ]
+    {Z : Subgroup G} (hZ : Z ≤ Subgroup.center G) [Group.FG Z] (K : OpenSubgroup G) [CompactSpace K]
+    (hK : TauCeti.HasUnitProOrder k K) {s : Set V} (hs : s.Finite)
+    (hsK : s ⊆ invariants (ρ.comp (K : Subgroup G).subtype))
+    (hY : ∀ Y : Submodule k V, s ⊆ Y → (∀ z ∈ Z, ∀ v ∈ Y, ρ z v ∈ Y) →
+      invariants (ρ.comp (K : Subgroup G).subtype) ≤ Y) :
+    FiniteDimensional k (invariants (ρ.comp (K : Subgroup G).subtype)) := by
+  cases subsingleton_or_nontrivial (invariants (ρ.comp (K : Subgroup G).subtype))
+  · infer_instance
+  have := IsHeckeTriple.top_of_isCompact_of_isOpen
+    (isCompact_iff_compactSpace.2 ‹CompactSpace K›) K.isOpen
+  let _ : CommGroup Z :=
+    { mul_comm a b := Subtype.ext (Subgroup.mem_center_iff.1 (hZ b.property) a) }
+  -- `V^K` is irreducible under the Hecke algebra of level `K`, which commutes with `Z`.
+  have := isIrreducible_rightActionOver (k := k) (ρ := ρ) K.isOpen hK
+  let f (z : Z) := rightActionOverMap (K : Subgroup G) k
+    (IntertwiningMap.centralMul ρ z (hZ z.property))
+  have hf (z : Z) (v) : (f z v : V) = ρ z v := coe_rightActionOverMap_apply _ v
+  let ζ : Representation k Z (invariants (ρ.comp (K : Subgroup G).subtype)) :=
+    { toFun z := (f z).toLinearMap
+      map_one' := LinearMap.ext fun v ↦ Subtype.ext <| by simp [hf]
+      map_mul' a b := LinearMap.ext fun v ↦ Subtype.ext <| by simp [hf] }
+  have hζ (z : Z) (v) : (ζ z v : V) = ρ z v := hf z v
+  have : Module.Finite k[Z] ζ.asModule := by
+    refine finite_asModule_of_forall_eq_top ζ (s := Subtype.val ⁻¹' s)
+      (hs.preimage Subtype.val_injective.injOn) fun Y hsY ↦ ?_
+    refine Subrepresentation.toSubmodule_injective (eq_top_iff.2 fun v _ ↦ ?_)
+    obtain ⟨w, hw, hwv⟩ := hY (Y.toSubmodule.map (Submodule.subtype _))
+      (fun v hv ↦ ⟨⟨v, hsK hv⟩, hsY hv, rfl⟩) (by
+        rintro z hz _ ⟨w, hw, rfl⟩
+        exact ⟨ζ ⟨z, hz⟩ w, Y.apply_mem_toSubmodule _ hw, hζ ⟨z, hz⟩ w⟩) v.property
+    exact Subtype.ext hwv ▸ hw
+  exact IsIrreducible.finiteDimensional_of_forall_commute (rightActionOver k ρ) ζ fun h z ↦
+    LinearMap.ext fun v ↦ by simpa [ζ] using ((f z).isIntertwining _ _ h v).symm
+
+/-- **The restriction of an irreducible representation that is compact modulo the centre is
+admissible**, over every field `k` such that the compact open subgroups of `G` whose pro-order is
+invertible in `k` form a neighbourhood basis of `1`. Here `H` is an open subgroup that meets the
+centre in a compact subgroup and has finite index modulo a finitely generated central subgroup `Z`.
+The centre is not assumed to act by scalars. -/
+theorem HasCompactMatrixCoefficientsModCenter.isAdmissible_comp_subtype_of_isIrreducible
+    [HasCompactMatrixCoefficientsModCenter ρ] [ρ.IsIrreducible]
+    (hG : TauCeti.HasCofinalUnitProOrder k G) {H : Subgroup G} (hH : IsOpen (H : Set G))
+    (hHZ : IsCompact ((H ⊓ Subgroup.center G : Subgroup G) : Set G)) {Z : Subgroup G}
+    (hZ : Z ≤ Subgroup.center G) [Group.FG Z] [(H ⊔ Z).FiniteIndex] :
+    IsAdmissible (ρ.comp H.subtype) := by
+  have : HasCompactMatrixCoefficients (ρ.comp H.subtype) := comp_subtype hH hHZ
+  refine .of_forall_le
+    (p := fun K : OpenSubgroup G ↦ (K : Subgroup G) ≤ H ∧ IsCompact (K : Set G) ∧
+      TauCeti.HasUnitProOrder k K)
+    (U := fun K ↦ (K : Subgroup G).subgroupOf H) (fun U _ ↦ ?_) ?_
+  · obtain ⟨K, hKc, hK, hKU⟩ := hG.exists_openSubgroup_subset
+      (hH.isOpenMap_subtypeVal.image_mem_nhds U.mem_nhds_one)
+    refine ⟨K, ⟨hKU.trans (Subtype.coe_image_subset _ _), hKc, hK⟩, fun h hh ↦ ?_⟩
+    obtain ⟨u, hu, huh⟩ := hKU hh
+    exact Subtype.ext huh ▸ hu
+  · rintro K ⟨hKH, hKc, hK⟩
+    have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+    -- The underlying subgroup of `K'` is `K.subgroupOf H` by definition.
+    let K' : OpenSubgroup H := K.comap H.subtype continuous_subtypeVal
+    have : CompactSpace K' := isCompact_iff_compactSpace.1 <|
+      (H.isClosed_of_isOpen hH).isClosedEmbedding_subtypeVal.isCompact_preimage hKc
+    have hK' : TauCeti.HasUnitProOrder k K' := (Subgroup.hasUnitProOrder_subgroupOf_iff hKH).2 hK
+    have hinv : invariants ((ρ.comp H.subtype).comp ((K : Subgroup G).subgroupOf H).subtype) =
+        invariants (ρ.comp (K : Subgroup G).subtype) := by
+      ext v
+      simp only [mem_invariants, Subtype.forall, MonoidHom.comp_apply, Subgroup.subtype_apply,
+        Subgroup.mem_subgroupOf]
+      exact ⟨fun h g hg ↦ h g (hKH hg) hg, fun h g _ hg ↦ h g hg⟩
+    obtain ⟨s, hs, hsK, hY⟩ := exists_finite_invariants_le (ρ := ρ) hZ K' hK'
+    have := finiteDimensional_invariants_of_forall_le hZ K hK hs (hinv ▸ hsK) (hinv ▸ hY)
+    rw [hinv]
+    infer_instance
+
+end Irreducible
 
 end Representation

@@ -63,6 +63,8 @@ modules over the group algebra, carried across the supremum by
   a surjective intertwining map from a semisimple representation is semisimple.
 * `Representation.IntertwiningMap.exists_comp_eq_id_of_surjective`: a surjective intertwining map
   out of a semisimple representation has a section.
+* `Representation.IntertwiningMap.exists_comp_eq_of_injective`: an intertwining map extends along an
+  injective intertwining map into a semisimple representation.
 * `Representation.IntertwiningMap.isSemisimpleRepresentation_range`: the range of an intertwining
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
@@ -137,6 +139,19 @@ theorem Representation.IntertwiningMap.exists_comp_eq_id_of_surjective
   simp only [toLinearMap_apply, comp_apply, id_apply, equivLinearMapAsModule_symm_apply,
     asModuleEquiv_apply, asModuleEquiv_symm_apply]
   exact h
+
+/-- **Intertwining maps extend to a semisimple representation.** If `f : σ → ρ` is an injective
+intertwining map into a semisimple representation, then every intertwining map out of `σ` factors
+through `f`. -/
+theorem Representation.IntertwiningMap.exists_comp_eq_of_injective {U : Type*} [AddCommGroup U]
+    [Module k U] {σ : Representation k G V} {τ : Representation k G U}
+    [ρ.IsSemisimpleRepresentation] (f : σ.IntertwiningMap ρ) (hf : Function.Injective f)
+    (g : σ.IntertwiningMap τ) : ∃ h : ρ.IntertwiningMap τ, h.comp f = g := by
+  obtain ⟨h, hh⟩ := IsSemisimpleModule.extension_property (equivLinearMapAsModule σ ρ f) hf
+    (equivLinearMapAsModule σ τ g)
+  obtain ⟨h, rfl⟩ := (equivLinearMapAsModule ρ τ).surjective h
+  exact ⟨h, (equivLinearMapAsModule σ τ).injective
+    ((equivLinearMapAsModule_comp h f).trans hh)⟩
 
 /-- **The image of a semisimple representation is semisimple.** The range of an intertwining map
 out of a semisimple representation carries a semisimple representation. -/

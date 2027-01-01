@@ -63,11 +63,9 @@ private theorem exists_equiv_charTwist_of_ne_zero [IsAlgClosed k] {σ : Represen
   -- `G` acts on the `N`-equivariant maps from `σ` to `π` through the commutative group `G ⧸ N`.
   let τ := (linHom σ π).toInvariants N
   let F : invariants ((linHom σ π).comp N.subtype) := ⟨f.toLinearMap, fun n ↦ by
-    have h := IntertwiningMap.isIntertwining _ _ f n
-    ext w
-    simpa using (h (σ n⁻¹ w)).symm⟩
+    simpa using (mem_linHom_invariants_iff_isIntertwining f.toLinearMap).2 ⟨f.isIntertwining⟩ n⟩
   have hτ (g : G) (x : invariants ((linHom σ π).comp N.subtype)) (w : W) :
-      (τ g x : W →ₗ[k] V) w = π g ((x : W →ₗ[k] V) (σ g⁻¹ w)) := rfl
+      (τ g x : W →ₗ[k] V) w = π g ((x : W →ₗ[k] V) (σ g⁻¹ w)) := by simp [τ]
   have hτN (n : G) (hn : n ∈ N) (x) : τ n x = x := Subtype.ext (x.property ⟨n, hn⟩)
   have hF : F ≠ 0 := fun h ↦ hf (IntertwiningMap.ext congr(($h : W →ₗ[k] V)))
   -- The line of `f` is stable under `N` and `Z`, so the orbit of `f` spans a finite-dimensional
@@ -91,12 +89,12 @@ private theorem exists_equiv_charTwist_of_ne_zero [IsAlgClosed k] {σ : Represen
     refine LinearMap.ext fun x ↦ Subtype.ext ?_
     have hx := congr(τ (h * g) $(hτN _ hN x))
     rw [← mul_apply_eq_comp (τ _), ← map_mul, mul_inv_cancel_left, map_mul, map_mul] at hx
-    exact hx
+    simpa only [mul_apply_eq_comp, Subrepresentation.coe_toRepresentation_apply] using hx
   obtain ⟨χ, x, hx, hχ⟩ :=
     TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed (K := k)
       (V := E.toSubmodule) E.toRepresentation fun g h _ ↦ hcomm g h
-  have hχ' (g : G) : τ g x = (χ g : k) • (x : invariants ((linHom σ π).comp N.subtype)) :=
-    congrArg Subtype.val (hχ g)
+  have hχ' (g : G) : τ g x = (χ g : k) • (x : invariants ((linHom σ π).comp N.subtype)) := by
+    rw [← Subrepresentation.coe_toRepresentation_apply, hχ, Submodule.coe_smul]
   refine ⟨χ, fun n hn ↦ ?_, ?_⟩
   · have h := hχ' n
     rw [hτN n hn] at h
@@ -129,7 +127,7 @@ theorem exists_ne_zero_comp_subtype_iff_exists_equiv_charTwist [IsAlgClosed k]
   refine ⟨⟨e.toLinearMap, fun n ↦ LinearMap.ext fun w ↦ ?_⟩, fun h ↦ hw ?_⟩
   · have h := IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap (n : G) w
     rw [charTwist_apply_apply, MonoidHom.mem_ker.1 (hχ n.property), Units.val_one, one_smul] at h
-    exact h
+    simpa using h
   · exact (map_eq_zero_iff e e.injective).1 congr($h w)
 
 end Representation

@@ -75,10 +75,6 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   semisimple `σ`, the equivariant maps to `σ` separate the vectors of such a representation.
 * `Representation.apply_mem_isotypicComponent_comp_of_mem`: the isotypic components of the
   restriction of a representation to a factor of the group are stable under the group.
-* `Representation.apply_mem_isotypicComponent_comp_subtype_of_mem`,
-  `Representation.apply_mem_reject_comp_subtype_of_mem`: for representations `σ` and `ρ` of a group
-  and a normal subgroup `N`, the isotypic component and the reject of `σ|_N` in `ρ|_N` are stable
-  under the group.
 * `Representation.isotypicComponent_comp_eq_top`: the restriction of an irreducible representation
   to a factor of the group is its own `σ`-isotypic component for every `σ` that maps nontrivially
   to it.
@@ -416,53 +412,6 @@ theorem evalIntertwiningMap_apply_coe (w : W) (f : IntertwiningMap σ ρ) :
 
 end CommSemiring
 
-section Normal
-
-/-! ### Restriction to a normal subgroup -/
-
-variable {k G V W : Type*} [CommSemiring k] [Group G] [AddCommMonoid V] [Module k V]
-  [AddCommMonoid W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
-  {N : Subgroup G} [N.Normal]
-
-/-- For representations `σ` and `ρ` of `G` and a normal subgroup `N`, conjugating an `N`-equivariant
-map from `σ` to `ρ` by an element of `G` gives an `N`-equivariant map. -/
-theorem IntertwiningMap.exists_forall_apply_eq_of_normal
-    (f : IntertwiningMap (σ.comp N.subtype) (ρ.comp N.subtype)) (g : G) :
-    ∃ f' : IntertwiningMap (σ.comp N.subtype) (ρ.comp N.subtype),
-      ∀ w, f' w = ρ g (f (σ g⁻¹ w)) := by
-  refine ⟨⟨ρ g ∘ₗ f.toLinearMap ∘ₗ σ g⁻¹, fun n ↦ LinearMap.ext fun w ↦ ?_⟩, fun w ↦ rfl⟩
-  have h := IntertwiningMap.isIntertwining _ _ f
-    (⟨g⁻¹ * (n : G) * g, by simpa using ‹N.Normal›.conj_mem n n.property g⁻¹⟩ : N) (σ g⁻¹ w)
-  simpa using congr(ρ g $h)
-
-/-- **Isotypic components of the restriction to a normal subgroup are stable under the group.** Let
-`σ` and `ρ` be representations of `G` and `N` a normal subgroup. The isotypic component of `σ|_N` in
-`ρ|_N` is stable under `G`. For a representation of `N` that does not extend to `G` this can fail,
-since an element of `G` carries its isotypic component to that of a conjugate. -/
-theorem apply_mem_isotypicComponent_comp_subtype_of_mem (g : G) {v : V}
-    (hv : v ∈ isotypicComponent (ρ.comp N.subtype) (σ.comp N.subtype)) :
-    ρ g v ∈ isotypicComponent (ρ.comp N.subtype) (σ.comp N.subtype) := by
-  suffices h : isotypicComponent (ρ.comp N.subtype) (σ.comp N.subtype) ≤
-      (isotypicComponent (ρ.comp N.subtype) (σ.comp N.subtype)).comap (ρ g) from h hv
-  rw [isotypicComponent_le_iff]
-  rintro f _ ⟨w, rfl⟩
-  obtain ⟨f', hf'⟩ := f.exists_forall_apply_eq_of_normal g
-  simpa [hf'] using apply_mem_isotypicComponent f' (σ g w)
-
-/-- **The reject of the restriction to a normal subgroup is stable under the group.** Let `σ` and
-`ρ` be representations of `G` and `N` a normal subgroup. The reject of `σ|_N` in `ρ|_N` is stable
-under `G`. -/
-theorem apply_mem_reject_comp_subtype_of_mem (g : G) {v : V}
-    (hv : v ∈ reject (ρ.comp N.subtype) (σ.comp N.subtype)) :
-    ρ g v ∈ reject (ρ.comp N.subtype) (σ.comp N.subtype) := by
-  refine mem_reject_iff.2 fun f ↦ ?_
-  obtain ⟨f', hf'⟩ := f.exists_forall_apply_eq_of_normal g⁻¹
-  have h := hf' v
-  rw [mem_reject_iff.1 hv f', inv_inv] at h
-  simpa using congr(σ g $h.symm)
-
-end Normal
-
 section CommRing
 
 open scoped MonoidAlgebra
@@ -550,15 +499,11 @@ theorem isotypicComponent_eq_top_of_injective [σ.IsSemisimpleRepresentation] {V
     (hf : Function.Injective f) (h : ρ.isotypicComponent σ = ⊤) :
     τ.isotypicComponent σ = ⊤ := by
   have := isSemisimpleRepresentation_of_isotypicComponent_eq_top h
-  -- The isotypic component of `ρ` projects onto that of the image of `f`.
-  obtain ⟨P, hP, hPG⟩ := f.range.exists_equivariant_projection
-  let p : IntertwiningMap ρ f.range.toRepresentation := ⟨P, fun g ↦ LinearMap.ext fun v ↦
-    Subtype.ext (hPG g v)⟩
-  let e := f.equivOfRange (P := f.range) hf rfl
+  -- A retraction of `f` carries the isotypic component of `ρ` into that of `τ`.
+  obtain ⟨r, hr⟩ := f.exists_comp_eq_of_injective hf (.id τ)
   refine Submodule.eq_top_iff'.2 fun v ↦ ?_
-  have hv := (e.symm.toIntertwiningMap.comp p).map_mem_isotypicComponent σ
-    (h.ge (Submodule.mem_top (x := (e v : V))))
-  simpa [p, hP] using hv
+  have hv : r (f v) = v := by simpa using congr($hr v)
+  exact hv ▸ r.map_mem_isotypicComponent σ (h.ge Submodule.mem_top)
 
 /-- For an injective intertwining map `f` from `ρ` to `ρ'` and an irreducible subrepresentation `U`
 of `ρ`, there is an irreducible subrepresentation `U'` of `ρ'` such that `f` carries the
@@ -602,22 +547,19 @@ theorem exists_intertwiningMap_apply_ne_zero_of_isotypicComponent_eq_top
     ⟨⟨v, mem_reject_iff.2 hv'⟩, 0, fun h ↦ hv congr(($h : V))⟩
   obtain ⟨g, hg⟩ := exists_ne_zero_of_isotypicComponent_eq_top
     (isotypicComponent_eq_top_of_injective (σ := σ) R.subtype R.subtype_injective h)
-  -- Its image in `ρ` is a direct summand of `ρ` and of `σ`. This gives a map from `ρ` to `σ` which
-  -- is injective on the image, but all maps from `ρ` to `σ` vanish on `R`.
+  -- Its image in `ρ` embeds into `σ`, and this embedding extends to a map from `ρ` to `σ`. But all
+  -- maps from `ρ` to `σ` vanish on `R`.
   let g' := R.subtype.comp g
   let p := g'.codRestrict g'.range fun w ↦ ⟨w, rfl⟩
   obtain ⟨s, hs⟩ := p.exists_comp_eq_id_of_surjective
     fun ⟨_, w, hw⟩ ↦ ⟨w, Subtype.ext ((g'.codRestrict_apply_coe _ _ w).trans hw)⟩
   have hp (w : W) : (p w : V) = g w :=
     (g'.codRestrict_apply_coe _ _ w).trans (by simp [g'])
-  obtain ⟨P, hP, hPG⟩ := g'.range.exists_equivariant_projection
-  let q : IntertwiningMap ρ g'.range.toRepresentation := ⟨P, fun g ↦ LinearMap.ext fun v ↦
-    Subtype.ext (hPG g v)⟩
+  obtain ⟨q, hq⟩ := g'.range.subtype.exists_comp_eq_of_injective g'.range.subtype_injective s
   refine hg (IntertwiningMap.ext <| LinearMap.ext fun w ↦ Subtype.ext ?_)
-  have h0 : s (P (g w : V)) = 0 := mem_reject_iff.1 (g w).property (s.comp q)
-  have h1 : p (s (p w)) = p w := congr($hs (p w))
-  rw [← hp, hP] at h0
-  rw [h0, map_zero] at h1
+  have h0 : q (p w : V) = 0 := hp w ▸ mem_reject_iff.1 (g w).property q
+  have h1 : p (s (p w)) = p w := by simpa using congr($hs (p w))
+  rw [← hq, IntertwiningMap.comp_apply, Subrepresentation.coe_subtype, h0, map_zero] at h1
   exact (hp w).symm.trans congr(($h1 : V)).symm
 
 /-- **The restriction of an irreducible representation to a factor is the sum of the images of any

@@ -41,7 +41,8 @@ the formal degree of `σ`.
 * `TauCeti.HeckeAlgebraLevel.isIdempotentElem_isotypicIdempotent`,
   `TauCeti.HeckeAlgebraLevel.isotypicIdempotent_mem_center`: it is idempotent and central.
 * `TauCeti.HeckeAlgebraLevel.isotypicIdempotent_mul_isotypicIdempotent_eq_zero`: the idempotents of
-  inequivalent representations are orthogonal.
+  `σ` and `σ'` are orthogonal if there is no nonzero intertwining map from `σ'` to `σ`, for instance
+  if they are irreducible and not equivalent.
 * `TauCeti.HeckeAlgebraLevel.coe_rightAction_isotypicIdempotent`: its action on `K`-fixed vectors.
 * `TauCeti.HeckeAlgebraLevel.isotypicIdempotent_eq_zero_iff`: it is zero exactly when `σ` has no
   nonzero `K`-fixed vector.
@@ -101,17 +102,19 @@ theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module �
   ext V v
   simp only [isotypicIdempotent_app_hom_hom, isotypicProjector_eq_of_equiv hG e]
 
-/-- **The idempotents of two inequivalent irreducible compact representations are orthogonal.** -/
+/-- **Orthogonality of the idempotents** of two admissible compact representations `σ` and `σ'`:
+their product is zero if there is no nonzero intertwining map from `σ'` to `σ`, for instance if they
+are irreducible and not equivalent. -/
 @[simp]
-theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero [σ.IsIrreducible] {W' : Type*}
-    [AddCommGroup W'] [Module 𝕜 W'] (σ' : Representation 𝕜 G W')
-    [HasCompactMatrixCoefficients σ'] [IsAdmissible σ'] [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
+theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
+    [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
+    [Subsingleton (IntertwiningMap σ' σ)] :
     isotypicIdempotent.{w} σ hG * isotypicIdempotent σ' hG = 0 := by
   ext V v
   rw [mul_comm, CatCenter.mul_app]
   simp only [ObjectProperty.FullSubcategory.comp_hom, Rep.hom_comp, IntertwiningMap.comp_apply,
     isotypicIdempotent_app_hom_hom]
-  exact isotypicProjector_isotypicProjector_eq_zero_of_isEmpty_equiv hG v
+  exact isotypicProjector_isotypicProjector_eq_zero hG v
 
 end SmoothCenter
 
@@ -153,15 +156,17 @@ theorem isotypicIdempotent_eq_of_equiv {W' : Type*} [AddCommGroup W'] [Module �
     (e : σ.Equiv σ') : isotypicIdempotent σ hG K = isotypicIdempotent σ' hG K := by
   rw [isotypicIdempotent, isotypicIdempotent, isotypicProjector_eq_of_equiv hG e]
 
-/-- **The idempotents of two inequivalent irreducible compact representations are orthogonal.** -/
+/-- **Orthogonality of the idempotents** of two admissible compact representations `σ` and `σ'`:
+their product is zero if there is no nonzero intertwining map from `σ'` to `σ`, for instance if they
+are irreducible and not equivalent. -/
 @[simp]
-theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero [σ.IsIrreducible] {W' : Type*}
-    [AddCommGroup W'] [Module 𝕜 W'] (σ' : Representation 𝕜 G W')
-    [HasCompactMatrixCoefficients σ'] [IsAdmissible σ'] [σ'.IsIrreducible] [IsEmpty (σ'.Equiv σ)] :
+theorem isotypicIdempotent_mul_isotypicIdempotent_eq_zero {W' : Type*} [AddCommGroup W']
+    [Module 𝕜 W'] (σ' : Representation 𝕜 G W') [HasCompactMatrixCoefficients σ'] [IsAdmissible σ']
+    [Subsingleton (IntertwiningMap σ' σ)] :
     isotypicIdempotent σ hG K * isotypicIdempotent σ' hG K = 0 := by
   rw [isotypicIdempotent, isotypicIdempotent, ← map_mul, EmbeddingLike.map_eq_zero_iff]
   exact IntertwiningMap.ext <| LinearMap.ext fun x ↦
-    isotypicProjector_isotypicProjector_eq_zero_of_isEmpty_equiv hG x
+    isotypicProjector_isotypicProjector_eq_zero hG x
 
 /-- **`isotypicIdempotent σ` is central** in the Hecke algebra of level `K`. -/
 theorem isotypicIdempotent_mem_center :
@@ -192,8 +197,8 @@ theorem rightAction_isotypicIdempotent_eq_one (h : ρ.isotypicComponent σ = ⊤
   LinearMap.ext fun v ↦ Subtype.ext <| by simp [(isotypicProjector_eq_one_iff hG).2 h]
 
 /-- The central idempotent of `σ` acts as zero on the vectors fixed by `K` of every smooth
-representation without nonzero intertwining maps to `σ`, in particular of every irreducible one that
-is not equivalent to `σ`. -/
+representation without nonzero intertwining maps to `σ`, in particular, if `σ` is irreducible, of
+every irreducible one that is not equivalent to `σ`. -/
 theorem rightAction_isotypicIdempotent_eq_zero (h : ∀ f : IntertwiningMap ρ σ, f = 0) :
     rightAction ρ (.op (isotypicIdempotent σ hG K)) = 0 :=
   LinearMap.ext fun v ↦ Subtype.ext <| by simp [(isotypicProjector_eq_zero_iff hG).2 h]
