@@ -61,3 +61,74 @@ theorem integrable_setIntegral_of_forall_norm_le {ι Ω E : Type*} [MeasurableSp
     (hHD.mono fun _ h ↦ norm_setIntegral_le_of_norm_le_const hS.lt_top h)
 
 end MeasureTheory
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- If `μ` is a probability measure and `|a - g| ≤ w` pointwise, where `g` and `w` are integrable,
+then `|a - ∫ g ∂μ| ≤ ∫ w ∂μ`. -/
+theorem abs_sub_integral_le_integral_of_forall {μ : Measure E} [IsProbabilityMeasure μ]
+    {g w : E → ℝ} {a : ℝ} (hg : Integrable g μ) (hw : Integrable w μ)
+    (hgw : ∀ y, |a - g y| ≤ w y) : |a - ∫ y, g y ∂μ| ≤ ∫ y, w y ∂μ := by
+  have hc : ∫ _y, a ∂μ = a := by simp
+  calc |a - ∫ y, g y ∂μ| = |∫ y, (a - g y) ∂μ| := by
+        rw [integral_sub (integrable_const a) hg, hc]
+    _ ≤ ∫ y, |a - g y| ∂μ := abs_integral_le_integral_abs
+    _ ≤ ∫ y, w y ∂μ := integral_mono ((integrable_const a).sub hg).abs hw hgw
+
+/-- If `μ` is finite, `V` is integrable and `f` is a measurable function with
+`|f| ≤ a + b * V` pointwise, then `f` is integrable. -/
+theorem integrable_of_abs_le_linear {μ : Measure E} [IsFiniteMeasure μ] {V f : E → ℝ}
+    (hVi : Integrable V μ) (hf : Measurable f) {a b : ℝ}
+    (hle : ∀ y, |f y| ≤ a + b * V y) : Integrable f μ := by
+  refine ((integrable_const a).add (hVi.const_mul b)).mono' hf.aestronglyMeasurable
+    (ae_of_all _ fun y ↦ ?_)
+  simpa [Real.norm_eq_abs] using hle y
+
+/-- Let `μ` be a finite measure. If `w` is integrable and the measurable function `φ` satisfies
+`|φ x - φ y| ≤ w x + w y` for all `x` and `y`, then `φ` is integrable. -/
+theorem integrable_of_forall_abs_sub_le_add {μ : Measure E} [IsFiniteMeasure μ] {φ w : E → ℝ}
+    (hφ : Measurable φ) (hw : Integrable w μ) (x₀ : E)
+    (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) : Integrable φ μ := by
+  refine integrable_of_abs_le_linear hw hφ (a := |φ x₀| + w x₀) (b := 1) fun y ↦ ?_
+  have h1 := hlip y x₀
+  have h2 : |φ y| ≤ |φ y - φ x₀| + |φ x₀| := by
+    simpa using abs_add_le (φ y - φ x₀) (φ x₀)
+  linarith
+
+/-- Let `μ` and `τ` be probability measures. If `|φ - a| ≤ w` pointwise and `φ` and `w` are
+integrable for both measures, then `|∫ φ ∂μ - ∫ φ ∂τ| ≤ ∫ w ∂μ + ∫ w ∂τ`. -/
+theorem abs_integral_sub_integral_le_add_of_center {μ τ : Measure E}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure τ] {φ w : E → ℝ} {a : ℝ}
+    (hφμ : Integrable φ μ) (hφτ : Integrable φ τ) (hwμ : Integrable w μ)
+    (hwτ : Integrable w τ) (ha : ∀ z, |φ z - a| ≤ w z) :
+    |∫ z, φ z ∂μ - ∫ z, φ z ∂τ| ≤ ∫ z, w z ∂μ + ∫ z, w z ∂τ := by
+  have h₁ := abs_sub_integral_le_integral_of_forall hφμ hwμ
+    (fun z ↦ (abs_sub_comm a (φ z)).trans_le (ha z))
+  have h₂ := abs_sub_integral_le_integral_of_forall hφτ hwτ
+    (fun z ↦ (abs_sub_comm a (φ z)).trans_le (ha z))
+  have h₃ := abs_sub_le (∫ z, φ z ∂μ) a (∫ z, φ z ∂τ)
+  rw [abs_sub_comm (∫ z, φ z ∂μ) a] at h₃
+  linarith
+
+/-- For a probability measure `μ` and an integrable function `V`,
+`∫ L * (1 + β * V) ∂μ = L + L * β * ∫ V ∂μ`. -/
+theorem integral_mul_one_add_mul {μ : Measure E} [IsProbabilityMeasure μ] {V : E → ℝ}
+    (hVi : Integrable V μ) (β L : ℝ) :
+    ∫ u, L * (1 + β * V u) ∂μ = L + L * β * ∫ u, V u ∂μ := by
+  rw [integral_const_mul, integral_add (integrable_const 1) (hVi.const_mul β),
+    integral_const, probReal_univ, one_smul, integral_const_mul]
+  ring
+
+end MeasureTheory
+
+end
+
+end

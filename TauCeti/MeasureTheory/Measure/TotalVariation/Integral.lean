@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.MeasureTheory.Measure.Sub
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Algebra.Order.Group.Bounds
+import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
 # Total variation controls integrals of bounded functions
@@ -169,3 +170,35 @@ theorem ProbabilityMeasure.tendsto_of_tendsto_tvDist {α ι : Type*} [Measurable
     FiniteMeasure.tendsto_of_tendsto_tvDist htv
 
 end MeasureTheory
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- If two probability measures differ by at most `ε` on every measurable set, then the integrals
+of a measurable function with values in `[0, M]` differ by at most `M * ε`. -/
+theorem abs_integral_sub_le_of_forall_abs_measureReal_sub_le {μ ν : Measure E}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {ε M : ℝ} (hM : 0 ≤ M)
+    (h : ∀ A, MeasurableSet A → |μ.real A - ν.real A| ≤ ε) {f : E → ℝ} (hf : Measurable f)
+    (hf0 : ∀ x, 0 ≤ f x) (hfM : ∀ x, f x ≤ M) :
+    |∫ x, f x ∂μ - ∫ x, f x ∂ν| ≤ M * ε := by
+  have hmass : μ univ = ν univ := by simp
+  have htv : tvDist μ ν ≤ 2 * ε :=
+    (tvDist_le_two_mul_iff hmass).2 fun A hA ↦ by linarith [(abs_le.1 (h A hA)).2]
+  have hmem : ∀ x, f x ∈ Icc 0 M := fun x ↦ ⟨hf0 x, hfM x⟩
+  refine (abs_integral_sub_integral_le_mul_tvDist_div_two hmass hf.aestronglyMeasurable
+    hf.aestronglyMeasurable (ae_of_all _ hmem) (ae_of_all _ hmem)).trans ?_
+  rw [sub_zero]
+  exact mul_le_mul_of_nonneg_left (by linarith) hM
+
+end MeasureTheory
+
+end
+
+end

@@ -158,3 +158,41 @@ theorem sSup_image_mul_const_Icc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
   rw [← uIcc_of_le hab, image_mul_const_uIcc, uIcc, csSup_Icc min_le_max]
 
 end Real
+
+section
+open Set
+
+public section
+
+namespace TauCeti
+
+/-- If `|φ x - φ y| ≤ w x + w y` for all `x` and `y`, then there is a constant `a` such that
+`|φ x - a| ≤ w x` for every `x`. -/
+theorem exists_forall_abs_sub_le_of_abs_sub_le_add {X : Type*} {φ w : X → ℝ}
+    (x₀ : X) (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) :
+    ∃ a, ∀ x, |φ x - a| ≤ w x := by
+  let g : X → ℝ := fun z ↦ φ z + w z
+  have hbdd : BddBelow (range g) := by
+    refine ⟨φ x₀ - w x₀, ?_⟩
+    rintro _ ⟨z, rfl⟩
+    have h := (abs_le.1 (hlip x₀ z)).2
+    simp only [g]
+    linarith
+  have hne : (range g).Nonempty := ⟨g x₀, mem_range_self x₀⟩
+  refine ⟨sInf (range g), fun x ↦ ?_⟩
+  have hup : sInf (range g) ≤ g x := csInf_le hbdd (mem_range_self x)
+  have hlow : φ x - w x ≤ sInf (range g) := by
+    refine le_csInf hne ?_
+    rintro _ ⟨z, rfl⟩
+    have h := (abs_le.1 (hlip x z)).2
+    simp only [g]
+    linarith
+  rw [abs_le]
+  simp only [g] at hup
+  constructor <;> linarith
+
+end TauCeti
+
+end
+
+end

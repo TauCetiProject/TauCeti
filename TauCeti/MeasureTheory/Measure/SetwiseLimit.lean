@@ -137,3 +137,27 @@ public theorem exists_isFiniteMeasure_measureReal_eq_of_tendstoUniformlyOn {ι :
   rw [measureReal_def, Measure.ofMeasurable_apply s hs, ENNReal.toReal_ofReal (hf_nonneg hs)]
 
 end MeasureTheory
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- For finite measures, convergence of the real-valued masses `(μ n).real A` to `π.real A`
+implies convergence of the `ℝ≥0∞`-valued masses `μ n A` to `π A`. -/
+theorem tendsto_measure_of_real {μ : ℕ → Measure E} {π : Measure E}
+    [∀ n, IsFiniteMeasure (μ n)] [IsFiniteMeasure π] {A : Set E}
+    (h : Tendsto (fun n ↦ (μ n).real A) atTop (𝓝 (π.real A))) :
+    Tendsto (fun n ↦ μ n A) atTop (𝓝 (π A)) :=
+  (ENNReal.tendsto_toReal_iff (fun _ ↦ measure_ne_top _ _) (measure_ne_top _ _)).1 h
+
+end MeasureTheory
+
+end
+
+end

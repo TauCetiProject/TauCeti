@@ -11,6 +11,12 @@ import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import Mathlib.Probability.Kernel.Composition.MapComap
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
+public import TauCeti.Probability.Kernel.Composition.Power
+import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
+import TauCeti.MeasureTheory.Measure.TotalVariation.Limit
+import TauCeti.MeasureTheory.Measure.SetwiseLimit
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Total variation of mixtures of kernel rows
@@ -175,3 +181,82 @@ theorem tvDist_comp_le (κ : Kernel α β) [IsZeroOrMarkovKernel κ] (μ ν : Me
 end DataProcessing
 
 end MeasureTheory.Measure
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace ProbabilityTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- A probability measure to which the iterates of a Markov kernel from one state converge
+uniformly over measurable sets is invariant. -/
+theorem Kernel.invariant_of_forall_abs_pow_apply_real_sub_le (P : Kernel E E) [IsMarkovKernel P]
+    {x : E} {π : Measure E} [IsProbabilityMeasure π] {ε : ℕ → ℝ}
+    (hε : Tendsto ε atTop (𝓝 0))
+    (hπ : ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n) :
+    P.Invariant π := by
+  refine P.invariant_of_tendsto_pow_apply
+    (fun A hA ↦ MeasureTheory.tendsto_measure_of_real
+      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε fun n ↦ hπ n A hA)) (fun A hA ↦ ?_)
+  have hreal : Tendsto (fun n ↦ ∫ y, (P y).real A ∂((P ^ n) x)) atTop
+      (𝓝 (∫ y, (P y).real A ∂π)) := by
+    refine TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε fun n ↦ ?_
+    refine (abs_integral_sub_le_of_forall_abs_measureReal_sub_le (μ := (P ^ n) x)
+      (ν := π) (M := 1) zero_le_one (hπ n)
+      (P.measurable_coe hA).ennreal_toReal (fun _ ↦ measureReal_nonneg)
+      (fun _ ↦ measureReal_le_one)).trans_eq (one_mul _)
+  have hconv (μ : Measure E) :
+      (∫⁻ y, P y A ∂μ).toReal = ∫ y, (P y).real A ∂μ := by
+    rw [← Measure.bind_apply hA P.aemeasurable, ← measureReal_def]
+    exact Measure.bind_apply_real P.aemeasurable hA (ae_of_all _ fun _ ↦ measure_ne_top _ _)
+  have hfin (μ : Measure E) [IsProbabilityMeasure μ] : ∫⁻ y, P y A ∂μ ≠ ∞ := by
+    rw [← Measure.bind_apply hA P.aemeasurable]
+    refine ne_top_of_le_ne_top (b := 1) ENNReal.one_ne_top ?_
+    calc (μ.bind P) A ≤ (μ.bind P) univ := measure_mono (subset_univ _)
+      _ = 1 := by simp [Measure.bind_apply MeasurableSet.univ P.aemeasurable]
+  refine (ENNReal.tendsto_toReal_iff (fun n ↦ hfin _) (hfin π)).1 ?_
+  simpa only [hconv] using hreal
+
+/-- If the iterates of a Markov kernel from one state are Cauchy, uniformly over measurable sets,
+with rate `ε n → 0`, then there is an invariant probability measure `π` such that
+`|Pⁿ(x, A) - π A| ≤ ε n` for every `n` and every measurable set `A`. -/
+theorem Kernel.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le
+    (P : Kernel E E) [IsMarkovKernel P] {x : E} {ε : ℕ → ℝ}
+    (hε : Tendsto ε atTop (𝓝 0))
+    (hc : ∀ n k, ∀ A, MeasurableSet A →
+      |((P ^ n) x).real A - ((P ^ (n + k)) x).real A| ≤ ε n) :
+    ∃ π : Measure E, IsProbabilityMeasure π ∧ P.Invariant π ∧
+      ∀ n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε n := by
+  obtain ⟨π, hπprob, hπ⟩ := MeasureTheory.exists_isProbabilityMeasure_forall_abs_measureReal_sub_le
+    (μ := fun n ↦ (P ^ n) x) (fun n ↦ IsMarkovKernel.pow P n |>.isProbabilityMeasure x) hε
+    (fun n m hnm A hA ↦ by
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hnm
+      exact hc n k A hA)
+  have := hπprob
+  exact ⟨π, hπprob, P.invariant_of_forall_abs_pow_apply_real_sub_le hε hπ, hπ⟩
+
+/-- If from every state `x` the iterates of a Markov kernel approach a probability measure `π`
+on every measurable set, with error at most `ε x n` and `ε x n → 0`, then every invariant
+probability measure equals `π`. -/
+theorem Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le
+    (P : Kernel E E) [IsMarkovKernel P] {π π' : Measure E}
+    [IsProbabilityMeasure π] [IsProbabilityMeasure π'] (hπ' : P.Invariant π')
+    {ε : E → ℕ → ℝ} (hε : ∀ x, Tendsto (ε x) atTop (𝓝 0))
+    (hπ : ∀ x n, ∀ A, MeasurableSet A → |((P ^ n) x).real A - π.real A| ≤ ε x n) :
+    π' = π := by
+  suffices hsuf : π' = π' univ • π by
+    simpa using hsuf
+  refine Kernel.Invariant.eq_smul_of_tendsto_pow_apply hπ' (bound := fun _ ↦ 1)
+    (fun n ↦ ae_of_all _ fun x ↦ by simp) (by simp)
+    (fun A hA ↦ ae_of_all _ fun x ↦ MeasureTheory.tendsto_measure_of_real
+      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero (hε x) fun n ↦ hπ x n A hA))
+
+end ProbabilityTheory
+
+end
+
+end

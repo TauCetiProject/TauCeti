@@ -161,3 +161,23 @@ theorem exists_separating_entourage_iff_exists_pos_dist (g : ι → α → β) :
     exact (h i).not_gt hi
 
 end TauCeti
+
+section
+open Filter Topology
+
+public section
+
+namespace TauCeti
+
+/-- If the distance between a real sequence and a constant is bounded by a sequence tending to
+zero, then the sequence tends to that constant. -/
+theorem tendsto_of_abs_sub_le_of_tendsto_zero {u ε : ℕ → ℝ} {a : ℝ}
+    (hε : Tendsto ε atTop (𝓝 0)) (hu : ∀ n, |u n - a| ≤ ε n) : Tendsto u atTop (𝓝 a) := by
+  rw [tendsto_iff_dist_tendsto_zero]
+  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ by simpa [Real.dist_eq] using hu n) hε
+
+end TauCeti
+
+end
+
+end

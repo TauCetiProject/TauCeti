@@ -149,4 +149,30 @@ theorem exists_isProbabilityMeasure_tendsto_tvDist_of_summable {μ : ℕ → Mea
       (tendsto_sum_nat_add fun i ↦ tvDist (μ i) (μ (i + 1)))
   exact ⟨ν, isProbabilityMeasure_of_tendsto_tvDist hlim, hlim⟩
 
+section
+variable {E : Type*} [MeasurableSpace E]
+
+/-- A sequence of probability measures that is Cauchy uniformly over all measurable sets
+converges, uniformly over all measurable sets, to a probability measure. -/
+theorem exists_isProbabilityMeasure_forall_abs_measureReal_sub_le {μ : ℕ → Measure E}
+    (hμ : ∀ n, IsProbabilityMeasure (μ n)) {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+    (hc : ∀ n m, n ≤ m → ∀ A, MeasurableSet A → |(μ n).real A - (μ m).real A| ≤ ε n) :
+    ∃ π : Measure E, IsProbabilityMeasure π ∧
+      ∀ n, ∀ A, MeasurableSet A → |(μ n).real A - π.real A| ≤ ε n := by
+  have : ∀ n, IsProbabilityMeasure (μ n) := hμ
+  have hb : Tendsto (fun n ↦ 2 * ε n) atTop (𝓝 0) := by
+    simpa using hε.const_mul 2
+  obtain ⟨π, hπ, hle⟩ := exists_isFiniteMeasure_forall_tvDist_le (μ := μ)
+    (b := fun n ↦ 2 * ε n)
+    (fun n m hnm ↦ (tvDist_le_two_mul_iff (by simp)).2 fun A hA ↦ by
+      linarith [(abs_le.1 (hc n m hnm A hA)).2]) hb
+  have htend : Tendsto (fun n ↦ tvDist (μ n) π) atTop (𝓝 0) :=
+    squeeze_zero (fun _ ↦ tvDist_nonneg) hle hb
+  have := isProbabilityMeasure_of_tendsto_tvDist htend
+  refine ⟨π, this, fun n A _ ↦ ?_⟩
+  have := abs_measureReal_sub_le_tvDist_div_two (μ := μ n) (ν := π) (by simp) A
+  linarith [hle n]
+
+end
+
 end MeasureTheory

@@ -156,3 +156,54 @@ theorem ae_frequently_lt_of_frequently_integral_lt {α ι : Type*} {mα : Measur
     (hx.trans_lt (ENNReal.ofReal_pos.2 hε))).mono fun _ ↦ (ENNReal.ofReal_lt_ofReal_iff hε).1
 
 end TauCeti
+
+section
+open MeasureTheory Set Filter Topology
+open scoped ENNReal
+
+public section
+
+namespace MeasureTheory
+
+variable {E : Type*} [MeasurableSpace E]
+
+/-- If a measurable nonnegative function `V` has `∫ min (V y) N ∂π ≤ B` for every natural `N`,
+where `0 ≤ B`, then `V` is integrable and `∫ V ∂π ≤ B`. -/
+theorem integrable_and_integral_le_of_forall_integral_min_le {π : Measure E} [IsFiniteMeasure π]
+    {V : E → ℝ} (hV : Measurable V) (hV0 : ∀ x, 0 ≤ V x) {B : ℝ} (hB : 0 ≤ B)
+    (hminV : ∀ N : ℕ, ∫ y, min (V y) (N : ℝ) ∂π ≤ B) :
+    Integrable V π ∧ ∫ y, V y ∂π ≤ B := by
+  have hmono : Monotone fun N : ℕ ↦ fun y ↦ ENNReal.ofReal (min (V y) (N : ℝ)) := by
+    intro i j hij y
+    exact ENNReal.ofReal_le_ofReal (min_le_min_left _ (by exact_mod_cast hij))
+  have hsup : ∀ y, (⨆ N : ℕ, ENNReal.ofReal (min (V y) (N : ℝ))) =
+      ENNReal.ofReal (V y) := by
+    intro y
+    apply le_antisymm
+    · exact iSup_le fun N ↦ ENNReal.ofReal_le_ofReal (min_le_left _ _)
+    · obtain ⟨N, hN⟩ := exists_nat_ge (V y)
+      exact le_iSup_of_le N (by rw [min_eq_left hN])
+  have hlin : ∫⁻ y, ENNReal.ofReal (V y) ∂π ≤ ENNReal.ofReal B := by
+    simp_rw [← hsup]
+    rw [lintegral_iSup (fun N ↦ (hV.min measurable_const).ennreal_ofReal) hmono]
+    refine iSup_le fun N ↦ ?_
+    have h0 : ∀ y, 0 ≤ min (V y) (N : ℝ) := fun y ↦ le_min (hV0 y) (Nat.cast_nonneg N)
+    have hi : Integrable (fun y ↦ min (V y) (N : ℝ)) π := by
+      refine Integrable.of_bound (hV.min measurable_const).aestronglyMeasurable N
+        (ae_of_all _ fun y ↦ ?_)
+      rw [Real.norm_eq_abs, abs_of_nonneg (h0 y)]
+      exact min_le_right _ _
+    rw [← ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ h0)]
+    exact ENNReal.ofReal_le_ofReal (hminV N)
+  have hint : Integrable V π :=
+    ⟨hV.aestronglyMeasurable,
+      (hasFiniteIntegral_iff_ofReal (ae_of_all _ hV0)).2 (hlin.trans_lt ENNReal.ofReal_lt_top)⟩
+  refine ⟨hint, ?_⟩
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hV0) hV.aestronglyMeasurable]
+  exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hlin).trans_eq (ENNReal.toReal_ofReal hB)
+
+end MeasureTheory
+
+end
+
+end
