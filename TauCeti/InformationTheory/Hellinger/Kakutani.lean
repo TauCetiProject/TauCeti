@@ -105,6 +105,7 @@ theorem infinitePi_mutuallySingular_of_not_summable_sqHellinger
 
 /-- For a probability measure `p`, a measure `q` and an infinite index type, the product of copies
 of `p` and the product of copies of `q` are mutually singular exactly when `p ≠ q`. -/
+@[simp]
 theorem infinitePi_const_mutuallySingular_iff {ι X : Type*} [Infinite ι] [MeasurableSpace X]
     {p q : Measure X} [IsProbabilityMeasure p] :
     infinitePi (fun _ : ι ↦ p) ⟂ₘ infinitePi (fun _ : ι ↦ q) ↔ p ≠ q := by

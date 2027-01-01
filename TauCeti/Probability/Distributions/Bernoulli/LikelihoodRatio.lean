@@ -30,6 +30,10 @@ density of the first law with respect to the second one.
 * `TauCeti.bernoulliLikelihoodRatio_ne_top`, `TauCeti.ae_bernoulliLikelihoodRatio_ne_zero`: it is
   finite if the first law is absolutely continuous with respect to the second one, and positive
   almost everywhere for the first law.
+* `TauCeti.inv_bernoulliLikelihoodRatio`: exchanging two different parameters inverts the likelihood
+  ratio.
+* `TauCeti.bernoulliLikelihoodRatio_self`: the likelihood ratio of equal parameters in `(0, 1)` is
+  `1`.
 * `TauCeti.lintegral_div_bernoulliLikelihoodRatio_le`: the integral of `Y` divided by the likelihood
   ratio, against the first law, is at most the integral of `Y` against the second one.
 
@@ -75,6 +79,30 @@ theorem bernoulliLikelihoodRatio_true (p q : I) :
 @[simp]
 theorem bernoulliLikelihoodRatio_false (p q : I) :
     bernoulliLikelihoodRatio p q false = ENNReal.ofReal (1 - p) / ENNReal.ofReal (1 - q) := (rfl)
+
+/-- Exchanging two different parameters inverts the likelihood ratio, also if one of them is `0` or
+`1`. -/
+theorem inv_bernoulliLikelihoodRatio (hpq : p ≠ q) (b : Bool) :
+    (bernoulliLikelihoodRatio p q b)⁻¹ = bernoulliLikelihoodRatio q p b := by
+  have h0 : ENNReal.ofReal q ≠ 0 ∨ ENNReal.ofReal p ≠ 0 := by
+    simp only [ne_eq, ofReal_eq_zero_iff]
+    exact not_and_or.1 fun h ↦ hpq (h.2.trans h.1.symm)
+  have h1 : ENNReal.ofReal (1 - q) ≠ 0 ∨ ENNReal.ofReal (1 - p) ≠ 0 := by
+    simp only [ne_eq, ofReal_one_sub_eq_zero_iff]
+    exact not_and_or.1 fun h ↦ hpq (h.2.trans h.1.symm)
+  cases b
+  · simpa using ENNReal.inv_div (.inl ENNReal.ofReal_ne_top) h1
+  · simpa using ENNReal.inv_div (.inl ENNReal.ofReal_ne_top) h0
+
+/-- The likelihood ratio of equal parameters in `(0, 1)` is `1`. -/
+@[simp]
+theorem bernoulliLikelihoodRatio_self (h0 : p ≠ 0) (h1 : p ≠ 1) (b : Bool) :
+    bernoulliLikelihoodRatio p p b = 1 := by
+  cases b
+  · exact ENNReal.div_self (by simpa only [ne_eq, ofReal_one_sub_eq_zero_iff] using h1)
+      ENNReal.ofReal_ne_top
+  · exact ENNReal.div_self (by simpa only [ne_eq, ofReal_eq_zero_iff] using h0)
+      ENNReal.ofReal_ne_top
 
 /-- The likelihood ratio is finite if the law of parameter `p` is absolutely continuous with respect
 to that of parameter `q`, which is what the hypotheses say; they hold if `0 < q < 1`. -/
