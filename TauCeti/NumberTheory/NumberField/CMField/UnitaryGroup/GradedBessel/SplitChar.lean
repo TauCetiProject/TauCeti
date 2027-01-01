@@ -56,7 +56,7 @@ Under these coordinates:
   `R(𝔸)` and `U(𝔸)` via split-form coordinates.
 * `TauCeti.FramedHermitianSpace.infiniteSplitCoords_besselLeviSection`,
   `TauCeti.FramedHermitianSpace.finiteSplitCoords_besselLeviSection`,
-  `TauCeti.FramedHermitianSpace.frameInfAt_mul_unitaryAt_besselLeviSection_mul_inv`: the Levi
+  `TauCeti.FramedHermitianSpace.map_frame_fst_mul_unitaryAt_besselLeviSection_mul_inv`: the Levi
   section in split-form coordinates and at an infinite place read through a CM type.
 * `TauCeti.FramedHermitianSpace.besselSimpleRootSum_mul`,
   `TauCeti.FramedHermitianSpace.besselSimpleRootSum_inv`,
@@ -181,7 +181,7 @@ theorem finiteSplitCoords_besselLeviSection (a : adelicUnitaryGroup E (1 : X →
 /-- For a standardly indexed grading `Y` (`Y.indexEquiv = (gradedSplitEquiv X ϱ).symm`),
 conjugating the `Φ`-component at an infinite place `v` of `V.besselLeviSection Y a` by the
 archimedean frame yields `splitInclusion ϱ (Φ.embedding v N)` of the `v`-component of `a`. -/
-theorem frameInfAt_mul_unitaryAt_besselLeviSection_mul_inv {ε : BesselIndex ϱ X → ℤˣ}
+theorem map_frame_fst_mul_unitaryAt_besselLeviSection_mul_inv {ε : BesselIndex ϱ X → ℤˣ}
     (V : FramedHermitianSpace E ε) (Y : V.gram.Grading X (2 * ϱ + 1) N c)
     (hY : Y.indexEquiv = (gradedSplitEquiv X ϱ).symm) (Φ : CMType E)
     (a : adelicUnitaryGroup E (1 : X → ℤˣ)) (v : InfinitePlace E) :

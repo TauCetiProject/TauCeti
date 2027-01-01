@@ -98,7 +98,7 @@ theorem coe_ratEquiv (hJ : V.gram = splitGram ϱ (middleGram (κ := κ) (S.N : E
 /-- At each infinite place `v` read through a CM type `Φ`, the archimedean frame component
 `x_v = GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1` pulls the split form
 `splitGram ϱ (middleGram (S.N : ℂ))` back to `diag(ε)`. -/
-private theorem star_frameInfAt_mul_splitGram_mul (Φ : CMType E)
+private theorem star_map_frame_fst_mul_splitGram_mul (Φ : CMType E)
     (hJ : V.gram = splitGram ϱ (middleGram (κ := κ) (S.N : E))) (v : InfinitePlace E) :
     star ((GeneralLinearGroup.map (Φ.infiniteAdeleToComplex v) V.frame.1 :
         GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) *
@@ -126,7 +126,7 @@ private def realFrameShift (Φ : CMType E)
       S.conjTranspose_basisScaleGL_mul_splitGram_mul Φ v
     -- `x_v p⁻¹` and `d_v` both pull the form of norm `S.N` back to the form of norm `1`.
     have hxp := Units.star_mul_inv_mul_eq_of_star_mul_mul_eq
-      (S.star_frameInfAt_mul_splitGram_mul V Φ hJ v) hp
+      (S.star_map_frame_fst_mul_splitGram_mul V Φ hJ v) hp
     simpa [mul_assoc] using inv_mul_mul_mem_unitaryGroupOf hd
       (mem_unitaryGroupOf_iff.2 (Units.star_mul_inv_mul_eq_of_star_mul_mul_eq hxp hd))⟩
 
@@ -316,7 +316,7 @@ theorem realHomeomorph_besselLeviSection_mul (Φ : CMType E) {c : E}
           (unitaryEquivOfEq (by simp [diagonal_one, unitaryGroupOf_one])
             (Φ.unitaryAt v 1 (adelicUnitaryGroup.infinitePart E 1 a))) *
         S.realHomeomorph V Φ (Y.eq_splitGram hY) hp g v := by
-  have hlevi := V.frameInfAt_mul_unitaryAt_besselLeviSection_mul_inv Y hY Φ a v
+  have hlevi := V.map_frame_fst_mul_unitaryAt_besselLeviSection_mul_inv Y hY Φ a v
   rw [map_natCast] at hlevi
   apply Subtype.ext
   rw [Subgroup.coe_mul, ← S.inv_basisScaleGL_mul_splitInclusion_mul Φ v, ← hlevi]
