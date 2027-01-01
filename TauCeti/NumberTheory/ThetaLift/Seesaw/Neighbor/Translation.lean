@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue.OverN
 public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Lattice
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The residue translation of a pair of edges
@@ -152,5 +153,37 @@ theorem star_neighborTranslation_dotProduct_eq_zero (ν : 𝔸ᶠ[E]) (y : X' �
   by_cases hw : w ∈ P
   · rw [hx i w hw, mul_zero]
   · rw [star_neighborTranslation_apply_eq_zero_of_notMem ν y i hw, zero_mul]
+
+omit [Fintype X] [Fintype X'] [Fintype X''] in
+/-- Each column `a` of `neighborTranslation X X'' η y` is a scalar multiple of the neighbour axis
+`neighborAxis`, provided `star η * η = -1`. -/
+theorem neighborTranslation_eq_smul_neighborAxis [DecidableEq X] [DecidableEq X'']
+    {η : 𝔸ᶠ[E]} (hη : star η * η = -1) (y : X' → P → ZMod N) (a : X') :
+    (fun l : PairIndex X X'' ↦ neighborTranslation X X'' η y (l, a)) =
+      (η * star (residueOverN P N (y a))) •
+        neighborAxis PairIndex.lastSource PairIndex.lastTarget
+          (FiniteAdeleRing.indicatorOne (K := E) (P : Set _)) η := by
+  funext l
+  rcases l with (b | ⟨⟩) | (b | ⟨⟩)
+  · simp
+  · rw [Pi.smul_apply, smul_eq_mul, neighborTranslation_apply_lastSource,
+      neighborAxis_apply_left PairIndex.lastSource_ne_lastTarget, mul_one]
+  · simp
+  · rw [Pi.smul_apply, smul_eq_mul, neighborTranslation_apply_lastTarget,
+      neighborAxis_apply_right PairIndex.lastSource_ne_lastTarget, star_mul']
+    linear_combination -star η * η * star_indicatorOne_mul_star_residueOverN (y a) -
+      star (residueOverN P N (y a)) * hη
+
+omit [Fintype X] [Fintype X'] [Fintype X''] in
+/-- The residue translation `neighborTranslation X X'' ν y` is supported on `P ∪ conj P`. -/
+theorem indicatorOne_smul_neighborTranslation (P : Finset (HeightOneSpectrum (𝓞 E)))
+    (ν : 𝔸ᶠ[E]) (y : X' → P → ZMod N) :
+    FiniteAdeleRing.indicatorOne (K := E) ((P : Set (HeightOneSpectrum (𝓞 E))) ∪
+      HeightOneSpectrum.conjPlace ⁻¹' (P : Set (HeightOneSpectrum (𝓞 E)))) •
+      neighborTranslation X X'' ν y = neighborTranslation X X'' ν y := by
+  funext i
+  rw [Pi.smul_apply, smul_eq_mul]
+  exact FiniteAdeleRing.indicatorOne_mul_eq_of_forall fun _ hw ↦
+    neighborTranslation_apply_eq_zero_of_conjPlace_notMem ν y i fun h ↦ hw (Or.inr h)
 
 end TauCeti.ThetaLift

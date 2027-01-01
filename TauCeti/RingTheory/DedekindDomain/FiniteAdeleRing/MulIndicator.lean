@@ -114,6 +114,28 @@ theorem indicatorOne_apply_of_notMem {S : Set (HeightOneSpectrum R)} {v : Height
   classical
   rw [indicatorOne_apply, ite_eq_right hv]
 
+/-- If a finite adele has component `1` at every place of `S`, then multiplying the indicator of
+`S` by it leaves the indicator unchanged. -/
+theorem mul_indicatorOne_eq_of_forall {S : Set (HeightOneSpectrum R)} {a : 𝔸ᶠ[R, K]}
+    (ha : ∀ v ∈ S, a v = 1) :
+    a * indicatorOne (K := K) S = indicatorOne (K := K) S :=
+  ext K fun v ↦ by
+    rw [mul_apply]
+    by_cases hv : v ∈ S
+    · rw [indicatorOne_apply_of_mem hv, ha v hv, one_mul]
+    · rw [indicatorOne_apply_of_notMem hv, mul_zero]
+
+/-- If a finite adele vanishes at every place outside `S`, then multiplying it by the indicator of
+`S` leaves it unchanged. -/
+theorem indicatorOne_mul_eq_of_forall {S : Set (HeightOneSpectrum R)} {a : 𝔸ᶠ[R, K]}
+    (ha : ∀ v ∉ S, a v = 0) :
+    indicatorOne (K := K) S * a = a :=
+  ext K fun v ↦ by
+    rw [mul_apply]
+    by_cases hv : v ∈ S
+    · rw [indicatorOne_apply_of_mem hv, one_mul]
+    · rw [indicatorOne_apply_of_notMem hv, zero_mul, ha v hv]
+
 /-- The indicator of the empty set of places is `0`. -/
 @[simp]
 theorem indicatorOne_empty : indicatorOne (K := K) (∅ : Set (HeightOneSpectrum R)) = 0 :=

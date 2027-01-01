@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 
 import Mathlib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Kronecker product homomorphisms of unitary groups
@@ -105,6 +106,41 @@ theorem coe_val_dualPairHom {S K : Matrix n n R} {T : Matrix m m R} (hSK : S * K
     GeneralLinearGroup.coe_inverseTranspose]
 
 end unitaryGroupOf
+
+/-- The embedding `g ↦ g ⊗ 1` of the unitary subgroup of `GL m R` into the unitary subgroup of
+`GL (m × n) R`. -/
+def kroneckerOneHom (n : Type*) [Fintype n] [DecidableEq n] :
+    unitarySubgroup (GL m R) →* unitarySubgroup (GL (m × n) R) :=
+  (GeneralLinearGroup.kroneckerHom.comp
+    ((unitarySubgroup (GL m R)).subtype.prod (1 : unitarySubgroup (GL m R) →* GL n R))).codRestrict
+    (unitarySubgroup (GL (m × n) R)) fun g ↦ by
+      rw [← unitaryGroupOf_one (R := R) (n := m × n), ← Matrix.one_kronecker_one]
+      exact kroneckerHom_mem_unitaryGroupOf
+        ((unitaryGroupOf_one (R := R) (n := m)).symm ▸ g.property)
+        ((unitaryGroupOf_one (R := R) (n := n)).symm ▸ one_mem _)
+
+/-- The underlying element of `GL (m × n) R` of `kroneckerOneHom n g` is
+`GeneralLinearGroup.kroneckerHom (g, 1)`. -/
+@[simp]
+theorem coe_kroneckerOneHom (n : Type*) [Fintype n] [DecidableEq n]
+    (g : unitarySubgroup (GL m R)) :
+    (kroneckerOneHom n g : GL (m × n) R) = GeneralLinearGroup.kroneckerHom (g.val, 1) :=
+  (rfl)
+
+/-- The underlying matrix of `kroneckerOneHom n g` is `g ⊗ₖ 1`. -/
+theorem coe_val_kroneckerOneHom (n : Type*) [Fintype n] [DecidableEq n]
+    (g : unitarySubgroup (GL m R)) :
+    ((kroneckerOneHom n g : GL (m × n) R) : Matrix (m × n) (m × n) R) =
+      (g.val : Matrix m m R) ⊗ₖ 1 := by
+  rw [coe_kroneckerOneHom, GeneralLinearGroup.coe_kroneckerHom, Units.val_one]
+
+/-- Acting by `kroneckerOneHom n g` multiplies each column by `g`. -/
+theorem kroneckerOneHom_smul (n : Type*) [Fintype n] [DecidableEq n]
+    (g : unitarySubgroup (GL m R)) (x : m × n → R) (i : m × n) :
+    (kroneckerOneHom n g • x) i = ((g.val : Matrix m m R) *ᵥ fun l ↦ x (l, i.2)) i.1 := by
+  rw [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, coe_val_kroneckerOneHom,
+    Matrix.kronecker_mulVec_apply]
+  simp [Matrix.one_mulVec]
 
 end Matrix
 

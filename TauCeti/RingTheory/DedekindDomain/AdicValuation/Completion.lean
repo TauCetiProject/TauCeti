@@ -12,7 +12,9 @@ public import Mathlib.RingTheory.Valuation.Extension
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import TauCeti.Topology.Algebra.ValuationSubring
+import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -718,6 +720,67 @@ theorem charP_residueField_adicCompletionIntegers (p : ℕ) [Fact p.Prime]
     rw [← Ideal.mem_comap, ← Ideal.under_def, under_maximalIdeal_adicCompletionIntegers]
     exact hp
   simpa using (IsLocalRing.residue_eq_zero_iff _).2 this
+
+/-- At a height-one prime `v` of absolute norm `N` where `N` is a uniformiser, `N` equals the
+characteristic of the residue field of `𝒪_v`. -/
+theorem eq_ringChar_residueField_of_absNorm_eq {N : ℕ}
+    (habs : v.asIdeal.absNorm = N)
+    (hval : Valued.v (N : v.adicCompletion K) = exp (-1 : ℤ)) :
+    N = ringChar (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by
+  have hNne : N ≠ 0 := by
+    rintro rfl
+    rw [Nat.cast_zero, map_zero] at hval
+    exact WithZero.zero_ne_coe hval
+  have hcard : Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) = N := by
+    rw [v.natCard_residueField_adicCompletionIntegers_eq_absNorm, habs]
+  have : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
+    Nat.finite_of_card_ne_zero (hcard.symm ▸ hNne)
+  let : Fintype (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := Fintype.ofFinite _
+  set p := ringChar (IsLocalRing.ResidueField (v.adicCompletionIntegers K))
+  have hp_prime : p.Prime := CharP.prime_ringChar _
+  have : Fact p.Prime := ⟨hp_prime⟩
+  obtain ⟨n, hpf⟩ := FiniteField.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) p
+  have hp_mem : (p : v.adicCompletionIntegers K) ∈
+      IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) :=
+    IsLocalRing.natCast_ringChar_mem_maximalIdeal (v.adicCompletionIntegers K)
+  have hp_le : Valued.v (p : v.adicCompletion K) ≤ exp (-1 : ℤ) :=
+    TauCeti.lt_one_iff_le_exp_neg_one.1 (by
+      simpa using (Valuation.mem_maximalIdeal_iff _ _).1 hp_mem)
+  have hN_eq : N = p ^ (n : ℕ) := by rw [← hcard, Nat.card_eq_fintype_card, hpf.2]
+  have hval_le : exp (-1 : ℤ) ≤ exp (-((n : ℕ) : ℤ)) := by
+    rw [← hval, hN_eq, Nat.cast_pow, map_pow]
+    calc Valued.v (p : v.adicCompletion K) ^ (n : ℕ)
+        ≤ exp (-1 : ℤ) ^ (n : ℕ) := pow_le_pow_left₀ zero_le hp_le _
+      _ = exp (-((n : ℕ) : ℤ)) := by rw [← WithZero.exp_nsmul]; simp
+  have hn1 : (n : ℕ) = 1 := by
+    have h1 : -1 ≤ -((n : ℕ) : ℤ) := WithZero.exp_le_exp.1 hval_le
+    have h2 : 0 < (n : ℕ) := n.pos
+    omega
+  rw [hN_eq, hn1, pow_one]
+
+/-- At a height-one prime `v` of absolute norm `N` where `N` is a uniformiser, `N` is prime. -/
+theorem prime_of_absNorm_eq_of_valued_eq_exp_neg_one {N : ℕ}
+    (habs : v.asIdeal.absNorm = N)
+    (hval : Valued.v (N : v.adicCompletion K) = exp (-1 : ℤ)) :
+    N.Prime := by
+  have hNne : N ≠ 0 := by
+    rintro rfl
+    rw [Nat.cast_zero, map_zero] at hval
+    exact WithZero.zero_ne_coe hval
+  have : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
+    Nat.finite_of_card_ne_zero
+      (by rw [v.natCard_residueField_adicCompletionIntegers_eq_absNorm, habs]; exact hNne)
+  rw [v.eq_ringChar_residueField_of_absNorm_eq habs hval]
+  exact CharP.prime_ringChar _
+
+/-- At a height-one prime `v` of absolute norm `N` where `N` is a uniformiser, the residue field
+of `𝒪_v` has characteristic `N`. -/
+theorem charP_residueField_adicCompletionIntegers_of_absNorm_eq {N : ℕ}
+    (habs : v.asIdeal.absNorm = N)
+    (hval : Valued.v (N : v.adicCompletion K) = exp (-1 : ℤ)) :
+    CharP (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) N := by
+  rw [v.eq_ringChar_residueField_of_absNorm_eq habs hval]
+  exact ringChar.charP _
 
 /-- A natural number not divisible by the residue characteristic is a unit of the ring of
 integers of the completion at `v`: the residue characteristic of `𝒪_v` is `p`, and a natural

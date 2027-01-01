@@ -104,6 +104,25 @@ theorem isCoprime {p : integralAdeles (𝓞 E) E} (hp : (p : 𝔸ᶠ[E]) = π) :
     ⟨a, b, funext hab⟩
   simpa using hpi.map (integralAdelesEquivPi E).symm.toRingHom
 
+/-- The norm `π * star π` of a split squarefree witness is a uniformiser at every place of `P`. -/
+theorem valued_mul_star_of_mem {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ P) :
+    Valued.v (((π : 𝔸ᶠ[E]) * star (π : 𝔸ᶠ[E])) w) = WithZero.exp (-1 : ℤ) := by
+  rw [FiniteAdeleRing.mul_apply, map_mul, valued_star_apply, hπ.valued_of_mem w hw,
+    hπ.valued_of_notMem _ (hπ.conjPlace_notMem w hw), mul_one]
+
+/-- Cutting `π⁻¹` away from `P` gives an integral finite adele, since `π` is a unit outside `P`. -/
+theorem one_sub_indicatorOne_mul_inv_mem :
+    (1 - indicatorOne (K := E) (P : Set (HeightOneSpectrum (𝓞 E)))) * (↑π⁻¹ : 𝔸ᶠ[E]) ∈
+      integralAdeles (𝓞 E) E := by
+  rw [one_sub_indicatorOne, indicatorOne_mul_mem_integralAdeles_iff]
+  intro w hw
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers]
+  have hmul : (π : 𝔸ᶠ[E]) w * (↑π⁻¹ : 𝔸ᶠ[E]) w = 1 := by
+    rw [← FiniteAdeleRing.mul_apply, π.mul_inv, FiniteAdeleRing.one_apply]
+  have hval := congrArg Valued.v hmul
+  rw [map_mul, map_one, hπ.valued_of_notMem w hw, one_mul] at hval
+  exact le_of_eq hval
+
 end IsSplitSquarefree
 
 end TauCeti
