@@ -451,17 +451,11 @@ theorem IsHighestWeightVector.isSimpleModule_of_primitiveVectors_le_span
       · rw [← hc, ← hcc, map_add, Finsupp.degree_single]
         omega
       · rwa [hc', sub_sub_cancel]
-  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1 hP
-  obtain ⟨ν, hν⟩ : ∃ ν, homogeneousComponent G.piece ν x ≠ 0 := by
-    by_contra! h0
-    exact hx0 (homogeneousComponent_ext G.piece fun ν => by rw [h0, map_zero])
-  obtain ⟨c, hc⟩ := D.mem_closure_range_root_iff.1 (hm.sub_mem_closure h hgen
-    ((Submodule.ne_bot_iff _).2 ⟨_, homogeneousComponent_mem G.piece ν x, hν⟩))
-  refine key _ c rfl _ ?_ (by
-    rw [hc, sub_sub_cancel]
-    exact homogeneousComponent_mem _ _ _) hν
-  rw [homogeneousComponent_apply]
-  exact h.isHomogeneous_submodule P ν hx
+  obtain ⟨ν, x, hxν, hxP, hx0⟩ := (h.isHomogeneous_submodule P).exists_mem_notMem_of_not_subset
+    (q := (⊥ : Submodule (IntegralFormBaseChange D k) M)) fun hle => hP (le_bot_iff.1 hle)
+  obtain ⟨c, hc⟩ := D.mem_closure_range_root_iff.1
+    (hm.sub_mem_closure h hgen ((Submodule.ne_bot_iff _).2 ⟨x, hxν, hx0⟩))
+  exact key _ c rfl x hxP (by rwa [hc, sub_sub_cancel]) hx0
 
 /-- The step for `piece_sub_nsmul_root`: if the components of `y` of the weights `λ - r αᵢ` are
 multiples of `Fᵢ^(r) m`, then so are those of `Fⱼ^(s + 1) y`. -/

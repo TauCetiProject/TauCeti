@@ -89,9 +89,8 @@ theorem IsHighestWeightVector.isSimpleModule_tensor [DecidableEq X]
     (hm : IsHighestWeightVector D G.piece lam m) (hlam : D.IsRestricted (D.frobeniusOrder L) lam)
     (h' : SatisfiesWeightLaws D N H.piece) (hn : IsHighestWeightVector D H.piece mu n)
     (hmu : mu ∈ D.modifiedWeightLattice L) : IsSimpleModule 𝒰 (Tensor k 𝒰 M N) := by
-  have hdvd (i : ι) (hi : 2 ≤ D.frobeniusOrder L i) : ¬ D.frobeniusOrder L i ∣ 1 := fun h1 => by
-    have := Nat.le_of_dvd one_pos h1
-    omega
+  have hdvd (i : ι) (hi : 2 ≤ D.frobeniusOrder L i) : ¬ D.frobeniusOrder L i ∣ 1 := fun h1 =>
+    absurd (Nat.dvd_one.1 h1) (by omega)
   refine hm.isSimpleModule_tensor_of_le_stringBound h hn h'
     (fun i => frobeniusOrder_le_stringBound hζ i) (fun i r hr => ?_)
     (fun i hi => hn.dividedE_smul_eq_zero_of_not_dvd hζ h' hmu (hdvd i hi))
@@ -131,9 +130,7 @@ theorem existsUnique_simpleModule_add_linearEquiv_tensor :
         tmul k 𝒰 (simpleModuleHighestVector D k lam₀) (simpleModuleHighestVector D k lam') := by
   classical
   by_cases hlam' : D.IsDominant lam'
-  · have hdom : D.IsDominant (lam₀ + lam') := D.isDominant_iff.2 fun i => by
-      rw [D.coweight_add]
-      exact add_nonneg (D.isRestricted_iff.1 h₀ i).1 (D.isDominant_iff.1 hlam' i)
+  · have hdom : D.IsDominant (lam₀ + lam') := h₀.isDominant.add hlam'
     have := isSimpleModule_simpleModule k hdom
     have := isSimpleModule_tensor_simpleModule hζ h₀ hmem hlam'
     exact (isHighestWeightVector_simpleModuleHighestVector k hdom).existsUnique_linearEquiv
