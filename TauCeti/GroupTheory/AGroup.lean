@@ -20,8 +20,13 @@ public section
 namespace TauCeti
 
 /-- A group is an A-group if its Sylow `p`-subgroups are abelian for every prime `p`. -/
-@[expose] def IsAGroup (G : Type*) [Group G] : Prop :=
+def IsAGroup (G : Type*) [Group G] : Prop :=
   ∀ p : ℕ, p.Prime → ∀ P : Sylow p G, IsMulCommutative P
+
+/-- The defining condition for a group to be an A-group. -/
+theorem isAGroup_def {G : Type*} [Group G] :
+    IsAGroup G ↔ ∀ p : ℕ, p.Prime → ∀ P : Sylow p G, IsMulCommutative P :=
+  Iff.rfl
 
 namespace IsAGroup
 
@@ -31,14 +36,21 @@ variable {G : Type*} [Group G]
 theorem of_isMulCommutative [IsMulCommutative G] : IsAGroup G :=
   fun _ _ _ ↦ inferInstance
 
-/-- Every subgroup of an A-group is an A-group. -/
-theorem subgroup (hG : IsAGroup G) (H : Subgroup G) : IsAGroup H := by
+/-- A group admitting an injective homomorphism into an A-group is an A-group. -/
+theorem of_injective {H : Type*} [Group H] {f : H →* G} (hG : IsAGroup G)
+    (hf : Function.Injective f) : IsAGroup H := by
   intro p hp P
-  obtain ⟨Q, hQ⟩ := P.exists_comap_subtype_eq
+  obtain ⟨Q, hQ⟩ := P.exists_comap_eq_of_injective hf
   let : IsMulCommutative Q := hG p hp Q
+  -- A Sylow subgroup and its underlying subgroup have definitionally equal carriers.
+  -- Expose the underlying subgroup so that the equality of subgroups `hQ` can rewrite it.
   change IsMulCommutative ↥(P : Subgroup H)
   rw [← hQ]
-  exact (Q : Subgroup G).comap_injective_isMulCommutative H.subtype_injective
+  exact (Q : Subgroup G).comap_injective_isMulCommutative hf
+
+/-- Every subgroup of an A-group is an A-group. -/
+theorem subgroup (hG : IsAGroup G) (H : Subgroup G) : IsAGroup H :=
+  hG.of_injective H.subtype_injective
 
 end IsAGroup
 
