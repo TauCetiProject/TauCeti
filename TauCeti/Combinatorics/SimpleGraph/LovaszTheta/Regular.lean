@@ -21,9 +21,9 @@ Let `G` be a `d`-regular graph on `n` vertices with smallest adjacency eigenvalu
 
 so that `ϑ(G) ≤ n (-λₙ) / (d - λₙ)` for `d ≥ 1`; for `d = 0` both sides vanish. Since
 `α(G) ≤ ϑ(G)`, this sharpens Hoffman's ratio bound `SimpleGraph.indepNum_mul_le` for the
-independence number. It is attained, for instance, by the odd cycles
-(`SimpleGraph.lovaszTheta_cycleGraph`, with `d = 2` and `λₙ = -2 cos (π / n)`) and by the Petersen
-graph (`TauCeti.lovaszTheta_petersenGraph`).
+independence number. It is attained, for instance, by the cycles `Cₙ` with `n ≥ 3`
+(`SimpleGraph.lovaszTheta_cycleGraph_mul_two_sub_smallestEigenvalue`) and by the Petersen graph
+(`TauCeti.lovaszTheta_petersenGraph`).
 
 Regularity is needed: the star `K_{1,3}`, with maximum degree `3`, has `ϑ = 3` and `λₙ = -√3`,
 and `3 (3 + √3) > 4 √3`.
