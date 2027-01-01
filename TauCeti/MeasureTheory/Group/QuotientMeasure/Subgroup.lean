@@ -68,9 +68,9 @@ invariance of a measure `ρ` on `H \ G` is
   `Subgroup.locallyIntegrable_comp_mk`: for a nonzero right invariant measure on `H \ G` and a Haar
   measure on `G`, the pullback of functions from `H \ G` to `G` is bounded in `L¹` over compact
   sets, respects almost everywhere equality, and preserves local integrability.
-* `Subgroup.exists_forall_map_mk_restrict_le_smul`: for a Haar measure on `G` that is also right
-  invariant, the bound over a set `K` is a fixed multiple of the measure of the set of `h ∈ H` for
-  which `h K` meets `K`.
+* `Subgroup.exists_forall_map_mk_restrict_le_smul`: for right Haar measures on `G` and `H`, the
+  bound over a set `K` is a fixed multiple of the measure of the set of `h ∈ H` for which `h K`
+  meets `K`.
 * `Subgroup.stronglyMeasurable_coeFn_Lp_comp_mk`, `Subgroup.locallyIntegrable_coeFn_Lp_comp_mk`:
   the pullbacks of classes in `Lᵖ(H \ G)` are strongly measurable and locally integrable.
 * `Subgroup.exists_eLpNorm_comp_mk_mul_le`: the pullbacks of functions on `H \ G` and their
@@ -301,8 +301,36 @@ end Invariant
 
 section Pullback
 
-variable (μ : Measure G) [μ.IsHaarMeasure] (ρ : Measure (orbitRel.Quotient H G))
+variable (μ : Measure G) (ρ : Measure (orbitRel.Quotient H G))
   [IsFiniteMeasureOnCompacts ρ] [NeZero ρ] [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ]
+
+omit [LocallyCompactSpace H] in
+/-- **The pullback is bounded in `L¹` over a set by the returns to the set.** Let `μ` and `ν` be
+right Haar measures on `G` and `H`, and `ρ` a nonzero right invariant measure on `H \ G`, finite on
+compact sets. There is a constant `a` such that for every measurable set `K` the image in `H \ G` of
+the restriction of `μ` to `K` is at most `a * ν {h ∈ H | h K ∩ K ≠ ∅}` times `ρ`. -/
+theorem exists_forall_map_mk_restrict_le_smul [μ.IsMulRightInvariant]
+    [IsFiniteMeasureOnCompacts μ] [μ.IsOpenPosMeasure] (ν : Measure H)
+    [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] :
+    ∃ a : ℝ≥0, ∀ K : Set G, MeasurableSet K →
+      (μ.restrict K).map (Quotient.mk (orbitRel H G)) ≤
+        (a * ν {h : H | ((h • ·) '' K ∩ K).Nonempty}) • ρ := by
+  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
+  obtain ⟨a, ha⟩ := exists_eq_nnreal_smul_of_isMulRightInvariant (ν.orbitUnfold ρ) μ
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    refine NeZero.ne ρ ?_
+    rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, ha, zero_smul, quotientMeasure_zero]
+  refine ⟨a⁻¹, fun K hK ↦ le_of_forall_lintegral_le fun F hF ↦ ?_⟩
+  have h := setLIntegral_orbitUnfold_comp_mk_le (ν := ν) hK ρ hF
+  rw [ha, Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] at h
+  rw [lintegral_map hF measurable_quotient_mk'', lintegral_smul_measure, smul_eq_mul, mul_assoc,
+    ENNReal.coe_inv ha0]
+  refine (ENNReal.inv_mul_cancel_left (by simpa) (by simp)).ge.trans <|
+    mul_le_mul_right (h.trans ?_) _
+  exact mul_le_mul_right (setLIntegral_le_lintegral _ _) _
+
+variable [μ.IsHaarMeasure]
 
 omit [LocallyCompactSpace H] in
 /-- Let `ρ` be a nonzero right invariant measure on `H \ G`, finite on compact sets, and let `μ` be
@@ -364,32 +392,6 @@ theorem exists_map_mk_restrict_le_smul {K : Set G} (hK : IsCompact K) :
   refine ⟨c, le_of_forall_lintegral_le fun F hF ↦ ?_⟩
   rw [lintegral_map hF measurable_quotient_mk'', lintegral_smul_measure]
   exact (hc hF).trans (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
-
-omit [LocallyCompactSpace H] in
-/-- **The dependence on the set in `exists_map_mk_restrict_le_smul`.** Let `μ` be a Haar measure on
-`G` that is also right invariant, `ν` a right Haar measure on `H` and `ρ` a nonzero right invariant
-measure on `H \ G`, finite on compact sets. There is a constant `a` such that for every measurable
-set `K` the image in `H \ G` of the restriction of `μ` to `K` is at most
-`a * ν {h ∈ H | h K ∩ K ≠ ∅}` times `ρ`. -/
-theorem exists_forall_map_mk_restrict_le_smul [μ.IsMulRightInvariant] (ν : Measure H)
-    [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] :
-    ∃ a : ℝ≥0, ∀ K : Set G, MeasurableSet K →
-      (μ.restrict K).map (Quotient.mk (orbitRel H G)) ≤
-        (a * ν {h : H | ((h • ·) '' K ∩ K).Nonempty}) • ρ := by
-  have : LocallyCompactSpace H := IsClosed.locallyCompactSpace (s := (H : Set G)) inferInstance
-  obtain ⟨a, ha⟩ := exists_eq_nnreal_smul_of_isMulRightInvariant (ν.orbitUnfold ρ) μ
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    refine NeZero.ne ρ ?_
-    rw [← quotientMeasure_orbitUnfold (ν := ν) ρ, ha, zero_smul, quotientMeasure_zero]
-  refine ⟨a⁻¹, fun K hK ↦ le_of_forall_lintegral_le fun F hF ↦ ?_⟩
-  have h := setLIntegral_orbitUnfold_comp_mk_le (ν := ν) hK ρ hF
-  rw [ha, Measure.restrict_smul, lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul] at h
-  rw [lintegral_map hF measurable_quotient_mk'', lintegral_smul_measure, smul_eq_mul, mul_assoc,
-    ENNReal.coe_inv ha0]
-  refine (ENNReal.inv_mul_cancel_left (by simpa) (by simp)).ge.trans <|
-    mul_le_mul_right (h.trans ?_) _
-  exact mul_le_mul_right (setLIntegral_le_lintegral _ _) _
 
 omit [LocallyCompactSpace H] in
 /-- The quotient map `G → H \ G` is quasi-measure-preserving for a Haar measure on `G` and any

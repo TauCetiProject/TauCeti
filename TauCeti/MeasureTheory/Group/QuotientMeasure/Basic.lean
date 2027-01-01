@@ -52,6 +52,9 @@ of `ν` it does not depend on the representative (`MeasureTheory.lintegral_smul_
 
 * `MeasureTheory.Measure.lintegral_orbitUnfold`, `MeasureTheory.Measure.integral_orbitUnfold`:
   integrals for the unfolded measure as iterated integrals.
+* `MeasureTheory.Measure.setLIntegral_orbitUnfold_comp_mk_le`: the integral over a set `K`, for the
+  unfolded measure, of a function on the orbit space is at most the integral over the image of `K`
+  times the measure of the set of `h` for which `h • K` meets `K`.
 * `MeasureTheory.Measure.lintegral_quotientMeasure_lintegral`,
   `MeasureTheory.Measure.integral_quotientMeasure_integral`: the integration formula.
 * `MeasureTheory.Measure.lintegral_quotientMeasure`,
@@ -336,6 +339,51 @@ theorem orbitUnfold_apply (ρ : Measure (orbitRel.Quotient H X)) {s : Set X}
     ν.orbitUnfold ρ s = ∫⁻ q, ν {h | h • q.out ∈ s} ∂ρ := by
   rw [orbitUnfold_def, bind_apply hs measurable_map_smul_out.aemeasurable]
   exact lintegral_congr fun q ↦ map_apply (measurable_smul_const q.out) hs
+
+/-- The integral over a measurable set `K` in `X`, for the unfolding of `ρ`, of the pullback of a
+measurable function `F ≥ 0` on the orbit space is at most the integral of `F` over the image of `K`
+times the measure of the set of `h` for which `h • K` meets `K`. -/
+@[to_additive setLIntegral_addOrbitUnfold_comp_mk_le /-- The integral over a measurable set `K` in
+`X`, for the unfolding of `ρ`, of the pullback of a measurable function `F ≥ 0` on the orbit space
+is at most the integral of `F` over the image of `K` times the measure of the set of `h` for which
+`h +ᵥ K` meets `K`. -/]
+theorem setLIntegral_orbitUnfold_comp_mk_le {K : Set X} (hK : MeasurableSet K)
+    (ρ : Measure (orbitRel.Quotient H X)) {F : orbitRel.Quotient H X → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ x in K, F (Quotient.mk (orbitRel H X) x) ∂ν.orbitUnfold ρ ≤
+      ν {h : H | ((h • ·) '' K ∩ K).Nonempty} *
+        ∫⁻ q in Quotient.mk (orbitRel H X) '' K, F q ∂ρ := by
+  set S : Set H := {h : H | ((h • ·) '' K ∩ K).Nonempty}
+  have h_le (q : orbitRel.Quotient H X) : ν {h : H | h • q.out ∈ K} * F q ≤
+      (Quotient.mk (orbitRel H X) '' K).indicator (fun q ↦ ν S * F q) q := by
+    by_cases hq : q ∈ Quotient.mk (orbitRel H X) '' K
+    · obtain ⟨x, hx, rfl⟩ := hq
+      obtain ⟨a, ha⟩ := TauCeti.MulAction.exists_smul_out_eq (G := H) (y := x) rfl
+      rw [Set.indicator_of_mem (Set.mem_image_of_mem _ hx), ← measure_preimage_mul_right ν a]
+      gcongr
+      refine fun h hh ↦ ⟨h • x, Set.mem_image_of_mem _ hx, ?_⟩
+      rwa [Set.mem_preimage, Set.mem_ofPred_eq, mul_smul, ha] at hh
+    · have h_empty : {h : H | h • q.out ∈ K} = ∅ := Set.eq_empty_of_forall_notMem fun h hh ↦
+        hq ⟨_, hh, (Quotient.sound (mem_orbit q.out h)).trans q.out_eq⟩
+      rw [h_empty, measure_empty, zero_mul]
+      exact zero_le
+  have hFK : Measurable (K.indicator fun x ↦ F (Quotient.mk (orbitRel H X) x)) :=
+    (hF.comp measurable_quotient_mk'').indicator hK
+  calc ∫⁻ x in K, F (Quotient.mk (orbitRel H X) x) ∂ν.orbitUnfold ρ
+      = ∫⁻ q, ν {h : H | h • q.out ∈ K} * F q ∂ρ := by
+        rw [← lintegral_indicator hK, lintegral_orbitUnfold ρ hFK.aemeasurable]
+        refine lintegral_congr fun q ↦ ?_
+        have hq (h : H) : K.indicator (fun x ↦ F (Quotient.mk (orbitRel H X) x)) (h • q.out) =
+            {h : H | h • q.out ∈ K}.indicator (fun _ ↦ F q) h := by
+          have : Quotient.mk (orbitRel H X) (h • q.out) = q :=
+            (Quotient.sound (mem_orbit q.out h)).trans q.out_eq
+          classical simp only [Set.indicator_apply, Set.mem_ofPred_eq, this]
+        have hm : MeasurableSet {h : H | h • q.out ∈ K} :=
+          measurable_smul_const q.out hK
+        simp only [hq, lintegral_indicator_const hm, mul_comm (F q)]
+    _ ≤ ∫⁻ q, (Quotient.mk (orbitRel H X) '' K).indicator (fun q ↦ ν S * F q) q ∂ρ :=
+        lintegral_mono h_le
+    _ ≤ ∫⁻ q in Quotient.mk (orbitRel H X) '' K, ν S * F q ∂ρ := lintegral_indicator_le _ _
+    _ = ν S * ∫⁻ q in Quotient.mk (orbitRel H X) '' K, F q ∂ρ := lintegral_const_mul _ hF
 
 /-- Unfolding is additive in the measure on the orbit space. -/
 @[to_additive (attr := simp) addOrbitUnfold_add /-- Unfolding is additive in the measure on the

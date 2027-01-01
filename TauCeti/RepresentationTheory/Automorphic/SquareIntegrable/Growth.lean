@@ -35,8 +35,8 @@ norm of `f` in `Lᵖ(Δ \ (G × D))` times a power of the height of `g`, by the 
 (`TauCeti.GroupHeight.exists_forall_eLpNorm_comp_mk_mul_le`).
 
 The condition on the volume holds for `Δ = Γ A`, where a negative power of the height is summable
-over `Γ` and `A` is central, if some homomorphism trivial on `Γ` is a proper map on `A`. In that
-case `f` is an automorphic form for `Γ`.
+over `Γ` and `A` is central, if some continuous homomorphism trivial on `Γ` restricts to a proper
+map on `A`. If moreover `χ` is trivial on `Γ`, then `f` is an automorphic form for `Γ`.
 
 ## Main results
 
@@ -44,8 +44,8 @@ case `f` is an automorphic form for `Γ`.
   is bounded by an `Lᵖ` norm over `g S`.
 * `TauCeti.adelicSmoothFunctions.exists_mem_uniformGrowth_of_memLp`: functions in
   `Lᵖ(Δ \ (G × D))` have moderate growth, with all their derivatives.
-* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_of_memLp_of_eq_sup`: if `Δ = Γ A`, they are
-  automorphic forms for `Γ`.
+* `TauCeti.adelicSmoothFunctions.isAutomorphicForm_of_memLp_of_eq_sup`: if `Δ = Γ A` as above and
+  `χ` is trivial on `Γ`, they are automorphic forms for `Γ`.
 
 ## References
 
