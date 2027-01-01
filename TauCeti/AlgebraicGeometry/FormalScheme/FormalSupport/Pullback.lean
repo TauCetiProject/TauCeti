@@ -206,6 +206,7 @@ theorem cohSupportedK0Pullback_id (h : 𝒥' ≤ 𝒥.extension (𝟙 Y)) :
       AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti (h.trans_eq 𝒥.extension_id))) :=
   AbelianK0.map_congr _ (cohSupportedPullbackId h)
 
+attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- Inverse images compose: `g^* ∘ f^* = (f ∘ g)^*`, for flat `f` and `g`. -/
 @[simp]
 theorem cohSupportedK0Pullback_comp (g : Z ⟶ X) (f : X ⟶ Y) [Flat f] [Flat g]
@@ -215,10 +216,7 @@ theorem cohSupportedK0Pullback_comp (g : Z ⟶ X) (f : X ⟶ Y) [Flat f] [Flat g
         (cohSupportedK0Pullback f h : AbelianK0 𝒥.cohSupported.FullSubcategory →+ _) =
       cohSupportedK0Pullback (g ≫ f)
         (h'.trans ((extension_mono h g).trans_eq (𝒥.extension_comp g f).symm)) :=
-  AbelianK0.hom_ext fun F ↦ by
-    rw [AddMonoidHom.comp_apply, cohSupportedK0Pullback_of, cohSupportedK0Pullback_of,
-      cohSupportedK0Pullback_of]
-    exact AbelianK0.of_congr ((cohSupportedPullbackComp g f h h').app F)
+  (AbelianK0.map_comp _ _).symm.trans (AbelianK0.map_congr _ (cohSupportedPullbackComp g f h h'))
 
 @[simp]
 theorem cohSupportedK0Pullback_cohSupportedK0Pullback (g : Z ⟶ X) (f : X ⟶ Y) [Flat f] [Flat g]
@@ -237,33 +235,31 @@ The next two lemmas are not tagged `simp`: the inclusion of supports does not oc
 left-hand sides, so `simp` cannot find it.
 -/
 
+attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- Enlarging the supports after an inverse image. -/
 theorem map_ιOfLE_cohSupportedK0Pullback (f : X ⟶ Y) [Flat f] (h : 𝒦 ≤ 𝒥.extension f)
     (h' : 𝒦' ≤ 𝒦) (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
     (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h'))
       (cohSupportedK0Pullback f h x : AbelianK0 𝒦.cohSupported.FullSubcategory) :
         AbelianK0 𝒦'.cohSupported.FullSubcategory) = cohSupportedK0Pullback f (h'.trans h) x := by
-  refine DFunLike.congr_fun (AbelianK0.hom_ext
-    (f := (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h'))).comp
-      (cohSupportedK0Pullback f h)) (g := cohSupportedK0Pullback f _) fun F ↦ ?_) x
-  rw [AddMonoidHom.comp_apply, cohSupportedK0Pullback_of, cohSupportedK0Pullback_of,
-    AbelianK0.map_of]
-  -- both underlying modules are `(Modules.pullback f).obj F.obj`, as `ιOfLE` keeps the module
-  exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
+  rw [cohSupportedK0Pullback_def, cohSupportedK0Pullback_def, ← AddMonoidHom.comp_apply,
+    ← AbelianK0.map_comp]
+  -- `cohSupportedPullback` is by definition the lift of `Modules.pullback f` to supported modules
+  exact DFunLike.congr_fun (AbelianK0.map_congr (cohSupportedPullback f h ⋙ _)
+    (ObjectProperty.liftCompιOfLEIso _ _ _ _)) x
 
+attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- Enlarging the supports before an inverse image. -/
 theorem cohSupportedK0Pullback_map_ιOfLE (f : X ⟶ Y) [Flat f] (h : 𝒥' ≤ 𝒥)
     (h' : 𝒦 ≤ 𝒥'.extension f) (x : AbelianK0 𝒥.cohSupported.FullSubcategory) :
     (cohSupportedK0Pullback f h' (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) x :
       AbelianK0 𝒥'.cohSupported.FullSubcategory) : AbelianK0 𝒦.cohSupported.FullSubcategory) =
       cohSupportedK0Pullback f (h'.trans (extension_mono h f)) x := by
-  refine DFunLike.congr_fun (AbelianK0.hom_ext (f := (cohSupportedK0Pullback f h').comp
-    (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h))))
-    (g := cohSupportedK0Pullback f _) fun F ↦ ?_) x
-  rw [AddMonoidHom.comp_apply, AbelianK0.map_of, cohSupportedK0Pullback_of,
-    cohSupportedK0Pullback_of]
+  rw [cohSupportedK0Pullback_def, cohSupportedK0Pullback_def, ← AddMonoidHom.comp_apply,
+    ← AbelianK0.map_comp]
   -- both underlying modules are `(Modules.pullback f).obj F.obj`, as `ιOfLE` keeps the module
-  exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
+  exact DFunLike.congr_fun (AbelianK0.map_congr _
+    (NatIso.ofComponents fun F ↦ ObjectProperty.isoMk _ (Iso.refl _))) x
 
 end K0
 
@@ -275,6 +271,7 @@ variable [X.IsLocallyNoetherian] [Y.IsLocallyNoetherian]
   [EssentiallySmall.{w'} 𝒦.cohSupported.FullSubcategory]
   [EssentiallySmall.{w₁} Y.Coh] [EssentiallySmall.{w₂} X.Coh]
 
+attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- Forgetting the supports after an inverse image, for locally noetherian `X` and `Y`: the class of
 `f^* F` in `K′₀(X)` is the inverse image of the class of `F` in `K′₀(Y)`. -/
 @[simp]
@@ -284,15 +281,12 @@ theorem map_ιOfLE_isFinitePresentation_cohSupportedK0Pullback (f : X ⟶ Y) [Fl
       (cohSupportedK0Pullback f h x : AbelianK0 𝒦.cohSupported.FullSubcategory) : CohK0 X) =
       cohK0Pullback f (AbelianK0.map
         (ObjectProperty.ιOfLE 𝒥.cohSupported_le_isFinitePresentation) x : CohK0 Y) := by
-  refine DFunLike.congr_fun (AbelianK0.hom_ext
-    (f := (AbelianK0.map (ObjectProperty.ιOfLE 𝒦.cohSupported_le_isFinitePresentation)).comp
-      (cohSupportedK0Pullback f h)) (g := (cohK0Pullback f).comp
-        (AbelianK0.map (ObjectProperty.ιOfLE 𝒥.cohSupported_le_isFinitePresentation)))
-    fun F ↦ ?_) x
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, cohSupportedK0Pullback_of,
-    AbelianK0.map_of, AbelianK0.map_of, cohK0Pullback_of]
+  rw [cohSupportedK0Pullback_def, AbelianK0.map_unique _ _ (cohK0Pullback_of f),
+    ← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply, ← AbelianK0.map_comp,
+    ← AbelianK0.map_comp]
   -- both underlying modules are `(Modules.pullback f).obj F.obj`, as `ιOfLE` keeps the module
-  exact AbelianK0.of_congr (ObjectProperty.isoMk _ (Iso.refl _))
+  exact DFunLike.congr_fun (AbelianK0.map_congr _
+    (NatIso.ofComponents fun F ↦ ObjectProperty.isoMk _ (Iso.refl _))) x
 
 end Forget
 
