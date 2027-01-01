@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Rescale
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Reindex
 
 /-!
 # Reindexing a pinning by an automorphism of the character lattice
@@ -13,7 +14,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Rescale
 The split maximal torus of a pinning (`TauCeti.Pinning`) is parametrized: it comes with
 coordinates, hence with an identification of its characters with a fixed lattice `ℤʳ`. An
 automorphism `φ` of this lattice changes the parametrization and nothing else. The reindexed torus
-is `TauCeti.SplitMaximalTorus.reindex`. This file computes its root spaces, positive roots and
+is `TauCeti.SplitMaximalTorus.reindex`, and its root spaces are given by
+`TauCeti.SplitMaximalTorus.adjointWeightSpace_reindex`. This file computes its positive roots and
 simple roots, and defines the reindexed pinning. The root vector of `P.reindex φ` at `φ α` is the
 root vector of `P` at `α`.
 
@@ -24,11 +26,9 @@ simple root vector to the simple root vector with the index prescribed by `φ`.
 
 ## Main declarations
 
-* `TauCeti.SplitMaximalTorus.adjointWeightSpace_reindex`,
-  `TauCeti.SplitMaximalTorus.mem_nontrivialAdjointWeights_reindex_iff`,
-  `TauCeti.SplitMaximalTorus.isPositiveRoot_reindex_iff` and
-  `TauCeti.SplitMaximalTorus.isSimpleRoot_reindex_iff`: the root spaces, the roots, the positive
-  roots and the simple roots of a reparametrized split maximal torus.
+* `TauCeti.SplitMaximalTorus.isPositiveRoot_reindex_iff` and
+  `TauCeti.SplitMaximalTorus.isSimpleRoot_reindex_iff`: the positive roots and the simple roots of a
+  reparametrized split maximal torus.
 * `TauCeti.Pinning.reindex`: the reindexed pinning, with `TauCeti.Pinning.reindex_rootVector`.
 * `TauCeti.Pinning.reindex_refl` and `TauCeti.Pinning.reindex_reindex`: the action laws.
 * `TauCeti.Pinning.reindex_injective`: distinct lattice automorphisms give distinct pinnings.
@@ -64,36 +64,6 @@ namespace SplitMaximalTorus
 
 variable [Module.Projective R (Bialgebra.CotangentSpace R H)] (T : SplitMaximalTorus R H r)
   (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ))
-
-/-- The weight space at `α` for the reparametrized torus is the original weight space at
-`φ.symm α`. -/
-@[simp↓]
-theorem adjointWeightSpace_reindex (α : ULift.{u} (Fin r) →₀ ℤ) :
-    Derivation.adjointWeightSpace (T.reindex φ).coordinateMap.hom (Multiplicative.ofAdd α) =
-      Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α)) := by
-  have h := Derivation.adjointWeightSpace_domCongr (AddEquiv.toMultiplicative φ)
-    T.coordinateMap.hom (Multiplicative.ofAdd (φ.symm α))
-  have hα : AddEquiv.toMultiplicative φ (Multiplicative.ofAdd (φ.symm α)) =
-      Multiplicative.ofAdd α := by
-    rw [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, φ.apply_symm_apply]
-  rw [hα] at h
-  rw [reindex_coordinateMap, CommHopfAlgCat.hom_comp,
-    SplitTorus.hom_characterCoordinateRingIso_hom]
-  exact h
-
-/-- The nontrivial adjoint weights of the reparametrized torus are the images under `φ` of the
-original ones. -/
-@[simp↓]
-theorem mem_nontrivialAdjointWeights_reindex_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
-    Multiplicative.ofAdd α ∈
-        Derivation.nontrivialAdjointWeights (T.reindex φ).coordinateMap.hom ↔
-      Multiplicative.ofAdd (φ.symm α) ∈
-        Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
-  have hα : Multiplicative.ofAdd α = 1 ↔ Multiplicative.ofAdd (φ.symm α) = 1 := by
-    rw [ofAdd_eq_one, ofAdd_eq_one, EmbeddingLike.map_eq_zero_iff]
-  exact Derivation.mem_nontrivialAdjointWeights.trans
-    ((and_congr (not_congr hα) (not_congr (Eq.congr_left (T.adjointWeightSpace_reindex φ α)))).trans
-      Derivation.mem_nontrivialAdjointWeights.symm)
 
 /-- The positive roots of the reparametrized torus are the images under `φ` of the original
 positive roots. -/

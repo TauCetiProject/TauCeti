@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.ConjugationWeight
+public import TauCeti.Algebra.AlgebraicGroup.OppositeRootRelation
 public import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Lift
 
 /-!
@@ -15,14 +17,25 @@ For an element `c` of the base ring `R`, multiplication by `c` is an endomorphis
 coordinate bialgebra `R[x]` it is the bialgebra endomorphism `x ↦ c x`, and on points it is
 `a ↦ c a`. For a unit `c` it is an automorphism. Composing a homomorphism `𝔾ₐ → G` with it changes
 the parametrization; a torus acting on the homomorphism through a character acts on the scaled one
-through the same character.
+through the same character. If two homomorphisms `x` and `y` satisfy the relation of `SL₂`, then so
+do `a ↦ x(c a)` and `a ↦ y(c⁻¹ a)`, with the same cocharacter.
 
 ## Main declarations
 
 * `TauCeti.AdditiveGroup.scaleBialgHom`: the bialgebra endomorphism `x ↦ c x`.
 * `TauCeti.AdditiveGroup.mapDomain_scaleBialgHom_gaPointsMulEquiv_symm`: on points it is `a ↦ c a`.
 * `TauCeti.AdditiveGroup.scaleBialgHom_surjective`: it is surjective for a unit `c`.
+* `TauCeti.AdditiveGroup.gaScalarTensorBialgEquiv_comp_map_scaleBialgHom`: compatibility with base
+  change.
+* `TauCeti.AdditiveGroup.coeff_scaleBialgHom`: it multiplies the coefficient of `xⁿ` by `cⁿ`. For
+  `n = 1` this says that its differential is multiplication by `c`.
 * `BialgHom.HasConjugationWeight.scale`: scaling preserves the weight of a torus action.
+* `BialgHom.HasOppositeRootRelation.scale`: scaling two opposite root groups by `c` and `d`
+  multiplies the constant in the relation of `SL₂` by `c d`.
+
+## References
+
+* M. Demazure, A. Grothendieck, *Schémas en groupes* (SGA 3), Exposé XX, Théorème 2.1.
 -/
 
 public section
@@ -90,6 +103,27 @@ theorem mapDomain_scaleBialgHom_comp {H : Type*} [Semiring H] [Bialgebra R H]
       x.mapDomain (gaPointsMulEquiv.symm (.ofAdd (algebraMap R A c * a))) := by
   rw [BialgHom.mapDomain_comp, MonoidHom.comp_apply, mapDomain_scaleBialgHom_gaPointsMulEquiv_symm]
 
+/-- Multiplication by scalars on `𝔾ₐ` commutes with base change. -/
+theorem gaScalarTensorBialgEquiv_comp_map_scaleBialgHom (S : Type*) [CommSemiring S] [Algebra R S]
+    (c : R) : (gaScalarTensorBialgEquiv (k := R) (K := S)).toBialgHom.comp
+        (Bialgebra.TensorProduct.map (.id S S) (scaleBialgHom c)) =
+      (scaleBialgHom (algebraMap R S c)).comp
+        (gaScalarTensorBialgEquiv (k := R) (K := S)).toBialgHom := by
+  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (algHom_ext ?_))
+  ext
+  simp
+
+/-- Multiplication by `c` on `𝔾ₐ` multiplies the coefficient of `xⁿ` in a function by `cⁿ`. For
+`n = 1` this says that its differential is multiplication by `c`. -/
+@[simp]
+theorem coeff_scaleBialgHom (c : R) (n : ℕ) (f : SymmetricAlgebra R R) :
+    coeff R n (scaleBialgHom c f) = c ^ n * coeff R n f := by
+  suffices coeff R n ∘ₗ (scaleBialgHom c : SymmetricAlgebra R R →ₗ[R] SymmetricAlgebra R R) =
+    c ^ n • coeff R n from LinearMap.congr_fun this f
+  refine (monomialBasis R).ext fun m ↦ ?_
+  have hc : ι R R c = c • ι R R 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+  obtain rfl | h := eq_or_ne m n <;> simp [*, smul_pow]
+
 end Hom
 
 end TauCeti.AdditiveGroup
@@ -108,5 +142,18 @@ theorem HasConjugationWeight.scale (h : x.HasConjugationWeight π α) (c : R) :
   refine hasConjugationWeight_iff_forall.mpr fun A _ _ t a ↦ ?_
   rw [mapDomain_scaleBialgHom_comp, mapDomain_scaleBialgHom_comp, h.mapDomain_mul_mapDomain,
     mul_left_comm]
+
+/-- **Scaling opposite root groups.** If `x` and `y` satisfy the relation of `SL₂` with the
+cocharacter `l` and the constant `a`, then `u ↦ x(c u)` and `v ↦ y(d v)` satisfy it with `l` and the
+constant `a c d`. In particular the constant does not change if `d = c⁻¹`. -/
+theorem HasOppositeRootRelation.scale {A : Type*} [CommSemiring A] [Algebra R A]
+    {y : H →ₐc[R] SymmetricAlgebra R R} {l : H →ₐc[R] LaurentPolynomial R} {a : A}
+    (h : x.HasOppositeRootRelation y l a) (c d : R) :
+    ((scaleBialgHom c).comp x).HasOppositeRootRelation ((scaleBialgHom d).comp y) l
+      (a * algebraMap R A (c * d)) := by
+  refine hasOppositeRootRelation_iff.mpr fun u v p hp ↦ ?_
+  simp only [mapDomain_scaleBialgHom_comp]
+  rw [hasOppositeRootRelation_iff.mp h _ _ p (by
+      rw [hp, map_mul]; ring), mul_left_comm, mul_left_comm (↑p⁻¹ : A)]
 
 end BialgHom
