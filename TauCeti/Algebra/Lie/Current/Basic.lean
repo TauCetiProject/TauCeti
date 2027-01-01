@@ -182,6 +182,12 @@ theorem orderSubmodule_def (N : ℤ) : orderSubmodule R L N =
     Submodule.span R {u | ∃ f : R⸨X⸩, ∃ x : L, (N : WithTop ℤ) ≤ f.orderTop ∧ u = f ⊗ₜ x} :=
   (rfl)
 
+/-- Over a field the currents of bounded order are free. This is stated separately because instance
+search does not find `Module.Free.of_divisionRing` here when `L` is only a module. -/
+instance free_orderSubmodule (K L : Type*) [Field K] [AddCommGroup L] [Module K L] (N : ℤ) :
+    Module.Free K (orderSubmodule K L N) :=
+  .of_divisionRing K (orderSubmodule K L N)
+
 /-- A tensor has order at least the order of its scalar series. -/
 theorem tmul_mem_orderSubmodule (N : ℤ) {f : R⸨X⸩}
     (hf : (N : WithTop ℤ) ≤ f.orderTop) (x : L) :

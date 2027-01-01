@@ -36,7 +36,8 @@ The example is the loop group: the loops `g ∈ G(R⸨t⸩)` of an affine group 
   Hence `g` acts on `A_ℏ` by a homeomorphism.
 * **Specialization.** The map `A_ℏ → Û_a` at `ℏ = 0` intertwines this action with the action
   `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut` on `Û_a`.
-* **The divided change.** Over a field, let `x` in `A_ℏ` be a lift of an element of `Û_a` which
+* **The divided change.** Suppose that `L` and the modules of currents of order at least `n` are
+  free, for instance over a field. Let `x` in `A_ℏ` be a lift of an element of `Û_a` which
   `g` fixes. Then `(g x - x) / ℏ mod ℏ` is a well-defined element of `Û_a`
   (`TauCeti.CurrentAlgebra.levelDividedDifference`). For a lift of a central element fixed by a
   monoid acting through `Γ`, these elements are the inner corrections which compare the derivation
@@ -218,8 +219,8 @@ theorem eq_levelDeformationAut {g : Γ}
       levelDeformationAut_toLevelDeformation]
 
 /-- An element `g` does not move `x` modulo `ℏ` exactly when it fixes the specialization of `x`
-in `Û_a`. Over a field this is the condition for the divided change of `x` under `g` to be
-defined. -/
+in `Û_a`. If `L` and the modules of currents of order at least `n` are free, this is the condition
+for the divided change of `x` under `g` to be defined. -/
 theorem mem_equalizer_levelDeformationAut_iff {g : Γ} {x : LevelDeformation Φ hΦ hΦs a} :
     x ∈ AlgHom.equalizer ((levelSpecialization Φ hΦ hΦs a).comp
         (ρ.levelDeformationAut hΦ hΦs a g).toAlgHom) (levelSpecialization Φ hΦ hΦs a) ↔
@@ -245,29 +246,31 @@ theorem toLevelDeformation_ι_ofProd_mem_equalizer_levelDeformationAut {g : Γ}
 
 end Ring
 
-/-! ### The divided change under the action, over a field -/
+/-! ### The divided change under the action -/
 
-section Field
+section Free
 
-variable {K L Γ : Type*} [Field K] [LieRing L] [LieAlgebra K L] [Group Γ]
-  {Φ : LinearMap.BilinForm K L} {ρ : MaurerCartanAction Γ Φ}
-  {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
+-- Over a field the two freeness conditions are found by instance search.
+variable {R L Γ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [Module.Free R L]
+  [∀ n : ℕ, Module.Free R (orderSubmodule R L n)] [Group Γ]
+  {Φ : LinearMap.BilinForm R L} {ρ : MaurerCartanAction Γ Φ}
+  {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : R}
 
-local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
-local notation "ιE" => UniversalEnvelopingAlgebra.ι K (L := ofTwoCocycle c)
+local notation "c" => twoCocycleOfBilinear R L Φ hΦ hΦs
+local notation "ιE" => UniversalEnvelopingAlgebra.ι R (L := ofTwoCocycle c)
 
 /-- **The divided change of a current.** If `φ g u = u` and `a B(θ g, u) = 0`, so that `g` fixes the
 generator `ι(u)` of `Û_a`, the divided change of its lift `ι(u)` in `A_ℏ` is the scalar
 `-B(θ g, u)`. For the action of loops this applies for instance to every current of a commutative
 group at the central value `a = 0`. -/
 theorem levelDividedDifference_levelDeformationAut_ι_ofProd {g : Γ}
-    {u : currentAlgebra K L} (hu : ρ.toMonoidHom g u = u)
-    (ha : a * residueProductPairing K L Φ (ρ.logDeriv g) u = 0) :
+    {u : currentAlgebra R L} (hu : ρ.toMonoidHom g u = u)
+    (ha : a * residueProductPairing R L Φ (ρ.logDeriv g) u = 0) :
     levelDividedDifference (ρ.levelDeformationAut hΦ hΦs a g).toAlgHom
         ⟨_, toLevelDeformation_ι_ofProd_mem_equalizer_levelDeformationAut hu ha⟩ =
-      algebraMap K _ (-residueProductPairing K L Φ (ρ.logDeriv g) u) := by
-  have hsmul : residueProductPairing K L Φ (ρ.logDeriv g) u •
-      algebraMap K (LevelDeformation Φ hΦ hΦs a) a = 0 := by
+      algebraMap R _ (-residueProductPairing R L Φ (ρ.logDeriv g) u) := by
+  have hsmul : residueProductPairing R L Φ (ρ.logDeriv g) u •
+      algebraMap R (LevelDeformation Φ hΦ hΦs a) a = 0 := by
     rw [Algebra.smul_def, ← map_mul, mul_comm, ha, map_zero]
   refine (AlgHom.dividedDifference_eq_of_mul_eq _ _ _ _ ?_).trans (AlgHom.commutes _ _)
   rw [AlgEquiv.toAlgHom_apply, levelDeformationAut_toLevelDeformation_ι_ofProd, hu,
@@ -282,12 +285,12 @@ theorem isInnerCorrection_levelDeformationAut {M : Type*} [Monoid M]
     (f : M →* Γ) {x : LevelDeformation Φ hΦ hΦs a}
     (hx : ∀ g, ρ.completedEnvelopingAut hΦ hΦs a (f g) (levelSpecialization Φ hΦ hΦs a x) =
       levelSpecialization Φ hΦ hΦs a x)
-    {δ : derivationLieAlgebra K (CompletedEnveloping Φ hΦ hΦs a)}
+    {δ : derivationLieAlgebra R (CompletedEnveloping Φ hΦ hΦs a)}
     (hδ : ∀ y, ∃ q, levelParameter Φ hΦ hΦs a * q = x * y - y * x ∧
-      (δ : Module.End K _) (levelSpecialization Φ hΦ hΦs a y) =
+      (δ : Module.End R _) (levelSpecialization Φ hΦ hΦs a y) =
         levelSpecialization Φ hΦ hΦs a q) :
     derivationLieAlgebra.IsInnerCorrection ((MulSemiringAction.toRingAut
-        (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) _).comp
+        (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[R] CompletedEnveloping Φ hΦ hΦs a) _).comp
           ((ρ.completedEnvelopingAut hΦ hΦs a).comp f)) δ
       fun g ↦ levelDividedDifference (ρ.levelDeformationAut hΦ hΦs a (f g)).toAlgHom
         ⟨x, mem_equalizer_levelDeformationAut_iff.2 (hx g)⟩ :=
@@ -296,6 +299,6 @@ theorem isInnerCorrection_levelDeformationAut {M : Type*} [Monoid M]
     (fun g ↦ ρ.levelSpecialization_levelDeformationAut hΦ hΦs a (f g))
     (fun g ↦ mem_equalizer_levelDeformationAut_iff.2 (hx g)) hδ
 
-end Field
+end Free
 
 end TauCeti.CurrentAlgebra.MaurerCartanAction

@@ -19,7 +19,7 @@ import TauCeti.RingTheory.Huber.BanachModule.BaseChange
 import TauCeti.RingTheory.Huber.BanachModule.ProductNorm
 import TauCeti.RingTheory.Huber.BanachModule.ZeroAtInfty
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
-import TauCeti.Topology.LiftTendstoCofinite
+import TauCeti.Topology.LiftTendsto
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!

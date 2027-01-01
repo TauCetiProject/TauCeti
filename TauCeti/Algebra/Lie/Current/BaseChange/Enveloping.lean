@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.Current.LeftIdeal
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.RingTheory.TensorProduct.Quotient
+import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 
 /-!
 # Extension of scalars for the enveloping algebra at a fixed level
@@ -31,6 +32,11 @@ when it is smooth as a `U`-module. When `S` is a finitely presented `R`-module, 
 an isomorphism, whose inverse comes from the presentation of `U_S`, and the quotients `U / I_N`
 commute with this extension of scalars.
 
+Extending the coefficients of currents also gives a semilinear map `ĝ_Φ → ĝ_{Φ_S}` which preserves
+brackets and the central generator `K`, and a homomorphism `S ⊗[R] U(ĝ_Φ) → U(ĝ_{Φ_S})` of
+`S`-algebras for the enveloping algebras of the extensions themselves, before the quotient by
+`ι K - a`. It induces `S ⊗[R] U → U_S`.
+
 No flatness of `S` over `R` is needed for these statements, and none is assumed on `L`.
 
 ## Main definitions
@@ -40,6 +46,9 @@ No flatness of `S` over `R` is needed for these statements, and none is assumed 
   finitely presented as an `R`-module.
 * `TauCeti.CurrentAlgebra.orderQuotientBaseChangeEquiv`: the isomorphism
   `S ⊗[R] (U / I_N) ≃ₗ[S] U_S / I_N`, for `S` finitely presented as an `R`-module.
+* `TauCeti.CurrentAlgebra.extensionBaseChange`: the map `ĝ_Φ → ĝ_{Φ_S}`.
+* `TauCeti.CurrentAlgebra.extensionEnvelopingBaseChangeHom`: the comparison
+  `S ⊗[R] U(ĝ_Φ) →ₐ[S] U(ĝ_{Φ_S})`.
 
 ## Main results
 
@@ -49,6 +58,8 @@ No flatness of `S` over `R` is needed for these statements, and none is assumed 
   `I_N` over `R`, for `S` finite over `R`.
 * `TauCeti.CurrentAlgebra.smoothModules_orderLeftIdeal_baseChange_iff`: smoothness over `U_S` is
   smoothness over `U`, for `S` finite over `R`.
+* `TauCeti.CurrentAlgebra.envelopingBaseChangeHom_tmul_mk`: the comparison for `U(ĝ_Φ)` induces the
+  comparison for `U`.
 
 ## References
 
@@ -61,9 +72,9 @@ public section
 
 noncomputable section
 
-open TensorProduct TauCeti.UniversalEnvelopingAlgebra
+open LieAlgebra TensorProduct TauCeti.UniversalEnvelopingAlgebra
 open LieAlgebra.ofTwoCocycle (centralElement envelopingι adjoin_range_envelopingι
-  algHom_ext_envelopingι)
+  algHom_ext_envelopingι ι_ofProd)
 
 namespace TauCeti.CurrentAlgebra
 
@@ -319,5 +330,155 @@ theorem orderQuotientBaseChangeEquiv_symm_mk (N : ℤ) (s : S) (b : UR) :
   rw [LinearEquiv.symm_apply_eq, orderQuotientBaseChangeEquiv_tmul_mk]
 
 end Equiv
+
+/-! ### The central extension and its enveloping algebra -/
+
+section Extension
+
+-- The commutator bracket of the enveloping algebras, for homomorphisms of Lie algebras into them.
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+local notation "aS" => algebraMap R S a
+-- The enveloping algebras of the two extensions, their generators and the parameters `ι K - a`.
+local notation "UER" => UniversalEnvelopingAlgebra R (ofTwoCocycle cR)
+local notation "UES" => UniversalEnvelopingAlgebra S (ofTwoCocycle cS)
+local notation "ιR" => UniversalEnvelopingAlgebra.ι R (L := ofTwoCocycle cR)
+local notation "ιS" => UniversalEnvelopingAlgebra.ι S (L := ofTwoCocycle cS)
+local notation "ℏR" => ιR (centralElement cR) - algebraMap R UER a
+local notation "ℏS" => ιS (centralElement cS) - algebraMap S UES aS
+
+/-- **Coefficient extension of the residue central extension**: the semilinear map `ĝ_Φ → ĝ_{Φ_S}`
+which extends the coefficients of a current and of the central coordinate. It preserves brackets
+(`TauCeti.CurrentAlgebra.extensionBaseChange_lie`). -/
+def extensionBaseChange : ofTwoCocycle cR →ₛₗ[algebraMap R S] ofTwoCocycle cS where
+  toFun x := ofProd cS (baseChangeHom R S L (1 ⊗ₜ ((ofProd cR).symm x).1),
+    (TrivialLieModule.equiv S _ S).symm
+      (algebraMap R S (TrivialLieModule.equiv R _ R ((ofProd cR).symm x).2)))
+  map_add' x y := by simp [tmul_add, ← of_add]
+  map_smul' r x := by
+    have h (u : currentAlgebra R L) : (1 : S) ⊗ₜ[R] (r • u) = algebraMap R S r • (1 ⊗ₜ u) := by
+      rw [tmul_smul, algebraMap_smul]
+    have h' (t : R) : (TrivialLieModule.equiv S (currentAlgebra S (S ⊗[R] L)) S).symm
+        (algebraMap R S (r * t)) =
+          algebraMap R S r • (TrivialLieModule.equiv S _ S).symm (algebraMap R S t) := by
+      rw [map_mul, ← smul_eq_mul, map_smul]
+    simp only [← coe_ofProdLinearEquiv_symm, ← coe_ofProdLinearEquiv, map_smul, Prod.smul_fst,
+      Prod.smul_snd, h, smul_eq_mul, h', ← Prod.smul_mk]
+
+/-- The coordinates of the extension of an element. -/
+theorem extensionBaseChange_apply (x : ofTwoCocycle cR) :
+    extensionBaseChange S Φ hΦ hΦs x =
+      ofProd cS (baseChangeHom R S L (1 ⊗ₜ ((ofProd cR).symm x).1),
+        (TrivialLieModule.equiv S _ S).symm
+          (algebraMap R S (TrivialLieModule.equiv R _ R ((ofProd cR).symm x).2))) :=
+  (rfl)
+
+/-- The extension of the pair of a current and a central coordinate. -/
+@[simp]
+theorem extensionBaseChange_ofProd (u : currentAlgebra R L)
+    (z : TrivialLieModule R (currentAlgebra R L) R) :
+    extensionBaseChange S Φ hΦ hΦs (ofProd cR (u, z)) =
+      ofProd cS (baseChangeHom R S L (1 ⊗ₜ u),
+        (TrivialLieModule.equiv S _ S).symm (algebraMap R S (TrivialLieModule.equiv R _ R z))) := by
+  rw [extensionBaseChange_apply, Equiv.symm_apply_apply]
+
+/-- Coefficient extension preserves the central element `K`. -/
+@[simp]
+theorem extensionBaseChange_centralElement :
+    extensionBaseChange S Φ hΦ hΦs (centralElement cR) = centralElement cS := by
+  apply (ofProd cS).symm.injective
+  simp [extensionBaseChange_apply]
+
+/-- Coefficient extension of the residue central extension preserves brackets. -/
+@[simp]
+theorem extensionBaseChange_lie (x y : ofTwoCocycle cR) :
+    extensionBaseChange S Φ hΦ hΦs ⁅x, y⁆ =
+      ⁅extensionBaseChange S Φ hΦ hΦs x, extensionBaseChange S Φ hΦ hΦs y⁆ := by
+  obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd cR).surjective x
+  obtain ⟨⟨v, w⟩, rfl⟩ := (ofProd cR).surjective y
+  apply (ofProd cS).symm.injective
+  have h : baseChangeHom R S L (1 ⊗ₜ ⁅u, v⁆) =
+      ⁅baseChangeHom R S L (1 ⊗ₜ u), baseChangeHom R S L (1 ⊗ₜ v)⁆ := by
+    rw [← LieHom.map_lie, LieAlgebra.ExtendScalars.bracket_tmul, mul_one]
+  simp [bracket_ofTwoCocycle, h, twoCochainOfBilinear_apply_apply, residuePairing_baseChangeHom,
+    trivial_lie_zero, Algebra.algebraMap_eq_smul_one]
+
+/-- **Coefficient extension of the enveloping algebra of the residue central extension**: the
+homomorphism of `S`-algebras `S ⊗[R] U(ĝ_Φ) → U(ĝ_{Φ_S})` sending `s ⊗ ι x` to `s` times the
+generator of the extension of `x`. -/
+def extensionEnvelopingBaseChangeHom : S ⊗[R] UER →ₐ[S] UES :=
+  letI : Algebra R UES := Algebra.compHom _ (algebraMap R S)
+  haveI : IsScalarTower R S UES := .of_algebraMap_eq fun _ ↦ rfl
+  AlgHom.liftEquiv R S _ _
+    { UniversalEnvelopingAlgebra.mapSemilinear (extensionBaseChange S Φ hΦ hΦs)
+        (extensionBaseChange_lie S Φ hΦ hΦs) with
+      commutes' := fun r ↦ UniversalEnvelopingAlgebra.mapSemilinear_algebraMap _ _ r }
+
+/-- The comparison on the generators. -/
+-- A pre-simplification rule, since `UniversalEnvelopingAlgebra.ι_apply` unfolds `ι` in the subterm.
+@[simp↓]
+theorem extensionEnvelopingBaseChangeHom_tmul_ι (s : S) (x : ofTwoCocycle cR) :
+    extensionEnvelopingBaseChangeHom S Φ hΦ hΦs (s ⊗ₜ ιR x) =
+      s • ιS (extensionBaseChange S Φ hΦ hΦs x) := by
+  let : Algebra R UES := Algebra.compHom _ (algebraMap R S)
+  have : IsScalarTower R S UES := .of_algebraMap_eq fun _ ↦ rfl
+  refine (AlgHom.liftEquiv_tmul ..).trans (congrArg (s • ·) ?_)
+  exact UniversalEnvelopingAlgebra.mapSemilinear_ι _ (extensionBaseChange_lie S Φ hΦ hΦs) x
+
+/-- The comparison sends the parameter `ι K - a` to the parameter `ι K - a`. -/
+-- A pre-simplification rule for the same reason.
+@[simp↓]
+theorem extensionEnvelopingBaseChangeHom_one_tmul_ι_centralElement_sub_algebraMap :
+    extensionEnvelopingBaseChangeHom S Φ hΦ hΦs (1 ⊗ₜ (ℏR)) = ℏS := by
+  have h : (1 : S) ⊗ₜ[R] algebraMap R UER a = algebraMap S (S ⊗[R] UER) aS :=
+    (Algebra.TensorProduct.algebraMap_apply' a).symm.trans
+      (IsScalarTower.algebraMap_apply R S (S ⊗[R] UER) a)
+  rw [tmul_sub, map_sub, extensionEnvelopingBaseChangeHom_tmul_ι, one_smul,
+    extensionBaseChange_centralElement, h, AlgHom.commutes]
+
+/-- The comparison is compatible with the quotient maps to the enveloping algebras at the central
+value `a` and with the comparison `TauCeti.CurrentAlgebra.envelopingBaseChangeHom` of these. -/
+@[simp]
+theorem envelopingBaseChangeHom_tmul_mk (s : S) (b : UER) :
+    envelopingBaseChangeHom S Φ hΦ hΦs a (s ⊗ₜ CentralQuotient.mk (centralElement cR) a b) =
+      CentralQuotient.mk (centralElement cS) aS
+        (extensionEnvelopingBaseChangeHom S Φ hΦ hΦs (s ⊗ₜ b)) := by
+  let : Algebra R (CentralQuotient S (centralElement cS) aS) :=
+    Algebra.compHom _ (algebraMap R S)
+  have : IsScalarTower R S (CentralQuotient S (centralElement cS) aS) :=
+    .of_algebraMap_eq fun _ ↦ rfl
+  have h : (envelopingBaseChangeHom S Φ hΦ hΦs a).comp
+        (Algebra.TensorProduct.map (.id S S) (CentralQuotient.mk (centralElement cR) a)) =
+      (CentralQuotient.mk (centralElement cS) aS).comp
+        (extensionEnvelopingBaseChangeHom S Φ hΦ hΦs) := by
+    refine Algebra.TensorProduct.ext_ring
+      (UniversalEnvelopingAlgebra.hom_ext R (LieHom.ext fun x ↦ ?_))
+    obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd cR).surjective x
+    have hr (r : R) :
+        (1 : S) ⊗ₜ[R] algebraMap R (CentralQuotient R (centralElement cR) a) r =
+          algebraMap S _ (algebraMap R S r) :=
+      (Algebra.TensorProduct.algebraMap_apply' r).symm.trans
+        (IsScalarTower.algebraMap_apply R S (S ⊗[R] CentralQuotient R (centralElement cR) a) r)
+    simp only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply,
+      AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply,
+      Algebra.TensorProduct.map_tmul, map_one, extensionEnvelopingBaseChangeHom_tmul_ι, one_smul,
+      extensionBaseChange_ofProd, ← CentralQuotient.ι_apply, ι_ofProd, tmul_add, map_add, hr,
+      AlgHom.commutes, envelopingBaseChangeHom_tmul_envelopingι, LinearEquiv.apply_symm_apply,
+      map_mul (algebraMap R S)]
+  simpa using AlgHom.congr_fun h (s ⊗ₜ b)
+
+/-- The comparison carries the left ideal `J_N` of `U(ĝ_Φ)` into the left ideal `J_N` of
+`U(ĝ_{Φ_S})`. -/
+theorem map_extensionEnvelopingBaseChangeHom_extensionOrderLeftIdeal_le (N : ℤ) :
+    Ideal.map (extensionEnvelopingBaseChangeHom S Φ hΦ hΦs).baseChangeRingHom
+        (extensionOrderLeftIdeal Φ hΦ hΦs N) ≤
+      extensionOrderLeftIdeal ΦS hΦS hΦsS N := by
+  refine Ideal.map_le_iff_le_comap.2 (extensionOrderLeftIdeal_le_iff.2 fun u hu ↦ ?_)
+  rw [Ideal.mem_comap, AlgHom.baseChangeRingHom_apply, extensionEnvelopingBaseChangeHom_tmul_ι,
+    one_smul, extensionBaseChange_ofProd]
+  simpa using ι_ofProd_mem_extensionOrderLeftIdeal (map_baseChangeHom_orderSubmodule_le N
+    (Submodule.mem_map_of_mem (Submodule.tmul_mem_baseChange_of_mem 1 hu)))
+
+end Extension
 
 end TauCeti.CurrentAlgebra

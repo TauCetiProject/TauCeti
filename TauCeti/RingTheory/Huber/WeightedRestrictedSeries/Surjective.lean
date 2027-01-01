@@ -32,7 +32,7 @@ AINTLIB (`github.com/CBirkbeck/AINTLIB`, Apache-2.0) at commit
 modules in one variable, `restrictedModule_map_surjective`, with both sides assumed Hausdorff.
 This version treats weighted multivariate series. Nothing was copied.
 
-The proof shares `TauCeti.exists_lift_eventually_mem_cofinite` with
+The diagonal choice, `TauCeti.exists_lift_eventually_mem_of_tendsto_atTop`, is shared with
 `TauCeti.exists_lift_tendsto_cofinite_nhds`.
 -/
 

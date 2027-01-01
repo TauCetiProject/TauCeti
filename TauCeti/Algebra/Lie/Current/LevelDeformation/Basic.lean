@@ -33,8 +33,9 @@ is the completion
 **Its properties.** The image of `ℏ` in `A_ℏ` (`TauCeti.CurrentAlgebra.levelParameter`) is central,
 and `A_ℏ` is `ℏ`-adically separated and complete. The quotient map `U(ĝ) → U(ĝ) / (ℏ)` extends to an
 open and surjective algebra morphism `A_ℏ → Û_a`
-(`TauCeti.CurrentAlgebra.levelSpecialization`). Over a field, `ℏ` is not a zero divisor in `A_ℏ` and
-the kernel of `A_ℏ → Û_a` is `ℏ A_ℏ`. Both facts rest on the Poincaré--Birkhoff--Witt theorem, which
+(`TauCeti.CurrentAlgebra.levelSpecialization`). If `L` and the modules of currents of order at least
+`n` are free over `R`, for instance if `R` is a field, `ℏ` is not a zero divisor in `A_ℏ` and the
+kernel of `A_ℏ → Û_a` is `ℏ A_ℏ`. Both facts rest on the Poincaré--Birkhoff--Witt theorem, which
 shows that `ℏ` acts injectively on every quotient `U(ĝ) / J_n`
 (`TauCeti.CurrentAlgebra.ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff`).
 
@@ -117,8 +118,10 @@ abbrev levelDeformationTower : ModuleTower UE :=
 `A_ℏ = lim_n U(ĝ) / (J_n + ℏⁿ U(ĝ))` of `U(ĝ)` for `ℏ = ι K - a`. Here the central element `K` acts
 by `a + ℏ`. Over any commutative ring the specialization at `ℏ = 0`
 (`TauCeti.CurrentAlgebra.levelSpecialization`) is an open and surjective algebra morphism onto the
-completed enveloping algebra `Û_a` at the central value `a`. Over a field its kernel is `ℏ A_ℏ`, so
-that the reduction of `A_ℏ` modulo `ℏ` is `Û_a`. -/
+completed enveloping algebra `Û_a` at the central value `a`. If `L` and the modules of currents of
+order at least `n` are free, for instance over a field, its kernel is `ℏ A_ℏ`
+(`TauCeti.CurrentAlgebra.levelSpecialization_eq_zero_iff`), so that the reduction of `A_ℏ` modulo
+`ℏ` is `Û_a`. -/
 abbrev LevelDeformation : Type _ :=
   (levelDeformationTower Φ hΦ hΦs a).lim
 
@@ -431,28 +434,30 @@ theorem levelSpecialization_levelParameter :
 
 end Extension
 
-/-! ### Regularity of the parameter and the bracket on the center, over a field -/
+/-! ### Regularity of the parameter and the bracket on the center -/
 
-section Field
+section Free
 
-variable {K : Type*} [Field K] [LieAlgebra K L]
-  (Φ : LinearMap.BilinForm K L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : K)
+-- Over a field the two freeness conditions are found by instance search.
+variable [Module.Free R L] [∀ n : ℕ, Module.Free R (orderSubmodule R L n)]
+  (Φ : LinearMap.BilinForm R L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : R)
 
-local notation "c" => twoCocycleOfBilinear K L Φ hΦ hΦs
+local notation "c" => twoCocycleOfBilinear R L Φ hΦ hΦs
 local notation "E" => ofTwoCocycle c
-local notation "UE" => UniversalEnvelopingAlgebra K E
+local notation "UE" => UniversalEnvelopingAlgebra R E
 
 variable {Φ hΦ hΦs a} in
 /-- The regularity of `ℏ` on the left ideals `J_n`, in the form used for the completion. -/
 private theorem mem_extensionOrderLeftIdeal_of_mul_mem_succ (n : ℕ) (x : UE)
-    (hx : (UniversalEnvelopingAlgebra.ι K (centralElement c) - algebraMap K UE a) * x ∈
+    (hx : (UniversalEnvelopingAlgebra.ι R (centralElement c) - algebraMap R UE a) * x ∈
       extensionOrderLeftIdeal Φ hΦ hΦs (n + 1 : ℕ)) : x ∈ extensionOrderLeftIdeal Φ hΦ hΦs n :=
   extensionOrderLeftIdeal_natCast_antitone Φ hΦ hΦs n.le_succ
     ((ι_centralElement_sub_algebraMap_mul_mem_extensionOrderLeftIdeal_iff Φ hΦ hΦs a).1 hx)
 
 variable {Φ hΦ hΦs a} in
-/-- **Division by `ℏ` lowers the index of a coordinate by at most one**, over a field: if the
-coordinate of `ℏ x` of index `n + 1` vanishes, so does the coordinate of `x` of index `n`. -/
+/-- **Division by `ℏ` lowers the index of a coordinate by at most one**, if `L` and the modules of
+currents of order at least `n` are free, for instance over a field: if the coordinate of `ℏ x` of
+index `n + 1` vanishes, so does the coordinate of `x` of index `n`. -/
 theorem limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero {x : LevelDeformation Φ hΦ hΦs a} {n : ℕ}
     (hx : (levelDeformationTower Φ hΦ hΦs a).limπ (n + 1) (levelParameter Φ hΦ hΦs a * x) = 0) :
     (levelDeformationTower Φ hΦ hΦs a).limπ n x = 0 :=
@@ -461,7 +466,8 @@ theorem limπ_eq_zero_of_limπ_levelParameter_mul_eq_zero {x : LevelDeformation 
     (commute_ι_sub_algebraMap_of_mem_center (centralElement_mem_center _) a)
     (mem_extensionOrderLeftIdeal_of_mul_mem_succ n) (by rwa [← levelParameter_mul])
 
-/-- **The deformation parameter is not a zero divisor**, over a field. -/
+/-- **The deformation parameter is not a zero divisor**, if `L` and the modules of currents of order
+at least `n` are free, for instance over a field. -/
 theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs a) := by
   intro x y hxy
   refine ModuleTower.smul_lim_supPow_injective
@@ -470,8 +476,9 @@ theorem isLeftRegular_levelParameter : IsLeftRegular (levelParameter Φ hΦ hΦs
     mem_extensionOrderLeftIdeal_of_mul_mem_succ ?_
   simpa only [levelParameter_mul] using hxy
 
-/-- **Multiplication by the deformation parameter induces the topology of `A_ℏ`**, over a field. So
-division by `ℏ` is continuous on `ℏ A_ℏ`. -/
+/-- **Multiplication by the deformation parameter induces the topology of `A_ℏ`**, if `L` and the
+modules of currents of order at least `n` are free, for instance over a field. So division by `ℏ` is
+continuous on `ℏ A_ℏ`. -/
 theorem isInducing_levelParameter_mul :
     IsInducing (levelParameter Φ hΦ hΦs a * ·) := by
   simpa only [levelParameter_mul] using ModuleTower.isInducing_smul_lim_supPow
@@ -480,7 +487,8 @@ theorem isInducing_levelParameter_mul :
     mem_extensionOrderLeftIdeal_of_mul_mem_succ
 
 variable {Φ hΦ hΦs a} in
-/-- **The kernel of the specialization is `ℏ A_ℏ`**, over a field. -/
+/-- **The kernel of the specialization is `ℏ A_ℏ`**, if `L` and the modules of currents of order at
+least `n` are free, for instance over a field. -/
 theorem levelSpecialization_eq_zero_iff {x : LevelDeformation Φ hΦ hΦs a} :
     levelSpecialization Φ hΦ hΦs a x = 0 ↔ levelParameter Φ hΦ hΦs a ∣ x := by
   rw [coe_levelSpecialization]
@@ -505,9 +513,9 @@ the level: `{z, w} = [z', w'] / ℏ mod ℏ` for any lifts `z'` and `w'` of the 
 identity, by the general properties of `AlgHom.centerDividedCommutator`, of which it is an
 instance. At the critical level it is the Poisson bracket of the center. -/
 abbrev completedCenterBracket :
-    Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₗ[K]
-      Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) →ₗ[K]
-        Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a) :=
+    Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a) →ₗ[R]
+      Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a) →ₗ[R]
+        Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a) :=
   (levelSpecialization Φ hΦ hΦs a).centerDividedCommutator (levelParameter Φ hΦ hΦs a)
     (isOpenQuotientMap_levelSpecialization Φ hΦ hΦs a).surjective
     (levelParameter_mem_center Φ hΦ hΦs a) (isLeftRegular_levelParameter Φ hΦ hΦs a)
@@ -528,7 +536,7 @@ theorem exists_levelParameter_mul_eq_commutator {x y : LevelDeformation Φ hΦ h
 the central elements `z` and `w` of `Û_a`, and `[x, y] = ℏ q`, then `{z, w}` is the specialization
 of `q`. -/
 theorem completedCenterBracket_eq_levelSpecialization
-    {z w : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)}
+    {z w : Subalgebra.center R (CompletedEnveloping Φ hΦ hΦs a)}
     {x y q : LevelDeformation Φ hΦ hΦs a} (hx : levelSpecialization Φ hΦ hΦs a x = z)
     (hy : levelSpecialization Φ hΦ hΦs a y = w)
     (h : levelParameter Φ hΦ hΦs a * q = x * y - y * x) :
@@ -539,6 +547,6 @@ theorem completedCenterBracket_eq_levelSpecialization
   subst hx hy
   exact AlgHom.centerDividedCommutator_apply_of_commutator_eq _ _ _ _ _ _ x y q hz hw h
 
-end Field
+end Free
 
 end TauCeti.CurrentAlgebra

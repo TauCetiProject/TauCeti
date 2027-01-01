@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Order.Filter.ZeroAndBoundedAtFilter
 import Mathlib.Data.Finsupp.Encodable
-import TauCeti.Topology.LiftTendstoCofinite
+import TauCeti.Topology.LiftTendsto
 import TauCeti.RingTheory.Huber.Bounded
 import TauCeti.Topology.Algebra.Module.Submodule
 
