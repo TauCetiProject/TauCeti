@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.EulerI
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
@@ -36,17 +37,19 @@ lowers a lower one (Duverney (3.40)–(3.41)):
 ```
 
 The second relation gives the derivatives of `z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)` on the slit plane
-(DLMF 16.3.4 in regularized form):
+(DLMF 16.3.4 in regularized form), which hold for all `p` and `q`:
 
 ```text
 dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, 𝐛; z).
 ```
 
-Each identity is a relation between the coefficients of Mathlib's series on the unit disk (from
+For `p ≤ q + 1`, the coefficient identities on the unit disk follow from
 Mathlib's `Complex.mul_regularizedHGFunCoeff` and `Complex.mul_regularizedHGFunCoeff_of_mem_right`,
-and `Complex.mul_regularizedHGFunCoeff_cons_left`),
-and extends to the domain by the identity theorem, since both sides are holomorphic there. No
-parameter needs to avoid the poles of `Γ`, because the functions are regularized.
+and `Complex.mul_regularizedHGFunCoeff_cons_left`. The identity theorem extends the relations
+to the domain. In 16.3.4 the extra lower parameter `γ` brings the total to `q + 1`.
+For `p > q + 2`, the proof differentiates a finite sum when the series
+terminates. Otherwise the radius is zero and both functions vanish locally away from zero.
+On the excluded ray for `p = q + 2`, all derivatives vanish because the function vanishes there.
 
 ## Main results
 
@@ -242,12 +245,27 @@ theorem iterate_cpow_mul_16_3_3 {γ : ℂ} {a b : Multiset ℂ} (h : a.card ≤ 
   simpa [mul_assoc] using ht
 
 /-- The derivative of `z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)` on the slit plane and the domain:
-`d/dz (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-2} 𝐅(𝐚; γ - 1, 𝐛; z)`, for all parameters with at most one
-more upper than lower parameter. -/
+`d/dz (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-2} 𝐅(𝐚; γ - 1, 𝐛; z)`, for all parameters. -/
 theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b : Multiset ℂ}
-    (h : a.card ≤ b.card + 2) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain a (γ ::ₘ b)) :
+    {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain a (γ ::ₘ b)) :
     HasDerivAt (fun w => w ^ (γ - 1) * regularizedGeneralizedHypergeometric a (γ ::ₘ b) w)
       (z ^ (γ - 1 - 1) * regularizedGeneralizedHypergeometric a ((γ - 1) ::ₘ b) z) z := by
+  rcases le_or_gt a.card (b.card + 2) with h | h
+  swap
+  · have h' (c : ℂ) : a.card ≠ (c ::ₘ b).card + 1 := by simpa using h.ne'
+    simp only [regularizedGeneralizedHypergeometric_of_card_ne (h' _)]
+    by_cases! ha : ∀ j ∈ a, ∀ k : ℕ, j ≠ -k
+    · -- the series diverge off `0`, so both sides are `0`
+      have h₀ (c : ℂ) {w : ℂ} (hw : w ≠ 0) : regularizedHGFun a (c ::ₘ b) w = 0 :=
+        regularizedHGFun_of_card_add_one_lt (by simpa using h) ha hw
+      have hev : (fun w => w ^ (γ - 1) * regularizedHGFun a (γ ::ₘ b) w) =ᶠ[𝓝 z] fun _ => 0 := by
+        filter_upwards [isOpen_ne.mem_nhds (slitPlane_ne_zero hz)] with w hw
+        rw [h₀ γ hw, mul_zero]
+      rw [h₀ _ (slitPlane_ne_zero hz), mul_zero]
+      exact (hasDerivAt_const z (0 : ℂ)).congr_of_eventuallyEq hev
+    · obtain ⟨_, hk, k, rfl⟩ := ha
+      exact hasDerivAt_cpow_mul_regularizedHGFun hz
+        (by simp [radius_regularizedHGFunSeries_eq_top_of_finite hk rfl])
   have hF := hasDerivAt_regularizedGeneralizedHypergeometric (by simpa using h) hz'
   have hθ := thetaShift_regularizedGeneralizedHypergeometric_bottom h hz'
   rw [thetaShift_apply] at hθ
@@ -260,18 +278,27 @@ theorem hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric {γ : ℂ} {a b
   rw [id, hq, ← hθ]
   ring
 
-/-- **DLMF 16.3.4** in regularized form: on the slit plane and the domain, for all parameters with
-at most one more upper than lower parameter,
-`dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, 𝐛; z)`. -/
-theorem iteratedDeriv_cpow_mul_16_3_4 {γ : ℂ} {a b : Multiset ℂ} (h : a.card ≤ b.card + 2)
-    (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) (hz' : z ∈ hgDomain a (γ ::ₘ b)) :
+/-- **DLMF 16.3.4** in regularized form: on the slit plane, for all parameters,
+`dⁿ/dzⁿ (z^{γ-1} 𝐅(𝐚; γ, 𝐛; z)) = z^{γ-n-1} 𝐅(𝐚; γ - n, 𝐛; z)`. (Both sides take the junk value `0`
+at real `z ≥ 1` when there is one more upper than lower parameter, and at every `z` when there are
+at least two more and the series does not terminate.) -/
+theorem iteratedDeriv_cpow_mul_16_3_4 {γ : ℂ} {a b : Multiset ℂ} (n : ℕ) {z : ℂ}
+    (hz : z ∈ slitPlane) :
     iteratedDeriv n (fun w => w ^ (γ - 1) * regularizedGeneralizedHypergeometric a (γ ::ₘ b) w) z =
       z ^ (γ - n - 1) * regularizedGeneralizedHypergeometric a ((γ - n) ::ₘ b) z := by
+  by_cases hz' : z ∈ hgDomain a (γ ::ₘ b)
+  swap
+  · obtain ⟨hc, hz₁⟩ := by simpa [mem_hgDomain] using hz'
+    rw [iteratedDeriv_eq_zero_of_one_sub_notMem_slitPlane (fun w hw => ?_) n z hz₁,
+      regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane (by simpa using hc) hz₁,
+      mul_zero]
+    rw [regularizedGeneralizedHypergeometric_of_one_sub_notMem_slitPlane (by simpa using hc) hw,
+      mul_zero]
   have htower := TauCeti.iteratedDeriv_eqOn_of_derivative_tower (n := n)
     (isOpen_slitPlane.inter (isOpen_hgDomain a (γ ::ₘ b)))
     (F := fun k w => w ^ (γ - k - 1) * regularizedGeneralizedHypergeometric a ((γ - k) ::ₘ b) w)
     fun k _ w hw => by
-      refine (hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric h hw.1 ?_).congr_deriv ?_
+      refine (hasDerivAt_cpow_mul_regularizedGeneralizedHypergeometric hw.1 ?_).congr_deriv ?_
       · rw [hgDomain_congr_card (b' := (γ - k) ::ₘ b) (a := a) (b := γ ::ₘ b) rfl (by simp)]
         exact hw.2
       -- The derivative of the `k`-th member has exponent `γ - k - 1`; the tower states it with

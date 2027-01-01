@@ -72,6 +72,8 @@ so it also applies to the chains of a space with a left action alone.
 * `TauCeti.cubicalChainModuleAugmentation_linearMap`: `ε` is natural for push-forwards of chains.
 * `TauCeti.cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment`: on the direct
   sum of the chains of all dimensions, `ε` is the augmentation of the component of dimension `0`.
+* `TauCeti.cubicalChainModuleLinearMap_const`: pushing chains forward to a point multiplies the
+  chain of the point by the augmentation.
 * `TauCeti.cubicalChainPoint_smul_cubicalChainModulePoint`: for a left action,
   `[g] · [y] = [g • y]`.
 * `TauCeti.op_cubicalChainPoint_smul_cubicalChainModulePoint`: for a right action,
@@ -237,6 +239,23 @@ theorem cubicalChainModuleDifferential_cubicalChainModulePoint (y : Y) :
 theorem cubicalChainModuleAugmentation_cubicalChainModulePoint (y : Y) :
     cubicalChainModuleAugmentation Y G R (cubicalChainModulePoint Y G R y) = 1 := by
   simp [cubicalChainModulePoint_def]
+
+/-- **Pushing chains forward to a point chain**: the push-forward of `m` along the constant map at
+`y` is `ε(m) • [y]`. -/
+@[simp]
+theorem cubicalChainModuleLinearMap_const {X H : Type*} [TopologicalSpace X] (y : Y)
+    (m : cubicalChainModule X H R) :
+    cubicalChainModuleLinearMap (G' := G) R (ContinuousMap.const X y) m =
+      cubicalChainModuleAugmentation X H R m • cubicalChainModulePoint Y G R y := by
+  induction m using cubicalChainModule.induction_on with
+  | add m m' hm hm' => rw [map_add, map_add, hm, hm', add_smul]
+  | lof n c =>
+    rw [cubicalChainModuleLinearMap_lof]
+    rcases n with _ | n
+    · rw [map_const_zero, map_smul, cubicalChainModuleAugmentation_lof_zero,
+        cubicalChainModulePoint_def]
+    · rw [map_const_succ, LinearMap.zero_apply, map_zero,
+        cubicalChainModuleAugmentation_lof_succ, zero_smul]
 
 end PointChain
 

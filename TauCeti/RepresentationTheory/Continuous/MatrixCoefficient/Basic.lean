@@ -38,7 +38,8 @@ matrix coefficients built from different continuity proofs are equal by proof ir
 * `ContRepresentation.matrixCoeff_comp_mulRight` and
   `ContRepresentation.matrixCoeff_comp_mulLeft`: right and left translates of a matrix
   coefficient of `π` are again matrix coefficients of `π`. This is the `G × G`-action that
-  structures the span of the matrix coefficients.
+  structures the span of the matrix coefficients. The second is for unitary `π`;
+  `ContRepresentation.matrixCoeff_comp_mulLeft_adjoint` is the general form.
 * `ContRepresentation.star_matrixCoeff`: the conjugate of a matrix coefficient of a
   unitary representation is a matrix coefficient composed with inversion.
 * `ContRepresentation.matrixCoeff_trivial`: the matrix coefficients of the trivial
@@ -203,7 +204,7 @@ theorem matrixCoeff_restrict {H : Type*} [Monoid H] [TopologicalSpace H] (φ : H
 
 end Coefficients
 
-section TranslationRight
+section Translation
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [TopologicalSpace G] [SeparatelyContinuousMul G]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
@@ -216,7 +217,16 @@ theorem matrixCoeff_comp_mulRight (v w : V) (g₀ : G) :
     (matrixCoeff π hπ v w).comp (ContinuousMap.mulRight g₀) = matrixCoeff π hπ (π g₀ v) w :=
   ContinuousMap.ext fun g ↦ matrixCoeff_apply_mul_right π hπ v w g g₀
 
-end TranslationRight
+/-- The left translate of a matrix coefficient of `π` is again a matrix coefficient of `π`: the
+translation is absorbed into the second vector, through the adjoint of the operator. For a unitary
+representation see `ContRepresentation.matrixCoeff_comp_mulLeft`. -/
+theorem matrixCoeff_comp_mulLeft_adjoint [CompleteSpace V] (v w : V) (g₀ : G) :
+    (matrixCoeff π hπ v w).comp (ContinuousMap.mulLeft g₀) =
+      matrixCoeff π hπ v ((π g₀).adjoint w) := by
+  ext g
+  simp [ContinuousLinearMap.adjoint_inner_right]
+
+end Translation
 
 section Group
 

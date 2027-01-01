@@ -145,6 +145,17 @@ theorem hasCompactSupport_normed' [FiniteDimensional ℝ E] (μ : Measure E) :
     HasCompactSupport (f.normed μ) :=
   (isCompact_closedBall _ _).of_isClosed_subset (isClosed_tsupport _) (f.tsupport_normed_subset μ)
 
+/-- A reflected translate of a normalized bump is smooth. -/
+theorem contDiff_normed_sub (ρ : ContDiffBump c) (μ : Measure E) (x : E)
+    {n : ℕ∞} : ContDiff ℝ n fun y ↦ ρ.normed μ (x - y) :=
+  ρ.contDiff_normed.comp (contDiff_const.sub contDiff_id)
+
+/-- A reflected translate of a normalized bump has compact support in finite dimensions. -/
+theorem hasCompactSupport_normed_sub (ρ : ContDiffBump c) (μ : Measure E) (x : E)
+    [FiniteDimensional ℝ E] :
+    HasCompactSupport fun y ↦ ρ.normed μ (x - y) :=
+  (ρ.hasCompactSupport_normed' μ).comp_homeomorph (Homeomorph.subLeft x)
+
 /-- The measure with density `f.normed μ` against `μ`. It is a probability measure when the
 normalizing integral is nonzero. -/
 noncomputable def normedMeasure (μ : Measure E) : Measure E :=

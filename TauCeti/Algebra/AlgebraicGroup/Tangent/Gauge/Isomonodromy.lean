@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Widesubcategory
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Groupoid
 public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
+import TauCeti.CategoryTheory.Groupoid.Basic
 
 /-!
 # The isomonodromy groupoid of a family of connections
@@ -37,6 +39,8 @@ structures; see `TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy`.
   `Derivation.IsomonodromyGroupoid.fullyFaithfulToGaugeGroupoid`.
 * `Derivation.IsomonodromyGroupoid.ofGaugeGroupoid`: the quasi-inverse of the comparison given by a
   choice, for every connection, of a gauge equivalent member of the family.
+* `Derivation.IsomonodromyGroupoid.gaugeMem S`: the arrows whose gauge transformation belongs to a
+  subgroup `S` of `G(B)`. They form a wide subgroupoid.
 * `Derivation.IsomonodromyGroupoid.reindex`: the functor given by a map of parameters.
 * `Derivation.IsomonodromyGroupoid.map`: base change along an algebra map intertwining the
   derivations.
@@ -111,6 +115,15 @@ theorem hom_ext {a b : D.IsomonodromyGroupoid c} {f f' : a ⟶ b} (h : gauge f =
     f = f' :=
   InducedCategory.hom_ext (GaugeGroupoid.hom_ext h)
 
+/-- **The target of an arrow is determined by its source and its gauge transformation**, if
+different parameters have different connections. -/
+theorem eq_of_gauge_eq (hc : Function.Injective c) {x y y' : X}
+    {f : objEquiv D c x ⟶ objEquiv D c y} {f' : objEquiv D c x ⟶ objEquiv D c y'}
+    (h : gauge f = gauge f') : y = y' := by
+  have hf := pointGauge_gauge f
+  rw [h, pointGauge_gauge, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at hf
+  exact (hc hf).symm
+
 /-- The arrow `x ⟶ y` given by a point `g` with `gauge g (c x) = c y`. -/
 noncomputable def homMk {x y : X} (g : WithConv (H →ₐ[R] B)) (hg : D.pointGauge g (c x) = c y) :
     objEquiv D c x ⟶ objEquiv D c y :=
@@ -175,6 +188,46 @@ theorem isIsomorphic_objEquiv_iff {x y : X} :
       ∃ g : WithConv (H →ₐ[R] B), D.pointGauge g (c x) = c y :=
   Groupoid.isIsomorphic_iff_nonempty_hom.trans <|
     homEquiv.nonempty_congr.trans nonempty_subtype
+
+/-! ### Gauge transformations in a subgroup -/
+
+section GaugeMem
+
+/-- The property of an arrow of the isomonodromy groupoid that its gauge transformation belongs to
+the subgroup `S` of `G(B)`. -/
+def gaugeMem (S : Subgroup (WithConv (H →ₐ[R] B))) : MorphismProperty (D.IsomonodromyGroupoid c) :=
+  fun _ _ f ↦ gauge f ∈ S
+
+variable {S : Subgroup (WithConv (H →ₐ[R] B))}
+
+/-- The defining property of the arrows with gauge transformation in `S`. -/
+@[simp]
+theorem gaugeMem_iff {a b : D.IsomonodromyGroupoid c} (f : a ⟶ b) :
+    gaugeMem S f ↔ gauge f ∈ S :=
+  Iff.rfl
+
+/-- Identities have their gauge transformation in `S`, and so have composites of arrows which
+do. -/
+instance : (gaugeMem (D := D) (c := c) S).IsMultiplicative where
+  id_mem _ := by rw [gaugeMem_iff, gauge_id]; exact one_mem _
+  comp_mem _ _ hf hg := by
+    rw [gaugeMem_iff, gauge_comp]
+    exact mul_mem hg hf
+
+/-- If an arrow has its gauge transformation in `S`, so has its inverse. -/
+theorem stableUnderInverse_gaugeMem :
+    (gaugeMem (D := D) (c := c) S).StableUnderInverse := fun _ _ f hf ↦ by
+  rw [gaugeMem_iff, ← IsIso.Iso.inv_hom, gauge_inv]
+  exact inv_mem hf
+
+instance : IsGroupoid (WideSubcategory (gaugeMem (D := D) (c := c) S)) :=
+  MorphismProperty.StableUnderInverse.isGroupoid_wideSubcategory stableUnderInverse_gaugeMem
+
+/-- **The wide subgroupoid** of the arrows with gauge transformation in `S`. -/
+noncomputable instance : Groupoid (WideSubcategory (gaugeMem (D := D) (c := c) S)) :=
+  .ofIsGroupoid
+
+end GaugeMem
 
 /-! ### The comparison with the gauge groupoid -/
 

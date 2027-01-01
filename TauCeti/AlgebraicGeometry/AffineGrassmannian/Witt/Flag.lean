@@ -46,7 +46,8 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
   the standard chain are points.
 * `TauCeti.AffineGrassmannian.preimage_wittFlags_piMap_wittTranslateHom`: invariance under the
   translations by `GL_n(W(k)[1/p])`.
-* `TauCeti.AffineGrassmannian.pi_map_perfectStructureMap_smul_standardChain`: the base change of the
+* `TauCeti.AffineGrassmannian.pi_map_smul_standardChain` and
+  `TauCeti.AffineGrassmannian.pi_map_perfectStructureMap_smul_standardChain`: the base change of the
   translate `g L` of the standard chain to a perfect algebra.
 * `TauCeti.AffineGrassmannian.mem_wittChainPositionLocus_iff_of_isField` and
   `TauCeti.AffineGrassmannian.isFieldwiseEmbedding_wittChainPositionLocus_ι`: the points over
@@ -54,6 +55,8 @@ of the `n`-fold product of the Witt vector affine Grassmannian.
   of perfect fields.
 * `TauCeti.AffineGrassmannian.eq_of_mem_wittChainPositionLocus`: over a nonzero ring, the loci of
   different relative positions are disjoint.
+* `TauCeti.AffineGrassmannian.wittMapGL_iwahoriWeylLift`: base change preserves the monomial lifts
+  of the elements of the Iwahori–Weyl group for the uniformizer `p`.
 
 ## References
 
@@ -69,7 +72,7 @@ open CategoryTheory CommAlgCat TauCeti.CommAlgCat TauCeti.FunctorOfPoints.Perfec
 
 namespace TauCeti.AffineGrassmannian
 
-open ProjectiveLattice
+open GeneralLinear ProjectiveLattice
 
 universe w u
 
@@ -77,6 +80,17 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [CommRing k] {n : ℕ}
   {S : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory}
 
 local notation "𝕎" => WittVector p
+
+/-- Base change along `k → S` carries the monomial lift of `w` for the unit `p` to the one over
+`S`. This is not a `simp` lemma: its left side is not in `simp` normal form, because `simp` rewrites
+the image of `p : W(k)` in `W(k)[1/p]`, which occurs in the unit, to the numeral `p`. -/
+theorem wittMapGL_iwahoriWeylLift (k S : Type*) [CommRing k] [CommRing S] [Algebra k S] {n : ℕ}
+    (w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin n)) (Fin n)) :
+    wittMapGL S (iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 k)) (p : 𝕎 k)).unit w) =
+      iwahoriWeylLift (IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away (p : 𝕎 S)) (p : 𝕎 S)).unit w := by
+  rw [wittMapGL_def, map_iwahoriWeylLift, Localization.unitsMap_awayNatCastMap_unit]
 
 variable (p k n) in
 /-- **The Witt vector affine flag variety of `GL_n`** on perfect `k`-algebras of characteristic `p`,
@@ -154,6 +168,24 @@ theorem isFieldwiseEmbedding_wittFlags_ι : IsFieldwiseEmbedding (wittFlags.{w} 
 
 /-! ### Loci of flags in a given relative position -/
 
+/-- A map `φ : S ⟶ T` of perfect `k`-algebras sends the flag `g L`, for the standard chain `L`, to
+the flag `φ(g) L` over `T`. -/
+theorem pi_map_smul_standardChain
+    {S T : (CommAlgCat.isPerfectFpAlgebra.{w} (R := k) p).FullSubcategory} (φ : S ⟶ T)
+    (g : GL (Fin n) (Localization.Away (p : 𝕎 S.obj))) :
+    (FunctorToTypes.pi fun _ : Fin n ↦ perfectAlgebraWittLatticeFunctor.{u, w} p n k).map φ
+        (fun i ↦ g • standardChain (IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)) i) =
+      fun i ↦ Matrix.GeneralLinearGroup.map
+          (Localization.awayNatCastMap p (WittVector.map (φ.hom.hom : S.obj →+* T.obj))) g •
+        standardChain (IsLocalization.Away.algebraMap_isUnit
+          (S := Localization.Away (p : 𝕎 T.obj)) (p : 𝕎 T.obj)) i := by
+  refine funext fun i ↦ (FunctorToTypes.pi_map_apply ..).trans ?_
+  rw [perfectAlgebraWittLatticeFunctor_map_apply]
+  refine (awayNatCastBaseChange_GL_smul _ _ _).trans ?_
+  rw [awayNatCastBaseChange_standardChain _ _
+    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T.obj))]
+
 /-- The structure map `S → T` of a perfect algebra `T` over a perfect `k`-algebra `S` sends the flag
 `g L`, for the standard chain `L`, to the flag `g L` over `T`. -/
 theorem pi_map_perfectStructureMap_smul_standardChain
@@ -165,10 +197,10 @@ theorem pi_map_perfectStructureMap_smul_standardChain
           (S := Localization.Away (p : 𝕎 S.obj)) (p : 𝕎 S.obj)) i) =
       fun i ↦ wittMapGL T.obj g • standardChain (IsLocalization.Away.algebraMap_isUnit
         (S := Localization.Away (p : 𝕎 T.obj)) (p : 𝕎 T.obj)) i := by
-  refine funext fun i ↦ (FunctorToTypes.pi_map_apply ..).trans <|
-    (perfectAlgebraWittLatticeFunctor_map_perfectStructureMap T _).trans ?_
-  rw [awayNatCastBaseChange_GL_smul, ← wittMapGL_def, awayNatCastBaseChange_standardChain _ _
-    (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 T.obj))]
+  have h : RingHomClass.toRingHom (perfectStructureMap T).hom.hom = algebraMap S.obj T.obj :=
+    RingHom.ext (perfectStructureMap_hom_hom_apply T)
+  rw [wittMapGL_def, ← h]
+  exact pi_map_smul_standardChain (perfectStructureMap T) g
 
 section ChainPosition
 

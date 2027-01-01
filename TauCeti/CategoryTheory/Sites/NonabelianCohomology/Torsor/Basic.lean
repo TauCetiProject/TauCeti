@@ -705,34 +705,34 @@ private lemma compatible_glueFamily {U : C} (x : P.sheaf.obj.obj (op U)) :
     glueValue_eq h _ (g₁ ≫ b₁) (g₂ ≫ b₂), ← Functor.map_comp_apply, ← Functor.map_comp_apply,
     ← op_comp, ← op_comp, hfg]
 
-variable (hY : J.CoversTop Y)
+variable {K : GrothendieckTopology C} (hQ : Presheaf.IsSheaf K Q.sheaf.obj) (hY : K.CoversTop Y)
 
 /-- The section of `Q` over `U` glued from the values `glueValue` of a section `x` of `P`. -/
 private noncomputable def glueApp {U : C} (x : P.sheaf.obj.obj (op U)) : Q.sheaf.obj.obj (op U) :=
-  ((isSheaf_iff_isSheaf_of_type J _).1 Q.sheaf.property _ (hY U)).amalgamate _
+  ((isSheaf_iff_isSheaf_of_type K _).1 hQ _ (hY U)).amalgamate _
     (compatible_glueFamily h x)
 
 include h in
 private lemma map_glueApp {U V : C} (x : P.sheaf.obj.obj (op U)) (g : V ⟶ U) {i : I}
     (b : V ⟶ Y i) :
-    Q.sheaf.obj.map g.op (glueApp h hY x) = glueValue p q (P.sheaf.obj.map g.op x) b :=
+    Q.sheaf.obj.map g.op (glueApp h hQ hY x) = glueValue p q (P.sheaf.obj.map g.op x) b :=
   (Presieve.IsSheafFor.valid_glue _ _ g ⟨i, ⟨b⟩⟩).trans (glueFamily_apply h x g b)
 
 private lemma map_glueApp_map {U U' : C} (f : U' ⟶ U) (x : P.sheaf.obj.obj (op U)) :
-    Q.sheaf.obj.map f.op (glueApp h hY x) = glueApp h hY (P.sheaf.obj.map f.op x) :=
-  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
-    rw [← Functor.map_comp_apply, ← op_comp, map_glueApp h hY x _ b, map_glueApp h hY _ g b,
+    Q.sheaf.obj.map f.op (glueApp h hQ hY x) = glueApp h hQ hY (P.sheaf.obj.map f.op x) :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ g _ b ↦ by
+    rw [← Functor.map_comp_apply, ← op_comp, map_glueApp h hQ hY x _ b, map_glueApp h hQ hY _ g b,
       ← Functor.map_comp_apply, ← op_comp]
 
 private lemma glueApp_smul {U : C} (g : G.obj.obj (op U)) (x : P.sheaf.obj.obj (op U)) :
-    glueApp h hY (g • x) = g • glueApp h hY x :=
-  hY.ext_of_sheaf Q.sheaf fun _ k _ b ↦ by
-    rw [map_glueApp h hY _ k b, Q.map_smul, map_glueApp h hY x k b, P.map_smul, glueValue,
+    glueApp h hQ hY (g • x) = g • glueApp h hQ hY x :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ k _ b ↦ by
+    rw [map_glueApp h hQ hY _ k b, Q.map_smul, map_glueApp h hQ hY x k b, P.map_smul, glueValue,
       glueValue, P.smul_sdiv_assoc, mul_smul]
 
-private lemma glueApp_apply (i : I) : glueApp h hY (p i) = q i :=
-  hY.ext_of_sheaf Q.sheaf fun _ g _ b ↦ by
-    rw [map_glueApp h hY _ g b, glueValue, h g b, Q.sdiv_smul]
+private lemma glueApp_apply (i : I) : glueApp h hQ hY (p i) = q i :=
+  hY.ext_of_sheaf ⟨Q.sheaf.obj, hQ⟩ fun _ g _ b ↦ by
+    rw [map_glueApp h hQ hY _ g b, glueValue, h g b, Q.sdiv_smul]
 
 end Glue
 
@@ -740,20 +740,22 @@ end Glue
 sections over a covering family `Y i` of two `G`-torsors `P` and `Q` whose differences agree:
 `p i / p j = q i / q j` after restriction to every object `Z` mapping to `Y i` and `Y j`. Then
 there is a morphism of torsors `P ⟶ Q`, necessarily an isomorphism (`isIso_hom`), sending each
-`p i` to `q i`. -/
-theorem exists_hom_app_eq_of_sdiv_eq {I : Type*} {Y : I → C} (hY : J.CoversTop Y)
+`p i` to `q i`. The family `Y` may be a covering for any topology `K` for which `Q` is a sheaf;
+for `K = J` take `hQ` to be `Q.sheaf.property`. -/
+theorem exists_hom_app_eq_of_sdiv_eq {K : GrothendieckTopology C}
+    (hQ : Presheaf.IsSheaf K Q.sheaf.obj) {I : Type*} {Y : I → C} (hY : K.CoversTop Y)
     (p : ∀ i, P.sheaf.obj.obj (op (Y i))) (q : ∀ i, Q.sheaf.obj.obj (op (Y i)))
     (h : ∀ ⦃Z : C⦄ ⦃i j : I⦄ (a : Z ⟶ Y i) (b : Z ⟶ Y j),
       P.sdiv (P.sheaf.obj.map a.op (p i)) (P.sheaf.obj.map b.op (p j)) =
         Q.sdiv (Q.sheaf.obj.map a.op (q i)) (Q.sheaf.obj.map b.op (q j))) :
     ∃ f : P ⟶ Q, ∀ i, f.hom.hom.app (op (Y i)) (p i) = q i :=
   ⟨{ hom := ObjectProperty.homMk
-      { app U := ↾(glueApp h hY (U := U.unop))
+      { app U := ↾(glueApp h hQ hY (U := U.unop))
         naturality U U' f := by
           ext x
-          exact (map_glueApp_map h hY f.unop x).symm }
-     map_smul U g x := glueApp_smul h hY g x },
-    glueApp_apply h hY⟩
+          exact (map_glueApp_map h hQ hY f.unop x).symm }
+     map_smul U g x := glueApp_smul h hQ hY g x },
+    glueApp_apply h hQ hY⟩
 
 section prod
 

@@ -55,6 +55,9 @@ is in general not left adjoint to restriction.
   embedding is bijective.
 * `Representation.span_range_compactInduction_compactInductionUnit_eq_top`: the `G`-translates of
   the identity-coset vectors of a spanning set of `σ` span `c-Ind_H^G σ`.
+* `Representation.IntertwiningMap.exists_compactInduction_extend`: for open subgroups `K ≤ H`, an
+  intertwiner `c-Ind_K^H σ → π|_H` extends to `c-Ind_K^G σ → π` along the intertwiner
+  `c-Ind_K^H σ → (c-Ind_K^G σ)|_H` that preserves identity-coset vectors.
 
 ## References
 
@@ -187,6 +190,69 @@ theorem span_range_compactInduction_compactInductionUnit_eq_top (hH : IsOpen (H 
   refine Submodule.span_mono ?_ hw
   rintro _ ⟨w, hw, rfl⟩
   exact ⟨(q.out, ⟨w, hw⟩), rfl⟩
+
+section Extend
+
+variable {K : Subgroup H} {τ : Representation A K W}
+
+/-- **Extending an intertwiner from an open subgroup.** Let `K ≤ H` be open subgroups of `G` and
+`τ` a smooth representation of `K`, seen as a subgroup of `H`. An intertwiner
+`p : c-Ind_K^H τ → ρ|_H` extends to `P : c-Ind_K^G τ → ρ` along the intertwiner
+`j : c-Ind_K^H τ → (c-Ind_K^G τ)|_H` that sends the identity-coset vector of each `w` to the
+identity-coset vector of `w`. -/
+theorem IntertwiningMap.exists_compactInduction_extend [IsSmooth τ] {U : Type*} [AddCommMonoid U]
+    [Module A U] {ρ : Representation A G U}
+    (p : IntertwiningMap τ.compactInduction.toRepresentation (ρ.comp H.subtype))
+    (hH : IsOpen (H : Set G)) (hK : IsOpen (K : Set H)) :
+    ∃ (P : IntertwiningMap (compactInduction (τ.comp
+          (K.equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom)).toRepresentation
+        ρ)
+      (j : IntertwiningMap τ.compactInduction.toRepresentation
+        ((compactInduction (τ.comp
+          (K.equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom)).toRepresentation
+            |>.comp H.subtype)),
+      (∀ x, P (j x) = p x) ∧ ∀ (w : W) (hK' : IsOpen (K.map H.subtype : Set G)),
+        j (compactInductionUnit hK w) = compactInductionUnit hK' w := by
+  let e := K.equivMapOfInjective H.subtype H.subtype_injective
+  have he (k : K) : (e k : G) = (k : H) := K.coe_equivMapOfInjective_apply H.subtype _ k
+  have he' (k : K.map H.subtype) : ((e.symm k : H) : G) = k := by rw [← he, e.apply_symm_apply]
+  let σ : Representation A (K.map H.subtype) W := τ.comp e.symm.toMonoidHom
+  have hK' : IsOpen (K.map H.subtype : Set G) := by
+    rw [Subgroup.coe_map]
+    exact hH.isOpenMap_subtypeVal _ hK
+  let ι := compactInductionUnit (τ := τ) hK
+  let ι' := compactInductionUnit (τ := σ) hK'
+  let φ : IntertwiningMap σ (ρ.comp (K.map H.subtype).subtype) :=
+    (p.toLinearMap ∘ₗ ι.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _ fun k w ↦ by
+      -- The composite is equivariant over `K`; `e` identifies `K` with its image in `G`.
+      have h := IntertwiningMap.isIntertwining _ _ ((p.res K.subtype).comp ι) (e.symm k) w
+      rwa [IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, IntertwiningMap.coe_res,
+        MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.subtype_apply, Subgroup.subtype_apply,
+        he'] at h
+  let ψ : IntertwiningMap τ
+      ((σ.compactInduction.toRepresentation.comp H.subtype).comp K.subtype) :=
+    ι'.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun k w ↦ by
+      have h := IntertwiningMap.isIntertwining _ _ ι' (e k) w
+      have hk : σ (e k) = τ k := congrArg τ (e.symm_apply_apply k)
+      rwa [hk, MonoidHom.comp_apply, Subgroup.subtype_apply, he] at h
+  have hφ (w : W) : φ w = p (ι w) :=
+    (LinearMap.toIntertwiningMap _ _ _ _ w).trans <| by
+      rw [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply,
+        IntertwiningMap.toLinearMap_apply]
+  have hψ (w : W) : ψ w = ι' w :=
+    (LinearMap.toIntertwiningMap _ _ _ _ w).trans (IntertwiningMap.toLinearMap_apply _ _ ι' w)
+  let P := φ.compactInductionLift hK'
+  let j := ψ.compactInductionLift hK
+  have hPj : (P.res H.subtype).comp j = p :=
+    IntertwiningMap.compactInduction_ext hK fun w hw ↦ by
+      rw [← compactInductionUnit_apply hK w hw, IntertwiningMap.comp_apply,
+        IntertwiningMap.compactInductionLift_apply_compactInductionUnit, IntertwiningMap.coe_res,
+        hψ, φ.compactInductionLift_apply_compactInductionUnit hK' w, hφ]
+  refine ⟨P, j, fun x ↦ ?_, fun w _ ↦ by
+    rw [ψ.compactInductionLift_apply_compactInductionUnit hK w, hψ]⟩
+  rw [← hPj, IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
+
+end Extend
 
 end Representation
 
