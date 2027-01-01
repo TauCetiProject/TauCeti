@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Foliation.Chart
+public import TauCeti.Geometry.Manifold.Foliation.Transversal
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
@@ -127,6 +128,30 @@ theorem exists_isGoodFoliationCover [T2Space M] [SigmaCompactSpace M]
     y ⟨(hres i hy.1).1, hsmall j hy.2⟩
 
 namespace IsGoodFoliationCover
+
+open TopologicalSpace in
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M} {r : ℕ∞ω} [Countable α]
+  {φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) r} [FiniteDimensional ℝ G] in
+/-- A countable good cover makes any transversal with finite-dimensional model space
+second countable. -/
+theorem secondCountableTopology_of_isTransversal (hc : F.IsGoodFoliationCover φ)
+    (hr : r ≠ 0) (hι : F.IsTransversal J m ι) : SecondCountableTopology N := by
+  rcases isEmpty_or_nonempty N with h | h
+  · infer_instance
+  obtain ⟨z⟩ := h
+  obtain ⟨i, hi⟩ := iUnion_eq_univ_iff.mp hc.iUnion_source (ι z)
+  let _ : IsManifold I 1 M := IsManifold.of_le (n := n + 1) le_add_self
+  obtain ⟨U, -, hz, X, hX⟩ := isContMDiffDistribution_iff.mp F.isContMDiffDistribution (ι z)
+  have := (hX.isSubbundleFrameOn.basis hz).finiteDimensional_of_finite
+  have := (Submodule.prodEquivOfIsCompl _ _ (hι.isCompl z)).finiteDimensional
+  obtain ⟨e, -⟩ := (φ i).isInvertible_mfderiv hr hi
+  have : FiniteDimensional ℝ (P × Q) := e.toLinearEquiv.finiteDimensional
+  have (j : α) : SecondCountableTopology (φ j).source :=
+    (φ j).toOpenPartialHomeomorph.secondCountableTopology_source
+  have := secondCountableTopology_of_countable_cover (fun j ↦ (φ j).open_source) hc.iUnion_source
+  exact hι.isSmoothEmbedding.isEmbedding.secondCountableTopology
 
 variable {φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
   (h : F.IsGoodFoliationCover φ)
