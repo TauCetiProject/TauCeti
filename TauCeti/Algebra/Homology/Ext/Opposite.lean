@@ -72,8 +72,11 @@ noncomputable def opAddEquiv (X Y : C) (n : ℕ) :
 
 /-- In degree zero, opposition sends a morphism to its opposite. -/
 @[simp] theorem opAddEquiv_mk₀ {X Y : C} (f : X ⟶ Y) :
-    opAddEquiv X Y 0 (mk₀ f) = mk₀ f.op :=
-  congrArg (fun g : X ⟶ Y ↦ mk₀ g.op) (addEquiv₀.apply_symm_apply f)
+    opAddEquiv X Y 0 (mk₀ f) = mk₀ f.op := by
+  -- In degree zero the composite takes the underlying morphism, reverses it and
+  -- returns its class by the inverse of `addEquiv₀`, which is `mk₀` by definition.
+  change mk₀ (addEquiv₀.{w₁} (mk₀ f)).op = mk₀ f.op
+  rw [← addEquiv₀_symm_apply f, AddEquiv.apply_symm_apply]
 
 /-- In degree zero, inverse opposition takes the underlying morphism. -/
 @[simp] theorem opAddEquiv_symm_mk₀ {X Y : C} (f : op Y ⟶ op X) :
