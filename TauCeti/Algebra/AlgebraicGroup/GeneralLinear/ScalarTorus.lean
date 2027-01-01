@@ -28,6 +28,8 @@ the universally central quotient point of the center is a scalar point
 
 * `TauCeti.GeneralLinear.weightCocharacterPoints_const_one`: the weight cocharacter with all
   weights `1` is the scalar-matrix map on points.
+* `TauCeti.GeneralLinear.scalarCoordinateMap`: the same homomorphism from the diagonalizable group
+  `D(ℤ)`; it is central by `TauCeti.GeneralLinear.isCentralPoint_scalarCoordinateMap`.
 * `TauCeti.GeneralLinear.mem_centerDefiningIdeal_iff`: a coordinate function lies in the center
   ideal of `GLₙ` exactly when it vanishes on scalar matrices.
 * `TauCeti.GeneralLinear.ker_weightCocharacter_const_one`: the center ideal of `GLₙ` is the kernel
@@ -54,6 +56,40 @@ theorem weightCocharacterPoints_const_one {A : Type w} [CommRing A] [Algebra R A
   rw [pointsMulEquiv_weightCocharacterPoints, pointsMulEquiv_scalarTorusPoints]
   ext i j
   simp [Matrix.diagonal_apply]
+
+section DiagonalizableGroup
+
+variable (R)
+
+/-- The homomorphism `𝔾ₘ → GLₙ` of scalar matrices, with `𝔾ₘ` written as the diagonalizable group
+`D(ℤ)`: the cocharacter with every weight equal to `1`, with values in the monoid algebra of
+`Multiplicative ℤ` instead of `R[T;T⁻¹]`. -/
+noncomputable def scalarCoordinateMap :
+    coordinateHopfAlgebra R n →ₐc[R] MonoidAlgebra R (Multiplicative ℤ) :=
+  (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
+    (weightCocharacter fun _ ↦ 1)
+
+variable {R n} in
+/-- On points, `scalarCoordinateMap` is the scalar-matrix map. -/
+theorem mapDomain_scalarCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
+    (t : WithConv (MonoidAlgebra R (Multiplicative ℤ) →ₐ[R] A)) :
+    BialgHom.mapDomain (scalarCoordinateMap R n) t = scalarTorusPoints n
+      (BialgHom.mapDomain (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom t) := by
+  rw [scalarCoordinateMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+    mapDomain_weightCocharacter, weightCocharacterPoints_const_one]
+
+/-- Scalar matrices are central, over every commutative ring. -/
+theorem isCentralPoint_scalarCoordinateMap :
+    HopfAlgebra.IsCentralPoint (toConv (scalarCoordinateMap R n).toAlgHom) := by
+  have h := mapDomain_scalarCoordinateMap (n := n)
+    (toConv (AlgHom.id R (MonoidAlgebra R (Multiplicative ℤ))))
+  have e : BialgHom.mapDomain (scalarCoordinateMap R n) (toConv (AlgHom.id R _)) =
+      toConv (scalarCoordinateMap R n).toAlgHom :=
+    ofConv_injective (AlgHom.ext fun x ↦ BialgHom.mapDomain_apply_apply ..)
+  rw [← e, h]
+  exact scalarTorusPoints_isCentralPoint n _
+
+end DiagonalizableGroup
 
 section Field
 

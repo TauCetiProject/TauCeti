@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.HomogeneousPolynomial.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Dual
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.TensorGenerator
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Dual
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Polynomial.TensorGenerator
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
@@ -38,6 +39,8 @@ duals.
 * `TauCeti.SpecialLinear.exists_forall_exists_isLeftResolution_tensorThickHull`: resolutions with
   bounded weights of all finite projective representations over all `R`-algebras, by one integral
   representation.
+* `TauCeti.SpecialLinear.exists_isIntegralTensorGenerator`: the same in terms of
+  `TauCeti.FGComoduleCat.IsIntegralTensorGenerator`.
 
 ## References
 
@@ -124,5 +127,19 @@ theorem exists_forall_exists_isLeftResolution_tensorThickHull :
   exact (extendScalars R A n).tensorThickHull_map_of_iso_biproduct_dual
     (fun h ↦ (h.baseChange A).corestrict _) hUd (fun x ↦ hUP (d x))
       (fun x ↦ homogeneousComoduleBaseChangeIso R A n (d x)) e
+
+/-- **`SLₙ` has an integral tensor generator.** This records the part of
+`exists_forall_exists_isLeftResolution_tensorThickHull` which makes sense for every affine group. -/
+theorem exists_isIntegralTensorGenerator :
+    ∃ U : FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n), IsIntegralTensorGenerator U := by
+  obtain ⟨U, hU, h⟩ := exists_forall_exists_isLeftResolution_tensorThickHull R n
+  refine ⟨U, hU, fun A _ _ ↦ exists_isLeftResolution_of_comp_eq_id
+    (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom.hom
+    (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).inv.hom
+    (congrArg CommHopfAlgCat.Hom.hom (coordinateHopfAlgebraBaseChangeIso.{u, u} R A n).hom_inv_id)
+    fun V hV ↦ ?_⟩
+  obtain ⟨N, K, ε, hε, hK, hKT⟩ := h A V hV
+  exact ⟨K, ε, hε, hK, exists_fg_forall_matrixCoefficientSubmodule_le_of_iso_biproduct
+    (fun d : Fin (N + 1) ↦ dual A _ (homogeneousComodule A n d)) hKT⟩
 
 end TauCeti.SpecialLinear

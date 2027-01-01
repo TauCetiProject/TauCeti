@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
+public import TauCeti.CategoryTheory.Monoidal.ListTensor
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
+import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
@@ -52,6 +54,10 @@ symmetric and exterior powers of a comodule in the Koszul complex.
 * `TauCeti.FGComoduleCat.linearlySplitThickClosure_tensor`: thick closures and tensor products. In
   particular the thick tensor hull is closed under tensor products.
 * `TauCeti.FGComoduleCat.tensorThickHull_le_iff`: the universal property of the thick tensor hull.
+* `TauCeti.FGComoduleCat.tensorThickHull_le_linearlySplitThickClosure_listTensor`: the thick tensor
+  hull of a direct sum in terms of ordered tensor products of the summands.
+* `TauCeti.FGComoduleCat.IsLinearlySplitExact.map_of_natIso`: isomorphic functors preserve the same
+  linearly split exact sequences.
 * `TauCeti.FGComoduleCat.tensorThickHull_map`: thick tensor hulls and strong monoidal functors.
 * `TauCeti.FGComoduleCat.tensorThickHull_baseChange`: change of the coefficient ring carries the
   thick tensor hull of `U` into the thick tensor hull of `A ⊗ U`.
@@ -349,6 +355,49 @@ theorem IsLinearlySplitExact.map {A : Type x} [CommRing A] {D : Type v'} [AddCom
   refine ⟨?_, ⟨T r, by rw [hF, ← comp, hr, id]⟩, ⟨T s, by rw [hF, ← comp, hs, id]⟩⟩
   rwa [← exact_toLinearMap_iff, hF, hF]
 
+section NatIso
+
+variable {𝒜 : Type*} [Category* 𝒜] {F G : 𝒜 ⥤ FGComoduleCat.{u, v, w} R C}
+
+/-- If a functor `F` to finitely generated comodules sends a sequence to an exact one, then so does
+an isomorphic functor. -/
+theorem exact_map_of_natIso (e : F ≅ G) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (h : Function.Exact (F.map f) (F.map g)) : Function.Exact (G.map f) (G.map g) :=
+  let ε (X : 𝒜) : F.obj X ≃ₗ[R] G.obj X := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (e.app X))
+  have hG {X Y : 𝒜} (f : X ⟶ Y) :
+      (G.map f).hom.toLinearMap ∘ₗ ε X = ε Y ∘ₗ (F.map f).hom.toLinearMap :=
+    LinearMap.ext fun x ↦ (ConcreteCategory.congr_hom (e.hom.naturality f) x).symm
+  exact_toLinearMap_iff.mp <|
+    .of_ladder_linearEquiv_of_exact (hG f) (hG g) (exact_toLinearMap_iff.mpr h)
+
+/-- If a functor `F` to finitely generated comodules sends `f` to a surjection, then so does an
+isomorphic functor. -/
+theorem surjective_map_of_natIso (e : F ≅ G) {X Y : 𝒜} {f : X ⟶ Y}
+    (h : Function.Surjective (F.map f)) : Function.Surjective (G.map f) := fun y ↦ by
+  obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso (e.hom.app Y)).surjective y
+  obtain ⟨x, rfl⟩ := h y
+  exact ⟨e.hom.app X x, (ConcreteCategory.congr_hom (e.hom.naturality f) x).symm⟩
+
+/-- If a functor `F` to finitely generated comodules sends a sequence to a linearly split exact one,
+then so does an isomorphic functor. -/
+theorem IsLinearlySplitExact.map_of_natIso (e : F ≅ G) {X Y Z : 𝒜} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (h : IsLinearlySplitExact (F.map f) (F.map g)) :
+    IsLinearlySplitExact (G.map f) (G.map g) := by
+  let ε (X : 𝒜) : F.obj X ≃ₗ[R] G.obj X := ComoduleCat.isoToLinearEquiv R C (incl.mapIso (e.app X))
+  have hG {X Y : 𝒜} (f : X ⟶ Y) (x : F.obj X) : G.map f (ε X x) = ε Y (F.map f x) :=
+    (ConcreteCategory.congr_hom (e.hom.naturality f) x).symm
+  obtain ⟨r, hr⟩ := h.exists_retraction
+  obtain ⟨s, hs⟩ := h.exists_section
+  refine ⟨exact_map_of_natIso e h.exact, ⟨ε X ∘ₗ r ∘ₗ (ε Y).symm, LinearMap.ext fun x ↦ ?_⟩,
+    ⟨ε Y ∘ₗ s ∘ₗ (ε Z).symm, LinearMap.ext fun z ↦ ?_⟩⟩
+  · obtain ⟨x, rfl⟩ := (ε X).surjective x
+    exact congrArg (ε X) ((congrArg r (((ε Y).symm_apply_eq).mpr (hG f x))).trans
+      (LinearMap.congr_fun hr x))
+  · exact (hG g _).trans ((congrArg (ε Z) (LinearMap.congr_fun hs _)).trans
+      ((ε Z).apply_symm_apply z))
+
+end NatIso
+
 /-- Corestriction along a morphism of coalgebras preserves linearly split exact sequences. -/
 theorem IsLinearlySplitExact.corestrict {D : Type x} [AddCommMonoid D] [Module R D] [Coalgebra R D]
     {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} (h : IsLinearlySplitExact f g)
@@ -358,6 +407,15 @@ theorem IsLinearlySplitExact.corestrict {D : Type x} [AddCommMonoid D] [Module R
   -- maps is the identity.
   h.map (FGComoduleCat.corestrict φ) id (corestrict_map_toLinearMap φ) (fun _ _ ↦ rfl)
     (exact_toLinearMap_iff.mpr h.exact)
+
+/-- A sequence of finitely generated comodules is linearly split exact if and only if its
+corestriction along a morphism of coalgebras is. -/
+theorem isLinearlySplitExact_corestrict_iff {D : Type x} [AddCommMonoid D] [Module R D]
+    [Coalgebra R D] {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y} {g : Y ⟶ Z} (φ : C →ₗc[R] D) :
+    IsLinearlySplitExact ((FGComoduleCat.corestrict φ).map f) ((FGComoduleCat.corestrict φ).map g) ↔
+      IsLinearlySplitExact f g :=
+  -- Corestriction changes neither the underlying modules nor the underlying maps.
+  ⟨fun h ↦ ⟨h.exact, h.exists_retraction, h.exists_section⟩, (·.corestrict φ)⟩
 
 /-- Base change along a map of coefficient rings preserves linearly split exact sequences. -/
 theorem IsLinearlySplitExact.baseChange {X Y Z : FGComoduleCat.{u, v, w} R C} {f : X ⟶ Y}
@@ -473,6 +531,23 @@ theorem tensorThickHull_le_iff {P : ObjectProperty (FGComoduleCat.{u, v, u} R C)
 theorem tensorPowRetractHull_le_tensorThickHull (U : FGComoduleCat.{u, v, u} R C) :
     tensorPowRetractHull U ≤ tensorThickHull U :=
   tensorPowRetractHull_le_of_tensorPow (tensorThickHull_tensorPow U)
+
+/-- **Tensor powers and words.** If `U` lies in the thick closure of the ordered tensor products of
+members of a family `Y` of comodules, for instance if `U` is a finite direct sum of members of `Y`,
+then this thick closure contains the thick tensor hull of `U`. -/
+theorem tensorThickHull_le_linearlySplitThickClosure_listTensor {ι : Type*}
+    {Y : ι → FGComoduleCat.{u, v, u} R C} {U : FGComoduleCat.{u, v, u} R C}
+    (hU : linearlySplitThickClosure (.ofObj (listTensor Y)) U) :
+    tensorThickHull U ≤ linearlySplitThickClosure (.ofObj (listTensor Y)) := by
+  have : (linearlySplitThickClosure (.ofObj (listTensor Y))).IsMonoidal :=
+    { prop_unit := le_linearlySplitThickClosure _ _ (ObjectProperty.ofObj_apply _ [])
+      prop_tensor := fun X X' hX hX' ↦ by
+        refine linearlySplitThickClosure_tensor (fun X X' hX hX' ↦ ?_) hX hX'
+        obtain ⟨l, rfl⟩ := (ObjectProperty.ofObj_iff _ _).mp hX
+        obtain ⟨m, rfl⟩ := (ObjectProperty.ofObj_iff _ _).mp hX'
+        exact ObjectProperty.prop_of_iso _ (listTensorAppendIso Y l m)
+          (le_linearlySplitThickClosure _ _ (ObjectProperty.ofObj_apply _ (l ++ m))) }
+  exact tensorThickHull_le_iff.mpr hU
 
 /-- A strong monoidal functor which preserves linearly split exact sequences carries the thick
 tensor hull of `U` into the thick tensor hull of the image of `U`. -/

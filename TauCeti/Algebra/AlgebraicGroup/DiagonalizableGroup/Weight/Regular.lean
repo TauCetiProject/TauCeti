@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Subcomodule
@@ -39,6 +40,8 @@ the regular representation are then finite in number, and with `x` all powers of
   determined by its weight submodules in the regular comodule.
 * `TauCeti.DiagonalizableGroup.weightSpace_self_one_eq_top_iff`: a homomorphism for which every
   vector of the regular representation has weight `1` is trivial.
+* `TauCeti.DiagonalizableGroup.ofConv_mul_mapDomain_apply_of_mem_weightSpace_one`: functions of
+  weight `1` are invariant under translation by `D(X)`.
 * `TauCeti.DiagonalizableGroup.coalgHom_apply_mem_weightSpace`: coalgebra morphisms preserve the
   weights of the regular comodules.
 * `TauCeti.DiagonalizableGroup.single_mem_weightSpace`: on the functions on `D(Y)`, the basis
@@ -138,6 +141,22 @@ theorem weightSpace_self_one_eq_top_iff [Monoid X] {π : C →ₐc[R] MonoidAlge
   split_ifs with hx
   · rw [hx, h]
   · exact weightSpace_eq_bot_of_eq_top h hx
+
+/-- **Functions of weight `1` are invariant under translation.** For a homomorphism `D(X) → G` of
+affine groups, a function on `G` of weight `1` takes the same value at a point `g` of `G` and at its
+product with the image of a point `t` of `D(X)`. -/
+theorem ofConv_mul_mapDomain_apply_of_mem_weightSpace_one [Monoid X] {A : Type*} [CommSemiring A]
+    [Algebra R A] {π : C →ₐc[R] MonoidAlgebra R X} {c : C} (hc : c ∈ weightSpace C π.toCoalgHom 1)
+    (g : WithConv (C →ₐ[R] A)) (t : WithConv (MonoidAlgebra R X →ₐ[R] A)) :
+    (g * BialgHom.mapDomain π t).ofConv c = g.ofConv c := by
+  rw [mem_weightSpace, Comodule.instSelf_coact] at hc
+  have key := congrArg (Algebra.TensorProduct.lift g.ofConv t.ofConv fun _ _ ↦ .all _ _) hc
+  rw [Algebra.TensorProduct.lift_tmul, ← MonoidAlgebra.one_def, map_one, mul_one] at key
+  rw [← key, AlgHom.convMul_apply]
+  generalize Coalgebra.comul (R := R) c = z
+  induction z using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul a b => simp [BialgHom.mapDomain_apply]
 
 /-- **Homomorphisms to finite group schemes.** If `X` is cancellative and has no torsion, and `C` is
 a finite module over `R`, then every homomorphism `D(X) → Spec C` is trivial. -/
