@@ -45,6 +45,8 @@ functions on the weights `H*`, the restriction evaluates a polynomial on `L*` at
 ## Main definitions
 
 * `TauCeti.killingCartanProjection H`: the Killing-orthogonal projection `L →ₗ[K] H`.
+* `TauCeti.borelCartanProjection b`: its restriction to the Borel subalgebra `𝔟 = H ⊕ n⁺`, a
+  homomorphism of Lie algebras `𝔟 →ₗ⁅K⁆ H`.
 * `TauCeti.lieCartanRestriction H`: the induced algebra map `S(L) →ₐ[K] S(H)`.
 
 ## Main results
@@ -55,6 +57,8 @@ functions on the weights `H*`, the restriction evaluates a polynomial on `L*` at
   and vanishes on the root spaces of nonzero roots.
 * `TauCeti.killingCartanProjection_lie`: `π ⁅x, z⁆ = κ(x, z) t_χ` for a root vector `x` of root `χ`,
   where `t_χ ∈ H` represents `χ`.
+* `TauCeti.killingCartanProjection_eq_zero_iff_mem_span_lie`: the kernel of the projection is
+  spanned by the brackets of elements of `H` with elements of `L`.
 * `TauCeti.killingCartanProjection_eq_zero_of_mem_negativeNilradical` and
   `TauCeti.killingCartanProjection_eq_zero_of_mem_positiveNilradical`: for a base `b` of the root
   system, the projection vanishes on both nilradicals.
@@ -181,6 +185,31 @@ theorem killingCartanProjection_eq_zero_of_mem_posFittingComp {x : L}
     (le_zeroRootSubalgebra K L H h.property) hx).symm
 
 variable {H} in
+/-- **The kernel of the projection is `[H, L]`**: it is spanned by the brackets of elements of `H`
+with elements of `L`. -/
+theorem killingCartanProjection_eq_zero_iff_mem_span_lie {x : L} :
+    killingCartanProjection H x = 0 ↔
+      x ∈ Submodule.span K {y | ∃ c : H, ∃ d : L, ⁅(c : L), d⁆ = y} := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ (Submodule.span_le (p := (killingCartanProjection H).ker)).2 ?_ hx⟩
+  · obtain ⟨c, d, hc, hd, rfl⟩ :=
+      Submodule.codisjoint_iff_exists_add_eq.1 H.isCompl_toSubmodule_posFittingComp.codisjoint x
+    lift c to H using hc
+    rw [map_add, killingCartanProjection_eq_zero_of_mem_posFittingComp hd, add_zero,
+      killingCartanProjection_coe] at hx
+    rw [hx, ZeroMemClass.coe_zero, zero_add]
+    have h1 := (posFittingComp_le_iInf_lowerCentralSeries K H _).trans (iInf_le _ 1) hd
+    rw [lowerCentralSeries_succ, lowerCentralSeries_zero, ← LieSubmodule.mem_toSubmodule,
+      LieSubmodule.lieIdeal_oper_eq_linear_span'] at h1
+    refine Submodule.span_mono ?_ h1
+    rintro _ ⟨c, -, d, -, rfl⟩
+    exact ⟨c, d, rfl⟩
+  · rintro _ ⟨c, d, rfl⟩
+    have h := killingCartanProjection_lie (H := H) (χ := 0) (x := c) (fun h ↦ by
+      rw [LinearMap.zero_apply, zero_smul]
+      exact LieSubalgebra.lie_eq_zero_of_mem h.property c.property) d
+    rw [SetLike.mem_coe, LinearMap.mem_ker, h, map_zero, smul_zero]
+
+variable {H} in
 /-- **The projection vanishes on the nonzero root spaces**: a vector in the root space of a nonzero
 `χ` is Killing-orthogonal to `H`, the root space of `0`. -/
 theorem killingCartanProjection_eq_zero_of_mem_rootSpace {χ : H → K}
@@ -241,6 +270,22 @@ theorem killingCartanProjection_eq_zero_of_mem_negativeNilradical {x : L}
 theorem killingCartanProjection_eq_zero_of_mem_positiveNilradical {x : L}
     (hx : x ∈ positiveNilradical H b) : killingCartanProjection H x = 0 :=
   killingCartanProjection_eq_zero_of_mem_rootSpaceSpan ((mem_positiveNilradical H b x).mp hx)
+
+/-- **The projection of the Borel subalgebra onto the Cartan subalgebra** `𝔟 = H ⊕ n⁺ → H` along
+`n⁺`: the restriction of `TauCeti.killingCartanProjection` to `𝔟`. It is a homomorphism of Lie
+algebras, because `⁅𝔟, 𝔟⁆ ≤ n⁺` and `H` is abelian. -/
+noncomputable def borelCartanProjection : borelSubalgebra H b →ₗ⁅K⁆ H where
+  __ := killingCartanProjection H ∘ₗ (borelSubalgebra H b).toSubmodule.subtype
+  map_lie' {x y} := (killingCartanProjection_eq_zero_of_mem_positiveNilradical b
+    (lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra H b x.property
+      y.property)).trans (trivial_lie_zero _ _ _ _).symm
+
+/-- The projection of the Borel subalgebra onto the Cartan subalgebra is the restriction of the
+Killing-orthogonal projection. -/
+@[simp]
+theorem borelCartanProjection_apply (x : borelSubalgebra H b) :
+    borelCartanProjection b x = killingCartanProjection H x :=
+  (rfl)
 
 end Nilradical
 

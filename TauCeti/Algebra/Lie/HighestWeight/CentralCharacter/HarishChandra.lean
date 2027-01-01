@@ -8,15 +8,17 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Abelian
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Parabolic.Projection
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Triangular
+-- Non-public: the projection of the Borel subalgebra onto `H`, used only in the body of the
+-- definition of the Cartan projection and in proofs.
+import TauCeti.Algebra.Lie.Killing.CartanRestriction
 -- Non-public: an element of `U(𝔟)` is congruent to its character value modulo the induced
 -- relations, used only inside the proof of the evaluation formula.
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
--- Non-public: a field of characteristic zero is infinite, which the separation below needs.
-import Mathlib.Algebra.CharZero.Infinite
--- Non-public: elements of `S(H)` are separated by their values at weights, used only to prove
--- that the projection is multiplicative on the centre.
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
+-- Non-public: an algebra homomorphism out of `U(n⁺)` which kills the generators is the
+-- augmentation, used only to compute the projection of an ordered product.
+import TauCeti.Algebra.Lie.UniversalEnveloping.Augmentation.Basic
 
 /-!
 # The Harish-Chandra projection
@@ -30,7 +32,9 @@ the two outer factors gives the **Cartan projection**
 
 `TauCeti.cartanProjection b : U(L) →ₗ[K] U(H)`,   `f h e ↦ ε(f) ε(e) h`.
 
-It is linear, and not multiplicative on all of `U(L)`. Its value on a central element `z` computes
+It is the projection `TauCeti.UniversalEnvelopingAlgebra.parabolicProjection` attached to the
+decomposition `L = n⁻ ⊕ 𝔟` and to the projection `𝔟 → H` of the Borel subalgebra along `n⁺`. It is
+linear, and not multiplicative on all of `U(L)`. Its value on a central element `z` computes
 the central character of every weight: since `H` is abelian, `U(H)` is the symmetric algebra
 `S(H)`, the algebra of polynomial functions on the weights `H*`, and
 
@@ -41,9 +45,9 @@ the central character of every weight: since `H` is abelian, `U(H)` is the symme
 reading off the coefficient of `v_λ` in `z · v_λ = χ_λ(z) v_λ` returns `ε(f) ε(e) λ(h)` summed over
 the decomposition of `z`, which is the value of `cartanProjection b z` at `λ`.
 
-Central characters are algebra homomorphisms, and a polynomial function over an infinite field is
-determined by its values, so the evaluation formula shows that the Cartan projection is
-multiplicative on the centre. This gives the **Harish-Chandra projection**
+The Cartan projection is multiplicative on the centre, where it is the relative Harish-Chandra
+homomorphism `TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom`. This gives the
+**Harish-Chandra projection**
 
 `TauCeti.hcProjection b : Z(U(L)) →ₐ[K] S(H)`,
 
@@ -79,7 +83,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieModule Module
+open _root_.LieAlgebra _root_.LieModule Module
 open scoped TensorProduct
 
 universe u v
@@ -94,17 +98,58 @@ variable (b : (IsKilling.rootSystem H).Base)
 
 /-! ### The Cartan projection -/
 
+/-- The Cartan subalgebra normalizes the negative nilradical, a sum of root spaces. -/
+private theorem lie_coe_mem_negativeNilradical (h : H) {y : L} (hy : y ∈ negativeNilradical H b) :
+    ⁅(h : L), y⁆ ∈ negativeNilradical H b :=
+  (mem_negativeNilradical H b _).mpr <| LieSubmodule.lie_mem _ (x := h)
+    ((mem_negativeNilradical H b _).mp hy)
+
+/-- Every element of `H` lifts to an element of the Borel subalgebra which normalizes the negative
+nilradical, namely itself. -/
+private theorem exists_borelCartanProjection_eq (h : H) :
+    ∃ x : borelSubalgebra H b, borelCartanProjection b x = h ∧
+      ∀ y ∈ negativeNilradical H b, ⁅(x : L), y⁆ ∈ negativeNilradical H b :=
+  ⟨⟨h, le_borelSubalgebra H b h.property⟩, by simp, fun _ ↦ lie_coe_mem_negativeNilradical b h⟩
+
 /-- **The Cartan projection** `U(L) → U(H)`: write an element of `U(L)` through the triangular
 decomposition `U(n⁻) ⊗ U(H) ⊗ U(n⁺) ≃ U(L)` and apply the augmentation to the two outer factors, so
 that an ordered product `f h e` goes to `ε(f) ε(e) h` (`TauCeti.cartanProjection_mul_mul`). It is
 linear but not multiplicative; on the centre of `U(L)` it is the Harish-Chandra projection
 `TauCeti.hcProjection`. -/
 noncomputable def cartanProjection : U L →ₗ[K] U H :=
-  (TensorProduct.lid K (U H)).toLinearMap ∘ₗ
-    TensorProduct.map (Coalgebra.counit (R := K))
-      ((TensorProduct.rid K (U H)).toLinearMap ∘ₗ
-        (Coalgebra.counit (R := K)).lTensor (U H)) ∘ₗ
-    (UniversalEnvelopingAlgebra.triangularMulEquiv H b).symm.toLinearMap
+  UniversalEnvelopingAlgebra.parabolicProjection (isCompl_negativeNilradical_borelSubalgebra H b)
+    (borelCartanProjection b)
+
+/-- The Cartan projection is the projection attached to the decomposition `L = n⁻ ⊕ 𝔟` and the
+projection of the Borel subalgebra `𝔟` onto `H`. -/
+private theorem cartanProjection_def :
+    cartanProjection b = UniversalEnvelopingAlgebra.parabolicProjection
+      (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b) :=
+  (rfl)
+
+/-- The projection of the Borel subalgebra onto `H`, extended to `U(𝔟)`, is the identity on
+`U(H)`. -/
+private theorem map_borelCartanProjection_map_cartan (h : U H) :
+    UniversalEnvelopingAlgebra.map K (borelCartanProjection b)
+      (UniversalEnvelopingAlgebra.map K (LieSubalgebra.inclusion (le_borelSubalgebra H b)) h) =
+        h := by
+  have hq : (borelCartanProjection b).comp (LieSubalgebra.inclusion (le_borelSubalgebra H b)) =
+      LieHom.id := LieHom.ext fun x ↦ by simp
+  rw [← AlgHom.comp_apply, ← UniversalEnvelopingAlgebra.map_comp, hq,
+    UniversalEnvelopingAlgebra.map_id, AlgHom.id_apply]
+
+/-- The projection of the Borel subalgebra onto `H`, extended to `U(𝔟)`, is the augmentation on
+`U(n⁺)`. -/
+private theorem map_borelCartanProjection_map_positiveNilradical (e : U (positiveNilradical H b)) :
+    UniversalEnvelopingAlgebra.map K (borelCartanProjection b)
+      (UniversalEnvelopingAlgebra.map K
+        (LieSubalgebra.inclusion (positiveNilradical_le_borelSubalgebra H b)) e) =
+      algebraMap K (U H) (Coalgebra.counit (R := K) e) := by
+  rw [← AlgHom.comp_apply]
+  refine UniversalEnvelopingAlgebra.apply_eq_algebraMap_counit_of_ι_eq_zero _ (fun x ↦ ?_) e
+  rw [AlgHom.comp_apply, UniversalEnvelopingAlgebra.map_ι, UniversalEnvelopingAlgebra.map_ι,
+    borelCartanProjection_apply, LieSubalgebra.coe_inclusion,
+    killingCartanProjection_eq_zero_of_mem_positiveNilradical b x.property, map_zero]
 
 /-- **The Cartan projection of an ordered product** `f h e`, with `f` in `U(n⁻)`, `h` in `U(H)` and
 `e` in `U(n⁺)`, is `ε(f) ε(e) h`. -/
@@ -116,7 +161,12 @@ theorem cartanProjection_mul_mul (f : U (negativeNilradical H b)) (h : U H)
           UniversalEnvelopingAlgebra.map K H.incl h *
             UniversalEnvelopingAlgebra.map K (positiveNilradical H b).incl e) =
       (Coalgebra.counit (R := K) f * Coalgebra.counit (R := K) e) • h := by
-  simp [cartanProjection, mul_smul, smul_comm (Coalgebra.counit (R := K) f)]
+  rw [← UniversalEnvelopingAlgebra.map_incl_comp_map_inclusion K (le_borelSubalgebra H b),
+    ← UniversalEnvelopingAlgebra.map_incl_comp_map_inclusion K
+      (positiveNilradical_le_borelSubalgebra H b), AlgHom.comp_apply, AlgHom.comp_apply, mul_assoc,
+    ← map_mul, cartanProjection_def, UniversalEnvelopingAlgebra.parabolicProjection_mul, map_mul,
+    map_borelCartanProjection_map_cartan, map_borelCartanProjection_map_positiveNilradical,
+    ← Algebra.commutes, ← Algebra.smul_def, smul_smul]
 
 /-- **The Cartan projection restricts to the identity on `U(H)`.** -/
 @[simp]
@@ -143,19 +193,8 @@ theorem cartanProjection_one : cartanProjection b (1 : U L) = 1 := by
 -- `ι` through `ι_apply`.
 theorem cartanProjection_ι_mul_of_mem_negativeNilradical {x : L}
     (hx : x ∈ negativeNilradical H b) (u : U L) :
-    cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K x * u) = 0 := by
-  have hι : _root_.UniversalEnvelopingAlgebra.ι K x =
-      UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl
-        (_root_.UniversalEnvelopingAlgebra.ι K (⟨x, hx⟩ : negativeNilradical H b)) := by
-    rw [UniversalEnvelopingAlgebra.map_ι, LieSubalgebra.coe_incl]
-  have key : cartanProjection b ∘ₗ LinearMap.mulLeft K (_root_.UniversalEnvelopingAlgebra.ι K x) =
-      0 := by
-    refine UniversalEnvelopingAlgebra.linearMap_ext_triangular b fun f h e ↦ ?_
-    -- `ι x * (f h e) = (ι x * f) h e` is again an ordered product
-    rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, ← mul_assoc, ← mul_assoc, hι, ← map_mul,
-      cartanProjection_mul_mul]
-    simp
-  simpa using LinearMap.congr_fun key u
+    cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K x * u) = 0 :=
+  UniversalEnvelopingAlgebra.parabolicProjection_ι_mul _ _ hx u
 
 /-- The `simp`-normal form of `cartanProjection_ι_mul_of_mem_negativeNilradical`, stated for the
 canonical generators as `simp` writes them. -/
@@ -173,18 +212,12 @@ theorem cartanProjection_ι_mul_of_mem_negativeNilradical' {x : L}
 theorem cartanProjection_mul_ι_of_mem_positiveNilradical {x : L}
     (hx : x ∈ positiveNilradical H b) (u : U L) :
     cartanProjection b (u * _root_.UniversalEnvelopingAlgebra.ι K x) = 0 := by
-  have hι : _root_.UniversalEnvelopingAlgebra.ι K x =
-      UniversalEnvelopingAlgebra.map K (positiveNilradical H b).incl
-        (_root_.UniversalEnvelopingAlgebra.ι K (⟨x, hx⟩ : positiveNilradical H b)) := by
-    rw [UniversalEnvelopingAlgebra.map_ι, LieSubalgebra.coe_incl]
-  have key : cartanProjection b ∘ₗ LinearMap.mulRight K (_root_.UniversalEnvelopingAlgebra.ι K x) =
-      0 := by
-    refine UniversalEnvelopingAlgebra.linearMap_ext_triangular b fun f h e ↦ ?_
-    -- `(f h e) * ι x = f h (e * ι x)` is again an ordered product
-    rw [LinearMap.comp_apply, LinearMap.mulRight_apply, mul_assoc, hι, ← map_mul,
-      cartanProjection_mul_mul]
-    simp
-  simpa using LinearMap.congr_fun key u
+  have h := UniversalEnvelopingAlgebra.parabolicProjection_mul_map_incl
+    (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b) u
+    (_root_.UniversalEnvelopingAlgebra.ι K ⟨x, positiveNilradical_le_borelSubalgebra H b hx⟩)
+  rwa [UniversalEnvelopingAlgebra.map_ι, UniversalEnvelopingAlgebra.map_ι, LieSubalgebra.coe_incl,
+    borelCartanProjection_apply, killingCartanProjection_eq_zero_of_mem_positiveNilradical b hx,
+    map_zero, mul_zero] at h
 
 /-- The `simp`-normal form of `cartanProjection_mul_ι_of_mem_positiveNilradical`, stated for the
 canonical generators as `simp` writes them. -/
@@ -195,42 +228,6 @@ theorem cartanProjection_mul_ι_of_mem_positiveNilradical' {x : L}
       (u * _root_.UniversalEnvelopingAlgebra.mkAlgHom K L (TensorAlgebra.ι K x)) = 0 :=
   cartanProjection_mul_ι_of_mem_positiveNilradical b hx u
 
-/-- Bracketing with a generator `h` of `H` preserves the augmentation ideal of `U(n⁻)`: moving `ι h`
-past an element `f` of `U(n⁻)` costs an element of `U(n⁻)` with augmentation zero. -/
-private theorem exists_counit_eq_zero_ι_mul_eq (h : H) (f : U (negativeNilradical H b)) :
-    ∃ g : U (negativeNilradical H b), Coalgebra.counit (R := K) g = 0 ∧
-      _root_.UniversalEnvelopingAlgebra.ι K (h : L) *
-          UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl f =
-        UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl f *
-            _root_.UniversalEnvelopingAlgebra.ι K (h : L) +
-          UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl g := by
-  induction f using UniversalEnvelopingAlgebra.induction_ι with
-  | ι y =>
-    -- the negative nilradical is a sum of root spaces, so it is stable under `ad h`
-    have hy : ⁅(h : L), (y : L)⁆ ∈ negativeNilradical H b :=
-      (mem_negativeNilradical H b _).mpr <| LieSubmodule.lie_mem _ (x := h)
-        ((mem_negativeNilradical H b _).mp y.property)
-    refine ⟨_root_.UniversalEnvelopingAlgebra.ι K (⟨_, hy⟩ : negativeNilradical H b),
-      UniversalEnvelopingAlgebra.counit_ι K _ _, ?_⟩
-    rw [UniversalEnvelopingAlgebra.map_ι, UniversalEnvelopingAlgebra.map_ι]
-    simp only [LieSubalgebra.coe_incl, LieHom.map_lie, Ring.lie_def]
-    abel
-  | algebraMap r => exact ⟨0, map_zero _, by simp [Algebra.commutes]⟩
-  | add f f' hf hf' =>
-    obtain ⟨g, hg, hfg⟩ := hf
-    obtain ⟨g', hg', hfg'⟩ := hf'
-    refine ⟨g + g', by simp [hg, hg'], ?_⟩
-    simp only [map_add, mul_add, add_mul, hfg, hfg']
-    abel
-  | mul f f' hf hf' =>
-    obtain ⟨g, hg, hfg⟩ := hf
-    obtain ⟨g', hg', hfg'⟩ := hf'
-    refine ⟨g * f' + f * g', by simp [hg, hg'], ?_⟩
-    -- move `ι h` past `f`, then past `f'`
-    rw [map_mul, ← mul_assoc, hfg, add_mul, mul_assoc, hfg']
-    simp only [map_add, map_mul]
-    noncomm_ring
-
 /-- **A generator from `H` on the left passes through the Cartan projection**:
 `cartanProjection b (ι h * u) = ι h * cartanProjection b u` for `h` in `H`. -/
 -- `simp`-normal form is `cartanProjection_ι_coe_mul'`, since `simp` unfolds `ι` through
@@ -238,32 +235,10 @@ private theorem exists_counit_eq_zero_ι_mul_eq (h : H) (f : U (negativeNilradic
 theorem cartanProjection_ι_coe_mul (h : H) (u : U L) :
     cartanProjection b (_root_.UniversalEnvelopingAlgebra.ι K (h : L) * u) =
       _root_.UniversalEnvelopingAlgebra.ι K h * cartanProjection b u := by
-  have hι : _root_.UniversalEnvelopingAlgebra.ι K (h : L) =
-      UniversalEnvelopingAlgebra.map K H.incl (_root_.UniversalEnvelopingAlgebra.ι K h) := by
-    rw [UniversalEnvelopingAlgebra.map_ι, LieSubalgebra.coe_incl]
-  have key : cartanProjection b ∘ₗ
-        LinearMap.mulLeft K (_root_.UniversalEnvelopingAlgebra.ι K (h : L)) =
-      LinearMap.mulLeft K (_root_.UniversalEnvelopingAlgebra.ι K h) ∘ₗ cartanProjection b := by
-    refine UniversalEnvelopingAlgebra.linearMap_ext_triangular b fun f k e ↦ ?_
-    obtain ⟨g, hg, hfg⟩ := exists_counit_eq_zero_ι_mul_eq b h f
-    -- `ι h * (f k e) = f (ι h * k) e + g k e`, a sum of two ordered products
-    have hmul : _root_.UniversalEnvelopingAlgebra.ι K (h : L) *
-          (UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl f *
-            UniversalEnvelopingAlgebra.map K H.incl k *
-              UniversalEnvelopingAlgebra.map K (positiveNilradical H b).incl e) =
-        UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl f *
-            UniversalEnvelopingAlgebra.map K H.incl
-              (_root_.UniversalEnvelopingAlgebra.ι K h * k) *
-              UniversalEnvelopingAlgebra.map K (positiveNilradical H b).incl e +
-          UniversalEnvelopingAlgebra.map K (negativeNilradical H b).incl g *
-            UniversalEnvelopingAlgebra.map K H.incl k *
-              UniversalEnvelopingAlgebra.map K (positiveNilradical H b).incl e := by
-      rw [← mul_assoc, ← mul_assoc, hfg, add_mul, add_mul,
-        mul_assoc _ (_root_.UniversalEnvelopingAlgebra.ι K _), hι, ← map_mul]
-    rw [LinearMap.comp_apply, LinearMap.mulLeft_apply, hmul, map_add, cartanProjection_mul_mul,
-      cartanProjection_mul_mul]
-    simp [hg]
-  simpa using LinearMap.congr_fun key u
+  have h' := UniversalEnvelopingAlgebra.parabolicProjection_ι_coe_mul
+    (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b)
+    (b := ⟨h, le_borelSubalgebra H b h.property⟩) (fun _ ↦ lie_coe_mem_negativeNilradical b h) u
+  rwa [borelCartanProjection_apply, killingCartanProjection_coe] at h'
 
 /-- The `simp`-normal form of `cartanProjection_ι_coe_mul`, stated for the canonical generators as
 `simp` writes them. -/
@@ -440,49 +415,30 @@ theorem vermaCentralCharacter_eq_lift_cartanProjection (z : Subalgebra.center K 
 
 /-! ### The Harish-Chandra projection -/
 
-/-- The value at every weight of the Cartan projection of a product of central elements is the
-product of the values. -/
-private theorem lift_cartanProjection_mul (z w : Subalgebra.center K (U L)) (lam : Dual K H) :
-    SymmetricAlgebra.lift lam ((UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H).symm
-        (cartanProjection b ((z * w : Subalgebra.center K (U L)) : U L))) =
-      SymmetricAlgebra.lift lam ((UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H).symm
-        (cartanProjection b (z : U L) * cartanProjection b (w : U L))) := by
-  rw [← vermaCentralCharacter_eq_lift_cartanProjection]
-  simp only [map_mul]
-  rw [vermaCentralCharacter_eq_lift_cartanProjection,
-    vermaCentralCharacter_eq_lift_cartanProjection]
-
 /-- **The Harish-Chandra projection** `Z(U(L)) →ₐ[K] S(H)`: the restriction to the centre of the
 Cartan projection `TauCeti.cartanProjection`, read in the symmetric algebra through
-`U(H) ≃ S(H)`, with no `ρ`-shift. It is multiplicative because its value at each weight `lam` is
-the central character `χ_lam` (`TauCeti.lift_hcProjection`), and an element of `S(H)` is determined
-by its values at all weights. -/
-noncomputable def hcProjection : Subalgebra.center K (U L) →ₐ[K] SymmetricAlgebra K H where
-  toFun z := (UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H).symm (cartanProjection b z)
-  map_one' := by
-    rw [OneMemClass.coe_one, ← map_one (UniversalEnvelopingAlgebra.map K H.incl),
-      cartanProjection_map_incl, map_one]
-  map_mul' z w := by
-    rw [← map_mul]
-    exact SymmetricAlgebra.eq_of_forall_lift_apply_eq (lift_cartanProjection_mul b z w)
-  map_zero' := by simp
-  map_add' z w := by simp
-  commutes' r := by
-    rw [Subalgebra.coe_algebraMap, Algebra.algebraMap_eq_smul_one, map_smul,
-      ← map_one (UniversalEnvelopingAlgebra.map K H.incl), cartanProjection_map_incl, map_smul,
-      map_one, Algebra.algebraMap_eq_smul_one]
+`U(H) ≃ S(H)`, with no `ρ`-shift. It is the relative Harish-Chandra homomorphism
+`TauCeti.UniversalEnvelopingAlgebra.parabolicCenterHom` of the decomposition `L = n⁻ ⊕ 𝔟`, followed
+by the inclusion of the centre of `U(H)`. -/
+noncomputable def hcProjection : Subalgebra.center K (U L) →ₐ[K] SymmetricAlgebra K H :=
+  ((UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H).symm.toAlgHom.comp
+    (Subalgebra.center K (U H)).val).comp
+      (UniversalEnvelopingAlgebra.parabolicCenterHom
+        (isCompl_negativeNilradical_borelSubalgebra H b) (borelCartanProjection b)
+        (exists_borelCartanProjection_eq b))
 
 /-- The Harish-Chandra projection of a central element is its Cartan projection, read in `S(H)`. -/
 theorem hcProjection_apply (z : Subalgebra.center K (U L)) :
     hcProjection b z =
-      (UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H).symm (cartanProjection b (z : U L)) :=
-  (rfl)
+      (UniversalEnvelopingAlgebra.symmetricAlgebraEquiv K H).symm
+        (cartanProjection b (z : U L)) := by
+  simp [hcProjection, cartanProjection_def]
 
 /-- **The central character of a weight is evaluation of the Harish-Chandra projection at that
 weight**: `χ_lam(z) = (hcProjection b z)(lam)`. -/
 @[simp]
 theorem lift_hcProjection (z : Subalgebra.center K (U L)) :
-    SymmetricAlgebra.lift lam (hcProjection b z) = vermaCentralCharacter b lam z :=
-  (vermaCentralCharacter_eq_lift_cartanProjection b lam z).symm
+    SymmetricAlgebra.lift lam (hcProjection b z) = vermaCentralCharacter b lam z := by
+  rw [hcProjection_apply, vermaCentralCharacter_eq_lift_cartanProjection]
 
 end TauCeti

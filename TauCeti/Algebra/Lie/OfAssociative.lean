@@ -62,6 +62,8 @@ If `x * x = c • 1` is a scalar, then `ad x` satisfies the cubic `(ad x)³ = 4 
 * `LieAlgebra.ad_comp_ad`: `ad x ∘ ad y` expanded into left and right multiplications.
 * `LieAlgebra.mul_mem_eigenspace_ad_add`, `LieAlgebra.eigenspace_ad_mul_le`: `ad a` is a
   derivation of the product, so the eigenvalues of `ad a` add on products.
+* `AlgHom.apply_eq_self_of_lie_eq_zero`: an endomorphism which is the identity modulo negative
+  eigenvalues of `ad a` on generators fixes the elements commuting with `a`.
 * `LieAlgebra.ad_pow_three_eq_smul_ad`: `(ad x)³ = 4 c • ad x` when `x * x = c • 1`.
 * `LieSubalgebra.ad_pow_three_eq_smul_ad`: the same cubic for `ad x` on a Lie subalgebra.
 * `LieSubalgebra.commute_coe_iff`: two elements of a Lie subalgebra of `A` commute in `A` exactly
@@ -193,6 +195,53 @@ grading: `E_μ * E_ν ≤ E_(μ + ν)`. -/
 theorem eigenspace_ad_mul_le (a : A) (μ ν : R) :
     (ad R A a).eigenspace μ * (ad R A a).eigenspace ν ≤ (ad R A a).eigenspace (μ + ν) :=
   Submodule.mul_le.mpr fun _ hx _ hy ↦ mul_mem_eigenspace_ad_add hx hy
+
+/-- Let `s` be an endomorphism of an algebra `A` whose values on a set of generators commute with
+`a`. If `x - s x` is a sum of eigenvectors of `ad a` with negative integer eigenvalues for every
+generator `x`, then `s` fixes every element commuting with `a`. -/
+theorem _root_.AlgHom.apply_eq_self_of_lie_eq_zero [IsDomain R] [CharZero R]
+    [Module.IsTorsionFree R A] {a : A} (s : A →ₐ[R] A) {S : Set A} (hS : Algebra.adjoin R S = ⊤)
+    (h0 : ∀ x ∈ S, ⁅a, s x⁆ = 0)
+    (hneg : ∀ x ∈ S, x - s x ∈ ⨆ (n : ℤ) (_ : n < 0), (ad R A a).eigenspace (n : R))
+    {u : A} (hu : ⁅a, u⁆ = 0) : s u = u := by
+  let E (n : ℤ) := (ad R A a).eigenspace (n : R)
+  let N := ⨆ (n : ℤ) (_ : n < 0), E n
+  have hE0 {x : A} : x ∈ E 0 ↔ ⁅a, x⁆ = 0 := by
+    rw [Module.End.mem_eigenspace_iff, Int.cast_zero, zero_smul, ad_apply]
+  have hle (n : ℤ) (hn : n < 0) : E n ≤ N := le_iSup₂_of_le n hn le_rfl
+  have hmul (m n : ℤ) : E m * E n ≤ E (m + n) := by
+    simpa only [E, Int.cast_add] using eigenspace_ad_mul_le a (m : R) n
+  have hNN : N * N ≤ N := by
+    simp only [N, Submodule.iSup_mul, Submodule.mul_iSup]
+    exact iSup₂_le fun m hm ↦ iSup₂_le fun n hn ↦ (hmul _ _).trans (hle _ (by omega))
+  have hN0 : N * E 0 ≤ N := by
+    simp only [N, Submodule.iSup_mul]
+    exact iSup₂_le fun n hn ↦ (hmul _ _).trans (hle _ (by omega))
+  have h0N : E 0 * N ≤ N := by
+    simp only [N, Submodule.mul_iSup]
+    exact iSup₂_le fun n hn ↦ (hmul _ _).trans (hle _ (by omega))
+  have key (v : A) : s v ∈ E 0 ∧ v - s v ∈ N := by
+    induction (hS ▸ Algebra.mem_top : v ∈ Algebra.adjoin R S) using Algebra.adjoin_induction with
+    | mem x hx => exact ⟨hE0.2 (h0 x hx), hneg x hx⟩
+    | algebraMap r =>
+      rw [AlgHom.commutes, sub_self, hE0, Ring.lie_def, Algebra.commutes, sub_self]
+      exact ⟨rfl, zero_mem _⟩
+    | add x y _ _ hx hy =>
+      rw [map_add, add_sub_add_comm]
+      exact ⟨add_mem hx.1 hy.1, add_mem hx.2 hy.2⟩
+    | mul x y _ _ hx hy =>
+      have hxy : x * y - s (x * y) = (x - s x) * (y - s y) + (x - s x) * s y + s x * (y - s y) := by
+        rw [map_mul]
+        noncomm_ring
+      rw [hxy, map_mul]
+      exact ⟨hmul 0 0 (Submodule.mul_mem_mul hx.1 hy.1), add_mem (add_mem
+        (hNN (Submodule.mul_mem_mul hx.2 hy.2)) (hN0 (Submodule.mul_mem_mul hx.2 hy.1)))
+          (h0N (Submodule.mul_mem_mul hx.1 hy.2))⟩
+  have hd : Disjoint (E 0) N :=
+    ((ad R A a).eigenspaces_iSupIndep.comp Int.cast_injective 0).mono_right
+      (iSup₂_le fun n hn ↦ le_iSup₂_of_le n hn.ne le_rfl)
+  exact (sub_eq_zero.1 (Submodule.disjoint_def.1 hd _ (sub_mem (hE0.2 hu) (key u).1)
+    (key u).2)).symm
 
 /-- **The adjoint action of a square root of a scalar.** If `x * x = c • 1`, then
 `(ad x)³ = 4 c • ad x`, that is `⁅x, ⁅x, ⁅x, y⁆⁆⁆ = 4 c • ⁅x, y⁆`. -/

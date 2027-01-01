@@ -65,7 +65,6 @@ Over an algebraically closed field the projection is onto the Weyl invariants
   finite module over the Weyl invariants, which are an algebra of finite type.
 * `TauCeti.isHomogeneous_linearInvariants`: every homogeneous component of a Weyl invariant is a
   Weyl invariant.
-* `TauCeti.isIntegral_linearInvariants`: `S(H)` is integral over the Weyl invariants `S(H)^W`.
 * `TauCeti.map_cartanEquivDual_linearInvariants`: the Killing identification `S(H) ≃ S(H*)`
   carries the Weyl invariants `S(H)^W` onto the Weyl-invariant polynomial functions on `H`.
 * `TauCeti.translation_neg_weylVector_mem_linearInvariants_iff`: translation by `-ρ` takes an
@@ -173,11 +172,6 @@ instance moduleFinite_linearInvariants :
     RootPairing.finite_weylGroup (IsKilling.rootSystem H)
   rw [linearInvariants_eq_symmetricAlgebraInvariants]
   infer_instance
-
-/-- `S(H)` is integral over the Weyl invariants `S(H)^W`. -/
-instance isIntegral_linearInvariants :
-    Algebra.IsIntegral (linearInvariants H) (_root_.SymmetricAlgebra K H) :=
-  inferInstance
 
 /-- The Weyl invariants `S(H)^W` are an algebra of finite type. -/
 instance finiteType_linearInvariants : Algebra.FiniteType K (linearInvariants H) := by

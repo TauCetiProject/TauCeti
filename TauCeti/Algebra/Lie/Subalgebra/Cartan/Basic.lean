@@ -65,14 +65,8 @@ variable {H} in
 theorem isCartanSubalgebra_comap_incl [H.IsCartanSubalgebra] {S : LieSubalgebra R L} (hS : H ≤ S) :
     (H.comap S.incl).IsCartanSubalgebra where
   nilpotent := by
-    let f : H.comap S.incl →ₗ⁅R⁆ H :=
-      { toFun x := ⟨((x : S) : L), x.property⟩
-        map_add' _ _ := rfl
-        map_smul' _ _ := rfl
-        map_lie' := rfl }
-    have hf : Function.Injective f := fun _ _ hxy ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z : H ↦ (z : L)) hxy))
-    exact hf.lieAlgebra_isNilpotent
+    rw [← ofLe_eq_comap_incl hS]
+    exact (equivOfLe hS).nilpotent_iff_equiv_nilpotent.1 inferInstance
   self_normalizing := by
     refine le_antisymm (fun x hx ↦ ?_) (le_normalizer _)
     rw [mem_comap, ← IsCartanSubalgebra.self_normalizing (H := H), mem_normalizer_iff]

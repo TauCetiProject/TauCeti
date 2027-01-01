@@ -26,7 +26,7 @@ the Killing form.
 
 * `TauCeti.isNilpotent_toEnd_of_mem_center_of_mem_derivedSeries`: a central element of `[L, L]` acts
   nilpotently on every finite-dimensional representation.
-* `TauCeti.hasCentralRadical_of_forall_traceForm_eq_zero`: the trace form criterion.
+* `TauCeti.hasCentralRadical_of_eq_zero_of_forall_traceForm_eq_zero`: the trace form criterion.
 * `TauCeti.hasCentralRadical_of_forall_mem_iff_lie_eq_zero`: the centralizer of a semisimple element
   is reductive.
 
@@ -97,7 +97,7 @@ private theorem eq_bot_of_isLieAbelian_of_le_derivedSeries
 /-- **A trace form criterion for reductivity.** A Lie algebra is reductive if it has a
 finite-dimensional representation `V` such that the only element of the derived ideal orthogonal to
 the whole algebra for the trace form of `V` is zero. -/
-theorem hasCentralRadical_of_forall_traceForm_eq_zero
+theorem hasCentralRadical_of_eq_zero_of_forall_traceForm_eq_zero
     (hV : ∀ x ∈ derivedSeries K L 1, (∀ y, traceForm K L V x y = 0) → x = 0)
     [IsNoetherian K L] : HasCentralRadical K L := by
   refine hasCentralRadical_of_radical_le K L fun x hx ↦ ?_
@@ -120,7 +120,7 @@ centralizer of `h` is given as a subalgebra `S` with this membership condition. 
 theorem hasCentralRadical_of_forall_mem_iff_lie_eq_zero [FiniteDimensional K L]
     [HasCentralRadical K L] {h : L} (hh : (ad K L h).IsSemisimple) (S : LieSubalgebra K L)
     (hS : ∀ x, x ∈ S ↔ ⁅h, x⁆ = 0) : HasCentralRadical K S := by
-  refine hasCentralRadical_of_forall_traceForm_eq_zero L fun x hx hxS ↦ Subtype.ext ?_
+  refine hasCentralRadical_of_eq_zero_of_forall_traceForm_eq_zero L fun x hx hxS ↦ Subtype.ext ?_
   have hxD : (x : L) ∈ derivedSeries K L 1 := S.incl.map_mem_derivedSeries 1 hx
   have hxZ : (x : L) ∈ center K L := by
     rw [← killingCompl_top_eq_center, LieIdeal.mem_killingCompl]

@@ -31,9 +31,9 @@ Its leading term for the PBW filtrations is the map `S(L) → S(M)` induced by t
 `L → M` which is `q` on `B` and zero on `A`. Together with symmetrization this compares the
 relative Harish-Chandra homomorphism with a homomorphism of rings of invariants `S(L)^L → S(M)^M`.
 
-No `ρ`-shift is made. For a Borel subalgebra of a split semisimple Lie algebra the corresponding
-projection is `TauCeti.cartanProjection`, which is written there for the opposite order of the
-factors.
+No `ρ`-shift is made. For a split semisimple Lie algebra `L = 𝔫⁻ ⊕ 𝔟` and the projection
+`𝔟 → H` of a Borel subalgebra onto the Cartan subalgebra, `parabolicProjection` is
+`TauCeti.cartanProjection`, and `parabolicCenterHom` is `TauCeti.hcProjection` read in `U(H)`.
 
 ## Main definitions
 
@@ -148,7 +148,7 @@ theorem parabolicProjection_mul_map_incl (u : U L) (b : U B) :
 
 /-- **Reduction modulo `A U(L)`.** A linear map on `U(L)` which vanishes on `A U(L)` takes the same
 value at `u` and at the component of `u` in `U(B)`. -/
-theorem apply_map_incl_parabolicProjection_id {P : Type*} [AddCommGroup P] [Module R P]
+theorem apply_map_incl_parabolicProjection_id {P : Type*} [AddCommMonoid P] [Module R P]
     (f : U L →ₗ[R] P) (hf : ∀ x ∈ A, ∀ u, f (ιᵤ x * u) = 0) (u : U L) :
     f (map R B.incl (parabolicProjection hAB LieHom.id u)) = f u := by
   have key : f ∘ₗ (map R B.incl).toLinearMap ∘ₗ parabolicProjection hAB LieHom.id = f := by
@@ -349,7 +349,10 @@ theorem parabolicProjection_mem_pbwFiltrationPrevious {n : ℕ} {u : U L}
     (hu : u ∈ pbwFiltrationPrevious R L n) :
     parabolicProjection hAB q u ∈ pbwFiltrationPrevious R M n := by
   cases n with
-  | zero => simp_all
+  | zero =>
+    rw [pbwFiltrationPrevious_zero, Submodule.mem_bot] at hu
+    rw [hu, map_zero]
+    exact zero_mem _
   | succ n =>
     rw [pbwFiltrationPrevious_succ] at hu ⊢
     exact parabolicProjection_mem_pbwFiltration hAB q hu
