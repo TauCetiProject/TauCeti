@@ -36,6 +36,8 @@ definition makes the following properties direct consequences of the correspondi
 volume, without Steiner's formula:
 
 * `TauCeti.intrinsicVolume_top`: `V_d(K)` is the volume of `K`, for every set `K`;
+* `TauCeti.exists_intrinsicVolume_eq_sum`: every `V_j` is a fixed linear combination of the
+  parallel volumes `vol (K + closedBall 0 i)`, `i = 0, …, d`, for every set `K`;
 * `TauCeti.intrinsicVolume_empty`: every `V_j` vanishes on the empty set;
 * `TauCeti.steinerPolynomial_image_affineIsometryEquiv`,
   `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: the Steiner polynomial and every `V_j` are
@@ -196,6 +198,22 @@ theorem eval_steinerPolynomial (K : Set E) (ε : ℝ) :
 theorem intrinsicVolume_eq_zero_of_finrank_lt {j : ℕ} (hj : finrank ℝ E < j) (K : Set E) :
     intrinsicVolume j K = 0 := by
   simp [intrinsicVolume_def, hj.not_ge]
+
+/-- Each intrinsic volume is a fixed linear combination of the parallel volumes at the nodes:
+there are coefficients `c i`, depending only on `j` and the dimension `d`, such that
+`V_j(K) = ∑_{i ≤ d} c i · vol (K + closedBall 0 i)` for every set `K`. -/
+theorem exists_intrinsicVolume_eq_sum (j : ℕ) :
+    ∃ c : ℕ → ℝ, ∀ K : Set E, intrinsicVolume j K =
+      ∑ i ∈ Finset.range (finrank ℝ E + 1), c i * volume.real (K + closedBall (0 : E) i) := by
+  by_cases hj : j ≤ finrank ℝ E
+  · refine ⟨fun i ↦ (Lagrange.basis (Finset.range (finrank ℝ E + 1)) (fun i : ℕ ↦ (i : ℝ))
+      i).coeff (finrank ℝ E - j) / (unitBallVolume (finrank ℝ E - j)).toReal, fun K ↦ ?_⟩
+    rw [intrinsicVolume_def, ite_eq_left hj, steinerPolynomial_def, Lagrange.interpolate_apply,
+      finsetSum_coeff, Finset.sum_div]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [coeff_C_mul]
+    ring
+  · exact ⟨0, fun K ↦ by simp [intrinsicVolume_eq_zero_of_finrank_lt (not_le.1 hj)]⟩
 
 /-- The intrinsic volumes of the empty set vanish. -/
 @[simp]
