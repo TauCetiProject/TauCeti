@@ -59,6 +59,7 @@ theorem isEmbedding_orbitCylinder : IsEmbedding (φ.orbitCylinder ε) :=
 
 /-- **Translating the cylinder** over an orbit by `t` in the first variable flows the point for the
 time `ε t`. -/
+@[simp]
 theorem translationFlow_orbitCylinder (t : ℝ) (x : X) :
     translationFlow ((1, 0) : ℝ × ℝ) t (φ.orbitCylinder ε x) =
       φ.orbitCylinder ε (φ (ε * t) x) :=

@@ -46,8 +46,9 @@ applies to ends `p'` and `q'` that are images of `p` and `q` without being so by
   single orbits, of the target are the images of those of the source.
 * `Flow.IsRecordEmbedding.brokenRecordsHomeomorph_mem_brokenRecordsBoundary_iff`: the homeomorphism
   matches the boundaries.
-* `Flow.IsRecordEmbedding.mapRecord_concatLevelRecords`: taking images commutes with the
-  concatenation of records.
+* `Flow.IsRecordEmbedding.mapRecord_concatLevelRecords`,
+  `Flow.IsRecordEmbedding.brokenRecordsHomeomorph_brokenRecordsComp`: taking images commutes with
+  the concatenation of records, and the homeomorphisms commute with the composition maps.
 -/
 
 public section
@@ -147,11 +148,28 @@ theorem mapRecord_concatLevelRecords (hp : a p = p') (hq : a q = q') (hr : a r =
     h.mapRecord hp hq (concatLevelRecords c hcr u v) =
       concatLevelRecords c (fun i ↦ by rw [← hr, h.end_eq]; exact hcr i)
         (h.mapRecord hp hr u) (h.mapRecord hr hq v) := by
-  obtain rfl : A' ∘ a = A := funext h.end_eq
-  subst hp hq hr
-  exact comp_concatLevelRecords hcr u v e
+  have hr' : A r = A' r' := by rw [← hr, h.end_eq]
+  funext i
+  rcases lt_or_gt_of_ne (hcr i) with hi | hi
+  · rw [mapRecord_apply, concatLevelRecords_of_gt hcr u v hi,
+      concatLevelRecords_of_gt _ _ _ (hi.trans_eq hr'), mapRecord_apply]
+  · rw [mapRecord_apply, concatLevelRecords_of_lt hcr u v hi,
+      concatLevelRecords_of_lt _ _ _ (hr'.symm.trans_lt hi), mapRecord_apply]
 
 /-! ### Images of records -/
+
+/-- A family of points on the levels which lie on the orbits of the images of the points `z j` is
+the image of a family of points on the levels which lie on the orbits of the `z j`. -/
+private theorem exists_mapRecord_eq (hp : a p = p') (hq : a q = q') {κ : Type*} {z : κ → X}
+    {w' : c ⁻¹' Ioo (A' q') (A' p') → X'}
+    (hw' : ∀ i, f' (w' i) = c i ∧ ∃ j t, φ' t (e (z j)) = w' i) :
+    ∃ w : c ⁻¹' Ioo (A q) (A p) → X, h.mapRecord hp hq w = w' ∧
+      ∀ i, f (w i) = c i ∧ ∃ j t, φ t (z j) = w i := by
+  choose hf j t ht using fun i ↦ (hw' i).imp_right (Exists.imp fun _ ↦ h.exists_flow_eq_iff.1)
+  have hlev := h.preimage_Ioo_eq (c := c) hp hq
+  refine ⟨fun i ↦ φ (t ⟨i, hlev.superset i.property⟩) (z (j ⟨i, hlev.superset i.property⟩)),
+    funext fun i ↦ (h.mapRecord_apply hp hq _ i).trans (ht i), fun i ↦ ⟨?_, _, _, rfl⟩⟩
+  rw [← h.apply_eq, ht, hf]
 
 /-- **The records of chains of orbits of the target are the images of those of the source.** -/
 theorem image_mapRecord_brokenRecords (hp : a p = p') (hq : a q = q') :
@@ -167,13 +185,9 @@ theorem image_mapRecord_brokenRecords (hp : a p = p') (hq : a q = q') :
   · obtain ⟨hpq, k, y', z', hyz', h0, hl, hw⟩ := mem_brokenRecords.1 hw'
     obtain ⟨y, z, hyz, rfl, rfl⟩ := h.exists_isOrbitChain_comp_eq
       (by rintro rfl; exact hpq (h0.symm.trans hl)) hyz'
-    choose hf j t ht using fun i ↦
-      (hw i).imp_right (Exists.imp fun _ ↦ h.exists_flow_eq_iff.1)
-    have hlev := h.preimage_Ioo_eq (c := c) (p := p) (q := q) rfl rfl
-    refine ⟨fun i ↦ φ (t ⟨i, hlev.superset i.property⟩) (z (j ⟨i, hlev.superset i.property⟩)),
-      mem_brokenRecords.2 ⟨ne_of_apply_ne a hpq, k, y, z, hyz, h.end_injective h0,
-        h.end_injective hl, fun i ↦ ⟨?_, _, _, rfl⟩⟩, funext fun i ↦ ht i⟩
-    rw [← h.apply_eq, ht, hf]
+    obtain ⟨w, rfl, hzw⟩ := h.exists_mapRecord_eq rfl rfl hw
+    exact ⟨w, mem_brokenRecords.2 ⟨ne_of_apply_ne a hpq, k, y, z, hyz, h.end_injective h0,
+      h.end_injective hl, hzw⟩, rfl⟩
 
 /-- **The records of single orbits of the target are the images of those of the source.** -/
 theorem image_mapRecord_unbrokenRecords (hp : a p = p') (hq : a q = q') :
@@ -189,12 +203,10 @@ theorem image_mapRecord_unbrokenRecords (hp : a p = p') (hq : a q = q') :
     obtain ⟨y, z, x, hx, hy, hz, rfl⟩ := h.exists_of_rel hx'
     obtain rfl := h.end_injective hy
     obtain rfl := h.end_injective hz
-    choose hf t ht using fun i ↦ (hw i).imp_right h.exists_flow_eq_iff.1
-    have hlev := h.preimage_Ioo_eq (c := c) (p := y) (q := z) rfl rfl
-    refine ⟨fun i ↦ φ (t ⟨i, hlev.superset i.property⟩) x,
-      mem_unbrokenRecords.2 ⟨ne_of_apply_ne a hpq, x, hx, fun i ↦ ⟨?_, _, rfl⟩⟩,
-      funext fun i ↦ ht i⟩
-    rw [← h.apply_eq, ht, hf]
+    obtain ⟨w, rfl, hxw⟩ := h.exists_mapRecord_eq rfl rfl (z := fun _ : Unit ↦ x)
+      fun i ↦ (hw i).imp_right fun ht ↦ ⟨(), ht⟩
+    exact ⟨w, mem_unbrokenRecords.2 ⟨ne_of_apply_ne a hpq, x, hx,
+      fun i ↦ (hxw i).imp_right (exists_const Unit).1⟩, rfl⟩
 
 /-- The image of a family of points records a chain of orbits exactly when the family does. -/
 @[simp]
@@ -232,6 +244,27 @@ theorem coe_brokenRecordsHomeomorph_apply (hp : a p = p') (hq : a q = q')
       h.mapRecord hp hq w := by
   rw [brokenRecordsHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
     IsEmbedding.homeomorphImage_apply_coe]
+
+/-- The image of the record given by the inverse homeomorphism is the original record. -/
+@[simp]
+theorem mapRecord_brokenRecordsHomeomorph_symm (hp : a p = p') (hq : a q = q')
+    (w : brokenRecords φ' f' A' R' c p' q') :
+    h.mapRecord hp hq ((h.brokenRecordsHomeomorph c hp hq).symm w).val = w.val := by
+  rw [← coe_brokenRecordsHomeomorph_apply, Homeomorph.apply_symm_apply]
+
+/-- **The homeomorphisms of the spaces of records commute with the composition maps** at an end and
+at its image. -/
+theorem brokenRecordsHomeomorph_brokenRecordsComp (hp : a p = p') (hq : a q = q') (hr : a r = r')
+    (hcr : ∀ i, c i ≠ A r) (hlt : A r ∈ Ioo (A q) (A p)) (u : brokenRecords φ f A R c p r)
+    (v : brokenRecords φ f A R c r q) :
+    h.brokenRecordsHomeomorph c hp hq (brokenRecordsComp φ f R hcr hlt (u, v)) =
+      brokenRecordsComp φ' f' R' (fun i ↦ by rw [← hr, h.end_eq]; exact hcr i)
+        (by rw [← hp, ← hq, ← hr, h.end_eq, h.end_eq, h.end_eq]; exact hlt)
+        (h.brokenRecordsHomeomorph c hp hr u, h.brokenRecordsHomeomorph c hr hq v) :=
+  Subtype.ext <| by
+    rw [coe_brokenRecordsHomeomorph_apply, coe_brokenRecordsComp_apply,
+      h.mapRecord_concatLevelRecords hp hq hr, coe_brokenRecordsComp_apply,
+      coe_brokenRecordsHomeomorph_apply, coe_brokenRecordsHomeomorph_apply]
 
 /-- **The homeomorphism of the spaces of records matches the boundaries.** -/
 theorem brokenRecordsHomeomorph_mem_brokenRecordsBoundary_iff (hp : a p = p') (hq : a q = q')

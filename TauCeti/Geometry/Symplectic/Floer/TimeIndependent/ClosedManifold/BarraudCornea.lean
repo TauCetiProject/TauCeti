@@ -139,7 +139,8 @@ theorem autonomousLevelPath_brokenTrajectorySpaceHomeomorph
         c i := by
       rw [hp', Real.coe_toNNReal _ (sub_nonneg.2 hi.2.le), sub_sub_cancel]
     rw [MoorePath.map_apply, IsAdaptedPseudoGradient.morseLevelPath_apply, hlev,
-      hti.brokenTrajectorySpaceHomeomorph_apply, mul_zero, Flow.map_zero_apply]
+      hti.brokenTrajectorySpaceHomeomorph_apply, mul_zero, Flow.map_zero_apply,
+      ContinuousMap.coe_const', ContinuousMap.const_apply]
     exact hX.morseLevelPoint_apply_level hf
       (subset_closure_range_domRestrict_preimage isOpen_Ioo hdense)
       (IsAdaptedPseudoGradient.morseBrokenTrajectorySpace_subset _ _ w.property) ⟨i, hi⟩
@@ -332,7 +333,7 @@ theorem autonomousBarraudCorneaCocycle_floerChainSystem_m_eq_loopChainMap
   rw [hti.autonomousBarraudCorneaCocycle_floerChainSystem_m hJ hωe hε hXH hX hf hnd hc hdense
     hθ hind, ← TwistingCocycle.map_m,
     hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ₀ ψ hψ hc]
-  congr 2
+  simp only [hcomp]
 
 end Cocycle
 

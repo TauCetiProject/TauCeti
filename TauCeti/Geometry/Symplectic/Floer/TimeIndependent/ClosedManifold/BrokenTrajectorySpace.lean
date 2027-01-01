@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.TrajectorySpace
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactification
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.RecordEmbedding
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The compactified Floer moduli spaces of a small autonomous Hamiltonian
@@ -33,17 +34,21 @@ match the boundaries, and the composition maps
 `brokenTrajectorySpaceHomeomorph_morseBrokenTrajectorySpaceComp`). These declarations are in the
 namespace `TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories`.
 
-The existence of such an `X` is a condition on `H`, and not only on `J₀` and `ε`. The linear part of
-an adapted field at a critical point `p` has the eigenvalues `±1`, so `J₀ X_H = ε X` forces the
-Hessian of `H` at `p` to have determinant `±ε²ⁿ` in a symplectic basis, where `2n` is the dimension
-of `M`. In particular the absolute value of this determinant is the same at all critical points. A
-generic Morse function does not satisfy this, and neither do its multiples.
+This is the case of the flow of an adapted field in the homeomorphism
+`TauCeti.SmoothTwoForm.HasTimeIndependentFloerTrajectories.brokenOrbitSpaceHomeomorph`, which holds
+for the flow of any field `X` with `J₀ X_H = ε X`, `ε > 0`, in particular for `X = J₀ X_H`, and so
+without any condition on the critical points of `H`. That `X` is adapted is used here only to speak
+of the trajectory spaces of Morse theory and of their chain systems. It is a condition on `H`, and
+not only on `J₀` and `ε`: the linear part of an adapted field at a critical point `p` has the
+eigenvalues `±1`, so `J₀ X_H = ε X` forces the Hessian of `H` at `p` to have determinant `±ε²ⁿ` in a
+symplectic basis, where `2n` is the dimension of `M`. In particular the absolute value of this
+determinant is the same at all critical points. A generic Morse function does not satisfy this, and
+neither do its multiples.
 
 For the spaces of unbroken trajectories, see
-`TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.TrajectorySpace`. The passage to
-broken trajectories uses only that points and orbits embed in loops and cylinders
-(`isRecordEmbedding_orbitCylinder`), and is an instance of `Flow.IsRecordEmbedding`. It needs `H`
-only of class `C²`; smoothness is assumed for the statements on orbits and composition maps.
+`TauCeti.Geometry.Symplectic.Floer.TimeIndependent.ClosedManifold.TrajectorySpace`. The
+homeomorphism needs `H` only of class `C²`; smoothness is assumed for the statements on orbits and
+composition maps.
 
 ## Main definitions
 
@@ -90,27 +95,22 @@ from the constant loop at `p` to the constant loop at `q`. The record `w` of a b
 corresponds to the family of the cylinders over the orbits of the points `w i`, run at speed
 `ε`.
 
-The hypotheses on `X` restrict `H`: they force `|det Hess H(p)| = ε²ⁿ` in a symplectic basis at
-every critical point `p`, where `2n` is the dimension of `M`. -/
+This is `brokenOrbitSpaceHomeomorph` for the flow of `X`. That homeomorphism does not need `X` to be
+adapted, which restricts `H`: see the introduction of this file. -/
 noncomputable def brokenTrajectorySpaceHomeomorph (hp : (fun _ ↦ p) = x₀)
     (hq : (fun _ ↦ q) = x₁) :
     hX.morseBrokenTrajectorySpace c p q ≃ₜ floerBrokenTrajectorySpace ω (fun _ ↦ H)
       (fun _ ↦ J₀.almostComplexStructureAt) c x₀ x₁ :=
-  (Homeomorph.setCongr ((hX.morseBrokenTrajectorySpace_eq_brokenOrbitSpace c p q).trans
-    (Set.ext fun _ ↦ Flow.mem_brokenOrbitSpace.trans Flow.mem_brokenRecords.symm))).trans <|
-  ((hti.isRecordEmbedding_orbitCylinder hJ hωe hH
-    hε hXH hX.isMIntegralCurve_flow).brokenRecordsHomeomorph c hp hq).trans
-  (Homeomorph.setCongr (Set.ext fun _ ↦ Flow.mem_brokenRecords.trans
-    mem_floerBrokenTrajectorySpace.symm))
+  (Homeomorph.setCongr (hX.morseBrokenTrajectorySpace_eq_brokenOrbitSpace c p q)).trans
+    (hti.brokenOrbitSpaceHomeomorph c hJ hωe hH hε hXH hX.isMIntegralCurve_flow hp hq)
 
-/-- The record of the image of a broken trajectory is the image of its record. -/
-private theorem coe_brokenTrajectorySpaceHomeomorph_eq_mapRecord (hp : (fun _ ↦ p) = x₀)
+/-- The image of a broken trajectory of `X` is its image as a broken orbit of the flow of `X`. -/
+private theorem brokenTrajectorySpaceHomeomorph_eq (hp : (fun _ ↦ p) = x₀)
     (hq : (fun _ ↦ q) = x₁) (w : hX.morseBrokenTrajectorySpace c p q) :
-    (hti.brokenTrajectorySpaceHomeomorph c hJ hωe hH hε hXH hX hp hq w).val =
-      (hti.isRecordEmbedding_orbitCylinder hJ hωe hH
-        hε hXH hX.isMIntegralCurve_flow).mapRecord hp hq w.val :=
-  (hti.isRecordEmbedding_orbitCylinder hJ hωe hH
-    hε hXH hX.isMIntegralCurve_flow).coe_brokenRecordsHomeomorph_apply hp hq _
+    hti.brokenTrajectorySpaceHomeomorph c hJ hωe hH hε hXH hX hp hq w =
+      hti.brokenOrbitSpaceHomeomorph c hJ hωe hH hε hXH hX.isMIntegralCurve_flow hp hq
+        ⟨w.val, (hX.morseBrokenTrajectorySpace_eq_brokenOrbitSpace c p q).subset w.property⟩ := by
+  rw [brokenTrajectorySpaceHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply]
 
 /-- On the level `i`, the Floer trajectory of the record `w` is the cylinder over the orbit of
 `w i`. -/
@@ -120,8 +120,7 @@ theorem brokenTrajectorySpaceHomeomorph_apply (hp : (fun _ ↦ p) = x₀)
     (i : floerLevels ω (fun _ ↦ H) c x₀ x₁) (z : ℝ × ℝ) :
     (hti.brokenTrajectorySpaceHomeomorph c hJ hωe hH hε hXH hX hp hq w).val i z =
       hX.flow (ε * z.1) (w.val ⟨i, (floerLevels_eq_of_const_eq hωe hp hq).subset i.property⟩) := by
-  rw [coe_brokenTrajectorySpaceHomeomorph_eq_mapRecord, Flow.IsRecordEmbedding.mapRecord_apply,
-    Flow.orbitCylinder_apply]
+  rw [brokenTrajectorySpaceHomeomorph_eq, brokenOrbitSpaceHomeomorph_apply]
 
 /-- On the level `i`, the broken trajectory of a record `w` of Floer trajectories is the value of
 `w i` at the origin. -/
@@ -143,17 +142,12 @@ theorem brokenTrajectorySpaceHomeomorph_mem_floerBrokenTrajectorySpaceBoundary_i
         floerBrokenTrajectorySpaceBoundary ω (fun _ ↦ H) (fun _ ↦ J₀.almostComplexStructureAt) c
           x₀ x₁ ↔
       w ∈ hX.morseBrokenTrajectorySpaceBoundary c p q := by
-  have h := hti.isRecordEmbedding_orbitCylinder hJ hωe hH hε hXH
-    hX.isMIntegralCurve_flow
-  rw [mem_floerBrokenTrajectorySpaceBoundary,
-    IsAdaptedPseudoGradient.mem_morseBrokenTrajectorySpaceBoundary, not_iff_not,
-    coe_brokenTrajectorySpaceHomeomorph_eq_mapRecord]
-  have hpq := (IsAdaptedPseudoGradient.mem_morseBrokenTrajectorySpace.1 w.property).1
-  refine (mem_floerTrajectoryRecords.trans ?_).trans
-    ((h.mapRecord_mem_unbrokenRecords_iff hp hq (w := w.val)).trans ?_)
-  · rw [Flow.mem_unbrokenRecords]
-  · refine .trans ?_ (IsAdaptedPseudoGradient.mem_orbitRecords_flow_iff.trans (and_iff_right hpq))
-    exact Flow.mem_unbrokenRecords.trans Flow.mem_orbitRecords.symm
+  rw [brokenTrajectorySpaceHomeomorph_eq,
+    brokenOrbitSpaceHomeomorph_mem_floerBrokenTrajectorySpaceBoundary_iff,
+    Flow.mem_brokenOrbitSpaceBoundary,
+    IsAdaptedPseudoGradient.mem_morseBrokenTrajectorySpaceBoundary,
+    IsAdaptedPseudoGradient.mem_orbitRecords_flow_iff,
+    and_iff_right (IsAdaptedPseudoGradient.mem_morseBrokenTrajectorySpace.1 w.property).1]
 
 /-- **The homeomorphisms commute with the composition maps**: the Floer trajectory of a composite at
 a critical point `q` is the composite, at the constant loop at `q`, of the Floer trajectories of its
@@ -173,12 +167,12 @@ theorem brokenTrajectorySpaceHomeomorph_morseBrokenTrajectorySpaceComp
         (hti.brokenTrajectorySpaceHomeomorph c hJ hωe (hH.of_le (by simp)) hε hXH hX hp hq u,
           hti.brokenTrajectorySpaceHomeomorph c hJ hωe (hH.of_le (by simp)) hε hXH hX hq hr v) :=
   Subtype.ext <| by
-    rw [coe_brokenTrajectorySpaceHomeomorph_eq_mapRecord,
-      IsAdaptedPseudoGradient.coe_morseBrokenTrajectorySpaceComp_apply]
+    rw [brokenTrajectorySpaceHomeomorph_eq, coe_brokenOrbitSpaceHomeomorph_eq_mapRecord,
+      IsAdaptedPseudoGradient.coe_morseBrokenTrajectorySpaceComp_apply,
+      Flow.IsRecordEmbedding.mapRecord_concatLevelRecords _ hp hr hq]
     refine .trans ?_ (coe_floerBrokenTrajectorySpaceOrbitComp_apply ..).symm
-    rw [coe_brokenTrajectorySpaceHomeomorph_eq_mapRecord,
-      coe_brokenTrajectorySpaceHomeomorph_eq_mapRecord]
-    exact Flow.IsRecordEmbedding.mapRecord_concatLevelRecords _ hp hr hq _ _ _
+    rw [brokenTrajectorySpaceHomeomorph_eq, brokenTrajectorySpaceHomeomorph_eq,
+      coe_brokenOrbitSpaceHomeomorph_eq_mapRecord, coe_brokenOrbitSpaceHomeomorph_eq_mapRecord]
 
 end HasTimeIndependentFloerTrajectories
 
