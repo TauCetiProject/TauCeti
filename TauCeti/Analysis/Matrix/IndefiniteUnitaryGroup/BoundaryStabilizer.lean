@@ -127,10 +127,7 @@ private theorem exists_mk_eq_toProjective_inr {g : indefiniteUnitaryGroup (Fin 1
     ∃ U : E ≃ₗᵢ[ℂ] E,
       (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) = toProjective e (.inr (U, 1)) := by
   obtain ⟨L, hL⟩ := ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv.1 h0
-  have : FiniteDimensional ℂ (E × ℂ) :=
-    (e.toLinearEquiv.trans (prodContinuousLinearEquiv 2 ℂ E ℂ).toLinearEquiv).finiteDimensional
-  have : FiniteDimensional ℂ E :=
-    Module.Finite.of_surjective (LinearMap.fst ℂ E ℂ) LinearMap.fst_surjective
+  have := finiteDimensional_of_unitarySplitting e
   -- The map `L` read in the coordinates `e`.
   let L' := e.symm.trans (L.trans e)
   have hL' (w : WithLp 2 (E × ℂ)) : L'.toLinearIsometry w = e (L (e.symm w)) := rfl
