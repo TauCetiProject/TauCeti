@@ -564,14 +564,10 @@ omit [NeZero N] in
 theorem isRegular_cuspOrbit_Gamma1 (hN : N ≠ 4) (C : ((Gamma1 N).map sl2zToPSL2R).CuspOrbit) :
     C.IsRegular ((Gamma1 N).map (SpecialLinearGroup.map (Int.castRingHom ℝ))) := by
   by_cases h : -1 ∈ Gamma1 N
-  · exact Subgroup.CuspOrbit.isRegular_of_neg_one_mem (Gamma1 N).map_mk'_map_specialLinearGroupMap
-      (Subgroup.mem_map.mpr ⟨-1, h, SpecialLinearGroup.map_neg_one _⟩) C
-  refine Subgroup.CuspOrbit.isRegular_of_forall_trace_ne_neg_two
-    (Gamma1 N).map_mk'_map_specialLinearGroupMap (fun g hg htr ↦ ?_) C
-  obtain ⟨γ, hγ, rfl⟩ := Subgroup.mem_map.mp hg
-  rw [SpecialLinearGroup.map_apply_coe, ← AddMonoidHom.map_trace, eq_intCast] at htr
+  · exact Subgroup.isRegular_cuspOrbit_of_neg_one_mem h C
+  refine Subgroup.isRegular_cuspOrbit_of_forall_trace_ne_neg_two (fun γ hγ htr ↦ ?_) C
   have hd := dvd_two_sub_trace_of_mem_Gamma1 hγ
-  rw [show (γ : Matrix (Fin 2) (Fin 2) ℤ).trace = -2 by exact_mod_cast htr] at hd
+  rw [htr] at hd
   norm_num at hd
   rw [neg_one_mem_Gamma1_iff] at h
   have hd : N ∣ 4 := by exact_mod_cast hd

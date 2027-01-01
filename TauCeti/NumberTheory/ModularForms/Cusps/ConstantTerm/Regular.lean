@@ -27,8 +27,7 @@ theorem ModularForm.constantTermAt_eq_zero_of_not_isRegular {γ : SL(2, ℤ)}
     (hγ : ¬(H.cuspOrbitOfSL2Z γ).IsRegular (H.map (map (Int.castRingHom ℝ))))
     {k : ℤ} (hk : Odd k) (f : ModularForm (H.map (mapGL ℝ)) k) :
     constantTermAt γ f = 0 := by
-  have h : -1 ∉ H := fun h ↦ hγ (Subgroup.CuspOrbit.isRegular_of_neg_one_mem
-    H.map_mk'_map_specialLinearGroupMap (Subgroup.mem_map.mpr ⟨-1, h, map_neg_one _⟩) _)
+  have h : -1 ∉ H := fun h ↦ hγ (Subgroup.isRegular_cuspOrbit_of_neg_one_mem h _)
   rw [Subgroup.isRegular_cuspOrbitOfSL2Z_iff _ h] at hγ
   obtain ⟨j, hj⟩ := not_forall.mp hγ
   exact constantTermAt_eq_zero_of_odd (Subgroup.mem_map_of_mem _ (not_not.mp hj))

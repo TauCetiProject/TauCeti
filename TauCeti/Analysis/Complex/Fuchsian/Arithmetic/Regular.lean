@@ -41,6 +41,23 @@ open scoped MatrixGroups
 
 namespace Subgroup
 
+/-- Every cusp of a subgroup of `SL(2, ℤ)` containing `-1` is regular. -/
+theorem isRegular_cuspOrbit_of_neg_one_mem {H : Subgroup SL(2, ℤ)} (hH : -1 ∈ H)
+    (C : (H.map sl2zToPSL2R).CuspOrbit) :
+    C.IsRegular (H.map (SpecialLinearGroup.map (Int.castRingHom ℝ))) :=
+  CuspOrbit.isRegular_of_neg_one_mem H.map_mk'_map_specialLinearGroupMap
+    (mem_map.mpr ⟨-1, hH, SpecialLinearGroup.map_neg_one _⟩) C
+
+/-- Every cusp of a subgroup of `SL(2, ℤ)` with no element of trace `-2` is regular. -/
+theorem isRegular_cuspOrbit_of_forall_trace_ne_neg_two {H : Subgroup SL(2, ℤ)}
+    (htr : ∀ γ ∈ H, (γ : Matrix (Fin 2) (Fin 2) ℤ).trace ≠ -2)
+    (C : (H.map sl2zToPSL2R).CuspOrbit) :
+    C.IsRegular (H.map (SpecialLinearGroup.map (Int.castRingHom ℝ))) := by
+  refine CuspOrbit.isRegular_of_forall_trace_ne_neg_two H.map_mk'_map_specialLinearGroupMap ?_ C
+  rintro _ ⟨γ, hγ, rfl⟩ heq
+  rw [SpecialLinearGroup.map_apply_coe, ← AddMonoidHom.map_trace, eq_intCast] at heq
+  exact htr γ hγ (by exact_mod_cast heq)
+
 variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
 
 /-- **The regular cusps of a subgroup of `SL(2, ℤ)` without `-1`.** For a finite-index subgroup
