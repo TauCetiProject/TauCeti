@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.RieszPotential
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.RieszPotential
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Functions whose derivative is dominated by a Besov function at the endpoint are continuous
@@ -65,12 +66,9 @@ theorem continuousOn_preciseRepresentative_of_ae_norm_le (hs : 0 < s)
     rw [eNorm_le_iff_norm_le, Pi.smul_apply, norm_smul, Complex.norm_real]
     exact hx.trans (by gcongr; exact Real.le_norm_self C)
   refine h.continuousOn_preciseRepresentative_of_rieszPotential fun x hx ↦ ?_
-  have h2 : Tendsto (fun r : ℝ ↦ 2 * r) (𝓝[>] 0) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, eventually_mem_nhdsWithin.mono fun r hr ↦ by
-      simpa using hr⟩
-    simpa using ((continuous_const_mul (2 : ℝ)).tendsto 0).mono_left nhdsWithin_le_nhds
   have hlim := ENNReal.Tendsto.const_mul (a := ‖(C : ℂ)‖ₑ)
-    ((BesovSpace.tendsto_iSup_rieszPotential_restrict_ball one_pos hp hsp hs U).comp h2)
+    ((BesovSpace.tendsto_iSup_rieszPotential_restrict_ball one_pos hp hsp hs U).comp
+      (tendsto_const_mul_nhdsGT_zero two_pos))
     (.inr eNorm_ne_top)
   rw [mul_zero] at hlim
   obtain ⟨δ, hδ, hsub⟩ := Metric.isOpen_iff.1 Ω.isOpen x hx

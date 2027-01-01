@@ -9,7 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Lp
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Basic
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Restriction.Continuity
-import TauCeti.Analysis.Normed.Operator.Mul
+import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -22,7 +22,7 @@ general only in `W^{1,d/2}(Ω)`. If this form lies in the smaller space
 `ℓ¹W^{1,d/2}(Ω) = B¹_{d/2,1}(Ω)` of restrictions (`TauCeti.BesovSpaceOn`), then `O` has a continuous
 representative on `Ω`, and its values lie in `G` at every point of `Ω`.
 
-Since `O` is unitary, `‖dO‖ ≤ √n ‖O;x‖` in the Frobenius norm. So the statement follows from
+Since `O` is unitary, `‖dO‖ = ‖O;x‖` in the Frobenius norm. So the statement follows from
 `TauCeti.BesovSpaceOn.continuousOn_preciseRepresentative_of_ae_norm_le`, which needs no regularity
 of `dO` itself.
 
@@ -74,15 +74,13 @@ theorem exists_continuousOn_ae_eq_of_rightMaurerCartan_memBesov (hs : 0 < s)
       (∀ x ∈ Ω, g x ∈ ((↑) : Matrix.unitaryGroup n ℂ → Matrix n n ℂ) '' G) ∧
       O =ᵐ[volume.restrict Ω] g := by
   have hbound : ∀ᵐ x ∂volume.restrict (Ω : Set E),
-      ‖D x‖ ≤ √(Fintype.card n) * ‖TauCeti.BesovSpaceOn.toLpCLM _ φ p 1 Ω hs a x‖ := by
+      ‖D x‖ ≤ 1 * ‖TauCeti.BesovSpaceOn.toLpCLM _ φ p 1 Ω hs a x‖ := by
     filter_upwards [hO, ha] with x ⟨g, _, hg⟩ hax
-    have hunit : (O x)⁻¹ * O x = 1 := by
-      rw [← hg, Matrix.UnitaryGroup.coe_nonsing_inv]
-      exact Matrix.UnitaryGroup.star_mul_self g
-    have hnorm : ‖O x‖ = √(Fintype.card n) :=
-      hg ▸ Matrix.frobenius_norm_of_mem_unitaryGroup _ g.property
-    rw [hax, ← hnorm]
-    exact (D x).norm_le_norm_mul_norm_precompL_mul_of_mul_eq_one hunit
+    rw [hax, one_mul]
+    refine (ContinuousLinearMap.opNorm_ext _ _ fun v ↦ ?_).le
+    rw [ContinuousLinearMap.precompL_apply, ContinuousLinearMap.mul_apply', ← hg,
+      Matrix.UnitaryGroup.coe_nonsing_inv, ← Matrix.UnitaryGroup.inv_val,
+      Matrix.UnitaryGroup.frobenius_norm_mul_right]
   have hcont := TauCeti.BesovSpaceOn.continuousOn_preciseRepresentative_of_ae_norm_le hs hp hsp hD a
     hbound
   have hae := TauCeti.MeasureTheory.ae_eq_restrict_preciseRepresentative (μ := volume) Ω.isOpen

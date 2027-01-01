@@ -34,7 +34,8 @@ not lie in the Besov space on `E`.
 * `TauCeti.BesovSpaceOn`: the space `B^s_{p,q}(Ω)`, a Banach space.
 * `TauCeti.BesovSpaceOn.restrict`: the restriction `B^s_{p,q}(E) → B^s_{p,q}(Ω)`. It is surjective,
   and two elements have the same restriction exactly when they agree as distributions on `Ω`
-  (`TauCeti.BesovSpaceOn.restrict_eq_restrict_iff`).
+  (`TauCeti.BesovSpaceOn.restrict_eq_restrict_iff`). Its kernel is `TauCeti.BesovSpace.vanishingOn`
+  (`TauCeti.BesovSpaceOn.ker_restrict`).
 * `TauCeti.BesovSpaceOn.norm_eq_iInf` and `TauCeti.BesovSpaceOn.exists_restrict_eq_and_norm_lt`:
   the norm is the infimum of the norms of the extensions.
 * `TauCeti.BesovSpaceOn.toDistribution`: the injective map to distributions on `Ω`.
@@ -140,6 +141,19 @@ theorem restrict_eq_restrict_iff {u v : BesovSpace F φ s p q} :
     ← BesovSpace.toDistr_sub, ← BesovSpace.mem_vanishingOn_iff, restrict_apply, restrict_apply]
   exact Submodule.Quotient.eq _
 
+/-- An element of `B^s_{p,q}(E)` restricts to zero on `Ω` exactly when it vanishes there as a
+distribution. -/
+@[simp]
+theorem restrict_eq_zero_iff {u : BesovSpace F φ s p q} :
+    restrict F φ s p q Ω u = 0 ↔ TemperedDistribution.toDistribution Ω u.toDistr = 0 := by
+  rw [restrict_apply, Submodule.Quotient.mk_eq_zero, BesovSpace.mem_vanishingOn_iff]
+
+variable (F φ s p q Ω) in
+/-- The kernel of the restriction to `Ω` is the subspace of elements that vanish on `Ω`. -/
+theorem ker_restrict : (restrict F φ s p q Ω).ker = BesovSpace.vanishingOn F φ s p q Ω := by
+  ext u
+  simp
+
 /-- Restriction does not increase the norm. -/
 theorem norm_restrict_apply_le (u : BesovSpace F φ s p q) : ‖restrict F φ s p q Ω u‖ ≤ ‖u‖ := by
   rw [restrict_apply]
@@ -209,10 +223,8 @@ private theorem vanishingOn_le_ker_restrict (h : Ω' ≤ Ω) :
     BesovSpace.vanishingOn F φ s p q Ω ≤ (restrict F φ s p q Ω').ker := by
   intro u hu
   rw [BesovSpace.mem_vanishingOn_iff] at hu
-  have h0 := restrict_eq_restrict_iff (Ω := Ω') (u := u) (v := 0)
-  rw [map_zero] at h0
-  exact h0.2 <| by
-    rw [← TemperedDistribution.restrictCLM_toDistribution h, hu]; simp
+  rw [ker_restrict, BesovSpace.mem_vanishingOn_iff,
+    ← TemperedDistribution.restrictCLM_toDistribution h, hu, map_zero]
 
 variable (F φ s p q) in
 /-- Restriction from `B^s_{p,q}(Ω)` to `B^s_{p,q}(Ω')` for open sets `Ω' ⊆ Ω`. -/
