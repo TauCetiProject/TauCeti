@@ -35,15 +35,25 @@ theorem integral_id_pi_eq_zero {ι : Type*} [Fintype ι] {E : ι → Type*}
   by_cases h : Integrable (fun x : ∀ i, E i ↦ x) (Measure.pi μ)
   · funext i
     rw [eval_integral (f := fun x ↦ x) (fun i ↦ h.eval i), Pi.zero_apply]
+    -- Both equivalences below leave the value of each coordinate unchanged.
+    have hsplit (x : ∀ j, E j) :
+        (MeasurableEquiv.piEquivPiSubtypeProd E (· = i) x).1 ⟨i, rfl⟩ = x i := by
+      simp
+    -- The `Fintype` instance is a variable, because instance search on `{j // j = i}` finds a
+    -- different one from the instance in `measurePreserving_piEquivPiSubtypeProd`.
+    have hone (_ : Fintype {j // j = i}) (k : {j // j = i}) :
+        ∫ y, y k ∂(Measure.pi fun j : {j // j = i} ↦ μ j) = 0 := by
+      obtain rfl := Unique.eq_default k
+      have hunique (y : ∀ j : {j // j = i}, E j) :
+          MeasurableEquiv.piUnique (fun j : {j // j = i} ↦ E j) y = y default := by
+        simp
+      refine (integral_congr_ae (.of_forall fun y ↦ (hunique y).symm)).trans ?_
+      rw [(measurePreserving_piUnique fun j : {j // j = i} ↦ μ j).integral_comp' fun x ↦ x, hμ]
     -- Split off the coordinate `i`, and integrate out the others.
-    refine ((measurePreserving_piEquivPiSubtypeProd μ (· = i)).integral_comp'
-      fun z ↦ z.1 ⟨i, rfl⟩).trans ?_
-    refine (integral_fun_fst fun y : ∀ j : {j // j = i}, E j ↦ y ⟨i, rfl⟩).trans ?_
-    have h1 : ∫ y, y ⟨i, rfl⟩ ∂(Measure.pi fun j : {j // j = i} ↦ μ j) = 0 :=
-      ((measurePreserving_piUnique fun j : {j // j = i} ↦ μ j).integral_comp' fun x ↦ x).trans
-        (hμ i)
-    convert smul_zero _
-    convert h1
+    refine (integral_congr_ae (.of_forall fun x ↦ (hsplit x).symm)).trans ?_
+    rw [(measurePreserving_piEquivPiSubtypeProd μ (· = i)).integral_comp'
+      (fun z ↦ z.1 ⟨i, rfl⟩), integral_fun_fst fun y : ∀ j : {j // j = i}, E j ↦ y ⟨i, rfl⟩,
+      hone _ ⟨i, rfl⟩, smul_zero]
   · exact integral_undef h
 
 end MeasureTheory
