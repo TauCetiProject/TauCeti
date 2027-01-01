@@ -463,30 +463,12 @@ theorem lipschitzOnWith_wordMap (u : List (ℕ × Fin d)) :
         gcongr
         exact hilbertProjectiveDist_simplexLift_le hx hx'
 
-/-- The derivative of the word map `F_u` within the ordered simplex has norm at most
-`8 (d + 1)² ρ^|u|`, where `ρ = (40 d + 39) / (40 d + 41) < 1`. -/
-theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
-    (hx : x ∈ orderedSimplex d) :
-    ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤
-      8 * (d + 1) ^ 2 * ((40 * d + 39) / (40 * d + 41)) ^ u.length := by
-  simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
-    (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
-
 /-- The contraction ratio `(40 d + 39) / (40 d + 41)` of the word maps on the ordered simplex in
 dimension `d`. -/
 noncomputable def contractionRatio (d : ℕ) : ℝ := (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41)
 
 theorem contractionRatio_def (d : ℕ) :
     contractionRatio d = (40 * (d : ℝ) + 39) / (40 * (d : ℝ) + 41) :=
-  (rfl)
-
-/-- The uniform bound `2 · 8 (d + 1)² / (1 - contractionRatio d)` for the derivatives of word delays
-on the ordered simplex in dimension `d`. -/
-noncomputable def contractionBound (d : ℕ) : ℝ :=
-  2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d)
-
-theorem contractionBound_def (d : ℕ) :
-    contractionBound d = 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d) :=
   (rfl)
 
 /-- The contraction ratio of the word maps is positive. -/
@@ -500,10 +482,30 @@ theorem contractionRatio_lt_one (d : ℕ) :
   rw [contractionRatio_def, div_lt_one (by positivity)]
   linarith
 
+/-- The derivative of the word map `F_u` within the ordered simplex has norm at most
+`8 (d + 1)² ρ^|u|`, where `ρ = contractionRatio d < 1`. -/
+theorem norm_fderivWithin_wordMap_le (u : List (ℕ × Fin d)) {x : Fin d → ℝ}
+    (hx : x ∈ orderedSimplex d) :
+    ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤
+      8 * (d + 1) ^ 2 * contractionRatio d ^ u.length := by
+  rw [contractionRatio_def]
+  simpa using (convex_orderedSimplex d).norm_fderivWithin_le_of_lipschitzOn ℝ
+    (interior_orderedSimplex_nonempty d) (subset_closure hx) (lipschitzOnWith_wordMap u)
+
+/-- The uniform bound `2 · 8 (d + 1)² / (1 - contractionRatio d)` for the derivatives of word delays
+on the ordered simplex in dimension `d`. -/
+noncomputable def contractionBound (d : ℕ) : ℝ :=
+  2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d)
+
+theorem contractionBound_def (d : ℕ) :
+    contractionBound d = 2 * (8 * ((d : ℝ) + 1) ^ 2) / (1 - contractionRatio d) :=
+  (rfl)
+
 /-- The uniform bound for the derivatives of word delays is nonnegative. -/
 theorem contractionBound_nonneg (d : ℕ) :
-    0 ≤ contractionBound d :=
-  div_nonneg (by positivity) (sub_pos.2 (contractionRatio_lt_one d)).le
+    0 ≤ contractionBound d := by
+  rw [contractionBound_def]
+  exact div_nonneg (by positivity) (sub_pos.2 (contractionRatio_lt_one d)).le
 
 /-- **Eventual uniform contraction** (Gamburd–Magee–Ronan 2019, Proposition 45): there are `D ≥ 1`
 and `0 < ρ < 1`, depending only on `d`, such that the derivative within the ordered simplex of every
@@ -513,7 +515,7 @@ theorem eventual_contraction (d : ℕ) :
     ∃ D ρ : ℝ, 1 ≤ D ∧ 0 < ρ ∧ ρ < 1 ∧ ∀ (u : List (ℕ × Fin d)), ∀ x ∈ orderedSimplex d,
       ‖fderivWithin ℝ (wordMap u) (orderedSimplex d) x‖ ≤ D * ρ ^ u.length := by
   refine ⟨8 * (d + 1) ^ 2, contractionRatio d, ?_,
-    by rw [contractionRatio_def]; positivity, ?_,
+    contractionRatio_pos d, ?_,
     fun u x hx => norm_fderivWithin_wordMap_le u hx⟩
   · nlinarith [(d.cast_nonneg : (0 : ℝ) ≤ d)]
   · exact contractionRatio_lt_one d
@@ -560,7 +562,7 @@ theorem norm_fderivWithin_wordDelay_le (u : List (ℕ × Fin d)) {x : Fin d → 
   refine (norm_fderivWithin_wordDelay_le_sum u hx).trans ?_
   have hg := geom_sum_Ico_le_of_lt_one (m := 0) (n := u.length)
     (x := contractionRatio d)
-    (by rw [contractionRatio_def]; positivity) (contractionRatio_lt_one d)
+    (contractionRatio_pos d).le (contractionRatio_lt_one d)
   rw [pow_zero, ← Finset.range_eq_Ico] at hg
   have hD : (0 : ℝ) ≤ 2 * (8 * ((d : ℝ) + 1) ^ 2) := by positivity
   refine (mul_le_mul_of_nonneg_left hg hD).trans_eq ?_

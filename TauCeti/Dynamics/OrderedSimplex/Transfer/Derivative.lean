@@ -89,7 +89,6 @@ private theorem norm_wordTermDeriv_le (u : List (ℕ × Fin d)) (s : ℂ)
         ((8 * ((d : ℝ) + 1) ^ 2) * contractionRatio d ^ u.length) := by
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
     have hw := norm_fderivWithin_wordMap_le u hx
-    rw [← contractionRatio_def] at hw
     exact mul_le_mul_of_nonneg_left hw (norm_nonneg _)
   have h₂ :
       ‖Complex.ofRealCLM.comp (fderivWithin ℝ (wordDelay u) (orderedSimplex d) x)‖ ≤ C := by
@@ -271,7 +270,6 @@ theorem norm_fderivWithin_transferOp_iterate_le {s : ℂ} (hs : 1 < s.re)
     rw [List.length_ofFn] at h
     refine h.trans_eq ?_
     dsimp [e, C, D, ρ]
-    simp only [contractionBound_def]
     ring
   rw [(transferOp_iterate_derivative hs hf m).2 w hw]
   exact tsum_of_norm_bounded
@@ -304,7 +302,7 @@ theorem exists_norm_fderivWithin_transferOp_iterate_le (d : ℕ) :
         d)])
     dsimp [D]
     linarith
-  have hρ0 : 0 < ρ := by dsimp [ρ]; rw [contractionRatio_def]; positivity
+  have hρ0 : 0 < ρ := contractionRatio_pos d
   have hρ1 : ρ < 1 := contractionRatio_lt_one d
   have hC : 0 ≤ C := contractionBound_nonneg d
   refine ⟨C, D, ρ, hC, hD, hρ0, hρ1, fun s hs f hf m => ?_⟩
