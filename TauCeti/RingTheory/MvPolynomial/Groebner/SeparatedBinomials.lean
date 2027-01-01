@@ -140,8 +140,8 @@ theorem exists_algEquiv_quotient_span_range_X_pow_sub_C
   have he : f.toLinearMap ∘ b₀ = b := by
     funext d
     rw [Function.comp_apply, AlgHom.toLinearMap_apply, basisQuotientSpanRangeXPowSubC_apply,
-      hb, ← prod_X_pow_eq_monomial, map_prod, map_prod]
-    exact Finset.prod_congr rfl fun i _ ↦ by rw [map_pow, map_pow, hval]
+      hb, MvPolynomial.monic_monomial_eq]
+    simp only [map_finsuppProd, map_pow, hval]
   have hbij : Function.Bijective f := by
     refine LinearMap.bijective_of_linearIndependent_of_span_eq_top (f := f.toLinearMap) b₀.span_eq
       ?_ ?_ <;> rw [he]

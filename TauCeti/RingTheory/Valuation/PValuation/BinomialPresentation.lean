@@ -55,9 +55,12 @@ private theorem exists_bounded_radical_monomial_basis [HenselianLocalRing V] [Fi
   obtain ⟨ι, _, n, hn, ⟨e⟩⟩ := CommGroup.equiv_prod_multiplicative_zmod_of_finite (T ⧸ H)
   let (i : ι) : NeZero (n i) := ⟨(zero_lt_one.trans (hn i)).ne'⟩
   let g := e.toMonoidHom.comp (QuotientGroup.mk' H)
+  have hg : (g : T → _) = e ∘ QuotientGroup.mk' H := by
+    simp only [g, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom]
   obtain ⟨t, c, ht, hx⟩ := e.exists_radical_generator_lifts
   have htp (i : ι) (k : ℕ) :
-      g (t i ^ k) = Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i))) := ht i k
+      g (t i ^ k) = Pi.mulSingle i (Multiplicative.ofAdd (k : ZMod (n i))) := by
+    simpa only [hg, Function.comp_apply, QuotientGroup.coe_mk'] using ht i k
   have hdegree : (∏ i, n i) = Module.finrank K L := by
     rw [← hcard, Nat.card_congr e.toEquiv, Nat.card_pi]
     exact Finset.prod_congr rfl fun i _ ↦
@@ -74,12 +77,13 @@ private theorem exists_bounded_radical_monomial_basis [HenselianLocalRing V] [Fi
     simp only [aEquiv, Equiv.trans_apply, Equiv.piCongrRight_apply,
       Pi.map_apply, Finsupp.boundedEquivPiFin_apply]
     exact congrArg Multiplicative.ofAdd (ZMod.finEquiv_apply ⟨a.val i, a.property i⟩).symm
-  have hquot : Function.Bijective ((QuotientGroup.mk' H) ∘ mon) :=
-    (e.bijective.of_comp_iff' _).mp (heq.symm ▸ aEquiv.bijective)
+  have hquot : Function.Bijective ((QuotientGroup.mk' H) ∘ mon) := by
+    apply (e.bijective.of_comp_iff' _).mp
+    simpa only [← Function.comp_assoc, ← hg, heq] using aEquiv.bijective
   obtain ⟨b, hb⟩ := hV.exists_basis_radical_of_bijective hW hVW mon (by
-    convert (hV.radicalQuotientMulEquiv hW hVW).bijective.comp hquot using 1
-    funext a
-    exact (hV.radicalQuotientMulEquiv_mk hW hVW (mon a)).symm)
+    simpa only [Function.comp_def, QuotientGroup.coe_mk',
+      ← hV.radicalQuotientMulEquiv_mk hW hVW] using
+      (hV.radicalQuotientMulEquiv hW hVW).bijective.comp hquot)
   refine ⟨ι, inferInstance, n, c, (fun i ↦ (t i).val), hn, hx, hdegree, b, fun a ↦ ?_⟩
   rw [hb, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
   simp [mon]
