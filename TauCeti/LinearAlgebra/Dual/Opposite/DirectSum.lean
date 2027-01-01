@@ -50,6 +50,12 @@ theorem restrictSummands_apply [DecidableEq ι] (f : (⨁ i, M i) →ₗ[E] Y) (
   classical
   exact congrArg f (lof_eq_of E ι M i m)
 
+/-- The map assembled from a family agrees with its component on each summand. -/
+@[simp]
+theorem restrictSummands_symm_of [DecidableEq ι] (g : ∀ i, M i →ₗ[E] Y) (i : ι) (m : M i) :
+    (restrictSummands D E M Y).symm g (DirectSum.of M i m) = g i m := by
+  rw [← restrictSummands_apply D E, LinearEquiv.apply_symm_apply]
+
 variable (k X : Type*) [Semiring k] [Module k Y] [SMulCommClass E k Y]
   [AddCommMonoid X] [Module D X]
 
@@ -68,5 +74,13 @@ def restrictCurried :
 @[simp]
 theorem restrictCurried_apply (f : X →ₗ[D] (⨁ i, M i) →ₗ[E] Y) (x : X) :
     restrictCurried D E M Y k X f x = restrictSummands D E M Y (f x) := (rfl)
+
+/-- Evaluating the inverse at `x` assembles the component maps `g x`. -/
+@[simp]
+theorem restrictCurried_symm_apply (g : X →ₗ[D] ∀ i, M i →ₗ[E] Y) (x : X) :
+    (restrictCurried D E M Y k X).symm g x = (restrictSummands D E M Y).symm (g x) := by
+  apply (restrictSummands D E M Y).injective
+  rw [← restrictCurried_apply D E M Y k X, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
 
 end TauCeti.OppositeDual
