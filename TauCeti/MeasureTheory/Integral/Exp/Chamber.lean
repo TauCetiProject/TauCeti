@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Integral.PreimagePi
 
 /-!
 # Exponential integrals over simplicial chambers
@@ -93,22 +93,21 @@ theorem setIntegral_exp_neg_sum_basis (μ : Measure V) [μ.IsAddHaarMeasure]
   have he (v i) : β i v = e v i := by simp [e]
   have h_emb : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
   -- In coordinates `μ` is a multiple of Lebesgue measure, and the unit cube gives the factor.
-  have h_map := isAddLeftInvariant_eq_smul (μ.map e) volume
-  set J := addHaarScalarFactor (μ.map e) volume
+  let J := addHaarScalarFactor (μ.map e) volume
+  have h_map : μ.map e = (J : ENNReal) • Measure.pi fun _ ↦ volume :=
+    isAddLeftInvariant_eq_smul (μ.map e) volume
   have hJ : μ.real {v | ∀ i, β i v ∈ Icc 0 1} = J := by
-    have h_box : {v | ∀ i, β i v ∈ Icc (0 : ℝ) 1} = e ⁻¹' Icc 0 1 := by
+    have h_box : {v | ∀ i, β i v ∈ Icc (0 : ℝ) 1} = e ⁻¹' univ.pi fun _ ↦ Icc 0 1 := by
       ext v
       simp [he, Pi.le_def, forall_and]
-    rw [h_box, ← map_measureReal_apply h_emb.measurable measurableSet_Icc, h_map]
-    simp [measureReal_def, Real.volume_Icc_pi]
+    rw [measureReal_def, h_box, h_emb.measure_preimage_pi_eq h_map]
+    simp
   calc ∫ v in {v | ∀ i, t i < β i v}, Real.exp (-∑ i, c i * β i v) ∂μ
     _ = ∫ v in e ⁻¹' univ.pi fun i ↦ Ioi (t i), ∏ i, Real.exp (-c i * e v i) ∂μ := by
       simp [he, ← Real.exp_sum, Set.preimage, Set.mem_pi]
     _ = J * ∏ i, ∫ x in Ioi (t i), Real.exp (-c i * x) := by
-      rw [← h_emb.setIntegral_map (fun x ↦ ∏ i, Real.exp (-c i * x i)), h_map,
-        Measure.restrict_smul, integral_smul_nnreal_measure, volume_pi, restrict_pi_pi,
-        integral_fintype_prod_eq_prod (fun i x ↦ Real.exp (-c i * x)), NNReal.smul_def,
-        smul_eq_mul]
+      rw [h_emb.setIntegral_preimage_pi_eq h_map (fun i x ↦ Real.exp (-c i * x)),
+        ENNReal.coe_toReal, smul_eq_mul]
     _ = _ := by
       rw [hJ]
       congr! 2 with i

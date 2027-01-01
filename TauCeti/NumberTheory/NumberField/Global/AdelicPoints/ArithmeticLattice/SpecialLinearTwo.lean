@@ -104,7 +104,8 @@ private theorem map_globalPointsSL2_realPointsToPSL2 :
   rw [realPointsToPSL2_toMonoidHom, ← Subgroup.map_map, globalPointsSL2,
     ContinuousMulEquiv.toMulEquiv_eq_coe, SpecialLinear.coe_pointsContinuousMulEquiv,
     AdelicPoints.map_map_rationalToReal_globalPoints_specialLinear_empty,
-    RingHom.ext_int (RingHom.comp _ _), range_psl2zToPSL2R_eq_map_range]
+    RingHom.ext_int ((algebraMap ℚ ℝ).comp (algebraMap ℤ ℚ)) (Int.castRingHom ℝ),
+    range_psl2zToPSL2R_eq_map_range]
 
 end TauCeti
 

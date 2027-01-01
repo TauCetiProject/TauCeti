@@ -53,6 +53,8 @@ theorem IsSArithmetic.isLattice_map_rationalToReal_specialLinear {n : ℕ}
     (Γ.map (rationalToReal ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n))).IsLattice μ := by
   have hcomm := hΓ.commensurable <| (SIntegerModel.specialLinear ℚ n
     (∅ : Set (HeightOneSpectrum ℤ))).isSArithmetic_globalPoints subset_rfl
+  -- `SpecialLinear.coe_pointsContinuousMulEquiv` is about the coercion to `≃*`. Here the coercion
+  -- goes directly to homomorphisms.
   have h : (SpecialLinear.pointsContinuousMulEquiv ℚ ℝ n :
         WithConv (SpecialLinear.coordinateHopfAlgebra ℚ n →ₐ[ℚ] ℝ) →*
           Matrix.SpecialLinearGroup (Fin n) ℝ) = SpecialLinear.pointsMulEquiv (A := ℝ) ℚ n := by
@@ -60,7 +62,8 @@ theorem IsSArithmetic.isLattice_map_rationalToReal_specialLinear {n : ℕ}
     exact SpecialLinear.pointsContinuousMulEquiv_apply n g
   rw [(hcomm.map (rationalToReal ℚ (SpecialLinear.coordinateHopfAlgebra ℚ n))).isLattice_iff,
     ← (SpecialLinear.pointsContinuousMulEquiv ℚ ℝ n).isLattice_map_iff (ν := Measure.haar), h,
-    map_map_rationalToReal_globalPoints_specialLinear_empty, RingHom.ext_int (RingHom.comp _ _)]
+    map_map_rationalToReal_globalPoints_specialLinear_empty,
+    RingHom.ext_int ((algebraMap ℚ ℝ).comp (algebraMap ℤ ℚ)) (Int.castRingHom ℝ)]
   exact Matrix.SpecialLinearGroup.isLattice_range_map_intCast Measure.haar
 
 end TauCeti.AdelicPoints
