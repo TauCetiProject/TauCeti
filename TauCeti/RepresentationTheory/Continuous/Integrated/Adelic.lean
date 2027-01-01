@@ -157,20 +157,10 @@ theorem adelicIntegratedOperator_tmul (a : LieTestFunction I G) (f : compactlySu
           (continuous_restrict_apply hπ (.prodMk_left 1)) μ a ∘L
         locallyConstantIntegratedOperator (π.restrict (.inr G Gf))
           (continuous_restrict_apply hπ (.prodMk_right 1)) m f := by
-  ext v
-  have hint := integrable_compactlySupported_smul π hπ (μ.prod m)
-    (AdelicTestFunction.toCompactlySupportedContinuousMap I G Gf (a ⊗ₜ[ℂ] f)) v
-  simp only [coe_toCompactlySupportedContinuousMap] at hint
-  rw [adelicIntegratedOperator_apply, integral_prod _ hint, ContinuousLinearMap.comp_apply,
-    lieIntegratedOperator_apply]
-  congr 1 with g
-  rw [locallyConstantIntegratedOperator_eq_integratedOperatorCc, integratedOperatorCc_apply,
-    ← ContinuousLinearMap.integral_comp_comm _ (integrable_compactlySupported_smul
-      (π.restrict (.inr G Gf))
-      (continuous_restrict_apply hπ (.prodMk_right 1)) m _ v), ← integral_smul]
-  refine integral_congr_ae (.of_forall fun h ↦ ?_)
-  have hπ' : π (g, h) v = π (g, 1) (π (1, h) v) := by rw [← mul_apply_eq_comp, ← map_mul]; simp
-  simp [mul_smul, hπ']
+  simpa only [adelicIntegratedOperator_eq_integratedOperatorCc,
+    lieIntegratedOperator_eq_integratedOperatorCc,
+    locallyConstantIntegratedOperator_eq_integratedOperatorCc] using
+    integratedOperatorCc_eq_comp_of_prod π hπ μ m fun _ _ ↦ by simp
 
 /-- The two operators in `adelicIntegratedOperator_tmul` commute: `π(a ⊗ f) = π(f) ∘ π(a)`. -/
 theorem adelicIntegratedOperator_tmul' (a : LieTestFunction I G)

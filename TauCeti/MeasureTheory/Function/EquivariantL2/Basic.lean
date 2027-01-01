@@ -332,6 +332,14 @@ theorem toEquivariantL2_eq_zero_iff (hf : IsEquivariantL2 ω ρ f) :
   rw [← toEquivariantL2_zero (.zero ω ρ), hf.toEquivariantL2_eq_iff]
   rfl
 
+/-- For the zero measure the space `L²(H \ X, ω; 0)` is zero. -/
+instance _root_.TauCeti.EquivariantL2.subsingleton_zero :
+    Subsingleton (EquivariantL2 ω (0 : Measure (orbitRel.Quotient H X)) E) where
+  allEq u v := by
+    induction u using EquivariantL2.induction_on with | h f hf => ?_
+    induction v using EquivariantL2.induction_on with | h g hg => ?_
+    simp [hf.toEquivariantL2_eq_iff hg]
+
 /-- Finite sums of functions in the space lie in the space. -/
 protected theorem sum {ι : Type*} (s : Finset ι) {f : ι → X → E}
     (hf : ∀ i ∈ s, IsEquivariantL2 ω ρ (f i)) : IsEquivariantL2 ω ρ (∑ i ∈ s, f i) :=

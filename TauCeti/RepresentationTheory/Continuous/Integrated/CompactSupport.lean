@@ -45,9 +45,12 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.integratedOperatorCc_apply`: `π(f) v = ∫ g, f g • π g v ∂μ`.
 * `ContRepresentation.norm_integratedOperatorCc_le`: `‖π(f)‖ ≤ C * ∫ ‖f‖ dμ` when `‖π g‖ ≤ C` on
   the support of `f`.
-* `ContRepresentation.exists_integratedOperatorCc_apply_ne_zero`: if `G` is locally
-  compact and regular and `μ` is positive on nonempty open sets, no nonzero vector is annihilated by
-  every `π(f)`.
+* `ContRepresentation.map_eq_zero_of_forall_integratedOperatorCc`,
+  `ContRepresentation.exists_integratedOperatorCc_apply_ne_zero`: if `G` is locally compact and
+  regular and `μ` is positive on nonempty open sets, a bounded operator that kills every `π(f) v`
+  kills `v`. In particular no nonzero vector is annihilated by every `π(f)`.
+* `ContRepresentation.integratedOperatorCc_eq_comp_of_prod`: for a representation of `G × H`, a
+  product of a function on `G` and a function on `H` acts by the composition of their operators.
 * `ContRepresentation.comp_integratedOperatorCc`, `ContRepresentation.integratedOperatorCc_comp`:
   `π h ∘ π(f)` is the operator of a left translate of `f` if left translation by `h` preserves `μ`,
   and `π(f) ∘ π h` is that of a right translate if right translation by `h` preserves `μ`.
@@ -60,6 +63,8 @@ operator is `ContRepresentation.integratedOperatorL1`.
 * `ContRepresentation.integratedOperatorCc_mem_adjoin_range`: on a Hilbert space, the operators
   `π(f)` lie in the von Neumann algebra that the operators `π g` generate.
 * `ContIntertwiningMap.comp_integratedOperatorCc`: intertwining maps commute with the operators.
+* `ContRepresentation.integratedOperatorCc_restrict`: compatibility with restriction along a
+  measure-preserving continuous homomorphism.
 * `ContRepresentation.coe_integratedOperatorCc_subrepresentation`: on a closed invariant subspace,
   the integrated operator is the restriction of `π(f)`.
 
@@ -147,18 +152,40 @@ theorem _root_.ContIntertwiningMap.comp_integratedOperatorCc {W : Type*} [Normed
   simp [T.toContinuousLinearMap_apply, T.isIntertwining]
 
 /-- **Nondegeneracy.** On a locally compact regular monoid with a measure that is positive on
+nonempty open sets, a bounded operator `T` that kills all the vectors `π(f) v` kills `v`. -/
+theorem map_eq_zero_of_forall_integratedOperatorCc [RegularSpace G] [LocallyCompactSpace G]
+    [μ.IsOpenPosMeasure] {W : Type*} [NormedAddCommGroup W] [NormedSpace 𝕜 W] (T : V →L[𝕜] W)
+    {v : V} (h : ∀ f : C_c(G, 𝕜), T (integratedOperatorCc π hπ μ f v) = 0) : T v = 0 := by
+  by_contra hv
+  obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) hv
+  obtain ⟨f, hf⟩ := ((φ ∘L T).continuous.comp
+    (hπ v)).exists_compactlySupported_integral_mul_ne_zero (μ := μ) (x₀ := 1) (by simpa using hφ)
+  have h0 := congrArg φ (h f)
+  rw [integratedOperatorCc_apply, ← ContinuousLinearMap.comp_apply,
+    ← (φ ∘L T).integral_comp_comm (integrable_compactlySupported_smul π hπ μ f v), map_zero] at h0
+  exact hf (by simpa using h0)
+
+/-- **Nondegeneracy.** On a locally compact regular monoid with a measure that is positive on
 nonempty open sets, no nonzero vector is annihilated by all the operators `π(f)`. -/
 theorem exists_integratedOperatorCc_apply_ne_zero [RegularSpace G] [LocallyCompactSpace G]
     [μ.IsOpenPosMeasure] {v : V} (hv : v ≠ 0) :
     ∃ f : C_c(G, 𝕜), integratedOperatorCc π hπ μ f v ≠ 0 := by
-  obtain ⟨φ, hφ⟩ := SeparatingDual.exists_ne_zero (R := 𝕜) hv
-  obtain ⟨f, hf⟩ := (φ.continuous.comp (hπ v)).exists_compactlySupported_integral_mul_ne_zero
-    (μ := μ) (x₀ := 1) (by simpa using hφ)
-  refine ⟨f, fun h ↦ hf ?_⟩
-  have h0 := congrArg φ h
-  rw [integratedOperatorCc_apply, ← φ.integral_comp_comm
-    (integrable_compactlySupported_smul π hπ μ f v), map_zero] at h0
-  simpa using h0
+  contrapose! hv
+  exact map_eq_zero_of_forall_integratedOperatorCc π hπ μ (.id 𝕜 V) hv
+
+/-- **Restriction.** If a continuous homomorphism `φ : H → G` sends the measure `ν` to `μ`, and `f`
+and `f ∘ φ` have compact support, then `f ∘ φ` acts on the restriction of `π` to `H` as `f` acts on
+`π`. -/
+theorem integratedOperatorCc_restrict {H : Type*} [Monoid H] [TopologicalSpace H]
+    [MeasurableSpace H] [OpensMeasurableSpace H] {ν : Measure H} [IsFiniteMeasureOnCompacts ν]
+    {φ : H →* G} (hφ : Continuous φ) (hν : MeasurePreserving φ ν μ) {f : C_c(G, 𝕜)} {f' : C_c(H, 𝕜)}
+    (hf : ∀ h, f' h = f (φ h)) :
+    integratedOperatorCc (π.restrict φ) (continuous_restrict_apply hπ hφ) ν f' =
+      integratedOperatorCc π hπ μ f := by
+  ext v
+  rw [integratedOperatorCc_apply, integratedOperatorCc_apply, ← hν.map_eq, integral_map
+    hν.aemeasurable (hν.map_eq ▸ (integrable_compactlySupported_smul π hπ μ f v).1)]
+  simp [hf]
 
 /-- **Invariant subspaces.** On a closed subspace `W` invariant under `π`, the integrated operator
 of the subrepresentation is the restriction of `π(f)`. -/
@@ -175,6 +202,38 @@ theorem coe_integratedOperatorCc_subrepresentation {W : Submodule 𝕜 V} [Compl
       (ι.comp_integratedOperatorCc μ (continuous_subrepresentation_apply hπ) hπ f) w
 
 end Monoid
+
+section Prod
+
+variable {𝕜 G H V : Type*} [RCLike 𝕜] [Monoid G] [TopologicalSpace G] [MeasurableSpace G]
+  [OpensMeasurableSpace G] [Monoid H] [TopologicalSpace H] [MeasurableSpace H]
+  [OpensMeasurableSpace H] [SecondCountableTopologyEither G H] [NormedAddCommGroup V]
+  [NormedSpace 𝕜 V] [NormedSpace ℝ V] [CompleteSpace V] (π : ContRepresentation 𝕜 (G × H) V)
+  (hπ : ∀ v, Continuous fun p ↦ π p v) (μ : Measure G) [IsFiniteMeasureOnCompacts μ] [SFinite μ]
+  (m : Measure H) [IsFiniteMeasureOnCompacts m] [SFinite m]
+
+/-- **A product of functions in separate variables acts by the composition of the two operators**:
+if `f (g, h) = a g * b h`, then `π(f) = π(a) ∘ π(b)` for a representation `π` of `G × H` and the
+product measure. -/
+theorem integratedOperatorCc_eq_comp_of_prod {a : C_c(G, 𝕜)} {b : C_c(H, 𝕜)} {f : C_c(G × H, 𝕜)}
+    (hf : ∀ g h, f (g, h) = a g * b h) :
+    integratedOperatorCc π hπ (μ.prod m) f =
+      integratedOperatorCc (π.restrict (.inl G H))
+          (continuous_restrict_apply hπ (.prodMk_left 1)) μ a ∘L
+        integratedOperatorCc (π.restrict (.inr G H))
+          (continuous_restrict_apply hπ (.prodMk_right 1)) m b := by
+  ext v
+  rw [integratedOperatorCc_apply, integral_prod _ (integrable_compactlySupported_smul π hπ _ f v),
+    ContinuousLinearMap.comp_apply, integratedOperatorCc_apply]
+  congr 1 with g
+  rw [integratedOperatorCc_apply, ← ContinuousLinearMap.integral_comp_comm _
+    (integrable_compactlySupported_smul (π.restrict (.inr G H))
+      (continuous_restrict_apply hπ (.prodMk_right 1)) m _ v), ← integral_smul]
+  refine integral_congr_ae (.of_forall fun h ↦ ?_)
+  have hπ' : π (g, h) v = π (g, 1) (π (1, h) v) := by rw [← mul_apply_eq_comp, ← map_mul]; simp
+  simp [hf, mul_smul, hπ']
+
+end Prod
 
 section Group
 

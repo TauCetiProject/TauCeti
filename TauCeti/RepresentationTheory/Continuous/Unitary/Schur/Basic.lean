@@ -63,6 +63,11 @@ invariant subspace lies in the commutant.
 * `ContRepresentation.IsTopologicallyIrreducible.exists_norm_apply_sq_eq_of_ne_zero`: a nonzero
   bounded intertwining map from an irreducible unitary representation on a Hilbert space to a
   unitary representation satisfies `‖T v‖² = c ‖v‖²` for a constant `c > 0`.
+* `ContRepresentation.IsTopologicallyIrreducible.exists_antilipschitzWith_of_ne_zero`: such a map is
+  bounded below.
+* `ContRepresentation.IsTopologicallyIrreducible.continuous_apply_of_ne_zero`: an irreducible
+  unitary representation with a nonzero bounded intertwining map to a strongly continuous unitary
+  representation is strongly continuous.
 * `ContRepresentation.IsTopologicallyIrreducible.isClosed_range_and_unitarilyEquivalent`: a nonzero
   bounded intertwining map `T` from an irreducible unitary representation to a unitary
   representation has closed range, and its source is unitarily equivalent to that range.
@@ -253,6 +258,29 @@ theorem exists_norm_apply_sq_eq_of_ne_zero (hirr : π.IsTopologicallyIrreducible
           T.isIntertwining]
   exact ⟨c, hc, fun v ↦ by
     simpa [hS] using ContinuousLinearMap.norm_apply_sq_of_adjoint_comp_eq_smul h v⟩
+
+omit [CompleteSpace W] in
+/-- A nonzero bounded intertwining map from a topologically irreducible unitary representation on a
+Hilbert space to a unitary representation is bounded below. -/
+theorem exists_antilipschitzWith_of_ne_zero (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) {T : ContIntertwiningMap π σ} (hT : T ≠ 0) :
+    ∃ K, AntilipschitzWith K T := by
+  obtain ⟨c, hc, h⟩ := hirr.exists_norm_apply_sq_eq_of_ne_zero hπ hσ hT
+  refine ⟨Real.toNNReal (√c)⁻¹, T.toContinuousLinearMap.antilipschitz_of_bound fun v ↦ ?_⟩
+  have hv : ‖T v‖ = √c * ‖v‖ := by
+    rw [← Real.sqrt_sq (norm_nonneg (T v)), h, Real.sqrt_mul hc.le, Real.sqrt_sq (norm_nonneg v)]
+  rw [Real.coe_toNNReal _ (by positivity), ContIntertwiningMap.toContinuousLinearMap_apply, hv,
+    inv_mul_cancel_left₀ (Real.sqrt_pos.2 hc).ne']
+
+omit [CompleteSpace W] in
+/-- A topologically irreducible unitary representation on a Hilbert space with a nonzero bounded
+intertwining map to a strongly continuous unitary representation is strongly continuous. -/
+theorem continuous_apply_of_ne_zero [TopologicalSpace G] (hirr : π.IsTopologicallyIrreducible)
+    (hπ : π.IsUnitary) (hσ : σ.IsUnitary) (hc : ∀ w, Continuous fun g ↦ σ g w)
+    {T : ContIntertwiningMap π σ} (hT : T ≠ 0) (v : H) : Continuous fun g ↦ π g v := by
+  obtain ⟨K, hK⟩ := hirr.exists_antilipschitzWith_of_ne_zero hπ hσ hT
+  refine (hK.isInducing T.toContinuousLinearMap.continuous).continuous_iff.2 ?_
+  simpa [Function.comp_def, T.isIntertwining] using hc (T v)
 
 omit [CompleteSpace W] in
 /-- A nonzero bounded intertwining map `T` from a topologically irreducible unitary representation

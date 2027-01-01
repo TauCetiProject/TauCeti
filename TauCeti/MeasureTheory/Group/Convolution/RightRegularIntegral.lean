@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
+import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
@@ -67,6 +70,8 @@ convolution almost everywhere.
   σ-finiteness of `μ`.
 * `TauCeti.continuous_integral_smul_apply_mul`: for an integrable `e : G → 𝕜` and an essentially
   bounded `F : G → E` (`MemLp F ∞ μ`), the convolution `g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous.
+* `TauCeti.continuous_integral_smul_apply_mul_of_hasCompactSupport`: the same for a continuous `e`
+  with compact support and a locally integrable `F`.
 * `TauCeti.equicontinuous_integral_smul_apply_mul`: for an integrable `e` with compact support, the
   convolutions of functions `F i` that are uniformly bounded on compact sets are equicontinuous.
 
@@ -312,6 +317,31 @@ theorem continuous_integral_smul_apply_mul [IsLocallyFiniteMeasure μ]
   rw [hF_eq]
   exact hF.lipschitzWith_integral_L1_smul.continuous.comp
     (Lp.continuous_leftTranslation_apply (𝕜 := 𝕜) ENNReal.one_ne_top (he.toL1 e))
+
+omit [FirstCountableTopology G] in
+open Pointwise in
+/-- **Convolution of a continuous function of compact support with a locally integrable function is
+continuous.** For `e` continuous of compact support and `F` locally integrable, the function
+`g ↦ ∫ t, e t • F (g * t) ∂μ` is continuous. -/
+theorem continuous_integral_smul_apply_mul_of_hasCompactSupport [LocallyCompactSpace G]
+    {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedSpace ℝ E] {e : G → 𝕜} {F : G → E} (he : Continuous e) (hes : HasCompactSupport e)
+    (hF : LocallyIntegrable F μ) : Continuous fun g ↦ ∫ t, e t • F (g * t) ∂μ := by
+  have h (g : G) : ∫ t, e t • F (g * t) ∂μ = ∫ t, e (g⁻¹ * t) • F t ∂μ := by
+    simpa using integral_mul_left_eq_self (μ := μ) (fun t ↦ e (g⁻¹ * t) • F t) g
+  simp only [h]
+  refine continuous_iff_continuousAt.2 fun a ↦ ?_
+  -- For `g` in a compact neighbourhood `K` of `a`, the integrand vanishes outside `K * tsupport e`.
+  obtain ⟨K, hK, ha⟩ := exists_compact_mem_nhds a
+  have hKe := hK.mul hes.isCompact
+  have hcont : ContinuousOn (fun g t ↦ e (g⁻¹ * t)).uncurry (K ×ˢ Set.univ) :=
+    (he.comp (by fun_prop : Continuous fun p : G × G ↦ p.1⁻¹ * p.2)).continuousOn
+  have := continuousOn_integral_bilinear_of_locally_integrable_of_compact_support
+    (ContinuousLinearMap.lsmul 𝕜 𝕜 (E := E)).flip hKe hcont (fun g t hg ht ↦ by
+      by_contra h0
+      exact ht ⟨g, hg, g⁻¹ * t, subset_tsupport e h0, by simp⟩) (hF.integrableOn_isCompact hKe)
+  simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply] at this
+  exact this.continuousAt ha
 
 omit [FirstCountableTopology G] in
 open Pointwise Topology in
