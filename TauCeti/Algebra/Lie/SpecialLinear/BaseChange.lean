@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
@@ -19,7 +20,9 @@ gives a homomorphism `sl n A → sl n B` of Lie algebras over `R` (`LieAlgebra.S
 For a commutative `R`-algebra `B`, the extension of scalars `B ⊗[R] sl n R` of the Lie algebra of
 trace-zero matrices over `R` is the Lie algebra `sl n B`, by `b ⊗ x ↦ b x`
 (`LieAlgebra.SpecialLinear.baseChangeEquiv`). This needs no hypothesis on `R` or on the matrix size:
-a matrix unit `Eᵢᵢ` splits the trace, so `sl n R` is a direct summand of the matrices.
+a matrix unit `Eᵢᵢ` splits the trace, so `sl n R` is a direct summand of the matrices. The
+isomorphism is natural in `B` (`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_map`) and commutes with
+the derivations of `B` (`LieAlgebra.SpecialLinear.coe_baseChangeEquiv_ofDerivation`).
 -/
 
 public section
@@ -136,6 +139,31 @@ theorem coe_baseChangeEquiv_tmul (b : B) (x : sl n R) :
 theorem baseChangeEquiv_one_tmul (x : sl n R) :
     baseChangeEquiv R B n (1 ⊗ₜ x) = map (Algebra.ofId R B) x :=
   Subtype.ext (by rw [coe_baseChangeEquiv_tmul, one_smul, coe_map_ofId])
+
+/-- **Naturality in the coefficient algebra**: for a homomorphism `g : B → B'` of `R`-algebras, the
+matrix over `B'` of the image of `u` under `B ⊗ sl n R → B' ⊗ sl n R` is obtained by applying `g` to
+the entries of the matrix of `u`. -/
+theorem coe_baseChangeEquiv_map {B' : Type*} [CommRing B'] [Algebra R B'] (g : B →ₐ[R] B')
+    (u : B ⊗[R] sl n R) :
+    (baseChangeEquiv R B' n (ExtendScalars.map g LieHom.id u) : Matrix n n B') =
+      (baseChangeEquiv R B n u : Matrix n n B).map g := by
+  induction u with
+  | add u v hu hv => simp only [map_add, AddMemClass.coe_add, hu, hv, Matrix.map_add _ (map_add g)]
+  | tmul b x =>
+    ext i j
+    simp
+
+/-- The matrix of the derivative of `a` is the entrywise derivative of the matrix of `a`. -/
+theorem coe_baseChangeEquiv_ofDerivation (δ : Derivation R B B)
+    (a : B ⊗[R] sl n R) :
+    (baseChangeEquiv R B n (Lie.Derivation.ofDerivation _ δ a)).val =
+      (baseChangeEquiv R B n a).val.map δ := by
+  induction a with
+  | add a a' h h' =>
+    simp only [map_add, AddMemClass.coe_add, h, h', Matrix.map_add _ (map_add δ)]
+  | tmul b x =>
+    ext i j
+    simp [Lie.Derivation.ofDerivation_apply, mul_comm]
 
 /-- The `B`-bilinear extension of the trace form of `sl n R` is the trace of the product of matrices
 over `B`. -/
