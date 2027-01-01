@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.TameGroup
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.GeometricDegree
 public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
@@ -53,7 +53,7 @@ product.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.map_ofWild_comap_wildInertiaToWeil`: the preimage in
   `W_K⁰` of a subgroup `P` of wild inertia in `W_K` is the image of `P` under `ofWild`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.toTame_pow_mul_mul_inv`: the tame relation for
-  powers of an arithmetic Frobenius lift.
+  powers of an arithmetic Frobenius lift. For a geometric Frobenius lift it is `toTame_inv_mul_mul`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isCompact_range_ofWild` and `isProP_range_ofWild`:
   the image of wild inertia in `W_K⁰` is a compact pro-`p` subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpenEmbedding_ofWild` and `topology_unique`: the
@@ -309,6 +309,16 @@ theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
     Subtype.ext <| by
       simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
   simpa using pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow h s
+
+variable {Δ} in
+/-- **The tame relation for a geometric Frobenius lift** `σ`, as an equality of tame classes:
+`σ⁻¹ x σ = x ^ q` for `x` in inertia. -/
+theorem toTame_inv_mul_mul {σ x : WeilDiscretization Δ}
+    (hσ : weilGeometricDegree K (toWeil Δ σ) = .ofAdd 1)
+    (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) :
+    toTame Δ (σ⁻¹ * x * σ) = toTame Δ (x ^ Nat.card 𝓀[K]) := by
+  rw [weilGeometricDegree_eq_ofAdd_one_iff, ← map_inv (toWeil Δ)] at hσ
+  simpa using toTame_pow_mul_mul_inv hσ hx 1
 
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/

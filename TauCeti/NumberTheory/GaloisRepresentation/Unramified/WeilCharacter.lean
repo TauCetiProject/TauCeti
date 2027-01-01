@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Topology
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.GeometricDegree
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Extension
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Cyclotomic
 
@@ -81,6 +81,12 @@ variable {K}
 theorem weilUnramifiedHom_apply (α : G) (w : WeilGroup K) :
     weilUnramifiedHom K α w = α ^ (weilDegree K w).toAdd := by
   simp [weilUnramifiedHom]
+
+/-- In terms of the geometric degree `deg`, the homomorphism attached to `α` is
+`w ↦ α ^ (-deg w)`. -/
+theorem weilUnramifiedHom_apply_eq_zpow_neg (α : G) (w : WeilGroup K) :
+    weilUnramifiedHom K α w = α ^ (-(weilGeometricDegree K w).toAdd) := by
+  simp
 
 /-- The homomorphism `w ↦ α ^ deg w` is trivial on inertia. -/
 theorem weilUnramifiedHom_apply_of_mem_inertiaSubgroup (α : G) {w : WeilGroup K}

@@ -15,9 +15,8 @@ Let `F` be a function field over a finite field `k` and `P` a place of `F` with 
 field. The completion `F_P` is a nonarchimedean local field, and an embedding `j` of a normal
 extension `E/F`, usually an algebraic closure, into an algebraic closure of `F_P` gives the local
 Weil map `TauCeti.ClassFieldTheory.localWeilMap k j` from the Weil group of `F_P` to that of `F`.
-This file reads its properties in terms of the place: it multiplies degrees by the degree of `P`, up
-to the sign that compares arithmetic and geometric Frobenius elements, and it is injective if `E` is
-separably closed.
+This file reads its properties in terms of the place: it multiplies geometric degrees by the degree
+of `P`, and it is injective if `E` is separably closed.
 
 For instance, at a place of degree `2` the degrees of the elements of the image are the even
 integers.
@@ -25,7 +24,7 @@ integers.
 ## Main results
 
 * `TauCeti.ClassFieldTheory.degree_localWeilMap_completion`: the local Weil map at `P` multiplies
-  degrees by `- deg P`.
+  geometric degrees by `deg P`.
 * `TauCeti.ClassFieldTheory.range_degree_comp_localWeilMap_completion`: the degrees of the elements
   of its image are the multiples of `deg P`.
 * `TauCeti.ClassFieldTheory.injective_localWeilMap_completion`: the local Weil map at `P` is
@@ -48,12 +47,11 @@ private theorem natCard_residueField_completion :
   have : Module.Finite k P.ResidueField := .of_finite
   rw [P.natCard_valuativeResidueField, Nat.card_eq_fintype_card]
 
-/-- **The local Weil map at a place `P` multiplies degrees by `- deg P`.** The sign accounts for
-the normalizations: `weilDegree` is normalized by arithmetic Frobenius elements, and
-`weilSubgroup.degree` by geometric ones. -/
+/-- **The local Weil map at a place `P` multiplies geometric degrees by `deg P`.** -/
 theorem degree_localWeilMap_completion [Infinite (algebraicClosure k E)]
     (j : E →ₐ[F] AlgebraicClosure P.Completion) (w : WeilGroup P.Completion) :
-    weilSubgroup.degree k F E (localWeilMap k j w) = (weilDegree P.Completion w)⁻¹ ^ P.degree :=
+    weilSubgroup.degree k F E (localWeilMap k j w) =
+      weilGeometricDegree P.Completion w ^ P.degree :=
   degree_localWeilMap (natCard_residueField_completion P) j w
 
 /-- The degrees of the elements in the image of the local Weil map at a place `P` are the multiples
