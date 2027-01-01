@@ -152,6 +152,14 @@ private def tensorComparison (X Y : (slopeDenominatorsDvd.{u} σ π r).FullSubca
   -- with the one induced from the factors, which `LinearMap.decentFiberTensorMap` uses.
   ModuleCat.ofHom (LinearMap.decentFiberTensorMap K X.obj.frobenius Y.obj.frobenius π r)
 
+/-- The underlying linear map of the tensor comparison is `LinearMap.decentFiberTensorMap`. This
+holds by definition, because the `K`-structure on `X.obj ⊗[L] Y.obj` restricted from `L` agrees
+definitionally with the one induced from the factors. -/
+private theorem hom_tensorComparison (X Y : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
+    (tensorComparison K X Y).hom =
+      LinearMap.decentFiberTensorMap K X.obj.frobenius Y.obj.frobenius π r :=
+  rfl
+
 /- The values of the two comparison maps, stated for the auxiliary definitions because the lax
 monoidal structure built from them is not yet available; the public forms are
 `TauCeti.FiniteIsocrystal.decentFiberι_ε` and `TauCeti.FiniteIsocrystal.decentFiberι_μ`. -/
@@ -225,20 +233,21 @@ instance decentFiberFunctor.laxMonoidal : (decentFiberFunctor σ π r K).LaxMono
       LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
       decentFiberι_map, decentFiberι_tensorComparison, decentFiberι_tensorComparison,
       ObjectProperty.associator_def, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
-      hom_hom_associator]
+      hom_hom_associator, ModuleCat.hom_whiskerRight, ModuleCat.hom_whiskerLeft,
+      ModuleCat.hom_hom_associator, hom_tensorComparison, hom_tensorComparison]
     exact LinearMap.assoc_decentFiberTensorMap z
   left_unitality X := by
     refine tensor_ext fun k x => decentFiberι_injective K _ ?_
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, whiskerRight_apply, leftUnitor_hom_apply]
-    rw [decentFiberι_map, decentFiberι_tensorComparison_tmul, map_smul, ← algebraMap_smul L k,
-      ← decentFiberι_unitComparison (σ := σ) (π := π) (r := r)]
-    exact (leftUnitor_hom_hom_tmul _ _).symm
+    rw [decentFiberι_map, decentFiberι_tensorComparison_tmul, map_smul,
+      ObjectProperty.leftUnitor_def, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+      leftUnitor_hom_hom_tmul, decentFiberι_unitComparison, algebraMap_smul]
   right_unitality X := by
     refine tensor_ext fun x k => decentFiberι_injective K _ ?_
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, whiskerLeft_apply, rightUnitor_hom_apply]
-    rw [decentFiberι_map, decentFiberι_tensorComparison_tmul, map_smul, ← algebraMap_smul L k,
-      ← decentFiberι_unitComparison (σ := σ) (π := π) (r := r)]
-    exact (rightUnitor_hom_hom_tmul _ _).symm
+    rw [decentFiberι_map, decentFiberι_tensorComparison_tmul, map_smul,
+      ObjectProperty.rightUnitor_def, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+      rightUnitor_hom_hom_tmul, decentFiberι_unitComparison, algebraMap_smul]
 
 /-- The unit comparison of the decent fibre functor sends `k` to the image of `k` in `L`.
 It is a `simp↓` lemma because `simp` would otherwise first rewrite the object `(𝟙_ _).obj` inside
@@ -269,13 +278,13 @@ private theorem decentFiberι_μ_apply {X Y : (slopeDenominatorsDvd.{u} σ π r)
         TensorProduct L X.obj Y.obj) :=
   decentFiberFunctor.decentFiberι_tensorComparison K z
 
-/-- The tensor comparison of the decent fibre functor is `LinearMap.decentFiberTensorMap`. This
-holds by unfolding `μ` to the private `tensorComparison`, whose `K`-structure on `X.obj ⊗[L] Y.obj`
-restricted from `L` agrees definitionally with the one induced from the factors. -/
+/-- The tensor comparison of the decent fibre functor is `LinearMap.decentFiberTensorMap`; this
+restates the private lemma for `tensorComparison` in terms of `μ`, which `rw` cannot see
+through. -/
 private theorem μ_hom_eq (X Y : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     (μ (decentFiberFunctor σ π r K) X Y).hom =
       LinearMap.decentFiberTensorMap K X.obj.frobenius Y.obj.frobenius π r :=
-  rfl
+  decentFiberFunctor.hom_tensorComparison K X Y
 
 open decentFiberFunctor ModuleCat.MonoidalCategory in
 /-- **The decent fibre functor is lax braided**: its tensor comparison is compatible with the
@@ -285,6 +294,8 @@ instance decentFiberFunctor.laxBraided : (decentFiberFunctor σ π r K).LaxBraid
     refine ModuleCat.hom_ext (LinearMap.ext fun z => decentFiberι_injective K _ ?_)
     rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
       decentFiberι_map, decentFiberι_μ_apply, decentFiberι_μ_apply]
+    -- Mathlib has no rewrite lemma for `(β_ M N).hom.hom` in `ModuleCat K`; it is
+    -- `TensorProduct.comm K M N` by definition, which `LinearMap.comm_decentFiberTensorMap` uses.
     exact (LinearMap.congr_fun (hom_hom_braiding X.obj Y.obj) _).trans
       (LinearMap.comm_decentFiberTensorMap z)
 
