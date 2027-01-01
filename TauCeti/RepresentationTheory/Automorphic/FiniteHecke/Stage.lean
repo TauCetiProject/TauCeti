@@ -123,6 +123,25 @@ section HeckeAlgebra
 
 variable [ContinuousConstSMul (ConjAct D) D]
 
+/-- **The bound by the heights of the translations.** If `f' = ∑ c_i R(t_i) f` for elements `t_i` of
+`D`, and `H (x t_i) ^ N ≤ A * (H x ^ N * H (1, t_i) ^ k)`, then
+`p_u(f') ≤ A * (∑ ‖c_i‖ * H (1, t_i) ^ k) * p_u(f)`. By `GroupHeight.exists_mul_rpow_le` every
+height has such `A` and `k`, which depend only on `H` and `N`. -/
+theorem seminorm_le_of_toSmooth_eq_sum {f : UniformGrowthStage I H Γ J' N}
+    {f' : UniformGrowthStage I H Γ' K' N} {ι : Type*} {s : Finset ι} {c : ι → ℂ} {t : ι → D}
+    (h : toSmooth I H Γ' K' N f' =
+      ∑ i ∈ s, c i • finiteRightTranslate I G D (t i) (toSmooth I H Γ J' N f))
+    {A k : ℝ} (hH : ∀ x, ∀ i ∈ s, H (x * (1, t i)) ^ N ≤ A * (H x ^ N * H (1, t i) ^ k))
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
+    seminorm u f' ≤ A * (∑ i ∈ s, ‖c i‖ * H (1, t i) ^ k) * seminorm u f := by
+  refine (seminorm_le_iff _ _).2 fun x ↦ ?_
+  rw [h, map_sum]
+  simp only [map_smul, ← finiteRightTranslate_representation, AddSubmonoidClass.coe_finsetSum,
+    Finset.sum_apply, Subalgebra.coe_smul, Pi.smul_apply, finiteRightTranslate_apply, smul_eq_mul,
+    Finset.mul_sum, Finset.sum_mul]
+  exact norm_sum_le_of_le _ fun i hi ↦
+    (norm_mul_representation_translate_le (hH x i hi) (c i) u f).trans_eq (by ring)
+
 /-- An operator which acts on the functions of level `J'` by one finite linear combination of right
 translations by elements of `D` is bounded, by one constant for all seminorms. -/
 private theorem exists_forall_seminorm_restrict_le
@@ -135,15 +154,11 @@ private theorem exists_forall_seminorm_restrict_le
       (f : UniformGrowthStage I H Γ J' N), seminorm u (restrict T hT f) ≤ C * seminorm u f := by
   obtain ⟨C, k, hC, hmul⟩ := H.exists_mul_rpow_le N
   have hH (t : D) : 0 ≤ H (1, t) := H.nonneg _
-  refine ⟨∑ i ∈ s, ‖c i‖ * (C * H (1, t i) ^ k),
-    Finset.sum_nonneg fun i _ ↦ by have := hH (t i); positivity, fun u f ↦
-      (seminorm_le_iff _ _).2 fun x ↦ ?_⟩
-  rw [toSmooth_restrict, h _ (mem_uniformGrowthStage.1 (toSmooth_mem f)).1, map_sum]
-  simp only [map_smul, ← finiteRightTranslate_representation, AddSubmonoidClass.coe_finsetSum,
-    Finset.sum_apply, Subalgebra.coe_smul, Pi.smul_apply, finiteRightTranslate_apply, smul_eq_mul,
-    Finset.sum_mul]
-  exact norm_sum_le_of_le _ fun i _ ↦
-    (norm_mul_representation_translate_le (hmul x (1, t i)) (c i) u f).trans_eq (by ring)
+  exact ⟨C * ∑ i ∈ s, ‖c i‖ * H (1, t i) ^ (k : ℝ),
+    mul_nonneg hC.le (Finset.sum_nonneg fun i _ ↦ by have := hH (t i); positivity), fun u f ↦
+      seminorm_le_of_toSmooth_eq_sum (A := C) (k := k)
+        ((toSmooth_restrict T hT f).trans (h _ (mem_uniformGrowthStage.1 (toSmooth_mem f)).1))
+        (fun x i _ ↦ by simpa using hmul x (1, t i)) u⟩
 
 section HeckeOperator
 
@@ -216,10 +231,7 @@ theorem heckeOperatorL_representation
       UniformGrowthStage.representation I H Γ J₁ N u (heckeOperatorL hl hr f) :=
   ext <| by
     simp only [toSmooth_heckeOperatorL, toSmooth_representation]
-    by_cases hb : (support fun q : D ⧸ J₂ ↦ b q.out).Finite
-    swap
-    · simp [heckeOperator_eq_zero_of_infinite_support hb]
-    exact (heckeOperator_apply_map hb _
+    exact (heckeOperator_apply_map_of_isTorsionFree (K := J₂) (f := b) _
       (fun t _ f ↦ (finiteRightTranslate_representation t u f).symm) _).symm
 
 /-- The operators `heckeOperatorL` commute with the inclusions which shrink the group `Γ` and
@@ -240,10 +252,7 @@ theorem heckeOperatorL_rightTranslate (g : G) (f : UniformGrowthStage I H Γ J�
   ext <| by
     rw [toSmooth_heckeOperatorL, toSmooth_inclusion, toSmooth_rightTranslate,
       toSmooth_inclusion, toSmooth_rightTranslate, toSmooth_heckeOperatorL]
-    by_cases hb : (support fun q : D ⧸ J₂ ↦ b q.out).Finite
-    swap
-    · simp [heckeOperator_eq_zero_of_infinite_support hb]
-    exact (heckeOperator_apply_map hb _
+    exact (heckeOperator_apply_map_of_isTorsionFree (K := J₂) (f := b) _
       (fun t _ f ↦ (finiteRightTranslate_rightTranslate t g f).symm) _).symm
 
 end HeckeOperator
@@ -292,9 +301,13 @@ theorem toSmooth_heckeAction (b : J'.HeckeFunctionAlgebra ℂ)
   simpa only [heckeAction, AlgHom.ofLinearMap_apply, LinearMap.coe_mk, AddHom.coe_mk] using
     toSmooth_heckeCLM b f
 
-private theorem heckeAction_eq_heckeCLM (b : J'.HeckeFunctionAlgebra ℂ) :
-    heckeAction I H Γ J' N b = heckeCLM b :=
-  ContinuousLinearMap.ext fun f ↦ ext <| by rw [toSmooth_heckeAction, toSmooth_heckeCLM]
+/-- The action of a Hecke function `b` is the operator `heckeOperatorL` of `b`. -/
+theorem heckeAction_eq_heckeOperatorL (b : J'.HeckeFunctionAlgebra ℂ) :
+    heckeAction I H Γ J' N b = heckeOperatorL (fun _ hk t ↦ b.isHeckeFunction.mul_left t hk)
+      fun t _ hk ↦ b.isHeckeFunction.mul_right t hk :=
+  ContinuousLinearMap.ext fun f ↦ ext <| by
+    rw [toSmooth_heckeAction, toSmooth_heckeOperatorL,
+      heckeOperator_apply_eq_heckeOp _ b.isHeckeFunction.finite_support]
 
 variable (I H Γ J' N) in
 /-- The operator of a Hecke function is bounded, by one constant for the seminorms of all elements
@@ -303,7 +316,7 @@ theorem exists_forall_seminorm_heckeAction_le (b : J'.HeckeFunctionAlgebra ℂ) 
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
       (f : UniformGrowthStage I H Γ J' N),
       seminorm u (heckeAction I H Γ J' N b f) ≤ C * seminorm u f := by
-  simpa only [heckeAction_eq_heckeCLM, heckeCLM] using
+  simpa only [heckeAction_eq_heckeOperatorL] using
     exists_forall_seminorm_heckeOperatorL_le I H Γ N _ _
 
 /-- The action of the Hecke algebra commutes with the enveloping algebra. -/
@@ -312,7 +325,7 @@ theorem heckeAction_representation (b : J'.HeckeFunctionAlgebra ℂ)
     (f : UniformGrowthStage I H Γ J' N) :
     heckeAction I H Γ J' N b (UniformGrowthStage.representation I H Γ J' N u f) =
       UniformGrowthStage.representation I H Γ J' N u (heckeAction I H Γ J' N b f) := by
-  simp only [heckeAction_eq_heckeCLM, heckeCLM, heckeOperatorL_representation]
+  simp only [heckeAction_eq_heckeOperatorL, heckeOperatorL_representation]
 
 /-- The action of the Hecke algebra commutes with the inclusions which shrink the group `Γ` and
 enlarge the growth condition. -/
@@ -320,7 +333,7 @@ theorem heckeAction_inclusion (b : J'.HeckeFunctionAlgebra ℂ) (hΓ : Γ' ≤ �
     (h : (fun x ↦ H x ^ N) =O[⊤] fun x ↦ H' x ^ N') (f : UniformGrowthStage I H Γ J' N) :
     heckeAction I H' Γ' J' N' b (inclusion hΓ le_rfl h f) =
       inclusion hΓ le_rfl h (heckeAction I H Γ J' N b f) := by
-  simp only [heckeAction_eq_heckeCLM, heckeCLM, heckeOperatorL_inclusion]
+  simp only [heckeAction_eq_heckeOperatorL, heckeOperatorL_inclusion]
 
 /-- The action of the Hecke algebra commutes with right translation by the archimedean group. The
 inclusion identifies the level `1 J' 1⁻¹` of the translate with `J'`. -/
@@ -330,7 +343,7 @@ theorem heckeAction_rightTranslate (b : J'.HeckeFunctionAlgebra ℂ) (g : G)
         (UniformGrowthStage.rightTranslate (g, 1) f)) =
       inclusion le_rfl (by simp) (isBigO_refl _ _)
         (UniformGrowthStage.rightTranslate (g, 1) (heckeAction I H Γ J' N b f)) := by
-  rw [heckeAction_eq_heckeCLM]
+  rw [heckeAction_eq_heckeOperatorL]
   exact heckeOperatorL_rightTranslate _ _ g f
 
 end HeckeAlgebra

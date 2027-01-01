@@ -127,13 +127,10 @@ example {U : Subgroup (GL (Fin 2) (FiniteAdeleRing R K))} (hU : U = mixedLevel K
       (finiteRightTranslate I G (GL (Fin 2) (FiniteAdeleRing R K))) f :
         adelicSmoothFunctions I G (GL (Fin 2) (FiniteAdeleRing R K))) =
       (Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) + 1) • 1 := by
-  rw [invariantsHecke_eq_degree_smul _ 1 (by rw [hf, map_one]), hf]
-  congr 1
-  have ht := Subgroup.isCosetSystem_out_mul U U ((HeckeCoset.mk U U
-    (⟨heckeElement K v π, Submonoid.mem_top _⟩ : (⊤ : Submonoid _))).rep : GL (Fin 2) _)
-  rw [← ht.natCard_eq_degree, ((Subgroup.isCosetSystem_congr_of_mem
-    (HeckeCoset.rep_mk_mem_doubleCoset _)).1 ht).natCard_eq_relIndex, hU,
-    relIndex_heckeElement hv hϖ hπ]
+  have h1 (g : GL (Fin 2) (FiniteAdeleRing R K)) : finiteRightTranslate I G _ g f.val = f.val :=
+    Subtype.ext (funext fun p ↦ by simp [hf])
+  rw [HeckeCoset.invariantsHecke_eq_degree_smul_of_forall_apply_eq _ fun g _ ↦ h1 g, hf,
+    HeckeCoset.degree_mk, hU, relIndex_heckeElement hv hϖ hπ]
 
 end GL2
 

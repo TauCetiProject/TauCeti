@@ -24,8 +24,8 @@ The condition on the height is that its right translates by the elements of `Δ`
 in the height. Every `TauCeti.GroupHeight` satisfies it, by
 `TauCeti.GroupHeight.isBigO_rpow_comp_mul_right`.
 
-The operators `HeckeCosetModule.invariantsActionLinearMap` between two levels preserve these spaces
-too.
+Under this condition the operators `HeckeCosetModule.invariantsActionLinearMap` from level `J₂` to
+level `J₁` preserve these spaces too, if `J₁ ≤ Δ`.
 
 ## Main definitions
 
@@ -64,7 +64,8 @@ section General
 
 variable [ContinuousConstSMul (ConjAct D) D]
 
-/-- The Hecke operators between two levels preserve automorphic forms. -/
+/-- If `J₁ ≤ Δ` and the right translates of the height by `Δ` have moderate growth in the height, the
+operators of `HeckeCosetModule Δ J₁ J₂ ℂ` preserve automorphic forms. -/
 theorem invariantsActionLinearMap_mem_automorphicForms (hJ : J₁.toSubmonoid ≤ Δ)
     (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t)))
     (T : HeckeCosetModule Δ J₁ J₂ ℂ)
@@ -75,7 +76,8 @@ theorem invariantsActionLinearMap_mem_automorphicForms (hJ : J₁.toSubmonoid �
   HeckeCosetModule.coe_invariantsActionLinearMap_mem hJ
     (fun t ht _ ↦ finiteRightTranslate_mem_automorphicForms (hΔ t ht)) T hf
 
-/-- The Hecke operators between two levels preserve smooth automorphic forms. -/
+/-- If `J₁ ≤ Δ` and the right translates of the height by `Δ` have moderate growth in the height, the
+operators of `HeckeCosetModule Δ J₁ J₂ ℂ` preserve smooth automorphic forms. -/
 theorem invariantsActionLinearMap_mem_smoothAutomorphicForms (hJ : J₁.toSubmonoid ≤ Δ)
     (h : ∀ x, 1 ≤ height x) (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t)))
     (T : HeckeCosetModule Δ J₁ J₂ ℂ)
@@ -130,7 +132,8 @@ variable [IsTopologicalGroup G] [IsTopologicalGroup D]
   [∀ i, LocallyCompactSpace (N i)] [∀ i, SecondCountableTopology (N i)] [∀ i, T2Space (N i)]
   [∀ i, DiscreteTopology (Γ.subgroupOf (N i))] [∀ i, CompactSpace (N i ⧸ Γ.subgroupOf (N i))]
 
-/-- The Hecke operators between two levels preserve cusp forms. -/
+/-- If `J₁ ≤ Δ` and the right translates of the height by `Δ` have moderate growth in the height, the
+operators of `HeckeCosetModule Δ J₁ J₂ ℂ` preserve cusp forms. -/
 theorem invariantsActionLinearMap_mem_cuspForms (hJ : J₁.toSubmonoid ≤ Δ)
     (hΔ : ∀ t ∈ Δ, HasModerateGrowth height fun x ↦ height (x * (1, t)))
     (T : HeckeCosetModule Δ J₁ J₂ ℂ)
