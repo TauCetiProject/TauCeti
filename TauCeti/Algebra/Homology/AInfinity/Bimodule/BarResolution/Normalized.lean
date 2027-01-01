@@ -112,20 +112,18 @@ private theorem barLeftAct_mem_barDegenerate (i : ℕ) (b : Fin i → B)
       Mm.toRightModule.normalizedBarMk ιA (Mm.barLeftAct k b' x) = 0 :=
     Mm.toRightModule.normalizedBarMk_eq_zero_of_mem_span
       (barLeftAct_mem_span_degenerate hMm hk b' hx)
-  have hD : Mm.toRightModule.normalizedBarMk ιA
-      (ungradedStasheffDiff (ungradedBimoduleLeftFamily (Mm.barResolution hd).act 0 Fin.elim0) dB i
-        b x) = 0 := by
-    rw [ungradedStasheffDiff_apply, map_sum]
-    exact sum_eq_zero fun l _ => by
-      rw [ungradedBimoduleLeftFamily_apply, barResolution_act_zero_right, hdeg hi]
-  have hE : Mm.toRightModule.normalizedBarMk ιA
-      (ungradedStasheffMul (ungradedBimoduleLeftFamily (Mm.barResolution hd).act 0 Fin.elim0) i b
-        x) = 0 := by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi
-    rw [ungradedStasheffMul_succ_apply, map_sum]
-    exact sum_eq_zero fun l _ => by
-      rw [ungradedBimoduleLeftFamily_apply, barResolution_act_zero_right, hdeg l.pos.ne']
-  rw [map_add, map_add, hD, hE, add_zero, add_zero, map_zero, map_sum,
+  -- The differential and product terms are those of the zero family, which vanish.
+  have h0 (k : ℕ) (hk : k ≠ 0) (b' : Fin k → B) :
+      (0 : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => B)
+        (UngradedBarCarrier R A M →ₗ[R] Mm.toRightModule.NormalizedBarCarrier ιA)) k b' x =
+      Mm.toRightModule.normalizedBarMk ιA
+        (ungradedBimoduleLeftFamily (Mm.barResolution hd).act 0 Fin.elim0 k b' x) := by
+    rw [ungradedBimoduleLeftFamily_apply, barResolution_act_zero_right, hdeg hk]
+    rfl
+  rw [map_add, map_add, ← ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ h0,
+    ← ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ h0,
+    add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero _ fun _ _ _ => rfl, map_zero,
+    map_sum,
     Fin.sum_univ_castSucc, sum_eq_zero fun p _ => ?_, zero_add] at h
   · rw [← h]
     simp only [barResolution_act_zero_right, LinearMap.comp_apply]
@@ -192,17 +190,15 @@ noncomputable def normalizedBarResolution :
       have h := congrArg (Mm.toRightModule.normalizedBarMk ιA)
         ((Mm.barResolution hd).stasheff_left i b x)
       rw [map_zero] at h
-      rw [← h, map_add, map_add, map_sum, ungradedStasheffDiff_apply, ungradedStasheffDiff_apply,
-        map_sum]
-      simp only [barResolution_act_zero_right, normalizedBarLeftAct_mk,
-        ungradedBimoduleLeftFamily_apply]
-      congr 1
-      cases i with
-      | zero => simp
-      | succ i =>
-        rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, map_sum]
-        simp only [barResolution_act_zero_right, normalizedBarLeftAct_mk,
-          ungradedBimoduleLeftFamily_apply])
+      have hL (k : ℕ) (_ : k ≠ 0) (b' : Fin k → B) :
+          normalizedBarLeftAct hMm hd k b' (Mm.toRightModule.normalizedBarMk ιA x) =
+            Mm.toRightModule.normalizedBarMk ιA
+              (ungradedBimoduleLeftFamily (Mm.barResolution hd).act 0 Fin.elim0 k b' x) := by
+        rw [normalizedBarLeftAct_mk, ungradedBimoduleLeftFamily_apply, barResolution_act_zero_right]
+      rw [← h, map_add, map_add, map_sum,
+        ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ hL,
+        ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ hL]
+      simp only [barResolution_act_zero_right, normalizedBarLeftAct_mk])
 
 /-- The operations of the normalized bar resolution with no right input. -/
 @[simp]

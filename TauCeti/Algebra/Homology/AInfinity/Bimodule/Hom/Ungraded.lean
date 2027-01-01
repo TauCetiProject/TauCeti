@@ -262,29 +262,12 @@ private theorem strictMap_diff_mul (L : M →ₗ[R] M') (i j : ℕ) (b : Fin i �
         ungradedStasheffMul (ungradedBimoduleLeftFamily (strictMap L) j a) i b m +
         ungradedStasheffDiff (fun n => strictMap L i n b) dA j a m +
         ungradedStasheffMul (fun n => strictMap L i n b) j a m = 0 := by
-  have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (strictMap L) j a) dB i b m = 0 := by
-    simp only [ungradedStasheffDiff_apply, ungradedBimoduleLeftFamily_apply]
-    exact sum_eq_zero fun l _ => strictMap_apply_eq_zero L (by have := l.isLt; omega : i + j ≠ 0)
-      _ _ _
-  have hdA : ungradedStasheffDiff (fun n => strictMap L i n b) dA j a m = 0 := by
-    rw [ungradedStasheffDiff_apply]
-    exact sum_eq_zero fun l _ => strictMap_apply_eq_zero L (by have := l.isLt; omega : i + j ≠ 0)
-      _ _ _
-  have hmB : ungradedStasheffMul (ungradedBimoduleLeftFamily (strictMap L) j a) i b m = 0 := by
-    cases i with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ k =>
-      simp only [ungradedStasheffMul_succ_apply, ungradedBimoduleLeftFamily_apply]
-      exact sum_eq_zero fun l _ => strictMap_apply_eq_zero L
-        (by have := l.isLt; omega : k + j ≠ 0) _ _ _
-  have hmA : ungradedStasheffMul (fun n => strictMap L i n b) j a m = 0 := by
-    cases j with
-    | zero => exact ungradedStasheffMul_zero_apply _ _ _
-    | succ k =>
-      rw [ungradedStasheffMul_succ_apply]
-      exact sum_eq_zero fun l _ => strictMap_apply_eq_zero L
-        (by have := l.isLt; omega : i + k ≠ 0) _ _ _
-  rw [hdB, hdA, hmB, hmA, add_zero, add_zero, add_zero]
+  rw [add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero (fun n => strictMap L i n b)
+    fun k hk _ => strictMap_apply_eq_zero L (by omega) _ _ _]
+  simpa only [zero_add] using add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero
+    (ungradedBimoduleLeftFamily (strictMap L) j a) (fun k hk _ => by
+      rw [ungradedBimoduleLeftFamily_apply]
+      exact strictMap_apply_eq_zero L (by omega) _ _ _) dB i b 0
 
 variable (Mm Mm') in
 /-- A **strict morphism**: over a ring of characteristic two, a linear map `L` commuting with all
@@ -356,54 +339,7 @@ theorem id_map_zero_add_one [CharP R 2] (j : ℕ) : (id Mm).map 0 (j + 1) = 0 :=
 theorem id_map_eq_zero [CharP R 2] {i j : ℕ} (h : i + j ≠ 0) : (id Mm).map i j = 0 :=
   ofLinearMap_map_eq_zero _ _ h
 
-/-! ### Forgetting the left action -/
-
-/-- The **morphism of the underlying right modules**: the components `f_{0,1,j}` with no left input
-form a morphism from the right module of `M` to that of `M'`
-(`TauCeti.UngradedAInfinityBimodule.toRightModule`). The relations with no left input are those of
-a morphism of right modules, the terms in the left inputs being empty sums. -/
-noncomputable def toRightModuleHom (f : UngradedAInfinityBimoduleHom Mm Mm') :
-    UngradedAInfinityRightModuleHom Mm.toRightModule Mm'.toRightModule where
-  map n := f.map 0 n Fin.elim0
-  stasheff n a m := by
-    have h := f.stasheff 0 n Fin.elim0 a m
-    rw [ungradedBimoduleComp_zero_left, ungradedBimoduleComp_zero_left, ungradedStasheffDiff_apply,
-      Fin.sum_univ_zero, ungradedStasheffMul_zero_apply, add_zero, add_zero] at h
-    simpa only [UngradedAInfinityBimodule.toRightModule_act] using h
-
-/-- The components of the morphism of right modules are the components with no left input. -/
-@[simp]
-theorem toRightModuleHom_map (f : UngradedAInfinityBimoduleHom Mm Mm') (n : ℕ) :
-    f.toRightModuleHom.map n = f.map 0 n Fin.elim0 :=
-  (rfl)
-
-/-- The morphism of right modules of a strict morphism is the strict morphism of the same linear
-map. -/
-@[simp]
-theorem toRightModuleHom_ofLinearMap [CharP R 2] (L : M →ₗ[R] M')
-    (hL : ∀ i j b a m, L (Mm.act i j b a m) = Mm'.act i j b a (L m)) :
-    (ofLinearMap Mm Mm' L hL).toRightModuleHom =
-      UngradedAInfinityRightModuleHom.ofLinearMap Mm.toRightModule Mm'.toRightModule L
-        (fun n a m => by
-          simpa only [UngradedAInfinityBimodule.toRightModule_act] using hL 0 n Fin.elim0 a m) := by
-  ext n a m
-  cases n with
-  | zero =>
-    rw [toRightModuleHom_map, ofLinearMap_map_zero_zero,
-      UngradedAInfinityRightModuleHom.ofLinearMap_map_zero]
-  | succ n =>
-    rw [toRightModuleHom_map, ofLinearMap_map_zero_add_one,
-      UngradedAInfinityRightModuleHom.ofLinearMap_map_add_one]
-    simp only [zero_apply, LinearMap.zero_apply]
-
-/-- The morphism of right modules of the identity is the identity. -/
-@[simp]
-theorem toRightModuleHom_id [CharP R 2] :
-    (id Mm).toRightModuleHom = UngradedAInfinityRightModuleHom.id Mm.toRightModule := by
-  rw [id_eq_ofLinearMap, toRightModuleHom_ofLinearMap,
-    UngradedAInfinityRightModuleHom.id_eq_ofLinearMap]
-
-/-! ### Homotopies -/
+/-! ### The relations -/
 
 variable (Mm Mm') in
 /-- The left-hand side of the relation with `i` left and `j` right inputs for a family of
@@ -469,13 +405,63 @@ theorem relationLHS_apply_of_semiconj {N N' : Type*} [AddCommGroup N] [Module R 
     (hG : ∀ i j (b : Fin i → B) (a : Fin j → A) m, G i j b a (p m) = q (F i j b a m))
     (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
     relationLHS Nm Nm' G i j b a (p m) = q (relationLHS Mm Mm' F i j b a m) := by
-  rw [relationLHS_def, relationLHS_def]
-  simp only [ungradedBimoduleComp_def, ungradedStasheffDiff_apply, map_add, map_sum, hp, hq, hG,
-    ungradedBimoduleLeftFamily_apply]
-  congr 1
-  · congr 2
-    cases i <;> simp [ungradedStasheffMul_succ_apply, hG]
-  · cases j <;> simp [ungradedStasheffMul_succ_apply, hG]
+  have hB (k : ℕ) (_ : k ≠ 0) (b' : Fin k → B) :
+      ungradedBimoduleLeftFamily G j a k b' (p m) =
+        q (ungradedBimoduleLeftFamily F j a k b' m) := by
+    rw [ungradedBimoduleLeftFamily_apply, ungradedBimoduleLeftFamily_apply, hG]
+  have hA (k : ℕ) (_ : k ≠ 0) (a' : Fin k → A) : G i k b a' (p m) = q (F i k b a' m) := hG ..
+  rw [relationLHS_def, relationLHS_def,
+    ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ (ungradedBimoduleLeftFamily G j a) q hB,
+    ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ (ungradedBimoduleLeftFamily G j a) q hB,
+    ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ (fun n => G i n b) q hA,
+    ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ (fun n => G i n b) q hA]
+  simp only [ungradedBimoduleComp_def, map_add, map_sum, hp, hq, hG]
+
+/-! ### Forgetting the left action -/
+
+/-- The **morphism of the underlying right modules**: the components `f_{0,1,j}` with no left input
+form a morphism from the right module of `M` to that of `M'`
+(`TauCeti.UngradedAInfinityBimodule.toRightModule`). The relations with no left input are those of
+a morphism of right modules, the terms in the left inputs being empty sums. -/
+noncomputable def toRightModuleHom (f : UngradedAInfinityBimoduleHom Mm Mm') :
+    UngradedAInfinityRightModuleHom Mm.toRightModule Mm'.toRightModule where
+  map n := f.map 0 n Fin.elim0
+  stasheff n a m := (UngradedAInfinityRightModuleHom.relation_apply _ _ _ n a m).symm.trans <|
+    (relationLHS_zero_left Mm Mm' f.map n Fin.elim0 a m).symm.trans (f.stasheff 0 n Fin.elim0 a m)
+
+/-- The components of the morphism of right modules are the components with no left input. -/
+@[simp]
+theorem toRightModuleHom_map (f : UngradedAInfinityBimoduleHom Mm Mm') (n : ℕ) :
+    f.toRightModuleHom.map n = f.map 0 n Fin.elim0 :=
+  (rfl)
+
+/-- The morphism of right modules of a strict morphism is the strict morphism of the same linear
+map. -/
+@[simp]
+theorem toRightModuleHom_ofLinearMap [CharP R 2] (L : M →ₗ[R] M')
+    (hL : ∀ i j b a m, L (Mm.act i j b a m) = Mm'.act i j b a (L m)) :
+    (ofLinearMap Mm Mm' L hL).toRightModuleHom =
+      UngradedAInfinityRightModuleHom.ofLinearMap Mm.toRightModule Mm'.toRightModule L
+        (fun n a m => by
+          simpa only [UngradedAInfinityBimodule.toRightModule_act] using hL 0 n Fin.elim0 a m) := by
+  ext n a m
+  cases n with
+  | zero =>
+    rw [toRightModuleHom_map, ofLinearMap_map_zero_zero,
+      UngradedAInfinityRightModuleHom.ofLinearMap_map_zero]
+  | succ n =>
+    rw [toRightModuleHom_map, ofLinearMap_map_zero_add_one,
+      UngradedAInfinityRightModuleHom.ofLinearMap_map_add_one]
+    simp only [zero_apply, LinearMap.zero_apply]
+
+/-- The morphism of right modules of the identity is the identity. -/
+@[simp]
+theorem toRightModuleHom_id [CharP R 2] :
+    (id Mm).toRightModuleHom = UngradedAInfinityRightModuleHom.id Mm.toRightModule := by
+  rw [id_eq_ofLinearMap, toRightModuleHom_ofLinearMap,
+    UngradedAInfinityRightModuleHom.id_eq_ofLinearMap]
+
+/-! ### Homotopies -/
 
 /-- Every term of the relations is additive in the components, so the left-hand side of a
 relation for `F + G` is the sum of those for `F` and `G`. -/
@@ -580,11 +566,8 @@ those of a homotopy of morphisms of right modules, the terms in the left inputs 
 noncomputable def toRightModuleHomotopy (H : Homotopy f g) :
     UngradedAInfinityRightModuleHom.Homotopy f.toRightModuleHom g.toRightModuleHom where
   map n := H.map 0 n Fin.elim0
-  stasheff n a m := by
-    have h := H.stasheff 0 n Fin.elim0 a m
-    rw [ungradedBimoduleComp_zero_left, ungradedBimoduleComp_zero_left, ungradedStasheffDiff_apply,
-      Fin.sum_univ_zero, ungradedStasheffMul_zero_apply, add_zero, add_zero] at h
-    simpa only [UngradedAInfinityBimodule.toRightModule_act, toRightModuleHom_map] using h
+  stasheff n a m := (UngradedAInfinityRightModuleHom.relation_apply _ _ _ n a m).symm.trans <|
+    (relationLHS_zero_left Mm Mm' H.map n Fin.elim0 a m).symm.trans (H.stasheff 0 n Fin.elim0 a m)
 
 /-- The components of the homotopy of right modules are the components with no left input. -/
 @[simp]

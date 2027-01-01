@@ -252,6 +252,33 @@ theorem ungradedStasheffMul_apply_eq_of_apply_eq
     rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ]
     simp only [hg]
 
+/-- **Naturality of the differential terms.** If the components with some algebra input of two
+families, at module inputs `m'` and `m`, correspond under a linear map `q`, then so do their
+differential terms. -/
+theorem ungradedStasheffDiff_apply_eq_map_of_apply_eq_map {M' N' : Type*} [AddCommGroup M']
+    [Module R M'] [AddCommGroup N'] [Module R N']
+    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] N'))
+    (q : N →ₗ[R] N') {m : M} {m' : M'} (h : ∀ k ≠ 0, ∀ a : Fin k → A, act' k a m' = q (act k a m))
+    (d : A →ₗ[R] A) (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffDiff act' d n a m' = q (ungradedStasheffDiff act d n a m) := by
+  rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply, map_sum]
+  exact Finset.sum_congr rfl fun l _ => h n (by have := l.isLt; omega) _
+
+/-- **Naturality of the product terms.** If the components with some algebra input of two
+families, at module inputs `m'` and `m`, correspond under a linear map `q`, then so do their
+product terms. -/
+theorem ungradedStasheffMul_apply_eq_map_of_apply_eq_map {M' N' : Type*} [AddCommGroup M']
+    [Module R M'] [AddCommGroup N'] [Module R N']
+    (act' : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M' →ₗ[R] N'))
+    (q : N →ₗ[R] N') {m : M} {m' : M'} (h : ∀ k ≠ 0, ∀ a : Fin k → A, act' k a m' = q (act k a m))
+    (n : ℕ) (a : Fin n → A) :
+    ungradedStasheffMul act' n a m' = q (ungradedStasheffMul act n a m) := by
+  cases n with
+  | zero => rw [ungradedStasheffMul_zero_apply, ungradedStasheffMul_zero_apply, map_zero]
+  | succ n =>
+    rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply, map_sum]
+    exact Finset.sum_congr rfl fun l _ => h n (by have := l.isLt; omega) _
+
 /-- The differential and product terms of a family vanish at a module input `m` at which its
 components with some algebra input vanish. -/
 theorem add_ungradedStasheffDiff_add_ungradedStasheffMul_of_apply_eq_zero {m : M}

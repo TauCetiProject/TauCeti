@@ -120,30 +120,22 @@ private theorem balancedTensorAct_stasheff (hQ : Qm.IsRightDG)
     refine Eq.trans ?_ ((congrArg₂ (· + ·) hz hz').trans (add_zero 0))
     abel
   | ht q v =>
-    have hD : ungradedStasheffDiff (balancedTensorAct hQ hV) dB i b
-        (BalancedTensorProduct.tmul R A q v) = BalancedTensorProduct.tmul R A
-          (ungradedStasheffDiff (ungradedBimoduleLeftFamily Qm.act 0 Fin.elim0) dB i b q) v := by
-      rw [ungradedStasheffDiff_apply, ungradedStasheffDiff_apply, BalancedTensorProduct.sum_tmul]
-      refine sum_congr rfl fun l _ => ?_
-      rw [balancedTensorAct_tmul, ite_eq_right l.pos.ne', add_zero,
-        ungradedBimoduleLeftFamily_apply]
-    have hE : ungradedStasheffMul (balancedTensorAct hQ hV) i b
-        (BalancedTensorProduct.tmul R A q v) = BalancedTensorProduct.tmul R A
-          (ungradedStasheffMul (ungradedBimoduleLeftFamily Qm.act 0 Fin.elim0) i b q) v := by
-      cases i with
-      | zero => simp
-      | succ i =>
-        rw [ungradedStasheffMul_succ_apply, ungradedStasheffMul_succ_apply,
-          BalancedTensorProduct.sum_tmul]
-        refine sum_congr rfl fun l _ => ?_
-        rw [balancedTensorAct_tmul, ite_eq_right l.pos.ne', add_zero,
-          ungradedBimoduleLeftFamily_apply]
+    -- With a left input, the operations act on `q ⊗ v` through `q` alone.
+    have hT (k : ℕ) (hk : k ≠ 0) (b' : Fin k → B) :
+        balancedTensorAct hQ hV k b' (BalancedTensorProduct.tmul R A q v) =
+          (BalancedTensorProduct.mk R A).flip v
+            (ungradedBimoduleLeftFamily Qm.act 0 Fin.elim0 k b' q) := by
+      rw [balancedTensorAct_tmul, ite_eq_right hk, add_zero, ungradedBimoduleLeftFamily_apply,
+        LinearMap.flip_apply, BalancedTensorProduct.mk_apply]
     -- The terms `(…) ⊗ v` add up to the left relation of `Q` tensored with `v`, and the two terms
     -- `m_{i,1,0}(b, q) ⊗ dV v`, from `p = 0` and `p = i`, cancel in characteristic two.
     have h := congrArg (BalancedTensorProduct.tmul R A · v) (Qm.stasheff_left i b q)
     simp only [BalancedTensorProduct.add_tmul, BalancedTensorProduct.zero_tmul,
       BalancedTensorProduct.sum_tmul] at h
-    rw [sum_congr rfl fun p _ => balancedTensorAct_comp_tmul hQ hV hV₂ b p q v, hD, hE,
+    rw [sum_congr rfl fun p _ => balancedTensorAct_comp_tmul hQ hV hV₂ b p q v,
+      ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ hT,
+      ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ hT, LinearMap.flip_apply,
+      LinearMap.flip_apply, BalancedTensorProduct.mk_apply, BalancedTensorProduct.mk_apply,
       sum_add_distrib, sum_add_distrib, Finset.sum_ite_eq', Finset.sum_ite_eq',
       ite_eq_left (mem_univ _), ite_eq_left (mem_univ _), add_self_eq_zero_of_charTwo R, add_zero,
       h]

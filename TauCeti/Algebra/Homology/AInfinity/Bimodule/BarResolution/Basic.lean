@@ -365,20 +365,16 @@ noncomputable def barAugmentation : UngradedAInfinityBimoduleHom (Mm.barResoluti
       abel
     -- On a word, this is the relation of `M` on the word followed by the right inputs.
     refine hom_ext fun n a m => ?_
-    have hD : ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.barAugmentationMap k c) dB i b
-          (gen R A M (n + 1) a m) =
-        ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act (n + 1 + k) (Fin.append a c)) dB i b
-          m := by
-      simp [ungradedStasheffDiff_apply, barAugmentationMap_apply]
-    have hE : ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.barAugmentationMap k c) i b
-          (gen R A M (n + 1) a m) =
-        ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act (n + 1 + k) (Fin.append a c)) i b
-          m := by
-      cases i with
-      | zero => simp
-      | succ i => simp [ungradedStasheffMul_succ_apply, barAugmentationMap_apply]
-    rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, LinearMap.sum_apply, hD, hE,
-      extend_gen, LinearMap.zero_apply, ← Mm.stasheff_eq i (n + 1 + k) b (Fin.append a c) m]
+    have hT (l : ℕ) (_ : l ≠ 0) (b' : Fin l → B) :
+        ungradedBimoduleLeftFamily Mm.barAugmentationMap k c l b' (gen R A M (n + 1) a m) =
+          LinearMap.id (R := R)
+            (ungradedBimoduleLeftFamily Mm.act (n + 1 + k) (Fin.append a c) l b' m) := by
+      simp [barAugmentationMap_apply]
+    rw [LinearMap.add_apply, LinearMap.add_apply, LinearMap.add_apply, LinearMap.sum_apply,
+      ungradedStasheffDiff_apply_eq_map_of_apply_eq_map _ _ _ hT,
+      ungradedStasheffMul_apply_eq_map_of_apply_eq_map _ _ _ hT, LinearMap.id_apply,
+      LinearMap.id_apply, extend_gen, LinearMap.zero_apply,
+      ← Mm.stasheff_eq i (n + 1 + k) b (Fin.append a c) m]
     simp only [extend_gen]
     abel
 

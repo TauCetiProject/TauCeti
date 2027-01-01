@@ -295,6 +295,12 @@ noncomputable def barMap (f : UngradedAInfinityRightModuleHom Mm Mm') :
     UngradedBarCarrier R A M →ₗ[Aᵐᵒᵖ] UngradedBarCarrier R A M' :=
   mapFamily f.map
 
+/-- The map of bar resolutions induced by a morphism is the map induced by its components, so the
+lemmas about `TauCeti.UngradedBarCarrier.mapFamily` apply to it. -/
+theorem barMap_eq_mapFamily (f : UngradedAInfinityRightModuleHom Mm Mm') :
+    f.barMap = mapFamily f.map :=
+  (rfl)
+
 /-- The induced map on a generator, in every length: both sides vanish on the empty word. -/
 @[simp]
 theorem barMap_gen (f : UngradedAInfinityRightModuleHom Mm Mm') (n : ℕ) (a : Fin n → A) (m : M) :
@@ -322,7 +328,7 @@ theorem barMap_id [CharP R 2] :
 /-- The map of bar resolutions induced by a composite is the composite of the induced maps. -/
 theorem barMap_comp [CharP R 2] (g : UngradedAInfinityRightModuleHom Mm' Mm'')
     (f : UngradedAInfinityRightModuleHom Mm Mm') : (g.comp f).barMap = g.barMap ∘ₗ f.barMap := by
-  rw [barMap, comp_map, mapFamily_compMap, barMap, barMap]
+  rw [barMap_eq_mapFamily, comp_map, mapFamily_compMap, barMap_eq_mapFamily, barMap_eq_mapFamily]
 
 /-- **The section of the bar resolution is natural**: `B f ∘ s = s ∘ f` as morphisms of `A∞`
 modules from `M` to `B M'`. -/
@@ -335,7 +341,7 @@ theorem barMap_comp_barSection [CharP R 2] (hd : IsUngradedDGAlgebra d)
   refine UngradedAInfinityRightModuleHom.ext <| funext fun n => MultilinearMap.ext fun a =>
     LinearMap.ext fun m => ?_
   rw [IsUngradedDGRightModule.toUngradedAInfinityRightModuleHom_comp_map_apply,
-    UngradedAInfinityRightModule.barSection_map_apply, barMap, mapFamily_gen_snoc_one,
+    UngradedAInfinityRightModule.barSection_map_apply, barMap_eq_mapFamily, mapFamily_gen_snoc_one,
     comp_map_apply]
   simp only [UngradedAInfinityRightModule.barSection_map_apply]
 
