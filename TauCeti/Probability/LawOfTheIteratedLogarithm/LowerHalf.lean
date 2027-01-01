@@ -330,7 +330,8 @@ private theorem ae_frequently_le_sum_div_of_identDistrib
   refine frequently_mul_le_div_of_frequently_lt_sub hσ0 hq hq3 hAω ?_ hRω
   filter_upwards [eventually_lt_of_lt_liminf hSlow,
     tendsto_natCast_atTop_atTop.eventually
-      (TauCeti.tendsto_sqrt_two_mul_log_log_atTop.eventually_gt_atTop 0)] with n hn ha
+      (TauCeti.tendsto_iteratedLogScale_atTop.eventually_gt_atTop 0)] with n hn ha
+  rw [TauCeti.iteratedLogScale_def] at ha
   rwa [EReal.coe_lt_coe_iff, lt_div_iff₀ ha] at hn
 
 /-- **The lower half of the Hartman–Wintner law of the iterated logarithm.** Let `X 0, X 1, …`

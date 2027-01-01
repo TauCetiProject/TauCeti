@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.Bernstein.Maximal
 public import Mathlib.Topology.Instances.EReal.Lemmas
-import TauCeti.Analysis.SpecialFunctions.Log.LogLog
+public import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.GeometricSubsequence
 import TauCeti.Probability.Independence.BorelCantelli
 import TauCeti.Probability.LawOfTheIteratedLogarithm.UpperHalf
@@ -21,7 +21,8 @@ Let `X 0, X 1, …` be independent real random variables with mean `0`, let
 `S n = ∑ i < n, X i` and let `B n = ∑ i < n, E[X i ^ 2]` be the variance of `S n`. Kolmogorov's
 law of the iterated logarithm says that if `B n → ∞` and `|X n| ≤ m n` for constants with
 `m n = o(√(B (n + 1) / log (log (B (n + 1)))))`, then almost surely the upper and lower limits
-of `S n / √(2 * B n * log (log (B n)))` are `1` and `-1`.
+of `S n / iteratedLogScale (B n)` are `1` and `-1`, where
+`TauCeti.iteratedLogScale v = √(2 * v * log (log v))`.
 
 *Upper half* (Kolmogorov, §2): `limsup ≤ 1` and `-1 ≤ liminf`; the first needs only the upper
 bounds `X n ≤ m n`, the second only the lower bounds `-m n ≤ X n`. It is the case `v = 1` of
@@ -37,29 +38,29 @@ whose variances `B (n j)` grow geometrically with ratio `θ > 1`
 sum `S (n (j + 1)) - S (n j)` has variance asymptotic to `(1 - θ⁻¹) * T`, `T = B (n (j + 1))`,
 and Kolmogorov's lower exponential bound
 (`ProbabilityTheory.iIndepFun.inv_log_lt_measureReal_mul_sqrt_lt_sum_sub`) shows that it exceeds
-`c * √(2 * T * log (log T))` with probability at least `1 / log T ≥ 1 / ((j + 2) * log θ)` when
+`c * iteratedLogScale T` with probability at least `1 / log T ≥ 1 / ((j + 2) * log θ)` when
 `c ^ 2 < 1 - θ⁻¹`. These probabilities are not summable and the block sums are independent, so by
 the second Borel–Cantelli lemma infinitely many of these events occur. By the upper half for
-`-X`, `S (n j) > -2 * √(2 * B (n j) * log (log (B (n j))))` eventually, which is small against
-`√(2 * T * log (log T))` for large `θ`. Letting `θ → ∞` and `c → 1` gives `1 ≤ limsup`.
+`-X`, `S (n j) > -2 * iteratedLogScale (B (n j))` eventually, which is small against
+`iteratedLogScale T` for large `θ`. Letting `θ → ∞` and `c → 1` gives `1 ≤ limsup`.
 
 Upper and lower limits are taken in `EReal`, where an unbounded sequence has upper limit `⊤`.
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.ae_eventually_sum_lt_mul_sqrt_two_mul_variance_log_log`: for every
-  `c > 1`, almost surely `S n < c * √(2 * B n * log (log (B n)))` for all large `n`;
-* `ProbabilityTheory.iIndepFun.ae_limsup_sum_div_sqrt_two_mul_variance_log_log_le_one`: almost
-  surely the upper limit of `S n / √(2 * B n * log (log (B n)))` is at most `1`;
-* `ProbabilityTheory.iIndepFun.ae_neg_one_le_liminf_sum_div_sqrt_two_mul_variance_log_log`:
+* `ProbabilityTheory.iIndepFun.ae_eventually_sum_lt_mul_iteratedLogScale`: for every
+  `c > 1`, almost surely `S n < c * iteratedLogScale (B n)` for all large `n`;
+* `ProbabilityTheory.iIndepFun.ae_limsup_sum_div_iteratedLogScale_le_one`: almost
+  surely the upper limit of `S n / iteratedLogScale (B n)` is at most `1`;
+* `ProbabilityTheory.iIndepFun.ae_neg_one_le_liminf_sum_div_iteratedLogScale`:
   almost surely its lower limit is at least `-1`;
 * `ProbabilityTheory.iIndepFun.inv_log_lt_measureReal_mul_sqrt_lt_sum_sub`: Kolmogorov's lower
   bound for one block, along an arbitrary clock `t`, here the accumulated variance and in the
   Hartman–Wintner law `t = n`;
-* `ProbabilityTheory.iIndepFun.ae_frequently_mul_sqrt_two_mul_variance_log_log_lt_sum_sub`:
+* `ProbabilityTheory.iIndepFun.ae_frequently_mul_iteratedLogScale_lt_sum_sub`:
   Kolmogorov's lower bound along geometric variance blocks;
-* `ProbabilityTheory.iIndepFun.ae_one_le_limsup_sum_div_sqrt_two_mul_variance_log_log` and
-  `ProbabilityTheory.iIndepFun.ae_liminf_sum_div_sqrt_two_mul_variance_log_log_le_neg_one`:
+* `ProbabilityTheory.iIndepFun.ae_one_le_limsup_sum_div_iteratedLogScale` and
+  `ProbabilityTheory.iIndepFun.ae_liminf_sum_div_iteratedLogScale_le_neg_one`:
   almost surely the upper limit is at least `1` and the lower limit at most `-1`;
 * `ProbabilityTheory.iIndepFun.kolmogorov_lil`: **Kolmogorov's law of the iterated logarithm**,
   almost surely the upper limit is `1` and the lower limit is `-1`.
@@ -74,6 +75,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Finset Real
 open scoped Topology
+open TauCeti (iteratedLogScale)
 
 namespace ProbabilityTheory.iIndepFun
 
@@ -83,13 +85,13 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℕ → �
 square-integrable real random variables with mean `0`, let `B n = ∑ i < n, E[X i ^ 2]` and
 suppose `B n → ∞`. Suppose that `X k ≤ m k` almost surely for constants `m k` with
 `m k / √(B (k + 1) / log (log (B (k + 1)))) → 0`. Then for every `c > 1`, almost surely
-`∑ i < n, X i < c * √(2 * B n * log (log (B n)))` for all large `n`. -/
-theorem ae_eventually_sum_lt_mul_sqrt_two_mul_variance_log_log (h_indep : iIndepFun X P)
+`∑ i < n, X i < c * iteratedLogScale (B n)` for all large `n`. -/
+theorem ae_eventually_sum_lt_mul_iteratedLogScale (h_indep : iIndepFun X P)
     (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) (hb : ∀ k, ∀ᵐ ω ∂P, X k ω ≤ m k)
     (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P) (hBtop : Tendsto B atTop atTop)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0))
     {c : ℝ} (hc : 1 < c) :
-    ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ∑ i ∈ range n, X i ω < c * √(2 * B n * log (log (B n))) := by
+    ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ∑ i ∈ range n, X i ω < c * iteratedLogScale (B n) := by
   have hc0 : 0 < c := by linarith
   have hBmono : Monotone B := monotone_nat_of_le_succ fun n ↦ by
     rw [hB, hB, sum_range_succ]
@@ -102,6 +104,7 @@ theorem ae_eventually_sum_lt_mul_sqrt_two_mul_variance_log_log (h_indep : iIndep
   have hsqrt2 : √2 / 3 < 1 := by
     rw [div_lt_one three_pos, sqrt_lt' three_pos]
     norm_num
+  simp only [TauCeti.iteratedLogScale_def]
   refine h_indep.ae_eventually_sum_lt_mul_sqrt_two_mul_log_log hX hmean hBmono hBtop (v := 1)
     (η := η) (fun n ↦ (hB n).symm.le.trans_eq (one_mul _).symm) ?_ hc0 ?_
   · filter_upwards [hBtop.eventually (TauCeti.eventually_forall_le_mul_sqrt_div_log_log
@@ -114,19 +117,19 @@ theorem ae_eventually_sum_lt_mul_sqrt_two_mul_variance_log_log (h_indep : iIndep
 `X` be an independent family of square-integrable real random variables with mean `0`, let
 `B n = ∑ i < n, E[X i ^ 2]` and suppose `B n → ∞`. Suppose that `X k ≤ m k` almost surely for
 constants `m k` with `m k / √(B (k + 1) / log (log (B (k + 1)))) → 0`. Then almost surely the
-upper limit of `(∑ i < n, X i) / √(2 * B n * log (log (B n)))`, taken in `EReal`, is at most
+upper limit of `(∑ i < n, X i) / iteratedLogScale (B n)`, taken in `EReal`, is at most
 `1`. -/
-theorem ae_limsup_sum_div_sqrt_two_mul_variance_log_log_le_one (hindep : iIndepFun X P)
+theorem ae_limsup_sum_div_iteratedLogScale_le_one (hindep : iIndepFun X P)
     (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) (hb : ∀ k, ∀ᵐ ω ∂P, X k ω ≤ m k)
     (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P) (hBtop : Tendsto B atTop atTop)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0)) :
     ∀ᵐ ω ∂P, limsup (fun n ↦
-      (((∑ i ∈ range n, X i ω) / √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop ≤ 1 := by
+      (((∑ i ∈ range n, X i ω) / iteratedLogScale (B n) : ℝ) : EReal)) atTop ≤ 1 := by
   have h := ae_all_iff.2 fun k : ℕ ↦
-    hindep.ae_eventually_sum_lt_mul_sqrt_two_mul_variance_log_log hX hmean hb hB hBtop hm
+    hindep.ae_eventually_sum_lt_mul_iteratedLogScale hX hmean hb hB hBtop hm
       (c := 1 + 1 / ((k : ℝ) + 1)) (lt_add_of_pos_right 1 Nat.one_div_pos_of_nat)
-  have hpos : ∀ᶠ n in atTop, 0 < √(2 * B n * log (log (B n))) :=
-    (TauCeti.tendsto_sqrt_two_mul_log_log_atTop.comp hBtop).eventually_gt_atTop 0
+  have hpos : ∀ᶠ n in atTop, 0 < iteratedLogScale (B n) :=
+    (TauCeti.tendsto_iteratedLogScale_atTop.comp hBtop).eventually_gt_atTop 0
   filter_upwards [h] with ω hω
   have hlim : Tendsto (fun k : ℕ ↦ ((1 + 1 / ((k : ℝ) + 1) : ℝ) : EReal)) atTop (𝓝 1) := by
     have h0 := tendsto_one_div_add_atTop_nhds_zero_nat.const_add (1 : ℝ)
@@ -141,15 +144,15 @@ theorem ae_limsup_sum_div_sqrt_two_mul_variance_log_log_le_one (hindep : iIndepF
 an independent family of square-integrable real random variables with mean `0`, let
 `B n = ∑ i < n, E[X i ^ 2]` and suppose `B n → ∞`. Suppose that `-m k ≤ X k` almost surely for
 constants `m k` with `m k / √(B (k + 1) / log (log (B (k + 1)))) → 0`. Then almost surely the
-lower limit of `(∑ i < n, X i) / √(2 * B n * log (log (B n)))`, taken in `EReal`, is at least
+lower limit of `(∑ i < n, X i) / iteratedLogScale (B n)`, taken in `EReal`, is at least
 `-1`. -/
-theorem ae_neg_one_le_liminf_sum_div_sqrt_two_mul_variance_log_log (hindep : iIndepFun X P)
+theorem ae_neg_one_le_liminf_sum_div_iteratedLogScale (hindep : iIndepFun X P)
     (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) (hb : ∀ k, ∀ᵐ ω ∂P, -m k ≤ X k ω)
     (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P) (hBtop : Tendsto B atTop atTop)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0)) :
     ∀ᵐ ω ∂P, -1 ≤ liminf (fun n ↦
-      (((∑ i ∈ range n, X i ω) / √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop := by
-  have h := ae_limsup_sum_div_sqrt_two_mul_variance_log_log_le_one (X := -X)
+      (((∑ i ∈ range n, X i ω) / iteratedLogScale (B n) : ℝ) : EReal)) atTop := by
+  have h := ae_limsup_sum_div_iteratedLogScale_le_one (X := -X)
     (hindep.comp (fun _ ↦ Neg.neg) fun _ ↦ measurable_neg) (fun k ↦ (hX k).neg)
     (fun k ↦ by simpa [integral_neg] using hmean k)
     (fun k ↦ (hb k).mono fun ω hω ↦ by simp only [Pi.neg_apply]; linarith)
@@ -238,12 +241,12 @@ private theorem exists_block_parameters {c w : ℝ} (hc : 0 < c) (hcw : c ^ 2 < 
       _ = (ε / 64) ^ 2 * (w / 2) := by field_simp; ring
 
 /-- **Kolmogorov's lower bound for each variance block.** Under the hypotheses of
-`ProbabilityTheory.iIndepFun.ae_frequently_mul_sqrt_two_mul_variance_log_log_lt_sum_sub` with
+`ProbabilityTheory.iIndepFun.ae_frequently_mul_iteratedLogScale_lt_sum_sub` with
 `c > 0`, and the consequences `θ > 1`, `B` monotone, `B → ∞` and `B (n j) → ∞` proved there, for
 all large `j` the block sum `∑ i ∈ [n j, n (j + 1)), X i` exceeds
-`c * √(2 * T * log (log T))`, `T = B (n (j + 1))`, with probability at least
+`c * iteratedLogScale T`, `T = B (n (j + 1))`, with probability at least
 `1 / ((j + 2) * log θ)`. -/
-private theorem eventually_inv_le_measureReal_mul_sqrt_two_mul_variance_log_log_lt_sum_sub
+private theorem eventually_inv_le_measureReal_mul_iteratedLogScale_lt_sum_sub
     (h_indep : iIndepFun X P) (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0)
     (hb : ∀ k, ∀ᵐ ω ∂P, |X k ω| ≤ m k) (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0))
@@ -252,8 +255,9 @@ private theorem eventually_inv_le_measureReal_mul_sqrt_two_mul_variance_log_log_
     (hnB : Tendsto (fun j ↦ B (n j) / θ ^ j) atTop (𝓝 1))
     (hBn : Tendsto (fun j ↦ B (n j)) atTop atTop) :
     ∀ᶠ j : ℕ in atTop, (((j : ℝ) + 2) * log θ)⁻¹ ≤
-      P.real {ω | c * √(2 * B (n (j + 1)) * log (log (B (n (j + 1))))) <
+      P.real {ω | c * iteratedLogScale (B (n (j + 1))) <
         ∑ i ∈ range (n (j + 1)), X i ω - ∑ i ∈ range (n j), X i ω} := by
+  simp only [TauCeti.iteratedLogScale_def]
   set w := 1 - θ⁻¹
   have hw : 0 < w := (sq_nonneg c).trans_lt hcθ
   set T : ℕ → ℝ := fun j ↦ B (n (j + 1))
@@ -306,14 +310,14 @@ independent family of almost everywhere measurable real random variables with me
 `m k / √(B (k + 1) / log (log (B (k + 1)))) → 0`. Let `n` be monotone indices with
 `B (n j) / θ ^ j → 1` and let `c ^ 2 < 1 - θ⁻¹`; these two hypotheses force `θ > 1`. Then almost
 surely, for infinitely many `j`, the block sum `∑ i ∈ [n j, n (j + 1)), X i` exceeds
-`c * √(2 * T * log (log T))`, where `T = B (n (j + 1))`. -/
-theorem ae_frequently_mul_sqrt_two_mul_variance_log_log_lt_sum_sub (h_indep : iIndepFun X P)
+`c * iteratedLogScale T`, where `T = B (n (j + 1))`. -/
+theorem ae_frequently_mul_iteratedLogScale_lt_sum_sub (h_indep : iIndepFun X P)
     (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0)
     (hb : ∀ k, ∀ᵐ ω ∂P, |X k ω| ≤ m k) (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0))
     {θ c : ℝ} (hcθ : c ^ 2 < 1 - θ⁻¹) {n : ℕ → ℕ} (hn : Monotone n)
     (hnB : Tendsto (fun j ↦ B (n j) / θ ^ j) atTop (𝓝 1)) :
-    ∀ᵐ ω ∂P, ∃ᶠ j in atTop, c * √(2 * B (n (j + 1)) * log (log (B (n (j + 1))))) <
+    ∀ᵐ ω ∂P, ∃ᶠ j in atTop, c * iteratedLogScale (B (n (j + 1))) <
       ∑ i ∈ range (n (j + 1)), X i ω - ∑ i ∈ range (n j), X i ω := by
   have hw : 0 < 1 - θ⁻¹ := (sq_nonneg c).trans_lt hcθ
   -- A smaller level only weakens the conclusion, so it suffices to treat `c > 0`.
@@ -322,7 +326,7 @@ theorem ae_frequently_mul_sqrt_two_mul_variance_log_log_lt_sum_sub (h_indep : iI
     filter_upwards [H (c := √((1 - θ⁻¹) / 2)) (by rw [sq_sqrt (by positivity)]; linarith) hc']
       with ω hω
     exact hω.mono fun j hj ↦ lt_of_le_of_lt
-      (mul_le_mul_of_nonneg_right (by linarith) (sqrt_nonneg _)) hj
+      (mul_le_mul_of_nonneg_right (by linarith) (TauCeti.iteratedLogScale_nonneg _)) hj
   -- `θ > 1`: `θ⁻¹ < 1`, and `θ ≤ 0` is impossible since then `B (n j) / θ ^ j ≤ 0` for odd `j`.
   have hθ : 1 < θ := by
     rcases le_or_gt θ 0 with h0 | h0
@@ -342,26 +346,26 @@ theorem ae_frequently_mul_sqrt_two_mul_variance_log_log_lt_sum_sub (h_indep : iI
   have hBtop : Tendsto B atTop atTop := tendsto_atTop_atTop_of_monotone hBmono fun b ↦
     let ⟨j, hj⟩ := (hBn.eventually_ge_atTop b).exists
     ⟨n j, hj⟩
-  have hprob := eventually_inv_le_measureReal_mul_sqrt_two_mul_variance_log_log_lt_sum_sub
+  have hprob := eventually_inv_le_measureReal_mul_iteratedLogScale_lt_sum_sub
     h_indep hX hmean hb hB hm hBmono hBtop hθ hc hcθ hn hnB hBn
   -- The probabilities are not summable since `∑ 1 / (j + 2)` diverges: the second
   -- Borel–Cantelli lemma for block sums applies.
   exact h_indep.ae_frequently_sum_sub_mem_of_inv_le_measureReal hX (S := fun j ↦ range (n j))
     (fun _ _ hij ↦ range_mono (hn hij))
-    (s := fun j ↦ Set.Ioi (c * √(2 * B (n (j + 1)) * log (log (B (n (j + 1)))))))
+    (s := fun j ↦ Set.Ioi (c * iteratedLogScale (B (n (j + 1)))))
     (fun _ ↦ measurableSet_Ioi) hlogθ 2 (by simpa only [Nat.cast_ofNat, Set.mem_Ioi] using hprob)
 
 /-- Under the hypotheses of Kolmogorov's law, for every `k : ℕ`, almost surely
-`1 - 5 * q ≤ S n / √(2 * B n * log (log (B n)))`, `q = 1 / (k + 3)`, for infinitely many `n`.
+`1 - 5 * q ≤ S n / iteratedLogScale (B n)`, `q = 1 / (k + 3)`, for infinitely many `n`.
 The proof applies Kolmogorov's block bound with blocks of variance ratio `q⁻²` and level
 `1 - 2 * q`, and the upper half for `-X` to the partial sum before each block. -/
-private theorem ae_frequently_le_sum_div_sqrt_two_mul_variance_log_log (h_indep : iIndepFun X P)
+private theorem ae_frequently_le_sum_div_iteratedLogScale (h_indep : iIndepFun X P)
     (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0)
     (hb : ∀ k, ∀ᵐ ω ∂P, |X k ω| ≤ m k) (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P)
     (hBtop : Tendsto B atTop atTop)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0)) (k : ℕ) :
     ∀ᵐ ω ∂P, ∃ᶠ n in atTop,
-      1 - 5 * ((k : ℝ) + 3)⁻¹ ≤ (∑ i ∈ range n, X i ω) / √(2 * B n * log (log (B n))) := by
+      1 - 5 * ((k : ℝ) + 3)⁻¹ ≤ (∑ i ∈ range n, X i ω) / iteratedLogScale (B n) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
   set q := ((k : ℝ) + 3)⁻¹
   have hq : 0 < q := by positivity
@@ -377,10 +381,10 @@ private theorem ae_frequently_le_sum_div_sqrt_two_mul_variance_log_log (h_indep 
     TauCeti.Probability.exists_monotone_tendsto_sum_integral_sq_div_pow_of_ae_abs_le
       (.of_forall hb) (by simpa only [← hB] using hBtop) (by simpa only [← hB] using hm') hθ
   simp only [← hB] at hnB
-  have hA := h_indep.ae_frequently_mul_sqrt_two_mul_variance_log_log_lt_sum_sub hX hmean hb hB hm
+  have hA := h_indep.ae_frequently_mul_iteratedLogScale_lt_sum_sub hX hmean hb hB hm
     (c := 1 - 2 * q) (by rw [inv_inv]; nlinarith) hn hnB
-  -- By the upper half for `-X`, eventually `-S n < 2 * √(2 * B n * log (log (B n)))`.
-  have hU := ae_eventually_sum_lt_mul_sqrt_two_mul_variance_log_log (X := -X) (m := m)
+  -- By the upper half for `-X`, eventually `-S n < 2 * iteratedLogScale (B n)`.
+  have hU := ae_eventually_sum_lt_mul_iteratedLogScale (X := -X) (m := m)
     (h_indep.comp (fun _ ↦ Neg.neg) fun _ ↦ measurable_neg)
     (fun k ↦ (MemLp.of_bound (hX k).aestronglyMeasurable (m k)
       ((hb k).mono fun ω hω ↦ by rwa [Real.norm_eq_abs])).neg)
@@ -397,13 +401,13 @@ private theorem ae_frequently_le_sum_div_sqrt_two_mul_variance_log_log (h_indep 
     ((hntop.eventually hUω).and ((hBn.eventually_ge_atTop 1).and
       ((hT.eventually_gt_atTop 0).and ((hratio.eventually (gt_mem_nhds
         (by nlinarith : q ^ 2 < (3 / 2 * q) ^ 2))).and
-          ((TauCeti.tendsto_sqrt_two_mul_log_log_atTop.comp hT).eventually_gt_atTop 0)))))).mono
+          ((TauCeti.tendsto_iteratedLogScale_atTop.comp hT).eventually_gt_atTop 0)))))).mono
     fun j hj ↦ ?_)
   obtain ⟨hAj, hUj, h1, hT0, hr, ha⟩ := hj
-  simp only [Function.comp_apply] at hAj hUj ha ⊢
+  simp only [Function.comp_apply, TauCeti.iteratedLogScale_def] at hAj hUj ha ⊢
   rw [div_lt_iff₀ hT0] at hr
-  -- `√(2 * B (n j) * log (log (B (n j)))) ≤ (3 / 2) * q * √(2 * T * log (log T))` with
-  -- `T = B (n (j + 1))`, so `S T > (1 - 2 * q - 3 * q) * √(2 * T * log (log T))`.
+  -- `iteratedLogScale (B (n j)) ≤ (3 / 2) * q * iteratedLogScale T` with
+  -- `T = B (n (j + 1))`, so `S T > (1 - 2 * q - 3 * q) * iteratedLogScale T`.
   have ham := TauCeti.sqrt_two_mul_log_log_le_mul_of_le (by positivity) (by linarith) h1 hr.le
   rw [le_div_iff₀ ha]
   nlinarith
@@ -412,18 +416,18 @@ private theorem ae_frequently_le_sum_div_sqrt_two_mul_variance_log_log (h_indep 
 `X` be an independent family of almost everywhere measurable real random variables with mean
 `0`, let `B n = ∑ i < n, E[X i ^ 2]` and suppose `B n → ∞`. Suppose that `|X k| ≤ m k` almost
 surely for constants `m k` with `m k / √(B (k + 1) / log (log (B (k + 1)))) → 0`. Then almost
-surely the upper limit of `(∑ i < n, X i) / √(2 * B n * log (log (B n)))`, taken in `EReal`, is
+surely the upper limit of `(∑ i < n, X i) / iteratedLogScale (B n)`, taken in `EReal`, is
 at least `1`. -/
-theorem ae_one_le_limsup_sum_div_sqrt_two_mul_variance_log_log (h_indep : iIndepFun X P)
+theorem ae_one_le_limsup_sum_div_iteratedLogScale (h_indep : iIndepFun X P)
     (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0)
     (hb : ∀ k, ∀ᵐ ω ∂P, |X k ω| ≤ m k) (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P)
     (hBtop : Tendsto B atTop atTop)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0)) :
     ∀ᵐ ω ∂P, 1 ≤ limsup (fun n ↦
-      (((∑ i ∈ range n, X i ω) / √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop := by
+      (((∑ i ∈ range n, X i ω) / iteratedLogScale (B n) : ℝ) : EReal)) atTop := by
   -- The bounds `1 - 5 / (k + 3)` tend to `1`.
   have h := ae_all_iff.2
-    (ae_frequently_le_sum_div_sqrt_two_mul_variance_log_log h_indep hX hmean hb hB hBtop hm)
+    (ae_frequently_le_sum_div_iteratedLogScale h_indep hX hmean hb hB hBtop hm)
   filter_upwards [h] with ω hω
   have hlim : Tendsto (fun k : ℕ ↦ ((1 - 5 * ((k : ℝ) + 3)⁻¹ : ℝ) : EReal)) atTop (𝓝 1) := by
     have h0 : Tendsto (fun k : ℕ ↦ ((k : ℝ) + 3)⁻¹) atTop (𝓝 0) :=
@@ -440,16 +444,16 @@ theorem ae_one_le_limsup_sum_div_sqrt_two_mul_variance_log_log (h_indep : iIndep
 be an independent family of almost everywhere measurable real random variables with mean `0`,
 let `B n = ∑ i < n, E[X i ^ 2]` and suppose `B n → ∞`. Suppose that `|X k| ≤ m k` almost surely
 for constants `m k` with `m k / √(B (k + 1) / log (log (B (k + 1)))) → 0`. Then almost surely
-the lower limit of `(∑ i < n, X i) / √(2 * B n * log (log (B n)))`, taken in `EReal`, is at most
+the lower limit of `(∑ i < n, X i) / iteratedLogScale (B n)`, taken in `EReal`, is at most
 `-1`. -/
-theorem ae_liminf_sum_div_sqrt_two_mul_variance_log_log_le_neg_one (h_indep : iIndepFun X P)
+theorem ae_liminf_sum_div_iteratedLogScale_le_neg_one (h_indep : iIndepFun X P)
     (hX : ∀ k, AEMeasurable (X k) P) (hmean : ∀ k, P[X k] = 0)
     (hb : ∀ k, ∀ᵐ ω ∂P, |X k ω| ≤ m k) (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P)
     (hBtop : Tendsto B atTop atTop)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0)) :
     ∀ᵐ ω ∂P, liminf (fun n ↦
-      (((∑ i ∈ range n, X i ω) / √(2 * B n * log (log (B n))) : ℝ) : EReal)) atTop ≤ -1 := by
-  have h := ae_one_le_limsup_sum_div_sqrt_two_mul_variance_log_log (X := -X)
+      (((∑ i ∈ range n, X i ω) / iteratedLogScale (B n) : ℝ) : EReal)) atTop ≤ -1 := by
+  have h := ae_one_le_limsup_sum_div_iteratedLogScale (X := -X)
     (h_indep.comp (fun _ ↦ Neg.neg) fun _ ↦ measurable_neg) (fun k ↦ (hX k).neg)
     (fun k ↦ by simpa [integral_neg] using hmean k)
     (fun k ↦ (hb k).mono fun ω hω ↦ by simpa only [Pi.neg_apply, abs_neg] using hω)
@@ -464,26 +468,26 @@ p. 126, and §§2–3). Let `X` be an independent family of almost everywhere me
 variables with mean `0`, let `B n = ∑ i < n, E[X i ^ 2]` and suppose `B n → ∞`. Suppose that
 `|X k| ≤ m k` almost surely for constants `m k` with
 `m k / √(B (k + 1) / log (log (B (k + 1)))) → 0`. Then almost surely the upper limit of
-`(∑ i < n, X i) / √(2 * B n * log (log (B n)))` is `1` and its lower limit is `-1`, both taken in
+`(∑ i < n, X i) / iteratedLogScale (B n)` is `1` and its lower limit is `-1`, both taken in
 `EReal`. -/
 theorem kolmogorov_lil (h_indep : iIndepFun X P) (hX : ∀ k, AEMeasurable (X k) P)
     (hmean : ∀ k, P[X k] = 0) (hb : ∀ k, ∀ᵐ ω ∂P, |X k ω| ≤ m k)
     (hB : ∀ n, B n = ∑ i ∈ range n, ∫ ω, X i ω ^ 2 ∂P) (hBtop : Tendsto B atTop atTop)
     (hm : Tendsto (fun k ↦ m k / √(B (k + 1) / log (log (B (k + 1))))) atTop (𝓝 0)) :
     ∀ᵐ ω ∂P,
-      limsup (fun n ↦ (((∑ i ∈ range n, X i ω) / √(2 * B n * log (log (B n))) : ℝ) : EReal))
+      limsup (fun n ↦ (((∑ i ∈ range n, X i ω) / iteratedLogScale (B n) : ℝ) : EReal))
           atTop = 1 ∧
-        liminf (fun n ↦ (((∑ i ∈ range n, X i ω) / √(2 * B n * log (log (B n))) : ℝ) : EReal))
+        liminf (fun n ↦ (((∑ i ∈ range n, X i ω) / iteratedLogScale (B n) : ℝ) : EReal))
           atTop = -1 := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
   have hL2 (k : ℕ) : MemLp (X k) 2 P := MemLp.of_bound (hX k).aestronglyMeasurable (m k)
     ((hb k).mono fun ω hω ↦ by rwa [Real.norm_eq_abs])
-  filter_upwards [h_indep.ae_limsup_sum_div_sqrt_two_mul_variance_log_log_le_one hL2 hmean
+  filter_upwards [h_indep.ae_limsup_sum_div_iteratedLogScale_le_one hL2 hmean
       (fun k ↦ (hb k).mono fun ω hω ↦ (le_abs_self _).trans hω) hB hBtop hm,
-    h_indep.ae_one_le_limsup_sum_div_sqrt_two_mul_variance_log_log hX hmean hb hB hBtop hm,
-    h_indep.ae_neg_one_le_liminf_sum_div_sqrt_two_mul_variance_log_log hL2 hmean
+    h_indep.ae_one_le_limsup_sum_div_iteratedLogScale hX hmean hb hB hBtop hm,
+    h_indep.ae_neg_one_le_liminf_sum_div_iteratedLogScale hL2 hmean
       (fun k ↦ (hb k).mono fun ω hω ↦ (neg_le_of_abs_le hω)) hB hBtop hm,
-    h_indep.ae_liminf_sum_div_sqrt_two_mul_variance_log_log_le_neg_one hX hmean hb hB hBtop hm]
+    h_indep.ae_liminf_sum_div_iteratedLogScale_le_neg_one hX hmean hb hB hBtop hm]
     with ω h₁ h₂ h₃ h₄
   exact ⟨le_antisymm h₁ h₂, le_antisymm h₄ h₃⟩
 

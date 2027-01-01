@@ -8,7 +8,9 @@ module
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.StudentT.Moments
 import TauCeti.Probability.LawOfTheIteratedLogarithm.ClusterSet
@@ -18,6 +20,10 @@ import TauCeti.Probability.LawOfTheIteratedLogarithm.LowerHalf
 
 /-!
 # Examples for the law of the iterated logarithm
+
+The normalising function `TauCeti.iteratedLogScale v = √(2 * v * log (log v))` of the law of the
+iterated logarithm is positive at `3` and at `exp (exp 1)`, vanishes at `2` and at `exp 1`, and
+takes positive junk values at `1 / 100` and at `-2`, where `log (log v) > 0` although `v < 1`.
 
 Let `S n = ∑ k < n, X k` be the partial sums of independent, identically distributed real random
 variables, and let `a n = √(2 n log log n)`.
@@ -43,6 +49,42 @@ open scoped NNReal
 namespace TauCeti.Examples.LawOfTheIteratedLogarithm
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
+
+/-! ### The normalising function -/
+
+/-- `iteratedLogScale 3 = √(6 * log (log 3))`, which is positive since `3 > exp 1`. -/
+example : iteratedLogScale 3 = √(6 * log (log 3)) ∧ 0 < iteratedLogScale 3 :=
+  ⟨by rw [iteratedLogScale_def]; norm_num,
+    iteratedLogScale_pos (exp_one_lt_d9.trans (by norm_num))⟩
+
+/-- `iteratedLogScale (exp (exp 1)) = √(2 * exp (exp 1))`, since `log (log (exp (exp 1))) = 1`. -/
+example : iteratedLogScale (exp (exp 1)) = √(2 * exp (exp 1)) := by
+  simp [iteratedLogScale_def]
+
+/-- `iteratedLogScale` vanishes at `exp 1` and at `2`, which lie in `[exp (-1), exp 1]`. -/
+example : iteratedLogScale (exp 1) = 0 ∧ iteratedLogScale 2 = 0 := by
+  have h := exp_lt_exp.2 (show (-1 : ℝ) < 1 by norm_num)
+  have h1 : exp (-1) ≤ 1 := exp_le_one_iff.2 (by norm_num)
+  have h2 := exp_one_gt_d9
+  exact ⟨(iteratedLogScale_eq_zero_iff (exp_pos 1).le).2 (Or.inr ⟨h.le, le_rfl⟩),
+    (iteratedLogScale_eq_zero_iff zero_le_two).2 (Or.inr ⟨by linarith, by linarith⟩)⟩
+
+/-- A junk value: `iteratedLogScale (1 / 100) > 0`, since `1 / 100 < exp (-1)`. -/
+example : 0 < iteratedLogScale (1 / 100) := by
+  refine (iteratedLogScale_pos_iff (by norm_num)).2 (Or.inl ⟨by norm_num, ?_⟩)
+  rw [exp_neg, lt_inv_comm₀ (by norm_num) (exp_pos 1)]
+  linarith [exp_one_lt_d9]
+
+/-- On negative arguments `iteratedLogScale` is not identically `0`:
+`iteratedLogScale (-2) = √(4 * log (log 2)⁻¹)`, which is positive since `log 2 < 1`. -/
+example : iteratedLogScale (-2) = √(4 * log (log 2)⁻¹) ∧ 0 < iteratedLogScale (-2) := by
+  have hL : log (log 2) < 0 := log_neg (log_pos one_lt_two) (by linarith [log_two_lt_d9])
+  have heq : iteratedLogScale (-2) = √(4 * log (log 2)⁻¹) := by
+    rw [iteratedLogScale_def, log_neg_eq_log, log_inv]
+    ring_nf
+  refine ⟨heq, heq ▸ sqrt_pos.2 ?_⟩
+  rw [log_inv]
+  linarith
 
 /-! ### Random signs -/
 

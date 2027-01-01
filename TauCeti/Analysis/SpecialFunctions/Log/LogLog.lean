@@ -26,12 +26,14 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
   `[x, x + 1]` is at most `1 / (x * log x)`, the discrete form of
   `d/dx log (log x) = 1 / (x log x)`;
 * `TauCeti.strictMonoOn_mul_log_log`: `x ↦ x * log (log x)` is strictly increasing on `(1, ∞)`;
+* `TauCeti.iteratedLogScale`: the normalising function `v ↦ √(2 * v * log (log v))` of the law of
+  the iterated logarithm, with the points where it vanishes (`TauCeti.iteratedLogScale_eq_zero_iff`)
+  and is positive (`TauCeti.iteratedLogScale_pos_iff`), its monotonicity on `[exp (-1), ∞)` and
+  strict monotonicity on `[exp 1, ∞)`, and its limit `TauCeti.tendsto_iteratedLogScale_atTop`;
 * `TauCeti.monotone_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` is monotone on `ℕ`;
 * `TauCeti.sqrt_two_mul_log_log_le_mul_of_le`: `1 ≤ x ≤ p ^ 2 * y` with `0 ≤ p ≤ 1` gives
   `√(2 * x * log (log x)) ≤ p * √(2 * y * log (log y))`;
 * `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity;
-* `TauCeti.tendsto_sqrt_two_mul_log_log_atTop`: the scale `x ↦ √(2 * x * log (log x))` tends to
-  infinity;
 * `TauCeti.tendsto_sqrt_two_mul_log_log_div_sqrt_two_mul_log_log_of_tendsto_div`: if `f / g` tends
   to a constant `c > 0` and `g → ∞`, then the ratio of the scales `√(2 * f * log (log f))` and
   `√(2 * g * log (log g))` tends to `√c`;
@@ -99,6 +101,101 @@ theorem strictMonoOn_mul_log_log : StrictMonoOn (fun x : ℝ ↦ x * log (log x)
   rw [one_div]
   linarith
 
+/-! ### The normalising function of the law of the iterated logarithm -/
+
+/-- The normalising function `iteratedLogScale v = √(2 * v * log (log v))` of the law of the
+iterated logarithm, with Mathlib's conventions `log 0 = 0`, `log v = log |v|` and `√v = 0` for
+`v ≤ 0`. On `v ≥ 0` it is positive for `v > exp 1`, it vanishes at `0` and on
+`[exp (-1), exp 1]`, and on `(0, exp (-1))` it takes positive junk values, since there
+`log (log v) = log |log v| > 0`. It tends to infinity, so along a sequence `v n → ∞` these junk
+values occur at finitely many indices only. -/
+noncomputable def iteratedLogScale (v : ℝ) : ℝ :=
+  √(2 * v * log (log v))
+
+theorem iteratedLogScale_def (v : ℝ) : iteratedLogScale v = √(2 * v * log (log v)) := (rfl)
+
+@[simp]
+theorem iteratedLogScale_nonneg (v : ℝ) : 0 ≤ iteratedLogScale v :=
+  sqrt_nonneg _
+
+@[simp]
+theorem iteratedLogScale_zero : iteratedLogScale 0 = 0 := by
+  simp [iteratedLogScale_def]
+
+/-- Where `v * log (log v) ≥ 0`, the square of the normalising function is
+`2 * v * log (log v)`. -/
+theorem iteratedLogScale_sq {v : ℝ} (hv : 0 ≤ v * log (log v)) :
+    iteratedLogScale v ^ 2 = 2 * v * log (log v) := by
+  rw [iteratedLogScale_def, sq_sqrt (by rw [mul_assoc]; exact mul_nonneg zero_le_two hv)]
+
+/-- On `v ≥ 0`, the normalising function vanishes exactly at `0` and on `[exp (-1), exp 1]`. -/
+theorem iteratedLogScale_eq_zero_iff {v : ℝ} (hv : 0 ≤ v) :
+    iteratedLogScale v = 0 ↔ v = 0 ∨ v ∈ Set.Icc (exp (-1)) (exp 1) := by
+  rcases hv.eq_or_lt with rfl | hv
+  · simp
+  have h2v : 0 < 2 * v := by positivity
+  rw [iteratedLogScale_def, sqrt_eq_zero',
+    show 2 * v * log (log v) ≤ 0 ↔ log (log v) ≤ 0 from
+      ⟨fun h ↦ by nlinarith, fun h ↦ mul_nonpos_of_nonneg_of_nonpos h2v.le h⟩,
+    ← log_abs (log v), log_nonpos_iff (abs_nonneg _), abs_le, le_log_iff_exp_le hv,
+    log_le_iff_le_exp hv]
+  simp [hv.ne', Set.mem_Icc]
+
+/-- On `v ≥ 0`, the normalising function is positive exactly on `(0, exp (-1))`, where its values
+are junk, and on `(exp 1, ∞)`. -/
+theorem iteratedLogScale_pos_iff {v : ℝ} (hv : 0 ≤ v) :
+    0 < iteratedLogScale v ↔ v ∈ Set.Ioo 0 (exp (-1)) ∨ exp 1 < v := by
+  rw [(iteratedLogScale_nonneg v).lt_iff_ne', Ne, iteratedLogScale_eq_zero_iff hv, Set.mem_Icc,
+    Set.mem_Ioo]
+  constructor
+  · intro h
+    push Not at h
+    rcases lt_or_ge v (exp (-1)) with h1 | h1
+    · exact Or.inl ⟨hv.lt_of_ne (Ne.symm h.1), h1⟩
+    · exact Or.inr (h.2 h1)
+  · have h := exp_lt_exp.2 (show (-1 : ℝ) < 1 by norm_num)
+    have hpos := exp_pos (-1)
+    rintro (⟨h0, h1⟩ | h1) (h2 | ⟨h2, h3⟩) <;> linarith
+
+/-- The normalising function is positive on `(exp 1, ∞)`. -/
+theorem iteratedLogScale_pos {v : ℝ} (hv : exp 1 < v) : 0 < iteratedLogScale v :=
+  (iteratedLogScale_pos_iff ((exp_pos 1).le.trans hv.le)).2 (Or.inr hv)
+
+/-- The normalising function is monotone on `[exp (-1), ∞)`: it is `0` on `[exp (-1), exp 1]`
+and increasing from there on. -/
+theorem monotoneOn_iteratedLogScale : MonotoneOn iteratedLogScale (Set.Ici (exp (-1))) := by
+  intro x hx y _ hxy
+  rcases (iteratedLogScale_nonneg x).eq_or_lt with h | h
+  · rw [← h]
+    exact iteratedLogScale_nonneg y
+  have hx1 : exp 1 < x := by
+    rcases (iteratedLogScale_pos_iff ((exp_pos _).le.trans hx)).1 h with h' | h'
+    · exact absurd (Set.mem_Ici.1 hx) (not_le.2 h'.2)
+    · exact h'
+  have h1 : (1 : ℝ) < x := (one_lt_exp_iff.2 one_pos).trans hx1
+  rw [iteratedLogScale_def, iteratedLogScale_def]
+  refine sqrt_le_sqrt ?_
+  have := strictMonoOn_mul_log_log.monotoneOn (Set.mem_Ioi.2 h1)
+    (Set.mem_Ioi.2 (h1.trans_le hxy)) hxy
+  linarith
+
+/-- The normalising function is strictly increasing on `[exp 1, ∞)`. -/
+theorem strictMonoOn_iteratedLogScale : StrictMonoOn iteratedLogScale (Set.Ici (exp 1)) := by
+  intro x hx y _ hxy
+  have h1 : (1 : ℝ) < x := (one_lt_exp_iff.2 one_pos).trans_le hx
+  have hL : 0 ≤ log (log x) :=
+    log_nonneg ((le_log_iff_exp_le (one_pos.trans h1)).2 (Set.mem_Ici.1 hx))
+  rw [iteratedLogScale_def, iteratedLogScale_def]
+  refine sqrt_lt_sqrt (by positivity) ?_
+  have := strictMonoOn_mul_log_log (Set.mem_Ioi.2 h1) (Set.mem_Ioi.2 (h1.trans hxy)) hxy
+  linarith
+
+/-- The normalising function tends to infinity. -/
+theorem tendsto_iteratedLogScale_atTop : Tendsto iteratedLogScale atTop atTop := by
+  rw [show iteratedLogScale = fun x ↦ √(2 * x * log (log x)) from funext iteratedLogScale_def]
+  exact tendsto_sqrt_atTop.comp ((tendsto_id.const_mul_atTop two_pos).atTop_mul_atTop₀
+    (tendsto_log_atTop.comp tendsto_log_atTop))
+
 /-- The scale `√(k * log (log k))` is monotone on `ℕ`: it is `0` for `k ≤ 2`, where
 `k * log (log k) ≤ 0`, and increasing from there on. -/
 theorem monotone_sqrt_mul_log_log : Monotone fun k : ℕ ↦ √(k * log (log k)) := by
@@ -148,12 +245,6 @@ theorem tendsto_sqrt_mul_log_log :
     tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   exact tendsto_sqrt_atTop.comp
     (tendsto_natCast_atTop_atTop.atTop_mul_atTop₀ (tendsto_log_atTop.comp hlog))
-
-/-- The scale `√(2 * x * log (log x))` tends to infinity. -/
-theorem tendsto_sqrt_two_mul_log_log_atTop :
-    Tendsto (fun x : ℝ ↦ √(2 * x * log (log x))) atTop atTop :=
-  tendsto_sqrt_atTop.comp ((tendsto_id.const_mul_atTop two_pos).atTop_mul_atTop₀
-    (tendsto_log_atTop.comp tendsto_log_atTop))
 
 /-- If `f / g → c` with `c > 0` and `g → ∞`, then
 `√(2 * f * log (log f)) / √(2 * g * log (log g)) → √c`. -/
@@ -208,7 +299,8 @@ theorem tendsto_div_rpow_of_isBoundedUnder_div_sqrt_two_mul_log_log {S : ℕ →
     (tendsto_sqrt_two_mul_log_log_div_rpow hr)
   refine h.congr' ?_
   filter_upwards [tendsto_natCast_atTop_atTop.eventually
-    (tendsto_sqrt_two_mul_log_log_atTop.eventually_ne_atTop 0)] with n hn
+    (tendsto_iteratedLogScale_atTop.eventually_ne_atTop 0)] with n hn
+  rw [iteratedLogScale_def] at hn
   exact div_mul_div_cancel₀ hn
 
 /-- A real sequence whose upper limit on the scale `√(2 * n * log (log n))` is positive has upper
