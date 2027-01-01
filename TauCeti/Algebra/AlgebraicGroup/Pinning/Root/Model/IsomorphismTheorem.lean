@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Automorphism
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
@@ -39,7 +38,7 @@ The Lie algebras of `G` and `G'` are pinned along the realization of the common 
 (`TauCeti.SplitMaximalTorus.RootModel.exists_isPinning`), so there is an isomorphism between them
 which matches the tori and the simple root vectors. On the tori it is the differential of the
 isomorphism given by the characters, so it integrates to an isomorphism of the groups
-(`TauCeti.SplitMaximalTorus.existsUnique_iso_derivationCompLieHom_eq`). This matches the Borel
+(`TauCeti.SplitMaximalTorus.existsUnique_iso_dualCotangentMap_eq`). This matches the Borel
 subgroups, since a Borel subgroup containing the torus is determined by its simple roots.
 
 For the converse, the action on characters matches the roots, and it matches the coroots because it
@@ -90,89 +89,28 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field 
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} {q : Pinning k L r}
   (M : p.torus.RootModel p.borel b) (N : q.torus.RootModel q.borel b)
 
-/-- The Lie algebras of two pinned groups with the same based root datum are isomorphic. -/
-private theorem exists_lieEquiv :
-    ∃ θ : Dual k (Bialgebra.CotangentSpace k L) ≃ₗ⁅k⁆ Dual k (Bialgebra.CotangentSpace k H),
-      (∀ v, θ (N.torusVector v) = M.torusVector v) ∧
-        ∀ i, θ (N.simpleRootVector i) = M.simpleRootVector i := by
-  obtain ⟨F, hF⟩ := M.exists_isPinning
-  obtain ⟨F', hF'⟩ := N.exists_isPinning
-  obtain ⟨θ, ⟨h, h'⟩, -⟩ := hF'.existsUnique_lieEquiv_of_finiteDimensional hF (by simp) (.refl _)
-  exact ⟨θ, by simpa using h, by simpa using h'⟩
-
-omit [CharZero k] in
-/-- Restricting to the torus of `M` through the identification of characters turns the torus vectors
-of `N` into those of `M`. -/
-private theorem tangentVector_comp_characterCoordinateRingIso {T : SplitMaximalTorus k H r}
-    {B : HopfIdeal k H} {T' : SplitMaximalTorus k L r} {B' : HopfIdeal k L} (M : T.RootModel B b)
-    (N : T'.RootModel B' b) (v : X →ₗ[ℤ] k) :
-    BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ)
-        (T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso k
-          (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom).hom
-        (v ∘ₗ N.characterEquiv.symm.toLinearMap) = M.torusVector v := by
-  let φ := (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv
-  have hφ : (AddEquiv.toMultiplicative φ).toMonoidHom =
-      AddMonoidHom.toMultiplicative φ.toAddMonoidHom := by
-    ext
-    simp
-  have hv : (v ∘ₗ N.characterEquiv.symm.toLinearMap) ∘ₗ φ.toAddMonoidHom.toIntLinearMap =
-      v ∘ₗ M.characterEquiv.symm.toLinearMap := by
-    ext
-    simp [φ]
-  rw [CommHopfAlgCat.hom_comp, SplitTorus.hom_characterCoordinateRingIso_hom,
-    MonoidAlgebra.domCongrBialgEquiv_toBialgHom, hφ, torusVector_apply, ← hv]
-  exact BialgHom.tangentVector_mapDomainBialgHom_comp (X := ULift.{u} (Fin r) →₀ ℤ)
-    T.coordinateMap.hom φ.toAddMonoidHom _
-
-omit [CharZero k] in
-/-- A homomorphism of Lie algebras which matches the torus vectors of two root models restricts to
-the Lie algebras of the tori as the differential of the identification of characters. -/
-private theorem comp_derivationCompLieHom_coordinateMap {T : SplitMaximalTorus k H r}
-    {B : HopfIdeal k H} {T' : SplitMaximalTorus k L r} {B' : HopfIdeal k L} (M : T.RootModel B b)
-    (N : T'.RootModel B' b) {θ : Derivation k L (Bialgebra.CounitAlgebra k L k) →ₗ⁅k⁆
-      Derivation k H (Bialgebra.CounitAlgebra k H k)}
-    (hθ : ∀ v, θ (Derivation.cotangentLinearEquiv (B := k) (N.torusVector v)) =
-      Derivation.cotangentLinearEquiv (B := k) (M.torusVector v)) :
-    θ.comp (derivationCompLieHom (B := k) T'.coordinateMap.hom) =
-      derivationCompLieHom (B := k) (T.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso k
-        (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom).hom := by
-  refine LieHom.ext fun d ↦ ?_
-  obtain ⟨c, rfl⟩ := (DiagonalizableGroup.tangentLinearEquiv k
-    (ULift.{u} (Fin r) →₀ ℤ) k).symm.surjective d
-  obtain ⟨v, rfl⟩ : ∃ v : X →ₗ[ℤ] k, v ∘ₗ N.characterEquiv.symm.toLinearMap = c :=
-    ⟨c ∘ₗ N.characterEquiv.toLinearMap, by ext; simp⟩
-  have h := hθ v
-  rw [← tangentVector_comp_characterCoordinateRingIso M N v, torusVector_apply,
-    BialgHom.cotangentLinearEquiv_tangentVector,
-    BialgHom.cotangentLinearEquiv_tangentVector] at h
-  rwa [LieHom.comp_apply, derivationCompLieHom_apply, derivationCompLieHom_apply]
-
-/-- The isomorphism with prescribed differential and prescribed restriction to the torus. -/
+/-- The isomorphism which matches the tori and the simple root vectors. -/
 private theorem exists_iso :
-    ∃ e : H ≅ L, e.hom ≫ q.torus.coordinateMap = p.torus.coordinateMap ≫
-        (SplitTorus.characterCoordinateRingIso k
-          (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom ∧
+    ∃ e : H ≅ L, q.torus.comapOfIso e =
+        p.torus.reindex (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv ∧
       ∀ i, Derivation.dualCotangentMap e.hom.hom (N.simpleRootVector i) =
         M.simpleRootVector i := by
-  obtain ⟨θ, hθ, hθ'⟩ := M.exists_lieEquiv N
-  have hθd (x) : ((Derivation.cotangentDualLieEquiv.symm.trans θ).trans
-      Derivation.cotangentDualLieEquiv).toLieHom (Derivation.cotangentLinearEquiv (B := k) x) =
-        Derivation.cotangentLinearEquiv (B := k) (θ x) := by
-    simp
-  obtain ⟨e, ⟨he, he'⟩, -⟩ := q.torus.existsUnique_iso_derivationCompLieHom_eq
+  obtain ⟨F, hF⟩ := M.exists_isPinning
+  obtain ⟨F', hF'⟩ := N.exists_isPinning
+  obtain ⟨θ, ⟨hθ, hθ'⟩, -⟩ := hF'.existsUnique_lieEquiv_of_finiteDimensional hF (by simp) (.refl _)
+  obtain ⟨e, ⟨he, he'⟩, -⟩ := q.torus.existsUnique_iso_dualCotangentMap_eq
     q.reductive.reductiveCommHopfAlgProperty
-    p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected
-    ((Derivation.cotangentDualLieEquiv.symm.trans θ).trans Derivation.cotangentDualLieEquiv)
-    (p.torus.coordinateMap ≫ (SplitTorus.characterCoordinateRingIso k
-          (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom)
-    (CommHopfAlgCat.comp_iso_hom_surjective p.torus.surjective _)
-    (comp_derivationCompLieHom_coordinateMap M N fun v ↦ by rw [hθd, hθ])
-  refine ⟨e, he', fun i ↦ ?_⟩
-  apply (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective
-  rw [Derivation.cotangentLinearEquiv_dualCotangentMap]
-  have := LieHom.congr_fun he (Derivation.cotangentLinearEquiv (B := k) (N.simpleRootVector i))
-  rw [derivationCompLieHom_apply] at this
-  rw [this, hθd, hθ']
+    p.reductive.reductiveCommHopfAlgProperty.geometricallyConnected p.torus
+    (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv θ fun c ↦ by
+      have h := hθ (c ∘ₗ N.characterEquiv.toLinearMap)
+      simp only [CartanRealization.Iso.refl_toLinearEquiv, LinearEquiv.refl_apply,
+        torusVector_apply] at h
+      have hc : (c ∘ₗ N.characterEquiv.toLinearMap) ∘ₗ N.characterEquiv.symm.toLinearMap = c := by
+        ext; simp
+      rw [hc] at h
+      rw [h]
+      congr 1
+  exact ⟨e, he, fun i ↦ (he' _).trans (by simpa using hθ' i)⟩
 
 /-- The existence part of the isomorphism theorem, for two models of the same based root datum. -/
 private theorem exists_pinning_comapOfIso_eq_reindex :
@@ -180,10 +118,8 @@ private theorem exists_pinning_comapOfIso_eq_reindex :
       p.reindex (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv := by
   obtain ⟨e, he, he'⟩ := M.exists_iso N
   have htorus : (q.comapOfIso e).torus =
-      (p.reindex (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).torus :=
-    SplitMaximalTorus.ext <| by
-      rw [Pinning.comapOfIso_torus, comapOfIso_coordinateMap, he, Pinning.reindex_torus,
-        reindex_coordinateMap]
+      (p.reindex (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).torus := by
+    rw [Pinning.comapOfIso_torus, he, Pinning.reindex_torus]
   have hsimple (α) : q.torus.IsSimpleRoot q.borel α ↔ p.torus.IsSimpleRoot p.borel
       ((M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv.symm α) := by
     rw [M.isSimpleRoot_iff, N.isSimpleRoot_iff]
