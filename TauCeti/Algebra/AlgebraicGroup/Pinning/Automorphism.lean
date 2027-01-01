@@ -47,7 +47,9 @@ coordinate maps `σ ∘ τ`, and it corresponds to the composite `φ ∘ ψ` of 
 * `TauCeti.Pinning.characterAction_injective`: over a domain of characteristic zero, a pinned
   automorphism is determined by its action on characters.
 * `TauCeti.Pinning.pinnedAutBaseChange`: base change of pinned automorphisms. It does not change the
-  action on characters (`TauCeti.Pinning.characterAction_pinnedAutBaseChange`).
+  action on characters (`TauCeti.Pinning.characterAction_pinnedAutBaseChange`), is trivial along the
+  identity (`TauCeti.Pinning.conjAut_pinnedAutBaseChange_self`) and composes in stages
+  (`TauCeti.Pinning.conjAut_pinnedAutBaseChange_pinnedAutBaseChange`).
 
 ## References
 
@@ -215,6 +217,20 @@ injective. -/
 theorem pinnedAutBaseChange_injective (h : Function.Injective P.characterAction) :
     Function.Injective (P.pinnedAutBaseChange S) := fun σ τ hστ ↦ h <| by
   rw [← characterAction_pinnedAutBaseChange P S, hστ, characterAction_pinnedAutBaseChange]
+
+/-- **Base change of pinned automorphisms along the identity is trivial**: the base change of `σ`
+along `R → R` corresponds to `σ` under the identification `R ⊗[R] H ≅ H`. -/
+@[simp]
+theorem conjAut_pinnedAutBaseChange_self (σ : P.pinnedAut) :
+    (CommHopfAlgCat.baseChangeSelfIso H).conjAut
+        (P.pinnedAutBaseChange R σ : Aut (CommHopfAlgCat.baseChange (K := R) H)) =
+      (σ : Aut H) := by
+  refine Aut.ext (Iso.ext (_root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun h ↦ ?_)))
+  simp only [Iso.conjAut_apply, Iso.trans_hom, Iso.symm_hom, coe_pinnedAutBaseChange,
+    CommHopfAlgCat.baseChangeAction_asIso_hom, Subgroup.coe_subtype]
+  rw [_root_.CommHopfAlgCat.comp_apply, CommHopfAlgCat.baseChangeSelfIso_inv_apply,
+    _root_.CommHopfAlgCat.comp_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
+    CommHopfAlgCat.baseChangeSelfIso_hom_apply, one_smul]
 
 /-- **Base change of pinned automorphisms composes in stages.** For a tower `R → S → S'` the base
 change of `σ` to `S` and then to `S'` corresponds to its base change to `S'` under the tower

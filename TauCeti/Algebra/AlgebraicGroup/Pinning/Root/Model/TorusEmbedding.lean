@@ -132,6 +132,14 @@ theorem map_torusPoints {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
   ext f
   rw [torusPoints_apply, torusPoints_apply, ht]
 
+/-- The copy of a root model for an equal torus and subgroup has the same torus embedding. -/
+@[simp]
+theorem copy_torusPoints {T' : SplitMaximalTorus k H r} {B' : HopfIdeal k H} (hT : T' = T)
+    (hB : B' = B) (t : Multiplicative X →* Rˣ) :
+    (M.copy hT hB).torusPoints t = M.torusPoints t := by
+  subst hT hB
+  exact congrArg (torusPoints · t) (ext (M.copy_characterEquiv rfl rfl))
+
 /-- The cocharacter as a homomorphism to the ambient group on points. -/
 def cocharacterPoints (y : Y) : Rˣ →* WithConv (H →ₐ[k] R) :=
   M.torusPoints.comp (P.cocharacterHom y)

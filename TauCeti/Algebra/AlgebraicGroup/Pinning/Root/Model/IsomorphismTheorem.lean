@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Pinning.PositiveRoot
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.LieAlgebra
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Uniqueness
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Integration
 import TauCeti.Algebra.Lie.Reductive.Pinning
 import TauCeti.Algebra.Module.Equiv.IntLinear

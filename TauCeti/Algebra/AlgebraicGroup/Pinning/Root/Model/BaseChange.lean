@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.PointsHom
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal.WeylGroup
-import TauCeti.LinearAlgebra.RootSystem.EquivComp
 
 /-!
 # Base change of root models and of pinned isomorphisms
@@ -20,7 +19,9 @@ let the based root datum `(P, b)` be realized on the torus of `p` by a root mode
 (`TauCeti.SplitMaximalTorus.RootModel`). For every map `R → S` to a ring with connected spectrum
 this file realizes the same based root datum on the base change of `p`, with the same identification
 of the character lattices. The map need not be injective or flat, so this includes the reduction of
-a group over `ℤ` modulo a prime. The simple root vectors and the embedding of the torus on points
+a group over `ℤ` modulo a prime. No pinning is needed for this construction: it applies to every
+split maximal torus with a root model in a smooth group with connected fibers
+(`TauCeti.SplitMaximalTorus.RootModel.baseChangeOfConnectedSpace`). The simple root vectors and the embedding of the torus on points
 are those of `M` after extension of scalars.
 
 It follows that the notions defined by means of root models are compatible with base change. If an
@@ -35,7 +36,10 @@ already realized over `R`.
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.baseChange`: the base change of a root model.
+* `TauCeti.SplitMaximalTorus.RootModel.baseChangeOfConnectedSpace`: the base change of a root model
+  on a split maximal torus of a smooth group with connected fibers. No pinning is needed.
+* `TauCeti.SplitMaximalTorus.RootModel.baseChange`: the base change of a root model of a pinned
+  group, on the base change of the pinning.
 * `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.baseChange`: the base change of a lift of an
   action on the based root datum to pinned automorphisms.
 
@@ -47,6 +51,9 @@ already realized over `R`.
   base change.
 * `TauCeti.SplitMaximalTorus.RootModel.baseChange_torusPoints`: the embedding of the torus of the
   base change on points.
+* `TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_baseChange_self` and
+  `TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_baseChange_baseChange`: base change along the
+  identity is trivial, and base change composes in stages.
 * `TauCeti.SplitMaximalTorus.RootModel.IsPinnedIso.baseChange`: the base change of a pinned
   isomorphism is pinned over the same equivalence of root data. Along an injective map the converse
   holds too (`TauCeti.SplitMaximalTorus.RootModel.isPinnedIso_baseChange_iff`).
@@ -68,7 +75,7 @@ namespace TauCeti.SplitMaximalTorus.RootModel
 
 universe u
 
-section WeylGroup
+section General
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {P : RootDatum ι X Y} {b : P.Base}
   {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}
@@ -116,7 +123,92 @@ theorem weylGroup_baseChange
     fun i ↦ hS (T.weylGroup_le_weylGroup_baseChange S (hrefl i))]
   exact BialgHom.map_weylGroup_le_weylGroup hrefl
 
-end WeylGroup
+variable [Module.Projective R (Bialgebra.CotangentSpace R (H ⧸ B.toIdeal))]
+  (hBT : B ≤ T.definingIdeal)
+  (hG : ∀ (K : Type u) [Field K] [Algebra R K], ConnectedSpace (PrimeSpectrum (K ⊗[R] H)))
+
+/-- **Base change of a root model** along any map `R → S` to a ring with connected spectrum, for a
+smooth group with connected fibers. The subgroup `B` which determines the base contains the torus
+and has projective cotangent space, for instance because it is smooth. The base change realizes the
+same based root datum, with the same identification of the character lattices. For the torus and the
+Borel subgroup of a pinning see `TauCeti.SplitMaximalTorus.RootModel.baseChange`. -/
+def baseChangeOfConnectedSpace : (T.baseChange S).RootModel
+    (CommHopfAlgCat.baseChangeHopfIdeal (K := S) B) b where
+  characterEquiv := M.characterEquiv
+  range_root_eq := by
+    have : Nontrivial S := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+    rw [M.range_root_eq, T.nontrivialAdjointWeights_baseChange_of_preconnectedSpace S]
+  isSimpleRoot_root_iff i := by
+    have : Nontrivial S := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
+    exact (T.isSimpleRoot_baseChange_iff_of_preconnectedSpace S hBT _).trans
+      (M.isSimpleRoot_root_iff i)
+  weylGroupEquiv := (MulEquiv.subgroupCongr (M.weylGroup_baseChange S hG)).trans M.weylGroupEquiv
+  -- `MulEquiv.subgroupCongr` does not change the underlying automorphism of the characters.
+  weylGroupEquiv_apply _ x := M.weylGroupEquiv_apply _ x
+
+/-- The base change of a root model identifies the character lattices in the same way. -/
+@[simp]
+theorem baseChangeOfConnectedSpace_characterEquiv :
+    (M.baseChangeOfConnectedSpace S hBT hG).characterEquiv = M.characterEquiv := (rfl)
+
+/-- The base change of a root model identifies the Weyl group of the torus, which does not change,
+with that of the root datum in the same way. -/
+@[simp]
+theorem baseChangeOfConnectedSpace_weylGroupEquiv :
+    (M.baseChangeOfConnectedSpace S hBT hG).weylGroupEquiv =
+      (MulEquiv.subgroupCongr (M.weylGroup_baseChange S hG)).trans M.weylGroupEquiv := (rfl)
+
+/-- Base change of root models commutes with transport along isomorphisms of based root data. -/
+@[simp]
+theorem baseChangeOfConnectedSpace_map {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {P' : RootDatum ι' X' Y'} {b' : P'.Base} (g : P.Equiv P') (h : b.map g = b') :
+    (M.map g h).baseChangeOfConnectedSpace S hBT hG =
+      (M.baseChangeOfConnectedSpace S hBT hG).map g h :=
+  ext (by simp)
+
+/-- **The embedding of the torus after base change.** For an `S`-algebra `A`, the point of the torus
+of `G_S` given by a homomorphism `t` on the weights is the point of the torus of `G` given by `t`,
+under the identification of the `A`-points of `G` and of `G_S`. -/
+@[simp]
+theorem baseChangeOfConnectedSpace_torusPoints {A : Type*} [CommSemiring A] [Algebra R A]
+    [Algebra S A] [IsScalarTower R S A] (t : Multiplicative X →* Aˣ) :
+    (M.baseChangeOfConnectedSpace S hBT hG).torusPoints t =
+      AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (M.torusPoints t) := by
+  -- Both root models read `t` as the same homomorphism on the characters in split coordinates.
+  have ht : (DiagonalizableGroup.pointsMulEquiv (R := S)).symm
+      (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv (k := R) t)) =
+        (M.baseChangeOfConnectedSpace S hBT hG).torusPointsMulEquiv t := by
+    refine (MulEquiv.symm_apply_eq _).mpr (MonoidHom.ext fun χ ↦ ?_)
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective χ
+    rw [pointsMulEquiv_torusPointsMulEquiv, pointsMulEquiv_torusPointsMulEquiv,
+      baseChangeOfConnectedSpace_characterEquiv]
+  have h := DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom
+    (T.coordinateMap.hom.monoidAlgebraBaseChange S) (M.torusPointsMulEquiv t)
+  rw [DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange, ht,
+    ← SplitMaximalTorus.hom_baseChange_coordinateMap] at h
+  refine (MulEquiv.symm_apply_eq _).mp (WithConv.ofConv_injective (AlgHom.ext fun f ↦ ?_))
+  have hf := DFunLike.congr_fun (congrArg WithConv.ofConv h) f
+  rw [BialgHom.mapDomain_apply_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
+    BialgHom.mapDomain_apply_apply] at hf
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, torusPoints_apply, torusPoints_apply, hf]
+
+/-- The isomorphism of the character lattices given by an equivalence of root data does not change
+under base change. -/
+@[simp]
+theorem baseChangeOfConnectedSpace_characterCongr {ι' X' Y' : Type*} [AddCommGroup X']
+    [AddCommGroup Y'] {P' : RootDatum ι' X' Y'} {b' : P'.Base} {H' : _root_.CommHopfAlgCat.{u} R}
+    [Algebra.Smooth R H'] {T' : SplitMaximalTorus R H' r} {B' : HopfIdeal R H'}
+    (M' : T'.RootModel B' b')
+    [Module.Projective R (Bialgebra.CotangentSpace R (H' ⧸ B'.toIdeal))]
+    (hBT' : B' ≤ T'.definingIdeal)
+    (hG' : ∀ (K : Type u) [Field K] [Algebra R K], ConnectedSpace (PrimeSpectrum (K ⊗[R] H')))
+    (g : P.Equiv P') :
+    (M.baseChangeOfConnectedSpace S hBT hG).characterCongr
+        (M'.baseChangeOfConnectedSpace S hBT' hG') g = M.characterCongr M' g :=
+  characterCongr_congr (M.baseChangeOfConnectedSpace_characterEquiv S hBT hG)
+    (M'.baseChangeOfConnectedSpace_characterEquiv S hBT' hG') g
+
+end General
 
 variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGroup X']
   [AddCommGroup Y'] {P : RootDatum ι X Y} {P' : RootDatum ι' X' Y'} {b : P.Base} {b' : P'.Base}
@@ -137,29 +229,25 @@ theorem weylGroup_pinning_baseChange :
 /-- **Base change of a root model of a pinned group** along any map `R → S` to a ring with connected
 spectrum. It realizes the same based root datum, with the same identification of the character
 lattices. -/
-def baseChange : (p.baseChange S).torus.RootModel (p.baseChange S).borel b where
-  characterEquiv := M.characterEquiv
-  range_root_eq := by
-    have : Nontrivial S := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
-    rw [M.range_root_eq, Pinning.baseChange_torus,
-      p.torus.nontrivialAdjointWeights_baseChange_of_preconnectedSpace S]
-  isSimpleRoot_root_iff i :=
-    (p.isSimpleRoot_baseChange_iff S _).trans (M.isSimpleRoot_root_iff i)
-  weylGroupEquiv :=
-    (MulEquiv.subgroupCongr (M.weylGroup_pinning_baseChange S)).trans M.weylGroupEquiv
-  -- `MulEquiv.subgroupCongr` does not change the underlying automorphism of the characters.
-  weylGroupEquiv_apply _ x := M.weylGroupEquiv_apply _ x
+def baseChange : (p.baseChange S).torus.RootModel (p.baseChange S).borel b :=
+  have : Algebra.Smooth R (H ⧸ p.borel.toIdeal) := p.isBorel.smooth
+  (M.baseChangeOfConnectedSpace S p.borel_le_torus p.reductive.connectedSpace_baseChange).copy
+    (p.baseChange_torus S) (p.baseChange_borel S)
 
 /-- The base change of a root model identifies the character lattices in the same way. -/
 @[simp]
-theorem baseChange_characterEquiv : (M.baseChange S).characterEquiv = M.characterEquiv := (rfl)
+theorem baseChange_characterEquiv : (M.baseChange S).characterEquiv = M.characterEquiv := by
+  rw [baseChange, copy_characterEquiv, baseChangeOfConnectedSpace_characterEquiv]
 
 /-- The base change of a root model identifies the Weyl group of the torus, which does not change,
 with that of the root datum in the same way. -/
 @[simp]
 theorem baseChange_weylGroupEquiv :
     (M.baseChange S).weylGroupEquiv =
-      (MulEquiv.subgroupCongr (M.weylGroup_pinning_baseChange S)).trans M.weylGroupEquiv := (rfl)
+      (MulEquiv.subgroupCongr (M.weylGroup_pinning_baseChange S)).trans M.weylGroupEquiv := by
+  rw [baseChange, copy_weylGroupEquiv, baseChangeOfConnectedSpace_weylGroupEquiv]
+  -- Composites of `MulEquiv.subgroupCongr` are equal because they do not change the element.
+  rfl
 
 /-- Base change of root models commutes with transport along isomorphisms of based root data. -/
 @[simp]
@@ -184,33 +272,35 @@ theorem baseChange_torusPoints {A : Type*} [CommSemiring A] [Algebra R A] [Algeb
     [IsScalarTower R S A] (t : Multiplicative X →* Aˣ) :
     (M.baseChange S).torusPoints t =
       AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H) (M.torusPoints t) := by
-  -- Both root models read `t` as the same homomorphism on the characters in split coordinates.
-  have ht : (DiagonalizableGroup.pointsMulEquiv (R := S)).symm
-      (DiagonalizableGroup.pointsMulEquiv (M.torusPointsMulEquiv (k := R) t)) =
-        (M.baseChange S).torusPointsMulEquiv t := by
-    refine (MulEquiv.symm_apply_eq _).mpr (MonoidHom.ext fun χ ↦ ?_)
-    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective χ
-    rw [pointsMulEquiv_torusPointsMulEquiv, pointsMulEquiv_torusPointsMulEquiv,
-      baseChange_characterEquiv]
-  have h := DiagonalizableGroup.pointsHomOfBaseChange_toAlgHom
-    (p.torus.coordinateMap.hom.monoidAlgebraBaseChange S) (M.torusPointsMulEquiv t)
-  rw [DiagonalizableGroup.pointsHomOfBaseChange_monoidAlgebraBaseChange, ht,
-    ← SplitMaximalTorus.hom_baseChange_coordinateMap, ← Pinning.baseChange_torus] at h
-  refine (MulEquiv.symm_apply_eq _).mp (WithConv.ofConv_injective (AlgHom.ext fun f ↦ ?_))
-  have hf := DFunLike.congr_fun (congrArg WithConv.ofConv h) f
-  rw [BialgHom.mapDomain_apply_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
-    BialgHom.mapDomain_apply_apply] at hf
-  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, torusPoints_apply, torusPoints_apply, hf]
+  rw [baseChange, copy_torusPoints, baseChangeOfConnectedSpace_torusPoints]
 
 /-- The isomorphism of the character lattices given by an equivalence of root data does not change
 under base change. -/
 @[simp]
 theorem baseChange_characterCongr (g : P.Equiv P') :
-    (M.baseChange S).characterCongr (M'.baseChange S) g = M.characterCongr M' g := by
-  refine AddEquiv.ext fun x ↦ ?_
-  obtain ⟨x, rfl⟩ := M.characterEquiv.surjective x
-  rw [characterCongr_characterEquiv, ← M.baseChange_characterEquiv S,
-    characterCongr_characterEquiv, baseChange_characterEquiv]
+    (M.baseChange S).characterCongr (M'.baseChange S) g = M.characterCongr M' g :=
+  characterCongr_congr (M.baseChange_characterEquiv S) (M'.baseChange_characterEquiv S) g
+
+/-- **Base change of a root model along the identity is trivial**: under `H ≅ R ⊗[R] H` the base
+change of `M` along `R → R` is `M`. -/
+@[simp]
+theorem isPinnedIso_baseChange_self :
+    M.IsPinnedIso (M.baseChange R) (RootPairing.Equiv.id P)
+      (CommHopfAlgCat.baseChangeSelfIso H).symm := by
+  rw [isPinnedIso_iff, Pinning.comapOfIso_baseChange_self,
+    characterCongr_congr rfl (M.baseChange_characterEquiv R), characterCongr_id,
+    Pinning.reindex_refl]
+
+/-- **Base change of root models composes in stages**: for a tower `R → S → S'`, the base change of
+`M` to `S` and then to `S'` is its base change to `S'` under the tower identification
+`S' ⊗[S] (S ⊗[R] H) ≅ S' ⊗[R] H`. -/
+theorem isPinnedIso_baseChange_baseChange (S' : Type u) [CommRing S'] [Algebra R S'] [Algebra S S']
+    [IsScalarTower R S S'] [ConnectedSpace (PrimeSpectrum S')] :
+    ((M.baseChange S).baseChange S').IsPinnedIso (M.baseChange S') (RootPairing.Equiv.id P)
+      (CommHopfAlgCat.baseChangeTowerIso R S' H) := by
+  rw [isPinnedIso_iff, ← Pinning.baseChange_baseChange, characterCongr_congr rfl
+    (M' := (M.baseChange S).baseChange S') (by simp only [baseChange_characterEquiv]),
+    characterCongr_id, Pinning.reindex_refl]
 
 variable {M M'} {g : P.Equiv P'} {e : H ≅ H'}
 
