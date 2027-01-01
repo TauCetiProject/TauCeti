@@ -19,9 +19,10 @@ element. We keep the laws on the coproduct and associator separate.
 
 `QuasiAntipode.transport` carries all four laws across an algebra equivalence
 and respects identities, composition and inverses.
-`QuasiAntipode.changeBy` changes the dual action by conjugation. The mixed dual
-triangle recovers its parameter. For a trivial associator the two elements are
-mutual inverses. If the data also satisfy `IsQuasiBialgebra`, normalization
+`QuasiAntipode.changeBy` changes the dual action by conjugation and commutes
+with transport. The mixed dual triangle recovers its parameter. For a trivial
+associator the two elements are mutual inverses and normalization is invariant
+under unit changes. If the data also satisfy `IsQuasiBialgebra`, normalization
 gives an ordinary Hopf algebra. On ordinary Hopf algebra data,
 `QuasiAntipode.toHopfAlgebra_ofBialgebra` recovers the original Hopf algebra and
 `QuasiAntipode.existsUnique_changeBy_ofHopfAlgebra` classifies the quasi-antipodes
@@ -259,7 +260,13 @@ def transport : QuasiAntipode (q.transport e) where
 
 @[simp] theorem transport_β : (a.transport e).β = e a.β := (rfl)
 
-private theorem ext_of_eq {r : QuasiData k H} {a : QuasiAntipode q} {b : QuasiAntipode r}
+/-- Transport carries a unit change to the change by the image of the unit. -/
+theorem transport_changeBy :
+    (a.changeBy t).transport e = (a.transport e).changeBy (Units.map e.toAlgHom.toMonoidHom t) := by
+  ext <;> simp
+
+/-- Quasi-antipodes over equal data agree after casting if their three components agree. -/
+theorem ext_of_eq {r : QuasiData k H} {a : QuasiAntipode q} {b : QuasiAntipode r}
     (h : q = r) (hS : a.S = b.S) (hα : a.α = b.α) (hβ : a.β = b.β) :
     (h ▸ a : QuasiAntipode r) = b := by
   subst r
@@ -303,8 +310,19 @@ def evalUnit (hΦ : q.Φ = 1) : Hˣ where
 
 @[simp] theorem val_inv_evalUnit (hΦ : q.Φ = 1) : (↑(a.evalUnit hΦ)⁻¹ : H) = a.β := (rfl)
 
+/-- A unit change multiplies the evaluation unit on the left. -/
+@[simp] theorem evalUnit_changeBy (hΦ : q.Φ = 1) :
+    (a.changeBy t).evalUnit hΦ = t * a.evalUnit hΦ := by
+  apply Units.ext
+  simp
+
 /-- Normalize a quasi-antipode when the associator is trivial. -/
 def normalize (hΦ : q.Φ = 1) : QuasiAntipode q := a.changeBy (a.evalUnit hΦ)⁻¹
+
+/-- Changing a quasi-antipode by a unit leaves its normalization unchanged. -/
+@[simp] theorem normalize_changeBy (hΦ : q.Φ = 1) :
+    (a.changeBy t).normalize hΦ = a.normalize hΦ := by
+  simp only [normalize, evalUnit_changeBy, ← changeBy_mul, mul_inv_rev, inv_mul_cancel_right]
 
 @[simp] theorem normalize_S_apply (hΦ : q.Φ = 1) (x : H) :
     (a.normalize hΦ).S x = op (a.β * (a.S x).unop * a.α) := by
