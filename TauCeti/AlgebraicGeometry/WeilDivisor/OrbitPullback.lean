@@ -44,7 +44,7 @@ bands are the half-open annuli `ρ ^ q < ‖y‖ ≤ ρ`.
 * `TauCeti.AlgebraicGeometry.WeilDivisor.weightedDegree_orbitPullbackEquiv_symm`: the weighted
   degree of the divisor corresponding to an invariant function `f` is the sum of `f y * w [y]` over
   any band `a ≤ r y < q * a`, using that every orbit meets such a band exactly once
-  (`TauCeti.bijOn_orbitRel_mk_preimage_Ico`).
+  (`TauCeti.bijOn_orbitRelQuotient_mk_preimage_Ico`).
 
 ## References
 
@@ -119,7 +119,8 @@ private theorem finite_support_of_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
     (g : MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y → ℤ)
     (hg : ∀ y, g (Quotient.mk'' y) = f.val y) : (Function.support g).Finite := by
   refine ((f.property.2 1 q one_pos).image Quotient.mk'').subset fun x hx => ?_
-  obtain ⟨y, hy, rfl⟩ := (bijOn_orbitRel_mk_preimage_Ico hr hq hφ one_pos).surjOn (Set.mem_univ x)
+  obtain ⟨y, hy, rfl⟩ :=
+    (bijOn_orbitRelQuotient_mk_preimage_Ico hr hq hφ one_pos).surjOn (Set.mem_univ x)
   rw [mul_one] at hy
   exact ⟨y, ⟨by rwa [Function.mem_support, ← hg], Set.Ico_subset_Icc_self hy⟩, rfl⟩
 
@@ -186,7 +187,7 @@ theorem weightedDegree_orbitPullbackEquiv_symm (hr : ∀ y, 0 < r y) (hq : 1 < q
     (f : φ.invariantLocallyFinite r) {a : 𝕜} (ha : 0 < a) :
     weightedDegree w ((orbitPullbackEquiv hr hq hφ).symm f) =
       ∑ᶠ y ∈ r ⁻¹' Set.Ico a (q * a), (f : Y → ℤ) y * w (Quotient.mk'' y) := by
-  rw [weightedDegree_eq_finsum_mem_of_bijOn (bijOn_orbitRel_mk_preimage_Ico hr hq hφ ha)]
+  rw [weightedDegree_eq_finsum_mem_of_bijOn (bijOn_orbitRelQuotient_mk_preimage_Ico hr hq hφ ha)]
   simp_rw [← coeff_eq_apply, coeff_orbitPullbackEquiv_symm_mk]
 
 end WeilDivisor

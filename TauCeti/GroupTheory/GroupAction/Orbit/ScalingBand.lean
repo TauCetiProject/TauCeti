@@ -28,7 +28,7 @@ domains of Frobenius used to build the Fargues–Fontaine curve.
 
 ## Main results
 
-* `TauCeti.bijOn_orbitRel_mk_preimage_Ico`: the orbit map is a bijection from the band
+* `TauCeti.bijOn_orbitRelQuotient_mk_preimage_Ico`: the orbit map is a bijection from the band
   `a ≤ r y < q * a` onto the set of `φ`-orbits.
 
 ## References
@@ -47,7 +47,7 @@ variable {Y 𝕜 : Type*} [Semifield 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRi
 /-- **Every orbit meets a half-open band exactly once.** Let `r` be positive with
 `r (φ y) = q * r y` and `q > 1`. For `0 < a`, the orbit map is a bijection from the band
 `a ≤ r y < q * a` onto the set of `φ`-orbits. -/
-theorem bijOn_orbitRel_mk_preimage_Ico (hr : ∀ y, 0 < r y) (hq : 1 < q)
+theorem bijOn_orbitRelQuotient_mk_preimage_Ico (hr : ∀ y, 0 < r y) (hq : 1 < q)
     (hφ : ∀ y, r (φ y) = q * r y) {a : 𝕜} (ha : 0 < a) :
     Set.BijOn (Quotient.mk'' : Y → MulAction.orbitRel.Quotient (Subgroup.zpowers φ) Y)
       (r ⁻¹' Set.Ico a (q * a)) Set.univ := by
