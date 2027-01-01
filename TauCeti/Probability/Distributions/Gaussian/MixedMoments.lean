@@ -188,6 +188,7 @@ theorem integral_mul_mul_mul_sub_multivariateGaussian
 
 /-- The centered second moments of the multivariate Gaussian law are the entries of its
 covariance matrix. -/
+@[simp]
 theorem integral_mul_sub_multivariateGaussian (m : EuclideanSpace ℝ ι)
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (i j : ι) :
     (∫ x, (x i - m i) * (x j - m j) ∂multivariateGaussian m S) = S i j := by

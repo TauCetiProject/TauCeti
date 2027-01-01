@@ -14,9 +14,11 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Order.Group.Lattice
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.Increment
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Increment
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Tail
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
@@ -249,24 +251,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The increment `x j - x i` of a centred Gaussian vector with positive semidefinite covariance
-`S` is centred Gaussian of variance `S i i + S j j - 2 S i j`. -/
-private theorem hasLaw_eval_sub_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι ι ℝ}
-    (hS : S.PosSemidef) (i j : ι) :
-    HasLaw (fun x : EuclideanSpace ℝ ι ↦ x j - x i)
-        (gaussianReal 0 (S i i + S j j - 2 * S i j).toNNReal) (multivariateGaussian 0 S) ∧
-      0 ≤ S i i + S j j - 2 * S i j := by
-  let v : EuclideanSpace ℝ ι := EuclideanSpace.single j 1 - EuclideanSpace.single i 1
-  have hvar : v.ofLp ⬝ᵥ S.mulVec v.ofLp = S i i + S j j - 2 * S i j := by
-    have hsymm : S j i = S i j := by simpa using hS.isHermitian.apply i j
-    simp only [v, WithLp.ofLp_sub, PiLp.ofLp_single, Matrix.mulVec_sub, Matrix.mulVec_single_one,
-      dotProduct_sub, sub_dotProduct, single_dotProduct, Matrix.col_apply, one_mul, hsymm]
-    ring
-  refine ⟨?_, by simpa [hvar] using hS.dotProduct_mulVec_nonneg v.ofLp⟩
-  have hlaw := (measurePreserving_inner_multivariateGaussian (μ := 0) hS v).hasLaw
-  simpa only [inner_zero_right, hvar, v, inner_sub_left, EuclideanSpace.inner_single_left,
-    map_one, one_mul] using hlaw
-
 /-- **The expected maximum of two coordinates** of a centred Gaussian vector with positive
 semidefinite covariance `S` is `√((S i i + S j j - 2 S i j) / (2π))`. It depends only on the mean
 squared increment `E (x i - x j)² = S i i + S j j - 2 S i j`. -/
@@ -274,9 +258,11 @@ theorem integral_max_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι �
     (hS : S.PosSemidef) (i j : ι) :
     ∫ x, max (x i) (x j) ∂multivariateGaussian 0 S =
       √((S i i + S j j - 2 * S i j) / (2 * π)) := by
-  obtain ⟨hlaw, hpos⟩ := hasLaw_eval_sub_eval_multivariateGaussian hS i j
+  have hlaw := (measurePreserving_eval_sub_eval_multivariateGaussian (m := 0) hS i j).hasLaw
+  rw [PiLp.zero_apply, PiLp.zero_apply, sub_zero] at hlaw
   rw [hlaw.integral_max_of_sub_gaussianReal (IsGaussian.integrable_id.eval_piLp i),
-    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_add, coe_toNNReal _ hpos]
+    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_add,
+    coe_toNNReal _ (hS.add_sub_two_mul_apply_nonneg i j)]
 
 /-- **The expected minimum of two coordinates** of a centred Gaussian vector with positive
 semidefinite covariance `S` is the negative of their expected maximum. -/
@@ -284,9 +270,11 @@ theorem integral_min_eval_multivariateGaussian [DecidableEq ι] {S : Matrix ι �
     (hS : S.PosSemidef) (i j : ι) :
     ∫ x, min (x i) (x j) ∂multivariateGaussian 0 S =
       -√((S i i + S j j - 2 * S i j) / (2 * π)) := by
-  obtain ⟨hlaw, hpos⟩ := hasLaw_eval_sub_eval_multivariateGaussian hS i j
+  have hlaw := (measurePreserving_eval_sub_eval_multivariateGaussian (m := 0) hS i j).hasLaw
+  rw [PiLp.zero_apply, PiLp.zero_apply, sub_zero] at hlaw
   rw [hlaw.integral_min_of_sub_gaussianReal (IsGaussian.integrable_id.eval_piLp i),
-    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_sub, coe_toNNReal _ hpos]
+    integral_eval_multivariateGaussian, PiLp.zero_apply, zero_sub,
+    coe_toNNReal _ (hS.add_sub_two_mul_apply_nonneg i j)]
 
 /-- The expected maximum of the coordinates is at least the mean of one coordinate, `0`. -/
 private theorem integral_sup'_stdGaussian_nonneg [Nonempty ι] :
