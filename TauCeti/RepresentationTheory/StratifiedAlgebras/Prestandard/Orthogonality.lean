@@ -12,9 +12,11 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Adapted
 /-!
 # Orthogonality of standards and proper costandards
 
-The kernel flags of a prestandard stratification give adaptedness, hence
-orthogonality in degree one. The upper-set vanishing criterion applied to
-all labels then gives orthogonality in every positive degree.
+For a prestandard stratification, standards and proper costandards formed with
+injective envelopes are orthogonal in every positive degree. At a fixed target `j`,
+the marks can be arbitrary if the simples outside its strict lower set embed
+essentially in their ambient modules and the ambient modules are injective at
+`j` and outside its weak lower set.
 
 ## References
 
@@ -42,9 +44,10 @@ namespace IsPrestandardlyStratified
 
 variable {E : I → ModuleCat.{v} R} {ι : ∀ k, D.L k ⟶ E k}
 
-/-- Standards are orthogonal in every positive degree to the proper costandard
-at `j` for arbitrary marks. Only `E j` and the ambient modules outside the weak
-lower set of `j` need to be injective. -/
+/-- For a prestandard stratification, standards are orthogonal in every positive degree
+to the proper costandard at `j` for arbitrary marks. For each `k` with `¬ k < j`, the simple
+`D.L k` must embed essentially in `E k`. Only `E j` and the modules `E k` with `¬ k ≤ j`
+need to be injective. -/
 theorem ext_standardQuotient_properCostandard_eq_zero_of_forall_not_le_imp_injective
     [Injective (E j)] (h : IsPrestandardlyStratified D)
     (hu : ∀ k, ¬ k < j → ∃ t : D.L k ⟶ E k, IsEssentialMono t)

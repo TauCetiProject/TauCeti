@@ -12,7 +12,10 @@ import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Standard.Hom
 /-!
 # First extensions and support for an adapted preorder
 
-Standards have no first extensions to proper costandards. When the source label
+For each target `j`, assume that every simple at a label `k` with `¬ k < j` embeds
+essentially in `E k`. Assume injectivity of `E j` and of `E k` whenever `¬ k ≤ j`.
+Then standards have no first extensions to the proper costandard at `j`, for
+arbitrary marks. When the source label
 is strictly smaller, use relative injectivity. Otherwise the pseudostandard
 at the source is projective relative to the target, and adaptedness identifies
 the pseudostandard with the standard.
@@ -62,9 +65,9 @@ section
 
 variable [HasExt.{t} (ModuleCat.{v} R)] {i j : I}
 
-/-- For an adapted preorder, standards and proper costandards are orthogonal
-in degree one. The marks are arbitrary. A distinct label tied with the target
-needs an essential embedding but its ambient module need not be injective. -/
+/-- For an adapted preorder, standards have no first extensions to the proper costandard
+at `j` for arbitrary marks. For each `k` with `¬ k < j`, the simple `D.L k` must embed
+essentially in `E k`. Only `E j` and the modules `E k` with `¬ k ≤ j` need to be injective. -/
 theorem ext_standardQuotient_properCostandard_eq_zero [Injective (E j)] (h : IsAdapted D)
     (hu : ∀ k, ¬ k < j → ∃ t : D.L k ⟶ E k, IsEssentialMono t)
     (hE : ∀ k, ¬ k ≤ j → Injective (E k))
@@ -79,9 +82,10 @@ theorem ext_standardQuotient_properCostandard_eq_zero [Injective (E j)] (h : IsA
     (fun k hk ↦ (hu k (fun h ↦ hk h.le)).imp fun _ ht ↦ ht.mono) hE)
   exact fun k hk ↦ LE.ofLT_le_iff.mpr fun hik ↦ hij (lt_of_lt_of_le hik hk)
 
-/-- Quotients of a standard have no first extensions to proper costandards
-outside the support of the kernel of the quotient map. Testing maps from
-the kernel in the ambient module allows arbitrary marks. -/
+/-- For an adapted preorder, a quotient of a standard has no first extensions to the
+proper costandard at `i` if `i` lies outside the support of the kernel of the quotient map.
+The marks are arbitrary. For each `k` with `¬ k < i`, the simple `D.L k` must embed essentially
+in `E k`. Only `E i` and the modules `E k` with `¬ k ≤ i` need to be injective. -/
 theorem ext_properCostandard_eq_zero_of_epi_standardQuotient
     [Injective (E i)] (h : IsAdapted D) {s : Set I}
     (hu : ∀ k, ¬ k < i → ∃ t : D.L k ⟶ E k, IsEssentialMono t)

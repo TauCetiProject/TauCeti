@@ -80,7 +80,8 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
   · intro i _ hi f
     let := r
     exact zero_of_comp_mono (e i).some.inv
-      (hom_standardQuotient_properCostandard_eq_zero hι
+      (hom_standardQuotient_properCostandard_eq_zero (fun _ ↦ ⟨ι j, (hι j).mono⟩)
+        (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι i, hι i⟩)
         (fun h : j = i ↦ hi (h ▸ le_rfl)) _)
 
 end TauCeti.StratifiedAlgebras

@@ -74,7 +74,8 @@ theorem IsAdapted.stratumEssentialLE_le_of_iso_standardQuotient
   have hkj : k ≠ j := fun h ↦ hi (h ▸ hρ hik)
   let := r
   have hu0 : u = 0 := zero_of_epi_comp (e k).some.hom
-    (hom_standardQuotient_properCostandard_eq_zero hι hkj _)
+    (hom_standardQuotient_properCostandard_eq_zero (fun _ ↦ ⟨ι k, (hι k).mono⟩)
+      (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j, hι j⟩) hkj _)
   exact hg (by rw [← hu, hu0, comp_zero])
 
 end TauCeti.StratifiedAlgebras

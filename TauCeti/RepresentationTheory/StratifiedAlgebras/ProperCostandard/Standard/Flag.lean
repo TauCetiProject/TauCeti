@@ -43,7 +43,8 @@ theorem hom_eq_zero_of_disjoint_of_hasFiniteFlag_standardObjects_properCostandar
   refine ext_eq_zero_of_hasFiniteFlag_standardObjects hM hN ?_ _
   intro i hi j x
   exact Ext.addEquiv₀.map_eq_zero_iff.mp
-    (hom_standardQuotient_properCostandard_eq_zero hι
+    (hom_standardQuotient_properCostandard_eq_zero (fun _ ↦ ⟨ι i, (hι i).mono⟩)
+      (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j.val, hι j.val⟩)
       (fun e : i = j.val ↦ Set.disjoint_left.mp hs hi (e.symm ▸ j.property)) (Ext.addEquiv₀ x))
 
 end TauCeti.StratifiedAlgebras

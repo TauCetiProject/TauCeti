@@ -63,9 +63,10 @@ theorem length_hom_properCostandard
       hM.multiplicities j * Module.length R (Module.End A (D.L j)) := by
   let := HasExt.standard (ModuleCat.{v} A)
   rw [hM.length_hom_eq_multiplicities_mul R
-    (fun _ hne ↦ hom_standardQuotient_properCostandard_eq_zero hι hne)
+    (fun i hne ↦ hom_standardQuotient_properCostandard_eq_zero
+      (fun _ ↦ ⟨ι i, (hι i).mono⟩) (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j, hι j⟩) hne)
     (fun _ ↦ h.ext_standardQuotient_properCostandard_eq_zero hι),
-    (standardProperCostandardHomLinearEquiv (hι j) R).length_eq,
+    (standardProperCostandardHomLinearEquiv (hι j).mono R).length_eq,
     (ModuleCat.homLinearEquiv (S := R) (M := D.L j) (N := D.L j)).length_eq]
 
 /-- Every labelled standard flag computes the same multiplicity at a label of
@@ -80,9 +81,10 @@ theorem standard_multiplicities_apply_eq_card [DecidableEq I]
     hM.multiplicities j = (Finset.univ.filter fun m ↦ l m = j).card := by
   let := HasExt.standard (ModuleCat.{v} A)
   refine hM.multiplicities_apply_eq_card_of_length_hom R
-    (fun _ hne ↦ hom_standardQuotient_properCostandard_eq_zero hι hne)
+    (fun i hne ↦ hom_standardQuotient_properCostandard_eq_zero
+      (fun _ ↦ ⟨ι i, (hι i).mono⟩) (fun _ ↦ inferInstance) (fun _ ↦ ⟨ι j, hι j⟩) hne)
     (fun _ ↦ h.ext_standardQuotient_properCostandard_eq_zero hι) ?_ hl
-  rwa [(standardProperCostandardHomLinearEquiv (hι j) R).length_eq,
+  rwa [(standardProperCostandardHomLinearEquiv (hι j).mono R).length_eq,
     (ModuleCat.homLinearEquiv (S := R) (M := D.L j) (N := D.L j)).length_eq]
 
 /-- **Weighted BGG reciprocity** for the projective at `i` and the proper costandard
