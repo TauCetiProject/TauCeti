@@ -38,7 +38,9 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
 * `TauCeti.groupCohomology.mapCocycles₁_apply`: the value of a pulled-back `1`-cocycle.
 * `TauCeti.groupCohomology.mapCocycles₂_apply`: the value of a pulled-back `2`-cocycle.
 * `TauCeti.groupCohomology.cocycles₁CompEquiv`: a group isomorphism `G ≃* H` identifies the
-  `1`-cocycles of `H` with those of `G` with values in the restricted representation.
+  `1`-cocycles of `H` with those of `G` with values in the restricted representation;
+  `TauCeti.groupCohomology.cocycles₁CompEquiv_mem_coboundaries₁_iff` says that it identifies the
+  coboundaries.
 * `TauCeti.groupCohomology.map_id_add`, `TauCeti.groupCohomology.map_id_sub`,
   `TauCeti.groupCohomology.map_id_sum`, `TauCeti.groupCohomology.map_id_nsmul` and
   `TauCeti.groupCohomology.map_id_smul`: the map induced on cohomology is `k`-linear in the
@@ -150,6 +152,25 @@ theorem cocycles₁CompEquiv_symm_apply {H : Type u} [Group H] {V : Type (max u 
     (c : cocycles₁ (Rep.of (ρ.comp (e : G →* H)))) (h : H) :
     (cocycles₁CompEquiv ρ e).symm c h = c (e.symm h) :=
   mapCocycles₁_apply (e.symm : H →* G) _ c h
+
+/-- The transport of a one-cocycle along a group isomorphism is a coboundary exactly when the
+cocycle is. -/
+theorem cocycles₁CompEquiv_mem_coboundaries₁_iff {H : Type u} [Group H] {V : Type (max u v)}
+    [AddCommGroup V] [Module k V] (ρ : Representation k H V) (e : G ≃* H)
+    (c : cocycles₁ (Rep.of ρ)) :
+    ⇑(cocycles₁CompEquiv ρ e c) ∈ coboundaries₁ (Rep.of (ρ.comp (e : G →* H))) ↔
+      ⇑c ∈ coboundaries₁ (Rep.of ρ) := by
+  constructor
+  · rintro ⟨Y, hY⟩
+    refine ⟨Y, funext fun h ↦ ?_⟩
+    have hh := congrFun hY (e.symm h)
+    rw [cocycles₁CompEquiv_apply, e.apply_symm_apply] at hh
+    rw [← hh, d₀₁_hom_apply, d₀₁_hom_apply]
+    simp
+  · rintro ⟨Y, hY⟩
+    refine ⟨Y, funext fun g ↦ ?_⟩
+    rw [cocycles₁CompEquiv_apply, ← hY, d₀₁_hom_apply, d₀₁_hom_apply]
+    simp
 
 /-- Inhomogeneous cochains form a `k`-linear functor of the representation. -/
 instance : (cochainsFunctor k G).Linear k where

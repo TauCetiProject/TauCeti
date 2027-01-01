@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Pi
@@ -70,6 +71,8 @@ surface glued from two pieces along a boundary curve.
   and its values at the peripheral generators.
 * `TauCeti.SurfaceGroup.OrientableGenerator.castSucc`: the generators of `S⁺(g, m)` among those
   of `S⁺(g + 1, m)`, missing the two generators of the last handle.
+* `TauCeti.SurfaceGroup.handlePrefix g n`: the product of the first `n` handle commutators of the
+  relator of `S⁺(g, 0)`.
 
 ## Main results
 
@@ -79,6 +82,8 @@ surface glued from two pieces along a boundary curve.
   word of the inverses of a tuple of pairs is its ordered commutator product.
 * `TauCeti.SurfaceGroup.orientableRelator_mem_commutator`: the relator `[a₁, b₁] ⋯ [a_g, b_g]` of
   the closed orientable surface group `S⁺(g, 0)` lies in the commutator subgroup of the free group.
+* `TauCeti.SurfaceGroup.sum_handlePrefix_sub`: a sum of increments across the handles of `S⁺(g, 0)`
+  telescopes to the increment across the relator.
 * `TauCeti.SurfaceGroup.Orientable.prod_map_peripheral_eq_one`: under a homomorphism making each
   `aᵢ` commute with `bᵢ`, the ordered product of the images of the peripheral elements is trivial.
 * `TauCeti.SurfaceGroup.Orientable.homEquiv_conjAct_smul`: evaluation at the generators of
@@ -454,6 +459,40 @@ theorem orientableRelator_mem_commutator (g : ℕ) :
   simpa [orientableHandle_def, commutatorElement_def] using Subgroup.commutator_mem_commutator
     (Subgroup.mem_top (of (OrientableGenerator.a i : OrientableGenerator g 0))⁻¹)
     (Subgroup.mem_top (of (OrientableGenerator.b i : OrientableGenerator g 0))⁻¹)
+
+/-- The product `[a₁, b₁] ⋯ [aₙ, bₙ]` of the first `n` handle commutators of the relator of the
+closed surface group `S⁺(g, 0)`, in the free group. -/
+def handlePrefix (g n : ℕ) : FreeGroup (OrientableGenerator g 0) :=
+  ((List.ofFn (orientableHandle g 0)).take n).prod
+
+theorem handlePrefix_def (g n : ℕ) :
+    handlePrefix g n = ((List.ofFn (orientableHandle g 0)).take n).prod := (rfl)
+
+@[simp]
+theorem handlePrefix_zero (g : ℕ) : handlePrefix g 0 = 1 := by
+  simp [handlePrefix]
+
+theorem handlePrefix_succ {g : ℕ} (i : Fin g) :
+    handlePrefix g (i + 1) = handlePrefix g i * orientableHandle g 0 i := by
+  rw [handlePrefix, handlePrefix, List.prod_take_succ _ _ (by simp), List.getElem_ofFn]
+
+/-- The product of all the handle commutators is the relator. -/
+@[simp]
+theorem handlePrefix_self (g : ℕ) : handlePrefix g g = orientableRelator g 0 := by
+  rw [handlePrefix, List.take_of_length_le (by simp), orientableRelator_zero_eq_prod]
+
+/-- A sum of increments across the handles telescopes to the increment across the relator. -/
+theorem sum_handlePrefix_sub {g : ℕ} {M : Type*} [AddCommGroup M]
+    (F : FreeGroup (OrientableGenerator g 0) → M) :
+    ∑ i : Fin g, (F (handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i)) -
+        F (handlePrefix g i)) =
+      F (orientableRelator g 0) - F 1 := by
+  have h (i : Fin g) : handlePrefix g i * (of (.a i))⁻¹ * (of (.b i))⁻¹ * of (.a i) * of (.b i) =
+      handlePrefix g (i + 1) := by
+    simp [handlePrefix_succ, orientableHandle_def, mul_assoc]
+  simp_rw [h]
+  rw [Fin.sum_univ_eq_sum_range (fun n ↦ F (handlePrefix g (n + 1)) - F (handlePrefix g n)) g,
+    Finset.sum_range_sub (fun n ↦ F (handlePrefix g n)) g, handlePrefix_self, handlePrefix_zero]
 
 /-- The defining relator `c₁ ^ 2 ⋯ c_g ^ 2 p₁ ⋯ p_m` of `S⁻(g, m)` in the free group on its
 generators. -/
