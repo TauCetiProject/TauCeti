@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homeomorph.Quotient
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Topology
 public import TauCeti.AlgebraicGeometry.Stack.Algebraic
 public import TauCeti.AlgebraicGeometry.Stack.Immersion
@@ -21,7 +22,8 @@ which every smooth atlas `h_U ⟶ X` induces a quotient map `U → |X|` (Stacks,
 and Definition 100.4.8 (04Y8)). Here it is defined without choosing an atlas: a subset of `|X|` is
 open if its inverse image under `U → |X|` is open for every morphism `h_U ⟶ X` from a scheme. A
 smooth atlas then induces an open quotient map, so the topology is the quotient topology of any one
-atlas, and any two atlases give the same topology.
+atlas, and any two atlases give the same topology. The quotient can also be taken by the relation
+that two points of the atlas occur as the projections of a point of its self-overlap.
 
 The definition makes sense for every pseudofunctor `X` on schemes, and `|X|` is functorial in `X`,
 with 2-isomorphic morphisms inducing the same map. For the stack of an algebraic space `F` it gives
@@ -58,6 +60,9 @@ quotient maps `V → |X|`, `U → |Y|` transfers the topological properties of `
   morphisms and stacks with at most one point.
 * `TauCeti.AlgebraicGeometry.SchPseudofunctor.isOpenMap_pointSetMap`: étale locally universally open
   morphisms are open on points.
+* `SchPseudofunctor.pointSetOfHom_eq_iff`: two points have the same image exactly when they
+  lift to a point of the 2-fibre product.
+* `SmoothAtlas.overlapHomeomorph`: the quotient of an atlas by its overlap relation.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.isOpenQuotientMap`: a smooth atlas induces an open
   quotient map on points.
 * `TauCeti.AlgebraicGeometry.SmoothAtlas.topologicalSpace_eq_coinduced`: the topology of `|X|` is
@@ -273,6 +278,35 @@ theorem _root_.TauCeti.AlgebraicGeometry.IsRepresentableBySpaces.surjectiveOnPoi
     RepresentableProperty Spaces.SurjectiveOnPoints f :=
   (pointSetMap_surjective_iff hf).1 (Function.surjective_to_subsingleton _)
 
+/-- Points of two schemes over a pseudofunctor have the same image precisely when they are
+the projections of a point of the 2-fibre product. In particular this gives the overlap
+relation for any pair of smooth atlases. Adapted from the GromovWitten contributors'
+[PointsIndependence.lean](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Stacks/PointsIndependence.lean#L538-L575)
+(Apache 2.0). -/
+theorem pointSetOfHom_eq_iff {V : Scheme.{u}} (a : (ofScheme U).toSchPseudofunctor ⟶ X)
+    (b : (ofScheme V).toSchPseudofunctor ⟶ X) {x : U} {y : V} :
+    pointSetOfHom a x = pointSetOfHom b y ↔
+      ∃ r : pointSet (Stack.twoFiberProduct.{u + 1, u} a b),
+        pointSetMap (twoFiberProduct.fst.{u + 1, u} a b) r = schemeEquivPointSet U x ∧
+        pointSetMap (twoFiberProduct.snd.{u + 1, u} a b) r = schemeEquivPointSet V y := by
+  rw [← pointSetMap_schemeEquivPointSet, ← pointSetMap_schemeEquivPointSet]
+  refine ⟨exists_pointSetMap_fst_eq_pointSetMap_snd_eq a b, ?_⟩
+  rintro ⟨r, hr, hs⟩
+  rw [← hr, ← hs]
+  exact pointSetMap_fst_eq_pointSetMap_snd a b r
+
+/-- The equivalence relation on a scheme over `X` given by the two projections of its
+self-overlap. No atlas condition is needed for the relation to be an equivalence. -/
+def overlapSetoid (a : (ofScheme U).toSchPseudofunctor ⟶ X) : Setoid U where
+  r x y := ∃ r : pointSet (Stack.twoFiberProduct.{u + 1, u} a a),
+    pointSetMap (twoFiberProduct.fst.{u + 1, u} a a) r = schemeEquivPointSet U x ∧
+    pointSetMap (twoFiberProduct.snd.{u + 1, u} a a) r = schemeEquivPointSet U y
+  iseqv := by
+    refine ⟨fun x ↦ (pointSetOfHom_eq_iff a a).mp rfl, ?_, ?_⟩
+    · exact fun h ↦ (pointSetOfHom_eq_iff a a).mp ((pointSetOfHom_eq_iff a a).mpr h).symm
+    · exact fun h k ↦ (pointSetOfHom_eq_iff a a).mp
+         (((pointSetOfHom_eq_iff a a).mpr h).trans ((pointSetOfHom_eq_iff a a).mpr k))
+
 /-- **Images on points through a cover of a base change.** Let `f : X ⟶ Y` be a morphism,
 `y : h_T ⟶ Y` a morphism from a scheme, and `W` a scheme over `T ×_Y X` which is surjective on
 points, with structure map `h : W ⟶ T`. Then the inverse image in `T` of the image of `S ⊆ |X|` is
@@ -427,6 +461,21 @@ theorem isOpenQuotientMap (ha : SmoothAtlas a) : IsOpenQuotientMap (pointSetOfHo
     rw [Function.comp_apply, coe_schemeHomeomorphPointSet, pointSetMap_schemeEquivPointSet]
   rw [h]
   exact (isOpenMap_pointSetMap_of_smooth ha.smooth).comp (schemeHomeomorphPointSet U).isOpenMap
+
+/-- The quotient of a smooth atlas by the points of its self-overlap is homeomorphic to
+the space of points of the stack. The overlap relation is already an equivalence relation. -/
+def overlapHomeomorph (ha : SmoothAtlas a) : Quotient (overlapSetoid a) ≃ₜ X.pointSet :=
+  let f : C(U, X.pointSet) := ⟨pointSetOfHom a, continuous_pointSetOfHom a⟩
+  (Homeomorph.Quotient.congrRight (r' := Setoid.ker f) fun _ _ ↦
+    (pointSetOfHom_eq_iff a a).symm).trans
+      (ha.isOpenQuotientMap.isQuotientMap.homeomorph (f := f))
+
+/-- The overlap quotient homeomorphism sends the class of a point to its image in the stack. -/
+@[simp]
+theorem overlapHomeomorph_mk (ha : SmoothAtlas a) (x : U) :
+    ha.overlapHomeomorph (Quotient.mk (overlapSetoid a) x) = pointSetOfHom a x := by
+  unfold overlapHomeomorph
+  rfl
 
 /-- The topology of `|X|` is the quotient topology of any smooth atlas `h_U ⟶ X` (Stacks, Definition
 100.4.8 (04Y8)). In particular the quotient topologies of two atlases agree. -/
