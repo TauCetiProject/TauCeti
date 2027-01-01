@@ -345,6 +345,7 @@ theorem restrict_restrict {W : C} (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h 
     (by simp [← h']) (fun x ↦ by simp only [restrict_oneTmul, LinearMap.id_apply]) y
 
 /-- The restriction maps are natural in the module. -/
+@[simp]
 theorem linearMap_map_restrict (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
     {M N : Fiber R X} (φ : M ⟶ N) (y) :
     linearMap (pullbackMap gu φ) (restrict u g gu h M y) =
@@ -501,6 +502,7 @@ theorem reduceMap_oneTmul (u : Y ⟶ X) (M : Fiber R X) (x : carrier M) :
   rw [reduceMap_apply, linearMap_naturality_hom_reduce]
 
 /-- Reduction is compatible with the restriction maps. -/
+@[simp]
 theorem reduceMap_restrict (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
     (M : Fiber R X) (y) :
     reduceMap ρ gu M (restrict u g gu h M y) = restrict u g gu h _ (reduceMap ρ u M y) :=

@@ -56,16 +56,6 @@ namespace TauCeti.finiteProjectiveOver
 variable {C : Type w} [Category.{v} C] {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} {ι : Type t} {S : C}
   {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-/-- The transition morphisms of a descent datum are compatible with the restriction maps. -/
-theorem linearMap_hom_restrict (D : (finiteProjectiveOver R).DescentData f) {Y Z : C} (q : Y ⟶ S)
-    {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) (g : Z ⟶ Y)
-    {gq : Z ⟶ S} {gu : Z ⟶ X i} {gv : Z ⟶ X j} (hgu : g ≫ u = gu)
-    (hgv : g ≫ v = gv) (hu' : gu ≫ f i = gq) (hv' : gv ≫ f j = gq) (y) :
-    linearMap (D.hom gq gu gv hu' hv') (restrict u g gu hgu _ y) =
-      restrict v g gv hgv _ (linearMap (D.hom q u v hu hv) y) := by
-  rw [← D.pullHom_hom g q gq (by rw [← hu, ← Category.assoc, hgu, hu']) u v hu hv
-    gu gv hgu hgv, linearMap_pullHom]
-
 variable {D : (finiteProjectiveOver R).DescentData f} (ρ : R ⟶ R') {N : Fiber R' S}
   (e : ((finiteProjectiveOver R').toDescentData f).obj N ≅ ((mapRing ρ).mapDescentData f).obj D)
 
@@ -77,7 +67,8 @@ noncomputable def toReduction {Y : C} (q : Y ⟶ S) {i : ι} (u : Y ⟶ X i) (hu
   (linearMap (pullbackMap u (mapObjHom (mapRing ρ) e i) ≫
     (mapCompIso (finiteProjectiveOver R') (f i) u q hu N).inv)).comp (reduceMap ρ u (D.obj i))
 
-private theorem toReduction_apply {Y : C} (q : Y ⟶ S) {i : ι} (u : Y ⟶ X i) (hu : u ≫ f i = q)
+/-- The map `toReduction` in terms of `reduceMap` and `mapCompIso`. -/
+theorem toReduction_apply {Y : C} (q : Y ⟶ S) {i : ι} (u : Y ⟶ X i) (hu : u ≫ f i = q)
     (y) : toReduction ρ e q u hu y = linearMap (pullbackMap u (mapObjHom (mapRing ρ) e i) ≫
       (mapCompIso (finiteProjectiveOver R') (f i) u q hu N).inv) (reduceMap ρ u (D.obj i) y) := by
   rw [toReduction, LinearMap.comp_apply]
@@ -90,6 +81,7 @@ theorem toReduction_oneTmul {Y : C} (q : Y ⟶ S) {i : ι} (u : Y ⟶ X i) (hu :
     restrict_apply]
 
 /-- The map `toReduction` is invariant under the transition morphisms of the descent datum. -/
+@[simp]
 theorem toReduction_hom {Y : C} (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j)
     (hu : u ≫ f i = q) (hv : v ≫ f j = q) (y) :
     toReduction ρ e q v hv (linearMap (D.hom q u v hu hv) y) = toReduction ρ e q u hu y := by

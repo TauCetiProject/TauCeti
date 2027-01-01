@@ -19,8 +19,15 @@ so do compatible elements of a finite projective module over `R(S)`, by the coor
 basis. If `R` satisfies the sheaf condition for `f` (`Presieve.IsSheafFor`), then the functor from
 finite projective modules over `R(S)` to descent data along `f` is fully faithful, and conversely.
 
+## Main definitions
+
+* `TauCeti.finiteProjectiveOver.IsInvariant`: a family of elements `x i` of the modules `D i` of a
+  descent datum `D` which is compatible with its transition morphisms.
+
 ## Main statements
 
+* `TauCeti.finiteProjectiveOver.isInvariant_toDescentData_obj_iff`: invariance for the descent datum
+  of a module over `S`.
 * `TauCeti.HasScalarGluing.exists_oneTmul_eq`,
   `TauCeti.finiteProjectiveOver.eq_of_injective_of_forall_oneTmul_eq`: gluing elements of a finite
   projective module.
@@ -46,9 +53,8 @@ public section
 open CategoryTheory.Functor (finiteProjectiveOver)
 
 open CategoryTheory Bicategory Opposite
-open CategoryTheory.Pseudofunctor (mapCompIso)
-open CategoryTheory.Pseudofunctor.DescentData (homApp homApp_comm homApp_eq objIsoMk
-  toDescentData_map_eq_iff)
+open CategoryTheory.Pseudofunctor (mapCompIso mapCompIso_hom mapCompIso_inv)
+open CategoryTheory.Pseudofunctor.DescentData (homApp homApp_eq objIsoMk toDescentData_map_eq_iff)
 
 universe u v w t
 
@@ -80,12 +86,82 @@ theorem _root_.TauCeti.HasScalarGluing.exists_oneTmul_eq (h : HasScalarGluing R 
     ∃ m, ∀ i, oneTmul (f i) M m = t i := by
   obtain ⟨n, e, l, -, hl⟩ := exists_dualBasis M
   choose a ha using fun b ↦ hasScalarGluing_iff.mp h
-    (fun i ↦ functional (f i) (l b) (t i)) fun Y i j u v huv ↦ by
+    (fun i ↦ functional (f i) (l b) (t i)) fun i j Y u v huv ↦ by
+    -- The restriction maps of `R ⋙ forget CommRingCat` are those of `R`.
+    change (R.map u.op).hom _ = (R.map v.op).hom _
     rw [← functional_restrict (f i) u _ rfl, ← functional_restrict (f j) v _ huv.symm,
       ht _ u v rfl huv.symm]
   refine ⟨∑ b, a b • e b, fun i ↦ ?_⟩
   rw [map_sum, ← hl (f i) (t i)]
   exact Finset.sum_congr rfl fun b _ ↦ by rw [LinearMap.map_smulₛₗ, ha]
+
+/-! ### Invariant families of elements of a descent datum -/
+
+/-- The transition morphisms of a descent datum are compatible with the restriction maps. -/
+theorem linearMap_hom_restrict (D : (finiteProjectiveOver R).DescentData f) {Y Z : C} (q : Y ⟶ S)
+    {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) (g : Z ⟶ Y)
+    {gq : Z ⟶ S} {gu : Z ⟶ X i} {gv : Z ⟶ X j} (hgu : g ≫ u = gu)
+    (hgv : g ≫ v = gv) (hu' : gu ≫ f i = gq) (hv' : gv ≫ f j = gq) (y) :
+    linearMap (D.hom gq gu gv hu' hv') (restrict u g gu hgu _ y) =
+      restrict v g gv hgv _ (linearMap (D.hom q u v hu hv) y) := by
+  rw [← D.pullHom_hom g q gq (by rw [← hu, ← Category.assoc, hgu, hu']) u v hu hv
+    gu gv hgu hgv, linearMap_pullHom]
+
+/-- A family of elements `x i` of the modules of a descent datum `D` is *invariant* if the
+transition morphisms of `D` send the restriction of `x i` to the restriction of `x j`. -/
+def IsInvariant (D : (finiteProjectiveOver R).DescentData f) (x : ∀ i, carrier (D.obj i)) : Prop :=
+  ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
+    (hv : v ≫ f j = q), linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j)
+
+variable {D : (finiteProjectiveOver R).DescentData f}
+
+/-- Invariance of a family of elements in terms of the transition morphisms. -/
+theorem isInvariant_iff {x : ∀ i, carrier (D.obj i)} : IsInvariant D x ↔
+    ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
+      (hv : v ≫ f j = q), linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j) :=
+  Iff.rfl
+
+/-- The zero family is invariant. -/
+theorem IsInvariant.zero (D : (finiteProjectiveOver R).DescentData f) :
+    IsInvariant D 0 := fun Y q i j u v hu hv ↦ by simp
+
+/-- The sum of two invariant families is invariant. -/
+theorem IsInvariant.add {x y : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x)
+    (hy : IsInvariant D y) : IsInvariant D (x + y) := fun Y q i j u v hu hv ↦ by
+  simp only [Pi.add_apply, map_add, hx q u v hu hv, hy q u v hu hv]
+
+/-- The multiple of an invariant family by an element of `R(S)` is invariant. -/
+theorem IsInvariant.smul {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x) (a : R.obj (op S)) :
+    IsInvariant D fun i ↦ (R.map (f i).op).hom a • x i := fun Y q i j u v hu hv ↦ by
+  rw [(oneTmul u _).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, map_smul, hx q u v hu hv,
+    Functor.map_map_apply_op R hu, Functor.map_map_apply_op R hv]
+
+/-- For the descent datum of a finite projective module `M` over `S`, a family of elements is
+invariant if and only if it is compatible in the sense of
+`TauCeti.HasScalarGluing.exists_oneTmul_eq`. -/
+theorem isInvariant_toDescentData_obj_iff {M : Fiber R S}
+    {t : ∀ i, carrier (pullbackObj (f i) M)} :
+    IsInvariant (((finiteProjectiveOver R).toDescentData f).obj M) t ↔
+      ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
+        (hv : v ≫ f j = q), restrict (f i) u q hu M (t i) = restrict (f j) v q hv M (t j) := by
+  refine forall₅_congr fun Y q i j u ↦ forall₃_congr fun v hu hv ↦ ?_
+  -- The transition morphisms of the descent datum of `M` are composites of `mapCompIso`.
+  have hi : linearMap (mapCompIso (finiteProjectiveOver R) (f j) v q hv M).hom
+      (restrict (f i) u q hu M (t i)) =
+        linearMap ((((finiteProjectiveOver R).toDescentData f).obj M).hom q u v hu hv)
+          (oneTmul u _ (t i)) := by
+    rw [restrict_apply, ← linearMap_comp_apply, mapCompIso_inv, mapCompIso_hom]; rfl
+  have hj := linearMap_mapCompIso_hom_restrict (f j) v q hv M (t j)
+  exact ⟨fun h ↦ linearMap_injective_of_isIso _ (hi.trans (h.trans hj.symm)),
+    fun h ↦ hi.symm.trans ((congrArg _ h).trans hj)⟩
+
+/-- The restrictions to the `X i` of an element of a module over `S` form an invariant family. -/
+theorem isInvariant_oneTmul (M : Fiber R S) (m : carrier M) :
+    IsInvariant (((finiteProjectiveOver R).toDescentData f).obj M) fun i ↦ oneTmul (f i) M m :=
+  isInvariant_toDescentData_obj_iff.mpr fun _ _ _ _ _ _ _ _ ↦ by
+    rw [restrict_oneTmul, restrict_oneTmul]
+
+/-! ### Gluing of morphisms -/
 
 /-- Evaluate a commuting descent square on a section pulled back from the base.
 The target transition may be the ordinary comparison or a twisted transition. -/
@@ -133,23 +209,23 @@ private theorem pullbackMap_scalar {Y : C} (u : Y ⟶ S) (M : Fiber R S) (a : R.
 /-- Compatible scalars act on every descent datum. -/
 private noncomputable def scalarOfCompatible (D : (finiteProjectiveOver R).DescentData f)
     (c : ∀ i, R.obj (op (X i)))
-    (hc : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-      u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) : D ⟶ D where
+    (hc : Presieve.Arrows.Compatible (R ⋙ forget CommRingCat) f c) : D ⟶ D where
   hom i := scalar (D.obj i) (c i)
   comm Y q i j u v hu hv := by
     -- Express the descent datum projections as pullbacks to apply pullbackMap_scalar.
     change pullbackMap u (scalar (D.obj i) (c i)) ≫ D.hom q u v hu hv =
       D.hom q u v hu hv ≫ pullbackMap v (scalar (D.obj j) (c j))
+    -- The restriction maps of `R ⋙ forget CommRingCat` are those of `R`.
+    have h : (R.map u.op).hom (c i) = (R.map v.op).hom (c j) := hc i j Y u v (hu.trans hv.symm)
     refine linearMap_injective (LinearMap.ext fun x ↦ ?_)
-    rw [pullbackMap_scalar, pullbackMap_scalar, linearMap_comp_apply, linearMap_comp_apply,
-      linearMap_scalar, linearMap_scalar, map_smul, hc u v (hu.trans hv.symm)]
+    simp only [pullbackMap_scalar, linearMap_comp_apply, linearMap_scalar, map_smul, h]
 
 /-- Descent of morphisms of finite projective modules implies the sheaf condition for the ring. -/
 theorem isSheafFor_of_full_of_faithful [((finiteProjectiveOver R).toDescentData f).Full]
     [((finiteProjectiveOver R).toDescentData f).Faithful] :
     Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) := by
-  rw [CommRingCat.isSheafFor_ofArrows_iff]
-  intro c hc
+  rw [Presieve.isSheafFor_arrows_iff]
+  intro (c : ∀ i, R.obj (op (X i))) hc
   let M := ofModule S R (R.obj (op S))
   let e := ofModuleEquiv S R (R.obj (op S))
   let F := (finiteProjectiveOver R).toDescentData f
@@ -157,9 +233,12 @@ theorem isSheafFor_of_full_of_faithful [((finiteProjectiveOver R).toDescentData 
   have hφ' (i) : pullbackMap (f i) φ = scalar (pullbackObj (f i) M) (c i) :=
     ((toDescentData_map_eq_iff φ _).mp hφ i).trans (homApp_eq _ i)
   refine ⟨e (linearMap φ (e.symm 1)), fun i ↦ ?_, fun a ha ↦ ?_⟩
-  · rw [← LinearEquiv.coe_toLinearMap, ← functional_oneTmul, ← linearMap_map_oneTmul, hφ',
-      linearMap_scalar, map_smul, functional_oneTmul, LinearEquiv.coe_toLinearMap,
-      LinearEquiv.apply_symm_apply, map_one, smul_eq_mul, mul_one]
+  · have he (x) : functional (f i) e.toLinearMap (oneTmul (f i) M x) = (R.map (f i).op).hom (e x) :=
+      functional_oneTmul (f i) e.toLinearMap x
+    have h := congrArg (functional (f i) e.toLinearMap) (linearMap_map_oneTmul (f i) φ (e.symm 1))
+    simp only [hφ', linearMap_scalar, map_smul, he, LinearEquiv.apply_symm_apply, map_one,
+      smul_eq_mul, mul_one] at h
+    exact h.symm
   · have h : scalar M a = φ := by
       refine F.map_injective (((toDescentData_map_eq_iff _ _).mpr fun i ↦ ?_).trans hφ.symm)
       exact ((pullbackMap_scalar (f i) M a).trans (congrArg (scalar _) (ha i))).trans

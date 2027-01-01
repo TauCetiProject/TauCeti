@@ -59,7 +59,8 @@ theorem mul_eq_zero_of_truncate_eq_zero {k : ℕ} {x y : TruncatedWittVector p n
 
 end TruncatedWittVector
 
-/-- Below the truncation length, every element killed by `p^k` is divisible by `p`. -/
+/-- Let `A` be a perfect ring with `p = 0`. For `k < m`, every element of `W_m(A)` killed by `p ^ k`
+is divisible by `p`. -/
 theorem TruncatedWittVector.natCast_dvd_of_pow_mul_eq_zero {p m k : ℕ} [Fact p.Prime]
     {A : Type*} [CommRing A] [PerfectRing A p] (hA : (p : A) = 0) (hk : k < m)
     {a : TruncatedWittVector p m A} (h : (p : TruncatedWittVector p m A) ^ k * a = 0) :

@@ -31,6 +31,7 @@ family of elements `z i ∈ R(X i)`.
 
 ## Main statements
 
+* `TauCeti.isSheafFor_iff_injective_and_hasScalarGluing`: the two halves of the sheaf condition.
 * `TauCeti.splitsCocycles_iff`, `TauCeti.SplitsCocycles.exists_eq_sub`: splitting of cocycles in
   terms of elements of the rings `R(Y)`.
 
@@ -52,44 +53,30 @@ universe u v w t
 variable {C : Type w} [Category.{v} C] {R : Cᵒᵖ ⥤ CommRingCat.{u}} {ι : Type t} {S : C}
   {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-/-- The sheaf condition of a presheaf of rings for a family of morphisms, in terms of compatible
-sections. -/
-theorem CommRingCat.isSheafFor_ofArrows_iff :
-    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) ↔
-      ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-        u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
-          ∃! a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i := by
-  rw [Presieve.isSheafFor_arrows_iff]
-  exact ⟨fun h c hc ↦ h c fun i j Y u v ↦ hc u v,
-    fun h c hc ↦ h c fun Y i j u v ↦ hc i j Y u v⟩
-
-/-- The restriction maps of a presheaf of rings to a family for which it satisfies the sheaf
-condition are jointly injective. -/
-theorem CategoryTheory.Presieve.IsSheafFor.injective_map
-    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
-    Function.Injective (fun a : R.obj (op S) ↦ fun i ↦ (R.map (f i).op).hom a) := fun _ _ hab ↦
-  ((Presieve.isSheafFor_ofArrows_iff_bijective_toCompatible _ _).mp h).1 (Subtype.ext hab)
-
 namespace TauCeti
 
 /-- Compatible sections of the presheaf of rings `R` over the members of the family `f` come from a
 section over `S`. This is the existence part of the sheaf condition. -/
 def HasScalarGluing (R : Cᵒᵖ ⥤ CommRingCat.{u}) (f : ∀ i, X i ⟶ S) : Prop :=
-  ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-    u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
-      ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i
+  ∀ c : ∀ i, R.obj (op (X i)), Presieve.Arrows.Compatible (R ⋙ forget CommRingCat) f c →
+    ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i
 
 /-- Scalar gluing in terms of compatible sections. -/
 theorem hasScalarGluing_iff : HasScalarGluing R f ↔
-    ∀ c : ∀ i, R.obj (op (X i)), (∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
-      u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j)) →
-        ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i := Iff.rfl
+    ∀ c : ∀ i, R.obj (op (X i)), Presieve.Arrows.Compatible (R ⋙ forget CommRingCat) f c →
+      ∃ a : R.obj (op S), ∀ i, (R.map (f i).op).hom a = c i := Iff.rfl
 
-/-- The sheaf condition implies scalar gluing. -/
-theorem _root_.CategoryTheory.Presieve.IsSheafFor.hasScalarGluing
-    (h : Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f)) :
-    HasScalarGluing R f :=
-  fun c hc ↦ (CommRingCat.isSheafFor_ofArrows_iff.mp h c hc).exists
+/-- The sheaf condition of a presheaf of rings for a family of morphisms says that restriction to
+the family is jointly injective and that compatible sections glue. -/
+theorem isSheafFor_iff_injective_and_hasScalarGluing :
+    Presieve.IsSheafFor (R ⋙ forget CommRingCat) (Presieve.ofArrows X f) ↔
+      Function.Injective (fun (a : R.obj (op S)) i ↦ (R.map (f i).op).hom a) ∧
+        HasScalarGluing R f := by
+  rw [Presieve.isSheafFor_ofArrows_iff_bijective_toCompatible]
+  exact and_congr
+    ⟨fun h _ _ hab ↦ h (Subtype.ext hab), fun h _ _ hab ↦ h (congrArg Subtype.val hab)⟩
+    ⟨fun h c hc ↦ (h ⟨c, hc⟩).imp fun _ ha ↦ congrFun (congrArg Subtype.val ha),
+      fun h c ↦ (h c.val c.property).imp fun _ ha ↦ Subtype.ext (funext ha)⟩
 
 /-- The additive group of a presheaf of rings `R` on the objects over `S`, as a presheaf of groups
 in multiplicative notation. Use `sectionEquiv` to pass between its sections and those of `R`. -/

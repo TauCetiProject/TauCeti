@@ -147,16 +147,6 @@ theorem homApp_map {M N : F.obj (.mk (op S))} (φ : M ⟶ N) (i : ι) :
     homApp ((F.toDescentData f).map φ) i = (F.map (f i).op.toLoc).toFunctor.map φ :=
   (homApp_eq _ i).trans (F.toDescentData_map_hom f φ i)
 
-/-- The components `homApp` commute with the transition morphisms. -/
-theorem homApp_comm {M M' : F.obj (.mk (op S))}
-    (ψ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj M') {Y : C} (q : Y ⟶ S) {i j : ι}
-    (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) :
-    (F.map u.op.toLoc).toFunctor.map (homApp ψ i) ≫
-        (mapCompIso F (f i) u q hu M').inv ≫ (mapCompIso F (f j) v q hv M').hom =
-      ((mapCompIso F (f i) u q hu M).inv ≫ (mapCompIso F (f j) v q hv M).hom) ≫
-        (F.map v.op.toLoc).toFunctor.map (homApp ψ j) :=
-  ψ.comm q u v hu hv
-
 /-- A morphism over `S` induces a given morphism of descent data exactly when its restrictions are
 the components of the latter. -/
 theorem toDescentData_map_eq_iff {M M' : F.obj (.mk (op S))} (φ : M ⟶ M')

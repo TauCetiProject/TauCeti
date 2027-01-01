@@ -98,6 +98,9 @@ private theorem _root_.TauCeti.IsPadicLift.exists_isInvariant_family (hρ : IsPa
   let _ (i : ι) : Module (R.obj (op S)) (carrier (D.obj i)) :=
     Module.compHom _ (R.map (f i).op).hom
   let _ : Module (R.obj (op S)) (carrier N) := Module.compHom _ (ρ.app (op S)).hom
+  -- The actions of `R(S)` are those through the ring maps by the definition of `Module.compHom`.
+  have hD (i) (a : R.obj (op S)) (x : carrier (D.obj i)) : a • x = (R.map (f i).op).hom a • x := rfl
+  have hN (a : R.obj (op S)) (x : carrier N) : a • x = (ρ.app (op S)).hom a • x := rfl
   let G : Submodule (R.obj (op S)) ((∀ i, carrier (D.obj i)) × carrier N) :=
     { carrier := {x | IsInvariant D x.1 ∧
         ∀ i, linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (x.1 i)) = oneTmul (f i) N x.2}
@@ -105,24 +108,20 @@ private theorem _root_.TauCeti.IsPadicLift.exists_isInvariant_family (hρ : IsPa
       add_mem' {x y} hx hy := ⟨hx.1.add hy.1,
         fun i ↦ by simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, map_add, hx.2, hy.2]⟩
       smul_mem' a x hx := ⟨hx.1.smul a, fun i ↦ by
-        refine (congrArg _ ((reduce ρ _).map_smulₛₗ ((R.map (f i).op).hom a) (x.1 i))).trans ?_
-        rw [map_smul, hx.2 i, NatTrans.naturality_hom_apply_op]
-        exact ((oneTmul (f i) N).map_smulₛₗ _ _).symm⟩ }
+        rw [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, hD, hN, (reduce ρ _).map_smulₛₗ,
+          map_smul, hx.2 i, NatTrans.naturality_hom_apply_op, (oneTmul (f i) N).map_smulₛₗ]⟩ }
   let π : G →ₗ[R.obj (op S)] carrier N := LinearMap.snd _ _ _ ∘ₗ G.subtype
   have hπ : Function.Surjective π := fun n ↦ by
     obtain ⟨x, hx⟩ := hρ.exists_isInvariant e hf n
     exact ⟨⟨(x, n), hx⟩, rfl⟩
-  -- The scalar action of `R(S)` on `N` is defined by `ρ`, so its equation holds by `rfl`.
-  let g' : carrier M →ₗ[R.obj (op S)] carrier N := g.toLinearMapOfCompHom (fun _ _ ↦ rfl)
-  obtain ⟨h, hh⟩ := Module.projective_lifting_property π g' hπ
-  refine ⟨fun i ↦
-    { toFun m := (h m).val.1 i
-      map_add' := by simp
-      map_smul' a m := congrArg (fun x : G ↦ x.val.1 i) (h.map_smul a m) }, fun m ↦ ?_⟩
+  obtain ⟨h, hh⟩ := Module.projective_lifting_property π (g.toLinearMapOfCompHom hN) hπ
+  refine ⟨fun i ↦ (LinearMap.proj i ∘ₗ LinearMap.fst _ _ _ ∘ₗ G.subtype ∘ₗ h
+    ).toSemilinearMapOfCompHom (hD i), fun m ↦ ?_⟩
   have h2 : (h m).val.2 = g m := by
-    have hgm := LinearMap.congr_fun hh m
-    simp only [g', LinearMap.coe_toLinearMapOfCompHom] at hgm
-    exact hgm
+    simpa only [π, LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.snd_apply,
+      LinearMap.coe_toLinearMapOfCompHom] using LinearMap.congr_fun hh m
+  simp only [LinearMap.coe_toSemilinearMapOfCompHom, LinearMap.comp_apply, Submodule.subtype_apply,
+    LinearMap.fst_apply, LinearMap.proj_apply]
   exact h2 ▸ (h m).property
 
 /-- Semilinear maps `M → D i` with invariant values, whose linear extensions `(f i)^* M → D i` are
@@ -208,6 +207,7 @@ theorem _root_.TauCeti.IsPadicLift.isEquivalence_toDescentData (hρ : IsPadicLif
   refine { essSurj := ⟨fun D ↦ ?_⟩ }
   obtain ⟨N, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
     (F := (finiteProjectiveOver R').toDescentData f) (((mapRing ρ).mapDescentData f).obj D)
-  exact hρ.exists_nonempty_toDescentData_obj_iso (hR'.hasScalarGluing.splitsCocycles hI) e
+  exact hρ.exists_nonempty_toDescentData_obj_iso
+    ((isSheafFor_iff_injective_and_hasScalarGluing.mp hR').2.splitsCocycles hI) e
 
 end TauCeti.finiteProjectiveOver

@@ -27,11 +27,6 @@ the `D i`, if additive cocycles with values in `R'` are coboundaries. The lift i
 gives a cocycle with values in `N`. Correct the lift by `p ^ k` times a lift of a coboundary
 witness to obtain invariance modulo `p ^ (k + 1)`.
 
-## Main definitions
-
-* `TauCeti.finiteProjectiveOver.IsInvariant`: a family of elements `x i` of the modules `D i` which
-  is compatible with the transition morphisms of `D`.
-
 ## Main statements
 
 * `TauCeti.IsPadicLift.exists_isInvariant`: invariant elements lift.
@@ -64,12 +59,6 @@ variable {C : Type w} [Category.{v} C]
 variable {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} {ρ : R ⟶ R'} {p : ℕ} {ι : Type t} {S : C} {X : ι → C}
   {f : ∀ i, X i ⟶ S}
 
-/-- A family of elements `x i` of the modules of a descent datum `D` is *invariant* if the
-transition morphisms of `D` send the restriction of `x i` to the restriction of `x j`. -/
-def IsInvariant (D : (finiteProjectiveOver R).DescentData f) (x : ∀ i, carrier (D.obj i)) : Prop :=
-  ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
-    (hv : v ≫ f j = q), linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j)
-
 /-- Invariance of a family of elements modulo `p ^ k`. -/
 private def IsInvariantMod (D : (finiteProjectiveOver R).DescentData f) (p k : ℕ)
     (x : ∀ i, carrier (D.obj i)) : Prop :=
@@ -78,27 +67,6 @@ private def IsInvariantMod (D : (finiteProjectiveOver R).DescentData f) (p k : �
       linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) - oneTmul v _ (x j) = p ^ k • a
 
 variable {D : (finiteProjectiveOver R).DescentData f} {N : Fiber R' S}
-
-/-- Invariance of a family of elements in terms of the transition morphisms. -/
-theorem isInvariant_iff {x : ∀ i, carrier (D.obj i)} : IsInvariant D x ↔
-    ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
-      (hv : v ≫ f j = q), linearMap (D.hom q u v hu hv) (oneTmul u _ (x i)) = oneTmul v _ (x j) :=
-  Iff.rfl
-
-/-- The zero family is invariant. -/
-theorem IsInvariant.zero (D : (finiteProjectiveOver R).DescentData f) :
-    IsInvariant D 0 := fun Y q i j u v hu hv ↦ by simp
-
-/-- The sum of two invariant families is invariant. -/
-theorem IsInvariant.add {x y : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x)
-    (hy : IsInvariant D y) : IsInvariant D (x + y) := fun Y q i j u v hu hv ↦ by
-  simp only [Pi.add_apply, map_add, hx q u v hu hv, hy q u v hu hv]
-
-/-- The multiple of an invariant family by an element of `R(S)` is invariant. -/
-theorem IsInvariant.smul {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x) (a : R.obj (op S)) :
-    IsInvariant D fun i ↦ (R.map (f i).op).hom a • x i := fun Y q i j u v hu hv ↦ by
-  rw [(oneTmul u _).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, map_smul, hx q u v hu hv,
-    Functor.map_map_apply_op R hu, Functor.map_map_apply_op R hv]
 
 /-- If the elements of the ring `R(Y)` killed by `p ^ k` are multiples of `p`, then the same is
 true for elements of the restriction of a finite projective module. -/
@@ -214,34 +182,36 @@ theorem _root_.TauCeti.IsPadicLift.exists_isInvariant (hf : SplitsCocycles R' f)
       ∀ i, linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (x i)) = oneTmul (f i) N n := by
   choose x₀ hx₀ using fun i ↦
     exists_mapObjHom_reduce_eq ρ e (hρ.surjective (X i)) (oneTmul (f i) N n)
-  choose z hz using fun k (x : {x : ∀ i, carrier (D.obj i) // IsInvariantMod D p (k + 1) x}) ↦
-    hρ.exists_isInvariantMod_succ e hf x.property
-  let x (k : ℕ) : {x : ∀ i, carrier (D.obj i) // IsInvariantMod D p (k + 1) x} :=
-    Nat.rec ⟨x₀, isInvariantMod_one e hρ.dvd hx₀⟩
-      (fun k x ↦ ⟨fun i ↦ x.val i + p ^ (k + 1) • z k x i, hz k x⟩) k
-  have hx (k i) : (x (k + 1)).val i = (x k).val i + p ^ (k + 1) • z k (x k) i := rfl
+  have hred (i) (x w : carrier (D.obj i)) :
+      linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (x + p • w)) =
+        linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ x) := by
+    simp only [map_add, map_nsmul, ← Nat.cast_smul_eq_nsmul (R'.obj (op (X i))) p,
+      hρ.natCast_eq_zero, zero_smul, add_zero]
   have hc (i) : IsAdicComplete (Ideal.span {(p : R.obj (op (X i)))}) (carrier (D.obj i)) :=
     have := hρ.isAdicComplete (X i)
     .of_finite_projective _ _
-  -- The limit `L` of the approximations `x k`.
-  choose L hL using fun i ↦ exists_forall_eq_add_pow_nsmul (R.obj (op (X i)))
-    (x := fun k ↦ (x k).val i) fun k ↦
-      ⟨p • z k (x k) i, by rw [hx, pow_succ, mul_smul]⟩
-  refine ⟨L, fun Y q i j u v hu hv ↦ ?_, fun i ↦ ?_⟩
+  -- Approximate the lift by families which are invariant modulo the powers of `p`.
+  obtain ⟨x, L, hx, hL⟩ := IsPrecomplete.exists_seq_forall_eq_add_pow_nsmul (p := p)
+    (fun i ↦ R.obj (op (X i))) (P := fun k x ↦ IsInvariantMod D p (k + 1) x ∧
+      ∀ i, linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ (x i)) = oneTmul (f i) N n)
+    ⟨isInvariantMod_one e hρ.dvd hx₀, hx₀⟩ fun k x ⟨hx, hx'⟩ ↦ by
+      obtain ⟨z, hz⟩ := hρ.exists_isInvariantMod_succ e hf hx
+      have hz' (i) : (x + p ^ k • p • z) i = x i + p • p ^ k • z i := by
+        rw [smul_comm, Pi.add_apply, Pi.smul_apply, Pi.smul_apply]
+      refine ⟨p • z, ?_, fun i ↦ by rw [hz', hred, hx']⟩
+      rwa [smul_smul, ← pow_succ]
+  refine ⟨L, isInvariant_iff.mpr fun Y q i j u v hu hv ↦ ?_, fun i ↦ ?_⟩
   · have : IsAdicComplete (Ideal.span {(p : R.obj (op Y))}) (carrier (pullbackObj v (D.obj j))) :=
       have := hρ.isAdicComplete Y
       .of_finite_projective _ _
     refine sub_eq_zero.mp <|
-      eq_zero_of_forall_exists_eq_pow_nsmul (p := p) (R.obj (op Y)) fun k ↦ ?_
-    obtain ⟨a, ha⟩ := (x k).property q u v hu hv
-    obtain ⟨b, hb⟩ := hL i k
-    obtain ⟨c, hc⟩ := hL j k
+      IsHausdorff.eq_zero_of_forall_exists_eq_pow_nsmul (p := p) (R.obj (op Y)) fun k ↦ ?_
+    obtain ⟨a, ha⟩ := (hx k).1 q u v hu hv
+    obtain ⟨b, hb⟩ := hL k i
+    obtain ⟨c, hc⟩ := hL k j
     refine ⟨p • a + (linearMap (D.hom q u v hu hv) (oneTmul u _ b) - oneTmul v _ c), ?_⟩
     rw [hb, hc, defect_add_nsmul, ha, pow_succ, mul_nsmul', nsmul_add]
-  · obtain ⟨b, hb⟩ := hL i 1
-    have h1 : (x 1).val i = (x 0).val i + p ^ 1 • z 0 (x 0) i := hx 0 i
-    simp only [hb, h1, pow_one, map_add, map_nsmul, ← Nat.cast_smul_eq_nsmul (R'.obj (op (X i))) p,
-      hρ.natCast_eq_zero, zero_smul, add_zero]
-    exact hx₀ i
+  · obtain ⟨b, hb⟩ := hL 1 i
+    rw [hb, pow_one, hred, (hx 1).2]
 
 end TauCeti.finiteProjectiveOver

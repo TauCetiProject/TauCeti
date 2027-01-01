@@ -340,6 +340,8 @@ theorem _root_.RingHom.exists_finite_projective_semilinear_lift
         ∀ x, g x = 0 ↔ x ∈ (I • ⊤ : Submodule A P) := by
   let ε : A ⧸ I ≃+* A' :=
     (Ideal.quotEquivOfEq hker.symm).trans (RingHom.quotientKerEquivOfSurjective hσ)
+  -- By the definition of `Module.compHom`, `a • x` is `ε a • x` for `a : A ⧸ I`, and `σ a • x` for
+  -- `a : A`. The scalar equations below hold by these two definitions.
   let _ : Module (A ⧸ I) N := Module.compHom N ε.toRingHom
   let _ : Module A N := Module.compHom N σ
   have hε (a : A) : ε (Ideal.Quotient.mk I a) = σ a := by
