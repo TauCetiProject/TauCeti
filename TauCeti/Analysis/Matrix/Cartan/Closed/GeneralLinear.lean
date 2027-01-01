@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Components
-import TauCeti.Analysis.Matrix.Cartan.Closed.Conjugation
-import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
-import TauCeti.Topology.Algebra.Matrix.Realify
+public import TauCeti.Geometry.Lie.Subgroup.SelfAdjoint.Classical
+public import TauCeti.Topology.Algebra.Matrix.Realify
 
 /-!
 # The general linear group as a global matrix-cover model
@@ -127,12 +127,17 @@ section Realify
 variable (n 𝕜 : Type*) [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
 /-- **The realification is a global matrix-cover model of `GL(n, 𝕜)`**, for `𝕜 = ℝ` or `ℂ`: it is an
-isomorphism of `GL(n, 𝕜)` onto a self-adjoint linear group. -/
+isomorphism of `GL(n, 𝕜)` onto a self-adjoint linear group. The body is exposed so that the size of
+the matrices reduces to `Fintype.card (n ⊕ n)`, which the statement of `val_generalLinearRealify_π`
+needs. -/
+@[expose]
 def generalLinearRealify : FiniteCartanMatrixModel (GL n 𝕜) :=
   (Subgroup.isSelfAdjointLinearGroup_range_realify n 𝕜).finiteCartanMatrixModel.congr
     (realifyEquivRange n 𝕜).symm
 
-private theorem coe_generalLinearRealify_π (g : GL n 𝕜) :
+/-- The covering homomorphism of the model `generalLinearRealify n 𝕜` is the realification, with the
+coordinates numbered by `Fintype.equivFin (n ⊕ n)`. -/
+theorem val_generalLinearRealify_π (g : GL n 𝕜) :
     ((generalLinearRealify n 𝕜).π g).val =
       (Fintype.equivFin (n ⊕ n)).reindexGL ℝ (realify n 𝕜 g) := by
   rw [← realifyEquivRange_apply]
@@ -150,8 +155,8 @@ theorem generalLinearRealify_cartanInvolution_apply (g : GL n 𝕜) :
     Units.ext (by simp [coe_realify, realify_star])
   apply GeneralLinearGroup.realify_injective
   apply ((Fintype.equivFin (n ⊕ n)).reindexGL ℝ).injective
-  rw [map_inv, map_inv, hstar, ← Equiv.star_reindexGL, ← coe_generalLinearRealify_π,
-    ← coe_generalLinearRealify_π]
+  rw [map_inv, map_inv, hstar, ← Equiv.star_reindexGL, ← val_generalLinearRealify_π,
+    ← val_generalLinearRealify_π]
   exact (congrArg Subtype.val ((generalLinearRealify n 𝕜).map_cartanInvolution g)).trans
     (Subgroup.coe_restrictStarInv_apply _ _)
 

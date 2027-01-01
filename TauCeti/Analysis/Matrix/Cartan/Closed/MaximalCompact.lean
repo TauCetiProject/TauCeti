@@ -71,34 +71,6 @@ namespace Subgroup
 
 variable {n 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n]
 
-/-- A nonempty closed set of invertible matrices contains a matrix `x` for which
-`‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2` is least. -/
-private theorem exists_forall_frobenius_norm_sq_add_le {S : Set (GL n 𝕜)} (hS : IsClosed S)
-    (hne : S.Nonempty) :
-    ∃ x ∈ S, ∀ y ∈ S, ‖x.val‖ ^ 2 + ‖(x⁻¹).val‖ ^ 2 ≤ ‖y.val‖ ^ 2 + ‖(y⁻¹).val‖ ^ 2 := by
-  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
-  let f : GL n 𝕜 → ℝ := fun x ↦ ‖x.val‖ ^ 2 + ‖(x⁻¹).val‖ ^ 2
-  have hf : Continuous f := (Units.continuous_val.norm.pow 2).add
-    ((Units.continuous_val.comp continuous_inv).norm.pow 2)
-  obtain ⟨x₀, hx₀⟩ := hne
-  -- the matrices with `f x ≤ f x₀` form a compact set, since `x` and `x⁻¹` are bounded there
-  have hB := isCompact_closedBall (0 : Matrix n n 𝕜) √(f x₀)
-  have hK : IsCompact {x | f x ≤ f x₀} := by
-    refine ((Units.isClosedEmbedding_embedProduct (α := Matrix n n 𝕜)).isCompact_preimage
-      (hB.prod (hB.image MulOpposite.continuous_op))).of_isClosed_subset
-      (isClosed_le hf continuous_const) fun x hx ↦ ?_
-    rw [Set.mem_preimage, Units.embedProduct_apply]
-    refine Set.mk_mem_prod ?_ (Set.mem_image_of_mem _ ?_)
-    · exact mem_closedBall_zero_iff.2
-        (Real.le_sqrt_of_sq_le ((le_add_of_nonneg_right (sq_nonneg _)).trans hx))
-    · exact mem_closedBall_zero_iff.2
-        (Real.le_sqrt_of_sq_le ((le_add_of_nonneg_left (sq_nonneg _)).trans hx))
-  obtain ⟨x, ⟨hx, hxS⟩, hmin⟩ := (hK.inter_right hS).exists_isMinOn ⟨x₀, le_refl (f x₀), hx₀⟩
-    hf.continuousOn
-  refine ⟨x, hxS, fun y hy ↦ ?_⟩
-  rcases le_total (f y) (f x₀) with h | h
-  exacts [hmin ⟨h, hy⟩, hx.trans h]
-
 /-- Multiplication by unitary matrices on both sides preserves `‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2`. -/
 private theorem frobenius_norm_sq_add_unitary_mul_mul {u v : GL n 𝕜}
     (hu : u ∈ unitarySubgroup (GL n 𝕜)) (hv : v ∈ unitarySubgroup (GL n 𝕜)) (x : GL n 𝕜) :
@@ -152,7 +124,7 @@ theorem exists_mem_conj_smul_le_unitarySubgroup_of_isClosed (hH : IsClosed (H : 
     ∃ g ∈ H, MulAut.conj g • L ≤ unitarySubgroup (GL n 𝕜) := by
   obtain ⟨b, hb⟩ := exists_conj_smul_le_unitarySubgroup hL
   -- a point `x` of the coset `H b⁻¹` minimizing `‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2`
-  obtain ⟨x, hx, hmin⟩ := exists_forall_frobenius_norm_sq_add_le
+  obtain ⟨x, hx, hmin⟩ := exists_forall_frobenius_norm_sq_add_inv_le
     (hH.preimage (continuous_id.mul continuous_const : Continuous (· * b)))
     ⟨b⁻¹, by simp⟩
   refine ⟨x * b, hx, ?_⟩

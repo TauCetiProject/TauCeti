@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Data.Finset.BooleanAlgebra
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.LinearAlgebra.Matrix.Bilinear
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.BigOperators.Group.Finset.Piecewise
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Data.Matrix.Mul
@@ -77,6 +79,8 @@ and the inner product together.
   skew-Hermitian matrix are orthogonal for the real inner product.
 * `Matrix.IsHermitian.frobenius_norm_mul_mul_sub_sq` — for a Hermitian `P`,
   `‖P² X - X‖² = ‖P² X‖² + ‖X‖² - 2 ‖P X‖²`.
+* `Matrix.GeneralLinearGroup.exists_forall_frobenius_norm_sq_add_inv_le` — `‖x‖² + ‖x⁻¹‖²` attains
+  its minimum on a nonempty closed set of invertible matrices.
 * `Matrix.UnitaryGroup.frobenius_inner_mul_left` and
   `Matrix.UnitaryGroup.frobenius_inner_mul_right` — left and right unitary multiplication preserve
   the Frobenius inner product on rectangular matrices. The real versions are
@@ -559,6 +563,34 @@ theorem IsHermitian.frobenius_norm_mul_mul_sub_sq {P : Matrix m m 𝕜} (hP : P.
     rw [frobenius_inner_conjTranspose_mul_left, inner_self_eq_norm_sq]
   rw [norm_sub_sq (𝕜 := 𝕜), h]
   ring
+
+/-- A nonempty closed set of invertible matrices contains a matrix `x` for which
+`‖x‖ ^ 2 + ‖x⁻¹‖ ^ 2` is least. -/
+theorem GeneralLinearGroup.exists_forall_frobenius_norm_sq_add_inv_le [DecidableEq n]
+    {S : Set (GL n 𝕜)} (hS : IsClosed S) (hne : S.Nonempty) :
+    ∃ x ∈ S, ∀ y ∈ S, ‖x.val‖ ^ 2 + ‖(x⁻¹).val‖ ^ 2 ≤ ‖y.val‖ ^ 2 + ‖(y⁻¹).val‖ ^ 2 := by
+  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
+  let f : GL n 𝕜 → ℝ := fun x ↦ ‖x.val‖ ^ 2 + ‖(x⁻¹).val‖ ^ 2
+  have hf : Continuous f := (Units.continuous_val.norm.pow 2).add
+    ((Units.continuous_val.comp continuous_inv).norm.pow 2)
+  obtain ⟨x₀, hx₀⟩ := hne
+  -- the matrices with `f x ≤ f x₀` form a compact set, since `x` and `x⁻¹` are bounded there
+  have hB := isCompact_closedBall (0 : Matrix n n 𝕜) √(f x₀)
+  have hK : IsCompact {x | f x ≤ f x₀} := by
+    refine ((Units.isClosedEmbedding_embedProduct (α := Matrix n n 𝕜)).isCompact_preimage
+      (hB.prod (hB.image MulOpposite.continuous_op))).of_isClosed_subset
+      (isClosed_le hf continuous_const) fun x hx ↦ ?_
+    rw [Set.mem_preimage, Units.embedProduct_apply]
+    refine Set.mk_mem_prod ?_ (Set.mem_image_of_mem _ ?_)
+    · exact mem_closedBall_zero_iff.2
+        (Real.le_sqrt_of_sq_le ((le_add_of_nonneg_right (sq_nonneg _)).trans hx))
+    · exact mem_closedBall_zero_iff.2
+        (Real.le_sqrt_of_sq_le ((le_add_of_nonneg_left (sq_nonneg _)).trans hx))
+  obtain ⟨x, ⟨hx, hxS⟩, hmin⟩ := (hK.inter_right hS).exists_isMinOn ⟨x₀, le_refl (f x₀), hx₀⟩
+    hf.continuousOn
+  refine ⟨x, hxS, fun y hy ↦ ?_⟩
+  rcases le_total (f y) (f x₀) with h | h
+  exacts [hmin ⟨h, hy⟩, hx.trans h]
 
 /-- Left multiplication by a unitary matrix preserves the Frobenius inner product. -/
 @[simp↓]
