@@ -24,9 +24,10 @@ with its quotient topology. The class of `(x, a)` is written `[x, a]_U`. Two cla
 `[y, b]_U` agree exactly when `y = γ x` and `b = γ a u` for some `γ ∈ G(K)` and `u ∈ U`.
 
 The case that gives the space its name is that of a connected reductive group `G` over a number
-field, a compact open `U`, and the symmetric space `E = G(K_∞)/K_∞A_∞` of `G`, where `K_∞` is a
-maximal compact subgroup and `A_∞` is the group of connected real points of the split centre. There
-`G(K)` acts on `E` through the diagonal `G(K) → G(K_∞)`. The factor `E` is a parameter here, because
+field `K`, a compact open `U`, and the symmetric space `E = G(K_∞)/C A_∞` of `G`. Here
+`K_∞ = K ⊗_ℚ ℝ`, `C` is a maximal compact subgroup of `G(K_∞)`, and `A_∞` is the identity component
+of the real points of the maximal `ℚ`-split torus in the centre of `Res_{K/ℚ} G`. The group `G(K)`
+acts on `E` through the diagonal `G(K) → G(K_∞)`. The factor `E` is a parameter here, because
 different models of the symmetric space are in use, for instance the conjugacy class `X` of a
 Shimura datum `(G, X)`, for which `X_U` is the space of analytic points
 `TauCeti.Shimura.AnalyticPoints` of the Shimura variety. Only the action of `G(K)` enters. An action
@@ -48,7 +49,7 @@ of `G(K_∞)` on `E` gives one of `G(K)` by `MulAction.compHom`.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_iff`: equality of classes.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_left_iff`: `[x, a]_U = [y, a]_U` exactly
   when `x` and `y` are in one orbit of the arithmetic group `G(K) ∩ a U a⁻¹`.
-* `TauCeti.AdelicPoints.LocallySymmetricSpace.surjective_mk_left`: if the class set of `U` is a
+* `TauCeti.AdelicPoints.LocallySymmetricSpace.mk_left_surjective`: if the class set of `U` is a
   point, then `x ↦ [x, a]_U` is surjective.
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.isOpenEmbedding_fiberMap`: for open `U`, `Γ_a\E` is an
   open subspace of `X_U`. If the class set of `U` is a point, it is all of `X_U`
@@ -179,7 +180,7 @@ theorem mk_eq_mk_left_iff {x y : E} {a : FiniteAdelicPoints R K H} :
 
 /-- When the class set of `U` is a point, every class is of the form `[x, a]_U` for a fixed finite
 adelic point `a`, for instance `a = 1`. -/
-theorem surjective_mk_left [Subsingleton (ClassSet U)] (a : FiniteAdelicPoints R K H) :
+theorem mk_left_surjective [Subsingleton (ClassSet U)] (a : FiniteAdelicPoints R K H) :
     Function.Surjective fun x : E ↦ mk U x a := by
   simpa only [Function.comp_def, fiberMap_mk] using
     (fiberMap_surjective (E := E) a).comp Quotient.mk_surjective
@@ -187,7 +188,7 @@ theorem surjective_mk_left [Subsingleton (ClassSet U)] (a : FiniteAdelicPoints R
 /-- When `E` is a point and the class set of `U` is a point, `X_U` is a point. -/
 theorem subsingleton_of_subsingleton_classSet [Subsingleton E] [Subsingleton (ClassSet U)] :
     Subsingleton (LocallySymmetricSpace E U) :=
-  (surjective_mk_left 1).subsingleton
+  (mk_left_surjective 1).subsingleton
 
 /-! ### Functions on the locally symmetric space -/
 

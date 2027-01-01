@@ -30,7 +30,10 @@ that of such spaces. In particular:
   classes `[x, a]_K` and `[y, b]_K` agree exactly when `y = q x` and `b = q a k` for some `q ∈ G(ℚ)`
   and `k ∈ K` (`TauCeti.AdelicPoints.LocallySymmetricSpace.mk_eq_mk_iff`).
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.levelMap` is the change-of-level map
-  `Sh_{K'}(G, X) → Sh_K(G, X)`, `[x, a]_{K'} ↦ [x, a]_K`, for `K' ≤ K`.
+  `Sh_{K'}(G, X) → Sh_K(G, X)`, `[x, a]_{K'} ↦ [x, a]_K`, for `K' ≤ K`. It is proper when `K'` has
+  finite index in `K` (`TauCeti.AdelicPoints.LocallySymmetricSpace.isProperMap_levelMap`). When `K'`
+  is normal in `K`, its fibres are the orbits of an action of `K / K'`
+  (`TauCeti.AdelicPoints.LocallySymmetricSpace.levelAction`).
 * `TauCeti.AdelicPoints.LocallySymmetricSpace.rightTranslation` is right translation
   `Sh_K(G, X) → Sh_{K'}(G, X)`, `[x, a]_K ↦ [x, a g]_{K'}`, for `g⁻¹ K g ≤ K'`, and
   `TauCeti.AdelicPoints.LocallySymmetricSpace.translate` is the homeomorphism that it gives for
