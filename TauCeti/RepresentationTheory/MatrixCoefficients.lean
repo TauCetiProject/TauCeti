@@ -99,6 +99,8 @@ off `TensorProduct.toMatrix_map`, which Mathlib states over a commutative ring.
 * `Representation.toMatrix_tprod` and `Representation.toMatrix_tprod_mem`: the
   matrix coefficients of a tensor product are products of matrix coefficients, hence stay inside
   any subalgebra containing those of the two factors.
+* `Representation.exists_finiteDimensional_matrixCoefficient_mem`: the matrix coefficients on a
+  finite-dimensional invariant subspace lie in a finite-dimensional space of functions.
 
 ## References
 
@@ -411,6 +413,18 @@ theorem toMatrix_tprod_mem (A : Subalgebra k (G → k))
   exact mul_mem (hb i.1 j.1) (hc i.2 j.2)
 
 end CommRing
+
+/-- The matrix coefficients of a representation at the vectors of a finite-dimensional invariant
+subspace lie in a finite-dimensional space of functions. -/
+theorem exists_finiteDimensional_matrixCoefficient_mem {k G V : Type*} [Field k] [Monoid G]
+    [AddCommGroup V] [Module k V] {ρ : Representation k G V} {S : Submodule k V}
+    [FiniteDimensional k S] (hρ : ∀ g, ∀ v ∈ S, ρ g v ∈ S) :
+    ∃ M : Submodule k (G → k), FiniteDimensional k M ∧
+      ∀ v ∈ S, ∀ l : Module.Dual k V, ρ.matrixCoefficient l v ∈ M :=
+  ⟨LinearMap.range (LinearMap.pi fun g ↦ LinearMap.applyₗ ((ρ g).restrict (hρ g)) :
+      (Module.End k S →ₗ[k] k) →ₗ[k] G → k), inferInstance, fun v hv l ↦
+    ⟨l ∘ₗ S.subtype ∘ₗ LinearMap.applyₗ ⟨v, hv⟩, funext fun g ↦ by
+      simp [matrixCoefficient_apply]⟩⟩
 
 /-- If the matrix coefficient of an irreducible representation at a nonzero linear form `l` and a
 vector `v` is zero, that is, if `l` vanishes on all translates of `v`, then `v = 0`. -/

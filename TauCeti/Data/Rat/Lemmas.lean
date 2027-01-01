@@ -22,8 +22,10 @@ counterpart to Mathlib's `Rat.add_intCast_den`), and the height-one characteriza
 `Rat.abs_num_le_one_and_den_le_one_iff`, and the integrality criterion
 `Rat.intCast_div_intCast_mem_range_iff`. It also records that the sum of two denominators is
 positive in `ℚ` (`Rat.den_add_den_pos`), the nonvanishing used when two fractions are combined over
-the sum of their denominators, that `2` is not a square in `ℚ` (`Rat.not_isSquare_two`), and that
-`{x : ℚ | x ^ 2 < 2}` has no least upper bound (`Rat.not_isLUB_setOf_sq_lt_two`).
+the sum of their denominators, that every rational number is of the form `-N + k / m` with its
+denominator `m` and natural numbers `N` and `k` (`Rat.exists_eq_neg_add_mul_inv_den`), that `2` is
+not a square in `ℚ` (`Rat.not_isSquare_two`), and that `{x : ℚ | x ^ 2 < 2}` has no least upper
+bound (`Rat.not_isLUB_setOf_sq_lt_two`).
 -/
 
 public section
@@ -56,6 +58,18 @@ theorem intCast_div_intCast_mem_range_iff {m : ℤ} (hm : m ≠ 0) (n : ℤ) :
 /-- The sum of the denominators of two rational numbers, cast to `ℚ`, is positive. -/
 theorem den_add_den_pos (x y : ℚ) : (0 : ℚ) < (x.den : ℚ) + y.den :=
   add_pos (Nat.cast_pos.2 x.den_pos) (Nat.cast_pos.2 y.den_pos)
+
+/-- Every rational number is of the form `-N + k / m` with its denominator `m` and natural numbers
+`N` and `k`. -/
+theorem exists_eq_neg_add_mul_inv_den (r : ℚ) : ∃ N k : ℕ, r = -N + k * (r.den : ℚ)⁻¹ := by
+  obtain ⟨k, hk⟩ := Int.eq_ofNat_of_zero_le (a := r.num + r.num.natAbs * r.den) <| by
+    nlinarith [neg_abs_le r.num, r.den_pos, abs_nonneg r.num, Int.natCast_natAbs r.num]
+  have hk : (r.num : ℚ) + r.num.natAbs * r.den = k := by
+    simpa using congrArg (Int.cast (R := ℚ)) hk
+  refine ⟨r.num.natAbs, k, ?_⟩
+  rw [← hk, add_mul, mul_inv_cancel_right₀ (Nat.cast_ne_zero.2 r.den_ne_zero), ← div_eq_mul_inv,
+    num_div_den]
+  ring
 
 /-- The rational number `2` is not a square. -/
 theorem not_isSquare_two : ¬ IsSquare (2 : ℚ) := by norm_num

@@ -424,13 +424,25 @@ theorem comp_mul_right_mem [Mul G] [ContMDiffMul I ∞ G] {f : G × D → ℂ}
 
 variable [Monoid G] [ContMDiffMul I ∞ G]
 
+/-- The smooth functions of finite level are invariant under the right regular action. -/
+theorem toSubmodule_le_comap_rightRegular (y : G × D) : (adelicSmoothFunctions I G D).toSubmodule ≤
+    (adelicSmoothFunctions I G D).toSubmodule.comap (Representation.rightRegular ℂ _ ℂ y) :=
+  fun f hf ↦ by
+    rw [Submodule.mem_comap, Representation.rightRegular_eq_funLeft]
+    exact comp_mul_right_mem hf y
+
 variable (I G D) in
 /-- The restriction of the right regular action to smooth functions of finite level. -/
 def rightTranslate : Representation ℂ (G × D) (adelicSmoothFunctions I G D) :=
   (Representation.rightRegular ℂ (G × D) ℂ).subrepresentation
-    (adelicSmoothFunctions I G D).toSubmodule (fun y f hf ↦ by
-      rw [Submodule.mem_comap, Representation.rightRegular_eq_funLeft]
-      exact comp_mul_right_mem hf y)
+    (adelicSmoothFunctions I G D).toSubmodule toSubmodule_le_comap_rightRegular
+
+/-- Right translation of smooth functions of finite level is a subrepresentation of the right
+regular representation on all functions. -/
+theorem rightTranslate_eq_subrepresentation :
+    rightTranslate I G D = (Representation.rightRegular ℂ (G × D) ℂ).subrepresentation
+      (adelicSmoothFunctions I G D).toSubmodule toSubmodule_le_comap_rightRegular :=
+  (rfl)
 
 @[simp]
 theorem rightTranslate_apply (y : G × D) (f : adelicSmoothFunctions I G D) (p : G × D) :

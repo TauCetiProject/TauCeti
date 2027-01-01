@@ -11,10 +11,9 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Analysis.Polynomial.Path
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Algebra.Group.AddChar
-import Mathlib.Topology.Instances.Rat
-import Mathlib.Tactic.FieldSimp
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
+import TauCeti.Topology.Instances.Real.ForwardDiff
 
 /-!
 # Polynomial coordinates of unipotent flows
@@ -32,41 +31,6 @@ public section
 
 open Polynomial
 
-/-- For a continuous real function with polynomial samples on each arithmetic
-progression, the polynomial for the natural samples gives all real values. -/
-theorem Continuous.eval_eq_of_polynomial_progressions {f : ℝ → ℝ} (hf : Continuous f)
-    (h : ∀ a s : ℝ, ∃ p : ℝ[X], ∀ n : ℕ, p.eval (n : ℝ) = f (a + n * s))
-    {p : ℝ[X]} (hp : ∀ n : ℕ, p.eval (n : ℝ) = f n) : ∀ x : ℝ, p.eval x = f x := by
-  suffices (fun x ↦ p.eval x) = f from congrFun this
-  apply Rat.denseRange_cast.equalizer p.continuous hf
-  ext q
-  let m := (-q.num).toNat
-  let b := q.num.toNat
-  let d := q.den
-  have hd : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_ne_zero
-  obtain ⟨r, hr⟩ := h (-(m : ℝ) / d) (d : ℝ)⁻¹
-  have he : r = p.comp (C (-(m : ℝ) / d) + X * C (d : ℝ)⁻¹) := by
-    apply eq_of_infinite_eval_eq
-    have hi : Function.Injective (fun n : ℕ ↦ ((n * d + m : ℕ) : ℝ)) := by
-      intro n k he
-      exact Nat.eq_of_mul_eq_mul_right q.den_pos
-        (Nat.add_right_cancel (Nat.cast_injective (R := ℝ) he))
-    apply (Set.infinite_range_of_injective hi).mono
-    rintro _ ⟨n, rfl⟩
-    rw [Set.mem_ofPred_eq, hr]
-    simp only [eval_comp, eval_add, eval_mul, eval_C, eval_X]
-    have harg : -(m : ℝ) / d + ((n * d + m : ℕ) : ℝ) * (d : ℝ)⁻¹ = n := by
-      push_cast
-      field_simp
-      ring
-    rw [harg, hp]
-  have hx : -(m : ℝ) / d + (b : ℝ) * (d : ℝ)⁻¹ = q := by
-    have hnum : (b : ℝ) - m = q.num := by exact_mod_cast Int.toNat_sub_toNat_neg q.num
-    unfold d
-    rw [Rat.cast_def, ← hnum]
-    ring
-  simpa only [Function.comp_apply, he, eval_comp, eval_add, eval_mul, eval_C, eval_X, hx] using hr b
-
 namespace TauCeti
 
 variable {A : Type*} [Ring A] {d : ℕ}
@@ -82,15 +46,14 @@ theorem eval_newtonPolyPow_flow {u : ℝ → A}
   have hp (s : ℝ) (n : ℕ) : u (n * s) = u s ^ n := by
     rw [← nsmul_eq_mul]
     exact (⟨u, h0, hm⟩ : AddChar ℝ A).map_nsmul_eq_pow n s
-  apply hc.eval_eq_of_polynomial_progressions
-  · intro a s
+  refine hc.eval_eq_of_polynomial_progressions (fun N m ↦ ?_) (fun n ↦ ?_) t
+  · generalize -(N : ℝ) = a, (m : ℝ)⁻¹ = s
     obtain ⟨k, hk⟩ := hn s
     let g := f.comp (AddMonoidHom.mulLeft (u a))
     refine ⟨newtonPolyPow k (u s) g, fun n ↦ ?_⟩
     rw [eval_newtonPolyPow_natCast hk, Function.comp_apply, hm, hp]
     simp only [g, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft]
-  · intro n
-    rw [eval_newtonPolyPow_natCast hd, ← hp, mul_one, Function.comp_apply]
+  · rw [eval_newtonPolyPow_natCast hd, ← hp, mul_one, Function.comp_apply]
 
 end TauCeti
 

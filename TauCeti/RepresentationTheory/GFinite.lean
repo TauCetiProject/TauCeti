@@ -38,6 +38,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
   family spanning a finite-dimensional subspace is `G`-finite.
 * `Representation.IsGFinite.of_forall_apply_mem`: a vector whose orbit lies in a
   finite-dimensional submodule is `G`-finite.
+* `Representation.isGFinite_comp_iff_of_surjective`: pullback along a surjective homomorphism
+  preserves and reflects finiteness of a vector.
 * `Representation.isGFinite_comp_subtype_iff`: finiteness under a group is finiteness under a
   subgroup of finite index.
 * `Representation.IsGFinite.finiteDimensional_cyclicSubrepresentation`: a `G`-finite vector
@@ -60,6 +62,8 @@ representation of a compact group, this is the space of `K`-finite vectors of ha
 * `Representation.IsGFinite.of_injective`: injective intertwining maps reflect `G`-finiteness.
 * `Subrepresentation.isGFinite_toRepresentation_iff`: a vector of a subrepresentation is
   `G`-finite for the restriction exactly when it is `G`-finite in the ambient representation.
+* `Representation.isGFinite_subrepresentation_iff`: the same for the restriction of a representation
+  to an invariant submodule.
 * `Representation.gFiniteSubmodule_eq_top`: every vector of a finite-dimensional representation is
   `G`-finite.
 * `Representation.isGFinite_gFiniteSubrepresentation`: every vector of the `G`-finite
@@ -115,6 +119,17 @@ theorem IsGFinite.comp {H : Type*} [Monoid H] (p : H →* G) {v : V} (hv : ρ.Is
   intro h
   rw [MonoidHom.comp_apply]
   exact Submodule.subset_span (Set.mem_range_self (p h))
+
+variable {ρ} in
+/-- Pullback along a surjective homomorphism preserves and reflects finiteness of a vector. -/
+theorem isGFinite_comp_iff_of_surjective {H : Type*} [Monoid H] {p : H →* G}
+    (hp : Function.Surjective p) {v : V} : IsGFinite (ρ.comp p) v ↔ ρ.IsGFinite v := by
+  refine ⟨fun hv ↦ ?_, .comp p⟩
+  have := (isGFinite_iff _ v).1 hv
+  refine .of_forall_apply_mem (W := Submodule.span k (Set.range fun h ↦ ρ.comp p h v))
+    (hp.forall.2 fun h ↦ ?_)
+  rw [← MonoidHom.comp_apply]
+  exact Submodule.subset_span (Set.mem_range_self h)
 
 /-- For a group, finiteness of a vector can be tested on a subgroup of finite index. -/
 @[simp]
@@ -271,6 +286,15 @@ theorem _root_.Subrepresentation.isGFinite_toRepresentation_iff (S : Subrepresen
     (v : S.toSubmodule) : S.toRepresentation.IsGFinite v ↔ ρ.IsGFinite v :=
   ⟨fun h => by simpa using h.map S.subtype,
     fun h => IsGFinite.of_injective S.subtype S.subtype_injective (by simpa using h)⟩
+
+/-- A vector of an invariant submodule is `G`-finite for the restricted representation exactly when
+it is `G`-finite in the ambient representation. -/
+@[simp]
+theorem isGFinite_subrepresentation_iff (W : Submodule k V) (hW : ∀ g, W ≤ W.comap (ρ g)) (v : W) :
+    (ρ.subrepresentation W hW).IsGFinite v ↔ ρ.IsGFinite (v : V) := by
+  let S : Subrepresentation ρ := ⟨W, fun g _ hv ↦ hW g hv⟩
+  rw [← S.toRepresentation_eq_subrepresentation]
+  exact S.isGFinite_toRepresentation_iff v
 
 variable (ρ)
 

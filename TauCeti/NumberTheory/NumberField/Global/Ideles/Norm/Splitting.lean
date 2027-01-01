@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Analysis.SpecialFunctions.Exp.NNRealUnits
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
@@ -52,6 +53,8 @@ is proper too.
   inverse to the idele class norm.
 * `TauCeti.GlobalNumberFields.isOpenQuotientMap_ideleNorm` and
   `TauCeti.GlobalNumberFields.isOpenQuotientMap_ideleClassNorm`: the norms are open quotient maps.
+* `TauCeti.GlobalNumberFields.isQuotientMap_log_ideleClassNorm`: the logarithm of the idele class
+  norm is a quotient map.
 * `TauCeti.GlobalNumberFields.quotientNormOneEquiv_mk`: the norm quotient
   isomorphism is induced by the idele class norm.
 * `TauCeti.GlobalNumberFields.isProperMap_ideleClassNorm`,
@@ -119,6 +122,15 @@ theorem isOpenQuotientMap_ideleClassNorm : IsOpenQuotientMap (ideleClassNorm (K 
   exact MonoidHom.isOpenQuotientMap_of_isQuotientMap <|
     .of_inverse (ideleClassNormSection K w).continuous continuous_ideleClassNorm
       (ideleClassNorm_ideleClassNormSection w)
+
+/-- The logarithm of the idele class norm is a quotient map to the real line. -/
+theorem isQuotientMap_log_ideleClassNorm : Topology.IsQuotientMap
+    fun c : IdeleClassGroup (𝓞 K) K ↦ Real.log (ideleClassNorm c : ℝ≥0) := by
+  convert (Homeomorph.ofAdd.symm.isQuotientMap.comp
+    NNReal.expUnits.symm.toHomeomorph.isQuotientMap).comp
+      (isOpenQuotientMap_ideleClassNorm (K := K)).isQuotientMap using 1
+  ext c
+  simp
 
 /-! ### The norm quotient -/
 

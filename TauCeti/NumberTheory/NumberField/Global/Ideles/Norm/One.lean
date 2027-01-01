@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # The norm-one idele class group
@@ -31,6 +32,9 @@ for `C_K¹`, the adelic form of the finiteness of the class group and Dirichlet'
 * `TauCeti.GlobalNumberFields.ideleClassNorm_mk`: the norm of the class of an idele is its idele
   norm.
 * `TauCeti.GlobalNumberFields.continuous_ideleClassNorm`: the idele class norm is continuous.
+* `TauCeti.GlobalNumberFields.log_ideleClassNorm_mul`,
+  `TauCeti.GlobalNumberFields.log_ideleClassNorm_eq_zero_iff`: the logarithm of the idele class norm
+  is additive, with kernel the norm-one idele class group.
 * `TauCeti.GlobalNumberFields.ideleClassNorm_surjective`: the idele class norm is surjective.
 * `TauCeti.GlobalNumberFields.IdeleClassGroup.isClosed_normOne`: the norm-one idele class group is
   closed.
@@ -83,6 +87,12 @@ theorem continuous_coe_ideleClassNorm :
 theorem continuous_log_ideleClassNorm :
     Continuous fun c : IdeleClassGroup (𝓞 K) K ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) :=
   continuous_coe_ideleClassNorm.log fun c ↦ (coe_ideleClassNorm_pos c).ne'
+
+/-- The logarithm of the idele class norm is additive. -/
+theorem log_ideleClassNorm_mul (c c' : IdeleClassGroup (𝓞 K) K) :
+    Real.log (ideleClassNorm (c * c') : ℝ≥0) =
+      Real.log (ideleClassNorm c : ℝ≥0) + Real.log (ideleClassNorm c' : ℝ≥0) := by
+  rw [map_mul, NNReal.log_units_mul]
 
 /-- The idele class norm is surjective. -/
 theorem ideleClassNorm_surjective : Function.Surjective (ideleClassNorm (K := K)) :=
@@ -148,5 +158,12 @@ instance noncompactSpace : NoncompactSpace (IdeleClassGroup (𝓞 K) K) := by
   exact (lt_add_one M).not_ge h
 
 end IdeleClassGroup
+
+/-- The logarithm of the idele class norm vanishes exactly on the idele classes of norm one. -/
+theorem log_ideleClassNorm_eq_zero_iff {c : IdeleClassGroup (𝓞 K) K} :
+    Real.log (ideleClassNorm c : ℝ≥0) = 0 ↔ c ∈ IdeleClassGroup.normOne K := by
+  rw [IdeleClassGroup.mem_normOne_iff, ← Units.val_eq_one, ← NNReal.coe_eq_one]
+  refine ⟨Real.eq_one_of_pos_of_log_eq_zero (coe_ideleClassNorm_pos c), fun h ↦ ?_⟩
+  rw [h, Real.log_one]
 
 end TauCeti.GlobalNumberFields
