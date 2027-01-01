@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.SkewTableau.KnuthReadingWord
 public import TauCeti.Combinatorics.Young.StandardTableau.Rows
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Descent
 public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Standardize
 public import TauCeti.Data.List.Standardize
 
@@ -18,6 +19,9 @@ tableau, `T.toSemistandard.knuthReadingWord`: it reads the rows from the bottom 
 left to right. For a tableau with `n` cells it is a permutation of the labels `0, …, n - 1`
 (`TauCeti.SkewStandardYoungTableau.knuthReadingWord_toSemistandard_perm_range`), so it is its own
 standardization (`TauCeti.SkewStandardYoungTableau.stdWord_knuthReadingWord_toSemistandard`).
+
+A label `k` is a descent of `T` exactly when the word has `k + 1` before `k`
+(`TauCeti.SkewStandardYoungTableau.mem_descents_iff_pair_sublist`), since it reads lower rows first.
 
 If the inner diagram is empty, then the word is the Knuth reading word of the list of rows
 `TauCeti.StandardYoungTableau.toRows` of the corresponding standard Young tableau
@@ -35,12 +39,15 @@ that of its standardization is `1 0`.
 
 * W. Fulton, *Young Tableaux*, Cambridge University Press (1997), Section 2.1.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 2, Cambridge University Press (1999),
-  Appendix 1, Definition A1.1.5.
+  Appendix 1, Definition A1.1.5, and Section A1.3, p. 431, for the descents.
 * C. Defant, AxiomMath/EnumerativeCombinatorics,
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. The case of an empty inner diagram
   corresponds to `EnumerativeCombinatorics.SkewFilling.readingWord_ofSSYT` in
-  `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthReadingWord.lean`.
+  `EnumerativeCombinatorics/YoungTableau/Knuth/KnuthReadingWord.lean`. The description of the
+  descents follows `EnumerativeCombinatorics.add_one_mem_skewSytDescentSet_iff` in
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/DescentSet.lean`, where they are counted from
+  `1`.
 -/
 
 public section
@@ -63,11 +70,61 @@ theorem knuthReadingWord_toSemistandard_perm_range (T : SkewStandardYoungTableau
     nodup_range.count]
   simp only [mem_range]
 
+/-- The Knuth reading word of a standard skew tableau has no repeated letters. -/
+@[simp]
+theorem nodup_knuthReadingWord_toSemistandard (T : SkewStandardYoungTableau inner outer) :
+    T.toSemistandard.knuthReadingWord.Nodup :=
+  T.knuthReadingWord_toSemistandard_perm_range.nodup_iff.mpr nodup_range
+
 /-- The Knuth reading word of a standard skew tableau is its own standardization. -/
 @[simp]
 theorem stdWord_knuthReadingWord_toSemistandard (T : SkewStandardYoungTableau inner outer) :
     T.toSemistandard.knuthReadingWord.stdWord = T.toSemistandard.knuthReadingWord :=
   stdWord_eq_self_iff.mpr <| by simpa using T.knuthReadingWord_toSemistandard_perm_range
+
+/-- The label of a cell `c` of a standard skew tableau occurs in the Knuth reading word before that
+of a cell `d` exactly when `c` is read first: it lies in a lower row than `d`, or in the same row to
+the left of `d`. -/
+theorem pair_sublist_knuthReadingWord_toSemistandard_iff (T : SkewStandardYoungTableau inner outer)
+    {c d : ↥(outer.cells \ inner.cells)} :
+    [(T c : ℕ), (T d : ℕ)] <+ T.toSemistandard.knuthReadingWord ↔
+      d.val.1 < c.val.1 ∨ d.val.1 = c.val.1 ∧ c.val.2 < d.val.2 := by
+  have hread {c d : ↥(outer.cells \ inner.cells)}
+      (h : d.val.1 < c.val.1 ∨ d.val.1 = c.val.1 ∧ c.val.2 < d.val.2) :
+      [(T c : ℕ), (T d : ℕ)] <+ T.toSemistandard.knuthReadingWord := by
+    simpa using T.toSemistandard.pair_sublist_knuthReadingWord c.property d.property h
+  refine ⟨fun h => ?_, hread⟩
+  have hnodup := T.nodup_knuthReadingWord_toSemistandard
+  have hne : c ≠ d := by
+    rintro rfl
+    exact nodup_iff_sublist.mp hnodup _ h
+  by_contra hcd
+  -- Otherwise `d` is read before `c`, but the word has no repeated letters.
+  have h' := hread (c := d) (d := c) <| by
+    have : c.val.1 = d.val.1 → c.val.2 ≠ d.val.2 := fun h₁ h₂ => hne (Subtype.ext (Prod.ext h₁ h₂))
+    omega
+  have heq := (hnodup.perm_iff_eq_of_sublist h h').mp (.swap ..)
+  exact hne (T.bijective.injective (Fin.ext (cons.inj heq).1))
+
+/-- **The descents of a standard skew tableau in terms of its Knuth reading word**: `k` is a descent
+exactly when the word has `k + 1` before `k`. -/
+theorem mem_descents_iff_pair_sublist {T : SkewStandardYoungTableau inner outer} {k : ℕ} :
+    k ∈ T.descents ↔ [k + 1, k] <+ T.toSemistandard.knuthReadingWord := by
+  have hcells {c d : ↥(outer.cells \ inner.cells)} (h : (T d : ℕ) = T c + 1) :
+      (T c : ℕ) ∈ T.descents ↔ [(T d : ℕ), (T c : ℕ)] <+ T.toSemistandard.knuthReadingWord := by
+    have := T.row_lt_iff_col_le h
+    rw [T.mem_descents_iff_row_lt h, pair_sublist_knuthReadingWord_toSemistandard_iff]
+    omega
+  constructor
+  · intro h
+    obtain ⟨c, d, rfl, hd, -⟩ := mem_descents_iff_exists_cells.mp h
+    exact hd ▸ (hcells hd).mp h
+  · intro h
+    have hk : k + 1 < outer.card - inner.card := by
+      simpa using T.knuthReadingWord_toSemistandard_perm_range.mem_iff.mp (h.subset mem_cons_self)
+    obtain ⟨c, hc⟩ := T.bijective.surjective ⟨k, by omega⟩
+    obtain ⟨d, hd⟩ := T.bijective.surjective ⟨k + 1, hk⟩
+    simpa [hc] using (hcells (c := c) (d := d) (by simp [hc, hd])).mpr (by simpa [hc, hd] using h)
 
 /-- **The Knuth reading word of a standard Young tableau**, as a skew tableau with empty inner
 diagram, is that of its list of rows. -/

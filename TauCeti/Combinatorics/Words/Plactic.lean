@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.PresentedMonoid.Basic
 public import Mathlib.Data.List.Perm.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
+import Mathlib.Order.Cover
 
 /-!
 # Knuth equivalence and the plactic monoid
@@ -39,6 +40,8 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
   in particular the letters below a bound (`List.KnuthEquiv.filter_lt`) or those from a bound on
   (`List.KnuthEquiv.filter_le`).
+* `List.KnuthEquiv.pairwise_not_gt_iff` and `List.KnuthEquiv.pair_sublist_iff`: it preserves
+  whether a word has inversions, and the inversions between neighbouring letters.
 * `TauCeti.knuthCon_iff` and `TauCeti.Plactic.mk_eq_mk_iff`: the congruence `TauCeti.knuthCon` is
   Knuth equivalence, so two words have the same class in the plactic monoid exactly when they are
   Knuth equivalent.
@@ -61,6 +64,11 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
   `EnumerativeCombinatorics/YoungTableau/RowColumnInsertion.lean`, and `List.KnuthEquiv.filter_le`
   follows `EnumerativeCombinatorics.KnuthEquiv.filter_ge` in
   `EnumerativeCombinatorics/YoungTableau/Evacuation/PermSharp.lean`.
+  `List.KnuthEquiv.pair_sublist_iff` corresponds to
+  `EnumerativeCombinatorics.filter_eq_of_knuthEquiv` in
+  `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/DescentSet.lean`, which says that Knuth
+  equivalent words, for the relations with strict inequalities, have the same subword of letters
+  `k` and `k + 1`.
 -/
 
 public section
@@ -182,6 +190,17 @@ theorem KnuthEquiv.filter_le [DecidableLE α] (k : α) (h : KnuthEquiv u v) :
     KnuthEquiv (u.filter (k ≤ ·)) (v.filter (k ≤ ·)) :=
   h.filter (by simpa only [decide_eq_true_eq, Set.Ici_def] using Set.ordConnected_Ici)
 
+/-- **Knuth equivalence preserves whether a word has inversions**: of two Knuth equivalent words,
+either both or neither contain a letter with a smaller letter somewhere to its right. -/
+theorem KnuthEquiv.pairwise_not_gt_iff (h : KnuthEquiv u v) :
+    u.Pairwise (fun x y => ¬ y < x) ↔ v.Pairwise (fun x y => ¬ y < x) := by
+  refine Relation.eqvGen_le (r' := InvImage Iff fun w : List α => w.Pairwise fun x y => ¬ y < x)
+    (fun u v h => ?_) _ _ (knuthEquiv_iff_eqvGen.mp h)
+  -- Both sides of a Knuth relation have an inversion.
+  cases h with
+  | xzy u v hxy hyz => simp [InvImage, pairwise_append, hyz, hxy.trans_lt hyz]
+  | yxz u v hxy hyz => simp [InvImage, pairwise_append, hxy, hxy.trans_le hyz]
+
 end Preorder
 
 /-- **Knuth equivalence is preserved by a strictly monotone relabelling** of the letters. -/
@@ -193,6 +212,30 @@ theorem KnuthEquiv.map [PartialOrder α] [Preorder β] {f : α → β} (hf : Str
     simpa using (KnuthMove.xzy (u.map f) (v.map f) (hf.monotone hxy) (hf hyz)).knuthEquiv
   | yxz u v hxy hyz =>
     simpa using (KnuthMove.yxz (u.map f) (v.map f) (hf hxy) (hf.monotone hyz)).knuthEquiv
+
+/-- **Knuth equivalence preserves the inversions between neighbouring letters**: if there is no
+letter between `a < b`, then in Knuth equivalent words `b` occurs somewhere before `a` in both or in
+neither. This fails for letters with another one between them, since `0 2 1 ≡ 2 0 1`, and for `a`
+before `b`, since `1 0 1 ≡ 1 1 0`. -/
+theorem KnuthEquiv.pair_sublist_iff [PartialOrder α] {u v : List α} {a b : α}
+    (h : KnuthEquiv u v) (hab : a ⋖ b) : [b, a] <+ u ↔ [b, a] <+ v := by
+  classical
+  -- Only the letters in `[a, b] = {a, b}` matter, and among these the only inversion is `b a`.
+  have hmem (x : α) : x ∈ Set.Icc a b ↔ x = a ∨ x = b := by simp [hab.Icc_eq]
+  have key (w : List α) : [b, a] <+ w ↔
+      ¬ (w.filter (· ∈ Set.Icc a b)).Pairwise fun x y => ¬ y < x := by
+    rw [pairwise_filter, pairwise_iff_forall_sublist]
+    simp only [decide_eq_true_eq, hmem]
+    refine ⟨fun h h' => h' h (.inr rfl) (.inl rfl) hab.lt, fun h => ?_⟩
+    push Not at h
+    obtain ⟨x, y, hxy, rfl | rfl, rfl | rfl, hlt⟩ := h
+    · exact absurd hlt (lt_irrefl _)
+    · exact absurd hlt hab.lt.not_gt
+    · exact hxy
+    · exact absurd hlt (lt_irrefl _)
+  have hf := h.filter (p := (· ∈ Set.Icc a b)) <| by
+    simpa only [decide_eq_true_eq, Set.ofPred_mem_eq] using Set.ordConnected_Icc
+  rw [key, key, hf.pairwise_not_gt_iff]
 
 end List
 
