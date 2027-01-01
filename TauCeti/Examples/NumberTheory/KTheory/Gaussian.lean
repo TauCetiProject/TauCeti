@@ -36,7 +36,7 @@ open AlgebraicK2
 variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
 example (x : AlgebraicK2 ℤ) : map (algebraMap ℤ (𝓞 K)) x = 1 := by
-  rw [← Subgroup.mem_bot, ← symbolSubgroup_ringOfIntegers_four K]
+  rw [← Subgroup.mem_bot, ← symbolSubgroup_ringOfIntegers_eq_bot_of_four K]
   exact map_symbolSubgroup_le _
     (Subgroup.mem_map_of_mem _ (symbolSubgroup_int_eq_top ▸ Subgroup.mem_top x))
 

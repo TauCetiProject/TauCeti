@@ -132,7 +132,8 @@ theorem totalTameHom_surjective (he : Function.Surjective e)
         · rw [DirectSum.of_eq_same]
           exact congrArg Additive.ofMul hy
         · rw [DirectSum.of_eq_of_ne _ _ _ hwe, toMul_ofMul, (w.algebraicK2TameHom_eq_one_iff).2
-            (algebraicK2TameSymbolHom_eq_one_of_mem_tateFiltration (by simp_all) hx), ofMul_one]
+            (algebraicK2TameSymbolHom_eq_one_of_mem_tateFiltration (by simp [hwe, hwm]) hx),
+            ofMul_one]
       simpa using sub_mem (AddMonoidHom.mem_range.2 ⟨.ofMul x, rfl⟩) hsub
   refine AddMonoidHom.range_eq_top.1 (top_unique fun y _ ↦ ?_)
   rw [← DirectSum.sum_support_of y]

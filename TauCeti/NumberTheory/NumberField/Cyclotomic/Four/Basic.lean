@@ -71,11 +71,13 @@ coordinates of `ℤ[i]` in the basis `1, i` are described for every quadratic cy
 * `TauCeti.absNorm_span_natCast_four`: the absolute norm of `q ℤ[i]` is `q²`;
 * `NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four`: the absolute norm of
   `x ℤ[i]` is the norm of `x`;
-* `TauCeti.absNorm_mod_four_ne_three_of_four`: the absolute norm of an ideal of `ℤ[i]` is not `3`
+* `NumberField.RingOfIntegers.norm_sub_add_norm_add_of_four`: the parallelogram law for the norm of
+  `ℤ[i]`, and `NumberField.RingOfIntegers.norm_sub_le_of_four`: the resulting bound for the norm of
+  a difference;
+* `NumberField.RingOfIntegers.exists_two_mul_norm_sub_mul_le_of_four`: division in `ℤ[i]` with a
+  remainder of norm at most half the norm of the divisor;
+* `Ideal.absNorm_mod_four_ne_three_of_four`: the absolute norm of an ideal of `ℤ[i]` is not `3`
   modulo `4`;
-* `TauCeti.norm_sub_add_norm_add_of_four`: the parallelogram law for the norm of `ℤ[i]`;
-* `TauCeti.exists_two_mul_norm_sub_mul_le_of_four`: division in `ℤ[i]` with a remainder of norm at
-  most half the norm of the divisor;
 * `TauCeti.prime_natCast_of_mod_four_eq_three`: a rational prime `q ≡ 3 (mod 4)` stays prime in
   `ℤ[i]`, and
   `TauCeti.idealQuotientMk_span_natCast_pow_eq_idealQuotientMk_apply_of_mod_four_eq_three`
@@ -233,6 +235,7 @@ theorem mem_zpowers_unit_toInteger_of_four (u : (𝓞 K)ˣ) :
   · exact hpow (k := 3) (by rw [pow_succ, hsq, ← hab]; simp)
   · exact hpow (k := 1) (by rw [pow_one, ← hab]; simp)
   · exact hpow (k := 0) (by rw [pow_zero, ← hab]; simp)
+
 end IsPrimitiveRoot
 
 namespace TauCeti
@@ -399,29 +402,6 @@ theorem natCast_absNorm_span_singleton_of_four (x : 𝓞 K) :
   have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
   exact natCast_absNorm_span_singleton_of_isTotallyComplex x
 
-end NumberField.RingOfIntegers
-
-namespace TauCeti
-
-variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
-
-/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is a sum of two squares, so it is not `3`
-modulo `4`. -/
-theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : Ideal.absNorm I % 4 ≠ 3 := by
-  have := isPrincipalIdealRing_ringOfIntegers_four K
-  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
-  obtain ⟨x, rfl⟩ := IsPrincipalIdealRing.principal I
-  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
-  have hN := _root_.NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four
-    ((a : 𝓞 K) + (b : 𝓞 K) * hζ.toInteger)
-  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four] at hN
-  rw [Ideal.submodule_span_eq]
-  intro h
-  have h4 := congrArg (Int.cast : ℤ → ZMod 4) hN
-  push_cast at h4
-  rw [(ZMod.natCast_eq_natCast_iff' _ 3 4).2 h] at h4
-  exact (by decide : ∀ a b : ZMod 4, ((3 : ℕ) : ZMod 4) ≠ a ^ 2 + b ^ 2) _ _ h4
-
 /-- **The parallelogram law** for the norm of `𝓞 K = ℤ[i]`, the square of the complex absolute
 value. -/
 theorem norm_sub_add_norm_add_of_four (x y : 𝓞 K) :
@@ -436,6 +416,12 @@ theorem norm_sub_add_norm_add_of_four (x y : 𝓞 K) :
       ((a + c : ℤ) : 𝓞 K) + (b + d : ℤ) * hζ.toInteger by push_cast; ring]
   simp only [hζ.norm_intCast_add_intCast_mul_toInteger_of_four]
   ring
+
+/-- The norm of a difference in `𝓞 K = ℤ[i]` is at most twice the sum of the norms. -/
+theorem norm_sub_le_of_four (x y : 𝓞 K) :
+    Algebra.norm ℤ (x - y) ≤ 2 * (Algebra.norm ℤ x + Algebra.norm ℤ y) := by
+  have := IsCyclotomicExtension.Rat.isTotallyComplex (n := 4) K (by norm_num)
+  linarith [norm_sub_add_norm_add_of_four x y, norm_nonneg_of_isTotallyComplex (x + y)]
 
 /-- **Division with the nearest remainder in `𝓞 K = ℤ[i]`**: modulo `y ≠ 0`, every element is
 congruent to one of norm at most half the norm of `y`. -/
@@ -472,7 +458,30 @@ theorem exists_two_mul_norm_sub_mul_le_of_four (x : 𝓞 K) {y : 𝓞 K} (hy : y
       (a * c + b * d - m * n) ^ 2 + (b * c - a * d - k * n) ^ 2 := by rw [hn]; ring
   nlinarith [hnorm]
 
-end TauCeti
+end NumberField.RingOfIntegers
+
+namespace Ideal
+
+variable {K : Type*} [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
+
+/-- The absolute norm of an ideal of `𝓞 K = ℤ[i]` is a sum of two squares, so it is not `3`
+modulo `4`. -/
+theorem absNorm_mod_four_ne_three_of_four (I : Ideal (𝓞 K)) : absNorm I % 4 ≠ 3 := by
+  have := TauCeti.isPrincipalIdealRing_ringOfIntegers_four K
+  have hζ := IsCyclotomicExtension.zeta_spec 4 ℚ K
+  obtain ⟨x, rfl⟩ := IsPrincipalIdealRing.principal I
+  obtain ⟨a, b, rfl⟩ := hζ.exists_intCast_add_intCast_mul_toInteger_eq (by decide) x
+  have hN := NumberField.RingOfIntegers.natCast_absNorm_span_singleton_of_four
+    ((a : 𝓞 K) + (b : 𝓞 K) * hζ.toInteger)
+  rw [hζ.norm_intCast_add_intCast_mul_toInteger_of_four] at hN
+  rw [submodule_span_eq]
+  intro h
+  have h4 := congrArg (Int.cast : ℤ → ZMod 4) hN
+  push_cast at h4
+  rw [(ZMod.natCast_eq_natCast_iff' _ 3 4).2 h] at h4
+  exact (by decide : ∀ a b : ZMod 4, ((3 : ℕ) : ZMod 4) ≠ a ^ 2 + b ^ 2) _ _ h4
+
+end Ideal
 
 namespace TauCeti
 
