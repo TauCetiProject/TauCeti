@@ -8,8 +8,11 @@ module
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Standard
+import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
+import TauCeti.RepresentationTheory.Rep.OfMulAction
 
 /-!
 # The irreducible representations of `S₃` in characteristic other than `3`
@@ -50,33 +53,12 @@ private theorem exists_nonzero_permutation_intertwiner
     (ρ : Representation k (Equiv.Perm (Fin 3)) V) {v : V} (hv : v ≠ 0)
     (hfix : ∀ g ∈ MulAction.stabilizer (Equiv.Perm (Fin 3)) (0 : Fin 3), ρ g v = v) :
     ∃ f : IntertwiningMap (ofMulAction k (Equiv.Perm (Fin 3)) (Fin 3)) ρ, f ≠ 0 := by
-  classical
-  let w (i : Fin 3) := ρ (Equiv.swap 0 i) v
-  have hw (g : Equiv.Perm (Fin 3)) (i : Fin 3) : w (g i) = ρ g (w i) := by
-    let h := (Equiv.swap 0 (g i))⁻¹ * g * Equiv.swap 0 i
-    have hh : h ∈ MulAction.stabilizer (Equiv.Perm (Fin 3)) (0 : Fin 3) := by
-      simp [h, MulAction.mem_stabilizer_iff, Equiv.Perm.smul_def,
-        Equiv.Perm.mul_apply, Equiv.swap_apply_left]
-    have hf : ρ h v = v := hfix h hh
-    have he : g * Equiv.swap 0 i = Equiv.swap 0 (g i) * h := by simp [h, mul_assoc]
-    calc
-      w (g i) = ρ (Equiv.swap 0 (g i)) (ρ h v) := by rw [hf]
-      _ = ρ g (w i) := by simp only [w, ← mul_apply_eq_comp, ← map_mul, ← he]
-  let L := (MonoidAlgebra.basis (Fin 3) k).constr k w
-  have hL (i : Fin 3) (c : k) : L (MonoidAlgebra.single i c) = c • w i := by
-    have he : MonoidAlgebra.single i c = c • MonoidAlgebra.basis (Fin 3) k i := by
-      simp [MonoidAlgebra.basis_apply]
-    rw [he, map_smul]
-    exact congrArg (c • ·) ((MonoidAlgebra.basis (Fin 3) k).constr_basis k w i)
-  let f : IntertwiningMap (ofMulAction k (Equiv.Perm (Fin 3)) (Fin 3)) ρ :=
-    L.intertwiningMap_of_isIntertwiningMap _ _ fun g x ↦ by
-      induction x using MonoidAlgebra.induction_linear with
-      | zero => simp
-      | add x y hx hy => simp [hx, hy]
-      | single i c => simp [ofMulAction_single, hL, Equiv.Perm.smul_def, hw]
-  refine ⟨f, fun hf ↦ hv ?_⟩
-  have he := DFunLike.congr_fun hf (MonoidAlgebra.single 0 1)
-  simpa [f, hL, w, ← Equiv.Perm.one_def] using he
+  let e := ofMulActionEquivCongr k (quotientStabilizerEquiv (Equiv.Perm (Fin 3)) (0 : Fin 3))
+    (quotientStabilizerEquiv_smul _ 0)
+  refine ⟨(ρ.cosetLift _ v fun g hg ↦ mem_stabilizer.2 (hfix g hg)).comp
+    e.symm.toIntertwiningMap, fun h ↦ hv ?_⟩
+  have h1 := DFunLike.congr_fun h (e (MonoidAlgebra.single ((1 : Equiv.Perm (Fin 3)) : _ ⧸ _) 1))
+  simpa using h1
 
 /-- If the transposition `(1 2)` acts as `-1`, then every permutation acts by its sign. -/
 private theorem apply_eq_sign_smul_one {ρ : Representation k (Equiv.Perm (Fin 3)) V}

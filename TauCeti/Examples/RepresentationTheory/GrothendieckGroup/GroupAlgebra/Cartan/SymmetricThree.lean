@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Symmet
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.Equiv.Finrank
 import TauCeti.Algebra.Module.ProjectiveCover.Simple
 import TauCeti.RepresentationTheory.Augmentation.BaseChange
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SymmetricThree.CharThree
@@ -193,7 +193,7 @@ theorem finrank_end_eq_one_of_eq_lattice {c : Fin 3} {N : FGModuleCat.{0} k[S₃
   obtain ⟨e⟩ : Nonempty ((N : Type) ≃ₗ[k[S₃]] (lattice k c).ρ.asModule) := by
     rw [h]
     exact ⟨.refl _ _⟩
-  exact (e.congrLeft _ k).finrank_eq.trans <| (LinearEquiv.homCongrRight k e).finrank_eq.trans <|
+  exact (LinearEquiv.finrank_linearMap_congr k e e).trans <|
     (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq.symm.trans
       (finrank_intertwiningMap_lattice_self k c)
 

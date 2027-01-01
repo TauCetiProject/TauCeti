@@ -102,6 +102,7 @@ theorem signLinearCharacter_mul_self {k : Type u} [CommRing k] :
   simp [← Int.cast_mul]
 
 /-- **The sign character is trivial in characteristic two**, where `-1 = 1`. -/
+@[simp]
 theorem signLinearCharacter_eq_one [CharP k 2] : signLinearCharacter k α = 1 := by
   ext σ
   rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;> simp [h, CharTwo.neg_eq]

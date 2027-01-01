@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.Algebra.Polynomial.Eval.Coeff
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.AsModule.Projective.BaseChange

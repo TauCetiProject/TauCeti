@@ -39,11 +39,17 @@ noncomputable def baseChangeFreeEquiv (X : Type*) :
   .mk (((Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G A).baseChange L).equiv
       (Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G L) (.refl _))
     fun g ↦ ((Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G A).baseChange L).ext fun i ↦ by
-      have h (j : Σ _ : X, G) := ((Finsupp.basis fun _ : X ↦
-        MonoidAlgebra.basis G A).baseChange L).equiv_apply j
-          (Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G L) (.refl _)
-      have h' := h ⟨i.1, g * i.2⟩
-      simp_all [baseChange_apply]
+      -- On each side `g` sends the basis vector at `⟨x, a⟩` to the one at `⟨x, g * a⟩`.
+      have hA : baseChange L (free A G X) g
+          ((Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G A).baseChange L i) =
+            (Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G A).baseChange L ⟨i.1, g * i.2⟩ := by
+        simp [baseChange_apply]
+      have hL : free L G X g ((Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G L) i) =
+          (Finsupp.basis fun _ : X ↦ MonoidAlgebra.basis G L) ⟨i.1, g * i.2⟩ := by
+        simp
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+      rw [hA, Module.Basis.equiv_apply, Module.Basis.equiv_apply, _root_.Equiv.refl_apply,
+        _root_.Equiv.refl_apply, hL]
 
 /-- The equivalence `L ⊗[A] A[G]^(X) ≃ L[G]^(X)` on the pure tensors that span its source. -/
 @[simp]

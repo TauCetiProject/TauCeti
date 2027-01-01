@@ -26,7 +26,9 @@ hypothesis on the ring, every proper submodule of a projective module with local
 lies in its radical (`Module.Projective.le_jacobson_of_isLocalRing_end`). Conversely, a
 projective cover of a simple module has a local endomorphism ring
 (`TauCeti.IsProjectiveCover.isLocalRing_end`) and is indecomposable
-(`TauCeti.IsProjectiveCover.isIndecomposableModule`).
+(`TauCeti.IsProjectiveCover.isIndecomposableModule`). Over every ring, simple modules with
+isomorphic projective covers are isomorphic
+(`TauCeti.IsProjectiveCover.nonempty_linearEquiv_of_linearEquiv`).
 
 The locality argument uses `Ideal.endMapQ`: projectivity makes reduction of endomorphisms
 surjective, so the endomorphism ring of the head is local as well.
@@ -116,6 +118,19 @@ theorem isProjectiveCover_of_isSimpleModule_quotient_jacobson_smul_top
 theorem IsProjectiveCover.isIndecomposableModule [IsSimpleModule R S] {f : P →ₗ[R] S}
     (hf : IsProjectiveCover f) : IsIndecomposableModule R P :=
   isIndecomposableModule_of_isSuperfluous_ker hf.surjective hf.isSuperfluous_ker
+
+/-- **A projective cover of a simple module determines that module**: simple modules with isomorphic
+projective covers are isomorphic. This holds over every ring. -/
+theorem IsProjectiveCover.nonempty_linearEquiv_of_linearEquiv {Q T : Type*} [AddCommGroup Q]
+    [Module R Q] [AddCommGroup T] [Module R T] [IsSimpleModule R S] [IsSimpleModule R T]
+    {f : P →ₗ[R] S} {g : Q →ₗ[R] T} (hf : IsProjectiveCover f) (hg : IsProjectiveCover g)
+    (e : P ≃ₗ[R] Q) : Nonempty (S ≃ₗ[R] T) := by
+  have := IsSimpleModule.nontrivial R T
+  obtain ⟨ψ, hψ⟩ := hf.exists_comp_eq (g ∘ₗ e.toLinearMap)
+  have hne : ψ ≠ 0 := by
+    rintro rfl
+    exact LinearMap.ne_zero_of_surjective (hg.comp_linearEquiv e).surjective (by simp [← hψ])
+  exact ⟨.ofBijective ψ (LinearMap.bijective_of_ne_zero hne)⟩
 
 /-- **The cover of a simple module has a local endomorphism ring.** -/
 theorem IsProjectiveCover.isLocalRing_end [IsSimpleModule R S] {p : P →ₗ[R] S}

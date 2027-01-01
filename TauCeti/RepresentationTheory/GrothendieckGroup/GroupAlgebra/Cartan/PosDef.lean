@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Hom
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Nonsingular
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.Algebra.Module.Equiv.Finrank
 import TauCeti.RepresentationTheory.AsModule.Projective.BaseChange
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.CharacterTable.BlockRepresentation
@@ -174,16 +174,6 @@ section Hom
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
 
-omit [Finite G] in
-/-- The dimension of a space of linear maps over `k[G]` depends only on the isomorphism classes of
-the two modules. -/
-private theorem finrank_linearMap_congr {P P' Q Q' : Type*} [AddCommGroup P] [Module k[G] P]
-    [AddCommGroup P'] [Module k[G] P'] [AddCommGroup Q] [Module k Q] [Module k[G] Q]
-    [IsScalarTower k k[G] Q] [AddCommGroup Q'] [Module k Q'] [Module k[G] Q']
-    [IsScalarTower k k[G] Q'] (e : P ≃ₗ[k[G]] P') (f : Q ≃ₗ[k[G]] Q') :
-    Module.finrank k (P →ₗ[k[G]] Q) = Module.finrank k (P' →ₗ[k[G]] Q') :=
-  (LinearEquiv.homCongrRight k f).finrank_eq.trans (e.congrLeft _ k).finrank_eq
-
 /-- `TauCeti.exists_finrank_linearMap_eq_sum_mul_of_projective` for modules in the universe of `k`
 and `G`. -/
 private theorem exists_finrank_linearMap_eq_sum_mul_of_projective_aux [Fintype (ConjClasses G)]
@@ -201,7 +191,7 @@ private theorem exists_finrank_linearMap_eq_sum_mul_of_projective_aux [Fintype (
     _root_.Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_projective_aux ρ
   refine ⟨M, fun i j ↦ ?_⟩
   rw [← hM, (_root_.Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
-    finrank_linearMap_congr (e i) (e j)]
+    LinearEquiv.finrank_linearMap_congr k (e i) (e j)]
 
 /-- `TauCeti.finrank_linearMap_comm_of_projective` for modules in the universe of `k` and `G`. -/
 private theorem finrank_linearMap_comm_of_projective_aux (P Q : Type u) [AddCommGroup P]
@@ -244,7 +234,7 @@ theorem exists_finrank_linearMap_eq_sum_mul_of_projective [Fintype (ConjClasses 
     (equivShrink (P i)).symm.isScalarTower k k[G]
   obtain ⟨M, hM⟩ := exists_finrank_linearMap_eq_sum_mul_of_projective_aux (k := k) (G := G)
     fun i ↦ Shrink.{u} (P i)
-  exact ⟨M, fun i j ↦ by rw [← hM, finrank_linearMap_congr (e i) (e j)]⟩
+  exact ⟨M, fun i j ↦ by rw [← hM, LinearEquiv.finrank_linearMap_congr k (e i) (e j)]⟩
 
 /-- **The dimension of `Hom` between projective modules is symmetric**:
 `dim_k Hom(P, Q) = dim_k Hom(Q, P)` for finitely generated projective modules over the group algebra
@@ -267,15 +257,14 @@ theorem finrank_linearMap_comm_of_projective (P Q : Type*) [AddCommGroup P] [Mod
     (equivShrink P).symm.isScalarTower k k[G]
   have : IsScalarTower k k[G] (Shrink.{u} Q) :=
     (equivShrink Q).symm.isScalarTower k k[G]
-  rw [← finrank_linearMap_congr e f, ← finrank_linearMap_congr f e,
+  rw [← LinearEquiv.finrank_linearMap_congr k e f,
+    ← LinearEquiv.finrank_linearMap_congr k f e,
     finrank_linearMap_comm_of_projective_aux]
 
 /-- **Dimensions of Hom spaces between projective representations.** Let `k` be a field, `G` a
 finite group and `(ρ i)` finite-dimensional representations of `G` over `k`, projective over `k[G]`.
 There is a matrix `M` of natural numbers, with rows indexed by the conjugacy classes of `G`, such
-that `dim_k Hom_G(ρ i, ρ j)` is the `(i, j)` entry of `Mᵀ M`. The rows of `M` correspond to the
-irreducible characters of `G` in characteristic zero, and its entries are their multiplicities in
-the characters of lifts of the `ρ i` to characteristic zero. -/
+that `dim_k Hom_G(ρ i, ρ j)` is the `(i, j)` entry of `Mᵀ M`. -/
 theorem _root_.Representation.exists_finrank_intertwiningMap_eq_sum_mul_of_projective
     [Fintype (ConjClasses G)] {ι : Type*} {V : ι → Type*}
     [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)] [∀ i, FiniteDimensional k (V i)]
