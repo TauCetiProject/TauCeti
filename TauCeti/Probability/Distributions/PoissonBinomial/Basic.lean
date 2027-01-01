@@ -36,6 +36,7 @@ distributed real random variables.
 * `map_sum_pi_bernoulliMeasure` gives the corresponding product-measure pushforward;
 * `map_sum_natCast_pi_bernoulliMeasure` gives its real-cast form;
 * `poissonBinomialMeasure_eq_conv_bernoulliMeasure` gives the adjoining-one-trial recursion;
+* `poissonBinomialMeasure_of_unique` recovers the Bernoulli distribution for one trial;
 * `poissonBinomialMeasure_const` recovers the binomial distribution.
 
 ## References
@@ -404,6 +405,14 @@ theorem poissonBinomialMeasure_of_isEmpty [IsEmpty ι] (p : ι → unitInterval)
   intro z _
   rw [pgf_poissonBinomialMeasure]
   simp [pgf_def]
+
+/-- The Poisson-binomial law of one trial is its Bernoulli law. -/
+@[simp]
+theorem poissonBinomialMeasure_of_unique [Unique ι] (p : ι → unitInterval) :
+    poissonBinomialMeasure p = Ber((1 : ℕ), 0, p default) := by
+  rw [← map_sum_pi_bernoulliMeasure p]
+  simp only [Fintype.sum_unique]
+  exact (measurePreserving_eval _ default).map_eq
 
 /-- Equal success probabilities recover the ordinary binomial distribution. -/
 @[simp]
