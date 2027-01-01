@@ -8,7 +8,6 @@ module
 public import TauCeti.GroupTheory.Coxeter.Bruhat.Path
 public import TauCeti.GroupTheory.Coxeter.Geometric.Reflection.Basic
 public import TauCeti.Combinatorics.Enumerative.Composition.Descent
-import TauCeti.Combinatorics.Enumerative.Composition.Refinement
 
 /-!
 # Descent compositions of directed Bruhat paths
