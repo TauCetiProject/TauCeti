@@ -63,7 +63,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Polynomial
-open scoped ENNReal InnerProductSpace
+open scoped InnerProductSpace
 
 namespace TauCeti.JacobiMatrix
 
@@ -120,19 +120,6 @@ theorem integral_firstKind_mul_resolvent (hμ : μ ∈ jacobiMeasures a b) (hz :
     simp only [real_smul, ofReal_inv, ofReal_zero]
     ring
 
-/-- For a solution `μ`, the polynomials `pₙ` with `aⱼ ≠ 0` for all `j < n` are orthonormal in the
-complex space `L²(μ)`. -/
-private theorem orthonormal_toLp_firstKind (hμ : μ ∈ jacobiMeasures a b)
-    (hp : ∀ n, MemLp (fun x : ℝ ↦ (((firstKind a b n).eval x : ℝ) : ℂ)) 2 μ) :
-    Orthonormal ℂ fun n : {n : ℕ // ∀ j < n, a j ≠ 0} ↦ (hp n).toLp _ := by
-  refine orthonormal_iff_ite.2 fun m n ↦ ?_
-  have h := integral_firstKind_mul_firstKind hμ (m := m) (n := n)
-    fun j hj ↦ m.property j (hj.trans_le (min_le_left _ _))
-  rw [L2.toLp_inner_of_ae_eq (hp m) (hp n).coeFn_toLp]
-  simp only [RCLike.inner_apply', conj_ofReal, ← ofReal_mul, integral_complex_ofReal, h,
-    Subtype.ext_iff]
-  split_ifs <;> simp
-
 /-- **The Weyl inequality** (Schmüdgen 2017, Proposition 5.21, (5.39)): for a solution `μ` of the
 moment problem and nonreal `z`, the series `∑ₙ |qₙ(z) + I_μ(z) pₙ(z)|²` converges and its sum is at
 most `Im I_μ(z) / Im z`. -/
@@ -141,12 +128,10 @@ theorem tsum_norm_sq_le (hμ : μ ∈ jacobiMeasures a b) (hz : z.im ≠ 0) :
         ‖secondKindSeq a b z n + resolventTransform μ z * firstKindSeq a b z n‖ ^ 2) ∧
       ∑' n, ‖secondKindSeq a b z n + resolventTransform μ z * firstKindSeq a b z n‖ ^ 2 ≤
         (resolventTransform μ z).im / z.im := by
-  obtain ⟨_, hmom⟩ := mem_jacobiMeasures.1 hμ
-  have hp (n : ℕ) : MemLp (fun x : ℝ ↦ (((firstKind a b n).eval x : ℝ) : ℂ)) 2 μ :=
-    memLp_algebraMap_eval_of_forall_integrable_pow (𝕜 := ℂ) (g := fun x ↦ x)
-      ENNReal.ofNat_ne_top (fun k ↦ (hmom k).1) _
+  have := (mem_jacobiMeasures.1 hμ).1
+  have hp := memLp_firstKind hμ
   have hr := memLp_resolvent_real μ hz 2
-  have hv := orthonormal_toLp_firstKind hμ hp
+  have hv := orthonormal_toLp_firstKind hμ
   have hnorm : ‖hr.toLp (resolvent z)‖ ^ 2 = (resolventTransform μ z).im / z.im := by
     rw [hr.norm_toLp_sq, im_resolventTransform_eq_mul_integral_sq_norm_resolvent,
       mul_div_cancel_left₀ _ hz]

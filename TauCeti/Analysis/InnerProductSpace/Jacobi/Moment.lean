@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.LinearAlgebra.Matrix.Hankel.Hamburger
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # The moment sequence of a Jacobi matrix and its solutions
@@ -61,6 +64,9 @@ and Hamburger's theorem applies.
   when only `aⱼ ≠ 0` for `j < min m n`.
   `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff_integral_firstKind`: when no `aₙ` vanishes, a
   measure with finite moments solves the moment problem exactly when `∫ pₙ dμ = δₙ₀`.
+* `TauCeti.JacobiMatrix.memLp_firstKind` places each `pₙ` in complex `L²(μ)` for a solution `μ`.
+  `TauCeti.JacobiMatrix.orthonormal_toLp_firstKind` gives orthonormality there on the indices
+  `n` with `aⱼ ≠ 0` for every `j < n`.
 * `TauCeti.JacobiMatrix.jacobiMeasures_nonempty`: the moment problem has a solution (Schmüdgen
   2017, Theorem 5.14), for all real sequences `a` and `b`.
 * `TauCeti.JacobiMatrix.jacobiMoment_add`: `s_{j+k} = ⟪τʲ e₀, τᵏ e₀⟫`, from the Green sum, and
@@ -403,6 +409,24 @@ theorem integral_firstKind_mul_firstKind (hμ : μ ∈ jacobiMeasures a b) {m n 
   have hint (k : ℕ) := (mem_jacobiMeasures.1 hμ).2 k |>.1
   simp only [← eval_mul, OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hint]
   exact apply_firstKind_mul_firstKind ((mem_jacobiMeasures_iff_rieszFunctional hint).1 hμ) ha
+
+/-- For a solution `μ`, each polynomial of the first kind belongs to complex `L²(μ)`. -/
+theorem memLp_firstKind (hμ : μ ∈ jacobiMeasures a b) (n : ℕ) :
+    MemLp (fun x : ℝ ↦ (((firstKind a b n).eval x : ℝ) : ℂ)) 2 μ :=
+  memLp_algebraMap_eval_of_forall_integrable_pow (𝕜 := ℂ) (g := fun x ↦ x)
+    ENNReal.ofNat_ne_top (fun k ↦ ((mem_jacobiMeasures.1 hμ).2 k).1) _
+
+/-- For a solution `μ`, the polynomials `pₙ` with `aⱼ ≠ 0` for all `j < n` are orthonormal in the
+complex space `L²(μ)`. -/
+theorem orthonormal_toLp_firstKind (hμ : μ ∈ jacobiMeasures a b) :
+    Orthonormal ℂ fun n : {n : ℕ // ∀ j < n, a j ≠ 0} ↦ (memLp_firstKind hμ n).toLp _ := by
+  refine orthonormal_iff_ite.2 fun m n ↦ ?_
+  have h := integral_firstKind_mul_firstKind hμ (m := m) (n := n)
+    fun j hj ↦ m.property j (hj.trans_le (min_le_left _ _))
+  rw [L2.toLp_inner_of_ae_eq (memLp_firstKind hμ m) (memLp_firstKind hμ n).coeFn_toLp]
+  simp only [RCLike.inner_apply', Complex.conj_ofReal, ← Complex.ofReal_mul,
+    integral_complex_ofReal, h, Subtype.ext_iff]
+  split_ifs <;> simp
 
 /-- A measure for which the polynomials of the first kind are orthonormal in `L²(μ)` has finite
 moments: every monomial `xᵏ` is `μ`-integrable. -/
