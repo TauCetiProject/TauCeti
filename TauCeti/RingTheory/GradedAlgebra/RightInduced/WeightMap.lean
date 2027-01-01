@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.Basic
-public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 
 /-!
 # Restriction of graded right morphisms to homogeneous components

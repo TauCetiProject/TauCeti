@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.RingTheory.GradedAlgebra.RightInduced.WeightMap
+import TauCeti.Algebra.Category.GradedModuleCat.Abelian
 
 /-!
 # Extension and projectivity of induced right modules
