@@ -18,6 +18,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Section
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.AlgebraicGeometry.Scheme.ZeroLocusComponents
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
@@ -550,9 +551,8 @@ private lemma map_comap_stalkSpecializes_of_section (hs : s ≫ p = 𝟙 S)
       simpa [a] using hb'
     have hba : b - p.stalkMap (s y) a ∈ RingHom.ker (s.stalkMap y).hom := by
       have h (c) : s.stalkMap y (p.stalkMap (s y) c) = S.presheaf.stalkSpecializes hy₂ c := by
-        rw [← CommRingCat.comp_apply, ← Scheme.Hom.stalkMap_comp,
-          Scheme.Hom.stalkMap_congr_hom _ _ hs]
-        simp [TopCat.Presheaf.stalkCongr]
+        rw [← CommRingCat.comp_apply, p.stalkMap_comp_stalkMap_of_section hs,
+          TopCat.Presheaf.stalkCongr_hom]
       rw [RingHom.mem_ker, map_sub, sub_eq_zero, h]
       simp [a]
     rw [← add_sub_cancel (p.stalkMap (s y) a) b]
