@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.LocalMap.Absolute
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Completion
+import TauCeti.NumberTheory.GaloisRepresentation.Unramified.WeilCharacter
 import TauCeti.NumberTheory.NumberField.RestrictedRamification.Inertia
 
 /-!
@@ -108,16 +109,17 @@ theorem _root_.AlgHom.exists_isArithFrobAt_restrictNormalHom_localWeilMap_eq_zpo
   refine ⟨_, inferInstance, ?_, _, hFr.restrictNormalHom L, fun w ↦ ?_⟩
   · have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
     exact (Ideal.over_def _ v.asIdeal).symm
-  · -- `w` and `w₀ ^ deg w` differ by inertia, which is trivial on `L`.
-    have hw : (w₀ ^ (weilDegree _ w).toAdd)⁻¹ * w ∈ (weilDegree (v.adicCompletion K)).ker := by
-      simp [hw₀, ← ofAdd_zsmul]
-    let r : Field.absoluteGaloisGroup K →* Gal(L/K) := AlgEquiv.restrictNormalHom L
-    let f :=
-      (r.comp (globalWeilToAbsoluteGaloisGroup K).toMonoidHom).comp j.localWeilMap.toMonoidHom
-    have h : f ((w₀ ^ (weilDegree _ w).toAdd)⁻¹ * w) = 1 :=
-      (IntermediateField.restrictNormalHom_ker L).ge
-        (j.globalWeilToAbsoluteGaloisGroup_localWeilMap_mem_fixingSubgroup hv hw)
-    rw [map_mul, map_inv, map_zpow, inv_mul_eq_one] at h
-    exact h.symm
+  · -- `Field.absoluteGaloisGroup K` is `Gal(Kᵃˡᵍ/K)` by definition only, so name the restriction to
+    -- `L` as a homomorphism on it.
+    obtain ⟨r, hr, hrL⟩ : ∃ r : Field.absoluteGaloisGroup K →* Gal(L/K),
+        (∀ g, r g = AlgEquiv.restrictNormalHom L g) ∧ r.ker = L.fixingSubgroup :=
+      ⟨AlgEquiv.restrictNormalHom L, fun _ ↦ rfl, IntermediateField.restrictNormalHom_ker L⟩
+    have h := DFunLike.congr_fun (eq_weilUnramifiedHom _
+      ((r.comp (globalWeilToAbsoluteGaloisGroup K).toMonoidHom).comp j.localWeilMap.toMonoidHom)
+      (fun u hu ↦ ?_) (weilDegree_eq_ofAdd_one_iff.1 hw₀) rfl) w
+    · simpa [hr] using h
+    · simpa using MonoidHom.mem_ker.1 <| hrL.ge <|
+        j.globalWeilToAbsoluteGaloisGroup_localWeilMap_mem_fixingSubgroup hv
+          ((ker_weilDegree _).ge (Subgroup.mem_comap.2 hu))
 
 end TauCeti.ClassFieldTheory
