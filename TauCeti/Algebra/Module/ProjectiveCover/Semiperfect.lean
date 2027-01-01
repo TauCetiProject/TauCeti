@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.ProjectiveCover.Simple
 public import TauCeti.Order.CompactlyGenerated
 public import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
 public import TauCeti.RingTheory.Idempotents.Semiperfect
+import TauCeti.RingTheory.Idempotents.Retraction
 import TauCeti.RingTheory.SimpleModule.Pi
 
 /-!
@@ -205,28 +206,10 @@ theorem exists_orthogonalIdempotents_of_isProjectiveCover {I : Type*} [Finite I]
     (LinearMap.single R P i) hpi
   have hcomp (i j : I) : p i ∘ₗ s j = LinearMap.proj i ∘ₗ LinearMap.single R P j := by
     rw [← hs j, ← LinearMap.comp_assoc, LinearMap.proj_pi]
-  have hid (i : I) : p i ∘ₗ s i = LinearMap.id :=
-    (hcomp i i).trans (LinearMap.proj_comp_single_same R P i)
-  let e := fun i ↦ s i (p i 1)
-  have hmul (a : R) (i : I) : a * e i = s i (p i a) := by
-    simpa [e] using (map_smul (s i ∘ₗ p i) a (1 : R)).symm
-  have he : OrthogonalIdempotents e := by
-    refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
-    · rw [IsIdempotentElem, hmul]
-      exact congrArg (s i) (LinearMap.congr_fun (hid i) (p i 1))
-    · have hzero := (hcomp j i).trans (LinearMap.proj_comp_single_ne R P j i hij.symm)
-      beta_reduce
-      rw [hmul]
-      exact (congrArg (s j) (LinearMap.congr_fun hzero (p i 1))).trans (map_zero _)
-  have hP (i : I) : Nonempty (P i ≃ₗ[R] (Ideal.span {e i} : Ideal R)) := by
-    have hr : LinearMap.range (s i) = (Ideal.span {e i} : Ideal R) := by
-      rw [← LinearMap.range_comp_of_range_eq_top (s i) (LinearMap.range_eq_top.mpr (hp i))]
-      have hproj : s i ∘ₗ p i = LinearMap.toSpanSingleton R R (e i) :=
-        LinearMap.ext fun a ↦ (hmul a i).symm
-      rw [hproj, LinearMap.range_toSpanSingleton, Ideal.submodule_span_eq]
-    exact ⟨(LinearEquiv.ofInjective _ (LinearMap.injective_of_comp_eq_id _ _ (hid i))).trans
-      (LinearEquiv.ofEq _ _ hr)⟩
-  exact ⟨e, he, fun i ↦ isPrimitiveIdempotent_of_isIndecomposableModule (he.idem i)
+  obtain ⟨he, hP⟩ := orthogonalIdempotents_of_retractions p s
+    (fun i ↦ (hcomp i i).trans (LinearMap.proj_comp_single_same R P i))
+    (fun i j hij ↦ (hcomp i j).trans (LinearMap.proj_comp_single_ne R P i j hij))
+  exact ⟨_, he, fun i ↦ isPrimitiveIdempotent_of_isIndecomposableModule (he.idem i)
     ((hf i).isIndecomposableModule.of_linearEquiv (hP i).some), hP⟩
 
 section Semiperfect
