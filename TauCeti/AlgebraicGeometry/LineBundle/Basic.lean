@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Frame.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.FinitePresentation
@@ -115,14 +116,10 @@ instance : (isInvertible X).IsClosedUnderIsomorphisms where
     have := hM
     exact TauCeti.SheafOfModules.IsInvertible.of_iso (R := X.ringCatSheaf) e
 
-/-- The structure sheaf, regarded as a sheaf of modules over itself, is an invertible sheaf: it is
-the free sheaf on one generator. -/
+/-- The structure sheaf, regarded as a sheaf of modules over itself, is an invertible sheaf. -/
 instance isInvertible_unit :
     isInvertible X (_root_.SheafOfModules.unit X.ringCatSheaf) :=
-  TauCeti.SheafOfModules.IsInvertible.of_iso
-    (M := _root_.SheafOfModules.free (R := X.ringCatSheaf) PUnit.{u + 1})
-    (N := _root_.SheafOfModules.unit X.ringCatSheaf)
-    (TauCeti.SheafOfModules.freePUnitIsoUnit X.ringCatSheaf)
+  TauCeti.SheafOfModules.IsInvertible.unit X.ringCatSheaf
 
 open MonoidalCategory in
 /-- The monoidal unit `𝟙_ X.Modules`, the structure sheaf, is an invertible sheaf. Instance search

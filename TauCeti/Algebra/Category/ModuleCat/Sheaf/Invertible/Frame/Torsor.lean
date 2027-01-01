@@ -140,8 +140,11 @@ variable [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
 
 variable (M) in
 /-- **The torsor of frames** of an invertible sheaf of `R`-modules `M`, under the sheaf of units
-`Rˣ` acting by `(u, s) ↦ u • s`. -/
-@[expose, simps sheaf]
+`Rˣ` acting by `(u, s) ↦ u • s`.
+
+It is exposed and implicitly reducible so that `rw` and `simp` can identify its action of `Rˣ` with
+that on the sections of `frameSheaf M`, which `frameSheafObjEquiv_smul` computes. -/
+@[expose, implicit_reducible, simps sheaf]
 def frameTorsor [IsInvertible M] : Torsor (unitsGrpSheaf R) where
   sheaf := frameSheaf M
   map_smul U V f g s := (frameSheafObjEquiv V).injective <| Subtype.ext <| by

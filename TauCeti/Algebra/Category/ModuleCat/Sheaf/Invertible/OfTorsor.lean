@@ -35,6 +35,12 @@ They form a sheaf, because `R` is one.
 * `CategoryTheory.Sheaf.Torsor.frame`: the frame of the module given by a section of `P`.
 * `CategoryTheory.Sheaf.Torsor.toFrameTorsor`: the comparison of `P` with the torsor of frames of
   its module.
+* `CategoryTheory.Sheaf.Torsor.isFrame_iff_exists_frame_eq`: the frames of the module of `P` are the
+  sections `frame p`.
+* `CategoryTheory.Sheaf.Torsor.toSheafOfModulesDesc`: the universal property, by which an
+  equivariant family of sections of `M` defines a morphism from the module of `P` to `M`.
+* `CategoryTheory.Sheaf.Torsor.toSheafOfModulesIso`: a morphism from `P` to the torsor of frames of
+  an invertible module `M` defines an isomorphism from the module of `P` to `M`.
 
 ## References
 
@@ -379,5 +385,207 @@ lemma toFrameTorsor_hom_app (p : P.sheaf.obj.obj U) :
     P.toFrameTorsor.hom.hom.app U p =
       (SheafOfModules.frameSheafObjEquiv.{u, u, u} U).symm ⟨frame p, isFrame_frame p⟩ :=
   SheafOfModules.frameTorsorLift_hom_app.{u, u, u} _ _ _ _ p
+
+/-- As an isomorphism of sheaves, `P.toFrameTorsor` is bijective on sections. -/
+private lemma bijective_toFrameTorsor_app (U : Cᵒᵖ) :
+    Function.Bijective (P.toFrameTorsor.hom.hom.app U) :=
+  (isIso_iff_bijective _).1 inferInstance
+
+/-- A section `p` of `P` is determined by the frame `frame p`. -/
+lemma frame_injective : Function.Injective (frame (P := P) (U := U)) := fun p q h ↦ by
+  refine (bijective_toFrameTorsor_app U).1 ?_
+  simp only [toFrameTorsor_hom_app, h]
+
+/-- **The frames of the module of a torsor `P` are the sections of `P`**: a section of the module is
+a frame exactly when it is `frame p` for a section `p` of `P`, which is unique by
+`frame_injective`. -/
+lemma isFrame_iff_exists_frame_eq {m : P.toSheafOfModules.val.obj U} :
+    SheafOfModules.IsFrame.{u, u, u} (R := ringCatSheaf R) (M := P.toSheafOfModules) m ↔
+      ∃ p : P.sheaf.obj.obj U, frame p = m := by
+  refine ⟨fun h ↦ ?_, fun ⟨p, hp⟩ ↦ hp ▸ isFrame_frame p⟩
+  obtain ⟨p, hp⟩ := (bijective_toFrameTorsor_app U).2
+    ((SheafOfModules.frameSheafObjEquiv.{u, u, u} U).symm ⟨m, h⟩)
+  rw [toFrameTorsor_hom_app] at hp
+  exact ⟨p, congrArg Subtype.val
+    ((SheafOfModules.frameSheafObjEquiv.{u, u, u} U).symm.injective hp)⟩
+
+section Desc
+
+variable {M : SheafOfModules.{u} (ringCatSheaf R)}
+
+/-- A morphism from the module of `P` sends `m = r • frame p` to `r` times the value at `frame p`. -/
+private lemma val_app_eq_coordEquiv_smul (φ : P.toSheafOfModules ⟶ M) (p : P.sheaf.obj.obj U)
+    (m : P.toSheafOfModules.val.obj U) :
+    φ.val.app U m = coordEquiv p m • φ.val.app U (frame p) :=
+  (congrArg (φ.val.app U) (coordEquiv_smul_frame p m).symm).trans
+    (SheafOfModules.val_app_smul φ _ _)
+
+/-- Two morphisms from the module of `P` are equal if they agree on the frames `frame p`. -/
+@[ext]
+lemma toSheafOfModules_hom_ext {φ ψ : P.toSheafOfModules ⟶ M}
+    (h : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U),
+      φ.val.app U (frame p) = ψ.val.app U (frame p)) : φ = ψ := by
+  refine SheafOfModules.hom_ext <| PresheafOfModules.hom_ext fun U ↦ ModuleCat.hom_ext <|
+    LinearMap.ext fun m ↦ P.eq_of_forall_map_eq
+      (F := (sheafCompose J (forget AddCommGrpCat.{u})).obj ((SheafOfModules.toSheaf _).obj M))
+      fun V f p ↦ ?_
+  refine (PresheafOfModules.naturality_apply φ.val f m).symm.trans
+    (Eq.trans ?_ (PresheafOfModules.naturality_apply ψ.val f m))
+  exact (val_app_eq_coordEquiv_smul φ p _).trans
+    ((congrArg (_ • ·) (h V p)).trans (val_app_eq_coordEquiv_smul ψ p _).symm)
+
+variable (s : ∀ U, P.sheaf.obj.obj U → M.val.obj U)
+  (hmap : ∀ ⦃U V : Cᵒᵖ⦄ (f : U ⟶ V) (p : P.sheaf.obj.obj U),
+    M.val.map f (s U p) = s V (P.sheaf.obj.map f p))
+  (hsmul : ∀ (U : Cᵒᵖ) (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U),
+    s U (g • p) = (((unitsGrpSheafObjEquiv R U).symm g : (R.obj.obj U)ˣ) : R.obj.obj U) • s U p)
+
+/-- The sheaf of sets underlying a sheaf of modules. -/
+private abbrev setSheaf (M : SheafOfModules.{u} (ringCatSheaf R)) : Sheaf J (Type u) :=
+  (sheafCompose J (forget AddCommGrpCat.{u})).obj ((SheafOfModules.toSheaf _).obj M)
+
+open MonoidalCategory in
+/-- The map `(p, m) ↦ r • s p`, where `r` is the coordinate of `m` with respect to `p`. -/
+private def descPairing : P.sheaf ⊗ setSheaf P.toSheafOfModules ⟶ setSheaf M :=
+  ObjectProperty.homMk
+    { app U := ↾fun x : P.sheaf.obj.obj U × P.toSheafOfModules.val.obj U ↦
+        (coordEquiv x.1 x.2 • s U x.1 : M.val.obj U)
+      naturality U V f := by
+        ext x
+        refine Eq.trans ?_ (PresheafOfModules.map_smul M.val f (coordEquiv x.1 x.2) (s U x.1)).symm
+        exact congrArg₂ (fun (a : R.obj.obj V) (b : M.val.obj V) ↦ a • b)
+          (coordEquiv_map f x.1 x.2) (hmap f x.1).symm }
+
+include hsmul in
+private lemma descPairing_smul (U : Cᵒᵖ) (g : (unitsGrpSheaf R).obj.obj U) (p : P.sheaf.obj.obj U)
+    (m : P.toSheafOfModules.val.obj U) :
+    (descPairing s hmap).hom.app U (g • p, m) = (descPairing s hmap).hom.app U (p, m) := by
+  have h : coordEquiv (g • p) m • s U (g • p) = coordEquiv p m • s U p := by
+    rw [hsmul, smul_smul, mul_comm, mul_coordEquiv_smul]
+  exact h
+
+/-- The map on sections underlying `toSheafOfModulesDesc`: the value at `m` is glued from the
+sections `r • s p`, where `p` is a local section of `P` and `r` the coordinate of `m` with respect
+to `p`. -/
+private def descApp (U : Cᵒᵖ) (m : P.toSheafOfModules.val.obj U) : M.val.obj U :=
+  (P.descOfSMulInvariant (descPairing s hmap) (descPairing_smul s hmap hsmul)).hom.app U m
+
+private lemma descApp_eq (p : P.sheaf.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
+    descApp s hmap hsmul U m = coordEquiv p m • s U p :=
+  (P.descOfSMulInvariant_hom_app (descPairing s hmap) (descPairing_smul s hmap hsmul) p m).trans rfl
+
+private lemma map_descApp (f : U ⟶ V) (m : P.toSheafOfModules.val.obj U) :
+    M.val.map f (descApp s hmap hsmul U m) =
+      descApp s hmap hsmul V (P.toSheafOfModules.val.map f m) :=
+  (NatTrans.naturality_apply (P.descOfSMulInvariant (descPairing s hmap)
+    (descPairing_smul s hmap hsmul)).hom f m).symm
+
+private lemma descApp_add (m n : P.toSheafOfModules.val.obj U) :
+    descApp s hmap hsmul U (m + n) = descApp s hmap hsmul U m + descApp s hmap hsmul U n := by
+  refine P.eq_of_forall_map_eq (F := setSheaf M) fun V f p ↦ ?_
+  have h (m n : P.toSheafOfModules.val.obj V) :
+      descApp s hmap hsmul V (m + n) = descApp s hmap hsmul V m + descApp s hmap hsmul V n := by
+    simp only [descApp_eq s hmap hsmul p, map_add, add_smul]
+  refine (map_descApp s hmap hsmul f _).trans (Eq.trans ?_ (map_add (M.val.map f).hom _ _).symm)
+  refine (congrArg (descApp s hmap hsmul V) (map_add (P.toSheafOfModules.val.map f).hom m n)).trans
+    ((h _ _).trans ?_)
+  exact (congrArg₂ (· + ·) (map_descApp s hmap hsmul f m) (map_descApp s hmap hsmul f n)).symm
+
+private lemma descApp_smul (r : R.obj.obj U) (m : P.toSheafOfModules.val.obj U) :
+    descApp s hmap hsmul U (r • m) = r • descApp s hmap hsmul U m := by
+  refine P.eq_of_forall_map_eq (F := setSheaf M) fun V f p ↦ ?_
+  have h (r : R.obj.obj V) (m : P.toSheafOfModules.val.obj V) :
+      descApp s hmap hsmul V (r • m) = r • descApp s hmap hsmul V m := by
+    rw [descApp_eq s hmap hsmul p, descApp_eq s hmap hsmul p, LinearEquiv.map_smul, smul_eq_mul,
+      mul_smul]
+  refine (map_descApp s hmap hsmul f _).trans
+    (Eq.trans ?_ (PresheafOfModules.map_smul M.val f r _).symm)
+  refine (congrArg (descApp s hmap hsmul V)
+    (PresheafOfModules.map_smul P.toSheafOfModules.val f r m)).trans ((h _ _).trans ?_)
+  exact (congrArg (R.obj.map f r • ·) (map_descApp s hmap hsmul f m)).symm
+
+/-- **The universal property of the module of a torsor.** A family of sections `s p` of a sheaf of
+modules `M`, for the sections `p` of `P`, which commutes with restriction and with the action of
+units defines a morphism from the module of `P` to `M`. It sends `frame p` to `s p`
+(`toSheafOfModulesDesc_val_app_frame`) and is the only one which does
+(`toSheafOfModules_hom_ext`). -/
+def toSheafOfModulesDesc : P.toSheafOfModules ⟶ M where
+  val :=
+    { app U := ModuleCat.ofHom (X := P.toSheafOfModules.val.obj U)
+        { toFun := descApp s hmap hsmul U
+          map_add' := descApp_add s hmap hsmul
+          map_smul' := descApp_smul s hmap hsmul }
+      naturality f := by
+        ext m
+        exact (map_descApp s hmap hsmul f m).symm }
+
+/-- The morphism defined by `s` sends the multiple `r • frame p` to `r • s p`. -/
+private lemma toSheafOfModulesDesc_val_app (p : P.sheaf.obj.obj U)
+    (m : P.toSheafOfModules.val.obj U) :
+    (toSheafOfModulesDesc s hmap hsmul).val.app U m = coordEquiv p m • s U p :=
+  descApp_eq s hmap hsmul p m
+
+/-- The morphism defined by the family `s` sends `frame p` to `s p`. -/
+@[simp]
+lemma toSheafOfModulesDesc_val_app_frame (p : P.sheaf.obj.obj U) :
+    (toSheafOfModulesDesc s hmap hsmul).val.app U (frame p) = s U p := by
+  rw [toSheafOfModulesDesc_val_app s hmap hsmul p, coordEquiv_frame, one_smul]
+
+/-- The morphism defined by a family `s` of frames is an isomorphism. -/
+lemma isIso_toSheafOfModulesDesc
+    (hs : ∀ (U : Cᵒᵖ) (p : P.sheaf.obj.obj U),
+      SheafOfModules.IsFrame.{u, u, u} (R := ringCatSheaf R) (M := M) (s U p)) :
+    IsIso (toSheafOfModulesDesc s hmap hsmul) := by
+  have : IsIso ((SheafOfModules.toSheaf _ ⋙ sheafCompose J (forget AddCommGrpCat.{u})).map
+      (toSheafOfModulesDesc s hmap hsmul)) :=
+    P.isIso_of_bijective_app _ fun U ⟨p⟩ ↦ by
+      -- over `U`, the morphism is `m ↦ coordEquiv p m • s p`
+      refine (congrArg Function.Bijective (funext fun m ↦ ?_)).mpr
+        ((hs (op U) p).bijective.comp (coordEquiv p).bijective)
+      exact toSheafOfModulesDesc_val_app s hmap hsmul p m
+  exact isIso_of_reflects_iso _
+    (SheafOfModules.toSheaf _ ⋙ sheafCompose J (forget AddCommGrpCat.{u}))
+
+variable [IsInvertible.{u, u, u} M] (φ : P ⟶ SheafOfModules.frameTorsor.{u, u, u} M)
+
+/-- The morphism defined by the frames `φ p` of `M`. -/
+private def descFrames : P.toSheafOfModules ⟶ M :=
+  toSheafOfModulesDesc
+    (fun U p ↦ (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val)
+    (fun U V f p ↦ (SheafOfModules.frameSheafObjEquiv_map.{u, u, u} f _).symm.trans
+      (congrArg (fun x ↦ (SheafOfModules.frameSheafObjEquiv.{u, u, u} V x).val)
+        (NatTrans.naturality_apply φ.hom.hom f p).symm))
+    fun U g p ↦ by rw [φ.map_smul, SheafOfModules.frameSheafObjEquiv_smul.{u, u, u}]
+
+private instance : IsIso (descFrames φ) :=
+  isIso_toSheafOfModulesDesc _ _ _ fun U p ↦
+    (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).property
+
+/-- **The module of the torsor of frames of `M` is `M`.** A morphism `φ` from `P` to the torsor of
+frames of an invertible module `M` defines an isomorphism from the module of `P` to `M`, which sends
+`frame p` to the frame `φ p`. For `φ` the identity of the torsor of frames, this recovers `M` from
+its torsor of frames. For `φ` the composition of a morphism `P ⟶ Q` with `Q.toFrameTorsor`, it is
+the isomorphism between the modules of `P` and `Q`. -/
+def toSheafOfModulesIso : P.toSheafOfModules ≅ M :=
+  asIso (descFrames φ)
+
+/-- The isomorphism defined by `φ` sends `frame p` to the frame `φ p`. -/
+@[simp]
+lemma toSheafOfModulesIso_hom_val_app_frame (p : P.sheaf.obj.obj U) :
+    (toSheafOfModulesIso φ).hom.val.app U (frame p) =
+      (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val := by
+  rw [toSheafOfModulesIso, asIso_hom]
+  exact toSheafOfModulesDesc_val_app_frame _ _ _ p
+
+/-- The inverse of the isomorphism defined by `φ` sends the frame `φ p` to `frame p`. -/
+@[simp]
+lemma toSheafOfModulesIso_inv_val_app (p : P.sheaf.obj.obj U) :
+    (toSheafOfModulesIso φ).inv.val.app U
+      (SheafOfModules.frameSheafObjEquiv.{u, u, u} U (φ.hom.hom.app U p)).val = frame p := by
+  rw [← toSheafOfModulesIso_hom_val_app_frame]
+  exact congrArg (fun χ : P.toSheafOfModules ⟶ P.toSheafOfModules ↦ χ.val.app U (frame p))
+    (toSheafOfModulesIso φ).hom_inv_id
+
+end Desc
 
 end CategoryTheory.Sheaf.Torsor
