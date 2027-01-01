@@ -32,7 +32,8 @@ This file transports the local-model statements of
 map `s v = Φ⁻¹ [1, 0, v]` from the part of the slice whose image `[1, 0, v]` lies in the target of
 `Φ`. Near the orbit of `p` they say that restriction along `s` identifies the Poisson algebra of the
 singular reduced space with that of the reduced space `μ_V⁻¹(0) / K` of the slice, as in Bates and
-Lerman's Theorem 15; the identification of the two quotient Lie algebras is not assembled here.
+Lerman's Theorem 15. The isomorphism of the Poisson algebras of germs is assembled from it in
+`TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart.Germ`.
 
 * **Brackets.** For `G`-invariant `H₁`, `H₂` differentiable at `s v`, with `μ_V(v) = 0` and `σ`
   nondegenerate at `s v`, the Poisson bracket of `σ` at `s v` is the Poisson bracket for `ω_V` at
@@ -420,7 +421,8 @@ with `ψ 0 = p`, where `σ` is nondegenerate on `U`, such that:
 * whenever `χ` sends `G · x` to `K · v`, the stabilizer `G_x` is conjugate in `G` to `K_v`.
 
 Bates–Lerman deduce from these statements that restriction along `ψ` induces an isomorphism of
-the local Poisson algebras of the two reduced spaces; that isomorphism is not constructed here. -/
+the local Poisson algebras of the two reduced spaces; for the algebras of germs this is
+`exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms`, in the same namespace. -/
 theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_poissonBracket
     {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
     (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
