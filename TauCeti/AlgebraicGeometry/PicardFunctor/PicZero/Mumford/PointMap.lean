@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.PointMap
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford
-import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.BaseChange
 
 /-!
 # The line-bundle class of the Mumford map to `Pic⁰`
@@ -80,15 +79,16 @@ theorem comp_ι_eq_mumfordPicardMap_iff
 /-- **The Mumford map commutes with base change.** For `g : S' ⟶ S`, the base change of `φ_L` is the
 Mumford map of the pullback of `L` to `S' ×_S G`. -/
 theorem baseChangePointMap_mumfordPicardZeroMap {L : InvertibleSheaf G.left}
-    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {S' : Scheme.{u}} (g : S' ⟶ S)
-    {L' : InvertibleSheaf (Over.mk (pullback.fst g G.hom)).left}
-    (hc' : LineBundleClass.cubeClass (LineBundleClass.mk L') = 1)
-    (h : LineBundleClass.mk L' = LineBundleClass.pullback (pullback.snd g G.hom)
-      (LineBundleClass.mk L)) :
-    baseChangePointMap (mumfordPicardZeroMap hc) g = mumfordPicardZeroMap hc' := by
+    (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {S' : Scheme.{u}} (g : S' ⟶ S) :
+    baseChangePointMap (mumfordPicardZeroMap hc) g =
+      mumfordPicardZeroMap (G := Over.mk (pullback.fst g G.hom))
+        (L := (InvertibleSheaf.pullback (pullback.snd g G.hom)).obj L)
+        (LineBundleClass.pullback_mk (pullback.snd g G.hom) L ▸
+          LineBundleClass.cubeClass_pullback_snd_eq_one g hc) := by
   apply pointMapClass_injective
   rw [pointMapClass_baseChangePointMap, pointMapClass_mumfordPicardZeroMap,
-    pointMapClass_mumfordPicardZeroMap, h, pullback_map_mumfordClass_snd]
+    pointMapClass_mumfordPicardZeroMap, ← LineBundleClass.pullback_mk,
+    pullback_map_mumfordClass_snd]
 
 end
 

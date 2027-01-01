@@ -63,21 +63,6 @@ theorem _root_.CategoryTheory.Over.pullbackLeftHom_inv {T : Over S} (x : T ⟶ G
   refine eq_inv_of_mul_eq_one_left ?_
   rw [← Over.pullbackLeftHom_mul, inv_mul_cancel, Over.pullbackLeftHom_one]
 
-/-- The inverse of `S' ×_S G` is a morphism over `S'`. -/
-@[reassoc (attr := simp)]
-theorem baseChangeGrpObj_inv_left_fst :
-    (ι[Over.mk (pullback.fst g G.hom)]).left ≫ pullback.fst g G.hom = pullback.fst g G.hom :=
-  Over.w ι[Over.mk (pullback.fst g G.hom)]
-
-/-- The projection `S' ×_S G ⟶ G` commutes with the inverses. -/
-@[reassoc (attr := simp)]
-theorem baseChangeGrpObj_inv_left_snd :
-    (ι[Over.mk (pullback.fst g G.hom)]).left ≫ pullback.snd g G.hom =
-      pullback.snd g G.hom ≫ ι[G].left := by
-  have h := congrArg Over.Hom.left
-    (baseChangePointToBase_inv g (𝟙 (Over.mk (pullback.fst g G.hom))))
-  simpa [Hom.inv_def] using h
-
 end
 
 end TauCeti.GroupScheme

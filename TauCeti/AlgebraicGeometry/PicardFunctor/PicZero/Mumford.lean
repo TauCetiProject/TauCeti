@@ -110,6 +110,8 @@ theorem rigidifiedPicardZeroFunctorι_app_mumfordPicardZeroMap_app {L : Invertib
   types_congr_hom (NatTrans.congr_app (mumfordPicardZeroMap_comp_ι hc) (op T)) ⟨a⟩
 
 /-- The Mumford map to `Pic⁰` is multiplicative on points. -/
+-- Rewrite before simp unfolds the values of the functors in the type of the evaluation.
+@[simp↓]
 theorem mumfordPicardZeroMap_app_mul {L : InvertibleSheaf G.left}
     (hc : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a b : T ⟶ G) :
     (mumfordPicardZeroMap hc).app (op T) ⟨a * b⟩ =

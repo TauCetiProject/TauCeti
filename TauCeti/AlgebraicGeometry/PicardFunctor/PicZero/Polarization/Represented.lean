@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Group
 import TauCeti.AlgebraicGeometry.GroupScheme.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.BaseChange
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford.Finite
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 
@@ -23,9 +24,10 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 Let `G` be a proper group scheme over `S` with geometrically integral fibres, for instance an
 abelian scheme, and suppose that a separated scheme `P` represents the translation-invariant
 rigidified Picard functor `Pic⁰` of `G`. For an abelian scheme `P` is the dual. A polarization `φ`
-is then given by a morphism `G ⟶ P`, and this file shows that it is an isogeny. It is a finite
-surjective homomorphism, and it is flat if moreover `G` is flat and of finite presentation and `P`
-is locally of finite type with geometrically reduced fibres.
+is then given by a morphism `G ⟶ P`, and this file shows that it is a finite surjective
+homomorphism. If moreover `G` is flat and of finite presentation and `P` is locally of finite type
+with geometrically reduced fibres, then it is also flat, hence an isogeny. These additional
+hypotheses hold for an abelian scheme and its dual.
 
 ## The proof
 
@@ -45,9 +47,12 @@ type over `S` with geometrically reduced fibres.
   polarization.
 * `TauCeti.GroupScheme.IsPolarization.isFinite_homOfNatTrans_left`,
   `TauCeti.GroupScheme.IsPolarization.surjective_homOfNatTrans_left`: it is finite and surjective.
-* `TauCeti.GroupScheme.IsPolarization.isIsogeny_groupHom`: it is an isogeny of group schemes.
-* `CategoryTheory.Functor.RepresentableBy.isIsogeny_mumfordPicardZeroGroupHom`: the Mumford
-  homomorphism `φ_L` of a relatively ample line bundle is an isogeny.
+* `TauCeti.GroupScheme.IsPolarization.isIsogeny_groupHom`: it is an isogeny of group schemes, if
+  `G` is flat and of finite presentation and `P` is locally of finite type with geometrically
+  reduced fibres.
+* `CategoryTheory.Functor.RepresentableBy.isIsogeny_mumfordPicardZeroGroupHom`: under the same
+  hypotheses, the Mumford homomorphism `φ_L` of a relatively ample line bundle `L` with trivial cube
+  class is an isogeny.
 
 ## References
 

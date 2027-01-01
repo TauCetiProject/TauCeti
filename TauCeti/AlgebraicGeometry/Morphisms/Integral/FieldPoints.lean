@@ -6,10 +6,9 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Integral.Normal
-public import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Normal
 import TauCeti.AlgebraicGeometry.Normalization.Normal
-import TauCeti.AlgebraicGeometry.Normalization.SpecIntegralClosure
+import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 
 /-!
@@ -20,12 +19,7 @@ canonical morphism from the function field of the target lifts. For a possibly d
 normal target, lifts of all field-valued points also imply integrality of the target.
 
 Points with values in an algebraically closed field lift along every surjective integral morphism
-(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`). For instance they lift along
-`Spec E ⟶ Spec K` for an algebraic field extension `E / K`. So a morphism `Spec Ω ⟶ X` with `Ω`
-algebraically closed and image point `x` factors through the geometric point
-`X.fromSpecAlgebraicClosure x` (`AlgebraicGeometry.Scheme.exists_comp_fromSpecAlgebraicClosure_eq`),
-and a property of geometric points that passes to extensions of algebraically closed fields only has
-to be checked at the points `X.fromSpecAlgebraicClosure x`.
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`).
 -/
 
 public section
@@ -96,20 +90,3 @@ theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Ty
     ← Spec.map_comp_assoc, hφχ, Spec.map_id, Category.id_comp]
 
 end AlgebraicGeometry.Scheme.Hom
-
-namespace AlgebraicGeometry
-
-/-- A morphism from the spectrum of an algebraically closed field to a scheme `X` factors through
-the geometric point `X.fromSpecAlgebraicClosure x` over a point `x` of `X`. -/
-theorem Scheme.exists_comp_fromSpecAlgebraicClosure_eq {X : Scheme.{u}} {Ω : Type u} [Field Ω]
-    [IsAlgClosed Ω] (s : Spec (.of Ω) ⟶ X) :
-    ∃ (x : X) (t : Spec (.of Ω) ⟶ Spec (.of (AlgebraicClosure (X.residueField x)))),
-      t ≫ X.fromSpecAlgebraicClosure x = s := by
-  obtain ⟨⟨x, j⟩, rfl⟩ := (Scheme.SpecToEquivOfField Ω X).symm.surjective s
-  obtain ⟨t, ht⟩ := (Spec.map (CommRingCat.ofHom (algebraMap (X.residueField x)
-    (AlgebraicClosure (X.residueField x))))).exists_comp_eq_of_isIntegralHom (Spec.map j)
-  refine ⟨x, t, ?_⟩
-  rw [Scheme.fromSpecAlgebraicClosure_def, Scheme.SpecToEquivOfField_symm_apply, ← Category.assoc,
-    ht]
-
-end AlgebraicGeometry

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Mumford
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Represented
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
 
 /-!

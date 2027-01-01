@@ -54,9 +54,9 @@ theorem pullback_snd_iff_of_isPullback [P.IsStableUnderBaseChange] [Q.IsStableUn
 descends along a property `Q` stable under base change, and that `q : T' ⟶ T` has `Q`. Then `P`
 holds for the base change of `f` along `g : T ⟶ S` exactly when it holds for the base change along
 `q ≫ g`. -/
-theorem overPullbackMap_comp_iff_of_descendsAlong [HasPullbacks C] [P.IsStableUnderBaseChange]
+theorem overPullbackMap_comp_iff_of_descendsAlong [P.IsStableUnderBaseChange]
     [Q.IsStableUnderBaseChange] [P.DescendsAlong Q] {S T T' : C} {X Y : Over S} (f : X ⟶ Y)
-    {q : T' ⟶ T} (hq : Q q) (g : T ⟶ S) :
+    {q : T' ⟶ T} (hq : Q q) (g : T ⟶ S) [HasPullbacksAlong q] [HasPullbacksAlong g] :
     P ((Over.pullback (q ≫ g)).map f).left ↔ P ((Over.pullback g).map f).left := by
   have : P.RespectsIso := IsStableUnderBaseChange.respectsIso
   rw [← P.overPullbackMap_comp_iff]

@@ -19,6 +19,10 @@ commutes with pullback along the projection `G_{S₁} ⟶ G` and with the restri
 the base changes along equal morphisms, by the iterated base change
 `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`, and by the pullback symmetry `S₁ ×_S G ≅ G ×_S S₁` to the base
 change `(Over.pullback g).obj G`.
+
+Pulling a line-bundle class back along the projection `G_{S₁} ⟶ G` is also compatible with the
+pairing of points (`LineBundleClass.pairing_pullback_snd`), and it preserves triviality of the cube
+class (`LineBundleClass.cubeClass_pullback_snd_eq_one`).
 -/
 
 public section
@@ -46,6 +50,33 @@ theorem pullback_map_mumfordClass_snd {S₁ : Scheme.{u}} (g : S₁ ⟶ S)
         (LineBundleClass.pullback (pullback.snd g G.hom) c) :=
   pullback_map_mumfordClass (H := Over.mk (pullback.fst g G.hom)) g (pullback.snd g G.hom)
     pullback.condition (baseChangeMonObj_one_left_snd g) (baseChangeMonObj_mul_left_snd g) c
+
+/-- Pairing the pullback of a line-bundle class along the projection `S₁ ×_S G ⟶ G` agrees with
+pairing the underlying points of `G`. -/
+theorem _root_.TauCeti.AlgebraicGeometry.LineBundleClass.pairing_pullback_snd {S₁ : Scheme.{u}}
+    (g : S₁ ⟶ S) (c : LineBundleClass G.left) {T : Over S₁}
+    (x y : T ⟶ Over.mk (pullback.fst g G.hom)) :
+    LineBundleClass.pairing (LineBundleClass.pullback (pullback.snd g G.hom) c) x y =
+      LineBundleClass.pairing c (baseChangePointToBase G.hom g x)
+        (baseChangePointToBase G.hom g y) := by
+  have h (z : T ⟶ Over.mk (pullback.fst g G.hom)) :
+      LineBundleClass.pullback z.left (LineBundleClass.pullback (pullback.snd g G.hom) c) =
+        LineBundleClass.pullback (baseChangePointToBase G.hom g z).left c := by
+    rw [LineBundleClass.pullback_comp, baseChangePointToBase_left]
+  simp only [LineBundleClass.pairing_def, h, baseChangePointToBase_mul, baseChangePointToBase_one]
+
+/-- A trivial cube class stays trivial under pullback along the projection `S₁ ×_S G ⟶ G` of the
+base change of `G` along `g : S₁ ⟶ S`. -/
+-- Rewrite before simp unfolds the underlying schemes of the base change.
+@[simp↓]
+theorem _root_.TauCeti.AlgebraicGeometry.LineBundleClass.cubeClass_pullback_snd_eq_one
+    {S₁ : Scheme.{u}} (g : S₁ ⟶ S) {c : LineBundleClass G.left}
+    (hc : LineBundleClass.cubeClass c = 1) :
+    LineBundleClass.cubeClass (G := Over.mk (pullback.fst g G.hom))
+      (LineBundleClass.pullback (pullback.snd g G.hom) c) = 1 := by
+  refine (LineBundleClass.cubeClass_eq_one_iff _).mpr fun T x y z ↦ ?_
+  simp only [LineBundleClass.pairing_pullback_snd, baseChangePointToBase_mul,
+    LineBundleClass.pairing_mul_left_of_cubeClass_eq_one hc]
 
 /-- Restriction to the base change along `b ≫ g` of a line-bundle class on the base change of `G`
 along `g` commutes with the Mumford class. -/

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme.Pullback
 
 /-!
@@ -44,9 +43,6 @@ of the base change of `φ` along `g : S' ⟶ S`. The class of the Mumford map `�
   identities and with composites of morphisms of base schemes
   (`TauCeti.GroupScheme.baseChangePointMap_id`,
   `TauCeti.GroupScheme.baseChangePointMap_baseChangePointMap`).
-* `CategoryTheory.Functor.RepresentableBy.homOfNatTrans_baseChangePointMap`: if a scheme `P`
-  represents `Pic⁰`, then the morphism to `P ×_S S'` given by the base change of `φ` is the base
-  change of the morphism `H ⟶ P` given by `φ`.
 
 ## References
 
@@ -149,6 +145,17 @@ theorem pointMapClass_comp_rigidifiedPicardZeroFunctorPullback {K : Over S} [Mon
   simpa using
     f.toLineBundleClass_rigidifiedPicardZeroFunctorPullback_app (op H) (φ.app (op H) ⟨𝟙 H⟩)
 
+/-- The class of the conjugate `f^∨ ∘ φ ∘ f` of a map `φ` from the points of `G` to `Pic⁰` of `G`
+along a homomorphism `f : K ⟶ G` is the pullback of the class of `φ` along `f × f`. -/
+theorem pointMapClass_uliftYoneda_map_comp_comp_rigidifiedPicardZeroFunctorPullback {K : Over S}
+    [MonObj K] (φ : uliftYoneda.{u + 1}.obj G ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat)
+    (f : K ⟶ G) [IsMonHom f] :
+    pointMapClass (uliftYoneda.{u + 1}.map f ≫ φ ≫
+      Functor.whiskerRight f.rigidifiedPicardZeroFunctorPullback (forget CommGrpCat)) =
+      LineBundleClass.pullback (f ⊗ₘ f).left (pointMapClass φ) := by
+  rw [pointMapClass_uliftYoneda_map_comp, pointMapClass_comp_rigidifiedPicardZeroFunctorPullback,
+    LineBundleClass.pullback_comp, ← Over.comp_left, ← tensorHom_def]
+
 section BaseChange
 
 variable {S' : Scheme.{u}}
@@ -173,6 +180,8 @@ def baseChangePointMap
 
 /-- The value of the base change of `φ` at a point `a` of `S' ×_S H` is the value of `φ` at the
 point of `H` underlying `a`. -/
+-- Rewrite before simp unfolds the values of the functors in the type of the evaluation.
+@[simp↓]
 theorem baseChangePointMap_app
     (φ : uliftYoneda.{u + 1}.obj H ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat)
     (g : S' ⟶ S) {T : Over S'} (a : T ⟶ Over.mk (pullback.fst g H.hom)) :
@@ -256,8 +265,8 @@ theorem baseChangePointMap_comp_rigidifiedPicardZeroFunctorPullback {K : Over S}
 theorem baseChangePointMap_id
     (φ : uliftYoneda.{u + 1}.obj H ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat) :
     baseChangePointMap φ (𝟙 S) =
-      uliftYoneda.{u + 1}.map (baseChangeIdIso H).hom ≫ φ ≫ Functor.whiskerRight
-        (baseChangeIdIso G).hom.rigidifiedPicardZeroFunctorPullback (forget CommGrpCat) := by
+      uliftYoneda.{u + 1}.map (Over.pullbackLeftIdIso H).hom ≫ φ ≫ Functor.whiskerRight
+        (Over.pullbackLeftIdIso G).hom.rigidifiedPicardZeroFunctorPullback (forget CommGrpCat) := by
   apply pointMapClass_injective
   simp only [pointMapClass_baseChangePointMap, pointMapClass_uliftYoneda_map_comp,
     pointMapClass_comp_rigidifiedPicardZeroFunctorPullback, LineBundleClass.pullback_comp]
@@ -270,9 +279,10 @@ theorem baseChangePointMap_baseChangePointMap
     (φ : uliftYoneda.{u + 1}.obj H ⟶ rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat)
     (g : S' ⟶ S) {S'' : Scheme.{u}} (t : S'' ⟶ S') :
     baseChangePointMap (baseChangePointMap φ g) t =
-      uliftYoneda.{u + 1}.map (baseChangeCompIso H g t).hom ≫ baseChangePointMap φ (t ≫ g) ≫
-        Functor.whiskerRight (baseChangeCompIso G g t).hom.rigidifiedPicardZeroFunctorPullback
-          (forget CommGrpCat) := by
+      uliftYoneda.{u + 1}.map (Over.pullbackLeftCompIso H g t).hom ≫
+        baseChangePointMap φ (t ≫ g) ≫ Functor.whiskerRight
+          (Over.pullbackLeftCompIso G g t).hom.rigidifiedPicardZeroFunctorPullback
+            (forget CommGrpCat) := by
   apply pointMapClass_injective
   simp only [pointMapClass_baseChangePointMap, pointMapClass_uliftYoneda_map_comp,
     pointMapClass_comp_rigidifiedPicardZeroFunctorPullback, LineBundleClass.pullback_comp]
@@ -284,47 +294,3 @@ end BaseChange
 end
 
 end TauCeti.GroupScheme
-
-namespace CategoryTheory.Functor.RepresentableBy
-
-open TauCeti.GroupScheme
-
-noncomputable section
-
-attribute [local instance] baseChangeMonObj
-
-variable {S : Scheme.{u}} {G H P : Over S} [MonObj G]
-  (hP : (rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat).RepresentableBy P)
-  (φ : CategoryTheory.uliftYoneda.{u + 1}.obj H ⟶
-    rigidifiedPicardZeroFunctor G ⋙ forget CommGrpCat)
-
-/-- **Base change of the morphism of a map to `Pic⁰`.** Let `P` represent `Pic⁰` of `G`, so that
-`(Over.pullback g).obj P` represents `Pic⁰` of `S' ×_S G`. The morphism given by the base change of
-`φ` along `g : S' ⟶ S` is the base change of the morphism `H ⟶ P` given by `φ`, up to exchanging
-the factors of `S' ×_S H`. -/
-theorem homOfNatTrans_baseChangePointMap {S' : Scheme.{u}} (g : S' ⟶ S) :
-    (Functor.RepresentableBy.uliftYoneda.{u + 1} (Over.mk (pullback.fst g H.hom))).homOfNatTrans
-        (rigidifiedPicardZeroFunctorBaseChangeRepresentableBy G g hP) (baseChangePointMap φ g) =
-      (Over.isoMk (pullbackSymmetry g H.hom) (by simp) :
-        Over.mk (pullback.fst g H.hom) ≅ (Over.pullback g).obj H).hom ≫
-        (Over.pullback g).map
-          ((Functor.RepresentableBy.uliftYoneda.{u + 1} H).homOfNatTrans hP φ) := by
-  let hP' := rigidifiedPicardZeroFunctorBaseChangeRepresentableBy G g hP
-  apply hP'.homEquiv'.injective
-  refine Eq.trans ?_
-    (rigidifiedPicardZeroFunctorBaseChangeRepresentableBy_homEquiv'_apply G g hP _).symm
-  rw [homEquiv', homEquiv_homOfNatTrans, uliftYoneda_homEquiv_apply, baseChangePointMap_app]
-  have h : ((Over.mapPullbackAdj g).homEquiv _ P).symm
-      ((Over.isoMk (pullbackSymmetry g H.hom) (by simp) :
-        Over.mk (pullback.fst g H.hom) ≅ (Over.pullback g).obj H).hom ≫
-        (Over.pullback g).map
-          ((Functor.RepresentableBy.uliftYoneda.{u + 1} H).homOfNatTrans hP φ)) =
-      baseChangePointToBase H.hom g (𝟙 (Over.mk (pullback.fst g H.hom))) ≫
-        (Functor.RepresentableBy.uliftYoneda.{u + 1} H).homOfNatTrans hP φ := by
-    ext1
-    simp [Adjunction.homEquiv_counit, Over.mapPullbackAdj_counit_app]
-  rw [h, homEquiv', homEquiv_comp_homOfNatTrans, uliftYoneda_homEquiv_apply]
-
-end
-
-end CategoryTheory.Functor.RepresentableBy
