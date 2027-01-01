@@ -255,8 +255,8 @@ theorem gl2SmoothPrincipalSeries_mul_val_val_one_of_spherical
     rw [← GL2Borel.coe_torusHom (a, d), GL2Borel.coe_torusHom_eq_diagonal]
     exact diagGL_mem_integralGL_integer_iff.2 (Fin.forall_fin_two.2 ⟨ha, hd⟩)
   rw [Subrepresentation.stabilizer_toRepresentation] at hφ
-  have h := coindV_apply_val_one_of_le_stabilizer _ hφ
-    (h := ⟨GL2Borel.mk a d 0, GL2Borel.mk_mem a d 0⟩) hk
+  have h := coindV_apply_val_of_le_stabilizer _ hφ 1
+    (h := ⟨GL2Borel.mk a d 0, GL2Borel.mk_mem a d 0⟩) (by simpa using hk)
   rw [ofLinearCharacter_apply, gl2InducingChar_mk, (normalizedValuation_eq_one_iff a).2 ha,
     (normalizedValuation_eq_one_iff d).2 hd] at h
   simpa using h
