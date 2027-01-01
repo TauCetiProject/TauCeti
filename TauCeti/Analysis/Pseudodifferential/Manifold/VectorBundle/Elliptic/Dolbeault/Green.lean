@@ -52,6 +52,8 @@ In the namespace `TauCeti.SmoothAlmostComplexStructure`:
 
 * `isCompl_range_ker_delBarLaplacian`: the range and the kernel of `Δ` are complementary.
 * `delBarLaplacian_eq_zero_iff`, `delBarLaplacian_eq_zero_iff_delBar_eq_zero`: the kernel of `Δ`.
+* `delBar_delBarHarmonicProjection`, `delBarCodifferential_delBarHarmonicProjection`: harmonic
+  forms are killed by `∂bar` and `∂bar*`.
 * `delBarLaplacian_delBarGreenOperator`, `delBarGreenOperator_delBarLaplacian`:
   `Δ G = G Δ = 1 - H`; `delBarGreenOperator_eq_iff` characterizes `G`.
 * `delBarHarmonicProjection_add_delBar_add_delBarCodifferential`: the Hodge decomposition
@@ -170,21 +172,14 @@ theorem delBarLaplacian_eq_zero_iff (hkl : k + 1 + l = 2 * d) {α : SmoothForm I
   · -- In the top degree every form is `∂bar`-closed.
     have hd : J.delBar (complexifiedFormSectionEquiv I₀ M (k + 1) σ) = 0 :=
       SmoothForm.eq_zero_of_finrank_lt (by rw [← o.card_eq, Fintype.card_fin]; omega) _
-    have h := LinearMap.congr_fun (J.delBarLaplacian_comp_top o hkl) σ
-    have hker := SetLike.ext_iff.1
-      (J.ker_delBarSection_comp_delBarCodifferentialSection_top o hJ hkl) σ
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply] at hker
-    rw [h, LinearEquiv.map_eq_zero_iff, hker,
-      ← complexifiedFormSectionEquiv_delBarCodifferentialSection, LinearEquiv.map_eq_zero_iff, hd]
-    exact (and_iff_right rfl).symm
-  · have h := LinearMap.congr_fun (J.delBarLaplacian_comp_add_one_add_one o hkl (by omega)) σ
-    have hker := SetLike.ext_iff.1 (J.ker_delBarSection_comp_add_comp o hJ hkl (by omega)) σ
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
-    simp only [LinearMap.mem_ker, Submodule.mem_inf] at hker
-    rw [h, LinearEquiv.map_eq_zero_iff, hker, ← complexifiedFormSectionEquiv_delBarSection,
-      ← complexifiedFormSectionEquiv_delBarCodifferentialSection, LinearEquiv.map_eq_zero_iff,
-      LinearEquiv.map_eq_zero_iff, and_comm]
+    rw [← LinearMap.mem_ker, LinearMap.ker_eq_map_of_comp_eq _ (J.delBarLaplacian_comp_top o hkl),
+      J.ker_delBarSection_comp_delBarCodifferentialSection_top o hJ hkl]
+    simp [hd, ← complexifiedFormSectionEquiv_delBarCodifferentialSection]
+  · rw [← LinearMap.mem_ker, LinearMap.ker_eq_map_of_comp_eq _
+      (J.delBarLaplacian_comp_add_one_add_one o hkl (by omega)),
+      J.ker_delBarSection_comp_add_comp o hJ hkl (by omega), and_comm]
+    simp [← complexifiedFormSectionEquiv_delBarSection,
+      ← complexifiedFormSectionEquiv_delBarCodifferentialSection]
 
 include hJ in
 /-- **The kernel of the Dolbeault Laplacian on functions.** On a compact oriented Riemannian
@@ -197,13 +192,10 @@ theorem delBarLaplacian_eq_zero_iff_delBar_eq_zero (hl : 0 + l = 2 * d)
   · -- On a point every one-form vanishes.
     simpa using (J.delBar f).eq_zero_of_finrank_lt (by rw [← o.card_eq, Fintype.card_fin]; omega)
   obtain ⟨σ, rfl⟩ := (complexifiedFormSectionEquiv I₀ M 0).surjective f
-  have h := LinearMap.congr_fun (J.delBarLaplacian_comp_zero o hl (by omega)) σ
-  have hker := SetLike.ext_iff.1
-    (J.ker_delBarCodifferentialSection_comp_delBarSection_zero o hJ (l := l) (by omega)) σ
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
-  simp only [LinearMap.mem_ker, LinearMap.comp_apply] at hker
-  rw [h, LinearEquiv.map_eq_zero_iff, hker, ← complexifiedFormSectionEquiv_delBarSection,
-    LinearEquiv.map_eq_zero_iff]
+  rw [← LinearMap.mem_ker, LinearMap.ker_eq_map_of_comp_eq _
+    (J.delBarLaplacian_comp_zero o hl (by omega)),
+    J.ker_delBarCodifferentialSection_comp_delBarSection_zero o hJ (l := l) (by omega)]
+  simp [← complexifiedFormSectionEquiv_delBarSection]
 
 include hJ in
 /-- Forms killed by the Dolbeault Laplacian are `∂bar`-closed. -/
@@ -274,12 +266,14 @@ theorem delBarHarmonicProjection_delBarHarmonicProjection (hkl : k + l = 2 * d)
     (J.delBarLaplacian_delBarHarmonicProjection o hJ hkl α)
 
 /-- The range of the harmonic projection is the space of harmonic forms. -/
+@[simp]
 theorem range_delBarHarmonicProjection (hkl : k + l = 2 * d) :
     LinearMap.range (J.delBarHarmonicProjection o hJ hkl) =
       LinearMap.ker (J.delBarLaplacian o hkl) :=
   Submodule.range_projection _
 
 /-- The kernel of the harmonic projection is the range of the Dolbeault Laplacian. -/
+@[simp]
 theorem ker_delBarHarmonicProjection (hkl : k + l = 2 * d) :
     LinearMap.ker (J.delBarHarmonicProjection o hJ hkl) =
       LinearMap.range (J.delBarLaplacian o hkl) :=
@@ -331,20 +325,46 @@ theorem delBarGreenOperator_eq_iff (hkl : k + l = 2 * d) {α β : SmoothForm I�
   exact LinearMap.groupInverse_eq_iff _
 
 /-- **The Green operator vanishes exactly on the harmonic forms.** -/
+@[simp]
 theorem delBarGreenOperator_eq_zero_iff (hkl : k + l = 2 * d) {α : SmoothForm I₀ M ℂ k} :
     J.delBarGreenOperator o hJ hkl α = 0 ↔ J.delBarLaplacian o hkl α = 0 :=
   LinearMap.groupInverse_apply_eq_zero_iff _
 
 /-- The kernel of the Green operator is the space of harmonic forms. -/
+@[simp]
 theorem ker_delBarGreenOperator (hkl : k + l = 2 * d) :
     LinearMap.ker (J.delBarGreenOperator o hJ hkl) = LinearMap.ker (J.delBarLaplacian o hkl) :=
   LinearMap.ker_groupInverse _
 
 /-- The range of the Green operator is the range of the Dolbeault Laplacian. -/
+@[simp]
 theorem range_delBarGreenOperator (hkl : k + l = 2 * d) :
     LinearMap.range (J.delBarGreenOperator o hJ hkl) =
       LinearMap.range (J.delBarLaplacian o hkl) :=
   LinearMap.range_groupInverse _
+
+/-- The Green operator kills the harmonic part: `G (H α) = 0`. -/
+@[simp]
+theorem delBarGreenOperator_delBarHarmonicProjection (hkl : k + l = 2 * d)
+    (α : SmoothForm I₀ M ℂ k) :
+    J.delBarGreenOperator o hJ hkl (J.delBarHarmonicProjection o hJ hkl α) = 0 :=
+  (J.delBarGreenOperator_eq_zero_iff o hJ hkl).2
+    (J.delBarLaplacian_delBarHarmonicProjection o hJ hkl α)
+
+/-- Harmonic forms are `∂bar`-closed: `∂bar (H α) = 0`. -/
+@[simp]
+theorem delBar_delBarHarmonicProjection (hkl : k + l = 2 * d) (α : SmoothForm I₀ M ℂ k) :
+    J.delBar (J.delBarHarmonicProjection o hJ hkl α) = 0 :=
+  J.delBar_eq_zero_of_delBarLaplacian_eq_zero o hJ hkl
+    (J.delBarLaplacian_delBarHarmonicProjection o hJ hkl α)
+
+/-- Harmonic forms are killed by `∂bar*`: `∂bar* (H α) = 0`. -/
+@[simp]
+theorem delBarCodifferential_delBarHarmonicProjection (hkl : k + 1 + l = 2 * d)
+    (α : SmoothForm I₀ M ℂ (k + 1)) :
+    J.delBarCodifferential o hkl (J.delBarHarmonicProjection o hJ hkl α) = 0 :=
+  ((J.delBarLaplacian_eq_zero_iff o hJ hkl).1
+    (J.delBarLaplacian_delBarHarmonicProjection o hJ hkl α)).2
 
 /-- **The Hodge decomposition with explicit components.** On a compact oriented Riemannian manifold
 of real dimension `2d`, with a smooth almost complex structure `J` skew-adjoint for the metric at
@@ -442,8 +462,7 @@ theorem delBarHarmonicProjection_delBar (hkl : k + 1 + l = 2 * d) (α : SmoothFo
   refine (LinearMap.congr_fun (LinearMap.projection_comp_of_comp_eq
     (J.isCompl_range_ker_delBarLaplacian o hJ hkl') (J.isCompl_range_ker_delBarLaplacian o hJ hkl)
     (LinearMap.ext (J.delBarLaplacian_delBar_of_nijenhuis_eq_zero hN o hkl hkl'))) α).trans ?_
-  exact J.delBar_eq_zero_of_delBarLaplacian_eq_zero o hJ hkl'
-    (J.delBarLaplacian_delBarHarmonicProjection o hJ hkl' α)
+  exact J.delBar_delBarHarmonicProjection o hJ hkl' α
 
 include hN in
 /-- **The harmonic projection kills `∂bar*`-exact forms** on a complex manifold:
@@ -455,8 +474,7 @@ theorem delBarHarmonicProjection_delBarCodifferential (hkl : k + 1 + l = 2 * d)
     (J.isCompl_range_ker_delBarLaplacian o hJ hkl) (J.isCompl_range_ker_delBarLaplacian o hJ hkl')
     (LinearMap.ext
       (J.delBarLaplacian_delBarCodifferential_of_nijenhuis_eq_zero hN o hkl hkl'))) β).trans ?_
-  exact ((J.delBarLaplacian_eq_zero_iff o hJ hkl).1
-    (J.delBarLaplacian_delBarHarmonicProjection o hJ hkl β)).2
+  exact J.delBarCodifferential_delBarHarmonicProjection o hJ hkl β
 
 include hN in
 /-- **The Green operator chooses `∂bar`-primitives.** On a compact oriented Riemannian manifold of

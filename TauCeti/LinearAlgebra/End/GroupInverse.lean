@@ -55,8 +55,9 @@ in `TauCeti.LinearAlgebra.LinearMap.HodgeDecomposition`.
   of `f`; in particular `f^# = 0` exactly when `f = 0` (`LinearMap.groupInverse_eq_zero_iff`).
 * `LinearMap.projection_comp_of_comp_eq`, `LinearMap.groupInverse_comp_of_comp_eq`: a linear map
   intertwining two such endomorphisms intertwines their kernel projections and group inverses.
-* `LinearMap.isCompl_range_ker_of_comp_eq`: a linear equivalence intertwining `f` with `f'`
-  carries the splitting `range f ⊕ ker f` to `range f' ⊕ ker f'`.
+* `LinearMap.ker_eq_map_of_comp_eq`, `LinearMap.range_eq_map_of_comp_eq`,
+  `LinearMap.isCompl_range_ker_of_comp_eq`: a linear equivalence intertwining `f` with `f'`
+  carries the kernel, the range and the splitting `range f ⊕ ker f` to those of `f'`.
 
 ## References
 
@@ -242,6 +243,24 @@ theorem groupInverse_comp_of_comp_eq {f' : N →ₗ[R] N} (h' : IsCompl (range f
       ← projection_comp_of_comp_eq h h' hT, comp_apply]
 
 omit h in
+/-- A linear equivalence `e : M ≃ N` carrying `f` to `f'`, that is `f' ∘ e = e ∘ f`, carries the
+kernel of `f` onto the kernel of `f'`. -/
+theorem ker_eq_map_of_comp_eq {f' : N →ₗ[R] N} (e : M ≃ₗ[R] N)
+    (he : f' ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ f) : ker f' = (ker f).map e.toLinearMap := by
+  ext x
+  obtain ⟨y, rfl⟩ := e.surjective x
+  rw [Submodule.mem_map_equiv, e.symm_apply_apply, mem_ker, mem_ker,
+    ← LinearEquiv.coe_toLinearMap, ← comp_apply, he, comp_apply, LinearEquiv.coe_toLinearMap,
+    e.map_eq_zero_iff]
+
+omit h in
+/-- A linear equivalence `e : M ≃ N` carrying `f` to `f'`, that is `f' ∘ e = e ∘ f`, carries the
+range of `f` onto the range of `f'`. -/
+theorem range_eq_map_of_comp_eq {f' : N →ₗ[R] N} (e : M ≃ₗ[R] N)
+    (he : f' ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ f) : range f' = (range f).map e.toLinearMap := by
+  rw [← range_comp_of_range_eq_top f' e.range, he, range_comp]
+
+omit h in
 /-- **Transporting the splitting.** If a linear equivalence `e : M ≃ N` carries `f` to `f'`, that
 is `f' ∘ e = e ∘ f`, and the range and the kernel of `f` are complementary, then so are those of
 `f'`. Then `LinearMap.groupInverse_comp_of_comp_eq` and `LinearMap.projection_comp_of_comp_eq`
@@ -249,15 +268,7 @@ transport the group inverse and the kernel projection along `e`. -/
 theorem isCompl_range_ker_of_comp_eq (h : IsCompl (range f) (ker f)) {f' : N →ₗ[R] N}
     (e : M ≃ₗ[R] N) (he : f' ∘ₗ e.toLinearMap = e.toLinearMap ∘ₗ f) :
     IsCompl (range f') (ker f') := by
-  have hrange : range f' = (range f).map e.toLinearMap := by
-    rw [← range_comp_of_range_eq_top f' e.range, he, range_comp]
-  have hker : ker f' = (ker f).map e.toLinearMap := by
-    ext x
-    obtain ⟨y, rfl⟩ := e.surjective x
-    rw [Submodule.mem_map_equiv, e.symm_apply_apply, mem_ker, mem_ker,
-      ← LinearEquiv.coe_toLinearMap, ← comp_apply, he, comp_apply, LinearEquiv.coe_toLinearMap,
-      e.map_eq_zero_iff]
-  rw [hrange, hker]
+  rw [range_eq_map_of_comp_eq e he, ker_eq_map_of_comp_eq e he]
   exact Submodule.isCompl_map e h
 
 /-! ### Recognizing the group inverse -/
