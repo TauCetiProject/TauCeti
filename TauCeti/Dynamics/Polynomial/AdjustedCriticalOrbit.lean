@@ -17,13 +17,13 @@ and `γ = α = 0` it is Stoll's sequence `-a, a ^ 2 + a, …`.
 
 ## Main definitions
 
-* `TauCeti.adjustedCriticalOrbit`: the adjusted orbit.
+* `Polynomial.adjustedCriticalOrbit`: the adjusted orbit.
 
 ## Main results
 
-* `TauCeti.map_adjustedCriticalOrbit`: compatibility with ring homomorphisms.
-* `TauCeti.adjustedCriticalOrbit_X_sq_add_C`: the case of `X ^ 2 + a` at `0`.
-* `TauCeti.adjustedCriticalOrbit_X_sq_add_C_succ`: the recursion in this case.
+* `Polynomial.map_adjustedCriticalOrbit`: compatibility with ring homomorphisms.
+* `Polynomial.adjustedCriticalOrbit_X_sq_add_C`: the case of `X ^ 2 + a` at `0`.
+* `Polynomial.adjustedCriticalOrbit_X_sq_add_C_succ`: the recursion in this case.
 
 ## References
 
@@ -35,9 +35,7 @@ and `γ = α = 0` it is Stoll's sequence `-a, a ^ 2 + a, …`.
 
 public section
 
-namespace TauCeti
-
-open Polynomial
+namespace Polynomial
 
 variable {R : Type*} [CommRing R]
 
@@ -102,4 +100,4 @@ theorem adjustedCriticalOrbit_X_sq_add_C_succ (a : R) {n : ℕ} (hn : 1 ≤ n) :
     simp
   · rfl
 
-end TauCeti
+end Polynomial

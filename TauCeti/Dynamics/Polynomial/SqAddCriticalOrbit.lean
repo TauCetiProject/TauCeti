@@ -234,7 +234,6 @@ theorem exists_prod_divisors_eq_adjustedCriticalOrbit_X_sq_add_C_isCoprime
     (fun _ hp h ↦ exists_factorization_natAbs_iterate_sq_add_eq_ite ha hp h)
   obtain ⟨b, hnat, hb⟩ := exists_prod_divisors_eq_of_prod_divisors_eq_natAbs
     (x := adjustedCriticalOrbit (X ^ 2 + C a : ℤ[X]) 0 0)
-    (fun n hn ↦ adjustedCriticalOrbit_X_sq_add_C_ne_zero ha hn)
     (fun n hn ↦ (hprod n hn).trans (natAbs_adjustedCriticalOrbit_X_sq_add_C a n).symm)
   refine ⟨b, hb, fun m n hmn ↦ ?_⟩
   rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_eq_natAbs, hnat, hnat]

@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Nat.Factorization.Defs
+public import Mathlib.NumberTheory.Divisors
 
-import Mathlib.Algebra.Order.Field.Power
 import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Data.Nat.ExactDivisor
-public import TauCeti.NumberTheory.ArithmeticFunction.Moebius.Quotient
 
 /-!
 # Rigid divisibility over divisor products
@@ -19,7 +18,7 @@ A sequence `c : ℕ → ℕ` of positive integers is rigidly divisible when ever
 some `c n` has an index `m` such that the exponent of `p` in `c n` is the exponent of `p` in
 `c m` when `m ∣ n`, and `0` otherwise. Such a sequence is `c n = ∏ d ∣ n, b d` for a pairwise
 coprime sequence `b`, since each prime divides exactly one `b m`. For integer sequences, the signs
-of such a factorization can be restored by Möbius inversion.
+of such a factorization can be restored recursively, one index at a time.
 
 ## Main results
 
@@ -33,7 +32,7 @@ public section
 namespace TauCeti
 
 /-- **Divisor products of selected prime powers.** Suppose that every prime occurring in `c` at a
-positive index satisfies `P` somewhere,
+positive index satisfies `P` at a unique index,
 and that `P p m` means that the exponent of `p` in `c n`, `n ≥ 1`, is its exponent in `c m` when
 `m ∣ n` and `0` otherwise. Then multiplying the selected parts at the divisors of `n` gives
 `c n`. -/
@@ -42,41 +41,21 @@ private theorem prod_divisors_prodPrimePow {c : ℕ → ℕ} {P : ℕ → ℕ �
     (hP : ∀ p m, P p m → ∀ n, 0 < n →
       (c n).factorization p = if m ∣ n then (c m).factorization p else 0)
     (hrigid : ∀ p, p.Prime → (∃ n, 0 < n ∧ p ∣ c n) → ∃ m, P p m)
+    (huniq : ∀ p m m', P p m → P p m' → m = m')
     {n : ℕ} (hn : 0 < n) (hc : c n ≠ 0) :
     ∏ d ∈ n.divisors, Nat.prodPrimePow (c d) ((c d).primeFactors.filter (P · d)) = c n := by
   classical
-  have hb0 : ∀ d, Nat.prodPrimePow (c d) ((c d).primeFactors.filter (P · d)) ≠ 0 := fun d ↦ by
-    rw [Nat.prodPrimePow_def]
-    exact Finset.prod_ne_zero_iff.2 fun p _ ↦ (Nat.ordProj_pos (c d) p).ne'
+  have hb0 (d : ℕ) : Nat.prodPrimePow (c d) ((c d).primeFactors.filter (P · d)) ≠ 0 :=
+    Nat.isExactDivisor_prodPrimePow.pos.ne'
   refine Nat.eq_of_factorization_eq (Finset.prod_ne_zero_iff.2 fun d _ ↦ hb0 d) hc
     fun p ↦ ?_
   rw [Nat.factorization_prod fun d _ ↦ hb0 d]
   simp only [FunLike.coe_sum, Finset.sum_apply, TauCeti.Nat.factorization_prodPrimePow_filter]
   rcases em (∃ m, P p m) with ⟨m, hm⟩ | hex
-  · rw [Finset.sum_congr rfl (g := fun d ↦ if d = m then (c d).factorization p else 0)
-      fun d hdn ↦ ?_]
-    · simp only [Finset.sum_ite_eq', Nat.mem_divisors, ne_eq, hn.ne',
-        not_false_eq_true, and_true]
-      exact (hP p m hm n hn).symm
-    · by_cases hd : P p d
-      · by_cases hdm : d = m
-        · subst hdm
-          simp [hd]
-        · -- two different marked indices force the exponent to vanish
-          simp only [hd, hdm, ↓reduceIte]
-          have hd0 : 0 < d := Nat.pos_of_mem_divisors hdn
-          have h1 := hP p m hm d hd0
-          rcases Nat.eq_zero_or_pos m with rfl | hm0
-          · simpa [hd0.ne'] using hP p 0 hm d hd0
-          · have h2 := hP p d hd m hm0
-            by_cases hmd : m ∣ d
-            · have hnd : ¬ d ∣ m := fun h ↦ hdm (Nat.dvd_antisymm h hmd)
-              simp only [hmd, ↓reduceIte] at h1
-              simp only [hnd, ↓reduceIte] at h2
-              exact h1.trans h2
-            · simpa [hmd] using h1
-      · have hdm : d ≠ m := fun h ↦ hd (by rw [h]; exact hm)
-        simp only [hd, hdm, ↓reduceIte]
+  · have hiff (d : ℕ) : P p d ↔ d = m := ⟨fun h ↦ huniq p d m h hm, fun h ↦ h ▸ hm⟩
+    simp only [hiff, Finset.sum_ite_eq', Nat.mem_divisors, ne_eq, hn.ne',
+      not_false_eq_true, and_true]
+    exact (hP p m hm n hn).symm
   · simp only [not_exists] at hex
     rw [Finset.sum_eq_zero fun d _ ↦ by simp only [hex d, ↓reduceIte], eq_comm]
     by_contra h0
@@ -107,62 +86,52 @@ theorem exists_prod_divisors_eq_coprime_of_rigid {c : ℕ → ℕ} (hc : ∀ n, 
       b n = Nat.prodPrimePow (c n) ((c n).primeFactors.filter (P · n)) :=
     ⟨_, fun _ ↦ rfl⟩
   have hb0 : ∀ n, b n ≠ 0 := fun n ↦ by
-    rw [hb, Nat.prodPrimePow_def]
-    exact Finset.prod_ne_zero_iff.2 fun p _ ↦ (Nat.ordProj_pos (c n) p).ne'
+    rw [hb]
+    exact Nat.isExactDivisor_prodPrimePow.pos.ne'
   have hfac : ∀ n q, (b n).factorization q = if P q n then (c n).factorization q else 0 :=
     fun n q ↦ by rw [hb, TauCeti.Nat.factorization_prodPrimePow_filter]
   refine ⟨b, fun n hn ↦ ?_, fun m n hmn ↦ ?_⟩
   · simp only [hb]
     exact prod_divisors_prodPrimePow
       (fun p m h ↦ ((hP p m).1 h).2.2)
-      (fun p hp h ↦ let ⟨m, hm⟩ := hrigid p hp h; ⟨m, (hP p m).2 hm⟩) hn (hc n hn)
+      (fun p hp h ↦ let ⟨m, hm⟩ := hrigid p hp h; ⟨m, (hP p m).2 hm⟩) huniq hn (hc n hn)
   · refine Nat.coprime_of_dvd fun p hp hpm hpn ↦ hmn ?_
     have key : ∀ k, p ∣ b k → P p k := fun k hk ↦ by
       by_contra h
       simpa [hfac, h] using hp.factorization_pos_of_dvd (hb0 k) hk
     exact huniq p m n (key m hpm) (key n hpn)
 
-/-- An integer sequence, nonzero from the index `1` on, whose absolute values are the products
-over divisors of a sequence `c` of natural numbers, is the product over divisors of an integer
-sequence with absolute values `c`. -/
-theorem exists_prod_divisors_eq_of_prod_divisors_eq_natAbs {x : ℕ → ℤ}
-    (hx : ∀ n, 0 < n → x n ≠ 0) {c : ℕ → ℕ}
+/-- If the absolute values of an integer sequence are divisor products of a natural sequence
+`c`, then the integer sequence itself is a divisor product of signed values of `c`. -/
+theorem exists_prod_divisors_eq_of_prod_divisors_eq_natAbs {x : ℕ → ℤ} {c : ℕ → ℕ}
     (hc : ∀ n, 0 < n → ∏ d ∈ n.divisors, c d = (x n).natAbs) :
     ∃ b : ℕ → ℤ, (∀ n, (b n).natAbs = c n) ∧ ∀ n, 0 < n → ∏ d ∈ n.divisors, b d = x n := by
-  classical
-  have hM : ∀ n, 0 < n → (c n : ℚ) = mobiusQuotient (fun k ↦ ((x k).natAbs : ℚ)) n :=
-    fun n hn ↦ eq_mobiusQuotient_of_prod_divisors_eq
-      (b := fun k ↦ (c k : ℚ)) (c := fun k ↦ ((x k).natAbs : ℚ))
-      (fun k hk ↦ by exact_mod_cast Int.natAbs_ne_zero.2 (hx k hk))
-      (fun k hk ↦ by exact_mod_cast hc k hk) hn
-  -- the Möbius quotients of `x` in `ℚ`
-  obtain ⟨B, hB⟩ : ∃ B : ℕ → ℚ, ∀ n, B n = mobiusQuotient (fun k ↦ (x k : ℚ)) n :=
-    ⟨_, fun _ ↦ rfl⟩
-  have habs : ∀ n, 0 < n → |B n| = c n := by
-    intro n hn
-    rw [hB, hM n hn, mobiusQuotient_eq_prod_divisorsAntidiagonal,
-      mobiusQuotient_eq_prod_divisorsAntidiagonal, Finset.abs_prod]
-    refine Finset.prod_congr rfl fun d _ ↦ ?_
-    rw [abs_zpow, Nat.cast_natAbs, Int.cast_abs]
-  -- `b n` is `c n` with the sign of `B n`
-  obtain ⟨b, hb⟩ : ∃ b : ℕ → ℤ, ∀ n, b n = if 0 ≤ B n then (c n : ℤ) else -(c n : ℤ) :=
-    ⟨_, fun _ ↦ rfl⟩
-  have hbB : ∀ n, 0 < n → (b n : ℚ) = B n := by
-    intro n hn
+  let step (n : ℕ) (previous : ∀ d : ℕ, d < n → ℤ) : ℤ :=
+    let P := ∏ d ∈ n.properDivisors.attach,
+      previous d.val (Nat.mem_properDivisors.mp d.property).right
+    if x n = (c n : ℤ) * P then (c n : ℤ) else -(c n : ℤ)
+  let b : ℕ → ℤ := Nat.lt_wfRel.wf.fix step
+  have hb (n : ℕ) :
+      b n = if x n = (c n : ℤ) * ∏ d ∈ n.properDivisors, b d then (c n : ℤ) else -(c n : ℤ) := by
+    -- Expose one recursive step of the local definition `b` on the left.
+    change Nat.lt_wfRel.wf.fix step n = _
+    rw [WellFounded.fix_eq]
+    simp only [step, Finset.prod_attach, b]
+  have hnat (n : ℕ) : (b n).natAbs = c n := by
     rw [hb]
-    split_ifs with h
-    · rw [Int.cast_natCast, ← habs n hn, abs_of_nonneg h]
-    · rw [Int.cast_neg, Int.cast_natCast, ← habs n hn, abs_of_neg (not_le.1 h), neg_neg]
-  refine ⟨b, fun n ↦ by rw [hb]; split_ifs <;> simp, fun n hn ↦ ?_⟩
-  have h : ((∏ d ∈ n.divisors, b d : ℤ) : ℚ) = (x n : ℚ) := by
-    push_cast
-    calc
-      ∏ d ∈ n.divisors, (b d : ℚ) =
-          ∏ d ∈ n.divisors, mobiusQuotient (fun k ↦ (x k : ℚ)) d :=
-        Finset.prod_congr rfl fun d hd ↦ by
-          rw [hbB d (Nat.pos_of_mem_divisors hd), hB]
-      _ = (x n : ℚ) :=
-        prod_divisors_mobiusQuotient (fun k hk ↦ by exact_mod_cast hx k hk) hn
-  exact_mod_cast h
+    split_ifs <;> simp
+  refine ⟨b, hnat, fun n hn ↦ ?_⟩
+  have hAbs : (x n).natAbs = ((c n : ℤ) * ∏ d ∈ n.properDivisors, b d).natAbs := by
+    rw [Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_prod]
+    simp_rw [hnat]
+    rw [← Finset.prod_insert Nat.self_notMem_properDivisors, Nat.insert_self_properDivisors hn.ne']
+    exact (hc n hn).symm
+  rw [← Nat.insert_self_properDivisors hn.ne', Finset.prod_insert Nat.self_notMem_properDivisors]
+  conv_lhs => rw [hb n]
+  split_ifs with h
+  · exact h.symm
+  · rcases Int.natAbs_eq_natAbs_iff.mp hAbs with he | he
+    · exact (h he).elim
+    · simpa only [neg_mul] using he.symm
 
 end TauCeti
