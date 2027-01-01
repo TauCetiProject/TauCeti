@@ -21,14 +21,14 @@ Mathlib records the contraction-indexed formulation where `q` is syntactically
 `S = Localization M` as `IsLocalization.localizationLocalizationAtPrimeIsoLocalization`; here `q`
 is given in advance, and `P` is either assumed to lie over `q` or constructed as `q S`.
 
-As an application, localizing a binary product `R₁ × R₂` at a prime `q` recovers a localization of
-`R₁` or of `R₂` at a prime whose preimage under the projection is `q`, since projecting onto a
-factor localizes `R₁ × R₂` away from `(1, 0)` or `(0, 1)`.
+As an application, localizing a product `R₁ × R₂` of two commutative semirings at a prime `q`
+recovers a localization of `R₁` or of `R₂` at a prime whose preimage under the projection is `q`,
+since projecting onto a factor localizes `R₁ × R₂` away from `(1, 0)` or `(0, 1)`.
 
 ## Main results
 
-Throughout, `S` is a localization of `R` at `M`, and `U` is a localization of `S` at `P` forming a
-scalar tower `R → S → U`.
+In the first three results `S` is a localization of `R` at `M`, and in the first two `U` is a
+localization of `S` at `P` forming a scalar tower `R → S → U`.
 
 * `Submonoid.isLocalization_atPrime_of_liesOver`: if a prime `P` of `S` lies over a prime `q` of
   `R`, then `U` is a localization of `R` at `q`.
@@ -38,7 +38,7 @@ scalar tower `R → S → U`.
   any localization `T` of `R` at `q`, there is a prime `P` of `S` lying over `q` with
   `T ≃ₐ[R] Localization.AtPrime P`.
 * `Ideal.exists_ringEquiv_localization_atPrime_prod`: any localization `T` of `R₁ × R₂` at a prime
-  `q` is isomorphic as a ring to `Localization.AtPrime P` for a prime `P` of `R₁` or `R₂` whose
+  `q` is isomorphic as a semiring to `Localization.AtPrime P` for a prime `P` of `R₁` or `R₂` whose
   preimage under the corresponding projection is `q`.
 -/
 
@@ -126,9 +126,9 @@ end Submonoid
 
 namespace Ideal
 
-/-- Every localization `T` of a binary product `R₁ × R₂` at a prime `q` is isomorphic as a ring
-to a localization of `R₁` or of `R₂` at a prime whose preimage under the corresponding projection
-is `q`, according to whether `q` omits `(1, 0)` or `(0, 1)`. -/
+/-- Every localization `T` of a product `R₁ × R₂` of two commutative semirings at a prime `q` is
+isomorphic as a semiring to the localization of `R₁` or of `R₂` at a prime whose preimage under the
+corresponding projection is `q`. -/
 theorem exists_ringEquiv_localization_atPrime_prod {R₁ R₂ : Type*} [CommSemiring R₁]
     [CommSemiring R₂] (q : Ideal (R₁ × R₂)) [q.IsPrime] (T : Type*) [CommSemiring T]
     [Algebra (R₁ × R₂) T] [IsLocalization.AtPrime T q] :

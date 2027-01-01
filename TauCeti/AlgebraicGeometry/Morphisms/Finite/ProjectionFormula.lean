@@ -82,8 +82,11 @@ namespace Scheme.Hom
 variable (g : X ⟶ Y) [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g]
 
 omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
-/-- The residue degree of `g` at `y` can be computed in any localization `T` of the coordinate ring
-of an affine `g⁻¹ U` at the prime of `y`, as an algebra over the local ring of `Y` at `g y`. -/
+/-- Let `U` be an affine open of `Y` containing `g y` whose preimage `g⁻¹ U` is affine, and let `T`
+be a localization of `Γ(X, g⁻¹ U)` at the prime of `y`. Let `T` also be an algebra over `𝒪_{Y, g y}`
+such that the two structures agree on sections of `U`: the germ at `g y` of a section `r` and its
+pullback `g^* r` have the same image in `T`. Then `𝒪_{Y, g y} → T` is a local homomorphism, and the
+residue degree of `g` at `y` is the degree of the extension of residue fields it induces. -/
 private lemma residueDegree_eq_finrank_of_isLocalization {U : Y.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) {T : Type u} [CommRing T] [IsLocalRing T]
     [Algebra (Y.presheaf.stalk (g y)) T] [Algebra Γ(X, g ⁻¹ᵁ U) T]
@@ -114,10 +117,13 @@ private lemma residueDegree_eq_finrank_of_isLocalization {U : Y.Opens} (hU : IsA
   exact ⟨hloc, g.residueDegree_eq_finrank_residueField y e.toRingEquiv fun a ↦ congr($hcomp a)⟩
 
 omit [IsFinite g] [IsIntegral X] [IsIntegral Y] [IsDominant g] in
-/-- The comparison of one term of the local projection formula. Let `B` be a localization of the
-coordinate ring of an affine `g⁻¹ U`, and `m` a maximal ideal of `B` extended from the prime of `y`.
-Then the residue degree at `y` times the order of `g^* f` at `y` equals the order of `f` in `B_m`
-times the length of `B ⧸ m` over `𝒪_{Y, g y}`, where infinite orders and lengths count as `0`. -/
+/-- The comparison of one term of the local projection formula. Let `U` be an affine open of `Y`
+containing `g y` whose preimage `g⁻¹ U` is affine, `B` a localization of `Γ(X, g⁻¹ U)`, and `m` a
+maximal ideal of `B` extended from the prime of `y`. Let `B` also be an algebra over `𝒪_{Y, g y}`
+such that the two structures agree on sections of `U`: the germ at `g y` of a section `r` and its
+pullback `g^* r` have the same image in `B`. Then, for a section `f` of `U`, the residue degree at
+`y` times the order of `g^* f` at `y` equals the order of `f` in `B_m` times the length of `B ⧸ m`
+over `𝒪_{Y, g y}`, where infinite orders and lengths count as `0`. -/
 private lemma residueDegree_mul_toNat_ord_eq {U : Y.Opens} (hU : IsAffineOpen U)
     (hV : IsAffineOpen (g ⁻¹ᵁ U)) (y : X) (hy : g y ∈ U) (N : Submonoid Γ(X, g ⁻¹ᵁ U))
     {B : Type u} [CommRing B] [Algebra Γ(X, g ⁻¹ᵁ U) B] [IsLocalization N B]

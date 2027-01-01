@@ -46,7 +46,8 @@ behind the pushforward of principal divisors along finite maps (Fulton, Proposit
 the local rings of a scheme at the points of a fibre) and the residue degree read as the `A`-length
 of `B ⧸ m`. The orders are transported from `B_m` to `R m` by `TauCeti.Ring.ord_ringEquiv`.
 `TauCeti.ordFrac_norm_eq_finprod_of_isLocalization` is the same identity when `B` is a localization
-of a ring `B₀` and the orders are taken in localizations of `B₀` at the primes `m ∩ B₀`.
+of a commutative semiring `B₀` and the orders are taken in localizations of `B₀` at the primes
+`m ∩ B₀`.
 
 When `B` is free over `A`, the norm `N_{B/A}(b)` lies in `A` and the first step reads
 `length_A (B ⧸ bB) = ord_A N_{B/A}(b)` directly in `A`
@@ -242,10 +243,11 @@ variable {A K B L B₀ : Type*} [CommRing A] [IsNoetherianRing A] [Ring.KrullDim
 
 include S in
 /-- **The order of a norm, over a base ring** (Fulton, *Intersection Theory*, Appendix A.3).
-`TauCeti.ordFrac_norm_eq_finprod` when `B` is a localization of a ring `B₀` and the orders are
-taken in localizations `R m` of `B₀` at the primes `m ∩ B₀`. This is the form met on a scheme
-finite over an affine neighbourhood of a point: `B₀` is the ring of the affine preimage, `B` its
-semilocalization over the point, and `R m` the local rings of the points of the fibre. -/
+`TauCeti.ordFrac_norm_eq_finprod` when `B` is a localization of a commutative semiring `B₀` and the
+orders are taken in localizations `R m` of `B₀` at the primes `m ∩ B₀`, with fraction field `L`
+compatibly with the maps from `B₀`. This is the form met on a scheme finite over an affine
+neighbourhood of a point: `B₀` is the ring of the affine preimage, `B` its semilocalization over the
+point, and `R m` the local rings of the points of the fibre. -/
 theorem ordFrac_norm_eq_finprod_of_isLocalization {r : L} (hr : r ≠ 0) :
     Ring.ordFrac A (Algebra.norm K r) =
       ∏ᶠ m, Ring.ordFrac (R m) r ^ (Module.length A (B ⧸ m.asIdeal)).toNat := by
