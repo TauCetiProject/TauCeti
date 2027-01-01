@@ -134,9 +134,9 @@ private theorem exists_apply_ne_zero_of_eq_mul {k : Type*} [Field k] [Algebra A 
     rw [Finset.sum_coe_sort D fun d ↦ monomial d (P.coeff d),
       ← Finset.sum_subset hP fun m _ hm ↦ by rw [notMem_support_iff.mp hm, map_zero]]
     exact P.support_sum_monomial_coeff
-  obtain ⟨d, hd, hGd⟩ := exists_ne_zero_coeff_ne_zero D hGD hG0 hG
-  obtain ⟨e, he, hHe⟩ := exists_ne_zero_coeff_ne_zero D hHD hH0 hH
-  refine ⟨(d, e), ⟨hd, he⟩,
+  obtain ⟨d, hd, hGd⟩ := exists_ne_zero_coeff_ne_zero hG0 hG
+  obtain ⟨e, he, hHe⟩ := exists_ne_zero_coeff_ne_zero hH0 hH
+  refine ⟨(⟨d, hGD (mem_support_iff.mpr hGd)⟩, ⟨e, hHD (mem_support_iff.mpr hHe)⟩), ⟨hd, he⟩,
     aeval (Sum.elim (fun d ↦ G.coeff d.val) (fun d ↦ H.coeff d.val)),
     (factorIdeal_le_ker_iff D F _).mpr ?_, ?_⟩
   · simp only [aeval_X, Sum.elim_inl, Sum.elim_inr, hsum hGD, hsum hHD, hGH]
@@ -161,8 +161,7 @@ theorem exists_ne_zero_forall_irreducible_map {A : Type*} (L : Type*) [CommRing 
     rw [Multiset.toFinsupp_apply, ← degreeOf_def]
     exact hm i
   choose! a ha n hn using exists_smul_pow_mem_factorIdeal D L hF
-  obtain ⟨⟨d₀, _⟩, hd₀, hc⟩ := exists_ne_zero_coeff_ne_zero D (fun m hm ↦ hD m fun i ↦
-    monomial_le_degreeOf i (support_map_subset _ _ hm)) hF.ne_zero hF.not_isUnit
+  obtain ⟨d₀, hd₀, hc⟩ := exists_ne_zero_coeff_ne_zero hF.ne_zero hF.not_isUnit
   rw [coeff_map] at hc
   refine ⟨F.coeff d₀ * ∏ p : D × D with p.1.val ≠ 0 ∧ p.2.val ≠ 0, a p,
     mul_ne_zero (fun h ↦ hc (by rw [h, map_zero]))

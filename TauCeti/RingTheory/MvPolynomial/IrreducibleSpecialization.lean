@@ -233,9 +233,8 @@ theorem exists_ne_zero_forall_irreducible_map_of_aeval_X_pow_eq
     ∃ a : A, a ≠ 0 ∧ ∀ φ : A →+* k, φ a ≠ 0 → (∀ q ∈ M, Irreducible (q.map φ)) →
       Irreducible (map φ F) := by
   have : IsDomain A := (FaithfulSMul.algebraMap_injective A E).isDomain
-  obtain ⟨⟨μ, hmem⟩, hμ, -⟩ :=
-    exists_ne_zero_coeff_ne_zero F.support (support_map_subset _ _) hF.ne_zero hF.not_isUnit
-  have hFμ := mem_support_iff.mp hmem
+  obtain ⟨μ, hμ, hc⟩ := exists_ne_zero_coeff_ne_zero hF.ne_zero hF.not_isUnit
+  have hFμ : F.coeff μ ≠ 0 := fun h ↦ hc (by rw [coeff_map, h, map_zero])
   obtain ⟨S, hS, h⟩ := exists_finset_forall_map_eq_mul (k := k) (ne_zero_iff.mpr ⟨μ, hFμ⟩) he hM
   refine ⟨(∏ c ∈ S, c) * F.coeff μ, mul_ne_zero
     (Finset.prod_ne_zero_iff.mpr fun c hc ↦ ne_of_mem_of_not_mem hc hS) hFμ, fun φ hφ hφM ↦ ?_⟩
