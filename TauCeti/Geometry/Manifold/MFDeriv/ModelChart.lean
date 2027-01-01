@@ -62,9 +62,10 @@ open set.
   (`TauCeti.exists_hasStrictFDerivAt_symm_trans`), so the determinant of its derivative is nonzero
   (`TauCeti.det_fderiv_symm_trans_ne_zero`), and the inverse of its derivative is `C^m` for
   `m + 1 ≤ n` (`TauCeti.contDiffAt_ringInverse_fderiv_symm_trans`).
-* `TauCeti.exists_hasFDerivAt_symm_trans_of_mem_atlas`: the same when the first chart is in the
-  atlas, which avoids needing `IsManifold` to know that it lies in the maximal atlas; it rests on
-  `TauCeti.contDiffAt_of_mem_contDiffGroupoid`.
+* `TauCeti.exists_hasFDerivAt_symm_trans_of_mem_atlas` and, over `ℝ` or `ℂ`,
+  `TauCeti.exists_hasStrictFDerivAt_symm_trans_of_mem_atlas`: the same when the first chart is in
+  the atlas, which avoids needing `IsManifold` to know that it lies in the maximal atlas; they rest
+  on `TauCeti.contDiffAt_of_mem_contDiffGroupoid`.
 * `TauCeti.fderiv_symm_trans_comp_eq`: the chain rule for transitions between open partial
   homeomorphisms into the model space, read through the preferred chart.
 * `TauCeti.trans_mem_maximalAtlas_of_contDiffAt`: a chart of the `C^n` maximal atlas followed by a
@@ -462,6 +463,15 @@ theorem exists_hasStrictFDerivAt_symm_trans (hn : n ≠ 0)
     ∃ A : E ≃L[𝕜] E, HasStrictFDerivAt (q.symm.trans q') (A : E →L[𝕜] E) z := by
   obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans hn hq hq' hz
   exact ⟨A, (contDiffAt_symm_trans_of_mem_maximalAtlas hq hq' hz).hasStrictFDerivAt hA hn⟩
+
+/-- Over `ℝ` or `ℂ`, the invertible derivative of `exists_hasFDerivAt_symm_trans_of_mem_atlas` is
+strict. -/
+theorem exists_hasStrictFDerivAt_symm_trans_of_mem_atlas (hn : n ≠ 0) (hq : q ∈ atlas E M)
+    (hq' : q' ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) n M)
+    {z : E} (hz : z ∈ (q.symm.trans q').source) :
+    ∃ A : E ≃L[𝕜] E, HasStrictFDerivAt (q.symm.trans q') (A : E →L[𝕜] E) z := by
+  obtain ⟨A, hA⟩ := exists_hasFDerivAt_symm_trans_of_mem_atlas hn hq hq' hz
+  exact ⟨A, (contDiffAt_of_mem_contDiffGroupoid (hq' q hq).2 hz).hasStrictFDerivAt hA hn⟩
 
 /-- In charts `q` and `q'` of the maximal atlas around `y`, the parametrization
 `z ↦ q.symm (q y + z)` of a subspace `F` is strictly differentiable at `0` in the chart `q'`, with

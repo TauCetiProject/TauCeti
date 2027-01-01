@@ -34,14 +34,15 @@ kernel directions back onto the level set with error `o(t)`.
   kernel is the velocity at `0` of a curve through the base point which stays in the fiber near
   `0`.
 * `HasStrictFDerivAt.exists_hasDerivAt_eventually_mem_preimage_singleton_of_ne_zero`: the same for a
-  scalar function with nonzero derivative, on a normed space which need not be complete.
+  scalar function with nonzero derivative over a complete field, on a normed space which need not
+  be complete.
 * `HasStrictFDerivAt.tangentConeAt_preimage_singleton`: the tangent cone of a regular fiber is
   the derivative's kernel.
 * `HasStrictFDerivAt.span_tangentConeAt_preimage_singleton`: the corresponding tangent-space
   calculation in terms of the span of the tangent cone.
 * `HasStrictFDerivAt.tangentConeAt_preimage_singleton_of_gradient_ne_zero`: on a Hilbert space, the
-  tangent cone of a level set of a scalar function at a point with `∇g ≠ 0` is the hyperplane
-  orthogonal to `∇g`.
+  tangent cone of a level set of a scalar function at a point where it is strictly differentiable
+  with `∇g ≠ 0` is the hyperplane orthogonal to `∇g`.
 
 ## References
 

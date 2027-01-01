@@ -20,40 +20,43 @@ import TauCeti.Analysis.InnerProductSpace.QuadraticForm.Bounds
 /-!
 # Tangent cones of sets flattened by a differentiable chart
 
-A set `S` that some chart `e` flattens onto a closed linear subspace `L` (in the sense of
-`TauCeti.IsSliceChart`) has, at each of its points `y`, a tangent cone which is a linear
-subspace: it is the preimage of `L` under the derivative of `e` at `y`. This identifies Mathlib's
-intrinsic `tangentConeAt` with the tangent space read off any flattening chart, so a condition
-stated with tangent cones, such as the transversality of two submanifolds, does not depend on the
-charts used to verify it.
+Let a chart `e` flatten a set `S` onto a closed linear subspace `L` (in the sense of
+`TauCeti.IsSliceChart`), and let `y` be a point of `S` in the source of `e` at which `e` has an
+invertible derivative `A`. Then the tangent cone of `S` at `y` is a linear subspace: it is the
+preimage of `L` under `A`. This identifies Mathlib's intrinsic `tangentConeAt` with the tangent
+space read off any such chart, so a condition stated with tangent cones, such as the transversality
+of two submanifolds, does not depend on the charts used to verify it.
 
 ## Main results
 
 * `OpenPartialHomeomorph.exists_hasFDerivAt_of_chart`: a chart that is differentiable at a
   point, with inverse differentiable at the image point, has a derivative there represented by a
   continuous linear equivalence, and `OpenPartialHomeomorph.exists_hasStrictFDerivAt_of_chart`
-  upgrades this to a strict derivative when the chart is `C^n` (`n ≠ 0`) over `ℝ` or `ℂ`.
+  upgrades this to a strict derivative when the chart is `C^n` (`n ≠ 0`) at the point, over `ℝ`
+  or `ℂ`.
 * `TauCeti.image_tangentConeAt_eq_tangentConeAt_preimage_symm`: the invertible derivative `A` of a
   chart at a point carries the tangent cone of a set there onto the tangent cone of its image.
 * `TauCeti.image_tangentConeAt_eq_of_preimage_eq`: the same for a homeomorphism carrying one set
-  onto another.
-* `TauCeti.IsSliceChart.tangentConeAt_eq_preimage`: the tangent cone of a set flattened onto a
-  closed subspace is the preimage of that subspace under the derivative of the chart.
+  onto another, with invertible derivative at the point.
+* `TauCeti.IsSliceChart.tangentConeAt_eq_preimage`: for a chart `e` flattening `S` onto a closed
+  subspace `L`, with invertible derivative `A` at a point of `S` in its source, the tangent cone of
+  `S` at that point is the preimage of `L` under `A`.
 * `TauCeti.IsSliceChart.span_tangentConeAt_eq_comap`: hence the span of the tangent cone is that
   preimage, viewed as a subspace, and it has the dimension of the model subspace
   (`TauCeti.IsSliceChart.finrank_span_tangentConeAt`).
-* `TauCeti.IsSliceChart.map_apply_eq_zero_iff` and
-  `TauCeti.IsSliceChart.ker_comp_eq_span_tangentConeAt`: for a linear map `q` with kernel `L`, the
-  set `S` is the zero set of `q ∘ e` on the source of the chart `e`, and the kernel of `q ∘ A`, with
-  `A` the derivative of `e`, is the tangent space of `S`.
+* `TauCeti.IsSliceChart.map_apply_eq_zero_iff`: if a chart `e` flattens `S` onto `L` and `q` is a
+  linear map with kernel `L`, then `S` is the zero set of `q ∘ e` on the source of `e`.
+* `TauCeti.IsSliceChart.ker_comp_eq_span_tangentConeAt`: if moreover `L` is closed and `e` has
+  invertible derivative `A` at a point of `S` in its source, then the kernel of `q ∘ A` is the
+  tangent space of `S` at that point.
 * `TauCeti.IsSliceChart.eventually_forall_mem_span_tangentConeAt_inner_nonneg`: near a point
   where a `C¹` flattening chart is tangent to the identity, the tangent spaces of the flattened
   set stay in the cone where a quadratic form coercive on the model subspace is nonnegative.
 * `TauCeti.IsSliceChart.tangentConeAt_eq_empty`: at a point of the source outside the flattened
-  set, its tangent cone is empty, because a neighbourhood misses the set
-  (`TauCeti.IsSliceChart.exists_mem_nhds_disjoint`); near such a point a `C^n` chart with `C^n`
-  inverse flattens any set missing a neighbourhood onto the zero subspace
-  (`TauCeti.exists_isSliceChart_bot_of_disjoint`).
+  set, its tangent cone is empty when the model subspace is closed, because a neighbourhood misses
+  the set (`TauCeti.IsSliceChart.exists_mem_nhds_disjoint`); in a nontrivial space over `ℝ` or `ℂ`,
+  near such a point a `C^n` chart with `C^n` inverse flattens any set missing a neighbourhood onto
+  the zero subspace (`TauCeti.exists_isSliceChart_bot_of_disjoint`).
 -/
 
 public section
@@ -170,8 +173,8 @@ theorem span_tangentConeAt_eq_comap (h : IsSliceChart e (L : Set F) S)
   exact Submodule.span_eq (L.comap (A : E →ₗ[𝕜] F))
 
 /-- If `e` flattens `S` onto a closed subspace `L` and has invertible derivative `A` at `y ∈ S`,
-then for any linear map `q` of kernel `L`, the kernel of `q ∘ A` is the tangent space
-of `S` at `y`. -/
+then for any linear map `q` of kernel `L`, the kernel of `q ∘ A` is the tangent space of `S` at
+`y`. -/
 theorem ker_comp_eq_span_tangentConeAt {G : Type*} [AddCommMonoid G] [Module 𝕜 G]
     (h : IsSliceChart e (L : Set F) S) (hL : IsClosed (L : Set F)) (hy : y ∈ e.source)
     (hyS : y ∈ S) (hA : HasFDerivAt e (A : E →L[𝕜] F) y) {q : F →ₗ[𝕜] G} (hker : q.ker = L) :

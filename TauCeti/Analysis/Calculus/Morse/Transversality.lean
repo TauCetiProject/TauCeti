@@ -150,7 +150,9 @@ theorem exists_unstableSet_inter_stableSet_chart (hp : IsNondegenerateCriticalPo
   obtain ⟨e₁, hy₁, he₁, hes₁, hS₁⟩ := hp.exists_unstableSet_chart hfs hf hyu
   obtain ⟨e₂, hy₂, he₂, hes₂, hS₂⟩ := hq.exists_stableSet_chart hfs hf hys
   obtain ⟨e, hye, he, hes, hS⟩ := exists_isSliceChart_inter_of_span_tangentConeAt_sup_eq_top
-    hn0 (isSliceChart_iff.2 hS₁) (isSliceChart_iff.2 hS₂) hy₁ hy₂ he₁ he₂
+    hn0 (isSliceChart_iff.2 hS₁) (isSliceChart_iff.2 hS₂) hy₁ hy₂
+    (Filter.eventually_of_mem (e₁.open_source.mem_nhds hy₁) he₁)
+    (Filter.eventually_of_mem (e₂.open_source.mem_nhds hy₂) he₂)
     ((hes₁ _ (e₁.map_source hy₁)).differentiableAt hn0)
     ((hes₂ _ (e₂.map_source hy₂)).differentiableAt hn0) htr
     (Submodule.isClosed_of_finiteDimensional _) (Submodule.isClosed_of_finiteDimensional _)
