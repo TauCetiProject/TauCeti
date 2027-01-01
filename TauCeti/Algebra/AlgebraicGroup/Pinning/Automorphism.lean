@@ -220,7 +220,8 @@ theorem pinnedAutBaseChange_injective (h : Function.Injective P.characterAction)
 
 /-- **Base change of pinned automorphisms along the identity is trivial**: the base change of `σ`
 along `R → R` corresponds to `σ` under the identification `R ⊗[R] H ≅ H`. -/
-@[simp]
+-- Apply before `coe_pinnedAutBaseChange` rewrites the base change of `σ`.
+@[simp↓]
 theorem conjAut_pinnedAutBaseChange_self (σ : P.pinnedAut) :
     (CommHopfAlgCat.baseChangeSelfIso H).conjAut
         (P.pinnedAutBaseChange R σ : Aut (CommHopfAlgCat.baseChange (K := R) H)) =

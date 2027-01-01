@@ -220,7 +220,7 @@ variable {ι X Y ι' X' Y' : Type*} [AddCommGroup X] [AddCommGroup Y] [AddCommGr
 
 include M in
 /-- The Weyl group of the torus of a pinned group does not change under base change. -/
-theorem weylGroup_pinning_baseChange :
+theorem weylGroup_torus_baseChange :
     BialgHom.weylGroup (p.baseChange S).torus.coordinateMap.hom (p.baseChange S).torus.surjective =
       BialgHom.weylGroup p.torus.coordinateMap.hom p.torus.surjective := by
   simp only [Pinning.baseChange_torus]
@@ -244,7 +244,7 @@ with that of the root datum in the same way. -/
 @[simp]
 theorem baseChange_weylGroupEquiv :
     (M.baseChange S).weylGroupEquiv =
-      (MulEquiv.subgroupCongr (M.weylGroup_pinning_baseChange S)).trans M.weylGroupEquiv := by
+      (MulEquiv.subgroupCongr (M.weylGroup_torus_baseChange S)).trans M.weylGroupEquiv := by
   rw [baseChange, copy_weylGroupEquiv, baseChangeOfConnectedSpace_weylGroupEquiv]
   -- Composites of `MulEquiv.subgroupCongr` are equal because they do not change the element.
   rfl

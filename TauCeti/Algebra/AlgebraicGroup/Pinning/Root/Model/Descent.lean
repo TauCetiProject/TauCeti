@@ -19,13 +19,15 @@ spectrum. This file compares the pinned automorphisms of `G` with those of `G_S`
 
 The homomorphism from the pinned automorphisms to the automorphisms of `(P, b)` commutes with base
 change. So if it is surjective over `R`, then it is surjective over `S`, and if moreover pinned
-automorphisms are determined by their action on characters, then base change is a bijection from the
-pinned automorphisms of `G` to those of `G_S`.
+automorphisms are determined by their action on characters, both over `R` and over `S`, then base
+change is a bijection from the pinned automorphisms of `G` to those of `G_S`.
 
-Over a field `k` of characteristic zero these conditions hold by the isomorphism theorem
-(`TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedIso`). For a domain `S`
-which contains `k` this gives the isomorphism theorem for the base changes to `S` of pinned groups
-over `k`, and it shows that every pinned isomorphism between them is defined over `k`.
+Over a field `k` of characteristic zero the homomorphism is surjective by the isomorphism theorem
+(`TauCeti.SplitMaximalTorus.RootModel.existsUnique_isPinnedIso`). Pinned automorphisms are
+determined by their action on characters over `k` and over every domain `S` which contains `k`
+(`TauCeti.Pinning.characterAction_injective`). For such a domain this gives the isomorphism theorem
+for the base changes to `S` of pinned groups over `k`, and it shows that every pinned isomorphism
+between them is defined over `k`.
 
 ## Main results
 
