@@ -15,7 +15,8 @@ import TauCeti.Probability.Process.StoppedValue.Basic
 
 For a path starting in a set `A`, restart the path at each successive disjoint hit of `A`. As long
 as the disjoint hits are finite, the skeleton of the path on `A` consists of the starting points
-of these iterated restarts, and the durations are always their successive restart times.
+of these iterated restarts. The durations are the successive restart times, read as `0`
+when the next restart time is `⊤`.
 This connects the successive disjoint hits with the strong Markov iteration
 `MeasureTheory.Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod`.
 
@@ -191,23 +192,5 @@ theorem durations_eq_disjointRestart (h0 : ω 0 ∈ A) :
       rw [hd, ← Nat.cast_add] at hsucc
       rw [durations_of_eq ht hsucc, Nat.add_sub_cancel, hd, Nat.cast_withTop,
         WithTop.untopD_coe]
-
-/-- If the disjoint hit of `A` with index `k` is finite, then each of the first `k` restart times
-is finite, wherever the path starts. -/
-theorem disjointHits_one_disjointRestart_ne_top {i : ℕ}
-    (h : disjointHits A ω k ≠ ⊤) (hi : i < k) :
-    disjointHits A (disjointRestart A ω i) 1 ≠ ⊤ := by
-  have hi1 : disjointHits A ω (i + 1) ≠ ⊤ :=
-    ne_top_of_le_ne_top h (monotone_disjointHits A ω hi)
-  exact fun htop ↦ hi1 (disjointHits_one_disjointRestart_eq_top_iff.mp htop)
-
-/-- If the path starts in `A` and its `k`-th disjoint hit of `A` is finite, then the `k`-th
-disjoint hit is the sum of the first `k` restart times. -/
-theorem disjointHits_eq_sum_disjointHits_one_disjointRestart (h0 : ω 0 ∈ A)
-    (h : disjointHits A ω k ≠ ⊤) :
-    disjointHits A ω k =
-      (∑ i ∈ Finset.range k, (disjointHits A (disjointRestart A ω i) 1).untopD 0 : ℕ) := by
-  rw [disjointHits_eq_add_sum_durations h, hittingAfter_eq_start h0]
-  simp only [durations_eq_disjointRestart h0, WithTop.coe_zero, zero_add]
 
 end TauCeti.Probability

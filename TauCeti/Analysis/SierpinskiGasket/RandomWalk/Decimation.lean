@@ -26,8 +26,9 @@ level `n + 1` first reaches another vertex of level `n` after a time of law `ν`
 the vertex reached, whose law is one step of the walk of level `n`. Iterating that identity with
 the strong Markov property is the theorem
 `MeasureTheory.Measure.markovChainLaw_map_prodMk_iterate_stoppedValue_eq_prod`. The stopping time
-used there is the first visit to a vertex of level `n` other than the starting point of the path;
-after each restart this is the next disjoint hit of `V_n`.
+used there is the second disjoint hit of `V_n`. Under the walk law started at a vertex of
+level `n`, this almost surely agrees with the first visit to a vertex of `V_n` other than
+the starting point.
 
 ## Main results
 
