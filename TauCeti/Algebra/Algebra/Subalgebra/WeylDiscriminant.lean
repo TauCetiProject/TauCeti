@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Algebra.Subalgebra.Units
 public import TauCeti.Algebra.Group.Units.Conjugation
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Algebra.Subalgebra.Normalizer
 import TauCeti.LinearAlgebra.Determinant.Quotient

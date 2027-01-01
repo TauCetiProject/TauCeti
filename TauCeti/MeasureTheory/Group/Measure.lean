@@ -15,6 +15,8 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.MeasureTheory.Group.Arithmetic
 -- Proof-only: pushing a measure forward along a measurable embedding.
 import TauCeti.MeasureTheory.Measure.AEMeasurable
+-- Proof-only: invariance of a pullback, including an undefined one.
+import TauCeti.MeasureTheory.Measure.Comap
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 -- Proof-only: product-measure factor cancellation.
 import TauCeti.MeasureTheory.Measure.Prod
@@ -341,23 +343,6 @@ theorem measure_sub_pair_add_measure_inter_vadd {E : Type*}
   rw [hpair, ← measure_vadd μ (-x) (K ∩ _), ← hinter,
     measure_union_add_inter _ (hK.const_vadd _), measure_vadd, measure_vadd, two_mul]
 
-/-- Let `f : G → M` intertwine `e : G → G` with a map `φ : M → M` that preserves `μ`, in the sense
-that `f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)`. Then `e` preserves the pullback of `μ` along `f`, also if
-the pullback is undefined, when it is the zero measure. -/
-private theorem map_comap_eq_of_image_preimage {G M : Type*} [MeasurableSpace G]
-    [MeasurableSpace M] {μ : Measure M} {f : G → M} {e : G → G} {φ : M → M} (he : Measurable e)
-    (hφ : Measurable φ) (hμ : μ.map φ = μ) (h : ∀ s, f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)) :
-    (μ.comap f).map e = μ.comap f := by
-  -- Adapted from Mathlib's `Measure.IsMulLeftInvariant.comap`; the new case is the undefined
-  -- pullback.
-  by_cases hc : Function.Injective f ∧ ∀ s, MeasurableSet s → NullMeasurableSet (f '' s) μ
-  · ext s hs
-    rw [Measure.map_apply he hs,
-      Measure.comap_apply₀ _ _ hc.1 hc.2 (hs.preimage he).nullMeasurableSet,
-      Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet, h,
-      ← Measure.map_apply₀ hφ.aemeasurable (hμ.symm ▸ hc.2 s hs), hμ]
-  · rw [Measure.comap_undef hc, Measure.map_zero]
-
 /-- Let `f` be a homomorphism from a group `G` to a monoid `M`. If a measure on `M` is invariant
 under multiplication from the left by the elements `f g`, which are units of `M`, then its pullback
 to `G` is left-invariant. No measurability of `f` is needed: if the pullback is undefined, it is the
@@ -370,7 +355,7 @@ theorem isMulLeftInvariant_comap_of_map_mul_left_eq_self {G M F : Type*} [Group 
     [MeasurableSpace G] [MeasurableMul G] [Monoid M] [MeasurableSpace M] [MeasurableMul M]
     [FunLike F G M] [MonoidHomClass F G M] {μ : Measure M} {f : F}
     (h : ∀ g, μ.map (f g * ·) = μ) : (μ.comap f).IsMulLeftInvariant := by
-  refine ⟨fun g ↦ map_comap_eq_of_image_preimage (measurable_const_mul g)
+  refine ⟨fun g ↦ map_comap_eq_self_of_image_preimage (measurable_const_mul g)
     (measurable_const_mul (f g)) (h g) fun s ↦ ?_⟩
   refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ ⟨g * y, hy, map_mul f g y⟩) ?_
   rintro x ⟨y, hy, hyx⟩
@@ -399,7 +384,7 @@ theorem isMulRightInvariant_comap_of_map_mul_right_eq_self {G M F : Type*} [Grou
     [MeasurableSpace G] [MeasurableMul G] [Monoid M] [MeasurableSpace M] [MeasurableMul M]
     [FunLike F G M] [MonoidHomClass F G M] {μ : Measure M} {f : F}
     (h : ∀ g, μ.map (· * f g) = μ) : (μ.comap f).IsMulRightInvariant := by
-  refine ⟨fun g ↦ map_comap_eq_of_image_preimage (measurable_mul_const g)
+  refine ⟨fun g ↦ map_comap_eq_self_of_image_preimage (measurable_mul_const g)
     (measurable_mul_const (f g)) (h g) fun s ↦ ?_⟩
   refine Subset.antisymm (image_subset_iff.2 fun y hy ↦ ⟨y * g, hy, map_mul f y g⟩) ?_
   rintro x ⟨y, hy, hyx⟩

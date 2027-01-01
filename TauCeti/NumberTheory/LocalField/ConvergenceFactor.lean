@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.NumberTheory.LocalField.Haar.Character
 public import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Haar.UnitGroup
-import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # Form measures on the multiplicative group need convergence factors

@@ -48,6 +48,8 @@ inclusion of a Tychonoff space in its Stone–Čech compactification.
   a topologically inducing map between Borel spaces.
 * `MeasureTheory.Measure.map_comap_of_ae_mem_range`: `(μ.comap f).map f = μ` for an injective map
   `f` inducing the measurable space of its domain, if `μ`-almost every point lies in its range.
+* `MeasureTheory.Measure.map_comap_eq_self_of_image_preimage`: a map `e` preserves the pullback of
+  `μ` along `f` if `f` intertwines it with a map that preserves `μ`.
 * `MeasureTheory.Measure.isFiniteMeasure_comap_subtypeVal`: the pullback of a measure finite on
   compact sets to a compact subspace is finite.
 -/
@@ -148,5 +150,23 @@ instance isFiniteMeasure_comap_subtypeVal {s : Set α} [CompactSpace s] :
   ⟨(comap_apply_le _ _ nullMeasurableSet_univ).trans_lt (by
     rw [image_univ, Subtype.range_coe]
     exact (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top)⟩
+
+/-- Let `f : α → β` intertwine `e : α → α` with a map `φ : β → β` that preserves `μ`, in the sense
+that `f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)` for every set `s`. Then `e` preserves the pullback of `μ` along
+`f`. No hypothesis on `f` is needed for the pullback to be defined: otherwise it is the zero
+measure. -/
+theorem map_comap_eq_self_of_image_preimage {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure β} {f : α → β} {e : α → α} {φ : β → β} (he : Measurable e) (hφ : Measurable φ)
+    (hμ : μ.map φ = μ) (h : ∀ s, f '' (e ⁻¹' s) = φ ⁻¹' (f '' s)) :
+    (μ.comap f).map e = μ.comap f := by
+  -- Adapted from Mathlib's `Measure.IsMulLeftInvariant.comap`; the new case is the undefined
+  -- pullback.
+  by_cases hc : Function.Injective f ∧ ∀ s, MeasurableSet s → NullMeasurableSet (f '' s) μ
+  · ext s hs
+    rw [Measure.map_apply he hs,
+      Measure.comap_apply₀ _ _ hc.1 hc.2 (hs.preimage he).nullMeasurableSet,
+      Measure.comap_apply₀ _ _ hc.1 hc.2 hs.nullMeasurableSet, h,
+      ← Measure.map_apply₀ hφ.aemeasurable (hμ.symm ▸ hc.2 s hs), hμ]
+  · rw [Measure.comap_undef hc, Measure.map_zero]
 
 end MeasureTheory.Measure
