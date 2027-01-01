@@ -233,7 +233,8 @@ theorem IsPotentialOn.exists_ae_eq_mul (h : D.IsPotentialOn W T A) (h' : D.IsPot
   obtain ⟨B, hB⟩ := exists_isGaugeTransformOn (MemWkpLoc.memWkpLoc_one_finrank one_le_two
     (by omega) hg) le_rfl A
   refine hB.congr_ae .rfl .rfl ((ae_restrict_iff' W.isOpen.measurableSet).2 ?_)
-  exact (h.mul_left hd (hg.mono inf_le_right) (hB.mono inf_le_right)).ae_eq h' hW fun i => (hgT i).mono fun x hx hxW hi =>
+  exact (h.mul_left hd (hg.mono inf_le_right) (hB.mono inf_le_right)).ae_eq h' hW fun i =>
+    (hgT i).mono fun x hx hxW hi =>
     (hx hxW hi).symm
 
 /-! ### Patching -/

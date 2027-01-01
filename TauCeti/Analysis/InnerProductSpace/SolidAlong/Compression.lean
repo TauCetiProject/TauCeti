@@ -41,7 +41,8 @@ invertible derivatives, which fixes the points with `t ≤ b` and maps the part 
 its part `{a < t < b'}`. -/
 theorem IsSolidAlong.exists_contDiff_mapsTo {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {c e : E} {Y : Set E}
-    (hY : IsSolidAlong c e Y) (hYb : ∃ q : ℝ, ∀ x ∈ Y, ⟪e, x - c⟫ ≤ q) (he : ‖e‖ = 1) {a b b' : ℝ} (ha : 0 ≤ a)
+    (hY : IsSolidAlong c e Y) (hYb : ∃ q : ℝ, ∀ x ∈ Y, ⟪e, x - c⟫ ≤ q) (he : ‖e‖ = 1)
+    {a b b' : ℝ} (ha : 0 ≤ a)
     (hab : a ≤ b) (hb : b < b') :
     ∃ Φ : E → E, ContDiff ℝ ∞ Φ ∧ (∀ x, (fderiv ℝ Φ x).det ≠ 0) ∧ Function.Injective Φ ∧
       (∀ x, ⟪e, x - c⟫ ≤ b → Φ x = x) ∧
