@@ -42,7 +42,7 @@ every `r` which is not a positive real
 (`TauCeti.IsClassicalElliptic.isUnit_one_sub_smul_of_nonneg`). Hence, for the same sets `R`, the
 inverses `(1 - r P)⁻¹` are weakly parametric without further hypotheses
 (`TauCeti.IsClassicalElliptic.inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`),
-and the resolvent `(1 / r - P)⁻¹` has frequency order `-d` for bounded `R`
+and the resolvent `(1 / r - P)⁻¹` has frequency order `-d` for bounded `R` not containing `0`
 (`TauCeti.IsClassicalElliptic.resolvent_inv_mem_weakParameterPseudodifferentialOperators`).
 
 ## Implementation notes
@@ -66,8 +66,9 @@ applies. No composition theorem for weakly parametric operators is used.
   `smul_inverse_one_sub_smul_mem_weakParameterPseudodifferentialOperators`,
   `resolvent_inv_mem_weakParameterPseudodifferentialOperators`, in the namespace
   `TauCeti.IsClassicalElliptic`: for such a `P` the inverses of `1 - r P` have frequency order `0`,
-  and their multiples by `r`, which are the values of the resolvent at `1 / r`, have frequency order
-  `-d`; the last two are for bounded sets of parameters.
+  and their multiples by `r`, which for `r ≠ 0` are the values of the resolvent at `1 / r`, have
+  frequency order `-d`; the last two are for bounded sets of parameters, and the resolvent statement
+  also assumes `0 ∉ R`.
 
 ## References
 
