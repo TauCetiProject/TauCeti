@@ -224,6 +224,11 @@ private theorem tendsto_fst_coe_snd_prodMk {ι X : Type*} [TopologicalSpace X] {
     (((continuous_coe_real_ereal.tendsto _).comp ((continuous_snd.tendsto _).comp hp)).prodMk_nhds
       hg)
 
+/-- `coprodEquivL` sends the pair `(a, b)` to `a.coprod b`. -/
+private theorem coprodEquivL_mk (a : StrongDual ℝ E) (b : StrongDual ℝ ℝ) :
+    coprodEquivL (𝕜 := ℝ) (S := ℝ) (a, b) = a.coprod b :=
+  ContinuousLinearMap.ext fun q ↦ by rw [coprodEquivL_apply_apply, coprod_apply]
+
 /-- At a point where `f x = α`, `v` is a limiting subgradient of `f` exactly when `(v, -1)` is a
 limiting normal to the epigraph of `f` at `(x, α)`. -/
 theorem mem_limitingSubdiff_iff_coprod_neg_one_mem_limitingNormalCone (hfx : f x = α) :
@@ -237,8 +242,9 @@ theorem mem_limitingSubdiff_iff_coprod_neg_one_mem_limitingNormalCone (hfx : f x
       fun n ↦ (w n).coprod (-1),
       fun n ↦ ⟨(hfin n).le, coprod_neg_one_mem_regularNormalCone (hfin n).symm.symm (hw n)⟩,
       hu.prodMk_nhds (tendsto_toReal_of_tendsto (hfx ▸ hfu)),
-      ((coprodEquivL (𝕜 := ℝ) (E := E) (F := ℝ) (G := ℝ) (S := ℝ)).continuous.tendsto (v, -1)).comp
-        (hwv.prodMk_nhds tendsto_const_nhds)⟩
+      by simpa only [Function.comp_def, coprodEquivL_mk] using
+        ((coprodEquivL (𝕜 := ℝ) (E := E) (F := ℝ) (G := ℝ) (S := ℝ)).continuous.tendsto
+          (v, -1)).comp (hwv.prodMk_nhds tendsto_const_nhds)⟩
   · intro hv
     obtain ⟨-, p, ζ, hpζ, hp, hζ⟩ := mem_limitingNormalCone_iff.1 hv
     have hlam : Tendsto (fun n ↦ ζ n (0, 1)) atTop (𝓝 (-1)) := by
@@ -273,6 +279,7 @@ theorem coprod_zero_mem_limitingNormalCone_of_mem_horizonSubdiff (hfx : f x = α
     simpa only [zero_smul] using hc.smul_const (-1 : StrongDual ℝ ℝ)
   have h := (coprodEquivL (𝕜 := ℝ) (E := E) (F := ℝ) (G := ℝ) (S := ℝ)).continuous.tendsto (v, 0)
     |>.comp (hwv.prodMk_nhds hc')
+  rw [coprodEquivL_mk] at h
   refine h.congr fun n ↦ ContinuousLinearMap.ext fun q ↦ ?_
   rw [Function.comp_apply, ← Prod.smul_mk, map_smul, smul_apply, smul_apply,
     coprodEquivL_apply_apply, coprod_apply]
