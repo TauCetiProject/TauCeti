@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Kernel
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Quotient
 import Mathlib.Algebra.Field.Shrink
+-- Proof-only: the class group is finite, so a ring of `S`-integers is a localization of `𝓞 K`.
+import Mathlib.NumberTheory.NumberField.ClassNumber
 import TauCeti.NumberTheory.NumberField.MennickeSymbol.Trivial
 import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Mennicke
 import TauCeti.NumberTheory.NumberField.SpecialLinearGroup.RelativeElementary
@@ -187,7 +188,7 @@ theorem congruenceKernel_eq_bot_iff_of_isLocalization {A : Type*} [CommRing A]
   by_contra! hK
   -- `K` is totally complex and `A` is isomorphic to `𝓞 K`
   have : IsTotallyComplex K := ⟨fun w ↦ InfinitePlace.not_isReal_iff_isComplex.1 (hK.1 w)⟩
-  have hM := IsLocalization.le_isUnit_submonoid_of_forall_map_ne_top
+  have hM := IsLocalization.le_isUnitSubmonoid_of_forall_map_ne_top
     (RingOfIntegers.not_isField K) M A hK.2
   let e := IsLocalization.atUnits (𝓞 K) M hM (S := A)
   exact congruenceKernel_ringOfIntegers_ne_bot (by lia) K

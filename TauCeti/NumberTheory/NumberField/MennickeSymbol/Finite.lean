@@ -56,7 +56,7 @@ theorem finite_mennickeGroup : Finite (MennickeGroup I) := by
   · have := subsingleton_mennickeGroup M (.inr hv) (I := I)
     infer_instance
   -- no prime of `𝓞 K` is inverted, so `A` is isomorphic to `𝓞 K`
-  have hM := IsLocalization.le_isUnit_submonoid_of_forall_map_ne_top
+  have hM := IsLocalization.le_isUnitSubmonoid_of_forall_map_ne_top
     (RingOfIntegers.not_isField K) M A (not_exists.1 hv)
   let e := IsLocalization.atUnits (𝓞 K) M hM (S := A)
   have : IsLocalization.Away (1 : 𝓞 K) (𝓞 K) :=

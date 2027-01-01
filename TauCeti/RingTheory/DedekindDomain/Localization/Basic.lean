@@ -29,7 +29,7 @@ is not a field.
 
 * `TauCeti.IsLocalization.isDedekindDomain_of_nontrivial`: a nontrivial localization of a
   Dedekind domain is a Dedekind domain.
-* `TauCeti.IsLocalization.le_isUnit_submonoid_of_forall_map_ne_top`: a localization in which no
+* `TauCeti.IsLocalization.le_isUnitSubmonoid_of_forall_map_ne_top`: a localization in which no
   nonzero prime becomes the unit ideal inverts only units.
 -/
 
@@ -52,7 +52,7 @@ theorem isDedekindDomain_of_nontrivial : IsDedekindDomain B :=
 
 /-- If `B` is the localization at `M` of a commutative ring `A` that is not a field, and no nonzero
 prime of `A` generates the unit ideal of `B`, then every element of `M` is already a unit of `A`. -/
-theorem le_isUnit_submonoid_of_forall_map_ne_top {A : Type*} [CommRing A] (hA : ¬ IsField A)
+theorem le_isUnitSubmonoid_of_forall_map_ne_top {A : Type*} [CommRing A] (hA : ¬ IsField A)
     (M : Submonoid A) (B : Type*) [CommRing B] [Algebra A B] [IsLocalization M B]
     (h : ∀ v : HeightOneSpectrum A, v.asIdeal.map (algebraMap A B) ≠ ⊤) :
     M ≤ IsUnit.submonoid A := fun s hs ↦ by
