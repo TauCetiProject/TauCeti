@@ -51,9 +51,10 @@ quasipolynomial whose period divides two; those consequences are not proved in t
 * Both lemmas were formalized before for the labels `Fin n`, as `cfSet_equalLineSumMonoid` and
   `cfSet_symEqualLineSumMonoid_subset` in `EnumerativeCombinatorics/Polyhedral/MagicSquare.lean` of
   <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
-  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`). The proof of the second lemma follows the same
-  argument; the first is deduced here from the generation of the magic squares by the permutation
-  matrices.
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`). The proofs here that the permutation
+  matrices are completely fundamental and of the second lemma follow the same argument; that there
+  are no other completely fundamental magic squares is deduced here from the generation of the magic
+  squares by the permutation matrices.
 -/
 
 public section
