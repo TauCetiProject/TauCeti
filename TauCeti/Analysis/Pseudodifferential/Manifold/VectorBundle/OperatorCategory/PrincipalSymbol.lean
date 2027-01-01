@@ -33,9 +33,11 @@ these morphisms.
   principal symbol of such an isomorphism is bijective on any manifold,
   `TauCeti.PseudodifferentialCat.bijective_fullSymbolPrincipalSymbol_of_iso`), and every
   smooth homogeneous symbol with this property is the principal symbol of such an isomorphism. The
-  condition on the order of the inverse cannot be dropped: for an operator `D` of order `1` on `X`,
-  the operator `[[1, D], [0, 1]]` of order `1` on `X ⊕ X` has the inverse `[[1, -D], [0, 1]]`, but
-  its principal symbol of order `1` is nilpotent.
+  principal symbol of the inverse is the fibrewise inverse
+  (`TauCeti.PseudodifferentialCat.fullSymbolPrincipalSymbol_inv`). The condition on the order
+  of the inverse cannot be dropped: for an operator `D` of order `1` on `X`, the operator
+  `[[1, D], [0, 1]]` of order `1` on `X ⊕ X` has the inverse `[[1, -D], [0, 1]]`, but its principal
+  symbol of order `1` is nilpotent.
 * **One bundle.** For `X = Y` this is the principal symbol of the full symbol algebra
   (`TauCeti.PseudodifferentialCat.sectionClassicalFullSymbolPrincipalSymbol_fullSymbolEndAlgEquiv`).
 
@@ -65,47 +67,52 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
 
 /-! ### The principal symbol of a full symbol -/
 
-/-- The principal symbol map `Ψ^m(X, Y) → S^m_hom(T*M \ 0; Hom(X, Y))` on morphisms. -/
-private def homPrincipalSymbol (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
+/-- The principal symbol of the morphisms of order `m`, as a linear map on `homOfOrder m X Y`. -/
+def homPrincipalSymbol (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
     homOfOrder m X Y →ₗ[ℂ]
       sectionHomogeneousCotangentSymbols n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m :=
   sectionClassicalPrincipalSymbolLinearMap n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m ∘ₗ
     (toLinearMapLM X Y).restrict fun f hf ↦ by
       rwa [toLinearMapLM_apply, ← mem_homOfOrder_iff]
 
-private theorem homPrincipalSymbol_apply {f : homOfOrder m X Y} :
-    homPrincipalSymbol m X Y f =
-      sectionClassicalPrincipalSymbolLinearMap n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m
-        ⟨f.val.toLinearMap, mem_homOfOrder_iff.1 f.property⟩ := by
-  rw [homPrincipalSymbol, LinearMap.comp_apply, LinearMap.restrict_apply]
-  simp only [toLinearMapLM_apply]
+@[simp]
+theorem coe_homPrincipalSymbol_apply (f : homOfOrder m X Y) :
+    (homPrincipalSymbol m X Y f).val = sectionClassicalPrincipalSymbol m f.val.toLinearMap := by
+  rw [homPrincipalSymbol, LinearMap.comp_apply, coe_sectionClassicalPrincipalSymbolLinearMap_apply,
+    LinearMap.coe_restrict_apply, toLinearMapLM_apply]
 
-/-- The principal symbol map vanishes exactly on the operators of order `m - 1`. -/
-private theorem homPrincipalSymbol_eq_zero_iff {f : homOfOrder m X Y} :
+/-- **The principal symbol of order `m` vanishes exactly on the operators of order `m - 1`.** -/
+theorem homPrincipalSymbol_eq_zero_iff {f : homOfOrder m X Y} :
     homPrincipalSymbol m X Y f = 0 ↔ f.val ∈ homOfOrder (m - 1) X Y := by
-  rw [homPrincipalSymbol_apply, ← LinearMap.mem_ker,
-    ker_sectionClassicalPrincipalSymbolLinearMap, Submodule.mem_comap, Submodule.subtype_apply]
-  exact mem_homOfOrder_iff.symm
-
-private theorem ker_submoduleMap_fullSymbol_le :
-    LinearMap.ker (((fullSymbol n M).mapLinearMap ℂ).submoduleMap (homOfOrder m X Y)) ≤
-      LinearMap.ker (homPrincipalSymbol m X Y) := by
-  intro f hf
-  have hf' : (fullSymbol n M).map f.val = 0 := congrArg Subtype.val (LinearMap.mem_ker.1 hf)
-  rw [LinearMap.mem_ker, homPrincipalSymbol_eq_zero_iff]
-  exact mem_smoothingIdeal_hom_iff_forall_mem_homOfOrder.1
-    ((smoothingIdeal n M).quotientFunctor_map_eq_zero_iff.1 hf') _
+  rw [← Submodule.coe_eq_zero, coe_homPrincipalSymbol_apply, mem_homOfOrder_iff,
+    ← sectionClassicalPrincipalSymbol_eq_zero_iff (mem_homOfOrder_iff.1 f.property)]
+  simp only [funext_iff, Pi.zero_apply]
 
 /-- The **principal symbol of a full symbol of order `m`**: the map
 `σ_m : S^m(X, Y) → S^m_hom(T*M \ 0; Hom(X, Y))` induced by the principal symbol of the operators of
-order `m` between two bundles. -/
+order `m`. -/
 def fullSymbolPrincipalSymbol (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
     fullSymbolsOfOrder m X Y →ₗ[ℂ]
       sectionHomogeneousCotangentSymbols n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m :=
-  (((fullSymbol n M).mapLinearMap ℂ).submoduleMap (homOfOrder m X Y)).liftOfSurjective
-      (LinearMap.submoduleMap_surjective _ _)
-      ⟨homPrincipalSymbol m X Y, ker_submoduleMap_fullSymbol_le⟩ ∘ₗ
-    (LinearEquiv.ofEq _ _ fullSymbolsOfOrder_eq_map).toLinearMap
+  (fullSymbolLinearMap m X Y).liftOfSurjective fullSymbolLinearMap_surjective
+    ⟨homPrincipalSymbol m X Y, fun _ hf ↦ homPrincipalSymbol_eq_zero_iff.2 <|
+      mem_smoothingIdeal_hom_iff_forall_mem_homOfOrder.1 (fullSymbolLinearMap_eq_zero_iff.1 hf) _⟩
+
+/-- The principal symbol of the full symbol of `f` is the principal symbol of `f`. -/
+@[simp]
+theorem fullSymbolPrincipalSymbol_fullSymbolLinearMap (f : homOfOrder m X Y) :
+    fullSymbolPrincipalSymbol m X Y (fullSymbolLinearMap m X Y f) = homPrincipalSymbol m X Y f :=
+  LinearMap.equivOfSurjective_apply _ _
+
+/-- The principal symbol of a full symbol `a` of order `m` is the principal symbol of any operator
+of order `m` with full symbol `a`. -/
+theorem coe_fullSymbolPrincipalSymbol_eq {a : fullSymbolsOfOrder m X Y} {f : X ⟶ Y}
+    (hf : f ∈ homOfOrder m X Y) (hfa : (fullSymbol n M).map f = a.val) :
+    (fullSymbolPrincipalSymbol m X Y a).val =
+      sectionClassicalPrincipalSymbol m f.toLinearMap := by
+  obtain rfl : fullSymbolLinearMap m X Y ⟨f, hf⟩ = a :=
+    Subtype.ext ((coe_fullSymbolLinearMap_apply _).trans hfa)
+  rw [fullSymbolPrincipalSymbol_fullSymbolLinearMap, coe_homPrincipalSymbol_apply]
 
 /-- The principal symbol of the full symbol of an operator `f` is the principal symbol of `f`. -/
 @[simp]
@@ -114,9 +121,9 @@ theorem fullSymbolPrincipalSymbol_map {f : X ⟶ Y}
     fullSymbolPrincipalSymbol m X Y ⟨(fullSymbol n M).map f, hf⟩ =
       sectionClassicalPrincipalSymbolLinearMap n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m
         ⟨f.toLinearMap, mem_homOfOrder_iff.1 (fullSymbol_map_mem_fullSymbolsOfOrder_iff.1 hf)⟩ :=
-  (LinearMap.equivOfSurjective_apply (LinearMap.submoduleMap_surjective _ _)
-    ker_submoduleMap_fullSymbol_le
-    (m := ⟨f, fullSymbol_map_mem_fullSymbolsOfOrder_iff.1 hf⟩)).trans homPrincipalSymbol_apply
+  Subtype.ext <| by
+    rw [coe_sectionClassicalPrincipalSymbolLinearMap_apply,
+      coe_fullSymbolPrincipalSymbol_eq (fullSymbol_map_mem_fullSymbolsOfOrder_iff.1 hf) rfl]
 
 /-- The principal symbol of a full symbol vanishes at the zero covector. -/
 @[simp]
@@ -131,10 +138,9 @@ theorem fullSymbolPrincipalSymbol_zero_covector (a : fullSymbolsOfOrder m X Y) (
 /-- **The principal symbol vanishes exactly on the full symbols of order `m - 1`.** -/
 theorem fullSymbolPrincipalSymbol_eq_zero_iff {a : fullSymbolsOfOrder m X Y} :
     fullSymbolPrincipalSymbol m X Y a = 0 ↔ a.val ∈ fullSymbolsOfOrder (m - 1) X Y := by
-  obtain ⟨_, ha⟩ := a
-  obtain ⟨f, hf, rfl⟩ := mem_fullSymbolsOfOrder_iff.1 ha
-  rw [fullSymbolPrincipalSymbol_map, ← homPrincipalSymbol_apply (f := ⟨f, hf⟩),
-    homPrincipalSymbol_eq_zero_iff, fullSymbol_map_mem_fullSymbolsOfOrder_iff]
+  obtain ⟨f, rfl⟩ := fullSymbolLinearMap_surjective a
+  rw [fullSymbolPrincipalSymbol_fullSymbolLinearMap, homPrincipalSymbol_eq_zero_iff,
+    coe_fullSymbolLinearMap_apply, fullSymbol_map_mem_fullSymbolsOfOrder_iff]
 
 /-- **Exactness in the middle** of the principal symbol sequence
 `0 → S^(m - 1)(X, Y) → S^m(X, Y) → S^m_hom(T*M \ 0; Hom(X, Y)) → 0`. -/
@@ -176,6 +182,7 @@ theorem fullSymbolPrincipalSymbol_id (x : M)
 /-- **The principal symbol is multiplicative**: for full symbols `a : X ⟶ Y` of order `m` and
 `b : Y ⟶ Z` of order `m'`, `σ_{m + m'}(a ≫ b)(x, ξ) = σ_{m'}(b)(x, ξ) ∘ σ_m(a)(x, ξ)`. The order
 of the composition is a variable `k = m + m'`. -/
+@[simp]
 theorem fullSymbolPrincipalSymbol_comp (a : fullSymbolsOfOrder m X Y)
     (b : fullSymbolsOfOrder m' Y Z) (hk : m + m' = k) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
@@ -233,6 +240,22 @@ theorem bijective_fullSymbolPrincipalSymbol_of_iso (a : fullSymbolsOfOrder m X Y
   exact Function.bijective_iff_has_inverse.2
     ⟨_, LinearMap.congr_fun h₁, LinearMap.congr_fun h₂⟩
 
+/-- **The principal symbol of the inverse is the fibrewise inverse.** If an isomorphism `e` in the
+full symbol category has order `m` and its inverse has order `-m`, then
+`σ_{-m}(e⁻¹)(x, ξ) = σ_m(e)(x, ξ)⁻¹`. -/
+theorem fullSymbolPrincipalSymbol_inv {e : (fullSymbol n M).obj X ≅ (fullSymbol n M).obj Y}
+    (he : e.hom ∈ fullSymbolsOfOrder m X Y) (he' : e.inv ∈ fullSymbolsOfOrder (-m) Y X) :
+    (fullSymbolPrincipalSymbol (-m) Y X ⟨e.inv, he'⟩).val =
+      sectionSymbolInverse (fullSymbolPrincipalSymbol m X Y ⟨e.hom, he⟩).val := by
+  ext x ξ : 2
+  by_cases hξ : ξ = 0
+  · rw [hξ, sectionSymbolInverse_zero_covector, fullSymbolPrincipalSymbol_zero_covector]
+  · rw [← LinearMap.comp_id ((fullSymbolPrincipalSymbol (-m) Y X ⟨e.inv, he'⟩).val x ξ),
+      ← self_comp_sectionSymbolInverse hξ
+        (bijective_fullSymbolPrincipalSymbol_of_iso ⟨e.hom, he⟩ e rfl he' x ξ hξ),
+      ← LinearMap.comp_assoc, fullSymbolPrincipalSymbol_comp_eq_id ⟨e.hom, he⟩ ⟨e.inv, he'⟩
+        (add_neg_cancel m) e.hom_inv_id x hξ, LinearMap.id_comp]
+
 /-- **Isomorphisms are detected by the principal symbol.** On a σ-compact manifold, a full symbol
 `a` of order `m` between two bundles is an isomorphism whose inverse has order `-m` exactly when its
 principal symbol is bijective at every nonzero covector. -/
@@ -264,27 +287,28 @@ theorem exists_iso_fullSymbolPrincipalSymbol_eq [SigmaCompactSpace M]
 
 /-! ### The endomorphisms of one bundle -/
 
-/-- **The identification with the full symbol algebra preserves principal symbols.** For an
-endomorphism of order `m` of a bundle `X` in the full symbol category, the principal symbol of the
-corresponding element of the full symbol algebra is its principal symbol. -/
+/-- **The identification with the full symbol algebra preserves principal symbols.** The principal
+symbol of an endomorphism of a bundle of order `m` in the full symbol category is that of the
+corresponding element of the full symbol algebra. -/
+@[simp]
 theorem sectionClassicalFullSymbolPrincipalSymbol_fullSymbolEndAlgEquiv
-    {a : End ((fullSymbol n M).obj X)} (ha : a.asHom ∈ fullSymbolsOfOrder m X X) :
+    {a : End ((fullSymbol n M).obj X)} (ha : fullSymbolEndAlgEquiv X a ∈
+      sectionClassicalFullSymbolsOfOrder n M X.ModelFiber X.Fiber m) :
     sectionClassicalFullSymbolPrincipalSymbol n M X.ModelFiber X.Fiber m
-      ⟨fullSymbolEndAlgEquiv X a,
-        fullSymbolEndAlgEquiv_mem_sectionClassicalFullSymbolsOfOrder_iff.2 ha⟩ =
-      fullSymbolPrincipalSymbol m X X ⟨a.asHom, ha⟩ := by
-  obtain ⟨f, hf, hfa⟩ := mem_fullSymbolsOfOrder_iff.1 ha
+      ⟨fullSymbolEndAlgEquiv X a, ha⟩ = fullSymbolPrincipalSymbol m X X
+        ⟨a.asHom, fullSymbolEndAlgEquiv_mem_sectionClassicalFullSymbolsOfOrder_iff.1 ha⟩ := by
+  obtain ⟨f, hf, hfa⟩ := mem_fullSymbolsOfOrder_iff.1
+    (fullSymbolEndAlgEquiv_mem_sectionClassicalFullSymbolsOfOrder_iff.1 ha)
   obtain rfl : End.of ((fullSymbol n M).map f) = a := End.ext hfa
-  have h : (⟨fullSymbolEndAlgEquiv X (End.of ((fullSymbol n M).map f)),
-      fullSymbolEndAlgEquiv_mem_sectionClassicalFullSymbolsOfOrder_iff.2 ha⟩ :
-        sectionClassicalFullSymbolsOfOrder n M X.ModelFiber X.Fiber m) =
-      sectionClassicalFullSymbolLinearMap n M X.ModelFiber X.Fiber m
-        ⟨f.toLinearMap, mem_homOfOrder_iff.1 hf⟩ := by
-    refine Subtype.ext <| (fullSymbolEndAlgEquiv_of_map f).trans ?_
-    rw [coe_sectionClassicalFullSymbolLinearMap_apply]
-    exact congrArg _ (Subtype.ext (coe_endAlgEquiv_apply _))
-  rw [h, sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolLinearMap]
-  exact (fullSymbolPrincipalSymbol_map _).symm
+  refine Subtype.ext (Eq.trans ?_ (coe_fullSymbolPrincipalSymbol_eq hf rfl).symm)
+  rw [← coe_sectionClassicalPrincipalSymbolLinearMap_apply
+      ⟨f.toLinearMap, mem_homOfOrder_iff.1 hf⟩,
+    ← sectionClassicalFullSymbolPrincipalSymbol_sectionClassicalFullSymbolLinearMap]
+  refine congrArg (fun b ↦ (sectionClassicalFullSymbolPrincipalSymbol _ _ _ _ m b).val)
+    (Subtype.ext ?_)
+  rw [coe_sectionClassicalFullSymbolLinearMap_apply]
+  exact (fullSymbolEndAlgEquiv_of_map f).trans
+    (congrArg _ (Subtype.ext (coe_endAlgEquiv_apply _)))
 
 end PseudodifferentialCat
 
