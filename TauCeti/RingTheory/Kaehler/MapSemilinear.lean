@@ -57,6 +57,12 @@ outside the `letI` scope.
 * `KaehlerDifferential.nonempty_linearEquiv_pi_of_algEquiv`: freeness of the Kähler
   differentials on a given index type passes along an algebra isomorphism.
 * `KaehlerDifferential.mapSemilinearOfRingHom_D`: `mapSemilinearOfRingHom f g hg (D x) = D (g x)`.
+* `KaehlerDifferential.mapSemilinearOfRingHom_id`, `mapSemilinearOfRingHom_id_apply`: the identity
+  square acts as the identity.
+* `KaehlerDifferential.mapSemilinearOfRingHom_comp_apply`, `mapSemilinearOfRingHom_comp`:
+  compatibility with composition of commutative squares.
+* `KaehlerDifferential.mapSemilinearOfRingHom_toRingHom`: along the identity on the base ring it
+  agrees with `mapSemilinear`.
 * `KaehlerDifferential.mapSemilinearOfRingHom_algebraMap_apply`: on a commutative square of
   algebras it agrees with Mathlib's `KaehlerDifferential.map`.
 
@@ -64,7 +70,7 @@ outside the `letI` scope.
 
 Ported from the AINTLIB `HasseWeil` project (Apache-2.0), revision `513e83879e2f`, file
 `HasseWeil/Auxiliary/PullbackKaehler.lean`, declarations `AlgHom.pullbackKaehler`,
-`PullbackKaehler_D`, `pullbackKaehler_smul_R`, `pullbackKaehler_smul_S`, `pullbackKaehler_comp`
+`pullbackKaehler_D`, `pullbackKaehler_smul_R`, `pullbackKaehler_smul_S`, `pullbackKaehler_comp`
 and `pullbackKaehler_id`. The source treats an endomorphism of a fixed `S`, exports an
 `AddMonoidHom` with hand-stated semilinearity lemmas, and builds the map from scratch through a
 public `TwistedKaehler` module; here the map is generalised to an arbitrary `R`-algebra
@@ -78,6 +84,100 @@ namespace KaehlerDifferential
 
 public section
 
+section RingHom
+
+variable {R R' A B : Type*} [CommRing R] [CommRing R'] [CommRing A] [Algebra R A]
+  [CommRing B] [Algebra R' B]
+
+/-- Mathlib's `KaehlerDifferential.map` along a commutative square `(f, g)` of ring homomorphisms,
+packaged as a `g`-semilinear map so no local `Algebra` instances leak into public signatures. -/
+noncomputable def mapSemilinearOfRingHom (f : R →+* R') (g : A →+* B)
+    (hg : g.comp (algebraMap R A) = (algebraMap R' B).comp f) : Ω[A⁄R] →ₛₗ[g] Ω[B⁄R'] :=
+  let : Algebra R R' := f.toAlgebra
+  let : Algebra A B := g.toAlgebra
+  let : Algebra R B := (g.comp (algebraMap R A)).toAlgebra
+  have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower R R' B := IsScalarTower.of_algebraMap_eq' hg
+  (KaehlerDifferential.map R R' A B).toSemilinearMapOfCompHom fun a x ↦
+    (IsScalarTower.algebraMap_smul B a x).symm
+
+/-- `mapSemilinearOfRingHom` sends `D x` to `D (g x)`. -/
+@[simp]
+theorem mapSemilinearOfRingHom_D (f : R →+* R') (g : A →+* B)
+    (hg : g.comp (algebraMap R A) = (algebraMap R' B).comp f) (x : A) :
+    mapSemilinearOfRingHom f g hg (D R A x) = D R' B (g x) := by
+  let : Algebra R R' := f.toAlgebra
+  let : Algebra A B := g.toAlgebra
+  let : Algebra R B := (g.comp (algebraMap R A)).toAlgebra
+  have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' rfl
+  have : IsScalarTower R R' B := IsScalarTower.of_algebraMap_eq' hg
+  rw [mapSemilinearOfRingHom,
+    congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) (D R A x)]
+  exact KaehlerDifferential.map_D R R' A B x
+
+/-- Along the identity square, `mapSemilinearOfRingHom` is the identity map. -/
+theorem mapSemilinearOfRingHom_id :
+    (mapSemilinearOfRingHom (RingHom.id R) (RingHom.id A) rfl : Ω[A⁄R] →ₗ[A] Ω[A⁄R]) =
+      LinearMap.id :=
+  LinearMap.ext_on_range (span_range_derivation R A) fun x ↦ by simp
+
+/-- Along the identity square, `mapSemilinearOfRingHom` fixes every differential. -/
+@[simp]
+theorem mapSemilinearOfRingHom_id_apply (ω : Ω[A⁄R]) :
+    mapSemilinearOfRingHom (RingHom.id R) (RingHom.id A) rfl ω = ω :=
+  DFunLike.congr_fun mapSemilinearOfRingHom_id ω
+
+/-- Functoriality of `mapSemilinearOfRingHom` under composition of commutative squares. -/
+theorem mapSemilinearOfRingHom_comp {R'' C : Type*} [CommRing R''] [CommRing C] [Algebra R'' C]
+    {f : R →+* R'} {f' : R' →+* R''} {g : A →+* B} {g' : B →+* C} {g'' : A →+* C}
+    [RingHomCompTriple g g' g'']
+    (hg : g.comp (algebraMap R A) = (algebraMap R' B).comp f)
+    (hg' : g'.comp (algebraMap R' B) = (algebraMap R'' C).comp f') :
+    mapSemilinearOfRingHom (f'.comp f) g''
+      (by rw [← RingHomCompTriple.comp_eq (σ₁₂ := g) (σ₂₃ := g'), RingHom.comp_assoc, hg,
+        ← RingHom.comp_assoc, hg', RingHom.comp_assoc]) =
+      (mapSemilinearOfRingHom f' g' hg').comp (mapSemilinearOfRingHom f g hg) :=
+  LinearMap.ext_on_range (span_range_derivation R A) fun x ↦ by
+    rw [LinearMap.comp_apply, mapSemilinearOfRingHom_D, mapSemilinearOfRingHom_D,
+      mapSemilinearOfRingHom_D, ← RingHomCompTriple.comp_eq (σ₁₂ := g) (σ₂₃ := g'),
+      RingHom.comp_apply]
+
+/-- Pointwise functoriality of `mapSemilinearOfRingHom` under composition of commutative
+squares. -/
+@[simp]
+theorem mapSemilinearOfRingHom_comp_apply {R'' C : Type*} [CommRing R''] [CommRing C]
+    [Algebra R'' C] {f : R →+* R'} {f' : R' →+* R''} {g : A →+* B} {g' : B →+* C}
+    (hg : g.comp (algebraMap R A) = (algebraMap R' B).comp f)
+    (hg' : g'.comp (algebraMap R' B) = (algebraMap R'' C).comp f') (ω : Ω[A⁄R]) :
+    mapSemilinearOfRingHom (f'.comp f) (g'.comp g)
+      (by rw [RingHom.comp_assoc, hg, ← RingHom.comp_assoc, hg', RingHom.comp_assoc]) ω =
+      mapSemilinearOfRingHom f' g' hg' (mapSemilinearOfRingHom f g hg ω) := by
+  let : RingHomCompTriple g g' (g'.comp g) := ⟨rfl⟩
+  exact DFunLike.congr_fun (mapSemilinearOfRingHom_comp hg hg') ω
+
+/-- On a commutative square of algebras, `mapSemilinearOfRingHom` agrees with Mathlib's
+`KaehlerDifferential.map`. -/
+@[simp]
+theorem mapSemilinearOfRingHom_algebraMap_apply [Algebra R R'] [Algebra A B] [Algebra R B]
+    [IsScalarTower R A B] [IsScalarTower R R' B] (ω : Ω[A⁄R]) :
+    mapSemilinearOfRingHom (algebraMap R R') (algebraMap A B)
+      (by rw [← IsScalarTower.algebraMap_eq R A B, IsScalarTower.algebraMap_eq R R' B]) ω =
+      KaehlerDifferential.map R R' A B ω := by
+  let ψ : Ω[A⁄R] →ₛₗ[algebraMap A B] Ω[B⁄R'] :=
+    (KaehlerDifferential.map R R' A B).toSemilinearMapOfCompHom fun a x ↦
+      (IsScalarTower.algebraMap_smul B a x).symm
+  have h : mapSemilinearOfRingHom (algebraMap R R') (algebraMap A B)
+      (by rw [← IsScalarTower.algebraMap_eq R A B, IsScalarTower.algebraMap_eq R R' B]) = ψ :=
+    LinearMap.ext_on_range (span_range_derivation R A) fun x ↦ by
+      rw [mapSemilinearOfRingHom_D]
+      dsimp only [ψ]
+      rw [congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) (D R A x)]
+      exact (KaehlerDifferential.map_D R R' A B x).symm
+  exact (LinearMap.congr_fun h ω).trans
+    (congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) ω)
+
+end RingHom
+
 section AlgHom
 
 variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
@@ -87,24 +187,22 @@ variable {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
 characterised by `mapSemilinear f (D x) = D (f x)`. It is `f`-semilinear:
 `mapSemilinear f (a • ω) = f a • mapSemilinear f ω` (`mapSemilinear_smul`).
 
-This is `KaehlerDifferential.map` under the local `Algebra A B` structure induced by `f`,
-repackaged semilinearly so that the statement survives outside that instance's scope. -/
+This specializes `mapSemilinearOfRingHom` along the identity on `R`. -/
 noncomputable def mapSemilinear (f : A →ₐ[R] B) : Ω[A⁄R] →ₛₗ[f.toRingHom] Ω[B⁄R] :=
-  letI : Algebra A B := f.toRingHom.toAlgebra
-  letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
-  { toFun := KaehlerDifferential.map R R A B
-    map_add' := map_add _
-    map_smul' := fun a ω => by
-      -- The `A`-action induced by `f` on the target unfolds to acting through `f`.
-      rw [LinearMap.map_smul]
-      exact (IsScalarTower.algebraMap_smul B a (KaehlerDifferential.map R R A B ω)).symm }
+  mapSemilinearOfRingHom (RingHom.id R) f.toRingHom
+    (f.comp_algebraMap.trans (RingHom.comp_id _).symm)
+
+/-- Along the identity on the base ring, `mapSemilinearOfRingHom` for an `R`-algebra
+homomorphism `f : A →ₐ[R] B` equals `mapSemilinear f`. -/
+theorem mapSemilinearOfRingHom_toRingHom (f : A →ₐ[R] B)
+    (hf : f.toRingHom.comp (algebraMap R A) = (algebraMap R B).comp (RingHom.id R)) :
+    mapSemilinearOfRingHom (RingHom.id R) f.toRingHom hf = mapSemilinear f :=
+  (rfl)
 
 /-- `mapSemilinear f` sends `D x` to `D (f x)`. -/
 @[simp]
 theorem mapSemilinear_D (f : A →ₐ[R] B) (x : A) : mapSemilinear f (D R A x) = D R B (f x) :=
-  letI : Algebra A B := f.toRingHom.toAlgebra
-  letI : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' f.comp_algebraMap.symm
-  KaehlerDifferential.map_D R R A B x
+  mapSemilinearOfRingHom_D (RingHom.id R) f.toRingHom _ x
 
 /-- The semilinearity law of `mapSemilinear`, stated with `f` applied rather than
 `f.toRingHom`.
@@ -120,8 +218,7 @@ theorem mapSemilinear_smul (f : A →ₐ[R] B) (a : A) (ω : Ω[A⁄R]) :
 /-- The map along the identity is the identity, as (plainly linear) maps. -/
 theorem mapSemilinear_id :
     (mapSemilinear (AlgHom.id R A) : Ω[A⁄R] →ₗ[A] Ω[A⁄R]) = LinearMap.id :=
-  LinearMap.ext_on (span_range_derivation R A) <| by
-    rintro _ ⟨x, rfl⟩; exact mapSemilinear_D _ x
+  mapSemilinearOfRingHom_id
 
 /-- The map along the identity fixes every differential. -/
 @[simp]
@@ -130,10 +227,9 @@ theorem mapSemilinear_id_apply (ω : Ω[A⁄R]) : mapSemilinear (AlgHom.id R A) 
 
 /-- Functoriality of `mapSemilinear`, at map level. -/
 theorem mapSemilinear_comp (f : B →ₐ[R] C) (g : A →ₐ[R] B) :
-    mapSemilinear (f.comp g) = (mapSemilinear f).comp (mapSemilinear g) :=
-  LinearMap.ext_on (span_range_derivation R A) <| by
-    rintro _ ⟨x, rfl⟩
-    rw [mapSemilinear_D, LinearMap.comp_apply, mapSemilinear_D, mapSemilinear_D, AlgHom.comp_apply]
+    mapSemilinear (f.comp g) = (mapSemilinear f).comp (mapSemilinear g) := by
+  let : RingHomCompTriple g.toRingHom f.toRingHom (f.comp g).toRingHom := ⟨rfl⟩
+  exact mapSemilinearOfRingHom_comp (f := RingHom.id R) (f' := RingHom.id R) _ _
 
 /-- `mapSemilinear` is functorial: mapping along `f.comp g` is mapping along `g`, then along
 `f`. -/
@@ -218,76 +314,10 @@ theorem nonempty_linearEquiv_pi_of_algEquiv {ι : Type*} (e : A ≃ₐ[R] B)
 homomorphisms. -/
 @[simp]
 theorem mapSemilinear_toAlgHom_apply [Algebra A B] [IsScalarTower R A B] (ω : Ω[A⁄R]) :
-    mapSemilinear (IsScalarTower.toAlgHom R A B) ω = KaehlerDifferential.map R R A B ω := by
-  -- Unlike the identity and composition laws this cannot be proved at map level: the two sides
-  -- are semilinear over `algebraMap A B` and linear over `A`, i.e. the same function at different
-  -- types, so `LinearMap.ext_on` has no equation to prove. Hence the induction.
-  induction (span_range_derivation R A ▸ Submodule.mem_top :
-      ω ∈ Submodule.span A (Set.range (D R A))) using Submodule.span_induction with
-  | mem ω hω =>
-    obtain ⟨x, rfl⟩ := hω
-    rw [mapSemilinear_D, KaehlerDifferential.map_D, IsScalarTower.toAlgHom_apply]
-  | zero => rw [map_zero, map_zero]
-  | add ω₁ ω₂ _ _ ih₁ ih₂ => rw [map_add, map_add, ih₁, ih₂]
-  | smul a ω _ ih =>
-    rw [mapSemilinear_smul, LinearMap.map_smul, ih]
-    exact IsScalarTower.algebraMap_smul B a _
+    mapSemilinear (IsScalarTower.toAlgHom R A B) ω = KaehlerDifferential.map R R A B ω :=
+  mapSemilinearOfRingHom_algebraMap_apply (R := R) (R' := R) (A := A) (B := B) ω
 
 end AlgHom
-
-section RingHom
-
-variable {R R' A B : Type*} [CommRing R] [CommRing R'] [CommRing A] [Algebra R A]
-  [CommRing B] [Algebra R' B]
-
-/-- Mathlib's `KaehlerDifferential.map` along a commutative square `(f, g)` of ring homomorphisms,
-packaged as a `g`-semilinear map so no local `Algebra` instances leak into public signatures. -/
-noncomputable def mapSemilinearOfRingHom (f : R →+* R') (g : A →+* B)
-    (hg : g.comp (algebraMap R A) = (algebraMap R' B).comp f) : Ω[A⁄R] →ₛₗ[g] Ω[B⁄R'] :=
-  let : Algebra R R' := f.toAlgebra
-  let : Algebra A B := g.toAlgebra
-  let : Algebra R B := (g.comp (algebraMap R A)).toAlgebra
-  have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower R R' B := IsScalarTower.of_algebraMap_eq' hg
-  (KaehlerDifferential.map R R' A B).toSemilinearMapOfCompHom fun a x ↦
-    (IsScalarTower.algebraMap_smul B a x).symm
-
-/-- `mapSemilinearOfRingHom` sends `D x` to `D (g x)`. -/
-@[simp]
-theorem mapSemilinearOfRingHom_D (f : R →+* R') (g : A →+* B)
-    (hg : g.comp (algebraMap R A) = (algebraMap R' B).comp f) (x : A) :
-    mapSemilinearOfRingHom f g hg (D R A x) = D R' B (g x) := by
-  let : Algebra R R' := f.toAlgebra
-  let : Algebra A B := g.toAlgebra
-  let : Algebra R B := (g.comp (algebraMap R A)).toAlgebra
-  have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq' rfl
-  have : IsScalarTower R R' B := IsScalarTower.of_algebraMap_eq' hg
-  rw [mapSemilinearOfRingHom,
-    congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) (D R A x)]
-  exact KaehlerDifferential.map_D R R' A B x
-
-/-- On a commutative square of algebras, `mapSemilinearOfRingHom` agrees with Mathlib's
-`KaehlerDifferential.map`. -/
-@[simp]
-theorem mapSemilinearOfRingHom_algebraMap_apply [Algebra R R'] [Algebra A B] [Algebra R B]
-    [IsScalarTower R A B] [IsScalarTower R R' B] (ω : Ω[A⁄R]) :
-    mapSemilinearOfRingHom (algebraMap R R') (algebraMap A B)
-      (by rw [← IsScalarTower.algebraMap_eq R A B, IsScalarTower.algebraMap_eq R R' B]) ω =
-      KaehlerDifferential.map R R' A B ω := by
-  let ψ : Ω[A⁄R] →ₛₗ[algebraMap A B] Ω[B⁄R'] :=
-    (KaehlerDifferential.map R R' A B).toSemilinearMapOfCompHom fun a x ↦
-      (IsScalarTower.algebraMap_smul B a x).symm
-  have h : mapSemilinearOfRingHom (algebraMap R R') (algebraMap A B)
-      (by rw [← IsScalarTower.algebraMap_eq R A B, IsScalarTower.algebraMap_eq R R' B]) = ψ :=
-    LinearMap.ext_on_range (span_range_derivation R A) fun x ↦ by
-      rw [mapSemilinearOfRingHom_D]
-      dsimp only [ψ]
-      rw [congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) (D R A x)]
-      exact (KaehlerDifferential.map_D R R' A B x).symm
-  exact (LinearMap.congr_fun h ω).trans
-    (congrFun (LinearMap.coe_toSemilinearMapOfCompHom _ _) ω)
-
-end RingHom
 
 end
 

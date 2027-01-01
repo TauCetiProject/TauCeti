@@ -66,7 +66,7 @@ theorem finite_of_surjective [Module.Finite A (Omega R A)]
   have hf : Function.Surjective f := (ofKaehler_surjective R B).comp
     (KaehlerDifferential.map_surjective_of_surjective R R A B h)
   have hker : LinearMap.ker (ofKaehler R A) ≤ LinearMap.ker f :=
-    fun _ hx ↦ ofKaehler_kaehlerMap_eq_zero_of_surjective (K := R) (K' := R) h hx
+    fun _ hx ↦ ofKaehler_kaehlerDifferentialMap_eq_zero_of_surjective (K := R) (K' := R) h hx
   let g := (ofKaehler R A).liftOfSurjective (ofKaehler_surjective R A) ⟨f, hker⟩
   have hg : Function.Surjective g := by
     intro y

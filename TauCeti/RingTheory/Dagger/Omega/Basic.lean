@@ -124,8 +124,8 @@ variable {K A} in
 /-- Along a surjective algebra homomorphism in a commutative square of algebras,
 `KaehlerDifferential.map` sends the kernel of `ofKaehler K A` into the kernel of
 `ofKaehler K' B`. -/
-theorem ofKaehler_kaehlerMap_eq_zero_of_surjective {K' B : Type*} [CommRing K'] [CommRing B]
-    [Algebra K K'] [Algebra K' B] [Algebra A B] [Algebra K B]
+theorem ofKaehler_kaehlerDifferentialMap_eq_zero_of_surjective {K' B : Type*} [CommRing K']
+    [CommRing B] [Algebra K K'] [Algebra K' B] [Algebra A B] [Algebra K B]
     [IsScalarTower K A B] [IsScalarTower K K' B]
     (h : Function.Surjective (algebraMap A B)) {x : Ω[A⁄K]}
     (hx : x ∈ LinearMap.ker (ofKaehler K A)) :

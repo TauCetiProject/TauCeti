@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Derivation.DifferentialEndomorphism
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.LinearMap.Descend
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Dagger.NoetherNormalization
 import TauCeti.RingTheory.Ideal.KrullIntersection
@@ -29,19 +30,20 @@ This map descends to a `g`-semilinear map
 of `ofKaehler K A : Ω[A⁄K] → Ω¹_{A/K}`. Three sufficient conditions are proved without assuming
 `K` is noetherian or `Ω¹_{B/K'}` is finite:
 
-* `B` is noetherian and every maximal-ideal quotient `B ⧸ m` is finite over `K`
+* `B` is noetherian and every maximal-ideal quotient `B ⧸ m` is finite over `A`
   (`ker_ofKaehler_le_ker_ofKaehlerSemilinear`), using Krull's intersection theorem
   (`Ideal.iInf_isMaximal_pow_smul_eq_bot`) and
   `Ideal.isFiniteLength_quotient_pow_smul_top_of_finite`;
 * `A` is noetherian and `g` is finite (`ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_finite`);
 * `g` is surjective (`ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective`).
 
-For any `K`-algebra equivalence `e : A ≃ₐ[K] B` over a commutative ring `K`, surjectivity of `e`
-and `e.symm` yields a semilinear equivalence `TauCeti.Dagger.Omega.mapEquiv`. In particular, when
-`B` is a dagger algebra over a complete ultrametric field `K'` and `K → K'` is finite, the descent
-condition holds automatically (`ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_isDaggerAlgebra`). For
-a `K`-algebra homomorphism `g : A →ₐ[K] B` into a `K`-dagger algebra, this packages as
+The first condition holds automatically when `B` is a dagger algebra over a complete ultrametric
+field `K'` and `K → K'` is finite (`ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_isDaggerAlgebra`).
+For a `K`-algebra homomorphism `g : A →ₐ[K] B` into a `K`-dagger algebra, this packages as
 `TauCeti.Dagger.Omega.map`, which respects identities, composition, and `K`-algebra equivalences.
+
+Separately, for any `K`-algebra equivalence `e : A ≃ₐ[K] B` over a commutative ring `K`,
+surjectivity of `e` and `e.symm` yields a semilinear equivalence `TauCeti.Dagger.Omega.mapEquiv`.
 
 The induced maps on exterior algebras intertwine the exterior derivatives:
 `extDeriv_semilinearMap_ofKaehlerSemilinear` compares the algebraic de Rham complex of `A` with the
@@ -90,7 +92,7 @@ of `A` over `f : K → K`, `differentialEndomorphism` bundles `(σ, mapSemilinea
   universally finite differentials.
 * The surjective descent criterion adapts the finite-quotient kernel argument of
   `TauCeti.Dagger.Omega.finite_of_surjective` (`TauCeti.RingTheory.Dagger.Omega.Quotient`),
-  extracted into `TauCeti.Dagger.Omega.ofKaehler_kaehlerMap_eq_zero_of_surjective`
+  extracted into `TauCeti.Dagger.Omega.ofKaehler_kaehlerDifferentialMap_eq_zero_of_surjective`
   (`TauCeti.RingTheory.Dagger.Omega.Basic`) for a general commutative square of algebras and reused
   in both `finite_of_surjective` and `ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective`.
 
@@ -119,13 +121,20 @@ noncomputable def ofKaehlerSemilinear (f : K →+* K') (g : A →+* B)
     (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f) : Ω[A⁄K] →ₛₗ[g] Omega K' B :=
   (ofKaehler K' B).comp (KaehlerDifferential.mapSemilinearOfRingHom f g hg)
 
+/-- `ofKaehlerSemilinear` applies `KaehlerDifferential.mapSemilinearOfRingHom` followed by
+`ofKaehler`. -/
+theorem ofKaehlerSemilinear_apply (f : K →+* K') (g : A →+* B)
+    (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f) (ω : Ω[A⁄K]) :
+    ofKaehlerSemilinear f g hg ω =
+      ofKaehler K' B (KaehlerDifferential.mapSemilinearOfRingHom f g hg ω) :=
+  (rfl)
+
 /-- `ofKaehlerSemilinear` sends `D a` to `d (g a)`. -/
 @[simp]
 theorem ofKaehlerSemilinear_D (f : K →+* K') (g : A →+* B)
     (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f) (a : A) :
     ofKaehlerSemilinear f g hg (KaehlerDifferential.D K A a) = d K' B (g a) := by
-  rw [ofKaehlerSemilinear, LinearMap.comp_apply, KaehlerDifferential.mapSemilinearOfRingHom_D,
-    ofKaehler_D]
+  rw [ofKaehlerSemilinear_apply, KaehlerDifferential.mapSemilinearOfRingHom_D, ofKaehler_D]
 
 /-- Along the identity square, `ofKaehlerSemilinear` is the canonical surjection `ofKaehler`. -/
 @[simp]
@@ -157,16 +166,8 @@ theorem ofKaehlerSemilinear_mapSemilinearOfRingHom {K'' C : Type*} [CommRing K''
     ofKaehlerSemilinear f' g' hg' (KaehlerDifferential.mapSemilinearOfRingHom f g hg ω) =
       ofKaehlerSemilinear (f'.comp f) (g'.comp g)
         (by rw [RingHom.comp_assoc, hg, ← RingHom.comp_assoc, hg', RingHom.comp_assoc]) ω := by
-  let : RingHomCompTriple g g' (g'.comp g) := ⟨rfl⟩
-  have h : (ofKaehlerSemilinear f' g' hg').comp
-      (KaehlerDifferential.mapSemilinearOfRingHom f g hg) =
-      ofKaehlerSemilinear (f'.comp f) (g'.comp g)
-        (by rw [RingHom.comp_assoc, hg, ← RingHom.comp_assoc, hg', RingHom.comp_assoc]) :=
-    LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation K A) fun a ↦ by
-      rw [LinearMap.comp_apply, KaehlerDifferential.mapSemilinearOfRingHom_D,
-        ofKaehlerSemilinear_D, ofKaehlerSemilinear_D]
-      rfl
-  exact LinearMap.congr_fun h ω
+  rw [ofKaehlerSemilinear_apply, ofKaehlerSemilinear_apply,
+    KaehlerDifferential.mapSemilinearOfRingHom_comp_apply]
 
 /-- For a `K`-algebra homomorphism `g`, `ofKaehlerSemilinear` agrees with
 `KaehlerDifferential.mapSemilinear g` followed by `ofKaehler`. -/
@@ -174,14 +175,10 @@ theorem ofKaehlerSemilinear_algHom_apply {C : Type*} [CommRing C] [Algebra K C] 
     (ω : Ω[A⁄K]) :
     ofKaehlerSemilinear (RingHom.id K) g.toRingHom
       (g.comp_algebraMap.trans (RingHom.comp_id _).symm) ω =
-      ofKaehler K C (KaehlerDifferential.mapSemilinear g ω) := by
-  have h : ofKaehlerSemilinear (RingHom.id K) g.toRingHom
-      (g.comp_algebraMap.trans (RingHom.comp_id _).symm) =
-      (ofKaehler K C).comp (KaehlerDifferential.mapSemilinear g) :=
-    LinearMap.ext_on_range (KaehlerDifferential.span_range_derivation K A) fun a ↦ by
-      rw [LinearMap.comp_apply, KaehlerDifferential.mapSemilinear_D, ofKaehler_D]
-      exact ofKaehlerSemilinear_D (RingHom.id K) g.toRingHom _ a
-  exact LinearMap.congr_fun h ω
+      ofKaehler K C (KaehlerDifferential.mapSemilinear g ω) :=
+  (ofKaehlerSemilinear_apply (RingHom.id K) g.toRingHom _ ω).trans <|
+    congrArg (ofKaehler K C) <|
+      DFunLike.congr_fun (KaehlerDifferential.mapSemilinearOfRingHom_toRingHom g _) ω
 
 end OfKaehler
 
@@ -191,89 +188,74 @@ variable {K K' A B : Type*} [CommRing K] [CommRing K'] [CommRing A] [Algebra K A
   [CommRing B] [Algebra K' B]
 
 private theorem map_mem_pow_smul_of_mem_ker_ofKaehler {K A B M : Type*} [CommRing K]
-    [CommRing A] [Algebra K A] [CommRing B] [Algebra A B] [Algebra K B]
-    [AddCommGroup M] [Module B M] [Module.Finite B M] [Module A M]
-    [Module K M] [IsScalarTower A B M] [IsScalarTower K B M] [IsScalarTower K A M]
+    [CommRing A] [Algebra K A] [CommRing B] [Algebra A B]
+    [AddCommGroup M] [Module B M] [Module.Finite B M] [Module A M] [IsScalarTower A B M]
     [IsNoetherianRing B] {x : Ω[A⁄K]} (hx : x ∈ LinearMap.ker (ofKaehler K A))
-    {φ : Ω[A⁄K] →ₗ[A] M} (m : Ideal B) [IsArtinianRing (B ⧸ m)] [Module.Finite K (B ⧸ m)]
+    {φ : Ω[A⁄K] →ₗ[A] M} (m : Ideal B) [IsArtinianRing (B ⧸ m)] [Module.Finite A (B ⧸ m)]
     (n : ℕ) :
     φ x ∈ m ^ n • (⊤ : Submodule B M) := by
   set Q : Submodule B M := m ^ n • (⊤ : Submodule B M)
   have hM : IsFiniteLength B (M ⧸ (m • (⊤ : Submodule B M))) :=
     TauCeti.isFiniteLength_of_isTorsionBySet (Module.isTorsionBySet_quotient_ideal_smul M m)
-  have hfl : IsFiniteLength K (M ⧸ Q) :=
+  have hfl : IsFiniteLength A (M ⧸ Q) :=
     m.isFiniteLength_quotient_pow_smul_top_of_finite (IsNoetherian.noetherian m) hM n
-  have : IsNoetherian K (M ⧸ Q) := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).1
-  have : IsNoetherian A (M ⧸ Q) := isNoetherian_of_tower K inferInstance
+  have : IsNoetherian A (M ⧸ Q) := (isFiniteLength_iff_isNoetherian_isArtinian.mp hfl).1
   let ψ : Ω[A⁄K] →ₗ[A] (M ⧸ Q) := (Q.mkQ.restrictScalars A).comp φ
   have : Module.Finite A (Ω[A⁄K] ⧸ LinearMap.ker ψ) :=
     Module.Finite.equiv ψ.quotKerEquivRange.symm
   exact (Submodule.Quotient.mk_eq_zero Q).mp (map_eq_zero_of_mem_ker_ofKaehler ψ hx)
 
-/-- When `B` is noetherian and every maximal-ideal quotient `B ⧸ m` is finite over `K`,
-`ofKaehlerSemilinear f g hg` annihilates the kernel of `ofKaehler K A` and hence descends to a
-semilinear map on universally finite differentials. -/
-theorem ker_ofKaehler_le_ker_ofKaehlerSemilinear [IsNoetherianRing B] (f : K →+* K') (g : A →+* B)
-    (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f)
-    (hmax : ∀ m : Ideal B, m.IsMaximal →
-      ((Ideal.Quotient.mk m).comp (g.comp (algebraMap K A))).Finite) :
-    LinearMap.ker (ofKaehler K A) ≤ LinearMap.ker (ofKaehlerSemilinear f g hg) := by
-  -- For each finite `B`-module quotient `M` of `Ω[B⁄K']`, each `M ⧸ m ^ n M` has finite length
-  -- over `K` (hence is a noetherian `A`-module), and the `m ^ n M` separate `M` by Krull's
-  -- intersection theorem.
-  intro x hx
-  rw [LinearMap.mem_ker, ofKaehlerSemilinear, LinearMap.comp_apply, ofKaehler_eq_zero_iff]
-  intro N hN
+private theorem mapSemilinearOfRingHom_mem_of_finite_quotient {K K' A B : Type*} [CommRing K]
+    [CommRing K'] [CommRing A] [Algebra K A] [CommRing B] [Algebra K' B] [Algebra A B]
+    [IsNoetherianRing B] {f : K →+* K'}
+    (hg : (algebraMap A B).comp (algebraMap K A) = (algebraMap K' B).comp f)
+    (hmax : ∀ m : Ideal B, m.IsMaximal → Module.Finite A (B ⧸ m))
+    {N : Submodule B Ω[B⁄K']} [Module.Finite B (Ω[B⁄K'] ⧸ N)]
+    {x : Ω[A⁄K]} (hx : x ∈ LinearMap.ker (ofKaehler K A)) :
+    KaehlerDifferential.mapSemilinearOfRingHom f (algebraMap A B) hg x ∈ N := by
   set M := Ω[B⁄K'] ⧸ N
   rw [← Submodule.Quotient.mk_eq_zero N, ← Submodule.mem_bot B,
     ← Ideal.iInf_isMaximal_pow_smul_eq_bot (R := B) (M := M)]
   simp only [Submodule.mem_iInf]
   intro m hm n _
-  let algAB : Algebra A B := g.toAlgebra
-  let algKB : Algebra K B := (g.comp (algebraMap K A)).toAlgebra
-  let modAM : Module A M := Module.compHom M g
-  let modKM : Module K M := Module.compHom M (g.comp (algebraMap K A))
-  have hABM : @IsScalarTower A B M _ _ _ := IsScalarTower.of_compHom A B M
-  have hKBM : @IsScalarTower K B M _ _ _ := IsScalarTower.of_compHom K B M
-  have hKAM : @IsScalarTower K A M _ _ _ := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   let : Field (B ⧸ m) := Ideal.Quotient.field m
-  have hBm : @Module.Finite K (B ⧸ m) _ _ _ := hmax m hm
+  have : Module.Finite A (B ⧸ m) := hmax m hm
   let φ : Ω[A⁄K] →ₗ[A] M :=
-    (N.mkQ.comp (KaehlerDifferential.mapSemilinearOfRingHom f g hg)).toLinearMapOfCompHom
-      fun _ _ ↦ rfl
-  have hφx : φ x = N.mkQ (KaehlerDifferential.mapSemilinearOfRingHom f g hg x) :=
+    (N.mkQ.comp (KaehlerDifferential.mapSemilinearOfRingHom f (algebraMap A B) hg))
+      |>.toLinearMapOfCompHom fun a y ↦ (algebraMap_smul B a y).symm
+  have hφx : φ x = N.mkQ (KaehlerDifferential.mapSemilinearOfRingHom f (algebraMap A B) hg x) :=
     congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) x
   rw [← Submodule.mkQ_apply, ← hφx]
-  exact @map_mem_pow_smul_of_mem_ker_ofKaehler K A B M _ _ _ _ algAB algKB _ _ _ modAM modKM
-    hABM hKBM hKAM _ x hx φ m _ hBm n
+  exact map_mem_pow_smul_of_mem_ker_ofKaehler hx m n
 
-private theorem mapSemilinearOfRingHom_mem_of_moduleFinite {K K' A B : Type*} [CommRing K]
-    [CommRing K'] [CommRing A] [Algebra K A] [CommRing B] [Algebra K' B] [Algebra A B]
-    [IsNoetherianRing A] [Module.Finite A B] {f : K →+* K'}
-    (hg : (algebraMap A B).comp (algebraMap K A) = (algebraMap K' B).comp f)
-    {N : Submodule B Ω[B⁄K']} [Module.Finite B (Ω[B⁄K'] ⧸ N)]
-    {x : Ω[A⁄K]} (hx : x ∈ LinearMap.ker (ofKaehler K A)) :
-    KaehlerDifferential.mapSemilinearOfRingHom f (algebraMap A B) hg x ∈ N := by
-  have : Module.Finite A (Ω[B⁄K'] ⧸ N) := Module.Finite.trans B _
-  let ψ : Ω[A⁄K] →ₗ[A] (Ω[B⁄K'] ⧸ N) :=
-    (N.mkQ.comp (KaehlerDifferential.mapSemilinearOfRingHom f (algebraMap A B) hg))
-      |>.toLinearMapOfCompHom fun a m ↦ (algebraMap_smul B a m).symm
-  have : Module.Finite A (Ω[A⁄K] ⧸ LinearMap.ker ψ) :=
-    Module.Finite.equiv ψ.quotKerEquivRange.symm
-  exact (Submodule.Quotient.mk_eq_zero N).mp <|
-    (congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) x).symm.trans
-      (map_eq_zero_of_mem_ker_ofKaehler ψ hx)
+/-- When `B` is noetherian and every maximal-ideal quotient `B ⧸ m` is finite over `A`,
+`ofKaehlerSemilinear f g hg` annihilates the kernel of `ofKaehler K A` and hence descends to a
+semilinear map on universally finite differentials. -/
+theorem ker_ofKaehler_le_ker_ofKaehlerSemilinear [IsNoetherianRing B] (f : K →+* K') (g : A →+* B)
+    (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f)
+    (hmax : ∀ m : Ideal B, m.IsMaximal → ((Ideal.Quotient.mk m).comp g).Finite) :
+    LinearMap.ker (ofKaehler K A) ≤ LinearMap.ker (ofKaehlerSemilinear f g hg) := by
+  -- For each finite `B`-module quotient `M` of `Ω[B⁄K']`, each `M ⧸ m ^ n M` has finite length
+  -- over `A` (hence is a noetherian `A`-module), and the `m ^ n M` separate `M` by Krull's
+  -- intersection theorem.
+  intro x hx
+  rw [LinearMap.mem_ker, ofKaehlerSemilinear_apply, ofKaehler_eq_zero_iff]
+  intro N hN
+  let : Algebra A B := g.toAlgebra
+  exact mapSemilinearOfRingHom_mem_of_finite_quotient hg (fun m hm ↦
+    RingHom.finite_algebraMap.mp <| by
+      change ((Ideal.Quotient.mk m).comp g).Finite
+      exact hmax m hm) hx
 
 /-- Descent criterion when `A` is noetherian and `g : A → B` is a finite ring homomorphism. -/
 theorem ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_finite [IsNoetherianRing A] (f : K →+* K')
     (g : A →+* B) (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f) (hg_fin : g.Finite) :
     LinearMap.ker (ofKaehler K A) ≤ LinearMap.ker (ofKaehlerSemilinear f g hg) := by
-  intro x hx
-  rw [LinearMap.mem_ker, ofKaehlerSemilinear, LinearMap.comp_apply, ofKaehler_eq_zero_iff]
-  intro N hN
   let : Algebra A B := g.toAlgebra
   have : Module.Finite A B := hg_fin
-  exact mapSemilinearOfRingHom_mem_of_moduleFinite hg hx
+  have : IsNoetherianRing B := IsNoetherianRing.of_finite A B
+  exact ker_ofKaehler_le_ker_ofKaehlerSemilinear f g hg fun m _ ↦
+    (RingHom.Finite.of_surjective _ Ideal.Quotient.mk_surjective).comp hg_fin
 
 /-- Descent criterion when `g : A → B` is surjective; no noetherian hypotheses are needed. -/
 theorem ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective (f : K →+* K') (g : A →+* B)
@@ -281,7 +263,7 @@ theorem ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective (f : K →+* K') 
     (hg_surj : Function.Surjective g) :
     LinearMap.ker (ofKaehler K A) ≤ LinearMap.ker (ofKaehlerSemilinear f g hg) := by
   intro x hx
-  rw [LinearMap.mem_ker, ofKaehlerSemilinear, LinearMap.comp_apply]
+  rw [LinearMap.mem_ker, ofKaehlerSemilinear_apply]
   let : Algebra K K' := f.toAlgebra
   let : Algebra A B := g.toAlgebra
   let : Algebra K B := (g.comp (algebraMap K A)).toAlgebra
@@ -289,7 +271,8 @@ theorem ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective (f : K →+* K') 
   have : IsScalarTower K K' B := IsScalarTower.of_algebraMap_eq' hg
   exact (congrArg (ofKaehler K' B)
     (KaehlerDifferential.mapSemilinearOfRingHom_algebraMap_apply (R := K) (R' := K')
-      (A := A) (B := B) x)).trans (ofKaehler_kaehlerMap_eq_zero_of_surjective hg_surj hx)
+      (A := A) (B := B) x)).trans
+    (ofKaehler_kaehlerDifferentialMap_eq_zero_of_surjective hg_surj hx)
 
 /-- The `g`-semilinear map `Ω¹_{A/K} →ₛₗ[g] Ω¹_{B/K'}` obtained by descending
 `ofKaehlerSemilinear` along the surjection `ofKaehler K A : Ω[A⁄K] → Ω¹_{A/K}`. -/
@@ -297,8 +280,8 @@ noncomputable def mapSemilinear (f : K →+* K') (g : A →+* B)
     (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f)
     (hker : LinearMap.ker (ofKaehler K A) ≤ LinearMap.ker (ofKaehlerSemilinear f g hg)) :
     Omega K A →ₛₗ[g] Omega K' B :=
-  ((LinearMap.ker (ofKaehler K A)).liftQ (ofKaehlerSemilinear f g hg) hker).comp
-    (((ofKaehler K A).quotKerEquivOfSurjective (ofKaehler_surjective K A)).symm.toLinearMap)
+  (ofKaehler K A).descend (ofKaehler_surjective K A) (ofKaehlerSemilinear f g hg)
+    fun _ _ h ↦ LinearMap.sub_mem_ker_iff.mp (hker (LinearMap.sub_mem_ker_iff.mpr h))
 
 /-- On the image of a Kähler differential, `mapSemilinear` agrees with `ofKaehlerSemilinear`. -/
 @[simp]
@@ -306,8 +289,8 @@ theorem mapSemilinear_ofKaehler (f : K →+* K') (g : A →+* B)
     (hg : g.comp (algebraMap K A) = (algebraMap K' B).comp f)
     (hker : LinearMap.ker (ofKaehler K A) ≤ LinearMap.ker (ofKaehlerSemilinear f g hg))
     (ω : Ω[A⁄K]) :
-    mapSemilinear f g hg hker (ofKaehler K A ω) = ofKaehlerSemilinear f g hg ω := by
-  simp [mapSemilinear]
+    mapSemilinear f g hg hker (ofKaehler K A ω) = ofKaehlerSemilinear f g hg ω :=
+  (ofKaehler K A).descend_apply (ofKaehler_surjective K A) _ _ ω
 
 /-- `mapSemilinear` sends `d a` to `d (g a)`. -/
 @[simp]
@@ -442,36 +425,69 @@ section MapEquiv
 variable {K A B : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
+private theorem mapSemilinear_comp_symm (e : A ≃ₐ[K] B) :
+    ((mapSemilinear (RingHom.id K) (e.toRingEquiv : A →+* B)
+      (e.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
+      (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective)).comp
+    (mapSemilinear (RingHom.id K) (e.toRingEquiv.symm : B →+* A)
+      (e.symm.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
+      (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective)) :
+      Omega K B →ₗ[B] Omega K B) = LinearMap.id :=
+  hom_ext fun b ↦
+    (congrArg _ (mapSemilinear_d _ _ _ _ b)).trans <|
+      (mapSemilinear_d _ _ _ _ (e.symm b)).trans (congrArg (d K B) (e.apply_symm_apply b))
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- The semilinear isomorphism of universally finite differentials induced by a `K`-algebra
 equivalence over any commutative ring `K`. -/
 noncomputable def mapEquiv (e : A ≃ₐ[K] B) :
-    Omega K A ≃ₛₗ[(e.toRingEquiv : A →+* B)] Omega K B where
-  toFun := mapSemilinear (RingHom.id K) (e.toRingEquiv : A →+* B)
-    (e.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
-    (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective)
-  map_add' := map_add _
-  map_smul' := (mapSemilinear (RingHom.id K) (e.toRingEquiv : A →+* B)
-    (e.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
-    (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective)).map_smul'
-  invFun := mapSemilinear (RingHom.id K) (e.symm.toRingEquiv : B →+* A)
-    (e.symm.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
-    (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective)
-  left_inv ω := by
-    let : RingHomCompTriple (e.toRingEquiv : A →+* B) (e.symm.toRingEquiv : B →+* A)
-      (RingHom.id A) := ⟨by ext a; exact e.symm_apply_apply a⟩
-    exact (LinearMap.congr_fun
-      (mapSemilinear_comp _ _
-        (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective)
-        (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective))
-      ω).symm.trans (mapSemilinear_id_apply ω)
-  right_inv ω := by
-    let : RingHomCompTriple (e.symm.toRingEquiv : B →+* A) (e.toRingEquiv : A →+* B)
-      (RingHom.id B) := ⟨by ext b; exact e.apply_symm_apply b⟩
-    exact (LinearMap.congr_fun
-      (mapSemilinear_comp _ _
-        (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective)
-        (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective)) ω).symm.trans
-      (mapSemilinear_id_apply ω)
+    Omega K A ≃ₛₗ[(e.toRingEquiv : A →+* B)] Omega K B :=
+  LinearEquiv.ofLinearMap
+    (mapSemilinear (RingHom.id K) (e.toRingEquiv : A →+* B)
+      (e.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
+      (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective))
+    (mapSemilinear (RingHom.id K) (e.symm.toRingEquiv : B →+* A)
+      (e.symm.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
+      (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective))
+    (mapSemilinear_comp_symm e) (mapSemilinear_comp_symm e.symm)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- `mapEquiv e` acts as `mapSemilinear` along `e`. -/
+theorem mapEquiv_eq_mapSemilinear (e : A ≃ₐ[K] B) (ω : Omega K A) :
+    mapEquiv e ω = mapSemilinear (RingHom.id K) (e.toRingEquiv : A →+* B)
+      (e.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
+      (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective) ω :=
+  (rfl)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- The inverse of `mapEquiv e` acts as `mapSemilinear` along `e.symm`. -/
+theorem mapEquiv_symm_eq_mapSemilinear (e : A ≃ₐ[K] B) (ω : Omega K B) :
+    (mapEquiv e).symm ω = mapSemilinear (RingHom.id K) (e.symm.toRingEquiv : B →+* A)
+      (e.symm.toAlgHom.comp_algebraMap.trans (RingHom.comp_id _).symm)
+      (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective) ω :=
+  (rfl)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- On the image of a Kähler differential, `mapEquiv e` agrees with
+`KaehlerDifferential.mapSemilinear e.toAlgHom` followed by `ofKaehler`. -/
+@[simp]
+theorem mapEquiv_ofKaehler (e : A ≃ₐ[K] B) (ω : Ω[A⁄K]) :
+    mapEquiv e (ofKaehler K A ω) =
+      ofKaehler K B (KaehlerDifferential.mapSemilinear e.toAlgHom ω) :=
+  (mapSemilinear_ofKaehler _ _ _
+    (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.surjective) ω).trans
+    (ofKaehlerSemilinear_algHom_apply e.toAlgHom ω)
+
+attribute [local instance] RingHomInvPair.of_ringEquiv in
+/-- On the image of a Kähler differential, `(mapEquiv e).symm` agrees with
+`KaehlerDifferential.mapSemilinear e.symm.toAlgHom` followed by `ofKaehler`. -/
+@[simp]
+theorem mapEquiv_symm_ofKaehler (e : A ≃ₐ[K] B) (ω : Ω[B⁄K]) :
+    (mapEquiv e).symm (ofKaehler K B ω) =
+      ofKaehler K A (KaehlerDifferential.mapSemilinear e.symm.toAlgHom ω) :=
+  (mapSemilinear_ofKaehler _ _ _
+    (ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_surjective _ _ _ e.symm.surjective) ω).trans
+    (ofKaehlerSemilinear_algHom_apply e.symm.toAlgHom ω)
 
 attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- `mapEquiv e` sends `d a` to `d (e a)`. -/
@@ -503,10 +519,12 @@ theorem ker_ofKaehler_le_ker_ofKaehlerSemilinear_of_isDaggerAlgebra {K K' A B : 
     LinearMap.ker (ofKaehler K A) ≤ LinearMap.ker (ofKaehlerSemilinear f g hg) := by
   have := IsDaggerAlgebra.isNoetherianRing (K := K') (A := B)
   refine ker_ofKaehler_le_ker_ofKaehlerSemilinear f g hg fun m _ ↦ ?_
-  rw [hg, ← RingHom.comp_assoc]
   have hBm : ((Ideal.Quotient.mk m).comp (algebraMap K' B)).Finite :=
     RingHom.finite_algebraMap.mpr (IsDaggerAlgebra.finite_quotient_of_isMaximal K' m)
-  exact hBm.comp hf
+  have hcomp : (((Ideal.Quotient.mk m).comp g).comp (algebraMap K A)).Finite := by
+    rw [RingHom.comp_assoc, hg, ← RingHom.comp_assoc]
+    exact hBm.comp hf
+  exact RingHom.Finite.of_comp_finite hcomp
 
 variable {K A B C : Type*} [NormedField K] [IsUltrametricDist K] [CompleteSpace K]
   [CommRing A] [Algebra K A] [CommRing B] [Algebra K B] [CommRing C] [Algebra K C]
