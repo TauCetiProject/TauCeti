@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Subtype
 
 /-!
@@ -44,6 +45,10 @@ this file derives the consequences for pushforwards of measures `μ` restricted 
   almost everywhere measurable and finite on `S`, lower integrals, integrability and Bochner
   integrals over `T '' S` against `σ` are computed on `S` against `ρ` weighted by `J`, for
   arbitrary integrands.
+* If `X` is a second countable space, `T` is injective on `S` and near every `x ∈ S` it multiplies
+  the measure of small measurable subsets of `S` by a constant `J x`, then
+  `σ (T '' S) = ∫⁻ x in S, J x ∂ρ`. This passes from a local scaling law, the output of an
+  infinitesimal computation, to the hypothesis of the previous item.
 
 ## Main statements
 
@@ -57,6 +62,8 @@ this file derives the consequences for pushforwards of measures `μ` restricted 
   source measure, from the measures of images of measurable subsets;
 * `MeasureTheory.Measure.map_domRestrict_comap_withDensity`: the same pushforward, written with
   the subtype pullback of the weighted measure and the restriction of the map;
+* `MeasureTheory.Measure.lintegral_eq_measure_image_of_forall_exists_mem_nhdsWithin`: the measure of
+  the image, from a local scaling law;
 * `MeasureTheory.setLIntegral_image_eq_of_map_withDensity`,
   `MeasureTheory.integrableOn_image_iff_of_map_withDensity`,
   `MeasureTheory.setIntegral_image_eq_of_map_withDensity`: lower integrals, integrability and
@@ -68,7 +75,7 @@ public section
 namespace MeasureTheory.Measure
 
 open Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] (ρ : Measure X) (σ : Measure Y)
 
@@ -228,6 +235,66 @@ theorem map_withDensity_eq_restrict_image {T : X → Y} {S : Set X} {J : X → �
   rw [map_apply_of_aemeasurable hTa hA, ← restrict_withDensity hSm, restrict_apply' hSm,
     withDensity_apply _ hpre, restrict_apply hA, ← image_preimage_inter]
   exact (hcov _ hpre inter_subset_right).symm
+
+/-- **Change of variables from a local scaling law.** Let `f` be injective on a measurable set `s`
+of a hereditarily Lindelöf space, for instance a second countable one, and map measurable subsets of
+`s` to measurable sets. If near every `x ∈ s` it multiplies the measure of small measurable subsets
+of `s` by a constant `J x`, then `∫⁻ x in s, J x ∂ρ = σ (f '' s)`. There is no measurability
+assumption on `J`: for `ρ`-almost every `y ∈ s` near `x ∈ s` the hypothesis implies `J y = J x`. -/
+theorem lintegral_eq_measure_image_of_forall_exists_mem_nhdsWithin [TopologicalSpace X]
+    [HereditarilyLindelofSpace X] [OpensMeasurableSpace X] [IsLocallyFiniteMeasure ρ]
+    {f : X → Y} {J : X → ℝ≥0∞} {s : Set X} (hs : MeasurableSet s) (hinj : InjOn f s)
+    (himage : ∀ t ⊆ s, MeasurableSet t → MeasurableSet (f '' t))
+    (h : ∀ x ∈ s, ∃ U ∈ 𝓝[s] x, ∀ t ⊆ U, MeasurableSet t → σ (f '' t) = J x * ρ t) :
+    ∫⁻ x in s, J x ∂ρ = σ (f '' s) := by
+  have h' : ∀ x ∈ s, ∃ U, IsOpen U ∧ x ∈ U ∧
+      ∀ t ⊆ U ∩ s, MeasurableSet t → σ (f '' t) = J x * ρ t := fun x hx ↦ by
+    obtain ⟨U, hU, hUt⟩ := h x hx
+    obtain ⟨V, hV, hxV, hVU⟩ := mem_nhdsWithin.1 hU
+    exact ⟨V, hV, hxV, fun t ht ↦ hUt t (ht.trans hVU)⟩
+  choose! U hU hxU hUt using h'
+  -- where `ρ` restricted to `s` is supported, the factors of two points agree on the overlap of
+  -- their neighbourhoods
+  have hJ : ∀ x ∈ s, ∀ y ∈ s, y ∈ (ρ.restrict s).support → y ∈ U x → J y = J x := by
+    intro x hx y hy hysupp hyx
+    obtain ⟨V, hyV, hV, hVt⟩ := ρ.exists_isOpen_measure_lt_top y
+    have hW : IsOpen (V ∩ (U x ∩ U y)) := hV.inter ((hU x hx).inter (hU y hy))
+    have hWs := hW.measurableSet.inter hs
+    have hpos := (mem_support_iff_forall y).1 hysupp _ (hW.mem_nhds ⟨hyV, hyx, hxU y hy⟩)
+    rw [restrict_apply hW.measurableSet] at hpos
+    have h₁ := hUt x hx (V ∩ (U x ∩ U y) ∩ s) (fun z hz ↦ ⟨hz.1.2.1, hz.2⟩) hWs
+    rw [hUt y hy (V ∩ (U x ∩ U y) ∩ s) (fun z hz ↦ ⟨hz.1.2.2, hz.2⟩) hWs] at h₁
+    exact (ENNReal.mul_left_inj hpos.ne'
+      ((measure_mono (inter_subset_left.trans inter_subset_left)).trans_lt hVt).ne).1 h₁
+  rcases s.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · simp
+  obtain ⟨T, hTc, hTs, hT⟩ := (HereditarilyLindelofSpace.isLindelof s).elim_nhds_subcover U
+    fun x hx ↦ (hU x hx).mem_nhds (hxU x hx)
+  obtain ⟨y₀, hy₀, -⟩ := mem_iUnion₂.1 (hT hx₀)
+  obtain ⟨c, rfl⟩ := hTc.exists_eq_range ⟨y₀, hy₀⟩
+  have hcs (n : ℕ) : c n ∈ s := hTs _ (mem_range_self n)
+  -- cut `s` into countably many disjoint pieces, each in one of the neighbourhoods
+  let P : ℕ → Set X := disjointed fun n ↦ U (c n) ∩ s
+  have hP (n : ℕ) : P n ⊆ U (c n) ∩ s := disjointed_subset _ n
+  have hPm (n : ℕ) : MeasurableSet (P n) :=
+    .disjointed (fun n ↦ (hU _ (hcs n)).measurableSet.inter hs) n
+  have hPs : ⋃ n, P n = s := by
+    rw [iUnion_disjointed, ← iUnion_inter, inter_eq_right]
+    simpa using hT
+  have hPd : Pairwise (Function.onFun Disjoint P) := disjoint_disjointed _
+  have hdisj : Pairwise (Function.onFun Disjoint fun n ↦ f '' P n) := fun m n hmn ↦
+    disjoint_image_image fun x hx y hy hxy ↦
+      (hPd hmn).ne_of_mem hx hy (hinj (hP m hx).2 (hP n hy).2 hxy)
+  calc ∫⁻ x in s, J x ∂ρ = ∑' n, ∫⁻ x in P n, J x ∂ρ := by rw [← lintegral_iUnion hPm hPd, hPs]
+    _ = ∑' n, σ (f '' P n) := tsum_congr fun n ↦ by
+      rw [hUt _ (hcs n) _ (hP n) (hPm n), ← setLIntegral_const]
+      refine lintegral_congr_ae ?_
+      filter_upwards [ae_restrict_mem (hPm n), ae_restrict_of_ae_restrict_of_subset
+        (fun x hx ↦ (hP n hx).2) (support_mem_ae (μ := ρ.restrict s))] with x hx hxsupp
+      exact hJ _ (hcs n) x (hP n hx).2 hxsupp (hP n hx).1
+    _ = σ (f '' s) := by
+      rw [← measure_iUnion hdisj fun n ↦ himage _ (fun _ hx ↦ (hP n hx).2) (hPm n),
+        ← image_iUnion, hPs]
 
 end MeasureTheory.Measure
 

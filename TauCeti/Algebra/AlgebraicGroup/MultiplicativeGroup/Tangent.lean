@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
@@ -42,6 +43,9 @@ even when `B` is noncommutative. For commutative `B`, the tangent Lie bracket va
   vanishes.
 * `TauCeti.MultiplicativeGroup.mapValue_derivationComp_tangentLinearEquiv_symm_one`:
   coefficient change preserves a cocharacter's unit tangent differential.
+* `TauCeti.MultiplicativeGroup.span_singleton_cotangentMap_T_one_eq_top`,
+  `TauCeti.MultiplicativeGroup.finrank_cotangentSpace`: the cotangent space of `𝔾ₘ` at the identity
+  has rank one and is spanned by the class of `T`.
 * `TauCeti.MultiplicativeGroup.derivationComp_invert`: pulling a tangent derivation of `𝔾ₘ`
   back along inversion `T ↦ T⁻¹` negates it.
 
@@ -259,6 +263,63 @@ theorem tangent_bracket_eq_zero (d e : Derivation R H C) : ⁅d, e⁆ = 0 :=
   trivial_lie_zero _ _ d e
 
 end Lie
+
+section Cotangent
+
+variable (R : Type u) [CommRing R]
+
+/-- The cotangent class of `Tⁿ` is `n` times the class of `T`. -/
+theorem cotangentMap_T (n : ℤ) :
+    cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T n) =
+      n • cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T 1) := by
+  let f : ℤ →+ CotangentSpace R R[T;T⁻¹] :=
+    AddMonoidHom.mk' (fun n ↦ cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T n)) fun m n ↦ by
+      rw [LaurentPolynomial.T_add, cotangentMap_mul]
+      simp [add_comm]
+  simpa [f] using map_zsmul f n 1
+
+/-- The cotangent class of the coordinate `T` spans the cotangent space of `𝔾ₘ`. -/
+theorem span_singleton_cotangentMap_T_one_eq_top :
+    Submodule.span R {cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T 1)} = ⊤ := by
+  rw [eq_top_iff]
+  rintro c -
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R R[T;T⁻¹] c
+  induction a using LaurentPolynomial.induction_on' with
+  | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
+  | C_mul_T n r =>
+    rw [← LaurentPolynomial.smul_eq_C_mul, map_smul, cotangentMap_T R n]
+    exact Submodule.smul_mem _ r
+      (Submodule.smul_of_tower_mem _ n (Submodule.mem_span_singleton_self _))
+
+/-- Some linear functional on the cotangent space of `𝔾ₘ` takes the value one on the class of `T`:
+the one which belongs to the tangent vector with parameter one. -/
+private theorem exists_apply_cotangentMap_T_one_eq_one :
+    ∃ φ : CotangentSpace R R[T;T⁻¹] →ₗ[R] R,
+      φ (cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T 1)) = 1 := by
+  obtain ⟨φ, hφ⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := R[T;T⁻¹]) (B := R)).surjective
+    ((tangentLinearEquiv (R := R) (B := R)).symm 1)
+  refine ⟨φ, ?_⟩
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, hφ, ← tangentLinearEquiv_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The cotangent space of `𝔾ₘ` at the identity has rank one. -/
+theorem finrank_cotangentSpace [Nontrivial R] :
+    Module.finrank R (CotangentSpace R R[T;T⁻¹]) = 1 := by
+  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_T_one_eq_one R
+  refine (LinearEquiv.ofBijective φ ⟨(injective_iff_map_eq_zero φ).2 fun c hc ↦ ?_, fun r ↦
+    ⟨r • _, by rw [map_smul, hφ, smul_eq_mul, mul_one]⟩⟩).finrank_eq.trans (Module.finrank_self R)
+  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1
+    (span_singleton_cotangentMap_T_one_eq_top R ▸ Submodule.mem_top (x := c))
+  rw [map_smul, hφ, smul_eq_mul, mul_one] at hc
+  rw [hc, zero_smul]
+
+/-- The cotangent class of the coordinate `T` of `𝔾ₘ` is not zero. -/
+theorem cotangentMap_T_one_ne_zero [Nontrivial R] :
+    cotangentMap R R[T;T⁻¹] (LaurentPolynomial.T 1) ≠ 0 := fun h ↦ by
+  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_T_one_eq_one R
+  simp [h] at hφ
+
+end Cotangent
 
 end
 

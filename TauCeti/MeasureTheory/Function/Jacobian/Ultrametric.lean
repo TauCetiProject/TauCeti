@@ -38,7 +38,10 @@ differentiability, `f` approximates `f' x` on a small closed ball around each po
 and is injective there. On such a ball the scaling factor `J` is constant along `s`, and since
 closed balls of an ultrametric space are nested or disjoint, they form a π-system generating the
 Borel sets (`IsUltrametricDist.borel_eq_generateFrom_closedBall`), so the image measure agrees
-with `J x • μ` on the whole ball. Countably many such balls cover `s`.
+with `J x • μ` on the whole ball
+(`HasStrictFDerivAt.exists_mem_nhds_measure_image_eq_mul_of_isUltrametricDist`). Countably many such
+balls cover `s`, so the integral formula follows from the general
+`MeasureTheory.Measure.lintegral_eq_measure_image_of_forall_exists_mem_nhdsWithin`.
 
 The same local constancy makes `J` continuous on `s`, which turns the measure identity into the
 change of variables formulas for integrals,
@@ -66,6 +69,8 @@ The pushforward and integral proofs use the abstract density transport lemmas in
 * `HasStrictFDerivAt.exists_measure_image_closedBall_eq_mul_of_isUltrametricDist`: a map with an
   invertible strict derivative at `x` scales the measure of small closed balls around `x` as its
   derivative does.
+* `HasStrictFDerivAt.exists_mem_nhds_measure_image_eq_mul_of_isUltrametricDist`: near `x` it scales
+  the measure of every measurable set in this way.
 * `MeasureTheory.lintegral_eq_addHaar_image_of_isUltrametricDist`: the change of variables
   formula for a map injective on a Borel set, with invertible strict derivatives on it.
 * `MeasureTheory.lintegral_eq_addHaar_image_of_isUltrametricDist_of_analyticOnNhd`: the same
@@ -233,6 +238,16 @@ private theorem imageMeasure_of_isGoodBall {x : E} (hJ : ∀ s, ν (f' x '' s) =
   · rw [happly, Measure.restrict_apply MeasurableSet.univ, smul_apply, smul_eq_mul, univ_inter]
     exact image_closedBall_of_isGoodBall μ ν hJ hgood (mem_closedBall_self hgood.1.le) le_rfl
 
+include μ ν in
+/-- On a good ball around `x`, `f` multiplies the measure of every measurable set by `J x`. -/
+private theorem measure_image_of_isGoodBall {x : E} (hJ : ∀ s, ν (f' x '' s) = J x * μ s) {r : ℝ}
+    (hgood : IsGoodBall f f' x r) {t : Set E} (ht : t ⊆ closedBall x r) (htm : MeasurableSet t) :
+    ν (f '' t) = J x * μ t := by
+  have h := congrArg (· t) (imageMeasure_of_isGoodBall μ ν hJ hgood)
+  simpa only [imageMeasure_apply ν measurableSet_closedBall (continuousOn_of_isGoodBall hgood)
+    (injOn_of_isGoodBall hgood), Measure.restrict_apply htm, inter_eq_left.2 ht, smul_apply,
+    smul_eq_mul] using h
+
 /-- **Change of variables for Haar measure over an ultrametric space.** Let `f` be injective on a
 measurable subset `s` of a proper ultrametric normed space `E`, with an invertible strict
 derivative `f' x` at every `x ∈ s`, and let `f' x` multiply Haar measure by `J x`, in the sense
@@ -245,42 +260,11 @@ theorem lintegral_eq_addHaar_image_of_isUltrametricDist {s : Set E} (hs : Measur
     (hf' : ∀ x ∈ s, HasStrictFDerivAt f (f' x : E →L[𝕜] F) x) (hinj : InjOn f s)
     (hJ : ∀ x ∈ s, ∀ t, ν (f' x '' t) = J x * μ t) : ∫⁻ x in s, J x ∂μ = ν (f '' s) := by
   have hcont : ContinuousOn f s := fun z hz ↦ (hf' z hz).continuousAt.continuousWithinAt
-  -- Countably many good balls cover `s`; with the complement of their union they cover `E`.
-  choose! r hr using fun x (hx : x ∈ s) ↦ exists_isGoodBall (hf' x hx)
-  obtain ⟨T, hTs, hTc, hTU⟩ := TopologicalSpace.isOpen_biUnion_countable s
-    (fun x ↦ closedBall x (r x)) fun x hx ↦ IsUltrametricDist.isOpen_closedBall _ (hr x hx).1.ne'
-  set V := ⋃ x ∈ T, closedBall x (r x)
-  have hVm : MeasurableSet V := MeasurableSet.biUnion hTc fun _ _ ↦ measurableSet_closedBall
-  have hsV : s ⊆ V := fun x hx ↦ hTU ▸ mem_biUnion hx (mem_closedBall_self (hr x hx).1.le)
-  have hext : imageMeasure ν s f = (μ.withDensity J).restrict s := by
-    refine ext_of_sUnion_eq_univ (S := insert Vᶜ ((fun x ↦ closedBall x (r x)) '' T))
-      ((hTc.image _).insert _) ?_ ?_
-    · rw [sUnion_insert, sUnion_image, compl_union_self]
-    rintro D (rfl | ⟨x, hx, rfl⟩)
-    · ext t ht
-      have hempty : t ∩ Vᶜ ∩ s = ∅ := eq_empty_of_forall_notMem fun z hz ↦ hz.1.2 (hsV hz.2)
-      rw [Measure.restrict_apply ht, Measure.restrict_apply ht,
-        imageMeasure_apply ν hs hcont hinj, Measure.restrict_apply (ht.inter hVm.compl), hempty]
-      simp
-    have hgood := hr x (hTs hx)
-    ext t ht
-    have h := congrArg (· (t ∩ s)) (imageMeasure_of_isGoodBall μ ν (hJ x (hTs hx)) hgood)
-    rw [imageMeasure_apply ν measurableSet_closedBall (continuousOn_of_isGoodBall hgood)
-      (injOn_of_isGoodBall hgood), Measure.restrict_apply (ht.inter hs), smul_apply,
-      smul_eq_mul] at h
-    have hm : MeasurableSet (t ∩ closedBall x (r x) ∩ s) :=
-      (ht.inter measurableSet_closedBall).inter hs
-    rw [Measure.restrict_apply ht, Measure.restrict_apply ht, imageMeasure_apply ν hs hcont hinj,
-      Measure.restrict_apply (ht.inter measurableSet_closedBall), withDensity_apply _ hm]
-    -- On the good ball the density `J` is constant, equal to `J x`.
-    calc ν (f '' (t ∩ closedBall x (r x) ∩ s))
-        = J x * μ (t ∩ closedBall x (r x) ∩ s) := by rwa [inter_right_comm]
-      _ = ∫⁻ _ in t ∩ closedBall x (r x) ∩ s, J x ∂μ := by rw [setLIntegral_const, mul_comm]
-      _ = ∫⁻ y in t ∩ closedBall x (r x) ∩ s, J y ∂μ :=
-        setLIntegral_congr_fun hm fun y hy ↦
-          (scale_eq_of_isGoodBall μ ν (hJ x (hTs hx)) (hJ y hy.2) (hf' y hy.2) hgood hy.1.2).symm
-  rw [← inter_self s, ← imageMeasure_apply ν hs hcont hinj, hext, Measure.restrict_apply hs,
-    withDensity_apply _ (hs.inter hs), inter_self]
+  refine lintegral_eq_measure_image_of_forall_exists_mem_nhdsWithin μ ν hs hinj
+    (fun t hts ht ↦ ht.image_of_continuousOn_injOn (hcont.mono hts) (hinj.mono hts)) fun x hx ↦ ?_
+  obtain ⟨r, hr⟩ := exists_isGoodBall (hf' x hx)
+  exact ⟨closedBall x r, mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds x hr.1), fun t ht htm ↦
+    measure_image_of_isGoodBall μ ν (hJ x hx) hr ht htm⟩
 
 /-- **Change of variables for Haar measure under an analytic map over an ultrametric space.**
 Let `f` be analytic and injective on a measurable subset `s` of a proper ultrametric normed space
@@ -386,6 +370,20 @@ theorem integral_image_eq_integral_toReal_smul_of_isUltrametricDist {G : Type*}
     (map_withDensity_eq_addHaar_of_isUltrametricDist μ ν hs hf' hinj hJ) g
 
 end ChangeOfVariables
+
+/-- **Local scaling of Haar measure over an ultrametric space.** If `f` has the invertible strict
+derivative `A` at `x`, and `A` multiplies Haar measure by `J`, then near `x` the map `f` is
+continuous and injective and multiplies the measure of every measurable set by `J`. -/
+theorem _root_.HasStrictFDerivAt.exists_mem_nhds_measure_image_eq_mul_of_isUltrametricDist
+    [IsUltrametricDist E] [ProperSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] (ν : Measure F)
+    [ν.IsAddHaarMeasure] {f : E → F} {A : E ≃L[𝕜] F} {x : E}
+    (hf : HasStrictFDerivAt f (A : E →L[𝕜] F) x) {J : ℝ≥0∞} (hJ : ∀ t, ν (A '' t) = J * μ t) :
+    ∃ U ∈ 𝓝 x, ContinuousOn f U ∧ InjOn f U ∧
+      ∀ t ⊆ U, MeasurableSet t → ν (f '' t) = J * μ t := by
+  obtain ⟨r, hr⟩ := exists_isGoodBall (f' := fun _ ↦ A) hf
+  exact ⟨closedBall x r, closedBall_mem_nhds x hr.1, continuousOn_of_isGoodBall hr,
+    injOn_of_isGoodBall hr, fun t ht htm ↦
+      measure_image_of_isGoodBall (J := fun _ ↦ J) μ ν hJ hr ht htm⟩
 
 /-- **Haar measure of the images of small ultrametric balls.** If `f` has the invertible strict
 derivative `A` at `x`, and `A` multiplies the Haar measure of closed balls around `0` by `J`, then

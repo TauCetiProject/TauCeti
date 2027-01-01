@@ -7,6 +7,7 @@ module
 
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
@@ -41,6 +42,9 @@ and the linear equivalence allows a noncommutative coefficient semiring `B`.
 * `TauCeti.AdditiveGroup.dualNumberPoint_gaTangentLinearEquiv_symm`: the dual-number point of the
   tangent vector with parameter `b` is the point `ε b` of `𝔾ₐ`.
 * `TauCeti.AdditiveGroup.tangent_bracket_eq_zero`: the tangent Lie bracket is zero.
+* `TauCeti.AdditiveGroup.span_singleton_cotangentMap_ι_one_eq_top`,
+  `TauCeti.AdditiveGroup.finrank_cotangentSpace`: the cotangent space of `𝔾ₐ` at the identity has
+  rank one and is spanned by the class of the coordinate.
 * `TauCeti.AdditiveGroup.leftInvariantDerivation_eq_pderiv`: the left-invariant derivations are the
   directional derivatives.
 -/
@@ -186,6 +190,56 @@ theorem tangent_bracket_eq_zero
   trivial_lie_zero _ _ d e
 
 end Lie
+
+section Cotangent
+
+variable (R : Type u) [CommRing R]
+
+/-- The cotangent class of the coordinate `ι(1)` spans the cotangent space of `𝔾ₐ`. -/
+theorem span_singleton_cotangentMap_ι_one_eq_top :
+    Submodule.span R {cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1)} = ⊤ := by
+  rw [eq_top_iff]
+  rintro c -
+  obtain ⟨a, rfl⟩ := cotangentMap_surjective R (SymmetricAlgebra R R) c
+  induction a using SymmetricAlgebra.induction with
+  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
+  | ι r =>
+    rw [← mul_one r, ← smul_eq_mul, map_smul, map_smul]
+    exact Submodule.smul_mem _ r (Submodule.mem_span_singleton_self _)
+  | mul a b ha hb =>
+    rw [cotangentMap_mul]
+    exact Submodule.add_mem _ (Submodule.smul_mem _ _ ‹_›) (Submodule.smul_mem _ _ ‹_›)
+  | add a b ha hb => simpa only [map_add] using Submodule.add_mem _ ha hb
+
+/-- Some linear functional on the cotangent space of `𝔾ₐ` takes the value one on the class of the
+coordinate: the one which belongs to the tangent vector with parameter one. -/
+private theorem exists_apply_cotangentMap_ι_one_eq_one :
+    ∃ φ : CotangentSpace R (SymmetricAlgebra R R) →ₗ[R] R,
+      φ (cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1)) = 1 := by
+  obtain ⟨φ, hφ⟩ := (Derivation.cotangentLinearEquiv (R := R) (A := SymmetricAlgebra R R)
+    (B := R)).surjective ((gaTangentLinearEquiv (R := R) (B := R)).symm 1)
+  refine ⟨φ, ?_⟩
+  rw [← Derivation.algEquivSelf_cotangentLinearEquiv_apply, hφ, ← gaTangentLinearEquiv_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The cotangent space of `𝔾ₐ` at the identity has rank one. -/
+theorem finrank_cotangentSpace [Nontrivial R] :
+    Module.finrank R (CotangentSpace R (SymmetricAlgebra R R)) = 1 := by
+  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R
+  refine (LinearEquiv.ofBijective φ ⟨(injective_iff_map_eq_zero φ).2 fun c hc ↦ ?_, fun r ↦
+    ⟨r • _, by rw [map_smul, hφ, smul_eq_mul, mul_one]⟩⟩).finrank_eq.trans (Module.finrank_self R)
+  obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1
+    (span_singleton_cotangentMap_ι_one_eq_top R ▸ Submodule.mem_top (x := c))
+  rw [map_smul, hφ, smul_eq_mul, mul_one] at hc
+  rw [hc, zero_smul]
+
+/-- The cotangent class of the coordinate `ι(1)` of `𝔾ₐ` is not zero. -/
+theorem cotangentMap_ι_one_ne_zero [Nontrivial R] :
+    cotangentMap R (SymmetricAlgebra R R) (SymmetricAlgebra.ι R R 1) ≠ 0 := fun h ↦ by
+  obtain ⟨φ, hφ⟩ := exists_apply_cotangentMap_ι_one_eq_one R
+  simp [h] at hφ
+
+end Cotangent
 
 section InvariantDerivation
 

@@ -143,28 +143,33 @@ theorem tangentMap_toCotangent (he : IsAnalyticChart e) (hx : x ∈ e.source) (v
       fderiv K (fun w ↦ e.symm w a) (e x) v :=
   pointDifferential_toCotangent ..
 
+omit [Algebra K A] in
+/-- **The coordinates of an analytic chart separate directions**: a coordinate vector along which
+the derivatives of all evaluations vanish is zero. The algebra need not be smooth. -/
+theorem eq_zero_of_forall_fderiv_symm_apply_eq_zero {k : Type*} [CommSemiring k] [Algebra k K]
+    [Algebra k A] {e : OpenPartialHomeomorph (A →ₐ[k] K) E} (he : IsAnalyticChart e) {w : E}
+    (hw : w ∈ e.target) {v : E} (hv : ∀ a, fderiv K (fun w ↦ e.symm w a) w v = 0) : v = 0 := by
+  obtain ⟨ι, _, a, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq (e.map_target hw)
+  have hs : HasFDerivAt (fun w i ↦ e.symm w (a i))
+      (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) w) w :=
+    hasFDerivAt_pi.2 fun i ↦ (he.analyticAt_symm_apply hw (a i)).differentiableAt.hasFDerivAt
+  have hid : (fun w ↦ Φ fun i ↦ e.symm w (a i)) =ᶠ[𝓝 w] id := by
+    filter_upwards [(e.continuousAt_symm hw).eventually heΦ, e.open_target.mem_nhds hw] with w h1 h2
+    rw [← h1, e.right_inv h2, id]
+  have h := ((hΦ.differentiableAt.hasFDerivAt.comp w hs).congr_of_eventuallyEq hid.symm).unique
+    (hasFDerivAt_id w)
+  have := congrArg (fun L : E →L[K] E ↦ L v) h
+  simpa [show (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) w) v = 0 from
+    funext fun i ↦ hv (a i)] using this.symm
+
 /-- The coordinates of an analytic chart separate directions: the derivatives of the evaluations
 determine a coordinate vector. The algebra need not be smooth. -/
 theorem tangentMap_injective (he : IsAnalyticChart e) (hx : x ∈ e.source) :
     Function.Injective (he.tangentMap hx) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro v hv
-  have hd := (pointDifferential_eq_zero_iff _ _).1 hv
-  obtain ⟨ι, _, a, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq hx
-  have hw := e.map_source hx
-  have hs : HasFDerivAt (fun w i ↦ e.symm w (a i))
-      (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) (e x)) (e x) :=
-    hasFDerivAt_pi.2 fun i ↦ (he.analyticAt_symm_apply hw (a i)).differentiableAt.hasFDerivAt
-  have hΦ' : HasFDerivAt Φ (fderiv K Φ fun i ↦ x (a i)) (fun i ↦ e.symm (e x) (a i)) := by
-    rw [e.left_inv hx]; exact hΦ.differentiableAt.hasFDerivAt
-  have hid : (fun w ↦ Φ fun i ↦ e.symm w (a i)) =ᶠ[𝓝 (e x)] id := by
-    have hc : Tendsto e.symm (𝓝 (e x)) (𝓝 x) := e.tendsto_symm hx
-    filter_upwards [hc.eventually heΦ, e.open_target.mem_nhds hw] with w h1 h2
-    rw [← h1, e.right_inv h2, id]
-  have h := ((hΦ'.comp (e x) hs).congr_of_eventuallyEq hid.symm).unique (hasFDerivAt_id (e x))
-  have := congrArg (fun L : E →L[K] E ↦ L v) h
-  simpa [show (ContinuousLinearMap.pi fun i ↦ fderiv K (fun w ↦ e.symm w (a i)) (e x)) v = 0 from
-    funext fun i ↦ hd (a i)] using this.symm
+  exact he.eq_zero_of_forall_fderiv_symm_apply_eq_zero (e.map_source hx)
+    ((pointDifferential_eq_zero_iff _ _).1 hv)
 
 /-- The differentials of two analytic charts at `x` differ by the derivative of the change of
 coordinates. -/
