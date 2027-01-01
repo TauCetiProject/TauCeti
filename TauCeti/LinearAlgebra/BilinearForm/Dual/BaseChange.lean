@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Scalar extension of dual lattices
@@ -28,6 +30,10 @@ the `B`-dual bases (`LinearMap.BilinForm.equivFun_baseChange_apply_of_transpose`
 `B_R x y = ∑ᵢ xᵢ yᵢ` in the coordinates of a base-changed `B`-dual pair of bases
 (`LinearMap.BilinForm.baseChange_eq_sum_dualBasis`). Here `R` need not be a field or a domain, for
 instance the adele ring of a number field.
+
+If `B` maps `V` onto its dual and `p` is a linearly independent family in `V`, the pairings
+`B_R x (1 ⊗ p j)` of an element `x` of `R ⊗[K] V` can be prescribed
+(`LinearMap.BilinForm.exists_forall_baseChange_apply_one_tmul_eq`).
 
 Applied to a trace form, this compares complementary modules under scalar extension,
 including the semilocal scalar extensions used to study differents at completed places.
@@ -116,6 +122,23 @@ theorem baseChange_eq_sum_dualBasis {κ : Type*} [Fintype κ] [DecidableEq κ]
   conv_lhs => rw [← ((B.dualBasis hB b).baseChange R).sum_equivFun x]
   simp only [_root_.map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply,
     Basis.baseChange_apply, baseChange_one_tmul_dualBasis, smul_eq_mul, Basis.equivFun_apply]
+
+omit [Finite ι] [DecidableEq ι] in
+/-- **Prescribed pairings with a linearly independent family**: if `B` maps `V` onto its dual and
+`p` is a linearly independent family in `V`, then the values of `B_R (x, 1 ⊗ p j)` can be
+prescribed, over any commutative `K`-algebra `R`. The assumption on `B` implies that `V` has finite
+dimension. -/
+theorem exists_forall_baseChange_apply_one_tmul_eq {B : LinearMap.BilinForm K V}
+    (hB : Function.Surjective B) {p : ι → V} (hp : LinearIndependent K p) (q : ι → R) :
+    ∃ x : R ⊗[K] V, ∀ j, B.baseChange R x (1 ⊗ₜ p j) = q j := by
+  classical
+  have := (Basis.ofVectorSpace K V).finite_of_surjective_dual hB
+  have := Module.Finite.of_basis (Basis.ofVectorSpace K V)
+  have := hp.finite
+  have := Fintype.ofFinite ι
+  obtain ⟨φ, hφ⟩ := hp.exists_dual_forall_apply_eq_ite
+  choose u hu using fun i ↦ hB (φ i)
+  exact ⟨∑ i, q i ⊗ₜ u i, fun j ↦ by simp [baseChange_tmul, hu, hφ]⟩
 
 end Ring
 

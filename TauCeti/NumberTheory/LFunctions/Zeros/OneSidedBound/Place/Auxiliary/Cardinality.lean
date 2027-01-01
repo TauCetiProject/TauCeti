@@ -153,6 +153,16 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
     Finset.filter_congr fun w hw ↦ D.not_liesOver_p₀_iff hw, hblock D.p₀ (.inl rfl),
     hblock D.p₁ (.inr rfl), mul_pow]
 
+/-- The product of the cardinalities of the residue fields of the completions at the chosen
+auxiliary places is `(p₀ * p₁) ^ f`, where `f` is the number of infinite places of the host. -/
+theorem prod_natCard_residueField_auxiliaryPrimePlaces :
+    ∏ w : D.auxiliaryPrimePlaces,
+        Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)) =
+      (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by
+  simp_rw [HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm]
+  exact (Finset.prod_coe_sort D.auxiliaryPrimePlaces fun w ↦ w.asIdeal.absNorm).trans
+    D.prod_absNorm_auxiliaryPrimePlaces
+
 /-- For an auxiliary prime `p` of `D` and `1 ≤ d ≤ #ι`, `p ^ d - 1` divides the order of the
 product over the auxiliary places `w` of `GL_ι(𝓞_E / w)`: some auxiliary place lies over `p`,
 and its residue field has `p` elements. -/

@@ -215,6 +215,13 @@ theorem pairing_div_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
     pairing (m / m') ψ = pairing m ψ - pairing m' ψ := by
   simp only [pairing_def, map_div, toAdd_div]
 
+/-- The pairing with a finite product of characters is the sum of the pairings:
+`⟨∏ i ∈ s, x i, ψ⟩ = ∑ i ∈ s, ⟨x i, ψ⟩`. -/
+@[simp]
+theorem pairing_prod_left {ι : Type*} (s : Finset ι) (x : ι → M) (ψ : M →* Multiplicative ℤ) :
+    pairing (∏ i ∈ s, x i) ψ = ∑ i ∈ s, pairing (x i) ψ := by
+  simp only [pairing_def, map_prod, toAdd_prod]
+
 /-- The pairing is additive in the cocharacter: `⟨m, ψ * ψ'⟩ = ⟨m, ψ⟩ + ⟨m, ψ'⟩`. -/
 @[simp]
 theorem pairing_mul_right (m : M) (ψ ψ' : M →* Multiplicative ℤ) :

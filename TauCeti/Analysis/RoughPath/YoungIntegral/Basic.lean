@@ -87,8 +87,8 @@ theorem youngIntegral_def (X : ℝ → E) (Y : ℝ → E →L[𝕜] F) (s t : �
 @[simp]
 theorem youngIntegral_self (X : ℝ → E) (Y : ℝ → E →L[𝕜] F) (s : ℝ) :
     youngIntegral X Y s s = 0 := by
-  rw [youngIntegral_def, sewing_def]
-  exact (tendsto_const_nhds.congr fun n ↦ by simp [dyadicSum_def]).limUnder_eq
+  rw [youngIntegral_def]
+  exact sewing_self (by simp)
 
 /-- The Young integral of `Y + Z` is the sum of the Young integrals of `Y` and `Z`
 when both dyadic Riemann–Stieltjes sums converge on the given endpoints. -/
