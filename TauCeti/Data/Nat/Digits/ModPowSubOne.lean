@@ -26,8 +26,8 @@ records how far a word is determined by its value modulo `b ^ n - 1`:
   equal, unless one of them is the zero word and the other has every digit equal to `b - 1`.
 
 It also provides the instance `NeZero (b ^ n - 1)` for `1 < b` and `n ≠ 0`, so that
-`ZMod (b ^ n - 1)` is finite, the identity `b ^ n = 1` in `ZMod (b ^ n - 1)`, and the factorisation
-`(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1` relating the moduli of niveaux `n` and `2 n`.
+`ZMod (b ^ n - 1)` is finite, and the factorisation `(b ^ n - 1) (b ^ n + 1) = b ^ (2 n) - 1`
+relating the moduli of niveaux `n` and `2 n`.
 -/
 
 public section
@@ -48,13 +48,6 @@ into `ZMod (b ^ (2 n) - 1)` (`ZMod.mulCastHom`). -/
 theorem Nat.pow_sub_one_mul_pow_add_one (b n : ℕ) :
     (b ^ n - 1) * (b ^ n + 1) = b ^ (2 * n) - 1 := by
   rw [mul_comm, ← mul_self_tsub_one, ← pow_add, two_mul]
-
-/-- In `ZMod (b ^ n - 1)` the base `b` has `b ^ n = 1`. -/
-theorem ZMod.natCast_pow_eq_one_of_pos {b : ℕ} (hb : 0 < b) (n : ℕ) :
-    (b : ZMod (b ^ n - 1)) ^ n = 1 := by
-  have h := ZMod.natCast_self (b ^ n - 1)
-  rw [Nat.cast_sub (Nat.one_le_pow n b hb), Nat.cast_pow, Nat.cast_one, sub_eq_zero] at h
-  exact h
 
 /-- Reversing every digit of a packed word reverses the word: the digits `b - 1 - d k` pack to
 `b ^ n - 1 - ∑_k d k * b ^ k`. -/

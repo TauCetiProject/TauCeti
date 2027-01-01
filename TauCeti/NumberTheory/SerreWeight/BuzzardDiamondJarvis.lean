@@ -9,6 +9,7 @@ public import Mathlib.Data.Fintype.Powerset
 public import TauCeti.Data.Nat.Digits.ModPowSubOne
 public import TauCeti.Data.ZMod.MulCastHom
 public import TauCeti.NumberTheory.GaloisRepresentation.Genericity.Inertial
+import TauCeti.Data.ZMod.OrderOf
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
 
@@ -236,7 +237,7 @@ theorem irreducibleBDJWeights_pow_mul (c : ZMod (p ^ (2 * f) - 1)) :
   set u : ZMod (p ^ (2 * f) - 1) := (p : ZMod (p ^ (2 * f) - 1)) ^ f
   have hu : u * u = 1 := by
     rw [← pow_add, ← two_mul]
-    exact ZMod.natCast_pow_eq_one_of_pos (Nat.pos_of_neZero_pow_sub_one (n := f)) _
+    exact ZMod.natCast_pow_eq_one (Nat.pos_of_neZero_pow_sub_one (n := f)) _
   have hM (t : ZMod (p ^ f - 1)) : u * ZMod.mulCastHom (p ^ f + 1)
       (Nat.pow_sub_one_mul_pow_add_one p f) t =
         ZMod.mulCastHom (p ^ f + 1) (Nat.pow_sub_one_mul_pow_add_one p f) t := by
@@ -291,19 +292,26 @@ private theorem val_signedWord (J : Finset (Fin f)) (s : Fin f → Fin p) (j : F
     omega
 
 omit [NeZero (p ^ f - 1)] in
+/-- `S_J(s) - S_{Jᶜ}(s)` as a single sum over `Fin f`. -/
+private theorem exponent_sub_exponent_compl_eq_sum (σ : SerreWeightLabel p f)
+    (J : Finset (Fin f)) :
+    (σ.exponent J : ℤ) - σ.exponent Jᶜ =
+      ∑ j, ((if j ∈ J then (((σ.sym j : ℕ) : ℤ) + 1) * (p : ℤ) ^ (j : ℕ) else 0) -
+        if j ∈ J then 0 else (((σ.sym j : ℕ) : ℤ) + 1) * (p : ℤ) ^ (j : ℕ)) := by
+  rw [exponent_def, exponent_def]
+  push_cast
+  rw [← Finset.sum_ite_mem_eq J, ← Finset.sum_ite_mem_eq Jᶜ, ← Finset.sum_sub_distrib]
+  simp only [Finset.mem_compl, ite_not]
+
+omit [NeZero (p ^ f - 1)] in
 /-- `S_J(s) - S_{Jᶜ}(s)` is the value of the signed word plus a constant depending only on `J`. -/
 private theorem exponent_sub_exponent_compl (σ : SerreWeightLabel p f) (J : Finset (Fin f)) :
     (σ.exponent J : ℤ) - σ.exponent Jᶜ =
       (finFunctionFinEquiv (signedWord J σ.sym) : ℕ) +
         ∑ j : Fin f, if j ∈ J then (p : ℤ) ^ (j : ℕ) else -(p : ℤ) ^ ((j : ℕ) + 1) := by
-  have hJ (g : Fin f → ℤ) : ∑ j ∈ J, g j = ∑ j, if j ∈ J then g j else 0 := by
-    rw [Finset.sum_ite_mem, Finset.univ_inter]
-  have hJc (g : Fin f → ℤ) : ∑ j ∈ Jᶜ, g j = ∑ j, if j ∈ J then 0 else g j := by
-    rw [← Finset.univ_inter Jᶜ, ← Finset.sum_ite_mem]
-    simp only [Finset.mem_compl, ite_not]
-  rw [finFunctionFinEquiv_apply, exponent_def, exponent_def]
+  rw [exponent_sub_exponent_compl_eq_sum, finFunctionFinEquiv_apply]
   push_cast
-  rw [hJ, hJc, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+  rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   have hv := val_signedWord J σ.sym j
   have := (σ.sym j).isLt
@@ -351,14 +359,7 @@ private theorem genericLabel_exponent_sub (hr : ∀ j, r j + 3 ≤ p) (a : ZMod 
   have hint : (σ.exponent J : ℤ) - σ.exponent Jᶜ =
       ∑ j : Fin f, (((r j : ℤ) + 1) * (p : ℤ) ^ (j : ℕ) + δ (j - 1) * (p : ℤ) ^ (j : ℕ) -
         δ j * (p : ℤ) ^ ((j : ℕ) + 1)) := by
-    have hJ (g : Fin f → ℤ) : ∑ j ∈ J, g j = ∑ j, if j ∈ J then g j else 0 := by
-      rw [Finset.sum_ite_mem, Finset.univ_inter]
-    have hJc (g : Fin f → ℤ) : ∑ j ∈ Jᶜ, g j = ∑ j, if j ∈ J then 0 else g j := by
-      rw [← Finset.univ_inter Jᶜ, ← Finset.sum_ite_mem]
-      simp only [Finset.mem_compl, ite_not]
-    rw [exponent_def, exponent_def]
-    push_cast
-    rw [hJ, hJc, ← Finset.sum_sub_distrib]
+    rw [exponent_sub_exponent_compl_eq_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hσ : (σ.sym j : ℕ) = bdjGenericSym p r J j := rfl
     have := hr j
@@ -375,15 +376,12 @@ private theorem genericLabel_exponent_sub (hr : ∀ j, r j + 3 ≤ p) (a : ZMod 
       linear_combination -(p : ℤ) ^ (j : ℕ) * hc
   -- modulo `p ^ f - 1` the carries cancel cyclically
   have hp : 0 < p := by have := hr 0; omega
-  have hpow (m : ℕ) : (p : ZMod (p ^ f - 1)) ^ (m % f) = (p : ZMod (p ^ f - 1)) ^ m := by
-    conv_rhs => rw [← Nat.mod_add_div m f, pow_add, pow_mul,
-      ZMod.natCast_pow_eq_one_of_pos hp, one_pow, mul_one]
   have hshift : ∑ j : Fin f, (δ (j - 1) : ZMod (p ^ f - 1)) * (p : ZMod (p ^ f - 1)) ^ (j : ℕ) =
       ∑ j : Fin f, (δ j : ZMod (p ^ f - 1)) * (p : ZMod (p ^ f - 1)) ^ ((j : ℕ) + 1) := by
     rw [← Equiv.sum_comp (Equiv.addRight (1 : Fin f))]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [Equiv.coe_addRight, add_sub_cancel_right, Fin.val_add, Fin.val_one', Nat.add_mod_mod,
-      hpow]
+      ← pow_eq_pow_mod _ (ZMod.natCast_pow_eq_one hp f)]
   have := congrArg (Int.cast : ℤ → ZMod (p ^ f - 1)) hint
   push_cast at this
   rw [this, Nat.inertialExponent_def, Finset.sum_sub_distrib, Finset.sum_add_distrib, hshift]
