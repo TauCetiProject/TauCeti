@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.OneDimensional
 public import TauCeti.RepresentationTheory.Automorphic.SmoothForm.KFinite
+import TauCeti.RepresentationTheory.Automorphic.ConstantTerm.KFinite
 import TauCeti.RepresentationTheory.GKModule.CommutingAction.ConstantTerm
 
 /-!
@@ -356,27 +357,11 @@ def automorphicFormsConstantTermHom :
     ((kFiniteModule I D K.subtype).submodule (automorphicFormsGKSubmodule hK H Γ)).Hom
       ((kFiniteModule I D K.subtype).submodule (automorphicFormsGKSubmodule hK H
         (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))))) :=
-  let t := (constantTermLieModuleHom I Γ N).comp
-    ((realization (automorphicFormsGKSubmodule hK H Γ)).codRestrict (leftInvariantLieSubmodule I Γ)
-      fun f ↦ mem_leftInvariantLieSubmodule.2 (isAutomorphicForm_realization f).left)
-  have ht (f) : t f = constantTerm I Γ N
-      ⟨realization (automorphicFormsGKSubmodule hK H Γ) f,
-        (isAutomorphicForm_realization f).left⟩ := by
-    rw [LieModuleHom.comp_apply, constantTermLieModuleHom_apply]
-    simp only [LieModuleHom.codRestrict_apply]
-  have hta (f) : IsAutomorphicForm (N ⊔ Γ ⊓ Subgroup.normalizer (N : Set (G × D))) K H (t f) :=
-    (ht f).symm ▸ IsAutomorphicForm.constantTerm_groupHeight
-      (f := ⟨_, (isAutomorphicForm_realization f).left⟩) (isAutomorphicForm_realization f)
-  let q : ((kFiniteModule I D K.subtype).submodule (automorphicFormsGKSubmodule hK H Γ)).Hom
-      (kFiniteModule I D K.subtype) :=
-    { toLieModuleHom := t.codRestrict (kFiniteFunctions I D K.subtype) fun f ↦
-        mem_kFiniteFunctions.2 (hta f).compactFinite
-      map_ρ k f := Subtype.ext <| by
-        rw [coe_kFiniteModule_ρ_apply, LieModuleHom.codRestrict_apply,
-          LieModuleHom.codRestrict_apply, ht, ht, Subgroup.subtype_apply,
-          rightTranslate_constantTerm]
-        simp only [realization_submodule_ρ, Subgroup.subtype_apply] }
-  q.codRestrict _ fun f ↦ mem_automorphicFormsGKSubmodule.2 (hta f)
+  (constantTermHom N fun _ hf ↦ (mem_automorphicFormsGKSubmodule.1 hf).left).codRestrict _ fun f ↦
+    mem_automorphicFormsGKSubmodule.2 <| by
+      have hf := mem_automorphicFormsGKSubmodule.1 f.property
+      rw [coe_constantTermHom_apply]
+      exact IsAutomorphicForm.constantTerm_groupHeight (f := ⟨f.val.val, hf.left⟩) hf
 
 /-- As a function, the image of `f` is the constant term of `f`. -/
 theorem realization_automorphicFormsConstantTermHom
@@ -384,9 +369,9 @@ theorem realization_automorphicFormsConstantTermHom
     realization (automorphicFormsGKSubmodule hK H _) (automorphicFormsConstantTermHom hK H Γ N f) =
       constantTerm I Γ N ⟨realization (automorphicFormsGKSubmodule hK H Γ) f,
         (isAutomorphicForm_realization f).left⟩ := by
-  rw [realization_apply, automorphicFormsConstantTermHom, Hom.codRestrict_apply_coe, Hom.coe_mk]
-  simp only [LieModuleHom.codRestrict_apply, LieModuleHom.comp_apply,
-    constantTermLieModuleHom_apply]
+  rw [realization_apply, automorphicFormsConstantTermHom, Hom.codRestrict_apply_coe,
+    coe_constantTermHom_apply]
+  simp only [realization_apply]
 
 @[simp]
 theorem coe_automorphicFormsConstantTermHom

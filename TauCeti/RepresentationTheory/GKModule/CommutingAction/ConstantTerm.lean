@@ -28,6 +28,11 @@ If the `T i` have a common kernel, the subquotient occurs in some `U i` or in th
 the space of cusp forms when `T i` runs over the proper parabolic subgroups only. This applies to
 every finite family of joint intertwiners, with `U i` the whole of `C i`.
 
+The family may be infinite, with a well-founded order on the index set, if the subquotient occurs
+in a minimal stable submodule of `A`. Such a submodule exists if `A` is admissible, `K` acts
+semisimply, and `G` has arbitrarily small compact open subgroups whose pro-order is invertible in
+`k` (`IsAdmissible.exists_minimal_isSubquotientOf`).
+
 In general `A` does not embed in a sum of the `U i`, because `T i φ` need not lie in `U i` when a
 smaller `T j φ` is nonzero. This is why the statement is about subquotients.
 
@@ -40,6 +45,7 @@ In the namespace `TauCeti.GKModule.CommutingAction`:
 
 * `IsSubquotientOf.iInf_ker_or_exists_of_forall_lt_apply_eq_zero`
 * `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero`
+* `IsIrreducible.iInf_ker_or_exists_of_forall_lt_apply_eq_zero_of_minimal`
 * `IsSubquotientOf.iInf_ker_or_exists`
 * `IsSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
 * `IsIrreducibleAdmissibleSubquotientOf.exists_of_forall_lt_apply_eq_zero_iSup`
@@ -117,6 +123,33 @@ theorem IsSubquotientOf.exists_of_forall_lt_apply_eq_zero [Preorder ι] (hB : B.
     not_isSubquotientOf_bot (h.of_le A.isStable_bot fun v hv ↦ ?_)
   simp only [GKSubmodule.mem_iInf, Hom.mem_ker] at hv
   exact GKSubmodule.mem_bot.2 (hzero v hv)
+
+omit [Finite ι] in
+/-- **Constituents through constant terms and their common kernel, for an infinite family.** Let
+`T i : A → C i` be joint intertwiners indexed by a well-founded preorder. Suppose that `T i v` lies
+in the stable submodule `U i` whenever `T j v = 0` for all `j < i`, and that the irreducible `B`
+occurs in a stable submodule `X` of `A` but in no smaller one. Then `B` occurs in the common kernel
+of the `T i` or in some `U i`. For conditions under which `X` exists see
+`IsAdmissible.exists_minimal_isSubquotientOf`. -/
+theorem IsIrreducible.iInf_ker_or_exists_of_forall_lt_apply_eq_zero_of_minimal [Preorder ι]
+    [WellFoundedLT ι] (hB : B.IsIrreducible) {X : GKSubmodule M}
+    (hX : Minimal (fun X ↦ ∃ hX : A.IsStable X, B.IsSubquotientOf (A.submodule X hX)) X)
+    {T : ∀ i, M.Hom (P i)}
+    (hT : ∀ i, A.ρ.IsIntertwiningMap (C i).ρ (T i).toLieModuleHom.toLinearMap)
+    {U : ∀ i, GKSubmodule (P i)} (hU : ∀ i, (C i).IsStable (U i))
+    (hTU : ∀ i v, (∀ j < i, T j v = 0) → T i v ∈ U i) :
+    B.IsSubquotientOf (A.submodule (⨅ i, (T i).ker) (isStable_iInf fun i ↦ (hT i).isStable_ker)) ∨
+      ∃ i, B.IsSubquotientOf ((C i).submodule (U i) (hU i)) := by
+  refine or_iff_not_imp_right.2 fun hno ↦ ?_
+  obtain ⟨_, hBX⟩ := hX.prop
+  -- If all `T j` with `j < i` vanish on `X`, then `B` occurs in the kernel of `T i` on `X`.
+  have key (i : ι) : X ≤ (T i).ker := by
+    induction i using WellFoundedLT.induction with
+    | ind i ih =>
+      have h := (hBX.inf_ker_or hB (hT i) (hU i) fun v hv ↦ hTU i v fun j hj ↦
+        Hom.mem_ker.1 (ih j hj hv)).resolve_right fun h ↦ hno ⟨i, h⟩
+      exact (hX.le_of_le ⟨_, h⟩ inf_le_left).trans inf_le_right
+  exact hBX.of_le _ (le_iInf key)
 
 /-- **The common kernel of finitely many joint intertwiners** `T i : A → C i`: an irreducible
 subquotient of `A` occurs in the common kernel or in some `C i`. For automorphic forms and their

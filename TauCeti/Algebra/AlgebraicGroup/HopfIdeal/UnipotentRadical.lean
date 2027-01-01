@@ -36,6 +36,7 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
 
 * `TauCeti.HopfIdeal.unipotentRadical`: the unipotent radical of a closed subgroup, as a closed
   subgroup of the ambient group.
+* `TauCeti.HopfIdeal.unipotentRadical_bot`: for the whole group it is the unipotent radical of `G`.
 * `TauCeti.HopfIdeal.unipotentRadicalQuotientIso`: its coordinate algebra is that of the unipotent
   radical of the subgroup.
 * `TauCeti.HopfIdeal.unipotentRadical_eq_self_iff` and
@@ -114,6 +115,18 @@ ideals. -/
 theorem le_unipotentRadical (B : HopfIdeal k G) : B ≤ B.unipotentRadical := by
   rw [unipotentRadical]
   exact CommHopfAlgCat.le_comapOfSurjective_mkQuotient _
+
+/-- The unipotent radical of the whole group, which is cut out by the zero ideal, is the unipotent
+radical of `G`. -/
+@[simp]
+theorem unipotentRadical_bot :
+    (⊥ : HopfIdeal k G).unipotentRadical =
+      FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal G := by
+  have h := FiniteTypeCommHopfAlgCat.comapOfSurjective_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotientBotIso G).symm
+  simp only [Iso.symm_hom, FiniteTypeCommHopfAlgCat.quotientBotIso_inv,
+    FiniteTypeCommHopfAlgCat.toBialgHom, ObjectProperty.homMk_hom] at h
+  rw [unipotentRadical_def, h]
 
 /-- The coordinate algebra of `R_u(B)` computed inside `G` is that of the unipotent radical of the
 coordinate algebra of `B`. -/
