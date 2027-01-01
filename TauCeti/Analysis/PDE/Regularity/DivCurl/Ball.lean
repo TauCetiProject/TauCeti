@@ -93,23 +93,6 @@ section Coordinates
 
 variable {a : E → E →L[ℝ] ℝ} {U : E → E →L[ℝ] E →L[ℝ] ℝ}
 
-/-- Multiplication by the linear coordinates `x ↦ ⟪e k, x⟫` on `W^{1,p}` of the unit ball. -/
-private theorem exists_coordMul (e : OrthonormalBasis ι ℝ E) :
-    ∃ M : ι → W1p volume (unitBallOpens E) p →L[ℝ] W1p volume (unitBallOpens E) p,
-      ∀ k u, W1p.value (M k u) =ᵐ[volume.restrict (unitBallOpens E)]
-        fun x ↦ ⟪e k, x⟫ * W1p.value u x := by
-  have hψ : ∀ k, ContDiff ℝ ∞ fun x : E ↦ ⟪e k, x⟫ := fun k ↦ (innerSL ℝ (e k)).contDiff
-  have hM : ∀ k, ∀ x ∈ unitBallOpens E, |⟪e k, x⟫| ≤ 1 := fun k x hx ↦ by
-    refine (abs_real_inner_le_norm _ _).trans ?_
-    rw [e.norm_eq_one, one_mul]
-    exact (mem_unitBallOpens.1 hx).le
-  have hg : ∀ k, ∀ x ∈ unitBallOpens E, ‖∇ (fun x : E ↦ ⟪e k, x⟫) x‖ ≤ 1 := fun k x _ ↦ by
-    have h : fderiv ℝ (fun x : E ↦ ⟪e k, x⟫) x = innerSL ℝ (e k) := (innerSL ℝ (e k)).fderiv
-    rw [norm_gradient_eq_norm_fderiv, h, innerSL_apply_norm, e.norm_eq_one]
-  refine ⟨fun k ↦ W1p.contDiffSMulL _ (hψ k) (hM k) (hg k), fun k u ↦ ?_⟩
-  rw [W1p.contDiffSMulL_apply]
-  exact W1p.value_contDiffSMul_ae _ _ _ u
-
 /-- The directional derivatives of a Sobolev function representing the component `a v`. -/
 private theorem directionalGradientL_ae_eq
     (h : HasWeakFDerivOn volume (unitBallOpens E) a U) {w : W1p volume (unitBallOpens E) p} {v : E}
@@ -221,9 +204,8 @@ private theorem eLpNorm_div_add_curl_le (e : OrthonormalBasis ι ℝ E)
     hUm.sub ((flipₗᵢ ℝ E E ℝ).continuous.comp_aestronglyMeasurable hUm)
   have hcurl : eLpNorm (fun x ↦ U x - (U x).flip) p (volume.restrict (unitBallOpens E)) ≤
       ∑ _i : ι, ∑ _j : ι, ‖divCurlL e u‖ₑ := by
-    refine (hWm.eLpNorm_le_sum_eLpNorm_apply e hp).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    refine ((hWm.apply_continuousLinearMap (e i)).eLpNorm_le_sum_eLpNorm_apply e hp).trans
-      (Finset.sum_le_sum fun j _ ↦ ?_)
+    refine (hWm.eLpNorm_le_sum_sum_eLpNorm_apply_apply e e hp).trans
+      (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_)
     rw [← eLpNorm_congr_ae (divCurlL_snd_ae_eq e h hu i j), ← Lp.eNorm_def, h3]
     exact (eNorm_le_pi_eNorm _ (i, j)).trans (le_max_right _ _)
   rw [add_mul, one_mul]
@@ -243,9 +225,8 @@ private theorem eLpNorm_add_eLpNorm_le (e : OrthonormalBasis ι ℝ E)
   have hUm : AEStronglyMeasurable U (volume.restrict (unitBallOpens E : Set E)) :=
     h.locallyIntegrableOn_deriv.aestronglyMeasurable
   have hU : eLpNorm U p (volume.restrict (unitBallOpens E)) ≤ ∑ _i : ι, ∑ _j : ι, ‖u‖ₑ := by
-    refine (hUm.eLpNorm_le_sum_eLpNorm_apply e hp).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    refine ((hUm.apply_continuousLinearMap (e i)).eLpNorm_le_sum_eLpNorm_apply e hp).trans
-      (Finset.sum_le_sum fun j _ ↦ ?_)
+    refine (hUm.eLpNorm_le_sum_sum_eLpNorm_apply_apply e e hp).trans
+      (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun j _ ↦ ?_)
     calc _ ≤ ‖W1p.gradient (u j)‖ₑ := by
           rw [← eLpNorm_congr_ae (directionalGradientL_ae_eq h (hu j) (e i)), Lp.eNorm_def]
           refine eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_
@@ -274,16 +255,33 @@ private theorem exists_oneForm (e : OrthonormalBasis ι ℝ E)
       ae_of_all _ fun x ↦ ?_⟩
   simp [e.inner_eq_ite]
 
-/-- Multiplication by the `k`-th coordinate on `W^{1,p}` of the unit ball. -/
-private def coordMul (e : OrthonormalBasis ι ℝ E) :
-    ι → W1p volume (unitBallOpens E) p →L[ℝ] W1p volume (unitBallOpens E) p :=
-  (exists_coordMul e).choose
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The linear coordinates `x ↦ ⟪e k, x⟫` are bounded by one on the unit ball. -/
+private theorem abs_inner_basis_le_one (e : OrthonormalBasis ι ℝ E) (k : ι) :
+    ∀ x ∈ unitBallOpens E, |⟪e k, x⟫| ≤ 1 := fun x hx ↦ by
+  refine (abs_real_inner_le_norm _ _).trans ?_
+  rw [e.norm_eq_one, one_mul]
+  exact (mem_unitBallOpens.1 hx).le
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The gradients of the linear coordinates `x ↦ ⟪e k, x⟫` are bounded by one. -/
+private theorem norm_gradient_inner_basis_le_one (e : OrthonormalBasis ι ℝ E) (k : ι) (x : E) :
+    ‖∇ (fun x : E ↦ ⟪e k, x⟫) x‖ ≤ 1 := by
+  have h : fderiv ℝ (fun x : E ↦ ⟪e k, x⟫) x = innerSL ℝ (e k) := (innerSL ℝ (e k)).fderiv
+  rw [norm_gradient_eq_norm_fderiv, h, innerSL_apply_norm, e.norm_eq_one]
+
+/-- Multiplication by the linear coordinate `x ↦ ⟪e k, x⟫` on `W^{1,p}` of the unit ball. -/
+private def coordMul (e : OrthonormalBasis ι ℝ E) (k : ι) :
+    W1p volume (unitBallOpens E) p →L[ℝ] W1p volume (unitBallOpens E) p :=
+  W1p.contDiffSMulL (fun x ↦ ⟪e k, x⟫) (innerSL ℝ (e k)).contDiff (abs_inner_basis_le_one e k)
+    fun x _ ↦ norm_gradient_inner_basis_le_one e k x
 
 private theorem value_coordMul (e : OrthonormalBasis ι ℝ E) (k : ι)
     (u : W1p volume (unitBallOpens E) p) :
     W1p.value (coordMul e k u) =ᵐ[volume.restrict (unitBallOpens E)]
-      fun x ↦ ⟪e k, x⟫ * W1p.value u x :=
-  (exists_coordMul e).choose_spec k u
+      fun x ↦ ⟪e k, x⟫ * W1p.value u x := by
+  rw [coordMul, W1p.contDiffSMulL_apply]
+  exact W1p.value_contDiffSMul_ae _ _ _ u
 
 /-- The contraction with the position vector field of the one-form with components `u k`. -/
 private def normalL (e : OrthonormalBasis ι ℝ E) :
@@ -612,9 +610,9 @@ private theorem eLpNorm_add_eLpNorm_le_sum_coord {κ κ' : Type*} [Fintype κ] [
       (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord (ha.apply_continuousLinearMap (e₀ i))).trans <|
         Finset.sum_le_sum fun j _ ↦ mul_le_mul' le_rfl (hai i j)
   have hB : eLpNorm U p ν ≤ ∑ _i : κ, ∑ _k : κ, B :=
-    (hU.eLpNorm_le_sum_eLpNorm_apply e₀ hp).trans <| Finset.sum_le_sum fun i _ ↦
-      ((hU.apply_continuousLinearMap (e₀ i)).eLpNorm_le_sum_eLpNorm_apply e₀ hp).trans <|
-        Finset.sum_le_sum fun k _ ↦ (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
+    (hU.eLpNorm_le_sum_sum_eLpNorm_apply_apply e₀ e₀ hp).trans <|
+      Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun k _ ↦
+        (c.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
           ((hU.apply_continuousLinearMap (e₀ i)).apply_continuousLinearMap (e₀ k))).trans <|
             Finset.sum_le_sum fun j _ ↦ mul_le_mul' le_rfl (hUi i k j)
   simp only [mul_add, Finset.sum_add_distrib]

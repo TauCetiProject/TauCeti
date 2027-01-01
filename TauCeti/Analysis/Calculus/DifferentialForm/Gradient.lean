@@ -130,9 +130,9 @@ theorem eqOn_zero_of_apply_self_eq_zero_of_fderiv_flip_eq {E V : Type*} [NormedA
         (hat _ (hmem t ht)).comp_hasDerivAt t ((hasDerivAt_id t).smul_const x)
     have h2 : HasDerivAt (fun t : ℝ ↦ α (t • x) v) (fderiv ℝ α (t • x) x v) t := by
       simpa using h1.clm_apply (hasDerivAt_const t v)
-    have h3 := (hasDerivAt_id' t).fun_smul h2
-    have h4 := hrad _ (hmem t ht)
-    rwa [one_smul, add_comm, ← smul_apply, ← map_smul, h4] at h3
+    refine ((hasDerivAt_id' t).fun_smul h2).congr_deriv ?_
+    calc _ = α (t • x) v + fderiv ℝ α (t • x) (t • x) v := by simp [add_comm]
+      _ = 0 := hrad _ (hmem t ht)
   have hconst := constant_of_has_deriv_right_zero
     (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt)
     (fun t ht ↦ (hderiv t (Ico_subset_Icc_self ht)).hasDerivWithinAt) 1 (by simp)

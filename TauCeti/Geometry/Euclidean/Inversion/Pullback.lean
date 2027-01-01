@@ -54,9 +54,10 @@ theorem sum_apply_fderiv_inversion [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     rw [ContinuousLinearMap.traceL_apply_eq_sum _ b, B.traceL_apply_eq_sum b] at h
     simpa using h
   rw [← htr, Finset.smul_sum]
+  have hφ (v : E) : fderiv ℝ (inversion c R) x v =
+      (R / dist x c) ^ 2 • (ℝ ∙ (x - c))ᗮ.reflection v := by simp [fderiv_inversion]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp [fderiv_inversion, smul_smul]
-  ring_nf
+  simp only [hφ, map_smul, ContinuousLinearMap.smul_apply, smul_smul, ← pow_add]
 
 /-- **Inversion pulls back one-forms with zero normal component to themselves on the sphere.** At a
 point `x` of the sphere of centre `c` and radius `R ≠ 0`, if the linear map `ℓ` vanishes on the
