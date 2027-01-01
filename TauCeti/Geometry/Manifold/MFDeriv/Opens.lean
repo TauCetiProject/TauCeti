@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -23,7 +25,9 @@ composed with that of the inclusion (`TauCeti.Manifold.mfderiv_comp_subtype_val`
 Differentiability itself is local, so a map and its restriction to an open source have vanishing
 differentials at the same points, with no differentiability assumption. The same holds for the
 differential `mvfderiv` of a vector-valued function
-(`TauCeti.Manifold.mvfderiv_comp_subtype_val`). For a map of normed spaces, the differential of the
+(`TauCeti.Manifold.mvfderiv_comp_subtype_val`), which for a function of two coordinates on an open
+subset of a Euclidean space is given by the two partial derivatives
+(`TauCeti.Manifold.mvfderiv_comp_apply_apply`). For a map of normed spaces, the differential of the
 restriction is the Fréchet derivative of the map
 (`TauCeti.Manifold.mfderiv_comp_subtype_val_apply_eq_fderiv`). Conversely, extending a map on an
 open subset to the whole manifold, by arbitrary values off the subset, changes neither its
@@ -162,6 +166,28 @@ theorem mvfderiv_comp_subtype_val {F : Type*} [NormedAddCommGroup F] [NormedSpac
   -- The tangent spaces at `x` in `U` and at `(x : N)` in `N` are both the model space `E'`, and
   -- `fromTangentSpace` is the identity of it at either base point.
   rfl
+
+/-- The differential of a function `y ↦ f (y i) (y j)` of two coordinates on an open subset of a
+Euclidean space, in terms of the partial derivatives of `f`. The coordinates may coincide. -/
+theorem mvfderiv_comp_apply_apply {𝕜 ι F : Type*} [RCLike 𝕜] [Fintype ι] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {U : Opens (EuclideanSpace 𝕜 ι)} {f : 𝕜 → 𝕜 → F} {i j : ι} {x : U}
+    (hf : DifferentiableAt 𝕜 (fun p : 𝕜 × 𝕜 ↦ f p.1 p.2)
+      ((x : EuclideanSpace 𝕜 ι) i, (x : EuclideanSpace 𝕜 ι) j)) (v : EuclideanSpace 𝕜 ι) :
+    mvfderiv 𝓘(𝕜, EuclideanSpace 𝕜 ι)
+        (fun y : U ↦ f ((y : EuclideanSpace 𝕜 ι) i) ((y : EuclideanSpace 𝕜 ι) j)) x v =
+      v i • deriv (fun s ↦ f s ((x : EuclideanSpace 𝕜 ι) j)) ((x : EuclideanSpace 𝕜 ι) i) +
+        v j • deriv (f ((x : EuclideanSpace 𝕜 ι) i)) ((x : EuclideanSpace 𝕜 ι) j) := by
+  have h : HasFDerivAt (fun y : EuclideanSpace 𝕜 ι ↦ f (y i) (y j)) _ (x : EuclideanSpace 𝕜 ι) :=
+    HasFDerivAt.comp (x : EuclideanSpace 𝕜 ι) (f := fun y : EuclideanSpace 𝕜 ι ↦ (y i, y j))
+      hf.hasFDerivAt ((EuclideanSpace.proj i : EuclideanSpace 𝕜 ι →L[𝕜] 𝕜).hasFDerivAt.prodMk
+        (EuclideanSpace.proj j : EuclideanSpace 𝕜 ι →L[𝕜] 𝕜).hasFDerivAt)
+  -- The function is by definition the restriction to `U` of `y ↦ f (y i) (y j)`, and the tangent
+  -- spaces at `x` in `U` and at `(x : EuclideanSpace 𝕜 ι)` are both the model space.
+  refine (congr($(mvfderiv_comp_subtype_val (J := 𝓘(𝕜, EuclideanSpace 𝕜 ι))
+    (fun y : EuclideanSpace 𝕜 ι ↦ f (y i) (y j)) x) v)).trans
+      ((mvfderiv_eq_fderiv_apply _ _ _).trans ?_)
+  rw [h.fderiv]
+  exact (fderiv_uncurry_apply hf (v i, v j)).trans (by rw [fderiv_eq_smul_deriv])
 
 /-- The differential of the restriction of a map `ψ` of normed spaces to an open subset is the
 Fréchet derivative of `ψ`. No differentiability is assumed: where `ψ` is not differentiable,
