@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.Quiver.Subquiver
 public import Mathlib.LinearAlgebra.DirectSum.Finite
+public import TauCeti.CategoryTheory.Inserter.UniversalProperty
 public import TauCeti.LinearAlgebra.FreeModule.RegularRightModule
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.DirectSum
 public import TauCeti.RepresentationTheory.Species.Cartan
@@ -126,7 +127,7 @@ abbrev crush [∀ i j : ι, Finite (i ⟶ j)] : Species.{max u w} ι where
   M i j := ⨁ a : i ⟶ j, S.M i j a
 
 /-- Both ranks of a crushed edge are sums over its original arrows, with source rank first. -/
-theorem valuation_crush [∀ i j : ι, Fintype (i ⟶ j)] (i j : ι) :
+theorem valuation_crush [∀ i j : ι, Finite (i ⟶ j)] (i j : ι) [Fintype (i ⟶ j)] :
     S.crush.valuation i j =
       ∑ a : i ⟶ j, (Module.finrank (S.D i)ᵐᵒᵖ (S.M i j a), Module.finrank (S.D j) (S.M i j a)) := by
   apply Prod.ext <;> simp [crush, Prod.fst_sum, Prod.snd_sum]
@@ -200,24 +201,25 @@ noncomputable section
 -- The functors compute on vertices so that the component formulas have matching endpoints.
 /-- Combine the structure maps on parallel arrows, leaving the vertex spaces and maps fixed. -/
 @[expose, implicit_reducible]
-def crushFunctor : S.Rep ⥤ S.crush.Rep where
-  obj X := S.crush.repMk X.obj fun i j ↦
-    (S.crushHomEquiv i j (X.obj i) (X.obj j)).symm fun a ↦ X.hom ⟨i, j, a⟩
-  map {X Y} f := S.crush.homMk f.hom fun i j ↦ by
-    apply (S.crush_comm_iff (i := i) (j := j) (f.hom i) (f.hom j) _ _).mpr
-    intro a
-    rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-    exact S.comm f a
-  map_id _ := Inserter.hom_ext rfl
-  map_comp _ _ := Inserter.hom_ext rfl
+def crushFunctor : S.Rep ⥤ S.crush.Rep :=
+  delta% Inserter.lift _ _ (Inserter.proj _ _)
+    { app X p := (S.crushHomEquiv p.1 p.2 (X.obj p.1) (X.obj p.2)).symm
+        fun a ↦ X.hom ⟨p.1, p.2, a⟩
+      naturality _ _ f := by
+        funext p
+        apply (S.crush_comm_iff (i := p.1) (j := p.2) (f.hom p.1) (f.hom p.2) _ _).mpr
+        intro a
+        rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+        exact S.comm f a }
 
 /-- Separate a structure map on a direct sum into its restrictions to individual arrows. -/
 @[expose, implicit_reducible]
-def expandFunctor : S.crush.Rep ⥤ S.Rep where
-  obj X := S.repMk X.obj fun i j ↦ S.crushHomEquiv i j (X.obj i) (X.obj j) (X.hom (i, j))
-  map f := S.homMk f.hom fun i j ↦ (S.crush_comm_iff _ _ _ _).mp (S.crush.comm f i j)
-  map_id _ := Inserter.hom_ext rfl
-  map_comp _ _ := Inserter.hom_ext rfl
+def expandFunctor : S.crush.Rep ⥤ S.Rep :=
+  delta% Inserter.lift _ _ (Inserter.proj _ _)
+    { app X a := S.crushHomEquiv a.left a.right (X.obj a.left) (X.obj a.right)
+        (X.hom (a.left, a.right)) a.hom
+      naturality _ _ f := funext fun a ↦
+        (S.crush_comm_iff _ _ _ _).mp (S.crush.comm f a.left a.right) a.hom }
 
 @[simp]
 theorem crushFunctor_obj_obj (X : S.Rep) (i : ι) :
@@ -244,24 +246,6 @@ theorem expandFunctor_obj_hom (X : S.crush.Rep) (a : i ⟶ j) :
 @[simp]
 theorem expandFunctor_map_hom {X Y : S.crush.Rep} (f : X ⟶ Y) (i : ι) :
     (S.expandFunctor.map f).hom i = f.hom i := (rfl)
-
--- Evaluate on pure tensors before unfolding the individual structure maps.
-/-- The combined map on a tensor supported at a single arrow. -/
-@[simp↓]
-theorem crushFunctor_obj_hom_tmul (X : S.Rep) [DecidableEq (i ⟶ j)] (a : i ⟶ j)
-    (m : S.M i j a) (x : X.obj i) :
-    ((S.crushFunctor.obj X).hom (i, j)).hom.hom
-      (tmul ℤ (S.D i) (DirectSum.of (S.M i j) a m) x) =
-      (X.hom ⟨i, j, a⟩).hom.hom (tmul ℤ (S.D i) m x) := by
-  rw [crushFunctor_obj_hom, crushHomEquiv_symm_tmul]
-
-/-- Restriction evaluates by including the arrow bimodule into the direct sum. -/
-@[simp↓]
-theorem expandFunctor_obj_hom_tmul (X : S.crush.Rep) [DecidableEq (i ⟶ j)] (a : i ⟶ j)
-    (m : S.M i j a) (x : X.obj i) :
-    ((S.expandFunctor.obj X).hom ⟨i, j, a⟩).hom.hom (tmul ℤ (S.D i) m x) =
-      (X.hom (i, j)).hom.hom (tmul ℤ (S.D i) (DirectSum.of (S.M i j) a m) x) := by
-  rw [expandFunctor_obj_hom, crushHomEquiv_tmul]
 
 -- Simplify composites before rewriting either functor's structure maps.
 /-- Restricting the combined structure map recovers each original arrow. -/
@@ -346,11 +330,12 @@ abbrev regular : QuiverSpecies.{u} ι where
 
 /-- With regular arrow bimodules both ranks count the arrows from source to target. -/
 @[simp]
-theorem valuation_crush_regular [∀ i j : ι, Fintype (i ⟶ j)] (i j : ι) :
+theorem valuation_crush_regular [∀ i j : ι, Finite (i ⟶ j)] (i j : ι) :
     (regular ι D).crush.valuation i j =
-      (Fintype.card (i ⟶ j), Fintype.card (i ⟶ j)) := by
+      (Nat.card (i ⟶ j), Nat.card (i ⟶ j)) := by
+  let := Fintype.ofFinite (i ⟶ j)
   rw [valuation_crush]
-  apply Prod.ext <;> simp [regular]
+  apply Prod.ext <;> simp [regular, Nat.card_eq_fintype_card]
 
 end Regular
 

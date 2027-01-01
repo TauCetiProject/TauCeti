@@ -35,7 +35,8 @@ def crushedArrowEquiv :
 theorem crushedArrowEquiv_apply (m : (regular (Kronecker (Fin 2)) D).crush.M src tgt) :
     crushedArrowEquiv D m = (m (arrow 0), m (arrow 1)) := by
   rw [arrow_def, arrow_def]
-  rfl
+  simp only [crushedArrowEquiv, LinearEquiv.trans_apply, LinearEquiv.finTwoArrow_apply,
+    DirectSum.linearEquivFunOnFintype_apply]
 
 /-- The left-linear coordinate map respects the right action as well. -/
 theorem crushedArrowEquiv_smul (d : Dᵐᵒᵖ)
@@ -47,6 +48,6 @@ theorem crushedArrowEquiv_smul (d : Dᵐᵒᵖ)
 /-- Both the right rank at the source and the left rank at the target are two. -/
 theorem valuation_crush_regular :
     (regular (Kronecker (Fin 2)) D).crush.valuation src tgt = (2, 2) := by
-  simp
+  simp [Nat.card_eq_fintype_card]
 
 end TauCeti.Quiver.Kronecker
