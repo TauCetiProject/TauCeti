@@ -23,10 +23,10 @@ derivatives to exist, since covariant derivatives in different directions do not
 connection form is not smooth enough to be moved to a test function.
 
 If the covariant derivatives of `u` of order `j ≤ n` are bounded in `L^{q j}`, the ordinary weak
-derivatives of `Γ` of order `i ≤ n` are bounded in `L^{p i}`, and
+derivatives of `Γ` of order `i < n` are bounded in `L^{p i}`, and
 `1 / p i + 1 / q j = 1 / q (i + j + 1)`, then the ordinary weak derivatives of `u` of order `j ≤ n`
-are bounded in `L^{q j}`. For a connection in dimension `d` the exponents `p i = d / (i + 1)` and
-`q j = d / (j + 2)` satisfy this relation.
+are bounded in `L^{q j}`, for finite `p` and `q` with `q ≥ 1`. For a connection in dimension `d` the
+exponents `p i = d / (i + 1)` and `q j = d / (j + 2)` satisfy this relation.
 
 ## Main definitions
 
@@ -34,8 +34,11 @@ are bounded in `L^{q j}`. For a connection in dimension `d` the exponents `p i =
 
 ## Main statements
 
-* `TauCeti.HasWeakIteratedCovariantDerivOn.hasWeakIteratedLineDerivOn`: for `Γ = 0` the covariant
-  derivatives are iterated weak derivatives.
+* `TauCeti.hasWeakIteratedCovariantDerivOn_one_iff`: a single covariant derivative.
+* `TauCeti.HasWeakIteratedCovariantDerivOn.hasWeakIteratedLineDerivOn_of_zero`: for `Γ = 0` the
+  covariant derivatives are iterated weak derivatives.
+* `TauCeti.HasWeakIteratedCovariantDerivOn.add`, `TauCeti.HasWeakIteratedCovariantDerivOn.sub`,
+  `TauCeti.HasWeakIteratedCovariantDerivOn.const_smul`: linearity.
 * `TauCeti.HasWeakIteratedCovariantDerivOn.ae_eq`: uniqueness almost everywhere.
 * `TauCeti.HasWeakDerivBoundsOn.of_hasWeakIteratedCovariantDerivOn`: bounds for covariant
   derivatives give bounds for ordinary derivatives.
@@ -55,7 +58,7 @@ namespace TauCeti
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} {Ω Ω' : Opens E} {n : ℕ}
-  {Γ : E → E → F →L[ℝ] F} {u u' w : E → F}
+  {Γ Γ' : E → E → F →L[ℝ] F} {u u' w w' : E → F}
 
 /-- `HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v` says that `u'` is the **iterated weak covariant
 derivative** `D_{v (n-1)} ⋯ D_{v 0} u` of `u` on `Ω`, where `D_e u = ∂_e u + Γ_e u`. For `n = 0`
@@ -100,6 +103,15 @@ theorem locallyIntegrableOn {v : Fin n → E} (h : HasWeakIteratedCovariantDeriv
   | zero => exact h.2.1
   | succ n => exact h.choose_spec.1.locallyIntegrableOn
 
+/-- An iterated weak covariant derivative on `Ω` is locally integrable on `Ω`. -/
+theorem locallyIntegrableOn_deriv {v : Fin n → E}
+    (h : HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v) : LocallyIntegrableOn u' Ω μ := by
+  induction n generalizing u with
+  | zero => exact h.2.1.congr h.2.2
+  | succ n ih =>
+    obtain ⟨_, -, h⟩ := h
+    exact ih h
+
 /-- An iterated weak covariant derivative on `Ω` is one on every smaller open set. -/
 theorem mono {v : Fin n → E} (h : HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v) (hΩ : Ω' ≤ Ω) :
     HasWeakIteratedCovariantDerivOn μ Ω' Γ u u' v := by
@@ -131,11 +143,90 @@ theorem congr_ae_deriv {v : Fin n → E} (h : HasWeakIteratedCovariantDerivOn μ
     obtain ⟨u₁, hu₁, h⟩ := h
     exact ⟨u₁, hu₁, ih h⟩
 
+/-- Iterated weak covariant derivatives only depend on the connection form up to equality almost
+everywhere on `Ω`, in each direction. -/
+theorem congr_ae_connection {v : Fin n → E} (h : HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v)
+    (hΓ : ∀ e, (fun x => Γ x e) =ᵐ[μ.restrict Ω] fun x => Γ' x e) :
+    HasWeakIteratedCovariantDerivOn μ Ω Γ' u u' v := by
+  induction n generalizing u with
+  | zero => exact h
+  | succ n ih =>
+    obtain ⟨u₁, hu₁, h⟩ := h
+    refine ⟨u₁, hu₁.congr_ae_deriv ?_, ih h⟩
+    filter_upwards [hΓ (v 0)] with x hx
+    rw [hx]
+
+/-- Weak covariant differentiation commutes with multiplication by a real number. -/
+theorem const_smul {v : Fin n → E} (h : HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v) (c : ℝ) :
+    HasWeakIteratedCovariantDerivOn μ Ω Γ (c • u) (c • u') v := by
+  induction n generalizing u with
+  | zero => exact ⟨h.1, fun x hx => (h.2.1 x hx).smul c, h.2.2.const_smul c⟩
+  | succ n ih =>
+    obtain ⟨u₁, hu₁, h⟩ := h
+    refine ⟨c • u₁, ?_, ih h⟩
+    convert hu₁.const_smul c using 1
+    ext x
+    simp [smul_sub]
+
+/-- Weak covariant differentiation commutes with negation. -/
+theorem neg {v : Fin n → E} (h : HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v) :
+    HasWeakIteratedCovariantDerivOn μ Ω Γ (-u) (-u') v := by
+  simpa only [neg_one_smul] using h.const_smul (-1)
+
+/-- Weak covariant differentiation is additive. -/
+theorem add [OpensMeasurableSpace E] {v : Fin n → E}
+    (h : HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v)
+    (h' : HasWeakIteratedCovariantDerivOn μ Ω Γ w w' v) :
+    HasWeakIteratedCovariantDerivOn μ Ω Γ (u + w) (u' + w') v := by
+  induction n generalizing u w with
+  | zero => exact ⟨h.1, h.2.1.add h'.2.1, h.2.2.add h'.2.2⟩
+  | succ n ih =>
+    obtain ⟨u₁, hu₁, h⟩ := h
+    obtain ⟨w₁, hw₁, h'⟩ := h'
+    refine ⟨u₁ + w₁, ?_, ih h h'⟩
+    convert hu₁.add hw₁ using 1
+    ext x
+    simp only [Pi.add_apply, map_add]
+    abel
+
+/-- Weak covariant differentiation is compatible with subtraction. -/
+theorem sub [OpensMeasurableSpace E] {v : Fin n → E}
+    (h : HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v)
+    (h' : HasWeakIteratedCovariantDerivOn μ Ω Γ w w' v) :
+    HasWeakIteratedCovariantDerivOn μ Ω Γ (u - w) (u' - w') v := by
+  simpa only [sub_eq_add_neg] using h.add h'.neg
+
 end HasWeakIteratedCovariantDerivOn
+
+/-- The zero function has iterated weak covariant derivative `0` along every family of
+directions. -/
+@[simp]
+theorem hasWeakIteratedCovariantDerivOn_zero [CompleteSpace F] {v : Fin n → E} :
+    HasWeakIteratedCovariantDerivOn μ Ω Γ 0 0 v := by
+  induction n with
+  | zero => exact ⟨‹_›, locallyIntegrableOn_zero, .rfl⟩
+  | succ n ih =>
+    refine ⟨0, ?_, ih⟩
+    convert hasWeakLineDerivOn_zero (μ := μ) (Ω := Ω) (F := F) (v := v 0) using 1
+    ext x
+    simp
+
+/-- The covariant derivative along a single direction `e` is the function `u'` for which
+`u' - Γ_e u` is the weak directional derivative of `u`. -/
+@[simp]
+theorem hasWeakIteratedCovariantDerivOn_one_iff {v : Fin 1 → E} :
+    HasWeakIteratedCovariantDerivOn μ Ω Γ u u' v ↔ LocallyIntegrableOn u' Ω μ ∧
+      HasWeakLineDerivOn μ Ω u (fun x => u' x - Γ x (v 0) (u x)) (v 0) := by
+  refine ⟨fun h => ⟨h.locallyIntegrableOn_deriv, ?_⟩, fun ⟨hu', h⟩ =>
+    ⟨u', h, h.completeSpace, hu', .rfl⟩⟩
+  obtain ⟨u₁, hu₁, -, -, h⟩ := h
+  refine hu₁.congr_ae_deriv ?_
+  filter_upwards [h] with x hx
+  rw [hx]
 
 /-- For the connection form `Γ = 0`, an iterated weak covariant derivative is an iterated weak
 derivative. -/
-theorem HasWeakIteratedCovariantDerivOn.hasWeakIteratedLineDerivOn {v : Fin n → E}
+theorem HasWeakIteratedCovariantDerivOn.hasWeakIteratedLineDerivOn_of_zero {v : Fin n → E}
     (h : HasWeakIteratedCovariantDerivOn μ Ω 0 u u' v) :
     HasWeakIteratedLineDerivOn μ Ω u u' v := by
   induction n generalizing u with
@@ -180,13 +271,14 @@ variable [BorelSpace E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
 
 /-- The bounds for the product `Γ_e u` of a connection form and a function. -/
 private theorem HasWeakDerivBoundsOn.apply_connection {p q : ℕ → ℝ≥0∞} {K N : ℝ≥0}
-    [CompleteSpace F] (hp : ∀ i ≤ n, p i ≠ ∞) (hq : ∀ i ≤ n, q i ≠ ∞)
+    (hp : ∀ i ≤ n, p i ≠ ∞) (hq : ∀ i ≤ n, q i ≠ ∞)
     (hq1 : ∀ k ≤ n, 1 ≤ q (k + 1))
     (hpq : ∀ i j, i + j ≤ n → ENNReal.HolderTriple (p i) (q j) (q (i + j + 1))) {e : E}
     (hΓ : HasWeakDerivBoundsOn μ Ω n p (K * ‖e‖₊) fun x => Γ x e)
     (hu : HasWeakDerivBoundsOn μ Ω n q N u) :
     HasWeakDerivBoundsOn μ Ω n (fun j => q (j + 1)) (2 ^ n * (K * ‖e‖₊) * N)
       fun x => Γ x e (u x) := by
+  have := hu.completeSpace
   refine (HasWeakDerivBoundsOn.bilin (ContinuousLinearMap.id ℝ (F →L[ℝ] F)) hp hq hq1 hpq hΓ
     hu).mono le_rfl le_rfl ?_
   have h1 : ‖ContinuousLinearMap.id ℝ (F →L[ℝ] F)‖₊ ≤ 1 := ContinuousLinearMap.norm_id_le
@@ -206,15 +298,15 @@ private theorem eLpNorm_le_of_hasWeakIteratedCovariantDerivOn_zero {q : ℝ≥0�
   simpa using hwM
 
 /-- **Bounds for covariant derivatives give bounds for ordinary derivatives.** Let the weak
-derivatives of `Γ_e` of order `i ≤ n` be bounded by `K ‖e‖` in `L^{p i}(Ω)`, for every `e`, and
+derivatives of `Γ_e` of order `i < n` be bounded by `K ‖e‖` in `L^{p i}(Ω)`, for every `e`, and
 let the iterated covariant derivatives of `u` of order `j ≤ n` in all directions be bounded by `M`
 in `L^{q j}(Ω)`, where `p` and `q` are finite, `q j ≥ 1` and `1 / p i + 1 / q j = 1 / q (i + j +
 1)`. Then the weak derivatives of `u` of order `j ≤ n` are bounded by `(1 + 2ⁿ K)ⁿ M` in `L^{q
 j}(Ω)`. -/
 theorem HasWeakDerivBoundsOn.of_hasWeakIteratedCovariantDerivOn {p q : ℕ → ℝ≥0∞} {K M : ℝ≥0}
-    (hp : ∀ i ≤ n, p i ≠ ∞) (hq : ∀ i ≤ n, q i ≠ ∞) (hq1 : ∀ k ≤ n, 1 ≤ q k)
+    (hp : ∀ i < n, p i ≠ ∞) (hq : ∀ i < n, q i ≠ ∞) (hq1 : ∀ k ≤ n, 1 ≤ q k)
     (hpq : ∀ i j, i + j + 1 ≤ n → ENNReal.HolderTriple (p i) (q j) (q (i + j + 1)))
-    (hΓ : ∀ e : E, HasWeakDerivBoundsOn μ Ω n p (K * ‖e‖₊) fun x => Γ x e)
+    (hΓ : ∀ k < n, ∀ e : E, HasWeakDerivBoundsOn μ Ω k p (K * ‖e‖₊) fun x => Γ x e)
     (hu : ∀ j ≤ n, ∀ v : Fin j → E, ∃ w : E → F, HasWeakIteratedCovariantDerivOn μ Ω Γ u w v ∧
       eLpNorm w (q j) (μ.restrict Ω) ≤ (M * ∏ i, ‖v i‖₊ : ℝ≥0)) :
     HasWeakDerivBoundsOn μ Ω n q ((1 + 2 ^ n * K) ^ n * M) u := by
@@ -224,7 +316,7 @@ theorem HasWeakDerivBoundsOn.of_hasWeakIteratedCovariantDerivOn {p q : ℕ → �
     exact hasWeakDerivBoundsOn_zero_iff.2 (by simpa using h0)
   | succ n ih =>
     obtain ⟨_, -, hu0⟩ := eLpNorm_le_of_hasWeakIteratedCovariantDerivOn_zero (hu 0 (by lia))
-    have hΓn := fun e => (hΓ e).mono le_rfl (Nat.le_succ n) le_rfl
+    have hΓn := fun k (hk : k < n) => hΓ k (by lia)
     have hun := ih (fun i hi => hp i (by lia)) (fun i hi => hq i (by lia))
       (fun i hi => hq1 i (by lia)) (fun i j hij => hpq i j (by lia)) hΓn
       (fun j hj => hu j (by lia))
@@ -242,7 +334,10 @@ theorem HasWeakDerivBoundsOn.of_hasWeakIteratedCovariantDerivOn {p q : ℕ → �
           HasWeakIteratedCovariantDerivOn μ Ω Γ u₁ w v ∧
             eLpNorm w (q (j + 1)) (μ.restrict Ω) ≤ (M * ‖e‖₊ * ∏ i, ‖v i‖₊ : ℝ≥0) := by
         intro j hj v
-        obtain ⟨w, ⟨u₂, hu₂, hw⟩, hwM⟩ := hu (j + 1) (by lia) (Fin.cons e v)
+        obtain ⟨w, hw, hwM⟩ := hu (j + 1) (by lia) (Fin.cons e v)
+        obtain ⟨u₂, hu₂, hw⟩ := hasWeakIteratedCovariantDerivOn_succ_iff.1 hw
+        rw [Fin.cons_zero] at hu₂
+        rw [Fin.tail_cons] at hw
         exact ⟨w, hw.congr_ae (ae_eq_of_hasWeakLineDerivOn_sub hu₂ hu₁),
           by simpa [Fin.prod_univ_succ, mul_assoc] using hwM⟩
       have hpq' : ∀ i j, i + j + 1 ≤ n →
@@ -253,7 +348,7 @@ theorem HasWeakDerivBoundsOn.of_hasWeakIteratedCovariantDerivOn {p q : ℕ → �
     refine ⟨_, hu₁, ?_⟩
     have hprod := HasWeakDerivBoundsOn.apply_connection (fun i hi => hp i (by lia))
       (fun i hi => hq i (by lia)) (fun k hk => hq1 _ (by lia)) (fun i j hij => hpq i j (by lia))
-      (hΓn e) hun
+      (hΓ n (by lia) e) hun
     refine (hu₁B.sub (fun j hj => hq1 _ (by lia)) hprod).mono le_rfl le_rfl ?_
     calc (1 + 2 ^ n * K) ^ n * (M * ‖e‖₊) + 2 ^ n * (K * ‖e‖₊) * ((1 + 2 ^ n * K) ^ n * M)
         = (1 + 2 ^ n * K) ^ (n + 1) * M * ‖e‖₊ := by ring

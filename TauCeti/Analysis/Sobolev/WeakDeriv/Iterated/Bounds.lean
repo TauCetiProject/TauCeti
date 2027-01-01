@@ -19,8 +19,8 @@ import TauCeti.MeasureTheory.Function.Holder
 Such scales of spaces are natural for nonlinear equations with a scaling symmetry. For a connection
 potential in dimension `d`, for example, the scale-invariant exponents are `p j = d / (j + 1)`. The
 product of two functions with derivatives in `L^{p₁ j}` and `L^{p₂ j}` has derivatives in `L^{r j}`
-whenever `1 / p₁ i + 1 / p₂ j = 1 / r (i + j)`. With these exponents no Sobolev embedding is needed
-for the bound of a product.
+whenever `1 / p₁ i + 1 / p₂ j = 1 / r (i + j)`, for finite `p₁` and `p₂` and for `r ≥ 1`. With these
+exponents no Sobolev embedding is needed for the bound of a product.
 
 ## Main definitions
 
@@ -28,6 +28,8 @@ for the bound of a product.
 
 ## Main statements
 
+* `TauCeti.HasWeakDerivBoundsOn.eLpNorm_le_of_hasWeakIteratedLineDerivOn`: the bound for a given
+  weak derivative.
 * `TauCeti.hasWeakDerivBoundsOn_succ_iff`: bounds to order `n + 1` are bounds to order `n` for the
   directional derivatives.
 * `TauCeti.HasWeakDerivBoundsOn.bilin`: the bound for a bilinear product.
@@ -101,13 +103,21 @@ section Finite
 
 variable [BorelSpace E] [FiniteDimensional ℝ E]
 
+/-- The bound holds for every weak derivative of order `j ≤ n`, since weak derivatives are unique
+almost everywhere. -/
+theorem HasWeakDerivBoundsOn.eLpNorm_le_of_hasWeakIteratedLineDerivOn
+    (h : HasWeakDerivBoundsOn μ Ω n p M u) {j : ℕ} (hj : j ≤ n) {v : Fin j → E} {w : E → F}
+    (hw : HasWeakIteratedLineDerivOn μ Ω u w v) :
+    eLpNorm w (p j) (μ.restrict Ω) ≤ (M * ∏ i, ‖v i‖₊ : ℝ≥0) := by
+  obtain ⟨w', hw', hM⟩ := h j hj v
+  rwa [eLpNorm_congr_ae (hw.ae_eq hw')]
+
 /-- The bound of order zero is a bound for the function itself. -/
 theorem HasWeakDerivBoundsOn.eLpNorm_le (h : HasWeakDerivBoundsOn μ Ω n p M u) :
     eLpNorm u (p 0) (μ.restrict Ω) ≤ M := by
-  obtain ⟨w, hw, hwM⟩ := h 0 (Nat.zero_le n) Fin.elim0
-  have := hw.completeSpace
-  rw [eLpNorm_congr_ae ((hasWeakIteratedLineDerivOn_self hw.locallyIntegrableOn _).ae_eq hw)]
-  simpa using hwM
+  have := h.completeSpace
+  simpa using h.eLpNorm_le_of_hasWeakIteratedLineDerivOn (Nat.zero_le n)
+    (hasWeakIteratedLineDerivOn_self h.locallyIntegrableOn Fin.elim0)
 
 /-- Bounds to order zero. -/
 theorem hasWeakDerivBoundsOn_zero_iff : HasWeakDerivBoundsOn μ Ω 0 p M u ↔

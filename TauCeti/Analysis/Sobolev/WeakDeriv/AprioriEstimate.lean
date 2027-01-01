@@ -11,8 +11,11 @@ import TauCeti.Analysis.Calculus.BumpFunction.UniformCutoff
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.Mollification.Friedrichs
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
+import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.Lp.Complete
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Interior regularity from an a priori estimate
@@ -22,16 +25,17 @@ with constant coefficients `u ↦ T (∇u)`, from `X`-valued to `Y`-valued funct
 divergence, the exterior derivative, or both together, for example. Suppose that it satisfies the
 a priori estimate
 
-`‖∇w‖_p ≤ C ‖T (∇w)‖_p` for all smooth compactly supported `w`.
+`‖∇w‖_p ≤ C ‖T (∇w)‖_p` for all smooth compactly supported `w`,
 
-Then the estimate is also a regularity theorem. If `u ∈ Lᵖ(Ω)` and `T (∇u) = g` in the sense of
-distributions, with `g ∈ Lᵖ(Ω)`, then `u` has a weak derivative in `Lᵖ` on every open set `Ω'`
-whose `δ`-neighbourhood lies in `Ω`, and
+where `1 ≤ p < ∞`. Then the estimate is also a regularity theorem. If `u ∈ Lᵖ(Ω)` and `T (∇u) = g`
+in the sense of distributions on an open set `Ω`, with `g ∈ Lᵖ(Ω)`, then `u` has a weak derivative
+in `Lᵖ` on every open set `Ω'` whose `δ`-neighbourhood lies in `Ω`, and
 
 `‖∇u‖_{Lᵖ(Ω')} ≤ C (‖g‖_{Lᵖ(Ω)} + (4 / δ) ‖T‖ ‖u‖_{Lᵖ(Ω)})`.
 
-The equation is multiplied by a cutoff and mollified. The a priori estimate shows that the
-derivatives of the mollifications converge in `Lᵖ`.
+If `Ω` is bounded, the equation is multiplied by a cutoff and mollified. The a priori estimate shows
+that the derivatives of the mollifications converge in `Lᵖ`. The constant does not depend on the
+size of `Ω`, so the general case follows by exhausting `Ω'` with bounded sets.
 
 The equation may be differentiated first: if `T (∇u) = g` and `u'`, `g'` are iterated weak
 derivatives of `u` and `g` in the same directions, then `T (∇u') = g'` in the sense of
@@ -42,10 +46,15 @@ the a priori estimate gives one more derivative than is known at each step of a 
 
 * `TauCeti.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq`: the regularity theorem for a
   distributional solution of `T (∇u) = g`.
-* `TauCeti.HasWeakFDerivOn.exists_hasWeakFDerivOn_of_hasWeakIteratedLineDerivOn`: the regularity
-  theorem for an iterated weak derivative of a solution.
-* `TauCeti.HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le`: bounds for the derivatives of `u` and of
-  `T (∇u)` to order `n` give bounds for the derivatives of `u` to order `n + 1`.
+* `TauCeti.HasWeakFDerivOn.integral_fderiv_smulRight_eq_neg_integral_smul`: a weakly differentiable
+  function with weak derivative `D` solves `T (∇u) = T (D)`.
+* `TauCeti.HasWeakIteratedLineDerivOn.integral_fderiv_smulRight_eq_neg_integral_smul`: the
+  differentiated equation.
+* `TauCeti.HasWeakIteratedLineDerivOn.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq`: the
+  regularity theorem for an iterated weak derivative of a solution.
+* `TauCeti.HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le`: if `T (∇u) = g`, bounds for the
+  derivatives of `u` and of `g` to order `n` give bounds for the derivatives of `u` to order
+  `n + 1`.
 
 ## References
 
@@ -65,20 +74,13 @@ variable {E X Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [NormedAddCommGroup Y] [NormedSpace ℝ Y] {μ : Measure E} {p : ℝ≥0∞} {Ω Ω' : Opens E}
   {u : E → X} {g : E → Y}
 
-section Expansion
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The value of `T` at `A`, expanded in a basis of `E`. -/
-private theorem apply_eq_sum_apply_smulRight {ι : Type*} [Fintype ι] (b : Basis ι ℝ E)
-    (T : (E →L[ℝ] X) →L[ℝ] Y) (c : ι → E →L[ℝ] ℝ) (hc : ∀ i v, c i v = b.repr v i)
-    (A : E →L[ℝ] X) : T A = ∑ i, T ((c i).smulRight (A (b i))) := by
-  rw [← map_sum]
-  congr 1
-  ext v
-  conv_lhs => rw [← b.sum_repr v, map_sum]
-  simp [hc]
-
-end Expansion
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The value of `T` at `A`, expanded in the basis `finBasis ℝ E` and its coordinate forms. -/
+private theorem sum_comp_smulRightL_apply (T : (E →L[ℝ] X) →L[ℝ] Y) (A : E →L[ℝ] X) :
+    ∑ i, (T ∘L StrongDual.smulRightL ℝ E X
+      (LinearMap.toContinuousLinearMap ((finBasis ℝ E).coord i))) (A (finBasis ℝ E i)) = T A := by
+  conv_rhs => rw [← (finBasis ℝ E).sum_coord_smulRight A, map_sum]
+  simp
 
 omit [FiniteDimensional ℝ E] in
 /-- Pairing a locally integrable function with a continuous compactly supported field of linear
@@ -148,51 +150,28 @@ private theorem tendsto_eLpNorm_apply_fderiv_convolution_sub [μ.IsAddHaarMeasur
       ((ContDiffBump.shrinking one_pos n : ContDiffBump (0 : E)).normed μ ⋆[lsmul ℝ ℝ, μ] w) x)) -
         f) p μ) atTop (𝓝 0) := by
   let b := finBasis ℝ E
-  let c (i : Fin (finrank ℝ E)) : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
-  have hc (i) (v : E) : c i v = b.repr v i := rfl
+  let a (i : Fin (finrank ℝ E)) : X →L[ℝ] Y :=
+    T ∘L StrongDual.smulRightL ℝ E X (LinearMap.toContinuousLinearMap (b.coord i))
   have hwl : LocallyIntegrable w μ := hw.locallyIntegrable Fact.out
-  have hT (A : E →L[ℝ] X) : ∑ i, (T ∘L StrongDual.smulRightL ℝ E X (c i)) (A (b i)) = T A := by
-    rw [apply_eq_sum_apply_smulRight b T c hc A]
-    rfl
+  have hT (A : E →L[ℝ] X) : ∑ i, a i (A (b i)) = T A := sum_comp_smulRightL_apply T A
   have key := tendsto_eLpNorm_sum_apply_fderiv_convolution_sub (μ := μ) hp Finset.univ
-    (a := fun i _ => T ∘L StrongDual.smulRightL ℝ E X (c i)) (K := 0) (fun _ _ => contDiff_const)
+    (a := fun i _ => a i) (K := 0) (fun _ _ => contDiff_const)
     (fun _ _ => LipschitzWith.const _) b hw hf (fun ψ hψ hψc => ?_)
     (φ := fun n : ℕ => (ContDiffBump.shrinking one_pos n : ContDiffBump (0 : E)))
     (ContDiffBump.tendsto_rOut_shrinking one_pos) (R := 2) fun n => ?_
   · simpa only [hT] using key
-  · have hi (i) : Integrable (fun y => fderiv ℝ ψ y (b i) •
-        (T ∘L StrongDual.smulRightL ℝ E X (c i)) (w y)) μ := by
+  · have hi (i) : Integrable (fun y => fderiv ℝ ψ y (b i) • a i (w y)) μ := by
       have h₁ := (hwl.integrable_smul_left_of_hasCompactSupport
         ((hψ.continuous_fderiv (by simp)).clm_apply continuous_const)
         ((hψc.fderiv (𝕜 := ℝ)).mono fun y hy hy' => hy (by simp [hy']) :
           HasCompactSupport fun y => fderiv ℝ ψ y (b i)))
-      simpa using (T ∘L StrongDual.smulRightL ℝ E X (c i)).integrable_comp h₁
+      simpa only [map_smul] using (a i).integrable_comp h₁
     simp only [fderiv_fun_const, zero_apply, smul_zero, add_zero]
     rw [← integral_finsetSum _ fun i _ => hi i, neg_eq_iff_eq_neg, ← h ψ hψ hψc]
     refine integral_congr_ae (.of_forall fun y => ?_)
-    simpa using hT ((fderiv ℝ ψ y).smulRight (w y))
+    simpa only [smulRight_apply, map_smul] using hT ((fderiv ℝ ψ y).smulRight (w y))
   · rw [ContDiffBump.rOut_shrinking_eq_two_mul_rIn,
       mul_div_cancel_right₀ _ (ContDiffBump.rIn_pos _).ne']
-
-omit [NormedSpace ℝ X] in
-/-- A sequence in `Lᵖ` whose differences are bounded by `C (eₙ + eₘ)`, with `eₙ → 0`, converges in
-`Lᵖ`. -/
-private theorem exists_tendsto_eLpNorm_sub {α : Type*} [MeasurableSpace α]
-    {ν : Measure α} [CompleteSpace X] [Fact (1 ≤ p)] {G : ℕ → α → X} (hG : ∀ n, MemLp (G n) p ν)
-    {e : ℕ → ℝ≥0∞} (he : Tendsto e atTop (𝓝 0)) {C : ℝ≥0}
-    (h : ∀ n m, eLpNorm (G n - G m) p ν ≤ C * (e n + e m)) :
-    ∃ U : α → X, Tendsto (fun n => eLpNorm (G n - U) p ν) atTop (𝓝 0) := by
-  obtain ⟨V, hV⟩ : ∃ V : Lp X p ν, Tendsto (fun n => (hG n).toLp) atTop (𝓝 V) := by
-    refine cauchySeq_tendsto_of_complete ((Lp.cauchySeq_Lp_iff_cauchySeq_eLpNorm _).2 ?_)
-    have hlim : Tendsto (fun n : ℕ × ℕ => C * (e n.1 + e n.2)) atTop (𝓝 0) := by
-      rw [← prod_atTop_atTop_eq]
-      simpa using ENNReal.Tendsto.const_mul ((he.comp tendsto_fst).add (he.comp tendsto_snd))
-        (Or.inr ENNReal.coe_ne_top)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => zero_le)
-      fun n => ?_
-    exact (eLpNorm_congr_ae ((hG n.1).coeFn_toLp.sub (hG n.2).coeFn_toLp)).trans_le (h n.1 n.2)
-  exact ⟨V, ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hV).congr fun n =>
-    eLpNorm_congr_ae ((hG n).coeFn_toLp.sub .rfl)⟩
 
 /-- **The regularity theorem for compactly supported solutions.** A compactly supported
 `w ∈ Lᵖ` with `T (∇w) = f ∈ Lᵖ` on the whole space has a weak derivative `U ∈ Lᵖ` with
@@ -227,7 +206,8 @@ private theorem exists_eLpNorm_le_forall_hasWeakFDerivOn [μ.IsAddHaarMeasure]
         fderiv ℝ (W n) x - fderiv ℝ (W m) x := congrFun hfd x
     refine congrArg (eLpNorm · p μ) (funext fun x => ?_)
     simp only [hfd', Pi.sub_apply, map_sub, sub_sub_sub_cancel_right]
-  obtain ⟨U, hU'⟩ := exists_tendsto_eLpNorm_sub hdW he hdiff
+  obtain ⟨U, -, hU'⟩ := exists_tendsto_eLpNorm_sub_of_le_mul_add
+    (.of_forall fun n => (hdW n).aestronglyMeasurable) he ENNReal.coe_ne_top hdiff
   refine ⟨U, ?_, fun Ω' hΩ' => ?_⟩
   · have hlim : Tendsto (fun n => eLpNorm (fderiv ℝ (W n) - U) p μ + C * (e n + eLpNorm f p μ))
         atTop (𝓝 (C * eLpNorm f p μ)) := by
@@ -270,13 +250,9 @@ private theorem eLpNorm_apply_smulRight_le (T : (E →L[ℝ] X) →L[ℝ] Y)
       exact hηc x)) p
   rwa [ENNReal.ofReal_mul (norm_nonneg T), ofReal_norm] at this
 
-/-- **Interior regularity from an a priori estimate.** Let `T` be a linear map on `E →L[ℝ] X` such
-that `‖∇w‖_p ≤ C ‖T (∇w)‖_p` for all smooth compactly supported `w`, where `1 ≤ p < ∞`. Let
-`u, g ∈ Lᵖ(Ω)`, with `Ω` bounded, satisfy `T (∇u) = g` on `Ω` in the sense of distributions. Then
-`u` has a weak derivative on every open set `Ω'` whose `δ`-neighbourhood is in `Ω`, and
-
-`‖∇u‖_{Lᵖ(Ω')} ≤ C (‖g‖_{Lᵖ(Ω)} + ‖T‖ (4 / δ) ‖u‖_{Lᵖ(Ω)})`. -/
-theorem exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq [μ.IsAddHaarMeasure]
+/-- The case of a bounded set `Ω` of
+`TauCeti.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq`. -/
+private theorem exists_hasWeakFDerivOn_of_isBounded [μ.IsAddHaarMeasure]
     [CompleteSpace X] [CompleteSpace Y] [Fact (1 ≤ p)] (hp : p ≠ ⊤) (T : (E →L[ℝ] X) →L[ℝ] Y)
     {C : ℝ≥0} (hT : ∀ w : E → X, ContDiff ℝ ∞ w → HasCompactSupport w →
       eLpNorm (fderiv ℝ w) p μ ≤ C * eLpNorm (fun x => T (fderiv ℝ w x)) p μ)
@@ -288,7 +264,8 @@ theorem exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq [μ.IsAddHaarMeas
     ∃ U : E → E →L[ℝ] X, HasWeakFDerivOn μ Ω' u U ∧ eLpNorm U p (μ.restrict Ω') ≤
       C * (eLpNorm g p (μ.restrict Ω) +
         ‖T‖ₑ * ENNReal.ofReal (4 / δ) * eLpNorm u p (μ.restrict Ω)) := by
-  obtain ⟨χ, hχ, hχ01, hχ1, hχs, hχd⟩ := exists_contDiff_cutoff_thickening (Ω' : Set E) hδ
+  obtain ⟨χ, hχ, hχ01, hχ1, hχs, hχd⟩ :=
+    (Ω' : Set E).exists_contDiff_cutoff_thickening hδ
   have hχΩ : tsupport χ ⊆ Ω := hχs.trans hΩ'
   have hχc : HasCompactSupport χ :=
     isCompact_of_isClosed_isBounded (isClosed_tsupport _) (hΩ.subset hχΩ)
@@ -337,107 +314,149 @@ theorem exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq [μ.IsAddHaarMeas
   · rw [← hgi, eLpNorm_indicator_eq_eLpNorm_restrict hΩm] at hUle
     exact (eLpNorm_restrict_le _ _ _ _).trans (hUle.trans (by gcongr))
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- A directional derivative of a test function commutes with an iterated one. -/
-private theorem iteratedLineDerivOp_lineDerivOp_comm {n : ℕ} (φ : 𝓓(Ω, ℝ)) (v : Fin n → E)
-    (w : E) : (∂^{v} (∂_{w} φ) : 𝓓(Ω, ℝ)) = ∂_{w} (∂^{v} φ : 𝓓(Ω, ℝ)) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [iteratedLineDerivOp_succ_left, iteratedLineDerivOp_succ_left, ih,
-      TestFunction.lineDerivOp_comm]
+/-- **Interior regularity from an a priori estimate.** Let `T` be a linear map on `E →L[ℝ] X` such
+that `‖∇w‖_p ≤ C ‖T (∇w)‖_p` for all smooth compactly supported `w`, where `1 ≤ p < ∞`. Let
+`u, g ∈ Lᵖ(Ω)` satisfy `T (∇u) = g` on the open set `Ω` in the sense of distributions. Then `u` has
+a weak derivative on every open set `Ω'` whose `δ`-neighbourhood is in `Ω`, and
 
-/-- **The differentiated equation.** If `D` is the weak derivative of `u` and `u'`, `g'` are
-iterated weak derivatives of `u` and of `T (D)` along the same directions, then `T (∇u') = g'` in
-the sense of distributions. -/
-theorem HasWeakFDerivOn.integral_fderiv_smulRight_eq_of_hasWeakIteratedLineDerivOn
-    [CompleteSpace Y] {D : E → E →L[ℝ] X} (hD : HasWeakFDerivOn μ Ω u D)
-    (T : (E →L[ℝ] X) →L[ℝ] Y) {n : ℕ} {v : Fin n → E} {u' : E → X} {g' : E → Y}
-    (hu' : HasWeakIteratedLineDerivOn μ Ω u u' v)
-    (hg' : HasWeakIteratedLineDerivOn μ Ω (fun x => T (D x)) g' v) {φ : E → ℝ}
-    (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω) :
+`‖∇u‖_{Lᵖ(Ω')} ≤ C (‖g‖_{Lᵖ(Ω)} + ‖T‖ (4 / δ) ‖u‖_{Lᵖ(Ω)})`. -/
+theorem exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq [μ.IsAddHaarMeasure]
+    [CompleteSpace X] [CompleteSpace Y] [Fact (1 ≤ p)] (hp : p ≠ ⊤) (T : (E →L[ℝ] X) →L[ℝ] Y)
+    {C : ℝ≥0} (hT : ∀ w : E → X, ContDiff ℝ ∞ w → HasCompactSupport w →
+      eLpNorm (fderiv ℝ w) p μ ≤ C * eLpNorm (fun x => T (fderiv ℝ w x)) p μ)
+    {δ : ℝ} (hδ : 0 < δ) (hΩ' : thickening δ (Ω' : Set E) ⊆ Ω) (hu : MemLp u p (μ.restrict Ω))
+    (hg : MemLp g p (μ.restrict Ω))
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ω →
+      ∫ x, T ((fderiv ℝ φ x).smulRight (u x)) ∂μ = -∫ x, φ x • g x ∂μ) :
+    ∃ U : E → E →L[ℝ] X, HasWeakFDerivOn μ Ω' u U ∧ eLpNorm U p (μ.restrict Ω') ≤
+      C * (eLpNorm g p (μ.restrict Ω) +
+        ‖T‖ₑ * ENNReal.ofReal (4 / δ) * eLpNorm u p (μ.restrict Ω)) := by
+  -- Exhaust `Ω'` by the bounded sets `V n`, whose `δ`-neighbourhoods are in the bounded sets `W n`.
+  let V (n : ℕ) : Opens E := Ω' ⊓ ⟨ball 0 n, isOpen_ball⟩
+  let W (n : ℕ) : Opens E := Ω ⊓ ⟨ball 0 (δ + n), isOpen_ball⟩
+  have hWΩ (n : ℕ) : (W n : Set E) ⊆ Ω := inter_subset_left
+  have hVW (n : ℕ) : thickening δ (V n : Set E) ⊆ W n := subset_inter
+    ((thickening_subset_of_subset δ inter_subset_left).trans hΩ')
+    ((thickening_subset_of_subset δ inter_subset_right).trans (Metric.thickening_ball 0 δ n))
+  have hμ (n : ℕ) : μ.restrict (W n) ≤ μ.restrict Ω := Measure.restrict_mono_set μ (hWΩ n)
+  have key (n : ℕ) := exists_hasWeakFDerivOn_of_isBounded hp T hT
+    (isBounded_ball.subset inter_subset_right) hδ (hVW n) (hu.mono_measure (hμ n))
+    (hg.mono_measure (hμ n)) fun φ hφ hφc hφs => h φ hφ hφc (hφs.trans (hWΩ n))
+  choose U hU hUle using key
+  obtain ⟨U₀, hU₀, hae⟩ := exists_hasWeakFDerivOn_iSup V U hU
+  have hcover : ⨆ n, V n = Ω' := Opens.ext (by
+    simp only [V, Opens.coe_iSup, Opens.coe_inf, Opens.coe_mk, ← inter_iUnion, iUnion_ball_nat,
+      inter_univ])
+  refine ⟨U₀, hcover ▸ hU₀, eLpNorm_le_of_ae_tendsto_of_frequently_le (u := atTop)
+    (Φ := fun n : ℕ => (V n : Set E).indicator U₀) ?_ (.of_forall fun n => ?_)⟩
+  · refine (ae_restrict_mem Ω'.isOpen.measurableSet).mono fun x hx => tendsto_const_nhds.congr' ?_
+    obtain ⟨N, hN⟩ := exists_nat_gt ‖x‖
+    filter_upwards [eventually_ge_atTop N] with n hn
+    have hxn : ‖x‖ < n := hN.trans_le (mod_cast hn)
+    exact (indicator_of_mem (show x ∈ (V n : Set E) from ⟨hx, mem_ball_zero_iff.2 hxn⟩) U₀).symm
+  · rw [eLpNorm_indicator_eq_eLpNorm_restrict (V n).isOpen.measurableSet.nullMeasurableSet,
+      Measure.restrict_restrict_of_subset (show (V n : Set E) ⊆ Ω' from inter_subset_left),
+      eLpNorm_congr_ae (hae n)]
+    refine (hUle n).trans ?_
+    gcongr <;> exact hWΩ n
+
+/-- The pairing of `u` with the derivative of a test function, expanded in a basis. -/
+private theorem integral_fderiv_smulRight_eq_sum [CompleteSpace X] [CompleteSpace Y]
+    (T : (E →L[ℝ] X) →L[ℝ] Y) (hu : LocallyIntegrableOn u Ω μ) (ψ : 𝓓(Ω, ℝ)) :
+    ∫ x, T ((fderiv ℝ ψ x).smulRight (u x)) ∂μ = ∑ i, (T ∘L StrongDual.smulRightL ℝ E X
+      (LinearMap.toContinuousLinearMap ((finBasis ℝ E).coord i)))
+        (∫ x, (∂_{finBasis ℝ E i} ψ : 𝓓(Ω, ℝ)) x • u x ∂μ) := by
+  have hi (i) := (∂_{finBasis ℝ E i} ψ : 𝓓(Ω, ℝ)).integrable_smul hu
+  simp_rw [← ContinuousLinearMap.integral_comp_comm _ (hi _)]
+  rw [← integral_finsetSum _ fun i _ => ContinuousLinearMap.integrable_comp _ (hi i)]
+  simp_rw [TestFunction.lineDerivOp_apply_eq_fderiv, ← smulRight_apply, sum_comp_smulRightL_apply]
+
+/-- **A weakly differentiable function solves its equation in the sense of distributions.** If `D`
+is the weak derivative of `u` on `Ω`, then `T (∇u) = T (D)` in the sense of distributions. -/
+theorem HasWeakFDerivOn.integral_fderiv_smulRight_eq_neg_integral_smul {D : E → E →L[ℝ] X}
+    (hD : HasWeakFDerivOn μ Ω u D) (T : (E →L[ℝ] X) →L[ℝ] Y) {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ)
+    (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω) :
+    ∫ x, T ((fderiv ℝ φ x).smulRight (u x)) ∂μ = -∫ x, φ x • T (D x) ∂μ := by
+  by_cases hY : CompleteSpace Y
+  swap
+  · simp [integral_of_not_completeSpace hY]
+  have := hD.completeSpace
+  let Φ : 𝓓(Ω, ℝ) := ⟨φ, hφ, hφc, hφΩ⟩
+  have hi (i) := Φ.integrable_smul
+    (hD.hasWeakLineDerivOn (finBasis ℝ E i)).locallyIntegrableOn_deriv
+  have key := integral_fderiv_smulRight_eq_sum T hD.locallyIntegrableOn Φ
+  simp only [TestFunction.lineDerivOp_apply,
+    (hD.hasWeakLineDerivOn _).integral_lineDeriv_smul_eq_neg_integral_smul, map_neg,
+    Finset.sum_neg_distrib, ← ContinuousLinearMap.integral_comp_comm _ (hi _)] at key
+  rw [← integral_finsetSum _ fun i _ => ContinuousLinearMap.integrable_comp _ (hi i)] at key
+  have hΦ : (Φ : E → ℝ) = φ := rfl
+  simpa only [map_smul, ← Finset.smul_sum, sum_comp_smulRightL_apply, hΦ] using key
+
+/-- **The differentiated equation.** If `T (∇u) = g` on `Ω` in the sense of distributions and `u'`,
+`g'` are iterated weak derivatives of `u` and of `g` along the same directions, then `T (∇u') = g'`
+in the sense of distributions. -/
+theorem HasWeakIteratedLineDerivOn.integral_fderiv_smulRight_eq_neg_integral_smul {n : ℕ}
+    {v : Fin n → E} {u' : E → X} {g' : E → Y} (hu' : HasWeakIteratedLineDerivOn μ Ω u u' v)
+    (hg' : HasWeakIteratedLineDerivOn μ Ω g g' v) (T : (E →L[ℝ] X) →L[ℝ] Y)
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ω →
+      ∫ x, T ((fderiv ℝ φ x).smulRight (u x)) ∂μ = -∫ x, φ x • g x ∂μ)
+    {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) (hφΩ : tsupport φ ⊆ Ω) :
     ∫ x, T ((fderiv ℝ φ x).smulRight (u' x)) ∂μ = -∫ x, φ x • g' x ∂μ := by
   have := hu'.completeSpace
-  let b := finBasis ℝ E
-  let c (i : Fin (finrank ℝ E)) : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
-  let a (i : Fin (finrank ℝ E)) : X →L[ℝ] Y := T ∘L StrongDual.smulRightL ℝ E X (c i)
-  have hT (A : E →L[ℝ] X) : T A = ∑ i, a i (A (b i)) :=
-    apply_eq_sum_apply_smulRight b T c (fun _ _ => rfl) A
+  have := hg'.completeSpace
   let Φ : 𝓓(Ω, ℝ) := ⟨φ, hφ, hφc, hφΩ⟩
-  have hΦ (x : E) : Φ x = φ x := rfl
-  -- The identity for one basis direction, before applying `a i`.
-  have hone (i) : ∫ x, fderiv ℝ φ x (b i) • u' x ∂μ =
-      -((-1 : ℝ) ^ n • ∫ x, (∂^{v} Φ : 𝓓(Ω, ℝ)) x • D x (b i) ∂μ) := by
-    have h₁ := hu'.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul (∂_{b i} Φ)
-    rw [iteratedLineDerivOp_lineDerivOp_comm] at h₁
-    simp only [TestFunction.lineDerivOp_apply] at h₁
-    rw [(hD.hasWeakLineDerivOn (b i)).integral_lineDeriv_smul_eq_neg_integral_smul] at h₁
-    have hφ' (x : E) : lineDeriv ℝ (Φ : E → ℝ) x (b i) = fderiv ℝ φ x (b i) :=
-      (hφ.differentiable (by simp) x).lineDeriv_eq_fderiv
-    simp only [hφ'] at h₁
-    rw [← smul_neg, h₁, smul_smul, ← mul_pow]
-    simp
-  have hi₁ (i) : Integrable (fun x => fderiv ℝ φ x (b i) • u' x) μ := by
-    refine ((∂_{b i} Φ).integrable_smul hu'.locallyIntegrableOn_deriv).congr
-      (.of_forall fun x => ?_)
-    simp only [TestFunction.lineDerivOp_apply]
-    rw [(Φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv]
-    rfl
-  have hi₂ (i) : Integrable (fun x => (∂^{v} Φ : 𝓓(Ω, ℝ)) x • D x (b i)) μ :=
-    (∂^{v} Φ).integrable_smul (hD.hasWeakLineDerivOn (b i)).locallyIntegrableOn_deriv
-  calc ∫ x, T ((fderiv ℝ φ x).smulRight (u' x)) ∂μ
-      = ∑ i, a i (∫ x, fderiv ℝ φ x (b i) • u' x ∂μ) := by
-        simp_rw [hT, smulRight_apply]
-        rw [integral_finsetSum _ fun i _ => (a i).integrable_comp (hi₁ i)]
-        exact Finset.sum_congr rfl fun i _ => (a i).integral_comp_comm (hi₁ i)
-    _ = -((-1 : ℝ) ^ n • ∫ x, (∂^{v} Φ : 𝓓(Ω, ℝ)) x • T (D x) ∂μ) := by
-        simp_rw [hone, map_neg, map_smul, ← (a _).integral_comp_comm (hi₂ _),
-          Finset.sum_neg_distrib, ← Finset.smul_sum]
-        rw [← integral_finsetSum _ fun i _ => (a i).integrable_comp (hi₂ i)]
-        simp_rw [hT, Finset.smul_sum, map_smul]
-    _ = -∫ x, φ x • g' x ∂μ := by
-        rw [hg'.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul Φ, smul_smul, ← mul_pow]
-        simp [hΦ]
+  let Ψ : 𝓓(Ω, ℝ) := ∂^{v} Φ
+  have hΨ := h Ψ Ψ.contDiff Ψ.hasCompactSupport Ψ.tsupport_subset
+  -- Both sides, multiplied by `(-1) ^ n`, are the two sides of the equation tested against `Ψ`.
+  rw [integral_fderiv_smulRight_eq_sum T hu'.locallyIntegrableOn Ψ,
+    hg'.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul Φ] at hΨ
+  simp only [Ψ, ← TestFunction.iteratedLineDerivOp_lineDerivOp_comm,
+    hu'.integral_iteratedLineDerivOp_smul_eq_neg_one_pow_smul, map_smul, ← Finset.smul_sum,
+    ← smul_neg] at hΨ
+  rw [← integral_fderiv_smulRight_eq_sum T hu'.locallyIntegrableOn_deriv Φ] at hΨ
+  exact smul_right_injective Y (pow_ne_zero n (neg_ne_zero.2 one_ne_zero)) hΨ
 
 /-- **Interior regularity for iterated weak derivatives of a solution.** Let `T` satisfy the
 a priori estimate `‖∇w‖_p ≤ C ‖T (∇w)‖_p` for smooth compactly supported `w`, where `1 ≤ p < ∞`.
-Let `D` be the weak derivative of `u` on the bounded open set `Ω`, and let `u'` and `g'` be the
-iterated weak derivatives of `u` and of `T (D)` along the same directions. If `u', g' ∈ Lᵖ(Ω)`,
-then `u'` has a weak derivative on every open set `Ω'` whose `δ`-neighbourhood is in `Ω`, and
+Let `T (∇u) = g` on the open set `Ω` in the sense of distributions, and let `u'` and `g'` be
+iterated weak derivatives of `u` and of `g` along the same directions. If `u', g' ∈ Lᵖ(Ω)`, then
+`u'` has a weak derivative on every open set `Ω'` whose `δ`-neighbourhood is in `Ω`, and
 
 `‖∇u'‖_{Lᵖ(Ω')} ≤ C (‖g'‖_{Lᵖ(Ω)} + ‖T‖ (4 / δ) ‖u'‖_{Lᵖ(Ω)})`. -/
-theorem HasWeakFDerivOn.exists_hasWeakFDerivOn_of_hasWeakIteratedLineDerivOn
-    [μ.IsAddHaarMeasure] [CompleteSpace Y] [Fact (1 ≤ p)] (hp : p ≠ ⊤)
-    {D : E → E →L[ℝ] X} (hD : HasWeakFDerivOn μ Ω u D) (T : (E →L[ℝ] X) →L[ℝ] Y)
+theorem HasWeakIteratedLineDerivOn.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq
+    [μ.IsAddHaarMeasure] [Fact (1 ≤ p)] {n : ℕ} {v : Fin n → E} {u' : E → X} {g' : E → Y}
+    (hu' : HasWeakIteratedLineDerivOn μ Ω u u' v) (hg' : HasWeakIteratedLineDerivOn μ Ω g g' v)
+    (hp : p ≠ ⊤) (T : (E →L[ℝ] X) →L[ℝ] Y)
     {C : ℝ≥0} (hT : ∀ w : E → X, ContDiff ℝ ∞ w → HasCompactSupport w →
       eLpNorm (fderiv ℝ w) p μ ≤ C * eLpNorm (fun x => T (fderiv ℝ w x)) p μ)
-    (hΩ : Bornology.IsBounded (Ω : Set E)) {δ : ℝ} (hδ : 0 < δ)
-    (hΩ' : thickening δ (Ω' : Set E) ⊆ Ω) {n : ℕ} {v : Fin n → E} {u' : E → X} {g' : E → Y}
-    (hu' : HasWeakIteratedLineDerivOn μ Ω u u' v)
-    (hg' : HasWeakIteratedLineDerivOn μ Ω (fun x => T (D x)) g' v)
-    (hu'p : MemLp u' p (μ.restrict Ω)) (hg'p : MemLp g' p (μ.restrict Ω)) :
+    {δ : ℝ} (hδ : 0 < δ) (hΩ' : thickening δ (Ω' : Set E) ⊆ Ω)
+    (hu'p : MemLp u' p (μ.restrict Ω)) (hg'p : MemLp g' p (μ.restrict Ω))
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ω →
+      ∫ x, T ((fderiv ℝ φ x).smulRight (u x)) ∂μ = -∫ x, φ x • g x ∂μ) :
     ∃ U : E → E →L[ℝ] X, HasWeakFDerivOn μ Ω' u' U ∧ eLpNorm U p (μ.restrict Ω') ≤
       C * (eLpNorm g' p (μ.restrict Ω) +
         ‖T‖ₑ * ENNReal.ofReal (4 / δ) * eLpNorm u' p (μ.restrict Ω)) := by
   have := hu'.completeSpace
-  exact exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq hp T hT hΩ hδ hΩ' hu'p hg'p
-    fun φ => hD.integral_fderiv_smulRight_eq_of_hasWeakIteratedLineDerivOn T hu' hg'
+  have := hg'.completeSpace
+  exact TauCeti.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq hp T hT hδ hΩ' hu'p hg'p
+    fun _ => hu'.integral_fderiv_smulRight_eq_neg_integral_smul hg' T h
 
 /-- **The gain of one derivative, with bounds.** Let `T` satisfy the a priori estimate `‖∇w‖_{q
-(n+1)} ≤ C ‖T (∇w)‖_{q (n+1)}` for smooth compactly supported `w`. Let `Ω` be a bounded open set
-of measure at most `R`, and let `D` be the weak derivative of `u` on `Ω`. If for `j ≤ n` the weak
-derivatives of order `j` of `u` are bounded by `M` in `L^{q j}(Ω)` and those of `T (D)` by `N` in
-`L^{q (j+1)}(Ω)`, where `q (n + 1) ≤ q n`, then on every open set `Ω'` whose `δ`-neighbourhood is
+(n+1)} ≤ C ‖T (∇w)‖_{q (n+1)}` for smooth compactly supported `w`, where `1 ≤ q (n + 1) < ∞` and
+`q (n + 1) ≤ q n`. Let `T (∇u) = g` in the sense of distributions on an open set `Ω` of measure at
+most `R`. If for `j ≤ n` the weak derivatives of order `j` of `u` are bounded by `M` in `L^{q j}(Ω)`
+and those of `g` by `N` in `L^{q (j+1)}(Ω)`, then on every open set `Ω'` whose `δ`-neighbourhood is
 in `Ω` the weak derivatives of `u` of order `j ≤ n + 1` are bounded in `L^{q j}(Ω')`. -/
-theorem HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le [μ.IsAddHaarMeasure] [CompleteSpace Y]
-    {n : ℕ} {q : ℕ → ℝ≥0∞} {M N R : ℝ≥0} (hq1 : 1 ≤ q (n + 1)) (hq : q (n + 1) ≠ ⊤)
-    (hqn : q (n + 1) ≤ q n) {D : E → E →L[ℝ] X}
-    (hD : HasWeakFDerivOn μ Ω u D) (T : (E →L[ℝ] X) →L[ℝ] Y) {C : ℝ≥0}
+theorem HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le [μ.IsAddHaarMeasure]
+    {n : ℕ} {q : ℕ → ℝ≥0∞} {M N R : ℝ≥0} (hu : HasWeakDerivBoundsOn μ Ω n q M u)
+    (hq1 : 1 ≤ q (n + 1)) (hq : q (n + 1) ≠ ⊤) (hqn : q (n + 1) ≤ q n)
+    (T : (E →L[ℝ] X) →L[ℝ] Y) {C : ℝ≥0}
     (hT : ∀ w : E → X, ContDiff ℝ ∞ w → HasCompactSupport w →
       eLpNorm (fderiv ℝ w) (q (n + 1)) μ ≤ C * eLpNorm (fun x => T (fderiv ℝ w x)) (q (n + 1)) μ)
-    (hΩ : Bornology.IsBounded (Ω : Set E)) (hR : μ Ω ≤ R) {δ : ℝ} (hδ : 0 < δ)
-    (hΩ' : thickening δ (Ω' : Set E) ⊆ Ω) (hu : HasWeakDerivBoundsOn μ Ω n q M u)
-    (hg : HasWeakDerivBoundsOn μ Ω n (fun j => q (j + 1)) N fun x => T (D x)) :
+    (hR : μ Ω ≤ R) {δ : ℝ} (hδ : 0 < δ) (hΩ' : thickening δ (Ω' : Set E) ⊆ Ω)
+    (hg : HasWeakDerivBoundsOn μ Ω n (fun j => q (j + 1)) N g)
+    (h : ∀ φ : E → ℝ, ContDiff ℝ ∞ φ → HasCompactSupport φ → tsupport φ ⊆ Ω →
+      ∫ x, T ((fderiv ℝ φ x).smulRight (u x)) ∂μ = -∫ x, φ x • g x ∂μ) :
     HasWeakDerivBoundsOn μ Ω' (n + 1) q (M + C * (N + ‖T‖₊ * (4 / δ).toNNReal *
       (M * R ^ (1 / (q (n + 1)).toReal - 1 / (q n).toReal)))) u := by
   have hsub : Ω' ≤ Ω := (self_subset_thickening hδ _).trans hΩ'
@@ -459,9 +478,9 @@ theorem HasWeakDerivBoundsOn.succ_of_eLpNorm_fderiv_le [μ.IsAddHaarMeasure] [Co
     refine (eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hqn hq0).trans ?_
     rw [Measure.restrict_apply_univ, ENNReal.coe_mul, ENNReal.coe_rpow_of_nonneg _ hs]
     gcongr
-  obtain ⟨U, hU, hUle⟩ := hD.exists_hasWeakFDerivOn_of_hasWeakIteratedLineDerivOn hq T hT hΩ hδ hΩ'
-    hu' hg' ((memLp_iff_eLpNorm_of_pos hq0).2 (hu'q.trans_lt ENNReal.coe_lt_top))
-    ((memLp_iff_eLpNorm_of_pos hq0).2 (hg'N.trans_lt ENNReal.coe_lt_top))
+  obtain ⟨U, hU, hUle⟩ := hu'.exists_hasWeakFDerivOn_of_integral_fderiv_smulRight_eq hg' hq T hT hδ
+    hΩ' ((memLp_iff_eLpNorm_of_pos hq0).2 (hu'q.trans_lt ENNReal.coe_lt_top))
+    ((memLp_iff_eLpNorm_of_pos hq0).2 (hg'N.trans_lt ENNReal.coe_lt_top)) h
   refine ⟨fun x => U x (v (Fin.last n)), ?_, ?_⟩
   · simpa using (hu'.mono hsub).snoc (hU.hasWeakLineDerivOn (v (Fin.last n)))
   calc eLpNorm (fun x => U x (v (Fin.last n))) (q (n + 1)) (μ.restrict Ω')

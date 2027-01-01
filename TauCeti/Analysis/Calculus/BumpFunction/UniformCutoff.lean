@@ -32,7 +32,7 @@ set `A`, bounded or not.
 ## Main statements
 
 * `Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening`: the uniform cutoff.
-* `TauCeti.exists_contDiff_cutoff_thickening`: the cutoff equal to `1` on the set, with first
+* `Set.exists_contDiff_cutoff_thickening`: the cutoff equal to `1` on the set, with first
   derivative at most `4 / δ`.
 -/
 
@@ -95,8 +95,6 @@ theorem Bornology.IsBounded.exists_forall_contDiff_cutoff_thickening {E : Type*}
       _ = G.card * B := by simp
       _ ≤ F.card * B := by gcongr; exact F.filter_subset _
 
-namespace TauCeti
-
 open MeasureTheory
 open scoped Convolution NNReal
 
@@ -104,8 +102,8 @@ open scoped Convolution NNReal
 every `δ > 0` there is a smooth function with values in `[0, 1]` which is equal to `1` on `A`, has
 topological support in the open `δ`-neighbourhood of `A`, and has derivative of norm at most
 `4 / δ`. -/
-theorem exists_contDiff_cutoff_thickening {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] (A : Set E) {δ : ℝ} (hδ : 0 < δ) :
+theorem Set.exists_contDiff_cutoff_thickening {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] (A : Set E) {δ : ℝ} (hδ : 0 < δ) :
     ∃ χ : E → ℝ, ContDiff ℝ ∞ χ ∧ (∀ x, χ x ∈ Icc 0 1) ∧ EqOn χ 1 A ∧
       tsupport χ ⊆ thickening δ A ∧ ∀ x, ‖fderiv ℝ χ x‖ ≤ 4 / δ := by
   rcases A.eq_empty_or_nonempty with rfl | hA
@@ -115,6 +113,7 @@ theorem exists_contDiff_cutoff_thickening {E : Type*} [NormedAddCommGroup E] [No
   have _ : BorelSpace E := ⟨rfl⟩
   let μ : Measure E := Measure.addHaar
   let φ : ContDiffBump (0 : E) := ⟨δ / 8, δ / 4, by positivity, by linarith⟩
+  have hφ : φ.rOut = δ / 4 := rfl
   -- `h` is `1` at distance at most `δ / 4` from `A` and `0` at distance at least `δ / 2`.
   let h : E → ℝ := fun x => max 0 (min 1 (2 - 4 / δ * infDist x A))
   have hL : LipschitzWith (4 / δ).toNNReal h := by
@@ -142,13 +141,14 @@ theorem exists_contDiff_cutoff_thickening {E : Type*} [NormedAddCommGroup E] [No
       (ae_of_all _ hh) x, fun x hx => ?_, fun x hx => ?_, fun x => ?_⟩
   · rw [φ.normed_convolution_eq_right (g := h) (x₀ := x) fun y hy => ?_]
     · exact hnear (by rw [infDist_zero_of_mem hx]; positivity)
-    · have hy' : infDist y A ≤ δ / 4 := (infDist_le_dist_of_mem hx).trans (mem_ball.1 hy).le
+    · rw [hφ] at hy
+      have hy' : infDist y A ≤ δ / 4 := (infDist_le_dist_of_mem hx).trans (mem_ball.1 hy).le
       rw [hnear hy', hnear (by rw [infDist_zero_of_mem hx]; positivity)]
   · have hs : tsupport h ⊆ {y | infDist y A ≤ δ / 2} :=
       closure_minimal (fun y hy => by_contra fun hn => hy (hfar (not_le.1 hn).le))
         (isClosed_le (continuous_infDist_pt A) continuous_const)
-    have hx' := cthickening_mono (le_refl (δ / 4)) _
-      (φ.tsupport_normed_convolution_subset_cthickening hx)
+    have hx' := φ.tsupport_normed_convolution_subset_cthickening hx
+    rw [hφ] at hx'
     obtain ⟨y, hy, hxy⟩ := mem_thickening_iff.1
       (cthickening_subset_thickening' (by positivity) (by linarith : δ / 4 < 3 * δ / 8) _ hx')
     refine (mem_thickening_iff_infDist_lt hA).2 ?_
@@ -156,5 +156,3 @@ theorem exists_contDiff_cutoff_thickening {E : Type*} [NormedAddCommGroup E] [No
     linarith [infDist_le_infDist_add_dist (s := A) (x := x) (y := y)]
   · simpa [Real.coe_toNNReal _ (by positivity : 0 ≤ 4 / δ)] using
       norm_fderiv_le_of_lipschitz ℝ (hL.normed_convolution φ (μ := μ)) (x₀ := x)
-
-end TauCeti
