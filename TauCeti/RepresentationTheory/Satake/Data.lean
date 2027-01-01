@@ -59,7 +59,7 @@ variable (D : SatakeData H)
 
 /-- The double coset of `g` has a finite system of representatives in the Borel,
 one for each left coset of the hyperspecial level. -/
-theorem exists_borelCosetSystem (g : WithConv (H →ₐ[k] k)) :
+theorem exists_isCosetSystem_fin_borelSubgroup (g : WithConv (H →ₐ[k] k)) :
     ∃ b : Fin ((ConjAct.toConjAct g • D.model.integralPoints).relIndex D.model.integralPoints) →
         D.pair.borelSubgroup k,
       D.model.integralPoints.IsCosetSystem D.model.integralPoints g fun i ↦ (b i).val := by
