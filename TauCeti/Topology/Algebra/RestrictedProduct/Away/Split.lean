@@ -95,7 +95,9 @@ theorem restrictedProductSplit_apply_snd (x : Πʳ i, [G i, B i]) (i : {i // i �
 
 /-- The splitting of a restricted product at a finite set `T` of indices carries `∏ i, U i` to the
 product of `∏ i ∈ T, U i` and `∏ i ∉ T, U i`. -/
-@[simp]
+@[to_additive (attr := simp) addRestrictedProductSplit_mem_prod_integralAddSubgroup_iff
+/-- The splitting of a restricted product of additive groups at a finite set `T` of indices carries
+`∏ i, U i` to the product of `∏ i ∈ T, U i` and `∏ i ∉ T, U i`. -/]
 theorem restrictedProductSplit_mem_prod_integralSubgroup_iff (U : ∀ i, Subgroup (G i))
     (T : Finset ι) (x : Πʳ i, [G i, (U i : Set (G i))]) :
     restrictedProductSplit U T x ∈ (Subgroup.pi univ fun i : T ↦ U i).prod

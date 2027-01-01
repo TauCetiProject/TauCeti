@@ -55,6 +55,7 @@ completely in `F`, are not covered: there the factors are `GL_m(F_w)` for unrami
 * `HeckeRing.UnitarySimilitude.globalRestrictAlgEquiv`: restriction to `G⁰`.
 * `HeckeRing.UnitarySimilitude.globalSimilitudeUnit`: the units `U_i`.
 * `HeckeRing.UnitarySimilitude.globalLaurentAlgEquiv`: the Laurent presentation.
+* `HeckeRing.UnitarySimilitude.globalPrimeZPow`: the family of similitudes `q i ^ n i`.
 
 ## Main results
 
@@ -66,8 +67,15 @@ completely in `F`, are not covered: there the factors are `GL_m(F_w)` for unrami
   its local analogues.
 * `HeckeRing.UnitarySimilitude.globalRestrictAlgEquiv_ofFactorAlgHom`: restriction is
   compatible with the local restrictions.
+* `HeckeRing.UnitarySimilitude.globalLaurentAlgEquiv_symm_single_zero`,
+  `HeckeRing.UnitarySimilitude.globalLaurentAlgEquiv_symm_single_single`: the inverse of the
+  Laurent presentation on constants and on powers of the variables.
 * `HeckeRing.UnitarySimilitude.coeff_globalLaurentAlgEquiv_apply_mk`: the coefficients of the
   Laurent presentation are the values of functions.
+* `HeckeRing.UnitarySimilitude.globalSimilitudeUnit_zpow_apply_mk_one`: `U_i ^ n` restricts to `0`
+  on `G⁰` for `n ≠ 0`.
+* `HeckeRing.UnitarySimilitude.globalSimilitudeUnit_notMem_globalUnitSimilitudeSubalgebra`: `U_i`
+  is not supported on unit similitudes.
 * `HeckeRing.UnitarySimilitude.globalRestrictAlgEquiv_heckeLinearEquiv_inv`,
   `HeckeRing.UnitarySimilitude.heckeLinearEquiv_inv_globalSimilitudeUnit`: inversion commutes with
   restriction and sends `U_i` to `U_i⁻¹`.
@@ -486,7 +494,7 @@ variable {W m q} in
 /-- **The coefficients of the Laurent presentation**: if `n i` is the valuation of the similitude of
 `g` at `i`, for every `i`, then the coefficient of the monomial with exponents `n` in the image of
 `F`, evaluated at the unitary component of `g`, is the value of `F` at `g`. -/
-theorem coeff_globalLaurentAlgEquiv_apply_mk (F : GlobalSimilitudeHeckeRing W m q R)
+theorem coeff_globalLaurentAlgEquiv_valuation_apply_mk (F : GlobalSimilitudeHeckeRing W m q R)
     (g : (⊤ : Submonoid (GlobalSimilitude W m q))) {n : ι →₀ ℤ}
     (hn : ∀ i, n i = ((g.val i).2 : ℚ_[q i]).valuation) :
     (globalLaurentAlgEquiv W m q R F).coeff n
@@ -504,6 +512,32 @@ theorem coeff_globalLaurentAlgEquiv_apply_mk (F : GlobalSimilitudeHeckeRing W m 
     AlgEquiv.trans_apply, AlgEquiv.trans_apply]
   simp only [AddMonoidAlgebra.coeff_toMultiplicativeAlgEquiv_symm_apply,
     Finsupp.mapDomain_equiv_apply, Multiplicative.toAdd_symm_eq, MonoidAlgebra.coeff_domCongr]
+
+/-- The family of the `q i ^ n i`, for a finitely supported family of exponents `n i`, in the
+restricted product of the `ℚ_{q i}ˣ`. -/
+noncomputable def globalPrimeZPow (n : ι →₀ ℤ) :
+    RestrictedProductGroup fun i ↦ unitFiltration ℚ_[q i] 0 :=
+  ⟨fun i ↦ padicPrimeUnit (q i) ^ n i, (Filter.eventually_cofinite.mpr n.hasFiniteSupport).mono
+    fun i (hi : n i = 0) ↦ by simp [hi]⟩
+
+/-- The coordinates of `globalPrimeZPow`. -/
+@[simp]
+theorem globalPrimeZPow_apply (n : ι →₀ ℤ) (i : ι) :
+    globalPrimeZPow q n i = padicPrimeUnit (q i) ^ n i :=
+  (rfl)
+
+/-- **The coefficients of the Laurent presentation**: the coefficient of the monomial with exponents
+`n` in the image of `F`, evaluated at `g`, is the value of `F` at the element with unitary component
+`g` and similitude `q i ^ n i` at every `i`. -/
+@[simp]
+theorem coeff_globalLaurentAlgEquiv_apply_mk (F : GlobalSimilitudeHeckeRing W m q R) (n : ι →₀ ℤ)
+    (g : (⊤ : Submonoid (GlobalUnitary W m q))) :
+    (globalLaurentAlgEquiv W m q R F).coeff n
+        (HeckeCoset.mk (globalUnitaryInt W m q) (globalUnitaryInt W m q) g) =
+      F (HeckeCoset.mk (globalSimilitudeInt W m q) (globalSimilitudeInt W m q)
+        ⟨(globalSimilitudeSplit W m q).symm (g, globalPrimeZPow q n), Submonoid.mem_top _⟩) := by
+  rw [← coeff_globalLaurentAlgEquiv_valuation_apply_mk R F _ (n := n) (by simp)]
+  exact congrArg _ (HeckeCoset.mk_congr_val (by rw [MulEquiv.apply_symm_apply]))
 
 /-- `globalLaurentAlgEquiv` sends the image of the Hecke ring of the unitary group to the
 constants. -/
@@ -560,5 +594,75 @@ theorem globalLaurentAlgEquiv_globalSimilitudeUnit [DecidableEq ι] (i : ι) :
         (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) =
       AddMonoidAlgebra.single (Finsupp.single i 1) 1 := by
   simpa only [zpow_one] using globalLaurentAlgEquiv_globalSimilitudeUnit_zpow W m q R i 1
+
+/-- `globalLaurentAlgEquiv` sends `U_i⁻¹` to the inverse of the variable with index `i`. -/
+@[simp]
+theorem globalLaurentAlgEquiv_globalSimilitudeUnit_inv [DecidableEq ι] (i : ι) :
+    globalLaurentAlgEquiv W m q R
+        (↑(globalSimilitudeUnit W m q R i)⁻¹ : GlobalSimilitudeHeckeRing W m q R) =
+      AddMonoidAlgebra.single (Finsupp.single i (-1)) 1 := by
+  simpa only [_root_.zpow_neg_one] using
+    globalLaurentAlgEquiv_globalSimilitudeUnit_zpow W m q R i (-1)
+
+/-- The inverse of `globalLaurentAlgEquiv` sends the `n`-th power of the variable with index `i` to
+`U_i ^ n`, for every integer `n`. -/
+@[simp]
+theorem globalLaurentAlgEquiv_symm_single_single [DecidableEq ι] (i : ι) (n : ℤ) :
+    (globalLaurentAlgEquiv W m q R).symm (AddMonoidAlgebra.single (Finsupp.single i n) 1) =
+      (↑(globalSimilitudeUnit W m q R i ^ n) : GlobalSimilitudeHeckeRing W m q R) :=
+  (AlgEquiv.symm_apply_eq _).mpr (globalLaurentAlgEquiv_globalSimilitudeUnit_zpow W m q R i n).symm
+
+/-! ### Restriction of `U_i` and `U_i⁻¹` to the unitary group -/
+
+section Restriction
+
+variable [DecidableEq ι]
+
+/-- **`U_i ^ n` restricts to `0` on the unitary group** for every integer `n ≠ 0`, although it is a
+unit. -/
+@[simp]
+theorem globalSimilitudeUnit_zpow_apply_mk_one (i : ι) {n : ℤ} (hn : n ≠ 0)
+    (g : (⊤ : Submonoid (GlobalUnitary W m q))) :
+    (↑(globalSimilitudeUnit W m q R i ^ n) : GlobalSimilitudeHeckeRing W m q R)
+      (HeckeCoset.mk (globalSimilitudeInt W m q) (globalSimilitudeInt W m q)
+        ⟨(globalSimilitudeSplit W m q).symm (g, 1), Submonoid.mem_top _⟩) = 0 := by
+  -- the value is a coefficient of the constant term of the Laurent polynomial of `U_i ^ n`
+  rw [← coeff_globalLaurentAlgEquiv_valuation_apply_mk R _ _ (n := 0) (by simp),
+    globalLaurentAlgEquiv_globalSimilitudeUnit_zpow, AddMonoidAlgebra.coeff_single,
+    Finsupp.single_eq_of_ne (Finsupp.single_ne_zero.mpr hn).symm,
+    HeckeCosetModule.zero_apply]
+
+/-- **`U_i` restricts to `0` on the unitary group**, although it is a unit. -/
+@[simp]
+theorem globalSimilitudeUnit_apply_mk_one (i : ι) (g : (⊤ : Submonoid (GlobalUnitary W m q))) :
+    (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R)
+      (HeckeCoset.mk (globalSimilitudeInt W m q) (globalSimilitudeInt W m q)
+        ⟨(globalSimilitudeSplit W m q).symm (g, 1), Submonoid.mem_top _⟩) = 0 := by
+  simpa only [zpow_one] using globalSimilitudeUnit_zpow_apply_mk_one W m q R i one_ne_zero g
+
+/-- **`U_i⁻¹` restricts to `0` on the unitary group.** So restriction of functions sends `U_i` and
+`U_i⁻¹` to `0` but their product `1` to `1`: when `R` is nontrivial, it is not multiplicative on the
+whole Hecke ring. -/
+@[simp]
+theorem globalSimilitudeUnit_inv_apply_mk_one (i : ι)
+    (g : (⊤ : Submonoid (GlobalUnitary W m q))) :
+    (↑(globalSimilitudeUnit W m q R i)⁻¹ : GlobalSimilitudeHeckeRing W m q R)
+      (HeckeCoset.mk (globalSimilitudeInt W m q) (globalSimilitudeInt W m q)
+        ⟨(globalSimilitudeSplit W m q).symm (g, 1), Submonoid.mem_top _⟩) = 0 := by
+  simpa only [_root_.zpow_neg_one] using
+    globalSimilitudeUnit_zpow_apply_mk_one W m q R i (neg_ne_zero.mpr one_ne_zero) g
+
+/-- `U_i` is not supported on unit similitudes. -/
+theorem globalSimilitudeUnit_notMem_globalUnitSimilitudeSubalgebra [Nontrivial R] (i : ι) :
+    (globalSimilitudeUnit W m q R i : GlobalSimilitudeHeckeRing W m q R) ∉
+      globalUnitSimilitudeSubalgebra W m q R := by
+  classical
+  intro h
+  rw [val_globalSimilitudeUnit, mem_globalUnitSimilitudeSubalgebra_iff] at h
+  refine one_ne_zero (α := R)
+    (((HeckeCosetModule.single_apply R).trans (ite_eq_left rfl)).symm.trans (h _ ⟨i, ?_⟩))
+  simpa using (Fact.out : (q i).Prime).ne_one
+
+end Restriction
 
 end HeckeRing.UnitarySimilitude

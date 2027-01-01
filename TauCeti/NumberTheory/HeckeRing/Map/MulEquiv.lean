@@ -26,6 +26,10 @@ For an injective homomorphism, and the Hecke pair that it induces on its image, 
 
 * `HeckeCosetModule.mapMulEquiv`: the isomorphism of Hecke rings induced by `e`.
 
+## Main results
+
+* `HeckeCosetModule.deg_mapMulEquiv`: the degree homomorphisms agree.
+
 ## References
 
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
@@ -99,6 +103,13 @@ theorem mapMulEquiv_apply_mk_symm (f : 𝕋 Δ H R) (x : Δ') :
       f (HeckeCoset.mk H H ⟨e.symm x, (hΔ _).mp (by simp)⟩) := by
   rw [← mapMulEquiv_apply_mk R e hΔ hH]
   exact congrArg _ (HeckeCoset.mk_congr_val (e.apply_symm_apply _).symm)
+
+/-- **`mapMulEquiv` preserves the degree homomorphism.** -/
+@[simp]
+theorem deg_mapMulEquiv (f : 𝕋 Δ H R) :
+    LeftCosetModule.deg Δ' H' R (mapMulEquiv R e hΔ hH f) = LeftCosetModule.deg Δ H R f := by
+  rw [mapMulEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply, deg_mapSubgroupRingEquiv,
+    deg_mapHomRingEquiv]
 
 /-- The inverse of `mapMulEquiv` is induced by the inverse isomorphism. -/
 theorem mapMulEquiv_symm :

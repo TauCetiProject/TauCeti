@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.PiTensorProduct.Restricted
 public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 public import TauCeti.Topology.Algebra.RestrictedProduct.UpdateFinset
 
+import TauCeti.Data.Set.Finite
 import TauCeti.Topology.Algebra.RestrictedProduct.Away.Split
 import TauCeti.Topology.Algebra.RestrictedProduct.Commensurator
 import TauCeti.Topology.Algebra.RestrictedProduct.Finprod
@@ -54,6 +55,8 @@ a Haar measure see `TauCeti.HeckeAlgebra.restrictedTensorEquiv`. For finite prod
 * `HeckeCosetModule.exists_ofFiniteAlgHom_eq`: every element comes from a finite stage.
 * `HeckeCosetModule.mul_comm_top_integralSubgroup`: the Hecke ring of the restricted product is
   commutative when those of the factors are.
+* `HeckeCosetModule.mem_range_ofFactorAlgHom_iff`: the image of the Hecke ring of one factor is
+  characterized by support.
 * `HeckeCosetModule.iSup_range_ofFactorAlgHom`: the Hecke rings of the factors generate.
 
 ## References
@@ -228,11 +231,6 @@ end Stage
 
 /-! ### The restricted tensor product -/
 
-/-- A family that is `1` outside a finite set differs from `1` at finitely many indices. -/
-private theorem finite_setOf_ne_one {M : ι → Type*} [∀ i, One (M i)] {S : Finset ι}
-    {f : ∀ i, M i} (hf : ∀ i ∉ S, f i = 1) : {i | f i ≠ 1}.Finite :=
-  S.finite_toSet.subset fun i hi ↦ by_contra fun h ↦ hi (hf i h)
-
 /-- The extension by `1` of a family `f` on a finite set `S` restricts to `f`, is `1` outside `S`,
 and so differs from `1` at finitely many indices. -/
 private theorem updateFinset_one_spec [DecidableEq ι] {M : ι → Type*} [∀ i, One (M i)]
@@ -242,7 +240,7 @@ private theorem updateFinset_one_spec [DecidableEq ι] {M : ι → Type*} [∀ i
         {i | Function.updateFinset (fun _ ↦ 1) S f i ≠ 1}.Finite :=
   have h : ∀ i ∉ S, Function.updateFinset (fun _ ↦ 1) S f i = 1 :=
     fun _ hi ↦ Function.updateFinset_apply_of_notMem hi
-  ⟨Function.restrict_updateFinset _ f, h, finite_setOf_ne_one h⟩
+  ⟨Function.restrict_updateFinset _ f, h, Set.finite_setOf_ne_of_forall_notMem h⟩
 
 /-- The value at `x` of a pure tensor at a finite stage, for a family `f` extended by identities, is
 the product of the values of the `f i` at the coordinates of `x`. -/
@@ -403,6 +401,14 @@ noncomputable def ofFactorAlgHom (i : ι) :
     (PiTensorProduct.singleAlgHom (A := fun j : ({i} : Finset ι) ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R)
       ⟨i, Finset.mem_singleton_self i⟩))
 
+/-- `ofFactorAlgHom` as a pure tensor at the finite stage `{i}`. -/
+private theorem ofFactorAlgHom_eq_ofFiniteAlgHom (i : ι) (f : 𝕋 (⊤ : Submonoid (G i)) (H i) R) :
+    ofFactorAlgHom R i f = ofFiniteAlgHom R {i} (piTensorTopAlgEquiv R (PiTensorProduct.tprod R
+      (Pi.mulSingle (M := fun j : ({i} : Finset ι) ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R)
+        ⟨i, Finset.mem_singleton_self i⟩ f))) := by
+  rw [ofFactorAlgHom, AlgHom.comp_apply, AlgHom.comp_apply, PiTensorProduct.singleAlgHom_apply,
+    MonoidHom.mulSingle_apply, AlgEquiv.toAlgHom_apply]
+
 /-- The image of `f` under `ofFactorAlgHom` is the restricted pure tensor with `f` at `i` and the
 identity at every other index. -/
 theorem ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv (i : ι)
@@ -412,9 +418,9 @@ theorem ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv (i : ι)
         (M := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R) i f)) := by
   rw [restrictedTensorTopAlgEquiv_tprod_eq R _ _ {i} fun j hj ↦
     Pi.mulSingle_eq_of_ne (M := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R)
-      (by simpa using hj) f]
-  refine congrArg (fun z ↦ ofFiniteAlgHom R {i} (piTensorTopAlgEquiv R z))
-    (congrArg (PiTensorProduct.tprod R) (funext fun ⟨j, hj⟩ ↦ ?_))
+      (by simpa using hj) f, ofFactorAlgHom_eq_ofFiniteAlgHom]
+  congr 3
+  funext ⟨j, hj⟩
   obtain rfl := Finset.mem_singleton.mp hj
   simp
 
@@ -434,8 +440,9 @@ theorem ofFactorAlgHom_apply_mk_of_forall_mem (i : ι) (f : 𝕋 (⊤ : Submonoi
 `i` is zero. -/
 theorem ofFactorAlgHom_apply_mk_of_notMem (i : ι) (f : 𝕋 (⊤ : Submonoid (G i)) (H i) R)
     {x : (⊤ : Submonoid (RestrictedProductGroup H))} {j : ι} (hj : j ≠ i) (hx : x.val j ∉ H j) :
-    ofFactorAlgHom R i f (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H) x) = 0 :=
-  ofFiniteAlgHom_apply_mk_of_notMem R _ (by simpa using hj) hx
+    ofFactorAlgHom R i f (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H) x) = 0 := by
+  rw [ofFactorAlgHom_eq_ofFiniteAlgHom,
+    ofFiniteAlgHom_apply_mk_of_notMem R _ (by simpa using hj) hx]
 
 /-- `ofFactorAlgHom` sends the double coset of `g` to that of `g` placed at `i`. -/
 @[simp]
@@ -451,10 +458,9 @@ theorem ofFactorAlgHom_single_mk (i : ι) (g : (⊤ : Submonoid (G i))) (a : R) 
     funext j
     obtain rfl := h j
     simp
-  refine (congrArg (fun z ↦ ofFiniteAlgHom R {i}
-    (piTensorTopAlgEquiv R (PiTensorProduct.tprod R z))) hf).trans ?_
-  rw [piTensorTopAlgEquiv_tprod_single_mk, ofFiniteAlgHom_single_mk, Finset.prod_const,
-    Finset.card_univ, Fintype.card_coe, Finset.card_singleton, pow_one]
+  rw [ofFactorAlgHom_eq_ofFiniteAlgHom, hf, piTensorTopAlgEquiv_tprod_single_mk,
+    ofFiniteAlgHom_single_mk, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
+    Finset.card_singleton, pow_one]
   refine congrArg (single R · a) (HeckeCoset.mk_congr_val (RestrictedProduct.ext _ _ fun j ↦ ?_))
   by_cases hj : j ∈ ({i} : Finset ι)
   · simp [hj]
@@ -476,16 +482,49 @@ theorem ofFactorAlgHom_injective (i : ι) : Function.Injective (ofFactorAlgHom (
     ofFactorAlgHom_apply_mk_of_forall_mem R i f' hx] at hg
   simpa using hg
 
+/-- The image of the Hecke ring of the factor at `i` is that of the finite stage `{i}`. -/
+private theorem range_ofFactorAlgHom (i : ι) :
+    (ofFactorAlgHom (H := H) R i).range = (ofFiniteAlgHom R {i}).range := by
+  refine le_antisymm (fun F hF ↦ ?_) fun F hF ↦ ?_
+  · obtain ⟨f, rfl⟩ := (AlgHom.mem_range _).mp hF
+    exact ⟨_, (ofFactorAlgHom_eq_ofFiniteAlgHom R i f).symm⟩
+  · obtain ⟨F, rfl⟩ := (AlgHom.mem_range _).mp hF
+    clear hF
+    obtain ⟨z, rfl⟩ := (piTensorTopAlgEquiv R).surjective F
+    induction z using PiTensorProduct.induction_on with
+    | add x y hx hy =>
+      rw [map_add, map_add]
+      exact add_mem hx hy
+    | smul_tprod r f =>
+      rw [map_smul, map_smul]
+      refine Subalgebra.smul_mem _ ((AlgHom.mem_range _).mpr
+        ⟨f ⟨i, Finset.mem_singleton_self i⟩, ?_⟩) r
+      refine (ofFactorAlgHom_eq_ofFiniteAlgHom R i _).trans ?_
+      congr 3
+      funext j
+      obtain rfl : j = ⟨i, Finset.mem_singleton_self i⟩ := Subsingleton.elim _ _
+      exact Pi.mulSingle_eq_same _ _
+
+/-- **The image of the Hecke ring of one factor is characterized by support**: it consists of the
+functions that vanish at every element which is not integral at some index other than `i`. -/
+theorem mem_range_ofFactorAlgHom_iff {i : ι}
+    {F : 𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R} :
+    F ∈ (ofFactorAlgHom R i).range ↔
+      ∀ x : (⊤ : Submonoid (RestrictedProductGroup H)), (∃ j ≠ i, x.val j ∉ H j) →
+        F (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H) x) = 0 := by
+  rw [range_ofFactorAlgHom, mem_range_ofFiniteAlgHom_iff]
+  simp only [Finset.mem_singleton, ne_eq]
+
 /-- **The images of the Hecke rings of different factors commute.** -/
 theorem commute_ofFactorAlgHom {i j : ι} (hij : i ≠ j) (f : 𝕋 (⊤ : Submonoid (G i)) (H i) R)
     (f' : 𝕋 (⊤ : Submonoid (G j)) (H j) R) :
     Commute (ofFactorAlgHom R i f) (ofFactorAlgHom R j f') := by
   rw [ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R i f,
     ofFactorAlgHom_eq_restrictedTensorTopAlgEquiv R j f']
-  refine Commute.map (show _ * _ = _ * _ from ?_) (restrictedTensorTopAlgEquiv R)
+  refine Commute.map ((commute_iff_eq _ _).mpr ?_) (restrictedTensorTopAlgEquiv R)
   rw [RestrictedTensorAlgebra.tprod_mul_tprod, RestrictedTensorAlgebra.tprod_mul_tprod]
   congr 1
-  exact Pi.mulSingle_commute (f := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R) hij f f'
+  exact (Pi.mulSingle_commute (f := fun j ↦ 𝕋 (⊤ : Submonoid (G j)) (H j) R) hij f f').eq
 
 /-- A restricted pure tensor lies in the algebra generated by the factors. -/
 private theorem restrictedTensorTopAlgEquiv_tprod_mem_iSup (S : Finset ι) :
@@ -496,8 +535,9 @@ private theorem restrictedTensorTopAlgEquiv_tprod_mem_iSup (S : Finset ι) :
   | empty =>
     intro f hf hS
     rw [restrictedTensorTopAlgEquiv_tprod_eq R f hf ∅ hS]
-    have h1 : (⨂ₜ[R] i : (∅ : Finset ι), f i) = 1 :=
-      congrArg (PiTensorProduct.tprod R) (funext fun i ↦ hS i (Finset.notMem_empty _))
+    have h1 : (⨂ₜ[R] i : (∅ : Finset ι), f i) = 1 := by
+      rw [PiTensorProduct.one_def]
+      exact congrArg (PiTensorProduct.tprod R) (funext fun i ↦ hS i (Finset.notMem_empty _))
     rw [h1, map_one, map_one]
     exact one_mem _
   | insert i S hi ih =>
@@ -508,7 +548,7 @@ private theorem restrictedTensorTopAlgEquiv_tprod_mem_iSup (S : Finset ι) :
         exact Function.update_self ..
       · rw [Function.update_of_ne hji]
         exact hS j (by simp [hji, hj])
-    have hg' := finite_setOf_ne_one hg
+    have hg' := Set.finite_setOf_ne_of_forall_notMem hg
     have hmul : RestrictedTensorTop.tprod R f hf =
         RestrictedTensorTop.tprod R (Pi.mulSingle i (f i))
             (Pi.finite_setOf_mulSingle_ne_one

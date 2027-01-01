@@ -40,6 +40,9 @@ hold together at one point (`Set.Finite.exists_forall_of_forall_exists`). A func
 the image under a monotone map of a finite set of such a preorder is bounded above by one value of
 that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
+Two families that agree outside a finset differ at finitely many indices only
+(`Set.finite_setOf_ne_of_forall_notMem`).
+
 If two families agree with a third one at all but finitely many indices, then they agree with each
 other at all but finitely many indices (`Set.Finite.setOf_ne_trans`).
 
@@ -56,6 +59,11 @@ and a gap to the remaining values (`Set.exists_isGreatest_image_and_gap_of_finit
 public section
 
 namespace Set
+
+/-- Two families that agree outside a finset differ at finitely many indices only. -/
+theorem finite_setOf_ne_of_forall_notMem {α : Type*} {δ : α → Type*} {f w : ∀ i, δ i}
+    {s : Finset α} (h : ∀ i ∉ s, f i = w i) : {i | f i ≠ w i}.Finite :=
+  s.finite_toSet.subset fun i hi ↦ by_contra fun hs ↦ hi (h i hs)
 
 /-- If only finitely many points of `s` have values of `f` strictly above `a`, and at least one
 does, then `f` attains a maximum `M` at finitely many points of `s`. All remaining values on `s`
