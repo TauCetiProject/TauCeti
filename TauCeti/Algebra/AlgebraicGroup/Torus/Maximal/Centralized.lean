@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 import TauCeti.Algebra.AlgebraicGroup.Centralizer.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
-import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Product
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
+import TauCeti.Algebra.AlgebraicGroup.Torus.Quotient
 
 /-!
 # Maximal tori among those centralized by a group of points
@@ -153,35 +151,17 @@ among those centralized by `g Γ g⁻¹`.** -/
 theorem isMaximalTorusCentralizedBy_map_conj_conjugate_iff (g : WithConv (H →ₐ[k] k)) :
     IsMaximalTorusCentralizedBy
         (Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k))) (I.conjugate g) ↔
-      IsMaximalTorusCentralizedBy Γ I := by
-  have htorus (J : HopfIdeal k H) :
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H (J.conjugate g)) ↔
-        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) :=
-    (torusCommHopfAlgProperty k).prop_iff_of_iso (J.quotientConjugationIso (J.conjugate g) g rfl)
-  have hΓ (J : HopfIdeal k H) :
-      Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k)) ≤
-        (J.conjugate g).centralizerPoints ↔ Γ ≤ J.centralizerPoints :=
-    Subgroup.map_le_iff_le_comap.trans <|
-      forall₂_congr fun _ _ ↦ conj_mem_centralizerPoints_conjugate_iff
-  have hsurj : Function.Surjective fun J : HopfIdeal k H ↦ J.conjugate g :=
-    fun J ↦ ⟨_, conjugate_conjugate_inv J g⟩
-  rw [isMaximalTorusCentralizedBy_iff, isMaximalTorusCentralizedBy_iff, hsurj.forall]
-  simp only [htorus, hΓ, conjugate_le_conjugate_iff]
+      IsMaximalTorusCentralizedBy Γ I :=
+  minimal_torus_conjugate_iff g fun _ ↦ Subgroup.map_le_iff_le_comap.trans <|
+    forall₂_congr fun _ _ ↦ conj_mem_centralizerPoints_conjugate_iff
 
 /-- **Each torus centralized by `Γ` lies in a maximal one.** Hopf ideals reverse inclusions, so the
 torus defined by `J` contains the torus defined by `I`. -/
 theorem exists_isMaximalTorusCentralizedBy_le
     (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
     (hΓ : Γ ≤ I.centralizerPoints) :
-    ∃ J : HopfIdeal k H, J ≤ I ∧ IsMaximalTorusCentralizedBy Γ J := by
-  obtain ⟨J, ⟨hJ, hJΓ, hJI⟩, hJmin⟩ := exists_minimal_of_smooth_of_connected
-    (fun J : HopfIdeal k H ↦
-      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧
-        Γ ≤ J.centralizerPoints ∧ J ≤ I)
-    (fun h ↦ h.1.smooth k _) (fun h ↦ (h.1.geometricallyConnected k _).connectedSpace)
-    ⟨I, hI, hΓ, le_rfl⟩
-  exact ⟨J, hJI, isMaximalTorusCentralizedBy_iff.mpr
-    ⟨hJ, hJΓ, fun _ hK hKΓ hKJ ↦ hJmin ⟨hK, hKΓ, hKJ.trans hJI⟩ hKJ⟩⟩
+    ∃ J : HopfIdeal k H, J ≤ I ∧ IsMaximalTorusCentralizedBy Γ J :=
+  exists_minimal_torus_le H hI hΓ
 
 variable (Γ) in
 /-- **There is a maximal torus among those centralized by `Γ`.** It may be trivial. -/
@@ -231,9 +211,7 @@ private theorem exists_torus_of_isCentralPoint
         (toConv (j.comp (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toAlgHom) :=
       commute_mapValue_of_mem_centralizerPoints hg <|
         (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mpr fun y hy ↦ by
-          rw [ofConv_toConv, BialgHom.coe_toAlgHom, BialgHom.comp_apply,
-            Bialgebra.Quotient.mkBialgHom_apply,
-            Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy), map_zero]
+          simp [Ideal.Quotient.eq_zero_iff_mem.mpr (HopfIdeal.mem_toIdeal.mpr hy)]
     let j' : LaurentPolynomial k →ₐc[k] (H ⧸ I.toIdeal) ⊗[k] LaurentPolynomial k := includeRight
     have h₂ : Commute (AlgHom.mapValue (Algebra.ofId k _) g)
         (toConv (j'.comp (l.comp q)).toAlgHom) := by

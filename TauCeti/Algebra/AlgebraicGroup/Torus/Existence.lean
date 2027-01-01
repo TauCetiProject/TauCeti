@@ -34,6 +34,8 @@ algebraic closure; comparing the two is again a separate theorem.
 
 * `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_augmentation`: the identity subgroup of a
   finite-type affine group is a torus.
+* `TauCeti.HopfIdeal.exists_minimal_torus_le`: a torus that satisfies any condition lies in a torus
+  that is maximal among those satisfying it.
 * `TauCeti.HopfIdeal.exists_isMaximalTorusIn_le`: extend a torus under a point condition.
 * `TauCeti.HopfIdeal.exists_isMaximalTorusIn`: existence under a point condition containing `1`.
 * `TauCeti.HopfIdeal.exists_isMaximalTorus_le`: every torus closed subgroup is contained in a
@@ -78,23 +80,33 @@ variable (H : FiniteTypeCommHopfAlgCat.{u, u} k)
 
 open TauCeti.CommHopfAlgCat
 
+/-- **Every torus that satisfies a condition `P` lies in a torus that is maximal among those
+satisfying `P`.** Hopf ideals reverse inclusions, so `J ≤ I` says that the torus defined by `J`
+contains the torus defined by `I`. -/
+theorem exists_minimal_torus_le {P : HopfIdeal k H → Prop} {I : HopfIdeal k H}
+    (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I)) (hP : P I) :
+    ∃ J : HopfIdeal k H, J ≤ I ∧ Minimal (fun J : HopfIdeal k H ↦
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J) J := by
+  obtain ⟨J, ⟨hJ, hJP, hJI⟩, hJmin⟩ :=
+    exists_minimal_of_smooth_of_connected
+      (fun J : HopfIdeal k H ↦
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J ∧ J ≤ I)
+      (fun ⟨hJ, _⟩ ↦ torusCommHopfAlgProperty.smooth k _ hJ)
+      (fun ⟨hJ, _⟩ ↦ geometricallyConnectedCommHopfAlgProperty.connectedSpace
+        (torusCommHopfAlgProperty.geometricallyConnected k _ hJ))
+      ⟨I, hI, hP, le_rfl⟩
+  exact ⟨J, hJI, ⟨hJ, hJP⟩, fun _ hK hKJ ↦ hJmin ⟨hK.1, hK.2, hKJ.trans hJI⟩ hKJ⟩
+
 /-- Every torus with rational points in `S` is contained in a torus maximal among those
 with rational points in `S`. -/
 theorem exists_isMaximalTorusIn_le {S : Set (WithConv (H →ₐ[k] k))} {I : HopfIdeal k H}
     (hI : torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H I))
     (hS : ↑(quotientPointsSubgroup H.obj I (CommAlgCat.of k k)) ⊆ S) :
     ∃ J : HopfIdeal k H, J ≤ I ∧ IsMaximalTorusIn H S J := by
-  obtain ⟨J, ⟨⟨hJ, hJS, hJI⟩, hJmin⟩⟩ :=
-    exists_minimal_of_smooth_of_connected
-      (fun J : HopfIdeal k H ↦
-        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧
-          ↑(quotientPointsSubgroup H.obj J (CommAlgCat.of k k)) ⊆ S ∧ J ≤ I)
-      (fun ⟨hJ, _⟩ ↦ torusCommHopfAlgProperty.smooth k _ hJ)
-      (fun ⟨hJ, _⟩ ↦ geometricallyConnectedCommHopfAlgProperty.connectedSpace
-        (torusCommHopfAlgProperty.geometricallyConnected k _ hJ))
-      ⟨I, hI, hS, le_rfl⟩
-  refine ⟨J, hJI, isMaximalTorusIn_iff.mpr ⟨hJ, hJS, fun _ hK hKS hKJ ↦ ?_⟩⟩
-  exact le_antisymm (hJmin ⟨hK, hKS, hKJ.trans hJI⟩ hKJ) hKJ
+  obtain ⟨J, hJI, hJ⟩ := exists_minimal_torus_le H
+    (P := fun J ↦ ↑(quotientPointsSubgroup H.obj J (CommAlgCat.of k k)) ⊆ S) hI hS
+  exact ⟨J, hJI, isMaximalTorusIn_iff.mpr
+    ⟨hJ.prop.1, hJ.prop.2, fun _ hK hKS hKJ ↦ hJ.eq_of_ge ⟨hK, hKS⟩ hKJ⟩⟩
 
 /-- A set of rational points containing the identity admits a torus maximal among the tori
 with all rational points in the set. -/

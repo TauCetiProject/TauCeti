@@ -135,9 +135,7 @@ private theorem forall_cocharacter_quotient_iff {J : HopfIdeal k H}
     rw [← hl', ← hP]
     exact h l' ((hΓ l').mpr (by rwa [hl']))
   · intro x hx
-    rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom,
-      BialgHom.comp_apply, Bialgebra.Quotient.mkBialgHom_apply,
-      Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero]
+    simp [q, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
 
 /-- **Strong reductivity through the cocharacters of `G`.** A subgroup `Γ` is strongly reductive
 exactly when, for each torus `S` of `G` that is maximal among the tori centralized by `Γ` and each
@@ -192,19 +190,31 @@ theorem isStronglyReductive_map_conj_iff (Γ : Subgroup (WithConv (H →ₐ[k] k
     (g : WithConv (H →ₐ[k] k)) :
     IsStronglyReductive (Γ.map (MulAut.conj g : WithConv (H →ₐ[k] k) →* WithConv (H →ₐ[k] k))) ↔
       IsStronglyReductive Γ := by
+  rw [← MulEquiv.toMonoidHom_eq_coe]
   refine ⟨fun h ↦ ?_, fun h ↦ h.map_conj g⟩
   have h' := h.map_conj g⁻¹
-  rwa [← MulEquiv.toMonoidHom_eq_coe, Subgroup.map_conj_map_conj, inv_mul_cancel, map_one,
-    MulAut.one_def, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl, Subgroup.map_id] at h'
+  rw [Subgroup.map_conj_map_conj, inv_mul_cancel, map_one] at h'
+  simpa [MulAut.one_def] using h'
+
+/-- Let `S` be a torus that is maximal among those centralized by `Γ`. If `Γ` centralizes a
+cocharacter `l` of `Z_G(S)`, then `P(l)` is the whole of `Z_G(S)`, because `l` is central. -/
+private theorem parabolicDefiningHopfIdeal_eq_bot_of_le_levi {Γ : Subgroup (WithConv (H →ₐ[k] k))}
+    {I : HopfIdeal k H} (hI : HopfIdeal.IsMaximalTorusCentralizedBy Γ I)
+    {l : H ⧸ (centralizerHopfIdeal (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toIdeal
+      →ₐc[k] LaurentPolynomial k}
+    (hΓ : Γ ≤ levi k (l.comp (Bialgebra.Quotient.mkBialgHom (centralizerHopfIdeal
+      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).toIdeal))) :
+    parabolicDefiningHopfIdeal l = ⊥ :=
+  have : Coalgebra.IsCocomm k (H ⧸ I.toIdeal) := hI.torus.isCocomm k _
+  parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint <|
+    hI.isCentralPoint (Bialgebra.Quotient.mkBialgHom_surjective _)
+      (isCentralPoint_toCentralizer _) (toCentralizer_comp_mkBialgHom _) hΓ
 
 /-- The trivial subgroup is strongly reductive. -/
 @[simp]
 theorem isStronglyReductive_bot :
-    IsStronglyReductive (⊥ : Subgroup (WithConv (H →ₐ[k] k))) := fun I hI l _ ↦ by
-  have : Coalgebra.IsCocomm k (H ⧸ I.toIdeal) := hI.torus.isCocomm k _
-  exact parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint <|
-    hI.isCentralPoint (Bialgebra.Quotient.mkBialgHom_surjective _)
-      (isCentralPoint_toCentralizer _) (toCentralizer_comp_mkBialgHom _) bot_le
+    IsStronglyReductive (⊥ : Subgroup (WithConv (H →ₐ[k] k))) :=
+  fun _ hI _ _ ↦ parabolicDefiningHopfIdeal_eq_bot_of_le_levi hI bot_le
 
 /-- **A completely reducible subgroup is strongly reductive**, for an affine group of finite type
 over a separably closed field. -/
@@ -212,7 +222,6 @@ theorem IsGCompletelyReducible.isStronglyReductive [IsSepClosed k]
     {Γ : Subgroup (WithConv (H →ₐ[k] k))} (h : IsGCompletelyReducible Γ) :
     IsStronglyReductive Γ := by
   intro I hI l hl
-  have : Coalgebra.IsCocomm k (H ⧸ I.toIdeal) := hI.torus.isCocomm k _
   obtain ⟨r, ⟨i⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).mp (hI.torus.split k _)
   let e : (H ⧸ I.toIdeal) ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))) :=
     CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso i).symm
@@ -221,9 +230,7 @@ theorem IsGCompletelyReducible.isStronglyReductive [IsSepClosed k]
   obtain ⟨p, hp, hpl⟩ := isGCompletelyReducible_iff.mp (h.comap_centralizer e hrange) l hl
   -- The conjugate of `l` by `p` is central in `Z_G(S)`, so its parabolic subgroup is `Z_G(S)`.
   rw [← parabolicDefiningHopfIdeal_conjCocharacter_of_mem_parabolic l hp]
-  refine parabolicDefiningHopfIdeal_eq_bot_of_isCentralPoint <|
-    hI.isCentralPoint (Bialgebra.Quotient.mkBialgHom_surjective _)
-      (isCentralPoint_toCentralizer _) (toCentralizer_comp_mkBialgHom _) ?_
+  refine parabolicDefiningHopfIdeal_eq_bot_of_le_levi hI ?_
   rw [← Subgroup.map_comap_eq_self hrange]
   rintro _ ⟨x, hx, rfl⟩
   exact mapDomain_mem_levi _ _ (hpl hx)

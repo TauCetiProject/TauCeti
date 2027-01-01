@@ -93,34 +93,36 @@ theorem IsMaximalTorus.isMaximalTorusIn (h : IsMaximalTorus k H.obj I)
     IsMaximalTorusIn H S I :=
   (isMaximalTorusIn_univ_iff.mpr h).mono (Set.subset_univ _) hS
 
-/-- Conjugation transports maximality together with the condition on points. -/
-theorem IsMaximalTorusIn.conjugate (h : IsMaximalTorusIn H S I) (g : WithConv (H →ₐ[k] k))
-    (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
-    IsMaximalTorusIn H T (I.conjugate g) := by
-  refine ⟨⟨(torusCommHopfAlgProperty k).prop_of_iso
-    (I.quotientConjugationIso (I.conjugate g) g rfl).symm h.torus,
-    (quotientPointsSubgroup_conjugate_subset_iff g hST).mpr h.points_subset⟩, ?_⟩
-  intro J hJ hJI
-  rw [conjugate_le_iff_le_conjugate_inv]
-  apply h.2
-  · refine ⟨(torusCommHopfAlgProperty k).prop_of_iso
-      (J.quotientConjugationIso (J.conjugate g⁻¹) g⁻¹ rfl).symm hJ.1, ?_⟩
-    apply (quotientPointsSubgroup_conjugate_subset_iff g hST).mp
-    rw [conjugate_conjugate_inv]
-    exact hJ.2
-  · simpa only [conjugate_inv_conjugate] using conjugate_mono g⁻¹ hJI
+/-- Conjugation by `g` maps the tori that are maximal among those satisfying `Q` to the tori that are
+maximal among those satisfying `P`, if `P` holds for a conjugate exactly when `Q` holds for the
+original. -/
+theorem minimal_torus_conjugate_iff {P Q : HopfIdeal k H → Prop} (g : WithConv (H →ₐ[k] k))
+    (hPQ : ∀ J : HopfIdeal k H, P (J.conjugate g) ↔ Q J) :
+    Minimal (fun J : HopfIdeal k H ↦
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ P J) (I.conjugate g) ↔
+      Minimal (fun J : HopfIdeal k H ↦
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) ∧ Q J) I := by
+  have htorus (J : HopfIdeal k H) :
+      torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H (J.conjugate g)) ↔
+        torusCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J) :=
+    (torusCommHopfAlgProperty k).prop_iff_of_iso (J.quotientConjugationIso (J.conjugate g) g rfl)
+  have hsurj : Function.Surjective fun J : HopfIdeal k H ↦ J.conjugate g :=
+    fun J ↦ ⟨_, conjugate_conjugate_inv J g⟩
+  rw [Minimal, Minimal, hsurj.forall]
+  simp only [htorus, hPQ, conjugate_le_conjugate_iff]
 
 /-- Conjugation by `g` identifies maximal tori under a point condition with maximal tori under
 the transported condition. -/
 theorem isMaximalTorusIn_conjugate_iff (g : WithConv (H →ₐ[k] k))
     (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
-    IsMaximalTorusIn H T (I.conjugate g) ↔ IsMaximalTorusIn H S I := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.conjugate g hST⟩
-  rw [← conjugate_inv_conjugate I g]
-  apply h.conjugate g⁻¹
-  intro x
-  simpa only [inv_inv, mul_assoc, mul_inv_cancel_left, mul_inv_cancel, mul_one] using
-    (hST (g⁻¹ * x * g)).symm
+    IsMaximalTorusIn H T (I.conjugate g) ↔ IsMaximalTorusIn H S I :=
+  minimal_torus_conjugate_iff g fun _ ↦ quotientPointsSubgroup_conjugate_subset_iff g hST
+
+/-- Conjugation transports maximality together with the condition on points. -/
+theorem IsMaximalTorusIn.conjugate (h : IsMaximalTorusIn H S I) (g : WithConv (H →ₐ[k] k))
+    (hST : ∀ x : WithConv (H →ₐ[k] k), g * x * g⁻¹ ∈ T ↔ x ∈ S) :
+    IsMaximalTorusIn H T (I.conjugate g) :=
+  (isMaximalTorusIn_conjugate_iff g hST).mpr h
 
 section Centralizer
 

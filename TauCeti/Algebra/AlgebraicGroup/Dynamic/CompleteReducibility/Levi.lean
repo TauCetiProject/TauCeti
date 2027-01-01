@@ -17,6 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
+import TauCeti.Algebra.Coalgebra.Cocommutative
 
 /-!
 # Complete reducibility descends to the centralizer of a torus
@@ -144,13 +145,15 @@ theorem IsGCompletelyReducible.of_map_levi {m : H →ₐc[k] LaurentPolynomial k
 reducible in `G`, and let `T → G` be a homomorphism from a split torus whose centralizer contains
 `Γ`. Then `Γ` is completely reducible in the centralizer of `T`. -/
 theorem IsGCompletelyReducible.comap_centralizer {C : Type*} [CommRing C] [Bialgebra k C]
-    [Coalgebra.IsCocomm k C] {r : ℕ}
+    {r : ℕ}
     (e : C ≃ₐc[k] MonoidAlgebra k (SplitTorus.characterGroup (ULift.{u} (Fin r))))
     {π : H →ₐc[k] C} {Γ : Subgroup (WithConv (H →ₐ[k] k))} (h : IsGCompletelyReducible Γ)
     (hΓ : Γ ≤ (mapDomain (A := k)
       (Bialgebra.Quotient.mkBialgHom (R := k) (centralizerHopfIdeal π).toIdeal)).range) :
     IsGCompletelyReducible (H := H ⧸ (centralizerHopfIdeal π).toIdeal) (Γ.comap (mapDomain
       (Bialgebra.Quotient.mkBialgHom (centralizerHopfIdeal π).toIdeal))) := by
+  have : Coalgebra.IsCocomm k C :=
+    TauCeti.Coalgebra.IsCocomm.of_surjective e.symm.toBialgHom e.symm.surjective
   -- Embed `G` in some `GLₙ`. A regular cocharacter of `T` there has the same centralizer as `T`.
   obtain ⟨n, φ, hφ⟩ :=
     Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)

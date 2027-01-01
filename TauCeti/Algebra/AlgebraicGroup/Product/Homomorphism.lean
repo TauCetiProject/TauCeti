@@ -217,35 +217,27 @@ theorem mapDomain_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] 
 @[simp]
 theorem projectLeft_comp_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h) :
     projectLeft.comp (liftOfCommute f₁ f₂ h) = f₁ := by
-  have h₁ : BialgHom.mapDomain (includeLeft (H₂ := H₂))
-      (toConv (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) =
-      toConv (BialgHom.id R H₁).toAlgHom := by
-    rw [BialgHom.mapDomain_toConv_toAlgHom, projectLeft_comp_includeLeft]
-  have h₂ : BialgHom.mapDomain (includeRight (H₁ := H₁) (H₂ := H₂))
-      (toConv (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) = 1 := by
-    ext; simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one]
-  have key := mapDomain_liftOfCommute h
-    (toConv (projectLeft (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom)
-  rw [h₁, h₂, map_one, mul_one, BialgHom.mapDomain_toConv_toAlgHom,
-    BialgHom.mapDomain_toConv_toAlgHom, BialgHom.id_comp] at key
-  exact BialgHom.coe_toAlgHom_injective (toConv_injective key)
+  have h₁ := BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom (H₁ := Q)
+    (toConv (BialgHom.id R H₁).toAlgHom)
+  rw [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.id_comp] at h₁
+  refine BialgHom.coe_toAlgHom_injective (toConv_injective ?_)
+  rw [← BialgHom.mapDomain_toConv_toAlgHom, mapDomain_liftOfCommute]
+  simp only [BialgHom.mapDomain_toConv_toAlgHom, projectLeft_comp_includeLeft,
+    projectLeft_comp_includeRight, BialgHom.id_comp, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
+    h₁, mul_one]
 
 /-- The restriction of `liftOfCommute f₁ f₂` to the second factor is `f₂`. -/
 @[simp]
 theorem projectRight_comp_liftOfCommute {f₁ : Q →ₐc[R] H₁} {f₂ : Q →ₐc[R] H₂} (h) :
     projectRight.comp (liftOfCommute f₁ f₂ h) = f₂ := by
-  have h₁ : BialgHom.mapDomain (includeLeft (H₁ := H₁) (H₂ := H₂))
-      (toConv (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) = 1 := by
-    ext; simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one]
-  have h₂ : BialgHom.mapDomain (includeRight (H₁ := H₁))
-      (toConv (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom) =
-      toConv (BialgHom.id R H₂).toAlgHom := by
-    rw [BialgHom.mapDomain_toConv_toAlgHom, projectRight_comp_includeRight]
-  have key := mapDomain_liftOfCommute h
-    (toConv (projectRight (R := R) (H₁ := H₁) (H₂ := H₂)).toAlgHom)
-  rw [h₁, h₂, map_one, one_mul, BialgHom.mapDomain_toConv_toAlgHom,
-    BialgHom.mapDomain_toConv_toAlgHom, BialgHom.id_comp] at key
-  exact BialgHom.coe_toAlgHom_injective (toConv_injective key)
+  have h₁ := BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom (H₁ := Q)
+    (toConv (BialgHom.id R H₂).toAlgHom)
+  rw [BialgHom.mapDomain_toConv_toAlgHom, BialgHom.id_comp] at h₁
+  refine BialgHom.coe_toAlgHom_injective (toConv_injective ?_)
+  rw [← BialgHom.mapDomain_toConv_toAlgHom, mapDomain_liftOfCommute]
+  simp only [BialgHom.mapDomain_toConv_toAlgHom, projectRight_comp_includeRight,
+    projectRight_comp_includeLeft, BialgHom.id_comp, BialgHom.unitBialgHom_comp_counitBialgHom_comp,
+    h₁, one_mul]
 
 end Lift
 
