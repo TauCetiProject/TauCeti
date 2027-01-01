@@ -37,7 +37,8 @@ commutes with them up to the derivative of `u`, where the second derivative of `
 * `TauCeti.lieDerivWithin_fderivWithin`,
   `TauCeti.lieDerivWithin_fderivWithin_of_contDiffWithinAt`: the commutation rule with the
   derivative.
-* `TauCeti.iteratedLieDerivWithin_clm_comp`: the iterates commute with a continuous linear map.
+* `ContinuousLinearMap.iteratedLieDerivWithin_comp_left`: the iterates commute with a continuous
+  linear map.
 * `TauCeti.contDiffOn_iteratedLieDerivWithin`: regularity of the iterates.
 -/
 
@@ -332,9 +333,9 @@ theorem iteratedLieDerivWithin_succ_clm_apply {k : ℕ} {A : E → F →L[𝕜] 
     ((contDiffOn_lieDerivWithin hA hu hs hk).clm_apply (hg.of_le hk')) hu hs le_self_add hy
 
 /-- Iterated Lie derivatives commute with a fixed continuous linear map. -/
-theorem iteratedLieDerivWithin_clm_comp {k : ℕ} {n : ℕ∞ω} (L : F →L[𝕜] G)
-    (hg : ContDiffOn 𝕜 k g s) (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s) (hn : k ≤ n + 1)
-    (hy : y ∈ s) :
+theorem _root_.ContinuousLinearMap.iteratedLieDerivWithin_comp_left {k : ℕ} {n : ℕ∞ω}
+    (L : F →L[𝕜] G) (hg : ContDiffOn 𝕜 k g s) (hu : ContDiffOn 𝕜 n u s) (hs : UniqueDiffOn 𝕜 s)
+    (hn : k ≤ n + 1) (hy : y ∈ s) :
     iteratedLieDerivWithin 𝕜 k (fun z ↦ L (g z)) u s y =
       L (iteratedLieDerivWithin 𝕜 k g u s y) := by
   induction k generalizing g with

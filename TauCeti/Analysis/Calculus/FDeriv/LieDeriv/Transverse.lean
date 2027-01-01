@@ -235,7 +235,7 @@ theorem iteratedLieDerivWithin_comp_sub_comp {F : Type v} {G : Type w} [NormedAd
     simp only [Function.comp_apply, ContinuousLinearEquiv.coe_coe, map_sub]
   have hfg : ContDiffOn 𝕜 k (fun y ↦ f (g y)) s := hf.comp hg hgO
   have hfh : ContDiffOn 𝕜 k (fun y ↦ f (h y)) s := hf.comp hh hhO
-  rw [hsub, iteratedLieDerivWithin_clm_comp _ (hfg.sub hfh) hu hs hn hx,
+  rw [hsub, ContinuousLinearMap.iteratedLieDerivWithin_comp_left _ (hfg.sub hfh) hu hs hn hx,
     e.comp_fderiv, ContinuousLinearMap.comp_apply] at haux
   exact e.injective haux
 
