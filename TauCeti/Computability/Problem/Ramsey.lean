@@ -568,18 +568,30 @@ end Problem
 
 /-- Stable Ramsey's theorem `SRT²_k` strongly Weihrauch-reduces to `RT²_k`. -/
 theorem srt2_strongWeihrauchReducible_rt (k : ℕ) : Problem.srt2 k ≤_sW Problem.rt 2 k :=
-  Problem.of_strongWeihrauchReducible_of_subset fun _ hC => hC.isColoringSet
+  StrongWeihrauchReducible.of_subset
+    (fun _ hC => Problem.mem_instances_rt.2 (Problem.mem_instances_srt2.1 hC).isColoringSet)
+    fun _ hC _ hH =>
+      Problem.mem_solutions_srt2.2
+        ⟨Problem.mem_instances_srt2.1 hC, (Problem.mem_solutions_rt.1 hH).2⟩
 
 /-- Increasing the color bound yields a strong Weihrauch reduction `RTⁿ_{k₁} ≤_sW RTⁿ_{k₂}`. -/
 theorem rt_strongWeihrauchReducible_of_le {n k₁ k₂ : ℕ} (h : k₁ ≤ k₂) :
     Problem.rt n k₁ ≤_sW Problem.rt n k₂ :=
-  Problem.of_strongWeihrauchReducible_of_subset fun _ hC => hC.mono h
+  StrongWeihrauchReducible.of_subset
+    (fun _ hC => Problem.mem_instances_rt.2 ((Problem.mem_instances_rt.1 hC).mono h))
+    fun _ hC _ hH =>
+      Problem.mem_solutions_rt.2
+        ⟨Problem.mem_instances_rt.1 hC, (Problem.mem_solutions_rt.1 hH).2⟩
 
 /-- Increasing the color bound yields a strong Weihrauch reduction
 `SRT²_{k₁} ≤_sW SRT²_{k₂}`. -/
 theorem srt2_strongWeihrauchReducible_of_le {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) :
     Problem.srt2 k₁ ≤_sW Problem.srt2 k₂ :=
-  Problem.of_strongWeihrauchReducible_of_subset fun _ hC => hC.mono h
+  StrongWeihrauchReducible.of_subset
+    (fun _ hC => Problem.mem_instances_srt2.2 ((Problem.mem_instances_srt2.1 hC).mono h))
+    fun _ hC _ hH =>
+      Problem.mem_solutions_srt2.2
+        ⟨Problem.mem_instances_srt2.1 hC, (Problem.mem_solutions_srt2.1 hH).2⟩
 
 /-- Stable Ramsey's theorem `SRT²_k` is total for all `k : ℕ`. -/
 theorem Problem.srt2_isTotal (k : ℕ) : (Problem.srt2 k).IsTotal :=
