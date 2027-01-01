@@ -14,8 +14,9 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Basic
 public import TauCeti.Geometry.Manifold.Algebra.LieGroup
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Subsingleton
 public import TauCeti.RepresentationTheory.InvariantForm
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Unique
+public import TauCeti.Topology.Algebra.Group.ClosedSubgroup.Commutative
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Star.Unitary.Basic
@@ -118,8 +119,8 @@ also invariant under `ad X = ⁅X, ·⁆`. The trace form `⟨X, Y⟩ = -Re tr (
 * `ClosedSubgroup.mem_matrixLieAlgebra_unitaryGroup_iff_of_unique`: `𝔲(1) = iℝ`.
 * `ClosedSubgroup.matrixAdjointRepresentation_eq_id_of_isMulCommutative`,
   `ClosedSubgroup.isLieAbelian_matrixLieAlgebra`: a commutative closed subgroup of `U(n)`, such as
-  `U(1)` (`ClosedSubgroup.isMulCommutative_of_unique`), has trivial adjoint representation and
-  abelian Lie algebra.
+  `U(1)` (`Matrix.UnitaryGroup.isMulCommutative_of_subsingleton`), has trivial adjoint
+  representation and abelian Lie algebra.
 * `ClosedSubgroup.matrixLieAlgebra_eq_bot_of_countable`: every countable closed subgroup of `U(n)`
   has trivial Lie algebra `⊥`.
 * `ClosedSubgroup.mem_matrixLieAlgebra_reindex_iff`: the Lie algebra of a reindexed subgroup.

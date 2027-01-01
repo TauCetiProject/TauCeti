@@ -336,8 +336,9 @@ def Ad : S.group →* (S.NormedLieAlgebra ≃ₗᵢ[ℝ] S.NormedLieAlgebra) whe
     S.Ad g = 1 :=
   LinearIsometryEquiv.ext fun X ↦ NormedLieAlgebra.ext (by simp)
 
-/-- The normed Lie algebra of a commutative structure group is abelian. -/
-instance isLieAbelian_normedLieAlgebra [IsMulCommutative S.group] :
+/-- The normed Lie algebra of a structure group is abelian if its matrix Lie algebra is. This
+applies to every commutative structure group, by `ClosedSubgroup.isLieAbelian_matrixLieAlgebra`. -/
+instance isLieAbelian_normedLieAlgebra [IsLieAbelian S.group.matrixLieAlgebra] :
     IsLieAbelian S.NormedLieAlgebra where
   trivial X Y := NormedLieAlgebra.ext <| by
     rw [NormedLieAlgebra.toMatrixLieAlgebra_bracket, NormedLieAlgebra.toMatrixLieAlgebra_zero,
