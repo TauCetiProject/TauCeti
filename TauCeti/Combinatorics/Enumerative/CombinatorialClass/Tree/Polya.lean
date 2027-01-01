@@ -120,7 +120,7 @@ theorem rootedTreeChildren_mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
 roots, gives back the classes of the members. -/
 theorem rootedTreeChildren_mk_attachRoot {ι : Type*} [Fintype ι] {V : ι → Type*}
     [∀ i, Finite (V i)] (G : ∀ i, SimpleGraph (V i)) (r : ∀ i, V i) (hG : ∀ i, (G i).IsTree) :
-    rootedTreeChildren (rootedTrees.mk (attachRoot G r) none (attachRoot_isTree G r hG)) =
+    rootedTreeChildren (rootedTrees.mk (attachRoot G r) none (isTree_attachRoot G r hG)) =
       Finset.univ.val.map fun i ↦ rootedTrees.mk (G i) (r i) (hG i) := by
   rw [rootedTreeChildren_mk_eq_childrenMk]
   exact childrenMk_attachRoot _ hG Iso.refl rfl
@@ -162,7 +162,7 @@ theorem rootedTreeChildren_surjective : Function.Surjective rootedTreeChildren :
   obtain ⟨b, hb⟩ := Multiset.exists_fin_univ_val_map_eq (s := s) rfl
   choose n p hp using fun i ↦ rootedTrees.exists_mk_eq (b i)
   refine ⟨rootedTrees.mk (attachRoot (fun i ↦ (p i).val.1) (fun i ↦ (p i).val.2)) none
-    (attachRoot_isTree _ _ fun i ↦ (p i).property), ?_⟩
+    (isTree_attachRoot _ _ fun i ↦ (p i).property), ?_⟩
   rw [rootedTreeChildren_mk_attachRoot]
   exact (congrArg (fun f ↦ Multiset.map f Finset.univ.val) (funext hp)).trans hb
 
@@ -231,9 +231,9 @@ theorem msetRootedTreesEquivRootedTrees_map_mk {ι : Type*} [Fintype ι] {V : ι
     [∀ i, Finite (V i)] (G : ∀ i, SimpleGraph (V i)) (r : ∀ i, V i) (hG : ∀ i, (G i).IsTree) :
     msetRootedTreesEquivRootedTrees
         (Finset.univ.val.map fun i ↦ rootedTrees.mk (G i) (r i) (hG i)) =
-      rootedTrees.mk (attachRoot G r) none (attachRoot_isTree G r hG) := by
+      rootedTrees.mk (attachRoot G r) none (isTree_attachRoot G r hG) := by
   have h : msetRootedTreesEquivRootedTrees.symm
-      (rootedTrees.mk (attachRoot G r) none (attachRoot_isTree G r hG)) =
+      (rootedTrees.mk (attachRoot G r) none (isTree_attachRoot G r hG)) =
       Finset.univ.val.map fun i ↦ rootedTrees.mk (G i) (r i) (hG i) := by
     rw [msetRootedTreesEquivRootedTrees_symm_apply]
     exact rootedTreeChildren_mk_attachRoot G r hG

@@ -343,18 +343,14 @@ theorem rootedTrees.size_mk {V : Type*} [Finite V] (G : SimpleGraph V) (r : V)
     (hG : G.IsTree) : rootedTrees.size (rootedTrees.mk G r hG) = Nat.card V :=
   (realizes_rootedClass hG).card
 
-private theorem rootedClass_pack {n : ℕ} (p : RT n) :
-    rootedTrees.mk p.val.1 p.val.2 p.property = pack p :=
-  rootedClass_eq (realizes_pack p) Iso.refl rfl
-
-private theorem rootedClass_rep (t : rootedTrees.Carrier) :
-    rootedTrees.mk (rep t).val.1 (rep t).val.2 (rep t).property = t := by
-  rw [rootedClass_pack, pack_rep]
-
 /-- The class of a rooted tree on `Fin n` is the class of that representative. -/
 theorem rootedTrees.mk_eq_mk_quot {n : ℕ} (p : {p : SimpleGraph (Fin n) × Fin n // p.1.IsTree}) :
     rootedTrees.mk p.val.1 p.val.2 p.property = ⟨n, Quot.mk _ p⟩ :=
-  rootedClass_pack p
+  rootedClass_eq (realizes_pack p) Iso.refl rfl
+
+private theorem rootedClass_rep (t : rootedTrees.Carrier) :
+    rootedTrees.mk (rep t).val.1 (rep t).val.2 (rep t).property = t :=
+  (rootedTrees.mk_eq_mk_quot _).trans (pack_rep t)
 
 /-- Every class of rooted trees is the class of a rooted tree on `Fin n` for some `n`. -/
 theorem rootedTrees.exists_mk_eq (t : rootedTrees.Carrier) :

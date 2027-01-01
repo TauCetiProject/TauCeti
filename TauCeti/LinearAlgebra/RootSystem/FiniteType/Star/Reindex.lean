@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.Classification
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.Components
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Star.UniqueBranch
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.TypeA
+import TauCeti.Combinatorics.SimpleGraph.Acyclic.CommonRoot
 
 /-!
 # Reindexing a simply-laced branch diagram onto a star
@@ -85,35 +86,14 @@ private theorem exists_iso_pathGraph_apply_eq_zero {V : Type*} [Fintype V]
     simp only [RelIso.trans_apply, pathGraphRevIso_apply, Fin.val_rev]
     omega
 
-private noncomputable def starArmsEquiv {B : Type*} (c : B)
-    (G : SimpleGraph B)
-    (e : Fin 3 ≃ (G.induce ({c}ᶜ : Set B)).ConnectedComponent)
-    (f : ∀ i, (e i).toSimpleGraph ≃g
-      pathGraph (Nat.card ↑(ConnectedComponent.supp (e i)))) :
-    ((i : Fin 3) × Fin (Nat.card ↑(ConnectedComponent.supp (e i)))) ≃ {x : B // x ≠ c} :=
-  let H := G.induce ({c}ᶜ : Set B)
-  (Equiv.sigmaCongrRight fun i ↦ (f i).toEquiv.symm).trans
-    ((Equiv.sigmaCongrLeft e).trans
-      ((Equiv.sigmaFiberEquiv H.connectedComponentMk).trans
-        (Equiv.subtypeEquivRight fun _ ↦ Set.mem_compl_singleton_iff)))
-
-private theorem starArmsEquiv_apply {B : Type*} (c : B)
-    (G : SimpleGraph B)
-    (e : Fin 3 ≃ (G.induce ({c}ᶜ : Set B)).ConnectedComponent)
-    (f : ∀ i, (e i).toSimpleGraph ≃g
-      pathGraph (Nat.card ↑(ConnectedComponent.supp (e i))))
-    (v : (i : Fin 3) × Fin (Nat.card ↑(ConnectedComponent.supp (e i)))) :
-    (starArmsEquiv c G e f v).val = ((f v.1).symm v.2).val.val :=
-  rfl
-
 private noncomputable def starVertexEquiv {B : Type*} (c : B)
     (G : SimpleGraph B)
     (e : Fin 3 ≃ (G.induce ({c}ᶜ : Set B)).ConnectedComponent)
     (f : ∀ i, (e i).toSimpleGraph ≃g
       pathGraph (Nat.card ↑(ConnectedComponent.supp (e i)))) :
     StarIndex (fun i ↦ Nat.card ↑(ConnectedComponent.supp (e i))) ≃ B :=
-  letI : DecidableEq B := Classical.decEq B
-  (Equiv.optionCongr (starArmsEquiv c G e f)).trans (Equiv.optionSubtypeNe c)
+  (Equiv.optionCongr (Equiv.sigmaCongr e fun i ↦ (f i).toEquiv.symm)).trans
+    (deleteVertexEquiv G c)
 
 private theorem starVertexEquiv_none {B : Type*} (c : B)
     (G : SimpleGraph B)
@@ -121,9 +101,8 @@ private theorem starVertexEquiv_none {B : Type*} (c : B)
     (f : ∀ i, (e i).toSimpleGraph ≃g
       pathGraph (Nat.card ↑(ConnectedComponent.supp (e i)))) :
     starVertexEquiv c G e f none = c := by
-  classical
   dsimp only [starVertexEquiv]
-  rw [Equiv.trans_apply, Equiv.optionCongr_apply, Option.map_none, Equiv.optionSubtypeNe_none]
+  rw [Equiv.trans_apply, Equiv.optionCongr_apply, Option.map_none, deleteVertexEquiv_none]
 
 private theorem starVertexEquiv_some {B : Type*} (c : B)
     (G : SimpleGraph B)
@@ -132,10 +111,11 @@ private theorem starVertexEquiv_some {B : Type*} (c : B)
       pathGraph (Nat.card ↑(ConnectedComponent.supp (e i))))
     (v : (i : Fin 3) × Fin (Nat.card ↑(ConnectedComponent.supp (e i)))) :
     starVertexEquiv c G e f (some v) = ((f v.1).symm v.2).val.val := by
-  classical
+  obtain ⟨i, k⟩ := v
   dsimp only [starVertexEquiv]
-  rw [Equiv.trans_apply, Equiv.optionCongr_apply, Option.map_some, Equiv.optionSubtypeNe_some,
-    starArmsEquiv_apply]
+  rw [Equiv.trans_apply, Equiv.optionCongr_apply, Option.map_some, Equiv.sigmaCongr_apply_mk,
+    deleteVertexEquiv_some]
+  rfl
 
 @[simp] private theorem connectedComponent_toSimpleGraph_adj {V : Type*}
     {G : SimpleGraph V} {s : Set V} (C : (G.induce s).ConnectedComponent)
@@ -314,17 +294,10 @@ theorem exists_equiv_forall_eq_starCartanMatrix_of_isTree_of_isSimplyLaced [Deci
   let _ : (C : H.ConnectedComponent) → Fintype ↑C.supp := fun _ ↦ Fintype.ofFinite _
   let _ : (C : H.ConnectedComponent) → DecidableRel C.toSimpleGraph.Adj :=
     fun _ ↦ Classical.decRel _
-  let n (i : Fin 3) : ↑(G.neighborSet c) :=
-    (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl htree c).symm (eC i)
-  have hcn (i : Fin 3) : G.Adj c (n i) := (n i).property
-  let x (i : Fin 3) : ↑({c}ᶜ : Set B) :=
-    ⟨n i, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj (hcn i)).symm⟩
-  have hxC (i : Fin 3) : H.connectedComponentMk (x i) = eC i :=
-    (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply htree c (n i)).symm.trans
-      (Equiv.apply_symm_apply _ _)
-  let q (i : Fin 3) : ↑(ConnectedComponent.supp (eC i)) := ⟨x i, hxC i⟩
+  let q (i : Fin 3) : ↑(ConnectedComponent.supp (eC i)) := htree.cutRoot c (eC i)
+  have hcn (i : Fin 3) : G.Adj c (q i).val.val := htree.cutRoot_adj c (eC i)
   have hqdeg (i : Fin 3) : (eC i).toSimpleGraph.degree (q i) ≤ 1 := by
-    exact degree_toSimpleGraph_le_one_of_adj_branch c hdeg (huniq _) (hcn i) (eC i) (hxC i)
+    exact degree_toSimpleGraph_le_one_of_adj_branch c hdeg (huniq _) (hcn i) (eC i) (q i).property
   let f (i : Fin 3) : (eC i).toSimpleGraph ≃g
       pathGraph (Nat.card ↑(ConnectedComponent.supp (eC i))) := by
     exact Classical.choose
@@ -335,21 +308,17 @@ theorem exists_equiv_forall_eq_starCartanMatrix_of_isTree_of_isSimplyLaced [Deci
       (exists_iso_pathGraph_apply_eq_zero (q i) (hqdeg i) (heC i))
   let ℓ : Fin 3 → ℕ := fun i ↦ Nat.card ↑(ConnectedComponent.supp (eC i))
   have hnb (i : Fin 3) (y : ↑(ConnectedComponent.supp (eC i))) :
-      G.Adj c y.val.val → y = q i := fun hy ↦ by
-    have hzn : (⟨y.val.val, hy⟩ : ↑(G.neighborSet c)) = n i := by
-      apply (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl htree c).injective
-      rw [TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply]
-      exact y.property.trans (Equiv.apply_symm_apply _ _).symm
-    exact Subtype.ext (Subtype.ext (congrArg (fun z : ↑(G.neighborSet c) ↦ z.val) hzn))
+      G.Adj c y.val.val → y = q i :=
+    htree.cutRoot_unique c (eC i) y
   have hcenter (i : Fin 3) (t : Fin (ℓ i)) :
       G.Adj c ((f i).symm t).val.val ↔ (t : ℕ) = 0 :=
     adj_center_iff_of_component_iso (f i) (q i) (hfq i) (hcn i) (hnb i) t
   refine ⟨ℓ, (starVertexEquiv c G eC f).symm, ?_,
-    (starVertexEquiv c G eC f).symm_apply_eq.mpr (starVertexEquiv_none c G eC f),
+    (starVertexEquiv c G eC f).symm_apply_eq.mpr (starVertexEquiv_none c G eC f).symm,
     apply_eq_starCartanMatrix_of_components hdiag hGadj hsl c eC f hcenter⟩
   intro i hzero
   have hpos : 0 < Nat.card ↑(ConnectedComponent.supp (eC i)) :=
-    Nat.card_pos_iff.mpr ⟨⟨x i, hxC i⟩, inferInstance⟩
+    Nat.card_pos_iff.mpr ⟨⟨q i⟩, inferInstance⟩
   exact hpos.ne' (by simpa only [ℓ] using hzero)
 
 end Star

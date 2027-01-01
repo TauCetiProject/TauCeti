@@ -32,7 +32,7 @@ deleting one of its vertices.
 
 ## Main results
 
-* `SimpleGraph.attachRoot_isTree`: a common root attached to a finite family of finite trees
+* `SimpleGraph.isTree_attachRoot`: a common root attached to a finite family of finite trees
   gives a tree.
 * `SimpleGraph.exists_equiv_components_of_attachRoot_iso`: deleting the common root leaves
   the members of the family as the remaining components.
@@ -142,7 +142,7 @@ private theorem card_edgeSet_attachRoot_le [Finite ι] [∀ i, Finite (V i)] :
 
 /-- Attaching a new common root to the chosen roots of a finite family of finite trees gives a
 tree. -/
-theorem attachRoot_isTree [Finite ι] [∀ i, Finite (V i)] (hG : ∀ i, (G i).IsTree) :
+theorem isTree_attachRoot [Finite ι] [∀ i, Finite (V i)] (hG : ∀ i, (G i).IsTree) :
     (attachRoot G r).IsTree := by
   classical
   let := Fintype.ofFinite ι
