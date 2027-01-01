@@ -376,7 +376,7 @@ theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_of_vanish
     have hk : (((k + 1 : ℕ) : ℕ∞ω) + 1) ≤ ((k + 1 + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
     have hk₀ : ((k : ℕ∞ω) + 1) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast le_rfl
     have hk₁ : (k : ℕ∞ω) ≤ ((k + 1 : ℕ) : ℕ∞ω) := by exact_mod_cast k.le_succ
-    have h1 : ((k + 1 : ℕ) : ℕ∞ω) ≠ 0 := by exact_mod_cast k.succ_ne_zero
+    have hxs : x ∈ s := hC hx
     have hDg := hg.fderivWithin hs hk
     have hLg := contDiffOn_lieDerivWithin hg hu hs hk
     -- The transverse derivatives of `D g` at the orders `j ≤ k`.
@@ -399,20 +399,19 @@ theorem IsTransverseConormal.iteratedLieDerivWithin_fderivWithin_of_vanish
       simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compL_apply] using
         lieDerivWithin_fderivWithin_of_contDiffWithinAt hs (hg y hy)
           (by rw [minSmoothness_of_isRCLikeNormedField]; exact_mod_cast Nat.le_add_left 2 k)
-          (hu.differentiableOn h1 y hy) (hsi hy) hy
+          (hu.differentiableOn (by exact_mod_cast k.succ_ne_zero) y hy) (hsi hy) hy
     have hpre : ContDiffOn ℝ k
         (fun y ↦ (ContinuousLinearMap.compL ℝ E E F).flip (fderivWithin ℝ u s y)) s :=
       contDiffOn_const.clm_apply (hu.fderivWithin hs hk₀)
-    rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hcomm (eqOn_refl u s) k (hC hx),
-      iteratedLieDerivWithin_sub (hLg.fderivWithin hs hk₀ x (hC hx))
-        (hpre.clm_apply (hDg.of_le hk₁) x (hC hx)) (hu.of_le hk₁ x (hC hx)) hs le_self_add
-        (hC hx),
+    rw [iteratedLieDerivWithin_succ', iteratedLieDerivWithin_congr hcomm (eqOn_refl u s) k hxs,
+      iteratedLieDerivWithin_sub (hLg.fderivWithin hs hk₀ x hxs)
+        (hpre.clm_apply (hDg.of_le hk₁) x hxs) (hu.of_le hk₁ x hxs) hs le_self_add hxs,
       ih k k.lt_succ_self hLg (hu.of_le hk₁) (fun j hj y hy ↦
         iteratedLieDerivWithin_succ' ℝ j g u s ▸ h₀ (j + 1) (by omega) y hy) hx,
-      iteratedLieDerivWithin_clm_apply_of_vanish hs (hpre x (hC hx)) (hDg.of_le hk₁ x (hC hx))
-        (hu x (hC hx)) (hk₁.trans le_self_add) (fun j hj ↦ by
+      iteratedLieDerivWithin_clm_apply_of_vanish hs (hpre x hxs) (hDg.of_le hk₁ x hxs)
+        (hu x hxs) (hk₁.trans le_self_add) (fun j hj ↦ by
           rw [hlow j (by omega) x hx, h₀ (j + 1) (by omega) x hx,
-            ContinuousLinearMap.smulRight_zero]) (hC hx),
+            ContinuousLinearMap.smulRight_zero]) hxs,
       hlow k k.lt_succ_self x hx, ← iteratedLieDerivWithin_succ']
     ext w
     simp only [sub_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
