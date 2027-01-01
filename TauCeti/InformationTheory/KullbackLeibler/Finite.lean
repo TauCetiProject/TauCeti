@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Data.Matrix.Scaling.Basic
 public import TauCeti.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+
+import Mathlib.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Relative entropy on a finite measurable space
@@ -28,7 +31,8 @@ of `μ` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureReal_singleton`): the rel
 fixed law with respect to laws approximating it. The reverse relative entropy `klDiv ν μ` need not
 tend to `0`: it is `⊤` as long as `ν` charges a point that `μ` does not. For a fixed reference
 measure, `μ ↦ klDiv μ ν` is continuous along measures absolutely continuous with respect to `ν`
-(`TauCeti.tendsto_klDiv_of_tendsto_measureReal_singleton`).
+(`TauCeti.tendsto_klDiv_of_tendsto_measureReal_singleton`). On a finite discrete space this gives
+`TauCeti.continuousOn_klDiv_of_finite` for the weak topology on probability measures.
 -/
 
 public section
@@ -140,6 +144,19 @@ theorem tendsto_klDiv_of_tendsto_measureReal_singleton [Finite α] {β : Type*} 
   refine Tendsto.congr' (hac.mono fun b hb ↦ (hform hb).symm) (ENNReal.tendsto_ofReal ?_)
   refine ((tendsto_finsetSum _ fun x _ ↦ ?_).add_const _).sub (tendsto_finsetSum _ fun x _ ↦ h x)
   exact ((Real.continuous_mul_log.tendsto _).comp ((h x).div_const _)).const_mul _
+
+omit [Fintype α] in
+/-- On a finite discrete space, relative entropy with respect to `μ` is continuous on the set of
+probability measures that are absolutely continuous with respect to `μ`. -/
+theorem continuousOn_klDiv_of_finite [Finite α] [TopologicalSpace α] [DiscreteTopology α]
+    (μ : Measure α) [IsFiniteMeasure μ] :
+    ContinuousOn (fun ν : ProbabilityMeasure α ↦ klDiv (ν : Measure α) μ)
+      {ν | (ν : Measure α) ≪ μ} := by
+  intro ν _
+  refine tendsto_klDiv_of_tendsto_measureReal_singleton self_mem_nhdsWithin fun a ↦ ?_
+  exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp <|
+    ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto'
+      (tendsto_id.mono_left inf_le_left) (by simp)
 
 end TauCeti
 
