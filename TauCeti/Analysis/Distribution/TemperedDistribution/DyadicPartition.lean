@@ -50,9 +50,9 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
   bounds.
 * `TauCeti.IsDyadicFamily.exists_integral_norm_mul_norm_fourierInv_smul_le`: the first moments of
   the kernels of `ψⱼ g`, with `g` a symbol of order `m`.
-* `TauCeti.IsDyadicFamily.exists_eLpNorm_fourierMultiplierCLM_fourierMultiplierCLM_sub_smul_le` and
-  `TauCeti.IsDyadicFamily.exists_eLpNorm_fourierMultiplierCLM_sub_smul_le`: the commutators of
-  `g(D) ψⱼ(D)` and of `ψⱼ(D)` with a Lipschitz function.
+* `TauCeti.IsDyadicFamily.exists_eLpNorm_fourierMultiplierCLM_fourierMultiplierCLM_smul_sub_smul_le`
+  and `TauCeti.IsDyadicFamily.exists_eLpNorm_fourierMultiplierCLM_smul_sub_smul_le`: the
+  commutators of `g(D) ψⱼ(D)` and of `ψⱼ(D)` with a Lipschitz function.
 * `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_zero`: distant blocks
   of two dyadic families annihilate each other.
 * `TauCeti.IsDyadicPartition.hasSum_fourierMultiplierCLM`: every tempered distribution is the sum of
@@ -89,15 +89,6 @@ private theorem exists_schwartzMap_coe_eq (hψ : IsDyadicFamily ψ) (j : ℕ) :
     (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j)),
     funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
 
-omit [FiniteDimensional ℝ E] in
-/-- The constant function `1` is a symbol of order `0`. -/
-private theorem norm_iteratedFDeriv_one_le_order_zero (i : ℕ) (ξ : E) :
-    ‖iteratedFDeriv ℝ i (fun _ : E ↦ (1 : ℂ)) ξ‖ ≤ 1 * (1 + ‖ξ‖ ^ 2) ^ (((0 : ℝ) - i) / 2) := by
-  rcases i with _ | i
-  · simp
-  · rw [iteratedFDeriv_succ_const]
-    simpa using by positivity
-
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- **Kernels of symbols cut off by a dyadic family.** For every real `m` there is a constant `C`
@@ -124,7 +115,8 @@ theorem exists_integral_norm_fourierInv_le (hψ : IsDyadicFamily ψ) :
     ∃ C : ℝ, ∀ j : ℕ, ∫ x, ‖𝓕⁻ (fun ξ ↦ (ψ j ξ : ℂ)) x‖ ≤ C := by
   obtain ⟨C, hC⟩ := hψ.exists_integral_norm_fourierInv_smul_le 0
   exact ⟨C, fun j ↦ by
-    simpa using hC contDiff_const (fun i _ ↦ norm_iteratedFDeriv_one_le_order_zero i) j⟩
+    simpa using hC contDiff_const
+      (fun i _ ↦ norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow (1 : ℂ) i) j⟩
 
 /-- **First moments of kernels of symbols cut off by a dyadic family.** For every real `m` there is
 a constant `C` such that, for every smooth `g` with the symbol estimates
@@ -152,10 +144,13 @@ private theorem exists_schwartzMap_fourierMultiplierCLM_eq (hψ : IsDyadicFamily
     ∃ σ : 𝓢(E, ℂ), (⇑σ = fun ξ ↦ ψ j ξ • g ξ) ∧ ∀ u : 𝓢'(E, F),
       fourierMultiplierCLM F g (fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u) =
         fourierMultiplierCLM F σ u := by
-  refine ⟨((hψ.hasCompactSupport j).smul_right (f' := g)).toSchwartzMap
-    ((hψ.contDiff j).smul hg.1), funext (HasCompactSupport.toSchwartzMap_toFun _ _), fun u ↦ ?_⟩
-  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (hψ.hasTemperateGrowth_ofReal j) hg]
-  congr 2
+  obtain ⟨σ, hσ⟩ : ∃ σ : 𝓢(E, ℂ), ⇑σ = fun ξ ↦ ψ j ξ • g ξ :=
+    ⟨((hψ.hasCompactSupport j).smul_right (f' := g)).toSchwartzMap ((hψ.contDiff j).smul hg.1),
+      funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
+  have hmul : (fun ξ ↦ (ψ j ξ : ℂ)) * g = fun ξ ↦ ψ j ξ • g ξ :=
+    funext fun ξ ↦ by rw [Pi.mul_apply, Complex.real_smul]
+  refine ⟨σ, hσ, fun u ↦ ?_⟩
+  rw [fourierMultiplierCLM_fourierMultiplierCLM_apply (hψ.hasTemperateGrowth_ofReal j) hg, hmul, hσ]
 
 /-- **Fourier multipliers of order `m` on the blocks of a dyadic family.** For every real `m` there
 is a constant `C ≥ 0` such that, for every `g` of temperate growth with the symbol estimates
@@ -201,7 +196,7 @@ property. Let `g` be of temperate growth with the symbol estimates
 `K`-Lipschitz, and let `h ∈ Lᵖ` be such that `f • h` is in `Lᵠ`, represented by `fh`. If `u ∈ Lʳ`
 and `w ∈ Lˢ` are the functions `g(D) ψⱼ(D) h` and `g(D) ψⱼ(D) (f • h)`, with all exponents in
 `[1, ∞]`, then `‖w - f • u‖_p ≤ C W 2^{j(m - 1)} K ‖h‖_p`. -/
-theorem exists_eLpNorm_fourierMultiplierCLM_fourierMultiplierCLM_sub_smul_le [CompleteSpace F]
+theorem exists_eLpNorm_fourierMultiplierCLM_fourierMultiplierCLM_smul_sub_smul_le [CompleteSpace F]
     (hψ : IsDyadicFamily ψ) (m : ℝ) :
     ∃ C : ℝ, ∀ {g : E → ℂ} {W : ℝ}, g.HasTemperateGrowth →
       (∀ i ≤ finrank ℝ E + 2, ∀ ξ,
@@ -235,7 +230,7 @@ by `TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`), then
 `‖ψⱼ(D) (f • h) - f • ψⱼ(D) h‖_p ≤ C 2^{-j} K ‖h‖_p`.
 
 Only the Lipschitz constant of `f` enters, so `f` may be unbounded. -/
-theorem exists_eLpNorm_fourierMultiplierCLM_sub_smul_le [CompleteSpace F]
+theorem exists_eLpNorm_fourierMultiplierCLM_smul_sub_smul_le [CompleteSpace F]
     (hψ : IsDyadicFamily ψ) :
     ∃ C : ℝ≥0, ∀ {p q r s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)] [Fact (1 ≤ s)]
       (j : ℕ) {f : E → ℂ} {K : ℝ≥0}, LipschitzWith K f →
@@ -247,16 +242,16 @@ theorem exists_eLpNorm_fourierMultiplierCLM_sub_smul_le [CompleteSpace F]
         eLpNorm (fun x ↦ w x - f x • u x) p volume ≤
           C * (2 ^ j)⁻¹ * K * eLpNorm h p volume := by
   obtain ⟨C, hC⟩ :=
-    hψ.exists_eLpNorm_fourierMultiplierCLM_fourierMultiplierCLM_sub_smul_le (F := F) 0
+    hψ.exists_eLpNorm_fourierMultiplierCLM_fourierMultiplierCLM_smul_sub_smul_le (F := F) 0
   refine ⟨C.toNNReal, fun j f K hf h fh u w hfh hu hw ↦ ?_⟩
-  refine (hC (g := fun _ ↦ 1) (W := 1) (.const 1)
-    (fun i _ ↦ norm_iteratedFDeriv_one_le_order_zero i) j hf h fh u w hfh
+  refine (hC (g := fun _ ↦ 1) (.const 1)
+    (fun i _ ↦ norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow (1 : ℂ) i) j hf h fh u w hfh
     (by simpa using hu) (by simpa using hw)).trans_eq ?_
   have h2 : (2 : ℝ) ^ (((0 : ℝ) - 1) * j) = (2 ^ j)⁻¹ := by
     rw [zero_sub, neg_one_mul, Real.rpow_neg zero_le_two, Real.rpow_natCast]
-  rw [mul_one, h2, ENNReal.ofReal_mul' (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
-  rfl
+  rw [norm_one, mul_one, h2, ENNReal.ofReal_mul' (by positivity),
+    ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
+    ENNReal.ofNNReal_toNNReal]
 
 /-- **Distant blocks of two dyadic families annihilate each other:** there is `L` with
 `ψ'ₖ(D) ψⱼ(D) u = 0` for every tempered distribution `u` when `|j - k| ≥ L`. -/

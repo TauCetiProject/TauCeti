@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
-public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
+public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 public import TauCeti.Analysis.Distribution.TemperedDistribution.ChangeOfVariables
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
@@ -1166,8 +1166,8 @@ theorem exists_eLpNorm_littlewoodPaleyBlock_smul_sub_smul_le [CompleteSpace F] :
         eLpNorm (fun x ↦ w x - f x • u x) p volume ≤
           C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
   simpa only [littlewoodPaleyBlock_apply] using
-    φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_eLpNorm_fourierMultiplierCLM_sub_smul_le
-      (F := F)
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley
+      |>.exists_eLpNorm_fourierMultiplierCLM_smul_sub_smul_le (F := F)
 
 /-- **Bernstein's inequality for the Littlewood–Paley blocks.** For `1 ≤ p ≤ r ≤ ∞` there is `C`,
 depending only on `E`, `p`, `r` and `φ`, with the following property. If the block `Δⱼ u` of a
