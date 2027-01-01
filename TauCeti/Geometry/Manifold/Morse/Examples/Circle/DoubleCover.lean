@@ -66,7 +66,7 @@ manifold is a point, to the maximum `0`, whose stable manifold is a point. -/
 theorem isMorseSmaleMap_doubleCover {c : AddCircle (2 * π)} (hc : c ≠ 0) :
     IsMorseSmaleMap hX₀ hX₁ (AddCircle.doubleCover c) := by
   refine IsMorseSmaleMap.of_finrank_eq_one hX₀ hX₁ isMorse_circleCos (finrank_self ℝ)
-    (finrank_self ℝ) (AddCircle.surjective_mfderiv_doubleCover c)
+    (finrank_self ℝ) (AddCircle.mfderiv_doubleCover_surjective c)
     fun a b ha hai hb hbi hab ↦ ?_
   rcases mfderiv_circleCos_eq_zero_iff.1 ha with rfl | rfl
   · simp [manifoldMorseIndex_circleCos_zero] at hai
@@ -85,7 +85,7 @@ theorem isMorseSmaleMap_doubleCover_neg {c : AddCircle (2 * π)}
     IsMorseSmaleMap (hX₀.neg isMorse_circleCos) (hX₁.neg isMorse_circleCos)
       (AddCircle.doubleCover c) := by
   refine IsMorseSmaleMap.of_finrank_eq_one _ _ isMorse_circleCos.neg (finrank_self ℝ)
-    (finrank_self ℝ) (AddCircle.surjective_mfderiv_doubleCover c)
+    (finrank_self ℝ) (AddCircle.mfderiv_doubleCover_surjective c)
     fun a b ha hai hb hbi hab ↦ ?_
   rw [mfderiv_neg_eq_zero_iff] at ha hb
   -- The indices of a critical point for `circleCos` and `-circleCos` add up to `1`.

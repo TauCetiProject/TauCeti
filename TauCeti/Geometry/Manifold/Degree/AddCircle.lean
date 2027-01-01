@@ -118,7 +118,7 @@ theorem continuousDegree_doubleCover
   obtain rfl : n = 1 := by simpa using o.card_eq
   rw [continuousDegree_eq_degreeAtRegularValue_of_isRegularValue o o (y := c)
       (isRegularValue_iff.2 fun x _ ↦
-        isRegularPoint_iff.2 (surjective_mfderiv_doubleCover c x)),
+        isRegularPoint_iff.2 (mfderiv_doubleCover_surjective c x)),
     degreeAtRegularValue_eq_sum (s := {0, ((p / 2 : ℝ) : AddCircle p)})
       fun x ↦ by simp [doubleCover_eq_iff, -doubleCover_apply]]
   rw [Finset.sum_eq_card_nsmul fun x _ ↦ orientationSign_doubleCover o c x]

@@ -21,7 +21,7 @@ every point, and its fiber over `c`, which is `{0, p / 2}`.
 
 ## Main results
 
-* `AddCircle.mfderiv_doubleCover`, `AddCircle.surjective_mfderiv_doubleCover`: its derivative is
+* `AddCircle.mfderiv_doubleCover`, `AddCircle.mfderiv_doubleCover_surjective`: its derivative is
   `2`, hence surjective.
 * `AddCircle.doubleCover_eq_iff`: its fiber over `c` is `{0, p / 2}`.
 -/
@@ -67,7 +67,7 @@ theorem mfderiv_doubleCover (c x : AddCircle p) :
   simp only [Function.comp_apply, doubleCover_apply, two_smul, coe_add]
 
 /-- The derivative of the double cover is surjective at every point. -/
-theorem surjective_mfderiv_doubleCover (c x : AddCircle p) :
+theorem mfderiv_doubleCover_surjective (c x : AddCircle p) :
     Function.Surjective (mfderiv 𝓘(ℝ) 𝓘(ℝ) (doubleCover c) x) := by
   rw [mfderiv_doubleCover]
   exact (isUnit_iff_ne_zero.mpr (two_ne_zero : (2 : ℝ) ≠ 0)).smul_bijective.surjective
