@@ -25,16 +25,14 @@ of the second variable as soon as it is almost everywhere strongly measurable.
   above.
 * `MeasureTheory.integrable_setIntegral_of_forall_norm_le`: integrability of a dominated parametric
   integral over a set of finite measure.
-* `MeasureTheory.abs_sub_integral_le_integral_of_forall`: If `μ` is a probability measure and `|a -
-  g| ≤ w` pointwise, where `g` and `w` are integrable, then `|a - ∫ g ∂μ| ≤ ∫ w ∂μ`.
-* `MeasureTheory.integrable_of_abs_le_linear`: If `μ` is finite, `V` is integrable and `f` is a
-  measurable function with `|f| ≤ a + b * V` pointwise, then `f` is integrable.
-* `MeasureTheory.integrable_of_forall_abs_sub_le_add`: Let `μ` be a finite measure. If `w` is
-  integrable and the measurable function `φ` satisfies `|φ x - φ y| ≤ w x + w y` for all `x` and
-  `y`, then `φ` is integrable.
-* `MeasureTheory.abs_integral_sub_integral_le_add_of_center`: Let `μ` and `τ` be probability
-  measures. If `|φ - a| ≤ w` pointwise and `φ` and `w` are integrable for both measures, then `|∫ φ
-  ∂μ - ∫ φ ∂τ| ≤ ∫ w ∂μ + ∫ w ∂τ`.
+* `MeasureTheory.norm_sub_integral_le_integral_of_ae_le`: a bound on the norm of the
+  difference from a constant integrates to a bound on the difference of the integral.
+* `MeasureTheory.integrable_of_abs_le_linear`: domination by an affine function of an
+  integrable function implies integrability.
+* `MeasureTheory.integrable_of_ae_abs_sub_le_add`: an integrable weight bounding absolute
+  differences from a fixed point gives integrability on a finite measure space.
+* `MeasureTheory.abs_integral_sub_integral_le_add_of_forall_abs_sub_le`: bounds on the
+  difference from a constant for two probability measures bound the difference of integrals.
 -/
 
 public section
@@ -82,51 +80,51 @@ namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- If `μ` is a probability measure and `|a - g| ≤ w` pointwise, where `g` and `w` are integrable,
-then `|a - ∫ g ∂μ| ≤ ∫ w ∂μ`. -/
-theorem abs_sub_integral_le_integral_of_forall {μ : Measure E} [IsProbabilityMeasure μ]
-    {g w : E → ℝ} {a : ℝ} (hg : Integrable g μ) (hw : Integrable w μ)
-    (hgw : ∀ y, |a - g y| ≤ w y) : |a - ∫ y, g y ∂μ| ≤ ∫ y, w y ∂μ := by
-  have hc : ∫ _y, a ∂μ = a := by simp
-  calc |a - ∫ y, g y ∂μ| = |∫ y, (a - g y) ∂μ| := by
-        rw [integral_sub (integrable_const a) hg, hc]
-    _ ≤ ∫ y, |a - g y| ∂μ := abs_integral_le_integral_abs
-    _ ≤ ∫ y, w y ∂μ := integral_mono ((integrable_const a).sub hg).abs hw hgw
+/-- If `μ` is a probability measure and `‖a - g‖ ≤ w` almost everywhere, where `g` and
+`w` are integrable, then `‖a - ∫ g ∂μ‖ ≤ ∫ w ∂μ`. -/
+theorem norm_sub_integral_le_integral_of_ae_le {μ : Measure E} [IsProbabilityMeasure μ]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {g : E → F} {w : E → ℝ} {a : F} (hg : Integrable g μ) (hw : Integrable w μ)
+    (hgw : ∀ᵐ y ∂μ, ‖a - g y‖ ≤ w y) : ‖a - ∫ y, g y ∂μ‖ ≤ ∫ y, w y ∂μ := by
+  calc ‖a - ∫ y, g y ∂μ‖ = ‖∫ y, (a - g y) ∂μ‖ := by
+        rw [integral_sub (integrable_const a) hg]
+        simp
+    _ ≤ ∫ y, w y ∂μ := norm_integral_le_of_norm_le hw hgw
 
-/-- If `μ` is finite, `V` is integrable and `f` is a measurable function with
-`|f| ≤ a + b * V` pointwise, then `f` is integrable. -/
+/-- On a finite measure space, an almost everywhere bound by an affine function of an
+integrable function implies integrability. -/
 theorem integrable_of_abs_le_linear {μ : Measure E} [IsFiniteMeasure μ] {V f : E → ℝ}
-    (hVi : Integrable V μ) (hf : Measurable f) {a b : ℝ}
-    (hle : ∀ y, |f y| ≤ a + b * V y) : Integrable f μ := by
-  refine ((integrable_const a).add (hVi.const_mul b)).mono' hf.aestronglyMeasurable
-    (ae_of_all _ fun y ↦ ?_)
-  simpa [Real.norm_eq_abs] using hle y
+    (hVi : Integrable V μ) (hf : AEStronglyMeasurable f μ) {a b : ℝ}
+    (hle : ∀ᵐ y ∂μ, |f y| ≤ a + b * V y) : Integrable f μ :=
+  ((integrable_const a).add (hVi.const_mul b)).mono' hf (by simpa [Real.norm_eq_abs] using hle)
 
-/-- Let `μ` be a finite measure. If `w` is integrable and the measurable function `φ` satisfies
-`|φ x - φ y| ≤ w x + w y` for all `x` and `y`, then `φ` is integrable. -/
-theorem integrable_of_forall_abs_sub_le_add {μ : Measure E} [IsFiniteMeasure μ] {φ w : E → ℝ}
-    (hφ : Measurable φ) (hw : Integrable w μ) (x₀ : E)
-    (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) : Integrable φ μ := by
-  refine integrable_of_abs_le_linear hw hφ (a := |φ x₀| + w x₀) (b := 1) fun y ↦ ?_
-  have h1 := hlip y x₀
-  have h2 : |φ y| ≤ |φ y - φ x₀| + |φ x₀| := by
+/-- On a finite measure space, if an integrable weight bounds the absolute difference from
+the value of `φ` at a fixed point almost everywhere, then `φ` is integrable. -/
+theorem integrable_of_ae_abs_sub_le_add {μ : Measure E} [IsFiniteMeasure μ] {φ w : E → ℝ}
+    (hφ : AEStronglyMeasurable φ μ) (hw : Integrable w μ) (x₀ : E)
+    (hlip : ∀ᵐ y ∂μ, |φ y - φ x₀| ≤ w y + w x₀) : Integrable φ μ := by
+  refine integrable_of_abs_le_linear hw hφ (a := |φ x₀| + w x₀) (b := 1) ?_
+  filter_upwards [hlip] with y hy
+  have h : |φ y| ≤ |φ y - φ x₀| + |φ x₀| := by
     simpa using abs_add_le (φ y - φ x₀) (φ x₀)
   linarith
 
-/-- Let `μ` and `τ` be probability measures. If `|φ - a| ≤ w` pointwise and `φ` and `w` are
-integrable for both measures, then `|∫ φ ∂μ - ∫ φ ∂τ| ≤ ∫ w ∂μ + ∫ w ∂τ`. -/
-theorem abs_integral_sub_integral_le_add_of_center {μ τ : Measure E}
+/-- Let `μ` and `τ` be probability measures. If `|φ - a| ≤ w` almost everywhere for both
+measures and `φ` and `w` are integrable for both, then
+`|∫ φ ∂μ - ∫ φ ∂τ| ≤ ∫ w ∂μ + ∫ w ∂τ`. -/
+theorem abs_integral_sub_integral_le_add_of_forall_abs_sub_le {μ τ : Measure E}
     [IsProbabilityMeasure μ] [IsProbabilityMeasure τ] {φ w : E → ℝ} {a : ℝ}
     (hφμ : Integrable φ μ) (hφτ : Integrable φ τ) (hwμ : Integrable w μ)
-    (hwτ : Integrable w τ) (ha : ∀ z, |φ z - a| ≤ w z) :
+    (hwτ : Integrable w τ) (haμ : ∀ᵐ z ∂μ, |φ z - a| ≤ w z)
+    (haτ : ∀ᵐ z ∂τ, |φ z - a| ≤ w z) :
     |∫ z, φ z ∂μ - ∫ z, φ z ∂τ| ≤ ∫ z, w z ∂μ + ∫ z, w z ∂τ := by
-  have h₁ := abs_sub_integral_le_integral_of_forall hφμ hwμ
-    (fun z ↦ (abs_sub_comm a (φ z)).trans_le (ha z))
-  have h₂ := abs_sub_integral_le_integral_of_forall hφτ hwτ
-    (fun z ↦ (abs_sub_comm a (φ z)).trans_le (ha z))
-  have h₃ := abs_sub_le (∫ z, φ z ∂μ) a (∫ z, φ z ∂τ)
-  rw [abs_sub_comm (∫ z, φ z ∂μ) a] at h₃
-  linarith
+  have h₁ := norm_sub_integral_le_integral_of_ae_le hφμ hwμ (a := a)
+    (by simpa only [Real.norm_eq_abs, abs_sub_comm a] using haμ)
+  have h₂ := norm_sub_integral_le_integral_of_ae_le hφτ hwτ (a := a)
+    (by simpa only [Real.norm_eq_abs, abs_sub_comm a] using haτ)
+  rw [Real.norm_eq_abs, abs_sub_comm a] at h₁
+  rw [Real.norm_eq_abs] at h₂
+  linarith [abs_sub_le (∫ z, φ z ∂μ) a (∫ z, φ z ∂τ)]
 
 end MeasureTheory
 

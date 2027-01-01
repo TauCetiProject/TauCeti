@@ -1480,8 +1480,9 @@ variable {E : Type*} [MeasurableSpace E]
 /-- For a probability measure `μ` and an integrable function `φ`,
 `∫ (φ - a) ∂μ = ∫ φ ∂μ - a`. -/
 theorem integral_sub_const_of_isProbabilityMeasure
-    {μ : Measure E} [IsProbabilityMeasure μ] {φ : E → ℝ}
-    (hφ : Integrable φ μ) (a : ℝ) : ∫ u, (φ u - a) ∂μ = ∫ u, φ u ∂μ - a := by
+    {μ : Measure E} [IsProbabilityMeasure μ] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {φ : E → F}
+    (hφ : Integrable φ μ) (a : F) : ∫ u, (φ u - a) ∂μ = ∫ u, φ u ∂μ - a := by
   rw [integral_sub hφ (integrable_const a), integral_const, probReal_univ, one_smul]
 
 end MeasureTheory

@@ -170,17 +170,17 @@ namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- If a measurable nonnegative function `V` has `∫ min (V y) N ∂π ≤ B` for every natural `N`,
-then `V` is integrable and `∫ V ∂π ≤ B`. -/
+/-- If `V` is a.e. strongly measurable and a.e. nonnegative, and
+`∫ min (V y) N ∂π ≤ B` for every natural `N`, then `V` is integrable and `∫ V ∂π ≤ B`. -/
 theorem integrable_and_integral_le_of_forall_integral_min_le {π : Measure E} [IsFiniteMeasure π]
-    {V : E → ℝ} (hV : Measurable V) (hV0 : ∀ x, 0 ≤ V x) {B : ℝ}
+    {V : E → ℝ} (hV : AEStronglyMeasurable V π) (hV0 : ∀ᵐ x ∂π, 0 ≤ V x) {B : ℝ}
     (hminV : ∀ N : ℕ, ∫ y, min (V y) (N : ℝ) ∂π ≤ B) :
     Integrable V π ∧ ∫ y, V y ∂π ≤ B := by
   have hF : ∀ᶠ N : ℕ in atTop, Integrable (fun y ↦ min (V y) (N : ℝ)) π :=
-    .of_forall fun N ↦ Integrable.of_mem_Icc (0 : ℝ) N (hV.min measurable_const).aemeasurable
-      (ae_of_all _ fun y ↦ ⟨le_min (hV0 y) (Nat.cast_nonneg N), min_le_right _ _⟩)
+    .of_forall fun N ↦ Integrable.of_mem_Icc (0 : ℝ) N (hV.aemeasurable.min aemeasurable_const)
+      (hV0.mono fun _ hy ↦ ⟨le_min hy (Nat.cast_nonneg N), min_le_right _ _⟩)
   have hF₀ : ∀ᶠ N : ℕ in atTop, 0 ≤ᵐ[π] fun y ↦ min (V y) (N : ℝ) :=
-    .of_forall fun _ ↦ ae_of_all _ fun y ↦ le_min (hV0 y) (Nat.cast_nonneg _)
+    .of_forall fun _ ↦ hV0.mono fun _ hy ↦ le_min hy (Nat.cast_nonneg _)
   have hlim : ∀ᵐ y ∂π, Tendsto (fun N : ℕ ↦ min (V y) (N : ℝ)) atTop (𝓝 (V y)) :=
     ae_of_all _ fun y ↦ tendsto_const_nhds.congr' <| by
       filter_upwards [eventually_ge_atTop ⌈V y⌉₊] with N hN

@@ -221,15 +221,19 @@ theorem Kernel.invariant_of_forall_abs_pow_apply_real_sub_le (P : Kernel E E) [I
     P.Invariant π := by
   refine P.invariant_of_tendsto_pow_apply
     (fun A hA ↦ MeasureTheory.tendsto_measure_of_tendsto_measureReal
-      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε
-        (Filter.Eventually.of_forall fun n ↦ hπ n A hA))) (fun A hA ↦ ?_)
+      (TauCeti.tendsto_of_dist_le_of_tendsto_zero hε
+        (Filter.Eventually.of_forall fun n ↦ by simpa only [Real.dist_eq] using hπ n A hA)))
+    (fun A hA ↦ ?_)
   have hreal : Tendsto (fun n ↦ ∫ y, (P y).real A ∂((P ^ n) x)) atTop
       (𝓝 (∫ y, (P y).real A ∂π)) := by
-    refine TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero hε (Filter.Eventually.of_forall fun n ↦ ?_)
+    refine TauCeti.tendsto_of_dist_le_of_tendsto_zero hε (Filter.Eventually.of_forall fun n ↦ ?_)
+    rw [Real.dist_eq]
+    have hm := (P.measurable_coe hA).ennreal_toReal
     refine (abs_integral_sub_le_of_forall_abs_measureReal_sub_le (μ := (P ^ n) x)
-      (ν := π) (M := 1) zero_le_one (hπ n)
-      (P.measurable_coe hA).ennreal_toReal (fun _ ↦ measureReal_nonneg)
-      (fun _ ↦ measureReal_le_one)).trans_eq (one_mul _)
+      (ν := π) (M := 1) (by simp) zero_le_one (hπ n)
+      hm.aestronglyMeasurable hm.aestronglyMeasurable
+      (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)
+      (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_le_one⟩)).trans_eq (one_mul _)
   have hconv (μ : Measure E) :
       (∫⁻ y, P y A ∂μ).toReal = ∫ y, (P y).real A ∂μ := by
     rw [← Measure.bind_apply hA P.aemeasurable, ← measureReal_def]
@@ -272,8 +276,8 @@ theorem Kernel.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le
   refine Kernel.Invariant.eq_smul_of_tendsto_pow_apply hπ' (bound := fun _ ↦ 1)
     (fun n ↦ ae_of_all _ fun x ↦ by simp) (by simp)
     (fun A hA ↦ ae_of_all _ fun x ↦ MeasureTheory.tendsto_measure_of_tendsto_measureReal
-      (TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero (hε x)
-        (Filter.Eventually.of_forall fun n ↦ hπ x n A hA)))
+      (TauCeti.tendsto_of_dist_le_of_tendsto_zero (hε x)
+        (Filter.Eventually.of_forall fun n ↦ by simpa only [Real.dist_eq] using hπ x n A hA)))
 
 end ProbabilityTheory
 

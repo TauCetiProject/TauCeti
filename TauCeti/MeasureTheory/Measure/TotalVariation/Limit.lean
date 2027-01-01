@@ -155,10 +155,11 @@ theorem exists_isProbabilityMeasure_tendsto_tvDist_of_summable {μ : ℕ → Mea
 section
 variable {E : Type*} [MeasurableSpace E]
 
-/-- A sequence of probability measures that is Cauchy uniformly over all measurable sets
-converges, uniformly over all measurable sets, to a probability measure. -/
-theorem exists_isProbabilityMeasure_forall_abs_measureReal_sub_le {μ : ℕ → Measure E}
-    (hμ : ∀ n, IsProbabilityMeasure (μ n)) {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+/-- A family of probability measures indexed by a nonempty join-semilattice and Cauchy
+uniformly over measurable sets converges uniformly on those sets to a probability measure. -/
+theorem exists_isProbabilityMeasure_forall_abs_measureReal_sub_le {ι : Type*}
+    [Nonempty ι] [SemilatticeSup ι] {μ : ι → Measure E}
+    (hμ : ∀ n, IsProbabilityMeasure (μ n)) {ε : ι → ℝ} (hε : Tendsto ε atTop (𝓝 0))
     (hc : ∀ n m, n ≤ m → ∀ A, MeasurableSet A → |(μ n).real A - (μ m).real A| ≤ ε n) :
     ∃ π : Measure E, IsProbabilityMeasure π ∧
       ∀ n, ∀ A, MeasurableSet A → |(μ n).real A - π.real A| ≤ ε n := by

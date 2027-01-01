@@ -176,25 +176,16 @@ namespace TauCeti
 theorem exists_forall_abs_sub_le_of_abs_sub_le_add {X : Type*} {φ w : X → ℝ}
     (x₀ : X) (hlip : ∀ x y, |φ x - φ y| ≤ w x + w y) :
     ∃ a, ∀ x, |φ x - a| ≤ w x := by
-  let g : X → ℝ := fun z ↦ φ z + w z
-  have hbdd : BddBelow (range g) := by
-    refine ⟨φ x₀ - w x₀, ?_⟩
-    rintro _ ⟨z, rfl⟩
-    have h := (abs_le.1 (hlip x₀ z)).2
-    simp only [g]
+  have : Nonempty X := ⟨x₀⟩
+  obtain ⟨a, ha, ha'⟩ := exists_between_of_forall_le (range_nonempty fun x ↦ φ x - w x)
+    (range_nonempty fun x ↦ φ x + w x) (by
+      rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+      linarith [(abs_le.1 (hlip x y)).2])
+  refine ⟨a, fun x ↦ abs_le.2 ⟨?_, ?_⟩⟩
+  · have h : a ≤ φ x + w x := ha' (mem_range_self x)
     linarith
-  have hne : (range g).Nonempty := ⟨g x₀, mem_range_self x₀⟩
-  refine ⟨sInf (range g), fun x ↦ ?_⟩
-  have hup : sInf (range g) ≤ g x := csInf_le hbdd (mem_range_self x)
-  have hlow : φ x - w x ≤ sInf (range g) := by
-    refine le_csInf hne ?_
-    rintro _ ⟨z, rfl⟩
-    have h := (abs_le.1 (hlip x z)).2
-    simp only [g]
+  · have h : φ x - w x ≤ a := ha (mem_range_self x)
     linarith
-  rw [abs_le]
-  simp only [g] at hup
-  constructor <;> linarith
 
 end TauCeti
 

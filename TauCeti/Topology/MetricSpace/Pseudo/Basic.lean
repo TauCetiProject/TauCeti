@@ -40,7 +40,7 @@ it separates them through some positive distance
 
 ## Further results
 
-* `TauCeti.tendsto_of_abs_sub_le_of_tendsto_zero`: If the distance between a real function and a
+* `TauCeti.tendsto_of_dist_le_of_tendsto_zero`: If the distance between a function and a
   constant is eventually bounded along a filter by a function tending to zero, then the function
   tends to that constant.
 -/
@@ -175,14 +175,12 @@ public section
 
 namespace TauCeti
 
-/-- If the distance between a real function and a constant is eventually bounded along a filter
+/-- If the distance between a function and a constant is eventually bounded along a filter
 by a function tending to zero, then the function tends to that constant. -/
-theorem tendsto_of_abs_sub_le_of_tendsto_zero {ι : Type*} {l : Filter ι} {u ε : ι → ℝ} {a : ℝ}
-    (hε : Tendsto ε l (𝓝 0)) (hu : ∀ᶠ i in l, |u i - a| ≤ ε i) : Tendsto u l (𝓝 a) := by
-  rw [tendsto_iff_dist_tendsto_zero]
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ dist_nonneg) ?_ hε
-  filter_upwards [hu] with i hi
-  simpa [Real.dist_eq] using hi
+theorem tendsto_of_dist_le_of_tendsto_zero {ι X : Type*} [PseudoMetricSpace X]
+    {l : Filter ι} {u : ι → X} {ε : ι → ℝ} {a : X}
+    (hε : Tendsto ε l (𝓝 0)) (hu : ∀ᶠ i in l, dist (u i) a ≤ ε i) : Tendsto u l (𝓝 a) :=
+  tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) hu hε)
 
 end TauCeti
 

@@ -31,26 +31,15 @@ Adding to `μ` a measure for which `f` vanishes almost everywhere does not chang
 
 ## Further results
 
-* `MeasureTheory.le_one_of_ofReal_smul_le`: If `α ν ≤ μ` for probability measures `μ` and `ν`, then
-  `α ≤ 1`.
 * `MeasureTheory.integrable_of_ofReal_smul_le`: If `α ν ≤ μ` with `0 < α`, then every function
   integrable for `μ` is integrable for `ν`.
-* `MeasureTheory.mul_integral_le_integral_of_smul_le`: If `α ν ≤ μ` with `0 ≤ α`, and `g` is
-  nonnegative and integrable for `μ`, then `α * ∫ g ∂ν ≤ ∫ g ∂μ`.
-* `MeasureTheory.abs_integral_sub_mul_integral_le_of_minorization`: If `α ν ≤ μ` with `0 < α`, `φ`
-  is measurable, `|φ| ≤ w` and `w` is integrable for `μ`, then `|∫ φ ∂μ - α * ∫ φ ∂ν| ≤ ∫ w ∂μ - α *
-  ∫ w ∂ν`.
-* `MeasureTheory.abs_integral_sub_integral_le_of_center_of_smul_le`: Let `μ` and `τ` be probability
-  measures with `α ν ≤ μ` and `α ν ≤ τ`, where `0 < α`. If `φ` is measurable, `|φ - a| ≤ w`, and `φ`
-  and `w` are integrable for `μ` and `τ`, then `|∫ φ ∂μ - ∫ φ ∂τ|` is at most `(∫ w ∂μ - α ∫ w ∂ν) +
-  (∫ w ∂τ - α ∫ w ∂ν)`.
-
-## References
-
-The statement and proof of `MeasureTheory.exists_integral_eq_mul_of_smul_measure` are adapted
-from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
-`src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
-(`New.exists_integral_eq_mul_of_smul_measure`).
+* `MeasureTheory.mul_integral_le_integral_of_smul_le`: minorization bounds the integral
+  of an almost everywhere nonnegative integrable function.
+* `MeasureTheory.abs_integral_sub_mul_integral_le_of_minorization`: minorization bounds
+  the difference of integrals using an integrable weight.
+* `MeasureTheory.abs_integral_sub_integral_le_of_smul_le_of_forall_abs_sub_le`:
+  a common minorant and bounds on the difference from a constant give a bound on the
+  difference of integrals for two probability measures.
 -/
 
 public section
@@ -155,16 +144,6 @@ namespace MeasureTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- If `α ν ≤ μ` for probability measures `μ` and `ν`, then `α ≤ 1`. -/
-theorem le_one_of_ofReal_smul_le {μ ν : Measure E} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] {α : ℝ} (hle : ENNReal.ofReal α • ν ≤ μ) : α ≤ 1 := by
-  have h := hle univ
-  simp only [smul_apply, smul_eq_mul, measure_univ, mul_one] at h
-  rcases le_or_gt α 0 with hα | hα
-  · linarith
-  · have h' := ENNReal.toReal_mono ENNReal.one_ne_top h
-    simpa [ENNReal.toReal_ofReal hα.le] using h'
-
 /-- If `α ν ≤ μ` with `0 < α`, then every function integrable for `μ` is integrable for `ν`. -/
 theorem integrable_of_ofReal_smul_le {μ ν : Measure E} {α : ℝ} (hα : 0 < α)
     (hle : ENNReal.ofReal α • ν ≤ μ) {F : Type*} [NormedAddCommGroup F] {g : E → F}
@@ -172,65 +151,64 @@ theorem integrable_of_ofReal_smul_le {μ ν : Measure E} {α : ℝ} (hα : 0 < �
   (integrable_smul_measure (ENNReal.ofReal_pos.2 hα).ne' ENNReal.ofReal_ne_top).1
     (hgi.mono_measure hle)
 
-/-- If `α ν ≤ μ` with `0 ≤ α`, and `g` is nonnegative and integrable for `μ`, then
+/-- If `α ν ≤ μ` with `0 ≤ α`, and `g` is a.e. nonnegative and integrable for `μ`, then
 `α * ∫ g ∂ν ≤ ∫ g ∂μ`. -/
 theorem mul_integral_le_integral_of_smul_le {μ ν : Measure E}
     {α : ℝ} (hα : 0 ≤ α) (hle : ENNReal.ofReal α • ν ≤ μ) {g : E → ℝ}
-    (hg0 : ∀ x, 0 ≤ g x) (hgi : Integrable g μ) :
+    (hg0 : ∀ᵐ x ∂μ, 0 ≤ g x) (hgi : Integrable g μ) :
     α * ∫ x, g x ∂ν ≤ ∫ x, g x ∂μ := by
-  have := integral_mono_measure hle (ae_of_all _ hg0) hgi
+  have := integral_mono_measure hle hg0 hgi
   rwa [integral_smul_measure, ENNReal.toReal_ofReal hα, smul_eq_mul] at this
 
-/-- If `α ν ≤ μ` with `0 < α`, `φ` is measurable, `|φ| ≤ w` and `w` is integrable for `μ`, then
+/-- If `α ν ≤ μ` with `0 ≤ α`, `φ` is a.e. strongly measurable, `|φ| ≤ w` almost everywhere,
+and `w` is integrable for `μ`, then
 `|∫ φ ∂μ - α * ∫ φ ∂ν| ≤ ∫ w ∂μ - α * ∫ w ∂ν`. -/
 theorem abs_integral_sub_mul_integral_le_of_minorization {μ ν : Measure E}
-    {α : ℝ} (hα : 0 < α) (hmin : ENNReal.ofReal α • ν ≤ μ)
-    {φ w : E → ℝ} (hφ : Measurable φ) (habs : ∀ y, |φ y| ≤ w y)
+    {α : ℝ} (hα : 0 ≤ α) (hmin : ENNReal.ofReal α • ν ≤ μ)
+    {φ w : E → ℝ} (hφ : AEStronglyMeasurable φ μ) (habs : ∀ᵐ y ∂μ, |φ y| ≤ w y)
     (hwi : Integrable w μ) :
     |∫ y, φ y ∂μ - α * ∫ y, φ y ∂ν| ≤ ∫ y, w y ∂μ - α * ∫ y, w y ∂ν := by
-  have hφi : Integrable φ μ :=
-    hwi.mono' hφ.aestronglyMeasurable (ae_of_all _ fun y ↦ by
-      rw [Real.norm_eq_abs]; exact habs y)
-  have hsub_i : Integrable (fun y ↦ w y - φ y) μ := hwi.sub hφi
-  have hadd_i : Integrable (fun y ↦ w y + φ y) μ := hwi.add hφi
-  have hsub := mul_integral_le_integral_of_smul_le hα.le hmin
-    (fun y ↦ by
-      linarith [neg_abs_le (φ y), le_abs_self (φ y), habs y]) hsub_i
-  have hadd := mul_integral_le_integral_of_smul_le hα.le hmin
-    (fun y ↦ by
-      linarith [neg_abs_le (φ y), le_abs_self (φ y), habs y]) hadd_i
-  have hφν : Integrable φ ν := integrable_of_ofReal_smul_le hα hmin hφi
-  have hwν : Integrable w ν := integrable_of_ofReal_smul_le hα hmin hwi
-  rw [integral_sub hwi hφi, integral_sub hwν hφν] at hsub
-  rw [integral_add hwi hφi, integral_add hwν hφν] at hadd
+  have hφi : Integrable φ μ := hwi.mono' hφ (by simpa [Real.norm_eq_abs] using habs)
+  have hsub := integral_mono_measure hmin
+    (habs.mono fun y hy ↦ sub_nonneg.2 ((le_abs_self (φ y)).trans hy)) (hwi.sub hφi)
+  have hadd := integral_mono_measure (f := fun y ↦ w y + φ y) hmin
+    (habs.mono fun y hy ↦ show 0 ≤ w y + φ y by
+      linarith [neg_abs_le (φ y)]) (hwi.add hφi)
+  have hφs := hφi.mono_measure hmin
+  have hws := hwi.mono_measure hmin
+  rw [integral_sub hwi hφi, integral_sub hws hφs] at hsub
+  rw [integral_add hwi hφi, integral_add hws hφs] at hadd
+  simp only [integral_smul_measure, ENNReal.toReal_ofReal hα, smul_eq_mul] at hsub hadd
   rw [abs_le]
-  constructor <;> nlinarith
+  constructor <;> linarith
 
-/-- Let `μ` and `τ` be probability measures with `α ν ≤ μ` and `α ν ≤ τ`, where `0 < α`.
-If `φ` is measurable, `|φ - a| ≤ w`, and `φ` and `w` are integrable for `μ` and `τ`, then
-`|∫ φ ∂μ - ∫ φ ∂τ|` is at most
+/-- Let `μ` and `τ` be probability measures with `α ν ≤ μ` and `α ν ≤ τ`, where `0 ≤ α`.
+For `φ` a.e. strongly measurable and `w` integrable for each measure, if `|φ - a| ≤ w` almost
+everywhere for each, then `|∫ φ ∂μ - ∫ φ ∂τ|` is at most
 `(∫ w ∂μ - α ∫ w ∂ν) + (∫ w ∂τ - α ∫ w ∂ν)`. -/
-theorem abs_integral_sub_integral_le_of_center_of_smul_le {μ τ ν : Measure E}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure τ] {α : ℝ} (hα : 0 < α)
+theorem abs_integral_sub_integral_le_of_smul_le_of_forall_abs_sub_le {μ τ ν : Measure E}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure τ] {α : ℝ} (hα : 0 ≤ α)
     (hx : ENNReal.ofReal α • ν ≤ μ) (hy : ENNReal.ofReal α • ν ≤ τ)
-    {φ w : E → ℝ} {a : ℝ} (hφ : Measurable φ) (ha : ∀ z, |φ z - a| ≤ w z)
-    (hφμ : Integrable φ μ) (hφτ : Integrable φ τ) (hwμ : Integrable w μ)
-    (hwτ : Integrable w τ) :
+    {φ w : E → ℝ} {a : ℝ} (hφμ : AEStronglyMeasurable φ μ) (hφτ : AEStronglyMeasurable φ τ)
+    (hwμ : Integrable w μ) (hwτ : Integrable w τ)
+    (haμ : ∀ᵐ z ∂μ, |φ z - a| ≤ w z) (haτ : ∀ᵐ z ∂τ, |φ z - a| ≤ w z) :
     |∫ z, φ z ∂μ - ∫ z, φ z ∂τ| ≤
       (∫ z, w z ∂μ - α * ∫ z, w z ∂ν) + (∫ z, w z ∂τ - α * ∫ z, w z ∂ν) := by
-  have hψ : Measurable fun z ↦ φ z - a := hφ.sub measurable_const
-  have hcx := abs_integral_sub_mul_integral_le_of_minorization hα hx hψ ha hwμ
-  have hcy := abs_integral_sub_mul_integral_le_of_minorization hα hy hψ ha hwτ
-  have hx' : ∫ z, φ z ∂μ - ∫ z, φ z ∂τ =
-      ∫ z, (φ z - a) ∂μ - ∫ z, (φ z - a) ∂τ := by
-    rw [integral_sub_const_of_isProbabilityMeasure hφμ,
-      integral_sub_const_of_isProbabilityMeasure hφτ]
-    ring
-  rw [hx']
-  have := abs_sub_le (∫ z, (φ z - a) ∂μ) (α * ∫ z, (φ z - a) ∂ν) (∫ z, (φ z - a) ∂τ)
-  have hcy' : |α * ∫ z, (φ z - a) ∂ν - ∫ z, (φ z - a) ∂τ| ≤
-      ∫ z, w z ∂τ - α * ∫ z, w z ∂ν := by rwa [abs_sub_comm]
-  linarith [hcx, hcy']
+  have hψμ : AEStronglyMeasurable (fun z ↦ φ z - a) μ := hφμ.sub aestronglyMeasurable_const
+  have hψτ : AEStronglyMeasurable (fun z ↦ φ z - a) τ := hφτ.sub aestronglyMeasurable_const
+  have hcx := abs_integral_sub_mul_integral_le_of_minorization hα hx hψμ haμ hwμ
+  have hcy := abs_integral_sub_mul_integral_le_of_minorization hα hy hψτ haτ hwτ
+  have hμ : Integrable φ μ :=
+    ((hwμ.mono' hψμ (by simpa [Real.norm_eq_abs] using haμ)).add (integrable_const a)).congr
+      (ae_of_all _ fun z ↦ sub_add_cancel (φ z) a)
+  have hτ : Integrable φ τ :=
+    ((hwτ.mono' hψτ (by simpa [Real.norm_eq_abs] using haτ)).add (integrable_const a)).congr
+      (ae_of_all _ fun z ↦ sub_add_cancel (φ z) a)
+  rw [integral_sub_const_of_isProbabilityMeasure hμ] at hcx
+  rw [integral_sub_const_of_isProbabilityMeasure hτ] at hcy
+  rw [← sub_sub_sub_cancel_right (∫ z, φ z ∂μ) (∫ z, φ z ∂τ) a]
+  rw [abs_sub_comm] at hcy
+  linarith [abs_sub_le ((∫ z, φ z ∂μ) - a) (α * ∫ z, (φ z - a) ∂ν) ((∫ z, φ z ∂τ) - a)]
 
 end MeasureTheory
 

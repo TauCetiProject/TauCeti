@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Kernel.Doeblin
+public import TauCeti.Probability.Kernel.Composition.Power
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Integral.Bind
@@ -30,7 +30,8 @@ for `π` with `∫ V ∂π ≤ C / (1 - ρ)`, and there are constants `c` and `r
 
 The proof uses the weight `d(x, y) = 2 + β V x + β V y`. This is the weighted distance
 `d_β(x, y) = 1_{x ≠ y} (2 + β V x + β V y)` of Hairer and Mattingly without the indicator
-`1_{x ≠ y}`; the two give the same Lipschitz condition, since both sides vanish when `x = y`.
+`1_{x ≠ y}`. They give the same Lipschitz condition, since `|φ x - φ y| = 0` when `x = y`
+and the condition holds on the diagonal for either weight.
 For a suitable `β > 0`, applying `P` contracts the Lipschitz constant of a function with respect
 to `d` by a factor `r < 1`. The laws `Pⁿ x` are then Cauchy uniformly over measurable sets, and
 the limit is the invariant probability.
@@ -76,61 +77,14 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- Some point lies in the sublevel set `{V ≤ R}`: otherwise the drift would force
-`inf V ≤ C / (1 - ρ) < R`. -/
-theorem Kernel.exists_le_of_drift (P : Kernel E E) [IsMarkovKernel P] {V : E → ℝ}
-    (hV : Measurable V)
-    (hV0 : ∀ x, 0 ≤ V x) {ρ C R : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ < 1) (hC : 0 ≤ C)
-    (hR : C / (1 - ρ) < R)
-    (hdrift : ∀ x, ∫⁻ y, ENNReal.ofReal (V y) ∂(P x) ≤ ENNReal.ofReal (ρ * V x + C))
-    [Nonempty E] : ∃ x, V x ≤ R := by
-  by_contra hcon
-  push Not at hcon
-  have hR0 : 0 < R := lt_of_le_of_lt (by positivity) hR
-  have hbdd : BddBelow (range V) := ⟨0, by rintro _ ⟨x, rfl⟩; exact hV0 x⟩
-  set m := sInf (range V)
-  have hm : R ≤ m := le_csInf (range_nonempty V) (by rintro _ ⟨x, rfl⟩; exact (hcon x).le)
-  have hne : (range V).Nonempty := range_nonempty V
-  have hCR : C < (1 - ρ) * R := by
-    rw [mul_comm]
-    exact (div_lt_iff₀ (by linarith)).1 hR
-  have hmC : C < (1 - ρ) * m := by nlinarith
-  obtain ⟨x, hx⟩ : ∃ x, V x < m + ((1 - ρ) * m - C) / 2 := by
-    obtain ⟨v, hv, hvm⟩ := exists_lt_of_csInf_lt hne (show m < m + ((1 - ρ) * m - C) / 2 by
-        linarith)
-    obtain ⟨x, rfl⟩ := hv
-    exact ⟨x, hvm⟩
-  have hint : m ≤ ∫ y, V y ∂(P x) := by
-    have hVi := Kernel.integrable_of_drift P hV hV0 hdrift x
-    have : ∫ _y, m ∂(P x) ≤ ∫ y, V y ∂(P x) :=
-      integral_mono (integrable_const _) hVi fun y ↦ csInf_le hbdd (mem_range_self y)
-    simpa [MeasureTheory.integral_const, probReal_univ] using this
-  have hdr := Kernel.integral_le_of_drift P hV hV0 hρ0 hC hdrift x
-  rcases hρ0.eq_or_lt with hρz | hρpos
-  · rw [← hρz] at hdr
-    nlinarith
-  · have hmx : ρ * V x < ρ * (m + ((1 - ρ) * m - C) / 2) :=
-      mul_lt_mul_of_pos_left hx hρpos
-    nlinarith
-
-end ProbabilityTheory
-
-namespace ProbabilityTheory
-
-variable {E : Type*} [MeasurableSpace E]
-
 /-- The auxiliary constant `K`: `C` itself when `C > 0`, and a small positive number otherwise. -/
 private noncomputable def harrisK (ρ C R : ℝ) : ℝ := if C = 0 then R * (1 - ρ) / 4 else C
-
-private theorem pos_of_two_mul_div_lt {ρ C R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C)
-    (hR : 2 * C / (1 - ρ) < R) : 0 < R :=
-  lt_of_le_of_lt (div_nonneg (by positivity) (by linarith)) hR
 
 private theorem harrisK_pos {ρ C R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C) (hR : 2 * C / (1 - ρ) < R) :
     0 < harrisK ρ C R := by
   unfold harrisK
   split_ifs with h
-  · have hR0 : 0 < R := pos_of_two_mul_div_lt hρ1 hC hR
+  · have hR0 : 0 < R := lt_of_le_of_lt (div_nonneg (by positivity) (sub_nonneg.mpr hρ1.le)) hR
     positivity
   · exact lt_of_le_of_ne hC (Ne.symm h)
 
@@ -139,16 +93,15 @@ private theorem le_harrisK {ρ C R : ℝ} (hρ1 : ρ < 1) (hR : 2 * C / (1 - ρ)
   unfold harrisK
   split_ifs with h
   · rw [h]
-    have hR0 : 0 < R := pos_of_two_mul_div_lt hρ1 (by rw [h]) hR
+    have hR0 : 0 < R := by simpa [h] using hR
     positivity
   · exact le_rfl
 
-private theorem harrisK_lt {ρ C R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C) (hR : 2 * C / (1 - ρ) < R) :
+private theorem harrisK_lt {ρ C R : ℝ} (hρ1 : ρ < 1) (hR : 2 * C / (1 - ρ) < R) :
     2 * harrisK ρ C R / (1 - ρ) < R := by
   unfold harrisK
   split_ifs with h
-  · rw [h] at *
-    have hR0 : 0 < R := pos_of_two_mul_div_lt hρ1 hC hR
+  · have hR0 : 0 < R := by simpa [h] using hR
     have h1 : 1 - ρ ≠ 0 := by linarith
     field_simp
     nlinarith
@@ -156,9 +109,10 @@ private theorem harrisK_lt {ρ C R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C) (hR : 2
 
 private theorem two_mul_harrisK_div_lt {ρ C R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C)
     (hR : 2 * C / (1 - ρ) < R) : 2 * harrisK ρ C R / R < 1 - ρ := by
-  have h := harrisK_lt hρ1 hC hR
+  have h := harrisK_lt hρ1 hR
   rw [div_lt_iff₀ (by linarith : 0 < 1 - ρ)] at h
-  rw [div_lt_iff₀ (pos_of_two_mul_div_lt hρ1 hC hR)]
+  have hR0 : 0 < R := lt_of_le_of_lt (div_nonneg (by positivity) (sub_nonneg.mpr hρ1.le)) hR
+  rw [div_lt_iff₀ hR0]
   linarith
 
 /-- The weight coefficient `β = α / (2K)`. -/
@@ -188,7 +142,7 @@ private theorem harrisBeta_mul_harrisK {ρ C α R : ℝ} (hρ1 : ρ < 1) (hC : 0
 private theorem harrisRate_lt_one {ρ C α R : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C)
     (hα : 0 < α) (hR : 2 * C / (1 - ρ) < R) : harrisRate ρ C α R < 1 := by
   have hβ := harrisBeta_pos hρ1 hC hα hR
-  have hR0 : 0 < R := pos_of_two_mul_div_lt hρ1 hC hR
+  have hR0 : 0 < R := lt_of_le_of_lt (div_nonneg (by positivity) (sub_nonneg.mpr hρ1.le)) hR
   unfold harrisRate
   refine max_lt (max_lt ?_ hρ1) ?_
   · linarith
@@ -223,7 +177,7 @@ private theorem harris_far_linear_le {ρ C α R s : ℝ} (hρ1 : ρ < 1) (hC : 0
   have hβ0 : 0 ≤ β := (harrisBeta_pos hρ1 hC hα hR).le
   have hK0 : 0 < K := harrisK_pos hρ1 hC hR
   set γ := (ρ + 2 * K / R + 1) / 2
-  have hR0 : 0 < R := pos_of_two_mul_div_lt hρ1 hC hR
+  have hR0 : 0 < R := lt_of_le_of_lt (div_nonneg (by positivity) (sub_nonneg.mpr hρ1.le)) hR
   have hgap : 2 * K ≤ (γ - ρ) * R := by
     have : γ - ρ = (2 * K / R + 1 - ρ) / 2 := by ring
     rw [this]
@@ -244,7 +198,7 @@ private theorem harris_far_linear_le {ρ C α R s : ℝ} (hρ1 : ρ < 1) (hC : 0
   nlinarith [hβ0]
 
 private theorem harris_far_le {ρ C α R L s : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ C)
-    (hα : 0 < α) (hR : 2 * C / (1 - ρ) < R) (hL : 0 ≤ L) (hs : R ≤ s) (hs0 : 0 ≤ s) :
+    (hα : 0 < α) (hR : 2 * C / (1 - ρ) < R) (hL : 0 ≤ L) (hs : R ≤ s) :
     L * (2 + harrisBeta ρ C α R * ρ * s + 2 * harrisBeta ρ C α R * harrisK ρ C R) ≤
       harrisRate ρ C α R * L * (2 + harrisBeta ρ C α R * s) := by
   set β := harrisBeta ρ C α R
@@ -252,7 +206,8 @@ private theorem harris_far_le {ρ C α R L s : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ 
   set r := harrisRate ρ C α R
   have hβ0 : 0 ≤ β := (harrisBeta_pos hρ1 hC hα hR).le
   set γ := (ρ + 2 * K / R + 1) / 2
-  have hR0 : 0 < R := pos_of_two_mul_div_lt hρ1 hC hR
+  have hR0 : 0 < R := lt_of_le_of_lt (div_nonneg (by positivity) (sub_nonneg.mpr hρ1.le)) hR
+  have hs0 : 0 ≤ s := hR0.le.trans hs
   have hγs : β * ρ * s + 2 * β * K ≤ β * γ * s := harris_far_linear_le hρ1 hC hα hR hs
   have hγ1 : γ ≤ 1 := by
     have := two_mul_harrisK_div_lt hρ1 hC hR
@@ -262,7 +217,7 @@ private theorem harris_far_le {ρ C α R L s : ℝ} (hρ1 : ρ < 1) (hC : 0 ≤ 
     have hr : (2 + R * β * γ) / (2 + R * β) ≤ r := by
       simp only [r, harrisRate, γ, β, K]
       exact le_max_right _ _
-    have hden : 0 < 2 + β * s := by nlinarith
+    have hden : 0 < 2 + β * s := by linarith [mul_nonneg hβ0 hs0]
     have hdenR : 0 < 2 + R * β := by positivity
     -- decreasing ratio
     have hratio : (2 + β * γ * s) / (2 + β * s) ≤
@@ -304,15 +259,6 @@ private theorem harris_near_le {ρ C α R L : ℝ} (hL : 0 ≤ L)
   nlinarith [mul_nonneg hL (sub_nonneg.2 hr1),
     mul_nonneg (mul_nonneg hL hβ0) (mul_nonneg (sub_nonneg.2 hrρ) hs0)]
 
-/-- For a probability measure `μ` and an integrable function `V`,
-`∫ L * (1 + β * V) ∂μ = L + L * β * ∫ V ∂μ`. -/
-private theorem integral_mul_one_add_mul {μ : Measure E} [IsProbabilityMeasure μ] {V : E → ℝ}
-    (hVi : Integrable V μ) (β L : ℝ) :
-    ∫ u, L * (1 + β * V u) ∂μ = L + L * β * ∫ u, V u ∂μ := by
-  rw [integral_const_mul, integral_add (integrable_const 1) (hVi.const_mul β),
-    MeasureTheory.integral_const, probReal_univ, one_smul, integral_const_mul]
-  ring
-
 private theorem integral_harrisDist {μ : Measure E} [IsProbabilityMeasure μ] {V : E → ℝ}
     (hVi : Integrable V μ) (β L : ℝ) (x : E) :
     ∫ y, L * harrisDist β V x y ∂μ = L * (2 + β * V x + β * ∫ y, V y ∂μ) := by
@@ -338,6 +284,12 @@ private theorem abs_integral_sub_integral_le_harrisRate (P : Kernel E E) [IsMark
   have hβ0 : 0 ≤ β := (harrisBeta_pos hρ1 hC hα hR).le
   have hCK : C ≤ K := le_harrisK hρ1 hR
   let w : E → ℝ := fun z ↦ L * (1 + β * V z)
+  have hw_int (μ : Measure E) [IsProbabilityMeasure μ] (h : Integrable V μ) :
+      ∫ u, w u ∂μ = L + L * β * ∫ u, V u ∂μ := by
+    simp only [w]
+    rw [integral_const_mul,
+      integral_add (integrable_const 1) (h.const_mul β), integral_const_mul]
+    simp [mul_add, mul_assoc]
   have hlipw : ∀ u v, |φ u - φ v| ≤ w u + w v := fun u v ↦ by
     have huv := hlip u v
     simp only [harrisDist] at huv
@@ -349,10 +301,11 @@ private theorem abs_integral_sub_integral_le_harrisRate (P : Kernel E E) [IsMark
     (integrable_const L).add ((hVi z).const_mul (L * β)) |>.congr (ae_of_all _ fun u ↦ by
       simp only [w, Pi.add_apply]; ring)
   have hφi : ∀ z, Integrable φ (P z) := fun z ↦
-    integrable_of_forall_abs_sub_le_add hφ (hwi z) x hlipw
+    integrable_of_ae_abs_sub_le_add hφ.aestronglyMeasurable (hwi z) x
+      (ae_of_all _ fun u ↦ hlipw u x)
   have hwint : ∀ z, ∫ u, w u ∂(P z) ≤ L * (1 + β * (ρ * V z + C)) := by
     intro z
-    rw [show (∫ u, w u ∂(P z)) = _ from integral_mul_one_add_mul (hVi z) β L]
+    rw [hw_int _ (hVi z)]
     have hmul : L * β * ∫ u, V u ∂(P z) ≤ L * β * (ρ * V z + C) :=
       mul_le_mul_of_nonneg_left (Kernel.integral_le_of_drift P hV hV0 hρ0 hC hdrift z)
         (mul_nonneg hL hβ0)
@@ -361,11 +314,12 @@ private theorem abs_integral_sub_integral_le_harrisRate (P : Kernel E E) [IsMark
   · -- far case
     have hdiff : |∫ z, φ z ∂(P x) - ∫ z, φ z ∂(P y)| ≤
         ∫ z, w z ∂(P x) + ∫ z, w z ∂(P y) :=
-      abs_integral_sub_integral_le_add_of_center (hφi x) (hφi y) (hwi x) (hwi y) ha
+      abs_integral_sub_integral_le_add_of_forall_abs_sub_le (hφi x) (hφi y)
+        (hwi x) (hwi y) (ae_of_all _ ha) (ae_of_all _ ha)
     have hsum : ∫ z, w z ∂(P x) + ∫ z, w z ∂(P y) ≤
         L * (2 + β * ρ * (V x + V y) + 2 * β * K) := by
       nlinarith [hwint x, hwint y, mul_le_mul_of_nonneg_left hCK (mul_nonneg hL hβ0)]
-    have := harris_far_le hρ1 hC hα hR hL hs (add_nonneg (hV0 x) (hV0 y))
+    have := harris_far_le hρ1 hC hα hR hL hs
     refine (hdiff.trans hsum).trans (this.trans_eq ?_)
     simp only [β, harrisDist]; ring
   · -- near case
@@ -373,10 +327,11 @@ private theorem abs_integral_sub_integral_le_harrisRate (P : Kernel E E) [IsMark
       ⟨by linarith [hV0 x, hV0 y], by linarith [hV0 x, hV0 y]⟩
     have hνV : Integrable V ν :=
       integrable_of_ofReal_smul_le hα (hmin x hxR) (hVi x)
-    have hdiff := abs_integral_sub_integral_le_of_center_of_smul_le hα (hmin x hxR)
-      (hmin y hyR) hφ ha (hφi x) (hφi y) (hwi x) (hwi y)
+    have hdiff := abs_integral_sub_integral_le_of_smul_le_of_forall_abs_sub_le
+      hα.le (hmin x hxR) (hmin y hyR) hφ.aestronglyMeasurable hφ.aestronglyMeasurable
+      (hwi x) (hwi y) (ae_of_all _ ha) (ae_of_all _ ha)
     have hνwge : L ≤ ∫ z, w z ∂ν := by
-      rw [show (∫ z, w z ∂ν) = _ from integral_mul_one_add_mul hνV β L]
+      rw [hw_int ν hνV]
       have : 0 ≤ L * β * ∫ z, V z ∂ν :=
         mul_nonneg (mul_nonneg hL hβ0) (integral_nonneg hV0)
       linarith
@@ -406,10 +361,7 @@ theorem Kernel.integrable_and_integral_pow_le_of_drift (P : Kernel E E) [IsMarko
   | zero =>
     rw [pow_zero, Kernel.one_apply]
     constructor
-    · refine ⟨hV.aestronglyMeasurable, ?_⟩
-      rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ hV0)]
-      rw [lintegral_dirac' x hV.ennreal_ofReal]
-      exact ENNReal.ofReal_lt_top
+    · exact integrable_dirac' hV.stronglyMeasurable (by simp)
     · rw [integral_dirac' V x hV.stronglyMeasurable, pow_zero, one_mul]
       linarith
   | succ n ih =>
@@ -417,17 +369,15 @@ theorem Kernel.integrable_and_integral_pow_le_of_drift (P : Kernel E E) [IsMarko
       rw [pow_succ', Kernel.mul_def, Kernel.comp_apply]
     have hsucc : Integrable V ((P ^ (n + 1)) x) := by
       rw [heq]
-      refine ⟨hV.aestronglyMeasurable, ?_⟩
-      rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ hV0),
-        Measure.lintegral_bind P.aemeasurable hV.ennreal_ofReal.aemeasurable]
-      have hlin : Integrable (fun z ↦ ρ * V z + C) ((P ^ n) x) :=
-        (ih.1.const_mul ρ).add (integrable_const C)
-      calc ∫⁻ z, ∫⁻ y, ENNReal.ofReal (V y) ∂(P z) ∂((P ^ n) x)
-          ≤ ∫⁻ z, ENNReal.ofReal (ρ * V z + C) ∂((P ^ n) x) := lintegral_mono hdrift
-        _ < ∞ := by
-          rw [← ofReal_integral_eq_lintegral_ofReal hlin
-            (ae_of_all _ fun z ↦ add_nonneg (mul_nonneg hρ0 (hV0 z)) hC)]
-          exact ENNReal.ofReal_lt_top
+      have hnonneg : ∀ z, 0 ≤ ∫ y, V y ∂(P z) := fun _ ↦ integral_nonneg hV0
+      refine (Measure.integrable_bind_iff P.aemeasurable hV.aestronglyMeasurable).2
+        ⟨ae_of_all _ (P.integrable_of_drift hV hV0 hdrift), ?_⟩
+      simp only [Real.norm_eq_abs, abs_of_nonneg (hV0 _)]
+      refine integrable_of_abs_le_linear ih.1
+        (hV.stronglyMeasurable.integral_kernel (κ := P)).aestronglyMeasurable
+        (a := C) (b := ρ) (ae_of_all _ fun z ↦ ?_)
+      rw [abs_of_nonneg (hnonneg z), add_comm C]
+      exact P.integral_le_of_drift hV hV0 hρ0 hC hdrift z
     refine ⟨hsucc, ?_⟩
     have hb : Integrable V (((P ^ n) x).bind P) := by rwa [← heq]
     have hout := Measure.integrable_integral_bind P.aemeasurable hb
@@ -482,7 +432,8 @@ private theorem abs_integral_pow_sub_integral_pow_le (P : Kernel E E) [IsMarkovK
           simpa using abs_add_le (φ y - φ v) (φ v)
         simp only [harrisDist] at h1
         nlinarith
-      exact Kernel.integral_comp (integrable_of_abs_le_linear hi hφ hbound)
+      exact Kernel.integral_comp
+        (integrable_of_abs_le_linear hi hφ.aestronglyMeasurable (ae_of_all _ hbound))
     rw [hleft x, hleft y]
     refine hstep.trans_eq ?_
     rw [pow_succ]
@@ -558,11 +509,13 @@ private theorem abs_pow_apply_real_sub_pow_add_le_harris (P : Kernel E E) [IsMar
   let L := harrisRate ρ C α R ^ n * (1 / 2)
   have hL : 0 ≤ L := mul_nonneg (pow_nonneg hr n) (by norm_num)
   calc |((P ^ n) x₀).real A - ∫ y, ((P ^ n) y).real A ∂((P ^ k) x₀)|
-      ≤ ∫ y, L * harrisDist (harrisBeta ρ C α R) V x₀ y ∂((P ^ k) x₀) :=
-        abs_sub_integral_le_integral_of_forall (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA)
-          (integrable_harrisDist hVint _ _ _)
-          (fun y ↦ abs_pow_apply_real_sub_le_harris P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR hdrift
-              hmin hA n x₀ y)
+      ≤ ∫ y, L * harrisDist (harrisBeta ρ C α R) V x₀ y ∂((P ^ k) x₀) := by
+          simpa only [Real.norm_eq_abs] using
+            norm_sub_integral_le_integral_of_ae_le (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA)
+              (integrable_harrisDist hVint _ _ _) (ae_of_all _ fun y ↦ by
+                simpa only [Real.norm_eq_abs] using
+                  abs_pow_apply_real_sub_le_harris P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR hdrift
+                    hmin hA n x₀ y)
     _ = L * (2 + harrisBeta ρ C α R * V x₀ +
           harrisBeta ρ C α R * ∫ y, V y ∂((P ^ k) x₀)) := integral_harrisDist hVint _ _ _
     _ ≤ L * (2 + harrisBeta ρ C α R * V x₀ +
@@ -607,7 +560,8 @@ theorem Kernel.integrable_and_integral_le_of_drift_of_invariant (P : Kernel E E)
     Integrable V π ∧ ∫ y, V y ∂π ≤ C / (1 - ρ) := by
   set B := C / (1 - ρ)
   have hB : 0 ≤ B := div_nonneg hC (by linarith)
-  refine integrable_and_integral_le_of_forall_integral_min_le hV hV0 fun N ↦ ?_
+  refine integrable_and_integral_le_of_forall_integral_min_le hV.aestronglyMeasurable
+    (ae_of_all _ hV0) fun N ↦ ?_
   let W : E → ℝ := fun y ↦ min (V y) (N : ℝ)
   have hW : Measurable W := hV.min measurable_const
   have hW0 : ∀ y, 0 ≤ W y := fun y ↦ le_min (hV0 y) (Nat.cast_nonneg N)
@@ -699,12 +653,12 @@ private theorem integrable_integral_pow_of_abs_le_one_add (P : Kernel E E) [IsMa
     (hf : Measurable f) (hfb : ∀ x, |f x| ≤ 1 + V x) (n : ℕ) :
     Integrable (fun z ↦ ∫ y, f y ∂((P ^ n) z)) π := by
   refine integrable_of_abs_le_linear hπV
-    (hf.stronglyMeasurable.integral_kernel (κ := P ^ n)).measurable
-    (a := 1 + C / (1 - ρ)) (b := 1) ?_
-  intro z
+    (hf.stronglyMeasurable.integral_kernel (κ := P ^ n)).aestronglyMeasurable
+    (a := 1 + C / (1 - ρ)) (b := 1) (ae_of_all _ fun z ↦ ?_)
   have hdz := integrable_and_integral_pow_le_of_drift P hV hV0 hρ0 hρ1 hC hdrift n z
   have hfz : Integrable f ((P ^ n) z) :=
-    integrable_of_abs_le_linear hdz.1 hf (a := 1) (b := 1) fun y ↦ by simpa using hfb y
+    integrable_of_abs_le_linear hdz.1 hf.aestronglyMeasurable (a := 1) (b := 1)
+        (ae_of_all _ fun y ↦ by simpa using hfb y)
   have hsum : Integrable (fun y ↦ 1 + V y) ((P ^ n) z) :=
     (integrable_const 1).add hdz.1
   calc |∫ y, f y ∂((P ^ n) z)| ≤ ∫ y, |f y| ∂((P ^ n) z) := abs_integral_le_integral_abs
@@ -767,7 +721,8 @@ private theorem abs_integral_pow_sub_invariant_le_harris (P : Kernel E E) [IsMar
   have hbind : π.bind ((P ^ n : Kernel E E)) = π := hπ.pow_comp n
   have hstat : ∫ y, f y ∂π = ∫ z, ∫ y, f y ∂((P ^ n) z) ∂π := by
     have hfπ : Integrable f π :=
-      integrable_of_abs_le_linear hπV.1 hf (a := 1) (b := 1) fun y ↦ by simpa using hfb y
+      integrable_of_abs_le_linear hπV.1 hf.aestronglyMeasurable (a := 1) (b := 1)
+        (ae_of_all _ fun y ↦ by simpa using hfb y)
     have := Measure.integral_bind (μ := π) (P ^ n).aemeasurable (f := f) (by rw [hbind]; exact hfπ)
     rwa [hbind] at this
   let M := harrisRate ρ C α R ^ n * L
@@ -776,10 +731,13 @@ private theorem abs_integral_pow_sub_invariant_le_harris (P : Kernel E E) [IsMar
   -- Average the iterated contraction against the invariant probability.
   rw [hstat]
   calc |∫ y, f y ∂((P ^ n) x) - ∫ z, ∫ y, f y ∂((P ^ n) z) ∂π|
-      ≤ ∫ z, M * harrisDist β V x z ∂π :=
-        abs_sub_integral_le_integral_of_forall houter (integrable_harrisDist hπV.1 _ _ _)
-          (fun z ↦ abs_integral_pow_sub_integral_pow_le P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR
-              hdrift hmin hf hL hlip n x z)
+      ≤ ∫ z, M * harrisDist β V x z ∂π := by
+          simpa only [Real.norm_eq_abs] using
+            norm_sub_integral_le_integral_of_ae_le houter
+              (integrable_harrisDist hπV.1 _ _ _) (ae_of_all _ fun z ↦ by
+                simpa only [Real.norm_eq_abs] using
+                  abs_integral_pow_sub_integral_pow_le P (ν := ν) hV hV0 hρ0 hρ1 hC hα hR
+                    hdrift hmin hf hL hlip n x z)
     _ = M * (2 + β * V x + β * ∫ z, V z ∂π) := integral_harrisDist hπV.1 _ _ _
     _ ≤ (L * (2 + β + β * (C / (1 - ρ)))) * harrisRate ρ C α R ^ n * (1 + V x) :=
         harris_average_le (B := C / (1 - ρ)) hβ hL hr hB (hV0 x) hπV.2 n
@@ -794,9 +752,7 @@ theorem Kernel.existsUnique_invariant_probability_of_drift (P : Kernel E E) [IsM
     (hmin : ∀ x, V x ≤ R → ENNReal.ofReal α • ν ≤ P x) :
     ∃! π : Measure E, IsProbabilityMeasure π ∧ P.Invariant π := by
   have hof (t : ℝ) : ENNReal.ofReal (max t 0) = ENNReal.ofReal t := by
-    rcases le_total t 0 with ht | ht
-    · rw [max_eq_right ht, ENNReal.ofReal_of_nonpos ht, ENNReal.ofReal_zero]
-    · rw [max_eq_left ht]
+    rw [ENNReal.ofReal_max, ENNReal.ofReal_zero, max_eq_left zero_le]
   refine harris_exists P (ν := ν) (V := fun x ↦ max (V x) 0) (hV.max measurable_const)
     (fun x ↦ le_max_right _ _) hρ0 hρ1 hC hα hR (fun x ↦ ?_)
     (fun x hx ↦ hmin x ((le_max_left _ _).trans hx))
@@ -805,10 +761,10 @@ theorem Kernel.existsUnique_invariant_probability_of_drift (P : Kernel E E) [IsM
     (add_le_add (mul_le_mul_of_nonneg_left (le_max_left _ _) hρ0) le_rfl))
 
 universe u in
-/-- **Harris's ergodic theorem**, convergence rate: under the assumptions of Harris's theorem,
-the iterates of the kernel converge geometrically to any invariant probability, for every
-function bounded in absolute value by one plus the Lyapunov function. The constants depend
-only on the drift and minorization parameters. -/
+/-- **Harris's ergodic theorem**, convergence rate: if moreover `V` is nonnegative, there are
+`c` and `0 ≤ r < 1` depending only on `ρ`, `C`, `α` and `R` such that
+`|∫ f ∂(Pⁿ x) - ∫ f ∂π| ≤ c rⁿ (1 + V x)` for every invariant probability `π` and every
+measurable `f` with `|f| ≤ 1 + V`. -/
 theorem exists_abs_integral_pow_sub_integral_le_of_drift {ρ C α R : ℝ} (hρ0 : 0 ≤ ρ)
     (hρ1 : ρ < 1) (hC : 0 ≤ C) (hα : 0 < α) (hR : 2 * C / (1 - ρ) < R) :
     ∃ c r : ℝ, 0 ≤ r ∧ r < 1 ∧

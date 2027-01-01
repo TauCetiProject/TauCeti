@@ -10,7 +10,7 @@ public import Mathlib.Probability.Kernel.Composition.Comp
 public import TauCeti.Probability.Kernel.Composition.Power
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 import TauCeti.MeasureTheory.Integral.Bochner.Domination
-import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
+import TauCeti.MeasureTheory.Measure.Smul
 import Mathlib.Probability.Kernel.Integral
 import TauCeti.Probability.Kernel.Composition.TotalVariation
 import TauCeti.MeasureTheory.Integral.Bind
@@ -37,13 +37,14 @@ factor `1 - α`, so the laws `Pⁿ x` form such a Cauchy sequence.
 
 * M. Hairer, J. C. Mattingly, *Yet another look at Harris' ergodic theorem for Markov chains*,
   Seminar on Stochastic Analysis, Random Fields and Applications VI, Progr. Probab. 63 (2011),
-  109–117, Theorem 1.2.
+  109–117, Theorem 1.2 (Harris’s theorem). Uniform minorization is its special case
+  `V = 0`. The explicit rate `(1 - α)ⁿ` is proved directly here.
 -/
 
 public section
 
 open MeasureTheory Set Filter Topology
-open ProbabilityTheory.Kernel TauCeti
+open ProbabilityTheory.Kernel
 open scoped ENNReal
 
 namespace ProbabilityTheory
@@ -64,7 +65,7 @@ theorem Kernel.tvDist_div_two_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKer
 /-- Under Doeblin's minorization, one step of the kernel contracts the oscillation of a bounded
 measurable function by the factor `1 - α`. -/
 theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 < α)
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
     (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {φ : E → ℝ} (hφ : Measurable φ) {K : ℝ}
     (hK : ∀ y, |φ y| ≤ K) (x x' : E) :
     |∫ y, φ y ∂(P x) - ∫ y, φ y ∂(P x')| ≤
@@ -75,7 +76,7 @@ theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le (P : Kernel E E) [
     ⟨-K, by rintro _ ⟨y, rfl⟩; exact (abs_le.1 (hK y)).1⟩
   have hbound : ∀ y, φ y ∈ Icc (sInf (range φ)) (sSup (range φ)) :=
     fun y ↦ ⟨csInf_le hbddB (mem_range_self y), le_csSup hbddA (mem_range_self y)⟩
-  have hrow := tvDist_div_two_le_of_forall_smul_le P hα.le hmin x x'
+  have hrow := tvDist_div_two_le_of_forall_smul_le P hα hmin x x'
   calc |∫ y, φ y ∂(P x) - ∫ y, φ y ∂(P x')|
       ≤ (sSup (range φ) - sInf (range φ)) * (tvDist (P x) (P x') / 2) :=
         abs_integral_sub_integral_le_mul_tvDist_div_two (by simp)
@@ -85,10 +86,10 @@ theorem Kernel.abs_integral_sub_integral_le_of_forall_smul_le (P : Kernel E E) [
         mul_le_mul_of_nonneg_left hrow (sub_nonneg.2 ((hbound x).1.trans (hbound x).2))
     _ = (1 - α) * (sSup (range φ) - sInf (range φ)) := mul_comm _ _
 
-/-- Under Doeblin's minorization `α ν ≤ P x` for all `x`, where `0 < α` and `ν` is a probability
+/-- Under Doeblin's minorization `α ν ≤ P x` for all `x`, where `0 ≤ α` and `ν` is a probability
 measure, `|Pⁿ(x, A) - Pⁿ(x', A)| ≤ (1 - α)ⁿ` for every measurable set `A`. -/
 theorem Kernel.abs_pow_apply_real_sub_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 < α)
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
     (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {A : Set E} (hA : MeasurableSet A) (n : ℕ)
     (x x' : E) :
     |((P ^ n) x).real A - ((P ^ n) x').real A| ≤ (1 - α) ^ n := by
@@ -103,7 +104,7 @@ theorem Kernel.abs_pow_apply_real_sub_le_of_forall_smul_le (P : Kernel E E) [IsM
   | succ n ih =>
     let φ : E → ℝ := fun y ↦ ((P ^ n) y).real A
     have hφ : Measurable φ := (Kernel.measurable_coe _ hA).ennreal_toReal
-    have hrow := tvDist_div_two_le_of_forall_smul_le P hα.le hmin x x'
+    have hrow := tvDist_div_two_le_of_forall_smul_le P hα hmin x x'
     have hstepreal (z : E) :
         ((P ^ (n + 1)) z).real A = ∫ y, ((P ^ n) y).real A ∂(P z) := by
       rw [pow_succ, Kernel.mul_def, Kernel.comp_apply,
@@ -119,37 +120,57 @@ theorem Kernel.abs_pow_apply_real_sub_le_of_forall_smul_le (P : Kernel E E) [IsM
       _ ≤ (1 - α) ^ n * (1 - α) := mul_le_mul_of_nonneg_left hrow hpow
       _ = (1 - α) ^ (n + 1) := by ring
 
-/-- The laws `Pⁿ x₀` are Cauchy uniformly over measurable sets, at rate `(1 - α)ⁿ`. -/
+/-- Under uniform minorization, the `n`-step laws of any two initial probabilities differ
+on every measurable set by at most `(1 - α)ⁿ`. -/
+theorem Kernel.abs_pow_comp_measureReal_sub_pow_comp_measureReal_le_of_forall_smul_le
+    (P : Kernel E E) [IsMarkovKernel P]
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
+    (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) (μ μ' : Measure E)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure μ'] (n : ℕ) {A : Set E}
+    (hA : MeasurableSet A) :
+    |((P ^ n) ∘ₘ μ).real A - ((P ^ n) ∘ₘ μ').real A| ≤ (1 - α) ^ n := by
+  rw [Measure.bind_apply_real (P ^ n).aemeasurable hA (ae_of_all _ fun _ ↦ measure_ne_top _ _),
+    Measure.bind_apply_real (P ^ n).aemeasurable hA (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
+  rw [abs_sub_comm]
+  have hg (m : Measure E) [IsProbabilityMeasure m] :
+      Integrable (fun y ↦ ((P ^ n) y).real A) m := Kernel.IsMarkovKernel.integrable _ (P ^ n) hA
+  have hb (x : E) : |((P ^ n) x).real A - ∫ y, ((P ^ n) y).real A ∂μ'| ≤ (1 - α) ^ n := by
+    simpa [Real.norm_eq_abs] using
+      norm_sub_integral_le_integral_of_ae_le (hg μ') (integrable_const ((1 - α) ^ n))
+        (a := ((P ^ n) x).real A) (ae_of_all _ fun y ↦ by
+          simpa only [Real.norm_eq_abs] using P.abs_pow_apply_real_sub_le_of_forall_smul_le
+            hα hmin hA n x y)
+  simpa [Real.norm_eq_abs] using
+    norm_sub_integral_le_integral_of_ae_le (hg μ) (integrable_const ((1 - α) ^ n))
+      (a := ∫ y, ((P ^ n) y).real A ∂μ') (ae_of_all _ fun x ↦ by
+        simpa only [Real.norm_eq_abs, abs_sub_comm] using hb x)
+
+/-- Under Doeblin's minorization `α ν ≤ P x` for all `x`, the laws `Pⁿ x₀` satisfy
+`|Pⁿ(x₀, A) - Pⁿ⁺ᵏ(x₀, A)| ≤ (1 - α)ⁿ` on each measurable set `A`. -/
 theorem Kernel.abs_pow_apply_real_sub_pow_add_le_of_forall_smul_le
     (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 < α)
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
     (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {A : Set E} (hA : MeasurableSet A) (n k : ℕ)
     (x₀ : E) :
     |((P ^ n) x₀).real A - ((P ^ (n + k)) x₀).real A| ≤ (1 - α) ^ n := by
-  rw [Kernel.pow_add, Kernel.comp_apply,
-    Measure.bind_apply_real (P ^ n).aemeasurable hA (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
-  have hb := abs_sub_integral_le_integral_of_forall (μ := (P ^ k) x₀)
-    (a := ((P ^ n) x₀).real A) (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA)
-    (integrable_const ((1 - α) ^ n))
-    (fun y ↦ abs_pow_apply_real_sub_le_of_forall_smul_le P hα hmin hA n x₀ y)
-  simpa using hb
+  have hb := P.abs_pow_comp_measureReal_sub_pow_comp_measureReal_le_of_forall_smul_le
+    hα hmin (Measure.dirac x₀) ((P ^ k) x₀) n hA
+  rw [Kernel.pow_add, Kernel.comp_apply]
+  -- Integration of a kernel against a measure is its bind with that measure.
+  change |((P ^ n) x₀).real A - ((P ^ n) ∘ₘ (P ^ k) x₀).real A| ≤ _
+  simpa only [Measure.dirac_bind (P ^ n).measurable] using hb
 
 /-- Under Doeblin's minorization, the `n`-step law of every starting point is within
 `(1 - α)ⁿ` of the invariant probability on every measurable set. -/
 theorem Kernel.abs_pow_apply_real_sub_invariant_le_of_forall_smul_le
     (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 < α)
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
     (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {π : Measure E} [IsProbabilityMeasure π]
     (hπ : P.Invariant π) {A : Set E} (hA : MeasurableSet A) (n : ℕ) (x : E) :
     |((P ^ n) x).real A - π.real A| ≤ (1 - α) ^ n := by
-  have hπpow : π.real A = ∫ z, ((P ^ n) z).real A ∂π := by
-    rw [← Measure.bind_apply_real (P ^ n).aemeasurable hA
-      (ae_of_all _ fun _ ↦ measure_ne_top _ _), hπ.pow_comp n]
-  rw [hπpow]
-  have hb := abs_sub_integral_le_integral_of_forall (μ := π) (a := ((P ^ n) x).real A)
-    (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA) (integrable_const ((1 - α) ^ n))
-    (fun z ↦ abs_pow_apply_real_sub_le_of_forall_smul_le P hα hmin hA n x z)
-  simpa using hb
+  simpa only [Measure.dirac_bind (P ^ n).measurable, hπ.pow_comp n] using
+    P.abs_pow_comp_measureReal_sub_pow_comp_measureReal_le_of_forall_smul_le
+      hα hmin (Measure.dirac x) π n hA
 
 /-- **Doeblin's theorem**, existence and uniqueness: a Markov kernel minorized everywhere by
 `α ν`, with `0 < α` and `ν` a probability measure, has exactly one invariant probability. -/
@@ -164,40 +185,32 @@ theorem Kernel.existsUnique_invariant_probability_of_forall_smul_le
       (sub_nonneg.2 (le_one_of_ofReal_smul_le (hmin x₀))) (by linarith)
   obtain ⟨π, hπprob, hinv, _⟩ := P.exists_invariant_probability_of_forall_abs_pow_apply_real_sub_le
     (x := x₀) hgeom (fun n k A hA ↦ abs_pow_apply_real_sub_pow_add_le_of_forall_smul_le
-      P hα hmin hA n k x₀)
+      P hα.le hmin hA n k x₀)
   have := hπprob
   refine ⟨π, ⟨hπprob, hinv⟩, ?_⟩
   rintro π' ⟨hπ'prob, hπ'inv⟩
   have := hπ'prob
   exact P.eq_of_invariant_of_forall_abs_pow_apply_real_sub_le hπ'inv (fun _ ↦ hgeom)
-    (fun x n A hA ↦ abs_pow_apply_real_sub_invariant_le_of_forall_smul_le P hα hmin hinv hA n x)
+    (fun x n A hA ↦
+      abs_pow_apply_real_sub_invariant_le_of_forall_smul_le P hα.le hmin hinv hA n x)
 
 /-- **Doeblin's theorem**, geometric convergence: for every invariant probability `π` and every
 probability measure `μ`, every `n`
 and every measurable set `A`, `|(μ Pⁿ) A - π A| ≤ (1 - α)ⁿ`. -/
 theorem Kernel.abs_pow_comp_measureReal_sub_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 < α)
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
     (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {π : Measure E} [IsProbabilityMeasure π]
     (hπ : P.Invariant π) (μ : Measure E) [IsProbabilityMeasure μ] (n : ℕ) {A : Set E}
     (hA : MeasurableSet A) :
     |((P ^ n) ∘ₘ μ).real A - π.real A| ≤ (1 - α) ^ n := by
-  rw [abs_sub_comm]
-  -- Composition of a measure with a kernel is the bind of the kernel.
-  change |π.real A - (μ.bind (P ^ n)).real A| ≤ _
-  rw [Measure.bind_apply_real (P ^ n).aemeasurable hA
-    (ae_of_all _ fun _ ↦ measure_ne_top _ _)]
-  have hb := abs_sub_integral_le_integral_of_forall (μ := μ) (a := π.real A)
-    (Kernel.IsMarkovKernel.integrable _ (P ^ n) hA) (integrable_const ((1 - α) ^ n))
-    (fun x ↦ by
-      rw [abs_sub_comm]
-      exact abs_pow_apply_real_sub_invariant_le_of_forall_smul_le P hα hmin hπ hA n x)
-  simpa using hb
+  simpa only [hπ.pow_comp n] using
+    P.abs_pow_comp_measureReal_sub_pow_comp_measureReal_le_of_forall_smul_le hα hmin μ π n hA
 
 /-- **Doeblin's theorem**, geometric convergence in total variation: for every invariant
 probability `π` and every probability measure `μ`, every `n` satisfies
 `tvDist (μ Pⁿ) π ≤ 2 * (1 - α)ⁿ`. -/
 theorem Kernel.tvDist_pow_comp_le_of_forall_smul_le (P : Kernel E E) [IsMarkovKernel P]
-    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 < α)
+    {ν : Measure E} [IsProbabilityMeasure ν] {α : ℝ} (hα : 0 ≤ α)
     (hmin : ∀ x, ENNReal.ofReal α • ν ≤ P x) {π : Measure E} [IsProbabilityMeasure π]
     (hπ : P.Invariant π) (μ : Measure E) [IsProbabilityMeasure μ] (n : ℕ) :
     tvDist ((P ^ n) ∘ₘ μ) π ≤ 2 * (1 - α) ^ n := by
