@@ -170,11 +170,11 @@ private theorem exists_det_mul_sub_mem (f x : Fin n → R) (A : Matrix (Fin n) (
       (L.f k).hom (((koszulComplex.map Aᵀ.mulVecLin hg).f k).hom z) - y • z := rfl
   have hcomm : D ≫ Q.π = 0 := by
     refine HomologicalComplex.to_single_hom_ext (ModuleCat.hom_ext (LinearMap.ext fun z ↦ ?_))
-    have hz : ((koszulComplex.map Aᵀ.mulVecLin hg).f 0).hom z = z := by
-      rw [koszulComplex.map_f_zero]
-      -- The identity of `⋀⁰ Rᵐ⁺¹` applied to `z`. `ModuleCat.hom_id` does not rewrite here, because
-      -- `z` is an element of `⋀⁰ Rᵐ⁺¹` only after unfolding `Q.complex`.
-      rfl
+    -- `⋀⁰ Aᵀ` is the identity, as `exteriorPower.zeroEquiv` is natural. `map_f_hom_apply` is
+    -- applied as a term: `z` is an element of `⋀⁰ Rᵐ⁺¹` only after unfolding `Q.complex`.
+    have hz : ((koszulComplex.map Aᵀ.mulVecLin hg).f 0).hom z = z :=
+      (koszulComplex.map_f_hom_apply _ hg 0 z).trans ((exteriorPower.zeroEquiv R _).injective
+        (LinearMap.congr_fun (exteriorPower.zeroEquiv_naturality _) z))
     rw [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply, hD, map_sub, map_smul,
       hz, HomologicalComplex.zero_f, ModuleCat.hom_zero, LinearMap.zero_apply]
     exact sub_eq_zero.2 (hL z)
@@ -185,12 +185,8 @@ private theorem exists_det_mul_sub_mem (f x : Fin n → R) (A : Matrix (Fin n) (
   have heω : b.exteriorPowerTopEquiv ω = 1 := by
     simp [ω, Module.Basis.exteriorPowerTopEquiv_apply_ιMulti, Module.Basis.det_self]
   have hmap : ((koszulComplex.map Aᵀ.mulVecLin hg).f (m + 1)).hom ω = A.det • ω := by
-    rw [koszulComplex.map_f]
-    -- Remove `ModuleCat.ofHom`: `ModuleCat.hom_ofHom` does not rewrite here, because the terms of
-    -- `koszulComplex` are only definitionally the exterior powers.
-    change exteriorPower.map (m + 1) Aᵀ.mulVecLin ω = _
-    rw [b.map_exteriorPower_top_eq_det_smul, LinearMap.smul_apply, LinearMap.id_apply,
-      Matrix.det_mulVecLin, Matrix.det_transpose]
+    rw [koszulComplex.map_f_hom_apply, b.map_exteriorPower_top_eq_det_smul, LinearMap.smul_apply,
+      LinearMap.id_apply, Matrix.det_mulVecLin, Matrix.det_transpose]
   let Lt : ⋀[R]^(m + 1) (Fin (m + 1) → R) →ₗ[R] ⋀[R]^(m + 1) (Fin (m + 1) → R) :=
     (L.f (m + 1)).hom
   -- `hD` and `hmap` are applied as terms: `ω` is an element of `Q.complex.X (m + 1)` only after
