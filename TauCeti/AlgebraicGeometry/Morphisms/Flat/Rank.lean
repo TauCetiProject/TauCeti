@@ -61,6 +61,8 @@ over `K` of the intersection as the sum of the local intersection multiplicities
   the rank of a fibre equals the rank at the base point.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_of_specializes`: the rank of a finite flat morphism
   is constant along specializations on any base.
+* `AlgebraicGeometry.Scheme.Hom.finrank_eq_of_apply_eq`: the rank of a finite locally free
+  morphism to `Y` is constant along the connected fibres of a morphism `Y ⟶ S`.
 * `AlgebraicGeometry.Scheme.Hom.bijective_of_finrank_le_natCard`: over a bijectively
   labelled base, distinct labelled points in each fibre of a finite flat morphism
   enumerate the source when their number bounds the local rank from above.
@@ -204,6 +206,16 @@ theorem Scheme.Hom.finrank_eq_of_specializes (f : X ⟶ Y) [Flat f] [IsFinite f]
     ← RingHom.algebraMap_toAlgebra f.appTop.hom, RingHom.finrank_algebraMap]
   exact Module.rankAtStalk_eq_of_le_of_finite_of_flat _
     ((PrimeSpectrum.le_iff_specializes _ _).mpr (h.map Y.isoSpec.hom.continuous))
+
+/-- **The rank is constant along connected fibres.** Let `f : X ⟶ Y` be finite, flat and locally of
+finite presentation, and let `p : Y ⟶ S` be any morphism. If two points of `Y` lie in the same fibre
+of `p`, and this fibre is connected, then `f` has the same rank at both. -/
+theorem Scheme.Hom.finrank_eq_of_apply_eq (f : X ⟶ Y) [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] (p : Y ⟶ S) {y y' : Y} [PreconnectedSpace (p.fiber (p y))]
+    (h : p y' = p y) : f.finrank y' = f.finrank y := by
+  have hs : _root_.IsPreconnected (p ⁻¹' {p y}) :=
+    p.range_fiberι (p y) ▸ isPreconnected_range (p.fiberι (p y)).continuous
+  exact f.isLocallyConstant_finrank.apply_eq_of_isPreconnected hs h rfl
 
 /-- Over an affine base, if the global sections of the source of a finite morphism
 are free over those of the base, their rank is the rank of the morphism at every point. -/

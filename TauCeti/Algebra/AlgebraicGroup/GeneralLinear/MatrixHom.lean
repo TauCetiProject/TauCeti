@@ -30,6 +30,9 @@ matrix with entries `t j` to `p * diag (∏ j, t j ^ d i j) * p⁻¹`, for units
 * `TauCeti.GeneralLinear.matrixHom_apply_apply`: the entries of its values.
 * `TauCeti.GeneralLinear.map_matrixHom`, `TauCeti.GeneralLinear.map_algebraMap_matrixHom`: it is
   natural in `A`, in particular compatible with extension of scalars.
+* `TauCeti.GeneralLinear.comp_matrixHom_mulVec`: so is its action on vectors; in particular an
+  equality `g • v = w` with `v` and `w` over `R` is preserved by homomorphisms of `R`-algebras
+  (`TauCeti.GeneralLinear.matrixHom_map_mulVec_algebraMap_comp_eq`).
 * `TauCeti.GeneralLinear.matrixHom_id`, `TauCeti.GeneralLinear.matrixHom_comp`: it is functorial in
   `φ`.
 * `TauCeti.GeneralLinear.continuous_matrixHom`: it is continuous over a topological ring.
@@ -112,6 +115,28 @@ theorem map_algebraMap_matrixHom {B : Type*} [CommRing B] [Algebra R B] [Algebra
     GeneralLinearGroup.map (algebraMap A B) (matrixHom φ A g) =
       matrixHom φ B (GeneralLinearGroup.map (algebraMap A B) g) := by
   rw [← IsScalarTower.coe_toAlgHom R A B, map_matrixHom]
+
+/-- The action of `GLₙ(A)` on `Aᵐ` through `matrixHom φ A` is natural in the `R`-algebra `A`. -/
+theorem comp_matrixHom_mulVec {B : Type*} [CommRing B] [Algebra R B] (f : A →ₐ[R] B)
+    (g : GL (Fin n) A) (v : Fin m → A) :
+    f ∘ ((matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ v) =
+      (matrixHom φ B (GeneralLinearGroup.map (f : A →+* B) g) : Matrix (Fin m) (Fin m) B) *ᵥ
+        (f ∘ v) := by
+  rw [← map_matrixHom]
+  exact funext ((f : A →+* B).map_mulVec _ v)
+
+/-- Let `g` in `GLₙ(A)` carry a vector `v` over `R` to a vector `w` over `R`, for the action on `Aᵐ`
+through `matrixHom φ A`. Then the image of `g` under a homomorphism `A → B` of `R`-algebras carries
+`v` to `w` as well. -/
+theorem matrixHom_map_mulVec_algebraMap_comp_eq {B : Type*} [CommRing B] [Algebra R B]
+    (f : A →ₐ[R] B) {g : GL (Fin n) A} {v w : Fin m → R}
+    (h : (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ (algebraMap R A ∘ v) =
+      algebraMap R A ∘ w) :
+    (matrixHom φ B (GeneralLinearGroup.map (f : A →+* B) g) : Matrix (Fin m) (Fin m) B) *ᵥ
+      (algebraMap R B ∘ v) = algebraMap R B ∘ w := by
+  have hf (u : Fin m → R) : f ∘ algebraMap R A ∘ u = algebraMap R B ∘ u :=
+    funext fun i ↦ f.commutes (u i)
+  rw [← hf, ← hf, ← comp_matrixHom_mulVec, h]
 
 open PointTopology in
 /-- Over a topological ring `matrixHom φ A` is continuous. -/

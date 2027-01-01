@@ -36,6 +36,8 @@ the one that turns an orbit lying in a level set into a periodic orbit.
 
 * `QuadraticMap.posDef_restrict_top`: restriction to the whole space preserves and reflects
   positive definiteness.
+* `QuadraticMap.posDef_restrict_iff`: the restriction to a submodule is positive definite exactly
+  when the map is positive on the nonzero vectors of the submodule.
 * `QuadraticMap.PosDef.comp`: injective pullback preserves positive definiteness.
 * `QuadraticMap.PosDef.restrict`: a positive definite quadratic map remains positive
   definite on every submodule.
@@ -93,6 +95,13 @@ theorem PosDef.restrict {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Modu
   intro x hx
   simpa only [restrict_apply, comp_apply, Submodule.subtype_apply] using
     hQ.comp S.subtype S.subtype_injective x hx
+
+/-- The restriction of a quadratic map to a submodule is positive definite exactly when the map is
+positive on the nonzero vectors of the submodule. -/
+theorem posDef_restrict_iff {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [PartialOrder N] {Q : QuadraticMap R M N}
+    {S : Submodule R M} : (Q.restrict S).PosDef ↔ ∀ x ∈ S, x ≠ 0 → 0 < Q x := by
+  simp only [PosDef, restrict_apply, Subtype.forall, ne_eq, Submodule.mk_eq_zero]
 
 /-- A quadratic map is positive definite on the whole submodule exactly when it is
 positive definite on the ambient module. -/
