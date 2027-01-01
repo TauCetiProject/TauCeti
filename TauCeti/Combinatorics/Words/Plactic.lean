@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.PresentedMonoid.Basic
 public import Mathlib.Data.List.Perm.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
+import Mathlib.Data.List.Chain
 import Mathlib.Order.Cover
 public import TauCeti.Data.List.Standardize
 
@@ -37,6 +38,7 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
 ## Main statements
 
 * `List.KnuthEquiv.append`: Knuth equivalence is compatible with concatenation.
+* `List.KnuthEquiv.eq_of_isChain_not_gt`: a word without descents is the only word of its class.
 * `List.KnuthEquiv.map`: it is preserved by a strictly monotone relabelling of the letters.
 * `List.KnuthEquiv.stdWord`: it is preserved by standardization.
 * `List.KnuthEquiv.filter`: it is preserved by keeping only the letters in an order-connected set,
@@ -71,6 +73,9 @@ the **plactic monoid** `TauCeti.Plactic α` of Lascoux and Schützenberger.
   `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/DescentSet.lean`, which says that Knuth
   equivalent words, for the relations with strict inequalities, have the same subword of letters
   `k` and `k + 1`.
+  `List.KnuthEquiv.eq_of_isChain_not_gt` is `EnumerativeCombinatorics.eq_of_knuthEquiv_of_pairwise`
+  in `EnumerativeCombinatorics/YoungTableau/JeuDeTaquin/ReadingOrder.lean`, there for strictly
+  increasing words.
 -/
 
 public section
@@ -141,6 +146,17 @@ theorem KnuthMove.perm (h : KnuthMove u v) : u.Perm v := by
 /-- **Knuth equivalent words have the same letters**, with multiplicity. -/
 theorem KnuthEquiv.perm (h : KnuthEquiv u v) : u.Perm v :=
   Relation.eqvGen_le (r' := Perm) (fun _ _ => KnuthMove.perm) _ _ h
+
+/-- **A word without descents is the only word of its Knuth class.** A descent is a letter followed
+immediately by a smaller one. -/
+theorem KnuthEquiv.eq_of_isChain_not_gt (h : KnuthEquiv u v)
+    (hu : u.IsChain fun x y => ¬ y < x) : u = v := by
+  rw [knuthEquiv_iff_eqvGen, ← Relation.reflTransGen_symmGen] at h
+  refine ((Relation.reflTransGen_iff_eq fun w hw => ?_).mp h).symm
+  -- Both sides of a Knuth relation have a descent.
+  obtain hw | hw := hw <;> cases hw with
+  | xzy u v hxy hyz => simp [isChain_append, hyz, hxy.trans_lt hyz] at hu
+  | yxz u v hxy hyz => simp [isChain_append, hxy, hxy.trans_le hyz] at hu
 
 /-- Knuth equivalence is preserved by putting the same word in front. -/
 theorem KnuthEquiv.append_left (p : List α) (h : KnuthEquiv u v) :
