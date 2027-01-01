@@ -31,6 +31,7 @@ killing chosen homotopy classes by cell attachment.
 
 ## Main results
 
+* `TauCeti.isIso_cellAttachmentIncl`: attaching no disks changes nothing.
 * `HomotopicalAlgebra.AttachCells.exists_comp_eq_iff_nullhomotopic`: a map extends along a
   categorical attachment of disks exactly when it makes every attaching map null-homotopic.
 * `TauCeti.exists_cellAttachmentIncl_comp_eq_iff_nullhomotopic`: the same criterion for the
@@ -141,6 +142,12 @@ theorem isClosedEmbedding_cellAttachmentIncl (φ : ι → (TopCat.diskBoundary n
       (Limits.Sigma.map fun _ ↦ TopCat.diskBoundaryInclusion n))
     (TauCeti.TopCat.isClosedEmbedding_sigmaMap _ fun _ ↦
       TauCeti.TopCat.isClosedEmbedding_diskBoundaryInclusion n)
+
+/-- Attaching no disks changes nothing: the inclusion of the old space is an isomorphism. -/
+instance isIso_cellAttachmentIncl [IsEmpty ι] (φ : ι → (TopCat.diskBoundary n ⟶ X)) :
+    IsIso (cellAttachmentIncl φ) := by
+  have (i : ι) : IsIso (TopCat.diskBoundaryInclusion.{u} n) := isEmptyElim i
+  infer_instance
 
 /-- Attaching disks to a Hausdorff space produces a Hausdorff space. -/
 instance instT2SpaceCellAttachment [T2Space X]

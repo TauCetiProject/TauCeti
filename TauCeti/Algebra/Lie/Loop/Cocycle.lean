@@ -12,6 +12,7 @@ import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.Algebra.Lie.Cochain
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Killing.Perfect
+import TauCeti.Algebra.Lie.Perfect
 import TauCeti.Algebra.Lie.Whitehead
 
 /-!
@@ -56,9 +57,10 @@ Combining the two steps, for `L` finite-dimensional with nondegenerate Killing f
 characteristic zero, that is for `L` semisimple, every 2-cocycle on `loopAlgebra K ℤ L` is the sum
 of the residue cocycle of an invariant symmetric form and a coboundary; when one form `Ψ` spans the
 invariant forms, the 2-cocycles are the sums of a multiple of the residue cocycle of `Ψ` and a
-coboundary. Conversely, over a characteristic-zero domain, a nonzero multiple of the residue
-2-cochain of a nonzero symmetric form is never a coboundary: on `(x_1, y_{-1})` and `(x_{-1}, y_1)`
-it takes opposite values `∓Ψ(x, y)`, while a coboundary takes the same value `-f(⁅x, y⁆_0)` on both.
+coboundary. Conversely, over a characteristic-zero domain, a multiple by `t ≠ 0` of the residue
+2-cochain of a nonzero symmetric form `Ψ` is never a coboundary: on `(x_1, y_{-1})` and
+`(x_{-1}, y_1)` it takes opposite values `∓t Ψ(x, y)`, while a coboundary takes the same value
+`-f(⁅x, y⁆_0)` on both.
 Thus for a simple Lie algebra over an algebraically closed field of characteristic zero the second
 cohomology of its loop algebra with trivial coefficients is one-dimensional, spanned by the residue
 class of the Killing form.
@@ -68,8 +70,8 @@ class of the Killing form.
 * `TauCeti.LieAlgebra.LoopAlgebra.residuePairing_single_tmul`: the residue pairing on modes.
 * `TauCeti.LieAlgebra.LoopAlgebra.residuePairing_one_tmul`: the residue pairing vanishes when its
   first argument is a constant loop.
-* `TauCeti.LieAlgebra.LoopAlgebra.single_add_tmul_mem_span_lie`: for a perfect Lie algebra, every
-  mode `x_{a + b}` is a linear combination of brackets `⁅y_a, z_b⁆`.
+* `TauCeti.LieAlgebra.LoopAlgebra.single_add_tmul_mem_span_lie`: for `x` in the derived ideal
+  `⁅L, L⁆`, every mode `x_{a + b}` is a linear combination of brackets `⁅y_a, z_b⁆`.
 * `TauCeti.LieAlgebra.LoopAlgebra.twoCochainOfBilinear_smul`: rescaling the form rescales the
   residue 2-cochain.
 * `TauCeti.LieAlgebra.LoopAlgebra.exists_eq_twoCocycleOfBilinear_iff`: **for a perfect Lie algebra,
@@ -78,18 +80,22 @@ class of the Killing form.
   multiple of the residue cocycle of `Ψ` if and only if it vanishes on constant loops, for a
   perfect Lie algebra and a form `Ψ` spanning the invariant forms.
 * `TauCeti.LieAlgebra.LoopAlgebra.exists_eq_smul_twoCocycleOfBilinear_killingForm_iff`: the case
-  of the Killing form of a simple Lie algebra.
-* `TauCeti.LieAlgebra.LoopAlgebra.exists_apply_one_tmul_eq_d₁₂_apply`: **every 2-cocycle agrees
-  with a coboundary on constant loops**, for any exponent monoid.
+  of the Killing form of a simple Lie algebra over an algebraically closed field of characteristic
+  zero.
+* `TauCeti.LieAlgebra.LoopAlgebra.exists_apply_one_tmul_eq_d₁₂_apply`: for `L` with nondegenerate
+  Killing form over a field of characteristic zero, **every 2-cocycle agrees with a coboundary on
+  constant loops**, for any exponent monoid.
 * `TauCeti.LieAlgebra.LoopAlgebra.smul_twoCochainOfBilinear_mem_range_d₁₂_iff`: over a
   characteristic-zero domain, a multiple of the residue 2-cochain of a nonzero symmetric form is a
   coboundary only when the multiple is zero.
 * `TauCeti.LieAlgebra.LoopAlgebra.exists_eq_twoCochainOfBilinear_add_d₁₂`: **for a semisimple Lie
-  algebra, every 2-cocycle is a residue cocycle plus a coboundary**.
-* `TauCeti.LieAlgebra.LoopAlgebra.twoCocycle_eq_span_sup_range_d₁₂`: the 2-cocycles are the
-  multiples of the residue cocycle of a spanning form plus coboundaries.
+  algebra over a field of characteristic zero, every 2-cocycle is a residue cocycle plus a
+  coboundary**.
+* `TauCeti.LieAlgebra.LoopAlgebra.twoCocycle_eq_span_sup_range_d₁₂`: for `L` with nondegenerate
+  Killing form over a field of characteristic zero, the 2-cocycles are the multiples of the residue
+  cocycle of a spanning symmetric form plus coboundaries.
 * `TauCeti.LieAlgebra.LoopAlgebra.twoCocycle_eq_span_killingForm_sup_range_d₁₂`: the case of the
-  Killing form of a simple Lie algebra.
+  Killing form of a simple Lie algebra over an algebraically closed field of characteristic zero.
 
 ## References
 
@@ -168,16 +174,16 @@ section Perfect
 
 variable {R A L : Type*} [CommRing R] [AddCommMonoid A] [LieRing L] [LieAlgebra R L]
 
-/-- **Modes of a perfect Lie algebra are sums of brackets of modes.** If `L` is perfect, then for
-all exponents `a` and `b` every mode `x_{a + b}` is a linear combination of brackets
-`⁅y_a, z_b⁆` of modes `y_a = t^a ⊗ y` and `z_b = t^b ⊗ z`. -/
-theorem single_add_tmul_mem_span_lie (hL : derivedSeries R L 1 = ⊤) (a b : A) (x : L) :
+/-- **Modes from the derived ideal are sums of brackets of modes.** For any `x ∈ ⁅L, L⁆` and all
+exponents `a` and `b`, the mode `x_{a + b}` is a linear combination of brackets `⁅y_a, z_b⁆` of
+modes `y_a = t^a ⊗ y` and `z_b = t^b ⊗ z`. -/
+theorem single_add_tmul_mem_span_lie (a b : A) {x : L} (hx : x ∈ derivedSeries R L 1) :
     (AddMonoidAlgebra.single (a + b) 1 ⊗ₜ x : loopAlgebra R A L) ∈ Submodule.span R
       {u | ∃ y z : L, ⁅(AddMonoidAlgebra.single a 1 ⊗ₜ y : loopAlgebra R A L),
         AddMonoidAlgebra.single b 1 ⊗ₜ z⁆ = u} := by
   simpa only [AddMonoidAlgebra.single_mul_single, mul_one] using
-    ExtendScalars.mul_tmul_mem_span_lie hL (AddMonoidAlgebra.single a (1 : R))
-      (AddMonoidAlgebra.single b 1) x
+    ExtendScalars.mul_tmul_mem_span_lie (AddMonoidAlgebra.single a (1 : R))
+      (AddMonoidAlgebra.single b 1) hx
 
 end Perfect
 
@@ -238,8 +244,7 @@ private theorem modeForm_add_left (hL : derivedSeries K L 1 = ⊤)
     (hc : ∀ (x : L) (a : loopAlgebra K A L), c.val (1 ⊗ₜ x) a = 0) (k m n : A) :
     modeForm c.val (k + m) n = modeForm c.val k (m + n) + modeForm c.val m (k + n) := by
   have hinv := modeForm_lieInvariant c hc
-  refine LinearMap.ext_on (s := {⁅y, z⁆ | (y : L) (z : L)})
-    (eq_top_iff.mpr fun x _ ↦ mem_span_lie_of_derivedSeries_one_eq_top hL x) ?_
+  refine LinearMap.ext_on (TauCeti.derivedSeries_one_eq_top_iff_span_eq_top.mp hL) ?_
   rintro _ ⟨x, y, rfl⟩
   ext z
   have h := cocycle_single_tmul c k m n x y z
@@ -299,8 +304,7 @@ private theorem exists_coe_eq_twoCochainOfBilinear [HasUniqueDiv K]
       (c : twoCochain K _ _) = twoCochainOfBilinear K ℤ L Ψ hΨs := by
   -- The block `B = λ(1, -1)` is invariant and symmetric, and `c` is the residue cochain of `-B`.
   set B := modeForm c.val 1 (-1)
-  have hB : (-B).lieInvariant L := fun x y z ↦ by
-    simp only [LinearMap.neg_apply, neg_neg, B, modeForm_lieInvariant c hc 1 (-1) x y z]
+  have hB : (-B).lieInvariant L := (modeForm_lieInvariant c hc 1 (-1)).neg
   have hBs : (-B).IsSymm := LinearMap.BilinForm.isSymm_def.mpr fun x y ↦ by
     simp only [LinearMap.neg_apply, B, modeForm_skew c.val 1 (-1) x y,
       modeForm_eq_ite hL c hc y x (-1) 1]

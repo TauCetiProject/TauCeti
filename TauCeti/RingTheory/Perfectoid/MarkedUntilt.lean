@@ -76,7 +76,16 @@ through `TauCeti.Perfectoid.untilt.tiltEquiv` (`TauCeti.Perfectoid.MarkedUntilt.
 * `TauCeti.Perfectoid.MarkedUntilt.primitiveIdeal_ofPrimitive`: for nonzero `R`, the primitive
   ideal of `ofPrimitive ξ` is `(ξ)`.
 
+* `TauCeti.Perfectoid.MarkedUntilt.mapIsomorphismClasses` extends primitive ideals along a
+  morphism of perfect complete Hausdorff Tate pairs of characteristic `p`.
+  Under these hypotheses, `coe_isomorphismClassesEquiv_mapIsomorphismClasses` gives the ideal,
+  `mapIsomorphismClasses_id` and `mapIsomorphismClasses_comp` give the identity and composition
+  laws, and `mapIsomorphismClasses_ofPrimitive` computes the image of the class of a primitive
+  generator.
+
 ## References
+
+AI assistance: OpenAI Codex.
 
 * P. Scholze and J. Weinstein, *Berkeley lectures on `p`-adic geometry*, Lemma 6.2.8 and the text
   following it.
@@ -349,6 +358,14 @@ private theorem primitiveIdeal_eq_comap (X : MarkedUntilt p P) :
   exact congrArg (fun f ↦ (RingHom.ker (X.pair.tiltTheta p)).comap (WittVector.map f))
     (HuberPairCat.plusEquiv_toRingHom X.marking.symm).symm
 
+/-- A marked untilt has characteristic `p` exactly when its primitive ideal is `(p)`,
+independently of the marking. -/
+@[simp]
+theorem primitiveIdeal_eq_span_p_iff_charP (X : MarkedUntilt p P) :
+    X.primitiveIdeal = Ideal.span {(p : WittVector p P.plus)} ↔ CharP X p := by
+  rw [primitiveIdeal_eq_comap, RingHom.comap_ker, RingHom.ker_comp_ringEquiv_eq_iff]
+  simp [Ideal.map_span]
+
 /-- A morphism `g` of tilts which respects the markings carries `ker θ` onto `ker θ` exactly when
 the two primitive ideals agree. -/
 private theorem map_ker_tiltTheta_eq_iff
@@ -479,6 +496,109 @@ theorem isomorphismClassesEquiv_symm_span (ξ : WittVector p P.plus) [hξ : Fact
     ((coe_isomorphismClassesEquiv_mk _).trans (primitiveIdeal_ofPrimitive ξ)).symm
 
 end Classification
+
+section MapIsomorphismClasses
+
+variable {R S : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R] [IsTopologicalRing R]
+  [IsTateRing R] [CompleteSpace R] [T2Space R] [CharP R p] [PerfectRing R p]
+  [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [IsTopologicalRing S]
+  [IsTateRing S] [CompleteSpace S] [T2Space S] [CharP S p] [PerfectRing S p]
+  {P : Pair R} {Q : Pair S}
+
+/-- A morphism of perfect complete Hausdorff Tate pairs of characteristic `p` sends
+a marked untilt class to the class classified by the extension of its primitive ideal along the
+Witt vector map on plus rings. -/
+noncomputable def mapIsomorphismClasses (f : Pair.Hom P Q)
+    (x : Quotient (isIsomorphicSetoid (MarkedUntilt p P))) :
+    Quotient (isIsomorphicSetoid (MarkedUntilt p Q)) := by
+  letI : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  letI : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  let g := f.toRingHom.restrict P.plus Q.plus f.map_mem_plus
+  refine (isomorphismClassesEquiv p Q).symm
+    ⟨(isomorphismClassesEquiv p P x).val.map (WittVector.map g), ?_⟩
+  obtain ⟨ξ, hξ, h⟩ := (isomorphismClassesEquiv p P x).property
+  refine ⟨WittVector.map g ξ, hξ.map ((f.continuous_toRingHom.comp
+    continuous_subtypeVal).subtype_mk (fun x ↦ f.map_mem_plus _ x.property)), ?_⟩
+  rw [h, Ideal.map_span, Set.image_singleton]
+
+/-- For a morphism `f` between pairs as above, the ideal of the image of `x` is the
+extension of its ideal along the Witt vector map on plus rings. -/
+@[simp]
+theorem coe_isomorphismClassesEquiv_mapIsomorphismClasses (f : Pair.Hom P Q)
+    (x : Quotient (isIsomorphicSetoid (MarkedUntilt p P))) :
+    letI : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+    letI : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+    (isomorphismClassesEquiv p Q (mapIsomorphismClasses f x)).val =
+      (isomorphismClassesEquiv p P x).val.map
+        (WittVector.map (f.toRingHom.restrict P.plus Q.plus f.map_mem_plus)) := by
+  rw [mapIsomorphismClasses, Equiv.apply_symm_apply]
+
+/-- On a pair as above, the identity morphism acts as the identity on marked untilt
+classes. -/
+@[simp]
+theorem mapIsomorphismClasses_id :
+    mapIsomorphismClasses (p := p) (Pair.Hom.id P) = id := by
+  let : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  funext x
+  apply (isomorphismClassesEquiv p P).injective
+  apply Subtype.ext
+  rw [coe_isomorphismClassesEquiv_mapIsomorphismClasses, id_eq]
+  have h : (Pair.Hom.id P).toRingHom.restrict P.plus P.plus (Pair.Hom.id P).map_mem_plus =
+      RingHom.id P.plus := by
+    apply RingHom.ext
+    intro x
+    apply Subtype.ext
+    rw [RingHom.coe_restrict_apply, Pair.Hom.toRingHom_id, RingHom.id_apply, RingHom.id_apply]
+  rw [h, WittVector.map_id, Ideal.map_id]
+
+variable {T : Type*} [CommRing T] [UniformSpace T] [IsUniformAddGroup T] [IsTopologicalRing T]
+  [IsTateRing T] [CompleteSpace T] [T2Space T] [CharP T p] [PerfectRing T p]
+  {U : Pair T}
+
+/-- For morphisms `f` and `g` between pairs as above, the action of their composite
+on marked untilt classes is the composite of their actions. -/
+theorem mapIsomorphismClasses_comp (g : Pair.Hom Q U) (f : Pair.Hom P Q) :
+    mapIsomorphismClasses (p := p) (g.comp f) =
+      mapIsomorphismClasses g ∘ mapIsomorphismClasses f := by
+  let : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  let : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  let : Nontrivial T := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  funext x
+  apply (isomorphismClassesEquiv p U).injective
+  apply Subtype.ext
+  rw [Function.comp_apply, coe_isomorphismClassesEquiv_mapIsomorphismClasses,
+    coe_isomorphismClassesEquiv_mapIsomorphismClasses,
+    coe_isomorphismClassesEquiv_mapIsomorphismClasses, Ideal.map_map]
+  have h : (g.comp f).toRingHom.restrict P.plus U.plus (g.comp f).map_mem_plus =
+      (g.toRingHom.restrict Q.plus U.plus g.map_mem_plus).comp
+        (f.toRingHom.restrict P.plus Q.plus f.map_mem_plus) := by
+    apply RingHom.ext
+    intro x
+    apply Subtype.ext
+    simp only [RingHom.coe_restrict_apply, Pair.Hom.toRingHom_comp, RingHom.comp_apply]
+  rw [h, WittVector.map_comp]
+
+/-- For a morphism `f` between pairs as above and a primitive Witt vector `ξ`,
+the class of `ofPrimitive ξ` maps to the class of the untilt along the image of `ξ`. -/
+@[simp]
+theorem mapIsomorphismClasses_ofPrimitive (f : Pair.Hom P Q)
+    (ξ : WittVector p P.plus) [hξ : Fact ξ.IsPrimitive] :
+    let g := f.toRingHom.restrict P.plus Q.plus f.map_mem_plus
+    letI : Fact (WittVector.map g ξ).IsPrimitive :=
+      ⟨hξ.out.map ((f.continuous_toRingHom.comp continuous_subtypeVal).subtype_mk
+        (fun x ↦ f.map_mem_plus _ x.property))⟩
+    mapIsomorphismClasses f (Quotient.mk _ (ofPrimitive ξ)) =
+      Quotient.mk _ (ofPrimitive (WittVector.map g ξ)) := by
+  let : Nontrivial R := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  let : Nontrivial S := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  dsimp only
+  apply (isomorphismClassesEquiv p Q).injective
+  apply Subtype.ext
+  simp only [coe_isomorphismClassesEquiv_mapIsomorphismClasses, coe_isomorphismClassesEquiv_mk,
+    primitiveIdeal_ofPrimitive,
+    Ideal.map_span, Set.image_singleton]
+
+end MapIsomorphismClasses
 
 end MarkedUntilt
 

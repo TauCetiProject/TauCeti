@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.ExtendedOper
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.Fredholm.Parametric
-import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 
 /-!
@@ -104,10 +102,10 @@ theorem isFredholm_floerPairOfPantsExtendedOperator_and_index_eq
   obtain ⟨hfred, hind⟩ :=
     isFredholm_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_mem_floerPairsOfPants hω hKH hH hHs
       hB hJeq hL hnd hKs hKt hJ hJc hv hy hvy
-  have := hfred.finite_ker
-  have := hfred.finite_coker
   rw [floerPairOfPantsExtendedOperator_def]
-  refine ⟨hfred.coprod_of_finiteDimensional _, ?_⟩
-  rw [ContinuousLinearMap.index_coprod, Int.cast_add, hind, Int.cast_natCast]
+  refine (isFredholm_floerConformalSobolevExtendedOperator_and_index_eq _ _ ω ?_).imp_right
+    fun h ↦ ?_
+  · exact hfred
+  · rw [h, Int.cast_add, hind, Int.cast_natCast]
 
 end TauCeti.SymplecticForm

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 
 /-!
@@ -15,6 +17,8 @@ import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 For a representation `ρ` of a group `G`, every `ρ g` is bijective
 (`Representation.apply_bijective`), so it sends only `0` to `0`
 (`Representation.apply_eq_zero_iff`): `ρ g v ≠ 0` for `v ≠ 0` (`Representation.apply_ne_zero`).
+It also preserves and reflects membership in every orbit of the induced action
+(`Representation.apply_mem_orbit_iff`).
 On an eigenvector of `ρ g` with unit eigenvalue `z`, the integer powers `ρ (g ^ n)` act by `z ^ n`
 (`Representation.zpow_apply_of_mem_eigenspace`).
 
@@ -22,6 +26,9 @@ For a unit `z`, the generalized eigenspaces of `ρ g⁻¹` for `z⁻¹` are thos
 (`Representation.genEigenspace_inv`). So, for the eigenvalues given by a character of `G`, a joint
 generalized eigenspace of a set of elements is also one of their inverses
 (`Representation.biInf_genEigenspace_union_inv`).
+
+For commuting elements `g` and `h` of a monoid, the operators `ρ g - 1` and `ρ h - 1` commute
+(`Representation.commute_sub_one`).
 -/
 
 public section
@@ -30,6 +37,17 @@ namespace Representation
 
 variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
   (ρ : Representation k G V)
+
+/-- Applying the operator of a group element preserves and reflects membership in any
+orbit of the action induced by the representation. -/
+@[simp]
+theorem apply_mem_orbit_iff (x : V) (g : G) (y : V) :
+    letI := MulAction.compHom V ρ
+    ρ g y ∈ MulAction.orbit G x ↔ y ∈ MulAction.orbit G x := by
+  let := MulAction.compHom V ρ
+  have h : g • y = ρ g y :=
+    (MulAction.compHom_smul_def ρ g y).trans (Module.End.smul_def _ _)
+  rw [← h, MulAction.smul_mem_orbit_iff]
 
 /-- **`ρ g` sends only `0` to `0`**, as it is bijective. -/
 @[simp]
@@ -45,6 +63,12 @@ lies in the kernel. -/
 theorem comp_subtype_eq_trivial_iff (P : Subgroup G) :
     ρ.comp P.subtype = trivial k P V ↔ P ≤ ρ.ker := by
   rw [trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype]
+
+/-- For commuting elements `g` and `h` of a monoid, the operators `ρ g - 1` and `ρ h - 1` of a
+representation `ρ` commute. -/
+theorem commute_sub_one {k G V : Type*} [Semiring k] [Monoid G] [AddCommGroup V] [Module k V]
+    (ρ : Representation k G V) {g h : G} (hgh : Commute g h) : Commute (ρ g - 1) (ρ h - 1) :=
+  ((hgh.map ρ).sub_left (.one_left _)).sub_right (.one_right _)
 
 section Eigenspace
 

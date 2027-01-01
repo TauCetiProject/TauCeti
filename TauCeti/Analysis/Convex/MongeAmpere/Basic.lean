@@ -112,6 +112,8 @@ bounded below by `Convex.ofReal_dist_mul_pow_mul_addHaar_ball_le`.
 * `TauCeti.mongeAmpereMeasure_ite_eq_restrict` and
   `TauCeti.mongeAmpereMeasure_ite_toReal_eq_restrict` — the measure is local: restricting a convex
   function to an open convex subset restricts its Monge–Ampère measure;
+* `MeasureTheory.Measure.mongeAmpereMeasure_ite_interior` — restricting a convex function to the
+  interior of its domain does not change its Monge–Ampère measure;
 * `TauCeti.withDensity_restrict_le_mongeAmpereMeasure` and
   `TauCeti.mongeAmpereMeasure_le_withDensity_restrict` — comparison of a density with the
   Monge–Ampère measure on an open convex subset;
@@ -579,6 +581,18 @@ theorem mongeAmpereMeasure_ite_eq_restrict {U : Set E} [DecidablePred (· ∈ U)
       filter_upwards [mem_nhdsWithin_of_mem_nhds (hU.mem_nhds hx.2)] with x' hx'
       simpa only [LinearMap.flip_apply, innerₗ_apply_apply] using h x' hx')
   · exact fun h x' hx' => h x' (hUΩ hx')
+
+/-- The Monge–Ampère measure of a function `u` convex on `Ω` (extended by `⊤` off `Ω`) is that of
+its restriction to the interior of `Ω`. If `u` is convex only on the interior, the left-hand side
+can be nonzero while the right-hand side is `0` by definition. -/
+theorem _root_.MeasureTheory.Measure.mongeAmpereMeasure_ite_interior
+    [DecidablePred (· ∈ interior Ω)] (hu : ConvexOn ℝ Ω u) :
+    mongeAmpereMeasure μ (fun x => if x ∈ interior Ω then (u x : EReal) else ⊤) =
+      mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) := by
+  rw [mongeAmpereMeasure_ite_eq_restrict μ isOpen_interior hu.1.interior interior_subset hu]
+  have h := mongeAmpereMeasure_compl_interior μ (f := fun x => if x ∈ Ω then (u x : EReal) else ⊤)
+  rw [setOf_ite_ne_top] at h
+  exact Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 h)
 
 /-- **Density below an Aleksandrov subsolution on an open convex set.** Let `u` be convex on a set
 `Ω` and `U ⊆ Ω` open and convex. If `f dμ ≤ MA_u^Ω` on `Ω`, where `MA_u^Ω` is the

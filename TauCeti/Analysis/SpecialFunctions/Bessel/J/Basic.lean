@@ -73,6 +73,7 @@ modified-Bessel development in
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.besselJEntire_zero_right`,
   `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
+  `Complex.tendsto_besselJ_nhds_zero`, `Complex.isBoundedUnder_besselJ_nhds_zero`,
   `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.besselJ_two_mul_cpow_one_div_two`,
   `Complex.measurable_besselJ`
 * `Complex.besselJ_mul_ofReal`, `Complex.two_mul_div_mul_besselJ_const_mul`,
@@ -192,6 +193,32 @@ theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
     rw [← ofNat_mul_cpow, mul_div_cancel₀ _ two_ne_zero]
   rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
   field_simp
+
+open Filter Topology in
+/-- For orders with positive real part, `J_ν(z)` tends to zero as `z → 0`. -/
+theorem tendsto_besselJ_nhds_zero {ν : ℂ} (hν : 0 < ν.re) :
+    Tendsto (besselJ ν) (𝓝 0) (𝓝 0) := by
+  have hn : ν ≠ 0 := by rintro rfl; simp at hν
+  have hp := (continuousAt_cpow_const_of_re_pos (z := 0) (Or.inl le_rfl) hν).tendsto
+  have hc : Continuous fun z : ℂ ↦ besselJEntire ν (z ^ 2) :=
+    (differentiable_besselJEntire ν).continuous.comp (by fun_prop)
+  rw [funext (besselJ_eq_cpow_mul_besselJEntire ν)]
+  simpa [zero_cpow hn] using hp.mul (hc.tendsto 0)
+
+open Filter Topology in
+/-- For orders with nonnegative real part, `J_ν` is bounded near the origin. -/
+theorem isBoundedUnder_besselJ_nhds_zero {ν : ℂ} (hν : 0 ≤ ν.re) :
+    IsBoundedUnder (· ≤ ·) (𝓝 0) (fun z ↦ ‖besselJ ν z‖) := by
+  have hc : Continuous fun z : ℂ ↦ besselJEntire ν (z ^ 2) :=
+    (differentiable_besselJEntire ν).continuous.comp (by fun_prop)
+  obtain ⟨C, hC⟩ := (hc.norm.tendsto 0).isBoundedUnder_le
+  refine ⟨Real.exp (π * |ν.im|) * C, eventually_map.2 ?_⟩
+  have hz : ∀ᶠ z : ℂ in 𝓝 0, ‖z‖ < 1 :=
+    continuous_norm.continuousAt.eventually_lt_const (by simp)
+  filter_upwards [eventually_map.1 hC, hz] with z hCz hz1
+  rw [besselJ_eq_cpow_mul_besselJEntire, norm_mul]
+  refine mul_le_mul ((norm_cpow_le_mul_exp _ _).trans ?_) hCz (norm_nonneg _) (by positivity)
+  exact mul_le_of_le_one_left (by positivity) (Real.rpow_le_one (norm_nonneg _) hz1.le hν)
 
 /-- `J_ν(2 √x) = x^{ν/2} ₀𝐅₁(; ν + 1; -x)` for every complex order `ν` and every complex `x`, with
 the principal square root and principal powers: the principal square root halves the argument of

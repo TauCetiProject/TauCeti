@@ -8,10 +8,15 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
-# Integrals over growing time windows are càdlàg
+# Integrals and càdlàg functions
+
+## Integrals over growing time windows are càdlàg
 
 For a measure `μ` on `ℝ≥0 × E`, a measurable set `B ⊆ E` and a function `g` integrable on every
 window `(0, t] × B`, dominated convergence over pointwise converging sets
@@ -22,8 +27,13 @@ window `(0, t] × B`, dominated convergence over pointwise converging sets
 (`MeasureTheory.setIntegral_Ioc_prod_sub_leftLim`), and its increment over `(s, t]` is the integral
 over `(s, t] × B` (`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`); for `g = 1` this
 is the increment of the measure of the window
-(`MeasureTheory.measureReal_Ioc_prod_sub_measureReal_Ioc_prod`). Applied to a random measure, this
-makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
+(`MeasureTheory.measureReal_Ioc_prod_sub_measureReal_Ioc_prod`), with a version for the windows
+`(r, r' ∧ t] × B` cut out of a rectangle
+(`MeasureTheory.measureReal_Ioc_min_prod_sub_measureReal_Ioc_min_prod`). The integral over
+`(0, t] × E` of a constant on the rectangle `(r, r'] × B` is that constant times the measure of such
+a window (`MeasureTheory.setIntegral_Ioc_prod_univ_indicator_mul_const_mul_indicator`). Applied to a
+random measure, càdlàg window integrals make the paths of a sum of marks of its points over `(0, t]`
+càdlàg.
 
 Integrals over the windows `(s, s + t] × B` are integrals over `(0, t] × B` against the measure
 moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`), and similarly for the
@@ -34,6 +44,14 @@ also after removing a null set of marks from `B`
 (`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`). If `μ` is finite on the windows
 `[0, t] × B` with `ν B < ∞`, for a σ-finite measure `ν` on `E`, then `μ` is σ-finite
 (`MeasureTheory.sigmaFinite_of_measure_Iic_prod_lt_top`).
+
+## Integrability of the left values
+
+The left values `w(s-)` of a càdlàg function `w` on a linear order whose closed intervals are
+compact are integrable on `(a, t]` against every measure which is finite on `(a, t]`
+(`IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio`). They are described, as in
+`TauCeti.Topology.Order.Cadlag`, by a function `w'` with
+`Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))` for `s ∈ (a, t]`.
 -/
 
 public section
@@ -158,6 +176,41 @@ theorem measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB : MeasurableSet B) {s 
   simpa using setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (g := fun _ ↦ (1 : ℝ)) hB hst
     (integrableOn_const hμ.ne)
 
+/-- When `(r, r' ∧ t] × B` has finite measure, the increment of `u ↦ μ ((r, r' ∧ u] × B)` over
+`(s, t]` is the measure of `(r ∨ s, r' ∧ t] × B`, the part of `(r, r'] × B` in the times
+`(s, t]`. -/
+theorem measureReal_Ioc_min_prod_sub_measureReal_Ioc_min_prod (hB : MeasurableSet B)
+    {r r' s t : ℝ≥0} (hst : s ≤ t) (hμ : μ (Ioc r (min r' t) ×ˢ B) ≠ ∞) :
+    μ.real (Ioc r (min r' t) ×ˢ B) - μ.real (Ioc r (min r' s) ×ˢ B) =
+      μ.real (Ioc (max r s) (min r' t) ×ˢ B) := by
+  have hU : Ioc r (min r' t) ×ˢ B = Ioc r (min r' s) ×ˢ B ∪ Ioc (max r s) (min r' t) ×ˢ B := by
+    rw [← union_prod]
+    congr 1
+    ext x
+    simp only [mem_union, mem_Ioc, le_min_iff, max_lt_iff]
+    grind
+  have hd : Disjoint (Ioc r (min r' s) ×ˢ B) (Ioc (max r s) (min r' t) ×ˢ B) :=
+    (Ioc_disjoint_Ioc_of_le ((min_le_right _ _).trans (le_max_right _ _))).set_prod_left _ _
+  rw [hU] at hμ ⊢
+  rw [measureReal_union hd (measurableSet_Ioc.prod hB)
+    (measure_ne_top_of_subset subset_union_left hμ)
+    (measure_ne_top_of_subset subset_union_right hμ), add_sub_cancel_left]
+
+/-- The integral over `(0, t] × E` of the function `1_{(r, r']}(s) c 1_B(y)`, a constant on a
+rectangle, is `c μ((r, r' ∧ t] × B)`. -/
+theorem setIntegral_Ioc_prod_univ_indicator_mul_const_mul_indicator (μ : Measure (ℝ≥0 × E))
+    (r r' t : ℝ≥0) (c : ℝ) (hB : MeasurableSet B) :
+    ∫ z in Ioc 0 t ×ˢ univ, (Ioc r r').indicator 1 z.1 * c * B.indicator 1 z.2 ∂μ =
+      c * μ.real (Ioc r (min r' t) ×ˢ B) := by
+  have hf : (fun z : ℝ≥0 × E ↦ (Ioc r r').indicator 1 z.1 * c * B.indicator 1 z.2) =
+      fun z ↦ c * (Ioc r r' ×ˢ B).indicator 1 z := by
+    ext ⟨s, y⟩
+    rw [indicator_prod_one]
+    ring
+  rw [hf, integral_const_mul, integral_indicator_one (measurableSet_Ioc.prod hB),
+    measureReal_restrict_apply (measurableSet_Ioc.prod hB), prod_inter_prod, Ioc_inter_Ioc,
+    inter_univ, sup_of_le_left zero_le]
+
 /-- For a measure without mass at time `0` or at the marks in `N`, these may be left out of the
 window `[0, t] × A`. -/
 theorem measure_Iic_prod_eq_measure_Ioc_prod_sdiff {N : Set E} (h0 : μ ({0} ×ˢ univ) = 0)
@@ -182,3 +235,30 @@ theorem sigmaFinite_of_measure_Iic_prod_lt_top {ν : Measure E} [SigmaFinite ν]
       iUnion_spanningSets, univ_prod_univ]
 
 end MeasureTheory
+
+open MeasureTheory in
+/-- **The left values of a càdlàg function are integrable** on `(a, t]` against every measure which
+is finite on `(a, t]`. The closed intervals of the time set are assumed to be compact, but its
+topology need not be second countable. For a vector measure, see
+`IsCadlag.vectorMeasure_integrableOn_Ioc_of_tendsto_coe_Iio`. -/
+theorem IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio {X E : Type*}
+    [LinearOrder X] [TopologicalSpace X] [OrderTopology X] [CompactIccSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [NormedAddCommGroup E] {a t : X} {w w' : X → E} (hw : IsCadlag w)
+    (hw' : ∀ s ∈ Ioc a t, Tendsto (fun x : Iio s ↦ w x) atTop (𝓝 (w' s))) {ν : Measure X}
+    (hν : ν (Ioc a t) ≠ ⊤) : IntegrableOn w' (Ioc a t) ν := by
+  classical
+  have : IsFiniteMeasure (ν.restrict (Ioc a t)) := isFiniteMeasure_restrict.2 hν
+  -- `w'` is a uniform limit on `(a, t]` of step functions on finite grids.
+  refine integrable_of_forall_exists_norm_sub_le fun ε hε ↦ ?_
+  obtain ⟨P, haP, htP, hP⟩ := hw.exists_finset_forall_gridNext_dist_le hw' hε
+  refine ⟨fun x ↦ ∑ s ∈ {s ∈ P | s ∈ Ico a t}, (Ioc s (P.gridNext s)).indicator (fun _ ↦ w s) x,
+    integrable_finsetSum _ fun s _ ↦ (integrable_const _).indicator measurableSet_Ioc,
+    ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ ?_⟩
+  rw [← Finset.biUnion_Ioc_gridNext haP htP] at hx
+  obtain ⟨s, hs, hxs⟩ := mem_iUnion₂.1 hx
+  have hsP := Finset.mem_filter.1 hs
+  dsimp only
+  rw [Finset.sum_indicator_apply_of_mem
+    (P.pairwiseDisjoint_Ioc_gridNext.subset (Finset.coe_subset.2 (Finset.filter_subset _ _)))
+    hs hxs, ← dist_eq_norm]
+  exact (hP s hsP.1 hsP.2).2 x hxs

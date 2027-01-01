@@ -8,9 +8,9 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.GroupTheory.GroupAction.Basic
 import Mathlib.Algebra.Group.Subgroup.Finite
+import TauCeti.Data.Finite.Equiv
 import TauCeti.GroupTheory.Perm.Subgroup
 import TauCeti.Logic.Equiv.Fin.Basic
-import TauCeti.Logic.Equiv.Option
 
 /-!
 # Endpoint families of refinements

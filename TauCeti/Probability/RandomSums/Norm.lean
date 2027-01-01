@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import TauCeti.MeasureTheory.Function.Lp.Basic
+import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.Lp.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
@@ -33,7 +34,7 @@ order vanishes, then the random norm of every tuple vanishes at every exponent
 (`MeasureTheory.Measure.lawNorm_eq_zero_of_eLpNorm_eq_zero`). A measure-preserving change of
 coefficients that acts on the vectors in the same way preserves the random norm
 (`MeasureTheory.MeasurePreserving.lawNorm_eq_of_smul`). In particular, pushing a real coefficient
-law into `ℂ` leaves the random norm in a complex space unchanged
+law into the scalar field of a real or complex space leaves the random norm unchanged
 (`MeasureTheory.Measure.lawNorm_map_ofReal`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
@@ -266,15 +267,17 @@ theorem _root_.MeasureTheory.MeasurePreserving.lawNorm_eq_of_smul
   rw [lawNorm_def, lawNorm_def, ← eLpNorm_comp_measurePreserving hm.aestronglyMeasurable hp]
   simp only [Function.comp_def, h]
 
-/-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
-complex seminormed space. -/
+/-- Pushing a real coefficient law into the scalar field of a real or complex seminormed
+space does not change the random norm of a tuple. -/
 @[simp]
-theorem lawNorm_map_ofReal {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+theorem lawNorm_map_ofReal {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E]
     (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
-    (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
-  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
-  have : SigmaFinite (μ.map Complex.ofReal) :=
-    Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
-  exact (hm.measurePreserving μ).lawNorm_eq_of_smul Complex.coe_smul s x
+    (μ.map (RCLike.ofReal : ℝ → 𝕜)).lawNorm s x = μ.lawNorm s x := by
+  have hm : Measurable (RCLike.ofReal : ℝ → 𝕜) := RCLike.continuous_ofReal.measurable
+  have : SigmaFinite (μ.map (RCLike.ofReal : ℝ → 𝕜)) :=
+    (RCLike.ofRealLI : ℝ →ₗᵢ[ℝ] 𝕜).isometry.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
+  exact (hm.measurePreserving μ).lawNorm_eq_of_smul
+    (fun a v ↦ (RCLike.real_smul_eq_coe_smul (K := 𝕜) a v).symm) s x
 
 end MeasureTheory.Measure

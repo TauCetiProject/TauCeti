@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Complex.HolomorphicFunctions.NormalFamilies
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.SpecialFunctions.Complex
 import TauCeti.MeasureTheory.Function.SpecialFunctions.Rpow
@@ -24,10 +24,15 @@ integrand is needed: on a disc, the Cauchy estimates bound the derivative by the
 
 * `TauCeti.hasDerivAt_integral_of_dominated_of_differentiableOn`: for a complex parameter, the
   integral is differentiable with derivative the integral of the derivatives.
+* `TauCeti.iteratedDeriv_integral_of_dominated`: the iterated derivatives of the integral in a
+  complex parameter are the integrals of the iterated derivatives.
 * `TauCeti.analyticOnNhd_integral_of_dominated`: for a parameter in a finite-dimensional complex
   normed space, the integral is analytic.
 * `TauCeti.differentiableOn_integral_mul_cpow`: `s ↦ ∫ F(x) a(x) ^ s dν` is holomorphic on every
-  half-plane `α < re s` on which `‖F‖ a ^ σ` is integrable for all `σ > α`.
+  half-plane `α < re s` on which `‖F‖ a ^ σ` is integrable for all `σ > α`;
+  `TauCeti.differentiableOn_integral_mul_cpow_of_forall_integrable` assumes this for `F a ^ σ`.
+* `TauCeti.integrable_mul_cpow_of_lt_re`: if `∫ F(x) a(x) ^ σ dν` converges absolutely for all real
+  `σ > α`, then `∫ F(x) a(x) ^ s dν` converges absolutely for `α < re s`.
 * `TauCeti.integrable_mul_cpow_of_re_mem_Icc`,
   `TauCeti.differentiableOn_integral_mul_cpow_of_integrable`,
   `TauCeti.continuousOn_integral_mul_cpow_of_integrable`: if the integral `∫ F(x) a(x) ^ s dν`
@@ -78,11 +83,6 @@ theorem hasDerivAt_integral_of_dominated_of_differentiableOn {F : ℂ → α →
     HasDerivAt (fun w ↦ ∫ a, F w a ∂μ) (∫ a, deriv (F · a) w₀ ∂μ) w₀ := by
   obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp hU w₀ hw₀
   have hr2 : 0 < r / 2 := half_pos hr
-  -- Closed discs of radius `r / 2` around points of `ball w₀ (r / 2)` lie in `U`.
-  have hsub : ∀ w ∈ ball w₀ (r / 2), closedBall w (r / 2) ⊆ U := fun w hw ζ hζ ↦ by
-    rw [mem_ball] at hw
-    rw [mem_closedBall] at hζ
-    exact hrU (mem_ball.mpr (by linarith [dist_triangle ζ w w₀]))
   have hF_near : ∀ᶠ w in 𝓝 w₀, AEStronglyMeasurable (F w) μ :=
     eventually_of_mem (hU.mem_nhds hw₀) hF_meas
   have hF'_meas : AEStronglyMeasurable (fun a ↦ deriv (F · a) w₀) μ :=
@@ -90,14 +90,53 @@ theorem hasDerivAt_integral_of_dominated_of_differentiableOn {F : ℂ → α →
       (hF_near.filter_mono nhdsWithin_le_nhds).frequently
       (h_diff.mono fun _ ha ↦ (ha w₀ hw₀).differentiableAt (hU.mem_nhds hw₀))
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (ball_mem_nhds w₀ hr2)
-    (F' := fun w a ↦ deriv (F · a) w) (bound := fun a ↦ bound a / (r / 2))
+    (F' := fun w a ↦ deriv (F · a) w) (bound := fun a ↦ bound a / (r - r / 2))
     hF_near (bound_integrable.mono' (hF_meas w₀ hw₀) (h_bound.mono fun a ha ↦ ha w₀ hw₀))
     hF'_meas ?_ (bound_integrable.div_const _) ?_).2
   · filter_upwards [h_bound, h_diff] with a hb hd w hw
-    exact Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hr2
-      (hd.diffContOnCl_ball (hsub w hw)) fun ζ hζ ↦ hb ζ (hsub w hw (sphere_subset_closedBall hζ))
+    exact norm_deriv_le_of_forall_mem_ball_norm_le (hd.mono hrU) (half_lt_self hr)
+      (fun w hw ↦ hb w (hrU hw)) hw
   · filter_upwards [h_diff] with a hd w hw
-    exact (hd.differentiableAt (hU.mem_nhds (hsub w hw (mem_closedBall_self hr2.le)))).hasDerivAt
+    exact (hd.differentiableAt (hU.mem_nhds (hrU (ball_subset_ball (by linarith) hw)))).hasDerivAt
+
+/-- **Iterated derivatives under the integral sign for a holomorphic integrand.** Let `F w a` be
+complex differentiable in `w` on an open set `U` for almost every `a`, and let every point of `U`
+have a neighbourhood on which `F` is bounded by an integrable function of `a`. Then on `U` the
+`j`-th derivative of `w ↦ ∫ a, F w a ∂μ` is the integral of the `j`-th derivatives. No bounds on
+the derivatives of `F` are needed. -/
+theorem iteratedDeriv_integral_of_dominated {F : ℂ → α → E} {U : Set ℂ} (hU : IsOpen U)
+    (hF_meas : ∀ w ∈ U, AEStronglyMeasurable (F w) μ)
+    (h_bound : ∀ w ∈ U, ∃ t ∈ 𝓝 w, ∃ bound : α → ℝ, Integrable bound μ ∧
+      ∀ᵐ a ∂μ, ∀ y ∈ t, ‖F y a‖ ≤ bound a)
+    (h_diff : ∀ᵐ a ∂μ, DifferentiableOn ℂ (F · a) U) (j : ℕ) {w : ℂ} (hw : w ∈ U) :
+    iteratedDeriv j (fun w ↦ ∫ a, F w a ∂μ) w = ∫ a, iteratedDeriv j (F · a) w ∂μ := by
+  by_cases hE : CompleteSpace E; swap
+  · simp [integral_of_not_completeSpace hE]
+  induction j generalizing F w with
+  | zero => simp
+  | succ j ih =>
+    -- The first derivative at the points of `U`, by the case of one derivative near each point.
+    have hderiv : ∀ y ∈ U, deriv (fun w ↦ ∫ a, F w a ∂μ) y = ∫ a, deriv (F · a) y ∂μ := by
+      intro y hy
+      obtain ⟨t, ht, bound, hbound, hFt⟩ := h_bound y hy
+      exact (hasDerivAt_integral_of_dominated_of_differentiableOn (hU.inter isOpen_interior)
+        ⟨hy, mem_interior_iff_mem_nhds.2 ht⟩ (fun w hw ↦ hF_meas w hw.1)
+        (hFt.mono fun a ha w hw ↦ ha w (interior_subset hw.2)) hbound
+        (h_diff.mono fun a ha ↦ ha.mono inter_subset_left)).deriv
+    simp only [iteratedDeriv_succ']
+    rw [(eventuallyEq_of_mem (hU.mem_nhds hw) hderiv).iteratedDeriv_eq j]
+    refine ih (fun y hy ↦ ?_) (fun y hy ↦ ?_) (h_diff.mono fun a ha ↦ ha.deriv hU) hw
+    · exact aestronglyMeasurable_deriv_of_ae_differentiableAt
+        ((eventually_of_mem (hU.mem_nhds hy) hF_meas).filter_mono nhdsWithin_le_nhds).frequently
+        (h_diff.mono fun _ ha ↦ (ha y hy).differentiableAt (hU.mem_nhds hy))
+    · -- Cauchy's estimate on discs of a fixed radius bounds the derivatives near `y`.
+      obtain ⟨t, ht, bound, hbound, hFt⟩ := h_bound y hy
+      obtain ⟨r, hr, hrU⟩ := Metric.mem_nhds_iff.1 (inter_mem (hU.mem_nhds hy) ht)
+      refine ⟨ball y (r / 2), ball_mem_nhds y (half_pos hr), fun a ↦ bound a / (r - r / 2),
+        hbound.div_const _, ?_⟩
+      filter_upwards [hFt, h_diff] with a hb hd z hz
+      exact norm_deriv_le_of_forall_mem_ball_norm_le (hd.mono (hrU.trans inter_subset_left))
+        (half_lt_self hr) (fun w hw ↦ hb w (hrU hw).2) hz
 
 /-- **Analytic dependence of an integral on parameters.** Let `F x a` be complex differentiable
 in `x` on an open subset `s` of a finite-dimensional complex normed space, for almost every `a`,
@@ -170,6 +209,16 @@ theorem integrable_mul_cpow_of_re_mem_Icc {X : Type*} [MeasurableSpace X] {ν : 
   refine (h₁.norm.add h₂.norm).mono' (aestronglyMeasurable_mul_cpow ha hb hba (s := σ₁) ?_ s)
     (ae_of_all _ fun x ↦ norm_mul_cpow_le_add (ha x) (F x) hs)
   simpa only [Complex.ofReal_cpow (ha _).le] using h₁.aestronglyMeasurable
+
+/-- If `∫ F x * a x ^ σ` converges absolutely for every real `σ > α`, then `∫ F x * a x ^ s`
+converges absolutely for every complex `s` with `α < re s`. -/
+theorem integrable_mul_cpow_of_lt_re {X : Type*} [MeasurableSpace X] {ν : Measure X}
+    {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) {α : ℝ}
+    (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ F x * (a x ^ σ : ℝ)) ν) {s : ℂ} (hs : α < s.re) :
+    Integrable (fun x ↦ F x * (a x : ℂ) ^ s) ν := by
+  obtain ⟨σ, hα, hσ⟩ := exists_between hs
+  exact integrable_mul_cpow_of_re_mem_Icc ha (hσ.trans (lt_add_one _)) (hint σ hα)
+    (hint (s.re + 1) (hs.trans (lt_add_one _))) ⟨hσ.le, (lt_add_one _).le⟩
 
 /-- **Holomorphy of a Mellin-type integral on a strip.** Let `a` be a positive function on a
 measure space. If `F a ^ σ₁` and `F a ^ σ₂` are integrable, then
@@ -271,5 +320,17 @@ theorem differentiableOn_integral_mul_cpow {X : Type*} [MeasurableSpace X] (ν :
   exact ((differentiableOn_integral_mul_cpow_of_integrable ha (hint' _ (by linarith))
     (hint' _ (by linarith))).differentiableAt
       ((isOpen_Ioo.preimage Complex.continuous_re).mem_nhds h_mem)).differentiableWithinAt
+
+/-- If `∫ F x * a x ^ σ` converges absolutely for every real `σ > α`, then `∫ F x * a x ^ s` is
+holomorphic in `s` on `α < re s`. This is `TauCeti.differentiableOn_integral_mul_cpow` with the
+hypothesis of `TauCeti.integrable_mul_cpow_of_lt_re`. -/
+theorem differentiableOn_integral_mul_cpow_of_forall_integrable {X : Type*} [MeasurableSpace X]
+    {ν : Measure X} {F : X → ℂ} {a : X → ℝ} (ha : ∀ x, 0 < a x) {α : ℝ}
+    (hint : ∀ σ : ℝ, α < σ → Integrable (fun x ↦ F x * (a x ^ σ : ℝ)) ν) :
+    DifferentiableOn ℂ (fun s : ℂ ↦ ∫ x, F x * (a x : ℂ) ^ s ∂ν) {s | α < s.re} :=
+  differentiableOn_integral_mul_cpow ν ha fun σ hσ ↦
+    (hint σ hσ).norm.congr <| ae_of_all _ fun x ↦ by
+      dsimp only
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (ha x).le σ)]
 
 end TauCeti

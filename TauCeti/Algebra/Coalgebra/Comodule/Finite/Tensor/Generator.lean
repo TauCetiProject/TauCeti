@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.RightRigid
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FiniteType
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Tensor.Generator
+import TauCeti.Algebra.Coalgebra.Subcoalgebra.Finite
 
 /-!
 # Finite generation and tensor generators
@@ -87,11 +88,8 @@ theorem exists_isTensorGenerator [Algebra.FiniteType K H] :
   -- `hM` is stated for the underlying submodule, whose carrier is that of `M`.
   have : Module.Finite K M := hM
   let X : FGComoduleCat.{u, u, u} K H := of (R := K) (C := H) M
-  refine ⟨X, (isTensorGenerator_iff X).2 fun Y ↦ ?_⟩
-  obtain ⟨ι, _, r, Z, i, p, _, hp⟩ :=
-    exists_mono_epi_tensorPow_of_matrixCoefficientSubalgebra_eq_top (X := X) htop Y
-  exact ⟨ι, inferInstance, r, fun _ ↦ 0, Z,
-    i ≫ (biproduct.mapIso fun j ↦ (ρ_ (tensorPow X (r j))).symm).hom, p, mono_comp _ _, hp⟩
+  exact ⟨X, .of_tensorPow
+    (exists_mono_epi_tensorPow_of_matrixCoefficientSubalgebra_eq_top (X := X) htop)⟩
 
 /-- **A tensor generator makes the Hopf algebra finitely generated.** If a finite-dimensional
 comodule `X` tensor-generates `FGComoduleCat K H` with its dual, then `H` is generated as a

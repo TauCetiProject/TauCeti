@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Tits.Presentation
+import TauCeti.GroupTheory.Perm.Table
 
 /-!
 # The ATLAS permutation model of the Tits group
@@ -240,21 +241,36 @@ theorem a_mem : a ∈ TitsGroup := titsGroup_def ▸ Subgroup.subset_closure (by
 @[simp]
 theorem b_mem : b ∈ TitsGroup := titsGroup_def ▸ Subgroup.subset_closure (by simp)
 
+/- The kernel evaluates words in these permutations through their tables, written in `40` rows of
+`40` points. -/
+private instance : Equiv.Perm.HasTable 11 40 40 a := .ofPerm a (by decide)
+
+private instance : Equiv.Perm.HasTable 11 40 40 b := .ofPerm b (by decide)
+
+private instance : Equiv.Perm.HasTable 11 40 40 a⁻¹ :=
+  -- `a` is defined as an involution, so its inverse is the same function
+  .copy (σ := a) inferInstance (Equiv.ext fun _ ↦ rfl)
+
+private instance : Equiv.Perm.HasTable 11 40 40 b⁻¹ := .ofPerm _ (by decide)
+
 /-! ### Orders -/
 
 /-- The first generator is an involution. -/
 theorem orderOf_a : orderOf a = 2 :=
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  -- `a` is defined as an involution, so its inverse is the same function
+  orderOf_eq_prime (isSelfInv_iff_sq_eq_one.mp rfl) (by decide +kernel)
 
 /-- The second generator has order three. -/
-theorem orderOf_b : orderOf b = 3 :=
+theorem orderOf_b : orderOf b = 3 := by
   have : Fact (Nat.Prime 3) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  refine orderOf_eq_prime ?_ (by decide +kernel)
+  -- the inverse of `b` is defined as the square of `b`
+  rw [pow_succ, pow_two, show b * b = b⁻¹ from Equiv.ext fun _ ↦ rfl, inv_mul_cancel]
 
 /-- The product of the two generators has order thirteen. -/
 theorem orderOf_a_mul_b : orderOf (a * b) = 13 :=
   have : Fact (Nat.Prime 13) := ⟨by decide⟩
-  orderOf_eq_prime (by decide +kernel) (by decide +kernel)
+  orderOf_eq_prime (Equiv.Perm.eq_one_of_table (by decide +kernel)) (by decide +kernel)
 
 /-! ### The presentation holds and generates the model -/
 
@@ -293,7 +309,10 @@ theorem lift_presentationImage_toFreeGroup_eq_one :
     forall_eq_or_imp, forall_eq, Relator.lift_toFreeGroup, Relator.eval_mul, Relator.eval_pow,
     Relator.eval_inv, Relator.eval_comm, Relator.eval_gen, presentationImage_zero,
     presentationImage_one]
-  decide +kernel
+  -- the first three relators are the orders of the generators and of their product
+  refine ⟨orderOf_a ▸ pow_orderOf_eq_one a, orderOf_b ▸ pow_orderOf_eq_one b,
+    orderOf_a_mul_b ▸ pow_orderOf_eq_one (a * b), ?_⟩
+  and_intros <;> exact Equiv.Perm.eq_one_of_table (by decide +kernel)
 
 /-- The images of the presentation generators generate exactly the model. -/
 theorem closure_range_presentationImage :
