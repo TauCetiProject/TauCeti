@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.LastColumn
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
@@ -44,6 +45,8 @@ columns of length `n`.
   matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
+* `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the upper-unitriangular subgroup
+  of `GL₂` is the additive group of the ring, as a topological group.
 * `OrderIso.continuous_reindexUpperUnitriangularGroup`: order-preserving reindexing is continuous.
 * `TauCeti.tendsto_diagonal_pow_mul_mul_inv_of_mem_upperUnitriangularGroup`: contraction of
   upper-unitriangular matrices by the powers of a diagonal matrix.
@@ -206,6 +209,47 @@ theorem coe_lastColumnHomeomorph_symm :
 end UpperUnitriangularGroup
 
 end LastColumn
+
+section FinTwo
+
+variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R]
+
+namespace UpperUnitriangularGroup
+
+/-- **The upper-unitriangular subgroup of `GL₂` is the additive group of the ring**, as a
+topological group: the isomorphism `b ↦ !![1, b; 0, 1]` of
+`TauCeti.UpperUnitriangularGroup.finTwoMulEquiv` is a homeomorphism. -/
+noncomputable def finTwoContinuousMulEquiv :
+    Multiplicative R ≃ₜ* upperUnitriangularGroup (Fin 2) R where
+  toMulEquiv := finTwoMulEquiv
+  continuous_toFun := continuous_induced_rng.2 <|
+    (GeneralLinearGroup.continuous_upperRightHom.comp continuous_toAdd).congr
+      fun b ↦ (coe_finTwoMulEquiv_apply b).symm
+  continuous_invFun :=
+    (continuous_ofAdd.comp
+      ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem 0 1)).congr
+        fun u ↦ ((finTwoMulEquiv_symm_apply u).trans (finTwoCoord_apply u)).symm
+
+@[simp]
+theorem coe_finTwoContinuousMulEquiv_apply (b : Multiplicative R) :
+    (finTwoContinuousMulEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd :=
+  coe_finTwoMulEquiv_apply b
+
+@[simp]
+theorem finTwoContinuousMulEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousMulEquiv.symm u = finTwoCoord u :=
+  finTwoMulEquiv_symm_apply u
+
+/-- An element of `U₂(R)` is recovered from its upper right entry. -/
+@[simp]
+theorem finTwoContinuousMulEquiv_ofAdd_apply_zero_one (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousMulEquiv (Multiplicative.ofAdd
+      (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1)) = u :=
+  finTwoMulEquiv_ofAdd_apply_zero_one u
+
+end UpperUnitriangularGroup
+
+end FinTwo
 
 end TauCeti
 
