@@ -39,10 +39,11 @@ volume count in `E` (`MeasureTheory.exists_measure_setOf_le_le_of_isInducing`). 
 If a negative power of `H` is integrable on a subgroup `Δ`, then the volume of `Δ ∩ g K g⁻¹`, for a
 compact set `K`, is bounded by a power of `H g`. This also holds for `Δ = Γ A` if a negative power
 of `H` is summable over `Γ`, the subgroup `A` is central, and some continuous homomorphism trivial
-on `Γ` restricts to a proper map on `A`. In the application to automorphic forms `G` is the group of
-adelic points of a reductive group over a number field, `Γ` the group of rational points, `A` the
-identity component of the group of real points of the largest central torus which is split over `ℚ`,
-and the homomorphism is given by the idele norms of the rational characters.
+on `Γ` restricts to a proper map on `A`. In the application to automorphic forms
+(`TauCeti.AdelicPoints.AutomorphicData.mem_automorphicForms_of_memLp`) `G` is the group of adelic
+points of a reductive group over a number field, `Γ` the group of rational points, and the
+homomorphism is given by the idele norms of the rational characters. That it is proper on `A` is a
+hypothesis there.
 
 The file also defines the space of measurable functions of moderate growth with respect to `H`.
 
