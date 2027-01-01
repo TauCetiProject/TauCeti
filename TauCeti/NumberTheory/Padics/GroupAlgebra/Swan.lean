@@ -9,9 +9,8 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.NumberTheory.Padics.PadicIntegers
-import Mathlib.NumberTheory.Padics.RingHoms
 import TauCeti.RepresentationTheory.AsModule.Projective.Character.Equivalence
-import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RepresentationTheory.BaseChange.OfModule
 
 /-!
 # Swan's theorem for `ℤ_p[G]`
@@ -43,18 +42,6 @@ open scoped TensorProduct MonoidAlgebra
 namespace TauCeti
 
 universe u v w
-
-/-- On `ℚ_p ⊗ X`, a group element acts as on `X ⊗ ℚ_p`. -/
-private theorem baseChange_ofModule'_comm (p : ℕ) [Fact p.Prime] {G X : Type*} [Group G]
-    [AddCommGroup X] [Module ℤ_[p] X] [Module ℤ_[p][G] X] [IsScalarTower ℤ_[p] ℤ_[p][G] X]
-    (g : G) (y : X ⊗[ℤ_[p]] ℚ_[p]) :
-    _root_.Representation.baseChange ℚ_[p]
-        (_root_.Representation.ofModule' (k := ℤ_[p]) (G := G) X) g
-        (TensorProduct.comm ℤ_[p] X ℚ_[p] y) =
-      TensorProduct.comm ℤ_[p] X ℚ_[p] (MonoidAlgebra.single g (1 : ℤ_[p]) • y) := by
-  induction y with
-  | add y z hy hz => simp only [map_add, smul_add, hy, hz]
-  | tmul x a => simp [TensorProduct.smul_tmul', _root_.Representation.baseChange_apply]
 
 public section
 
@@ -94,7 +81,8 @@ theorem nonempty_linearEquiv_of_projective_of_tensorRat
     ⟨.mk e' fun g ↦ LinearMap.ext fun x ↦ by
       obtain ⟨y, rfl⟩ := (TensorProduct.comm ℤ_[p] M ℚ_[p]).surjective x
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-      rw [baseChange_ofModule'_comm, he', he', map_smul, baseChange_ofModule'_comm]⟩
+      rw [Representation.baseChange_ofModule'_comm, he', he', map_smul,
+        Representation.baseChange_ofModule'_comm]⟩
   exact ⟨(Representation.ofModule'AsModuleEquiv M).symm ≪≫ₗ
     Representation.asModuleLinearEquivOfEquiv f ≪≫ₗ Representation.ofModule'AsModuleEquiv N⟩
 

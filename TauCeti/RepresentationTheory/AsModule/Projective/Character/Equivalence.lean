@@ -137,8 +137,8 @@ theorem nonempty_equiv_iff_character_baseChange_eq_of_projective (L : Type*) [Co
   refine ⟨fun ⟨e⟩ ↦ char_iso (e.baseChange L), fun h ↦ ?_⟩
   have := ρ.free_of_projective_asModule
   have := σ.free_of_projective_asModule
-  have : CharZero L := ⟨fun m n hmn ↦ IsAddTorsionFree.nsmul_left_injective
-    (one_ne_zero (α := L)) (by simpa using hmn)⟩
+  have := IsAddTorsionFree.hasUniqueDiv (M := L)
+  have := CharZero.of_hasUniqueDiv L L
   refine (nonempty_equiv_iff_charpoly_baseChange_eq_of_projective ρ σ L).mpr fun g ↦
     LinearMap.charpoly_eq_of_trace_pow_eq ?_ fun j _ _ ↦ ?_
   · simpa [character] using congrFun h 1

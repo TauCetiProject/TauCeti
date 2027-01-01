@@ -10,7 +10,6 @@ public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Osima
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
-import Mathlib.Algebra.CharP.Two
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.LinearCharacter.BaseChange
 
@@ -55,11 +54,7 @@ example [CharP (IsLocalRing.ResidueField O) 2] :
   have h (b : Bool) : (Units.map (algebraMap O (IsLocalRing.ResidueField O) :
       O →* IsLocalRing.ResidueField O)).comp
         (bif b then signLinearCharacter O (Fin 3) else 1) = 1 := by
-    ext g
-    cases b
-    · simp
-    · rcases Int.units_eq_one_or (Equiv.Perm.sign g) with hg | hg <;>
-        simp [hg, CharTwo.neg_eq]
+    cases b <;> simp
   have hD (b : Bool) : decompositionMatrix (fun b : Bool ↦ Representation.ofLinearCharacter
         (bif b then signLinearCharacter O (Fin 3) else 1))
       (fun _ : Unit ↦ (Representation.trivial (IsLocalRing.ResidueField O) (Equiv.Perm (Fin 3))

@@ -8,11 +8,9 @@ module
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Nonsingular
 import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Artinian
-import TauCeti.Algebra.Module.ProjectiveCover.Existence
-import TauCeti.Algebra.Module.ProjectiveCover.Simple
+import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 import TauCeti.RepresentationTheory.AsModule.Projective
 import TauCeti.RepresentationTheory.BrauerNesbitt
-import TauCeti.RepresentationTheory.GrothendieckGroup.Artinian
 import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.ProjectiveCover
 import TauCeti.RepresentationTheory.GrothendieckGroup.CompositionFactors
 
@@ -59,16 +57,24 @@ variable {k G : Type u} [Field k] [Group G] [Finite G]
 /-- **The Cartan map of a finite group algebra is injective**, over any field. -/
 theorem cartanMap_injective : Function.Injective (cartanMap k[G]) := by
   have : IsArtinianRing k[G] := .of_finite k _
-  obtain ⟨n, S, hS, hSnoniso, hSexhaustive⟩ := exists_isExhaustiveSimpleFamily k[G]
-  obtain ⟨P, f, hf⟩ : ∃ (P : Fin n → (finiteProjectiveModules k[G]).FullSubcategory)
-      (f : ∀ i, (P i).obj →ₗ[k[G]] S i), ∀ i, IsProjectiveCover (f i) := by
-    choose P hf using fun i ↦ exists_isProjectiveCover_of_finite k k[G] (S i)
-    exact ⟨fun i ↦ ⟨ModuleCat.of k[G] (P i),
-      finiteProjectiveModules_iff.mpr ⟨(hf i).finite, (hf i).projective⟩⟩, fun _ ↦ _, hf⟩
+  obtain ⟨n, ⟨D⟩⟩ := LabelledCovers.exists_fin.{u, u} k[G]
+  let S (i : Fin n) : FGModuleCat.{u} k[G] := .of k[G] (D.L i)
+  let P (i : Fin n) : (finiteProjectiveModules k[G]).FullSubcategory :=
+    ⟨D.P i, finiteProjectiveModules_iff.mpr ⟨inferInstance, inferInstance⟩⟩
+  have hS (i : Fin n) : IsSimpleModule k[G] (S i) := inferInstanceAs (IsSimpleModule k[G] (D.L i))
+  have hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[k[G]] S j) :=
+    fun i j hij ↦ ⟨fun e ↦ hij (D.distinct i j ⟨e.toModuleIso⟩)⟩
+  have hSexhaustive : IsExhaustiveSimpleFamily S := (isExhaustiveSimpleFamily_iff S).mpr fun M hM ↦
+    have : Simple (ModuleCat.of k[G] M) := inferInstance
+    (D.complete (ModuleCat.of k[G] M)).imp fun _ ⟨e⟩ ↦ ⟨e.toLinearEquiv⟩
+  have hf (i : Fin n) : IsProjectiveCover (P := (P i).obj) (M := S i) (D.projection i).hom :=
+    D.cover i
   have hind (i : Fin n) : IsIndecomposableModule k[G] (P i).obj := (hf i).isIndecomposableModule
-  have hPnoniso := pairwise_isEmpty_linearEquiv_of_isProjectiveCover hSnoniso hf
+  have hPnoniso :=
+    pairwise_isEmpty_linearEquiv_of_isProjectiveCover (P := P) hSnoniso hSexhaustive hf
   have hPexhaustive :=
-    isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover hSexhaustive hf
+    isExhaustiveIndecomposableProjectiveFamily_of_isProjectiveCover (P := P) hSnoniso hSexhaustive
+      hf
   have hdet := det_cartanMatrix_ne_zero P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive
   rw [cartanMatrix_eq_toMatrix] at hdet
   refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
