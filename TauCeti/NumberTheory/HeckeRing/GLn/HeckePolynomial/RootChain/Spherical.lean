@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.RootChain.Basic
+import TauCeti.RepresentationTheory.HeckeOperator.Adjoint
 
 /-!
 # Root symmetry for spherical Hecke eigenvectors of `GL_N`
@@ -66,21 +67,12 @@ theorem map_eigenvalue_mul_eq_of_doubleCosetOperator {d : Fin (N + 1)} {t_d t_re
     (hrev : ρ.doubleCosetOperator (integralGL R K (Fin N)) (minusculeDiag ϖ N d.rev) x =
       t_rev • x) :
     σ t_d * B x x = t_rev * B (ρ (minusculeDiag ϖ N N) x) x := by
-  have hxk := Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.mp hx
-  -- both sides of the adjointness are the degree of the double coset times `B (ρ η_d x) x`
-  have hleft := ρ.map_doubleCosetOperator_apply (B.flip x).toAddMonoidHom
-    (g := minusculeDiag ϖ N d) (fun k hk ↦ by simpa [hxk k hk] using hB k (ρ _ x) x) hx
-  have hright := ρ.map_doubleCosetOperator_apply (B x).toAddMonoidHom
-    (g := (minusculeDiag ϖ N d)⁻¹) (fun k hk ↦ by simpa [hxk k hk] using hB k x (ρ _ x)) hx
   have hdeg : (ConjAct.toConjAct (minusculeDiag ϖ N d)⁻¹ • integralGL R K (Fin N)).relIndex
       (integralGL R K (Fin N)) = (ConjAct.toConjAct (minusculeDiag ϖ N d) •
         integralGL R K (Fin N)).relIndex (integralGL R K (Fin N)) := by
     rw [minusculeDiag_def]
     exact relIndex_conjAct_inv_integralGL_eq _
-  have hadj : B (ρ.doubleCosetOperator (integralGL R K (Fin N)) (minusculeDiag ϖ N d) x) x =
-      B x (ρ.doubleCosetOperator (integralGL R K (Fin N)) (minusculeDiag ϖ N d)⁻¹ x) := by
-    simp only [LinearMap.toAddMonoidHom_coe, LinearMap.flip_apply] at hleft hright
-    rw [hleft, hright, hdeg, ← hB (minusculeDiag ϖ N d) x, ρ.self_inv_apply]
+  have hadj := ρ.sesqForm_doubleCosetOperator_left_eq_right_inv hB hdeg hx hx
   rw [ρ.doubleCosetOperator_inv_minusculeDiag_apply ϖ d hx,
     show N - (d : ℕ) = (d.rev : ℕ) by simp [Fin.val_rev], hd, hrev,
     ← hB (minusculeDiag ϖ N N) x, ρ.self_inv_apply] at hadj
