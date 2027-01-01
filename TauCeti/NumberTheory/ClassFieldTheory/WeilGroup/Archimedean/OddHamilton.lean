@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Algebra.Quaternion.Finite
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.EvenDescent
--- The forgetful functor of the coalgebra category returns the map given to ConjLinearSpace.homMk.
--- No public lemma states this, so the proof of it below unfolds homMk.
-import all TauCeti.Algebra.Category.ModuleCat.ConjLinearSpace
 
 /-!
 # Hamilton modules from odd actions of the real Weil group
@@ -80,20 +77,18 @@ private theorem ofHom_toConjLinearSpace_j {X Y : WeightRep.{u} n} (f : X ⟶ Y) 
 
 /-- Evaluation at `j` preserves the complex space and the linear maps. -/
 -- Exposed, because the value formulas use that the object at X is X.toConjLinearSpace hc.
--- The explicit form passes the faithfulness of the functor that forgets the operator.
 @[expose] def toConjLinearSpaceFunctor (hc : (c : ℂ) = (-1 : ℂ) ^ n) :
     WeightRep.{u} n ⥤ ConjLinearSpace.{u} c :=
-  @Functor.Faithful.div _ _ _ _ _ _
+  Functor.Faithful.div
     (inducedFunctor (toEquivariant (n := n)) ⋙ EquivariantModuleCat.forget ℂ WeilGroupReal)
-    (inducedFunctor (ConjLinearSpace.toCoalgebra (c := c)) ⋙ Endofunctor.Coalgebra.forget _)
-    (by exact @Functor.Faithful.comp _ _ _ _ _ _ _ _ (InducedCategory.faithful _) inferInstance)
+    (ConjLinearSpace.forget c)
     (fun X ↦ X.toConjLinearSpace hc)
-    (fun X ↦ congrArg Endofunctor.Coalgebra.V (X.toConjLinearSpace hc).toCoalgebra_def)
+    (fun X ↦ ConjLinearSpace.forget_obj (X.toConjLinearSpace hc))
     (fun {X Y} f ↦ ConjLinearSpace.homMk (X := X.toConjLinearSpace hc)
       (Y := Y.toConjLinearSpace hc) (ModuleCat.ofHom f.hom.hom)
         (by exact ofHom_toConjLinearSpace_j hc f))
-    -- Both functors return the linear map of f. This unfolds ConjLinearSpace.homMk.
-    (fun {_ _ _} ↦ by exact HEq.rfl)
+    (fun {X Y f} ↦ by exact heq_of_eq (ConjLinearSpace.hom_homMk (X := X.toConjLinearSpace hc)
+      (Y := Y.toConjLinearSpace hc) _ (ofHom_toConjLinearSpace_j hc f)))
 
 /-- The functor equips each space with the action of `j`. -/
 @[simp] theorem toConjLinearSpaceFunctor_obj (X : WeightRep.{u} n) :
@@ -109,8 +104,7 @@ private theorem ofHom_toConjLinearSpace_j {X Y : WeightRep.{u} n} (f : X ⟶ Y) 
 instance : (toConjLinearSpaceFunctor.{u} hc).Faithful := by
   exact @Functor.Faithful.div_faithful _ _ _ _ _ _
     _ (@Functor.Faithful.comp _ _ _ _ _ _ _ _ (InducedCategory.faithful _) inferInstance)
-    _ (@Functor.Faithful.comp _ _ _ _ _ _ _ _ (InducedCategory.faithful _) inferInstance)
-    _ _ _ _
+    _ inferInstance _ _ _ _
 
 /-- Every conjugate-linear operator of square `(-1) ^ n` extends to an action of weight `n`,
 and its intertwiners are equivariant. -/

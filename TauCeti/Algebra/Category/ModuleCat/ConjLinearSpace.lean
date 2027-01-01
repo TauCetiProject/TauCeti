@@ -16,6 +16,7 @@ public import TauCeti.Algebra.Category.FGModuleCat.Basic
 The operator defines a coalgebra for the conjugation twist. The induced category has
 complex-linear maps commuting with the operators as its morphisms. Square one gives
 involutions and square minus one gives quaternionic structures.
+`TauCeti.ConjLinearSpace.forget` is the faithful functor that forgets the operator.
 For every square parameter, `TauCeti.ConjLinearSpace.isFG` selects the objects with
 finite-dimensional underlying complex space. This property is stable under isomorphisms.
 -/
@@ -82,6 +83,22 @@ def homMk (f : X.space ⟶ Y.space) (h : ∀ x, f (X.j x) = Y.j (f x)) : X ⟶ Y
 /-- Forgetting the operator preserves composition. -/
 @[simp] theorem hom_comp (f : X ⟶ Y) (g : Y ⟶ Z) : hom (f ≫ g) = hom f ≫ hom g := (rfl)
 
+/-- Forget the operator and keep the complex space and the linear maps. -/
+-- Exposed, so that the values on maps have the type of maps between the spaces.
+@[expose] def forget (c : ℝ) : ConjLinearSpace.{u} c ⥤ ModuleCat.{u} ℂ where
+  obj X := X.space
+  map f := hom f
+
+/-- The functor returns the underlying complex space. -/
+@[simp] theorem forget_obj (X : ConjLinearSpace.{u} c) : (forget c).obj X = X.space := (rfl)
+
+/-- The functor returns the underlying linear map. -/
+@[simp] theorem forget_map (f : X ⟶ Y) : (forget c).map f = hom f := (rfl)
+
+/-- A morphism is determined by its linear map. -/
+instance : (forget.{u} c).Faithful where
+  map_injective h := hom_ext h
+
 /-- Lift an isomorphism by checking the forward intertwining equation. -/
 def isoMk (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) : X ≅ Y :=
   InducedCategory.isoMk (F := toCoalgebra (c := c))
@@ -93,8 +110,7 @@ def isoMk (e : X.space ≅ Y.space) (h : ∀ x, e.hom (X.j x) = Y.j (e.hom x)) :
 
 /-- Objects whose underlying complex vector space is finite-dimensional. -/
 def isFG (c : ℝ) : ObjectProperty (ConjLinearSpace.{u} c) :=
-  (ModuleCat.isFG ℂ).inverseImage
-    (inducedFunctor (toCoalgebra (c := c)) ⋙ Endofunctor.Coalgebra.forget _)
+  (ModuleCat.isFG ℂ).inverseImage (forget c)
 
 /-- The finite generation condition concerns only the underlying vector space. -/
 @[simp] theorem isFG_iff (X : ConjLinearSpace c) :
