@@ -9,14 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
+import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Borel.KillingForm
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
-import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
-import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
-import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 
 /-!
 # Borel subgroups and dynamic subgroups of cocharacters
@@ -37,11 +35,9 @@ Over any field of characteristic zero, the zero weight space of a regular `ψ` o
 algebra of `T`, so the connected group `Z(ψ)` is `T`
 (`TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`). In particular
 `Z(ψ)` is solvable, so `P(ψ)` is a Borel subgroup by the Killing form criterion
-(`TauCeti.reductiveCommHopfAlgProperty.isBorelOverAlgClosed_parabolicDefiningHopfIdeal`).
-
-The formation of `P(ψ)` commutes with base change. So over an arbitrary field of characteristic
-zero, `P(ψ)` is a Borel subgroup for regular `ψ`. Since a regular cocharacter exists, a reductive
-group with a split maximal torus has a Borel subgroup over the base field.
+(`TauCeti.reductiveCommHopfAlgProperty.isBorel_parabolicDefiningHopfIdeal`), over any field of
+characteristic zero. Since a regular cocharacter exists, a reductive group with a split maximal
+torus has a Borel subgroup over the base field.
 
 Coordinate rings reverse arrows: `B ≤ I` says that the subgroup cut out by `B` contains the one cut
 out by `I`.
@@ -154,30 +150,26 @@ variable (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
     DiagonalizableGroup.pairing α ψ ≠ 0)
 include hH hψ
 
-/-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup.** If
-`⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group over an algebraically closed field of
-characteristic zero, then `P(ψ)` is a Borel subgroup. -/
-theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter [IsAlgClosed k] :
-    HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H)
-      (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
-  refine reductiveCommHopfAlgProperty.isBorelOverAlgClosed_parabolicDefiningHopfIdeal
+/-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup**, over any field
+of characteristic zero: if `⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group with split maximal
+torus `T`, then `P(ψ)` is a Borel subgroup. -/
+theorem isBorel_parabolicDefiningHopfIdeal_cocharacter :
+    HopfIdeal.IsBorel k H (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
+  refine reductiveCommHopfAlgProperty.isBorel_parabolicDefiningHopfIdeal
     (H := FiniteTypeCommHopfAlgCat.of k H) hH _ ?_
   -- The dynamic Levi subgroup `Z(ψ)` is the torus `T`.
   rw [T.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal hH hψ]
   have := (T.splitTorus_quotient.torus k _).isCocomm
   exact geometricallySolvablePointsCommHopfAlgProperty_of_isCocomm k _
 
-/-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup**, over any field
-of characteristic zero: if `⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group with split maximal
-torus `T`, then `P(ψ)` is a Borel subgroup. -/
-theorem isBorel_parabolicDefiningHopfIdeal_cocharacter :
-    HopfIdeal.IsBorel k H (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) := by
-  have : Algebra.Smooth k H := hH.smooth
-  refine (HopfIdeal.isBorel_iff_isBorelOverAlgClosed_baseChange k H _).mpr ?_
-  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal,
-    ← BialgHom.cocharacter_monoidAlgebraBaseChange, ← hom_baseChange_coordinateMap]
-  exact isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter hH.baseChange
-    (T.baseChange (AlgebraicClosure k)) (by rwa [nontrivialAdjointWeights_baseChange])
+/-- **The dynamic parabolic subgroup of a regular cocharacter is a Borel subgroup.** If
+`⟨α, ψ⟩ ≠ 0` for every root `α` of a reductive group over an algebraically closed field of
+characteristic zero, then `P(ψ)` is a Borel subgroup. -/
+theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter [IsAlgClosed k] :
+    HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H)
+      (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) :=
+  HopfIdeal.isBorelOver_iff_isBorelOverAlgClosed.mp
+    (T.isBorel_parabolicDefiningHopfIdeal_cocharacter hH hψ).isBorelOver
 
 end Regular
 

@@ -154,7 +154,8 @@ theorem trace_eq_zero_of_isInternal_of_mapsTo_ne {R M ι : Type*} [CommSemiring 
   let _ := h.chooseDecomposition
   let p (i : ι) : M →ₗ[R] M :=
     (N i).subtype ∘ₗ DirectSum.component R ι _ i ∘ₗ (DirectSum.decomposeLinearEquiv N).toLinearMap
-  have hp (i : ι) (x : M) : p i x = DirectSum.decompose N x i := rfl
+  have hp (i : ι) (x : M) : p i x = DirectSum.decompose N x i := by
+    simp [p, ← DirectSum.apply_eq_component, DirectSum.decomposeLinearEquiv_apply]
   obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
   -- As `M` is finite, finitely many of the projections `p i` add up to the identity.
   let T := s.biUnion fun x ↦ (DirectSum.decompose N x).support

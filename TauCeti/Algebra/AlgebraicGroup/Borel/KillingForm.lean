@@ -9,12 +9,15 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
+import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.KillingForm
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Reduced
 import TauCeti.Algebra.AlgebraicGroup.Solvable.TraceForm
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
@@ -48,8 +51,8 @@ positive characteristics.
   solvable.
 * `TauCeti.HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm`: the
   criterion.
-* `TauCeti.reductiveCommHopfAlgProperty.isBorelOverAlgClosed_parabolicDefiningHopfIdeal`: for a
-  reductive group in characteristic zero, `P(λ)` is a Borel subgroup if `Z(λ)` is solvable.
+* `TauCeti.reductiveCommHopfAlgProperty.isBorel_parabolicDefiningHopfIdeal`: for a reductive group
+  over any field of characteristic zero, `P(λ)` is a Borel subgroup if `Z(λ)` is solvable.
 
 ## References
 
@@ -132,19 +135,30 @@ theorem HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm
   · have h0 : l x = 0 := l.parabolicDefiningHopfIdeal_le_ker (hJP hx)
     simp [h0]
 
-/-- **Dynamic Borel subgroups of a reductive group.** Over an algebraically closed field of
-characteristic zero, let `l` be a cocharacter of a reductive group with solvable centralizer. Then
-the dynamic subgroup `P(l)` is a Borel subgroup. -/
-theorem reductiveCommHopfAlgProperty.isBorelOverAlgClosed_parabolicDefiningHopfIdeal
-    {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+/-- **Dynamic Borel subgroups of a reductive group.** Let `l` be a cocharacter of a reductive group
+over a field of characteristic zero. If the centralizer `Z(l)` is solvable, then the dynamic
+subgroup `P(l)` is a Borel subgroup. -/
+theorem reductiveCommHopfAlgProperty.isBorel_parabolicDefiningHopfIdeal
+    {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hH : reductiveCommHopfAlgProperty k H) (l : H →ₐc[k] LaurentPolynomial k)
     (hl : geometricallySolvablePointsCommHopfAlgProperty k
       (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)).obj) :
-    HopfIdeal.IsBorelOverAlgClosed k H (parabolicDefiningHopfIdeal l) := by
-  have := hH.smooth
-  have := hH.geometricallyConnected.connectedSpace
-  exact HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm l hl fun n hn ↦
-    separatingLeft_domRestrict₁₂_killingForm (H := H.obj) hH _
+    HopfIdeal.IsBorel k H.obj (parabolicDefiningHopfIdeal l) := by
+  let K := AlgebraicClosure k
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
+  have hK := hH.baseChange (K := K)
+  have := hK.smooth
+  have := hK.geometricallyConnected.connectedSpace
+  have hlK := (geometricallySolvablePointsCommHopfAlgProperty K).prop_of_iso
+    (CommHopfAlgCat.quotientBaseChangeIso (K := K) (leviDefiningHopfIdeal l)).symm
+    (geometricallySolvablePointsCommHopfAlgProperty.baseChange _ hl)
+  rw [baseChangeHopfIdeal_leviDefiningHopfIdeal] at hlK
+  refine (HopfIdeal.isBorel_iff_isBorelOverAlgClosed_baseChange k H.obj _).mpr ?_
+  rw [baseChangeHopfIdeal_parabolicDefiningHopfIdeal]
+  exact HopfIdeal.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_of_killingForm
+    (H := FiniteTypeCommHopfAlgCat.baseChange (K := K) H) (l.baseChangeCocharacter K) hlK
+    fun n hn ↦ separatingLeft_domRestrict₁₂_killingForm
+      (H := (FiniteTypeCommHopfAlgCat.baseChange (K := K) H).obj) hK _
       (not_isOfFinAddOrder_of_isAddTorsionFree hn.ne)
 
 end TauCeti

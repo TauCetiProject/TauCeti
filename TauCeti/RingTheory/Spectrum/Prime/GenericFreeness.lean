@@ -20,6 +20,7 @@ import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
@@ -505,20 +506,13 @@ theorem exists_ne_zero_forall_free_tensorProduct (A : Type*) [CommRing A] [IsDom
   have hfR : Function.Injective (f.baseChange R) := by
     rw [LinearMap.baseChange_eq_lTensor]
     exact hinj R hR.1
-  refine Module.Free.of_equiv (LinearEquiv.ofBijective (f.baseChange R) ⟨hfR, fun z ↦ ?_⟩)
-  induction z using TensorProduct.inductionOn with
-  | add z w hz hw =>
-    obtain ⟨x, rfl⟩ := hz
-    obtain ⟨y, rfl⟩ := hw
-    exact ⟨x + y, map_add _ x y⟩
-  | tmul r m =>
-    obtain ⟨x, hx⟩ : c • m ∈ LinearMap.range f := by
-      rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul,
-        Submodule.mem_annihilator.mp hcQ _ Submodule.mem_top]
-    obtain ⟨u, hu⟩ := hR.2
-    refine ⟨(↑u⁻¹ * r) ⊗ₜ x, ?_⟩
-    rw [LinearMap.baseChange_tmul, hx, ← TensorProduct.smul_tmul, Algebra.smul_def, ← hu,
-      Units.mul_inv_cancel_left]
+  have hsR : Function.Surjective (f.baseChange R) := by
+    refine LinearMap.baseChange_surjective_of_isTorsion'_coker (S := .powers c) f ?_ fun x ↦
+      ⟨⟨c, Submonoid.mem_powers c⟩, Submodule.mem_annihilator.mp hcQ x Submodule.mem_top⟩
+    rintro _ ⟨n, rfl⟩
+    rw [map_pow]
+    exact hR.2.pow n
+  exact Module.Free.of_equiv (LinearEquiv.ofBijective (f.baseChange R) ⟨hfR, hsR⟩)
 
 open TensorProduct in
 /-- **A separating pairing spreads out.** Let `B : M × N → L` be a bilinear map over a domain `A`,

@@ -53,7 +53,8 @@ theorem exists_finset_forall_exists_baseChangeCocharacter_comp_eq {R S H : Type*
   refine ⟨t, fun A hA ↦ ?_⟩
   let ι : LaurentPolynomial A →ₐ[R] LaurentPolynomial S := AddMonoidAlgebra.mapAlgHom ℤ A.val
   have hι : Function.Injective ι := AddMonoidAlgebra.map_injective _ Subtype.val_injective
-  obtain ⟨f, hf⟩ := (AlgHom.range_comp_left_of_injective ι hι).ge fun h ↦ (ht A hA h :)
+  obtain ⟨f, hf⟩ := (AlgHom.range_comp_left_of_injective ι hι).ge
+    fun h ↦ (AlgHom.mem_range ι).mp (ht A hA h)
   refine exists_baseChangeCocharacter_comp_eq Subtype.val_injective l f fun h ↦ ?_
   have hfh : ι (f h) = l (1 ⊗ₜ h) := by simpa [ψ] using DFunLike.congr_fun hf h
   rw [← hfh]
