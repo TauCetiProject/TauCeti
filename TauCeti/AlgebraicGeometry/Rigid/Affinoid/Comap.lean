@@ -23,7 +23,9 @@ inclusions. Hence the restriction is injective on classical points when `Sp B �
 conversely injectivity on classical points is local on the target
 (`AlgHom.maximalSpectrumComap_injective_of_forall_comapSections`). If `φ` is surjective, then so
 is pullback of functions (`TauCeti.AffinoidSubdomain.comapSections_surjective`): closed immersions
-restrict over affinoid subdomains ([Bosch, §4.2, Remark 2]).
+restrict over affinoid subdomains ([Bosch, §4.2, Remark 2]). More generally, if `φ` is finite,
+then so is pullback of functions (`TauCeti.AffinoidSubdomain.comapSections_finite`): the
+coordinate algebra of `U.comap φ` is then the algebraic base change of `B` to `U`.
 
 Only algebraic affinoidness is assumed: no norms on `A` or `B` are selected. The coordinate
 algebras retain nilpotents. This constructs morphisms of sites and their coordinate presheaves,
@@ -214,6 +216,26 @@ theorem comapSections_surjective (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B
     ((U.comap φ).sectionsAlgEquiv hrep).injective
   rw [← AlgEquiv.coe_toAlgHom, ← AlgHom.coe_comp, he]
   exact Ideal.Quotient.mkₐ_surjective K I
+
+/-- **Finite morphisms restrict over affinoid subdomains.** If `φ : A → B` is finite, then so is
+pullback of functions `𝒪(U) → 𝒪(U.comap φ)`. Indeed `𝒪(U.comap φ)` is the algebraic base change
+`𝒪(U) ⊗[A] B` (`TauCeti.IsAffinoidSubdomainMap.preimage_inr_of_finite`), and pullback of
+functions is `f ↦ f ⊗ 1`. -/
+theorem comapSections_finite (U : AffinoidSubdomain K A) {φ : A →ₐ[K] B} (hφ : φ.Finite) :
+    (U.comapSections φ).Finite := by
+  have hrep : IsAffinoidSubdomainMap (AlgHom.Pushout.inr U.toSections φ)
+      (U.comap φ : Set (MaximalSpectrum B)) := by
+    rw [coe_comap]
+    exact U.isAffinoidSubdomainMap.preimage_inr_of_finite hB.out hφ
+  let e := (U.comap φ).sectionsAlgEquiv hrep
+  -- Under `e`, pullback of functions is the first map to the pushout: both extend `inr ∘ φ`.
+  have he : U.comapSections φ = e.symm.toAlgHom.comp (AlgHom.Pushout.inl U.toSections φ) :=
+    U.isAffinoidSubdomainMap.algHom_ext (U.comap φ).isAffinoidAlgebra <| AlgHom.ext fun a ↦ by
+      have h := AlgHom.congr_fun (AlgHom.Pushout.inl_comp U.toSections φ) a
+      simp only [AlgHom.comp_apply] at h
+      simp [e, h]
+  rw [he]
+  exact (RingHom.Finite.of_surjective _ e.symm.surjective).comp (AlgHom.Pushout.finite_inl hφ)
 
 /-- Pullback of functions commutes with restriction to a smaller subdomain. -/
 theorem comapSections_restrict {U V : AffinoidSubdomain K A} (h : U ≤ V)

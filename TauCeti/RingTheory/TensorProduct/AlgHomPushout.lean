@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.RingTheory.TensorProduct.Compatible
 import TauCeti.RingTheory.TensorProduct.Pi
 
@@ -30,6 +32,8 @@ of the two different actions needs the homomorphisms as arguments.
 
 * `AlgHom.Pushout.inl_mul_inr`: the pure tensors in terms of the two maps.
 * `AlgHom.Pushout.hom_ext`: a homomorphism from the pushout is determined by its two restrictions.
+* `AlgHom.Pushout.finite_inl`: the first map to the pushout is finite if the second homomorphism
+  is.
 -/
 
 public section
@@ -117,6 +121,15 @@ theorem inl_comp : (inl f g).comp f = (inr f g).comp g := by
 end
 
 variable {f : B →ₐ[k] A₁} {g : B →ₐ[k] A₂}
+
+/-- **Finiteness is stable under pushout.** If `g : B → A₂` is finite, then so is the first map
+`A₁ → A₁ ⊗[B] A₂` to the pushout. -/
+theorem finite_inl (hg : g.Finite) : (inl f g).Finite := by
+  let := f.toRingHom.toAlgebra
+  let := g.toRingHom.toAlgebra
+  have : Module.Finite B A₂ := hg
+  -- `inl f g` is the algebra map of the base change `A₁ ⊗[B] A₂` of `A₂` to `A₁`.
+  exact RingHom.finite_algebraMap.mpr (inferInstance : Module.Finite A₁ (A₁ ⊗[B] A₂))
 
 /-- The homomorphism from the pushout that a pair of homomorphisms defines, if they agree on `B`. -/
 def lift (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) : Pushout f g →ₐ[k] R :=
