@@ -97,11 +97,12 @@ theorem of_isLocalization_of_isFractionRing [IsLocalization M S] [IsFractionRing
   rwa [le_antisymm (comap_nonZeroDivisors_le_of_injective (IsLocalization.injective S hM))
     (IsLocalization.nonZeroDivisors_le_comap M S)] at this
 
-/-- Let `R` be a commutative ring, `S m` a localization of `R` at each maximal ideal `m`,
-and `T` an `R`-algebra. If `T` is the total ring of fractions of every `S m`, compatibly with the
+/-- Let `R` be a commutative ring, `S m` a localization of `R` at each maximal ideal `m`, and `T`
+an `R`-algebra. If `T` is the total ring of fractions of every `S m`, compatibly with the
 maps from `R`, then it is the total ring of fractions of `R`. -/
-theorem of_forall_maximalSpectrum {R : Type*} [CommRing R] (S : MaximalSpectrum R → Type*) (T : Type*)
-    [∀ m, CommRing (S m)] [CommRing T] [∀ m, Algebra R (S m)] [Algebra R T] [∀ m, Algebra (S m) T] [∀ m, IsScalarTower R (S m) T]
+theorem of_forall_maximalSpectrum {R : Type*} [CommRing R] (S : MaximalSpectrum R → Type*)
+    (T : Type*) [∀ m, CommRing (S m)] [CommRing T] [∀ m, Algebra R (S m)] [Algebra R T]
+    [∀ m, Algebra (S m) T] [∀ m, IsScalarTower R (S m) T]
     [∀ m, IsLocalization.AtPrime (S m) m.asIdeal] [∀ m, IsFractionRing (S m) T] :
     IsFractionRing R T := by
   cases subsingleton_or_nontrivial R

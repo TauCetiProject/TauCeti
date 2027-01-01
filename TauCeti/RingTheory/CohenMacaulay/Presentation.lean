@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CohenMacaulay.Quotient
-public import TauCeti.RingTheory.CohenMacaulay.Localization
 public import TauCeti.RingTheory.KrullDimension.Presentation
 import TauCeti.RingTheory.CohenMacaulay.Ring
 import TauCeti.RingTheory.Extension.Presentation.Basic
