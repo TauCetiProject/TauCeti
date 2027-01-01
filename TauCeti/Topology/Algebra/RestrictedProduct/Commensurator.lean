@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.Topology.Algebra.RestrictedProduct.Away.Split
 
-import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.Commensurable
 
 /-!

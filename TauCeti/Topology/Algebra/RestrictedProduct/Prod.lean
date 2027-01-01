@@ -13,8 +13,8 @@ public import TauCeti.Topology.Algebra.RestrictedProduct.Basic
 A restricted product of groups `G i × K i` with respect to subgroups `U i × V i` is the product of
 the restricted products of the `G i` with respect to the `U i` and of the `K i` with respect to the
 `V i`, for any filter. For the cofinite filter, the subgroup of integral points splits accordingly.
-For instance, when the points of a group over almost every `ℚ_p` split as a product `G i × K i`,
-compatibly with the integral points, so do its adelic points.
+For instance, when the points of a group over every `ℚ_p` split as a product `G p × K p`, compatibly
+with the integral points, so do its points over the finite adeles.
 
 For a finite family of restricted products over the same index type, see
 `TauCeti.piRestrictedProduct`. For a restricted product over a sum of two index types, see

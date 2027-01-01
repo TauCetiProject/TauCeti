@@ -94,7 +94,7 @@ noncomputable def restrictedLaurentAlgEquiv :
         (integralSubgroup fun i ↦ (H i).prod (V i)) R ≃ₐ[R]
       AddMonoidAlgebra (𝕋 (⊤ : Submonoid (RestrictedProductGroup H)) (integralSubgroup H) R)
         (ι →₀ ℤ) :=
-  have := normal_integralSubgroup_of_ker_eq hV
+  have (i : ι) : (V i).Normal := hV i ▸ inferInstance
   (restrictedSplitAlgEquiv R).trans <| (prodQuotientAlgEquiv R).trans <|
     (MonoidAlgebra.domCongr R _ (restrictedProductFinsuppQuotientEquiv hv hV)).trans
       (AddMonoidAlgebra.toMultiplicativeAlgEquiv R _ _).symm
@@ -112,7 +112,7 @@ theorem restrictedLaurentAlgEquiv_single_mk
           (restrictedProductProd H V g.val).2).toAdd
         (single R (HeckeCoset.mk (integralSubgroup H) (integralSubgroup H)
           ⟨(restrictedProductProd H V g.val).1, Submonoid.mem_top _⟩) a) := by
-  have := normal_integralSubgroup_of_ker_eq hV
+  have (i : ι) : (V i).Normal := hV i ▸ inferInstance
   simp only [restrictedLaurentAlgEquiv, restrictedSplitAlgEquiv, AlgEquiv.trans_apply,
     mapMulEquiv_single_mk, prodQuotientAlgEquiv_single_mk, MonoidAlgebra.domCongr_single,
     AlgEquiv.symm_apply_eq, AddMonoidAlgebra.toMultiplicativeAlgEquiv_single,
@@ -131,7 +131,7 @@ theorem coeff_restrictedLaurentAlgEquiv_apply_mk
           ⟨(restrictedProductProd H V g.val).1, Submonoid.mem_top _⟩) =
       F (HeckeCoset.mk (integralSubgroup fun i ↦ (H i).prod (V i))
         (integralSubgroup fun i ↦ (H i).prod (V i)) g) := by
-  have := normal_integralSubgroup_of_ker_eq hV
+  have (i : ι) : (V i).Normal := hV i ▸ inferInstance
   have h := coeff_prodQuotientAlgEquiv_apply_mk R (restrictedSplitAlgEquiv R F)
     ⟨(restrictedProductProd H V g.val).1, Submonoid.mem_top _⟩ (restrictedProductProd H V g.val).2
   rw [← restrictedSplitAlgEquiv_apply_mk, ← h,
