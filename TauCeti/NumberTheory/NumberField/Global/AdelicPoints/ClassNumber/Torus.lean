@@ -19,7 +19,6 @@ import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.Index.Pi
 import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.GaloisDescent
-import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
@@ -260,14 +259,23 @@ theorem finiteIndex_range_finiteDiagonal_sup (hT : torusCommHopfAlgProperty F T)
     (hU : IsOpen (U : Set (FiniteAdelicPoints R F T.obj))) :
     ((finiteDiagonal R F T.obj).range ⊔ U).FiniteIndex := by
   -- `R` is the ring of integers of `F`, so the finite adeles may be formed with `𝓞 F`.
-  obtain ⟨_, _, _⟩ := NumberField.exists_algebra_ringOfIntegers F R
+  have : IsIntegralClosure R ℤ F := .of_isIntegrallyClosed R ℤ F
+  let i : R ≃ₐ[ℤ] 𝓞 F := IsIntegralClosure.equiv ℤ R F (𝓞 F)
+  let : Algebra R (𝓞 F) := i.toRingHom.toAlgebra
+  have : IsScalarTower R (𝓞 F) F :=
+    .of_algebraMap_eq fun r ↦ (IsIntegralClosure.algebraMap_equiv ℤ R F (𝓞 F) r).symm
+  have : Algebra.IsIntegral R (𝓞 F) := .tower_top (R := ℤ)
   let j := finiteAdelicPointsExtensionContinuousMulEquiv R F T.obj (𝓞 F)
-  let V : Subgroup (FiniteAdelicPoints (𝓞 F) F T.obj) := U.map j.toMulEquiv
-  have hV : IsOpen (V : Set (FiniteAdelicPoints (𝓞 F) F T.obj)) :=
+  have hU' : IsOpen (U.map j.toMulEquiv.toMonoidHom : Set (FiniteAdelicPoints (𝓞 F) F T.obj)) :=
     j.toHomeomorph.isOpenMap _ hU
-  have h := finiteIndex_range_finiteDiagonal_sup_ringOfIntegers hT hV
-  rw [← map_range_finiteDiagonal_finiteAdelicPointsExtensionContinuousMulEquiv (R := R),
-    ← Subgroup.map_sup] at h
+  have h := finiteIndex_range_finiteDiagonal_sup_ringOfIntegers hT hU'
+  have hj : (finiteDiagonal (𝓞 F) F T.obj).range =
+      (finiteDiagonal R F T.obj).range.map j.toMulEquiv.toMonoidHom := by
+    rw [MonoidHom.map_range]
+    congr 1
+    ext1 g
+    exact (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
+  rw [hj, ← Subgroup.map_sup] at h
   exact ⟨(Subgroup.index_map_equiv _ j.toMulEquiv).symm.trans_ne h.index_ne_zero⟩
 
 /-- **Finiteness of the class number of a torus.** For a torus `T` over a number field `F` and an

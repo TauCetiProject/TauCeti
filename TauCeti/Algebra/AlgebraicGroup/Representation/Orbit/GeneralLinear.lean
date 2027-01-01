@@ -52,7 +52,7 @@ open scoped TensorProduct
 
 namespace TauCeti.GeneralLinear
 
-universe u v
+universe u v w
 
 /-- **Closed orbits on matrices.** Let `φ : O(GLₘ) → O(GLₙ)` be a representation of `GLₙ` on `kᵐ`,
 and let `w` be a vector of `kᵐ` whose orbit is closed. Over an algebraically closed topological
@@ -126,7 +126,7 @@ theorem ClosedImmersion.exists_mem_range_onPoints_iff_and_isClosed_range {H : Ty
     [HopfAlgebra ℚ H] (e : ClosedImmersion ℚ H) (hH : Coalgebra.IsLinearlyReductive.{0, v, 0} ℚ H) :
     ∃ (m : ℕ) (φ : coordinateHopfAlgebra ℚ m →ₐc[ℚ] coordinateHopfAlgebra ℚ e.dim)
       (w : Fin m → ℚ),
-      (∀ (A : Type) [CommRing A] [Algebra ℚ A] (g : GL (Fin e.dim) A),
+      (∀ (A : Type w) [CommRing A] [Algebra ℚ A] (g : GL (Fin e.dim) A),
         g ∈ Set.range (e.onPoints A) ↔ (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ
           (algebraMap ℚ A ∘ w) = algebraMap ℚ A ∘ w) ∧
       IsClosed (Set.range fun g ↦
