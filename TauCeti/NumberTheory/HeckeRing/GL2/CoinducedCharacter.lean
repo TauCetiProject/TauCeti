@@ -52,10 +52,7 @@ theorem HeckeRing.GLn.relIndex_diagGL_two {R K : Type*} [CommRing R] [CommRing K
     (ConjAct.toConjAct (GeneralLinearGroup.diagonal ![π, 1]) •
       integralGL R K (Fin 2)).relIndex (integralGL R K (Fin 2)) =
         Nat.card (R ⧸ Ideal.span {ϖ}) + 1 := by
-  have hα : Function.Bijective fun q : R ⧸ Ideal.span {ϖ} ↦
-      Ideal.Quotient.mk (Ideal.span {ϖ}) q.out := by
-    simpa only [Ideal.Quotient.mk_out, Function.id_def] using Function.bijective_id
-  rw [← (TauCeti.isCosetSystem_diagGL_upperTriangular hπ hα).natCard_eq_relIndex,
+  rw [← (TauCeti.isCosetSystem_diagGL_upperTriangular_out hπ).natCard_eq_relIndex,
     Finite.card_option]
 
 namespace Representation
@@ -84,10 +81,7 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL [(Ideal.span {ϖ}).IsMax
       Nat.card (R ⧸ Ideal.span {ϖ}) * σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 +
         σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1 := by
   set U := HeckeRing.GLn.integralGL R K (Fin 2)
-  let α : R ⧸ Ideal.span {ϖ} → R := Quotient.out
-  have hα : Function.Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i) := by
-    simpa only [α, Ideal.Quotient.mk_out, Function.id_def] using Function.bijective_id
-  have hsys := isCosetSystem_diagGL_upperTriangular (K := K) hπ hα
+  have hsys := isCosetSystem_diagGL_upperTriangular_out (K := K) hπ
   have : Finite (Option (R ⧸ Ideal.span {ϖ})) := hsys.finite_of_isFiniteRelIndex
   have : Finite (R ⧸ Ideal.span {ϖ}) := Finite.of_injective _ (Option.some_injective _)
   have := Fintype.ofFinite (R ⧸ Ideal.span {ϖ})
@@ -98,13 +92,13 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL [(Ideal.span {ϖ}).IsMax
   congr 1
   · have hval (i : R ⧸ Ideal.span {ϖ}) :
         ((σ.coindSphericalEquiv hBK hσ).symm 1).val.val
-            (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K (α i)) *
+            (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K i.out) *
               GeneralLinearGroup.diagonal ![π, 1]) =
           σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 := by
       let u : upperTriangularGroup (Fin 2) K :=
-        ⟨_, transvectionUnit_mem_upperTriangularGroup zero_lt_one (algebraMap R K (α i))⟩
+        ⟨_, transvectionUnit_mem_upperTriangularGroup zero_lt_one (algebraMap R K i.out)⟩
       have hu : σ u = 1 := hσ u <| MonoidHom.mem_range.mpr
-        ⟨transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (α i), map_transvectionUnit _ _ _⟩
+        ⟨transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) i.out, map_transvectionUnit _ _ _⟩
       refine (hf (u * ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩)).trans ?_
       rw [map_mul, hu, one_mul]
     simp only [Option.elim_some, hval, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
@@ -146,12 +140,8 @@ theorem sphericalFunction_coindHeckeCharacter_diagGL_of_eq_sq {A : Type*} [Semif
     Subgroup.HeckeFunctionAlgebra.sphericalFunction (σ.coindHeckeCharacter hBK hσ)
         (GeneralLinearGroup.diagonal ![π, 1]) =
       s * (t₁ + t₂) / (Nat.card (R ⧸ Ideal.span {ϖ}) + 1) := by
-  have hα : Function.Bijective fun q : R ⧸ Ideal.span {ϖ} ↦
-      Ideal.Quotient.mk (Ideal.span {ϖ}) q.out := by
-    simpa only [Ideal.Quotient.mk_out, Function.id_def] using Function.bijective_id
-  have : Finite (Option (R ⧸ Ideal.span {ϖ})) :=
-    (isCosetSystem_diagGL_upperTriangular (K := K) hπ hα).finite_of_isFiniteRelIndex
-  have : Finite (R ⧸ Ideal.span {ϖ}) := Finite.of_injective _ (Option.some_injective _)
+  have : Finite (R ⧸ Ideal.span {ϖ}) := Nat.finite_of_card_ne_zero fun h0 ↦
+    pow_ne_zero 2 s.ne_zero (by rw [← hq, h0, Nat.cast_zero])
   rw [Subgroup.HeckeFunctionAlgebra.sphericalFunction_apply,
     coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq σ hBK hσ hπ s t₁ t₂ hq h₁ h₂,
     HeckeRing.GLn.relIndex_diagGL_two hπ, div_eq_inv_mul]

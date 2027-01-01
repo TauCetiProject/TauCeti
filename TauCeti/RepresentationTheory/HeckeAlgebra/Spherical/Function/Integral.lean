@@ -9,15 +9,17 @@ public import TauCeti.MeasureTheory.Group.Convolution.SphericalFunction
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Function.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.OpenSubgroup
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The integral equation of a spherical function
 
-Let `G` be a topological group, `K` an open subgroup such that every double coset of `K` is a finite
-union of left cosets, and `ν` a left invariant probability measure on `K`. The spherical function
-`φ` of a real or complex character of the algebra of Hecke functions of `(G, K)` is a spherical
-function in the sense of harmonic analysis: it is continuous, bi-invariant under `K`, takes the
-value `1` at `1`, and satisfies `∫ φ (x k y) dν(k) = φ x * φ y`.
+Let `G` be a group with a topology for which all left and right translations are continuous, for
+instance a topological group. Let `K` be an open subgroup such that every double coset of `K` is a
+finite union of left cosets, and `ν` a left invariant probability measure on `K`. The spherical
+function `φ` of a real or complex character of the algebra of Hecke functions of `(G, K)` is a
+spherical function in the sense of harmonic analysis: it is continuous, bi-invariant under `K`,
+takes the value `1` at `1`, and satisfies `∫ φ (x k y) dν(k) = φ x * φ y`.
 
 The integrand depends only on the coset of `k` modulo `K ∩ y K y⁻¹`, a subgroup of measure
 `[K : K ∩ y K y⁻¹]⁻¹`, so the integral is the average of `φ (x r)` over representatives `r` of the
@@ -40,8 +42,8 @@ open scoped Pointwise
 
 namespace Subgroup.HeckeFunctionAlgebra
 
-variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
-  [BorelSpace G] [RCLike 𝕜] {K : Subgroup G} [FiniteStabilizerOrbits G (G ⧸ K)]
+variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [MeasurableSpace G] [BorelSpace G] [RCLike 𝕜] {K : Subgroup G} [FiniteStabilizerOrbits G (G ⧸ K)]
 
 /-- **The spherical function of a character of the Hecke algebra is a spherical function in the
 sense of harmonic analysis**, for an open subgroup `K` and a left invariant probability measure on
@@ -49,12 +51,9 @@ sense of harmonic analysis**, for an open subgroup `K` and a left invariant prob
 theorem isSphericalFunction_sphericalFunction (hK : IsOpen (K : Set G)) (ν : Measure K)
     [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant] (χ : K.HeckeFunctionAlgebra 𝕜 →ₐ[𝕜] 𝕜) :
     K.IsSphericalFunction ν (sphericalFunction χ) where
-  continuous := by
-    refine continuous_iff_continuousAt.2 fun x ↦ continuousAt_const.congr (f := fun _ ↦
-      sphericalFunction χ x) ?_
-    filter_upwards [(hK.leftCoset x).mem_nhds ⟨1, K.one_mem, mul_one x⟩]
-    rintro _ ⟨k, hk, rfl⟩
-    exact ((biInvariant_sphericalFunction χ).mul_right x hk).symm
+  continuous := (isLocallyConstant_of_le_rightTranslationStabilizer hK fun _ hk ↦
+    mem_rightTranslationStabilizer.2 fun x ↦
+      (biInvariant_sphericalFunction χ).mul_right x hk).continuous
   biInvariant := biInvariant_sphericalFunction χ
   map_one := sphericalFunction_one χ
   integral_eq_mul x y := by

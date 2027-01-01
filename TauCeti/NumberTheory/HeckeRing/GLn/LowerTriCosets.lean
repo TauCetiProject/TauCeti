@@ -38,7 +38,8 @@ double coset into left cosets `x U`, the ones over which `T_v` sums on `U`-invar
 cosets `!![1, 0; α i, π] U` and `diag(π, 1) U` are distinct and fill `U diag(π, 1) U` when the
 residues of the `α i` enumerate `R ⧸ ϖ` without repetition (`TauCeti.isCosetSystem_diagGL`).
 Conjugating by the swap gives the upper triangular representatives `!![π, α i; 0, 1]` and
-`diag(1, π)` of the same left cosets (`TauCeti.isCosetSystem_diagGL_upperTriangular`).
+`diag(1, π)` of the same left cosets (`TauCeti.isCosetSystem_diagGL_upperTriangular`), indexed by
+the residue ring in `TauCeti.isCosetSystem_diagGL_upperTriangular_out`.
 
 ## References
 
@@ -250,5 +251,18 @@ theorem isCosetSystem_diagGL_upperTriangular [(Ideal.span {ϖ}).IsMaximal]
       Equiv.swap_comm (1 : Fin 2) 0]
     simp only [mul_assoc]
     rw [← mul_assoc (permutationGL _) (permutationGL _), permutationGL_swap_mul_self, one_mul]
+
+/-- **The upper triangular coset system indexed by the residue ring.** The special case of
+`isCosetSystem_diagGL_upperTriangular` in which `α` is the chosen representative of a residue class
+modulo `ϖ`. -/
+theorem isCosetSystem_diagGL_upperTriangular_out [(Ideal.span {ϖ}).IsMaximal]
+    (hπ : algebraMap R K ϖ = π) :
+    (HeckeRing.GLn.integralGL R K (Fin 2)).IsCosetSystem (HeckeRing.GLn.integralGL R K (Fin 2))
+      (GeneralLinearGroup.diagonal ![π, 1]) fun o : Option (R ⧸ Ideal.span {ϖ}) ↦
+        o.elim (GeneralLinearGroup.diagonal ![1, π]) fun i ↦
+          transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K i.out) *
+            GeneralLinearGroup.diagonal ![π, 1] :=
+  isCosetSystem_diagGL_upperTriangular hπ <| by
+    simpa only [Ideal.Quotient.mk_out, Function.id_def] using bijective_id
 
 end TauCeti

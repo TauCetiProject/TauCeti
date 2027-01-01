@@ -139,9 +139,8 @@ theorem exists_diagGL_mul_mul_inv_mem_integralGL {R K m : Type*} [CommRing R] [C
   let c : Kˣ := (IsLocalization.map_units K b).unit
   let e (i : m) : ℕ := (Finset.univ.filter (i < ·)).card
   let t : m → Kˣ := fun i ↦ c ^ e i
-  let v : upperUnitriangularGroup m K := ⟨_, (Subgroup.mem_normalizer_iff.1
-    (UpperUnitriangularGroup.diagGL_mem_normalizer t) u).1 hu⟩
-  obtain ⟨w, hw⟩ := UpperUnitriangularGroup.mem_range_map_iff (f := algebraMap R K) (g := v) |>.2
+  obtain ⟨w, hw⟩ := UpperUnitriangularGroup.mem_range_map_iff (f := algebraMap R K)
+    (g := UpperUnitriangularGroup.diagGLConj t ⟨u, hu⟩) |>.2
     fun i j hij ↦ by
       obtain ⟨r, hr⟩ := hb (i, j)
       obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_lt
@@ -154,9 +153,10 @@ theorem exists_diagGL_mul_mul_inv_mem_integralGL {R K m : Type*} [CommRing R] [C
         congr 1
         rw [mul_inv_eq_iff_eq_mul, ← pow_add]
         exact congrArg (c ^ ·) (by simp only [e, hk]; ring)
-      rw [diagGL_mul_mul_inv_apply, map_mul, hr, map_pow, ← hc, Algebra.smul_def, ← hc,
-        mul_right_comm, ht]
+      rw [UpperUnitriangularGroup.coe_diagGLConj_apply_apply, map_mul, hr, map_pow, ← hc,
+        Algebra.smul_def, ← hc, mul_right_comm, ht]
       ring
-  exact ⟨t, w, (UpperUnitriangularGroup.coe_map _ _).symm.trans (congrArg Subtype.val hw)⟩
+  refine ⟨t, w, ?_⟩
+  rw [← UpperUnitriangularGroup.coe_map, hw, UpperUnitriangularGroup.coe_diagGLConj_apply]
 
 end HeckeRing.GLn

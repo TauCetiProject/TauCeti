@@ -12,6 +12,7 @@ import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.RepresentationTheory.Character.Spherical.Integral
 import TauCeti.RepresentationTheory.HeckeOperator.Coinduced
+import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 
 /-!
 # The spherical function of a character of the Hecke algebra
@@ -96,8 +97,13 @@ theorem sphericalFunction_one : sphericalFunction χ 1 = 1 := by
 /-- The spherical function is constant on the double cosets of `K`. -/
 theorem sphericalFunction_eq_of_mem_doubleCoset {g g' : G} (h : g' ∈ doubleCoset g K K) :
     sphericalFunction χ g' = sphericalFunction χ g := by
-  rw [sphericalFunction_apply, sphericalFunction_apply, indicatorDoubleCoset_eq_of_mem h,
-    relIndex_conjAct_smul_eq_of_mem_doubleCoset h]
+  rw [sphericalFunction_apply, sphericalFunction_apply, indicatorDoubleCoset_eq_of_mem h]
+  obtain ⟨a, ha, b, hb, rfl⟩ := mem_doubleCoset.1 h
+  have hindex : (ConjAct.toConjAct (a * g * b) • K).relIndex K =
+      (ConjAct.toConjAct g • K).relIndex K := by
+    simpa only [mackeySubgroup_def, inf_relIndex_left, toConjAct_smul_eq_mulAut_conj_smul] using
+      relIndex_mackeySubgroup_conj (s := g) ha hb
+  rw [hindex]
 
 /-- The spherical function is invariant under `K` on both sides. -/
 theorem biInvariant_sphericalFunction : K.BiInvariant (sphericalFunction χ) :=
@@ -112,42 +118,6 @@ theorem relIndex_mul_sphericalFunction {g : G}
     (ConjAct.toConjAct g • K).relIndex K * sphericalFunction χ g =
       χ (indicatorDoubleCoset K A g) := by
   rw [sphericalFunction_apply, mul_inv_cancel_left₀ hg]
-
-/-- **A character of the Hecke algebra is summation against its spherical function**:
-`χ f = ∑ f q * φ q` over the left cosets of `K`. -/
-theorem apply_eq_finsum_mul_sphericalFunction
-    (hK : ∀ g : G, ((ConjAct.toConjAct g • K).relIndex K : A) ≠ 0) (f : K.HeckeFunctionAlgebra A) :
-    χ f = ∑ᶠ q : G ⧸ K, f q.out * sphericalFunction χ q.out := by
-  have hfin (f : K.HeckeFunctionAlgebra A) :
-      (Function.support fun q : G ⧸ K ↦ f q.out * sphericalFunction χ q.out).Finite :=
-    f.isHeckeFunction.finite_support.subset fun q hq ↦ left_ne_zero_of_mul hq
-  let L : K.HeckeFunctionAlgebra A →ₗ[A] A :=
-    { toFun f := ∑ᶠ q : G ⧸ K, f q.out * sphericalFunction χ q.out
-      map_add' f f' := by
-        simp only [FunLike.coe_add, Pi.add_apply, add_mul]
-        exact finsum_add_distrib (hfin f) (hfin f')
-      map_smul' c f := by
-        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc]
-        exact (mul_finsum' _ c (hfin f)).symm }
-  refine LinearMap.congr_fun (f := χ.toLinearMap) (g := L) (linearMap_ext fun g ↦ ?_) f
-  have hterm (q : G ⧸ K) : indicatorDoubleCoset K A g q.out * sphericalFunction χ q.out =
-      indicatorDoubleCoset K A g q.out * sphericalFunction χ g := by
-    by_cases hq : q.out ∈ doubleCoset g K K
-    · rw [sphericalFunction_eq_of_mem_doubleCoset χ hq]
-    · simp [Set.indicator_of_notMem hq]
-  calc χ (indicatorDoubleCoset K A g)
-      = (∑ᶠ q : G ⧸ K, indicatorDoubleCoset K A g q.out) * sphericalFunction χ g := by
-        rw [finsum_indicatorDoubleCoset_out, relIndex_mul_sphericalFunction (hK g)]
-    _ = ∑ᶠ q : G ⧸ K, indicatorDoubleCoset K A g q.out * sphericalFunction χ q.out := by
-        rw [finsum_mul' _ _ (indicatorDoubleCoset K A g).isHeckeFunction.finite_support]
-        exact finsum_congr fun q ↦ (hterm q).symm
-
-/-- A character of the Hecke algebra is determined by its spherical function. -/
-theorem sphericalFunction_injective
-    (hK : ∀ g : G, ((ConjAct.toConjAct g • K).relIndex K : A) ≠ 0) :
-    Function.Injective (sphericalFunction : (K.HeckeFunctionAlgebra A →ₐ[A] A) → G → A) :=
-  fun χ ψ h ↦ AlgHom.ext fun f ↦ by
-    rw [apply_eq_finsum_mul_sphericalFunction hK, apply_eq_finsum_mul_sphericalFunction hK, h]
 
 variable (χ) in
 /-- The spherical function as a `K`-fixed vector of the representation of `G` by right translations
@@ -171,6 +141,43 @@ private theorem heckeOp_sphericalVector_apply (f : K.HeckeFunctionAlgebra A) (x 
   rw [← Representation.heckeOperator_apply_eq_heckeOp _ f.isHeckeFunction.finite_support,
     Representation.heckeOperator_coind_apply f.isHeckeFunction.finite_support]
   simp only [sphericalVector_val, smul_eq_mul]
+
+/-- **A character of the Hecke algebra is summation against its spherical function**:
+`χ f = ∑ f q * φ q` over the left cosets of `K`. -/
+theorem apply_eq_finsum_mul_sphericalFunction
+    (hK : ∀ g : G, ((ConjAct.toConjAct g • K).relIndex K : A) ≠ 0) (f : K.HeckeFunctionAlgebra A) :
+    χ f = ∑ᶠ q : G ⧸ K, f q.out * sphericalFunction χ q.out := by
+  -- the right side is the value at `1` of the action of `f` on the spherical vector
+  let π := Representation.coind K.subtype (Representation.trivial A K A)
+  let v : Representation.weightSpace (π.comp K.subtype) 1 := ⟨sphericalVector χ,
+    Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 sphericalVector_fixed⟩
+  let L : K.HeckeFunctionAlgebra A →ₗ[A] A :=
+    (Representation.coindEvalOne K.subtype (Representation.trivial A K A)).toLinearMap ∘ₗ
+      Submodule.subtype _ ∘ₗ LinearMap.applyₗ v ∘ₗ (π.heckeAction K).toLinearMap
+  have hL (f : K.HeckeFunctionAlgebra A) :
+      L f = ∑ᶠ q : G ⧸ K, f q.out * sphericalFunction χ q.out := by
+    simpa [L, π, v] using heckeOp_sphericalVector_apply (χ := χ) f 1
+  rw [← hL]
+  refine LinearMap.congr_fun (f := χ.toLinearMap) (g := L) (linearMap_ext fun g ↦ ?_) f
+  rw [hL]
+  have hterm (q : G ⧸ K) : indicatorDoubleCoset K A g q.out * sphericalFunction χ q.out =
+      indicatorDoubleCoset K A g q.out * sphericalFunction χ g := by
+    by_cases hq : q.out ∈ doubleCoset g K K
+    · rw [sphericalFunction_eq_of_mem_doubleCoset χ hq]
+    · simp [Set.indicator_of_notMem hq]
+  calc χ (indicatorDoubleCoset K A g)
+      = (∑ᶠ q : G ⧸ K, indicatorDoubleCoset K A g q.out) * sphericalFunction χ g := by
+        rw [finsum_indicatorDoubleCoset_out, relIndex_mul_sphericalFunction (hK g)]
+    _ = ∑ᶠ q : G ⧸ K, indicatorDoubleCoset K A g q.out * sphericalFunction χ q.out := by
+        rw [finsum_mul' _ _ (indicatorDoubleCoset K A g).isHeckeFunction.finite_support]
+        exact finsum_congr fun q ↦ (hterm q).symm
+
+/-- A character of the Hecke algebra is determined by its spherical function. -/
+theorem sphericalFunction_injective
+    (hK : ∀ g : G, ((ConjAct.toConjAct g • K).relIndex K : A) ≠ 0) :
+    Function.Injective (sphericalFunction : (K.HeckeFunctionAlgebra A →ₐ[A] A) → G → A) :=
+  fun χ ψ h ↦ AlgHom.ext fun f ↦ by
+    rw [apply_eq_finsum_mul_sphericalFunction hK, apply_eq_finsum_mul_sphericalFunction hK, h]
 
 /-- The spherical function is an eigenvector of the Hecke algebra, on which it acts by `χ`. -/
 private theorem heckeOp_sphericalVector

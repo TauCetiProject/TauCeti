@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Ba
 public import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.CoinducedCharacter
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Function.Basic
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.NumberTheory.HeckeRing.GLn.ConstantTerm.HeckeFunction
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Basic
@@ -58,7 +59,7 @@ the mean of the values `σ (ϖ ^ a)`, weighted by the constant terms of the indi
 public section
 
 open Matrix TauCeti Subgroup.HeckeFunctionAlgebra HeckeRing.GLn IsLocalRing
-open scoped Pointwise
+open scoped Pointwise WithZero
 
 variable {R K m A : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Field K]
   [Algebra R K] [IsFractionRing R K] [Fintype m] [LinearOrder m] {ϖ : R} {π : Kˣ}
@@ -77,22 +78,14 @@ theorem bijective_mk_diagGL_zpow_mul_out (hϖ : Irreducible ϖ) (hπ : algebraMa
   · have h := QuotientGroup.eq.1 h
     obtain rfl : a = b := eq_of_diagGL_zpow_mul_inv_mul_mem_integralGL hϖ.not_isUnit hπ
       u.out.property v.out.property h
-    refine Prod.ext rfl ?_
-    rw [← u.out_eq', ← v.out_eq']
-    refine QuotientGroup.eq.2 (Subgroup.mem_subgroupOf.2 ?_)
-    simpa [mul_assoc] using h
+    exact Prod.ext rfl (QuotientGroup.eq_of_out_inv_mul_out_mem (by simpa [mul_assoc] using h))
   · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨u, hu, a, k, hk, rfl⟩ := exists_eq_mul_diagonal_zpow_mul hϖ hπ g
     set d := GeneralLinearGroup.diagonal fun i ↦ π ^ a i
-    let v : upperUnitriangularGroup m K := ⟨d⁻¹ * u * d, (Subgroup.mem_normalizer_iff''.1
-      (UpperUnitriangularGroup.diagGL_mem_normalizer _) u).1 hu⟩
-    obtain ⟨⟨n, hn⟩, hv⟩ := QuotientGroup.mk_out_eq_mul
-      ((integralGL R K m).subgroupOf (upperUnitriangularGroup m K)) v
-    refine ⟨(a, v), QuotientGroup.eq.2 ?_⟩
-    have hv : (((v : _ ⧸ (integralGL R K m).subgroupOf _).out : upperUnitriangularGroup m K) :
-        GL m K) = d⁻¹ * u * d * n := by simp [hv, v]
-    rw [hv, show (d * (d⁻¹ * u * d * n))⁻¹ * (u * d * k) = (n : GL m K)⁻¹ * k by group]
-    exact mul_mem (inv_mem (Subgroup.mem_subgroupOf.1 hn)) hk
+    obtain ⟨v, hv⟩ := QuotientGroup.exists_out_inv_mul_mem (Set.mul_mem_mul
+      ((Subgroup.mem_normalizer_iff''.1 (UpperUnitriangularGroup.diagGL_mem_normalizer _) u).1 hu :
+        d⁻¹ * u * d ∈ upperUnitriangularGroup m K) hk)
+    exact ⟨(a, v), QuotientGroup.eq.2 (by simpa [d, mul_assoc] using hv)⟩
 
 variable [CommSemiring A]
 
@@ -240,35 +233,33 @@ theorem exists_apply_diagonalHom_zpow_eq (hϖ : Irreducible ϖ) (hπ : algebraMa
     ∃ σ : Representation A (upperTriangularGroup m K) A,
       (∀ b : upperTriangularGroup m K, (b : GL m K) ∈ integralGL R K m → σ b = 1) ∧
         ∀ a : m → ℤ, σ (UpperTriangularGroup.diagonalHom fun i ↦ π ^ a i) 1 = ψ (.ofAdd a) := by
+  let v : Kˣ →* Multiplicative ℤ := WithZero.unitsWithZeroEquiv.toMonoidHom.comp
+    (Units.map (Ring.ordFrac R : K →*₀ ℤᵐ⁰).toMonoidHom)
+  have hv (x : Kˣ) : (v x : ℤᵐ⁰) = Ring.ordFrac R (x : K) := by simp [v]
   let L : (m → Kˣ) →* Multiplicative (m → ℤ) :=
-    { toFun x := .ofAdd fun i ↦ WithZero.log (Ring.ordFrac R (x i : K))
-      map_one' := congrArg Multiplicative.ofAdd (funext fun i ↦ by simp)
-      map_mul' x y := by
-        rw [← ofAdd_add]
-        congr 1
-        funext i
-        simp [WithZero.log_mul] }
+    (MulEquiv.funMultiplicative m ℤ).symm.toMonoidHom.comp (v.compLeft m)
+  have hL {x : m → Kˣ} {a : m → ℤ} (h : ∀ i, v (x i) = .ofAdd (a i)) : L x = .ofAdd a :=
+    (MulEquiv.funMultiplicative m ℤ).symm_apply_eq.2 (funext h)
   refine ⟨ofLinearCharacter (ψ.comp (L.comp UpperTriangularGroup.diag)), fun b hb ↦ ?_, fun a ↦ ?_⟩
   · refine (ofLinearCharacter_apply_eq_one_iff _).2 ?_
-    have hL : L (UpperTriangularGroup.diag b) = 1 := by
-      refine congrArg Multiplicative.ofAdd (funext fun i ↦ ?_)
-      -- the diagonal entries of `b` and of `b⁻¹` are inverse to each other and lie in `R`
-      have hinv := inv_mem hb
-      obtain ⟨g, hg⟩ := hb
-      obtain ⟨g', hg'⟩ : ((b⁻¹ : upperTriangularGroup m K) : GL m K) ∈ integralGL R K m := hinv
-      have hi : algebraMap R K (g i i) = UpperTriangularGroup.diag b i := by
-        rw [UpperTriangularGroup.diag_apply_val, ← hg, GeneralLinearGroup.map_apply]
-      have hi' : algebraMap R K (g' i i) = ((UpperTriangularGroup.diag b i)⁻¹ : Kˣ) := by
-        rw [← Pi.inv_apply, ← map_inv, UpperTriangularGroup.diag_apply_val, ← hg',
+    obtain ⟨g, hg⟩ := hb
+    have hgT : g ∈ upperTriangularGroup m R := UpperTriangularGroup.mem_iff.2 fun i j hij ↦
+      FaithfulSMul.algebraMap_injective R K <| by
+        rw [map_zero, ← GeneralLinearGroup.map_apply, hg]
+        exact UpperTriangularGroup.isUpperTriangular b hij
+    have hb : L (UpperTriangularGroup.diag b) = .ofAdd 0 := hL fun i ↦ WithZero.coe_injective <| by
+      have hi : (UpperTriangularGroup.diag b i : K) =
+          algebraMap R K (UpperTriangularGroup.diag ⟨g, hgT⟩ i : Rˣ) := by
+        rw [UpperTriangularGroup.diag_apply_val, UpperTriangularGroup.diag_apply_val, ← hg,
           GeneralLinearGroup.map_apply]
-      have hu : IsUnit (g i i) := .of_mul_eq_one (g' i i) <|
-        FaithfulSMul.algebraMap_injective R K <| by rw [map_mul, hi, hi', Units.mul_inv, map_one]
-      rw [← hi, Ring.ordFrac_of_isUnit hu, WithZero.log_one, Pi.zero_apply]
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hL, map_one]
-  · have hL : L (fun i ↦ π ^ a i) = .ofAdd a := by
-      refine congrArg Multiplicative.ofAdd (funext fun i ↦ ?_)
-      rw [Units.val_zpow_eq_zpow_val, ← hπ, Ring.log_ordFrac_zpow_of_prime hϖ.prime]
-    simp [hL]
+      rw [hv, hi, Ring.ordFrac_of_isUnit (Units.isUnit _), Pi.zero_apply, ofAdd_zero,
+        WithZero.coe_one]
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hb, ofAdd_zero, map_one]
+  · have hvπ : v π = .ofAdd 1 := WithZero.coe_injective <| by
+      rw [hv, ← hπ, Ring.ordFrac_irreducible hϖ, WithZero.exp_eq_coe_ofAdd]
+    have ha : L (fun i ↦ π ^ a i) = .ofAdd a := hL fun i ↦ by
+      rw [map_zpow, hvπ, ← ofAdd_zsmul, smul_eq_mul, mul_one]
+    simp [ha]
 
 end CommSemiring
 
