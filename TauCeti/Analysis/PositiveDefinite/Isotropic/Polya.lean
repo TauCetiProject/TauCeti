@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.Isotropic.Basic
 import TauCeti.Analysis.Convex.Monotone
+import TauCeti.Analysis.Convex.SupportingChord
 import TauCeti.Analysis.PositiveDefinite.Isotropic.Triangular
 
 /-!
@@ -94,16 +95,12 @@ private theorem exists_isPositiveDefiniteSub_eqOn {f : ℝ → ℝ} (hf : Convex
         rw [(hab u (hle u hut.le)).1, htri hut.le]
         ring
       · -- The line through the values at `s` and `t` is below `f` to the left of `s`.
-        rcases hus'.eq_or_lt with h | hus'
-        · rw [h]
-          linear_combination hws
-        have hc := hf.slope_mono_adjacent (mem_Ici.2 u.coe_nonneg) (mem_Ici.2 ht.le) hus' hst
-        rw [div_le_div_iff₀ (sub_pos.2 hus') (sub_pos.2 hst)] at hc
-        have hL : f s * (t - u) = (t - s) * (a + w + (b - w / t) * u) + (s - u) * f t := by
-          rw [← hgt, eq_add_of_sub_eq hws.symm]
-          field_simp
-          ring
-        exact le_of_mul_le_mul_left (by linear_combination hc - hL) (sub_pos.2 hst)
+        refine le_of_eq_of_le ?_ (hf.add_secant_mul_sub_le (mem_Ici.2 s.coe_nonneg)
+          (mem_Ici.2 ht.le) (mem_Ici.2 u.coe_nonneg) hst.ne' (fun _ ↦ hut.le)
+          (fun h ↦ (hus'.not_gt h).elim))
+        rw [← hgt, eq_add_of_sub_eq hws.symm]
+        field_simp
+        ring
 
 /-- **Pólya's criterion, for functions on the line.** If `f` is convex, nonincreasing and
 nonnegative on `[0, ∞)`, then `x ↦ f |x|` is positive definite on `ℝ`. Continuity at `0` is not
