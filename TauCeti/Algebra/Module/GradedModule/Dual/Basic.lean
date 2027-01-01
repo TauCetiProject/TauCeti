@@ -111,6 +111,22 @@ theorem mem_homPiece_iff (G : InternalGrading R M ι) (V : Type w) [AddCommMonoi
     φ ∈ G.homPiece V p ↔ ∀ q (x : M), x ∈ G.piece q → q ≠ -p → φ x = 0 :=
   Iff.rfl
 
+/-- Precomposing a functional of degree `p` with a homogeneous map of degree `r`
+gives a functional of degree `r + p`. The codomain of the functional is arbitrary. -/
+theorem _root_.LinearMap.IsHomogeneous.comp_mem_homPiece {N V : Type*}
+    [AddCommMonoid N] [AddCommMonoid V] [Module R N] [Module R V]
+    {G : InternalGrading R M ι} {H : InternalGrading R N ι} {r p : ι}
+    {T : M →ₗ[R] N} (hT : T.IsHomogeneous G.piece H.piece r)
+    {φ : N →ₗ[R] V} (hφ : φ ∈ H.homPiece V p) : φ.comp T ∈ G.homPiece V (r + p) := by
+  rw [mem_homPiece_iff] at hφ ⊢
+  intro q x hx hq
+  rw [LinearMap.comp_apply]
+  apply hφ (q + r) _ (hT.map_mem hx)
+  intro h
+  apply hq
+  rw [neg_add_rev, ← sub_eq_add_neg]
+  exact eq_sub_of_add_eq h
+
 /-- A linear map in `homPiece` degree `p` vanishes on an original homogeneous vector of degree `q`
 unless `p + q = 0`. -/
 @[grind →]

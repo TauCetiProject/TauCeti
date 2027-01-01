@@ -31,8 +31,9 @@ open TauCeti TauCeti.GradedModuleCat CategoryTheory CategoryTheory.Limits
 
 universe u v
 variable {k : Type u} {A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
-    {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B} [DirectSum.Decomposition ℬ]
+    {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B}
     (e : B →ₐ[k] Aᵐᵒᵖ) (he : ∀ i (b : B), b ∈ ℬ i → (e b).unop ∈ 𝒜 i)
+    (hℬ : ⨆ i, ℬ i = ⊤)
     {M N P : GradedModuleCat.{v} 𝒜}
 
 namespace TauCeti.GradedModuleCat
@@ -74,37 +75,39 @@ namespace AlgHom
 /-- If the full linear duals form an exact pair, so do the restricted graded duals. -/
 theorem restrictedDualMap_exact_of_dualMap_exact (f : M ⟶ N) (g : N ⟶ P)
     (h : Function.Exact (g.hom.restrictScalars k).dualMap (f.hom.restrictScalars k).dualMap) :
-    Function.Exact (restrictedDualMap e he g).hom (restrictedDualMap e he f).hom := by
+    Function.Exact (restrictedDualMap e he hℬ g).hom (restrictedDualMap e he hℬ f).hom := by
   intro α
-  rw [← (restrictedDualEval_injective e he M).eq_iff, map_zero,
+  rw [← (restrictedDualEval_injective e he hℬ M).eq_iff, map_zero,
     restrictedDualEval_map_eq_dualMap, h]
   constructor
   · rintro ⟨b, hb⟩
     rw [LinearMap.dualMap_apply'] at hb
     obtain ⟨b', hb', heq⟩ :=
-      (exists_restrictedDual_comp_eq_iff g (restrictedDualEval_mem e he N α)).mpr ⟨b, hb⟩
-    refine ⟨restrictedDualLift e he b' hb', restrictedDualEval_injective e he N ?_⟩
-    rw [restrictedDualEval_map_eq_dualMap, restrictedDualEval_lift, LinearMap.dualMap_apply', heq]
+      (exists_restrictedDual_comp_eq_iff g (restrictedDualEval_mem e he hℬ N α)).mpr ⟨b, hb⟩
+    refine ⟨(restrictedDualRealize e he hℬ P).symm ⟨b', hb'⟩,
+      restrictedDualEval_injective e he hℬ N ?_⟩
+    rw [restrictedDualEval_map_eq_dualMap, restrictedDualEval_realize_symm,
+      LinearMap.dualMap_apply', heq]
   · rintro ⟨β, rfl⟩
-    exact ⟨restrictedDualEval e he P β, (restrictedDualEval_map_eq_dualMap e he g β).symm⟩
+    exact ⟨restrictedDualEval e he hℬ P β, (restrictedDualEval_map_eq_dualMap e he hℬ g β).symm⟩
 
 /-- Pullback along a surjection is injective on restricted forms. -/
 theorem restrictedDualMap_injective_of_surjective (g : N ⟶ P) (hg : Function.Surjective g.hom) :
-    Function.Injective (restrictedDualMap e he g).hom := by
+    Function.Injective (restrictedDualMap e he hℬ g).hom := by
   intro x y hxy
-  apply restrictedDualEval_injective e he P
+  apply restrictedDualEval_injective e he hℬ P
   apply LinearMap.dualMap_injective_of_surjective (f := g.hom.restrictScalars k) hg
   rw [← restrictedDualEval_map_eq_dualMap, ← restrictedDualEval_map_eq_dualMap, hxy]
 
 /-- The restricted graded dual is left exact over any commutative base ring. -/
 instance restrictedDualFunctor_preservesFiniteLimits :
-    PreservesFiniteLimits (restrictedDualFunctor.{u, v} e he) := by
-  apply ((restrictedDualFunctor.{u, v} e he).preservesFiniteLimits_tfae.out 1 4).mp
+    PreservesFiniteLimits (restrictedDualFunctor.{u, v} e he hℬ) := by
+  apply ((restrictedDualFunctor.{u, v} e he hℬ).preservesFiniteLimits_tfae.out 1 4).mp
   intro S hS
   have hg := (GradedModuleCat.epi_iff_surjective S.f.unop).mp hS.unop.epi_g
   refine ⟨exact_iff.mpr ?_, (GradedModuleCat.mono_iff_injective _).mpr
-    (restrictedDualMap_injective_of_surjective e he S.f.unop hg)⟩
-  apply restrictedDualMap_exact_of_dualMap_exact e he S.g.unop S.f.unop
+    (restrictedDualMap_injective_of_surjective e he hℬ S.f.unop hg)⟩
+  apply restrictedDualMap_exact_of_dualMap_exact e he hℬ S.g.unop S.f.unop
   rw [LinearMap.dualMap_eq_lcomp, LinearMap.dualMap_eq_lcomp]
   exact LinearMap.exact_lcomp_of_exact_of_surjective k (exact_iff.mp hS.unop.exact) hg
 
@@ -112,7 +115,7 @@ variable [Module.Injective k k]
 
 /-- Over a self-injective base, transposition reverses exact pairs of graded maps. -/
 theorem restrictedDualMap_exact (f : M ⟶ N) (g : N ⟶ P) (h : Function.Exact f.hom g.hom) :
-    Function.Exact (restrictedDualMap e he g).hom (restrictedDualMap e he f).hom := by
+    Function.Exact (restrictedDualMap e he hℬ g).hom (restrictedDualMap e he hℬ f).hom := by
   apply restrictedDualMap_exact_of_dualMap_exact
   -- Restricting scalars leaves the two underlying functions unchanged.
   have h' : Function.Exact (f.hom.restrictScalars k) (g.hom.restrictScalars k) := h
@@ -122,15 +125,15 @@ theorem restrictedDualMap_exact (f : M ⟶ N) (g : N ⟶ P) (h : Function.Exact 
 
 /-- The restricted-dual functor from the opposite category preserves finite limits and colimits. -/
 theorem restrictedDualFunctor_exact :
-    PreservesFiniteLimits (restrictedDualFunctor.{u, v} e he) ∧
-      PreservesFiniteColimits (restrictedDualFunctor.{u, v} e he) := by
-  apply ((restrictedDualFunctor.{u, v} e he).exact_tfae.out 2 4).mp
+    PreservesFiniteLimits (restrictedDualFunctor.{u, v} e he hℬ) ∧
+      PreservesFiniteColimits (restrictedDualFunctor.{u, v} e he hℬ) := by
+  apply ((restrictedDualFunctor.{u, v} e he hℬ).exact_tfae.out 2 4).mp
   intro S hS
   apply exact_iff.mpr
-  exact restrictedDualMap_exact e he S.g.unop S.f.unop (exact_iff.mp hS.unop)
+  exact restrictedDualMap_exact e he hℬ S.g.unop S.f.unop (exact_iff.mp hS.unop)
 
 instance restrictedDualFunctor_preservesFiniteColimits :
-    PreservesFiniteColimits (restrictedDualFunctor.{u, v} e he) :=
-  (restrictedDualFunctor_exact e he).2
+    PreservesFiniteColimits (restrictedDualFunctor.{u, v} e he hℬ) :=
+  (restrictedDualFunctor_exact e he hℬ).2
 
 end AlgHom

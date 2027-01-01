@@ -84,10 +84,16 @@ private theorem linearMapRightAction_mem_homPiece {k A : Type*} [CommSemiring k]
     {r p : ℤ} {a : A} (ha : a ∈ 𝒜 r)
     {ψ : A →ₗ[k] V} (hψ : ψ ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V p) :
     linearMapRightAction k A V a ψ ∈ (InternalGrading.ofDecomposition 𝒜).homPiece V (r + p) := by
-  simp only [InternalGrading.mem_homPiece_iff, InternalGrading.ofDecomposition_piece,
-    linearMapRightAction_apply_apply, op_smul_eq_mul] at hψ ⊢
-  intro q b hb hq
-  exact hψ (q + r) _ (SetLike.GradedMul.mul_mem hb ha) (by omega)
+  let G := InternalGrading.ofDecomposition 𝒜
+  let T := DistribSMul.toLinearMap k A (MulOpposite.op a)
+  have hT : T.IsHomogeneous G.piece G.piece r := by
+    refine LinearMap.isHomogeneous_def.mpr fun q b hb ↦ ?_
+    simpa only [T, DistribSMul.toLinearMap_apply, op_smul_eq_mul,
+      G, InternalGrading.ofDecomposition_piece] using SetLike.GradedMul.mul_mem hb ha
+  have heq : linearMapRightAction k A V a ψ = ψ.comp T :=
+    LinearMap.ext fun b ↦ by simp [T]
+  rw [heq]
+  exact hT.comp_mem_homPiece hψ
 
 variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A]
   (𝒜 : ℤ → Submodule k A) (V : Type v) [AddCommGroup V] [Module k V]
@@ -181,9 +187,8 @@ private theorem coinducedSingleCarrierEquiv_smul (a : A) (ψ : coinducedSingleSu
     (coinducedSingleCarrierEquiv 𝒜 V (a • ψ)).val =
       linearMapRightAction k A V a (coinducedSingleCarrierEquiv 𝒜 V ψ).val :=
   LinearMap.ext fun b ↦ by
-    rw [coinducedSingleCarrierEquiv_apply_val, Submodule.coe_smul,
-      coextendScalarsBaseEquiv_smul_apply, coinducedSingleCarrierEquiv_apply_val,
-      linearMapRightAction_apply_apply, op_smul_eq_mul]
+    simp [coinducedSingleCarrierEquiv_apply_val, Submodule.coe_smul,
+      coextendScalarsBaseEquiv_smul_apply, op_smul_eq_mul]
 
 /-- The graded `𝒜`-module coinduced from a `k`-module `V` placed in degree zero. -/
 def coinducedSingle : GradedModuleCat.{max uA v} 𝒜 :=

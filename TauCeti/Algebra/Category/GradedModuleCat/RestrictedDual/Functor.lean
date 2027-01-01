@@ -22,8 +22,9 @@ public noncomputable section
 open TauCeti TauCeti.GradedModuleCat CategoryTheory
 universe u v
 variable {k : Type u} {A B : Type*} [CommRing k] [Ring A] [Ring B] [Algebra k A] [Algebra k B]
-    {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B} [DirectSum.Decomposition ℬ]
+    {𝒜 : ℤ → Submodule k A} {ℬ : ℤ → Submodule k B}
     (e : B →ₐ[k] Aᵐᵒᵖ) (he : ∀ i (b : B), b ∈ ℬ i → (e b).unop ∈ 𝒜 i)
+    (hℬ : ⨆ i, ℬ i = ⊤)
     {M N : GradedModuleCat.{v} 𝒜}
 
 namespace TauCeti.GradedModuleCat
@@ -42,37 +43,37 @@ end TauCeti.GradedModuleCat
 namespace AlgHom
 
 private def restrictedDualMapLinear (g : M ⟶ N) :
-    restrictedDual e he N →ₗ[k] restrictedDual e he M :=
-  (restrictedDualRealize e he M).symm.toLinearMap ∘ₗ
+    restrictedDual e he hℬ N →ₗ[k] restrictedDual e he hℬ M :=
+  (restrictedDualRealize e he hℬ M).symm.toLinearMap ∘ₗ
     (g.hom.restrictScalars k).dualMap.restrict (fun _ hf ↦ restrictedDual_precomp_mem g hf) ∘ₗ
-      (restrictedDualRealize e he N).toLinearMap
+      (restrictedDualRealize e he hℬ N).toLinearMap
 
-private theorem restrictedDualEval_mapLinear (g : M ⟶ N) (f : restrictedDual e he N) (m : M) :
-    restrictedDualEval e he M (restrictedDualMapLinear e he g f) m =
-      restrictedDualEval e he N f (g.hom m) := by
-  simp [restrictedDualMapLinear]
+private theorem restrictedDualEval_mapLinear (g : M ⟶ N) (f : restrictedDual e he hℬ N) :
+    restrictedDualEval e he hℬ M (restrictedDualMapLinear e he hℬ g f) =
+      (restrictedDualEval e he hℬ N f).comp (g.hom.restrictScalars k) :=
+  LinearMap.ext fun m ↦ by simp [restrictedDualMapLinear]
 
 /-- The contravariant map given by precomposition. -/
-def restrictedDualMap (g : M ⟶ N) : restrictedDual e he N ⟶ restrictedDual e he M :=
+def restrictedDualMap (g : M ⟶ N) : restrictedDual e he hℬ N ⟶ restrictedDual e he hℬ M :=
   ofHom {
-    toAddHom := (restrictedDualMapLinear e he g).toAddHom
+    toAddHom := (restrictedDualMapLinear e he hℬ g).toAddHom
     map_smul' b f := restrictedDual_ext fun m ↦ by simp [restrictedDualEval_mapLinear] }
     (LinearMap.isHomogeneous_def.mpr fun p f hf ↦ by
-      rw [add_zero, mem_restrictedDual_piece_iff]
-      intro j m hm hj
-      simpa only [LinearMap.coe_mk, LinearMap.coe_toAddHom, restrictedDualEval_mapLinear] using
-        (mem_restrictedDual_piece_iff e he N p f).mp hf j _ (map_mem g hm) hj)
+      rw [mem_restrictedDual_piece_iff, ← InternalGrading.mem_homPiece_iff] at hf
+      rw [add_zero, mem_restrictedDual_piece_iff, ← InternalGrading.mem_homPiece_iff]
+      simpa only [LinearMap.coe_mk, LinearMap.coe_toAddHom, restrictedDualEval_mapLinear,
+        zero_add] using (g.isHomogeneous.restrictScalars k).comp_mem_homPiece hf)
 
 /-- Evaluating the contravariant image precomposes the original functional. -/
-@[simp] theorem restrictedDualEval_map (g : M ⟶ N) (f : restrictedDual e he N) (m : M) :
-    restrictedDualEval e he M ((restrictedDualMap e he g).hom f) m =
-      restrictedDualEval e he N f (g.hom m) := by
+@[simp] theorem restrictedDualEval_map (g : M ⟶ N) (f : restrictedDual e he hℬ N) (m : M) :
+    restrictedDualEval e he hℬ M ((restrictedDualMap e he hℬ g).hom f) m =
+      restrictedDualEval e he hℬ N f (g.hom m) := by
   simp [restrictedDualMap, restrictedDualEval_mapLinear]
 
 /-- Evaluation intertwines graded pullback with the ordinary dual map. -/
-theorem restrictedDualEval_map_eq_dualMap (g : M ⟶ N) (f : restrictedDual e he N) :
-    restrictedDualEval e he M ((restrictedDualMap e he g).hom f) =
-      (g.hom.restrictScalars k).dualMap (restrictedDualEval e he N f) :=
+theorem restrictedDualEval_map_eq_dualMap (g : M ⟶ N) (f : restrictedDual e he hℬ N) :
+    restrictedDualEval e he hℬ M ((restrictedDualMap e he hℬ g).hom f) =
+      (g.hom.restrictScalars k).dualMap (restrictedDualEval e he hℬ N f) :=
   LinearMap.ext fun _ ↦ by simp
 
 /-- The restricted-dual functor on the opposite category of graded modules.
@@ -80,40 +81,40 @@ The projections reduce in implicit arguments so that the adjunction and Ext form
 the corresponding expressions on restricted duals. -/
 @[expose, implicit_reducible]
 def restrictedDualFunctor : (GradedModuleCat.{v} 𝒜)ᵒᵖ ⥤ GradedModuleCat.{max u v} ℬ where
-  obj M := restrictedDual e he M.unop
-  map g := restrictedDualMap e he g.unop
+  obj M := restrictedDual e he hℬ M.unop
+  map g := restrictedDualMap e he hℬ g.unop
   map_id M := hom_ext <| LinearMap.ext fun f ↦ restrictedDual_ext fun m ↦ by simp
   map_comp g h := hom_ext <| LinearMap.ext fun f ↦ restrictedDual_ext fun m ↦ by simp
 
 /-- Dualizing an object of the opposite category takes its restricted dual. -/
 @[simp] theorem restrictedDualFunctor_obj (X : (GradedModuleCat.{v} 𝒜)ᵒᵖ) :
-    (restrictedDualFunctor e he).obj X = restrictedDual e he X.unop := (rfl)
+    (restrictedDualFunctor e he hℬ).obj X = restrictedDual e he hℬ X.unop := (rfl)
 
 /-- Dualizing a morphism pulls back restricted forms along the original map. -/
 @[simp] theorem restrictedDualFunctor_map {X Y : (GradedModuleCat.{v} 𝒜)ᵒᵖ} (f : X ⟶ Y) :
-    (restrictedDualFunctor e he).map f = restrictedDualMap e he f.unop := (rfl)
+    (restrictedDualFunctor e he hℬ).map f = restrictedDualMap e he hℬ f.unop := (rfl)
 
 /-- Dualizing the identity gives the identity. -/
 @[simp] theorem restrictedDualMap_id (M : GradedModuleCat.{v} 𝒜) :
-    restrictedDualMap e he (𝟙 M) = 𝟙 (restrictedDual e he M) :=
-  (restrictedDualFunctor e he).map_id (Opposite.op M)
+    restrictedDualMap e he hℬ (𝟙 M) = 𝟙 (restrictedDual e he hℬ M) :=
+  (restrictedDualFunctor e he hℬ).map_id (Opposite.op M)
 
 /-- Dualizing a composite reverses the order of its factors. -/
 @[simp] theorem restrictedDualMap_comp {P : GradedModuleCat.{v} 𝒜} (f : M ⟶ N) (g : N ⟶ P) :
-    restrictedDualMap e he (f ≫ g) = restrictedDualMap e he g ≫ restrictedDualMap e he f :=
-  (restrictedDualFunctor e he).map_comp g.op f.op
+    restrictedDualMap e he hℬ (f ≫ g) = restrictedDualMap e he hℬ g ≫ restrictedDualMap e he hℬ f :=
+  (restrictedDualFunctor e he hℬ).map_comp g.op f.op
 
 /-- Precomposition distributes over addition of the original morphisms. -/
 @[simp] theorem restrictedDualMap_add (f g : M ⟶ N) :
-    restrictedDualMap e he (f + g) = restrictedDualMap e he f + restrictedDualMap e he g :=
+    restrictedDualMap e he hℬ (f + g) = restrictedDualMap e he hℬ f + restrictedDualMap e he hℬ g :=
   hom_ext <| LinearMap.ext fun t ↦ restrictedDual_ext fun x ↦ by simp
 
 /-- The contravariant functor on graded modules is additive. -/
-instance restrictedDualFunctor_additive : (restrictedDualFunctor.{u, v} e he).Additive where
-  map_add {_ _} f g := restrictedDualMap_add e he f.unop g.unop
+instance restrictedDualFunctor_additive : (restrictedDualFunctor.{u, v} e he hℬ).Additive where
+  map_add {_ _} f g := restrictedDualMap_add e he hℬ f.unop g.unop
 
 /-- Dualizing a zero morphism gives a zero morphism. -/
-@[simp] theorem restrictedDualMap_zero : restrictedDualMap e he (0 : M ⟶ N) = 0 :=
-  (restrictedDualFunctor e he).map_zero (Opposite.op N) (Opposite.op M)
+@[simp] theorem restrictedDualMap_zero : restrictedDualMap e he hℬ (0 : M ⟶ N) = 0 :=
+  (restrictedDualFunctor e he hℬ).map_zero (Opposite.op N) (Opposite.op M)
 
 end AlgHom
