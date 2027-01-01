@@ -47,6 +47,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   `q ↦ (f q, d(f (q.1, ·))_{q.2} (A q))` of a `C^n` map from a product into a manifold, along a
   `C^m` family of tangent vectors, is `C^m` into the tangent bundle on an open set, when
   `m + 1 ≤ n`.
+* `ContMDiffOn.contMDiffOn_totalSpaceMk_mfderivWithin_apply`: the lifted directional derivative
+  within a set of unique differentiability is `C^m` when `m + 1 ≤ n`.
 * `ContMDiffOn.contMDiffOn_totalSpaceMk_mfderiv_apply`: the lifted directional derivative
   `z ↦ (f z, df_z ξ)` of a `C^n` map from an open subset of a normed space into a manifold is
   `C^m` into the tangent bundle, when `m + 1 ≤ n`.
@@ -315,6 +317,19 @@ theorem ContMDiffOn.contMDiffOn_totalSpaceMk_mfderiv_snd_apply
 
 end Partial
 
+/-- The lift of the within-set differential of a `C^n` map in a fixed direction is `C^m` on a
+set of unique differentiability when `m + 1 ≤ n`. -/
+theorem ContMDiffOn.contMDiffOn_totalSpaceMk_mfderivWithin_apply {f : F → M} {s : Set F}
+    (hf : ContMDiffOn 𝓘(𝕜, F) I n f s) (hmn : m + 1 ≤ n) (hs : UniqueDiffOn 𝕜 s) (ξ : F) :
+    ContMDiffOn 𝓘(𝕜, F) I.tangent m
+      (fun z ↦ TotalSpace.mk' E (f z) (mfderivWithin 𝓘(𝕜, F) I f s z ξ)) s := by
+  have hconst : ContMDiff 𝓘(𝕜, F) 𝓘(𝕜, F).tangent m
+      (fun z : F ↦ (TotalSpace.mk' F z ξ : TangentBundle 𝓘(𝕜, F) F)) :=
+    contMDiff_tangentBundle_mk_modelSpace contMDiff_id contMDiff_const
+  refine ((hf.contMDiffOn_tangentMapWithin hmn hs.uniqueMDiffOn).comp hconst.contMDiffOn
+    (fun z hz ↦ hz)).congr fun z _ ↦ ?_
+  simp only [Function.comp_apply, tangentMapWithin]
+
 /-- **The lifted directional derivative of a `C^(m+1)` map is `C^m`.** If `f` is `C^n` on an open
 set `U` of a normed space and `m + 1 ≤ n`, then for every fixed direction `ξ` the map
 `z ↦ (f z, df_z ξ)` into the tangent bundle is `C^m` on `U`.  This is the regularity input for
@@ -323,16 +338,9 @@ theorem ContMDiffOn.contMDiffOn_totalSpaceMk_mfderiv_apply {f : F → M} {U : Se
     (hf : ContMDiffOn 𝓘(𝕜, F) I n f U) (hmn : m + 1 ≤ n) (hU : IsOpen U) (ξ : F) :
     ContMDiffOn 𝓘(𝕜, F) I.tangent m
       (fun z ↦ TotalSpace.mk' E (f z) (mfderiv 𝓘(𝕜, F) I f z ξ)) U := by
-  -- restrict the bundled derivative `ContMDiffOn.contMDiffOn_tangentMapWithin` to the constant
-  -- section `z ↦ (z, ξ)` of `TF = F × F`; the within-set derivative is the unrestricted one
-  -- because `U` is open
-  have hconst : ContMDiff 𝓘(𝕜, F) 𝓘(𝕜, F).tangent m
-      (fun z : F ↦ (TotalSpace.mk' F z ξ : TangentBundle 𝓘(𝕜, F) F)) :=
-    (contMDiff_vectorSpace_iff_contDiff (V := fun _ : F ↦ ξ)).2 contDiff_const
-  have hcomp := (hf.contMDiffOn_tangentMapWithin hmn hU.uniqueMDiffOn).comp hconst.contMDiffOn
-    (fun z hz ↦ hz)
-  refine hcomp.congr fun z hz ↦ ?_
-  simp only [Function.comp_apply, tangentMapWithin, mfderivWithin_of_isOpen hU hz]
+  refine (hf.contMDiffOn_totalSpaceMk_mfderivWithin_apply hmn hU.uniqueDiffOn ξ).congr
+    fun z hz ↦ ?_
+  rw [mfderivWithin_of_isOpen hU hz]
 
 namespace TauCeti
 
