@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
+import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
 import TauCeti.Algebra.AlgebraicGroup.Pinning.Existence
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Lie.Chevalley
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
@@ -36,7 +37,7 @@ rational point that normalizes `T`
 that of `P` (`BialgHom.weylGroup_eq_map_weylGroup`). Twice the half sum of the positive coroots
 pairs positively with the positive roots, so its dynamic parabolic subgroup is a Borel subgroup
 containing `T`, and its simple roots are the simple roots of `b`
-(`TauCeti.SplitMaximalTorus.isBorelOver_parabolicDefiningHopfIdeal_cocharacter`). A choice of simple
+(`TauCeti.SplitMaximalTorus.isBorel_parabolicDefiningHopfIdeal_cocharacter`). A choice of simple
 root vectors completes the pinning.
 
 ## Main results
@@ -77,7 +78,7 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
   have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
   let ψ := P.twoWeylCocharacter b
   let B := Cocharacter.parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)
-  have hB : B.IsBorelOver k H := T.isBorelOver_parabolicDefiningHopfIdeal_cocharacter hH <| by
+  have hB : B.IsBorel k H := T.isBorel_parabolicDefiningHopfIdeal_cocharacter hH <| by
     rw [hroots]
     rintro _ ⟨i, rfl⟩
     exact P.pairing_ofAdd_root_twoWeylCocharacter_ne_zero b i
@@ -95,7 +96,7 @@ private theorem exists_pinning_rootModel_aux (b : P.Base) :
       exact ⟨i, (hψ i).mp hα, rfl⟩
     · rintro ⟨i, hi, rfl⟩
       exact ⟨⟨i, rfl⟩, (hψ i).mpr hi⟩
-  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB hBT
+  obtain ⟨p, hpT, hpB⟩ := T.exists_pinning hH hB.isBorelOver hBT
   have M : T.RootModel B b := .ofWeylGroupEq hroots (isSimpleRoot_root_iff_mem_support hpos)
     (BialgHom.weylGroup_eq_map_weylGroup (M := ULift.{u} (Fin r) →₀ ℤ) b hroots hrefl)
   exact ⟨H, inferInstance, inferInstance, p, ⟨M.copy hpT hpB⟩⟩

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.BilinearMap.BaseChange
 public import TauCeti.RingTheory.Connection.BaseChange.Basic
 public import TauCeti.RingTheory.Connection.TensorProduct
 
@@ -12,7 +13,8 @@ public import TauCeti.RingTheory.Connection.TensorProduct
 # Pullback of a tensor product of connections
 
 The pullback of `∇ ⊗ 1 + 1 ⊗ ∇'` along `A → B` is the tensor product of the pullbacks, under
-`B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗ (B ⊗ N)`.
+`B ⊗ (M ⊗ N) ≃ (B ⊗ M) ⊗ (B ⊗ N)`. A horizontal bilinear pairing remains
+horizontal after base change (`IsHorizontal.lift_baseChange₂`).
 -/
 
 public section
@@ -47,5 +49,23 @@ theorem isHorizontal_distribBaseChange (c : ModuleConnection d M) (c' : ModuleCo
     · induction c' n using TensorProduct.inductionOn with
       | tmul x ω => simp
       | add x y hx hy => simp only [tmul_add, map_add, hx, hy]
+
+variable {P : Type*} [AddCommMonoid P] [Module A P]
+
+/-- Base change preserves a horizontal bilinear pairing. -/
+theorem IsHorizontal.lift_baseChange₂ {c : ModuleConnection d M} {c' : ModuleConnection d N}
+    {c'' : ModuleConnection d P} {p : M →ₗ[A] N →ₗ[A] P}
+    (h : (c.tensor c').IsHorizontal c'' (TensorProduct.lift p))
+    (d' : Derivation S B Ω') (φ : B ⊗[A] Ω →ₗ[B] Ω')
+    (hφ : ∀ a, φ ((1 : B) ⊗ₜ[A] d a) = d' (algebraMap A B a)) :
+    ((c.baseChange d' φ hφ).tensor (c'.baseChange d' φ hφ)).IsHorizontal
+      (c''.baseChange d' φ hφ) (TensorProduct.lift (p.baseChange₂ B)) := by
+  have heq : TensorProduct.lift (p.baseChange₂ B) =
+      ((TensorProduct.lift p).baseChange B).comp
+        (AlgebraTensorModule.distribBaseChange A B M N).symm.toLinearMap := by
+    ext m n
+    simp
+  rw [heq]
+  exact (h.baseChange d' φ hφ).comp (isHorizontal_distribBaseChange c c' d' φ hφ).symm
 
 end TauCeti.ModuleConnection
