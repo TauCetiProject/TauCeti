@@ -430,7 +430,7 @@ private theorem forall_compare_eq_imp_mem {c : Fin 3} {z w : Set.Ioi (0 : ℝ) �
 
 /-- **Lifting a covering of one fiber.** The regions `t < root(X, 0)`, `t = root(X, 0)` and
 `root(X, 0) < t` cover the fiber over `y = 1`, hence the whole cylinder. -/
-theorem iUnion_sqrtExampleFamily_compare_root_eq_univ :
+theorem iUnion_lt_eq_gt_orderEmbOfFin_roots_toFinset_sqrtExampleFamily_one_eq_univ :
     ⋃ c, ![{z : Set.Ioi (0 : ℝ) × ℝ | z.2 < (sqrtExampleFamily 1 z.1).roots.toFinset.orderEmbOfFin
           (card_roots_toFinset_sqrtExampleFamily_one z.1) 0},
         {z | z.2 = (sqrtExampleFamily 1 z.1).roots.toFinset.orderEmbOfFin
@@ -446,7 +446,7 @@ theorem iUnion_sqrtExampleFamily_compare_root_eq_univ :
 
 /-- **Lifting disjointness on one fiber.** The regions `t < root(X, 0)`, `t = root(X, 0)` and
 `root(X, 0) < t` are pairwise disjoint on the fiber over `y = 1`, hence on the whole cylinder. -/
-theorem pairwise_disjoint_sqrtExampleFamily_compare_root :
+theorem pairwise_disjoint_lt_eq_gt_orderEmbOfFin_roots_toFinset_sqrtExampleFamily_one :
     Pairwise (Function.onFun Disjoint ![{z : Set.Ioi (0 : ℝ) × ℝ |
           z.2 < (sqrtExampleFamily 1 z.1).roots.toFinset.orderEmbOfFin
             (card_roots_toFinset_sqrtExampleFamily_one z.1) 0},
@@ -635,7 +635,7 @@ theorem mk_zero_notMem_sectorSet_sharedRootExampleDelineation (x : B)
 /-- **The section of `(x, 0)` under either label.** The height `0` is the `0`-th distinct root of
 each of `X` and `X²` over `x`, and labelling the cell of `(x, 0)` by either member gives the same
 section `t = 0`. -/
-theorem rootDataSet_sharedRootExampleFamily (x : B) (k : Fin 2) :
+theorem rootDataSet_sharedRootExampleFamily_mk_zero (x : B) (k : Fin 2) :
     rootDataSet sharedRootExampleFamily (x, 0) = {z : B × ℝ |
       z.2 = (sharedRootExampleFamily k z.1).roots.toFinset.orderEmbOfFin
         (card_roots_toFinset_sharedRootExampleFamily k z.1) 0} := by
