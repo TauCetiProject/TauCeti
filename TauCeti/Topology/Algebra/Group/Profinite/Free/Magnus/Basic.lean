@@ -118,20 +118,29 @@ theorem transition_ι_of_notMem {j k : Finset I × ℕ} (h : j ≤ k) {i : k.1}
     (hi : (i : I) ∉ j.1) : transition (R := R) h (ι R k.1 k.2 i) = 0 := by
   simp [transition, restrictVars_of_notMem hi]
 
+open scoped Classical in
+/-- The transition map sends the generator `ι i` of a level, or `0` if `i` is not a variable of
+that level, to the same element of the lower level. -/
+private theorem transition_dite_ι {j k : Finset I × ℕ} (h : j ≤ k) (i : I) :
+    transition (R := R) h (if hi : i ∈ k.1 then ι R k.1 k.2 ⟨i, hi⟩ else 0) =
+      if hi : i ∈ j.1 then ι R j.1 j.2 ⟨i, hi⟩ else 0 := by
+  by_cases hk : i ∈ k.1
+  · by_cases hj : i ∈ j.1 <;> simp [hk, hj]
+  · have hj : i ∉ j.1 := fun hj ↦ hk (h.1 hj)
+    simp [hk, hj]
+
 /-- The transition maps compose. -/
 @[simp]
 theorem transition_transition {j k l : Finset I × ℕ} (h₁ : j ≤ k) (h₂ : k ≤ l)
     (x : TruncatedMagnusAlgebra R l.1 l.2) :
     transition h₁ (transition h₂ x) = transition (h₁.trans h₂) x := by
+  classical
   rw [← AlgHom.comp_apply]
   congr 1
   refine algHom_ext fun i ↦ ?_
-  by_cases hk : (i : I) ∈ k.1
-  · by_cases hj : (i : I) ∈ j.1
-    · simp [hk, hj]
-    · simp [hk, hj]
-  · have hj : (i : I) ∉ j.1 := fun hj ↦ hk (h₁.1 hj)
-    simp [hk, hj]
+  have hi : ι R l.1 l.2 i = if h : (i : I) ∈ l.1 then ι R l.1 l.2 ⟨i, h⟩ else 0 := by
+    simp [i.property]
+  rw [AlgHom.comp_apply, hi, transition_dite_ι, transition_dite_ι, transition_dite_ι]
 
 /-- The transition map from a level to itself is the identity. -/
 @[simp]
@@ -259,13 +268,7 @@ open scoped Classical in
 /-- The generator `X i` of the Magnus algebra: its projection to a level `(S, d)` is the generator
 `ι i` when `i ∈ S`, and `0` otherwise. -/
 noncomputable def X (i : I) : MagnusAlgebra R I :=
-  mk (fun j ↦ if h : i ∈ j.1 then ι R j.1 j.2 ⟨i, h⟩ else 0) fun j k h ↦ by
-    by_cases hk : i ∈ k.1
-    · by_cases hj : i ∈ j.1
-      · simp [hk, hj]
-      · simp [hk, hj]
-    · have hj : i ∉ j.1 := fun hj ↦ hk (h.1 hj)
-      simp [hk, hj]
+  mk (fun j ↦ if h : i ∈ j.1 then ι R j.1 j.2 ⟨i, h⟩ else 0) fun _ _ h ↦ transition_dite_ι h i
 
 @[simp]
 theorem proj_X {j : Finset I × ℕ} {i : I} (h : i ∈ j.1) :
@@ -516,13 +519,7 @@ theorem closure_filtration_one_pow (n : ℕ) :
     (FreeAlgebra.lift R (fun s : j.1 ↦ FreeAlgebra.ι R (s : I)) (p j))) fun j ↦ ?_)
     (.of_forall fun j ↦ ofFreeAlgebra_mem_filtration_one_pow ?_)
   · rw [proj_ofFreeAlgebra_lift_val, hpx]
-  · -- renaming the variables of a level along the inclusion preserves the word length
-    refine (FreeAlgebra.wordLengthIdeal_le_iff.2 fun l hl ↦ ?_ :
-      FreeAlgebra.wordLengthIdeal R j.1 n ≤ (FreeAlgebra.wordLengthIdeal R I n).comap
-        (FreeAlgebra.lift R fun s : j.1 ↦ FreeAlgebra.ι R (s : I))) (hp j)
-    rw [Ideal.mem_comap, map_list_prod, List.map_map]
-    simpa [Function.comp_def] using FreeAlgebra.list_prod_map_ι_mem_wordLengthIdeal R
-      (l := l.map Subtype.val) (by simp [hl])
+  · exact FreeAlgebra.lift_ι_comp_mem_wordLengthIdeal Subtype.val (hp j)
 
 end Filtration
 

@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Data.Set.Finite.List
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.LinearAlgebra.Basis.QuotientSpan
 import TauCeti.LinearAlgebra.FreeAlgebra
 import TauCeti.LinearAlgebra.Submodule.Quotient
@@ -57,6 +58,8 @@ multiplicative filtration of the free algebra.
   coefficients on the words of length less than `n` vanish.
 * `FreeAlgebra.mul_mem_wordLengthIdeal`: the ideals `wordLengthIdeal R X n` form a
   multiplicative filtration.
+* `FreeAlgebra.lift_ι_comp_mem_wordLengthIdeal`: relabelling the variables preserves word
+  length.
 * `TauCeti.TruncatedMagnusAlgebra.instFree` and `TauCeti.TruncatedMagnusAlgebra.instFinite`: the
   truncated Magnus algebra is a free `R`-module, of finite rank when `X` is finite.
 * `TauCeti.TruncatedMagnusAlgebra.algebraMap_injective` and
@@ -202,6 +205,17 @@ theorem wordLengthIdeal_le_iff {n : ℕ} {J : Ideal (FreeAlgebra R X)} :
   | add y z _ _ hy hz => exact J.add_mem hy hz
   | smul r y _ hy => exact Submodule.smul_of_tower_mem J r hy
 
+/-- Relabelling the variables along a map `f : X → Y` preserves word length: it maps
+`wordLengthIdeal R X n` into `wordLengthIdeal R Y n`. -/
+theorem lift_ι_comp_mem_wordLengthIdeal {Y : Type*} (f : X → Y) {n : ℕ} {x : FreeAlgebra R X}
+    (hx : x ∈ wordLengthIdeal R X n) : lift R (ι R ∘ f) x ∈ wordLengthIdeal R Y n := by
+  have hle : wordLengthIdeal R X n ≤ (wordLengthIdeal R Y n).comap (lift R (ι R ∘ f)) :=
+    wordLengthIdeal_le_iff.2 fun l hl ↦ by
+      rw [Ideal.mem_comap, map_list_prod, List.map_map]
+      simpa [Function.comp_def] using
+        list_prod_map_ι_mem_wordLengthIdeal R (l := l.map f) (by simp [hl])
+  exact hle hx
+
 end WordLengthIdeal
 
 end FreeAlgebra
@@ -281,7 +295,7 @@ theorem algebraMap_surjective_zero :
     Function.Surjective (algebraMap R (TruncatedMagnusAlgebra R X 0)) := by
   have h : mk R X 0 = (Algebra.ofId R _).comp FreeAlgebra.algebraMapInv :=
     FreeAlgebra.hom_ext (funext fun i ↦ by
-      simpa [FreeAlgebra.algebraMapInv] using
+      simpa [FreeAlgebra.algebraMapInv_ι] using
         list_prod_map_ι_eq_zero (R := R) (d := 0) (l := [i]) (by simp))
   intro y
   obtain ⟨p, rfl⟩ := mk_surjective y
