@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-public import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 public import Mathlib.CategoryTheory.Triangulated.Yoneda
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
 public import TauCeti.CategoryTheory.Shift.Limits
@@ -17,7 +16,7 @@ import TauCeti.CategoryTheory.Preadditive.Yoneda
 # Derived sections on a ringed site
 
 `CategoryTheory.Sheaf.derivedSectionsFunctor` is represented by the free module sheaf on
-a site object in degree zero. Its shifts preserve small limits.
+a site object in degree zero. Its shifts preserve limits of every size.
 `CategoryTheory.Sheaf.derivedSectionsZeroAddEquiv` identifies morphisms between the
 corresponding objects in degree zero with sections, compatibly with restriction.
 -/
@@ -28,7 +27,7 @@ noncomputable section
 
 open CategoryTheory Limits Opposite DerivedCategory
 
-universe w v u
+universe a b w v u
 
 open SheafOfModules
 
@@ -107,10 +106,15 @@ lemma derivedSectionsFunctor_shift (q : ℤ) :
     (H).shift q = (preadditiveCoyoneda.obj (op ((S).obj (P U)))).shift q :=
   (rfl)
 
-/-- Every integer shift of the derived sections functor preserves small limits. -/
+/-- Every integer shift of the derived sections functor preserves limits of every size. -/
 instance derivedSectionsFunctor_preservesLimits_shift (q : ℤ) :
-    PreservesLimits ((H).shift q) := by
+    PreservesLimitsOfSize.{a, b} ((H).shift q) := by
   rw [derivedSectionsFunctor_shift]
-  exact Functor.preservesLimits_shift (preadditiveCoyoneda.obj (op ((S).obj (P U)))) q
+  let F := preadditiveCoyoneda.obj (op ((S).obj (P U)))
+  have : PreservesLimitsOfSize.{a, b} (F ⋙ forget AddCommGrpCat) :=
+    inferInstanceAs (PreservesLimitsOfSize.{a, b} (coyoneda.obj (op ((S).obj (P U)))))
+  have : PreservesLimitsOfSize.{a, b} F :=
+    preservesLimits_of_reflects_of_preserves F (forget AddCommGrpCat)
+  exact Functor.preservesLimits_shift F q
 
 end CategoryTheory.Sheaf

@@ -20,7 +20,7 @@ This is degree `m` of `CategoryTheory.Sheaf.derivedSectionsFunctor`.
 * Given a tower with product and a distinguished triangle `L ⟶ ∏ Kₙ ⟶ ∏ Kₙ ⟶ L⟦1⟧`
   whose middle arrow is the tower difference, apply
   `CategoryTheory.Functor.milnorShortExactSequence_shortExact` to the derived sections functor.
-  The two product comparisons are invertible because both shifts preserve small limits.
+  The two product comparisons are invertible because both shifts preserve limits.
   `CategoryTheory.Functor.milnorπ_towerLimCone_π_app` identifies the stage maps.
 * `CategoryTheory.Sheaf.injective_map_projection_of_isZero_towerLimOne` gives injectivity on
   degree `m` sections at stage `N` if lim¹ vanishes in degree `m - 1` and every transition
@@ -78,9 +78,6 @@ theorem injective_map_projection_of_isZero_towerLimOne (N : ℕ)
     (hz : IsZero (K ⋙ (H).shift (m - 1)).towerLimOne)
     (hm : ∀ n : ℕ, ∀ h : N ≤ n, Function.Injective ((K ⋙ (H).shift m).map (homOfLE h).op)) :
     Function.Injective (((H).shift m).map (i ≫ Pi.π _ N)) := by
-  -- Shrink the two preservation instances to the universe of the countable products.
-  have := preservesSmallestLimits_of_preservesLimits ((H).shift (m - 1))
-  have := preservesSmallestLimits_of_preservesLimits ((H).shift m)
   apply (AddCommGrpCat.mono_iff_injective _).mp
   exact K.mono_map_π_of_isZero_towerLimOne H i p hT m N hz fun n h ↦
     (AddCommGrpCat.mono_iff_injective _).mpr (hm n h)
