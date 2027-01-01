@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 import TauCeti.Analysis.Calculus.Gradient.GraphNormal
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Topology.Frontier
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Kress's estimates for the normal of a `C²` domain
@@ -264,9 +265,8 @@ theorem exists_abs_le_three_mul_infDist_add_smul {Ω : Set (WithLp 2 (ℝ × E))
   have := (hΩ.isLipschitzDomainWith one_pos).isLipschitzDomain
     |>.finiteDimensional_of_isCompact_frontier hc ⟨x, hx⟩
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  rw [← div_le_iff₀' three_pos, le_infDist ⟨x, hx⟩]
-  intro y hy
-  rw [dist_eq_norm, div_le_iff₀' three_pos]
+  refine le_mul_infDist ⟨x, hx⟩ fun y hy ↦ ?_
+  rw [dist_eq_norm]
   calc |t| = ‖(x + t • Ω.outerUnitNormal x - y) - (x - y)‖ := by
         rw [sub_sub_sub_cancel_right, add_sub_cancel_left, norm_smul, hΩ.norm_outerUnitNormal hx,
           mul_one, Real.norm_eq_abs]

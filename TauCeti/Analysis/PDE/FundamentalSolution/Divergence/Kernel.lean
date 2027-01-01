@@ -68,6 +68,8 @@ logarithmic in the plane and a power of the norm otherwise.
   `TauCeti.mul_norm_le_norm_fderiv_divergenceKernel_apply` from below for `d ≥ 2`) and varies by
   `O(‖a - b‖ ‖b‖ ^ (-d - 1))` between `a` and `b` when `2 ‖a - b‖ ≤ ‖b‖`
   (`TauCeti.norm_fderiv_divergenceKernel_sub_le`).
+* `IsClosed.exists_norm_fderiv_divergenceKernel_sub_le`: near a point off a closed set `K`,
+  `DG(x - y)` is bounded uniformly in `y ∈ K`.
 * `TauCeti.inner_fderiv_convolution_divergenceKernel_comm`,
   `TauCeti.trace_fderiv_convolution_divergenceKernel`: for a compactly supported `C¹` function
   `φ`, the potential `φ ⋆ G` has a symmetric derivative with trace `φ`.
@@ -256,6 +258,21 @@ theorem norm_fderiv_divergenceKernel_le {x : E} (hx : x ≠ 0) :
   gcongr
   simpa only [abs_neg, Nat.abs_cast] using
     norm_rpow_smul_id_add_smulRight_le (-(finrank ℝ E : ℝ)) x
+
+variable (μ) in
+/-- Near a point `z` off a closed set `K`, the derivative `DG(x - y)` of the divergence kernel is
+bounded uniformly in `y ∈ K`, and its argument does not vanish. -/
+theorem _root_.IsClosed.exists_norm_fderiv_divergenceKernel_sub_le {K : Set E} (hK : IsClosed K)
+    {z : E} (hz : z ∉ K) :
+    ∃ ε > 0, ∃ c : ℝ, ∀ y ∈ K, ∀ x ∈ ball z ε,
+      ‖fderiv ℝ (divergenceKernel μ) (x - y)‖ ≤ c ∧ x - y ≠ 0 := by
+  obtain ⟨ε, hε, hfar⟩ := hK.exists_pos_forall_mem_ball_le_dist hz
+  simp_rw [dist_eq_norm] at hfar
+  refine ⟨ε, hε, ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * (1 + finrank ℝ E) *
+    ε ^ (-(finrank ℝ E : ℝ)), fun y hy x hx ↦ ?_⟩
+  have h0 : x - y ≠ 0 := norm_pos_iff.1 (hε.trans_le (hfar x hx y hy))
+  refine ⟨(norm_fderiv_divergenceKernel_le h0).trans <| mul_le_mul_of_nonneg_left
+    (Real.rpow_le_rpow_of_nonpos hε (hfar x hx y hy) (by simp)) (by positivity), h0⟩
 
 /-- Away from the origin, the derivative of the divergence kernel is `(d μ(B(0, 1)))⁻¹` times that
 of the radial field `x ↦ ‖x‖ ^ (-d) • x`. -/
@@ -559,32 +576,20 @@ theorem hasFDerivAt_convolution_divergenceKernel_of_notMem_tsupport (hφ : Conti
     (hφc : HasCompactSupport φ) {x : E} (hx : x ∉ tsupport φ) :
     HasFDerivAt (φ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] divergenceKernel μ)
       (∫ y, φ y • fderiv ℝ (divergenceKernel μ) (x - y) ∂μ) x := by
-  -- The points of `B(x, ε)` are at distance at least `ε` from the support of `φ`.
-  obtain ⟨ε, hε, hεx⟩ := (isClosed_tsupport φ).exists_pos_forall_mem_ball_le_dist hx
-  have hfar {x' y : E} (hx' : x' ∈ ball x ε) (hy : y ∈ tsupport φ) : ε ≤ ‖x' - y‖ :=
-    dist_eq_norm x' y ▸ hεx x' hx' y hy
-  set K : ℝ := ((finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1))⁻¹ * (1 + finrank ℝ E) *
-    ε ^ (-(finrank ℝ E : ℝ)) with hK
+  obtain ⟨ε, hε, K, hK⟩ :=
+    (isClosed_tsupport φ).exists_norm_fderiv_divergenceKernel_sub_le μ hx
   have hbound (y x' : E) (hx' : x' ∈ ball x ε) :
       ‖φ y • fderiv ℝ (divergenceKernel μ) (x' - y)‖ ≤ ‖φ y‖ * K := by
     by_cases hy : y ∈ tsupport φ
-    · have h := hfar hx' hy
-      rw [norm_smul]
-      gcongr
-      refine (norm_fderiv_divergenceKernel_le
-        (norm_pos_iff.1 (hε.trans_le h))).trans ?_
-      rw [hK]
-      exact mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_nonpos hε h (neg_nonpos.2 (Nat.cast_nonneg _)))
-        (by positivity)
+    · rw [norm_smul]
+      exact mul_le_mul_of_nonneg_left (hK y hy x' hx').1 (norm_nonneg _)
     · simp [image_eq_zero_of_notMem_tsupport hy]
   have hdiff (y x' : E) (hx' : x' ∈ ball x ε) :
       HasFDerivAt (fun z ↦ φ y • divergenceKernel μ (z - y))
         (φ y • fderiv ℝ (divergenceKernel μ) (x' - y)) x' := by
     by_cases hy : y ∈ tsupport φ
-    · have hne : x' - y ≠ 0 := norm_pos_iff.1 (hε.trans_le (hfar hx' hy))
-      have h := ((hasFDerivAt_divergenceKernel μ hne).differentiableAt.hasFDerivAt).comp x'
-        ((hasFDerivAt_id x').sub_const y)
+    · have h := (hasFDerivAt_divergenceKernel μ (hK y hy x' hx').2).differentiableAt.hasFDerivAt
+        |>.comp x' ((hasFDerivAt_id x').sub_const y)
       rw [ContinuousLinearMap.comp_id] at h
       exact h.const_smul (φ y)
     · simpa only [image_eq_zero_of_notMem_tsupport hy, zero_smul] using hasFDerivAt_const 0 x'

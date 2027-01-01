@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
 public import TauCeti.NumericalAnalysis.BoundaryElement.LayerPotential
 public import TauCeti.Topology.ContinuousMap.ExtendZero
 import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.BoundaryMeasure
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
@@ -83,19 +84,11 @@ theorem harmonicOnNhd_layerPotentials (hΩ : Ω.IsC2Domain)
     linarith
   have := hK.isFiniteMeasure_of_measure_closedBall_le hσ ENNReal.coe_ne_top hR hball
   have hmeas : MeasurableSet (frontier Ω) := isClosed_frontier.measurableSet
-  -- The extended density is bounded and continuous on the boundary carrying the measure.
-  have hcont := φ.continuousOn_extendZero
   have hφ : MemLp φ.extendZero ∞ (boundaryMeasure Ω) :=
     φ.memLp_top_extendZero hmeas.nullMeasurableSet
-  have hφν : MemLp (fun y ↦ φ.extendZero y • Ω.outerUnitNormal y) ∞ (boundaryMeasure Ω) := by
-    rw [boundaryMeasure_def]
-    refine memLp_top_of_bound ((hcont.smul
-      hΩ.continuousOn_outerUnitNormal).aestronglyMeasurable hmeas) ‖φ‖ ?_
-    refine (ae_restrict_iff' hmeas).2 (.of_forall fun x hx ↦ ?_)
-    rw [norm_smul, hΩ.norm_outerUnitNormal hx, mul_one]
-    exact φ.norm_extendZero_le x
   exact ⟨harmonicOnNhd_singleLayerPotential hF hK hσ (hφ.integrable le_top),
-    harmonicOnNhd_doubleLayerPotential hK hσ (hφν.integrable le_top),
+    harmonicOnNhd_doubleLayerPotential hK hσ
+      (hΩ.integrable_smul_outerUnitNormal (hφ.integrable le_top)),
     continuous_singleLayerPotential hF hK hσ hα hR hball hφ⟩
 
 end TauCeti

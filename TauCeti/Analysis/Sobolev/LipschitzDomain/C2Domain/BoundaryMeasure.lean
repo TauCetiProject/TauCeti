@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Fractional.Boundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.Basic
-import TauCeti.Analysis.Normed.Lp.ProdLp
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The outer unit normal and the surface measure of a `C²` domain
@@ -38,8 +38,7 @@ theorem integrable_smul_outerUnitNormal (hΩ : Ω.IsC2Domain) {φ : WithLp 2 (�
     Integrable (fun y ↦ φ y • Ω.outerUnitNormal y) (boundaryMeasure Ω) := by
   refine hφ.smul_of_top_left ?_
   rw [boundaryMeasure_def]
-  have hm := isClosed_frontier (s := Ω).measurableSet
-  exact memLp_top_of_bound (hΩ.continuousOn_outerUnitNormal.aestronglyMeasurable hm) 1
-    ((ae_restrict_mem hm).mono fun _ hy ↦ (hΩ.norm_outerUnitNormal hy).le)
+  exact hΩ.continuousOn_outerUnitNormal.memLp_top_restrict_of_bound
+    isClosed_frontier.measurableSet 1 fun _ hy ↦ (hΩ.norm_outerUnitNormal hy).le
 
 end Set.IsC2Domain

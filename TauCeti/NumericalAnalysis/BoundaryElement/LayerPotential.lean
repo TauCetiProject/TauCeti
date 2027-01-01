@@ -363,20 +363,6 @@ theorem hasGradientAt_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank �
       exact mul_le_mul_of_nonneg_left (hG y hy x hx).1 (norm_nonneg _))
     (hφ.norm.mul_const c) (hKae.mono fun y hy x hx ↦ hderiv y hy x hx)
 
-/-- Near a point `z` off a closed set `K`, the derivative of the kernel `G(x - y)` with `y ∈ K` is
-bounded, and its argument does not vanish. -/
-private theorem exists_norm_fderiv_divergenceKernel_sub_le (hK : IsClosed K)
-    {z : F} (hz : z ∉ K) :
-    ∃ ε > 0, ∃ c : ℝ, ∀ y ∈ K, ∀ x ∈ ball z ε,
-      ‖fderiv ℝ (divergenceKernel volume) (x - y)‖ ≤ c ∧ x - y ≠ 0 := by
-  obtain ⟨ε, hε, hfar⟩ := hK.exists_pos_forall_mem_ball_le_dist hz
-  simp_rw [dist_eq_norm] at hfar
-  refine ⟨ε, hε, ((finrank ℝ F : ℝ) * volume.real (ball (0 : F) 1))⁻¹ * (1 + finrank ℝ F) *
-    ε ^ (-(finrank ℝ F : ℝ)), fun y hy x hx ↦ ?_⟩
-  have h0 : x - y ≠ 0 := norm_pos_iff.1 (hε.trans_le (hfar x hx y hy))
-  refine ⟨(norm_fderiv_divergenceKernel_le h0).trans <| mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow_of_nonpos hε (hfar x hx y hy) (by simp)) (by positivity), h0⟩
-
 /-- **The integrand of the gradient of the double-layer potential** is integrable off the carrier:
 for a measure `σ` carried by a closed set `K`, a density `φ` and a vector field `ν` with `φ • ν`
 integrable and a point `z` off `K`, `y ↦ φ y DG(z - y) (ν y)` is integrable, where
@@ -385,7 +371,7 @@ theorem _root_.IsClosed.integrable_smul_fderiv_divergenceKernel_sub (hK : IsClos
     (hσ : σ Kᶜ = 0) {φ : F → ℝ} {ν : F → F} (hφν : Integrable (fun y ↦ φ y • ν y) σ) {z : F}
     (hz : z ∉ K) :
     Integrable (fun y ↦ φ y • fderiv ℝ (divergenceKernel volume) (z - y) (ν y)) σ := by
-  obtain ⟨ε, hε, c, hG⟩ := exists_norm_fderiv_divergenceKernel_sub_le hK hz
+  obtain ⟨ε, hε, c, hG⟩ := hK.exists_norm_fderiv_divergenceKernel_sub_le volume hz
   simp_rw [← map_smul]
   exact (ContinuousLinearMap.id ℝ (F →L[ℝ] F)).integrable_of_bilin_of_bdd_left c
     ((measurable_fderiv ℝ _).comp (continuous_sub_left z).measurable).aestronglyMeasurable
@@ -416,7 +402,7 @@ theorem _root_.IsClosed.hasGradientAt_doubleLayerPotential (hK : IsClosed K) (h�
       (∫ y, φ y • fderiv ℝ (divergenceKernel volume) (z - y) (ν y) ∂σ) z := by
   have hKae : ∀ᵐ y ∂σ, y ∈ K := by
     simpa using measure_eq_zero_iff_ae_notMem.1 hσ
-  obtain ⟨ε, hε, c, hG⟩ := exists_norm_fderiv_divergenceKernel_sub_le hK hz
+  obtain ⟨ε, hε, c, hG⟩ := hK.exists_norm_fderiv_divergenceKernel_sub_le volume hz
   -- The integrand of the potential is `⟪φ y • ν y, G(x - y)⟫`.
   have hrw (x y : F) : doubleLayerKernel ν x y * φ y =
       ⟪φ y • ν y, divergenceKernel volume (x - y)⟫ := by
