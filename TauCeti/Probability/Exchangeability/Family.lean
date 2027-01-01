@@ -31,10 +31,12 @@ them to exchangeable families.
   the same mixture of product measures.
 * `ExchangeableFamily.comp_injective` reindexes a family along an injection; the corresponding
   conditional i.i.d. lemmas are in `ConditionallyIID.Basic`.
-* `ExchangeableFamily.identDistrib_of_injective`: an exchangeable family has the same law along any
-  two injective reindexings.
-* `exchangeableFamily_iff_forall_map_perm_eq`: exchangeability is invariance of the law under the
-  permutations of the index set that move finitely many indices.
+* `ExchangeableFamily.identDistrib_of_injective`: under a finite measure, an exchangeable family has
+  the same law along any two injective reindexings that are a.e. measurable as maps into the product
+  space.
+* `exchangeableFamily_iff_forall_map_perm_eq`: under a finite measure, a family that is a.e.
+  measurable as a map into the product space is exchangeable if and only if its law is invariant
+  under the permutations of the index set that move finitely many indices.
 * `ExchangeableFamily.congr` transports the predicate across a coordinatewise a.e. change of
   family, matching the sequence-level congruences in `Exchangeability/Congr.lean`.
 
@@ -112,10 +114,11 @@ theorem ExchangeableFamily.comp_injective {μ : Measure Ω} {X : ι → Ω → �
   simpa only [blockLaw_def, Function.comp_apply] using
     h.blockLaw_eq (f ∘ k) (f ∘ l) (hf.comp hk) (hf.comp hl)
 
-/-- **An exchangeable family has one and the same law along any two injective reindexings**, if the
-two reindexed families are almost everywhere measurable as maps into `κ → α`. The finite-block
-equalities that define `ExchangeableFamily` are exactly the finite-dimensional laws of the reindexed
-families, and these determine the laws on `κ → α`. For a countable `κ` see
+/-- **Under a finite measure, an exchangeable family has one and the same law along any two
+injective reindexings**, if the two reindexed families are almost everywhere measurable as maps into
+`κ → α`. The finite-block equalities that define `ExchangeableFamily` are exactly the
+finite-dimensional laws of the reindexed families, and these determine the laws on `κ → α`. For a
+countable `κ` see
 `ExchangeableFamily.map_eq_of_injective`. -/
 theorem ExchangeableFamily.identDistrib_of_injective {μ : Measure Ω} [IsFiniteMeasure μ]
     {X : ι → Ω → α} (h : ExchangeableFamily μ X) {e f : κ → ι} (he : Function.Injective e)
@@ -140,9 +143,10 @@ theorem ExchangeableFamily.identDistrib_of_injective {μ : Measure Ω} [IsFinite
     Subtype.val_injective.comp I.equivFin.symm.injective
   exact congrArg _ (h.blockLaw_eq _ _ (he.comp hI) (hf.comp hI))
 
-/-- **An exchangeable family has one and the same law along any two injective reindexings** by a
-countable type. This is the family-level counterpart of `Exchangeable.fullyExchangeable`, which is
-the case `κ = ι = ℕ` with `e` a permutation and `f = id`. -/
+/-- **Under a finite measure, an exchangeable family has one and the same law along any two
+injective reindexings by a countable type**, if its coordinates are almost everywhere measurable.
+This is the family-level counterpart of `Exchangeable.fullyExchangeable`, which is the case
+`κ = ι = ℕ` with `e` a permutation and `f = id`. -/
 theorem ExchangeableFamily.map_eq_of_injective {μ : Measure Ω} [IsFiniteMeasure μ]
     {X : ι → Ω → α} (h : ExchangeableFamily μ X) (hX : ∀ i, AEMeasurable (X i) μ)
     [Countable κ] {e f : κ → ι} (he : Function.Injective e) (hf : Function.Injective f) :
@@ -152,8 +156,9 @@ theorem ExchangeableFamily.map_eq_of_injective {μ : Measure Ω} [IsFiniteMeasur
 
 /-! ## Permutations that move finitely many indices -/
 
-/-- A family is exchangeable if its law is invariant under the permutations of the index set that
-move finitely many indices.
+/-- A family that is almost everywhere measurable as a map into `ι → α` is exchangeable if its law
+is invariant under the permutations of the index set that move finitely many indices. The measure
+need not be finite.
 
 Adapted from LML (<https://github.com/anhhuyalex/LML> at commit
 fcfd23b5eee87aeff718481513e4153601193088, Apache 2.0), file

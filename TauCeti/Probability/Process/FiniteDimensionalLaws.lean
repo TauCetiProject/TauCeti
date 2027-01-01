@@ -20,9 +20,9 @@ the same measure space.
 
 It follows that a process `X` has the law of `Y` if every finite set `I` of indices admits a process
 with the law of `Y` that agrees with `X` on `I`
-(`ProbabilityTheory.identDistrib_of_forall_finset_exists`). For example, a law that is invariant
-under the permutations of the index set that move finitely many indices is invariant under all
-permutations.
+(`ProbabilityTheory.identDistrib_of_forall_finset_exists`). For example, a finite law that is
+invariant under the permutations of the index set that move finitely many indices is invariant under
+all permutations.
 -/
 
 public section
