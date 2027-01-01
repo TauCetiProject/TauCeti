@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Tilde.BaseChange
-public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor.AssociatedModule
+public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor.AssociatedModule.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
@@ -29,7 +29,7 @@ are not compared here.
 
 The torsor `P` has a left action. The descent convention is
 `(p, v) ∼ (g • p, g • v)`, as in
-`TauCeti.AlgebraicGeometry.GroupScheme.Torsor.AssociatedModule`.
+`TauCeti.AlgebraicGeometry.GroupScheme.Torsor.AssociatedModule.Basic`.
 Writing the right action as `p ⋅ g = g⁻¹ • p`, this reads
 `(p, v) ∼ (p ⋅ g, g⁻¹ • v)`.
 

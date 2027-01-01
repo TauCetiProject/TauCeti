@@ -13,6 +13,7 @@ public import Mathlib.Data.Nat.ModEq
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
@@ -50,6 +51,10 @@ The sum over all antidiagonals `i + j = k` with `k < N` is the sum over the tria
 `i + j ≥ L`; when the antidiagonal sums are `e` at `0` and `0` beyond, as in the order-by-order
 equations of a formal inverse, the first part is `e`.
 
+Convolution commutes with shifts: convolving `u` with `q ↦ ∑_{j, r j ≤ q} v j (q - r j)` gives the
+sum over `j` of the convolutions of `u` with `v j`, each shifted by `r j`. This computes the
+Poincaré series of a sum of shifted pieces tensored with a fixed space.
+
 ## Main results
 
 * `Finset.Nat.sum_antidiagonal_iterate_of_apply_eq_zero`: only the right exponent zero
@@ -83,6 +88,8 @@ equations of a formal inverse, the first part is `e`.
 * `Finset.Nat.sum_range_sum_range_sub_sum_range_sub_eq`: the terms of a rectangle that the
   antidiagonals below `K + 1` miss, for families whose second index enters the degree shifted by
   one.
+* `Finset.Nat.sum_antidiagonal_mul_sum_filter`: convolution with a sum of shifted families is the
+  sum of the shifted convolutions.
 -/
 
 public section
@@ -303,6 +310,23 @@ theorem sum_range_sum_range_sub_sum_range_sub_eq {M : Type*} [AddCommGroup M]
   rw [sum_comm]
   simp only [sum_sub_distrib, h, sum_comm (s := range (K + 1)) (t := range K), h',
     sub_add_cancel_left, sum_neg_distrib]
+
+/-- **Convolution commutes with shifts.** If `w q` is the sum of the `v j (q - r j)` over the
+`j ∈ s` with `r j ≤ q`, then `∑_{p + q = m} u p * w q` is the sum of the convolutions
+`∑_{p + q = m - r j} u p * v j q` over the `j ∈ s` with `r j ≤ m`. -/
+theorem sum_antidiagonal_mul_sum_filter {R α : Type*} [NonUnitalNonAssocSemiring R]
+    (s : Finset α) (r : α → ℕ) (u : ℕ → R) (v : α → ℕ → R) (m : ℕ) :
+    ∑ x ∈ antidiagonal m, u x.1 * ∑ j ∈ s with r j ≤ x.2, v j (x.2 - r j) =
+      ∑ j ∈ s with r j ≤ m, ∑ x ∈ antidiagonal (m - r j), u x.1 * v j x.2 := by
+  simp only [sum_filter, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun j _ ↦ ?_
+  split_ifs with hj
+  · simp only [mul_ite, mul_zero, ← sum_filter]
+    rw [antidiagonal_filter_le_snd_of_le hj, sum_map]
+    simp
+  · refine sum_eq_zero fun x hx ↦ ?_
+    rw [ite_eq_right (by have := mem_antidiagonal.1 hx; omega), mul_zero]
 
 end Finset.Nat
 
