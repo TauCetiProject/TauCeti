@@ -107,11 +107,6 @@ instance IntervalLocalization.instNormMulClass :
     simp only [Submonoid.pow_apply, IntervalLocalization.norm_mk', max_self, Subalgebra.coe_mul]
     rw [gaussNorm_mul hπ hc.1.le hc.2.le hr.le (hbdd x) (hbdd y), pow_add, mul_div_mul_comm]
 
-/-- The norm on a circle, as an absolute value, is nonarchimedean. -/
-private theorem isNonarchimedean_toAbsoluteValue_norm : IsNonarchimedean
-    (IsAbsoluteValue.toAbsoluteValue (norm : IntervalRing hpow hπ hc hr hr → ℝ)) := fun x y ↦ by
-  simpa only [IsAbsoluteValue.toAbsoluteValue_apply] using IsUltrametricDist.norm_add_le_max x y
-
 /-- Restriction to a circle is injective, as a ring homomorphism. -/
 private theorem injective_coe_intervalRingRestrict (ρ : Icc r s) : Function.Injective
     (RingHomClass.toRingHom (intervalRingRestrict hpow hπ hc hr hs ρ.property.1 le_rfl
@@ -124,7 +119,8 @@ norm of the restriction to the circle with exponent `ρ`, raised to the power `1
 noncomputable def circleAbs (ρ : Icc r s) : AbsoluteValue B ℝ :=
   ((IsAbsoluteValue.toAbsoluteValue (norm : IntervalRing hpow hπ hc (hr.trans_le ρ.property.1)
     (hr.trans_le ρ.property.1) → ℝ)).nonarchRpow
-      isNonarchimedean_toAbsoluteValue_norm (inv_pos.2 (hr.trans_le ρ.property.1))).comp
+      IsUltrametricDist.isNonarchimedean_toAbsoluteValue_norm
+        (inv_pos.2 (hr.trans_le ρ.property.1))).comp
         (injective_coe_intervalRingRestrict ρ)
 
 /-- The defining equation of `circleAbs`. -/
