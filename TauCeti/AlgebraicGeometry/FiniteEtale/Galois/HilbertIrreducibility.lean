@@ -237,6 +237,7 @@ variable {K : Type u} [Field K] [NumberField K] {σ : Type u} [Finite σ] {W : S
 
 include hV hVne
 
+omit [Finite σ] in
 /-- Over a number field, the points satisfying nonempty open conditions at finitely many places meet
 all Hilbert sets: the hypothesis of the theorems above. -/
 private theorem exists_mem_setOf_eval_ne_zero_and_irreducible_map_eval (f : (MvPolynomial σ K)[X])

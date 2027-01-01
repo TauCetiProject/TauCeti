@@ -72,4 +72,10 @@ noncomputable def isColimitRestrictionCocone {F : J ⥤ HomologicalComplex C c'}
       (Cocone.ext (Iso.refl _) fun _ ↦ (Category.comp_id _).trans (Category.id_comp _)))
       (isColimitOfPreserves (eval C c' (e.f i)) hs)
 
+/-- Restriction preserves colimits of any shape for which evaluation at the retained
+degrees preserves colimits. -/
+instance [∀ i, PreservesColimitsOfShape J (eval C c' (e.f i))] :
+    PreservesColimitsOfShape J (e.restrictionFunctor C) :=
+  ⟨fun {_} ↦ ⟨fun hs ↦ ⟨isColimitRestrictionCocone e hs⟩⟩⟩
+
 end HomologicalComplex

@@ -189,16 +189,7 @@ private theorem sum_irreducibleCharacter_randomTransposition_eq (t : ℕ) :
   have hχ : irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n μ) =
       fun σ ↦ (spechtChar μ σ : ℂ) :=
     funext (irreducibleCharacter_partitionEquivIrreducibleIndex μ)
-  -- The trivial character is the Specht character of shape `(n)`.
-  have hone : irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n μ) = 1 ↔
-      μ = Nat.Partition.indiscrete n := by
-    have h1 : irreducibleCharacter ℂ (partitionEquivIrreducibleIndex n
-        (Nat.Partition.indiscrete n)) = 1 := by
-      funext σ
-      simp
-    rw [← h1, (irreducibleCharacter_injective ℂ).eq_iff,
-      (partitionEquivIrreducibleIndex n).injective.eq_iff]
-  simp only [ne_eq, hone]
+  simp only [ne_eq, irreducibleCharacter_partitionEquivIrreducibleIndex_eq_one_iff]
   simp only [hχ, sum_measureReal_randomTransposition_mul_spechtChar_div,
     characterDegree_partitionEquivIrreducibleIndex, Complex.norm_real, Real.norm_eq_abs,
     pow_mul, sq_abs]

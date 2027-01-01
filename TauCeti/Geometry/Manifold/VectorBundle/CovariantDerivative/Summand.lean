@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Projected
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -39,7 +41,12 @@ in `CovariantDerivative.curvatureTensor_summand`.
   `∇`, a `C^(n + 1)` map `ι` and a `C^n` map `ρ`.
 * `CovariantDerivative.IsMetricCompatible.summand`: it is metric when `∇` is metric and `ρ` is the
   adjoint of `ι`.
-* `CovariantDerivative.hom_summand_projected_eq_zero`: `ι` is parallel.
+* `CovariantDerivative.summand_addOneForm_smulRightOneForm`: the connection induced by
+  `∇ + θ ⊗ J` is the twist of the induced connection by `θ ⊗ (ρ J ι)`.
+* `CovariantDerivative.projected_apply_eq_apply_summand`: `∇ᴾ (ι σ) = ι (∇ⱽ σ)` for the projected
+  connection of `P = ι ρ`, and `CovariantDerivative.hom_summand_projected_eq_zero`: `ι` is parallel.
+* `CovariantDerivative.innerCovariantDerivative_projected_eq_summand`: if `ρ` is the adjoint of `ι`,
+  then `⟪∇ᴾ (ι σ), ∇ᴾ (ι τ)⟫ = ⟪∇ⱽ σ, ∇ⱽ τ⟫`.
 
 ## References
 
@@ -131,6 +138,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
+/-- **The connection induced by a twisted connection.** The twist of `∇` by `θ ⊗ J` induces on the
+direct summand the twist of the induced connection by `θ ⊗ (ρ J ι)`. -/
+theorem summand_addOneForm_smulRightOneForm [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)]
+    [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+    [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+    (cov : _root_.CovariantDerivative I G W) (θ : TauCeti.SmoothForm I M ℝ 1)
+    (J : Π x : M, W x →L[ℝ] W x) {ι : Π x : M, V x →L[ℝ] W x} {ρ : Π x : M, W x →L[ℝ] V x}
+    (hι : MDifferentiable I (I.prod 𝓘(ℝ, F →L[ℝ] G))
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun z ↦ V z →L[ℝ] W z) y (ι y)))
+    (hρι : ∀ x a, ρ x (ι x a) = a) :
+    (cov.addOneForm (smulRightOneForm θ J)).summand ι ρ hι hρι =
+      (cov.summand ι ρ hι hρι).addOneForm
+        (smulRightOneForm θ fun x ↦ (ρ x).comp ((J x).comp (ι x))) := by
+  ext σ x v
+  simp
+
 /-- **The induced connection is metric.** If `∇` is metric and `ρ` is the adjoint of `ι`, so that
 `ι` is a fibrewise isometric inclusion with orthogonal projection `ι ρ`, then the connection
 `ρ ∘ ∇ ∘ ι` is metric. -/
@@ -166,6 +197,61 @@ theorem IsMetricCompatible.summand
   rw [derivMetricTensor_apply_eq_extend, h, summand_apply, summand_apply]
   simp
 
+/-- **The projected connection on the image of a direct summand** is the induced connection:
+`∇ᴾ (ι σ) = ι (∇ⱽ σ)` for `P = ι ρ` and a section `σ` of the summand. -/
+theorem projected_apply_eq_apply_summand [IsManifold I 1 M]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+    [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+    [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ x, NormedAddCommGroup (W x)] [∀ x, NormedSpace ℝ (W x)]
+    [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle 1 G W I]
+    (cov : _root_.CovariantDerivative I G W)
+    {ι : Π x : M, V x →L[ℝ] W x} {ρ : Π x : M, W x →L[ℝ] V x}
+    (hι : MDifferentiable I (I.prod 𝓘(ℝ, F →L[ℝ] G))
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun z ↦ V z →L[ℝ] W z) y (ι y)))
+    (hρι : ∀ x a, ρ x (ι x a) = a) {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun z ↦ W z →L[ℝ] W z) y ((ι y).comp (ρ y))) x)
+    {σ : Π x : M, V x} (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
+    cov.projected (fun y ↦ (ι y).comp (ρ y)) (fun y ↦ ι y (σ y)) x v =
+      ι x (cov.summand ι ρ hι hρι σ x v) := by
+  rw [cov.projected_apply_of_apply_eq_self (fun y ↦ by simp [hρι]) hP ((hι x).clm_bundle_apply hσ),
+    summand_apply, ContinuousLinearMap.comp_apply]
+
+/-- **The inclusion of an orthogonal summand preserves the inner product of covariant
+derivatives**: if `ρ` is the adjoint of `ι`, then `⟪∇ᴾ (ι σ), ∇ᴾ (ι τ)⟫ = ⟪∇ⱽ σ, ∇ⱽ τ⟫` for the
+projected connection of `P = ι ρ`. In particular `|∇ᴾ (ι σ)|² = |∇ⱽ σ|²`. -/
+theorem innerCovariantDerivative_projected_eq_summand [FiniteDimensional ℝ E] [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V]
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+    {W : M → Type*} [TopologicalSpace (TotalSpace G W)]
+    [∀ x, NormedAddCommGroup (W x)] [∀ x, InnerProductSpace ℝ (W x)]
+    [FiberBundle G W] [VectorBundle ℝ G W] [ContMDiffVectorBundle 1 G W I]
+    (cov : _root_.CovariantDerivative I G W)
+    {ι : Π x : M, V x →L[ℝ] W x} {ρ : Π x : M, W x →L[ℝ] V x}
+    (hι : MDifferentiable I (I.prod 𝓘(ℝ, F →L[ℝ] G))
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun z ↦ V z →L[ℝ] W z) y (ι y)))
+    (hρι : ∀ x a, ρ x (ι x a) = a) {x : M}
+    (hadj : ∀ a b, inner ℝ (ι x a) b = inner ℝ a (ρ x b))
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun z ↦ W z →L[ℝ] W z) y ((ι y).comp (ρ y))) x)
+    {σ τ : Π x : M, V x} (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x) :
+    (cov.projected fun y ↦ (ι y).comp (ρ y)).innerCovariantDerivative (fun y ↦ ι y (σ y))
+        (fun y ↦ ι y (τ y)) x =
+      (cov.summand ι ρ hι hρι).innerCovariantDerivative σ τ x := by
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [innerCovariantDerivative_eq_sum _ _ _ x b, innerCovariantDerivative_eq_sum _ _ _ x b]
+  simp only [cov.projected_apply_eq_apply_summand hι hρι hP hσ,
+    cov.projected_apply_eq_apply_summand hι hρι hP hτ, hadj, hρι]
+
 /-- **The inclusion of a direct summand is parallel** from the induced connection to the projected
 connection of `P = ι ρ`: `∇ᴾ (ι σ) = ι (∇ⱽ σ)`. -/
 theorem hom_summand_projected_eq_zero [IsManifold I 1 M]
@@ -188,9 +274,8 @@ theorem hom_summand_projected_eq_zero [IsManifold I 1 M]
       (fun y ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun z ↦ W z →L[ℝ] W z) y ((ι y).comp (ρ y))) x) :
     (cov.summand ι ρ hι hρι).hom (cov.projected fun y ↦ (ι y).comp (ρ y)) ι x = 0 := by
   ext v a
-  rw [hom_apply_eq_extend _ _ (hι x), cov.projected_apply_of_apply_eq_self
-    (fun y ↦ by simp [hρι]) hP ((hι x).clm_bundle_apply (mdifferentiableAt_extend I F a)),
-    summand_apply]
+  rw [hom_apply_eq_extend _ _ (hι x),
+    cov.projected_apply_eq_apply_summand hι hρι hP (mdifferentiableAt_extend I F a)]
   simp
 
 end Real

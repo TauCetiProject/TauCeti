@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.SetTheory.Cardinal.ENat
-public import TauCeti.RepresentationTheory.GKModule.CommutingAction
+public import TauCeti.RepresentationTheory.GKModule.CommutingAction.Equivalence
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 
@@ -42,6 +42,9 @@ algebra can be larger than `k` when `k` is not algebraically closed.
 * `TauCeti.GKModule.CommutingAction.multiplicity_le_of_injective`,
   `TauCeti.GKModule.CommutingAction.multiplicity_le_of_surjective`: the multiplicity grows with the
   ambient module, and passing to a quotient of the candidate does not increase it.
+* `TauCeti.GKModule.CommutingAction.IsEquivalent.multiplicity_eq_left`,
+  `TauCeti.GKModule.CommutingAction.IsEquivalent.multiplicity_eq_right`: the multiplicity depends
+  only on the equivalence classes of the two modules.
 * `TauCeti.GKModule.CommutingAction.IsIrreducible.multiplicity_ne_zero_iff`: an irreducible action
   has nonzero multiplicity exactly when it embeds in the ambient one.
 * `TauCeti.GKModule.CommutingAction.multiplicity_eq_toENat_rank_jointInvariants`: the multiplicity
@@ -250,20 +253,21 @@ theorem multiplicity_submodule_le (U : GKSubmodule M) (hU : A.IsStable U) :
     (A.submodule U hU).multiplicity B ≤ A.multiplicity B :=
   multiplicity_le_of_injective U.incl (A.isIntertwiningMap_incl U hU) U.incl_injective
 
-/-- The multiplicity depends only on the isomorphism class of the ambient action. -/
-theorem multiplicity_eq_of_bijective_left (q : M.Hom P)
-    (hq : A.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap) (hb : Function.Bijective q) :
-    A.multiplicity B = C.multiplicity B :=
-  (multiplicity_le_of_injective q hq hb.1).antisymm <|
-    multiplicity_le_of_injective (q.inverse hb) (isIntertwiningMap_inverse q hq hb)
-      (q.inverse_bijective hb).1
+/-- Equivalent ambient modules contain every module with the same multiplicity. -/
+theorem IsEquivalent.multiplicity_eq_left (h : A.IsEquivalent C) :
+    A.multiplicity B = C.multiplicity B := by
+  obtain ⟨q, hq, hb⟩ := isEquivalent_iff.1 h
+  obtain ⟨q', hq', hb'⟩ := isEquivalent_iff.1 h.symm
+  exact (multiplicity_le_of_injective q hq hb.1).antisymm
+    (multiplicity_le_of_injective q' hq' hb'.1)
 
-/-- The multiplicity depends only on the isomorphism class of the candidate. -/
-theorem multiplicity_eq_of_bijective_right (q : N.Hom P)
-    (hq : B.ρ.IsIntertwiningMap C.ρ q.toLieModuleHom.toLinearMap) (hb : Function.Bijective q) :
-    A.multiplicity B = A.multiplicity C :=
-  (multiplicity_le_of_surjective (q.inverse hb) (isIntertwiningMap_inverse q hq hb)
-    (q.inverse_bijective hb).2).antisymm (multiplicity_le_of_surjective q hq hb.2)
+/-- Equivalent modules have the same multiplicity in every ambient module. -/
+theorem IsEquivalent.multiplicity_eq_right (h : B.IsEquivalent C) :
+    A.multiplicity B = A.multiplicity C := by
+  obtain ⟨q, hq, hb⟩ := isEquivalent_iff.1 h
+  obtain ⟨q', hq', hb'⟩ := isEquivalent_iff.1 h.symm
+  exact (multiplicity_le_of_surjective q' hq' hb'.2).antisymm
+    (multiplicity_le_of_surjective q hq hb.2)
 
 /-- **An irreducible action has nonzero multiplicity exactly when it embeds** in the ambient
 action. -/

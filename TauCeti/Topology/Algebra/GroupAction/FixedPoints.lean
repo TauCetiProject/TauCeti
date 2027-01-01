@@ -46,6 +46,8 @@ connected component of the fixed set onto the component through the image point.
 * `Subgroup.continuous_fixedPointsAddSubmonoidPairing` and
   `Subgroup.continuous_fixedPointsPairing`: restriction of a jointly continuous equivariant
   biadditive pairing remains jointly continuous.
+* `DistribMulActionHom.continuous_fixedPointsQuotientMap`: a continuous equivariant map restricts to
+  a continuous map on the fixed points of a normal subgroup.
 * `TauCeti.directed_fixedPoints_addSubmonoid` and `TauCeti.directed_fixedPoints_addSubgroup`:
   fixed points of open normal subgroups form a directed family.
 * `TauCeti.continuousSMulQuotientFixedPointsAddSubmonoid` and
@@ -282,6 +284,20 @@ instance continuousSMulSubMulActionFixedPoints (G α : Type*) [Monoid G] [MulAct
   ⟨continuous_snd.congr fun p ↦ (SubMulAction.fixedPoints.smul_eq_self p.1 p.2).symm⟩
 
 end TauCeti
+
+namespace DistribMulActionHom
+
+/-- The restriction `M ^ H → N ^ H` of a continuous equivariant map to the fixed points of a normal
+subgroup `H` is continuous. -/
+theorem continuous_fixedPointsQuotientMap {G : Type*} [Group G]
+    {M : Type*} [AddMonoid M] [TopologicalSpace M] [DistribMulAction G M]
+    {N : Type*} [AddMonoid N] [TopologicalSpace N] [DistribMulAction G N]
+    {f : M →+[G] N} (hf : Continuous f) (H : Subgroup G) [H.Normal] :
+    Continuous (f.fixedPointsQuotientMap H) :=
+  continuous_induced_rng.2 <| (hf.comp continuous_subtypeVal).congr fun m ↦
+    (f.coe_fixedPointsQuotientMap H m).symm
+
+end DistribMulActionHom
 
 namespace Homeomorph
 

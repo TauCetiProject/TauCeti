@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Reductive.Points
+import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Reductive.ChangeBase
 
 /-!
 # Infinitesimal weights for reductive Lie algebras
@@ -17,6 +18,7 @@ Weyl vector on the derived Lie algebra. This shift turns dot orbits into ordinar
 For L-algebraicity the lattice test uses `(ζ, μ)` itself. For C-algebraicity it uses
 `(ζ, μ - ρ)`. For example, the trivial module has infinitesimal weight `(0, ρ)`.
 
+* `TauCeti.HasInfinitesimalWeight.changeBase` gives independence of the positive system.
 * `TauCeti.HasInfinitesimalWeight.smul` gives Weyl invariance.
 * `TauCeti.HasInfinitesimalWeight.iff_exists_smul_eq` describes all infinitesimal weights of
   a nonzero module over an algebraically closed field once one weight is known.
@@ -64,6 +66,32 @@ theorem hasInfinitesimalWeight_add_weylVector_iff (ζ : Module.Dual k (center k 
   rw [hasInfinitesimalWeight_iff, add_sub_cancel_right]
 
 variable {b M} {ζ : Module.Dual k (center k L)} {μ : Module.Dual k H}
+
+/-- The same ordinary infinitesimal weight works for any choice of positive roots.
+The Verma parameter changes from `μ - ρ_b` to `μ - ρ_b'`. -/
+theorem HasInfinitesimalWeight.changeBase (h : HasInfinitesimalWeight b M ζ μ)
+    (b' : (IsKilling.rootSystem H).Base) :
+    HasInfinitesimalWeight b' M ζ μ := by
+  rwa [hasInfinitesimalWeight_iff, reductiveCentralCharacter_sub_weylVector_eq b' b,
+    ← hasInfinitesimalWeight_iff]
+
+section
+
+variable (M ζ μ)
+
+/-- It suffices to test one prescribed positive system. -/
+theorem forall_hasInfinitesimalWeight_iff (b : (IsKilling.rootSystem H).Base) :
+    (∀ b', HasInfinitesimalWeight b' M ζ μ) ↔ HasInfinitesimalWeight b M ζ μ :=
+  ⟨fun h ↦ h b, fun h ↦ h.changeBase⟩
+
+/-- Having this weight for some base is equivalent to having it for every base,
+even for an abelian Lie algebra. -/
+theorem forall_hasInfinitesimalWeight_iff_exists :
+    (∀ b, HasInfinitesimalWeight b M ζ μ) ↔ ∃ b, HasInfinitesimalWeight b M ζ μ := by
+  obtain ⟨b⟩ := (IsKilling.rootSystem H).nonempty_base
+  exact ⟨fun h ↦ ⟨b, h b⟩, fun ⟨_, h⟩ ↦ h.changeBase⟩
+
+end
 
 namespace HasInfinitesimalWeight
 

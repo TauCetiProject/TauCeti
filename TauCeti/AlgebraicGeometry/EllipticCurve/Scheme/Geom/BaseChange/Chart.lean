@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Chart
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 
 /-!
 # Base change of pointed Weierstrass charts
@@ -181,15 +182,8 @@ theorem exists_isBaseChange (c : PointedWeierstrassChart π zero) (hg : IsPullba
     (hs : f s ∈ Set.range c.baseMap) :
     ∃ (k : PointedWeierstrassChart π' zero') (h : k.base ⟶ c.base),
       IsBaseChange hg k c h ∧ s ∈ Set.range k.baseMap := by
-  obtain ⟨V, hV, hsV, hVU⟩ := exists_isAffineOpen_mem_and_subset
-    (U := f ⁻¹ᵁ c.baseMap.opensRange) (x := s) hs
+  obtain ⟨⟨V, hV⟩, h, hsV, hh⟩ := f.exists_affineOpens_lift c.baseMap hs
   have : IsAffine V := hV
-  have hr : Set.range (V.ι ≫ f) ⊆ Set.range c.baseMap := by
-    rintro _ ⟨y, rfl⟩
-    rw [Scheme.Hom.comp_apply]
-    exact hVU y.property
-  let h : V.toScheme ⟶ c.base := IsOpenImmersion.lift c.baseMap _ hr
-  have hh : h ≫ c.baseMap = V.ι ≫ f := IsOpenImmersion.lift_fac _ _ _
   have hsec : V.ι ≫ zero' ≫ π' = V.ι := by rw [hzero', Category.comp_id]
   refine ⟨_, _, c.isBaseChange_baseChange hg h0 V.ι h hh hsec, ?_⟩
   obtain ⟨y, hy⟩ : s ∈ Set.range V.ι := by rwa [V.range_ι]

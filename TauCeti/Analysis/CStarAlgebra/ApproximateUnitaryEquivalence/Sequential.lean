@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.DenseEmbedding
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 
 /-!
 # Sequential implementation of approximate unitary equivalence
@@ -17,8 +18,9 @@ import TauCeti.Analysis.CStarAlgebra.Basic
 For a separable source, approximate unitary equivalence with target unitaries is
 implemented by a single sequence of unitaries converging pointwise after conjugation.
 This replaces finite-set tests by sequences when constructing approximate intertwining
-maps. The converse and closure under point-norm limits work for any net along a
-nontrivial filter, without separability.
+maps. For an arbitrary source one can instead use a net indexed by finite subsets and natural
+numbers (`exists_unitary_net`). The converse and closure under point-norm limits work for any net
+along a nontrivial filter, without separability.
 
 The diagonal argument follows Kirchberg–Phillips, *Embedding of exact C*-algebras in
 the Cuntz algebra O₂*, Definition 0.5 and the paragraph immediately following it.
@@ -48,6 +50,17 @@ theorem of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] (u : ι → unitary B)
       simpa only [dist_eq_norm] using hi
   obtain ⟨i, hi⟩ := (F.eventually_all.mpr fun a _ ↦ he a).exists
   exact ⟨u i, hi⟩
+
+/-- Approximate unitary equivalence is implemented by a net even when the source need not
+be separable. The indices increase the finite test set and decrease the error simultaneously. -/
+theorem exists_unitary_net (h : ApproximatelyUnitarilyEquivalent φ ψ) :
+    ∃ u : Finset A × ℕ → unitary B, ∀ a,
+      Tendsto (fun i ↦ (u i : B) * φ a * star (u i : B)) atTop (𝓝 (ψ a)) := by
+  obtain ⟨u, -, hu⟩ := exists_net_tendsto_of_forall_finset_dist_lt
+    (X := fun _ : A ↦ B) (p := fun _ : unitary B ↦ True)
+    (F := fun a u ↦ (u : B) * φ a * star (u : B)) (x := fun a ↦ ψ a)
+    (by simpa only [true_and, dist_eq_norm, approximatelyUnitarilyEquivalent_def] using h)
+  exact ⟨u, hu⟩
 
 /-- Approximate unitary equivalence is jointly closed in both arguments under point-norm
 convergence along any nontrivial filter, without separability assumptions. -/

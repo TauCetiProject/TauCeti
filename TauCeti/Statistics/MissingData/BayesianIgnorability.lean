@@ -26,7 +26,10 @@ samples at which the observed likelihood vanishes for every parameter form a nul
 
 The reference measure of the sample is an arbitrary measure `μ`; for `n` independent observations
 it is `Measure.pi fun _ : Fin n ↦ observedReference ν ρ`. The statements only ask the joint laws to
-be finite, so that the priors and the densities `f θ` need not be normalized.
+be finite, so that the priors and the densities `f θ` need not be normalized. The case of interest
+is that of an s-finite `μ` and an s-finite prior on `φ`. The joint laws are defined by Mathlib's
+product measure, which is zero by definition when its second factor is not s-finite; the law of the
+data is then zero, and a statement for almost every sample is empty.
 
 ## Main results
 
@@ -92,7 +95,8 @@ variable [StandardBorelSpace Θ] [Nonempty Θ] [SFinite ρ] {pθ : Measure Θ} {
 the law of `(θ, o)` with prior `pθ` and ignorable likelihood `∏ᵢ ignorableDensity ρ (f θ) (oᵢ)`,
 both with respect to the reference measure `μ` of the sample `o`. If both laws are finite, then
 the posterior of `θ` given `o` is the same under `J` and under `Jign`, for almost every `o`
-under `J`. -/
+under `J`. If `pφ` or `μ` is not s-finite, then `J = 0` by the convention for products of measures,
+and the statement is empty. -/
 theorem condDistrib_fst_ae_eq_ignorableLikelihood
     (hf : Measurable fun p : Θ × X × ℝ ↦ f p.1 p.2.1 p.2.2) (hf0 : ∀ θ x y, 0 ≤ f θ x y)
     (hπ : Measurable fun p : Φ × X ↦ π p.1 p.2)
@@ -112,7 +116,9 @@ and let `Jign` be the law of `(θ, o)` with prior `pθ` and the observed-data li
 propensity `π₀` with values strictly between `0` and `1`, both with respect to the reference
 measure `μ` of the sample `o`. If both laws are finite, then the posterior of `θ` given `o` is the
 same under `J` and under `Jign`, for almost every `o` under `J`. For `π₀ = 1 / 2` the likelihood of
-`Jign` is `2⁻ⁿ` times the ignorable likelihood, with `n` the size of the sample. -/
+`Jign` is `2⁻ⁿ` times the ignorable likelihood, with `n` the size of the sample. If `pφ` or `μ` is
+not s-finite, then `J = 0` by the convention for products of measures, and the statement is empty.
+-/
 theorem condDistrib_fst_ae_eq_ignorable {π₀ : X → ℝ}
     (hf : Measurable fun p : Θ × X × ℝ ↦ f p.1 p.2.1 p.2.2) (hf0 : ∀ θ x y, 0 ≤ f θ x y)
     (hπ : Measurable fun p : Φ × X ↦ π p.1 p.2) (hπ₀ : Measurable π₀)

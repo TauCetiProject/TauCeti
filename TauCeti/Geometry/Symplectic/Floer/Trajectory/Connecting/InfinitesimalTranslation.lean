@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Isolation
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Calculus.ContDiff.Translation
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
 /-!
@@ -35,7 +36,8 @@ jet of `∂_s u`, which lies in `L^q` by Fatou's lemma.
 
 The coefficients of the linearized operator along a connecting trajectory are bounded on the whole
 plane (`TauCeti.SymplecticForm.IsConnectingTrajectory.exists_forall_norm_floerJetCoeff_le`), as the
-gluing theorem also asks.
+gluing theorem also asks, so they are essentially bounded on the cylinder
+(`TauCeti.SymplecticForm.IsConnectingTrajectory.memLp_floerJetCoeff`).
 
 ## References
 
@@ -225,6 +227,20 @@ theorem exists_forall_norm_floerJetCoeff_le (h : ω.IsConnectingTrajectory H J K
   rw [sliceDefect_def]
   refine (norm_sub_le _ _).trans (add_le_add ?_ (hCX (_, _) ⟨ht, h.mem _⟩))
   exact (ContinuousLinearMap.unit_le_opNorm _ (0, 1) (by simp)).trans (hM _)
+
+/-- **The linearized operator of a connecting trajectory has bounded coefficients.** If `H` is `C²`
+and `J` is `C²`, both of period one in `t`, and `J` is tamed by `ω` on the compact set `K`, then the
+coefficients of the linearized operator are essentially bounded on the cylinder. -/
+theorem memLp_floerJetCoeff (h : ω.IsConnectingTrajectory H J K x₀ x₁ u)
+    (hH : ContDiff ℝ 2 (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x)) :
+    MemLp (ω.floerJetCoeff (fun p y ↦ (J p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ H p.2) u) ∞ stripMeasure := by
+  obtain ⟨C, hC⟩ := h.exists_forall_norm_floerJetCoeff_le hH hHper hJ hJper hK hJt
+  exact memLp_top_of_bound (E := V × V × V →L[ℝ] V) (ω.continuous_floerJetCoeff_snd
+    (J := fun t y ↦ (J t y).toLinearMap.toContinuousLinearMap) (hJ.of_le one_le_two) hH
+      (h.contDiff_nat 1)).aestronglyMeasurable C (.of_forall hC)
 
 end SymplecticForm.IsConnectingTrajectory
 

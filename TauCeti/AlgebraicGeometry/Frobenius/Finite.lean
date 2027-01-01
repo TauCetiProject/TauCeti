@@ -39,6 +39,17 @@ namespace AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{u}} {p : ℕ} [Fact p.Prime]
 
+/-- On each affine open of a scheme locally of finite type over a perfect ring of
+characteristic `p`, the section ring is killed by `p` and its `p`-th power map is finite. -/
+theorem Hom.exists_finite_powRingHom (p : ℕ) [Fact p.Prime] {R : Type u} [CommRing R]
+    [ExpChar R p] [PerfectRing R p] (π : X ⟶ Spec (.of R)) [LocallyOfFiniteType π]
+    {U : X.Opens} (hU : IsAffineOpen U) :
+    ∃ hp : (p : Γ(X, U)) = 0, (TauCeti.powRingHom Γ(X, U) p hp).Finite := by
+  have : CharP R p := (expChar_prime_iff R Fact.out).mp inferInstance
+  let φ := ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ U le_top).hom
+  have hp : (p : Γ(X, U)) = 0 := by rw [← map_natCast φ, CharP.cast_eq_zero R p, map_zero]
+  exact ⟨hp, TauCeti.powRingHom_finite hp φ (π.finiteType_ΓSpecIso_inv_comp_appLE hU)⟩
+
 /-- **The absolute Frobenius of a scheme locally of finite type over a perfect ring is finite.**
 For a scheme `X` locally of finite type over `Spec R`, with `R` a perfect ring of characteristic
 `p`, the absolute Frobenius `F_X : X ⟶ X` is a finite morphism. -/
@@ -50,11 +61,12 @@ theorem isFinite_frobenius {R : Type u} [CommRing R] [ExpChar R p] [PerfectRing 
   finite_app U hU := by
     rw [Scheme.Hom.app_eq_appLE, (X.frobenius p hX).appLE_congr _ rfl (frobenius_preimage hX U)
       (fun f ↦ f.hom.Finite)]
+    obtain ⟨hp, hfin⟩ := f.exists_finite_powRingHom p hU
     have hF : ((X.frobenius p hX).appLE U U (frobenius_preimage hX U).ge).hom =
-        TauCeti.powRingHom Γ(X, U) p (natCast_app_eq_zero hX U) := by
+        TauCeti.powRingHom Γ(X, U) p hp := by
       ext s
       simp
     rw [hF]
-    exact TauCeti.powRingHom_finite _ _ (f.finiteType_ΓSpecIso_inv_comp_appLE hU)
+    exact hfin
 
 end AlgebraicGeometry.Scheme

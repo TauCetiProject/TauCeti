@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.BaseChange
+public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The relative Grassmannian of the sheaf of a module
@@ -24,6 +25,10 @@ change of base ring along `R ≅ Γ(Spec R, ⊤)` is a base change of modules
 (`AlgebraicGeometry.isBaseChange_tildeToTop`), so the base change morphism
 `IsBaseChange.grassmannianSchemeHom` gives `G(k, Γ(M~, ⊤)) ≅ G(k, M)`.
 
+So a morphism `f : X ⟶ G(k, M~)` over `g : X ⟶ Spec R` is given over an affine open `U` of `X` by a
+submodule of `Γ(X, U) ⊗ M`, and this submodule is the kernel of the quotient of `g^* M~` classified
+by `f`, on sections over `U`.
+
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.grassmannianTildeIso`: `G(k, M~) ≅ G(k, M)`.
@@ -31,6 +36,10 @@ change of base ring along `R ≅ Γ(Spec R, ⊤)` is a base change of modules
   it is the base change morphism.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianTildeIso_hom_toSpec`,
   `AlgebraicGeometry.Scheme.Modules.grassmannianTildeIso_inv_toBase`: it lies over `Spec R`.
+* `AlgebraicGeometry.Scheme.Hom.pullbackGrassmannianHom_grassmannianTildeIso_hom`: it is compatible
+  with pullback along `g : X ⟶ Spec R`.
+* `AlgebraicGeometry.Scheme.Hom.ker_appₗ_grassmannianClassifiedQuotientπ_tilde`: the kernel of the
+  classified quotient of `g^* M~` on the sections over an affine open.
 -/
 
 public section
@@ -88,3 +97,78 @@ theorem grassmannianTildeIso_inv_toBase :
   rw [Iso.inv_comp_eq, grassmannianTildeIso_hom_toSpec]
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme
+
+variable {R : CommRingCat.{u}} (M : ModuleCat.{u} R) (k : ℕ) {X : Scheme.{u}}
+
+/-- For `g : X ⟶ Spec R`, the comparison `G(k, g^* M~) ⟶ G(k, M~)` of relative Grassmannians is, up
+to the identification of `G(k, M~)` with `G(k, M)`, the comparison of
+`AlgebraicGeometry.Scheme.Hom.pullbackTildeGrassmannianHom`. -/
+@[reassoc (attr := simp)]
+theorem Hom.pullbackGrassmannianHom_grassmannianTildeIso_hom (g : X ⟶ Spec R) :
+    g.pullbackGrassmannianHom (tilde M) k ≫ (Modules.grassmannianTildeIso M k).hom =
+      g.pullbackTildeGrassmannianHom M k := by
+  refine Modules.grassmannian_hom_ext fun U ↦ ?_
+  let E := (Modules.pullback g).obj (tilde M)
+  let := g.sectionsAlgebra U.val
+  let := g.pullbackTildeSectionsModule M U.val
+  have := g.isScalarTower_pullbackTildeSections M U.val
+  let : Algebra Γ(Spec R, ⊤) Γ(X, U.val) := (g.appLE ⊤ U.val le_top).hom.toAlgebra
+  let : Module Γ(Spec R, ⊤) Γ(E, U.val) := Module.compHom _ (g.appLE ⊤ U.val le_top).hom
+  have : IsScalarTower Γ(Spec R, ⊤) Γ(X, U.val) Γ(E, U.val) := .of_compHom _ _ _
+  have : IsScalarTower R Γ(Spec R, ⊤) Γ(X, U.val) :=
+    .of_algebraMap_eq' (g.algebraMap_sections U.val)
+  have : IsScalarTower R Γ(Spec R, ⊤) Γ(E, U.val) := .to₁₂₄ _ _ Γ(X, U.val) _
+  rw [Hom.grassmannianι_pullbackGrassmannianHom_assoc g (tilde M) k
+      (U := ⟨⊤, isAffineOpen_top _⟩) le_top,
+    Modules.grassmannianι_grassmannianTildeIso_hom, Hom.grassmannianι_pullbackTildeGrassmannianHom,
+    IsBaseChange.grassmannianSchemeHom_comp]
+  refine IsBaseChange.grassmannianSchemeHom_congr _ k
+    (g.isBaseChange_pullbackTildeSections M U.property) ?_
+  ext m
+  rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, LinearMap.coe_toLinearMapOfCompHom,
+    g.pullbackTildeSections_apply]
+
+open TensorProduct Module.Grassmannian in
+/-- **Sections of the classified kernel.** Let `f : X ⟶ G(k, M~)` be a morphism over
+`g : X ⟶ Spec R`, and let its restriction to an affine open `U` be the point of `G(k, M)` given by a
+submodule `N` of `Γ(X, U) ⊗ M`. Then the kernel of `g^* M~ → Q` on sections over `U`, for the
+quotient `Q` classified by `f`, is the image of `N`. -/
+theorem Hom.ker_appₗ_grassmannianClassifiedQuotientπ_tilde (g : X ⟶ Spec R)
+    (f : X ⟶ Modules.grassmannian (tilde M) k)
+    (hf : f ≫ Modules.grassmannianToBase (tilde M) k = g) (U : X.affineOpens) :
+    letI := g.sectionsAlgebra U.val
+    ∀ N : G(k, Γ(X, U.val) ⊗[R] M; Γ(X, U.val)),
+      toSchemeHom N = U.property.fromSpec ≫ f ≫ (Modules.grassmannianTildeIso M k).hom →
+    LinearMap.ker ((g.grassmannianClassifiedQuotientπ f hf).appₗ U) =
+      N.toSubmodule.map (g.pullbackTildeSectionsEquiv M U.property).toLinearMap := by
+  intro N hN
+  let := g.sectionsAlgebra U.val
+  let e := g.pullbackTildeSectionsEquiv M U.property
+  have h : Modules.grassmannianSectionPoint (g.grassmannianPullbackSection f hf)
+      (g.grassmannianPullbackSection_toBase f hf) U = e.grassmannianCongr N := by
+    refine (Modules.grassmannianSectionPoint_eq_iff _ _ U _).2 ?_
+    refine (g.isPullback_pullbackGrassmannianHom (tilde M) k).hom_ext ?_ ?_
+    · rw [Category.assoc, Category.assoc, grassmannianPullbackSection_toBase, Category.comp_id,
+        Modules.grassmannianι_toBase, toSchemeHom_toSpec_assoc]
+      simp
+    have he : e.symm.grassmannianCongr (e.grassmannianCongr N) = N := by
+      rw [← LinearEquiv.grassmannianCongr_symm, Equiv.symm_apply_apply]
+    have hr : (U.property.fromSpec ≫ g.grassmannianPullbackSection f hf) ≫
+        g.pullbackGrassmannianHom (tilde M) k ≫ (Modules.grassmannianTildeIso M k).hom =
+          toSchemeHom N := by
+      rw [hN, Category.assoc, grassmannianPullbackSection_pullbackGrassmannianHom_assoc]
+    rw [← cancel_mono (Modules.grassmannianTildeIso M k).hom, Category.assoc, Category.assoc]
+    refine Eq.trans ?_ hr.symm
+    rw [pullbackGrassmannianHom_grassmannianTildeIso_hom,
+      grassmannianι_pullbackTildeGrassmannianHom_eq_comp_baseChangeHom,
+      toSchemeHom_comp_schemeIsoOfLinearEquiv_hom_assoc, toSchemeHom_comp_baseChangeHom]
+    refine congrArg toSchemeHom ?_
+    refine (congrArg _ ((grassmannianCongr_baseChange Γ(X, U.val) e.symm _).trans
+      (congrArg (·.baseChange Γ(X, U.val)) he))).trans ?_
+    rw [baseChangeEquiv_baseChange, TauCeti.IsScalarTower.toAlgHom_self]
+    exact map_id k (.of R Γ(X, U.val)) N
+  rw [ker_appₗ_grassmannianClassifiedQuotientπ, h, LinearEquiv.toSubmodule_grassmannianCongr_apply]
+
+end AlgebraicGeometry.Scheme
