@@ -32,6 +32,7 @@ For the sections of the extension that are homomorphisms, the relation is Mathli
   with a map to the source, and with a homomorphism of groups that maps kernel to kernel.
 * `GroupExtension.IsKerConj.rightHom_eq`, `GroupExtension.IsKerConj.map_eq`: conjugate maps have the
   same composite with the projection to `G`, and with every homomorphism to a commutative monoid.
+* `GroupExtension.IsKerConj.eq_inl_iff`: if `N` is commutative, they take the same values in `N`.
 -/
 
 public section
@@ -102,6 +103,15 @@ theorem map_eq {M : Type*} [CommMonoid M] (hfg : S.IsKerConj f g) (φ : E →* M
 theorem eq_one_iff (hfg : S.IsKerConj f g) (x : X) : f x = 1 ↔ g x = 1 := by
   obtain ⟨n, hn⟩ := hfg
   rw [hn, conj_eq_one_iff]
+
+/-- If the kernel is commutative, maps that are conjugate under it take the same values in the
+kernel. -/
+theorem eq_inl_iff {N : Type*} [CommGroup N] {S : GroupExtension N E G} (hfg : S.IsKerConj f g)
+    (x : X) {n : N} : f x = S.inl n ↔ g x = S.inl n := by
+  obtain ⟨m, hm⟩ := hfg
+  have h : S.inl n = S.inl m * S.inl n * (S.inl m)⁻¹ := by
+    rw [← map_inv, ← map_mul, ← map_mul, mul_inv_cancel_comm]
+  rw [hm, h, mul_left_inj, mul_right_inj, ← h]
 
 end IsKerConj
 

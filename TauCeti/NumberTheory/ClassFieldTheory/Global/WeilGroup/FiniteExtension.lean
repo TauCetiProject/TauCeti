@@ -455,16 +455,15 @@ theorem globalWeilToRelative_globalWeilInclusion (hσ : ∀ x, τ (σ x) = algeb
     σ.globalWeilToRelative (τ.globalWeilInclusion w) =
       (relativeGlobalWeilExtension K E).inl (globalWeilToIdeleClass E w) := by
   let κ := Algebra.ofId E (SeparableClosure E)
-  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
-    isKerConj_globalWeilToRelative_globalWeilInclusion (κ := κ) hσ
+  refine ((isKerConj_globalWeilToRelative_globalWeilInclusion (κ := κ) hσ).eq_inl_iff
+    (N := IdeleClassGroup (𝓞 E) E) w).2 ?_
   -- The group `W_{E/E}` is `C_E`, because `Gal(E/E)` is trivial.
   obtain ⟨d, hd⟩ := (relativeGlobalWeilExtension E E).rightHom_eq_one_iff.1
     (Subsingleton.elim ((relativeGlobalWeilExtension E E).rightHom (κ.globalWeilToRelative w)) 1)
   have hN : ideleClassNormMap E E d = d := by
     simpa [ideleClassExtension_self] using ideleClassNormMap_ideleClassExtension (K := E) (L := E) d
-  rw [hc, ← hd, relativeGlobalWeilInclusion_inl,
-    κ.globalWeilToIdeleClass_eq_ideleClassNormMap hd.symm, hN, ← map_inv, ← map_mul, ← map_mul]
-  exact congrArg _ (mul_inv_cancel_comm c d)
+  rw [← hd, relativeGlobalWeilInclusion_inl,
+    κ.globalWeilToIdeleClass_eq_ideleClassNormMap hd.symm, hN]
 
 /-- **For `E/K` Galois, the two homomorphisms to `C_E` agree**: on the image of `w ∈ W_E` in `W_K`,
 the homomorphism `σ.globalWeilToIdeleClass` from the subgroup attached to `E` takes the value of

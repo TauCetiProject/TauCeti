@@ -159,11 +159,10 @@ theorem _root_.AlgHom.relativeGlobalWeilTransition_globalWeilToRelative_of_mem {
     [NumberField M] [Algebra K M] [IsGalois K M] (ι : M →ₐ[K] SeparableClosure K) (j : L →ₐ[K] M)
     (w : (ι.comp j).fieldRange.globalWeilSubgroup) :
     j.relativeGlobalWeilTransition (ι.globalWeilToRelative w) =
-      (relativeGlobalWeilExtension K L).inl ((ι.comp j).globalWeilToIdeleClass w) := by
-  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
-    ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative j
-  rw [hc, ← AlgHom.inl_globalWeilToIdeleClass, ← map_inv, ← map_mul, ← map_mul]
-  exact congrArg _ (mul_inv_cancel_comm c _)
+      (relativeGlobalWeilExtension K L).inl ((ι.comp j).globalWeilToIdeleClass w) :=
+  ((ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative j).eq_inl_iff
+    (N := IdeleClassGroup (𝓞 L) L) (w : GlobalWeilGroup K)).2
+      ((ι.comp j).inl_globalWeilToIdeleClass w).symm
 
 /-! ### The closed commutator subgroup -/
 
@@ -180,11 +179,9 @@ private theorem exists_mem_commutator_globalWeilToRelative_eq {M : Type} [Field 
     {w : GlobalWeilGroup K} (hw : (ι.comp j).globalWeilToRelative w = 1) :
     ∃ y ∈ ⁅(ι.comp j).fieldRange.globalWeilSubgroup, (ι.comp j).fieldRange.globalWeilSubgroup⁆,
       ι.globalWeilToRelative y = ι.globalWeilToRelative w := by
-  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
-    ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative j
   have h : ι.globalWeilToRelative w ∈ (j.relativeGlobalWeilTransition :
-      RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L).ker := by
-    rw [MonoidHom.mem_ker, MonoidHom.coe_ofClass, hc, hw, mul_one, mul_inv_cancel]
+      RelativeGlobalWeilGroup K M →* RelativeGlobalWeilGroup K L).ker :=
+    ((ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative j).eq_one_iff w).2 hw
   rwa [j.ker_relativeGlobalWeilTransition, j.ker_restrictNormalHom,
     ← ι.map_globalWeilToRelative_globalWeilSubgroup j, ← Subgroup.map_commutator] at h
 

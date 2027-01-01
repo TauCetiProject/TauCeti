@@ -94,14 +94,14 @@ variable {L : Type} [Field L] [NumberField L] [Algebra K L] [IsGalois K L]
 @[simp]
 theorem _root_.AlgHom.relativeGlobalWeilToIdeleClass_globalWeilToRelative (w : GlobalWeilGroup K) :
     relativeGlobalWeilToIdeleClass K L (ι.globalWeilToRelative w) = globalWeilToIdeleClass K w := by
-  obtain ⟨c, hc⟩ := GroupExtension.isKerConj_iff.1 <|
-    ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative (Algebra.ofId K L)
+  have h := (ι.isKerConj_relativeGlobalWeilTransition_globalWeilToRelative
+    (Algebra.ofId K L)).map_eq (M := IdeleClassGroup (𝓞 K) K)
+      (relativeGlobalWeilToIdeleClass K K : RelativeGlobalWeilGroup K K →* _) w
   have hι : ι.comp (Algebra.ofId K L) = Algebra.ofId K (SeparableClosure K) :=
     Subsingleton.elim _ _
-  rw [← (Algebra.ofId K L).relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition, hc, hι,
-    map_mul, map_mul, map_inv, globalWeilToIdeleClass, ContinuousMonoidHom.coe_comp,
-    Function.comp_apply]
-  exact mul_inv_cancel_comm (G := IdeleClassGroup (𝓞 K) K) _ _
+  rw [hι, MonoidHom.coe_ofClass] at h
+  rw [← (Algebra.ofId K L).relativeGlobalWeilToIdeleClass_relativeGlobalWeilTransition, h,
+    globalWeilToIdeleClass, ContinuousMonoidHom.coe_comp, Function.comp_apply]
 
 /-- If the image of `w ∈ W_K` in `W_{L/K}` is the idele class `c` of `L`, then the image of `w` in
 the idele class group of `K` is the norm of `c`. -/
