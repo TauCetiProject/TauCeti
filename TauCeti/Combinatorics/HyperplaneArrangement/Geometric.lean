@@ -7,6 +7,8 @@ module
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.Order.Atoms
+import Mathlib.Order.Monotone.Basic
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.Order.ModularLattice
 public import TauCeti.Combinatorics.HyperplaneArrangement.Basic
@@ -405,27 +407,28 @@ theorem exists_hyperplane_of_lt {X Y : A.IntersectionPoset} (h : X < Y) :
   intro i hi
   exact hnone i (hB ▸ subset_flat_iff.1 le_rfl i hi)
 
-/-- If a hyperplane meets a flat `X`, adding its index to the indices of the hyperplanes
-containing `X` gives a nonempty flat. -/
-theorem nonempty_flat_insert_indicesContaining [DecidableEq ι] {X : A.IntersectionPoset} {i : ι}
-    (hne : (ofDual X.val ∩ A.hyperplane i).Nonempty) :
-    (A.flat (insert i (A.indicesContaining (ofDual X.val)))).Nonempty := by
-  rw [flat_insert, flat_indicesContaining, Set.inter_comm]
+omit [Finite ι] in
+/-- If a hyperplane meets the flat `X` defined by `B`, adding its index to `B` gives a nonempty
+flat. -/
+theorem nonempty_flat_insert [DecidableEq ι] {X : A.IntersectionPoset} {B : Finset ι} {i : ι}
+    (hB : A.flat B = ofDual X.val) (hne : (ofDual X.val ∩ A.hyperplane i).Nonempty) :
+    (A.flat (insert i B)).Nonempty := by
+  rw [flat_insert, hB, Set.inter_comm]
   exact hne
 
+omit [Finite ι] in
 /-- Cutting a flat by a hyperplane that meets it but does not contain it produces a strictly
 larger element of the intersection poset. -/
-theorem lt_ofFlat_insert [DecidableEq ι] {X : A.IntersectionPoset} {i : ι}
-    (hsub : ¬ ofDual X.val ⊆ A.hyperplane i)
+theorem lt_ofFlat_insert [DecidableEq ι] {X : A.IntersectionPoset} {B : Finset ι} {i : ι}
+    (hB : A.flat B = ofDual X.val) (hsub : ¬ ofDual X.val ⊆ A.hyperplane i)
     (hne : (ofDual X.val ∩ A.hyperplane i).Nonempty) :
-    X < IntersectionPoset.ofFlat A (insert i (A.indicesContaining (ofDual X.val)))
-      (nonempty_flat_insert_indicesContaining hne) := by
+    X < IntersectionPoset.ofFlat A (insert i B) (nonempty_flat_insert hB hne) := by
   refine ⟨IntersectionPoset.le_iff.2 ?_, ?_⟩
-  · rw [IntersectionPoset.val_ofFlat, ofDual_toDual, flat_insert, flat_indicesContaining]
+  · rw [IntersectionPoset.val_ofFlat, ofDual_toDual, flat_insert, hB]
     exact Set.inter_subset_right
   · intro hle
     have hle' := IntersectionPoset.le_iff.1 hle
-    rw [IntersectionPoset.val_ofFlat, ofDual_toDual, flat_insert, flat_indicesContaining] at hle'
+    rw [IntersectionPoset.val_ofFlat, ofDual_toDual, flat_insert, hB] at hle'
     exact hsub (hle'.trans Set.inter_subset_left)
 
 omit [Finite ι] in
@@ -440,14 +443,10 @@ theorem finrank_vectorSpan_eq_add_one_of_covBy {X Y : A.IntersectionPoset} (h : 
   obtain ⟨B, hB⟩ := IntersectionPoset.exists_flat_eq X
   have hZ : A.flat (insert i B) = ofDual X.val ∩ A.hyperplane i := by
     rw [flat_insert, hB, Set.inter_comm]
-  let Z := IntersectionPoset.ofFlat A (insert i B) (hZ ▸ hne)
+  let Z := IntersectionPoset.ofFlat A (insert i B) (nonempty_flat_insert hB hne)
   have hZv : ofDual Z.val = ofDual X.val ∩ A.hyperplane i := by
     simpa [Z] using hZ
-  have hXZ : X < Z := by
-    refine ⟨IntersectionPoset.le_iff.2 (hZv ▸ inter_subset_left), fun hle ↦ ?_⟩
-    have hle' := IntersectionPoset.le_iff.1 hle
-    rw [hZv] at hle'
-    exact hiX (hle'.trans inter_subset_right)
+  have hXZ : X < Z := lt_ofFlat_insert hB hiX hne
   have hZY : Z ≤ Y := IntersectionPoset.le_iff.2 <| by
     rw [hZv]
     exact Set.subset_inter (IntersectionPoset.le_iff.1 h.le) hiY
@@ -493,29 +492,29 @@ theorem exists_hyperplane_of_ne_space {X : A.IntersectionPoset}
   exact ⟨i, hi⟩
 
 omit [Finite ι] in
+/-- Strict inclusion of flats strictly decreases their dimensions. -/
+theorem finrank_vectorSpan_lt_of_lt {X Y : A.IntersectionPoset} (h : X < Y) :
+    finrank K (vectorSpan K (ofDual Y.val)) < finrank K (vectorSpan K (ofDual X.val)) := by
+  obtain ⟨i, hiY, hiX⟩ := exists_hyperplane_of_lt h
+  have hYX := IntersectionPoset.le_iff.1 h.le
+  have hne : (ofDual X.val ∩ A.hyperplane i).Nonempty :=
+    (IntersectionPoset.nonempty Y).mono (subset_inter hYX hiY)
+  have hdim := finrank_vectorSpan_inter_hyperplane_add_one hiX hne
+  have hle := Submodule.finrank_mono
+    (vectorSpan_mono K (Set.subset_inter hYX hiY))
+  omega
+
+omit [Finite ι] in
 /-- A flat has codimension zero exactly when it is the whole space. -/
 @[simp]
 theorem IntersectionPoset.codim_eq_zero_iff {X : A.IntersectionPoset} :
     codim X = 0 ↔ X = space A := by
   constructor
   · intro h
-    have hdim : finrank K (vectorSpan K (ofDual X.val)) = Fintype.card d := by
-      have := codim_add_finrank X
-      omega
     by_contra hX
-    obtain ⟨i, hi⟩ := exists_hyperplane_of_ne_space hX
-    have hdir : vectorSpan K (ofDual X.val) ≤ LinearMap.ker (A.normalDual i) := fun v hv ↦
-      (LinearMap.mem_ker).2 (dotProduct_eq_zero_of_subset_hyperplane
-        (nonempty X) hi hv)
-    have hker : finrank K (LinearMap.ker (A.normalDual i)) + 1 = Fintype.card d := by
-      classical
-      have hne0 : A.normalDual i ≠ 0 := by
-        intro h0
-        refine A.normal_ne_zero i (dotProduct_eq_zero _ fun x ↦ ?_)
-        simpa [normalDual_apply] using LinearMap.congr_fun h0 x
-      simpa [finrank_fintype_fun_eq_card] using finrank_ker_add_one_of_ne_zero hne0
-    have hlt : finrank K (vectorSpan K (ofDual X.val)) < Fintype.card d :=
-      (Submodule.finrank_mono hdir).trans_lt (by omega)
+    have := finrank_vectorSpan_lt_of_lt ((IntersectionPoset.space_le X).lt_of_ne (Ne.symm hX))
+    rw [finrank_vectorSpan_space] at this
+    have := codim_add_finrank X
     omega
   · rintro rfl
     exact codim_space
@@ -529,39 +528,14 @@ theorem IntersectionPoset.codim_eq_add_one_of_covBy {X Y : A.IntersectionPoset} 
   have hdim := finrank_vectorSpan_eq_add_one_of_covBy h
   omega
 
-omit [Finite ι] in
-/-- Strict inclusion of flats strictly decreases their dimensions. -/
-theorem finrank_vectorSpan_lt_of_lt {X Y : A.IntersectionPoset} (h : X < Y) :
-    finrank K (vectorSpan K (ofDual Y.val)) < finrank K (vectorSpan K (ofDual X.val)) := by
-  obtain ⟨i, hiY, hiX⟩ := exists_hyperplane_of_lt h
-  have hYX := IntersectionPoset.le_iff.1 h.le
-  have hne : (ofDual X.val ∩ A.hyperplane i).Nonempty :=
-    (IntersectionPoset.nonempty Y).mono (subset_inter hYX hiY)
-  have hdim := finrank_vectorSpan_inter_hyperplane_add_one hiX hne
-  have hle := Submodule.finrank_mono
-    (vectorSpan_mono K (Set.subset_inter hYX hiY))
-  omega
-
 end FiniteIndices
 
 /-- The intersection poset of any arrangement is strongly coatomic. -/
 instance IntersectionPoset.instIsStronglyCoatomic : IsStronglyCoatomic A.IntersectionPoset := by
-  suffices key : ∀ n (P Q : A.IntersectionPoset), finrank K (vectorSpan K (ofDual P.val)) = n →
-      P < Q → ∃ Z, P ≤ Z ∧ Z ⋖ Q from
-  ⟨fun Q P h ↦ let ⟨Z, hPZ, hZ⟩ := key _ P Q rfl h; ⟨Z, hZ, hPZ⟩⟩
-  intro n
-  induction n using Nat.strong_induction_on with
-  | ind n ih =>
-    intro X Y hn hXY
-    by_cases hc : X ⋖ Y
-    · exact ⟨X, le_rfl, hc⟩
-    · have hex : ∃ Z, X < Z ∧ Z < Y := by
-        by_contra! hno
-        exact hc ⟨hXY, fun Z hXZ ↦ hno Z hXZ⟩
-      obtain ⟨Z, hXZ, hZY⟩ := hex
-      have hlt := finrank_vectorSpan_lt_of_lt hXZ
-      obtain ⟨W, hZW, hWY⟩ := ih _ (hn ▸ hlt) Z Y rfl hZY
-      exact ⟨W, hXZ.le.trans hZW, hWY⟩
+  have : WellFoundedGT A.IntersectionPoset := StrictAnti.wellFoundedGT
+    (f := fun X : A.IntersectionPoset ↦ finrank K (vectorSpan K (ofDual X.val)))
+    fun _ _ h ↦ finrank_vectorSpan_lt_of_lt h
+  infer_instance
 
 /-- The intersection poset is graded by codimension. -/
 noncomputable instance IntersectionPoset.instGradeMinOrder : GradeMinOrder ℕ A.IntersectionPoset :=
