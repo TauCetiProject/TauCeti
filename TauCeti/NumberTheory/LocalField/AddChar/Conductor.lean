@@ -44,7 +44,8 @@ self-dual Haar measures and Fourier inversion on these spaces.
   `-ν(ψ) ≤ m`.
 * `AddChar.conductorExponent_eq_iff`: `ν(ψ) = n` exactly when `ψ` is trivial on `P ^ (-n)` and
   nontrivial on `P ^ (-n - 1)`.
-* `AddChar.conductorExponent_mulShift`: `ν(ψ_b) = ν(ψ) + v_K(b)`.
+* `AddChar.conductorExponent_mulShift`: `ν(ψ_b) = ν(ψ) + v_K(b)`, and
+  `AddChar.exists_conductorExponent_mulShift_eq_zero`: some `ψ_b` has conductor exponent `0`.
 * `AddChar.forall_mul_eq_one_iff_valuation_le`: the annihilator of `P ^ m` under `ψ (x * y)` is
   `P ^ (-ν(ψ) - m)`.
 * `AddChar.forall_dotProduct_eq_one_iff_forall_valuation_le` and
@@ -169,6 +170,26 @@ theorem conductorExponent_mulShift (h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K)) (h1 : 
   have h₁ := (key (-(ψ.mulShift (b : K)).conductorExponent)).1 le_rfl
   have h₂ := (key (-ψ.conductorExponent - (normalizedValuation K b).toAdd)).2 (by omega)
   omega
+
+/-- Some shift `x ↦ ψ (b * x)` of an additive character has conductor exponent `0`. For the trivial
+character and for characters that are not trivial on any neighbourhood of `0`, the conductor
+exponent is `0` by convention. -/
+theorem exists_conductorExponent_mulShift_eq_zero (ψ : AddChar K M) :
+    ∃ b : Kˣ, (ψ.mulShift (b : K)).conductorExponent = 0 := by
+  by_cases hψ : ψ.conductorExponent = 0
+  · exact ⟨1, by rwa [Units.val_one, mulShift_one]⟩
+  have h1 : ψ ≠ 1 := by
+    rintro rfl
+    exact hψ (by simp [conductorExponent])
+  have h0 : {x | ψ x = 1} ∈ 𝓝 (0 : K) := by
+    by_contra h
+    refine hψ ?_
+    have he : {m : ℤ | ∀ x : K, valuation K x ≤ uniformizer K ^ m → ψ x = 1} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun m hm ↦ h (Filter.mem_of_superset
+        ((hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem (i := m) trivial) hm)
+    rw [conductorExponent, he, Int.csInf_empty, neg_zero]
+  obtain ⟨b, hb⟩ := normalizedValuation_surjective (K := K) (.ofAdd (-ψ.conductorExponent))
+  exact ⟨b, by rw [conductorExponent_mulShift h0 h1, hb, toAdd_ofAdd, add_neg_cancel]⟩
 
 /-- **Duality of fractional ideals.** For a nontrivial additive character `ψ` of `K` which is
 trivial on a neighbourhood of `0`, the annihilator of `P ^ m` under the pairing `ψ (x * y)` is

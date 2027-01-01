@@ -58,7 +58,11 @@ is trivial on `Rˣ`, and the parameter is `χ(ϖ)`.
 * `Representation.hasSatakeParameter_iff`: it suffices to test one uniformizer.
 * `Representation.hasSatakeParameter_diagonal_iff`: diagonal parameters in terms of the Hecke
   eigenvalues.
+* `Representation.HasSatakeParameter.doubleCosetOperator_minusculeDiag_apply`: the action of the
+  Hecke operators on the fixed vectors, for a diagonal parameter.
 * `Representation.exists_hasSatakeParameter_iff`: existence.
+* `Representation.HasSatakeParameter.exists_diagonal`: every parameter is conjugate to a diagonal
+  one.
 * `Representation.HasSatakeParameter.isConj`, `Representation.HasSatakeParameter.congr_isConj`:
   the parameters of `ρ` form one conjugacy class.
 * `Representation.HasSatakeParameter.congr_charpoly`: among semisimple matrices they are determined
@@ -240,6 +244,39 @@ theorem hasSatakeParameter_diagonal_iff (hϖ : Irreducible ϖ) (hπ : algebraMap
     (Complex.ofReal_sqrt_ne_zero (Nat.cast_pos.2 Nat.card_pos)).isUnit,
     Complex.sq_ofReal_sqrt (Nat.cast_nonneg _), Complex.ofReal_natCast,
     GeneralLinearGroup.coe_diagonal_apply, ← diagonal_smul, charpoly_diagonal]
+  simp
+
+/-- **The Hecke eigenvalues of the fixed vectors.** If the diagonal matrix with entries `zⱼ` is a
+Satake parameter of `ρ`, then the standard Hecke operator `[K₀ η_i K₀]` multiplies every vector
+fixed by `K₀ = GL_n(R)` by `√q ^ (i (n - i)) eᵢ(z)`, for `0 ≤ i ≤ n`. -/
+theorem HasSatakeParameter.doubleCosetOperator_minusculeDiag_apply {z : Fin n → ℂˣ}
+    (h : ρ.HasSatakeParameter R (GeneralLinearGroup.diagonal z)) (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {i : ℕ} (hi : i ≤ n) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
+    ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n i) v =
+      ((√(Nat.card (ResidueField R)) : ℂ) ^ (i * (n - i)) *
+        (Finset.univ.val.map fun j ↦ (z j : ℂ)).esymm i) • v := by
+  obtain ⟨θ, hθ, hT⟩ := (hasSatakeParameter_diagonal_iff hϖ hπ z).1 h
+  rw [((hasSphericalCharacter_iff_doubleCosetOperator _ _ _).1 hθ).2 _ v hv]
+  exact congrArg (· • v) (hT ⟨i, by lia⟩)
+
+/-- A representation with a Satake parameter has a nonzero vector fixed by `GL_n(R)`. -/
+theorem HasSatakeParameter.exists_mem_weightSpace_ne_zero (h : ρ.HasSatakeParameter R t) :
+    ∃ v ∈ weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1, v ≠ 0 := by
+  obtain ⟨θ, hθ, -⟩ := h.exists_hasSphericalCharacter
+  exact Submodule.exists_mem_ne_zero_of_ne_bot (Submodule.nontrivial_iff_ne_bot.1 hθ.nontrivial)
+
+/-- **Every Satake parameter is conjugate to a diagonal one**, whose entries are the roots of the
+characteristic polynomial. -/
+theorem HasSatakeParameter.exists_diagonal (h : ρ.HasSatakeParameter R t) :
+    ∃ z : Fin n → ℂˣ, ρ.HasSatakeParameter R (GeneralLinearGroup.diagonal z) ∧
+      t.val.charpoly = ∏ i, (X - C (z i : ℂ)) := by
+  obtain ⟨z, hz⟩ := GeneralLinearGroup.exists_isConj_diagonal_of_isSemisimple
+    (A := t) (by rw [toLin'_apply']; exact h.isSemisimple) (IsAlgClosed.splits _)
+  refine ⟨z, h.congr_isConj hz, ?_⟩
+  obtain ⟨g, hg⟩ := isConj_iff.1 hz
+  rw [← charpoly_diagonal, ← GeneralLinearGroup.coe_diagonal_apply, ← hg,
+    ← charpoly_units_conj g]
   simp
 
 /-- **Existence of the Satake parameter.** A representation has a Satake parameter exactly if the

@@ -56,6 +56,7 @@ real-part bilinear pairing `(u, v) ↦ RCLike.re (a u v)`:
 * `LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero` and
   `LinearMap.setOf_forall_apply_eq_zero_eq`: the kernel identity
   `{u | ∀ v, a u v = 0} = {u | q(u) = 0}` for nonnegative Hermitian forms.
+* `LinearMap.sum_re_apply_self_le_re_apply_self`: Bessel's inequality.
 * `LinearMap.sesqOfRealForm`: the Hermitian form `β x y + I * β (I • x) y` with real part `β`.
 * `LinearMap.exists_isSymm_re_apply_self_eq`: polarization of a real-linear functional on the span
   of the squared moduli of a family of linear functionals.
@@ -233,6 +234,27 @@ theorem forall_apply_eq_zero_iff_re_apply_self_eq_zero {a : V →ₗ⋆[𝕜] V 
   have hcs := a.norm_apply_sq_le_re_apply_self_mul ha hpos u v
   rw [hu, zero_mul] at hcs
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hcs (sq_nonneg _)))
+
+/-- **Bessel's inequality** for a nonnegative Hermitian sesquilinear form: if the vectors `uᵢ` are
+pairwise orthogonal and `a (uᵢ) (uᵢ) = a (uᵢ) v`, as for the orthogonal projections of `v` to
+pairwise orthogonal subspaces, then `∑ᵢ re (a (uᵢ) (uᵢ)) ≤ re (a v v)` over every finite set. -/
+theorem sum_re_apply_self_le_re_apply_self {a : V →ₗ⋆[𝕜] V →ₗ[𝕜] 𝕜}
+    (ha : ∀ u v, a u v = star (a v u)) (hpos : ∀ u, 0 ≤ RCLike.re (a u u)) {ι : Type*} {u : ι → V}
+    {v : V} (hu : Pairwise fun i j ↦ a (u i) (u j) = 0) (huv : ∀ i, a (u i) (u i) = a (u i) v)
+    (t : Finset ι) : ∑ i ∈ t, RCLike.re (a (u i) (u i)) ≤ RCLike.re (a v v) := by
+  classical
+  have h1 : a (∑ i ∈ t, u i) v = ∑ i ∈ t, a (u i) (u i) := by
+    simp [huv]
+  have h2 : a (∑ i ∈ t, u i) (∑ i ∈ t, u i) = ∑ i ∈ t, a (u i) (u i) := by
+    rw [map_sum]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    rw [map_sum, LinearMap.sum_apply, Finset.sum_eq_single_of_mem i hi fun j _ hj ↦ hu hj]
+  have h3 : RCLike.re (a v (∑ i ∈ t, u i)) = RCLike.re (a (∑ i ∈ t, u i) v) := by
+    rw [ha v, RCLike.star_def, RCLike.conj_re]
+  have h := hpos (v - ∑ i ∈ t, u i)
+  simp only [map_sub, LinearMap.sub_apply] at h
+  rw [h3, h1, h2, map_sum] at h
+  linarith
 
 /-- Set form of the **kernel identity** for a nonnegative Hermitian sesquilinear form:
 `{u | ∀ v, a u v = 0} = {u | re (a u u) = 0}`. -/

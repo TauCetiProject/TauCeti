@@ -94,6 +94,16 @@ theorem IsPosDef.apply_self_pos {P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} [hP 
     (hv : v ≠ 0) : 0 < P v v :=
   RCLike.pos_iff.2 ⟨hP.re_apply_self_pos v hv, RCLike.conj_eq_iff_im.1 (hP.isSymm.eq v v)⟩
 
+open scoped ComplexOrder in
+/-- A positive definite form is positive semidefinite, in the order on `𝕜` for which the nonnegative
+elements are the nonnegative reals. -/
+theorem IsPosDef.isPosSemidef {P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} [hP : P.IsPosDef] : P.IsPosSemidef where
+  isSymm := hP.isSymm
+  isNonneg := ⟨fun v ↦ by
+    rcases eq_or_ne v 0 with rfl | hv
+    · simp
+    · exact (apply_self_pos hv).le⟩
+
 /-- A positive definite form does not vanish on the diagonal off the origin. -/
 theorem IsPosDef.apply_self_ne_zero {P : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} [P.IsPosDef] {v : W}
     (hv : v ≠ 0) : P v v ≠ 0 := by
