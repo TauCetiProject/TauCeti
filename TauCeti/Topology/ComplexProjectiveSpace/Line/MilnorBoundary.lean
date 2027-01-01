@@ -52,7 +52,9 @@ by `β` and, by exactness, the classes that restrict to zero on both discs are t
 Here `β` is a class in the algebraic `K₀` of the ring `C(CP¹, ℂ)`. The isomorphism
 `TauCeti.TopologicalKZero.kZeroEquiv` identifies it with the class `[L] - 1` in the topological `K⁰`
 of `CP¹` (`TauCeti.TopologicalKZero.kZeroEquiv_ofBundle_sub_trivial`). The relation `β² = 0` is not
-proved.
+proved here. For the Riemann sphere `ℂ ∪ {∞}`, the boundary with values in the topological `K⁰` is
+`TauCeti.TopologicalKZero.sphereMilnorBoundary`, and the relation is
+`TauCeti.TopologicalKZero.sphereBottClass_mul_self`.
 
 ## Main definitions
 

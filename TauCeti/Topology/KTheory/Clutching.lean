@@ -22,7 +22,8 @@ functions on `S` clutches a bundle `E_u` over `X`. The class `[E_u] - n` in `K�
 the class of `u` in the stable component group of `C(S, 𝕜)`, the quotient of `GL_∞(C(S, 𝕜))` by its
 identity component, and is additive in it. This is the clutching homomorphism
 `TauCeti.TopologicalKZero.clutchingHom`, the boundary map of Mayer–Vietoris type of the square,
-with transition from `A` to `B`.
+with transition from `A` to `B`. For compact normal `X` it is the boundary of the Milnor square of
+function rings, read through Swan's theorem (`TauCeti.TopologicalKZero.milnorBoundary_ofMul`).
 
 Any two classes in the image of the clutching homomorphism have product zero. For compact `X`, its
 kernel consists of the classes of the matrices that are stably a product of a matrix extending to

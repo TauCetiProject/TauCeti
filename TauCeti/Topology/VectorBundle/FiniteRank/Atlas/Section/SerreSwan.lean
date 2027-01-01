@@ -175,7 +175,7 @@ theorem serreSwanEquivalenceInverseSectionEquiv_map
 sections are isomorphic over the continuous functions. -/
 theorem nonempty_iso_iff_nonempty_section_linearEquiv {A D : FiniteRankAtlas 𝕜 X} :
     Nonempty (A ≅ D) ↔ Nonempty (A.Section ≃ₗ[C(X, 𝕜)] D.Section) :=
-  ⟨fun ⟨e⟩ ↦ ⟨((sectionFunctor 𝕜 X).mapIso e).toLinearEquiv⟩,
+  ⟨fun ⟨e⟩ ↦ ⟨Section.mapEquiv e⟩,
     fun ⟨e⟩ ↦ ⟨(sectionFunctor 𝕜 X).preimageIso e.toModuleIso⟩⟩
 
 end TauCeti.FiniteRankAtlas
