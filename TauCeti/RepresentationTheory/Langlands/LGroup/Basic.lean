@@ -475,12 +475,13 @@ theorem ker_toFiniteForm [Nontrivial K] :
     ker_map_id_left]
 
 /-- The comparison with a finite form is injective on `G(K)`. -/
-theorem disjoint_ker_toFiniteForm_ker_rightHom [Nontrivial K] :
+theorem disjoint_ker_toFiniteForm_ker_rightHom :
     Disjoint (toFiniteForm (K := K) h).ker (rightHom : LGroup σ K →* W).ker := by
-  rw [ker_toFiniteForm, Subgroup.disjoint_def]
-  rintro _ ⟨w, -, rfl⟩ hw
-  rw [MonoidHom.mem_ker, rightHom_inr] at hw
-  rw [hw, map_one]
+  rw [← range_inl_eq_ker_rightHom, Subgroup.disjoint_def]
+  rintro _ hg ⟨g, rfl⟩
+  rw [MonoidHom.mem_ker, toFiniteForm_inl] at hg
+  rw [(BialgHom.mapDomain_injective_of_surjective _
+    (ConstantGroup.action ρ).coordinateInl_surjective).eq_iff' (map_one _) |>.mp hg, map_one]
 
 /-- If the spectrum of `K` is connected or empty and `W → Q` is surjective, then the comparison with
 the finite form `G ⋊ Q` is surjective. -/

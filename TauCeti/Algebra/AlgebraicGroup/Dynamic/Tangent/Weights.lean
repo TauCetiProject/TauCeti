@@ -559,9 +559,11 @@ theorem iSup_eigenspace_ad_derivationComp_eq_top [IsDomain R] [CharZero R]
       (derivationComp (B := R) l
         ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1))) (n : R) = ⊤ := by
   simp_rw [← l.map_cotangentLinearEquiv_adjointWeightSpace_cocharacter, ← Submodule.map_iSup]
-  rw [Multiplicative.ofAdd.surjective.iSup_comp]
-  convert (Submodule.map_top _).trans (LinearEquiv.range _)
-  convert (Derivation.isInternal_adjointWeightSpace _).submodule_iSup_eq_top
+  -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
+  let : DecidableEq (Multiplicative ℤ) := Classical.decEq _
+  rw [Multiplicative.ofAdd.surjective.iSup_comp,
+    (Derivation.isInternal_adjointWeightSpace _).submodule_iSup_eq_top, Submodule.map_top,
+    LinearEquiv.range]
 
 /-- Over a characteristic-zero domain `R`, the underlying submodule of `Lie(P_G(l))` is the
 supremum of the `(n : R)`-eigenspaces of `ad` of its unit tangent differential for `0 ≤ n`. -/

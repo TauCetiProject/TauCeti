@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
-import Mathlib.Algebra.Lie.Quotient
+import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Quotient
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.RepresentationTheory.Invariants.Semisimple
 
@@ -40,43 +42,27 @@ is semisimple, `d` is congruent modulo the kernel of `χ` to a vector `u` of `P`
 
 public section
 
-open Module Module.End
+open Module Module.End LieSubmodule.Quotient
 
 namespace LieSubalgebra
 
-section
-variable {k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] (P : LieSubalgebra k L)
-
-/-- The adjoint action of a Lie subalgebra `P` of `L` on the quotient vector space `L / P`. -/
-private noncomputable def adQuotient : P →ₗ[k] Module.End k (L ⧸ P.toSubmodule) :=
-  P.toSubmodule.mapQLinear P.toSubmodule ∘ₗ
-    ((LieAlgebra.ad k L : L →ₗ[k] Module.End k L) ∘ₗ P.toSubmodule.subtype).codRestrict
-      (P.toSubmodule.compatibleMaps P.toSubmodule) fun x _ hy ↦ P.lie_mem x.property hy
-
-private theorem adQuotient_mkQ (x : P) (y : L) :
-    P.adQuotient x (P.toSubmodule.mkQ y) = P.toSubmodule.mkQ ⁅(x : L), y⁆ :=
-  (rfl)
-
-/-- The trace of the adjoint action on `L / P` is invariant under automorphisms of `L` that
-preserve `P`. -/
-private theorem trace_adQuotient_map {Γ : Type*} [Group Γ] {ρ : Representation k Γ L}
-    (hρ : ∀ γ x y, ρ γ ⁅x, y⁆ = ⁅ρ γ x, ρ γ y⁆) (hP : ∀ γ, ∀ x ∈ P, ρ γ x ∈ P) (γ : Γ) (x : P) :
-    LinearMap.trace k _ (P.adQuotient ⟨ρ γ x, hP γ x x.property⟩) =
-      LinearMap.trace k _ (P.adQuotient x) := by
-  let q (γ : Γ) : Module.End k (L ⧸ P.toSubmodule) := P.toSubmodule.mapQ P.toSubmodule (ρ γ) (hP γ)
-  have hq (γ : Γ) (y : L) : q γ (P.toSubmodule.mkQ y) = P.toSubmodule.mkQ (ρ γ y) :=
-    Submodule.mapQ_apply ..
-  have h1 : P.adQuotient ⟨ρ γ x, hP γ x x.property⟩ = q γ * P.adQuotient x * q γ⁻¹ := by
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ ?_)
-    simp only [LinearMap.comp_apply, mul_apply_eq_comp, hq, adQuotient_mkQ, hρ,
-      Representation.self_inv_apply]
-  have h2 : q γ⁻¹ * q γ = 1 := by
-    refine Submodule.linearMap_qext _ (LinearMap.ext fun y ↦ ?_)
-    simp only [LinearMap.comp_apply, mul_apply_eq_comp, hq, Representation.inv_self_apply,
-      one_eq_id, LinearMap.id_apply]
-  rw [h1, LinearMap.trace_mul_comm, ← mul_assoc, h2, one_mul]
-
-end
+/-- The trace of the action of `P` on `L / P` is invariant under a group of automorphisms of `L`
+that preserves `P`. -/
+private theorem trace_toEnd_quotient_map {k L Γ : Type*} [CommRing k] [LieRing L] [LieAlgebra k L]
+    [Group Γ] {ρ : Representation k Γ L} (hρ : ∀ γ x y, ρ γ ⁅x, y⁆ = ⁅ρ γ x, ρ γ y⁆)
+    {P : LieSubalgebra k L} (hP : ∀ γ, ∀ x ∈ P, ρ γ x ∈ P) (γ : Γ) (x : P) :
+    LinearMap.trace k _
+        (LieModule.toEnd k P (L ⧸ P.toLieSubmodule) ⟨ρ γ x, hP γ x x.property⟩) =
+      LinearMap.trace k _ (LieModule.toEnd k P (L ⧸ P.toLieSubmodule) x) := by
+  let e : L ≃ₗ⁅k⁆ L := LieEquiv.ofBijective { toLinearMap := ρ γ, map_lie' := hρ γ _ _ }
+    (ρ.apply_bijective γ)
+  have he (v : L) : e v = ρ γ v := LieEquiv.ofBijective_apply _ _ v
+  have heP : P.map e = P := map_eq_of_mem e (fun x hx ↦ he x ▸ hP γ x hx) fun y hy ↦ by
+    have : e.symm y = ρ γ⁻¹ y := by rw [e.symm_apply_eq, he, Representation.self_inv_apply]
+    exact this ▸ hP γ⁻¹ y hy
+  have hex : e.ofSubalgebras P P heP x = ⟨ρ γ x, hP γ x x.property⟩ :=
+    Subtype.ext ((LieEquiv.ofSubalgebras_apply ..).trans (he x))
+  rw [← e.trace_toEnd_quotient_ofSubalgebras heP x, hex]
 
 variable {k L Γ : Type*} [Field k] [CharZero k] [LieRing L]
   [LieAlgebra k L] [FiniteDimensional k L] [Group Γ] {ρ : Representation k Γ L}
@@ -94,40 +80,50 @@ theorem eq_top_of_forall_mem_center
     (hc : ∀ x ∈ ρ.invariants, x ∈ P → x ∈ LieAlgebra.center k L) : P = ⊤ := by
   by_contra hne
   have hdP' : d ∈ P := hdP 0 le_rfl (by simp)
-  let χ : P →ₗ[k] k := LinearMap.trace k _ ∘ₗ P.adQuotient
+  let χ : P →ₗ[k] k := LinearMap.trace k _ ∘ₗ
+    (LieModule.toEnd k P (L ⧸ P.toLieSubmodule) : P →ₗ[k] Module.End k (L ⧸ P.toLieSubmodule))
+  have hχ (x : P) : χ x = LinearMap.trace k _ (LieModule.toEnd k P (L ⧸ P.toLieSubmodule) x) := by
+    simp [χ]
+  have hχρ (γ : Γ) (x : P) : χ ⟨ρ γ x, hP γ x x.property⟩ = χ x := by
+    rw [hχ, hχ, trace_toEnd_quotient_map hρ hP]
+  -- The action of `P` on `L / P` is induced by the bracket of `L`.
+  have hmk (x : P) (y : L) : LieModule.toEnd k P (L ⧸ P.toLieSubmodule) x (mk' _ y) =
+      mk' P.toLieSubmodule ⁅(x : L), y⁆ := by
+    rw [LieModule.toEnd_apply_apply, ← LieModuleHom.map_lie, coe_bracket_of_module]
   have hχd : χ ⟨d, hdP'⟩ ≠ 0 := by
-    have : Nontrivial (L ⧸ P.toSubmodule) :=
-      Submodule.Quotient.nontrivial_iff.mpr fun h ↦ hne (LieSubalgebra.toSubmodule_injective h)
-    obtain ⟨n, hn, h⟩ := Module.End.exists_trace_eq_intCast_neg (f := P.adQuotient ⟨d, hdP'⟩) <| by
-      rw [eq_top_iff, ← Submodule.range_mkQ P.toSubmodule, LinearMap.range_eq_map, ← hd,
-        Submodule.map_iSup]
-      refine iSup_le fun n ↦ ?_
-      rintro _ ⟨x, hx, rfl⟩
+    have : Nontrivial (L ⧸ P.toLieSubmodule) :=
+      Submodule.Quotient.nontrivial_iff.mpr fun h ↦ hne (toSubmodule_injective h)
+    obtain ⟨n, hn, h⟩ := Module.End.exists_trace_eq_intCast_neg
+        (f := LieModule.toEnd k P (L ⧸ P.toLieSubmodule) ⟨d, hdP'⟩) <| by
+      rw [eq_top_iff, ← LinearMap.range_eq_top (f := (mk' P.toLieSubmodule : L →ₗ[k] _)).mpr
+        (surjective_mk' _), LinearMap.range_eq_map, ← hd, Submodule.map_iSup]
+      refine iSup_le fun n ↦ Submodule.map_le_iff_le_comap.mpr fun x hx ↦ ?_
+      rw [Submodule.mem_comap, LieModuleHom.coe_toLinearMap]
       rcases lt_or_ge n 0 with hn | hn
       · refine Submodule.mem_iSup_of_mem n (Submodule.mem_iSup_of_mem hn ?_)
-        rw [mem_eigenspace_iff, adQuotient_mkQ, ← map_smul, ← mem_eigenspace_iff.mp hx,
-          LieAlgebra.ad_apply]
-      · rw [(P.toSubmodule.mkQ_apply x).trans ((Submodule.Quotient.mk_eq_zero _).mpr (hdP n hn hx))]
+        rw [mem_eigenspace_iff, hmk, ← LieAlgebra.ad_apply k, mem_eigenspace_iff.mp hx, map_smul]
+      · rw [(mk_eq_zero _).mpr (hdP n hn hx)]
         exact zero_mem _
-    exact fun h0 ↦ hn.ne (Int.cast_eq_zero.mp (h.symm.trans h0))
+    rw [hχ, h]
+    exact Int.cast_ne_zero.mpr hn.ne
   let W : Subrepresentation ρ :=
     { toSubmodule := (LinearMap.ker χ).map P.toSubmodule.subtype
       apply_mem_toSubmodule := by
         rintro γ _ ⟨x, hx, rfl⟩
-        exact ⟨⟨ρ γ x, hP γ x x.property⟩, (trace_adQuotient_map P hρ hP γ x).trans hx, rfl⟩ }
+        exact ⟨⟨ρ γ x, hP γ x x.property⟩, (hχρ γ x).trans hx, rfl⟩ }
   obtain ⟨u, hu, y, hy, hyd⟩ := W.exists_mem_invariants_sub_mem (v := d) fun γ ↦
     ⟨⟨ρ γ d, hP γ d hdP'⟩ - ⟨d, hdP'⟩, by
       rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, sub_eq_zero]
-      exact trace_adQuotient_map P hρ hP γ ⟨d, hdP'⟩, rfl⟩
+      exact hχρ γ ⟨d, hdP'⟩, rfl⟩
   -- The invariant vector `u` lies in `P`, and `χ` takes the same value there as at `d`.
   have huy : u = d - y := (sub_sub_cancel d u).symm.trans (congrArg (d - ·) hyd.symm)
   have huP : u ∈ P := huy ▸ sub_mem hdP' y.property
   have hu0 : χ ⟨u, huP⟩ = 0 := by
-    have : P.adQuotient ⟨u, huP⟩ = 0 := by
-      refine Submodule.linearMap_qext _ (LinearMap.ext fun z ↦ ?_)
-      rw [LinearMap.comp_apply, adQuotient_mkQ, ← lie_skew, hc u hu huP z]
-      simp
-    exact (congrArg (LinearMap.trace k _) this).trans (map_zero _)
+    have : LieModule.toEnd k P (L ⧸ P.toLieSubmodule) ⟨u, huP⟩ = 0 := by
+      refine LinearMap.ext fun z ↦ ?_
+      obtain ⟨z, rfl⟩ := surjective_mk' _ z
+      rw [hmk, ← lie_skew, hc u hu huP z, neg_zero, map_zero, LinearMap.zero_apply]
+    rw [hχ, this, map_zero]
   refine hχd ?_
   have : (⟨d, hdP'⟩ : P) = ⟨u, huP⟩ + y := Subtype.ext (by simp [huy])
   rw [this, map_add, hu0, LinearMap.mem_ker.mp hy, add_zero]

@@ -10,9 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Parabolic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Borel.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.Lie.Subalgebra.Invariant
 
 /-!
@@ -31,8 +30,6 @@ differential of `λ`, and the statement on Lie algebras
 
 ## Main results
 
-* `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.exists_le_parabolicDefiningHopfIdeal`: each parabolic
-  subgroup of a smooth connected affine group contains `P(λ)` for some cocharacter `λ`.
 * `TauCeti.HopfIdeal.IsParabolicOverAlgClosed.eq_bot_of_forall_mem_center`: the statement above.
 
 ## References
@@ -48,19 +45,6 @@ namespace TauCeti.HopfIdeal.IsParabolicOverAlgClosed
 universe u
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H.obj}
-
-/-- **Parabolic subgroups contain dynamic ones.** A parabolic subgroup of a smooth connected affine
-group contains `P(l)` for some cocharacter `l`. The characteristic is arbitrary and the group need
-not be reductive. -/
-theorem exists_le_parabolicDefiningHopfIdeal [Algebra.Smooth k H] [ConnectedSpace (PrimeSpectrum H)]
-    (hI : IsParabolicOverAlgClosed k H I) :
-    ∃ l : H →ₐc[k] LaurentPolynomial k, I ≤ Cocharacter.parabolicDefiningHopfIdeal l := by
-  have := hI.isAlgClosed
-  obtain ⟨B, hB, hIB⟩ := hI.exists_le_isBorelOverAlgClosed
-  obtain ⟨J, hBJ, hJ⟩ := hB.exists_isMaximalTorus_ge
-  obtain ⟨T, hT⟩ := hJ.exists_splitMaximalTorus
-  obtain ⟨ψ, -, h⟩ := T.exists_le_parabolicDefiningHopfIdeal_cocharacter hB (hT.symm ▸ hBJ)
-  exact ⟨_, hIB.trans h⟩
 
 /-- **A parabolic subgroup stable under a semisimple group with central invariants is the whole
 group.** Let a group `Γ` act semisimply, by Lie algebra automorphisms, on the Lie algebra of a

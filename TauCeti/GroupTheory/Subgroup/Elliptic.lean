@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Index
-public import Mathlib.GroupTheory.Subgroup.Centralizer
-import TauCeti.GroupTheory.Subgroup.Centralizer
+public import TauCeti.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Elliptic subgroups: centralizers that are finite modulo the centre
@@ -57,8 +56,6 @@ an elliptic subgroup has central values on a subgroup of finite index.
 -/
 
 public section
-
-open scoped commutatorElement
 
 namespace Subgroup
 
@@ -157,45 +154,6 @@ section Map
 
 variable {f : J →* J'}
 
-/-- If the kernel of `f` is disjoint from `[N, J]`, then an element of `N` commutes with an element
-of `J` exactly when their images commute. -/
-theorem commute_map_iff_of_disjoint (h : Disjoint f.ker ⁅N, ⊤⁆) {n g : J} (hn : n ∈ N) :
-    Commute (f n) (f g) ↔ Commute n g := by
-  refine ⟨fun hng ↦ ?_, fun hng ↦ hng.map f⟩
-  rw [← commutatorElement_eq_one_iff_commute] at hng ⊢
-  exact disjoint_def.mp h (by rw [f.mem_ker, map_commutatorElement, hng])
-    (commutator_mem_commutator hn (mem_top g))
-
-/-- If the kernel of `f` is disjoint from `[N, J]`, then its elements in `N` are central. -/
-theorem ker_inf_le_center_of_disjoint (h : Disjoint f.ker ⁅N, ⊤⁆) : f.ker ⊓ N ≤ center J :=
-  fun z hz ↦ mem_center_iff.mpr fun g ↦ ((commute_map_iff_of_disjoint h hz.2).mp
-    (by rw [f.mem_ker.mp hz.1]; exact .one_left _)).eq.symm
-
-/-- If the kernel of `f` is disjoint from `[N, J]`, then `f` maps the centralizer of `Γ` in `N` onto
-the centralizer of `f Γ` in `f N`. -/
-theorem map_centralizer_inf_eq_of_disjoint (h : Disjoint f.ker ⁅N, ⊤⁆) :
-    (centralizer (Γ : Set J) ⊓ N).map f = centralizer (Γ.map f : Set J') ⊓ N.map f := by
-  refine le_antisymm (le_inf ?_ (map_mono inf_le_right)) ?_
-  · rintro _ ⟨z, ⟨hz, -⟩, rfl⟩ _ ⟨γ, hγ, rfl⟩
-    exact (Commute.map (hz γ hγ) f).eq
-  · rintro _ ⟨hz, z, hzN, rfl⟩
-    exact mem_map_of_mem f ⟨fun γ hγ ↦ ((commute_map_iff_of_disjoint h hzN).mp
-      (hz _ (mem_map_of_mem f hγ)).symm).eq.symm, hzN⟩
-
-/-- If `f` is surjective with kernel disjoint from `[N, J]`, then `f` maps the elements of `N` that
-are central in `J` onto the elements of `f N` that are central in `J'`. -/
-theorem map_center_inf_eq_of_disjoint (hf : Function.Surjective f) (h : Disjoint f.ker ⁅N, ⊤⁆) :
-    (center J ⊓ N).map f = center J' ⊓ N.map f := by
-  rw [← centralizer_univ, ← centralizer_univ, ← coe_top, map_centralizer_inf_eq_of_disjoint h,
-    map_top_of_surjective f hf, coe_top]
-
-/-- If `f` is surjective with kernel disjoint from `[N, J]`, then an element of `N` is central
-exactly when its image is. -/
-theorem map_mem_center_iff_of_disjoint (hf : Function.Surjective f) (h : Disjoint f.ker ⁅N, ⊤⁆)
-    {z : J} (hz : z ∈ N) : f z ∈ center J' ↔ z ∈ center J := by
-  rw [mem_center_iff, mem_center_iff, hf.forall]
-  exact forall_congr' fun g ↦ eq_comm.trans ((commute_map_iff_of_disjoint h hz).trans eq_comm)
-
 /-- **The group `𝒮` along a surjection.** If `f` is surjective with kernel disjoint from `[N, J]`,
 then it induces an isomorphism from `𝒮` for `Γ` and `N` to `𝒮` for their images. For example `f` can
 be the surjection between two forms `M ⋊ W → M ⋊ W'` of the `L`-group. -/
@@ -204,7 +162,7 @@ noncomputable def centralizerModCenterMapEquiv (hf : Function.Surjective f)
     CentralizerModCenter Γ N ≃* CentralizerModCenter (Γ.map f) (N.map f) :=
   let p : ↥(centralizer (Γ : Set J) ⊓ N) →* ↥(centralizer (Γ.map f : Set J') ⊓ N.map f) :=
     (f.comp (Subgroup.subtype _)).codRestrict _ fun z ↦
-      (map_centralizer_inf_eq_of_disjoint h).le (mem_map_of_mem f z.property)
+      (map_centralizer_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)
   have hp (z) : p z ∈ (center J' ⊓ N.map f).subgroupOf (centralizer (Γ.map f : Set J') ⊓ N.map f) ↔
       z ∈ (center J ⊓ N).subgroupOf (centralizer (Γ : Set J) ⊓ N) := by
     rw [mem_subgroupOf, mem_subgroupOf, mem_inf, mem_inf,
@@ -221,7 +179,7 @@ noncomputable def centralizerModCenterMapEquiv (hf : Function.Surjective f)
         exact (hp z).mp
     · refine QuotientGroup.map_surjective_of_surjective _ _ _
         ((QuotientGroup.mk'_surjective _).comp fun y ↦ ?_) _
-      obtain ⟨z, hz, hzy⟩ := (map_centralizer_inf_eq_of_disjoint h).ge y.property
+      obtain ⟨z, hz, hzy⟩ := (map_centralizer_inf_eq_of_disjoint le_top h).ge y.property
       exact ⟨⟨z, hz⟩, Subtype.ext hzy⟩
 
 /-- The isomorphism `Subgroup.centralizerModCenterMapEquiv` is induced by `f`. -/
@@ -229,7 +187,7 @@ noncomputable def centralizerModCenterMapEquiv (hf : Function.Surjective f)
 theorem centralizerModCenterMapEquiv_mk (hf : Function.Surjective f) (h : Disjoint f.ker ⁅N, ⊤⁆)
     (z : ↥(centralizer (Γ : Set J) ⊓ N)) :
     centralizerModCenterMapEquiv hf h (z : CentralizerModCenter Γ N) =
-      ((⟨f z, (map_centralizer_inf_eq_of_disjoint h).le (mem_map_of_mem f z.property)⟩ :
+      ((⟨f z, (map_centralizer_inf_eq_of_disjoint le_top h).le (mem_map_of_mem f z.property)⟩ :
         ↥(centralizer (Γ.map f : Set J') ⊓ N.map f)) : CentralizerModCenter (Γ.map f) (N.map f)) :=
   (rfl)
 

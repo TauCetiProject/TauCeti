@@ -43,9 +43,9 @@ be elliptic.
 * If `G` is reductive and `Γ` surjects onto `W`, then the quotient `Ad⁰` of the Lie algebra by the
   vectors fixed by `G(k)` has no nonzero vector fixed by `Γ`.
 * If `G` is reductive and the adjoint action of `Γ` on the Lie algebra is semisimple, then `Γ` lies
-  in no proper subgroup of the L-group that is the centralizer of a cocharacter of `G`. If `Γ`
-  surjects onto `W`, then so do the centralizers that contain it, and these are Levi subgroups of
-  the L-group.
+  in no proper subgroup of the L-group that is the centralizer of a cocharacter of `G`. Classically,
+  the centralizers that surject onto `W` are the Levi subgroups of the L-group, see Borel, §3. This
+  is not formalized here.
 
 If `G` is connected and the adjoint action of `Γ` is semisimple, then an elliptic `Γ` lies in no
 proper parabolic subgroup of the L-group.
@@ -66,7 +66,7 @@ affine groups apply. The statement on parabolic subgroups `P` is proved on the L
 * `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_invariants_eq_bot`: the criterion by
   `Ad⁰`.
 * `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top`: the criterion
-  by Levi subgroups.
+  by centralizers of cocharacters.
 * `TauCeti.Langlands.LGroup.IsParabolic.eq_top_of_isEllipticIn`: an elliptic subgroup that acts
   semisimply lies in no proper parabolic subgroup.
 * `TauCeti.Langlands.LGroup.isEllipticIn_ker_rightHom_of_isCocomm`: for a torus, or any commutative
@@ -179,7 +179,7 @@ theorem map_toFiniteForm_ker_rightHom :
 
 /-- A subgroup of the L-group is elliptic exactly when its image in the points of a finite form
 `G ⋊ Q` is elliptic in the points of `G`. -/
-theorem isEllipticIn_map_toFiniteForm_iff [Nontrivial K] [PreconnectedSpace (PrimeSpectrum K)]
+theorem isEllipticIn_map_toFiniteForm_iff [PreconnectedSpace (PrimeSpectrum K)]
     (hη : Function.Surjective η) {Γ : Subgroup (LGroup σ K)} :
     IsEllipticIn (Γ.map (toFiniteForm h))
       (quotientPointsSubgroup (ConstantGroup.action ρ).coordinateHopfAlgebra
@@ -274,7 +274,7 @@ private theorem comap_toFiniteForm_levi [Infinite k] (l : H →ₐc[k] LaurentPo
     rw [Cocharacter.pointsHom_comp, ← toFiniteForm_inl h, Commute.symm_iff,
       commute_map_iff_of_disjoint (N := (rightHom : LGroup σ k →* W).ker)
         ((disjoint_ker_toFiniteForm_ker_rightHom h).mono_right (commutator_le_left _ _))
-        (rightHom_inl _), Commute.symm_iff]
+        (rightHom_inl _) (mem_top _), Commute.symm_iff]
   ext x
   rw [mem_comap, mem_centralizer_iff]
   constructor
@@ -371,11 +371,10 @@ theorem isEllipticIn_ker_rightHom_iff_invariants_eq_bot (hH : reductiveCommHopfA
   rw [isEllipticIn_ker_rightHom_iff_invariants_le,
     Representation.invariants_modInvariants_eq_bot_iff (by rw [← comap_map_eq, hΓ, comap_top])]
 
-/-- **Elliptic subgroups and Levi subgroups of the L-group.** Let `G` be reductive, and let `Γ` be a
+/-- **Ellipticity and centralizers of cocharacters.** Let `G` be reductive, and let `Γ` be a
 subgroup of the L-group that acts semisimply on the Lie algebra of `G`. Then `Γ` is elliptic exactly
-when it lies in no proper subgroup of the L-group that is the centralizer of a cocharacter of `G`.
-If `Γ` surjects onto `W`, then the centralizers that contain it are Levi subgroups of the
-L-group. -/
+when it lies in no proper subgroup of the L-group that is the centralizer of a cocharacter of
+`G`. -/
 theorem isEllipticIn_ker_rightHom_iff_forall_centralizer_eq_top
     (hH : reductiveCommHopfAlgProperty k H)
     (hΓ : Representation.IsSemisimpleRepresentation ((semidirectAdjoint σ k).comp Γ.subtype)) :

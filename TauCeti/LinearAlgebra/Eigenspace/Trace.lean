@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Exchange
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.LinearAlgebra.Trace.Submodule
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -322,7 +323,6 @@ theorem trace_restrict_ne_zero_of_le_maxGenEigenspace [CharZero K] {p : Submodul
     trace K p (b.restrict h_stable) ≠ 0 := by
   simp [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace hp_le h_stable, hc, hp_ne]
 
-
 /-- If a finite-dimensional space `V ≠ 0` in characteristic zero is the sum of the eigenspaces of
 `f` for negative integers, then the trace of `f` is a negative integer. -/
 theorem exists_trace_eq_intCast_neg [CharZero K] [FiniteDimensional K V] [Nontrivial V]
@@ -336,23 +336,19 @@ theorem exists_trace_eq_intCast_neg [CharZero K] [FiniteDimensional K V] [Nontri
         by rwa [iSup_subtype]⟩
   have hfin : {n | E n ≠ ⊥}.Finite :=
     WellFoundedGT.finite_ne_bot_of_iSupIndep hE.submodule_iSupIndep
-  have hmaps (n) : Set.MapsTo f (E n) (E n) := f.mapsTo_genEigenspace_of_comm (.refl f) _ _
-  refine ⟨∑ n ∈ hfin.toFinset, (n : ℤ) * (finrank K (E n) : ℤ),
+  refine ⟨∑ n ∈ hfin.toFinset, (finrank K (E n) : ℤ) * n,
     Finset.sum_neg (fun n hn ↦ ?_) ?_, ?_⟩
   · have : Nontrivial (E n) := Submodule.nontrivial_iff_ne_bot.mpr (hfin.mem_toFinset.mp hn)
-    exact mul_neg_of_neg_of_pos n.property (mod_cast finrank_pos)
+    exact mul_neg_of_pos_of_neg (mod_cast finrank_pos) n.property
   · by_contra! hemp
     have hb (n) : E n = ⊥ := by
       by_contra hn
       exact Finset.notMem_empty n (hemp ▸ hfin.mem_toFinset.mpr hn)
     exact bot_ne_top (α := Submodule K V)
       (by rw [← hE.submodule_iSup_eq_top, iSup_congr hb, iSup_bot])
-  · rw [LinearMap.trace_eq_sum_trace_restrict' hE hfin hmaps, Int.cast_sum]
-    refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace
-      ((f.genEigenspace _).monotone le_top) (hmaps n)]
-    push_cast
-    rfl
+  · rw [trace_eq_sum_finrank_mul_of_isInternal hE hfin (fun n _ hx ↦ mem_eigenspace_iff.mp hx)
+      fun n hn _ ↦ hfin.mem_toFinset.mpr hn]
+    simp [E]
 
 end Module.End
 
