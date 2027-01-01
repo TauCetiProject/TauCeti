@@ -8,7 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
-import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import TauCeti.LinearAlgebra.BilinearForm.Prod
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 
@@ -51,12 +52,17 @@ Over the reals this form, packaged as a `SymplecticForm`, is `TauCeti.cotangentS
   basis `b` of `X`.
 * `TauCeti.polarizationLevi R X`: the homomorphism `A ↦ m(A)` into the isometry group.
 * `TauCeti.polarizationShear R X`: the homomorphism `C ↦ u(C)` into the isometry group.
+* `TauCeti.polarizationFormCongr e`: the isometric equivalence of standard polarized spaces induced
+  by a linear equivalence `e`.
+* `TauCeti.polarizationFormProd R X Y`: the isometric equivalence from the orthogonal sum of the
+  spaces of `X` and `Y` to the space of `X × Y`.
 * `LinearEquiv.polarizationJ e he`: the rotation `J` attached to a symmetric `e : X ≃ₗ[R] X*`.
 
 ## Main results
 
 * `TauCeti.polarizationForm_isAlt`, `TauCeti.polarizationForm_nondegenerate`: the form is
   alternating, and nondegenerate when `X` is projective (for instance a vector space).
+* `TauCeti.isPerfPair_polarizationForm`: the form is unimodular when `X` is reflexive.
 * `TauCeti.orthogonal_range_inl_polarizationForm`,
   `TauCeti.orthogonal_range_inr_polarizationForm`: `X × {0}` and `{0} × X*` are Lagrangian.
 * `TauCeti.toMatrix_polarizationForm`: the Gram matrix in `polarizationBasis b` is `Matrix.J`.
@@ -141,6 +147,20 @@ theorem polarizationForm_nondegenerate : (polarizationForm R X).Nondegenerate :=
   have h₂ : v.2 = 0 := LinearMap.ext fun x ↦ by simpa [h₁] using h (x, 0)
   exact Prod.ext h₁ h₂
 
+omit [Projective R X] in
+/-- The standard polarized form is unimodular when `X` is reflexive, for instance when `X` is
+finitely generated and projective: every functional on `X × X*` is `(x', y') ↦ y' x - y x'` for a
+unique pair `(x, y)`. -/
+instance isPerfPair_polarizationForm [IsReflexive R X] : (polarizationForm R X).IsPerfPair := by
+  have h : Function.Bijective (polarizationForm R X) := by
+    convert ((LinearEquiv.prodComm R X (Dual R X)).trans <|
+      ((LinearEquiv.neg R).prodCongr (evalEquiv R X)).trans <|
+        dualProdDualEquivDual R X (Dual R X)).bijective using 1
+    ext v w <;> simp
+  refine ⟨h, ?_⟩
+  convert (LinearEquiv.neg R (M := Dual R (X × Dual R X))).bijective.comp h using 1
+  ext v w <;> simp
+
 end CommRing
 
 end TauCeti
@@ -166,6 +186,18 @@ theorem polarizationBasis_inl [Finite ι] (b : Basis ι R X) (i : ι) :
 @[simp]
 theorem polarizationBasis_inr [Finite ι] (b : Basis ι R X) (i : ι) :
     polarizationBasis b (Sum.inr i) = (0, -b.dualBasis i) := by
+  simp [polarizationBasis]
+
+/-- The coordinates of `(x, y)` at the vectors `(bᵢ, 0)` are those of `x`. -/
+@[simp]
+theorem polarizationBasis_repr_inl [Finite ι] (b : Basis ι R X) (v : X × Dual R X) (i : ι) :
+    (polarizationBasis b).repr v (Sum.inl i) = b.repr v.1 i := by
+  simp [polarizationBasis]
+
+/-- The coordinates of `(x, y)` at the vectors `(0, -bᵢ*)` are the values `-y(bᵢ)`. -/
+@[simp]
+theorem polarizationBasis_repr_inr [Finite ι] (b : Basis ι R X) (v : X × Dual R X) (i : ι) :
+    (polarizationBasis b).repr v (Sum.inr i) = -v.2 (b i) := by
   simp [polarizationBasis]
 
 end Module.Basis
@@ -231,6 +263,63 @@ theorem polarizationShear_apply (C : Multiplicative (symmSubmodule R X)) (v : X 
   (rfl)
 
 end Isometries
+
+section IsometryEquiv
+
+variable {R X Y : Type*} [CommRing R] [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
+
+/-- A linear equivalence `e : X ≃ Y` induces the isometric equivalence `(x, y) ↦ (e x, y ∘ e⁻¹)`
+of standard polarized spaces. For `X = Y` this is `TauCeti.polarizationLevi`. -/
+-- Exposed so that composites of these equivalences are evaluated by definition.
+@[expose]
+def polarizationFormCongr (e : X ≃ₗ[R] Y) :
+    (polarizationForm R X).IsometryEquiv (polarizationForm R Y) where
+  __ := e.prodCongr e.symm.dualMap
+  map_app' v w := by simp
+
+@[simp]
+theorem polarizationFormCongr_apply (e : X ≃ₗ[R] Y) (v : X × Dual R X) :
+    polarizationFormCongr e v = (e v.1, e.symm.dualMap v.2) :=
+  (rfl)
+
+@[simp]
+theorem polarizationFormCongr_symm (e : X ≃ₗ[R] Y) :
+    (polarizationFormCongr e).symm = polarizationFormCongr e.symm :=
+  (rfl)
+
+variable (R X) in
+@[simp]
+theorem polarizationFormCongr_refl :
+    polarizationFormCongr (.refl R X) = .refl (polarizationForm R X) :=
+  (rfl)
+
+theorem polarizationFormCongr_trans {Z : Type*} [AddCommGroup Z] [Module R Z] (e : X ≃ₗ[R] Y)
+    (f : Y ≃ₗ[R] Z) :
+    polarizationFormCongr (e.trans f) =
+      (polarizationFormCongr e).trans (polarizationFormCongr f) :=
+  (rfl)
+
+variable (R X Y)
+
+/-- The orthogonal sum of the standard polarized spaces of `X` and `Y` is that of `X × Y`, by
+`((x, φ), (y, ψ)) ↦ ((x, y), φ ∘ fst + ψ ∘ snd)`. -/
+-- Exposed so that composites with this equivalence are evaluated by definition.
+@[expose]
+def polarizationFormProd :
+    ((polarizationForm R X).prod (polarizationForm R Y)).IsometryEquiv
+      (polarizationForm R (X × Y)) where
+  __ := (LinearEquiv.prodProdProdComm R X (Dual R X) Y (Dual R Y)).trans <|
+    (LinearEquiv.refl R (X × Y)).prodCongr (dualProdDualEquivDual R X Y)
+  map_app' v w := by simp; abel
+
+variable {R X Y}
+
+@[simp]
+theorem polarizationFormProd_apply (v : (X × Dual R X) × (Y × Dual R Y)) :
+    polarizationFormProd R X Y v = ((v.1.1, v.2.1), v.1.2.coprod v.2.2) :=
+  (rfl)
+
+end IsometryEquiv
 
 end TauCeti
 

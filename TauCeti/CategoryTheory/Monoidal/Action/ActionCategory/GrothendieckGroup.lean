@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Skeleton
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.PiZero
 public import TauCeti.CategoryTheory.Monoidal.Action.ActionCategory.KGroup
+public import TauCeti.CategoryTheory.Monoidal.Skeleton
 public import TauCeti.GroupTheory.MonoidLocalization.GrothendieckGroup
 
 /-!
@@ -56,6 +57,8 @@ and `[1] / [0]` differ in the Grothendieck group `ℤ` of `ℕ`.
   `TauCeti.MonoidalActionCategory.locClass_locSwap` and
   `TauCeti.MonoidalActionCategory.locClass_locInclusion_obj`: the class is multiplicative,
   inverted by the swap, and restricts to the canonical map on the inclusion `s ↦ (s, 𝟙_ S)`.
+* `TauCeti.MonoidalActionCategory.kGroupZeroEquiv_mapZero`: the identification of `K₀(S)` is natural
+  in monoidal functors.
 
 ## References
 
@@ -114,6 +117,16 @@ monoid of isomorphism classes to its Grothendieck group. -/
 lemma locClass_locInclusion_obj (s : S) :
     locClass ((locInclusion S).obj s) = GrothendieckGroup.of (toSkeleton s) := by
   simp only [locClass_def, locInclusion_obj, ← Skeleton.one_eq, map_one, div_one]
+
+/-- The functor `(a, b) ↦ (F a, F b)` of `S⁻¹S` induced by a monoidal functor `F` acts on classes by
+the homomorphism of Grothendieck groups induced by `[a] ↦ [F a]`. -/
+lemma locClass_mapLoc_obj {T : Type*} [Category* T] [MonoidalCategory T] [BraidedCategory T]
+    (F : S ⥤ T) [F.Monoidal] (x : Loc S S) :
+    locClass (F.mapLoc.obj x) = GrothendieckGroup.map (Skeleton.monoidHom F) (locClass x) := by
+  rw [locClass_def, locClass_def, map_div, GrothendieckGroup.map_of, GrothendieckGroup.map_of,
+    Skeleton.monoidHom_toSkeleton, Skeleton.monoidHom_toSkeleton]
+  -- The components of `F.mapLoc.obj x` are the images under `F` of those of `x`, by definition.
+  rfl
 
 /-- Every element of the Grothendieck group is the class of an object of `S⁻¹S`. -/
 lemma locClass_surjective : Function.Surjective (locClass (S := S)) := by
@@ -274,6 +287,17 @@ base point of `K(S)`. -/
 @[simp]
 lemma kGroupZeroEquiv_symm_one : (kGroupZeroEquiv S).symm 1 = ⟦GenLoop.const⟧ :=
   (Equiv.symm_apply_eq _).2 kGroupZeroEquiv_mk_const.symm
+
+/-- **`K₀(S) ≃ GrothendieckGroup (Skeleton S)` is natural**: the map of `K₀` of a monoidal functor
+`F` corresponds to the homomorphism of Grothendieck groups induced by `[a] ↦ [F a]`. -/
+theorem kGroupZeroEquiv_mapZero {T : Type u} [Category.{v} T] [IsGroupoid T] [MonoidalCategory T]
+    [BraidedCategory T] (F : S ⥤ T) [F.Monoidal] (x : KGroup S 0) :
+    kGroupZeroEquiv T (KGroup.mapZero F x) =
+      GrothendieckGroup.map (Skeleton.monoidHom F) (kGroupZeroEquiv S x) := by
+  obtain ⟨y, rfl⟩ := KGroup.exists_pi0EquivZerothHomotopy_symm_mk_vertex_eq x
+  rw [KGroup.mapZero_pi0EquivZerothHomotopy_symm_mk_vertex,
+    kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex,
+    kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_mapLoc_obj]
 
 end Groupoid
 
