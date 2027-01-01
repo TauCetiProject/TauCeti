@@ -9,10 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.B
 public import TauCeti.RingTheory.SerreCondition.Basic
 import TauCeti.Algebra.AlgebraicGroup.LieAutomorphism.Inner.NilpotentOrbit
 import TauCeti.Algebra.Lie.Killing.Regular
-import TauCeti.Algebra.Lie.Sl2.JacobsonMorozov
 import TauCeti.RingTheory.KrullDimension.FiniteType
-import TauCeti.RingTheory.Localization.AtPrime.Quotient
-import TauCeti.RingTheory.RegularLocalRing.Maximal
 import TauCeti.RingTheory.SerreCondition.Normal
 
 /-!
@@ -30,7 +27,9 @@ integrally closed
 The proof verifies the two conditions of Serre's criterion.
 
 * **`(S₂)`.** As a complete intersection, `K[𝒩]` is Cohen–Macaulay.
-* **`(R₁)`.** The cone is smooth at every regular nilpotent element. An irreducible closed subset of
+* **`(R₁)`.** The cone is smooth at every regular nilpotent element, so its local ring at the
+  generic point of a subvariety containing one is regular
+  (`Ideal.isRegularLocalRing_localization_of_isCentralizerRegular`). An irreducible closed subset of
   `𝒩` without regular elements lies in the closure of the orbit of one of its elements `x`, because
   there are finitely many nilpotent orbits. So its dimension is at most the rank of `ad x`, which is
   at most `n - r - 2`, as the centralizer of an element that is not regular has dimension at least
@@ -43,9 +42,7 @@ this is the normality of the scheme-theoretic zero fibre of the adjoint quotient
 
 ## Main results
 
-* `TauCeti.isRegularLocalRing_localization_of_isCentralizerRegular`: the local ring of the
-  nilpotent cone at a subvariety containing a regular nilpotent element is regular.
-* `TauCeti.two_le_height_of_forall_not_isCentralizerRegular`: a subvariety of the nilpotent cone
+* `Ideal.two_le_height_of_forall_not_isCentralizerRegular`: a subvariety of the nilpotent cone
   without regular elements has codimension at least two.
 * `TauCeti.satisfiesSerreR_one_quotient_symmetricAlgebraHilbertIdeal_lieInvariants`: the nilpotent
   cone is regular in codimension one.
@@ -79,84 +76,10 @@ local notation "S" => _root_.SymmetricAlgebra K (Dual K L)
 /-- The ideal of the nilpotent cone in the polynomial functions on `L`. -/
 local notation "I" => Subalgebra.symmetricAlgebraHilbertIdeal (lieInvariants K L (Dual K L))
 
--- The ideal of a point, the kernel of a map to `K`, is prime.
-attribute [local instance] RingHom.ker_isPrime
-
-omit [IsAlgClosed K] in
-/-- A zero in `L` of an ideal of the coordinate ring of the nilpotent cone is `ad`-nilpotent. -/
-private theorem isNilpotent_ad_of_comap_mk_le_ker
-    {P : Ideal (S ⧸ I)} {x : L}
-    (hP : P.comap (Ideal.Quotient.mk _) ≤
-      RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : _ →+* K)) :
-    IsNilpotent (ad K L x) :=
-  isNilpotent_ad_iff_forall_lift_eval_eq_zero.mpr fun p hp hp₀ ↦ hP <| by
-    rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr
-      (Subalgebra.mem_symmetricAlgebraHilbertIdeal_of_mem hp hp₀)]
-    exact P.zero_mem
-
-/-- **The nilpotent cone is regular along every subvariety containing a regular nilpotent element.**
-If a prime `P` of the coordinate ring of the nilpotent cone has a regular element `x` of `L`, which
-is then `ad`-nilpotent, among its zeros, then the local ring at `P` is regular. -/
-theorem isRegularLocalRing_localization_of_isCentralizerRegular
-    (P : Ideal (S ⧸ I)) [P.IsPrime] {x : L}
-    (hreg : IsCentralizerRegular K x)
-    (hP : P.comap (Ideal.Quotient.mk _) ≤
-      RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : _ →+* K)) :
-    IsRegularLocalRing (Localization.AtPrime P) := by
-  have : FiniteDimensional K L := finite_of_isKilling
-  have := isPrime_symmetricAlgebraHilbertIdeal_lieInvariants K L
-  by_cases hx0 : x = 0
-  · -- If `0` is regular, then `L = 0` and the cone is a point.
-    rw [hx0, isCentralizerRegular_zero_iff,
-      IsKilling.isLieAbelian_iff_subsingleton (R := K)] at hreg
-    have hdim := ringKrullDim_quotient_symmetricAlgebraHilbertIdeal_lieInvariants K L
-    rw [finrank_zero_of_subsingleton, Nat.zero_sub, Nat.cast_zero] at hdim
-    have : Ring.KrullDimLE 0 (S ⧸ I) := Ring.krullDimLE_iff.mpr hdim.le
-    have := (Ring.KrullDimLE.isField_of_isDomain (R := S ⧸ I)).isPrincipalIdealRing
-    infer_instance
-  · obtain ⟨h, f, t⟩ :=
-      exists_isSl2Triple_of_isNilpotent_ad (isNilpotent_ad_of_comap_mk_le_ker hP) hx0
-    set m := RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : S →+* K)
-    -- The point `x` of the cone is a prime of the coordinate ring containing `P`.
-    have hker : RingHom.ker (Ideal.Quotient.mk I) ≤ m := (Ideal.ker_le_comap _).trans hP
-    have hcomap : (m.map (Ideal.Quotient.mk I)).comap (Ideal.Quotient.mk I) = m :=
-      (Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective m).trans
-        (sup_eq_left.mpr hker)
-    have : (m.map (Ideal.Quotient.mk I)).IsPrime :=
-      Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective hker
-    have : (m.map (Ideal.Quotient.mk I)).LiesOver m := ⟨hcomap.symm⟩
-    have := t.isRegularLocalRing_quotient_map_symmetricAlgebraHilbertIdeal hreg
-    have : IsRegularLocalRing (Localization.AtPrime (m.map (Ideal.Quotient.mk I))) :=
-      .of_ringEquiv (Localization.AtPrime.quotientEquiv I m _).symm.toRingEquiv
-    have hPm : P ≤ m.map (Ideal.Quotient.mk I) :=
-      (Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective P).ge.trans
-        (Ideal.map_mono hP)
-    exact isRegularLocalRing_localization_atPrime_of_le hPm
-
-/-- A prime `P` of a finitely generated domain `R ⧸ J` over a field has height at least two if its
-zero locus, the spectrum of `R` modulo the prime above `P`, has codimension at least two. The ring
-`R` is kept abstract because the coordinate ring of the nilpotent cone is expensive to unify. -/
-private theorem two_le_height_of_ringKrullDim_quotient_comap_le (k : Type*) {R : Type*} [Field k]
-    [CommRing R] [Algebra k R] [Algebra.FiniteType k R] {J : Ideal R} [J.IsPrime]
-    (P : Ideal (R ⧸ J)) [P.IsPrime] {d n : ℕ} (hdim : ringKrullDim (R ⧸ J) = n)
-    (hP : ringKrullDim (R ⧸ P.comap (Ideal.Quotient.mk J)) ≤ d) (hdn : d + 2 ≤ n) :
-    2 ≤ P.height := by
-  have hquot : ringKrullDim (R ⧸ P.comap (Ideal.Quotient.mk J)) = ringKrullDim ((R ⧸ J) ⧸ P) :=
-    (RingEquiv.ofBijective (Ideal.quotientMap P (Ideal.Quotient.mk J) le_rfl)
-      ⟨Ideal.quotientMap_injective,
-        Ideal.quotientMap_surjective Ideal.Quotient.mk_surjective⟩).ringKrullDim
-  have hheight := Ideal.height_add_ringKrullDim_quotient_of_finiteType k P
-  by_contra! h
-  have h1 : (P.height : WithBot ℕ∞) ≤ 1 := by
-    exact_mod_cast Order.le_of_lt_add_one (by rwa [one_add_one_eq_two])
-  have hle := hdim.symm.trans_le (hheight.symm.trans_le (add_le_add h1 (hquot.ge.trans hP)))
-  norm_cast at hle
-  omega
-
 /-- **The nonregular nilpotent elements have codimension at least two in the nilpotent cone.** A
 prime of the coordinate ring of the nilpotent cone that has no regular element of `L` among its
 zeros has height at least two. -/
-theorem two_le_height_of_forall_not_isCentralizerRegular
+theorem _root_.Ideal.two_le_height_of_forall_not_isCentralizerRegular
     (P : Ideal (S ⧸ I)) [P.IsPrime]
     (hP : ∀ x : L, P.comap (Ideal.Quotient.mk _) ≤
       RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : _ →+* K) →
@@ -172,8 +95,10 @@ theorem two_le_height_of_forall_not_isCentralizerRegular
   -- This rank is at most `dim L - rank L - 2`, and the cone has dimension `dim L - rank L`.
   have hker := rank_add_two_le_finrank_ker_ad_of_not_isCentralizerRegular (hP x hx)
   have hsum := (ad K L x).finrank_range_add_finrank_ker
-  exact two_le_height_of_ringKrullDim_quotient_comap_le K P
-    (ringKrullDim_quotient_symmetricAlgebraHilbertIdeal_lieInvariants K L) hle (by omega)
+  refine Ideal.le_height_of_ringKrullDim_quotient_comap_add_le K (f := Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective P ((add_le_add_left hle _).trans ?_)
+  rw [ringKrullDim_quotient_symmetricAlgebraHilbertIdeal_lieInvariants K L]
+  exact_mod_cast (by omega : finrank K (LinearMap.range (ad K L x)) + 2 ≤ _)
 
 variable (K L) in
 /-- **The nilpotent cone is regular in codimension one.** The coordinate ring of the nilpotent cone
@@ -185,8 +110,8 @@ theorem satisfiesSerreR_one_quotient_symmetricAlgebraHilbertIdeal_lieInvariants 
       RingHom.ker (_root_.SymmetricAlgebra.lift (Dual.eval K L x) : _ →+* K) ∧
         IsCentralizerRegular K x := by
     by_contra! h
-    exact absurd ((two_le_height_of_forall_not_isCentralizerRegular P h).trans hP) (by norm_num)
-  exact isRegularLocalRing_localization_of_isCentralizerRegular P hreg hx
+    exact absurd ((P.two_le_height_of_forall_not_isCentralizerRegular h).trans hP) (by norm_num)
+  exact P.isRegularLocalRing_localization_of_isCentralizerRegular hreg hx
 
 variable (K L) in
 /-- **Kostant: the nilpotent cone is normal.** For a Lie algebra `L` with nondegenerate Killing form

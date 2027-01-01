@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.CohenMacaulay.RegularSequence
 public import TauCeti.RingTheory.CohenMacaulay.Ring
 import Mathlib.RingTheory.Regular.Flat
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Localization.AtPrime.Quotient
 
 /-!
@@ -88,8 +89,6 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isCohenMacaulay_quotient_ofList {R :
     (Ideal.Quotient.mk_surjective (I := Ideal.ofList (rs.map (algebraMap R Rp))))
   refine e.isCohenMacaulay_self_iff.mpr ?_
   have hreg : IsRegular Rp (rs.map (algebraMap R Rp)) :=
-    hrs.isRegular_of_isLocalization_of_mem Rp p fun r hr ↦ by
-      rw [Ideal.mem_comap, Ideal.Quotient.algebraMap_eq,
-        Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span hr)]
-      exact Q.zero_mem
+    hrs.isRegular_of_isLocalization_of_mem Rp p fun r hr ↦
+      Ideal.le_of_liesOver_quotient Q (Ideal.subset_span hr)
   exact (TauCeti.Ring.IsCohenMacaulay.isCohenMacaulay_localization p).quotient_ofList hreg

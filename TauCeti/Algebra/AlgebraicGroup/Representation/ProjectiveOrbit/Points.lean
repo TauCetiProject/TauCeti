@@ -82,19 +82,9 @@ theorem mem_projectiveOrbitMap_kernelPoint_iff (m : M) (hm : Module.IsUnimodular
     (hs : s ∈ TauCeti.SymmetricAlgebra.homogeneousSubmodule k (Module.Dual k M) n) :
     s ∈ (projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv)).asHomogeneousIdeal ↔
       SymmetricAlgebra.lift (Module.Dual.eval k M (basePointsRepresentation M g m)) s = 0 := by
-  rcases n with _ | n
-  · obtain ⟨r, rfl⟩ : ∃ r : k, algebraMap k (SymmetricAlgebra k (Module.Dual k M)) r = s :=
-      ⟨TauCeti.SymmetricAlgebra.homogeneousSubmoduleZeroEquiv k (Module.Dual k M) ⟨s, hs⟩,
-        TauCeti.SymmetricAlgebra.algebraMap_homogeneousSubmoduleZeroEquiv_apply _ _ _⟩
-    rw [AlgHom.commutes, Algebra.algebraMap_self_apply]
-    rcases eq_or_ne r 0 with rfl | hr
-    · simp
-    · refine iff_of_false (fun hx ↦ ?_) hr
-      exact (projectiveOrbitMap (H := H) m hm (AlgHom.kernelPoint g.ofConv)).isPrime.ne_top
-        (Ideal.eq_top_of_isUnit_mem _ hx ((isUnit_iff_ne_zero.mpr hr).map _))
-  · rw [mem_projectiveOrbitMap_iff m hm _ n.succ_pos hs]
-    simp only [AlgHom.kernelPoint_asIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom,
-      ← AlgHom.comp_apply, comp_orbitCoordinates]
+  rw [mem_projectiveOrbitMap_iff m hm _ hs]
+  simp only [AlgHom.kernelPoint_asIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom,
+    ← AlgHom.comp_apply, comp_orbitCoordinates]
 
 /-- A homogeneous polynomial vanishes at the identity orbit image, the line through `m`, precisely
 when it vanishes at `m`. -/

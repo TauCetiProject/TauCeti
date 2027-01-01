@@ -52,6 +52,8 @@ group orbits in projective and quasi-projective quotients.
   `AlgebraicGeometry.Proj.exists_homogeneous_basicOpen_superset_le`: a positive-degree homogeneous
   basic open around a finite set inside a prescribed open. The singleton case gives
   `AlgebraicGeometry.Proj.isBasis_basicOpen_pos` via Mathlib's `Opens.isBasis_iff_nbhd`.
+* `IsClosed.exists_homogeneous_mem_notMem`: a positive-degree homogeneous element vanishing on a
+  closed set but not at a given point outside it.
 * `TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset`
   gives a positive-degree homogeneous polynomial vanishing on the preimage of a closed set
   and nonzero at a chosen point outside that preimage.
@@ -194,6 +196,18 @@ theorem exists_basicOpen_superset_le
       ((ProjectiveSpectrum.mem_vanishingIdeal _ _).mp haI x hxW)
 
 end ProjectiveSpectrum
+
+/-- **Homogeneous elements separate points from closed sets.** If `x` does not lie in the closed
+subset `Z` of `Proj 𝒜`, some homogeneous element of positive degree vanishes on `Z` but not at
+`x`. -/
+theorem IsClosed.exists_homogeneous_mem_notMem {Z : Set (ProjectiveSpectrum 𝒜)} (hZ : IsClosed Z)
+    {x : ProjectiveSpectrum 𝒜} (hx : x ∉ Z) :
+    ∃ n > 0, ∃ s ∈ 𝒜 n, (∀ z ∈ Z, s ∈ z.asHomogeneousIdeal) ∧ s ∉ x.asHomogeneousIdeal := by
+  obtain ⟨n, hn, s, hs, hxs, hsZ⟩ := ProjectiveSpectrum.exists_basicOpen_superset_le
+    (W := ⟨Zᶜ, hZ.isOpen_compl⟩) (Set.finite_singleton x) (Set.singleton_subset_iff.mpr hx)
+  refine ⟨n, hn, s, hs, fun z hz ↦ ?_, (ProjectiveSpectrum.mem_basicOpen 𝒜 s x).mp (hxs rfl)⟩
+  by_contra hzs
+  exact hsZ ((ProjectiveSpectrum.mem_basicOpen 𝒜 s z).mpr hzs) hz
 
 end
 

@@ -241,12 +241,12 @@ theorem projectiveOrbitMap_single_notMem_range_one (i : Fin 2) :
   -- along `(1, 1)` is the unit `T` or `1`.
   set φ : Module.Dual k (Fin 2 → k) := LinearMap.proj i.rev
   have hφ := SymmetricAlgebra.ι_mem_homogeneousSubmodule k (Module.Dual k (Fin 2 → k)) φ
-  refine notMem_range_projectiveOrbitMap_of_isUnit _ _ one_pos hφ ?_ ?_
+  refine notMem_range_projectiveOrbitMap_of_isUnit _ _ hφ ?_ ?_
   · rw [orbitCoordinates_ι, matrixCoefficient_one]
     fin_cases i
     · simp [φ]
     · simpa [φ] using isUnit_T 1
-  · rw [mem_projectiveOrbitMap_iff _ _ _ one_pos hφ, orbitCoordinates_ι,
+  · rw [mem_projectiveOrbitMap_iff _ _ _ hφ, orbitCoordinates_ι,
       GroupLike.matrixCoefficient_of_mem_weightSpace (single_mem_weightSpace k i)]
     fin_cases i <;> simp [φ]
 
@@ -316,7 +316,7 @@ private theorem symmetricAlgebraMapIso_hom_single_notMem_range (i : Fin 2) :
     Proj.map_preimage_basicOpen, Proj.mem_basicOpen, not_not, SymmetricAlgebra.gradedMap_apply]
   refine (mem_projectiveOrbitMap_iff (H := k[T;T⁻¹]) _ _ _
     (s := SymmetricAlgebra.map k (Pi.basisFun k (Fin 2)).toDualEquiv.toLinearMap
-      (AlgebraicGeometry.projectiveLine.coord k i.rev)) one_pos
+      (AlgebraicGeometry.projectiveLine.coord k i.rev))
     (SymmetricAlgebra.map_mem_homogeneousSubmodule _
       (AlgebraicGeometry.projectiveLine.coord_mem k i.rev))).mpr ?_
   have hcoord : AlgebraicGeometry.projectiveLine.coord k i.rev =

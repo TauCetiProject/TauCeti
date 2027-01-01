@@ -60,8 +60,8 @@ adjoint orbits, in particular on nilpotent orbits.
   order is cut out by these polynomials.
 * `TauCeti.Comodule.VectorOrbit.mk_le_mk_zero_iff`: only the zero vector lies in the closure of the
   zero orbit.
-* `TauCeti.Comodule.VectorOrbit.exists_isGreatest_image_mk_of_isPrime` and
-  `TauCeti.Comodule.VectorOrbit.exists_isGreatest_image_mk`: among finitely many orbits meeting an
+* `Set.Finite.exists_isGreatest_image_vectorOrbit_mk_of_isPrime` and
+  `Set.Finite.exists_isGreatest_image_vectorOrbit_mk`: among finitely many orbits meeting an
   irreducible closed subset, or a subspace, one is the greatest.
 
 ## References
@@ -229,8 +229,8 @@ theorem isTop_mk_of_closure_range_projectiveOrbitMap_eq_univ {v : M}
 functions on a representation. If the common zeros of `P` meet only finitely many rational orbits,
 then one of them is the greatest in the closure order: it contains a zero of `P`, and its closure
 contains all of them. The zero locus of `P` need not be stable under the group. -/
-theorem exists_isGreatest_image_mk_of_isPrime {P : Ideal (SymmetricAlgebra k (Module.Dual k M))}
-    [P.IsPrime]
+theorem _root_.Set.Finite.exists_isGreatest_image_vectorOrbit_mk_of_isPrime
+    {P : Ideal (SymmetricAlgebra k (Module.Dual k M))} [P.IsPrime]
     (hP : ((mk : M → VectorOrbit k H M) ''
       {v | P ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k M v) : _ →+* k)}).Finite) :
     ∃ O : VectorOrbit k H M, IsGreatest
@@ -266,7 +266,7 @@ theorem exists_isGreatest_image_mk_of_isPrime {P : Ideal (SymmetricAlgebra k (Mo
 /-- **The generic orbit of a subspace.** If a subspace `W` of a representation meets only finitely
 many rational orbits, then one of them is the greatest in the closure order: it meets `W`, and its
 closure contains `W`. The subspace need not be stable under the group. -/
-theorem exists_isGreatest_image_mk {W : Submodule k M}
+theorem _root_.Set.Finite.exists_isGreatest_image_vectorOrbit_mk {W : Submodule k M}
     (hW : ((mk : M → VectorOrbit k H M) '' W).Finite) :
     ∃ O : VectorOrbit k H M, IsGreatest (mk '' (W : Set M)) O := by
   -- `W` is the zero locus of the prime ideal of polynomial functions vanishing on it.
@@ -284,7 +284,7 @@ theorem exists_isGreatest_image_mk {W : Submodule k M}
       simpa using hv hφP
   have : P.IsPrime := RingHom.ker_isPrime _
   rw [hPW] at hW ⊢
-  exact exists_isGreatest_image_mk_of_isPrime hW
+  exact hW.exists_isGreatest_image_vectorOrbit_mk_of_isPrime
 
 end VectorOrbit
 

@@ -9,11 +9,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.ClosureOrder
 public import Mathlib.RingTheory.KrullDimension.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.AffineCoordinates
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ZeroLocus
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Coordinate.Affine
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 import TauCeti.LinearAlgebra.SymmetricAlgebra.AffineRestriction
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
 import TauCeti.RingTheory.KrullDimension.Quotient
 
 /-!
@@ -31,7 +32,7 @@ of a quotient `S(M*) ⧸ I`, by the dimension of the orbits that it meets.
   into the closure of `O`, which has the dimension of `O`.
 * If a prime ideal `P` has zeros in only finitely many orbits, one of these orbits contains all the
   zeros of `P` in its closure, so `S(M*) ⧸ P` has dimension at most that of the orbit of some zero
-  of `P` (`TauCeti.Comodule.VectorOrbit.exists_ringKrullDim_quotient_le_topologicalKrullDim_image`).
+  of `P` (`Set.Finite.exists_ringKrullDim_quotient_le_topologicalKrullDim_vectorOrbit_image`).
 
 ## References
 
@@ -67,12 +68,13 @@ theorem VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image
     TauCeti.SymmetricAlgebra.ι_mem_homogeneousSubmodule k _ _
   have hDt : D (SymmetricAlgebra.ι k _ (LinearMap.snd k M k)) = 1 := by simp [D]
   -- The affine chart `M → P(M × k)`, with global coordinates given by this restriction.
-  have hirr := Proj.map_irrelevant_eq_top_of_isUnit 𝒜 one_pos ht
+  have hirr := HomogeneousIdeal.map_irrelevant_eq_top_of_isUnit 𝒜 one_pos ht
     (f := (Scheme.ΓSpecIso (.of (SymmetricAlgebra k (Module.Dual k M)))).inv.hom.comp D)
     (by rw [RingHom.comp_apply, hDt, map_one]; exact isUnit_one)
   let j := Proj.fromOfGlobalSections 𝒜 _ hirr
   have hj : Topology.IsEmbedding j := Proj.isEmbedding_fromOfGlobalSections 𝒜
-    (SymmetricAlgebra.affineComap_surjective (0, 1) (LinearMap.fst_comp_inl k M k)) ht hDt hirr
+    (SymmetricAlgebra.affineComap_surjective (0, 1)
+      (LinearMap.dualMap_surjective_of_injective LinearMap.inl_injective)) ht hDt hirr
   rw [image_mk, ← topologicalKrullDim_closure_range_projectiveOrbitMap,
     ← Ideal.topologicalKrullDim_zeroLocus]
   -- It carries the zero locus of `I` into the closure of the orbit.
@@ -83,18 +85,11 @@ theorem VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image
   intro x hx
   by_contra hxO
   -- Otherwise some homogeneous `s` vanishes on the orbit but not at `j x`.
-  obtain ⟨i, s, hs, hsO, hsx⟩ :=
-    ProjectiveSpectrum.exists_homogeneous_mem_notMem_of_isClosed isClosed_closure hxO
+  obtain ⟨i, -, s, hs, hsO, hsx⟩ := isClosed_closure.exists_homogeneous_mem_notMem hxO
   -- The restriction of `s` does not vanish at `x`, hence not at some rational zero `w` of `I`.
-  have hDs : D s ∉ I.radical := by
-    refine fun hmem ↦ hsx ?_
-    have hsnd : SymmetricAlgebra.ι k _ (LinearMap.snd k M k) ∉ (j x).asHomogeneousIdeal := by
-      rw [Proj.mem_fromOfGlobalSections_apply_iff 𝒜 D hirr one_pos ht, hDt]
-      exact x.isPrime.one_notMem
-    refine ((j x).isPrime.mem_or_mem ((Proj.mem_fromOfGlobalSections_apply_iff 𝒜 D hirr
-      (by omega : 0 < 1 + i) (SetLike.mul_mem_graded ht hs) x).mpr ?_)).resolve_left hsnd
-    rw [map_mul, hDt, one_mul]
-    exact x.isPrime.radical_le_iff.mpr hx hmem
+  have hDs : D s ∉ I.radical := fun hmem ↦ hsx <|
+    (Proj.mem_fromOfGlobalSections_apply_iff 𝒜 D hirr hs x).mpr
+      (x.isPrime.radical_le_iff.mpr hx hmem)
   rw [mem_radical_iff_forall_algHom_apply_eq_zero (k := k) (K := k)] at hDs
   push Not at hDs
   obtain ⟨g, hg, hgs⟩ := hDs
@@ -108,15 +103,15 @@ theorem VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image
 prime ideal of polynomial functions on a representation. If the common zeros of `P` meet only
 finitely many rational orbits, then the dimension of `S(M*) ⧸ P` is at most the dimension of the
 orbit of some zero `v` of `P`. -/
-theorem VectorOrbit.exists_ringKrullDim_quotient_le_topologicalKrullDim_image
+theorem _root_.Set.Finite.exists_ringKrullDim_quotient_le_topologicalKrullDim_vectorOrbit_image
     {P : Ideal (SymmetricAlgebra k (Module.Dual k M))} [P.IsPrime]
-    (hP : ((mk : M → VectorOrbit k H M) ''
+    (hP : ((VectorOrbit.mk : M → VectorOrbit k H M) ''
       {v | P ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k M v) : _ →+* k)}).Finite) :
     ∃ v : M, P ≤ RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval k M v) : _ →+* k) ∧
       ringKrullDim (SymmetricAlgebra k (Module.Dual k M) ⧸ P) ≤
-        topologicalKrullDim (mk v : VectorOrbit k H M).image := by
-  obtain ⟨_, ⟨v, hv, rfl⟩, hmax⟩ := exists_isGreatest_image_mk_of_isPrime hP
-  exact ⟨v, hv, ringKrullDim_quotient_le_topologicalKrullDim_image fun w hw ↦
+        topologicalKrullDim (VectorOrbit.mk v : VectorOrbit k H M).image := by
+  obtain ⟨_, ⟨v, hv, rfl⟩, hmax⟩ := hP.exists_isGreatest_image_vectorOrbit_mk_of_isPrime
+  exact ⟨v, hv, VectorOrbit.ringKrullDim_quotient_le_topologicalKrullDim_image fun w hw ↦
     hmax (Set.mem_image_of_mem _ hw)⟩
 
 end TauCeti.Comodule

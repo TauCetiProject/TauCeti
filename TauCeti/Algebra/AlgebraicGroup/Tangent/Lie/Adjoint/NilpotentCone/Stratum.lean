@@ -215,7 +215,7 @@ theorem isGreatest_nilpotentStratum (s : WithConv (H →ₐ[k] k)) (hq : ¬IsOfF
     rintro _ ⟨x, hx, rfl⟩
     exact VectorOrbit.isNilpotentAd_mk_iff.mpr
       (isNilpotent_ad_of_basePointsRepresentation_eq_smul hq (Module.End.mem_eigenspace_iff.mp hx))
-  obtain ⟨O, hO⟩ := VectorOrbit.exists_isGreatest_image_mk hfin
+  obtain ⟨O, hO⟩ := hfin.exists_isGreatest_image_vectorOrbit_mk
   rwa [nilpotentStratum_eq_of_isGreatest hO]
 
 /-- **Characterization of the nilpotent stratum.** -/

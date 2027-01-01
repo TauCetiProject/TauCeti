@@ -10,7 +10,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Boundary
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Dimension
 import TauCeti.AlgebraicGeometry.AugmentationPoint.Dense
-import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ZeroLocus
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 
 /-!
 # The closure relation between projective orbits
@@ -67,8 +67,7 @@ theorem projectiveOrbitMap_mem_closure_range_of_forall
       closure (Set.range (projectiveOrbitMap (H := H) m hm)) := by
   -- Otherwise some homogeneous polynomial vanishes on the orbit but not at the line through `n`.
   by_contra hnot
-  obtain ⟨i, P, hP, hvanish, hPn⟩ :=
-    ProjectiveSpectrum.exists_homogeneous_mem_notMem_of_isClosed isClosed_closure hnot
+  obtain ⟨i, -, P, hP, hvanish, hPn⟩ := isClosed_closure.exists_homogeneous_mem_notMem hnot
   exact hPn ((mem_projectiveOrbitMap_counit_iff n hn hP).mpr (h i P hP fun g ↦
     (mem_projectiveOrbitMap_kernelPoint_iff m hm g hP).mp
       (hvanish _ (subset_closure (Set.mem_range_self _)))))

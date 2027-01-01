@@ -139,8 +139,9 @@ theorem exists_ringKrullDim_quotient_le_finrank_range_ad
     obtain ⟨q, rfl⟩ := F.surjective p
     exact (hF x q).trans (h hp)
   obtain ⟨y, hy, hdim⟩ :=
-    Comodule.VectorOrbit.exists_ringKrullDim_quotient_le_topologicalKrullDim_image (k := k) (H := H)
-      (P := P') <| (Comodule.VectorOrbit.finite_setOf_isNilpotentAd (k := k) (H := H)).subset <| by
+    Set.Finite.exists_ringKrullDim_quotient_le_topologicalKrullDim_vectorOrbit_image (k := k)
+      (H := H) (P := P') <| (Comodule.VectorOrbit.finite_setOf_isNilpotentAd (k := k)
+        (H := H)).subset <| by
         rintro _ ⟨y, hy, rfl⟩
         obtain ⟨x, rfl⟩ := EquivLike.surjective e y
         rw [Set.mem_ofPred_eq, Comodule.VectorOrbit.isNilpotentAd_mk_iff,
