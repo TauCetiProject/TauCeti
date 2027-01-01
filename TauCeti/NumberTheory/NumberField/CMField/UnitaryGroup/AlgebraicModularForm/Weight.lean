@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.AlgebraicWeight.Representation
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.InnerProduct
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
@@ -13,7 +14,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import TauCeti.RepresentationTheory.Intertwining.Transport
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurOrthogonality
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.Topology.Algebra.Star.Unitary
 
@@ -44,6 +45,8 @@ with a rational Gram matrix and integral structure.
   `columnHighestWeight`.
 * `TauCeti.CMType.columnWeightRep_apply`: `z` acts through `coefficientRep`, by the entrywise
   conjugates of its components on the Weyl modules.
+* `TauCeti.CMType.columnWeightRep_fin_one_apply`: in rank one, the weight `(0, e)` is the character
+  `z ↦ ∏_τ det (conj (Φ_τ z)) ^ e τ`.
 * `TauCeti.CMType.coords_schurWeightRep_apply`: `z` acts on coordinates by the matrix of
   `TauCeti.DualWeylModule.prodSchurRep` at the entrywise conjugates of its components.
 * `TauCeti.CMType.isIrreducible_schurWeightRep` and
@@ -51,6 +54,8 @@ with a rational Gram matrix and integral structure.
   have at most `n` rows, and it is strongly continuous.
 * `TauCeti.CMType.span_range_prodSchurRep_unitaryAt_mulVec_eq_top`: the translates of a nonzero
   coordinate vector under `z ↦ ρ_{μ,e}(z)` span.
+* `TauCeti.FramedHermitianSpace.finrank_algebraicModularFormsOfLevel_schurWeightRep`: the
+  dimension of algebraic modular forms of weight `schurWeightRep` at an open free level.
 
 ## Provenance
 
@@ -117,6 +122,19 @@ theorem columnWeightRep_apply (Φ : CMType E) (n : ℕ) (κ : InfinitePlace E �
   rw [columnWeightRep, MonoidHom.comp_apply]
   exact congrArg _ (funext fun τ ↦ by
     simp only [MonoidHom.pi_apply, MonoidHom.comp_apply, Subgroup.coe_subtype])
+
+/-- In rank one, `z` acts in `columnWeightRep 1 0 e` by the scalar
+`∏_τ det (conj (Φ_τ z)) ^ e τ`. -/
+theorem columnWeightRep_fin_one_apply (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (z : infiniteAdelicUnitaryGroup E (1 : Fin 1 → ℤˣ))
+    (x : (columnEmbeddingWeight 1 0 e).CoefficientSpace) :
+    Φ.columnWeightRep 1 0 e z x = (∏ τ, (↑(GeneralLinearGroup.det
+      (GeneralLinearGroup.map (starRingEnd ℂ) (Φ.unitaryAt τ 1 z : GL (Fin 1) ℂ)) ^
+        e τ) : ℂ)) • x := by
+  rw [columnWeightRep_apply, EmbeddingWeight.coefficientRep_fin_one_apply]
+  refine congrArg (· • x) (Finset.prod_congr rfl fun τ _ ↦ ?_)
+  rw [columnEmbeddingWeight_apply_coe, Fin.val_zero,
+    columnHighestWeight_eq_of_le_succ (by norm_num)]
 
 variable [DecidableEq (InfinitePlace E)]
 
@@ -227,5 +245,23 @@ theorem span_range_prodSchurRep_unitaryAt_mulVec_eq_top (Φ : CMType E) {n : ℕ
   simp only [unitaryAt_ofPlaces, DualWeylModule.coe_prodSchurRep_eq_kroneckerPi]
 
 end CMType
+
+/-- At an open level with trivial class stabilizers and trivial character, the dimension of the
+algebraic modular forms of weight `Φ.schurWeightRep n μ e` is the number of rational classes times
+the number of tuples of bounded semistandard tableaux of the diagrams `μ`. -/
+theorem FramedHermitianSpace.finrank_algebraicModularFormsOfLevel_schurWeightRep
+    [DecidableEq (InfinitePlace E)] {n : ℕ}
+    (V : FramedHermitianSpace E (1 : Fin n → ℤˣ)) (Φ : CMType E)
+    (μ : InfinitePlace E → YoungDiagram) (e : InfinitePlace E → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT n (μ τ))]
+    {K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
+    (hK : IsOpen (K : Set (finiteAdelicUnitaryGroup E (Fin n))))
+    (hfree : ∀ g, mackeySubgroup g K V.finiteRationalPoints = ⊥) :
+    Module.finrank ℂ (V.algebraicModularFormsOfLevel (Φ.schurWeightRep n μ e) K 1) =
+      Nat.card (DoubleCoset.Quotient
+        (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E (Fin n))) K) *
+        Fintype.card (∀ τ : InfinitePlace E, BoundedSSYT n (μ τ)) := by
+  rw [V.finrank_algebraicModularFormsOfLevel_eq_natCard_mul (Φ.schurWeightRep n μ e) hK hfree,
+    (DualWeylModule.WeylCoord.toCoords _ _).finrank_eq, Module.finrank_fintype_fun_eq_card]
 
 end TauCeti

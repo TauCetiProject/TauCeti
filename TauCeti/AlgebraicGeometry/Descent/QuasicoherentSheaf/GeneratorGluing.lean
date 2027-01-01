@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Big.Module
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.HomGluing
-import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Separated
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 
 /-!
 # Gluing along free generators
@@ -75,7 +75,7 @@ theorem existsUnique_hom_app_eq_of_ofArrows_mem_fpqcTopology {X : Scheme.{u}} {M
       ((unitHomEquivTop_symm_comp _ _).symm.trans ?_)
     exact IsIso.hom_inv_id_assoc (C := (U i).Modules) _ _
   obtain ⟨θ, hθ, huniq⟩ := existsUnique_pullback_map_eq_of_ofArrows_mem_fpqcTopology (M := M)
-    (N := N) g hg φ fun i j ↦ by
+    (N := N) g hg φ (fun i j ↦ IsPullback.of_hasPullback (g i) (g j)) fun i j ↦ by
       have := isIso_unitHomEquivTop_symm_pullbackSectionsLE (pullback.fst (g i) (g j)) (s i) (hs i)
       refine hom_ext_of_epi_unitHomEquivTop_symm
         ((pullback.fst (g i) (g j)).pullbackSectionsLE _ ⊤ ⊤

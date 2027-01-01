@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialComplex.Basic
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.Data.Set.Card
+import Mathlib.Data.Finset.Powerset
 import Mathlib.Data.Finset.Union
 import Mathlib.Data.Fintype.Powerset
 
@@ -21,6 +23,11 @@ the same construction for generators covering all vertices.
 Faces are bundled by `TauCeti.SetLike.Face`, stated for an arbitrary set-like collection of
 finite sets so that the same type describes the faces of an `AbstractSimplicialComplex` and of a
 `PreAbstractSimplicialComplex`; hence its neutral namespace.
+
+`PreAbstractSimplicialComplex.finite_setOf_card_of_le` transfers finiteness from faces with a
+positive number of vertices to faces with any larger number of vertices.
+`PreAbstractSimplicialComplex.ncard_subfaces` counts all subfaces of a given positive size using
+a binomial coefficient.
 
 `PreAbstractSimplicialComplex.IsFullAt P K v` says that `P` is full in `K` at the vertex `v`:
 faces of `K` through `v` spanned by vertices of `P` are faces of `P`.
@@ -55,6 +62,12 @@ theorem mem_toPreAbstractSimplicialComplex {ι : Type*} {K : AbstractSimplicialC
     {σ : Finset ι} : σ ∈ K.toPreAbstractSimplicialComplex ↔ σ ∈ K :=
   Iff.rfl
 
+/-- An abstract simplicial complex on an infinite vertex type has infinitely many faces, since every
+vertex is a face. -/
+theorem infinite_faces {ι : Type*} [Infinite ι] (K : AbstractSimplicialComplex ι) :
+    K.faces.Infinite :=
+  Set.infinite_of_injective_forall_mem Finset.singleton_injective K.singleton_mem
+
 end AbstractSimplicialComplex
 
 namespace PreAbstractSimplicialComplex
@@ -65,6 +78,32 @@ variable {ι : Type*} {K L : PreAbstractSimplicialComplex ι} {σ : Finset ι} {
 theorem finite_faces [Finite ι] (K : PreAbstractSimplicialComplex ι) : K.faces.Finite := by
   have := Fintype.ofFinite ι
   exact Set.toFinite _
+
+/-- If a complex has finitely many faces with `n` vertices for `n > 0`, it has finitely many
+faces with `m` vertices for every `m ≥ n`. -/
+theorem finite_setOf_card_of_le {n m : ℕ} (hn : 0 < n) (hnm : n ≤ m)
+    (hS : {σ | σ ∈ K ∧ σ.card = n}.Finite) : {τ | τ ∈ K ∧ τ.card = m}.Finite := by
+  classical
+  refine ((hS.toFinset.biUnion id).powerset : Set (Finset ι)).toFinite.subset ?_
+  rintro τ ⟨hτ, hτc⟩
+  refine Finset.mem_coe.mpr (Finset.mem_powerset.mpr ?_)
+  conv_lhs => rw [← Finset.powersetCard_biUnion hn.ne' (by omega : n ≤ τ.card)]
+  refine Finset.biUnion_subset_biUnion_of_subset_left id fun σ hσ => ?_
+  obtain ⟨hστ, hσc⟩ := Finset.mem_powersetCard.mp hσ
+  exact hS.mem_toFinset.mpr
+    ⟨(K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hn)), hσc⟩
+
+/-- The number of subfaces with `k > 0` vertices of a face `τ` is `τ.card.choose k`.
+The empty set is excluded because a preabstract simplicial complex has no empty face. -/
+theorem ncard_subfaces {k : ℕ} {τ : Finset ι} (hk : 0 < k) (hτ : τ ∈ K) :
+    {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = k}.ncard = τ.card.choose k := by
+  classical
+  have hsubfaces : {σ | σ ∈ K ∧ σ ⊆ τ ∧ σ.card = k} = (τ.powersetCard k : Set (Finset ι)) := by
+    ext σ
+    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_powersetCard]
+    exact ⟨fun h => h.2, fun ⟨hστ, hσc⟩ =>
+      ⟨(K.isRelLowerSet_faces hτ).2 hστ (Finset.card_pos.mp (hσc ▸ hk)), hστ, hσc⟩⟩
+  rw [hsubfaces, Set.ncard_coe_finset, Finset.card_powersetCard]
 
 /-- A finite set belongs to the underlying face set of a precomplex exactly when it is a face of
 the precomplex. -/
@@ -105,6 +144,13 @@ both. -/
 @[simp]
 theorem mem_inf {ρ : Finset ι} : ρ ∈ K ⊓ L ↔ ρ ∈ K ∧ ρ ∈ L :=
   Iff.rfl
+
+/-- A finite set is a face of a union of two precomplexes exactly when it is a face of one of
+them. -/
+@[simp]
+theorem mem_sup {ρ : Finset ι} : ρ ∈ K ⊔ L ↔ ρ ∈ K ∨ ρ ∈ L :=
+  -- The faces of the supremum are defined as the union of the two face sets.
+  Set.mem_union ρ K.faces L.faces
 
 /-- Every vertex of a face spans a singleton face. -/
 theorem singleton_mem_of_mem (hσ : σ ∈ K) (hv : v ∈ σ) : ({v} : Finset ι) ∈ K :=

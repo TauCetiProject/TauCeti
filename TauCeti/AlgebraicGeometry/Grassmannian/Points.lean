@@ -56,14 +56,20 @@ Consequently, a map on points natural in the algebra is induced by a morphism of
 * `Module.Grassmannian.toSchemeHom_chartHomEquiv_id`: `chartι R x` classifies the universal point
   of `ChartAlgebra R x`.
 * `Module.Grassmannian.toSchemeHom_map`: naturality of `toSchemeHom` in the algebra.
+* `Module.Grassmannian.toSchemeHom_comp_eqToHom`: the identification of the Grassmannian schemes of
+  two equal ranks, on points.
 * `Module.Grassmannian.map_sectionsPoint`: the points classified by the restrictions of a
-  morphism to nested affine opens are related by restriction of functions.
+  morphism to nested affine opens are related by restriction of functions
+  (`Module.Grassmannian.toSubmodule_sectionsPoint_eq_span`: the smaller one is spanned by the image
+  of the larger one).
 * `Module.Grassmannian.toSchemeHom_sectionsPoint_comp`: the points classified by the restrictions
   of `g ≫ f` are those of `f` pulled back along `g`.
 * `Module.Grassmannian.toSchemeHom_injective` and `Module.Grassmannian.exists_toSchemeHom_eq`:
   every morphism over `Spec R` classifies a unique point.
-* `Module.Grassmannian.toSchemeHom_apply_mem_opensRange_chartι_iff`: a field-valued point lies in
-  the image of the chart at `x` exactly when it lies in the chart at `x`.
+* `Module.Grassmannian.range_toSchemeHom_subset_range_chartι_iff`,
+  `Module.Grassmannian.toSchemeHom_apply_mem_opensRange_chartι_iff`: the morphism classifying an
+  affine point lands in the image of the chart at `x` exactly when the point lies in the chart at
+  `x`; for a point over a field this can be tested on the point of the scheme.
 * `Module.Grassmannian.exists_toSchemeHom_apply_eq`: every point of `G(k, M)` is the image of a
   field-valued point, over its residue field.
 * `Module.Grassmannian.affinePoint_induction`: a property of all morphisms `Spec B ⟶ G(k, M)` holds
@@ -355,6 +361,16 @@ theorem toSchemeHom_toSpec (N : G(k, A ⊗[R] M; A)) :
       ext r
       simp [← IsScalarTower.algebraMap_apply]
 
+/-- If the ranks `k` and `k'` are equal, the identification of `G(k, M)` with `G(k', M)` sends the
+point classifying `N` to the point classifying `N'`, for `N` and `N'` with the same underlying
+submodule. -/
+@[reassoc]
+theorem toSchemeHom_comp_eqToHom {k' : ℕ} (hk : k = k') {N : G(k, A ⊗[R] M; A)}
+    {N' : G(k', A ⊗[R] M; A)} (h : N.toSubmodule = N'.toSubmodule) :
+    toSchemeHom N ≫ eqToHom (congrArg (scheme R M) hk) = toSchemeHom N' := by
+  subst hk
+  rw [eqToHom_refl, Category.comp_id, Module.Grassmannian.ext h]
+
 /-- Distinct points are classified by distinct morphisms. -/
 theorem toSchemeHom_injective :
     Function.Injective (toSchemeHom : G(k, A ⊗[R] M; A) → (Spec (.of A) ⟶ scheme R M k)) := by
@@ -385,6 +401,19 @@ private lemma exists_algHom_comp_chartι_eq (h : Spec (.of A) ⟶ scheme R M k)
   -- `g` is `φ` repackaged as an `R`-algebra map
   have hgφ : CommRingCat.ofHom (g : ChartAlgebra R x →+* A) = φ := CommRingCat.ofHom_hom φ
   exact ⟨g, hgφ ▸ hl⟩
+
+/-- An affine point lies in the chart at `x` exactly when the morphism classifying it lands in the
+image of the chart. -/
+theorem range_toSchemeHom_subset_range_chartι_iff {N : G(k, A ⊗[R] M; A)} {x : Fin k → M} :
+    Set.range (toSchemeHom N) ⊆ Set.range (chartι R x) ↔
+      N ∈ chart A (fun i ↦ (1 : A) ⊗ₜ[R] x i) := by
+  refine ⟨fun h ↦ ?_, fun hN ↦ ?_⟩
+  · obtain ⟨g, hg⟩ := exists_algHom_comp_chartι_eq _ (toSchemeHom_toSpec N) x h
+    rw [← toSchemeHom_injective ((toSchemeHom_chartHomEquiv x g).trans hg)]
+    exact (chartHomEquiv R x A g).property
+  · obtain ⟨g, hg⟩ := (chartHomEquiv R x A).surjective ⟨N, hN⟩
+    rw [show N = (chartHomEquiv R x A g).val by rw [hg], toSchemeHom_chartHomEquiv]
+    exact Scheme.Hom.range_comp_subset_range _ _
 
 /-- The elements `a : A` such that a morphism `Spec A ⟶ G(k, M)` over `Spec R` restricts on the
 basic open `D(a)` to a morphism into a chart generate the unit ideal. -/
@@ -538,6 +567,18 @@ theorem map_sectionsPoint {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOp
     CommRingCat.ofHom_hom, toSchemeHom_sectionsPoint, toSchemeHom_sectionsPoint]
   exact hU.map_fromSpec_assoc hV (homOfLE h).op f
 
+/-- For affine opens `V ≤ U`, the point classified by the restriction of `f` to `V` is spanned by
+the image of the point classified by the restriction of `f` to `U`. -/
+theorem toSubmodule_sectionsPoint_eq_span {U V : X.Opens} (hU : IsAffineOpen U)
+    (hV : IsAffineOpen V) (h : V ≤ U) :
+    letI := π.sectionsAlgebra U
+    letI := π.sectionsAlgebra V
+    (sectionsPoint f hf hV).toSubmodule = Submodule.span Γ(X, V)
+      ((π.resₐ h).toLinearMap.rTensor M '' (sectionsPoint f hf hU).toSubmodule) := by
+  let := π.sectionsAlgebra U
+  let := π.sectionsAlgebra V
+  rw [← map_sectionsPoint f hf hU hV h, map_toSubmodule_eq_span]
+
 /-- **Naturality of the classified points.** For a morphism `g : Z ⟶ X` and affine opens `U` of
 `X` and `V ≤ g⁻¹ U` of `Z`, the restriction of `g ≫ f` to `V` is the restriction of `f` to `U`
 precomposed with `Spec Γ(Z, V) ⟶ Spec Γ(X, U)`. -/
@@ -563,18 +604,9 @@ lies in the chart at `1 ⊗ₜ x`. -/
 theorem toSchemeHom_apply_mem_opensRange_chartι_iff {K : Type u} [Field K] [Algebra R K]
     (N : G(k, K ⊗[R] M; K)) (x : Fin k → M) (p : Spec (.of K)) :
     toSchemeHom N p ∈ (chartι R x).opensRange ↔ N ∈ chart K (fun i ↦ (1 : K) ⊗ₜ[R] x i) := by
-  refine ⟨fun hp ↦ ?_, fun hN ↦ ?_⟩
-  · -- `Spec K` is a point, so `toSchemeHom N` factors through the chart
-    have hrange : Set.range (toSchemeHom N) ⊆ Set.range (chartι R x) := by
-      rintro _ ⟨q, rfl⟩
-      rw [Subsingleton.elim q p]
-      exact hp
-    obtain ⟨g, hg⟩ := exists_algHom_comp_chartι_eq _ (toSchemeHom_toSpec N) x hrange
-    rw [← toSchemeHom_injective ((toSchemeHom_chartHomEquiv x g).trans hg)]
-    exact (chartHomEquiv R x K g).property
-  · refine ⟨Spec.map (CommRingCat.ofHom
-      ((chartHomEquiv R x K).symm ⟨N, hN⟩ : ChartAlgebra R x →+* K)) p, ?_⟩
-    rw [← Scheme.Hom.comp_apply, ← toSchemeHom_chartHomEquiv, Equiv.apply_symm_apply]
+  -- `Spec K` is a point
+  rw [← range_toSchemeHom_subset_range_chartι_iff, Set.range_subset_iff]
+  exact ⟨fun h q ↦ Subsingleton.elim p q ▸ h, fun h ↦ h p⟩
 
 variable (R M k) in
 /-- Every point of `G(k, M)` is the image of the point of `Spec K` under the morphism classifying a

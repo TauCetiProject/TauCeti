@@ -14,13 +14,16 @@ public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.Analysis.Complex.UnitDisc.Basic
+import TauCeti.Analysis.Complex.UnitDisc.Manifold
 import TauCeti.Analysis.Complex.CauchyRiemann.NearlyHolomorphic
 import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 import TauCeti.Analysis.Complex.Conformal.LocalIndex
 import TauCeti.Topology.Circle.FreeLoop
 import TauCeti.Topology.Circle.Normalize
 import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # The zero charges of discs and the zero set of a pseudoholomorphic function
@@ -135,6 +138,11 @@ sets of the `f i` gives a disc its zero charge for `∏ i, f i ^ m i`
   zero sets of the factors of `∏ i, f i ^ m i`, weighted by the `m i`, is its zero charge.
 * `ContinuousMap.zeroCharge_eq_degree_toBasedLoop`: the zero charge is the winding number along a
   circle enclosing the zeros.
+* `TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign_det`: near a nondegenerate zero of
+  `g : ℂ → ℂ`, with real derivative `D`, the zero charge of `z ↦ g (r z)` is `sign (det D)`.
+* `TauCeti.preimage_eq_singleton_and_zeroCharge_eq_sign`: a small disc through a regular zero `p`
+  of `g`, with first jet `D`, meets the zero set only at its centre, with zero charge
+  `sign Im (conj (L (D 1)) L (D Complex.I))`, where `L` is the real derivative of `g` at `p`.
 * `TauCeti.finite_preimage_preimage_zero`: if `f ∘ σ` extends holomorphically, a compact
   `σ⁻¹(Z)` is finite.
 * `ContinuousMap.zeroCharge_eq_sum_analyticOrderNatAt`: if `f ∘ σ` extends holomorphically, the
@@ -475,6 +483,78 @@ theorem zeroCharge_prod {ι : Type*} (s : Finset ι) {f : ι → C(Y, ℂ)} {σ 
       ih hs]
 
 end ContinuousMap
+
+/-! ### Discs about a nondegenerate zero -/
+
+namespace TauCeti
+
+/-- **The zero charge of a small disc about a nondegenerate zero.** Let `g : ℂ → ℂ` vanish at `0`
+with real derivative `D` of nonzero determinant there. Then for every small radius `r > 0` the
+function `b(z) = g (r z)` on the unit disc vanishes only at the centre, with zero charge
+`sign (det D)`. -/
+theorem preimage_eq_singleton_and_zeroCharge_eq_sign_det {g : ℂ → ℂ} {D : ℂ →L[ℝ] ℂ}
+    (hg : HasFDerivAt g D 0) (hg0 : g 0 = 0) (hD : D.det ≠ 0) :
+    ∃ δ > 0, ∀ r : ℝ, 0 < r → r < δ → ∀ b : C(𝔻, ℂ), (∀ z : 𝔻, b z = g (r * z)) →
+      b ⁻¹' {0} = {0} ∧ (ContinuousMap.id ℂ).zeroCharge b = SignType.sign D.det := by
+  -- `0` is an isolated zero of `g`.
+  obtain ⟨δ, hδ, hne⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
+    (hg.eventually_ne (c := 0) ⟨_, (D.toContinuousLinearEquivOfDetNeZero hD).antilipschitzWith⟩))
+  refine ⟨δ, hδ, fun r hr hrδ b hb ↦ ?_⟩
+  have hfib : b ⁻¹' {0} = {0} := by
+    ext z
+    simp only [mem_preimage, mem_singleton_iff, hb]
+    refine ⟨fun hz ↦ ?_, fun hz ↦ by rw [hz, Complex.UnitDisc.coe_zero, mul_zero, hg0]⟩
+    by_contra h0
+    refine hne (y := (r : ℂ) * z)
+      (Complex.UnitDisc.mul_coe_mem_ball ((Complex.norm_of_nonneg hr.le).trans_lt hrδ) z) ?_ hz
+    exact mul_ne_zero (Complex.ofReal_ne_zero.2 hr.ne') (Complex.UnitDisc.coe_eq_zero.not.2 h0)
+  refine ⟨hfib, ?_⟩
+  -- The function `z ↦ g (r z)` has derivative `r • D` at the centre, of determinant `r² det D`.
+  have hφ : HasFDerivAt (fun w : ℂ ↦ g (r * w)) (r • D) ((0 : 𝔻) : ℂ) := by
+    have hr' : HasFDerivAt (fun w : ℂ ↦ (r : ℂ) * w) (r • ContinuousLinearMap.id ℝ ℂ) 0 := by
+      convert (hasFDerivAt_id (𝕜 := ℝ) (0 : ℂ)).const_smul r using 1
+      funext w
+      simp [Complex.real_smul]
+    have hD' : HasFDerivAt g D ((r : ℂ) * 0) := by rwa [mul_zero]
+    rw [Complex.UnitDisc.coe_zero]
+    have h := hD'.comp (0 : ℂ) hr'
+    rw [ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id] at h
+    exact h
+  have hdet : (r • D).det = r ^ 2 * D.det := by
+    simp [ContinuousLinearMap.det, LinearMap.det_smul, Complex.finrank_real_complex]
+  have h := (complexHomologicalOrientation ℂ).localIndex_comap_eq_sign_det
+    Complex.finrank_real_complex Complex.UnitDisc.isOpenEmbedding_coe IsOpenEmbedding.id
+    (f := b) (x := 0) (.of_forall fun z ↦ by simp [hb]) hφ
+    (by rw [hdet]; exact mul_ne_zero (by positivity) hD)
+  rw [HomologicalOrientation.comap_id, hdet, sign_mul, sign_pos (by positivity : 0 < r ^ 2),
+    one_mul] at h
+  rw [ContinuousMap.zeroCharge_eq_localDegree (complexHomologicalOrientation ℂ),
+    ContinuousMap.id_comp, HomologicalOrientation.localDegree_eq_localIndex _ _
+    Complex.finrank_real_complex Complex.finrank_real_complex _ hfib, h]
+
+open ComplexConjugate in
+/-- **The zero charge of a small disc through a regular zero.** Let `g : E → ℂ`, on a real normed
+space `E`, vanish at `p` with real derivative `L` there, and let `u : ℂ → E` pass through `p` at
+`0` with real derivative `D` there. If the oriented area `a = Im (conj (L (D 1)) L (D I))` is
+nonzero, then for every small radius `r > 0` the function `b(z) = g (u (r z))` on the unit disc
+vanishes only at the centre, with zero charge `sign a`. -/
+theorem preimage_eq_singleton_and_zeroCharge_eq_sign {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {g : E → ℂ} {L : E →L[ℝ] ℂ} {p : E} (hg : HasFDerivAt g L p) (hgp : g p = 0)
+    {u : ℂ → E} {D : ℂ →L[ℝ] E} (hu : HasFDerivAt u D 0) (hup : u 0 = p)
+    (ha : (conj (L (D 1)) * L (D Complex.I)).im ≠ 0) :
+    ∃ δ > 0, ∀ r : ℝ, 0 < r → r < δ → ∀ b : C(𝔻, ℂ), (∀ z : 𝔻, b z = g (u (r * z))) →
+      b ⁻¹' {0} = {0} ∧
+        (ContinuousMap.id ℂ).zeroCharge b =
+          SignType.sign (conj (L (D 1)) * L (D Complex.I)).im := by
+  -- The derivative `L ∘ D` of `g ∘ u` at `0` has determinant the oriented area.
+  have hdet : (L ∘L D).det = (conj (L (D 1)) * L (D Complex.I)).im := by
+    rw [ContinuousLinearMap.det, LinearMap.det_eq_im_conj_apply_one_mul_apply_I]
+    simp
+  obtain ⟨δ, hδ, h⟩ := preimage_eq_singleton_and_zeroCharge_eq_sign_det (g := fun w ↦ g (u w))
+    ((hup ▸ hg).comp 0 hu) (by rw [hup, hgp]) (hdet.trans_ne ha)
+  exact ⟨δ, hδ, fun r hr hrδ b hb ↦ hdet ▸ h r hr hrδ b hb⟩
+
+end TauCeti
 
 /-! ### Discs along which `f` is holomorphic -/
 

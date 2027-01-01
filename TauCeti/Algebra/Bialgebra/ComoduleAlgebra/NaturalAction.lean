@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Separation
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -27,6 +29,8 @@ the action of `G` by change of gauge.
 ## Main definitions
 
 * `AlgHom.pointAct`: the action of `G(S)` on `X(S)` for a comodule algebra.
+* `TauCeti.ComoduleAlgebra.rationalPointAct`: the left action of `G(R)` on `A` by algebra
+  homomorphisms.
 * `TauCeti.ComoduleAlgebra.NaturalAction`: a natural right action of `G(S)` on `X(S)`.
 * `TauCeti.ComoduleAlgebra.NaturalAction.toComoduleAlgebra`: its comodule algebra.
 * `TauCeti.ComoduleAlgebra.equivNaturalAction`: the two notions are equivalent.
@@ -35,9 +39,19 @@ the action of `G` by change of gauge.
 
 * `TauCeti.ComoduleAlgebra.pointAct_apply_of_mem_coinvariants`: a coinvariant is invariant on
   points.
+* `AlgHom.pointAct_mem_of_coact_mem`: the monoid acts on the points of the closed subscheme of a
+  stable ideal.
+* `BialgHom.pointAct_corestrict`: the action on points through a homomorphism of monoids.
 * `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_pointAct`: the coinvariants are the
   functions which are invariant on points with values in every commutative `R`-algebra in
   `Type (max v w)`.
+* `WithConv.toLinearMap_rationalPointAct`: the linear map of the action of a rational point is its
+  convolution action on the comodule `A`.
+* `TauCeti.ComoduleAlgebra.mem_coinvariants_iff_forall_rationalPointAct`: if a family of rational
+  points separates the functions on `Spec H` and `A` is projective over `R`, then the coinvariants
+  are the elements that these points fix.
+* `AlgHom.map_rationalPointAct`: an equivariant algebra map commutes with the action of the rational
+  points.
 
 ## References
 
@@ -123,7 +137,143 @@ theorem _root_.AlgHom.pointAct_mul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ
   rw [← h1, ← hc]
   exact h2
 
+/-- **Points of a stable closed subscheme.** Let the coaction send `a` into the extension of the
+ideal `J` to `A ⊗ H`, for example `a ∈ J` with `J` stable. If the point `p` maps `J` into the ideal
+`I`, then each translate of `p` maps `a` into `I`. For `I = ⊥` and a stable ideal `J`, this says
+that the monoid acts on the points of the closed subscheme `V(J)`. -/
+theorem _root_.AlgHom.pointAct_mem_of_coact_mem {J : Ideal A} {a : A}
+    (ha : coact (R := R) (C := H) a ∈
+      J.map (S := A ⊗[R] H) (includeLeft : A →ₐ[R] A ⊗[R] H))
+    (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] S)) {I : Ideal S} (hJ : ∀ b ∈ J, p b ∈ I) :
+    p.pointAct g a ∈ I := by
+  rw [AlgHom.pointAct_apply]
+  refine (Ideal.map_le_iff_le_comap (K := I.comap (Algebra.TensorProduct.lift p g.ofConv
+    fun _ _ ↦ .all _ _))).mpr (fun b hb ↦ ?_) ha
+  simpa using hJ b hb
+
+/-- A point `g` of `Spec K` acts on `Spec A` through a homomorphism `Spec K → Spec H` in the same
+way as its image in `Spec H`. -/
+theorem _root_.BialgHom.pointAct_corestrict {K : Type*} [Semiring K] [Bialgebra R K]
+    (f : H →ₐc[R] K) (p : A →ₐ[R] S) (g : WithConv (K →ₐ[R] S)) :
+    letI := Corestrict (A := A) f
+    p.pointAct g = p.pointAct (BialgHom.mapDomain f g) := by
+  let := Corestrict (A := A) f
+  rw [AlgHom.pointAct_def, corestrict_coactAlgHom, AlgHom.pointAct_def, ← AlgHom.comp_assoc]
+  congr 1
+  ext <;> simp [BialgHom.mapDomain_apply]
+
 end PointAct
+
+section StableIdeal
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [Semiring A]
+  [Algebra R A] [ComoduleAlgebra R H A]
+
+/-- Translation preserves the vanishing of a point on a stable ideal. -/
+theorem le_ker_pointAct {J : Ideal A}
+    (hJ : ∀ b : A, b ∈ J → Comodule.coact (R := R) (C := H) b ∈
+      J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H))
+    {S : Type*} [CommSemiring S] [Algebra R S] (p : A →ₐ[R] S)
+    (g : WithConv (H →ₐ[R] S)) (hp : J ≤ RingHom.ker (p : A →+* S)) :
+    J ≤ RingHom.ker (p.pointAct g : A →+* S) := by
+  let f := Algebra.TensorProduct.lift p g.ofConv fun _ _ ↦ Commute.all _ _
+  have hf : J.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] TensorProduct R A H) ≤
+      RingHom.ker (f : TensorProduct R A H →+* S) := by
+    refine Ideal.map_le_iff_le_comap.mpr fun b hb ↦ ?_
+    exact (AlgHom.congr_fun
+      (Algebra.TensorProduct.lift_comp_includeLeft p g.ofConv (fun _ _ ↦ .all _ _)) b).trans
+        (hp hb)
+  intro b hb
+  exact (AlgHom.pointAct_apply p g b).trans
+    (hf (hJ b hb))
+
+end StableIdeal
+
+section RationalPoint
+
+variable {R H A : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H] [CommSemiring A]
+  [Algebra R A] [ComoduleAlgebra R H A]
+
+variable (R H A) in
+/-- The left action of the points `g` of `Spec H` with values in `R` on a commutative comodule
+algebra `A` by algebra homomorphisms: `g` sends `a` to `∑ a₀ * g a₁`. It is the translation of
+functions along the right action of `Spec H` on `Spec A`. -/
+noncomputable def rationalPointAct : WithConv (H →ₐ[R] R) →* (A →ₐ[R] A) where
+  toFun g := (AlgHom.id R A).pointAct (AlgHom.mapValue (Algebra.ofId R A) g)
+  map_one' := by
+    rw [map_one, AlgHom.pointAct_one]
+    exact AlgHom.ext fun a ↦ (AlgHom.one_apply a).symm
+  map_mul' g h := by
+    refine Eq.trans ?_ (AlgHom.ext fun a ↦ (AlgHom.mul_apply _ _ a).symm : AlgHom.comp _ _ = _)
+    rw [map_mul, AlgHom.pointAct_mul, AlgHom.comp_pointAct, AlgHom.comp_id,
+      AlgHom.mapValue_mapValue_ofId]
+
+/-- The action of a rational point is its action on the universal point of `Spec A`. -/
+theorem _root_.WithConv.rationalPointAct_def (g : WithConv (H →ₐ[R] R)) :
+    rationalPointAct R H A g =
+      (AlgHom.id R A).pointAct (AlgHom.mapValue (Algebra.ofId R A) g) :=
+  (rfl)
+
+/-- The value of the action: apply the point to the second factor of the coaction. -/
+theorem _root_.WithConv.rationalPointAct_apply (g : WithConv (H →ₐ[R] R)) (a : A) :
+    rationalPointAct R H A g a =
+      Algebra.TensorProduct.lift (AlgHom.id R A) ((Algebra.ofId R A).comp g.ofConv)
+        (fun _ _ ↦ .all _ _) (coact (R := R) (C := H) a) := by
+  rw [rationalPointAct_def, AlgHom.pointAct_apply, AlgHom.mapValue_apply, ofConv_toConv]
+
+/-- The value of a translated function at a point `p` is the value of the function at the translate
+of `p`. -/
+@[simp]
+theorem _root_.AlgHom.comp_rationalPointAct {S : Type*} [CommSemiring S] [Algebra R S]
+    (p : A →ₐ[R] S) (g : WithConv (H →ₐ[R] R)) :
+    p.comp (rationalPointAct R H A g) = p.pointAct (AlgHom.mapValue (Algebra.ofId R S) g) := by
+  rw [rationalPointAct_def, AlgHom.comp_pointAct, AlgHom.comp_id,
+    AlgHom.mapValue_mapValue_ofId]
+
+/-- A rational point fixes the coinvariants. -/
+@[simp]
+theorem rationalPointAct_apply_of_mem_coinvariants {a : A} (ha : a ∈ coinvariants R H A)
+    (g : WithConv (H →ₐ[R] R)) : rationalPointAct R H A g a = a := by
+  rw [rationalPointAct_def, pointAct_apply_of_mem_coinvariants ha, AlgHom.id_apply]
+
+/-- As a linear map, the action of a rational point on a comodule algebra is its convolution action
+on the underlying comodule. So the results on the convolution action, and for a Hopf algebra those
+on `Comodule.basePointsRepresentation`, apply to it. -/
+theorem _root_.WithConv.toLinearMap_rationalPointAct (g : WithConv (H →ₐ[R] R)) :
+    (rationalPointAct R H A g).toLinearMap =
+      Comodule.convolutionAction (R := R) (C := H) (M := A) (toConv g.ofConv.toLinearMap) := by
+  have h : (Algebra.TensorProduct.lift (AlgHom.id R A) ((Algebra.ofId R A).comp g.ofConv)
+      fun _ _ ↦ .all _ _).toLinearMap = LinearMap.tensorComponent g.ofConv.toLinearMap :=
+    TensorProduct.ext' fun a x ↦ by simp [Algebra.smul_def, mul_comm]
+  ext a
+  rw [AlgHom.toLinearMap_apply, rationalPointAct_apply, Comodule.convolutionAction_apply,
+    ofConv_toConv, ← h, AlgHom.toLinearMap_apply]
+
+/-- An equivariant algebra map commutes with the action of the rational points. -/
+theorem _root_.AlgHom.map_rationalPointAct {B : Type*} [CommSemiring B] [Algebra R B]
+    [ComoduleAlgebra R H B] (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (coact (R := R) (C := H) a))
+    (g : WithConv (H →ₐ[R] R)) (a : A) :
+    φ (rationalPointAct R H A g a) = rationalPointAct R H B g (φ a) := by
+  simpa only [← toLinearMap_rationalPointAct, AlgHom.toLinearMap_apply,
+    AlgHom.toComoduleHom_apply] using
+    (φ.toComoduleHom hφ).map_convolutionAction (toConv g.ofConv.toLinearMap) a
+
+end RationalPoint
+
+/-- **Coinvariants and a separating family of rational points.** Let `p` be a family of rational
+points of `Spec H` that separates the elements of `H`. Then an element of a commutative comodule
+algebra that is projective as an `R`-module is a coinvariant if and only if each point of the family
+fixes it. This is `Comodule.coact_eq_tmul_one_iff_forall_convolutionAction_eq` for the comodule
+`A`. -/
+theorem mem_coinvariants_iff_forall_rationalPointAct {R H A ι : Type*} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
+    [Module.Projective R A] {p : ι → WithConv (H →ₐ[R] R)}
+    (hp : ∀ x, (∀ i, (p i).ofConv x = 0) → x = 0) {a : A} :
+    a ∈ coinvariants R H A ↔ ∀ i, rationalPointAct R H A (p i) a = a := by
+  rw [mem_coinvariants, Comodule.coact_eq_tmul_one_iff_forall_convolutionAction_eq hp]
+  simp only [← toLinearMap_rationalPointAct, AlgHom.toLinearMap_apply]
 
 variable (R : Type*) (H : Type v) (A : Type w) [CommSemiring R] [CommSemiring H] [Bialgebra R H]
   [CommSemiring A] [Algebra R A]

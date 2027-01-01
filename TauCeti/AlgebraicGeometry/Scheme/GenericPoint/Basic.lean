@@ -15,8 +15,10 @@ public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 import Mathlib.Topology.JacobsonSpace
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 import TauCeti.Topology.Sober
 
 /-!
@@ -78,6 +80,11 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
   an open subset which does not vanish at the generic point is closed in the whole scheme.
 * `TauCeti.AlgebraicGeometry.Scheme.finite_of_isClosed_of_genericPoint_notMem`: on such a scheme,
   a closed set missing the generic point is finite.
+* `TauCeti.AlgebraicGeometry.Scheme.isOpen_insert_of_genericPoint_mem`: on such a scheme, adding a
+  point to a nonempty open set gives an open set.
+* `AlgebraicGeometry.Scheme.Hom.exists_dense_preimage_le_of_preimage_genericPoint_subset`: for a
+  quasi-compact morphism to an irreducible scheme, an open neighbourhood of the generic fibre
+  contains the preimage of a dense open.
 * `TauCeti.AlgebraicGeometry.Scheme.eq_bot_of_genericPoint_notMem`: on an irreducible scheme, an
   open missing the generic point is empty.
 * `TauCeti.AlgebraicGeometry.Scheme.subsingleton_of_genericPoint_notMem` and
@@ -89,6 +96,8 @@ fibre of `X ×_S T` over `T` maps to that of `X` over `S`, in a unique way over 
   scheme, the sections of `Spec k(X)` over the preimage of an affine open `U` form the
   localization of `Γ(X, U)` at its non-zero-divisors (`IsFractionRing`), a field when `U` is
   nonempty.
+* `AlgebraicGeometry.Scheme.exists_isAffineOpen_isUnit_germ_eq`: finitely many nonzero
+  rational functions have unit representatives on a common nonempty affine subopen.
 * `AlgebraicGeometry.IsAffineOpen.valuationRing_localization`: on an integral scheme whose stalks
   over a nonempty affine open `U` are valuation rings, the localizations of `Γ(X, U)` at primes
   are valuation rings.
@@ -249,6 +258,19 @@ theorem finite_of_isClosed_of_genericPoint_notMem [TopologicalSpace.NoetherianSp
   rw [hs.closure_eq]
   exact fun h ↦ hgs (h ▸ Set.mem_univ _)
 
+/-- On a Noetherian irreducible scheme of dimension at most one, adding a point to an open set
+containing the generic point gives an open set, since the complement is a finite set of closed
+points. -/
+theorem isOpen_insert_of_genericPoint_mem [TopologicalSpace.NoetherianSpace X]
+    (hX : topologicalKrullDim X ≤ 1) {W : X.Opens} (hW : genericPoint X ∈ W) (x : X) :
+    IsOpen (insert x (W : Set X)) := by
+  have hfin := finite_of_isClosed_of_genericPoint_notMem hX W.isOpen.isClosed_compl fun h ↦ h hW
+  have h : (insert x (W : Set X))ᶜ = ⋃ t ∈ (insert x (W : Set X))ᶜ, {t} :=
+    (Set.biUnion_of_singleton _).symm
+  rw [← isClosed_compl_iff, h]
+  exact (hfin.subset (Set.compl_subset_compl.2 (Set.subset_insert _ _))).isClosed_biUnion
+    fun t ht ↦ isClosed_singleton_of_ne_genericPoint hX fun h ↦ ht (.inr (h ▸ hW))
+
 open CategoryTheory in
 /-- For a closed map to an irreducible Noetherian curve, the complement of an open
 containing the generic fibre maps to a finite set. -/
@@ -260,6 +282,27 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.finite_image_compl_of_preimage_gener
     (hcl _ U.isOpen.isClosed_compl)
   rintro ⟨x, hx, e⟩
   exact hx (h (Set.mem_preimage.mpr (Set.mem_singleton_iff.mpr e)))
+
+open CategoryTheory in
+/-- **An open neighbourhood of the generic fibre contains the fibres over a dense open.** Let `f` be
+quasi-compact with irreducible target `X`. If an open `W` contains the fibre over the generic point
+of `X`, then it contains the preimage of a dense open subset of `X`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_dense_preimage_le_of_preimage_genericPoint_subset
+    {Y : Scheme.{u}} (f : Y ⟶ X) [QuasiCompact f]
+    {W : Y.Opens} (hW : f ⁻¹' {genericPoint X} ⊆ W) :
+    ∃ U : X.Opens, Dense (U : Set X) ∧ f ⁻¹ᵁ U ≤ W := by
+  let i := (Scheme.IdealSheafData.vanishingIdeal W.compl).subschemeι
+  have hη : genericPoint X ∉ closure (Set.range (i ≫ f)) := fun h ↦ by
+    obtain ⟨z, hz⟩ := (i ≫ f).exists_specializes_of_mem_closure_range h
+    have hz' : i z ∉ W :=
+      (Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_compl_iff W _).mp ⟨z, rfl⟩
+    exact hz' (hW (hz.antisymm (genericPoint_specializes _)).eq)
+  refine ⟨⟨(closure (Set.range (i ≫ f)))ᶜ, isClosed_closure.isOpen_compl⟩,
+    isClosed_closure.isOpen_compl.dense ⟨_, hη⟩, fun x hx ↦ ?_⟩
+  by_contra hxW
+  obtain ⟨z, rfl⟩ :=
+    (Scheme.IdealSheafData.mem_range_subschemeι_vanishingIdeal_compl_iff W _).mpr hxW
+  exact hx (subset_closure ⟨z, rfl⟩)
 
 /-- On an irreducible scheme, an open which does not contain the generic point is empty: the
 generic point generizes every point, so it lies in every nonempty open. -/
@@ -344,6 +387,28 @@ theorem isFractionRing_app_fromSpecStalk_genericPoint {X : Scheme.{u}} [IsIntegr
   exact IsLocalization.isLocalization_of_algEquiv _ <|
     AlgEquiv.ofBijective
       { toRingHom := ι.hom, commutes' := fun a ↦ (ConcreteCategory.congr_hom key a).symm } hι
+
+open CategoryTheory in
+/-- Finitely many nonzero rational functions on an integral scheme can be represented by
+units on a nonempty affine subopen of any given nonempty open. -/
+theorem _root_.AlgebraicGeometry.Scheme.exists_isAffineOpen_isUnit_germ_eq
+    (X : Scheme.{u}) [IsIntegral X] (V : X.Opens) [Nonempty V] {ι : Type*} [Finite ι]
+    (b : ι → X.functionField) (hb : ∀ i, b i ≠ 0) :
+    ∃ (U : X.Opens) (_ : IsAffineOpen U) (_ : Nonempty U), U ≤ V ∧
+      ∃ a : ι → Γ(X, U), ∀ i, X.germToFunctionField U (a i) = b i ∧ IsUnit (a i) := by
+  let g : ι ⊕ ι → X.functionField := Sum.elim b fun i ↦ (b i)⁻¹
+  obtain ⟨W, hWV, hηW, c, hc⟩ := X.presheaf.exists_le_germ_eq_family g
+    (TauCeti.AlgebraicGeometry.Scheme.genericPoint_mem V)
+  obtain ⟨U, hU, hηU, hUW⟩ := exists_isAffineOpen_mem_and_subset hηW
+  let : Nonempty U := ⟨⟨_, hηU⟩⟩
+  let j : U ⟶ W := homOfLE hUW
+  let a (k : ι ⊕ ι) : Γ(X, U) := X.presheaf.map j.op (c k)
+  have ha (k : ι ⊕ ι) : X.germToFunctionField U (a k) = g k :=
+    (X.presheaf.germ_res_apply j _ hηU (c k)).trans (hc k)
+  refine ⟨U, hU, inferInstance, hUW.trans hWV, fun i ↦ a (.inl i), fun i ↦ ⟨ha _, ?_⟩⟩
+  refine isUnit_iff_exists_inv.mpr ⟨a (.inr i), X.germToFunctionField_injective U ?_⟩
+  rw [map_mul, map_one, ha, ha]
+  exact mul_inv_cancel₀ (hb i)
 
 /-- On an integral scheme, if the stalks at the points of a nonempty affine open `U` are valuation
 rings, then the sections over `U` localize at each prime ideal to a valuation ring: the

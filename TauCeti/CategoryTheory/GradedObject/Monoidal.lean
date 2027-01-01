@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.Algebra.Order.Antidiag.Prod
 import Mathlib.SetTheory.Cardinal.Arithmetic
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Evaluation
 
 /-!
 # Exactness and reindexing for tensor products of graded objects
@@ -78,6 +79,10 @@ facts about these coproducts which are used to compare homology of tensor produc
   `CategoryTheory.GradedObject.Monoidal.ιTensorObj_rightUnitor_hom`). The identifications of the
   units of two gradings in degree `0` with `𝟙_ C` agree
   (`CategoryTheory.GradedObject.Monoidal.eqToHom_comp_tensorUnit₀_hom`).
+* The tensor product of morphisms and the unitors of the monoidal category of graded objects are
+  those of the namespace `CategoryTheory.GradedObject.Monoidal`
+  (`CategoryTheory.GradedObject.tensorHom_eq`, `CategoryTheory.GradedObject.leftUnitor_eq`,
+  `CategoryTheory.GradedObject.rightUnitor_eq`).
 -/
 
 public section
@@ -123,6 +128,24 @@ lemma epi_mapMap {X Y : GradedObject I C} (φ : X ⟶ Y) (p : I → J) [X.HasMap
   left_cancellation g₁ g₂ h := mapObj_ext _ _ _ _ fun i hi ↦ by
     rw [← cancel_epi (φ i), ← ι_mapMap_assoc φ p i j hi, h, ι_mapMap_assoc]
 
+/-- A morphism of graded objects which is an isomorphism in the degrees of the fibre of `p : I → J`
+over `j` induces an isomorphism on the coproducts over that fibre. -/
+lemma isIso_mapMap {X Y : GradedObject I C} (φ : X ⟶ Y) (p : I → J) [X.HasMap p]
+    [Y.HasMap p] (j : J) (h : ∀ i, p i = j → IsIso (φ i)) : IsIso (mapMap φ p j) := by
+  refine ⟨Y.descMapObj p fun i hi ↦ have := h i hi; inv (φ i) ≫ X.ιMapObj p i j hi, ?_, ?_⟩ <;>
+  · ext i hi
+    simp
+
+/-- The map induced on `⨁_{r (i, j) = k} F(Xᵢ, Yⱼ)` by morphisms `f : X ⟶ X'` and `g : Y ⟶ Y'` of
+graded objects is an isomorphism when `F(fᵢ, gⱼ)` is one for all `i` and `j` with `r (i, j) = k`. -/
+lemma isIso_mapBifunctorMapMap {C₁ C₂ K : Type*} [Category* C₁] [Category* C₂]
+    (F : C₁ ⥤ C₂ ⥤ C) (r : I × J → K) {X X' : GradedObject I C₁} {Y Y' : GradedObject J C₂}
+    (f : X ⟶ X') (g : Y ⟶ Y') [(((mapBifunctor F I J).obj X).obj Y).HasMap r]
+    [(((mapBifunctor F I J).obj X').obj Y').HasMap r] (k : K)
+    (h : ∀ i j, r (i, j) = k → IsIso ((F.map (f i)).app (Y j) ≫ (F.obj (X' i)).map (g j))) :
+    IsIso (mapBifunctorMapMap F r f g k) :=
+  isIso_mapMap _ r k fun ⟨i, j⟩ hij ↦ h i j hij
+
 /-- A short complex of graded objects which is exact in each degree induces an exact sequence on
 the coproducts over the fibre of `p : I → J` over `j`, when coproducts of that shape are exact. -/
 lemma exact_mapMap [Abelian C] (S : ShortComplex (GradedObject I C)) (p : I → J)
@@ -140,9 +163,7 @@ lemma exact_mapMap [Abelian C] (S : ShortComplex (GradedObject I C)) (p : I → 
       (Discrete.natTrans fun i ↦ S.f i.as.val) (Discrete.natTrans fun i ↦ S.g i.as.val)
       (by ext i; exact congr_fun S.zero i.as.val)
   have hT : T.Exact := by
-    have hP : JointlyReflectIsomorphisms fun i : Discrete (p ⁻¹' {j}) ↦ (evaluation _ C).obj i :=
-      ⟨fun f h ↦ have : ∀ i, IsIso (f.app i) := h; NatIso.isIso_of_isIso_app f⟩
-    rw [hP.exact_iff]
+    rw [(jointlyReflectIsomorphisms_evaluation (Discrete (p ⁻¹' {j})) C).exact_iff]
     exact fun i ↦ hS i.as.val
   exact colim.exact_mapShortComplex hT (colimit.isColimit _) (colimit.isColimit _)
     (colimit.isColimit _) (mapMap S.f p j) (mapMap S.g p j)
@@ -746,6 +767,35 @@ lemma ιTensorObj_rightUnitor_hom
 end Unitor
 
 end Monoidal
+
+section MonoidalCategory
+
+variable [AddMonoid I] [MonoidalCategory C]
+  [∀ X₁ X₂ : GradedObject I C, HasTensor X₁ X₂]
+  [∀ X₁ X₂ X₃ : GradedObject I C, HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ X₁ X₂ X₃ : GradedObject I C, HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+  [DecidableEq I] [HasInitial C]
+  [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).obj X₁)]
+  [∀ X₂, PreservesColimit (Functor.empty.{0} C) ((curriedTensor C).flip.obj X₂)]
+  [∀ X₁ X₂ X₃ X₄ : GradedObject I C, HasTensor₄ObjExt X₁ X₂ X₃ X₄]
+
+/-- The tensor product of morphisms in the monoidal category of graded objects is
+`GradedObject.Monoidal.tensorHom`, for which the formulas on summands are stated. -/
+lemma tensorHom_eq {X₁ X₂ Y₁ Y₂ : GradedObject I C} (f : X₁ ⟶ X₂) (g : Y₁ ⟶ Y₂) :
+    f ⊗ₘ g = Monoidal.tensorHom f g :=
+  rfl
+
+/-- The left unitor of the monoidal category of graded objects is
+`GradedObject.Monoidal.leftUnitor`, for which the formulas on summands are stated. -/
+lemma leftUnitor_eq (X : GradedObject I C) : λ_ X = Monoidal.leftUnitor X :=
+  rfl
+
+/-- The right unitor of the monoidal category of graded objects is
+`GradedObject.Monoidal.rightUnitor`, for which the formulas on summands are stated. -/
+lemma rightUnitor_eq (X : GradedObject I C) : ρ_ X = Monoidal.rightUnitor X :=
+  rfl
+
+end MonoidalCategory
 
 variable [MonoidalCategory C]
 

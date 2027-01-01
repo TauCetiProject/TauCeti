@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.Uniformizer
-public import TauCeti.NumberTheory.LocalField.Units.Decomposition
-public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+public import TauCeti.NumberTheory.LocalField.Units.CompactElements
+public import TauCeti.NumberTheory.LocalField.Unramified.Basic
+import TauCeti.NumberTheory.LocalField.DiscreteValuation
+import TauCeti.NumberTheory.LocalField.Henselian
 
 /-!
 # Unramified characters of a local field
@@ -46,7 +48,13 @@ geometric Frobenius to `λ`.
   the unramified character of its value at a uniformizer.
 * `TauCeti.exists_eq_unramifiedCharacter_iff`: a continuous character is unramified exactly when
   it is trivial on `U(K,0)`.
+* `TauCeti.mem_unramifiedCharacters_iff_exists_eq_unramifiedCharacter`: the characters `μ_a` are the
+  homomorphisms that are trivial on the compact elements of `Kˣ`.
 * `TauCeti.unramifiedCharacter_injective`: `a ↦ μ_a` is injective.
+* `TauCeti.unramifiedCharacter_algebraMap`: in an extension `L/K` of nonarchimedean local fields
+  with ramification index `e`, the character `μ_a` of `Lˣ` restricts to `μ_{a^e}` on `Kˣ`. It is
+  trivial there if `a ^ e = 1`
+  (`TauCeti.unramifiedCharacter_algebraMap_eq_one_of_pow_ramificationIndex_eq_one`).
 * `TauCeti.isSmoothCharacter_unramifiedCharacter`: `μ_t` with values in a unit group `Aˣ` is a
   smooth character, whatever the topology on `Aˣ`.
 
@@ -148,6 +156,19 @@ theorem exists_eq_unramifiedCharacter_iff {δ : Kˣ →ₜ* G} :
     exact ⟨δ π, ContinuousMonoidHom.ext <| apply_eq_unramifiedCharacter_of_isUniformizer
       (δ := δ.toMonoidHom) hδ hπ⟩
 
+/-- The homomorphisms from `Kˣ` to a commutative group `G` which are trivial on the compact elements
+of `Kˣ` are the unramified characters `μ_a`. -/
+theorem mem_unramifiedCharacters_iff_exists_eq_unramifiedCharacter {G : Type*} [CommGroup G]
+    [TopologicalSpace G] {δ : Kˣ →* G} :
+    δ ∈ unramifiedCharacters Kˣ G ↔ ∃ a : G, δ = unramifiedCharacter K a := by
+  rw [mem_unramifiedCharacters_iff, compactElements_units_eq_unitFiltration_zero]
+  refine ⟨fun hδ ↦ ?_, ?_⟩
+  · obtain ⟨π, hπ⟩ := exists_isUniformizer K
+    exact ⟨δ π, MonoidHom.ext <| apply_eq_unramifiedCharacter_of_isUniformizer
+      (fun u hu ↦ hδ u ((mem_unitFiltration_zero u).2 hu)) hπ⟩
+  · rintro ⟨a, rfl⟩
+    exact unitFiltration_zero_le_ker_unramifiedCharacter K a
+
 variable (K) in
 /-- An unramified character determines its value at a uniformizer, so `a ↦ μ_a` is injective. -/
 theorem unramifiedCharacter_injective :
@@ -164,6 +185,47 @@ theorem isSmoothCharacter_unramifiedCharacter {A : Type*} [Monoid A] [Topologica
     (t : Aˣ) : IsSmoothCharacter (unramifiedCharacter K t : Kˣ →* Aˣ) :=
   isSmoothCharacter_iff.2 (Subgroup.isOpen_mono
     (unitFiltration_zero_le_ker_unramifiedCharacter K t) (isOpen_unitFiltration 0))
+
+section Restriction
+
+variable (L : Type*) [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L]
+
+/-- **Restriction of unramified characters.** In an extension `L/K` of nonarchimedean local fields
+with ramification index `e`, the character `μ_a` of `Lˣ` restricts to `μ_{a^e}` on `Kˣ`. -/
+theorem unramifiedCharacter_algebraMap (a : G) (x : Kˣ) :
+    unramifiedCharacter L a (Units.map (algebraMap K L) x) =
+      unramifiedCharacter K (a ^ ramificationIndex K L) x := by
+  have := ValuativeExtension.of_isNonarchimedeanLocalField K L
+  rw [unramifiedCharacter_apply, unramifiedCharacter_apply, toAdd_normalizedValuation_algebraMap,
+    zpow_mul, zpow_natCast]
+
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
+
+/-- If `a ^ e = 1` for the ramification index `e` of `L/K`, then `μ_a` is trivial on `Kˣ`. -/
+theorem unramifiedCharacter_algebraMap_eq_one_of_pow_ramificationIndex_eq_one {a : G}
+    (ha : a ^ ramificationIndex K L = 1) (x : Kˣ) :
+    unramifiedCharacter L a (Units.map (algebraMap K L) x) = 1 := by
+  obtain ⟨k, hk⟩ := x.ramificationIndex_dvd_toAdd_normalizedValuation_algebraMap (L := L)
+  rw [unramifiedCharacter_apply, hk, zpow_mul, zpow_natCast, ha, one_zpow]
+
+/-- For even ramification index the sign `(-1) ^ v_L` is trivial on `Kˣ`. -/
+theorem unramifiedCharacter_neg_one_algebraMap_eq_one_of_even_ramificationIndex
+    (he : Even (ramificationIndex K L)) (x : Kˣ) :
+    unramifiedCharacter L (-1 : ℤˣ) (Units.map (algebraMap K L) x) = 1 :=
+  unramifiedCharacter_algebraMap_eq_one_of_pow_ramificationIndex_eq_one L he.neg_one_pow x
+
+/-- For a ramified quadratic extension the sign `(-1) ^ v_L` is trivial on `Kˣ`. -/
+theorem unramifiedCharacter_neg_one_algebraMap_eq_one_of_not_isUnramified
+    [Algebra.IsQuadraticExtension K L] (h : ¬IsUnramified K L) (x : Kˣ) :
+    unramifiedCharacter L (-1 : ℤˣ) (Units.map (algebraMap K L) x) = 1 := by
+  apply unramifiedCharacter_neg_one_algebraMap_eq_one_of_even_ramificationIndex
+  have h₁ : ramificationIndex K L ≠ 1 := (isUnramified_iff_ramificationIndex_eq_one K L).not.mp h
+  have h₂ : ramificationIndex K L ≤ 2 :=
+    ramificationIndex_le_finrank.trans_eq (Algebra.IsQuadraticExtension.finrank_eq_two K L)
+  exact Nat.even_iff.mpr (by omega)
+
+end Restriction
 
 section Torus
 

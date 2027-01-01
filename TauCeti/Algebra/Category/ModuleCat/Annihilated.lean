@@ -5,15 +5,30 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.CategoryTheory.ObjectProperty.KilledBy
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Ideal.IdempotentFG
+import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.ModuleCat.Limits
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
-# Modules annihilated by an idempotent ideal
+# Modules annihilated by a set of scalars
+
+For a ring `R` and any set `s : Set R`, modules annihilated by every scalar in `s` are closed
+under limits and colimits of any shape (`Set.isClosedUnderLimitsOfShape_isTorsionBySet` and
+`Set.isClosedUnderColimitsOfShape_isTorsionBySet`). Both these proofs and the
+closure proofs for `TauCeti.centralCharacterModules` compare two scalar actions. For modules
+annihilated by `s`, the second scalar is zero.
+
+Modules annihilated by an ideal are also closed under submodules and quotients.
+
+If `I` is the kernel of a surjective ring homomorphism `f : R →+* S`, these are the modules
+isomorphic to an `S`-module with scalars restricted along `f` (`RingHom.essImage_restrictScalars`).
 
 For an idempotent ideal `I` of a ring `R`, modules annihilated by `I` form a
 Serre class. This supplies the Serre class of almost zero modules used to construct the
@@ -46,7 +61,49 @@ universe u v
 
 open CategoryTheory
 
+namespace Set
+
+/-- A limit of modules annihilated by a set of scalars is annihilated by that set. -/
+theorem isClosedUnderLimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (s : Set R)
+    (J : Type*) [Category* J] :
+    ObjectProperty.IsClosedUnderLimitsOfShape
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M s) J where
+  limitsOfShape_le := by
+    rintro M ⟨h⟩ y r
+    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isLimit h.isLimit
+      (a := (r : R)) (b := 0) (fun j x ↦ by
+        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
+
+/-- A colimit of modules annihilated by a set of scalars is annihilated by that set. -/
+theorem isClosedUnderColimitsOfShape_isTorsionBySet {R : Type u} [Ring R] (s : Set R)
+    (J : Type*) [Category* J] :
+    ObjectProperty.IsClosedUnderColimitsOfShape
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M s) J where
+  colimitsOfShape_le := by
+    rintro M ⟨h⟩ y r
+    simpa only [zero_smul] using TauCeti.ModuleCat.smul_eq_smul_of_isColimit h.isColimit
+      (a := (r : R)) (b := 0) (fun j x ↦ by
+        simpa only [zero_smul] using h.prop_diag_obj j (x := x) (a := r)) y
+
+end Set
+
 namespace Ideal
+
+/-- Submodules of modules annihilated by an ideal are annihilated by it. -/
+theorem isClosedUnderSubobjects_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R) :
+    ObjectProperty.IsClosedUnderSubobjects
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M (I : Set R)) where
+  prop_of_mono {M N} f hf hN := by
+    rw [Module.isTorsionBySet_iff_subset_annihilator] at hN ⊢
+    exact hN.trans (f.hom.annihilator_le_of_injective (ModuleCat.mono_iff_injective f |>.mp hf))
+
+/-- Quotients of modules annihilated by an ideal are annihilated by it. -/
+theorem isClosedUnderQuotients_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R) :
+    ObjectProperty.IsClosedUnderQuotients
+      (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M (I : Set R)) where
+  prop_of_epi {M N} f hf hM := by
+    rw [Module.isTorsionBySet_iff_subset_annihilator] at hM ⊢
+    exact hM.trans (f.hom.annihilator_le_of_surjective (ModuleCat.epi_iff_surjective f |>.mp hf))
 
 /-- Modules killed by an idempotent ideal form a Serre class, in any module universe. -/
 theorem isSerreClass_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R)
@@ -55,12 +112,8 @@ theorem isSerreClass_isTorsionBySet {R : Type u} [Ring R] (I : Ideal R)
       (fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M (I : Set R)) where
   exists_zero := ⟨ModuleCat.of R PUnit, ModuleCat.isZero_of_subsingleton _,
     fun _ _ ↦ Subsingleton.elim _ _⟩
-  prop_of_mono {M N} f hf hN := by
-    rw [Module.isTorsionBySet_iff_subset_annihilator] at hN ⊢
-    exact hN.trans (f.hom.annihilator_le_of_injective (ModuleCat.mono_iff_injective f |>.mp hf))
-  prop_of_epi {M N} f hf hM := by
-    rw [Module.isTorsionBySet_iff_subset_annihilator] at hM ⊢
-    exact hM.trans (f.hom.annihilator_le_of_surjective (ModuleCat.epi_iff_surjective f |>.mp hf))
+  toIsClosedUnderSubobjects := I.isClosedUnderSubobjects_isTorsionBySet
+  toIsClosedUnderQuotients := I.isClosedUnderQuotients_isTorsionBySet
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
     rw [Module.isTorsionBySet_iff_subset_annihilator]
     rw [← hI.eq]
@@ -109,6 +162,34 @@ theorem isSerreClass_isTorsionBySet_iff (I : Ideal R) :
     h.toIsClosedUnderExtensions, I.isSerreClass_isTorsionBySet⟩
 
 end Ideal
+
+/-- An `S`-module with scalars restricted along `f : R →+* S` is annihilated by the kernel of
+`f`. -/
+theorem RingHom.isTorsionBySet_ker_of_essImage_restrictScalars {R : Type*} {S : Type*} [Ring R]
+    [Ring S] (f : R →+* S) {M : ModuleCat.{v} R}
+    (hM : (ModuleCat.restrictScalars.{v} f).essImage M) :
+    Module.IsTorsionBySet R M (RingHom.ker f : Set R) := by
+  obtain ⟨N, ⟨e⟩⟩ := hM
+  intro m r
+  apply (ModuleCat.mono_iff_injective e.inv).mp inferInstance
+  rw [map_smul, map_zero, ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero r.property]
+
+/-- Let `f : R →+* S` be surjective. An `R`-module is isomorphic to an `S`-module with scalars
+restricted along `f` exactly when it is annihilated by the kernel of `f`. -/
+theorem RingHom.essImage_restrictScalars {R : Type*} {S : Type*} [Ring R] [Ring S] (f : R →+* S)
+    (hf : Function.Surjective f) :
+    (ModuleCat.restrictScalars.{v} f).essImage =
+      fun M : ModuleCat.{v} R ↦ Module.IsTorsionBySet R M (RingHom.ker f : Set R) := by
+  ext M
+  refine ⟨f.isTorsionBySet_ker_of_essImage_restrictScalars, fun hM ↦ ?_⟩
+  -- The action of `R` on `M` factors through `f`.
+  let g : S →+* AddMonoid.End M := f.liftOfSurjective hf ⟨Module.toAddMonoidEnd R M, fun r hr ↦
+    RingHom.mem_ker.mpr (AddMonoidHom.ext fun m ↦ hM (x := m) (a := ⟨r, hr⟩))⟩
+  have hg (r : R) (m : M) : g (f r) m = r • m :=
+    DFunLike.congr_fun (f.liftOfSurjective_comp_apply hf _ r) m
+  let := Module.compHom M g
+  exact ⟨ModuleCat.of S M,
+    ⟨f.restrictScalarsIsoOfAddEquiv (Z := .of S M) (AddEquiv.refl M) hg⟩⟩
 
 namespace ModuleCat
 

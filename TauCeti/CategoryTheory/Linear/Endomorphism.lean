@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Endomorphism
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
+import Mathlib.RingTheory.SimpleRing.Basic
 
 /-!
 # The constructor `End.of` and the algebraic structure of `End X`
@@ -22,7 +23,10 @@ corresponding operations in `End X`. As `simp` lemmas they push `End.of` inside 
 from morphisms `X ⟶ X`, so that algebra maps out of `End X` can then be applied termwise. We also
 compute the structure map of an `R`-linear category, `(algebraMap R (End X) r).asHom = r • 𝟙 X`.
 When that structure map is surjective, every endomorphism is a scalar multiple of the identity
-(`CategoryTheory.End.exists_smul_id_eq_of_surjective`).
+(`CategoryTheory.End.exists_smul_id_eq_of_surjective`). Over a field the structure map is then
+bijective unless the object is zero (`CategoryTheory.End.bijective_algebraMap_iff`), and an
+idempotent endomorphism is `0` or the identity
+(`CategoryTheory.End.idempotent_eq_zero_or_id_of_surjective`).
 
 The native precomposition action of `(End X)ᵐᵒᵖ` on `X ⟶ Y` respects the ground
 scalar tower.
@@ -117,6 +121,28 @@ theorem exists_smul_id_eq_of_surjective {R : Type w} [CommSemiring R] [Linear R 
     (h : Function.Surjective (algebraMap R (End X))) (f : X ⟶ X) : ∃ r : R, r • 𝟙 X = f := by
   obtain ⟨r, hr⟩ := h (End.of f)
   exact ⟨r, by rw [← algebraMap_asHom, hr]⟩
+
+/-- Over a field, if the structure map `k → End X` is surjective, then an idempotent endomorphism
+of `X` is `0` or the identity. -/
+theorem idempotent_eq_zero_or_id_of_surjective {k : Type w} [Field k] [Linear k C]
+    (h : Function.Surjective (algebraMap k (End X))) {p : X ⟶ X} (hp : p ≫ p = p) :
+    p = 0 ∨ p = 𝟙 X := by
+  obtain ⟨c, rfl⟩ := exists_smul_id_eq_of_surjective h p
+  obtain rfl | hc := eq_or_ne c 0
+  · exact .inl (zero_smul k _)
+  · refine .inr ?_
+    have h : (c * c) • 𝟙 X = c • 𝟙 X := by simpa [smul_smul] using hp
+    simpa [smul_smul, hc] using congrArg (c⁻¹ • ·) h
+
+/-- Over a field, the structure map `k → End X` is bijective exactly when it is surjective and `X`
+is not a zero object. -/
+theorem bijective_algebraMap_iff {k : Type w} [Field k] [Linear k C] :
+    Function.Bijective (algebraMap k (End X)) ↔
+      Function.Surjective (algebraMap k (End X)) ∧ ¬ Limits.IsZero X := by
+  refine ⟨fun h ↦ ⟨h.2, fun hX ↦ one_ne_zero (h.1 (a₁ := 1) (a₂ := 0) ?_)⟩, fun ⟨h, hX⟩ ↦ ⟨?_, h⟩⟩
+  · exact End.ext (hX.eq_of_src _ _)
+  · have := TauCeti.nontrivial_end_of_not_isZero hX
+    exact (algebraMap k (End X)).injective
 
 /-- The native precomposition action on morphisms respects ground-semiring scalars. -/
 instance hom_isScalarTower_opEnd {R : Type w} [Semiring R] [Linear R C] (Y : C) :

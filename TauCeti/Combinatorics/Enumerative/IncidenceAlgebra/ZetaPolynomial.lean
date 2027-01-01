@@ -5,19 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.Order.KrullDimension
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
 public import TauCeti.Order.Chain
 import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.RingTheory.PowerSeries.Trunc
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.GeometricInverse
 import Mathlib.Order.Fin.Tuple
 import Mathlib.SetTheory.Cardinal.Finite
+import TauCeti.Order.Fin.Tuple
 
 /-!
 # Chain counts and the zeta polynomial of a pair of elements
@@ -68,9 +73,18 @@ The coefficients `(-m choose k)` are those of the binomial series
   `a` to `b` add up to the number `TauCeti.chainCount P (k + 1)` of chains with `k + 1` elements.
 * `TauCeti.sum_sum_numMultichains`: in a finite preorder, the numbers of `m`-step multichains from
   `a` to `b` add up to the number of monotone maps `Fin (m + 1) → P`.
+* `OrderEmbedding.numMultichains_map`: multichain counts are invariant under order embeddings with
+  order-connected range.
+* `TauCeti.natCard_monotone_fin_eq_sum_numMultichains`: in a finite order with `⊥`, the number of
+  monotone maps `Fin m → P` is `∑ x, numMultichains m ⊥ x`.
 * `TauCeti.eval_natCast_zetaPoly`: `Z(a, b; m) = ζ^m(a, b)`, and
   `TauCeti.eval_natCast_zetaPoly_eq_numMultichains`: `Z(a, b; m)` counts `m`-step multichains.
+* `TauCeti.fwdDiff_iter_eval_zetaPoly`: the `k`-th forward difference of `Z(a, b; x)` at `x = 0` is
+  `c_k(a, b)`.
+* `TauCeti.numChains_eq_factorial_mul_stirlingSecond_of_zetaPoly_eq_X_pow`: if `Z(a, b; x) = x ^ n`,
+  then `c_k(a, b) = k! S(n, k)`.
 * `TauCeti.eval_neg_natCast_zetaPoly`: `Z(a, b; -m) = μ^m(a, b)`.
+* `TauCeti.zetaPoly_comp_X_add_one`: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`.
 * `TauCeti.eval_intCast_zetaPoly`: `Z(a, b; n) = ζ^n(a, b)` for every integer `n`.
 
 ## References
@@ -79,10 +93,17 @@ The coefficients `(-m choose k)` are those of the binomial series
   §3.12, Proposition 3.12.1.
 * Counting multichains and chains by their two ends (`TauCeti.sum_sum_numMultichains`,
   `TauCeti.sum_sum_numChains`) is adapted from `card_filter_eq_sum_natCard`, and the statement of
-  `TauCeti.eval_intCast_zetaPoly` from `eval_zetaPolynomial_eq_zetaUnit_zpow`, both in
+  `TauCeti.eval_intCast_zetaPoly` from `eval_zetaPolynomial_eq_zetaUnit_zpow`, and
+  `TauCeti.fwdDiff_iter_eval_zetaPoly` is the analogue for a pair of elements of
+  `fwdDiff_iter_eval_zetaPolynomial`, all in
   `EnumerativeCombinatorics/IncidenceAlgebra/ZetaPolynomial.lean` of
   [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics) by
   Colin Defant (Apache-2.0), commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
+* C. Defant, [*EnumerativeCombinatorics*](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`,
+  `EnumerativeCombinatorics/Poset/Eulerian/EulerianPoset.lean` (`numMultichains_congr`,
+  `numMultichains_succ_eq_sum_Iic`), for the invariance of multichain counts and the count of
+  monotone maps.
 -/
 
 public section
@@ -310,6 +331,31 @@ theorem numMultichains_succ [LocallyFiniteOrder P] (m : ℕ) (a b : P) :
     (Equiv.subtypeEquivRight fun t => by simp [f, Subtype.ext_iff]).trans
       (multichainsSuccFiberEquiv m a b x)
 
+/-- The multichain counts are invariant under order embeddings with order-connected range: such an
+embedding identifies the multichains from `a` to `b` with those from `f a` to `f b`. -/
+theorem _root_.OrderEmbedding.numMultichains_map {Q : Type*} [Preorder Q] (f : P ↪o Q)
+    (hf : (Set.range f).OrdConnected) (m : ℕ) (a b : P) :
+    numMultichains m (f a) (f b) = numMultichains m a b := by
+  rw [numMultichains_def, numMultichains_def]
+  refine (Nat.card_congr <| Equiv.ofBijective (fun t => ⟨f ∘ t.val, f.monotone.comp t.property.1,
+    congrArg f t.property.2.1, congrArg f t.property.2.2⟩) ⟨fun s t hst => Subtype.ext <|
+      f.injective.comp_left (congrArg Subtype.val hst), ?_⟩).symm
+  rintro ⟨u, hu, h0, hm⟩
+  have hmem (i : Fin (m + 1)) : u i ∈ Set.range f :=
+    hf.out (Set.mem_range_self a) (Set.mem_range_self b)
+      ⟨h0 ▸ hu (Fin.zero_le i), hm ▸ hu (Fin.le_last i)⟩
+  obtain ⟨t, rfl⟩ := Set.range_subset_range_iff_exists_comp.1 (Set.range_subset_iff.2 hmem)
+  exact ⟨⟨t, fun i j hij => f.le_iff_le.1 (hu hij), f.injective h0, f.injective hm⟩, rfl⟩
+
+/-- In a finite order with a least element, every monotone map `Fin m → P` is an `m`-step multichain
+from `⊥` to some `x` with its first entry `⊥` removed, so the number of these maps is the sum of the
+multichain counts from `⊥`. -/
+theorem natCard_monotone_fin_eq_sum_numMultichains [OrderBot P] [Fintype P] (m : ℕ) :
+    Nat.card {f : Fin m → P // Monotone f} = ∑ x : P, numMultichains m ⊥ x := by
+  simp_rw [numMultichains_def]
+  rw [← Nat.card_sigma]
+  exact Nat.card_congr (monotoneFinEquivSigma m)
+
 end NumMultichains
 
 section ZetaPoly
@@ -332,13 +378,19 @@ theorem zetaPoly_eq_sum_range {a b : P} {N : ℕ} (hN : #(Icc a b) ≤ N) :
   refine sum_subset (range_mono hN) fun k _ hk => ?_
   rw [numChains_eq_zero_of_card_le (by simpa using hk), Nat.cast_zero, zero_mul]
 
-/-- The value of the zeta polynomial at `r` is `∑_k c_k(a, b) (r choose k)`. -/
-theorem eval_zetaPoly (r : ℚ) (a b : P) :
-    (zetaPoly a b).eval r = ∑ k ∈ range #(Icc a b), Ring.choose r k * numChains k a b := by
-  rw [zetaPoly, eval_finsetSum]
+/-- The value of the zeta polynomial at `r` is `∑_{k < N} c_k(a, b) (r choose k)` for any
+`N ≥ #[a, b]`. -/
+theorem eval_zetaPoly_eq_sum_range (r : ℚ) {a b : P} {N : ℕ} (hN : #(Icc a b) ≤ N) :
+    (zetaPoly a b).eval r = ∑ k ∈ range N, Ring.choose r k * numChains k a b := by
+  rw [zetaPoly_eq_sum_range hN, eval_finsetSum]
   refine sum_congr rfl fun k _ => ?_
   rw [eval_mul, eval_natCast, ← coe_evalRingHom, Ring.map_choose, coe_evalRingHom, eval_X,
     mul_comm]
+
+/-- The value of the zeta polynomial at `r` is `∑_k c_k(a, b) (r choose k)`. -/
+theorem eval_zetaPoly (r : ℚ) (a b : P) :
+    (zetaPoly a b).eval r = ∑ k ∈ range #(Icc a b), Ring.choose r k * numChains k a b :=
+  eval_zetaPoly_eq_sum_range r le_rfl
 
 /-- The zeta polynomial vanishes unless `a ≤ b`. -/
 @[simp]
@@ -482,6 +534,43 @@ theorem eval_natCast_zetaPoly_eq_numMultichains (m : ℕ) (a b : P) :
     (zetaPoly a b).eval (m : ℚ) = numMultichains m a b := by
   classical
   rw [eval_natCast_zetaPoly, zeta_pow_apply]
+
+omit [DecidableLE P] in
+/-- The iterated forward differences of the zeta polynomial at `0` count chains:
+`(Δ^k Z(a, b; ·))(0) = c_k(a, b)`. -/
+theorem fwdDiff_iter_eval_zetaPoly (k : ℕ) (a b : P) :
+    (fwdDiff 1)^[k] (zetaPoly a b).eval 0 = numChains k a b := by
+  classical
+  -- The `k`-th difference of `m ↦ ζ^m` at `0` is `(ζ - 1)^k`.
+  have h := congr($(fwdDiff_addChar_eq (AddChar.toMonoidHomEquiv.symm
+    (powersHom _ (zeta ℚ : IncidenceAlgebra ℚ P))) 0 1 k) a b)
+  simpa [-zsmul_eq_mul, fwdDiff_iter_eq_sum_shift, _root_.sum_apply, eval_natCast_zetaPoly,
+    zeta_sub_one_pow_apply] using h
+
+omit [DecidableLE P] in
+/-- If the zeta polynomial of the pair `a, b` is `X ^ n`, then the number of chains of length `k`
+from `a` to `b` is `k! S(n, k)`, where `S(n, k)` is the Stirling number of the second kind. -/
+theorem numChains_eq_factorial_mul_stirlingSecond_of_zetaPoly_eq_X_pow {a b : P} {n : ℕ}
+    (h : zetaPoly a b = X ^ n) (k : ℕ) :
+    numChains k a b = k.factorial * Nat.stirlingSecond n k := by
+  have hk := fwdDiff_iter_eval_zetaPoly k a b
+  simp_rw [h, eval_pow, eval_X, fwdDiff_iter_pow_apply_zero] at hk
+  exact_mod_cast hk.symm
+
+omit [DecidableLE P] in
+/-- *The zeta polynomial at `x + 1`*: `Z(a, b; x + 1) = ∑_{a ≤ t ≤ b} Z(a, t; x)`. At a natural
+number `m` this sorts the `(m + 1)`-step multichains from `a` to `b` by their entry `t` before
+the last one. -/
+theorem zetaPoly_comp_X_add_one (a b : P) :
+    (zetaPoly a b).comp (X + 1) = ∑ t ∈ Icc a b, zetaPoly a t := by
+  classical
+  refine eq_of_infinite_eval_eq _ _ <|
+    (Set.infinite_range_of_injective (Nat.cast_injective (R := ℚ))).mono ?_
+  rintro _ ⟨m, rfl⟩
+  simp only [Set.mem_ofPred_eq, eval_comp, eval_add, eval_X, eval_one, eval_finsetSum]
+  rw [← Nat.cast_succ, eval_natCast_zetaPoly, pow_succ, IncidenceAlgebra.mul_apply]
+  refine sum_congr rfl fun t ht => ?_
+  rw [zeta_of_le (mem_Icc.1 ht).2, mul_one, eval_natCast_zetaPoly]
 
 omit [DecidableLE P] in
 /-- *Values of the zeta polynomial at the negative integers*: `Z(a, b; -m) = μ^m(a, b)`. For

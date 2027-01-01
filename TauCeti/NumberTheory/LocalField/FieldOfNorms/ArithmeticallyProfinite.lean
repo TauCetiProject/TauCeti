@@ -10,7 +10,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Normal.Embeddings
-import TauCeti.GroupTheory.Index.Supremum
+import TauCeti.GroupTheory.Index.Sup.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -229,11 +229,8 @@ theorem isArithmeticallyProfinite_iff_of_finite_top
   have hrel : L.fixingSubgroup.relIndex M.fixingSubgroup ≠ 0 := by
     rw [relIndex_fixingSubgroup_eq_index_extendScalars hML]
     exact Subgroup.index_ne_zero
-  have : (U ⊔ L.fixingSubgroup).FiniteIndex := by
-    rw [Subgroup.finiteIndex_iff, ← Subgroup.relIndex_mul_index_sup U
-      (fixingSubgroup_antitone hML)]
-    exact mul_ne_zero (mt (Subgroup.relIndex_eq_zero_of_le_left le_sup_right) hrel)
-      Subgroup.index_ne_zero
+  have : (U ⊔ L.fixingSubgroup).FiniteIndex :=
+    Subgroup.finiteIndex_sup_of_relIndex_ne_zero U hrel
   -- Specify the absolute Galois group since L.fixingSubgroup lives in Gal(AlgebraicClosure K/K).
   exact Subgroup.isOpen_of_isClosed_of_finiteIndex _
     (Subgroup.isClosed_sup_of_le_normalizer (isClosed_absoluteUpperRamificationGroup O u)

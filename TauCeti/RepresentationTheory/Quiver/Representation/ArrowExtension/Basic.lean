@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Quiver.Representation.Splitting
 public import Mathlib.CategoryTheory.PathCategory.MorphismProperty
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
+import TauCeti.CategoryTheory.Functor.ReflectsIso.Evaluation
 
 /-!
 # Extensions from arrow maps
@@ -136,16 +137,11 @@ theorem arrowExtensionComplex_g (c : HomArrow M N) :
 /-- Every arrow family gives a short exact sequence of representations. -/
 theorem arrowExtensionComplex_shortExact (c : HomArrow M N) :
     (arrowExtensionComplex M N c).ShortExact := by
-  have h : JointlyReflectIsomorphisms
-      (fun i : Paths Q ↦ (evaluation (Paths Q) (ModuleCat k)).obj i) :=
-    ⟨fun f _ ↦ by
-      have : ∀ i, IsIso (f.app i) := fun i ↦ inferInstanceAs
-        (IsIso (((evaluation (Paths Q) (ModuleCat k)).obj i).map f))
-      exact NatIso.isIso_of_isIso_app f⟩
+  have h := jointlyReflectIsomorphisms_evaluation (Paths Q) (ModuleCat.{t} k)
   have hv (i : Q) : ((arrowExtensionComplex M N c).map
-      ((evaluation (Paths Q) (ModuleCat k)).obj ((Paths.of Q).obj i))).ShortExact := by
+      ((evaluation (Paths Q) (ModuleCat.{t} k)).obj ((Paths.of Q).obj i))).ShortExact := by
     exact (show ((arrowExtensionComplex M N c).map
-        ((evaluation (Paths Q) (ModuleCat k)).obj ((Paths.of Q).obj i))).Splitting from
+        ((evaluation (Paths Q) (ModuleCat.{t} k)).obj ((Paths.of Q).obj i))).Splitting from
       { r := (ModuleCat.ofHom (LinearMap.fst k (vertexSpace k Q N i) (vertexSpace k Q M i)) :
           ModuleCat.of k (vertexSpace k Q N i × vertexSpace k Q M i) ⟶ N.obj i)
         s := (ModuleCat.ofHom (LinearMap.inr k (vertexSpace k Q N i) (vertexSpace k Q M i)) :

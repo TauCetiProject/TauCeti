@@ -86,6 +86,10 @@ inequality on the cross term.
   the standard form along `A` and `B`.
 * `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
   by its conjugate transpose.
+* `Matrix.IsHermitian.star_pow_mulVec_dotProduct_pow_mulVec`: for Hermitian `M`,
+  `⟨M^i x, M^j y⟩ = ⟨x, M^(i+j) y⟩`.
+* `Matrix.star_dotProduct_inv_mul_conjTranspose_mulVec`: the form `u* (C Cᴴ)⁻¹ v` is the
+  standard inner product of `C⁻¹ u` and `C⁻¹ v`, for every square `C`.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
@@ -110,9 +114,14 @@ inequality on the cross term.
 * `Matrix.dotProduct_eq_zero_of_mem_span`, `Matrix.dotProduct_mulVec_eq_zero_of_mem_span`,
   `Matrix.star_dotProduct_eq_zero_of_mem_span`, `Matrix.star_dotProduct_eq_of_sub_mem_span`:
   orthogonality to a set extends to its span.
+* `Matrix.star_dotProduct_eq_zero_of_mem_sup_span`: orthogonality to a submodule `K` and to a set
+  `s` extends to `K ⊔ span R s`.
 * `RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span`: if the pairing of `J` vanishes on
   `s × t`, the pairing of `J.map f` vanishes on the spans of their images under a ring
   homomorphism `f` commuting with `star`.
+* `RingHom.map_star_dotProduct_map_rat_mulVec`: a ring homomorphism `σ : R →+* S` carries the
+  sesquilinear pairing of a rational matrix `Q` to the pairing on the `(star ∘ σ ∘ star)`-twist
+  and `σ`-twist.
 * `TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero`: over a field in which `2 ≠ 0`,
   every unit vector in a space of dimension at least two has an orthogonal unit vector.
 * `Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le`: over a strictly linearly
@@ -120,6 +129,8 @@ inequality on the cross term.
 * `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: over a strictly linearly
   ordered commutative ring, two vectors of squared length two with integral dot product, neither
   equal nor opposite, have dot product `-1`, `0` or `1`.
+* `Matrix.IsSymm.dotProduct_col`: the dot product with a column of a symmetric matrix is an entry
+  of the matrix-vector product.
 * `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: over a linearly ordered field, a
   nonpositive symmetric form at `z` becomes negative after a small push of `z` at a coordinate
   where `M *ᵥ z` is negative.
@@ -129,6 +140,8 @@ inequality on the cross term.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are
   `2 |ι|` of them and they sum to zero.
+* `TauCeti.exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two`: the integral vectors
+  of norm two are `eₐ - e_b`, `eₐ + e_b` and `-(eₐ + e_b)`, for `a ≠ b`.
 
 ## References
 
@@ -182,6 +195,12 @@ theorem Matrix.dotProduct_smul_transpose_mul_self_mulVec {m n R : Type*} [Fintyp
     v ⬝ᵥ (a • (Xᵀ * X)) *ᵥ v = a * ∑ i, (X *ᵥ v) i ^ 2 := by
   rw [smul_mulVec, dotProduct_smul, ← mulVec_mulVec, dotProduct_transpose_mulVec]
   simp [dotProduct, sq]
+
+/-- The dot product of `v` with a column of a symmetric matrix `A` is the corresponding entry of
+`A *ᵥ v`. -/
+theorem Matrix.IsSymm.dotProduct_col {n R : Type*} [Fintype n] [NonUnitalCommSemiring R]
+    {A : Matrix n n R} (hA : A.IsSymm) (v : n → R) (k : n) : v ⬝ᵥ A.col k = (A *ᵥ v) k := by
+  rw [dotProduct_comm, ← row_transpose, hA.eq, mulVec_apply]
 
 /-! ### Sesquilinear and star identities -/
 
@@ -284,6 +303,21 @@ theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
     [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
     star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
   rw [star_mulVec, ← dotProduct_mulVec]
+
+/-- For a Hermitian matrix, powers on opposite sides of the dot product combine
+into a single power on the right. -/
+theorem Matrix.IsHermitian.star_pow_mulVec_dotProduct_pow_mulVec {ι R : Type*}
+    [Fintype ι] [DecidableEq ι] [Semiring R] [StarRing R]
+    {M : Matrix ι ι R} (hM : M.IsHermitian) (x y : ι → R) (i j : ℕ) :
+    star (M ^ i *ᵥ x) ⬝ᵥ (M ^ j *ᵥ y) = star x ⬝ᵥ (M ^ (i + j) *ᵥ y) := by
+  rw [star_mulVec_dotProduct, (hM.pow i).eq, mulVec_mulVec, ← pow_add]
+
+/-- The form `u* (C Cᴴ)⁻¹ v` is the standard inner product of `C⁻¹ u` and `C⁻¹ v`. This holds for
+every `C`, with `C⁻¹ = 0` when `C` is singular. -/
+theorem Matrix.star_dotProduct_inv_mul_conjTranspose_mulVec {n α : Type*} [Fintype n]
+    [DecidableEq n] [CommRing α] [StarRing α] (C : Matrix n n α) (u v : n → α) :
+    star u ⬝ᵥ ((C * Cᴴ)⁻¹ *ᵥ v) = star (C⁻¹ *ᵥ u) ⬝ᵥ (C⁻¹ *ᵥ v) := by
+  rw [mul_inv_rev, ← conjTranspose_nonsing_inv, ← mulVec_mulVec, star_mulVec_dotProduct]
 
 /-- If `Sᴴ * G₁ = G₂ * T`, then `T` is the right adjoint of `S` between the sesquilinear forms of
 `G₁` and `G₂`: `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`. -/
@@ -453,6 +487,15 @@ theorem Matrix.star_dotProduct_eq_zero_of_mem_span {n R : Type*} [Fintype n] [Co
   | add x y _ _ hx hy => simp [add_dotProduct, hx, hy]
   | smul c x _ hx => simp [star_smul, smul_dotProduct, hx]
 
+/-- If `star v ⬝ᵥ w = 0` for every `v` in a submodule `K` and for every `v` in a set `s`, then
+`star u ⬝ᵥ w = 0` for every `u` in the sum of `K` and the span of `s`. -/
+theorem Matrix.star_dotProduct_eq_zero_of_mem_sup_span {n R : Type*} [Fintype n] [CommSemiring R]
+    [StarRing R] {K : Submodule R (n → R)} {s : Set (n → R)} {w u : n → R}
+    (hK : ∀ v ∈ K, star v ⬝ᵥ w = 0) (hs : ∀ v ∈ s, star v ⬝ᵥ w = 0)
+    (hu : u ∈ K ⊔ Submodule.span R s) : star u ⬝ᵥ w = 0 := by
+  rw [← Submodule.span_eq K, ← Submodule.span_union] at hu
+  exact star_dotProduct_eq_zero_of_mem_span (Set.forall_mem_union.2 ⟨hK, hs⟩) hu
+
 /-- If `w` is orthogonal to every element of `s`, then `star u ⬝ᵥ w` takes the same value at any
 two vectors `u` and `u'` that differ by an element of the span of `s`. -/
 theorem Matrix.star_dotProduct_eq_of_sub_mem_span {n R : Type*} [Fintype n] [CommRing R]
@@ -527,6 +570,14 @@ theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R 
         dotProduct_sq_le_dotProduct_self_mul_dotProduct_self v u
     _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
     _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
+
+/-- Two vectors are equal if their dot product equals both squared lengths. -/
+theorem Matrix.eq_of_dotProduct_eq_self {I R : Type*} [Fintype I] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {v w : I → R} {a : R} (hv : v ⬝ᵥ v = a) (hw : w ⬝ᵥ w = a)
+    (h : v ⬝ᵥ w = a) : v = w := by
+  apply sub_eq_zero.mp
+  rw [← dotProduct_self_eq_zero, sub_dotProduct, dotProduct_sub, dotProduct_sub,
+    dotProduct_comm w v, hv, hw, h, sub_self]
 
 /-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
 have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`
@@ -633,6 +684,25 @@ theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} 
   rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
   simp only [sq]
 
+/-- **An integral vector of norm two is `eₐ - e_b`, `eₐ + e_b` or `-(eₐ + e_b)`**, for distinct `a`
+and `b`. -/
+theorem exists_eq_single_sub_or_add_or_neg_add_of_dotProduct_self_eq_two {v : ι → ℤ}
+    (hv : v ⬝ᵥ v = 2) :
+    ∃ a b, a ≠ b ∧ (v = Pi.single a 1 - Pi.single b 1 ∨ v = Pi.single a 1 + Pi.single b 1 ∨
+      v = -(Pi.single a 1 + Pi.single b 1)) := by
+  have h : ((Finsupp.equivFunOnFinite.symm v).sum fun _ c ↦ c ^ 2) = 2 := by
+    rw [Finsupp.sum_fintype _ _ fun _ ↦ zero_pow two_ne_zero, ← hv]
+    simp [dotProduct, sq]
+  obtain ⟨a, b, hab, c, d, hcd⟩ := finsuppSum_sq_eq_two_iff.mp h
+  have hv' : v = Pi.single a (c : ℤ) + Pi.single b (d : ℤ) := by
+    simpa only [← DFunLike.coe_fn_eq, Finsupp.coe_equivFunOnFinite_symm, FunLike.coe_add,
+      Finsupp.coe_single] using hcd
+  rcases Int.units_eq_one_or c with rfl | rfl <;> rcases Int.units_eq_one_or d with rfl | rfl
+  · exact ⟨a, b, hab, .inr (.inl (by simpa using hv'))⟩
+  · exact ⟨a, b, hab, .inl (by simpa [Pi.single_neg, sub_eq_add_neg] using hv')⟩
+  · exact ⟨b, a, hab.symm, .inl (by simpa [Pi.single_neg, sub_eq_add_neg, add_comm] using hv')⟩
+  · exact ⟨a, b, hab, .inr (.inr (by simpa [Pi.single_neg, add_comm] using hv'))⟩
+
 /-- **A vector with integral coordinates and norm one is `±eₐ`**, in any ring of characteristic
 zero: its coordinates form an integral vector of norm one, a signed coordinate vector. -/
 theorem exists_eq_single_or_eq_neg_single_of_dotProduct_self_eq_one {R : Type*} [Ring R]
@@ -709,3 +779,22 @@ theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_apply_eq_one_apply {R κ�
         simp [fromBlocks_mulVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
 
 end Matrix
+
+namespace RingHom
+
+/-- A ring homomorphism `σ : R →+* S` between commutative `ℚ`-algebras with star carries the
+sesquilinear pairing `star u ⬝ᵥ (Q.map (algebraMap ℚ R) *ᵥ v)` of a rational matrix `Q` to the
+pairing of `Q.map (algebraMap ℚ S)` on the `(star ∘ σ ∘ star)`-twist of `u` and the `σ`-twist
+of `v`. -/
+theorem map_star_dotProduct_map_rat_mulVec {m n R S : Type*} [Fintype m] [Fintype n]
+    [CommSemiring R] [StarRing R] [Algebra ℚ R] [CommSemiring S] [StarRing S] [Algebra ℚ S]
+    (σ : R →+* S) (Q : Matrix m n ℚ) (u : m → R) (v : n → R) :
+    σ (star u ⬝ᵥ (Q.map (algebraMap ℚ R) *ᵥ v)) =
+      star (((starRingEnd S).comp σ).comp (starRingEnd R) ∘ u) ⬝ᵥ
+        (Q.map (algebraMap ℚ S) *ᵥ (σ ∘ v)) := by
+  rw [σ.map_dotProduct_mulVec, Matrix.map_map]
+  congr 1
+  · ext i; simp [starRingEnd_apply]
+  · congr 1; ext i j; exact σ.map_rat_algebraMap (Q i j)
+
+end RingHom

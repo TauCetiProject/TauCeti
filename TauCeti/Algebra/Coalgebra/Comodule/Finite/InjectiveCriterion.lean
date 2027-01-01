@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
-import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
+import TauCeti.Algebra.Coalgebra.Subcomodule.Goursat
 import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 import TauCeti.Algebra.Coalgebra.Subcomodule.Noetherian
 
@@ -144,7 +144,7 @@ private theorem exists_comp_eq_of_forall_finite {X : Type w} [AddCommGroup X] [M
       obtain ⟨x, hx⟩ := Comodule.Hom.mem_range.1 ha
       simp only [he, Prod.mk.injEq] at hx
       rw [← hx.2, hi (hx.1.trans (map_zero i).symm), map_zero])
-  -- The maximal graph `Γ` projects isomorphically onto `Y`.
+  -- The maximal graph `Γ` projects bijectively onto `Y`, so it is the graph of a morphism.
   let q : Comodule.Hom k C Γ Y := Comodule.prodFst.comp Γ.subtype
   have hq (x : Γ) : q x = x.val.1 := by
     simp only [q, Comodule.Hom.comp_apply, Subcomodule.subtype_apply, Comodule.prodFst_apply]
@@ -153,12 +153,10 @@ private theorem exists_comp_eq_of_forall_finite {X : Type w} [AddCommGroup X] [M
   have hqbij : Function.Bijective q := ⟨hqinj, fun y ↦ by
     obtain ⟨a, ha⟩ := exists_mem_of_maximal hJ hΓ.prop (fun _ h h' ↦ hΓ.le_of_ge h h') y
     exact ⟨⟨(y, a), ha⟩, hq _⟩⟩
-  refine ⟨(Comodule.prodSnd.comp Γ.subtype).comp (q.inverse hqbij), Comodule.Hom.ext fun x ↦ ?_⟩
-  have hx : e x ∈ Γ := hΓe (Comodule.Hom.mem_range.2 ⟨x, rfl⟩)
-  have hqx : q ⟨e x, hx⟩ = i x := (hq _).trans (congrArg Prod.fst (he x))
-  have hs : q.inverse hqbij (i x) = ⟨e x, hx⟩ := by
-    rw [← hqx, Comodule.Hom.inverse_apply_apply]
-  simp only [Comodule.Hom.comp_apply, hs, he, Subcomodule.subtype_apply, Comodule.prodSnd_apply]
+  obtain ⟨g, hg⟩ := Subcomodule.exists_hom_forall_mem_iff hqbij
+  refine ⟨g, Comodule.Hom.ext fun x ↦ ?_⟩
+  have hx := (hg (e x)).mp (hΓe (Comodule.Hom.mem_range.2 ⟨x, rfl⟩))
+  rwa [he] at hx
 
 end Graph
 

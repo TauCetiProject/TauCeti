@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.Algebra.Module.LinearMap.End
 import Mathlib.RingTheory.Algebraic.Basic
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Integer divisors in domains algebraic over `ℤ`
@@ -24,7 +24,7 @@ products of all finite subfamilies vanishes. The same holds coordinatewise in a 
 This is the last step of Habiro's evaluation uniqueness theorem for cyclotomic completions.
 For the same reason, in any commutative ring, a non-zero-divisor algebraic over `ℤ` acts
 injectively through any ring homomorphism to the endomorphisms of a module without additive
-torsion.
+torsion. In particular an action of `R` on such a module is faithful, unless the module is zero.
 
 ## Main results
 
@@ -35,6 +35,8 @@ torsion.
 * `RingHom.injective_apply_of_mem_nonZeroDivisors`: a ring homomorphism from a commutative ring
   to the endomorphisms of a module without additive torsion sends non-zero-divisors algebraic over
   `ℤ` to injective maps, as they divide nonzero integers.
+* `RingHom.action_injective`: an action of a domain algebraic over `ℤ` on a nonzero module without
+  additive torsion is faithful.
 
 ## References
 
@@ -126,5 +128,15 @@ theorem injective_apply_of_mem_nonZeroDivisors {R S M : Type*} [CommRing R] [Sem
   have h : c • x = 0 := by
     rw [← intCast_apply_eq_smul (F := Module.End S M), ← key, mul_apply_eq_comp, hx, map_zero]
   exact (IsAddTorsionFree.zsmul_eq_zero_iff_right hc0).1 h
+
+/-- **An action of a domain algebraic over `ℤ` is faithful** on a nonzero module without additive
+torsion. -/
+theorem action_injective {R S M : Type*} [CommRing R] [IsDomain R] [Algebra.IsAlgebraic ℤ R]
+    [Semiring S] [AddCommGroup M] [Module S M] [IsAddTorsionFree M] [Nontrivial M]
+    (F : R →+* Module.End S M) : Function.Injective F := by
+  refine (injective_iff_map_eq_zero F).2 fun a ha ↦ by_contra fun h0 ↦ ?_
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  exact hx (F.injective_apply_of_mem_nonZeroDivisors (Algebra.IsAlgebraic.isAlgebraic a)
+    (mem_nonZeroDivisors_of_ne_zero h0) (by rw [ha, LinearMap.zero_apply, LinearMap.zero_apply]))
 
 end RingHom

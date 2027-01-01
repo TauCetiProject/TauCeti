@@ -8,7 +8,11 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.AlgebraicGeometry.Scheme.Basic
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Rational points of a scheme over a base
@@ -45,6 +49,10 @@ fields and global functions over a field.
 * `left_apply_eq_iff_comp_eq`: two sections, as morphisms from the unit of `Over S`, meet at a point
   of `S` exactly when they agree over its residue field; over a field, sections which meet are equal
   (`left_apply_eq_iff_eq`).
+* `eq_iff_forall_left_apply_eq`: sections over a reduced base are equal exactly when they
+  meet everywhere.
+* `left_apply_eq_iff_of_isPullback`: a section of a base change meets the base change of a section
+  `y` at a point exactly when its image in the original scheme lies on `y`.
 * `disjoint_range_left_iff`: two sections have disjoint images exactly when they meet nowhere.
 * `isClosed_singleton_of_section`: over `Spec K`, the section gives a closed point of `X`.
 * `appTop_bijective_of_section`: if moreover `X` is integral and universally closed over `Spec K`,
@@ -53,6 +61,8 @@ fields and global functions over a field.
   makes `Γ(X, ⊤)` a field, and evaluation at the point is a retraction of `f.appTop`.
 * `exists_section_of_residueDegree_eq_one`: conversely, over `Spec K`, any point of residue
   degree one is the image of a `K`-rational section.
+* `AlgebraicGeometry.Scheme.Hom.appTop_subschemeι_ker_fromSpecResidueField_surjective`: every
+  global function on the closed subscheme of a point of residue degree one extends to `X`.
 
 The divisor-level consequences live in `TauCeti.AlgebraicGeometry.RationalPoint.Degree`, which
 keeps the results here independent of Weil divisor theory. They are the geometric source of the
@@ -309,6 +319,41 @@ theorem left_apply_eq_iff_comp_eq (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
     exact h.trans (iff_of_eq (congrArg₂ (· = ·) (congrArg x.left hp) (congrArg y.left hp)))
   exact h.symm.trans ⟨fun h ↦ Over.OverMorphism.ext h, fun h ↦ congrArg (·.left) h⟩
 
+/-- **Sections over a reduced base are determined by their values at points.** -/
+theorem eq_iff_forall_left_apply_eq [IsReduced S] {x y : 𝟙_ (Over S) ⟶ G} :
+    x = y ↔ ∀ s : S, x.left s = y.left s := by
+  refine ⟨fun h _ ↦ by rw [h], fun h ↦ ?_⟩
+  -- `x.left` and `y.left` start at `(𝟙_ (Over S)).left`, which is `S` by definition of the slice
+  -- category
+  exact Over.OverMorphism.ext (ext_of_forall_fromSpecResidueField_eq (X := S) fun s ↦
+    congrArg Over.Hom.left ((left_apply_eq_iff_comp_eq x y s).mp (h s)))
+
+/-- **A section of a base change meets a base-changed section where its image does.** Let `G'` be
+the base change of `G` along `f : S' ⟶ S`, with projection `g`, and let the section `y'` of `G'` lie
+over the section `y` of `G`. Then a section `x` of `G'` meets `y'` at a point `s'` of `S'` exactly
+when `g` sends `x s'` to `y (f s')`. -/
+theorem left_apply_eq_iff_of_isPullback {S' : Scheme.{u}} {G' : Over S'} {f : S' ⟶ S}
+    {g : G'.left ⟶ G.left} (hg : IsPullback g G'.hom G.hom f) (x : 𝟙_ (Over S') ⟶ G')
+    {y' : 𝟙_ (Over S') ⟶ G'} {y : 𝟙_ (Over S) ⟶ G} (hy : y'.left ≫ g = f ≫ y.left) (s' : S') :
+    x.left s' = y'.left s' ↔ g (x.left s') = y.left (f s') := by
+  have hy' : g (y'.left s') = y.left (f s') := by
+    -- `y'.left` starts at `(𝟙_ (Over S')).left`, which is `S'` by definition of the slice category
+    exact congrArg (fun k : S' ⟶ G.left ↦ k s') hy
+  refine ⟨fun h ↦ by rw [h, hy'], fun h ↦ ?_⟩
+  -- the restriction `a` of `x` to `Spec κ(s')`, mapped to `G`, is the restriction of `y`
+  let a := S'.fromSpecResidueField s' ≫ x.left ≫ g
+  obtain ⟨p⟩ : Nonempty (Spec (S'.residueField s')) := inferInstance
+  have hp : a p = g (x.left s') := by
+    simp only [a, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
+  have ha : a ≫ G.hom = S'.fromSpecResidueField s' ≫ f := by simp [a, hg.w]
+  have hGh : G.hom (a p) = f s' := by
+    rw [hp, h, section_apply (Over.w y)]
+  have key : a = (S'.fromSpecResidueField s' ≫ f) ≫ y.left :=
+    ((eq_comp_comp_iff_of_section (Over.w y) a p).mpr
+      (hp.trans (h.trans (congrArg y.left hGh.symm)))).trans (congrArg (· ≫ y.left) ha)
+  rw [left_apply_eq_iff_comp_eq]
+  exact Over.hom_ext_of_isPullback hg (by simpa [a, hy] using key)
+
 /-- Two sections meet at `s` exactly when their images under a monomorphism over `S` do. -/
 theorem comp_left_apply_eq_iff_of_mono (f : G ⟶ H) [Mono f] (x y : 𝟙_ (Over S) ⟶ G) (s : S) :
     (x ≫ f).left s = (y ≫ f).left s ↔ x.left s = y.left s := by
@@ -444,3 +489,18 @@ end OverField
 end AlgebraicGeometry
 
 end TauCeti
+
+/-- Let `x` be a point of residue degree one of a scheme `X` over a field. Every global function on
+the closed subscheme of `X` cut out by the ideal of `x` is the restriction of a global function on
+`X`. -/
+theorem AlgebraicGeometry.Scheme.Hom.appTop_subschemeι_ker_fromSpecResidueField_surjective
+    {K : Type*} [Field K] {X : Scheme} (f : X ⟶ Spec (.of K)) {x : X} (hx : f.residueDegree x = 1) :
+    Function.Surjective (X.fromSpecResidueField x).ker.subschemeι.appTop := by
+  have := (f.isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one x).mpr hx
+  -- The structure morphism gives a retraction `r` of the inclusion of `x`.
+  let r := f ≫ inv (X.fromSpecResidueField x ≫ f)
+  have hr : X.fromSpecResidueField x ≫ r = 𝟙 _ := by
+    rw [← Category.assoc, IsIso.hom_inv_id]
+  have := isClosedImmersion_of_comp_eq_id r _ hr
+  exact (X.fromSpecResidueField x).ker_subschemeι_appTop_surjective
+    (Scheme.Hom.leftInverse_appTop_of_comp_eq_id hr).surjective

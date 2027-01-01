@@ -20,6 +20,11 @@ the relation on `X` is not the graph of a map. For a middle form with a negative
 exchanging the negative coordinates between the two copies turns this relation into an
 isotropic subspace for the double of the corresponding positive form.
 
+The reduced relation, its invariance under automorphisms acting trivially on `Aᗮ/A` and its
+isotropy hold over any commutative ring. Isotropy is the exact case of a congruence between the
+links of two automorphisms (`LinearMap.doubled_mem_of_mem_isometryLink`). The dimension count, the
+equality of the relation with its own orthogonal and the isometry need a field.
+
 This construction and coordinate exchange are used for Bessel links in lsernau/grh-lean,
 revision `72fead1`, `grh/src/New/Spanning/Unfolding/Link.lean` (`New.Filling.linkIsometry`).
 -/
@@ -30,7 +35,9 @@ open Module Submodule
 
 namespace LinearMap
 
-variable {K V X : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup X] [Module K X]
+section CommRing
+
+variable {K V X : Type*} [CommRing K] [AddCommGroup V] [Module K V] [AddCommGroup X] [Module K X]
   {σ : K →+* K} {B : V →ₛₗ[σ] V →ₗ[K] K} {A : Submodule K V}
 
 /-- The map sending a vector in both orthogonal complements to the two reduced coordinates. -/
@@ -84,15 +91,33 @@ theorem isometryLink_trans_eq (B : V →ₛₗ[σ] V →ₗ[K] K) (r : A.orthogo
     let y' : A.orthogonalBilin B := ⟨b y, (hb y).2 y.property⟩
     exact ⟨x', y', by rw [hx, hxy], Prod.ext (hra x' x hx) (hrb y y' rfl).symm⟩
 
+/-- **Congruence of links.** Let `r` carry `B` to the form `C`. If the values of `B` before and
+after applying `e` to the first argument and `e'` to the second always differ by an element of `S`,
+then the double of `C` pairs the link of `e` with the link of `e'` into `S`. For example, `S` can be
+an ideal of `K`, or a lattice in `K`. -/
+theorem doubled_mem_of_mem_isometryLink (B : V →ₛₗ[σ] V →ₗ[K] K)
+    (r : A.orthogonalBilin B →ₗ[K] X) {e e' : V ≃ₗ[K] V} {C : X →ₛₗ[σ] X →ₗ[K] K}
+    (hr : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) {S : Set K}
+    (h : ∀ x y, B x y - B (e x) (e' y) ∈ S) {z w : X × X}
+    (hz : z ∈ B.isometryLink A r e) (hw : w ∈ B.isometryLink A r e') :
+    C.doubled z w ∈ S := by
+  obtain ⟨x, y, hxy, rfl⟩ := (B.mem_isometryLink_iff A r e).1 hz
+  obtain ⟨u, v, huv, rfl⟩ := (B.mem_isometryLink_iff A r e').1 hw
+  simpa only [doubled_apply, hr x u, hr y v, ← hxy, ← huv] using h x u
+
 /-- A form-preserving reduction takes the graph of an isometry to an isotropic relation. -/
 theorem isometryLink_le_orthogonalBilin_doubled (B : V →ₛₗ[σ] V →ₗ[K] K)
     (r : A.orthogonalBilin B →ₗ[K] X) (g : B.isometryGroup) {C : X →ₛₗ[σ] X →ₗ[K] K}
     (hr : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) :
-    B.isometryLink A r g.val ≤ (B.isometryLink A r g.val).orthogonalBilin C.doubled := by
-  intro z hz w hw
-  obtain ⟨x, y, hxy, rfl⟩ := (B.mem_isometryLink_iff A r g.val).1 hz
-  obtain ⟨u, v, huv, rfl⟩ := (B.mem_isometryLink_iff A r g.val).1 hw
-  simp only [doubled_apply, hr u x, hr v y, ← hxy, ← huv, B.isometryGroup_map_app, sub_self]
+    B.isometryLink A r g.val ≤ (B.isometryLink A r g.val).orthogonalBilin C.doubled :=
+  fun _ hz _ hw ↦ B.doubled_mem_of_mem_isometryLink r hr (S := {0})
+    (fun x y ↦ sub_eq_zero.2 (B.isometryGroup_map_app g x y).symm) hw hz
+
+end CommRing
+
+section Field
+
+variable {K V X : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup X] [Module K X]
 
 /-- For a left-separating form `B` and an isotropic subspace `A`, if `r` realizes `Aᗮ/A`
 as `X`, the link has dimension `finrank K X`. -/
@@ -136,6 +161,24 @@ theorem finrank_isometryLink [FiniteDimensional K V] {τ : K ≃+* K}
   rw [hc] at he
   dsimp only [D, E] at hd hl
   -- The dimension of the intersection `E` cancels between the source and kernel dimensions.
+  omega
+
+/-- **The link is a Lagrangian.** For a left-separating form `B` and an isotropic subspace `A`, if
+`r` realizes `Aᗮ/A` as `X` and carries `B` to the form `C`, the link is its own orthogonal for the
+double of `C`. -/
+theorem isometryLink_eq_orthogonalBilin_doubled [FiniteDimensional K V] {τ : K ≃+* K}
+    (B : V →ₛₗ[τ.toRingHom] V →ₗ[K] K) {A : Submodule K V}
+    (r : A.orthogonalBilin B →ₗ[K] X) (g : B.isometryGroup) {C : X →ₛₗ[τ.toRingHom] X →ₗ[K] K}
+    (hB : B.SeparatingLeft) (hA : A ≤ A.orthogonalBilin B) (hr : Function.Surjective r)
+    (hker : r.ker = A.comap (A.orthogonalBilin B).subtype)
+    (hform : ∀ x y : A.orthogonalBilin B, C (r x) (r y) = B x y) :
+    B.isometryLink A r g.val = (B.isometryLink A r g.val).orthogonalBilin C.doubled := by
+  have : FiniteDimensional K X := FiniteDimensional.of_surjective r hr
+  refine eq_of_le_of_finrank_eq (B.isometryLink_le_orthogonalBilin_doubled r g hform) ?_
+  have h := (B.isometryLink A r g.val).finrank_add_finrank_orthogonalBilin
+    (C.separatingLeft_doubled_iff.2 (hB.of_orthogonalBilin_reduction hr hker.ge hform))
+  rw [finrank_prod, B.finrank_isometryLink r g hB hA hr hker] at h
+  rw [B.finrank_isometryLink r g hB hA hr hker]
   omega
 
 /-- When the middle form is the difference of two forms with anisotropic sum, exchange the
@@ -190,5 +233,7 @@ theorem existsUnique_isometry_of_isometryLink [FiniteDimensional K V] {τ : K �
     obtain ⟨x, rfl⟩ := e.surjective z
     rw [mem_map, hv x.1 x.2]
     exact (mem_graph_iff _ _).trans eq_comm
+
+end Field
 
 end LinearMap

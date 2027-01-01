@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Data.Set.Lattice.Order
 import Mathlib.GroupTheory.Coset.Basic
@@ -36,6 +37,9 @@ The kernel of an equivariant group homomorphism has twisted conjugation endomorp
 * `MonoidHom.range_comp_of_surjective`: precomposition with a surjection preserves the range.
 * `MonoidHom.range_le_comap_range_of_comp_eq`: in a commutative square, the range of one side is
   carried into the range of the opposite side.
+* `MonoidHom.range_eq_comap_range_of_comp_eq`: if moreover the map between the targets is injective
+  and the map between the sources is surjective, the range of one side is the preimage of the range
+  of the opposite side.
 * `MonoidHom.ker_le_comap_ker_of_comp_eq`: in a commutative square, the kernel of one side is
   carried into the kernel of the opposite side.
 * `MonoidHom.existsUnique_map_eq_and_zpow_eq_of_bijective_ker_zpow`: for a commutative source group,
@@ -76,10 +80,14 @@ The kernel of an equivariant group homomorphism has twisted conjugation endomorp
   isomorphism `N ≃* g.range` sending `f c` to `g c`.
 * `MonoidHom.extend_subtype_comp_mul_of_mem_map_ker`: extending `f ∘ red` from a subgroup `H ≤ G`
   by zero is right-invariant under `red.ker.map H.subtype`.
+* `MonoidHom.preimage_image_eq_mul_ker`, `AddMonoidHom.preimage_image_eq_add_ker`: the preimage of
+  the image of a set is its product with the kernel.
 * `Subgroup.sup_hom_ext`: homomorphisms out of a join are determined by their restrictions.
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace MonoidHom
 
@@ -136,6 +144,18 @@ theorem range_le_comap_range_of_comp_eq {H G' H' : Type*} [Group H] [Group G'] [
     d.range ≤ d'.range.comap f₁ := by
   rintro _ ⟨a, rfl⟩
   exact ⟨f₀ a, (DFunLike.congr_fun h a).symm⟩
+
+/-- In a commutative square `f₁ ∘ d = d' ∘ f₀` of group homomorphisms with `f₁` injective and `f₀`
+surjective, the range of `d` is the preimage under `f₁` of the range of `d'`. -/
+@[to_additive /-- In a commutative square `f₁ ∘ d = d' ∘ f₀` of additive group homomorphisms with
+`f₁` injective and `f₀` surjective, the range of `d` is the preimage under `f₁` of the range of
+`d'`. -/]
+theorem range_eq_comap_range_of_comp_eq {H G' H' : Type*} [Group H] [Group G'] [Group H']
+    {d : G →* H} {d' : G' →* H'} {f₀ : G →* G'} {f₁ : H →* H'} (h : f₁.comp d = d'.comp f₀)
+    (h₁ : Function.Injective f₁) (h₀ : Function.Surjective f₀) :
+    d.range = d'.range.comap f₁ := by
+  rw [← range_comp_of_surjective d' f₀ h₀, ← h, range_comp,
+    Subgroup.comap_map_eq_self_of_injective h₁]
 
 /-- In a commutative square `f₁ ∘ d = d' ∘ f₀` of monoid homomorphisms out of the groups `G` and
 `G'`, `f₀` carries the kernel of `d` into the kernel of `d'`; this is what makes the square restrict
@@ -456,3 +476,17 @@ theorem MonoidHom.mem_ker_evalMonoidHom {ι : Type*} {M : ι → Type*} [∀ i, 
 theorem Units.mem_ker_map {M N : Type*} [Monoid M] [Monoid N] {f : M →* N} {u : Mˣ} :
     u ∈ (Units.map f).ker ↔ f u = 1 := by
   rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one]
+
+/-- The preimage of the image of a set under a group homomorphism is the product of the set with
+the kernel. -/
+@[to_additive /-- The preimage of the image of a set under a homomorphism of additive groups is the
+sum of the set with the kernel. -/]
+theorem MonoidHom.preimage_image_eq_mul_ker {G H : Type*} [Group G] [Group H] (f : G →* H)
+    (s : Set G) : f ⁻¹' (f '' s) = s * (f.ker : Set G) := by
+  ext x
+  simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
+  constructor
+  · rintro ⟨a, ha, hax⟩
+    exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel], mul_inv_cancel_left a x⟩
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩

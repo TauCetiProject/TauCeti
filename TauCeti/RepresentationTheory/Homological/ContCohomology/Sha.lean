@@ -37,9 +37,8 @@ outside `S` is the case of the family of completions `K_v` indexed by `{v // v �
   `TauCeti.ContinuousCohomology.tateShafarevich_notMem_empty`: `Shaⁿ_S ⊆ Shaⁿ_T` for `S ⊆ T`, and
   `Shaⁿ_∅ = Shaⁿ`.
 * `TauCeti.ContinuousCohomology.resMap_mem_tateShafarevich`: restriction `Hⁿ(G_K, A) → Hⁿ(G_L, A)`
-  maps the kernel over `K` into the kernel over `L`.
-* `TauCeti.ContinuousCohomology.coeffMap_mem_tateShafarevich`: a map of coefficients maps the kernel
-  into the kernel.
+  maps the kernel over `K` into the kernel over `L`. For representations over any ring of scalars
+  this is `TauCeti.ContinuousCohomology.resMap_resMap_absoluteGaloisGroup_map_eq_zero`.
 
 ## References
 
@@ -61,10 +60,11 @@ universe u w
 
 /-- **Localization in two steps.** For field homomorphisms `K → L → M`, a class of `Hⁿ(G_K, A)` has
 zero image in `Hⁿ(G_M, A)` exactly when its image in `Hⁿ(G_L, A)` has zero image in
-`Hⁿ(G_M, A)`. -/
+`Hⁿ(G_M, A)`. Here `A` is a representation over any ring of scalars. -/
 theorem resMap_absoluteGaloisGroup_map_eq_zero_iff {K L M : Type u} [Field K] [Field L] [Field M]
     {f : K →+* L} {g : L →+* M} {i : K →+* M} (h : g.comp f = i)
-    (A : TopRep.{max u w} ℤ (Field.absoluteGaloisGroup K)) {n : ℕ} (x : continuousCohomology n A) :
+    {R : Type*} [Ring R] [TopologicalSpace R]
+    (A : TopRep.{max u w} R (Field.absoluteGaloisGroup K)) {n : ℕ} (x : continuousCohomology n A) :
     (resMap (Field.absoluteGaloisGroup.map i) (𝟙 _) n).hom x = 0 ↔
       (resMap (Field.absoluteGaloisGroup.map g) (𝟙 _) n).hom
         ((resMap (Field.absoluteGaloisGroup.map f) (𝟙 (TopRep.res
@@ -138,9 +138,31 @@ theorem tateShafarevich_notMem_empty :
   tateShafarevich_eq_of_algEquiv A n (Equiv.subtypeUnivEquiv Set.notMem_empty)
     fun _ ↦ AlgEquiv.refl
 
-/-! ### Restriction to an extension of the base field, and change of coefficients -/
+/-! ### Restriction to an extension of the base field -/
 
 variable {E A n}
+
+/-- **Restriction preserves vanishing over a family of extensions**, over any ring of scalars. Let
+`L/K` be a field extension with families of extensions `E v` of `K` and `F w` of `L`, such that for
+every `w` the map `K → L → F w` factors through some `E v`. If a class of `Hⁿ(G_K, B)` vanishes over
+every `E v`, then its restriction to `Hⁿ(G_L, B)` vanishes over every `F w`. For representations
+over `ℤ` this is `resMap_mem_tateShafarevich`. -/
+theorem resMap_resMap_absoluteGaloisGroup_map_eq_zero {L : Type u} [Field L] [Algebra K L]
+    {W : Type*} (F : W → Type u) [∀ w, Field (F w)] [∀ w, Algebra L (F w)]
+    (h : ∀ w, ∃ (v : V) (j : E v →+* F w),
+      j.comp (algebraMap K (E v)) = (algebraMap L (F w)).comp (algebraMap K L))
+    {R : Type*} [Ring R] [TopologicalSpace R]
+    {B : TopRep.{max u w} R (Field.absoluteGaloisGroup K)} {x : continuousCohomology n B}
+    (hx : ∀ v, (resMap (Field.absoluteGaloisGroup.map (algebraMap K (E v))) (𝟙 _) n).hom x = 0)
+    (w : W) :
+    (resMap (Field.absoluteGaloisGroup.map (algebraMap L (F w))) (𝟙 _) n).hom
+      ((resMap (Field.absoluteGaloisGroup.map (algebraMap K L)) (𝟙 (TopRep.res
+        (Field.absoluteGaloisGroup.map (algebraMap K L) :
+          Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) B)) n).hom x) = 0 := by
+  obtain ⟨v, j, hj⟩ := h w
+  exact (resMap_absoluteGaloisGroup_map_eq_zero_iff rfl B x).1 <|
+    (resMap_absoluteGaloisGroup_map_eq_zero_iff hj B x).2 <|
+      (congrArg _ (hx v)).trans (map_zero _)
 
 /-- **Restriction preserves Tate–Shafarevich kernels.** Let `L/K` be a field extension with families
 of extensions `E v` of `K` and `F w` of `L`, such that for every `w` the map `K → L → F w` factors
@@ -156,28 +178,7 @@ theorem resMap_mem_tateShafarevich {L : Type u} [Field L] [Algebra K L] {W : Typ
           Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) A)) n).hom x ∈
       tateShafarevich F (TopRep.res (Field.absoluteGaloisGroup.map (algebraMap K L) :
         Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K) A) n :=
-  (mem_tateShafarevich F _ n _).2 fun w ↦ by
-    obtain ⟨v, j, hj⟩ := h w
-    exact (resMap_absoluteGaloisGroup_map_eq_zero_iff rfl A x).1 <|
-      (resMap_absoluteGaloisGroup_map_eq_zero_iff hj A x).2 <|
-        (congrArg _ ((mem_tateShafarevich E A n x).1 hx v)).trans (map_zero _)
-
-/-- **A map of coefficients preserves Tate–Shafarevich kernels**, because it commutes with
-localization. -/
-theorem coeffMap_mem_tateShafarevich {B : TopRep.{max u w} ℤ (Field.absoluteGaloisGroup K)}
-    (a : A ⟶ B) {x : continuousCohomology n A} (hx : x ∈ tateShafarevich E A n) :
-    ((continuousCohomologyFunctor ℤ (Field.absoluteGaloisGroup K) n).map a).hom x ∈
-      tateShafarevich E B n :=
-  (mem_tateShafarevich E B n _).2 fun v ↦ by
-    let φ := Field.absoluteGaloisGroup.map (algebraMap K (E v))
-    have hsq := (_root_.ContinuousCohomology.resNatTrans ℤ φ n).naturality a
-    have hA := _root_.ContinuousCohomology.resNatTrans_app_eq_resMap A φ n
-    have hB := _root_.ContinuousCohomology.resNatTrans_app_eq_resMap B φ n
-    have hx0 : (resMap φ (𝟙 (TopRep.res (φ : Field.absoluteGaloisGroup (E v) →*
-      Field.absoluteGaloisGroup K) A)) n).hom x = 0 := (mem_tateShafarevich E A n x).1 hx v
-    rw [hA, hB] at hsq
-    have h := ConcreteCategory.congr_hom hsq x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at h
-    exact h.trans ((congrArg _ hx0).trans (map_zero _))
+  (mem_tateShafarevich F _ n _).2 <|
+    resMap_resMap_absoluteGaloisGroup_map_eq_zero F h ((mem_tateShafarevich E A n x).1 hx)
 
 end TauCeti.ContinuousCohomology

@@ -66,6 +66,14 @@ corresponding component; `σʳ` intertwines `σ` with itself.
   map, so its size is `c` times the size of that orbit.
 * `RootPairing.Equiv.componentCycleSum_orbitSum`: the cycle sum carries orbit sums of the return
   map to orbit sums of `σ`.
+* `RootPairing.Equiv.componentProj_orbitSum`: projecting the orbit sum of a root of `C` to `C`
+  gives its orbit sum under the return map, so two roots of `C` have the same orbit sum exactly when
+  they have the same orbit sum under the return map
+  (`RootPairing.Equiv.orbitSum_eq_orbitSum_iff_componentReturn`).
+* `RootPairing.Equiv.card_orbitIndices_of_componentReturn_eq_one`,
+  `RootPairing.Equiv.orbitSum_injOn_of_componentReturn_eq_one`: if the return map of `C` is the
+  identity, each root of `C` has an orbit of size `c`, and distinct roots of `C` have distinct orbit
+  sums.
 * `RootPairing.Equiv.componentProj_componentCycleSum`,
   `RootPairing.Equiv.componentProj_mem_fixedSubmodule_componentReturn`,
   `RootPairing.Equiv.componentCycleSum_componentProj`: projection onto the component space of `C`
@@ -179,7 +187,10 @@ theorem componentCycleSum_mem_fixedSubmodule {x : M}
     (hx : (σ ^ minimalPeriod σ.componentEquiv C).toHom.weightMap x = x) :
     σ.componentCycleSum C x ∈ LinearMap.fixedSubmodule σ.weightMap := by
   rw [LinearMap.mem_fixedSubmodule_iff, componentCycleSum_apply, map_sum]
-  simp_rw [← weightMap_mul_apply, ← pow_succ']
+  have hstep (r : ℕ) :
+      σ.weightMap ((σ ^ r).toHom.weightMap x) = (σ ^ (r + 1)).toHom.weightMap x := by
+    rw [pow_succ', toHom_mul, Hom.weightMap_mul, LinearMap.comp_apply]
+  simp_rw [hstep]
   have h := sum_range_succ' (fun r ↦ (σ ^ r).toHom.weightMap x) (minimalPeriod σ.componentEquiv C)
   rw [sum_range_succ, hx, pow_zero, toHom_one, Hom.weightMap_one, LinearMap.id_apply] at h
   exact (add_right_cancel h).symm
@@ -223,8 +234,12 @@ theorem componentCycleSum_componentEquiv_pow (r : ℕ) {x : M}
     σ.componentCycleSum ((σ ^ r).componentEquiv C) ((σ ^ r).toHom.weightMap x) =
       σ.componentCycleSum C x := by
   rw [componentCycleSum_apply, minimalPeriod_componentEquiv_pow_apply]
-  simp_rw [← weightMap_mul_apply, ← pow_add, add_comm _ r, pow_add, weightMap_mul_apply]
-  rw [← map_sum, ← componentCycleSum_apply, weightMap_pow,
+  have hcomm (k : ℕ) :
+      (σ ^ k).toHom.weightMap ((σ ^ r).toHom.weightMap x) =
+        (σ ^ r).toHom.weightMap ((σ ^ k).toHom.weightMap x) := by
+    simp only [toHom_pow, Hom.weightMap_pow, ← mul_apply_eq_comp, ← pow_add, add_comm k r]
+  simp_rw [hcomm]
+  rw [← map_sum, ← componentCycleSum_apply, toHom_pow, Hom.weightMap_pow,
     LinearMap.pow_apply_of_mem_fixedSubmodule _ (componentCycleSum_mem_fixedSubmodule hx)]
 
 /-- The cycle sums of two vectors of the component space of `C` pair under the canonical root form
@@ -271,7 +286,7 @@ theorem coe_componentReturn_coweightMap_apply (y : P.corootComponentSpace C) :
 theorem coe_componentReturn_indexEquiv_apply (i : C.supp) :
     ((σ.componentReturn C).indexEquiv i : ι) =
       (σ.indexEquiv ^ minimalPeriod σ.componentEquiv C) i := by
-  rw [componentReturn, coe_componentPairingEquiv_indexEquiv_apply, indexEquiv_pow]
+  rw [componentReturn, coe_componentPairingEquiv_indexEquiv_apply, toHom_pow, Hom.indexEquiv_pow]
 
 /-- The `k`-th power of the return map moves a root of `C` by `σᶜᵏ`. -/
 theorem coe_componentReturn_indexEquiv_pow_apply (k : ℕ) (i : C.supp) :
@@ -317,7 +332,7 @@ theorem orbitIndices_eq_biUnion [DecidableEq ι] (i : C.supp) :
         (Embedding.subtype _)).map (σ ^ r).indexEquiv.toEmbedding := by
   ext j
   simp only [mem_biUnion, mem_range, mem_map, Embedding.coe_subtype,
-    _root_.Equiv.coe_toEmbedding, indexEquiv_pow, mem_orbitIndices_iff_exists_pow]
+    _root_.Equiv.coe_toEmbedding, toHom_pow, Hom.indexEquiv_pow, mem_orbitIndices_iff_exists_pow]
   constructor
   · rintro ⟨n, rfl⟩
     refine ⟨n % minimalPeriod σ.componentEquiv C,
@@ -353,13 +368,51 @@ theorem componentCycleSum_orbitSum (i : C.supp) :
   rw [coe_componentPairing_root]
   exact Hom.root_weightMap_apply P P t (σ ^ r).toHom
 
+/-- Projecting the orbit sum of a root of `C` to the component space of `C` gives its orbit sum
+under the return map. -/
+theorem componentProj_orbitSum (i : C.supp) :
+    P.componentProj C (P.orbitSum σ i) =
+      (P.componentPairing C).orbitSum (σ.componentReturn C) i := by
+  rw [← σ.componentCycleSum_orbitSum C i]
+  exact componentProj_componentCycleSum ((P.componentPairing C).orbitSum _ i).prop
+
+/-- Two roots of `C` have the same orbit sum under `σ` exactly when they have the same orbit sum
+under the return map of `C`. -/
+theorem orbitSum_eq_orbitSum_iff_componentReturn {i j : C.supp} :
+    P.orbitSum σ i = P.orbitSum σ j ↔
+      (P.componentPairing C).orbitSum (σ.componentReturn C) i =
+        (P.componentPairing C).orbitSum (σ.componentReturn C) j := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← componentProj_orbitSum, ← componentProj_orbitSum, h]
+  · rw [← componentCycleSum_orbitSum, ← componentCycleSum_orbitSum, h]
+
+section ReturnEqOne
+
+variable {σ C} (h1 : σ.componentReturn C = 1)
+include h1
+
+/-- If the return map of `C` is the identity, the orbit of a root of `C` has as many members as
+there are components in the cycle of `C`. -/
+theorem card_orbitIndices_of_componentReturn_eq_one (i : C.supp) :
+    #(P.orbitIndices σ i) = minimalPeriod σ.componentEquiv C := by
+  rw [σ.card_orbitIndices_eq_mul C i, h1, orbitIndices_one, card_singleton, mul_one]
+
+/-- If the return map of `C` is the identity, distinct roots of `C` have distinct orbit sums. -/
+theorem orbitSum_injOn_of_componentReturn_eq_one : Set.InjOn (P.orbitSum σ) C.supp := by
+  intro i hi j hj hij
+  have h := (orbitSum_eq_orbitSum_iff_componentReturn σ C (i := ⟨i, hi⟩) (j := ⟨j, hj⟩)).mp hij
+  rw [h1, orbitSum_one, orbitSum_one] at h
+  exact congrArg Subtype.val ((P.componentPairing C).root.injective h)
+
+end ReturnEqOne
+
 /-- For a vector `x` fixed by `σ`, the projection of `x` onto the component space of `D = σʳC` is
 the image under `σʳ` of its projection onto the component space of `C`. -/
 theorem componentProj_componentEquiv_pow (r : ℕ) {D : P.Component}
     (hD : (σ ^ r).componentEquiv C = D) {x : M} (hx : x ∈ LinearMap.fixedSubmodule σ.weightMap) :
     P.componentProj D x =
       ((σ ^ r).componentPairingEquiv C hD).toHom.weightMap (P.componentProj C x) := by
-  rw [componentPairingEquiv_weightMap_componentProj, weightMap_pow,
+  rw [componentPairingEquiv_weightMap_componentProj, toHom_pow, Hom.weightMap_pow,
     LinearMap.pow_apply_of_mem_fixedSubmodule _ hx]
 
 /-- The cycle sum of a vector fixed by `σ` projected onto the component space of `C` is the sum of
@@ -542,7 +595,8 @@ theorem map_componentBase_componentPairingEquiv_pow
     (b.componentBase C).map ((σ ^ r).componentPairingEquiv C hD) = b.componentBase D := by
   rw [map_componentBase_componentPairingEquiv, map_eq_of_forall_mem_support fun j hj ↦
     (P.mem_support_iff_of_mem_orbitIndices hσ
-      (mem_orbitIndices_iff_exists_pow.mpr ⟨r, by rw [Equiv.indexEquiv_pow]⟩)).mpr hj]
+      (mem_orbitIndices_iff_exists_pow.mpr
+        ⟨r, by rw [Equiv.toHom_pow, Hom.indexEquiv_pow]⟩)).mpr hj]
 
 end Base
 
@@ -572,12 +626,14 @@ theorem weightMap_componentCycleSum (e : P.Equiv Q) {σ : P.Aut} {τ : Q.Aut}
     (C : P.Component) (x : M) :
     e.weightMap (σ.componentCycleSum C x) =
       τ.componentCycleSum (e.componentEquiv C) (e.weightMap x) := by
+  rw [coe_weightEquiv] at hw
   rw [componentCycleSum_apply, componentCycleSum_apply, map_sum,
     minimalPeriod_componentEquiv_of_indexEquiv e
-      (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw)]
+      (e.toHom.indexEquiv_apply_of_weightMap_comp hw)]
   refine sum_congr rfl fun r _ ↦ ?_
-  rw [weightMap_pow, weightMap_pow]
-  exact (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm r) x).symm
+  rw [toHom_pow, toHom_pow, Hom.weightMap_pow, Hom.weightMap_pow]
+  simpa only [LinearMap.comp_apply] using
+    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm r) x).symm
 
 /-- **The cycle sum does not depend on the starting component.** If an automorphism `g` commutes
 with `σ`, the components `C` and `g C` have the same cycle sum under `σ`. For `g` a power of `σ`
@@ -598,7 +654,7 @@ theorem componentCycleSum_weightMap_pow (σ : P.Aut) (C : P.Component) (k : ℕ)
       rw [weightMap_componentCycleSum (σ ^ k) (weightEquiv_comp_weightMap_of_commute hk),
         componentCycleSum_componentEquiv_of_commute hk]
     _ = σ.componentCycleSum C x := by
-      rw [weightMap_pow, LinearMap.pow_apply_of_mem_fixedSubmodule _
+      rw [toHom_pow, Hom.weightMap_pow, LinearMap.pow_apply_of_mem_fixedSubmodule _
         (componentCycleSum_mem_fixedSubmodule hx)]
 
 end Equiv
@@ -629,12 +685,14 @@ theorem componentPairingEquiv_weightEquiv_comp_componentReturn
       (τ.componentReturn D).weightMap ∘ₗ
         (e.componentPairingEquiv C hD).weightEquiv.toLinearMap := by
   subst hD
+  rw [coe_weightEquiv] at hw
   refine LinearMap.ext fun x ↦ Subtype.ext ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, weightEquiv_apply,
     coe_componentPairingEquiv_weightMap_apply, coe_componentReturn_weightMap_apply,
     minimalPeriod_componentEquiv_of_indexEquiv e
-      (e.indexEquiv_apply_of_weightEquiv_comp_weightMap hw), weightMap_pow]
-  exact (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm _) (x : M)).symm
+      (e.toHom.indexEquiv_apply_of_weightMap_comp hw), toHom_pow, Hom.weightMap_pow]
+  simpa only [LinearMap.comp_apply] using
+    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hw.symm _) (x : M)).symm
 
 /-- **The cycle sum on fixed vectors is natural.** Let `e` be an equivalence of root pairings
 intertwining the weight maps of `σ` and `τ`, and let `D` be the component corresponding to `C`.

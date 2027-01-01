@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.PathLaw.Basic
-import Mathlib.MeasureTheory.Constructions.Projective
+import TauCeti.MeasureTheory.Measure.ProjectiveLimit.Nat
 
 /-!
 # Finite-dimensional marginal uniqueness
 
 A finite measure on path space `ℕ → α` is determined by its finite prefix marginals: any measure
 agreeing with it on every prefix projection (`prefixProj α n`, the projection to the first `n`
-coordinates) is equal to it. This is a thin ℕ-prefix wrapper over Mathlib's projective-limit
-machinery (`IsProjectiveLimit.unique`), not new measure theory.
+coordinates) is equal to it. This is the form of `TauCeti.Measure.ext_of_map_frestrictLe` for
+sequences in one space with prefixes indexed by `Fin n`, not new measure theory.
 
 The public API:
 * `measure_eq_of_prefixProj_map_eq` — the map-equality form;
@@ -45,41 +45,22 @@ namespace Probability
 
 variable {α : Type*} [MeasurableSpace α]
 
-omit [MeasurableSpace α] in
-/-- The restriction to a finite index set `I ⊆ {0, …, n-1}` factors through the prefix projection
-to the first `n` coordinates. -/
-private theorem finsetRestrict_eq_comp_prefixProj (I : Finset ℕ) {n : ℕ}
-    (hn : ∀ i ∈ I, i < n) :
-    (Finset.restrict I : (ℕ → α) → ((i : I) → α)) =
-      (fun y : Fin n → α => fun i : I => y ⟨i.val, hn i.val i.property⟩) ∘ prefixProj α n := by
-  funext x i
-  simp [prefixProj_apply]
-
 /-- **Finite-marginal uniqueness.** Two measures on `ℕ → α`, with `μ` finite, that have the same
 law under every finite prefix projection `prefixProj α n` are equal. (Finiteness of `ν` is not
 needed: projective-limit uniqueness only requires the prefix-marginal family, supplied by `μ`, to
 be finite.) -/
 theorem measure_eq_of_prefixProj_map_eq {μ ν : Measure (ℕ → α)} [IsFiniteMeasure μ]
     (h : ∀ n, μ.map (prefixProj α n) = ν.map (prefixProj α n)) : μ = ν := by
-  -- The two `Finset ℕ`-restriction families agree: a finite index set `I` sits inside the
-  -- prefix `{0, …, n-1}` for `n = I.sup id + 1`, so its restriction factors through `prefixProj`.
-  have key : ∀ I : Finset ℕ, μ.map I.restrict = ν.map I.restrict := by
-    intro I
-    obtain ⟨n, hn⟩ : ∃ n, ∀ i ∈ I, i < n :=
-      ⟨I.sup id + 1, fun i hi => Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)⟩
-    let g : (Fin n → α) → ((i : I) → α) := fun y i => y ⟨i.val, hn i.val i.property⟩
-    have hg : Measurable g := Measurable.of_eval fun i => measurable_pi_apply _
-    have hcomp : (Finset.restrict I : (ℕ → α) → ((i : I) → α)) = g ∘ prefixProj α n := by
-      simpa [g] using finsetRestrict_eq_comp_prefixProj (α := α) I hn
-    calc μ.map I.restrict
-        = μ.map (g ∘ prefixProj α n) := by rw [hcomp]
-      _ = (μ.map (prefixProj α n)).map g := (Measure.map_map hg (measurable_prefixProj n)).symm
-      _ = (ν.map (prefixProj α n)).map g := by rw [h n]
-      _ = ν.map (g ∘ prefixProj α n) := Measure.map_map hg (measurable_prefixProj n)
-      _ = ν.map I.restrict := by rw [hcomp]
-  -- `μ` and `ν` are both projective limits of the family `I ↦ μ.map I.restrict`.
-  exact IsProjectiveLimit.unique (P := fun I => μ.map I.restrict)
-    (fun I => rfl) (fun I => (key I).symm)
+  refine TauCeti.Measure.ext_of_map_frestrictLe fun n => ?_
+  -- The prefix `{0, …, n}` is the prefix of the first `n + 1` coordinates, reindexed.
+  let g : (Fin (n + 1) → α) → (Finset.Iic n → α) := fun y i =>
+    y ⟨i, Nat.lt_succ_of_le (Finset.mem_Iic.1 i.property)⟩
+  have hg : Measurable g := Measurable.of_eval fun i => measurable_pi_apply _
+  have hcomp : Preorder.frestrictLe (π := fun _ => α) n = g ∘ prefixProj α (n + 1) := by
+    funext x i
+    simp [g, prefixProj_apply]
+  rw [hcomp, ← Measure.map_map hg (measurable_prefixProj _),
+    ← Measure.map_map hg (measurable_prefixProj _), h]
 
 /-- **Finite-marginal uniqueness, setwise form**: two measures on `ℕ → α`, with `μ` finite,
 agreeing on every measurable prefix-cylinder are equal. It assumes only `μ` is finite; `ν`'s

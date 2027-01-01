@@ -1,0 +1,398 @@
+/-
+Copyright (c) 2026 Bastiaan J Braams. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Bastiaan J Braams
+-/
+module
+
+public import Mathlib.Analysis.MellinTransform
+public import Mathlib.Basic.Real.Sign
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
+import TauCeti.Analysis.Complex.HalfPlane.Identity
+import TauCeti.Basic.Real.Sign
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.MellinTransform.UpperTail
+
+/-!
+# Mellin transforms of oscillatory tails
+
+For real `κ ≠ 0` the model integral `∫₁^∞ u^{w-1} e^{iκu} du` converges absolutely for `Re w < 0`
+and conditionally for `0 ≤ Re w < 1`. Rotating the ray `[1, ∞)` to the vertical ray through `1`,
+into the half-plane where `e^{iκu}` decays, gives
+`oscTail κ w = i sgn(κ) e^{iκ} ∫₀^∞ (1 + i sgn(κ) y)^{w-1} e^{-|κ| y} dy`,
+an entire function of `w` (DLMF §2.5(ii)). By `oscTail_eq_expIntegralE` this is the generalized
+exponential integral of order `1 - w` at `-iκ`.
+
+Let `f` take values in a complex Banach space and be locally integrable on `[1, ∞)`.
+Suppose
+`f(t) - e^{iκt^p} ∑_{k<n} b_k t^{-β_k} = O(t^{-Re β_n})` as `t → ∞` for every `n` (DLMF 2.5.18
+with `κ ≠ 0`), where `p > 0` and `Re β_k` is unbounded above.
+Subtracting `n` terms of the expansion and
+integrating them through `oscTail` gives `mellinContOscTop f κ p b β n`, a holomorphic function on
+`Re z < Re β_n` that agrees with the tail Mellin transform `∫₁^∞ t^{z-1} f(t) dt` where
+`Re z < Re β_n` and `Re z < Re β_k` for every `k < n` with `b k ≠ 0`.
+Together these continue the tail transform (DLMF's
+`𝓜h₂` of 2.5.24) to an entire function.
+
+## Main definitions
+
+* `TauCeti.oscTail κ w`: the entire vertical-ray continuation, equal to the improper integral
+  `∫₁^∞ u^{w-1} e^{iκu} du` for `κ ≠ 0` and `Re w < 1`.
+* `TauCeti.mellinContOscTop f κ p b β n z`: the tail Mellin transform of `f` continued through
+  `n` terms of its oscillatory expansion at `+∞`.
+
+## Main results
+
+* `TauCeti.oscTail_spec`: for `κ ≠ 0`, `oscTail κ` is entire and is the improper integral
+  `lim_{T→∞} ∫₁^T u^{w-1} e^{iκu} du` for `Re w < 1`.
+* `TauCeti.oscTail_neg_conj`, `TauCeti.oscTail_one`: `oscTail (-κ) (conj w) = conj (oscTail κ w)`
+  and `oscTail κ 1 = i e^{iκ}/κ` for `κ ≠ 0`, with value zero at `κ = 0` by Lean's
+  division convention.
+* `TauCeti.oscTail_eq_integral`: for `κ ≠ 0` and `Re w < 0` the integral converges absolutely
+  and equals `oscTail κ w`.
+* `TauCeti.differentiableAt_mellinContOscTop`, `TauCeti.mellinContOscTop_eq_integral`: holomorphy
+  on `Re z < Re β_n` and agreement there when `Re z < Re β_k` for each nonzero term.
+* `TauCeti.mellinContOscTop_eq_of_lt`: any two truncations agree on their common domain.
+* `TauCeti.exists_entire_mellinContOscTop`: the tail transform continues to an entire function,
+  equal to `mellinContOscTop f κ p b β n` on `Re z < Re β_n` for every `n`.
+
+## References
+
+* [NIST DLMF], §2.5(ii), equations 2.5.18, 2.5.24 and 2.5.28.
+* R. Wong, *Asymptotic Approximations of Integrals*, Academic Press, 1989, §III.2.
+
+The vertical-ray formula, the symmetry in `κ` and the continuation argument are adapted from
+B. Braams, `lean-DLMF`, files `DLMFMathlib/Analysis/MellinOscillation.lean` and
+`DLMF/AsymptoticApproximations/Mellin/Transforms.lean`.
+-/
+
+public noncomputable section
+
+open Complex Filter Topology Asymptotics Set MeasureTheory Finset
+open scoped Real ComplexConjugate
+
+namespace TauCeti
+
+/-- The entire continuation in `w` given by the vertical ray through `1`. For `κ ≠ 0` and
+`Re w < 1` it agrees with the improper integral `∫₁^∞ u^{w-1} e^{iκu} du` (`oscTail_spec`). -/
+def oscTail (κ : ℝ) (w : ℂ) : ℂ :=
+  I * Real.sign κ * cexp (κ * I) *
+    ∫ y in Ioi (0 : ℝ), (1 + I * Real.sign κ * y) ^ (w - 1) * Real.exp (-|κ| * y)
+
+/-- The vertical-ray formula for the entire continuation, equal to the real-ray improper
+integral for `κ ≠ 0` and `Re w < 1`. -/
+theorem oscTail_def (κ : ℝ) (w : ℂ) : oscTail κ w =
+  I * Real.sign κ * cexp (κ * I) *
+    ∫ y in Ioi (0 : ℝ), (1 + I * Real.sign κ * y) ^ (w - 1) * Real.exp (-|κ| * y) := (rfl)
+
+/-- At zero frequency the vertical-ray formula vanishes. -/
+@[simp] theorem oscTail_zero (w : ℂ) : oscTail 0 w = 0 := by simp [oscTail]
+
+/-- Specializing the rotated Kummer–Laplace integral to the vertical ray gives both
+integrability and the value of the oscillatory tail. -/
+private theorem oscTail_ray {κ : ℝ} (hκ : κ ≠ 0) (w : ℂ) :
+    IntegrableOn (fun y : ℝ => (1 + I * Real.sign κ * y) ^ (w - 1) * (Real.exp (-|κ| * y) : ℂ))
+      (Ioi 0) ∧ oscTail κ w = cexp (κ * I) * kummerLaplace 0 (w - 1) (-(κ * I)) := by
+  let θ := Real.sign κ * π / 2
+  have hθ : |θ| ≤ π / 2 := by
+    simp [θ, abs_div, abs_mul, Real.abs_sign_of_ne_zero hκ, abs_of_pos Real.pi_pos]
+  have he : cexp (θ * I) = I * Real.sign κ := by
+    simpa [θ, mul_div_assoc, mul_comm I] using
+      exp_sign_mul_pi_div_two_mul_I (Real.sign_apply_eq_of_ne_zero κ hκ).symm
+  have hz : -(κ * I) * cexp (θ * I) = (|κ| : ℝ) := by
+    rw [he, ← Real.self_mul_sign κ, ofReal_mul]
+    linear_combination -(κ : ℂ) * Real.sign κ * I_sq
+  have hre : 0 < (-(κ * I) * cexp (θ * I)).re := by
+    rw [hz, ofReal_re]
+    exact abs_pos.mpr hκ
+  have hi := integrableOn_exp_neg_mul_mul_exp_mul_I_mul_pow_mul_one_add_cpow_Ioi 0 (w - 1)
+    (hθ.trans_lt (half_lt_self Real.pi_pos)) hre
+  have hk := kummerLaplace_eq_ray_integral_of_abs_le_of_re_mul_exp_mul_I_pos 0 (w - 1) hθ hre
+  have hr (y : ℝ) : -(-(κ * I)) * (y * cexp (θ * I)) = ((-|κ| * y : ℝ) : ℂ) := by
+    rw [ofReal_mul, ofReal_neg, ← hz]
+    ring
+  simp only [hr, ← ofReal_exp, pow_zero, mul_one] at hi hk
+  simp only [he, mul_comm (↑_ : ℂ) (I * _),
+    mul_comm (↑(Real.exp _) : ℂ)] at hi hk
+  exact ⟨hi, by rw [oscTail, hk]; ring⟩
+
+/-- At nonzero frequency the vertical-ray integrand is integrable for every exponent. -/
+theorem integrableOn_oscTail_integrand {κ : ℝ} (hκ : κ ≠ 0) (w : ℂ) :
+    IntegrableOn (fun y : ℝ => (1 + I * Real.sign κ * y) ^ (w - 1) * (Real.exp (-|κ| * y) : ℂ))
+      (Ioi 0) :=
+  (oscTail_ray hκ w).1
+
+/-- The oscillatory tail is the generalized exponential integral of order `1 - w`
+at `-iκ`, including the common value zero at zero frequency. -/
+theorem oscTail_eq_expIntegralE (κ : ℝ) (w : ℂ) :
+    oscTail κ w = expIntegralE (1 - w) (-(κ * I)) := by
+  rcases eq_or_ne κ 0 with rfl | hκ
+  · simp [expIntegralE_zero_right]
+  have hz : -(κ * I) ∈ slitPlane := by simp [mem_slitPlane_iff, hκ]
+  rw [(oscTail_ray hκ w).2, expIntegralE_eq_exp_neg_mul_kummerLaplace _ hz, neg_neg, neg_sub]
+
+/-- The oscillatory tail is entire for every real frequency, including zero. -/
+theorem differentiable_oscTail (κ : ℝ) : Differentiable ℂ (oscTail κ) := by
+  rcases eq_or_ne κ 0 with rfl | hκ
+  · rw [show oscTail 0 = fun _ => 0 from funext oscTail_zero]
+    exact differentiable_const 0
+  rw [funext (oscTail_eq_expIntegralE κ)]
+  have hz : -(κ * I) ∈ slitPlane := by simp [mem_slitPlane_iff, hκ]
+  exact (differentiable_expIntegralE_left hz).comp (differentiable_id.const_sub 1)
+
+/-- Reversing the sign of `κ` and conjugating the exponent conjugates `oscTail`. -/
+theorem oscTail_neg_conj (κ : ℝ) (w : ℂ) : oscTail (-κ) (conj w) = conj (oscTail κ w) := by
+  rcases eq_or_ne κ 0 with rfl | hκ
+  · simp
+  have hz : -(κ * I) ∈ slitPlane := by simp [mem_slitPlane_iff, hκ]
+  rw [oscTail_eq_expIntegralE, oscTail_eq_expIntegralE, ← expIntegralE_conj _ hz]
+  simp
+
+/-- **The model oscillatory integral** (DLMF §2.5(ii)). For real `κ ≠ 0`, `oscTail κ` is entire
+and is the improper integral `lim_{T→∞} ∫₁^T u^{w-1} e^{iκu} du` for `Re w < 1`. -/
+theorem oscTail_spec {κ : ℝ} (hκ : κ ≠ 0) :
+    Differentiable ℂ (oscTail κ) ∧ ∀ w : ℂ, w.re < 1 →
+      Tendsto (fun T : ℝ => ∫ u in (1 : ℝ)..T, (u : ℂ) ^ (w - 1) * cexp (κ * u * I)) atTop
+        (𝓝 (oscTail κ w)) := by
+  refine ⟨differentiable_oscTail κ, fun w hw => ?_⟩
+  have hc : -(κ * I) ≠ 0 := by simp [hκ]
+  have he := cpow_one_sub_mul_expIntegralE (1 - w) hc
+  rw [sub_sub_cancel, ← oscTail_eq_expIntegralE] at he
+  have ht := (tendsto_const_nhds (x := upperIncompleteGamma w (-(κ * I)))).sub
+    (tendsto_upperIncompleteGamma_mul_ofReal_atTop hw hc (by simp))
+  rw [sub_zero] at ht
+  have hn : (-(κ * I)) ^ w ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hc)
+  have hd := ht.div_const ((-(κ * I)) ^ w)
+  rw [show upperIncompleteGamma w (-(κ * I)) / (-(κ * I)) ^ w = oscTail κ w by
+    rw [← he, mul_div_cancel_left₀ _ hn]] at hd
+  refine hd.congr' ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
+  have hz : -(κ * I) ∈ slitPlane := by simp [mem_slitPlane_iff, hκ]
+  have hseg := upperIncompleteGamma_sub_upperIncompleteGamma_mul_ofReal hz w hT
+  have hphase (u : ℝ) : -(-(κ * I) * u) = κ * u * I := by ring
+  simp_rw [hphase] at hseg
+  exact (congrArg (· / (-(κ * I)) ^ w) hseg).trans
+    (mul_div_cancel_left₀ _ hn)
+
+/-- For `κ ≠ 0` the continued value at `w = 1` is `i e^{iκ}/κ`. At `κ = 0` both sides vanish
+by the vertical-ray formula and Lean's convention for division by zero. -/
+@[simp] theorem oscTail_one (κ : ℝ) : oscTail κ 1 = I * cexp (κ * I) / κ := by
+  rw [oscTail_eq_expIntegralE, sub_self, expIntegralE_zero_left, neg_neg]
+  simp only [div_eq_mul_inv, inv_neg, mul_inv_rev, inv_I]
+  ring
+
+/-- Absolute convergence and evaluation of the model integral for nonzero frequency
+and `Re w < 0`. -/
+theorem oscTail_eq_integral {κ : ℝ} (hκ : κ ≠ 0) {w : ℂ} (hw : w.re < 0) :
+    IntegrableOn (fun u : ℝ => (u : ℂ) ^ (w - 1) * cexp (κ * u * I)) (Ioi 1) ∧
+      oscTail κ w = ∫ u in Ioi (1 : ℝ), (u : ℂ) ^ (w - 1) * cexp (κ * u * I) := by
+  have hi : IntegrableOn (fun u : ℝ => (u : ℂ) ^ (w - 1) * cexp (κ * u * I)) (Ioi 1) := by
+    simpa only [ofReal_mul] using integrableOn_cpow_mul_exp_mul_I_Ioi
+      (γ := w - 1) (by simp; linarith) κ one_pos
+  exact ⟨hi, tendsto_nhds_unique ((oscTail_spec hκ).2 w (by linarith))
+    (intervalIntegral_tendsto_integral_Ioi 1 hi tendsto_id)⟩
+
+/-- For `κ ≠ 0`, `p > 0` and `Re z < Re β`, the Mellin transform of `e^{iκt^p} t^{-β}`
+restricted to `(1, ∞)` converges absolutely and equals `p⁻¹ oscTail κ ((z - β)/p)`. -/
+theorem hasMellin_indicator_oscTail {κ p : ℝ} (hκ : κ ≠ 0) (hp : 0 < p)
+    {z β : ℂ} (hz : z.re < β.re) :
+    HasMellin ((Set.Ioi 1).indicator fun t : ℝ =>
+      cexp (((κ * t ^ p : ℝ) : ℂ) * I) * (t : ℂ) ^ (-β)) z
+      ((p : ℂ)⁻¹ * oscTail κ ((z - β) / p)) := by
+  let g (u : ℝ) := cexp (κ * u * I)
+  let f (t : ℝ) := cexp (((κ * t ^ p : ℝ) : ℂ) * I) * (t : ℂ) ^ (-β)
+  have hw : ((z - β) / p).re < 0 := by
+    rw [div_ofReal_re, sub_re]
+    exact div_neg_of_neg_of_pos (sub_neg.mpr hz) hp
+  have h : HasMellin ((Set.Ioi 1).indicator g) ((z - β) / p) (oscTail κ ((z - β) / p)) := by
+    rw [HasMellin, mellinConvergent_indicator_Ioi_iff zero_le_one,
+      mellin_indicator_Ioi _ zero_le_one]
+    exact ⟨(oscTail_eq_integral hκ hw).1, (oscTail_eq_integral hκ hw).2.symm⟩
+  have ht := h.comp_rpow hp.ne'
+  rw [sub_eq_add_neg z β, abs_of_pos hp] at ht
+  have he : HasMellin ((Set.Ioi 1).indicator f) z (p⁻¹ • oscTail κ ((z + -β) / p)) := by
+    refine (hasMellin_congr ?_).mp (ht.cpow_smul (a := -β))
+    intro t ht
+    have hiff : 1 < t ^ p ↔ 1 < t := by
+      simp [Real.one_lt_rpow_iff_of_pos (Set.mem_Ioi.mp ht), hp, hp.not_gt]
+    simp only [f, ofReal_mul, Set.indicator_mul_left, smul_eq_mul]
+    rw [mul_comm, ← Set.indicator_comp_right (fun u : ℝ => u ^ p) (g := g)]
+    simp only [Set.indicator, Set.mem_preimage, Set.mem_Ioi, hiff, Function.comp_apply, g]
+  simpa only [f, real_smul, ofReal_inv, sub_eq_add_neg] using he
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- The tail Mellin transform `∫₁^∞ t^{z-1} f(t) dt` of locally integrable `f` on `[1, ∞)`
+with `p > 0` and an oscillatory expansion
+`f(t) ~ e^{iκt^p} ∑ b_k t^{-β_k}` at `+∞` (DLMF 2.5.18, `κ ≠ 0`), continued through `n` terms of
+the expansion; it is holomorphic on `Re z < Re β_n` (`differentiableAt_mellinContOscTop`). -/
+def mellinContOscTop (f : ℝ → E) (κ p : ℝ) (b : ℕ → E) (β : ℕ → ℂ) (n : ℕ) (z : ℂ) : E :=
+  (∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) •
+      (f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) • ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k)) +
+    (p : ℂ)⁻¹ • ∑ k ∈ range n, oscTail κ ((z - β k) / p) • b k
+
+/-- The finite subtraction formula for the continued tail. -/
+theorem mellinContOscTop_def (f : ℝ → E) (κ p : ℝ) (b : ℕ → E) (β : ℕ → ℂ) (n : ℕ) (z : ℂ) :
+    mellinContOscTop f κ p b β n z =
+  (∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) •
+      (f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) • ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k)) +
+    (p : ℂ)⁻¹ • ∑ k ∈ range n, oscTail κ ((z - β k) / p) • b k := (rfl)
+
+/-- With no model terms, the continuation is the ordinary upper-tail integral. -/
+@[simp] theorem mellinContOscTop_zero (f : ℝ → E) (κ p : ℝ) (b : ℕ → E) (β : ℕ → ℂ) (z : ℂ) :
+    mellinContOscTop f κ p b β 0 z = ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) • f t := by
+  simp [mellinContOscTop_def]
+
+/-- The oscillatory model sum `e^{iκt^p} ∑_{k<n} b_k t^{-β_k}` is continuous on `[1, ∞)`. -/
+private theorem continuousOn_oscModel (κ p : ℝ) (b : ℕ → E) (β : ℕ → ℂ) (n : ℕ) :
+    ContinuousOn (fun t : ℝ => cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+      ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k) (Ici 1) := by
+  refine ContinuousOn.smul (fun t ht => ?_) ?_
+  · exact ((continuous_exp.comp (continuous_ofReal.mul continuous_const)).continuousAt.comp
+      (continuousAt_const.mul (Real.continuousAt_rpow_const _ _
+        (Or.inl (one_pos.trans_le ht).ne')))).continuousWithinAt
+  · exact (continuousOn_sum_cpow_smul (fun k => -β k) b n).mono (Ici_subset_Ioi.mpr one_pos)
+
+/-- A remainder bound `O(t^{-a})` makes the formula `mellinContOscTop` holomorphic on
+`Re z < a`. If no Mellin weight makes the remainder integrable, Lean assigns its integral
+the value zero throughout. See `mellinContOscTop_eq_integral` for agreement with the transform. -/
+theorem differentiableAt_mellinContOscTop {f : ℝ → E} {κ p : ℝ} {b : ℕ → E} {β : ℕ → ℂ}
+    {n : ℕ} {a : ℝ} (hexp : (fun t : ℝ => f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+      ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k) =O[atTop] fun t => t ^ (-a))
+    {z : ℂ} (hz : z.re < a) :
+    DifferentiableAt ℂ (mellinContOscTop f κ p b β n) z := by
+  let g (t : ℝ) := f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+    ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k
+  refine DifferentiableAt.add (f := fun w : ℂ => ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (w - 1) • g t) ?_
+    (DifferentiableAt.const_smul (DifferentiableAt.fun_sum fun k _ =>
+      (((differentiable_oscTail κ) _).comp z
+        ((differentiableAt_id.sub_const _).div_const _)).smul_const _) _)
+  have hd := (differentiableOn_integral_cpow_smul_of_isBigO one_pos hexp).differentiableAt
+    ((isOpen_lt continuous_const continuous_re).mem_nhds (show -a < (-z).re by simpa using hz))
+  simpa only [Function.comp_def, neg_add', neg_neg] using hd.comp z differentiableAt_id.neg
+
+variable [CompleteSpace E]
+
+/-- For `κ ≠ 0` and `p > 0`, suppose the weighted remainder is integrable on `(1, ∞)` and
+`Re z < Re β_k` for every `k < n` with `b k ≠ 0`. Then the tail transform converges absolutely
+at `z` and equals `mellinContOscTop f κ p b β n z`. -/
+theorem mellinContOscTop_eq_integral_of_integrableOn {f : ℝ → E} {κ p : ℝ} {b : ℕ → E}
+    {β : ℕ → ℂ} (hκ : κ ≠ 0) (hp : 0 < p) {n : ℕ} {z : ℂ}
+    (hr : IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) •
+      (f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) • ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k)) (Ioi 1))
+    (hb : ∀ k < n, b k ≠ 0 → z.re < (β k).re) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) • f t) (Ioi 1) ∧
+      mellinContOscTop f κ p b β n z = ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) • f t := by
+  let g (k : ℕ) := (Set.Ioi 1).indicator fun t : ℝ =>
+    cexp (((κ * t ^ p : ℝ) : ℂ) * I) * (t : ℂ) ^ (-β k)
+  have hmod (k : ℕ) (hk : k ∈ range n) : HasMellin (fun t => g k t • b k) z
+      ((p : ℂ)⁻¹ • (oscTail κ ((z - β k) / p) • b k)) := by
+    by_cases h : b k = 0
+    · simp [h, HasMellin, MellinConvergent, mellin]
+    have hm := hasMellin_indicator_oscTail hκ hp (hb k (mem_range.mp hk) h)
+    rw [← mul_smul, ← hm.2, HasMellin, MellinConvergent, mellin]
+    simp only [← mul_smul]
+    exact ⟨Integrable.smul_const hm.1 _, integral_smul_const _ _⟩
+  let F (t : ℝ) := cexp (((κ * t ^ p : ℝ) : ℂ) * I) • ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k
+  have hsum := HasMellin.finsetSum hmod
+  have he : (fun t => ∑ k ∈ range n, g k t • b k) = (Set.Ioi 1).indicator F := by
+    funext t
+    simp only [g, ← Set.indicator_smul_const_apply]
+    rw [← Finset.sum_apply, ← Finset.indicator_sum]
+    refine congrArg (fun q : ℝ → E => (Set.Ioi 1).indicator q t) (funext fun x => ?_)
+    simp only [F, Finset.sum_apply, smul_sum, mul_smul]
+  rw [he, ← smul_sum, HasMellin, mellinConvergent_indicator_Ioi_iff zero_le_one,
+    mellin_indicator_Ioi _ zero_le_one] at hsum
+  have hsplit (t : ℝ) : (t : ℂ) ^ (z - 1) • f t =
+      (t : ℂ) ^ (z - 1) • (f t - F t) + (t : ℂ) ^ (z - 1) • F t := by
+    rw [smul_sub, sub_add_cancel]
+  simp_rw [hsplit]
+  exact ⟨hr.add hsum.1, by rw [integral_add hr hsum.1, hsum.2, mellinContOscTop_def]⟩
+
+/-- **Agreement with the tail transform.** For locally integrable `f`, nonzero frequency
+and `p > 0`, a remainder estimate of order `O(t^{-a})` gives absolute convergence and agreement when
+`Re z < a` and `Re z < Re β_k` for every `k < n` with `b k ≠ 0`. -/
+theorem mellinContOscTop_eq_integral {f : ℝ → E} {κ p : ℝ} {b : ℕ → E} {β : ℕ → ℂ} (hκ : κ ≠ 0)
+    (hp : 0 < p) (hf : LocallyIntegrableOn f (Ici 1))
+    {n : ℕ} {a : ℝ} (hexp : (fun t : ℝ => f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+      ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k) =O[atTop] fun t => t ^ (-a))
+    {z : ℂ} (hz : z.re < a) (hb : ∀ k < n, b k ≠ 0 → z.re < (β k).re) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ (z - 1) • f t) (Ioi 1) ∧
+      mellinContOscTop f κ p b β n z = ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) • f t := by
+  refine mellinContOscTop_eq_integral_of_integrableOn hκ hp ?_ hb
+  have hg := hf.sub ((continuousOn_oscModel κ p b β n).locallyIntegrableOn measurableSet_Ici)
+  simpa only [neg_add', neg_neg, Pi.sub_apply] using
+    integrableOn_cpow_smul_of_isBigO one_pos hg hexp (s := -z) (by simpa using hz)
+
+/-- For locally integrable `f` on `[1, ∞)`, `κ ≠ 0` and `p > 0`, two truncations agree on the
+overlap of their half-planes assuming only the two indicated remainder bounds. -/
+theorem mellinContOscTop_eq_of_lt {f : ℝ → E} {κ p : ℝ} {b : ℕ → E} {β : ℕ → ℂ} (hκ : κ ≠ 0)
+    (hp : 0 < p) (hf : LocallyIntegrableOn f (Ici 1)) {n m : ℕ} {a d : ℝ}
+    (hexpn : (fun t : ℝ => f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+      ∑ k ∈ range n, (t : ℂ) ^ (-β k) • b k) =O[atTop] fun t => t ^ (-a))
+    (hexpm : (fun t : ℝ => f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+      ∑ k ∈ range m, (t : ℂ) ^ (-β k) • b k) =O[atTop] fun t => t ^ (-d))
+    {z : ℂ} (hn : z.re < a) (hm : z.re < d) :
+    mellinContOscTop f κ p b β n z = mellinContOscTop f κ p b β m z := by
+  set A := mellinContOscTop f κ p b β
+  obtain ⟨c, hc⟩ := ((range (max n m)).image fun k => (β k).re).bddBelow
+  have hwk (v : ℂ) (hv : v.re < c) (N : ℕ) (hN : N ≤ max n m) : ∀ k < N, v.re < (β k).re :=
+    fun k hk => hv.trans_le (hc (mem_image_of_mem _ (mem_range.2 (by omega))))
+  have he : EqOn (fun s => A n (-s)) (fun s => A m (-s)) {s : ℂ | -min a d < s.re} := by
+    refine DifferentiableOn.eqOn_of_eqOn_re_gt (b := -min c (min a d)) ?_ ?_ ?_
+    · intro s hs
+      have h : (-s).re < min a d := by
+        simp only [Set.mem_ofPred_eq] at hs
+        simpa using neg_lt_neg hs
+      exact ((differentiableAt_mellinContOscTop hexpn (lt_min_iff.mp h).1).comp s
+        differentiableAt_id.neg).differentiableWithinAt
+    · intro s hs
+      have h : (-s).re < min a d := by
+        simp only [Set.mem_ofPred_eq] at hs
+        simpa using neg_lt_neg hs
+      exact ((differentiableAt_mellinContOscTop hexpm (lt_min_iff.mp h).2).comp s
+        differentiableAt_id.neg).differentiableWithinAt
+    intro s hs
+    have hv : (-s).re < min c (min a d) := by
+      simp only [Set.mem_ofPred_eq] at hs
+      simpa using neg_lt_neg hs
+    obtain ⟨hc, ha, hd⟩ := lt_min_iff.mp hv |>.imp_right lt_min_iff.mp
+    exact (mellinContOscTop_eq_integral hκ hp hf hexpn ha
+        (fun k hk _ => hwk (-s) hc n (le_max_left _ _) k hk)).2.trans
+      (mellinContOscTop_eq_integral hκ hp hf hexpm hd
+        (fun k hk _ => hwk (-s) hc m (le_max_right _ _) k hk)).2.symm
+  simpa only [neg_neg] using he (x := -z) (by
+    rw [Set.mem_ofPred_eq]
+    simpa using neg_lt_neg (lt_min hn hm))
+
+/-- **Entire continuation of an oscillatory tail transform** (DLMF §2.5(ii), 2.5.18 with
+`κ ≠ 0`). If `f` is locally integrable on `[1, ∞)` and
+`f(t) - e^{iκt^p} ∑_{k<n} b_k t^{-β_k} = O(t^{-Re β_n})` as `t → ∞` for every `n`, with `p > 0`
+and `Re β_k` unbounded above (monotonicity is not needed), then the tail Mellin transform
+`∫₁^∞ t^{z-1} f(t) dt`, defined for `Re z < Re β₀`, continues to an entire function, which
+equals `mellinContOscTop f κ p b β n` on `Re z < Re β_n` for every `n`. -/
+theorem exists_entire_mellinContOscTop {f : ℝ → E} {κ p : ℝ} {b : ℕ → E} {β : ℕ → ℂ} (hκ : κ ≠ 0)
+    (hp : 0 < p) (hf : LocallyIntegrableOn f (Ici 1))
+    (hβtop : ¬ BddAbove (Set.range fun k => (β k).re))
+    (hexp : ∀ N, (fun t : ℝ => f t - cexp (((κ * t ^ p : ℝ) : ℂ) * I) •
+      ∑ k ∈ range N, (t : ℂ) ^ (-β k) • b k) =O[atTop] fun t => t ^ (-(β N).re)) :
+    ∃ F : ℂ → E, Differentiable ℂ F ∧
+      (∀ n, EqOn F (mellinContOscTop f κ p b β n) {z | z.re < (β n).re}) ∧
+      ∀ z : ℂ, z.re < (β 0).re → F z = ∫ t in Ioi (1 : ℝ), (t : ℂ) ^ (z - 1) • f t := by
+  set A := mellinContOscTop f κ p b β
+  let U (n : ℕ) := {z : ℂ | z.re < (β n).re}
+  have hex (z : ℂ) : ∃ n, z.re < (β n).re := by
+    obtain ⟨_, ⟨n, rfl⟩, hn⟩ := not_bddAbove_iff.mp hβtop z.re
+    exact ⟨n, hn⟩
+  let F := Set.liftCover U (fun n z => A n z)
+    (fun n m _ hn hm => mellinContOscTop_eq_of_lt hκ hp hf (hexp n) (hexp m) hn hm)
+    (Set.iUnion_eq_univ_iff.mpr hex)
+  have key (n : ℕ) : EqOn F (A n) (U n) := fun _ hz => Set.liftCover_of_mem hz
+  refine ⟨F, fun z => ?_, key, fun z hz => (key 0 hz).trans
+    (mellinContOscTop_eq_integral hκ hp hf (hexp 0) hz (by simp)).2⟩
+  obtain ⟨n, hn⟩ := hex z
+  exact (differentiableAt_mellinContOscTop (hexp n) hn).congr_of_eventuallyEq
+    ((key n).eventuallyEq_of_mem ((isOpen_lt continuous_re continuous_const).mem_nhds hn))
+
+end TauCeti

@@ -28,8 +28,10 @@ coordinate Hopf algebras.
 
 Reductivity over a field is invariant under every field extension
 (`TauCeti.reductiveCommHopfAlgProperty.baseChange_iff`). Hence every fiber of a reductive group
-scheme is reductive, not only the geometric ones, and reductivity over a ring descends along
-faithfully flat ring maps, in every characteristic.
+scheme is reductive, not only the geometric ones, reductivity over a ring descends along
+faithfully flat ring maps, and over a field the relative notion agrees with the fieldwise one
+(`TauCeti.reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty`), in every
+characteristic.
 
 ## References
 
@@ -39,6 +41,7 @@ faithfully flat ring maps, in every characteristic.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -89,6 +92,13 @@ theorem fiber (hH : reductiveCommHopfAlgPropertyOver R H)
   reductiveCommHopfAlgProperty.of_baseChange (K := AlgebraicClosure k)
     (((reductiveCommHopfAlgPropertyOver_iff k _).mp (hH.baseChange k)).2 (AlgebraicClosure k))
 
+/-- Every fiber of a reductive group scheme is connected. -/
+theorem connectedSpace_baseChange (hH : reductiveCommHopfAlgPropertyOver R H)
+    (k : Type u) [Field k] [Algebra R k] : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
+  (PrimeSpectrum.homeomorphOfRingEquiv
+    (H.obj.baseChangeAlgEquiv (K := k)).toRingEquiv).connectedSpace_iff.mp
+      (hH.fiber k).geometricallyConnected.connectedSpace
+
 /-- Over a field, a reductive group scheme over the base is a reductive group. -/
 protected theorem reductiveCommHopfAlgProperty {k : Type u} [Field k]
     {G : FiniteTypeCommHopfAlgCat.{u, u} k} (hG : reductiveCommHopfAlgPropertyOver k G) :
@@ -113,5 +123,13 @@ theorem tensorProduct {K : FiniteTypeCommHopfAlgCat.{u, u} R}
     (fun _ _ _ ↦ reductiveCommHopfAlgProperty.tensorProduct) hH hK
 
 end reductiveCommHopfAlgPropertyOver
+
+/-- **Over a field, reductivity over the base is reductivity**: every geometric fiber of a
+reductive group over a field is reductive, in every characteristic. -/
+theorem reductiveCommHopfAlgPropertyOver_iff_reductiveCommHopfAlgProperty {k : Type u} [Field k]
+    {G : FiniteTypeCommHopfAlgCat.{u, u} k} :
+    reductiveCommHopfAlgPropertyOver k G ↔ reductiveCommHopfAlgProperty k G :=
+  ⟨fun hG ↦ hG.reductiveCommHopfAlgProperty, fun hG ↦
+    (reductiveCommHopfAlgPropertyOver_iff k G).mpr ⟨hG.smooth, fun _ _ _ _ ↦ hG.baseChange⟩⟩
 
 end TauCeti

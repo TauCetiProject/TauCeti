@@ -44,6 +44,19 @@ structure Oscillator where
 
 namespace Oscillator
 
+/-- The coordinates `(w, α, δ)` of the oscillator group. -/
+def equivProd : Oscillator ≃ ℂ × ℝ × ℝ where
+  toFun g := (g.w, g.angle, g.delta)
+  invFun p := ⟨p.1, p.2.1, p.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem equivProd_apply (g : Oscillator) : equivProd g = (g.w, g.angle, g.delta) := (rfl)
+
+@[simp]
+theorem equivProd_symm_apply (p : ℂ × ℝ × ℝ) : equivProd.symm p = ⟨p.1, p.2.1, p.2.2⟩ := (rfl)
+
 attribute [local instance] trivialMulDistribMulAction Complex.finrank_real_complex_fact
 
 /-- The area form in the normalization of the oscillator group. -/
@@ -144,6 +157,19 @@ first angle. -/
       LinearMap.BilinForm.Heisenberg.toAdd_mul_left, rotation_apply, toAdd_ofAdd]
       using congrArg (fun p => p.left.left.toAdd) (equivSemidirect_mul g h)
   rw [hδ, area_apply]
+  ring
+
+/-- Miller's (4.96) writes the correction to the central coordinate as an
+antisymmetric difference of conjugate products. -/
+theorem ofReal_mul_delta (g h : Oscillator) :
+    ((g * h).delta : ℂ) = g.delta + (h.delta : ℂ) + I / 8 *
+      (conj g.w * h.w * (Circle.exp (-g.angle) : ℂ) -
+        g.w * conj h.w * (Circle.exp g.angle : ℂ)) := by
+  have hc : conj (Circle.exp (-g.angle) : ℂ) = Circle.exp g.angle := by
+    rw [← Circle.coe_inv_eq_conj, Circle.exp_neg, inv_inv]
+  rw [mul_delta, ofReal_sub, ofReal_add, ofReal_div, im_eq_sub_conj]
+  simp only [map_mul, starRingEnd_self_apply, hc, ofReal_ofNat]
+  rw [← div_div, div_I]
   ring
 
 /-- Inversion negates the angle. -/

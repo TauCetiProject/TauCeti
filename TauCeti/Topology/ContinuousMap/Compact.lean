@@ -41,7 +41,11 @@ The union of the ranges of two continuous maps out of compact spaces is a compac
 continuous map from a compact space into a metric space (or normed additive group) stays at
 a uniform positive distance from every point outside its range, and attains its supremum norm
 when the domain is nonempty. A real-valued one is bounded in absolute value by its supremum
-norm.
+norm. Consequently a cost `f x + f y - 2 m`, whose level `m` moves by at most the supremum norm
+of the change of `f`, moves by at most four times that norm.
+
+Between pseudometric spaces, with compact domain, the continuous maps which have two points at
+distance at most `δ` with images at distance at least `η` form a closed set.
 
 ## Main results
 
@@ -56,8 +60,16 @@ norm.
 * `ContinuousMap.exists_pos_le_norm_sub_of_notMem_range`: the normed-group form `δ ≤ ‖f x - y‖`.
 * `ContinuousMap.abs_apply_le_norm`: a real-valued continuous map on a compact space has
   `|f x| ≤ ‖f‖`.
+* `ContinuousMap.norm_mul_apply_sub_mul_apply_le`: on a compact space, the difference of the values
+  of a product `f * g` at two points is at most `‖f‖ ‖g x - g y‖ + ‖f x - f y‖ ‖g‖`.
+* `ContinuousMap.norm_eq_iSup_of_nonneg`: the norm of a nonnegative real-valued continuous map on a
+  compact space is the supremum of its values.
+* `ContinuousMap.abs_add_sub_two_mul_sub_le`: `f x + f y - 2 m` is `4`-Lipschitz in `f` for the
+  supremum norm when the level `m` is `1`-Lipschitz.
 * `ContinuousMap.exists_norm_coe_eq_norm`: a continuous map on a nonempty compact space attains
   its supremum norm.
+* `ContinuousMap.isClosed_setOf_exists_dist_le_and_le_dist`: the maps with two points at distance
+  at most `δ` whose images are at distance at least `η` form a closed set.
 * `Homeomorph.compLinearIsometryEquiv`: precomposition with a homeomorphism `X ≃ₜ Y` of compact
   spaces, as a linear isometry equivalence `C(Y, E) ≃ₗᵢ[𝕜] C(X, E)`.
 * `TauCeti.instIsBoundedSMulContinuousMap`: on a compact domain, pointwise scalar multiplication
@@ -76,6 +88,21 @@ open Metric
 variable {X : Type*} [TopologicalSpace X]
 
 namespace ContinuousMap
+
+/-- For a compact pseudometric space `α`, the continuous maps `f` from `α` to a pseudometric space
+with two points at distance at most `δ` whose images are at distance at least `η` form a closed
+set. -/
+theorem isClosed_setOf_exists_dist_le_and_le_dist {α β : Type*} [PseudoMetricSpace α]
+    [CompactSpace α] [PseudoMetricSpace β] (δ η : ℝ) :
+    IsClosed {f : C(α, β) | ∃ x y, dist x y ≤ δ ∧ η ≤ dist (f x) (f y)} := by
+  have himage : {f : C(α, β) | ∃ x y, dist x y ≤ δ ∧ η ≤ dist (f x) (f y)} =
+      Prod.fst '' {p : C(α, β) × α × α | dist p.2.1 p.2.2 ≤ δ ∧
+        η ≤ dist (p.1 p.2.1) (p.1 p.2.2)} := by
+    ext f
+    simp
+  rw [himage]
+  exact isClosedMap_fst_of_compactSpace _ <|
+    .and (isClosed_le (by fun_prop) continuous_const) (isClosed_le continuous_const (by fun_prop))
 
 /-- Let `𝕜` be a linearly ordered semiring (`IsOrderedRing 𝕜`) with a topology in which addition
 and multiplication by a constant are continuous. The continuous functions into `𝕜` that are
@@ -137,6 +164,34 @@ theorem exists_pos_le_norm_sub_of_notMem_range {E : Type*} [CompactSpace X] [Nor
 norm. -/
 theorem abs_apply_le_norm [CompactSpace X] (f : C(X, ℝ)) (x : X) : |f x| ≤ ‖f‖ :=
   Real.norm_eq_abs (f x) ▸ f.norm_coe_le_norm x
+
+/-- The oscillation of a product of continuous functions on a compact space, in terms of the
+oscillations and the supremum norms of the factors. -/
+theorem norm_mul_apply_sub_mul_apply_le {R : Type*} [CompactSpace X] [NonUnitalSeminormedRing R]
+    (f g : C(X, R)) (x y : X) :
+    ‖(f * g) x - (f * g) y‖ ≤ ‖f‖ * ‖g x - g y‖ + ‖f x - f y‖ * ‖g‖ := by
+  rw [mul_apply, mul_apply, ← sub_add_sub_cancel (f x * g x) (f x * g y), ← mul_sub, ← sub_mul]
+  refine norm_add_le_of_le (norm_mul_le_of_le ?_ le_rfl) (norm_mul_le_of_le le_rfl ?_)
+  exacts [f.norm_coe_le_norm x, g.norm_coe_le_norm y]
+
+/-- The norm of a nonnegative continuous function on a compact space is the supremum of its values.
+On the empty space both sides are `0`. -/
+theorem norm_eq_iSup_of_nonneg [CompactSpace X] {f : C(X, ℝ)} (hf : ∀ x, 0 ≤ f x) :
+    ‖f‖ = ⨆ x, f x := by
+  simp only [f.norm_eq_iSup_norm, Real.norm_of_nonneg (hf _)]
+
+/-- For `f, g : C(X, ℝ)` on a compact space, a cost `f x + f y - 2 m` paying the values at two
+points minus twice a level `m` is `4`-Lipschitz for the supremum norm when the level is
+`1`-Lipschitz: if `|m - m'| ≤ ‖f - g‖`, then
+`|(f x + f y - 2 m) - (g x + g y - 2 m')| ≤ 4 ‖f - g‖`. -/
+theorem abs_add_sub_two_mul_sub_le [CompactSpace X] (f g : C(X, ℝ)) (x y : X) {m m' : ℝ}
+    (hm : |m - m'| ≤ ‖f - g‖) :
+    |(f x + f y - 2 * m) - (g x + g y - 2 * m')| ≤ 4 * ‖f - g‖ := by
+  have hx := (f - g).abs_apply_le_norm x
+  have hy := (f - g).abs_apply_le_norm y
+  rw [sub_apply, abs_le] at hx hy
+  rw [abs_le] at hm ⊢
+  constructor <;> linarith [hm.1, hm.2, hx.1, hx.2, hy.1, hy.2]
 
 /-- A continuous map on a nonempty compact space attains its supremum norm. -/
 theorem exists_norm_coe_eq_norm {E : Type*} [CompactSpace X] [Nonempty X]

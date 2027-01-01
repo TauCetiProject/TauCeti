@@ -11,9 +11,11 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Order.Filter.EventuallyConst
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Order.Filter.AtTopBot.BigOperators
 
 /-!
 # Alternating sums
@@ -22,8 +24,12 @@ This file gives a telescoping formula for alternating sums of consecutive pairs 
 commutative group, the evaluation of the alternating triangular double sum
 `∑_{j = 0}^n ∑_{r ≤ j} (-1)^(j - r) = n / 2 + 1`, and the cancellation of alternating double sums
 whose terms satisfy the simplicial identity, which is the combinatorial core of `d ∘ d = 0` for
-alternating face map differentials. It also provides finite Euler sums for explicitly supported
-`ℤ`-graded families, including support independence, additivity, and translation of the grading.
+alternating face map differentials. The first-edge correction anticommutes with the alternating
+face sum (`TauCeti.sum_succAbove_firstEdge_add_eq_zero`).
+It also provides finite Euler sums for explicitly supported
+`ℤ`-graded families, including support independence, comparison with the alternating `finsum`,
+additivity, and translation of the grading, and shows that these sums stabilise as the set of
+degrees grows exactly when the family has finite support.
 Finally, it relates the alternating sums `xₙ - xₙ₋₁ + ⋯ ± x₀`, which appear in the strong Morse
 inequalities, to the Euler sums `x₀ - x₁ + ⋯ ± xₙ` and to each other, and computes an alternating
 sum of a finitely supported sequence shifted up by `r` as `(-1)ʳ` times its alternating `finsum`.
@@ -56,6 +62,13 @@ theorem finiteEulerSum_insert (f : ℤ → G) {s : Finset ℤ} {n : ℤ} (hn : n
     finiteEulerSum f (insert n s) = (n.negOnePow : ℤ) • f n + finiteEulerSum f s := by
   simp [finiteEulerSum, hn]
 
+/-- The Euler sum of a family concentrated in the degree `n` is `(-1)ⁿ` times its value there if
+the chosen set of degrees contains `n`, and `0` otherwise. -/
+@[simp]
+theorem finiteEulerSum_single (n : ℤ) (a : G) (s : Finset ℤ) :
+    finiteEulerSum (Pi.single n a) s = if n ∈ s then (n.negOnePow : ℤ) • a else 0 := by
+  simp [finiteEulerSum, Pi.single_apply]
+
 /-- Pointwise equal families have equal Euler sums over the same finite set. -/
 theorem finiteEulerSum_congr {f g : ℤ → G} {s : Finset ℤ} (h : ∀ n ∈ s, f n = g n) :
     finiteEulerSum f s = finiteEulerSum g s := by
@@ -81,6 +94,23 @@ theorem finiteEulerSum_eq_of_eq_zero (f : ℤ → G) {s t : Finset ℤ}
   rw [finiteEulerSum_def, finiteEulerSum_def]
   exact Finset.sum_congr_of_eq_on_inter (fun n hn hnt ↦ by rw [ht n hn hnt, smul_zero])
     (fun n hn hns ↦ by rw [hs n hn hns, smul_zero]) fun _ _ _ ↦ rfl
+
+/-- The Euler sum of a family over a finite set of degrees outside which the family vanishes is its
+alternating `finsum`. -/
+theorem finiteEulerSum_eq_finsum (f : ℤ → G) {s : Finset ℤ} (hs : ∀ n ∉ s, f n = 0) :
+    finiteEulerSum f s = ∑ᶠ n : ℤ, (n.negOnePow : ℤ) • f n := by
+  rw [finiteEulerSum_def]
+  exact (finsum_eq_sum_of_support_subset _ <| Function.support_subset_iff'.2 fun n hn ↦ by
+    rw [hs n hn, smul_zero]).symm
+
+/-- The Euler sums of a family have a common value over all sufficiently large finite sets of
+degrees exactly when the family has finite support. -/
+theorem eventuallyConst_finiteEulerSum_iff (f : ℤ → G) :
+    Filter.EventuallyConst (finiteEulerSum f) Filter.atTop ↔ (Function.support f).Finite := by
+  have hsupp : (Function.support fun n : ℤ ↦ (n.negOnePow : ℤ) • f n) = Function.support f := by
+    ext n
+    simp
+  rw [funext (finiteEulerSum_def f), eventuallyConst_finsetSum_iff, hsupp]
 
 /-- Translating the grading by `m` multiplies its Euler sum by `(-1)ᵐ`. The set on the right is
 the corresponding translate of the finite summation range. -/
@@ -191,6 +221,24 @@ theorem sum_neg_one_pow_add_mul_add {R : Type*} [Ring R] (x y : ℕ) :
   rcases Nat.even_or_odd x with hx | hx <;> rcases Nat.even_or_odd y with hy | hy <;>
     simp [pow_mul, hx.neg_one_pow, hy.neg_one_pow, hx.add_one.neg_one_pow,
       hy.add_one.neg_one_pow, one_add_one_eq_two]
+
+/-- For an additive cocycle `H`, the first-edge correction
+`Kω(x₀,…,xₙ₊₁) = H(x₀,x₁)(ω(x₁,…,xₙ₊₁))` satisfies `δK + Kδ = 0` for the alternating
+face sum `δ`. The second endpoint `x₁` is the first vertex of the input to `ω`. -/
+theorem sum_succAbove_firstEdge_add_eq_zero {ι M N : Type*} [AddCommGroup M] [AddCommGroup N]
+    (H : ι → ι → M →+ N) (h : ∀ i j k, H i j + H j k = H i k)
+    {n : ℕ} (x : Fin (n + 3) → ι) (ω : (Fin (n + 1) → ι) → M) :
+    (∑ j : Fin (n + 3), (-1 : ℤ) ^ j.val •
+      H (x (j.succAbove 0)) (x (j.succAbove 1)) (ω fun a ↦ x (j.succAbove a.succ))) +
+    H (x 0) (x 1) (∑ j : Fin (n + 2), (-1 : ℤ) ^ j.val •
+      ω (fun a ↦ x (j.succAbove a).succ)) = 0 := by
+  simp only [Fin.sum_univ_succ (n := n + 2), Fin.sum_univ_succ (n := n + 1),
+    Fin.val_zero, Fin.val_succ, Fin.succAbove_zero, Fin.succ_succAbove_zero,
+    Fin.succ_succAbove_succ, Fin.succ_succAbove_one, Fin.succ_zero_eq_one,
+    pow_zero, pow_succ, mul_neg_one, neg_smul, one_smul, map_add, map_sum, map_neg,
+    map_zsmul, neg_neg, Finset.sum_neg_distrib]
+  rw [← h (x 0) (x 1) (x (Fin.succ 1)), add_apply]
+  abel
 
 /-! ### Alternating sums ending in degree `n` -/
 

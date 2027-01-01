@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedKunneth
-public import TauCeti.RingTheory.Regular.Tor
-import Mathlib.Data.ZMod.QuotientRing
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ZMod
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 
 /-!
@@ -186,18 +185,14 @@ theorem nonempty_linearEquiv_homology_three_signedMorseComplex_prod_projectiveMo
   have := isIso_ιMapBifunctorMapObj_homologyTor_projectiveMomentFunction_real hX hXσ hf 𝔬
   obtain ⟨e⟩ :=
     nonempty_linearEquiv_homology_one_signedMorseComplex_projectiveMomentFunction_real hX hXσ hf 𝔬
-  -- `H₁(ℝℙ²; ℤ) = ℤ/2` is killed by `2` and is the cyclic module `ℤ ⧸ (2)`.
-  have htors : Module.IsTorsionBy ℤ ((𝒦).homology 1) ((2 : ℕ) : ℤ) := fun x ↦
-    e.injective <| by simp [map_smul, show (2 : ZMod 2) = 0 from rfl]
-  let e₂ : (𝒦).homology 1 ≅ ModuleCat.of ℤ (ℤ ⧸ Ideal.span {((2 : ℕ) : ℤ)}) :=
-    (e.trans (Int.quotientSpanNatEquivZMod 2).symm.toAddEquiv.toIntLinearEquiv).toModuleIso
-  -- `H₃ ≅ ⨁_{p + q = 2} Tor₁(Hₚ, H_q) ≅ Tor₁(H₁, H₁) ≅ Tor₁(H₁, ℤ ⧸ (2)) ≅ H₁ ≅ ℤ/2`.
+  let E := e.toModuleIso
+  -- Identify both degree-one factors with `ZMod 2` before computing their self-Tor.
   exact ⟨(asIso (IsMorseSmale.signedMorseHomologyToTor hMS hMS hf hf 𝔬 𝔬 ℤ 2) ≪≫
     (asIso (GradedObject.ιMapBifunctorMapObj (Tor (ModuleCat.{0} ℤ) 1) (fun x ↦ x.1 + x.2)
       (fun p ↦ (𝒦).homology p) (fun q ↦ (𝒦).homology q) 1 1 2 rfl)).symm ≪≫
-    ((Tor (ModuleCat.{0} ℤ) 1).obj _).mapIso e₂ ≪≫
-    ModuleCat.torOneQuotientSpanSingletonIsoOfIsTorsionBy
-      (IsSMulRegular.of_ne_zero (by norm_num)) htors).toLinearEquiv.trans e⟩
+    ((Tor (ModuleCat.{0} ℤ) 1).obj _).mapIso E ≪≫
+    ((Tor (ModuleCat.{0} ℤ) 1).mapIso E).app _ ≪≫
+    ModuleCat.torOneZModSelfIso two_ne_zero).toLinearEquiv⟩
 
 /-- **`Hₙ(ℝℙ² × ℝℙ²; ℤ) = 0` for `n ≥ 4`.** For an adapted pseudo-gradient of the moment function on
 the real projective plane which commutes with the reflection negating the saddle coordinate, and

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.ModelExistence.AElementary
+public import TauCeti.ModelTheory.ModelExistence.DirectLimit
 public import TauCeti.ModelTheory.Infinitary.FirstOrderImage
-public import Mathlib.ModelTheory.ElementaryMaps
+public import Mathlib.ModelTheory.ElementarySubstructures
+public import Mathlib.SetTheory.Cardinal.Regular
+import TauCeti.ModelTheory.ModelExistence.DirectedUnion
+import TauCeti.ModelTheory.ModelExistence.LowenheimSkolem
 
 /-!
 # Elementary embeddings and the first-order image fragment
@@ -32,10 +36,29 @@ Mathlib's elementary embeddings enter arguments phrased with fragments.
   a fragment containing the first-order image, bundled as an elementary embedding.
 * `FirstOrder.Language.aElementary_firstOrder_iff`: an embedding is `A`-elementary for the
   first-order image exactly when it preserves and reflects every first-order formula.
+* `FirstOrder.Language.DirectLimit.elementaryOf`: **Tarski's elementary chain lemma** for
+  Mathlib's direct limits. When the transition embeddings of a directed system are elementary, so
+  is the canonical embedding of each stage into the direct limit.
+* `FirstOrder.Language.Substructure.isElementary_iSup`: the supremum of a nonempty directed
+  family of elementary substructures is elementary.
+* `FirstOrder.Language.ElementarySubstructure.iSup`,
+  `FirstOrder.Language.ElementarySubstructure.mem_iSup`,
+  `FirstOrder.Language.ElementarySubstructure.coe_iSup`,
+  `FirstOrder.Language.ElementarySubstructure.le_iSup`,
+  `FirstOrder.Language.ElementarySubstructure.iSup_le`,
+  `FirstOrder.Language.ElementarySubstructure.iSup_le_iff`,
+  `FirstOrder.Language.ElementarySubstructure.isLUB_iSup`,
+  `FirstOrder.Language.ElementarySubstructure.mk_iSup_lt_iff_forall`: directed unions of
+  elementary substructures, bundled as elementary substructures, with their regular-cardinal size
+  characterization.
+* `FirstOrder.Language.exists_elementarySubstructure_card_le`: downward Löwenheim–Skolem for
+  countable languages.
 
 ## References
 
 * D. Marker, *Lectures on Infinitary Model Theory*, Cambridge University Press, 2016, Chapter 1.
+* K. Tent and M. Ziegler, *A Course in Model Theory*, Cambridge University Press, 2012,
+  Theorem 2.1.4 (the elementary chain lemma).
 -/
 
 public section
@@ -97,6 +120,127 @@ theorem aElementary_firstOrder_iff {f : N ↪[L] M} :
   ⟨fun h _ φ x => (h.toElementaryEmbedding le_rfl).map_formula φ x,
     -- the underlying embedding of `⟨f, h⟩` is `f` by structure eta
     fun h => (ElementaryEmbedding.aElementary_firstOrder ⟨f, h⟩ :)⟩
+
+namespace DirectLimit
+
+variable {ι : Type*} [Preorder ι] [IsDirectedOrder ι] [Nonempty ι] {G : ι → Type*}
+  [∀ i, L.Structure (G i)] {f : ∀ i j, i ≤ j → G i ↪[L] G j}
+  [DirectedSystem G fun i j h => f i j h]
+
+/-- **Tarski's elementary chain lemma** (Tent–Ziegler, *A Course in Model Theory*,
+Theorem 2.1.4). When the transition embeddings of a directed system preserve and reflect every
+first-order formula, the canonical embedding of each stage into the direct limit is elementary. -/
+noncomputable def elementaryOf
+    (hf : ∀ i j hij ⦃n : ℕ⦄ (φ : L.Formula (Fin n)) (x : Fin n → G i),
+      φ.Realize (f i j hij ∘ x) ↔ φ.Realize x) (i : ι) :
+    G i ↪ₑ[L] DirectLimit G f :=
+  (aElementary_directLimit_of (fun i j hij => aElementary_firstOrder_iff.2 (hf i j hij)) i
+    |>.toElementaryEmbedding le_rfl)
+
+/-- The elementary embedding of a stage into the direct limit is the canonical embedding. -/
+@[simp]
+theorem coe_elementaryOf
+    (hf : ∀ i j hij ⦃n : ℕ⦄ (φ : L.Formula (Fin n)) (x : Fin n → G i),
+      φ.Realize (f i j hij ∘ x) ↔ φ.Realize x) (i : ι) :
+    ⇑(elementaryOf hf i) = DirectLimit.of L ι G f i :=
+  (rfl)
+
+/-- The underlying embedding of the elementary embedding of a stage is the canonical embedding. -/
+@[simp]
+theorem elementaryOf_toEmbedding
+    (hf : ∀ i j hij ⦃n : ℕ⦄ (φ : L.Formula (Fin n)) (x : Fin n → G i),
+      φ.Realize (f i j hij ∘ x) ↔ φ.Realize x) (i : ι) :
+    (elementaryOf hf i).toEmbedding = DirectLimit.of L ι G f i :=
+  (rfl)
+
+end DirectLimit
+
+namespace Substructure
+
+/-- The supremum of a nonempty directed family of elementary substructures is elementary. -/
+theorem isElementary_iSup {ι : Type*} [Nonempty ι] {S : ι → L.Substructure M}
+    (hdir : Directed (· ≤ ·) S) (hS : ∀ i, (S i).IsElementary) :
+    (⨆ i, S i).IsElementary :=
+  aElementary_firstOrder_iff.1 <|
+    aElementary_iSup hdir fun i ↦ aElementary_firstOrder_iff.2 (hS i)
+
+end Substructure
+
+namespace ElementarySubstructure
+
+open Cardinal
+
+section DirectedUnion
+
+variable {ι : Type*} [Nonempty ι] (S : ι → L.ElementarySubstructure M)
+  (hdir : Directed (· ≤ ·) S)
+
+/-- The union of a nonempty directed family of elementary substructures, bundled as an elementary
+substructure. -/
+noncomputable def iSup : L.ElementarySubstructure M :=
+  ⟨⨆ i, (S i : L.Substructure M),
+    Substructure.isElementary_iSup (fun i j ↦ hdir i j) fun i ↦ (S i).isElementary⟩
+
+@[simp]
+theorem toSubstructure_iSup :
+    (iSup S hdir : L.Substructure M) = ⨆ i, (S i : L.Substructure M) :=
+  (rfl)
+
+@[simp]
+theorem mem_iSup {x : M} : x ∈ iSup S hdir ↔ ∃ i, x ∈ S i :=
+  Substructure.mem_iSup_of_directed fun i j ↦ hdir i j
+
+@[simp]
+theorem coe_iSup : (iSup S hdir : Set M) = ⋃ i, (S i : Set M) := by
+  ext x
+  exact (mem_iSup S hdir).trans Set.mem_iUnion.symm
+
+theorem le_iSup (i : ι) : S i ≤ iSup S hdir := fun _ hx ↦
+  (mem_iSup S hdir).2 ⟨i, hx⟩
+
+theorem iSup_le {T : L.ElementarySubstructure M} (h : ∀ i, S i ≤ T) : iSup S hdir ≤ T := by
+  rintro x hx
+  obtain ⟨i, hi⟩ := (mem_iSup S hdir).1 hx
+  exact h i hi
+
+/-- The directed union is bounded above by `T` if and only if every stage is. -/
+@[simp]
+theorem iSup_le_iff {T : L.ElementarySubstructure M} : iSup S hdir ≤ T ↔ ∀ i, S i ≤ T :=
+  ⟨fun h i ↦ (le_iSup S hdir i).trans h, iSup_le S hdir⟩
+
+theorem isLUB_iSup : IsLUB (Set.range S) (iSup S hdir) :=
+  ⟨by rintro _ ⟨i, rfl⟩; exact le_iSup S hdir i,
+    fun _ hT ↦ iSup_le S hdir fun i ↦ hT ⟨i, rfl⟩⟩
+
+/-- For a regular cardinal `κ` and a nonempty directed family of elementary substructures indexed
+by fewer than `κ` elements, the directed union has cardinality below `κ` if and only if every
+stage does. -/
+theorem mk_iSup_lt_iff_forall {ι : Type w} [Nonempty ι] {S : ι → L.ElementarySubstructure M}
+    (hdir : Directed (· ≤ ·) S) {κ : Cardinal.{w}} (hκ : κ.IsRegular) (hι : #ι < κ) :
+    #(iSup S hdir) < κ ↔ ∀ i, #(S i) < κ := by
+  rw [← SetLike.coe_sort_coe, coe_iSup]
+  exact Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ hι
+
+end DirectedUnion
+
+end ElementarySubstructure
+
+open Cardinal in
+/-- **Downward Löwenheim–Skolem for countable languages.** Every subset `A` of a structure `M`
+over a language with countably many function and relation symbols lies in an elementary
+substructure of cardinality at most `max #A ℵ₀`. -/
+theorem exists_elementarySubstructure_card_le [Countable (Σ l, L.Functions l)]
+    [Countable (Σ l, L.Relations l)] (A : Set M) :
+    ∃ X : L.ElementarySubstructure M, A ⊆ X ∧ #X ≤ max #A ℵ₀ := by
+  obtain ⟨N, hAN, hN, hcard⟩ :=
+    Fragment.formationClosed_firstOrder.exists_aElementary_substructure (L := L) A
+  refine ⟨⟨N, aElementary_firstOrder_iff.1 hN⟩, hAN, ?_⟩
+  have hA_le : #(Fragment.firstOrder L) ≤ ℵ₀ :=
+    mk_le_aleph0_iff.2 Fragment.firstOrder_countable.to_subtype
+  have hcard' : lift.{max u v} #N ≤ lift.{max u v} (max #A ℵ₀) := by
+    rw [lift_max, lift_aleph0]
+    exact hcard.trans (max_le_max_left _ ((lift_le.{w}.2 hA_le).trans_eq lift_aleph0))
+  exact lift_le.1 hcard'
 
 end Language
 

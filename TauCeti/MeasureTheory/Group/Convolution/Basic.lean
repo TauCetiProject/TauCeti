@@ -9,6 +9,8 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Group.Prod
+import TauCeti.MeasureTheory.Group.Convolution.Support
+import TauCeti.MeasureTheory.Group.Opposite
 
 /-!
 # Convolution of scalar functions on a group
@@ -41,16 +43,38 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
 * `MeasureTheory.add_mconvolution_apply`, `MeasureTheory.mconvolution_add_apply` and their
   subtraction versions: additivity in each argument at a point where both integrands are
   integrable.
+* `MeasureTheory.mconvolution_ofReal`: reading two real functions in an `RCLike` field commutes
+  with convolution.
+* `MeasureTheory.indicator_mconvolution`: cutting the first factor off to a set `A` is restricting
+  the measure to `A`, `A.indicator f ⋆ₘ[μ] g = f ⋆ₘ[μ.restrict A] g`.
 * `MeasureTheory.mconvolution_comp_mul_left`, `MeasureTheory.mconvolution_comp_mul_right`:
   convolution commutes with left translation of the first factor and with right translation of
   the second.
+* `MeasureTheory.mconvolution_apply_inv`: `(f ⋆ₘ[μ] g) x⁻¹` is the convolution of the inverted
+  factors in the opposite order, evaluated at `x`.
+* `MeasureTheory.const_mconvolution`, `MeasureTheory.const_mconvolution_of_isInvInvariant`:
+  convolving a constant `c` with `g` gives the constant `c * ∫ y, g y⁻¹ ∂μ` for a left-invariant
+  measure, which is `c * ∫ g` when the measure is also inversion invariant.
+* `MeasureTheory.mconvolution_comm_of_forall_conj`: a class function commutes with every function
+  under convolution, for a measure invariant under left translation and inversion.
+* `MeasureTheory.support_mconvolution_subset`: `f ⋆ₘ[μ] g` is supported in
+  `support f * support g`.
+* `Set.indicator_one_mul_indicator_one_inv_mul`: the integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of
+  the convolution of two indicators is the indicator of `A ∩ x • B⁻¹`.
+* `MeasureTheory.mconvolution_map_op_apply`: convolution on the opposite group `Gᵐᵒᵖ` with respect
+  to `μ.map MulOpposite.op` reverses the factors.
 * `MeasureTheory.mconvolution_assoc_apply`: pointwise associativity
   `((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x` when the triple product
-  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`, and
+  `(y, z) ↦ f y * g z * h ((y * z)⁻¹ * x)` is integrable on `ν.prod μ`; and
   `MeasureTheory.mconvolution_assoc`: associativity almost everywhere for integrable `f`, `g`, `h`
-  on an s-finite `ν` and a left-invariant s-finite `μ`.
-* `MeasureTheory.mconvolution_congr_ae`: almost everywhere equal factors have almost everywhere
-  equal convolutions.
+  on an s-finite `ν` and a left-invariant s-finite `μ`; and
+  `MeasureTheory.mconvolution_assoc_apply_of_hasCompactSupport`: pointwise associativity for
+  continuous compactly supported `f` and `g` and continuous `h` on a topological group, for
+  measures finite on compact sets, with no σ-finiteness or integrability hypothesis.
+* `MeasureTheory.mconvolution_congr_ae`, `MeasureTheory.mconvolution_congr_ae_left`, and
+  `MeasureTheory.mconvolution_congr_ae_right`: almost everywhere equal factors have almost
+  everywhere equal convolutions (and pointwise equal convolutions when only one factor changes
+  a.e.).
 * `MeasureTheory.Integrable.mconvolution`: the convolution of integrable functions is integrable.
 * `MeasureTheory.Integrable.mul_comp_mul_prod`: for a measurable `φ : S → G`, the shear integrand
   `(s, x) ↦ a(s) e(φ(s) x)` is integrable on `S × G` if `a` and `e` are.
@@ -60,6 +84,10 @@ the convolutions of Mathlib in `TauCeti.MeasureTheory.Group.Convolution.Comparis
   `∫ (f ⋆ₘ[ν] g) * h ∂μ = ∫ f * (h ⋆ₘ[μ] g') ∂ν`, where `g' y = g y⁻¹`, for s-finite `μ` and `ν`
   and an integrand `(x, y) ↦ f y * g (y⁻¹ * x) * h x` integrable on `G × G`. Without this
   integrability the two iterated integrals can differ.
+* `MeasureTheory.integral_mconvolution_smul_of_hasCompactSupport`: integrating a continuous
+  vector-valued `F` against a convolution,
+  `∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν`, for continuous compactly
+  supported `f` and `g` on a topological group.
 
 ## Attribution
 
@@ -170,6 +198,29 @@ theorem mconvolution_sub_apply {x : G} (hg : Integrable (fun y ↦ f y * g (y⁻
     (f ⋆ₘ[μ] (g - g')) x = (f ⋆ₘ[μ] g) x - (f ⋆ₘ[μ] g') x := by
   simp only [mconvolution_def, Pi.sub_apply, mul_sub, integral_sub hg hg']
 
+/-- Pointwise left-factor congruence of convolution under `μ`-a.e. equality. -/
+theorem mconvolution_congr_ae_left (hf : f =ᵐ[μ] f') (x : G) :
+    (f ⋆ₘ[μ] g) x = (f' ⋆ₘ[μ] g) x := by
+  rw [mconvolution_def, mconvolution_def]
+  exact integral_congr_ae (hf.mono fun y hy ↦ by dsimp only; rw [hy])
+
+/-- The convolution of two real functions read in an `RCLike` field is their real convolution read
+in that field. No integrability is needed. -/
+theorem mconvolution_ofReal (f g : G → ℝ) (μ : Measure G) :
+    (fun y ↦ (f y : 𝕜)) ⋆ₘ[μ] (fun y ↦ (g y : 𝕜)) = fun x ↦ (((f ⋆ₘ[μ] g) x : ℝ) : 𝕜) := by
+  ext x
+  simp only [mconvolution_def, ← RCLike.ofReal_mul, integral_ofReal]
+
+/-- Convolving with a function cut off to a null-measurable set `A` as first factor is convolving
+against the restriction of the measure to `A`. When `μ A` is finite, this reduces convolution by
+`A.indicator f` with respect to an arbitrary `μ` to convolution with respect to a finite measure. -/
+theorem indicator_mconvolution {A : Set G} (hA : NullMeasurableSet A μ) (f g : G → 𝕜) :
+    A.indicator f ⋆ₘ[μ] g = f ⋆ₘ[μ.restrict A] g := by
+  ext x
+  rw [mconvolution_def, mconvolution_def, ← integral_indicator₀ hA]
+  exact integral_congr_ae (.of_forall fun y ↦
+    (Set.indicator_mul_left A f fun y ↦ g (y⁻¹ * x)).symm)
+
 end Def
 
 /-- Convolution commutes with right translation of the second factor:
@@ -191,6 +242,80 @@ theorem mconvolution_comp_mul_left [MeasurableMul G] [μ.IsMulLeftInvariant] (x 
   simp only [mconvolution_def]
   rw [← integral_mul_left_eq_self (fun z ↦ f z * g (z⁻¹ * (x * y))) x]
   simp [mul_assoc]
+
+/-- Inverting the point at which a convolution is evaluated exchanges its factors and inverts
+both of them: `(f ⋆ₘ[μ] g) x⁻¹ = ((fun y ↦ g y⁻¹) ⋆ₘ[μ] fun y ↦ f y⁻¹) x` for a left-invariant
+measure. -/
+theorem mconvolution_apply_inv [MeasurableMul G] [μ.IsMulLeftInvariant] (f g : G → 𝕜) (x : G) :
+    (f ⋆ₘ[μ] g) x⁻¹ = ((fun y ↦ g y⁻¹) ⋆ₘ[μ] fun y ↦ f y⁻¹) x := by
+  rw [mconvolution_def, mconvolution_def,
+    ← integral_mul_left_eq_self (fun y ↦ g y⁻¹ * f (y⁻¹ * x)⁻¹) x]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp only [mul_inv_rev, inv_inv, inv_mul_cancel_left, mul_comm (f y)]
+
+/-- Convolving a constant function `c` with `g` gives the constant `c * ∫ y, g y⁻¹ ∂μ`, for a
+left-invariant measure. -/
+theorem const_mconvolution [MeasurableMul G] [μ.IsMulLeftInvariant] (c : 𝕜) (g : G → 𝕜) :
+    ((fun _ ↦ c) ⋆ₘ[μ] g) = fun _ ↦ c * ∫ y, g y⁻¹ ∂μ := by
+  ext x
+  rw [mconvolution_def, integral_const_mul, ← integral_mul_left_eq_self (fun y ↦ g (y⁻¹ * x)) x]
+  simp
+
+/-- Convolving a constant function `c` with `g` gives the constant `c * ∫ g`, for a measure
+invariant under left translation and inversion. -/
+@[simp]
+theorem const_mconvolution_of_isInvInvariant [MeasurableMul G] [MeasurableInv G]
+    [μ.IsMulLeftInvariant] [μ.IsInvInvariant] (c : 𝕜) (g : G → 𝕜) :
+    ((fun _ ↦ c) ⋆ₘ[μ] g) = fun _ ↦ c * ∫ y, g y ∂μ := by
+  rw [const_mconvolution, integral_inv_eq_self g μ]
+
+/-- **A class function is central for convolution**: `k ⋆ₘ[μ] f = f ⋆ₘ[μ] k` for every `f` when `k`
+is constant on conjugacy classes and `μ` is invariant under left translation and inversion. -/
+theorem mconvolution_comm_of_forall_conj [MeasurableMul G] [MeasurableInv G]
+    [μ.IsMulLeftInvariant] [μ.IsInvInvariant] {k : G → 𝕜} (hk : ∀ g h, k (h * g * h⁻¹) = k g)
+    (f : G → 𝕜) : k ⋆ₘ[μ] f = f ⋆ₘ[μ] k := by
+  ext x
+  rw [mconvolution_def, mconvolution_def, ← integral_inv_eq_self (fun z ↦ f z * k (z⁻¹ * x)),
+    ← integral_mul_left_eq_self (fun z ↦ f z⁻¹ * k (z⁻¹⁻¹ * x)) x⁻¹]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  -- The arguments of `k` on the two sides are conjugate by `x⁻¹`.
+  have h : k (x⁻¹ * z * x) = k z := by simpa only [inv_inv] using hk z x⁻¹
+  simp only [mul_inv_rev, inv_inv, h, mul_comm (k z)]
+
+open scoped Pointwise in
+/-- The convolution `f ⋆ₘ[μ] g` vanishes off the pointwise product `support f * support g`. -/
+theorem support_mconvolution_subset (f g : G → 𝕜) (μ : Measure G) :
+    Function.support (f ⋆ₘ[μ] g) ⊆ Function.support f * Function.support g := by
+  rw [show f ⋆ₘ[μ] g = fun x ↦ ∫ y, f y * g (y⁻¹ * x) ∂μ from funext mconvolution_def]
+  exact TauCeti.support_integral_subset_mul μ fun _ _ h ↦
+    ⟨left_ne_zero_of_mul h, right_ne_zero_of_mul h⟩
+
+open scoped Pointwise in
+/-- The integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of the convolution of the indicators of `A` and `B`
+at `x` is the indicator of `A ∩ x • B⁻¹`, the set of `a ∈ A` with `a⁻¹ * x ∈ B`. -/
+theorem _root_.Set.indicator_one_mul_indicator_one_inv_mul {M₀ : Type*} [MulZeroOneClass M₀]
+    (A B : Set G) (x : G) :
+    (fun y ↦ A.indicator (1 : G → M₀) y * B.indicator 1 (y⁻¹ * x)) =
+      (A ∩ x • B⁻¹).indicator 1 := by
+  ext y
+  rw [Set.inter_indicator_one, Pi.mul_apply]
+  congr 1
+  exact Set.indicator_const_eq_indicator_const (by simp [Set.mem_smul_set_iff_inv_smul_mem])
+
+/-- Convolution on the opposite group `Gᵐᵒᵖ` with respect to `μ.map MulOpposite.op` reverses the
+factors: `((g ∘ unop) ⋆ₘ[μ.map op] (f ∘ unop)) (op y) = (f ⋆ₘ[μ] g) y`. -/
+theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (f g : G → 𝕜) (y : G) :
+    ((g ∘ MulOpposite.unop) ⋆ₘ[μ.map MulOpposite.op] (f ∘ MulOpposite.unop)) (MulOpposite.op y) =
+      (f ⋆ₘ[μ] g) y := by
+  have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_mul_op
+  rw [mconvolution_def, mconvolution_def, he.integral_map]
+  symm
+  rw [← integral_div_left_eq_self (fun z ↦ f z * g (z⁻¹ * y)) μ y]
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  simp only [Function.comp_apply, div_eq_mul_inv, mul_inv_rev, inv_inv, ← MulOpposite.op_inv,
+    ← MulOpposite.op_mul, MulOpposite.unop_op]
+  rw [inv_mul_cancel_right u y, mul_comm (f (y * u⁻¹)) (g u)]
 
 variable [SFinite μ] [SFinite ν]
 
@@ -238,6 +363,17 @@ theorem mconvolution_congr_ae (hf : f =ᵐ[ν] f') (hg : g =ᵐ[μ] g') :
   filter_upwards [ae_ae_of_ae_prod h] with x hx
   simp only [mconvolution_def]
   exact integral_congr_ae hx
+
+omit [SFinite ν] in
+/-- Pointwise right-factor congruence of convolution under `μ`-a.e. equality. Requires only left
+invariance and `s`-finiteness of `μ`. -/
+theorem mconvolution_congr_ae_right (hg : g =ᵐ[μ] g') (x : G) :
+    (f ⋆ₘ[μ] g) x = (f ⋆ₘ[μ] g') x := by
+  have hqmp : QuasiMeasurePreserving (fun y : G ↦ y⁻¹ * x) μ μ := by
+    simpa only [Function.comp_def, mul_inv_rev, inv_inv] using
+      (quasiMeasurePreserving_inv μ).comp (measurePreserving_mul_left μ x⁻¹).quasiMeasurePreserving
+  rw [mconvolution_def, mconvolution_def]
+  exact integral_congr_ae ((hqmp.ae hg).mono fun y hy ↦ by dsimp only; rw [hy])
 
 omit [MeasurableInv G] in
 /-- If `a` is integrable on `S` and `e` is integrable on `G` for a left invariant measure, then for
@@ -337,5 +473,57 @@ theorem mconvolution_assoc (hf : Integrable f ν) (hg : Integrable g μ) (hh : I
   exact mconvolution_assoc_apply (f := f) (g := g) (h := h) (x := x) hx
 
 end Group
+
+section IsTopologicalGroup
+
+variable [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [OpensMeasurableSpace G]
+  [MeasurableMul G] {f g h : G → 𝕜} {μ ν : Measure G}
+
+/-- **Integrating against a convolution**: for continuous compactly supported `f` and `g` and a
+continuous function `F` with values in a normed space,
+`∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν`. The measures are finite on
+compact sets, and `μ` is left invariant. -/
+theorem integral_mconvolution_smul_of_hasCompactSupport {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedSpace ℝ E] [IsFiniteMeasureOnCompacts ν]
+    [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] (hf : Continuous f)
+    (h'f : HasCompactSupport f) (hg : Continuous g) (h'g : HasCompactSupport g) {F : G → E}
+    (hF : Continuous F) :
+    ∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  have hc : Continuous (Function.uncurry fun x z : G ↦ (f z * g (z⁻¹ * x)) • F x) := by
+    fun_prop
+  have hs : HasCompactSupport (Function.uncurry fun x z : G ↦ (f z * g (z⁻¹ * x)) • F x) :=
+    TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem h'f h'g fun _ _ hne ↦
+      TauCeti.mem_tsupport_and_inv_mul_mem_tsupport hne (by intro h0; simp [h0])
+        (by intro h0; simp [h0])
+  calc ∫ x, (f ⋆ₘ[ν] g) x • F x ∂μ = ∫ x, ∫ z, (f z * g (z⁻¹ * x)) • F x ∂ν ∂μ := by
+        simp_rw [mconvolution_def, ← integral_smul_const]
+    _ = ∫ z, ∫ x, (f z * g (z⁻¹ * x)) • F x ∂μ ∂ν :=
+      integral_integral_swap_of_hasCompactSupport hc hs
+    _ = ∫ z, f z • ∫ y, g y • F (z * y) ∂μ ∂ν := by
+      refine integral_congr_ae (.of_forall fun z ↦ ?_)
+      -- Substitute `x = z * y` in the inner integral.
+      simpa only [inv_mul_cancel_left, mul_smul, integral_smul] using
+        (integral_mul_left_eq_self (μ := μ) (fun x ↦ (f z * g (z⁻¹ * x)) • F x) z).symm
+
+/-- Pointwise associativity of convolution for continuous compactly supported `f` and `g` and
+continuous `h` on a topological group, for a measure `ν` finite on compact sets and a
+left-invariant measure `μ` finite on compact sets: the two parenthesizations of
+`f ⋆ₘ[ν] g ⋆ₘ[μ] h` agree at every `x`. Unlike `MeasureTheory.mconvolution_assoc_apply`, no
+σ-finiteness or integrability is assumed, and of the measurability of the group operations only
+`MeasurableMul G` is required, not `MeasurableMul₂ G` or `MeasurableInv G`. -/
+theorem mconvolution_assoc_apply_of_hasCompactSupport [IsFiniteMeasureOnCompacts ν]
+    [IsFiniteMeasureOnCompacts μ] [μ.IsMulLeftInvariant] (hf : Continuous f)
+    (h'f : HasCompactSupport f) (hg : Continuous g) (h'g : HasCompactSupport g)
+    (hh : Continuous h) (x : G) :
+    ((f ⋆ₘ[ν] g) ⋆ₘ[μ] h) x = (f ⋆ₘ[ν] (g ⋆ₘ[μ] h)) x := by
+  -- This is the integral of `F z = h (z⁻¹ * x)` against `f ⋆ₘ[ν] g`.
+  simpa only [mconvolution_def, smul_eq_mul, mul_inv_rev, mul_assoc] using
+    integral_mconvolution_smul_of_hasCompactSupport (μ := μ) (ν := ν) hf h'f hg h'g
+      (F := fun z ↦ h (z⁻¹ * x)) (by fun_prop)
+
+end IsTopologicalGroup
 
 end MeasureTheory

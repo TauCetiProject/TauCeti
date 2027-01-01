@@ -73,6 +73,22 @@ theorem haarStep_eq_zero_of_notMem_Ico {x : ℝ} (hx : x ∉ Ico (0 : ℝ) 1) : 
   simp only [mem_Ico] at hx
   split_ifs <;> grind
 
+/-- The support of the Haar step lies in the half-open unit interval. -/
+theorem support_haarStep_subset : Function.support haarStep ⊆ Ico 0 1 :=
+  Function.support_subset_iff'.2 fun _ ↦ haarStep_eq_zero_of_notMem_Ico
+
+/-- The Haar step has norm at most one everywhere. -/
+theorem norm_haarStep_le (x : ℝ) : ‖haarStep x‖ ≤ 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num
+
+/-- The square of the Haar step is one on the half-open unit interval. -/
+theorem haarStep_mul_self_of_mem_Ico {x : ℝ} (hx : x ∈ Ico (0 : ℝ) 1) :
+    haarStep x * haarStep x = 1 := by
+  rw [haarStep_apply]
+  split_ifs <;> norm_num at *
+  grind [hx.1, hx.2]
+
 section Depth
 
 variable {d : ℕ} {c : ℕ → ℝ} {k : ℝ → ℝ}
@@ -141,6 +157,15 @@ theorem integrable_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
     Integrable (shiftCorrelation k) := by
   rw [shiftCorrelation_eq_convolution]
   exact integrable_haarStep.comp_neg.integrable_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hk
+
+/-- Every integrable generator has a Haar correlation of integral zero. -/
+@[simp]
+theorem _root_.MeasureTheory.Integrable.integral_shiftCorrelation {k : ℝ → E} (hk : Integrable k) :
+    ∫ t, shiftCorrelation k t = 0 := by
+  by_cases h : CompleteSpace E
+  · rw [shiftCorrelation_eq_convolution, integral_convolution _ integrable_haarStep.comp_neg hk,
+      integral_neg_eq_self, integral_haarStep, ContinuousLinearMap.lsmul_apply, zero_smul]
+  · exact integral_of_not_completeSpace h
 
 /-- The Haar correlation of a strongly measurable generator is strongly measurable. -/
 @[fun_prop]

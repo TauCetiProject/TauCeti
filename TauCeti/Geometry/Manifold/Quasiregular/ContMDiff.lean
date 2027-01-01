@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Geometry.Manifold.Orientation.Preserving
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
+public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Analysis.InnerProductSpace.LinearDistortion.Comparison
 import TauCeti.Geometry.Manifold.MFDeriv.Norm
 import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.NormDet
 import TauCeti.Geometry.Manifold.Riemannian.Orientation.Preserving
 import TauCeti.Topology.Algebra.Module.FiniteDimension
@@ -45,6 +49,11 @@ it need not be.
   `α ‖v‖ ≤ ‖df v‖ ≤ β ‖v‖`, then `f` is `(β / α)ⁿ`-quasiregular.
 * `ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt`: a `C¹` map of a compact manifold
   that preserves orientations at every point is quasiregular.
+* `TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one`: a local Riemannian isometry that
+  preserves orientations at every point is `1`-quasiregular, and
+  `TauCeti.IsLocalRiemannianIsometry.outerDistortion_eq_one` gives its outer distortion.
+* `LinearIsometryEquiv.isKQuasiregularMap_one_neg_right`: a reflection of a Euclidean space is
+  `1`-quasiregular from any orientation to the opposite one.
 
 ## References
 
@@ -262,6 +271,23 @@ theorem ContMDiff.isKQuasiregularMap_of_isOrientationPreservingAt (hf : ContMDif
     _ = (β / α) ^ n * α ^ n := by rw [← mul_pow, div_mul_cancel₀ _ hα.ne']
     _ ≤ _ := mul_le_mul_of_nonneg_left hdet (pow_nonneg (div_nonneg hβ hα.le) n)
 
+/-- A local Riemannian isometry that preserves orientations at every point is `1`-quasiregular. -/
+theorem TauCeti.IsLocalRiemannianIsometry.isKQuasiregularMap_one
+    (hf : IsLocalRiemannianIsometry I J f) (hpres : ∀ x, IsOrientationPreservingAt oM oN f x) :
+    IsKQuasiregularMap oM oN 1 f := by
+  simpa using (hf.contMDiff.of_le (by simp)).isKQuasiregularMap_of_isOrientationPreservingAt hpres
+    one_pos le_rfl (fun x v ↦ by rw [one_mul, hf.norm_mfderiv])
+    (fun x v ↦ by rw [one_mul, hf.norm_mfderiv])
+
+/-- A local Riemannian isometry that preserves orientations at every point has outer distortion
+one. -/
+theorem TauCeti.IsLocalRiemannianIsometry.outerDistortion_eq_one
+    (hf : IsLocalRiemannianIsometry I J f) (hpres : ∀ x, IsOrientationPreservingAt oM oN f x) :
+    oM.outerDistortion oN f = 1 :=
+  le_antisymm (by simpa using
+    isKQuasiregularMap_iff_outerDistortion_le_ofReal.1 (hf.isKQuasiregularMap_one hpres))
+    one_le_outerDistortion
+
 /-- A `C¹` map of a compact manifold that preserves orientations at every point is quasiregular. -/
 theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M]
     (hf : ContMDiff I J 1 f) (hpres : ∀ x, IsOrientationPreservingAt oM oN f x) :
@@ -279,3 +305,21 @@ theorem ContMDiff.isQuasiregularMap_of_isOrientationPreservingAt [CompactSpace M
   let := oN.fact_finrank_tangentSpace (f x)
   rw [(hpres x).orientedJacobian_eq_normDet]
   exact (div_le_iff₀ (hJ x)).mp ((hK ⟨x, rfl⟩).trans (le_max_right _ _))
+
+/-- **Reflections are quasiregular for opposite orientations.** A linear isometric automorphism of
+negative determinant of a Euclidean space, such as the reflection in a hyperplane, is
+`1`-quasiregular from any orientation of the space to the opposite one. -/
+theorem LinearIsometryEquiv.isKQuasiregularMap_one_neg_right {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    (L : V ≃ₗᵢ[ℝ] V) (hL : LinearMap.det (L.toContinuousLinearEquiv : V →ₗ[ℝ] V) < 0)
+    (o : TauCeti.Manifold.Orientation 𝓘(ℝ, V) V (Fin n)) :
+    IsKQuasiregularMap o (-o) 1 L := by
+  have hiso : IsLocalRiemannianIsometry 𝓘(ℝ, V) 𝓘(ℝ, V) L := by
+    have h := L.toAffineIsometryEquiv.toRiemannianIsometry.isLocalRiemannianIsometry
+    rwa [AffineIsometryEquiv.coe_toRiemannianIsometry,
+      LinearIsometryEquiv.coe_toAffineIsometryEquiv] at h
+  have hrev (x : V) : IsOrientationReversingAt o o L x := by
+    simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv] using
+      isOrientationReversingAt_of_det_neg o L.toContinuousLinearEquiv hL x
+  exact hiso.isKQuasiregularMap_one fun x ↦
+    (isOrientationPreservingAt_neg_right o o L x).mpr (hrev x)

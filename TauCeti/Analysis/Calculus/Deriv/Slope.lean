@@ -35,6 +35,9 @@ zero and continuous nonnegative-rational scalar multiplication, so that `t / n` 
 both real and complex scalars qualify. This limit feeds the exponential power limit behind the
 Trotter product formula.
 
+The centered difference quotients `(2 * r)⁻¹ • (f (x + r) - f (x - r))` are means of the slopes on
+the two sides of `x`, so they converge to the derivative too as `r → 0`.
+
 For a real function, a positive one-sided derivative at `a` fixes the sign of `f x - f a` for
 `x` near `a` on that side: if the right derivative at `a` is positive, then `f a < f x` for every
 `x > a` close to `a`, and if the left derivative at `a` is positive, then `f x < f a` for every
@@ -49,6 +52,9 @@ Comparing the slopes of two curves leaving a common point with the same right de
 that they do not separate linearly: their distance is `o(s - t)` at parameter `s`.
 
 A negative right derivative at `x` forces nearby values to the right to lie strictly below `f x`.
+So an antitone function with negative derivative at `a` takes values close to `f a` only near `a`
+(`Antitone.comap_nhds_le_nhds_of_hasDerivAt_neg`), and likewise for a monotone function with
+positive derivative (`Monotone.comap_nhds_le_nhds_of_hasDerivAt_pos`).
 
 A curve `c : 𝕜 → X` in a topological vector space whose difference quotients converge at `t` is
 continuous at `t`, since `c s - c t = (s - t) • slope c t s` and `s - t → 0`. In a normed space
@@ -60,6 +66,9 @@ By the mean value inequality, if the derivative of `f` on a convex set stays wit
 vector `v`, then so does every slope of `f` between two distinct points of the set. Applied
 uniformly in a parameter, this shows that the difference quotients of a family `f t r` in `t`
 converge uniformly in `r` when its derivatives in `t` do.
+
+A real function squeezed between two functions with a common value and a common derivative at a
+point has that derivative too: its slopes lie between theirs.
 
 A function vanishing at `0` has derivative `a` at `0` within `s` exactly when `f(t) / t → a` as
 `t → 0` within `s \ {0}`; in particular a right derivative `a` gives `f(t) / t → a` as `t → 0⁺`.
@@ -76,6 +85,8 @@ at `x`.
 * `HasStrictDerivAt.tendsto_slope`: at a point of strict differentiability, slopes between two
   distinct nearby points converge to the derivative.
 * `HasDerivAt.tendsto_nsmul_sub_add_div`: `n • (f (x + t / n) - f x)` tends to `t • f'`.
+* `HasDerivAt.tendsto_centered_difference_quotient`: `(2 * r)⁻¹ • (f (x + r) - f (x - r))` tends
+  to `f'` as `r → 0`.
 * `HasDerivWithinAt.eventually_nhdsGT_lt_of_pos`,
   `HasDerivWithinAt.eventually_nhdsLT_lt_of_pos`: a positive right (left) derivative at `a`
   makes `f` larger (smaller) than `f a` just to the right (left) of `a`.
@@ -95,6 +106,8 @@ at `x`.
   `b (t - a) < 0` there.
 * `HasDerivWithinAt.tendsto_div_nhdsGT_zero`: `f(t) / t → a` at `0⁺` when `f 0 = 0` and
   `a` is the right derivative at `0`.
+* `TauCeti.hasDerivWithinAt_of_le_of_le`: a real function squeezed near `x` between two functions
+  that agree with it at `x` and have the same derivative there has that derivative too.
 * `TauCeti.hasDerivAt_neg_div_of_mul_add_eq_zero`: if `f d + q = 0` near `x`, with `f x = 0`,
   `q' (x) = κ` and `d → a ≠ 0` at `x`, then `f' (x) = -κ / a`.
 * `Convex.norm_slope_sub_le_of_norm_hasDerivWithin_sub_le`: a slope of `f` on a convex set is
@@ -159,6 +172,25 @@ theorem HasDerivAt.tendsto_nsmul_sub_add_div {𝕜 E : Type*} [NontriviallyNorme
   refine (((HasDerivAtFilter.tendsto_slope hf).comp hlim).const_smul t).congr' ?_
   filter_upwards with n
   simp [slope_def_module, smul_smul, mul_div_cancel₀ _ ht, Nat.cast_smul_eq_nsmul]
+
+/-- If `f` has derivative `f'` at `x`, then the centered difference quotients
+`(2 * r)⁻¹ • (f (x + r) - f (x - r))` tend to `f'` as `r → 0`. In characteristic two these
+quotients are all zero, so `2 ≠ 0` is needed. -/
+theorem HasDerivAt.tendsto_centered_difference_quotient {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NeZero (2 : 𝕜)] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {f : 𝕜 → E} {f' : E} {x : 𝕜} (hf : HasDerivAt f f' x) :
+    Tendsto (fun r ↦ (2 * r)⁻¹ • (f (x + r) - f (x - r))) (𝓝[≠] 0) (𝓝 f') := by
+  -- `HasDerivAt` and `𝓝[≠] x` are by definition the filter forms used by `tendsto_slope`.
+  have hs : Tendsto (slope f x) (𝓝[≠] x) (𝓝 f') := HasDerivAtFilter.tendsto_slope hf
+  have ha : Tendsto (fun r ↦ x + r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
+  have hb : Tendsto (fun r ↦ x - r) (𝓝[≠] 0) (𝓝[≠] x) := by
+    simp [Tendsto]
+  have h := ((hs.comp ha).add (hs.comp hb)).const_smul (2⁻¹ : 𝕜)
+  rw [← two_smul 𝕜 f', inv_smul_smul₀ (NeZero.ne (2 : 𝕜))] at h
+  refine h.congr fun r ↦ ?_
+  simp only [Function.comp_apply, slope_def_module, add_sub_cancel_left, sub_sub_cancel_left,
+    inv_neg, neg_smul, ← sub_eq_add_neg, ← smul_sub, sub_sub_sub_cancel_right, smul_smul, mul_inv]
 
 /-- If `f : ℝ → ℝ` has positive right derivative at `a`, then `f a < f x` for every `x > a`
 close to `a`. -/
@@ -283,6 +315,28 @@ theorem HasDerivWithinAt.eventually_lt_of_neg {f : ℝ → ℝ} {a x : ℝ}
   rw [slope_def_field, div_lt_iff₀ (sub_pos.mpr hxt), zero_mul] at ht
   exact sub_neg.mp ht
 
+/-- **An antitone function passes close to a value only at nearby points.** If `g : ℝ → ℝ` is
+antitone and has negative derivative at `a`, then `g x → g a` forces `x → a`. -/
+theorem Antitone.comap_nhds_le_nhds_of_hasDerivAt_neg {g : ℝ → ℝ} {g' a : ℝ} (hg : Antitone g)
+    (hd : HasDerivAt g g' a) (hg' : g' < 0) : comap g (𝓝 (g a)) ≤ 𝓝 a := by
+  intro S hS
+  obtain ⟨c, d, ⟨hca, had⟩, hS⟩ := mem_nhds_iff_exists_Ioo_subset.1 hS
+  obtain ⟨t₁, ht₁, hct₁⟩ :=
+    ((hd.hasDerivWithinAt.eventually_nhdsLT_lt_of_neg hg').and (Ioo_mem_nhdsLT hca)).exists
+  obtain ⟨t₂, ht₂, htd₂⟩ :=
+    ((hd.hasDerivWithinAt.eventually_lt_of_neg hg').and (Ioo_mem_nhdsGT had)).exists
+  -- A value strictly between `g t₂` and `g t₁` is taken only strictly between `t₁` and `t₂`.
+  refine mem_comap.2 ⟨Ioo (g t₂) (g t₁), Ioo_mem_nhds ht₂ ht₁, fun x hx ↦ hS ⟨?_, ?_⟩⟩
+  · exact hct₁.1.trans (lt_of_not_ge fun h ↦ hx.2.not_ge (hg h))
+  · exact (lt_of_not_ge fun h ↦ hx.1.not_ge (hg h)).trans htd₂.2
+
+/-- **A monotone function passes close to a value only at nearby points.** If `g : ℝ → ℝ` is
+monotone and has positive derivative at `a`, then `g x → g a` forces `x → a`. -/
+theorem Monotone.comap_nhds_le_nhds_of_hasDerivAt_pos {g : ℝ → ℝ} {g' a : ℝ} (hg : Monotone g)
+    (hd : HasDerivAt g g' a) (hg' : 0 < g') : comap g (𝓝 (g a)) ≤ 𝓝 a :=
+  ((comap_mono continuous_neg.continuousAt.le_comap).trans_eq comap_comap).trans <|
+    hg.neg.comap_nhds_le_nhds_of_hasDerivAt_neg hd.neg (neg_lt_zero.2 hg')
+
 /-- A function bounded above by a differentiable comparison function to the right of `t`,
 with equality at `t`, eventually has forward slopes below any strict upper bound on the
 comparison function's right derivative. -/
@@ -317,6 +371,34 @@ theorem Convex.norm_slope_sub_le_of_norm_hasDerivWithin_sub_le {𝕜 E : Type*} 
 namespace TauCeti
 
 open Metric
+
+/-- **Squeeze theorem for derivatives.** If `l ≤ f ≤ u` near `x` within `s`, the three functions
+agree at `x`, and `l` and `u` both have derivative `c` at `x` within `s`, then so does `f`. -/
+theorem hasDerivWithinAt_of_le_of_le {f l u : ℝ → ℝ} {s : Set ℝ} {x c : ℝ}
+    (hl : HasDerivWithinAt l c s x) (hu : HasDerivWithinAt u c s x)
+    (hlf : ∀ᶠ y in 𝓝[s] x, l y ≤ f y) (hfu : ∀ᶠ y in 𝓝[s] x, f y ≤ u y)
+    (hlx : l x = f x) (hux : u x = f x) : HasDerivWithinAt f c s x := by
+  rw [hasDerivWithinAt_iff_tendsto_slope] at hl hu ⊢
+  have hmono : 𝓝[s \ {x}] x ≤ 𝓝[s] x := nhdsWithin_mono x sdiff_subset
+  have hev : ∀ᶠ y in 𝓝[s \ {x}] x, min (slope l x y) (slope u x y) ≤ slope f x y ∧
+      slope f x y ≤ max (slope l x y) (slope u x y) := by
+    filter_upwards [hmono hlf, hmono hfu, self_mem_nhdsWithin] with y hly hyu hy
+    have hyx : y - x ≠ 0 := sub_ne_zero.2 hy.2
+    simp only [slope_def_field, hlx, hux]
+    rcases hyx.lt_or_gt with hneg | hpos
+    · have h1 := div_le_div_of_nonpos_of_le hneg.le (sub_le_sub_right hly (f x))
+      have h2 := div_le_div_of_nonpos_of_le hneg.le (sub_le_sub_right hyu (f x))
+      exact ⟨(min_le_right _ _).trans h2, h1.trans (le_max_left _ _)⟩
+    · have h1 := div_le_div_of_nonneg_right (sub_le_sub_right hly (f x)) hpos.le
+      have h2 := div_le_div_of_nonneg_right (sub_le_sub_right hyu (f x)) hpos.le
+      exact ⟨(min_le_left _ _).trans h1, h2.trans (le_max_right _ _)⟩
+  have hmin := hl.min hu
+  have hmax := hl.max hu
+  rw [min_self] at hmin
+  rw [max_self] at hmax
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hmin hmax (hev.mono fun _ h ↦ h.1)
+    (hev.mono fun _ h ↦ h.2)
+
 
 /-- Let `f t r` depend on a variable `t` with derivative `f' t r` near `x`, and let `f' t`
 converge to `f' x` uniformly on `U` as `t → x`. Then the difference quotients

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.GroupAction.AlgHom
@@ -16,6 +17,7 @@ public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.GroupTheory.GroupAction.Effective
 
 /-!
 # Openness, local constancy and conjugation for the Krull topology
@@ -38,6 +40,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 
 ## Main results
 
+* `krullTopology.instNonarchimedeanGroup`: the open subgroups of `Gal(L/K)` form a basis of
+  neighbourhoods of `1`.
 * `IsIntegral.isLocallyConstant_apply`: for `x` integral over `K`, the orbit map
   `σ ↦ σ x` on `Gal(L/K)` is locally constant.
 * `Matrix.isLocallyConstant_map`: the orbit map of a finite matrix with integral entries is
@@ -46,10 +50,13 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   multiplication by the automorphisms fixing a finite set of integral elements is locally constant.
 * `Units.stabilizer_isOpen_of_isIntegral`: the stabilizer of a unit of `L` whose underlying
   element is integral over `K` is open in `Gal(L/K)`.
+* `TauCeti.continuousSMul_units_of_isIntegral`: the Galois action on the discrete units of an
+  algebraic extension is continuous.
 * `AlgHom.stabilizer_isOpen_of_finiteType`: the stabilizer of a point `A →ₐ[K] L` with integral
   values of a `K`-algebra of finite type, under the postcomposition action of `Gal(L/K)`, is open.
 * `AlgHom.stabilizer_isOpen`: the stabilizer of a point `A →ₐ[K] L` of a finite-dimensional
   `K`-algebra, under the postcomposition action of `Gal(L/K)`, is open.
+* `AlgHom.isOpen_ker_toPermHom`: the kernel of this action on all the points is open.
 * `AlgEquiv.autCongr_mem_fixingSubgroup_iff`: conjugation by `e : L ≃ₐ[K] L'` carries the
   subgroup fixing `e⁻¹(E)` onto the subgroup fixing `E`.
 * `AlgEquiv.continuous_autCongr`: an isomorphism of field extensions `L ≃ₐ[K] L'` induces a
@@ -65,14 +72,17 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   `Field.absoluteGaloisGroup K`, and
   `RingEquiv.topologicalAbelianizationCongr_algAutCongrContinuousMulEquiv_mk` for its action on
   classes in the topological abelianization.
-* `RingEquiv.conjAbsoluteGaloisGroup`: that conjugation for a ring automorphism of
-  `AlgebraicClosure F` preserving `F`, as an automorphism of `Field.absoluteGaloisGroup F`, with
-  inverse `RingEquiv.conjAbsoluteGaloisGroup_symm`.
+* `RingEquiv.conjAbsoluteGaloisGroup`: that conjugation for a ring isomorphism
+  `AlgebraicClosure F ≃+* AlgebraicClosure F'` carrying `F` onto `F'`, as an isomorphism
+  `Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F'`, with inverse
+  `RingEquiv.conjAbsoluteGaloisGroup_symm`.
 * `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
   for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
 * `AlgEquiv.eventually_fix_algebraMap_of_finite`: for a finite-dimensional extension `F/K` inside
   `E` whose image is integral over `M`, automorphisms of `E/M` near `1` in the Krull topology fix
   `algebraMap F E` pointwise for any `g : Gal(E/K)` agreeing with them on `E`.
+* `MonoidHom.continuous_of_algebraMap_apply_eq`: a homomorphism `Gal(E/M) →* Gal(H/K)` that is
+  compatible with the actions on `H` and `E` is continuous.
 * `AlgEquiv.continuous_restrictScalarsHom`: restriction of scalars `Gal(E/L) →* Gal(E/K)` is
   continuous for the Krull topologies on any tower of fields `E/L/K`.
 * `AlgEquiv.isEmbedding_restrictScalarsHom`: for a tower `Ω / K / F` with `K` algebraic over `F`,
@@ -82,9 +92,6 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
   `Gal(E/K)` for a finite normal intermediate field `E`, read on `Gal(L/K)` through restriction,
   has open kernel.
-* `IntermediateField.range_restrictScalarsHom_mem_nhds_one`: for a finite-dimensional intermediate
-  field `E` of `L/K`, the image of `AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)` is a
-  Krull neighbourhood of `1`.
 * `TauCeti.continuousSMul_forcedDiscrete`: for an algebraic extension `L/K`, `ForcedDiscrete L` is
   a discrete `Gal(L/K)`-module.
 -/
@@ -92,6 +99,13 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 public section
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+
+/-- The Galois group of any field extension is a nonarchimedean group for the Krull topology: the
+fixing subgroups of the finite subextensions are open and form a basis of neighbourhoods of `1`. -/
+instance krullTopology.instNonarchimedeanGroup : NonarchimedeanGroup Gal(L/K) where
+  is_nonarchimedean U hU :=
+    have ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff K L U).mp hU
+    ⟨⟨E.fixingSubgroup, E.fixingSubgroup_isOpen⟩, hE⟩
 
 open scoped IntermediateField Pointwise Topology in
 /-- The orbit map of an integral element is locally constant for the Krull topology.
@@ -164,6 +178,14 @@ theorem AlgHom.stabilizer_isOpen {A : Type*} [Semiring A] [Algebra K A] [Module.
   φ.stabilizer_isOpen_of_finiteType fun a ↦
     by simpa using (IsIntegral.of_finite K (φ.rangeRestrict a)).map φ.range.val
 
+/-- For a finite-dimensional `K`-algebra `A`, the kernel of the postcomposition action of
+`Gal(L/K)` on `A →ₐ[K] L` is open in the Krull topology. -/
+theorem AlgHom.isOpen_ker_toPermHom {A : Type*} [Semiring A] [Algebra K A] [Module.Finite K A] :
+    IsOpen ((MulAction.toPermHom Gal(L/K) (A →ₐ[K] L)).ker : Set Gal(L/K)) := by
+  rw [TauCeti.ker_toPermHom_eq_iInf_stabilizer, Subgroup.coe_iInf]
+  let := Algebra.semiringToRing K (A := A)
+  exact isOpen_iInter_of_finite fun φ ↦ φ.stabilizer_isOpen
+
 /-- An additive homomorphism from `Gal(E/K)` for a finite normal intermediate field `E`,
 composed with restriction from `Gal(L/K)`, has open kernel. -/
 theorem IntermediateField.isOpen_ker_comp_restrictNormalHom {A : Type*} [AddZeroClass A]
@@ -176,16 +198,6 @@ theorem IntermediateField.isOpen_ker_comp_restrictNormalHom {A : Type*} [AddZero
   rw [Additive.mem_toAddSubgroup, ← IntermediateField.restrictNormalHom_ker,
     MonoidHom.mem_ker] at hx
   simp [hx]
-
-open scoped Topology in
-/-- For a finite-dimensional intermediate field `E` of `L/K`, the image of
-`AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)` is a Krull neighbourhood of `1`. -/
-theorem IntermediateField.range_restrictScalarsHom_mem_nhds_one (E : IntermediateField K L)
-    [FiniteDimensional K E] :
-    Set.range (AlgEquiv.restrictScalarsHom K : (L ≃ₐ[E] L) →* (L ≃ₐ[K] L)) ∈
-      𝓝 (1 : L ≃ₐ[K] L) := by
-  refine Filter.mem_of_superset (E.fixingSubgroup_isOpen.mem_nhds (one_mem _)) fun σ hσ ↦
-    ⟨E.fixingSubgroupEquiv ⟨σ, hσ⟩, E.restrictScalars_fixingSubgroupEquiv ⟨σ, hσ⟩⟩
 
 /-- **Conjugation transports fixing subgroups.** For an isomorphism `e : L ≃ₐ[K] L'` of field
 extensions of `K`, the conjugate `e ∘ σ ∘ e⁻¹` of `σ ∈ Gal(L/K)` fixes an intermediate field `E`
@@ -270,14 +282,14 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply {K' : 
       algAutCongr e eL heL σ :=
   (rfl)
 
-/-- Conjugation `g ↦ σ g σ⁻¹` of `G_F` by a ring automorphism `σ` of `F^alg` restricting to an
-automorphism `τ` of `F`, as an isomorphism of topological groups. This is
-`RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ`, typed as an automorphism of
-`Field.absoluteGaloisGroup F`. -/
-noncomputable abbrev RingEquiv.conjAbsoluteGaloisGroup {F : Type*} [Field F]
-    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
-    Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F :=
+/-- Conjugation `g ↦ σ g σ⁻¹` from `G_F` to `G_F'` by a ring isomorphism `σ : F^alg ≃+* F'^alg`
+restricting to an isomorphism `τ : F ≃+* F'`, as an isomorphism of topological groups. This is
+`RingEquiv.algAutCongrContinuousMulEquiv τ σ hσ`, typed as an isomorphism from
+`Field.absoluteGaloisGroup F` to `Field.absoluteGaloisGroup F'`. -/
+noncomputable abbrev RingEquiv.conjAbsoluteGaloisGroup {F F' : Type*} [Field F] [Field F']
+    (τ : F ≃+* F') (σ : AlgebraicClosure F ≃+* AlgebraicClosure F')
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F' _ (τ x)) :
+    Field.absoluteGaloisGroup F ≃ₜ* Field.absoluteGaloisGroup F' :=
   algAutCongrContinuousMulEquiv τ σ hσ
 
 /-- The underlying `MulEquiv` of `RingEquiv.algAutCongrContinuousMulEquiv` is
@@ -299,11 +311,11 @@ theorem RingEquiv.algAutCongrContinuousMulEquiv_symm {K' L' : Type*} [Field K'] 
       algAutCongrContinuousMulEquiv e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
   ContinuousMulEquiv.ext fun g ↦ DFunLike.congr_fun (algAutCongr_symm e eL heL) g
 
-/-- The inverse of the conjugation by `σ` on `G_F` is the conjugation by `σ⁻¹`. -/
+/-- The inverse of the conjugation `G_F ≃ₜ* G_F'` by `σ` is the conjugation by `σ⁻¹`. -/
 @[simp]
-theorem RingEquiv.conjAbsoluteGaloisGroup_symm {F : Type*} [Field F]
-    (τ : F ≃+* F) (σ : AlgebraicClosure F ≃+* AlgebraicClosure F)
-    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F _ (τ x)) :
+theorem RingEquiv.conjAbsoluteGaloisGroup_symm {F F' : Type*} [Field F] [Field F']
+    (τ : F ≃+* F') (σ : AlgebraicClosure F ≃+* AlgebraicClosure F')
+    (hσ : ∀ x : F, σ (algebraMap F (AlgebraicClosure F) x) = algebraMap F' _ (τ x)) :
     (conjAbsoluteGaloisGroup τ σ hσ).symm =
       conjAbsoluteGaloisGroup τ.symm σ.symm (symm_apply_algebraMap_of_compat hσ) :=
   algAutCongrContinuousMulEquiv_symm τ σ hσ
@@ -365,24 +377,35 @@ theorem AlgEquiv.eventually_fix_algebraMap_of_finite {M K F E : Type*} [Field M]
       rw [hg, (IntermediateField.mem_fixingSubgroup_iff F' σ).mp hσ _
         (IntermediateField.subset_adjoin M S ⟨i, rfl⟩)]
 
+/-- **A homomorphism of Galois groups that is compatible with the actions is continuous.** Let `M`
+and `H` be fields between `K` and `E`, where all extensions may be transcendental. If
+`φ : Gal(E/M) →* Gal(H/K)` satisfies `φ σ x = σ x` in `E` for `x` in `H`, then `φ` is continuous for
+the Krull topologies. -/
+theorem MonoidHom.continuous_of_algebraMap_apply_eq {K M H E : Type*} [Field K] [Field M] [Field H]
+    [Field E] [Algebra K M] [Algebra K H] [Algebra M E] [Algebra H E] [Algebra K E]
+    [IsScalarTower K M E] [IsScalarTower K H E] (φ : Gal(E/M) →* Gal(H/K))
+    (hφ : ∀ σ x, algebraMap H E (φ σ x) = σ (algebraMap H E x)) : Continuous φ := by
+  refine continuous_of_continuousAt_one _ ?_
+  rw [ContinuousAt, map_one]
+  intro s hs
+  obtain ⟨F, hF, hFs⟩ := (krullTopology_mem_nhds_one_iff K H s).1 hs
+  have : FiniteDimensional K F := hF
+  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := M) (K := K) (F := F) (E := E)
+    fun y ↦ ((IsIntegral.of_finite K y).map (IsScalarTower.toAlgHom K F E)).tower_top
+  rw [Filter.mem_map]
+  filter_upwards [hev] with σ hσ
+  refine hFs ((IntermediateField.mem_fixingSubgroup_iff _ _).2 fun x hx ↦
+    (algebraMap H E).injective ?_)
+  rw [hφ]
+  exact hσ (σ.restrictScalars K) (fun _ ↦ AlgEquiv.restrictScalars_apply ..) ⟨x, hx⟩
+
 /-- **Restriction of scalars is continuous for the Krull topologies.** For any tower of fields
 `E / L / K` (possibly transcendental), `AlgEquiv.restrictScalarsHom K : Gal(E/L) →* Gal(E/K)`
 is continuous for the Krull topologies. -/
 theorem AlgEquiv.continuous_restrictScalarsHom (K L E : Type*) [Field K] [Field L] [Field E]
     [Algebra K L] [Algebra L E] [Algebra K E] [IsScalarTower K L E] :
-    Continuous (AlgEquiv.restrictScalarsHom K : (E ≃ₐ[L] E) →* (E ≃ₐ[K] E)) := by
-  refine continuous_of_continuousAt_one _ ?_
-  rw [ContinuousAt, map_one]
-  intro s hs
-  obtain ⟨F, hFfin, hFs⟩ := (krullTopology_mem_nhds_one_iff K E s).mp hs
-  have : FiniteDimensional K F := hFfin
-  have hev := AlgEquiv.eventually_fix_algebraMap_of_finite (M := L) (K := K) (F := F) (E := E)
-    fun y ↦ ((IsIntegral.of_finite K y).map (IsScalarTower.toAlgHom K F E)).tower_top
-  rw [Filter.mem_map]
-  filter_upwards [hev] with g hg
-  refine hFs ((IntermediateField.mem_fixingSubgroup_iff F _).mpr fun x hx ↦ ?_)
-  exact hg (AlgEquiv.restrictScalarsHom K g)
-    (fun z ↦ by rw [AlgEquiv.restrictScalarsHom_apply, AlgEquiv.coe_restrictScalars]) ⟨x, hx⟩
+    Continuous (AlgEquiv.restrictScalarsHom K : (E ≃ₐ[L] E) →* (E ≃ₐ[K] E)) :=
+  MonoidHom.continuous_of_algebraMap_apply_eq _ fun σ x ↦ by simp
 
 /-- **Restriction of scalars is a topological embedding over an algebraic extension.** For a tower
 of fields `Ω / K / F` with `K` algebraic over `F`, the Krull topology of `Gal(Ω/K)` is induced by
@@ -464,6 +487,12 @@ theorem AlgEquiv.autCongrContinuousMulEquiv_symm {L' : Type*} [Field L'] [Algebr
   (rfl)
 
 namespace TauCeti
+
+/-- The Galois group of an algebraic extension acts continuously on its discrete units. -/
+theorem continuousSMul_units_of_isIntegral [Algebra.IsIntegral K L] [TopologicalSpace Lˣ]
+    [DiscreteTopology Lˣ] : ContinuousSMul Gal(L/K) Lˣ :=
+  continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
+    x.stabilizer_isOpen_of_isIntegral (Algebra.IsIntegral.isIntegral _)
 
 /-- **`L` is a discrete `Gal(L/K)`-module for an algebraic extension `L/K`**: every element of `L`
 is integral over `K`, so its stabilizer is open for the Krull topology. -/

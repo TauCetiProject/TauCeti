@@ -60,6 +60,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   has only the trivial homomorphism to a monoid in which every element has `n`-th power `1`.
 * `MonoidHom.isOfFinOrder_of_finite_range`, and its additive counterpart: every value of a
   homomorphism from a group with finite range has finite order.
+* `MonoidHom.orderOf_apply_pos_of_finite_range`, and its additive counterpart: the order of every
+  value of a homomorphism of groups with finite range is positive.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
 * `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
@@ -113,6 +115,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `TauCeti.coprime_orderOf_of_mul_mul_inv_eq_pow`,
   `TauCeti.mem_normalizer_zpowers_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` with `t` of
   finite order, then `q` is prime to the order of `t` and `s` normalizes `⟨t⟩`.
+* `TauCeti.sq_conj_ne_inv`: if `s * t * s⁻¹ ∈ ⟨t⟩` and `4` divides the order of `t`, then
+  conjugation by `s ^ 2` does not invert `t`.
 * `TauCeti.lcm_erase_orderOf_eq_of_prod_eq_one`, `TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`:
   if a finite family in a commutative monoid has product `1`, then leaving out one member does
   not change the `lcm` of the orders.
@@ -138,6 +142,13 @@ theorem MonoidHom.isOfFinOrder_of_finite_range {G M : Type*} [Group G] [Monoid M
     h.exists_lt_map_eq_of_forall_mem (f := fun n : ℕ ↦ f (g ^ n)) fun n ↦ Set.mem_range_self _
   refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn, ?_⟩
   rw [← map_pow, pow_sub g hmn.le, map_mul, ← hf, ← map_mul, mul_inv_cancel, map_one]
+
+/-- The order of every value of a homomorphism of groups with finite range is positive. -/
+@[to_additive /-- The additive order of every value of a homomorphism of additive groups with finite
+range is positive. -/]
+theorem MonoidHom.orderOf_apply_pos_of_finite_range {G H : Type*} [Group G] [Group H] (f : G →* H)
+    [Finite f.range] (g : G) : 0 < orderOf (f g) :=
+  (f.isOfFinOrder_of_finite_range (f.coe_range ▸ Set.toFinite _) g).orderOf_pos
 
 /-- Raising a homomorphism from a group into a commutative monoid to `Nat.card G` yields the
 trivial homomorphism. -/
@@ -362,6 +373,16 @@ theorem natCast_natCard_sub_one_eq_neg_one (R : Type*) [AddGroupWithOne R] [Fini
   rw [Nat.cast_sub Finite.one_lt_card.le, Nat.card_eq_fintype_card, Nat.cast_card_eq_zero,
     Nat.cast_one, zero_sub]
 
+/-- The cardinality minus one of a finite additive group with one is coprime to its
+characteristic. -/
+theorem natCard_sub_one_coprime_char (R : Type*) [AddGroupWithOne R] [Finite R]
+    (p : ℕ) [CharP R p] : (Nat.card R - 1).Coprime p := by
+  let := Fintype.ofFinite R
+  have hdvd : p ∣ Nat.card R := (CharP.cast_eq_zero_iff R p _).1 (by
+    rw [Nat.card_eq_fintype_card, Nat.cast_card_eq_zero])
+  have hcard : 1 ≤ Nat.card R := Nat.card_pos
+  exact ((Nat.coprime_self_sub_left hcard).2 (Nat.coprime_one_left _)).coprime_dvd_right hdvd
+
 /-- **Euler's theorem on an `n`-th root of unity**: if `x ^ n = 1` in a monoid and `q` is prime to
 `n`, then `x ^ q ^ φ(n) = x`, since `q ^ φ(n) ≡ 1 [MOD n]`. -/
 theorem pow_pow_totient_eq_self {M : Type*} [Monoid M] {q n : ℕ} (hq : q.Coprime n) {x : M}
@@ -525,6 +546,20 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
     refine Subgroup.mem_zpowers_iff.2 ⟨k * n, ?_⟩
     have hx' : x = s⁻¹ * t ^ n * s⁻¹⁻¹ := by rw [hn]; group
     rw [hx', ← conj_zpow, inv_inv, hinv, zpow_mul, zpow_natCast]
+
+/-- **The square of a normalizing element does not invert.** If `s * t * s⁻¹` lies in `⟨t⟩`, for
+example because `s` normalizes `⟨t⟩`, and the order of `t` is divisible by `4`, then conjugation by
+`s ^ 2` does not invert `t`. The order `0` of an element of infinite order is allowed. -/
+theorem sq_conj_ne_inv (ht : 4 ∣ orderOf t) (h : s * t * s⁻¹ ∈ Subgroup.zpowers t) :
+    s ^ 2 * t * (s ^ 2)⁻¹ ≠ t⁻¹ := fun hinv ↦ by
+  obtain ⟨e, he⟩ := Subgroup.mem_zpowers_iff.mp h
+  -- If `s * t * s⁻¹ = t ^ e` and `s ^ 2` inverts `t`, then `-1` is the square of `e` modulo `4`.
+  have h1 : t ^ (e * e) = t ^ (-1 : ℤ) := by
+    rw [zpow_mul, he, conj_zpow, he, zpow_neg_one, ← hinv]
+    simp only [sq, mul_inv_rev, mul_assoc]
+  have h2 := (zpow_eq_zpow_iff_modEq.mp h1).of_dvd (Int.natCast_dvd_natCast.mpr ht)
+  rw [Int.ModEq, ← sq, Nat.cast_ofNat, Int.sq_emod_four] at h2
+  omega
 
 end Conj
 

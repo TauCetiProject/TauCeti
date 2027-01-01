@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.CenterProjection
 public import TauCeti.Geometry.Lie.Adjoint.Compact
+public import TauCeti.Geometry.Lie.Adjoint.Module
 import TauCeti.Geometry.Lie.Subgroup.Center
 
 /-!
@@ -46,6 +47,11 @@ instance the holonomy of a flat bundle, `p_𝔷` maps vectors fixed by `Ad ∘ �
 ## Main definitions
 
 * `TauCeti.Lie.centerProjection`: the projection `p_𝔷` of `𝔤` onto its centre along `[𝔤, 𝔤]`.
+* `TauCeti.Lie.AdjointModule.centerProjection`: `p_𝔷` as a map of the adjoint module.
+* `TauCeti.Lie.centerSubmodule`: the centre `𝔷` as a subspace of the model space of `G`, a normed
+  space.
+* `TauCeti.Lie.toCenterSubmodule`: the projection `p_𝔷` as a map onto that normed space.
+* `TauCeti.Lie.centerCoord`: the coordinates of `p_𝔷 X` in a basis of the centre.
 
 ## Main results
 
@@ -69,6 +75,8 @@ instance the holonomy of a flat bundle, `p_𝔷` maps vectors fixed by `Ad ∘ �
   `dim 𝔤^Γ = dim 𝔷^Γ + dim [𝔤, 𝔤]^Γ`.
 * `TauCeti.Lie.finrank_invariants_adjointRepresentation_comp_of_preconnectedSpace`: for connected
   `G` all of `𝔷` is fixed, and `dim 𝔤^Γ = dim 𝔷 + dim [𝔤, 𝔤]^Γ`.
+* `TauCeti.Lie.finrank_centerSubmodule_eq_of_lieEquiv`: Lie groups with isomorphic Lie algebras have
+  centres `𝔷` of the same dimension.
 
 ## References
 
@@ -161,6 +169,142 @@ theorem adjointContinuousLinearMap_centerProjection_adjointContinuousLinearMap_i
       (centerProjection I G (adjointContinuousLinearMap (I := I) g⁻¹ z)) = z := by
   rw [centerProjection_adjointContinuousLinearMap, centerProjection_apply_eq_self_iff.2 hz,
     adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
+
+/-! ### The projection on the adjoint module -/
+
+namespace AdjointModule
+
+variable (I G) in
+/-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group along the derived
+algebra (`TauCeti.Lie.centerProjection`), as a map of the adjoint module. -/
+def centerProjection : AdjointModule I G →L[ℝ] AdjointModule I G :=
+  (of (I := I) (G := G)).toContinuousLinearMap ∘L Lie.centerProjection I G ∘L
+    (of (I := I) (G := G)).symm.toContinuousLinearMap
+
+@[simp]
+theorem centerProjection_of (X : GroupLieAlgebra I G) :
+    centerProjection I G (of X) = of (Lie.centerProjection I G X) := by
+  simp [centerProjection]
+
+/-- The projection onto the centre commutes with the adjoint action. -/
+theorem centerProjection_smul (g : G) (X : AdjointModule I G) :
+    centerProjection I G (g • X) = g • centerProjection I G X := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [smul_of, centerProjection_of, centerProjection_of, smul_of,
+    centerProjection_adjointContinuousLinearMap]
+
+/-- The projection onto the centre of the adjoint module fixes exactly the central elements. -/
+@[simp]
+theorem centerProjection_apply_eq_self_iff {X : AdjointModule I G} :
+    centerProjection I G X = X ↔ of.symm X ∈ center ℝ (GroupLieAlgebra I G) := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [centerProjection_of, of.injective.eq_iff, Lie.centerProjection_apply_eq_self_iff,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The projection onto the centre of the adjoint module vanishes exactly on the derived algebra. -/
+@[simp]
+theorem centerProjection_apply_eq_zero_iff {X : AdjointModule I G} :
+    centerProjection I G X = 0 ↔ of.symm X ∈ derivedSeries ℝ (GroupLieAlgebra I G) 1 := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [centerProjection_of, of.map_eq_zero_iff, Lie.centerProjection_apply_eq_zero_iff,
+    ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The projection onto the centre of the adjoint module is idempotent. -/
+@[simp]
+theorem centerProjection_centerProjection (X : AdjointModule I G) :
+    centerProjection I G (centerProjection I G X) = centerProjection I G X := by
+  obtain ⟨X, rfl⟩ := of.surjective X
+  rw [centerProjection_of, centerProjection_of, Lie.centerProjection_centerProjection]
+
+end AdjointModule
+
+/-! ### The centre as a normed space -/
+
+variable (I G) in
+/-- The **centre `𝔷` of the Lie algebra, as a subspace of the model space** `E` of the group. It
+carries the norm of `E`, so it can serve as a space of coefficients for differential forms. -/
+def centerSubmodule : Submodule ℝ E :=
+  (center ℝ (GroupLieAlgebra I G)).toSubmodule
+
+omit [CompactSpace G] in
+variable (I G) in
+theorem centerSubmodule_def :
+    centerSubmodule I G = (center ℝ (GroupLieAlgebra I G)).toSubmodule :=
+  (rfl)
+
+omit [CompactSpace G] in
+@[simp]
+theorem mem_centerSubmodule {X : E} :
+    X ∈ centerSubmodule I G ↔ (X : GroupLieAlgebra I G) ∈ center ℝ (GroupLieAlgebra I G) :=
+  Iff.rfl
+
+omit [CompactSpace G] in
+/-- The centre of the Lie algebra has the same dimension for two Lie groups with isomorphic Lie
+algebras. -/
+theorem finrank_centerSubmodule_eq_of_lieEquiv
+    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+    {G' : Type*} [Group G'] [TopologicalSpace G'] [ChartedSpace H' G'] [LieGroup I' ∞ G']
+    (e : GroupLieAlgebra I G ≃ₗ⁅ℝ⁆ GroupLieAlgebra I' G') :
+    finrank ℝ (centerSubmodule I G) = finrank ℝ (centerSubmodule I' G') := by
+  rw [centerSubmodule_def, centerSubmodule_def]
+  -- The Lie algebras `GroupLieAlgebra I G` and `GroupLieAlgebra I' G'` are by definition the model
+  -- spaces `E` and `E'`, of which the two centres are here subspaces.
+  exact e.centerCongr.toLinearEquiv.finrank_eq
+
+variable (I G) in
+/-- The projection `p_𝔷` onto the centre of the Lie algebra of a compact Lie group, as a continuous
+linear map from the model space onto the normed space `𝔷`. -/
+def toCenterSubmodule : E →L[ℝ] centerSubmodule I G :=
+  (centerProjection I G).codRestrict _ centerProjection_apply_mem_center
+
+@[simp]
+theorem coe_toCenterSubmodule (X : E) :
+    (toCenterSubmodule I G X : E) = centerProjection I G X :=
+  (rfl)
+
+@[simp]
+theorem toCenterSubmodule_coe (X : centerSubmodule I G) : toCenterSubmodule I G X = X :=
+  Subtype.ext (centerProjection_apply_eq_self_iff.2 X.property)
+
+/-- The **`i`-th coordinate of the central part** in a basis `z` of the centre `𝔷`: the continuous
+linear form `X ↦ zᵢ(p_𝔷 X)` on the model space. -/
+def centerCoord {ι : Type*} (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι) : E →L[ℝ] ℝ :=
+  (LinearMap.toContinuousLinearMap (z.coord i)).comp (toCenterSubmodule I G)
+
+theorem centerCoord_def {ι : Type*} (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι) :
+    centerCoord z i =
+      (LinearMap.toContinuousLinearMap (z.coord i)).comp (toCenterSubmodule I G) :=
+  (rfl)
+
+@[simp]
+theorem centerCoord_apply {ι : Type*} (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι)
+    (X : E) : centerCoord z i X = z.repr (toCenterSubmodule I G X) i :=
+  (rfl)
+
+section Invariant
+
+variable (hZ : ∀ (g : G), ∀ X ∈ center ℝ (GroupLieAlgebra I G),
+  adjointContinuousLinearMap (I := I) g X = X)
+include hZ
+
+/-- When the adjoint action fixes the centre, for instance for a connected group
+(`TauCeti.Lie.adjointContinuousLinearMap_apply_eq_self_of_mem_center`), the projection onto the
+centre is invariant under the adjoint action. -/
+theorem toCenterSubmodule_adjointContinuousLinearMap (g : G) (X : E) :
+    toCenterSubmodule I G (adjointContinuousLinearMap (I := I) g X) = toCenterSubmodule I G X :=
+  Subtype.ext <| (coe_toCenterSubmodule _).trans <|
+    ((centerProjection_adjointContinuousLinearMap g X).trans
+      (hZ g _ (centerProjection_apply_mem_center X))).trans (coe_toCenterSubmodule X).symm
+
+/-- When the adjoint action fixes the centre, the coordinates of the central part are invariant
+under the adjoint action. -/
+theorem centerCoord_adjointContinuousLinearMap {ι : Type*}
+    (z : Module.Basis ι ℝ (centerSubmodule I G)) (i : ι) (g : G) (X : E) :
+    centerCoord z i (adjointContinuousLinearMap (I := I) g X) = centerCoord z i X :=
+  congrArg (z.coord i) (toCenterSubmodule_adjointContinuousLinearMap hZ g X)
+
+end Invariant
 
 /-! ### Invariant forms and the projection onto the centre -/
 

@@ -247,9 +247,8 @@ section DegreeCount
 
 variable {G : Type*} [Group G] {Δ : Submonoid G} {H : Subgroup G} [IsHeckeTriple Δ H H]
 
-/-- Counting degrees through the degree homomorphism: when the product of two double cosets
-is supported on exactly two cosets, the multiplicity-weighted degrees of the two outputs
-add up to the product of the input degrees. -/
+/-- If the product is supported on a pair of distinct double cosets, their multiplicity-weighted
+degrees add up to the product of the input degrees. Either multiplicity may vanish. -/
 private lemma multiplicity_degree_sum_eq (D₁ D₂ Dout₁ Dout₂ : HeckeCoset Δ H H)
     (hne : Dout₁ ≠ Dout₂)
     (hzero : ∀ A : HeckeCoset Δ H H, A ≠ Dout₁ → A ≠ Dout₂ →
@@ -258,40 +257,16 @@ private lemma multiplicity_degree_sum_eq (D₁ D₂ Dout₁ Dout₂ : HeckeCoset
       multiplicity H H H (D₁.rep : G) (D₂.rep : G) (Dout₂.rep : G) * Dout₂.degree =
       D₁.degree * D₂.degree := by
   classical
-  have hSC2 : HeckeCosetModule.structureConstants ℤ H H H D₁.rep D₂.rep =
-      HeckeCosetModule.single ℤ Dout₁
-        (multiplicity H H H (D₁.rep : G) (D₂.rep : G) (Dout₁.rep : G) : ℤ) +
-      HeckeCosetModule.single ℤ Dout₂
-        (multiplicity H H H (D₁.rep : G) (D₂.rep : G) (Dout₂.rep : G) : ℤ) := by
-    ext A
-    rw [HeckeCosetModule.structureConstants_apply, HeckeCosetModule.add_apply,
-      HeckeCosetModule.single_apply, HeckeCosetModule.single_apply]
-    by_cases h1 : Dout₁ = A
-    · rw [ite_eq_left h1, ite_eq_right (h1 ▸ fun h ↦ hne h.symm), add_zero, ← h1]
-    · rw [ite_eq_right h1]
-      by_cases h2 : Dout₂ = A
-      · rw [ite_eq_left h2, zero_add, ← h2]
-      · rw [ite_eq_right h2, add_zero,
-          hzero A (fun h ↦ h1 h.symm) (fun h ↦ h2 h.symm), Nat.cast_zero]
-  have h1 : LeftCosetModule.deg Δ H ℤ
-      (HeckeCosetModule.single ℤ D₁ 1 * HeckeCosetModule.single ℤ D₂ 1) =
-      (D₁.degree : ℤ) * D₂.degree := by
-    rw [map_mul, LeftCosetModule.deg_single, LeftCosetModule.deg_single]
-    simp
-  have h2 : LeftCosetModule.deg Δ H ℤ
-      (HeckeCosetModule.single ℤ D₁ 1 * HeckeCosetModule.single ℤ D₂ 1) =
-      (multiplicity H H H (D₁.rep : G) (D₂.rep : G) (Dout₁.rep : G) : ℤ) * Dout₁.degree +
-      (multiplicity H H H (D₁.rep : G) (D₂.rep : G) (Dout₂.rep : G) : ℤ) * Dout₂.degree := by
-    -- `single_mul_single` yields `1 • 1 • …` on the `Module ℤ` instance transported to
-    -- `HeckeCosetModule`, which is not the instance `one_smul` picks for `ℤ`, so neither `rw`
-    -- nor `simp` matches it. Stating the product `•`-free lets unification supply the instance.
-    have hmul : HeckeCosetModule.single ℤ D₁ 1 * HeckeCosetModule.single ℤ D₂ 1 =
-        HeckeCosetModule.structureConstants ℤ H H H D₁.rep D₂.rep := by
-      rw [HeckeCosetModule.single_mul_single]
-      exact (one_smul ℤ _).trans (one_smul ℤ _)
-    rw [hmul, hSC2, map_add, LeftCosetModule.deg_single, LeftCosetModule.deg_single]
-    simp [mul_comm]
-  exact_mod_cast (h1.symm.trans h2).symm
+  have hsub : Finset.univ.image (HeckeCoset.mulMap H H H D₁.rep D₂.rep) ⊆ {Dout₁, Dout₂} := by
+    intro A hA
+    rw [Finset.mem_insert, Finset.mem_singleton]
+    by_contra! h
+    exact (HeckeCoset.mem_image_mulMap_iff D₁.rep D₂.rep A).mp hA (hzero A h.1 h.2)
+  rw [← HeckeCosetModule.sum_degree_mul_multiplicity D₁ D₂, Finset.sum_subset hsub ?_,
+    Finset.sum_pair hne, Nat.mul_comm Dout₁.degree, Nat.mul_comm Dout₂.degree]
+  intro A _ hA
+  rw [HeckeCoset.mem_image_mulMap_iff, not_not] at hA
+  rw [hA, Nat.mul_zero]
 
 end DegreeCount
 
@@ -440,35 +415,18 @@ private lemma m1_eq_one_and_m2_eq_of_eq_one (P m1 m2 : ℤ) (hP : 2 ≤ P)
   exact ⟨h_m1_eq, by rw [h_m1_eq] at h_deg; nlinarith⟩
 
 include hp in
-/-- The diagonal elements multiply as expected: `diag(1, p) · diag(1, pᵏ) = diag(1, p^(k+1))`. -/
-private lemma natDiagGL_one_p_mul_one_prime_pow (k : ℕ) :
-    natDiagGL 2 (![1, p]) * natDiagGL 2 (![1, p ^ k]) = natDiagGL 2 (![1, p ^ (k + 1)]) := by
-  rw [natDiagGL_mul 2 _ _ (fun i ↦ by fin_cases i <;> simp [hp.pos])
-    (fun i ↦ by fin_cases i <;> simp [pow_pos hp.pos k])]
-  exact congrArg (natDiagGL 2) (funext fun i ↦ by
-    fin_cases i <;> simp [Pi.mul_apply, pow_succ'])
-
-include hp in
-/-- `T(1, p^(k+1))` genuinely occurs in `T(1,p) · T(1,pᵏ)`: its representative is the product
-of the two representatives, up to `SL₂(ℤ)` factors on either side. -/
+/-- `T(1, p^(k+1))` genuinely occurs in `T(1,p) · T(1,pᵏ)`: it is the double coset of
+`diag(1, p) · diag(1, pᵏ)`. -/
 private lemma multiplicity_one_prime_pow_succ_pos (k : ℕ) :
     0 < multiplicity (SLnZ 2) (SLnZ 2) (SLnZ 2)
       (((diagCoset ![1, p]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ k]).rep : GL (Fin 2) ℚ))
       (((diagCoset ![1, p ^ (k + 1)]).rep : GL (Fin 2) ℚ)) := by
-  refine Nat.pos_of_ne_zero (multiplicity_ne_zero_iff.mpr ?_)
-  obtain ⟨L₁, hL₁, R₁, hR₁, hD1⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p])
-  obtain ⟨L₂, hL₂, R₂, hR₂, hD2⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p ^ k])
-  obtain ⟨L, hL, R, hR, hD⟩ := exists_rep_diagCoset_eq_mul_natDiagGL_mul (![1, p ^ (k + 1)])
-  rw [mem_doubleCoset]
-  refine ⟨L * L₁⁻¹ * ((diagCoset ![1, p]).rep : GL (Fin 2) ℚ) * (R₁⁻¹ * L₂⁻¹),
-    mem_doubleCoset.mpr ⟨L * L₁⁻¹,
-      (SLnZ 2).mul_mem hL ((SLnZ 2).inv_mem hL₁),
-      R₁⁻¹ * L₂⁻¹,
-      (SLnZ 2).mul_mem ((SLnZ 2).inv_mem hR₁) ((SLnZ 2).inv_mem hL₂), rfl⟩,
-    R₂⁻¹ * R, (SLnZ 2).mul_mem ((SLnZ 2).inv_mem hR₂) hR, ?_⟩
-  rw [hD, hD1, hD2, ← natDiagGL_one_p_mul_one_prime_pow p hp k]
-  group
+  have h : ![1, p ^ (k + 1)] = ![1, p] * ![1, p ^ k] :=
+    funext fun i ↦ by fin_cases i <;> simp [pow_succ']
+  rw [h]
+  exact Nat.pos_of_ne_zero (multiplicity_diagCoset_mul_ne_zero
+    (by simp [Fin.forall_fin_two, hp.pos]) (by simp [Fin.forall_fin_two, hp.pos]))
 
 include hp in
 /-- The degree balance for `T(1,p) · T(1,pᵏ)` over `ℤ`: the multiplicity-weighted degrees of the
@@ -565,16 +523,8 @@ theorem heckeT_prime_mul_heckeTDiag_one_prime_pow (k : ℕ) :
     heckeTDiag_eq_diagElem (pow_pos hp.pos k) (one_dvd _),
     heckeTDiag_eq_diagElem (pow_pos hp.pos (k + 1)) (one_dvd _),
     heckeTDiag_eq_diagElem (pow_pos hp.pos k) (dvd_pow_self p (by omega))]
-  -- As in `multiplicity_degree_sum_eq`, the `1 • 1 •` that `single_mul_single` produces sits on
-  -- the transported `Module ℤ` instance, which `one_smul` does not match by `rw`/`simp`; a
-  -- `•`-free restatement lets unification supply it.
-  have hmul : HeckeCosetModule.single ℤ (diagCoset (![1, p] : Fin 2 → ℕ)) 1 *
-      HeckeCosetModule.single ℤ (diagCoset (![1, p ^ k] : Fin 2 → ℕ)) 1 =
-      HeckeCosetModule.structureConstants ℤ (SLnZ 2) (SLnZ 2) (SLnZ 2)
-        (diagCoset (![1, p] : Fin 2 → ℕ)).rep (diagCoset (![1, p ^ k] : Fin 2 → ℕ)).rep := by
-    rw [HeckeCosetModule.single_mul_single]
-    exact (one_smul ℤ _).trans (one_smul ℤ _)
-  rw [diagElem_def, diagElem_def, diagElem_def, diagElem_def, hmul]
+  rw [diagElem_def, diagElem_def, diagElem_def, diagElem_def]
+  rw [HeckeCosetModule.mul_def, HeckeCosetModule.mul_single_one_single_one]
   ext A
   rw [HeckeCosetModule.structureConstants_apply, HeckeCosetModule.add_apply]
   -- The `ℤ`-action here reaches `HeckeCosetModule` by a different instance path than the

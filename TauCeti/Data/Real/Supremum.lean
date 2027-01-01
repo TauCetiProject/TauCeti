@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -13,17 +14,21 @@ import Mathlib.Tactic.Linarith
 
 This file collects elementary lemmas about suprema and infima of sets of real numbers:
 
+* `Real.iInf_neg`: `⨅ i, -f i = -⨆ i, f i` for every real family, bounded or not.
 * `Real.abs_sSup_image_sub_sSup_image_le` and `Real.abs_sSup_image_sub_sSup_image_le_of_abs_le`:
   a uniform pointwise bound on the difference of two functions bounds the difference of their
   suprema even when the domain is empty or the functions are unbounded above;
   `Real.abs_iSup_sub_iSup_le_of_abs_le` is the same bound for indexed suprema, and
   `Real.abs_iSup_le_of_abs_le` bounds an indexed supremum of a uniformly bounded family.
 * `Real.abs_sInf_image_sub_sInf_image_le_of_abs_le`: the same bound for infima.
+* `Real.iSup_comp_eq_iSup_of_support_subset`: the supremum of a nonnegative family is unchanged by
+  leaving out indices at which the family is `0`.
 * `Real.exists_lt_and_forall_mul_le`: stopping-radius selection via supremum — if `c < f r` for
   some `r ∈ (0, a]` while `f ≤ c` on `(a, b]`, then for any `k > 1` some `r ∈ (0, a]` with
   `c < f r` satisfies `f r' ≤ c` for all `r' ∈ [k * r, b]`.
 * `Real.le_of_forall_le_half_or_le`: halving. If every value of a function bounded above is at
   most half of each nonnegative upper bound or at most `c ≥ 0`, the function is at most `c`.
+* `Real.sSup_image_mul_const_Icc`: the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`.
 -/
 
 public section
@@ -31,6 +36,11 @@ public section
 open Set
 
 namespace Real
+
+/-- The infimum of `-f` is minus the supremum of `f`, for every real family. For an empty family or
+one unbounded above, both sides are `0`. -/
+protected theorem iInf_neg {ι : Sort*} (f : ι → ℝ) : ⨅ i, -f i = -⨆ i, f i := by
+  rw [iSup, ← Real.sInf_neg, ← image_neg_eq_neg, ← range_comp, iInf, Function.comp_def]
 
 /-- If `F ≤ G + c` and `G ≤ F + c` on `U` with `c ≥ 0`, the suprema of `F` and `G` over `U` differ
 by at most `c`. If either image is unbounded above, so is the other and both suprema are `0`. -/
@@ -74,6 +84,21 @@ theorem abs_iSup_sub_iSup_le_of_abs_le {ι : Sort*} {u v : ι → ℝ} {c : ℝ}
 theorem abs_iSup_le_of_abs_le {ι : Sort*} {u : ι → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ i, |u i| ≤ c) : |⨆ i, u i| ≤ c := by
   simpa using abs_iSup_sub_iSup_le_of_abs_le (v := fun _ ↦ (0 : ℝ)) hc (by simpa using h)
+
+/-- Let `f` be a nonnegative real family that vanishes outside the range of `e`. Then `f ∘ e` and
+`f` have the same supremum. If they are unbounded above, both suprema are `0`. -/
+theorem iSup_comp_eq_iSup_of_support_subset {ι : Type*} {κ : Sort*} {f : ι → ℝ}
+    (hf : ∀ i, 0 ≤ f i) {e : κ → ι} (he : Function.support f ⊆ range e) :
+    ⨆ k, f (e k) = ⨆ i, f i := by
+  have he' {i : ι} (hi : i ∉ range e) : f i = 0 := Function.notMem_support.1 fun h ↦ hi (he h)
+  rcases isEmpty_or_nonempty κ with hκ | ⟨⟨k₀⟩⟩
+  · simp [he']
+  · refine csSup_eq_csSup_of_forall_exists_le
+      (forall_mem_range.2 fun k ↦ ⟨_, mem_range_self (e k), le_rfl⟩) (forall_mem_range.2 fun i ↦ ?_)
+    by_cases hi : i ∈ range e
+    · obtain ⟨k, rfl⟩ := hi
+      exact ⟨_, mem_range_self k, le_rfl⟩
+    · exact ⟨_, mem_range_self k₀, (he' hi).trans_le (hf _)⟩
 
 /-- If `0 ≤ c` and `|F - G| ≤ c` on `U`, the infima of `F` and `G` over `U` differ by at most
 `c`. -/
@@ -126,5 +151,10 @@ theorem le_of_forall_le_half_or_le {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB :
         linarith
     · exact h'
   exact (h_le_sup x).trans h_sup_le
+
+/-- For `a ≤ b`, the supremum of `r c` over `r ∈ [a, b]` is `max(a c, b c)`. -/
+theorem sSup_image_mul_const_Icc {a b : ℝ} (hab : a ≤ b) (c : ℝ) :
+    sSup ((· * c) '' Icc a b) = max (a * c) (b * c) := by
+  rw [← uIcc_of_le hab, image_mul_const_uIcc, uIcc, csSup_Icc min_le_max]
 
 end Real

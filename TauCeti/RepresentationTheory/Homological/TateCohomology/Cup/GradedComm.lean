@@ -128,7 +128,7 @@ private theorem cup_gradedComm_of_add_one (M N : Rep k G) {p q r : ℤ} (hq : q 
   have hD : (ShortComplex.mk (dimensionShiftDownι N) (indBotCounit N)
       (dimensionShiftDownι_comp_indBotCounit N)).ShortExact :=
     dimensionShiftDownSES_shortExact N
-  obtain ⟨ρ, hρ⟩ := Rep.exists_leftInverse_of_rightInverse hD.exact (rightInverse_indBotCounit N)
+  obtain ⟨ρ, hρ, -⟩ := hD.exact.rep_exists_leftInverse_of_rightInverse (rightInverse_indBotCounit N)
   have hβ : ∀ {A B : Rep k G} (e : A ≅ B) (n : ℤ) (z : tateCohomology A n),
       (tateCohomologyFunctor n).map e.inv ((tateCohomologyFunctor n).map e.hom z) = z :=
     fun e n z ↦ Iso.hom_inv_id_apply ((tateCohomologyFunctor n).mapIso e) z

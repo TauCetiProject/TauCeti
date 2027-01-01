@@ -75,6 +75,8 @@ to the other by `HomotopyGroup.map` of the identity (`TauCeti.ComplexProjectiveS
   `1` by `π₂(CPⁿ⁺¹) ≃* ℤ`.
 * `TauCeti.ComplexProjectiveSpace.pi2MulEquivInt_symm_ofAdd_one`: the generator of `π₂(CPⁿ⁺¹)`
   is the class of the coordinate line.
+* `TauCeti.ComplexProjectiveSpace.lineClass_eq_map`: the class of the coordinate line is the image
+  of the standard sphere of the Riemann sphere.
 
 ## References
 
@@ -571,7 +573,7 @@ theorem apply_lineClass {α : Sort*}
 
 /-- `lineClass n` is the class of the coordinate line composed with the standard sphere of the
 Riemann sphere. -/
-private theorem lineClass_eq_map :
+theorem lineClass_eq_map :
     lineClass n = HomotopyGroup.map (coordinateLine n)
       ((coordinateLine_infty (n := n)).trans (affineParam_def 1 0)) ⟦riemannSphereSquare⟧ := by
   rw [lineClass_def, mk_lineSquare_eq_map]

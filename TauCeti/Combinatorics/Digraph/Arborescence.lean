@@ -42,6 +42,12 @@ directed matrix-tree theorem.
 
 * `TauCeti.IsArborescence.apply_eq_self_iff`: the root is the only fixed point of an
   arborescence, so a loop is never one of its arcs.
+* `TauCeti.isArborescence_of_forall_lt`: a parent function fixing the root and strictly
+  decreasing a natural-valued height at every other vertex is an arborescence.
+* `TauCeti.IsArborescence.update_update`: the root of an arborescence can be moved to any vertex
+  `r'`, by letting `r'` be the parent of the old root.
+* `TauCeti.isArborescence_update_iff`: redirecting `r` to itself turns `f : V → V` into an
+  arborescence converging to `r` exactly when every vertex reaches `r` under iteration of `f`.
 * `TauCeti.exists_isArborescence_of_reflTransGen`: if every vertex reaches the root along a
   relation, a parent function can be chosen along that relation to form an arborescence.
 * `TauCeti.IsArborescence.reflTransGen`: conversely, if every arc of an arborescence lies in a
@@ -51,6 +57,8 @@ directed matrix-tree theorem.
 * `TauCeti.arborescenceSum_pos_of_reflTransGen`: nonnegative off-diagonal weights have a
   positive arborescence sum whenever every vertex reaches the root along positive arcs.
 * `TauCeti.arborescenceSum_pos_iff`: for such weights this condition is also necessary.
+* `TauCeti.bijOn_bind_isArborescence_none`: parent functions `p : V → Option V`, with `none` as
+  the parent of a root, correspond to the arborescences on `Option V` converging to `none`.
 * `TauCeti.IsArborescence.iterate_card_sub_one`: `Fintype.card V - 1` iterations of `p` take
   every vertex to the root.
 * `TauCeti.isArborescence_iff_iterate_card_sub_one`: the converse, which makes
@@ -60,6 +68,11 @@ directed matrix-tree theorem.
 * `TauCeti.map_arborescenceSum`: a ring homomorphism maps the arborescence sum of `w` to the
   arborescence sum of the image weights; `TauCeti.natCast_arborescenceSum` is the case of the cast
   from `ℕ`.
+* `TauCeti.arborescenceSum_eq_prod_of_forall_iterate_eq`,
+  `TauCeti.arborescenceSum_eq_zero_of_not_forall_iterate_eq`: if every vertex `v` has at most
+  one outgoing non-loop arc of nonzero weight, to `f v` (loops never enter an arborescence), the
+  arborescence sum at `r` is the weight of the arborescence `update f r r` when every vertex
+  reaches `r` under iteration of `f`, and `0` otherwise.
 * `TauCeti.arborescenceSum_of_forall_eq_const`: if the star at `r` is the only arborescence
   converging to `r`, the arborescence sum at `r` is `∏ v ∈ univ.erase r, w v r`.
 * `TauCeti.arborescenceSum_of_subsingleton`: on one vertex the arborescence sum is `1`.
@@ -134,6 +147,38 @@ theorem IsArborescence.apply_apply_ne (hp : IsArborescence r p) {v : V} (hv : v 
   rw [heq] at hlt'
   omega
 
+/-- A parent function that fixes `r` and strictly decreases a natural-valued height `d` at every
+other vertex is an arborescence converging to `r`: iterating `p` from any vertex reaches `r`. -/
+theorem isArborescence_of_forall_lt {d : V → ℕ} (hr : p r = r)
+    (hd : ∀ v, v ≠ r → d (p v) < d v) : IsArborescence r p := by
+  refine ⟨hr, fun v ↦ ?_⟩
+  induction hn : d v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    by_cases hv : v = r
+    · exact ⟨0, hv⟩
+    · obtain ⟨k, hk⟩ := ih (d (p v)) (hn ▸ hd v hv) (p v) rfl
+      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+
+/-- **Moving the root of an arborescence.** From an arborescence converging to `r`, letting `r'` be
+the parent of `r` and fixing `r'` gives an arborescence converging to `r'`. Every other vertex keeps
+its parent. -/
+theorem IsArborescence.update_update [DecidableEq V] (hp : IsArborescence r p) (r' : V) :
+    IsArborescence r' (update (update p r r') r' r') := by
+  refine ⟨update_self .., fun v ↦ ?_⟩
+  obtain ⟨k, hk⟩ := hp.exists_iterate_eq v
+  induction k generalizing v with
+  | zero =>
+    obtain rfl : v = r := hk
+    refine ⟨1, ?_⟩
+    rcases eq_or_ne v r' with rfl | hv <;> simp [*]
+  | succ k ih =>
+    rcases eq_or_ne v r' with rfl | hv'
+    · exact ⟨0, rfl⟩
+    rcases eq_or_ne v r with rfl | hv
+    · exact ⟨1, by simp [hv']⟩
+    obtain ⟨m, hm⟩ := ih (p v) (by rwa [← iterate_succ_apply])
+    exact ⟨m + 1, by simpa [iterate_succ_apply, hv, hv'] using hm⟩
+
 /-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
 every vertex reaches `r` along `s`. -/
 theorem IsArborescence.reflTransGen {s : V → V → Prop} (h : IsArborescence r p)
@@ -167,14 +212,48 @@ theorem exists_isArborescence_of_reflTransGen {s : V → V → Prop}
   let p (v : V) := if hv : v = r then r else (step v hv).choose
   have hp (v : V) (hv : v ≠ r) : s v (p v) ∧ d (p v) < d v := by
     simpa only [p, dite_eq_right hv] using (step v hv).choose_spec
-  refine ⟨p, ⟨by simp [p], ?_⟩, fun v hv ↦ (hp v hv).1⟩
-  intro v
-  induction hd : d v using Nat.strong_induction_on generalizing v with
-  | ind n ih =>
-    by_cases hv : v = r
-    · exact ⟨0, hv⟩
-    · obtain ⟨k, hk⟩ := ih (d (p v)) (hd ▸ (hp v hv).2) (p v) rfl
-      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+  exact ⟨p, isArborescence_of_forall_lt (by simp [p]) fun v hv ↦ (hp v hv).2,
+    fun v hv ↦ (hp v hv).1⟩
+
+/-- Redirecting `r` to itself turns a function `f` into an arborescence converging to `r` exactly
+when every vertex reaches `r` under iteration of `f`. The arcs of this arborescence are the arcs
+`v → f v` with `v ≠ r`. -/
+theorem isArborescence_update_iff [DecidableEq V] {f : V → V} :
+    IsArborescence r (update f r r) ↔ ∀ v, ∃ k : ℕ, f^[k] v = r := by
+  refine ⟨fun h v ↦ ?_, fun h ↦ ?_⟩
+  · have hv := h.reflTransGen (s := fun a b ↦ b = f a) (fun u hu ↦ update_of_ne hu ..) v
+    induction hv using Relation.ReflTransGen.head_induction_on with
+    | refl => exact ⟨0, rfl⟩
+    | head hab _ ih =>
+      obtain ⟨k, hk⟩ := ih
+      exact ⟨k + 1, by rw [iterate_succ_apply, ← hab, hk]⟩
+  · obtain ⟨d, hd⟩ := exists_height_of_forall_exists_iterate_eq h
+    exact isArborescence_of_forall_lt (update_self ..) fun v hv ↦ by
+      simpa only [update_of_ne hv] using hd v hv
+
+/-! ### Parent functions `V → Option V`
+
+A function `p : V → Option V` assigns to each vertex its parent, or `none` to a root. Its extension
+`o ↦ o.bind p` to `Option V` fixes `none`, and it is an arborescence converging to `none` exactly
+when following parents from any vertex ends at a root: then `p` is a rooted forest on `V`. -/
+
+/-- An arborescence on `Option V` converging to `none` is the extension of its restriction to
+`V`. -/
+theorem IsArborescence.bind_comp_some {q : Option V → Option V} (hq : IsArborescence none q) :
+    (fun o ↦ o.bind (q ∘ some)) = q := by
+  funext o
+  cases o <;> simp [hq.apply_root]
+
+/-- The parent functions `p : V → Option V` whose extension to `Option V` converges to `none`
+correspond to the arborescences on `Option V` converging to `none`. -/
+theorem bijOn_bind_isArborescence_none :
+    Set.BijOn (fun (p : V → Option V) (o : Option V) ↦ o.bind p)
+      {p | IsArborescence none fun o : Option V ↦ o.bind p}
+      {q | IsArborescence none q} := by
+  refine ⟨fun _ hp ↦ hp, fun p _ q _ h ↦ funext fun v ↦ ?_, fun q hq ↦ ?_⟩
+  · simpa only [Option.bind_some] using congrFun h (some v)
+  · exact ⟨q ∘ some, by simpa only [Set.mem_ofPred_eq, hq.bind_comp_some] using hq,
+      hq.bind_comp_some⟩
 
 variable [Fintype V]
 
@@ -236,6 +315,41 @@ arborescence sum of the cast weights. -/
 theorem natCast_arborescenceSum (w : V → V → ℕ) (r : V) :
     ((arborescenceSum w r : ℕ) : R) = arborescenceSum (fun u v ↦ (w u v : R)) r :=
   map_arborescenceSum (Nat.castRingHom R) w r
+
+/-- If the weights vanish on every arc `u → v` between distinct vertices except `u → f u`, every
+arborescence other than `update f r r` has weight `0`. -/
+private theorem prod_eq_zero_of_ne_update {f : V → V} {w : V → V → R}
+    (hw : ∀ u v, u ≠ v → v ≠ f u → w u v = 0) {r : V} {p : V → V} (hp : IsArborescence r p)
+    (hne : p ≠ update f r r) : ∏ v ∈ univ.erase r, w v (p v) = 0 := by
+  obtain ⟨v, hv⟩ := Function.ne_iff.1 hne
+  have hvr : v ≠ r := by
+    rintro rfl
+    simp [hp.apply_root] at hv
+  rw [update_of_ne hvr] at hv
+  exact prod_eq_zero (mem_erase.2 ⟨hvr, mem_univ v⟩) (hw v (p v) (hp.ne_apply hvr) hv)
+
+/-- **Functional digraphs.** Suppose that the weights vanish on every arc `u → v` between distinct
+vertices except `u → f u`, so that every vertex has at most one outgoing non-loop arc of nonzero
+weight (loops never enter an arborescence). If every vertex reaches `r` under iteration of `f`, the
+arborescence sum at `r` is the weight of the single arborescence `update f r r`: the product of the
+weights `w v (f v)` over `v ≠ r`. -/
+theorem arborescenceSum_eq_prod_of_forall_iterate_eq {f : V → V} {w : V → V → R}
+    (hw : ∀ u v, u ≠ v → v ≠ f u → w u v = 0) {r : V} (hf : ∀ v, ∃ k : ℕ, f^[k] v = r) :
+    arborescenceSum w r = ∏ v ∈ univ.erase r, w v (f v) := by
+  rw [arborescenceSum_def, sum_eq_single_of_mem (update f r r)
+    (mem_filter.2 ⟨mem_univ _, isArborescence_update_iff.2 hf⟩)
+    fun p hp hne ↦ prod_eq_zero_of_ne_update hw (mem_filter.1 hp).2 hne]
+  exact prod_congr rfl fun v hv ↦ by rw [update_of_ne (ne_of_mem_erase hv)]
+
+/-- Suppose that the weights vanish on every arc `u → v` between distinct vertices except
+`u → f u`. If some vertex never reaches `r` under iteration of `f`, the arborescence sum at `r`
+is `0`. -/
+theorem arborescenceSum_eq_zero_of_not_forall_iterate_eq {f : V → V} {w : V → V → R}
+    (hw : ∀ u v, u ≠ v → v ≠ f u → w u v = 0) {r : V} (hf : ¬ ∀ v, ∃ k : ℕ, f^[k] v = r) :
+    arborescenceSum w r = 0 := by
+  refine sum_eq_zero fun p hp ↦ prod_eq_zero_of_ne_update hw (mem_filter.1 hp).2 ?_
+  rintro rfl
+  exact hf (isArborescence_update_iff.1 (mem_filter.1 hp).2)
 
 /-- If the constant function with value `r` is the only arborescence converging to `r`, then the
 arborescence sum at `r` is the product of the weights `w v r` over the vertices `v ≠ r`. -/

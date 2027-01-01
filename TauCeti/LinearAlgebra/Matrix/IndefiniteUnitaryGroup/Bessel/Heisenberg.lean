@@ -9,6 +9,9 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Congrue
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Section.Point
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.Algebra.Star.Pi
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SiegelTransvection
 
 /-!
 # The Heisenberg groups of the floors of the split unitary group
@@ -70,6 +73,9 @@ the unitary group and the invariant measures on `U` are built; that `S` normalis
 * `TauCeti.floorHeisenbergElement_mem_floorUnipotent`,
   `TauCeti.mem_floorUnipotent_iff_exists_eq_floorHeisenbergElement`: `𝒩_a` is the set of the
   `ν_a(v, β)` with `v ∈ V_{a+1}`.
+* `TauCeti.besselSimpleRootSum_conj_floorHeisenbergElement`: for `σ ∈ H_{a+1}`, the sum `σ₀` of the
+  entries just above the diagonal of the frame block of `σ ν_a(v, β) σ⁻¹` is
+  `-h(v, σ⁻¹ f_{a+1})`.
 * `TauCeti.bijOn_mulVec_eStar_floorUnipotent`: `u ↦ u e*_a` maps `𝒩_a` bijectively onto the
   isotropic `y ∈ V_a` with `h(e_a, y) = 1`.
 * `TauCeti.bijOn_smul_mulVec_eStar_floorUnipotent`,
@@ -171,15 +177,6 @@ section SplitIndex
 variable {R μ : Type*} [CommRing R] [StarRing R] [Fintype μ] [DecidableEq μ]
   {ϱ : ℕ} {T : Matrix μ μ R}
 
-omit [DecidableEq μ] in
-private lemma heisenberg_param_admissible (hT : T.IsHermitian) {τ β : R} (hτ : τ + star τ = 1)
-    (hβ : star β = -β) (v : SplitIndex ϱ μ → R) :
-    (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) + star (β - τ * (star v ⬝ᵥ splitGram ϱ T *ᵥ v)) +
-        star v ⬝ᵥ splitGram ϱ T *ᵥ v = 0 := by
-  simp only [star_sub, star_mul', hβ,
-    (isHermitian_hyperbolicGram hT).star_dotProduct_mulVec_comm v v]
-  linear_combination -(star v ⬝ᵥ splitGram ϱ T *ᵥ v) * hτ
-
 /-- **The Heisenberg element of floor `a`**: the Siegel transformation `S(e_a, v, β - τ * h(v, v))`
 in `Matrix.unitaryGroupOf (TauCeti.splitGram ϱ T)`. -/
 def floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1) (a : Fin ϱ)
@@ -188,7 +185,7 @@ def floorHeisenbergElement (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1
   unitaryGroupOf.siegelTransvection (isHermitian_hyperbolicGram hT)
     (by rw [star_single_inl_dotProduct_splitGram_mulVec T a, Pi.single_eq_of_ne (by simp)])
     (by rw [star_single_inl_dotProduct_splitGram_mulVec, hv])
-    (heisenberg_param_admissible hT hτ hβ v)
+    ((isHermitian_hyperbolicGram hT).sub_mul_norm_add_star_add_norm hτ hβ v)
 
 /-- Equal parameters yield equal floor Heisenberg elements. -/
 theorem floorHeisenbergElement_congr (hT : T.IsHermitian) {τ : R} (hτ : τ + star τ = 1)
@@ -496,6 +493,29 @@ theorem floorHeisenbergElement_mem_floorUnipotent (hT : T.IsHermitian) {τ : R}
     (hv_lt : ∀ i, besselFloor i < a → v i = 0) {β : R} (hβ : star β = -β) :
     floorHeisenbergElement hT hτ a hv hβ ∈ floorUnipotent ϱ T a :=
   siegelTransvection_single_inl_mem_floorUnipotent _ _ _ _ hv_lt
+
+/-- For `σ` fixing the basis vectors of floor at most `a` and a vector `v` with no coordinate at
+`e*_a`, the sum `σ₀` of the entries just above the diagonal of the frame block of
+`σ ν_a(v, β) σ⁻¹` is `-h(v, σ⁻¹ f_{a+1})`, for the frame vector `f_{a+1}`. -/
+theorem besselSimpleRootSum_conj_floorHeisenbergElement (hT : T.IsHermitian) {τ : R}
+    (hτ : τ + star τ = 1) (a : Fin ϱ) {v : BesselIndex ϱ κ → R} (hv : v (.inr (.inr a)) = 0)
+    {β : R} (hβ : star β = -β) {σ : unitaryGroupOf (splitGram ϱ T)}
+    (hσ : σ ∈ floorFixingSubgroup ϱ T (a + 1)) :
+    besselSimpleRootSum (σ * floorHeisenbergElement hT hτ a hv hβ * σ⁻¹) =
+      -(star v ⬝ᵥ splitGram ϱ T *ᵥ frameOrbitPoint a.succ σ) := by
+  have hσ_ea : ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+      Pi.single (.inl a) 1 = Pi.single (.inl a) 1 :=
+    Matrix.mulVec_single_one_eq_single_one_iff.2 fun i ↦
+      (mem_floorFixingSubgroup ϱ T).1 hσ i (.inl a) (by simp)
+  have h_orbit : ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ
+      frameOrbitPoint a.succ σ = Pi.single (besselFrame a.succ) 1 := by
+    rw [frameOrbitPoint_def, Subgroup.coe_inv, Matrix.GeneralLinearGroup.mulVec_inv_mulVec]
+  -- `σ ν_a(v, β) σ⁻¹ = ν_a(σ v, β)`, and `h(σ v, f_{a+1}) = h(v, σ⁻¹ f_{a+1})`
+  rw [hT.mul_floorHeisenbergElement hτ a hσ_ea hv hβ, mul_inv_cancel_right,
+    floorHeisenbergElement, besselSimpleRootSum_siegelTransvection _ _ _ _ (by simp),
+    Finset.sum_eq_single a (fun b _ hba ↦ by simp [hba]) (by simp), Pi.single_eq_same, one_mul,
+    ← mem_unitaryGroupOf_iff_forall_dotProduct.1 σ.property v, h_orbit, dotProduct_mulVec,
+    dotProduct_single_one]
 
 end FloorUnipotent
 

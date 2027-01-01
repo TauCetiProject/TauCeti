@@ -26,8 +26,12 @@ This file also records that the constant term `FreeAlgebra.algebraMapInv` vanish
 and is unchanged by relabelling the generators, and that an algebra map composed with
 `FreeAlgebra.lift R f` is the lift of the composite (`FreeAlgebra.comp_lift`,
 `FreeAlgebra.hom_map_lift`), as for free monoids: evaluating a noncommutative polynomial and then
-applying an algebra map is evaluating it at the images. The values of `FreeAlgebra.lift R f` at a
-pairwise commuting family `f` commute (`FreeAlgebra.commute_lift_apply`).
+applying an algebra map is evaluating it at the images. Hence a relation that holds after an
+injective algebra map holds after every algebra map
+(`FreeAlgebra.lift_comp_eq_zero_of_injective`). The values of `FreeAlgebra.lift R f` at a
+pairwise commuting family `f` commute (`FreeAlgebra.commute_lift_apply`), and a linear map
+intertwining two families of endomorphisms intertwines the actions of the free algebra
+(`FreeAlgebra.map_lift_apply`).
 
 ## References
 
@@ -104,6 +108,18 @@ theorem hom_map_lift (g : A →ₐ[R] B) (f : X → A) (x : FreeAlgebra R X) :
     g (lift R f x) = lift R (g ∘ f) x :=
   DFunLike.congr_fun (comp_lift g f) x
 
+/-- A linear map that intertwines two families of endomorphisms intertwines the actions of the free
+algebra that they define. -/
+theorem map_lift_apply {M N : Type*} [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    {f : X → Module.End R M} {g : X → Module.End R N} {T : M →ₗ[R] N}
+    (h : ∀ x m, T (f x m) = g x (T m)) (a : FreeAlgebra R X) (m : M) :
+    T (lift R f a m) = lift R g a (T m) := by
+  induction a using FreeAlgebra.induction generalizing m with
+  | grade0 r => simp
+  | grade1 x => simpa using h x m
+  | mul a b ha hb => simp [ha, hb]
+  | add a b ha hb => simp [ha, hb]
+
 /-- The values of `FreeAlgebra.lift R f` commute when the `f x` commute pairwise. -/
 theorem commute_lift_apply {f : X → A} (hf : ∀ x y, Commute (f x) (f y)) (a b : FreeAlgebra R X) :
     Commute (lift R f a) (lift R f b) := by
@@ -114,5 +130,14 @@ theorem commute_lift_apply {f : X → A} (hf : ∀ x y, Commute (f x) (f y)) (a 
   rintro _ ⟨y, rfl⟩
   exact (Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hmem a)
     (by rintro _ ⟨x, rfl⟩; exact hf y x)).symm
+
+/-- A relation between elements `u i` of an algebra `S`, checked after an injective algebra map
+`j : S → A`, holds after every algebra map `g : S → B`. For a subalgebra `S` of `A` let `j` be
+`S.val`: then the relation is checked in `A`. -/
+theorem lift_comp_eq_zero_of_injective {S : Type*} [Semiring S] [Algebra R S] {j : S →ₐ[R] A}
+    (hj : Function.Injective j) (g : S →ₐ[R] B) {u : X → S} {x : FreeAlgebra R X}
+    (h : lift R (j ∘ u) x = 0) : lift R (g ∘ u) x = 0 := by
+  have hu : lift R u x = 0 := hj (by rw [hom_map_lift, h, map_zero])
+  rw [← hom_map_lift, hu, map_zero]
 
 end FreeAlgebra

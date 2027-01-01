@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Ring.Defs
+public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.Nat.Choose.Basic
@@ -15,6 +16,7 @@ public import TauCeti.Algebra.GroupWithZero.Indicator
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Sups
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Order.Preorder.Finite
@@ -32,6 +34,9 @@ A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, spli
 product over the `n + 1`-element subsets of `s` and the product over the sets `insert a t` with `t`
 an `n`-element subset of `s`. This is the inductive step for elementary symmetric sums.
 
+For `s ⊆ t`, the sets between `s` and `t` are the sets `s ∪ u` for `u ⊆ t \ s`, each obtained once,
+so a product over the interval `[s, t]` is a product over the subsets of `t \ s`.
+
 A pair of an `n`-element subset `t` of `s` and an element `a ∈ s \ t` is the same as a pair of an
 `n + 1`-element subset `u` of `s` and an element `a ∈ u`, with `t = u.erase a`. This reindexes a
 double product or sum over such pairs.
@@ -42,6 +47,12 @@ which commutes pairwise everywhere.
 
 Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign characters
 `S ↦ (-1)^|S ∩ Q|` on the subsets of a finite set `J` are linearly independent.
+
+For an integer function `g` positive on a finite set `X`, a subset of `X` has at most as many
+elements as its total `g`. So only the empty subset has total `0`, the subsets of total `1` are the
+singletons of the points where `g` equals `1`, and the subsets of total `2` are the singletons of
+the points where `g` equals `2` and the pairs of points where `g` equals `1`. This evaluates sums
+over the subsets of a fixed small total.
 
 ## Main results
 
@@ -59,6 +70,8 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   disjoint union as a double product or sum over the subsets of its two parts.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
+* `Finset.prod_Icc_eq_prod_powerset_sdiff`, `Finset.sum_Icc_eq_sum_powerset_sdiff`: a product or
+  sum over the interval `[s, t]` as one over the subsets of `t \ s`.
 * `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
   signed sum of the differences `f (insert a t) - f t` over the subsets of `s`; with ring
   multiplication in place of integer scalars, `Finset.sum_powerset_insert_neg_one_pow_mul`.
@@ -67,6 +80,9 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
 * `Finset.prod_powersetCard_prod_sdiff`, `Finset.sum_powersetCard_sum_sdiff`: reindexing the pairs
   of an `n`-element subset `t` and an element of `s \ t` by the `n + 1`-element subsets and their
   elements.
+* `Finset.prod_powersetCard_prod_powersetCard_sdiff`,
+  `Finset.sum_powersetCard_sum_powersetCard_sdiff`: double counting the pairs of disjoint subsets
+  with `m` and `n` elements.
 * `Finset.sum_noncommProd_powersetCard_eq_indicator`: sums of noncommutative products over
   `n`-element subsets, rewritten with the family extended by zero.
 * `Finset.sum_noncommProd_powersetCard_succ_insert`: the recursion for the sum of the products
@@ -77,6 +93,11 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   of a function of the cardinality, grouped by cardinality.
 * `Finset.sum_powerset_card`: the sum of the cardinalities of all subsets of `s` equals
   `#s * 2 ^ (#s - 1)`.
+* `Finset.sum_powerset_ite_sum_eq_zero`, `Finset.sum_powerset_ite_sum_eq_one`,
+  `Finset.sum_powerset_ite_sum_eq_two`: sums over the subsets on which a positive integer function
+  has total `0`, `1` and `2`.
+* `Finset.sum_powerset_sum_powerset_ite_eq_two`: sums over the pairs of subsets of two sets whose
+  totals add up to `2`.
 * `Finset.prod_powerset_eq_mul_prod_insert_max`, `Finset.sum_powerset_eq_add_sum_insert_max`:
   splitting a product or sum over `u.powerset` in a linear order into `∅` and nonempty subsets
   grouped by their maximum element.
@@ -191,6 +212,16 @@ theorem prod_powersetCard_succ_insert [DecidableEq α] {s : Finset α} {a : α} 
       notMem_mono (mem_powersetCard.1 ht).1 ha
   · aesop (add simp [disjoint_left, insert_subset_iff, mem_powersetCard])
 
+/-- For `s ⊆ t`, the interval `[s, t]` is the image of the subsets of `t \ s` under the injection
+`u ↦ s ∪ u`, so a product over `[s, t]` is a product over these subsets. -/
+@[to_additive /-- For `s ⊆ t`, the interval `[s, t]` is the image of the subsets of `t \ s` under
+the injection `u ↦ s ∪ u`, so a sum over `[s, t]` is a sum over these subsets. -/]
+theorem prod_Icc_eq_prod_powerset_sdiff [DecidableEq α] {s t : Finset α} (h : s ⊆ t)
+    (f : Finset α → β) : ∏ u ∈ Icc s t, f u = ∏ u ∈ (t \ s).powerset, f (s ∪ u) := by
+  rw [Icc_eq_image_powerset h, prod_image fun u hu v hv huv =>
+    (union_left_inj (disjoint_sdiff.mono_right (mem_powerset.1 hu))
+      (disjoint_sdiff.mono_right (mem_powerset.1 hv))).1 (by rwa [union_comm u, union_comm v])]
+
 /-- **A signed sum over the subsets of `insert a s` is a signed sum of differences.** For `a ∉ s`,
 the sets `t ∌ a` and `insert a t` pair up: `∑_{t ⊆ insert a s} (-1)^{|insert a s| - |t|} f t`
 is `∑_{t ⊆ s} (-1)^{|s| - |t|} (f (insert a t) - f t)`.
@@ -259,6 +290,26 @@ theorem prod_powersetCard_prod_sdiff [DecidableEq α] (s : Finset α) (n : ℕ)
   · rw [erase_insert h.2.2]
   · rw [insert_erase h.2]
   · rw [erase_insert h.2.2]
+
+/-- **Double counting over disjoint pairs of subsets**: each `n`-element subset `t` of `s` is
+disjoint from `(#s - n).choose m` of the `m`-element subsets `u` of `s`, so the product over `u` of
+the products over the `n`-element subsets of `s \ u` is
+`(∏ t ∈ s.powersetCard n, f t) ^ (#s - n).choose m`. -/
+@[to_additive /-- **Double counting over disjoint pairs of subsets**: each `n`-element subset `t` of
+`s` is disjoint from `(#s - n).choose m` of the `m`-element subsets `u` of `s`, so the sum over `u`
+of the sums over the `n`-element subsets of `s \ u` is
+`(#s - n).choose m • ∑ t ∈ s.powersetCard n, f t`. -/]
+theorem prod_powersetCard_prod_powersetCard_sdiff [DecidableEq α] (s : Finset α) (m n : ℕ)
+    (f : Finset α → β) :
+    ∏ u ∈ s.powersetCard m, ∏ t ∈ (s \ u).powersetCard n, f t =
+      (∏ t ∈ s.powersetCard n, f t) ^ (#s - n).choose m := by
+  rw [prod_comm' (t' := s.powersetCard n) (s' := fun t ↦ (s \ t).powersetCard m), ← prod_pow]
+  · refine prod_congr rfl fun t ht ↦ ?_
+    obtain ⟨hts, rfl⟩ := mem_powersetCard.1 ht
+    rw [prod_const, card_powersetCard, card_sdiff_of_subset hts]
+  · intro u t
+    simp only [mem_powersetCard, subset_sdiff, disjoint_comm (a := t)]
+    tauto
 
 /-- For `u ⊆ s` and a family commuting pairwise on `s`, the sum of the products over the
 `n`-element subsets of `u` is the corresponding sum for the family extended by zero outside `s`. -/
@@ -396,6 +447,130 @@ theorem exists_minimal_nonempty_subprod_eq {s : Finset α} (hs : s.Nonempty) (f 
     simpa [candidates] using hI.prop
   refine ⟨I, hIs, hne, hprod, fun J hJI hJ hprodJ ↦ hJI.not_ge (hI.le_of_le ?_ hJI.le)⟩
   simp [candidates, hJI.le.trans hIs, hJ, hprodJ]
+
+section SmallSum
+
+variable {ι κ N : Type*} [AddCommMonoid N] {X : Finset ι} {g : ι → ℤ}
+
+/-- A subset of `X`, on which `g` is positive, has at most as many elements as its total `g`. -/
+private theorem card_le_sum_of_subset (hX : ∀ a ∈ X, 0 < g a) {M : Finset ι} (hM : M ⊆ X) :
+    (#M : ℤ) ≤ ∑ a ∈ M, g a := by
+  simpa using card_nsmul_le_sum M g 1 fun a ha => hX a (hM ha)
+
+/-- If `g` is positive on `X`, the sum of `f M` over the subsets `M ⊆ X` with total `g` equal to
+`0` is `f ∅`: the only such subset is the empty one. -/
+theorem sum_powerset_ite_sum_eq_zero (hX : ∀ a ∈ X, 0 < g a) (f : Finset ι → N) :
+    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 0 then f M else 0) = f ∅ := by
+  rw [← sum_filter]
+  have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 0) = {∅} := by
+    ext M
+    simp only [mem_filter, mem_powerset, mem_singleton]
+    refine ⟨fun ⟨hM, hsum⟩ => card_eq_zero.mp ?_, fun h => h ▸ ⟨empty_subset _, by simp⟩⟩
+    have := card_le_sum_of_subset hX hM
+    rw [hsum] at this
+    omega
+  simp [this]
+
+/-- A subset of `X` with fewer than two elements and nonzero total `g` equal to `j` is a one-element
+subset of the points of `X` where `g` equals `j`. -/
+private theorem mem_powersetCard_one_filter_of_card_lt_two {j : ℤ} (hj : j ≠ 0) {M : Finset ι}
+    (hM : M ⊆ X) (hsum : ∑ a ∈ M, g a = j) (hcard : #M < 2) :
+    M ∈ (X.filter (g · = j)).powersetCard 1 := by
+  have hne : M.Nonempty := nonempty_of_sum_ne_zero (by rw [hsum]; exact hj)
+  have hone : #M = 1 := by
+    have := card_pos.mpr hne
+    omega
+  obtain ⟨a, rfl⟩ := card_eq_one.mp hone
+  exact mem_powersetCard.mpr ⟨singleton_subset_iff.mpr <|
+    mem_filter.mpr ⟨singleton_subset_iff.mp hM, by simpa using hsum⟩, hone⟩
+
+/-- An `n`-element subset of the points of `X` where `g` equals `j` is a subset of `X` with total
+`g` equal to `n * j`. -/
+private theorem subset_and_sum_eq_of_mem_powersetCard_filter {j : ℤ} {n : ℕ} {M : Finset ι}
+    (h : M ∈ (X.filter (g · = j)).powersetCard n) : M ⊆ X ∧ ∑ a ∈ M, g a = n * j := by
+  obtain ⟨hM, hcard⟩ := mem_powersetCard.mp h
+  refine ⟨hM.trans (filter_subset _ _), ?_⟩
+  rw [sum_congr rfl fun a ha => (mem_filter.mp (hM ha)).2]
+  simp [hcard]
+
+/-- If `g` is positive on `X`, the sum of `f M` over the subsets `M ⊆ X` with total `g` equal to
+`1` is the sum of `f {a}` over the points `a ∈ X` where `g` equals `1`: these subsets are the
+singletons of those points. -/
+theorem sum_powerset_ite_sum_eq_one (hX : ∀ a ∈ X, 0 < g a) (f : Finset ι → N) :
+    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 1 then f M else 0) = ∑ a ∈ X with g a = 1, f {a} := by
+  rw [← sum_filter]
+  have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 1) =
+      (X.filter (g · = 1)).powersetCard 1 := by
+    ext M
+    rw [mem_filter, mem_powerset]
+    refine ⟨fun ⟨hM, hsum⟩ => ?_, fun h => by
+      simpa using subset_and_sum_eq_of_mem_powersetCard_filter h⟩
+    have := card_le_sum_of_subset hX hM
+    exact mem_powersetCard_one_filter_of_card_lt_two one_ne_zero hM hsum (by omega)
+  rw [this, sum_powersetCard_one]
+
+/-- If `g` is positive on `X`, the sum of `f M` over the subsets `M ⊆ X` with total `g` equal to
+`2` is the sum of `f {a}` over the points `a ∈ X` where `g` equals `2` plus the sum of `f M` over
+the two-element sets `M` of points where `g` equals `1`: these are the subsets of total `2`. -/
+theorem sum_powerset_ite_sum_eq_two (hX : ∀ a ∈ X, 0 < g a) (f : Finset ι → N) :
+    ∑ M ∈ X.powerset, (if ∑ a ∈ M, g a = 2 then f M else 0) =
+      ∑ a ∈ X with g a = 2, f {a} + ∑ M ∈ (X.filter (g · = 1)).powersetCard 2, f M := by
+  classical
+  rw [← sum_filter]
+  have : X.powerset.filter (fun M => ∑ a ∈ M, g a = 2) =
+      (X.filter (g · = 2)).powersetCard 1 ∪ (X.filter (g · = 1)).powersetCard 2 := by
+    ext M
+    rw [mem_union, mem_filter, mem_powerset]
+    constructor
+    · rintro ⟨hM, hsum⟩
+      rcases Nat.lt_or_ge #M 2 with h | h
+      · exact Or.inl (mem_powersetCard_one_filter_of_card_lt_two two_ne_zero hM hsum h)
+      · have := card_le_sum_of_subset hX hM
+        obtain ⟨a, b, hab, rfl⟩ : ∃ a b, a ≠ b ∧ M = {a, b} := card_eq_two.mp (by omega)
+        have ha := hX a (hM (by simp))
+        have hb := hX b (hM (by simp))
+        rw [sum_pair hab] at hsum
+        refine Or.inr (mem_powersetCard.mpr ⟨fun c hc => ?_, card_pair hab⟩)
+        simp only [mem_insert, mem_singleton] at hc
+        rcases hc with rfl | rfl
+        · exact mem_filter.mpr ⟨hM (by simp), by omega⟩
+        · exact mem_filter.mpr ⟨hM (by simp), by omega⟩
+    · rintro (h | h) <;> simpa using subset_and_sum_eq_of_mem_powersetCard_filter h
+  rw [this, sum_union (disjoint_powersetCard_of_ne (by decide) _ _), sum_powersetCard_one]
+
+variable {Y : Finset κ} {g' : κ → ℤ}
+
+/-- If `g` is positive on `X` and `g'` is positive on `Y`, this evaluates the sum of `F M C` over
+the pairs of subsets `M ⊆ X` and `C ⊆ Y` for which the total of `g` over `M` and the total of `g'`
+over `C` add up to `2`. In such a pair, either `C` is empty and `M` is a point of value `2` or two
+points of value `1`, or each of `M` and `C` is a point of value `1`, or `M` is empty and `C` is a
+point of value `2` or two points of value `1`. -/
+theorem sum_powerset_sum_powerset_ite_eq_two (hX : ∀ a ∈ X, 0 < g a)
+    (hY : ∀ a ∈ Y, 0 < g' a) (F : Finset ι → Finset κ → N) :
+    ∑ M ∈ X.powerset, ∑ C ∈ Y.powerset,
+        (if ∑ a ∈ M, g a + ∑ a ∈ C, g' a = 2 then F M C else 0) =
+      ∑ a ∈ X with g a = 2, F {a} ∅ + ∑ M ∈ (X.filter (g · = 1)).powersetCard 2, F M ∅ +
+        ∑ a ∈ X with g a = 1, ∑ b ∈ Y with g' b = 1, F {a} {b} +
+        (∑ b ∈ Y with g' b = 2, F ∅ {b} + ∑ C ∈ (Y.filter (g' · = 1)).powersetCard 2, F ∅ C) := by
+  have hsplit : ∀ M ∈ X.powerset, ∀ C ∈ Y.powerset,
+      (if ∑ a ∈ M, g a + ∑ a ∈ C, g' a = 2 then F M C else 0) =
+        (if ∑ a ∈ M, g a = 2 then (if ∑ a ∈ C, g' a = 0 then F M C else 0) else 0) +
+        (if ∑ a ∈ M, g a = 1 then (if ∑ a ∈ C, g' a = 1 then F M C else 0) else 0) +
+        (if ∑ a ∈ M, g a = 0 then (if ∑ a ∈ C, g' a = 2 then F M C else 0) else 0) :=
+    fun M hM C hC => by
+      have := card_le_sum_of_subset hX (mem_powerset.mp hM)
+      have := card_le_sum_of_subset hY (mem_powerset.mp hC)
+      split_ifs <;> first | omega | simp
+  rw [sum_congr rfl fun M hM => sum_congr rfl (hsplit M hM)]
+  simp only [sum_add_distrib, sum_ite_irrel, sum_const_zero]
+  simp_rw [sum_powerset_ite_sum_eq_zero hY, sum_powerset_ite_sum_eq_one hY,
+    sum_powerset_ite_sum_eq_two hY]
+  rw [sum_powerset_ite_sum_eq_two hX (fun M => F M ∅),
+    sum_powerset_ite_sum_eq_one hX (fun M => ∑ b ∈ Y with g' b = 1, F M {b}),
+    sum_powerset_ite_sum_eq_zero hX (fun M =>
+      ∑ b ∈ Y with g' b = 2, F M {b} + ∑ C ∈ (Y.filter (g' · = 1)).powersetCard 2, F M C)]
+
+end SmallSum
 
 end Finset
 

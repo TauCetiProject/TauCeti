@@ -186,6 +186,13 @@ theorem bSpline_comp_add_right (t : ℕ → ℝ) (s k i : ℕ) (x : ℝ) :
   | succ k ih =>
     simp only [bSpline_succ, ih, Nat.add_right_comm _ s]
 
+/-- Prepending `s` copies of the first knot shifts each B-spline index by `s`. -/
+theorem bSpline_comp_sub_right (t : ℕ → ℝ) (s k i : ℕ) :
+    bSpline (fun m ↦ t (m - s)) k (i + s) = bSpline t k i := by
+  funext x
+  rw [← bSpline_comp_add_right]
+  simp only [Nat.add_sub_cancel]
+
 /-- A B-spline with nondecreasing knots vanishes outside the half-open interval
 `[t i, t (i + k + 1))` between its first and last knots. -/
 theorem bSpline_eq_zero_of_notMem {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
@@ -376,8 +383,7 @@ theorem _root_.Monotone.sum_bSpline_le_one {t : ℕ → ℝ} (ht : Monotone t) (
     · simp only [Finset.image_subset_iff, Finset.mem_range]
       omega
     · intro i _
-      rw [← bSpline_comp_add_right]
-      simp only [u, Nat.add_sub_cancel, le_refl]
+      exact (congrFun (bSpline_comp_sub_right t k k i) x).symm.le
   · refine (Finset.sum_eq_zero ?_).trans_le zero_le_one
     intro i hi
     rw [Finset.mem_range] at hi

@@ -46,6 +46,9 @@ rectangular coefficient-table constructor `Polynomial.Bivariate.ofFn`, which agr
   of `Y ^ n` in `f(X + Y)` is the Hasse derivative `hasseDeriv n f`, and that of `X ^ a * Y ^ b` is
   `(a + b).choose b * f_{a+b}`.
 * `Polynomial.coeff_aeval_C_X_mul_Y`: the coefficient of `Y ^ n` in `f(X * Y)` is `f_n X ^ n`.
+* `Polynomial.coeff_coeff_C_X_pow_mul_Y_pow_mul_C_C`,
+  `Polynomial.coeff_coeff_C_X_pow_mul_C_X_add_Y_pow_mul_C_C`: the coefficients of
+  `X ^ i * Y ^ j * r` and of `X ^ i * (X + Y) ^ j * r`.
 * `Polynomial.eval_iterate_derivative_map_monomial_monomial`: the `j`-th outer derivative of
   `a * z' ^ s * z ^ r` evaluated at `(z, z')`.
 * `Polynomial.coeff_coeff_swap`: coefficients of `Bivariate.swap P` swap indices.
@@ -311,6 +314,23 @@ theorem coeff_aeval_C_X_mul_Y {R : Type*} [CommSemiring R] (f : R[X]) (n : ℕ) 
   -- `f(X * Y)` is `f(Y)` with `Y` scaled by `X`.
   rw [aeval_eq_map_algebraMap_comp, algebraMap_eq, comp_C_mul_X_coeff, coeff_map,
     C_mul_X_pow_eq_monomial]
+
+/-- The coefficient of `X ^ m * Y ^ n` in `X ^ i * Y ^ j * r`. -/
+theorem coeff_coeff_C_X_pow_mul_Y_pow_mul_C_C {R : Type*} [Semiring R] (i j m n : ℕ) (r : R) :
+    ((C X ^ i * Y ^ j * C (C r) : R[X][Y]).coeff n).coeff m = if i = m ∧ j = n then r else 0 := by
+  rw [coeff_mul_C, ← C_pow, coeff_C_mul_X_pow]
+  split_ifs <;> simp_all [coeff_X_pow, eq_comm]
+
+/-- The coefficient of `X ^ m * Y ^ n` in `X ^ i * (X + Y) ^ j * r`. -/
+theorem coeff_coeff_C_X_pow_mul_C_X_add_Y_pow_mul_C_C {R : Type*} [Semiring R] (i j m n : ℕ)
+    (r : R) : ((C X ^ i * (C X + Y) ^ j * C (C r) : R[X][Y]).coeff n).coeff m =
+      if i + j = m + n then j.choose n * r else 0 := by
+  rw [coeff_mul_C, ← C_pow, coeff_C_mul, add_comm (C X), coeff_X_add_C_pow]
+  simp only [← mul_assoc, ← pow_add, coeff_mul_C, coeff_mul_natCast, coeff_X_pow]
+  rcases lt_or_ge j n with hj | hj
+  · simp [Nat.choose_eq_zero_of_lt hj]
+  · simp only [ite_mul, one_mul, zero_mul]
+    exact if_congr (by lia) rfl rfl
 
 /-- Evaluation of the `j`-th outer derivative of the bivariate monomial `a * z' ^ s * z ^ r` over
 any commutative semiring. -/

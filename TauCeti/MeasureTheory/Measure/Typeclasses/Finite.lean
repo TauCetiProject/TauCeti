@@ -15,13 +15,15 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 In an order with a least element whose closed intervals are compact, such as `ℝ≥0` or `ℕ`, a
 locally finite measure gives finite mass to each interval `Iic a = Icc ⊥ a`. Dually, with a
 greatest element, it gives finite mass to each `Ici a`. These complement Mathlib's
-`MeasureTheory.measure_Icc_lt_top`. Measures finite on compact sets have finite restrictions to
-bounded left-open, right-closed intervals.
+`MeasureTheory.measure_Icc_lt_top`. In an order whose closed intervals are compact, measures finite
+on compact sets have finite restrictions to bounded left-open, right-closed intervals and, if there
+is a least (greatest) element, to closed initial (final) intervals.
 
 A compact exhaustion also gives a countable criterion for local finiteness and for finiteness
 on compact sets. This criterion is useful when checking these properties simultaneously
 almost surely for a random measure. A continuous, strictly positive integrable real function
-also forces the measure to be locally finite.
+also forces the measure to be locally finite. A nonzero measure on a σ-compact space charges a
+compact set, with positive finite mass when the measure is finite on compact sets.
 
 A sum of two locally finite measures is locally finite. Finiteness on compact sets passes to
 natural multiples and to smaller measures, a sum of two measures is finite on compact sets
@@ -29,6 +31,9 @@ exactly when both summands are, and multiplication by a nonzero nonnegative real
 and reflects it.
 Finiteness on compact sets is also local: it suffices to check it on the compact subsets of each
 set of an open cover.
+
+For an arbitrary measure, the points near which it is finite form an open set, and a set of such
+points in a second countable space is covered by countably many open sets of finite mass.
 
 In a pseudometric space, a measure carried by a compact set is finite as soon as the closed balls
 of some fixed radius centred in that set have finite mass, in particular under a growth bound
@@ -40,15 +45,23 @@ of some fixed radius centred in that set have finite mass, in particular under a
 * `MeasureTheory.measure_Ici_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Iic_lt_top`
 * `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top`
+* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_forall_measure_ball_ne_top`: a measure on a
+  pseudometric space that is finite on the balls of some fixed radius is locally finite.
 * `MeasureTheory.IsLocallyFiniteMeasure.add`: a sum of locally finite measures is locally finite.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_le`: finiteness on compact sets passes to smaller
   measures.
+* `MeasureTheory.Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top`: a measure on a
+  pseudometric space is locally finite if the closed balls about one point have finite mass.
 * `MeasureTheory.isFiniteMeasureOnCompacts_add_iff`: a sum is finite on compact sets if and only
   if both summands are.
 * `MeasureTheory.isFiniteMeasureOnCompacts_smul_nnreal_iff`: scaling by a nonzero scalar
   preserves and reflects finiteness on compact sets.
 * `MeasureTheory.isFiniteMeasureOnCompacts_of_iUnion_eq_univ`: a measure finite on the compact
   subsets of each set of an open cover is finite on compact sets.
+* `MeasureTheory.Measure.isOpen_setOf_finiteAt_nhds`: the set of points near which a measure is
+  finite is open.
+* `MeasureTheory.Measure.exists_countable_isOpen_measure_lt_top_cover`: a set of points near which
+  a measure is finite is covered by countably many open sets of finite mass.
 * `IsCompact.isFiniteMeasure_of_measure_closedBall_lt_top`: a measure carried by a compact set
   whose balls of a fixed radius centred in it have finite mass is finite.
 * `IsCompact.isFiniteMeasure_of_measure_closedBall_le`: the same under a growth bound `C rᵅ` on
@@ -62,16 +75,36 @@ open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
+/-- A nonzero measure on a σ-compact space gives nonzero mass to some compact set. -/
+theorem Measure.exists_isCompact_measure_ne_zero {α : Type*} [TopologicalSpace α]
+    [MeasurableSpace α] [SigmaCompactSpace α] (μ : Measure α) (hμ : μ ≠ 0) :
+    ∃ K, IsCompact K ∧ μ K ≠ 0 := by
+  obtain ⟨n, hn⟩ := exists_pos_measure_of_cover (iUnion_compactCovering α) hμ
+  exact ⟨compactCovering α n, isCompact_compactCovering α n, hn.ne'⟩
+
 section CompactIntervals
 
 variable {α : Type*} [Preorder α] [TopologicalSpace α] [CompactIccSpace α]
   [MeasurableSpace α]
 
-/-- A measure finite on compact sets is finite on each bounded left-open, right-closed interval. -/
+/-- In an order whose closed intervals are compact, a measure finite on compact sets is finite on
+each bounded left-open, right-closed interval. -/
 instance Measure.isFiniteMeasure_restrict_Ioc (μ : Measure α) [IsFiniteMeasureOnCompacts μ]
     (a b : α) : IsFiniteMeasure (μ.restrict (Ioc a b)) :=
   ⟨by simpa using
     (measure_mono Ioc_subset_Icc_self).trans_lt (isCompact_Icc.measure_lt_top (μ := μ))⟩
+
+/-- In an order with a least element whose closed intervals are compact, a measure finite on compact
+sets is finite on each closed initial interval. -/
+instance Measure.isFiniteMeasure_restrict_Iic [OrderBot α] (μ : Measure α)
+    [IsFiniteMeasureOnCompacts μ] (a : α) : IsFiniteMeasure (μ.restrict (Iic a)) :=
+  ⟨by simpa [← Icc_bot] using isCompact_Icc.measure_lt_top (μ := μ)⟩
+
+/-- In an order with a greatest element whose closed intervals are compact, a measure finite on
+compact sets is finite on each closed final interval. -/
+instance Measure.isFiniteMeasure_restrict_Ici [OrderTop α] (μ : Measure α)
+    [IsFiniteMeasureOnCompacts μ] (a : α) : IsFiniteMeasure (μ.restrict (Ici a)) :=
+  ⟨by simpa [← Icc_top] using isCompact_Icc.measure_lt_top (μ := μ)⟩
 
 end CompactIntervals
 
@@ -93,6 +126,14 @@ theorem Measure.isLocallyFiniteMeasure_of_measure_Ici_lt_top {α : Type*} [Linea
     [TopologicalSpace α] [ClosedIicTopology α] [MeasurableSpace α] (μ : Measure α)
     (hfin : ∀ t : α, μ (Ici t) < ∞) : IsLocallyFiniteMeasure μ :=
   μ.isLocallyFiniteMeasure_of_measure_Iic_lt_top (α := αᵒᵈ) hfin
+
+/-- A measure on a pseudometric space is locally finite if all closed balls of positive radius about
+one point have finite mass. -/
+theorem Measure.isLocallyFiniteMeasure_of_measure_closedBall_lt_top {X : Type*}
+    [PseudoMetricSpace X] [MeasurableSpace X] (μ : Measure X) {x₀ : X}
+    (hfin : ∀ r, 0 < r → μ (Metric.closedBall x₀ r) < ∞) : IsLocallyFiniteMeasure μ :=
+  ⟨fun x ↦ ⟨Metric.closedBall x₀ (dist x x₀ + 1),
+    Metric.closedBall_mem_nhds_of_mem (Metric.mem_ball.2 (lt_add_one _)), hfin _ (by positivity)⟩⟩
 
 /-- A measure admitting a continuous, strictly positive integrable real function is locally
 finite. No compatibility between the topology and the measurable structure is required. -/
@@ -189,6 +230,45 @@ theorem measure_Ici_lt_top [OrderTop α] : μ (Ici a) < ∞ := by
   exact measure_Icc_lt_top
 
 end MeasureTheory
+
+namespace MeasureTheory.Measure
+
+open Filter TopologicalSpace
+open scoped Topology
+
+/-- The set of points near which a measure is finite is open. -/
+theorem isOpen_setOf_finiteAt_nhds {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    (μ : Measure X) : IsOpen {x | μ.FiniteAtFilter (𝓝 x)} :=
+  isOpen_iff_mem_nhds.2 fun _ ⟨s, hs, hμs⟩ ↦
+    mem_of_superset (eventually_mem_nhds_iff.2 hs) fun _ hy ↦ ⟨s, hy, hμs⟩
+
+/-- If `μ` is finite near every point of `s`, then `s` is covered by countably many open sets of
+finite mass. -/
+theorem exists_countable_isOpen_measure_lt_top_cover {X : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [MeasurableSpace X] {μ : Measure X} {s : Set X}
+    (h : ∀ x ∈ s, μ.FiniteAtFilter (𝓝 x)) :
+    ∃ T : Set (Set X), T.Countable ∧ (∀ G ∈ T, IsOpen G ∧ μ G < ∞) ∧ s ⊆ ⋃₀ T := by
+  obtain ⟨T, hT, hTS, hTU⟩ := isOpen_sUnion_countable {G : Set X | IsOpen G ∧ μ G < ∞}
+    fun G hG ↦ hG.1
+  refine ⟨T, hT, hTS, fun x hx ↦ hTU ▸ ?_⟩
+  obtain ⟨U, hU, hμU⟩ := h x hx
+  obtain ⟨G, hGU, hG, hxG⟩ := mem_nhds_iff.1 hU
+  exact ⟨G, ⟨hG, (measure_mono hGU).trans_lt hμU⟩, hxG⟩
+
+end MeasureTheory.Measure
+
+namespace MeasureTheory.Measure
+
+open Metric
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] {μ : Measure X}
+
+/-- A measure that is finite on the balls of some fixed radius `r > 0` is locally finite. -/
+theorem isLocallyFiniteMeasure_of_forall_measure_ball_ne_top {r : ℝ} (hr : 0 < r)
+    (hfin : ∀ x : X, μ (ball x r) ≠ ∞) : IsLocallyFiniteMeasure μ :=
+  ⟨fun x => ⟨ball x r, ball_mem_nhds x hr, (hfin x).lt_top⟩⟩
+
+end MeasureTheory.Measure
 
 namespace CompactExhaustion
 

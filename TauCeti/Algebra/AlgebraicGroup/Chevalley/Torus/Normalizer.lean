@@ -7,26 +7,23 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Weyl.Quotient
 
 /-!
-# Torus centralizer and normalizer in the extended elementary Chevalley group
+# The torus normalizer in the extended elementary Chevalley group
 
 Over any infinite field `K`, inside `D.extendedElementarySubgroup K`, the normalizer of the
-actual character-lattice torus `T(K)` is precisely the Weyl subgroup `D.weylSubgroup K`, and
-its centralizer is `T(K)` itself.
+actual character-lattice torus `T(K)` is precisely the Weyl subgroup `D.weylSubgroup K`. The
+centralizer of `T(K)` is `T(K)`, by `ChevalleyDatum.centralizer_range_torusPoints`.
 
 The `[Infinite K]` hypothesis ensures that torus characters separate distinct roots from `0` (in
-contrast to the field-independent Borel normalizer and centre computations). These `@[simp]`
-intersection theorems provide direct normalizer and centralizer reductions for `T(K)` in
-subgroup, Weyl-quotient, and structure arguments over infinite fields.
+contrast to the field-independent Borel normalizer and centre computations). The `@[simp]`
+intersection theorem provides a direct normalizer reduction for `T(K)` in subgroup, Weyl-quotient,
+and structure arguments over infinite fields.
 
 ## Main results
 
 * `TauCeti.DynkinType.ChevalleyDatum.extendedElementarySubgroup_inf_normalizer_range_torusPoints`:
   over an infinite field, `D.extendedElementarySubgroup K ∩ N(T(K)) = D.weylSubgroup K`.
-* `TauCeti.DynkinType.ChevalleyDatum.extendedElementarySubgroup_inf_centralizer_range_torusPoints`:
-  over an infinite field, `D.extendedElementarySubgroup K ∩ C(T(K)) = T(K)`.
 
 ## References
 
@@ -93,7 +90,8 @@ private theorem torus_conj_bruhat_eq_of_mem_normalizer (n : D.weylSubgroup K)
     {g : D.points K} (hg : (u : D.points K) * (n : D.points K) * b = g)
     (hgN : g ∈ Subgroup.normalizer (Set.range (D.torusPoints K))) :
     (u : D.points K) = 1 := by
-  rw [← Subgroup.mem_bot, ← D.positivePoints_inf_centralizer_range_torusPoints K]
+  rw [← Subgroup.mem_bot, ← D.positivePoints_inf_range_torusPoints_eq_bot K,
+    ← D.centralizer_range_torusPoints K]
   exact ⟨D.inversionPoints_le_positivePoints K _ u.property,
     D.mem_centralizer_range_torusPoints_of_mul_mul_eq_of_mem_normalizer K n u b hg hgN⟩
 
@@ -102,7 +100,6 @@ private theorem torus_conj_bruhat_eq_of_mem_normalizer (n : D.weylSubgroup K)
 /-- **Torus normalizer in the extended elementary Chevalley group.** Over an infinite field,
 the normalizer of the actual character-lattice torus inside `D.extendedElementarySubgroup K`
 is precisely the Weyl subgroup `D.weylSubgroup K`. -/
-@[simp]
 theorem extendedElementarySubgroup_inf_normalizer_range_torusPoints :
     D.extendedElementarySubgroup K ⊓ Subgroup.normalizer (Set.range (D.torusPoints K)) =
       D.weylSubgroup K := by
@@ -127,33 +124,6 @@ theorem extendedElementarySubgroup_inf_normalizer_range_torusPoints :
     rw [← hnb, ← hs]
     exact (D.weylSubgroup K).mul_mem n.property (D.torusPoints_mem_weylSubgroup K s)
   · exact le_inf (D.weylSubgroup_le_extendedElementarySubgroup K) hW
-
-/-- **Torus centralizer in the extended elementary Chevalley group.** Over an infinite field,
-the actual character-lattice torus is self-centralizing inside
-`D.extendedElementarySubgroup K`. -/
-@[simp]
-theorem extendedElementarySubgroup_inf_centralizer_range_torusPoints :
-    D.extendedElementarySubgroup K ⊓ Subgroup.centralizer (Set.range (D.torusPoints K)) =
-      (D.torusPoints K).range := by
-  apply le_antisymm
-  · rintro g ⟨hgE, hgC⟩
-    have hgN : g ∈ Subgroup.normalizer (Set.range (D.torusPoints K)) :=
-      Subgroup.centralizer_le_normalizer _ hgC
-    have hgW : g ∈ D.weylSubgroup K := by
-      rw [← D.extendedElementarySubgroup_inf_normalizer_range_torusPoints K]
-      exact ⟨hgE, hgN⟩
-    have hproj1 : D.weylProjection K ⟨g, hgW⟩ = 1 := by
-      rw [D.weylProjection_eq_one_iff K]
-      intro s
-      have hc : Commute g (D.torusPoints K (D.fullWeightTorusRestriction K s)) :=
-        (Subgroup.mem_centralizer_iff.mp hgC _ ⟨_, rfl⟩).symm
-      simpa only [Subgroup.coe_subtype, D.coe_torusPoints, ← D.kostantTorusMatrix_weight,
-        kostantTorusMatrix_apply] using hc.map (D.points K).subtype
-    exact (D.weylProjection_eq_one_iff_mem_range_torusPoints K ⟨g, hgW⟩).mp hproj1
-  · refine le_inf ?_ ?_
-    · rintro _ ⟨s, rfl⟩
-      exact D.torusPoints_mem_extendedElementarySubgroup K s
-    · simpa only [MonoidHom.coe_range] using Subgroup.le_centralizer (D.torusPoints K).range
 
 end
 

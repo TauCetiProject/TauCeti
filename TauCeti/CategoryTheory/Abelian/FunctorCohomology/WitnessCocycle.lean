@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Monoidal.Types.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Basic
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.FiberPower
 public import TauCeti.Logic.Function.BijectiveUpTo
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -20,7 +21,6 @@ import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.Algebra.Category.Grp.Preadditive
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicTopology.ExtraDegeneracy
-import TauCeti.Algebra.Homology.Ext.SignComm
 
 /-!
 # Witnessed chains and cocycle classes in functor cohomology
@@ -43,15 +43,17 @@ witnessed chains commuting with reindexing, and a map `α` compatible with `from
 `CategoryTheory.Witnessed.map_cocycleClass` identifies the transported class with the cocycle class
 of the induced morphism on `coker(∂'_n)`. The connecting map of a short exact sequence of
 coefficients sends the class of a cocycle to the class of the boundary of a lift
-(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`), and cocycle classes of degree `n` commute
-with connecting classes of objectwise short exact sequences of exact functors up to the sign
-`(-1)^n` (`CategoryTheory.Witnessed.extClass_sign_comm_cocycleClass`).
+(`CategoryTheory.Witnessed.cocycleClass_comp_extClass`), and the class of a coboundary vanishes
+(`CategoryTheory.Witnessed.cocycleClass_boundaryFromCoker_comp`).
 
 For graph relations `CategoryTheory.Subfunctor.graph q`, this file also provides:
 
 * the base-point projection `CategoryTheory.Witnessed.fst`, the identification of one-witness
   points with `L` (`CategoryTheory.Witnessed.functorOneGraphIso`), and the degree-0 isomorphism
-  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`; and
+  `CategoryTheory.Witnessed.isIso_boundaryFromCoker_zero`;
+* for `q : L ⟶ V`, the identification of the points of the image of `q` with `m + 1` witnesses
+  for the graph of `L ⟶ im q` with the fibre power `TauCeti.CategoryTheory.Limits.fiberPower q`
+  (`CategoryTheory.Witnessed.functorGraphToRangeIso`); and
 * the comparison map `CategoryTheory.Functor.witnessedComparison` between witnessed functors along
   relation-preserving maps, together with its pullback property for graph relations
   (`CategoryTheory.Functor.isPullback_witnessedComparison_graph`).
@@ -209,6 +211,80 @@ lemma functorOneGraphIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (A :
 lemma functorOneGraphIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (A : C) (l : L.obj A)
     (i : Fin 1) :
     ((functorOneGraphIso q).inv.app A l).val.snd i = l :=
+  (rfl)
+
+/-- A witness of a point for the graph of the corestriction `L ⟶ im q` of `q : L ⟶ V` maps under
+`q` to the base point. -/
+private lemma app_snd_eq_fst_of_graph_toRange {V L : C ⥤ Type w} {q : L ⟶ V} {A : C} {m : ℕ}
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) m).obj A) (i : Fin m) :
+    q.app A (x.val.snd i) = x.val.fst.val :=
+  (Subfunctor.toRange_app_val _ _).symm.trans
+    (congrArg Subtype.val ((Subfunctor.mem_graph_obj _ _).1 (x.property i)))
+
+/-- Pointwise, a point of the image of `q : L ⟶ V` with `m + 1` witnesses for the graph of
+`L ⟶ im q` is a family of `m + 1` points of `L` with a common image under `q`. -/
+private def graphToRangeEquiv {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C) :
+    (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A ≃
+      { e : Fin (m + 1) → L.obj A // ∀ i k, q.app A (e i) = q.app A (e k) } where
+  toFun x := ⟨x.val.snd, fun i k ↦ (app_snd_eq_fst_of_graph_toRange x i).trans
+    (app_snd_eq_fst_of_graph_toRange x k).symm⟩
+  invFun e := ⟨(⟨q.app A (e.val 0), e.val 0, rfl⟩, e.val), fun i ↦
+    (Subfunctor.mem_graph_obj _ _).2 (Subtype.ext ((Subfunctor.toRange_app_val _ _).trans
+      (e.property i 0)))⟩
+  left_inv x := Subtype.ext (Prod.ext (Subtype.ext (app_snd_eq_fst_of_graph_toRange x 0)) rfl)
+  right_inv _ := rfl
+
+open TauCeti.CategoryTheory.Limits in
+/-- For `q : L ⟶ V`, the points of the image of `q` with `m + 1` witnesses for the graph of the
+corestriction `L ⟶ im q` form the `(m + 1)`-fold fibre power `L ×_V ⋯ ×_V L`: forget the base
+point, which is the common image of the witnesses. -/
+noncomputable def functorGraphToRangeIso {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) :
+    functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1) ≅ fiberPower q (Fin (m + 1)) :=
+  NatIso.ofComponents
+    (fun A ↦ ((graphToRangeEquiv q m A).trans (fiberPowerObjEquiv q (Fin (m + 1)) A).symm).toIso)
+    fun {A B} f ↦ ConcreteCategory.hom_ext _ _ fun x ↦
+      (fiberPowerObjEquiv q (Fin (m + 1)) B).injective (Subtype.ext (funext fun i ↦ by
+        have hfamily (A : C)
+            (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A) :
+            fiberPowerObjEquiv q (Fin (m + 1)) A (((graphToRangeEquiv q m A).trans
+              (fiberPowerObjEquiv q (Fin (m + 1)) A).symm).toIso.hom x) =
+              graphToRangeEquiv q m A x :=
+          Equiv.apply_symm_apply _ _
+        -- both sides are `L.map f` of the `i`-th witness of `x`
+        rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, fiberPowerObjEquiv_map_val,
+          hfamily, hfamily]
+        exact functor_map_apply_snd _ f x i))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The `i`-th projection of the fibre-power point `functorGraphToRangeIso q m` attaches to a
+witnessed point is its `i`-th witness. -/
+@[simp]
+theorem ι_functorGraphToRangeIso_hom_app {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (x : (functor (Subfunctor.graph (Subfunctor.toRange q)) (m + 1)).obj A) (i : Fin (m + 1)) :
+    ((Multiequalizer.ι (fiberPowerIndex q (Fin (m + 1))) i).app A
+      ((functorGraphToRangeIso q m).hom.app A x)).down = x.val.snd i :=
+  (fiberPowerObjEquiv_apply_val q (Fin (m + 1)) A _ i).symm.trans
+    (congrArg (fun e ↦ e.val i)
+      ((fiberPowerObjEquiv q (Fin (m + 1)) A).apply_symm_apply (graphToRangeEquiv q m A x)))
+
+open TauCeti.CategoryTheory.Limits in
+/-- The base point of the point `(functorGraphToRangeIso q m).inv` attaches to a point of the fibre
+power is the common image of its family, written as the image of the member with index `0`. -/
+@[simp]
+theorem functorGraphToRangeIso_inv_app_val_fst {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (y : (fiberPower q (Fin (m + 1))).obj A) :
+    ((functorGraphToRangeIso q m).inv.app A y).val.fst.val =
+      q.app A ((fiberPowerObjEquiv q (Fin (m + 1)) A y).val 0) :=
+  (rfl)
+
+open TauCeti.CategoryTheory.Limits in
+/-- The witnesses of the point `(functorGraphToRangeIso q m).inv` attaches to a point of the fibre
+power are the members of its family. -/
+@[simp]
+theorem functorGraphToRangeIso_inv_app_val_snd {V L : C ⥤ Type w} (q : L ⟶ V) (m : ℕ) (A : C)
+    (y : (fiberPower q (Fin (m + 1))).obj A) (i : Fin (m + 1)) :
+    ((functorGraphToRangeIso q m).inv.app A y).val.snd i =
+      (fiberPowerObjEquiv q (Fin (m + 1)) A y).val i :=
   (rfl)
 
 /-- The augmented simplicial object of witnessed points `⦋k⦌ ↦ functor R (k + 1)` augmented over
@@ -543,6 +619,18 @@ lemma boundary_app_of {m : ℕ} {A : C} (t : (functor R (m + 1)).obj A) :
   rw [NatTrans.app_zsmul, Functor.whiskerRight_app]
   exact congrArg ((-1 : ℤ) ^ j.val • ·) (FreeAddCommGroup.map_of_apply t)
 
+/-- The boundary of a cochain `φ` on a point `t` is the alternating sum of the values of `φ` on the
+faces of `t`. -/
+lemma boundary_comp_app_freeMk {m : ℕ} {H : C ⥤ AddCommGrpCat.{w}}
+    (φ : functor R m ⋙ AddCommGrpCat.free ⟶ H) {A : C} (t : (functor R (m + 1)).obj A) :
+    (boundary R m ≫ φ).app A (AddCommGrpCat.freeMk t) =
+      ∑ j : Fin (m + 1), (-1 : ℤ) ^ j.val •
+        φ.app A (AddCommGrpCat.freeMk ((reindex R j.succAbove).app A t)) := by
+  rw [NatTrans.comp_app_apply, AddCommGrpCat.freeMk_eq_of, boundary_app_of]
+  refine (map_sum (φ.app A).hom _ _).trans (Finset.sum_congr rfl fun j _ ↦ ?_)
+  rw [AddCommGrpCat.freeMk_eq_of]
+  exact map_zsmul (φ.app A).hom _ _
+
 /-- A point of `V` admitting a witness maps to zero in `cokernel (boundary R 0)`. -/
 lemma cokernel_π_boundary_zero_of_exists {A : C} {t : (functor R 0).obj A}
     (h : ∃ l : L.obj A, (t.val.fst, l) ∈ R.obj A) :
@@ -770,6 +858,19 @@ lemma cocycleClass_apply (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x
     cocycleClass hU F n y = (universalClass hU n).comp (Ext.mk₀ y) (add_zero n) :=
   (rfl)
 
+/-- **Coboundaries have zero class.** The cocycle `coker(∂_{n+1}) ⟶ F` induced by `∂_n ≫ c`, for a
+cochain `c : ℤ[functor R n] ⟶ F`, has cocycle class `0`. -/
+@[simp high]
+lemma cocycleClass_boundaryFromCoker_comp
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    {F : C ⥤ AddCommGrpCat.{w}} {n : ℕ} (c : functor R n ⋙ AddCommGrpCat.free ⟶ F) :
+    cocycleClass hU F (n + 1) (boundaryFromCoker R n ≫ c) = 0 := by
+  have h : (shortExact_boundaryFromCoker (R := R) n).extClass.comp
+      ((Ext.mk₀ (boundaryFromCoker R n)).comp (Ext.mk₀ c) (zero_add 0)) (add_zero 1) = 0 :=
+    (shortExact_boundaryFromCoker (R := R) n).extClass_comp_assoc (Ext.mk₀ c)
+  rw [cocycleClass_apply, universalClass_succ, Ext.comp_assoc_of_third_deg_zero,
+    ← Ext.mk₀_comp_mk₀, h, Ext.comp_zero]
+
 /-- Compatibility of `universalClass` with an exact additive functor `Φ` and comparison maps `q`
 commuting with reindexing. -/
 lemma map_universalClass {C' : Type u'} [Category.{v'} C']
@@ -846,6 +947,19 @@ lemma map_cocycleClass {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ Ad
   rw [← Ext.comp_assoc_of_third_deg_zero, map_universalClass hU hU' Φ q h₀ h_reindex n,
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
 
+/-- The classes of a cocycle in the `Ext` groups of two universes correspond to each other under the
+map induced by the identity functor. -/
+lemma mapExactFunctor_id_cocycleClass [HasExt.{t'} (C ⥤ AddCommGrpCat.{w})]
+    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
+    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : cokernel (boundary R n) ⟶ F) :
+    Ext.mapExactFunctor.{t, t'} (𝟭 _) (cocycleClass.{t} hU F n y) = cocycleClass.{t'} hU F n y := by
+  have h := map_cocycleClass.{t, t'} hU hU (𝟭 _) (𝟙 F) (α := 𝟙 _) (fun m ↦ 𝟙 _)
+    (by simp) (by simp) y
+  have e : cokernelMap (𝟭 _) (fun m ↦ 𝟙 (functor R m ⋙ AddCommGrpCat.free)) (by simp) n = 𝟙 _ :=
+    (cancel_epi (cokernel.π _)).1 (by simp)
+  rw [e] at h
+  simpa using h
+
 /-- **The connecting map on cocycle classes.** Let `0 → S.X₁ → S.X₂ → S.X₃ → 0` be a short exact
 sequence of coefficients, and let the cocycle `y : coker(∂_n) ⟶ S.X₃` lift to a cochain
 `c : ℤ[functor R n] ⟶ S.X₂`. If `z : coker(∂_{n+1}) ⟶ S.X₁` is the cocycle with `z ≫ S.f` induced
@@ -866,43 +980,6 @@ lemma cocycleClass_comp_extClass
         (hz.trans (cokernel_π_boundaryFromCoker_assoc R n c).symm)) hc.symm)
   rw [cocycleClass_apply, cocycleClass_apply, universalClass_succ,
     Ext.comp_assoc_of_second_deg_zero, ← h_nat, Ext.comp_assoc_of_third_deg_zero]
-
-/-- The universal class `universalClass hU n` commutes with the connecting classes of an
-objectwise short exact sequence of exact functors `S` up to the sign `(-1)^n`: it is a Yoneda
-product of a class of degree `0` and `n` connecting classes. -/
-lemma extClass_sign_comm_universalClass {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{t'} ℬ]
-    (S : ShortComplex ((C ⥤ AddCommGrpCat.{w}) ⥤ ℬ))
-    [S.X₁.Additive] [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
-    [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
-    (hS : ∀ K, (S.map ((evaluation _ ℬ).obj K)).ShortExact)
-    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A) (n : ℕ) :
-    ((universalClass hU n).mapExactFunctor S.X₃).comp (hS _).extClass rfl =
-      (-1 : ℤ) ^ n • (hS _).extClass.comp ((universalClass hU n).mapExactFunctor S.X₁)
-        (add_comm 1 n) := by
-  induction n with
-  | zero =>
-    rw [pow_zero, one_zsmul]
-    exact Ext.extClass_sign_comm_mk₀ S hS _
-  | succ n ih =>
-    exact Ext.extClass_sign_comm_comp S hS _ _ rfl ih (Ext.extClass_sign_comm_extClass S hS _)
-
-/-- The cocycle class `cocycleClass hU F n y` commutes with the connecting classes of an
-objectwise short exact sequence of exact functors `S` up to the sign `(-1)^n`. -/
-lemma extClass_sign_comm_cocycleClass {ℬ : Type*} [Category* ℬ] [Abelian ℬ] [HasExt.{t'} ℬ]
-    (S : ShortComplex ((C ⥤ AddCommGrpCat.{w}) ⥤ ℬ))
-    [S.X₁.Additive] [PreservesFiniteLimits S.X₁] [PreservesFiniteColimits S.X₁]
-    [S.X₃.Additive] [PreservesFiniteLimits S.X₃] [PreservesFiniteColimits S.X₃]
-    (hS : ∀ K, (S.map ((evaluation _ ℬ).obj K)).ShortExact)
-    (hU : ∀ A : C, ∀ x ∈ U.obj A, ∃ l : L.obj A, (x, l) ∈ R.obj A)
-    (F : C ⥤ AddCommGrpCat.{w}) (n : ℕ) (y : cokernel (boundary R n) ⟶ F) :
-    ((cocycleClass hU F n y).mapExactFunctor S.X₃).comp (hS F).extClass rfl =
-      (-1 : ℤ) ^ n • (hS _).extClass.comp ((cocycleClass hU F n y).mapExactFunctor S.X₁)
-        (add_comm 1 n) := by
-  have hy := Ext.extClass_sign_comm_mk₀ S hS y
-  rw [← one_zsmul (Ext.comp _ _ (add_zero 1)), ← pow_zero (-1 : ℤ)] at hy
-  rw [cocycleClass_apply]
-  exact Ext.extClass_sign_comm_comp S hS _ _ (add_zero n)
-    (extClass_sign_comm_universalClass S hS hU n) hy
 
 end CocycleClass
 

@@ -20,9 +20,11 @@ of `f ∘ S` with `g` is
 
 `∫ f (S x) * conj (g x) dμ - (∫ f dμ) * conj (∫ g dμ)`
 
-(`TauCeti.observableCorrelation`). The correlation at time `t` of an action of `ℝ` is that of the
-time-`t` map (`TauCeti.flowCorrelation`), and the correlation at time `n` of a map `T` is that of
-`T^[n]` (`TauCeti.mapCorrelation`). The conjugate is on the observable that is not moved, so an
+(`TauCeti.observableCorrelation`). It is meant for measure-preserving `S`, where `f ∘ S` and `f`
+have the same integral if `f` is a.e. strongly measurable; in general the mean of `f` is subtracted,
+not that of `f ∘ S`. The correlation at time `t` of an action of `ℝ` is that of the time-`t` map
+(`TauCeti.flowCorrelation`), and the correlation at time `n` of a map `T` is that of `T^[n]`
+(`TauCeti.mapCorrelation`). The conjugate is on the observable that is not moved, so an
 eigenfunction `f (t +ᵥ x) = exp (2 π i α t) f x` with `∫ f = 0` and `∫ ‖f‖² = 1` has
 `flowCorrelation μ f f t = exp (2 π i α t)`.
 
@@ -39,8 +41,11 @@ all of `L²` in each variable.
 
 ## Main results
 
-* `TauCeti.norm_observableCorrelation_le`: the correlation of observables bounded by `M` and `N` is
-  at most `2 M N`.
+* `TauCeti.norm_observableCorrelation_le`: on a probability space, the correlation of observables
+  bounded by `M` and `N` is at most `2 M N`.
+* `MeasureTheory.MeasurePreserving.norm_observableCorrelation_add_I_mul_le`: a bound `b` for the
+  correlations of the real and imaginary parts of two observables gives the bound `4 b` for the
+  observables.
 * `TauCeti.mixingAlong_iff_tendsto_observableCorrelation`: the `L²` correlation test for mixing
   along a filter, and `TauCeti.mixingAlong_of_tendsto_observableCorrelation_of_dense_span`: it
   suffices to test a set with dense span.
@@ -59,7 +64,8 @@ variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} 
   {S : X → X} {f f' g g' : X → ℂ}
 
 /-- The correlation `∫ f (S x) * conj (g x) dμ - (∫ f dμ) * conj (∫ g dμ)` of the observables
-`f ∘ S` and `g`. -/
+`f ∘ S` and `g`, for measure-preserving `S`, where `∫ f ∘ S dμ = ∫ f dμ` if `f` is a.e. strongly
+measurable. In general the mean of `f` is subtracted, not that of `f ∘ S`. -/
 noncomputable def observableCorrelation (μ : Measure X) (S : X → X) (f g : X → ℂ) : ℂ :=
   ∫ x, f (S x) * conj (g x) ∂μ - (∫ x, f x ∂μ) * conj (∫ x, g x ∂μ)
 
@@ -93,7 +99,8 @@ theorem mapCorrelation_def (T : X → X) (n : ℕ) : mapCorrelation μ T f g n =
     ∫ x, f (T^[n] x) * conj (g x) ∂μ - (∫ x, f x ∂μ) * conj (∫ x, g x ∂μ) :=
   (rfl)
 
-/-- The correlation depends only on the classes of the observables modulo null sets. -/
+/-- For a quasi-measure-preserving map, the correlation depends only on the classes of the
+observables modulo null sets. -/
 theorem observableCorrelation_congr_ae (hS : QuasiMeasurePreserving S μ μ)
     (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
     observableCorrelation μ S f g = observableCorrelation μ S f' g' := by
@@ -124,30 +131,31 @@ theorem mapCorrelation_const_left [IsProbabilityMeasure μ] (T : X → X) (c : �
     mapCorrelation μ T (fun _ ↦ c) g n = 0 := by
   rw [mapCorrelation_eq_observableCorrelation, observableCorrelation_const_left]
 
-/-- Every observable has zero correlation with a constant one, for a measure-preserving map of a
-probability space. -/
+/-- Every a.e. strongly measurable observable has zero correlation with a constant one, for a
+measure-preserving map of a probability space. -/
 theorem observableCorrelation_const_right [IsProbabilityMeasure μ] (hS : MeasurePreserving S μ μ)
     (hf : AEStronglyMeasurable f μ) (c : ℂ) : observableCorrelation μ S f (fun _ ↦ c) = 0 := by
   have h : ∫ x, f (S x) ∂μ = ∫ x, f x ∂μ := by
     rw [← integral_map hS.measurable.aemeasurable (by rwa [hS.map_eq]), hS.map_eq]
   simp [observableCorrelation, integral_mul_const, h]
 
-/-- Every observable has zero correlation with a constant one on a probability space, at every time
-of a measure-preserving action of `ℝ`. -/
+/-- Every a.e. strongly measurable observable has zero correlation with a constant one on a
+probability space, at every time of a measure-preserving action of `ℝ`. -/
 theorem flowCorrelation_const_right [VAdd ℝ X] [MeasurableConstVAdd ℝ X]
     [VAddInvariantMeasure ℝ X μ] [IsProbabilityMeasure μ] (hf : AEStronglyMeasurable f μ) (c : ℂ)
     (t : ℝ) : flowCorrelation μ f (fun _ ↦ c) t = 0 := by
   rw [flowCorrelation_eq_observableCorrelation,
     observableCorrelation_const_right (measurePreserving_vadd t μ) hf]
 
-/-- Every observable has zero correlation with a constant one on a probability space, at every time
-of a measure-preserving map. -/
+/-- Every a.e. strongly measurable observable has zero correlation with a constant one on a
+probability space, at every time of a measure-preserving map. -/
 theorem mapCorrelation_const_right [IsProbabilityMeasure μ] {T : X → X}
     (hT : MeasurePreserving T μ μ) (hf : AEStronglyMeasurable f μ) (c : ℂ) (n : ℕ) :
     mapCorrelation μ T f (fun _ ↦ c) n = 0 := by
   rw [mapCorrelation_eq_observableCorrelation, observableCorrelation_const_right (hT.iterate n) hf]
 
-/-- The correlation is additive in the moved observable. -/
+/-- The correlation is additive in the moved observable, when the observables and the products in
+the correlations are integrable. -/
 theorem observableCorrelation_add_left (hf : Integrable f μ) (hf' : Integrable f' μ)
     (hfg : Integrable (fun x ↦ f (S x) * conj (g x)) μ)
     (hfg' : Integrable (fun x ↦ f' (S x) * conj (g x)) μ) :
@@ -157,7 +165,8 @@ theorem observableCorrelation_add_left (hf : Integrable f μ) (hf' : Integrable 
     integral_add hf hf']
   ring
 
-/-- The correlation is additive in the fixed observable. -/
+/-- The correlation is additive in the fixed observable, when the observables and the products in
+the correlations are integrable. -/
 theorem observableCorrelation_add_right (hg : Integrable g μ) (hg' : Integrable g' μ)
     (hfg : Integrable (fun x ↦ f (S x) * conj (g x)) μ)
     (hfg' : Integrable (fun x ↦ f (S x) * conj (g' x)) μ) :
@@ -184,7 +193,48 @@ theorem observableCorrelation_ofReal (f g : X → ℝ) :
   simp only [observableCorrelation, Complex.conj_ofReal, ← Complex.ofReal_mul,
     integral_complex_ofReal, Complex.ofReal_sub]
 
-/-- Exchanging the observables and inverting the map conjugates the correlation. -/
+/-- **Correlations of complex observables from those of real ones.** If the four correlations of
+the real observables `u`, `v` with `p`, `q` are at most `b`, then the correlation of `u + i v` and
+`p + i q` is at most `4 b`. -/
+theorem _root_.MeasureTheory.MeasurePreserving.norm_observableCorrelation_add_I_mul_le
+    [IsFiniteMeasure μ] (hS : MeasurePreserving S μ μ) {u v p q : X → ℝ} (hu : MemLp u 2 μ)
+    (hv : MemLp v 2 μ) (hp : MemLp p 2 μ) (hq : MemLp q 2 μ)
+    {b : ℝ} (hup : |∫ x, u (S x) * p x ∂μ - (∫ x, u x ∂μ) * ∫ x, p x ∂μ| ≤ b)
+    (huq : |∫ x, u (S x) * q x ∂μ - (∫ x, u x ∂μ) * ∫ x, q x ∂μ| ≤ b)
+    (hvp : |∫ x, v (S x) * p x ∂μ - (∫ x, v x ∂μ) * ∫ x, p x ∂μ| ≤ b)
+    (hvq : |∫ x, v (S x) * q x ∂μ - (∫ x, v x ∂μ) * ∫ x, q x ∂μ| ≤ b) :
+    ‖observableCorrelation μ S (fun x ↦ u x + Complex.I * v x) fun x ↦ p x + Complex.I * q x‖ ≤
+      4 * b := by
+  have hI {f : X → ℝ} (hf : MemLp f 2 μ) : MemLp (fun x ↦ Complex.I * f x) 2 μ :=
+    hf.ofReal.const_mul Complex.I
+  have h1 {f : X → ℂ} (hf : MemLp f 2 μ) : Integrable f μ := hf.integrable one_le_two
+  have h2 {f g : X → ℂ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+      Integrable (fun x ↦ f (S x) * conj (g x)) μ :=
+    (hf.comp_measurePreserving hS).integrable_mul hg.star
+  have hreal {f g : X → ℝ} (h : |∫ x, f (S x) * g x ∂μ - (∫ x, f x ∂μ) * ∫ x, g x ∂μ| ≤ b) :
+      ‖observableCorrelation μ S (fun x ↦ f x) fun x ↦ g x‖ ≤ b := by
+    rwa [observableCorrelation_ofReal, Complex.norm_real]
+  -- The correlation of a real observable `f` with `p + i q` is at most `b + b`.
+  have hright {f : X → ℝ} (hf : MemLp f 2 μ)
+      (hfp : |∫ x, f (S x) * p x ∂μ - (∫ x, f x ∂μ) * ∫ x, p x ∂μ| ≤ b)
+      (hfq : |∫ x, f (S x) * q x ∂μ - (∫ x, f x ∂μ) * ∫ x, q x ∂μ| ≤ b) :
+      ‖observableCorrelation μ S (fun x ↦ f x) fun x ↦ p x + Complex.I * q x‖ ≤ b + b := by
+    have h := observableCorrelation_add_right (S := S) (f := fun x ↦ (f x : ℂ))
+      (h1 hp.ofReal) (h1 (hI hq)) (h2 hf.ofReal hp.ofReal) (h2 hf.ofReal (hI hq))
+    rw [observableCorrelation_const_mul_right] at h
+    refine (congrArg norm h).trans_le ((norm_add_le _ _).trans (add_le_add (hreal hfp) ?_))
+    rw [norm_mul, RCLike.norm_conj, Complex.norm_I, one_mul]
+    exact hreal hfq
+  have hpq := hp.ofReal.add (hI hq)
+  have h := observableCorrelation_add_left (h1 hu.ofReal) (h1 (hI hv)) (h2 hu.ofReal hpq)
+    (h2 (hI hv) hpq)
+  rw [observableCorrelation_const_mul_left] at h
+  refine (congrArg norm h).trans_le ((norm_add_le _ _).trans ?_)
+  rw [norm_mul, Complex.norm_I, one_mul]
+  exact (add_le_add (hright hu hup huq) (hright hv hvp hvq)).trans_eq (by ring)
+
+/-- Exchanging the observables and replacing a measure-preserving map by a left inverse conjugates
+the correlation, when `f` and `g ∘ S'` are a.e. strongly measurable. -/
 theorem observableCorrelation_swap {S' : X → X} (hS : MeasurePreserving S μ μ)
     (hS' : Function.LeftInverse S' S) (hf : AEStronglyMeasurable f μ)
     (hg : AEStronglyMeasurable (fun x ↦ g (S' x)) μ) :
@@ -220,7 +270,8 @@ theorem norm_observableCorrelation_le [IsProbabilityMeasure μ] {M N : ℝ} (hf 
   linarith [mul_le_mul h₂ h₃ (norm_nonneg _) hM]
 
 /-- Correlations are invariant under a measure-preserving semiconjugacy: the correlation of
-observables on the factor is that of their pullbacks. -/
+observables `f` and `g` on the factor is that of their pullbacks, when `f`, `f ∘ S'` and `g` are
+a.e. strongly measurable. -/
 theorem observableCorrelation_comp {S' : Y → Y} {π : X → Y} (hπ : MeasurePreserving π μ ν)
     (h : ∀ x, π (S x) = S' (π x)) {f g : Y → ℂ} (hf : AEStronglyMeasurable f ν)
     (hf' : AEStronglyMeasurable (fun y ↦ f (S' y)) ν) (hg : AEStronglyMeasurable g ν) :

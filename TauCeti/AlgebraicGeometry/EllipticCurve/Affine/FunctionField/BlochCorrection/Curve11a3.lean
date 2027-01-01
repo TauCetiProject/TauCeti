@@ -10,8 +10,10 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Torsion
 public import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Certificate
 -- Proof-only: `x - a` and `y - b` vanish at the place of the point `(a, b)`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
--- Proof-only: the divisors of `x` and `x - 1`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.VerticalLine
+-- Proof-only: the divisors of `x` and `y`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Line
+-- Proof-only: the tame value at the origin follows from the others.
+import TauCeti.FieldTheory.FunctionField.SymbolCandidate.Reciprocity
 
 /-!
 # Worked example: Bloch's correction on the curve 11.a3
@@ -23,15 +25,18 @@ coordinate functions `x` and `y` lie at these points and at the origin `O`: the 
 `div x = (P) + (-P) - 2(O)` and `div y = 2(P) + (3P) - 3(O)`. The tame values of the symbol
 `{x, y}` at `P`, `2P`, `3P` and `-P` are `-1`, `1`, `1` and `-1`.
 
-So no odd multiple of `{x, y}` is unramified; in particular `5 {x, y}` is not. Since the torsion
-points are killed by `5`, Bloch's correction applies with `C = 5`: with `z_Q` a function of divisor
-`5(Q) - 5(O)` and `c_Q` the tame value of `{x, y}` at `Q`, the candidate `5 {x, y} + ∑_Q {z_Q, c_Q}`
-has a certificate, that is, tame value one at every place.
+So no odd multiple of `{x, y}` is unramified; in particular `5 {x, y}` is not. The symbol `{-1, x}`
+has the same tame values as `{x, y}`, so `{x, y} + {-1, x}` has a certificate. Also, since the
+torsion points are killed by `5`, Bloch's correction applies with `C = 5`: with `z_Q` a function of
+divisor `5(Q) - 5(O)` and `c_Q` the tame value of `{x, y}` at `Q`, the candidate
+`5 {x, y} + ∑_Q {z_Q, c_Q}` has a certificate, that is, tame value one at every place.
 
 ## Main results
 
 * `TauCeti.WorkedExamples.principal_curve11a3X` and
   `TauCeti.WorkedExamples.principal_curve11a3Y`: the divisors of `x` and `y`.
+* `TauCeti.WorkedExamples.ord_curve11a3_ne_zero_iff`: the zeros and poles of `x` and `y` are `O`,
+  `P`, `-P` and `3P`.
 * `TauCeti.WorkedExamples.eq_infinity_or_exists_eq_of_ord_curve11a3_ne_zero`: the zeros and poles of
   `x` and `y` lie at the rational torsion points.
 * `TauCeti.WorkedExamples.tameValue_curve11a3Point`,
@@ -40,6 +45,11 @@ has a certificate, that is, tame value one at every place.
   `TauCeti.WorkedExamples.tameValue_neg_curve11a3Point`: the tame values of `{x, y}`.
 * `TauCeti.WorkedExamples.isEmpty_symbolCertificate_curve11a3`: no odd multiple of `{x, y}` has a
   certificate.
+* `TauCeti.WorkedExamples.tame_curve11a3Candidate_eq_one` and
+  `TauCeti.WorkedExamples.curve11a3Certificate`: the candidate `{x, y} + {-1, x}` has tame value one
+  at every place, and its certificate.
+* `TauCeti.WorkedExamples.mem_support_curve11a3Certificate_iff`: the support of this certificate
+  consists of the places of `O`, `P`, `-P` and `3P`.
 * `TauCeti.WorkedExamples.exists_symbolCertificate_blochCorrection_curve11a3`: Bloch's correction of
   `5 {x, y}` has a certificate.
 
@@ -105,23 +115,32 @@ private theorem ord_X (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.Functio
   rw [← Divisor.coeff_principal (isFunctionField _), principal_curve11a3X, WeilDivisor.coeff_sub,
     WeilDivisor.coeff_add, WeilDivisor.coeff_zsmul]
 
+/-- **The divisor of `y`** on 11.a3 is `2(P) + (3P) - 3(O)`: the line `y = 0` is the tangent line at
+`P`. -/
+theorem principal_curve11a3Y :
+    Divisor.principal (isFunctionField _) curve11a3Y =
+      (2 : ℤ) • WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ curve11a3Point).val +
+        WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val -
+        (3 : ℤ) • WeilDivisor.ofPoint (Place.infinity _) := by
+  have hP : -(curve11a3Point + curve11a3Point) = 3 • curve11a3Point :=
+    neg_eq_of_add_eq_zero_right (by rw [← two_nsmul, ← add_nsmul, five_nsmul_curve11a3Point])
+  have hy : (0 : ℚ) ≠ (curve11a3.baseChange ℚ).toAffine.negY 0 0 := by
+    simp [negY, WeierstrassCurve.baseChange]
+  rw [← hP, two_zsmul, curve11a3Point_eq_some]
+  exact principal_eq_of_eq_genericY_sub_line _ _ _ (fun h ↦ hy h.2) (by simp)
+
+/-- The orders of `y`, from its divisor. -/
+private theorem ord_Y (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
+    Q.ord (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) =
+      2 * (WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ curve11a3Point).val).coeff Q +
+      (WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val).coeff Q -
+      3 * (WeilDivisor.ofPoint (Place.infinity _)).coeff Q := by
+  rw [← Divisor.coeff_principal (isFunctionField _), principal_curve11a3Y, WeilDivisor.coeff_sub,
+    WeilDivisor.coeff_add, WeilDivisor.coeff_zsmul, WeilDivisor.coeff_zsmul]
+
 private theorem X_sub_one_ne_zero :
     (curve11a3X - 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≠ 0 := by
   simpa [sub_eq_zero] using genericX_ne_algebraMap (curve11a3.baseChange ℚ).toAffine 1
-
-/-- The divisor of `x - 1` is `(3P) + (2P) - 2(O)`. -/
-private theorem ord_X_sub_one (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
-    Q.ord (curve11a3X - 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) =
-      (WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val).coeff Q +
-      (WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ (2 • curve11a3Point)).val).coeff Q -
-      2 * (WeilDivisor.ofPoint (Place.infinity _)).coeff Q := by
-  have h := congrArg (WeilDivisor.coeff · Q) (principal_eq_of_eq_genericX_sub_algebraMap _
-    (nonsingular_curve11a3 (x := 1) (y := 0) (by norm_num)) (z := .mk0 _ X_sub_one_ne_zero)
-    (by simp))
-  have hneg := neg_eq_of_add_eq_zero_right (a := 3 • curve11a3Point) (b := 2 • curve11a3Point)
-    (by rw [← add_nsmul, five_nsmul_curve11a3Point])
-  rw [← three_nsmul_curve11a3Point, hneg] at h
-  simpa using h
 
 private theorem Y_add_one_ne_zero :
     (curve11a3Y + 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≠ 0 := fun h ↦ by
@@ -129,15 +148,25 @@ private theorem Y_add_one_ne_zero :
   rw [h, mul_zero, eq_comm, mul_eq_zero] at this
   exact this.elim (pow_ne_zero 2 curve11a3X.ne_zero) X_sub_one_ne_zero
 
-/-- The orders in the equation `y (y + 1) = x² (x - 1)`. -/
-private theorem ord_Y_add_ord_Y_add_one
-    (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
-    Q.ord (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) +
-        Q.ord (curve11a3Y + 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) =
-      2 * Q.ord (curve11a3X : (curve11a3.baseChange ℚ).toAffine.FunctionField) +
-        Q.ord (curve11a3X - 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) := by
-  rw [← Q.ord_mul curve11a3Y.ne_zero Y_add_one_ne_zero, curve11a3Y_mul_add_one,
-    Q.ord_mul (pow_ne_zero 2 curve11a3X.ne_zero) X_sub_one_ne_zero, Q.ord_pow, Nat.cast_ofNat]
+/-- **The zeros and poles of `x` and `y`** on 11.a3 are `O`, `P`, `-P` and `3P`. -/
+theorem ord_curve11a3_ne_zero_iff
+    {Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField} :
+    (Q.ord (curve11a3X : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≠ 0 ∨
+      Q.ord (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≠ 0) ↔
+      Q = Place.infinity _ ∨ Q = (pointEquivDegreeOnePlace _ curve11a3Point).val ∨
+        Q = (pointEquivDegreeOnePlace _ (-curve11a3Point)).val ∨
+        Q = (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val := by
+  refine ⟨fun hQ ↦ ?_, ?_⟩
+  · by_contra! h
+    obtain ⟨hO, h1, h4, h3⟩ := h
+    rw [ord_X, ord_Y, WeilDivisor.coeff_ofPoint_of_ne h1, WeilDivisor.coeff_ofPoint_of_ne h3,
+      WeilDivisor.coeff_ofPoint_of_ne h4, WeilDivisor.coeff_ofPoint_of_ne hO] at hQ
+    simp at hQ
+  · rw [ord_X, ord_Y, ← coe_pointEquivDegreeOnePlace_zero]
+    rintro (rfl | rfl | rfl | rfl) <;>
+      simp only [coeff_ofPoint_pointEquivDegreeOnePlace, neg_curve11a3Point,
+        three_nsmul_curve11a3Point] <;>
+      simp [curve11a3Point_eq_some]
 
 /-- **The zeros and poles of `x` and `y` lie at the rational torsion points** of 11.a3. -/
 theorem eq_infinity_or_exists_eq_of_ord_curve11a3_ne_zero
@@ -146,24 +175,10 @@ theorem eq_infinity_or_exists_eq_of_ord_curve11a3_ne_zero
       Q.ord (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≠ 0) :
     Q = Place.infinity _ ∨ ∃ P ∈ curve11a3NonzeroTorsion,
       Q = (pointEquivDegreeOnePlace _ P).val := by
-  by_contra! h
-  obtain ⟨hO, h⟩ := h
-  simp only [curve11a3NonzeroTorsion_def, Finset.mem_insert, Finset.mem_singleton,
-    forall_eq_or_imp, forall_eq] at h
-  obtain ⟨h1, h2, h3, h4⟩ := h
-  have hX := ord_X Q
-  have hX1 := ord_X_sub_one Q
-  rw [WeilDivisor.coeff_ofPoint_of_ne h1, WeilDivisor.coeff_ofPoint_of_ne h4,
-    WeilDivisor.coeff_ofPoint_of_ne hO] at hX
-  rw [WeilDivisor.coeff_ofPoint_of_ne h3, WeilDivisor.coeff_ofPoint_of_ne h2,
-    WeilDivisor.coeff_ofPoint_of_ne hO] at hX1
-  have hY : Q.valuation (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≤ 1 := by
-    simpa [genericY_def] using Place.valuation_algebraMap_le_one_of_ne_infinity hO
-      (CoordinateRing.mk (curve11a3.baseChange ℚ).toAffine Y)
-  have hY0 := Q.mem_integers_iff_ord_nonneg.1 (Q.mem_integers_iff.2 hY)
-  have hY1 := Q.mem_integers_iff_ord_nonneg.1 (add_mem (Q.mem_integers_iff.2 hY) (one_mem _))
-  have := ord_Y_add_ord_Y_add_one Q
-  omega
+  have hS := curve11a3NonzeroTorsion_def
+  obtain h | h | h | h := ord_curve11a3_ne_zero_iff.mp hQ
+  · exact .inl h
+  all_goals exact .inr ⟨_, by simp [hS], h⟩
 
 /-- The order of `x` at an affine point. -/
 private theorem ord_X_some {a b : ℚ} (h : (curve11a3.baseChange ℚ).toAffine.Nonsingular a b) :
@@ -175,73 +190,15 @@ private theorem ord_X_some {a b : ℚ} (h : (curve11a3.baseChange ℚ).toAffine.
     coeff_ofPoint_pointEquivDegreeOnePlace, neg_curve11a3Point, curve11a3Point_eq_some]
   simp [← Point.zero_def]
 
-/-- The order of `x - 1` at an affine point. -/
-private theorem ord_X_sub_one_some {a b : ℚ}
-    (h : (curve11a3.baseChange ℚ).toAffine.Nonsingular a b) :
-    (Place.ofPrime ℚ _ (CoordinateRing.pointPlace h.1)).ord
-      (curve11a3X - 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) =
-      (if a = 1 ∧ b = 0 then 1 else 0) + if a = 1 ∧ b = -1 then 1 else 0 := by
-  rw [← coe_pointEquivDegreeOnePlace_some _ h, ord_X_sub_one, ← coe_pointEquivDegreeOnePlace_zero,
-    coeff_ofPoint_pointEquivDegreeOnePlace, coeff_ofPoint_pointEquivDegreeOnePlace,
-    coeff_ofPoint_pointEquivDegreeOnePlace, two_nsmul_curve11a3Point, three_nsmul_curve11a3Point]
-  simp [← Point.zero_def]
-
-/-- Where `y` vanishes, `y + 1` is a unit. -/
-private theorem ord_Y_add_one_eq_zero {Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField}
-    (h : Q.valuation (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) < 1) :
-    Q.ord (curve11a3Y + 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 :=
-  Q.ord_eq_zero_of_valuation_sub_algebraMap_lt_one 1 (by simpa using h)
-
 /-- The order of `y` at an affine point. -/
 private theorem ord_Y_some {a b : ℚ} (h : (curve11a3.baseChange ℚ).toAffine.Nonsingular a b) :
     (Place.ofPrime ℚ _ (CoordinateRing.pointPlace h.1)).ord
       (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) =
       (if a = 0 ∧ b = 0 then 2 else 0) + if a = 1 ∧ b = 0 then 1 else 0 := by
-  have hv := valuation_pointPlace_genericY_sub_lt_one _ h.1
-  rcases eq_or_ne b 0 with rfl | hb
-  · -- `y` vanishes, so `y + 1` is a unit and the order of `y` is that of `x² (x - 1)`
-    have hY := ord_Y_add_ord_Y_add_one (Place.ofPrime ℚ _ (CoordinateRing.pointPlace h.1))
-    rw [ord_Y_add_one_eq_zero (by simpa using hv), ord_X_some h, ord_X_sub_one_some h] at hY
-    simpa using hY
-  · rw [Place.ord_eq_zero_of_valuation_sub_algebraMap_lt_one _ (Units.mk0 b hb) (by simpa using hv)]
-    simp [hb]
-
-/-- The function `y` has a triple pole at `O`. -/
-private theorem ord_Y_infinity : (Place.infinity (curve11a3.baseChange ℚ).toAffine).ord
-    (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) = -3 := by
-  rw [Place.ord_eq_iff_valuation_eq_exp_neg _ curve11a3Y.ne_zero]
-  simp [Place.valuation_infinity]
-
-/-- **The divisor of `y`** on 11.a3 is `2(P) + (3P) - 3(O)`. -/
-theorem principal_curve11a3Y :
-    Divisor.principal (isFunctionField _) curve11a3Y =
-      (2 : ℤ) • WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ curve11a3Point).val +
-        WeilDivisor.ofPoint (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val -
-        (3 : ℤ) • WeilDivisor.ofPoint (Place.infinity _) := by
-  ext Q
-  rw [Divisor.coeff_principal, WeilDivisor.coeff_sub, WeilDivisor.coeff_add,
-    WeilDivisor.coeff_zsmul, WeilDivisor.coeff_zsmul]
-  by_cases hQ : Q = Place.infinity _ ∨ ∃ P ∈ curve11a3NonzeroTorsion,
-    Q = (pointEquivDegreeOnePlace _ P).val
-  · rw [← coe_pointEquivDegreeOnePlace_zero] at hQ ⊢
-    simp only [curve11a3NonzeroTorsion_def, Finset.mem_insert, Finset.mem_singleton,
-      exists_eq_or_imp, exists_eq_left] at hQ
-    rw [two_nsmul_curve11a3Point, three_nsmul_curve11a3Point, neg_curve11a3Point,
-      curve11a3Point_eq_some] at hQ
-    rw [three_nsmul_curve11a3Point, curve11a3Point_eq_some]
-    obtain rfl | rfl | rfl | rfl | rfl := hQ <;>
-      simp only [coeff_ofPoint_pointEquivDegreeOnePlace]
-    · rw [coe_pointEquivDegreeOnePlace_zero, ord_Y_infinity]
-      simp
-    all_goals
-      rw [coe_pointEquivDegreeOnePlace_some, ord_Y_some (nonsingular_curve11a3 (by norm_num))]
-      simp
-  · have hY := not_not.1 fun h ↦ hQ (eq_infinity_or_exists_eq_of_ord_curve11a3_ne_zero Q (.inr h))
-    push Not at hQ
-    rw [hY, WeilDivisor.coeff_ofPoint_of_ne hQ.1,
-      WeilDivisor.coeff_ofPoint_of_ne (hQ.2 _ (by simp [curve11a3NonzeroTorsion_def])),
-      WeilDivisor.coeff_ofPoint_of_ne (hQ.2 _ (by simp [curve11a3NonzeroTorsion_def]))]
-    simp
+  rw [← coe_pointEquivDegreeOnePlace_some _ h, ord_Y, ← coe_pointEquivDegreeOnePlace_zero,
+    coeff_ofPoint_pointEquivDegreeOnePlace, coeff_ofPoint_pointEquivDegreeOnePlace,
+    coeff_ofPoint_pointEquivDegreeOnePlace, three_nsmul_curve11a3Point, curve11a3Point_eq_some]
+  simp [← Point.zero_def]
 
 /-- The tame value of `{x, y}` at `2P = (1, -1)` is `1`. -/
 @[simp]
@@ -258,10 +215,9 @@ theorem tameValue_three_nsmul_curve11a3Point :
     (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val.tameValue curve11a3X curve11a3Y = 1 := by
   rw [three_nsmul_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
   have h := nonsingular_curve11a3 (x := 1) (y := 0) (by norm_num)
-  have hX := (ord_X_some h).trans (by norm_num : _ = (0 : ℤ))
-  rw [Place.tameValue_of_ord_eq_zero_of_ord_eq_one _ hX ((ord_Y_some h).trans (by norm_num))]
-  exact ((Place.residueUnit_eq_map_algebraMap_iff _ hX 1).2
-    (by simpa using valuation_pointPlace_genericX_sub_lt_one _ h.1)).trans (map_one _)
+  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ 1
+    (by simpa using valuation_pointPlace_genericX_sub_lt_one _ h.1)]
+  simp
 
 /-- The tame value of `{x, y}` at `-P = (0, -1)` is `-1`. -/
 @[simp]
@@ -269,11 +225,9 @@ theorem tameValue_neg_curve11a3Point :
     (pointEquivDegreeOnePlace _ (-curve11a3Point)).val.tameValue curve11a3X curve11a3Y = -1 := by
   rw [neg_curve11a3Point, coe_pointEquivDegreeOnePlace_some]
   have h := nonsingular_curve11a3 (x := 0) (y := -1) (by norm_num)
-  rw [Place.tameValue_of_ord_eq_one_of_ord_eq_zero _ ((ord_X_some h).trans (by norm_num))
-      ((ord_Y_some h).trans (by norm_num)),
-    inv_eq_iff_eq_inv, inv_neg_one, ← Units.map_neg_one (algebraMap ℚ _ : ℚ →+* _),
-    Place.residueUnit_eq_map_algebraMap_iff]
-  simpa using valuation_pointPlace_genericY_sub_lt_one _ h.1
+  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_right _ _ (-1)
+    (by simpa using valuation_pointPlace_genericY_sub_lt_one _ h.1), ord_X_some h]
+  simp
 
 /-- The tame value of `{x, y}` at `P = (0, 0)` is `-1`. -/
 @[simp]
@@ -284,12 +238,14 @@ theorem tameValue_curve11a3Point :
   have hvX := valuation_pointPlace_genericX_sub_lt_one _ h.1
   have hvY := valuation_pointPlace_genericY_sub_lt_one _ h.1
   have hoX := (ord_X_some h).trans (by norm_num : _ = (1 : ℤ))
-  have hoX1 := (ord_X_sub_one_some h).trans (by norm_num : _ = (0 : ℤ))
   generalize Place.ofPrime ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField
     (CoordinateRing.pointPlace h.1) = Q at *
   rw [map_zero, sub_zero, ← coe_curve11a3X] at hvX
   rw [map_zero, sub_zero, ← coe_curve11a3Y] at hvY
-  have hoY := ord_Y_add_one_eq_zero hvY
+  have hoX1 : Q.ord (curve11a3X - 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 :=
+    Q.ord_eq_zero_of_valuation_sub_algebraMap_lt_one (-1) (by simpa using hvX)
+  have hoY : Q.ord (curve11a3Y + 1 : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 :=
+    Q.ord_eq_zero_of_valuation_sub_algebraMap_lt_one 1 (by simpa using hvY)
   -- `y = x² w` with `w = (x - 1) / (y + 1)`, a unit at `(0, 0)` with residue `-1`
   let w := Units.mk0 _ X_sub_one_ne_zero / Units.mk0 _ Y_add_one_ne_zero
   have hw : Q.ord (w : (curve11a3.baseChange ℚ).toAffine.FunctionField) = 0 :=
@@ -321,6 +277,83 @@ theorem isEmpty_symbolCertificate_curve11a3 {n : ℤ} (hn : Odd n) :
   have := algebraRat.charZero (pointEquivDegreeOnePlace _ curve11a3Point).val.ResidueField
   exact fun h ↦ (by norm_num : (-1 : (pointEquivDegreeOnePlace _ curve11a3Point).val.ResidueField)
     ≠ 1) (congrArg Units.val h)
+
+/-- The candidate `{x, y} + {-1, x}` on 11.a3. The second symbol has tame values `-1`, `1`, `1` and
+`-1` at `P`, `2P`, `3P` and `-P`, like the first. -/
+noncomputable def curve11a3Candidate :
+    SymbolCandidate (curve11a3.baseChange ℚ).toAffine.FunctionField :=
+  .single (curve11a3X, curve11a3Y) 1 + .single (-1, curve11a3X) 1
+
+theorem curve11a3Candidate_def :
+    curve11a3Candidate = .single (curve11a3X, curve11a3Y) 1 + .single (-1, curve11a3X) 1 :=
+  (rfl)
+
+/-- **The candidate `{x, y} + {-1, x}` on 11.a3 has tame value one at every place.** -/
+theorem tame_curve11a3Candidate_eq_one
+    (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
+    SymbolCandidate.tame Q curve11a3Candidate = 1 := by
+  -- at the affine torsion points the two symbols have the same tame value `±1`, and at the origin
+  -- the value follows by reciprocity
+  have key (Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField) :
+      SymbolCandidate.tame Q curve11a3Candidate = Q.tameValue curve11a3X curve11a3Y *
+        (-1) ^ Q.ord (curve11a3X : (curve11a3.baseChange ℚ).toAffine.FunctionField) := by
+    simp [curve11a3Candidate, Place.tameValue_neg_one_left]
+  have hne (Q) (hQ : Q ≠ Place.infinity (curve11a3.baseChange ℚ).toAffine) :
+      SymbolCandidate.tame Q curve11a3Candidate = 1 := by
+    rw [key]
+    by_cases h : Q.ord (curve11a3X : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≠ 0 ∨
+      Q.ord (curve11a3Y : (curve11a3.baseChange ℚ).toAffine.FunctionField) ≠ 0
+    · obtain ⟨P, hP, rfl⟩ :=
+        (eq_infinity_or_exists_eq_of_ord_curve11a3_ne_zero Q h).resolve_left hQ
+      simp only [curve11a3NonzeroTorsion_def, Finset.mem_insert, Finset.mem_singleton] at hP
+      obtain rfl | rfl | rfl | rfl := hP
+      · rw [tameValue_curve11a3Point, curve11a3Point_eq_some, coe_pointEquivDegreeOnePlace_some,
+          ord_X_some (nonsingular_curve11a3 (by norm_num))]
+        simp
+      · rw [tameValue_two_nsmul_curve11a3Point, two_nsmul_curve11a3Point,
+          coe_pointEquivDegreeOnePlace_some, ord_X_some (nonsingular_curve11a3 (by norm_num))]
+        simp
+      · rw [tameValue_three_nsmul_curve11a3Point, three_nsmul_curve11a3Point,
+          coe_pointEquivDegreeOnePlace_some, ord_X_some (nonsingular_curve11a3 (by norm_num))]
+        simp
+      · rw [tameValue_neg_curve11a3Point, neg_curve11a3Point, coe_pointEquivDegreeOnePlace_some,
+          ord_X_some (nonsingular_curve11a3 (by norm_num))]
+        simp
+    · push Not at h
+      rw [Place.tameValue_of_ord_eq_zero _ h.1 h.2, h.1, zpow_zero, one_mul]
+  by_cases hQ : Q = Place.infinity _
+  · exact hQ ▸ SymbolCandidate.tame_eq_one_of_forall_ne (isFunctionField _) _
+      Place.degree_infinity hne
+  · exact hne Q hQ
+
+/-- **The certificate of `{x, y} + {-1, x}` on 11.a3**, supported on the zeros and poles of `x` and
+`y`. -/
+noncomputable def curve11a3Certificate : SymbolCertificate ℚ curve11a3Candidate :=
+  .ofForallTameEqOne (isFunctionField _) tame_curve11a3Candidate_eq_one
+
+/-- The certificate of `{x, y} + {-1, x}` on 11.a3 is supported on the zeros and poles of `x` and
+`y`. -/
+theorem curve11a3Certificate_support : curve11a3Certificate.support =
+    SymbolCandidate.divisorSupport (isFunctionField _) curve11a3Candidate :=
+  SymbolCertificate.ofForallTameEqOne_support _ _
+
+/-- **The support of the certificate of `{x, y} + {-1, x}`** on 11.a3 consists of the places of `O`,
+`P = (0, 0)`, `-P = (0, -1)` and `3P = (1, 0)`. -/
+@[simp]
+theorem mem_support_curve11a3Certificate_iff
+    {Q : Place ℚ (curve11a3.baseChange ℚ).toAffine.FunctionField} :
+    Q ∈ curve11a3Certificate.support ↔
+      Q = Place.infinity _ ∨ Q = (pointEquivDegreeOnePlace _ curve11a3Point).val ∨
+        Q = (pointEquivDegreeOnePlace _ (-curve11a3Point)).val ∨
+        Q = (pointEquivDegreeOnePlace _ (3 • curve11a3Point)).val := by
+  classical
+  -- the two symbols differ, as `x` is not the constant `-1`
+  have hX : (curve11a3X, curve11a3Y) ≠ (-1, curve11a3X) := fun h ↦
+    genericX_ne_algebraMap (curve11a3.baseChange ℚ).toAffine (-1)
+      (by simpa using congrArg Units.val (Prod.ext_iff.mp h).1)
+  rw [curve11a3Certificate_support, SymbolCandidate.mem_divisorSupport_iff, curve11a3Candidate_def,
+    Finsupp.support_single_add_single hX one_ne_zero one_ne_zero, ← ord_curve11a3_ne_zero_iff]
+  simp +contextual
 
 /-- **Bloch's correction of `5 {x, y}` on 11.a3**: there are functions `z_Q` with divisor
 `5(Q) - 5(O)` at the four nonzero rational torsion points `Q`, such that

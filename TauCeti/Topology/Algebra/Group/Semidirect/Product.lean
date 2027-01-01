@@ -8,7 +8,10 @@ module
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.ContinuousOn
+public import Mathlib.Topology.IsLocalHomeomorph
 import TauCeti.GroupTheory.SemidirectProduct
+import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Topology of semidirect products
@@ -49,22 +52,23 @@ theorem homeomorphProd_symm_apply (x : N × G) :
     (homeomorphProd (φ := φ)).symm x = ⟨x.1, x.2⟩ := by
   ext <;> simp [homeomorphProd]
 
-/-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. -/
-def continuousMulEquivProd : (N ⋊[(1 : G →* MulAut N)] G) ≃ₜ* N × G :=
-  ContinuousMulEquiv.mk' homeomorphProd (fun x y ↦ by
-    simpa only [homeomorphProd_apply, mulEquivProd_apply] using mulEquivProd.map_mul x y)
+/-- For the trivial action, the coordinate homeomorphism is a multiplicative equivalence. The action
+is given as `φ` with a proof of `φ = 1`, because it often has another form. -/
+def continuousMulEquivProd (hφ : φ = 1) : (N ⋊[φ] G) ≃ₜ* N × G :=
+  ContinuousMulEquiv.mk' homeomorphProd fun x y ↦ by
+    simp [hφ]
 
 /-- The continuous multiplicative equivalence for the trivial action projects to coordinates. -/
 @[simp]
-theorem continuousMulEquivProd_apply (x : N ⋊[(1 : G →* MulAut N)] G) :
-    continuousMulEquivProd x = (x.left, x.right) := by
+theorem continuousMulEquivProd_apply (hφ : φ = 1) (x : N ⋊[φ] G) :
+    continuousMulEquivProd hφ x = (x.left, x.right) := by
   rw [continuousMulEquivProd, ContinuousMulEquiv.coe_mk', homeomorphProd_apply]
 
 /-- The inverse continuous multiplicative equivalence for the trivial action forms the pair. -/
 @[simp]
-theorem continuousMulEquivProd_symm_apply (x : N × G) :
-    (continuousMulEquivProd (N := N) (G := G)).symm x = ⟨x.1, x.2⟩ := by
-  apply continuousMulEquivProd.injective
+theorem continuousMulEquivProd_symm_apply (hφ : φ = 1) (x : N × G) :
+    (continuousMulEquivProd hφ).symm x = ⟨x.1, x.2⟩ := by
+  apply (continuousMulEquivProd hφ).injective
   simp only [ContinuousMulEquiv.apply_symm_apply, continuousMulEquivProd_apply]
 
 /-- A map into a semidirect product is continuous exactly when both coordinates are. -/
@@ -176,6 +180,61 @@ theorem continuous_map {N' G' : Type*} [Group N'] [Group G']
     (hfn : Continuous fn) (hfg : Continuous fg) : Continuous (map fn fg h) :=
   (continuous_map_iff fn fg h).mpr ⟨hfn, hfg⟩
 
+/-- Compatible isomorphisms of topological groups between the factors give an isomorphism of
+topological groups between the semidirect products. The underlying group isomorphism is
+`SemidirectProduct.congr`. -/
+def continuousMulEquivCongr {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g))) :
+    (N ⋊[φ] G) ≃ₜ* (N' ⋊[φ'] G') where
+  toMulEquiv := congr fn fg h
+  continuous_toFun := (fn.continuous.comp continuous_left).semidirectProduct_mk
+    (fg.continuous.comp continuous_right)
+  continuous_invFun := (fn.symm.continuous.comp continuous_left).semidirectProduct_mk
+    (fg.symm.continuous.comp continuous_right)
+
+/-- The underlying group isomorphism of `continuousMulEquivCongr` is `SemidirectProduct.congr`. -/
+@[simp]
+theorem coe_continuousMulEquivCongr {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g))) :
+    (continuousMulEquivCongr fn fg h : N ⋊[φ] G ≃* N' ⋊[φ'] G') = congr fn fg h :=
+  (rfl)
+
+/-- The forward map of `continuousMulEquivCongr` is `SemidirectProduct.congr`. -/
+@[simp]
+theorem continuousMulEquivCongr_apply {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
+    (x : N ⋊[φ] G) : continuousMulEquivCongr fn fg h x = congr (fn : N ≃* N') fg h x :=
+  (rfl)
+
+/-- The inverse map of `continuousMulEquivCongr` is the inverse of `SemidirectProduct.congr`. -/
+@[simp]
+theorem continuousMulEquivCongr_symm_apply {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    (fn : N ≃ₜ* N') (fg : G ≃ₜ* G')
+    (h : ∀ g : G, (φ g).trans (fn : N ≃* N') = (fn : N ≃* N').trans (φ' (fg g)))
+    (x : N' ⋊[φ'] G') :
+    (continuousMulEquivCongr fn fg h).symm x = (congr (fn : N ≃* N') fg h).symm x :=
+  (rfl)
+
+/-- Compatible homomorphisms that are embeddings induce an embedding of semidirect products. -/
+theorem isEmbedding_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsEmbedding fn) (hfg : IsEmbedding fg) : IsEmbedding (map fn fg h) := by
+  rw [← homeomorphProd.isEmbedding.of_comp_iff]
+  have he : homeomorphProd ∘ map fn fg h = Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    simp
+  rw [he]
+  exact (hfn.prodMap hfg).comp homeomorphProd.isEmbedding
+
 /-- Compatible open quotient homomorphisms induce an open quotient map on semidirect products. -/
 theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
     [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
@@ -189,6 +248,21 @@ theorem isOpenQuotientMap_map {N' G' : Type*} [Group N'] [Group G']
     simp
   rw [he]
   exact (hfn.prodMap hfg).comp homeomorphProd.isOpenQuotientMap
+
+/-- Compatible homomorphisms that are local homeomorphisms induce a local homeomorphism on
+semidirect products. -/
+theorem isLocalHomeomorph_map {N' G' : Type*} [Group N'] [Group G']
+    [TopologicalSpace N'] [TopologicalSpace G'] {φ' : G' →* MulAut N'}
+    {fn : N →* N'} {fg : G →* G'}
+    {h : ∀ g : G, fn.comp (φ g).toMonoidHom = (φ' (fg g)).toMonoidHom.comp fn}
+    (hfn : IsLocalHomeomorph fn) (hfg : IsLocalHomeomorph fg) :
+    IsLocalHomeomorph (map fn fg h) := by
+  have he : ⇑(map fn fg h) = homeomorphProd.symm ∘ Prod.map fn fg ∘ homeomorphProd := by
+    funext x
+    ext <;> simp
+  rw [he]
+  exact homeomorphProd.symm.isLocalHomeomorph.comp
+    ((hfn.prodMap hfg).comp homeomorphProd.isLocalHomeomorph)
 
 /-- When multiplication in the target is continuous, a homomorphism defined by compatible
 maps out of a semidirect product is continuous exactly when both factor maps are continuous. -/
@@ -250,6 +324,14 @@ theorem continuous_action [ContinuousMul (N ⋊[φ] G)] :
   intro p
   simp
 
+/-- If the multiplication of a semidirect product is separately continuous, then the orbit map
+`g ↦ φ g n` of every element `n` of the normal factor is continuous. -/
+theorem continuous_action_const [SeparatelyContinuousMul (N ⋊[φ] G)] (n : N) :
+    Continuous fun g : G ↦ φ g n :=
+  (continuous_left.comp ((continuous_mul_const (inl n : N ⋊[φ] G)).comp continuous_inr)).congr
+    fun g ↦ by rw [Function.comp_apply, Function.comp_apply, mul_left, left_inr, right_inr,
+      left_inl, one_mul]
+
 /-- With continuous multiplication on both factors, multiplication on the semidirect product
 is continuous exactly when the action is jointly continuous. -/
 theorem continuousMul_iff [ContinuousMul N] [ContinuousMul G] :
@@ -276,5 +358,31 @@ theorem isTopologicalGroup_comp_of_discrete {D : Type*} [MulOne D] [TopologicalS
   have hc : Continuous (fun p : D × N ↦ ψ p.1 p.2) :=
     continuous_prod_of_discrete_left.mpr hψ
   exact hc.comp (hf.prodMap continuous_id)
+
+/-- The normalizer, in a topological semidirect product, of a closed subgroup of the normal factor
+is closed. The subgroup itself need not be closed in the semidirect product, as the normal factor is
+closed only if the identity of the acting group is (`SemidirectProduct.isClosedEmbedding_inl_iff`).
+-/
+theorem isClosed_normalizer_map_inl [IsTopologicalGroup (N ⋊[φ] G)] {T : Subgroup N}
+    (hT : IsClosed (T : Set N)) :
+    IsClosed (Subgroup.normalizer ((T.map inl : Subgroup (N ⋊[φ] G)) : Set (N ⋊[φ] G)) :
+      Set (N ⋊[φ] G)) := by
+  -- The normalizer of `T` is that of its closure, whose intersection with the normal factor is `T`.
+  set S : Subgroup (N ⋊[φ] G) := T.map inl
+  have hS : S.topologicalClosure ⊓ (rightHom : N ⋊[φ] G →* G).ker = S := by
+    rw [← range_inl_eq_ker_rightHom]
+    refine le_antisymm ?_ (le_inf S.le_topologicalClosure (Subgroup.map_le_range _ _))
+    rintro _ ⟨hx, n, rfl⟩
+    refine Subgroup.mem_map_of_mem _ ?_
+    rwa [← SetLike.mem_coe, ← hT.closure_eq,
+      (isEmbedding_inl (φ := φ)).closure_eq_preimage_closure_image]
+  have h : Subgroup.normalizer (S : Set (N ⋊[φ] G)) =
+      Subgroup.normalizer (S.topologicalClosure : Set (N ⋊[φ] G)) := by
+    refine le_antisymm (Subgroup.normalizer_le_normalizer_topologicalClosure _) ?_
+    conv_rhs => rw [← hS]
+    exact (le_inf le_rfl Subgroup.le_normalizer_of_normal).trans
+      Subgroup.inf_normalizer_le_normalizer_inf
+  rw [h]
+  exact Subgroup.isClosed_normalizer S.isClosed_topologicalClosure
 
 end SemidirectProduct

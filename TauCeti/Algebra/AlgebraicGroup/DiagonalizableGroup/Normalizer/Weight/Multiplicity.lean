@@ -14,13 +14,12 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
-import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
 /-!
 # Weight multiplicities recognize cocharacters of a maximal torus
 
-Let `G = Spec H` be an affine group of finite type over an algebraically closed field `k` of
-characteristic zero, and let `T = D(X)` be a maximal torus of `G`, given by a surjective bialgebra
+Let `G = Spec H` be a smooth affine group of finite type over an algebraically closed field `k` of
+any characteristic, and let `T = D(X)` be a maximal torus of `G`, given by a surjective bialgebra
 morphism `π : H → k[X]`, with Weyl group `W = BialgHom.weylGroup π hπ` acting on `X`. Two
 cocharacters `ψ` and `ψ'` of `T` have the same weight multiplicities on every finite-dimensional
 representation of `G` exactly when they are conjugate under `W`
@@ -34,7 +33,8 @@ finite-dimensional representations of `G`), and their weight multiplicity functi
 (`BialgHom.forall_realWeightMultiplicity_eq_iff`). All representations are needed: for `Spin₈`, the
 points `½(1, 1, 1, 1)` and `½(1, 1, 1, -1)` have the same multiplicities on the vector
 representation, but they are not conjugate under the Weyl group and a half-spin representation
-separates them. The group `G` need not be reductive.
+separates them. The group `G` need not be connected or reductive. Smoothness is stated as
+`IsReduced H`, which is equivalent over an algebraically closed field.
 
 ## Outline of the proof
 
@@ -80,9 +80,9 @@ section WeylGroup
 
 universe u
 
-variable {k X : Type u} [Field k] [IsAlgClosed k] [CharZero k]
-  {H : FiniteTypeCommHopfAlgCat.{u, u} k} [CommGroup X] {π : H →ₐc[k] MonoidAlgebra k X}
-  {hπ : Function.Surjective π}
+variable {k X : Type u} [Field k] [IsAlgClosed k]
+  {H : FiniteTypeCommHopfAlgCat.{u, u} k} [IsReduced H] [CommGroup X]
+  {π : H →ₐc[k] MonoidAlgebra k X} {hπ : Function.Surjective π}
 
 /-- **Equal weight multiplicities imply conjugacy under the Weyl group.** If two cocharacters `ψ`
 and `ψ'` of a maximal torus have the same weight multiplicities on every finite-dimensional
@@ -94,7 +94,6 @@ theorem exists_mem_weylGroup_comp_eq
       finrank k ((π.cocharacter ψ).cocharacterWeightSpace V n) =
         finrank k ((π.cocharacter ψ').cocharacterWeightSpace V n)) :
     ∃ w ∈ weylGroup π hπ, ψ'.comp w.toMonoidHom = ψ := by
-  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
   obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
   have := hV.finite
   set I := HopfIdeal.kerOfSurjective π hπ
@@ -102,8 +101,8 @@ theorem exists_mem_weylGroup_comp_eq
   simp only [map_weightFiltration_basePointsRepresentation] at hg
   -- Both `T` and `g T g⁻¹` lie in the dynamic parabolic of `ψ`.
   have hle (ψ : X →* Multiplicative ℤ) : parabolicDefiningHopfIdeal (π.cocharacter ψ) ≤ I :=
-    (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-      (π.leviDefiningHopfIdeal_cocharacter_le_kerOfSurjective hπ ψ)
+    fun _ hx ↦ (HopfIdeal.mem_kerOfSurjective π hπ).mpr <| BialgHom.mem_ker_toAlgHom_toRingHom.mp <|
+      π.parabolicDefiningHopfIdeal_cocharacter_le_ker ψ (HopfIdeal.mem_toIdeal.mpr hx)
   have hle' : parabolicDefiningHopfIdeal (π.cocharacter ψ) ≤ I.conjugate g := by
     rw [← hV.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq hg,
       parabolicDefiningHopfIdeal_conjCocharacter]

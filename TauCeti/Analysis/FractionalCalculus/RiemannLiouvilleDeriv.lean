@@ -9,6 +9,7 @@ public import TauCeti.Analysis.MellinTransform.FractionalIntegral
 import TauCeti.Analysis.FractionalCalculus.Deriv
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -26,8 +27,11 @@ enters. The definition is meant for `α ≥ 0`; for `α < 0` it reads `D^1 I^(1 
 
 ## Main results
 
-* `TauCeti.riemannLiouvilleDeriv_congr`: at `x ∈ (0, T)`, `D^α f` depends only on the values of
-  `f` on `(0, T)`.
+* `TauCeti.riemannLiouvilleDeriv_of_lt_one`: for `α < 1`, `D^α f = (I^(1 - α) f)'`.
+* `TauCeti.riemannLiouvilleDeriv_of_not_completeSpace`: in an incomplete space `D^α f = 0`.
+* `TauCeti.riemannLiouvilleDeriv_congr`, `Filter.EventuallyEq.riemannLiouvilleDeriv_eq`: at
+  `x ∈ (0, T)`, `D^α f` depends only on the values of `f` on `(0, T)`, and only on their class
+  almost everywhere on `(0, T]`.
 * `TauCeti.riemannLiouvilleDeriv_const_smul`: `D^α` commutes with scalar multiplication.
 * `TauCeti.riemannLiouvilleDeriv_sub`: `D^α` respects differences, where the two fractional
   integrals are smooth enough; `TauCeti.riemannLiouvilleDeriv_sub_of_contDiffOn` is the case of
@@ -73,13 +77,33 @@ theorem riemannLiouvilleDeriv_def (α : ℝ) (f : ℝ → E) (x : ℝ) :
       iteratedDeriv (⌊α⌋₊ + 1) (fractionalIntegral (((⌊α⌋₊ + 1 : ℕ) : ℝ) - α) f) x :=
   (rfl)
 
+/-- In an incomplete space every Riemann–Liouville derivative is `0`. -/
+theorem riemannLiouvilleDeriv_of_not_completeSpace (hE : ¬CompleteSpace E) (α : ℝ)
+    (f : ℝ → E) : riemannLiouvilleDeriv α f = 0 :=
+  funext fun _ ↦ by
+    simp [riemannLiouvilleDeriv_def, fractionalIntegral_of_not_completeSpace hE]
+
+/-- Below order `1` the Riemann–Liouville derivative is the derivative of `I^(1 - α) f`. -/
+theorem riemannLiouvilleDeriv_of_lt_one {α : ℝ} (hα : α < 1) (f : ℝ → E) (x : ℝ) :
+    riemannLiouvilleDeriv α f x = deriv (fractionalIntegral (1 - α) f) x := by
+  rw [riemannLiouvilleDeriv_def, Nat.floor_eq_zero.2 hα, zero_add, Nat.cast_one, iteratedDeriv_one]
+
+/-- At `x ∈ (0, T)` the Riemann–Liouville derivative depends only on the values of the function
+almost everywhere on `(0, T]`. -/
+theorem _root_.Filter.EventuallyEq.riemannLiouvilleDeriv_eq {α T x : ℝ} {f g : ℝ → E}
+    (h : f =ᵐ[volume.restrict (Ioc 0 T)] g) (hx : x ∈ Ioo 0 T) :
+    riemannLiouvilleDeriv α f x = riemannLiouvilleDeriv α g x := by
+  rw [riemannLiouvilleDeriv_def, riemannLiouvilleDeriv_def]
+  refine EqOn.iteratedDeriv_of_isOpen (fun y hy ↦ ?_) isOpen_Ioo _ hx
+  exact fractionalIntegral_congr_ae hy.1.le
+    (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hy.2.le) h)
+
 /-- At `x ∈ (0, T)` the Riemann–Liouville derivative depends only on the values of the function on
 `(0, T)`. -/
 theorem riemannLiouvilleDeriv_congr {α T x : ℝ} {f g : ℝ → E} (h : EqOn f g (Ioo 0 T))
-    (hx : x ∈ Ioo 0 T) : riemannLiouvilleDeriv α f x = riemannLiouvilleDeriv α g x := by
-  rw [riemannLiouvilleDeriv_def, riemannLiouvilleDeriv_def]
-  refine EqOn.iteratedDeriv_of_isOpen (fun y hy ↦ ?_) isOpen_Ioo _ hx
-  exact fractionalIntegral_congr hy.1.le (h.mono (Ioc_subset_Ioo_right hy.2))
+    (hx : x ∈ Ioo 0 T) : riemannLiouvilleDeriv α f x = riemannLiouvilleDeriv α g x :=
+  EventuallyEq.riemannLiouvilleDeriv_eq
+    ((ae_restrict_Ioc_mem_Ioo 0 T).mono fun _ hy ↦ h hy) hx
 
 /-- The Riemann–Liouville derivative commutes with scalar multiplication. -/
 theorem riemannLiouvilleDeriv_const_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]

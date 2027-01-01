@@ -7,15 +7,17 @@ module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
+public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 
 /-!
-# Open subfunctors are detected on residue fields
+# Open and closed subfunctors on residue fields
 
 Let `G` be an open subfunctor of a presheaf `F` on the algebraic affine site `(CommAlgCat R)ᵒᵖ`.
 At a point with values in a field the ideal cutting out `G` is `⊥` or `⊤`, so membership in `G`
 is unchanged by restriction along maps of fields. A point `x ∈ F(A)` lies in `G` iff its
 restrictions to all residue fields `κ(p)` of `A` do, since an ideal of `A` is the unit ideal iff it
-lies in no prime.
+lies in no prime. For a closed subfunctor the same holds if `A` is reduced, since an ideal contained
+in all primes of `A` is then zero.
 
 ## Main declarations
 
@@ -27,19 +29,24 @@ lies in no prime.
   values in a field is unchanged by restriction along a map to a nonzero ring.
 * `TauCeti.FunctorOfPoints.mem_iff_forall_map_toPrimeResidueField_mem`: membership in an open
   subfunctor is detected on residue fields.
+* `TauCeti.FunctorOfPoints.IsClosedSubfunctor.mem_iff_forall_map_toPrimeResidueField_mem`: so is
+  membership in a closed subfunctor, for points over a reduced algebra.
+* `TauCeti.FunctorOfPoints.isOpenSubfunctor_of_forall_isField`,
+  `TauCeti.FunctorOfPoints.mem_iff_not_le_ker_of_isField`: openness and membership read off from
+  maps to fields.
 -/
 
 public section
 
 open CategoryTheory Opposite
 
-universe u
+universe u w
 
 namespace TauCeti.FunctorOfPoints
 
 open _root_.CommAlgCat
 
-variable {R : Type u} [CommRing R] {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type u} {G : Subfunctor F}
+variable {R : Type u} [CommRing R] {F : (CommAlgCat.{u} R)ᵒᵖᵒᵖ ⥤ Type w} {G : Subfunctor F}
 
 /-- The residue field `κ(p)` of a prime `p` of an `R`-algebra `A`, as an `R`-algebra. -/
 noncomputable abbrev primeResidueField {A : CommAlgCat.{u} R} (p : PrimeSpectrum A) :
@@ -90,5 +97,41 @@ theorem mem_iff_forall_map_toPrimeResidueField_mem (hG : IsOpenSubfunctor G)
   by_contra hne
   obtain ⟨m, hm, hIm⟩ := Ideal.exists_le_maximal I hne
   exact (map_toPrimeResidueField_eq_top_iff I ⟨m, hm.isPrime⟩).1 (h ⟨m, hm.isPrime⟩) hIm
+
+/-- **Points of a closed subfunctor over a reduced algebra are detected on residue fields.** A point
+`x ∈ F(A)`, for a reduced algebra `A`, lies in a closed subfunctor `G` iff its restrictions to all
+residue fields `κ(p)` of `A` do. -/
+theorem IsClosedSubfunctor.mem_iff_forall_map_toPrimeResidueField_mem (hG : IsClosedSubfunctor G)
+    {A : CommAlgCat.{u} R} [IsReduced A] (x : F.obj (op (op A))) :
+    x ∈ G.obj _ ↔ ∀ p : PrimeSpectrum A, F.map (toPrimeResidueField p).op.op x ∈ G.obj _ := by
+  obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff G).1 hG A x
+  have hId : x ∈ G.obj (op (op A)) ↔ ∀ a ∈ I, a = 0 := by simpa using hI A (𝟙 A)
+  simp only [hI, hId]
+  refine ⟨fun h p a ha ↦ by rw [h a ha, map_zero], fun h a ha ↦ ?_⟩
+  refine IsReduced.eq_zero a (nilpotent_iff_mem_prime.2 fun p hp ↦ ?_)
+  exact Ideal.algebraMap_residueField_eq_zero.1 (h ⟨p, hp⟩ a ha)
+
+/-- A subfunctor `H` of `F` is open if for every point `x ∈ F(A)` there is an ideal `I` of `A` such
+that, for every map `φ : A ⟶ B` of algebras, `F(φ)(x)` lies in `H(B)` exactly when no map from `B`
+to a field kills the image of `I`. -/
+theorem isOpenSubfunctor_of_forall_isField {H : Subfunctor F}
+    (hH : ∀ (A : CommAlgCat.{u} R) (x : F.obj (op (op A))), ∃ I : Ideal A,
+      ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B), F.map φ.op.op x ∈ H.obj (op (op B)) ↔
+        ∀ (K : CommAlgCat.{u} R) (ψ : B ⟶ K), IsField K →
+          ¬ I ≤ RingHom.ker ((φ ≫ ψ).hom : A →+* K)) :
+    IsOpenSubfunctor H :=
+  (isOpenSubfunctor_iff _).2 fun A x ↦ (hH A x).imp fun I hI B φ ↦
+    (hI B φ).trans (Ideal.map_eq_top_iff_forall_isField_not_le_ker I φ).symm
+
+/-- Over a field, a point lies in an open subfunctor exactly when the map to the field does not kill
+the ideal of the subfunctor at the point. -/
+theorem mem_iff_not_le_ker_of_isField {A : CommAlgCat.{u} R} {x : F.obj (op (op A))} {I : Ideal A}
+    (hI : ∀ (B : CommAlgCat.{u} R) (φ : A ⟶ B),
+      F.map φ.op.op x ∈ G.obj (op (op B)) ↔ I.map (φ.hom : A →+* B) = ⊤)
+    {K : CommAlgCat.{u} R} (hK : IsField K) (χ : A ⟶ K) :
+    F.map χ.op.op x ∈ G.obj (op (op K)) ↔ ¬ I ≤ RingHom.ker (χ.hom : A →+* K) := by
+  let := hK.toField
+  rw [hI, ← Ideal.map_eq_bot_iff_le_ker]
+  exact ⟨fun h ↦ h ▸ top_ne_bot, (Ideal.eq_bot_or_top _).resolve_left⟩
 
 end TauCeti.FunctorOfPoints

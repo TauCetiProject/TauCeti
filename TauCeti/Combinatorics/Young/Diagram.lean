@@ -18,6 +18,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Counting the cells of a Young diagram by rows
@@ -33,7 +34,9 @@ lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
 the rows exhaust the cells, the row lengths also determine the diagram
-(`YoungDiagram.rowLen_injective`).  Cutting the same count column by column,
+(`YoungDiagram.rowLen_injective`), as do their partial sums
+(`YoungDiagram.eq_iff_forall_sum_range_rowLen_eq`).  Read from the bottom row up, they weakly
+increase (`YoungDiagram.monotone_rowLen_rev`).  Cutting the same count column by column,
 `YoungDiagram.card_filter_fst_lt_filter_snd_eq` counts the cells of the first `k` rows
 lying in a fixed column; summing that count over the columns gives the counting core
 `YoungDiagram.card_filter_le_sum_take_rowLens`, which bounds the elements of row less than `k` in
@@ -44,22 +47,29 @@ satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_r
 product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).  In
 particular the row indices of the cells sum to `∑ᵢ i μᵢ` and their column indices to
 `∑ᵢ (μᵢ choose 2)` (`YoungDiagram.sum_cells_fst_eq_sum_range`,
-`YoungDiagram.sum_cells_snd_eq_sum_range`).  Products and sums over the cells of the transposed
-diagram are products and sums over the cells of the diagram itself with the two coordinates
-exchanged (`YoungDiagram.prod_cells_transpose`).
+`YoungDiagram.sum_cells_snd_eq_sum_range`); the former is also `∑ⱼ (μ'ⱼ choose 2)` over the
+columns (`YoungDiagram.sum_cells_fst_eq_sum_range_choose_colLen`).  Products and sums over the
+cells of the transposed diagram are products and sums over the cells of the diagram itself with
+the two coordinates exchanged (`YoungDiagram.prod_cells_transpose`).  The first `k` columns together
+have `∑ᵢ min k μᵢ` cells (`YoungDiagram.sum_map_min_rowLens`), and the whole diagram has at most as
+many cells as the rectangle on its first column and first row
+(`YoungDiagram.card_le_colLen_zero_mul_rowLen_zero`).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
 row lengths of its Young diagram.
 
 Reading the rows also describes containment: one diagram is contained in another exactly when
-each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
-has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
-locally finite order.  Columns are monotone in
-containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
-positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
+each of its rows is no longer than the corresponding row of the other
+(`YoungDiagram.le_iff_forall_rowLen_le`).  A diagram has only finitely many sub-diagrams
+(`YoungDiagram.finite_Iic`), so that Young diagrams form a locally finite order.  Columns are
+monotone in
+containment as well (`YoungDiagram.colLen_le_of_le`), so the skew diagram `μ / ν` has
+`∑ⱼ (μ'ⱼ - ν'ⱼ)` cells (`YoungDiagram.sum_range_colLen_tsub_colLen`).  Every column of a diagram has
+positive height (`YoungDiagram.card_filter_colLen_eq_zero`), its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
-(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`); in particular its columns all have even length
+(`YoungDiagram.card_filter_colLen_eq_rowLen_sub`), and a product over the columns groups by column
+height (`YoungDiagram.prod_colLen_eq_prod_pow`); in particular its columns all have even length
 exactly when its rows come in equal pairs, `μ_(2i+1) = μ_(2i)`
 (`YoungDiagram.forall_even_colLen_iff`).
 
@@ -81,15 +91,30 @@ by `YoungDiagram.mem_iff_of_colLen_le_one` and counted by
 `YoungDiagram.card_eq_rowLen_of_colLen_le_one`.
 
 Finally, `YoungDiagram.cellContent` is the *content* `j - i` of the cell `(i, j)`, its column index
-minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), the product of
+minus its row index; transposition negates it (`YoungDiagram.cellContent_swap`), and so negates the
+sum of the contents of the cells (`YoungDiagram.sum_cellContent_transpose`), the product of
 `n + j - i` over the cells is the same whether the subtraction is truncated or not
 (`YoungDiagram.natCast_prod_cells_add_sub`), and `YoungDiagram.transposeCellsEquiv` identifies the
-cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Deleting the first
+cells of the transpose `μᵗ` with those of `μ` by the same swap of coordinates.  Likewise
+`YoungDiagram.sdiffBotCellsEquiv` identifies the cells of the skew shape `μ / ⊥` with those of `μ`,
+and `YoungDiagram.sigmaRowCellsEquiv` enumerates the cells of `μ` row by row.  Deleting the first
 `q` rows gives `YoungDiagram.dropRows μ q`, whose membership, row lengths, and column lengths are
 described by `YoungDiagram.mem_dropRows`, `YoungDiagram.mem_dropRows_sub`,
 `YoungDiagram.rowLen_dropRows`, and `YoungDiagram.colLen_dropRows` (adapted from
 `New.flatColumns` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC, revision `72fead1`).
+The cells of `μ` are those of its first `q` rows and those of `μ.dropRows q`
+(`YoungDiagram.card_eq_sum_range_rowLen_add_card_dropRows`), and `μ` is determined by its first row
+and the diagram below it (`YoungDiagram.eq_of_rowLen_zero_eq_of_dropRows_one_eq`).
+
+The statements `YoungDiagram.eq_iff_forall_sum_range_rowLen_eq` and
+`YoungDiagram.eq_iff_forall_sum_range_colLen_eq` follow
+`EnumerativeCombinatorics.youngDiagram_eq_of_sum_rowLen` and
+`EnumerativeCombinatorics.youngDiagram_eq_of_sum_colLen` in
+`EnumerativeCombinatorics/YoungTableau/Knuth/GreeneInvariants.lean` of
+https://github.com/AxiomMath/EnumerativeCombinatorics (C. Defant), commit
+21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0; here they are equivalences, and the second
+follows from the first by transposition.
 -/
 
 public section
@@ -106,6 +131,15 @@ theorem rowLen_pos_iff {μ : YoungDiagram} {i : ℕ} : 0 < μ.rowLen i ↔ i < �
 below the end of the first column. -/
 theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ μ.colLen 0 ≤ i := by
   rw [← Nat.not_lt, ← rowLen_pos_iff, Nat.not_lt, Nat.le_zero]
+
+/-- A column of a Young diagram is empty exactly from the length of its first row on. -/
+theorem colLen_eq_zero_iff {μ : YoungDiagram} {j : ℕ} : μ.colLen j = 0 ↔ μ.rowLen 0 ≤ j := by
+  rw [← rowLen_transpose, rowLen_eq_zero_iff, colLen_transpose]
+
+/-- The lengths of the first `m` rows, read from the last of them to the first, weakly increase. -/
+theorem monotone_rowLen_rev (μ : YoungDiagram) (m : ℕ) :
+    Monotone fun i : Fin m ↦ μ.rowLen i.rev :=
+  fun _ _ hij ↦ μ.rowLen_anti _ _ (Fin.rev_le_rev.2 hij)
 
 /-- The row of a cell is one of the rows of the diagram. -/
 theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ) :
@@ -256,6 +290,30 @@ theorem card_filter_cells (μ : YoungDiagram) (p : ℕ × ℕ → Prop) [Decidab
     Finset.card_map]
   simp only [Function.comp_def, Function.Embedding.sectR_apply]
 
+/-- The first `k` column lengths of a Young diagram count its cells in the first `k` columns. -/
+theorem sum_range_colLen_eq_card_filter_snd (μ : YoungDiagram) (k : ℕ) :
+    ∑ j ∈ Finset.range k, μ.colLen j = (μ.cells.filter fun c => c.2 < k).card := by
+  simp only [← rowLen_transpose, sum_range_rowLen_eq_card_filter_fst]
+  exact Finset.card_equiv (Equiv.prodComm ℕ ℕ) (by simp)
+
+/-- The first `k` columns of a Young diagram have `∑ᵢ min k μᵢ` cells, for `μᵢ` the length of
+row `i`. -/
+theorem sum_map_min_rowLens (μ : YoungDiagram) (k : ℕ) :
+    (μ.rowLens.map (min k)).sum = ∑ j ∈ Finset.range k, μ.colLen j := by
+  rw [sum_range_colLen_eq_card_filter_snd, card_filter_cells μ _ le_rfl, ← Multiset.sum_coe,
+    ← Multiset.map_coe, sum_map_coe_rowLens]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.card_range (min k (μ.rowLen i))]
+  exact congrArg Finset.card (by ext; simp [and_comm])
+
+/-- A Young diagram has at most as many cells as the rectangle on its first column and its first
+row. -/
+theorem card_le_colLen_zero_mul_rowLen_zero (μ : YoungDiagram) :
+    μ.card ≤ μ.colLen 0 * μ.rowLen 0 := by
+  rw [μ.card_eq_sum_range_rowLen le_rfl]
+  simpa using Finset.sum_le_card_nsmul (Finset.range (μ.colLen 0)) μ.rowLen (μ.rowLen 0)
+    fun i _ => μ.rowLen_anti 0 i i.zero_le
+
 /-- **A product over the cells of a Young diagram, read row by row.**  The cells are fibred over
 their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`, which is
 `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of them, as in
@@ -293,12 +351,19 @@ theorem prod_cells_transpose {M : Type*} [CommMonoid M] (μ : YoungDiagram) (f :
     ∏ c ∈ μ.transpose.cells, f c = ∏ c ∈ μ.cells, f c.swap :=
   Finset.prod_equiv (Equiv.prodComm ℕ ℕ) (by simp) (by simp)
 
-/-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
-is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
-list of row lengths, the form in which partial sums enter the dominance order on partitions. -/
-theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
-    (μ.rowLens.take k).sum = (μ.cells.filter fun c => c.1 < k).card := by
-  rw [← sum_range_rowLen_eq_card_filter_fst, rowLens, ← List.map_take, List.take_range]
+/-- The sum of the row indices of the cells of a Young diagram is `∑ⱼ (μ'ⱼ choose 2)`, where `μ'ⱼ`
+is the length of column `j` and the rows are numbered from `0`. For the diagram of a partition this
+is the statistic `n(μ)` of Macdonald. -/
+theorem sum_cells_fst_eq_sum_range_choose_colLen (μ : YoungDiagram) {N : ℕ}
+    (hN : μ.rowLen 0 ≤ N) :
+    ∑ c ∈ μ.cells, c.1 = ∑ j ∈ Finset.range N, (μ.colLen j).choose 2 := by
+  simpa using μ.transpose.sum_cells_snd_eq_sum_range (N := N) (by simpa using hN)
+
+/-- The first `k` entries of `YoungDiagram.rowLens` sum to the total length of the first `k` rows,
+rows past the last one being empty. -/
+theorem sum_take_rowLens (μ : YoungDiagram) (k : ℕ) :
+    (μ.rowLens.take k).sum = ∑ i ∈ Finset.range k, μ.rowLen i := by
+  rw [rowLens, ← List.map_take, List.take_range]
   -- the rows past the last one are empty, so summing up to `k` or to `min k (μ.colLen 0)` agrees
   rw [← Finset.sum_subset (Finset.range_subset_range.mpr (min_le_left k _)) fun i hi hi' =>
     rowLen_eq_zero_iff.mpr
@@ -307,13 +372,32 @@ theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
   rw [Finset.sum_eq_multiset_sum, Finset.range_val, ← Multiset.coe_range, Multiset.map_coe,
     Multiset.sum_coe]
 
+/-- The first `k` entries of `YoungDiagram.rowLens` count the cells in the first `k` rows.  This
+is `YoungDiagram.sum_range_rowLen_eq_card_filter_fst` with the truncation taken on the
+list of row lengths, the form in which partial sums enter the dominance order on partitions. -/
+theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
+    (μ.rowLens.take k).sum = (μ.cells.filter fun c => c.1 < k).card := by
+  rw [sum_take_rowLens, sum_range_rowLen_eq_card_filter_fst]
+
 /-- The first `r + 1` row lengths sum to the first `r` plus the length of row `r`. Past the last
 row both sides are the size of the diagram, so no bound on `r` is needed. -/
 theorem sum_take_succ_rowLens (μ : YoungDiagram) (r : ℕ) :
     (μ.rowLens.take (r + 1)).sum = (μ.rowLens.take r).sum + μ.rowLen r := by
-  rw [sum_take_rowLens_eq_card_filter_fst, sum_take_rowLens_eq_card_filter_fst,
-    ← sum_range_rowLen_eq_card_filter_fst, ← sum_range_rowLen_eq_card_filter_fst,
-    Finset.sum_range_succ]
+  simp only [sum_take_rowLens, Finset.sum_range_succ]
+
+/-- Two Young diagrams are equal exactly when, for every `k`, their first `k` rows have the same
+total length. -/
+theorem eq_iff_forall_sum_range_rowLen_eq {μ ν : YoungDiagram} :
+    μ = ν ↔ ∀ k, ∑ i ∈ Finset.range k, μ.rowLen i = ∑ i ∈ Finset.range k, ν.rowLen i := by
+  refine ⟨fun h _ => h ▸ rfl, fun h => rowLen_injective (funext fun k => ?_)⟩
+  have hk := h (k + 1)
+  rwa [Finset.sum_range_succ, Finset.sum_range_succ, h k, Nat.add_left_cancel_iff] at hk
+
+/-- Two Young diagrams are equal exactly when, for every `k`, their first `k` columns have the same
+total length. -/
+theorem eq_iff_forall_sum_range_colLen_eq {μ ν : YoungDiagram} :
+    μ = ν ↔ ∀ k, ∑ j ∈ Finset.range k, μ.colLen j = ∑ j ∈ Finset.range k, ν.colLen j := by
+  simp only [← rowLen_transpose, ← eq_iff_forall_sum_range_rowLen_eq, transpose_eq_iff]
 
 /-- The cells of a Young diagram lying in a fixed column and in one of the first `k` rows are the
 top `min k (colLen j)` cells of that column. -/
@@ -377,12 +461,14 @@ theorem card_filter_le_sum_take_rowLens {α : Type*} [Fintype α] (lam : YoungDi
 theorem rowLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (i : ℕ) : ν.rowLen i ≤ μ.rowLen i :=
   le_of_forall_lt fun _ hj => mem_iff_lt_rowLen.mp (h (mem_iff_lt_rowLen.mpr hj))
 
-/-- A Young diagram is contained in another as soon as each of its rows is shorter. -/
+/-- A Young diagram is contained in another as soon as each of its rows is no longer than the
+corresponding row of the other. -/
 theorem le_of_forall_rowLen_le {μ ν : YoungDiagram} (h : ∀ i, ν.rowLen i ≤ μ.rowLen i) : ν ≤ μ := by
   rintro ⟨i, j⟩ hc
   exact mem_iff_lt_rowLen.mpr ((mem_iff_lt_rowLen.mp hc).trans_le (h i))
 
-/-- Containment of Young diagrams is containment of rows. -/
+/-- One Young diagram is contained in another exactly when each of its rows is no longer than the
+corresponding row of the other. -/
 theorem le_iff_forall_rowLen_le {μ ν : YoungDiagram} : ν ≤ μ ↔ ∀ i, ν.rowLen i ≤ μ.rowLen i :=
   ⟨fun h => rowLen_le_of_le h, le_of_forall_rowLen_le⟩
 
@@ -391,10 +477,23 @@ theorem card_cells_sdiff {μ ν : YoungDiagram} (h : ν ≤ μ) :
     (μ.cells \ ν.cells).card = μ.card - ν.card :=
   Finset.card_sdiff_of_subset (cells_subset_iff.mpr h)
 
+/-- A sub-diagram with at least as many cells is the whole diagram. -/
+theorem eq_of_le_of_card_le {μ ν : YoungDiagram} (h : μ ≤ ν) (hc : ν.card ≤ μ.card) : μ = ν :=
+  YoungDiagram.ext (Finset.eq_of_subset_of_card_le (cells_subset_iff.mpr h) hc)
+
 /-- A column of a sub-diagram is no longer than the corresponding column. -/
 theorem colLen_le_of_le {μ ν : YoungDiagram} (h : ν ≤ μ) (j : ℕ) : ν.colLen j ≤ μ.colLen j := by
   rw [← rowLen_transpose, ← rowLen_transpose]
   exact rowLen_le_of_le (YoungDiagram.transpose_mono h) j
+
+/-- The cells of the skew diagram `μ / ν` number `∑ⱼ (μ'ⱼ - ν'ⱼ)`, summed over any range of
+columns covering `μ`. -/
+theorem sum_range_colLen_tsub_colLen {μ ν : YoungDiagram} (h : ν ≤ μ) {N : ℕ}
+    (hN : μ.rowLen 0 ≤ N) : ∑ j ∈ Finset.range N, (μ.colLen j - ν.colLen j) = μ.card - ν.card := by
+  have hμ := μ.sum_colLen_eq_card hN
+  have hν := ν.sum_colLen_eq_card ((rowLen_le_of_le h 0).trans hN)
+  rw [Fin.sum_univ_eq_sum_range] at hμ hν
+  rw [Finset.sum_tsub_distrib _ fun j _ ↦ colLen_le_of_le h j, hμ, hν]
 
 /-- A row of a Young diagram is at least `k` long exactly when it contains its first `k` cells. -/
 theorem le_rowLen_iff_forall_mem {ν : YoungDiagram} {i k : ℕ} :
@@ -437,6 +536,18 @@ theorem card_filter_colLen_eq_rowLen_sub (μ : YoungDiagram) (m : ℕ) :
     rw [mem_iff_lt_colLen] at h1' h2'
     have hc : μ.colLen c = m + 1 := by omega
     simpa only [Fin.val_mk] using hc
+
+open Finset in
+/-- Grouping a product over the columns of a Young diagram with fewer than `n` rows by column
+height:
+`∏ j : Fin (μ.rowLen 0), f (μ.colLen j) = ∏ p ∈ range n, f p ^ #{j | μ.colLen j = p}`. -/
+theorem prod_colLen_eq_prod_pow {M : Type*} [CommMonoid M] (μ : YoungDiagram) {n : ℕ}
+    (hμ : μ.colLen 0 < n) (f : ℕ → M) :
+    ∏ j : Fin (μ.rowLen 0), f (μ.colLen j) =
+      ∏ p ∈ range n, f p ^ #{j : Fin (μ.rowLen 0) | μ.colLen j = p} :=
+  (TauCeti.prod_pow_card_filter_eq_prod_comp (s := univ)
+    (g := fun j : Fin (μ.rowLen 0) ↦ μ.colLen j)
+    (fun j _ ↦ mem_range.mpr ((μ.colLen_anti 0 j (Nat.zero_le _)).trans_lt hμ)) f).symm
 
 open Finset in
 /-- **The columns of a Young diagram all have even length exactly when its rows come in equal
@@ -608,6 +719,11 @@ theorem cellContent_mk (i j : ℕ) : cellContent (i, j) = j - i := (rfl)
 theorem cellContent_swap (c : ℕ × ℕ) : cellContent c.swap = -cellContent c := by
   simp [cellContent_def]
 
+/-- Transposing a Young diagram negates the sum of the contents of its cells. -/
+theorem sum_cellContent_transpose (μ : YoungDiagram) :
+    ∑ c ∈ μ.transpose.cells, cellContent c = -∑ c ∈ μ.cells, cellContent c := by
+  simp only [sum_cells_transpose, cellContent_swap, Finset.sum_neg_distrib]
+
 /-- The product of `n + j - i` over the cells `(i, j)`, with subtraction in the natural numbers, is
 the product of `n` plus the content of the cell, taken in the ring. The factors agree when the
 diagram has at most `n` rows, and otherwise both products vanish. -/
@@ -633,6 +749,45 @@ theorem transposeCellsEquiv_apply (μ : YoungDiagram) (c : ↥μ.transpose.cells
 @[simp]
 theorem transposeCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
     μ.transposeCellsEquiv.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ :=
+  (rfl)
+
+/-- The cells of the skew shape `μ / ⊥` are the cells of `μ`. -/
+def sdiffBotCellsEquiv (μ : YoungDiagram) :
+    ↥(μ.cells \ (⊥ : YoungDiagram).cells) ≃ ↥μ.cells :=
+  Equiv.subtypeEquivRight fun _ => by simp
+
+-- This lemma and the next are not `@[simp]`: `YoungDiagram.cells_bot` rewrites the type of the
+-- skew cells, so their left-hand sides are not in simp normal form.
+/-- `YoungDiagram.sdiffBotCellsEquiv` keeps the coordinates of a cell. -/
+theorem sdiffBotCellsEquiv_apply (μ : YoungDiagram)
+    (c : ↥(μ.cells \ (⊥ : YoungDiagram).cells)) :
+    μ.sdiffBotCellsEquiv c = ⟨c, (Finset.mem_sdiff.mp c.property).1⟩ :=
+  (rfl)
+
+/-- The inverse of `YoungDiagram.sdiffBotCellsEquiv` keeps the coordinates of a cell. -/
+theorem sdiffBotCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
+    μ.sdiffBotCellsEquiv.symm c = ⟨c, by simp⟩ :=
+  (rfl)
+
+/-- The cells of `μ`, enumerated row by row: position `j` in row `i` is the cell `(i, j)`. -/
+def sigmaRowCellsEquiv (μ : YoungDiagram) :
+    (Σ i : Fin (μ.colLen 0), Fin (μ.rowLen i)) ≃ ↥μ.cells where
+  toFun x := ⟨(x.1, x.2), mem_iff_lt_rowLen.mpr x.2.isLt⟩
+  invFun c := ⟨⟨c.val.1, μ.lt_colLen_zero_of_mem c.property⟩,
+    ⟨c.val.2, mem_iff_lt_rowLen.mp c.property⟩⟩
+
+/-- Position `j` in row `i` is the cell `(i, j)`. -/
+@[simp]
+theorem sigmaRowCellsEquiv_apply (μ : YoungDiagram)
+    (x : Σ i : Fin (μ.colLen 0), Fin (μ.rowLen i)) :
+    μ.sigmaRowCellsEquiv x = ⟨(x.1, x.2), mem_iff_lt_rowLen.mpr x.2.isLt⟩ :=
+  (rfl)
+
+/-- The cell `(i, j)` is at position `j` in row `i`. -/
+@[simp]
+theorem sigmaRowCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
+    μ.sigmaRowCellsEquiv.symm c = ⟨⟨c.val.1, μ.lt_colLen_zero_of_mem c.property⟩,
+      ⟨c.val.2, mem_iff_lt_rowLen.mp c.property⟩⟩ :=
   (rfl)
 
 /-- The Young diagram obtained by removing the first `q` rows of `μ`. -/
@@ -693,6 +848,23 @@ theorem colLen_dropRows (μ : YoungDiagram) (q j : ℕ) :
 theorem colLen_dropRows_le {μ : YoungDiagram} {q j n : ℕ} (h : μ.colLen j ≤ q + n) :
     (μ.dropRows q).colLen j ≤ n := by
   rw [colLen_dropRows]; omega
+
+/-- The cells of a Young diagram are those of its first `q` rows and those of the diagram below
+them. -/
+theorem card_eq_sum_range_rowLen_add_card_dropRows (μ : YoungDiagram) (q : ℕ) :
+    μ.card = ∑ i ∈ Finset.range q, μ.rowLen i + (μ.dropRows q).card := by
+  rw [μ.card_eq_sum_range_rowLen (Nat.le_add_left _ q),
+    (μ.dropRows q).card_eq_sum_range_rowLen (colLen_dropRows_le (Nat.le_add_left _ q)),
+    Finset.sum_range_add]
+  simp only [rowLen_dropRows]
+
+/-- Two Young diagrams with the same first row and the same diagram below it are equal. -/
+theorem eq_of_rowLen_zero_eq_of_dropRows_one_eq {μ ν : YoungDiagram}
+    (h₀ : μ.rowLen 0 = ν.rowLen 0) (h : μ.dropRows 1 = ν.dropRows 1) : μ = ν := by
+  refine rowLen_injective (funext fun i ↦ ?_)
+  cases i with
+  | zero => exact h₀
+  | succ i => simpa [Nat.add_comm] using congrArg (rowLen · i) h
 
 /-- The skew cells of `outer / inner` are convex for the product order: if a cell `c₁` outside
 `inner` lies weakly above and to the left of a cell `c₂` of `outer`, then both are skew cells. -/

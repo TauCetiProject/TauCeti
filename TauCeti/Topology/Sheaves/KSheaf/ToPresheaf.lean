@@ -40,11 +40,10 @@ The main theorem is that on a Hausdorff space the presheaf of a K-sheaf of types
 (`TopCat.KPresheaf.IsKSheaf.isSheaf_toPresheaf_types`). The key step is a gluing statement for
 compact sets: if `U` is a family of open sets covering a compact set `K`, an element of `F(K)` is
 the same thing as a compatible family of elements of `F(L)` for the compact sets `L ⊆ K` contained
-in a single member of `U` (`TopCat.KPresheaf.IsKSheaf.existsUnique_forall_map_eq_types`). Indeed,
-`K` is covered by finitely many members of `U`, and in a Hausdorff space it is then covered by
-finitely many compact sets, each inside one of these members (`IsCompact.finite_compact_cover`);
-finite gluing along compact sets (`TopCat.KPresheaf.eq_of_forall_map_eq_of_finset` and
-`TopCat.KPresheaf.exists_forall_map_eq_of_finset`) concludes.
+in a single member of `U` (`TopCat.KPresheaf.IsKSheaf.existsUnique_forall_map_eq_types`). This is
+the case of the compact sets inside a single member of `U` of locality and gluing along compact
+sets (`TopCat.KPresheaf.eq_of_forall_map_eq_of_forall_mem_nhds` and
+`TopCat.KPresheaf.existsUnique_forall_map_eq_of_forall_mem_nhds`), which reduce to finite gluing.
 
 Taking presheaves commutes with every functor preserving limits
 (`TopCat.KPresheaf.toPresheafCompIso`), and on a locally compact Hausdorff space a functor
@@ -236,10 +235,10 @@ theorem IsKSheaf.eq_of_forall_map_eq_types (hF : F.IsKSheaf) {K : Compacts X}
     (hK : (K : Set X) ⊆ ⋃ i, (U i : Set X)) {y y' : F.obj (op K)}
     (h : ∀ (L : Compacts X) (hLK : L ≤ K), (∃ i, (L : Set X) ⊆ U i) →
       F.map (opHomOfLE hLK) y = F.map (opHomOfLE hLK) y') :
-    y = y' := by
-  obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
-  exact eq_of_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L t hKL
-    fun i _ M hM hMi ↦ h M hM ⟨i, (SetLike.coe_subset_coe.2 hMi).trans (hLU i)⟩
+    y = y' :=
+  eq_of_forall_map_eq_of_forall_mem_nhds hF.nonempty_isTerminal hF.isPullback
+    (fun _ hx ↦ Compacts.exists_mem_nhds_forall_exists_subset <|
+      (Set.mem_iUnion.1 (hK hx)).imp fun i hi ↦ (U i).isOpen.mem_nhds hi) h
 
 /-- **Gluing on compact sets.** Let `F` be a K-sheaf of types on a Hausdorff space, let `U` be a
 family of open sets and let `K` be a compact set covered by `U`. A family of elements of the values
@@ -251,23 +250,12 @@ theorem IsKSheaf.existsUnique_forall_map_eq_types (hF : F.IsKSheaf)
       (h : M ≤ L), F.map (opHomOfLE h) (x L hL) = x M hM)
     {K : Compacts X} (hK : (K : Set X) ⊆ ⋃ i, (U i : Set X)) :
     ∃! y : F.obj (op K), ∀ (L : Compacts X) (h : L ≤ K) (hL : ∃ i, (L : Set X) ⊆ U i),
-      F.map (opHomOfLE h) y = x L hL := by
-  obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
-  have hLU' (i : ι) (M : Compacts X) (hM : M ≤ L i) : ∃ i, (M : Set X) ⊆ U i :=
-    ⟨i, (SetLike.coe_subset_coe.2 hM).trans (hLU i)⟩
-  obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L
-    (fun i ↦ x (L i) (hLU' i _ le_rfl))
-    (fun i j M hi hj ↦ (hx _ _ _ (hLU' i M hi) hi).trans (hx _ _ _ _ hj).symm) t hKL
-  -- `y` restricts to `x M` on every compact `M ⊆ K` in a member of `U`, as both sides restrict to
-  -- the values of `x` on the compact subsets of `M` in a single `L i`.
-  have hyx (M : Compacts X) (hM : M ≤ K) (hMU : ∃ i, (M : Set X) ⊆ U i) :
-      F.map (opHomOfLE hM) y = x M hMU :=
-    eq_of_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L t (hM.trans hKL)
-      fun i hi N hN hNi ↦ by
-        rw [map_opHomOfLE_comp_map_opHomOfLE_apply, hy i hi N _ hNi, hx _ _ _ (hLU' i N hNi),
-          hx _ _ _ (hLU' i N hNi)]
-  exact ⟨y, hyx, fun y' hy' ↦ hF.eq_of_forall_map_eq_types U hK fun M h hM ↦
-    (hy' M h hM).trans (hyx M h hM).symm⟩
+      F.map (opHomOfLE h) y = x L hL :=
+  existsUnique_forall_map_eq_of_forall_mem_nhds hF.nonempty_isTerminal hF.isPullback
+    (fun _ hx ↦ Compacts.exists_mem_nhds_forall_exists_subset <|
+      (Set.mem_iUnion.1 (hK hx)).imp fun i hi ↦ (U i).isOpen.mem_nhds hi)
+    (fun _ _ h ⟨i, hi⟩ ↦ ⟨i, (SetLike.coe_subset_coe.2 h).trans hi⟩) (fun L _ hL ↦ x L hL)
+    fun L M _ hL h ↦ hx L M hL _ h
 
 /-- On a Hausdorff space, the presheaf of a K-sheaf of types is a sheaf. -/
 theorem IsKSheaf.isSheaf_toPresheaf_types (hF : F.IsKSheaf) : F.toPresheaf.IsSheaf := by

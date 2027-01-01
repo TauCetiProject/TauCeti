@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.CanonicalMap
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Corestrict
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Basic
 
 /-!
 # The canonical map of a closed subgroup is a Galois map
@@ -24,6 +24,8 @@ coaction, its coinvariants and its Galois map with the constructions for the Hop
 * `TauCeti.HopfIdeal.coinvariants_corestrict_regular`: its coinvariants are the coinvariants of `I`.
 * `TauCeti.HopfIdeal.galoisMap_corestrict_eq_canonicalMap`: its Galois map is the canonical map of
   `I`.
+* `TauCeti.HopfIdeal.surjective_galoisMap_corestrict`: its Galois map over `R` is surjective, that
+  is, the action is free.
 
 ## References
 
@@ -80,5 +82,17 @@ theorem galoisMap_corestrict_eq_canonicalMap :
     (I.coinvariantCoaction_apply h)
   exact Algebra.TensorProduct.ext' fun a b ↦ by
     rw [ComoduleAlgebra.galoisMap_tmul, canonicalMap_tmul, hcoact]
+
+/-- **The action of a closed subgroup by right translation is free**: the Galois map over `R` is
+surjective, because `G × N → G × G`, `(g, n) ↦ (g, g n)`, is a closed immersion. -/
+theorem surjective_galoisMap_corestrict :
+    letI := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+    Function.Surjective (ComoduleAlgebra.galoisMap R fun r ↦
+      (ComoduleAlgebra.coinvariants R (H ⧸ I.toIdeal) H).algebraMap_mem r) := by
+  let := ComoduleAlgebra.Corestrict (A := H) (Bialgebra.Quotient.mkBialgHom (R := R) I.toIdeal)
+  refine ComoduleAlgebra.surjective_galoisMap_of_surjective_galoisMap
+    I.algebraMap_mem_coinvariants_corestrict ?_
+  rw [I.galoisMap_corestrict_eq_canonicalMap]
+  exact I.canonicalMap_surjective
 
 end TauCeti.HopfIdeal

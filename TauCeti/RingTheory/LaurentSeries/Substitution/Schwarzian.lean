@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.Derivation.Schwarzian
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Form
 public import TauCeti.RingTheory.PowerSeries.Basic
 
+import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+
 /-!
 # The Schwarzian of a formal coordinate
 
@@ -29,8 +31,12 @@ differentials: `{φ ∘ ψ, X} = {φ, X}(ψ) (ψ')² + {ψ, X}`.
 ## Main results
 
 * `TauCeti.FormalCoordinate.schwarzian_eq`: the formula in terms of the derivatives of `φ`.
+* `TauCeti.FormalCoordinate.schwarzian_relativeLaurentSeriesDerivation`: the Schwarzian computed
+  with the derivation `d/dX` over a base ring of the coefficients.
 * `TauCeti.FormalCoordinate.schwarzian_mul`, `TauCeti.FormalCoordinate.schwarzian_inv`: the
   Schwarzians of a composite and of an inverse.
+* `TauCeti.FormalCoordinate.schwarzian_eq_zero_of_three_eq_zero`: the Schwarzian vanishes in
+  characteristic three.
 * `TauCeti.FormalCoordinate.schwarzian_infinitesimal`: the Schwarzian of `X + e a`, `e² = 0`, is
   `e a'''`.
 
@@ -55,6 +61,21 @@ noncomputable def schwarzian (φ : FormalCoordinate R) : R⸨X⸩ :=
 
 theorem schwarzian_def (φ : FormalCoordinate R) :
     φ.schwarzian = (laurentSeriesAlgebraDerivation R).schwarzian φ.derivativeUnit := (rfl)
+
+section RestrictScalars
+
+-- The coefficientwise `k`-algebra structure on Laurent series, as in `CommAlgCat.laurentSeries`.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+/-- The Schwarzian may be computed with the relative derivation `d/dX` over a base ring `k` of the
+coefficients. -/
+@[simp]
+theorem schwarzian_relativeLaurentSeriesDerivation (k : Type*) [CommRing k] [Algebra k R]
+    (φ : FormalCoordinate R) :
+    (relativeLaurentSeriesDerivation k R).schwarzian φ.derivativeUnit = φ.schwarzian := by
+  simp [schwarzian_def, Derivation.schwarzian_def]
+
+end RestrictScalars
 
 /-- The Schwarzian in terms of the first three derivatives of `φ`. -/
 theorem schwarzian_eq (φ : FormalCoordinate R) :
@@ -81,7 +102,7 @@ theorem schwarzian_mul (φ ψ : FormalCoordinate R) :
     ext1
     simp [derivativeUnit_mul]
   rw [schwarzian_def, hu, Derivation.schwarzian_map_mul (laurentSeriesAlgebraDerivation R) _
-      (fun f ↦ by rw [RingHom.coe_coe, ψ.laurentSeriesAlgebraDerivation_substAlgEquiv]),
+      ψ.laurentSeriesAlgebraDerivation_ringHom_substAlgEquiv,
     RingHom.coe_coe, ← schwarzian_def, ← schwarzian_def, LaurentSeries.substFormEquiv_apply,
     zpow_ofNat, Units.val_pow_eq_pow_val, mul_comm]
 
@@ -95,12 +116,9 @@ theorem schwarzian_inv (φ : FormalCoordinate R) :
 theorem schwarzian_eq_coe (φ : FormalCoordinate R) {u : R⟦X⟧ˣ}
     (hu : (u : R⟦X⟧) = d⁄dX φ.toPowerSeries) :
     φ.schwarzian = ((d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).schwarzian u : R⟦X⟧) := by
-  have h : φ.derivativeUnit = Units.map (ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) u :=
-    Units.ext <| by simp [hu, PowerSeries.coe_derivative]
-  rw [schwarzian_def, h]
+  rw [schwarzian_def, φ.derivativeUnit_eq_map hu]
   exact ((d⁄dX : Derivation R R⟦X⟧ R⟦X⟧).map_schwarzian (laurentSeriesAlgebraDerivation R)
-    (fun f ↦ by
-      rw [laurentSeriesAlgebraDerivation_apply, PowerSeries.coe_derivative]) u).symm
+    (fun f ↦ (laurentSeriesAlgebraDerivation_ofPowerSeries f).symm) u).symm
 
 /-- The Schwarzian of a formal coordinate is a power series. -/
 theorem schwarzian_mem_range (φ : FormalCoordinate R) :
@@ -113,9 +131,7 @@ theorem mapRingHom_schwarzian {S : Type*} [CommRing S] [Invertible (2 : S)] (σ 
     mapRingHom σ φ.schwarzian = (map σ φ).schwarzian := by
   rw [schwarzian_def, schwarzian_def, ← map_derivativeUnit, RingHom.toMonoidHom_eq_coe]
   exact (laurentSeriesAlgebraDerivation R).map_schwarzian (laurentSeriesAlgebraDerivation S)
-    (fun f ↦ by
-      rw [laurentSeriesAlgebraDerivation_apply, laurentSeriesAlgebraDerivation_apply,
-        _root_.LaurentSeries.derivative_mapRingHom]) φ.derivativeUnit
+    (mapRingHom_laurentSeriesAlgebraDerivation σ) φ.derivativeUnit
 
 /-- The Schwarzian of the linear coordinate `a X` vanishes. -/
 @[simp]
@@ -124,6 +140,19 @@ theorem schwarzian_homothety (a : Rˣ) : (homothety a).schwarzian = 0 := by
   rw [laurentSeriesAlgebraDerivation_apply, val_derivativeUnit, ← PowerSeries.coe_derivative,
     ← PowerSeries.coe_derivative, toPowerSeries_homothety]
   simp
+
+/-- In characteristic three every Schwarzian vanishes: a third derivative is divisible by `6`. -/
+theorem schwarzian_eq_zero_of_three_eq_zero (h3 : (3 : R) = 0) (φ : FormalCoordinate R) :
+    φ.schwarzian = 0 := by
+  have h : (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)^[3] φ.toPowerSeries = 0 := by
+    have h6 : ((Nat.factorial 3 : ℕ) : R) = 0 := by
+      rw [show Nat.factorial 3 = 2 * 3 by decide, Nat.cast_mul, Nat.cast_ofNat (n := 3), h3,
+        mul_zero]
+    rw [← PowerSeries.factorial_smul_hasseDeriv, ← Nat.cast_smul_eq_nsmul R, h6, zero_smul]
+  rw [schwarzian_eq, h3, zero_mul, map_zero, zero_mul, sub_zero]
+  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq,
+    ← PowerSeries.coe_derivative] at h ⊢
+  rw [h, PowerSeries.coe_zero, mul_zero]
 
 /-- The Schwarzian of the infinitesimal coordinate change `X + e a`, `e² = 0`, is `e a'''`. -/
 @[simp]

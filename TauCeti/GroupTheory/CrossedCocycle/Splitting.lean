@@ -43,7 +43,10 @@ cocycle with values in the dual group `H^∨`.
 * `TauCeti.CrossedCocycle.semidirectHomEquiv_smul` and
   `TauCeti.CrossedCocycle.semidirectHomEquiv_symm_smul`: equivariance in both directions.
 * `TauCeti.CrossedCocycle.semidirectLift_smul_apply`: conjugation evaluated at a group element.
-* `TauCeti.CrossedCocycle.toSemidirectHom_map`: the lift of a transformed cocycle.
+* `TauCeti.CrossedCocycle.toSemidirectHom_map` and `TauCeti.CrossedCocycle.toSplitting_map`: the
+  lift and the splitting of a transformed cocycle.
+* `TauCeti.CrossedCocycle.smul_eq_iff_of_closure_eq_top`: gauge equivalence can be checked on a
+  set that generates the acting group.
 * `TauCeti.CrossedCocycle.ext_of_closure_eq_top`: crossed cocycles are determined by their
   values on a generating set.
 * `TauCeti.CrossedCocycle.forall_mem_normalClosure_iff`: for a set that acts trivially, a crossed
@@ -83,6 +86,10 @@ def toSemidirectHom (c : CrossedCocycle (β.comp η)) : Γ →* H ⋊[β] Q wher
   toFun γ := ⟨c γ, η γ⟩
   map_one' := by ext <;> simp
   map_mul' γ δ := by ext <;> simp [c.apply_mul]
+
+theorem toSemidirectHom_apply (c : CrossedCocycle (β.comp η)) (γ : Γ) :
+    c.toSemidirectHom γ = ⟨c γ, η γ⟩ :=
+  (rfl)
 
 @[simp]
 theorem left_toSemidirectHom (c : CrossedCocycle (β.comp η)) (γ : Γ) :
@@ -216,6 +223,14 @@ theorem ext_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
   · simpa only [left_toSemidirectHom] using h s hs
   · simp only [right_toSemidirectHom]
 
+/-- A gauge transformation carries the crossed cocycle `c` to `c'` if and only if it does so for
+the values on a generating set. -/
+theorem smul_eq_iff_of_closure_eq_top {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} {S : Set Γ}
+    (hS : Subgroup.closure S = ⊤) (h : H) (c c' : CrossedCocycle α) :
+    h • c = c' ↔ ∀ γ ∈ S, h * c γ * (α γ h)⁻¹ = c' γ :=
+  ⟨fun hc γ _ ↦ by rw [← hc, smul_apply],
+    fun hc ↦ ext_of_closure_eq_top hS fun γ hγ ↦ (smul_apply h c γ).trans (hc γ hγ)⟩
+
 /-- **A crossed cocycle is trivial on a normal closure** if the generating set acts trivially and
 the cocycle has the value `1` at each element of the generating set. -/
 theorem forall_mem_normalClosure_iff {Γ : Type*} [Group Γ] {α : Γ →* MulAut H}
@@ -259,6 +274,13 @@ theorem toSplitting_one : (1 : CrossedCocycle α).toSplitting = inr_splitting α
 theorem toSplitting_smul (h : H) (c : CrossedCocycle α) (γ : Γ) :
     (h • c).toSplitting γ = inl h * c.toSplitting γ * (inl h)⁻¹ :=
   toSemidirectHom_smul (β := α) (η := MonoidHom.id Γ) h c γ
+
+/-- The splitting construction commutes with equivariant change of coefficient groups. -/
+theorem toSplitting_map {H' : Type*} [Group H'] {α' : Γ →* MulAut H'} (f : H →* H')
+    (hf : ∀ γ h, f (α γ h) = α' γ (f h)) (c : CrossedCocycle α) (γ : Γ) :
+    (c.map f hf).toSplitting γ =
+      SemidirectProduct.map f (.id Γ) (fun γ ↦ MonoidHom.ext (hf γ)) (c.toSplitting γ) := by
+  ext <;> simp [toSplitting_apply]
 
 end Splitting
 

@@ -59,11 +59,16 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
   `(u ^ n - v ^ n) * H(u, ζ * v) = H(u, v) * (u - v) ^ n`.
 * `TauCeti.cyclicDilogHomogenized_ne_zero`, `TauCeti.cyclicDilog_ne_zero`: when `ζ ^ n = 1` in a
   ring without zero divisors, `H(u, v) ≠ 0` for `u ^ n ≠ v ^ n`, and `D_ζ(x) ≠ 0` for `x ^ n ≠ 1`.
+* `IsPrimitiveRoot.one_sub_pow_mul_cyclicDilog_mul`: for a primitive `n`-th root `ζ` and `0 < n`,
+  `(1 - x ^ n) * D_ζ(ζ * x) = D_ζ(x) * (1 - x) ^ n`.
 * `TauCeti.cyclicDilog_quasiPeriodicity`: for a primitive `n`-th root `ζ` and every `s`,
   `(1 - x ^ n) ^ s * D_ζ(ζ ^ s * x) = D_ζ(x) * (∏ k ∈ Finset.range s, (1 - ζ ^ k * x)) ^ n`.
 * `TauCeti.cyclicDilog_mul_prod_sub_pow_pow`, `TauCeti.cyclicDilog_mul_cyclicDilog_inv`: the
   inversion law, with denominators cleared and over a field.
 * `TauCeti.exists_cyclicDilog_pow_eq_mul_pow`: changing the root of unity `ζ` to `ζ ^ a`.
+* `TauCeti.exists_cyclicDilog_mul_eq_mul_pow`: in a domain, if `ζ ^ m` is a primitive `k`-th root of
+  unity with `0 < k`, then modulo `m`-th powers the cyclic dilogarithm of order `m * k` at `(ζ, x)`
+  is the one of order `m` at `(ζ ^ k, x ^ k)`.
 * `TauCeti.cyclicDilog_one_ne_zero`: `D_ζ(1) ≠ 0` for a primitive `n`-th root of unity `ζ`;
   `TauCeti.cyclicDilog_one_eq_zero`: `D_ζ(1) = 0` at the other `n`-th roots of unity, for `0 < n`.
 * `TauCeti.cyclicDilog_one_sq`: the signed value of `D_ζ(1) ^ 2`, at every order `n`.
@@ -76,7 +81,7 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
 
 * F. Calegari, S. Garoufalidis and D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
   conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023); arXiv:1712.04887v3, equation (8), and §2.2,
-  Lemma 2.4 with equations (21) and (23).
+  Lemma 2.4 with equations (21) and (23); the distribution law is in the proof of Lemma 2.7.
 -/
 
 public section
@@ -281,6 +286,13 @@ theorem _root_.IsPrimitiveRoot.pow_sub_pow_mul_cyclicDilogHomogenized_mul [IsDom
   rw [cyclicDilogHomogenized_eq_prod, cyclicDilogHomogenized_eq_prod, ← h, mul_comm]
   simp only [pow_succ, mul_assoc]
 
+/-- **One step of the quasi-periodicity of the cyclic dilogarithm.** For `0 < n` and a primitive
+`n`-th root of unity `ζ` in a domain, `(1 - x ^ n) * D_ζ(ζ * x) = D_ζ(x) * (1 - x) ^ n`. -/
+theorem _root_.IsPrimitiveRoot.one_sub_pow_mul_cyclicDilog_mul [IsDomain R]
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) (x : R) :
+    (1 - x ^ n) * cyclicDilog n ζ (ζ * x) = cyclicDilog n ζ x * (1 - x) ^ n := by
+  simpa using hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 x
+
 /-- **Quasi-periodicity of the cyclic dilogarithm.** For a primitive `n`-th root of unity `ζ` in a
 domain and every `s`, `(1 - x ^ n) ^ s * D_ζ(ζ ^ s * x) = D_ζ(x) * (∏ k < s, (1 - ζ ^ k * x)) ^ n`.
 The identity has no denominators, so it also holds where `x ^ n = 1`. -/
@@ -291,9 +303,8 @@ theorem cyclicDilog_quasiPeriodicity [IsDomain R] (hζ : IsPrimitiveRoot ζ n) (
   induction s with
   | zero => simp
   | succ s ih =>
-    have h := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 (ζ ^ s * x)
-    rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow,
-      pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, ← mul_assoc, ← pow_succ'] at h
+    have h := hζ.one_sub_pow_mul_cyclicDilog_mul hn (ζ ^ s * x)
+    rw [pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, ← mul_assoc, ← pow_succ'] at h
     calc (1 - x ^ n) ^ (s + 1) * cyclicDilog n ζ (ζ ^ (s + 1) * x)
         = (1 - x ^ n) ^ s * ((1 - x ^ n) * cyclicDilog n ζ (ζ ^ (s + 1) * x)) := by ring
       _ = (1 - x ^ n) ^ s * cyclicDilog n ζ (ζ ^ s * x) * (1 - ζ ^ s * x) ^ n := by
@@ -388,6 +399,25 @@ theorem exists_cyclicDilog_pow_eq_mul_pow (hζ : ζ ^ n = 1) {a b : ℕ} (hab : 
       conv_lhs => rw [← Nat.mod_add_div (k * a % n * b) n, hmod hab (mem_range.mp hk)]
     conv_rhs => rw [← pow_eq_pow_mod _ hζ, ← pow_mul, hexp, pow_add, pow_mul]
     ring
+
+/-- **Distribution of the cyclic dilogarithm.** If `ζ ^ m` is a primitive `k`-th root of unity in a
+domain, with `0 < k`, then modulo `m`-th powers the cyclic dilogarithm of order `m * k` at `(ζ, x)`
+is the one of order `m` at `(ζ ^ k, x ^ k)`. For `0 < m` this applies to every primitive
+`(m * k)`-th root of unity `ζ`. -/
+theorem exists_cyclicDilog_mul_eq_mul_pow [IsDomain R] {m k : ℕ} (hk : 0 < k)
+    (hζ : IsPrimitiveRoot (ζ ^ m) k) (x : R) :
+    ∃ v : R, cyclicDilog (m * k) ζ x = cyclicDilog m (ζ ^ k) (x ^ k) * v ^ m := by
+  -- The factor at `m * j + i` has exponent `i` up to a multiple of `m`, and for fixed `i` the
+  -- factors multiply to `1 - (ζ ^ k) ^ i * x ^ k`.
+  have hfac (i : ℕ) : 1 - (ζ ^ k) ^ i * x ^ k = ∏ j ∈ range k, (1 - ζ ^ (m * j + i) * x) := by
+    rw [pow_right_comm, ← mul_pow, ← hζ.prod_one_sub_pow_mul hk]
+    exact prod_congr rfl fun j _ ↦ by rw [pow_add, pow_mul, mul_assoc]
+  refine ⟨∏ j ∈ range k, ∏ i ∈ range m, (1 - ζ ^ (m * j + i) * x) ^ j, ?_⟩
+  simp only [cyclicDilog_eq_prod, prod_range_mul_eq_prod_prod, hfac, ← prod_pow]
+  rw [prod_comm (s := range m), ← prod_mul_distrib]
+  refine prod_congr rfl fun j _ ↦ ?_
+  rw [← prod_mul_distrib]
+  exact prod_congr rfl fun i _ ↦ by rw [← pow_mul, ← pow_add, mul_comm j m, add_comm]
 
 /-- `D_ζ(1)` does not vanish at a primitive `n`-th root of unity `ζ` in a domain. -/
 theorem cyclicDilog_one_ne_zero [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :

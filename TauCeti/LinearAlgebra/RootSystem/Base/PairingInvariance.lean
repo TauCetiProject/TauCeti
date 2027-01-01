@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Bases under pairing-preserving bijections of root indices
@@ -24,6 +25,7 @@ required, and neither the roots nor the coroots need span them.
 
 ## Main results
 
+* `RootPairing.Base.isPos_mapOfPairingIn_iff`: the bijection preserves positivity of roots.
 * `TauCeti.HasCartanType.mapOfPairingIn`: the image has the same Cartan type.
 
 ## References
@@ -62,6 +64,15 @@ noncomputable def Base.mapOfPairingIn : P₂.Base where
 theorem Base.support_mapOfPairingIn :
     (b.mapOfPairingIn e he).support = b.support.map e.toEmbedding :=
   (rfl)
+
+/-- A pairing-preserving bijection preserves and reflects positivity of roots, for a base and its
+image. -/
+@[simp]
+theorem Base.isPos_mapOfPairingIn_iff (i : ι) :
+    (b.mapOfPairingIn e he).IsPos (e i) ↔ b.IsPos i := by
+  rw [Base.isPos_iff_root_mem_closure, Base.isPos_iff_root_mem_closure,
+    Base.support_mapOfPairingIn, Finset.coe_map, Equiv.coe_toEmbedding]
+  simpa using linearCombination_root_mem_closure_iff_of_pairingIn e he (z := .single i 1)
 
 /-- The image of a base under a pairing-preserving bijection has the same Cartan type. -/
 theorem _root_.TauCeti.HasCartanType.mapOfPairingIn {b : P.Base} {t : TauCeti.DynkinType}

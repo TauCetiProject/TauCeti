@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Limits
+public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
+public import TauCeti.Topology.Spectral.WLocal.Basic
+import TauCeti.AlgebraicGeometry.Limits.Sigma
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
 
 /-!
 # Covers from locally constant labels
@@ -15,13 +19,19 @@ The fibres of a locally constant function on a scheme are open and closed subsch
 is their coproduct (`LocallyConstant.isIso_sigmaDesc_fiberClopens`), under which the inclusion of
 the fibre over `a` is the `a`-th coprojection (`LocallyConstant.ι_inv_sigmaDesc_fiberClopens`).
 The open immersion of the fibre over `a` has range `φ⁻¹(a)`
-(`LocallyConstant.range_ι_fiberClopens`).
+(`LocallyConstant.range_ι_fiberClopens`). Hence a locally constant function `φ : X → α` and a
+morphism `g : X ⟶ Y` give a morphism from `X` to a coproduct of copies of `Y` indexed by `α`
+(`LocallyConstant.toSigma`), which is an open immersion or quasi-compact if `g` is.
 
 The fibres of a locally constant function on an affine scheme are affine clopen subschemes.
 Any small injective family of labels containing its image gives a coproduct of fibre spectra
 isomorphic to the original affine scheme. Labels with empty fibres give empty summands.
 This construction applies
 before choosing modules or quotients on the components.
+
+When the target has split open covers, these fibre decompositions glue local sections of a
+scheme morphism into a global section
+(`AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit`).
 
 ## References
 
@@ -94,6 +104,57 @@ theorem ι_inv_sigmaDesc_fiberClopens (a : α) :
       Sigma.ι (fun a ↦ Scheme.Opens.toScheme (φ.fiberClopens a).toOpens) a := by
   rw [IsIso.comp_inv_eq, Sigma.ι_comp_desc]
 
+variable {Y : Scheme.{u}} (g : X ⟶ Y)
+
+/-- The morphism from `X` to the coproduct of copies of `Y` indexed by `α` which sends the fibre
+`φ⁻¹(a)` into the `a`-th copy of `Y` by `g`. -/
+noncomputable def toSigma : X ⟶ ∐ fun _ : α ↦ Y :=
+  inv (Sigma.desc fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens) ≫
+    Limits.Sigma.map fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g
+
+/-- On the fibre `φ⁻¹(a)`, the morphism `φ.toSigma g` is `g` followed by the `a`-th coprojection. -/
+@[reassoc (attr := simp)]
+theorem ι_toSigma (a : α) :
+    Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ φ.toSigma g =
+      Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g ≫ Sigma.ι (fun _ : α ↦ Y) a := by
+  rw [toSigma, ι_inv_sigmaDesc_fiberClopens_assoc, Sigma.ι_map, Category.assoc]
+
+/-- Folding the copies of `Y` together turns `φ.toSigma g` into `g`. -/
+@[reassoc (attr := simp)]
+theorem toSigma_sigmaDesc : φ.toSigma g ≫ Sigma.desc (fun _ ↦ 𝟙 Y) = g := by
+  rw [toSigma, Category.assoc, IsIso.inv_comp_eq]
+  ext a : 1
+  simp
+
+/-- The morphism `φ.toSigma g` sends a point `x` into the copy of `Y` indexed by `φ x`. -/
+@[simp]
+theorem sigmaIndex_toSigma (x : X) :
+    TauCeti.AlgebraicGeometry.sigmaIndex (fun _ : α ↦ Y) (φ.toSigma g x) = φ x := by
+  generalize ha : φ x = a
+  obtain ⟨y, rfl⟩ := (φ.mem_range_ι_fiberClopens a).mpr ha
+  rw [← Scheme.Hom.comp_apply, ι_toSigma, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  exact TauCeti.AlgebraicGeometry.sigmaIndex_ι _ _ _
+
+/-- If `g` is an open immersion, so is `φ.toSigma g`: on each fibre of `φ` it is `g` followed by a
+coprojection. -/
+instance isOpenImmersion_toSigma [IsOpenImmersion g] : IsOpenImmersion (φ.toSigma g) := by
+  have : IsOpenImmersion
+      (Limits.Sigma.map fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g) :=
+    (IsZariskiLocalAtTarget.sigmaMap_iff _ @IsOpenImmersion).2 fun _ ↦ inferInstance
+  rw [toSigma]
+  infer_instance
+
+/-- If `g` is quasi-compact, so is `φ.toSigma g`: on each fibre of `φ`, which is closed, it is `g`
+followed by a coprojection. -/
+instance quasiCompact_toSigma [QuasiCompact g] : QuasiCompact (φ.toSigma g) := by
+  have (a : α) : IsClosedImmersion (Scheme.Opens.ι (φ.fiberClopens a).toOpens) :=
+    (Scheme.Opens.isClosedImmersion_ι_iff _).mpr (φ.fiberClopens a).isClosed
+  have : QuasiCompact
+      (Limits.Sigma.map fun a ↦ Scheme.Opens.ι (φ.fiberClopens a).toOpens ≫ g) :=
+    (IsZariskiLocalAtTarget.sigmaMap_iff _ @QuasiCompact).2 fun _ ↦ inferInstance
+  rw [toSigma]
+  infer_instance
+
 end Scheme
 
 variable {A : Type u} [CommRing A] {α : Type v}
@@ -164,3 +225,28 @@ theorem isIso_specCover (hs : Set.range f ⊆ Set.range e) : IsIso (f.specCover 
     exact hij (e.injective (hi.symm.trans hj))
 
 end LocallyConstant
+
+/-- A morphism with a section on an open neighbourhood of every point of the target admits a
+global section whenever the target has split open covers. -/
+theorem AlgebraicGeometry.Scheme.Hom.exists_section_of_openCoversSplit
+    {X Z : Scheme.{u}} (f : Z ⟶ X)
+    (hX : TauCeti.OpenCoversSplit X)
+    (hlocal : ∀ x : X, ∃ (U : X.Opens) (s : U.toScheme ⟶ Z), x ∈ U ∧ s ≫ f = U.ι) :
+    ∃ s : X ⟶ Z, s ≫ f = 𝟙 X := by
+  choose U s hx hs using hlocal
+  have hcov : ⋃ i, (U i : Set X) = Set.univ :=
+    Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.mpr ⟨x, hx x⟩
+  obtain ⟨g, hg, hgc⟩ := hX.exists_isLocallyConstant_index (fun i ↦ (U i).isOpen) hcov
+  let φ : LocallyConstant X X := ⟨g, hgc⟩
+  have hle (i : X) : (φ.fiberClopens i).toOpens ≤ U i := fun x hx ↦ by
+    have hgi : g x = i := LocallyConstant.mem_fiberClopens.mp
+      (TopologicalSpace.Clopens.mem_toOpens_iff.mp hx)
+    exact hgi ▸ hg x
+  let piece (i : X) := X.homOfLE (hle i) ≫ s i
+  refine ⟨inv (Sigma.desc fun i : X ↦ Scheme.Opens.ι (φ.fiberClopens i).toOpens) ≫
+    Sigma.desc piece, ?_⟩
+  rw [Category.assoc, IsIso.inv_comp_eq]
+  apply Sigma.hom_ext
+  intro i
+  simp only [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc, Category.comp_id, piece,
+    Category.assoc, hs, Scheme.homOfLE_ι]

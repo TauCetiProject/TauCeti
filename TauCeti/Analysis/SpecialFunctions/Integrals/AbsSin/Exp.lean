@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Damped
 
 /-!
 # The Laplace transform of `|sin|`
@@ -40,25 +41,7 @@ namespace TauCeti
 theorem integral_sin_mul_exp_neg_mul_zero_pi (a : ℝ) :
     ∫ t in (0 : ℝ)..π, Real.sin t * Real.exp (-(a * t)) =
       (1 + Real.exp (-(π * a))) / (1 + a ^ 2) := by
-  -- `t ↦ -e^{-a t} (a sin t + cos t) / (1 + a²)` is an antiderivative.
-  have ha : (1 + a ^ 2) ≠ 0 := by positivity
-  have hderiv : ∀ t : ℝ, HasDerivAt
-      (fun t ↦ -(Real.exp (-(a * t)) * (a * Real.sin t + Real.cos t)) / (1 + a ^ 2))
-      (Real.sin t * Real.exp (-(a * t))) t := by
-    intro t
-    have h := (((hasDerivAt_id t).const_mul a).neg.exp.mul
-      (((Real.hasDerivAt_sin t).const_mul a).add (Real.hasDerivAt_cos t))).neg.div_const
-        (1 + a ^ 2)
-    refine h.congr_deriv ?_
-    simp only [id, Pi.neg_apply, Pi.add_apply]
-    field_simp
-    ring
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ ↦ hderiv t)
-    (by apply Continuous.intervalIntegrable; fun_prop)]
-  simp only [mul_zero, neg_zero, Real.exp_zero, Real.sin_zero, Real.cos_zero, Real.sin_pi,
-    Real.cos_pi, mul_comm a π]
-  field_simp
-  ring
+  simpa [mul_comm, sub_eq_add_neg] using Real.integral_exp_neg_mul_mul_sin a π
 
 /-- For `0 < a`, the function `t ↦ |sin t| e^{-a t}` is integrable on `(0, ∞)`: it is
 dominated by `e^{-a t}`. -/

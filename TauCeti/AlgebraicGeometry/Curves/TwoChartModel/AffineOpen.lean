@@ -36,7 +36,8 @@ This is the step of the affine-or-proper dichotomy for curves which uses the fun
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Exercise IV.1.3.
-* [Stacks Project, Lemma 33.43.4](https://stacks.math.columbia.edu/tag/0A26).
+* [Stacks Project, Lemma 33.43.10](https://stacks.math.columbia.edu/tag/0A27) (a curve is affine or
+  projective).
 * H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., GTM 254, Springer, 2009,
   Appendix B.
 -/

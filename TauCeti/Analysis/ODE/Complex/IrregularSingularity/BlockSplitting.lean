@@ -8,11 +8,10 @@ module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.PowerSeries.Derivative
-public import TauCeti.RingTheory.Derivation.Matrix.Basic
+public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
+public import TauCeti.RingTheory.PowerSeries.Matrix.Derivative
 import TauCeti.Data.Nat.Recursion
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Sylvester
-import TauCeti.RingTheory.PowerSeries.Matrix.Gauge
 
 /-!
 # Formal gauge transformations and formal block splitting
@@ -42,7 +41,8 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 
 ## Main definitions
 
-* `TauCeti.IsFormalGauge r A B T`: `X^(r+1) T′ = A T - T B`, with the entrywise derivative.
+* `TauCeti.IsFormalGauge r A B T`: `X^(r+1) T′ = A T - T B`, with the entrywise derivative
+  `Matrix.powerSeriesDerivative`. The two systems can have different sizes.
 
 ## Main results
 
@@ -53,6 +53,9 @@ the term `(k - r) T_{k-r}` then involves `T_k` itself
 * `TauCeti.isFormalGauge_iff_matrixGauge`: for an invertible `T`, the homological equation is the
   gauge action `Derivation.matrixGauge` along the derivation `X^(r+1) d⁄dX`.
 * `TauCeti.isFormalGauge_iff_coeff`: the homological equation coefficient by coefficient.
+* `TauCeti.IsFormalGauge.map_constantCoeff_eq`: a gauge transformation with `T(0) = 1` relates
+  systems with the same leading term.
+* `TauCeti.isFormalGauge_diagonal_iff`: the gauge equation between diagonal systems is entrywise.
 * `TauCeti.existsUnique_formalBlockSplitting`: the formal block splitting, over any commutative
   ring, for `r ≥ 1`.
 * `TauCeti.not_exists_formalBlockSplitting_rank_zero`: at `r = 0` the system `[[1, X], [0, 0]]`
@@ -80,25 +83,27 @@ variable {R ι : Type*} [CommRing R] [Fintype ι]
 
 section Gauge
 
-/-- `T` is a *formal gauge transformation* of Poincaré rank `r` from `B` to `A`:
-`X^(r+1) T′ = A T - T B`, with `T′` the entrywise derivative. A square matrix `Y` solves the system
-`X^(r+1) Y′ = A Y` exactly when `IsFormalGauge r A 0 Y`, so by `TauCeti.IsFormalGauge.mul` a gauge
-transformation `T` from `B` to `A` carries solutions `Y₀` of the `B`-system to solutions `T Y₀` of
-the `A`-system. -/
-def IsFormalGauge (r : ℕ) (A B T : Matrix ι ι R⟦X⟧) : Prop :=
-  (X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX = A * T - T * B
+variable {l m n : Type*} [Fintype m] [Fintype n]
 
-variable {r : ℕ} {A B C T U : Matrix ι ι R⟦X⟧}
+/-- `T` is a formal gauge transformation of Poincaré rank `r` from `B` to `A`:
+`X^(r+1) T′ = A T - T B`, so that `Y = T Y₀` solves `z^(r+1) Y′ = A Y` when
+`z^(r+1) Y₀′ = B Y₀`. -/
+def IsFormalGauge (r : ℕ) (A : Matrix m m R⟦X⟧) (B : Matrix n n R⟦X⟧) (T : Matrix m n R⟦X⟧) :
+    Prop :=
+  (X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative = A * T - T * B
 
-/-- The defining equation `X^(r+1) T′ = A T - T B` of a formal gauge transformation. -/
-theorem isFormalGauge_iff :
-    IsFormalGauge r A B T ↔ (X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX = A * T - T * B :=
+/-- The defining equation of a formal gauge transformation. -/
+theorem isFormalGauge_iff {r : ℕ} {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧}
+    {T : Matrix m n R⟦X⟧} :
+    IsFormalGauge r A B T ↔ (X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative = A * T - T * B :=
   Iff.rfl
+
+variable {r : ℕ} {A B T : Matrix ι ι R⟦X⟧}
 
 /-- The identity is a gauge transformation from `B` to `A` exactly when `A = B`. -/
 @[simp]
 theorem isFormalGauge_one_iff [DecidableEq ι] : IsFormalGauge r A B 1 ↔ A = B := by
-  rw [isFormalGauge_iff, Derivation.map_matrix_one, smul_zero, Matrix.mul_one, Matrix.one_mul,
+  rw [isFormalGauge_iff, powerSeriesDerivative_one, smul_zero, Matrix.mul_one, Matrix.one_mul,
     eq_comm, sub_eq_zero]
 
 /-- The identity is a gauge transformation from every system to itself. -/
@@ -106,31 +111,44 @@ theorem isFormalGauge_one [DecidableEq ι] (r : ℕ) (A : Matrix ι ι R⟦X⟧)
     IsFormalGauge r A A 1 :=
   isFormalGauge_one_iff.2 rfl
 
-/-- Gauge transformations compose: if `T` carries `B` to `A` and `U` carries `C` to `B`, then
-`T * U` carries `C` to `A`. -/
-theorem IsFormalGauge.mul (hT : IsFormalGauge r A B T) (hU : IsFormalGauge r B C U) :
-    IsFormalGauge r A C (T * U) := by
-  -- Leibniz rule, then substitute the two homological equations.
-  rw [isFormalGauge_iff]
-  calc
-    _ = ((X ^ (r + 1) : R⟦X⟧) • T.map d⁄dX) * U + T * ((X ^ (r + 1) : R⟦X⟧) • U.map d⁄dX) := by
-      rw [Derivation.map_matrix_mul, smul_add, Matrix.smul_mul, Matrix.mul_smul]
-    _ = A * (T * U) - T * U * C := by
-      rw [isFormalGauge_iff.1 hT, isFormalGauge_iff.1 hU]
-      simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
-      abel
+/-- Formal gauge transformations compose: if `T` carries `B` to `A` and `U` carries `C` to `B`,
+then `T * U` carries `C` to `A`. -/
+theorem IsFormalGauge.mul [Fintype l] {r : ℕ} {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧}
+    {C : Matrix l l R⟦X⟧} {T : Matrix m n R⟦X⟧} {U : Matrix n l R⟦X⟧} (hT : IsFormalGauge r A B T)
+    (hU : IsFormalGauge r B C U) : IsFormalGauge r A C (T * U) := by
+  rw [isFormalGauge_iff] at hT hU ⊢
+  rw [powerSeriesDerivative_mul, smul_add, ← Matrix.smul_mul, ← Matrix.mul_smul, hT, hU]
+  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_assoc]
+  abel
+
+/-- Applying a ring homomorphism to every coefficient preserves the formal gauge equation. -/
+theorem IsFormalGauge.map {S : Type*} [CommRing S]
+    {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧} {T : Matrix m n R⟦X⟧}
+    (h : IsFormalGauge r A B T) (f : R →+* S) :
+    IsFormalGauge r (A.map (PowerSeries.map f)) (B.map (PowerSeries.map f))
+      (T.map (PowerSeries.map f)) := by
+  have he := congrArg (Matrix.map · (PowerSeries.map f)) (isFormalGauge_iff.mp h)
+  rw [Matrix.map_smul' _ _ _ (map_mul _), map_pow, map_X,
+    Matrix.map_sub _ (map_sub _), Matrix.map_mul, Matrix.map_mul] at he
+  rw [isFormalGauge_iff, powerSeriesDerivative_map, he]
+
+/-- The rectangular gauge equation in the sign convention of `Derivation.matrixGauge`. -/
+theorem isFormalGauge_iff_map_smul_derivative
+    {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧} {T : Matrix m n R⟦X⟧} :
+    IsFormalGauge r A B T ↔
+      T.map ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) = T * -B - -A * T := by
+  have hmap : T.map ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) =
+      (X ^ (r + 1) : R⟦X⟧) • T.powerSeriesDerivative := by
+    ext i j
+    rw [map_apply, FunLike.coe_smul, Pi.smul_apply, Matrix.smul_apply, powerSeriesDerivative_apply]
+  rw [hmap, Matrix.mul_neg, Matrix.neg_mul, neg_sub_neg, isFormalGauge_iff]
 
 /-- For an invertible `g`, the homological equation `X^(r+1) g′ = A g - g B` says that the gauge
 action `Derivation.matrixGauge` of `g` along the derivation `X^(r+1) d⁄dX` carries `-B` to `-A`. -/
 theorem isFormalGauge_iff_matrixGauge [DecidableEq ι] {g : GL ι R⟦X⟧} :
     IsFormalGauge r A B g ↔
       ((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)).matrixGauge g (-B) = -A := by
-  have hmap : (g : Matrix ι ι R⟦X⟧).map ⇑((X ^ (r + 1) : R⟦X⟧) • (d⁄dX : Derivation R R⟦X⟧ R⟦X⟧)) =
-      (X ^ (r + 1) : R⟦X⟧) • (g : Matrix ι ι R⟦X⟧).map d⁄dX := by
-    ext i j
-    rw [map_apply, FunLike.coe_smul, Pi.smul_apply, Matrix.smul_apply, map_apply]
-  rw [Derivation.matrixGauge_eq_iff, hmap, isFormalGauge_iff, Matrix.mul_neg, Matrix.neg_mul,
-    sub_neg_eq_add, neg_add_eq_sub]
+  rw [Derivation.matrixGauge_eq_iff, isFormalGauge_iff_map_smul_derivative]
 
 /-- The inverse of an invertible gauge transformation from `B` to `A` is a gauge transformation
 from `A` to `B`. -/
@@ -142,7 +160,8 @@ theorem IsFormalGauge.inv [DecidableEq ι] {g : GL ι R⟦X⟧} (hg : IsFormalGa
 /-- **The homological equation coefficient by coefficient.** `T` is a gauge transformation from
 `B` to `A` exactly when, for every `k`, `(k - r) T_{k-r}` (read as `0` for `k ≤ r`) is the
 coefficient `∑_{i + j = k} (Aᵢ Tⱼ - Tᵢ Bⱼ)` of `Xᵏ` in `A T - T B`. -/
-theorem isFormalGauge_iff_coeff : IsFormalGauge r A B T ↔ ∀ k,
+theorem isFormalGauge_iff_coeff {A : Matrix m m R⟦X⟧} {B : Matrix n n R⟦X⟧}
+    {T : Matrix m n R⟦X⟧} : IsFormalGauge r A B T ↔ ∀ k,
     (if r < k then (k - r) • T.map (coeff (k - r)) else 0) =
       ∑ x ∈ antidiagonal k, (A.map (coeff x.1) * T.map (coeff x.2) -
         T.map (coeff x.1) * B.map (coeff x.2)) := by
@@ -150,9 +169,29 @@ theorem isFormalGauge_iff_coeff : IsFormalGauge r A B T ↔ ∀ k,
       (A.map (coeff x.1) * T.map (coeff x.2) - T.map (coeff x.1) * B.map (coeff x.2)) := by
     rw [Matrix.map_sub _ (map_sub _), map_coeff_matrix_mul, map_coeff_matrix_mul,
       ← sum_sub_distrib]
+  rw [isFormalGauge_iff]
   refine ⟨fun h k ↦ ?_, fun h ↦ matrix_ext fun k ↦ ?_⟩
-  · rw [← map_coeff_X_pow_smul_map_derivative, isFormalGauge_iff.1 h, hcoeff]
-  · rw [map_coeff_X_pow_smul_map_derivative, hcoeff, h k]
+  · rw [← map_coeff_X_pow_smul_powerSeriesDerivative, h, hcoeff]
+  · rw [map_coeff_X_pow_smul_powerSeriesDerivative, hcoeff, h k]
+
+/-- A gauge transformation `T` with `T(0) = 1` from `B` to `A` relates systems with the same leading
+term: `B(0) = A(0)`. -/
+theorem IsFormalGauge.map_constantCoeff_eq [DecidableEq ι] (h : IsFormalGauge r A B T)
+    (hT : T.map constantCoeff = 1) : B.map constantCoeff = A.map constantCoeff := by
+  have h₀ := isFormalGauge_iff_coeff.1 h 0
+  simp only [not_lt_zero, ↓reduceIte, HasAntidiagonal.antidiagonal_zero, sum_singleton,
+    coeff_zero_eq_constantCoeff, hT, Matrix.mul_one, Matrix.one_mul] at h₀
+  exact (sub_eq_zero.1 h₀.symm).symm
+
+/-- **The gauge equation between diagonal systems is entrywise.** The equation
+`X^(r+1) T′ = diag(a) T - T diag(b)` consists of the scalar equations
+`X^(r+1) Tᵢⱼ′ = (aᵢ - bⱼ) Tᵢⱼ`. -/
+theorem isFormalGauge_diagonal_iff [DecidableEq m] [DecidableEq n] {a : m → R⟦X⟧}
+    {b : n → R⟦X⟧} {T : Matrix m n R⟦X⟧} :
+    IsFormalGauge r (diagonal a) (diagonal b) T ↔
+      ∀ i j, X ^ (r + 1) * d⁄dX (T i j) = (a i - b j) * T i j := by
+  simp only [isFormalGauge_iff, ← Matrix.ext_iff, Matrix.smul_apply, powerSeriesDerivative_apply,
+    Matrix.sub_apply, diagonal_mul, mul_diagonal, smul_eq_mul, sub_mul, mul_comm (T _ _)]
 
 end Gauge
 
@@ -292,9 +331,9 @@ theorem existsUnique_formalBlockSplitting [DecidableEq κ] {r : ℕ} (hr : r ≠
   have he : Function.Bijective e := by
     refine ⟨fun TB TB' h ↦ Prod.ext (matrix_ext fun k ↦ congrArg Prod.fst (congrFun h k))
       (matrix_ext fun k ↦ congrArg Prod.snd (congrFun h k)), fun s ↦ ?_⟩
-    refine ⟨(of fun i j ↦ mk fun k ↦ (s k).1 i j, of fun i j ↦ mk fun k ↦ (s k).2 i j),
+    refine ⟨(matrixOfCoefficients (fun k ↦ (s k).1), matrixOfCoefficients (fun k ↦ (s k).2)),
       funext fun k ↦ ?_⟩
-    ext i j <;> simp [e]
+    simp [e]
   have hiff (TB : Matrix ι ι R⟦X⟧ × Matrix ι ι R⟦X⟧) :
       (TB.1.map constantCoeff = 1 ∧ (∀ i j, p i = p j → ∀ n ≠ 0, coeff n (TB.1 i j) = 0) ∧
         (∀ i j, p i ≠ p j → TB.2 i j = 0) ∧ IsFormalGauge r A TB.2 TB.1) ↔

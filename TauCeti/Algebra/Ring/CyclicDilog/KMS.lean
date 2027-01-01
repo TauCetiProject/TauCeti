@@ -53,6 +53,8 @@ coefficients, which makes sense in every commutative ring.
 ## Main results
 
 * `IsPrimitiveRoot.kms`: the Kashaev–Mangazeev–Stroganov identity.
+* `IsPrimitiveRoot.kms_cleared`: its form with denominators cleared, which holds at every point of
+  the hypersurface over a domain.
 * `IsPrimitiveRoot.prod_cyclicHypergeomNumerator`: the product of `N(x, y, ζ ^ j z)` over `j < n`,
   at every point of the hypersurface over a domain.
 * `TauCeti.kms_iff_cleared`: the identity is equivalent to its form with denominators cleared, at
@@ -220,13 +222,37 @@ private theorem mul_eval_normPolynomial_mul (hζ : IsPrimitiveRoot ζ n) (x y : 
         (normPolynomial n ζ y).eval x := by
   rcases n.eq_zero_or_pos with rfl | hn
   · simp
-  have h1 := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 x
+  have h1 := hζ.one_sub_pow_mul_cyclicDilog_mul hn x
   have h2 := hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn x y
-  rw [cyclicDilogHomogenized_one_left, cyclicDilogHomogenized_one_left, one_pow] at h1
   rw [eval_normPolynomial, eval_normPolynomial, cyclicDilogHomogenized_mul_mul]
   linear_combination
     ζ ^ (n * (n - 1) / 2) * (x - y) ^ n * cyclicDilogHomogenized n ζ x y * h1 -
       ζ ^ (n * (n - 1) / 2) * (1 - x) ^ n * cyclicDilog n ζ x * h2
+
+/-- If a polynomial `P` in `x` gives the product of the reduced numerators at `(x, y, ζ ^ j z)` over
+`j < n` at every point of the hypersurface, then the quotient of `P` by `normPolynomial n ζ y` is
+invariant under `x ↦ ζ x`. -/
+private theorem comp_mul_normPolynomial_eq [IsAlgClosed K] (hζ : IsPrimitiveRoot ζ n)
+    (hyn : y ^ n ≠ 1) {P : K[X]} (hP : ∀ {x z : K}, (1 - y ^ n) * z ^ n = 1 - x ^ n →
+      P.eval x = ∏ j ∈ range n, cyclicHypergeomReducedNumerator n ζ x y (ζ ^ j * z)) :
+    P.comp (C ζ * X) * normPolynomial n ζ y = (normPolynomial n ζ y).comp (C ζ * X) * P := by
+  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hyn (by rw [h, pow_zero])
+  have hY : 1 - y ^ n ≠ 0 := sub_ne_zero.mpr hyn.symm
+  have hζT : ζ ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) / 2) = 1 := by
+    rw [← pow_add, ← two_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd, pow_mul,
+      hζ.pow_eq_one, one_pow]
+  have hA : ((1 - X ^ n) * (X - C y) ^ n : K[X]) ≠ 0 := by
+    refine mul_ne_zero (fun h ↦ ?_) (pow_ne_zero _ (X_sub_C_ne_zero y))
+    simpa [hn.ne'] using congrArg (eval 0) h
+  refine mul_left_cancel₀ hA (Polynomial.funext fun x ↦ ?_)
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq ((1 - x ^ n) / (1 - y ^ n)) hn
+  have hz' : (1 - y ^ n) * z ^ n = 1 - x ^ n := by rw [hz, mul_div_cancel₀ _ hY]
+  have hPx := hζ.mul_prod_cyclicHypergeomReducedNumerator_mul_left hz'
+  rw [← hP hz', ← hP (by rw [mul_pow, hζ.pow_eq_one, one_mul, hz'])] at hPx
+  simp only [eval_mul, eval_sub, eval_pow, eval_one, eval_X, eval_C, eval_comp]
+  linear_combination ζ ^ (n * (n - 1) / 2) * (normPolynomial n ζ y).eval x * hPx -
+    P.eval x * mul_eval_normPolynomial_mul hζ x y -
+    (1 - x ^ n) * (x - y) ^ n * P.eval (ζ * x) * (normPolynomial n ζ y).eval x * hζT
 
 /-- Over an algebraically closed field, at the points of the hypersurface with `y ≠ 0` and
 `y ^ n ≠ 1`, `D_ζ(1) * D_ζ(ζ y)` times the product of the reduced numerators at `(x, y, ζ ^ j z)`
@@ -252,23 +278,7 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
     rw [← coe_evalEvalRingHom, map_cyclicHypergeomReducedNumerator]
     simp
   -- The quotient of `P` by `normPolynomial n ζ y` is invariant under `x ↦ ζ x`.
-  have hζT : ζ ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) / 2) = 1 := by
-    rw [← pow_add, ← two_mul, Nat.mul_div_cancel' (Nat.even_mul_pred_self n).two_dvd, pow_mul,
-      hζ.pow_eq_one, one_pow]
-  have hA : ((1 - X ^ n) * (X - C y) ^ n : K[X]) ≠ 0 := by
-    refine mul_ne_zero (fun h ↦ ?_) (pow_ne_zero _ (X_sub_C_ne_zero y))
-    simpa [hn.ne'] using congrArg (eval 0) h
-  have hinv : P.comp (C ζ * X) * normPolynomial n ζ y =
-      (normPolynomial n ζ y).comp (C ζ * X) * P := by
-    refine mul_left_cancel₀ hA (Polynomial.funext fun x ↦ ?_)
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (w.eval x) hn
-    have hz' := (hwx x z).mp hz
-    have hPx := hζ.mul_prod_cyclicHypergeomReducedNumerator_mul_left hz'
-    rw [← hP hz', ← hP (by rw [mul_pow, hζ.pow_eq_one, one_mul, hz'])] at hPx
-    simp only [eval_mul, eval_sub, eval_pow, eval_one, eval_X, eval_C, eval_comp]
-    linear_combination ζ ^ (n * (n - 1) / 2) * (normPolynomial n ζ y).eval x * hPx -
-      P.eval x * mul_eval_normPolynomial_mul hζ x y -
-      (1 - x ^ n) * (x - y) ^ n * P.eval (ζ * x) * (normPolynomial n ζ y).eval x * hζT
+  have hinv := comp_mul_normPolynomial_eq hζ hyn hP
   -- Hence it is a polynomial, and a constant by the degrees.
   have hζ0 := hζ.ne_zero hn.ne'
   have hdvd : normPolynomial n ζ y ∣ P := by
@@ -276,7 +286,7 @@ private theorem prod_reducedNumerator_of_isAlgClosed [IsAlgClosed K] (hζ : IsPr
     obtain ⟨s, hs⟩ := exists_eval_normPolynomial_ne_zero hζ hy hyn a
     refine ⟨s, ?_⟩
     simpa [IsRoot, mul_left_iterate] using hs
-  obtain ⟨c, hc, -⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd
+  obtain ⟨c, hc⟩ := exists_eq_mul_C_of_dvd_of_natDegree_le hdvd
     (by rwa [natDegree_normPolynomial n hζ0])
   -- The point `x = 1`, `z = 0` determines the constant.
   have hc1 := hP (x := 1) (z := 0) (by simp [hn.ne'])
@@ -347,7 +357,7 @@ theorem _root_.IsPrimitiveRoot.prod_cyclicHypergeomNumerator (hζ : IsPrimitiveR
       exact (sub_eq_zero.mp hrel.symm).symm
     -- By quasi-periodicity `D_ζ(a) * (1 - a) ^ n = 0` where `a ^ n = 1`.
     have hD {a : R} (ha : a ^ n = 1) : cyclicDilog n ζ a * (1 - a) ^ n = 0 := by
-      simpa [ha] using (hζ.pow_sub_pow_mul_cyclicDilogHomogenized_mul hn 1 a).symm
+      simpa [ha] using (hζ.one_sub_pow_mul_cyclicDilog_mul hn a).symm
     have hζyn : (ζ * y) ^ n = 1 := by rw [mul_pow, hζ.pow_eq_one, hyn, one_mul]
     have hleft : cyclicDilog n ζ (ζ * y) *
         ∏ j ∈ range n, cyclicHypergeomNumerator n ζ x y (ζ ^ j * z) = 0 := by
@@ -376,23 +386,26 @@ theorem _root_.IsPrimitiveRoot.prod_cyclicHypergeomNumerator (hζ : IsPrimitiveR
 
 end Domain
 
-/-- **The Kashaev–Mangazeev–Stroganov identity.** Let `ζ` be a primitive `n`-th root of unity in a
-field. At every point `(x, y, z)` of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with
-`x, y ≠ 0` and `x ^ n ≠ 1`, the cyclic hypergeometric sum `f` and the cyclic dilogarithm satisfy
-`f(x, y | z) ^ n * D_ζ(x⁻¹) * D_ζ(ζ y) * D_ζ(ζ / z) =
-  (ζ y) ^ (n (n - 1) / 2) * D_ζ(1) * D_ζ(ζ y / x) * D_ζ(x / (y z))`.
-At these points `z ≠ 0`. If moreover `x ^ n ≠ y ^ n`, then `z ^ n ≠ 1`, the three factors next to
-`f(x, y | z) ^ n` are nonzero, and the identity determines `f(x, y | z) ^ n`; if `x ^ n = y ^ n`,
-both sides may vanish. The field may have positive characteristic; that `n` is invertible in it
-follows from the existence of `ζ`. -/
-theorem _root_.IsPrimitiveRoot.kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0)
-    (hxn : x ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
-    cyclicHypergeom n ζ x y z ^ n * cyclicDilog n ζ x⁻¹ * cyclicDilog n ζ (ζ * y) *
-        cyclicDilog n ζ (ζ / z) =
-      (ζ * y) ^ (n * (n - 1) / 2) * cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y / x) *
-        cyclicDilog n ζ (x / (y * z)) := by
-  have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hxn (by rw [h, pow_zero])
-  rw [kms_iff_cleared hζ.pow_eq_one hx hy (ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel) hxn]
+/-- `IsPrimitiveRoot.kms_cleared` over a field, where the difference equation of the cyclic
+hypergeometric sum applies. -/
+private theorem kms_cleared_of_field (hζ : IsPrimitiveRoot ζ n)
+    (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    cyclicHypergeomNumerator n ζ x y z ^ n * cyclicDilogHomogenized n ζ x 1 *
+        cyclicDilog n ζ (ζ * y) * cyclicDilogHomogenized n ζ z ζ =
+      ζ ^ (n * (n - 1) / 2) * (1 - x ^ n) ^ n * cyclicDilog n ζ 1 *
+        cyclicDilogHomogenized n ζ x (ζ * y) * cyclicDilogHomogenized n ζ (y * z) x := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  by_cases hxn : x ^ n = 1
+  · -- Here `x = ζ ^ i`, and `N(x, y, z) = 0` if `i = 0`, while `H(x, 1) = 0` otherwise.
+    have hzero : cyclicHypergeomNumerator n ζ x y z ^ n * cyclicDilogHomogenized n ζ x 1 = 0 := by
+      have : NeZero n := ⟨hn.ne'⟩
+      obtain ⟨i, hi, rfl⟩ := hζ.eq_pow_of_pow_eq_one hxn
+      rcases eq_or_ne i 0 with rfl | hi0
+      · simp [cyclicHypergeomNumerator_eq_one_sub_mul hζ.pow_eq_one, hn.ne']
+      · rw [cyclicDilogHomogenized_eq_prod, Finset.prod_eq_zero (Finset.mem_range.2 hi)
+          (by rw [mul_one, sub_self, zero_pow hi0]), mul_zero]
+    simp [hzero, hxn, hn.ne']
   -- The product over the orbit of `z` in terms of its first factor.
   have hN (w : K) := cyclicHypergeomNumerator_eq_mul_cyclicHypergeom (n := n) (x := x)
     (fun k _ ↦ qPochhammer_ne_zero_of_pow_ne_one (x := ζ * x) hζ.pow_eq_one
@@ -425,5 +438,44 @@ theorem _root_.IsPrimitiveRoot.kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (
     T * H (y * z) x * H x (ζ * y) * (n : K) ^ n *
       ((-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6)) * hprod' -
     T * H (y * z) x * H x (ζ * y) * (1 - x ^ n) ^ n * hsq
+
+/-- **The Kashaev–Mangazeev–Stroganov identity with denominators cleared.** Let `ζ` be a primitive
+`n`-th root of unity in a domain, `N = TauCeti.cyclicHypergeomNumerator` and
+`H = TauCeti.cyclicDilogHomogenized`. At every point `(x, y, z)` of the hypersurface
+`(1 - y ^ n) z ^ n = 1 - x ^ n`,
+`N(x, y, z) ^ n * H(x, 1) * D_ζ(ζ y) * H(z, ζ) =
+  ζ ^ (n (n - 1) / 2) * (1 - x ^ n) ^ n * D_ζ(1) * H(x, ζ y) * H(y z, x)`.
+Over a field, for `x, y ≠ 0` and `x ^ n ≠ 1`, this is equivalent to `IsPrimitiveRoot.kms` by
+`TauCeti.kms_iff_cleared`; it also holds where `x = 0`, `y = 0` or `x ^ n = 1`. In the last case
+both sides vanish if `n ≠ 0`. -/
+theorem _root_.IsPrimitiveRoot.kms_cleared {R : Type*} [CommRing R] [IsDomain R] {ζ x y z : R}
+    (hζ : IsPrimitiveRoot ζ n) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    cyclicHypergeomNumerator n ζ x y z ^ n * cyclicDilogHomogenized n ζ x 1 *
+        cyclicDilog n ζ (ζ * y) * cyclicDilogHomogenized n ζ z ζ =
+      ζ ^ (n * (n - 1) / 2) * (1 - x ^ n) ^ n * cyclicDilog n ζ 1 *
+        cyclicDilogHomogenized n ζ x (ζ * y) * cyclicDilogHomogenized n ζ (y * z) x := by
+  have hφ := IsFractionRing.injective R (FractionRing R)
+  refine hφ ?_
+  simpa using kms_cleared_of_field (hζ.map_of_injective hφ) (x := algebraMap R _ x)
+    (y := algebraMap R _ y) (z := algebraMap R _ z)
+    (by simpa using congrArg (algebraMap R (FractionRing R)) hrel)
+
+/-- **The Kashaev–Mangazeev–Stroganov identity.** Let `ζ` be a primitive `n`-th root of unity in a
+field. At every point `(x, y, z)` of the hypersurface `(1 - y ^ n) z ^ n = 1 - x ^ n` with
+`x, y ≠ 0` and `x ^ n ≠ 1`, the cyclic hypergeometric sum `f` and the cyclic dilogarithm satisfy
+`f(x, y | z) ^ n * D_ζ(x⁻¹) * D_ζ(ζ y) * D_ζ(ζ / z) =
+  (ζ y) ^ (n (n - 1) / 2) * D_ζ(1) * D_ζ(ζ y / x) * D_ζ(x / (y z))`.
+At these points `z ≠ 0`. If moreover `x ^ n ≠ y ^ n`, then `z ^ n ≠ 1`, the three factors next to
+`f(x, y | z) ^ n` are nonzero, and the identity determines `f(x, y | z) ^ n`; if `x ^ n = y ^ n`,
+both sides may vanish. The field may have positive characteristic; that `n` is invertible in it
+follows from the existence of `ζ`. -/
+theorem _root_.IsPrimitiveRoot.kms (hζ : IsPrimitiveRoot ζ n) (hx : x ≠ 0) (hy : y ≠ 0)
+    (hxn : x ^ n ≠ 1) (hrel : (1 - y ^ n) * z ^ n = 1 - x ^ n) :
+    cyclicHypergeom n ζ x y z ^ n * cyclicDilog n ζ x⁻¹ * cyclicDilog n ζ (ζ * y) *
+        cyclicDilog n ζ (ζ / z) =
+      (ζ * y) ^ (n * (n - 1) / 2) * cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y / x) *
+        cyclicDilog n ζ (x / (y * z)) :=
+  (kms_iff_cleared hζ.pow_eq_one hx hy (ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel) hxn).2
+    (hζ.kms_cleared hrel)
 
 end TauCeti

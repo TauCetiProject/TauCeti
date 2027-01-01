@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus.IdealSheaf
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.CokernelPullback
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
+
+/-!
+# Base change of the ramification and branch loci
+
+Let `f : X ⟶ Y` be a morphism of schemes over `Spec R` whose sheaf of relative differentials
+`cokernel (cotangentMap R f)` is of finite type, for instance a morphism locally of finite type.
+The ramification ideal sheaf `ramificationIdealSheaf R f`, the zeroth Fitting ideal sheaf of the
+relative differentials, cuts out exactly the ramification locus of `f`
+(`TauCeti.AlgebraicGeometry.support_ramificationIdealSheaf`).
+
+Since the relative differentials are compatible with every base change
+(`TauCeti.AlgebraicGeometry.cotangentCokernelPullbackIso`) and Fitting ideals commute with
+pullback, so are the ramification ideal sheaf and the ramification locus. Let
+`X' = X ×_Y Y'` be the base change of `f` along a morphism `g_Y : Y' ⟶ Y` of schemes over
+`Spec R`, with projections `g_X : X' ⟶ X` and `f' : X' ⟶ Y'`. Then:
+
+* `f'` is ramified at `x'` exactly when `f` is ramified at `g_X x'`
+  (`CategoryTheory.IsPullback.ramificationLocus_eq_preimage`);
+* `y'` is a branch point of `f'` exactly when `g_Y y'` is a branch point of `f`
+  (`CategoryTheory.IsPullback.branchLocus_eq_preimage`).
+
+If moreover `g_X` is surjective, for instance when `g_Y` is, then `f'` is formally unramified
+exactly when `f` is (`CategoryTheory.IsPullback.formallyUnramified_iff`). Formal unramifiedness
+thus descends along every surjective base change, flat or not, for morphisms whose relative
+differentials are of finite type. Mathlib's descent of formal unramifiedness
+(`AlgebraicGeometry.FormallyUnramified` along `@Surjective ⊓ @Flat ⊓ @QuasiCompact`) makes the
+opposite trade-off: it places no finiteness hypothesis on `f`, but asks for a flat, quasi-compact
+base change.
+
+The base change `g_Y` is arbitrary: it may be a base change of the ground ring, the inclusion of
+a fibre, or an open immersion. For a field extension `K / k` and a morphism `f` of `k`-schemes
+locally of finite type, with `X_K = X ×_k K` and `Y_K = Y ×_k K` viewed as `k`-schemes, this says
+that extending the constants to `K` creates no new branch points and loses none: the branch locus
+of the base change of `f` is the preimage of the branch locus of `f`. No assumption is placed on
+`k`, on `K / k`, which may be transcendental or inseparable, or on the schemes.
+
+## Main results
+
+* `CategoryTheory.IsPullback.ramificationLocus_eq_preimage`: the ramification locus of a base
+  change is the preimage of the ramification locus.
+* `CategoryTheory.IsPullback.branchLocus_eq_preimage`: the branch locus of a base change is the
+  preimage of the branch locus.
+* `CategoryTheory.IsPullback.formallyUnramified_iff`: along a surjective base change, a morphism
+  with relative differentials of finite type is formally unramified iff its base change is.
+
+## References
+
+* The Stacks Project, Section 29.36 (Tag 02G3), *Unramified morphisms*, and Tag 0C3C (Fitting
+  ideals of finite-type quasi-coherent modules).
+* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Section IV.2.
+-/
+
+public section
+
+universe u
+
+open CategoryTheory Limits
+
+namespace CategoryTheory.IsPullback
+
+open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry
+
+variable {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'} {g_X : X' ⟶ X} {g_Y : Y' ⟶ Y}
+  (H : IsPullback g_X f' f g_Y) (R : Type u) [CommRing R]
+  [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] [X'.Over (Spec (.of R))]
+  [Y'.Over (Spec (.of R))] [f.IsOver (Spec (.of R))] [f'.IsOver (Spec (.of R))]
+  [g_X.IsOver (Spec (.of R))] [g_Y.IsOver (Spec (.of R))]
+
+include H
+
+/-- **The ramification locus of a base change is the preimage of the ramification locus.** Let
+`X' = X ×_Y Y'` be the base change of a morphism `f : X ⟶ Y` of `R`-schemes along an
+`R`-morphism `g_Y : Y' ⟶ Y`, with projections `g_X : X' ⟶ X` and `f' : X' ⟶ Y'`, and suppose
+the relative differentials of `f` are of finite type (for instance `f` locally of finite type).
+Then `f'` is ramified at `x'` exactly when `f` is ramified at `g_X x'`. -/
+theorem ramificationLocus_eq_preimage [(cokernel (cotangentMap R f)).IsFiniteType] :
+    f'.ramificationLocus = g_X ⁻¹' f.ramificationLocus := by
+  have : (cokernel (cotangentMap R f')).IsFiniteType :=
+    SheafOfModules.IsFiniteType.of_iso (R := X'.ringCatSheaf) (cotangentCokernelPullbackIso R H)
+  -- Fitting ideals commute with pullback, so the ramification ideal sheaf does too.
+  have hI : (ramificationIdealSheaf R f).comap g_X = ramificationIdealSheaf R f' := by
+    rw [ramificationIdealSheaf_eq_fittingIdeal_cokernel R f,
+      ramificationIdealSheaf_eq_fittingIdeal_cokernel R f',
+      ← Scheme.Modules.fittingIdeal_pullback g_X (cokernel (cotangentMap R f)) 0]
+    exact Scheme.Modules.fittingIdeal_congr _ (cotangentCokernelPullbackIso R H) 0
+  rw [← support_ramificationIdealSheaf R f', ← hI, Scheme.IdealSheafData.support_comap,
+    ← support_ramificationIdealSheaf R f, TopologicalSpace.Closeds.coe_preimage]
+
+/-- **The branch locus of a base change is the preimage of the branch locus.** Let
+`X' = X ×_Y Y'` be the base change of a morphism `f : X ⟶ Y` of `R`-schemes along an
+`R`-morphism `g_Y : Y' ⟶ Y`, with projections `g_X : X' ⟶ X` and `f' : X' ⟶ Y'`, and suppose
+the relative differentials of `f` are of finite type (for instance `f` locally of finite type).
+Then a point `y'` of `Y'` is a branch point of `f'` exactly when `g_Y y'` is a branch point of
+`f`. For a field extension `K / k`, extending the constants creates no new branch points. -/
+theorem branchLocus_eq_preimage [(cokernel (cotangentMap R f)).IsFiniteType] :
+    f'.branchLocus = g_Y ⁻¹' f.branchLocus := by
+  rw [Scheme.Hom.branchLocus_def, Scheme.Hom.branchLocus_def, H.ramificationLocus_eq_preimage R,
+    Scheme.image_preimage_eq_of_isPullback H]
+
+/-- **Formal unramifiedness descends along surjective base changes, for morphisms with relative
+differentials of finite type.** Let `X' = X ×_Y Y'` be the base change of a morphism
+`f : X ⟶ Y` of `R`-schemes along an `R`-morphism `g_Y : Y' ⟶ Y`, with the projection
+`g_X : X' ⟶ X` surjective (for instance when `g_Y` is surjective, as for a field extension of
+the constants), and suppose the relative differentials of `f` are of finite type (for instance
+`f` locally of finite type). Then the projection `f' : X' ⟶ Y'` is formally unramified iff `f`
+is. No flatness of `g_Y` is needed, in exchange for the finiteness hypothesis on the relative
+differentials of `f`. -/
+theorem formallyUnramified_iff [(cokernel (cotangentMap R f)).IsFiniteType] [Surjective g_X] :
+    FormallyUnramified f' ↔ FormallyUnramified f := by
+  rw [← Scheme.Hom.ramificationLocus_eq_empty_iff, ← Scheme.Hom.ramificationLocus_eq_empty_iff,
+    H.ramificationLocus_eq_preimage R, Set.preimage_eq_empty_iff, g_X.surjective.range_eq,
+    Set.disjoint_univ]
+
+end CategoryTheory.IsPullback
