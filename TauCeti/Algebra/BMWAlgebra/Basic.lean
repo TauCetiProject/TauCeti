@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
+public import Mathlib.RingTheory.TwoSidedIdeal.Basic
 public import TauCeti.Algebra.BMWAlgebra.GenericRing.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
@@ -309,6 +310,54 @@ theorem commute_e_e {i j : Fin (n - 1)} (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) +
 theorem e_mul_e_mul_e {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) :
     e i * e j * e i = (e i : BMWAlgebra S n) := by
   simpa only [map_mul, mkAlgHom_ι_e] using mkAlgHom_rel (Rel.e_mul_e_mul_e (S := S) h)
+
+/-- If a two-sided ideal contains a cap-cup, it contains every adjacent cap-cup: the tangle relation
+`e j * e i * e j = e j` recovers `e j` from `e i`. Here `I` is a two-sided ideal of `BW_n(S)`, with
+`S` a commutative `Λ`-algebra and `n` strands; `h` says that the consecutive-strand indices `i j :
+Fin (n - 1)` differ by one, and `hi` says that `e i` lies in `I`. Iterating this propagates
+membership to every cap-cup (`TauCeti.BMWAlgebra.e_mem_of_mem`). -/
+theorem e_mem_of_adjacent {I : TwoSidedIdeal (BMWAlgebra S n)} {i j : Fin (n - 1)}
+    (h : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) (hi : e i ∈ I) : e j ∈ I := by
+  rw [← e_mul_e_mul_e (i := j) (j := i) h.symm]
+  exact I.mul_mem_right _ _ (I.mul_mem_left _ _ hi)
+
+/-- If a two-sided ideal contains one cap-cup, then it contains every cap-cup. Here `I` is a
+two-sided ideal of `BW_n(S)`, with `S` a commutative `Λ`-algebra and `n` strands; `hi` says that
+`e i` lies in `I`, and `j : Fin (n - 1)` is an arbitrary index. The proof iterates
+`TauCeti.BMWAlgebra.e_mem_of_adjacent` on the distance between `i` and `j`. -/
+theorem e_mem_of_mem {I : TwoSidedIdeal (BMWAlgebra S n)} {i : Fin (n - 1)} (hi : e i ∈ I)
+    (j : Fin (n - 1)) : e j ∈ I := by
+  have key : ∀ d : ℕ, ∀ k : Fin (n - 1),
+      ((i : ℕ) + d = k ∨ (k : ℕ) + d = i) → e k ∈ I := by
+    intro d
+    induction d with
+    | zero =>
+      intro k hk
+      have hki : k = i := Fin.ext (by omega)
+      rwa [hki]
+    | succ d ih =>
+      intro k hk
+      rcases hk with hk | hk
+      · have hlt : (k : ℕ) - 1 < n - 1 := by omega
+        refine e_mem_of_adjacent (i := ⟨(k : ℕ) - 1, hlt⟩) (j := k) ?_ ?_
+        · left
+          dsimp
+          omega
+        · apply ih
+          left
+          dsimp
+          omega
+      · have hlt : (k : ℕ) + 1 < n - 1 := by omega
+        refine e_mem_of_adjacent (i := ⟨(k : ℕ) + 1, hlt⟩) (j := k) ?_ ?_
+        · right
+          rfl
+        · apply ih
+          right
+          dsimp
+          omega
+  rcases le_total (i : ℕ) j with h | h
+  · exact key ((j : ℕ) - i) j (Or.inl (by omega))
+  · exact key ((i : ℕ) - j) j (Or.inr (by omega))
 
 /-- The tangle relation `g i * g j * e i = e j * e i` for adjacent indices: the upper arc of
 `e i` is pulled across the neighbouring through strand, which removes both crossings and leaves

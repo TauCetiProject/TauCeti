@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Ring.Idempotent
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.Algebra.Ring.Hom
+public import TauCeti.Algebra.Ring.SquareZero
 import Mathlib.GroupTheory.Congruence.Basic
 import Mathlib.Tactic.Module
 
@@ -32,14 +33,23 @@ and `1` on the others.
   `g y = z g`, then `h · cut(y) = cut(z) · h`.
 * `IsIdempotentElem.cut_mul_cut_of_mul_eq_zero`: cuts along orthogonal idempotents multiply to the
   cut along the sum.
+* `IsIdempotentElem.section_one`: the image of `1` under a linear section is an idempotent.
 * `IsIdempotentElem.unitsMap_cut_mem_commutator`: commutators lift along a surjection to cuts.
 * `IsIdempotentElem.map_cut`: a ring homomorphism semilinear over `φ` carries the cut along `e` to
   the cut along `φ e`.
+* `IsIdempotentElem.unitsMap_cut_oneAddSMul`: for `n * n = 0`, the cut of `1 + t • n` is
+  `1 + (e * t) • n`.
 -/
 
 public section
 
 namespace IsIdempotentElem
+
+/-- Let `s` be a section of a map `p : R → L` with `s (p t * y) = t * s y`. Then `s 1` is an
+idempotent of `R`. -/
+theorem section_one {R L : Type*} [Mul R] [MulOneClass L] {p : R → L} {s : L → R}
+    (hs : ∀ t y, s (p t * y) = t * s y) (hps : ∀ y, p (s y) = y) : IsIdempotentElem (s 1) := by
+  rw [IsIdempotentElem, ← hs, hps, mul_one]
 
 variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {e : R}
 
@@ -114,5 +124,14 @@ theorem map_cut {S B : Type*} [CommRing S] [Ring B] [Algebra S B] (he : IsIdempo
     {φ : R →+* S} {e' : S} (he' : IsIdempotentElem e') (hφ : φ e = e') (f : A →+* B)
     (hf : ∀ (r : R) (x : A), f (r • x) = φ r • f x) (x : A) : f (he.cut x) = he'.cut (f x) := by
   simp [hf, ← hφ]
+
+/-- The cut of the unit `1 + t n`, for `n` of square zero, along the idempotent `e` is
+`1 + (e t) n`. -/
+theorem unitsMap_cut_oneAddSMul (he : IsIdempotentElem e) {n : A} (hn : n * n = 0)
+    (t : Multiplicative R) :
+    Units.map he.cut (Units.oneAddSMul R hn t) = Units.oneAddSMul R hn (.ofAdd (e * t.toAdd)) := by
+  ext1
+  simp only [Units.coe_map, Units.val_oneAddSMul, cut_apply, toAdd_ofAdd]
+  module
 
 end IsIdempotentElem

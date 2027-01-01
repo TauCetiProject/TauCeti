@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Involution
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan.Basic
 
 /-!
 # The Chevalley involution and the Cartan decomposition
