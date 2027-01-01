@@ -96,6 +96,18 @@ instance : IsEmpty (empty.{u} n X).M := inferInstanceAs (IsEmpty PEmpty)
 
 @[simp] theorem map_f (g : C(X, Y)) (s : BordismCycle.{u} n X) : (s.map g).f = g ∘ s.f := rfl
 
+/-- The map of the image of a cycle under `g` is the composite with `g`. -/
+@[simp] theorem toContinuousMap_map (g : C(X, Y)) (s : BordismCycle.{u} n X) :
+    (s.map g).toContinuousMap = g.comp s.toContinuousMap := (rfl)
+
+/-- The map of a disjoint union restricts to the map of the first cycle. -/
+@[simp] theorem toContinuousMap_sum_comp_inl (s t : BordismCycle.{u} n X) :
+    (s.sum t).toContinuousMap.comp ⟨Sum.inl, continuous_inl⟩ = s.toContinuousMap := (rfl)
+
+/-- The map of a disjoint union restricts to the map of the second cycle. -/
+@[simp] theorem toContinuousMap_sum_comp_inr (s t : BordismCycle.{u} n X) :
+    (s.sum t).toContinuousMap.comp ⟨Sum.inr, continuous_inr⟩ = t.toContinuousMap := (rfl)
+
 @[simp] theorem map_id (s : BordismCycle.{u} n X) : s.map (.id X) = s := rfl
 
 theorem map_comp {Z : Type*} [TopologicalSpace Z] (h : C(Y, Z)) (g : C(X, Y))
