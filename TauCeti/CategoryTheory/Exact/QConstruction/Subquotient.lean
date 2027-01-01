@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
-public import TauCeti.CategoryTheory.Exact.Abelian
-public import TauCeti.CategoryTheory.Exact.QConstruction
+public import TauCeti.CategoryTheory.Exact.QConstruction.Functor
+public import TauCeti.CategoryTheory.Subobject.Functor
 import TauCeti.CategoryTheory.Exact.QConstruction.Opposite
 
 /-!
@@ -19,7 +19,11 @@ of `M`, a smaller subobject `B`, and an isomorphism of `Z / B` with `N`. So the 
 are the presentations of `N` as a subquotient of `M`, in the sense of
 `TauCeti.SubquotientPresentation`, and their composition is the composition of presentations. A
 Q-morphism into `M` factors through another one exactly when its two subobjects lie between those
-of the other one, and then the factorization is unique.
+of the other one, and then the factorization is unique. The two differ by an isomorphism of their
+sources exactly when they have the same two subobjects.
+
+An exact functor `F` sends the Q-morphism given by two subobjects `B ≤ Z` of `M` to the one given by
+the images of `B` and `Z` under `F`.
 
 ## Main definitions
 
@@ -35,6 +39,11 @@ of the other one, and then the factorization is unique.
 * `TauCeti.ExactStructure.QConstruction.existsUnique_comp_ofSubquotientPresentation_eq` and
   `TauCeti.ExactStructure.QConstruction.exists_comp_ofSubquotientPresentation_eq_iff`:
   factorizations of Q-morphisms correspond to inclusions of subobjects.
+* `TauCeti.ExactStructure.QConstruction.exists_iso_hom_comp_eq_iff`: two Q-morphisms into `M` differ
+  by an isomorphism of their sources exactly when they have the same subobjects.
+* `TauCeti.ExactStructure.QConstruction.subquotientPresentationEquiv_symm_map_B` and
+  `TauCeti.ExactStructure.QConstruction.subquotientPresentationEquiv_symm_map_Z`: the subobjects of
+  the image of a Q-morphism under an exact functor.
 
 ## References
 
@@ -48,7 +57,7 @@ public section
 
 open CategoryTheory Limits
 
-universe v u
+universe v v' u u'
 
 namespace TauCeti.ExactStructure.QConstruction
 
@@ -194,5 +203,67 @@ theorem exists_comp_ofSubquotientPresentation_eq_iff {S : SubquotientPresentatio
   obtain rfl := ofSubquotientPresentation_bijective.1
     ((ofSubquotientPresentation_trans S' Q).trans hh)
   exact ⟨S'.B_le_preimage Q.B, S'.trans_Z_le Q⟩
+
+/-- Two Q-morphisms `f : N ⟶ M` and `f' : N' ⟶ M` differ by an isomorphism `N ≅ N'` of `Q(A)`
+exactly when `N` and `N'` are presented by the same subobjects of `M`. -/
+theorem exists_iso_hom_comp_eq_iff {f : mk (abelian A) N ⟶ mk (abelian A) M}
+    {f' : mk (abelian A) N' ⟶ mk (abelian A) M} :
+    (∃ e : mk (abelian A) N ≅ mk (abelian A) N', e.hom ≫ f' = f) ↔
+      ((subquotientPresentationEquiv M N).symm f).B =
+          ((subquotientPresentationEquiv M N').symm f').B ∧
+        ((subquotientPresentationEquiv M N).symm f).Z =
+          ((subquotientPresentationEquiv M N').symm f').Z := by
+  obtain ⟨S, rfl⟩ := ofSubquotientPresentation_bijective.2 f
+  obtain ⟨S', rfl⟩ := ofSubquotientPresentation_bijective.2 f'
+  rw [subquotientPresentationEquiv_symm_ofSubquotientPresentation,
+    subquotientPresentationEquiv_symm_ofSubquotientPresentation]
+  refine ⟨fun ⟨e, h⟩ ↦ ?_, fun ⟨hB, hZ⟩ ↦ ⟨ofIso (S.isoOfEq S' hB hZ), ?_⟩⟩
+  · have h₁ := exists_comp_ofSubquotientPresentation_eq_iff.1 ⟨e.hom, h⟩
+    have h₂ := exists_comp_ofSubquotientPresentation_eq_iff.1 ⟨e.inv, (Iso.inv_comp_eq e).2 h.symm⟩
+    exact ⟨le_antisymm h₂.1 h₁.1, le_antisymm h₁.2 h₂.2⟩
+  · rw [← Iso.eq_inv_comp, ← ofSubquotientPresentation_mapIso, S.mapIso_isoOfEq S' hB hZ]
+
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [Abelian D] {F : A ⥤ D} [F.Additive]
+  (hF : (abelian A).IsConflationExact (abelian D) F) [F.PreservesMonomorphisms]
+
+/-- The presentation attached to the image under `F` of the Q-morphism of a presentation `S`, whose
+span is the image of that of `S`. -/
+private theorem subquotientPresentationEquiv_symm_map_ofSubquotientPresentation
+    [F.PreservesEpimorphisms] (S : SubquotientPresentation M N) :
+    (subquotientPresentationEquiv (F.obj M) (F.obj N)).symm
+        ((map hF).map (ofSubquotientPresentation S)) =
+      (SubquotientPresentation.ofMono (F.map S.Z.arrow)).trans (.ofEpiTop (F.map S.π)) := by
+  rw [ofSubquotientPresentation_def]
+  exact (congrArg _ (map_map_homMk hF _ _ _ _)).trans
+    (subquotientPresentationEquiv_symm_homMk _ _ _ _)
+
+/-- An exact functor `F` sends the smaller subobject of `M` presenting the source of a Q-morphism
+`f : N ⟶ M` to the smaller subobject of `F M` presenting the source of the image of `f`. -/
+theorem subquotientPresentationEquiv_symm_map_B (f : mk (abelian A) N ⟶ mk (abelian A) M) :
+    ((subquotientPresentationEquiv (F.obj M) (F.obj N)).symm ((map hF).map f)).B =
+      F.mapSubobject M ((subquotientPresentationEquiv M N).symm f).B := by
+  obtain ⟨_, _⟩ := (isConflationExact_abelian_iff F).1 hF
+  obtain ⟨S, rfl⟩ := ofSubquotientPresentation_bijective.2 f
+  rw [subquotientPresentationEquiv_symm_map_ofSubquotientPresentation hF,
+    SubquotientPresentation.trans_B, SubquotientPresentation.ofEpiTop_B,
+    SubquotientPresentation.preimage_ofMono, ← F.mapSubobject_kernelSubobject,
+    ← F.mapSubobject_map, S.kernelSubobject_π, Subobject.map_pullback_arrow_of_le S.le,
+    subquotientPresentationEquiv_symm_ofSubquotientPresentation]
+
+/-- An exact functor `F` sends the larger subobject of `M` presenting the source of a Q-morphism
+`f : N ⟶ M` to the larger subobject of `F M` presenting the source of the image of `f`. -/
+theorem subquotientPresentationEquiv_symm_map_Z (f : mk (abelian A) N ⟶ mk (abelian A) M) :
+    ((subquotientPresentationEquiv (F.obj M) (F.obj N)).symm ((map hF).map f)).Z =
+      F.mapSubobject M ((subquotientPresentationEquiv M N).symm f).Z := by
+  obtain ⟨_, _⟩ := (isConflationExact_abelian_iff F).1 hF
+  obtain ⟨S, rfl⟩ := ofSubquotientPresentation_bijective.2 f
+  rw [subquotientPresentationEquiv_symm_map_ofSubquotientPresentation hF,
+    SubquotientPresentation.trans_Z, SubquotientPresentation.ofEpiTop_Z,
+    SubquotientPresentation.preimage_top, SubquotientPresentation.ofMono_Z, ← F.mapSubobject_apply,
+    subquotientPresentationEquiv_symm_ofSubquotientPresentation]
+
+end Map
 
 end TauCeti.ExactStructure.QConstruction

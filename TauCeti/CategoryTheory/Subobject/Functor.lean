@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import Mathlib.CategoryTheory.Limits.Constructions.EpiMono
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+public import Mathlib.CategoryTheory.Localization.CalculusOfFractions
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
@@ -46,6 +47,9 @@ equivalences; see `CategoryTheory.Equivalence.subobjectOrderIso`.
 * `CategoryTheory.Functor.mapSubobject_sup`, `CategoryTheory.Functor.mapSubobject_finset_sup`: if it
   also preserves binary coproducts, it commutes with finite suprema. For abelian categories this
   holds for each additive functor that preserves monomorphisms and epimorphisms, exact or not.
+* `CategoryTheory.Functor.mapSubobject_surjective_of_isLocalization`: every subobject of `F.obj X`
+  comes from a subobject of `X`, if `F` is the localization functor of a class of morphisms with a
+  calculus of right fractions, and preserves monomorphisms and epimorphisms.
 * `CategoryTheory.Functor.mapSubobject_le_iff_le`: a functor that preserves pullbacks and reflects
   isomorphisms reflects the order of subobjects.
 * `CategoryTheory.Functor.mapSubobject_strictMono`: a functor that preserves monomorphisms
@@ -199,6 +203,26 @@ theorem mapSubobject_finset_sup [HasZeroObject C] [HasZeroObject D] {ι : Type*}
   exact Finset.apply_sup_eq_sup_comp _ F.mapSubobject_sup (F.mapSubobject_bot X)
 
 end Images
+
+/-- Let `F` be the localization functor of a class of morphisms with a calculus of right fractions.
+If `F` preserves monomorphisms and epimorphisms, with balanced target, and each morphism of the
+source maps onto its image by an epimorphism, then every subobject of `F.obj X` is the image of a
+subobject of `X`. -/
+theorem mapSubobject_surjective_of_isLocalization [F.PreservesEpimorphisms] [Balanced D]
+    [HasImages C] [∀ {A B : C} (g : A ⟶ B), Epi (factorThruImage g)] (W : MorphismProperty C)
+    [W.HasRightCalculusOfFractions] [F.IsLocalization W] :
+    Function.Surjective (F.mapSubobject X) := fun K ↦ by
+  have := Localization.essSurj F W
+  let e := F.objObjPreimageIso (K : D)
+  -- Write the inclusion of `K` as a right fraction, and take the image of its numerator.
+  obtain ⟨φ, hφ⟩ := Localization.exists_rightFraction F W (e.hom ≫ K.arrow)
+  have := Localization.inverts F W φ.s φ.hs
+  have h : F.map φ.f = (F.map φ.s ≫ e.hom) ≫ K.arrow := by
+    rw [Category.assoc, hφ, φ.map_s_comp_map]
+  have : Mono (F.map φ.f) := h ▸ mono_comp _ _
+  refine ⟨imageSubobject φ.f, ?_⟩
+  rw [mapSubobject_imageSubobject, imageSubobject_mono]
+  exact Subobject.mk_eq_of_comm _ (asIso (F.map φ.s ≫ e.hom)) h.symm
 
 section ReflectsIsomorphisms
 
