@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.ClassNumber
+public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.RingTheory.DedekindDomain.SInteger.ClassGroup
 
 /-!
 # The Minkowski bound for the class group
@@ -26,7 +28,9 @@ every real `b` such that each ideal class contains a nonzero integral ideal of n
 
 The classes of prime ideals of norm at most the Minkowski bound generate the class group of
 any number field (`closure_classGroupMk_image_absNorm_le_eq_top`). Both the ideal count and
-the generating set can use the square root of the absolute discriminant as a norm cutoff.
+the generating set can use the square root of the absolute discriminant as a norm cutoff. If `S`
+contains these primes, the `S`-integers are a principal ideal domain
+(`isPrincipalIdealRing_integer_of_forall_absNorm_le`).
 
 The proof uses Mathlib's `NumberField.exists_ideal_in_class_of_norm_le` and the prime-support
 criterion `ClassGroup.mk0_mem_closure_of_count_eq`: every prime factor of a small integral
@@ -189,5 +193,15 @@ theorem closure_classGroupMk_image_absNorm_le_eq_top {B : ℝ}
     Nat.le_of_dvd (Ideal.absNorm_pos_of_nonZeroDivisors I)
       (Ideal.absNorm_dvd_absNorm_of_le (Ideal.le_of_dvd hd))
   exact hv ((Nat.cast_le.mpr hn).trans (hI.trans hB))
+
+/-- **The `S`-integers of a number field are a principal ideal domain** if `S` contains every prime
+of norm at most the Minkowski bound. -/
+theorem isPrincipalIdealRing_integer_of_forall_absNorm_le {S : Set (HeightOneSpectrum (𝓞 K))}
+    (hS : ∀ v : HeightOneSpectrum (𝓞 K),
+      (Ideal.absNorm v.asIdeal : ℝ) ≤ minkowskiClassBound K → v ∈ S) :
+    IsPrincipalIdealRing (S.integer K) :=
+  (IsDedekindDomain.isPrincipalIdealRing_integer_iff K S).2 <| top_unique <|
+    (closure_classGroupMk_image_absNorm_le_eq_top K le_rfl).ge.trans
+      (Subgroup.closure_mono (Set.image_mono hS))
 
 end TauCeti.NumberField
