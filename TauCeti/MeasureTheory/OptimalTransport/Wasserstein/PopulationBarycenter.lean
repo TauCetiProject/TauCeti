@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MultiMarginal.Barycenter
-import TauCeti.Data.ENNReal.Weights
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.FrechetMean.Selection
 import TauCeti.MeasureTheory.Measure.FrechetMean.Stability
@@ -20,34 +19,40 @@ import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Separable
 import TauCeti.Probability.Kernel.ProbabilityMeasure
 
 /-!
-# Existence of population Wasserstein barycenters
+# Population Wasserstein barycenters: tails, compactness and existence
 
-Let `X` be a proper metric space and `1 ≤ p < ∞`. A law `P` on the Wasserstein space `P_p(X)` with
-finite `p`-th moment has a `p`-Fréchet barycenter in `P_p(X)`, a minimizer of
-`ν ↦ ∫ W_p(ν, μ) ^ p dP(μ)`. This is the existence theorem of Le Gouic and Loubes. Its proof
-approximates `P` in `W_p` by finitely supported laws `P n`, which have barycenters `b n` by
-`TauCeti.WassersteinSpace.exists_isFrechetBarycenter_sum_smul_dirac`. The space `P_p(X)` is not
-proper, so the barycenters `b n` need not cluster for free; the main step is that they do.
+Let `X` be a metric space and `1 ≤ p < ∞`. A `p`-Fréchet barycenter of a law `P` on the
+Wasserstein space `P_p(X)` is a minimizer of `ν ↦ ∫ W_p(ν, μ) ^ p dP(μ)`. This file shows that
+barycenters of laws converging in `W_p` form a relatively compact family in `P_p(X)` when `X` is
+proper, and deduces the existence theorem of Le Gouic and Loubes. The space `P_p(X)` is not
+proper, so relative compactness does not come for free.
 
-The reason is a tail estimate. Let `ν` be a barycenter of `∑ j, w j • δ_{μ j}`. By
-`TauCeti.WassersteinSpace.exists_ae_isFrechetBarycenter_sum_smul_dirac`, almost every point `y`
-of `ν` is a barycenter of a weighted configuration `∑ j, w j • δ_{x j}`, where the configurations
-`x` are distributed as a multi-coupling of the laws `μ j`. Such a point satisfies
-`d(z, y) ≤ 2 (∑ j, w j * d(z, x j) ^ p) ^ (1 / p)` for every `z`. So the part of the `p`-th moment
-of `ν` beyond distance `4 R` from `z` is at most `2 ^ (p + 1)` times the part of the `p`-th moment
-of the mixture `∑ j, w j • μ j` beyond distance `R`. When `P n → P`, the mixtures converge in
-`P_p(X)` by `TauCeti.wassersteinEDist_comp_le_mul`, so their `p`-th moments are uniformly
-integrable. Hence so are those of the barycenters `b n`, which are therefore relatively compact in
-`P_p(X)`, and every limit point is a barycenter of `P` by the stability theorem
+The reason is a tail estimate, valid on every Polish metric space. Let `ν` be a barycenter of `P`,
+fix a point `z` and a radius `R`, and let `ν'` be the image of `ν` under the map collapsing the far
+region `{y | 4 R ≤ d(z, y)}` onto `z`. For a point `y` of the far region and any point `x`,
+`d(z, y) ^ p + 2 ^ p d(z, x) ^ p ≤ 2 ^ p d(y, x) ^ p` when `d(z, x) < R`, and in general the
+right side only needs the extra term `2 * 2 ^ p d(z, x) ^ p`. Integrating against a coupling of
+`ν` and `μ` bounds `W_p(ν', μ) ^ p` by `W_p(ν, μ) ^ p`, minus `2 ^ (-p)` times the far part of the
+`p`-th moment of `ν`, plus twice the part of the `p`-th moment of `μ` beyond distance `R`.
+Integrating in `μ` against `P` and using that `ν` minimizes the Fréchet functional, the far part of
+the `p`-th moment of `ν` is at most `2 * 2 ^ p` times the average over `P` of the tails of the laws
+`μ`. When `P n → P`, these averages are the tails of the mixtures `∫ μ dP n(μ)`, which converge in
+`P_p(X)` by `TauCeti.wassersteinEDist_comp_le_mul`, so the moment tails of the barycenters are
+uniformly small: on a proper space this is relative compactness in `P_p(X)`, and every limit
+point is a barycenter of the limit law by the stability theorem
 `TauCeti.isFrechetBarycenter_of_mapClusterPt`.
+
+Existence follows by approximating a law `P` of finite `p`-th moment in `W_p` by finitely
+supported laws, which have barycenters by
+`TauCeti.WassersteinSpace.exists_isFrechetBarycenter_sum_smul_dirac`.
 
 ## Main statements
 
-* `TauCeti.WassersteinSpace.setLIntegral_edist_rpow_le_of_isFrechetBarycenter_sum_smul_dirac` —
-  the tails of the `p`-th moment of a barycenter of `∑ j, w j • δ_{μ j}` are dominated by those of
-  the laws `μ j`.
-* `TauCeti.WassersteinSpace.isCompact_closure_range_of_isFrechetBarycenter` — barycenters of
-  finitely supported laws converging in `W_p` form a relatively compact sequence in `P_p(X)`.
+* `TauCeti.WassersteinSpace.setLIntegral_edist_rpow_le_of_isFrechetBarycenter` — the tails of the
+  `p`-th moment of a barycenter of a law `P` are dominated by the average over `P` of the tails of
+  the laws it charges.
+* `TauCeti.WassersteinSpace.isCompact_closure_range_of_isFrechetBarycenter` — barycenters of laws
+  converging in `W_p` form a relatively compact sequence in `P_p(X)`.
 * `TauCeti.WassersteinSpace.exists_isFrechetBarycenter_tendsto_comp` — some subsequence of such
   barycenters converges to a barycenter of the limit law.
 * `TauCeti.WassersteinSpace.exists_isFrechetBarycenter` — every law of finite `p`-th moment on
@@ -56,8 +61,8 @@ integrable. Hence so are those of the barycenters `b n`, which are therefore rel
 ## References
 
 * T. Le Gouic and J.-M. Loubes, *Existence and consistency of Wasserstein barycenters*,
-  Probab. Theory Relat. Fields 168 (2017), 901--917, for the existence of population barycenters
-  by approximation with finitely supported laws.
+  Probab. Theory Relat. Fields 168 (2017), 901--917: Theorem 2 (existence of population
+  barycenters) and Theorem 3 (relative compactness and consistency of barycenters).
 -/
 
 public section
@@ -69,112 +74,196 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X] [ProperSpace X]
-  {p : ℝ≥0∞}
+variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X] {p : ℝ≥0∞}
 
-omit [ProperSpace X] in
-/-- A `p`-Fréchet barycenter `y` of the weighted law `∑ j, w j • δ_{x j}` lies within twice its
-Fréchet radius from any point `z`. So if `d(z, y) ≥ 4 R`, then `d(z, y) ^ p` is at most
-`2 * 2 ^ p` times the weighted sum of the `d(z, x j) ^ p` with `d(z, x j) ≥ R`. -/
-private theorem indicator_edist_rpow_le_of_isFrechetBarycenter {J : Type*} [Fintype J]
-    {w : J → ℝ≥0} (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hw : ∑ j, w j = 1) {x : J → X} {y : X}
-    (hy : IsFrechetBarycenter p (∑ j, w j • Measure.dirac (x j)) y) (z : X) (R : ℝ≥0) :
-    {u | 4 * R ≤ nnDist z u}.indicator (fun u ↦ edist z u ^ p.toReal) y ≤
-      2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) *
-        {u | R ≤ nnDist z u}.indicator (fun u ↦ edist z u ^ p.toReal) (x j) := by
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- For a point `y` at distance at least `4 R` from `z`, moving `y` onto `z` saves enough cost
+against any point `x`: `d(z, y) ^ q + 2 ^ q d(z, x) ^ q ≤ 2 ^ q d(y, x) ^ q`, up to the term
+`2 * 2 ^ q d(z, x) ^ q` when `x` itself lies at distance at least `R` from `z`. -/
+private theorem edist_rpow_add_le {q : ℝ} (hq : 1 ≤ q) {z y : X} {R : ℝ≥0}
+    (hy : 4 * R ≤ nnDist z y) (x : X) :
+    edist z y ^ q + 2 ^ q * edist z x ^ q ≤
+      2 ^ q * edist y x ^ q + 2 * 2 ^ q * {u | R ≤ nnDist z u}.indicator (edist z · ^ q) x := by
+  have hq0 : 0 ≤ q := zero_le_one.trans hq
+  by_cases hx : R ≤ nnDist z x
+  · -- Far `x`: the triangle inequality and the convexity bound on `(a + b) ^ q`.
+    rw [indicator_of_mem (show x ∈ {u | R ≤ nnDist z u} from hx)]
+    have htri : edist z y ^ q ≤ 2 ^ q * (edist z x ^ q + edist y x ^ q) := by
+      calc edist z y ^ q ≤ (edist z x + edist y x) ^ q := by
+            gcongr
+            rw [edist_comm y x]
+            exact edist_triangle z x y
+        _ ≤ 2 ^ (q - 1) * (edist z x ^ q + edist y x ^ q) :=
+            ENNReal.rpow_add_le_mul_rpow_add_rpow _ _ hq
+        _ ≤ 2 ^ q * (edist z x ^ q + edist y x ^ q) := by
+            gcongr
+            · exact one_le_two
+            · linarith
+    calc edist z y ^ q + 2 ^ q * edist z x ^ q
+        ≤ 2 ^ q * (edist z x ^ q + edist y x ^ q) + 2 ^ q * edist z x ^ q := by gcongr
+      _ = 2 ^ q * edist y x ^ q + 2 * 2 ^ q * edist z x ^ q := by ring
+  · -- Near `x`: `d(z, y) + 2 d(z, x) ≤ 2 d(y, x)`, and `t ↦ t ^ q` is superadditive.
+    rw [indicator_of_notMem (show x ∉ {u | R ≤ nnDist z u} from hx), mul_zero, add_zero]
+    have h4 : 4 * nnDist z x ≤ nnDist z y := by
+      have := (not_le.1 hx).le
+      calc 4 * nnDist z x ≤ 4 * R := by gcongr
+        _ ≤ nnDist z y := hy
+    have key : nnDist z y + 2 * nnDist z x ≤ 2 * nnDist y x := by
+      rw [← NNReal.coe_le_coe] at h4 ⊢
+      push_cast [coe_nnDist] at h4 ⊢
+      linarith [dist_triangle z x y, dist_comm x y]
+    calc edist z y ^ q + 2 ^ q * edist z x ^ q = edist z y ^ q + (2 * edist z x) ^ q := by
+          rw [ENNReal.mul_rpow_of_nonneg _ _ hq0]
+      _ ≤ (edist z y + 2 * edist z x) ^ q := ENNReal.add_rpow_le_rpow_add _ _ hq
+      _ ≤ (2 * edist y x) ^ q := by
+          gcongr
+          simp only [eDist_nnDist]
+          exact_mod_cast key
+      _ = 2 ^ q * edist y x ^ q := ENNReal.mul_rpow_of_nonneg _ _ hq0
+
+/-- **Collapsing the far part of a law.** Let `T` send the points at distance at least `4 R` from
+`z` to `z` and fix the others. Then for every law `μ`, the far part of the `p`-th moment of `ν`
+about `z`, plus `2 ^ p W_p(T_# ν, μ) ^ p`, is at most `2 ^ p W_p(ν, μ) ^ p` plus `2 * 2 ^ p` times
+the part of the `p`-th moment of `μ` about `z` coming from distance at least `R`. -/
+private theorem setLIntegral_add_wassersteinEDist_map_rpow_le [SecondCountableTopology X]
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (ν μ : Measure X) (z : X) (R : ℝ≥0) :
+    ∫⁻ y in {y | 4 * R ≤ nnDist z y}, edist z y ^ p.toReal ∂ν +
+        2 ^ p.toReal * wassersteinEDist p
+          (ν.map ({y | 4 * R ≤ nnDist z y}.piecewise (fun _ ↦ z) id)) μ ^ p.toReal ≤
+      2 ^ p.toReal * wassersteinEDist p ν μ ^ p.toReal +
+        2 * 2 ^ p.toReal * ∫⁻ x in {x | R ≤ nnDist z x}, edist z x ^ p.toReal ∂μ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hpos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-  set f : X → ℝ≥0∞ := fun u ↦ edist z u ^ p.toReal
-  by_cases hy₄ : y ∈ {u : X | 4 * R ≤ nnDist z u}
-  swap
-  · simp [indicator_of_notMem hy₄]
-  rw [indicator_of_mem hy₄]
-  set m := ∑ j, w j • Measure.dirac (x j)
-  have := isProbabilityMeasure_sum_smul_dirac hw x
-  -- `H` is the weighted cost of `z` against the configuration `x`.
-  set H := ∑ j, (w j : ℝ≥0∞) * f (x j)
-  have hH : frechetRadius p m z ^ p.toReal = H := by
-    rw [frechetRadius_rpow_eq_frechetPower hp0 hp_top
-      (continuous_const.edist continuous_id).measurable.aemeasurable,
-      frechetPower_sum_smul_dirac]
-    simp only [ENNReal.smul_def, smul_eq_mul, H, f]
-  -- The barycenter `y` of `m` is within twice the Fréchet radius of `z`.
-  have hD : f y ≤ 2 ^ p.toReal * H := by
-    calc f y ≤ (2 * frechetRadius p m z) ^ p.toReal :=
-          ENNReal.rpow_le_rpow (hy.edist_le_two_mul_frechetRadius hp z) hpos.le
-      _ = 2 ^ p.toReal * H := by rw [ENNReal.mul_rpow_of_nonneg _ _ hpos.le, hH]
-  -- Since `d(z, y) ≥ 4 R`, the weighted cost is at least `2 R ^ p`.
-  have h₂ : 2 * (R : ℝ≥0∞) ^ p.toReal ≤ H := by
-    have h22 : (2 : ℝ≥0∞) ≤ 2 ^ p.toReal := by
-      have h1p : (1 : ℝ) ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
-      simpa only [ENNReal.rpow_one] using ENNReal.rpow_le_rpow_of_exponent_le one_le_two h1p
-    have h4 : ((4 * R : ℝ≥0) : ℝ≥0∞) ^ p.toReal ≤ f y :=
-      ENNReal.rpow_le_rpow (by rw [eDist_nnDist]; exact_mod_cast hy₄) hpos.le
-    refine (ENNReal.mul_le_mul_iff_right (show (2 : ℝ≥0∞) ^ p.toReal ≠ 0 by positivity)
-      (by finiteness)).1 ?_
-    calc 2 ^ p.toReal * (2 * (R : ℝ≥0∞) ^ p.toReal)
-        ≤ 2 ^ p.toReal * (2 ^ p.toReal * (R : ℝ≥0∞) ^ p.toReal) := by gcongr
-      _ = ((4 * R : ℝ≥0) : ℝ≥0∞) ^ p.toReal := by
-          rw [ENNReal.coe_mul, show ((4 : ℝ≥0) : ℝ≥0∞) = 2 * 2 by norm_num,
-            ENNReal.mul_rpow_of_nonneg _ _ hpos.le, ENNReal.mul_rpow_of_nonneg _ _ hpos.le,
-            mul_assoc]
-      _ ≤ 2 ^ p.toReal * H := h4.trans hD
-  -- So `H` is at most twice its part over the points at distance at least `R` from `z`.
-  have hRf (u : X) : u ∈ {u : X | R ≤ nnDist z u} ↔ (R : ℝ≥0∞) ^ p.toReal ≤ f u := by
-    rw [mem_ofPred_eq, ENNReal.rpow_le_rpow_iff hpos, eDist_nnDist, ENNReal.coe_le_coe]
-  calc f y ≤ 2 ^ p.toReal * H := hD
-    _ ≤ 2 ^ p.toReal * (2 * ∑ j, (w j : ℝ≥0∞) *
-        if (R : ℝ≥0∞) ^ p.toReal ≤ f (x j) then f (x j) else 0) := by
-      gcongr
-      exact sum_mul_le_two_mul_sum_mul_ite hw (fun j ↦ f (x j)) h₂
-    _ = 2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) * {u | R ≤ nnDist z u}.indicator f (x j) := by
-      simp only [indicator_apply, hRf]
-      ring
+  have hq : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
+  set q := p.toReal
+  set A := {y : X | 4 * R ≤ nnDist z y}
+  set B := {x : X | R ≤ nnDist z x}
+  set T := A.piecewise (fun _ ↦ z) id
+  have hA : MeasurableSet A :=
+    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
+  have hB : MeasurableSet B :=
+    measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
+  have hT : Measurable T := Measurable.piecewise hA measurable_const measurable_id
+  have hf : Measurable fun y ↦ edist z y ^ q := measurable_edist_right.pow_const _
+  have hd : Measurable fun w : X × X ↦ edist w.1 w.2 ^ q := measurable_edist.pow_const _
+  have hfA : Measurable fun w : X × X ↦ A.indicator (edist z · ^ q) w.1 :=
+    (hf.indicator hA).comp measurable_fst
+  have hfB : Measurable fun w : X × X ↦ B.indicator (edist z · ^ q) w.2 :=
+    (hf.indicator hB).comp measurable_snd
+  have h2 : (2 : ℝ≥0∞) ^ q ≠ 0 := by positivity
+  have h2' : (2 : ℝ≥0∞) ^ q ≠ ∞ := by finiteness
+  -- Compare with each coupling `π` of `ν` and `μ`; `T × id` pushes it to a coupling of `T_# ν`
+  -- and `μ`.
+  rw [wassersteinEDist_rpow_eq_transportCost measurable_edist hp0 hp_top ν μ, transportCost_def]
+  simp only [ENNReal.mul_iInf_of_ne h2 h2', ENNReal.iInf_add]
+  refine le_iInf₂ fun π hπ ↦ ?_
+  have hπT : IsCoupling (π.map (Prod.map T id)) (ν.map T) μ := by
+    simpa using hπ.map hT measurable_id
+  calc ∫⁻ y in A, edist z y ^ q ∂ν + 2 ^ q * wassersteinEDist p (ν.map T) μ ^ q
+      ≤ ∫⁻ w, A.indicator (edist z · ^ q) w.1 ∂π + 2 ^ q * ∫⁻ w, edist (T w.1) w.2 ^ q ∂π := by
+        rw [← lintegral_indicator hA, hπ.lintegral_comp_fst (hf.indicator hA).aemeasurable]
+        gcongr
+        refine (wassersteinEDist_rpow_le_lintegral measurable_edist hp0 hp_top hπT).trans_eq ?_
+        rw [lintegral_map hd (hT.prodMap measurable_id)]
+        simp
+    _ = ∫⁻ w, (A.indicator (edist z · ^ q) w.1 + 2 ^ q * edist (T w.1) w.2 ^ q) ∂π := by
+        rw [lintegral_add_left hfA, lintegral_const_mul' _ _ h2']
+    _ ≤ ∫⁻ w, (2 ^ q * edist w.1 w.2 ^ q + 2 * 2 ^ q * B.indicator (edist z · ^ q) w.2) ∂π := by
+        refine lintegral_mono fun w ↦ ?_
+        by_cases hw : w.1 ∈ A
+        · rw [indicator_of_mem hw, show T w.1 = z from piecewise_eq_of_mem _ _ _ hw]
+          exact edist_rpow_add_le hq hw w.2
+        · rw [indicator_of_notMem hw, show T w.1 = w.1 from piecewise_eq_of_notMem _ _ _ hw,
+            zero_add]
+          exact le_self_add
+    _ = 2 ^ q * ∫⁻ w, edist w.1 w.2 ^ q ∂π +
+          2 * 2 ^ q * ∫⁻ x in B, edist z x ^ q ∂μ := by
+        rw [lintegral_add_left (hd.const_mul _), lintegral_const_mul _ hd,
+          lintegral_const_mul _ hfB,
+          hπ.lintegral_comp_snd (hf.indicator hB).aemeasurable, lintegral_indicator hB]
+
+/-- Collapsing a measurable set onto a point `x` keeps the `p`-th moment of a finite measure
+finite: no point moves away from `x`. -/
+private theorem hasFiniteMoment_map_piecewise (hp0 : p ≠ 0) (hp_top : p ≠ ∞) {ν : Measure X}
+    [IsFiniteMeasure ν] (hν : HasFiniteMoment p ν) (x : X) {A : Set X} [DecidablePred (· ∈ A)]
+    (hA : MeasurableSet A) :
+    HasFiniteMoment p (ν.map (A.piecewise (fun _ ↦ x) id)) := by
+  have hT : Measurable (A.piecewise (fun _ ↦ x) id) :=
+    Measurable.piecewise hA measurable_const measurable_id
+  rw [hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hp0 hp_top x,
+    lintegral_map (measurable_edist_right.pow_const _) hT]
+  refine ne_top_of_le_ne_top ((hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hp0 hp_top x
+    ν).1 hν) (lintegral_mono fun y ↦ ?_)
+  by_cases hy : y ∈ A
+  · rw [piecewise_eq_of_mem _ _ _ hy, edist_self]
+    exact ENNReal.rpow_le_rpow zero_le ENNReal.toReal_nonneg
+  · rw [piecewise_eq_of_notMem _ _ _ hy, id]
 
 namespace WassersteinSpace
 
-/-- **Barycenters have dominated moment tails.** On a proper metric space, for `1 ≤ p < ∞` and
-weights summing to `1`, let `ν` be a `p`-Fréchet barycenter in `P_p(X)` of the finitely supported
-law `∑ j, w j • δ_{μ j}`. Then for every point `x` and radius `R`, the part of the `p`-th moment of
-`ν` about `x` coming from distance at least `4 R` is at most `2 * 2 ^ p` times the weighted sum of
-the parts of the `p`-th moments of the laws `μ j` coming from distance at least `R`. -/
-theorem setLIntegral_edist_rpow_le_of_isFrechetBarycenter_sum_smul_dirac {J : Type*} [Fintype J]
-    {w : J → ℝ≥0} [Fact (1 ≤ p)] (hp_top : p ≠ ∞) (hw : ∑ j, w j = 1)
-    {μ : J → WassersteinSpace p X} {ν : WassersteinSpace p X}
-    (hν : IsFrechetBarycenter p (∑ j, w j • Measure.dirac (μ j)) ν) (x : X) (R : ℝ≥0) :
+section Polish
+
+variable [PolishSpace X]
+
+/-- **Barycenters have dominated moment tails.** On a Polish metric space and for `1 ≤ p < ∞`,
+let `ν` be a `p`-Fréchet barycenter in `P_p(X)` of a probability law `P` on `P_p(X)`. Then for
+every point `x` and radius `R`, the part of the `p`-th moment of `ν` about `x` coming from
+distance at least `4 R` is at most `2 * 2 ^ p` times the average over `P` of the parts of the
+`p`-th moments of the laws `μ` coming from distance at least `R`. -/
+theorem setLIntegral_edist_rpow_le_of_isFrechetBarycenter [Fact (1 ≤ p)] (hp_top : p ≠ ∞)
+    {P : Measure (WassersteinSpace p X)} [IsProbabilityMeasure P] {ν : WassersteinSpace p X}
+    (hν : IsFrechetBarycenter p P ν) (x : X) (R : ℝ≥0) :
     ∫⁻ y in {y | 4 * R ≤ nnDist x y}, edist x y ^ p.toReal
         ∂((ν : ProbabilityMeasure X) : Measure X) ≤
-      2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) * ∫⁻ y in {y | R ≤ nnDist x y},
-        edist x y ^ p.toReal ∂((μ j : ProbabilityMeasure X) : Measure X) := by
-  -- Almost every point of `ν` is a barycenter of a configuration distributed as a multi-coupling
-  -- of the laws `μ j`; integrate the pointwise bound against that joint law `Γ`.
-  obtain ⟨Γ, hΓfst, hΓ, hae⟩ := exists_ae_isFrechetBarycenter_sum_smul_dirac hp_top hw hν
-  set f : X → ℝ≥0∞ := fun y ↦ edist x y ^ p.toReal
-  have hA (r : ℝ≥0) : MeasurableSet {y : X | r ≤ nnDist x y} :=
+      2 * 2 ^ p.toReal * ∫⁻ μ, ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
+        ∂((μ : ProbabilityMeasure X) : Measure X) ∂P := by
+  have hp : 1 ≤ p := Fact.out
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have : Fact (p ≠ ∞) := ⟨hp_top⟩
+  set q := p.toReal
+  set A := {y : X | 4 * R ≤ nnDist x y}
+  set T := A.piecewise (fun _ ↦ x) id
+  have hA : MeasurableSet A :=
     measurableSet_le measurable_const (continuous_const.nnDist continuous_id).measurable
-  have hfind (r : ℝ≥0) : Measurable ({y | r ≤ nnDist x y}.indicator f) :=
-    (measurable_edist_right.pow_const _).indicator (hA r)
-  have hm (j : J) : Measurable fun q : X × (J → X) ↦ {y | R ≤ nnDist x y}.indicator f (q.2 j) :=
-    (hfind R).comp ((measurable_pi_apply j).comp measurable_snd)
-  have hmarg (j : J) : ∫⁻ q, {y | R ≤ nnDist x y}.indicator f (q.2 j) ∂Γ =
-      ∫⁻ y in {y | R ≤ nnDist x y}, f y ∂((μ j : ProbabilityMeasure X) : Measure X) := by
-    rw [← lintegral_indicator (hA R), ← hΓ.marginal_eq j, Measure.snd,
-      Measure.map_map (measurable_pi_apply j) measurable_snd,
-      lintegral_map (hfind R) ((measurable_pi_apply j).comp measurable_snd)]
-    rfl
-  calc ∫⁻ y in {y | 4 * R ≤ nnDist x y}, f y ∂((ν : ProbabilityMeasure X) : Measure X)
-      = ∫⁻ q, {y | 4 * R ≤ nnDist x y}.indicator f q.1 ∂Γ := by
-        rw [← lintegral_indicator (hA _), ← hΓfst, Measure.fst,
-          lintegral_map (hfind _) measurable_fst]
-    _ ≤ ∫⁻ q, 2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) *
-          {y | R ≤ nnDist x y}.indicator f (q.2 j) ∂Γ :=
-        lintegral_mono_ae (hae.mono fun q hq ↦
-          indicator_edist_rpow_le_of_isFrechetBarycenter Fact.out hp_top hw hq x R)
-    _ = 2 * 2 ^ p.toReal * ∑ j, (w j : ℝ≥0∞) *
-          ∫⁻ y in {y | R ≤ nnDist x y}, f y ∂((μ j : ProbabilityMeasure X) : Measure X) := by
-        rw [lintegral_const_mul _ (Finset.measurable_sum _ fun j _ ↦ (hm j).const_mul _),
-          lintegral_finsetSum _ fun j _ ↦ (hm j).const_mul _]
-        simp only [lintegral_const_mul _ (hm _), hmarg]
+  set ν₀ : Measure X := ((ν : ProbabilityMeasure X) : Measure X)
+  -- The competitor `ν'` collapses the far part of `ν` onto `x`.
+  set ν' : WassersteinSpace p X := mk ⟨ν₀.map T, inferInstance⟩
+    (hasFiniteMoment_map_piecewise hp0 hp_top ν.hasFiniteMoment x hA)
+  have hν' : ((ν' : ProbabilityMeasure X) : Measure X) = ν₀.map T :=
+    congrArg ProbabilityMeasure.toMeasure (coe_mk _ _)
+  obtain ⟨hfin, hmin⟩ := (isFrechetBarycenter_iff_frechetPower_ne_top_and_forall_le hp0 hp_top).1 hν
+  set tail : WassersteinSpace p X → ℝ≥0∞ := fun μ ↦ ∫⁻ y in {y | R ≤ nnDist x y},
+    edist x y ^ q ∂((μ : ProbabilityMeasure X) : Measure X)
+  -- Integrate the comparison of `ν'` with `ν` against each law `μ` over `P`.
+  have hint : ∫⁻ y in A, edist x y ^ q ∂ν₀ + 2 ^ q * frechetPower p P ν' ≤
+      2 ^ q * frechetPower p P ν + 2 * 2 ^ q * ∫⁻ μ, tail μ ∂P := by
+    have hm : Measurable fun μ : WassersteinSpace p X ↦ 2 ^ q * edist ν μ ^ q :=
+      (measurable_edist_right.pow_const _).const_mul _
+    calc ∫⁻ y in A, edist x y ^ q ∂ν₀ + 2 ^ q * frechetPower p P ν'
+        = ∫⁻ μ, (∫⁻ y in A, edist x y ^ q ∂ν₀ + 2 ^ q * edist ν' μ ^ q) ∂P := by
+          rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+            lintegral_const_mul' _ _ (by finiteness), frechetPower_def]
+      _ ≤ ∫⁻ μ, (2 ^ q * edist ν μ ^ q + 2 * 2 ^ q * tail μ) ∂P := by
+          refine lintegral_mono fun μ ↦ ?_
+          rw [edist_def, edist_def, hν']
+          exact setLIntegral_add_wassersteinEDist_map_rpow_le hp hp_top _ _ x R
+      _ = 2 ^ q * frechetPower p P ν + 2 * 2 ^ q * ∫⁻ μ, tail μ ∂P := by
+          rw [lintegral_add_left hm, lintegral_const_mul' _ _ (by finiteness),
+            lintegral_const_mul' _ _ (by finiteness), frechetPower_def]
+  -- Since `ν` minimizes the Fréchet functional, the finite term `2 ^ q F(ν)` cancels.
+  have hfin' : 2 ^ q * frechetPower p P ν ≠ ∞ := ENNReal.mul_ne_top (by finiteness) hfin
+  refine ENNReal.le_of_add_le_add_right hfin' ?_
+  calc ∫⁻ y in A, edist x y ^ q ∂ν₀ + 2 ^ q * frechetPower p P ν
+      ≤ ∫⁻ y in A, edist x y ^ q ∂ν₀ + 2 ^ q * frechetPower p P ν' := by
+        gcongr
+        exact hmin ν'
+    _ ≤ 2 ^ q * frechetPower p P ν + 2 * 2 ^ q * ∫⁻ μ, tail μ ∂P := hint
+    _ = 2 * 2 ^ q * ∫⁻ μ, tail μ ∂P + 2 ^ q * frechetPower p P ν := add_comm _ _
+
+end Polish
+
+section Proper
+
+variable [ProperSpace X]
 
 /-- If laws `P n` on `P_p(X)` of finite `p`-th moment converge in `W_p` to a probability law,
 then the `p`-th moment tails of the laws they charge are uniformly small on average: the averaged
@@ -232,24 +321,28 @@ private theorem exists_lintegral_setLIntegral_edist_rpow_le [Fact (1 ≤ p)] (hp
     at hn
   simpa only [hκ, lintegral_indicator hA] using hn
 
-/-- **Barycenters of converging finitely supported laws are relatively compact.** On a proper
-metric space and for `1 ≤ p < ∞`, let laws `P n` on `P_p(X)`, each carried by a finite set,
-converge in `W_p` to a probability law `Q`, and let `b n` be a `p`-Fréchet barycenter of `P n`.
-Then the sequence `b` is relatively compact in `P_p(X)`. -/
+/-- **Barycenters of converging laws are relatively compact** (Le Gouic–Loubes). On a proper
+metric space and for `1 ≤ p < ∞`, let probability laws `P n` on `P_p(X)` converge in `W_p` to a
+law `Q`, and let `b n` be a `p`-Fréchet barycenter of `P n`. Then the sequence `b` is
+relatively compact in `P_p(X)`. -/
 theorem isCompact_closure_range_of_isFrechetBarycenter [Fact (1 ≤ p)] (hp_top : p ≠ ∞)
     {P : ℕ → Measure (WassersteinSpace p X)} [∀ n, IsProbabilityMeasure (P n)]
-    (hfin : ∀ n, ∃ s : Finset (WassersteinSpace p X), ∀ᵐ μ ∂P n, μ ∈ s)
-    {Q : Measure (WassersteinSpace p X)} [IsProbabilityMeasure Q]
+    {Q : Measure (WassersteinSpace p X)}
     (hPQ : Tendsto (fun n ↦ wassersteinEDist p (P n) Q) atTop (𝓝 0))
     {b : ℕ → WassersteinSpace p X} (hb : ∀ n, IsFrechetBarycenter p (P n) (b n)) :
     IsCompact (closure (range b)) := by
+  -- The limit law is at finite distance from probability laws, so it is a probability law.
+  have : IsProbabilityMeasure Q := by
+    obtain ⟨n, hn⟩ := (hPQ.eventually (gt_mem_nhds zero_lt_one)).exists
+    exact isProbabilityMeasure_right_of_wassersteinEDist_ne_top hn.ne_top
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   have : Fact (p ≠ ∞) := ⟨hp_top⟩
-  obtain ⟨μ₀⟩ : Nonempty (WassersteinSpace p X) := nonempty_of_isProbabilityMeasure (P 0)
   obtain ⟨x⟩ : Nonempty X :=
-    nonempty_of_isProbabilityMeasure ((μ₀ : ProbabilityMeasure X) : Measure X)
+    nonempty_of_isProbabilityMeasure ((b 0 : ProbabilityMeasure X) : Measure X)
+  -- A law with a barycenter has finite `p`-th moment about it.
   have hPmom (n : ℕ) : HasFiniteMoment p (P n) := by
-    obtain ⟨s, hs⟩ := hfin n
-    exact hasFiniteMoment_of_ae_mem_finset μ₀ hs
+    rw [hasFiniteMoment_iff_lintegral_edist_rpow_ne_top hp0 hp_top (b n), ← frechetPower_def]
+    exact ((isFrechetBarycenter_iff_frechetPower_ne_top_and_forall_le hp0 hp_top).1 (hb n)).1
   -- The moment tails of the barycenters are dominated by the averaged tails of the laws charged
   -- by the `P n`, which are uniformly small.
   refine (isCompact_closure_iff_exists_setLIntegral_edist_rpow_le hp_top x).2 fun ε hε ↦ ?_
@@ -260,35 +353,31 @@ theorem isCompact_closure_range_of_isFrechetBarycenter [Fact (1 ≤ p)] (hp_top 
     (ENNReal.div_pos hε.ne' hCtop)
   refine ⟨4 * R, ?_⟩
   rintro _ ⟨n, rfl⟩
-  obtain ⟨s, hs⟩ := hfin n
-  obtain ⟨w, hw, hPn⟩ := exists_eq_sum_smul_dirac_of_ae_mem_finset hs
-  have hbn := hb n
-  have hRn := hR n
-  rw [hPn] at hbn hRn
-  simp only [lintegral_finsetSum_measure, lintegral_smul_measure, lintegral_dirac,
-    ENNReal.smul_def, smul_eq_mul] at hRn
   calc ∫⁻ y in {y | 4 * R ≤ nnDist x y}, edist x y ^ p.toReal
         ∂((b n : ProbabilityMeasure X) : Measure X)
-      ≤ C * ∑ j, (w j : ℝ≥0∞) * ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
-          ∂(((j : WassersteinSpace p X) : ProbabilityMeasure X) : Measure X) :=
-        setLIntegral_edist_rpow_le_of_isFrechetBarycenter_sum_smul_dirac hp_top hw hbn x R
-    _ ≤ C * (ε / C) := by gcongr
+      ≤ C * ∫⁻ μ, ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
+          ∂((μ : ProbabilityMeasure X) : Measure X) ∂P n :=
+        setLIntegral_edist_rpow_le_of_isFrechetBarycenter hp_top (hb n) x R
+    _ ≤ C * (ε / C) := by gcongr; exact hR n
     _ = ε := ENNReal.mul_div_cancel hC0 hCtop
 
-/-- **Barycenters of converging finitely supported laws converge along a subsequence.** On a
-proper metric space and for `1 ≤ p < ∞`, let laws `P n` on `P_p(X)`, each carried by a finite set,
-converge in `W_p` to a probability law `Q`, and let `b n` be a `p`-Fréchet barycenter of `P n`.
-Then some subsequence of `b` converges in `P_p(X)` to a `p`-Fréchet barycenter of `Q`. -/
+/-- **Barycenters of converging laws converge along a subsequence** (Le Gouic–Loubes). On a proper
+metric space and for `1 ≤ p < ∞`, let probability laws `P n` on `P_p(X)` converge in `W_p` to a
+law `Q`, and let `b n` be a `p`-Fréchet barycenter of `P n`. Then some subsequence of
+`b` converges in `P_p(X)` to a `p`-Fréchet barycenter of `Q`. -/
 theorem exists_isFrechetBarycenter_tendsto_comp [Fact (1 ≤ p)] (hp_top : p ≠ ∞)
     {P : ℕ → Measure (WassersteinSpace p X)} [∀ n, IsProbabilityMeasure (P n)]
-    (hfin : ∀ n, ∃ s : Finset (WassersteinSpace p X), ∀ᵐ μ ∂P n, μ ∈ s)
-    {Q : Measure (WassersteinSpace p X)} [IsProbabilityMeasure Q]
+    {Q : Measure (WassersteinSpace p X)}
     (hPQ : Tendsto (fun n ↦ wassersteinEDist p (P n) Q) atTop (𝓝 0))
     {b : ℕ → WassersteinSpace p X} (hb : ∀ n, IsFrechetBarycenter p (P n) (b n)) :
     ∃ c, IsFrechetBarycenter p Q c ∧
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (b ∘ φ) atTop (𝓝 c) := by
+  -- The limit law is at finite distance from probability laws, so it is a probability law.
+  have : IsProbabilityMeasure Q := by
+    obtain ⟨n, hn⟩ := (hPQ.eventually (gt_mem_nhds zero_lt_one)).exists
+    exact isProbabilityMeasure_right_of_wassersteinEDist_ne_top hn.ne_top
   have : Fact (p ≠ ∞) := ⟨hp_top⟩
-  obtain ⟨c, -, φ, hφ, hlim⟩ := (isCompact_closure_range_of_isFrechetBarycenter hp_top hfin hPQ
+  obtain ⟨c, -, φ, hφ, hlim⟩ := (isCompact_closure_range_of_isFrechetBarycenter hp_top hPQ
     hb).tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
   exact ⟨c, isFrechetBarycenter_of_mapClusterPt Fact.out hPQ (.of_forall hb)
     (hlim.mapClusterPt.of_comp hφ.tendsto_atTop), φ, hφ, hlim⟩
@@ -322,8 +411,10 @@ theorem exists_isFrechetBarycenter [Fact (1 ≤ p)] (hp_top : p ≠ ∞)
     rw [hPn]
     exact exists_isFrechetBarycenter_sum_smul_dirac hp_top hw _
   choose b hb using hb
-  obtain ⟨c, hc, -⟩ := exists_isFrechetBarycenter_tendsto_comp hp_top hfin hPQ hb
+  obtain ⟨c, hc, -⟩ := exists_isFrechetBarycenter_tendsto_comp hp_top hPQ hb
   exact ⟨c, hc⟩
+
+end Proper
 
 end WassersteinSpace
 
