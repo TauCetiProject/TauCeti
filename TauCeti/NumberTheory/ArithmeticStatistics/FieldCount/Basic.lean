@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticStatistics.NumberFieldFamily
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.Data.Set.Card
 
 /-!
@@ -31,89 +30,11 @@ noncomputable section
 
 namespace TauCeti
 
-namespace FiniteExtensionClass
-
-/-- Signed absolute discriminant of a number field up to isomorphism. -/
-def discr (c : FiniteExtensionClass ℚ) : ℤ :=
-  c.lift (fun K _ _ _ ↦ haveI := NumberField.of_module_finite ℚ K; NumberField.discr K)
-    fun K L _ _ _ _ _ _ e ↦ by
-      have := NumberField.of_module_finite ℚ K
-      have := NumberField.of_module_finite ℚ L
-      exact NumberField.discr_eq_discr_of_ringEquiv _ e.toRingEquiv
-
-/-- The signed discriminant of a class can be computed on any representative. -/
-@[simp]
-theorem discr_mk (K : Type*) [Field K] [NumberField K] :
-    (mk ℚ K).discr = NumberField.discr K := by
-  obtain ⟨L, _, _, _, hL⟩ := exists_mk (mk ℚ K)
-  obtain ⟨e⟩ := (mk_eq_mk_iff K L).mp hL
-  have := NumberField.of_module_finite ℚ L
-  rw [hL, discr, lift_mk, NumberField.discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
-
-@[simp]
-theorem discr_self : (self ℚ).discr = 1 := by
-  rw [self_def, discr_mk, NumberField.discr_rat]
-
-@[simp]
-theorem discr_ne_zero (c : FiniteExtensionClass ℚ) : c.discr ≠ 0 := by
-  induction c using induction_on_intermediateField with
-  | h K =>
-    have := NumberField.of_module_finite ℚ K
-    rw [discr_mk]
-    exact NumberField.discr_ne_zero K
-
-/-- Number of conjugate pairs of nonreal embeddings of a number field up to isomorphism. -/
-def nrComplexPlaces (c : FiniteExtensionClass ℚ) : ℕ :=
-  (c.finrank - c.lift (fun K _ _ _ ↦ Nat.card (K →ₐ[ℚ] ℝ))
-    (fun _ _ _ _ _ _ _ _ e ↦ Nat.card_congr (e.arrowCongr AlgEquiv.refl))) / 2
-
-/-- The signature statistic agrees with the number of complex places of a representative. -/
-@[simp]
-theorem nrComplexPlaces_mk (K : Type*) [Field K] [NumberField K] :
-    (mk ℚ K).nrComplexPlaces = NumberField.InfinitePlace.nrComplexPlaces K := by
-  obtain ⟨L, _, _, _, hL⟩ := exists_mk (mk ℚ K)
-  obtain ⟨e⟩ := (mk_eq_mk_iff K L).mp hL
-  rw [nrComplexPlaces, finrank_mk, hL, lift_mk,
-    ← Nat.card_congr (e.arrowCongr (AlgEquiv.refl : ℝ ≃ₐ[ℚ] ℝ)),
-    ← Nat.card_congr (RingHom.equivRatAlgHom K ℝ),
-    NumberField.InfinitePlace.natCard_ringHom_real]
-  exact NumberField.InfinitePlace.finrank_sub_nrRealPlaces_div_two_eq_nrComplexPlaces K
-
-/-- Each complex place accounts for two embeddings. -/
-theorem nrComplexPlaces_le (c : FiniteExtensionClass ℚ) :
-    c.nrComplexPlaces ≤ c.finrank / 2 :=
-  Nat.div_le_div_right (Nat.sub_le _ _)
-
-/-- Brill's sign rule for a number field class. -/
-theorem even_nrComplexPlaces_iff (c : FiniteExtensionClass ℚ) :
-    Even c.nrComplexPlaces ↔ 0 < c.discr := by
-  induction c using induction_on_intermediateField with
-  | h K =>
-    have := NumberField.of_module_finite ℚ K
-    rw [nrComplexPlaces_mk, discr_mk]
-    exact NumberField.InfinitePlace.even_nrComplexPlaces_iff_zero_lt_discr K
-
-/-- Negative discriminants correspond precisely to odd numbers of complex places. -/
-theorem odd_nrComplexPlaces_iff (c : FiniteExtensionClass ℚ) :
-    Odd c.nrComplexPlaces ↔ c.discr < 0 := by
-  rw [← Nat.not_even_iff_odd, even_nrComplexPlaces_iff, not_lt]
-  exact ⟨fun h ↦ h.lt_of_ne c.discr_ne_zero, le_of_lt⟩
-
-end FiniteExtensionClass
-
 namespace NumberFieldFamily
 
 open Set
 
 variable (n : ℕ) (S : Set (FiniteExtensionClass ℚ)) (a b X : ℝ)
-
-/-- The class height forgets just the sign of the discriminant. -/
-theorem height_isoFamily (c : FiniteExtensionClass ℚ) :
-    isoFamily.height c = |(c.discr : ℝ)| := by
-  induction c using FiniteExtensionClass.induction_on_intermediateField with
-  | h K =>
-    have := NumberField.of_module_finite ℚ K
-    rw [height_isoFamily_mk, FiniteExtensionClass.discr_mk]
 
 /-- Degree-`n` classes in `S` whose signed discriminants lie strictly between `a` and `b`. -/
 def discrClasses : Set (FiniteExtensionClass ℚ) :=
@@ -231,6 +152,15 @@ theorem countDiscr_neg_eq_countLT :
     FiniteExtensionClass.odd_nrComplexPlaces_iff, ← Int.cast_lt_zero (R := ℝ)]
   grind
 
+/-- Restricting to even signatures in the symmetric interval recovers the positive count. -/
+theorem countDiscr_pos_eq_countDiscr_even :
+    countDiscr n S 0 X = countDiscr n {c ∈ S | Even c.nrComplexPlaces} (-X) X := by
+  rw [countDiscr_pos_eq_countLT, countDiscr_eq_countLT]
+  congr 1
+  ext c
+  simp only [mem_ofPred_eq]
+  tauto
+
 /-- Restricting to odd signatures in the symmetric interval recovers the negative count. -/
 theorem countDiscr_neg_eq_countDiscr_odd :
     countDiscr n S (-X) 0 = countDiscr n {c ∈ S | Odd c.nrComplexPlaces} (-X) X := by
@@ -258,18 +188,11 @@ open scoped Classical in
 theorem countDiscr_one :
     countDiscr 1 S a b =
       if FiniteExtensionClass.self ℚ ∈ S ∧ a < 1 ∧ 1 < b then 1 else 0 := by
-  have h : discrClasses 1 S a b =
-      {c | c = FiniteExtensionClass.self ℚ ∧ c ∈ S ∧ a < 1 ∧ 1 < b} := by
-    ext c
-    simp only [mem_discrClasses, FiniteExtensionClass.finrank_eq_one_iff, mem_ofPred_eq]
-    by_cases hc : c = FiniteExtensionClass.self ℚ <;> simp [hc]
-  rw [countDiscr_eq_ncard, h]
-  split
-  · rw [ncard_eq_one]
-    exact ⟨_, eq_singleton_iff_unique_mem.mpr ⟨⟨rfl, by assumption⟩, fun _ hc ↦ hc.1⟩⟩
-  · refine ncard_eq_zero_iff.mpr (.inl (Set.eq_empty_of_forall_notMem ?_))
-    rintro c ⟨rfl, hc⟩
-    contradiction
+  have h : discrClasses 1 S a b ⊆ ({FiniteExtensionClass.self ℚ} : Finset _) := by
+    intro c hc
+    exact Finset.mem_singleton.mpr (FiniteExtensionClass.finrank_eq_one_iff.mp hc.2.1)
+  rw [countDiscr_eq_ncard, ncard_eq_sum_ite_of_subset h, Finset.sum_singleton]
+  simp
 
 /-- The reciprocal-automorphism weighted count in an open discriminant interval.
 For a non-Galois cubic field the summand is one and its embedded multiplicity is three. -/
@@ -279,6 +202,18 @@ def autCountDiscr : ℚ :=
 theorem autCountDiscr_eq_sum :
     autCountDiscr n S a b =
       ∑ c ∈ (finite_discrClasses n S a b).toFinset, (c.natCardAut : ℚ)⁻¹ := (rfl)
+
+@[simp]
+theorem autCountDiscr_of_le (h : b ≤ a) : autCountDiscr n S a b = 0 := by
+  simp [autCountDiscr, Finset.sum_eq_zero, discrClasses, Ioo_eq_empty_of_le h]
+
+@[simp]
+theorem autCountDiscr_zero : autCountDiscr 0 S a b = 0 := by
+  simp [autCountDiscr, Finset.sum_eq_zero, mem_discrClasses]
+
+@[simp]
+theorem autCountDiscr_empty : autCountDiscr n ∅ a b = 0 := by
+  simp [autCountDiscr, Finset.sum_eq_zero, mem_discrClasses]
 
 /-- Multiplication by the degree replaces each reciprocal weight by the number of
 embedded copies. -/
@@ -296,8 +231,7 @@ theorem autCountDiscr_eq_sum_div :
     autCountDiscr n S a b =
       (∑ c ∈ (finite_discrClasses n S a b).toFinset, (c.autWeight : ℚ)) / n := by
   by_cases hn : n = 0
-  · subst n
-    simp [autCountDiscr, Finset.sum_eq_zero, mem_discrClasses]
+  · simp [hn]
   rw [eq_div_iff (by exact_mod_cast hn), mul_comm, mul_autCountDiscr]
 
 variable (A : Type*) [Field A] [CharZero A] [IsSepClosed A]

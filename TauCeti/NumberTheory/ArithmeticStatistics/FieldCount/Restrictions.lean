@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.ArithmeticStatistics.FieldCount.Basic
 public import TauCeti.FieldTheory.GaloisGroups.Label
 public import TauCeti.FieldTheory.Normal.Embeddings
-public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.RingTheory.TensorProduct.BaseChange.Equiv
+import TauCeti.Algebra.GroupAction.AlgHom.Permutation
 import TauCeti.Algebra.Group.Subgroup.Ker
 
 /-!
@@ -37,25 +38,28 @@ section Galois
 
 variable {n : ℕ} (Γ : Subgroup (Perm (Fin n)))
 
--- Precomposition with a field isomorphism commutes with the absolute Galois action.
+-- Number the embeddings via any model carrying the transported Galois image.
+private theorem galoisImage_iff_of_map {K β : Type*} [Field K] [Algebra ℚ K]
+    (f : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ β) {H : Subgroup (Perm β)}
+    (hf : (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map f.permCongrHom.toMonoidHom = H) :
+    (∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
+      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ) ↔
+    ∃ i : β ≃ Fin n, H.map i.permCongrHom.toMonoidHom = Γ := by
+  rw [← hf]
+  refine (f.equivCongr (Equiv.refl (Fin n))).exists_congr' fun i ↦ ?_
+  have hi : (f.equivCongr (Equiv.refl (Fin n))).symm i = f.trans i := by
+    ext
+    simp
+  simp only [hi, Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
+    Equiv.permCongrHom_trans]
+
 private theorem galoisImage_congr {K L : Type*} [Field K] [Field L] [Algebra ℚ K] [Algebra ℚ L]
     (e : K ≃ₐ[ℚ] L) :
     (∃ i : (K →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
       (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ) ↔
     ∃ i : (L →ₐ[ℚ] AlgebraicClosure ℚ) ≃ Fin n,
-      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ := by
-  let f := e.arrowCongr (AlgEquiv.refl : AlgebraicClosure ℚ ≃ₐ[ℚ] AlgebraicClosure ℚ)
-  have hf : (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map f.permCongrHom.toMonoidHom =
-      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) (L →ₐ[ℚ] AlgebraicClosure ℚ)).range := by
-    rw [MonoidHom.map_range]
-    congr 1
-    ext σ φ x
-    simp [f, AlgEquiv.arrowCongr, AlgEquiv.smul_algHom_apply]
-  rw [← hf]
-  refine (f.equivCongr (Equiv.refl (Fin n))).exists_congr' fun i ↦ ?_
-  rw [Subgroup.map_map]
-  -- The inverse reindexing sends i to f.trans i, whose transport is the composite.
-  exact Iff.rfl
+      (toPermHom Gal(AlgebraicClosure ℚ/ℚ) _).range.map i.permCongrHom.toMonoidHom = Γ :=
+  galoisImage_iff_of_map Γ _ (e.map_range_toPermHom_arrowCongr (AlgebraicClosure ℚ))
 
 /-- The classes for which some numbering of the embeddings identifies the absolute
 Galois image with `Γ`. The numbering is existential, so conjugate subgroups give the
@@ -91,9 +95,9 @@ theorem withGaloisGroup_map_conj (τ : Perm (Fin n)) :
       Subgroup.map_injective τ.permCongrHom.injective
     symm
     refine ((Equiv.refl _).equivCongr τ).exists_congr fun i ↦ ?_
-    rw [← hinj.eq_iff (b := Γ), Subgroup.map_map]
-    -- Postcomposition by τ is the target component of equivCongr.
-    exact Iff.rfl
+    rw [← hinj.eq_iff (b := Γ), Subgroup.map_map, Equiv.equivCongr_refl_left]
+    simp only [MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
+      Equiv.permCongrHom_trans]
 
 /-- The size of the permutation domain fixes the degree of every selected class. -/
 theorem finrank_eq_of_mem_withGaloisGroup {c : FiniteExtensionClass ℚ}
@@ -139,20 +143,15 @@ theorem mk_mem_withGaloisGroup_iff_roots (pb : PowerBasis ℚ K) :
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, permCongrHom_coe,
       permCongr_apply, symm_apply_apply, Gal.galActionHom_restrict]
     simp [f, AlgEquiv.smul_algHom_apply]
-  let g := Gal.rootsEquivRoots p E p.SplittingField
-  have hfg : (toPermHom Gal(E/ℚ) _).range.map (f.trans g).permCongrHom.toMonoidHom =
-      (Gal.galActionHom p p.SplittingField).range := by
-    rw [← Gal.map_range_galActionHom p E p.SplittingField, MonoidHom.map_range,
-      MonoidHom.map_range]
-    rw [← MonoidHom.range_comp_of_surjective _ _ (Gal.restrict_surjective p E),
-      MonoidHom.comp_assoc, ← hcomp]
-    -- Transport along f.trans g is the composite of the two transport maps.
-    rfl
-  rw [mk_mem_withGaloisGroup_iff, ← hfg]
-  refine ((f.trans g).equivCongr (Equiv.refl (Fin n))).exists_congr' fun i ↦ ?_
-  rw [Subgroup.map_map]
-  -- Reindexing by the inverse of equivCongr precomposes i with f.trans g.
-  exact Iff.rfl
+  have hf : (toPermHom Gal(E/ℚ) _).range.map f.permCongrHom.toMonoidHom =
+      (Gal.galActionHom p E).range := by
+    rw [MonoidHom.map_range, hcomp, MonoidHom.range_comp_of_surjective _ _
+      (Gal.restrict_surjective p E)]
+  rw [mk_mem_withGaloisGroup_iff]
+  refine galoisImage_iff_of_map Γ (f.trans (Gal.rootsEquivRoots p E p.SplittingField)) ?_
+  rw [← Gal.map_range_galActionHom p E p.SplittingField, ← hf, Subgroup.map_map]
+  simp only [E, MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
+    Equiv.permCongrHom_trans]
 
 /-- A reference subgroup selects precisely the fields whose primitive polynomial
 has its transitive-group label. This works for every available label. -/
@@ -171,8 +170,9 @@ theorem mk_mem_withGaloisGroup_referenceSubgroup_iff (j : TransitiveGroupIndex n
     let i := Fintype.equivFinOfCardEq
       ((card_rootSet_eq_natDegree h.separable (SplittingField.splits _)).trans h.natDegree_eq)
     obtain ⟨τ, hτ⟩ := (h.transitiveGroupLabel i).exists_map_permCongrHom_eq
-    rw [Subgroup.map_map] at hτ
-    exact ⟨i.trans τ, hτ⟩
+    refine ⟨i.trans τ, ?_⟩
+    simpa only [Subgroup.map_map, MulEquiv.toMonoidHom_eq_coe, ← MulEquiv.toMonoidHom_trans,
+      Equiv.permCongrHom_trans] using hτ
 
 end Galois
 
@@ -187,8 +187,7 @@ private theorem localSpecification_congr {K L : Type*} [Field K] [Field L]
     (∀ v, ∃ i, Nonempty (F v ⊗[ℚ] K ≃ₐ[F v] B v i)) ↔
       ∀ v, ∃ i, Nonempty (F v ⊗[ℚ] L ≃ₐ[F v] B v i) := by
   refine forall_congr' fun v ↦ exists_congr fun i ↦ ?_
-  let f := Algebra.TensorProduct.congr (AlgEquiv.refl : F v ≃ₐ[F v] F v) e
-  exact (f.equivCongr AlgEquiv.refl).nonempty_congr
+  exact e.nonempty_baseChange_algEquiv_iff
 
 /-- Classes satisfying every local specification. At place `v`, take `F v` to be the
 completion of the rationals and let `B v i` run over representatives of the allowed étale

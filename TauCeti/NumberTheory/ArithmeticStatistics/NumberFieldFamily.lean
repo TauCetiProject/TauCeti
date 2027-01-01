@@ -7,9 +7,9 @@ module
 
 public import Mathlib.FieldTheory.PrimitiveElement
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
-public import TauCeti.FieldTheory.ExtensionClass
 public import TauCeti.FieldTheory.IntermediateField.Isomorphic
 public import TauCeti.NumberTheory.ArithmeticStatistics.ArithmeticFamily.Basic
+public import TauCeti.NumberTheory.NumberField.ExtensionClass
 
 /-!
 # Number fields ordered by discriminant
@@ -160,30 +160,25 @@ theorem Embedded.autWeight_toFiniteExtensionClass (K : Embedded A) :
 of number fields, with height `|Disc(K)|`. Each class of height at most `X` is represented by an
 embedded field of `AlgebraicClosure ℚ` of height at most `X`, so the family is Northcott. -/
 noncomputable def isoFamily : ArithmeticFamily (FiniteExtensionClass ℚ) where
-  height c := c.lift
-    (fun L _ _ _ ↦ haveI := NumberField.of_module_finite ℚ L; |(discr L : ℝ)|)
-    fun L₁ L₂ _ _ _ _ _ _ e ↦ by
-      have := NumberField.of_module_finite ℚ L₁
-      have := NumberField.of_module_finite ℚ L₂
-      rw [discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
+  height c := |(c.discr : ℝ)|
   northcott := ⟨fun X ↦
     (((embeddedFamily (AlgebraicClosure ℚ)).finite_height_le X).image
       Embedded.toFiniteExtensionClass).subset fun c hc ↦ by
         induction c using FiniteExtensionClass.induction_on_intermediateField with
         | h M =>
-          rw [Set.mem_ofPred_eq, FiniteExtensionClass.lift_mk] at hc
+          have := NumberField.of_module_finite ℚ M
+          rw [Set.mem_ofPred_eq, FiniteExtensionClass.discr_mk] at hc
           exact ⟨⟨M, inferInstance⟩, hc, rfl⟩⟩
+
+/-- The class height forgets just the sign of the discriminant. -/
+theorem height_isoFamily (c : FiniteExtensionClass ℚ) :
+    isoFamily.height c = |(c.discr : ℝ)| := (rfl)
 
 /-- The height of the class of a number field `L` is `|Disc(L)|`. -/
 @[simp]
 theorem height_isoFamily_mk (L : Type*) [Field L] [NumberField L] :
     isoFamily.height (FiniteExtensionClass.mk ℚ L) = |(discr L : ℝ)| := by
-  obtain ⟨M, _, _, _, hM⟩ := FiniteExtensionClass.exists_mk (FiniteExtensionClass.mk ℚ L)
-  obtain ⟨e⟩ := (FiniteExtensionClass.mk_eq_mk_iff L M).1 hM
-  have := NumberField.of_module_finite ℚ M
-  rw [hM]
-  refine (FiniteExtensionClass.lift_mk _ _ M).trans ?_
-  rw [discr_eq_discr_of_ringEquiv _ e.toRingEquiv]
+  rw [height_isoFamily, FiniteExtensionClass.discr_mk]
 
 /-- The height of the class of an embedded field is the height of the field. -/
 @[simp]
