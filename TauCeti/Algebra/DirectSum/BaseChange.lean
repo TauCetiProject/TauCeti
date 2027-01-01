@@ -19,6 +19,7 @@ tensor of its homogeneous projection. This formula computes homogeneous componen
 after scalar extension from the original components.
 
 Scalar extension preserves complementary pairs of submodules (`IsCompl.baseChange`).
+Faithfully flat scalar extension also reflects complementarity (`IsCompl.of_baseChange`).
 
 Conversely, along a faithfully flat extension a family of submodules is an internal direct sum
 decomposition as soon as its scalar extensions are (`DirectSum.IsInternal.of_baseChange`). Without
@@ -85,5 +86,12 @@ theorem DirectSum.IsInternal.of_baseChange [DecidableEq ι] {U : ι → Submodul
       ((Submodule.baseChange_mono S inf_le_right).trans ?_)).trans (disjoint_iff.mp (hU.1 i)).le
     simp only [Submodule.baseChange_iSup, le_rfl]
   · rw [Submodule.baseChange_iSup, hU.2, Submodule.baseChange_top]
+
+/-- If two submodules become complementary after faithfully flat scalar extension,
+they are complementary over the original ring. -/
+theorem IsCompl.of_baseChange {P Q : Submodule R M}
+    (h : IsCompl (P.baseChange S) (Q.baseChange S)) : IsCompl P Q :=
+  (DirectSum.IsInternal.of_baseChange (S := S) (U := ![P, Q])
+    (TauCeti.DirectSum.isInternal_fin_two_iff_isCompl.mpr h)).isCompl_fin_two
 
 end Ring

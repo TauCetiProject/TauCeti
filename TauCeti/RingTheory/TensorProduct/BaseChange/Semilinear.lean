@@ -250,14 +250,7 @@ theorem isCompl_span_image_iff (h : f.IsSemilinearBaseChange) (hσ : σ.Faithful
   have hbase : IsCompl (P.baseChange S) (Q.baseChange S) :=
     (Submodule.orderIsoMapComapOfBijective h.equiv.toLinearMap
       h.equiv.bijective).isCompl_iff.mpr hPQ
-  refine ⟨disjoint_iff_inf_le.mpr ?_, codisjoint_iff_le_sup.mpr ?_⟩
-  · apply (Submodule.baseChange_le_iff (A := S)).mp
-    simpa using (le_inf (Submodule.baseChange_mono S inf_le_left)
-      (Submodule.baseChange_mono S inf_le_right)).trans
-      (disjoint_iff_inf_le.mp hbase.disjoint)
-  · apply (Submodule.baseChange_le_iff (A := S)).mp
-    simpa only [Submodule.baseChange_top, Submodule.baseChange_sup] using
-      codisjoint_iff_le_sup.mp hbase.codisjoint
+  exact IsCompl.of_baseChange hbase
 
 end Compl
 end LinearMap.IsSemilinearBaseChange

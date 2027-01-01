@@ -48,6 +48,7 @@ topology when `B` is a topological semiring.
 * `TauCeti.TensorAlong.ext`: `B`-linear maps out of `B ⊗[A, f] M` agree once they agree on the
   tensors `1 ⊗ m`.
 * `TauCeti.TensorAlong.span_range_includeRight`: the tensors `1 ⊗ m` span `B ⊗[A, f] M`.
+* `TauCeti.TensorAlong.lift_includeRight_eq_id`: lifting `includeRight` gives the identity map.
 * `TauCeti.TensorAlong.addHom_ext`: additive maps out of `B ⊗[A, f] M` agree once they agree on
   pure tensors.
 * `TauCeti.TensorAlong.nontrivial`: for faithfully flat `f` and `M ≠ 0`, `B ⊗[A, f] M` is nonzero.
