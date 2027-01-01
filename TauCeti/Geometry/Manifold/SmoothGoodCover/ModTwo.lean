@@ -145,6 +145,9 @@ theorem exists_forall_eq_add_modTwo (hE : finrank ℝ E = 2)
   let G (v : N _⦋1⦌ → ZMod 2) (i j : C.Index) : ZMod 2 :=
     if h : (TopCat.openCoverTupleIntersection (X := TopCat.of M) C.openSet ![i, j]).Nonempty then
       v ⟨![i, j], h⟩ else 0
+  -- The faces of a simplex of the nerve omit one of its vertices.
+  have hδ {k : ℕ} (m : Fin (k + 2)) (σ : N _⦋k + 1⦌) : (N.δ m σ).val = σ.val ∘ m.succAbove := by
+    simp [N, SimplicialObject.δ, SimplexCategory.δ]
   have hsum (c : C.Index → C.Index → C.Index → ZMod 2)
       (hc : ∀ i j k l, ∀ b ∈ C.openSet i, b ∈ C.openSet j → b ∈ C.openSet k → b ∈ C.openSet l →
         c j k l + c i k l + c i j l + c i j k = 0) (τ : N _⦋2 + 1⦌) :
@@ -152,6 +155,9 @@ theorem exists_forall_eq_add_modTwo (hE : finrank ℝ E = 2)
     obtain ⟨b, hb⟩ := τ.property
     rw [TopCat.mem_openCoverTupleIntersection] at hb
     rw [Fin.sum_univ_four]
+    simp only [F, hδ, Function.comp_apply, Fin.isValue, Fin.zero_succAbove, Fin.succ_zero_eq_one,
+      Fin.succ_one_eq_two, Fin.reduceSucc, ne_eq, one_ne_zero, not_false_eq_true,
+      Fin.succAbove_ne_zero_zero, Fin.one_succAbove_one, Fin.reduceEq]
     exact hc _ _ _ _ b (hb 0) (hb 1) (hb 2) (hb 3)
   have hG (v : N _⦋1⦌ → ZMod 2) (σ : N _⦋1 + 1⦌) : ∑ m, v (N.δ m σ) =
       G v (σ.val 1) (σ.val 2) + G v (σ.val 0) (σ.val 2) + G v (σ.val 0) (σ.val 1) := by
@@ -162,7 +168,9 @@ theorem exists_forall_eq_add_modTwo (hE : finrank ℝ E = 2)
       exact congrArg v (Subtype.ext he.symm)
     rw [Fin.sum_univ_three, hedge, hedge, hedge]
     -- The faces of `σ` omit its vertices `0`, `1` and `2`.
-    rfl
+    simp only [Fin.isValue, hδ, Fin.succAbove_zero, Function.comp_apply, Fin.succ_zero_eq_one,
+      Fin.succ_one_eq_two, Fin.succAbove, Fin.castSucc_zero, zero_lt_one, ↓reduceIte,
+      Fin.castSucc_one, lt_self_iff_false, Fin.reduceLT]
   have hmk (i j k : C.Index) (b : M) (hi : b ∈ C.openSet i) (hj : b ∈ C.openSet j)
       (hk : b ∈ C.openSet k) :
       (TopCat.openCoverTupleIntersection (X := TopCat.of M) C.openSet ![i, j, k]).Nonempty :=

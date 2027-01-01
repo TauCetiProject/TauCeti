@@ -56,9 +56,11 @@ flat connections on `P` through their holonomy.
 
 The holonomy model is the quotient of `relationModuli 2 (-1) g`, a compact manifold of dimension
 `6g - 6` when it is nonempty, by a finite group
-(`TauCeti.GaugeModuli.relationModuliSO3EquivCenterTwistQuotient`). The image is the whole model,
-since all principal `SO(3)`-bundles with `w₂ ≠ 0` over a closed surface are isomorphic. So the
-holonomy map is a homeomorphism; this is proved in
+(`TauCeti.GaugeModuli.relationModuliSO3EquivCenterTwistQuotient`). The image is not shown here to
+be the whole model: this file assumes neither that `B` is compact nor that it has dimension `2`.
+When `B` is moreover compact, of dimension `2` and in `Type`, all principal `SO(3)`-bundles over
+`B` with `w₂ ≠ 0` are isomorphic, so the image is the whole model and the holonomy map is a
+homeomorphism; this is proved in
 `TauCeti.Geometry.Symplectic.GaugeModuli.RelationModel.SO3.Homeomorph`.
 
 ## Main definitions

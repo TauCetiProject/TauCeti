@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 import TauCeti.Geometry.Manifold.Instances.Unitary.Special.Sphere
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Nonvanishing.LinearCocycle
-import TauCeti.RepresentationTheory.SU2.Adjoint
 
 /-!
 # `SU(2)`-valued cochains on a manifold of dimension at most three
@@ -57,19 +56,14 @@ local notation "I₂" => Matrix.specialUnitaryGroup.model (Fin 2) ℂ
 private noncomputable def quat : SU2 →* ℍ[ℝ] :=
   (Units.coeHom ℍ[ℝ]).comp specialUnitaryGroupToUnits
 
-/-- A matrix of `SU(2)` is determined by its unit quaternion. -/
-private theorem quat_injective : Function.Injective quat :=
-  Units.val_injective.comp specialUnitaryGroupToUnits_injective
-
-/-- Conjugation by a central element of `SU(2)`, which is a sign, is trivial on the
+/-- Conjugation by a central element of `SU(2)`, which is a sign
+(`Quaternion.coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center`), is trivial on the
 quaternions. -/
 private theorem quat_mul_mul_inv_of_mem_center {z : SU2} (hz : z ∈ Subgroup.center SU2)
     (v : ℍ[ℝ]) : quat z * v * quat z⁻¹ = v := by
-  have hz' : quat z = 1 ∨ quat z = -1 := by
-    refine (SU2.mem_center_iff.1 hz).imp (fun h ↦ ?_) fun h ↦ ?_ <;>
-      exact toComplexMatrix_injective
-        ((toComplexMatrix_specialUnitaryGroupToUnits z).trans (by simp [h]))
-  have hcomm : quat z * v = v * quat z := by rcases hz' with h | h <;> simp [h]
+  have hcomm : quat z * v = v * quat z := by
+    rcases coe_specialUnitaryGroupToUnits_eq_one_or_neg_one_of_mem_center hz with h | h <;>
+      simp [quat, h]
   rw [hcomm, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
 
 /-- **Families of lifts in `SU(2)` with the same defect are cohomologous in low dimension.** Let `M`
@@ -123,7 +117,7 @@ theorem SU2.exists_contMDiffOn_mul_eq_mul_of_mem_center (hdim : finrank ℝ E �
     rw [hsA i j x hx, hA, norm_mul, norm_mul, hnorm, hnorm, one_mul, mul_one]
   have hs : s j x * quat (d' i j x) = quat (d i j x) * s i x := by
     rw [hsA i j x hx, hA, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
-  apply quat_injective
+  apply coe_specialUnitaryGroupToUnits_injective
   calc quat (r (s j x) * d' i j x)
       = ‖s j x‖⁻¹ • (s j x * quat (d' i j x)) := by
         rw [map_mul, hrq' _ (hs₀ j x hx.2), smul_mul_assoc]

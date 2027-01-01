@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 import TauCeti.Geometry.Manifold.ModelTransport.Finrank
+import TauCeti.LinearAlgebra.Dimension.ZModTwo
 
 /-!
 # The top cohomology of a closed connected manifold
@@ -64,16 +65,6 @@ theorem rank_singularCohomology_le_one (k : Type w) [Field k] {M : Type w} {E : 
     Subspace.dual_finrank_eq, finrank_eq_rank]
   exact h
 
-/-- Two nonzero vectors of a space of dimension at most one over `ZMod 2` are equal. -/
-private theorem eq_of_ne_zero_of_rank_le_one {V : Type*} [AddCommGroup V] [Module (ZMod 2) V]
-    (h : Module.rank (ZMod 2) V ≤ 1) {x y : V} (hx : x ≠ 0) (hy : y ≠ 0) : x = y := by
-  obtain ⟨v, hv⟩ := rank_le_one_iff.1 h
-  have hone (r : ZMod 2) (hr : r ≠ 0) : r = 1 := by revert r; decide
-  have key {z : V} (hz : z ≠ 0) : z = v := by
-    obtain ⟨r, rfl⟩ := hv z
-    rw [hone r (left_ne_zero_of_smul hz), one_smul]
-  exact (key hx).trans (key hy).symm
-
 variable {M : Type} {E : Type*} [TopologicalSpace M] [T2Space M]
   [CompactSpace M] [ConnectedSpace M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [ChartedSpace E M]
@@ -106,7 +97,7 @@ theorem singularCohomology_modTwo_eq_of_ne_zero {n : ℕ} (hn : finrank ℝ E = 
   -- A space of dimension at most one over `ZMod 2` has at most one nonzero vector.
   have key {x y : X.singularCohomology (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2)
       (ModuleCat.of (ZMod 2) (ZMod 2)) n} (hx : x ≠ 0) (hy : y ≠ 0) : x = y :=
-    eq_of_ne_zero_of_rank_le_one (rank_singularCohomology_le_one (ZMod 2) hn) hx hy
+    ZModModule.eq_of_ne_zero_of_rank_le_one (rank_singularCohomology_le_one (ZMod 2) hn) hx hy
   exact e.toLinearEquiv.injective (key (e.toLinearEquiv.map_ne_zero_iff.2 ha)
     (e.toLinearEquiv.map_ne_zero_iff.2 hb))
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Lift
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
 public import TauCeti.RepresentationTheory.SU2.Adjoint
-import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Geometry.Lie.Covering
 import TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Lift.Cocycle
@@ -80,16 +79,6 @@ variable {B : Type} {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [FiberBundle SO3 Q] [∀ b, MulAction SO3ᵐᵒᵖ (Q b)] [PrincipalBundle SO3 Q]
   [ContMDiffFiberBundle ∞ SO3 Q IB I₃]
 
-/-- The kernel of the double cover `SU(2) → SO(3)` is the image of `ℤ/2`. -/
-private theorem exists_injective_range_eq_ker :
-    ∃ χ : Multiplicative (ZMod 2) →* SU2, Function.Injective χ ∧ χ.range = SU2.toSO3.ker := by
-  have hcard : Nat.card (Multiplicative (ZMod 2)) = 2 := by simp
-  let e := mulEquivOfPrimeCardEq hcard SU2.natCard_center
-  refine ⟨(Subgroup.center SU2).subtype.comp e.toMonoidHom,
-    Subtype.val_injective.comp e.injective, ?_⟩
-  rw [SU2.ker_toSO3, MonoidHom.range_comp, MonoidHom.range_eq_top.2 e.surjective,
-    ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-
 omit [IsManifold IB ∞ B] [IB.Boundaryless] [T2Space B] [CompactSpace B] [ConnectedSpace B] in
 /-- If a principal `SO(3)`-bundle does not lift to `SU(2)`, then the defect of a family of lifts of
 its transition cocycle is not a coboundary. -/
@@ -140,7 +129,7 @@ theorem exists_equivariant_of_not_liftsAlong_toSO3 (hE : finrank ℝ EB = 2)
   obtain ⟨C, u, hUP, hUQ⟩ := exists_smoothGoodCover_subset_baseSet IB SO3 P SO3 Q
   have hcP := isContMDiffGroupCocycle_coordChange IB I₃ ∞ (fun a ↦ trivializationAt SO3 P (u a)) hUP
   have hcQ := isContMDiffGroupCocycle_coordChange IB I₃ ∞ (fun a ↦ trivializationAt SO3 Q (u a)) hUQ
-  obtain ⟨χ, hχ, hχr⟩ := exists_injective_range_eq_ker
+  obtain ⟨χ, hχ, hχr⟩ := SU2.exists_injective_range_eq_ker_toSO3
   have hker (a) : χ a ∈ SU2.toSO3.ker := hχr ▸ ⟨a, rfl⟩
   have hcenter (a) : χ a ∈ Subgroup.center SU2 := SU2.ker_toSO3 ▸ hker a
   have hcen (a g) : Commute (χ a) g := (Subgroup.mem_center_iff.1 (hcenter a) g).symm

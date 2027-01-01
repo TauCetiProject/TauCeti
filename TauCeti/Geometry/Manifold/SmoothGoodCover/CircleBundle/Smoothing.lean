@@ -13,7 +13,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PartitionOfUnity.CechSplitting
 import TauCeti.Geometry.Manifold.SmoothGoodCover.CoveringLift
 import TauCeti.Geometry.Manifold.SmoothGoodCover.Trivialization
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Topological and smooth principal circle bundles agree
