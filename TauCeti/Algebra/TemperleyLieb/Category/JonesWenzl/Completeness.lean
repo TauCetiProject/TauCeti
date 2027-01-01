@@ -12,29 +12,34 @@ public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Negligible
 # Completeness of the fusion morphisms modulo negligible morphisms
 
 Write `f_n` for the Jones–Wenzl projection, and `p_j` and `i_j` for the projections and inclusions
-between `f_a ⊗ f_b` and `f_(a+b-2j)` (`TauCeti.TLCat.fusionProj`, `TauCeti.TLCat.fusionIncl`), with
-`i_j ≫ p_j = θ_j f_(a+b-2j)`. When `[1], …, [a + b]` are units, the composites `θ_j⁻¹ p_j ≫ i_j`
-over `0 ≤ j ≤ min a b` add up to `f_a ⊗ f_b` (`TauCeti.TLCat.sum_smul_fusionProj_comp_fusionIncl`).
+between `f_a ⊗ f_b` and `f_(a+b-2j)` (`TauCeti.TLCat.fusionProj`, `TauCeti.TLCat.fusionIncl`). When
+`[1], …, [a]`, `[1], …, [b]` and `[1], …, [a + b - 2 j]` are units, `i_j ≫ p_j = θ_j f_(a+b-2j)`
+for an explicit scalar `θ_j` (`TauCeti.TLCat.fusionIncl_comp_fusionProj`). When `[1], …, [a + b]`
+are units, the composites `θ_j⁻¹ p_j ≫ i_j` over `0 ≤ j ≤ min a b` add up to `f_a ⊗ f_b`
+(`TauCeti.TLCat.sum_smul_fusionProj_comp_fusionIncl`).
 This file proves the version of this at a root of unity. Let `[1], …, [n]` be units and
 `[n + 1] = 0`. Then, for all `a` and `b`,
 
 `f_a ⊗ f_b = ∑_j θ_j⁻¹ p_j ≫ i_j`, over `a + b + 1 - n ≤ j ≤ min a b`,
 
-up to a negligible morphism. The targets of these `p_j` are the `f_c` with
+up to a negligible morphism. If `n ≤ a` or `n ≤ b`, then the sum is empty and `f_a ⊗ f_b` is
+negligible. For `a, b < n` the targets of these `p_j` are the `f_c` with
 `c = |a - b|, |a - b| + 2, …, min (a + b) (2 n - 2 - a - b)`, so this is the truncated fusion rule
 as a relation between morphisms. It holds over every commutative ring.
 
 For the indices `j` of the sum, the scalar `θ_j` is still a unit
-(`TauCeti.TLCat.isUnit_fusionScalar`). For `a + b < n` the statement is the generic one. Otherwise
-the proof is by induction on `a` and `b`.
+(`TauCeti.TLCat.isUnit_fusionScalar`). For `a + b < n` the statement is the generic one. For the
+remaining `a, b < n` the proof is by induction. The step from `a` and `b` to `a + 1 < n` and
+`b + 1 < n` is as follows.
 
 * As in the generic case, the terms with `j ≥ 1` for `a + 1` and `b + 1` come from the terms for `a`
   and `b`, by inserting the morphisms `P` and `I` of `TauCeti.TLCat.fusionCapMid` and
   `TauCeti.TLCat.fusionCupMid`. But if `n < a + b + 2`, one term for `a` and `b`, with
   `j = a + b + 1 - n`, is dropped.
 * The dropped term does not matter: the next projection `p_(j+1)` for `a + 1` and `b + 1` has
-  `θ_(j+1) = 0`, because `[n + 1]` is a factor. Every morphism from `f_(a+b-2j)` to `f_a ⊗ f_b` is a
-  multiple of `i_j`, so a projection `p_j` with `θ_j = 0` is negligible.
+  `θ_(j+1) = 0`, because `[n + 1]` is a factor. For `a, b < n`, a projection `p_j` with `θ_j = 0` is
+  negligible: if `j ≤ min a b`, then every morphism from `f_(a+b-2j)` to `f_a ⊗ f_b` is a multiple
+  of `i_j`, and if `j > min a b`, then already `p_j = 0`.
 * So the difference `D` of `f_(a+1) ⊗ f_(b+1)` and the sum is negligible after composition with `P`,
   and hence after composition with every generator. As `n ≤ a + b + 2`, also `f_(a+b+2)` is
   negligible (`TauCeti.TLCat.jonesWenzlHom_mem_of_le`), and so `D` is negligible
@@ -42,7 +47,8 @@ the proof is by induction on `a` and `b`.
 
 ## Main results
 
-* `TauCeti.TLCat.fusionProj_mem_negligibleIdeal`: `p_j` is negligible if `θ_j = 0`.
+* `TauCeti.TLCat.fusionProj_mem_negligibleIdeal`: `p_j` is negligible if `θ_j = 0`, when
+  `[1], …, [a]` and `[1], …, [b]` are units.
 * `TauCeti.TLCat.tensorHom_jonesWenzlHom_sub_sum_mem_negligibleIdeal`: completeness modulo
   negligible morphisms.
 
@@ -65,17 +71,17 @@ variable {R : Type u} [CommRing R] {δ : R} {a b j n : ℕ}
 
 /-! ### Negligible projections -/
 
-/-- **The projection `p_j` is negligible when `θ_j = 0`**, if `[1], …, [a]`, `[1], …, [b]` and
-`[1], …, [a + b - 2 j]` are units: a morphism back to `f_a ⊗ f_b` is a multiple of `i_j`, and
-`i_j ≫ p_j = θ_j f_(a+b-2j)`. For `j > min a b` already `p_j` is zero. -/
+/-- **The projection `p_j` is negligible when `θ_j = 0`**, if `[1], …, [a]` and `[1], …, [b]` are
+units. For `j ≤ min a b`, a morphism from `f_(a+b-2j)` back to `f_a ⊗ f_b` is a multiple of `i_j`,
+and `i_j ≫ p_j = θ_j f_(a+b-2j)`. For `j > min a b` already `p_j` is zero. -/
 theorem fusionProj_mem_negligibleIdeal
     (ha : ∀ k ∈ Finset.Icc 1 a, IsUnit (qInt R δ k))
-    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k))
-    (h : ∀ k ∈ Finset.Icc 1 (a + b - 2 * j), IsUnit (qInt R δ k)) (hθ : fusionScalar δ a b j = 0) :
+    (hb : ∀ k ∈ Finset.Icc 1 b, IsUnit (qInt R δ k)) (hθ : fusionScalar δ a b j = 0) :
     fusionProj δ a b j ∈ (negligibleIdeal R δ).hom (of a ⊗ of b) (of (a + b - 2 * j)) := by
   by_cases hj : min a b < j
   · rw [fusionProj_eq_zero_of_min_lt hj]
     exact zero_mem _
+  have h := isUnit_qInt_of_fusionScalar_eq_zero ha hb hθ
   rw [mem_negligibleIdeal_iff_isLeftNegligible, isLeftNegligible_iff]
   intro g
   obtain ⟨r, hr⟩ := exists_jonesWenzlHom_comp_comp_tensorHom_eq_smul_fusionIncl (a := a) (b := b)
@@ -84,7 +90,8 @@ theorem fusionProj_mem_negligibleIdeal
     _ = leftTrace ((jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) ≫
           (fusionProj δ a b j ≫ jonesWenzlHom δ (a + b - 2 * j)) ≫ g) := by
       rw [fusionProj_comp_jonesWenzlHom j (isUnit_qInt_of_le (Nat.sub_le _ _) h),
-        tensorHom_jonesWenzlHom_comp_fusionProj_assoc j ha hb h]
+        tensorHom_jonesWenzlHom_comp_fusionProj_assoc j (isUnit_qInt_of_le (Nat.sub_le _ _) ha)
+          (isUnit_qInt_of_le (Nat.sub_le _ _) hb) fun hj ↦ isUnit_qInt_of_le (by omega) h]
     _ = leftTrace (fusionProj δ a b j ≫ jonesWenzlHom δ (a + b - 2 * j) ≫ g ≫
           (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b)) := by
       rw [leftTrace_comm]
@@ -92,7 +99,9 @@ theorem fusionProj_mem_negligibleIdeal
     _ = r • leftTrace (fusionIncl δ a b j ≫ fusionProj δ a b j) := by
       rw [hr, Linear.comp_smul, leftTrace_smul, leftTrace_comm]
     _ = 0 := by
-      rw [fusionIncl_comp_fusionProj j ha hb h, hθ, zero_smul, leftTrace_zero, smul_zero]
+      rw [fusionIncl_comp_fusionProj j (isUnit_qInt_of_le (min_le_left _ _) ha)
+        (isUnit_qInt_of_le (min_le_left _ _) hb) (isUnit_qInt_of_le (min_le_left _ _) h), hθ,
+        zero_smul, leftTrace_zero, smul_zero]
 
 /-! ### Completeness modulo negligible morphisms -/
 
@@ -128,7 +137,7 @@ private theorem tensorHom_jonesWenzlHom_sub_mem_negligibleIdeal
 completeness holds for `a` and `b`, then `P` is, up to a negligible morphism, its composite with the
 sum over `a + b + 2 - n ≤ j ≤ min a b`. This sum may have one term fewer, and `P` sends that term to
 a negligible morphism. -/
-private theorem fusionCapMid_sub_comp_sum_mem_negligibleIdeal (ha : a + 1 < n) (hb : b + 1 < n)
+private theorem fusionCapMid_sub_comp_sum_mem_negligibleIdeal (ha : a + 1 ≤ n) (hb : b + 1 ≤ n)
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) (h0 : qInt R δ (n + 1) = 0)
     (hS : (jonesWenzlHom δ a ⊗ₘ jonesWenzlHom δ b) -
         ∑ j ∈ Finset.Icc (a + b + 1 - n) (min a b), Ring.inverse (fusionScalar δ a b j) •
@@ -146,8 +155,7 @@ private theorem fusionCapMid_sub_comp_sum_mem_negligibleIdeal (ha : a + 1 < n) (
   have ht : fusionCapMid δ a b ≫ fusionProj δ a b (a + b + 1 - n) ∈
       (negligibleIdeal R δ).hom _ _ := by
     have hp := fusionProj_mem_negligibleIdeal (δ := δ) (a := a + 1) (b := b + 1)
-      (j := a + b + 1 - n + 1) (isUnit_qInt_of_le ha.le h) (isUnit_qInt_of_le hb.le h)
-      (isUnit_qInt_of_le (by omega) h)
+      (j := a + b + 1 - n + 1) (isUnit_qInt_of_le ha h) (isUnit_qInt_of_le hb h)
       (fusionScalar_eq_zero_of_qInt_eq_zero (by omega)
         (by rwa [show a + 1 + (b + 1) + 1 - (a + b + 1 - n + 1) = n + 1 by omega]))
     rw [fusionProj_succ, ← Category.assoc] at hp
@@ -203,7 +211,9 @@ theorem tensorHom_jonesWenzlHom_sub_sum_mem_negligibleIdeal (a b : ℕ)
     (isUnit_qInt_of_le (by omega) h) (hf (by omega)) ?_
   rw [Preadditive.sum_comp, Finset.sum_congr rfl fun j hj ↦
     smul_fusionProj_comp_fusionIncl_comp_fusionCupMid_comp_fusionCapMid j
-      (isUnit_qInt_of_le (by rw [Finset.mem_Icc] at hj; omega) h)]
+      (isUnit_qInt_of_le (by rw [Finset.mem_Icc] at hj; omega) h)
+      (isUnit_qInt_of_le (by omega) h) (isUnit_qInt_of_le (by omega) h)
+      (h _ (by rw [Finset.mem_Icc] at hj ⊢; omega))]
   exact fusionCapMid_sub_comp_sum_mem_negligibleIdeal (by omega) (by omega) h h0
     (tensorHom_jonesWenzlHom_sub_sum_mem_negligibleIdeal a b h h0)
 termination_by a

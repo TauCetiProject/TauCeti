@@ -17,10 +17,13 @@ diagram as a cap or a cup:
 
 * if the bottom points `a` and `a + 1` of `f : a + 2 + b → m` are joined, then `f` is the cap on
   these two points, with `a` straight strands on its left and `b` on its right, followed by a
-  diagram `a + b → m` (`TauCeti.TLDiagram.exists_eq_tensor_cap_comp`);
+  diagram `a + b → m` (`TauCeti.TLDiagram.exists_eq_tensor_cap_comp`). Some two adjacent bottom
+  points are joined unless every bottom point is the end of a through strand
+  (`TauCeti.TLDiagram.exists_eq_tensor_cap_comp_of_through_ne`);
 * dually, if two adjacent top points are joined, `f` is a diagram followed by a cup on them
-  (`TauCeti.TLDiagram.exists_eq_comp_tensor_cup`), and this happens unless every top point is the
-  end of a through strand (`TauCeti.TLDiagram.exists_eq_comp_tensor_cup_of_through_ne`);
+  (`TauCeti.TLDiagram.exists_eq_comp_tensor_cup`). Some two adjacent top points are joined unless
+  every top point is the end of a through strand
+  (`TauCeti.TLDiagram.exists_eq_comp_tensor_cup_of_through_ne`);
 * if the bottom-right point is joined to the top-right point, `f` is a diagram with a straight
   strand on its right (`TauCeti.TLDiagram.exists_eq_tensor_id_one`).
 
@@ -166,6 +169,23 @@ theorem exists_eq_comp_tensor_cup_of_through_ne (f : TLDiagram n m) (hf : f.thro
     obtain ⟨g, hg⟩ := exists_eq_comp_tensor_cup f (congrArg Fin.val h')
     exact ⟨i, b, rfl, g, by simpa using hg⟩
   · simp at h
+
+/-- **A diagram with fewer through strands than bottom points starts with a cap.** It is the cap on
+two adjacent bottom points, with straight strands on both sides, followed by a diagram from two
+points fewer. By `TauCeti.TLDiagram.through_le_top` this covers the diagrams with more bottom points
+than top points. -/
+theorem exists_eq_tensor_cap_comp_of_through_ne (f : TLDiagram n m) (hf : f.through ≠ n) :
+    ∃ (a b : ℕ) (h : a + 2 + b = n) (g : TLDiagram (a + b) m),
+      f = TLDiagram.cast h rfl ((((id a).tensor cap).tensor (id b)).comp g) := by
+  obtain ⟨a, b, rfl, g, hg⟩ :=
+    exists_eq_comp_tensor_cup_of_through_ne (verticalReflect n m f) (by simpa using hf)
+  refine ⟨a, b, rfl, verticalReflect m (a + b) g, (verticalReflect (a + 2 + b) m).injective ?_⟩
+  have hcap : verticalReflect (a + 2) (a + 0) ((id a).tensor cap) = (id a).tensor cup := by
+    simpa using verticalReflect_tensor (id a) cap
+  rw [hg, cast_refl, cast_refl, Equiv.refl_apply, Equiv.refl_apply, verticalReflect_comp,
+    verticalReflect_tensor, hcap, verticalReflect_id]
+  -- The two sides differ only in the size `a + 0 + b`, which is `a + b` by definition.
+  exact congrArg (TLDiagram.comp · _) (verticalReflect_verticalReflect g).symm
 
 /-- A diagram on `n + 2` strands that does not join its bottom-right point to its top-right point
 factors through `n` points. -/
