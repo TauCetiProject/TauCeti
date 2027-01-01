@@ -13,7 +13,10 @@ import TauCeti.RepresentationTheory.Quiver.FirstArrow
 
 We keep both paths in the path algebra, before passing to the quotient. Their
 initial arrows distinguish the two branches. Survival and proportionality force
-the terminal vertices to coincide. See Wald and Waschbüsch (1985), §1.
+the terminal vertices to coincide. If long paths vanish and surviving predecessors are
+unique, the two paths also have distinct last arrows: otherwise one would be a suffix of the
+other, and nilpotence of cycles would force the shorter path into `I`. The source of a binomial
+pair is called a binomial vertex. See Wald and Waschbüsch (1985), §1.
 -/
 
 public section
@@ -67,6 +70,12 @@ theorem IsBinomialPair.symm (h : IsBinomialPair I x y) : IsBinomialPair I y x :=
   simpa only [smul_sub, smul_smul, Units.inv_mul, one_smul, neg_sub] using
     I.neg_mem (Submodule.smul_of_tower_mem I (↑c⁻¹ : k) hc)
 
+/-- A relation between surviving paths on distinct branches gives a binomial pair. -/
+theorem ArrowTail.isBinomialPair {i j l : Q} {a : i ⟶ j} {b : i ⟶ l} {p : ArrowTail I a}
+    {q : ArrowTail I b} (hab : (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩) {c : kˣ}
+    (hc : p.fullPath - (c : k) • q.fullPath ∈ I) : IsBinomialPair I p.fullPath q.fullPath :=
+  isBinomialPair_iff.mpr ⟨i, j, l, a, b, p, q, hab, rfl, rfl, c, hc⟩
+
 /-- The first path survives modulo the relations. -/
 theorem IsBinomialPair.left_notMem (h : IsBinomialPair I x y) : x ∉ I := by
   obtain ⟨_, _, _, _, _, p, _, _, rfl, _⟩ := isBinomialPair_iff.mp h
@@ -116,4 +125,68 @@ theorem IsBinomialPair.ne (h : IsBinomialPair I x y) : x ≠ y := by
     ((pathAlgebraBasis k Q).injective he)).2
   exact hab (congrArg (fun z : Σ t, i ⟶ t ↦ (⟨i, z⟩ : Σ s t : Q, s ⟶ t)) he')
 
+section LastArrow
+
+variable [I.IsTwoSided]
+
+/-- When long paths vanish, neither path of a binomial pair extends the other by a cycle at the
+common source. -/
+private theorem IsBinomialPair.ne_comp (hI : ∃ N, arrowIdeal k Q ^ N ≤ I)
+    (h : IsBinomialPair I x y) {i t : Q} {p q : _root_.Quiver.Path i t}
+    (hx : x = ofPath ⟨i, t, p⟩) (hy : y = ofPath ⟨i, t, q⟩) (r : _root_.Quiver.Path i i) :
+    q ≠ r.comp p := by
+  intro hqr
+  have hr : 0 < r.length := Nat.pos_of_ne_zero fun h0 ↦ h.ne (by
+    rw [hx, hy, hqr, r.eq_nil_of_length_zero h0, Path.nil_comp])
+  have hxy : y = x * ofPath ⟨i, i, r⟩ := by rw [hx, hy, hqr, ofPath_mul_ofPath_of_comp]
+  obtain ⟨c, hc⟩ := h.exists_unit
+  obtain ⟨N, hN⟩ := hI
+  have hnil : IsNilpotent (Ideal.Quotient.mk I (ofPath ⟨i, i, r⟩)) := ⟨N, by
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+    exact hN (Ideal.pow_mem_pow (ofPath_mem_arrowIdeal hr) N)⟩
+  -- The relation makes `x` a zero divisor for a unit of the quotient.
+  have hunit := (hnil.smul (c : k)).isUnit_one_sub
+  refine h.left_notMem (Ideal.Quotient.eq_zero_iff_mem.mp (hunit.mul_left_eq_zero.mp ?_))
+  rw [mul_sub, mul_one, mul_smul_comm, ← map_mul, ← hxy, ← Ideal.Quotient.mk_smul, ← map_sub]
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr hc
+
+/-- The two paths of a binomial pair have distinct last arrows when surviving predecessors are
+unique and long paths vanish. -/
+theorem IsBinomialPair.last_arrow_ne (hI : ∃ N, arrowIdeal k Q ^ N ≤ I)
+    (hp : HasUniquePredecessor I) (h : IsBinomialPair I x y) {i u₁ u₂ t₁ t₂ : Q}
+    {p : _root_.Quiver.Path i u₁} {q : _root_.Quiver.Path i u₂} {d₁ : u₁ ⟶ t₁} {d₂ : u₂ ⟶ t₂}
+    (hx : x = ofPath ⟨i, t₁, p.cons d₁⟩) (hy : y = ofPath ⟨i, t₂, q.cons d₂⟩) :
+    (⟨u₁, t₁, d₁⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨u₂, t₂, d₂⟩ := by
+  intro he
+  cases he
+  rcases HasUniquePredecessor.exists_eq_comp_or_exists_eq_comp hp p q d₁
+    (hx ▸ h.left_notMem) (hy ▸ h.right_notMem) with ⟨r, hr⟩ | ⟨r, hr⟩
+  · exact h.ne_comp hI hx hy r (by rw [hr, Path.comp_cons])
+  · exact h.symm.ne_comp hI hy hx r (by rw [hr, Path.comp_cons])
+
+end LastArrow
+
 end TauCeti.PathAlgebra
+
+namespace Ideal
+
+open TauCeti TauCeti.PathAlgebra
+
+universe u v w
+
+variable {k : Type w} [CommRing k] {Q : Type u} [Quiver.{v} Q] [Finite Q]
+
+/-- A vertex `i` is a binomial vertex for `I` when two distinct arrows leaving `i` admit
+surviving paths that become proportional modulo `I`. -/
+def IsBinomialVertex (I : Ideal (pathAlgebra k Q)) (i : Q) : Prop :=
+  ∃ (j l : Q) (a : i ⟶ j) (b : i ⟶ l) (p : ArrowTail I a) (q : ArrowTail I b),
+    (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩ ∧
+      ∃ c : kˣ, p.fullPath - (c : k) • q.fullPath ∈ I
+
+theorem isBinomialVertex_iff {I : Ideal (pathAlgebra k Q)} {i : Q} :
+    I.IsBinomialVertex i ↔
+      ∃ (j l : Q) (a : i ⟶ j) (b : i ⟶ l) (p : ArrowTail I a) (q : ArrowTail I b),
+        (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩ ∧
+          ∃ c : kˣ, p.fullPath - (c : k) • q.fullPath ∈ I := Iff.rfl
+
+end Ideal

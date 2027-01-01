@@ -13,7 +13,8 @@ import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Basic
 
 Over a cancellative commutative ring with torsion-free quotient, unique continuation
 makes the classes of paths in binomial pairs span a two-sided ideal annihilated
-on both sides by the image of the arrow ideal. For an admissible presentation over
+on both sides by the image of the arrow ideal. In particular the paths of a binomial
+pair are longest on their branches. For an admissible presentation over
 a ring with zero Jacobson radical, this image is the Jacobson radical of the quotient.
 
 See Assem, Bustamante and Le Meur, *Special biserial algebras with no outer
@@ -138,6 +139,25 @@ theorem mk_mul_eq_zero_and_mul_mk_eq_zero_of_mem_binomialSocle {z : pathAlgebra 
   | add _ _ _ _ ha hb => simp only [add_mul, mul_add, ha.1, ha.2, hb.1, hb.2, add_zero, and_self]
   | smul c a _ ha =>
     simp only [smul_mul_assoc, mul_smul_comm, ha.1, ha.2, smul_zero, and_self]
+
+/-- Each path of a binomial pair is longest on its branch under unique continuation. -/
+theorem _root_.TauCeti.PathAlgebra.ArrowTail.isLongest_of_binomialPair
+    {i j l : Q} {a : i ⟶ j} {b : i ⟶ l} {p : ArrowTail I a} {q : ArrowTail I b}
+    (hab : (⟨i, j, a⟩ : Σ s t : Q, s ⟶ t) ≠ ⟨i, l, b⟩) {c : kˣ}
+    (hc : p.fullPath - (c : k) • q.fullPath ∈ I) : p.IsLongest := by
+  intro r
+  by_contra! hlt
+  obtain ⟨s, hs⟩ := ArrowTail.exists_suffix h.successor hlt.le
+  have hpos : 0 < s.length := by
+    have := congrArg Path.length hs
+    rw [Path.length_comp] at this
+    omega
+  have hkill := (h.mk_mul_eq_zero_and_mul_mk_eq_zero_of_mem_binomialSocle
+    (ArrowTail.isBinomialPair hab hc).mk_mem_binomialSocle
+    (ofPath_mem_arrowIdeal (x := ⟨p.val.1, r.val.1, s⟩) hpos)).1
+  apply r.property
+  rwa [← map_mul, Ideal.Quotient.eq_zero_iff_mem, ← mul_assoc, ofPath_mul_ofPath_of_comp,
+    ← hs] at hkill
 
 omit h [IsCancelMulZero k] [Module.IsTorsionFree k (pathAlgebra k Q ⧸ I)] in
 private theorem vertex_mul_binomialSocle {z : pathAlgebra k Q ⧸ I} (hz : z ∈ binomialSocle I)

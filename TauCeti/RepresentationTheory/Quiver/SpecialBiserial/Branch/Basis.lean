@@ -48,7 +48,18 @@ noncomputable abbrev fullPath [Semiring k] {I : Ideal (pathAlgebra k Q)}
     {i j : Q} {a : i ⟶ j} (p : ArrowTail I a) : pathAlgebra k Q :=
   ofPath ⟨j, p.val.1, p.val.2⟩ * ofArrow a
 
+/-- The full path starts with the initial arrow and continues along the tail. -/
+theorem fullPath_eq_ofPath [Semiring k] {I : Ideal (pathAlgebra k Q)} {i j : Q} {a : i ⟶ j}
+    (p : ArrowTail I a) : p.fullPath = ofPath ⟨i, p.val.1, a.toPath.comp p.val.2⟩ := by
+  simp only [fullPath, ofArrow_eq_ofPath, ofPath_mul_ofPath_of_comp]
+
 variable [Ring k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] {i j : Q} {a : i ⟶ j}
+
+/-- A path starting with an arrow out of `i` lies in the left projective at `i`. -/
+theorem mk_fullPath_mem_span_vertexIdempotent (p : ArrowTail I a) :
+    Ideal.Quotient.mk I p.fullPath ∈ Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k i)} :=
+  Ideal.mem_span_singleton'.mpr ⟨_, by
+    rw [← map_mul, mul_assoc, ofArrow_mul_vertexIdempotent_self]⟩
 
 /-- The nonzero class of a surviving path as an element of its arrow ideal. -/
 noncomputable def vector (p : ArrowTail I a) :

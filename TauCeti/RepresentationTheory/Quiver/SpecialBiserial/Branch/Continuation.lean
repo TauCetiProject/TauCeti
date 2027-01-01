@@ -14,6 +14,7 @@ import Mathlib.Combinatorics.Quiver.Path.Vertices
 Removing the last arrow of a surviving path leaves a surviving prefix. If successive
 arrows are unique modulo the relations, the length determines a surviving path once
 its first arrow is fixed. Thus any two paths on a branch are comparable by extension.
+Dually, unique predecessors make two surviving paths with the same last arrow comparable.
 Neither a bound on the number of branches nor admissibility is required here.
 
 For the successor condition see B. Wald and J. Waschbüsch, *Tame biserial algebras*
@@ -62,7 +63,8 @@ variable [I.IsTwoSided] (hs : HasUniqueSuccessor I)
 
 include hs
 
-private theorem next_eq {t u v : Q} (p : _root_.Quiver.Path j t) (b : t ⟶ u) (c : t ⟶ v)
+/-- At most one arrow extends a given surviving path on the branch of `a` to a surviving path. -/
+theorem next_eq {t u v : Q} (p : _root_.Quiver.Path j t) (b : t ⟶ u) (c : t ⟶ v)
     (hb : ofArrow b * (ofPath ⟨j, t, p⟩ * ofArrow a) ∉ I)
     (hc : ofArrow c * (ofPath ⟨j, t, p⟩ * ofArrow a) ∉ I) :
     (⟨u, b⟩ : Σ l : Q, t ⟶ l) = ⟨v, c⟩ := by
@@ -109,5 +111,28 @@ theorem exists_suffix {p q : ArrowTail I a} (h : p.val.2.length ≤ q.val.2.leng
 end
 
 end ArrowTail
+
+/-- With unique surviving predecessors, one of two surviving paths with the same last arrow is a
+suffix of the other. -/
+theorem HasUniquePredecessor.exists_eq_comp_or_exists_eq_comp [Semiring k]
+    {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] (hp : HasUniquePredecessor I) {s₁ s₂ u t : Q}
+    (p : _root_.Quiver.Path s₁ u) (q : _root_.Quiver.Path s₂ u) (d : u ⟶ t)
+    (hpI : (ofPath ⟨s₁, t, p.cons d⟩ : pathAlgebra k Q) ∉ I)
+    (hqI : (ofPath ⟨s₂, t, q.cons d⟩ : pathAlgebra k Q) ∉ I) :
+    (∃ r : _root_.Quiver.Path s₂ s₁, q = r.comp p) ∨
+      ∃ r : _root_.Quiver.Path s₁ s₂, p = r.comp q := by
+  induction p generalizing t with
+  | nil => exact Or.inl ⟨q, q.comp_nil.symm⟩
+  | @cons v u p a ih =>
+    cases q with
+    | nil => exact Or.inr ⟨p.cons a, rfl⟩
+    | @cons w _ q b =>
+      rw [← ofArrow_mul_ofPath] at hpI hqI
+      have hpa := fun h ↦ hpI (I.mul_mem_left _ h)
+      have hqb := fun h ↦ hqI (I.mul_mem_left _ h)
+      rw [← ofArrow_mul_ofPath, ← mul_assoc] at hpI hqI
+      cases congrArg Subtype.val ((hp d).allEq ⟨⟨v, a⟩, fun h ↦ hpI (I.mul_mem_right _ h)⟩
+        ⟨⟨w, b⟩, fun h ↦ hqI (I.mul_mem_right _ h)⟩)
+      refine (ih q a hpa hqb).imp ?_ ?_ <;> rintro ⟨r, rfl⟩ <;> exact ⟨r, (r.comp_cons _ _).symm⟩
 
 end TauCeti.PathAlgebra

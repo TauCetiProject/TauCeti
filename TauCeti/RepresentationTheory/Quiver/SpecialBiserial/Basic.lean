@@ -57,6 +57,13 @@ theorem HasTwoBranches.finite_hom (h : HasTwoBranches Q) (i j : Q) : Finite (i �
     ENat.card_lt_top.mp ((h.outgoing i).trans_lt (ENat.natCast_lt_top 2))
   exact _root_.Quiver.finiteHomOfFiniteStar i j
 
+/-- Two distinct arrows leaving a vertex are all the arrows leaving it. -/
+theorem HasTwoBranches.univ_outgoing_eq_pair (h : HasTwoBranches Q) {i : Q}
+    {a b : Σ j : Q, i ⟶ j} (hab : a ≠ b) : (Set.univ : Set (Σ j : Q, i ⟶ j)) = {a, b} :=
+  ((Set.toFinite {a, b}).eq_of_subset_of_encard_le (Set.subset_univ _) (by
+    rw [Set.encard_pair hab, Set.encard_univ]
+    exact h.outgoing i)).symm
+
 variable [Finite Q]
 
 /-- Each arrow admits at most one successor whose composite survives modulo `I`. -/

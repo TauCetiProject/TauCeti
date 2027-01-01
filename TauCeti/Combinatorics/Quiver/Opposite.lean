@@ -13,7 +13,8 @@ public import TauCeti.Combinatorics.Quiver.TotalPath
 A path in the opposite quiver gives a path in the original quiver by reading its arrows in
 reverse order. Taking the opposite or unopposite of a path preserves its length and reverses the
 order of concatenation. The two operations induce a bijection on indexed paths, exchanging their
-source and target.
+source and target. On arrows, passing to the opposite quiver exchanges the arrows leaving a vertex
+with those entering it.
 -/
 
 public section
@@ -133,5 +134,33 @@ theorem oppositePaths_symm_length (p : TotalPath Q) :
     (oppositePaths.symm p).2.2.length = p.2.2.length :=
   (congrArg (fun q : TotalPath Qᵒᵖ => q.2.2.length) (oppositePaths_symm_apply p)).trans
     p.2.2.length_op
+
+/-- Arrows leaving a vertex of the opposite quiver are the original arrows entering it. -/
+def outgoingOpEquiv (i : Qᵒᵖ) : (Σ j : Qᵒᵖ, i ⟶ j) ≃ Σ j : Q, j ⟶ i.unop :=
+  Opposite.equivToOpposite.symm.sigmaCongr fun _ ↦ _root_.Quiver.Hom.opEquiv.symm
+
+/-- Arrows entering a vertex of the opposite quiver are the original arrows leaving it. -/
+def incomingOpEquiv (i : Qᵒᵖ) : (Σ j : Qᵒᵖ, j ⟶ i) ≃ Σ j : Q, i.unop ⟶ j :=
+  Opposite.equivToOpposite.symm.sigmaCongr fun _ ↦ _root_.Quiver.Hom.opEquiv.symm
+
+@[simp]
+theorem outgoingOpEquiv_apply {i : Qᵒᵖ} (a : Σ j : Qᵒᵖ, i ⟶ j) :
+    outgoingOpEquiv i a = ⟨a.1.unop, a.2.unop⟩ :=
+  (rfl)
+
+@[simp]
+theorem incomingOpEquiv_apply {i : Qᵒᵖ} (a : Σ j : Qᵒᵖ, j ⟶ i) :
+    incomingOpEquiv i a = ⟨a.1.unop, a.2.unop⟩ :=
+  (rfl)
+
+@[simp]
+theorem outgoingOpEquiv_symm_apply {i : Qᵒᵖ} (a : Σ j : Q, j ⟶ i.unop) :
+    (outgoingOpEquiv i).symm a = ⟨Opposite.op a.1, a.2.op⟩ :=
+  (rfl)
+
+@[simp]
+theorem incomingOpEquiv_symm_apply {i : Qᵒᵖ} (a : Σ j : Q, i.unop ⟶ j) :
+    (incomingOpEquiv i).symm a = ⟨Opposite.op a.1, a.2.op⟩ :=
+  (rfl)
 
 end TauCeti.Quiver

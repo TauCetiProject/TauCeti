@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Radical.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Augmentation
 import TauCeti.RingTheory.Idempotents.Corner.Local
+import TauCeti.RingTheory.Idempotents.Hom
 
 /-!
 # Local vertex corners in a bound quiver algebra
@@ -22,7 +23,9 @@ orthogonal family with local corners over any field, even if there are infinitel
 Over a local coefficient ring, the endomorphism ring of each left vertex projective is local.
 
 The argument combines `TauCeti.PathAlgebra.quotientTrivialCoeff` with
-`IsIdempotentElem.mem_jacobson_corner_iff`.
+`IsIdempotentElem.mem_jacobson_corner_iff`. The trivial path coefficients also show that the left
+projectives at distinct vertices are not isomorphic, already when the relations lie in the arrow
+ideal.
 -/
 
 public section
@@ -77,6 +80,15 @@ theorem isLocalRing_end_span_vertexIdempotent [IsLocalRing k] (hI : IsAdmissible
   have := (hI.isLocalRing_corner_mk_vertexIdempotent_iff i).mpr inferInstance
   exact he.isLocalRing_end_of_isLocalRing_corner
 
+end TauCeti.IsAdmissibleIdeal
+
+namespace TauCeti.PathAlgebra
+
+universe u v w
+
+variable {k : Type w} {Q : Type u} [CommRing k] [Quiver.{v} Q] [Finite Q]
+variable {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+
 /-- Distinct vertices give nonisomorphic left vertex projectives whenever the relations lie
 in the arrow ideal over a nontrivial commutative ring. -/
 theorem nonempty_linearEquiv_span_vertexIdempotent_iff [Nontrivial k]
@@ -86,34 +98,19 @@ theorem nonempty_linearEquiv_span_vertexIdempotent_iff [Nontrivial k]
       (Ideal.span {Ideal.Quotient.mk I (vertexIdempotent k j)} :
         Ideal (pathAlgebra k Q ⧸ I))) ↔ i = j := by
   classical
-  refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨LinearEquiv.refl _ _⟩⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ ⟨LinearEquiv.refl _ _⟩⟩
+  have he (v : Q) := IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) v)
+    (Ideal.Quotient.mk I)
+  obtain ⟨a, b, hab, hba⟩ := ((he i).nonempty_linearEquiv_span_singleton_iff_exists_mul_eq
+    (he j)).mp h
+  -- The trivial coefficients commute, so the two idempotents have the same image.
+  have hij := (congrArg (quotientTrivialCoeff hI) hab).symm.trans
+    ((map_mul _ a b).trans ((mul_comm _ _).trans ((map_mul _ b a).symm.trans
+      (congrArg (quotientTrivialCoeff hI) hba))))
+  have hi := congrFun hij i
+  rw [quotientTrivialCoeff_mk, quotientTrivialCoeff_mk, trivialCoeff_vertexIdempotent,
+    trivialCoeff_vertexIdempotent, Pi.single_eq_same] at hi
   by_contra hne
-  let ei : pathAlgebra k Q ⧸ I := Ideal.Quotient.mk I (vertexIdempotent k i)
-  let ej : pathAlgebra k Q ⧸ I := Ideal.Quotient.mk I (vertexIdempotent k j)
-  let gᵢ : Ideal.span {ei} := ⟨ei, Ideal.mem_span_singleton_self ei⟩
-  let gⱼ : Ideal.span {ej} := ⟨ej, Ideal.mem_span_singleton_self ej⟩
-  have hej : IsIdempotentElem ej :=
-    IsIdempotentElem.map (vertexIdempotent_mul_self (k := k) j) (Ideal.Quotient.mk I)
-  have hxej : (e gᵢ).val * ej = (e gᵢ).val := by
-    obtain ⟨r, hr⟩ := Ideal.mem_span_singleton'.mp (e gᵢ).property
-    rw [← hr, mul_assoc, hej.eq]
-  have hxy : (e gᵢ).val * (e.symm gⱼ).val = ei := by
-    have h1 : e gᵢ = (e gᵢ).val • gⱼ := Subtype.ext hxej.symm
-    have h2 := congrArg (fun z : Ideal.span {ei} ↦ z.val) (e.symm_apply_apply gᵢ)
-    rw [h1, map_smul] at h2
-    exact h2
-  let π := quotientTrivialCoeff hI
-  have h1 : π (e gᵢ).val i * π (e.symm gⱼ).val i = 1 := by
-    have h2 := congrArg (fun f : Q → k ↦ f i) (congrArg π hxy)
-    rw [map_mul, Pi.mul_apply, quotientTrivialCoeff_mk, trivialCoeff_vertexIdempotent,
-      Pi.single_eq_same] at h2
-    exact h2
-  have h0 : π (e gᵢ).val i = 0 := by
-    have h2 := congrArg (fun f : Q → k ↦ f i) (congrArg π hxej)
-    rw [map_mul, Pi.mul_apply, quotientTrivialCoeff_mk, trivialCoeff_vertexIdempotent,
-      Pi.single_eq_of_ne hne, mul_zero] at h2
-    exact h2.symm
-  rw [h0, zero_mul] at h1
-  exact zero_ne_one h1
+  exact one_ne_zero (hi.trans (Pi.single_eq_of_ne hne 1))
 
-end TauCeti.IsAdmissibleIdeal
+end TauCeti.PathAlgebra

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Opposite
 public import TauCeti.Combinatorics.Quiver.Opposite
 public import TauCeti.Data.Finite.Opposite
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Path algebra of the opposite quiver
@@ -67,11 +68,37 @@ theorem oppositeQuiverAlgEquiv_ofPath [Finite Q] (t : TauCeti.Quiver.TotalPath Q
     oppositeQuiverAlgEquiv k Q (ofPath t) = op (ofPath (oppositePaths t)) :=
   reverseLinear_path k Q t
 
+/-- The inverse sends the opposite of a basis path to its reversed path. -/
+@[simp]
+theorem oppositeQuiverAlgEquiv_symm_op_ofPath [Finite Q] (t : TauCeti.Quiver.TotalPath Q) :
+    (oppositeQuiverAlgEquiv k Q).symm (op (ofPath t)) = ofPath (oppositePaths.symm t) := by
+  rw [AlgEquiv.symm_apply_eq, oppositeQuiverAlgEquiv_ofPath, Equiv.apply_symm_apply]
+
 /-- An opposite arrow maps to the multiplicative opposite of the original arrow generator. -/
 theorem oppositeQuiverAlgEquiv_ofArrow [Finite Q] {i j : Q} (a : i ⟶ j) :
     oppositeQuiverAlgEquiv k Q (ofArrow a.op) = op (ofArrow a) := by
   have ha : a.op.unop = a := Hom.opEquiv.symm_apply_apply a
   simp only [ofArrow_eq_ofPath, oppositeQuiverAlgEquiv_ofPath, oppositePaths_apply,
     Path.unop_toPath, ha]
+
+/-- Path reversal carries a vertex idempotent of `Qᵒᵖ` to the opposite of the corresponding
+vertex idempotent of `Q`. -/
+@[simp]
+theorem oppositeQuiverAlgEquiv_vertexIdempotent [Finite Q] (i : Qᵒᵖ) :
+    oppositeQuiverAlgEquiv k Q (vertexIdempotent k i) = op (vertexIdempotent k i.unop) := by
+  have hnil : (Path.nil : Path i i).unop = .nil := Path.eq_nil_of_length_zero _ (by simp)
+  simp only [vertexIdempotent_eq_ofPath, oppositeQuiverAlgEquiv_ofPath, oppositePaths_apply, hnil]
+
+/-- Path reversal preserves coefficients: the coefficient of a path of `Qᵒᵖ` in `x` is the
+coefficient of the reversed path in the image of `x`. -/
+theorem repr_unop_oppositeQuiverAlgEquiv [Finite Q] (x : pathAlgebra k Qᵒᵖ)
+    (p : TauCeti.Quiver.TotalPath Qᵒᵖ) :
+    (pathAlgebraBasis k Q).repr (oppositeQuiverAlgEquiv k Q x).unop (oppositePaths p) =
+      (pathAlgebraBasis k Qᵒᵖ).repr x p := by
+  have h := (pathAlgebraBasis k Qᵒᵖ).repr_map_eq_of_map_basis
+    ((pathAlgebraBasis k Q).reindex oppositePaths.symm)
+    ((oppositeQuiverAlgEquiv k Q).toLinearEquiv.trans (opLinearEquiv k).symm)
+    (fun t ↦ by simp) x
+  simpa using DFunLike.congr_fun h p
 
 end TauCeti.PathAlgebra

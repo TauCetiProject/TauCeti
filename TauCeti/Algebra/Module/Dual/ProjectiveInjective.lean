@@ -11,6 +11,7 @@ import TauCeti.Algebra.Module.Injective.SelfInjective
 import TauCeti.Algebra.Module.Opposite
 import TauCeti.Logic.Small.Opposite
 public import TauCeti.LinearAlgebra.Dual.RightAction
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.Finiteness.Small
 
@@ -26,6 +27,10 @@ over a finite-dimensional algebra.
 
 When moreover `A` and a finitely generated right module `N` are reflexive for `Hom_k(-, E)`, the
 converse also holds: the left dual is injective exactly when `N` is projective.
+
+As an application, a principal left ideal `A e` of a finite-dimensional algebra is injective when
+some nonzero `z = f z = z e` is a multiple of every nonzero element of `A e` and of `f A`
+(`TauCeti.moduleInjective_span_singleton_of_forall_exists_mul_eq`).
 
 The left action on a dual is specified by a linear equivalence and the identity
 `e (a • q) x = e q (op a • x)`. This follows the convention of
@@ -264,3 +269,83 @@ theorem moduleInjective_iff_projective_of_dual [FiniteDimensional k A]
     (Module.bijective_dual_eval k N)
 
 end LinearEquiv
+
+namespace TauCeti
+
+section SpanSingleton
+
+variable (k : Type*) {A : Type*} [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A]
+  {e f z : A}
+
+include k
+
+/-- If `f z = z ≠ 0` and every nonzero element of `f A` has `z` as a right multiple, then left
+multiplication by `f` is bijective on `f A`, so `f A` is a direct summand of `A`. -/
+private theorem projective_span_singleton_of_forall_exists_mul_eq (hfz : f * z = z) (hz : z ≠ 0)
+    (hR : ∀ x ∈ Submodule.span Aᵐᵒᵖ {f}, x ≠ 0 → ∃ r : A, x * r = z) :
+    Module.Projective Aᵐᵒᵖ (Submodule.span Aᵐᵒᵖ {f}) := by
+  let R : Submodule Aᵐᵒᵖ A := Submodule.span Aᵐᵒᵖ {f}
+  have : FiniteDimensional k R :=
+    FiniteDimensional.of_injective (R.subtype.restrictScalars k) Subtype.val_injective
+  have : Module.Projective Aᵐᵒᵖ A := .of_equiv (MulOpposite.opLinearEquiv Aᵐᵒᵖ (M := A)).symm
+  let g : A →ₗ[Aᵐᵒᵖ] R := (LinearMap.mulLeft Aᵐᵒᵖ f).codRestrict R
+    fun a ↦ Submodule.mem_span_singleton.mpr ⟨MulOpposite.op a, rfl⟩
+  have hg (a : A) : (g a).val = f * a := rfl
+  have hinj : Function.Injective (g ∘ₗ R.subtype) := by
+    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+    by_contra hx0
+    obtain ⟨r, hr⟩ := hR x.val x.property fun h ↦ hx0 (Subtype.ext h)
+    have hfx : f * x.val = 0 := (hg x.val).symm.trans (congrArg Subtype.val hx)
+    exact hz (by rw [← hfz, ← hr, ← mul_assoc, hfx, zero_mul])
+  have hsurj : Function.Surjective ((g ∘ₗ R.subtype).restrictScalars k) :=
+    LinearMap.injective_iff_surjective.mp hinj
+  let φ := LinearEquiv.ofBijective (g ∘ₗ R.subtype) ⟨hinj, hsurj⟩
+  exact .of_split (R.subtype ∘ₗ φ.symm.toLinearMap) g (LinearMap.ext φ.apply_symm_apply)
+
+/-- **Injectivity from a common socle element.** Let `z = f z = z e` be a nonzero element of a
+finite-dimensional algebra `A`. If `z` is a left multiple of every nonzero element of `A e` and a
+right multiple of every nonzero element of `f A`, then the left ideal `A e` is injective: a linear
+form which does not vanish at `z` makes multiplication a perfect pairing between `A e` and the
+projective right ideal `f A`.
+
+The pairing argument adapts Haruhisa Enomoto's formalization
+`brick-accessibility-special-biserial` (`BrickAccessibility/StringQuotient/Projective.lean`). -/
+theorem moduleInjective_span_singleton_of_forall_exists_mul_eq
+    (hze : z * e = z) (hfz : f * z = z) (hz : z ≠ 0)
+    (hL : ∀ x ∈ Ideal.span {e}, x ≠ 0 → ∃ r : A, r * x = z)
+    (hR : ∀ x ∈ Submodule.span Aᵐᵒᵖ {f}, x ≠ 0 → ∃ r : A, x * r = z) :
+    Module.Injective A (Ideal.span {e}) := by
+  let L : Ideal A := Ideal.span {e}
+  let R : Submodule Aᵐᵒᵖ A := Submodule.span Aᵐᵒᵖ {f}
+  have : Module.Projective Aᵐᵒᵖ R :=
+    projective_span_singleton_of_forall_exists_mul_eq k hfz hz hR
+  have : FiniteDimensional k L :=
+    FiniteDimensional.of_injective (L.subtype.restrictScalars k) Subtype.val_injective
+  obtain ⟨ξ, hξ⟩ := Module.Projective.exists_dual_ne_zero k hz
+  let Φ : L →ₗ[k] Module.Dual k R := LinearMap.mk₂ k (fun w x ↦ ξ (x.val * w.val))
+    (fun _ _ _ ↦ by simp [mul_add]) (fun _ _ _ ↦ by simp)
+    (fun _ _ _ ↦ by simp [add_mul]) (fun _ _ _ ↦ by simp)
+  have hΦ (w : L) (x : R) : Φ w x = ξ (x.val * w.val) := LinearMap.mk₂_apply ..
+  have hinj : Function.Injective Φ := by
+    refine (injective_iff_map_eq_zero Φ).mpr fun w hw ↦ ?_
+    by_contra hw0
+    obtain ⟨r, hr⟩ := hL w.val w.property fun h ↦ hw0 (Subtype.ext h)
+    have h0 := LinearMap.congr_fun hw ⟨f * r, Submodule.mem_span_singleton.mpr
+      ⟨MulOpposite.op r, rfl⟩⟩
+    rw [hΦ, mul_assoc, hr, hfz] at h0
+    exact hξ h0
+  have hflip : Function.Injective Φ.flip := by
+    refine (injective_iff_map_eq_zero Φ.flip).mpr fun x hx ↦ ?_
+    by_contra hx0
+    obtain ⟨r, hr⟩ := hR x.val x.property fun h ↦ hx0 (Subtype.ext h)
+    have h0 := LinearMap.congr_fun hx ⟨r * e, Ideal.mem_span_singleton'.mpr ⟨r, rfl⟩⟩
+    rw [LinearMap.flip_apply, hΦ, ← mul_assoc, hr, hze] at h0
+    exact hξ h0
+  have hbij : Function.Bijective Φ := ⟨hinj, Φ.flip_injective_iff₁.mp hflip⟩
+  exact (LinearEquiv.ofBijective Φ hbij).moduleInjective_of_dual_projective fun a w x ↦ by
+    simp only [LinearEquiv.ofBijective_apply, hΦ, Submodule.coe_smul, smul_eq_mul,
+      MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, mul_assoc]
+
+end SpanSingleton
+
+end TauCeti
