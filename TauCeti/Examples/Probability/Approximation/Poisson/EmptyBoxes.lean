@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Approximation.Poisson.EmptyBoxes
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Division
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Exp
+import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.Approximation.Poisson.LeCam
@@ -34,14 +37,15 @@ three cases.
 
 ## Main statements
 
-* `TauCeti.Examples.PoissonEmptyBoxes.tvDist_of_isEmpty`: the distance without balls.
-* `TauCeti.Examples.PoissonEmptyBoxes.map_card_fin_two_fin_two` and
-  `TauCeti.Examples.PoissonEmptyBoxes.tvDist_fin_two_fin_two`: the law of `W` and its distance
-  from `Po(1/2)` for two balls in two boxes.
-* `TauCeti.Examples.PoissonEmptyBoxes.measureReal_map_card_fin_three_fin_three_singleton`,
-  `TauCeti.Examples.PoissonEmptyBoxes.tvDist_fin_three_fin_three` and
-  `TauCeti.Examples.PoissonEmptyBoxes.abs_tvDist_fin_three_fin_three_sub_lt`: the law of `W`, its
-  distance from `Po(8/9)` and the decimal value of that distance for three balls in three boxes.
+In the namespace `TauCeti.Examples.PoissonEmptyBoxes`:
+
+* `tvDist_emptyBoxes_of_isEmpty`: the distance without balls.
+* `map_card_emptyBoxes_fin_two_fin_two` and `tvDist_emptyBoxes_fin_two_fin_two`: the law of `W`
+  and its distance from `Po(1/2)` for two balls in two boxes.
+* `measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton`,
+  `tvDist_emptyBoxes_fin_three_fin_three` and `abs_tvDist_emptyBoxes_fin_three_fin_three_sub_lt`:
+  the law of `W`, its distance from `Po(8/9)` and the decimal value of that distance for three
+  balls in three boxes.
 
 ## References
 
@@ -61,8 +65,8 @@ namespace TauCeti.Examples.PoissonEmptyBoxes
 /-- **No balls.** Without balls all `n` boxes are empty, and the law of the number of empty boxes
 is at distance `2 (1 - e^(-n) n^n / n!)` from `Po(n)`, the Poisson law with the same mean
 `n (1 - 1/n) ^ 0 = n`. -/
-theorem tvDist_of_isEmpty {α β : Type*} [Fintype α] [IsEmpty α] [Fintype β] [DecidableEq β]
-    [MeasurableSpace β] :
+theorem tvDist_emptyBoxes_of_isEmpty {α β : Type*} [Fintype α] [IsEmpty α] [Fintype β]
+    [DecidableEq β] [MeasurableSpace β] :
     tvDist ((uniformOn (Set.univ : Set (α → β))).map fun b ↦ #{c | ∀ a, b a ≠ c})
       (poissonMeasure (Fintype.card β)) =
       2 * (1 - Real.exp (-(Fintype.card β : ℝ)) * (Fintype.card β : ℝ) ^ Fintype.card β /
@@ -89,7 +93,7 @@ example :
           (1 - 1 / (Fintype.card (Fin 1) : ℝ≥0)) ^ Fintype.card (Fin 0) : ℝ≥0) : ℝ) ^ 2 -
           (Fintype.card (Fin 1) : ℝ) * ((Fintype.card (Fin 1) : ℝ) - 1) *
             (1 - 2 / (Fintype.card (Fin 1) : ℝ)) ^ Fintype.card (Fin 0)) := by
-  have h := tvDist_of_isEmpty (α := Fin 0) (β := Fin 1)
+  have h := tvDist_emptyBoxes_of_isEmpty (α := Fin 0) (β := Fin 1)
   simp only [Fintype.card_fin, Nat.cast_one, pow_zero, mul_one, Nat.factorial_one] at h ⊢
   refine h.trans ?_
   norm_num
@@ -98,7 +102,7 @@ example :
 
 /-- Two balls in two boxes leave one box empty when they fall into the same box, and none
 otherwise. -/
-theorem card_fin_two_fin_two_eq_indicator (b : Fin 2 → Fin 2) :
+theorem card_emptyBoxes_fin_two_fin_two_eq_indicator (b : Fin 2 → Fin 2) :
     #{c | ∀ a, b a ≠ c} = {b : Fin 2 → Fin 2 | b 0 = b 1}.indicator 1 b := by
   have hdec : ∀ b : Fin 2 → Fin 2, #{c | ∀ a, b a ≠ c} = if b 0 = b 1 then 1 else 0 := by
     decide
@@ -107,27 +111,22 @@ theorem card_fin_two_fin_two_eq_indicator (b : Fin 2 → Fin 2) :
 
 /-- For two balls in two boxes, the number of empty boxes is a Bernoulli variable with mean
 `1/2`. -/
-theorem map_card_fin_two_fin_two :
+theorem map_card_emptyBoxes_fin_two_fin_two :
     (uniformOn (Set.univ : Set (Fin 2 → Fin 2))).map (fun b ↦ #{c | ∀ a, b a ≠ c}) =
       bernoulliMeasure (1 : ℕ) 0 unitInterval.half := by
-  have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set (Fin 2 → Fin 2))) :=
-    isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
-  have hprob : (uniformOn (Set.univ : Set (Fin 2 → Fin 2))).real {b | b 0 = b 1} = 1 / 2 := by
-    have h := uniformOn_univ_real_setOf_isConstOn (Ω := Fin 2) ({0, 1} : Finset (Fin 2))
-    simpa [Function.isConstOn_pair] using h
-  simp_rw [card_fin_two_fin_two_eq_indicator]
-  rw [(hasLaw_indicator_one_bernoulliMeasure (M := ℕ)
-    (MeasurableSet.of_discrete).nullMeasurableSet).map_eq]
-  exact congrArg _ (Subtype.ext (hprob.trans unitInterval.coe_half.symm))
+  simp_rw [card_emptyBoxes_fin_two_fin_two_eq_indicator]
+  exact (hasLaw_indicator_one_setOf_apply_eq_apply (by decide)
+    (unitInterval.coe_half.trans (by norm_num))).map_eq
 
 /-- For two balls in two boxes, the law of the number of empty boxes is at distance `1 - e^(-1/2)`
 from `Po(1/2)`, the Poisson law with the same mean. -/
-theorem tvDist_fin_two_fin_two :
+theorem tvDist_emptyBoxes_fin_two_fin_two :
     tvDist ((uniformOn (Set.univ : Set (Fin 2 → Fin 2))).map fun b ↦ #{c | ∀ a, b a ≠ c})
       (poissonMeasure (1 / 2)) = 1 - Real.exp (-(1 / 2)) := by
   have hr : (1 / 2 : ℝ≥0) = unitInterval.toNNReal unitInterval.half :=
     NNReal.eq (by simp [unitInterval.coe_half])
-  rw [map_card_fin_two_fin_two, hr, tvDist_bernoulliMeasure_poissonMeasure, unitInterval.coe_half]
+  rw [map_card_emptyBoxes_fin_two_fin_two, hr, tvDist_bernoulliMeasure_poissonMeasure,
+    unitInterval.coe_half]
   ring
 
 /-- For two balls in two boxes, the bound of `TauCeti.Probability.tvDist_emptyBoxes_le` is an
@@ -149,23 +148,21 @@ example :
     rw [Fintype.card_fin, Nat.cast_ofNat, ← NNReal.coe_inj]
     push_cast [NNReal.coe_sub (show (1 / 2 : ℝ≥0) ≤ 1 by rw [← NNReal.coe_le_coe]; norm_num)]
     norm_num
-  rw [hlam, tvDist_fin_two_fin_two, Fintype.card_fin]
+  rw [hlam, tvDist_emptyBoxes_fin_two_fin_two, Fintype.card_fin]
   norm_num
   ring
 
 /-! ### Three balls in three boxes -/
 
 /-- `e^(-8/9)` to six decimal places. -/
-theorem abs_exp_neg_eight_div_nine_sub_lt : |Real.exp (-(8 / 9)) - 0.411112| < 0.000001 := by
-  have h := Real.exp_bound (x := -(8 / 9)) (by norm_num [abs_of_pos]) (n := 10) (by norm_num)
-  norm_num [Finset.sum_range_succ, Nat.factorial, abs_of_pos] at h
-  rw [abs_le] at h
+private theorem abs_exp_neg_eight_div_nine_sub_lt :
+    |Real.exp (-(8 / 9)) - 0.411112| < 0.000001 := by
   rw [abs_lt]
-  constructor <;> linarith [h.1, h.2]
+  constructor <;> dyadic_interval +kernel [prec := 30]
 
 /-- For three balls in three boxes, the number of empty boxes is `0` with probability `2/9`, `1`
 with probability `2/3` and `2` with probability `1/9`. -/
-theorem measureReal_map_card_fin_three_fin_three_singleton (k : ℕ) :
+theorem measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton (k : ℕ) :
     ((uniformOn (Set.univ : Set (Fin 3 → Fin 3))).map fun b ↦ #{c | ∀ a, b a ≠ c}).real {k} =
       (if k = 0 then 2 / 9 else 0) + (if k = 1 then 2 / 3 else 0) +
         (if k = 2 then 1 / 9 else 0) := by
@@ -203,7 +200,7 @@ theorem measureReal_map_card_fin_three_fin_three_singleton (k : ℕ) :
 
 /-- For three balls in three boxes the mean number of empty boxes is `λ = 8/9`, and the law of that
 number is at distance `4/3 - (16/9) e^(-8/9)` from `Po(8/9)`. -/
-theorem tvDist_fin_three_fin_three :
+theorem tvDist_emptyBoxes_fin_three_fin_three :
     tvDist ((uniformOn (Set.univ : Set (Fin 3 → Fin 3))).map fun b ↦ #{c | ∀ a, b a ≠ c})
       (poissonMeasure (8 / 9)) = 4 / 3 - 16 / 9 * Real.exp (-(8 / 9)) := by
   have hP (k : ℕ) : (poissonMeasure (8 / 9)).real {k} =
@@ -212,7 +209,7 @@ theorem tvDist_fin_three_fin_three :
     norm_num
   have hU : IsProbabilityMeasure (uniformOn (Set.univ : Set (Fin 3 → Fin 3))) :=
     isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
-  have hM := measureReal_map_card_fin_three_fin_three_singleton
+  have hM := measureReal_map_card_emptyBoxes_fin_three_fin_three_singleton
   obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_eight_div_nine_sub_lt
   -- the count has the larger mass exactly at `1`
   rw [tvDist_eq_two_mul_measureReal_sub_of_forall_singleton_le (by simp) (s := {1}) ?_ ?_]
@@ -240,10 +237,10 @@ theorem tvDist_fin_three_fin_three :
 
 /-- For three balls in three boxes the distance `4/3 - (16/9) e^(-8/9)` is `0.6025` to within
 `10⁻⁴`. -/
-theorem abs_tvDist_fin_three_fin_three_sub_lt :
+theorem abs_tvDist_emptyBoxes_fin_three_fin_three_sub_lt :
     |tvDist ((uniformOn (Set.univ : Set (Fin 3 → Fin 3))).map fun b ↦ #{c | ∀ a, b a ≠ c})
       (poissonMeasure (8 / 9)) - 0.6025| < 1e-4 := by
-  rw [tvDist_fin_three_fin_three]
+  rw [tvDist_emptyBoxes_fin_three_fin_three]
   obtain ⟨hlo, hhi⟩ := abs_lt.1 abs_exp_neg_eight_div_nine_sub_lt
   rw [abs_lt]
   constructor <;> linarith
