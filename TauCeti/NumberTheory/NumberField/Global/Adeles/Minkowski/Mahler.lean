@@ -97,6 +97,20 @@ theorem exists_mem_nhds_zero_forall_inv_mulVec_mem_eq_zero {C : Set (GL ι 𝔸[
     rwa [RingHom.map_mulVec]
   rw [← GeneralLinearGroup.mulVec_inv_mulVec γ ξ, h0, mulVec_zero]
 
+/-- **Rescaling a compact set into a neighbourhood of `0`.** Let `U` be a neighbourhood of `0` and
+`B` a compact set in `𝔸_K^ι`. If `e` is small enough and `y⁻¹ ξ ∉ U` for all nonzero `ξ ∈ K^ι`, then
+also `2_∞ ^ (-e) y⁻¹ ξ ∉ B` for all nonzero `ξ ∈ K^ι`. The bound on `e` does not depend on `y`. -/
+private theorem exists_forall_le_forall_twoInf_zpow_neg_mul_inv_mulVec_mem_eq_zero
+    {U B : Set (ι → 𝔸[K])} (hU : U ∈ 𝓝 0) (hB : IsCompact B) :
+    ∃ c : ℤ, ∀ e ≤ c, ∀ y : GL ι 𝔸[K],
+      (∀ ξ : ι → K, (↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ) ∈ U → ξ = 0) →
+      ∀ ξ : ι → K, (fun i ↦ ((twoInf K ^ (-e) : 𝔸[K]ˣ) : 𝔸[K]) *
+        ((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ)) i) ∈ B → ξ = 0 := by
+  obtain ⟨r, hr, c, hc⟩ := exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem_pi hU hB
+  refine ⟨c, fun e he y h0 ξ hξ ↦ (smul_eq_zero.1 (h0 (r • ξ) ?_)).resolve_left hr⟩
+  rw [map_comp_smul (algebraMap K 𝔸[K]), mulVec_smul, Pi.smul_def]
+  simpa only [_root_.zpow_neg, Units.mul_inv_cancel_left, smul_eq_mul] using hc e he _ hξ
+
 /-- The case `c = 1` of `exists_isCompact_forall_mem_range_map_mul`. -/
 private theorem exists_isCompact_forall_mem_range_map_mul_of_one_le {U : Set (ι → 𝔸[K])}
     (hU : U ∈ 𝓝 0) :
@@ -106,12 +120,11 @@ private theorem exists_isCompact_forall_mem_range_map_mul_of_one_le {U : Set (ι
       y ∈ ((map (n := ι) (algebraMap K 𝔸[K])).range : Set (GL ι 𝔸[K])) * C := by
   obtain ⟨M, c, hM, hred⟩ :=
     exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem (K := K) (ι := ι)
-  -- the columns of the matrices in `M` form a compact set, so `r 2_∞ ^ e` carries them into `U` for
-  -- `e ≤ b`
+  -- the columns of the matrices in `M` form a compact set
   have hB : IsCompact (⋃ j, (fun A : GL ι 𝔸[K] ↦ (A : Matrix ι ι 𝔸[K]).col j) '' M) :=
     isCompact_iUnion fun j ↦ hM.image
       (continuous_pi fun i ↦ Units.continuous_val.matrix_elem i j)
-  obtain ⟨r, hr, b, hb⟩ := exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem_pi hU hB
+  obtain ⟨b, hb⟩ := exists_forall_le_forall_twoInf_zpow_neg_mul_inv_mulVec_mem_eq_zero hU hB
   -- so the profiles of matrices without small vectors lie in a finite set
   have hfin : {x : ι → ℤ | (∀ i, b < x i) ∧ ∑ i, x i ≤ c}.Finite := by
     refine (Set.finite_Icc (fun _ : ι ↦ b) fun _ ↦ c - Fintype.card ι * b + b).subset
@@ -127,20 +140,15 @@ private theorem exists_isCompact_forall_mem_range_map_mul_of_one_le {U : Set (ι
   refine mem_mul.2 ⟨_, ⟨Y, rfl⟩, (map (algebraMap K 𝔸[K]) Y)⁻¹ * y, ?_, mul_inv_cancel_left _ _⟩
   rw [Set.mem_inv, _root_.mul_inv_rev, inv_inv]
   refine mem_iUnion₂.2 ⟨x, ⟨fun j ↦ ?_, hx hy⟩, _, hxY, inv_mul_cancel_right _ _⟩
-  -- otherwise `r` times the `j`-th column of `Y` is a nonzero small vector
+  -- otherwise the `j`-th column of `Y` is `0`
   by_contra! hj
-  have hzero := h0 (r • (Y : Matrix ι ι K).col j) ?_
-  · have hcol : (Y : Matrix ι ι K) *ᵥ Pi.single j 1 = 0 := by
-      rw [mulVec_single_one]
-      exact (smul_eq_zero.1 hzero).resolve_left hr
-    have h1 := congrFun (GeneralLinearGroup.inv_mulVec_mulVec Y (Pi.single j 1)) j
-    rw [hcol, mulVec_zero] at h1
-    simp at h1
-  · convert hb (x j) hj _ (mem_iUnion.2 ⟨j, mem_image_of_mem _ hxY⟩) using 1
-    funext i
-    rw [col_apply, coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply, _root_.zpow_neg,
-      Units.mul_inv_cancel_left, map_comp_smul (algebraMap K 𝔸[K]), mulVec_smul, Pi.smul_apply,
-      smul_eq_mul]
+  have hcol : (Y : Matrix ι ι K) *ᵥ Pi.single j 1 = 0 := by
+    rw [mulVec_single_one]
+    refine hb (x j) hj y h0 _ (mem_iUnion.2 ⟨j, _, hxY, funext fun i ↦ ?_⟩)
+    exact coe_inv_mul_map_mul_inv_diagGL_twoInf_zpow_apply y Y x i j
+  have h1 := congrFun (GeneralLinearGroup.inv_mulVec_mulVec Y (Pi.single j 1)) j
+  rw [hcol, mulVec_zero] at h1
+  simp at h1
 
 /-- **Matrices without small vectors lie in `GL_ι(K) C`.** For a neighbourhood `U` of `0` in `𝔸_K^ι`
 and `c > 0` there is a compact subset `C` of `GL_ι(𝔸_K)` such that `GL_ι(K) C` contains every `y`
@@ -206,7 +214,7 @@ theorem exists_ideleNorm_det_le_of_forall_inv_mulVec_mem_eq_zero {U : Set (ι �
     ∃ R : ℝ, ∀ y : GL ι 𝔸[K],
       (∀ ξ : ι → K, (↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ ξ) ∈ U → ξ = 0) →
       ((ideleNorm (det y) : ℝ≥0) : ℝ) ≤ R := by
-  obtain ⟨r, hr, c, hc⟩ := exists_ne_zero_forall_le_mul_twoInf_zpow_mul_mem_pi hU
+  obtain ⟨c, hc⟩ := exists_forall_le_forall_twoInf_zpow_neg_mul_inv_mulVec_mem_eq_zero hU
     (isCompact_univ_pi fun _ : ι ↦ isCompact_closedAdeleBox K 1)
   set B : ℝ≥0 :=
     (2 ^ Fintype.card (InfinitePlace K) * NNReal.sqrt ‖NumberField.discr K‖₊) ^ Fintype.card ι
@@ -219,13 +227,10 @@ theorem exists_ideleNorm_det_le_of_forall_inv_mulVec_mem_eq_zero {U : Set (ι �
       rw [← NNReal.coe_lt_coe, map_mul, map_mul, Units.val_mul, NNReal.coe_mul,
         coe_ideleNorm_det_diagGL_twoInf_zpow]
       exact hlt)
-  -- so `y⁻¹ (r ξ)` lies in `U`
-  refine smul_ne_zero hr hξ0 (h0 (r • ξ) ?_)
-  convert hc c le_rfl _ fun i hi ↦ adeleBox_subset_closedAdeleBox 1 (hξ i hi) using 1
-  funext i
-  rw [_root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec, coe_inv_diagGL_twoInf_zpow,
-    mulVec_diagonal, _root_.zpow_neg, Units.mul_inv_cancel_left, map_comp_smul (algebraMap K 𝔸[K]),
-    mulVec_smul, Pi.smul_apply, smul_eq_mul]
+  refine hξ0 (hc c le_rfl y h0 ξ fun i hi ↦ adeleBox_subset_closedAdeleBox 1 ?_)
+  have h := hξ i hi
+  rwa [_root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec, coe_inv_diagGL_twoInf_zpow,
+    mulVec_diagonal] at h
 
 /-- **Polynomials that exclude small vectors.** Let `S` be a subset of `GL_ι(𝔸_K)` and `P` a set of
 polynomials over `K` without constant term, such that every nonzero `ξ ∈ K^ι` has `f(ξ) ≠ 0` for
