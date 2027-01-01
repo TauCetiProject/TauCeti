@@ -149,7 +149,7 @@ theorem singleton_natDegree_mem_cycleTypes_map_sub_C_X {f : L[X]} (hn : (f.natDe
       algebraMap L K⸨X⸩ r := by
     simp [HahnSeries.algebraMap_apply', PowerSeries.algebraMap_apply]
   let σ : K⸨X⸩ ≃ₐ[RatFunc L] K⸨X⸩ := .ofCommutes (TauCeti.LaurentSeries.rescale u).toRingEquiv <|
-    TauCeti.RatFunc.apply_algebraMap_eq_of_apply_X
+    RatFunc.apply_algebraMap_eq_of_apply_X
       { (TauCeti.LaurentSeries.rescale u).toRingEquiv.toRingHom with commutes' := hcomm }
       (hX.symm ▸ hτu)
   have hσ : Function.minimalPeriod σ x = n :=

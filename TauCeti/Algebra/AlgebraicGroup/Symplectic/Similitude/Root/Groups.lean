@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Root.Subgroup
-import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Tangent
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
+import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.Logic.Equiv.Set
 
 /-!
 # The root groups of `GSp₂ₘ`
@@ -27,9 +30,14 @@ In the namespace `TauCeti.SymplecticSimilitude`:
   `splitRootDatum_root`, `splitRootDatum_coroot`, `splitRootDatum_toLinearMap_latticeEquiv` and
   `splitRootDatum_reflectionPerm`.
 * `splitRootDatumEquiv`: the equivalence from `TauCeti.gspRootDatum` to `splitRootDatum`; it gives
-  the reducedness of `splitRootDatum` and its base `splitBase`.
+  the reducedness of `splitRootDatum` and its base `splitBase`, with
+  `gspBase_map_splitRootDatumEquiv`, `splitBase_map_symm_splitRootDatumEquiv`, `splitBase_isPos_iff`
+  and the numbering `splitBaseSupportEquiv` of its members.
 * `coe_pointsMulEquiv_corootPoints`: the coroots on points.
 * `rootGroups`: the system of root groups of `GSp₂ₘ`.
+* `rootGroups_rootVector`: the root vectors of `GSp₂ₘ` are the images of those of `Sp₂ₘ`, with
+  `submatrix_tangentMatrix_rootGroups_rootVector` and `tangentMultiplier_rootGroups_rootVector` for
+  their matrices and multipliers.
 
 ## References
 
@@ -154,40 +162,39 @@ variable (m)
 /-- **The root datum on the character lattice of the diagonal torus is that of `GSp₂ₘ`**: the
 equivalence from `TauCeti.gspRootDatum` given by `latticeEquiv` on characters and by the identity on
 cocharacters and on the indices of the roots. -/
-noncomputable def splitRootDatumEquiv : (gspRootDatum.{u} m).Equiv (splitRootDatum.{u} m) where
-  weightMap := latticeEquiv m
-  coweightMap := LinearMap.id
-  indexEquiv := Equiv.refl _
-  weight_coweight_transpose :=
-    LinearMap.ext₂ fun y x ↦ splitRootDatum_toLinearMap_latticeEquiv x y
-  root_weightMap := by
-    ext1 root
-    simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.refl_apply,
-      splitRootDatum_root, ← toGspCharacterLattice_rootWeight, latticeEquiv_toGspCharacterLattice]
-  coroot_coweightMap := by
-    ext1 root
-    simp only [Function.comp_apply, LinearMap.id_apply, Equiv.refl_symm, Equiv.refl_apply,
-      splitRootDatum_coroot]
-  bijective_weightMap := (latticeEquiv m).bijective
-  bijective_coweightMap := Function.bijective_id
+noncomputable def splitRootDatumEquiv : (gspRootDatum.{u} m).Equiv (splitRootDatum.{u} m) :=
+  (gspRootDatum.{u} m).equivMap (Equiv.refl _) (latticeEquiv m) (LinearEquiv.refl ℤ _)
 
 /-- On characters, `splitRootDatumEquiv` is the lattice comparison `latticeEquiv`. -/
 @[simp]
 theorem splitRootDatumEquiv_weightMap :
-    (splitRootDatumEquiv.{u} m).weightMap = (latticeEquiv.{u} m).toLinearMap :=
-  (rfl)
+    (splitRootDatumEquiv.{u} m).weightMap = (latticeEquiv.{u} m).toLinearMap := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_weightMap]
 
 /-- On cocharacters, `splitRootDatumEquiv` is the identity. -/
 @[simp]
 theorem splitRootDatumEquiv_coweightMap :
-    (splitRootDatumEquiv.{u} m).coweightMap = LinearMap.id :=
-  (rfl)
+    (splitRootDatumEquiv.{u} m).coweightMap = LinearMap.id := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_coweightMap, LinearEquiv.refl_symm,
+    LinearEquiv.refl_toLinearMap]
+
+/-- On characters, the linear equivalence of `splitRootDatumEquiv` is `latticeEquiv`. -/
+@[simp]
+theorem splitRootDatumEquiv_weightEquiv :
+    (splitRootDatumEquiv.{u} m).weightEquiv = latticeEquiv m :=
+  LinearEquiv.ext fun x ↦ by simp
+
+/-- On cocharacters, the linear equivalence of `splitRootDatumEquiv` is the identity. -/
+@[simp]
+theorem splitRootDatumEquiv_coweightEquiv :
+    (splitRootDatumEquiv.{u} m).coweightEquiv = .refl ℤ _ :=
+  LinearEquiv.ext fun y ↦ by simp
 
 /-- `splitRootDatumEquiv` keeps the indices of the roots. -/
 @[simp]
 theorem splitRootDatumEquiv_indexEquiv :
-    (splitRootDatumEquiv.{u} m).indexEquiv = Equiv.refl _ :=
-  (rfl)
+    (splitRootDatumEquiv.{u} m).indexEquiv = Equiv.refl _ := by
+  rw [splitRootDatumEquiv, RootPairing.equivMap_indexEquiv]
 
 /-- The root datum of `GSp₂ₘ` on the character lattice of its diagonal torus is reduced. -/
 instance instIsReducedSplitRootDatum : (splitRootDatum.{u} m).IsReduced :=
@@ -198,12 +205,49 @@ instance instIsReducedSplitRootDatum : (splitRootDatum.{u} m).IsReduced :=
 noncomputable def splitBase : (splitRootDatum.{u} m).Base :=
   (gspBase m).map (splitRootDatumEquiv m)
 
+/-- `splitRootDatumEquiv` carries `TauCeti.gspBase` to `splitBase`. -/
+@[simp]
+theorem gspBase_map_splitRootDatumEquiv :
+    (gspBase.{u} m).map (splitRootDatumEquiv m) = splitBase m :=
+  (rfl)
+
+/-- The inverse of `splitRootDatumEquiv` carries `splitBase` to `TauCeti.gspBase`. -/
+@[simp]
+theorem splitBase_map_symm_splitRootDatumEquiv :
+    (splitBase.{u} m).map (RootPairing.Equiv.symm _ _ (splitRootDatumEquiv m)) = gspBase m := by
+  rw [splitBase, RootPairing.Base.map_symm_map]
+
 /-- The simple roots of `splitBase` have the same indices as those of `TauCeti.gspBase`. -/
 @[simp]
 theorem splitBase_support : (splitBase.{u} m).support = (gspBase.{u} m).support := by
   classical
   rw [splitBase, RootPairing.Base.support_map_eq, splitRootDatumEquiv_indexEquiv, Equiv.coe_refl,
     Finset.image_id]
+
+/-- The positive roots of `splitBase` have the same indices as those of `TauCeti.gspBase`. -/
+@[simp]
+theorem splitBase_isPos_iff (root : RootSubgroupIndex m) :
+    (splitBase.{u} m).IsPos root ↔ (gspBase.{u} m).IsPos root := by
+  rw [splitBase]
+  simpa only [splitRootDatumEquiv_indexEquiv, Equiv.refl_apply] using
+    (gspBase.{u} m).isPos_map_iff (splitRootDatumEquiv m) root
+
+/-- **The numbering of the simple roots of `GSp₂ₘ`**: the numbers `0, …, m - 1` go to the indices
+`TauCeti.Symplectic.diagonalSimpleRootIndex` of the simple roots
+`e₁ - e₂, …, eₘ₋₁ - eₘ, 2eₘ - e_t`, in this order. -/
+noncomputable def splitBaseSupportEquiv : Fin m ≃ (splitBase.{u} m).support :=
+  (Equiv.Set.univ (Fin m)).symm.trans <|
+    ((bijOn_diagonalSimpleRootIndex_gspBase.{u} m).equiv _).trans <|
+      Equiv.subtypeEquivRight fun p ↦ by rw [splitBase_support, Finset.mem_coe]
+
+/-- The simple root with number `i` has index `TauCeti.Symplectic.diagonalSimpleRootIndex m i`. -/
+@[simp]
+theorem coe_splitBaseSupportEquiv_apply (i : Fin m) :
+    (splitBaseSupportEquiv.{u} m i : RootSubgroupIndex m) =
+      Symplectic.diagonalSimpleRootIndex m i := by
+  rw [splitBaseSupportEquiv, Equiv.trans_apply, Equiv.trans_apply,
+    Equiv.subtypeEquivRight_apply_coe]
+  exact (bijOn_diagonalSimpleRootIndex_gspBase.{u} m).equiv_apply _
 
 end RootDatum
 
@@ -291,6 +335,32 @@ theorem coe_pointsMulEquiv_rootGroups_rootPoints (root : RootSubgroupIndex m) {A
       (((root.hom (R := A) (.ofAdd a) : GLSymplecticFin m A) : GL (Fin (m + m)) A), 1) := by
   rw [SplitMaximalTorus.RootGroups.rootPoints_ofAdd, rootGroups_rootHom,
     coe_pointsMulEquiv_mapDomain_rootSubgroupCoordinateMap, MulEquiv.apply_symm_apply]
+
+/-- **The root vectors of `GSp₂ₘ` are the images of those of `Sp₂ₘ`** under the differential of the
+inclusion `Sp₂ₘ → GSp₂ₘ`. -/
+theorem rootGroups_rootVector (root : RootSubgroupIndex m) :
+    (rootGroups R m).rootVector root =
+      derivationComp (B := R)
+        (ConstantFormSimilitude.kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom
+        (Symplectic.rootVector root) := by
+  rw [SplitMaximalTorus.RootGroups.rootVector_def, rootGroups_rootHom,
+    rootSubgroupCoordinateMap_def, _root_.CommHopfAlgCat.hom_comp, derivationComp_comp,
+    LinearMap.comp_apply, Symplectic.rootVector_def]
+
+/-- The matrix of a root vector of `GSp₂ₘ` is the root matrix with parameter `1`. -/
+@[simp]
+theorem submatrix_tangentMatrix_rootGroups_rootVector (root : RootSubgroupIndex m) :
+    (ConstantFormSimilitude.tangentMatrix (B := R) ((rootGroups R m).rootVector root)).submatrix
+      finSumFinEquiv finSumFinEquiv = root.tangentMatrix 1 := by
+  rw [SplitMaximalTorus.RootGroups.rootVector_def, rootGroups_rootHom,
+    submatrix_tangentMatrix_rootSubgroup, LinearEquiv.apply_symm_apply]
+
+/-- The scalar of a root vector of `GSp₂ₘ` is zero. -/
+@[simp]
+theorem tangentMultiplier_rootGroups_rootVector (root : RootSubgroupIndex m) :
+    ConstantFormSimilitude.tangentMultiplier (B := R) ((rootGroups R m).rootVector root) = 0 := by
+  rw [SplitMaximalTorus.RootGroups.rootVector_def, rootGroups_rootHom,
+    tangentMultiplier_rootSubgroup]
 
 end RootGroups
 

@@ -33,7 +33,7 @@ quiver `0 → 1`.
 ## References
 
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics 131,
-  Springer, 2001, Theorem (23.6), p. 347 (a ring is semiperfect exactly when `1` is a sum of
+  Springer, 2001, Theorem (23.6), p. 337 (a ring is semiperfect exactly when `1` is a sum of
   orthogonal local idempotents).
 -/
 

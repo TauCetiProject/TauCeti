@@ -237,7 +237,6 @@ theorem eq_zero_of_mem_orthogonal_range_trajectoryOperator_of_forall_inner_eq_ze
     {v : Lp E 2 (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ))}
     (hv : v ∈ (WeakDerivStep.trajectoryOperator (p := 2) AL).rangeᗮ)
     (hvar : ∀ g ∈ metricVariations f γ w U, ⟪g, v⟫ = 0) : v = 0 := by
-  have hvol : volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by simp
   have hA : Continuous fun s ↦ hessianOperator f (γ s) - c s • ContinuousLinearMap.id ℝ E :=
     ((hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp hγ.continuous).sub
       (hc.smul continuous_const)
@@ -251,16 +250,12 @@ theorem eq_zero_of_mem_orthogonal_range_trajectoryOperator_of_forall_inner_eq_ze
   have huc : Continuous u := continuous_iff_continuousAt.2 fun s ↦ (hu s).continuousAt
   obtain ⟨H, hHs, hHc, hHU, hHsa, hpath_supp, hpos⟩ := exists_integral_inner_metricVariation_pos
     hf hγ hU hcrit (hw.rexp.smul huc) (smul_ne_zero (Real.exp_pos _).ne' (hu0 s₀))
-  -- The weighted path of `H` lies in `L²(ℝ, E)`, as a metric variation localized in `U`.
-  have hmem : MemLp (fun s ↦ Real.exp (w s) • H (γ s) (∇ f (γ s))) 2
-      (volume.restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ)) := by
-    rw [hvol]
-    exact (hw.rexp.smul ((hHs.continuous.comp hγ.continuous).clm_apply
+  -- The weighted path of `H` is a metric variation localized in `U`, so it is orthogonal to `v`.
+  have hint := L2.integral_inner_eq_zero_of_forall_ae_eq (𝕜 := ℝ) hvu
+    ((hw.rexp.smul ((hHs.continuous.comp hγ.continuous).clm_apply
       ((hf.continuous_gradient (by norm_num)).comp hγ.continuous))).memLp_of_hasCompactSupport
-        hpath_supp.smul_left
-  have hint : ∫ s, ⟪H (γ s) (∇ f (γ s)), Real.exp (w s) • u s⟫ = ⟪hmem.toLp _, v⟫ := by
-    simp only [L2.toLp_inner_of_ae_eq hmem hvu, hvol, real_inner_smul_left, real_inner_smul_right]
-  exact hpos.ne' (hint.trans (hvar _ ⟨H, hHs, hHc, hHU, hHsa, hmem.coeFn_toLp⟩))
+        hpath_supp.smul_left) fun c hc ↦ hvar c ⟨H, hHs, hHc, hHU, hHsa, hc⟩
+  exact hpos.ne' (by simpa [real_inner_smul_left, real_inner_smul_right] using hint)
 
 /-! ### Surjectivity of the universal linearization -/
 

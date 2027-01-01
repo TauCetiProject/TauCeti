@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
@@ -55,6 +56,13 @@ the sample measure is restricted to an s-finite piece carrying the representativ
   and `L^q` that agree almost everywhere have Bochner integrals that agree almost everywhere.
 * `MeasureTheory.SimpleFunc.coeFn_integral_Lp`: for an integrable simple function with values in
   `Lᵖ`, the samplewise integral represents the Bochner integral, for arbitrary measures.
+* `MeasureTheory.tendsto_integral_mul_of_tendsto_eLpNorm`,
+  `MeasureTheory.MemLp.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm`: convergence in `L¹` passes
+  to integrals against an essentially bounded, a.e. strongly measurable weight, and convergence in
+  `L²` to integrals of squared norms against such a weight.
+* `IsCompact.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm_restrict`: convergence in `L²` on a
+  compact set passes to integrals of squared norms against a weight that is continuous on that set
+  and vanishes off it.
 
 ## References
 
@@ -94,6 +102,40 @@ theorem tendsto_integral_mul_of_tendsto_eLpNorm {α : Type*} [MeasurableSpace α
   simp only [Pi.sub_apply, ← mul_sub, eNorm_mul]
   gcongr
   exact (Real.eNorm_eq_ofReal_abs _).le.trans (ENNReal.ofReal_le_ofReal hx)
+
+/-- Convergence in `L²` passes to the integrals of the squared norms against a weight: if `uᵢ → v`
+in `L²(ν)` and the real weight `a` is essentially bounded and a.e. strongly measurable, then
+`∫ a ‖uᵢ‖² → ∫ a ‖v‖²`. The functions `uᵢ` need not be assumed measurable. -/
+theorem MemLp.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {ι : Type*} {l : Filter ι} {ν : Measure α} {u : ι → α → E} {v : α → E}
+    {a : α → ℝ} (hv : MemLp v 2 ν) (ha : AEStronglyMeasurable a ν) {B : ℝ}
+    (hB : ∀ᵐ x ∂ν, ‖a x‖ ≤ B)
+    (h : Tendsto (fun i ↦ eLpNorm (u i - v) 2 ν) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, a x * ‖u i x‖ ^ 2 ∂ν) l (𝓝 (∫ x, a x * ‖v x‖ ^ 2 ∂ν)) := by
+  have hu : ∀ᶠ i in l, Integrable (fun x ↦ ‖u i x‖ ^ 2) ν := by
+    filter_upwards [h.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi
+    have hd : MemLp (u i - v) 2 ν := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 hi
+    simpa using (hd.add hv).integrable_norm_pow two_ne_zero
+  refine tendsto_integral_mul_of_tendsto_eLpNorm hu (hv.integrable_norm_pow two_ne_zero) ha hB ?_
+  exact tendsto_eLpNorm_norm_sq_sub hv h
+
+/-- Convergence in `L²` on a compact set `K` passes to the integrals of the squared norms
+against a real weight `a` that is continuous on `K` and vanishes off `K`: if `uᵢ → v` in `L²(K, ν)`,
+then `∫ a ‖uᵢ‖² → ∫ a ‖v‖²`. The functions `uᵢ` need not be assumed measurable. -/
+theorem _root_.IsCompact.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm_restrict {α E : Type*}
+    [TopologicalSpace α] [T2Space α] [MeasurableSpace α] [OpensMeasurableSpace α]
+    [NormedAddCommGroup E] {ι : Type*} {l : Filter ι} {ν : Measure α} {K : Set α} (hK : IsCompact K)
+    {u : ι → α → E} {v : α → E} {a : α → ℝ}
+    (hv : MemLp v 2 (ν.restrict K)) (ha : ContinuousOn a K) (haK : ∀ x ∉ K, a x = 0)
+    (h : Tendsto (fun i ↦ eLpNorm (u i - v) 2 (ν.restrict K)) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ x, a x * ‖u i x‖ ^ 2 ∂ν) l (𝓝 (∫ x, a x * ‖v x‖ ^ 2 ∂ν)) := by
+  have hset (f : α → E) : ∫ x, a x * ‖f x‖ ^ 2 ∂ν = ∫ x in K, a x * ‖f x‖ ^ 2 ∂ν :=
+    (setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [haK x hx]).symm
+  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn ha
+  simp only [hset]
+  exact hv.tendsto_integral_mul_norm_sq_of_tendsto_eLpNorm
+    (ha.aestronglyMeasurable_of_isCompact hK hK.measurableSet)
+    ((ae_restrict_mem hK.measurableSet).mono hB) h
 
 variable {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
   {μ : Measure α} {P : Measure Ω}

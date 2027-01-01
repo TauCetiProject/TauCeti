@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 
 /-!
 # Separating morphisms by global sections on an affine scheme
@@ -23,6 +24,8 @@ open cover instead (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_iSup_eq_top_of_
 
 * `AlgebraicGeometry.Scheme.Modules.hom_ext_of_forall_unitHom_comp_eq`: morphisms out of a
   quasicoherent module on an affine scheme are determined by their values on global sections.
+* `AlgebraicGeometry.Scheme.Modules.pullback_hom_ext_of_isAffine`: morphisms out of the pullback of
+  such a module are determined by their values on pulled-back global sections.
 * `AlgebraicGeometry.Scheme.Modules.hom_ext_of_iSup_eq_top_of_isAffineOpen`: morphisms out of a
   quasicoherent module are determined by their values on sections over an affine open cover.
 
@@ -52,6 +55,21 @@ theorem hom_ext_of_forall_unitHom_comp_eq {M N : X.Modules} [M.IsQuasicoherent] 
   obtain ⟨s, rfl⟩ := M.unitHomEquivTop.surjective t
   exact (unitHomEquivTop_comp M s f).symm.trans
     ((congrArg N.unitHomEquivTop (h s)).trans (unitHomEquivTop_comp M s g))
+
+/-- **Morphisms out of the pullback of a quasicoherent module on an affine scheme** along any
+`f : Y ⟶ X` are determined by their values on the pulled-back global sections. -/
+theorem pullback_hom_ext_of_isAffine {Y : Scheme.{u}} (f : Y ⟶ X) {M : X.Modules}
+    [M.IsQuasicoherent] {N : Y.Modules} {φ ψ : (pullback f).obj M ⟶ N}
+    (h : ∀ s : Γ(M, ⊤), φ.app ⊤ (f.pullbackSections M ⊤ s) =
+      ψ.app ⊤ (f.pullbackSections M ⊤ s)) : φ = ψ := by
+  let α := (pullbackPushforwardAdjunction f).homEquiv M N
+  have hα (s : Γ(M, ⊤)) : (α φ).app ⊤ s = (α ψ).app ⊤ s := by
+    rw [pullbackPushforwardAdjunction_homEquiv_app_apply,
+      pullbackPushforwardAdjunction_homEquiv_app_apply]
+    exact h s
+  exact α.injective <| (sectionsFunctor_map_top_bijective _ _).injective <| ModuleCat.hom_ext <|
+    LinearMap.ext fun s ↦ (sectionsFunctor_map_hom_apply ⊤ (α φ) s).trans <|
+      (hα s).trans (sectionsFunctor_map_hom_apply ⊤ (α ψ) s).symm
 
 omit [IsAffine X] in
 /-- **Morphisms out of a quasicoherent module are determined by their values on sections over the
