@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.Convex.Cone.HilbertProjectiveDist
 public import TauCeti.Analysis.FunctionalSpaces.C1Jet.Mul
-import Mathlib.Analysis.Calculus.Deriv.AffineMap
-import Mathlib.Analysis.ODE.Gronwall
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.ODE.Gronwall.Segment
 
 /-!
 # Derivative cones of real C¹ jets
@@ -68,8 +67,8 @@ public section
 
 noncomputable section
 
-open AffineMap Real Set
-open scoped ENNReal unitInterval
+open Real Set
+open scoped ENNReal
 
 namespace TauCeti.C1Jet
 
@@ -144,41 +143,21 @@ theorem value_le_exp_mul_value (hf : f ∈ derivativeCone K a) {x y : K}
     f.value y ≤ exp (a * ‖(y : E) - x‖) * f.value x := by
   classical
   rw [mem_derivativeCone] at hf
-  set L := ‖(y : E) - x‖
-  -- an extension of the value of `f` to `E`, and the value along the segment
+  -- extensions of the value and the derivative of `f` to `E`
   set F : E → ℝ := fun z ↦ if hz : z ∈ K then f.value ⟨z, hz⟩ else 0
+  set F' : E → E →L[ℝ] ℝ := fun z ↦ if hz : z ∈ K then f.deriv ⟨z, hz⟩ else 0
   have hF (z : K) : F z = f.value z := dite_eq_left z.property
-  have hmem (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : lineMap (x : E) y t ∈ K :=
-    h (lineMap_mem_segment ℝ _ _ ht)
-  set D : ℝ → ℝ := fun t ↦ if ht : t ∈ Icc (0 : ℝ) 1 then
-    f.deriv ⟨lineMap (x : E) y t, hmem t ht⟩ ((y : E) - x) else 0
-  have hDt (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      D t = f.deriv ⟨lineMap (x : E) y t, hmem t ht⟩ ((y : E) - x) :=
-    dite_eq_left ht
-  -- the derivative of `t ↦ F (x + t (y - x))` on `[0, 1]`
-  have hg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      HasDerivWithinAt (fun t ↦ F (lineMap (x : E) y t)) (D t) (Icc 0 1) t := by
-    have hFd := f.hasFDerivWithinAt_of_subset (convex_segment (x : E) y) h hF
-      ⟨lineMap (x : E) y t, hmem t ht⟩ (lineMap_mem_segment ℝ _ _ ht)
-    rw [hDt t ht]
-    exact hFd.comp_hasDerivWithinAt t hasDerivWithinAt_lineMap
-      fun s hs ↦ lineMap_mem_segment ℝ _ _ hs
-  -- `|D t| ≤ ‖D f‖ L ≤ a f L` on `[0, 1]`
-  have hD (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      ‖D t‖ ≤ a * L * ‖F (lineMap (x : E) y t)‖ + 0 := by
-    have hz := hf ⟨_, hmem t ht⟩
-    rw [hDt t ht, hF ⟨_, hmem t ht⟩, Real.norm_of_nonneg hz.1, add_zero]
-    refine ((f.deriv _).le_opNorm _).trans ?_
-    nlinarith [hz.2, norm_nonneg ((y : E) - x)]
-  -- Gronwall's inequality for `t ↦ F (x + t (y - x))` on `[0, 1]`
-  have hgr := norm_le_gronwallBound_of_norm_deriv_right_le (δ := f.value x)
-    (fun t ht ↦ (hg t ht).continuousWithinAt)
-    (fun t ht ↦ (hg t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin
-      (Icc_mem_nhdsGE_of_mem ht))
-    (by rw [lineMap_apply_zero, hF, Real.norm_of_nonneg (hf x).1])
-    (fun t ht ↦ hD t (Ico_subset_Icc_self ht)) 1 (right_mem_Icc.2 zero_le_one)
-  rw [lineMap_apply_one, hF, Real.norm_of_nonneg (hf y).1, gronwallBound_ε0] at hgr
-  exact hgr.trans_eq (by ring_nf)
+  have hF' (z : K) : F' z = f.deriv z := dite_eq_left z.property
+  -- Grönwall's inequality along the segment `[x, y]`
+  have hgr := norm_le_norm_mul_exp_of_hasFDerivWithinAt_segment (f := F) (f' := F') (K := a)
+    (fun z hz ↦ by
+      simpa only [hF' ⟨z, h hz⟩] using
+        f.hasFDerivWithinAt_of_subset (convex_segment _ _) h hF ⟨z, h hz⟩ hz)
+    (fun z hz ↦ by
+      rw [hF' ⟨z, h hz⟩, hF ⟨z, h hz⟩, Real.norm_of_nonneg (hf _).1]
+      exact (hf _).2)
+  rw [hF, hF, Real.norm_of_nonneg (hf y).1, Real.norm_of_nonneg (hf x).1] at hgr
+  exact hgr.trans_eq (mul_comm _ _)
 
 /-- A nonzero jet in a derivative cone is nonzero at some point. -/
 private theorem exists_value_ne_zero (hf : f ∈ derivativeCone K a) (hf₀ : f ≠ 0) :
