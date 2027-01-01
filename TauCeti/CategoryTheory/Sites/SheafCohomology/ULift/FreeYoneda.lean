@@ -51,7 +51,8 @@ which composes the sheafification adjunction, the coefficient adjunction, and Ma
 * `TauCeti.CategoryTheory.extZeroUliftFreeYonedaSheafEquiv`: degree-zero `Ext` out of
   `ℤ[ULift (yoneda U)]` is the group of sections over `U`, again naturally in both variables;
 * `TauCeti.CategoryTheory.uliftCohomologyPresheaf`: the cohomology presheaf
-  `V ↦ Extⁿ(ℤ[ULift (yoneda V)], F)`.
+  `V ↦ Extⁿ(ℤ[ULift (yoneda V)], F)`, functorial in `F` as
+  `TauCeti.CategoryTheory.uliftCohomologyPresheafFunctor`.
 -/
 
 public section
@@ -278,6 +279,32 @@ lemma uliftCohomologyPresheaf_map_apply (F : _root_.CategoryTheory.Sheaf J AddCo
     (x : Abelian.Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj V) F n) :
     (uliftCohomologyPresheaf.{w'} J F n).map f.op x =
       (Abelian.Ext.mk₀ ((uliftFreeYonedaSheafFunctor.{w} J).map f)).comp x (zero_add n) :=
+  (rfl)
+
+variable (J) in
+/-- The cohomology presheaves `uliftCohomologyPresheaf J F n`, functorial in the coefficient sheaf
+`F`: a morphism `F ⟶ G` acts by postcomposition. This is the model of Mathlib's
+`CategoryTheory.Sheaf.cohomologyPresheafFunctor` for universe-lifted coefficients. -/
+@[expose]
+def uliftCohomologyPresheafFunctor (n : ℕ) :
+    _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v} ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{w'} :=
+  (Abelian.extFunctor.{w'} n).flip ⋙
+    (Functor.whiskeringLeft _ _ _).obj (uliftFreeYonedaSheafFunctor.{w} J).op
+
+/-- The value of `uliftCohomologyPresheafFunctor` at `F` is `uliftCohomologyPresheaf J F n`. -/
+@[simp]
+lemma uliftCohomologyPresheafFunctor_obj (n : ℕ)
+    (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}) :
+    (uliftCohomologyPresheafFunctor.{w'} J n).obj F = uliftCohomologyPresheaf.{w'} J F n :=
+  (rfl)
+
+/-- A morphism of coefficient sheaves acts on `uliftCohomologyPresheaf` by postcomposition. -/
+@[simp]
+lemma uliftCohomologyPresheafFunctor_map_app_apply (n : ℕ)
+    {F G : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{max w v}} (φ : F ⟶ G) (V : Cᵒᵖ)
+    (x : Abelian.Ext.{w'} ((uliftFreeYonedaSheafFunctor.{w} J).obj V.unop) F n) :
+    ((uliftCohomologyPresheafFunctor.{w'} J n).map φ).app V x =
+      x.comp (Abelian.Ext.mk₀ φ) (add_zero n) :=
   (rfl)
 
 end Ext

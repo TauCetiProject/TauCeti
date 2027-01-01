@@ -9,13 +9,12 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.HigherDirectImage
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.Detection
 
 import TauCeti.CategoryTheory.Abelian.RightDerived
-import TauCeti.CategoryTheory.Sites.CoverLifting
 
 /-!
 # Higher direct images with universe-lifted coefficients
 
-Let `(C, J)` and `(D, K)` be sites with objects in `Type w` and morphisms in `Type v`, and let
-abelian sheaves take values in `AddCommGrpCat.{max w v}`, where sheafification exists. This is the
+Let `(D, K)` be a site with objects in `Type w` and morphisms in `Type v`, and let abelian sheaves
+on it take values in `AddCommGrpCat.{max w v}`, where sheafification exists. This is the
 situation of the big sites of schemes, whose objects live in a larger universe than their
 morphisms. The cohomology of an object `V` of `D` with coefficients in such a sheaf `F` is
 `Hⁿ(V, F) = Extⁿ(ℤ[ULift (yoneda.obj V)], F)`, the `Ext` group out of the free abelian sheaf
@@ -24,14 +23,15 @@ morphisms. The cohomology of an object `V` of `D` with coefficients in such a sh
 with the maps of free sheaves. For the big fppf site of a scheme, its value at an object `T` is the
 fppf cohomology `AlgebraicGeometry.Scheme.fppfCohomology F T n`.
 
-For a continuous functor `u : C ⥤ D`, the higher direct image `Rⁱu_* F` is the sheafification of
-the presheaf `U ↦ Hⁱ(u(U), F)` on `C`
+For a continuous functor `u : C ⥤ D` from any site `(C, J)` on which sheafification of
+`AddCommGrpCat.{max w v}`-valued presheaves exists, the higher direct image `Rⁱu_* F` is the
+sheafification of the presheaf `U ↦ Hⁱ(u(U), F)` on `C`
 (`CategoryTheory.Functor.sheafHigherDirectImageObjIsoSheafifyUliftCohomologyPresheaf`). This is the
 counterpart of `CategoryTheory.Functor.sheafHigherDirectImageObjIsoSheafify`, which needs the
-coefficients to live in the universe of the morphisms. The proof transports that result along the
-equivalence `ULiftHom.equiv : C ≌ ULiftHom.{w} C`, whose target has morphisms in the coefficient
-universe: the higher direct images, the sheafification and the cohomology presheaves are all
-compatible with the induced equivalences of sheaf categories
+coefficients to live in the universe of the morphisms of the target site. The proof applies that
+result to `u` followed by the equivalence `ULiftHom.equiv : D ≌ ULiftHom.{w} D`, whose target has
+morphisms in the coefficient universe: the higher direct images and the cohomology presheaves are
+compatible with the induced equivalence of sheaf categories
 (`TauCeti.CategoryTheory.ULiftHomSite.sheafEquiv`).
 
 For a morphism of schemes `f : Y ⟶ X` and the big sites of `X` and `Y` for a topology `J`, the
@@ -96,13 +96,14 @@ namespace CategoryTheory.Functor
 
 open TauCeti.CategoryTheory TauCeti.CategoryTheory.ULiftHomSite
 
-universe w v
+universe w v u₁ v₁
 
-variable {C : Type w} [Category.{v} C] {D : Type w} [Category.{v} D] (u : C ⥤ D)
+variable {C : Type u₁} [Category.{v₁} C] {D : Type w} [Category.{v} D] (u : C ⥤ D)
   (J : GrothendieckTopology C) (K : GrothendieckTopology D) [u.IsContinuous J K]
+  [HasSheafify J AddCommGrpCat.{max w v}]
 
 /-- **Higher direct images are sheafified cohomology presheaves, with lifted coefficients.** Let
-`u : C ⥤ D` be a continuous functor between sites with objects in `Type w` and morphisms in
+`u : C ⥤ D` be a continuous functor of sites, where `D` has objects in `Type w` and morphisms in
 `Type v`. For an abelian sheaf `F` on `(D, K)` with values in `AddCommGrpCat.{max w v}`, the higher
 direct image `Rⁱu_* F` is the sheafification of the presheaf `U ↦ Hⁱ(u(U), F)` on `C`, where
 `Hⁱ(V, F) = Extⁱ(ℤ[ULift (yoneda.obj V)], F)` (`TauCeti.CategoryTheory.uliftCohomologyPresheaf`).
@@ -113,34 +114,32 @@ def sheafHigherDirectImageObjIsoSheafifyUliftCohomologyPresheaf
     (F : Sheaf K AddCommGrpCat.{max w v}) (i : ℕ) :
     (u.sheafHigherDirectImage AddCommGrpCat.{max w v} J K i).obj F ≅
       (presheafToSheaf J AddCommGrpCat.{max w v}).obj (u.op ⋙ uliftCohomologyPresheaf K F i) :=
-  -- `u` read between the sites `ULiftHom C` and `ULiftHom D`, whose morphisms live in the
-  -- coefficient universe.
-  let u' : ULiftHom.{w} C ⥤ ULiftHom.{w} D :=
-    (ULiftHom.equiv (C := C)).inverse ⋙ u ⋙ (ULiftHom.equiv (C := D)).functor
-  have : (u ⋙ (ULiftHom.equiv (C := D)).functor).IsContinuous J (topology K) :=
-    Functor.isContinuous_comp _ _ J K _
-  have : u'.IsContinuous (topology J) (topology K) :=
-    Functor.isContinuous_comp _ _ (topology J) J _
-  -- Restricting along `u` and then transporting to `ULiftHom C` is transporting to `ULiftHom D`
-  -- and restricting along `u'`: both restrict a presheaf along `ULiftHom.down ⋙ u`, since
-  -- `ULiftHom.down ⋙ ULiftHom.up` is the identity functor on objects and morphisms.
-  let e : u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K ⋙ (sheafEquiv J).functor ≅
+  -- `u` read as a functor to the site `ULiftHom D`, whose morphisms live in the coefficient
+  -- universe.
+  let u' : C ⥤ ULiftHom.{w} D := u ⋙ (ULiftHom.equiv (C := D)).functor
+  have : u'.IsContinuous J (topology K) := Functor.isContinuous_comp _ _ J K _
+  -- Restricting along `u` is transporting to `ULiftHom D` and restricting along `u'`. The functor
+  -- `(sheafEquiv K).functor` of `Equivalence.sheafCongr` restricts a sheaf along `ULiftHom.down`,
+  -- and `u'.sheafPushforwardContinuous` restricts along `u ⋙ ULiftHom.up`. Both sides therefore
+  -- restrict along `u ⋙ ULiftHom.up ⋙ ULiftHom.down`, which is `u` on objects and morphisms, so
+  -- the two functors agree definitionally.
+  let e : u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K ≅
       (sheafEquiv K).functor ⋙
-        u'.sheafPushforwardContinuous AddCommGrpCat.{max w v} (topology J) (topology K) :=
+        u'.sheafPushforwardContinuous AddCommGrpCat.{max w v} J (topology K) :=
     Iso.refl _
-  -- Transport to `ULiftHom`, apply `sheafHigherDirectImageObjIsoSheafify` there, and transport
-  -- the sheafification back.
-  (sheafEquiv J).unitIso.app _ ≪≫
-    (sheafEquiv J).inverse.mapIso
-      (((u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).rightDerivedCompIso
-          (sheafEquiv J).functor (sheafEquiv K).functor
-          (u'.sheafPushforwardContinuous AddCommGrpCat.{max w v} (topology J) (topology K))
-          e i).app F ≪≫
-        u'.sheafHigherDirectImageObjIsoSheafify (topology J) (topology K)
-          ((sheafEquiv K).functor.obj F) i) ≪≫
-    (ULiftHom.equiv (C := C)).functor.sheafPushforwardContinuousPresheafToSheafIso J (topology J)
-      (u'.op ⋙ ((sheafEquiv K).functor.obj F).cohomologyPresheaf i) ≪≫
+  -- Move `Rⁱu_*` to `Rⁱu'_*` of the transported sheaf and apply
+  -- `sheafHigherDirectImageObjIsoSheafify` to `u'`. The result sheafifies
+  -- `u'.op ⋙ P = (u ⋙ ULiftHom.up).op ⋙ P` for the cohomology presheaf `P` on `ULiftHom D`; it
+  -- is reassociated by `Functor.opComp` to the restriction `u.op ⋙ ULiftHom.up.op ⋙ P` along `u`
+  -- of the target of `uliftCohomologyPresheafIso`.
+  ((u.sheafPushforwardContinuous AddCommGrpCat.{max w v} J K).rightDerivedPrecompIso
+      (sheafEquiv K).functor
+      (u'.sheafPushforwardContinuous AddCommGrpCat.{max w v} J (topology K)) e i).app F ≪≫
+    u'.sheafHigherDirectImageObjIsoSheafify J (topology K) ((sheafEquiv K).functor.obj F) i ≪≫
     (presheafToSheaf J AddCommGrpCat.{max w v}).mapIso
-      (isoWhiskerLeft u.op (uliftCohomologyPresheafIso F i).symm)
+      (isoWhiskerRight (Functor.opComp u ULiftHom.up)
+          (((sheafEquiv K).functor.obj F).cohomologyPresheaf i) ≪≫
+        Functor.associator _ _ _ ≪≫
+        isoWhiskerLeft u.op (uliftCohomologyPresheafIso F i).symm)
 
 end CategoryTheory.Functor

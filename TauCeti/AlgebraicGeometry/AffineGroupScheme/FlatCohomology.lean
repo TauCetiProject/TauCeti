@@ -352,9 +352,9 @@ postcomposition with the induced morphism of coefficient sheaves. -/
 noncomputable def flatCohomologyMap
     {G' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ G') (n : ℕ) :
     flatCohomology G n ⟶ flatCohomology G' n :=
-  Functor.whiskerLeft
-    (opOp (CommAlgCat.{u} R) ⋙ (uliftFreeYonedaSheafFunctor.{u + 1} (CommAlgCat.fppfTopology R)).op)
-    ((Abelian.extFunctor n).flip.map (coefficientSheafMap f))
+  Functor.whiskerLeft (opOp (CommAlgCat.{u} R))
+    ((uliftCohomologyPresheafFunctor.{w, u + 1} (CommAlgCat.fppfTopology R) n).map
+      (coefficientSheafMap f))
 
 /-- The map on flat cohomology induced by `f` is postcomposition with the induced morphism of
 coefficient sheaves. -/
@@ -379,7 +379,8 @@ lemma flatCohomologyMap_comp
     {G' G'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ G')
     (g : G' ⟶ G'') (n : ℕ) :
     flatCohomologyMap (f ≫ g) n = flatCohomologyMap f n ≫ flatCohomologyMap g n := by
-  simp [flatCohomologyMap, flatCohomology, uliftCohomologyPresheaf]
+  rw [flatCohomologyMap, coefficientSheafMap_comp, Functor.map_comp]
+  exact Functor.whiskerLeft_comp _ _ _
 
 variable (G) in
 /-- **Degree-zero flat cohomology is the group of points**: `H⁰_fppf(A, G)` is the universe lift
