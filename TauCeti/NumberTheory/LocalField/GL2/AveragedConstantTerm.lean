@@ -21,7 +21,6 @@ import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Algebra.GroupWithZero
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.FinTwo
 import TauCeti.Topology.Instances.Matrix
@@ -357,7 +356,9 @@ theorem forall_averagedConstantTerm_diagonal_eq_zero_iff (hf : Continuous f) (hC
   have hcont := (continuous_averagedConstantTerm_diagonal μ κ hf hC hfC).comp
     (continuous_const.mul (continuous_mulSingle (A := fun _ : Fin 2 ↦ Fˣ) 1) :
       Continuous fun c : Fˣ ↦ t * Pi.mulSingle 1 c)
-  have := hcont.ext_on (dense_compl_singleton (1 : Fˣ)) continuous_const (g := fun _ ↦ 0)
+  have hdense := (dense_compl_singleton (1 : F)).preimage
+    (IsOpenUnits.isOpenEmbedding_unitsVal (M := F)).isOpenMap
+  have := hcont.ext_on hdense continuous_const (g := fun _ ↦ 0)
     fun c hc ↦ h (by simpa [ht] using hc)
   simpa using congrFun this 1
 

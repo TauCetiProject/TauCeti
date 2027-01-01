@@ -63,6 +63,8 @@ unipotent integral of such a product vanishes at `s = 0`.
 
 * `TauCeti.exists_isCompact_support_eulerPoincareFunction_subset`: the support of the
   Euler–Poincaré function is compact modulo the powers of a scalar uniformizer.
+* `TauCeti.exists_isCompact_support_eulerPoincareFunction_subset_mul_center`: it is compact modulo
+  the centre.
 * `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_pos`,
   `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_apply_eq_lt_top`: the volume of the
   stabilizer of an oriented edge modulo the powers of a scalar uniformizer is positive and finite.
@@ -78,12 +80,12 @@ unipotent integral of such a product vanishes at `s = 0`.
   vanishes at a non-scalar element with an eigenvalue in `F`.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_eq_zero_iff`: at a non-scalar element, it
   vanishes if and only if the characteristic polynomial is reducible.
-* `TauCeti.GL2.averagedConstantTerm_eulerPoincareFunction`,
-  `TauCeti.GL2.averagedConstantTerm_eulerPoincareFunction_smul`: the averaged constant term of the
-  Euler–Poincaré function, and of its products with functions of the characteristic polynomial, is
-  zero.
-* `TauCeti.GL2.unipotentIntegral_eulerPoincareFunction_smul`: the unipotent integral of such a
-  product vanishes at `s = 0`.
+* `TauCeti.GL2.averagedConstantTerm_eulerPoincareFunction_diagonal_eq_zero`,
+  `TauCeti.GL2.averagedConstantTerm_eulerPoincareFunction_smul_diagonal_eq_zero`: the averaged
+  constant term of the Euler–Poincaré function, and of its products with functions of the
+  characteristic polynomial, is zero on the diagonal torus.
+* `TauCeti.GL2.unipotentIntegral_eulerPoincareFunction_smul_apply_zero_eq_zero`: the unipotent
+  integral of such a product vanishes at `s = 0`.
 
 ## References
 
@@ -146,6 +148,19 @@ theorem exists_isCompact_support_eulerPoincareFunction_subset {ϖ : Fˣ} (hϖ : 
   by_contra h
   rw [mem_ofPred_eq, not_or] at h
   exact hg (eulerPoincareFunction_eq_zero h.1 h.2)
+
+/-- The support of the Euler–Poincaré function of `GL_n(F)` is compact modulo the centre. -/
+theorem exists_isCompact_support_eulerPoincareFunction_subset_mul_center
+    (v w : LatticeClass 𝒪[F] F (ι → F)) :
+    ∃ C : Set (GL ι F), IsCompact C ∧
+      Function.support (eulerPoincareFunction (glToGraphIso 𝒪[F] F ι) v w) ⊆
+        C * (Subgroup.center (GL ι F) : Set (GL ι F)) := by
+  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
+  obtain ⟨C, hC, hζ⟩ := exists_isCompact_support_eulerPoincareFunction_subset hϖ v w
+  refine ⟨C, hC, hζ.trans ?_⟩
+  rintro _ ⟨z, hz, c, hc, rfl⟩
+  have hz' := (Subgroup.zpowers_le.2 (scalar_mem_center ϖ)) hz
+  exact ⟨c, hc, z, hz', Subgroup.mem_center_iff.1 hz' c⟩
 
 end Support
 
@@ -407,25 +422,13 @@ end Split
 
 namespace GL2
 
-/-- The support of the Euler–Poincaré function is compact modulo the centre. -/
-private theorem exists_isCompact_support_eulerPoincareFunction_subset_mul_center
-    (v w : LatticeClass 𝒪[F] F (Fin 2 → F)) : ∃ C : Set (GL (Fin 2) F), IsCompact C ∧
-      Function.support (eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w) ⊆
-        C * (Subgroup.center (GL (Fin 2) F) : Set (GL (Fin 2) F)) := by
-  obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
-  obtain ⟨C, hC, hζ⟩ := exists_isCompact_support_eulerPoincareFunction_subset hϖ v w
-  refine ⟨C, hC, hζ.trans ?_⟩
-  rintro _ ⟨z, hz, c, hc, rfl⟩
-  have hz' := (Subgroup.zpowers_le.2 (scalar_mem_center ϖ)) hz
-  exact ⟨c, hc, z, hz', Subgroup.mem_center_iff.1 hz' c⟩
-
 variable [MeasurableSpace F] [BorelSpace F] [MeasurableSpace (GL (Fin 2) F)]
   [BorelSpace (GL (Fin 2) F)] (κ : Measure (integralGL 𝒪[F] F (Fin 2)))
   [κ.IsHaarMeasure] (μ : Measure F) [μ.IsAddHaarMeasure] {v w : LatticeClass 𝒪[F] F (Fin 2 → F)}
 
 /-- **The averaged constant term of the Euler–Poincaré function of `GL₂(F)` vanishes** on the
 diagonal torus. -/
-theorem averagedConstantTerm_eulerPoincareFunction
+theorem averagedConstantTerm_eulerPoincareFunction_diagonal_eq_zero
     (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) (t : Fin 2 → Fˣ) :
     (UpperUnitriangularGroup.finTwoMeasure μ).averagedConstantTerm κ
       (eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w)
@@ -446,20 +449,21 @@ theorem averagedConstantTerm_eulerPoincareFunction
 
 /-- **Products of the Euler–Poincaré function with functions of the characteristic polynomial** have
 vanishing averaged constant term on the diagonal torus. -/
-theorem averagedConstantTerm_eulerPoincareFunction_smul {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) {Φ : GL (Fin 2) F → E}
+theorem averagedConstantTerm_eulerPoincareFunction_smul_diagonal_eq_zero {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w)
+    {Φ : GL (Fin 2) F → E}
     (hΦ : ∀ g h : GL (Fin 2) F, g.val.charpoly = h.val.charpoly → Φ g = Φ h) (t : Fin 2 → Fˣ) :
     (UpperUnitriangularGroup.finTwoMeasure μ).averagedConstantTerm κ
       (fun g ↦ eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w g • Φ g)
         (GeneralLinearGroup.diagonal t) = 0 := by
   by_cases hE : CompleteSpace E
   · rw [averagedConstantTerm_smul_of_charpoly _ _ _ hΦ,
-      averagedConstantTerm_eulerPoincareFunction κ μ hvw, zero_smul]
+      averagedConstantTerm_eulerPoincareFunction_diagonal_eq_zero κ μ hvw, zero_smul]
   · rw [averagedConstantTerm_def, integral_of_not_completeSpace hE]
 
 /-- The unipotent integral `θ(s, f)` of the product `f` of the Euler–Poincaré function with a
 function of the characteristic polynomial vanishes at `s = 0`. -/
-theorem unipotentIntegral_eulerPoincareFunction_smul
+theorem unipotentIntegral_eulerPoincareFunction_smul_apply_zero_eq_zero
     (hvw : (graph 𝒪[F] F (Fin 2 → F)).Adj v w) {Φ : GL (Fin 2) F → ℂ}
     (hΦ : ∀ g h : GL (Fin 2) F, g.val.charpoly = h.val.charpoly → Φ g = Φ h) :
     unipotentIntegral κ
@@ -469,8 +473,9 @@ theorem unipotentIntegral_eulerPoincareFunction_smul
     (Complex.continuous_ofReal.comp (isLocallyConstant_eulerPoincareFunction
       isLocallyConstant_glToGraphIso_apply v w).continuous) hC
     ((Function.support_comp_subset Complex.ofReal_zero _).trans hζ) <| by
-      simpa [Function.comp_def] using averagedConstantTerm_eulerPoincareFunction_smul κ addHaar hvw
-        (Φ := fun _ ↦ (1 : ℂ)) (fun _ _ _ ↦ rfl) 1
+      simpa [Function.comp_def] using
+        averagedConstantTerm_eulerPoincareFunction_smul_diagonal_eq_zero κ addHaar hvw
+          (Φ := fun _ ↦ (1 : ℂ)) (fun _ _ _ ↦ rfl) 1
   have hmul := unipotentIntegral_mul_of_charpoly κ
     (Complex.ofReal ∘ eulerPoincareFunction (glToGraphIso 𝒪[F] F (Fin 2)) v w) hΦ 0
   rw [h, zero_mul] at hmul
