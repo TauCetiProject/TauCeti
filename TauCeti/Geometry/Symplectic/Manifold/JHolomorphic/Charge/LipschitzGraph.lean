@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
-import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Geometry.Symplectic.JHolomorphic.InvariantGraph.Lipschitz
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Multiplicity
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Regularity
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
-import TauCeti.Topology.Maps.DomRestrict
+import TauCeti.Topology.Homeomorph.Prod
 
 /-!
 # Lipschitz sheets of the support of a positive cohomology assignment are regular
@@ -101,22 +100,16 @@ private theorem exists_chart_graph (P : (ℂ × ℂ) ≃L[ℝ] E) {G : ℂ → �
   set φ := extChartAt I y
   let φ' : OpenPartialHomeomorph Y E := (chartAt H y).transHomeomorph I.toHomeomorph
   have hφt : φ'.target = φ.target := by
-    simp only [φ', φ, extChartAt_target, I.range_eq_univ, inter_univ]
-    rfl
+    ext x
+    simp [φ', φ, I.range_eq_univ]
   have hφs : φ'.source = φ.source := by simp [φ', φ]
-  let S : (ℂ × ℂ) ≃ₜ ℂ × ℂ :=
-    { toFun q := (q.1, q.2 + G q.1)
-      invFun q := (q.1, q.2 - G q.1)
-      left_inv q := by simp
-      right_inv q := by simp
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+  let S : (ℂ × ℂ) ≃ₜ ℂ × ℂ := Homeomorph.prodShear (.refl ℂ) (fun a ↦ Equiv.addRight (G a))
+    (by simp only [Equiv.coe_addRight]; fun_prop)
+    (by simp only [Equiv.addRight_symm, Equiv.coe_addRight]; fun_prop)
   let B : (ℂ × ℂ) ≃ₜ E := (S.trans P.toHomeomorph).trans (Homeomorph.addLeft (φ y))
-  have hB (q : ℂ × ℂ) : B q = φ y + P (q.1, q.2 + G q.1) := rfl
+  have hB (q : ℂ × ℂ) : B q = φ y + P (q.1, q.2 + G q.1) := by simp [B, S]
   have hBs (x : E) : (B.symm x).2 = graphHeight P G (φ y) x := by
-    have h : B.symm x = S.symm (P.symm (-φ y + x)) := rfl
-    rw [h, neg_add_eq_sub]
-    rfl
+    simp [B, S, graphHeight, Homeomorph.addLeft_symm, neg_add_eq_sub, ← sub_eq_add_neg]
   let e₀ : OpenPartialHomeomorph (ℂ × ℂ) Y := B.toOpenPartialHomeomorph.trans φ'.symm
   have he₀s (q : ℂ × ℂ) : q ∈ e₀.source ↔ B q ∈ φ.target := by simp [e₀, hφt]
   -- Cut the chart down to a small product of balls.
@@ -149,20 +142,12 @@ private theorem isEmbedding_graph_comp_symm (P : (ℂ × ℂ) ≃L[ℝ] E) {G : 
     (y₀ : E) {e : OpenPartialHomeomorph ℂ ℂ} {t : Set ℂ} (ht : e.target = t) :
     IsEmbedding (fun w : t ↦ y₀ + P (e.symm w, G (e.symm w))) := by
   subst ht
-  refine isEmbedding_domRestrict_of_comp (f := fun w ↦ y₀ + P (e.symm w, G (e.symm w)))
-    (t := {x | (P.symm (x - y₀)).1 ∈ e.source}) (g := fun x ↦ e (P.symm (x - y₀)).1) ?_
-    (fun w hw ↦ by simpa using e.map_target hw)
-    (e.continuousOn.comp (by fun_prop) fun x hx ↦ hx) ?_
-  · have h : Continuous fun a ↦ y₀ + P (a, G a) := by fun_prop
-    exact h.comp_continuousOn e.continuousOn_symm
-  · have h : e.target.domRestrict ((fun x ↦ e (P.symm (x - y₀)).1) ∘
-        fun w ↦ y₀ + P (e.symm w, G (e.symm w))) = Subtype.val :=
-      funext fun w ↦ by simp
-    exact h ▸ .subtypeVal
+  exact (((Homeomorph.addLeft y₀).isEmbedding.comp P.toHomeomorph.isEmbedding).comp
+    (isEmbedding_graph hG)).comp e.symm.isEmbedding_restrict
 
 /-- A Lipschitz graph with `J`-invariant tangent planes, in complex coordinates of the chart at `y`,
 is parametrized near `y` by a smooth embedded pseudoholomorphic disc. -/
-private theorem exists_isPseudoholomorphicOn_graph [FiniteDimensional ℝ E] [IsManifold I ∞ Y]
+private theorem exists_isPseudoholomorphicOn_graph [IsManifold I ∞ Y]
     {J : SmoothAlmostComplexStructure I Y} {P : (ℂ × ℂ) ≃L[ℝ] E}
     (hP : ∀ q, J.inChart y (extChartAt I y y) (P q) = P (Complex.I • q)) {G : ℂ → ℂ} {K : ℝ≥0}
     (hG : LipschitzWith K G) (hG0 : G 0 = 0) {δ : ℝ} (hδ : 0 < δ)
@@ -177,6 +162,7 @@ private theorem exists_isPseudoholomorphicOn_graph [FiniteDimensional ℝ E] [Is
         (ball 0 1) ∧
       ContMDiffOn 𝓘(ℝ, ℂ) I ∞ u (ball 0 1) ∧ IsEmbedding (fun z : ball (0 : ℂ) 1 ↦ u z) ∧
       ∀ z ∈ ball (0 : ℂ) 1, Injective (mfderiv 𝓘(ℝ, ℂ) I u z) := by
+  have : FiniteDimensional ℝ E := P.toLinearEquiv.finiteDimensional
   set φ := extChartAt I y
   -- The structure read in the complex coordinates, and a pseudoholomorphic chart of the graph.
   set J' : ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ := fun q ↦
@@ -207,18 +193,17 @@ private theorem exists_isPseudoholomorphicOn_graph [FiniteDimensional ℝ E] [Is
     have hgd : HasFDerivAt g (fderiv ℝ g w) w :=
       ((hu.differentiableOn one_ne_zero).differentiableAt (isOpen_ball.mem_nhds hw)).hasFDerivAt
     have h : HasFDerivAt u _ w := (P.hasFDerivAt.comp w hgd).const_add (φ y)
-    rw [h.fderiv]
-    rfl
+    rw [h.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
   exact ⟨e', he'0, he's, he't, isPseudoholomorphicOn_and_isEmbedding_extChartAt_symm_comp
     (J := J) (u := u) hut (hτ.comp_contDiffOn hu)
       (isEmbedding_graph_comp_symm P hG.continuous (φ y) he't) fun w hw ↦
       ⟨fun v v' h ↦ (huJ w hw).1 (P.injective (by rwa [hdu w hw, hdu w hw] at h)), fun v ↦ by
         rw [hdu w hw, hdu w hw, (huJ w hw).2, hJ', P.apply_symm_apply]
-        rfl⟩⟩
+        simp only [u, g, Function.comp_apply]⟩⟩
 
 namespace PositiveCohomologyAssignment
 
-variable [FiniteDimensional ℝ E] [IsManifold I ∞ Y] {J : SmoothAlmostComplexStructure I Y}
+variable [IsManifold I ∞ Y] {J : SmoothAlmostComplexStructure I Y}
   {Z : Set Y} (A : PositiveCohomologyAssignment J Z)
 
 include A
@@ -226,34 +211,24 @@ include A
 /-- The tangent planes of a graph contained in the support are `J`-invariant at the points of
 differentiability. Here `e` is the chart of `TauCeti.exists_chart_graph`. -/
 private theorem exists_inChart_apply_eq {P : (ℂ × ℂ) ≃L[ℝ] E} {G : ℂ → ℂ} (hG : Continuous G)
-    {e : OpenPartialHomeomorph (ℂ × ℂ) Y} {δ : ℝ} (hδ : 0 < δ)
-    (hsrc : e.source = ball 0 δ ×ˢ ball 0 δ)
+    {e : OpenPartialHomeomorph (ℂ × ℂ) Y} {δ : ℝ} (h : IsSheetChart e Z 0 δ δ)
     (he : ∀ q ∈ e.source, extChartAt I y y + P (q.1, q.2 + G q.1) ∈ (extChartAt I y).target ∧
       e q = (extChartAt I y).symm (extChartAt I y y + P (q.1, q.2 + G q.1)))
     (hes : ∀ x ∈ e.target, x ∈ (extChartAt I y).source ∧
       (e.symm x).2 = graphHeight P G (extChartAt I y y) (extChartAt I y x))
-    (hZ : ∀ x ∈ e.target, x ∈ Z ↔ (e.symm x).2 = 0) {a : ℂ} (ha : a ∈ ball (0 : ℂ) δ)
+    {a : ℂ} (ha : a ∈ ball (0 : ℂ) δ)
     (hGa : DifferentiableAt ℝ G a) (v : ℂ) :
     ∃ w, J.inChart y (extChartAt I y y + P (a, G a)) (P (v, fderiv ℝ G a v)) =
       P (w, fderiv ℝ G a w) := by
+  have : FiniteDimensional ℝ E := P.toLinearEquiv.finiteDimensional
   set φ := extChartAt I y
   set x := φ y + P (a, G a)
-  have ha0 : (a, (0 : ℂ)) ∈ e.source := hsrc ▸ ⟨ha, mem_ball_self hδ⟩
+  have ha0 : (a, (0 : ℂ)) ∈ e.source := h.source_eq ▸ ⟨ha, mem_ball_self h.fiber_pos⟩
   obtain ⟨hxt, hex⟩ := he _ ha0
   simp only [zero_add] at hxt hex
   have hxe : φ.symm x ∈ e.target := hex ▸ e.map_source ha0
   have het : e.target ∈ 𝓝 (φ.symm x) := e.open_target.mem_nhds hxe
   set f : Y → ℂ := fun x ↦ graphHeight P G (φ y) (φ x) with hf
-  -- The integers near `φ⁻¹ x` are a fixed multiple of the zero charges for `f`.
-  let ℓ : C(𝔻, Y) := ⟨fun w ↦ e (0, δ * w), e.continuousOn.comp_continuous (by fun_prop)
-    fun w ↦ mk_mul_mem_source_of_source_eq_prod hsrc (mem_ball_self hδ) hδ le_rfl w⟩
-  have hℓZ : ℓ ⁻¹' Z = {0} := by
-    ext w
-    have hw := mk_mul_mem_source_of_source_eq_prod hsrc (mem_ball_self hδ) hδ le_rfl w
-    change e (0, δ * w) ∈ Z ↔ _
-    rw [hZ _ (e.map_source hw), e.left_inv hw]
-    simp [hδ.ne']
-  have hℓc : IsCompact (ℓ ⁻¹' Z) := hℓZ ▸ isCompact_singleton
   -- The derivative of `f` in the chart.
   set D := fderiv ℝ G a
   have hfd : HasFDerivAt (f ∘ φ.symm) ((ContinuousLinearMap.snd ℝ ℂ ℂ - D ∘L .fst ℝ ℂ ℂ) ∘L
@@ -276,9 +251,11 @@ private theorem exists_inChart_apply_eq {P : (ℂ × ℂ) ≃L[ℝ] E} {G : ℂ 
     exact h.continuousAt.comp (continuousAt_extChartAt' ((extChartAt_source I y) ▸ (hes x' hx').1))
   have h0 := A.fderiv_inChart_apply_eq_zero_of_charge_eq hxt hfc hfd.differentiableAt
     (fun c ↦ ⟨P (0, c), (hker _).trans (by simp)⟩) hf0
-    (by filter_upwards [het] with x' hx' using (hZ x' hx').trans (by rw [(hes x' hx').2]))
-    het (fun σ h b hσ hb ↦ A.charge_eq_zeroCharge_mul_of_source_eq_prod hδ hδ hsrc hZ
-      (fun _ ↦ rfl) hℓc hσ h fun z ↦ by rw [hb, (hes _ (hσ z)).2])
+    (by filter_upwards [het] with x' hx' using (h.mem_iff x' hx').trans (by rw [(hes x' hx').2]))
+    -- The integers near `φ⁻¹ x` are a fixed multiple of the zero charges for `f`.
+    het (fun σ hσZ b hσ hb ↦ A.charge_eq_zeroCharge_mul_of_source_eq_prod h.base_pos h.fiber_pos
+      h.source_eq h.mem_iff h.normalDisc_apply h.isCompact_preimage_normalDisc hσ hσZ
+      fun z ↦ by rw [hb, (hes _ (hσ z)).2])
     (v := P (v, D v)) ((hker _).trans (by simp))
   rw [hker, sub_eq_zero] at h0
   exact ⟨_, by rw [← h0, Prod.mk.eta, P.apply_symm_apply]⟩
@@ -315,6 +292,8 @@ theorem exists_isEmbedding_isPseudoholomorphicOn_of_lipschitzOnWith {P : (ℂ ×
     have h3 : φ.symm (φ y + P ((e.symm x).1, (e.symm x).2 + G (e.symm x).1)) ∈ Z ↔
         (e.symm x).2 = 0 := (mem_ofPred.1 h1).trans add_eq_right
     rwa [← h2] at h3
+  have hsh : IsSheetChart e Z 0 δ δ := ⟨hδ, hδ, hsrc,
+    isSliceChart_iff.2 fun x hx ↦ by simpa using hZe x (by rwa [e.symm_source] at hx)⟩
   have hmem {a : ℂ} (ha : a ∈ ball (0 : ℂ) δ) : (a, (0 : ℂ)) ∈ e.source :=
     hsrc ▸ ⟨ha, mem_ball_self hδ⟩
   have hgr {a : ℂ} (ha : a ∈ ball (0 : ℂ) δ) : φ y + P (a, G a) ∈ φ.target ∧
@@ -323,7 +302,7 @@ theorem exists_isEmbedding_isPseudoholomorphicOn_of_lipschitzOnWith {P : (ℂ ×
   -- A pseudoholomorphic parametrization of the graph.
   obtain ⟨e', he'0, he's, he't, hhol, hsm, hemb, hinj⟩ := exists_isPseudoholomorphicOn_graph hP hG
     hG0 hδ (fun a ha ↦ (hgr ha).1) fun a ha hGa v ↦
-      A.exists_inChart_apply_eq hG.continuous hδ hsrc (fun q hq ↦ (he q hq).2) hes hZe ha hGa v
+      A.exists_inChart_apply_eq hG.continuous hsh (fun q hq ↦ (he q hq).2) hes ha hGa v
   set u : ℂ → Y := fun w ↦ φ.symm (φ y + P (e'.symm w, G (e'.symm w))) with hu
   have he'b {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) : e'.symm w ∈ ball (0 : ℂ) δ :=
     he's (e'.map_target (he't ▸ hw))

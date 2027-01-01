@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.MetricSpace.Holder
-import Mathlib.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Complex.Beltrami.Isothermal
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.Wirtinger.Regularity.Lipschitz
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Geometry.Symplectic.JHolomorphic.InvariantTangentPlane
 
@@ -65,7 +65,7 @@ open scoped ContDiff NNReal
 
 namespace TauCeti
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 /-- The right-hand side of the equation `\bar∂f = G(z, Df)` for graphs with invariant tangent
 planes, as a function of the difference `T = J - i` and of the derivative `A`. -/
@@ -88,8 +88,12 @@ private theorem two_inv_smul_eq_graphDefect {T : ℂ × F →L[ℝ] ℂ × F} {A
   have hI : (I / 2 * I : ℂ) = -(2 : ℂ)⁻¹ := by
     rw [div_mul_eq_mul_div, I_mul_I]
     ring
-  rw [graphDefect, h1, h2, map_sub, sub_sub_sub_cancel_left, smul_sub, smul_smul, hI, neg_smul,
-    sub_neg_eq_add, smul_add, smul_smul, add_comm, div_eq_inv_mul]
+  rw [graphDefect, h1, h2, map_sub]
+  -- After expanding, the coefficient of `A 1` on the right is `-(I / 2 * I)`, which is `1 / 2`.
+  calc (2 : ℂ)⁻¹ • (A 1 + I • A I) = -(I / 2 * I) • A 1 + (I / 2) • A I := by
+        rw [hI, neg_neg]
+        module
+    _ = (I / 2) • (A w - I • A 1 - (A w - A I)) := by module
 
 /-- For small `T` the defect depends on the derivative with a small Lipschitz constant. -/
 private theorem norm_graphDefect_sub_le {T S : ℂ × F →L[ℝ] ℂ × F} {A B : ℂ →L[ℝ] F}
@@ -135,26 +139,27 @@ private theorem norm_graphDefect_sub_le {T S : ℂ × F →L[ℝ] ℂ × F} {A B
 variable [FiniteDimensional ℂ F] {J : ℂ × F → ℂ × F →L[ℝ] ℂ × F} {f : ℂ → F} {c : ℂ}
 
 /-- **A Lipschitz graph with `J`-invariant tangent planes is `C^{1,α}`.** Let `J` be a field of
-endomorphisms of `ℂ × F` of class `C¹` at `(c, f c)`, with `J (c, f c) = i`, and let `f : ℂ → F` be
-Lipschitz near `c`, with any constant. If for almost every `z` near `c` at which `f` is
-differentiable `J` maps the tangent plane of the graph of `f` at `(z, f z)` to itself, then `f` is
-continuously differentiable near `c`, with `α`-Hölder derivative, for every `0 < α < 1`. -/
+endomorphisms of `ℂ × F`, Lipschitz on a neighbourhood `t` of `(c, f c)`, with `J (c, f c) = i`,
+and let `f : ℂ → F` be Lipschitz near `c`, with any constant. If for almost every `z` near `c` at
+which `f` is differentiable `J` maps the tangent plane of the graph of `f` at `(z, f z)` to itself,
+then `f` is continuously differentiable near `c`, with `α`-Hölder derivative, for every
+`0 < α < 1`. -/
 theorem exists_holderOnWith_fderiv_of_ae_graph_invariant {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
-    {U : Set ℂ} {L : ℝ≥0} (hU : U ∈ 𝓝 c) (hf : LipschitzOnWith L f U)
-    (hJ : ContDiffAt ℝ 1 J (c, f c)) (hJc : ∀ v, J (c, f c) v = I • v)
+    {U : Set ℂ} {L : ℝ≥0} (hU : U ∈ 𝓝 c) (hf : LipschitzOnWith L f U) {K : ℝ≥0}
+    {t : Set (ℂ × F)} (ht : t ∈ 𝓝 (c, f c)) (hK : LipschitzOnWith K J t)
+    (hJc : ∀ v, J (c, f c) v = I • v)
     (hinv : ∀ᵐ z, z ∈ U → DifferentiableAt ℝ f z → ∀ v, ∃ w,
       J (z, f z) (v, fderiv ℝ f z v) = (w, fderiv ℝ f z w)) :
     ∃ r > 0, ball c r ⊆ U ∧ ContDiffOn ℝ 1 f (ball c r) ∧
       ∃ H : ℝ≥0, HolderOnWith H α (fderiv ℝ f) (ball c r) := by
   have : FiniteDimensional ℝ F := .trans ℝ ℂ F
   obtain ⟨ε, hε, hreg⟩ := exists_forall_holderOnWith_fderiv_of_ae_conjWirtingerDeriv_eq F hα0 hα1
-  obtain ⟨K, t, ht, hK⟩ := hJ.exists_lipschitzOnWith
   have hfc : ContinuousAt f c := hf.continuousOn.continuousAt hU
   have hgr : Tendsto (fun z ↦ (z, f z)) (𝓝 c) (𝓝 (c, f c)) := continuousAt_id.prodMk hfc
   set T : ℂ → ℂ × F →L[ℝ] ℂ × F := fun z ↦ J (z, f z) - J (c, f c) with hTdef
   have hη : 0 < ε / (1 + L) := by positivity
   have hTs : ∀ᶠ z in 𝓝 c, ‖T z‖ ≤ ε / (1 + L) :=
-    (hgr.eventually (hJ.continuousAt (closedBall_mem_nhds _ hη))).mono fun _ h ↦
+    (hgr.eventually ((hK.continuousOn.continuousAt ht) (closedBall_mem_nhds _ hη))).mono fun _ h ↦
       mem_closedBall_iff_norm.1 h
   set U' := interior U ∩ ({z | ‖T z‖ ≤ ε / (1 + L)} ∩ {z | (z, f z) ∈ t})
   have hU'c : U' ∈ 𝓝 c := inter_mem (interior_mem_nhds.2 hU) (inter_mem hTs (hgr ht))
@@ -176,9 +181,9 @@ theorem exists_holderOnWith_fderiv_of_ae_graph_invariant {α : ℝ≥0} (hα0 : 
       push_cast
       ring)
     (by
-      filter_upwards [hinv, hf.ae_differentiableWithinAt_of_mem] with z hz hd hzU
-      obtain ⟨w, hw⟩ := hz (hUU hzU)
-        ((hd (hUU hzU)).differentiableAt (mem_interior_iff_mem_nhds.1 hzU.1)) 1
+      filter_upwards [hinv, (hf.mono interior_subset).locallyLipschitzOn.ae_differentiableAt_of_mem
+        isOpen_interior] with z hz hd hzU
+      obtain ⟨w, hw⟩ := hz (hUU hzU) (hd hzU.1) 1
       rw [conjWirtingerDeriv_apply, smul_eq_mul, mul_one]
       refine two_inv_smul_eq_graphDefect (w := w) ?_
       rw [hTdef, sub_apply, hJc, add_sub_cancel, hw])
@@ -221,8 +226,9 @@ private theorem exists_holderOnWith_graphStructure {U : Set ℂ} {L : ℝ≥0} (
       ∀ z ∈ ball c r, ∀ v, J (z, f z) (v, fderiv ℝ f z v) =
         (graphStructure J ((z, f z), fderiv ℝ f z) v,
           fderiv ℝ f z (graphStructure J ((z, f z), fderiv ℝ f z) v)) := by
+  obtain ⟨K₀, t₀, ht₀, hK₀⟩ := hJ.exists_lipschitzOnWith
   obtain ⟨r, hr, hrU, hf1, H, hH⟩ := exists_holderOnWith_fderiv_of_ae_graph_invariant
-    (α := 1 / 2) (by norm_num) (by norm_num) hU hf hJ hJc hinv
+    (α := 1 / 2) (by norm_num) (by norm_num) hU hf ht₀ hK₀ hJc hinv
   have hDc : ContinuousOn (fderiv ℝ f) (ball c r) := hH.continuousOn (by norm_num)
   have hfc : ContinuousOn f (ball c r) := hf1.continuousOn
   obtain ⟨K, t, ht, hK⟩ := (contDiffAt_graphStructure hJ (fderiv ℝ f c)).exists_lipschitzOnWith

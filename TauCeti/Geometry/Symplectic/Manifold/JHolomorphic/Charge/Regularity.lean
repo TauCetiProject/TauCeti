@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Surjective
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart.Kernel
 import TauCeti.Geometry.Manifold.RegularValue.LocalEquations
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.ZeroCharge
 import TauCeti.Geometry.Symplectic.JHolomorphic.InvariantTangentPlane
@@ -263,33 +265,6 @@ theorem mvfderiv_toEndomorphism_apply_eq_zero (hf : ContMDiffAt I 𝓘(ℝ, ℂ)
   by_contra h
   simpa [J.apply_apply, hv] using hm _ h
 
-omit A [FiniteDimensional ℝ E] in
-/-- The `J`-invariance of the kernel of the derivative of `f` at a point near `y`, read in the chart
-at `y`. -/
-private theorem fderiv_inChart_apply_eq_zero {x : E} (hx : x ∈ (extChartAt I y).target)
-    (hd : DifferentiableAt ℝ (f ∘ (extChartAt I y).symm) x)
-    (h : ∀ w, mvfderiv I f ((extChartAt I y).symm x) w = 0 →
-      mvfderiv I f ((extChartAt I y).symm x) (J ((extChartAt I y).symm x) w) = 0)
-    {v : E} (hv : fderiv ℝ (f ∘ (extChartAt I y).symm) x v = 0) :
-    fderiv ℝ (f ∘ (extChartAt I y).symm) x (J.inChart y x v) = 0 := by
-  rw [J.fderiv_comp_extChartAt_symm_inChart_apply y hx hd]
-  refine h _ ?_
-  -- The same formula at `J v` gives `d(f ∘ φ⁻¹) (J (J v)) = df (J (J (dφ⁻¹ v)))`, and `J² = -1`.
-  have h := J.fderiv_comp_extChartAt_symm_inChart_apply y hx hd (J.inChart y x v)
-  simp only [J.inChart_inChart y hx, J.mfderiv_extChartAt_symm_inChart_apply y hx, J.apply_apply,
-    I.range_eq_univ, mfderivWithin_univ, map_neg] at h ⊢
-  exact (neg_inj.1 h).symm.trans hv
-
-omit A [FiniteDimensional ℝ E] in
-/-- The derivative of `f` at a point near `y` is onto if its derivative in the chart at `y` is. -/
-private theorem surjective_mvfderiv_extChartAt_symm {x : E} (hx : x ∈ (extChartAt I y).target)
-    (hs : Surjective (fderiv ℝ (f ∘ (extChartAt I y).symm) x)) :
-    Surjective (mvfderiv I f ((extChartAt I y).symm x)) := by
-  refine LinearMap.range_eq_top.1 ?_
-  rw [range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source
-    ((extChartAt I y).map_target hx), (extChartAt I y).right_inv hx]
-  exact LinearMap.range_eq_top.2 hs
-
 /-- **The tangent planes of the support at its points of differentiability are complex.** Let `x`
 be a point of the target of the chart `φ` at `y`, let `Z` be, near `φ⁻¹ x`, the zero set of a
 function `f : Y → ℂ` which is continuous there, and let `f ∘ φ⁻¹` vanish at `x` and be
@@ -311,19 +286,12 @@ theorem fderiv_inChart_apply_eq_zero_of_charge_eq {x : E} (hx : x ∈ (extChartA
   have hxs : φ.symm x ∈ φ.source := φ.map_target hx
   -- `f` is differentiable at `φ⁻¹ x`, as `(f ∘ φ⁻¹) ∘ φ`.
   have hfd : MDifferentiableAt I 𝓘(ℝ, ℂ) f (φ.symm x) := by
-    have hφ : MDifferentiableAt I 𝓘(ℝ, E) φ (φ.symm x) :=
-      mdifferentiableAt_extChartAt ((extChartAt_source I y) ▸ hxs)
-    have hd' : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, ℂ) (f ∘ φ.symm) (φ (φ.symm x)) := by
-      rw [φ.right_inv hx]
-      exact hd.mdifferentiableAt
-    refine (hd'.comp _ hφ).congr_of_eventuallyEq ?_
-    filter_upwards [(isOpen_extChartAt_source (I := I) y).mem_nhds hxs] with x' hx'
-    simp only [comp_apply]
-    rw [φ.left_inv hx']
-  refine fderiv_inChart_apply_eq_zero hx hd (fun w hw ↦ ?_) hv
+    rw [mdifferentiableAt_iff_source_of_mem_source ((extChartAt_source I y) ▸ hxs), φ.right_inv hx]
+    exact hd.mdifferentiableAt.mdifferentiableWithinAt
+  refine J.fderiv_comp_extChartAt_symm_inChart_apply_eq_zero y hx (fun w hw ↦ ?_) hv
   by_contra h
   have hpos := A.mul_im_conj_mul_apply_pos hfc hfd
-    (surjective_mvfderiv_extChartAt_symm hx hs) hx0 hZ hU hm h
+    ((surjective_mvfderiv_extChartAt_symm_iff hx).2 hs) hx0 hZ hU hm h
   rw [J.apply_apply, map_neg, hw, neg_zero, mul_zero, zero_im, mul_zero] at hpos
   exact hpos.false
 
@@ -341,12 +309,12 @@ private theorem eventually_fderiv_inChart_apply_eq_zero (hf : ContMDiffAt I 𝓘
     (isRegularPoint_iff_surjective_mvfderiv.2 hsurj).surjective_fderiv_comp_extChartAt_symm
   filter_upwards [extChartAt_target_mem_nhds (I := I) y,
     extChartAt_preimage_mem_nhds ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hf),
-    extChartAt_preimage_mem_nhds hZ.eventually_nhds, hg.eventually (by simp),
+    extChartAt_preimage_mem_nhds hZ.eventually_nhds,
     (hg.continuousAt_fderiv one_ne_zero).eventually (isOpen_setOf_surjective.mem_nhds hgs)]
-    with x hx hfx hZx hgx hsx hx0 v hv
-  exact fderiv_inChart_apply_eq_zero hx (hgx.differentiableAt one_ne_zero)
+    with x hx hfx hZx hsx hx0 v hv
+  exact J.fderiv_comp_extChartAt_symm_inChart_apply_eq_zero y hx
     (fun w hw ↦ A.mvfderiv_toEndomorphism_apply_eq_zero (hfx.of_le one_le_two)
-      (surjective_mvfderiv_extChartAt_symm hx hsx) hx0 hZx hw) hv
+      ((surjective_mvfderiv_extChartAt_symm_iff hx).2 hsx) hx0 hZx hw) hv
 
 /-- **Local regularity of the support of a positive cohomology assignment.** Let `(Y, J)` be an
 almost complex four-manifold without boundary, and let `Z` be, near `y`, the zero set of a function
