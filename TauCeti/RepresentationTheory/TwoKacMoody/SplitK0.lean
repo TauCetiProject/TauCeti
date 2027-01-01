@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DirectSum.Module
+public import TauCeti.Algebra.DirectSum.Shift
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.CategoryTheory.Bicategory.Linear.LinCat
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split.Biproduct
@@ -51,13 +51,15 @@ theorem splitK0_of_ef_sub_fe (i : I) {x y z : X} (h : x + D.root i = y)
         D.coroot i y • SplitK0.of M := by
   let ev : (G.obj y ⟶ G.obj y) ⥤ G.obj y :=
     inducedFunctor (@LinCat.Hom.toFunctor k _ (G.obj y) (G.obj y)) ⋙ (evaluation _ _).obj M
-  have : ev.Additive := ⟨by intros; rfl⟩
+  have : (inducedFunctor (@LinCat.Hom.toFunctor k _ (G.obj y) (G.obj y))).Additive :=
+    Functor.inducedFunctor_additive _
+  have : ev.Additive := by unfold ev; infer_instance
   let ι := Mat_.embedding (G.obj y).carrier
   have : PreservesBinaryBiproducts ι := preservesBinaryBiproducts_of_preservesBiproducts ι
   let L := ev ⋙ ι
   let v := SplitK0.ofInvariant (G.obj y).carrier
-  have e := v.sum_eq_of_iso_biproduct ι.obj
-    (fun X Y ↦ ⟨ι.mapBiprod X Y⟩) (fun _ _ e ↦ v.map_iso (ι.preimageIso e))
+  have e := sum_eq_of_iso_biproduct ι.obj (fun X Y ↦ ⟨ι.mapBiprod X Y⟩) v.obj v.map_biprod
+    (fun _ _ e ↦ v.map_iso (ι.preimageIso e))
     (ev.obj ∘ (G.rhoSource i h).X) (ev.obj ∘ (G.rhoTarget i h').X)
     ((L.liftToBiproductsObjIso _).symm ≪≫ L.liftToBiproducts.mapIso (asIso (G.rho i h h')) ≪≫
       L.liftToBiproductsObjIso _)
@@ -74,24 +76,21 @@ variable [∀ x, EssentiallySmall.{s} (G.obj x).carrier] [∀ x, HasBinaryBiprod
 /-- The split Grothendieck group with finite support in the weight group. -/
 abbrev TotalSplitK0 := DirectSum X (fun x ↦ SplitK0.{s} (G.obj x).carrier)
 
+/-- The simple coroot acting diagonally by its pairing with the weight. -/
+def splitK0H (i : I) : Module.End ℤ G.TotalSplitK0 :=
+  DirectSum.lmap fun x ↦ D.coroot i x • LinearMap.id
+
 variable [DecidableEq X]
 
 /-- Raising by a simple root on the split Grothendieck group. -/
 def splitK0E (i : I) : Module.End ℤ G.TotalSplitK0 :=
-  DirectSum.toModule ℤ X _ fun x ↦
-    (DirectSum.lof ℤ X _ (x + D.root i)).comp
-      (SplitK0.map (G.E i rfl).toFunctor).toIntLinearMap
+  DirectSum.shiftLinearMap (D.root i) fun _ ↦
+    (SplitK0.map (G.E i rfl).toFunctor).toIntLinearMap
 
 /-- Lowering by a simple root on the split Grothendieck group. -/
 def splitK0F (i : I) : Module.End ℤ G.TotalSplitK0 :=
-  DirectSum.toModule ℤ X _ fun y ↦
-    (DirectSum.lof ℤ X _ (y - D.root i)).comp
-      (SplitK0.map (G.F i (sub_add_cancel y _)).toFunctor).toIntLinearMap
-
-/-- The simple coroot acting diagonally by its pairing with the weight. -/
-def splitK0H (i : I) : Module.End ℤ G.TotalSplitK0 :=
-  DirectSum.toModule ℤ X _ fun x ↦ D.coroot i x •
-    DirectSum.lof ℤ X (fun t ↦ SplitK0.{s} (G.obj t).carrier) x
+  DirectSum.shiftLinearMap (-D.root i) fun y ↦
+    (SplitK0.map (G.F i (neg_add_cancel_right y _)).toFunctor).toIntLinearMap
 
 @[simp]
 theorem splitK0E_lof (i : I) (x : X) (m : SplitK0 (G.obj x).carrier) :
@@ -99,25 +98,37 @@ theorem splitK0E_lof (i : I) (x : X) (m : SplitK0 (G.obj x).carrier) :
       DirectSum.lof ℤ X _ (x + D.root i) (SplitK0.map (G.E i rfl).toFunctor m) := by
   simp [splitK0E]
 
+/-- Lowering with an explicitly identified target weight. -/
+theorem splitK0F_lof_of_eq (i : I) {x y : X} (h : x + D.root i = y)
+    (m : SplitK0 (G.obj y).carrier) :
+    G.splitK0F i (DirectSum.lof ℤ X _ y m) =
+      DirectSum.lof ℤ X _ x (SplitK0.map (G.F i h).toFunctor m) := by
+  obtain rfl := ((eq_sub_iff_add_eq.mpr h).trans (sub_eq_add_neg _ _)).symm
+  simp [splitK0F]
+
 @[simp]
 theorem splitK0F_lof (i : I) (y : X) (m : SplitK0 (G.obj y).carrier) :
     G.splitK0F i (DirectSum.lof ℤ X _ y m) =
       DirectSum.lof ℤ X _ (y - D.root i)
         (SplitK0.map (G.F i (sub_add_cancel y _)).toFunctor m) := by
-  simp [splitK0F]
+  exact G.splitK0F_lof_of_eq i (sub_add_cancel y _) m
 
 @[simp]
 theorem splitK0H_lof (i : I) (x : X) (m : SplitK0 (G.obj x).carrier) :
     G.splitK0H i (DirectSum.lof ℤ X _ x m) = D.coroot i x • DirectSum.lof ℤ X _ x m := by
   simp [splitK0H]
 
+omit [DecidableEq X] in
 /-- The coroot operators commute. -/
+@[simp]
 theorem lie_splitK0H_splitK0H (i j : I) : ⁅G.splitK0H i, G.splitK0H j⁆ = 0 := by
+  classical
   rw [Ring.lie_def, sub_eq_zero]
   ext x m : 2
   simp [smul_comm (D.coroot i x) (D.coroot j x)]
 
 /-- The weight of the raising operator is the corresponding simple root. -/
+@[simp]
 theorem lie_splitK0H_splitK0E (i j : I) :
     ⁅G.splitK0H i, G.splitK0E j⁆ = A.cartan i j • G.splitK0E j := by
   rw [Ring.lie_def]
@@ -125,6 +136,7 @@ theorem lie_splitK0H_splitK0E (i j : I) :
   simp [add_smul]
 
 /-- The weight of the lowering operator is the negative simple root. -/
+@[simp]
 theorem lie_splitK0H_splitK0F (i j : I) :
     ⁅G.splitK0H i, G.splitK0F j⁆ = -A.cartan i j • G.splitK0F j := by
   rw [Ring.lie_def]
@@ -139,14 +151,6 @@ theorem splitK0E_lof_of_eq (i : I) {x y : X} (h : x + D.root i = y)
   subst y
   rw [splitK0E_lof]
 
-/-- Lowering with an explicitly identified target weight. -/
-theorem splitK0F_lof_of_eq (i : I) {x y : X} (h : x + D.root i = y)
-    (m : SplitK0 (G.obj y).carrier) :
-    G.splitK0F i (DirectSum.lof ℤ X _ y m) =
-      DirectSum.lof ℤ X _ x (SplitK0.map (G.F i h).toFunctor m) := by
-  obtain rfl := (eq_sub_iff_add_eq.mpr h).symm
-  rw [splitK0F_lof]
-
 /-- Inverting the sideways crossing gives commutation of raising and lowering.
 The usual application is to different colours. -/
 theorem lie_splitK0E_splitK0F_eq_zero (i j : I)
@@ -159,10 +163,9 @@ theorem lie_splitK0E_splitK0F_eq_zero (i j : I)
   have hi := sub_add_cancel y (D.root i)
   have hi' : y - D.root i + D.root j + D.root i = y + D.root j := by abel
   have := hσ hi rfl rfl hi'
-  let e : (G.F i hi).toFunctor ⋙ (G.E j rfl).toFunctor ≅
-      (G.E j rfl).toFunctor ⋙ (G.F i hi').toFunctor :=
-    (inducedFunctor (@LinCat.Hom.toFunctor k _ _ _)).mapIso
-      (asIso (G.sideways hi rfl rfl hi'))
+  have e := (inducedFunctor (@LinCat.Hom.toFunctor k _ _ _)).mapIso
+    (asIso (G.sideways hi rfl rfl hi'))
+  simp only [inducedFunctor_obj, LinCat.comp_toFunctor] at e
   simp only [LinearMap.comp_apply, mul_apply_eq_comp]
   rw [splitK0F_lof, splitK0E_lof, splitK0E_lof, splitK0F_lof_of_eq G i hi']
   simp only [← AddMonoidHom.comp_apply, ← SplitK0.map_comp]
