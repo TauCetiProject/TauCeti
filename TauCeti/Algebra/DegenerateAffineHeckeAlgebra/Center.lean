@@ -14,19 +14,21 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Adjacent
 /-!
 # The center of the degenerate affine Hecke algebra
 
-The center is the image of the symmetric polynomials under the polynomial map. In the PBW
-basis over the polynomial ring, compare a maximal-length coefficient against multiplication
-by a variable. For a permutation that moves the variable, the resulting variable difference
-is regular over any commutative ring.
+In the basis of permutations over the polynomial ring (`polynomialBasis`), compare a
+maximal-length coefficient against multiplication by a variable. For a permutation that moves
+the variable, the resulting variable difference is regular over any commutative ring.
 
-## Main result
+## Main results
 
-* `center_eq_map_symmetricSubalgebra` identifies the center as a subalgebra.
+* `polynomialMap_mem_center_iff` characterizes when a polynomial image is central.
+* `center_eq_map_symmetricSubalgebra` identifies the center as the image of the symmetric
+  polynomials under the polynomial map.
 
 ## References
 
-* Brundan, *Centers of degenerate cyclotomic Hecke algebras*, introduction, for the
-  affine center theorem attributed there to Lusztig.
+* J. Brundan, *Centers of degenerate cyclotomic Hecke algebras and parabolic category O*,
+  Represent. Theory 12 (2008), introduction, which attributes the affine center theorem
+  to Lusztig.
 -/
 
 public section
@@ -46,26 +48,16 @@ private theorem repr_s_mul (i : Fin (n - 1)) (z : DegenerateAffineHeckeAlgebra k
       rename (transposition i) ((polynomialBasis k n).repr z (transposition i * v)) +
         demazure k (strand_ne_strandSucc i).symm ((polynomialBasis k n).repr z v) := by
   classical
-  let B := polynomialBasis k n
-  let t := transposition i
-  have hinv : t⁻¹ = t := inv_eq_of_mul_eq_one_left (transposition_mul_self i)
-  suffices ∀ F, B.repr (s i * B.repr.symm F) v =
-      rename t (F (t * v)) + demazure k (strand_ne_strandSucc i).symm (F v) by
-    simpa using this (B.repr z)
-  intro F
-  induction F using Finsupp.induction_linear with
+  rw [polynomialBasis_repr, map_mul, mul_apply_eq_comp, ← polynomialBasis_repr]
+  induction (polynomialBasis k n).repr z using Finsupp.induction_linear with
   | zero => simp
   | add F G hF hG =>
-    simp only [map_add, mul_add, add_apply, hF, hG]
+    simp only [map_add, add_apply, hF, hG]
     abel
   | single w g =>
-    have hcross : s i * B.repr.symm (Finsupp.single w g) =
-        rename t g • B (t * w) + demazure k (strand_ne_strandSucc i).symm g • B w := by
-      rw [B.repr_symm_single, polynomial_smul_def, ← mul_assoc, s_mul_polynomialMap, add_mul]
-      simp [B, t, polynomialBasis_apply, polynomial_smul_def, map_mul, mul_assoc]
-    rw [hcross]
-    simp only [map_add, map_smul, B.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one]
-    have hiff : t * v = w ↔ v = t * w := by rw [← eq_inv_mul_iff_mul_eq, hinv]
+    rw [polynomialPermRepresentation_s_single]
+    have hiff : transposition i * v = w ↔ v = transposition i * w := by
+      simp only [← eq_inv_mul_iff_mul_eq, Equiv.Perm.inv_def, symm_transposition]
     simp only [add_apply, Finsupp.single_apply, hiff]
     split_ifs <;> simp
 
@@ -84,13 +76,13 @@ private theorem repr_ofPerm_wordProd_mul_x (word : List (Fin (n - 1))) (j : Fin 
     let t := transposition i
     let w := cs.wordProd word
     have hcancel (u : Equiv.Perm (Fin n)) : t * (t * u) = u := by
-      rw [← mul_assoc, transposition_mul_self, one_mul]
+      simp only [t, transposition_eq_swap, Equiv.swap_mul_self_mul]
     have ht : cs.length t = 1 := by
       simpa [cs, t, permCoxeterSystem_simple] using cs.length_simple i
     have hvlen : word.length + 1 ≤ cs.length v := hv
     have hv' : word.length ≤ cs.length (t * v) := by
-      have h := cs.length_mul_le t (t * v)
-      rw [hcancel, ht] at h
+      have h := cs.length_le_length_mul_add_left t v
+      rw [ht] at h
       omega
     have hne : v ≠ w := by
       intro h
@@ -101,9 +93,8 @@ private theorem repr_ofPerm_wordProd_mul_x (word : List (Fin (n - 1))) (j : Fin 
       simp [cs, t, w, CoxeterSystem.wordProd_cons, permCoxeterSystem_simple]
     rw [hword, map_mul (ofPerm k n), ofPerm_transposition, mul_assoc, repr_s_mul,
       ih _ hv', ih _ (Nat.le_of_succ_le hvlen), ite_eq_right hne]
-    have hinv : t⁻¹ = t := inv_eq_of_mul_eq_one_left (transposition_mul_self i)
     have hiff : t * v = (permCoxeterSystem n).wordProd word ↔ v = t * w := by
-      rw [← eq_inv_mul_iff_mul_eq, hinv]
+      simp only [t, w, cs, ← eq_inv_mul_iff_mul_eq, Equiv.Perm.inv_def, symm_transposition]
     simp only [hiff]
     split_ifs
     · simp only [map_zero, add_zero, rename_X]
@@ -169,16 +160,22 @@ private theorem exists_polynomialMap_eq_of_mem_center {z : DegenerateAffineHecke
   classical
   refine ⟨(polynomialBasis k n).repr z 1, (polynomialBasis k n).repr.injective ?_⟩
   rw [polynomialBasis_repr_polynomialMap]
-  ext w
-  by_cases hw : w = 1
-  · subst w
-    simp
-  · have hx (j : Fin n) := Subalgebra.mem_center_iff.mp hz (x j)
-    simp [Ne.symm hw, repr_eq_zero_of_commute_x hx hw]
+  symm
+  apply Finsupp.support_subset_singleton.mp
+  intro w hw
+  rw [Finset.mem_singleton]
+  by_contra h
+  exact (Finsupp.mem_support_iff.mp hw)
+    (repr_eq_zero_of_commute_x (fun j ↦ Subalgebra.mem_center_iff.mp hz (x j)) h)
 
-private theorem isSymmetric_of_polynomialMap_mem_center (f : MvPolynomial (Fin n) k)
-    (hf : polynomialMap k n f ∈ Subalgebra.center k (DegenerateAffineHeckeAlgebra k n)) :
-    f.IsSymmetric := by
+/-- Over a commutative coefficient ring, a polynomial image in the degenerate affine Hecke
+algebra is central exactly when the polynomial is symmetric. -/
+@[simp]
+theorem polynomialMap_mem_center_iff {f : MvPolynomial (Fin n) k} :
+    polynomialMap k n f ∈ Subalgebra.center k (DegenerateAffineHeckeAlgebra k n) ↔
+      f.IsSymmetric := by
+  refine ⟨?_, polynomialMap_mem_center⟩
+  intro hf
   classical
   have hs (i : Fin (n - 1)) : rename (transposition i) f = f := by
     let t := transposition i
@@ -186,20 +183,19 @@ private theorem isSymmetric_of_polynomialMap_mem_center (f : MvPolynomial (Fin n
     let c := B.coord t
     have ht : t ≠ 1 := transposition_ne_one i
     have hcoeff (g : MvPolynomial (Fin n) k) : c (polynomialMap k n g * s i) = g := by
-      have htcoord : c (B t) = 1 := by
-        simp only [c, Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_eq_same]
-      have hterm : c (polynomialBasis k n (transposition i)) = 1 := htcoord
+      have hterm : c (polynomialBasis k n (transposition i)) = 1 := by
+        simp only [c, B, t, Module.Basis.coord_apply, Module.Basis.repr_self,
+          Finsupp.single_eq_same]
       rw [← polynomial_smul_def, ← ofPerm_transposition, ← polynomialBasis_apply, map_smul,
         hterm, smul_eq_mul, mul_one]
     have h := congrArg c (Subalgebra.mem_center_iff.mp hf (s i))
     rw [s_mul_polynomialMap, map_add, hcoeff, hcoeff] at h
     simpa [c, B, Module.Basis.coord_apply, Finsupp.single_apply, Ne.symm ht] using h
   refine (isSymmetric_iff_rename_adjacent_swap_eq f).2 fun i ↦ ?_
-  have hi : strand i = (⟨i, by omega⟩ : Fin n) := Fin.ext (val_strand i)
-  have his : strandSucc i = (⟨i + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc i)
-  simpa only [transposition_eq_swap, hi, his] using hs i
+  simpa only [mk_eq_strand, mk_eq_strandSucc, ← transposition_eq_swap] using hs i
 
-/-- The center consists exactly of the images of symmetric polynomials under the polynomial map. -/
+/-- Over a commutative coefficient ring, the center of the degenerate affine Hecke algebra
+is the image of the symmetric polynomials under the polynomial map. -/
 theorem center_eq_map_symmetricSubalgebra (k : Type*) [CommRing k] (n : ℕ) :
     Subalgebra.center k (DegenerateAffineHeckeAlgebra k n) =
       (symmetricSubalgebra (Fin n) k).map (polynomialMap k n) := by
@@ -208,8 +204,8 @@ theorem center_eq_map_symmetricSubalgebra (k : Type*) [CommRing k] (n : ℕ) :
   constructor
   · intro hz
     obtain ⟨f, rfl⟩ := exists_polynomialMap_eq_of_mem_center hz
-    exact ⟨f, (mem_symmetricSubalgebra f).mpr (isSymmetric_of_polynomialMap_mem_center f hz), rfl⟩
+    exact ⟨f, (mem_symmetricSubalgebra f).mpr (polynomialMap_mem_center_iff.mp hz), rfl⟩
   · rintro ⟨f, hf, rfl⟩
-    exact polynomialMap_mem_center ((mem_symmetricSubalgebra f).mp hf)
+    exact polynomialMap_mem_center_iff.mpr ((mem_symmetricSubalgebra f).mp hf)
 
 end TauCeti.DegenerateAffineHeckeAlgebra

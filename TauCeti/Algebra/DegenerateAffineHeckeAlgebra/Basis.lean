@@ -284,7 +284,8 @@ theorem polynomialBasis_repr (z : DegenerateAffineHeckeAlgebra k n) :
   rw [polynomialBasis, LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply,
     ofFinsupp_polynomialPermRepresentation_single_one]
 
-/-- A polynomial image has only its identity-permutation coordinate in the polynomial basis. -/
+/-- Over a commutative coefficient ring, the polynomial-basis coordinates of a polynomial image
+are the input polynomial at the identity permutation and zero elsewhere. -/
 @[simp]
 theorem polynomialBasis_repr_polynomialMap (f : MvPolynomial (Fin n) k) :
     (polynomialBasis k n).repr (polynomialMap k n f) = Finsupp.single 1 f := by
