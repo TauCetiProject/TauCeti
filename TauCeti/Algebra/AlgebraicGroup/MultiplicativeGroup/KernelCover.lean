@@ -44,9 +44,9 @@ the kernel of the restriction of `ρ` to `ker χ` is `μ_n`.
   `O(G)[X]/(Xⁿ - χ) ≃ O(𝔾_m × ker χ)`.
 * `TauCeti.MultiplicativeGroup.kernelAntidiagonal`: the coordinate morphism of
   `μ_n → 𝔾_m × ker χ`, `ζ ↦ (ζ⁻¹, s(ζ))`.
-* `TauCeti.MultiplicativeGroup.rootsOfUnityIsoKernel`,
-  `TauCeti.MultiplicativeGroup.rootsOfUnityIsoKernelSpec`: the isomorphism of `μ_n` with the kernel
-  of the restriction of `ρ` to `ker χ`, in coordinates and as group schemes.
+* `TauCeti.MultiplicativeGroup.restrictionKernelIsoRootsOfUnity`,
+  `TauCeti.MultiplicativeGroup.rootsOfUnityIsoRestrictionKernelSpec`: the isomorphism of `μ_n` with
+  the kernel of the restriction of `ρ` to `ker χ`, in coordinates and as group schemes.
 
 ## Main results
 
@@ -201,7 +201,7 @@ private theorem mapDomain_comp_mkQuotient_eq_one_iff (A : Type u) [CommRing A] [
 injective on points, with image the kernel of `ρ : G → L`, and that `χ(s(c)) = cⁿ`. Then
 `s : μ_n → ker χ` is an isomorphism of `μ_n` onto the kernel of the restriction of `ρ` to `ker χ`.
 This is the isomorphism of coordinate Hopf algebras. -/
-noncomputable def rootsOfUnityIsoKernel :
+noncomputable def restrictionKernelIsoRootsOfUnity :
     _root_.CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ))
         (kernelHopfIdeal (ρ ≫ mkQuotient H (kernelHopfIdeal χ))) ≅
       _root_.CommHopfAlgCat.of R (MonoidAlgebra R (Multiplicative (ZMod n))) :=
@@ -211,29 +211,30 @@ noncomputable def rootsOfUnityIsoKernel :
 
 /-- The isomorphism of `μ_n` with the kernel is compatible with the maps to `ker χ`. -/
 @[reassoc (attr := simp)]
-theorem mkQuotient_comp_rootsOfUnityIsoKernel_hom :
+theorem mkQuotient_comp_restrictionKernelIsoRootsOfUnity_hom :
     mkQuotient _ (kernelHopfIdeal (ρ ≫ mkQuotient H (kernelHopfIdeal χ))) ≫
-        (rootsOfUnityIsoKernel χ s h ρ hs hρ).hom =
+        (restrictionKernelIsoRootsOfUnity χ s h ρ hs hρ).hom =
       rootsOfUnityToKernel χ s h :=
   mkQuotient_comp_kernelIsoOfPoints_hom _ _ _ _
 
 /-- **The kernel of a restricted homomorphism is `μ_n`**, as group schemes: the isomorphism of `μ_n`
 with the kernel of the restriction of `ρ` to `ker χ`. -/
-noncomputable def rootsOfUnityIsoKernelSpec :
+noncomputable def rootsOfUnityIsoRestrictionKernelSpec :
     (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
         (Opposite.op (_root_.CommHopfAlgCat.of R (MonoidAlgebra R (Multiplicative (ZMod n))))) ≅
       kernelSpec (ρ ≫ mkQuotient H (kernelHopfIdeal χ)) :=
-  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (rootsOfUnityIsoKernel χ s h ρ hs hρ).op
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso
+    (restrictionKernelIsoRootsOfUnity χ s h ρ hs hρ).op
 
 /-- **The isomorphism of `μ_n` with the kernel, followed by the inclusion into `ker χ`**, is the
 homomorphism `s : μ_n → ker χ`. -/
 @[reassoc (attr := simp)]
-theorem rootsOfUnityIsoKernelSpec_hom_comp_kernelSpecι :
-    (rootsOfUnityIsoKernelSpec χ s h ρ hs hρ).hom ≫
+theorem rootsOfUnityIsoRestrictionKernelSpec_hom_comp_kernelSpecι :
+    (rootsOfUnityIsoRestrictionKernelSpec χ s h ρ hs hρ).hom ≫
         kernelSpecι (ρ ≫ mkQuotient H (kernelHopfIdeal χ)) =
       (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (rootsOfUnityToKernel χ s h).op := by
-  rw [rootsOfUnityIsoKernelSpec, Functor.mapIso_hom, Iso.op_hom, hopfSpec_map_comp_kernelSpecι,
-    mkQuotient_comp_rootsOfUnityIsoKernel_hom]
+  rw [rootsOfUnityIsoRestrictionKernelSpec, Functor.mapIso_hom, Iso.op_hom,
+    hopfSpec_map_comp_kernelSpecι, mkQuotient_comp_restrictionKernelIsoRootsOfUnity_hom]
 
 end Restriction
 
@@ -248,11 +249,12 @@ central cocharacter `s`. -/
 noncomputable def kernelCover :
     H ⟶ _root_.CommHopfAlgCat.of R
       (R[T;T⁻¹] ⊗[R] _root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ)) :=
-  noncommCoprod s (mkQuotient H (kernelHopfIdeal χ)) hc
+  s.noncommCoprod (mkQuotient H (kernelHopfIdeal χ)) (hc.commute_mapDomain _ _)
 
 /-- The homomorphism `𝔾_m × ker χ → G` is the product of `s` and the inclusion of `ker χ`. -/
 theorem kernelCover_def :
-    kernelCover χ s hc = noncommCoprod s (mkQuotient H (kernelHopfIdeal χ)) hc :=
+    kernelCover χ s hc =
+      s.noncommCoprod (mkQuotient H (kernelHopfIdeal χ)) (hc.commute_mapDomain _ _) :=
   (rfl)
 
 /-- **The homomorphism `𝔾_m × ker χ → G` on points** is `(c, k) ↦ s(c) k`. -/
@@ -262,7 +264,8 @@ theorem mapDomain_kernelCover {A : Type w} [CommRing A] [Algebra R A]
       Cocharacter.pointsHom A s.hom (pointsMulEquiv (AffineGroup.Product.pointsMulEquiv x).1) *
         BialgHom.mapDomain (mkQuotient H (kernelHopfIdeal χ)).hom
           (AffineGroup.Product.pointsMulEquiv x).2 := by
-  rw [kernelCover_def, mapDomain_noncommCoprod, Cocharacter.pointsHom_pointsMulEquiv]
+  rw [kernelCover_def, _root_.CommHopfAlgCat.Hom.mapDomain_noncommCoprod,
+    Cocharacter.pointsHom_pointsMulEquiv]
 
 /-- The value of `𝔾_m × ker χ → G` at the pair of a point `c` of `𝔾_m` and a point `k` of `ker χ` is
 `s(c) k`. -/
@@ -318,7 +321,7 @@ theorem exists_mapDomain_kernelCover_eq {A : Type w} [CommRing A] [Algebra R A]
 /-! ### The cover adjoins a root of the character -/
 
 include h in
-private theorem ofConv_kernelCover_apply_T {A : Type w} [CommRing A] [Algebra R A]
+private theorem ofConv_kernelCover_apply_apply_T {A : Type w} [CommRing A] [Algebra R A]
     (x : WithConv (R[T;T⁻¹] ⊗[R] _root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ) →ₐ[R] A)) :
     x.ofConv ((kernelCover χ s hc).hom (χ.hom (T 1))) =
       x.ofConv ((T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) ^ n := by
@@ -330,9 +333,9 @@ include h in
 /-- In coordinates, `𝔾_m × ker χ → G` pulls `χ` back to the `n`-th power of the coordinate of
 `𝔾_m`. This is not a `simp` lemma, because `simp` cannot find `n`, which the left side does not
 determine. -/
-theorem kernelCover_apply_T :
+theorem kernelCover_apply_apply_T :
     (kernelCover χ s hc).hom (χ.hom (T 1)) = ((T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) ^ n :=
-  ofConv_kernelCover_apply_T χ s h hc (toConv (AlgHom.id R _))
+  ofConv_kernelCover_apply_apply_T χ s h hc (toConv (AlgHom.id R _))
 
 open Polynomial in
 /-- The homomorphism `O(G)[X]/(Xⁿ - χ) → O(𝔾_m × ker χ)` which is the coordinate morphism of
@@ -342,7 +345,7 @@ private noncomputable def kernelCoverHom :
       R[T;T⁻¹] ⊗[R] _root_.CommHopfAlgCat.quotient H (kernelHopfIdeal χ) :=
   AdjoinRoot.liftAlgHom _ ((kernelCover χ s hc).hom : H →ₐ[R] _) ((T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) <| by
     rw [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C]
-    exact sub_eq_zero.mpr (kernelCover_apply_T χ s h hc).symm
+    exact sub_eq_zero.mpr (kernelCover_apply_apply_T χ s h hc).symm
 
 private theorem kernelCoverHom_of (x : H) :
     kernelCoverHom χ s h hc (AdjoinRoot.of _ x) = (kernelCover χ s hc).hom x := by
@@ -422,6 +425,19 @@ theorem kernelCoverEquiv_root :
     kernelCoverEquiv χ s h hc hn (AdjoinRoot.root _) = (T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1 := by
   rw [kernelCoverEquiv, AlgEquiv.ofBijective_apply, kernelCoverHom_root]
 
+/-- The inverse of `kernelCoverEquiv` sends the pullback of a function on `G` along
+`𝔾_m × ker χ → G` back to that function. -/
+@[simp]
+theorem kernelCoverEquiv_symm_kernelCover (x : H) :
+    (kernelCoverEquiv χ s h hc hn).symm ((kernelCover χ s hc).hom x) = AdjoinRoot.of _ x := by
+  rw [AlgEquiv.symm_apply_eq, kernelCoverEquiv_of]
+
+/-- The inverse of `kernelCoverEquiv` sends the coordinate of `𝔾_m` to the adjoined root. -/
+@[simp]
+theorem kernelCoverEquiv_symm_T_tmul_one :
+    (kernelCoverEquiv χ s h hc hn).symm ((T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) = AdjoinRoot.root _ := by
+  rw [AlgEquiv.symm_apply_eq, kernelCoverEquiv_root]
+
 /-! ### The cover is a central isogeny -/
 
 private theorem toRingHom_kernelCover :
@@ -472,7 +488,8 @@ theorem finitePresentation_kernelCover :
 theorem isCentral_kernelHopfIdeal_kernelCover :
     (kernelHopfIdeal (kernelCover χ s hc)).IsCentral := by
   rw [kernelCover_def]
-  exact isCentral_kernelHopfIdeal_noncommCoprod s _ hc (mkQuotient_surjective H _)
+  exact _root_.CommHopfAlgCat.Hom.isCentral_kernelHopfIdeal_noncommCoprod s _ _
+    (mkQuotient_surjective H _)
 
 include h hn in
 /-- **`𝔾_m × ker χ → G` is a central isogeny**, over every commutative ring. -/

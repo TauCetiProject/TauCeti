@@ -149,7 +149,7 @@ back to the square of the coordinate of `𝔾_m`. -/
 theorem scalarMulMap_normMap_T :
     (scalarMulMap hq b).hom ((normMap hq b).hom (LaurentPolynomial.T 1)) =
       ((LaurentPolynomial.T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) ^ 2 :=
-  MultiplicativeGroup.kernelCover_apply_T _ _ (scalarMap_normMap_T b hq) _
+  MultiplicativeGroup.kernelCover_apply_apply_T _ _ (scalarMap_normMap_T b hq) _
 
 /-- **`𝔾_m × Spin(q)` adjoins a square root of the Clifford norm to `GSpin(q)`**: the isomorphism
 `O(GSpin(q))[X]/(X² - ν) ≃ O(𝔾_m × Spin(q))`, which sends `X` to the coordinate of `𝔾_m`. -/
@@ -171,6 +171,20 @@ theorem adjoinSqrtNormEquiv_of (x : coordinateHopfAlgebra b) :
 theorem adjoinSqrtNormEquiv_root :
     adjoinSqrtNormEquiv hq b (AdjoinRoot.root _) = (LaurentPolynomial.T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1 :=
   MultiplicativeGroup.kernelCoverEquiv_root _ _ _ _ _
+
+/-- The inverse of `adjoinSqrtNormEquiv` sends the pullback of a function on `GSpin(q)` along
+multiplication back to that function. -/
+@[simp]
+theorem adjoinSqrtNormEquiv_symm_scalarMulMap (x : coordinateHopfAlgebra b) :
+    (adjoinSqrtNormEquiv hq b).symm ((scalarMulMap hq b).hom x) = AdjoinRoot.of _ x :=
+  MultiplicativeGroup.kernelCoverEquiv_symm_kernelCover _ _ _ _ _ x
+
+/-- The inverse of `adjoinSqrtNormEquiv` sends the coordinate of `𝔾_m` to the adjoined root. -/
+@[simp]
+theorem adjoinSqrtNormEquiv_symm_T_tmul_one :
+    (adjoinSqrtNormEquiv hq b).symm ((LaurentPolynomial.T 1 : R[T;T⁻¹]) ⊗ₜ[R] 1) =
+      AdjoinRoot.root _ :=
+  MultiplicativeGroup.kernelCoverEquiv_symm_T_tmul_one _ _ _ _ _
 
 /-- **Multiplication `𝔾_m × Spin(q) ⟶ GSpin(q)` is a central isogeny**, over every commutative
 ring. -/

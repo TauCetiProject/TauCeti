@@ -415,13 +415,13 @@ section CoordinateMap
 from the product of the scalars and the group scheme of matrices preserving `C` to the group
 scheme of similitudes of `C`. -/
 noncomputable def scalarMulMap : coordinateHopfAlgebra R n C ⟶ scalarProductHopfAlgebra R n C :=
-  CommHopfAlgCat.noncommCoprod (scalarMap R n C) (kernelInclusionCoordinateMap R n C)
-    (isCentralPoint_scalarMap R n C)
+  (scalarMap R n C).noncommCoprod (kernelInclusionCoordinateMap R n C)
+    ((isCentralPoint_scalarMap R n C).commute_mapDomain _ _)
 
 /-- Multiplication by scalars is the product of the scalars and the inclusion of `G_C`. -/
 theorem scalarMulMap_def :
-    scalarMulMap R n C = CommHopfAlgCat.noncommCoprod (scalarMap R n C)
-      (kernelInclusionCoordinateMap R n C) (isCentralPoint_scalarMap R n C) :=
+    scalarMulMap R n C = (scalarMap R n C).noncommCoprod (kernelInclusionCoordinateMap R n C)
+      ((isCentralPoint_scalarMap R n C).commute_mapDomain _ _) :=
   (rfl)
 
 variable {A : Type w} [CommRing A] [Algebra R A]
@@ -435,8 +435,8 @@ theorem pointsMulEquiv_toConv_comp_scalarMulMap
         (toConv (q.ofConv.comp ((scalarMulMap R n C).hom :
           coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C))) =
       scalarMulPoints R n C A (scalarProductPointsMulEquiv R n C A q) := by
-  rw [← BialgHom.mapDomain_apply, scalarMulMap_def, CommHopfAlgCat.mapDomain_noncommCoprod, map_mul,
-    pointsMulEquiv_mapDomain_scalarMap]
+  rw [← BialgHom.mapDomain_apply, scalarMulMap_def,
+    _root_.CommHopfAlgCat.Hom.mapDomain_noncommCoprod, map_mul, pointsMulEquiv_mapDomain_scalarMap]
   refine Subtype.ext (Prod.ext ?_ ?_)
   · simp only [Subgroup.coe_mul, Prod.fst_mul, coe_scalarMulPoints_fst, OneMemClass.coe_one,
       mul_one]
@@ -526,8 +526,9 @@ private theorem kernelCover_comp_kernelProductIso_hom :
     MultiplicativeGroup.kernelCover (multiplierCoordinateMap R n C) (scalarMap R n C)
         (isCentralPoint_scalarMap R n C) ≫ (kernelProductIso R n C).hom = scalarMulMap R n C := by
   rw [MultiplicativeGroup.kernelCover_def, kernelProductIso,
-    CommHopfAlgCat.noncommCoprod_comp_tensorProductCongr_refl_hom,
-    mkQuotient_comp_kernelIso_hom, scalarMulMap_def]
+    _root_.CommHopfAlgCat.Hom.noncommCoprod_comp_tensorProductCongr_refl_hom, scalarMulMap_def]
+  -- The proof that the values commute depends on the second homomorphism, so `rw` fails here.
+  simp only [mkQuotient_comp_kernelIso_hom]
 
 open Polynomial in
 /-- **`𝔾_m × G_C` is the double cover of `GSim(C)` adjoining a square root of the multiplier**:
@@ -628,7 +629,7 @@ are pairs of a scalar and the corresponding scalar matrix, which commute with ev
 theorem isCentral_kernelHopfIdeal_scalarMulMap :
     (CommHopfAlgCat.kernelHopfIdeal (scalarMulMap R n C)).IsCentral := by
   rw [scalarMulMap_def]
-  exact CommHopfAlgCat.isCentral_kernelHopfIdeal_noncommCoprod _ _ _
+  exact _root_.CommHopfAlgCat.Hom.isCentral_kernelHopfIdeal_noncommCoprod _ _ _
     (kernelInclusionCoordinateMap_surjective R n C)
 
 /-- **`𝔾_m × G_C → GSim(C)` is a central isogeny**, over every commutative ring and for every
