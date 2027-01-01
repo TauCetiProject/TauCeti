@@ -18,10 +18,9 @@ import TauCeti.Probability.Martingale.MaximalInequality.Weighted
 
 Let `f` be a martingale on a cover (`TauCeti.MartingaleOnCover`) of a σ-finite filtration `ℱ`
 indexed by `ℤ`, with values in a real Banach space `E`, which is almost everywhere constant up to
-time `a`. For operator fields `z` and `v` whose orbits are bounded by `L`, the martingale transform
-`T_n f = z (f a) + ∑_{a < j ≤ n} v j (f j - f (j - 1))` (`TauCeti.martingaleTransform`) has the
-maximal function `T★f = max_{a ≤ n ≤ b} ‖T_n f‖` over a window `[a, b]`. The martingale need not be
-constant from time `b` on.
+time `a` and from time `b ≥ a` on. For operator fields `z` and `v` whose orbits are bounded by
+`L`, the martingale transform `T_n f = z (f a) + ∑_{a < j ≤ n} v j (f j - f (j - 1))`
+(`TauCeti.martingaleTransform`) has the maximal function `T★f = max_{a ≤ n ≤ b} ‖T_n f‖`.
 
 Suppose that on every window the transforms of martingales vanishing at its start satisfy the
 weak-type bound `‖T u‖_{q, ∞} ≤ K ‖u★‖_q` from `H^q` to `L^{q, ∞}` for one exponent
@@ -44,8 +43,7 @@ normalized bound, `1 ≤ q < ∞` and `L ≤ 2 ^ (1 / q) K`, the terminal transf
 
 ## Implementation notes
 
-Stopping `f` at time `b` changes neither `f` nor its transform on the window, so `f` may be taken
-constant from time `b` on. Split `f = g + h` by the Davis decomposition of the window
+Split `f = g + h` by the Davis decomposition of the window
 (`TauCeti.MartingaleOnCover.exists_davis_decomposition_Icc`). The jumps of `g` have a predictable
 majorant `w`, and `‖max (g★, w★)‖_p ≤ (p + 2) ‖f★‖_p`, so the maximal transform estimate with a
 predictable majorant (`TauCeti.MartingaleOnCover.eLpNorm_iSup_transform_le`) bounds `T★g` by
@@ -126,8 +124,8 @@ all martingales on a cover `u` that vanish up to time `a'`, are constant from ti
 have `u b' ∈ L^q` satisfy the weak-type bound `‖∑_{a' < j ≤ b'} v j (u j - u (j - 1))‖_{q, ∞} ≤
 K ‖u★‖_q` from `H^q` to `L^{q, ∞}`. Let the orbits of `z` be almost everywhere strongly
 measurable, those of `v j` strongly `ℱ j`-measurable, and all of them bounded by `L ‖x‖` almost
-everywhere. Let `f` be a martingale on a cover that is almost everywhere constant up to time `a`;
-it need not be constant from time `b` on. Then for `1 ≤ p < ∞` the maximal function of the transform
+everywhere. Let `f` be a martingale on a cover that is almost everywhere constant up to time `a`
+and from time `b ≥ a` on. Then for `1 ≤ p < ∞` the maximal function of the transform
 `T_n f = z (f a) + ∑_{a < j ≤ n} v j (f j - f (j - 1))` over `[a, b]` satisfies
 
 `‖max_{a ≤ n ≤ b} ‖T_n f‖‖_p ≤ (C (p + 2) + L (p + 1)) ‖max_{a ≤ j ≤ b} ‖f j‖‖_p`,
@@ -143,23 +141,12 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le [CompleteSpa
     (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ) (hzL : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ L * ‖x‖)
     (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ j] fun ω ↦ v j ω x)
     (hvL : ∀ j ∈ Ioc a b, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖)
-    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b)
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) :
     eLpNorm (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) p μ ≤
       ENNReal.ofReal (2 ^ p.toReal⁻¹ * (1 + p.toReal / q.toReal) *
         (3 * 2 ^ q.toReal⁻¹ * Real.exp 1 * K + L) * (p.toReal + 2) + L * (p.toReal + 1)) *
         eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ := by
-  rcases lt_or_ge b a with hba | hab
-  · simp [Icc_eq_empty_of_lt hba]
-  -- Stopping `f` at time `b` changes neither `f` nor its transform on the window.
-  wlog hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b generalizing f
-  · have hT (ω : Ω) : (⨆ n ∈ Icc a b, ‖martingaleTransform z v a (fun k ↦ f (min k b)) n ω‖ₑ) =
-        ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ :=
-      biSup_congr fun n hn ↦ by rw [martingaleTransform_min_const z v hab (mem_Icc.1 hn).2]
-    have hS (ω : Ω) : (⨆ j ∈ Icc a b, ‖f (min j b) ω‖ₑ) = ⨆ j ∈ Icc a b, ‖f j ω‖ₑ :=
-      biSup_congr fun j hj ↦ by rw [min_eq_left (mem_Icc.1 hj).2]
-    simpa only [hT, hS] using this (hf.min_const b)
-      (fun j hj ↦ by simpa only [min_eq_left (hj.trans hab), min_eq_left hab] using ha j hj)
-      fun j hj ↦ .of_eq (by simp only [min_eq_right hj, min_self])
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hvae (j : ℤ) (hj : j ∈ Ioc a b) (x : E) : AEStronglyMeasurable (fun ω ↦ v j ω x) μ :=
     ((hv j hj x).mono (ℱ.le j)).aestronglyMeasurable
@@ -167,14 +154,17 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le [CompleteSpa
     ((hu.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
   set C := 2 ^ p.toReal⁻¹ * (1 + p.toReal / q.toReal) * (3 * 2 ^ q.toReal⁻¹ * Real.exp 1 * K + L)
   set F := eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ
-  rcases eq_zero_or_pos L with rfl | hL
+  rcases eq_or_ne L 0 with rfl | hL
   · -- With vanishing coefficients the transform vanishes almost everywhere.
     refine (eLpNorm_iSup_eNorm_martingaleTransform_le_mul (hae hf a) (fun j _ ↦ hae hf j) hz hzL
       hvae hvL).trans ?_
     simp
   have hC : 0 ≤ C := by positivity
   by_cases hM : F = ∞
-  · rw [hM, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
+  · rw [hM, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by
+      have : (0 : ℝ) < L := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hL)
+      have := ENNReal.toReal_nonneg (a := p)
+      positivity)).ne']
     exact le_top
   obtain ⟨g, h, w, hg, hh, hgh, hg₀, hw, hgw, hbd⟩ :=
     hf.exists_davis_decomposition_Icc hab ha hb hp hp_top hM
@@ -259,27 +249,27 @@ theorem MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le [Compl
     (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ) (hzL : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ L * ‖x‖)
     (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ j] fun ω ↦ v j ω x)
     (hvL : ∀ j ∈ Ioc a b, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖)
-    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (hab : a ≤ b)
+    (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) (hb : ∀ j, b ≤ j → f j =ᵐ[μ] f b) :
     eLpNorm (fun ω ↦ ⨆ n ∈ Icc a b, ‖martingaleTransform z v a f n ω‖ₑ) p μ ≤
       ENNReal.ofReal (113 * p.toReal * (1 + p.toReal / q.toReal)) * K *
         eLpNorm (fun ω ↦ ⨆ j ∈ Icc a b, ‖f j ω‖ₑ) p μ := by
   refine (hf.eLpNorm_iSup_eNorm_martingaleTransform_le (zero_lt_one.trans_le hq₁).ne' hq hp
-    hp_top hK hz hzL hv hvL ha).trans ?_
+    hp_top hK hz hzL hv hvL hab ha hb).trans ?_
   rw [← ENNReal.ofReal_coe_nnreal (p := K), ← ENNReal.ofReal_mul (by positivity)]
   gcongr
   exact extrapolation_constant_le (by simpa using ENNReal.toReal_mono hp_top hp)
     (by simpa using ENNReal.toReal_mono hq hq₁) K.coe_nonneg L.coe_nonneg hLK
 
 /-- **Extrapolation of the terminal transform.** Let `g` be a martingale on a cover of a σ-finite
-filtration indexed by `ℤ` that is almost everywhere constant up to time `a`, and let `z` and `v j`,
-`a < j ≤ b`, be random operator coefficients whose orbits are controlled: each orbit `ω ↦ z ω x` is
-almost everywhere strongly measurable, each orbit `ω ↦ v j ω x` is strongly `ℱ j`-measurable, and
-each of these orbits is almost everywhere bounded by `L ‖x‖`. If the transforms by `v` of test
-martingales satisfy the weak-type bound from `H^r` to `L^{r, ∞}` with a constant `K`, where
-`1 ≤ r < ∞` and `L ≤ 2 ^ (1 / r) K`, then for `1 < p < ∞` the transform
-`T_b g = z (g a) + ∑_{a < j ≤ b} v j (g j - g (j - 1))` satisfies
-`‖T_b g‖_p ≤ 113 p (1 + p / r) p' K ‖g_b‖_p`, where `p' = p / (p - 1)`. No order between `a` and `b`
-is assumed, and `g` need not be constant from time `b` on. This combines
+filtration indexed by `ℤ` that is almost everywhere constant up to time `a` and from time `b ≥ a`
+on, and let `z` and `v j`, `a < j ≤ b`, be random operator coefficients whose orbits are
+controlled: each orbit `ω ↦ z ω x` is almost everywhere strongly measurable, each orbit
+`ω ↦ v j ω x` is strongly `ℱ j`-measurable, and each of these orbits is almost everywhere bounded
+by `L ‖x‖`. If the transforms by `v` of test martingales satisfy the weak-type
+bound from `H^r` to `L^{r, ∞}` with a constant `K`, where `1 ≤ r < ∞` and `L ≤ 2 ^ (1 / r) K`,
+then for `1 < p < ∞` the transform `T_b g = z (g a) + ∑_{a < j ≤ b} v j (g j - g (j - 1))`
+satisfies `‖T_b g‖_p ≤ 113 p (1 + p / r) p' K ‖g_b‖_p`, where `p' = p / (p - 1)`. This combines
 `TauCeti.MartingaleOnCover.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le` with Doob's
 inequality `TauCeti.MartingaleOnCover.eLpNorm_biSup_eNorm_le`. -/
 theorem MartingaleOnCover.eLpNorm_martingaleTransform_le [CompleteSpace E]
@@ -292,15 +282,10 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le [CompleteSpace E]
     (hz : ∀ x, AEStronglyMeasurable (fun ω ↦ z ω x) μ) (hzL : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ L * ‖x‖)
     (hv : ∀ j ∈ Ioc a b, ∀ x, StronglyMeasurable[ℱ j] fun ω ↦ v j ω x)
     (hvL : ∀ j ∈ Ioc a b, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ L * ‖x‖)
-    (ha : ∀ j ≤ a, g j =ᵐ[μ] g a) {p : ℝ} (hp : 1 < p) :
+    (hab : a ≤ b) (ha : ∀ j ≤ a, g j =ᵐ[μ] g a) (hb : ∀ j, b ≤ j → g j =ᵐ[μ] g b) {p : ℝ}
+    (hp : 1 < p) :
     eLpNorm (martingaleTransform z v a g b) (.ofReal p) μ ≤
       ENNReal.ofReal (113 * p * (1 + p / r) * (p / (p - 1))) * K * eLpNorm (g b) (.ofReal p) μ := by
-  wlog hab : a ≤ b generalizing a
-  · -- The transform at time `b < a` is `z (g a) = z (g b)`, so the start can be moved to `b`.
-    have hba : b ≤ a := (not_le.1 hab).le
-    rw [eLpNorm_congr_ae (martingaleTransform_ae_eq_of_constant_before hba
-      fun j hj ↦ ha j (mem_Icc.1 hj).2).symm]
-    exact this (by simp) (by simp) (fun j hj ↦ (ha j (hj.trans hba)).trans (ha b hba).symm) le_rfl
   have hgm (j : ℤ) : StronglyMeasurable (g j) := (hg.stronglyAdapted j).mono (ℱ.le j)
   have hm : AEStronglyMeasurable (martingaleTransform z v a g b) μ :=
     (hgm a).aestronglyMeasurable.martingaleTransform
@@ -309,7 +294,7 @@ theorem MartingaleOnCover.eLpNorm_martingaleTransform_le [CompleteSpace E]
   have hext := hg.eLpNorm_iSup_eNorm_martingaleTransform_le_of_le (L := L) (q := .ofReal r)
     (p := .ofReal p) (ENNReal.one_le_ofReal.2 hr) ENNReal.ofReal_ne_top
     (ENNReal.one_le_ofReal.2 hp.le) ENNReal.ofReal_ne_top hK
-    (by rwa [ENNReal.toReal_ofReal (by linarith)]) hz hzL hv hvL ha
+    (by rwa [ENNReal.toReal_ofReal (by linarith)]) hz hzL hv hvL hab ha hb
   rw [ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal (by linarith)] at hext
   calc _ ≤ eLpNorm (fun ω ↦ ⨆ m ∈ Icc a b, ‖martingaleTransform z v a g m ω‖ₑ) (.ofReal p) μ :=
         eLpNorm_mono_eNorm hm fun ω ↦ by

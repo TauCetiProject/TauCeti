@@ -111,7 +111,9 @@ theorem CubeBound.eLpNorm_scalarTransform_le_of_exponent
     (fun x ↦ .of_forall fun _ ↦ by simp [z, norm_smul, hc 0 (Nat.zero_le n)])
     (fun _ _ _ ↦ stronglyMeasurable_const)
     (fun j _ x ↦ .of_forall fun _ ↦ by simp [v, norm_smul, hd])
-    (a := 0) (b := n) (fun j hj ↦ .of_eq (by simp [Int.toNat_eq_zero.mpr hj])) hp
+    (a := 0) (b := n) (Int.natCast_nonneg n)
+    (fun j hj ↦ .of_eq (by simp [Int.toNat_eq_zero.mpr hj]))
+    (fun j hj ↦ .of_eq (by simp [min_eq_right (by omega : n ≤ j.toNat)])) hp
   have heq : martingaleTransform z v 0 (fun j ↦ f (min j.toNat n)) n =
       scalarTransform (fun j _ ↦ c j) f n := by
     ext ω

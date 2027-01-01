@@ -55,8 +55,6 @@ The adjoint pairing of the transform with a dual-valued martingale is proved in
   started at `a`, stopped at `b` and shifted by `c` is `z c` plus the weighted differences over
   `(a, n]`; by `TauCeti.martingaleTransform_eq_add_sub_min_add`, at time `b` the transform of the
   process itself exceeds it by `z (g a - c)`.
-* `TauCeti.martingaleTransform_min_const`: stopping the process at a time `b ≥ a` does not change
-  its transform at the times `n ≤ b`.
 * `TauCeti.martingaleTransform_sub_eq_sum_Ioc`: the increment of the transform between two times is
   the sum of the weighted differences between them.
 
@@ -221,17 +219,6 @@ theorem martingaleTransform_eq_add_sub_min_add (c : Ω → E) (hab : a ≤ b) (�
         z ω (g a ω - c ω) := by
   rw [martingaleTransform_add_sub_min z v c hab le_rfl, martingaleTransform_apply, map_sub]
   abel
-
-variable (z v) in
-/-- Stopping a process at a time `b ≥ a` does not change its transform started at time `a` at the
-times `n ≤ b`. -/
-theorem martingaleTransform_min_const (hab : a ≤ b) (hnb : n ≤ b) (f : ℤ → Ω → E) :
-    martingaleTransform z v a (fun k ↦ f (min k b)) n = martingaleTransform z v a f n := by
-  ext ω
-  rw [martingaleTransform_apply, martingaleTransform_apply, min_eq_left hab]
-  refine congrArg _ (sum_congr rfl fun j hj ↦ ?_)
-  have hjb : j ≤ b := (mem_Ioc.1 hj).2.trans hnb
-  rw [min_eq_left hjb, min_eq_left (by omega : j - 1 ≤ b)]
 
 /-- The weighted differences of a process vanish on a stretch of times where it is constant. -/
 private theorem clm_apply_sub_eq_zero_of_constant {ω : Ω} {c d : ℤ} {x : E}

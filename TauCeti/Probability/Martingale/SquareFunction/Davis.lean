@@ -169,7 +169,10 @@ theorem MeasureTheory.Martingale.eLpNorm_iSup_eNorm_le_jumpNorm_two (hf : Martin
     (fun x ↦ .of_forall fun _ ↦ by simpa [z] using PiLp.norm_apply_le x 0)
     (fun _ _ _ ↦ stronglyMeasurable_const)
     (fun j _ x ↦ .of_forall fun _ ↦ by simpa [v] using PiLp.norm_apply_le x (liftCoord n j))
-    (fun j hj ↦ .of_eq (by simp [hu_def, Int.toNat_eq_zero.2 hj]))
+    (Int.natCast_nonneg n) (fun j hj ↦ .of_eq (by simp [hu_def, Int.toNat_eq_zero.2 hj]))
+    (fun j hj ↦ .of_eq (by
+      simp only [hu_def]
+      rw [Int.toNat_natCast, min_self, min_eq_right (by omega : n ≤ j.toNat)]))
   rw [ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofNat, ENNReal.coe_one,
     mul_one] at hext
   calc eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) (.ofReal p) μ
