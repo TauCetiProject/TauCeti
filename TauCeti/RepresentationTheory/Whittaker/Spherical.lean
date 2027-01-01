@@ -75,8 +75,9 @@ vectors, are proved over a field.
   `W (u g) = ψ_N(u) W(g)` that is invariant under right translation by `K₀` vanishes at `ϖ^λ` unless
   `λ` is weakly decreasing.
 * `Representation.existsUnique_whittakerFunctionals_apply_eq_one`,
-  `Representation.existsUnique_mem_whittakerModel_apply_one_eq_one`: the **normalized spherical
-  Whittaker function** `W°`, for an irreducible representation whose spherical vectors form a line.
+  `Representation.existsUnique_mem_whittakerModel_apply_one_eq_one`: the spherical vector `v` with
+  `ℓ(v) = 1` and the **normalized spherical Whittaker function** `W°`, for an irreducible
+  representation whose spherical vectors form a line.
 
 ## References
 
@@ -397,10 +398,10 @@ section Field
 
 variable [Field k] [Module k V] {ρ : Representation k (GL (Fin (n + 1)) K) V} {ψ : AddChar K kˣ}
 
-/-- **A Whittaker functional does not vanish on the spherical vector.** Let `ρ` be irreducible and
-`ℓ` a nonzero Whittaker functional. If `v ≠ 0` is fixed by `K₀ = GLₙ₊₁(R)` and is an eigenvector
-of the Hecke operators `[K₀ η_j K₀]`, then `ℓ v ≠ 0`. So `v` can be rescaled so that
-`W_v(1) = 1`. -/
+/-- **A Whittaker functional does not vanish on the spherical vector.** Let `ψ` be trivial on `R`
+and not on `ϖ⁻¹ R`, let `ρ` be irreducible and `ℓ` a nonzero Whittaker functional for `ψ`. If
+`v ≠ 0` is fixed by `K₀ = GLₙ₊₁(R)` and is an eigenvector of the Hecke operators `[K₀ η_j K₀]`, then
+`ℓ v ≠ 0`. So `v` can be rescaled so that `W_v(1) = 1`. -/
 theorem whittakerFunctionals_apply_ne_zero [ρ.IsIrreducible] (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) {ℓ : ρ.whittakerFunctionals ψ}
@@ -411,10 +412,10 @@ theorem whittakerFunctionals_apply_ne_zero [ρ.IsIrreducible] (hϖ : Irreducible
   hv0 ((map_eq_zero_iff _ (whittakerMap_injective hℓ)).1
     (whittakerMap_apply_eq_zero_of_apply_eq_zero hϖ hπ hψ hψ' ℓ hv hT h))
 
-/-- **Uniqueness of the spherical vector with given Hecke eigenvalues.** Let `ρ` be irreducible
-and generic. Two vectors `v` and `v'` fixed by `K₀ = GLₙ₊₁(R)` on which the Hecke operators
-`[K₀ η_j K₀]` act by the same scalars are proportional: `ℓ(v') v = ℓ(v) v'` for every Whittaker
-functional `ℓ`. -/
+/-- **Uniqueness of the spherical vector with given Hecke eigenvalues.** Let `ψ` be trivial
+on `R` and not on `ϖ⁻¹ R`, and let `ρ` be irreducible and generic for `ψ`. Two vectors `v` and `v'`
+fixed by `K₀ = GLₙ₊₁(R)` on which the Hecke operators `[K₀ η_j K₀]` act by the same scalars are
+proportional: `ℓ(v') v = ℓ(v) v'` for every Whittaker functional `ℓ` for `ψ`. -/
 theorem whittakerFunctionals_apply_smul_eq [ρ.IsIrreducible] (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
     (hψ' : ∃ x : R, ψ ((π : K)⁻¹ * algebraMap R K x) ≠ 1) (ℓ : ρ.whittakerFunctionals ψ)
@@ -437,9 +438,9 @@ theorem whittakerFunctionals_apply_smul_eq [ρ.IsIrreducible] (hϖ : Irreducible
 
 /-! ### The normalized spherical Whittaker function -/
 
-/-- **A Whittaker functional does not vanish on the spherical line.** Let `ρ` be irreducible such
-that the vectors fixed by `K₀ = GLₙ₊₁(R)` form a line. A nonzero Whittaker functional is nonzero at
-every nonzero vector of this line. -/
+/-- **A Whittaker functional does not vanish on the spherical line.** Let `ψ` be trivial on `R` and
+not on `ϖ⁻¹ R`, and let `ρ` be irreducible such that the vectors fixed by `K₀ = GLₙ₊₁(R)` form a
+line. A nonzero Whittaker functional for `ψ` is nonzero at every nonzero vector of this line. -/
 theorem whittakerFunctionals_apply_ne_zero_of_finrank_eq_one [ρ.IsIrreducible]
     (hdim : finrank k (weightSpace (ρ.comp (integralGL R K (Fin (n + 1))).subtype) 1) = 1)
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
@@ -453,9 +454,9 @@ theorem whittakerFunctionals_apply_ne_zero_of_finrank_eq_one [ρ.IsIrreducible]
     ⟨_, doubleCosetOperator_apply_mem_weightSpace (minusculeDiag π (n + 1) j) hv⟩
   exact ⟨c, (congrArg Subtype.val hc).symm⟩
 
-/-- **The normalized spherical vector.** Let `ρ` be irreducible such that the vectors fixed by
-`K₀ = GLₙ₊₁(R)` form a line, and let `ℓ` be a nonzero Whittaker functional. There is exactly one
-vector `v` fixed by `K₀` with `ℓ v = 1`. -/
+/-- **The normalized spherical vector.** Let `ψ` be trivial on `R` and not on `ϖ⁻¹ R`, let `ρ`
+be irreducible such that the vectors fixed by `K₀ = GLₙ₊₁(R)` form a line, and let `ℓ` be a nonzero
+Whittaker functional for `ψ`. There is exactly one vector `v` fixed by `K₀` with `ℓ v = 1`. -/
 theorem existsUnique_whittakerFunctionals_apply_eq_one [ρ.IsIrreducible]
     (hdim : finrank k (weightSpace (ρ.comp (integralGL R K (Fin (n + 1))).subtype) 1) = 1)
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hψ : ∀ x : R, ψ (algebraMap R K x) = 1)
