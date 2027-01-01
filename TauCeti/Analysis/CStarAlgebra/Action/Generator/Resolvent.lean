@@ -90,22 +90,16 @@ theorem norm_resolvent_generator_le (α : CStarAction (Multiplicative ℝ) A)
   simpa using α.toStronglyContinuousGroup.norm_resolvent_complexGenerator_le
     α.toStronglyContinuousGroup_isComplexLinear α.generator_group_growthBound (abs_pos.mpr hz)
 
-/-- Star preserves the graph of the generator. -/
-private theorem star_mem_graph_generator (α : CStarAction (Multiplicative ℝ) A) {p : A × A}
-    (hp : p ∈ α.generator.graph) : (star p.1, star p.2) ∈ α.generator.graph := by
-  obtain ⟨x, hx, hAx⟩ := α.generator.mem_graph_iff.mp hp
-  rw [← hx, ← hAx, ← α.generator_star]
-  exact α.generator.mem_graph ⟨star (x : A), α.star_mem_generator_domain x.property⟩
-
-/-- The resolvent set of the generator `δ` is closed under complex conjugation, since `δ` commutes
-with star. -/
-private theorem star_mem_continuousResolventSet_generator (α : CStarAction (Multiplicative ℝ) A)
-    {z : ℂ} (hz : z ∈ α.generator.continuousResolventSet) :
-    star z ∈ α.generator.continuousResolventSet := by
-  obtain ⟨R, hR⟩ := LinearPMap.mem_continuousResolventSet_iff.mp hz
-  exact (hR.map_continuousLinearEquiv (starL ℂ : A ≃L⋆[ℂ] A) fun p =>
-    ⟨fun hp => by simpa using α.star_mem_graph_generator hp,
-      α.star_mem_graph_generator⟩).mem_continuousResolventSet
+/-- Star preserves the graph of the generator, in both directions. -/
+private theorem star_mem_graph_generator_iff (α : CStarAction (Multiplicative ℝ) A) (p : A × A) :
+    ((starL ℂ : A ≃L⋆[ℂ] A) p.1, (starL ℂ : A ≃L⋆[ℂ] A) p.2) ∈ α.generator.graph ↔
+      p ∈ α.generator.graph := by
+  have key {p : A × A} (hp : p ∈ α.generator.graph) :
+      (star p.1, star p.2) ∈ α.generator.graph := by
+    obtain ⟨x, hx, hAx⟩ := α.generator.mem_graph_iff.mp hp
+    rw [← hx, ← hAx, ← α.generator_star]
+    exact α.generator.mem_graph ⟨star (x : A), α.star_mem_generator_domain x.property⟩
+  exact ⟨fun hp => by simpa using key hp, key⟩
 
 /-- The resolvent set of the generator is stable under complex conjugation. -/
 @[simp]
@@ -113,22 +107,14 @@ theorem conj_mem_continuousResolventSet_generator_iff (α : CStarAction (Multipl
     {z : ℂ} :
     starRingEnd ℂ z ∈ α.generator.continuousResolventSet ↔
       z ∈ α.generator.continuousResolventSet :=
-  ⟨fun h => by simpa using α.star_mem_continuousResolventSet_generator h,
-    α.star_mem_continuousResolventSet_generator⟩
+  LinearPMap.map_mem_continuousResolventSet_iff _ α.star_mem_graph_generator_iff
 
 /-- Taking star of a resolvent value conjugates the spectral parameter. This holds at every complex
 `z`: off the resolvent set, which is stable under conjugation, both sides are `0`. -/
 @[simp]
 theorem star_resolvent_generator (α : CStarAction (Multiplicative ℝ) A) (z : ℂ) (a : A) :
     star (LinearPMap.resolvent α.generator z a) =
-      LinearPMap.resolvent α.generator (star z) (star a) := by
-  by_cases hz : z ∈ α.generator.continuousResolventSet
-  · exact (LinearPMap.resolvent_map_apply_of_forall_mem_graph (starLinearEquiv ℂ : A ≃ₗ⋆[ℂ] A)
-      (fun _ => α.star_mem_graph_generator) hz
-      (α.conj_mem_continuousResolventSet_generator_iff.mpr hz) a).symm
-  · rw [LinearPMap.resolvent_of_notMem_continuousResolventSet hz,
-      LinearPMap.resolvent_of_notMem_continuousResolventSet (lambda := star z)
-        (mt α.conj_mem_continuousResolventSet_generator_iff.mp hz),
-      _root_.zero_apply, _root_.zero_apply, star_zero]
+      LinearPMap.resolvent α.generator (star z) (star a) :=
+  (LinearPMap.resolvent_map_continuousLinearEquiv_apply _ α.star_mem_graph_generator_iff z a).symm
 
 end TauCeti.CStarAction

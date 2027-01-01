@@ -513,7 +513,7 @@ theorem exists_hilbertBasis_hermitianDilation_sectionChartSobolevRealization_toL
     exists_toLp_eq_of_hermitianDilation_sectionChartSobolevRealization_eq_smul hμ he ψ t ρ hρ b hψ
       hρψ he' φ t' χ hχ b' hφ hχφ hE hP hPe hQ hQe hPQ hm (f := ⟨B k, hBk k⟩) (hBD k)
   refine ⟨κ, B, u, v, lam, fun k ↦ ⟨⟨hBk k, hBD k⟩, (huv k).symm, hQv k, hPu k⟩, ?_⟩
-  simpa only [Complex.norm_real, Real.norm_eq_abs] using
+  simpa only [RCLike.norm_ofReal] using
     hK.northcott_norm_of_orthonormal B.orthonormal fun k ↦ ⟨hBk k, hBD k⟩
 
 end IsSectionClassicalElliptic

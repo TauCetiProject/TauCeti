@@ -390,7 +390,7 @@ theorem IsClassicalElliptic.exists_hilbertBasis_toLp_eq [NeZero n] {P}
       (hbP k)
   have hub : (fun k ↦ ContinuousMap.toLp 2 μ ℂ (ContinuousMap.ofClass (u k))) = b := funext hu
   refine ⟨κ, b, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
-  simpa only [Complex.norm_real, Real.norm_eq_abs] using
+  simpa only [RCLike.norm_ofReal] using
     northcott_norm_of_orthonormal_toLp hμ hc ψ hψ P hm.le hP hK (hub ▸ b.orthonormal) hPu
 
 include hμ in

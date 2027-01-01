@@ -540,7 +540,7 @@ theorem IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq
       (f := ⟨B k, hBk k⟩) (hBP k)
   have huB : (fun k ↦ ContMDiffSection.toLp 2 μ (u k)) = B := funext hu
   refine ⟨κ, B, u, lam, fun k ↦ ⟨(hu k).symm, hPu k⟩, ?_⟩
-  simpa only [Complex.norm_real, Real.norm_eq_abs] using
+  simpa only [RCLike.norm_ofReal] using
     northcott_norm_of_orthonormal_contMDiffSection_toLp hμ hc ψ t ρ hρ _ hψ hρψ hm.le hP hK
       (huB ▸ B.orthonormal) hPu
 

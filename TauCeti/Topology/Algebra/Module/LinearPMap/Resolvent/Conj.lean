@@ -49,15 +49,8 @@ theorem IsResolventAt.conj {z : R} {T : E →L[R] E} (h : A.IsResolventAt z T) :
 /-- Conjugation by a continuous linear equivalence preserves the resolvent set. -/
 @[simp]
 theorem continuousResolventSet_conj (A : E →ₗ.[R] E) :
-    (A.conj (e : E ≃ₗ[R] F)).continuousResolventSet = A.continuousResolventSet := by
-  ext z
-  refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-  · obtain ⟨T, hT⟩ := mem_continuousResolventSet_iff.1 hz
-    have := hT.conj e.symm
-    rw [ContinuousLinearEquiv.toLinearEquiv_symm, conj_conj_symm] at this
-    exact this.mem_continuousResolventSet
-  · obtain ⟨T, hT⟩ := mem_continuousResolventSet_iff.1 hz
-    exact (hT.conj e).mem_continuousResolventSet
+    (A.conj (e : E ≃ₗ[R] F)).continuousResolventSet = A.continuousResolventSet :=
+  Set.ext fun _ ↦ map_mem_continuousResolventSet_iff e fun _ ↦ by simp
 
 /-- Conjugation by a continuous linear equivalence preserves the spectrum. -/
 @[simp]
@@ -71,11 +64,9 @@ both sides are `0`. -/
 theorem resolvent_conj (A : E →ₗ.[R] E) (z : R) :
     (A.conj (e : E ≃ₗ[R] F)).resolvent z =
       (e : E →L[R] F) ∘L A.resolvent z ∘L (e.symm : F →L[R] E) := by
-  by_cases hz : z ∈ A.continuousResolventSet
-  · exact resolvent_eq_of_isResolventAt ((isResolventAt_resolvent hz).conj e)
-  · rw [resolvent_of_notMem_continuousResolventSet hz, resolvent_of_notMem_continuousResolventSet
-      (by rwa [continuousResolventSet_conj]), ContinuousLinearMap.zero_comp,
-      ContinuousLinearMap.comp_zero]
+  ext y
+  simpa using resolvent_map_continuousLinearEquiv_apply e (A := A)
+    (B := A.conj (e : E ≃ₗ[R] F)) (fun _ ↦ by simp) z (e.symm y)
 
 /-- Conjugation by a linear equivalence preserves the point spectrum. -/
 @[simp]

@@ -145,6 +145,7 @@ theorem lt_eigenvalueCount_iff (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent
     n < A.eigenvalueCount hA R ↔
       (√(1 + R ^ 2))⁻¹ ≤ ((A.resolvent I).singularValue n : ℝ) := by
   obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   have hnorm (k : κ) : ‖(lam k : ℂ)‖ = |lam k| := by simp
   have hfin (r : ℝ) : {k | |lam k| ≤ r}.Finite := by
     simpa only [hnorm] using (h.northcott_norm_of_orthonormal b.orthonormal hb).finite_le r

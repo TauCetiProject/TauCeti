@@ -222,6 +222,7 @@ theorem _root_.IsSelfAdjoint.firstPositiveEigenvalue_mul_norm_sq_le_re_inner
     (hpos : ∀ u : A.domain, 0 ≤ re ⟪A u, (u : H)⟫_ℂ) (u : A.domain) (hu : (u : H) ∈ A.kerᗮ) :
     A.firstPositiveEigenvalue * ‖(u : H)‖ ^ 2 ≤ re ⟪A u, (u : H)⟫_ℂ := by
   obtain ⟨κ, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   refine hA.isFormalAdjoint.mul_norm_sq_le_re_inner_of_hilbertBasis b hb u fun k hk ↦ ?_
   obtain ⟨hk', hAk⟩ := hb k
   rcases (nonneg_of_apply_eq_smul hpos (b.orthonormal.ne_zero k) hAk).eq_or_lt with h0 | h0

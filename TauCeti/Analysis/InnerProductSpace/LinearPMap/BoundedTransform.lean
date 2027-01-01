@@ -350,6 +350,7 @@ private theorem commutator_boundedTransform_eq_integral (h : A.HasCompactResolve
     A.boundedTransform hA * T - T * A.boundedTransform hA =
       ∫ r in Ioi (0 : ℝ), bjIntegrand A T r := by
   obtain ⟨_, b, lam, hb⟩ := hA.exists_hilbertBasis_forall_apply_eq_smul_of_hasCompactResolvent h
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hb
   have hint := integrableOn_bjIntegrand hA hTC
   refine b.ext_inner_apply b fun i j ↦ ?_
   have hF_eig (k) : A.boundedTransform hA (b k) =

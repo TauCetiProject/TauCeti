@@ -110,7 +110,7 @@ theorem _root_.IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal
   refine ⟨c, hc, fun u hu ↦ hgap u fun k hk ↦ ?_⟩
   obtain ⟨hk', hbk⟩ := hb k
   refine Submodule.inner_right_of_mem_orthogonal (mem_ker_iff.2 ⟨⟨b k, hk'⟩, rfl, ?_⟩) hu
-  rw [hbk, hk, Complex.ofReal_zero, zero_smul]
+  rw [hbk, hk, RCLike.ofReal_zero, zero_smul]
 
 /-! ### The Green operator -/
 

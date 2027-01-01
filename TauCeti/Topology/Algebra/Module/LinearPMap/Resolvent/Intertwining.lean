@@ -22,8 +22,10 @@ The forward direction also holds for a map `X` that is semilinear over a ring ho
 and carries the graph of `A` into that of `B`: it carries the resolvent of `A` at `z` to that of
 `B` at `σ z`. If `X` is a homeomorphism and `A` and `B` correspond under it, then it also carries
 inverses of `z • I - A` to inverses of `σ z • I - B`
-(`LinearPMap.IsResolventAt.map_continuousLinearEquiv`), so `σ z` is a resolvent point of `B` when
-`z` is one of `A`.
+(`LinearPMap.IsResolventAt.map_continuousLinearEquiv`). So `σ z` is a resolvent point of `B` exactly
+when `z` is one of `A` (`LinearPMap.map_mem_continuousResolventSet_iff`), and `X` carries the
+resolvent of `A` at `z` to that of `B` at `σ z` for every scalar `z`
+(`LinearPMap.resolvent_map_continuousLinearEquiv_apply`).
 
 The statements first use arbitrary inverse witnesses `LinearPMap.IsResolventAt` and
 then specialize to the chosen resolvents. They apply between different topological
@@ -78,6 +80,31 @@ theorem IsResolventAt.map_continuousLinearEquiv {σ' : 𝕜' →+* 𝕜} [RingHo
   refine ⟨fun y ↦ ?_, fun p hp ↦ ?_⟩
   · simpa using (he _).2 (hR.1 (e.symm y))
   · simpa using congrArg e (hR.2 (e.symm p.1, e.symm p.2) ((he _).1 (by simpa using hp)))
+
+/-- Let `e` be a `σ`-semilinear homeomorphism under which the graphs of `A` and `B` correspond.
+Then `σ z` is a resolvent point of `B` exactly when `z` is a resolvent point of `A`. -/
+theorem map_mem_continuousResolventSet_iff {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] (e : E ≃SL[σ] F) (he : ∀ p, (e p.1, e p.2) ∈ B.graph ↔ p ∈ A.graph) :
+    σ z ∈ B.continuousResolventSet ↔ z ∈ A.continuousResolventSet := by
+  refine ⟨fun hz ↦ ?_, fun hz ↦
+    ((isResolventAt_resolvent hz).map_continuousLinearEquiv e he).mem_continuousResolventSet⟩
+  have h := (isResolventAt_resolvent hz).map_continuousLinearEquiv e.symm (B := A) fun p ↦ by
+    simp [← he]
+  rw [RingHomInvPair.comp_apply_eq] at h
+  exact h.mem_continuousResolventSet
+
+/-- Let `e` be a `σ`-semilinear homeomorphism under which the graphs of `A` and `B` correspond.
+Then `e` carries the resolvent of `A` at `z` to the resolvent of `B` at `σ z`. This holds at every
+scalar: off the resolvent set both sides are `0`. -/
+theorem resolvent_map_continuousLinearEquiv_apply {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] (e : E ≃SL[σ] F) (he : ∀ p, (e p.1, e p.2) ∈ B.graph ↔ p ∈ A.graph)
+    (z : 𝕜) (x : E) : B.resolvent (σ z) (e x) = e (A.resolvent z x) := by
+  by_cases hz : z ∈ A.continuousResolventSet
+  · exact resolvent_map_apply_of_forall_mem_graph e (fun p ↦ (he p).2) hz
+      ((map_mem_continuousResolventSet_iff e he).2 hz) x
+  · rw [resolvent_of_notMem_continuousResolventSet hz, resolvent_of_notMem_continuousResolventSet
+      (mt (map_mem_continuousResolventSet_iff e he).1 hz), _root_.zero_apply, _root_.zero_apply,
+      _root_.map_zero]
 
 end Semilinear
 
