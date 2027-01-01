@@ -11,10 +11,9 @@ import TauCeti.CategoryTheory.Exact.YonedaExt.LongExact
 /-!
 # Separating two classes of factors in a finite flag
 
-If extensions with quotient in `P` and kernel in `Q` split, a flag with factors in
-either class can be arranged with all the `P` factors in a subobject and all the
-`Q` factors in the quotient. The proof uses the Noether conflations twice, avoiding
-a choice of ordering of the individual factors.
+If extensions with quotient in `P` and kernel in `Q` split, every object filtered
+by `P ⊔ Q` admits a `P`-filtered subobject with `Q`-filtered quotient. The proof
+uses the Noether conflations twice, avoiding a choice of ordering of the factors.
 
 This gives the separation step of J. E. Pérez Terrazas, *A note on homological systems*,
 arXiv:2105.02355 (2021), Propositions 0.6–0.7, for any exact structure.
