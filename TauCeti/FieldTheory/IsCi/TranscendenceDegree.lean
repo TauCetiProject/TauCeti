@@ -7,9 +7,10 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 public import TauCeti.FieldTheory.IsCi.RationalFunctions
+public import TauCeti.RingTheory.IsTensorProduct.Pushout
 import Mathlib.Algebra.QuadraticAlgebra.BaseChange
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Localization.Integral
-import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.MvPolynomial.BasisCoordinates
 import TauCeti.Algebra.MvPolynomial.Degrees
@@ -35,6 +36,11 @@ both cases.
 
 * `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_basis`: the passage of the statement on systems
   from `A` to an `A`-algebra with a finite basis.
+* `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic`: the same passage under base change
+  along an algebraic field extension.
+* `TauCeti.exists_ne_zero_forall_eval_eq_zero_of_trdeg_le` and `TauCeti.isCi_of_trdeg_le`: the
+  system theorem and the `C_n` property for extensions of transcendence degree at most `n` over
+  an algebraically closed field.
 * `TauCeti.exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_trdeg_le`: finitely many
   polynomials `p_j` over `F ⊕ iF` without constant term, in more than `∑ (deg p_j) ^ n` variables,
   have a nonzero common zero.
@@ -91,76 +97,59 @@ theorem exists_ne_zero_forall_eval_eq_zero_of_basis (e : Module.Basis μ A B) {n
 
 end Basis
 
-section RealClosed
+open Algebra.IsPushout
 
-variable {ι κ : Type*} (R : Type*) [Field R] [IsRealClosed R]
+variable {ι κ : Type*}
 
-attribute [local instance] QuadraticAlgebra.algebra in
-/-- The statement on systems over `E ⊕ iE`, for a finite extension `E` of the field `K` of
-rational functions over a real closed field `R` in finitely many variables. -/
-private theorem exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_finite {σ K E : Type*}
-    [Finite σ] [Field K] [Algebra (MvPolynomial σ R) K] [IsFractionRing (MvPolynomial σ R) K]
-    [Field E] [Algebra K E] [Module.Finite K E] {S : Finset κ}
-    {p : κ → MvPolynomial ι (QuadraticAlgebra E (-1) 0)} (h0 : ∀ j ∈ S, constantCoeff (p j) = 0)
-    (h : ∑ j ∈ S, (p j).totalDegree ^ Nat.card σ < Nat.card ι) :
-    ∃ z : ι → QuadraticAlgebra E (-1) 0, z ≠ 0 ∧ ∀ j ∈ S, eval z (p j) = 0 := by
-  revert p
-  rw [show (-1 : E) = algebraMap K E (-1) by simp, show (0 : E) = algebraMap K E 0 by simp]
-  intro p h0 h
-  have hb := (Algebra.IsPushout.symm (QuadraticAlgebra.isPushout E (-1 : K) 0)).out
-  have : Nonempty (Fin (Module.finrank K E)) := Fin.pos_iff_nonempty.mp Module.finrank_pos
-  exact exists_ne_zero_forall_eval_eq_zero_of_basis (hb.basis (Module.finBasis K E))
-    (fun _ ↦ exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra R
-      (le_refl (nonZeroDivisors (MvPolynomial σ R)))) h0 h
-
-/-- The statement on systems over `F ⊕ iF`, for an algebraic extension `F` of the field `K` of
-rational functions over a real closed field `R` in finitely many variables. -/
-private theorem exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_isAlgebraic {σ K F : Type*}
-    [Finite σ] [Field K] [Algebra (MvPolynomial σ R) K] [IsFractionRing (MvPolynomial σ R) K]
-    [Field F] [Algebra K F] [Algebra.IsAlgebraic K F] {S : Finset κ}
-    {p : κ → MvPolynomial ι (QuadraticAlgebra F (-1) 0)} (h0 : ∀ j ∈ S, constantCoeff (p j) = 0)
-    (h : ∑ j ∈ S, (p j).totalDegree ^ Nat.card σ < Nat.card ι) :
-    ∃ z : ι → QuadraticAlgebra F (-1) 0, z ≠ 0 ∧ ∀ j ∈ S, eval z (p j) = 0 := by
+/-- Solvability of systems without constant terms passes from a `K`-algebra `A` to its base
+change `B` along an algebraic field extension `F/K`. Only systems indexed by the original equations
+and variables paired with a finite basis index are needed over `A`. -/
+theorem exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic (K F A : Type*) {B : Type*}
+    [Field K] [Field F] [Algebra K F] [Algebra.IsAlgebraic K F] [CommRing A] [CommRing B]
+    [Algebra K A] [Algebra K B] [Algebra F B] [Algebra A B] [IsScalarTower K A B]
+    [IsScalarTower K F B] [Algebra.IsPushout K F A B] {n : ℕ} {S : Finset κ}
+    (hA : ∀ (m : ℕ) [NeZero m] (q : κ × Fin m → MvPolynomial (ι × Fin m) A),
+      (∀ j ∈ S ×ˢ Finset.univ, constantCoeff (q j) = 0) →
+      ∑ j ∈ S ×ˢ Finset.univ, (q j).totalDegree ^ n < Nat.card (ι × Fin m) →
+      ∃ z : ι × Fin m → A, z ≠ 0 ∧ ∀ j ∈ S ×ˢ Finset.univ, eval z (q j) = 0)
+    {p : κ → MvPolynomial ι B} (h0 : ∀ j ∈ S, constantCoeff (p j) = 0)
+    (h : ∑ j ∈ S, (p j).totalDegree ^ n < Nat.card ι) :
+    ∃ z : ι → B, z ≠ 0 ∧ ∀ j ∈ S, eval z (p j) = 0 := by
   classical
-  -- The coefficients lie in a finite extension `E` of `K`.
-  let T : Set (QuadraticAlgebra F (-1) 0) := (S.biUnion fun j ↦ (p j).coeffs : Finset _)
-  have hT : T.Finite := Finset.finite_toSet _
-  let E := IntermediateField.adjoin K ((fun c ↦ c.re) '' T ∪ (fun c ↦ c.im) '' T)
-  have : FiniteDimensional K E := by
-    have := ((hT.image fun c ↦ c.re).union (hT.image fun c ↦ c.im)).to_subtype
-    exact IntermediateField.finiteDimensional_adjoin fun x _ ↦ Algebra.IsIntegral.isIntegral x
-  let φ : QuadraticAlgebra E (-1) 0 →+* QuadraticAlgebra F (-1) 0 :=
-    { toFun z := ⟨z.re, z.im⟩
-      map_one' := by ext <;> simp [QuadraticAlgebra.re_one, QuadraticAlgebra.im_one]
-      map_mul' _ _ := by ext <;> simp
-      map_zero' := by ext <;> simp
-      map_add' _ _ := by ext <;> simp }
-  have hφ : Function.Injective φ := fun x y hxy ↦ QuadraticAlgebra.ext
-    (Subtype.ext (congrArg QuadraticAlgebra.re hxy))
-    (Subtype.ext (congrArg QuadraticAlgebra.im hxy))
-  have hp : ∀ j ∈ S, ∃ q, map (σ := ι) φ q = p j := fun j hj ↦ by
-    refine mem_range_map_iff_coeffs_subset.mpr fun c hc ↦ ?_
-    have hcT : c ∈ T := Finset.mem_biUnion.mpr ⟨j, hj, hc⟩
-    exact ⟨⟨⟨c.re, IntermediateField.subset_adjoin _ _ (.inl (Set.mem_image_of_mem _ hcT))⟩,
-      ⟨c.im, IntermediateField.subset_adjoin _ _ (.inr (Set.mem_image_of_mem _ hcT))⟩⟩, rfl⟩
+  have := Algebra.IsPushout.symm (inferInstance : Algebra.IsPushout K F A B)
+  obtain ⟨E, hE, hT⟩ := exists_fg_subset_range_tensorSubalgebraHom K A F
+    (S.biUnion fun j ↦ (p j).coeffs)
+  have : Module.Finite K E := by
+    obtain ⟨t, ht⟩ := hE
+    rw [← ht]
+    exact Algebra.finite_adjoin_of_finite_of_isIntegral t.finite_toSet
+      fun x _ ↦ Algebra.IsIntegral.isIntegral x
+  let φ := (tensorSubalgebraHom A B E).toRingHom
+  have hφ : Function.Injective φ := tensorSubalgebraHom_injective E
+  have hp : ∀ j ∈ S, ∃ q, map (σ := ι) φ q = p j := fun j hj ↦
+    mem_range_map_iff_coeffs_subset.mpr fun _ hc ↦ hT (Finset.mem_biUnion.mpr ⟨j, hj, hc⟩)
+  have : NeZero (Module.finrank K E) := ⟨Module.finrank_pos.ne'⟩
   choose! q hq using hp
-  obtain ⟨z, hz, hz0⟩ := exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_finite R
-    (σ := σ) (K := K) (S := S) (p := q)
+  obtain ⟨z, hz, hz0⟩ := exists_ne_zero_forall_eval_eq_zero_of_basis
+    ((Module.finBasis K E).baseChange A) (S := S) (p := q) (hA _)
     (fun j hj ↦ hφ <| by rw [← constantCoeff_map, hq j hj, h0 j hj, map_zero])
     ((Finset.sum_congr rfl fun j hj ↦ by
       rw [← totalDegree_map_of_injective _ hφ, hq j hj]).trans_lt h)
   refine ⟨φ ∘ z, (Function.comp_ne_zero_iff z hφ (map_zero φ)).mpr hz, fun j hj ↦ ?_⟩
   rw [← hq j hj, ← map_eval, hz0 j hj, map_zero]
 
-/-- Let `R` be a real closed field and `F` an extension field of transcendence degree at most `n`.
-Let `F ⊕ iF`, where `i ^ 2 = -1`, be the algebra `QuadraticAlgebra F (-1) 0`. Finitely many
-polynomials `p_j` over `F ⊕ iF` with constant coefficient zero, in more than `∑ (deg p_j) ^ n`
-variables, have a common zero over `F ⊕ iF` other than the origin. -/
-theorem exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_trdeg_le {F : Type*} [Field F]
-    [Algebra R F] {n : ℕ} (hF : Algebra.trdeg R F ≤ n) {S : Finset κ}
-    {p : κ → MvPolynomial ι (QuadraticAlgebra F (-1) 0)} (h0 : ∀ j ∈ S, constantCoeff (p j) = 0)
-    (h : ∑ j ∈ S, (p j).totalDegree ^ n < Nat.card ι) :
-    ∃ z : ι → QuadraticAlgebra F (-1) 0, z ≠ 0 ∧ ∀ j ∈ S, eval z (p j) = 0 := by
+/-- Reduce the degree bound to the size of a transcendence basis, discarding zero equations. -/
+private theorem exists_ne_zero_forall_eval_eq_zero_of_transcendenceBasis
+    (R : Type*) {F B : Type*} [Field R] [Field F] [Algebra R F] [CommRing B] {n : ℕ}
+    (hF : Algebra.trdeg R F ≤ n) {S : Finset κ} {p : κ → MvPolynomial ι B}
+    (h0 : ∀ j ∈ S, constantCoeff (p j) = 0)
+    (h : ∑ j ∈ S, (p j).totalDegree ^ n < Nat.card ι)
+    (hK : ∀ (s : Set F) [Finite s] [Algebra (FractionRing (MvPolynomial s R)) F]
+      [Algebra.IsAlgebraic (FractionRing (MvPolynomial s R)) F] (T : Finset κ),
+      (∀ j ∈ T, constantCoeff (p j) = 0) →
+      ∑ j ∈ T, (p j).totalDegree ^ Nat.card s < Nat.card ι →
+      ∃ z : ι → B, z ≠ 0 ∧ ∀ j ∈ T, eval z (p j) = 0) :
+    ∃ z : ι → B, z ≠ 0 ∧ ∀ j ∈ S, eval z (p j) = 0 := by
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis R F
   have hsn : Cardinal.mk s ≤ n := hs.cardinalMk_eq_trdeg.trans_le hF
   have : Finite s := Cardinal.mk_lt_aleph0_iff.mp (hsn.trans_lt Cardinal.natCast_lt_aleph0)
@@ -174,8 +163,7 @@ theorem exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_trdeg_le {F : Typ
   have : Algebra.IsAlgebraic K F := IsFractionRing.comap_isAlgebraic_iff.mp <|
     hs.isAlgebraic_mvPolynomial fun P ↦ by rw [AlgHom.algebraMap_toAlgebra_apply]
   -- The equations of degree zero are trivial. Leave them out, since `0 ^ 0 = 1`.
-  obtain ⟨z, hz, hz0⟩ := exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_isAlgebraic R
-    (σ := s) (K := K) (S := S.filter fun j ↦ (p j).totalDegree ≠ 0) (p := p)
+  obtain ⟨z, hz, hz0⟩ := hK s (S.filter fun j ↦ (p j).totalDegree ≠ 0)
     (fun j hj ↦ h0 j (Finset.mem_filter.mp hj).1)
     (((Finset.sum_le_sum fun j hj ↦ Nat.pow_le_pow_right
       (Nat.pos_of_ne_zero (Finset.mem_filter.mp hj).2) hcard).trans
@@ -184,6 +172,60 @@ theorem exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_trdeg_le {F : Typ
   by_cases hj' : (p j).totalDegree = 0
   · rw [totalDegree_eq_zero_iff_eq_C.mp hj', eval_C, ← constantCoeff_eq, h0 j hj]
   · exact hz0 j (Finset.mem_filter.mpr ⟨hj, hj'⟩)
+
+section AlgebraicallyClosed
+
+variable (k : Type*) [Field k] [IsAlgClosed k] {F : Type*} [Field F] [Algebra k F] {n : ℕ}
+
+/-- Over an extension of transcendence degree at most `n` of an algebraically closed field,
+systems without constant terms in more than `∑ (deg p_j) ^ n` variables have a nonzero zero. -/
+theorem exists_ne_zero_forall_eval_eq_zero_of_trdeg_le (hF : Algebra.trdeg k F ≤ n)
+    {S : Finset κ} {p : κ → MvPolynomial ι F} (h0 : ∀ j ∈ S, constantCoeff (p j) = 0)
+    (h : ∑ j ∈ S, (p j).totalDegree ^ n < Nat.card ι) :
+    ∃ z : ι → F, z ≠ 0 ∧ ∀ j ∈ S, eval z (p j) = 0 := by
+  refine exists_ne_zero_forall_eval_eq_zero_of_transcendenceBasis k hF h0 h ?_
+  intro s _ _ _ T hT hdeg
+  let K := FractionRing (MvPolynomial s k)
+  exact exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic K F K
+    (fun _ _ _ ↦ exists_ne_zero_forall_eval_eq_zero_of_isLocalization k
+      (le_refl (nonZeroDivisors (MvPolynomial s k)))) hT hdeg
+
+/-- **Tsen–Lang**: an extension of transcendence degree at most `n` over an algebraically
+closed field is `C_n`. -/
+theorem isCi_of_trdeg_le (hF : Algebra.trdeg k F ≤ n) : IsCi n F := by
+  refine isCi_iff.mpr fun N d f hd hf hN ↦ ?_
+  obtain ⟨x, hx, h⟩ := exists_ne_zero_forall_eval_eq_zero_of_trdeg_le k hF
+    (S := {()}) (p := fun _ ↦ f) (fun _ _ ↦ hf.constantCoeff_eq_zero hd.ne') (by
+      rw [Finset.sum_singleton, Nat.card_fin]
+      exact (Nat.pow_le_pow_left hf.totalDegree_le _).trans_lt hN)
+  exact ⟨x, hx, h () (Finset.mem_singleton_self _)⟩
+
+end AlgebraicallyClosed
+
+section RealClosed
+
+variable (R : Type*) [Field R] [IsRealClosed R]
+
+attribute [local instance] QuadraticAlgebra.algebra in
+/-- Let `R` be a real closed field and `F` an extension field of transcendence degree at most `n`.
+Let `F ⊕ iF`, where `i ^ 2 = -1`, be the algebra `QuadraticAlgebra F (-1) 0`. Finitely many
+polynomials `p_j` over `F ⊕ iF` with constant coefficient zero, in more than `∑ (deg p_j) ^ n`
+variables, have a common zero over `F ⊕ iF` other than the origin. -/
+theorem exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra_of_trdeg_le {F : Type*} [Field F]
+    [Algebra R F] {n : ℕ} (hF : Algebra.trdeg R F ≤ n) {S : Finset κ}
+    {p : κ → MvPolynomial ι (QuadraticAlgebra F (-1) 0)} (h0 : ∀ j ∈ S, constantCoeff (p j) = 0)
+    (h : ∑ j ∈ S, (p j).totalDegree ^ n < Nat.card ι) :
+    ∃ z : ι → QuadraticAlgebra F (-1) 0, z ≠ 0 ∧ ∀ j ∈ S, eval z (p j) = 0 := by
+  refine exists_ne_zero_forall_eval_eq_zero_of_transcendenceBasis R hF h0 h ?_
+  intro s _ _ _ T
+  let K := FractionRing (MvPolynomial s R)
+  clear h0 h
+  revert p
+  rw [show (-1 : F) = algebraMap K F (-1) by simp, show (0 : F) = algebraMap K F 0 by simp]
+  intro p hT hdeg
+  exact exists_ne_zero_forall_eval_eq_zero_of_isAlgebraic K F (QuadraticAlgebra K (-1) 0)
+    (fun _ _ _ ↦ exists_ne_zero_forall_eval_eq_zero_quadraticAlgebra R
+      (le_refl (nonZeroDivisors (MvPolynomial s R)))) hT hdeg
 
 /-- Let `R` be a real closed field and `F` an extension field of transcendence degree at most `n`. A
 diagonal quadratic form `∑ j, (a j + i b j) z j ^ 2` with coefficients in `F ⊕ iF`, where
@@ -202,8 +244,9 @@ theorem exists_ne_zero_sum_re_eq_zero_and_sum_im_eq_zero_of_trdeg_le [Fintype ι
     (fun _ _ ↦ hp.constantCoeff_eq_zero two_ne_zero) (by
       rw [Finset.sum_singleton, Nat.card_eq_fintype_card (α := ι)]
       exact (Nat.pow_le_pow_left hp.totalDegree_le _).trans_lt h)
-  exact exists_sum_re_eq_zero_and_sum_im_eq_zero_of_eval_diagonalForm hz
-    (h0 () (Finset.mem_singleton_self _))
+  exact ⟨fun j ↦ (z j).re, fun j ↦ (z j).im,
+    ne_zero_and_sum_re_eq_zero_and_sum_im_eq_zero_of_eval_diagonalForm_eq_zero hz
+      (h0 () (Finset.mem_singleton_self _))⟩
 
 end RealClosed
 

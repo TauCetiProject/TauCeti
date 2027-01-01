@@ -19,8 +19,7 @@ import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 An algebraically independent family `x : ι → F` in a field `F` over a commutative ring `R` that
 generates `F` together with the image of `R` identifies `FractionRing (MvPolynomial ι R)` with `F`.
-If `ι` is finite, the transcendence degree of this field over `R` is the number
-of variables.
+The transcendence degree of this field over `R` is the cardinality of `ι`.
 
 ## Main definitions
 
@@ -36,6 +35,7 @@ of variables.
 * `AlgebraicIndependent.fractionRingAlgEquivOfClosureEqTop_algebraMap` and
   `AlgebraicIndependent.fractionRingAlgEquivOfClosureEqTop_unique`: evaluation on polynomials and
   uniqueness of the fraction-field equivalence.
+* `TauCeti.lift_trdeg_eq_of_isFractionRing_mvPolynomial`: the formula for any variable type.
 * `TauCeti.trdeg_eq_natCard_of_isFractionRing_mvPolynomial`: the field of rational
   functions in finitely many variables has transcendence degree the number of variables.
 -/
@@ -58,20 +58,29 @@ theorem isFractionRing_mvPolynomial_aeval_iff {R F ι : Type*} [CommRing R] [Fie
   rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, subfieldClosure_range_aeval,
     ← algebraicIndependent_iff_injective_aeval]
 
-/-- If a field is the field of fractions of the polynomial ring over a commutative ring `R` in
-finitely many variables, then its transcendence degree over `R` is the number of variables. -/
-theorem trdeg_eq_natCard_of_isFractionRing_mvPolynomial (R σ : Type*) {F : Type*} [CommRing R]
-    [Finite σ] [Field F] [Algebra (MvPolynomial σ R) F] [Algebra R F]
+universe u v w
+
+/-- The transcendence degree of a polynomial fraction field is the cardinality of the variables. -/
+theorem lift_trdeg_eq_of_isFractionRing_mvPolynomial (R : Type u) (σ : Type v) {F : Type w}
+    [CommRing R] [Field F] [Algebra (MvPolynomial σ R) F] [Algebra R F]
     [IsScalarTower R (MvPolynomial σ R) F] [IsFractionRing (MvPolynomial σ R) F] :
-    Algebra.trdeg R F = Nat.card σ := by
+    Cardinal.lift.{max u v} (Algebra.trdeg R F) = Cardinal.lift.{max u w} (Cardinal.mk σ) := by
   have : IsDomain R :=
     ((IsFractionRing.injective (MvPolynomial σ R) F).comp (MvPolynomial.C_injective σ R)).isDomain
       ((algebraMap (MvPolynomial σ R) F).comp MvPolynomial.C)
   have : Algebra.IsAlgebraic (MvPolynomial σ R) F :=
     (IsFractionRing.comap_isAlgebraic_iff (K := F)).mpr inferInstance
   have h := lift_trdeg_eq_of_isAlgebraic_top (R := R) (S := MvPolynomial σ R) (A := F)
-  rw [MvPolynomial.trdeg_of_isDomain, ← Nat.cast_card, Cardinal.lift_natCast, Cardinal.lift_natCast,
-    eq_comm, Cardinal.lift_eq_natCast_iff] at h
+  simpa only [MvPolynomial.trdeg_of_isDomain, Cardinal.lift_lift] using h.symm
+
+/-- If a field is the field of fractions of the polynomial ring over a commutative ring `R` in
+finitely many variables, then its transcendence degree over `R` is the number of variables. -/
+theorem trdeg_eq_natCard_of_isFractionRing_mvPolynomial (R σ : Type*) {F : Type*} [CommRing R]
+    [Finite σ] [Field F] [Algebra (MvPolynomial σ R) F] [Algebra R F]
+    [IsScalarTower R (MvPolynomial σ R) F] [IsFractionRing (MvPolynomial σ R) F] :
+    Algebra.trdeg R F = Nat.card σ := by
+  have h := lift_trdeg_eq_of_isFractionRing_mvPolynomial R σ (F := F)
+  rw [← Nat.cast_card, Cardinal.lift_natCast, Cardinal.lift_eq_natCast_iff] at h
   exact h
 
 end TauCeti

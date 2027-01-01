@@ -46,8 +46,8 @@ of the quadratic algebra `K[T]/(T² + 1)`. If for all `r` and `s` in `K` the for
 squares `x ^ 2 + y ^ 2`.
 
 This criterion is the step for two squares in Pfister's theorem on sums of squares. It is applied to
-`m`-fold Pfister forms over the field of rational functions in at most `m` variables over a real
-closed field, where the Tsen–Lang theorem supplies the zeros.
+`m`-fold Pfister forms over extensions of transcendence degree at most `m` over a real closed
+field, where the Tsen–Lang theorem supplies the zeros.
 
 ## Main results
 
