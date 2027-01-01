@@ -50,7 +50,9 @@ argument shows that it is semiample. The base ring is arbitrary, in particular p
 * `TauCeti.AffineGrassmannian.rank_demazureGraded`: the rank of `L i ⧸ L (i + 1)` is
   `#{j | i < μ j}`.
 * `TauCeti.AffineGrassmannian.shortExact_demazureGraded`: the exact sequence of the graded
-  bundle and the universal quotients of consecutive members of the chain.
+  bundle and the universal quotients of consecutive members of the chain. Its maps are those of the
+  classified quotients (`TauCeti.AffineGrassmannian.demazureGradedι_eq`,
+  `TauCeti.AffineGrassmannian.demazureQuotientMap_eq`).
 * `TauCeti.AffineGrassmannian.pullback_demazureSchemeToLatticeChart_mk_latticeChartDeterminant`: the
   pullback of the determinant line to `D_μ` is the product of the determinants of the graded
   bundles.
@@ -200,6 +202,37 @@ def demazureQuotientMap (i : ℕ) :
       (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
       (demazureSchemeStep_submodule_le i) ≫
     (demazureSchemeStepIso i).inv
+
+/-- **The inclusion of the graded bundle is that of the classified subquotient**, under the equality
+`demazureGraded_def` and the identification `pullbackLatticeChartQuotientIso` of the pullback of the
+universal quotient with the classified quotient. -/
+theorem demazureGradedι_eq (i : ℕ) :
+    demazureGradedι R n μ i =
+      eqToHom (congrArg (·.obj) (demazureGraded_def i)) ≫
+        stableClassifiedSubquotientι _ _
+          (demazureSchemeStep R n μ i) (demazureSchemeStepToLatticeChart_left_toSpec _)
+          (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
+          (demazureSchemeStep_submodule_le i) ≫
+        (pullbackLatticeChartQuotientIso (demazureSchemeStep R n μ (i + 1))
+          (demazureSchemeStepToLatticeChart_left_toSpec _)).inv.hom :=
+  -- `demazureGradedι` is defined as the composite of the last two morphisms, and the equality
+  -- `demazureGraded_def` holds by definition, so the `eqToHom` is an identity.
+  (Category.id_comp _).symm
+
+/-- **The projection between the universal quotients is that between the classified quotients**,
+under the identifications `pullbackLatticeChartQuotientIso` of the pullbacks of the universal
+quotient with the classified quotients. -/
+theorem demazureQuotientMap_eq (i : ℕ) :
+    demazureQuotientMap R n μ i =
+      (pullbackLatticeChartQuotientIso (demazureSchemeStep R n μ (i + 1))
+          (demazureSchemeStepToLatticeChart_left_toSpec _)).hom.hom ≫
+        stableClassifiedQuotientMap _ _
+          (demazureSchemeStep R n μ i) (demazureSchemeStepToLatticeChart_left_toSpec _)
+          (demazureSchemeStep R n μ (i + 1)) (demazureSchemeStepToLatticeChart_left_toSpec _)
+          (demazureSchemeStep_submodule_le i) ≫
+        (pullbackLatticeChartQuotientIso (demazureSchemeStep R n μ i)
+          (demazureSchemeStepToLatticeChart_left_toSpec _)).inv.hom :=
+  (rfl)
 
 /-- The graded bundle is killed by the projection between the universal quotients. -/
 @[reassoc (attr := simp)]
