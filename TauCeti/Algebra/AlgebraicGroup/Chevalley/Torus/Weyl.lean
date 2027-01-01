@@ -286,7 +286,7 @@ theorem exists_perm_coordinateWeight_eq (i : Fin t.rank) :
   have hs (μ : Fin t.rank → ℤ) :
       (torusCharacter s μ : A) = MonoidAlgebra.single (SplitTorus.weightCharacter μ) 1 := by
     rw [← SplitTorus.charOfPoint_weightCharacter, DiagonalizableGroup.charOfPoint_apply_coe]
-    exact AlgHom.id_apply _
+    rw [WithConv.ofConv_toConv, AlgHom.id_apply]
   have h := congrArg (fun g : D.points A ↦ g.val.val)
     (mul_inv_eq_iff_eq_mul.mp (D.weylElement_conj_torusPoints i A s))
   simp only [Subgroup.coe_mul, Units.val_mul, coe_torusPoints_eq_diagonal,
