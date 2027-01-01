@@ -12,6 +12,8 @@ public import TauCeti.Algebra.Module.Lattice
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.RingTheory.Adjoin.FG
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.BaseChange
 import TauCeti.LinearAlgebra.End.Restrict
 
 /-!
@@ -39,6 +41,11 @@ generating set of `L` embeds it into finitely many copies of `L`. Over `R = ℤ`
 operators is a finitely generated abelian group, as for the Hecke algebra acting on Deligne–Serre's
 lattice.
 
+For a commutative algebra `A` acting on `V` through such operators, with `L` free, every
+`K`-valued character of `A` vanishing on the kernel of the action has a nonzero joint eigenvector
+in `V` (`AlgHom.exists_ne_zero_forall_apply_eq_smul_of_isFullLattice`). This is how a system of
+eigenvalues of a Hecke algebra, lifted to characteristic zero, is realised by an eigenform.
+
 ## Main results
 
 * `Module.End.isIntegral_of_hasEigenvalue_of_isFullLattice`: its eigenvalues are integral over the
@@ -49,6 +56,9 @@ lattice.
   finite algebra, over any coefficient ring.
 * `Algebra.finite_adjoin_of_finite_of_smul_mem`: finitely many elements of an algebra acting
   faithfully and `K`-linearly on `V` which preserve a full lattice generate a finite algebra.
+* `AlgHom.exists_ne_zero_forall_apply_eq_smul_of_isFullLattice`: a character of a commutative
+  algebra acting through operators preserving a free full lattice, vanishing on the kernel of the
+  action, has a nonzero joint eigenvector.
 -/
 
 public section
@@ -177,3 +187,55 @@ theorem Algebra.finite_adjoin_of_finite_of_smul_mem {R K A V : Type*} [CommRing 
   exact .equiv (AlgEquiv.ofInjective φ hφ).symm.toLinearEquiv
 
 end Adjoin
+
+section Occurrence
+
+open TensorProduct
+
+variable {R K V A : Type*} [CommRing R] [IsNoetherianRing R] [Field K] [Algebra R K]
+variable [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V] [CommRing A] [Algebra R A]
+
+/-- **Characters of an algebra preserving a lattice occur.** Let `ρ` be a representation of a
+commutative `R`-algebra `A` by `K`-linear endomorphisms of `V`, over a Noetherian ring `R` with an
+algebra map to a field `K`, and suppose every `ρ a` maps a free full lattice `L` of `V` into
+itself. Then every character `ψ : A → K` vanishing on the kernel of `ρ` has a nonzero joint
+eigenvector in `V`: some `v ≠ 0` satisfies `ρ a v = ψ a • v` for every `a`.
+
+The lattice cannot be dropped: `ℤ[√2]` acts on `V = ℂ` with `√2` acting by `√2`, faithfully,
+but its character sending `√2` to `-√2` has no eigenvector. -/
+theorem AlgHom.exists_ne_zero_forall_apply_eq_smul_of_isFullLattice {L : Submodule R V}
+    [Module.Free R L] [L.IsFullLattice K] (ρ : A →ₐ[R] Module.End K V)
+    (hρ : ∀ a, ∀ x ∈ L, ρ a x ∈ L) (ψ : A →ₐ[R] K)
+    (hψ : RingHom.ker (ρ : A →+* Module.End K V) ≤ RingHom.ker (ψ : A →+* K)) :
+    ∃ v : V, v ≠ 0 ∧ ∀ a, ρ a v = ψ a • v := by
+  -- `A` acts on the lattice `L` through the restriction `σ` of `ρ`.
+  let σ : A →ₐ[R] Module.End R L :=
+    { toFun a := ((ρ a).restrictScalars R).restrict (hρ a)
+      map_one' := by ext; simp [LinearMap.restrict_apply]
+      map_mul' a b := by ext; simp only [map_mul]; rfl
+      map_zero' := by ext; simp [LinearMap.restrict_apply]
+      map_add' a b := by ext; simp only [map_add]; rfl
+      commutes' r := by ext; simp [LinearMap.restrict_apply, Algebra.algebraMap_eq_smul_one] }
+  have hσ (a : A) (x : L) : (σ a x : V) = ρ a x := rfl
+  let _ : Module A L := Module.compHom L σ.toRingHom
+  have := σ.isScalarTower_compHom (M := L)
+  have hls : Algebra.lsmul R R L = σ := σ.lsmul_compHom
+  have := Submodule.IsLattice.finite K L
+  -- `A` acts on `L` with kernel that of `ρ`, since `L` spans `V` over `K`.
+  have hann : Module.annihilator A L ≤ RingHom.ker (ψ : A →+* K) := by
+    refine fun a ha ↦ hψ ((RingHom.mem_ker).2 ?_)
+    refine LinearMap.ext_on (Submodule.IsFullLattice.span_eq_top (M := L)) fun x hx ↦ ?_
+    exact congrArg Subtype.val ((Module.mem_annihilator.1 ha) ⟨x, hx⟩)
+  obtain ⟨v, hv0, hv⟩ :=
+    ψ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian (L := L) hann
+  -- The rationalization `K ⊗[R] L ≃ V` carries the action on `K ⊗[R] L` to `ρ`.
+  let e := Submodule.rationalizationEquiv (K := K) L
+  have he (a : A) (w : K ⊗[R] L) :
+      e ((Algebra.lsmul R R L a).baseChange K w) = ρ a (e w) := by
+    induction w using TensorProduct.inductionOn with
+    | tmul c x => simp [e, hls, hσ]
+    | add w w' hw hw' => simp only [map_add, hw, hw']
+  refine ⟨e v, (LinearEquiv.map_ne_zero_iff e).2 hv0, fun a ↦ ?_⟩
+  rw [← he, hv, map_smul]
+
+end Occurrence

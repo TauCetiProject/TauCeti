@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
+import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.DirectSum
 import TauCeti.Algebra.Module.Lattice.Endomorphism
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
@@ -50,6 +51,9 @@ that is a finitely generated abelian group.
   preserve the forms all of whose diamond translates have coefficients in a subring of `ℂ`.
 * `TauCeti.instFiniteHeckeTDiamondCuspIntegralAlgebra`: it is a finite `ℤ`-module in every weight.
 * `TauCeti.instFiniteHeckeTCuspPrimeAlgebra`: so is the prime-index Hecke algebra.
+* `TauCeti.instIsTorsionFreeHeckeTDiamondCuspIntegralAlgebra`,
+  `TauCeti.isMulCommutative_heckeTDiamondCuspIntegralAlgebra`: the integral Hecke algebra is
+  torsion-free over `ℤ` and commutative.
 * `TauCeti.isIntegral_of_mem_heckeTDiamondCuspIntegralAlgebra`,
   `TauCeti.isIntegral_heckeTCuspNat_of_prime`: its operators, among them `Uₚ` at `p ∣ N`, are
   integral over `ℤ`.
@@ -157,6 +161,37 @@ instance instFiniteHeckeTDiamondCuspIntegralAlgebra :
     fun _ hT _ hf ↦
       apply_mem_diamondIntegral_of_mem_heckeTDiamondCuspIntegralAlgebra (Algebra.subset_adjoin hT)
         hf
+
+/-- The integral Hecke algebra is torsion-free over `ℤ`, since it consists of `ℂ`-linear
+operators. Being finite, it is therefore flat over `ℤ`. -/
+instance instIsTorsionFreeHeckeTDiamondCuspIntegralAlgebra :
+    Module.IsTorsionFree ℤ (heckeTDiamondCuspIntegralAlgebra N k) :=
+  have : Module.IsTorsionFree ℤ (Module.End ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) :=
+    .trans_faithfulSMul ℤ ℂ _
+  Subalgebra.instIsTorsionFree _
+
+/-- **The integral Hecke algebra is commutative.** Its generators commute: `Tₚ` and `T_q` are the
+images of elements of the commutative Hecke ring of `Γ₀(N)` (`heckeRingHomCuspForm`), every `Tₚ`
+commutes with every diamond operator, and the diamond operators form an image of the abelian
+group `(ZMod N)ˣ`. -/
+instance isMulCommutative_heckeTDiamondCuspIntegralAlgebra :
+    IsMulCommutative (heckeTDiamondCuspIntegralAlgebra N k) := by
+  have hTT (p q : ℕ) (hp : p.Prime) (hq : q.Prime) :
+      Commute (@heckeTCuspNat N _ k p ⟨hp.ne_zero⟩) (@heckeTCuspNat N _ k q ⟨hq.ne_zero⟩) := by
+    rw [← heckeRingHomCuspForm_heckeTGeneratorGamma0 k hp,
+      ← heckeRingHomCuspForm_heckeTGeneratorGamma0 k hq]
+    exact Commute.map (HeckeCosetModule.mul_comm_of_antiInvolution ℤ
+      (atkinLehnerAntiInvolution N) (atkinLehnerAntiInvolution_onHeckeCoset_eq_self N) _ _) _
+  have hdd (d e : (ZMod N)ˣ) : Commute (diamondOpCusp (N := N) k d) (diamondOpCusp k e) := by
+    rw [commute_iff_eq, Module.End.mul_eq_comp, Module.End.mul_eq_comp, ← diamondOpCusp_mul,
+      ← diamondOpCusp_mul, mul_comm]
+  rw [heckeTDiamondCuspIntegralAlgebra_def]
+  refine Algebra.isMulCommutative_adjoin ℤ ?_
+  rintro _ (⟨⟨p, hp⟩, rfl⟩ | ⟨d, rfl⟩) _ (⟨⟨q, hq⟩, rfl⟩ | ⟨e, rfl⟩) -
+  · exact hTT p q hp hq
+  · exact @commute_heckeTCuspNat_diamondOpCusp N _ k p ⟨hp.ne_zero⟩ e
+  · exact (@commute_heckeTCuspNat_diamondOpCusp N _ k q ⟨hq.ne_zero⟩ d).symm
+  · exact hdd d e
 
 /-- **The prime-index Hecke algebra is finite** over `ℤ` in every weight, including weight one. -/
 instance instFiniteHeckeTCuspPrimeAlgebra : Module.Finite ℤ (heckeTCuspPrimeAlgebra N k) :=
