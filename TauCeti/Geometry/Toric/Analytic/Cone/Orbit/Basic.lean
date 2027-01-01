@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Separation
 public import TauCeti.Geometry.Toric.Analytic.Cone.Manifold
 public import TauCeti.Geometry.Toric.Analytic.Cone.TorusAction.Basic
 public import TauCeti.Topology.ZeroPattern
+import TauCeti.Geometry.Toric.Algebraic.DualSemigroup.Spectrum
 
 /-!
 # Orbit strata of a regular affine toric cone
@@ -157,21 +158,6 @@ section DistinguishedPoint
 
 open AffineSemigroupComplexPoint
 
-/-- A character in the dual semigroup of `σ` is nonnegative on every face of `σ`, so the sum of
-two such characters vanishes on a face exactly when both summands do. -/
-private theorem forall_realCharacter_add_eq_zero_iff (hi : IsIntegralLattice i) (F : σ.Face)
-    (m m' : dualSemigroup hi σ) :
-    (∀ y, y ∈ F → hi.realCharacter ((m + m' : dualSemigroup hi σ) : N →+ ℤ) y = 0) ↔
-      (∀ y, y ∈ F → hi.realCharacter (m : N →+ ℤ) y = 0) ∧
-        ∀ y, y ∈ F → hi.realCharacter (m' : N →+ ℤ) y = 0 := by
-  have hnonneg (n : dualSemigroup hi σ) (y : V) (hy : y ∈ F) :
-      0 ≤ hi.realCharacter (n : N →+ ℤ) y :=
-    (mem_dualSemigroup hi _).1 n.property (F.isFaceOf.le hy)
-  simp only [AddSubmonoid.coe_add, map_add, LinearMap.add_apply]
-  refine ⟨fun h ↦ ⟨fun y hy ↦ ?_, fun y hy ↦ ?_⟩, fun h y hy ↦ by rw [h.1 y hy, h.2 y hy, add_zero]⟩
-  · exact ((add_eq_zero_iff_of_nonneg_left (hnonneg m y hy) (hnonneg m' y hy)).1 (h y hy)).1
-  · exact ((add_eq_zero_iff_of_nonneg_left (hnonneg m y hy) (hnonneg m' y hy)).1 (h y hy)).2
-
 open Classical in
 /-- The distinguished point of the stratum of a face `F`: the complex point taking the value `1`
 on the monomials of the characters that vanish on `F`, and `0` on all other monomials. It lies in
@@ -184,7 +170,11 @@ noncomputable def distinguishedPoint (hi : IsIntegralLattice i) (F : σ.Face) :
         then 1 else 0
       map_one' := by simp
       map_mul' m m' := by
-        rw [toAdd_mul, forall_realCharacter_add_eq_zero_iff]
+        have h : toAdd m + toAdd m' ∈ dualSemigroupFace hi F ↔
+            toAdd m ∈ dualSemigroupFace hi F ∧ toAdd m' ∈ dualSemigroupFace hi F :=
+          ⟨fun h ↦ (dualSemigroupFace hi F).addSaturated h, fun h ↦ add_mem h.1 h.2⟩
+        simp only [mem_dualSemigroupFace] at h
+        rw [toAdd_mul, h]
         split_ifs <;> simp_all }
 
 open Classical in
