@@ -244,19 +244,19 @@ private theorem represents {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
     (F := E) (E := fun x : M ↦ TangentSpace I x) (n := 1) (T := T)
     fun K hK ↦ ((hasLocallyBoundedFirstVariation_def I V).1 hV K hK).imp fun C hC X hXK hX ↦
       (hT X).trans_le <| (le_abs_self _).trans
-      (hC X X.val.contMDiff ((ContMDiffSection.tsupport_coe_tangentSpace _).trans_subset hXK) hX)
+      (hC X X.val.contMDiff (X.val.tsupport_def.symm.trans_subset hXK) hX)
   simp only [hT] at hrep hsup
   refine represents_of_exists ⟨(μ, η), hμ, hηm, hη, fun X hX hXc ↦
-    hrep ⟨⟨X, hX⟩, (ContMDiffSection.mk_mem_compactlySupported_tangentSpace_iff hX).2 hXc⟩,
+    hrep ⟨⟨X, hX⟩, ContMDiffSection.mem_compactlySupported_iff_hasCompactSupport.2 hXc⟩,
     fun U hU ↦ (hsup U hU).trans (le_antisymm (iSup_le fun X ↦ iSup₂_le fun hXU hX ↦ ?_)
       (firstVariationMass_le_iff.2 fun X hX hXc hXU hX1 ↦ ?_))⟩
   · exact ofReal_firstVariation_le_firstVariationMass X.val.contMDiff
-      (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property)
-      ((ContMDiffSection.tsupport_coe_tangentSpace _).trans_subset hXU) hX
+      (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property)
+      (X.val.tsupport_def.symm.trans_subset hXU) hX
   · exact le_iSup_of_le
-      ⟨⟨X, hX⟩, (ContMDiffSection.mk_mem_compactlySupported_tangentSpace_iff hX).2 hXc⟩
+      ⟨⟨X, hX⟩, ContMDiffSection.mem_compactlySupported_iff_hasCompactSupport.2 hXc⟩
       (le_iSup₂_of_le
-        ((ContMDiffSection.tsupport_coe_tangentSpace ⟨X, hX⟩).symm.trans_subset hXU) hX1 le_rfl)
+        ((ContMDiffSection.tsupport_def ⟨X, hX⟩).trans_subset hXU) hX1 le_rfl)
 
 /-- **The Riesz representation of the first variation.** If `V` has locally bounded first variation,
 then `δV(X) = ∫ ⟪η, X⟫ d‖δV‖` for every compactly supported `C¹` vector field `X`. -/
@@ -292,9 +292,9 @@ theorem firstVariationMeasure_eq_and_ae_eq_firstVariationVector
     ae_norm_firstVariationVector_eq_one hη
     (fun X ↦ (firstVariationₗ_apply I V X).trans <| firstVariation_eq_integral_inner
       (hasLocallyBoundedFirstVariation_of_eq_integral_inner (hη.mono fun _ h ↦ h.le) h)
-      X.val.contMDiff (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property))
+      X.val.contMDiff (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property))
     fun X ↦ (firstVariationₗ_apply I V X).trans <|
-      h X X.val.contMDiff (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property)
+      h X X.val.contMDiff (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property)
 
 /-! ### Stationary varifolds -/
 

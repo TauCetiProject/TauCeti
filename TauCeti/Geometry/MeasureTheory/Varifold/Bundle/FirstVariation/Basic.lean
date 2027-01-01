@@ -6,7 +6,7 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Tangent
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Convergence
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
@@ -370,8 +370,8 @@ def firstVariationₗ (V : Measure (G k)) [IsFiniteMeasureOnCompacts V] :
     ContMDiffSection.compactlySupported I E 1 (fun x : M ↦ TangentSpace I x) →ₗ[ℝ] ℝ where
   toFun X := firstVariation I V X
   map_add' X Y := firstVariation_add I V X.val.contMDiff Y.val.contMDiff
-    (ContMDiffSection.hasCompactSupport_coe_tangentSpace X.property)
-    (ContMDiffSection.hasCompactSupport_coe_tangentSpace Y.property)
+    (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported X.property)
+    (ContMDiffSection.hasCompactSupport_of_mem_compactlySupported Y.property)
   map_smul' c X := firstVariation_const_smul I V c
     (X.val.contMDiff.mdifferentiable one_ne_zero)
 
