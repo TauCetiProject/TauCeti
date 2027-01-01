@@ -48,8 +48,6 @@ and `[1] / [0]` differ in the Grothendieck group `ℤ` of `ℕ`.
 * `TauCeti.MonoidalActionCategory.kTheorySpaceZerothHomotopyEquiv` and
   `TauCeti.MonoidalActionCategory.kGroupZeroEquiv`: the resulting bijections from the path
   components of `K(S)` and from `K₀(S)` to the Grothendieck group.
-* `TauCeti.MonoidalActionCategory.skeletonMulEquivOfRank`: the isomorphism from the monoid of
-  isomorphism classes to `ℕ` given by an additive rank which classifies the objects.
 * `TauCeti.MonoidalActionCategory.kGroupZeroEquivInt`: the bijection `K₀(S) ≃ ℤ` if an additive rank
   identifies the monoid of isomorphism classes with `ℕ`.
 
@@ -312,49 +310,6 @@ theorem kGroupZeroEquiv_mapZero_prod'_comp_tensor {A : Type u} [Category.{v} A] 
     kGroupZeroEquiv_pi0EquivZerothHomotopy_symm_mk_vertex, locClass_def, Functor.mapLoc_obj,
     Functor.prod_obj, Functor.comp_obj, Functor.prod'_obj, tensor_obj,
     Skeleton.toSkeleton_tensorObj, map_mul, div_mul_div_comm]
-
-section Rank
-
-variable {A : Type*} [Category* A] [MonoidalCategory A] (rank : A → ℕ) (std : ℕ → A)
-  (rank_eq_of_iso : ∀ ⦃a b : A⦄, (a ≅ b) → rank a = rank b) (rank_std : ∀ n, rank (std n) = n)
-  (nonempty_iso_std : ∀ a, Nonempty (a ≅ std (rank a)))
-  (rank_tensorObj : ∀ a b : A, rank (a ⊗ b) = rank a + rank b)
-
-/-- **Isomorphism classes counted by a rank.** Let `rank` be an isomorphism invariant of the objects
-of `A` which is additive for the tensor product, and let `std n` be an object of rank `n` to which
-every object of rank `n` is isomorphic. Then `rank` identifies the monoid of isomorphism classes
-with `ℕ`. -/
-noncomputable def skeletonMulEquivOfRank : Skeleton A ≃* Multiplicative ℕ where
-  toFun := Quotient.lift (fun a ↦ .ofAdd (rank a))
-    fun _ _ ⟨e⟩ ↦ congrArg Multiplicative.ofAdd (rank_eq_of_iso e)
-  -- Below, the class of `a` in the quotient is `toSkeleton a` by definition, and the lift takes the
-  -- value `.ofAdd (rank a)` on it.
-  invFun n := toSkeleton (std n.toAdd)
-  left_inv x := by
-    induction x using Quotient.inductionOn with | h a => ?_
-    exact toSkeleton_eq_toSkeleton_iff.2 ⟨(nonempty_iso_std a).some.symm⟩
-  right_inv n := rank_std n.toAdd
-  map_mul' x y := by
-    induction x using Quotient.inductionOn with | h a => ?_
-    induction y using Quotient.inductionOn with | h b => ?_
-    exact (congrArg _ (Skeleton.toSkeleton_tensorObj a b).symm).trans
-      (congrArg Multiplicative.ofAdd (rank_tensorObj a b))
-
-/-- The isomorphism `skeletonMulEquivOfRank` sends the class of an object to its rank. -/
-@[simp]
-theorem skeletonMulEquivOfRank_toSkeleton (a : A) :
-    skeletonMulEquivOfRank rank std rank_eq_of_iso rank_std nonempty_iso_std rank_tensorObj
-      (toSkeleton a) = .ofAdd (rank a) :=
-  (rfl)
-
-/-- The inverse of `skeletonMulEquivOfRank` sends `n` to the class of `std n`. -/
-@[simp]
-theorem skeletonMulEquivOfRank_symm_ofAdd (n : ℕ) :
-    (skeletonMulEquivOfRank rank std rank_eq_of_iso rank_std nonempty_iso_std
-      rank_tensorObj).symm (.ofAdd n) = toSkeleton (std n) :=
-  (rfl)
-
-end Rank
 
 /-- **`K₀(S) ≃ ℤ`** for a braided monoidal groupoid `S` whose isomorphism classes of objects are
 counted by an additive rank `e`: the class of the vertex of `(a, b)` corresponds to the difference

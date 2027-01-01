@@ -43,7 +43,7 @@ are counted by the rank.** The monoid of isomorphism classes, under direct sum, 
 `ℕ`. -/
 noncomputable def skeletonMulEquiv :
     Skeleton (FiniteProjectiveModule.{u} R) ≃* Multiplicative ℕ :=
-  MonoidalActionCategory.skeletonMulEquivOfRank (fun X ↦ finrank R X) (fun n ↦ free R (Fin n))
+  Skeleton.mulEquivOfRank (fun X ↦ finrank R X) (fun n ↦ free R (Fin n))
     (fun _ _ e ↦ (ConcreteCategory.hom e.hom).finrank_eq) (fun _ ↦ finrank_fin_fun R)
     (fun X ↦ X.nonempty_iso_free) fun X Y ↦ by
       have : Module.Free R X := Module.free_of_finite_type_torsion_free'
@@ -54,12 +54,12 @@ noncomputable def skeletonMulEquiv :
 @[simp]
 theorem skeletonMulEquiv_toSkeleton (X : FiniteProjectiveModule.{u} R) :
     skeletonMulEquiv R (toSkeleton X) = .ofAdd (finrank R X) :=
-  MonoidalActionCategory.skeletonMulEquivOfRank_toSkeleton ..
+  Skeleton.mulEquivOfRank_toSkeleton ..
 
 @[simp]
 theorem skeletonMulEquiv_symm_ofAdd (n : ℕ) :
     (skeletonMulEquiv R).symm (.ofAdd n) = toSkeleton (free R (Fin n)) :=
-  MonoidalActionCategory.skeletonMulEquivOfRank_symm_ofAdd ..
+  Skeleton.mulEquivOfRank_symm_ofAdd ..
 
 open MonoidalActionCategory TauCeti.CategoryTheory TauCeti.CategoryTheory.classifyingSpace
 
