@@ -39,8 +39,8 @@ namespace TauCeti
 variable {ι 𝕜 : Type*} [Fintype ι] [NormedField 𝕜] {z : ι → 𝕜} {r : ℝ}
 
 /-- Multiplication by `1 - a X` preserves the power series with coefficients `o(r ^ n)`. -/
-theorem coeff_mul_one_sub_C_mul_X_isLittleO {P : PowerSeries 𝕜}
-    (hP : (fun n ↦ PowerSeries.coeff n P) =o[atTop] fun n ↦ r ^ n) (a : 𝕜) :
+theorem coeff_mul_one_sub_C_mul_X_isLittleO {A : Type*} [NormedCommRing A] {P : PowerSeries A}
+    (hP : (fun n ↦ PowerSeries.coeff n P) =o[atTop] fun n ↦ r ^ n) (a : A) :
     (fun n ↦ PowerSeries.coeff n (P * (1 - PowerSeries.C a * PowerSeries.X))) =o[atTop]
       fun n ↦ r ^ n := by
   have hP' : (fun n ↦ PowerSeries.coeff (n - 1) P) =o[atTop] fun n ↦ r ^ n := by

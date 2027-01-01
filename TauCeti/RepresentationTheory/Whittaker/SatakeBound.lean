@@ -183,7 +183,7 @@ private theorem norm_lt_sqrt_of_isWhittakerGeneric
   have hψ₀ (x : 𝒪[F]) : Circle.toUnits.compAddChar ψ₀ (algebraMap 𝒪[F] F x) = 1 := by
     rw [MonoidHom.coe_compAddChar, Function.comp_apply, hb, map_one]
   have hψ₀' : ∃ x : 𝒪[F], Circle.toUnits.compAddChar ψ₀ ((π : F)⁻¹ * algebraMap 𝒪[F] F x) ≠ 1 :=
-    ⟨x, fun h ↦ hx (Circle.ext (congrArg Units.val h))⟩
+    ⟨x, fun h ↦ hx (Circle.ext (by simpa using congrArg Units.val h))⟩
   obtain ⟨φ, hφ, hφ0⟩ := isWhittakerGeneric_iff_exists.1
     ((isWhittakerGeneric_iff_of_continuous ρ hψ hψ1 hc h1).1 hρ)
   have hT (j : ℕ) (hj : j ≤ n + 2) := hz.doubleCosetOperator_minusculeDiag_apply hϖ hπ hj hv

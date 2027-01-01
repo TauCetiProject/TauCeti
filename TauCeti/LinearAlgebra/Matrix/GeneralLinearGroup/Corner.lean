@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
+import TauCeti.Algebra.Group.Fin.Tuple
 
 /-!
 # The overlapping corner matrices of `GL (n + 1)`
@@ -64,8 +65,8 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
   corner matrices with an elementary block are elementary.
 * `TauCeti.leftCornerGL_diagGL`, `TauCeti.rightCornerGL_diagGL`: corner matrices with a
-  diagonal block are diagonal, and `TauCeti.leftCornerGL_diagGL_mulSingle`,
-  `TauCeti.rightCornerGL_diagGL_mulSingle`: the case of a single diagonal entry other than `1`.
+  diagonal block are diagonal, and `TauCeti.leftCornerGL_diagGL_mulSingle`: the case of a single
+  diagonal entry other than `1`.
 * `TauCeti.transvectionUnit_mem_of_forall_leftCornerGL`: for `n ≥ 2`, a subgroup stable under
   conjugation by elementary matrices contains all elementary matrices with parameter `t` as soon as
   it contains the corner matrices `L(e_{i,j}(t), 0)`.
@@ -482,11 +483,7 @@ same entry `a` in the same position. -/
 theorem leftCornerGL_diagGL_mulSingle (i : Fin n) (a : Aˣ) :
     leftCornerGL (GeneralLinearGroup.diagonal (Pi.mulSingle i a)) 0 =
       GeneralLinearGroup.diagonal (Pi.mulSingle i.castSucc a) := by
-  rw [leftCornerGL_diagGL]
-  congr 1
-  ext j
-  induction j using Fin.lastCases <;>
-    simp [Pi.mulSingle_apply, Fin.castSucc_inj, (Fin.castSucc_ne_last _).symm]
+  rw [leftCornerGL_diagGL, Fin.snoc_mulSingle_one_eq_mulSingle_castSucc (α := fun _ ↦ Aˣ)]
 
 /-- The right corner matrix `R(d, 0)` of a diagonal matrix `d` is diagonal, with first entry
 `1`. -/
@@ -496,17 +493,6 @@ theorem rightCornerGL_diagGL (u : Fin n → Aˣ) :
   ext i j
   induction i using Fin.cases <;> induction j using Fin.cases <;>
     simp [(Fin.succ_ne_zero _).symm]
-
-/-- The right corner matrix `R(d, 0)` of `d = diag(1, …, a, …, 1)` is the diagonal matrix with the
-same entry `a` in the position after. -/
-theorem rightCornerGL_diagGL_mulSingle (i : Fin n) (a : Aˣ) :
-    rightCornerGL (GeneralLinearGroup.diagonal (Pi.mulSingle i a)) 0 =
-      GeneralLinearGroup.diagonal (Pi.mulSingle i.succ a) := by
-  rw [rightCornerGL_diagGL]
-  congr 1
-  ext j
-  induction j using Fin.cases <;>
-    simp [Pi.mulSingle_apply, Fin.succ_inj, (Fin.succ_ne_zero _).symm]
 
 /-! ## Subgroups containing corner matrices -/
 

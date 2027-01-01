@@ -600,6 +600,19 @@ end GL2
 
 /-! ### The general case -/
 
+omit [MeasurableSpace F] [BorelSpace F] [ρ.IsSmooth] [ValuativeRel F] [TopologicalSpace F]
+  [IsNonarchimedeanLocalField F] in
+/-- `mem_whittakerFunctionals_iff_comp_stabilizeGL` for a character with values in the unit
+circle. -/
+private theorem mem_whittakerFunctionals_circle_iff {φ : V →ₗ[ℂ] ℂ} :
+    φ ∈ ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ) ↔
+      (∀ x v, φ (ρ (leftCornerGL 1 x) v) = (ψ (x (Fin.last n)) : ℂ) * φ v) ∧
+        φ ∈ whittakerFunctionals (n := n) (ρ.comp (stabilizeGL F (Nat.le_succ (n + 1))))
+          (Circle.toUnits.compAddChar ψ) := by
+  simpa only [MonoidHom.coe_compAddChar, Function.comp_apply, Circle.toUnits_apply,
+    Units.val_mk0] using mem_whittakerFunctionals_iff_comp_stabilizeGL (ρ := ρ) (ℓ := φ)
+      (ψ := Circle.toUnits.compAddChar ψ)
+
 /-- The inductive form of the main theorem, for semidefinite forms that scale by `|det a| ^ s`. -/
 private theorem exists_form_of_isCornerScaled (hψ : Continuous ψ) (hψ1 : ψ ≠ 1) {ϖ : Fˣ}
     (hϖ : IsUniformizer F ϖ) (hBs : B.IsPosSemidef) (hB : IsCornerScaled ρ B s) :
@@ -617,10 +630,10 @@ private theorem exists_form_of_isCornerScaled (hψ : Continuous ψ) (hψ1 : ψ �
     let μ : Measure (Fin 1 → F) := Measure.addHaar
     obtain ⟨S, hS⟩ := exists_isStableForm μ hB hψ hψ1
     have hSs := hS.isPosSemidef μ hB hBs hψ
-    refine ⟨S, hSs, fun v ↦ mem_whittakerFunctionals_iff_comp_stabilizeGL.2
+    refine ⟨S, hSs, fun v ↦ mem_whittakerFunctionals_circle_iff.2
       ⟨fun x w ↦ hS.apply_leftCornerGL_one μ hB hψ v w x, ?_⟩,
       fun v ↦ hS.apply_self_eq_zero μ hB hBs hψ, fun φ hφ hφB v ↦ hS.apply_eq_zero μ hB hψ
-        (mem_whittakerFunctionals_iff_comp_stabilizeGL.1 hφ).1 hφB, fun v hv ↦ ?_⟩
+        (mem_whittakerFunctionals_circle_iff.1 hφ).1 hφB, fun v hv ↦ ?_⟩
     · rw [whittakerFunctionals_fin_one]
       exact Submodule.mem_top
     · simpa only [powGL, leftCornerGL_diagGL_mulSingle, Fin.castSucc_zero, add_zero] using
@@ -641,9 +654,9 @@ private theorem exists_form_of_isCornerScaled (hψ : Continuous ψ) (hψ1 : ψ �
         rw [map_sub, hS1, map_smul, smul_eq_mul, sub_self]
       have h := hHs.apply_eq_zero_of_apply_self_eq_zero (hHB _ hz) v
       rwa [map_sub, map_smul, smul_eq_mul, sub_eq_zero] at h
-    refine ⟨H, hHs, fun v ↦ mem_whittakerFunctionals_iff_comp_stabilizeGL.2 ⟨hH1 v, hHW v⟩,
+    refine ⟨H, hHs, fun v ↦ mem_whittakerFunctionals_circle_iff.2 ⟨hH1 v, hHW v⟩,
       fun v hv ↦ hHB v (hS.apply_self_eq_zero μ hB hBs hψ hv), fun φ hφ hφB ↦ ?_, fun v hv ↦ ?_⟩
-    · have h := mem_whittakerFunctionals_iff_comp_stabilizeGL.1 hφ
+    · have h := mem_whittakerFunctionals_circle_iff.1 hφ
       exact hHφ φ h.2 fun v ↦ hS.apply_eq_zero μ hB hψ h.1 hφB
     · have h := hH v fun k hk ↦ by
         rw [MonoidHom.comp_apply, ← leftCornerGL_zero]
