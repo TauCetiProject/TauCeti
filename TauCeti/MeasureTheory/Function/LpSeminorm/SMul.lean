@@ -89,6 +89,13 @@ theorem MemLp.const_sub_smul_const {f : α → 𝕜} (hf : MemLp f ∞ μ) (a b 
     MemLp (fun x ↦ a - f x • b) ∞ μ :=
   (memLp_top_const a).sub (hf.smul (memLp_top_const b))
 
+/-- A sum of two pointwise scalar products is in `Lᵖ` when each product has an `Lᵖ`
+factor and an essentially bounded factor. -/
+theorem MemLp.smul_add_smul {f g : α → 𝕜} {f' g' : α → E}
+    (hf : MemLp f p μ) (hf' : MemLp f' p μ) (hg : MemLp g ∞ μ) (hg' : MemLp g' ∞ μ) :
+    MemLp (fun x ↦ f x • g' x + g x • f' x) p μ :=
+  (hf.smul hg').add (hg.smul hf')
+
 /-- A finite multiple of an `[0, ∞]`-valued function of finite `Lᵖ` seminorm has finite `Lᵖ`
 seminorm. -/
 theorem eLpNorm_const_mul_lt_top {f : α → ℝ≥0∞} (hf : eLpNorm f p μ < ∞) {c : ℝ≥0∞}

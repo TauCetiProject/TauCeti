@@ -10,6 +10,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Probability.Malliavin.ChainRule
 import TauCeti.Probability.Malliavin.Derivative.ProductRule
 
@@ -18,22 +19,23 @@ import TauCeti.Probability.Malliavin.Derivative.ProductRule
 
 Let `W` be an isonormal Gaussian process on a real Hilbert space `H`. The divergence `δ` is the
 adjoint of the Malliavin derivative `D`. For `F ∈ 𝔻^{1,2}` and `u` in the domain of `δ`, if `F u`
-and `F δ(u) − ⟪DF, u⟫` are square integrable then `F u` lies in the domain and
-`δ(F u) = F δ(u) − ⟪DF, u⟫`. The constant process `h` is in the domain with `δ(h) = W h`, and
-`F W h` is square integrable, so `δ(F h) = F W h − ⟪DF, h⟫`.
+and `F δ(u) − ⟪DF, u⟫` are square integrable, the latter expression is a divergence of `F u`.
+The Wiener integral `W h` is a divergence of the constant process `h`, and
+`F W h − ⟪DF, h⟫` is a divergence of `F h`. When `gaussianL2 W P = ⊤`, divergences are
+unique, so these expressions equal `δ(F u)`, `δ(h)` and `δ(F h)`, respectively.
 
 ## Main results
 
-* `TauCeti.IsIsonormal.isDivergence_smul` and `TauCeti.IsIsonormal.divergence_smul`: factoring a
-  scalar out of a divergence.
-* `TauCeti.IsIsonormal.isDivergence_smul_const` and
-  `TauCeti.IsIsonormal.divergence_smul_const`: `δ(F h) = F W h − ⟪DF, h⟫`.
+* `TauCeti.IsIsonormal.isDivergence_smul` and `TauCeti.IsIsonormal.isDivergence_smul_const`
+  give the divergence relation for the products.
+* `TauCeti.IsIsonormal.divergence_smul` and `TauCeti.IsIsonormal.divergence_smul_const`
+  give the formulas for `δ` under the generation hypothesis `gaussianL2 W P = ⊤`.
 
 ## Implementation notes
 
 The identities are tested on compactly supported smooth cylinder functionals `G`, which suffices
 by `TauCeti.IsIsonormal.isDivergence_of_forall_hasCompactSupport`. The product rule
-`TauCeti.mk_mem_malliavinGraph_mul_cylinder` applies to `G` and to the truncation `F χₘ(F)`, for
+`TauCeti.mk_mem_malliavinGraph_mul` applies to `G` and to the truncation `F χₘ(F)`, for
 smooth cutoffs `χₘ` that tend to `1`, and the truncation is removed by dominated convergence.
 
 ## References
@@ -102,11 +104,14 @@ private theorem integral_cutoff_identity [CompleteSpace H] (hW : IsIsonormal W P
   obtain ⟨Φ, DΦ, hΦ, hDΦ, hΦg⟩ := exists_mem_malliavinGraph_mul_cutoff hF hχ hχ1 hχd
   obtain ⟨CG, hCG⟩ := exists_ae_bound_of_ae_eq_comp_wVec hf.continuous hfc hG
   obtain ⟨CD, hCD⟩ := exists_ae_bound_of_ae_eq_cylinderGrad (hf.of_le (by simp)) hfc hDG
-  have hT : MemLp (fun ω ↦ Φ ω * G ω) 2 P :=
-    (Lp.memLp _).mul (memLp_top_of_bound (Lp.aestronglyMeasurable G) CG hCG)
-  have hDT := memLp_smul_add_smul_of_ae_bound Φ DΦ hCG hCD
-  have hgraph := mk_mem_malliavinGraph_mul_cylinder hΦg hf hfc hG hDG hT.coeFn_toLp
-    hDT.coeFn_toLp
+  have hGt := memLp_top_of_bound (Lp.aestronglyMeasurable G) CG hCG
+  have hDGt := memLp_top_of_bound (Lp.aestronglyMeasurable DG) CD hCD
+  have hGg : (G, DG) ∈ malliavinGraph W P := smoothGraph_subset_malliavinGraph
+    (mem_smoothGraph_iff.2 ⟨n, k, f, hfc.hasTemperateGrowth (by simpa using hf), hG, hDG⟩)
+  have hT : MemLp (fun ω ↦ Φ ω * G ω) 2 P := (Lp.memLp Φ).mul hGt
+  have hDT := (Lp.memLp Φ).smul_add_smul (Lp.memLp DΦ) hGt hDGt
+  have hgraph := mk_mem_malliavinGraph_mul hΦg hGg ((Lp.memLp Φ).smul hDGt)
+    (hGt.smul (Lp.memLp DΦ)) hT.coeFn_toLp hDT.coeFn_toLp
   -- Test the divergence `V` of `u` on it and expand both sides.
   have hdual := isDivergence_iff.1 hV _
     (mem_sobolev12_iff_exists_mem_malliavinGraph.2 ⟨_, hgraph⟩)
@@ -123,12 +128,10 @@ private theorem integral_cutoff_identity [CompleteSpace H] (hW : IsIsonormal W P
     rw [h1, h2, h3, inner_add_left, real_inner_smul_left, real_inner_smul_left,
       real_inner_smul_left]
     ring
-  rw [integral_congr_ae hTae, he2] at hdual
   -- Split the integrals and rearrange.
   have i1 := ((Lp.memLp (hT.toLp _)).integrable_mul (Lp.memLp V)).congr hTae
   have i2 : Integrable (fun ω ↦ (F ω * χ (F ω)) * ⟪DG ω, u ω⟫) P := by
-    refine (MemLp.integrable_inner ((Lp.memLp Φ).smul (memLp_top_of_bound
-      (Lp.aestronglyMeasurable DG) CD hCD)) (Lp.memLp u)).congr ?_
+    refine (MemLp.integrable_inner ((Lp.memLp Φ).smul hDGt) (Lp.memLp u)).congr ?_
     filter_upwards [hΦ] with ω hω
     simp only [Pi.smul_apply', hω, real_inner_smul_left]
   have i3 : Integrable (fun ω ↦ deriv (fun s : ℝ ↦ s * χ s) (F ω) *
@@ -138,7 +141,7 @@ private theorem integral_cutoff_identity [CompleteSpace H] (hW : IsIsonormal W P
     filter_upwards [hDΦ] with ω hω
     rw [hω, real_inner_smul_left]
     ring
-  rw [integral_add i2 i3] at hdual
+  rw [integral_congr_ae hTae, he2, integral_add i2 i3] at hdual
   have hsplit (ω : Ω) : χ (F ω) * (G ω * (F ω * V ω - ⟪malliavinDeriv W P F ω, u ω⟫)) -
       (F ω * deriv χ (F ω)) * (G ω * ⟪malliavinDeriv W P F ω, u ω⟫) =
       (F ω * χ (F ω)) * G ω * V ω -
