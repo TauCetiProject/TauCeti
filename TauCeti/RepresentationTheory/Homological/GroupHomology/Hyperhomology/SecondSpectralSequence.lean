@@ -110,15 +110,13 @@ hyperhomology is `(H_q(C) ⊗ P_p)_G`, the term of degree `p` of the complex com
 def groupHyperhomologyBicomplexRowHomologyIso (p q : ℕ) :
     (C.groupHyperhomologyBicomplex.flip.X p).homology q ≅
       ((Rep.barComplex k G).coinvariantsTensorObj (C.homology q)).X p :=
-  have : Projective ((Rep.barComplex k G).X p) := (Rep.barResolution k G).projective p
   homologyMapIso (C.groupHyperhomologyBicomplexFlipXIso p) q ≪≫
     (((Rep.coinvariantsTensor k G).flip.obj
       ((Rep.barComplex k G).X p)).mapHomologicalComplexCompHomologyFunctorIso _ q).app C
 
 /-- The identification of the homology of a row is the comparison of homology with the exact functor
 `(- ⊗ P_p)_G`, after the identification of the row with the image of `C`. -/
-lemma groupHyperhomologyBicomplexRowHomologyIso_eq [Projective ((Rep.barComplex k G).X p)]
-    (q : ℕ) :
+lemma groupHyperhomologyBicomplexRowHomologyIso_eq (p q : ℕ) :
     C.groupHyperhomologyBicomplexRowHomologyIso p q =
       homologyMapIso (C.groupHyperhomologyBicomplexFlipXIso p) q ≪≫
         (((Rep.coinvariantsTensor k G).flip.obj
@@ -133,7 +131,6 @@ lemma homologyMap_flip_d_comp_groupHyperhomologyBicomplexRowHomologyIso_hom (p p
         (C.groupHyperhomologyBicomplexRowHomologyIso p' q).hom =
       (C.groupHyperhomologyBicomplexRowHomologyIso p q).hom ≫
         ((Rep.barComplex k G).coinvariantsTensorObj (C.homology q)).d p p' := by
-  have (p : ℕ) : Projective ((Rep.barComplex k G).X p) := (Rep.barResolution k G).projective p
   have h := NatTrans.app_homology_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app
     (ComplexShape.down ℕ) q ((Rep.coinvariantsTensor k G).flip.map ((Rep.barComplex k G).d p p')) C
   rw [← Iso.app_inv, ← Iso.app_inv, Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp] at h
@@ -168,7 +165,6 @@ lemma groupHyperhomologyBicomplexRowHomologyIso_hom_naturality (p q : ℕ) :
         (C'.groupHyperhomologyBicomplexRowHomologyIso p q).hom =
       (C.groupHyperhomologyBicomplexRowHomologyIso p q).hom ≫
         ((Rep.barComplex k G).coinvariantsTensorFunctor.map (homologyMap φ q)).f p := by
-  have : Projective ((Rep.barComplex k G).X p) := (Rep.barResolution k G).projective p
   simp only [groupHyperhomologyBicomplexRowHomologyIso, Iso.trans_hom, homologyMapIso_hom,
     ← homologyMap_comp_assoc, flipMap_f_comp_groupHyperhomologyBicomplexFlipXIso_hom,
     Category.assoc]

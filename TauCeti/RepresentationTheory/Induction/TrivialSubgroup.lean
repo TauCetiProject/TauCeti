@@ -595,31 +595,39 @@ def tensorIndBotIso (A : Rep k G) (X : Type u) [AddCommGroup X] [Module k X] :
 open TensorProduct in
 /-- The isomorphism `A ⊗ Ind_⊥^G X ≅ Ind_⊥^G (X ⊗ A)` on generators:
 `a ⊗ ⟦g ⊗ x⟧ ↦ ⟦g ⊗ (x ⊗ g a)⟧`. -/
+@[simp↓]
 theorem tensorIndBotIso_hom_hom_apply (A : Rep k G) (X : Type u) [AddCommGroup X] [Module k X]
     (a : A) (g : G) (x : X) :
     (tensorIndBotIso A X).hom.hom (a ⊗ₜ[k]
         IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) =
       IndV.mk (⊥ : Subgroup G).subtype
-        (Representation.trivial k (⊥ : Subgroup G) (X ⊗[k] A.V)) g (x ⊗ₜ[k] A.ρ g a) :=
-  -- The braiding swaps the two factors and `resBotIsoTrivial` does not move elements.
-  congrArg ((indFunctor k (⊥ : Subgroup G).subtype).map
-    (resBotIsoTrivial (MonoidalCategoryStruct.tensorObj (trivial k G X) A)).hom).hom
-    (TauCeti.indProjection_inv_hom_apply (⊥ : Subgroup G).subtype
-      (trivial k (⊥ : Subgroup G) X) A g x a)
+        (Representation.trivial k (⊥ : Subgroup G) (X ⊗[k] A.V)) g (x ⊗ₜ[k] A.ρ g a) := by
+  have h : (BraidedCategory.braiding A (indBot k G X)).hom.hom (a ⊗ₜ[k]
+        IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x) =
+      IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x ⊗ₜ[k] a := by
+    rw [hom_braiding]
+    exact TensorProduct.comm_tmul ..
+  rw [tensorIndBotIso, Iso.trans_hom, Iso.trans_hom, hom_comp, hom_comp,
+    IntertwiningMap.comp_apply, IntertwiningMap.comp_apply, h, Iso.symm_hom,
+    TauCeti.indProjection_inv_hom_apply]
+  -- `resBotIsoTrivial` is applied to the tensor product `X ⊗ A` of representations of `G`, whose
+  -- restriction to the trivial subgroup is by definition that of the restrictions.
+  exact (indMap_hom_mk (⊥ : Subgroup G).subtype
+    (resBotIsoTrivial (MonoidalCategoryStruct.tensorObj (trivial k G X) A)).hom g _).trans
+      (congrArg _ (resBotIsoTrivial_hom_hom_apply _ _))
 
 open TensorProduct in
 /-- The inverse of the isomorphism `A ⊗ Ind_⊥^G X ≅ Ind_⊥^G (X ⊗ A)` on generators:
 `⟦g ⊗ (x ⊗ a)⟧ ↦ g⁻¹ a ⊗ ⟦g ⊗ x⟧`. -/
+@[simp↓]
 theorem tensorIndBotIso_inv_hom_apply (A : Rep k G) (X : Type u) [AddCommGroup X] [Module k X]
     (g : G) (x : X) (a : A) :
     (tensorIndBotIso A X).inv.hom (IndV.mk (⊥ : Subgroup G).subtype
         (Representation.trivial k (⊥ : Subgroup G) (X ⊗[k] A.V)) g (x ⊗ₜ[k] a)) =
       A.ρ g⁻¹ a ⊗ₜ[k]
-        IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x :=
-  -- `resBotIsoTrivial` does not move elements and the braiding swaps the two factors.
-  congrArg (BraidedCategory.braiding A (indBot k G X)).inv.hom
-    (TauCeti.indProjection_hom_hom_apply (⊥ : Subgroup G).subtype
-      (trivial k (⊥ : Subgroup G) X) A g x a)
+        IndV.mk (⊥ : Subgroup G).subtype (Representation.trivial k (⊥ : Subgroup G) X) g x := by
+  rw [← A.ρ.self_inv_apply g a, ← tensorIndBotIso_hom_hom_apply, A.ρ.self_inv_apply g a]
+  exact congr($((tensorIndBotIso A X).hom_inv_id).hom _)
 
 end Induction
 

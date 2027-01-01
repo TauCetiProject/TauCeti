@@ -67,8 +67,8 @@ position `(-q - 2p, p)`. The abutment in degree `-n` is `H_n(G, A)`.
 * `TauCeti.groupHomology.hochschildSerreSpectralSequenceSecondPageXIso_hom_naturality`,
   `TauCeti.groupHomology.hochschildSerreSpectralSequenceAbutmentIso_hom_naturality`: the
   identifications of the second page and of the abutment are natural in `A`.
-* `TauCeti.groupHomology.isZero_groupHomology_of_isZero_quotientConjNormalFunctor`: `H_n(G, A) = 0`
-  if `H_p(G ⧸ N, H_q(N, A)) = 0` whenever `p + q = n`.
+* `TauCeti.groupHomology.isZero_groupHomology_of_isZero_groupHomology_quotientConjNormalFunctor`:
+  `H_n(G, A) = 0` if `H_p(G ⧸ N, H_q(N, A)) = 0` whenever `p + q = n`.
 
 ## References
 
@@ -453,7 +453,7 @@ lemma hochschildSerreSpectralSequenceAbutmentIso_eq (n : ℕ) :
 
 /-- **Vanishing from the Hochschild–Serre spectral sequence.** If `H_p(G ⧸ N, H_q(N, A)) = 0`
 whenever `p + q = n`, then `H_n(G, A) = 0`. -/
-theorem isZero_groupHomology_of_isZero_quotientConjNormalFunctor (n : ℕ)
+theorem isZero_groupHomology_of_isZero_groupHomology_quotientConjNormalFunctor (n : ℕ)
     (h : ∀ p q, p + q = n → IsZero (groupHomology ((quotientConjNormalFunctor k N q).obj A) p)) :
     IsZero (groupHomology A n) :=
   (isZero_groupHyperhomology_of_isZero_groupHomology _ n fun p q hpq ↦ (h p q hpq).of_iso

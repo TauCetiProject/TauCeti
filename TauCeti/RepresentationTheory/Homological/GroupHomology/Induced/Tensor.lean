@@ -24,8 +24,8 @@ monomial representation `Ind_S^G k_χ` with coefficients in `M`.
 
 For the trivial subgroup, the projection formula says that the tensor product of any representation
 with one induced from the trivial subgroup is again induced from the trivial subgroup
-(`Rep.tensorIndBotIso`). Hence, for a normal subgroup `N` and a projective representation `P`, the coinvariants `(A ⊗ P)_N` are acyclic
-for the homology of `G ⧸ N`, whatever `A` is.
+(`Rep.tensorIndBotIso`). Hence, for a normal subgroup `N` and a projective representation `P`, the
+coinvariants `(A ⊗ P)_N` are acyclic for the homology of `G ⧸ N`, whatever `A` is.
 
 ## Main definitions and results
 
