@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Ration
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.GaloisModule
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 
 /-!
 # Split tori and the Galois action on characters and cocharacters
@@ -24,6 +25,9 @@ perfect, Galois-invariant pairing between characters and cocharacters of a torus
 
 * `TauCeti.torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_iff_forall_smul_eq`: a torus is
   split exactly when the Galois action on its character lattice is trivial.
+* `TauCeti.torusCommHopfAlgProperty.splitTorusCommHopfAlgProperty_baseChange_iff_forall_smul_eq`: a
+  torus splits over an extension `K` exactly when the absolute Galois automorphisms fixing `K` act
+  trivially on its character lattice.
 * `TauCeti.TorusCommHopfAlgCat.forall_smul_cocharacter_eq_iff`: a Galois element fixes every
   cocharacter of a torus exactly when it fixes every character.
 * `TauCeti.TorusCommHopfAlgCat.splitTorusCommHopfAlgProperty_iff_forall_smul_cocharacter_eq`: a
@@ -44,18 +48,37 @@ namespace torusCommHopfAlgProperty
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
+/-- A torus is split exactly when its coordinate ring is spanned by its characters. -/
+theorem splitTorusCommHopfAlgProperty_iff_groupLikeSpannedProperty
+    (hH : torusCommHopfAlgProperty k H) :
+    splitTorusCommHopfAlgProperty k H ↔ DiagonalizableGroup.groupLikeSpannedProperty k H := by
+  refine ⟨splitTorusCommHopfAlgProperty.groupLikeSpanned k H, fun hspan ↦ ?_⟩
+  have := (hH.geometricallyReduced k H).isReduced
+  have := (hH.geometricallyConnected k H).connectedSpace
+  exact splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top H
+    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k H).mp hspan)
+
 /-- **A torus is split exactly when the absolute Galois group acts trivially on its character
 lattice.** This holds over every field. -/
 theorem splitTorusCommHopfAlgProperty_iff_forall_smul_eq (hH : torusCommHopfAlgProperty k H) :
     splitTorusCommHopfAlgProperty k H ↔
       ∀ (σ : Field.absoluteGaloisGroup k) (χ : CommHopfAlgCat.geometricCharacterGroup H.obj),
         σ • χ = χ := by
-  rw [← (hH.multiplicativeType k H).groupLikeSpannedProperty_iff_forall_smul_eq]
-  refine ⟨splitTorusCommHopfAlgProperty.groupLikeSpanned k H, fun hspan ↦ ?_⟩
-  have := (hH.geometricallyReduced k H).isReduced
-  have := (hH.geometricallyConnected k H).connectedSpace
-  exact splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top H
-    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k H).mp hspan)
+  rw [← (hH.multiplicativeType k H).groupLikeSpannedProperty_iff_forall_smul_eq,
+    hH.splitTorusCommHopfAlgProperty_iff_groupLikeSpannedProperty]
+
+/-- **A torus splits over `K` exactly when the absolute Galois automorphisms fixing `K` act
+trivially on its character lattice.** Here `K` is an extension of `k` with an embedding into the
+algebraic closure. -/
+theorem splitTorusCommHopfAlgProperty_baseChange_iff_forall_smul_eq
+    (hH : torusCommHopfAlgProperty k H) (K : Type u) [Field K] [Algebra k K]
+    [Algebra K (AlgebraicClosure k)] [IsScalarTower k K (AlgebraicClosure k)] :
+    splitTorusCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H) ↔
+      ∀ σ : Field.absoluteGaloisGroup k,
+        (∀ a : K, σ • algebraMap K (AlgebraicClosure k) a = algebraMap K (AlgebraicClosure k) a) →
+        ∀ χ : CommHopfAlgCat.geometricCharacterGroup H.obj, σ • χ = χ :=
+  (hH.baseChange K).splitTorusCommHopfAlgProperty_iff_groupLikeSpannedProperty.trans
+    ((hH.multiplicativeType k H).groupLikeSpannedProperty_baseChange_iff_forall_smul_eq K)
 
 end torusCommHopfAlgProperty
 

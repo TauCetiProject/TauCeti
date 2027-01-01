@@ -36,6 +36,8 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_refl`, `BialgHom.IsConjugationEquiv.symm` and
   `BialgHom.IsConjugationEquiv.trans`: these isomorphisms form a groupoid.
 * `BialgHom.IsConjugationEquiv.comp_right`: homomorphisms of affine groups preserve them.
+* `BialgHom.exists_domCongrBialgEquiv_comp_eq`: over a base with connected spectrum, two
+  parametrizations of one closed diagonalizable subgroup differ by an isomorphism of characters.
 * `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
   subgroups over a base with connected spectrum.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
@@ -139,6 +141,21 @@ section Existence
 variable {R H X Y : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X] [CommGroup Y]
   [ConnectedSpace (PrimeSpectrum R)] {π : H →ₐc[R] MonoidAlgebra R X}
   {ρ : H →ₐc[R] MonoidAlgebra R Y}
+
+/-- **Over a base with connected spectrum, two parametrizations of one diagonalizable subgroup
+differ by an isomorphism of the character groups**: if the closed subgroups `D(X)` and `D(Y)` of `G`
+are equal, then their coordinate maps differ by the relabelling of characters along some
+`X ≃* Y`. -/
+theorem exists_domCongrBialgEquiv_comp_eq (hπ : Function.Surjective π) (hρ : Function.Surjective ρ)
+    (h : HopfIdeal.kerOfSurjective π hπ = HopfIdeal.kerOfSurjective ρ hρ) :
+    ∃ u : X ≃* Y, (MonoidAlgebra.domCongrBialgEquiv R R u).toBialgHom.comp π = ρ := by
+  let e : MonoidAlgebra R X ≃ₐc[R] MonoidAlgebra R Y :=
+    (HopfIdeal.kerLiftBialgEquivOfEq π hπ h).symm.trans (HopfIdeal.kerLiftBialgEquiv ρ hρ)
+  obtain ⟨u, hu⟩ := MonoidAlgebra.domCongrBialgEquiv_surjective R e
+  refine ⟨u, BialgHom.ext fun x ↦ ?_⟩
+  simp only [hu, e, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, BialgEquiv.trans_apply,
+    HopfIdeal.kerLiftBialgEquivOfEq_symm_apply, HopfIdeal.kerLiftBialgEquiv_apply,
+    HopfIdeal.kerLiftBialgHom_mk]
 
 /-- **Over a base with connected spectrum, conjugate diagonalizable subgroups have isomorphic
 character groups**, through an isomorphism induced by conjugation: here `D(X)` and `D(Y)` are closed

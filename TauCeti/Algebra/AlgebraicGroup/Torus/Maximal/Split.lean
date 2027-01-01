@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
 
@@ -32,6 +33,8 @@ the group over an algebraic closure of `F` is given by finitely many coefficient
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.exists_splitMaximalTorus_of_splitTorus`: over any field, a split torus which
+  is a maximal torus over an algebraic closure is the torus of a chosen split maximal torus.
 * `TauCeti.HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus`: over an algebraically closed
   field, every maximal torus is the torus of a chosen split maximal torus, whose rank is the rank
   of the character lattice of the torus.
@@ -62,19 +65,32 @@ universe u
 variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H]
 
-/-- **Every maximal torus over an algebraically closed field is a chosen split maximal torus.**
-If `I` cuts out a maximal torus `T` of an affine group of finite type over an algebraically
-closed field `k`, then `T` is the torus of a `SplitMaximalTorus` whose rank is the rank of the
-character lattice of `T`. Maximality on every geometric fibre is
-`TauCeti.HopfIdeal.IsMaximalTorus.baseChange`. -/
-theorem HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus {I : HopfIdeal k H}
-    (hI : HopfIdeal.IsMaximalTorus k H I) :
+omit [IsAlgClosed k] in
+/-- **A split torus which is a maximal torus geometrically is a chosen split maximal torus.** Let
+`I` cut out a split torus `T` of an affine group of finite type over a field `k`. If `T` is a
+maximal torus over one algebraically closed extension `Ω` of `k`, then `T` is the torus of
+a `SplitMaximalTorus` whose rank is the rank of the character lattice of `T`. Maximality on the
+other geometric fibres is `TauCeti.HopfIdeal.IsMaximalTorus.baseChange`. -/
+theorem HopfIdeal.exists_splitMaximalTorus_of_splitTorus {I : HopfIdeal k H} (Ω : Type u) [Field Ω]
+    [Algebra k Ω] [IsAlgClosed Ω]
+    (hT : splitTorusCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.quotient H I)))
+    (hI : HopfIdeal.IsMaximalTorus Ω (CommHopfAlgCat.baseChange (K := Ω) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := Ω) I)) :
     ∃ T : SplitMaximalTorus k H
         (Module.finrank ℤ (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H I))),
       T.definingIdeal = I := by
-  have hT := hI.torus
-  obtain ⟨s, ⟨q⟩⟩ :=
-    (splitTorusCommHopfAlgProperty_iff k _).mp (torusCommHopfAlgProperty.split k _ hT)
+  -- The torus is maximal over the algebraic closure of `k`, which embeds into `Ω`.
+  have hclosure : HopfIdeal.IsMaximalTorus (AlgebraicClosure k)
+      (CommHopfAlgCat.baseChange (K := AlgebraicClosure k) H)
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := AlgebraicClosure k) I) := by
+    let _ : Algebra (AlgebraicClosure k) Ω := (IsAlgClosed.lift (R := k)).toAlgebra
+    have : IsScalarTower k (AlgebraicClosure k) Ω := .of_algHom (IsAlgClosed.lift (R := k))
+    exact HopfIdeal.isMaximalTorus_of_baseChange (K := Ω) _ _ (Iso.refl _)
+      (torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal (H := .of k H) _ (hT.torus k _))
+      (HopfIdeal.map_id _)
+      ((HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff Ω).mpr hI)
+  obtain ⟨s, ⟨q⟩⟩ := (splitTorusCommHopfAlgProperty_iff k _).mp hT
   -- The rank of the character lattice of the quotient is the rank `s` of the splitting.
   let e : CommHopfAlgCat.quotient H I ≅ _ := ((ObjectProperty.ι _).mapIso q).symm
   have hs : Module.finrank ℤ
@@ -86,10 +102,25 @@ theorem HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus {I : HopfIdeal k H}
   refine ⟨⟨CommHopfAlgCat.mkQuotient H I ≫ e.hom, CommHopfAlgCat.mkQuotient_comp_hom_surjective e,
     fun K _ _ _ ↦ ?_⟩, HopfIdeal.ext fun x ↦ ?_⟩
   · rw [CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom]
-    exact hI.baseChange K
+    let _ : Algebra (AlgebraicClosure k) K := (IsAlgClosed.lift (R := k)).toAlgebra
+    have : IsScalarTower k (AlgebraicClosure k) K := .of_algHom (IsAlgClosed.lift (R := k))
+    exact (HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff K).mp
+      (hclosure.baseChange K)
   · rw [SplitMaximalTorus.mem_definingIdeal, ← HopfIdeal.mem_kerOfSurjective _
       (CommHopfAlgCat.mkQuotient_comp_hom_surjective e),
       CommHopfAlgCat.kerOfSurjective_mkQuotient_comp_hom]
+
+/-- **Every maximal torus over an algebraically closed field is a chosen split maximal torus.**
+If `I` cuts out a maximal torus `T` of an affine group of finite type over an algebraically
+closed field `k`, then `T` is the torus of a `SplitMaximalTorus` whose rank is the rank of the
+character lattice of `T`. -/
+theorem HopfIdeal.IsMaximalTorus.exists_splitMaximalTorus {I : HopfIdeal k H}
+    (hI : HopfIdeal.IsMaximalTorus k H I) :
+    ∃ T : SplitMaximalTorus k H
+        (Module.finrank ℤ (CommHopfAlgCat.additiveCharacterGroup (CommHopfAlgCat.quotient H I))),
+      T.definingIdeal = I :=
+  HopfIdeal.exists_splitMaximalTorus_of_splitTorus k
+    (torusCommHopfAlgProperty.split k _ hI.torus) (hI.baseChange k)
 
 omit [IsAlgClosed k] in
 /-- A chosen split maximal torus over a field is a maximal torus. -/

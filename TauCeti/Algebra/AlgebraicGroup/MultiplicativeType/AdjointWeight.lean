@@ -59,6 +59,10 @@ are the same closed immersion `T → G` and `ψ` is the identity of `G_K`.
   terms of the `K`-points of `G'`.
 * `BialgHom.IsConjugationEquiv.conj_toMulAut`: the automorphisms of the splitting field carry the
   isomorphisms induced by conjugation through `ψ` to those through the conjugates of `ψ`.
+* `BialgHom.characterRestriction_smul`: restriction to `T_K` is semilinear for the automorphisms of
+  the splitting field, which act on the characters of `T_K` and on the coefficients.
+* `BialgHom.toMulAut_mem_weylGroup`: an automorphism of the splitting field which fixes the
+  characters of a conjugate of `T_K` acts on the characters of `T_K` through the Weyl group.
 * `BialgHom.conj_toMulAut_mem_weylGroup`: the automorphisms of the splitting field normalize the
   Weyl group.
 
@@ -108,6 +112,17 @@ theorem characterRestriction_eq_iff {x : K ⊗[k] H}
         MonoidAlgebra.liftGroupLikeBialgHom y := by
   rw [← liftGroupLikeBialgHom_characterRestriction f hK,
     (GroupLike.liftGroupLikeBialgHom_injective K (K ⊗[k] A)).eq_iff]
+
+/-- Restriction to `T` along `T → G' → G` is restriction to `G'` followed by restriction to `T`. -/
+theorem characterRestriction_comp {H' : Type u} [CommRing H'] [HopfAlgebra k H']
+    (g : H' →ₐc[k] H) :
+    (f.comp g).characterRestriction hK =
+      (f.characterRestriction hK).comp (Bialgebra.TensorProduct.map (BialgHom.id K K) g) := by
+  refine BialgHom.ext fun x ↦ ?_
+  rw [characterRestriction_eq_iff, comp_apply, liftGroupLikeBialgHom_characterRestriction]
+  induction x using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | tmul a b => simp
 
 variable {f} in
 /-- If `T → G` is a closed immersion, then so is `D(X) = T_K → G_K`. -/
@@ -203,6 +218,34 @@ theorem smul_mem_nontrivialAdjointWeights_iff [Algebra.FiniteType k H] (σ : K �
     induction χ.val using TensorProduct.inductionOn with
     | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
     | tmul a b => simp
+
+/-- **Restriction to `T` in terms of characters is semilinear**: applying an automorphism `σ` of the
+splitting field to a function on `G_K` applies `σ` both to the characters of `T_K` and to the
+coefficients. -/
+theorem characterRestriction_smul (σ : K ≃ₐ[k] K) (x : K ⊗[k] H) :
+    f.characterRestriction hK (σ • x) =
+      MonoidAlgebra.domCongr K K
+        (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ)
+        (MonoidAlgebra.mapRingEquiv _ σ.toRingEquiv (f.characterRestriction hK x)) := by
+  -- Applying `σ` to characters and coefficients commutes with evaluation.
+  have hev (y : MonoidAlgebra K (GroupLike K (K ⊗[k] A))) :
+      MonoidAlgebra.liftGroupLikeBialgHom (MonoidAlgebra.domCongr K K
+          (MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ)
+          (MonoidAlgebra.mapRingEquiv _ σ.toRingEquiv y)) =
+        σ • MonoidAlgebra.liftGroupLikeBialgHom y := by
+    induction y using MonoidAlgebra.induction_linear with
+    | zero => rw [map_zero, map_zero, map_zero, ← ScalarAut.tensorProductMap_eq_smul, map_zero]
+    | add y z hy hz => simp only [map_add, ScalarAut.smul_add_tensor, hy, hz]
+    | single χ a =>
+      have hsmul (z : K ⊗[k] A) : σ a • σ • z = σ • a • z := by
+        induction z using TensorProduct.inductionOn with
+        | add y z hy hz => simp only [smul_add, ScalarAut.smul_add_tensor, hy, hz]
+        | tmul b c => simp [TensorProduct.smul_tmul']
+      simp [ScalarAut.val_smul, hsmul]
+  rw [characterRestriction_eq_iff, hev, liftGroupLikeBialgHom_characterRestriction]
+  induction x using TensorProduct.inductionOn with
+  | add y z hy hz => simp only [ScalarAut.smul_add_tensor, map_add, hy, hz]
+  | tmul b c => simp
 
 section Conjugation
 
@@ -304,6 +347,41 @@ theorem IsConjugationEquiv.conj_toMulAut (σ : K ≃ₐ[k] K)
     rw [CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
     exact (AlgHom.congr_fun h x).symm
 
+/-- **The automorphisms of the splitting field compose with the isomorphisms induced by conjugation
+to a split torus**: let `D(Y) → G_K` be a homomorphism whose coordinate map `ρ` commutes with the
+action of `σ`, where `σ` acts on the group algebra `K[Y]` through the coefficients, that is, fixes
+the characters in `Y`. If `w` is induced by conjugation from the characters of `T_K` to `Y`, then so
+is the composite of `w` with the inverse of the action of `σ` on the characters of `T_K`. -/
+theorem IsConjugationEquiv.toMulAut_symm_trans {Y : Type*} [CommGroup Y] {σ : K ≃ₐ[k] K}
+    {ρ : K ⊗[k] H →ₐc[K] MonoidAlgebra K Y}
+    (hρ : ∀ x, ρ (σ • x) = MonoidAlgebra.mapRingEquiv Y σ.toRingEquiv (ρ x))
+    {w : GroupLike K (K ⊗[k] A) ≃* Y}
+    (hw : (f.characterRestriction hK).IsConjugationEquiv ρ w) :
+    (f.characterRestriction hK).IsConjugationEquiv ρ
+      ((MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ).symm.trans w) := by
+  obtain ⟨g, hg⟩ := isConjugationEquiv_iff.mp hw
+  have hconj (x : K ⊗[k] H) : HopfAlgebra.pointConjugationAlgHom
+      ((SemilinearAut.standard H σ).toPointsAut g) (σ • x) =
+        σ • HopfAlgebra.pointConjugationAlgHom g x := by
+    have h := DFunLike.congr_fun (TauCeti.CommHopfAlgCat.scalarConj_innerConjugation
+      (H := .of k H) (G := .of k H) σ g (𝟙 _)) (σ • x)
+    rw [Category.comp_id, CommHopfAlgCat.hom_id_eq_bialgHom_id, AlgEquiv.scalarConj_bialgHom_id,
+      CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, id_comp, scalarConj_apply,
+      show σ⁻¹ • σ • x = x from inv_smul_smul σ x, ← coe_toAlgHom, ← coe_toAlgHom,
+      CommHopfAlgCat.innerConjugationIso_hom_toAlgHom,
+      CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at h
+    exact h.symm
+  refine isConjugationEquiv_iff.mpr
+    ⟨(SemilinearAut.standard H σ).toPointsAut g, AlgHom.ext fun x ↦ ?_⟩
+  obtain ⟨x, rfl⟩ : ∃ y : K ⊗[k] H, σ • y = x := ⟨σ⁻¹ • x, smul_inv_smul σ x⟩
+  have hgx := AlgHom.congr_fun hg x
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, coe_toAlgHom] at hgx ⊢
+  rw [hconj, hρ, hgx, characterRestriction_smul]
+  induction f.characterRestriction hK x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
+  | single χ a => simp
+
 end Conjugation
 
 section Weyl
@@ -341,6 +419,24 @@ theorem conj_toMulAut_mem_weylGroup (σ : K ≃ₐ[k] K) {w : MulAut (GroupLike 
   convert h using 1
   ext1 χ
   simp only [MulAut.mul_apply, MulAut.inv_def, MulEquiv.trans_apply]
+
+/-- **An automorphism of the splitting field which fixes the characters of a conjugate torus acts
+through the Weyl group**: let `D(Y) → G_K` be a homomorphism whose coordinate map `ρ` commutes with
+the action of `σ`, where `σ` acts on `K[Y]` through the coefficients. If conjugation by a `K`-point
+of `G` carries `D(Y)` to `T_K`, then `σ` acts on the characters of `T_K` as an element of the Weyl
+group. -/
+theorem toMulAut_mem_weylGroup {Y : Type*} [CommGroup Y] {σ : K ≃ₐ[k] K}
+    {ρ : K ⊗[k] H →ₐc[K] MonoidAlgebra K Y}
+    (hρ : ∀ x, ρ (σ • x) = MonoidAlgebra.mapRingEquiv Y σ.toRingEquiv (ρ x))
+    {w : GroupLike K (K ⊗[k] A) ≃* Y}
+    (hw : (f.characterRestriction hK).IsConjugationEquiv ρ w) :
+    MulDistribMulAction.toMulAut (K ≃ₐ[k] K) (GroupLike K (K ⊗[k] A)) σ ∈
+      weylGroup (f.characterRestriction hK) (characterRestriction_surjective hK hf) := by
+  rw [← isConjugationEquiv_self_iff]
+  convert hw.trans (hw.toMulAut_symm_trans hρ).symm using 1
+  ext1 χ
+  simp only [MulEquiv.trans_apply, MulEquiv.symm_trans_apply, MulEquiv.symm_symm,
+    MulEquiv.symm_apply_apply]
 
 end Weyl
 
