@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Prismatic.Prism
+import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.Prismatic.Bounded
 import TauCeti.RingTheory.Prismatic.Orientation
@@ -42,6 +43,8 @@ the prisms `(ℤ_[p], (p))` and `(W(k), (p))` are perfect, and they are bounded.
 * `TauCeti.Prism.isCrystalline_iff_exists_eq_crystalline`: the characterization.
 * `TauCeti.Prism.IsCrystalline.isAdicComplete`: the ring of a crystalline prism is classically
   `p`-adically complete, by `TauCeti.Prism.isAdicComplete_ideal`.
+* `TauCeti.Prism.IsCrystalline.not_isTransversal`: a crystalline prism on a nonzero ring is not
+  transversal.
 * `TauCeti.Prism.padicInt`: the prism `(ℤ_[p], (p))`, bounded and crystalline.
 * `TauCeti.Prism.wittVector`: the prism `(W(k), (p))`, bounded and crystalline.
 
@@ -113,6 +116,15 @@ theorem isAdicComplete : IsAdicComplete (Ideal.span {(p : B)}) B := by
 /-- **A crystalline prism is the crystalline prism of its ring.** -/
 theorem eq_crystalline : P = crystalline h.isRegular_natCast h.isDerivedComplete :=
   Prism.ext ((P.isCrystalline_iff.mp h).trans (crystalline_ideal _ _).symm)
+
+/-- A crystalline prism `(B, (p))` with `B` nonzero is not transversal: `p` vanishes on
+`B ⧸ (p)`, which is nonzero. -/
+theorem not_isTransversal [Nontrivial B] : ¬ P.IsTransversal := fun hP ↦ by
+  rw [isTransversal_iff_isSMulRegular, isSMulRegular_quotient_iff_mem_of_smul_mem] at hP
+  have h1 : (1 : B) ∈ P.ideal := hP 1 <| by
+    rw [P.isCrystalline_iff.mp h, smul_eq_mul, mul_one]
+    exact Ideal.mem_span_singleton_self _
+  exact (Ring.jacobson_lt_top B).ne ((Ideal.eq_top_iff_one _).mpr (P.ideal_le_jacobson h1))
 
 end IsCrystalline
 
