@@ -51,7 +51,9 @@ range of `R`.
 ## References
 
 * W. van der Kallen, *Homology stability for linear groups*, Invent. Math. 60 (1980), 269–295,
-  Theorem 4.8 for `P = Q = ∅`, and 4.6 for the passage to the limit.
+  Theorem 4.8 with `P = Q = ∅` (the comparison of `GL_n(R)` with `GL_∞(R)`), Theorem 4.11 (the
+  stabilization maps `GL_n(R) → GL_{n+1}(R)`, from which the comparison is deduced here), and §4.6,
+  where the homology of `GL_∞(R)` is identified with the limit of that of the `GL_n(R)`.
 -/
 
 public section

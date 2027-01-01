@@ -32,7 +32,7 @@ opens, hence on stalks.
 ## References
 
 * W. van der Kallen, *Homology stability for linear groups*, Invent. Math. 60 (1980), 269–295,
-  Theorem 4.8.
+  Theorem 4.8 with `P = Q = ∅` (the comparison of `GL_n(R)` with `GL_∞(R)` for a ring `R`).
 * H. Gillet and C. Soulé, *Filtrations on higher algebraic K-theory*, in *Algebraic K-theory*,
   Proc. Sympos. Pure Math. 67 (1999), 89–148, proof of Proposition 5.
 -/
