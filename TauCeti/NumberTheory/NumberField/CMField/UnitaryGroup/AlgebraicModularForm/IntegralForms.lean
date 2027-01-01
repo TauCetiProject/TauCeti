@@ -47,6 +47,8 @@ finite adelic group itself. The gauge needs no such action, so `j` need not be s
   through the conjugates of the embeddings of the CM type.
 * `TauCeti.CMType.GaugeLe.add`, `TauCeti.CMType.GaugeLe.smul`, `TauCeti.CMType.GaugeLe.sum`: gauge
   bounds are kept by sums, and scale by `‖j a‖` under multiplication by `a`.
+* `TauCeti.CMType.GaugeLe.smul_mem_integralFormsOfLevel`: scaling a form of gauge at most `c` by
+  `a` with `‖j a‖ * c ≤ 1` yields a gauge-integral form.
 * `TauCeti.CMType.gaugeLe_coind`, `TauCeti.CMType.gaugeLe_mul_of_mem_integralOn`: right translation
   by `k` carries a gauge bound at `d` to the same bound at `k * d`, and a gauge bound at `d * k` is
   the same bound at `d` for `k` integral at the induced primes.
@@ -331,6 +333,17 @@ theorem mem_integralFormsOfLevel {φ : (X).algebraicModularFormsOfLevel ρ K χ}
     φ ∈ Φ.integralFormsOfLevel μ e p j K χ ↔
       ∀ g, weylGauge (N := fun _ ↦ n) j μ e (padicComponents p σ) g (φ.val.val g).coords ≤ 1 := by
   simp [integralFormsOfLevel]
+
+variable {Φ μ e p j} in
+/-- Scaling a form of gauge at most `c` by a complex scalar `a` with `‖j a‖ * c ≤ 1` yields a
+gauge-integral form. -/
+theorem GaugeLe.smul_mem_integralFormsOfLevel {c : ℝ}
+    {φ : (X).algebraicModularFormsOfLevel ρ K χ} (hφ : Φ.GaugeLe μ e p j 1 c φ.val)
+    {a : ℂ} (ha : ‖j a‖ * c ≤ 1) :
+    a • φ ∈ Φ.integralFormsOfLevel μ e p j K χ := by
+  rw [mem_integralFormsOfLevel]
+  intro g
+  simpa only [mul_one, Submodule.coe_smul] using (gaugeLe_iff.mp ((hφ.smul a).mono ha)) g
 
 omit [IsUltrametricDist F] in
 variable {μ e} in

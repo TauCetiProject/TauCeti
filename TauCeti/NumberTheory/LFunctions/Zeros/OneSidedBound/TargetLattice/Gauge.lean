@@ -26,10 +26,15 @@ twist `ξ` is allowed at a prime when the norm of its modulus is prime to it.
 Using this gauge integrality, multiplying a form of gauge at most `p ^ (loss p - gain p)` by the
 rational inverse gain factor `D.inverseGainFactor loss` produces a gauge-integral form whenever
 `loss` is nonpositive outside `D.normalizationPrimes`. Applying this across all allowed twists
-gives gauge-based integrality of gain-normalized vectors and, via local colength witnesses on the
-integral ramified source forms and the codimension bound `dim 𝒮 ≤ 2 dim 𝒮_ram`, the logarithmic
-index bound `#t · dim 𝒮_ram · (2 · D.errorUnit)` for families drawn from finitely many normalized
-translates.
+gives gauge-based integrality of gain-normalized vectors. Writing `𝒮 = D.sourceForms`,
+`𝒮_ram = D.ramifiedSourceForms`, and `𝒮_int = D.integralRamifiedSourceForms`, this yields a
+conditional logarithmic index bound `#t · dim 𝒮_ram · (2 · D.errorUnit)` (via the codimension bound
+`dim 𝒮 ≤ 2 dim 𝒮_ram`) for any finite family drawn from finitely many gain-normalized translates
+`D.inverseGainFactor (fun p ↦ (err p.val : ℝ)) • f k '' 𝒮_int` (`k ∈ t`), assuming a loss
+`err : ℕ → ℝ≥0` that vanishes outside `D.normalizationPrimes` and has prime-log sums at most
+`D.errorUnit`, plus, for each `k ∈ t` and each prime-adic pair `ι`, a submodule of `𝒮_ram` of
+colength dividing `p ^ j` with `j ≤ err p · dim 𝒮` on which all allowed lifts satisfy the net-gain
+gauge bound.
 
 ## Main definitions
 
@@ -47,10 +52,13 @@ translates.
 * `TauCeti.OneSidedBound.AdmissibleData.inverseGainFactor_smul_mem_integralVectors_chainGaugeTargetLattice`:
   the same for membership in the integral vectors of `D.chainGaugeTargetLattice`.
 * `TauCeti.OneSidedBound.AdmissibleData.indexLe_of_mem_biUnion_image_inverseGainFactor_chainGaugeTargetLattice`:
-  index bound `#t · dim 𝒮_ram · (2 · D.errorUnit)` for a family drawn from finitely many
-  gain-normalized translates of integral ramified source forms.
+  conditional index bound `#t · dim 𝒮_ram · (2 · D.errorUnit)` for a family drawn from finitely
+  many gain-normalized translates of `𝒮_int`, assuming a loss `err` vanishing outside
+  `D.normalizationPrimes` with prime-log sums at most `D.errorUnit` and, at each pair, a submodule
+  of `𝒮_ram` of colength dividing `p ^ j` (`j ≤ err p · dim 𝒮`) on which all allowed lifts satisfy
+  the net-gain gauge bound.
 * `TauCeti.OneSidedBound.AdmissibleData.indexLe_of_mem_image_inverseGainFactor_chainGaugeTargetLattice`:
-  the single-translate specialization.
+  the single-translate specialization under the same hypotheses on `err` and the local submodules.
 
 ## Provenance
 
@@ -77,6 +85,22 @@ variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ} (D : AdmissibleData 
 local notation "E" => P.hostField (22 * D.e)
 local notation "Φ" => P.hostCMType (22 * D.e)
 local notation "Twists" => MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e)
+
+private theorem norm_iso_inverseGainFactor_mul_rpow_le_one (ι : PrimePadicIso)
+    (loss : Nat.Primes → ℝ)
+    (hloss : ι.primeIndex ∉ D.normalizationPrimes → loss ι.primeIndex ≤ 0) :
+    ‖ι.iso (D.inverseGainFactor loss : ℚ)‖ *
+      (ι.prime : ℝ) ^ (loss ι.primeIndex - D.primeGain ι.primeIndex) ≤ 1 := by
+  have hle := ι.norm_iso_inverseGainFactor_mul_rpow_le_one D.normalizationPrimes D.primeGain loss
+    fun hp ↦ by
+      rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes
+        fun hs ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr hs))]
+      exact hloss hp
+  have hdef : D.normalizationPrimes.inverseGainFactor D.primeGain loss =
+      D.inverseGainFactor loss := by
+    rw [D.normalizationPrimes_def]
+    exact (D.inverseGainFactor_def loss).symm
+  rwa [hdef] at hle
 
 section GaugeLattice
 
@@ -164,21 +188,8 @@ theorem inverseGainFactor_smul_mem_integralFormsOfLevel (ι : PrimePadicIso)
     (hφ : (Φ).GaugeLe μ e ι.prime ι.iso.toRingHom 1
       ((ι.prime : ℝ) ^ (loss ι.primeIndex - D.primeGain ι.primeIndex)) φ.val) :
     ((D.inverseGainFactor loss : ℚ) : ℂ) • φ ∈
-      (Φ).integralFormsOfLevel μ e ι.prime ι.iso.toRingHom K χ := by
-  rw [CMType.mem_integralFormsOfLevel]
-  have hsmul := hφ.smul ((D.inverseGainFactor loss : ℚ) : ℂ)
-  have hle := ι.norm_iso_inverseGainFactor_mul_rpow_le_one D.normalizationPrimes D.primeGain loss
-    fun hp ↦ by
-      rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes
-        fun hs ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr hs))]
-      exact hloss hp
-  have hdef : D.normalizationPrimes.inverseGainFactor D.primeGain loss =
-      D.inverseGainFactor loss := by
-    rw [D.normalizationPrimes_def]
-    exact (D.inverseGainFactor_def loss).symm
-  rw [hdef] at hle
-  intro g
-  simpa only [mul_one, Submodule.coe_smul] using (CMType.gaugeLe_iff.mp (hsmul.mono hle)) g
+      (Φ).integralFormsOfLevel μ e ι.prime ι.iso.toRingHom K χ :=
+  hφ.smul_mem_integralFormsOfLevel (D.norm_iso_inverseGainFactor_mul_rpow_le_one ι loss hloss)
 
 /-- If every allowed lift of `u` has Weyl gauge at most `p ^ (loss p - gain p)` at `ι`, then
 `D.inverseGainFactor loss • u` is an integral vector of `D.chainGaugeTargetLattice` at `ι`, provided
@@ -195,11 +206,9 @@ theorem inverseGainFactor_smul_mem_integralVectors_chainGaugeTargetLattice (ι :
     letI : ∀ ξ : Twists, InnerProductSpace ℂ Forms[ξ] :=
       fun ξ ↦ (X).levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
     ((D.inverseGainFactor loss : ℚ) : ℂ) • u ∈
-      (D.chainGaugeTargetLattice μ e blocks Θ).integralVectors ι := by
-  rw [D.mem_integralVectors_chainGaugeTargetLattice_iff μ e blocks Θ ι]
-  intro ξ hξ
-  rw [map_smul]
-  exact D.inverseGainFactor_smul_mem_integralFormsOfLevel μ e ι loss hloss (hu ξ hξ)
+      (D.chainGaugeTargetLattice μ e blocks Θ).integralVectors ι :=
+  (Φ).smul_mem_integralVectors_twistedLatticeOfIntegralForms μ e (D.chainLevel blocks)
+    (D.chainLevelChar blocks) Θ _ ι (D.norm_iso_inverseGainFactor_mul_rpow_le_one ι loss hloss) hu
 
 end GaugeLattice
 
@@ -235,12 +244,14 @@ local notation "Forms[" ξ "]" =>
   FramedHermitianSpace.algebraicModularFormsOfLevel X ρ
     (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
 
-/-- **Index bound for finitely many gain-normalized translates.** Suppose `err : ℕ → ℝ≥0` vanishes
-outside `D.normalizationPrimes` and has prime-log sums bounded by `D.errorUnit`. If for each
-translate `k ∈ t` and each prime-adic pair `ι` there is an `ι.integers`-submodule `S` of
-`D.ramifiedSourceForms` whose colength relative to `D.ramifiedSourceLatticeAt ι` divides
-`ι.prime ^ j` with `j ≤ err ι.prime · dim 𝒮`, such that all allowed lifts of `f k φ` for `φ ∈ S`
-satisfy the net-gain Weyl gauge bound, then any finite family drawn from the gain-normalized images
+/-- **Index bound for finitely many gain-normalized translates.** Let `𝒮 = D.sourceForms`,
+`𝒮_ram = D.ramifiedSourceForms`, and `𝒮_int = D.integralRamifiedSourceForms`. Suppose
+`err : ℕ → ℝ≥0` vanishes outside `D.normalizationPrimes` and has prime-log sums bounded by
+`D.errorUnit`, and write `c_B = D.inverseGainFactor (fun p ↦ (err p.val : ℝ))`. If for each
+translate `k ∈ t` and each prime-adic pair `ι` there is an `ι.integers`-submodule `S` of `𝒮_ram`
+whose colength relative to `D.ramifiedSourceLatticeAt ι` divides `ι.prime ^ j` with
+`j ≤ err ι.prime · dim 𝒮`, such that all allowed lifts of `f k φ` for `φ ∈ S` satisfy the net-gain
+Weyl gauge bound, then any finite family drawn from the gain-normalized images
 `c_B • f k '' 𝒮_int` (`k ∈ t`) has logarithmic index at most `#t · dim 𝒮_ram · (2 · D.errorUnit)`
 in `D.chainGaugeTargetLattice`. -/
 theorem indexLe_of_mem_biUnion_image_inverseGainFactor_chainGaugeTargetLattice
@@ -302,9 +313,12 @@ theorem indexLe_of_mem_biUnion_image_inverseGainFactor_chainGaugeTargetLattice
     (fun i ↦ by simpa only [Set.mem_iUnion, exists_prop] using hy i)
 
 /-- Single-translate specialization of
-`indexLe_of_mem_biUnion_image_inverseGainFactor_chainGaugeTargetLattice`: a finite family drawn
-from one gain-normalized image `c_B • f '' 𝒮_int` has logarithmic index at most
-`dim 𝒮_ram · (2 · D.errorUnit)` in `D.chainGaugeTargetLattice`. -/
+`indexLe_of_mem_biUnion_image_inverseGainFactor_chainGaugeTargetLattice`: under the same hypotheses
+on `err` and the local submodules, a finite family drawn from one gain-normalized image
+`c_B • f '' 𝒮_int`, with `c_B = D.inverseGainFactor (fun p ↦ (err p.val : ℝ))` and
+`𝒮_int = D.integralRamifiedSourceForms`, has logarithmic index at most
+`dim 𝒮_ram · (2 · D.errorUnit)` in `D.chainGaugeTargetLattice` (where
+`𝒮_ram = D.ramifiedSourceForms`). -/
 theorem indexLe_of_mem_image_inverseGainFactor_chainGaugeTargetLattice
     {I : Type*} [Fintype I] [DecidableEq I]
     (f : D.ramifiedSourceForms →ₗ[ℂ] U) (err : ℕ → ℝ≥0) {y : I → U}

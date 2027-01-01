@@ -42,6 +42,9 @@ form integral at the conjugate pair `ι.conj` and a form integral at `ι`.
   are the integral forms of its level and character.
 * `TauCeti.CMType.mem_integralVectors_twistedLatticeOfIntegralForms_iff`: a source vector is
   integral at a pair exactly when its lift is an integral form at every allowed level.
+* `TauCeti.CMType.smul_mem_integralVectors_twistedLatticeOfIntegralForms`: scaling a source vector
+  by `a` with `‖ι.iso a‖ * c ≤ 1` gives an integral vector whenever every allowed lift has gauge at
+  most `c`.
 * `TauCeti.CMType.twistedLatticeOfIntegralForms_normSqAt`: the conjugate squared norm is the sum
   over classes of the Gram norms of the conjugated Weyl coordinates.
 * `TauCeti.CMType.twistedLatticeOfIntegralForms_normSqAt_eq_weylLevelFormNormSqAt`: at a free
@@ -182,6 +185,23 @@ theorem mem_integralVectors_twistedLatticeOfIntegralForms_iff (ι : PrimePadicIs
         lift t u ∈ Φ.integralFormsOfLevel μ e ι.prime ι.iso.toRingHom (K t) (χ t) := by
   simp only [TwistedLattice.mem_integralVectors_iff, twistedLatticeOfIntegralForms_lift,
     mem_integral_twistedLatticeOfIntegralForms_iff, twistedLatticeOfIntegralForms_allowed]
+
+/-- Scaling a source vector `u` by `a` gives an integral vector of
+`Φ.twistedLatticeOfIntegralForms` at `ι` whenever every allowed lift of `u` has Weyl gauge at most
+`c` and `‖ι.iso a‖ * c ≤ 1`. -/
+theorem smul_mem_integralVectors_twistedLatticeOfIntegralForms (ι : PrimePadicIso) {c : ℝ}
+    {a : ℂ} (ha : ‖ι.iso a‖ * c ≤ 1) {u : U}
+    (hu : ∀ t, allowed t ι.primeIndex →
+      Φ.GaugeLe μ e ι.prime ι.iso.toRingHom 1 c (lift t u).val) :
+    letI : ∀ t, NormedAddCommGroup Forms[t] :=
+      fun t ↦ (X).levelClassNormedAddCommGroup ρ (K t) (χ t)
+    letI : ∀ t, InnerProductSpace ℂ Forms[t] :=
+      fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
+    a • u ∈ (Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed).integralVectors ι := by
+  rw [Φ.mem_integralVectors_twistedLatticeOfIntegralForms_iff μ e K χ lift allowed ι]
+  intro t ht
+  rw [map_smul]
+  exact (hu t ht).smul_mem_integralFormsOfLevel ha
 
 /-- The conjugate squared norm in the twisted lattice of integral forms is the sum over the classes
 of the Gram norms of the conjugated Weyl coordinates of the values of the distinguished lift. -/
