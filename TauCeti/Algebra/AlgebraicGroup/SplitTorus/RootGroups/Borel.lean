@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.TwoWeylCocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-import TauCeti.Algebra.AlgebraicGroup.Borel.Dynamic
+import TauCeti.Algebra.AlgebraicGroup.Borel.KillingForm
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Smooth
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Solvable
@@ -42,9 +42,8 @@ have the same Lie algebra, and `B = P(ψ)`.
 
 For reductive groups over fields of characteristic zero, without a choice of root groups, the Borel
 property of `P(ψ)` is
-`TauCeti.SplitMaximalTorus.isBorel_parabolicDefiningHopfIdeal_cocharacter`. Its proof uses the
-bracket of two opposite root vectors, which can vanish in characteristic two, and Cartier's theorem,
-which fails in characteristic `p`.
+`TauCeti.SplitMaximalTorus.isBorel_parabolicDefiningHopfIdeal_cocharacter`. Its proof uses that the
+Killing form pairs opposite weight spaces nondegenerately, which can fail in characteristic `p`.
 
 Coordinate rings reverse arrows: `B ≤ I` says that the subgroup cut out by `B` contains the one cut
 out by `I`.
