@@ -30,8 +30,8 @@ local ring has the dimension of `A`.
 
 * `AbelianVariety.TangentSpace A` is `T₀A`, the Zariski tangent space at the identity together
   with its `K`-vector-space structure;
-* `AbelianVariety.finrank_tangentSpace_eq_finrank_cotangentSpace` computes its dimension as the
-  dimension of `𝔪₀ / 𝔪₀²` over `κ(0)`;
+* `AbelianVariety.finrank_tangentSpace_eq_finrank_residueField_cotangentSpace` computes its
+  dimension as the dimension of `𝔪₀ / 𝔪₀²` over `κ(0)`;
 * `AbelianVariety.finrank_tangentSpace_eq_dim`: `dim_K T₀A = dim A`;
 * `AbelianVariety.dim_add_cancel`: `dim A` is finite, so it can be cancelled in sums;
 * `AbelianVariety.tangentSpaceEquivDual`: `T₀A` is the `K`-dual of `𝔪₀ / 𝔪₀²`;
@@ -189,7 +189,7 @@ lemma finrank_tangentSpace_eq_finrank_residueField_tangentSpace (A : AbelianVari
 
 /-- The dimension of the tangent space of an abelian variety over `K` is the dimension of the
 cotangent space `𝔪₀ / 𝔪₀²` over `κ(0)`. -/
-lemma finrank_tangentSpace_eq_finrank_cotangentSpace (A : AbelianVariety K) :
+lemma finrank_tangentSpace_eq_finrank_residueField_cotangentSpace (A : AbelianVariety K) :
     Module.finrank K A.TangentSpace =
       Module.finrank (IsLocalRing.ResidueField (A.toScheme.presheaf.stalk A.zeroPoint))
         (ZariskiCotangentSpace A.toScheme A.zeroPoint) := by
@@ -202,7 +202,7 @@ abelian variety. -/
 theorem finrank_tangentSpace_eq_dim (A : AbelianVariety K) :
     (Module.finrank K A.TangentSpace : WithBot ℕ∞) = A.dim := by
   have := isRegularLocalRing_stalk_of_smooth A.toOver.hom A.zeroPoint
-  rw [finrank_tangentSpace_eq_finrank_cotangentSpace,
+  rw [finrank_tangentSpace_eq_finrank_residueField_cotangentSpace,
     (IsRegularLocalRing.iff_finrank_cotangentSpace _).mp this,
     ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed A.toOver.hom
       A.isClosed_singleton_zeroPoint]

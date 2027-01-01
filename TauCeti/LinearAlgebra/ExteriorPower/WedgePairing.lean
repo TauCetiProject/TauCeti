@@ -17,7 +17,9 @@ import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 Inside the exterior algebra, the wedge product of exterior powers is the algebra product, and the
 wedge product of pure exterior products concatenates their vector families. Pairing
-`g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` expands along the last vector `v` (`pairingDual_ιMulti_wedge`). A
+`g₀ ∧ ⋯ ∧ gₙ` with `θ ∧ v` expands along the last vector `v` (`pairingDual_ιMulti_wedge`). Pairing
+`x ∧ y` with functionals of which the last ones vanish on the first factor is a product of pairings
+(`pairingDual_ιMulti_append_wedge_map`). A
 trivialisation in a specified top degree gives the wedge pairing by composing the wedge product
 with that trivialisation; the degree transports disappear after identifying the degree with the
 finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments.
@@ -126,6 +128,35 @@ theorem wedge_map_apply {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[
     wedge R N k l (exteriorPower.map k f x) (exteriorPower.map l f y) =
       exteriorPower.map (k + l) f (wedge R M k l x y) :=
   LinearMap.congr_fun₂ (wedge_map f) x y
+
+/-- **The pairing of a wedge product with adapted functionals.** Let `f : N → M` be linear, and let
+the functionals `ψ j` on `M` vanish on the image of `f`. For `x` in the image of `⋀ᵏ N` and any `y`,
+the pairing of `x ∧ y` with `φ₁ ∧ ⋯ ∧ φₖ ∧ ψ₁ ∧ ⋯ ∧ ψₗ` is the product of the pairings of `x` with
+`φ₁ ∧ ⋯ ∧ φₖ` and of `y` with `ψ₁ ∧ ⋯ ∧ ψₗ`. -/
+theorem pairingDual_ιMulti_append_wedge_map {N : Type*} [AddCommGroup N] [Module R N]
+    (f : N →ₗ[R] M) (φ : Fin k → Module.Dual R M) (ψ : Fin l → Module.Dual R M)
+    (h : ∀ j, ψ j ∘ₗ f = 0) (x : ⋀[R]^k N) (y : ⋀[R]^l M) :
+    pairingDual R M (k + l) (ιMulti R (k + l) (Fin.append φ ψ)) (wedge R M k l (map k f x) y) =
+      pairingDual R M k (ιMulti R k φ) (map k f x) * pairingDual R M l (ιMulti R l ψ) y := by
+  -- Both sides are bilinear in `x` and `y`, so these may be wedge products of vectors.
+  let L : ⋀[R]^k N →ₗ[R] ⋀[R]^l M →ₗ[R] R :=
+    ((wedge R M k l).compr₂ (pairingDual R M (k + l) (ιMulti R (k + l) (Fin.append φ ψ)))) ∘ₗ
+      map k f
+  let L' : ⋀[R]^k N →ₗ[R] ⋀[R]^l M →ₗ[R] R :=
+    (LinearMap.mul R R).compl₁₂ (pairingDual R M k (ιMulti R k φ) ∘ₗ map k f)
+      (pairingDual R M l (ιMulti R l ψ))
+  suffices L = L' from LinearMap.congr_fun₂ this x y
+  refine linearMap_ext (AlternatingMap.ext fun u ↦ linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
+  have h0 (i : Fin k) (j : Fin l) : ψ j (f (u i)) = 0 := LinearMap.congr_fun (h j) (u i)
+  -- The matrix of the values of the functionals is block triangular.
+  have hM : (Matrix.of fun i j ↦ Fin.append φ ψ j (Fin.append (f ∘ u) v i)).reindex
+      finSumFinEquiv.symm finSumFinEquiv.symm =
+        Matrix.fromBlocks (Matrix.of fun i j ↦ φ j (f (u i))) 0
+          (Matrix.of fun i j ↦ φ j (v i)) (Matrix.of fun i j ↦ ψ j (v i)) := by
+    ext (i | i) (j | j) <;> simp [h0]
+  have hd := congrArg Matrix.det hM
+  rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂] at hd
+  simpa [L, L', pairingDual_ιMulti_ιMulti, Function.comp_def] using hd
 
 /-- If `⋀ᵏ⁺ˡ M` vanishes, the wedge product of the images of `⋀ᵏ M` and `⋀ˡ M` under a linear map
 vanishes. -/
