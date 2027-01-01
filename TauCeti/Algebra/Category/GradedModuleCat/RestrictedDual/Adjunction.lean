@@ -41,13 +41,13 @@ def restrictedDualHomEquiv (M : GradedModuleCat.{max u v} 𝒜) (N : (GradedModu
   right_inv g := restrictedTranspose_restrictedTranspose d hd e he hB hA g
 
 /-- The forward map is transposition against the original variables. -/
-@[simp] theorem restrictedDualHomEquiv_apply (M : GradedModuleCat.{max u v} 𝒜)
+@[simp↓] theorem restrictedDualHomEquiv_apply (M : GradedModuleCat.{max u v} 𝒜)
     (N : (GradedModuleCat.{max u v} ℬ)ᵒᵖ) (f : Opposite.op (restrictedDual e he M) ⟶ N) :
     restrictedDualHomEquiv e he d hd hA hB M N f =
       restrictedTranspose e he d hd hA f.unop := (rfl)
 
 /-- The inverse map is transposition against the other coefficient action. -/
-@[simp] theorem restrictedDualHomEquiv_symm_apply (M : GradedModuleCat.{max u v} 𝒜)
+@[simp↓] theorem restrictedDualHomEquiv_symm_apply (M : GradedModuleCat.{max u v} 𝒜)
     (N : (GradedModuleCat.{max u v} ℬ)ᵒᵖ) (f : M ⟶ restrictedDual d hd N.unop) :
     (restrictedDualHomEquiv e he d hd hA hB M N).symm f =
       (restrictedTranspose d hd e he hB f).op := (rfl)
