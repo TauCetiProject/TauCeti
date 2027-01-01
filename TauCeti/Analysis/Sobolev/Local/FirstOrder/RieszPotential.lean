@@ -12,7 +12,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.LpNorm
 import TauCeti.Analysis.Sobolev.Mollification.Interior
 import TauCeti.Analysis.Sobolev.Poincare.Potential
-import TauCeti.MeasureTheory.Function.PreciseRepresentative.Continuity
 import TauCeti.MeasureTheory.Group.Convolution.Basic
 
 /-!
