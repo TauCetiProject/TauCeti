@@ -40,9 +40,10 @@ theorem forall_hasLineDerivAt_smul_iff (v : E) (c : ℝ) :
       (v := fun r : ℝ ↦ f (x + r • v)) (c := c) (s := 0) (t := t)
       (fun r _ ↦ (h (x + r • v)).hasDerivAt_add_smul.hasDerivWithinAt)
   · intro h x
-    change HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (c • f x) 0
-    rw [funext (h x)]
-    simpa using ((hasDerivAt_id' (0 : ℝ)).const_mul c).exp.smul_const (f x)
+    refine HasDerivAt.hasLineDerivAt_of_add_smul
+      (g := fun t : ℝ ↦ Real.exp (c * t) • f x) (c := 0) ?_ ?_
+    · simpa using ((hasDerivAt_id' (0 : ℝ)).const_mul c).exp.smul_const (f x)
+    · exact .of_forall fun t ↦ by simpa using h x t
 
 /-- A bounded subsequence on each forward ray rules out a nonzero eigenfunction of the
 line derivative with positive eigenvalue. -/
