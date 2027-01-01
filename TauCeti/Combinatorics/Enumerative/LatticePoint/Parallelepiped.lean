@@ -201,6 +201,45 @@ theorem mem_ratCombinations_iff_exists_nsmul (hI : I ⊆ Set.Ici 0) :
     simp_rw [div_mul_eq_mul_div, ← sum_div]
     rw [← this, mul_div_cancel_left₀ _ hn']
 
+section Rescaling
+
+variable {κ' : Type*} [Fintype κ'] {β : κ' → ι → ℕ}
+
+/-- Let `I` be closed under multiplication by positive rationals. If each member of `α` is a
+positive rational multiple of the corresponding member of `β` after reindexing by `e`, then every
+combination of `α` with coefficients in `I` is a combination of `β` with coefficients in `I`. -/
+theorem ratCombinations_subset_of_equiv_pos_smul (hI : ∀ x ∈ I, ∀ c : ℚ, 0 < c → x * c ∈ I)
+    (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    ratCombinations I α ⊆ ratCombinations I β := by
+  intro γ hγ
+  obtain ⟨b, hb, hγ⟩ := mem_ratCombinations.1 hγ
+  refine mem_ratCombinations.2 ⟨fun j => b (e.symm j) * q (e.symm j),
+    fun j => hI _ (hb _) _ (hq _), fun i => ?_⟩
+  rw [hγ i]
+  refine Fintype.sum_equiv e (fun k => b k * (α k i : ℚ))
+    (fun j => b (e.symm j) * q (e.symm j) * (β j i : ℚ)) fun k => ?_
+  have hk := congrFun (h k) i
+  simp only [Pi.smul_apply, smul_eq_mul] at hk
+  simp [hk, mul_assoc]
+
+/-- Let `I` be closed under multiplication by positive rationals. If each member of `α` is a
+positive rational multiple of the corresponding member of `β` after reindexing, then `α` and `β`
+have the same combinations with coefficients in `I`. -/
+theorem ratCombinations_eq_of_equiv_pos_smul (hI : ∀ x ∈ I, ∀ c : ℚ, 0 < c → x * c ∈ I)
+    (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    ratCombinations I α = ratCombinations I β := by
+  refine (ratCombinations_subset_of_equiv_pos_smul hI e hq h).antisymm
+    (ratCombinations_subset_of_equiv_pos_smul hI e.symm (q := fun j => (q (e.symm j))⁻¹)
+      (fun j => inv_pos.2 (hq _)) fun j => ?_)
+  funext i
+  have hj := congrFun (h (e.symm j)) i
+  simp only [Equiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul] at hj ⊢
+  rw [hj, ← mul_assoc, inv_mul_cancel₀ (hq _).ne', one_mul]
+
+end Rescaling
+
 /-! ### The simplicial monoid and its interior -/
 
 /-- The simplicial monoid `M(α)` of a finite family `α` of vectors of natural numbers: the vectors
@@ -280,6 +319,32 @@ theorem simplicialMonoid_le_iff {S : AddSubmonoid (ι → ℕ)} (hS : S.NSMulSat
     simplicialMonoid α ≤ S ↔ ∀ k, α k ∈ S := by
   simp only [simplicialMonoid, AddSubmonoid.nsmulSaturation_le_iff_le hS, AddSubmonoid.closure_le,
     Set.range_subset_iff, SetLike.mem_coe]
+
+section Rescaling
+
+variable {κ' : Type*} [Fintype κ'] {β : κ' → ι → ℕ}
+
+omit [Fintype κ] [Fintype κ'] in
+/-- A reindexed positive rational rescaling of a family has the same simplicial monoid. -/
+theorem simplicialMonoid_eq_of_equiv_pos_smul [Finite κ] (e : κ ≃ κ') {q : κ → ℚ}
+    (hq : ∀ k, 0 < q k) (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    simplicialMonoid α = simplicialMonoid β := by
+  have := Fintype.ofFinite κ
+  have : Fintype κ' := Fintype.ofEquiv κ e
+  refine SetLike.coe_injective ?_
+  rw [coe_simplicialMonoid, coe_simplicialMonoid]
+  exact ratCombinations_eq_of_equiv_pos_smul
+    (fun x hx c hc => Set.mem_Ici.2 (mul_nonneg (Set.mem_Ici.1 hx) hc.le)) e hq h
+
+/-- A reindexed positive rational rescaling of a family has the same interior. -/
+theorem simplicialInterior_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
+    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
+    simplicialInterior α = simplicialInterior β := by
+  rw [simplicialInterior_eq_ratCombinations, simplicialInterior_eq_ratCombinations]
+  exact ratCombinations_eq_of_equiv_pos_smul
+    (fun x hx c hc => Set.mem_Ioi.2 (mul_pos (Set.mem_Ioi.1 hx) hc)) e hq h
+
+end Rescaling
 
 /-! ### Half-open parallelepipeds -/
 
@@ -397,65 +462,6 @@ theorem bijOn_add_fundamentalParallelepipedBar
     fun _ hx _ hy => (sub_lt_self _ hy.1).trans_le hx.2)).bijOn_image
 
 /-! ### Generating functions -/
-
-section Rescaling
-
-variable {κ' : Type*} [Fintype κ'] {β : κ' → ι → ℕ}
-
-/-- Let `I` be closed under multiplication by positive rationals. If each member of `α` is a
-positive rational multiple of the corresponding member of `β` after reindexing by `e`, then every
-combination of `α` with coefficients in `I` is a combination of `β` with coefficients in `I`. -/
-theorem ratCombinations_subset_of_equiv_pos_smul (hI : ∀ x ∈ I, ∀ c : ℚ, 0 < c → x * c ∈ I)
-    (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
-    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
-    ratCombinations I α ⊆ ratCombinations I β := by
-  intro γ hγ
-  obtain ⟨b, hb, hγ⟩ := mem_ratCombinations.1 hγ
-  refine mem_ratCombinations.2 ⟨fun j => b (e.symm j) * q (e.symm j),
-    fun j => hI _ (hb _) _ (hq _), fun i => ?_⟩
-  rw [hγ i]
-  refine Fintype.sum_equiv e (fun k => b k * (α k i : ℚ))
-    (fun j => b (e.symm j) * q (e.symm j) * (β j i : ℚ)) fun k => ?_
-  have hk := congrFun (h k) i
-  simp only [Pi.smul_apply, smul_eq_mul] at hk
-  simp [hk, mul_assoc]
-
-/-- Let `I` be closed under multiplication by positive rationals. If each member of `α` is a
-positive rational multiple of the corresponding member of `β` after reindexing, then `α` and `β`
-have the same combinations with coefficients in `I`. -/
-theorem ratCombinations_eq_of_equiv_pos_smul (hI : ∀ x ∈ I, ∀ c : ℚ, 0 < c → x * c ∈ I)
-    (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
-    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
-    ratCombinations I α = ratCombinations I β := by
-  refine (ratCombinations_subset_of_equiv_pos_smul hI e hq h).antisymm
-    (ratCombinations_subset_of_equiv_pos_smul hI e.symm (q := fun j => (q (e.symm j))⁻¹)
-      (fun j => inv_pos.2 (hq _)) fun j => ?_)
-  funext i
-  have hj := congrFun (h (e.symm j)) i
-  simp only [Equiv.apply_symm_apply, Pi.smul_apply, smul_eq_mul] at hj ⊢
-  rw [hj, ← mul_assoc, inv_mul_cancel₀ (hq _).ne', one_mul]
-
-omit [Fintype κ] [Fintype κ'] in
-/-- A reindexed positive rational rescaling of a family has the same simplicial monoid. -/
-theorem simplicialMonoid_eq_of_equiv_pos_smul [Finite κ] (e : κ ≃ κ') {q : κ → ℚ}
-    (hq : ∀ k, 0 < q k) (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
-    simplicialMonoid α = simplicialMonoid β := by
-  have := Fintype.ofFinite κ
-  have : Fintype κ' := Fintype.ofEquiv κ e
-  refine SetLike.coe_injective ?_
-  rw [coe_simplicialMonoid, coe_simplicialMonoid]
-  exact ratCombinations_eq_of_equiv_pos_smul
-    (fun x hx c hc => Set.mem_Ici.2 (mul_nonneg (Set.mem_Ici.1 hx) hc.le)) e hq h
-
-/-- A reindexed positive rational rescaling of a family has the same interior. -/
-theorem simplicialInterior_eq_of_equiv_pos_smul (e : κ ≃ κ') {q : κ → ℚ} (hq : ∀ k, 0 < q k)
-    (h : ∀ k, (fun i => (α k i : ℚ)) = q k • fun i => (β (e k) i : ℚ)) :
-    simplicialInterior α = simplicialInterior β := by
-  rw [simplicialInterior_eq_ratCombinations, simplicialInterior_eq_ratCombinations]
-  exact ratCombinations_eq_of_equiv_pos_smul
-    (fun x hx c hc => Set.mem_Ioi.2 (mul_pos (Set.mem_Ioi.1 hx) hc)) e hq h
-
-end Rescaling
 
 section GenFun
 
