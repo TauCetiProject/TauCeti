@@ -226,9 +226,9 @@ theorem exists_frobeniusCover_equivalence_contAction {Ω : ι → Type u} [∀ i
     ⟨Iso.compFunctorToContActionResIso (pullbackFrobeniusCoverCompFiberIso ha hc i z ≪≫ γ i)
       θ.symm.toContinuousMonoidHom (ContinuousMonoidHom.proj i) fun τ U y ↦ ?_⟩⟩
   obtain ⟨σ, rfl⟩ := θ.surjective τ
-  rw [ContinuousMonoidHom.proj_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
+  simp only [ContinuousMonoidHom.proj_apply, ContinuousMulEquiv.coe_toContinuousMonoidHom,
     ContinuousMulEquiv.symm_apply_apply, hθ, Iso.trans_hom, NatTrans.comp_app,
-    FintypeCat.comp_apply, FintypeCat.comp_apply, ← autFrobeniusCoverFiberEquivPi_apply_smul,
-    Iso.conjAut_smul_hom_app]
+    FintypeCat.comp_apply]
+  rw [← autFrobeniusCoverFiberEquivPi_apply_smul, Iso.conjAut_smul_hom_app]
 
 end TauCeti.FiniteEtaleScheme

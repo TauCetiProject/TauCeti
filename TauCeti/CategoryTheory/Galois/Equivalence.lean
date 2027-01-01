@@ -45,8 +45,10 @@ arbitrary functors `F F' : C ⥤ FintypeCat`.
   `functorToContAction F ≅ functorToContAction F' ⋙ ContAction.res _ γ.continuousConjAut`, with
   components `γ.app X`.
 * `CategoryTheory.Iso.compFunctorToContActionResIso e ρ π h`: for a functor `P : D ⥤ C` and
-  `e : P ⋙ F ≅ F'` compatible with actions of a group `G` on the fibres of `F` and of `F'`, the
-  functor `P` as a functor on finite continuous `G`-sets.
+  `e : P ⋙ F ≅ F'` compatible with the actions of a group `G` on the fibres of `F` through `ρ` and
+  on those of `F'` through `π`, the natural isomorphism
+  `P ⋙ functorToContAction F ⋙ ContAction.res _ ρ ≅ functorToContAction F' ⋙ ContAction.res _ π`,
+  with components `e.app Y`.
 
 ## References
 
