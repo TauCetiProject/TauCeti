@@ -15,6 +15,7 @@ import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Integral
+import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
@@ -72,6 +73,10 @@ and a class with positive sign is determined by its residue.
   a nonzero integral ideal prime to `n` is its absolute norm modulo `n`, up to sign.
 * `TauCeti.GlobalNumberFields.two_mul_card_rayClassGroup_spanNat_rat`: for `n > 2`, the ray
   class group modulo `(n)` has order `φ(n) / 2`.
+* `TauCeti.GlobalNumberFields.unitsCongruenceSubgroup_spanNat_rat_eq_bot` and
+  `TauCeti.GlobalNumberFields.subsingleton_rayClassGroup_spanNat_rat`: for `n > 2` only the unit
+  `1` is congruent to one modulo `(n)`, and for `φ(n) ≤ 2` the ray class group modulo `(n)` is
+  trivial.
 * `TauCeti.GlobalNumberFields.mem_support_rat_iff`,
   `TauCeti.GlobalNumberFields.image_absNorm_support_rat`, and
   `TauCeti.GlobalNumberFields.isPrimeTo_span_natCast_support_iff`: finite prime support of
@@ -416,6 +421,36 @@ theorem two_mul_card_rayClassGroup_spanNat_rat [NeZero n] (h2 : 2 < n) :
     2 * Nat.card (RayClassGroup (Modulus.spanNat ℚ n)) = n.totient := by
   rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv,
     ZMod.two_mul_card_units_quotient_zpowers_neg_one h2]
+
+/-- **No unit of `ℤ` other than `1` is congruent to one modulo `(n)`** once `n > 2`: the other
+unit `-1` would force `n ∣ 2`. -/
+theorem unitsCongruenceSubgroup_spanNat_rat_eq_bot [NeZero n] (h2 : 2 < n) :
+    unitsCongruenceSubgroup (Modulus.spanNat ℚ n) = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).mpr fun u hu ↦ ?_
+  rw [mem_unitsCongruenceSubgroup_spanNat_iff] at hu
+  rcases Rat.RingOfIntegers.isUnit_iff.mp u.isUnit with h | h
+  · exact Units.ext (RingOfIntegers.ext h)
+  · -- `u = -1`, so `n ∣ -2`.
+    have hu' : (n : 𝓞 ℚ) ∣ ((2 : ℕ) : 𝓞 ℚ) := by
+      rw [← dvd_neg]
+      convert hu using 1
+      exact RingOfIntegers.ext (by simp [h, map_ofNat]; norm_num)
+    have := Nat.le_of_dvd two_pos (RingOfIntegers.natCast_dvd_natCast.mp hu')
+    omega
+
+/-- **The ray class group of `ℚ` modulo `(n)` is trivial when `φ(n) ≤ 2`**, that is for
+`n ∈ {1, 2, 3, 4, 6}`: it is `(ZMod n)ˣ ⧸ {±1}`, and `(ZMod n)ˣ ⊆ {±1}`. -/
+theorem subsingleton_rayClassGroup_spanNat_rat [NeZero n] (h : n.totient ≤ 2) :
+    Subsingleton (RayClassGroup (Modulus.spanNat ℚ n)) := by
+  rw [← Finite.card_le_one_iff_subsingleton]
+  rcases le_or_gt n 2 with h2 | h2
+  · -- For `n ≤ 2` already `(ZMod n)ˣ` is trivial.
+    rw [Nat.card_congr (ratSpanNatEquivZMod n).toEquiv]
+    refine (Nat.card_le_card_of_surjective _ QuotientGroup.mk_surjective).trans ?_
+    rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
+    interval_cases n <;> simp_all
+  · have := two_mul_card_rayClassGroup_spanNat_rat h2
+    omega
 
 /-- The finite part of `ratModulus n hn` has absolute norm `n`. -/
 -- Not a `simp` lemma: `ratModulus_finitePart` and `Ideal.absNorm_span_singleton` rewrite the LHS.

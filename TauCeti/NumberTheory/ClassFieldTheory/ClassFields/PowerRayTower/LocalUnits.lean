@@ -120,6 +120,13 @@ theorem ker_restrictNormalHom_le_range_localUnitsToRayTower :
   refine Subgroup.mem_map.mpr ⟨_, MonoidHom.mem_range.mpr ⟨u⁻¹, rfl⟩, ?_⟩
   simp only [map_inv, restrictNormalHom_localUnitsToRayTower_eq_rayClassArtinEquiv, hu, inv_inv, hc]
 
+/-- When the ray class group of the base modulus is trivial, every automorphism of the tower is the
+image of a local unit. -/
+theorem surjective_localUnitsToRayTower [Subsingleton (RayClassGroup 𝔣)] :
+    Function.Surjective (localUnitsToRayTower p 𝔣) := by
+  have : Subsingleton Gal(rayClassField 𝔣/K) := (rayClassArtinEquiv 𝔣).symm.toEquiv.subsingleton
+  exact fun σ ↦ ker_restrictNormalHom_le_range_localUnitsToRayTower p 𝔣 (Subsingleton.elim _ _)
+
 /-- The closure of the diagonal congruence units acts trivially for every base modulus. -/
 theorem topologicalClosure_map_diagonal_le_ker_localUnitsToRayTower :
     ((unitsCongruenceSubgroup 𝔣).map (diagonal (𝓞 K) K p)).topologicalClosure ≤
