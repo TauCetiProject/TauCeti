@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MilnorK.Galois
 public import TauCeti.RingTheory.MilnorK.Transfer.Tower
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.RingTheory.Polynomial.QInteger
 
 /-!
@@ -77,7 +78,6 @@ theorem exists_degreeMap_algebraMap_towerTransfer_eq_sub_one_pow_add {p : ℕ} (
     (h : adjoin F {b | b ∈ l} = ⊤) (n : ℕ) (x : degree E n) :
     ∃ w : degree E n, degreeMap (algebraMap F E) n (towerTransfer h n x) =
       ((degreeRepresentation F E n σ - 1) ^ (p - 1)) x + p • w := by
-  classical
   have := Fact.mk hp
   have ho : orderOf σ = p := (AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hσ).trans hdeg
   obtain ⟨w, hw⟩ := exists_qInteger_eq_natCast_mul_add_sub_one_pow (p := p)
@@ -85,9 +85,8 @@ theorem exists_degreeMap_algebraMap_towerTransfer_eq_sub_one_pow_add {p : ℕ} (
   refine ⟨(1 + (degreeRepresentation F E n σ - 1) * w) x, ?_⟩
   have hsum : ∑ τ : E ≃ₐ[F] E, degreeMap (τ : E →+* E) n x =
       QCrys.qInteger (degreeRepresentation F E n σ) p x := by
-    rw [QCrys.qInteger_eq_sum, LinearMap.sum_apply, ← IsCyclic.image_range_orderOf hσ,
-      Finset.sum_image fun i hi j hj hij ↦ pow_injOn_Iio_orderOf (by simpa using hi)
-        (by simpa using hj) hij, ho]
+    rw [QCrys.qInteger_eq_sum, LinearMap.sum_apply,
+      ← sum_range_orderOf_eq_sum σ hσ fun τ ↦ degreeMap (τ : E →+* E) n x, ho]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [← map_pow, degreeRepresentation_apply]
   rw [degreeMap_algebraMap_towerTransfer_eq_sum, hsum, hw, LinearMap.add_apply, add_comm]
   simp
