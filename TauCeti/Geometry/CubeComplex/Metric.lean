@@ -9,6 +9,7 @@ public import TauCeti.Geometry.CubeComplex.Basic
 public import TauCeti.Topology.MetricSpace.Gluing.StringDist
 import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Geometry.CubeComplex.FaceIsometry
 
 /-!
 # The ℓ² and ℓ¹ string pseudometrics of a cube complex
@@ -36,6 +37,8 @@ both topologies are coarser than the weak topology. To keep the weak topology on
 
 * `TauCeti.CubeComplex.ell2Dist_le_ell1Dist` and
   `TauCeti.CubeComplex.ell1Dist_le_sqrt_mul_ell2Dist`: the inequalities `d₂ ≤ d₁ ≤ √n * d₂`.
+* `IsometryEquiv.cubeEll1Dist_eq`: isometric equivalences between faces of cubes for the Euclidean
+  distance preserve the `ℓ¹` distance.
 * `TauCeti.CubeComplex.continuous_toEll2Space`, `TauCeti.CubeComplex.continuous_toEll1Space`: the
   identity from the weak topology to each metric topology is continuous.
 * `TauCeti.CubeComplex.ell2Dist_disjointCubes`, `TauCeti.CubeComplex.ell1Dist_disjointCubes`: with
@@ -113,23 +116,60 @@ theorem cubeEll1Dist_le_sqrt_mul_edist (a b : unitCube k) :
   simpa only [PiLp.sub_apply, Real.norm_eq_abs, Fintype.card_fin] using
     PiLp.sum_norm_le_sqrt_card_mul_norm (a.val - b.val)
 
+/-- The `ℓ¹` distance of two vertices of a cube is the number of coordinates in which they
+differ. -/
+@[simp]
+theorem cubeEll1Dist_cubeVertex (v w : Fin k → Bool) :
+    cubeEll1Dist (cubeVertex v) (cubeVertex w) = hammingDist v w := by
+  have h (i : Fin k) : edist ((cubeVertex v).val i) ((cubeVertex w).val i) =
+      if v i ≠ w i then 1 else 0 := by
+    cases hv : v i <;> cases hw : w i <;> simp [hv, hw, edist_dist]
+  rw [cubeEll1Dist_eq_sum, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_boole, hammingDist]
+
+/-- The projection of a vertex `v` of the cube onto a face, which replaces the fixed coordinates of
+the face in `v`, lies on an `ℓ¹`-shortest route from `v` to any point `a` of the face. In particular
+no point of the face is nearer to `v` than the projection for the `ℓ¹` distance. -/
+theorem hammingDist_getD_add_cubeEll1Dist {f : Fin k → Option Bool} {a : unitCube k}
+    (ha : a ∈ cubeFace f) (v : Fin k → Bool) :
+    hammingDist v (fun l ↦ (f l).getD (v l)) +
+      cubeEll1Dist (cubeVertex fun l ↦ (f l).getD (v l)) a = cubeEll1Dist (cubeVertex v) a := by
+  rw [← cubeEll1Dist_cubeVertex]
+  simp only [cubeEll1Dist_eq_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rcases hl : f l with - | c
+  · simp [hl]
+  · simp [hl, mem_cubeFace.1 ha l c hl]
+
 /-- Opposite vertices of `[0,1]^k` are at `ℓ¹` distance `k`. -/
 theorem cubeEll1Dist_cubeVertex_not (v : Fin k → Bool) :
     cubeEll1Dist (cubeVertex v) (cubeVertex fun i ↦ !v i) = k := by
-  have h (i : Fin k) : edist ((cubeVertex v).val i) ((cubeVertex fun i ↦ !v i).val i) = 1 := by
-    cases hv : v i <;> simp [hv, edist_dist]
-  simp only [cubeEll1Dist_eq_sum, h]
-  simp
+  simp [hammingDist]
 
 /-- Opposite vertices of `[0,1]^k` are at Euclidean distance `√k`, so the factor `√k` in
 `TauCeti.CubeComplex.cubeEll1Dist_le_sqrt_mul_edist` is optimal. -/
 theorem edist_cubeVertex_not (v : Fin k → Bool) :
     edist (cubeVertex v) (cubeVertex fun i ↦ !v i) = ENNReal.ofReal √k := by
-  have h (i : Fin k) : dist ((cubeVertex v).val i) ((cubeVertex fun i ↦ !v i).val i) = 1 := by
-    cases hv : v i <;> simp [hv]
-  rw [edist_dist, Subtype.dist_eq, EuclideanSpace.dist_eq]
-  simp only [h]
-  simp
+  rw [edist_dist, ← Real.sqrt_sq dist_nonneg, dist_sq_cubeVertex]
+  simp [hammingDist]
+
+/-- An isometric equivalence between faces of cubes for the Euclidean distance preserves the `ℓ¹`
+distance. -/
+theorem _root_.IsometryEquiv.cubeEll1Dist_eq {m : ℕ} {f : Fin k → Option Bool}
+    {g : Fin m → Option Bool} (h : cubeFace f ≃ᵢ cubeFace g) (a b : cubeFace f) :
+    cubeEll1Dist (h a).val (h b).val = cubeEll1Dist a.val b.val := by
+  -- Only the free coordinates contribute to the `ℓ¹` distance of two points of a face.
+  have key {n : ℕ} {e : Fin n → Option Bool} (x y : cubeFace e) : cubeEll1Dist x.val y.val =
+      ∑ i : {i // e i = none}, edist (x.val.val i) (y.val.val i) := by
+    rw [cubeEll1Dist_eq_sum]
+    refine (Fintype.sum_of_injective _ Subtype.val_injective _ _ (fun i hi ↦ ?_)
+      fun _ ↦ rfl).symm
+    obtain ⟨c, hc⟩ := Option.ne_none_iff_exists'.1 fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
+    rw [mem_cubeFace.1 x.property i c hc, mem_cubeFace.1 y.property i c hc, edist_self]
+  obtain ⟨e, s, he⟩ := h.exists_freeCoords_equiv
+  rw [key, key, ← e.sum_comp]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [he, he]
+  cases s l <;> simp
 
 private theorem cubeEll1Dist_convexSegment_le (a b : unitCube k) (s t : I) :
     cubeEll1Dist ((unitCube k).convexSegment (convex_unitCube k) a b s)
