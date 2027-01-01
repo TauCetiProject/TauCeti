@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 public import TauCeti.Algebra.TensorProduct.Galois
 public import TauCeti.Algebra.Coalgebra.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
@@ -32,6 +33,8 @@ Neither finite type nor commutativity of the bialgebras is required.
 * `BialgHom.map_galoisDescend`: scalar extension recovers the original morphism.
 * `BialgHom.galoisDescend_id`, `BialgHom.galoisDescend_comp`: descent is functorial.
 * `BialgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
+* `BialgHom.exists_map_eq_iff_scalarConj_eq`: descent along a single automorphism, for a flat
+  target.
 * `BialgEquiv.galoisDescend`: descent of an equivariant bialgebra isomorphism.
 * `BialgEquiv.map_galoisDescend`: scalar extension recovers the original isomorphism.
 * `BialgEquiv.galoisDescend_symm`: descent commutes with inverses.
@@ -46,6 +49,36 @@ public section
 open scoped TensorProduct
 
 namespace BialgHom
+
+section Automorphism
+
+variable {k L A B : Type*} [CommRing k] [CommRing L] [Algebra k L] [FaithfulSMul k L]
+variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B] [Module.Flat k B]
+
+/-- **Descent of bialgebra morphisms along one automorphism.** If the scalars fixed by the
+automorphism `σ` of `L` come from `k`, for instance if `k` is the fixed field of `σ`, a morphism
+between scalar extensions to `L` is defined over `k` exactly when it is fixed by scalar conjugation
+by `σ`. The extension `L / k` need not be algebraic. -/
+theorem exists_map_eq_iff_scalarConj_eq {σ : L ≃ₐ[k] L}
+    (hσ : {x | σ x = x} = Set.range (algebraMap k L)) {F : L ⊗[k] A →ₐc[L] L ⊗[k] B} :
+    (∃ f : A →ₐc[k] B, Bialgebra.TensorProduct.map (BialgHom.id L L) f = F) ↔
+      F.scalarConj σ = F := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact scalarConj_baseChange σ f
+  intro hF
+  -- The element `F (1 ⊗ a)` is fixed by `σ`, hence of the form `1 ⊗ b`.
+  obtain ⟨f, hf⟩ := AlgHom.exists_forall_one_tmul_eq
+    ((F.toAlgHom.restrictScalars k).comp Algebra.TensorProduct.includeRight) fun a ↦
+      (TauCeti.GaloisDescent.tensorProduct_smul_eq_self_iff_exists_one_tmul_eq hσ _).mp <| by
+        have h := DFunLike.congr_fun hF (1 ⊗ₜ a)
+        rwa [scalarConj_one_tmul] at h
+  have hf' (a : A) : F (1 ⊗ₜ a) = 1 ⊗ₜ f a := (hf a).symm
+  refine ⟨.ofBaseChange (FaithfulSMul.algebraMap_injective k L) f F hf',
+    coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun a ↦ ?_))⟩
+  simp [hf']
+
+end Automorphism
 
 variable {k L A B : Type*} [CommRing k] [CommRing L] [Algebra k L] [FaithfulSMul k L]
 variable [Semiring A] [Semiring B] [Bialgebra k A] [Bialgebra k B] [Module.Free k B]
