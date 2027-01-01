@@ -8,16 +8,18 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.LinearAlgebra.Matrix.Nonsingular
 public import Mathlib.LinearAlgebra.SymplecticGroup
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 
 /-!
 # Linear independence from the Gram matrix of a bilinear form
 
 A finite family `c` of vectors is linearly independent as soon as its Gram matrix
-`G x y = B (c x) (c y)` with respect to a bilinear form `B` is nonsingular: the rows of `G` are
-the images of the `c x` under the linear map `m ↦ (y ↦ B m (c y))`, and the rows of a nonsingular
-matrix are linearly independent (`Matrix.Nonsingular.linearIndependent_row`). Over a commutative
-ring a matrix is nonsingular exactly when its determinant is a non-zero-divisor
-(`Matrix.nonsingular_iff_det_mem_nonZeroDivisors`), which gives the determinant criteria below.
+`G x y = B (c x) (c y)` with respect to a bilinear form `B` is nonsingular. This is the case
+`f x = B (c x)` of the general criterion `LinearIndependent.of_nonsingular`: a family whose square
+matrix of values `f x (c y)` under a family of linear functionals is nonsingular is linearly
+independent. Over a commutative ring a matrix is nonsingular exactly when its determinant is a
+non-zero-divisor (`Matrix.nonsingular_iff_det_mem_nonZeroDivisors`), which gives the determinant
+criteria below.
 
 ## Main results
 
@@ -52,8 +54,7 @@ variable [CommSemiring R] [IsCancelAdd R] [Module R M]
 independent. -/
 theorem linearIndependent_of_nonsingular (B : BilinForm R M) {c : ι → M}
     (h : (Matrix.of fun x y => B (c x) (c y)).Nonsingular) : LinearIndependent R c :=
-  -- The map `m ↦ (y ↦ B m (c y))` sends `c x` to row `x` of the Gram matrix, by definition.
-  .of_comp (LinearMap.pi fun y => B.flip (c y)) h.linearIndependent_row
+  LinearIndependent.of_nonsingular (fun x ↦ B (c x)) h
 
 end CommSemiring
 
@@ -74,8 +75,7 @@ theorem linearIndependent_of_det_mem_nonZeroDivisors (B : BilinForm R M) {v : ι
 linearly independent. -/
 theorem linearIndependent_of_det_ne_zero [NoZeroDivisors R] (B : BilinForm R M) {c : ι → M}
     (h : (Matrix.of fun x y => B (c x) (c y)).det ≠ 0) : LinearIndependent R c :=
-  B.linearIndependent_of_det_mem_nonZeroDivisors (fun _ _ => by simp)
-    (mem_nonZeroDivisors_of_ne_zero h)
+  LinearIndependent.of_det_ne_zero (fun x ↦ B (c x)) h
 
 /-- If the Gram matrix of a finite family `v` is `a` times a matrix of unit determinant, with `a` a
 non-zero-divisor, then `v` is linearly independent. -/
