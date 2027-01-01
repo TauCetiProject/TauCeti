@@ -44,12 +44,13 @@ centralizer in `G` of its regular cocharacters. There is no condition on the cha
 * `leviDefiningHopfIdeal_cocharacter_baseChange_eq_definingIdeal`, in the namespace
   `TauCeti.SplitMaximalTorus.RootGroups`: in a connected fibre `G_k` the torus is the centralizer of
   its regular cocharacters.
-* `TauCeti.SplitMaximalTorus.RootGroups.levi_cocharacter_eq_range_of_forall_pairing_ne_zero`: the
-  same for the points over `k`.
-* `TauCeti.SplitMaximalTorus.RootGroups.mem_range_mapDomain_of_forall_commute`: if `k` is infinite,
-  then the torus is its own centralizer on the points over `k`.
-* `TauCeti.SplitMaximalTorus.RootGroups.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: the
-  same for a connected group over a field.
+* `TauCeti.SplitMaximalTorus.RootGroups.levi_cocharacter_eq_range_of_forall_pairing_ne_zero`: if
+  `G_k` is connected, then the centralizer of a regular cocharacter in `G(k)` is `T(k)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.mem_range_mapDomain_of_forall_commute`: if `G_k` is
+  connected and `k` is infinite, then `T(k)` is its own centralizer in `G(k)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: if
+  `G` is a connected group of finite type over a field, then `T` is the centralizer in `G` of its
+  regular cocharacters.
 
 ## References
 
