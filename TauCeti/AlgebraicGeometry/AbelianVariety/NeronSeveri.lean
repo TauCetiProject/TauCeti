@@ -103,13 +103,8 @@ theorem mem_picZero_iff_forall_pullback_mulLeft [IsAlgClosed K] (A : AbelianVari
 
 /-- **Classes in `Pic⁰(A)` are antisymmetric**: `[-1]^* c = c⁻¹` for `c ∈ Pic⁰(A)`. -/
 theorem pullback_inv_left_of_mem_picZero {A : AbelianVariety K} {c : LineBundleClass A.toScheme}
-    (hc : c ∈ A.picZero) : LineBundleClass.pullback ι[A.toOver].left c = c⁻¹ := by
-  have : Subsingleton (LineBundleClass (𝟙_ (Over (Spec (.of K)))).left) :=
-    inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of K))))
-  have h := GroupScheme.pullback_zpow_id_of_mem_ker_mumfordClass hc (-1)
-  rwa [zpow_neg_one, ← GrpObj.inv_eq_inv, Subsingleton.elim
-    (LineBundleClass.pullback η[A.toOver].left c) 1, LineBundleClass.pullback_one, one_zpow,
-    _root_.mul_one, zpow_neg_one] at h
+    (hc : c ∈ A.picZero) : LineBundleClass.pullback ι[A.toOver].left c = c⁻¹ :=
+  GroupScheme.pullback_inv_left_of_mem_ker_mumfordClass hc
 
 /-- The **Néron–Severi group** `Pic(A) / Pic⁰(A)` of an abelian variety `A`. -/
 noncomputable abbrev NeronSeveri (A : AbelianVariety K) : Type (u + 1) :=

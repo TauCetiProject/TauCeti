@@ -46,6 +46,8 @@ form* `h^NT_c(P + Q) - h^NT_c(P) - h^NT_c(Q)` is biadditive, for every `c`. Henc
 
 * B. Conrad, *Chow's K/k-image and K/k-trace, and the Lang–Néron theorem*, Enseign. Math. 52
   (2006), §9.
+* Z. Gao, T. Ge, L. Kühne, *The uniform Mordell–Lang conjecture*, Lemma 2.3 (symmetric ample line
+  bundles with the same Chern class have the same Néron–Tate height).
 -/
 
 public section

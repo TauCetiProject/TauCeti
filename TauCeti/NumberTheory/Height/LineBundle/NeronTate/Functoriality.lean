@@ -34,6 +34,8 @@ is invariant under the automorphisms of `Ω` over the base field `K`.
 
 * B. Conrad, *Chow's K/k-image and K/k-trace, and the Lang–Néron theorem*, Enseign. Math. 52
   (2006), §9.
+* Z. Gao, T. Ge, L. Kühne, *The uniform Mordell–Lang conjecture*, equation (2.3) in the proof of
+  Lemma 2.3 (pullback along a translation).
 -/
 
 public section
