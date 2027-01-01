@@ -37,6 +37,7 @@ identification is not proved here.
 * `TauCeti.RamifiedWittVector.intervalRingExtend`: the extension to interval rings of a contractive
   map of bounded vectors.
 * `TauCeti.RamifiedWittVector.intervalRingRestrict`: restriction to a subinterval.
+* `TauCeti.RamifiedWittVector.intervalRingComm`: the isomorphism of `B_[r,s]` with `B_[s,r]`.
 * `TauCeti.RamifiedWittVector.intervalRingFrobenius`,
   `TauCeti.RamifiedWittVector.intervalRingFrobeniusEquiv`: the Frobenius `B_[q r, q s] → B_[r,s]`.
 * `TauCeti.RamifiedWittVector.intervalRingMap`: functoriality in the coefficient algebra.
@@ -417,6 +418,51 @@ theorem intervalRingRestrict_intervalRingRestrict (h₁' : r' ≤ r'') (h₁₂'
     (fun x ↦ by simp) x
 
 end Restrict
+
+/-! ### Exchange of the exponents -/
+
+section Comm
+
+/-- **The ring `B_[r,s]` is symmetric in `r` and `s`**: the isomorphism `B_[r,s] ≃ B_[s,r]` which is
+the identity on bounded vectors. -/
+noncomputable def intervalRingComm : B ≃ₐ[O] IntervalRing hpow hπ hc hs hr :=
+  have h (x : Wᵇ) := max_comm (gaussNorm f c s (x : W A)) (gaussNorm f c r (x : W A))
+  let i : B →ₗᵢ[O] IntervalRing hpow hπ hc hs hr :=
+    ⟨(intervalRingExtend hpow hπ hc hr hs hpow hπ hs hr (.id O Wᵇ) fun x ↦ (h x).le).toLinearMap,
+      norm_intervalRingExtend h⟩
+  .ofBijective (intervalRingExtend hpow hπ hc hr hs hpow hπ hs hr (.id O Wᵇ) fun x ↦ (h x).le)
+    ⟨i.injective, i.surjective_of_denseRange <| denseRange_intervalRingExtend _ fun x ↦
+      ⟨0, x, by simp⟩⟩
+
+variable {hpow hπ hc hr hs}
+
+@[simp]
+theorem intervalRingComm_algebraMap (x : Wᵇ) :
+    intervalRingComm hpow hπ hc hr hs (algebraMap Wᵇ B x) = algebraMap Wᵇ _ x :=
+  intervalRingExtend_algebraMap _ x
+
+/-- The isomorphism `B_[r,s] ≃ B_[s,r]` is isometric. -/
+@[simp]
+theorem norm_intervalRingComm (x : B) : ‖intervalRingComm hpow hπ hc hr hs x‖ = ‖x‖ :=
+  norm_intervalRingExtend (fun _ ↦ max_comm _ _) x
+
+@[fun_prop]
+theorem continuous_intervalRingComm : Continuous (intervalRingComm hpow hπ hc hr hs) :=
+  (AddMonoidHomClass.isometry_of_norm _ norm_intervalRingComm).continuous
+
+@[simp]
+theorem intervalRingComm_intervalRingComm (x : B) :
+    intervalRingComm hpow hπ hc hs hr (intervalRingComm hpow hπ hc hr hs x) = x :=
+  apply_apply_eq_of_forall_algebraMap hpow hπ hc hr hs (h₁ := AlgEquiv.refl (R := O))
+    (h₂ := AlgEquiv.refl (R := O)) continuous_intervalRingComm continuous_intervalRingComm
+    continuous_id continuous_id (fun x ↦ by simp) x
+
+@[simp]
+theorem intervalRingComm_symm :
+    (intervalRingComm hpow hπ hc hr hs).symm = intervalRingComm hpow hπ hc hs hr :=
+  AlgEquiv.ext fun x ↦ (AlgEquiv.symm_apply_eq _).2 (intervalRingComm_intervalRingComm x).symm
+
+end Comm
 
 /-! ### Frobenius -/
 
