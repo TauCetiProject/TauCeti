@@ -68,7 +68,10 @@ in `K` each entry of `R ∘ P` is a finite sum of compositions of an entry of `R
 `P`, and these have order `m' + m` by the scalar composition theorem
 (`TauCeti.comp_mem_classicalPseudodifferentialOperators`). Agreement on compactly supported inputs
 suffices, since the chart compressions only see such inputs
-(`TauCeti.mem_classicalPseudodifferentialOperators_iff_forall_isCompact`).
+(`TauCeti.mem_classicalPseudodifferentialOperators_iff_forall_isCompact`). The expansion of the
+entries of `R ∘ P` does not involve symbols, and it is uniform in uniformly properly supported
+families `P` (`TauCeti.IsSectionUniformlyProperlySupported.exists_sectionEntry_comp_apply_eq_sum`),
+so it also applies to compositions of operators which depend on a parameter.
 
 More generally than the entries, reading `P` along any smooth section `s` of `E` gives a classical
 pseudodifferential operator `f ↦ χ · ℓ(t' (P (f · s)))` of order `m`
@@ -87,6 +90,9 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 
 * `TauCeti.IsSectionUniformlyProperlySupported.sectionEntry`: the matrix entries of a uniformly
   properly supported family are uniformly properly supported.
+* `TauCeti.IsSectionUniformlyProperlySupported.exists_sectionEntry_comp_apply_eq_sum`: on functions
+  supported in a compact set, an entry of a composition is a finite sum of compositions of entries,
+  with choices which are uniform in uniformly properly supported families.
 * `TauCeti.cutoffFrameCoeff_map_smul_eq_sum_sectionEntry`: a cut-off frame coefficient of
   `P (Ψ u)` is a sum of matrix entries of `P` applied to cut-off frame coefficients of `u`.
 * `TauCeti.sectionClassicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`,
@@ -153,7 +159,9 @@ noncomputable section
 open Bundle Filter Set TauCeti
 open scoped ContDiff Distributions Manifold SchwartzMap Topology
 
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+universe u
+
+variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
@@ -941,6 +949,48 @@ variable [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
   [∀ x, Module ℝ (G x)] [∀ x, Module ℂ (G x)] [∀ x, TopologicalSpace (G x)] [FiberBundle U G]
   [VectorBundle ℝ U G] [VectorBundle ℂ U G] [ContMDiffVectorBundle ∞ U G 𝓘(ℝ, CoordinateSpace n)]
 
+/-- **The entries of a composition.** Let `(P_k)` be a uniformly properly supported family of
+operators from `Γ(E)` to `Γ(F)`, where `F` has finite-dimensional fibre, and let `K` be a compact
+set. Then there are finitely many cut-off frames `gᵢ tᵢ⁻¹ bⱼ` of `F` such that, for every `k` and
+every operator `R` from `Γ(F)` to `Γ(G)`, each entry of `R ∘ P_k` agrees on the functions supported
+in `K` with the sum over `i` and `j` of the compositions of the entry of `R` along `gᵢ tᵢ⁻¹ bⱼ` with
+the entry of `P_k` read by `gᵢ bⱼ* ∘ tᵢ`. The frames depend neither on `k` nor on `R` nor on the
+entry, so this applies to compositions of operators which depend on a parameter. -/
+theorem IsSectionUniformlyProperlySupported.exists_sectionEntry_comp_apply_eq_sum
+    [FiniteDimensional ℂ W] {κ : Type*}
+    {P : κ → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : IsSectionUniformlyProperlySupported P) {K : Set M} (hK : IsCompact K) :
+    ∃ (ι : Type u) (_ : Fintype ι) (c : ι → M) (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
+      (hg : ∀ i, tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet),
+      ∀ (k : κ)
+        (R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); U, G⟯)
+        (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+        (ψ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ : tsupport ψ ⊆ t.baseSet) (v : V)
+        (t' : Trivialization U (π U G)) [MemTrivializationAtlas t']
+        (χ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : tsupport χ ⊆ t'.baseSet) (ℓ : U →L[ℂ] ℂ)
+        (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯), tsupport f ⊆ K →
+        TauCeti.sectionEntry t ψ hψ v t' χ hχ ℓ (R ∘ₗ P k) f =
+          (∑ i, ∑ j, TauCeti.sectionEntry (trivializationAt W F (c i)) (g i) (hg i)
+              (Module.finBasis ℂ W j) t' χ hχ ℓ R ∘ₗ
+            TauCeti.sectionEntry t ψ hψ v (trivializationAt W F (c i)) (g i) (hg i)
+              ((Module.finBasis ℂ W).coord j).toContinuousLinearMap (P k)) f := by
+  -- The `P_k` send the sections supported in `K` to sections supported in a compact set `K'`. Over
+  -- `K'`, cut-off frames `gᵢ tᵢ⁻¹ bⱼ` of `F` with `∑ᵢ gᵢ² = 1` expand these sections.
+  obtain ⟨K', hK', hPK', -⟩ := isSectionUniformlyProperlySupported_iff.1 hP K hK
+  obtain ⟨ι, _, c, g, hg, hg1⟩ :=
+    hK'.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
+  have hg' (i : ι) : tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet := (hg i).2
+  refine ⟨ι, ‹_›, c, g, hg', fun k R t _ ψ hψ v t' _ χ hχ ℓ f hf ↦ ?_⟩
+  have hs : (f • t.cutoffFrameSection ψ hψ v).tsupport ⊆ K :=
+    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
+      (inter_subset_left.trans hf)
+  have hPs (x : M) (hx : P k (f • t.cutoffFrameSection ψ hψ v) x ≠ 0) : ∑ i, g i x ^ 2 = 1 :=
+    hg1 x (hPK' k _ hs (by rw [ContMDiffSection.tsupport_def]; exact subset_closure hx))
+  rw [sectionEntry_apply_eq_cutoffFrameCoeff, LinearMap.comp_apply,
+    (P k _).eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection _ g hg' hPs (Module.finBasis ℂ W)]
+  simp only [map_sum, LinearMap.sum_apply, LinearMap.comp_apply,
+    sectionEntry_apply_eq_cutoffFrameCoeff]
+
 /-- **Composition of pseudodifferential operators between bundles.** If the middle bundle `F` has
 finite-dimensional fibre, `P : Γ(E) → Γ(F)` is a classical pseudodifferential operator of order `m`
 and `R : Γ(F) → Γ(G)` one of order `m'`, then `R ∘ P : Γ(E) → Γ(G)` is a classical
@@ -954,29 +1004,11 @@ theorem comp_mem_sectionClassicalPseudodifferentialOperators [FiniteDimensional 
   refine ⟨hR.1.comp hP.1, fun t _ ψ hψ v t'' _ χ hχ ℓ ↦
     mem_classicalPseudodifferentialOperators_iff_forall_isCompact.2
       ⟨(hR.1.comp hP.1).sectionEntry t ψ hψ v t'' χ hχ ℓ, fun K hK ↦ ?_⟩⟩
-  -- `P` sends the sections supported in `K` to sections supported in a compact set `K'`. Over
-  -- `K'`, cut-off frames `gᵢ tᵢ⁻¹ bⱼ` of `F` with `∑ᵢ gᵢ² = 1` expand these sections, which
-  -- writes the entry of `R ∘ P` on functions supported in `K` as a finite sum of compositions of
-  -- entries of `R` and of `P`.
-  obtain ⟨K', hK', hPK', -⟩ := isSectionProperlySupported_iff.1 hP.1 K hK
-  obtain ⟨ι, _, c, g, hg, hg1⟩ :=
-    hK'.exists_sum_sq_eq_one_trivializationAt 𝓘(ℝ, CoordinateSpace n) W F
-  set b := Module.finBasis ℂ W
-  have hg' (i : ι) : tsupport (g i) ⊆ (trivializationAt W F (c i)).baseSet := (hg i).2
-  refine ⟨∑ i, ∑ j, sectionEntry (trivializationAt W F (c i)) (g i) (hg' i) (b j) t'' χ hχ ℓ R ∘ₗ
-      sectionEntry t ψ hψ v (trivializationAt W F (c i)) (g i) (hg' i)
-        (b.coord j).toContinuousLinearMap P,
-    sum_mem fun i _ ↦ sum_mem fun j _ ↦ comp_mem_classicalPseudodifferentialOperators
-      (hR.2 _ _ _ _ _ _ _ _) (hP.2 _ _ _ _ _ _ _ _), fun f hf ↦ ?_⟩
-  have hs : (f • t.cutoffFrameSection ψ hψ v).tsupport ⊆ K :=
-    (ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra f _).trans
-      (inter_subset_left.trans hf)
-  have hPs (x : M) (hx : P (f • t.cutoffFrameSection ψ hψ v) x ≠ 0) : ∑ i, g i x ^ 2 = 1 :=
-    hg1 x (hPK' _ hs (by rw [ContMDiffSection.tsupport_def]; exact subset_closure hx))
-  rw [sectionEntry_apply_eq_cutoffFrameCoeff, LinearMap.comp_apply,
-    (P _).eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection _ g hg' hPs b]
-  simp only [map_sum, LinearMap.sum_apply, LinearMap.comp_apply,
-    sectionEntry_apply_eq_cutoffFrameCoeff]
+  -- On functions supported in `K` the entry is a finite sum of compositions of entries.
+  obtain ⟨ι, _, c, g, hg, h⟩ := (hP.1.isSectionUniformlyProperlySupported_const
+    (ι := Unit)).exists_sectionEntry_comp_apply_eq_sum (U := U) (G := G) hK
+  exact ⟨_, sum_mem fun i _ ↦ sum_mem fun j _ ↦ comp_mem_classicalPseudodifferentialOperators
+    (hR.2 _ _ _ _ _ _ _ _) (hP.2 _ _ _ _ _ _ _ _), h () R t ψ hψ v t'' χ hχ ℓ⟩
 
 /-- **Conjugation by operators of order `0`.** If the bundles `E` and `F` have finite-dimensional
 fibres, `P : Γ(E) → Γ(F)` is a classical pseudodifferential operator of order `m`, and
