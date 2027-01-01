@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Order.Filter.Cofinite.Basic
@@ -43,6 +44,7 @@ permanence of the Haagerup property under increasing unions and finite-index ove
 * `Matrix.PosSemidef.re_apply_one_nonneg`, `Matrix.PosSemidef.ofReal_re_apply_one`,
   `Matrix.PosSemidef.eq_zero_of_apply_one_eq_zero` and
   `Matrix.PosSemidef.norm_apply_le_re_apply_one`: the value at `1`.
+* `Matrix.PosSemidef.memℓp_infty`: positive-definite functions are bounded.
 * `Matrix.PosSemidef.inv_mul_add` and `Matrix.PosSemidef.inv_mul_smul`: sums and nonnegative
   real multiples.
 * `Matrix.PosSemidef.comp_monoidHom`: restriction along a group homomorphism.
@@ -95,6 +97,10 @@ theorem norm_apply_le_re_apply_one (s : G) : ‖φ s‖ ≤ RCLike.re (φ 1) := 
   simp only [of_apply, inv_one, one_mul, inv_mul_cancel] at h
   rw [← sq_le_sq₀ (norm_nonneg _) hφ.re_apply_one_nonneg, ← RCLike.normSq_eq_def', sq]
   exact h
+
+/-- A positive-definite function is bounded. -/
+theorem memℓp_infty : Memℓp φ ⊤ :=
+  _root_.memℓp_infty ⟨RCLike.re (φ 1), by rintro _ ⟨g, rfl⟩; exact hφ.norm_apply_le_re_apply_one g⟩
 
 end ApplyOne
 

@@ -48,18 +48,24 @@ individual lifts.
 * `AdmissibleData.IsMainPair.isRamified`: a main pair is ramified.
 * `AdmissibleData.IsMainPair.ten_le_point`, `AdmissibleData.IsMainPair.lowerPoint`: the point
   bound, and lowering the point.
+* `AdmissibleData.IsMainPair.negWeight_sub_point_mem_Icc`: at every infinite place, the row
+  length `p.negWeight w - p.point` lies in `[cutoffWeight w, cutoffWeight w + x ^ 42]`.
 
 ## Provenance
 
 `New.Data.CriticalPair.IsMainPair` and `New.Data.CriticalPair.IsMainPair.isRamified` in
 [`New/Determinant/Twist/FitTwists.lean`][fit-twists] of grh-lean (Apache 2.0, Copyright 2026
 Anthropic PBC), with the order argument of `New.Data.chiMLocal_zpow_ne_one_iff_isChosen` in
-[`New/UpperBound/Objects/LiftChains.lean`][lift-chains]. There a pair carries its tame part as
-data and the point condition `10 ≤ z` is `HasLiftRank (RankOneIndex z)`; here the bound is
-derived from `m < z`, and the tame part is given by a presentation, as in `TauCeti.CriticalPair`.
+[`New/UpperBound/Objects/LiftChains.lean`][lift-chains], and
+`New.Data.CriticalPair.IsMainPair.negWeight_sub_z_mem_Icc` in
+[`New/OneLift/HeckeValues/AlgebraicPartSize.lean`][alg-part-size]. There a pair carries its tame
+part as data and the point condition `10 ≤ z` is `HasLiftRank (RankOneIndex z)`; here the bound
+is derived from `m < z`, the tame part is given by a presentation as in `TauCeti.CriticalPair`,
+and the row-length interval is stated in `ℕ`.
 
 [fit-twists]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Determinant/Twist/FitTwists.lean
 [lift-chains]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/LiftChains.lean
+[alg-part-size]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/OneLift/HeckeValues/AlgebraicPartSize.lean
 -/
 
 public section
@@ -109,6 +115,23 @@ theorem IsMainPair.ten_le_point {p : CriticalPair (P.hostCMType s) D.auxiliaryPr
   have hm : 2 ^ D.e ≤ 9 := by omega
   have h9 : (2 ^ D.e) ^ 2 ≤ 9 ^ 2 := Nat.pow_le_pow_left hm 2
   omega
+
+variable {D} in
+/-- At every infinite place `w`, the row length `p.negWeight w - p.point` of a main pair
+`p = (ν, z)` for `j` lies between the cutoff weight `κ(w)` and `κ(w) + x ^ 42`. -/
+theorem IsMainPair.negWeight_sub_point_mem_Icc
+    {p : CriticalPair (P.hostCMType s) D.auxiliaryPrimePlaces t B} {j : ℕ}
+    (hp : D.IsMainPair p j) (w : InfinitePlace E) :
+    p.negWeight w - p.point ∈
+      Set.Icc (D.cutoffWeight (P.hostPlaceEquiv s w))
+        (D.cutoffWeight (P.hostPlaceEquiv s w) + x ^ 42) := by
+  have hgap := D.cutoffWeight_add_five_mul_rank_le_liftWeight j (P.hostPlaceEquiv s w)
+  have hle := hp.le_negWeight w
+  have hge := hp.negWeight_le w
+  have hz := hp.point_le_three_pow
+  have hup := D.liftWeight_le_cutoffWeight_add_pow (j := j)
+    (hp.index_le_two_pow.trans (Nat.le_mul_of_pos_left _ (by decide))) (P.hostPlaceEquiv s w)
+  exact ⟨by omega, by omega⟩
 
 variable {D} in
 /-- Lowering the point of a main pair for `j` to any `z` with `m < z` gives a main pair for `j`. -/

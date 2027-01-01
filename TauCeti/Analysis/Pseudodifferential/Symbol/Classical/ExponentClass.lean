@@ -43,6 +43,8 @@ Two consequences delimit the one-step classical calculus.
   `m'` with nonzero principal symbol is classical of order `m` only if `m' = m - k`, `k ∈ ℕ`.
 * `TauCeti.ClassicalSymbol.isSmoothing_or_isSmoothing_of_coefficient_eq_add`: a classical sum of
   two classical symbols whose orders differ by a noninteger has a smoothing summand.
+* `TauCeti.ClassicalSymbol.exists_coefficient_eq_add_iff`: a sum is classical at some order
+  exactly when the two orders are congruent or one summand is smoothing.
 * `TauCeti.ClassicalSymbol.coefficient_ne_besselPotential_add_const`: in positive dimension,
   `⟨ξ / 2π⟩ ^ s + T` is not a classical symbol when `s` is not an integer and `T ≠ 0`.
 
@@ -180,6 +182,45 @@ theorem isSmoothing_or_isSmoothing_of_coefficient_eq_add (hm : ∀ k : ℤ, m - 
   · intro i _ j _ hij
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | assumption
   · simp [Fin.sum_univ_three, h]
+
+/-- In an identity `a + b = c`, a summand whose exponent class occurs nowhere else must
+be smoothing. This applies to full coefficients, without uniform estimates in position. -/
+theorem isSmoothing_of_add_eq_of_fract_ne
+    {a : ClassicalSymbol n V W m} {b : ClassicalSymbol n V W m'} {c : ClassicalSymbol n V W r}
+    (h : a.toSymbol.coefficient + b.toSymbol.coefficient = c.toSymbol.coefficient)
+    (hl : Int.fract m ≠ Int.fract m') (hr : Int.fract m ≠ Int.fract r) :
+    a.toSymbol.IsSmoothing := by
+  rcases isSmoothing_or_isSmoothing_of_coefficient_eq_add
+      (fun k hk ↦ hl (Int.fract_eq_fract.mpr ⟨k, hk⟩)) h.symm with ha | hb
+  · exact ha
+  obtain ⟨s, hs⟩ := Symbol.isSmoothing_iff.mp hb r
+  refine isSmoothing_toSymbol_of_coefficient_eq (b := c - ofIsSmoothing s (hb.of_coefficient_eq hs))
+    (fun k hk ↦ hr (Int.fract_eq_fract.mpr ⟨k, hk⟩)) ?_
+  simp [hs, ← h]
+
+/-- **Addition of classical symbols.** A sum has a one-step classical expansion of some
+real order exactly when the orders differ by an integer or one summand is smoothing. -/
+theorem exists_coefficient_eq_add_iff (a : ClassicalSymbol n V W m)
+    (b : ClassicalSymbol n V W m') :
+    (∃ r : ℝ, ∃ c : ClassicalSymbol n V W r,
+      c.toSymbol.coefficient = a.toSymbol.coefficient + b.toSymbol.coefficient) ↔
+    Int.fract m = Int.fract m' ∨ a.toSymbol.IsSmoothing ∨ b.toSymbol.IsSmoothing := by
+  constructor
+  · rintro ⟨r, c, hc⟩
+    by_cases hl : Int.fract m = Int.fract m'
+    · exact .inl hl
+    exact .inr (isSmoothing_or_isSmoothing_of_coefficient_eq_add
+      (fun k hk ↦ hl (Int.fract_eq_fract.mpr ⟨k, hk⟩)) hc)
+  · rintro (h | ha | hb)
+    · obtain ⟨z, hz⟩ := Int.fract_eq_fract.mp h
+      obtain ⟨i, j, rfl⟩ : ∃ i j : ℕ, z = (i : ℤ) - j :=
+        ⟨_, _, (Int.toNat_sub_toNat_neg z).symm⟩
+      push_cast at hz
+      exact ⟨m + j, inclusion j (by ring) a + inclusion i (by linarith) b, by simp⟩
+    · obtain ⟨s, hs⟩ := Symbol.isSmoothing_iff.mp ha m'
+      exact ⟨m', ofIsSmoothing s (ha.of_coefficient_eq hs) + b, by simp [hs]⟩
+    · obtain ⟨s, hs⟩ := Symbol.isSmoothing_iff.mp hb m
+      exact ⟨m, a + ofIsSmoothing s (hb.of_coefficient_eq hs), by simp [hs]⟩
 
 /-- **A symbol with two incongruent exponents that is not classical.** In positive dimension, for a
 noninteger `s` and an operator `T ≠ 0`, the symbol `⟨ξ / 2π⟩ ^ s + T` of order `max s 0` is not a

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Equalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 public import TauCeti.GroupTheory.FixedSubgroup
@@ -25,6 +26,8 @@ For a commutative Hopf algebra `H` over `R` and endomorphisms `f : ι → (H ⟶
   `fixedPoints f ≅ H` for identity families and trivial monoid actions.
 * `TauCeti.CommHopfAlgCat.range_mapDomain_mkFixedPoints`, `fixedPointsMulEquiv`: `A`-points of
   `fixedPoints f` as the subgroup of `f`-fixed `A`-points of `H`.
+* `TauCeti.CommHopfAlgCat.quotientPointsSubgroup_fixedPointsHopfIdeal_eq_iInf_fixedSubgroup`: for
+  the action of a monoid, these are the `A`-points fixed by the induced action on points.
 * `TauCeti.FiniteTypeCommHopfAlgCat.fixedPoints`, `mkFixedPoints`, `liftFixedPoints`,
   `fixedPointsIsoOfEqId`, `fixedPointsIsoOfEqOne`, `fixedPointsMulEquiv`: finite-type counterparts.
 
@@ -188,6 +191,19 @@ theorem mem_quotientPointsSubgroup_fixedPointsHopfIdeal_iff (f : ι → (H ⟶ H
   exact forall_congr' fun i ↦ by
     rw [mem_quotientPointsSubgroup_equalizerHopfIdeal_iff,
       TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id, MonoidHom.id_apply]
+
+/-- **The points of the fixed subgroup of an action.** For an action `ρ` of a monoid `Θ` on `H`, the
+`A`-points of the closed subgroup of fixed points are the `A`-points fixed by the induced action
+of `Θ` on points. -/
+theorem quotientPointsSubgroup_fixedPointsHopfIdeal_eq_iInf_fixedSubgroup {Θ : Type w} [Monoid Θ]
+    (ρ : Θ →* Aut H) (A : CommAlgCat.{w'} R) :
+    quotientPointsSubgroup H (fixedPointsHopfIdeal fun θ ↦ (ρ θ).asIso.hom) A =
+      ⨅ θ, fixedSubgroup (pointsAction ρ A θ : _ →* _) := by
+  ext x
+  refine (mem_quotientPointsSubgroup_fixedPointsHopfIdeal_iff _ A x).trans ?_
+  simp only [Subgroup.mem_iInf, mem_fixedSubgroup, MonoidHom.coe_ofClass]
+  exact forall_congr' fun θ ↦ by
+    rw [← pointsAction_symm_apply, MulEquiv.symm_apply_eq, eq_comm]
 
 section PointsAlgebra
 

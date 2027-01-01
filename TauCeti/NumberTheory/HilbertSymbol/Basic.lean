@@ -7,11 +7,12 @@ module
 
 public import TauCeti.Algebra.Quaternion.SplittingCriterion
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
+public import TauCeti.LinearAlgebra.QuadraticForm.Representation
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.SquareClass
-import TauCeti.LinearAlgebra.QuadraticForm.Representation
 
 /-!
 # The norm-equation Hilbert symbol
@@ -39,6 +40,9 @@ as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_
   exactly when the ternary form `⟨a, b, -a b⟩` is anisotropic (when `2` is invertible).
 * `TauCeti.hilbertSymbol_comm`: the symbol is symmetric when `2` is invertible.
 
+* `TauCeti.represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one`: when `2` is invertible,
+  a Hilbert symbol of `1` implies that `⟨a, b, -ab⟩` represents every scalar.
+
 ## References
 
 * J.-P. Serre, *A Course in Arithmetic*, Chapter III, §1, Proposition 1.
@@ -47,6 +51,8 @@ as expressed by `TauCeti.hilbertSymbol_inv_left` and `TauCeti.hilbertSymbol_inv_
 
 public section
 noncomputable section
+
+open QuadraticMap
 
 open scoped Quaternion
 
@@ -294,6 +300,18 @@ theorem hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul (a b
     fin_cases i <;> simp [Equiv.swap_apply_of_ne_of_ne]
   exact (hsq.trans hperm).anisotropic_iff
 
+/-- If `2` is invertible and the Hilbert symbol of `a` and `b` is `1`, the form `⟨a, b, -ab⟩`
+represents every scalar. -/
+theorem represents_weightedSumSquares_neg_mul_of_hilbertSymbol_eq_one {a b : Kˣ}
+    (h : hilbertSymbol a b = 1) (d : K) :
+    Represents (weightedSumSquares K ![(a : K), b, -(a * b)]) d := by
+  refine represents_of_nondegenerate_of_not_anisotropic _
+    (nondegenerate_weightedSumSquares_iff.2 fun i ↦ ?_) ?_ d
+  · fin_cases i <;> simp [isRegular_iff_ne_zero]
+  · intro han
+    exact (Int.units_ne_iff_eq_neg.mpr
+      ((hilbertSymbol_eq_neg_one_iff_anisotropic_weightedSumSquares_neg_mul a b).mpr han)) h
+
 /-- Isomorphic quaternion algebras have the same norm-equation sign. -/
 theorem hilbertSymbol_eq_of_nonempty_algEquiv {a b c d : Kˣ}
     (h : Nonempty (ℍ[K,(a : K),(b : K)] ≃ₐ[K] ℍ[K,(c : K),(d : K)])) :
@@ -327,6 +345,19 @@ theorem hilbertSymbol_eq_one_of_isSquare_left {a : Kˣ} (ha : IsSquare a) (b : K
     hilbertSymbol a b = 1 := by
   rw [hilbertSymbol_comm]
   exact hilbertSymbol_eq_one_of_isSquare_right b ha
+
+/-- If `2` is invertible in `K` and `1 - (a - 1) (b - 1)` is a square, then `(a, b)_K = 1`. -/
+theorem hilbertSymbol_eq_one_of_isSquare_one_sub_mul {a b : Kˣ}
+    (h : IsSquare (1 - ((a : K) - 1) * (b - 1))) : hilbertSymbol a b = 1 := by
+  by_cases ha : (a : K) = 1
+  · exact hilbertSymbol_eq_one_of_isSquare_left (by simp [Units.ext (v := (1 : Kˣ)) ha]) b
+  obtain ⟨d, hd⟩ := h
+  have ha' : (a : K) - 1 ≠ 0 := sub_ne_zero.mpr ha
+  -- With `d² = 1 - (a - 1) (b - 1)`, the element `b` is the quotient of the norms `(a - 1)² b` of
+  -- `(d + √a) (1 - √a)` and `(a - 1)²` of `a - 1`.
+  refine (hilbertSymbol_eq_one_iff _ _).mpr ⟨(d - a) / (a - 1), (1 - d) / (a - 1), ?_⟩
+  field_simp
+  linear_combination (1 - a : K) * hd
 
 /-- The first parameter `1` has positive symbol. -/
 @[simp] theorem hilbertSymbol_one_left (b : Kˣ) : hilbertSymbol 1 b = 1 :=

@@ -19,10 +19,11 @@ rooted forests with a prescribed root set `R ≠ V` is
 
 `(∑ v ∈ R, x v) * (∑ v, x v) ^ (n - #R - 1)`,
 
-the forest volume formula. Summed over the root sets of a given size `k ≥ 1` it becomes
+the forest volume formula. For `n ≥ 1`, summed over the root sets of a given size `k ≥ 1` it becomes
 `(n - 1).choose (k - 1) * (∑ v, x v) ^ (n - k)`, and summed over all rooted forests, with a further
 factor `u` for each root, `u * (u + ∑ v, x v) ^ (n - 1)`. At `x = 1` and `u = 1` this counts the
-rooted forests on `n` vertices: there are `(n + 1) ^ (n - 1)`.
+rooted forests on `n` vertices: there are `(n + 1) ^ (n - 1)`. This count also holds for `n = 0`,
+where the only rooted forest is the empty one, of weight `1`.
 
 ## Main results
 
@@ -31,11 +32,12 @@ rooted forests on `n` vertices: there are `(n + 1) ^ (n - 1)`.
   vertices, with a factor `∑ v ∈ R, x v` for each of their roots.
 * `TauCeti.sum_prod_pow_numChildren_of_rootSet_eq`: the forest polynomial for a root set `R ≠ V`;
   `TauCeti.sum_prod_pow_numChildren_of_rootSet_eq_univ` is the case `R = V`, where it is `1`.
-* `TauCeti.sum_prod_pow_numChildren_of_card_rootSet_eq`: the forest polynomial for `k` roots.
-* `TauCeti.sum_pow_card_rootSet_mul_prod_pow_numChildren`: all rooted forests, by number of roots
-  and numbers of children.
-* `TauCeti.card_isRootedForest_card_rootSet_eq`: the number of rooted forests on `n` vertices with
-  `k` roots.
+* `TauCeti.sum_prod_pow_numChildren_of_card_rootSet_eq`: the forest polynomial for `k ≥ 1` roots on
+  `n ≥ 1` vertices.
+* `TauCeti.sum_pow_card_rootSet_mul_prod_pow_numChildren`: all rooted forests on `n ≥ 1` vertices,
+  by number of roots and numbers of children.
+* `TauCeti.card_isRootedForest_card_rootSet_eq`: the number of rooted forests on `n ≥ 1` vertices
+  with `k ≥ 1` roots.
 * `TauCeti.card_isRootedForest`: the number of rooted forests on `n` vertices.
 
 ## Implementation notes
