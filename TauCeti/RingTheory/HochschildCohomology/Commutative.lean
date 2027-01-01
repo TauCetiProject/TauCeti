@@ -45,6 +45,8 @@ and in which the Hochschild–Kostant–Rosenberg theorem identifies `HHⁿ(R, M
   `R`-module.
 * `TauCeti.hochschildCommBimoduleCohomology.mk`: the class of a Hochschild cocycle, as an
   `R`-linear map.
+* `TauCeti.hochschildCommBimoduleCohomology.desc`: the `R`-linear map out of Hochschild cohomology
+  induced by an `R`-linear map on cocycles that vanishes on coboundaries.
 * `TauCeti.hochschildCommBimoduleCochainComplexRestrictScalarsIso`: restricting scalars along
   `k → R` recovers the Hochschild cochain complex over `k`.
 * `TauCeti.hochschildCommBimoduleCohomologyRestrictScalarsIso`: restricting scalars along `k → R`
@@ -354,6 +356,42 @@ theorem mk_eq_mk_iff (n : ℕ) (ψ φ : hochschildCommBimoduleCocycles k R M n) 
     mk k R M n ψ = mk k R M n φ ↔
       (ψ : (Fin n → R) →ₘₗ[k] M) - φ ∈ hochschildBimoduleCoboundaries k R M n := by
   rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff, Submodule.coe_sub]
+
+variable {k R M} {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- `R`-linear maps out of `HHⁿ(R, M)` are determined by their values on classes of cocycles. -/
+@[ext]
+theorem linearMap_ext {n : ℕ} {f g : hochschildCommBimoduleCohomology k R M n →ₗ[R] N}
+    (h : f ∘ₗ mk k R M n = g ∘ₗ mk k R M n) : f = g :=
+  LinearMap.ext fun z ↦ by
+    obtain ⟨ψ, rfl⟩ := mk_surjective k R M n z
+    exact LinearMap.congr_fun h ψ
+
+/-- An `R`-linear map on Hochschild cocycles vanishing on coboundaries descends to `HHⁿ(R, M)`. -/
+noncomputable def desc (n : ℕ) (f : hochschildCommBimoduleCocycles k R M n →ₗ[R] N)
+    (hf : ∀ ψ : hochschildCommBimoduleCocycles k R M n,
+      (ψ : (Fin n → R) →ₘₗ[k] M) ∈ hochschildBimoduleCoboundaries k R M n → f ψ = 0) :
+    hochschildCommBimoduleCohomology k R M n →ₗ[R] N :=
+  (mk k R M n).liftOfSurjective (mk_surjective k R M n)
+    ⟨f, fun ψ hψ ↦ LinearMap.mem_ker.2
+      (hf ψ ((mk_eq_zero_iff k R M n ψ).1 (LinearMap.mem_ker.1 hψ)))⟩
+
+/-- The descended map evaluates on a class by evaluating on its representative. -/
+@[simp]
+theorem desc_mk (n : ℕ) (f : hochschildCommBimoduleCocycles k R M n →ₗ[R] N)
+    (hf : ∀ ψ : hochschildCommBimoduleCocycles k R M n,
+      (ψ : (Fin n → R) →ₘₗ[k] M) ∈ hochschildBimoduleCoboundaries k R M n → f ψ = 0)
+    (ψ : hochschildCommBimoduleCocycles k R M n) :
+    desc n f hf (mk k R M n ψ) = f ψ :=
+  LinearMap.equivOfSurjective_apply _ _
+
+/-- The descended map composed with the class map is the original map. -/
+@[simp]
+theorem desc_comp_mk (n : ℕ) (f : hochschildCommBimoduleCocycles k R M n →ₗ[R] N)
+    (hf : ∀ ψ : hochschildCommBimoduleCocycles k R M n,
+      (ψ : (Fin n → R) →ₘₗ[k] M) ∈ hochschildBimoduleCoboundaries k R M n → f ψ = 0) :
+    desc n f hf ∘ₗ mk k R M n = f :=
+  LinearMap.ext (desc_mk n f hf)
 
 end hochschildCommBimoduleCohomology
 

@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.HochschildCohomology.CupProduct.Derivations
 public import TauCeti.RingTheory.HochschildCohomology.EvaluationPairing
 public import TauCeti.RingTheory.HochschildHomology.HKR
 public import TauCeti.RingTheory.Kaehler.Polyvector
+import TauCeti.LinearAlgebra.Alternating.RestrictScalars
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.AlternatingLift
 
@@ -24,8 +25,9 @@ since the forms `da₁ ∧ ⋯ ∧ daₙ` span `⋀ⁿ Ω[A⁄k]`.
 For `M = A`, composing with the pairing `KaehlerDifferential.polyvectorPairing` of polyvector
 fields and differential forms gives the unnormalized **Hochschild–Kostant–Rosenberg map**
 `TauCeti.hkrMap` from `⋀ⁿ Der_k(A)` to the Hochschild `n`-cochains of `A`. It sends
-`D₁ ∧ ⋯ ∧ Dₙ` to the determinant cocycle `(a₁, …, aₙ) ↦ det (Dⱼ aᵢ)`. When `n!` is invertible in
-`k`, the normalized map `TauCeti.normalizedHKRMap` is its multiple by `1 / n!`.
+`D₁ ∧ ⋯ ∧ Dₙ` to the determinant cocycle `(a₁, …, aₙ) ↦ det (Dⱼ aᵢ)`, which is
+`TauCeti.detCochain` and is written `⟨D₁, …, Dₙ⟩` below. When `n!` is invertible in `k`, the
+normalized map `TauCeti.normalizedHKRMap` is its multiple by `1 / n!`.
 
 The factor `1 / n!` is the one for which the class of the image of `D₁ ∧ ⋯ ∧ Dₙ` in Hochschild
 cohomology is the cup product of the classes of the `Dᵢ`: the determinant cocycle is cohomologous
@@ -61,6 +63,8 @@ the differential form `ω`, and so does the class of the normalized map.
   `D₁ ∧ ⋯ ∧ Dₙ` to a cocycle cohomologous to the cup product `D₁ ∪ ⋯ ∪ Dₙ`.
 * `TauCeti.hochschildEvaluationPairing_mk_formsToHochschildCommHomology_smul_ιMulti`: the class of
   any cocycle `ψ` evaluates to `a₀ ∑_σ sgn(σ) ψ(a_σ(1), …, a_σ(n))` on `εₙ(a₀ da₁ ∧ ⋯ ∧ daₙ)`.
+* `TauCeti.hochschildEvaluationPairing_mk_comp_formsToHochschildCommHomology_eq_of_alternatization`:
+  `hₙ[ψ] ∘ εₙ` is the linear map on forms `da₁ ∧ ⋯ ∧ daₙ ↦ ∑_σ sgn(σ) ψ(a_σ(1), …, a_σ(n))`.
 * `TauCeti.hochschildEvaluationPairing_mk_cupDerivations`,
   `TauCeti.hochschildEvaluationPairing_mk_detCochain`: the two evaluation formulas above.
 * `TauCeti.hochschildEvaluationPairing_mk_hkrMap`,
@@ -140,14 +144,13 @@ lemma alternatization_formsToHochschildCochains_apply (φ : ⋀[A]^n Ω[A⁄k] �
     (a : Fin n → A) :
     MultilinearMap.alternatization (formsToHochschildCochains k A M n φ) a =
       n.factorial • φ (exteriorPower.ιMulti A n fun i ↦ D k A (a i)) := by
-  have h (σ : Equiv.Perm (Fin n)) :
-      σ.sign • (formsToHochschildCochains k A M n φ).domDomCongr σ a =
-        φ (exteriorPower.ιMulti A n fun i ↦ D k A (a i)) := by
-    rw [MultilinearMap.domDomCongr_apply, formsToHochschildCochains_apply,
-      ← Function.comp_def (fun i ↦ D k A (a i)) σ, AlternatingMap.map_perm, Units.smul_def,
-      Units.smul_def, map_zsmul, smul_smul, Int.units_coe_mul_self, one_smul]
-  simp only [MultilinearMap.alternatization_apply, h, Finset.sum_const, Finset.card_univ,
-    Fintype.card_perm, Fintype.card_fin]
+  -- The cochain is the multilinear map underlying a `k`-alternating map on `A`.
+  have h : formsToHochschildCochains k A M n φ =
+      (((φ.compAlternatingMap (exteriorPower.ιMulti A n)).restrictScalars k).compLinearMap
+        (D k A).toLinearMap).toMultilinearMap := by
+    ext; simp
+  rw [h, AlternatingMap.coe_alternatization]
+  simp
 
 /-- The cochain of a linear map on differential forms is a Hochschild cocycle with coefficients
 in the symmetric bimodule `M`. -/
@@ -328,21 +331,18 @@ theorem hochschildEvaluationPairing_mk_formsToHochschildCommHomology_smul_ιMult
   -- by unfolding, so the value is substituted by `exact` and not by `rw`.
   exact hochschildCochainsEquivLinearMap_antisymmetrizedHochschildChain _ a₀ a
 
-/-- A linear map `φ` on differential forms with `φ(da₁ ∧ ⋯ ∧ daₙ) = ∑_σ sgn(σ) ψ(a_σ(1), …, a_σ(n))`
-is the evaluation of the class of the cocycle `ψ` on antisymmetrized forms. -/
-private theorem hochschildEvaluationPairing_mk_eq_of_alternatization
+/-- **The linear map on differential forms of a class**: if `φ` is a linear map on differential
+forms with `φ(da₁ ∧ ⋯ ∧ daₙ) = ∑_σ sgn(σ) ψ(a_σ(1), …, a_σ(n))`, then evaluating the class of the
+cocycle `ψ` on antisymmetrized forms is `φ`. -/
+theorem hochschildEvaluationPairing_mk_comp_formsToHochschildCommHomology_eq_of_alternatization
     (ψ : hochschildCommBimoduleCocycles k A M n) (φ : ⋀[A]^n Ω[A⁄k] →ₗ[A] M)
     (h : ∀ a, MultilinearMap.alternatization (ψ : (Fin n → A) →ₘₗ[k] M) a =
-      φ (exteriorPower.ιMulti A n fun i ↦ D k A (a i))) (ω : ⋀[A]^n Ω[A⁄k]) :
-    hochschildEvaluationPairing k A M n (hochschildCommBimoduleCohomology.mk k A M n ψ)
-        (formsToHochschildCommHomology k A n ω) = φ ω := by
-  suffices H : (hochschildEvaluationPairing k A M n
-      (hochschildCommBimoduleCohomology.mk k A M n ψ)).hom ∘ₗ
-        formsToHochschildCommHomology k A n = φ from LinearMap.congr_fun H ω
+      φ (exteriorPower.ιMulti A n fun i ↦ D k A (a i))) :
+    (hochschildEvaluationPairing k A M n (hochschildCommBimoduleCohomology.mk k A M n ψ)).hom ∘ₗ
+      formsToHochschildCommHomology k A n = φ := by
   refine exteriorPower_hom_ext fun a ↦ ?_
-  have := hochschildEvaluationPairing_mk_formsToHochschildCommHomology_smul_ιMulti ψ 1 a
-  rw [one_smul, one_smul, h] at this
-  exact this
+  simpa [h, Function.comp_def] using
+    hochschildEvaluationPairing_mk_formsToHochschildCommHomology_smul_ιMulti ψ 1 a
 
 /-- The class of the cocycle `(a₁, …, aₙ) ↦ φ(da₁ ∧ ⋯ ∧ daₙ)` of an `A`-linear map `φ` on
 differential forms evaluates to `n! φ(ω)` on `εₙ ω`. -/
@@ -352,9 +352,9 @@ theorem hochschildEvaluationPairing_mk_formsToHochschildCochains (φ : ⋀[A]^n 
         (hochschildCommBimoduleCohomology.mk k A M n ⟨formsToHochschildCochains k A M n φ,
           mem_hochschildCommBimoduleCocycles_iff.2 (formsToHochschildCochains_mem_cocycles φ)⟩)
         (formsToHochschildCommHomology k A n ω) = n.factorial • φ ω := by
-  rw [hochschildEvaluationPairing_mk_eq_of_alternatization _ (n.factorial • φ) (fun a ↦ by
-    rw [alternatization_formsToHochschildCochains_apply, LinearMap.smul_apply]),
-    LinearMap.smul_apply]
+  simpa using LinearMap.congr_fun
+    (hochschildEvaluationPairing_mk_comp_formsToHochschildCommHomology_eq_of_alternatization
+      ⟨formsToHochschildCochains k A M n φ, _⟩ (n.factorial • φ) fun a ↦ by simp) ω
 
 /-- **The evaluation of the unnormalized Hochschild–Kostant–Rosenberg map**: the class of the
 cocycle of a polyvector field `ξ` evaluates on `εₙ ω` to `n!` times the pairing of `ξ` with `ω`. -/
@@ -393,9 +393,11 @@ theorem hochschildEvaluationPairing_mk_cupDerivations_eq_polyvectorPairing
         ⟨cupDerivations derivs,
           mem_hochschildCommBimoduleCocycles_iff.2 (cupDerivations_mem_cocycles derivs)⟩)
         (formsToHochschildCommHomology k A n ω) =
-      polyvectorPairing k A n (exteriorPower.ιMulti A n derivs) ω :=
-  hochschildEvaluationPairing_mk_eq_of_alternatization _ _ (fun a ↦ by
-    rw [alternatization_cupDerivations_apply, polyvectorPairing_ιMulti_ιMulti_D]) ω
+      polyvectorPairing k A n (exteriorPower.ιMulti A n derivs) ω := by
+  simpa using LinearMap.congr_fun
+    (hochschildEvaluationPairing_mk_comp_formsToHochschildCommHomology_eq_of_alternatization
+      ⟨cupDerivations derivs, _⟩ (polyvectorPairing k A n (exteriorPower.ιMulti A n derivs))
+      fun a ↦ by rw [alternatization_cupDerivations_apply, polyvectorPairing_ιMulti_ιMulti_D]) ω
 
 /-- **The evaluation of the cup product of derivations on `a₀ da₁ ∧ ⋯ ∧ daₙ`**:
 `hₙ[D₁ ∪ ⋯ ∪ Dₙ](εₙ(a₀ da₁ ∧ ⋯ ∧ daₙ)) = a₀ det (Dⱼ aᵢ)`. -/
@@ -410,7 +412,8 @@ theorem hochschildEvaluationPairing_mk_cupDerivations (derivs : Fin n → Deriva
   rw [hochschildEvaluationPairing_mk_cupDerivations_eq_polyvectorPairing, map_smul,
     polyvectorPairing_ιMulti_ιMulti_D, smul_eq_mul]
 
-/-- **The evaluation of the determinant cocycle on `a₀ da₁ ∧ ⋯ ∧ daₙ`**:
+/-- **The evaluation of the determinant cocycle on `a₀ da₁ ∧ ⋯ ∧ daₙ`**: for the cocycle
+`⟨D₁, …, Dₙ⟩ = detCochain derivs`, which is `(a₁, …, aₙ) ↦ det (Dⱼ aᵢ)`,
 `hₙ[⟨D₁, …, Dₙ⟩](εₙ(a₀ da₁ ∧ ⋯ ∧ daₙ)) = n! a₀ det (Dⱼ aᵢ)`. -/
 theorem hochschildEvaluationPairing_mk_detCochain (derivs : Fin n → Derivation k A A)
     (a₀ : A) (a : Fin n → A) :
