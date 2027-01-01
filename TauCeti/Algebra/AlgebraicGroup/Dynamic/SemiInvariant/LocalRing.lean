@@ -68,6 +68,7 @@ theorem IsParabolicSemiInvariant.isSeparatingParabolicSemiInvariant_of_forall_is
   have : IsLocalHom (algebraMap R (ResidueField V)) := by
     rw [IsScalarTower.algebraMap_eq R V (ResidueField V), ResidueField.algebraMap_eq]
     infer_instance
+  -- This makes the residue field of `V` algebraically closed, so that `f` is separating over it.
   have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
   obtain ⟨a, h₀, ha⟩ := exists_conj_pointsHom_apply_notMem (S := V)
     ((Set.ne_univ_iff_exists_notMem _).mpr (SetLike.exists_notMem_of_ne_top V hVtop

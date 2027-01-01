@@ -214,6 +214,7 @@ theorem IsSeparatingParabolicSemiInvariant.exists_mapValue_eq [IsAlgClosed L] [A
       (AlgHom.mapValue (IsScalarTower.toAlgHom R V L) x * u).ofConv f ∈
         Set.range (algebraMap V L)) :
     ∃ v : WithConv (H →ₐ[R] V), AlgHom.mapValue (IsScalarTower.toAlgHom R V L) v = u :=
+  -- This makes the residue field of `V` algebraically closed, so that `f` is separating over it.
   have : IsAbsolutelyIntegrallyClosed V := .of_isIntegrallyClosed_of_isAlgClosed (K := L)
   hf.toIsParabolicSemiInvariant.exists_mapValue_eq (hf.isSeparatingOver _) hu h
 

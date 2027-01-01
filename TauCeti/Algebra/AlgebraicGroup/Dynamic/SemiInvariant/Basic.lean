@@ -74,6 +74,8 @@ of `v`, so in the orbit. But `φ` vanishes on the orbit of `w`, and not on `v`.
 * `TauCeti.Cocharacter.isParabolicSemiInvariant_matrixCoefficient`: the matrix coefficient of a
   weight vector whose line is stable under `P(λ)`, for a functional of the same weight, is a
   parabolic semi-invariant.
+* `TauCeti.Cocharacter.isSeparatingOver_matrixCoefficient`: it is separating over the algebraically
+  closed fields over which `P(λ)` is parabolic, if `P(λ)` is the stabilizer of the line.
 * `TauCeti.Cocharacter.exists_isParabolicSemiInvariant_and_forall_isSeparatingOver` and
   `TauCeti.Cocharacter.exists_isSeparatingParabolicSemiInvariant`: existence over a principal ideal
   domain.
@@ -334,21 +336,25 @@ theorem IsSeparatingParabolicSemiInvariant.baseChange {l : H →ₐc[R] LaurentP
   have : IsScalarTower R S k := .of_algebraMap_eq' (RingHom.algebraMap_toAlgebra _)
   exact isSeparatingOver_baseChange_iff.mpr (hf.isSeparatingOver k)
 
-/-- The matrix coefficient `g ↦ φ(g v)` of a weight vector `v` whose line has stabilizer `P(λ)` is
-separating over the algebraically closed fields over which `P(λ)` contains a Borel subgroup. -/
-private theorem isSeparatingOver_matrixCoefficient [Algebra.FiniteType R H]
+/-- **Matrix coefficients that are separating.** Let `v` be a weight vector for the cocharacter `λ`
+in a representation of `G`, such that the stabilizer of the line of `v` is `P(λ)`. Let `k` be an
+algebraically closed field over which `G` is reduced and `P(λ)` is a parabolic subgroup. If `φ` is a
+functional such that `φ(v)` is not zero in `k`, then the matrix coefficient `g ↦ φ(g v)` is
+separating over `k`. -/
+theorem isSeparatingOver_matrixCoefficient [Algebra.FiniteType R H]
     (l : H →ₐc[R] LaurentPolynomial R) {V : Type u} [AddCommGroup V] [Module R V]
     [Comodule R H V] [Module.Finite R V] {v : V}
     (hstab : ∀ (A : Type u) [CommRing A] [Algebra R A] (p : WithConv (H →ₐ[R] A)),
       p ∈ parabolic A l ↔ ((R ∙ v).baseChange A).map (Comodule.endOfPoint V p.ofConv) =
         (R ∙ v).baseChange A)
-    {n : ℤ} (hv : v ∈ l.cocharacterWeightSpace V n) {φ : Module.Dual R V} (hφ : φ v = 1)
+    {n : ℤ} (hv : v ∈ l.cocharacterWeightSpace V n) {φ : Module.Dual R V}
     {k : Type u} [Field k] [Algebra R k] [IsAlgClosed k] [IsReduced (k ⊗[R] H)]
-    {B : HopfIdeal k (k ⊗[R] H)}
-    (hB : HopfIdeal.IsBorelOverAlgClosed k (.of k (k ⊗[R] H)) B)
-    (hle : parabolicDefiningHopfIdeal (l.baseChangeCocharacter k) ≤ B) :
+    (hφ : algebraMap R k (φ v) ≠ 0)
+    (hk : HopfIdeal.IsParabolicOverAlgClosed k (.of k (k ⊗[R] H))
+      (parabolicDefiningHopfIdeal (l.baseChangeCocharacter k))) :
     IsSeparatingOver k l (Comodule.matrixCoefficient φ v) := by
   refine ⟨fun {u} hu h ↦ ?_⟩
+  obtain ⟨B, hB, hle⟩ := hk.exists_le_isBorelOverAlgClosed
   let G : FiniteTypeCommHopfAlgCat.{u, u} k := .of k (k ⊗[R] H)
   have : IsReduced G := ‹IsReduced (k ⊗[R] H)›
   let _ : Comodule k G (k ⊗[R] V) := Comodule.baseChange (R := R) (H := H) (M := V) k
@@ -374,7 +380,7 @@ private theorem isSeparatingOver_matrixCoefficient [Algebra.FiniteType R H]
     exact (Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff (K := k) p.ofConv c
       (1 ⊗ₜ v : k ⊗[R] V)).mpr (by simpa [TensorProduct.smul_tmul'] using hc)
   have key := Comodule.basePointsRepresentation_eq_of_matrixCoefficient_eq (G := G) μ hvμ hB
-    hstabB (φ := φ.baseChange k) (by simp [hφ]) huμ <| by
+    hstabB (φ := φ.baseChange k) (by simpa [Algebra.smul_def] using hφ) huμ <| by
       refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun x ↦ ?_
       obtain ⟨y, hy⟩ := (AlgHom.baseChangePointsMulEquiv (k := R) (K := k)).surjective (toConv x)
       have hx (w : k ⊗[R] V) : x (Comodule.matrixCoefficient (C := G) (φ.baseChange k) w) =
@@ -455,9 +461,8 @@ theorem exists_isParabolicSemiInvariant_and_forall_isSeparatingOver [IsDomain R]
   refine ⟨_, isParabolicSemiInvariant_matrixCoefficient (fun A _ _ p hp ↦ ((hP A p).mp hp).le)
     hvn hφ, fun k _ _ _ hk ↦ ?_⟩
   have := isReduced_of_smooth k (k ⊗[R] H)
-  obtain ⟨B, hB, hle⟩ := hk.exists_le_isBorelOverAlgClosed
   exact isSeparatingOver_matrixCoefficient l hP hvn
-    (by simp [l.cocharacterWeightProj_of_mem hvn, hφ]) hB hle
+    (by simp [l.cocharacterWeightProj_of_mem hvn, hφ]) hk
 
 /-- **Existence of separating parabolic semi-invariants.** Let `G` be a smooth affine group over a
 principal ideal domain and `λ` a cocharacter such that `P(λ)` is a parabolic subgroup. There is a
