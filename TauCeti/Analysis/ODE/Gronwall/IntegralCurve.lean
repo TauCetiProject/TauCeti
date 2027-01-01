@@ -115,7 +115,8 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {W : E → E} {K
 /-- **Propagation of zeros along an integral curve.** Let `β` satisfy `‖D β (W)‖ ≤ κ ‖β‖` on a set
 `C`, where the derivative is taken within `D ⊇ C` and `κ` is a continuous function on `C`. Then
 along an integral curve of `W` which stays in `C`, on a preconnected set of times, `β` vanishes
-either always or never. This applies to the solutions of a homogeneous linear equation `D β (W) = M β`. -/
+either always or never. This applies to the solutions of a homogeneous linear equation
+`D β (W) = M β`. -/
 theorem IsIntegralCurveOn.apply_eq_zero_iff_of_norm_fderivWithin_le {C D : Set E} {β : E → F}
     {κ : E → ℝ} (hγ : IsIntegralCurveOn γ (fun _ ↦ W) s) (hs : IsPreconnected s)
     (hγC : MapsTo γ s C) (hCD : C ⊆ D) (hβ : ∀ q ∈ C, DifferentiableWithinAt ℝ β D q)
