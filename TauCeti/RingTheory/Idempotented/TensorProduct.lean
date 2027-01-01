@@ -104,8 +104,7 @@ def lift {N : Type*} [AddCommGroup N] [Module A N] (f : H →ₗ[A] M →ₗ[A] 
     TensorOverSelf A H M →ₗ[A] N :=
   BalancedTensorProduct.lift f fun r h m ↦ by
     -- `r = a + h'` with `a : A` and `h' : H`, and `A` acts on `M` by restriction of scalars
-    conv_rhs => rw [← r.inl_fst_add_inr_snd_eq, add_smul, ← Unitization.algebraMap_eq_inl,
-      algebraMap_smul]
+    rw [r.smul_eq_fst_smul_add m]
     simp [Unitization.op_smul_eq, hf]
 
 @[simp]

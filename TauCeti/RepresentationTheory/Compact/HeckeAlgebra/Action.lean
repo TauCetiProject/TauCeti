@@ -38,6 +38,7 @@ idempotent `e_S` attached to a finite set `S` of irreducible types.
   from a finite-dimensional normed representation the action is the Bochner integral
   `ContRepresentation.integratedOperator`.
 * `Representation.IsContinuousGFinite.map_integratedAction`: naturality in the representation.
+* `Representation.IsContinuousGFinite.heckeAction_mem`: subrepresentations are stable.
 * `Representation.IsContinuousGFinite.exists_finiteTypeIdempotent_heckeAction_eq_self`: every vector
   is fixed by some `e_S`.
 
@@ -189,6 +190,13 @@ theorem map_heckeAction (hρ : ρ.IsContinuousGFinite) (hσ : σ.IsContinuousGFi
     (φ : ρ.IntertwiningMap σ) (a : CompactHeckeAlgebra 𝕜 G) (v : V) :
     φ (hρ.heckeAction a v) = hσ.heckeAction a (φ v) := by
   simpa only [heckeAction_eq_integratedAction] using hρ.map_integratedAction hσ φ _ v
+
+/-- The action of the Hecke algebra preserves subrepresentations. -/
+theorem heckeAction_mem (hρ : ρ.IsContinuousGFinite) (S : Subrepresentation ρ)
+    (a : CompactHeckeAlgebra 𝕜 G) {v : V} (hv : v ∈ S) : hρ.heckeAction a v ∈ S := by
+  have h := (hρ.subrepresentation S).map_heckeAction hρ S.subtype a ⟨v, hv⟩
+  simp only [Subrepresentation.coe_subtype] at h
+  exact h ▸ SetLike.coe_mem _
 
 /-- A class function in the Hecke algebra, such as `e_σ`, acts by a `G`-equivariant operator. -/
 theorem heckeAction_apply_comm_of_forall_conj (hρ : ρ.IsContinuousGFinite)

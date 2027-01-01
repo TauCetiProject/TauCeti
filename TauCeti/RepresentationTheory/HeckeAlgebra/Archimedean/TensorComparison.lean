@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.ComplexDifferential
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.BalancedTensor
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.Module
+public import TauCeti.RepresentationTheory.HeckeAlgebra.Archimedean.OfTensor
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Complement
 import TauCeti.Geometry.Lie.Distribution.Transversal
@@ -24,11 +25,14 @@ distributions on `G`. This file constructs the comparison map
 
 out of the balanced tensor product of `TauCeti.HeckeTensor`, and proves that it is injective. So the
 only relations between the distributions `u * (a · dk)` are the balancing relations
-`u * ι X ⊗ a = u ⊗ X · a` for `X` in `𝔨`.
+`u * ι X ⊗ a = u ⊗ X · a` for `X` in `𝔨`. When `G` has no boundary these distributions span
+`H(𝔤, K)` (`TauCeti.archimedeanHeckeAlgebra.ofTensor_surjective`), and the comparison map is an
+isomorphism.
 
-The map is linear over `U(𝔤_ℂ)` and equivariant for right multiplication by `R(K)`. It carries the
-action of the balanced tensor product on the `(𝔤, K)`-module of a nondegenerate `H(𝔤, K)`-module to
-the action of `H(𝔤, K)`.
+The map is linear over `U(𝔤_ℂ)` and equivariant for right multiplication by `R(K)`. Left
+multiplication by the point mass at `k ∈ K` corresponds to `u ⊗ a ↦ Ad(k) u ⊗ k · a`. The map
+carries the action of the balanced tensor product on the `(𝔤, K)`-module of a nondegenerate
+`H(𝔤, K)`-module to the action of `H(𝔤, K)`.
 
 For the injectivity, choose a basis `X₁, …, Xₙ` of a complement of `𝔨` in `𝔤`. By the
 Poincaré–Birkhoff–Witt theorem every element of the balanced tensor product is a sum of elements
@@ -41,6 +45,7 @@ of `K` in `G` is then smooth.
 ## Main definitions
 
 * `TauCeti.archimedeanHeckeAlgebra.ofHeckeTensor`: the comparison map.
+* `TauCeti.archimedeanHeckeAlgebra.tensorEquiv`: the comparison map as a linear equivalence.
 
 ## Main results
 
@@ -49,6 +54,8 @@ of `K` in `G` is then smooth.
 * `TauCeti.archimedeanHeckeAlgebra.ofHeckeTensor_injective`: the comparison map is injective.
 * `TauCeti.archimedeanHeckeAlgebra.range_ofHeckeTensor`: its range is that of
   `TauCeti.archimedeanHeckeAlgebra.ofTensor`.
+* `TauCeti.archimedeanHeckeAlgebra.delta_mul_coe_ofHeckeTensor_tmul`: left multiplication by the
+  point masses of `K`.
 * `TauCeti.archimedeanHeckeAlgebra.heckeTensorAction_gkModule`: compatibility with the actions on
   `(𝔤, K)`-modules.
 
@@ -224,6 +231,26 @@ theorem coe_ofHeckeTensor_lie (x : ℂ ⊗[ℝ] GroupLieAlgebra I G)
       ofEnvelopingAlgebra (UniversalEnvelopingAlgebra.ι ℂ x) * ofHeckeTensor I J K t := by
   rw [← BalancedExtension.LieAction.ι_smul (R := ℂ), coe_ofHeckeTensor_smul]
 
+/-- **The comparison map is equivariant for `K`**: `δ_k * (u ⊗ a)` is `Ad(k) u ⊗ k · a`, where `k`
+acts on `a` by left translation. -/
+theorem delta_mul_coe_ofHeckeTensor_tmul (k : K)
+    (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) (a : CompactHeckeAlgebra ℂ K) :
+    delta (I := I) (k : G) *
+        (ofHeckeTensor I J K (.tmul _ u a) : CompactlySupportedDistribution I G) =
+      ofHeckeTensor I J K (.tmul _ (UniversalEnvelopingAlgebra.map ℂ
+        (Representation.toLieHom ((Lie.complexAd I G).comp K.subtype) k) u)
+        (leftTranslation ℂ K k a)) := by
+  have hAd : Representation.toLieHom ((Lie.complexAd I G).comp K.subtype) k =
+      (Lie.tangentAd (I := I) (k : G)).toLieHom.baseChange ℂ := by
+    rw [← Lie.toLieHom_complexAd]
+    ext x
+    simp only [Representation.toLieHom_apply, MonoidHom.comp_apply, Subgroup.subtype_apply]
+  rw [coe_ofHeckeTensor_tmul (J := J), coe_ofHeckeTensor_tmul (J := J), ← mul_assoc,
+    delta_mul_ofEnvelopingAlgebra, mul_assoc, delta_mul_haarDensity, hAd]
+  congr 2
+  ext x
+  simp
+
 /-- The comparison map is equivariant for right multiplication by the Hecke algebra of `K`. -/
 @[simp]
 theorem ofHeckeTensor_mulRight (b : CompactHeckeAlgebra ℂ K)
@@ -300,6 +327,39 @@ theorem ofHeckeTensor_injective : Function.Injective (ofHeckeTensor I J K) := by
     simp [this]
   · rw [Finsupp.sum_mapRange_index (by simp)]
     simpa [Finsupp.sum, ofEnvelopingAlgebra_pbwMonomial] using congr(($ht).val)
+
+variable (I J K) in
+/-- **The archimedean Hecke algebra is a balanced tensor product**: the isomorphism
+`U(𝔤_ℂ) ⊗_{U(𝔨_ℂ)} R(K) ≃ H(𝔤, K)`, `u ⊗ a ↦ u * (a · dk)`. It is an isomorphism of vector spaces.
+The convolution product of `H(𝔤, K)` is not the product of the tensor product of the two
+algebras: densities on `K` commute with `U(𝔤_ℂ)` only up to the adjoint action of `K`. -/
+def tensorEquiv [I.Boundaryless] :
+    HeckeTensor ℂ (complexLieSubtype I J K) ≃ₗ[ℂ] archimedeanHeckeAlgebra I K :=
+  LinearEquiv.ofBijective (ofHeckeTensor I J K) ⟨ofHeckeTensor_injective I J K, by
+    rw [← LinearMap.range_eq_top, range_ofHeckeTensor, LinearMap.range_eq_top]
+    exact ofTensor_surjective I K⟩
+
+@[simp]
+theorem tensorEquiv_apply [I.Boundaryless] (t : HeckeTensor ℂ (complexLieSubtype I J K)) :
+    tensorEquiv I J K t = ofHeckeTensor I J K t :=
+  (rfl)
+
+@[simp]
+theorem ofHeckeTensor_tensorEquiv_symm [I.Boundaryless] (T : archimedeanHeckeAlgebra I K) :
+    ofHeckeTensor I J K ((tensorEquiv I J K).symm T) = T :=
+  (tensorEquiv I J K).apply_symm_apply T
+
+@[simp]
+theorem tensorEquiv_symm_ofHeckeTensor [I.Boundaryless]
+    (t : HeckeTensor ℂ (complexLieSubtype I J K)) :
+    (tensorEquiv I J K).symm (ofHeckeTensor I J K t) = t :=
+  (tensorEquiv I J K).symm_apply_apply t
+
+/-- The density `a · dk` corresponds to `1 ⊗ a`. -/
+@[simp]
+theorem tensorEquiv_symm_ofCompact [I.Boundaryless] (a : CompactHeckeAlgebra ℂ K) :
+    (tensorEquiv I J K).symm (ofCompact I K a) = .tmul _ 1 a :=
+  (LinearEquiv.symm_apply_eq _).2 <| Subtype.ext <| by simp
 
 /-! ### Compatibility with the actions on modules -/
 
