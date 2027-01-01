@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.HermitianLine
+public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Riemannian
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 
 /-!
@@ -28,10 +30,8 @@ curvature form is the pullback of the curvature form of `V`:
 
 * **Metric compatibility.** The pullback of a metric connection is metric
   (`CovariantDerivative.IsMetricCompatible.pullback`).
-* **`J ∘ f` is parallel.** On a section `s ∘ f` pulled back from `V`, the pullback connection is
-  `∇s` composed with the differential of `f` (`CovariantDerivative.pullback_apply_comp`), and
-  `∇ (J s) = J ∇s` on the Hermitian line `V`. Every fibre vector of `f*V` is the value of such a
-  section, so the covariant derivative of `J ∘ f` vanishes.
+* **`J ∘ f` is parallel.** The pullback of a parallel homomorphism is parallel
+  (`CovariantDerivative.hom_pullback_eq_zero`).
 * **Phase forms.** The phase form `⟪J u, ∇u⟫` of a section `u` pulls back to the phase form of
   `u ∘ f` (`CovariantDerivative.phaseForm_pullback_comp`).
 * **Curvature.** Near every point the curvature form is the exterior derivative of the phase form
@@ -59,7 +59,7 @@ cutoff current is integrated (`TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCha
 
 public section
 
-open Bundle FiberBundle Filter Set TauCeti
+open Bundle Filter Set TauCeti
 open scoped ContDiff Manifold Topology
 
 noncomputable section
@@ -95,35 +95,13 @@ theorem pullback (hL : cov.IsHermitianLine J)
         y (J (f y))) :=
     (Bundle.Pullback.contMDiff_hom_section_iff (ContinuousMap.ofClass f) f.contMDiff _).2
       (hL.contMDiff.comp f.contMDiff)
-  refine ⟨hL.finrank_eq_two, hL.isMetricCompatible.pullback f, hJ,
+  have : IsContMDiffRiemannianBundle I 1 F V := .of_le (n := ∞) (by simp)
+  refine ⟨hL.finrank_eq_two, hL.isMetricCompatible.pullback
+      (f := ContinuousMap.ofClass f) (f.contMDiff.mdifferentiable (by simp)), hJ,
     fun y ↦ hL.inner_apply_left (f y), fun y ↦ hL.apply_apply (f y), fun y ↦ ?_⟩
-  ext v w
-  -- Test on the pullback of a section of `V` through `w`. The fibre `(f*V) y` is `V (f y)` by
-  -- definition, so `show` retypes `w` as a vector of `V (f y)` to extend it to a section of `V`.
-  let s : Π x : M, V x := extend F (show V (f y) from w)
-  let sf : Π z, (ContinuousMap.ofClass f *ᵖ V) z := fun z ↦ s (f z)
-  have hw : sf y = w :=
-    extend_apply_self (F := F) (show V (f y) from w)
-  have hsy : MDiffAt (T% s) (f y) := mdifferentiableAt_extend ..
-  have hfy : MDifferentiableAt IN I f y := f.contMDiff.mdifferentiableAt (by simp)
-  have hsf : MDifferentiableAt IN (IN.prod 𝓘(ℝ, F))
-      (fun z ↦ TotalSpace.mk' F (E := ContinuousMap.ofClass f *ᵖ V) z (sf z)) y :=
-    TauCeti.Manifold.mdifferentiableAt_pullback_of_mdifferentiableAt (ContinuousMap.ofClass f)
-      (σ := sf) (hsy.comp y hfy)
-  let cov' := cov.pullback (J := IN) (ContinuousMap.ofClass f)
-  rw [← hw, hom_apply cov' cov' ((hJ y).mdifferentiableAt (by simp)) hsf]
-  simp only [zero_apply]
-  rw [sub_eq_zero]
-  have h₁ : cov' sf y = (cov s (f y)).comp (mfderiv IN I f y) :=
-    pullback_apply_comp cov _ hfy hsy
-  have h₂ : cov' (fun z ↦ J (f z) (sf z)) y =
-      (cov (fun x ↦ J x (s x)) (f y)).comp (mfderiv IN I f y) :=
-    pullback_apply_comp cov (ContinuousMap.ofClass f) (X := fun x ↦ J x (s x)) hfy
-      (((hL.contMDiff (f y)).mdifferentiableAt (by simp)).clm_bundle_apply hsy)
-  -- As in `phaseForm_pullback_comp`, the equations are chained through the fibres `V (f y)`.
-  refine (congrArg (fun L : TangentSpace IN y →L[ℝ] V (f y) ↦ L v) h₂).trans ?_
-  refine Eq.trans ?_ (congrArg (fun L : TangentSpace IN y →L[ℝ] V (f y) ↦ J (f y) (L v)) h₁).symm
-  exact hL.apply_comm hsy _
+  exact hom_pullback_eq_zero cov cov (ContinuousMap.ofClass f)
+    (f.contMDiff.mdifferentiableAt (by simp))
+    ((hL.contMDiff (f y)).mdifferentiableAt (by simp)) (hL.hom_eq_zero (f y))
 
 /-- **The curvature form of a pulled-back Hermitian line is the pulled-back curvature form.** -/
 theorem lineCurvatureForm_pullback [ContMDiffCovariantDerivative cov ∞]
