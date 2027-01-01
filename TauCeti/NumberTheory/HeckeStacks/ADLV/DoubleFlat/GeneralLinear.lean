@@ -65,16 +65,13 @@ universe u
 
 variable {n : ℕ}
 
-private theorem coweightEquiv_one_apply (r : ULift.{u} (Fin (n + 1)) → ℤ) :
-    (1 : (diagonalRootDatum.{u} (n + 1)).Aut).coweightEquiv r = r := by
-  simp
-
 /-- **The twisted dual of a nonincreasing cocharacter** `r` of `GL_(n+1)`, for the trivial
 automorphism, is `i ↦ -r (n - i)`. -/
 theorem twistedDual_one_diagonalRootBase {r : Fin (n + 1) → ℤ} (hr : Antitone r) :
     (diagonalRootBase.{u} n).twistedDual 1 (fun i ↦ r i.down) = fun i ↦ -r i.down.rev := by
-  rw [Base.twistedDual_def, coweightEquiv_one_apply, eq_comm, eq_dominantRepresentative_iff,
-    mem_dominantChamber_flip_diagonalRootBase_iff]
+  simp only [Base.twistedDual_def, Equiv.coweightEquiv_apply, Equiv.toHom_one,
+    Hom.coweightMap_one, LinearMap.id_apply]
+  rw [eq_comm, eq_dominantRepresentative_iff, mem_dominantChamber_flip_diagonalRootBase_iff]
   refine ⟨?_, fun i j hij ↦ neg_le_neg (hr (Fin.rev_le_rev.2 hij))⟩
   convert comp_perm_mem_orbit (-fun i : ULift.{u} (Fin (n + 1)) ↦ r i.down)
     (Equiv.ulift.symm.permCongr Fin.revPerm) using 1
@@ -105,7 +102,7 @@ theorem antitone_doubleFlatVector : Antitone (doubleFlatVector y lam) := by
 
 /-- The double-flat vector dominates `i ↦ λ i - r i + r (n - i)`, for the descent vector `r` of
 `y⁻¹`. -/
-theorem dominates_doubleFlatVector :
+theorem dominates_sub_add_doubleFlatVector :
     Dominates (fun i ↦ lam i - y⁻¹.descentVector i + y⁻¹.descentVector i.rev)
       (doubleFlatVector y lam) := by
   have h := (diagonalRootBase.{0} n).sub_sub_twistedDual_rootLE_doubleFlat 1
@@ -119,7 +116,7 @@ theorem dominates_doubleFlatVector :
 theorem sum_doubleFlatVector : ∑ i, doubleFlatVector y lam i = ∑ i, lam i := by
   have h : ∑ i, y⁻¹.descentVector (Fin.rev i) = ∑ i, y⁻¹.descentVector i :=
     Equiv.sum_comp Fin.revPerm y⁻¹.descentVector
-  rw [(dominates_iff_forall_prefixSum_le.1 (dominates_doubleFlatVector y lam)).1,
+  rw [(dominates_iff_forall_prefixSum_le.1 (dominates_sub_add_doubleFlatVector y lam)).1,
     Finset.sum_add_distrib, Finset.sum_sub_distrib, h, sub_add_cancel]
 
 /-- **The vector `γ` dominates `λ_w^♭♭`**, where `c t_γ` is the element that is compared with the
@@ -133,7 +130,7 @@ theorem dominates_doubleFlatVector_shrunkenComparisonCocharacter :
   have h := (diagonalRootBase.{0} n).doubleFlat_rootLE_dominantRepresentative 1
     (lam := fun i ↦ lam i.down) (r := fun i ↦ y⁻¹.descentVector i.down) (by simp) (by simp)
     (shrunkenFactorization x y lam).left⁻¹
-  rwa [coweightEquiv_one_apply] at h
+  simpa [Pi.sub_def] using h
 
 variable {x y lam}
 
@@ -163,7 +160,7 @@ theorem dominates_doubleFlatVector_self (hlam : Antitone lam) :
 @[simp]
 theorem doubleFlatVector_one (hlam : Antitone lam) : doubleFlatVector 1 lam = lam := by
   refine (dominates_doubleFlatVector_self hlam).antisymm ?_
-  simpa using dominates_doubleFlatVector 1 lam
+  simpa using dominates_sub_add_doubleFlatVector 1 lam
 
 /-- **The bound `λ - 2ρ ≤ λ_w^♭♭`** for the partial sums, where `2ρ = (n, n - 2, …, -n)`: the sum of
 the last `m` entries of `-λ` is at most the sum of the last `m` entries of `-λ_w^♭♭` plus
@@ -172,7 +169,7 @@ theorem prefixSum_neg_rev_le_prefixSum_neg_doubleFlatVector_rev_add {m : ℕ} (h
     prefixSum m (fun i ↦ -lam i.rev) ≤
       prefixSum m (fun i ↦ -doubleFlatVector y lam i.rev) + m * (n + 1 - m) := by
   have h := (dominates_iff_forall_prefixSum_le.1
-    (dominates_doubleFlatVector y lam).neg_comp_rev).2 m
+    (dominates_sub_add_doubleFlatVector y lam).neg_comp_rev).2 m
   refine le_trans (Eq.le ?_) (add_le_add h (y⁻¹.prefixSum_descentVector_sub_rev_le hm))
   rw [← prefixSum_add]
   congr 1
