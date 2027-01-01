@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.Set.Card
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.Box
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.NegIndex
 
 /-!
@@ -27,9 +28,9 @@ Gaussian field is computed by the Kac–Rice formula. This file sets up the voca
 
 * The faces of `R` are indexed by the set `S` of free coordinates and, for the fixed coordinates,
   a choice `ε` of the end `Lᵢ` (`ε i = true`) or `0` (`ε i = false`). The open faces
-  `TauCeti.boxFace L S ε` cover `R` (`TauCeti.iUnion_boxFace`), and distinct faces are disjoint when
-  every `Lᵢ` is nonzero (`TauCeti.disjoint_boxFace_of_free_ne`,
-  `TauCeti.disjoint_boxFace_of_end_ne`).
+  `TauCeti.boxFace L S ε` of `TauCeti.Analysis.InnerProductSpace.Euclidean.Box` cover `R`
+  (`TauCeti.iUnion_boxFace`), and distinct faces are disjoint when every `Lᵢ` is nonzero
+  (`TauCeti.disjoint_boxFace_of_free_ne`, `TauCeti.disjoint_boxFace_of_end_ne`).
 * The partial derivatives are the coordinate derivatives
   `TauCeti.coordinateDeriv [i] g t = Dg(t) eᵢ` of `ℝⁿ = TauCeti.CoordinateSpace n`, and the second
   ones `TauCeti.coordinateDeriv [i, j] g t = ∂ᵢ ∂ⱼ g(t)`. As for `fderiv`, they vanish where `g`
@@ -47,7 +48,6 @@ point lies in the excursion set or not (`TauCeti.morseEulerCount_fin_zero`).
 
 * `TauCeti.gradientHessian g t`: the gradient of `g` at `t` and the entries of its Hessian on and
   above the diagonal, each listed once.
-* `TauCeti.boxFace L S ε`: an open face of the box `∏ᵢ [0, Lᵢ]`.
 * `TauCeti.boxCriticalCount g u L S ε k`: the number of critical points of index `k` of `g` on the
   face `(S, ε)`, above the level `u` and with positive outward normal derivatives.
 * `TauCeti.morseEulerCount g u L`: the Morse count of the excursion set `{g ≥ u}` of the box.
@@ -66,8 +66,6 @@ public section
 open Set
 
 namespace TauCeti
-
-variable {ι : Type*}
 
 section GradientHessian
 
@@ -93,91 +91,6 @@ theorem gradientHessian_inr (g : CoordinateSpace n → ℝ) (t : CoordinateSpace
   (rfl)
 
 end GradientHessian
-
-section BoxFace
-
-variable {L : ι → ℝ} {S S' : Finset ι} {ε : {i // i ∉ S} → Bool} {t : EuclideanSpace ℝ ι}
-
-/-- The open face of the box `∏ᵢ [0, Lᵢ]` with free coordinates `S`: the coordinates in `S` range
-over the open intervals `(0, Lᵢ)`, and each other coordinate is fixed at `Lᵢ` if `ε i` holds and at
-`0` otherwise. -/
-def boxFace (L : ι → ℝ) (S : Finset ι) (ε : {i // i ∉ S} → Bool) : Set (EuclideanSpace ℝ ι) :=
-  {t | (∀ i ∈ S, 0 < t i ∧ t i < L i) ∧ ∀ i : {i // i ∉ S}, t i = if ε i then L i else 0}
-
-@[simp]
-theorem mem_boxFace_iff :
-    t ∈ boxFace L S ε ↔
-      (∀ i ∈ S, 0 < t i ∧ t i < L i) ∧ ∀ i : {i // i ∉ S}, t i = if ε i then L i else 0 :=
-  Iff.rfl
-
-/-- A point of a face has its free coordinates exactly at the coordinates where it lies strictly
-between `0` and `Lᵢ`. -/
-theorem mem_iff_of_mem_boxFace (ht : t ∈ boxFace L S ε) (i : ι) :
-    i ∈ S ↔ 0 < t i ∧ t i < L i := by
-  refine ⟨fun hi ↦ ht.1 i hi, fun h ↦ by_contra fun hi ↦ ?_⟩
-  have hti := ht.2 ⟨i, hi⟩
-  split_ifs at hti <;> rw [hti] at h
-  · exact lt_irrefl _ h.2
-  · exact lt_irrefl _ h.1
-
-/-- A point lies on at most one set of free coordinates. -/
-theorem eq_of_mem_boxFace_of_mem_boxFace {ε' : {i // i ∉ S'} → Bool} (ht : t ∈ boxFace L S ε)
-    (ht' : t ∈ boxFace L S' ε') : S = S' := by
-  ext i
-  rw [mem_iff_of_mem_boxFace ht, mem_iff_of_mem_boxFace ht']
-
-/-- Faces with different free coordinates are disjoint. -/
-theorem disjoint_boxFace_of_free_ne {ε' : {i // i ∉ S'} → Bool} (h : S ≠ S') :
-    Disjoint (boxFace L S ε) (boxFace L S' ε') :=
-  Set.disjoint_left.mpr fun _ ht ht' ↦ h (eq_of_mem_boxFace_of_mem_boxFace ht ht')
-
-/-- Faces with the same free coordinates and different ends are disjoint, provided the fixed
-coordinates have two distinct ends `0 ≠ Lᵢ`. -/
-theorem disjoint_boxFace_of_end_ne {ε' : {i // i ∉ S} → Bool} (hL : ∀ i ∉ S, L i ≠ 0)
-    (h : ε ≠ ε') :
-    Disjoint (boxFace L S ε) (boxFace L S ε') := by
-  refine Set.disjoint_left.mpr fun t ht ht' ↦ h (funext fun i ↦ ?_)
-  have h₁ := ht.2 i
-  have h₂ := ht'.2 i
-  have hLi := hL i i.property
-  cases hε : ε i <;> cases hε' : ε' i <;> simp_all
-
-/-- A face lies in the box when its fixed coordinates have nonnegative sides. -/
-theorem boxFace_subset (hL : ∀ i ∉ S, 0 ≤ L i) :
-    boxFace L S ε ⊆ {t : EuclideanSpace ℝ ι | ∀ i, t i ∈ Icc 0 (L i)} := by
-  intro t ht i
-  by_cases hi : i ∈ S
-  · exact ⟨(ht.1 i hi).1.le, (ht.1 i hi).2.le⟩
-  · rw [ht.2 ⟨i, hi⟩]
-    split_ifs
-    · exact ⟨hL i hi, le_rfl⟩
-    · exact ⟨le_rfl, hL i hi⟩
-
-/-- **The faces cover the box.** The box `∏ᵢ [0, Lᵢ]` with nonnegative sides is the union of its
-open faces. -/
-theorem iUnion_boxFace [Finite ι] (hL : ∀ i, 0 ≤ L i) :
-    ⋃ (S : Finset ι) (ε : {i // i ∉ S} → Bool), boxFace L S ε =
-      {t : EuclideanSpace ℝ ι | ∀ i, t i ∈ Icc 0 (L i)} := by
-  refine Subset.antisymm (iUnion₂_subset fun S ε ↦ boxFace_subset fun i _ ↦ hL i) fun t ht ↦ ?_
-  classical
-  have := Fintype.ofFinite ι
-  let S : Finset ι := {i | 0 < t i ∧ t i < L i}
-  refine mem_iUnion₂.mpr ⟨S, fun i ↦ decide (t i = L i), ?_, fun i ↦ ?_⟩
-  · exact fun i hi ↦ (Finset.mem_filter.mp hi).2
-  · have hi : ¬(0 < t i ∧ t i < L i) := by simpa [S] using i.property
-    obtain ⟨h₀, h₁⟩ := ht i
-    by_cases hL' : t i = L i
-    · simp [hL']
-    · simp only [hL', decide_false, Bool.false_eq_true, ↓reduceIte]
-      exact (h₀.eq_or_lt.resolve_right fun h ↦ hi ⟨h, h₁.lt_of_ne hL'⟩).symm
-
-/-- The face with every coordinate free is the interior of the box. -/
-theorem boxFace_univ [Fintype ι] (ε : {i // i ∉ (Finset.univ : Finset ι)} → Bool) :
-    boxFace L Finset.univ ε = {t : EuclideanSpace ℝ ι | ∀ i, 0 < t i ∧ t i < L i} := by
-  ext t
-  simp [mem_boxFace_iff]
-
-end BoxFace
 
 section MorseCount
 
