@@ -46,7 +46,8 @@ statements are trivial or void when `V^U = 0`.
   one if its dimension is less than the cardinality of `k`.
 * `TauCeti.HeckeAlgebraLevel.finrank_invariants_le_one`: the case of finite-dimensional `V^U`.
 * `TauCeti.HeckeAlgebraLevel.rank_invariants_le_one_of_uncountable`: the case of an uncountable
-  field `k`.
+  field `k`; `TauCeti.HeckeAlgebraLevel.finrank_invariants_eq_one_of_uncountable`: in this case a
+  nonzero `V^U` is a line.
 * `TauCeti.HeckeAlgebraLevel.finrank_invariants_eq_one_iff`: a finite-dimensional `V^U` is a line
   exactly when it is nonzero.
 * `TauCeti.HeckeAlgebraLevel.invariants_eq_span_singleton`: every nonzero vector of a
@@ -125,6 +126,19 @@ theorem rank_invariants_le_one_of_uncountable [Uncountable k] [Countable (G ⧸ 
   refine rank_invariants_le_one_of_lift_rank_lt hUo hU <|
     (Cardinal.lift_le_aleph0.2 ((Submodule.rank_le _).trans hrank)).trans_lt
       (Cardinal.aleph0_lt_lift.2 Cardinal.aleph0_lt_mk)
+
+/-- **The line of invariants at a level with commutative Hecke algebra, uncountable field.** Let `U`
+be a compact open subgroup of invertible pro-order and countable index whose Hecke algebra over the
+uncountable algebraically closed field `k` is commutative. If the `U`-invariants of an irreducible
+representation over `k` are nonzero, they are a line. Smoothness is not a hypothesis, since it
+follows from the existence of a nonzero `U`-invariant vector. -/
+theorem finrank_invariants_eq_one_of_uncountable [Uncountable k] [Countable (G ⧸ U)]
+    (hUo : IsOpen (U : Set G)) (hU : HasUnitProOrder k U)
+    (h : invariants (ρ.comp U.subtype) ≠ ⊥) :
+    Module.finrank k (invariants (ρ.comp U.subtype)) = 1 := by
+  have := Submodule.nontrivial_iff_ne_bot.2 h
+  exact Module.rank_eq_one_iff_finrank_eq_one.1 <|
+    (rank_invariants_le_one_of_uncountable hUo hU).antisymm (Cardinal.one_le_iff_pos.2 rank_pos)
 
 /-- The finite-dimensional `U`-invariants of an irreducible representation, at a level with
 commutative Hecke algebra, are a line exactly when they are nonzero. -/
