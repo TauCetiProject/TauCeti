@@ -54,7 +54,8 @@ product `s * r` of an element `s` of the `j`-th list with an element `r` of the 
 sifts are run by `decide` in the kernel. To keep them cheap, every listed element is a product of at
 most two of ten permutations given by tables of images: the ATLAS generators and eight further
 elements of the model, each checked to be a word in the ATLAS generators. The same argument shows
-that `0, 1, 2, 3, 4` is a base: only the identity of the model fixes these five points.
+that `0, 1, 2, 3, 4` is a base: only the identity of the model fixes these five points. The first
+list, whose `12` elements send `0` to every point, shows that the model is transitive.
 
 The surjection and the model order give a lower bound of `95040` on the order of the presented
 group whenever its `Nat.card` is positive. This condition excludes the junk value `0` for an
@@ -64,12 +65,15 @@ infinite presented group; no finiteness of that group follows from the surjectio
 
 * `TauCeti.Sporadic.M12`: the permutation model of `M₁₂` on `12` points.
 * `TauCeti.Sporadic.M12.le_alternatingGroup`: the model consists of even permutations.
+* `TauCeti.Sporadic.M12.closure_pair_eq_top`: the two generators generate the model, as a
+  statement in its carrier.
 * `TauCeti.Sporadic.M12.presentationImage`: the images of the presentation generators.
 * `TauCeti.Sporadic.M12.lift_presentationImage_toFreeGroup_eq_one`: every transcribed relator of
   the presentation of `M₁₂` evaluates to `1` at these images.
 * `TauCeti.Sporadic.M12.closure_range_presentationImage`: the images generate the model.
 * `TauCeti.Sporadic.M12.presentationHom`: the homomorphism from the presented group.
 * `TauCeti.Sporadic.exists_surjective_M12`: the presented group maps onto the model.
+* `TauCeti.Sporadic.M12.isPretransitive`: the model acts transitively on the `12` points.
 * `TauCeti.Sporadic.card_M12`: the model has `95040` elements.
 * `TauCeti.Sporadic.le_natCard_group_M12`: the presented group, when finite, has at least `95040`
   elements.
@@ -125,6 +129,11 @@ the model lies in the alternating group of degree `12`. -/
 theorem le_alternatingGroup : M12 ≤ alternatingGroup (Fin 12) := by
   rw [M12_def, Subgroup.closure_le, Set.pair_subset_iff]
   constructor <;> apply Equiv.Perm.mem_alternatingGroup.mpr <;> decide +kernel
+
+/-- The copies of the two ATLAS generators in the carrier of the model generate it. -/
+theorem closure_pair_eq_top :
+    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M12) = ⊤ :=
+  Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M12_def
 
 /-! ### Generator orders -/
 
@@ -451,6 +460,11 @@ private theorem le_closure_tables : M12 ≤ Subgroup.closure {g | g ∈ [aTable,
 private theorem transversalCheck_eq_true :
     TauCeti.transversalCheck (Fin.ofNat 12) transversal 5 = true := by
   decide +kernel
+
+/-- The model acts transitively on the `12` points. -/
+instance isPretransitive : MulAction.IsPretransitive M12 (Fin 12) :=
+  Subgroup.isPretransitive_of_transversalCheck (by decide) (mem_transversal 0 (by decide))
+    transversalCheck_eq_true (by simp [transversal])
 
 private theorem sift_tables :
     [aTable, bTable].all (TauCeti.sift (Fin.ofNat 12) transversal 0 5 1) = true := by
