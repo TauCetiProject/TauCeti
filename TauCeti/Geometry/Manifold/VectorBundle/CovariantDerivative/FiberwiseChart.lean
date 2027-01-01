@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Conne
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.AlongMap
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Submersion
-import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -232,29 +231,8 @@ theorem fiberwiseDeriv_fiberwiseChartVertical (hn : n ≠ 0)
     (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {w : TotalSpace F V} (hw : w ∈ Φ.source)
     (b : TangentSpace I' (Φ w).2) :
     fiberwiseDeriv I I' Φ w (cov.fiberwiseChartVertical I' Φ w b) = b := by
-  obtain ⟨ζ, hζ⟩ := (Φ.isInvertible_mfderiv hn hw).bijective.surjective ((0, b) : E × E')
-  have h₁ : (ζ : E × F).1 = 0 := by
-    rw [← fst_mfderiv_apply_of_proj_eq (Φ.mdifferentiableAt hn hw)
-      (eventually_of_mem (Φ.open_source.mem_nhds hw) hproj) ζ, hζ]
-  have hK : cov.fiberwiseChartVertical I' Φ w b =
-      (trivializationAt F V w.proj).symmL ℝ w.proj (ζ : E × F).2 := by
-    rw [fiberwiseChartVertical_apply]
-    -- The pair `(0, b)` in `E × E'` is a tangent vector of `M × N` at `Φ w`: that tangent space is
-    -- `E × E'` by definition.
-    refine (congrArg (cov.fiberwiseChartConnector I' Φ w) hζ.symm).trans
-      ((cov.fiberwiseChartConnector_mfderiv hn hw ζ).trans
-        (((cov.isCovariantDerivativeOn (s := univ)).connector_apply w ζ).trans ?_))
-    rw [h₁, map_zero, sub_zero]
-  have hv : (((0 : E), (trivializationAt F V w.proj).continuousLinearMapAt ℝ w.proj
-      (cov.fiberwiseChartVertical I' Φ w b)) : E × F) = ζ := by
-    rw [hK, (trivializationAt F V w.proj).continuousLinearMapAt_symmL
-      (FiberBundle.mem_baseSet_trivializationAt F V w.proj)]
-    exact Prod.ext h₁.symm rfl
-  -- `fiberwiseDeriv` applies `dΦ_w` to the pair in `hv`, a vector of `E × F`, which is the tangent
-  -- space of the total space at `w` by definition.
-  rw [fiberwiseDeriv_apply, mfderiv_totalSpaceMk_add_smul_apply_one]
-  exact (congrArg (fun z : E × F ↦ (mfderiv (I.prod 𝓘(ℝ, F)) (I.prod I') Φ w z : E × E').2)
-    hv).trans (congrArg Prod.snd hζ)
+  obtain ⟨c, rfl⟩ := (bijective_fiberwiseDeriv hn hproj hw).surjective b
+  rw [cov.fiberwiseChartVertical_fiberwiseDeriv hn hproj hw]
 
 /-- On the source of `Φ` the vertical part does not depend on the connection: for any two
 connections it is the inverse of the fibre derivative of `Φ`. -/

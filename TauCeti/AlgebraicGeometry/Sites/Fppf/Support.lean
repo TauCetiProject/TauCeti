@@ -97,6 +97,12 @@ def zeroEquiv :
     fppfCohomologyWithSupport F T Z 0 ≃+ (F.obj.map (overOpensι T Z.compl).op).hom.ker :=
   (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S)).relativeExtZeroEquiv F _
 
+/-- The degree-zero identification is that of relative cohomology of the inclusion `T ∖ Z ⟶ T`. -/
+lemma zeroEquiv_apply (x : fppfCohomologyWithSupport F T Z 0) :
+    zeroEquiv F T Z x = (uliftFreeYonedaSheafSections.{u + 1}
+      (fppfTopology.over S)).relativeExtZeroEquiv F (overOpensι T Z.compl) x :=
+  (rfl)
+
 /-- If sections of `F` over `T` are determined by their restriction to the complement of `Z`, there
 is no degree-zero cohomology with supports in `Z`. -/
 theorem subsingleton_zero_of_injective

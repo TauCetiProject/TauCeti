@@ -125,6 +125,17 @@ theorem toRightModOfUnit_map_hom {X Y : C} (f : X ⟶ Y) :
   change 𝟙 (MonoidalOpposite.mop (F.obj X)) ≫ (F.map f).mop ≫ 𝟙 _ = _
   simp only [Category.id_comp, Category.comp_id]
 
+/-- The lifted morphism intertwines the public carrier identifications. -/
+@[reassoc]
+theorem toRightModOfUnit_map_hom_comp {X Y : C} (f : X ⟶ Y) :
+    letI := Functor.monObjObj (F := F) (𝟙_ C)
+    (F.toRightModOfUnit.map f).hom ≫ eqToHom (F.toRightModOfUnit_obj_X Y) =
+      eqToHom (F.toRightModOfUnit_obj_X X) ≫ (F.map f).mop := by
+  let := Functor.monObjObj (F := F) (𝟙_ C)
+  apply (cancel_epi (eqToHom (F.toRightModOfUnit_obj_X X).symm)).mp
+  simpa only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp] using F.toRightModOfUnit_map_hom f
+
 /-- In the public carrier identification, the lifted action is the original right unit action. -/
 @[simp]
 theorem toRightModOfUnit_obj_mod_smul (X : C) :
@@ -145,17 +156,12 @@ def toRightModOfUnitForgetIso :
   letI := Functor.monObjObj (F := F) (𝟙_ C)
   refine NatIso.ofComponents (fun X ↦ (eqToIso (F.toRightModOfUnit_obj_X X)).unmop) ?_
   intro X Y f
-  have h : (F.toRightModOfUnit.map f).hom ≫
-      (eqToIso (F.toRightModOfUnit_obj_X Y)).hom =
-        (eqToIso (F.toRightModOfUnit_obj_X X)).hom ≫ (F.map f).mop := by
-    apply (cancel_epi (eqToIso (F.toRightModOfUnit_obj_X X)).inv).1
-    simpa only [eqToIso.inv, eqToIso.hom, Category.assoc, eqToHom_trans_assoc,
-      eqToHom_refl, Category.id_comp] using F.toRightModOfUnit_map_hom f
   -- Applying unmop to the public intertwining formula gives the required naturality.
   change (F.toRightModOfUnit.map f).hom.unmop ≫
       (eqToIso (F.toRightModOfUnit_obj_X Y)).hom.unmop =
         (eqToIso (F.toRightModOfUnit_obj_X X)).hom.unmop ≫ F.map f
-  simpa only [unmop_comp, Quiver.Hom.unmop_mop] using congrArg Quiver.Hom.unmop h
+  simpa only [eqToIso.hom, unmop_comp, Quiver.Hom.unmop_mop] using
+    congrArg Quiver.Hom.unmop (F.toRightModOfUnit_map_hom_comp f)
 
 /-- The forgetful isomorphism uses the public carrier identification at each object. -/
 @[simp]

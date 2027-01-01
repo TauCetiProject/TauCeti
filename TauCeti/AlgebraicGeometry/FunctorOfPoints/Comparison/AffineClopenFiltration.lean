@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.ClopenColimit
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import TauCeti.CategoryTheory.Subfunctor.Basic
 
 /-!
@@ -57,6 +59,7 @@ of a pro-`p` subgroup on which a cocycle is required to be trivial
   `TauCeti.AffineClopenFiltration.locallyOfFinitePresentation_union_hom`: the union is locally of
   finite type if the pieces are of finite type, and locally of finite presentation if the pieces are
   finitely presented.
+* `TauCeti.AffineClopenFiltration.ι_mem_smoothLocus_iff`: the smooth locus of the union.
 * `TauCeti.AffineClopenFiltration.property_stratum_hom`: a property of morphisms that is local at
   the source passes from the piece `j` to the stratum of `j`.
 * `TauCeti.AffineClopenFiltration.compactSpace_union_iff`: the union is quasi-compact exactly when
@@ -325,6 +328,20 @@ instance locallyOfFinitePresentation_union_hom
   E.property_union_hom @LocallyOfFinitePresentation fun j ↦ by
     rw [algSpec_obj_hom]
     exact locallyOfFinitePresentation_SpecMap_algebraMap R (E.coordinateRing j)
+
+/-- **The smooth locus of the union.** The structure morphism of the union is smooth at a point of
+the piece `j` exactly when the coordinate ring of `j` is smooth over `R` at the corresponding
+prime. -/
+theorem ι_mem_smoothLocus_iff [LocallyOfFinitePresentation E.union.hom] {j : J}
+    (x : PrimeSpectrum (E.coordinateRing j)) :
+    (E.ι j).left x ∈ E.union.hom.smoothLocus ↔ Algebra.IsSmoothAt R x.asIdeal := by
+  -- By definition, the piece is the spectrum of its coordinate ring over `Spec R`.
+  have h : (E.ι j).left ≫ E.union.hom = Spec.algebraMap R (E.coordinateRing j) := Over.w (E.ι j)
+  have hf : LocallyOfFinitePresentation ((E.ι j).left ≫ E.union.hom) := inferInstance
+  have : LocallyOfFinitePresentation (Spec.algebraMap R (E.coordinateRing j)) := h ▸ hf
+  have hx := SetLike.ext_iff.1 ((E.ι j).left.preimage_smoothLocus_eq E.union.hom) x
+  simp only [h] at hx
+  exact hx.trans (Scheme.Hom.mem_smoothLocus_specMap_algebraMap_iff R _ x)
 
 /-- The point of the union with values in `B` given by an element of the piece `j`. -/
 private noncomputable def point (j : J) {B : CommAlgCat.{u} R} (x : (E.piece j).toFunctor.obj B) :
