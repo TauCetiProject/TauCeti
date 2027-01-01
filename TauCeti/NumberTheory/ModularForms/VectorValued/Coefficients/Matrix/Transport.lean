@@ -8,7 +8,6 @@ public import TauCeti.NumberTheory.ModularForms.VectorValued.Coefficients.LiftTr
 public import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
-import Mathlib.Algebra.Order.Floor.Ring
 /-!
 # Matrix action on full vector expansions
 
