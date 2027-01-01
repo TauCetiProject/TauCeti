@@ -23,6 +23,7 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Preconnected
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.TotallyDisconnected
+import TauCeti.Topology.Constructions.Basic
 
 /-!
 # Connectedness of topological groups
@@ -36,23 +37,9 @@ open range is onto it, and the quotient of `G` by it is totally disconnected.
 Thus a group whose quotient by its identity component is compact is an extension of a profinite
 group by a connected one, and a compact, locally connected group has finitely many components.
 A group with a totally disconnected open subgroup is totally disconnected.
-Twenty-three of these results also have additive versions, for the identity component
-`AddSubgroup.connectedComponentOfZero` of an additive topological group:
-`Subgroup.coe_connectedComponentOfOne`, `Subgroup.mem_connectedComponentOfOne_iff`,
-`Subgroup.connectedComponentOfOne_le_of_isOpen`, `Subgroup.totallyDisconnectedSpace_of_isOpen`,
-`Subgroup.connectedComponentOfOne_eq_top`, `Subgroup.connectedComponentOfOne_eq_top_iff`,
-`Subgroup.connectedSpace_iff_subsingleton_quotient_connectedComponentOfOne`,
-`Subgroup.smul_connectedComponentOfOne`, `Subgroup.connectedComponentOfOne_eq_bot`,
-`Subgroup.connectedSpace_connectedComponentOfOne`, `Subgroup.compactSpace_connectedComponentOfOne`,
-`Subgroup.locallyCompactSpace_connectedComponentOfOne`,
-`Subgroup.finite_quotient_connectedComponentOfOne`, `Subgroup.map_connectedComponentOfOne_le`,
-`Subgroup.map_connectedComponentOfOne_eq_of_isOpenMap`,
-`MonoidHom.range_eq_connectedComponentOfOne`, `Subgroup.isClosed_connectedComponentOfOne`,
-`Subgroup.normal_connectedComponentOfOne`, `ContinuousMonoidHom.connectedComponentOfOne_le_ker`,
-`ContinuousMonoidHom.connectedComponentOfOne_le_ker_of_finite_range`,
-`QuotientGroup.totallyDisconnectedSpace_connectedComponentOfOne`,
-`MonoidHom.map_connectedComponentOfOne_eq_of_finite_ker` and
-`Subgroup.map_ambientConnectedComponentOfOne_comap`.
+Many of these results also have additive versions, for the identity component
+`AddSubgroup.connectedComponentOfZero` of an additive topological group and the identity component
+`AddSubgroup.ambientConnectedComponentOfZero` of an additive subgroup.
 Finally, the image of a path connected subgroup under a continuous homomorphism is path connected.
 
 ## Main results
@@ -739,15 +726,13 @@ theorem _root_.Subgroup.map_ambientConnectedComponentOfOne_comap {G' : Type*} [G
     (f.domRestrict _).codRestrict _ fun x ↦ ⟨x.property, x, rfl⟩
   have : Finite g.ker := f.finite_ker_codRestrict_domRestrict _ _ _
   have hg : Continuous g := (hf.comp continuous_subtypeVal).subtype_mk _
-  have hgopen : IsOpenMap g := by
-    rintro _ ⟨V, hV, rfl⟩
-    obtain ⟨W, hW, hWV⟩ := hopen V hV
-    refine ⟨W, hW, ext fun ⟨y, hyC, hy⟩ ↦ ?_⟩
-    have hyW : y ∈ W ↔ ∃ v ∈ V, f v = y := by
-      simpa [Subtype.ext_iff] using Set.ext_iff.mp hWV ⟨y, hy⟩
-    rw [mem_preimage, hyW]
-    exact ⟨fun ⟨v, hv, hvy⟩ ↦ ⟨⟨v, by simpa [hvy] using hyC⟩, hv, Subtype.ext hvy⟩,
-      fun ⟨v, hv, hvy⟩ ↦ ⟨v, hv, congrArg Subtype.val hvy⟩⟩
+  -- `g` is the pullback of `f.rangeRestrict` along the inclusion of `C ∩ f(G)` into `f(G)`.
+  have hgopen : IsOpenMap g :=
+    hopen.of_comp_eq_comp (i := Subtype.val) (j := Subgroup.inclusion inf_le_right) .subtypeVal
+      (continuous_subtypeVal.subtype_mk _) (Subgroup.inclusion_injective _) rfl <| by
+      rintro x ⟨y, hy⟩
+      have hxy : (y : G') = f x := by simpa using congrArg Subtype.val hy
+      exact ⟨⟨x, Subgroup.mem_comap.mpr (hxy ▸ y.property.1)⟩, rfl⟩
   have hcomp : (Subgroup.subtype _).comp g = f.comp (Subgroup.subtype _) :=
     MonoidHom.ext fun _ ↦ rfl
   rw [Subgroup.ambientConnectedComponentOfOne_eq_map,
