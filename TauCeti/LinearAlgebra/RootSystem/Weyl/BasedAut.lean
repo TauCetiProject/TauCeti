@@ -72,6 +72,9 @@ roots preserving the Cartan matrix extends uniquely to a based automorphism
   the simple roots onto, or into, themselves, and exactly when it fixes the base.
 * `RootPairing.Base.basedAutSupportPerm_injective`: the based automorphisms of a semisimple root
   datum act faithfully on the simple roots.
+* `RootPairing.Base.mem_range_basedAutSupportPerm_iff_existsUnique`: the permutations of the simple
+  roots given by based automorphisms of a semisimple root datum are those which extend to exactly
+  one automorphism.
 * `RootPairing.Base.basedAutSupportPerm_mem_matrixSymmetryGroup`: a based automorphism permutes the
   simple roots by a symmetry of the Cartan matrix.
 * `RootPairing.Base.exists_mem_root'_ne_zero_of_reachable`: if a based automorphism `σ` permutes the
@@ -192,6 +195,20 @@ theorem basedAutSupportPerm_injective (hP : P.corootKer = ⊥) :
     Function.Injective b.basedAutSupportPerm := fun δ η h ↦
   Subtype.ext <| b.equiv_ext hP fun i hi ↦ by
     rw [← coe_basedAutSupportPerm_apply δ ⟨i, hi⟩, h, coe_basedAutSupportPerm_apply]
+
+/-- A permutation of the simple roots of a semisimple root datum is given by a based automorphism
+exactly when it extends to exactly one automorphism of the root datum. -/
+theorem mem_range_basedAutSupportPerm_iff_existsUnique (hP : P.corootKer = ⊥)
+    {σ : Equiv.Perm b.support} :
+    σ ∈ b.basedAutSupportPerm.range ↔ ∃! g : P.Aut, ∀ i : b.support, g.indexEquiv i = σ i := by
+  refine ⟨?_, fun ⟨g, hg, _⟩ ↦ ?_⟩
+  · rintro ⟨δ, rfl⟩
+    exact ⟨δ, fun i ↦ (coe_basedAutSupportPerm_apply δ i).symm, fun g hg ↦
+      b.equiv_ext hP fun i hi ↦ (hg ⟨i, hi⟩).trans (coe_basedAutSupportPerm_apply δ ⟨i, hi⟩)⟩
+  · refine ⟨⟨g, mem_basedAut_iff_forall_mem_support.mpr fun i hi ↦ ?_⟩, _root_.Equiv.ext fun i ↦ ?_⟩
+    · rw [hg ⟨i, hi⟩]
+      exact (σ ⟨i, hi⟩).property
+    · exact Subtype.ext ((coe_basedAutSupportPerm_apply _ i).trans (hg i))
 
 /-- A based automorphism permutes the simple roots by a symmetry of the Cartan matrix. -/
 theorem basedAutSupportPerm_mem_matrixSymmetryGroup [P.IsCrystallographic] (δ : b.basedAut) :

@@ -146,23 +146,7 @@ end Equiv
 
 section BasedAut
 
-variable {b : P.Base}
-
-/-- A permutation of the simple roots of a semisimple root datum is given by a based automorphism
-exactly when it extends to exactly one automorphism of the root datum. -/
-theorem mem_range_basedAutSupportPerm_iff_existsUnique (hP : P.corootKer = ⊥)
-    {σ : Equiv.Perm b.support} :
-    σ ∈ b.basedAutSupportPerm.range ↔ ∃! g : P.Aut, ∀ i : b.support, g.indexEquiv i = σ i := by
-  refine ⟨?_, fun ⟨g, hg, _⟩ ↦ ?_⟩
-  · rintro ⟨δ, rfl⟩
-    exact ⟨δ, fun i ↦ (coe_basedAutSupportPerm_apply δ i).symm, fun g hg ↦
-      b.equiv_ext hP fun i hi ↦ (hg ⟨i, hi⟩).trans (coe_basedAutSupportPerm_apply δ ⟨i, hi⟩)⟩
-  · refine ⟨⟨g, mem_basedAut_iff_forall_mem_support.mpr fun i hi ↦ ?_⟩, _root_.Equiv.ext fun i ↦ ?_⟩
-    · rw [hg ⟨i, hi⟩]
-      exact (σ ⟨i, hi⟩).property
-    · exact Subtype.ext ((coe_basedAutSupportPerm_apply _ i).trans (hg i))
-
-variable [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic]
+variable {b : P.Base} [CharZero R] [IsDomain R] [Finite ι] [P.IsCrystallographic]
 
 /-- **The permutations of the simple roots given by based automorphisms.** For a semisimple root
 datum they are the symmetries of the Cartan matrix which preserve the weights, embedded by their
