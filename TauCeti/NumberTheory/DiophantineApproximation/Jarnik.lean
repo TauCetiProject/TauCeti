@@ -76,7 +76,7 @@ private theorem le_add_one_of_not_far {w : List (Fin R)} {d d' : Fin R}
   have hR2 : (R : ℝ) + 1 ≤ R ^ 2 := by nlinarith [(show (2 : ℝ) ≤ R by exact_mod_cast hR)]
   have hfr : (a : ℝ) / q = a' / q' := by
     have key := div_eq_div_of_abs_div_sub_div_lt (K := ℝ) (a := a) (a' := a')
-      (q := (q : ℤ)) (q' := (q' : ℤ)) (by exact_mod_cast hq) (by exact_mod_cast hq')
+      (q := (q : ℤ)) (q' := (q' : ℤ))
     push_cast at key
     have h12 : (R : ℝ) ^ 2 * q ^ 2 < H ∧ (R : ℝ) ^ 2 * q' ^ 2 < H := by
       rw [hH]; exact_mod_cast And.intro hq2 hq2'

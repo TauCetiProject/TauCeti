@@ -35,8 +35,8 @@ process, is not such a space, but its subsets with nonempty interior have dimens
   of nonzero Hausdorff measure.
 * `TauCeti.dimH_image_le_of_locally_holder_on_of_lt`: if `f` is locally Hölder on `s` of every
   exponent `γ` with `0 < γ < r`, then `dimH (f '' s) ≤ dimH s / r`.
-* `HolderOnWith.coe_le_dimH_of_subset_image`: a Hölder map on `s` whose image contains a set of
-  reals with nonempty interior has exponent at most `dimH s`.
+* `HolderOnWith.dimH_mul_le_of_subset_image`: if `f` is Hölder of exponent `r` on `s` and
+  `t ⊆ f '' s`, then `dimH t * r ≤ dimH s`.
 * `IsPreconnected.one_le_dimH`: a preconnected set with two distinct points has dimension at least
   `1`.
 * `Set.Nonempty.dimH_eq_one_of_interior`: a subset of `ℝ≥0` with nonempty interior has dimension
@@ -77,18 +77,15 @@ theorem dimH_image_le_of_locally_holder_on_of_lt [SecondCountableTopology X] {r 
   exact (ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 hγ.ne'))
     (.inl ENNReal.coe_ne_top)).1 (dimH_image_le_of_locally_holder_on hγ (hf γ hγ hγr))
 
-/-- A Hölder map on `s` whose image contains a set of reals with nonempty interior has exponent
-at most `dimH s`. -/
-theorem _root_.HolderOnWith.coe_le_dimH_of_subset_image {X : Type*} [EMetricSpace X] {C r : ℝ≥0}
-    {f : X → ℝ} {s : Set X} {t : Set ℝ} (hf : HolderOnWith C r f s) (ht : (interior t).Nonempty)
-    (hts : t ⊆ f '' s) : (r : ℝ≥0∞) ≤ dimH s := by
+/-- If `f` is Hölder of exponent `r` on `s` and `t ⊆ f '' s`, then `dimH t * r ≤ dimH s`. -/
+theorem _root_.HolderOnWith.dimH_mul_le_of_subset_image {C r : ℝ≥0} {f : X → Y}
+    {s : Set X} {t : Set Y} (hf : HolderOnWith C r f s) (hts : t ⊆ f '' s) :
+    dimH t * r ≤ dimH s := by
   rcases eq_or_ne r 0 with rfl | hr
   · simp
-  have h1 : dimH t = 1 := by simpa using Real.dimH_of_nonempty_interior ht
-  have h3 : (1 : ℝ≥0∞) ≤ dimH s / r :=
-    h1.symm.le.trans ((dimH_mono hts).trans (hf.dimH_image_le (pos_iff_ne_zero.2 hr)))
-  rwa [ENNReal.le_div_iff_mul_le (Or.inl (ENNReal.coe_ne_zero.2 hr))
-    (Or.inl ENNReal.coe_ne_top), one_mul] at h3
+  exact (ENNReal.le_div_iff_mul_le (.inl (ENNReal.coe_ne_zero.2 hr))
+    (.inl ENNReal.coe_ne_top)).1
+      ((dimH_mono hts).trans (hf.dimH_image_le (pos_iff_ne_zero.2 hr)))
 
 /-- A preconnected set with at least two points has Hausdorff dimension at least `1`. -/
 theorem _root_.IsPreconnected.one_le_dimH {s : Set X} (hs : IsPreconnected s)

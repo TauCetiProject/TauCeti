@@ -41,8 +41,8 @@ lower bounds behind exponents of approximation.
 * `Real.exists_rat_abs_sub_lt_and_den_le`: for every real `ξ` and real `X ≥ 1` there is a
   rational `r` with `r.den ≤ X` and `|ξ - r| < 1 / (r.den X)`.
 * `TauCeti.one_div_mul_le_abs_div_sub_div`: in a linearly ordered field, distinct fractions
-  `a/q ≠ a'/q'` with positive integer denominators satisfy `1/(q q') ≤ |a/q - a'/q'|`.
-* `TauCeti.div_eq_div_of_abs_div_sub_div_lt`: two fractions `a / q`, `a' / q'` with positive
+  `a/q ≠ a'/q'` with integer denominators satisfy `1/(q q') ≤ |a/q - a'/q'|`.
+* `TauCeti.div_eq_div_of_abs_div_sub_div_lt`: two fractions `a / q`, `a' / q'` with
   integer denominators that lie less than `1 / (q q')` apart are equal.
 
 ## Implementation notes
@@ -345,29 +345,36 @@ theorem _root_.Real.exists_rat_abs_sub_lt_and_den_le (ξ : ℝ) {X : ℝ} (hX : 
   gcongr
   exact Nat.lt_floor_add_one X
 
-/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with positive integer
-denominators are at distance at least `1/(q q')`, since `a q' - q a'` is a nonzero integer. -/
+/-- In a linearly ordered field, distinct fractions `a/q ≠ a'/q'` with integer denominators are
+at distance at least `1/(q q')`. When both denominators are nonzero, this holds because
+`a q' - q a'` is a nonzero integer. -/
 theorem one_div_mul_le_abs_div_sub_div {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a a' q q' : ℤ} (hq : 0 < q) (hq' : 0 < q')
+    [IsStrictOrderedRing K] {a a' q q' : ℤ}
     (h : (a : K) / q ≠ a' / q') : 1 / ((q : K) * q') ≤ |(a : K) / q - a' / q'| := by
-  have hq0 : (0 : K) < q := by exact_mod_cast hq
-  have hq0' : (0 : K) < q' := by exact_mod_cast hq'
+  by_cases hq : q = 0
+  · simp [hq]
+  by_cases hq' : q' = 0
+  · simp [hq']
+  have hq0 : (q : K) ≠ 0 := Int.cast_ne_zero.2 hq
+  have hq0' : (q' : K) ≠ 0 := Int.cast_ne_zero.2 hq'
   have hne : a * q' - q * a' ≠ 0 := by
     refine fun h' => h ?_
-    rw [div_eq_div_iff hq0.ne' hq0'.ne', mul_comm (a' : K)]
+    rw [div_eq_div_iff hq0 hq0', mul_comm (a' : K)]
     exact_mod_cast sub_eq_zero.1 h'
   have hone : (1 : K) ≤ |((a * q' - q * a' : ℤ) : K)| := by
     exact_mod_cast Int.one_le_abs hne
   push_cast at hone
-  rw [div_sub_div _ _ hq0.ne' hq0'.ne', abs_div, abs_of_pos (mul_pos hq0 hq0')]
-  exact div_le_div_of_nonneg_right hone (mul_pos hq0 hq0').le
+  rw [div_sub_div _ _ hq0 hq0', abs_div]
+  calc 1 / ((q : K) * q') ≤ |1 / ((q : K) * q')| := le_abs_self _
+    _ = 1 / |(q : K) * q'| := by rw [abs_div, abs_one]
+    _ ≤ _ := div_le_div_of_nonneg_right hone (abs_nonneg _)
 
-/-- Two fractions with positive integer denominators that lie less than `1 / (q q')` apart are
+/-- Two fractions with integer denominators that lie less than `1 / (q q')` apart are
 equal. -/
 theorem div_eq_div_of_abs_div_sub_div_lt {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {a a' q q' : ℤ} (hq : 0 < q) (hq' : 0 < q')
+    [IsStrictOrderedRing K] {a a' q q' : ℤ}
     (h : |(a : K) / q - a' / q'| < 1 / ((q : K) * q')) : (a : K) / q = a' / q' := by
   by_contra hne
-  exact (not_le_of_gt h) (one_div_mul_le_abs_div_sub_div hq hq' hne)
+  exact (not_le_of_gt h) (one_div_mul_le_abs_div_sub_div hne)
 
 end TauCeti

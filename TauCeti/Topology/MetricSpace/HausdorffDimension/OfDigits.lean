@@ -268,13 +268,11 @@ theorem log_div_log_le_dimH_ofDigits_prefixRestricted {R k : ℕ}
       dimH (Real.ofDigits '' {ω : ℕ → Fin R | ∀ n, ω n ∈ D (List.ofFn fun i : Fin n ↦ ω i)}) := by
   -- If `k ≤ 1` the left side is `0`.
   rcases lt_or_ge k 2 with hk | hk
-  · have hk1 : (k : ℝ) ≤ 1 := by exact_mod_cast (show k ≤ 1 by omega)
-    have h1 : Real.log k ≤ 0 := by
-      exact Real.log_nonpos (Nat.cast_nonneg k) hk1
-    have h2 : Real.log k / Real.log R ≤ 0 := by
-      exact div_nonpos_of_nonpos_of_nonneg h1 (Real.log_natCast_nonneg R)
-    rw [ENNReal.ofReal_of_nonpos h2]
-    exact zero_le
+  · have h1 : Real.log k ≤ 0 :=
+      Real.log_nonpos (Nat.cast_nonneg k) (by exact_mod_cast (show k ≤ 1 by omega))
+    have h2 : Real.log k / Real.log R ≤ 0 :=
+      div_nonpos_of_nonpos_of_nonneg h1 (Real.log_natCast_nonneg R)
+    exact (ENNReal.ofReal_of_nonpos h2).trans_le zero_le
   have hkR : k ≤ R := (hD []).trans ((Finset.card_le_univ _).trans_eq (Fintype.card_fin R))
   have hk1 : (1 : ℝ) < k := by exact_mod_cast (show 1 < k by omega)
   have hR1 : (1 : ℝ) < R := by exact_mod_cast (show 1 < R by omega)
@@ -312,8 +310,11 @@ theorem log_div_log_le_dimH_ofDigits_prefixRestricted {R k : ℕ}
     change Real.ofDigits (Function.invFun x (x (Real.digits z k))) = z
     rw [h]
     exact Real.ofDigits_digits (by omega) hz
-  refine (hhold.coe_le_dimH_of_subset_image
-    (by rw [interior_Ico]; exact ⟨1 / 2, by norm_num, by norm_num⟩) himage).trans (dimH_mono ?_)
+  have hbound := hhold.dimH_mul_le_of_subset_image himage
+  rw [Real.dimH_of_nonempty_interior (s := Set.Ico (0 : ℝ) 1)
+    ⟨1 / 2, by rw [interior_Ico]; norm_num⟩, Module.finrank_self,
+    Nat.cast_one, one_mul] at hbound
+  refine hbound.trans (dimH_mono ?_)
   rintro _ ⟨i, rfl⟩
   refine ⟨liftDigit e i, fun n ↦ ?_, (hx i).symm⟩
   rw [← liftWord_eq_ofFn, liftDigit, he]
