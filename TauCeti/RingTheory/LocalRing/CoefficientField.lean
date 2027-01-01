@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.ZMod
-public import Mathlib.FieldTheory.AlgebraicClosure
-public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 public import Mathlib.RingTheory.Smooth.AdicCompletion
 public import TauCeti.Algebra.Module.SpanRank
 public import TauCeti.RingTheory.Smooth.Field
-import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
 
 /-!
-# Coefficient fields of local rings
+# Coefficient fields of complete local rings
 
 Let `R` be a local ring which is complete for the adic topology of its maximal ideal `𝔪`, and let
 `k → R` be a ring homomorphism such that the residue field `R ⧸ 𝔪` is formally étale over `k`; the
@@ -53,15 +50,6 @@ contains the field `𝔽_p`, so this applies to every complete Noetherian local 
 characteristic `p`. No regularity is involved: for instance `k[ε]/(ε²)` is the quotient
 `k⟦X⟧/(X²)`.
 
-Whatever its origin, a coefficient field of a local ring `R` that is integrally closed in a field
-`K`, such as a valuation subring of `K`, is relatively algebraically closed in `K`
-(`TauCeti.isIntegrallyClosedIn_fieldRange_algebraMap_comp`). An element of `K` algebraic over the
-coefficient field is integral over `R`, hence lies in `R`; its residue is then a root of the
-minimal polynomial transported to the residue field, so that minimal polynomial has a root in the
-coefficient field and, being irreducible, has degree one. In particular the coefficient field
-contains the constant field of `K`. For Henselian local rings of residue characteristic zero,
-coefficient fields exist by `TauCeti.exists_residueFieldSection_of_charZero`.
-
 ## Main definitions
 
 * `TauCeti.residueFieldSection`: the coefficient field, as a `k`-algebra map
@@ -77,10 +65,6 @@ coefficient fields exist by `TauCeti.exists_residueFieldSection_of_charZero`.
   theorem**, such a ring is a quotient of a power series ring over its residue field, with the
   variables sent to any given finite generating family of `𝔪`.
 * `TauCeti.exists_surjective_mvPowerSeries_spanFinrank`: the same with `spanFinrank 𝔪` variables.
-* `TauCeti.isIntegrallyClosedIn_fieldRange_algebraMap_comp`: in a local ring integrally closed in a
-  field `K`, the image in `K` of any coefficient field is relatively algebraically closed in `K`.
-* `TauCeti.algebraicClosure_bot_le_fieldRange_algebraMap_comp`: it contains the constant field of
-  `K`.
 
 ## References
 
@@ -89,9 +73,6 @@ coefficient fields exist by `TauCeti.exists_residueFieldSection_of_charZero`.
 * J.-P. Serre, *Local Fields*, GTM 67, Springer, 1979, Chapter II, §4.
 * [Stacks Project, Tag 032A](https://stacks.math.columbia.edu/tag/032A), the Cohen structure
   theorem.
-* P. Dittmann and F. Pop, *Characterizing finitely generated fields by a single field axiom*,
-  Ann. of Math. (2) **198** (2023), no. 3, 1203–1227, proof of Proposition 3.2(3), Case 2, for
-  the relative algebraic closedness of coefficient fields of valuation rings.
 -/
 
 public section
@@ -189,55 +170,5 @@ theorem exists_surjective_mvPowerSeries_spanFinrank (hfg : (maximalIdeal R).FG) 
   obtain ⟨s, hs, φ, hφ, hC, hX⟩ :=
     exists_surjective_mvPowerSeries_of_span_eq_maximalIdeal k R x hx
   exact ⟨s, hs, φ, hφ, hC, by rwa [funext hX]⟩
-
-section IntegrallyClosed
-
-open Polynomial
-
-variable {R K : Type*} [CommRing R] [IsLocalRing R] [Field K] [Algebra R K]
-  [IsIntegrallyClosedIn R K]
-
-/-- **Coefficient fields are relatively algebraically closed.** Let `R` be a local ring that is
-integrally closed in a field `K`, for instance a valuation subring of `K`, and let `s` be a section
-of reduction `R → ResidueField R`. Then the image of the coefficient field in `K` is relatively
-algebraically closed in `K`: every element of `K` algebraic over it lies in it. -/
-theorem isIntegrallyClosedIn_fieldRange_algebraMap_comp {s : ResidueField R →+* R}
-    (hs : ∀ a, residue R (s a) = a) :
-    IsIntegrallyClosedIn ((algebraMap R K).comp s).fieldRange K := by
-  set E := ((algebraMap R K).comp s).fieldRange
-  let e : ResidueField R ≃+* E := ((algebraMap R K).comp s).rangeRestrictFieldEquiv
-  have he : (algebraMap E K).comp e.toRingHom = (algebraMap R K).comp s :=
-    RingHom.ext fun a ↦ RingHom.rangeRestrictFieldEquiv_apply_coe _ a
-  have hinj := (isIntegrallyClosedIn_iff.mp ‹IsIntegrallyClosedIn R K›).1
-  refine isIntegrallyClosedIn_iff.mpr ⟨Subtype.val_injective, fun {x} hx ↦ ?_⟩
-  -- Transport the minimal polynomial of `x` over `E` to the residue field, and lift it to `R`.
-  let q : (ResidueField R)[X] := (minpoly E x).map e.symm.toRingHom
-  have hq : minpoly E x = q.map e.toRingHom := by
-    simp [q, Polynomial.map_map]
-  have hQ : aeval x (q.map s) = 0 := by
-    rw [aeval_def, eval₂_map, ← he, ← eval₂_map, ← hq, ← aeval_def, minpoly.aeval]
-  -- So `x` is integral over `R`, hence comes from some `r ∈ R`.
-  obtain ⟨r, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp
-    ⟨q.map s, ((minpoly.monic hx).map _).map _, hQ⟩
-  -- The residue of `r` is a root of `q`, so the minimal polynomial of `x` has a root in `E`.
-  rw [aeval_algebraMap_apply, ← map_zero (algebraMap R K)] at hQ
-  have hroot : (q.map s).eval r = 0 := hinj hQ
-  have hres : q.eval (residue R r) = 0 := by
-    have h := congrArg (residue R) hroot
-    rwa [map_zero, eval_map, hom_eval₂, show (residue R).comp s = RingHom.id _ from RingHom.ext hs,
-      eval₂_id] at h
-  have hdeg := degree_eq_one_of_irreducible_of_root (minpoly.irreducible hx)
-    (x := e.toRingHom (residue R r)) (by rw [IsRoot, hq, eval_map, eval₂_at_apply, hres, map_zero])
-  exact minpoly.degree_eq_one_iff.mp hdeg
-
-/-- The image of a coefficient field of a local ring `R` integrally closed in a field `K` contains
-the constant field of `K`, the relative algebraic closure of its prime field. -/
-theorem algebraicClosure_bot_le_fieldRange_algebraMap_comp {s : ResidueField R →+* R}
-    (hs : ∀ a, residue R (s a) = a) :
-    (algebraicClosure (⊥ : Subfield K) K).toSubfield ≤ ((algebraMap R K).comp s).fieldRange :=
-  Subfield.algebraicClosure_toSubfield_le bot_le
-    (isIntegrallyClosedIn_fieldRange_algebraMap_comp hs)
-
-end IntegrallyClosed
 
 end TauCeti

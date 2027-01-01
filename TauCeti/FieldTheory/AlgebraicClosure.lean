@@ -278,11 +278,10 @@ constant field `algebraicClosure (⊥ : Subfield K) K` of `K`. -/
 theorem algebraicClosure_toSubfield_le (h : S ≤ T) (hT : IsIntegrallyClosedIn T K) :
     (algebraicClosure S K).toSubfield ≤ T := by
   intro x hx
-  obtain ⟨p, hp, hpx⟩ := (mem_algebraicClosure_iff.mp hx : IsAlgebraic S x)
-  have hx' : IsAlgebraic T x := ⟨p.map (inclusion h),
-    (Polynomial.map_ne_zero_iff (inclusion h).injective).mpr hp, by
-      rw [Polynomial.aeval_def, Polynomial.eval₂_map]
-      exact hpx⟩
+  have hx₀ : IsAlgebraic S x := mem_algebraicClosure_iff.mp hx
+  let : Algebra S T := (inclusion h).toAlgebra
+  have : IsScalarTower S T K := .of_algebraMap_eq fun _ ↦ rfl
+  have hx' : IsAlgebraic T x := hx₀.extendScalars (inclusion h).injective
   obtain ⟨y, rfl⟩ := (isIntegrallyClosedIn_iff.mp hT).2 hx'.isIntegral
   exact y.property
 
