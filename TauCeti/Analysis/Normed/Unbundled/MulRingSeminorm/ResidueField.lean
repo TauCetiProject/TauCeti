@@ -156,8 +156,7 @@ theorem denseRange_algebraMap_residueField_div :
       algebraMap R p.ResidueField c.1 / algebraMap R p.ResidueField c.2 := by
   simpa using p.denseRange_residueMap_div
 
-/-- If `p` takes only the values `0` and `1`, so does the norm of its completed residue field: the
-quotients of values of `p` are dense in `p.ResidueField`. -/
+/-- If `p` takes only the values `0` and `1`, so does the norm of its completed residue field. -/
 theorem norm_residueField_eq_zero_or_eq_one (hp : ∀ a, p a = 0 ∨ p a = 1)
     (z : p.ResidueField) : ‖z‖ = 0 ∨ ‖z‖ = 1 := by
   have hclosed : IsClosed {z : p.ResidueField | ‖z‖ = 0 ∨ ‖z‖ = 1} :=
