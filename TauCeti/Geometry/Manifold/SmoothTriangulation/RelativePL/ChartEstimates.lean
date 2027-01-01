@@ -343,7 +343,7 @@ namespace TauCeti
 variable {α ι κ : Type*} [LinearOrder α] [LinearOrder ι] [LinearOrder κ] [Fintype ι] [Fintype κ]
   {B : AbstractSimplicialComplex α} {K : AbstractSimplicialComplex ι}
   {L : AbstractSimplicialComplex κ} {i : α ↪o ι} {j : α ↪o κ}
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]

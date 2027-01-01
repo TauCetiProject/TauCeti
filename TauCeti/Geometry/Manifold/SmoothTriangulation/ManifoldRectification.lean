@@ -648,7 +648,7 @@ open ChartRectification in
 /-- Rectify in a manifold chart by the given smooth cutoff. The chart formula uses the secant
 on the entire edgewise subdivision, which enables compatibility on shared subcomplexes. -/
 theorem IsStarMImmersion.eventually_exists_manifold_rectification_of_cutoff [Finite ι]
-    [FiniteDimensional ℝ E] [IsManifold I n M] (h : IsStarMImmersion I n f)
+    [IsManifold I n M] (h : IsStarMImmersion I n f)
     (hn : 1 ≤ n) (hf : Injective f) {A : Set E}
     {δ r : ℝ} (hδ : 0 < δ) (hδU : cthickening δ A ⊆ U) (hr : 0 < r)
     {θ : E → ℝ} (hθ : ContDiff ℝ ∞ θ) (hθ01 : MapsTo θ univ (Icc 0 1))
