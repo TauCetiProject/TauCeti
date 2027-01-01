@@ -86,7 +86,8 @@ Their comparison with the Levi form is in `TauCeti.Analysis.Complex.Wirtinger.Le
   derivatives of a `C^(m+1)` map are `C^m`; in particular the conjugate one is continuous for a
   `C¹` map (`ContDiff.continuous_conjWirtingerDeriv_apply`).
 * `TauCeti.conjWirtingerDeriv_of_notMem_tsupport`: `\bar∂g` vanishes off the topological support.
-  `TauCeti.tsupport_conjWirtingerDeriv_subset` is the corresponding support inclusion.
+  `TauCeti.tsupport_conjWirtingerDeriv_subset` is the corresponding support inclusion, and
+  `TauCeti.support_conjWirtingerDeriv_apply_subset` its evaluated form.
 * `DifferentiableAt.conjWirtingerDeriv_eq_zero`, `DifferentiableAt.wirtingerDeriv_eq_fderiv`:
   for complex differentiable `g`, `\bar∂g = 0` and `∂g` is the complex derivative.
 * `TauCeti.wirtingerDeriv_const_smul`, `TauCeti.conjWirtingerDeriv_const_smul`: `∂` and `\bar∂`
@@ -479,6 +480,12 @@ theorem tsupport_conjWirtingerDeriv_subset (g : V → W) :
     tsupport (conjWirtingerDeriv g) ⊆ tsupport g :=
   closure_minimal (fun _ hx ↦ by_contra fun h ↦ hx (conjWirtingerDeriv_of_notMem_tsupport h))
     isClosed_closure
+
+/-- The function `x ↦ \bar∂g(x) v` vanishes off the topological support of `g`. -/
+theorem support_conjWirtingerDeriv_apply_subset (g : V → W) (v : V) :
+    Function.support (fun x ↦ conjWirtingerDeriv g x v) ⊆ tsupport g := fun x hx ↦ by
+  by_contra h
+  exact hx (by simp [conjWirtingerDeriv_of_notMem_tsupport h])
 
 /-- For complex differentiable `g`, the conjugate Wirtinger derivative vanishes: this is the
 Cauchy–Riemann equation `\bar∂g = 0`. -/

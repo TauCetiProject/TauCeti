@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Complex.Pompeiu.Holder.Lp
 import TauCeti.Analysis.Complex.Pompeiu.Lipschitz
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lipschitz
-import TauCeti.Analysis.Complex.Wirtinger.Lipschitz
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Holder
 import TauCeti.Topology.EMetricSpace.Lipschitz

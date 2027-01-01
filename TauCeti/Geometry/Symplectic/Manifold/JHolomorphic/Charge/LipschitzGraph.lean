@@ -106,12 +106,17 @@ private theorem exists_chart_graph (P : (ℂ × ℂ) ≃L[ℝ] E) {G : ℂ → �
   let S : (ℂ × ℂ) ≃ₜ ℂ × ℂ := Homeomorph.prodShear (.refl ℂ) (fun a ↦ Equiv.addRight (G a))
     (by simp only [Equiv.coe_addRight]; fun_prop)
     (by simp only [Equiv.addRight_symm, Equiv.coe_addRight]; fun_prop)
+  have hS (q : ℂ × ℂ) : S q = (q.1, q.2 + G q.1) := by simp [S]
   let B : (ℂ × ℂ) ≃ₜ E := (S.trans P.toHomeomorph).trans (Homeomorph.addLeft (φ y))
-  have hB (q : ℂ × ℂ) : B q = φ y + P (q.1, q.2 + G q.1) := by simp [B, S]
+  have hB (q : ℂ × ℂ) : B q = φ y + P (q.1, q.2 + G q.1) := by simp [B, hS]
   have hBs (x : E) : (B.symm x).2 = graphHeight P G (φ y) x := by
     simp [B, S, graphHeight, Homeomorph.addLeft_symm, neg_add_eq_sub, ← sub_eq_add_neg]
   let e₀ : OpenPartialHomeomorph (ℂ × ℂ) Y := B.toOpenPartialHomeomorph.trans φ'.symm
   have he₀s (q : ℂ × ℂ) : q ∈ e₀.source ↔ B q ∈ φ.target := by simp [e₀, hφt]
+  have he₀ (q : ℂ × ℂ) : e₀ q = φ.symm (φ y + P (q.1, q.2 + G q.1)) := by
+    simp [e₀, φ', φ, hB]
+  have he₀' (x : Y) : e₀.symm x = B.symm (φ x) := by
+    simp [e₀, φ', φ]
   -- Cut the chart down to a small product of balls.
   have hB0 : B 0 = φ y := by simp [hB, hG0]
   have hN : ∀ᶠ q in 𝓝 (0 : ℂ × ℂ), S q ∈ s ∧ q ∈ e₀.source := by
@@ -127,14 +132,15 @@ private theorem exists_chart_graph (P : (ℂ × ℂ) ≃L[ℝ] E) {G : ℂ → �
     exact fun q hq ↦ (hδN q (ball_prod_same (0 : ℂ) (0 : ℂ) δ ▸ hq)).2
   refine ⟨e₀.restrOpen _ ho, δ, hδ, hsrc, fun q hq ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hsrc, ball_prod_same] at hq
-    exact ⟨(hδN q hq).1, (he₀s q).1 (hδN q hq).2, rfl⟩
+    exact ⟨hS q ▸ (hδN q hq).1, hB q ▸ (he₀s q).1 (hδN q hq).2,
+      by rw [OpenPartialHomeomorph.coe_restrOpen, he₀]⟩
   · have hx' : x ∈ e₀.target := by
       simp only [OpenPartialHomeomorph.restrOpen_toPartialEquiv, PartialEquiv.restr_target] at hx
       exact hx.1
     have hxs : x ∈ φ'.source := by
       rw [OpenPartialHomeomorph.trans_target] at hx'
       exact hx'.1
-    exact ⟨hφs ▸ hxs, hBs (φ x)⟩
+    exact ⟨hφs ▸ hxs, by rw [OpenPartialHomeomorph.coe_restrOpen_symm, he₀', hBs]⟩
 
 /-- A graph over the source of a chart of `ℂ`, parametrized by the target of the chart, is
 embedded. -/

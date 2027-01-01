@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Complex.Pompeiu.Lipschitz
 import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
-import TauCeti.Analysis.Complex.Wirtinger.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 
