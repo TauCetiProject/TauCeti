@@ -77,6 +77,21 @@ namespace TauCeti.ClassFieldTheory
 
 open ContCohomology FiniteTateTwist
 
+/-! ### Invariants -/
+
+/-- **`#H⁰(K, ℤ/n(j)) = gcd(n, w_j(K))`** for every integer `j`, where `w_0(K) = 0`. -/
+theorem natCard_H0_finiteTateTwist (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+    [IsNonarchimedeanLocalField K] (n : ℕ) [NeZero (n : K)] (j : ℤ) :
+    Nat.card (H0 (AbsoluteGaloisGroup K) (FiniteTateTwist K n j)) =
+      n.gcd (wInvariant K (SeparableClosure K) j) := by
+  obtain rfl | hj := eq_or_ne j 0
+  · have := WInvariant.infinite_zero K (SeparableClosure K)
+    rw [natCard_H0_weight_zero, wInvariant_def, Nat.card_eq_zero_of_infinite, Nat.gcd_zero_right]
+  · have := WInvariant.finite_of_isNonarchimedeanLocalField K (SeparableClosure K) hj
+    exact natCard_H0_eq_gcd j
+
+/-! ### Duality -/
+
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   {n : ℕ} [NeZero (n : K)] {i j : ℤ}
 
@@ -107,17 +122,6 @@ theorem h2FiniteTateTwistEquiv_apply (h : i + j = 1)
   simp [h2FiniteTateTwistEquiv]
 
 /-! ### Orders -/
-
-variable (K n) in
-/-- **`#H⁰(K, ℤ/n(j)) = gcd(n, w_j(K))`** for every integer `j`, where `w_0(K) = 0`. -/
-theorem natCard_H0_finiteTateTwist (j : ℤ) :
-    Nat.card (H0 (AbsoluteGaloisGroup K) (FiniteTateTwist K n j)) =
-      n.gcd (wInvariant K (SeparableClosure K) j) := by
-  obtain rfl | hj := eq_or_ne j 0
-  · have := WInvariant.infinite_zero K (SeparableClosure K)
-    rw [natCard_H0_weight_zero, wInvariant_def, Nat.card_eq_zero_of_infinite, Nat.gcd_zero_right]
-  · have := WInvariant.finite_of_isNonarchimedeanLocalField K (SeparableClosure K) hj
-    exact natCard_H0_eq_gcd j
 
 variable (K n) in
 /-- **`#H²(K, ℤ/n(j)) = gcd(n, w_{j-1}(K))`** for every integer `j`, where `w_0(K) = 0`. -/

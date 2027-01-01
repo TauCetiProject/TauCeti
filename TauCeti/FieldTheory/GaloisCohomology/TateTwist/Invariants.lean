@@ -40,6 +40,8 @@ a generator of `μₙ`, that is, a trivialization `e : ℤ/n ≃ μₙ`: the ele
 
 ## Main results
 
+* `TauCeti.FiniteTateTwist.equivTorsionBy_smul`: the isomorphism of `ℤ/n(j)` with the `n`-torsion of
+  `ℚ/ℤ(j)` is equivariant.
 * `TauCeti.FiniteTateTwist.mem_H0_iff`: an element of `ℤ/n(j)` is invariant exactly when the
   corresponding root of unity is fixed by `g ^ j` for all `g`.
 * `TauCeti.FiniteTateTwist.natCard_H0_eq_gcd`: `#H⁰(K, ℤ/n(j)) = gcd(n, w_j(K))` when `W_j(K)` is
@@ -90,17 +92,28 @@ theorem coe_toMul_apply_val_equivTorsionBy_symm (e : ZMod n ≃ₗ[ZMod n] Kumme
       (y : Additive (CommGroup.torsion (SeparableClosure K)ˣ)).toMul := by
   rw [← coe_toMul_equivTorsionBy, AddEquiv.apply_symm_apply]
 
+/-- **`ℤ/n(j) ≃ ℚ/ℤ(j)[n]` is equivariant**: the Galois action on `ℤ/n(j)` corresponds to the action
+on the `j`-th twist of the group of all roots of unity, in which `g` acts as `g ^ j`. -/
+@[simp]
+theorem equivTorsionBy_smul (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) (g : AbsoluteGaloisGroup K)
+    (x : FiniteTateTwist K n j) :
+    (equivTorsionBy e j (g • x) : Additive (CommGroup.torsion (SeparableClosure K)ˣ)) =
+      rootsOfUnityTwist (AbsoluteGaloisGroup K) (SeparableClosure K) j g
+        (equivTorsionBy e j x) := by
+  ext
+  rw [coe_rootsOfUnityTwist_apply, coe_toMul_equivTorsionBy, coe_toMul_equivTorsionBy,
+    apply_val_smul]
+  simp
+
 /-- An element of `ℤ/n(j)` is Galois invariant exactly when the root of unity corresponding to it
 in a trivialization of `μₙ` lies in `W_j(K)`. -/
 theorem mem_H0_iff (e : ZMod n ≃ₗ[ZMod n] KummerCoeff K n) {x : FiniteTateTwist K n j} :
     x ∈ H0 (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) ↔
       (equivTorsionBy e j x : Additive (CommGroup.torsion (SeparableClosure K)ˣ)) ∈
         WInvariant K (SeparableClosure K) j := by
-  rw [FixedPoints.mem_addSubgroup, WInvariant.mem_iff]
+  rw [FixedPoints.mem_addSubgroup, WInvariant.mem_iff_forall_rootsOfUnityTwist_apply]
   refine forall_congr' fun g ↦ ?_
-  rw [← (trivialization e j).symm.injective.eq_iff, trivialization_symm_apply,
-    trivialization_symm_apply, ← e.injective.eq_iff, apply_val_smul, KummerCoeff.ext_iff]
-  simp
+  rw [← equivTorsionBy_smul, Subtype.val_inj, (equivTorsionBy e j).injective.eq_iff]
 
 /-- **`H⁰(K, ℤ/n(j)) ≃ W_j(K)[n]`**: the invariants of the finite Tate twist `ℤ/n(j)` are the
 `n`-torsion of `W_j(K) = H⁰(K, ℚ/ℤ(j))`. The isomorphism is the restriction of
