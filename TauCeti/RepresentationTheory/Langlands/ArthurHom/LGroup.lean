@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Weyl
 Let a group `Q` act on an affine group `G = Spec H` over `k` through `ρ : Q →* Aut H`, and let
 `η : W → Q` be a homomorphism. In practice `W` is a Weil group, `Q` is the Galois group of a finite
 extension over which a reductive group splits, `G` is its dual group, and `G(k) ⋊ Q` is the finite
-form of the L-group. An *Arthur homomorphism over `η`*, `TauCeti.Langlands.ArthurLHom ρ η`, consists
+form of the L-group. An *Arthur homomorphism over `η`*, `TauCeti.Langlands.LArthurHom ρ η`, consists
 of a homomorphism `W → G(k) ⋊ Q` over `η` and a homomorphism `SL₂ → G` of affine groups, with
 commuting values. Together they give a homomorphism `W × SL₂(k) → G(k) ⋊ Q` over `η`.
 
@@ -27,7 +27,7 @@ the conjugacy class of `ψ`.
 
 If `Q` is finite and `k` is an infinite field, then `G ⋊ Q` is an affine group, and `ψ` gives an
 Arthur homomorphism `TauCeti.Langlands.ArthurHom` with values in it
-(`TauCeti.Langlands.ArthurLHom.toArthurHom`). So in this case the results on the weights of
+(`TauCeti.Langlands.LArthurHom.toArthurHom`). So in this case the results on the weights of
 `TauCeti.Langlands.ArthurHom` apply to `ψ`. The present structure keeps the two coordinates of the
 values, in `G(k)` and in `Q`, which are needed to speak of the component of an element and of
 conjugation by `G(k)` alone. It has one factor `SL₂` and no condition of continuity, unlike
@@ -35,24 +35,24 @@ conjugation by `G(k)` alone. It has one factor `SL₂` and no condition of conti
 
 ## Main definitions
 
-* `TauCeti.Langlands.ArthurLHom`: Arthur homomorphisms with values in an L-group.
-* `TauCeti.Langlands.ArthurLHom.toMonoidHom`: the homomorphism `W × SL₂(k) → G(k) ⋊ Q`.
-* `TauCeti.Langlands.ArthurLHom.comp`: restriction along a homomorphism `W' → W`.
-* `TauCeti.Langlands.ArthurLHom.ofWeil`: the Arthur homomorphisms trivial on `SL₂`.
-* `TauCeti.Langlands.ArthurLHom.nilpotent`, `TauCeti.Langlands.ArthurLHom.nilpotentOrbit`: the
+* `TauCeti.Langlands.LArthurHom`: Arthur homomorphisms with values in an L-group.
+* `TauCeti.Langlands.LArthurHom.toMonoidHom`: the homomorphism `W × SL₂(k) → G(k) ⋊ Q`.
+* `TauCeti.Langlands.LArthurHom.comp`: restriction along a homomorphism `W' → W`.
+* `TauCeti.Langlands.LArthurHom.ofWeil`: the Arthur homomorphisms trivial on `SL₂`.
+* `TauCeti.Langlands.LArthurHom.nilpotent`, `TauCeti.Langlands.LArthurHom.nilpotentOrbit`: the
   nilpotent element `N_ψ` and its orbit.
-* `TauCeti.Langlands.ArthurLHom.toArthurHom`: the Arthur homomorphism with values in `G ⋊ Q`.
+* `TauCeti.Langlands.LArthurHom.toArthurHom`: the Arthur homomorphism with values in `G ⋊ Q`.
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurLHom.exists_toMonoidHom_diag2nUnit_inv`: replacing `diag(u, u⁻¹)` by
+* `TauCeti.Langlands.LArthurHom.exists_toMonoidHom_diag2nUnit_inv`: replacing `diag(u, u⁻¹)` by
   `diag(u⁻¹, u)` conjugates the values by a point of `G`, the same for all `w` and `u`.
-* `TauCeti.Langlands.ArthurLHom.isSemisimple_toMonoidHom_diag2nUnit_iff`: the value at
+* `TauCeti.Langlands.LArthurHom.isSemisimple_toMonoidHom_diag2nUnit_iff`: the value at
   `(w, diag(u, u⁻¹))` is semisimple exactly when the value at `w` is.
-* `TauCeti.Langlands.ArthurLHom.nilpotent_eq_zero_iff`: in characteristic zero `N_ψ = 0` exactly
+* `TauCeti.Langlands.LArthurHom.nilpotent_eq_zero_iff`: in characteristic zero `N_ψ = 0` exactly
   when `ψ` is trivial on `SL₂`.
-* `TauCeti.Langlands.ArthurLHom.toMonoidHom_toArthurHom`,
-  `TauCeti.Langlands.ArthurLHom.nilpotent_toArthurHom`: the comparison with the constructions for
+* `TauCeti.Langlands.LArthurHom.toMonoidHom_toArthurHom`,
+  `TauCeti.Langlands.LArthurHom.nilpotent_toArthurHom`: the comparison with the constructions for
   Arthur homomorphisms with values in `G ⋊ Q`.
 
 ## References
@@ -78,7 +78,7 @@ homomorphism `W → G(k) ⋊ Q` over `η` and a homomorphism `SL₂ → G` of af
 on coordinates, such that the values of the former commute with the values of the latter at the
 points of `SL₂(k)`. -/
 @[ext]
-structure ArthurLHom {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*}
+structure LArthurHom {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*}
     [Group Q] (ρ : Q →* Aut H) {W : Type*} [Monoid W] (η : W →* Q) where
   /-- The restriction to `W`. -/
   weil : W →* LGroup ρ k
@@ -89,7 +89,7 @@ structure ArthurLHom {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k}
   /-- The values on `W` and on the points of `SL₂` commute. -/
   commute_weil_algebraicHom (w : W) (s : SL(2, k)) : Commute (weil w) (LGroup.algebraicHom ρ sl2 s)
 
-namespace ArthurLHom
+namespace LArthurHom
 
 attribute [simp] right_weil
 
@@ -99,29 +99,29 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*}
   {ρ : Q →* Aut H} {W : Type*} [Monoid W] {η : W →* Q}
 
 /-- The homomorphism `W × SL₂(k) → G(k) ⋊ Q` given by `(w, s) ↦ ψ(w) ψ(s)`. -/
-def toMonoidHom (ψ : ArthurLHom ρ η) : W × SL(2, k) →* LGroup ρ k :=
+def toMonoidHom (ψ : LArthurHom ρ η) : W × SL(2, k) →* LGroup ρ k :=
   ψ.weil.noncommCoprod (LGroup.algebraicHom ρ ψ.sl2) ψ.commute_weil_algebraicHom
 
 /-- The value at `(w, s)` is the product of the values at `w` and `s`. -/
-theorem toMonoidHom_apply (ψ : ArthurLHom ρ η) (x : W × SL(2, k)) :
+theorem toMonoidHom_apply (ψ : LArthurHom ρ η) (x : W × SL(2, k)) :
     ψ.toMonoidHom x = ψ.weil x.1 * LGroup.algebraicHom ρ ψ.sl2 x.2 :=
   (rfl)
 
 /-- The homomorphism `W × SL₂(k) → G(k) ⋊ Q` lies over `η`. -/
 @[simp]
-theorem right_toMonoidHom (ψ : ArthurLHom ρ η) (x : W × SL(2, k)) :
+theorem right_toMonoidHom (ψ : LArthurHom ρ η) (x : W × SL(2, k)) :
     (ψ.toMonoidHom x).right = η x.1 := by
   simp [toMonoidHom_apply]
 
 /-- Conjugation in `W` becomes conjugation by the value of `ψ`. -/
-theorem toMonoidHom_conj_apply {W : Type*} [Group W] {η : W →* Q} (ψ : ArthurLHom ρ η) (u w : W)
+theorem toMonoidHom_conj_apply {W : Type*} [Group W] {η : W →* Q} (ψ : LArthurHom ρ η) (u w : W)
     (s : SL(2, k)) : ψ.toMonoidHom (u * w * u⁻¹, s) =
       ψ.weil u * ψ.toMonoidHom (w, s) * (ψ.weil u)⁻¹ := by
   have hu : ψ.weil u = ψ.toMonoidHom (u, 1) := by rw [toMonoidHom_apply, map_one, mul_one]
   simp [hu, ← map_mul, ← map_inv]
 
 /-- The points of `G` conjugate Arthur homomorphisms over `η`. -/
-instance : SMul (WithConv (H →ₐ[k] k)) (ArthurLHom ρ η) where
+instance : SMul (WithConv (H →ₐ[k] k)) (LArthurHom ρ η) where
   smul g ψ :=
     { weil := (MulAut.conj (inl g)).toMonoidHom.comp ψ.weil
       right_weil := fun w ↦ by simp
@@ -132,17 +132,17 @@ instance : SMul (WithConv (H →ₐ[k] k)) (ArthurLHom ρ η) where
 
 /-- Conjugation on the restriction to `W`. -/
 @[simp]
-theorem weil_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom ρ η) (w : W) :
+theorem weil_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) (w : W) :
     (g • ψ).weil w = inl g * ψ.weil w * (inl g)⁻¹ :=
   (rfl)
 
 /-- Conjugation on the restriction to `SL₂`. -/
 @[simp]
-theorem sl2_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom ρ η) : (g • ψ).sl2 = g • ψ.sl2 :=
+theorem sl2_smul (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) : (g • ψ).sl2 = g • ψ.sl2 :=
   (rfl)
 
 /-- The points of `G` act on Arthur homomorphisms over `η` by conjugation. -/
-instance : MulAction (WithConv (H →ₐ[k] k)) (ArthurLHom ρ η) where
+instance : MulAction (WithConv (H →ₐ[k] k)) (LArthurHom ρ η) where
   one_smul ψ := by
     ext1
     · exact MonoidHom.ext fun w ↦ by simp
@@ -154,7 +154,7 @@ instance : MulAction (WithConv (H →ₐ[k] k)) (ArthurLHom ρ η) where
 
 /-- Conjugation on the values on `W × SL₂(k)`. -/
 @[simp]
-theorem toMonoidHom_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom ρ η)
+theorem toMonoidHom_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η)
     (x : W × SL(2, k)) :
     (g • ψ).toMonoidHom x = inl g * ψ.toMonoidHom x * (inl g)⁻¹ := by
   rw [toMonoidHom_apply, toMonoidHom_apply, weil_smul_apply, sl2_smul, LGroup.algebraicHom_smul]
@@ -162,8 +162,8 @@ theorem toMonoidHom_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom �
 
 /-- The restriction of an Arthur homomorphism over `η` along a homomorphism `f : W' → W`. For a
 local Weil map this is the localization at a place. -/
-def comp {W' : Type*} [Monoid W'] (ψ : ArthurLHom ρ η) (f : W' →* W) :
-    ArthurLHom ρ (η.comp f) where
+def comp {W' : Type*} [Monoid W'] (ψ : LArthurHom ρ η) (f : W' →* W) :
+    LArthurHom ρ (η.comp f) where
   weil := ψ.weil.comp f
   right_weil w := by simp
   sl2 := ψ.sl2
@@ -171,7 +171,7 @@ def comp {W' : Type*} [Monoid W'] (ψ : ArthurLHom ρ η) (f : W' →* W) :
 
 section Comp
 
-variable {W' : Type*} [Monoid W'] (ψ : ArthurLHom ρ η) (f : W' →* W)
+variable {W' : Type*} [Monoid W'] (ψ : LArthurHom ρ η) (f : W' →* W)
 
 /-- The restriction to `W'`. -/
 @[simp]
@@ -192,23 +192,23 @@ theorem toMonoidHom_comp_apply (x : W' × SL(2, k)) :
 /-- Restriction along `W' → W` commutes with conjugation. -/
 @[simp]
 theorem smul_comp (g : WithConv (H →ₐ[k] k)) : (g • ψ).comp f = g • ψ.comp f :=
-  ArthurLHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
+  LArthurHom.ext (MonoidHom.ext fun w ↦ by simp) (by simp)
 
 /-- Restriction along the identity changes nothing. -/
 @[simp]
 theorem comp_id : ψ.comp (MonoidHom.id W) = ψ :=
-  ArthurLHom.ext (by simp) (by simp)
+  LArthurHom.ext (by simp) (by simp)
 
 /-- Successive restrictions are restrictions along the composite. -/
 @[simp]
 theorem comp_comp {W'' : Type*} [Monoid W''] (g : W'' →* W') :
     (ψ.comp f).comp g = ψ.comp (f.comp g) :=
-  ArthurLHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
+  LArthurHom.ext (by simp [MonoidHom.comp_assoc]) (by simp)
 
 end Comp
 
 /-- A homomorphism `φ : W → G(k) ⋊ Q` over `η`, as an Arthur homomorphism trivial on `SL₂`. -/
-def ofWeil (φ : W →* LGroup ρ k) (hφ : ∀ w, (φ w).right = η w) : ArthurLHom ρ η where
+def ofWeil (φ : W →* LGroup ρ k) (hφ : ∀ w, (φ w).right = η w) : LArthurHom ρ η where
   weil := φ
   right_weil := hφ
   sl2 := CommHopfAlgCat.ofHom ((Bialgebra.unitBialgHom k _).comp (Bialgebra.counitBialgHom k H))
@@ -245,7 +245,7 @@ theorem toMonoidHom_ofWeil_apply (x : W × SL(2, k)) : (ofWeil φ hφ).toMonoidH
 theorem smul_ofWeil (g : WithConv (H →ₐ[k] k)) :
     g • ofWeil φ hφ =
       ofWeil ((MulAut.conj (inl g)).toMonoidHom.comp φ) fun w ↦ by simp [hφ] := by
-  refine ArthurLHom.ext (MonoidHom.ext fun w ↦ by simp) ?_
+  refine LArthurHom.ext (MonoidHom.ext fun w ↦ by simp) ?_
   rw [sl2_smul, sl2_ofWeil, sl2_ofWeil]
   -- `L` is given because the carrier of `coordinateHopfAlgebra k 2` is displayed as a quotient.
   exact CommHopfAlgCat.smul_hom_unit_comp_counit (L := SpecialLinear.coordinateHopfAlgebra k 2) g
@@ -254,14 +254,14 @@ theorem smul_ofWeil (g : WithConv (H →ₐ[k] k)) :
 @[simp]
 theorem ofWeil_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
     (ofWeil φ hφ).comp f = ofWeil (φ.comp f) fun w ↦ hφ (f w) :=
-  ArthurLHom.ext (by simp) (by simp)
+  LArthurHom.ext (by simp) (by simp)
 
 end OfWeil
 
 /-- **The opposite diagonal gives conjugate values.** There is a point `g` of `G`, the value of `ψ`
 at a Weyl element of `SL₂`, such that conjugation by `g` takes `ψ(w, diag(u, u⁻¹))` to
 `ψ(w, diag(u⁻¹, u))` for all `w` and `u`. -/
-theorem exists_toMonoidHom_diag2nUnit_inv (ψ : ArthurLHom ρ η) :
+theorem exists_toMonoidHom_diag2nUnit_inv (ψ : LArthurHom ρ η) :
     ∃ g : WithConv (H →ₐ[k] k), ∀ (w : W) (u : kˣ),
       ψ.toMonoidHom (w, diag2nUnit zero_ne_one u⁻¹) =
         inl g * ψ.toMonoidHom (w, diag2nUnit zero_ne_one u) * (inl g)⁻¹ := by
@@ -275,24 +275,24 @@ theorem exists_toMonoidHom_diag2nUnit_inv (ψ : ArthurLHom ρ η) :
 
 /-- The *nilpotent element* `N_ψ` in the Lie algebra of `G`: the image of the raising matrix under
 the differential of `SL₂ → G`. -/
-def nilpotent (ψ : ArthurLHom ρ η) : Derivation k H (Bialgebra.CounitAlgebra k H k) :=
+def nilpotent (ψ : LArthurHom ρ η) : Derivation k H (Bialgebra.CounitAlgebra k H k) :=
   (ArthurHom.ofSl2 W ψ.sl2).nilpotent
 
 /-- The nilpotent element is that of the restriction to `SL₂`. -/
-theorem nilpotent_def (ψ : ArthurLHom ρ η) :
+theorem nilpotent_def (ψ : LArthurHom ρ η) :
     ψ.nilpotent = (ArthurHom.ofSl2 W ψ.sl2).nilpotent :=
   (rfl)
 
 /-- Conjugation by `g` replaces `N_ψ` by `Ad(g) N_ψ`. -/
 @[simp]
-theorem nilpotent_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom ρ η) :
+theorem nilpotent_smul (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) :
     (g • ψ).nilpotent =
       Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g) ψ.nilpotent := by
   rw [nilpotent_def, sl2_smul, ← ArthurHom.smul_ofSl2, ArthurHom.nilpotent_smul, nilpotent_def]
 
 /-- Restriction along `W' → W` does not change `N_ψ`. -/
 @[simp]
-theorem nilpotent_comp {W' : Type*} [Monoid W'] (ψ : ArthurLHom ρ η) (f : W' →* W) :
+theorem nilpotent_comp {W' : Type*} [Monoid W'] (ψ : LArthurHom ρ η) (f : W' →* W) :
     (ψ.comp f).nilpotent = ψ.nilpotent := by
   rw [nilpotent_def, nilpotent_def, sl2_comp, ← ArthurHom.ofSl2_comp ψ.sl2 f,
     ArthurHom.nilpotent_comp]
@@ -305,19 +305,19 @@ theorem nilpotent_ofWeil (φ : W →* LGroup ρ k) (hφ : ∀ w, (φ w).right = 
   exact congrArg _ (ArthurHom.ext (by simp) (by simp))
 
 /-- The orbit of `N_ψ` under the adjoint action of `G(k)`. -/
-def nilpotentOrbit (ψ : ArthurLHom ρ η) : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
+def nilpotentOrbit (ψ : LArthurHom ρ η) : Set (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
   Set.range fun g : WithConv (H →ₐ[k] k) ↦
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g) ψ.nilpotent
 
 /-- The orbit of `N_ψ` consists of the nilpotent elements of the conjugates of `ψ`. -/
-theorem mem_nilpotentOrbit_iff {ψ : ArthurLHom ρ η}
+theorem mem_nilpotentOrbit_iff {ψ : LArthurHom ρ η}
     {N : Derivation k H (Bialgebra.CounitAlgebra k H k)} :
     N ∈ ψ.nilpotentOrbit ↔ ∃ g : WithConv (H →ₐ[k] k), (g • ψ).nilpotent = N := by
   simp [nilpotentOrbit]
 
 /-- Conjugate Arthur homomorphisms have the same nilpotent orbit. -/
 @[simp]
-theorem nilpotentOrbit_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom ρ η) :
+theorem nilpotentOrbit_smul (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) :
     (g • ψ).nilpotentOrbit = ψ.nilpotentOrbit := by
   ext N
   simp only [mem_nilpotentOrbit_iff, smul_smul]
@@ -331,16 +331,16 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*} [G
   {ρ : Q →* Aut H} {W : Type*} [Monoid W] {η : W →* Q}
 
 /-- The value of `ψ` at `(w, diag(u, u⁻¹))` is semisimple exactly when the value at `w` is. -/
-theorem isSemisimple_toMonoidHom_diag2nUnit_iff [Finite ρ.range] (ψ : ArthurLHom ρ η) (w : W)
+theorem isSemisimple_toMonoidHom_diag2nUnit_iff [Finite ρ.range] (ψ : LArthurHom ρ η) (w : W)
     (u : kˣ) : LGroup.IsSemisimple (ψ.toMonoidHom (w, diag2nUnit zero_ne_one u)) ↔
       LGroup.IsSemisimple (ψ.weil w) :=
   (LGroup.isAlgebraic_algebraicHom ψ.sl2).isSemisimple_mul_diag2nUnit_iff
     (ψ.commute_weil_algebraicHom w _)
 
 /-- In characteristic zero `N_ψ = 0` exactly when `ψ` is trivial on `SL₂`. -/
-theorem nilpotent_eq_zero_iff [CharZero k] (ψ : ArthurLHom ρ η) :
+theorem nilpotent_eq_zero_iff [CharZero k] (ψ : LArthurHom ρ η) :
     ψ.nilpotent = 0 ↔ ψ = ofWeil ψ.weil ψ.right_weil := by
-  refine ⟨fun h ↦ ArthurLHom.ext (weil_ofWeil ..).symm ?_, fun h ↦ h ▸ nilpotent_ofWeil ..⟩
+  refine ⟨fun h ↦ LArthurHom.ext (weil_ofWeil ..).symm ?_, fun h ↦ h ▸ nilpotent_ofWeil ..⟩
   simpa using congrArg ArthurHom.sl2 ((ArthurHom.nilpotent_eq_zero_iff _).1 h)
 
 section FiniteForm
@@ -350,7 +350,7 @@ variable {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H} {η : W →* Q}
 /-- **The Arthur homomorphism with values in the affine group `G ⋊ Q`**, for a finite group `Q` and
 an infinite field `k`. Over such a field `SL₂(k)` is dense in `SL₂`, so that the values of `ψ` on
 `W` centralize the homomorphism `SL₂ → G ⋊ Q` of affine groups. -/
-def toArthurHom [Infinite k] (ψ : ArthurLHom ρ η) :
+def toArthurHom [Infinite k] (ψ : LArthurHom ρ η) :
     ArthurHom W (ConstantGroup.action ρ).coordinateHopfAlgebra where
   weil := (LGroup.toFiniteForm (MonoidHom.comp_id ρ)).comp ψ.weil
   sl2 := (ConstantGroup.action ρ).coordinateInl ≫ ψ.sl2
@@ -363,7 +363,7 @@ def toArthurHom [Infinite k] (ψ : ArthurLHom ρ η) :
 
 section ToArthurHom
 
-variable [Infinite k] (ψ : ArthurLHom ρ η)
+variable [Infinite k] (ψ : LArthurHom ρ η)
 
 /-- The restriction to `W` of the Arthur homomorphism with values in `G ⋊ Q`. -/
 @[simp]
@@ -427,6 +427,6 @@ end FiniteForm
 
 end Field
 
-end ArthurLHom
+end LArthurHom
 
 end TauCeti.Langlands

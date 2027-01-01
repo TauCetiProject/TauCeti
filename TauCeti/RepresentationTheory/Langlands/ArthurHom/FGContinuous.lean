@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.LGroup
 public import TauCeti.Topology.Algebra.Module.FGContinuous.Basic
 import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
+import TauCeti.RingTheory.FiniteType.AlgHom
 
 /-!
 # Continuity of Arthur homomorphisms with a finite coefficient model
@@ -23,18 +24,18 @@ For a field `R` over which `k` is algebraic this expresses that `ψ` is continuo
 coefficient model on `W`. Suppose that `G` has a model over `R`, with coordinate ring
 `A ⊆ H` of finite type over `R`. Then there is one finite extension `E` of `R` in `k` such that all
 the `G(k)`-coordinates of the values of `ψ` on `W` are `E`-points of the model
-(`TauCeti.Langlands.ArthurLHom.IsFGContinuous.exists_finiteDimensional`). No model is chosen in the
+(`TauCeti.Langlands.LArthurHom.IsFGContinuous.exists_finiteDimensional`). No model is chosen in the
 definition.
 
 ## Main definitions
 
-* `TauCeti.Langlands.ArthurLHom.IsFGContinuous`: FG-continuity on `W`.
+* `TauCeti.Langlands.LArthurHom.IsFGContinuous`: FG-continuity on `W`.
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurLHom.IsFGContinuous.exists_finiteDimensional`: the field of definition of
+* `TauCeti.Langlands.LArthurHom.IsFGContinuous.exists_finiteDimensional`: the field of definition of
   the values is a finite extension.
-* `TauCeti.Langlands.ArthurLHom.isFGContinuous_smul_iff`: invariance under conjugation by `G(k)`.
+* `TauCeti.Langlands.LArthurHom.isFGContinuous_smul_iff`: invariance under conjugation by `G(k)`.
 
 ## References
 
@@ -51,7 +52,7 @@ noncomputable section
 open CategoryTheory SemidirectProduct Matrix.SpecialLinearGroup TauCeti.CommHopfAlgCat WithConv
 open scoped MatrixGroups
 
-namespace TauCeti.Langlands.ArthurLHom
+namespace TauCeti.Langlands.LArthurHom
 
 universe u
 
@@ -64,18 +65,18 @@ variable {η : W →* Q} (R : Type*) [CommRing R] [TopologicalSpace R] [Algebra 
 
 /-- An Arthur homomorphism `ψ` is **FG-continuous** over `R` on `W` if each coordinate function of
 `G`, applied to the `G(k)`-coordinate of `ψ(w)`, is an FG-continuous function of `w`. -/
-def IsFGContinuous (ψ : ArthurLHom ρ η) : Prop :=
+def IsFGContinuous (ψ : LArthurHom ρ η) : Prop :=
   ∀ h : H, FGContinuous R fun w ↦ (ψ.weil w).left.ofConv h
 
 variable {R}
 
 /-- The definition of FG-continuity by coordinate functions. -/
-theorem isFGContinuous_iff {ψ : ArthurLHom ρ η} :
+theorem isFGContinuous_iff {ψ : LArthurHom ρ η} :
     ψ.IsFGContinuous R ↔ ∀ h : H, FGContinuous R fun w ↦ (ψ.weil w).left.ofConv h :=
   .rfl
 
 /-- FG-continuity is preserved by restriction along a continuous homomorphism. -/
-theorem IsFGContinuous.comp {ψ : ArthurLHom ρ η} (hψ : ψ.IsFGContinuous R) {W' : Type*} [Monoid W']
+theorem IsFGContinuous.comp {ψ : LArthurHom ρ η} (hψ : ψ.IsFGContinuous R) {W' : Type*} [Monoid W']
     [TopologicalSpace W'] {f : W' →* W} (hf : Continuous f) : (ψ.comp f).IsFGContinuous R :=
   fun h ↦ by simpa using (hψ h).comp hf
 
@@ -89,15 +90,17 @@ coordinate ring of a model of `G` over `K₀`. If `ψ` is FG-continuous over `K�
 finite extension `E` of `K₀` in `k` such that every function in `A` has values in `E` at the
 `G(k)`-coordinates of all `ψ(w)`. -/
 theorem IsFGContinuous.exists_finiteDimensional {k : Type u} [Field k]
-    {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} {η : W →* Q} {ψ : ArthurLHom ρ η}
+    {H : _root_.CommHopfAlgCat.{u} k} {ρ : Q →* Aut H} {η : W →* Q} {ψ : LArthurHom ρ η}
     {K₀ : Type*} [Field K₀] [TopologicalSpace K₀] [Algebra K₀ k] [Algebra.IsAlgebraic K₀ k]
     [Algebra K₀ H] [IsScalarTower K₀ k H] (hψ : ψ.IsFGContinuous K₀) {A : Subalgebra K₀ H}
     (hA : A.FG) :
     ∃ E : IntermediateField K₀ k, FiniteDimensional K₀ E ∧
       ∀ w, ∀ a ∈ A, (ψ.weil w).left.ofConv a ∈ E := by
   have := A.fg_iff_finiteType.1 hA
-  obtain ⟨E, hE, h⟩ := exists_finite_subalgebra_forall_mem_of_fgContinuous
-    (x := fun w ↦ ((ψ.weil w).left.ofConv.restrictScalars K₀).comp A.val) fun a ↦ hψ a
+  obtain ⟨E, hE, h⟩ := Algebra.FiniteType.exists_finite_subalgebra_forall_mem
+    (x := fun w ↦ ((ψ.weil w).left.ofConv.restrictScalars K₀).comp A.val) fun a ↦
+      have ⟨N, hmem, hN, _⟩ := fgContinuous_iff.1 (hψ a)
+      ⟨N, hN, hmem⟩
   -- A subalgebra of an algebraic extension is a field.
   exact ⟨E.toIntermediateField fun x hx ↦ E.inv_mem_of_algebraic (x := ⟨x, hx⟩)
     (Algebra.IsAlgebraic.isAlgebraic x), hE, fun w a ha ↦ h w ⟨a, ha⟩⟩
@@ -108,7 +111,7 @@ section Conj
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [Algebra R k]
   [TopologicalSpace Q] [DiscreteTopology Q] [Finite ρ.range] {η : W →ₜ* Q}
-  {ψ : ArthurLHom ρ (η : W →* Q)}
+  {ψ : LArthurHom ρ (η : W →* Q)}
 
 /-- FG-continuity is preserved by conjugation by points of `G`, if `W` acts through a continuous
 homomorphism to a discrete group and a finite group of automorphisms. -/
@@ -135,4 +138,4 @@ theorem isFGContinuous_smul_iff (g : WithConv (H →ₐ[k] k)) :
 
 end Conj
 
-end TauCeti.Langlands.ArthurLHom
+end TauCeti.Langlands.LArthurHom

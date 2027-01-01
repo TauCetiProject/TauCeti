@@ -26,7 +26,7 @@ A *weak global Arthur homomorphism* (`TauCeti.Langlands.WeakGlobalArthurHom`) is
 `ψ : W_F × SL₂(k) → G(k) ⋊ Q` over `η`, algebraic on `SL₂`, which is
 
 * continuous with a finite coefficient model on `W_F`, that is, FG-continuous over a topological
-  ring `R` such as `ℚ_ℓ` (`TauCeti.Langlands.ArthurLHom.IsFGContinuous`);
+  ring `R` such as `ℚ_ℓ` (`TauCeti.Langlands.LArthurHom.IsFGContinuous`);
 * unramified outside a given set `S` of places, which is finite in the application;
 * Frobenius-semisimple at the places outside `S`.
 
@@ -39,16 +39,16 @@ own monodromy there, which has nothing to do with the factor `SL₂`.
 Let `P` be a place outside `S` and let `v` be a square root of the number `q_P` of elements of its
 residue field. The *Satake evaluation* of `ψ` at `P` is the class of `ψ(Frob_P, diag(v, v⁻¹))` under
 conjugation by `G(k)`, for a lift `Frob_P` of the geometric Frobenius. It is the class
-`(ψ.atPlace j).satakeClass v`, where `j : E → (F_P)ᵃˡᵍ` is an embedding, that is, a place of `E`
-above `P`. It is a semisimple class in the component of `Frob_P`, it does not depend on the lift of
-Frobenius, and it descends to conjugacy classes of weak global Arthur homomorphisms. Another
-embedding `j` replaces it by its conjugate by a value of `ψ` on `W_F`. This element need not lie in
-`G(k)`, so the class itself can change, as `Frob_P` does; it does not change if `η` is trivial, as
-for a split group.
+`(ψ.atPlace j).satakeClass v`, where `j : E → (F_P)ᵃˡᵍ` is an embedding over `F`, which determines a
+place of `E` above `P`. It is a semisimple class in the component of `Frob_P`, it does not depend on
+the lift of Frobenius, and it descends to conjugacy classes of weak global Arthur homomorphisms.
+Another embedding `j` replaces it by its conjugate by a value of `ψ` on `W_F`. This element need not
+lie in `G(k)`, so the class itself can change, as `Frob_P` does; it does not change if `η` is
+trivial, as for a split group.
 
 ## Main definitions
 
-* `TauCeti.Langlands.ArthurLHom.atPlace`: the localization at a place.
+* `TauCeti.Langlands.LArthurHom.atPlace`: the localization at a place.
 * `TauCeti.Langlands.WeakGlobalArthurHom`: weak global Arthur homomorphisms, with the action of
   `G(k)` by conjugation.
 * `TauCeti.Langlands.WeakGlobalArthurClass`: conjugacy classes of weak global Arthur homomorphisms,
@@ -57,10 +57,10 @@ for a split group.
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurLHom.exists_weil_atPlace_eq_conj`: the dependence of the localization on
+* `TauCeti.Langlands.LArthurHom.exists_weil_atPlace_eq_conj`: the dependence of the localization on
   the embedding.
-* `TauCeti.Langlands.ArthurLHom.exists_satakeClass_atPlace_eq`,
-  `TauCeti.Langlands.ArthurLHom.satakeClass_atPlace_eq_of_forall_eq_one`: the dependence of the
+* `TauCeti.Langlands.LArthurHom.exists_satakeClass_atPlace_eq`,
+  `TauCeti.Langlands.LArthurHom.satakeClass_atPlace_eq_of_forall_eq_one`: the dependence of the
   Satake evaluation on the embedding.
 * `TauCeti.Langlands.WeakGlobalArthurClass.isSemisimple_satakeClass`,
   `TauCeti.Langlands.WeakGlobalArthurClass.right_satakeClass`: the Satake evaluation is a semisimple
@@ -89,7 +89,7 @@ variable {𝔽 F E : Type*} [Field 𝔽] [Fintype 𝔽] [Field F] [Algebra 𝔽 
 
 /-! ### Localization at a place -/
 
-namespace ArthurLHom
+namespace LArthurHom
 
 section CommRing
 
@@ -98,13 +98,13 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*}
 
 /-- **The localization at a place `P`** of an Arthur homomorphism of `W_F`, for an embedding `j` of
 `E` in an algebraic closure of the completion at `P`. -/
-def atPlace (ψ : ArthurLHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
+def atPlace (ψ : LArthurHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
     (j : E →ₐ[F] AlgebraicClosure P.Completion) :
-    ArthurLHom ρ
+    LArthurHom ρ
       (η.comp (continuousLocalWeilMap 𝔽 j : ClassFieldTheory.WeilGroup P.Completion →* _)) :=
   ψ.comp (continuousLocalWeilMap 𝔽 j : ClassFieldTheory.WeilGroup P.Completion →* _)
 
-variable (ψ : ArthurLHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
+variable (ψ : LArthurHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
   (j j' : E →ₐ[F] AlgebraicClosure P.Completion)
 
 /-- The localization is the restriction along the local Weil map. -/
@@ -201,7 +201,7 @@ section Field
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*} [Group Q]
   {ρ : Q →* Aut H} [Finite ρ.range] {η : TauCeti.WeilGroup 𝔽 F E →* Q}
-  (ψ : ArthurLHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
+  (ψ : LArthurHom ρ η) {P : Place 𝔽 F} [Finite P.ResidueField]
   (j j' : E →ₐ[F] AlgebraicClosure P.Completion)
 
 /-- Whether the localization at `P` is Frobenius-semisimple does not depend on the embedding. -/
@@ -213,7 +213,7 @@ theorem isFrobeniusSemisimple_atPlace_iff :
 
 end Field
 
-end ArthurLHom
+end LArthurHom
 
 /-! ### Weak global Arthur homomorphisms -/
 
@@ -226,15 +226,15 @@ over `R`, unramified outside `S` and Frobenius-semisimple outside `S`. No bounde
 -/
 structure WeakGlobalArthurHom (R : Type*) [CommRing R] [TopologicalSpace R] [Algebra R k]
     (ρ : Q →* Aut H) [Finite ρ.range] (η : TauCeti.WeilGroup 𝔽 F E →ₜ* Q) (S : Set (Place 𝔽 F))
-    extends ArthurLHom ρ (η : TauCeti.WeilGroup 𝔽 F E →* Q) where
+    extends LArthurHom ρ (η : TauCeti.WeilGroup 𝔽 F E →* Q) where
   /-- The restriction to the Weil group is continuous with a finite coefficient model. -/
-  isFGContinuous : toArthurLHom.IsFGContinuous R
+  isFGContinuous : toLArthurHom.IsFGContinuous R
   /-- The restriction to the Weil group is unramified outside `S`. -/
   isUnramified : ∀ P ∉ S, ∀ j : E →ₐ[F] AlgebraicClosure P.Completion,
-    (toArthurLHom.atPlace j).IsUnramified
+    (toLArthurHom.atPlace j).IsUnramified
   /-- The values at Frobenius elements outside `S` are semisimple. -/
   isFrobeniusSemisimple : ∀ P ∉ S, ∀ j : E →ₐ[F] AlgebraicClosure P.Completion,
-    (toArthurLHom.atPlace j).IsFrobeniusSemisimple
+    (toLArthurHom.atPlace j).IsFrobeniusSemisimple
 
 namespace WeakGlobalArthurHom
 
@@ -242,8 +242,8 @@ variable {R : Type*} [CommRing R] [TopologicalSpace R] [Algebra R k]
   {ρ : Q →* Aut H} [Finite ρ.range] {η : TauCeti.WeilGroup 𝔽 F E →ₜ* Q} {S : Set (Place 𝔽 F)}
 
 /-- A weak global Arthur homomorphism is determined by the underlying Arthur homomorphism. -/
-theorem toArthurLHom_injective :
-    Function.Injective (toArthurLHom : WeakGlobalArthurHom R ρ η S → _) := by
+theorem toLArthurHom_injective :
+    Function.Injective (toLArthurHom : WeakGlobalArthurHom R ρ η S → _) := by
   rintro ⟨_, _, _, _⟩ ⟨_, _, _, _⟩ h
   congr
 
@@ -251,20 +251,20 @@ theorem toArthurLHom_injective :
 @[ext]
 theorem ext {ψ ψ' : WeakGlobalArthurHom R ρ η S} (hw : ψ.weil = ψ'.weil) (hs : ψ.sl2 = ψ'.sl2) :
     ψ = ψ' :=
-  toArthurLHom_injective (ArthurLHom.ext hw hs)
+  toLArthurHom_injective (LArthurHom.ext hw hs)
 
 /-- Enlarging the set of places at which ramification is allowed. -/
 def mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') (ψ : WeakGlobalArthurHom R ρ η S) :
     WeakGlobalArthurHom R ρ η S' where
-  toArthurLHom := ψ.toArthurLHom
+  toLArthurHom := ψ.toLArthurHom
   isFGContinuous := ψ.isFGContinuous
   isUnramified P hP := ψ.isUnramified P (mt (@hS P) hP)
   isFrobeniusSemisimple P hP := ψ.isFrobeniusSemisimple P (mt (@hS P) hP)
 
 /-- Enlarging `S` does not change the underlying Arthur homomorphism. -/
 @[simp]
-theorem toArthurLHom_mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') (ψ : WeakGlobalArthurHom R ρ η S) :
-    (ψ.mono hS).toArthurLHom = ψ.toArthurLHom :=
+theorem toLArthurHom_mono {S' : Set (Place 𝔽 F)} (hS : S ⊆ S') (ψ : WeakGlobalArthurHom R ρ η S) :
+    (ψ.mono hS).toLArthurHom = ψ.toLArthurHom :=
   (rfl)
 
 /-! ### Conjugation -/
@@ -276,20 +276,20 @@ variable [IsTopologicalRing R] [DiscreteTopology Q]
 /-- The points of `G` conjugate weak global Arthur homomorphisms. -/
 instance : SMul (WithConv (H →ₐ[k] k)) (WeakGlobalArthurHom R ρ η S) where
   smul g ψ :=
-    { toArthurLHom := g • ψ.toArthurLHom
+    { toLArthurHom := g • ψ.toLArthurHom
       isFGContinuous := ψ.isFGContinuous.smul g
       isUnramified := fun P hP j ↦ by simpa using ψ.isUnramified P hP j
       isFrobeniusSemisimple := fun P hP j ↦ by simpa using ψ.isFrobeniusSemisimple P hP j }
 
 /-- Conjugation acts on the underlying Arthur homomorphism. -/
 @[simp]
-theorem toArthurLHom_smul (g : WithConv (H →ₐ[k] k)) (ψ : WeakGlobalArthurHom R ρ η S) :
-    (g • ψ).toArthurLHom = g • ψ.toArthurLHom :=
+theorem toLArthurHom_smul (g : WithConv (H →ₐ[k] k)) (ψ : WeakGlobalArthurHom R ρ η S) :
+    (g • ψ).toLArthurHom = g • ψ.toLArthurHom :=
   (rfl)
 
 /-- The points of `G` act on weak global Arthur homomorphisms by conjugation. -/
 instance : MulAction (WithConv (H →ₐ[k] k)) (WeakGlobalArthurHom R ρ η S) :=
-  toArthurLHom_injective.mulAction _ toArthurLHom_smul
+  toLArthurHom_injective.mulAction _ toLArthurHom_smul
 
 end Conj
 
@@ -313,7 +313,7 @@ variable {R ρ η S}
 def nilpotentOrbit :
     WeakGlobalArthurClass R ρ η S → Set (Derivation k H (Bialgebra.CounitAlgebra k H k)) :=
   MulAction.orbitRelQuotientLift (fun ψ ↦ ψ.nilpotentOrbit) fun g ψ ↦ by
-    rw [WeakGlobalArthurHom.toArthurLHom_smul, ArthurLHom.nilpotentOrbit_smul]
+    rw [WeakGlobalArthurHom.toLArthurHom_smul, LArthurHom.nilpotentOrbit_smul]
 
 /-- The nilpotent orbit of the class of `ψ`. -/
 @[simp]
@@ -323,18 +323,22 @@ theorem nilpotentOrbit_mk (ψ : WeakGlobalArthurHom R ρ η S) :
 
 variable {P : Place 𝔽 F} (j : E →ₐ[F] AlgebraicClosure P.Completion) (v : kˣ)
 
-/-- **The Satake evaluation** of a class of weak global Arthur homomorphisms at a place `P`: the
-class of `ψ(Frob_P, diag(v, v⁻¹))` under conjugation by `G(k)`. In the application `v` is a square
-root of the number of elements of the residue field. It is meaningful for `P` outside `S`. -/
+/-- **The Satake evaluation** of a class of weak global Arthur homomorphisms at a place `P`, for an
+embedding `j` of `E` in an algebraic closure of the completion at `P`: the class of
+`ψ(Frob_P, diag(v, v⁻¹))` under conjugation by `G(k)`. In the application `v` is a square root of
+the number of elements of the residue field. The evaluation is meaningful for `P` outside `S`. Then
+another embedding conjugates a representative by a value of `ψ` on `W_F`
+(`TauCeti.Langlands.LArthurHom.exists_satakeClass_atPlace_eq`), and if `η` is trivial the class does
+not depend on `j` (`TauCeti.Langlands.LArthurHom.satakeClass_atPlace_eq_of_forall_eq_one`). -/
 def satakeClass : WeakGlobalArthurClass R ρ η S → LGroup.ConjClass ρ k :=
-  MulAction.orbitRelQuotientLift (fun ψ ↦ (ψ.toArthurLHom.atPlace j).satakeClass v) fun g ψ ↦ by
-    rw [WeakGlobalArthurHom.toArthurLHom_smul, ArthurLHom.smul_atPlace,
-      ArthurLHom.satakeClass_smul]
+  MulAction.orbitRelQuotientLift (fun ψ ↦ (ψ.toLArthurHom.atPlace j).satakeClass v) fun g ψ ↦ by
+    rw [WeakGlobalArthurHom.toLArthurHom_smul, LArthurHom.smul_atPlace,
+      LArthurHom.satakeClass_smul]
 
-/-- The Satake evaluation of the class of `ψ`. -/
+/-- The Satake evaluation of the class of `ψ` is that of the localization of `ψ`. -/
 @[simp]
 theorem satakeClass_mk (ψ : WeakGlobalArthurHom R ρ η S) :
-    satakeClass j v (Quotient.mk _ ψ) = (ψ.toArthurLHom.atPlace j).satakeClass v :=
+    satakeClass j v (Quotient.mk _ ψ) = (ψ.toLArthurHom.atPlace j).satakeClass v :=
   MulAction.orbitRelQuotientLift_mk _
 
 variable (hP : P ∉ S) (c : WeakGlobalArthurClass R ρ η S)

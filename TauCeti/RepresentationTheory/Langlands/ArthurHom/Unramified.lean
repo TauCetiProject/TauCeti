@@ -25,17 +25,17 @@ lifts of the geometric Frobenius are the elements of degree `-1`.
 
 ## Main definitions
 
-* `TauCeti.Langlands.ArthurLHom.IsUnramified`: unramified Arthur homomorphisms.
-* `TauCeti.Langlands.ArthurLHom.IsFrobeniusSemisimple`: the values at the lifts of the geometric
+* `TauCeti.Langlands.LArthurHom.IsUnramified`: unramified Arthur homomorphisms.
+* `TauCeti.Langlands.LArthurHom.IsFrobeniusSemisimple`: the values at the lifts of the geometric
   Frobenius are semisimple.
-* `TauCeti.Langlands.ArthurLHom.satakeClass`: the Satake class.
+* `TauCeti.Langlands.LArthurHom.satakeClass`: the Satake class.
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurLHom.IsUnramified.satakeClass_eq_mk`: the Satake class is computed by
+* `TauCeti.Langlands.LArthurHom.IsUnramified.satakeClass_eq_mk`: the Satake class is computed by
   every lift of the geometric Frobenius.
-* `TauCeti.Langlands.ArthurLHom.IsUnramified.right_satakeClass`: its component in `Q`.
-* `TauCeti.Langlands.ArthurLHom.IsUnramified.isSemisimple_satakeClass_iff`: it is semisimple exactly
+* `TauCeti.Langlands.LArthurHom.IsUnramified.right_satakeClass`: its component in `Q`.
+* `TauCeti.Langlands.LArthurHom.IsUnramified.isSemisimple_satakeClass_iff`: it is semisimple exactly
   when `ψ` is Frobenius-semisimple.
 
 ## References
@@ -52,7 +52,7 @@ noncomputable section
 open CategoryTheory SemidirectProduct TauCeti.ClassFieldTheory Matrix.SpecialLinearGroup WithConv
 open scoped MatrixGroups
 
-namespace TauCeti.Langlands.ArthurLHom
+namespace TauCeti.Langlands.LArthurHom
 
 universe u
 
@@ -64,28 +64,28 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*}
   {ρ : Q →* Aut H} {η : WeilGroup L →* Q}
 
 /-- An Arthur homomorphism of `W_L` is **unramified** if it is trivial on the inertia group. -/
-def IsUnramified (ψ : ArthurLHom ρ η) : Prop :=
+def IsUnramified (ψ : LArthurHom ρ η) : Prop :=
   ∀ σ : inertiaSubgroup L, ψ.weil (inertiaToWeil L σ) = 1
 
 /-- The definition of unramified Arthur homomorphisms. -/
-theorem isUnramified_iff {ψ : ArthurLHom ρ η} :
+theorem isUnramified_iff {ψ : LArthurHom ρ η} :
     ψ.IsUnramified ↔ ∀ σ : inertiaSubgroup L, ψ.weil (inertiaToWeil L σ) = 1 :=
   .rfl
 
 /-- An Arthur homomorphism is unramified exactly when it is trivial on the elements of degree `0`.
 -/
-theorem isUnramified_iff_ker_weilDegree_le {ψ : ArthurLHom ρ η} :
+theorem isUnramified_iff_ker_weilDegree_le {ψ : LArthurHom ρ η} :
     ψ.IsUnramified ↔ (weilDegree L).ker ≤ ψ.weil.ker := by
   rw [ker_weilDegree, ← range_inertiaToWeil, MonoidHom.range_le_ker_iff, MonoidHom.ext_iff]
   simp only [isUnramified_iff, MonoidHom.comp_apply, one_apply]
 
 /-- Conjugation does not affect whether an Arthur homomorphism is unramified. -/
 @[simp]
-theorem isUnramified_smul_iff (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom ρ η) :
+theorem isUnramified_smul_iff (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) :
     (g • ψ).IsUnramified ↔ ψ.IsUnramified :=
   forall_congr' fun _ ↦ by rw [weil_smul_apply, conj_eq_one_iff]
 
-variable {ψ : ArthurLHom ρ η}
+variable {ψ : LArthurHom ρ η}
 
 /-- The value of an unramified Arthur homomorphism at `w` depends only on the degree of `w`. -/
 theorem IsUnramified.weil_eq_of_weilDegree_eq (hψ : ψ.IsUnramified) {w w' : WeilGroup L}
@@ -96,7 +96,7 @@ variable (ψ) in
 /-- **The Satake class** of an Arthur homomorphism of `W_L` at a unit `u` of `k`: the class of
 `ψ(Φ, diag(u, u⁻¹))` under conjugation by `G(k)`, for a lift `Φ` of the geometric Frobenius. The
 definition chooses a lift; if `ψ` is unramified, every lift gives the same class
-(`TauCeti.Langlands.ArthurLHom.IsUnramified.satakeClass_eq_mk`). -/
+(`TauCeti.Langlands.LArthurHom.IsUnramified.satakeClass_eq_mk`). -/
 def satakeClass (u : kˣ) : LGroup.ConjClass ρ k :=
   .mk (ψ.toMonoidHom (Function.surjInv (surjective_weilDegree L) (.ofAdd (-1)),
     diag2nUnit zero_ne_one u))
@@ -140,11 +140,11 @@ end CommRing
 section Field
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {Q : Type*} [Group Q]
-  {ρ : Q →* Aut H} [Finite ρ.range] {η : WeilGroup L →* Q} {ψ : ArthurLHom ρ η}
+  {ρ : Q →* Aut H} [Finite ρ.range] {η : WeilGroup L →* Q} {ψ : LArthurHom ρ η}
 
 /-- An Arthur homomorphism of `W_L` is **Frobenius-semisimple** if its values at the lifts of the
 geometric Frobenius are semisimple. -/
-def IsFrobeniusSemisimple (ψ : ArthurLHom ρ η) : Prop :=
+def IsFrobeniusSemisimple (ψ : LArthurHom ρ η) : Prop :=
   ∀ Φ : WeilGroup L, weilDegree L Φ = .ofAdd (-1) → LGroup.IsSemisimple (ψ.weil Φ)
 
 /-- The definition of Frobenius-semisimple Arthur homomorphisms. -/
@@ -155,7 +155,7 @@ theorem isFrobeniusSemisimple_iff :
 
 /-- Conjugation does not affect Frobenius-semisimplicity. -/
 @[simp]
-theorem isFrobeniusSemisimple_smul_iff (g : WithConv (H →ₐ[k] k)) (ψ : ArthurLHom ρ η) :
+theorem isFrobeniusSemisimple_smul_iff (g : WithConv (H →ₐ[k] k)) (ψ : LArthurHom ρ η) :
     (g • ψ).IsFrobeniusSemisimple ↔ ψ.IsFrobeniusSemisimple :=
   forall₂_congr fun _ _ ↦ by rw [weil_smul_apply, LGroup.isSemisimple_conj_iff]
 
@@ -171,4 +171,4 @@ theorem IsUnramified.isSemisimple_satakeClass_iff (hψ : ψ.IsUnramified) (u : k
 
 end Field
 
-end TauCeti.Langlands.ArthurLHom
+end TauCeti.Langlands.LArthurHom
