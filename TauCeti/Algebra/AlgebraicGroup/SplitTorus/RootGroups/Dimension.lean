@@ -78,12 +78,12 @@ theorem finrank_dual_cotangentSpace :
   have hfree : ∀ i, Module.Free R (V i) := by
     rintro (_ | i)
     · rw [h1]
-      exact T.free_range_dualCotangentMap_coordinateMap
+      infer_instance
     · exact .of_equiv (D.rootSpaceEquiv i)
   have hfinite : ∀ i, Module.Finite R (V i) := by
     rintro (_ | i)
     · rw [h1]
-      exact T.finite_range_dualCotangentMap_coordinateMap
+      infer_instance
     · exact .equiv (D.rootSpaceEquiv i)
   have h2 (i : ι) : Module.finrank R (V (some i)) = 1 :=
     (D.rootSpaceEquiv i).finrank_eq.symm.trans (Module.finrank_self R)

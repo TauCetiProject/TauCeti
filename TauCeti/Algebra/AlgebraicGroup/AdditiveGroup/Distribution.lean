@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Frobenius
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.HopfAlgebra
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
+import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.IteratedFrobenius
 import TauCeti.Algebra.HopfAlgebra.SymmetricAlgebra.Augmentation
 import TauCeti.Algebra.MonoidAlgebra.Ideal
 import TauCeti.Data.Nat.Choose.Lucas
@@ -193,21 +194,12 @@ of the coordinate algebra of `𝔾ₐ` takes the coefficient of `xᵏ` to the co
 theorem convPrecomp_frobeniusBialgHom_toConv_coeff (p : ℕ) [ExpChar R p] (k : ℕ) :
     (frobeniusBialgHom R p).toCoalgHom.convPrecomp (toConv (coeff R k)) =
       if p ∣ k then toConv (coeff R (k / p)) else 0 := by
-  refine WithConv.ext <| (monomialBasis R).ext fun m ↦ ?_
-  have hp := expChar_pos R p
-  rw [monomialBasis_apply]
-  simp only [CoalgHom.convPrecomp_apply_ofConv, LinearMap.coe_comp, LinearMap.coe_ofClass,
-    BialgHom.coe_toCoalgHom, Function.comp_apply, map_pow, frobeniusBialgHom_ι_one, ← pow_mul,
-    coeff_pow]
-  split_ifs with h hk hk
-  · obtain ⟨c, rfl⟩ := hk
-    rw [Nat.mul_div_cancel_left c hp, ofConv_toConv, coeff_pow,
-      ite_eq_left (Nat.eq_of_mul_eq_mul_left hp h)]
-  · exact (hk (Dvd.intro m h)).elim
-  · obtain ⟨c, rfl⟩ := hk
-    rw [Nat.mul_div_cancel_left c hp, ofConv_toConv, coeff_pow,
-      ite_eq_right fun hm ↦ h (congrArg (p * ·) hm)]
-  · rw [ofConv_zero, LinearMap.zero_apply]
+  refine WithConv.ext (LinearMap.ext fun a ↦ ?_)
+  have h := coeff_iterateFrobeniusBialgHom R p 1 k a
+  rw [iterateFrobeniusBialgHom_one, pow_one] at h
+  rw [CoalgHom.convPrecomp_apply_ofConv, ofConv_toConv, LinearMap.comp_apply]
+  refine h.trans ?_
+  split_ifs <;> simp
 
 end Semiring
 

@@ -38,7 +38,8 @@ bijection `i ↦ f(i)` from the roots of `G` to those of `G'` and numbers `n_i` 
 If the isogeny is moreover central, then all exponents `p ^ n_i` are `1`, so that `u` belongs to a
 morphism of root data. The group `G'` is smooth if it is connected
 (`TauCeti.SplitMaximalTorus.RootGroups.algebraSmooth`). The results on a single root hold over a
-domain, apart from the one on central kernels.
+domain if the cotangent space of `G` at the identity is projective, apart from the one on central
+kernels, which is stated over a field.
 
 This direction of the isogeny theorem holds in every characteristic. The other
 direction, which constructs the isogeny from the morphism of root data, is
@@ -151,11 +152,12 @@ variable {R : Type u} [CommRing R] [IsDomain R] {H H' : CommHopfAlgCat.{u} R}
   [Module.Projective R (Bialgebra.CotangentSpace R H)] (D : T.RootGroups P) (D' : T'.RootGroups P')
 
 include hφ in
-/-- **The image of a root group under a homomorphism which maps `T'` onto `T`.** Let `R` have
-exponential characteristic `p`, and let `j` be a root of `G'` such that the homomorphism `G' → G` is
-nontrivial on the coroot `α_j^∨`. Then there are a root `i` of `G`, a number `n` and a constant
-`c ≠ 0` such that `u(i) = p ^ n j` and `G' → G` maps `x_j(a)` to `x_i(c a ^ p ^ n)`. The kernel may
-have positive dimension, as for the quotient `GLₙ → PGLₙ`. -/
+/-- **The image of a root group under a homomorphism which maps `T'` onto `T`.** Let `R` be a
+domain of exponential characteristic `p`, let the cotangent space of `G` at the identity be
+projective, and let `j` be a root of `G'` such that the homomorphism `G' → G` is nontrivial on the
+coroot `α_j^∨`. Then there are a root `i` of `G`, a number `n` and a constant `c ≠ 0` such that
+`u(i) = p ^ n j` and `G' → G` maps `x_j(a)` to `x_i(c a ^ p ^ n)`. The kernel may have positive
+dimension, as for the quotient `GLₙ → PGLₙ`. -/
 theorem exists_rootHom_comp_eq [P.IsReduced] (p : ℕ) [ExpChar R p] (hu : Function.Injective u)
     {j : ι'} (hj : ∃ x, P'.coroot' j (u x) ≠ 0) :
     ∃ (i : ι) (n : ℕ) (c : R), c ≠ 0 ∧ u (P.root i) = (p : ℤ) ^ n • P'.root j ∧
@@ -173,27 +175,38 @@ theorem exists_rootHom_comp_eq [P.IsReduced] (p : ℕ) [ExpChar R p] (hu : Funct
   exact ⟨i, n, c, hc, by rw [← Nat.cast_pow, natCast_zsmul, hi], h⟩
 
 include hφ in
-/-- **The coroots under a homomorphism which maps `T'` onto `T`.** If the
-homomorphism `G' → G` maps `x_j(a)` to `x_i(c a ^ p ^ n)` and `u(i) = p ^ n j`, then it maps the
-coroot `α_j^∨` to `p ^ n α_i^∨`. In terms of characters, `⟨u(x), α_j^∨⟩ = p ^ n ⟨x, α_i^∨⟩`. -/
+/-- If the root `i` of `G` corresponds to the root `j` of `G'`, then `-i` corresponds to `-j`,
+with the same exponent. -/
+private theorem exists_rootHom_reflectionPerm_comp_eq [P.IsReduced] {p : ℕ} [ExpChar R p]
+    (hu : Function.Injective u) {i : ι} {j : ι'} {n : ℕ}
+    (hi : u (P.root i) = (p : ℤ) ^ n • P'.root j) :
+    ∃ (n' : ℕ) (c' : R), c' ≠ 0 ∧ p ^ n' = p ^ n ∧
+      (D'.rootHom (P'.reflectionPerm j j)).hom.comp φ.hom = (iterateFrobeniusBialgHom R p n').comp
+        ((scaleBialgHom c').comp (D.rootHom (P.reflectionPerm i i)).hom) := by
+  have hp (n : ℕ) : 0 < (p : ℤ) ^ n := pow_pos (by exact_mod_cast expChar_pos R p) n
+  -- By `hi`, the coroot of `-j` does not vanish on the image of the root `i`.
+  obtain ⟨i', n', c', hc', hi', h'⟩ :=
+    D.exists_rootHom_comp_eq hφ D' p hu (j := P'.reflectionPerm j j) ⟨P.root i, by
+      simp [hi, RootPairing.coroot'_reflectionPerm, (expChar_pos R p).ne']⟩
+  obtain ⟨rfl, hn⟩ : P.reflectionPerm i i = i' ∧ 2 * (p : ℤ) ^ n' = 2 * (p : ℤ) ^ n :=
+    P.eq_and_two_mul_eq_of_smul_root_eq_smul_root
+      (mul_pos two_pos (add_pos (hp n') (hp n))).ne' <| hu <| by
+        simp only [map_zsmul, map_neg, hi, hi', RootPairing.root_reflectionPerm,
+          RootPairing.reflection_apply_self, smul_neg, smul_smul, mul_comm]
+  exact ⟨n', c', hc', by exact_mod_cast mul_left_cancel₀ two_ne_zero hn, h'⟩
+
+include hφ in
+/-- **The coroots under a homomorphism which maps `T'` onto `T`.** In the setting of
+`TauCeti.SplitMaximalTorus.RootGroups.exists_rootHom_comp_eq`, if the homomorphism `G' → G` maps
+`x_j(a)` to `x_i(c a ^ p ^ n)` and `u(i) = p ^ n j`, then it maps the coroot `α_j^∨` to
+`p ^ n α_i^∨`. In terms of characters, `⟨u(x), α_j^∨⟩ = p ^ n ⟨x, α_i^∨⟩`. -/
 theorem coroot'_map_eq_of_rootHom_comp_eq [P.IsReduced] {p : ℕ} [ExpChar R p]
     (hu : Function.Injective u) {i : ι} {j : ι'} {n : ℕ} {c : R}
     (hi : u (P.root i) = (p : ℤ) ^ n • P'.root j)
     (h : (D'.rootHom j).hom.comp φ.hom =
       (iterateFrobeniusBialgHom R p n).comp ((scaleBialgHom c).comp (D.rootHom i).hom))
     (x : ULift.{u} (Fin r) →₀ ℤ) : P'.coroot' j (u x) = (p : ℤ) ^ n * P.coroot' i x := by
-  have hp (n : ℕ) : 0 < (p : ℤ) ^ n := pow_pos (by exact_mod_cast expChar_pos R p) n
-  -- By `hi`, the coroot of `-j` does not vanish on the image of the root `i`.
-  obtain ⟨i', n', c', hc', hi', h'⟩ :=
-    D.exists_rootHom_comp_eq hφ D' p hu (j := P'.reflectionPerm j j) ⟨P.root i, by
-      simp [hi, RootPairing.coroot'_reflectionPerm, (expChar_pos R p).ne']⟩
-  -- The root group of `-j` corresponds to that of `-i`, with the same exponent.
-  obtain ⟨rfl, hn⟩ : P.reflectionPerm i i = i' ∧ 2 * (p : ℤ) ^ n' = 2 * (p : ℤ) ^ n :=
-    P.eq_and_two_mul_eq_of_smul_root_eq_smul_root
-      (mul_pos two_pos (add_pos (hp n') (hp n))).ne' <| hu <| by
-        simp only [map_zsmul, map_neg, hi, hi', RootPairing.root_reflectionPerm,
-          RootPairing.reflection_apply_self, smul_neg, smul_smul, mul_comm]
-  have hn' : p ^ n' = p ^ n := by exact_mod_cast mul_left_cancel₀ two_ne_zero hn
+  obtain ⟨n', c', hc', hn', h'⟩ := D.exists_rootHom_reflectionPerm_comp_eq hφ D' hu hi
   -- Compare the two relations between opposite root groups at the generic point `t`.
   let t := Units.mk0 (RatFunc.X : RatFunc R) RatFunc.transcendental_X.ne_zero
   have ht : ¬IsOfFinOrder t := Units.isOfFinOrder_val.not.mp

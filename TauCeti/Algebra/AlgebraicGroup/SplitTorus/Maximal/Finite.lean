@@ -15,8 +15,7 @@ import TauCeti.Algebra.MonoidAlgebra.Finite
 
 Let a homomorphism `G' → G` of affine groups of finite type over a nonzero ring restrict to a
 homomorphism `T' → T` of split maximal tori, with the map `u : X(T) → X(T')` of characters. If
-`G' → G` is finite, then so is `T' → T`, and its kernel is the diagonalizable group with the finite
-character group `X(T') / u(X(T))`.
+`G' → G` is finite, then the image of `u` has finite index in `X(T')`.
 
 ## Main results
 

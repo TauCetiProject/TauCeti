@@ -42,12 +42,12 @@ private noncomputable def rangeEquiv :
         (T.coordinateMap.hom.dualCotangentMap_injective_of_surjective T.surjective)
 
 /-- The Lie algebra of a split maximal torus is a free module. -/
-theorem free_range_dualCotangentMap_coordinateMap :
+instance free_range_dualCotangentMap_coordinateMap :
     Module.Free R (LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom)) :=
   .of_equiv T.rangeEquiv
 
 /-- The Lie algebra of a split maximal torus is a finite module. -/
-theorem finite_range_dualCotangentMap_coordinateMap :
+instance finite_range_dualCotangentMap_coordinateMap :
     Module.Finite R (LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom)) :=
   .equiv T.rangeEquiv
 

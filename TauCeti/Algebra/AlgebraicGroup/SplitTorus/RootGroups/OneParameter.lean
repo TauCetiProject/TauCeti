@@ -77,19 +77,13 @@ theorem exists_eq_iterateFrobeniusBialgHom_comp [P.IsReduced] (p : ℕ) [ExpChar
   have hv0 : v ≠ 0 := by rintro rfl; exact ha (by rw [← hv, LinearMap.zero_apply])
   obtain ⟨i, hi⟩ := D.exists_map_root_eq_of_adjointWeightSpace_ne_bot (hχ' hp)
     (Submodule.ne_bot_iff _ |>.mpr ⟨v, hvmem, hv0⟩)
-  have hw : Derivation.adjointWeightSpace
-      ((MonoidAlgebra.mapDomainBialgHom R u).comp T.coordinateMap.hom) (χ ^ p ^ n) =
-        Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) := by
-    have hpre : u ⁻¹' {u (.ofAdd (P.root i))} = {.ofAdd (P.root i)} :=
-      Set.ext fun m ↦ by simp [hu.eq_iff]
-    rw [Derivation.adjointWeightSpace_mapDomainBialgHom_comp, ← hi, hpre]
-    exact iSup_singleton
-  rw [hw] at hvmem
+  rw [← hi, Derivation.adjointWeightSpace_mapDomainBialgHom_comp_of_injective _ hu] at hvmem
   obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨v, hvmem⟩
   have hc' (b : H) : coeff R (p ^ n) (y b) = c * coeff R 1 ((D.rootHom i).hom b) := by
     rw [← hv, ← show (D.rootSpaceEquiv i c : Module.Dual R _) = v from congrArg Subtype.val hc,
       rootSpaceEquiv_apply_cotangentMap, smul_eq_mul, mul_comm]
-  refine ⟨i, n, c, ?_, hi, hy.eq_of_forall_le_coeff_eq (N := p ^ n) ?_ (fun m hm ↦ ?_) fun m hm b ↦ ?_⟩
+  refine ⟨i, n, c, ?_, hi,
+    hy.eq_of_forall_le_coeff_eq (N := p ^ n) ?_ (fun m hm ↦ ?_) fun m hm b ↦ ?_⟩
   · rintro rfl
     exact ha (by rw [hc', zero_mul])
   · refine .iterateFrobeniusBialgHom_comp p (.scale ?_ c)
