@@ -20,13 +20,16 @@ and inversion negates both coordinates. We compute the resulting equivalence on 
 and the cyclotomic Galois orbits of the quotient.
 
 The class of `b` up to sign determines the orbit. For `d > 2`, choosing its representative
-identifies the fibre with the Galois group of the m-th cyclotomic field. In small levels
-we distinguish fixed points of inversion before taking the quotient. These are calculations
-on the generic labels only and do not assert representability of a boundary stratum.
+identifies the fibre with the Galois group of the m-th cyclotomic field. For `d = 1` or
+`d = 2`, the Galois element with exponent `-1` fixes every label. When `m > 2` or `d > 2`,
+we count the labels by showing that simultaneous inversion acts freely on pairs.
+These calculations concern generic labels only and do not assert representability of a
+boundary stratum.
 
-See B. Conrad, *Arithmetic moduli of generalized elliptic curves*, §4.3, especially
-Theorem 4.3.4. We index orbits by units modulo sign, with the primitive root varying
-within an orbit.
+We follow the split polygon description in B. Conrad, *Arithmetic moduli of generalized
+elliptic curves*, §4.3. For `d > 2`, we correct the component indexing printed in
+Theorem 4.3.4. Units modulo `d` up to sign index the components, and the primitive root
+varies within each Galois orbit.
 -/
 
 public section
