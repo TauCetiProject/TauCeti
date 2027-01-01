@@ -187,12 +187,14 @@ theorem norm_sq_borelCalculus_apply (f : BoundedBorelFunction (spectrum ℂ a)) 
     ‖a.borelCalculus f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂(a.diagMeasure ξ) := by
   simpa using a.spectralPVM.norm_sq_integral_apply f ξ
 
-/-- A bound `‖f x‖ ≤ M` on the spectrum bounds the operator norm of `f(a)` by `M`. -/
+/-- A bound `‖f x‖ ≤ M` on the spectrum, with `0 ≤ M`, bounds the operator norm of `f(a)` by
+`M`. -/
 theorem norm_borelCalculus_le {f : BoundedBorelFunction (spectrum ℂ a)} {M : ℝ} (hM : 0 ≤ M)
     (hf : ∀ x, ‖f x‖ ≤ M) : ‖a.borelCalculus f‖ ≤ M :=
   a.spectralPVM.norm_integral_le hM hf
 
-/-- A bound `‖f x‖ ≤ M` on the spectrum gives `‖f(a) ξ‖ ≤ M ‖ξ‖` for every vector `ξ`. -/
+/-- A bound `‖f x‖ ≤ M` on the spectrum, with `0 ≤ M`, gives `‖f(a) ξ‖ ≤ M ‖ξ‖` for every vector
+`ξ`. -/
 theorem norm_borelCalculus_apply_le {f : BoundedBorelFunction (spectrum ℂ a)} {M : ℝ}
     (hM : 0 ≤ M) (hf : ∀ x, ‖f x‖ ≤ M) (ξ : H) : ‖a.borelCalculus f ξ‖ ≤ M * ‖ξ‖ :=
   (le_opNorm _ ξ).trans (by gcongr; exact a.norm_borelCalculus_le hM hf)

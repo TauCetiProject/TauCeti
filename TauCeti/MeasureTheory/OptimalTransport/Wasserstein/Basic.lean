@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.OptimalTransport.Existence.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.GraphPlan.Basic
 public import TauCeti.MeasureTheory.OptimalTransport.Gluing
 public import TauCeti.Topology.EMetricSpace.Rpow
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 
 /-!
 # The Wasserstein distance of two measures
@@ -86,6 +87,9 @@ gluing lemma consumes.
 * `TauCeti.wassersteinEDist_dirac_left`, `TauCeti.wassersteinEDist_dirac_right` and
   `TauCeti.wassersteinEDist_dirac_dirac` — the unique-coupling identity
   `W_p (δ_x, ν) = ‖edist x ·‖_{L^p (ν)}`, its mirror image, and the two-Dirac value `edist x y`;
+* `TauCeti.wassersteinEDist_one_dirac_right` and `TauCeti.wassersteinEDist_one_dirac_left` — the
+  case `p = 1` as a real integral, `W₁ (μ, δ_y) = ∫ dist x y ∂μ`, for a probability measure `μ` with
+  a finite first moment, and its mirror image;
 * `TauCeti.eLpNorm_edist_le_wassersteinEDist_dirac_left` and
   `TauCeti.eLpNorm_edist_le_wassersteinEDist_dirac_right` — the lower bounds in that identity and
   its mirror image, for every measure and with no measurability assumption;
@@ -128,6 +132,8 @@ gluing lemma consumes.
   `TauCeti.wassersteinEDist_rpow_le_lintegral` the bound by the transport integral of a single
   coupling, and `TauCeti.transportCost_edist_rpow_eq_top_of_not_hasFiniteMoment` the infinite
   value against a target without finite moment;
+* `TauCeti.HasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top` — probability laws with
+  finite second moment have finite quadratic transport cost;
 * `TauCeti.edist_rpow_le_mul_edist_rpow_add_mul_edist_rpow` — the split upper bound
   `K * (edist x₀ x ^ r + edist x₀ y ^ r)` for the cost `edist x y ^ r`, with
   `TauCeti.HasFiniteMoment.lintegral_const_mul_edist_rpow_ne_top` its integrability under a finite
@@ -280,8 +286,8 @@ theorem wassersteinEDist_eq_top_of_not_exists_isCoupling (h : ¬ ∃ π, IsCoupl
     (p : ℝ≥0∞) : wassersteinEDist p μ ν = ⊤ :=
   wassersteinEDist_eq_top_iff.2 fun π hπ ↦ absurd ⟨π, hπ⟩ h
 
-/-- A finite Wasserstein distance is witnessed by a coupling. The converse fails: a coupling whose
-ground distance is not `p`-integrable leaves the value `∞`. -/
+/-- A finite Wasserstein distance is witnessed by a coupling. The converse fails: the value is `∞`
+when no coupling has `p`-integrable ground distance. -/
 theorem exists_isCoupling_of_wassersteinEDist_ne_top (h : wassersteinEDist p μ ν ≠ ⊤) :
     ∃ π, IsCoupling π μ ν := by
   obtain ⟨π, hπ, -⟩ := wassersteinEDist_lt_iff.1 h.lt_top
@@ -856,6 +862,26 @@ theorem hasFiniteMoment_iff_wassersteinEDist_dirac_ne_top
       (hd.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable).trans
     (memLp_edist_iff_wassersteinEDist_dirac_ne_top hd x ν)
 
+/-- The `1`-Wasserstein distance to a Dirac law is the mean distance to its atom, as a real
+integral, for a probability measure with a finite first moment. -/
+theorem wassersteinEDist_one_dirac_right (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
+    {μ : Measure X} [IsProbabilityMeasure μ] {y : X} (hμ : Integrable (fun x ↦ dist x y) μ) :
+    wassersteinEDist 1 μ (Measure.dirac y) = ENNReal.ofReal (∫ x, dist x y ∂μ) := by
+  have h (x : X) : edist x y = ‖dist x y‖ₑ := by
+    rw [edist_dist, Real.eNorm_eq_ofReal dist_nonneg]
+  simp_rw [wassersteinEDist_dirac_right hd, h]
+  rw [eLpNorm_eNorm _ hμ.aestronglyMeasurable, hμ.eLpNorm_one_eq_ofReal_integral_norm]
+  simp only [Real.norm_of_nonneg dist_nonneg]
+
+/-- The mirror image of `TauCeti.wassersteinEDist_one_dirac_right`: the `1`-Wasserstein distance
+from a Dirac law is the mean distance from its atom, as a real integral, for a probability measure
+with a finite first moment. -/
+theorem wassersteinEDist_one_dirac_left (hd : Measurable fun z : X × X ↦ edist z.1 z.2)
+    {ν : Measure X} [IsProbabilityMeasure ν] {x : X} (hν : Integrable (fun y ↦ dist x y) ν) :
+    wassersteinEDist 1 (Measure.dirac x) ν = ENNReal.ofReal (∫ y, dist x y ∂ν) := by
+  simp_rw [dist_comm x] at hν ⊢
+  rw [wassersteinEDist_comm hd, wassersteinEDist_one_dirac_right hd hν]
+
 section Anchor
 
 /-- **Displacement versus moment along a coupling.** If the first marginal of `π` has finite
@@ -1178,6 +1204,59 @@ theorem wassersteinEDist_one_eq_transportCost (hd : Measurable fun z : X × X �
     wassersteinEDist_eq_transportCost_rpow (X := X) hd one_ne_zero ENNReal.one_ne_top μ ν
 
 end Bridge
+
+section SecondMoment
+
+variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+  [SecondCountableTopology E]
+
+/-- Laws with finite second moment have finite transport cost for `‖x - y‖ ^ 2 / 2`: the cost is
+at most `‖x - y‖ ^ 2`, whose transport cost is the square of their finite `2`-Wasserstein
+distance. -/
+theorem HasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top
+    {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : HasFiniteMoment 2 μ) (hν : HasFiniteMoment 2 ν) :
+    transportCost (fun z : E × E ↦ ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2)) μ ν ≠ ∞ := by
+  refine ne_top_of_le_ne_top ?_ (transportCost_mono (c' := fun z : E × E ↦ edist z.1 z.2 ^
+    (2 : ℝ≥0∞).toReal) fun z => ?_)
+  · rw [← wassersteinEDist_rpow_eq_transportCost measurable_edist two_ne_zero
+      ENNReal.ofNat_ne_top]
+    exact ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
+      ((hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment measurable_edist hμ).1 hν)
+  · beta_reduce
+    rw [ENNReal.toReal_ofNat, edist_dist, dist_eq_norm,
+      ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two, Real.rpow_two]
+    exact ENNReal.ofReal_le_ofReal (half_le_self (by positivity))
+
+/-- Probability measures carried almost everywhere by bounded sets have finite transport cost for
+`‖x - y‖ ^ 2 / 2`. -/
+theorem transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded
+    {μ ν : Measure E} {X Y : Set E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hXb : Bornology.IsBounded X) (hYb : Bornology.IsBounded Y)
+    (hμ : ∀ᵐ x ∂μ, x ∈ X) (hν : ∀ᵐ y ∂ν, y ∈ Y) :
+    transportCost (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2)) μ ν ≠ ∞ := by
+  exact HasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top
+    (hasFiniteMoment_of_ae_mem_of_isBounded 0 hXb hμ)
+    (hasFiniteMoment_of_ae_mem_of_isBounded 0 hYb hν)
+
+/-- Probability measures given by densities on bounded sets have finite transport cost for
+`‖x - y‖ ^ 2 / 2`. Neither set need be measurable. -/
+theorem transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded
+    {ρ₁ ρ₂ : Measure E} {X Y : Set E} {f g : E → ℝ≥0∞}
+    (hXb : Bornology.IsBounded X) (hYb : Bornology.IsBounded Y)
+    [IsProbabilityMeasure ((ρ₁.restrict X).withDensity f)]
+    [IsProbabilityMeasure ((ρ₂.restrict Y).withDensity g)] :
+    transportCost (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
+      ((ρ₁.restrict X).withDensity f) ((ρ₂.restrict Y).withDensity g) ≠ ∞ :=
+  have hae (ρ : Measure E) (S : Set E) (h : E → ℝ≥0∞) :
+      ∀ᵐ z ∂(ρ.restrict S).withDensity h, z ∈ closure S :=
+    (withDensity_absolutelyContinuous (ρ.restrict S) h).ae_le
+      (ae_restrict_of_ae_restrict_of_subset subset_closure
+        (ae_restrict_mem isClosed_closure.measurableSet))
+  transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded
+    hXb.closure hYb.closure (hae ρ₁ X f) (hae ρ₂ Y g)
+
+end SecondMoment
 
 section NormedOptimal
 

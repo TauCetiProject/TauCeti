@@ -17,23 +17,32 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 coordinate algebra is `L ⊗[k] H`. This file records this identification for the group
 `TauCeti.GaloisPoints k H L`, which carries the action of `Gal(L/k)`.
 
+For a `k`-algebra map `τ : L → M` into a `K`-algebra `M`, `baseChange` gives the coefficient
+map for restriction in Galois cohomology.
+
 ## Main definitions
 
 * `TauCeti.GaloisPoints.baseChangeEquiv`: the identification of `G(L)` with the group of `L`-valued
   points of `G_L`.
 
+* `TauCeti.GaloisPoints.baseChange`: the map `G(L) → G_K(M)` along `τ`.
+
 ## Main results
 
 * `TauCeti.GaloisPoints.baseChangeEquiv_map`: naturality in the affine group over `k`.
 * `TauCeti.GaloisPoints.baseChangeEquiv_ofRational`: the extension of a rational point.
+* `TauCeti.GaloisPoints.baseChange_smul`: equivariance for automorphisms intertwined by `τ`.
+* `TauCeti.GaloisPoints.baseChange_comp_algEquiv`: change of `τ` by an automorphism of `L`.
+* `TauCeti.GaloisPoints.map_baseChange`: naturality in the group.
 -/
 
 public section
 
-open WithConv
-open scoped TensorProduct
+open TensorProduct WithConv
 
 namespace TauCeti.GaloisPoints
+
+section Identification
 
 variable {k L H H' : Type*} [CommSemiring k] [CommSemiring L] [Algebra k L]
   [Semiring H] [HopfAlgebra k H] [Semiring H'] [HopfAlgebra k H']
@@ -86,5 +95,77 @@ theorem baseChangeEquiv_ofRational (g : WithConv (H →ₐ[k] k)) :
   rw [baseChangeEquiv_apply, ofRational_apply, MulEquiv.symm_apply_apply,
     AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
     MonoidHom.coe_ofClass]
+
+end Identification
+
+section Extension
+
+variable {k : Type*} (K : Type*) (A : Type*) {L M : Type*} [CommSemiring k] [CommSemiring K]
+  [Algebra k K] [Semiring A] [_root_.HopfAlgebra k A] [CommSemiring L] [Algebra k L]
+  [CommSemiring M] [Algebra k M] [Algebra K M] [IsScalarTower k K M]
+
+-- `protected` keeps this name from capturing `TauCeti.CommHopfAlgCat.baseChange` in this namespace.
+/-- The homomorphism `G(L) → G_K(M)` for `G = Spec A` and `τ : L →ₐ[k] M`. -/
+protected noncomputable def baseChange (τ : L →ₐ[k] M) :
+    GaloisPoints k A L →ₜ* GaloisPoints K (K ⊗[k] A) M where
+  toMonoidHom := (equiv K (K ⊗[k] A) M).toMonoidHom.comp <|
+    AlgHom.baseChangePointsMulEquiv.toMonoidHom.comp <|
+      (AlgHom.mapValue τ).comp (equiv k A L).symm.toMonoidHom
+  continuous_toFun := continuous_of_discreteTopology
+
+/-- Base change applies the value map followed by the equivalence on points. -/
+theorem baseChange_apply (τ : L →ₐ[k] M) (x : GaloisPoints k A L) :
+    GaloisPoints.baseChange K A τ x = equiv K (K ⊗[k] A) M
+      (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue τ ((equiv k A L).symm x))) :=
+  (rfl)
+
+variable {A}
+
+/-- The base change of a point `x` sends `c ⊗ a` to `c • τ (x a)`. -/
+@[simp]
+theorem equiv_symm_baseChange_tmul (τ : L →ₐ[k] M) (x : GaloisPoints k A L) (c : K) (a : A) :
+    ((equiv K (K ⊗[k] A) M).symm (GaloisPoints.baseChange K A τ x)).ofConv (c ⊗ₜ a) =
+      c • τ (((equiv k A L).symm x).ofConv a) := by
+  rw [baseChange_apply, MulEquiv.symm_apply_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+    AlgHom.liftEquiv_tmul, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
+
+/-- Two points of `G_K` are equal if they agree on the tensors `1 ⊗ a`. -/
+theorem ext_one_tmul {x y : GaloisPoints K (K ⊗[k] A) M}
+    (h : ∀ a : A, ((equiv K (K ⊗[k] A) M).symm x).ofConv (1 ⊗ₜ a) =
+      ((equiv K (K ⊗[k] A) M).symm y).ofConv (1 ⊗ₜ a)) : x = y :=
+  (equiv K (K ⊗[k] A) M).symm.injective <| WithConv.ext <|
+    Algebra.TensorProduct.ext_ring (AlgHom.ext h)
+
+/-- The base change along `τ` is equivariant for automorphisms `σ` of `L` and `g` of `M` that `τ`
+intertwines. -/
+theorem baseChange_smul {τ : L →ₐ[k] M} {σ : L ≃ₐ[k] L} {g : M ≃ₐ[K] M}
+    (h : ∀ x, g (τ x) = τ (σ x)) (x : GaloisPoints k A L) :
+    GaloisPoints.baseChange K A τ (σ • x) = g • GaloisPoints.baseChange K A τ x :=
+  ext_one_tmul K fun a ↦ by simp [h]
+
+/-- The base change along `τ ∘ σ` is the base change along `τ` after the action of `σ`. -/
+theorem baseChange_comp_algEquiv (τ : L →ₐ[k] M) (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) :
+    GaloisPoints.baseChange K A (τ.comp (σ : L →ₐ[k] L)) x =
+      GaloisPoints.baseChange K A τ (σ • x) :=
+  ext_one_tmul K fun a ↦ by simp
+
+variable (k A M) in
+/-- The base change along the identity of `M` is a bijection of `G(M)` with `G_K(M)`. -/
+theorem baseChange_id_bijective : Function.Bijective (GaloisPoints.baseChange K A (.id k M)) := by
+  let e : GaloisPoints k A M ≃* GaloisPoints K (K ⊗[k] A) M :=
+    (equiv k A M).symm.trans (AlgHom.baseChangePointsMulEquiv.trans (equiv K (K ⊗[k] A) M))
+  have h : ⇑(GaloisPoints.baseChange K A (.id k M)) = e := by
+    funext x
+    simp [e, baseChange_apply]
+  exact h ▸ e.bijective
+
+/-- The base change is natural in the group. -/
+theorem map_baseChange {B : Type*} [Semiring B] [_root_.HopfAlgebra k B] (φ : A →ₐc[k] B)
+    (τ : L →ₐ[k] M) (x : GaloisPoints k B L) :
+    map M (Bialgebra.TensorProduct.map (BialgHom.id K K) φ) (GaloisPoints.baseChange K B τ x) =
+      GaloisPoints.baseChange K A τ (map L φ x) :=
+  ext_one_tmul K fun a ↦ by simp
+
+end Extension
 
 end TauCeti.GaloisPoints

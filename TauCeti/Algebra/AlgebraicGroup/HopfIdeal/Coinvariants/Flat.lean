@@ -27,8 +27,8 @@ left translations act transitively on these points; generic flatness therefore p
 to the entire invariant spectrum. Linear reductivity survives extension of the ground field,
 so faithful-flat descent removes the algebraic-closedness hypothesis.
 
-The central formal inputs are `ComoduleAlgebra.comap_map_coinvariants`, Hilbert--Nagata
-finite generation, and `Scheme.Hom.flat_of_transitive_closedPoints_of_finiteType`.
+The central formal inputs are `ComoduleAlgebra.comap_map_coinvariants`, Nagata's
+finite generation theorem, and `Scheme.Hom.flat_of_transitive_closedPoints_of_finiteType`.
 
 ## References
 
@@ -130,8 +130,9 @@ theorem faithfullyFlat_coinvariants_of_isLinearlyReductive
   apply (CommHopfAlgCat.faithfullyFlat_coinvariants_baseChange_iff (S := K) I).mp
   have hJ := I.isLinearlyReductive_quotient_baseChangeHopfIdeal K hI
   let : Algebra.FiniteType K J.coinvariants :=
-    J.finiteType_coinvariants_of_isLinearlyReductive hJ
-  have hsurj := J.surjective_comap_coinvariants_of_isLinearlyReductive hJ
+    J.finiteType_coinvariants_of_isGeometricallyReductive hJ.isGeometricallyReductive
+  have hsurj := J.surjective_comap_coinvariants_of_isGeometricallyReductive
+    hJ.isGeometricallyReductive
   exact RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mpr
     ⟨J.flat_coinvariants_of_surjective_comap hsurj, hsurj⟩
 

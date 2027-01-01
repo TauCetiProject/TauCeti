@@ -109,14 +109,9 @@ The centre of `A` lands in the centre of `L ⊗[K] A` under `a ↦ 1 ⊗ₜ a`, 
 `K → L` turns that identity into `a = g l • 1`. -/
 theorem of_baseChange [Algebra.IsCentral L (L ⊗[K] A)] : Algebra.IsCentral K A where
   out a ha := by
-    rw [Subalgebra.mem_center_iff] at ha
-    -- `1 ⊗ₜ a` is central in `L ⊗[K] A`; centrality of the ring does not depend on the base.
-    have hcentral : (1 : L) ⊗ₜ[K] a ∈ Subalgebra.center L (L ⊗[K] A) := by
-      refine Subalgebra.mem_center_iff.mpr fun y => ?_
-      induction y using TensorProduct.inductionOn with
-      | tmul l b => simp [Algebra.TensorProduct.tmul_mul_tmul, ha b]
-      | add y z hy hz => simp [add_mul, mul_add, hy, hz]
-    obtain ⟨l, hl⟩ := Algebra.mem_bot.mp (Algebra.IsCentral.out hcentral)
+    -- `1 ⊗ₜ a` is central in `L ⊗[K] A`, hence a scalar.
+    obtain ⟨l, hl⟩ := Algebra.mem_bot.mp
+      (Algebra.IsCentral.out (Algebra.TensorProduct.tmul_mem_center_baseChange (1 : L) ha))
     rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply] at hl
     -- A `K`-linear retraction of the structure map `K → L`.
     have hinj : Function.Injective (Algebra.linearMap K L) := fun x y h =>

@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Module.Hom
 public import Mathlib.Algebra.Module.Rat
-public import TauCeti.GroupTheory.Index.Inverse
+public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import TauCeti.GroupTheory.Index.Inverse
 import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
@@ -21,7 +22,8 @@ More generally, an injective additive homomorphism with finite-index image induc
 equivalence on characters valued in a rational vector space carrying an independent semiring action.
 The forward map extends a character by dividing its evaluation on the index multiple by the index,
 using `AddMonoidHom.indexInverse`; the inverse restricts the character along the embedding. No
-freeness or finite-rank hypothesis on the additive groups is needed.
+freeness or finite-rank hypothesis on the additive groups is needed. For linear maps this says that
+restriction along the embedding is bijective (`LinearMap.lcomp_bijective_of_finiteIndex`).
 
 The rational character extension is adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/LinearAlgebra/Dual/FiniteIndex.lean` at commit
@@ -135,3 +137,22 @@ theorem rationalDualExtendEquiv_eq_inv_smul (f : M →+ N) (hf : Function.Inject
 end RationalDual
 
 end AddMonoidHom
+
+/-- **Restriction along an injective map with image of finite index is bijective on linear maps to a
+rational vector space.** This is the linear form of `AddMonoidHom.rationalDualExtendEquiv`. -/
+theorem LinearMap.lcomp_bijective_of_finiteIndex {M N R : Type*} [AddCommGroup M] [AddCommGroup N]
+    [AddCommGroup R] [Module ℚ R] (S : Type*) [Semiring S] [Module S R] {f : M →ₗ[ℤ] N}
+    (hf : Function.Injective f) [f.range.toAddSubgroup.FiniteIndex] :
+    Function.Bijective (f.lcomp S R) := by
+  have : f.toAddMonoidHom.range.FiniteIndex := by
+    simpa only [LinearMap.range_toAddSubgroup] using ‹f.range.toAddSubgroup.FiniteIndex›
+  have hf' : Function.Injective f.toAddMonoidHom := hf
+  let e := f.toAddMonoidHom.rationalDualExtendEquiv (R := R) S hf'
+  have he (v : N →ₗ[ℤ] R) : e.symm v.toAddMonoidHom = (f.lcomp S R v).toAddMonoidHom := by
+    rw [AddMonoidHom.rationalDualExtendEquiv_symm_apply]
+    ext
+    simp
+  refine ⟨fun v w h ↦ LinearMap.toAddMonoidHom_injective <| e.symm.injective <| by rw [he, he, h],
+    fun v ↦ ⟨(e v.toAddMonoidHom).toIntLinearMap, LinearMap.toAddMonoidHom_injective ?_⟩⟩
+  rw [← he]
+  exact e.symm_apply_apply _

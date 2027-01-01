@@ -19,7 +19,9 @@ The source carries the induced metric, expressed by preservation of the tangent 
 The ambient Levi-Civita connection is given explicitly, as in the mean curvature construction.
 
 Minimality is preserved under restriction and local isometries, and for Euclidean targets is
-equivalent to harmonicity of the coordinate functions of a `C²` isometric immersion.
+equivalent to harmonicity of the coordinate functions of a `C²` isometric immersion. The identity
+of a Riemannian manifold is minimal. The norm of the mean curvature vector of a `C²` isometric
+immersion is continuous for the Levi-Civita connection of the ambient metric.
 On a boundaryless manifold a minimal immersion is stationary along the compactly supported
 normal variations of the relative-volume construction.
 -/
@@ -68,6 +70,13 @@ theorem mfderiv_injective (hf : IsMinimalImmersion I cov f) (x : M) :
     Injective (mfderiv I J f x) :=
   ((mfderiv I J f x).toLinearMap.isometryOfInner (hf.inner_mfderiv x)).injective
 
+/-- The source metric of a minimal immersion is `C¹`: it is the pullback of the `C¹` ambient metric
+by a `C²` map. -/
+theorem isContMDiffRiemannianBundle (hf : IsMinimalImmersion I cov f) :
+    IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+  ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv (n := 1)
+    (by simpa only [one_add_one_eq_two] using hf.contMDiff) hf.inner_mfderiv
+
 /-- Precomposition with a local Riemannian isometry preserves minimality. -/
 theorem comp_source {E' H' M' : Type*}
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H']
@@ -99,6 +108,34 @@ theorem isMinimalImmersion_of_secondFundamentalFormAt_eq_zero
     IsMinimalImmersion I cov f :=
   ⟨hcov, hf, hg, fun x ↦
     immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero (hB x)⟩
+
+/-- **A Riemannian manifold is a minimal submanifold of itself**: it has no normal directions. -/
+theorem isMinimalImmersion_id :
+    IsMinimalImmersion J (CovariantDerivative.leviCivitaConnection J N) id :=
+  isMinimalImmersion_of_secondFundamentalFormAt_eq_zero
+    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection J) contMDiff_id
+    (fun x v w ↦ by simp [mfderiv_id]) fun x ↦
+      ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦
+        (Submodule.mem_bot ℝ).1 (orthogonalNormalSpace_id (J := J) x ▸
+          immersionSecondFundamentalFormAt_mem (I := J) (J := J) v w)
+
+/-- The norm of the mean curvature vector of a `C²` isometric immersion is continuous, for the
+Levi-Civita connection of a `C¹` ambient metric. -/
+theorem continuous_norm_immersionMeanCurvatureVector_leviCivita [IsManifold J ∞ N] [T2Space N]
+    (hf : ContMDiff I J 2 f)
+    (hg : ∀ x (v w : TangentSpace I x),
+      ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    Continuous fun x ↦ ‖immersionMeanCurvatureVector (I := I)
+      (CovariantDerivative.leviCivitaConnection J N) f x‖ := by
+  have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
+    ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv (n := 1)
+      (by simpa only [one_add_one_eq_two] using hf) hg
+  have : IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y) := .of_le zero_le_one
+  have : (CovariantDerivative.leviCivitaConnection J N).ContMDiffCovariantDerivative 0 :=
+    ⟨CovariantDerivative.contMDiffCovariantDerivativeOn_leviCivitaConnection (m := 2) (k := 1)
+      isOpen_univ (by simp) (by simp)⟩
+  exact continuous_norm_immersionMeanCurvatureVector hf fun x ↦
+    injective_mfderiv_of_inner_mfderiv fun v ↦ hg x v v
 
 /-- Postcomposition with a local Riemannian isometry preserves and reflects minimality of a
 `C²` map equipped with Levi-Civita connections on the two ambient manifolds. -/
@@ -154,6 +191,14 @@ theorem isMinimalImmersion_iff_forall_laplaceBeltrami_inner_eq_zero
     ⟨isLeviCivitaConnection_leviCivitaConnection 𝓘(ℝ, F), hf, ?_, h⟩⟩
   intro x v w
   exact (hg x v w).symm
+
+omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- The vector-space form of the isometric immersion condition. -/
+theorem IsMinimalImmersion.inner_eq_inner_mvfderiv
+    (h : IsMinimalImmersion I (leviCivitaConnection 𝓘(ℝ, F) F) f)
+    (x : M) (v w : TangentSpace I x) :
+    ⟪v, w⟫_ℝ = ⟪mvfderiv I f x v, mvfderiv I f x w⟫_ℝ :=
+  (h.inner_mfderiv x v w).symm.trans (inner_mfderiv_eq_inner_mvfderiv f x v w)
 
 end Euclidean
 

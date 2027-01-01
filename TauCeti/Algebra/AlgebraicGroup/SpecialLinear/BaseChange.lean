@@ -23,12 +23,18 @@ change.
 
 ## Main declarations
 
+* `TauCeti.SpecialLinear.map_baseChangeHopfIdeal_definingHopfIdeal`: base change of the
+  determinant-one Hopf ideal.
 * `TauCeti.SpecialLinear.coordinateHopfAlgebraBaseChangeIso`: base change of the coordinate Hopf
   algebra of `SLₙ`.
+* `TauCeti.SpecialLinear.coordinateMap_comp_coordinateHopfAlgebraBaseChangeBialgEquiv`: it is
+  compatible with the restriction of functions from `GLₙ`, as an identity of coalgebra maps.
 * `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebraBaseChangeIso`: the finite-type form of
   the same isomorphism.
 * `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebraBaseChangeIso_hom`: its underlying
   commutative-Hopf-algebra morphism.
+* `TauCeti.SpecialLinear.baseChangeHom`: the base change of a morphism from an affine group to
+  `SLₙ`.
 
 ## References
 
@@ -44,7 +50,7 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-universe u v
+universe u v w
 
 variable (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
 variable (n : ℕ)
@@ -53,7 +59,7 @@ namespace SpecialLinear
 
 /-- The general-linear base-change isomorphism carries the base-changed determinant-one Hopf
 ideal onto the determinant-one Hopf ideal over the new base. -/
-private theorem map_baseChangeHopfIdeal_definingHopfIdeal :
+theorem map_baseChangeHopfIdeal_definingHopfIdeal :
     (CommHopfAlgCat.baseChangeHopfIdeal (K := K) (definingHopfIdeal R n)).map
         (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n).hom.hom =
       definingHopfIdeal K n := by
@@ -99,6 +105,21 @@ theorem baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom 
     (GeneralLinear.coordinateHopfAlgebraBaseChangeIso R K n)
     (map_baseChangeHopfIdeal_definingHopfIdeal R K n)
 
+/-- Restriction of functions from `GLₙ` to `SLₙ` commutes with extension of scalars, as an identity
+of coalgebra maps out of `K ⊗ O` for the coordinate ring `O` of `GLₙ` over `R`. -/
+theorem coordinateMap_comp_coordinateHopfAlgebraBaseChangeBialgEquiv :
+    (coordinateMap K n).hom.toCoalgHom.comp
+        (GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv R K n).toBialgHom.toCoalgHom =
+      (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom.toCoalgHom.comp
+        (Coalgebra.TensorProduct.map (CoalgHom.id K K) (coordinateMap R n).hom.toCoalgHom) := by
+  have h := congrArg (fun f ↦ f.hom.toCoalgHom)
+    (baseChangeMap_coordinateMap_comp_coordinateHopfAlgebraBaseChangeIso_hom R K n)
+  simp only [CommHopfAlgCat.hom_comp, BialgHom.comp_toCoalgHom, CommHopfAlgCat.hom_baseChangeMap,
+    Bialgebra.TensorProduct.map_toCoalgHom] at h
+  refine Eq.trans ?_ h.symm
+  exact congrArg (coordinateMap K n).hom.toCoalgHom.comp <| CoalgHom.ext fun z ↦
+    (GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv.{u, v} R K n z).symm
+
 /-- On a pure tensor of a restricted general-linear function, the special-linear
 base-change isomorphism is the general-linear isomorphism followed by restriction. -/
 theorem coordinateHopfAlgebraBaseChangeIso_hom_tmul_coordinateMap
@@ -123,6 +144,48 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_genericMatrix (i j : Fin
     GeneralLinear.genericMatrix_apply,
     GeneralLinear.coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_X, Matrix.map_apply,
     GeneralLinear.genericMatrix_apply]
+
+section BaseChangeHom
+
+variable {R n} {B : Type w} [Semiring B] [Bialgebra R B] (q : coordinateHopfAlgebra R n →ₐc[R] B)
+
+/-- **The base change of a morphism from an affine group to `SLₙ`**, on coordinate rings, with the
+base change of `O(SLₙ)` identified with the coordinate ring of `SLₙ` over the new base. -/
+noncomputable def baseChangeHom : coordinateHopfAlgebra K n →ₐc[K] K ⊗[R] B :=
+  (Bialgebra.TensorProduct.map (BialgHom.id K K) q).comp
+    (coordinateHopfAlgebraBaseChangeIso R K n).inv.hom
+
+/-- The base change of a morphism, on the functions coming from the original base. -/
+@[simp]
+theorem baseChangeHom_coordinateHopfAlgebraBaseChangeIso_hom_tmul (s : K)
+    (y : coordinateHopfAlgebra R n) :
+    baseChangeHom K q ((coordinateHopfAlgebraBaseChangeIso R K n).hom.hom (s ⊗ₜ[R] y)) =
+      s ⊗ₜ[R] q y := by
+  rw [baseChangeHom, BialgHom.comp_apply, Iso.hom_inv_id_apply, Bialgebra.TensorProduct.map_tmul,
+    BialgHom.id_apply]
+
+-- `simp↓` because `simp` would otherwise first rewrite the entry of the generic matrix in the
+-- argument to the class of a coordinate of `GLₙ`.
+/-- The base change of a morphism to `SLₙ` takes the coordinate functions of `SLₙ` over the new base
+to the scalar extensions of the values on the coordinate functions over the original one. -/
+@[simp↓]
+theorem baseChangeHom_genericMatrix (i j : Fin n) :
+    baseChangeHom K q ((GeneralLinear.genericMatrix K n).map (coordinateMap K n).hom i j) =
+      1 ⊗ₜ[R] q ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j) := by
+  rw [← coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_genericMatrix.{u, v} R K n,
+    baseChangeHom_coordinateHopfAlgebraBaseChangeIso_hom_tmul]
+
+/-- The base change of a morphism to `SLₙ` is injective on coordinate rings exactly when the
+extension of scalars of the underlying linear map is. -/
+theorem baseChangeHom_injective_iff :
+    Function.Injective (baseChangeHom K q) ↔
+      Function.Injective ((q : coordinateHopfAlgebra R n →ₗ[R] B).lTensor K) := by
+  rw [baseChangeHom, BialgHom.coe_comp, BialgHom.coe_tensorProduct_map_id,
+    LinearMap.baseChange_eq_lTensor]
+  exact Function.Injective.of_comp_iff' _
+    (ConcreteCategory.bijective_of_isIso (coordinateHopfAlgebraBaseChangeIso R K n).inv)
+
+end BaseChangeHom
 
 /-- The finite-type coordinate Hopf algebra of `SLₙ` commutes with base change. -/
 noncomputable def finiteTypeCoordinateHopfAlgebraBaseChangeIso :

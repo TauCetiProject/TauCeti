@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Log
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Expand
+public import TauCeti.RingTheory.Derivation.LogDeriv
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.Units
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -33,10 +37,14 @@ and the series without constant term, and it turns products into sums.
   `log (exp g) = g`.
 * `MvPowerSeries.logOf_mul`, `MvPowerSeries.logOf_prod`, `MvPowerSeries.logOf_pow`: the logarithm
   turns products into sums and powers into multiples.
+* `MvPowerSeries.logOf_val_inv`: `log (u⁻¹) = -log u`.
+* `MvPowerSeries.pderiv_logOf_mul`, `MvPowerSeries.logDeriv_smul_pderiv_ofMul`: the partial
+  derivatives of the logarithm, as `∂ᵢ (log f) * f = ∂ᵢ f` and as logarithmic derivatives of units.
 * `MvPowerSeries.map_logOf`, `MvPowerSeries.logOf_subst`, `MvPowerSeries.logOf_expand`,
   `MvPowerSeries.logOf_rescale`: the logarithm commutes with coefficient homomorphisms and with
   substitutions.
-* `MvPowerSeries.coeff_logOf_one_sub_monomial`: the coefficients of `log (1 - c t ^ k)`.
+* `MvPowerSeries.coeff_logOf_one_sub`: the coefficients of `log (1 - g)`, for `g` with constant
+  coefficient `0`, and `MvPowerSeries.coeff_logOf_one_sub_monomial`: those of `log (1 - c t ^ k)`.
 * `MvPowerSeries.coeff_logOf_eq_coeff`: `f` and `log f` have the same coefficient at `t ^ n` if no
   `t ^ k` with `0 < k < n` occurs in `f`.
 -/
@@ -112,6 +120,36 @@ theorem logOf_pow {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) (n : ℕ) 
     logOf (f ^ n) = n • logOf f := by
   simpa using logOf_prod (s := Finset.range n) (f := fun _ ↦ f) fun _ _ ↦ hf
 
+/-- The formal logarithm of the inverse of a unit `u` with constant coefficient `1` is `-log u`. -/
+theorem logOf_val_inv {u : (MvPowerSeries σ A)ˣ}
+    (hu : constantCoeff (u : MvPowerSeries σ A) = 1) :
+    logOf ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) = -logOf (u : MvPowerSeries σ A) := by
+  rw [eq_neg_iff_add_eq_zero, ← logOf_mul (constantCoeff_val_inv_eq_one hu) hu, Units.inv_mul,
+    logOf_one]
+
+/-! ### Derivatives -/
+
+/-- The formal logarithm of a power series `f` with constant coefficient `1` satisfies
+`∂ᵢ (log f) * f = ∂ᵢ f`. -/
+theorem pderiv_logOf_mul {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) (i : σ) :
+    pderiv i (logOf f) * f = pderiv i f := by
+  have h : PowerSeries.HasSubst (f - 1) := .of_constantCoeff_zero (by simp [hf])
+  have hlog := congrArg (PowerSeries.subst (f - 1))
+    (PowerSeries.derivative_log_mul_one_add_X (A := A))
+  rw [PowerSeries.subst_mul h, PowerSeries.subst_add h, PowerSeries.subst_X h,
+    PowerSeries.subst_one, add_sub_cancel] at hlog
+  rw [logOf, PowerSeries.pderiv_subst h, map_sub, Derivation.map_one_eq_zero, sub_zero,
+    mul_right_comm, hlog, one_mul]
+
+/-- For the derivation `a ∂ᵢ`, the logarithmic derivative of a unit `u` with constant coefficient
+`1` is `a ∂ᵢ (log u)`. -/
+theorem logDeriv_smul_pderiv_ofMul (a : MvPowerSeries σ A) {u : (MvPowerSeries σ A)ˣ}
+    (hu : constantCoeff (u : MvPowerSeries σ A) = 1) (i : σ) :
+    (a • pderiv i).logDeriv (.ofMul u) = a * pderiv i (logOf (u : MvPowerSeries σ A)) := by
+  rw [Derivation.logDeriv_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul,
+    ← pderiv_logOf_mul hu i, mul_left_comm, mul_comm _ (u : MvPowerSeries σ A),
+    Units.inv_mul_cancel_left]
+
 /-! ### Naturality -/
 
 /-- The formal logarithm commutes with coefficient homomorphisms. -/
@@ -138,24 +176,31 @@ theorem logOf_rescale (c : σ → A) {f : MvPowerSeries σ A} (hf : constantCoef
 
 /-! ### Coefficients -/
 
+/-- If `g` has constant coefficient `0`, the logarithm of `1 - g` is `-∑ g ^ r / r`. The terms with
+`r > |n|` do not contribute to the coefficient of `t ^ n`. -/
+theorem coeff_logOf_one_sub {g : MvPowerSeries σ A} (hg : constantCoeff g = 0) (n : σ →₀ ℕ) :
+    coeff n (logOf (1 - g)) =
+      -∑ r ∈ Finset.range (n.degree + 1), (r : ℚ)⁻¹ • coeff n (g ^ r) := by
+  rw [logOf, sub_sub_cancel_left, PowerSeries.coeff_subst_eq_sum_range_degree (by simp [hg]),
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun r _ ↦ ?_
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
+  -- The signs of `(-1) ^ (r + 1) / r` and of `(-g) ^ r` multiply to `-1`.
+  have hs : (-1 : ℚ) ^ (r + 1) / r * (-1) ^ r = -(r : ℚ)⁻¹ := by
+    rw [div_mul_eq_mul_div, ← pow_add, Odd.neg_one_pow ⟨r, by ring⟩, neg_div, one_div]
+  rw [PowerSeries.coeff_log, ite_eq_right hr, algebraMap_smul, ← neg_one_smul ℚ g, smul_pow,
+    LinearMap.map_smul_of_tower, smul_smul, hs, neg_smul]
+
 /-- The logarithm of `1 - c t ^ k` is `-∑ c ^ r t ^ (r k) / r`. The terms with `r > |n|` do not
 contribute to the coefficient of `t ^ n`. -/
 theorem coeff_logOf_one_sub_monomial {k : σ →₀ ℕ} (hk : k ≠ 0) (c : A) (n : σ →₀ ℕ) :
     coeff n (logOf (1 - monomial k c)) =
       -∑ r ∈ Finset.range (n.degree + 1), (r : ℚ)⁻¹ • coeff n (monomial (r • k) (c ^ r)) := by
-  have hc : constantCoeff (-monomial k c) = 0 := by
+  have hc : constantCoeff (monomial k c) = 0 := by
     simp [← coeff_zero_eq_constantCoeff_apply, -coeff_zero_eq_constantCoeff,
       coeff_monomial_ne hk.symm]
-  rw [logOf, sub_sub_cancel_left, PowerSeries.coeff_subst_eq_sum_range_degree hc,
-    ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rcases eq_or_ne r 0 with rfl | hr
-  · simp
-  -- The signs of `(-1) ^ (r + 1) / r` and of `(-c t ^ k) ^ r` multiply to `-1`.
-  have hs : (-1 : ℚ) ^ (r + 1) / r * (-1) ^ r = -(r : ℚ)⁻¹ := by
-    rw [div_mul_eq_mul_div, ← pow_add, Odd.neg_one_pow ⟨r, by ring⟩, neg_div, one_div]
-  rw [PowerSeries.coeff_log, ite_eq_right hr, algebraMap_smul, ← neg_one_smul ℚ (monomial k c),
-    smul_pow, monomial_pow, LinearMap.map_smul_of_tower, smul_smul, hs, neg_smul]
+  simp only [coeff_logOf_one_sub hc, monomial_pow]
 
 /-- **Lowest terms of the logarithm.** If no `t ^ k` with `0 < k < n` occurs in `f`, then `f` and
 `log f` have the same coefficient at `t ^ n`. -/

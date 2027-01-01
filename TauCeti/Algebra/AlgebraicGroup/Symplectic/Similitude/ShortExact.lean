@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierKernel
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
+import TauCeti.Algebra.Polynomial.Laurent.Smooth
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -44,11 +46,18 @@ over `R` (`TauCeti.Symplectic.instFaithfullyFlatCoordinateHopfAlgebra`), base ch
 ## Main declarations
 
 * `TauCeti.SymplecticSimilitude.tensorCoordinateAlgEquiv`: `R[T, T⁻¹] ⊗[R] O(Sp₂ₘ) ≃ O(GSp₂ₘ)`,
-  computed on points by `hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRight`
-  and `pointsMulEquiv_comp_tensorCoordinateAlgEquiv_symm`.
+  with its inverse computed on points by `pointsMulEquiv_comp_tensorCoordinateAlgEquiv_symm`.
+* `TauCeti.SymplecticSimilitude.symplecticPartAlgHom`: the coordinate morphism of the morphism of
+  schemes `GSp₂ₘ → Sp₂ₘ`, `(h, r) ↦ h μ(r)⁻¹`, computed on points by
+  `coe_pointsMulEquiv_comp_symplecticPartAlgHom`. It is the `Sp₂ₘ` component of the isomorphism
+  (`tensorCoordinateAlgEquiv_comp_includeRight`), and a retraction of the inclusion of `Sp₂ₘ`
+  (`kernelInclusionCoordinateMap_comp_symplecticPartAlgHom`).
+* `TauCeti.SymplecticSimilitude.instSmoothCoordinateHopfAlgebra`: `GSp₂ₘ` is smooth over `R`.
 * `TauCeti.SymplecticSimilitude.faithfullyFlat_multiplierCoordinateMap`: `ν` is faithfully flat.
 * `TauCeti.SymplecticSimilitude.isShortExact_multiplierCoordinateMap`: the exact sequence
   `1 → Sp₂ₘ → GSp₂ₘ → 𝔾_m → 1`.
+* `TauCeti.SymplecticSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap`: on
+  points the inclusion of `Sp₂ₘ` is `h ↦ (h, 1)`.
 
 ## References
 
@@ -106,12 +115,50 @@ private noncomputable abbrev universalPoint :
     pointsSubgroup R m (coordinateHopfAlgebra R m) :=
   pointsMulEquiv R m (coordinateHopfAlgebra R m) (toConv (AlgHom.id R (coordinateHopfAlgebra R m)))
 
-/-- The coordinate morphism of `GSp₂ₘ → Sp₂ₘ`, `(h, r) ↦ h μ(r)⁻¹`. -/
-private noncomputable def toSymplectic :
+/-- The coordinate morphism of the morphism of schemes `GSp₂ₘ → Sp₂ₘ`, `(h, r) ↦ h μ(r)⁻¹`. It is
+not a homomorphism of groups. -/
+noncomputable def symplecticPartAlgHom :
     Symplectic.coordinateHopfAlgebra R m →ₐ[R] coordinateHopfAlgebra R m :=
   ((GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
       (CommAlgCat.of R (coordinateHopfAlgebra R m))).symm
     ⟨_, fst_mul_siegelCocharacter_inv_mem (universalPoint R m)⟩).ofConv
+
+variable {R m} in
+/-- **On points, the `Sp₂ₘ` component of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(h, r) ↦ h μ(r)⁻¹`**, for value
+algebras in any universe. -/
+-- Simplify before `HopfAlgebra.points` is unfolded in the type of `Symplectic.pointsMulEquiv`.
+@[simp↓]
+theorem coe_pointsMulEquiv_comp_symplecticPartAlgHom {A : Type*} [CommRing A] [Algebra R A]
+    (f : coordinateHopfAlgebra R m →ₐ[R] A) :
+    (Symplectic.pointsMulEquiv R m (A := A) (toConv (f.comp (symplecticPartAlgHom R m))) :
+        GL (Fin (m + m)) A) =
+      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
+        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
+  -- Both sides are the images under `f` of their values at the universal point.
+  have h : (Symplectic.pointsMulEquiv R m (A := coordinateHopfAlgebra R m)
+      (toConv (symplecticPartAlgHom R m)) : GL (Fin (m + m)) (coordinateHopfAlgebra R m)) =
+        (universalPoint R m).val.1 * siegelCocharacterFin m (universalPoint R m).val.2⁻¹ := by
+    rw [← Symplectic.pointsMulEquiv_coe, ← GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply,
+      symplecticPartAlgHom, toConv_ofConv, MulEquiv.apply_symm_apply]
+  have hs := congrArg Subtype.val
+    (Symplectic.pointsMulEquiv_mapValue (R := R) (m := m) (A := coordinateHopfAlgebra R m) (B := A)
+      f (toConv (symplecticPartAlgHom R m)))
+  have hf := ConstantFormSimilitude.pointsMulEquiv_comp R (m + m) (JFin m R) f (AlgHom.id R _)
+  rw [AlgHom.comp_id] at hf
+  rw [AlgHom.mapValue_apply, ofConv_toConv] at hs
+  rw [hs, GLSymplecticFin.coe_map, h, hf]
+  simp [map_siegelCocharacterFin]
+
+/-- `coe_pointsMulEquiv_comp_symplecticPartAlgHom`, for the matrix of a point of the closed subgroup
+`Sp₂ₘ` of `GL₂ₘ`. -/
+private theorem hopfIdealPointsSubgroupMulEquiv_comp_symplecticPartAlgHom {A : Type*} [CommRing A]
+    [Algebra R A] (f : coordinateHopfAlgebra R m →ₐ[R] A) :
+    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
+        (CommAlgCat.of R A) (toConv (f.comp (symplecticPartAlgHom R m))) : GL (Fin (m + m)) A) =
+      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
+        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
+  rw [← coe_pointsMulEquiv_comp_symplecticPartAlgHom, ← Symplectic.pointsMulEquiv_coe,
+    GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
 
 /-- The universal unit of `R[T, T⁻¹] ⊗[R] O(Sp₂ₘ)`, the image of `T`. -/
 private noncomputable abbrev tensorUnit :
@@ -133,20 +180,7 @@ private noncomputable def toTensor :
     R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m →ₐ[R] coordinateHopfAlgebra R m :=
   Algebra.TensorProduct.productMap
     (multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom
-    (toSymplectic R m)
-
-/-- On points, `toSymplectic` is `(h, r) ↦ h μ(r)⁻¹`. -/
-private theorem hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic {A : Type u} [CommRing A]
-    [Algebra R A] (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
-        (CommAlgCat.of R A) (toConv (f.comp (toSymplectic R m))) : GL (Fin (m + m)) A) =
-      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
-        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
-  have hf := ConstantFormSimilitude.pointsMulEquiv_comp R (m + m) (JFin m R) f (AlgHom.id R _)
-  rw [AlgHom.comp_id] at hf
-  rw [GeneralLinear.hopfIdealPointsSubgroupMulEquiv_comp, toSymplectic, toConv_ofConv,
-    MulEquiv.apply_symm_apply, hf]
-  simp [map_siegelCocharacterFin]
+    (symplecticPartAlgHom R m)
 
 /-- On points, `fromTensor` is `(r, g) ↦ (g μ(r), r)`. -/
 private theorem pointsMulEquiv_comp_fromTensor {A : Type u} [CommRing A] [Algebra R A]
@@ -177,8 +211,8 @@ private theorem toTensor_comp_fromTensor :
     (toTensor R m).comp (fromTensor R m) = AlgHom.id R _ := by
   apply ConstantFormSimilitude.coordinateHopfAlgebra_algHom_ext
   rw [pointsMulEquiv_comp_fromTensor, toTensor, Algebra.TensorProduct.productMap_right,
-    Algebra.TensorProduct.productMap_left, ← AlgHom.id_comp (toSymplectic R m),
-    hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic,
+    Algebra.TensorProduct.productMap_left, ← AlgHom.id_comp (symplecticPartAlgHom R m),
+    hopfIdealPointsSubgroupMulEquiv_comp_symplecticPartAlgHom,
     laurentEvalEquiv_symm_multiplierCoordinateMap, mul_assoc, ← map_mul, inv_mul_cancel, map_one,
     mul_one]
 
@@ -197,7 +231,7 @@ private theorem fromTensor_comp_toTensor :
       Algebra.TensorProduct.includeRight := by
     apply GeneralLinear.quotient_algHom_ext
     rw [AlgHom.comp_assoc, toTensor, Algebra.TensorProduct.productMap_right,
-      hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic, fromTensor, toConv_ofConv,
+      hopfIdealPointsSubgroupMulEquiv_comp_symplecticPartAlgHom, fromTensor, toConv_ofConv,
       MulEquiv.apply_symm_apply, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
   -- `Algebra.TensorProduct.ext` states its second hypothesis after `AlgHom.restrictScalars R`,
   -- which does not change the underlying function, so `hR` is used pointwise.
@@ -224,17 +258,14 @@ theorem tensorCoordinateAlgEquiv_comp_includeLeft :
   rw [tensorCoordinateAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, toTensor,
     Algebra.TensorProduct.productMap_left]
 
-/-- **On points, the `Sp₂ₘ` component of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(h, r) ↦ h μ(r)⁻¹`.** -/
-theorem hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRight
-    {A : Type u} [CommRing A] [Algebra R A] (f : coordinateHopfAlgebra R m →ₐ[R] A) :
-    (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m) (Symplectic.definingHopfIdeal R m)
-        (CommAlgCat.of R A) (toConv ((f.comp (tensorCoordinateAlgEquiv R m).toAlgHom).comp
-          Algebra.TensorProduct.includeRight)) : GL (Fin (m + m)) A) =
-      (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
-        siegelCocharacterFin m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
-  rw [tensorCoordinateAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, AlgHom.comp_assoc, toTensor,
+/-- On the `Sp₂ₘ` factor, `tensorCoordinateAlgEquiv` is the coordinate morphism of
+`(h, r) ↦ h μ(r)⁻¹`. -/
+@[simp]
+theorem tensorCoordinateAlgEquiv_comp_includeRight :
+    (tensorCoordinateAlgEquiv R m).toAlgHom.comp Algebra.TensorProduct.includeRight =
+      symplecticPartAlgHom R m := by
+  rw [tensorCoordinateAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, toTensor,
     Algebra.TensorProduct.productMap_right]
-  exact hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic R m f
 
 /-- **On points, the inverse of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(r, g) ↦ (g μ(r), r)`**, for `r` the unit
 given by the Laurent factor and `g` the symplectic matrix given by the `Sp₂ₘ` factor. -/
@@ -248,6 +279,12 @@ theorem pointsMulEquiv_comp_tensorCoordinateAlgEquiv_symm {A : Type u} [CommRing
         laurentEvalEquiv.symm (f.comp Algebra.TensorProduct.includeLeft)) := by
   rw [tensorCoordinateAlgEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.toAlgHom_ofAlgHom]
   exact pointsMulEquiv_comp_fromTensor R m f
+
+/-- `GSp₂ₘ` is smooth over every commutative ring, since it is `𝔾_m × Sp₂ₘ` as a scheme. -/
+instance instSmoothCoordinateHopfAlgebra : Algebra.Smooth R (coordinateHopfAlgebra R m) :=
+  have : Algebra.Smooth R (R[T;T⁻¹] ⊗[R] Symplectic.coordinateHopfAlgebra R m) :=
+    .comp R R[T;T⁻¹] _
+  .of_equiv (tensorCoordinateAlgEquiv R m)
 
 /-- **The multiplier `ν : GSp₂ₘ → 𝔾_m` is faithfully flat**, over every commutative ring. -/
 theorem faithfullyFlat_multiplierCoordinateMap :
@@ -272,6 +309,35 @@ theorem isShortExact_multiplierCoordinateMap :
       (kernelInclusionCoordinateMap R (m + m) (JFin m R)) :=
   (ConstantFormSimilitude.isShortExact_multiplierCoordinateMap_iff R _ _).mpr
     (faithfullyFlat_multiplierCoordinateMap R m)
+
+variable {R m} in
+/-- **On points the inclusion `Sp₂ₘ → GSp₂ₘ` is `h ↦ (h, 1)`**, for the matrices of symplectic
+points given by `TauCeti.Symplectic.pointsMulEquiv` and value algebras in any universe. -/
+-- Simplify before `BialgHom.mapDomain` is unfolded.
+@[simp↓]
+theorem coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap {A : Type*} [CommRing A]
+    [Algebra R A] (q : WithConv (Symplectic.coordinateHopfAlgebra R m →ₐ[R] A)) :
+    (pointsMulEquiv R m A
+        (BialgHom.mapDomain (kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom q) :
+      GL (Fin (m + m)) A × Aˣ) =
+      ((Symplectic.pointsMulEquiv R m (A := A) q : GL (Fin (m + m)) A), 1) := by
+  rw [← Symplectic.pointsMulEquiv_coe, ← GeneralLinear.coe_hopfIdealPointsSubgroupMulEquiv_apply]
+  exact ConstantFormSimilitude.coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap q
+
+/-- **`(h, r) ↦ h μ(r)⁻¹` is a retraction of the inclusion `Sp₂ₘ → GSp₂ₘ`**: the inclusion followed
+by it is the identity of `Sp₂ₘ`. -/
+@[simp]
+theorem kernelInclusionCoordinateMap_comp_symplecticPartAlgHom :
+    ((kernelInclusionCoordinateMap R (m + m) (JFin m R)).hom :
+        coordinateHopfAlgebra R m →ₐ[R] Symplectic.coordinateHopfAlgebra R m).comp
+          (symplecticPartAlgHom R m) = AlgHom.id R _ := by
+  apply toConv_injective
+  apply (Symplectic.pointsMulEquiv R m (A := Symplectic.coordinateHopfAlgebra R m)).injective
+  apply Subtype.ext
+  have h := coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap (R := R) (m := m)
+    (toConv (AlgHom.id R (Symplectic.coordinateHopfAlgebra R m)))
+  rw [BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp] at h
+  rw [coe_pointsMulEquiv_comp_symplecticPartAlgHom, h, inv_one, map_one, mul_one]
 
 end Coordinate
 

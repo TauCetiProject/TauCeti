@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.MeasureTheory.Function.L2Space
@@ -51,6 +52,7 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
   `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
+* `TauCeti.W1p0.instSeparableSpaceTwo`: the space `W^{1,2}_0(Ω)` is separable.
 * `TauCeti.W1p0.valueL`, `TauCeti.W1p0.valueL_injective` and `TauCeti.W1p0.norm_valueL_le_one`:
   the canonical continuous value map into `Lᵖ(Ω)`, its injectivity, and its operator norm at most
   one.
@@ -406,6 +408,11 @@ noncomputable instance instNormedSpaceW1p0 : NormedSpace ℝ (W1p0 mu Omega p) :
 
 /-- The zero-boundary Sobolev space contains the zero function. -/
 instance W1p0.instNonempty : Nonempty (w1p0Submodule mu Omega p) := ⟨0⟩
+
+/-- `W^{1,2}_0(Ω)` is separable, as a subspace of the second-countable `L²` space of jets. -/
+instance W1p0.instSeparableSpaceTwo : SeparableSpace (W1p0 mu Omega 2) :=
+  have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
+  inferInstance
 
 /-- **The canonical value map of `W^{1,p}_0(Ω)`**, the value component of the Sobolev jet read
 off a zero-boundary function, as a continuous linear map into `Lᵖ(Ω)`. -/

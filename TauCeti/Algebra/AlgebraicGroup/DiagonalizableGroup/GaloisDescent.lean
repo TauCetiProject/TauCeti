@@ -15,7 +15,7 @@ import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Coalgebra.Convolution.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Descent
-import TauCeti.Algebra.Bialgebra.TensorProduct
+import TauCeti.Algebra.Bialgebra.Tensor.Product
 
 /-!
 # Homomorphisms from a diagonalizable group to a group split by a Galois extension

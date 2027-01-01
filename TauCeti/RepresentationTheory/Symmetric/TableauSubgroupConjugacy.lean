@@ -36,21 +36,15 @@ private abbrev rowBlocks (l : List ℕ) : Type :=
   Σ i : Fin l.length, Fin (l.get i)
 
 private noncomputable def rowCellsEquiv (μ : YoungDiagram) :
-    rowBlocks μ.rowLens ≃ ↥μ.cells where
-  toFun x := ⟨(x.1, x.2), by
-    rw [YoungDiagram.mem_cells, YoungDiagram.mem_iff_lt_rowLen, ← YoungDiagram.get_rowLens]
-    exact x.2.isLt⟩
-  invFun c :=
-    ⟨⟨c.val.1, by
-      rw [YoungDiagram.length_rowLens]
-      exact (_root_.YoungDiagram.mem_iff_lt_colLen.mp c.property).trans_le
-        (μ.colLen_anti 0 c.val.2 c.val.2.zero_le)⟩,
-      ⟨c.val.2, by
-        have hj := _root_.YoungDiagram.mem_iff_lt_rowLen.mp c.property
-        rw [← YoungDiagram.get_rowLens] at hj
-        exact hj⟩⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
+    rowBlocks μ.rowLens ≃ ↥μ.cells :=
+  (Equiv.sigmaCongr (finCongr YoungDiagram.length_rowLens)
+    fun _ => finCongr YoungDiagram.get_rowLens).trans μ.sigmaRowCellsEquiv
+
+private theorem rowCellsEquiv_apply (μ : YoungDiagram) (x : rowBlocks μ.rowLens) :
+    (rowCellsEquiv μ x).val = (↑x.1, ↑x.2) := by
+  rw [rowCellsEquiv, Equiv.trans_apply, YoungDiagram.sigmaRowCellsEquiv_apply]
+  -- by the definition of `Equiv.sigmaCongr`, casting the two indices keeps their values
+  rfl
 
 private noncomputable def sortedBlocksEquivRows (μ : YoungDiagram) :
     rowBlocks ((shapePartition μ).parts.sort (· ≥ ·)) ≃ rowBlocks μ.rowLens :=
@@ -95,7 +89,7 @@ theorem rowIndex_rowYoungConjugator {μ : YoungDiagram} (t : YoungTableau μ)
   have hk : youngBlocksEquiv (shapePartition μ) x = k :=
     Equiv.apply_symm_apply _ k
   rw [← hk, youngBlock_youngBlocksEquiv]
-  simp only [rowYoungConjugator, Equiv.trans_apply, rowIndex_apply, rowCellsEquiv,
+  simp only [rowYoungConjugator, Equiv.trans_apply, rowIndex_apply, rowCellsEquiv_apply,
     Equiv.symm_apply_apply, x]
   exact sortedBlocksEquivRows_fst μ x
 
@@ -121,6 +115,7 @@ theorem rowYoungConjugator_youngBlocksEquiv {μ : YoungDiagram} (t : YoungTablea
   simp only [rowYoungConjugator, Equiv.trans_apply, Equiv.symm_apply_apply]
   apply congrArg t
   apply Subtype.ext
+  rw [rowCellsEquiv_apply]
   apply Prod.ext
   · exact sortedBlocksEquivRows_fst μ x
   · exact sortedBlocksEquivRows_snd μ x
@@ -258,19 +253,13 @@ theorem colIndex_colSuperstandard (μ : YoungDiagram) (k : Fin μ.card) :
     StandardYoungTableau.transpose_colSuperstandard, rowIndex_rowSuperstandard] at h
   simpa using h.symm
 
-/-- The column numbers of successive labels in the column-superstandard tableau never decrease. -/
-theorem monotone_colIndex_colSuperstandard (μ : YoungDiagram) :
-    Monotone (colIndex (StandardYoungTableau.colSuperstandard μ).toTableau) := by
-  intro a b hab
-  simp only [colIndex_colSuperstandard]
-  exact youngBlock_mono (shapePartition μ.transpose) hab
-
 /-- The columns of the column-reading tableau form a standard parabolic subgroup. -/
 theorem parabolic_levelParabolicSet_colIndex_colSuperstandard (μ : YoungDiagram) :
     (permCoxeterSystem μ.card).parabolic
         (levelParabolicSet (colIndex (StandardYoungTableau.colSuperstandard μ).toTableau)) =
       colSubgroup (StandardYoungTableau.colSuperstandard μ).toTableau := by
-  rw [parabolic_levelParabolicSet_eq_fiberSubgroup (monotone_colIndex_colSuperstandard μ),
+  rw [parabolic_levelParabolicSet_eq_fiberSubgroup
+      StandardYoungTableau.monotone_colIndex_colSuperstandard,
     colSubgroup_def]
 
 /-- **The row group of the row-superstandard tableau is `youngSubgroup (shapePartition μ)`.** -/

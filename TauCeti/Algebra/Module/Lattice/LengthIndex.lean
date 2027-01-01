@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Commensurable
 public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.RingTheory.Length.Free
+import TauCeti.RingTheory.Length.Finiteness
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Submodule.Map
@@ -55,10 +56,13 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
   `Submodule.Commensurable.lengthIndex_add_lengthIndex`: the same two statements for commensurable
   submodules over any ring. Two full lattices are commensurable
   (`Submodule.IsFullLattice.commensurable`).
+* `Submodule.Commensurable.lengthIndex_prod`: indices add under products of commensurable pairs.
 * `Submodule.lengthIndex_eq_finrank_sub`: over a division ring the index is the relative dimension.
 * `Submodule.lengthIndex_restrictScalars`: restricting scalars along a local homomorphism
   multiplies the index by the residue degree.
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
+* `Submodule.eq_of_le_of_lengthIndex_eq`: nested full lattices with the same index relative to a
+  third full lattice are equal.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
 * `Submodule.lengthIndex_map`: semilinear injections over ring surjections preserve the index.
@@ -196,6 +200,17 @@ theorem lengthIndex_map {S : Type*} [Ring S] [Module S N] {σ : R →+* S}
   rw [lengthIndex_def, lengthIndex_def, length_quotient_comap_subtype_map hf,
     length_quotient_comap_subtype_map hf]
 
+/-- The length index of a product of commensurable pairs is the sum of the two indices. -/
+theorem Commensurable.lengthIndex_prod {P : Type*} [AddCommGroup P] [Module R P]
+    {A B : Submodule R M} {C D : Submodule R P}
+    (h : A.Commensurable B) (k : C.Commensurable D) :
+    (A.prod C).lengthIndex (B.prod D) = A.lengthIndex B + C.lengthIndex D := by
+  obtain ⟨h₁, h₂⟩ := commensurable_iff_length_ne_top.mp h
+  obtain ⟨k₁, k₂⟩ := commensurable_iff_length_ne_top.mp k
+  simp only [lengthIndex_def, length_quotient_comap_subtype_prod, ENat.toNat_add h₁ k₁,
+    ENat.toNat_add h₂ k₂, Nat.cast_add]
+  exact (sub_add_sub_comm ..).symm
+
 /-- Over a division ring the index is the relative dimension
 `dim (A ⧸ (A ⊓ B)) - dim (B ⧸ (A ⊓ B))`. -/
 theorem lengthIndex_eq_finrank_sub {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
@@ -328,6 +343,15 @@ theorem lengthIndex_pos_of_lt {A B : Submodule O V} (hA : A.FG) [B.IsFullLattice
     rw [ne_eq, length_eq_zero_iff, Submodule.Quotient.subsingleton_iff, comap_subtype_eq_top]
     exact h.not_ge
   exact_mod_cast ENat.toNat_pos h0 (length_quotient_comap_subtype_ne_top K hA B)
+
+/-- A full sublattice `B ≤ A` with the same index as `A` relative to a full lattice `C` is `A`. -/
+theorem eq_of_le_of_lengthIndex_eq {A B C : Submodule O V} [A.IsFullLattice K]
+    [B.IsFullLattice K] [C.IsFullLattice K] (hBA : B ≤ A)
+    (h : lengthIndex C A = lengthIndex C B) : B = A :=
+  hBA.eq_of_not_lt fun hlt ↦ by
+    have hpos := lengthIndex_pos_of_lt K (IsLattice.fg K A) hlt
+    have hadd := lengthIndex_add_lengthIndex K C A B
+    omega
 
 /-- Enlarging the first lattice from `A` to `A' ≥ A` adds `length (A' ⧸ A)` to the index. -/
 theorem lengthIndex_eq_lengthIndex_add {A A' : Submodule O V} (B : Submodule O V)

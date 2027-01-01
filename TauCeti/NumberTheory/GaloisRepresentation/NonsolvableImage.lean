@@ -61,7 +61,7 @@ to continuous representations of profinite Galois groups as well.
 
 public section
 
-open Module IntermediateField Polynomial
+open Module IntermediateField
 
 namespace Representation
 
@@ -130,11 +130,9 @@ theorem isAbsolutelyIrreducible_comp_fixingSubgroup_adjoin_simple_of_sq_eq_algeb
     [Module k V] {ρ : Representation k (L ≃ₐ[F] L) V} (hV : finrank k V = 2) {d : F} {x : L}
     (hx : x ^ 2 = algebraMap F L d) (h : ¬ Group.IsSolvable ρ.asGroupHom.range) :
     IsAbsolutelyIrreducible (ρ.comp F⟮x⟯.fixingSubgroup.subtype) := by
-  have hm : (X ^ 2 - C d : F[X]).Monic := monic_X_pow_sub_C d two_ne_zero
-  have hax : aeval x (X ^ 2 - C d) = 0 := by simp [hx]
-  have : FiniteDimensional F F⟮x⟯ := adjoin.finiteDimensional ⟨_, hm, hax⟩
+  have : FiniteDimensional F F⟮x⟯ :=
+    adjoin.finiteDimensional (.of_pow two_pos (hx ▸ isIntegral_algebraMap))
   exact isAbsolutelyIrreducible_comp_fixingSubgroup_of_finrank_le_two hV _
-    ((TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree hm.ne_zero hax).trans
-      (natDegree_X_pow_sub_C d).le) h
+    (TauCeti.IntermediateField.finrank_adjoin_simple_le_of_pow_eq two_ne_zero hx) h
 
 end Representation

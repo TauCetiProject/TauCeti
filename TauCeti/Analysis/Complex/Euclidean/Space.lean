@@ -20,7 +20,9 @@ no finiteness assumption on `ι`.
 obtained by composing `TauCeti.complexToRealPi` with `(EuclideanSpace.equiv (ι ⊕ ι) ℝ).symm`.
 For a finite index type `ι`, it relates the real Euclidean inner product and norm to the complex
 Hermitian pairing and Euclidean norm (`TauCeti.inner_complexToRealEuclidean`,
-`TauCeti.norm_complexToRealEuclidean`).
+`TauCeti.norm_complexToRealEuclidean`). In the maximum norms, splitting a complex vector loses at
+most a factor `√2`: `‖complexToRealPi ι z‖ ≤ ‖z‖ ≤ √2 * ‖complexToRealPi ι z‖`
+(`TauCeti.norm_complexToRealPi_le`, `TauCeti.norm_le_sqrt_two_mul_norm_complexToRealPi`).
 -/
 
 public section
@@ -84,6 +86,25 @@ theorem complexToRealEuclidean_symm_apply_im (x : EuclideanSpace ℝ (ι ⊕ ι)
 section Fintype
 
 variable [Fintype ι]
+
+/-- Splitting a complex vector into its real and imaginary coordinates does not increase its
+maximum norm. -/
+theorem norm_complexToRealPi_le (z : ι → ℂ) : ‖complexToRealPi ι z‖ ≤ ‖z‖ := by
+  refine (pi_norm_le_iff_of_nonneg (norm_nonneg z)).2 fun k ↦ ?_
+  rcases k with i | i
+  · simpa using (Complex.abs_re_le_norm (z i)).trans (norm_le_pi_norm z i)
+  · simpa using (Complex.abs_im_le_norm (z i)).trans (norm_le_pi_norm z i)
+
+/-- The maximum norm of a complex vector is at most `√2` times the maximum norm of its real and
+imaginary coordinates. -/
+theorem norm_le_sqrt_two_mul_norm_complexToRealPi (z : ι → ℂ) :
+    ‖z‖ ≤ √2 * ‖complexToRealPi ι z‖ := by
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦
+    (Complex.norm_le_sqrt_two_mul_max (z i)).trans ?_
+  gcongr
+  refine max_le ?_ ?_
+  · simpa using norm_le_pi_norm (complexToRealPi ι z) (.inl i)
+  · simpa using norm_le_pi_norm (complexToRealPi ι z) (.inr i)
 
 /-- The real Euclidean pairing of split coordinates is the real part of the complex
 Hermitian pairing. -/

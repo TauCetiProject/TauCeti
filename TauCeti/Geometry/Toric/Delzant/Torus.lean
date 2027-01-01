@@ -113,6 +113,9 @@ so the group has two elements.
 * `TauCeti.Toric.natCard_ker_facetTorusHom_inf_pi_eq_relIndex`: for linearly independent normals
   in `s`, the elements of the kernel of `π` vanishing off `s` are as many as the index of `L` in
   `S`.
+* `TauCeti.Toric.countable_ker_facetTorusHom_inf_pi`: for a countable lattice and linearly
+  independent normals in `s`, the elements of the kernel of `π` vanishing off `s` are countably
+  many.
 * `TauCeti.Toric.IsIntegralLattice.facetSaturation_singleton`: the saturation of a primitive
   normal is the line it spans.
 * `TauCeti.Toric.exists_basis_iff_forall_eq_zero_of_mem_ker_facetTorusHom`: conversely, for
@@ -513,17 +516,7 @@ theorem IsIntegralLattice.facetSaturation_singleton {V : Type*} [NormedAddCommGr
     [NormedSpace ℝ V] {i : N →+ V} (hi : IsIntegralLattice i) {j : ι} (hj : IsPrimitive (u j)) :
     facetSaturation i u {j} = AddSubgroup.zmultiples (u j) := by
   ext n
-  rw [mem_facetSaturation, image_singleton, Submodule.mem_span_singleton,
-    AddSubgroup.mem_zmultiples_iff]
-  constructor
-  · rintro ⟨a, ha⟩
-    obtain ⟨f, hf⟩ := isPrimitive_def.1 hj
-    -- An integral functional taking the value `1` at `u j` reads off `a` as the integer `f n`.
-    have haf : a = (f n : ℝ) := by
-      simpa [hi.realCharacter_apply, hf] using congrArg (hi.realCharacter f.toAddMonoidHom) ha
-    exact ⟨f n, hi.injective (by rw [map_zsmul, ← ha, haf, Int.cast_smul_eq_zsmul])⟩
-  · rintro ⟨k, rfl⟩
-    exact ⟨k, by rw [map_zsmul, Int.cast_smul_eq_zsmul]⟩
+  rw [mem_facetSaturation, image_singleton, hi.mem_span_singleton_iff_mem_zmultiples hj]
 
 variable {p : ℝ} {s : Set ι} (hu : LinearIndepOn ℝ (fun j ↦ i (u j)) s)
 
@@ -707,6 +700,16 @@ theorem exists_facetSaturationAngleHom_eq {θ : ι → AddCircle p}
   rw [facetSaturationAngleHom_apply_of_linearCombination hu (n := ⟨n, hns⟩)
     (fun j hj ↦ by simp [hts j hj]) hn']
   simp [mul_inv_cancel_left₀ hp]
+
+include hu in
+/-- For a countable lattice and linearly independent real normals in `s`, only countably many
+elements of the kernel torus have vanishing coordinates off `s`: they are the angles of the lattice
+vectors in the saturation of the normals in `s`. -/
+theorem countable_ker_facetTorusHom_inf_pi [Countable N] :
+    (((facetTorusHom i u p).ker ⊓ AddSubgroup.pi sᶜ fun _ ↦ ⊥ :
+      AddSubgroup (ι → AddCircle p)) : Set (ι → AddCircle p)).Countable :=
+  (countable_range (facetSaturationAngleHom p hu)).mono fun _ hθ ↦
+    exists_facetSaturationAngleHom_eq hu hθ
 
 /-- **The kernel torus over a set of facets.** For `p ≠ 0`, an injective lattice map and normals
 `u j`, `j ∈ s`, whose images are linearly independent over `ℝ`, the elements of the kernel of

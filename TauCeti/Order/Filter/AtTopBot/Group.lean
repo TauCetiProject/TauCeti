@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Group.OrderIso
 public import Mathlib.Algebra.Order.Monoid.Submonoid
@@ -32,7 +33,11 @@ the filter, the translate of another: the two conditions under which limit sets 
 semiflows are invariant and carried onto themselves. Counting down from an integer in natural steps
 runs to the left end of `ℤ` (`TauCeti.map_sub_natCast_atTop_eq`), which turns limits at `-∞` of
 sequences indexed by `ℤ` into limits of sequences indexed by `ℕ`; at `+∞` the same is done by
-counting up from an integer (`TauCeti.tendsto_natCast_add_atTop_iff`).
+counting up from an integer (`TauCeti.tendsto_natCast_add_atTop_iff`). A property of integers that
+holds somewhere, but not far to the left, begins to hold at some integer
+(`Int.exists_and_not_sub_one`). In every Archimedean ordered
+ring the intervals `(-∞, -n)`, for natural numbers `n`, form a basis of the left end
+(`TauCeti.atBot_basis_Iio_neg_natCast`).
 -/
 
 public section
@@ -93,6 +98,14 @@ theorem map_sub_natCast_atTop_eq (n : ℤ) : map (fun i : ℕ ↦ n - i) atTop =
     simp [neg_add_eq_sub]
   rw [h, ← map_map, ← map_map, Nat.map_cast_int_atTop, map_neg_atTop, map_add_atBot_eq]
 
+/-- In an Archimedean ordered ring, the open intervals `(-∞, -n)` for natural numbers `n` form a
+basis of `atBot`. -/
+theorem atBot_basis_Iio_neg_natCast {R : Type*} [Ring R] [PartialOrder R] [IsStrictOrderedRing R]
+    [Archimedean R] : (atBot : Filter R).HasBasis (fun _ : ℕ ↦ True) fun n ↦ Iio (-(n : R)) :=
+  atBot_basis_Iio.to_hasBasis
+    (fun a _ ↦ (exists_nat_ge (-a)).imp fun _ hn ↦ ⟨trivial, Iio_subset_Iio (neg_le.1 hn)⟩)
+    fun n _ ↦ ⟨-n, trivial, subset_rfl⟩
+
 /-- A sequence `x` indexed by `ℤ` converges as `j → +∞` if and only if its values `x (n + k)` at
 the times `n + k`, `n : ℕ`, converge as `n → ∞`, to the same limit. -/
 theorem tendsto_natCast_add_atTop_iff {β : Type*} {x : ℤ → β} {l : Filter β} (k : ℤ) :
@@ -113,3 +126,12 @@ theorem map_add_atTop_nonneg_eq (k : AddSubmonoid.nonneg α) :
       simp [← Subtype.coe_le_coe, max_eq_left (sub_nonneg.2 (Subtype.coe_le_coe.2 hkc))])
 
 end TauCeti
+
+/-- If a property of integers holds for some integer but fails for `-n` when `n : ℕ` is large, then
+it holds for some `m` and fails for `m - 1`. -/
+theorem Int.exists_and_not_sub_one {P : ℤ → Prop} (h : ∃ n, P n)
+    (hneg : ∀ᶠ n : ℕ in atTop, ¬P (-n)) : ∃ m, P m ∧ ¬P (m - 1) := by
+  by_contra! hP
+  obtain ⟨n, hn⟩ := h
+  obtain ⟨k, hk, hkn⟩ := (hneg.and (eventually_ge_atTop (-n).toNat)).exists
+  exact hk (Int.leInductionDown (motive := fun m _ ↦ P m) hn (fun m _ ↦ hP m) _ (by lia))

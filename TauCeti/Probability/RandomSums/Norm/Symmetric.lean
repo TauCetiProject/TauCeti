@@ -7,11 +7,11 @@ module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.UnitRandomization
+public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
 # Random norms with a symmetric coefficient law
@@ -33,13 +33,12 @@ gives comparisons with a separate weight for each coordinate:
 * `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le`: for coefficients `ξ` with a common
   symmetric law `ν`, the lower comparison becomes `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)`. It is behind the
   comparison of type and cotype constants for different symmetric coefficient laws.
+  Below one, `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le_mul_of_momentBound` uses a
+  moment multiplier to pass through the first moment.
 
 Splitting coefficient moduli at a nonnegative threshold also gives an upper comparison
 with an excess term (`MeasureTheory.Measure.lawNorm_le_add_excess`). It holds without a
 finite-moment assumption on the symmetric law.
-
-If the `p`-th moment norm of `ν` is infinite, so is the `ν`-random norm of every nonzero tuple
-(`MeasureTheory.Measure.lawNorm_eq_top`).
 
 Over `ℝ` the unit law is that of a fair sign, and the target may also be a complex space regarded
 as real.
@@ -232,18 +231,6 @@ theorem lawNorm_le_add_excess (hμ : IsUnitLaw μ)
           (g := fun z ↦ lawNorm μ p
             (fun i ↦ ((max (‖z i‖ - t) 0 : ℝ) : 𝕜) • x i))
 
-/-- For a symmetric coefficient law with infinite `p`-th moment norm, `1 ≤ p`, the random norm of
-every nonzero tuple is infinite. -/
-theorem lawNorm_eq_top (hν : TauCeti.SymmetricLaw 𝕜 id ν) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hνp : eLpNorm id p ν = ∞) {x : ι → E} (hx : x ≠ 0) : lawNorm ν p x = ∞ := by
-  classical
-  obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
-  have := hν.isNegInvariant
-  have hsingle := lawNorm_indicator_le (ν := ν) hp {j} x
-  rw [Set.indicator_singleton, aestronglyMeasurable_id.lawNorm_single, hνp,
-    ENNReal.top_mul (eNorm_ne_zero.2 hj)] at hsingle
-  exact top_unique hsingle
-
 /-- **Comparison with the first absolute moment.** For symmetric laws `μ` of unimodular scalars
 and `ν`, `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)` for `1 ≤ p ≤ ∞`. When `ν` has infinite first moment and
 `x ≠ 0`, both sides are infinite. -/
@@ -253,7 +240,7 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
   by_cases h₁ : eLpNorm id 1 ν = ∞
   · by_cases hx : x = 0
     · simp [hx]
-    rw [lawNorm_eq_top hν hp (top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)) hx]
+    rw [lawNorm_eq_top (ν := ν) (top_unique (h₁ ▸ eLpNorm_le_eLpNorm_of_exponent_le hp)) hx]
     exact le_top
   -- Apply the lower comparison to the coordinates of the product space.
   have hν₁ : Integrable id ν := memLp_one_iff_integrable.mp
@@ -270,5 +257,15 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
     |>.lawNorm_smul_le_eLpNorm_sum_smul (fun i ↦ hν.of_identDistrib (hev i)) hμ hp
       (c := fun _ ↦ ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜))
       (fun i ↦ hc.trans_le (hev i).norm.integral_eq.ge) x
+
+/-- The lower comparison by the first absolute moment extends to moments below one at
+the cost of a multiplier from the requested moment to the first under the symmetric law. -/
+theorem eLpNorm_one_mul_lawNorm_le_mul_of_momentBound (hμ : IsUnitLaw μ)
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) {s : ℝ≥0∞} (hs : s ≤ 1) {B : NNReal}
+    (hB : TauCeti.MomentBound ν E 1 s B) (x : ι → E) :
+    eLpNorm id 1 ν * lawNorm μ s x ≤ B * lawNorm ν s x := by
+  refine (mul_le_mul' le_rfl (lawNorm_mono_exponent hs x)).trans
+    ((eLpNorm_one_mul_lawNorm_le hμ hν le_rfl x).trans ?_)
+  simpa only [lawNorm_def] using hB.eLpNorm_sum_smul_le x
 
 end MeasureTheory.Measure

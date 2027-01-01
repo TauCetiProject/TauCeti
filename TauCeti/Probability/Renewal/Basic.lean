@@ -56,6 +56,8 @@ on which Mathlib's `iIndepFun_infinitePi` constructs the increments.
 * `TauCeti.Probability.tendsto_arrival_atTop_iff` — nonexplosion is finiteness of every count.
 * `TauCeti.Probability.ae_tendsto_arrival_atTop`, `TauCeti.Probability.ae_renewalCount_lt_top` —
   i.i.d. increments that are not almost surely zero do not explode.
+* `TauCeti.Probability.indepFun_arrival` — for independent increments, the `n`-th arrival time is
+  independent of the increment `T n` which follows it.
 * `TauCeti.Probability.hasLaw_arrival` — for i.i.d. increments with law `F`, the `n`-th arrival
   time has law the convolution power `F^{∗n}`, and `TauCeti.Probability.hasLaw_arrival_shift`, the
   same for the process restarted at the `m`-th arrival.
@@ -351,6 +353,12 @@ theorem ae_renewalCount_lt_top (hindep : iIndepFun T P)
     ∀ᵐ ω ∂P, ∀ t, renewalCount T t ω < ⊤ := by
   filter_upwards [ae_tendsto_arrival_atTop hindep hid hzero] with ω hω
   exact tendsto_arrival_atTop_iff.1 hω
+
+/-- For independent increments, the `n`-th arrival time `arrival T n = T 0 + ⋯ + T (n - 1)` is
+independent of the increment `T n` which follows it. -/
+theorem indepFun_arrival (hindep : iIndepFun T P) (hT : ∀ n, AEMeasurable (T n) P) (n : ℕ) :
+    IndepFun (arrival T n) (T n) P := by
+  simpa only [funext (arrival_def T n), Finset.sum_fn] using hindep.indepFun_sum_range_succ₀ hT n
 
 /-- For independent increments with common law `F = P.map (T 0)`, the `n`-th arrival time
 `arrival T n` has law the convolution power `F^{∗n}`. -/

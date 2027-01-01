@@ -45,7 +45,7 @@ loops converge to the orbits with slice defects tending to zero:
 same namespace), and its energy over a half-cylinder `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at
 most the energy of `u` over `S`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le`).
-Its energy over any measurable part `s` of a band `(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width
+Its energy over any measurable part `s` of a band `(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width
 one is the energy of `u` over `φ'_q(s)`
 (`TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`),
 so it is at most the energy of `u` over `S`
@@ -73,12 +73,18 @@ and `u ∘ φ'_q` is a finite-energy Floer half-cylinder for `H'_q` and `J'_q`
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic` about finite-energy Floer half-cylinders
 apply at each end of the pair of pants.
 
-**Orbits at the ends.** Reversing the time of an orbit of `H'_∞` gives an orbit of `H_∞`, and
-reversing the time of a loop negates its action for the reversed Hamiltonian
+**Orbits at the ends.** Reversing the time of an orbit of `H'_∞` gives an orbit of `H_∞`, so that
+the one-periodic orbits of `H_q` and of `H'_q` in a set `B` correspond bijectively
+(`TauCeti.SymplecticForm.positiveEndOrbitEquiv`), and reversing the time of a loop negates its
+action for the reversed Hamiltonian
 (`TauCeti.SymplecticForm.hamiltonianAction_comp_neg`). The gradings change sign in the same way:
 the Conley–Zehnder index of a loop for `H'_q` is `±` the index, for `H_q`, of the loop read with
 the time `±t` (`TauCeti.SymplecticForm.orbitConleyZehnderIndex_positiveEndHamiltonian`), by the
 reflection identity `TauCeti.SymplecticForm.orbitConleyZehnderIndex_comp_neg` on the output end.
+An orbit of `H'_q` is nondegenerate when the corresponding orbit of `H_q` is
+(`isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian`, in the same
+namespace), so all orbits of `H'_q` in a set `B` are nondegenerate when those of `H_q` are
+(`isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem`).
 Read back in the end chart `φ_q`, this gives, for each end `q`:
 
 * a one-periodic orbit `y_q` of `X_{H_q}` and `s_n → ∞` such that the loops
@@ -122,7 +128,7 @@ public section
 
 open Set Filter Topology MeasureTheory Function TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
-open scoped ENNReal
+open scoped ENNReal NNReal Manifold
 
 namespace TauCeti
 
@@ -170,6 +176,35 @@ theorem hasDerivAt_comp_endSign_mul_positiveEndHamiltonian {q : Puncture} {y : �
   hasDerivAt_comp_endSign_mul (H := positiveEndHamiltonian H)
     (by simpa only [positiveEndHamiltonian_positiveEndHamiltonian] using hy) t
 
+/-- Reading orbits with the time `±t` of the end `q` is a bijection from the one-periodic orbits in
+`B` of `H_q` to those of the end Hamiltonian `H'_q`. -/
+noncomputable def positiveEndOrbitEquiv {B : Set V} (q : Puncture) :
+    ω.periodicOrbitsIn (H q) B ≃ ω.periodicOrbitsIn (positiveEndHamiltonian H q) B where
+  toFun x := ⟨fun t ↦ x.val (q.endSign * t), mem_periodicOrbitsIn.2
+    ⟨periodic_comp_endSign_mul (periodicOrbitsIn.periodic x),
+      hasDerivAt_comp_endSign_mul_positiveEndHamiltonian (periodicOrbitsIn.hasDerivAt x),
+      fun _ ↦ periodicOrbitsIn.apply_mem x _⟩⟩
+  invFun y := ⟨fun t ↦ y.val (q.endSign * t), mem_periodicOrbitsIn.2
+    ⟨periodic_comp_endSign_mul (periodicOrbitsIn.periodic y),
+      hasDerivAt_comp_endSign_mul (periodicOrbitsIn.hasDerivAt y),
+      fun _ ↦ periodicOrbitsIn.apply_mem y _⟩⟩
+  left_inv x := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
+  right_inv y := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
+
+/-- The orbit of `H'_q` corresponding to an orbit `x` of `H_q` is `t ↦ x (±t)`. -/
+@[simp]
+theorem coe_positiveEndOrbitEquiv_apply {B : Set V} (q : Puncture)
+    (x : ω.periodicOrbitsIn (H q) B) :
+    (positiveEndOrbitEquiv q x).val = fun t ↦ x.val (q.endSign * t) :=
+  (rfl)
+
+/-- The orbit of `H_q` corresponding to an orbit `y` of `H'_q` is `t ↦ y (±t)`. -/
+@[simp]
+theorem coe_positiveEndOrbitEquiv_symm_apply {B : Set V} (q : Puncture)
+    (y : ω.periodicOrbitsIn (positiveEndHamiltonian H q) B) :
+    ((positiveEndOrbitEquiv q).symm y).val = fun t ↦ y.val (q.endSign * t) :=
+  (rfl)
+
 omit [FiniteDimensional ℝ V] in
 /-- The action of a loop for the positive end Hamiltonian `H'_q` is `±` the action, for `H_q`,
 of the loop read with the time `±t` of the end. -/
@@ -198,15 +233,71 @@ theorem orbitConleyZehnderIndex_positiveEndHamiltonian {q : Puncture}
       q.endSign * ω.orbitConleyZehnderIndex hHs (hx.comp (continuous_const_mul q.endSign)) := by
   rcases q.endSign_eq_one_or_eq_neg_one with h | h
   · rw [ω.orbitConleyZehnderIndex_congr _ _ hHs (hx.comp (continuous_const_mul q.endSign))
-      (positiveEndHamiltonian_of_endSign_eq_one H h) (funext fun t ↦ by simp [h])]
+      (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+        (positiveEndHamiltonian_of_endSign_eq_one H h))
+      (funext fun t ↦ by simp [h])]
     simp only [h, one_mul]
   · -- On the output end, `x` is the reflection of the loop `y(t) = x(-t)` read at the time `-t`.
     have hy : Periodic (fun t ↦ x (q.endSign * t)) 1 := periodic_comp_endSign_mul hxp
     rw [ω.orbitConleyZehnderIndex_congr _ _ hHs.uncurry_neg_comp_neg
       ((hx.comp (continuous_const_mul q.endSign)).comp continuous_neg)
-      (positiveEndHamiltonian_of_endSign_eq_neg_one H h) (funext fun t ↦ by simp [h]),
+      (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+        (positiveEndHamiltonian_of_endSign_eq_neg_one H h))
+      (funext fun t ↦ by simp [h]),
       ω.orbitConleyZehnderIndex_comp_neg hHs hH (hx.comp (continuous_const_mul q.endSign)) hy]
     simp only [h, neg_one_mul]
+
+/-- If the suspended Hamiltonian vector field of `H_q` is globally Lipschitz, so is that of the
+positive end Hamiltonian `H'_q`, with the same constant. -/
+theorem lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian {q : Puncture}
+    {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q))) :
+    LipschitzWith L (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H q)) := by
+  rcases q.endSign_eq_one_or_eq_neg_one with h | h
+  · rwa [positiveEndHamiltonian_of_endSign_eq_one H h]
+  · rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h]
+    exact ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
+
+/-- **Nondegeneracy in the positive end chart.** Let `y` be a one-periodic orbit of the positive end
+Hamiltonian `H'_q`, so that `t ↦ y(±t)` is an orbit of the one-periodic Hamiltonian `H_q` with the
+same initial point. If `y 0` is a nondegenerate fixed point of the time-one map of `H_q`, it is one
+of the time-one map of `H'_q`. The time-one maps may be formed with any Lipschitz bounds for the two
+suspended vector fields; one for `H'_q` is
+`TauCeti.SymplecticForm.lipschitzWith_timeDependentHamiltonianSuspension_positiveEndHamiltonian`. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian {q : Puncture}
+    (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1) {L L' : ℝ≥0}
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q)))
+    (hL' : LipschitzWith L' (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H q)))
+    {y : ℝ → V} (hyp : Periodic y 1)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
+    (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0)) :
+    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
+      hL' 0 1) (y 0) := by
+  rcases q.endSign_eq_one_or_eq_neg_one with h | h
+  · rwa [ω.timeDependentHamiltonianFlow_congr (positiveEndHamiltonian_of_endSign_eq_one H h) hL' hL]
+  · revert hL' hy
+    rw [positiveEndHamiltonian_of_endSign_eq_neg_one H h]
+    exact fun hL' hy ↦
+      ω.isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL' hHs hH hyp hy hnd
+
+/-- **Nondegeneracy of the orbits in a set, in the positive end chart.** If the one-periodic orbits
+in `B` of the one-periodic Hamiltonian `H_q` are nondegenerate, so are those of the positive end
+Hamiltonian `H'_q`. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian_of_forall_mem
+    {q : Puncture} {B : Set V} (hHs : ContDiff ℝ 2 (uncurry (H q))) (hH : Periodic (H q) 1)
+    {L L' : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q)))
+    (hL' : LipschitzWith L' (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H q)))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t) → (∀ t, y t ∈ B) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0))
+    {y : ℝ → V} (hyp : Periodic y 1)
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
+    (hyB : ∀ t, y t ∈ B) :
+    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q)
+      hL' 0 1) (y 0) :=
+  isNondegenerateFixedPt_timeDependentHamiltonianFlow_positiveEndHamiltonian hHs hH hL hL' hyp
+    hy <| by
+      simpa using hnd _ (periodic_comp_endSign_mul (q := q) hyp) (hasDerivAt_comp_endSign_mul hy)
+        fun t ↦ hyB _
 
 /-! ### The ends of a Floer pair of pants as Floer half-cylinders -/
 
@@ -392,13 +483,13 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_cylindrical
 the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, the energy of
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is the energy of `u` over `φ'_q(s)`. -/
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one is the energy of `u` over `φ'_q(s)`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
     {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) =
       ∫⁻ z in positiveEndChart q '' s, ENNReal.ofReal (ω.floerEnergyDensity
@@ -413,13 +504,13 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset
 /-- **The energy of a part of an end of a Floer pair of pants.** Under the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, the energy of
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over a measurable subset `s` of a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `S`. -/
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one is at most the energy of `u` over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset
     {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) {s : Set (ℝ × ℝ)}
-    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hs : MeasurableSet s) {t₀ : ℝ} (hst : s ⊆ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (u ∘ positiveEndChart q) z) ≤
       ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
@@ -473,7 +564,7 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add
 the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, let `R` be a
 height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is the energy of `u` over the
 image of `s` under `z ↦ φ'_q(z + (R, 0))`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
@@ -482,7 +573,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (R : ℝ)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) =
       ∫⁻ z in (fun z ↦ positiveEndChart q (z + (R, 0))) '' s, ENNReal.ofReal
@@ -497,7 +588,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq
 /-- **The energy of a translated end of a Floer pair of pants.** Under the hypotheses of
 `TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`, let `R` be a
 height and `s` a measurable set whose translate `s + (R, 0)` lies in a band
-`(max T₀ 0, ∞) × (t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
+`(max T₀ 0, ∞) × [t₀, t₀ + 1)` of angular width one. Then the energy of the translated end
 `z ↦ u(φ'_q(z + (R, 0)))` for the end Hamiltonian `H'_q` over `s` is at most the energy of `u`
 over `S`. -/
 theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
@@ -506,7 +597,7 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_le
     (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
     (hu : DifferentiableOn ℝ u thricePuncturedSphereReal) (R : ℝ)
     {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) {t₀ : ℝ}
-    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ioo t₀ (t₀ + 1)) :
+    (hst : ∀ z ∈ s, z + (R, 0) ∈ Ioi (max T₀ 0) ×ˢ Ico t₀ (t₀ + 1)) :
     ∫⁻ z in s, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ positiveEndHamiltonian H q w.2) (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z) ≤
       ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity

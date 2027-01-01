@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Compactness.CompactlyGeneratedSpace
 public import Mathlib.Topology.Connected.PathConnected
 public import TauCeti.Topology.Compactness.CompactlyGeneratedSpace
+public import TauCeti.Topology.Convenient.KContinuousMul
 
 /-!
 # The James reduced product
@@ -48,7 +49,7 @@ or connectivity hypothesis:
   exhaustive, multiplicative, closed when the basepoint is closed, and compact when `X` is compact
   Hausdorff;
 * the functoriality of `J` in based continuous maps, by continuous monoid homomorphisms that
-  preserve the filtration;
+  preserve the filtration and depend continuously on the map;
 * the `T₁` property of `J X` for `T₁` spaces `X`, and path-connectedness of `J X` for
   path-connected `X`.
 
@@ -72,10 +73,14 @@ or connectivity hypothesis:
 * `TauCeti.JamesReducedProduct.continuous_prod_iff`: a map out of `J X × K`, for `K` locally
   compact, is continuous if and only if its composites with the maps `S × K → J X × K` induced by
   the continuous families of words `S → Xⁿ` over compact Hausdorff spaces `S` are.
-* `TauCeti.JamesReducedProduct.continuous_mul`,
-  `TauCeti.JamesReducedProduct.continuous_mul_compactlyGenerated`: the multiplication of `J X` is
-  continuous on compactly generated spaces, in particular on the compactly generated product
-  `k(J X × J X)`.
+* The multiplication of `J X` is continuous on the compactly generated product `k(J X × J X)`: `J X`
+  is an instance of `TauCeti.KContinuousMul`. So products of continuous families of reduced words
+  over compactly generated spaces are continuous (`Continuous.mul_of_kContinuousMul`).
+* `TauCeti.JamesReducedProduct.continuous_mul_left_prod`,
+  `TauCeti.JamesReducedProduct.continuous_map_prod`: for a continuous family of reduced words over a
+  locally compact space `K`, or of based maps over a locally compact and compactly generated space
+  `K`, the left multiplications by the words, or the induced maps, are jointly continuous on
+  `J X × K`.
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
@@ -616,6 +621,11 @@ theorem mul_mem_filtration {r s : ℕ} {w w' : JamesReducedProduct X x₀}
   rw [mem_filtration_iff, length_mul]
   exact Nat.add_le_add hw hw'
 
+/-- Left multiplication by a letter carries `J_r X` into `J_(r+1) X`. -/
+theorem letter_mul_mem_filtration {r : ℕ} (x : X) {w : JamesReducedProduct X x₀}
+    (hw : w ∈ filtration X x₀ r) : letter x * w ∈ filtration X x₀ (r + 1) :=
+  add_comm 1 r ▸ mul_mem_filtration (letter_mem_filtration_one x) hw
+
 /-- The product of a word of `J_(r + 1) X` and a letter stays in `J_(r + 1) X` exactly when the word
 lies in `J_r X` or the letter is the basepoint. -/
 theorem mul_letter_mem_filtration_iff {r : ℕ} {w : JamesReducedProduct X x₀} {x : X}
@@ -762,36 +772,29 @@ private theorem continuous_mul_right {K : Type v} [TopologicalSpace K] [LocallyC
   continuous_prod_iff.2 fun _ _ g =>
     (continuous_mk_mul g).comp ((hf.comp continuous_snd).prodMk continuous_fst)
 
-/-- The product of two continuous families of reduced words over a compactly generated space is
-continuous. So the multiplication of `J X` is continuous on every compactly generated space mapping
-to `J X × J X`, such as a simplex, with no assumption that `J X × J X` is compactly generated. -/
-@[fun_prop]
-protected theorem continuous_mul {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
-    {f g : Z → JamesReducedProduct X x₀} (hf : Continuous f) (hg : Continuous g) :
-    Continuous fun z => f z * g z :=
-  continuous_from_uCompactlyGeneratedSpace _ fun _ h =>
-    (continuous_mul_right (hg.comp h.continuous)).comp ((hf.comp h.continuous).prodMk continuous_id)
+/-- Left multiplication by a continuous family of reduced words over a locally compact space is
+jointly continuous with the right factor. -/
+theorem continuous_mul_left_prod {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
+    {f : K → JamesReducedProduct X x₀} (hf : Continuous f) :
+    Continuous fun p : JamesReducedProduct X x₀ × K => f p.2 * p.1 :=
+  continuous_prod_iff.2 fun _ _ g => (continuous_mul_right (continuous_mk g.continuous)).comp
+    ((hf.comp continuous_snd).prodMk continuous_fst)
 
-/-- The multiplication `k(J X × J X) → J X` is continuous on the compactly generated product: `J X`
-is a monoid in compactly generated spaces. -/
-theorem continuous_mul_compactlyGenerated :
-    Continuous[TopologicalSpace.compactlyGenerated.{u}
-      (JamesReducedProduct X x₀ × JamesReducedProduct X x₀), _] fun p => p.1 * p.2 :=
-  continuous_from_compactlyGenerated _ fun _ g =>
-    JamesReducedProduct.continuous_mul (continuous_fst.comp g.continuous)
-      (continuous_snd.comp g.continuous)
-
-/-- The James reduced product is a topological monoid whenever its square `J X × J X` is compactly
-generated. -/
-theorem continuousMul_of_uCompactlyGeneratedSpace_prod
-    [UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀ × JamesReducedProduct X x₀)] :
-    ContinuousMul (JamesReducedProduct X x₀) :=
-  ⟨JamesReducedProduct.continuous_mul continuous_fst continuous_snd⟩
+/-- The James reduced product is a monoid in compactly generated spaces: the multiplication
+`k(J X × J X) → J X` is continuous on the compactly generated product. So the product of two
+continuous families of reduced words over a compactly generated space, such as a simplex, is
+continuous (`Continuous.mul_of_kContinuousMul`), with no assumption that `J X × J X` is compactly
+generated. If it is, then `J X` is a topological monoid
+(`TauCeti.KContinuousMul.continuousMul`). -/
+instance : KContinuousMul (JamesReducedProduct X x₀) :=
+  ⟨continuous_from_compactlyGenerated _ fun _ g =>
+    (continuous_mul_right (continuous_snd.comp g.continuous)).comp
+      ((continuous_fst.comp g.continuous).prodMk continuous_id)⟩
 
 /-- Left and right translations by a reduced word are continuous. -/
 instance : SeparatelyContinuousMul (JamesReducedProduct X x₀) where
-  continuous_const_mul := JamesReducedProduct.continuous_mul continuous_const continuous_id
-  continuous_mul_const := JamesReducedProduct.continuous_mul continuous_id continuous_const
+  continuous_const_mul := continuous_const.mul_of_kContinuousMul continuous_id
+  continuous_mul_const := continuous_id.mul_of_kContinuousMul continuous_const
 
 /-- The words of length `n` whose reduced word lies in `J_r X` form a closed subset of the power
 `Xⁿ` when the basepoint is closed. -/
@@ -941,6 +944,31 @@ theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ =
     map (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) =
       (map g hg).comp (map f hf : JamesReducedProduct X x₀ →ₜ* JamesReducedProduct Y y₀) :=
   hom_ext fun _ _ => by simp
+
+/-- `TauCeti.JamesReducedProduct.map_comp` on a reduced word. -/
+theorem map_map (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀)
+    (w : JamesReducedProduct X x₀) :
+    map g hg (map f hf w) = map (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) w :=
+  (DFunLike.congr_fun (map_comp g hg f hf) w).symm
+
+/-- The homomorphism induced by a constant map sends every word to the unit. -/
+theorem map_eq_one_of_forall_eq (f : C(X, Y)) (hf : ∀ x, f x = y₀) (w : JamesReducedProduct X x₀) :
+    map f (hf x₀) w = 1 := by
+  induction w using induction_on with
+  | one => exact map_one _
+  | letter_mul x _ w ih => rw [map_mul, map_letter, hf, letter_basepoint, one_mul, ih]
+
+/-- The homomorphisms induced by a continuous family of based maps `F k : X → Y`, parametrized by a
+locally compact and compactly generated space `K`, are jointly continuous in the word and the
+parameter. -/
+theorem continuous_map_prod {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
+    [UCompactlyGeneratedSpace.{u} K] {F : K → C(X, Y)}
+    (hF : Continuous fun p : K × X => F p.1 p.2) (h₀ : ∀ k, F k x₀ = y₀) :
+    Continuous fun p : JamesReducedProduct X x₀ × K => map (F p.2) (h₀ p.2) p.1 := by
+  refine continuous_prod_iff.2 fun n S g => ?_
+  simp only [map_mk]
+  exact continuous_mk (continuous_pi fun i => hF.comp
+    (continuous_snd.prodMk ((continuous_apply i).comp (g.continuous.comp continuous_fst))))
 
 theorem length_map_le (f : C(X, Y)) (hf : f x₀ = y₀) (w : JamesReducedProduct X x₀) :
     length (map f hf w) ≤ length w := by

@@ -42,6 +42,9 @@ ring of `A × B`.
 * `LinearMap.crossDiscr_flip`: the cross-discriminant is symmetric under exchanging the two sides.
 * `LinearMap.BilinForm.crossDiscr_self`: for a bilinear form, the cross-discriminant of `v` with
   itself is the square of the Gram determinant of `v`.
+* `LinearMap.BilinForm.crossDiscr_eq_gramDet_mul_gramDet`: for a bilinear form on a module with a
+  basis indexed by `ι`, the cross-discriminant of `u` and `v` is the product of their Gram
+  determinants.
 * `LinearMap.crossDiscr_eq_crossDiscr`: over `ℤ`, any two pairs of bases have the same
   cross-discriminant.
 * `LinearMap.crossDiscr_comp_eq_relIndex_sq_mul`: over `ℤ`, passing to sublattices of indices `I`
@@ -124,6 +127,18 @@ theorem crossDiscr_eq_det_toMatrix_sq_mul (B : M →ₗ[R] N →ₗ[R] R) (b : B
     B.crossDiscr u v = (b.toMatrix u).det ^ 2 * (c.toMatrix v).det ^ 2 * B.crossDiscr b c := by
   rw [← crossDiscr_sum_smul]
   simp only [Basis.sum_toMatrix_smul_self]
+
+/-- For a bilinear form `B` on a module with a basis indexed by `ι`, the cross-discriminant of
+families `u` and `v` is the product of their Gram determinants: both sides are
+`det (b.toMatrix u) ^ 2 * det (b.toMatrix v) ^ 2 * gramDet b ^ 2`. -/
+theorem BilinForm.crossDiscr_eq_gramDet_mul_gramDet (B : LinearMap.BilinForm R M)
+    (b : Basis ι R M) (u v : ι → M) :
+    B.crossDiscr u v = B.gramDet u * B.gramDet v := by
+  have h (w : ι → M) : B.gramDet w = (b.toMatrix w).det ^ 2 * B.gramDet b := by
+    simpa only [Basis.sum_toMatrix_smul_self, Algebra.algebraMap_self, RingHom.id_apply] using
+      B.gramDet_sum_smul b (b.toMatrix w)
+  rw [crossDiscr_eq_det_toMatrix_sq_mul B b b, BilinForm.crossDiscr_self, h u, h v]
+  ring
 
 section Int
 

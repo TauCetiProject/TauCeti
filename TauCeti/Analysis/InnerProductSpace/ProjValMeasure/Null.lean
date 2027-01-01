@@ -136,6 +136,14 @@ private theorem proj_eq_proj_inter_add_proj_sdiff (P : ProjValMeasure X H) {A B 
     Set.inter_subset_right)]
   exact P.proj_congr (Set.inter_union_sdiff A B).symm hA _
 
+/-- Removing a PVM-null set does not change the spectral projection: if `A ⊆ B` and the projection
+of `B \ A` vanishes, then `A` and `B` have the same projection. -/
+theorem proj_eq_of_proj_sdiff_eq_zero (P : ProjValMeasure X H) {A B : Set X} (hAB : A ⊆ B)
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (h : P.proj (B \ A) (hB.diff hA) = 0) :
+    P.proj B hB = P.proj A hA := by
+  rw [P.proj_eq_proj_inter_add_proj_sdiff hB hA, h, add_zero]
+  exact P.proj_congr (Set.inter_eq_right.2 hAB) _ _
+
 /-- **Two measurable sets have the same spectral projection exactly when they agree
 PVM-almost everywhere.** -/
 theorem proj_eq_proj_iff_ae_eq (P : ProjValMeasure X H) {A B : Set X}

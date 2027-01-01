@@ -24,12 +24,12 @@ evaluation pairing `(v, f) ↦ f v` between `V` and its dual, `(topDualPairing �
 
 For a real energy `E : V → ℝ`, a point `u ∈ C` minimizes `E` on `C` exactly when
 `0 ∈ ∂(E + ι_C)(u)` (`TauCeti.isMinOn_iff_zero_mem_subdifferential_add_constraintIndicator`).
-The **sum rule** `∂(E + ι_C)(u) = ∂E(u) + N_C(u)`, a case of the Moreau–Rockafellar theorem,
-holds when `C` is convex and `E` is convex and continuous at some point of `C`
-(`TauCeti.subdifferential_add_constraintIndicator_eq`); the inclusion `⊇` holds with no
-hypothesis (`TauCeti.subdifferential_add_normalCone_subset`). So a convex energy continuous at a
-point of a convex constraint has `0 ∈ ∂E(u) + N_C(u)` at every constrained minimizer `u`, and more
-generally `η ∈ ∂E(u) + N_C(u)` at every constrained minimizer of `E - η`.
+The **sum rule** `∂(E + ι_C)(u) = ∂E(u) + N_C(u)`, a case of the Moreau–Rockafellar theorem, holds
+at every `u ∈ C` when `C` is convex and `E` is convex and continuous at some point of `C`
+(`TauCeti.subdifferential_add_constraintIndicator_eq`); the inclusion `⊇` at `u ∈ C` needs no
+hypothesis on `E` or `C` (`TauCeti.subdifferential_add_normalCone_subset`). So a convex energy
+continuous at a point of a convex constraint has `0 ∈ ∂E(u) + N_C(u)` at every constrained minimizer
+`u`, and more generally `η ∈ ∂E(u) + N_C(u)` at every constrained minimizer of `E - η`.
 
 The proof of `⊆` separates. For `f ∈ ∂(E + ι_C)(u)`, the tilted energy
 `g v = E v - E u - f (v - u)` is nonnegative on `C` and vanishes at `u`, so the interior of the
@@ -49,6 +49,8 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
   functionals of a pointed cone at one of its points `u` are the functionals nonpositive on the
   cone that vanish at `u` (`TauCeti.mem_normalCone_pointedCone_iff`);
   `TauCeti.normalCone_closure` says that closing the set does not change the cone.
+* `Convex.setOf_normalCone_eq`: the points of a convex set with a given normal cone form a convex
+  set.
 * `TauCeti.normalCone_eq_bot_of_mem_interior`: the normal cone at an interior point is `{0}`; for a
   convex set with nonempty interior this characterizes the interior
   (`Convex.normalCone_eq_bot_iff`).
@@ -57,9 +59,9 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
 * `TauCeti.isMinOn_iff_zero_mem_subdifferential_add_constraintIndicator`: constrained minima.
 * `TauCeti.subdifferential_add_normalCone_subset` and
   `TauCeti.subdifferential_add_constraintIndicator_eq`: the sum rule.
-* `TauCeti.isMinOn_sub_iff_mem_subdifferential_add_normalCone`: with a linear term, `u` minimizes
-  `E - η` on `C` exactly when `η ∈ ∂E(u) + N_C(u)`, under the hypotheses of the sum rule (the
-  converse direction holds unconditionally:
+* `TauCeti.isMinOn_sub_iff_mem_subdifferential_add_normalCone`: with a linear term, a point `u ∈ C`
+  minimizes `E - η` on `C` exactly when `η ∈ ∂E(u) + N_C(u)`, under the hypotheses of the sum rule
+  (the converse direction holds with no hypothesis on `E` or `C`:
   `TauCeti.isMinOn_sub_of_mem_subdifferential_add_normalCone`);
   `TauCeti.zero_mem_subdifferential_add_normalCone_of_isMinOn` is the case `η = 0`.
 * `TauCeti.constraintIndicator_add_constraintIndicator`: `ι_C + ι_D = ι_{C ∩ D}`.
@@ -245,6 +247,31 @@ theorem mem_normalCone_pointedCone_iff {K : PointedCone ℝ V} {u : V} (hu : u �
   · rintro ⟨hf, hfu⟩
     exact mem_normalCone_iff.2 fun v hv ↦ by simpa [hfu] using hf v hv
 
+/-- **The points of a convex set with a given normal cone form a convex set.** A functional is
+normal to `C` at an interior point of a segment in `C` exactly when it is normal at both ends, so
+the normal cone is constant along a segment whose ends have the same normal cone. For a polytope
+these sets are the relative interiors of the faces. -/
+theorem _root_.Convex.setOf_normalCone_eq {C : Set V} (hC : Convex ℝ C)
+    (K : PointedCone ℝ (StrongDual ℝ V)) : Convex ℝ {u ∈ C | normalCone C u = K} := by
+  refine convex_iff_openSegment_subset.2 ?_
+  rintro x ⟨hx, rfl⟩ y ⟨hy, hxy⟩ _ ⟨a, b, ha, hb, hab, rfl⟩
+  refine ⟨hC hx hy ha.le hb.le hab, SetLike.ext fun f ↦ ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩⟩
+  · have hfx := mem_normalCone_iff.1 hf x hx
+    have hfy := mem_normalCone_iff.1 hf y hy
+    refine mem_normalCone_iff.2 fun v hv ↦ ?_
+    have hfv := mem_normalCone_iff.1 hf v hv
+    simp only [map_sub, map_add, map_smul, smul_eq_mul] at hfx hfy hfv ⊢
+    -- `f` is at most `f (a x + b y)` at `x` and `y`, so it takes this value at `x`.
+    obtain rfl : b = 1 - a := by linarith
+    nlinarith
+  · have hfy := mem_normalCone_iff.1 (hxy ▸ hf)
+    refine mem_normalCone_iff.2 fun v hv ↦ ?_
+    have h₁ := mem_normalCone_iff.1 hf v hv
+    have h₂ := hfy v hv
+    simp only [map_sub, map_add, map_smul, smul_eq_mul] at h₁ h₂ ⊢
+    obtain rfl : b = 1 - a := by linarith
+    nlinarith
+
 /-- The normal cone is closed for any topology on the dual in which evaluations are
 continuous. -/
 theorem isClosed_normalCone [TopologicalSpace (StrongDual ℝ V)]
@@ -351,8 +378,9 @@ theorem subdifferential_add_normalCone_subset {E : V → ℝ} {C : Set V} {u : V
   simp only [LinearMap.flip_apply, topDualPairing_apply, add_apply] at h₁ ⊢
   linarith
 
-/-- **Minima with a linear term, unconditional direction**: if `η ∈ ∂E(u) + N_C(u)`, then `u`
-minimizes `E - η` on `C`. No hypothesis on `E`, `C` or `u` is needed. -/
+/-- **Minima with a linear term, unconditional direction**: if `η ∈ ∂E(u) + N_C(u)`, then `E - η` is
+on `C` at least its value at `u`. So `u` minimizes `E - η` on `C` if `u ∈ C`. No hypothesis on `E`
+or `C` is needed. -/
 theorem isMinOn_sub_of_mem_subdifferential_add_normalCone {E : V → ℝ} {C : Set V} {u : V}
     {η : StrongDual ℝ V}
     (hη : η ∈ subdifferential (topDualPairing ℝ V).flip (fun v ↦ (E v : EReal)) u +

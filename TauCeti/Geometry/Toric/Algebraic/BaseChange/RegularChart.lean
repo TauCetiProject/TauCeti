@@ -243,11 +243,8 @@ theorem IsRegularCone.smoothOfRelativeDimension_affineChart (hσ : IsRegularCone
   have : Algebra.IsStandardSmoothOfRelativeDimension (Module.finrank ℤ N) R
       (affineChartRing R hi σ) :=
     hσ.isStandardSmoothOfRelativeDimension_affineChartRing R hi
-  rw [specOverSpec_over,
-    HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension (Module.finrank ℤ N))]
-  exact RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso _
-    ((RingHom.isStandardSmoothOfRelativeDimension_algebraMap (Module.finrank ℤ N)).mpr
-      inferInstance)
+  rw [specOverSpec_over]
+  infer_instance
 
 /-- A regular finite fan defines a toric scheme smooth over `Spec R` of relative dimension
 `Module.finrank ℤ N`. -/

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.RingTheory.Ideal.Maps
-public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Basic
+public import TauCeti.Algebra.Module.GradedModule.Opposite
+public import TauCeti.Algebra.SteenrodAlgebra.ModTwo.Grading
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
@@ -29,6 +31,11 @@ condition nor that `P` is homogeneous.
 
 ## Main results
 
+* `TauCeti.ModTwoSteenrodAlgebra.op_smul_eq_zero_of_mem_grading`: a right module killed by the
+  augmentation ideal is killed by every element of nonzero degree.
+* `TauCeti.ModTwoSteenrodAlgebra.instGradedSMulTrivialGradingRestrictScalarsCounit`: a vector space
+  over `𝔽₂`, regarded as a right `A`-module through the augmentation and placed in degree zero, is a
+  graded right `A`-module.
 * `TauCeti.ModTwoSteenrodAlgebra.toAddSubgroup_augmentationIdeal_smul`,
   `TauCeti.ModTwoSteenrodAlgebra.augmentationIdeal_smul_induction_on`: the elements of `I • P` are
   the sums of elements `Sq^i x` with `i > 0` and `x ∈ P`, and the resulting induction principle.
@@ -56,6 +63,24 @@ theorem mem_augmentationIdeal_iff {a : ModTwoSteenrodAlgebra} :
 instance : augmentationIdeal.IsTwoSided :=
   inferInstanceAs (RingHom.ker counit.toRingHom).IsTwoSided
 
+/-- On a right module over the mod 2 Steenrod algebra killed by the augmentation ideal, every
+element of nonzero degree acts by zero. -/
+theorem op_smul_eq_zero_of_mem_grading {K : Type*} [Zero K] [SMul ModTwoSteenrodAlgebraᵐᵒᵖ K]
+    (hK : ∀ a ∈ augmentationIdeal, ∀ x : K, MulOpposite.op a • x = 0) :
+    ∀ i ≠ 0, ∀ a ∈ grading i, ∀ x : K, MulOpposite.op a • x = 0 :=
+  fun _ hi a ha ↦ hK a (mem_augmentationIdeal_iff.2 (counit_eq_zero_of_mem_grading hi ha))
+
+/-- A vector space `V` over `𝔽₂`, regarded as a right module over the mod 2 Steenrod algebra `A`
+through the augmentation `A → 𝔽₂`, is a graded right `A`-module when placed in degree zero. -/
+instance instGradedSMulTrivialGradingRestrictScalarsCounit (V : ModuleCat (ZMod 2)ᵐᵒᵖ)
+    [Module (ZMod 2) ((ModuleCat.restrictScalars counit.toRingHom.op).obj V)] :
+    SetLike.GradedSMul (InternalGrading.ofDecomposition grading).opposite.piece
+      (InternalGrading.ofDecomposition (trivialGrading (ZMod 2)
+        ((ModuleCat.restrictScalars counit.toRingHom.op).obj V))).piece :=
+  gradedSMul_trivialGrading_of_smul_eq_zero fun _ hi _ ha _ ↦
+    ModuleCat.restrictScalars.smul_eq_zero_of_map_eq_zero
+      (by simp [counit_eq_zero_of_mem_grading hi ha]) _
+
 /-- The Steenrod squares of positive degree lie in the augmentation ideal. -/
 theorem steenrodSq_mem_augmentationIdeal {i : ℕ} (hi : i ≠ 0) :
     steenrodSq i ∈ augmentationIdeal := by
@@ -66,13 +91,8 @@ elements `Sq^i x` with `i > 0` and `x ∈ P`. -/
 theorem toAddSubgroup_augmentationIdeal_smul (P : Submodule ModTwoSteenrodAlgebra N) :
     (augmentationIdeal • P).toAddSubgroup =
       AddSubgroup.closure {y | ∃ i ≠ 0, ∃ x ∈ P, steenrodSq i • x = y} := by
-  have hS : Algebra.adjoin (ZMod 2) (steenrodSq '' {i | i ≠ 0}) = ⊤ := by
-    rw [← Algebra.adjoin_insert_one, eq_top_iff, ← adjoin_range_steenrodSq]
-    refine Algebra.adjoin_mono (Set.range_subset_iff.2 fun i ↦ ?_)
-    obtain rfl | hi := eq_or_ne i 0
-    · simp
-    · exact Set.mem_insert_of_mem _ (Set.mem_image_of_mem _ hi)
-  simpa [augmentationIdeal] using counit.toAddSubgroup_ker_smul hS (by simp +contextual) P
+  simpa [augmentationIdeal] using
+    counit.toAddSubgroup_ker_smul adjoin_image_steenrodSq_ne_zero (by simp +contextual) P
 
 /-- **Induction for the multiples of the augmentation ideal.** For the augmentation ideal `I` and a
 submodule `P`, a property holds for the elements of `I • P` if it is preserved by addition and holds
@@ -81,17 +101,10 @@ for the elements `Sq^i x` with `i > 0` and `x ∈ P`. -/
 theorem augmentationIdeal_smul_induction_on {P : Submodule ModTwoSteenrodAlgebra N}
     {motive : N → Prop} {y : N} (hy : y ∈ augmentationIdeal • P)
     (add : ∀ y z, motive y → motive z → motive (y + z))
-    (steenrodSq_smul : ∀ i ≠ 0, ∀ x ∈ P, motive (steenrodSq i • x)) : motive y := by
-  rw [← Submodule.mem_toAddSubgroup, toAddSubgroup_augmentationIdeal_smul] at hy
-  induction hy using AddSubgroup.closure_induction with
-  | mem y hy =>
-    obtain ⟨i, hi, x, hx, rfl⟩ := hy
-    exact steenrodSq_smul i hi x hx
-  | zero => simpa using steenrodSq_smul 1 one_ne_zero 0 P.zero_mem
-  | add y z _ _ hy hz => exact add y z hy hz
-  | neg y _ hy =>
-    rwa [neg_eq_of_add_eq_zero_left ((two_nsmul y).symm.trans
-      (ModTwoSteenrodAlgebra.two_nsmul_eq_zero y))]
+    (steenrodSq_smul : ∀ i ≠ 0, ∀ x ∈ P, motive (steenrodSq i • x)) : motive y :=
+  counit.ker_smul_induction_on adjoin_image_steenrodSq_ne_zero (by simp +contextual) hy
+    (by simpa using steenrodSq_smul 1 one_ne_zero 0 P.zero_mem) add
+    (Set.forall_mem_image.2 steenrodSq_smul)
 
 /-- **Nakayama's lemma for modules over the mod 2 Steenrod algebra which are bounded below.** Let
 `N` be graded, such that `Sq^i` raises degrees by `i` and the grading vanishes below some degree. A

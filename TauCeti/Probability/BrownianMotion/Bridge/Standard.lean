@@ -80,7 +80,8 @@ The coordinate process of `standardBrownianBridgeMeasure` is a Brownian bridge.
   σ-algebra of all paths on `[0, 1]`, the law is `brownianBridgeMeasure 1`.
 * `TauCeti.exists_isBrownianBridge` proves that a Brownian bridge exists.
 * `TauCeti.IsBrownianBridge.aemeasurable` gives almost everywhere measurability of the random path.
-* `TauCeti.IsBrownianBridge.hasLaw`: every Brownian bridge has law `standardBrownianBridgeMeasure`.
+* `TauCeti.isBrownianBridge_iff_hasLaw`: the Brownian bridges are the random paths with law
+  `standardBrownianBridgeMeasure`.
 * `TauCeti.IsBrownianBridge.comp_symm`: the time reversal of a Brownian bridge is a Brownian bridge.
 
 ## References
@@ -349,6 +350,18 @@ theorem IsBrownianBridge.hasLaw (hb : IsBrownianBridge b P) :
     (fun t ↦ (hb.2.1 t).trans (integral_eval_standardBrownianBridgeMeasure t).symm)
     fun s t ↦ (hb.2.2 s t).trans (covariance_eval_standardBrownianBridgeMeasure s t).symm
   exact ⟨hb.aemeasurable, h.trans Measure.map_id'⟩
+
+/-- A random path is a Brownian bridge exactly when it has the standard Brownian bridge law. -/
+theorem isBrownianBridge_iff_hasLaw :
+    IsBrownianBridge b P ↔ HasLaw b standardBrownianBridgeMeasure P := by
+  refine ⟨fun hb ↦ hb.hasLaw, fun hb ↦
+    ⟨hb.hasGaussianLaw.isGaussianProcess_apply fun t ↦ ContinuousMap.evalCLM ℝ t,
+      fun t ↦ ?_, fun s t ↦ ?_⟩⟩
+  · exact (hb.integral_comp (ContinuousMap.measurable_eval t).aestronglyMeasurable).trans
+      (integral_eval_standardBrownianBridgeMeasure t)
+  · exact (hb.covariance_comp (ContinuousMap.measurable_eval s).aemeasurable
+      (ContinuousMap.measurable_eval t).aemeasurable).trans
+        (covariance_eval_standardBrownianBridgeMeasure s t)
 
 /-- The variance of a Brownian bridge at time `t` is `t (1 - t)`. -/
 theorem IsBrownianBridge.variance_eval (hb : IsBrownianBridge b P) (t : I) :

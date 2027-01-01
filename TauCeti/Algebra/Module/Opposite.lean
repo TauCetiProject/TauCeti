@@ -81,11 +81,24 @@ abbrev opOpModule (A N : Type*) [Semiring A] [AddCommMonoid N] [Module A N] : Mo
 
 attribute [local instance] opOpModule RingHomInvPair.of_ringEquiv
 
+/-- An element of the double opposite `Aᵐᵒᵖᵐᵒᵖ` acts on a left `A`-module as the underlying element
+of `A`. -/
+@[simp]
+theorem _root_.MulOpposite.opOpModule_smul {A N : Type*} [Semiring A] [AddCommMonoid N]
+    [Module A N] (a : Aᵐᵒᵖᵐᵒᵖ) (n : N) : a • n = a.unop.unop • n :=
+  rfl
+
 /-- The action of `Aᵐᵒᵖᵐᵒᵖ` on a left `A`-module is compatible with the action of the base. -/
 theorem isScalarTower_opOpModule {R A N : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] :
     IsScalarTower R Aᵐᵒᵖᵐᵒᵖ N :=
   IsScalarTower.of_algebraMap_smul fun r x => algebraMap_smul A r x
+
+/-- An action commuting with the `A`-action also commutes with the double-opposite action
+given by `opOpModule`. -/
+theorem smulCommClass_opOpModule {A T N : Type*} [Semiring A] [AddCommMonoid N]
+    [Module A N] [SMul T N] [SMulCommClass A T N] : SMulCommClass T Aᵐᵒᵖᵐᵒᵖ N :=
+  ⟨fun t a n ↦ (smul_comm a.unop.unop t n).symm⟩
 
 /-- A left `A`-module is semilinearly identified with itself over the double opposite `Aᵐᵒᵖᵐᵒᵖ`. -/
 def opOpSemilinearEquiv {A N : Type*} [Semiring A] [AddCommMonoid N] [Module A N] :
@@ -189,7 +202,7 @@ end Tower
 
 instance [Module S V] [Module Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V] :
     SMulCommClass Sᵐᵒᵖ Sᵐᵒᵖᵐᵒᵖ (O V) :=
-  ⟨fun a b v ↦ (smul_comm (α := V) b.unop.unop a v).symm⟩
+  @smulCommClass_opOpModule S Sᵐᵒᵖ V _ _ _ inferInstance inferInstance
 
 section GroundAction
 

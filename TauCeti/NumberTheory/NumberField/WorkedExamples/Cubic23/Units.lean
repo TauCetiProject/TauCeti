@@ -101,8 +101,8 @@ theorem unit_value_eq_sq_sub (hmin : minpoly ℤ θ = X ^ 3 - X ^ 2 + 1)
   have hθ_sub_one_neg : φ θ - 1 < 0 := by linarith
   have hu_pos : 0 < φ θ ^ 2 - φ θ := by
     nlinarith [mul_pos_of_neg_of_neg hθneg hθ_sub_one_neg]
-  rw [hu, ← norm_embedding_of_isReal hw, Real.norm_eq_abs]
-  simpa only [map_sub, map_pow] using abs_of_pos hu_pos
+  rw [hu, apply_eq_embedding_of_isReal_of_nonneg hw] <;> simp only [map_sub, map_pow]
+  exact hu_pos.le
 
 /-- At every real place, the value of the unit `θ² - θ` lies in `(5/4, 4/3)`. -/
 theorem unit_value_mem_Ioo (hmin : minpoly ℤ θ = X ^ 3 - X ^ 2 + 1)

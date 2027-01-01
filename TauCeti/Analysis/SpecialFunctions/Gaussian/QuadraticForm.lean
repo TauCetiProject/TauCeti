@@ -26,6 +26,7 @@ conjugation.
 
 * `Matrix.PosDef.integrable_cexp_neg_half_quadratic`: integrability of the Gaussian integrand.
 * `Matrix.PosDef.integral_cexp_neg_half_quadratic`: the value of the Gaussian integral.
+* `Matrix.PosDef.integral_exp_neg_half_quadratic`: the real case without a linear term.
 * `Matrix.IsHermitian.integrable_exp_neg_half_quadratic_iff`: for a symmetric `H`, the function
   `x ↦ exp (-xᵀHx/2)` is integrable exactly when `H` is positive definite.
 
@@ -84,7 +85,8 @@ private theorem map_eigenvectorUnitary (hH : H.IsHermitian) (c : ι → ℂ) :
         cexp (-∑ i, ((hH.eigenvalues i / 2 : ℝ) : ℂ) * (y i : ℂ) ^ 2 +
           ∑ i, (((hH.eigenvectorUnitary : Matrix ι ι ℝ).map ((↑) : ℝ → ℂ))ᵀ *ᵥ c) i * y i) := by
   refine ⟨?_, fun y ↦ by rw [exponent_mulVec_eq hH]⟩
-  have h := measurePreserving_mulVecLin_of_mem_orthogonalGroup hH.eigenvectorUnitary.property
+  have h :=
+    measurePreserving_mulVecLin_of_mem_orthogonalGroup _ volume hH.eigenvectorUnitary.property
   rwa [Matrix.coe_mulVecLin] at h
 
 omit [DecidableEq ι] in
@@ -177,6 +179,15 @@ theorem integral_cexp_neg_half_quadratic (hH : H.PosDef) (c : ι → ℂ) :
     congr 1
     ring
 
+/-- **Gaussian integral of a positive-definite quadratic form.** For a positive-definite real matrix
+`H`, `∫ exp (-xᵀHx/2) dx = (2π) ^ (n/2) * (det H) ^ (-1/2)` on `ι → ℝ`, where `n` is the cardinality
+of `ι`. -/
+theorem integral_exp_neg_half_quadratic (hH : H.PosDef) :
+    ∫ x : ι → ℝ, Real.exp (-(x ⬝ᵥ (H *ᵥ x)) / 2) =
+      (2 * π) ^ ((Fintype.card ι : ℝ) / 2) * H.det ^ (-(1 / 2 : ℝ)) := by
+  rw [← ofReal_inj, ← integral_complex_ofReal]
+  simpa using hH.integral_cexp_neg_half_quadratic 0
+
 end Matrix.PosDef
 
 namespace Matrix.IsHermitian
@@ -191,7 +202,8 @@ theorem integrable_exp_neg_half_quadratic_iff (hH : H.IsHermitian) :
   refine ⟨fun h ↦ hH.posDef_iff_eigenvalues_pos.mpr fun j ↦ ?_, fun h ↦ ?_⟩
   · -- In the eigenbasis the integral is the product of `∫ exp (-λᵢ t² / 2) dt > 0`; as it is
     -- finite, so is each factor.
-    have hmp := measurePreserving_mulVecLin_of_mem_orthogonalGroup hH.eigenvectorUnitary.property
+    have hmp :=
+      measurePreserving_mulVecLin_of_mem_orthogonalGroup _ volume hH.eigenvectorUnitary.property
     rw [Matrix.coe_mulVecLin] at hmp
     have h' := (hmp.integrable_comp h.aestronglyMeasurable).mpr h
     have hprod (y : ι → ℝ) : ENNReal.ofReal (Real.exp

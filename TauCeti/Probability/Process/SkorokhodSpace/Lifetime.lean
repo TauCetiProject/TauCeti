@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Probability.Process.Stopping
+public import TauCeti.Probability.Process.SkorokhodSpace.Concat
 public import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 
 import TauCeti.Probability.Process.HittingTime
@@ -15,12 +16,16 @@ import TauCeti.Probability.Process.Stopping
 import TauCeti.Topology.Order.LeftRight
 
 /-!
-# The lifetime of a real càdlàg path
+# The lifetime of a càdlàg path
+
+This file defines two lifetimes: `TauCeti.Cadlag.life`, the first time at which a real path
+approaches zero or becomes nonpositive, and `TauCeti.Cadlag.lifetime`, the supremum of the times at
+which a path is not zero.
 
 For a real càdlàg path `w` and `n : ℕ`, `TauCeti.Cadlag.entrance n w` is the first entrance time
 of `w` into the open half-line below `1 / (n + 1)`, that is the infimum of the times `t` with
 `w t < 1 / (n + 1)`, and `∞` when there are none. These times increase with `n`, and their supremum
-is the *lifetime* `TauCeti.Cadlag.life w ∈ [0, ∞]`, defined for every path. A path is
+is the lifetime `TauCeti.Cadlag.life w ∈ [0, ∞]`, defined for every path. A path is
 `TauCeti.Cadlag.Regular` when it is strictly positive before its lifetime and vanishes from its
 lifetime onwards. These are the path functionals underlying positive Markov processes absorbed at
 zero, such as positive self-similar Markov processes and the cells of growth-fragmentations.
@@ -28,6 +33,13 @@ Every path stays away from zero on compact intervals before its lifetime, so reg
 the path is absorbed at zero: it vanishes at every finite time from its lifetime on. For a regular
 path the lifetime is therefore its first zero, and `∞` if it never vanishes. A path that is not
 regular can have a finite lifetime without ever vanishing.
+
+For a càdlàg path `x` with values in a topological space with a zero,
+`TauCeti.Cadlag.lifetime x ∈ [0, ∞]` is the supremum of the times at which `x` is not zero. If the
+space is T₁, then `x` vanishes at every finite time from `lifetime x` on, by right-continuity. This
+is the length of an excursion away from zero, which may start from zero. In contrast, `life` is `0`
+for a path started from zero, whatever its later values. For a real path `w`,
+`life w ≤ lifetime w`, with equality exactly when `w` is regular.
 
 ## Main results
 
@@ -37,6 +49,8 @@ regular can have a finite lifetime without ever vanishing.
   by a positive constant on `[0, t]` whenever `t < life w`, and `TauCeti.Cadlag.coe_lt_life_iff`:
   conversely such a bound gives `t < life w`. Hence a path is regular exactly when it vanishes from
   its lifetime onwards (`TauCeti.Cadlag.regular_iff`).
+* `TauCeti.Cadlag.life_shift`: a path seen from a time `s` before its lifetime
+  (`TauCeti.Cadlag.shift`) has the remaining lifetime `life w - s`, with no regularity assumption.
 * `TauCeti.Cadlag.life_eq_of_apply_nonpos_of_separated` and
   `TauCeti.Cadlag.regular_iff_exists_apply_eq_zero_and_separated`: a path is regular exactly when
   some `ζ ∈ [0, ∞]` has the path vanishing at every finite time from `ζ` on and bounded below by a
@@ -47,6 +61,12 @@ regular can have a finite lifetime without ever vanishing.
 * `TauCeti.Cadlag.isStoppingTime_entrance` and `TauCeti.Cadlag.isStoppingTime_life`: the entrance
   times and the lifetime are stopping times for the right-continuous hull
   `(canonicalFiltration ℝ).rightCont` of the canonical filtration.
+* `TauCeti.Cadlag.apply_eq_zero_of_lifetime_le` and `TauCeti.Cadlag.lifetime_le_coe_iff`: a path in
+  a T₁ space vanishes from `lifetime x` on, and `lifetime x` is the least such time.
+* `Dense.lt_cadlag_lifetime_iff`: whether `lifetime x` exceeds a given time can be tested on a dense
+  set of times. Hence `TauCeti.Cadlag.measurable_lifetime`: `lifetime` is a Borel function.
+* `TauCeti.Cadlag.life_le_lifetime` and `TauCeti.Cadlag.regular_iff_lifetime_eq_life`: the
+  comparison of `life` with `lifetime`.
 
 ## Implementation notes
 
@@ -83,8 +103,9 @@ hitting time `Function.hittingAfter` of that half-line from time `0`, read in
 noncomputable def entrance (n : ℕ) (w : Cadlag ℝ) : ℝ≥0∞ :=
   Function.hittingAfter (fun t ↦ w t) (Iio (1 / ((n : ℝ) + 1))) 0
 
-/-- The lifetime of a real càdlàg path, the supremum over `n` of its first entrance times below
-`1 / (n + 1)`. -/
+/-- The lifetime of a real càdlàg path in the sense of absorption at zero, the supremum over `n` of
+its first entrance times below `1 / (n + 1)`. The supremum of the times at which the path is not
+zero is `TauCeti.Cadlag.lifetime`. -/
 noncomputable def life (w : Cadlag ℝ) : ℝ≥0∞ :=
   ⨆ n : ℕ, entrance n w
 
@@ -216,6 +237,33 @@ theorem measurable_life : Measurable life := by
   simp_rw [funext life_def]
   exact .iSup measurable_entrance
 
+/-! ### The lifetime after a shift -/
+
+/-- If `s` is before the lifetime of `w`, then a time `t` is before the lifetime of the path seen
+from time `s` exactly when `s + t` is before the lifetime of `w`. -/
+theorem coe_lt_life_shift_iff {s : ℝ≥0} (h : (s : ℝ≥0∞) < life w) (t : ℝ≥0) :
+    (t : ℝ≥0∞) < life (shift s w) ↔ ((s + t : ℝ≥0) : ℝ≥0∞) < life w := by
+  simp only [coe_lt_life_iff, shift_apply]
+  constructor
+  · rintro ⟨ε₁, hε₁, h₁⟩
+    obtain ⟨ε₀, hε₀, h₀⟩ := coe_lt_life_iff.1 h
+    refine ⟨min ε₀ ε₁, lt_min hε₀ hε₁, fun r hr ↦ ?_⟩
+    rcases le_total r s with hrs | hsr
+    · exact (min_le_left _ _).trans (h₀ r hrs)
+    · have hr' := h₁ (r - s) (tsub_le_iff_left.2 hr)
+      rw [add_tsub_cancel_of_le hsr] at hr'
+      exact (min_le_right _ _).trans hr'
+  · rintro ⟨ε, hε, h'⟩
+    exact ⟨ε, hε, fun r hr ↦ h' _ (add_le_add le_rfl hr)⟩
+
+/-- A path seen from a time `s` before its lifetime has the remaining lifetime `life w - s`. No
+regularity of the path is needed. -/
+theorem life_shift {s : ℝ≥0} (h : (s : ℝ≥0∞) < life w) : life (shift s w) = life w - s := by
+  have key (t : ℝ≥0) : (t : ℝ≥0∞) < life (shift s w) ↔ (t : ℝ≥0∞) < life w - s := by
+    rw [coe_lt_life_shift_iff h, ENNReal.coe_add, lt_tsub_iff_left]
+  exact le_antisymm (ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ((key t).1 ht).le)
+    (ENNReal.le_of_forall_nnreal_lt fun t ht ↦ ((key t).2 ht).le)
+
 /-! ### Stopping times -/
 
 /-- The first entrance time below `1 / (n + 1)` is a stopping time for the right-continuous hull
@@ -296,6 +344,127 @@ theorem measurableSet_regular : MeasurableSet {w : Cadlag ℝ | Regular w} := by
   rcases hc.lt_or_eq with hc | rfl
   · simp [life_const_of_pos hc] at ht
   · exact const_apply 0 t
+
+/-! ### The supremum of the times at which a path is not zero -/
+
+section Lifetime
+
+variable {E : Type*} [TopologicalSpace E] [Zero E] {x : Cadlag E}
+
+/-- The lifetime of a càdlàg path, the supremum in `[0, ∞]` of the times at which it is not zero.
+It is `0` for the zero path. -/
+noncomputable def lifetime (x : Cadlag E) : ℝ≥0∞ :=
+  ⨆ (t : ℝ≥0) (_ : x t ≠ 0), (t : ℝ≥0∞)
+
+/-- The lifetime is the supremum of the times at which the path is not zero. -/
+theorem lifetime_def (x : Cadlag E) : lifetime x = ⨆ (t : ℝ≥0) (_ : x t ≠ 0), (t : ℝ≥0∞) := (rfl)
+
+/-- The lifetime is at most `τ` exactly when every time at which the path is not zero is. -/
+theorem lifetime_le_iff : lifetime x ≤ τ ↔ ∀ t : ℝ≥0, x t ≠ 0 → (t : ℝ≥0∞) ≤ τ :=
+  iSup₂_le_iff
+
+/-- The lifetime exceeds `τ` exactly when the path is not zero at some time after `τ`. -/
+theorem lt_lifetime_iff : τ < lifetime x ↔ ∃ t : ℝ≥0, τ < t ∧ x t ≠ 0 := by
+  simp only [lifetime_def, lt_iSup_iff, exists_prop, and_comm]
+
+/-- The lifetime is infinite exactly when the path is not zero at arbitrarily large times. -/
+theorem lifetime_eq_top_iff : lifetime x = ⊤ ↔ ∀ s : ℝ≥0, ∃ t, s < t ∧ x t ≠ 0 := by
+  simp only [lifetime_def, iSup₂_eq_top, lt_top_iff_ne_top, ENNReal.forall_ne_top, exists_prop,
+    ENNReal.coe_lt_coe, and_comm]
+
+/-- The lifetime is finite exactly when the path vanishes from some finite time on. -/
+theorem lifetime_lt_top_iff : lifetime x < ⊤ ↔ ∃ T, ∀ t, T ≤ t → x t = 0 := by
+  rw [lt_top_iff_ne_top, ne_eq, lifetime_eq_top_iff, ← frequently_atTop', not_frequently]
+  simp only [not_not, eventually_atTop]
+
+/-- A path vanishing after `t`, and not zero at the times of `(0, t)` which belong to some dense
+set, has lifetime `t`. -/
+theorem _root_.Dense.cadlag_lifetime_eq_coe {S : Set ℝ≥0} (hS : Dense S)
+    (hzero : ∀ s, t < s → x s = 0) (hne : ∀ s ∈ S, 0 < s → s < t → x s ≠ 0) : lifetime x = t := by
+  refine le_antisymm (lifetime_le_iff.2 fun s hs ↦ ?_)
+    (ENNReal.le_of_forall_nnreal_lt fun s hs ↦ ?_)
+  · exact ENNReal.coe_le_coe.2 (not_lt.1 fun hts ↦ hs (hzero s hts))
+  · obtain ⟨u, huS, hsu, hut⟩ := hS.exists_between (ENNReal.coe_lt_coe.1 hs)
+    exact (lt_lifetime_iff.2 ⟨u, ENNReal.coe_lt_coe.2 hsu, hne u huS (zero_le.trans_lt hsu) hut⟩).le
+
+section T1Space
+
+variable [T1Space E]
+
+/-- In a T₁ space, the lifetime exceeds `τ` exactly when the path is not zero at some time after `τ`
+in a given dense set. -/
+theorem _root_.Dense.lt_cadlag_lifetime_iff {S : Set ℝ≥0} (hS : Dense S) :
+    τ < lifetime x ↔ ∃ t ∈ S, τ < (t : ℝ≥0∞) ∧ x t ≠ 0 := by
+  refine lt_lifetime_iff.trans ⟨fun ⟨t, hτt, ht⟩ ↦ ?_, fun ⟨t, _, h⟩ ↦ ⟨t, h⟩⟩
+  -- By right-continuity the path is not zero just after `t` either.
+  obtain ⟨s, hsS, hs, hxs⟩ := hS.exists_mem_Ioo_apply_mem (lt_add_one t)
+    (x.isCadlag.isRightContinuous t) (isOpen_ne.mem_nhds ht)
+  exact ⟨s, hsS, hτt.trans (ENNReal.coe_lt_coe.2 hs.1), hxs⟩
+
+/-- A path in a T₁ space vanishes at every finite time from its lifetime on. -/
+theorem apply_eq_zero_of_lifetime_le (h : lifetime x ≤ t) : x t = 0 := by
+  by_contra ht
+  -- By right-continuity the path is not zero just after `t` either.
+  obtain ⟨s, hxs, hs⟩ := (((x.isCadlag.isRightContinuous t).eventually
+    (isOpen_ne.mem_nhds ht)).and self_mem_nhdsWithin).exists
+  exact h.not_gt (lt_lifetime_iff.2 ⟨s, ENNReal.coe_lt_coe.2 hs, hxs⟩)
+
+/-- Every time at which a path in a T₁ space is not zero is strictly before its lifetime. -/
+theorem coe_lt_lifetime_of_apply_ne_zero (h : x t ≠ 0) : (t : ℝ≥0∞) < lifetime x :=
+  not_le.1 fun hle ↦ h (apply_eq_zero_of_lifetime_le hle)
+
+/-- In a T₁ space, the lifetime is at most a finite time `t` exactly when the path vanishes from `t`
+on. -/
+theorem lifetime_le_coe_iff : lifetime x ≤ t ↔ ∀ s, t ≤ s → x s = 0 :=
+  ⟨fun h _ hs ↦ apply_eq_zero_of_lifetime_le (h.trans (ENNReal.coe_le_coe.2 hs)),
+    fun h ↦ lifetime_le_iff.2 fun s hs ↦
+      ENNReal.coe_le_coe.2 (not_lt.1 fun hts ↦ hs (h s hts.le))⟩
+
+/-- In a T₁ space, the lifetime is `0` exactly for the zero path. -/
+@[simp] theorem lifetime_eq_zero_iff : lifetime x = 0 ↔ x = const 0 := by
+  rw [← nonpos_iff_eq_zero, ← ENNReal.coe_zero, lifetime_le_coe_iff, Cadlag.ext_iff]
+  simp
+
+end T1Space
+
+/-- The zero path has lifetime `0`. -/
+@[simp] theorem lifetime_const_zero : lifetime (const (0 : E)) = 0 :=
+  nonpos_iff_eq_zero.1 (lifetime_le_iff.2 fun _ ht ↦ absurd (const_apply 0 _) ht)
+
+/-- A nonzero constant path has infinite lifetime. -/
+@[simp] theorem lifetime_const_of_ne_zero {e : E} (he : e ≠ 0) : lifetime (const e) = ⊤ :=
+  lifetime_eq_top_iff.2 fun s ↦ ⟨s + 1, lt_add_one s, by simpa using he⟩
+
+end Lifetime
+
+/-- For values in a T₁ space, the lifetime is a Borel function on the Skorokhod space. -/
+@[fun_prop]
+theorem measurable_lifetime {E : Type*} [PseudoEMetricSpace E] [T1Space E] [Zero E] :
+    Measurable (lifetime : Cadlag E → ℝ≥0∞) := by
+  borelize E
+  obtain ⟨S, hSc, hS⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
+  refine measurable_of_Ioi fun τ ↦ ?_
+  have h : lifetime ⁻¹' Ioi τ =
+      ⋃ t ∈ S, {x : Cadlag E | τ < (t : ℝ≥0∞) ∧ x t ≠ 0} := by
+    ext x
+    simp only [mem_preimage, mem_Ioi, hS.lt_cadlag_lifetime_iff, mem_iUnion, mem_ofPred_eq,
+      exists_prop]
+  rw [h]
+  exact .biUnion hSc fun t _ ↦ (MeasurableSet.const _).inter
+    (measurable_eval t (measurableSet_singleton 0).compl)
+
+/-- The first time at which a real path approaches zero or becomes nonpositive is at most its
+lifetime. -/
+theorem life_le_lifetime (w : Cadlag ℝ) : life w ≤ lifetime w :=
+  ENNReal.le_of_forall_nnreal_lt fun _ ht ↦
+    (coe_lt_lifetime_of_apply_ne_zero (pos_of_lt_life ht).ne').le
+
+/-- A real path is regular, that is absorbed at zero from `life w` on, exactly when `life w` is its
+lifetime. -/
+theorem regular_iff_lifetime_eq_life : Regular w ↔ lifetime w = life w := by
+  refine ⟨fun h ↦ (life_le_lifetime w).antisymm' (lifetime_le_iff.2 fun t ht ↦ ?_),
+    fun h ↦ regular_iff.2 fun t ht ↦ apply_eq_zero_of_lifetime_le (h.trans_le ht)⟩
+  exact (not_le.1 fun hle ↦ ht (h.apply_eq_zero hle)).le
 
 end Cadlag
 

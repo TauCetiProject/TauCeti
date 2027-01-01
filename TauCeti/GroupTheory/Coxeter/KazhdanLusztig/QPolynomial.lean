@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.IncidenceInverse
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.SignTwist
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Reflect
 
 /-!
 # Inverse Kazhdan–Lusztig polynomials
@@ -23,9 +24,9 @@ gives constant coefficient one for Q on comparable pairs. No positivity assertio
 
 Expanding J over strict Bruhat chains gives the strict-chain formula
 `Q(u, v) = ∑_{u = a₀ < ⋯ < a_m = v} (-1)^(ℓ(v) - ℓ(u) + m) P(a₀, a₁) ⋯ P(a_{m-1}, a_m)`.
-On a strict interval every chain has a step, so the degree bounds of P along a chain give
-`2 deg Q(u, v) < ℓ(v) - ℓ(u)`, the same strict half-degree bound as for P. Hence Q is one on
-every Bruhat interval of length at most two.
+The strict half-degree bound of P passes to its inverse in the incidence algebra, so
+`2 deg Q(u, v) < ℓ(v) - ℓ(u)` on every strict interval. Hence Q is one on every Bruhat interval of
+length at most two.
 
 ## References
 
@@ -196,21 +197,14 @@ theorem two_mul_natDegree_qPolynomial_lt {u v : W} (huv : cs.BruhatLE u v) (hne 
     2 * (cs.qPolynomial u v).natDegree < cs.length v - cs.length u := by
   let _ := cs.bruhatPartialOrder
   let _ := cs.bruhatLocallyFiniteOrder
-  have hlt := huv.length_lt_of_ne hne
-  suffices h : (cs.qPolynomial u v).natDegree ≤ (cs.length v - cs.length u - 1) / 2 by omega
-  rw [cs.qPolynomial_eq_sum_strictChains]
-  refine natDegree_sum_le_of_forall_le _ _ fun m _ =>
-    natDegree_sum_le_of_forall_le _ _ fun l hl => ?_
-  have hm : m ≠ 0 := by
-    rintro rfl
-    exact hne (TauCeti.mem_strictChains_zero.1 hl).1
-  have hchain := cs.two_mul_natDegree_prod_zipWith_pPolynomial_add_le hl
-  calc ((-1 : ℤ[X]) ^ (cs.length v - cs.length u + m) *
-        (l.zipWith cs.pPolynomial l.tail).prod).natDegree
-      ≤ ((-1 : ℤ[X]) ^ (cs.length v - cs.length u + m)).natDegree +
-          (l.zipWith cs.pPolynomial l.tail).prod.natDegree := natDegree_mul_le
-    _ = (l.zipWith cs.pPolynomial l.tail).prod.natDegree := by simp
-    _ ≤ (cs.length v - cs.length u - 1) / 2 := by omega
+  refine two_mul_natDegree_apply_lt_of_mul_eq_one (ρ := cs.length)
+    (f := incidenceSignTwist cs.length cs.pIncidenceAlgebra)
+    (g := incidenceSignTwist cs.length cs.pIncidenceInverse)
+    (map_mul_eq_one _ cs.pIncidenceAlgebra_mul_pIncidenceInverse) (fun a ↦ by simp)
+    (fun a b hab ↦ ?_) (cs.bruhatPartialOrder_lt.2 ⟨huv, hne⟩)
+  rw [natDegree_incidenceSignTwist_apply, cs.pIncidenceAlgebra_apply]
+  obtain ⟨hle, hne⟩ := cs.bruhatPartialOrder_lt.1 hab
+  exact cs.two_mul_natDegree_pPolynomial_lt hle hne
 
 /-- For distinct `u` and `v`, the coefficient of `q^k` in the inverse KL polynomial `Q u v`
 vanishes once `ℓ(v) - ℓ(u) ≤ 2k`; no Bruhat hypothesis is needed. -/

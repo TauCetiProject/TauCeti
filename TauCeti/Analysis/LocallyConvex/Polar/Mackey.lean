@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.LocallyConvex.Bipolar
-public import TauCeti.Analysis.LocallyConvex.Polar.Topology
+public import TauCeti.Analysis.LocallyConvex.Polar.Recovery
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Bounded
 public import TauCeti.Topology.Algebra.Module.IsCompatibleDual
 public import TauCeti.Topology.Algebra.Module.IsWeak
-import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Analysis.LocallyConvex.WeakDual.BanachAlaoglu
 
 /-!
@@ -29,9 +27,9 @@ With `t₁ ≤ t₂` meaning that `t₁` is finer than `t₂`, the condition rea
 The proof has two halves. If `f` is continuous for `τ(E, F)`, it is bounded by one on the polar of
 some absolutely convex `σ(F, E)`-compact set `K`, and then the bipolar theorem in the algebraic dual
 of `E` gives `f = B.flip y` with `y ∈ K` (`LinearMap.exists_mem_flip_eq_of_isCompact`). Conversely,
-if `t` is a locally convex topology compatible with `B` and `U` is a closed absolutely convex
-neighbourhood of zero, then `B.polar U` is `σ(F, E)`-compact by the Banach–Alaoglu theorem, and `U`
-is the polar of `B.polar U` by the bipolar theorem, so `U` is a neighbourhood of zero for `τ(E, F)`.
+a compatible locally convex topology is recovered from sets with neighbourhood polars
+(`LinearMap.polarTopology_setOf_polar_mem_nhds_zero`). Each such set lies in its bipolar, which
+is absolutely convex and weakly compact by the Banach–Alaoglu theorem.
 
 ## Main definitions
 
@@ -234,23 +232,16 @@ theorem mackeyTopology_le [t : TopologicalSpace E] [PolynormableSpace 𝕜 E] [B
     mackeyTopology B ≤ t := by
   have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
   have := (PolynormableSpace.withSeminorms 𝕜 E).continuousSMul
-  have : LocallyConvexSpace 𝕜 E :=
-    (TauCeti.polynormableSpace_iff_locallyConvexSpace 𝕜 E).1 inferInstance
   let _ : TopologicalSpace F := weakTopology B.flip
   have := isWeak_weakTopology B.flip
-  have hnhds : @nhds E (mackeyTopology B) 0 ≤ 𝓝 0 := by
-    refine (nhds_hasBasis_absConvex_closed 𝕜 E).ge_iff.2 fun U ⟨hU, hUc, hUa⟩ ↦ ?_
-    refine (hasBasis_nhds_zero_mackeyTopology B).mem_iff.2
-      ⟨B.polar U, ⟨absConvex_polar U, isCompact_polar_of_mem_nhds B hU⟩, ?_⟩
-    rw [flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace]
-    exact closedAbsConvexHull_min (insert_subset (mem_of_mem_nhds hU) subset_rfl) hUa hUc
-  -- The identity is continuous, since it is a group homomorphism continuous at zero.
-  -- `-synthAssignedInstances`: the topologies come from the goal, not from instance search.
-  have := isTopologicalAddGroup_mackeyTopology B
-  rw [← continuous_id_iff_le, ← AddMonoidHom.coe_id]
-  apply -synthAssignedInstances continuous_of_tendsto_nhds_zero
-  rw [AddMonoidHom.coe_id]
-  exact tendsto_id'.2 hnhds
+  refine le_trans ?_ B.polarTopology_setOf_polar_mem_nhds_zero.le
+  have := B.isTopologicalAddGroup_mackeyTopology
+  have := B.continuousSMul_mackeyTopology
+  refine (B.le_polarTopology_iff (t := mackeyTopology B) _).mpr fun S hS ↦ ?_
+  refine (B.hasBasis_nhds_zero_mackeyTopology).mem_iff.mpr
+    ⟨B.polar (B.flip.polar S), ⟨absConvex_polar _, isCompact_polar_of_mem_nhds B hS⟩,
+      ?_⟩
+  simpa only [flip_flip] using B.flip.polar_antitone (B.flip.subset_bipolar S)
 
 variable {B} in
 /-- A topology between `τ(E, F)` and `σ(E, F)` is compatible with the pairing. This half of the

@@ -8,17 +8,19 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Serre
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 import Mathlib.Order.Filter.AtTopBot.Finite
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Cohomology
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Finite
 import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
-import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 
 /-!
@@ -30,16 +32,23 @@ Serre's vanishing theorem for schemes finite over projective space
 (`AlgebraicGeometry.Scheme.Hom.exists_subsingleton_cohomology_tensor_pullback_twistingSheaf`),
 applied to `F ⊗ L^{⊗r}` for each residue `r < d`, shows that every quasi-coherent `𝒪_X`-module
 `F` of finite type has `H^q(X, F ⊗ L^{⊗n}) = 0` for all `q > 0` and all sufficiently large `n`
-(`InvertibleSheaf.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple`).
+(`InvertibleSheaf.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple`). If `D` is an
+effective Cartier divisor on `X` and `b(-D)` is ample for a line-bundle class `b`, then this gives
+`H^q(X, b ^ m (-m D)) = 0` for all `q > 0` and all sufficiently large `m`
+(`LineBundleClass.IsAmple.eventually_subsingleton_cohomology_tensor_pow_sheaf`).
+
+Applied to the ideal sheaf of a closed subscheme `Z`, the vanishing in degree one shows that
+sections of `L^{⊗n}` over `Z` extend to `X` for all sufficiently large `n`
+(`LineBundleClass.IsAmple.eventually_surjective_pullbackSections`).
 
 Conversely, on a scheme carrying some ample class, a line bundle `L` is ample once, for every
 closed point `x` with ideal sheaf `𝔪ₓ` and every line bundle `P`, some positive power satisfies
 `H¹(X, P ⊗ L^{⊗n} ⊗ 𝔪ₓ) = 0`
 (`LineBundleClass.isAmple_mk_of_subsingleton_cohomology_one_closedPoint`). The vanishing lets a
 section of `P ⊗ L^{⊗n}` not vanishing at `x` be lifted from the point
-(`InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one`); with `P` the
-inverse of a power of the ample class, its product with a section cutting out an affine
-neighbourhood of `x` cuts out an affine neighbourhood of `x` for a power of `L`.
+(`InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one_closedPoint`);
+with `P` the inverse of a power of the ample class, its product with a section cutting out an
+affine neighbourhood of `x` cuts out an affine neighbourhood of `x` for a power of `L`.
 
 If instead `H¹(X, L^{⊗n} ⊗ I) = 0` for some positive `n` depending on the quasi-coherent ideal sheaf
 `I`, for every `I`, then `L` is ample on any quasi-compact `X`, with no ample class given in advance
@@ -50,7 +59,7 @@ closed subset lifts it to a global section `z`, and `X_z` is an affine open neig
 because it is contained in `U`
 (`InvertibleSheaf.exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one`).
 
-The first two results are adapted from the QPainleve project
+The first result and the first criterion are adapted from the QPainleve project
 (https://github.com/q-painleve-lean/QPainleve, Apache-2.0), files
 `QPainleve/AlgebraicGeometry/LineBundle/Ample.lean`,
 `QPainleve/AlgebraicGeometry/Cohomology/ProjectiveSpace/SerreVanishing.lean`,
@@ -127,6 +136,51 @@ namespace TauCeti.AlgebraicGeometry.LineBundleClass
 
 variable {X : Scheme.{u}}
 
+/-- **Sections of high powers of an ample class extend from a closed subscheme.** Let `X` be proper
+over a Noetherian ring, `a` an ample class on `X` and `i : Z ⟶ X` a closed immersion. For all
+sufficiently large `n` and every line bundle `L` of class `aⁿ`, every global section of `i^* L` is
+the restriction of a global section of `L`. -/
+theorem IsAmple.eventually_surjective_pullbackSections {R : Type u} [CommRing R]
+    [IsNoetherianRing R] {a : LineBundleClass X} (ha : a.IsAmple) (f : X ⟶ Spec (.of R))
+    [IsProper f] {Z : Scheme.{u}} (i : Z ⟶ X) [IsClosedImmersion i] :
+    ∀ᶠ n in Filter.atTop, ∀ L : InvertibleSheaf X, LineBundleClass.mk L = a ^ n →
+      Function.Surjective (i.pullbackSections L.obj ⊤) := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
+  obtain ⟨A, rfl⟩ := mk_surjective a
+  filter_upwards [A.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple ha f i.ker.sheaf]
+    with n hn L hL
+  obtain ⟨e⟩ := mk_eq_mk_iff.mp (hL.trans (mk_objTensorPow A n).symm)
+  have h := i.ker.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
+    ((InvertibleSheaf.toFiniteLocallyFree X).obj L) <|
+      (subsingleton_cohomology_congr (whiskerRightIso e _ ≪≫ β_ _ i.ker.sheaf) 1).mpr (hn 1 one_pos)
+  -- `Z` is the closed subscheme cut out by the ideal sheaf of `i`.
+  exact i.ker.subschemeι.surjective_pullbackSections_of_comp_eq L.obj ⊤ i.toImage i.toImage_imageι
+    (fun t ↦ (h t).imp fun s hs ↦ (i.ker.subschemeι.pullbackSectionsLE_top _ s).symm.trans hs)
+    (i.toImage.bijective_pullbackSections_of_le_opensRange _ ⊤
+      i.toImage.opensRange_of_isIso.ge).2
+
+/-- **Serre vanishing for multiples of an effective Cartier divisor.** Let `X` be proper over a
+Noetherian ring and `D` an effective Cartier divisor on `X`, with ideal sheaf `I`, such that `b(-D)`
+is ample. For large `m`, the cohomology of `b ^ m (-m D)` vanishes in all positive degrees. In
+degree one this implies that sections of `b ^ m` over `m D` extend to `X`. -/
+theorem IsAmple.eventually_subsingleton_cohomology_tensor_pow_sheaf {R : Type u} [CommRing R]
+    [IsNoetherianRing R] (f : X ⟶ Spec (.of R)) [IsProper f] {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) {b : LineBundleClass X}
+    (h : (b * LineBundleClass.mk hI.toInvertibleSheaf).IsAmple) :
+    ∀ᶠ m : ℕ in Filter.atTop, ∀ M : InvertibleSheaf X, LineBundleClass.mk M = b ^ m →
+      ∀ q > 0, Subsingleton (Cohomology (M.obj ⊗ (I ^ m).sheaf) q) := by
+  obtain ⟨L, hL⟩ := mk_surjective (b * LineBundleClass.mk hI.toInvertibleSheaf)
+  filter_upwards [L.eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple (hL ▸ h) f
+    (𝟙_ X.Modules)] with m hm M hM q hq
+  have hJ := isEffectiveCartier_pow hI m
+  rw [← hJ.subsingleton_cohomology_tensor_sheaf_iff]
+  -- `M(-m D)` is the `m`-th power of `b(-D)`.
+  obtain ⟨e⟩ := mk_eq_mk_iff.mp (show LineBundleClass.mk (M.tensorProduct hJ.toInvertibleSheaf) =
+    LineBundleClass.mk (L.objTensorPow m) by
+      rw [mk_tensorProduct, hM, mk_toInvertibleSheaf_pow, mk_objTensorPow, hL, mul_pow])
+  refine (subsingleton_cohomology_congr ?_ q).mpr (hm q hq)
+  exact e ≪≫ eqToIso (L.objTensorPow_obj _) ≪≫ (λ_ _).symm
+
 /-- **A cohomological criterion for ampleness.** Let `X` carry an ample class `a`, and let `L` be a
 line bundle. Suppose that for every closed point `x` of `X` and every line bundle `P` some positive
 power of `L` satisfies `H¹(X, P ⊗ L^{⊗n} ⊗ 𝔪ₓ) = 0`, where `𝔪ₓ` is the ideal sheaf of `x`. Then
@@ -145,16 +199,9 @@ theorem isAmple_mk_of_subsingleton_cohomology_one_closedPoint (L : InvertibleShe
   -- A section `z` of `M = A⁻¹ ⊗ L^{⊗n}` not vanishing at `x`.
   obtain ⟨n, hn, hcoh⟩ := hvan x hx A.dual
   let M := A.dual ⊗ L.objTensorPow n
-  let I := (X.fromSpecResidueField x).ker
-  have : IsClosedImmersion (X.fromSpecResidueField x) :=
-    isClosed_singleton_iff_isClosedImmersion.mp hx
-  have : IsAffine I.subscheme := IsAffine.of_isIso (asIso (X.fromSpecResidueField x).toImage).inv
-  have hM : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1) := by
-    simpa only [M, I, ObjectProperty.tensorObj_obj, InvertibleSheaf.objTensorPow_obj] using hcoh
-  obtain ⟨z, hz⟩ := M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one I hM
-    (x := x) (by
-      rw [← SetLike.mem_coe, Scheme.support_ker_fromSpecResidueField_of_isClosed hx]
-      exact Set.mem_singleton x)
+  have hM : Subsingleton (Cohomology (M.obj ⊗ (X.fromSpecResidueField x).ker.sheaf) 1) := by
+    simpa only [M, ObjectProperty.tensorObj_obj, InvertibleSheaf.objTensorPow_obj] using hcoh
+  obtain ⟨z, hz⟩ := M.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one_closedPoint hx hM
   -- The section `s ⊗ z` of `A ⊗ M`, of class `(mk L)ⁿ`, has affine nonvanishing locus
   -- `X_s ∩ X_z` containing `x`.
   let e : A.obj ⊗ M.obj ≅ (A ⊗ M).obj :=
