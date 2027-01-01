@@ -27,7 +27,7 @@ transition maps between charts.
 Near a point where the derivative of the map does not vanish, the map is a change of coordinates
 `T` with holomorphic inverse, by the inverse function theorem, and the proof goes through the
 comparison principle. A continuous function is subharmonic exactly when it lies below its harmonic
-majorants on small spheres (`TauCeti.subharmonicOn_of_frequently_forall_le` and
+majorants on spheres (`TauCeti.subharmonicOn_of_forall_le` and
 `TauCeti.SubharmonicOn.le_of_le_sphere`). If `k` is harmonic on a ball `B` with `u ∘ T ≤ k` on its
 boundary sphere, then `k ∘ T⁻¹` is harmonic on the bounded open set `T '' B`, because harmonic
 functions pull back to harmonic functions under holomorphic maps
@@ -46,7 +46,7 @@ isolated point is removable for continuous subharmonic functions in the plane
 
 ## References
 
-* L. V. Ahlfors, *Complex Analysis*, third edition, Chapter 6, Section 3.2 (subharmonic functions
+* L. V. Ahlfors, *Complex Analysis*, third edition, Chapter 6, Section 4.1 (subharmonic functions
   defined by the comparison principle).
 -/
 
@@ -63,14 +63,9 @@ private theorem SubharmonicOn.comp_openPartialHomeomorph {u : ℂ → ℝ} {U : 
     (hu : SubharmonicOn u U) (hU : IsOpen U) (T : OpenPartialHomeomorph ℂ ℂ)
     (hT : AnalyticOnNhd ℂ T.symm T.target) : SubharmonicOn (u ∘ T) (T.source ∩ T ⁻¹' U) := by
   have hV : IsOpen (T.source ∩ T ⁻¹' U) := T.isOpen_inter_preimage hU
-  refine subharmonicOn_of_frequently_forall_le
+  refine subharmonicOn_of_forall_le
     (hu.continuousOn.comp (T.continuousOn.mono inter_subset_left) fun _ hx ↦ hx.2) hV
-    fun x hx ↦ ?_
-  obtain ⟨ε, hε, hεV⟩ := nhds_basis_closedBall.mem_iff.1 (hV.mem_nhds hx)
-  refine Eventually.frequently ?_
-  filter_upwards [Ioo_mem_nhdsGT hε] with r hr k hk hkc hle
-  have hrV : closedBall x r ⊆ T.source ∩ T ⁻¹' U :=
-    (closedBall_subset_closedBall hr.2.le).trans hεV
+    fun x r hr hrV k hk hkc hle ↦ ?_
   have hrT : closedBall x r ⊆ T.source := hrV.trans inter_subset_left
   -- The image `W` of the open ball is a bounded open set whose closure lies in the image of the
   -- closed ball, and whose frontier is the image of the sphere.
@@ -85,9 +80,9 @@ private theorem SubharmonicOn.comp_openPartialHomeomorph {u : ℂ → ℝ} {U : 
     rintro _ ⟨z, hz, rfl⟩
     exact (hrV hz).2
   have hfr : frontier W = T '' sphere x r := by
-    have hcl : closure (ball x r) ⊆ T.source := by rwa [closure_ball x hr.1.ne']
+    have hcl : closure (ball x r) ⊆ T.source := by rwa [closure_ball x hr.ne']
     rw [T.frontier_image_of_closure_subset hcl
-      (hWK.trans (image_subset_iff.2 fun z hz ↦ T.map_source (hrT hz))), frontier_ball x hr.1.ne']
+      (hWK.trans (image_subset_iff.2 fun z hz ↦ T.map_source (hrT hz))), frontier_ball x hr.ne']
   -- The harmonic function `k` read in the original coordinate.
   have hg : HarmonicOnNhd (k ∘ T.symm) W := by
     rintro _ ⟨z, hz, rfl⟩
@@ -105,9 +100,9 @@ private theorem SubharmonicOn.comp_openPartialHomeomorph {u : ℂ → ℝ} {U : 
     hg hgc fun y hy ↦ by
       obtain ⟨z, hz, rfl⟩ := hfr ▸ hy
       simpa [T.left_inv (hrT (sphere_subset_closedBall hz))] using hle z hz
-  have hxT : x ∈ T.source := hrT (mem_closedBall_self hr.1.le)
+  have hxT : x ∈ T.source := hrT (mem_closedBall_self hr.le)
   simpa [T.left_inv hxT] using
-    hcomp (T x) (subset_closure (mem_image_of_mem T (mem_ball_self hr.1)))
+    hcomp (T x) (subset_closure (mem_image_of_mem T (mem_ball_self hr)))
 
 /-- **Subharmonic functions pull back under holomorphic maps.** If `u` is subharmonic on the open
 set `U`, and `m` is holomorphic on a neighbourhood of `V` and maps `V` to `U`, then `u ∘ m` is

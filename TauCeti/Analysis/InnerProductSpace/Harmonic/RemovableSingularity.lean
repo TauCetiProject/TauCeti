@@ -193,20 +193,17 @@ theorem SubharmonicOn.of_sdiff_singleton (hE : 2 ≤ Module.finrank ℝ E) (hU :
     · exact ha
     · exact (hu.continuousOn.continuousAt
         ((hU.sdiff isClosed_singleton).mem_nhds ⟨hx, hxa⟩)).continuousWithinAt
-  refine subharmonicOn_of_frequently_forall_le huc hU fun x hx ↦ ?_
-  obtain ⟨ε, hε, hεU⟩ := nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hx)
-  refine Eventually.frequently ?_
-  filter_upwards [Ioo_mem_nhdsGT hε] with r hr k hk hkc hle
-  have hrU : closedBall x r ⊆ U := (closedBall_subset_closedBall hr.2.le).trans hεU
-  have hcl : closure (ball x r) = closedBall x r := closure_ball x hr.1.ne'
-  have hxb : x ∈ closedBall x r := mem_closedBall_self hr.1.le
+  refine subharmonicOn_of_forall_le huc hU fun x r hr hrU k hk hkc hle ↦ ?_
+  have hx : x ∈ U := hrU (mem_closedBall_self hr.le)
+  have hcl : closure (ball x r) = closedBall x r := closure_ball x hr.ne'
+  have hxb : x ∈ closedBall x r := mem_closedBall_self hr.le
   -- The comparison principle with the exceptional point `a` gives `u ≤ k` on the ball off `a`.
   have hoff : ∀ y ∈ closedBall x r \ {a}, u y ≤ k y := by
     rw [← hcl]
     refine (hu.mono (sdiff_subset_sdiff_left
       (ball_subset_closedBall.trans hrU))).le_of_le_frontier_of_isBoundedUnder hE isOpen_ball
       isBounded_ball ?_ (hk.neg.subharmonicOn.mono sdiff_subset) ?_ ?_ ?_ <;>
-      simp only [hcl, frontier_ball x hr.1.ne']
+      simp only [hcl, frontier_ball x hr.ne']
     · exact huc.mono (sdiff_subset.trans hrU)
     · exact hkc.mono sdiff_subset
     · by_cases hab : a ∈ closedBall x r
@@ -217,7 +214,7 @@ theorem SubharmonicOn.of_sdiff_singleton (hE : 2 ≤ Module.finrank ℝ E) (hU :
     · exact fun y hy _ ↦ hle y hy
   -- If the centre is `a` itself, let the inequality pass to the limit there.
   rcases eq_or_ne x a with rfl | hxa
-  · have hball : closedBall x r ∈ 𝓝 x := closedBall_mem_nhds x hr.1
+  · have hball : closedBall x r ∈ 𝓝 x := closedBall_mem_nhds x hr
     exact le_of_tendsto_of_tendsto
       ((huc.continuousAt (hU.mem_nhds hx)).tendsto.mono_left nhdsWithin_le_nhds)
       ((hkc.continuousAt hball).tendsto.mono_left nhdsWithin_le_nhds)

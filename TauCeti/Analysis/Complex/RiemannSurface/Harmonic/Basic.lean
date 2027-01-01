@@ -49,6 +49,8 @@ On the model space `ℂ` harmonicity is the planar notion, and so is subharmonic
   harmonicity.
 * `TauCeti.RiemannSurface.HarmonicOnNhd.comp_symm`: a harmonic function read in a chart is
   harmonic.
+* `TauCeti.RiemannSurface.harmonicOnNhd_iff_of_mem_maximalAtlas`: on a subset of the source of a
+  chart, harmonicity may be tested in that chart.
 * `TauCeti.RiemannSurface.HarmonicAt.eventually`, `TauCeti.RiemannSurface.HarmonicAt.continuousAt`
   and `TauCeti.RiemannSurface.harmonicAt_congr_nhds`: harmonicity is an open condition, implies
   continuity, and depends only on the germ.
@@ -211,6 +213,17 @@ theorem HarmonicOnNhd.comp_symm (hf : HarmonicOnNhd f s) (he : e ∈ maximalAtla
   intro z hz
   have h := (harmonicAt_iff_of_mem_maximalAtlas he (e.map_target hz.1)).1 (hf _ hz.2)
   rwa [e.right_inv hz.1] at h
+
+/-- **Harmonicity in one chart.** On a subset `s` of the source of a chart `e` of the maximal atlas,
+a function is harmonic on a neighbourhood of `s` exactly when its representative in `e` is harmonic
+on the part of the chart's target lying over `s`. -/
+theorem harmonicOnNhd_iff_of_mem_maximalAtlas (he : e ∈ maximalAtlas 𝓘(ℂ) 1 X)
+    (hse : s ⊆ e.source) :
+    HarmonicOnNhd f s ↔
+      InnerProductSpace.HarmonicOnNhd (f ∘ e.symm) (e.target ∩ e.symm ⁻¹' s) := by
+  refine ⟨fun hf ↦ hf.comp_symm he, fun hf x hx ↦ ?_⟩
+  refine (harmonicAt_iff_of_mem_maximalAtlas he (hse hx)).2 (hf _ ⟨e.map_source (hse hx), ?_⟩)
+  simpa [e.left_inv (hse hx)] using hx
 
 /-- Harmonicity is an open condition. -/
 theorem HarmonicAt.eventually (hf : HarmonicAt f x) : ∀ᶠ y in 𝓝 x, HarmonicAt f y := by
