@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.GroupTheory.Index.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
 import TauCeti.RingTheory.IntegralClosure.Action.Basic
+import TauCeti.RingTheory.LocalRing.FixedPoints.ResidueField
 import TauCeti.RingTheory.LocalRing.RamificationGroup.Graded
 import TauCeti.RingTheory.Valuation.Henselian
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -489,18 +490,11 @@ theorem index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup_eq_finrank 
       (Subgroup.smul_def _ x).symm.trans (hx ⟨σ, hD ▸ Subgroup.mem_top σ⟩)⟩
   have : Algebra.IsInvariant A B D := isInvariant_comap_of_coe_smul B fun g x ↦ by
     rw [coe_decompositionSubgroup_smul, Subgroup.smul_def, AlgEquiv.smul_def]
-  -- the residue extension of `O ∩ M` is integral, hence separable over the perfect residue field
   have : Algebra.IsIntegral A B := Algebra.IsInvariant.isIntegral A B D
-  have : Algebra.IsIntegral B (ResidueField B) :=
-    .of_surjective (Algebra.ofId B (ResidueField B)) residue_surjective
-  have : Algebra.IsIntegral A (ResidueField B) := .trans B
-  have : Algebra.IsIntegral (ResidueField A) (ResidueField B) := .tower_top A
-  have := Algebra.isSeparable_tower_bot_of_isSeparable (ResidueField A)
-    (ResidueField (FixedPoints.subalgebra A B
-      ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf D))) (ResidueField B)
+  have := isSeparable_residueField_fixedPoints_subalgebra_of_perfectField A B
+    ((IntermediateField.restrict hLM).fixingSubgroup.subgroupOf D)
   rw [index_absoluteUpperRamificationGroup_zero_sup_fixingSubgroup O M hLM,
-    index_ramificationGroup_zero_sup_eq_finSepDegree A,
-    Field.finSepDegree_eq_finrank_of_isSeparable]
+    index_ramificationGroup_zero_sup_eq_finrank A]
 
 /-- **The integral formula for `ψ_{L/K}`, normalized absolute form.** Let `O` be a valuation
 subring of `AlgebraicClosure K` whose trace on `K` is a henselian (for instance complete) discrete
