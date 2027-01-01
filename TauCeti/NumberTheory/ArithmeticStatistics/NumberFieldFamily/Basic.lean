@@ -49,6 +49,8 @@ fields.
 
 * `TauCeti.NumberFieldFamily.natCard_fiber_toFiniteExtensionClass`: over a separably closed `A`,
   the class of `K` has exactly `w(K)` embedded representatives.
+* `TauCeti.NumberFieldFamily.ncard_toFiniteExtensionClass_preimage`: over a separably closed `A`,
+  the embedded fields whose class lies in a set `S` number `∑_{c ∈ S} w(c)`.
 * `TauCeti.NumberFieldFamily.count_toFiniteExtensionClass_preimage` and
   `TauCeti.NumberFieldFamily.count_ofDegree`: the embedded fields in a set of classes, up to a
   discriminant cutoff, number the sum of the weights of those classes; in particular for the
@@ -276,6 +278,39 @@ theorem count_ofDegree [IsSepClosed A] (n : ℕ) (X : ℝ) :
         ({c | c.finrank = n}.indicator FiniteExtensionClass.autWeight) X := by
   rw [← toFiniteExtensionClass_preimage_setOf_finrank_eq]
   exact count_toFiniteExtensionClass_preimage _ X
+
+/-- **Embedded representatives of a set of classes.** Over a separably closed field `A`, the
+embedded number fields whose class lies in a set `S` number `∑_{c ∈ S} w(c)`, where
+`w(K) = [K : ℚ] / #Aut(K/ℚ)`. (For infinite `S` both sides are the junk value `0`.) -/
+theorem ncard_toFiniteExtensionClass_preimage [IsSepClosed A] (S : Set (FiniteExtensionClass ℚ)) :
+    (Embedded.toFiniteExtensionClass ⁻¹' S : Set (Embedded A)).ncard =
+      ∑ᶠ c ∈ S, c.autWeight := by
+  classical
+  by_cases hS : S.Finite
+  swap
+  · -- every class has an embedded representative, so an infinite `S` has an infinite preimage
+    have hsurj : S ⊆ Set.range (Embedded.toFiniteExtensionClass (A := A)) := fun c _ ↦ by
+      have : 0 < Nat.card {K : Embedded A // K.toFiniteExtensionClass = c} := by
+        rw [natCard_fiber_toFiniteExtensionClass]
+        exact c.autWeight_pos
+      obtain ⟨⟨K, hK⟩⟩ := (Nat.card_pos_iff.mp this).1
+      exact ⟨K, hK⟩
+    rw [Set.Infinite.ncard <| Set.Infinite.of_image _ <| by
+      rwa [Set.image_preimage_eq_of_subset hsurj], finsum_mem_eq_zero_of_infinite]
+    rwa [Set.inter_eq_left.mpr fun c _ ↦ Function.mem_support.mpr c.autWeight_pos.ne']
+  have hpre := Filter.TendstoCofinite.finite_preimage (Embedded.toFiniteExtensionClass (A := A)) hS
+  rw [Set.ncard_eq_toFinset_card _ hpre, finsum_mem_eq_finite_toFinset_sum _ hS,
+    Finset.card_eq_sum_card_fiberwise (f := Embedded.toFiniteExtensionClass) (t := hS.toFinset)
+      fun K hK ↦ by simpa using hK]
+  refine Finset.sum_congr rfl fun c hc ↦ ?_
+  rw [← natCard_fiber_toFiniteExtensionClass (A := A) c, ← Set.ncard_coe_finset,
+    ← Set.ncard_ofPred]
+  congr 1
+  ext K
+  simp only [Finset.coe_filter, Set.Finite.mem_toFinset, Set.mem_preimage, Set.mem_ofPred_eq,
+    and_iff_right_iff_imp]
+  rintro rfl
+  simpa using hc
 
 end NumberFieldFamily
 
