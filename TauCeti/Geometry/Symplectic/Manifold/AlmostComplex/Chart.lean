@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Trivialization
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Analysis.Calculus.FDeriv.PullbackEnd
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
@@ -79,6 +80,8 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
 * `SmoothAlmostComplexStructure.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`:
   on a boundaryless model, the derivative of a chart transition intertwines it with the field in
   the other chart.
+* `SmoothAlmostComplexStructure.exists_hasStrictFDerivAt_extChartAt_comp_extChartAt_symm`:
+  this derivative is a strict derivative and a linear isomorphism.
 * `TauCeti.SmoothAlmostComplexStructure.chartPushforward`: the smooth structure pushed forward
   along a chart with values in a normed space.
 * `TauCeti.SmoothAlmostComplexStructure.inChart_apply_eq_mfderiv`,
@@ -699,6 +702,32 @@ theorem eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart [I.Bounda
           fderiv ℝ (extChartAt I q ∘ (extChartAt I p).symm) z := by
   simpa only [toContMDiff_inChart] using
     (J.toContMDiff ⊤).eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart hp hq
+
+/-- On a boundaryless manifold, the change from the extended chart at `p` to the one at `q` is
+strictly differentiable at the image of a point `y` of both chart sources, and its derivative there
+is a linear isomorphism intertwining the smooth chart-coordinate fields. -/
+theorem exists_hasStrictFDerivAt_extChartAt_comp_extChartAt_symm [I.Boundaryless] {p q y : M}
+    (hp : y ∈ (extChartAt I p).source) (hq : y ∈ (extChartAt I q).source) :
+    ∃ T : E ≃L[ℝ] E, HasStrictFDerivAt (extChartAt I q ∘ (extChartAt I p).symm) (T : E →L[ℝ] E)
+        (extChartAt I p y) ∧
+      ∀ v, J.inChart q (extChartAt I q y) (T v) = T (J.inChart p (extChartAt I p y) v) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have hmem : extChartAt I p y ∈ ((extChartAt I p).symm ≫ extChartAt I q).source := by
+    rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
+    exact ⟨(extChartAt I p).map_source hp, by rwa [Set.mem_preimage, (extChartAt I p).left_inv hp]⟩
+  have hT := fderiv_extChartAt_comp_extChartAt_symm (I := I) p q y
+  have hC := contDiffWithinAt_ext_coord_change (I := I) (n := 1) q p hmem
+  rw [I.range_eq_univ, contDiffWithinAt_univ] at hC
+  have hd := (hC.differentiableAt one_ne_zero).hasFDerivAt
+  rw [hT] at hd
+  refine ⟨.ofContinuousLinearMap (tangentCoordChange I p q y) (tangentCoordChange I q p y)
+    (ContinuousLinearMap.ext (tangentCoordChange_tangentCoordChange hq hp))
+    (ContinuousLinearMap.ext (tangentCoordChange_tangentCoordChange hp hq)),
+    hC.hasStrictFDerivAt hd one_ne_zero, fun v ↦ ?_⟩
+  have h := congr($((J.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart
+    hp hq).self_of_nhds) v)
+  rw [hT, Function.comp_apply, (extChartAt I p).left_inv hp] at h
+  exact h.symm
 
 /-- At the image of a point `y` of the chart at `x`, the almost complex structure read in the chart
 is `J y` in the coordinates of the trivialization of the tangent bundle at `x`. -/

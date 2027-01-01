@@ -46,6 +46,8 @@ measure countably often.
 
 * `TauCeti.exists_isCenteredDiscFamily_and_countable`: existence of such a family near a point, with
   a disc through this point which meets a set of finite area countably often.
+* `TauCeti.IsCenteredDiscFamily.transport`: an affine isomorphism intertwining two almost complex
+  structures carries centered disc families for one to centered disc families for the other.
 * `TauCeti.IsCenteredDiscFamily.exists_forall_mem_and_norm_fderiv_sub_lt`: near a disc of the
   family, the family can be shrunk to small discs with almost constant derivative.
 
@@ -234,8 +236,10 @@ section Transport
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F]
 
-/-- Centered disc families are carried along affine isomorphisms `x ↦ p + Φ x`. -/
-private theorem IsCenteredDiscFamily.transport {J' : F → F →L[ℝ] F} {J : E → E →L[ℝ] E}
+/-- **Centered disc families are carried along affine isomorphisms.** If the affine isomorphism
+`x ↦ p + Φ x` intertwines `J'` with `J`, it carries a centered disc family for `J'` to one for `J`,
+with the centres and the directions transformed accordingly. -/
+theorem IsCenteredDiscFamily.transport {J' : F → F →L[ℝ] F} {J : E → E →L[ℝ] E}
     {V : F × F → ℂ → F} {O : Set (F × F)} {ε : ℝ} (h : IsCenteredDiscFamily J' V O ε)
     (Φ : F ≃L[ℝ] E) (p : E) (hJ : ∀ x v, Φ (J' x v) = J (p + Φ x) (Φ v)) :
     IsCenteredDiscFamily J (fun q z ↦ p + Φ (V (Φ.symm (q.1 - p), Φ.symm q.2) z))

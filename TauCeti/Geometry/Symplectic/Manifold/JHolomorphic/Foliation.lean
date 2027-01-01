@@ -12,10 +12,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 import TauCeti.Analysis.Complex.UnitDisc.Basic
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Radial.Contraction
+import TauCeti.Analysis.Normed.Group.SphereAvoidance
 import TauCeti.Geometry.Manifold.ExtChartAt.HausdorffMeasure
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Vanishing
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LocalFoliation
@@ -446,23 +446,20 @@ theorem exists_isDiscFoliation_and_norm_le (hE : 4 ≤ finrank ℝ E)
   obtain ⟨R₀, hR₀, hball⟩ := Metric.eventually_nhds_iff_ball.1
     (hcont.eventually_mem (e₀.open_source.mem_nhds h0))
   -- A circle of radius `R < R₀` in the central leaf that misses `Z`.
-  obtain ⟨R, hRn, hR, hRR₀⟩ :=
-    ((hcount.image (‖·‖)).dense_compl ℝ).exists_between hR₀
+  obtain ⟨R, hR, hRR₀, hRn⟩ := hcount.exists_pos_lt_forall_norm_eq_notMem hR₀
   have hsrc (z : ℂ) (hz : ‖z‖ ≤ R) : ((0 : N), z) ∈ e₀.source :=
     hball z (mem_ball_zero_iff.2 (hz.trans_lt hRR₀))
   have hcontOn : ContinuousOn (fun z : ℂ ↦ e₀ (0, z)) (closedBall 0 R) :=
     e₀.continuousOn.comp (by fun_prop) fun z hz ↦ hsrc z (mem_closedBall_zero_iff.1 hz)
   -- By compactness, the central leaf misses `Z` for `r ≤ ‖z‖ ≤ R`, for some `r < R`.
-  obtain ⟨r, ⟨-, hrR⟩, hr⟩ := exists_pos_lt_subset_ball hR
-    (hcontOn.preimage_isClosed_of_isClosed isClosed_closedBall hZc) fun z hz ↦
-      mem_ball_zero_iff.2 ((mem_closedBall_zero_iff.1 hz.1).lt_of_ne fun h ↦
-        hRn ⟨z, ⟨hsrc z h.le, hz.2⟩, h⟩)
+  obtain ⟨r, hrR, hr⟩ := hcontOn.exists_lt_forall_norm_lt hZc fun z hz hzZ ↦
+    hRn z hz ⟨hsrc z hz.le, hzZ⟩
   have hρ : r / R < 1 := (div_lt_one hR).2 hrR
   obtain ⟨e, he, het, ⟨θ, hθ0, hθ⟩, hT⟩ :=
     hC.exists_isDiscFoliation_of_forall_notMem hC' hhol hZc hR hsrc
     (ρ := r / R) fun z hz hzR hzZ ↦ by
       rw [div_mul_cancel₀ _ hR.ne'] at hz
-      exact hz.not_gt (mem_ball_zero_iff.1 (hr ⟨mem_closedBall_zero_iff.2 hzR, hzZ⟩))
+      exact hz.not_gt (hr z (mem_closedBall_zero_iff.2 hzR) hzZ)
   have he0' (z : ℂ) : e (0, z) = e₀ (0, R • z) := by
     rw [(hθ 0 z).1, hθ0]
   refine ⟨e, he, ?_, het.trans htgt, ?_, _, hρ, hT⟩

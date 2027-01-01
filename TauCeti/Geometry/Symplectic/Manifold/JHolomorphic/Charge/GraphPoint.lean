@@ -8,11 +8,9 @@ module
 public import Mathlib.MeasureTheory.Measure.Hausdorff
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.PositiveCohomologyAssignment
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import TauCeti.Analysis.Calculus.InverseFunctionTheorem.LipschitzGraph
 import TauCeti.Analysis.Normed.Group.SphereAvoidance
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.LipschitzGraph
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.LipschitzGraph
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Finite
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Charge.Minimal
@@ -40,7 +38,8 @@ Let `y ∈ Z`, and let `N` be a neighbourhood of `y`.
 3. So `Z` is near `y₁` the graph of a Lipschitz function in affine coordinates of the chart at `y`
    (`TauCeti.IsCenteredDiscFamily.exists_lipschitzOnWith_eventually_mem_iff`).
 4. The change from the chart at `y` to the chart at `y₁` keeps this property, since its derivative
-   is complex linear (`HasStrictFDerivAt.exists_lipschitzOnWith_eventually_mem_iff`).
+   is complex linear
+   (`TauCeti.SmoothAlmostComplexStructure.exists_lipschitzOnWith_eventually_mem_iff_of_chart`).
 
 ## Main results
 
@@ -109,67 +108,6 @@ private theorem exists_isCenteredDiscFamily_forall_finite [MeasurableSpace E] [B
     (hV'.cauchyRiemann q hq) (fun z hz ↦ ⟨(hsub q hq z hz).1.2, (hsub q hq z hz).2⟩) R hR hRε σ hσ
     hK
 
-/-- The derivative of the change from the chart at `y` to the chart at `y₁`, at the point `y₁`, as a
-linear isomorphism intertwining the almost complex structure read in the two charts. -/
-private theorem exists_hasStrictFDerivAt_chart_transition {y₁ : Y}
-    (hy₁ : y₁ ∈ (extChartAt I y).source) :
-    ∃ T : E ≃L[ℝ] E, HasStrictFDerivAt (extChartAt I y₁ ∘ (extChartAt I y).symm) (T : E →L[ℝ] E)
-        (extChartAt I y y₁) ∧
-      ∀ v, J.inChart y₁ (extChartAt I y₁ y₁) (T v) = T (J.inChart y (extChartAt I y y₁) v) := by
-  have : IsManifold I 1 Y := .of_le (n := ∞) (by simp)
-  have hy₁' : y₁ ∈ (extChartAt I y₁).source := mem_extChartAt_source y₁
-  have hmem : extChartAt I y y₁ ∈ ((extChartAt I y).symm ≫ extChartAt I y₁).source := by
-    rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
-    exact ⟨(extChartAt I y).map_source hy₁, by rwa [mem_preimage, (extChartAt I y).left_inv hy₁]⟩
-  have hT := fderiv_extChartAt_comp_extChartAt_symm (I := I) y y₁ y₁
-  have hC := contDiffWithinAt_ext_coord_change (I := I) (n := 1) y₁ y hmem
-  rw [I.range_eq_univ, contDiffWithinAt_univ] at hC
-  have hd := (hC.differentiableAt one_ne_zero).hasFDerivAt
-  rw [hT] at hd
-  refine ⟨.ofContinuousLinearMap (tangentCoordChange I y y₁ y₁) (tangentCoordChange I y₁ y y₁)
-    (ContinuousLinearMap.ext (tangentCoordChange_tangentCoordChange hy₁' hy₁))
-    (ContinuousLinearMap.ext (tangentCoordChange_tangentCoordChange hy₁ hy₁')),
-    hC.hasStrictFDerivAt hd one_ne_zero, fun v ↦ ?_⟩
-  have h := congr($((J.eventually_fderiv_extChartAt_comp_extChartAt_symm_comp_inChart
-    hy₁ hy₁').self_of_nhds) v)
-  rw [hT, comp_apply, (extChartAt I y).left_inv hy₁] at h
-  exact h.symm
-
-/-- Being a Lipschitz graph near a point, in affine coordinates which are complex for `J` at this
-point, does not depend on the chart: the property passes from the chart at `y` to the preferred
-chart at the point. -/
-private theorem exists_lipschitzOnWith_eventually_mem_iff_of_chart {x : E}
-    (hx : x ∈ (extChartAt I y).target) {P : (ℂ × ℂ) ≃L[ℝ] E}
-    (hP : ∀ p, J.inChart y x (P p) = P (Complex.I • p)) {F : ℂ → ℂ} {t : Set ℂ} {L : ℝ≥0}
-    (ht : t ∈ 𝓝 0) (hF : LipschitzOnWith L F t) (hF0 : F 0 = 0)
-    (hZ : ∀ᶠ p in 𝓝 (0 : ℂ × ℂ), (extChartAt I y).symm (x + P p) ∈ Z ↔ p.2 = F p.1) {y₁ : Y}
-    (hy₁ : (extChartAt I y).symm x = y₁) :
-    ∃ (P : (ℂ × ℂ) ≃L[ℝ] E) (F : ℂ → ℂ) (t : Set ℂ) (L : ℝ≥0),
-      (∀ p, J.inChart y₁ (extChartAt I y₁ y₁) (P p) = P (Complex.I • p)) ∧ t ∈ 𝓝 0 ∧
-      LipschitzOnWith L F t ∧ F 0 = 0 ∧
-      ∀ᶠ p in 𝓝 (0 : ℂ × ℂ),
-        (extChartAt I y₁).symm (extChartAt I y₁ y₁ + P p) ∈ Z ↔ p.2 = F p.1 := by
-  have hy₁s : y₁ ∈ (extChartAt I y).source := hy₁ ▸ (extChartAt I y).map_target hx
-  have hxy : extChartAt I y y₁ = x := by rw [← hy₁, (extChartAt I y).right_inv hx]
-  obtain ⟨T, hT, hTJ⟩ := exists_hasStrictFDerivAt_chart_transition (J := J) hy₁s
-  rw [hxy] at hT hTJ
-  set f : ℂ × ℂ → E := fun p ↦ extChartAt I y₁ ((extChartAt I y).symm (x + P p))
-  have hf0 : f 0 = extChartAt I y₁ y₁ := by simp only [f, map_zero, add_zero, hy₁]
-  have hf : HasStrictFDerivAt f ((P.trans T : (ℂ × ℂ) ≃L[ℝ] E) : ℂ × ℂ →L[ℝ] E) 0 :=
-    HasStrictFDerivAt.comp (0 : ℂ × ℂ) (g := extChartAt I y₁ ∘ (extChartAt I y).symm)
-      (g' := (T : E →L[ℝ] E)) (f := fun p ↦ x + P p)
-      (by simpa only [map_zero, add_zero] using hT) (P.hasStrictFDerivAt.const_add x)
-  have hc : Tendsto (fun p ↦ (extChartAt I y).symm (x + P p)) (𝓝 0) (𝓝 y₁) := by
-    have h : Tendsto (fun p ↦ x + P p) (𝓝 0) (𝓝 x) :=
-      Continuous.tendsto' (by fun_prop) _ _ (by simp)
-    exact hy₁ ▸ (continuousAt_extChartAt_symm'' hx).tendsto.comp h
-  obtain ⟨F', t', L', ht', hF', hF0', h⟩ := hf.exists_lipschitzOnWith_eventually_mem_iff ht hF hF0
-    (S := (extChartAt I y₁).symm ⁻¹' Z) (by
-      filter_upwards [hZ, hc (extChartAt_source_mem_nhds (I := I) y₁)] with p hp hps
-      rw [mem_preimage, (extChartAt I y₁).left_inv hps, hp])
-  refine ⟨P.trans T, F', t', L', fun p ↦ ?_, ht', hF', hF0', by rwa [hf0] at h⟩
-  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, hTJ, hP]
-
 /-- **The support of a positive cohomology assignment is a Lipschitz graph near points close to
 every point.** Let `(Y, J)` be an almost complex four-manifold without boundary, let the closed set
 `Z ⊆ Y` carry a positive cohomology assignment, and let `y ∈ Z` be a point near which `Z` has finite
@@ -214,8 +152,10 @@ theorem exists_mem_exists_lipschitzOnWith_eventually_mem_iff [MeasurableSpace E]
   obtain ⟨P, F, t, L, hP, ht, hF, hF0, hFZ⟩ :=
     hV.exists_lipschitzOnWith_eventually_mem_iff hE hq₁ (J.inChart_inChart y hq₁N.1)
       (Z := φ.symm ⁻¹' Z) hq₁Z' hR hiso hmeet
+  rw [← φ.right_inv hq₁N.1] at hP hFZ
   exact ⟨φ.symm q₁.1, ⟨hq₁Z', interior_subset hq₁N.2⟩,
-    exists_lipschitzOnWith_eventually_mem_iff_of_chart hq₁N.1 hP ht hF hF0 hFZ rfl⟩
+    J.exists_lipschitzOnWith_eventually_mem_iff_of_chart (φ.map_target hq₁N.1)
+      (mem_extChartAt_source _) hP ht hF hF0 hFZ⟩
 
 end PositiveCohomologyAssignment
 
