@@ -216,14 +216,50 @@ theorem isoGroupoid_trans (e : (P.baseChange X.unop.unop).Iso (Q.baseChange X.un
     (isoGroupoid D R).trans e e' = e.trans e' :=
   (rfl)
 
-end Groupoid
+/-- For an `R`-algebra `A` whose structure map has the inverse `g`, the isomorphisms `P ≃ Q` are the
+isomorphisms `A ⊗ P ≃ A ⊗ Q`. -/
+-- Stated for a general `A`: for `A = R` the `O`-algebra structure `CommAlgCat.baseAlgebra` agrees
+-- with the given one only propositionally, and elaboration of `Iso.ofPoint` would select the given
+-- one.
+private def isoEquivOfPoint (P Q : PeriodicSystem.{u, w} D R) {A : CommAlgCat.{u} R}
+    (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A) :
+    P.Iso Q ≃ (P.baseChange A).Iso (Q.baseChange A) where
+  toFun e := e.baseChange A
+  invFun := .ofPoint g
+  left_inv := Iso.ofPoint_baseChange g
+  right_inv e := (Iso.baseChange_ofPoint g e).trans (by rw [hg, Iso.mapAlgHom_algHomId])
 
-section Sheaf
+private theorem mapAlgHom_isoEquivOfPoint {P Q : PeriodicSystem.{u, w} D R}
+    {A A' : CommAlgCat.{u} R} (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A)
+    (f : A →ₐ[R] A') (e : P.Iso Q) :
+    (isoEquivOfPoint P Q g hg e).mapAlgHom f = e.baseChange A' :=
+  -- `isoEquivOfPoint` maps `e` to `e.baseChange A` by definition
+  e.mapAlgHom_baseChange f
 
-variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [Algebra K B]
-  [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V] [Module B V]
-  [IsScalarTower O K V] [IsScalarTower O B V] {D : ELDatum O K B V}
-  {R : Type u} [CommRing R] [Algebra O R]
+/-- **Global sections of the presheaf of isomorphisms.** They are the isomorphisms over `R`: an
+isomorphism `e : P ≃ Q` gives the family of its extensions of scalars. -/
+def isoSectionsEquiv (P Q : PeriodicSystem.{u, w} D R) :
+    P.Iso Q ≃ ((isoGroupoid D R).iso P Q).sections :=
+  -- A section is determined by its value over the initial `R`-algebra `R`.
+  (isoEquivOfPoint P Q (A := .of R R) (AlgHom.id R R) (AlgHom.ext fun _ ↦ rfl)).trans <|
+    (((isoGroupoid D R).iso P Q).sectionsEquivOfIsInitial
+      _root_.CommAlgCat.isInitialSelf.op.op).symm
+
+@[simp]
+theorem isoSectionsEquiv_apply_val (P Q : PeriodicSystem.{u, w} D R) (e : P.Iso Q)
+    (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+    (isoSectionsEquiv P Q e).val X = e.baseChange X.unop.unop := by
+  -- the value over `A` is the restriction of the value over the initial `R`-algebra
+  rw [isoSectionsEquiv, Equiv.trans_apply, Functor.sectionsEquivOfIsInitial_symm_apply_val]
+  exact (isoGroupoid_iso_map_apply _ _).trans (mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e)
+
+/-- The isomorphism `P ≃ Q` given by a global section `s` has the values of `s` as its extensions of
+scalars. -/
+@[simp]
+theorem baseChange_isoSectionsEquiv_symm (P Q : PeriodicSystem.{u, w} D R)
+    (s : ((isoGroupoid D R).iso P Q).sections) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+    ((isoSectionsEquiv P Q).symm s).baseChange X.unop.unop = s.val X := by
+  rw [← isoSectionsEquiv_apply_val, Equiv.apply_symm_apply]
 
 /-- **The isomorphisms between two periodic systems form a sheaf** for every topology coarser than
 the fpqc topology. -/
@@ -237,51 +273,6 @@ theorem isSheaf_isoGroupoid {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
     exact ⟨c, fun _ f hf ↦ (isoGroupoid_iso_map_apply f.op c).trans (hc f hf),
       fun d hd ↦ hu d fun _ f hf ↦ (isoGroupoid_iso_map_apply f.op d).symm.trans (hd f hf)⟩
 
-/-- For an `R`-algebra `A` whose structure map has the inverse `g`, the isomorphisms `P ≃ Q` are the
-isomorphisms `A ⊗ P ≃ A ⊗ Q`. -/
--- Stated for a general `A`: for `A = R` the `O`-algebra structure `CommAlgCat.baseAlgebra` agrees
--- with the given one only propositionally, and elaboration of `Iso.ofPoint` would select the given
--- one.
-private def isoEquivOfPoint (P Q : PeriodicSystem.{u, u} D R) {A : CommAlgCat.{u} R}
-    (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A) :
-    P.Iso Q ≃ (P.baseChange A).Iso (Q.baseChange A) where
-  toFun e := e.baseChange A
-  invFun := .ofPoint g
-  left_inv := Iso.ofPoint_baseChange g
-  right_inv e := (Iso.baseChange_ofPoint g e).trans (by rw [hg, Iso.mapAlgHom_algHomId])
-
-private theorem mapAlgHom_isoEquivOfPoint {P Q : PeriodicSystem.{u, u} D R}
-    {A A' : CommAlgCat.{u} R} (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A)
-    (f : A →ₐ[R] A') (e : P.Iso Q) :
-    (isoEquivOfPoint P Q g hg e).mapAlgHom f = e.baseChange A' :=
-  -- `isoEquivOfPoint` maps `e` to `e.baseChange A` by definition
-  e.mapAlgHom_baseChange f
-
-/-- **Global sections of the sheaf of isomorphisms.** They are the isomorphisms over `R`: an
-isomorphism `e : P ≃ Q` gives the family of its extensions of scalars. -/
-def isoSectionsEquiv (P Q : PeriodicSystem.{u, u} D R) :
-    P.Iso Q ≃ ((isoGroupoid D R).iso P Q).sections :=
-  -- A section is determined by its value over the initial `R`-algebra `R`.
-  (isoEquivOfPoint P Q (A := .of R R) (AlgHom.id R R) (AlgHom.ext fun _ ↦ rfl)).trans <|
-    (((isoGroupoid D R).iso P Q).sectionsEquivOfIsInitial
-      _root_.CommAlgCat.isInitialSelf.op.op).symm
-
-@[simp]
-theorem isoSectionsEquiv_apply_val (P Q : PeriodicSystem.{u, u} D R) (e : P.Iso Q)
-    (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
-    (isoSectionsEquiv P Q e).val X = e.baseChange X.unop.unop := by
-  -- the value over `A` is the restriction of the value over the initial `R`-algebra
-  rw [isoSectionsEquiv, Equiv.trans_apply, Functor.sectionsEquivOfIsInitial_symm_apply_val]
-  exact (isoGroupoid_iso_map_apply _ _).trans (mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e)
-
-/-- The isomorphism `P ≃ Q` given by a global section `s` has the values of `s` as its extensions of
-scalars. -/
-@[simp]
-theorem baseChange_isoSectionsEquiv_symm (P Q : PeriodicSystem.{u, u} D R)
-    (s : ((isoGroupoid D R).iso P Q).sections) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
-    ((isoSectionsEquiv P Q).symm s).baseChange X.unop.unop = s.val X := by
-  rw [← isoSectionsEquiv_apply_val, Equiv.apply_symm_apply]
-
-end Sheaf
+end Groupoid
 
 end TauCeti.ELDatum.PeriodicSystem

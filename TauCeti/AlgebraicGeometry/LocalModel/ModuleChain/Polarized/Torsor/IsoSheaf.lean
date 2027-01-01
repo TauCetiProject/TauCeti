@@ -194,14 +194,50 @@ theorem isoGroupoid_trans (e : (M.baseChange X.unop.unop).Iso (N.baseChange X.un
     (isoGroupoid D R).trans e e' = e.trans e' :=
   (rfl)
 
-end Groupoid
+/-- For an `R`-algebra `A` whose structure map has the inverse `g`, the isomorphisms `M ≃ N` are the
+isomorphisms `A ⊗ M ≃ A ⊗ N`. -/
+-- Stated for a general `A`: for `A = R` the `O`-algebra structure `CommAlgCat.baseAlgebra` agrees
+-- with the given one only propositionally, and elaboration of `Iso.ofPoint` would select the given
+-- one.
+private def isoEquivOfPoint (M N : PolarizedModuleChain.{u, w, x} D R) {A : CommAlgCat.{u} R}
+    (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A) :
+    M.Iso N ≃ (M.baseChange A).Iso (N.baseChange A) where
+  toFun e := e.baseChange A
+  invFun := .ofPoint g
+  left_inv := Iso.ofPoint_baseChange g
+  right_inv e := (Iso.baseChange_ofPoint g e).trans (by rw [hg, Iso.mapAlgHom_algHomId])
 
-section Sheaf
+private theorem mapAlgHom_isoEquivOfPoint {M N : PolarizedModuleChain.{u, w, x} D R}
+    {A A' : CommAlgCat.{u} R} (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A)
+    (f : A →ₐ[R] A') (e : M.Iso N) :
+    (isoEquivOfPoint M N g hg e).mapAlgHom f = e.baseChange A' :=
+  -- `isoEquivOfPoint` maps `e` to `e.baseChange A` by definition
+  e.mapAlgHom_baseChange f
 
-variable {O K B : Type*} {V : Type u} [CommRing O] [Field K] [Algebra O K] [Ring B] [StarRing B]
-  [Algebra K B] [Algebra O B] [IsScalarTower O K B] [AddCommGroup V] [Module O V] [Module K V]
-  [Module B V] [IsScalarTower O K V] [IsScalarTower O B V] {D : PELDatum O K B V}
-  [∀ Λ : D.Lattice, Module.Projective O Λ.toSubmodule] {R : Type u} [CommRing R] [Algebra O R]
+/-- **Global sections of the presheaf of isomorphisms.** They are the isomorphisms over `R`: an
+isomorphism `e : M ≃ N` gives the family of its extensions of scalars. -/
+def isoSectionsEquiv (M N : PolarizedModuleChain.{u, w, x} D R) :
+    M.Iso N ≃ ((isoGroupoid D R).iso M N).sections :=
+  -- A section is determined by its value over the initial `R`-algebra `R`.
+  (isoEquivOfPoint M N (A := .of R R) (AlgHom.id R R) (AlgHom.ext fun _ ↦ rfl)).trans <|
+    (((isoGroupoid D R).iso M N).sectionsEquivOfIsInitial
+      _root_.CommAlgCat.isInitialSelf.op.op).symm
+
+@[simp]
+theorem isoSectionsEquiv_apply_val (M N : PolarizedModuleChain.{u, w, x} D R) (e : M.Iso N)
+    (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+    (isoSectionsEquiv M N e).val X = e.baseChange X.unop.unop := by
+  -- the value over `A` is the restriction of the value over the initial `R`-algebra
+  rw [isoSectionsEquiv, Equiv.trans_apply, Functor.sectionsEquivOfIsInitial_symm_apply_val]
+  exact (isoGroupoid_iso_map_apply _ _).trans (mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e)
+
+/-- The isomorphism `M ≃ N` given by a global section `s` has the values of `s` as its extensions of
+scalars. -/
+@[simp]
+theorem baseChange_isoSectionsEquiv_symm (M N : PolarizedModuleChain.{u, w, x} D R)
+    (s : ((isoGroupoid D R).iso M N).sections) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
+    ((isoSectionsEquiv M N).symm s).baseChange X.unop.unop = s.val X := by
+  rw [← isoSectionsEquiv_apply_val, Equiv.apply_symm_apply]
 
 /-- **The isomorphisms between two polarized chains form a sheaf** for every topology coarser than
 the fpqc topology. -/
@@ -215,52 +251,7 @@ theorem isSheaf_isoGroupoid {J : GrothendieckTopology (CommAlgCat.{u} R)ᵒᵖ}
     exact ⟨c, fun _ f hf ↦ (isoGroupoid_iso_map_apply f.op c).trans (hc f hf),
       fun d hd ↦ hu d fun _ f hf ↦ (isoGroupoid_iso_map_apply f.op d).symm.trans (hd f hf)⟩
 
-/-- For an `R`-algebra `A` whose structure map has the inverse `g`, the isomorphisms `M ≃ N` are the
-isomorphisms `A ⊗ M ≃ A ⊗ N`. -/
--- Stated for a general `A`: for `A = R` the `O`-algebra structure `CommAlgCat.baseAlgebra` agrees
--- with the given one only propositionally, and elaboration of `Iso.ofPoint` would select the given
--- one.
-private def isoEquivOfPoint (M N : PolarizedModuleChain.{u, u, u} D R) {A : CommAlgCat.{u} R}
-    (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A) :
-    M.Iso N ≃ (M.baseChange A).Iso (N.baseChange A) where
-  toFun e := e.baseChange A
-  invFun := .ofPoint g
-  left_inv := Iso.ofPoint_baseChange g
-  right_inv e := (Iso.baseChange_ofPoint g e).trans (by rw [hg, Iso.mapAlgHom_algHomId])
-
-private theorem mapAlgHom_isoEquivOfPoint {M N : PolarizedModuleChain.{u, u, u} D R}
-    {A A' : CommAlgCat.{u} R} (g : A →ₐ[R] R) (hg : (Algebra.ofId R A).comp g = .id R A)
-    (f : A →ₐ[R] A') (e : M.Iso N) :
-    (isoEquivOfPoint M N g hg e).mapAlgHom f = e.baseChange A' :=
-  -- `isoEquivOfPoint` maps `e` to `e.baseChange A` by definition
-  e.mapAlgHom_baseChange f
-
-/-- **Global sections of the sheaf of isomorphisms.** They are the isomorphisms over `R`: an
-isomorphism `e : M ≃ N` gives the family of its extensions of scalars. -/
-def isoSectionsEquiv (M N : PolarizedModuleChain.{u, u, u} D R) :
-    M.Iso N ≃ ((isoGroupoid D R).iso M N).sections :=
-  -- A section is determined by its value over the initial `R`-algebra `R`.
-  (isoEquivOfPoint M N (A := .of R R) (AlgHom.id R R) (AlgHom.ext fun _ ↦ rfl)).trans <|
-    (((isoGroupoid D R).iso M N).sectionsEquivOfIsInitial
-      _root_.CommAlgCat.isInitialSelf.op.op).symm
-
-@[simp]
-theorem isoSectionsEquiv_apply_val (M N : PolarizedModuleChain.{u, u, u} D R) (e : M.Iso N)
-    (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
-    (isoSectionsEquiv M N e).val X = e.baseChange X.unop.unop := by
-  -- the value over `A` is the restriction of the value over the initial `R`-algebra
-  rw [isoSectionsEquiv, Equiv.trans_apply, Functor.sectionsEquivOfIsInitial_symm_apply_val]
-  exact (isoGroupoid_iso_map_apply _ _).trans (mapAlgHom_isoEquivOfPoint (A := .of R R) _ _ _ e)
-
-/-- The isomorphism `M ≃ N` given by a global section `s` has the values of `s` as its extensions of
-scalars. -/
-@[simp]
-theorem baseChange_isoSectionsEquiv_symm (M N : PolarizedModuleChain.{u, u, u} D R)
-    (s : ((isoGroupoid D R).iso M N).sections) (X : (CommAlgCat.{u} R)ᵒᵖᵒᵖ) :
-    ((isoSectionsEquiv M N).symm s).baseChange X.unop.unop = s.val X := by
-  rw [← isoSectionsEquiv_apply_val, Equiv.apply_symm_apply]
-
-end Sheaf
+end Groupoid
 
 end PolarizedModuleChain
 
