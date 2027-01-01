@@ -51,6 +51,8 @@ gives the following, with no progressivity assumption:
   space; otherwise the integral is zero by convention;
 * `MeasureTheory.Martingale.condExp_stoppedValue_ae_eq_stoppedProcess`: `E[M_τ | ℱ_s] = M^τ_s`
   almost surely, at each fixed time `s`;
+* `MeasureTheory.Martingale.stoppedProcess_of_stronglyAdapted_stoppedProcess`: for every stopping
+  time `τ`, the stopped process `M^τ` is a martingale if it is strongly adapted;
 * `MeasureTheory.Martingale.integral_stoppedProcess_eq`: stopping a martingale preserves its
   expectation;
 * `MeasureTheory.Martingale.integral_stoppedValue_eq_of_norm_stoppedProcess_le`: for an almost
@@ -424,6 +426,20 @@ theorem condExp_stoppedValue_ae_eq_stoppedProcess (hM : Martingale M ℱ μ)
   filter_upwards [hae, ae_all_iff.2 hsamp] with ω hω hsampω
   simpa only [hsampω] using hω
 
+/-- A martingale with almost surely right-continuous paths, stopped at any stopping time `τ`,
+possibly unbounded or infinite, is a martingale for the same filtration if the stopped process is
+strongly adapted. This holds if `M` is strongly progressive
+(`MeasureTheory.Martingale.stoppedProcess`). -/
+theorem stoppedProcess_of_stronglyAdapted_stoppedProcess (hM : Martingale M ℱ μ)
+    (hadp : StronglyAdapted ℱ (MeasureTheory.stoppedProcess M τ))
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) :
+    Martingale (MeasureTheory.stoppedProcess M τ) ℱ μ := by
+  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
+  have h := hM.condExp_stoppedValue_ae_eq_stoppedProcess hcont
+    ((isStoppingTime_const ℱ t).min hτ) (fun _ ↦ min_le_left _ _) s
+  rw [stoppedProcess_eq_stoppedValue] at h ⊢
+  simpa only [← min_assoc, min_eq_left (WithTop.coe_le_coe.2 hst)] using h
+
 end Approximation
 
 /-- Stopping a martingale with almost surely right-continuous paths preserves its expectation at
@@ -503,12 +519,9 @@ theorem stoppedValue_min_ae_eq_condExp' (hM : Martingale M ℱ μ)
 stopping time, possibly unbounded or infinite, gives a martingale for the same filtration. -/
 protected theorem stoppedProcess (hM : Martingale M ℱ μ) (hprog : IsStronglyProgressive ℱ M)
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ) :
-    Martingale (MeasureTheory.stoppedProcess M τ) ℱ μ := by
-  refine ⟨(hprog.stoppedProcess hτ).stronglyAdapted, fun {s t} hst ↦ ?_⟩
-  have h := hM.condExp_stoppedValue_ae_eq_stoppedProcess hcont
-    ((isStoppingTime_const ℱ t).min hτ) (fun _ ↦ min_le_left _ _) s
-  rw [stoppedProcess_eq_stoppedValue] at h ⊢
-  simpa only [← min_assoc, min_eq_left (WithTop.coe_le_coe.2 hst)] using h
+    Martingale (MeasureTheory.stoppedProcess M τ) ℱ μ :=
+  hM.stoppedProcess_of_stronglyAdapted_stoppedProcess (hprog.stoppedProcess hτ).stronglyAdapted
+    hcont hτ
 
 /-- **Optional sampling for a closed martingale**, at a stopping time `τ` of arbitrary range, not
 necessarily bounded or finite. If `M` is strongly progressive with almost surely right-continuous

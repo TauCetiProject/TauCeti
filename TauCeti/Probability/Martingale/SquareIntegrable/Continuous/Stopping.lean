@@ -151,7 +151,8 @@ purely discontinuous. -/
 protected theorem IsPurelyDiscontinuous.stopIndicator (hX : IsPurelyDiscontinuous X 𝓕 P)
     (hτ : IsStoppingTime 𝓕 τ) : IsPurelyDiscontinuous (stopIndicator τ X) 𝓕 P :=
   (hX.stoppedProcess hτ).congr
-    (indist_stopIndicator_stoppedProcess_of_bot_ae_eq_zero hX.ae_bot_eq_zero τ).symm
+    (indist_stopIndicator_stoppedProcess_of_bot_ae_eq_zero
+      (hX.ae_bot_eq_zero.mono fun _ h _ ↦ h)).symm
 
 variable [𝓕.IsComplete P]
 

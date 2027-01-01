@@ -59,7 +59,7 @@ events, with pointwise maps and operations vanishing at `0` (sums, differences, 
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
 (`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
 (`ProbabilityTheory.Indistinguishable.stopIndicator`) and with the stopped process for processes
-vanishing at the initial time
+vanishing at the initial time where `τ = ⊥`
 (`ProbabilityTheory.indist_stopIndicator_stoppedProcess_of_bot_ae_eq_zero`), the bound of its
 extended norm by the supremum of the extended norm of the path before `τ`, and the bound of its norm
 when the norm of `X` is bounded strictly before `τ`
@@ -524,18 +524,19 @@ protected theorem Indistinguishable.stopIndicator {P : Measure Ω} {X Y : ι →
     (h : X ≡ᵐ[P] Y) (τ : Ω → WithTop ι) : stopIndicator τ X ≡ᵐ[P] stopIndicator τ Y := by
   filter_upwards [h] with ω hω t using stopIndicator_apply_congr rfl fun s _ ↦ hω s
 
-/-- If a process `X` almost surely vanishes at the initial time, then `stopIndicator τ X` is
-indistinguishable from the stopped process `X^τ`, for every random time `τ`: they can only differ
-where `τ = ⊥`. -/
+/-- If a process `X` almost surely vanishes at the initial time where `τ = ⊥`, then
+`stopIndicator τ X` is indistinguishable from the stopped process `X^τ`: they can only differ where
+`τ = ⊥`. Here `τ` is any random time. -/
 theorem indist_stopIndicator_stoppedProcess_of_bot_ae_eq_zero {P : Measure Ω} {X : ι → Ω → E}
-    (h : X ⊥ =ᵐ[P] 0) (τ : Ω → WithTop ι) : stopIndicator τ X ≡ᵐ[P] stoppedProcess X τ := by
+    {τ : Ω → WithTop ι} (h : ∀ᵐ ω ∂P, τ ω = ⊥ → X ⊥ ω = 0) :
+    stopIndicator τ X ≡ᵐ[P] stoppedProcess X τ := by
   filter_upwards [h] with ω hω t
   rw [stopIndicator_eq_indicator]
   by_cases hτ : ω ∈ {ω | ⊥ < τ ω}
   · exact Set.indicator_of_mem hτ _
   · have hbot : τ ω = ⊥ := not_bot_lt_iff.1 hτ
     rw [Set.indicator_of_notMem hτ, stoppedProcess_eq_of_ge (hbot.trans_le bot_le), hbot,
-      ← WithTop.coe_bot, WithTop.untopA, WithTop.untopD_coe, hω, Pi.zero_apply]
+      ← WithTop.coe_bot, WithTop.untopA, WithTop.untopD_coe, hω hbot]
 
 /-- A process has a property locally iff, along some localizing sequence `τ n`, every process
 `stopIndicator (τ n) X` has the property. -/
