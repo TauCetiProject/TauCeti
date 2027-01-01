@@ -94,21 +94,6 @@ theorem splitTorus_baseChange_iff_forall_torusGaloisAction_eq_one (K : Type u) [
   refine forall₂_congr fun σ _ ↦ ?_
   rw [torusGaloisAction_eq_one_iff_forall_geometricCharacterGroup]
 
-/-- If the torus of `D` splits over `K`, then its base change is the torus of a chosen split maximal
-torus of the base change of the group to `K`. -/
-theorem exists_splitMaximalTorus_of_splitTorus_baseChange {K : Type u} [Field K] [Algebra k K]
-    [Algebra K (AlgebraicClosure k)] [IsScalarTower k K (AlgebraicClosure k)]
-    (hK : splitTorusCommHopfAlgProperty K (FiniteTypeCommHopfAlgCat.baseChange (K := K)
-      (FiniteTypeCommHopfAlgCat.quotient H D.torus))) :
-    ∃ (r : ℕ) (S : SplitMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H.obj) r),
-      S.definingIdeal = CommHopfAlgCat.baseChangeHopfIdeal (K := K) D.torus :=
-  have : Algebra.IsAlgebraic K (AlgebraicClosure k) := .tower_top (K := k) K
-  ⟨_, HopfIdeal.exists_splitMaximalTorus_of_splitTorus (Ω := AlgebraicClosure k)
-    ((splitTorusCommHopfAlgProperty K).prop_of_iso (ObjectProperty.isoMk _
-      (CommHopfAlgCat.quotientBaseChangeIso (K := K) D.torus).symm) hK)
-    ((HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff _).mpr
-      D.isMaximalTorus_baseChange)⟩
-
 variable [CharZero k] {B : HopfIdeal k H.obj}
 
 /-- **For a torus in a Borel subgroup over `k`, the action on the based root datum is conjugate to
@@ -159,7 +144,8 @@ theorem exists_splitMaximalTorus_iff_forall_galoisAction_eq_one
         (∀ a : K, σ • algebraMap K (AlgebraicClosure k) a = algebraMap K (AlgebraicClosure k) a) →
         D.galoisAction σ = 1 := by
   refine ⟨fun ⟨r, ⟨S⟩⟩ σ hσ ↦ D.galoisAction_eq_one_of_splitMaximalTorus S hσ, fun h ↦ ?_⟩
-  obtain ⟨r, S, -⟩ := D.exists_splitMaximalTorus_of_splitTorus_baseChange <|
+  obtain ⟨r, S, -⟩ := HopfIdeal.exists_splitMaximalTorus_of_splitTorus_baseChange
+    D.isMaximalTorus_baseChange <|
     (D.splitTorus_baseChange_iff_forall_torusGaloisAction_eq_one K).mpr fun σ hσ ↦
       MonoidHom.mem_ker.mp <| D.ker_galoisAction_eq_ker_torusGaloisAction hB hBT ▸
         MonoidHom.mem_ker.mpr (h σ hσ)

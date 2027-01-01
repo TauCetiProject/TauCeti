@@ -48,16 +48,6 @@ namespace torusCommHopfAlgProperty
 
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- A torus is split exactly when its coordinate ring is spanned by its characters. -/
-theorem splitTorusCommHopfAlgProperty_iff_groupLikeSpannedProperty
-    (hH : torusCommHopfAlgProperty k H) :
-    splitTorusCommHopfAlgProperty k H ↔ DiagonalizableGroup.groupLikeSpannedProperty k H := by
-  refine ⟨splitTorusCommHopfAlgProperty.groupLikeSpanned k H, fun hspan ↦ ?_⟩
-  have := (hH.geometricallyReduced k H).isReduced
-  have := (hH.geometricallyConnected k H).connectedSpace
-  exact splitTorusCommHopfAlgProperty.of_groupLikeSetSpan_eq_top H
-    ((DiagonalizableGroup.groupLikeSpannedProperty_iff k H).mp hspan)
-
 /-- **A torus is split exactly when the absolute Galois group acts trivially on its character
 lattice.** This holds over every field. -/
 theorem splitTorusCommHopfAlgProperty_iff_forall_smul_eq (hH : torusCommHopfAlgProperty k H) :

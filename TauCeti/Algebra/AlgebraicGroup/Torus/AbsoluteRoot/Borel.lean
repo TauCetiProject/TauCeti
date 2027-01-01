@@ -76,8 +76,7 @@ private theorem liftBialgHom_characterRestriction_mkQuotient (hBT : B ≤ T)
   have hcomp : (CommHopfAlgCat.mkQuotient H.obj T).hom =
       (CommHopfAlgCat.quotientMapOfLe H.obj hBT).hom.comp
         (CommHopfAlgCat.mkQuotient H.obj B).hom := by
-    rw [CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_mkQuotient, CommHopfAlgCat.hom_ofHom,
-      Bialgebra.Quotient.factorBialgHom_comp_mkBialgHom]
+    rw [← CommHopfAlgCat.hom_comp, CommHopfAlgCat.mkQuotient_comp_quotientMapOfLe]
   rw [Bialgebra.Quotient.liftBialgHom_mk, hcomp, BialgHom.characterRestriction_comp,
     BialgHom.comp_apply, BialgHom.comp_apply, CommHopfAlgCat.coe_ofIso,
     ← CommHopfAlgCat.hom_baseChangeMap]

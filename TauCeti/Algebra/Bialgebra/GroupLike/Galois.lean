@@ -122,13 +122,10 @@ private theorem span_groupLike_eq_top_of_forall_smul_eq_of_isGalois [IsGalois K 
     Submodule.span K (Set.range (GroupLike.val (R := K) (A := K ⊗[k] A))) = ⊤ := by
   let t := Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K A L
   have ht (σ : L ≃ₐ[K] L) (x : L ⊗[K] (K ⊗[k] A)) : t (σ • x) = σ.restrictScalars k • t x := by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
-    | tmul a x =>
-      induction x using TensorProduct.inductionOn with
-      | add x y hx hy =>
-        simp only [TensorProduct.tmul_add, ScalarAut.smul_add_tensor, map_add, hx, hy]
-      | tmul b c => simp [t, Algebra.smul_def]
+    have h := TensorProduct.baseChangeTowerBialgEquiv_symm_map (f := σ.toAlgHom) (x := t x)
+    rw [BialgEquiv.symm_apply_apply, ← AlgEquiv.toAlgHom_restrictScalars,
+      ScalarAut.algebraTensorProductMap_eq_smul, ScalarAut.algebraTensorProductMap_eq_smul] at h
+    rw [← h, BialgEquiv.apply_symm_apply]
   refine span_groupLike_eq_top_of_surjective (K := L) (fun χ ↦ ?_) ?_
   · refine (exists_groupLikeBaseChange_eq_iff_forall_smul_eq χ).mpr fun σ ↦ ?_
     apply t.mapGroupLike.injective

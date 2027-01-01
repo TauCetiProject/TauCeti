@@ -53,16 +53,16 @@ theorem eventually_inertiaSubgroup_le_ker_galoisAction :
   filter_upwards [G.eventually_splitsOverUnramified_adicCompletion] with v hv
   exact fun D ↦ D.inertiaSubgroup_le_ker_galoisAction hv
 
-/-- **At almost all places inertia acts trivially on the dual group.** Let `H` with the pinning `p`
-be a pinned reductive group over `R`, for example the dual group over `ℂ`. For all but finitely many
-finite places `v` of `K`, the following holds: if `W → Γ_{K_v}` is a homomorphism, for example from
-the Weil group of `K_v`, and `W` acts on `H` through it and through the based root datum of
+/-- **At almost all places inertia acts trivially on the dual group.** For all but finitely many
+finite places `v` of `K`, the following holds. Let `H` with the pinning `p` be a pinned reductive
+group over `R`, for example the dual group over `ℂ`. If `W → Γ_{K_v}` is a homomorphism, for example
+from the Weil group of `K_v`, and `W` acts on `H` through it and through the based root datum of
 `G_{K_v}`, then the elements of `W` which map to the inertia subgroup act trivially on `H`. -/
-theorem eventually_comap_inertiaSubgroup_le_ker_pinnedAction_coordinate
-    {R : Type v} [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{v} R}
-    [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} (p : Pinning R H r) :
+theorem eventually_comap_inertiaSubgroup_le_ker_pinnedAction_coordinate :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in Filter.cofinite,
-      ∀ {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
+      ∀ {R : Type v} [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{v} R}
+        [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : Pinning R H r}
+        {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
         (D : AbsoluteRootData (baseChange (K := v.adicCompletion K) G) ι X Y)
         {W : Type*} [Group W] {f : W →* Field.absoluteGaloisGroup (v.adicCompletion K)}
         {N : p.torus.RootModel p.borel D.base.flip}

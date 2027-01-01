@@ -81,8 +81,8 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
   torus is defined over `k` exactly when the Galois action fixes it.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_iff`: the based action of `σ` is the only based
   automorphism that agrees with the action on the characters of the torus up to the Weyl group.
-* `TauCeti.AbsoluteRootData.galoisAction_eq_one_iff`: the based action of `σ` is trivial exactly when
-  `σ` acts on the characters of the torus through the Weyl group.
+* `TauCeti.AbsoluteRootData.galoisAction_eq_one_iff`: the based action of `σ` is trivial exactly
+  when `σ` acts on the characters of the torus through the Weyl group.
 * `TauCeti.AbsoluteRootData.galoisAction_smul_of_mem_corootKer`: the two actions agree on the
   weights killed by every coroot.
 * `TauCeti.AbsoluteRootData.galoisAction_eq_torusGaloisAction`: the two actions agree if the action

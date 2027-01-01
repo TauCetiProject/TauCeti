@@ -36,13 +36,10 @@ Here the point is existentially quantified, and there are two subgroups.
 * `BialgHom.isConjugationEquiv_refl`, `BialgHom.IsConjugationEquiv.symm` and
   `BialgHom.IsConjugationEquiv.trans`: these isomorphisms form a groupoid.
 * `BialgHom.IsConjugationEquiv.comp_right`: homomorphisms of affine groups preserve them.
-<<<<<<< HEAD
 * `BialgHom.exists_domCongrBialgEquiv_comp_eq`: over a base with connected spectrum, two
   parametrizations of one closed diagonalizable subgroup differ by an isomorphism of characters.
-=======
 * `BialgHom.IsConjugationEquiv.exists_conjCocharacter_cocharacter_eq`: they match the cocharacters
   of the two subgroups up to conjugation in `G`.
->>>>>>> origin/main
 * `BialgHom.exists_isConjugationEquiv`: they exist for conjugate closed diagonalizable
   subgroups over a base with connected spectrum.
 * `BialgHom.isConjugationEquiv_self_iff`: for one subgroup they are the Weyl group.
@@ -190,18 +187,17 @@ theorem exists_isConjugationEquiv (hπ : Function.Surjective π) (hρ : Function
     {g : WithConv (H →ₐ[R] R)}
     (h : HopfIdeal.kerOfSurjective π hπ = (HopfIdeal.kerOfSurjective ρ hρ).conjugate g) :
     ∃ u, π.IsConjugationEquiv ρ u := by
-  let e : MonoidAlgebra R X ≃ₐc[R] MonoidAlgebra R Y :=
-    (HopfIdeal.kerLiftBialgEquiv _ hπ).symm.trans <|
-      (HopfIdeal.quotientConjugationEquiv _ _ g h).trans (HopfIdeal.kerLiftBialgEquiv _ hρ)
-  have he (x : H) : e (π x) = ρ (HopfAlgebra.pointConjugationAlgHom g x) := by
-    simp only [e, BialgEquiv.trans_apply, HopfIdeal.kerLiftBialgEquiv_symm_apply,
-      HopfIdeal.quotientConjugationEquiv_mk, HopfIdeal.kerLiftBialgEquiv_apply,
-      HopfIdeal.kerLiftBialgHom_mk]
-  -- The isomorphism `e` of group algebras comes from an isomorphism of groups.
-  obtain ⟨u, hu⟩ := MonoidAlgebra.domCongrBialgEquiv_surjective R e
-  refine ⟨u, g, AlgHom.ext fun x ↦ ?_⟩
-  rw [← MonoidAlgebra.domCongrBialgEquiv_toAlgHom, hu]
-  exact (he x).symm
+  -- The subgroup `g D(Y) g⁻¹` is parametrized by `ρ` followed by conjugation by `g`.
+  have hρ' :
+      Function.Surjective (ρ.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom) := by
+    rw [coe_comp]
+    exact hρ.comp (HopfAlgebra.pointConjugationBialgEquiv_surjective g)
+  obtain ⟨u, hu⟩ := exists_domCongrBialgEquiv_comp_eq hπ hρ' <| h.trans <| HopfIdeal.ext fun x ↦ by
+    rw [HopfIdeal.mem_conjugate, HopfIdeal.mem_kerOfSurjective, HopfIdeal.mem_kerOfSurjective,
+      comp_apply, ← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, coe_toAlgHom]
+  refine ⟨u, isConjugationEquiv_iff.mpr ⟨g, ?_⟩⟩
+  rw [← HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, ← comp_toAlgHom, ← hu, comp_toAlgHom,
+    MonoidAlgebra.domCongrBialgEquiv_toAlgHom]
 
 end Existence
 

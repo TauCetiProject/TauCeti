@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
 public import TauCeti.NumberTheory.LocalField.Unramified.ReductiveGroup
 import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.SplittingField
+import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 
 /-!
 # Inertia acts trivially on the dual group of an unramified group
@@ -80,7 +81,10 @@ theorem isUnramified_torusObj_iff :
 theorem splitsOverUnramified_of_isUnramified_torusObj (hT : D.torusObj.IsUnramified) :
     G.SplitsOverUnramified := by
   obtain ⟨L, hfin, hle, hs⟩ := TorusCommHopfAlgCat.isUnramified_iff.mp hT
-  obtain ⟨r, S, -⟩ := D.exists_splitMaximalTorus_of_splitTorus_baseChange hs
+  -- The torus `D.torusObj` is the quotient by `D.torus` only after unfolding `torusObj`, so `hs`
+  -- has the type expected here by definition.
+  obtain ⟨r, S, -⟩ :=
+    HopfIdeal.exists_splitMaximalTorus_of_splitTorus_baseChange D.isMaximalTorus_baseChange hs
   exact FiniteTypeCommHopfAlgCat.splitsOverUnramified_iff.mpr ⟨L, hfin, hle, r, ⟨S⟩⟩
 
 section Borel

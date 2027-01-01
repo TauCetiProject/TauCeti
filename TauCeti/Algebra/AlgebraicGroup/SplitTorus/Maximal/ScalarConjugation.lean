@@ -32,6 +32,8 @@ action of `σ` on the characters of the torus.
 * `TauCeti.SplitMaximalTorus.scalarConj_one`, `TauCeti.SplitMaximalTorus.scalarConj_mul`: the
   action laws.
 * `TauCeti.SplitMaximalTorus.scalarConj_baseChange`: a parametrized torus defined over `k` is fixed.
+* `TauCeti.SplitMaximalTorus.scalarConj_comapOfIso_baseChange`: a parametrized torus defined over an
+  intermediate ring `K` is fixed by the automorphisms fixing `K`.
 * `TauCeti.SplitMaximalTorus.scalarConj_reindex`, `TauCeti.SplitMaximalTorus.scalarConj_comapOfIso`:
   compatibility with reparametrization and with transport along isomorphisms.
 * `TauCeti.SplitMaximalTorus.exists_scalarConj_eq_reindex_iff`: if `L` has connected prime
@@ -178,6 +180,22 @@ theorem scalarConj_baseChange (T : SplitMaximalTorus k H r) :
   have := IsScalarTower.of_algHom (σ : L →ₐ[k] L)
   rw [scalarConj_eq_comapOfIso_baseChange, baseChange_baseChange, comapOfIso_comapOfIso,
     Iso.symm_self_id, comapOfIso_refl]
+
+/-- A split maximal torus defined over an intermediate ring `K` of `L / k` is fixed by conjugation
+by the automorphisms fixing `K`. Its base change to `L` is regarded as a torus of `G_L`, where `G`
+is defined over `k`. -/
+theorem scalarConj_comapOfIso_baseChange {K : Type u} [CommRing K] [Algebra k K] [Algebra K L]
+    [IsScalarTower k K L] (S : SplitMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H) r)
+    {σ : L ≃ₐ[k] L} (hσ : ∀ a : K, σ (algebraMap K L a) = algebraMap K L a) :
+    ((S.baseChange L).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k L H).symm).scalarConj σ =
+      (S.baseChange L).comapOfIso (CommHopfAlgCat.baseChangeTowerIso k L H).symm := by
+  refine scalarConj_eq_iff.mpr fun h ↦ ?_
+  have hS := hom_comapOfIso_baseChange_coordinateMap_map S (IsScalarTower.toAlgHom k K L)
+    (fun _ ↦ rfl) (1 ⊗ₜ h)
+  rw [Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply] at hS
+  rw [hS]
+  ext
+  simp [hσ]
 
 /-- Conjugation commutes with reparametrization. -/
 theorem scalarConj_reindex (φ : (ULift.{u} (Fin r) →₀ ℤ) ≃+ (ULift.{u} (Fin r) →₀ ℤ)) :
