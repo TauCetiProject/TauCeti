@@ -71,12 +71,11 @@ include h
 would have a pole of order `q - 2` at `Q` and no other pole; but `q - 2` is a gap at `P_∞`, hence at
 `Q`. -/
 private theorem ord_tangent_ne_of_mem_orbit (hq : 3 ≤ p ^ n) {P : Place K F} (hP : P.ord x < 0)
-    {Q : Place K F} (hQ : Q ∈ MulAction.orbit (F ≃ₐ[K] F) P) (hQP : Q ≠ P) {a b : K}
-    (hab : b ^ p ^ n + b = a ^ (p ^ n + 1)) :
+    {Q : Place K F} (hQ : Q ∈ MulAction.orbit (F ≃ₐ[K] F) P) (hQP : Q ≠ P) (a b : K) :
     Q.ord (y - algebraMap K F b - algebraMap K F (a ^ p ^ n) * (x - algebraMap K F a)) ≠
       (p ^ n : ℕ) := by
   obtain ⟨σ, rfl⟩ := MulAction.mem_orbit_iff.mp hQ
-  have hT0 := h.tangent_ne_zero hab
+  have hT0 := h.sub_sub_mul_sub_ne_zero (by omega) a b (a ^ p ^ n)
   set q := p ^ n
   have hF := h.isFunctionField
   have hq1 : 1 < q := by omega
@@ -136,10 +135,9 @@ private theorem pow_pow_sq_eq_self_and_ord_eq_of_mem_orbit (hq : 3 ≤ p ^ n) {P
     simpa only [sub_add_cancel] using
       add_mem (Q.mem_integers_iff.mpr ha.le) (Q.algebraMap_mem_integers a))
   have hQP : Q ≠ P := fun heq ↦ (heq ▸ hxQ).not_gt hP
-  have hab := pow_add_self_eq_pow_succ h.equation ha hb
   have hord := h.ord_tangent_eq hq1 ha hb
-  have hle := h.ord_le_of_ne_zero hq1 hP (h.tangent_ne_zero hab) hQP
-  have hne := h.ord_tangent_ne_of_mem_orbit hq hP hQ hQP hab
+  have hle := h.ord_sub_sub_mul_sub_le hq1 hP (a := a) (b := b) (c := a ^ p ^ n) hQP
+  have hne := h.ord_tangent_ne_of_mem_orbit hq hP hQ hQP a b
   have hm : 0 < Q.ord (x - algebraMap K F a) :=
     (Q.valuation_lt_one_iff_ord_pos (h.transcendental_x.sub_algebraMap_ne_zero a)).mp ha
   have he : 0 ≤ Q.ord (x - algebraMap K F (a ^ (p ^ n) ^ 2)) :=
@@ -219,9 +217,10 @@ private theorem exists_of_mem_orbit (hq : 3 ≤ p ^ n) {P : Place K F} (hP : P.o
 
 /-- **The orbit of the place at infinity is small**: if `q = p ^ n ≥ 3`, where `p` is the
 exponential characteristic of `K`, the orbit of the pole `P_∞` of `x` under the `K`-automorphisms
-of the Hermitian function field `y ^ q + y = x ^ (q + 1)` has at most `q ^ 3 + 1` elements. Every
-place of the orbit other than `P_∞` lies over a distinct point `(a, b)` of the affine curve with
-`a ^ (q ^ 2) = a`. -/
+of the Hermitian function field `y ^ q + y = x ^ (q + 1)` has at most `q ^ 3 + 1` elements. The
+proof uses `pow_pow_sq_eq_self_of_mem_orbit`, and `ord_sub_sub_mul_sub_eq_of_mem_orbit` together
+with `eq_of_ord_sub_sub_mul_sub_eq`, to map the other places of the orbit injectively to points
+`(a, b)` of the affine curve with `a ^ (q ^ 2) = a`. -/
 theorem encard_orbit_le (hq : 3 ≤ p ^ n) {P : Place K F} (hP : P.ord x < 0) :
     (MulAction.orbit (F ≃ₐ[K] F) P).encard ≤ ((p ^ n) ^ 3 + 1 : ℕ) := by
   choose! φ hφS hφa hφb using fun Q (hQ : Q ∈ MulAction.orbit (F ≃ₐ[K] F) P \ {P}) ↦
@@ -231,7 +230,7 @@ theorem encard_orbit_le (hq : 3 ≤ p ^ n) {P : Place K F} (hP : P.ord x < 0) :
     have h₁ := h.ord_sub_sub_mul_sub_eq_of_mem_orbit hq hP hQ₁.1 (hφa Q₁ hQ₁) (hφb Q₁ hQ₁)
     have h₂ := h.ord_sub_sub_mul_sub_eq_of_mem_orbit hq hP hQ₂.1 (hφa Q₂ hQ₂) (hφb Q₂ hQ₂)
     rw [← he] at h₂
-    exact h.eq_of_ord_sub_sub_mul_sub_eq (by omega) hP hQ₁.2 hQ₂.2 h₁ h₂
+    exact h.eq_of_ord_sub_sub_mul_sub_eq (by omega) hP hQ₁.2 hQ₂.2 h₁ (by rw [h₂]; positivity)
   calc (MulAction.orbit (F ≃ₐ[K] F) P).encard
       = (MulAction.orbit (F ≃ₐ[K] F) P \ {P}).encard + 1 :=
         (Set.encard_sdiff_singleton_add_one (MulAction.mem_orbit_self P)).symm
