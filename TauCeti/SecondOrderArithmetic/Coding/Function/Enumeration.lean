@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.SecondOrderArithmetic.Coding.FiniteSet
 public import TauCeti.SecondOrderArithmetic.Coding.Function.Basic
-import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.SecondOrderArithmetic.Coding.Function.PrimRec
 import TauCeti.SecondOrderArithmetic.Subsystems.BoundedComprehension
 import TauCeti.SecondOrderArithmetic.Subsystems.Induction
@@ -38,58 +38,7 @@ open scoped FirstOrder TauCeti.SecondOrder
 
 variable {N : Type w} [L2.Structure N] {M : Model N}
 
-namespace TauCeti.SecondOrder.Model.IsCodedFun
-
-/-- A total coded function increasing at each successor grows by at least the increment
-of its argument, even for nonstandard increments. -/
-theorem add_le_apply_add (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {U : CodedSet M} {p : N → N} (hp : M.IsCodedFun U p) (hU : ∀ x : N, x ∈ U)
-    (hs : ∀ i, L2.lt (p i) (p (L2.add i L2.one))) (i k : N) :
-    L2.le (L2.add (p i) k) (p (L2.add i k)) := by
-  -- Test the lower bound by excluding smaller values from the graph.
-  let φ : BareFormula L2 3 1 := ∼(L2.exLtN (&1 + &2)
-    (.bdMem (L2.pairTerm (&0 + &2) (&3)) 0))
-  refine induction_of_models_sigma0kInd hI φ (.of_isSigma00 (by simp [φ])) ![i, p i]
-    ![hp.graph] (P := fun j => L2.le (L2.add (p i) j) (p (L2.add i j))) ?_ ?_ ?_ k
-  · intro j
-    simp [φ, -not_exists, hp.pair_mem_graph_iff hB hI (hU _), ← L2.not_lt hB hI]
-  · rw [L2.add_zero hB, L2.add_zero hB]
-    exact L2.le_refl _
-  · intro j hj
-    rw [L2.add_add_one hB, L2.add_add_one hB, L2.add_one_le_iff hB hI]
-    exact L2.lt_of_le_of_lt hB hI hj (hs _)
-
-/-- A total coded function increasing at successors dominates the identity. -/
-theorem le_apply_of_lt_succ (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    {U : CodedSet M} {p : N → N} (hp : M.IsCodedFun U p) (hU : ∀ x : N, x ∈ U)
-    (hs : ∀ i, L2.lt (p i) (p (L2.add i L2.one))) (x : N) : L2.le x (p x) := by
-  have h := hp.add_le_apply_add hB hI hU hs L2.zero x
-  rw [L2.zero_add hB hI] at h
-  exact L2.le_trans hB hI (L2.le_add_left hB hI _ _) h
-
-end TauCeti.SecondOrder.Model.IsCodedFun
-
 namespace TauCeti.SecondOrder.CodedSet
-
-/-- Internal infinitude means having elements above every number of the model. A bounded
-initial segment of a nonstandard model can still be infinite as an ambient set. -/
-protected def Infinite (X : CodedSet M) : Prop :=
-  ∀ a : N, ∃ x ∈ X, L2.lt a x
-
-theorem infinite_def (X : CodedSet M) : X.Infinite ↔ ∀ a : N, ∃ x ∈ X, L2.lt a x :=
-  (Iff.rfl)
-
-/-- Internal infinitude is the negation of the bound used in finite-set coding. -/
-theorem infinite_iff_not_bounded (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
-    (X : CodedSet M) : X.Infinite ↔ ¬ Set.Bounded L2.lt (X : Set N) := by
-  rw [infinite_def, Set.not_bounded_iff]
-  constructor
-  · intro h a
-    obtain ⟨x, hx, ha⟩ := h a
-    exact ⟨x, hx, L2.lt_asymm hB hI ha⟩
-  · intro h a
-    obtain ⟨x, hx, ha⟩ := h (L2.add a L2.one)
-    exact ⟨x, hx, (L2.add_one_le_iff hB hI).mp ((L2.not_lt hB hI).mp ha)⟩
 
 /-- The least member of an infinite set strictly above a given number, as a recursion step. -/
 private theorem Infinite.exists_step (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
@@ -101,22 +50,22 @@ private theorem Infinite.exists_step (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0
     intro y
     let θ : BareFormula L2 2 1 := .bdMem (&1) 0 ⊓ L2.ltFormula (&0) (&1)
     exact exists_least_of_models_sigma0kInd hB hI θ (.of_isSigma00 (by simp [θ]))
-      ![y] ![X] (fun _ => by simp [θ, P]) (hX y)
+      ![y] ![X] (fun _ => by simp [θ, P]) (X.infinite_def.mp hX y)
   choose g hg using hex
   let := L2.linearOrder hB hI
   have hmin (y : N) : Minimal (P y) (g y) := minimal_iff_forall_lt.mpr (hg y)
   refine ⟨g, ?_, fun y => ⟨(hg y).1.1, (hg y).1.2, fun x hx hy =>
     (L2.not_lt hB hI).mp ((hmin y).not_lt ⟨hx, hy⟩)⟩⟩
   let φ : BareFormula L2 3 1 :=
-    (.bdMem (&(Fin.last 2)) 0 ⊓ L2.ltFormula (&0) (&(Fin.last 2))) ⊓
-      L2.allLtN (&(Fin.last 2)) (∼(.bdMem (&(Fin.last 3)) 0 ⊓ L2.ltFormula (&0) (&(Fin.last 3))))
-  refine Model.isCodedFun2_of_sigma00_graph hB hI hCA φ (by simp [φ]) Fin.elim0 ![X] ?_
+    .bdMem (&(Fin.last 2)) 0 ⊓ L2.ltFormula (&0) (&(Fin.last 2))
+  refine Model.isCodedFun2_of_sigma00_graph hB hI hCA φ.leastWitness (by simp [φ]) Fin.elim0
+    ![X] ?_
   intro y _ _ _ z
   have heq : Minimal (P y) z ↔ z = g y :=
     minimal_iff_eq (hg y).1 fun _ hx => (hmin y).le hx
   rw [← heq, minimal_iff_forall_lt]
-  simp only [φ, BareFormula.Realize, BoundedFormula.realize_inf, BoundedFormula.realize_bdMem,
-    L2.realize_ltFormula, L2.realize_allLtN, BoundedFormula.realize_not,
+  simp only [φ, BareFormula.Realize, BoundedFormula.realize_leastWitness, Fin.init_snoc,
+    BoundedFormula.realize_inf, BoundedFormula.realize_bdMem, L2.realize_ltFormula,
     FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
   simp only [Fin.snoc_apply_zero, Fin.snoc_zero, Matrix.cons_val_fin_one, P]
   exact Iff.rfl
@@ -160,7 +109,7 @@ theorem infinite_iff_exists_strictMono (hM : M ⊨ RCA0) (X : CodedSet M) :
   constructor
   · intro hX
     obtain ⟨g, hg, hgmin⟩ := hX.exists_step hB hI hCA
-    obtain ⟨x, hx, -⟩ := hX L2.zero
+    obtain ⟨x, hx, -⟩ := X.infinite_def.mp hX L2.zero
     obtain ⟨a, ha, hmin⟩ := exists_least_of_models_sigma0kInd hB hI
       (.bdMem (&0) 0 : BareFormula L2 1 1) (.of_isSigma00 (by simp)) Fin.elim0 ![X]
       (P := fun x => x ∈ X) (fun _ => by simp [Fin.snoc_zero]) ⟨x, hx⟩
@@ -178,7 +127,8 @@ theorem infinite_iff_exists_strictMono (hM : M ⊨ RCA0) (X : CodedSet M) :
     · intro i
       rw [hps]
       exact hgmin _
-  · rintro ⟨p, hp, hmono, hr⟩ a
+  · rintro ⟨p, hp, hmono, hr⟩
+    refine X.infinite_def.mpr fun a => ?_
     have hs (i : N) : L2.lt (p i) (p (L2.add i L2.one)) := hmono (L2.lt_add_one hB i)
     have ha := hp.le_apply_of_lt_succ hB hI (mem_codedUniv hCA) hs a
     refine ⟨p (L2.add a L2.one), ?_, L2.lt_of_le_of_lt hB hI ha (hs a)⟩
@@ -191,7 +141,8 @@ namespace TauCeti.SecondOrderArithmetic
 
 /-- A coded partial function whose domain is the given Σ⁰₁ predicate. Every code in
 the graph is a genuine pair, including when the domain is empty. -/
-private theorem exists_least_witness_pairs (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
+private theorem exists_functional_pairs_of_isSigma0_one
+    (hB : M ⊨ basicAxioms) (hI : M ⊨ sigma0kInd 0)
     (hCA : M ⊨ sigma0kCA 0) {n s : ℕ} (φ : BareFormula L2 (n + 1) s) (hφ : φ.IsSigma0 1)
     (xs : Fin n → N) (Xs : Fin s → CodedSet M) :
     ∃ G : CodedSet M, (∀ p ∈ G, ∃ x u, p = L2.pair x u) ∧
@@ -200,19 +151,15 @@ private theorem exists_least_witness_pairs (hB : M ⊨ basicAxioms) (hI : M ⊨ 
   let := L2.linearOrder hB hI
   -- Retain only the least bound witnessing each solution, to make projection injective.
   let P := fun x u : N => BareFormula.Realize φ.boundExN M (Fin.snoc (Fin.snoc xs x) u) Xs
-  let θ : BareFormula L2 (n + 2) s := φ.boundExN ⊓
-    L2.allLtN (&(Fin.last (n + 1))) (∼(φ.boundExN.insertN (Fin.last (n + 1)).castSucc))
-  have hθ : θ.IsSigma00 := by
-    simp [θ, hφ.isSigma00_boundExN, hφ.isSigma00_boundExN.insertN]
   have hreal (x u : N) :
-      θ.Realize M (Fin.snoc (Fin.snoc xs x) u) Xs ↔ Minimal (P x) u := by
+      BareFormula.Realize φ.boundExN.leastWitness M (Fin.snoc (Fin.snoc xs x) u) Xs ↔
+        Minimal (P x) u := by
     rw [minimal_iff_forall_lt]
-    simp only [θ, P, BareFormula.Realize, BoundedFormula.realize_inf, L2.realize_allLtN,
-      BoundedFormula.realize_not, BoundedFormula.realize_insertN, Fin.removeNth_castSucc_snoc,
-      Fin.removeNth_last, Fin.init_snoc, FirstOrder.Language.Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, Fin.snoc_last]
+    simp only [P, BareFormula.Realize, BoundedFormula.realize_leastWitness, Fin.snoc_last,
+      Fin.init_snoc]
     exact Iff.rfl
-  obtain ⟨G, hG⟩ := L2.exists_codedSet_pair_rel hB hI hCA θ hθ xs Xs hreal
+  obtain ⟨G, hG⟩ := L2.exists_codedSet_pair_rel hB hI hCA φ.boundExN.leastWitness
+    hφ.isSigma00_boundExN.leastWitness xs Xs hreal
   have hpair (x u : N) : L2.pair x u ∈ G ↔ Minimal (P x) u := by
     simp [hG, L2.pair_inj hB hI]
   refine ⟨G, fun p hp => ?_, fun x => ⟨?_, ?_⟩⟩
@@ -238,26 +185,25 @@ theorem exists_codedFun_bijOn_of_isSigma0_one (hB : M ⊨ basicAxioms) (hI : M �
     (xs : Fin n → N) (Xs : Fin s → CodedSet M) :
     ∃ (G : CodedSet M) (f : N → N), M.IsCodedFun G f ∧
       Set.BijOn f G {x | φ.Realize M (Fin.snoc xs x) Xs} ∧ ∀ p ∈ G, L2.le (f p) p := by
-  obtain ⟨G, hpairs, hG⟩ := exists_least_witness_pairs hB hI hCA φ hφ xs Xs
+  obtain ⟨G, hpairs, hG⟩ := exists_functional_pairs_of_isSigma0_one hB hI hCA φ hφ xs Xs
   obtain ⟨f, hf⟩ := L2.exists_apply_pair hB hI (fun x _ => x)
   have hproj (p : N) (hp : p ∈ G) : ∃ u, p = L2.pair (f p) u := by
     obtain ⟨x, u, rfl⟩ := hpairs p hp
     exact ⟨u, by rw [hf]⟩
   refine ⟨G, f, ?_, ⟨?_, ?_, ?_⟩, ?_⟩
-  · let θ : BareFormula L2 2 0 := L2.exLtN (&0 + 1)
-      (&0 =' L2.pairTerm (&(Fin.last 1).castSucc) (&(Fin.last 2)))
-    refine Model.isCodedFun_of_sigma00_graph hB hI hCA θ (by simp [θ]) Fin.elim0 Fin.elim0 ?_
-    intro p hp x
-    simp only [θ, BareFormula.Realize, L2.realize_exLtN, BoundedFormula.realize_equal,
-      L2.realize_pairTerm, L2.realize_add, L2.realize_one, FirstOrder.Language.Term.realize_var,
-      Function.comp_apply, Sum.elim_inr, Fin.snoc_last, Fin.snoc_castSucc, Fin.snoc_apply_zero,
-      Fin.snoc_zero]
-    constructor
-    · rintro ⟨u, -, rfl⟩
-      exact (hf x u).symm
-    · rintro rfl
-      obtain ⟨u, hu⟩ := hproj p hp
-      exact ⟨u, (L2.lt_add_one_iff hB).mpr (hu ▸ L2.right_le_pair hB hI _ _), hu⟩
+  · let U := codedUniv hCA
+    have hfst : M.IsCodedFun2 U U (fun x _ => x) :=
+      (Model.isCodedFun2_of_term hB hI hCA U U
+        (&(Fin.last 0).castSucc : L2.Term (Empty ⊕ Fin 2)) Fin.elim0).congr fun _ _ _ _ => by
+          simp only [FirstOrder.Language.Term.realize_var, Function.comp_apply, Sum.elim_inr,
+            Fin.snoc_castSucc, Fin.snoc_last]
+    have hprod := hfst.isCodedFun_codedProd (L2.codedProd_mem_sets hB hI hCA U U)
+      (F := f) fun x _ u _ => hf x u
+    refine hprod.restrict hB hI hCA ?_
+    intro p hp
+    obtain ⟨x, u, rfl⟩ := hpairs p hp
+    exact (CodedSet.mem_mk _ _).mpr ((Set.pair_mem_codedProd_iff hB hI).mpr
+      ⟨mem_codedUniv hCA x, mem_codedUniv hCA u⟩)
   · intro p hp
     obtain ⟨u, hu⟩ := hproj p hp
     exact (hG _).1.mpr ⟨u, hu ▸ hp⟩
