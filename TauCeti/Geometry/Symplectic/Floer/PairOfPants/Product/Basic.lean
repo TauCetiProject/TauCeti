@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Prescrib
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.CountMatrix
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.FloerPairsOfPants
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Convergence
@@ -46,7 +47,7 @@ one-dimensional family of pairs of pants may leave `B`, so without the bound the
 once-broken pairs of pants below need not be even, and the product need not satisfy the Leibniz
 rule. No result of this file assumes the bound.
 
-* **Ends.** Under the standing assumptions, every smooth finite-energy solution in `B` converges at
+* **Ends.** Under the standing assumptions, every `C¹` finite-energy solution in `B` converges at
   its ends to one-periodic orbits in `B`, so it is a solution with prescribed ends
   (`TauCeti.SymplecticForm.exists_mem_floerPairsOfPantsWithEnds`); read in the positive end charts
   its loops converge to the corresponding orbits of the end Hamiltonians, with their actions
@@ -359,7 +360,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 on `S = ℂ ∖ {0, 1}` which beyond the height `T₀` of each end `r` are `(H_r(t) dt, J_r)`, for a
 one-periodic `H_r`, with `J` tamed by `ω` on the compact set `B`. Let the suspended vector fields of
 the positive end Hamiltonians `H'_r` be globally Lipschitz, and let their one-periodic orbits in `B`
-be nondegenerate. Then a smooth finite-energy solution in `B` is a Floer pair of pants with
+be nondegenerate. Then a `C¹` finite-energy solution in `B` is a Floer pair of pants with
 prescribed ends, for some one-periodic orbits of the `H_r` in `B`. -/
 theorem exists_mem_floerPairsOfPantsWithEnds
     (hKH : ∀ r w x, T₀ ≤ r.endSign * (r.endCoord w).re →
@@ -381,7 +382,7 @@ theorem exists_mem_floerPairsOfPantsWithEnds
       (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
       (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
         (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
-    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ (⊤ : ℕ∞) u thricePuncturedSphereReal)
+    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
     (huB : MapsTo u thricePuncturedSphereReal B)
     (huF : ∀ z ∈ thricePuncturedSphereReal, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J z (u z)) (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
@@ -391,6 +392,11 @@ theorem exists_mem_floerPairsOfPantsWithEnds
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) :
     ∃ x : ∀ r, ω.periodicOrbitsIn (H r) B,
       u ∈ ω.floerPairsOfPantsWithEnds K J positiveEndChart x := by
+  -- By elliptic regularity the solution is as smooth as the data.
+  have hu' : ContDiffOn ℝ (⊤ : ℕ∞) u thricePuncturedSphereReal :=
+    ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv isOpen_thricePuncturedSphereReal
+      (isOpen_thricePuncturedSphereReal.prod isOpen_univ) hJ hKs hKt
+      (fun _ hz ↦ ⟨hz, mem_univ _⟩) hu huF
   -- Read in the positive end chart, each end converges to an orbit of the end Hamiltonian.
   have h (r : Puncture) : ∃ y : ω.periodicOrbitsIn (positiveEndHamiltonian H r) B,
       TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) y.val atTop ∧
@@ -403,11 +409,11 @@ theorem exists_mem_floerPairsOfPantsWithEnds
         isOpen_univ ((contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ
           (hJe r)).of_le (by simp)).contDiffOn hB (subset_univ _)
         (forall_apply_of_forall_positiveEndChart_eq _ hJt (hJe r)) (hJe r) (hL r) (hnd r)
-        (hu.of_le (by simp)) huB huF huE
+        (hu'.of_le (by simp)) huB huF huE
     exact ⟨⟨y, mem_periodicOrbitsIn.2 ⟨hyp, hy, hyB⟩⟩, huy, hAuy⟩
   choose y huy hAuy using h
   refine ⟨fun r ↦ (positiveEndOrbitEquiv r).symm (y r), mem_floerPairsOfPantsWithEnds.2
-    ⟨hu.of_le (by simp), huB, huF, huE, fun r ↦ ⟨?_, ?_⟩⟩⟩
+    ⟨hu, huB, huF, huE, fun r ↦ ⟨?_, ?_⟩⟩⟩
   · simpa only [coe_positiveEndOrbitEquiv_symm_apply, endSign_mul_endSign_mul] using hAuy r
   · simpa only [coe_positiveEndOrbitEquiv_symm_apply, endSign_mul_endSign_mul] using huy r
 

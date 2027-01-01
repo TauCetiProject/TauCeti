@@ -12,11 +12,11 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 /-!
 # Attaching a long continuation cylinder to an end of the pair of pants
 
-Let `(K, J)` be Floer data on the pair of pants `S = ℂ ∖ {0, 1}` that are cylindrical at the end
+Let `(K, J)` be Floer data on the pair of pants `Σ = ℂ ∖ {0, 1}` that are cylindrical at the end
 `q`: in the positive end coordinates `(s, t)` of `q` (`TauCeti.Floer.positiveEndCoord`) they are
 `G'(t, x) dt` and `J_q(t, x)` for `s ≥ T₀`. Let `(H, J')` be a homotopy of Floer data on the
 cylinder `ℝ × ℝ/ℤ`, constant in `s` for `|s| ≥ S`, that starts at `(G', J_q)`. For large `R` the
-data on `S` that are `(K, J)` below the height `R` on the end `q`, and `(H, J')` translated by `2R`
+data on `Σ` that are `(K, J)` below the height `R` on the end `q`, and `(H, J')` translated by `2R`
 above it, are smooth. Between the heights `T₀` and `2R - S` they are `(G' dt, J_q)`, a neck whose
 length tends to infinity with `R`. The product on Floer homology defined with these data is compared
 with the composition of the product for `(K, J)` and the continuation map of `(H, J')`.
@@ -28,9 +28,9 @@ perturbation and the homotopy is `TauCeti.Floer.continuationHomotopy`
 
 ## Main definitions
 
-* `TauCeti.Floer.endConcat`: the family on `S` that is `D₁` below the height `R` on the end `q` and
+* `TauCeti.Floer.endConcat`: the family on `Σ` that is `D₁` below the height `R` on the end `q` and
   the translate by `2R` of the family `D₂` on the cylinder above it.
-* `TauCeti.Floer.endConcatPerturbation`: the same for a perturbation one-form on `S` and a one-form
+* `TauCeti.Floer.endConcatPerturbation`: the same for a perturbation one-form on `Σ` and a one-form
   `D(s, t, x) dt` on the cylinder.
 
 ## Main results
@@ -42,6 +42,9 @@ perturbation and the homotopy is `TauCeti.Floer.continuationHomotopy`
 * `TauCeti.Floer.endConcat_positiveEndChart_of_le`,
   `TauCeti.Floer.endConcatPerturbation_eq_smul_endAngularForm_of_le`: the concatenated data are
   cylindrical on every end, with the end data of the homotopy at `q`.
+* `TauCeti.Floer.endConcat_stationary`,
+  `TauCeti.Floer.endConcatPerturbation_positiveEndHamiltonian`: attaching the stationary cylinder of
+  the end datum changes nothing.
 * `TauCeti.Floer.pairOfPantsContinuationPerturbation_update_eq_endConcatPerturbation`: the
   pair-of-pants perturbation with a continuation neck at the height `2R` of one end is a
   concatenation.
@@ -51,10 +54,11 @@ perturbation and the homotopy is `TauCeti.Floer.continuationHomotopy`
   smooth.
 * `TauCeti.Floer.perturbationPullback_endConcatPerturbation_stdComplexLineReal` and
   `TauCeti.Floer.perturbationPullback_endConcatPerturbation_stdComplexLineImag`: in the end chart
-  translated by `2R` the perturbation is `D dt`.
+  translated by `2R`, above the height `T₀` of the end, the perturbation is `D dt`.
 * `TauCeti.SymplecticForm.hamiltonianCurvature_endConcatPerturbation_of_lt_sub` and
   `TauCeti.SymplecticForm.det_mul_hamiltonianCurvature_endConcatPerturbation`: its curvature is
-  that of `K` below the height `2R - S`, and `∂_s D` in the translated end chart.
+  that of `K` below the height `2R - S`, and `∂_s D` in the translated end chart above the height
+  `T₀` of the end.
 
 ## References
 
@@ -134,6 +138,19 @@ theorem endConcat_of_le_sub (h₁ : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → D₁ 
     rw [endConcat_of_le h, h₂ _ (by simp only [Prod.fst_sub]; linarith), Prod.snd_sub, sub_zero,
       ← h₁ _ hT.le, positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord h0]
 
+/-- **Attaching a stationary cylinder changes nothing.** If `D₁` is the end datum `D` beyond the
+height `T₀` of the end `q`, its concatenation with the cylinder of this end datum is `D₁`. -/
+theorem endConcat_stationary (h₁ : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → D₁ (positiveEndChart q ζ) = D ζ.2)
+    (hR : max T₀ 0 < R) : endConcat q D₁ (fun ζ ↦ D ζ.2) R = D₁ :=
+  funext fun z ↦ endConcat_of_le_sub (S := 2 * R - (positiveEndCoord q z).1) h₁ (fun _ _ ↦ rfl) hR
+    (by linarith)
+
+/-- The concatenation of two constant families with the same value is constant. -/
+@[simp]
+theorem endConcat_const (q : Puncture) (c : X) (R : ℝ) :
+    endConcat q (fun _ ↦ c) (fun _ ↦ c) R = fun _ ↦ c :=
+  funext fun _ ↦ ite_self c
+
 /-- If `D₁` is the end datum `D` beyond the height `T₀` and `D₂` starts at `D`, the concatenation is
 the translate of `D₂` beyond every height `T ≥ T₀` with `T > 0`. -/
 theorem endConcat_eq_comp_positiveEndCoord
@@ -158,7 +175,8 @@ private theorem apply_positiveEndCoord_positiveEndChart_add_sub
   simpa using h
 
 /-- **The concatenation in the translated end chart.** In the positive end chart of `q`, translated
-by `2R`, the concatenation is the family `D₂` on the cylinder. -/
+by `2R`, the concatenation is the family `D₂` on the cylinder, at the heights `s` with
+`s + 2R > max T₀ 0`. -/
 theorem endConcat_positiveEndChart_add
     (h₁ : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → D₁ (positiveEndChart q ζ) = D ζ.2)
     (h₂ : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D₂ ζ = D ζ.2) (hper : ∀ s t, D₂ (s, t + 1) = D₂ (s, t))
@@ -204,6 +222,21 @@ theorem endConcatPerturbation_of_le (hw : R ≤ q.endSign * (q.endCoord w).re) (
         q.endAngularForm w :=
   ite_eq_right hw.not_gt
 
+/-- The longitudinal positive end coordinate of `w`, shifted by `a`, is `±Re(endCoord w) - a`. -/
+private theorem fst_positiveEndCoord_sub (w : ℂ) (a : ℝ) :
+    (positiveEndCoord q (Complex.equivRealProdCLM w) - (a, 0)).1 =
+      q.endSign * (q.endCoord w).re - a := by
+  simp only [Prod.fst_sub, fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The end Hamiltonian of `H_q`, read at the positive end coordinates of `w` shifted in `s` and
+multiplied by the sign of the end, is `H_q` at the angular coordinate of `w`. -/
+private theorem endSign_mul_positiveEndHamiltonian_positiveEndCoord_sub (w : ℂ) (a : ℝ) (x : X) :
+    q.endSign * positiveEndHamiltonian G q
+        (positiveEndCoord q (Complex.equivRealProdCLM w) - (a, 0)).2 x =
+      G q (q.endCoord w).im x := by
+  rw [positiveEndHamiltonian_apply, Prod.snd_sub, sub_zero, snd_positiveEndCoord,
+    ContinuousLinearEquiv.symm_apply_apply, endSign_mul_endSign_mul, endSign_mul_endSign_mul]
+
 /-- On the heights where `K` is the end datum `G_q(t) dt` and the one-form on the cylinder has not
 left the datum at which it starts, the two one-forms that are concatenated agree. -/
 private theorem smul_endAngularForm_eq (hK : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -213,10 +246,8 @@ private theorem smul_endAngularForm_eq (hK : ∀ w x, T₀ ≤ q.endSign * (q.en
     (x : X) :
     (q.endSign * E (positiveEndCoord q (Complex.equivRealProdCLM w) - (2 * R, 0)) x) •
       q.endAngularForm w = K w x := by
-  rw [hE _ (by simp only [Prod.fst_sub, fst_positiveEndCoord,
-      ContinuousLinearEquiv.symm_apply_apply]; linarith), hK w x hT, positiveEndHamiltonian_apply,
-    Prod.snd_sub, sub_zero, snd_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply,
-    endSign_mul_endSign_mul, endSign_mul_endSign_mul]
+  rw [hE _ (by rw [fst_positiveEndCoord_sub]; linarith), hK w x hT,
+    endSign_mul_positiveEndHamiltonian_positiveEndCoord_sub]
 
 /-- If `K` is the end datum `G_q(t) dt` beyond the height `T₀` and the one-form on the cylinder
 starts at this datum, the concatenation is `K` up to the height `2R - S`. -/
@@ -267,10 +298,9 @@ theorem endConcatPerturbation_eq_smul_endAngularForm_of_le
     endConcatPerturbation q K E R w x = H r (r.endCoord w).im x • r.endAngularForm w := by
   obtain ⟨hT, hw⟩ := max_le_iff.1 hw
   obtain rfl | hr := eq_or_ne r q
-  · rw [endConcatPerturbation_of_le (by linarith), hE _ (by simp only [Prod.fst_sub,
-        fst_positiveEndCoord, ContinuousLinearEquiv.symm_apply_apply]; linarith),
-      positiveEndHamiltonian_apply, Prod.snd_sub, sub_zero, snd_positiveEndCoord,
-      ContinuousLinearEquiv.symm_apply_apply, endSign_mul_endSign_mul, endSign_mul_endSign_mul]
+  · rw [endConcatPerturbation_of_le (by linarith),
+      hE _ (by rw [fst_positiveEndCoord_sub]; linarith),
+      endSign_mul_positiveEndHamiltonian_positiveEndCoord_sub]
   · have h := endSign_mul_re_endCoord_nonpos hr (w := w) (by linarith)
     rw [endConcatPerturbation_of_lt (h.trans_lt hR), hK r w x hT, hGH r hr]
 
@@ -310,7 +340,7 @@ variable (hK : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
 include hK hE hper hS hζ
 
 /-- **The concatenated perturbation in the translated end chart** is the one-form `E(s, t, x) dt` on
-the cylinder. -/
+the cylinder, at the heights `s` with `s + 2R ≥ T₀`. -/
 theorem perturbationPullback_endConcatPerturbation (v : ℝ × ℝ) (x : X) :
     perturbationPullback (fun ζ ↦ positiveEndChart q (ζ + (2 * R, 0)))
         (fun z x ↦ endConcatPerturbation q K E R (Complex.equivRealProdCLM.symm z) x 1)
@@ -321,7 +351,8 @@ theorem perturbationPullback_endConcatPerturbation (v : ℝ × ℝ) (x : X) :
   rw [endConcatPerturbation_eq_smul_endAngularForm hK hE hS (by simpa using hζ),
     ContinuousLinearEquiv.apply_symm_apply, apply_positiveEndCoord_positiveEndChart_add_sub hper]
 
-/-- The `ds` component of the concatenated perturbation vanishes in the translated end chart. -/
+/-- The `ds` component of the concatenated perturbation vanishes in the translated end chart, at the
+heights `s` with `s + 2R ≥ T₀`. -/
 theorem perturbationPullback_endConcatPerturbation_stdComplexLineReal :
     perturbationPullback (fun ζ ↦ positiveEndChart q (ζ + (2 * R, 0)))
         (fun z x ↦ endConcatPerturbation q K E R (Complex.equivRealProdCLM.symm z) x 1)
@@ -331,7 +362,7 @@ theorem perturbationPullback_endConcatPerturbation_stdComplexLineReal :
   rw [perturbationPullback_endConcatPerturbation hK hE hper hS hζ, stdComplexLineReal_eq, mul_zero]
 
 /-- The `dt` component of the concatenated perturbation in the translated end chart is the family
-`E` on the cylinder. -/
+`E` on the cylinder, at the heights `s` with `s + 2R ≥ T₀`. -/
 theorem perturbationPullback_endConcatPerturbation_stdComplexLineImag :
     perturbationPullback (fun ζ ↦ positiveEndChart q (ζ + (2 * R, 0)))
         (fun z x ↦ endConcatPerturbation q K E R (Complex.equivRealProdCLM.symm z) x 1)
@@ -489,30 +520,28 @@ theorem hamiltonianCurvature_endConcatPerturbation_of_lt_sub (ω : SymplecticFor
     (h.mono fun w hw ↦ by simp only [hw])
 
 /-- **The curvature of the concatenated perturbation on the cylinder.** In the positive end chart
-translated by `2R` the curvature of the concatenated perturbation, multiplied by the Jacobian
-determinant of the chart, is `∂_s D`. -/
+translated by `2R`, at the heights `s` with `s + 2R > T₀`, the curvature of the concatenated
+perturbation, multiplied by the Jacobian determinant of the chart, is `∂_s D`. -/
 theorem det_mul_hamiltonianCurvature_endConcatPerturbation (ω : SymplecticForm V)
-    (hKd : ∀ z ∈ thricePuncturedSphereReal, ∀ x v, DifferentiableAt ℝ
-      (fun z ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x v) z)
     (hK : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = G q (q.endCoord w).im x • q.endAngularForm w)
     (hD : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -S → D ζ = positiveEndHamiltonian G q ζ.2)
     (hper : ∀ s t, D (s, t + 1) = D (s, t)) (hS : S ≤ R) {ζ : ℝ × ℝ}
-    (hζ : max T₀ 0 < ζ.1 + 2 * R) (x : V) :
+    (hζ : T₀ < ζ.1 + 2 * R) (x : V)
+    (hKd : ∀ v, DifferentiableAt ℝ
+      (fun z ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x v)
+      (positiveEndChart q (ζ + (2 * R, 0)))) :
     (fderiv ℝ (fun ζ ↦ positiveEndChart q (ζ + (2 * R, 0))) ζ).det * ω.hamiltonianCurvature
         (fun z x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x Complex.I)
         (positiveEndChart q (ζ + (2 * R, 0))) x =
       fderiv ℝ (fun ζ ↦ D ζ x) ζ stdComplexLineReal := by
-  obtain ⟨hT, h0⟩ := max_lt_iff.1 hζ
-  have hmem : positiveEndChart q (ζ + (2 * R, 0)) ∈ thricePuncturedSphereReal :=
-    positiveEndChart_mem_thricePuncturedSphereReal (by simpa using h0)
   have hev : ∀ᶠ ξ : ℝ × ℝ in 𝓝 ζ, T₀ < ξ.1 + 2 * R :=
-    (show Continuous fun ξ : ℝ × ℝ ↦ ξ.1 + 2 * R by fun_prop).continuousAt.eventually_const_lt hT
+    (show Continuous fun ξ : ℝ × ℝ ↦ ξ.1 + 2 * R by fun_prop).continuousAt.eventually_const_lt hζ
   rw [← ω.hamiltonianCurvature_perturbationPullback
     (φ := fun ζ ↦ positiveEndChart q (ζ + (2 * R, 0)))
     (((contDiff_positiveEndChart q 2).comp (contDiff_id.add contDiff_const)).contDiffAt)
-    (hKd _ hmem x 1) (hKd _ hmem x Complex.I), ω.hamiltonianCurvature_congr_of_eventuallyEq
+    (hKd 1) (hKd Complex.I), ω.hamiltonianCurvature_congr_of_eventuallyEq
       (hev.mono fun ξ hξ ↦ perturbationPullback_endConcatPerturbation_stdComplexLineReal hK hD hper
         hS hξ.le)
       (hev.mono fun ξ hξ ↦ perturbationPullback_endConcatPerturbation_stdComplexLineImag hK hD hper

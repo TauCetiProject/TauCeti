@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Exhaustion
-import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -26,10 +25,9 @@ translates of Floer necks, and long cylinders inside other Floer solutions.
 
 ## Main results
 
-* `TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_le_natCast_mul_of_periodicOn`: the energy
-  over `k` periods is at most `k` times that over one period.
 * `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformly_mem_floerCylinderSet`: solutions
-  over longer and longer windows subconverge to a Floer cylinder.
+  over longer and longer windows subconverge to a Floer cylinder. The energy over the squares is
+  bounded by `TauCeti.SymplecticForm.setLIntegral_floerEnergyDensity_le_natCast_mul_of_periodicOn`.
 
 ## References
 
@@ -45,51 +43,6 @@ open Filter Function MeasureTheory Set
 open scoped Topology ENNReal
 
 namespace TauCeti.SymplecticForm
-
-section NormedSpace
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  {ω : SymplecticForm V} {Ks Kt : ℝ × ℝ → V → ℝ} {E : ℝ}
-
-/-- **The energy over several periods.** Let `K_s` and `K_t` have period one in `t`, and let `u`
-have period one in `t` over `S × ℝ`, for an open set `S`. If the energy of `u` over `S × [0, 1]` is
-at most `E`, then its energy over `S × [-k, k)` is at most `2kE`. -/
-theorem setLIntegral_floerEnergyDensity_le_natCast_mul_of_periodicOn
-    (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    {S : Set ℝ} (hS : IsOpen S) {u : ℝ × ℝ → V} (hu : ∀ s ∈ S, ∀ t, u (s, t + 1) = u (s, t))
-    (hE : ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
-      ENNReal.ofReal E) (k : ℕ) :
-    ∫⁻ z in S ×ˢ Ico (-(k : ℝ)) k, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
-      ENNReal.ofReal ((2 * k : ℕ) * E) := by
-  classical
-  have ho : IsOpen (S ×ˢ (univ : Set ℝ)) := hS.prod isOpen_univ
-  -- Extended by a constant, the map is periodic on the plane.
-  set v : ℝ × ℝ → V := (S ×ˢ (univ : Set ℝ)).piecewise u 0
-  have hv (z : ℝ × ℝ) (hz : z ∈ S ×ˢ (univ : Set ℝ)) : v =ᶠ[𝓝 z] u :=
-    eventuallyEq_of_mem (ho.mem_nhds hz) fun w hw ↦ piecewise_eq_of_mem _ _ _ hw
-  have hvper : Periodic v ((0 : ℝ), (1 : ℝ)) := by
-    rintro ⟨s, t⟩
-    by_cases hs : s ∈ S
-    · simpa [v, piecewise, hs] using hu s hs t
-    · simp [v, hs]
-  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z))
-      ((0 : ℝ), (1 : ℝ)) := fun z ↦ congrArg ENNReal.ofReal
-    (ω.periodic_floerEnergyDensity (fun ⟨s, t⟩ ↦ by simpa using hKs s t)
-      (fun ⟨s, t⟩ ↦ by simpa using hKt s t) hvper z)
-  have heq (T : Set ℝ) (hT : MeasurableSet T) :
-      ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) =
-        ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z) :=
-    setLIntegral_congr_fun (hS.measurableSet.prod hT) fun z hz ↦ by
-      rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hv z ⟨hz.1, mem_univ _⟩)]
-  rw [heq _ measurableSet_Ico, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast]
-  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS.measurableSet (n := -k)
-    (k := 2 * k) fun t ht ↦ ⟨by simpa using ht.1, ?_⟩).trans ?_
-  · push_cast
-    linarith [ht.2]
-  · rw [← heq _ measurableSet_Icc]
-    gcongr
-
-end NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
@@ -136,9 +89,9 @@ theorem exists_subseq_tendstoLocallyUniformly_mem_floerCylinderSet
       (fun j ↦ (hw j).mono fun n h ↦ h.2.2.1.mono_left (hUw j))
       (fun j ↦ (hw j).mono fun n h z hz ↦ h.2.2.2.1 z (hUw j hz))
       (E := fun j ↦ (2 * j : ℕ) * E) fun j ↦ (hw j).mono fun n h ↦
-        (lintegral_mono_set (prod_mono subset_rfl Ioo_subset_Ico_self)).trans
-          (setLIntegral_floerEnergyDensity_le_natCast_mul_of_periodicOn hKsper hKtper isOpen_Ioo
-            h.2.1 h.2.2.2.2 j)
+        setLIntegral_floerEnergyDensity_le_natCast_mul_of_periodicOn hKsper hKtper isOpen_Ioo
+          h.2.1 h.2.2.2.2 (n := -j) fun t ht ↦
+            ⟨by simpa using ht.1.le, by push_cast; linarith [ht.2]⟩
   rw [hU] at hv hvB hvF hvE hconv hdconv
   rw [tendstoLocallyUniformlyOn_univ] at hconv hdconv
   refine ⟨φ, hφ, v, mem_floerCylinderSet.2 ⟨contDiffOn_univ.1 hv, fun s t ↦ ?_,

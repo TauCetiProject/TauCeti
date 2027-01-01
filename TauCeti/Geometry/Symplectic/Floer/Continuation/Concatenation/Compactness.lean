@@ -338,22 +338,14 @@ theorem exists_subseq_tendstoLocallyUniformly_of_mem_connectingCylinderSet_conca
   obtain ⟨φ, hφ, u, hu, v, hv, hwu, hdwu, hwv, hdwv⟩ :=
     exists_subseq_tendstoLocallyUniformly_of_mem_floerCylinderSet_concatHomotopy hcyl₁ hcyl₂ hH₁ hH₂
       hJ₁ hJ₂ hH₁per hH₂per hB hJ₁t hJ₂t hR' fun n ↦ hE _ (hRN n) (hw (n + N))
-  obtain ⟨x', hx'p, hx', hx'B, hux'⟩ :=
-    exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet
-      hcyl₁ contDiff_const hH₁ hJ₁ (fun _ _ ↦ rfl) hH₁per hJ₁per hB hJ₁t hLm hndm hu
-  obtain ⟨y, hyp, hy, hyB, huy⟩ := exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet
-    hcyl₁ contDiff_const hH₁ hJ₁ (fun _ _ ↦ rfl) hH₁per hJ₁per hB hJ₁t hL hnd hu
-  obtain ⟨y', hy'p, hy', hy'B, hvy'⟩ :=
-    exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet
-      hcyl₂ contDiff_const hH₂ hJ₂ (fun _ _ ↦ rfl) hH₂per hJ₂per hB hJ₂t hL hnd hv
-  obtain ⟨z', hz'p, hz', hz'B, hvz'⟩ :=
-    exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet
-      hcyl₂ contDiff_const hH₂ hJ₂ (fun _ _ ↦ rfl) hH₂per hJ₂per hB hJ₂t hLp hndp hv
-  exact ⟨fun n ↦ φ n + N, fun _ _ h ↦ Nat.add_lt_add_right (hφ h) N,
-    ⟨x', mem_periodicOrbitsIn.2 ⟨hx'p, hx', hx'B⟩⟩, ⟨y, mem_periodicOrbitsIn.2 ⟨hyp, hy, hyB⟩⟩,
-    ⟨y', mem_periodicOrbitsIn.2 ⟨hy'p, hy', hy'B⟩⟩, ⟨z', mem_periodicOrbitsIn.2 ⟨hz'p, hz', hz'B⟩⟩,
-    u, mem_connectingCylinderSet.2 ⟨⟨E, hu⟩, hux', huy⟩,
-    v, mem_connectingCylinderSet.2 ⟨⟨E, hv⟩, hvy', hvz'⟩, ⟨hwu, hdwu, hwv, hdwv⟩,
+  obtain ⟨x', y, hu'⟩ := exists_mem_connectingCylinderSet hcyl₁ contDiff_const hH₁ hJ₁
+    (fun _ _ ↦ rfl) hH₁per hJ₁per hB hJ₁t hLm hndm hL hnd hu
+  obtain ⟨y', z', hv'⟩ := exists_mem_connectingCylinderSet hcyl₂ contDiff_const hH₂ hJ₂
+    (fun _ _ ↦ rfl) hH₂per hJ₂per hB hJ₂t hL hnd hLp hndp hv
+  obtain ⟨-, hux', huy⟩ := mem_connectingCylinderSet.1 hu'
+  obtain ⟨-, hvy', hvz'⟩ := mem_connectingCylinderSet.1 hv'
+  exact ⟨fun n ↦ φ n + N, fun _ _ h ↦ Nat.add_lt_add_right (hφ h) N, x', y, y', z', u, hu', v, hv',
+    ⟨hwu, hdwu, hwv, hdwv⟩,
     reflTransGen_of_mem_floerCylinderSet_concatHomotopy hcyl₁ hcyl₂ hH₁ hH₂ hJ₁ hJ₂ hH₁per hH₂per hB
       hJ₁t hJ₂t hJ₁per hJ₂per hLm hL hLp hndm hnd hndp (hR'.comp hφ.tendsto_atTop) (fun n ↦ hRN _)
       (fun n ↦ hE _ (hRN _) (hw _)) (fun n ↦ (mem_connectingCylinderSet.1 (hw _)).2.1)

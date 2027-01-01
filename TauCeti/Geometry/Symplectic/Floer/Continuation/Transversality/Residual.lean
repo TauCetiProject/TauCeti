@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Analysis.Fredholm.LevelSet.GlobalParametric
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.Decay
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Connecting.ExponentIndependence
@@ -309,13 +308,8 @@ theorem mem_residual_setOf_forall_surjective_floerSobolevOperator_perturbHomotop
   -- Every Floer cylinder in `B` runs between two of these orbits.
   obtain ⟨hH', hcyl'⟩ := hcyl.contDiff_and_isCylindricalNearEnds_perturbHomotopy le_top hH hC
     (supportedInCarrierMap ((ℝ × ℝ) × F) ℝ ⊤ C h)
-  obtain ⟨x, hx₁, hx₂, hx₃, hxu⟩ := exists_periodic_tendstoUniformly_atBot_of_mem_floerCylinderSet
-    hcyl' contDiff_const hH' hJ (fun _ _ ↦ rfl) (perturbHomotopy_add_one hHper) hJper hB hJt hLm
-    hndm hu
-  obtain ⟨y, hy₁, hy₂, hy₃, hyu⟩ := exists_periodic_tendstoUniformly_atTop_of_mem_floerCylinderSet
-    hcyl' contDiff_const hH' hJ (fun _ _ ↦ rfl) (perturbHomotopy_add_one hHper) hJper hB hJt hLp
-    hndp hu
-  exact hh x (mem_periodicOrbitsIn.2 ⟨hx₁, hx₂, hx₃⟩) y (mem_periodicOrbitsIn.2 ⟨hy₁, hy₂, hy₃⟩) u
-    (mem_connectingCylinderSet.2 ⟨⟨E, hu⟩, hxu, hyu⟩)
+  obtain ⟨x, y, hxy⟩ := exists_mem_connectingCylinderSet hcyl' contDiff_const hH' hJ (fun _ _ ↦ rfl)
+    (perturbHomotopy_add_one hHper) hJper hB hJt hLm hndm hLp hndp hu
+  exact hh x x.property y y.property u hxy
 
 end TauCeti.SymplecticForm

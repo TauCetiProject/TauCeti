@@ -204,33 +204,65 @@ theorem apply_eq_apply_zero_of_mem_floerCylinderSet_zero (hKt : ContDiff ℝ 1 (
     (le_antisymm ((setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu).trans_eq
       ENNReal.ofReal_zero) zero_le) s t
 
+/-- **The energy over several periods.** Let `K_s` and `K_t` have period one in `t`, and let `u`
+have period one in `t` over `S × ℝ`, for an open set `S`. If the energy of `u` over `S × [0, 1]` is
+at most `E`, then its energy over `S × T`, where `T` lies in `k` consecutive periods `[n, n + k)`,
+is at most `k E`. -/
+theorem setLIntegral_floerEnergyDensity_le_natCast_mul_of_periodicOn
+    (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    {S : Set ℝ} (hS : IsOpen S) (hu : ∀ s ∈ S, ∀ t, u (s, t + 1) = u (s, t))
+    (hE : ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
+      ENNReal.ofReal E) {T : Set ℝ} {n : ℤ} {k : ℕ} (hT : T ⊆ Ico (n : ℝ) (n + k)) :
+    ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
+      ENNReal.ofReal (k * E) := by
+  classical
+  have ho : IsOpen (S ×ˢ (univ : Set ℝ)) := hS.prod isOpen_univ
+  -- Extended by a constant, the map is periodic on the plane.
+  set v : ℝ × ℝ → V := (S ×ˢ (univ : Set ℝ)).piecewise u 0
+  have hv (z : ℝ × ℝ) (hz : z ∈ S ×ˢ (univ : Set ℝ)) : v =ᶠ[𝓝 z] u :=
+    eventuallyEq_of_mem (ho.mem_nhds hz) fun w hw ↦ piecewise_eq_of_mem _ _ _ hw
+  have hvper : Periodic v ((0 : ℝ), (1 : ℝ)) := by
+    rintro ⟨s, t⟩
+    by_cases hs : s ∈ S
+    · simpa [v, piecewise, hs] using hu s hs t
+    · simp [v, hs]
+  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z))
+      ((0 : ℝ), (1 : ℝ)) := fun z ↦ congrArg ENNReal.ofReal
+    (ω.periodic_floerEnergyDensity (fun ⟨s, t⟩ ↦ by simpa using hKs s t)
+      (fun ⟨s, t⟩ ↦ by simpa using hKt s t) hvper z)
+  have heq (T : Set ℝ) (hT : MeasurableSet T) :
+      ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) =
+        ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt v z) :=
+    setLIntegral_congr_fun (hS.measurableSet.prod hT) fun z hz ↦ by
+      rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hv z ⟨hz.1, mem_univ _⟩)]
+  refine (lintegral_mono_set (prod_mono subset_rfl hT)).trans ?_
+  rw [heq _ measurableSet_Ico, ENNReal.ofReal_mul k.cast_nonneg, ENNReal.ofReal_natCast]
+  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS.measurableSet subset_rfl).trans ?_
+  rw [← heq _ measurableSet_Icc]
+  gcongr
+
 /-- For data of period one in `t`, the energy of a Floer cylinder of energy at most `E` over a set
 `S × T`, where `T` lies in `k` consecutive periods `[n, n + k)`, is at most `k E`. -/
 theorem setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet
     (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S T : Set ℝ} (hS : MeasurableSet S) {n : ℤ} {k : ℕ}
+    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S T : Set ℝ} {n : ℤ} {k : ℕ}
     (hT : T ⊆ Ico (n : ℝ) (n + k)) :
     ∫⁻ z in S ×ˢ T, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
-      ENNReal.ofReal (k * E) := by
-  have hg : Periodic (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z)) ((0 : ℝ), (1 : ℝ)) :=
-    fun z ↦ congrArg ENNReal.ofReal (ω.periodic_floerEnergyDensity
-      (fun ⟨s, t⟩ ↦ by simpa using hKs s t) (fun ⟨s, t⟩ ↦ by simpa using hKt s t)
-      (fun ⟨s, t⟩ ↦ by simpa using periodic_of_mem_floerCylinderSet hu s t) z)
-  refine (hg.setLIntegral_prod_le_natCast_mul_of_subset_Ico hS hT).trans ?_
-  rw [ENNReal.ofReal_mul k.cast_nonneg, ENNReal.ofReal_natCast]
-  gcongr
-  exact (lintegral_mono_set (prod_mono (subset_univ _) le_rfl)).trans
-    (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu)
+      ENNReal.ofReal (k * E) :=
+  (lintegral_mono_set (prod_mono (subset_univ _) subset_rfl)).trans
+    (setLIntegral_floerEnergyDensity_le_natCast_mul_of_periodicOn hKs hKt isOpen_univ
+      (fun s _ t ↦ periodic_of_mem_floerCylinderSet hu s t)
+      (setLIntegral_floerEnergyDensity_le_of_mem_floerCylinderSet hu) hT)
 
 /-- The energy of a Floer cylinder of energy at most `E` over a set `S × (-1, 2)`, which lies in
 three periods, is at most `3 E`. -/
 private theorem setLIntegral_floerEnergyDensity_le_three_mul
     (hKs : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKt : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) {S : Set ℝ} (hS : MeasurableSet S) :
+    (hu : u ∈ ω.floerCylinderSet J Ks Kt B E) (S : Set ℝ) :
     ∫⁻ z in S ×ˢ Ioo (-1) 2, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) ≤
       ENNReal.ofReal (3 * E) := by
-  simpa using setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet hKs hKt hu hS
-    (n := -1) (k := 3) fun t ht ↦ ⟨by simpa using ht.1.le, by norm_num; exact ht.2⟩
+  simpa using setLIntegral_floerEnergyDensity_le_natCast_mul_of_mem_floerCylinderSet hKs hKt hu
+    (S := S) (n := -1) (k := 3) fun t ht ↦ ⟨by simpa using ht.1.le, by norm_num; exact ht.2⟩
 
 end NormedSpace
 
@@ -267,7 +299,7 @@ private theorem exists_forall_norm_fderiv_le_of_isCompact
   exact hM (contDiff_of_mem_floerCylinderSet hu).contDiffOn
     (fun z _ ↦ mem_of_mem_floerCylinderSet hu z)
     (fun z _ ↦ isComplexLinearMap_of_mem_floerCylinderSet hu z)
-    (setLIntegral_floerEnergyDensity_le_three_mul hKsper hKtper hu measurableSet_Ioo)
+    (setLIntegral_floerEnergyDensity_le_three_mul hKsper hKtper hu (Ioo _ _))
     (s, t') ⟨abs_le.1 hs, Ico_subset_Icc_self ht'⟩
 
 /-- **The derivative bound where the data do not depend on `s`.** For data `(Jₑ_t, 0, Hₑ_t)` there
@@ -312,8 +344,7 @@ private theorem exists_forall_norm_fderiv_le_of_eq_cylindrical {He : ℝ → V �
   have hE : ∫⁻ z in Ioo (-1 : ℝ) 1 ×ˢ Ioo (-1 : ℝ) 2, ENNReal.ofReal
       (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ He w.2) w z) ≤ ENNReal.ofReal (3 * E) := by
     refine le_of_eq_of_le ?_
-      (setLIntegral_floerEnergyDensity_le_three_mul hKs hKt hu (S := Ioo (s₀ - 1) (s₀ + 1))
-        measurableSet_Ioo)
+      (setLIntegral_floerEnergyDensity_le_three_mul hKs hKt hu (Ioo (s₀ - 1) (s₀ + 1)))
     have htr := ω.constSmooth.lintegral_floerEnergyDensity_comp_add_right Ks Kt u (s₀, 0)
       (Ioo (s₀ - 1) (s₀ + 1) ×ˢ Ioo (-1) 2)
     rw [hpre] at htr

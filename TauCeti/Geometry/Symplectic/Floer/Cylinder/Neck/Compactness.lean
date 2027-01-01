@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cylinder.Neck.Basic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Exhaustion
-import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Exhaustion
-import TauCeti.MeasureTheory.Integral.Lebesgue.ReProdIm
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.CountablyGenerated
 

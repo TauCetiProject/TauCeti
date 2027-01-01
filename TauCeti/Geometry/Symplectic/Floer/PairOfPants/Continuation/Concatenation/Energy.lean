@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Concatenation.Basic
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
 /-!
 # The energy of pairs of pants with a long continuation cylinder at an end
 
-Let `(K, J)` be Floer data on the pair of pants `S = ℂ ∖ {0, 1}` with Hamiltonians `G_r` at the
+Let `(K, J)` be Floer data on the pair of pants `Σ = ℂ ∖ {0, 1}` with Hamiltonians `G_r` at the
 ends, and let `(D, J')` be a homotopy of Floer data on the cylinder which starts at the datum of the
 end `q`. Concatenate them with a neck of length about `2R`
 (`TauCeti.Floer.endConcatPerturbation`, `TauCeti.Floer.endConcat`).
@@ -116,8 +115,7 @@ theorem setIntegral_hamiltonianCurvature_endConcatPerturbation (ω : SymplecticF
   have hdet (ζ : ℝ × ℝ) : 0 < (fderiv ℝ ψ ζ).det :=
     (hψd ζ).fderiv ▸ det_fderiv_positiveEndChart_pos q _
   have hinj : InjOn ψ (Ioi (-R) ×ˢ Ico 0 1) :=
-    (injOn_positiveEndChart q 0).comp (add_left_injective _).injOn
-      fun ζ hζ ↦ ⟨mem_univ _, by simpa using hζ.2⟩
+    (injOn_positiveEndChart_add q (2 * R) 0).mono (prod_mono (subset_univ _) (by rw [zero_add]))
   have hζT {ζ : ℝ × ℝ} (hζ : ζ ∈ Ioi (-R) ×ˢ Ico (0 : ℝ) 1) : max T₀ 0 < ζ.1 + 2 * R := by
     linarith [mem_Ioi.1 hζ.1]
   have hψS : ψ '' (Ioi (-R) ×ˢ Ico 0 1) ⊆ thricePuncturedSphereReal := by
@@ -131,8 +129,8 @@ theorem setIntegral_hamiltonianCurvature_endConcatPerturbation (ω : SymplecticF
       (fun z x ↦ endConcatPerturbation q K D R (Complex.equivRealProdCLM.symm z) x Complex.I)
       z (u z)) (fun ζ _ ↦ (hψd ζ).differentiableAt) fun ζ hζ ↦ by
         rw [abs_of_pos (hdet ζ), smul_eq_mul]
-        exact (ω.det_mul_hamiltonianCurvature_endConcatPerturbation hPd hKG hDm hDper hS.le
-          (hζT hζ) _).symm,
+        exact (ω.det_mul_hamiltonianCurvature_endConcatPerturbation hKG hDm hDper hS.le
+          ((le_max_left _ _).trans_lt (hζT hζ)) _ (hPd _ (hψS (mem_image_of_mem _ hζ)) _)).symm,
     ← sub_eq_iff_eq_add', ← integral_sub hPi hKi, ← inter_eq_right.2 hψS,
     ← setIntegral_indicator hψm]
   refine setIntegral_congr_fun isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦ ?_
@@ -142,8 +140,10 @@ theorem setIntegral_hamiltonianCurvature_endConcatPerturbation (ω : SymplecticF
     -- There `K` is the end datum, whose curvature vanishes.
     have hK := endConcatPerturbation_positiveEndHamiltonian hKG hTR.le
     have h := ω.det_mul_hamiltonianCurvature_endConcatPerturbation (R := R)
-      (D := fun ζ ↦ positiveEndHamiltonian G q ζ.2) (by rwa [hK]) hKG (fun _ _ ↦ rfl)
-      (fun _ t ↦ periodic_positiveEndHamiltonian hG t) le_rfl (hζT hζ) (u (ψ ζ))
+      (D := fun ζ ↦ positiveEndHamiltonian G q ζ.2) hKG (fun _ _ ↦ rfl)
+      (fun _ t ↦ periodic_positiveEndHamiltonian hG t) le_rfl
+      ((le_max_left _ _).trans_lt (hζT hζ)) (u (ψ ζ))
+      (by rw [hK]; exact hKd _ (hψS (mem_image_of_mem _ hζ)) _)
     rw [hK, ← hamiltonianCurvature_zero_left ω, hamiltonianCurvature_cylindrical] at h
     exact (mul_eq_zero.1 h).resolve_left (hdet ζ).ne'
   · rw [indicator_of_notMem hzψ, sub_eq_zero]
@@ -187,7 +187,7 @@ private theorem periodic_of_forall_ne_eq {H : Puncture → ℝ → V → ℝ} (h
 
 /-- **The integrated curvature of the concatenated perturbations is bounded below uniformly in
 `R`.** For a compact set `B` there is a `C` such that, for all `R` larger than `T₀`, `0` and `|S|`,
-the integral over `S` of the curvature of the concatenated perturbation along any continuous map to
+the integral over `Σ` of the curvature of the concatenated perturbation along any continuous map to
 `B` is at least `-C`. -/
 theorem exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
     (ω : SymplecticForm V)
@@ -238,7 +238,7 @@ theorem exists_neg_setIntegral_hamiltonianCurvature_endConcatPerturbation_le
   exact add_le_add ((neg_le_abs _).trans (hKA u huB)) (neg_setIntegral_fderiv_le hb hb0 hDb h0 huB)
 
 /-- **The energy of pairs of pants with a long cylinder at an end is bounded uniformly in `R`.** Let
-`(K, J)` be Floer data on `S = ℂ ∖ {0, 1}` with Hamiltonians `G_r` beyond the height `T₀` of the
+`(K, J)` be Floer data on `Σ = ℂ ∖ {0, 1}` with Hamiltonians `G_r` beyond the height `T₀` of the
 ends, and let `(D, Jc)` be a homotopy on the cylinder which is the datum of the end `q` for
 `s ≤ -S`, and whose Hamiltonian `D` is the end datum of `H_q` for `s ≥ S`. For `r ≠ q` put
 `H_r = G_r`. Let all almost complex
