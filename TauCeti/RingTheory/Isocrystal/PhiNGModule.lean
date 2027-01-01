@@ -72,6 +72,8 @@ the `D_pst` component. Coinduction is right adjoint to restriction (Frobenius re
 * `TauCeti.PhiNGModule.homSubmodule M M'`: the `F`-submodule of morphisms in `D →ₗ[L] D'`.
 * `TauCeti.PhiNGModule.endSubalgebra M`: the `F`-subalgebra of endomorphisms in
   `Module.End L D`.
+* `TauCeti.PhiNGModule.linearEquivOfUnit M` and `TauCeti.PhiNGModule.unitOfLinearEquiv M`: the
+  passage between units of the endomorphism algebra and bijective endomorphisms.
 * `TauCeti.PhiNGModule.operators M`: the scalars from `L`, the Frobenius, the monodromy and the
   elements of `G`, as `F`-linear maps, and `TauCeti.PhiNGModule.endSubalgebraEquivCentralizer M`:
   the endomorphism algebra is their centralizer.
@@ -251,6 +253,55 @@ theorem mem_endSubalgebra_iff {f : Module.End L D} :
 theorem endSubalgebra_le_semilinearCentralizer :
     M.endSubalgebra ≤ semilinearCentralizer F (σ : L →+* L) (by simp) M.frobenius :=
   fun _ hf ↦ mem_semilinearCentralizer_iff.2 hf.1
+
+/-- An **automorphism** of a `(φ, N, G)`-module, a unit of its endomorphism algebra, as an
+`L`-linear automorphism of `D`. -/
+def linearEquivOfUnit : M.endSubalgebraˣ →* (D ≃ₗ[L] D) :=
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv L D).toMonoidHom.comp
+    (Units.map (M.endSubalgebra.val : M.endSubalgebra →* Module.End L D))
+
+@[simp]
+theorem coe_linearEquivOfUnit (u : M.endSubalgebraˣ) :
+    (M.linearEquivOfUnit u : D →ₗ[L] D) = (u : M.endSubalgebra) :=
+  (rfl)
+
+@[simp]
+theorem coe_linearEquivOfUnit_symm (u : M.endSubalgebraˣ) :
+    ((M.linearEquivOfUnit u).symm : D →ₗ[L] D) = (↑u⁻¹ : M.endSubalgebra) :=
+  (rfl)
+
+theorem linearEquivOfUnit_mem_homSubmodule (u : M.endSubalgebraˣ) :
+    (M.linearEquivOfUnit u : D →ₗ[L] D) ∈ M.homSubmodule M :=
+  (u : M.endSubalgebra).property
+
+/-- The automorphism of a `(φ, N, G)`-module given by a bijective endomorphism, as a unit of the
+endomorphism algebra. -/
+def unitOfLinearEquiv (e : D ≃ₗ[L] D) (he : (e : D →ₗ[L] D) ∈ M.homSubmodule M) :
+    M.endSubalgebraˣ where
+  val := ⟨e, mem_endSubalgebra_iff.2 (mem_homSubmodule_iff.1 he)⟩
+  inv := ⟨e.symm, mem_endSubalgebra_iff.2 (mem_homSubmodule_iff.1 (symm_mem_homSubmodule he))⟩
+  val_inv := Subtype.ext <| by
+    rw [Subalgebra.coe_mul, Module.End.mul_eq_comp, e.comp_symm, Subalgebra.coe_one,
+      Module.End.one_eq_id]
+  inv_val := Subtype.ext <| by
+    rw [Subalgebra.coe_mul, Module.End.mul_eq_comp, e.symm_comp, Subalgebra.coe_one,
+      Module.End.one_eq_id]
+
+@[simp]
+theorem coe_unitOfLinearEquiv (e : D ≃ₗ[L] D) (he : (e : D →ₗ[L] D) ∈ M.homSubmodule M) :
+    ((M.unitOfLinearEquiv e he : M.endSubalgebra) : Module.End L D) = e :=
+  (rfl)
+
+@[simp]
+theorem linearEquivOfUnit_unitOfLinearEquiv (e : D ≃ₗ[L] D)
+    (he : (e : D →ₗ[L] D) ∈ M.homSubmodule M) :
+    M.linearEquivOfUnit (M.unitOfLinearEquiv e he) = e :=
+  LinearEquiv.toLinearMap_injective (rfl)
+
+@[simp]
+theorem unitOfLinearEquiv_linearEquivOfUnit (u : M.endSubalgebraˣ) :
+    M.unitOfLinearEquiv (M.linearEquivOfUnit u) (M.linearEquivOfUnit_mem_homSubmodule u) = u :=
+  Units.ext (Subtype.ext (rfl))
 
 /-- The operators of a `(φ, N, G)`-module as `F`-linear maps: the scalars from `L`, the Frobenius,
 the monodromy and the elements of `G`. -/

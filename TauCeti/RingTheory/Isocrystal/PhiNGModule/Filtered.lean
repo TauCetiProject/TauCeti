@@ -211,7 +211,6 @@ variable [SMulCommClass G F L] [Module F D'] [IsScalarTower F L D'] [Module F D'
 /-- A **morphism** of filtered `(φ, N, G)`-modules: a morphism `pst` of the `(φ, N, G)`-modules and
 a `K`-linear map `dR` of the de Rham spaces preserving the filtrations, compatible with the
 comparison isomorphisms, `c_BO' (1 ⊗ pst x) = (Ω ⊗ dR) (c_BO (1 ⊗ x))`. -/
-@[ext]
 structure Hom (M : FilteredPhiNGModule σ c G K Ω D E) (M' : FilteredPhiNGModule σ c G K Ω D' E')
     where
   /-- The potentially semistable component. -/
@@ -251,8 +250,15 @@ theorem comp_dR (ψ : Hom M' M'') (φ : Hom M M') : (ψ.comp φ).dR = ψ.dR ∘�
   (rfl)
 
 /-- A morphism of filtered `(φ, N, G)`-modules is determined by its `(φ, N, G)`-component. -/
-theorem pst_injective : Function.Injective (pst : Hom M M' → D →ₗ[L] D') := fun φ ψ h ↦
-  Hom.ext h (eq_of_comparison_tmul φ.comparison_tmul (by rw [h]; exact ψ.comparison_tmul))
+theorem pst_injective : Function.Injective (pst : Hom M M' → D →ₗ[L] D') := by
+  rintro ⟨f, hf, h, hfil, hh⟩ ⟨f', hf', h', hfil', hh'⟩ (rfl : f = f')
+  obtain rfl : h = h' := eq_of_comparison_tmul hh hh'
+  rfl
+
+/-- Two morphisms with the same `(φ, N, G)`-component are equal. -/
+@[ext]
+theorem ext {φ ψ : Hom M M'} (h : φ.pst = ψ.pst) : φ = ψ :=
+  pst_injective h
 
 section Id
 
@@ -280,11 +286,11 @@ theorem id_dR : (id M).dR = LinearMap.id :=
 omit [Module F D] [IsScalarTower F L D] in
 @[simp]
 theorem id_comp (φ : Hom M M') : (id M').comp φ = φ :=
-  Hom.ext (LinearMap.id_comp _) (LinearMap.id_comp _)
+  Hom.ext (LinearMap.id_comp _)
 
 @[simp]
 theorem comp_id (φ : Hom M M') : φ.comp (id M) = φ :=
-  Hom.ext (LinearMap.comp_id _) (LinearMap.comp_id _)
+  Hom.ext (LinearMap.comp_id _)
 
 end Id
 
@@ -293,7 +299,7 @@ theorem comp_assoc {D''' E''' : Type*} [AddCommGroup D'''] [Module L D''']
     [IsScalarTower F L D'''] [AddCommGroup E'''] [Module K E''']
     {M''' : FilteredPhiNGModule σ c G K Ω D''' E'''} (χ : Hom M'' M''') (ψ : Hom M' M'')
     (φ : Hom M M') : (χ.comp ψ).comp φ = χ.comp (ψ.comp φ) :=
-  Hom.ext (LinearMap.comp_assoc _ _ _) (LinearMap.comp_assoc _ _ _)
+  Hom.ext (LinearMap.comp_assoc _ _ _)
 
 end Hom
 
@@ -419,6 +425,34 @@ theorem dREquiv_apply (e : Iso M M') (x : E) : e.dREquiv x = e.hom.dR x :=
 @[simp]
 theorem dREquiv_symm_apply (e : Iso M M') (x : E') : e.dREquiv.symm x = e.inv.dR x :=
   (rfl)
+
+variable (M) in
+@[simp]
+theorem refl_pstEquiv : (refl M).pstEquiv = LinearEquiv.refl L D :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+variable (M) in
+@[simp]
+theorem refl_dREquiv : (refl M).dREquiv = LinearEquiv.refl K E :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+@[simp]
+theorem symm_pstEquiv (e : Iso M M') : e.symm.pstEquiv = e.pstEquiv.symm :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+@[simp]
+theorem symm_dREquiv (e : Iso M M') : e.symm.dREquiv = e.dREquiv.symm :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+@[simp]
+theorem trans_pstEquiv (e : Iso M M') (e' : Iso M' M'') :
+    (e.trans e').pstEquiv = e.pstEquiv.trans e'.pstEquiv :=
+  LinearEquiv.ext fun _ ↦ rfl
+
+@[simp]
+theorem trans_dREquiv (e : Iso M M') (e' : Iso M' M'') :
+    (e.trans e').dREquiv = e.dREquiv.trans e'.dREquiv :=
+  LinearEquiv.ext fun _ ↦ rfl
 
 /-- The de Rham component of an isomorphism carries the filtration of the source onto the
 filtration of the target. -/
@@ -642,17 +676,20 @@ theorem ofPst_hom : (ofPst e he hfil).hom =
   (rfl)
 
 @[simp]
-theorem ofPst_inv_pst : (ofPst e he hfil).inv.pst = e.symm :=
-  (rfl)
-
-@[simp]
-theorem ofPst_inv_dR : (ofPst e he hfil).inv.dR = M'.deRhamMap M e.symm
-    (PhiNGModule.mem_homSubmodule_iff.1 (PhiNGModule.symm_mem_homSubmodule he)).2.2 :=
+theorem ofPst_inv : (ofPst e he hfil).inv =
+    Hom.ofPst e.symm (PhiNGModule.symm_mem_homSubmodule he) fun i ↦ by
+      rw [← hfil i, ← Submodule.map_le_iff_le_comap, ← Submodule.map_comp,
+        deRhamMap_comp_eq_id _ _ e.symm_comp, Submodule.map_id] :=
   (rfl)
 
 @[simp]
 theorem pstEquiv_ofPst : (ofPst e he hfil).pstEquiv = e :=
   LinearEquiv.toLinearMap_injective (by rw [coe_pstEquiv, ofPst_hom, Hom.ofPst_pst])
+
+/-- The de Rham component of `TauCeti.FilteredPhiNGModule.Iso.ofPst e` is the de Rham map of `e`. -/
+theorem coe_dREquiv_ofPst : ((ofPst e he hfil).dREquiv : E →ₗ[K] E') =
+    M.deRhamMap M' e (PhiNGModule.mem_homSubmodule_iff.1 he).2.2 :=
+  (rfl)
 
 end Iso
 
@@ -743,24 +780,16 @@ action on the de Rham component carries `Φ₁` onto `Φ₂`. -/
 noncomputable def retwistIso (u : M.pst.endSubalgebraˣ)
     (hu : ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) = Φ₂ i) :
     Iso (M.retwist Φ₁ hΦ₁ hex₁ hsep₁) (M.retwist Φ₂ hΦ₂ hex₂ hsep₂) :=
-  Iso.ofPst
-    (.ofLinearMap (u : M.pst.endSubalgebra).val (↑u⁻¹ : M.pst.endSubalgebra).val
-      (by rw [← Module.End.mul_eq_comp, ← Subalgebra.coe_mul, Units.mul_inv, Subalgebra.coe_one,
-        Module.End.one_eq_id])
-      (by rw [← Module.End.mul_eq_comp, ← Subalgebra.coe_mul, Units.inv_mul, Subalgebra.coe_one,
-        Module.End.one_eq_id]))
-    (PhiNGModule.mem_homSubmodule_iff.2
-      (PhiNGModule.mem_endSubalgebra_iff.1 (u : M.pst.endSubalgebra).property))
-    fun i ↦ by
-      simpa only [retwist_fil, deRhamMap_retwist, LinearEquiv.toLinearMap_ofLinearMap,
-        coe_deRhamAut, deRhamEnd_apply] using hu i
+  Iso.ofPst (M.pst.linearEquivOfUnit u) (M.pst.linearEquivOfUnit_mem_homSubmodule u) fun i ↦ by
+    simpa only [retwist_fil, deRhamMap_retwist, PhiNGModule.coe_linearEquivOfUnit,
+      coe_deRhamAut, deRhamEnd_apply] using hu i
 
 @[simp]
 theorem retwistIso_hom (u : M.pst.endSubalgebraˣ)
     (hu : ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) = Φ₂ i) :
     (M.retwistIso (hΦ₁ := hΦ₁) (hex₁ := hex₁) (hsep₁ := hsep₁) (hΦ₂ := hΦ₂) (hex₂ := hex₂)
       (hsep₂ := hsep₂) u hu).hom = M.retwistHom u fun i ↦ by rw [← hu, coe_deRhamAut] :=
-  (rfl)
+  Hom.ext (PhiNGModule.coe_linearEquivOfUnit _ u)
 
 @[simp]
 theorem retwistIso_inv (u : M.pst.endSubalgebraˣ)
@@ -768,7 +797,7 @@ theorem retwistIso_inv (u : M.pst.endSubalgebraˣ)
     (M.retwistIso (hΦ₁ := hΦ₁) (hex₁ := hex₁) (hsep₁ := hsep₁) (hΦ₂ := hΦ₂) (hex₂ := hex₂)
       (hsep₂ := hsep₂) u hu).inv = M.retwistHom ↑u⁻¹ fun i ↦ by
         rw [← hu, ← coe_deRhamAut, map_deRhamAut_inv_map_deRhamAut] :=
-  (rfl)
+  Hom.ext (PhiNGModule.coe_linearEquivOfUnit_symm _ u)
 
 variable (Φ₁ hΦ₁ hex₁ hsep₁ Φ₂ hΦ₂ hex₂ hsep₂) in
 /-- **The orbit criterion.** Two retwists `M(Φ₁)` and `M(Φ₂)` are isomorphic exactly when some
@@ -779,19 +808,10 @@ theorem nonempty_iso_retwist_iff :
       ∃ u : M.pst.endSubalgebraˣ, ∀ i, (Φ₁ i).map (M.deRhamAut u : E →ₗ[K] E) = Φ₂ i := by
   refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ ⟨M.retwistIso u hu⟩⟩
   obtain ⟨e, he, hfil⟩ := (nonempty_iso_iff _ _).1 h
-  -- The automorphism `e` of the `(φ, N, G)`-module `D_pst` is a unit of its endomorphism algebra.
-  let u : M.pst.endSubalgebraˣ :=
-    { val := ⟨e, PhiNGModule.mem_endSubalgebra_iff.2 (PhiNGModule.mem_homSubmodule_iff.1 he)⟩
-      inv := ⟨e.symm, PhiNGModule.mem_endSubalgebra_iff.2
-        (PhiNGModule.mem_homSubmodule_iff.1 (PhiNGModule.symm_mem_homSubmodule he))⟩
-      val_inv := Subtype.ext <| by
-        rw [Subalgebra.coe_mul, Module.End.mul_eq_comp, e.comp_symm, Subalgebra.coe_one,
-          Module.End.one_eq_id]
-      inv_val := Subtype.ext <| by
-        rw [Subalgebra.coe_mul, Module.End.mul_eq_comp, e.symm_comp, Subalgebra.coe_one,
-          Module.End.one_eq_id] }
-  refine ⟨u, fun i ↦ ?_⟩
-  simpa only [retwist_fil, deRhamMap_retwist, coe_deRhamAut, deRhamEnd_apply] using hfil i
+  rw [retwist_pst, retwist_pst] at he
+  refine ⟨M.pst.unitOfLinearEquiv e he, fun i ↦ ?_⟩
+  simpa only [retwist_fil, deRhamMap_retwist, coe_deRhamAut, deRhamEnd_apply,
+    PhiNGModule.coe_unitOfLinearEquiv] using hfil i
 
 end Retwist
 
