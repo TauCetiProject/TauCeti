@@ -164,6 +164,14 @@ theorem toAssociatedGraded_monomial {n : ℕ} {x : R} (hx : x ∈ I ^ n) :
   ext1
   simp [coe_gradeCoeff]
 
+/-- The symbol of `a t`, for `a ∈ I`, is the class of `a` in degree one. -/
+@[simp]
+theorem toAssociatedGraded_monomialDegreeOne {a : R} (ha : a ∈ I) :
+    toAssociatedGraded I (monomialDegreeOne ha) =
+      Ideal.AssociatedGraded.mk I 1 ⟨a, (pow_one I).symm ▸ ha⟩ := by
+  rw [← toAssociatedGraded_monomial]
+  exact congrArg _ (Subtype.ext (coe_monomialDegreeOne ha))
+
 /-- The degree-`n` component of the symbol of `f` is the class of the `n`-th coefficient of `f`. -/
 @[simp]
 theorem toAssociatedGraded_apply (f : reesAlgebra I) (n : ℕ) :

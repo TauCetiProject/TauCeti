@@ -28,6 +28,7 @@ with `I = (t²)` and `J = I.map f`, the element `t⁵ ∈ I \ I²` maps into `J�
 ## Main definitions
 
 * `reesAlgebra.map f h`: the ring homomorphism `R[It] →+* S[Jt]` applying `f` to coefficients.
+* `reesAlgebra.gradedMap f h`: the same map as a homomorphism of graded rings.
 * `RingEquiv.reesAlgebraMapEquiv e h`: the Rees algebra isomorphism induced by a ring isomorphism.
 * `Ideal.ReesQuotient.map f h`: the induced ring homomorphism of Rees quotients.
 * `Ideal.ReesQuotient.mapEquiv e h`: for a ring isomorphism `e` with `I.map e = J`, the induced
@@ -73,6 +74,27 @@ noncomputable def map (f : R →+* S) (h : I ≤ J.comap f) : reesAlgebra I →+
 @[simp]
 theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (g : reesAlgebra I) :
     (map f h g : S[X]) = (g : R[X]).map f :=
+  (rfl)
+
+/-- `reesAlgebra.map f h` sends `a t` to `f a t`. -/
+@[simp]
+theorem map_monomialDegreeOne (f : R →+* S) (h : I ≤ J.comap f) {a : R} (ha : a ∈ I) :
+    map f h (monomialDegreeOne ha) = monomialDegreeOne (show f a ∈ J from h ha) :=
+  Subtype.ext (by simp [coe_monomialDegreeOne])
+
+/-- The change of coefficients `reesAlgebra.map f h` as a homomorphism of graded rings, for the
+gradings of the Rees algebras by the powers of `t`. -/
+noncomputable def gradedMap (f : R →+* S) (h : I ≤ J.comap f) : grade I →+*ᵍ grade J where
+  toRingHom := map f h
+  map_mem {n} x hx := by
+    obtain ⟨r, hr, hrx⟩ := mem_grade_iff.mp hx
+    refine mem_grade_iff.mpr ⟨f r, Ideal.map_mem_pow_of_le_comap f h hr, ?_⟩
+    simp [← hrx]
+
+/-- The graded change of coefficients has the values of `reesAlgebra.map f h`. -/
+@[simp]
+theorem gradedMap_apply (f : R →+* S) (h : I ≤ J.comap f) (x : reesAlgebra I) :
+    gradedMap f h x = map f h x :=
   (rfl)
 
 end reesAlgebra
