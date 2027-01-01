@@ -13,13 +13,17 @@ public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 public import TauCeti.CategoryTheory.Preadditive.Injective.FunctorCategory
+import Mathlib.Algebra.Category.ModuleCat.Colimits
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
+import Mathlib.CategoryTheory.Abelian.Injective.Basic
 import Mathlib.CategoryTheory.Adjunction.Additive
+import Mathlib.CategoryTheory.Comma.StructuredArrow.Small
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Injective
 import Mathlib.CategoryTheory.Preadditive.Yoneda.Limits
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
+import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.Opposite
 import TauCeti.CategoryTheory.Functor.KanExtension.Opposite
 
 /-!
@@ -140,10 +144,6 @@ private lemma hasExactLimitsOfShape_discrete_op (X : Type*) [Small.{v} X] :
 variable [Small.{v} J] [LocallySmall.{v} J]
 
 private instance (Y : Jᵒᵖ) :
-    HasLimitsOfShape (StructuredArrow Y (objIncl J).op) AddCommGrpCat.{v} :=
-  hasLimitsOfShape_of_equivalence (sigmaEquivStructuredArrow Y)
-
-private instance (Y : Jᵒᵖ) :
     HasExactLimitsOfShape (StructuredArrow Y (objIncl J).op) AddCommGrpCat.{v} :=
   have := hasExactLimitsOfShape_discrete_op.{v} (Σ i : J, (i ⟶ Y.unop))
   .of_domain_equivalence _ (sigmaEquivStructuredArrow Y)
@@ -170,9 +170,9 @@ variable [Injective I]
 
 private lemma shortExact_homDiagram {S : ShortComplex (J ⥤ C)} (hS : S.ShortExact) :
     (S.op.map (homDiagram I J)).ShortExact := by
-  have := (Injective.injective_iff_preservesEpimorphisms_preadditiveYoneda_obj I).1 ‹_›
-  have := Functor.preservesHomology_of_preservesEpis_and_kernels (preadditiveYoneda.obj I)
-  have := Functor.preservesFiniteColimits_of_preservesHomology (preadditiveYoneda.obj I)
+  have : PreservesFiniteColimits (preadditiveYoneda.obj I) := by
+    rw [preadditiveYoneda_obj]
+    infer_instance
   have : (Functor.opHom J C).IsEquivalence := (Functor.opUnopEquiv J C).isEquivalence_functor
   have : PreservesFiniteLimits (homDiagram I J) := ⟨fun _ _ _ ↦ inferInstance⟩
   have : PreservesFiniteColimits (homDiagram I J) := ⟨fun _ _ _ ↦ inferInstance⟩
@@ -185,21 +185,14 @@ private lemma epi_lim_map_homDiagram {K P : J ⥤ C} (f : K ⟶ P) [Mono f] :
     Epi (lim.map ((homDiagram I J).map f.op)) := by
   let G := preadditiveYoneda.obj I
   have := preservesLimitsOfShape_preadditiveYoneda_obj I Jᵒᵖ
-  let Φ := homDiagram I J
-  let e (D : J ⥤ C) := (isLimitOfPreserves G (colimit.isColimit D).op).conePointUniqueUpToIso
-    (limit.isLimit (Φ.obj (op D)))
-  have he (D : J ⥤ C) (j : Jᵒᵖ) : (e D).hom ≫ limit.π (Φ.obj (op D)) j =
-      G.map (colimit.ι D j.unop).op :=
-    IsLimit.conePointUniqueUpToIso_hom_comp _ (limit.isLimit (Φ.obj (op D))) j
-  have h : lim.map (Φ.map f.op) = (e P).inv ≫ G.map (colim.map f).op ≫ (e K).hom := by
-    rw [Iso.eq_inv_comp]
-    refine limit.hom_ext fun j ↦ ?_
-    simp only [lim_map, Category.assoc, limMap_π]
-    rw [reassoc_of% (he P j), he K j]
-    simp [← Functor.map_comp, ← op_comp, G, Φ]
+  have : HasColimitsOfShape Jᵒᵖᵒᵖ C := hasColimitsOfShape_of_equivalence (opOpEquivalence J).symm
+  have : HasExactColimitsOfShape Jᵒᵖᵒᵖ C := .of_domain_equivalence C (opOpEquivalence J).symm
+  have := hasExactLimitsOfShape_opposite C Jᵒᵖ
   have := (Injective.injective_iff_preservesEpimorphisms_preadditiveYoneda_obj I).1 ‹_›
-  have : Epi (G.map (colim.map f).op) := inferInstance
-  exact h ▸ inferInstance
+  have : ((Functor.whiskeringRight Jᵒᵖ _ _).obj G ⋙ lim).PreservesEpimorphisms :=
+    .of_iso (preservesLimitNatIso (J := Jᵒᵖ) G)
+  have : (Functor.opHom J C).IsEquivalence := (Functor.opUnopEquiv J C).isEquivalence_functor
+  exact ((Functor.whiskeringRight Jᵒᵖ _ _).obj G ⋙ lim).map_epi ((Functor.opHom J C).map f.op)
 
 variable [∀ j : J, HasCoproductsOfShape (Σ i : J, (i ⟶ j)) C]
 
@@ -220,9 +213,7 @@ private lemma exists_shortExact_rightAcyclic (D : J ⥤ C) :
   refine ⟨.mk (kernel.ι p) p (kernel.condition p),
     .mk' (ShortComplex.exact_kernel p) inferInstance inferInstance, rfl, ?_⟩
   have (Y : Jᵒᵖ) : PreservesLimitsOfShape (StructuredArrow Y (objIncl J).op)
-      (preadditiveYoneda.obj I) :=
-    have := (essentiallySmall_congr (sigmaEquivStructuredArrow Y)).1 inferInstance
-    preservesLimitsOfShape_preadditiveYoneda_obj I _
+      (preadditiveYoneda.obj I) := preservesLimitsOfShape_preadditiveYoneda_obj I _
   have h := (((objIncl J).isPointwiseLeftKanExtensionLeftKanExtensionUnit
     (objIncl J ⋙ D)).op.postcompose (preadditiveYoneda.obj I)).isRightKanExtension
   have := hasExactLimitsOfShape_discrete_op.{v} J
