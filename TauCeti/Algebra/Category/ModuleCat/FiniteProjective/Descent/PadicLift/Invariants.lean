@@ -158,12 +158,14 @@ private theorem exists_toReduction_eq_sub (hp : ∀ Y, (p : R'.obj (op Y)) = 0)
       (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q),
       toReduction ρ e q v hv (a q u v hu hv) =
         restrict (f j) v q hv N (z j) - restrict (f i) u q hu N (z i) := by
-  refine hf.exists_eq_sub N (fun Y q i j u v hu hv ↦ toReduction ρ e q v hv (a q u v hu hv)) ?_ ?_
-  · intro Y Z q i j u v hu hv g
-    rw [← toReduction_restrict ρ e q v hv g (g ≫ q) rfl (g ≫ v) rfl (by simp [hv])]
+  refine hf.exists_eq_restrict_sub N
+    (fun Y q i j u v hu hv ↦ toReduction ρ e q v hv (a q u v hu hv)) ?_ ?_
+  · intro Y Z q i j u v hu hv g q' hq
+    rw [← toReduction_restrict ρ e q v hv g q' hq (g ≫ v) rfl (by simp [hv, hq])]
     refine toReduction_eq_of_pow_nsmul_eq e (hp _) (hk _) _ _ _ ?_
     rw [← map_nsmul, ← ha, ← ha, map_sub, restrict_oneTmul,
-      ← linearMap_hom_restrict D q u v hu hv g (gq := g ≫ q) rfl rfl (by simp [hu]) (by simp [hv]),
+      ← linearMap_hom_restrict D q u v hu hv g (gq := q') rfl rfl (by simp [hu, hq])
+        (by simp [hv, hq]),
       restrict_oneTmul]
   · intro Y q i j l u v w hu hv hw
     rw [← toReduction_hom ρ e q v w hv hw, ← map_add]

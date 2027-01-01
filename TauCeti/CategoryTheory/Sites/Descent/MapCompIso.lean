@@ -73,6 +73,11 @@ def mapCompIso (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z : C} (u 
       (F.map g.op.toLoc).toFunctor.obj ((F.map u.op.toLoc).toFunctor.obj M) :=
   F.compIso u.op g.op gu.op (congrArg Quiver.Hom.op h) M
 
+/-- The comparison `mapCompIso` is `compIso`, for morphisms of `C`. -/
+theorem mapCompIso_eq_compIso (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z : C} (u : Y ⟶ X)
+    (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu) (M : F.obj (.mk (op X))) :
+    mapCompIso F u g gu h M = F.compIso u.op g.op gu.op (congrArg Quiver.Hom.op h) M := (rfl)
+
 /-- The forward map of `mapCompIso` is a component of the composition isomorphism of `F`. -/
 theorem mapCompIso_hom (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z : C} (u : Y ⟶ X)
     (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu) (M : F.obj (.mk (op X))) :
@@ -126,19 +131,21 @@ theorem homApp_eq {M M' : F.obj (.mk (op S))}
 
 @[simp]
 theorem homApp_id (M : F.obj (.mk (op S))) (i : ι) :
-    homApp (𝟙 ((F.toDescentData f).obj M)) i = 𝟙 _ := by rw [homApp_eq]; rfl
+    homApp (𝟙 ((F.toDescentData f).obj M)) i = 𝟙 _ :=
+  (homApp_eq _ i).trans (DescentData.id_hom _ i)
 
 @[simp]
 theorem homApp_comp {M N P : F.obj (.mk (op S))}
     (φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N)
     (ψ : (F.toDescentData f).obj N ⟶ (F.toDescentData f).obj P) (i : ι) :
-    homApp (φ ≫ ψ) i = homApp φ i ≫ homApp ψ i := by simp only [homApp_eq]; rfl
+    homApp (φ ≫ ψ) i = homApp φ i ≫ homApp ψ i := by
+  simp only [homApp_eq]
+  exact DescentData.comp_hom _ _ i
 
 @[simp]
 theorem homApp_map {M N : F.obj (.mk (op S))} (φ : M ⟶ N) (i : ι) :
-    homApp ((F.toDescentData f).map φ) i = (F.map (f i).op.toLoc).toFunctor.map φ := by
-  rw [homApp_eq]
-  rfl
+    homApp ((F.toDescentData f).map φ) i = (F.map (f i).op.toLoc).toFunctor.map φ :=
+  (homApp_eq _ i).trans (F.toDescentData_map_hom f φ i)
 
 /-- The components `homApp` commute with the transition morphisms. -/
 theorem homApp_comm {M M' : F.obj (.mk (op S))}
