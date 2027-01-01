@@ -10,14 +10,12 @@ public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.BruhatTits.Cartan
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ConstantTerm.WeylInvariance
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.InfiniteResidueField
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.IntegralBorel
-import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Subsystem
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Normalizer
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.RepresentationTheory.HeckeAlgebra.ConstantTerm
-import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
@@ -48,16 +46,14 @@ invariance of the normalized Satake transform. The integral form needs no square
 The statements are deduced from the one for kernels with values in `ℝ≥0∞`,
 `TauCeti.DynkinType.ChevalleyDatum.rpow_mul_tsum_kernel_eq_of_conj`. The proof is written for a
 valuation subring of `K`; the image of `R` in `K` is one. This needs a finite residue field. If the
-residue field is infinite, then `Nat.card` gives `q = 0`. But then every double coset of `𝒢(R)`
-outside `𝒢(R)` consists of infinitely many left cosets, by the Cartan decomposition, so `f` vanishes
-outside `𝒢(R)` and `S_f(l) = 0` for `l ≠ 0`. So the results hold in this case too.
+residue field is infinite, then `Nat.card` gives `q = 0`. But then `f` vanishes outside `𝒢(R)`, by
+`TauCeti.DynkinType.ChevalleyDatum.mem_range_of_heckeFunction_apply_ne_zero`, and `S_f(l) = 0` for
+`l ≠ 0`. So the results hold in this case too.
 The deduction follows the one for `GL_m`
 in `TauCeti/NumberTheory/HeckeRing/GLn/ConstantTerm/HeckeFunction.lean`.
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.mem_range_of_heckeFunction_apply_ne_zero`: for an infinite
-  residue field, a Hecke function of level `𝒢(R)` is supported on `𝒢(R)`.
 * `TauCeti.DynkinType.ChevalleyDatum.even_sum_dotProduct_coordinateRoot_sub`: the difference
   `⟨2ρ, l'⟩ - ⟨2ρ, l⟩` is even.
 * `TauCeti.DynkinType.ChevalleyDatum.pow_mul_finsum_apply_torusPoints_eq_of_conj`: the invariance
@@ -79,7 +75,7 @@ in `TauCeti/NumberTheory/HeckeRing/GLn/ConstantTerm/HeckeFunction.lean`.
 
 public section
 
-open Multiplicative MulAction IsLocalRing
+open MulAction IsLocalRing
 open scoped ENNReal Matrix
 
 namespace TauCeti.DynkinType.ChevalleyDatum
@@ -180,8 +176,6 @@ theorem even_sum_dotProduct_coordinateRoot_sub {ϖ : Kˣ} {ϖ' : R} (hϖ : Irred
 
 variable {A : Type*} [CommSemiring A]
 
-section Infinite
-
 /-- If `T(ϖ ^ l) u`, with `u ∈ U(K)`, comes from a point over `R`, then `l = 0`. -/
 private theorem eq_zero_of_torusPoints_zpow_mul_mem_range {ϖ : Kˣ} {ϖ' : R} (hϖ : Irreducible ϖ')
     (h : algebraMap R K ϖ' = ϖ) {l : Fin t.rank → ℤ} {u : D.points K} (hu : u ∈ D.positivePoints K)
@@ -197,62 +191,8 @@ private theorem eq_zero_of_torusPoints_zpow_mul_mem_range {ϖ : Kˣ} {ϖ' : R} (
   have hlog := TauCeti.Ring.log_ordFrac_zpow_of_prime (K := K) hϖ.prime (l i)
   rwa [hi, TauCeti.Ring.isUnit_iff_ordFrac_one.mp (r i).isUnit, WithZero.log_one, eq_comm] at hlog
 
-variable [Infinite (ResidueField R)]
-
-/-- **The support of a Hecke function over an infinite residue field.** Let `R` be a discrete
-valuation ring with infinite residue field and fraction field `K`. A Hecke function for `𝒢(K)` of
-level `𝒢(R)` vanishes outside `𝒢(R)`. -/
-theorem mem_range_of_heckeFunction_apply_ne_zero (f : Subgroup.HeckeFunctionAlgebra G(R) A)
-    {g : D.points K} (hg : f g ≠ 0) : g ∈ G(R) := by
-  obtain ⟨p, hp⟩ := IsDiscreteValuationRing.exists_irreducible R
-  have hp₀ : algebraMap R K p ≠ 0 := by simpa using hp.ne_zero
-  obtain ⟨l, hl, k, k', rfl⟩ :=
-    D.exists_eq_map_mul_torusPoints_zpow_mul_map hp (π := Units.mk0 _ hp₀) rfl g
-  rw [f.isHeckeFunction.mul_right _ ⟨k', rfl⟩, f.isHeckeFunction.mul_left _ ⟨k, rfl⟩] at hg
-  set s : Fin t.rank → Kˣ := fun i ↦ Units.mk0 _ hp₀ ^ l i with hs
-  obtain rfl | hl₀ := eq_or_ne l 0
-  · simpa [hs, ← Pi.one_def] using mul_mem (MonoidHom.mem_range.mpr ⟨k, rfl⟩) ⟨k', rfl⟩
-  obtain ⟨i, hi⟩ : ∃ i, 0 < l ⬝ᵥ D.coordinateRoot (t.simpleIndex ht i) := by
-    by_contra! h
-    exact hl₀ (D.eq_zero_of_forall_dotProduct_coordinateRoot_eq_zero fun i ↦
-      (h i).antisymm (D.mem_dominantCocharacters_iff.mp hl i))
-  set γ := t.simpleIndex ht i
-  choose ρ hρ using IsLocalRing.residue_surjective (R := R)
-  have := f.isHeckeFunction.finite_support.to_subtype
-  obtain ⟨x, y, hxy, h⟩ := Finite.exists_ne_map_eq_of_infinite fun x : ResidueField R ↦
-    (⟨(D.rootSubgroupPoints γ K (ofAdd (algebraMap R K (ρ x))) * D.torusPoints K s : D.points K),
-      by rwa [Set.mem_ofPred, f.apply_out, f.isHeckeFunction.mul_left _
-        ⟨_, (D.map_rootSubgroupPoints (algebraMap R K) γ (ofAdd (ρ x))).trans
-          (by rw [toAdd_ofAdd])⟩]⟩ :
-      {q : D.points K ⧸ G(R) | f q.out ≠ 0})
-  have hmem := QuotientGroup.eq.1 (congrArg Subtype.val h)
-  -- the two cosets differ by the root element at `χ⁻¹ (ρ y - ρ x)`, where `χ = γ(s)`
-  set χ := torusCharacter s (D.coordinateRoot γ) with hχ
-  set z : K := (χ⁻¹ : Kˣ) * algebraMap R K (ρ y - ρ x)
-  have hz : D.torusPoints K s * D.rootSubgroupPoints γ K (ofAdd z) * (D.torusPoints K s)⁻¹ =
-      (D.rootSubgroupPoints γ K (ofAdd (algebraMap R K (ρ x))))⁻¹ *
-        D.rootSubgroupPoints γ K (ofAdd (algebraMap R K (ρ y))) := by
-    rw [D.torusPoints_conj_rootSubgroupPoints, Units.mul_inv_cancel_left, map_sub, sub_eq_neg_add,
-      ofAdd_add, ofAdd_neg, map_mul, map_inv]
-  rw [mul_inv_rev, mul_assoc, ← mul_assoc _ _ (D.torusPoints K s), ← hz, inv_mul_cancel_right,
-    inv_mul_cancel_left] at hmem
-  obtain ⟨c, hc⟩ := D.mem_range_of_rootSubgroupPoints_mul_mem_range (N := ∅) (t.weightDegree ht)
-    (by simp) (by simp) (t.weightDegree_root_pos ht (simpleIndex_mem_posRoots i)) (by simp)
-    (one_mem _) (by simpa using hmem)
-  -- so `p` divides `ρ y - ρ x`
-  obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le hi.le
-  have hpc : p ^ m * c = ρ y - ρ x := IsFractionRing.injective R K <| by
-    have hχm : (χ : K) = algebraMap R K p ^ m := by
-      rw [hχ, hs, torusCharacter_zpow, ← dotProduct, hm]
-      simp
-    rw [map_mul, map_pow, ← hχm, hc, Units.mul_inv_cancel_left]
-  refine (hxy.symm (sub_eq_zero.mp ?_)).elim
-  rw [← hρ x, ← hρ y, ← map_sub, ← hpc, IsLocalRing.residue_eq_zero_iff]
-  exact Ideal.mul_mem_right _ _ <| Ideal.pow_mem_of_mem _
-    ((IsLocalRing.mem_maximalIdeal _).mpr hp.not_isUnit) m (by lia)
-
 /-- If the residue field is infinite, then the constant terms at `l ≠ 0` vanish. -/
-private theorem finsum_apply_torusPoints_eq_zero_of_infinite
+private theorem finsum_apply_torusPoints_eq_zero_of_infinite [Infinite (ResidueField R)]
     (f : Subgroup.HeckeFunctionAlgebra G(R) A) {ϖ : Kˣ} {ϖ' : R} (hϖ : Irreducible ϖ')
     (h : algebraMap R K ϖ' = ϖ) {l : Fin t.rank → ℤ} (hl : l ≠ 0) :
     ∑ᶠ u : D.positivePoints K ⧸ Subgroup.subgroupOf G(R) (D.positivePoints K),
@@ -261,8 +201,6 @@ private theorem finsum_apply_torusPoints_eq_zero_of_infinite
   by_contra hne
   exact hl (D.eq_zero_of_torusPoints_zpow_mul_mem_range hϖ h u.out.property
     (D.mem_range_of_heckeFunction_apply_ne_zero f hne))
-
-end Infinite
 
 /-- **Twisted Weyl invariance of the Satake transform of a Chevalley group, over any
 coefficients.** Write `S_f(l)` for the sum of `f (T(ϖ ^ l) * u)` over `u ∈ U ⧸ U(R)`, and suppose
