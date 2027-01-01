@@ -81,9 +81,9 @@ instance additive_tensor (i j : ι) : (S.tensor i j).Additive :=
 
 /-- A zero arrow bimodule gives a zero domain for every structure map at that arrow. -/
 theorem isZero_tensor_obj (i j : ι) [Subsingleton (S.M i j)] (X : FGModuleCat.{u} (S.D i)) :
-    Limits.IsZero ((S.tensor i j).obj X) :=
-  FGModuleCat.isZero_iff_subsingleton.mpr
-    (inferInstanceAs (Subsingleton (BalancedTensorProduct ℤ (S.D i) (S.M i j) X)))
+    Limits.IsZero ((S.tensor i j).obj X) := by
+  rw [FGModuleCat.isZero_iff_subsingleton, ← Module.finrank_eq_zero_iff_of_free (S.D j)]
+  rw [(S.arrowAt i j).finrank_tensorFunctor_obj, Module.finrank_zero_of_subsingleton, zero_mul]
 
 /-- Send a family of vertex spaces to the domains of the structure maps. -/
 abbrev tensorSources : ((i : ι) → FGModuleCat.{u} (S.D i)) ⥤
