@@ -1,0 +1,296 @@
+/-
+Copyright (c) 2027 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.STFT.Moyal
+public import Mathlib.Analysis.InnerProductSpace.Reproducing
+import Mathlib.Analysis.InnerProductSpace.GramMatrix
+
+/-!
+# The STFT range and its reproducing kernel
+
+The range of `analysis g` inherits its norm from phase space. Its elements have
+canonical continuous representatives, given at each point by pairing against the
+corresponding kernel column. We allow the zero window, with zero range and kernel.
+
+Compare Abreu–Gröchenig–Romero, *On accumulated spectrograms*, (10) and (12),
+p. 8, for unit windows. We use the inner product linear in the second variable
+and derive the phase from `stft_shift`.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory
+open scoped InnerProductSpace ComplexConjugate ComplexOrder
+
+namespace TauCeti.TimeFrequencyAnalysis
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+local notation "H" => Lp ℂ 2 (volume : Measure E)
+local notation "K" => Lp ℂ 2 (volume : Measure (E × E))
+
+/-- The STFT range with its inherited phase-space inner product. -/
+def stftRange (g : H) : Submodule ℂ K := (analysis g).range
+
+theorem stftRange_def (g : H) : stftRange g = (analysis g).range := by rfl
+
+/-- Range membership uses the concrete STFT of some signal. -/
+theorem mem_stftRange_iff (g : H) (F : K) :
+    F ∈ stftRange g ↔ ∃ f : H, ⇑F =ᵐ[volume] stft g f := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    exact ⟨f, coeFn_analysis g f⟩
+  · rintro ⟨f, hf⟩
+    exact ⟨f, Lp.ext ((coeFn_analysis g f).trans hf.symm)⟩
+
+@[simp] theorem stftRange_zero : stftRange (0 : H) = ⊥ := by
+  simp [stftRange]
+
+/-- The analysis range is closed even for the zero window. -/
+theorem isClosed_stftRange (g : H) : IsClosed (stftRange g : Set K) := by
+  by_cases hg : g = 0
+  · simp [hg]
+  have h : AntilipschitzWith ‖g‖₊⁻¹ (analysis g) := by
+    apply (analysis g).antilipschitz_of_bound
+    intro f
+    simp [hg]
+  exact h.isClosed_range (analysis g).uniformContinuous
+
+instance (g : H) : CompleteSpace (stftRange g) :=
+  (isClosed_stftRange g).completeSpace_coe
+
+/-- Normalized analysis is unitary onto the range for a nonzero window. -/
+def analysisUnitary (g : H) (hg : g ≠ 0) : H ≃ₗᵢ[ℂ] stftRange g :=
+  LinearIsometryEquiv.ofSurjective
+    { toLinearMap := (‖g‖ : ℂ)⁻¹ • (analysis g).rangeRestrict.toLinearMap
+      norm_map' := by
+        intro f
+        -- Unpack the range restriction to compute its inherited L² norm.
+        change ‖(‖g‖ : ℂ)⁻¹ • analysis g f‖ = ‖f‖
+        simp [norm_smul, hg] }
+    (by
+      rintro ⟨_, f, rfl⟩
+      refine ⟨(‖g‖ : ℂ) • f, Subtype.ext ?_⟩
+      -- The inverse scaling is performed in the ambient space after subtype extensionality.
+      change (‖g‖ : ℂ)⁻¹ • analysis g ((‖g‖ : ℂ) • f) = analysis g f
+      rw [map_smul, inv_smul_smul₀ (by simp [hg])])
+
+@[simp] theorem coe_analysisUnitary (g : H) (hg : g ≠ 0) (f : H) :
+    (analysisUnitary g hg f : K) = (‖g‖ : ℂ)⁻¹ • analysis g f := by rfl
+
+/-- Evaluation at `w` is represented by this column of the normalized Gram kernel. -/
+def stftColumn (g : H) (w : E × E) : stftRange g :=
+  ⟨(⟪g, g⟫_ℂ)⁻¹ • analysis g (shift w g), (stftRange g).smul_mem _ ⟨_, rfl⟩⟩
+
+theorem coe_stftColumn (g : H) (w : E × E) :
+    (stftColumn g w : K) = (⟪g, g⟫_ℂ)⁻¹ • analysis g (shift w g) := by rfl
+
+/-- Pairing with a kernel column gives the continuous STFT representative. -/
+theorem inner_stftColumn_analysis (g f : H) (w : E × E) :
+    ⟪(stftColumn g w : K), analysis g f⟫_ℂ = stft g f w := by
+  rw [coe_stftColumn]
+  by_cases hg : g = 0
+  · simp [hg]
+  rw [inner_smul_left, inner_analysis, map_inv₀, inner_conj_symm, mul_comm, mul_assoc,
+    mul_inv_cancel₀ (inner_self_ne_zero.mpr hg), mul_one, stft_apply]
+
+/-- Pointwise evaluation on the range recovers its underlying L² class. -/
+private theorem ae_eq_inner_stftColumn (g : H) (F : stftRange g) :
+    ⇑(F : K) =ᵐ[volume] fun w ↦ ⟪stftColumn g w, F⟫_ℂ := by
+  simp_rw [Submodule.coe_inner]
+  obtain ⟨f, hf⟩ : ∃ f, analysis g f = (F : K) := F.property
+  simp_rw [← hf, inner_stftColumn_analysis]
+  exact coeFn_analysis g f
+
+/-- Evaluation uses the continuous representatives, including at points of measure zero. -/
+instance (g : H) : RKHS ℂ (stftRange g) (E × E) ℂ where
+  coeCLM := ContinuousLinearMap.pi fun w ↦ innerSL ℂ (stftColumn g w)
+  coeCLM_injective := by
+    intro F G h
+    apply Subtype.ext
+    apply Lp.ext
+    exact (ae_eq_inner_stftColumn g F).trans
+      ((Filter.EventuallyEq.of_eq h).trans (ae_eq_inner_stftColumn g G).symm)
+
+/-- The kernel columns reproduce the range functions. -/
+theorem inner_stftColumn (g : H) (w : E × E) (F : stftRange g) :
+    ⟪stftColumn g w, F⟫_ℂ = F w := by rfl
+
+/-- The pointwise representative agrees with the L² class. -/
+theorem coeFn_stftRange {g : H} (F : stftRange g) : ⇑(F : K) =ᵐ[volume] ⇑F :=
+  ae_eq_inner_stftColumn g F
+
+theorem continuous_stftRange {g : H} (F : stftRange g) : Continuous (⇑F) := by
+  obtain ⟨f, hf⟩ : ∃ f, analysis g f = (F : K) := F.property
+  have he : ⇑F = stft g f := by
+    funext w
+    rw [← inner_stftColumn, Submodule.coe_inner, ← hf, inner_stftColumn_analysis]
+  exact he.symm ▸ continuous_stft g f
+
+/-- Every continuous representative of a range element is its RKHS function. -/
+theorem eq_stftRange_of_ae_eq {g : H} (F : stftRange g) {φ : E × E → ℂ}
+    (hc : Continuous φ) (he : φ =ᵐ[volume] ⇑(F : K)) : φ = ⇑F :=
+  (hc.ae_eq_iff_eq volume (continuous_stftRange F)).mp (he.trans (coeFn_stftRange F))
+
+/-- The STFT kernel in the inherited phase-space norm. -/
+def stftKernel (g : H) (z w : E × E) : ℂ :=
+  ⟪shift z g, shift w g⟫_ℂ / (‖g‖ : ℂ) ^ 2
+
+theorem stftKernel_def (g : H) (z w : E × E) :
+    stftKernel g z w = ⟪shift z g, shift w g⟫_ℂ / (‖g‖ : ℂ) ^ 2 := by rfl
+
+/-- The phase is determined by the translating coordinate of the second argument. -/
+theorem stftKernel_eq_stft (g : H) (z w : E × E) :
+    stftKernel g z w =
+      (Real.fourierChar (-⟪w.1, (z - w).2⟫_ℝ) : ℂ) *
+        stft g g (z - w) / (‖g‖ : ℂ) ^ 2 := by
+  rw [← stft_shift, stftKernel, stft_apply]
+
+@[simp] theorem stftKernel_self {g : H} (hg : g ≠ 0) (z : E × E) :
+    stftKernel g z z = 1 := by
+  simp [stftKernel, inner_self_eq_norm_sq_to_K, hg]
+
+theorem stftKernel_smul {c : ℂ} (hc : c ≠ 0) (g : H) (z w : E × E) :
+    stftKernel (c • g) z w = stftKernel g z w := by
+  simp only [stftKernel, map_smul, inner_smul_left, inner_smul_right, norm_smul,
+    Complex.ofReal_mul, mul_pow, ← mul_assoc]
+  rw [mul_comm c, Complex.conj_mul']
+  exact mul_div_mul_left _ _ (by simp [hc])
+
+theorem continuous_stftKernel (g : H) :
+    Continuous fun p : (E × E) × (E × E) ↦ stftKernel g p.1 p.2 :=
+  (((continuous_shift g).comp continuous_fst).inner
+    ((continuous_shift g).comp continuous_snd)).div_const _
+
+@[simp] theorem conj_stftKernel (g : H) (z w : E × E) :
+    conj (stftKernel g z w) = stftKernel g w z := by
+  simp [stftKernel, inner_conj_symm]
+
+@[simp] theorem stftColumn_apply (g : H) (w z : E × E) :
+    stftColumn g w z = stftKernel g z w := by
+  rw [← inner_stftColumn, Submodule.coe_inner]
+  rw [coe_stftColumn g w]
+  rw [inner_smul_right, inner_stftColumn_analysis, stft_apply, stftKernel,
+    inner_self_eq_norm_sq_to_K, div_eq_mul_inv, mul_comm]
+  rfl
+
+/-- The scalar kernel is the Gram matrix of the evaluation vectors. -/
+theorem posSemidef_stftKernel (g : H) : (Matrix.of (stftKernel g)).PosSemidef := by
+  convert Matrix.posSemidef_gram ℂ (stftColumn g) using 1
+  ext z w
+  exact ((inner_stftColumn g z (stftColumn g w)).trans (stftColumn_apply g w z)).symm
+
+theorem kerFun_stftRange (g : H) (w : E × E) (c : ℂ) :
+    RKHS.kerFun (stftRange g) w c = c • stftColumn g w := by
+  have h : RKHS.kerFun (stftRange g) w 1 = stftColumn g w := by
+    apply ext_inner_right ℂ
+    intro F
+    rw [RKHS.kerFun_inner, inner_stftColumn, RCLike.inner_apply, map_one, mul_one]
+  rw [← h, ← map_smul, smul_eq_mul, mul_one]
+
+/-- The operator-valued kernel acts by scalar multiplication. -/
+theorem kernel_stftRange (g : H) (z w : E × E) (c : ℂ) :
+    RKHS.kernel (stftRange g) z w c = stftKernel g z w * c := by
+  rw [← RKHS.kerFun_apply, kerFun_stftRange, ← RKHS.eval_apply, map_smul,
+    RKHS.eval_apply, stftColumn_apply, smul_eq_mul, mul_comm]
+
+theorem topologicalClosure_span_stftColumn (g : H) :
+    (Submodule.span ℂ (Set.range (stftColumn g))).topologicalClosure = ⊤ := by
+  apply top_unique
+  rw [← RKHS.kerFun_dense (stftRange g)]
+  apply Submodule.topologicalClosure_mono
+  refine Submodule.span_le.mpr ?_
+  rintro _ ⟨w, c, rfl⟩
+  rw [kerFun_stftRange]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self _))
+
+/-- Orthogonal projection onto the STFT range is normalized analysis after synthesis. -/
+theorem starProjection_stftRange (g : H) :
+    (stftRange g).starProjection =
+      ((‖g‖ : ℂ) ^ 2)⁻¹ • (analysis g).comp (analysis g).adjoint := by
+  ext F : 1
+  apply Lp.ext
+  refine (coeFn_stftRange ((stftRange g).orthogonalProjectionOnto F)).trans ?_
+  rw [smul_apply, ContinuousLinearMap.comp_apply]
+  filter_upwards [Lp.coeFn_smul (((‖g‖ : ℂ) ^ 2)⁻¹) (analysis g ((analysis g).adjoint F)),
+    coeFn_analysis g ((analysis g).adjoint F)] with z hs ha
+  rw [hs, Pi.smul_apply, ha, ← inner_stftColumn,
+    Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
+  rw [coe_stftColumn]
+  rw [inner_smul_left, map_inv₀, inner_conj_symm, inner_self_eq_norm_sq_to_K,
+    ← ContinuousLinearMap.adjoint_inner_right, smul_eq_mul, stft_apply]
+  rfl
+
+private theorem ae_eq_stftKernel_mul (g : H) (F : K) (z : E × E) :
+    (fun w ↦ stftKernel g z w * F w) =ᵐ[volume]
+      fun w ↦ ⟪(stftColumn g z : K) w, F w⟫_ℂ := by
+  filter_upwards [coeFn_stftRange (stftColumn g z)] with w hw
+  rw [RCLike.inner_apply, hw, stftColumn_apply, conj_stftKernel, mul_comm]
+
+/-- The projection integral converges absolutely for every L² input at every point. -/
+theorem integrable_stftKernel_mul (g : H) (F : K) (z : E × E) :
+    Integrable (fun w ↦ stftKernel g z w * F w) :=
+  (L2.integrable_inner (𝕜 := ℂ) (stftColumn g z : K) F).congr (ae_eq_stftKernel_mul g F z).symm
+
+/-- The continuous representative of the projection is given by the kernel integral. -/
+theorem orthogonalProjectionOnto_stftRange_apply (g : H) (F : K) (z : E × E) :
+    (stftRange g).orthogonalProjectionOnto F z = ∫ w, stftKernel g z w * F w := by
+  rw [← inner_stftColumn, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left,
+    L2.inner_def]
+  exact integral_congr_ae (ae_eq_stftKernel_mul g F z).symm
+
+/-- One may use any almost-everywhere representative of the input. -/
+theorem integral_stftKernel_mul_eq (g : H) (F : K) {φ : E × E → ℂ}
+    (hφ : φ =ᵐ[volume] ⇑F) (z : E × E) :
+    (∫ w, stftKernel g z w * φ w) = (stftRange g).orthogonalProjectionOnto F z := by
+  rw [orthogonalProjectionOnto_stftRange_apply]
+  exact integral_congr_ae (hφ.mono fun w hw ↦ congrArg (stftKernel g z w * ·) hw)
+
+/-- Composing the kernel with itself leaves it unchanged. -/
+theorem integral_stftKernel_mul_stftKernel (g : H) (z w : E × E) :
+    (∫ u, stftKernel g z u * stftKernel g u w) = stftKernel g z w := by
+  have h : (fun u ↦ stftKernel g u w) =ᵐ[volume] ⇑(stftColumn g w : K) := by
+    simpa only [← stftColumn_apply] using (coeFn_stftRange (stftColumn g w)).symm
+  rw [integral_stftKernel_mul_eq g _ h, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self,
+    stftColumn_apply]
+
+/-- Membership in the STFT range is equivalent to reproduction almost everywhere. -/
+theorem mem_stftRange_iff_ae_eq_integral (g : H) (F : K) :
+    F ∈ stftRange g ↔ ⇑F =ᵐ[volume] fun z ↦ ∫ w, stftKernel g z w * F w := by
+  simp_rw [← orthogonalProjectionOnto_stftRange_apply]
+  have he := coeFn_stftRange ((stftRange g).orthogonalProjectionOnto F)
+  rw [← Submodule.starProjection_eq_self_iff]
+  exact ⟨fun h ↦ (Filter.EventuallyEq.of_eq (congrArg (fun A : K ↦ ⇑A) h.symm)).trans he,
+    fun h ↦ Lp.ext (he.trans h.symm)⟩
+
+/-- Continuous representatives of range elements are reproduced everywhere. -/
+theorem mem_stftRange_iff_eq_integral (g : H) (F : K) {φ : E × E → ℂ}
+    (hc : Continuous φ) (hφ : φ =ᵐ[volume] ⇑F) :
+    F ∈ stftRange g ↔ ∀ z, φ z = ∫ w, stftKernel g z w * φ w := by
+  rw [mem_stftRange_iff_ae_eq_integral]
+  simp_rw [integral_stftKernel_mul_eq g F hφ, ← orthogonalProjectionOnto_stftRange_apply]
+  rw [← funext_iff, ← hc.ae_eq_iff_eq volume (continuous_stftRange _)]
+  exact ⟨hφ.trans, fun h ↦ hφ.symm.trans h⟩
+
+/-- The orthogonal projection has the stated kernel almost everywhere and fixes
+exactly the classes that are represented by an STFT. -/
+theorem stft_projection (g : H) :
+    ∃ P : K →L[ℂ] K, P.adjoint = P ∧ P.comp P = P ∧
+      (∀ F : K, P F = F ↔ ∃ f : H, ⇑F =ᵐ[volume] stft g f) ∧
+      ∀ F : K, (∀ z, Integrable (fun w ↦ stftKernel g z w * F w)) ∧
+        ⇑(P F) =ᵐ[volume] fun z ↦ ∫ w, stftKernel g z w * F w := by
+  refine ⟨(stftRange g).starProjection, isSelfAdjoint_starProjection _,
+    (stftRange g).isIdempotentElem_starProjection,
+    fun F ↦ Submodule.starProjection_eq_self_iff.trans (mem_stftRange_iff g F),
+    fun F ↦ ⟨integrable_stftKernel_mul g F, ?_⟩⟩
+  simp_rw [← orthogonalProjectionOnto_stftRange_apply]
+  exact coeFn_stftRange ((stftRange g).orthogonalProjectionOnto F)
+
+end TauCeti.TimeFrequencyAnalysis
