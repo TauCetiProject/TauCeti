@@ -616,13 +616,6 @@ theorem integral_comp_add_right_sub_eq_zero {F : Type*} [NormedAddCommGroup F] [
   have hU : ⋃ γ, (B γ : Set K) = Set.univ :=
     Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2
       ⟨valuation K x, Valuation.mem_leAddSubgroup_iff.2 le_sup_left⟩
-  have : Countable (WithZero (Multiplicative ℤ)) :=
-    Function.Surjective.countable (f := fun o : Option (Multiplicative ℤ) ↦ o.elim 0 (↑)) fun x ↦ by
-      cases x with
-      | zero => exact ⟨none, Option.elim_none ..⟩
-      | coe a => exact ⟨some a, Option.elim_some ..⟩
-  have : Countable (ValueGroupWithZero K) :=
-    (IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K).injective.countable
   have hlim := tendsto_setIntegral_of_monotone (μ := μ) (fun γ ↦ (hBc γ).measurableSet)
     (fun _ _ h _ hx ↦ Valuation.mem_leAddSubgroup_iff.2
       ((Valuation.mem_leAddSubgroup_iff.1 hx).trans (sup_le_sup_right h _))) hi.integrableOn

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import Mathlib.Topology.Algebra.Module.Cardinality
 public import TauCeti.NumberTheory.LocalField.NormedField
 public import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
+import Mathlib.Data.NNRat.Encodable
 
 /-!
 # Point-set topology of a nonarchimedean local field
@@ -40,6 +41,8 @@ in particular `K` is uncountable.
 * `TauCeti.continuum_le_cardinal_of_isNonarchimedeanLocalField`,
   `TauCeti.instUncountableOfIsNonarchimedeanLocalField`: a nonarchimedean local field has at least
   the cardinality of the continuum, and is uncountable.
+* `TauCeti.instCountableValueGroupWithZeroOfIsNonarchimedeanLocalField`: the value group of a
+  nonarchimedean local field is countable.
 * `TauCeti.tendsto_inv_cocompact_nhds_zero`: inversion on a nonarchimedean local field tends to `0`
   at infinity.
 -/
@@ -86,6 +89,14 @@ theorem continuum_le_cardinal_of_isNonarchimedeanLocalField :
 instance instUncountableOfIsNonarchimedeanLocalField : Uncountable K :=
   Cardinal.aleph0_lt_mk_iff.1
     (Cardinal.aleph0_lt_continuum.trans_le continuum_le_cardinal_of_isNonarchimedeanLocalField)
+
+variable (K) in
+/-- The value group of a nonarchimedean local field is countable: it is isomorphic to `ℤᵐ⁰`, which
+embeds into `ℚ≥0`. -/
+instance instCountableValueGroupWithZeroOfIsNonarchimedeanLocalField :
+    Countable (ValueGroupWithZero K) :=
+  ((WithZeroMulInt.toNNRat_strictMono one_lt_two).comp
+    (IsNonarchimedeanLocalField.valueGroupWithZeroIsoInt K).strictMono).injective.countable
 
 /-- Inversion on a nonarchimedean local field tends to `0` at infinity. -/
 theorem tendsto_inv_cocompact_nhds_zero : Tendsto (fun x : K ↦ x⁻¹) (cocompact K) (𝓝 0) := by
