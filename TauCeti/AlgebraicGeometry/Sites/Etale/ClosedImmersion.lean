@@ -35,8 +35,8 @@ sheaves form the essential image of `i_*`.
   immersion is locally full and cover-dense.
 * `AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtalePushforward`: `i_*` is fully faithful.
 * `CategoryTheory.Sheaf.IsSupportedOn`: sheaves supported on a closed subscheme.
-* `CategoryTheory.Sheaf.isSupportedOn_iff_essImage`: these are the sheaves in the essential image
-  of `i_*`.
+* `CategoryTheory.Sheaf.isSupportedOn_iff_mem_essImage`: these are the sheaves in the essential
+  image of `i_*`.
 
 ## References
 
@@ -101,7 +101,7 @@ private theorem comp_eq_fst_comp_ι_of_preimage_eq_range {U P : Scheme.{u}} {p :
   have hm : Set.range m ⊆ Set.range s := by
     rintro _ ⟨z, rfl⟩
     rw [← hW, Set.mem_preimage, ← Scheme.Hom.comp_apply, hm₁, Scheme.Hom.comp_apply]
-    exact (pullback.fst (W.ι ≫ t ≫ p) i z).property
+    exact W.range_ι.subset (Set.mem_range_self _)
   have hl : IsOpenImmersion.lift s m hm ≫ s = m := IsOpenImmersion.lift_fac _ _ _
   have ha : a = IsOpenImmersion.lift s m hm := pullback.hom_ext
     (by rw [ha₁, ← hc, ← hs₁, Category.assoc, reassoc_of% hl, reassoc_of% hm₁])
@@ -151,10 +151,15 @@ instance isLocallyFull_smallEtaleBaseChange [IsPreimmersion i] :
     refine (mem_smallEtaleTopology_iff _).2 fun x ↦ ⟨_, i.smallEtaleBaseChange.map a, r x,
       Sieve.image_mem_functorPushforward _ _ ⟨b, i.smallEtaleBaseChange_hom_ext ?_⟩,
       (Scheme.Hom.comp_apply r a' x).symm.trans (by rw [hr]; rfl)⟩
-    refine (i.smallEtaleBaseChange_map_left_fst b).trans ?_
-    change pullback.fst T.hom i ≫ W.ι ≫ pullback.snd U.hom V.hom =
-      (a' ≫ φ') ≫ pullback.fst V.hom i
-    rw [Category.assoc, ← hc₂, reassoc_of% ha]
+    have hb : b.left = W.ι ≫ pullback.snd U.hom V.hom :=
+      congrArg CommaMorphism.left (MorphismProperty.Over.homMk_hom _ _ _)
+    have haφ : (i.smallEtaleBaseChange.map a ≫ φ).left = a' ≫ φ' :=
+      MorphismProperty.Comma.comp_left _ _
+    have h : pullback.fst T.hom i ≫ W.ι ≫ pullback.snd U.hom V.hom =
+        (a' ≫ φ') ≫ pullback.fst V.hom i := by
+      rw [Category.assoc, ← hc₂, reassoc_of% ha]
+    exact (i.smallEtaleBaseChange_map_left_fst b).trans <| (congrArg (_ ≫ ·) hb).trans <|
+      h.trans (congrArg (· ≫ pullback.fst V.hom i) haφ.symm)
 
 /-- **Étale schemes lift locally along closed immersions**: every étale `Z`-scheme is covered by
 base changes of étale `X`-schemes. -/
@@ -208,16 +213,26 @@ theorem isSupportedOn_iff (F : Sheaf (smallEtaleTopology X) A) :
     F.IsSupportedOn i ↔ IsIso ((i.smallEtaleAdjunction A).unit.app F) :=
   .rfl
 
+/-- Being supported on `Z` is invariant under isomorphism of sheaves. -/
+theorem isSupportedOn_iff_of_iso {F G : Sheaf (smallEtaleTopology X) A} (e : F ≅ G) :
+    F.IsSupportedOn i ↔ G.IsSupportedOn i :=
+  NatTrans.isIso_app_iff_of_iso (i.smallEtaleAdjunction A).unit e
+
+/-- A sheaf isomorphic to a sheaf supported on `Z` is supported on `Z`. -/
+theorem IsSupportedOn.of_iso {F G : Sheaf (smallEtaleTopology X) A} (hF : F.IsSupportedOn i)
+    (e : F ≅ G) : G.IsSupportedOn i :=
+  (isSupportedOn_iff_of_iso i e).1 hF
+
 variable [IsClosedImmersion i]
 
 /-- **The sheaves supported on `Z` are the direct images of sheaves on `Z`**, up to isomorphism. -/
-theorem isSupportedOn_iff_essImage (F : Sheaf (smallEtaleTopology X) A) :
+theorem isSupportedOn_iff_mem_essImage (F : Sheaf (smallEtaleTopology X) A) :
     F.IsSupportedOn i ↔ (i.smallEtalePushforward A).essImage F :=
   (i.smallEtaleAdjunction A).isIso_unit_app_iff_mem_essImage
 
 /-- The direct image of a sheaf on `Z` is supported on `Z`. -/
 theorem isSupportedOn_smallEtalePushforward_obj (G : Sheaf (smallEtaleTopology Z) A) :
     ((i.smallEtalePushforward A).obj G).IsSupportedOn i :=
-  (isSupportedOn_iff_essImage i _).2 (Functor.obj_mem_essImage _ G)
+  (isSupportedOn_iff_mem_essImage i _).2 (Functor.obj_mem_essImage _ G)
 
 end CategoryTheory.Sheaf

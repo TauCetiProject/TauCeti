@@ -47,9 +47,9 @@ lemma isCompl_range_i_range_j : IsCompl (Set.range (i k)) (Set.range (j k)) := b
 
 /-- The sequence `0 ⟶ j_! j^* Λ ⟶ Λ ⟶ i_* i^* Λ ⟶ 0` for the constant sheaf `Λ` on `𝔸¹`. -/
 theorem shortExact_constantSheaf :
-    (openClosedShortComplex (j k) (i k) (isCompl_range_i_range_j k).disjoint
+    ((j k).openClosedShortComplex (i k) (isCompl_range_i_range_j k).disjoint
       ((constantSheaf (smallEtaleTopology _) (ModuleCat.{u} Λ)).obj (.of Λ Λ))).ShortExact :=
-  shortExact_openClosedShortComplex _ _ (isCompl_range_i_range_j k) _
+  (j k).shortExact_openClosedShortComplex _ (isCompl_range_i_range_j k) _
 
 /-- The skyscraper sheaf `i_* Λ` is supported on the origin. -/
 theorem isSupportedOn_skyscraper :
@@ -67,7 +67,7 @@ theorem not_isSupportedOn_constantSheaf [Nontrivial Λ] :
       (powers_le_nonZeroDivisors_of_noZeroDivisors X_ne_zero)).nontrivial
   have : Nonempty (Spec (.of (Localization.Away (X : k[X])))) :=
     inferInstanceAs (Nonempty (PrimeSpectrum (Localization.Away (X : k[X]))))
-  Sheaf.not_isSupportedOn_constantSheaf (j k) (i k) (isCompl_range_i_range_j k)
+  Sheaf.not_isSupportedOn_constantSheaf (j k) (i k) (isCompl_range_i_range_j k).disjoint
     fun h ↦ not_subsingleton Λ (ModuleCat.subsingleton_of_isZero h)
 
 end TauCeti.Examples.ExtensionByZeroAffineLine

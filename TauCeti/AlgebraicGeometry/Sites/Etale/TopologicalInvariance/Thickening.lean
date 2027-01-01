@@ -22,8 +22,10 @@ immersions.
 Full faithfulness holds for every universal homeomorphism
 (`AlgebraicGeometry.Scheme.Hom.full_smallEtaleBaseChange`), and essential surjectivity reduces to
 affine schemes (`AlgebraicGeometry.Scheme.Hom.essSurj_smallEtaleBaseChange_of_isAffineOpen`). There
-it says that affine étale schemes lift along `Spec B ⟶ Spec A` for a surjective ring map `A → B`
-(`AlgebraicGeometry.Scheme.Hom.exists_etale_isPullback_SpecMap_morphismRestrict`).
+it says that affine étale schemes lift along the restriction of `i` to each affine open of `X`
+(`AlgebraicGeometry.Scheme.Hom.exists_etale_isPullback_SpecMap_morphismRestrict`), which is the
+lifting of affine étale schemes along `Spec B ⟶ Spec A` for a surjective ring map `A → B`
+(`TauCeti.AlgebraicGeometry.exists_etale_isPullback_SpecMap_of_surjective`).
 
 ## References
 

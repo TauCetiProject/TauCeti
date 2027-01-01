@@ -26,9 +26,9 @@ The corresponding result for étale covering families, with values in an arbitra
 
 * `AlgebraicGeometry.Scheme.jointlyReflectIsomorphisms_smallEtalePullback_of_jointly_surjective`:
   the general statement.
-* `AlgebraicGeometry.Scheme.isIso_iff_isIso_smallEtalePullback_map`,
-  `AlgebraicGeometry.Scheme.shortExact_iff_shortExact_map_smallEtalePullback`: for two morphisms,
-  isomorphisms and short exact sequences are detected by the two inverse images.
+* `AlgebraicGeometry.Scheme.Hom.isIso_iff_isIso_smallEtalePullback_map`,
+  `AlgebraicGeometry.Scheme.Hom.shortExact_iff_shortExact_map_smallEtalePullback`: for two
+  morphisms, isomorphisms and short exact sequences are detected by the two inverse images.
 
 ## References
 
@@ -70,6 +70,8 @@ theorem jointlyReflectIsomorphisms_smallEtalePullback_of_jointly_surjective {X :
         (inferInstanceAs (IsIso ((pointSmallEtale (p y).hom).sheafFiber.map
           (((f y.1).smallEtalePullback A).map φ))))
     exact ((isConservative_pointSmallEtale _ hp).jointlyReflectIsomorphisms A).isIso φ
+
+namespace Hom
 
 section Pair
 
@@ -118,5 +120,7 @@ theorem shortExact_iff_shortExact_map_smallEtalePullback [Abelian A] [IsGrothend
       (Bool.forall_bool.trans and_comm)
 
 end Pair
+
+end Hom
 
 end AlgebraicGeometry.Scheme

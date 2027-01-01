@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pseudofunctor
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
 import Mathlib.CategoryTheory.Adjunction.Mates
+import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
 import TauCeti.CategoryTheory.Adjunction.Unique
 
 /-!
@@ -27,6 +29,10 @@ isomorphism between the two composites without any adjointness hypotheses
 whenever the latter is defined (`smallEtalePushforwardCompPullbackIsoOfIsPullback_hom_eq`). In
 particular the base-change map is an isomorphism
 (`isIso_smallEtalePushforwardBaseChangeMap_of_isPullback`).
+
+If the images of `p` and of the étale morphism `j` are disjoint, the fibre product is empty. Sheaves
+on the small étale site of the empty scheme are zero (`isZero_sheaf_smallEtaleTopology_of_isEmpty`),
+so `j^* p_* = 0` (`isZero_smallEtalePullback_smallEtalePushforward_obj`).
 
 For successive base changes, `smallEtalePushforwardBaseChangeMap_paste` identifies the comparison
 for the composite with the whiskered comparisons for the two squares. Consequently
@@ -307,6 +313,37 @@ theorem isIso_smallEtalePushforwardBaseChangeMap_of_isPullback (sq : IsPullback 
   infer_instance
 
 end Etale
+
+section Vanishing
+
+open Limits
+
+variable {A : Type*} [Category* A] [HasZeroMorphisms A]
+
+/-- A sheaf on the small étale site of the empty scheme is zero. -/
+theorem _root_.AlgebraicGeometry.Scheme.isZero_sheaf_smallEtaleTopology_of_isEmpty {S : Scheme.{u}}
+    [IsEmpty S] (F : Sheaf (smallEtaleTopology S) A) : IsZero F :=
+  (IsZero.iff_id_eq_zero F).2
+    ((Sheaf.isTerminalOfEqTop (smallEtaleTopology_eq_top_of_isEmpty S) F).hom_ext _ _)
+
+/-- If the images of `i` and of the étale morphism `j` are disjoint, then `j^* i_* = 0`. -/
+theorem isZero_smallEtalePullback_smallEtalePushforward_obj {U X Z : Scheme.{u}} (j : U ⟶ X)
+    (i : Z ⟶ X) [Etale j] (hij : Disjoint (Set.range i) (Set.range j))
+    (F : Sheaf (smallEtaleTopology Z) A) :
+    IsZero ((j.smallEtalePullback A).obj ((i.smallEtalePushforward A).obj F)) := by
+  let P : Scheme.{u} := pullback j i
+  have : IsEmpty P := ⟨fun (x : P) ↦ Set.disjoint_left.mp hij
+    ⟨(pullback.snd j i : P ⟶ Z) x, rfl⟩ ⟨(pullback.fst j i : P ⟶ U) x, by
+      rw [← Scheme.Hom.comp_apply, pullback.condition, Scheme.Hom.comp_apply]⟩⟩
+  -- by definition, direct image acts on a morphism of sheaves by evaluating it at base changes, and
+  -- the components of the zero morphism of sheaves are zero, so both sides agree sectionwise
+  have : ((pullback.fst j i).smallEtalePushforward A).PreservesZeroMorphisms := ⟨fun _ _ ↦ rfl⟩
+  have h : IsZero (((pullback.snd j i).smallEtalePullback A).obj F) :=
+    isZero_sheaf_smallEtaleTopology_of_isEmpty (S := P) _
+  exact (((pullback.fst j i).smallEtalePushforward A).map_isZero h).of_iso
+    ((smallEtalePushforwardCompPullbackIsoOfIsPullback (IsPullback.of_hasPullback j i) A).app F)
+
+end Vanishing
 
 section Pasting
 

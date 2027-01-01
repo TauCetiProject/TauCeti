@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 public import TauCeti.CategoryTheory.Sites.Point.Comap
+import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
+import TauCeti.CategoryTheory.Adjunction.IsZero
 
 /-!
 # Extension by zero on the small étale site
@@ -29,7 +31,8 @@ limits. Its geometric stalks are computed as follows: at `s ≫ j` for a geometr
 `Y` not factoring through `j` it is zero when the coefficient category has zero morphisms (the
 latter for every étale `j`). For sheaves of
 `Λ`-modules, `j_!` preserves short exact sequences. Restricting back along an étale monomorphism
-recovers the sheaf, `j^* j_! ≅ 𝟭`, so `j_!` is fully faithful.
+recovers the sheaf, `j^* j_! ≅ 𝟭`, so `j_!` is fully faithful; and for every étale `j`, the
+pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero.
 
 ## Main declarations
 
@@ -46,11 +49,13 @@ recovers the sheaf, `j^* j_! ≅ 𝟭`, so `j_!` is fully faithful.
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroCompSmallEtalePullbackIso` and
   `AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtaleExtensionByZero`: `j^* j_! ≅ 𝟭` for an
   étale monomorphism `j`, so `j_!` is fully faithful.
+* `AlgebraicGeometry.Scheme.Hom.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj`: the
+  pullback of `j_! F` to a scheme mapping into the complement of the image of `j` is zero.
 
 ## References
 
 * M. Artin, A. Grothendieck, J.-L. Verdier, *SGA 4*, Exposé IV, §11.3.
-* The Stacks Project, Section 59.70, Extension by zero (tag 03S3).
+* The Stacks Project, Section 59.70, Extension by zero (tag 03S2).
 -/
 
 public section
@@ -183,5 +188,17 @@ theorem shortExact_map_smallEtaleExtensionByZero {Λ : Type u} [Ring Λ]
   hT.map_of_exact _
 
 end Mono
+
+/-- **Extension by zero vanishes off the image.** If the images of `i` and of the étale morphism `j`
+are disjoint, then `i^* j_! = 0`, for coefficients in any category with zero morphisms. -/
+theorem isZero_smallEtalePullback_smallEtaleExtensionByZero_obj {Z : Scheme.{u}} (i : Z ⟶ Y)
+    (hij : Disjoint (Set.range i) (Set.range j)) {A : Type*} [Category* A] [HasZeroMorphisms A]
+    [(i.smallEtalePushforward A).IsRightAdjoint]
+    [(j.smallEtaleMap.sheafPushforwardContinuous A (smallEtaleTopology X)
+      (smallEtaleTopology Y)).IsRightAdjoint]
+    (F : Sheaf (smallEtaleTopology X) A) :
+    IsZero ((i.smallEtalePullback A).obj ((j.smallEtaleExtensionByZero A).obj F)) :=
+  (j.smallEtaleExtensionByZeroAdjunction A).isZero_comp_left_obj (i.smallEtaleAdjunction A)
+    (j.isZero_smallEtalePullback_smallEtalePushforward_obj i hij) F
 
 end AlgebraicGeometry.Scheme.Hom
