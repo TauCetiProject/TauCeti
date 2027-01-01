@@ -43,10 +43,11 @@ theorem mem_stripWithNeck_iff {p : ℝ × ℝ} :
         (-1 < p.1 ∧ p.1 < 1 ∧ 0 < p.2 ∧ p.2 < 7) := by
   simp only [stripWithNeck_def, mem_union, mem_ofPred_eq, or_assoc]
 
-/-- The vertical line at abscissa three misses the neck and cuts the disc at heights
-three and eleven, giving two distinct points on the free surface. -/
+/-- The horizontal projection fails to be injective on the part of the frontier of
+`stripWithNeck` above the bed. Thus the free surface is overhanging. -/
 theorem not_injOn_fst_frontier_stripWithNeck :
     ¬ InjOn Prod.fst (frontier stripWithNeck ∩ {p | 0 < p.2}) := by
+  -- At x = 3 the line misses the neck, and the disc inequality reduces to (y - 7)² < 16.
   apply not_injOn_fst_frontier_of_vertical_chord (x := 3) (a := 3) (b := 11)
   · norm_num
   · norm_num
