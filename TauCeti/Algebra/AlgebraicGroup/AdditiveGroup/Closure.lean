@@ -13,6 +13,7 @@ public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.CoordinateBaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.CharZero.IntCast
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.LinearAlgebra.SymmetricAlgebra.RankOne
 
 /-!
@@ -97,32 +98,19 @@ theorem coeff_one_eq_zero_of_forall_nsmul {A : Type*} [CommRing A] [Algebra k A]
     (ha : a ≠ 0) {f : SymmetricAlgebra k k}
     (hf : ∀ n : ℕ, ((gaPointsMulEquiv (R := k)).symm (.ofAdd (n • a))).ofConv f = 0) :
     coeff k 1 f = 0 := by
-  by_contra hc
-  refine ha ((Module.forall_dual_apply_eq_zero_iff k a).mp fun φ ↦ ?_)
-  -- After applying `φ`, the values at the multiples `n • a` are those of a polynomial `q` at `n`.
-  let p := SymmetricAlgebra.equivPolynomial f
-  let q : Polynomial k :=
-    ∑ j ∈ Finset.range (p.natDegree + 1), Polynomial.monomial j (φ (p.coeff j • a ^ j))
-  have hq : q = 0 := by
-    refine Polynomial.eq_zero_of_infinite_isRoot q
-      ((Set.infinite_range_of_injective (Nat.cast_injective (R := k))).mono ?_)
-    rintro _ ⟨n, rfl⟩
-    have h := congrArg φ (hf n)
+  have : HasUniqueDiv A := .of_isTorsionFree k A
+  -- The values at the multiples `n • a` are those of a polynomial over `A` at `n`.
+  have hq := Polynomial.eq_zero_of_eval_natCast_eq_zero
+    (((SymmetricAlgebra.equivPolynomial f).map (algebraMap k A)).comp
+      (Polynomial.C a * Polynomial.X)) fun n _ ↦ by
+    have h := hf n
     rw [← SymmetricAlgebra.aeval_equivPolynomial, gaPointsMulEquiv_symm_apply_ι, toAdd_ofAdd,
-      Polynomial.aeval_eq_sum_range, map_sum, map_zero] at h
-    rw [Set.mem_ofPred_eq, Polynomial.IsRoot.def, Polynomial.eval_finsetSum]
-    refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans h
-    rw [Polynomial.eval_monomial, ← Nat.cast_smul_eq_nsmul k, smul_pow, smul_comm,
-      map_smul φ (_ ^ j), smul_eq_mul, mul_comm]
-  have h1 : q.coeff 1 = φ (coeff k 1 f • a) := by
-    rw [← coeff_equivPolynomial, Polynomial.finsetSum_coeff,
-      Finset.sum_eq_single 1 (fun j _ hj ↦ Polynomial.coeff_monomial_of_ne _ hj.symm) fun h ↦ ?_,
-      Polynomial.coeff_monomial_same, pow_one]
-    have hp : p.coeff 1 = 0 :=
-      Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [Finset.mem_range] at h; lia)
-    rw [hp, zero_smul, map_zero, map_zero, Polynomial.coeff_zero]
-  rw [hq, Polynomial.coeff_zero, map_smul, smul_eq_mul] at h1
-  exact (mul_eq_zero.mp h1.symm).resolve_left hc
+      nsmul_eq_mul', ← Polynomial.eval_map_algebraMap] at h
+    rwa [Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+  have h1 := congrArg (fun q : Polynomial A ↦ q.coeff 1) hq
+  rw [Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_map, coeff_equivPolynomial, pow_one,
+    Polynomial.coeff_zero, ← Algebra.smul_def] at h1
+  exact (smul_eq_zero.mp h1).resolve_right ha
 
 /-- **The points of an additive one-parameter subgroup in a closed subgroup.** Let `x : 𝔾ₐ → G` be a
 homomorphism over a field of characteristic zero. For a point `a` of `𝔾ₐ` with values in a

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.PositiveRoot
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.IwahoriCoset.Polynomial
 import TauCeti.Algebra.AlgebraicGroup.LoopGroup.RootGroups.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # Real root elements in Iwahori subgroups
@@ -52,12 +54,12 @@ proved for every closed subgroup `B` over a field `k` of characteristic zero and
 public section
 
 open CategoryTheory TauCeti.HopfAlgebra TauCeti.AffineGrassmannian
-open scoped LaurentPolynomial LaurentSeries PowerSeries
+open scoped LaurentPolynomial LaurentSeries Polynomial PowerSeries
 
 -- The coefficientwise `k`-algebra structure on Laurent series, as in `loopGroup`.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-universe u v w
+universe u v w w'
 
 namespace TauCeti
 
@@ -68,11 +70,10 @@ section CommRing
 variable {k : Type u} [CommRing k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
   {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P) (B : HopfIdeal k H) (i : ι)
-  (R : CommAlgCat.{u} k)
 
 /-- **The root groups in the formal Iwahori subgroup.** For a Laurent series `a`, the loop `x_i(a)`
 reduces into `B(R)` at `t = 0` exactly when `a` is a power series and `x_i(a₀)` lies in `B(R)`. -/
-theorem rootPoints_mem_iwahoriLoopSubgroup_iff (a : R⸨X⸩) :
+theorem rootPoints_mem_iwahoriLoopSubgroup_iff (R : CommAlgCat.{u} k) (a : R⸨X⸩) :
     dsimp% D.rootPoints i (.ofAdd a) ∈ iwahoriLoopSubgroup H B R ↔
       (∀ n < 0, a.coeff n = 0) ∧
         D.rootPoints i (.ofAdd (a.coeff 0)) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R := by
@@ -93,25 +94,29 @@ theorem rootPoints_mem_iwahoriLoopSubgroup_iff (a : R⸨X⸩) :
 
 /-- **The root groups in the polynomial Iwahori subgroup.** For a Laurent polynomial `a`, the loop
 `x_i(a)` lies in `I_poly` exactly when `a` is a polynomial and `x_i(a₀)` lies in `B(R)`. -/
-theorem rootPoints_mem_polynomialIwahoriLoopSubgroup_iff (a : R[T;T⁻¹]) :
+theorem rootPoints_mem_polynomialIwahoriLoopSubgroup_iff (R : CommAlgCat.{w'} k) (a : R[T;T⁻¹]) :
     dsimp% D.rootPoints i (.ofAdd a) ∈ polynomialIwahoriLoopSubgroup H B R ↔
       (∀ n < 0, a.coeff n = 0) ∧
         D.rootPoints i (.ofAdd (a.coeff 0)) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R := by
   -- Compare with the formal Iwahori subgroup, whose preimage is the polynomial one.
-  rw [← comap_iwahoriLoopSubgroup_polynomialLoopToLoop]
-  -- The values of the loop functors at `R` are by definition the groups `WithConv (H →ₐ[k] R[T;T⁻¹])`
-  -- and `WithConv (H →ₐ[k] R⸨X⸩)`, where the root groups live. Rewriting does not unfold this.
-  refine Subgroup.mem_comap.trans ?_
-  rw [polynomialLoopToLoop_app_hom]
-  refine (congrArg (· ∈ iwahoriLoopSubgroup H B R) (D.mapValue_rootPoints
-    (LaurentPolynomial.toLaurentSeriesAlgHom k) i a)).to_iff.trans ?_
-  refine (D.rootPoints_mem_iwahoriLoopSubgroup_iff B i R _).trans ?_
-  simp
+  -- The values of the loop functors at `R` are by definition groups of algebra homomorphisms out of
+  -- `H`, where the root groups live. Rewriting does not unfold this.
+  refine ((mem_polynomialIwahoriLoopSubgroup_iff H B R _).trans (Subgroup.mem_map
+    (f := ((positivePolynomialLoopToPolynomialLoop k H).app R).hom)).symm).trans ?_
+  rw [positivePolynomialLoopToPolynomialLoop_app_hom, Cocharacter.ofPolyPoint_def]
+  refine (D.rootPoints_mem_map_mapValue_iff (A := R[X]) (B := R[T;T⁻¹])
+    (φ := Polynomial.toLaurentAlg.restrictScalars k) Polynomial.toLaurent_injective i).trans ?_
+  simp_rw [← exists_toLaurent_eq_iff, ← exists_and_right]
+  refine exists_congr fun f ↦ and_congr_right ?_
+  rintro rfl
+  rw [AlgHom.restrictScalars_apply, Polynomial.toLaurentAlg_apply, ← Nat.cast_zero,
+    LaurentPolynomial.coeff_toLaurent_natCast]
+  exact D.rootPoints_mem_positivePolynomialLoopPreimage_iff i B R f
 
-variable {B i R} in
+variable {B i} in
 /-- The conditions of the two previous theorems, if the coefficients `c` are those of `u tⁿ`. -/
-private theorem forall_and_rootPoints_mem_iff {c : ℤ → R} {n : ℤ} {u : R} (hn : c n = u)
-    (hc : ∀ m, m ≠ n → c m = 0) :
+private theorem forall_and_rootPoints_mem_iff {R : CommAlgCat.{w'} k} {c : ℤ → R} {n : ℤ} {u : R}
+    (hn : c n = u) (hc : ∀ m, m ≠ n → c m = 0) :
     ((∀ m < 0, c m = 0) ∧
         D.rootPoints i (.ofAdd (c 0)) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R) ↔
       u = 0 ∨ 0 < n ∨
@@ -134,7 +139,7 @@ private theorem forall_and_rootPoints_mem_iff {c : ℤ → R} {n : ℤ} {u : R} 
 
 /-- The element `x_i(u tⁿ)` lies in the formal Iwahori subgroup exactly when `u = 0`, or `n > 0`, or
 `n = 0` and `x_i(u)` lies in `B(R)`. -/
-theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff (n : ℤ) (u : R) :
+theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff (R : CommAlgCat.{u} k) (n : ℤ) (u : R) :
     dsimp% D.rootPoints i (.ofAdd (HahnSeries.single n u : R⸨X⸩)) ∈ iwahoriLoopSubgroup H B R ↔
       u = 0 ∨ 0 < n ∨
         n = 0 ∧ D.rootPoints i (.ofAdd u) ∈ CommHopfAlgCat.quotientPointsSubgroup H B R := by
@@ -144,7 +149,8 @@ theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff (n : ℤ) (u : R) :
 
 /-- The element `x_i(u tⁿ)` lies in the polynomial Iwahori subgroup exactly when `u = 0`, or
 `n > 0`, or `n = 0` and `x_i(u)` lies in `B(R)`. -/
-theorem rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff (n : ℤ) (u : R) :
+theorem rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff (R : CommAlgCat.{w'} k)
+    (n : ℤ) (u : R) :
     dsimp% D.rootPoints i (.ofAdd (LaurentPolynomial.C u * LaurentPolynomial.T n)) ∈
         polynomialIwahoriLoopSubgroup H B R ↔
       u = 0 ∨ 0 < n ∨
@@ -160,13 +166,13 @@ section CharZero
 variable {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
   {r : ℕ} {ι : Type v} {Y : Type w} [AddCommGroup Y] {T : SplitMaximalTorus k H r}
   {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} (D : T.RootGroups P) (B : HopfIdeal k H) (i : ι)
-  (R : CommAlgCat.{u} k)
 
 /-- **Real root bounds for the formal Iwahori subgroup.** Let `B` be a closed subgroup, for example
 a Borel subgroup containing `T`, over a field of characteristic zero. For `u ≠ 0`, the element
 `x_i(u tⁿ)` lies in the formal Iwahori subgroup of `B` exactly when `n ≥ 0` if the root `α_i` is
 positive, and exactly when `n ≥ 1` if it is not. -/
-theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff_isPositiveRoot (n : ℤ) (u : R) :
+theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff_isPositiveRoot (R : CommAlgCat.{u} k)
+    (n : ℤ) (u : R) :
     dsimp% D.rootPoints i (.ofAdd (HahnSeries.single n u : R⸨X⸩)) ∈ iwahoriLoopSubgroup H B R ↔
       u = 0 ∨ 0 < n ∨ n = 0 ∧ T.IsPositiveRoot B (P.root i) := by
   refine (D.rootPoints_single_mem_iwahoriLoopSubgroup_iff B i R n u).trans ?_
@@ -180,7 +186,8 @@ theorem rootPoints_single_mem_iwahoriLoopSubgroup_iff_isPositiveRoot (n : ℤ) (
 example a Borel subgroup containing `T`, over a field of characteristic zero. For `u ≠ 0`, the
 element `x_i(u tⁿ)` lies in the polynomial Iwahori subgroup of `B` exactly when `n ≥ 0` if the root
 `α_i` is positive, and exactly when `n ≥ 1` if it is not. -/
-theorem rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff_isPositiveRoot (n : ℤ) (u : R) :
+theorem rootPoints_C_mul_T_mem_polynomialIwahoriLoopSubgroup_iff_isPositiveRoot
+    (R : CommAlgCat.{w'} k) (n : ℤ) (u : R) :
     dsimp% D.rootPoints i (.ofAdd (LaurentPolynomial.C u * LaurentPolynomial.T n)) ∈
         polynomialIwahoriLoopSubgroup H B R ↔
       u = 0 ∨ 0 < n ∨ n = 0 ∧ T.IsPositiveRoot B (P.root i) := by

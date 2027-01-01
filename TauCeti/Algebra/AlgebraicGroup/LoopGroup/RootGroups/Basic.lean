@@ -108,20 +108,20 @@ variable (i : ι)
 theorem positiveLoopEvalZero_rootPoints (f : A⟦X⟧) :
     positiveLoopEvalZero k H A (D.rootPoints i (.ofAdd f)) =
       D.rootPoints i (.ofAdd (PowerSeries.constantCoeff f)) := by
-  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  rw [ofConv_positiveLoopEvalZero_apply, ← PowerSeries.constantCoeffAlgHom_apply (A := k),
-    ← PowerSeries.constantCoeffAlgHom_apply (A := k), ← mapValue_rootPoints, AlgHom.mapValue_apply,
-    ofConv_toConv, AlgHom.comp_apply]
+  have h : positiveLoopEvalZero k H A = AlgHom.mapValue (PowerSeries.constantCoeffAlgHom k) := by
+    ext
+    simp [AlgHom.mapValue_apply]
+  rw [h, mapValue_rootPoints, PowerSeries.constantCoeffAlgHom_apply]
 
 /-- The constant loop at `x_i(a)` is `x_i` of the constant power series `a`. -/
 @[simp]
 theorem constantPositiveLoop_rootPoints (a : A) :
     constantPositiveLoop k H A (D.rootPoints i (.ofAdd a)) =
       D.rootPoints i (.ofAdd (PowerSeries.C a)) := by
-  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
-  rw [ofConv_constantPositiveLoop_apply, ← PowerSeries.algebraMap_eq,
-    ← IsScalarTower.coe_toAlgHom' k, ← mapValue_rootPoints, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply]
+  have h : constantPositiveLoop k H A = AlgHom.mapValue (IsScalarTower.toAlgHom k A A⟦X⟧) := by
+    ext
+    simp [AlgHom.mapValue_apply, PowerSeries.algebraMap_eq]
+  rw [h, mapValue_rootPoints, IsScalarTower.coe_toAlgHom', PowerSeries.algebraMap_eq]
 
 /-- The value at `0` of the point `x_i(f)` with values in polynomials is `x_i(f(0))`. -/
 @[simp]
