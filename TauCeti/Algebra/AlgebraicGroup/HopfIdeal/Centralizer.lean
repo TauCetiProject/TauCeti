@@ -44,6 +44,8 @@ normalizing point centralizes `L` exactly when the endomorphism of `L` it induce
 * `TauCeti.HopfIdeal.commute_mapValue_of_mem_centralizerPoints` and
   `TauCeti.HopfIdeal.mem_centralizerPoints_iff_forall_commute`: membership on points.
 * `TauCeti.HopfIdeal.centralizerPoints_bot`: the centralizer of the whole group is the center.
+* `TauCeti.HopfIdeal.conj_mem_centralizerPoints_conjugate_iff`: the centralizing points of a
+  conjugate.
 * `TauCeti.HopfIdeal.centralizerPoints_le_stabilizer`: centralizing points normalize.
 * `TauCeti.HopfIdeal.quotientPointConjugation_eq_id_iff`: a normalizing point centralizes exactly
   when it induces the identity of the subgroup.
@@ -172,6 +174,19 @@ theorem conjugate_eq_self_of_mem_centralizerPoints (hg : g ∈ J.centralizerPoin
   rw [mem_conjugate, ← mem_toIdeal, ← mem_toIdeal]
   exact ⟨fun h ↦ (Submodule.sub_mem_iff_right _ h).mp hx,
     fun h ↦ (Submodule.sub_mem_iff_left _ h).mp hx⟩
+
+/-- A rational point `x` centralizes a closed subgroup `L` exactly when `g x g⁻¹` centralizes
+`g L g⁻¹`. -/
+@[simp]
+theorem conj_mem_centralizerPoints_conjugate_iff {J : HopfIdeal R H}
+    {g x : WithConv (H →ₐ[R] R)} :
+    g * x * g⁻¹ ∈ (J.conjugate g).centralizerPoints ↔ x ∈ J.centralizerPoints := by
+  simp only [mem_centralizerPoints_iff, mem_conjugate, map_sub,
+    HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply,
+    HopfAlgebra.pointConjugationAlgHom_apply_pointConjugationAlgHom_inv]
+  refine ⟨fun h y ↦ ?_, fun h y ↦ h _⟩
+  simpa only [HopfAlgebra.pointConjugationAlgHom_apply_pointConjugationAlgHom_inv] using
+    h (HopfAlgebra.pointConjugationAlgHom g⁻¹ y)
 
 /-- The rational points centralizing a closed subgroup lie in the stabilizer of its Hopf ideal
 under conjugation. -/

@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
-import TauCeti.Algebra.AlgebraicGroup.Centralizer.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Product.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence

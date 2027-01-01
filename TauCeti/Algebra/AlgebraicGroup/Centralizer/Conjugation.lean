@@ -21,7 +21,6 @@ centralizer. In particular `Z_G(gLg⁻¹) = g Z_G(L) g⁻¹` for a closed subgro
   homomorphism.
 * `TauCeti.HopfIdeal.centralizerHopfIdeal_mkBialgHom_conjugate`: the centralizer of a conjugate
   closed subgroup.
-* `TauCeti.HopfIdeal.conj_mem_centralizerPoints_conjugate_iff`: its rational points.
 
 ## References
 
@@ -62,17 +61,5 @@ theorem centralizerHopfIdeal_mkBialgHom_conjugate (J : HopfIdeal R H)
     ← quotientConjugationEquiv_toBialgHom_comp_mkBialgHom J _ g rfl]
   exact (BialgHom.centralizerHopfIdeal_comp_eq_of_isPure _ e.toBialgHom
     e.toAlgEquiv.toLinearEquiv.isPure).symm
-
-/-- A rational point `x` centralizes `L` exactly when `g x g⁻¹` centralizes `g L g⁻¹`. -/
-@[simp]
-theorem conj_mem_centralizerPoints_conjugate_iff {J : HopfIdeal R H}
-    {g x : WithConv (H →ₐ[R] R)} :
-    g * x * g⁻¹ ∈ (J.conjugate g).centralizerPoints ↔ x ∈ J.centralizerPoints := by
-  simp only [mem_centralizerPoints_iff, mem_conjugate, map_sub,
-    HopfAlgebra.pointConjugationAlgHom_mul, AlgHom.comp_apply,
-    HopfAlgebra.pointConjugationAlgHom_apply_pointConjugationAlgHom_inv]
-  refine ⟨fun h y ↦ ?_, fun h y ↦ h _⟩
-  simpa only [HopfAlgebra.pointConjugationAlgHom_apply_pointConjugationAlgHom_inv] using
-    h (HopfAlgebra.pointConjugationAlgHom g⁻¹ y)
 
 end TauCeti.HopfIdeal
