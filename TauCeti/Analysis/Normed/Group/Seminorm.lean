@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Seminorm
+public import Mathlib.Analysis.Normed.Group.Ultra
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Semicontinuity.Basic
 
@@ -24,6 +26,9 @@ seminorms.
   converges; the analogue of `norm_tsum_le_tsum_norm`.
 * `TauCeti.abs_map_add_sq_sub_map_sub_sq_le`: the squares of the seminorms of `a + b` and `a - b`
   differ by at most `4 * (p a * p b)`.
+* `Topology.IsClosedEmbedding.exists_nonarchAddGroupNorm_eq_norm_rpow`: a closed embedding `ρ`
+  into a complete ultrametric group pulls every positive power of the norm back to a complete
+  ultrametric norm that defines the topology.
 -/
 
 public section
@@ -72,3 +77,36 @@ theorem map_tsum_le {F E β : Type*} [AddCommGroup E] [TopologicalSpace E] [FunL
     exact tsum_nonneg fun b ↦ apply_nonneg q (f b)
 
 end TauCeti
+
+/-- A closed embedding `ρ` of a topological group into a complete ultrametric normed group pulls
+back every positive power of the norm to a complete ultrametric norm that defines the topology. -/
+theorem Topology.IsClosedEmbedding.exists_nonarchAddGroupNorm_eq_norm_rpow {G V : Type*}
+    [AddGroup G] [t : TopologicalSpace G] [NormedAddGroup V] [IsUltrametricDist V] [CompleteSpace V]
+    {ρ : G →+ V} (hρ : IsClosedEmbedding ρ) {α : ℝ} (hα : 0 < α) :
+    ∃ N : NonarchAddGroupNorm G, (∀ x, N x = ‖ρ x‖ ^ α) ∧
+      (AddGroupNorm.ofClass N).toNormedAddGroup.toUniformSpace.toTopologicalSpace = t ∧
+        @CompleteSpace G (AddGroupNorm.ofClass N).toNormedAddGroup.toUniformSpace := by
+  obtain ⟨N, hN⟩ : ∃ N : NonarchAddGroupNorm G, ∀ x, N x = ‖ρ x‖ ^ α := ⟨
+    { toFun x := ‖ρ x‖ ^ α
+      map_zero' := by simp [hα.ne']
+      add_le_max' x y := by
+        rw [map_add, ← (Real.monotoneOn_rpow_Ici_of_exponent_nonneg hα.le).map_max
+          (norm_nonneg (ρ x)) (norm_nonneg (ρ y))]
+        exact Real.rpow_le_rpow (norm_nonneg _) (IsUltrametricDist.norm_add_le_max _ _) hα.le
+      neg' x := by simp
+      eq_zero_of_map_eq_zero' x hx := hρ.injective <| by
+        simpa using (Real.rpow_eq_zero (norm_nonneg _) hα.ne').1 hx },
+    fun _ ↦ rfl⟩
+  let _ := (AddGroupNorm.ofClass N).toNormedAddGroup
+  -- The norm of `(AddGroupNorm.ofClass N).toNormedAddGroup` is `N` by definition.
+  have hnorm (x : G) : ‖x‖ = ‖ρ x‖ ^ α := hN x
+  have hdist (x y : G) : dist x y = dist (ρ x) (ρ y) ^ α := by
+    rw [dist_eq_norm_neg_add, dist_eq_norm_neg_add, ← map_neg, ← map_add, hnorm]
+  -- The balls of radius `ε ^ α` for `N` are the preimages of the balls of radius `ε`.
+  have hu : IsUniformInducing ρ := ⟨(Metric.uniformity_basis_dist.comap _).ext
+    (Metric.mk_uniformity_basis (fun ε hε ↦ Real.rpow_pos_of_pos hε α) fun ε hε ↦
+      ⟨ε ^ α⁻¹, Real.rpow_pos_of_pos hε _, (Real.rpow_inv_rpow hε.le hα.ne').le⟩)
+    (fun ε hε ↦ ⟨ε, hε, fun _ h ↦ (Real.rpow_lt_rpow_iff dist_nonneg hε.le hα).1 (hdist .. ▸ h)⟩)
+    fun ε hε ↦ ⟨ε, hε, fun x h ↦ (hdist x.1 x.2).trans_lt (Real.rpow_lt_rpow dist_nonneg h hα)⟩⟩
+  refine ⟨N, hN, ?_, (completeSpace_iff_isComplete_range hu).2 hρ.isClosed_range.isComplete⟩
+  rw [← hu.comap_uniformSpace, UniformSpace.toTopologicalSpace_comap, ← hρ.isInducing.eq_induced]

@@ -29,6 +29,8 @@ by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)
   `UpperHalfPlane.comap_absolutelyContinuous_volume`: mutual absolute continuity.
 * the `IsOpenPosMeasure` instance for `volume : Measure ℍ`.
 * `UpperHalfPlane.volume_preimage_coe_null`: preimages of Lebesgue-null sets are null.
+* `UpperHalfPlane.ae_coe_iff`: a property of complex numbers holds almost everywhere on `ℍ` exactly
+  when it holds Lebesgue-almost everywhere on the open upper half-plane of `ℂ`.
 * `UpperHalfPlane.integral_eq_setIntegral_inv_im_sq_smul`: the invariant integral of `φ` is the
   Lebesgue integral of `(Im w)⁻² φ(w)` over the upper half-plane of `ℂ`.
 * `UpperHalfPlane.lintegral_eq_setLIntegral_inv_im_sq_mul`: the same for lower Lebesgue integrals
@@ -114,6 +116,14 @@ theorem volume_preimage_coe_null {S : Set ℂ} (hS : volume S = 0) :
   refine volume_absolutelyContinuous_comap ?_
   rw [isOpenEmbedding_coe.measurableEmbedding.comap_apply]
   exact measure_mono_null (image_preimage_subset _ _) hS
+
+/-- A property of complex numbers holds almost everywhere on `ℍ` for the invariant measure exactly
+when it holds almost everywhere on the open upper half-plane of `ℂ` for the Lebesgue measure. -/
+theorem ae_coe_iff {p : ℂ → Prop} :
+    (∀ᵐ z : ℍ, p z) ↔ ∀ᵐ w ∂volume.restrict upperHalfPlaneSet, p w := by
+  rw [← range_coe, ← measurableEmbedding_coe.map_comap, measurableEmbedding_coe.ae_map_iff]
+  exact ⟨fun h ↦ comap_absolutelyContinuous_volume.ae_le h,
+    fun h ↦ volume_absolutelyContinuous_comap.ae_le h⟩
 
 /-- Points of `ℍ` have zero invariant measure. -/
 instance : NullSingletonClass (volume : Measure ℍ) where

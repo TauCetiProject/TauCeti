@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Commutator
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.PointSeparation
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -169,13 +170,12 @@ theorem eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot
     rw [← mem_bot (R := k), ← hU, mem_vanishingIdeal]
     exact ha
   · intro g
-    rw [LinearMap.tensorComponent_eq_liftBaseChange]
-    have e := h g g.property
-    rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      AlgHom.baseChangePointsMulEquiv_apply_ofConv, ← AlgHom.coe_toLinearMap,
-      AlgHom.liftEquiv_toLinearMap, AlgHom.mapValue_apply,
-      WithConv.ofConv_toConv, AlgHom.comp_toLinearMap, Algebra.ofId_toLinearMap] at e
-    exact e
+    have hg : (AlgHom.pointsBaseChange L g.val).ofConv.toLinearMap =
+        ((Algebra.linearMap k L).comp g.val.ofConv.toLinearMap).liftBaseChange L := by
+      rw [AlgHom.ofConv_pointsBaseChange]
+      exact LinearMap.ext_one_tmul fun a ↦ by simp
+    rw [LinearMap.tensorComponent_eq_liftBaseChange, ← hg, AlgHom.toLinearMap_apply]
+    exact h g g.property
 
 /-- Two algebra maps to the base-changed coordinate ring agree if they agree after
 evaluation at each point of a Zariski dense subgroup over the ground field. -/

@@ -70,9 +70,12 @@ theorem eq_zero_of_forall_eval_conj_eq_zero (a : B)
   rw [map_zero]
   apply eq_zero_of_forall_realPoint_eq_zero
   intro f
-  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    AlgHom.baseChangePointsMulEquiv_apply_ofConv, ← productMap_comp_laurentSplitting,
-    complexSplitting_real, AlgHom.comp_apply,
+  have hf : (AlgHom.pointsBaseChange ℂ f).ofConv =
+      AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv := by
+    rw [AlgHom.ofConv_pointsBaseChange]
+    refine Algebra.TensorProduct.ext' fun s x ↦ ?_
+    simp [smul_eq_mul]
+  rw [hf, ← productMap_comp_laurentSplitting, complexSplitting_real, AlgHom.comp_apply,
     BialgHom.coe_toAlgHom, BialgEquiv.coe_toBialgHom, BialgEquiv.apply_symm_apply]
   exact h (realPointsMulEquiv f)
 
