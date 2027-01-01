@@ -849,6 +849,20 @@ open scoped ENNReal
 
 variable [Countable ι] {μ : Measure Ω} {A : Set Ω} {τ : Ω → WithTop ι}
 
+omit [Nonempty ι] in
+/-- Split the part of any set `S` where a random time is finite over its countably many
+measurable finite level sets. The set `S` itself need not be measurable. -/
+theorem measure_ne_top_inter_eq_tsum (hτ : ∀ i : ι, MeasurableSet {ω | τ ω = i}) (S : Set Ω) :
+    μ ({ω | τ ω ≠ ⊤} ∩ S) = ∑' i : ι, μ ({ω | τ ω = i} ∩ S) := by
+  have hU : {ω | τ ω ≠ ⊤} = ⋃ i : ι, {ω | τ ω = i} := by
+    ext ω
+    simp [WithTop.ne_top_iff_exists, eq_comm]
+  rw [hU, ← Measure.restrict_apply (MeasurableSet.iUnion hτ),
+    measure_iUnion ?_ hτ]
+  · exact tsum_congr fun i ↦ Measure.restrict_apply (hτ i)
+  · exact fun i j hij ↦ Set.disjoint_left.2 fun _ hi hj ↦
+      hij (WithTop.coe_injective (hi.symm.trans hj))
+
 /-- For a random time `τ` with countable time set and measurable level sets, the integral of the
 stopped value `g_τ` over the part of a measurable set `A` where `τ` is finite is the sum of the
 integrals of `g_j` over the sets `A ∩ {τ = j}`. -/

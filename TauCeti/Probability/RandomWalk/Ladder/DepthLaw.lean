@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.RandomWalk.Ladder.Basic
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
-import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Independence.Restart
 import TauCeti.Probability.Process.StoppedValue.Basic
@@ -17,9 +16,10 @@ import TauCeti.Probability.ProductMeasure
 /-!
 # Laws of descending ladder depths
 
-A weak descent can have depth zero. The probability of such a tie is the same for a walk
-and its reflection when both first weak epochs are almost surely finite. When a strict
-descent occurs almost surely, conditioning on positive depth gives the strict ladder law.
+A first weak descent to depth zero has the same probability for a walk and its reflection.
+A failed search also contributes to the atom at zero, so we identify this atom with the
+tie probability when the first weak epoch is almost surely finite. When a strict descent
+occurs almost surely, conditioning on positive depth gives the strict ladder law.
 
 ## References
 
@@ -61,40 +61,14 @@ instance isProbabilityMeasure_ladderDepthLaw [IsProbabilityMeasure μ] :
   rw [ladderDepthLaw_def]
   exact (isProbabilityMeasure_map_iff (measurable_ladderDepth weak 1).aemeasurable).2 inferInstance
 
-end MeasureTheory.Measure
+open TauCeti.Probability
 
-namespace TauCeti.Probability.RandomWalk
-
-/-- Split the event of a finite ladder epoch with depth in `A` over its possible times. -/
-theorem measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum
-    {P : Measure (ℕ → ℝ)} {weak : Bool} {k : ℕ} (A : Set ℝ≥0) :
-    P ({w | ladderTime weak k w ≠ ⊤} ∩ ladderDepth weak k ⁻¹' A) =
-      ∑' n : ℕ, P ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' A) := by
-  have hm : Measurable fun w ↦ (ladderTime weak k w).untop₀ := by fun_prop
-  rw [← tsum_measure_inter_preimage_singleton hm]
-  refine tsum_congr fun n ↦ congrArg P ?_
-  ext w
-  by_cases hw : ladderTime weak k w = ⊤
-  · simp [hw]
-  obtain ⟨m, hm⟩ := WithTop.exists_eq_natCast hw
-  simp [hm, and_comm]
-
-end TauCeti.Probability.RandomWalk
-
-namespace MeasureTheory.Measure
-
-open TauCeti.Probability TauCeti.Probability.RandomWalk
-
-variable {μ : Measure ℝ}
-
-/-- Split the atom at zero over the times of the first weak descent. -/
-private theorem ladderDepthLaw_true_singleton_zero_eq_tsum
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤) :
-    μ.ladderDepthLaw true {0} = ∑' n : ℕ, infinitePi (fun _ : ℕ ↦ μ)
-      {w | ladderTime true 1 w = n ∧ position 0 n w = 0} := by
-  rw [ladderDepthLaw_apply true {0},
-    ← measure_inter_eq_of_ae (t := {w | ladderTime true 1 w ≠ ⊤}) hfin,
-    measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum]
+/-- Split the event of a first weak descent to depth zero over the possible descent times. -/
+private theorem measure_tie_eq_tsum (P : Measure (ℕ → ℝ)) :
+    P ({w | ladderTime true 1 w ≠ ⊤} ∩ ladderDepth true 1 ⁻¹' {0}) =
+      ∑' n : ℕ, P {w | ladderTime true 1 w = n ∧ position 0 n w = 0} := by
+  rw [measure_ne_top_inter_eq_tsum (τ := ladderTime true 1)
+    (fun i ↦ measurable_ladderTime true 1 (measurableSet_singleton (i : WithTop ℕ)))]
   refine tsum_congr fun n ↦ ?_
   congr 1
   ext w
@@ -102,14 +76,13 @@ private theorem ladderDepthLaw_true_singleton_zero_eq_tsum
   exact and_congr_right fun hn ↦ by
     rw [← NNReal.coe_eq_zero, coe_ladderDepth_of_eq_natCast hn, neg_eq_zero]
 
-/-- **Symmetry of the tie probability.** The first weak descent and ascent have the same
-probability of returning to zero when both epochs are almost surely finite. -/
-theorem ladderDepthLaw_true_singleton_zero_eq_neg
-    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤)
-    (hneg : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ.neg, ladderTime true 1 w ≠ ⊤) :
-    μ.ladderDepthLaw true {0} = μ.neg.ladderDepthLaw true {0} := by
-  rw [ladderDepthLaw_true_singleton_zero_eq_tsum hfin,
-    ladderDepthLaw_true_singleton_zero_eq_tsum hneg]
+/-- **Symmetry of the tie probability.** For any increment law, the first weak descent
+and ascent have the same probability of occurring at height zero. -/
+theorem infinitePi_ladderTime_ne_top_inter_ladderDepth_zero_eq_neg (μ : Measure ℝ) :
+    infinitePi (fun _ : ℕ ↦ μ) ({w | ladderTime true 1 w ≠ ⊤} ∩ ladderDepth true 1 ⁻¹' {0}) =
+      infinitePi (fun _ : ℕ ↦ μ.neg)
+        ({w | ladderTime true 1 w ≠ ⊤} ∩ ladderDepth true 1 ⁻¹' {0}) := by
+  rw [measure_tie_eq_tsum, measure_tie_eq_tsum]
   refine tsum_congr fun n ↦ ?_
   have hr : MeasurePreserving (fun (w : ℕ → ℝ) i ↦ -w i) (infinitePi fun _ : ℕ ↦ μ)
       (infinitePi fun _ : ℕ ↦ μ.neg) := by
@@ -123,6 +96,17 @@ theorem ladderDepthLaw_true_singleton_zero_eq_neg
   rw [← hp.measure_preimage hm.nullMeasurableSet]
   congr 1
   exact Set.ext (ladderTime_true_one_eq_and_position_eq_zero_iff n)
+
+/-- If both first weak epochs are almost surely finite, the weak depth laws of the walk
+and its reflection have the same atom at zero. -/
+theorem ladderDepthLaw_true_singleton_zero_eq_neg
+    (hfin : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ, ladderTime true 1 w ≠ ⊤)
+    (hneg : ∀ᵐ w ∂infinitePi fun _ : ℕ ↦ μ.neg, ladderTime true 1 w ≠ ⊤) :
+    μ.ladderDepthLaw true {0} = μ.neg.ladderDepthLaw true {0} := by
+  rw [ladderDepthLaw_apply, ladderDepthLaw_apply,
+    ← measure_inter_eq_of_ae (t := {w | ladderTime true 1 w ≠ ⊤}) hfin,
+    ← measure_inter_eq_of_ae (t := {w | ladderTime true 1 w ≠ ⊤}) hneg,
+    infinitePi_ladderTime_ne_top_inter_ladderDepth_zero_eq_neg]
 
 /-- At a tie the remaining strict depth has its original law, independently of the tie. -/
 private theorem measure_tie_inter_ladderDepth_false

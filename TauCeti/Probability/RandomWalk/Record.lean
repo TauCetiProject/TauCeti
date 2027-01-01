@@ -10,6 +10,7 @@ public import TauCeti.Probability.Renewal.Measure
 import Mathlib.Algebra.Order.Interval.Set.SuccPred
 import TauCeti.Data.Nat.Cast.WithTop
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.Renewal.PositiveIncrements
 
@@ -352,7 +353,9 @@ theorem recordMeasure_apply_eq_tsum_ladderDepth (weak : Bool) (A : Set ℝ≥0) 
     _ = ∑' k, ∑' n : ℕ, infinitePi (fun _ : ℕ ↦ μ)
           ({w | ladderTime weak k w = n} ∩ ladderDepth weak k ⁻¹' B) := tsum_comm
     _ = _ := tsum_congr fun k ↦
-      (measure_ladderTime_ne_top_inter_preimage_ladderDepth_eq_tsum B).symm
+      (measure_ne_top_inter_eq_tsum (τ := ladderTime weak k)
+        (fun i ↦ measurable_ladderTime weak k (measurableSet_singleton (i : WithTop ℕ)))
+        (ladderDepth weak k ⁻¹' B)).symm
 
 /-! ### The record measure as a renewal measure -/
 
