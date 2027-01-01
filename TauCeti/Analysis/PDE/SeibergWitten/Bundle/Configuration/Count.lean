@@ -36,9 +36,12 @@ descends to the quotient `TauCeti.SpinCStructure.MonopoleModuli`.
 
 **The count.** The count (`TauCeti.SpinCStructure.canonicalMonopoleCount`) is the sum of the signs
 over the gauge classes of solutions. It has its geometric meaning when `ℒ` is bijective at every
-solution and the solution quotient is finite. The definition uses a sum which is zero by convention
-when infinitely many classes have nonzero sign. This file does not prove that nondegeneracy implies
-finiteness, nor that the count is independent of the metric and of the perturbation.
+solution. For connected `X`, and positive half-spinors of complex dimension two, the solution
+quotient is then finite
+(`TauCeti.SpinCStructure.finite_monopoleModuli_of_canonicalSign_ne_zero`, in
+`TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.Finite`). In general, the definition
+uses a sum which is zero by convention when infinitely many classes have nonzero sign. This file
+does not prove that the count is independent of the metric and of the perturbation.
 
 ## Main definitions
 

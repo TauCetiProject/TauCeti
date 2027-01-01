@@ -169,6 +169,18 @@ theorem sobolevCoordinates_snd (A₀ : s.DetConnection 𝓘(ℝ, E))
     (sobolevCoordinates P₁ P₂ r A₀ c).2 = P₂.ofContMDiffSection r c.spinor :=
   (rfl)
 
+/-- A smooth configuration is determined by its `H^r` coordinates. -/
+theorem sobolevCoordinates_injective (A₀ : s.DetConnection 𝓘(ℝ, E)) :
+    Function.Injective (sobolevCoordinates P₁ P₂ r A₀ :
+      s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E) → _) := fun c c' h ↦ by
+  rw [Prod.ext_iff, sobolevCoordinates_fst, sobolevCoordinates_fst, sobolevCoordinates_snd,
+    sobolevCoordinates_snd] at h
+  have h₁ := SmoothBundleForm.toContMDiffSection_injective
+    (P₁.ofContMDiffSection_injective r h.1)
+  refine MonopoleConfiguration.ext (Subtype.ext ?_) (P₂.ofContMDiffSection_injective r h.2)
+  rw [coe_eq_add_mpullback_relativeOneForm (A₀ := A₀) (A := c.connection), h₁,
+    ← coe_eq_add_mpullback_relativeOneForm]
+
 /-- Changing the reference connection translates the `H^r` coordinates. -/
 theorem sobolevCoordinates_eq_add (A₀ A₁ : s.DetConnection 𝓘(ℝ, E))
     (c : s.MonopoleConfiguration o hQ b ρ hρ 𝓘(ℝ, E)) :
