@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
@@ -30,8 +32,9 @@ invertible matrices so they act independently on the two summands.
 * `TauCeti.blockDiagonal'GL`: the block-diagonal embedding `(∀ i, GL (m' i) R) →* GL (Σ i, m' i) R`
   with blocks of varying sizes.
 * `TauCeti.blockDiagonal'GL_injective` and `TauCeti.mem_range_blockDiagonal'GL_iff`: this embedding
-  is injective, and its image consists of the invertible matrices which are block diagonal together
-  with their inverse.
+  is injective, and its image consists of the block diagonal invertible matrices.
+* `TauCeti.star_blockDiagonal'GL` and `TauCeti.blockDiagonal'GL_mem_unitarySubgroup_iff`: this
+  embedding commutes with the conjugate transpose, and preserves and reflects unitarity.
 * `TauCeti.coe_fromBlocksGL` describes the underlying matrix, and
   `TauCeti.coe_fromBlocksGL_mul_fromRows` its product with a matrix split into two row blocks.
 * `TauCeti.fromBlocksGL_injective` and `TauCeti.mem_range_fromBlocksGL_iff` identify the product
@@ -122,32 +125,45 @@ theorem blockDiagonal'GL_injective : Function.Injective (blockDiagonal'GL R m') 
   rw [coe_blockDiagonal'GL, coe_blockDiagonal'GL] at hval
   exact funext fun i ↦ Units.ext (congrFun (blockDiagonal'_injective hval) i)
 
-/-- An invertible matrix lies in the image of the block-diagonal embedding if and only if it and its
-inverse are block diagonal. -/
+/-- An invertible matrix lies in the image of the block-diagonal embedding with blocks of varying
+sizes if and only if it is block diagonal. Its inverse is then block diagonal as well. -/
 theorem mem_range_blockDiagonal'GL_iff {u : GL (Σ i, m' i) R} :
-    u ∈ (blockDiagonal'GL R m').range ↔
-      ∀ i j, i.1 ≠ j.1 → u.val i j = 0 ∧ u⁻¹.val i j = 0 := by
+    u ∈ (blockDiagonal'GL R m').range ↔ ∀ i j, i.1 ≠ j.1 → u.val i j = 0 := by
   refine ⟨?_, fun hu ↦ ?_⟩
   · rintro ⟨g, rfl⟩ i j hij
-    rw [← map_inv, coe_blockDiagonal'GL, coe_blockDiagonal'GL]
-    exact ⟨blockDiagonal'_apply_ne _ _ _ hij, blockDiagonal'_apply_ne _ _ _ hij⟩
-  · have h (A : Matrix (Σ i, m' i) (Σ i, m' i) R) (hA : ∀ i j, i.1 ≠ j.1 → A i j = 0) :
-        blockDiagonal' (blockDiag' A) = A := by
-      ext ⟨i, a⟩ ⟨j, b⟩
-      obtain rfl | hij := eq_or_ne i j
-      · simp [blockDiag'_apply]
-      · rw [blockDiagonal'_apply_ne _ _ _ hij, hA _ _ hij]
-    have h₁ := h u.val fun i j hij ↦ (hu i j hij).1
-    have h₂ := h u⁻¹.val fun i j hij ↦ (hu i j hij).2
-    refine ⟨fun k ↦ ⟨blockDiag' u.val k, blockDiag' u⁻¹.val k, congrFun (?_ :
-      (fun k ↦ blockDiag' u.val k * blockDiag' u⁻¹.val k) = 1) k, congrFun (?_ :
-      (fun k ↦ blockDiag' u⁻¹.val k * blockDiag' u.val k) = 1) k⟩, Units.ext ?_⟩
-    · exact blockDiagonal'_injective (by rw [blockDiagonal'_mul, h₁, h₂, u.mul_inv,
-        blockDiagonal'_one])
-    · exact blockDiagonal'_injective (by rw [blockDiagonal'_mul, h₁, h₂, u.inv_mul,
-        blockDiagonal'_one])
-    · rw [coe_blockDiagonal'GL]
-      exact h₁
+    rw [coe_blockDiagonal'GL, blockDiagonal'_apply_ne _ _ _ hij]
+  have h : blockDiagonal' (fun k ↦ u.val.submatrix (Sigma.mk k) (Sigma.mk k)) = u.val := by
+    ext ⟨i, a⟩ ⟨j, b⟩
+    obtain rfl | hij := eq_or_ne i j
+    · rw [blockDiagonal'_apply_eq, submatrix_apply]
+    · rw [blockDiagonal'_apply_ne _ _ _ hij, hu _ _ hij]
+  -- the diagonal blocks of `u` and `u⁻¹` are inverse to each other
+  have h₁ (k : ι) : u.val.submatrix (Sigma.mk k) (Sigma.mk k) *
+      u⁻¹.val.submatrix (Sigma.mk k) (Sigma.mk k) = 1 :=
+    (submatrix_blockDiagonal'_mul _ _ k _).symm.trans <| by
+      rw [h, u.mul_inv, submatrix_one _ sigma_mk_injective]
+  have h₂ (k : ι) : u⁻¹.val.submatrix (Sigma.mk k) (Sigma.mk k) *
+      u.val.submatrix (Sigma.mk k) (Sigma.mk k) = 1 :=
+    (submatrix_mul_blockDiagonal' _ _ _ k).symm.trans <| by
+      rw [h, u.inv_mul, submatrix_one _ sigma_mk_injective]
+  exact ⟨fun k ↦ ⟨_, _, h₁ k, h₂ k⟩, Units.ext ((coe_blockDiagonal'GL _).trans h)⟩
+
+/-- The block-diagonal embedding commutes with the star operation of the general linear group, the
+conjugate transpose. -/
+@[simp]
+theorem star_blockDiagonal'GL [StarRing R] (g : ∀ i, GL (m' i) R) :
+    star (blockDiagonal'GL R m' g) = blockDiagonal'GL R m' (star g) := by
+  ext1
+  simp only [Units.coe_star, coe_blockDiagonal'GL, star_eq_conjTranspose,
+    blockDiagonal'_conjTranspose, Pi.star_apply]
+
+/-- A block-diagonal invertible matrix is unitary if and only if its blocks are unitary. -/
+theorem blockDiagonal'GL_mem_unitarySubgroup_iff [StarRing R] {g : ∀ i, GL (m' i) R} :
+    blockDiagonal'GL R m' g ∈ unitarySubgroup (GL (Σ i, m' i) R) ↔
+      ∀ i, g i ∈ unitarySubgroup (GL (m' i) R) := by
+  simp only [mem_unitarySubgroup_iff, Unitary.mem_iff, star_blockDiagonal'GL, ← map_mul,
+    map_eq_one_iff _ blockDiagonal'GL_injective, funext_iff, Pi.mul_apply, Pi.star_apply,
+    Pi.one_apply, forall_and]
 
 end Sigma
 

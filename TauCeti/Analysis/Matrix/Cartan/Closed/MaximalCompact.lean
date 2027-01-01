@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Cartan.Closed.FiniteModel
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
@@ -85,7 +86,9 @@ private theorem exists_forall_frobenius_norm_sq_add_le {S : Set (GL n 𝕜)} (hS
   have hK : IsCompact {x | f x ≤ f x₀} := by
     refine ((Units.isClosedEmbedding_embedProduct (α := Matrix n n 𝕜)).isCompact_preimage
       (hB.prod (hB.image MulOpposite.continuous_op))).of_isClosed_subset
-      (isClosed_le hf continuous_const) fun x hx ↦ ⟨?_, _, ?_, rfl⟩
+      (isClosed_le hf continuous_const) fun x hx ↦ ?_
+    rw [Set.mem_preimage, Units.embedProduct_apply]
+    refine Set.mk_mem_prod ?_ (Set.mem_image_of_mem _ ?_)
     · exact mem_closedBall_zero_iff.2
         (Real.le_sqrt_of_sq_le ((le_add_of_nonneg_right (sq_nonneg _)).trans hx))
     · exact mem_closedBall_zero_iff.2
@@ -191,10 +194,7 @@ theorem exists_conj_smul_le_unitarySubgroup_subgroupOf_of_isClosed
   obtain ⟨g, hg, h⟩ := exists_mem_conj_smul_le_unitarySubgroup_of_isClosed hH hstar hfin
     (map_subtype_le L) (isCompact_map hL H.subtype continuous_subtypeVal)
   refine ⟨⟨g, hg⟩, ?_⟩
-  intro y hy
-  rw [mem_conj_smul] at hy
-  exact mem_subgroupOf.2
-    (h ((mem_conj_smul _ _ _).2 (by simpa using mem_map_of_mem H.subtype hy)))
+  rwa [← comap_subtype, ← map_le_iff_le_comap, map_conj_smul, subtype_apply]
 
 /-- **The maximal compact subgroups of `H` are the conjugates of its unitary part**, for a closed
 subgroup `H` of `GL n 𝕜` stable under the conjugate transpose, with finitely many connected
@@ -220,10 +220,11 @@ theorem exists_conj_smul_le_compactSubgroup {L : Subgroup G} (hL : IsCompact (L 
   obtain ⟨h, hh⟩ := Subgroup.exists_conj_smul_le_unitarySubgroup_subgroupOf_of_isClosed M.isClosed
     M.star_mem M.finite_connectedComponents (Subgroup.isCompact_map hL M.π M.continuous_π)
   obtain ⟨g, rfl⟩ := M.surjective h
+  have hK : M.compactSubgroup =
+      ((unitarySubgroup (GL (Fin M.N) ℝ)).subgroupOf M.H).comap M.π := by
+    ext x
+    rw [M.mem_compactSubgroup_iff, Subgroup.mem_comap, Subgroup.mem_subgroupOf]
   refine ⟨g, ?_⟩
-  intro y hy
-  rw [mem_conj_smul] at hy
-  exact M.mem_compactSubgroup_iff.2 (Subgroup.mem_subgroupOf.1
-    (hh ((mem_conj_smul _ _ _).2 (by simpa using Subgroup.mem_map_of_mem M.π hy))))
+  rwa [hK, ← Subgroup.map_le_iff_le_comap, Subgroup.map_conj_smul]
 
 end TauCeti.FiniteCartanMatrixModel

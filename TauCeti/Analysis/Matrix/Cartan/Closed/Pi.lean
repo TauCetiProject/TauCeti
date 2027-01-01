@@ -59,20 +59,15 @@ private theorem isClosedEmbedding_blockHom [DecidableEq ι] (N : ι → ℕ) :
 
 private theorem star_blockHom [DecidableEq ι] (N : ι → ℕ) (g : ∀ i, GL (Fin (N i)) ℝ) :
     star (blockHom N g) = blockHom N (star g) := by
-  have h : star (blockDiagonal'GL ℝ (fun i ↦ Fin (N i)) g) =
-      blockDiagonal'GL ℝ (fun i ↦ Fin (N i)) (star g) := by
-    ext1
-    simp only [Units.coe_star, coe_blockDiagonal'GL, star_eq_conjTranspose,
-      blockDiagonal'_conjTranspose, Pi.star_apply]
-  rw [blockHom_apply, Equiv.star_reindexGL, h, blockHom_apply]
+  rw [blockHom_apply, Equiv.star_reindexGL, star_blockDiagonal'GL, blockHom_apply]
 
 private theorem blockHom_mem_unitarySubgroup_iff [DecidableEq ι] {N : ι → ℕ}
     {g : ∀ i, GL (Fin (N i)) ℝ} :
     blockHom N g ∈ unitarySubgroup (GL (Fin (blockSize N)) ℝ) ↔
       ∀ i, g i ∈ unitarySubgroup (GL (Fin (N i)) ℝ) := by
-  rw [mem_unitarySubgroup_iff_starInv_eq, starInv_apply, star_blockHom, ← map_inv,
-    (isClosedEmbedding_blockHom N).injective.eq_iff, funext_iff]
-  simp only [Pi.inv_apply, Pi.star_apply, mem_unitarySubgroup_iff_starInv_eq, starInv_apply]
+  rw [blockHom_apply, ← Equiv.map_reindexGL_unitarySubgroup (Fintype.equivFin _),
+    Equiv.mem_map_reindexGL_iff, Equiv.reindexGL_symm_apply_reindexGL,
+    blockDiagonal'GL_mem_unitarySubgroup_iff]
 
 variable {G : ι → Type*} [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)]
   (M : ∀ i, FiniteCartanMatrixModel (G i))

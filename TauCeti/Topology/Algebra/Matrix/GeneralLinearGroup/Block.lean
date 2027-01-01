@@ -62,13 +62,12 @@ theorem isClosedEmbedding_blockDiagonal'GL {ι R : Type*} {κ : ι → Type*} [F
     ext g : 2
     exact coe_blockDiagonal'GL g
   · have hr : ((blockDiagonal'GL R κ).range : Set (GL (Σ i, κ i) R)) =
-        {u | ∀ i j, i.1 ≠ j.1 → u.val i j = 0 ∧ u⁻¹.val i j = 0} :=
+        {u | ∀ i j, i.1 ≠ j.1 → u.val i j = 0} :=
       Set.ext fun _ ↦ SetLike.mem_coe.trans mem_range_blockDiagonal'GL_iff
     rw [← MonoidHom.coe_range, hr]
     simp only [Set.ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
-      (isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)).inter
-        (isClosed_singleton.preimage (Units.continuous_coe_inv.matrix_elem i j))
+      isClosed_singleton.preimage (Units.continuous_val.matrix_elem i j)
 
 /-- The block unipotent matrix `[[1, X], [0, 1]]` depends continuously on `X`. -/
 @[fun_prop]
