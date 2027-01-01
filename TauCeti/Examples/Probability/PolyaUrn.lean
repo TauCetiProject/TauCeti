@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Exchangeability.PathSpace.Exchangeable.Sigma
 public import TauCeti.Probability.PolyaUrn.TwoColours
 import TauCeti.Probability.Distributions.Beta.Uniform
-import TauCeti.Probability.Exchangeability.Contractability
 import TauCeti.Probability.PolyaUrn.Frequency
 
 /-!
@@ -82,24 +81,13 @@ example {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → 
     (h : IsPolyaUrn μ X fun b => cond b 1 2) :
     μ.real {ω | X 0 ω = true} = 1 / 3 ∧ μ.real {ω | X 1 ω = true} = 1 / 3 ∧
       μ.real {ω | X 0 ω = true ∧ X 1 ω = true} = 1 / 6 ∧ ¬ IndepFun (X 0) (X 1) μ := by
-  have h0 : μ.real {ω | X 0 ω = true} = 1 / 3 := by
-    have := h.word 1 fun _ => true
-    rw [polyaWordProb_eq] at this
-    norm_num [ascPochhammer_succ_eval] at this
-    simpa using this
-  have h1 : μ.real {ω | X 1 ω = true} = 1 / 3 := by
-    have := h.isProbabilityMeasure
-    have hid := (Exchangeable.contractable h.exchangeable fun i =>
-      (h.measurable i).aemeasurable).identDistrib_coord (i := 1) (j := 0)
-        (h.measurable 1).aemeasurable (h.measurable 0).aemeasurable
-    rw [← h0, measureReal_def, measureReal_def]
-    exact congrArg ENNReal.toReal (hid.measure_mem_eq (measurableSet_singleton true))
-  have h01 : μ.real {ω | X 0 ω = true ∧ X 1 ω = true} = 1 / 6 := by
-    have := h.word 2 fun _ => true
-    rw [polyaWordProb_eq] at this
-    norm_num [ascPochhammer_succ_eval] at this
-    simpa [Fin.forall_fin_two] using this
-  exact ⟨h0, h1, h01, h.not_indepFun 0 1⟩
+  refine ⟨?_, ?_, ?_, h.not_indepFun 0 1⟩
+  · rw [h.measureReal_setOf_eq]
+    norm_num
+  · rw [h.measureReal_setOf_eq]
+    norm_num
+  · rw [h.measureReal_setOf_eq_and_eq zero_ne_one]
+    norm_num
 
 /-- The Hewitt–Savage zero-one law needs independence: for the urn started with one ball of each of
 two colours, the event that the upper limiting frequency of `true` is at most `1 / 2` is

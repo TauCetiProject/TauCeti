@@ -51,6 +51,8 @@ definition.
   probability space, and the prefix of length `n` lies in a set `T` of words with probability
   `∑ w ∈ T, polyaWordProb a w`.
 * `IsPolyaUrn.exchangeable`: the draws of a Pólya urn are exchangeable.
+* `IsPolyaUrn.measureReal_setOf_eq`, `IsPolyaUrn.measureReal_setOf_eq_and_eq`: the probability
+  that a draw has a given colour, and that two distinct draws have given colours.
 * `IsPolyaUrn.not_indepFun`: no two draws of an urn with at least two colours are independent.
 * `IsPolyaUrn.cond_prefix`: given the first `n` draws, the later draws form a Pólya urn started
   from the weights reached after those draws.
@@ -267,6 +269,47 @@ theorem IsPolyaUrn.exchangeable [MeasurableSingletonClass ι] (h : IsPolyaUrn μ
     blockLaw_apply_of_measurable μ X _ (fun i => hX _) (measurableSet_singleton w), hset,
     ← ofReal_measureReal, h.word, ← ofReal_measureReal, h.word, polyaWordProb_comp_equiv]
 
+/-- **The law of a single draw.** Every draw of a Pólya urn has colour `c` with probability
+`a c / ∑ b, a b`, the initial share of that colour. -/
+theorem IsPolyaUrn.measureReal_setOf_eq [MeasurableSingletonClass ι] (h : IsPolyaUrn μ X a)
+    (k : ℕ) (c : ι) : μ.real {ω | X k ω = c} = a c / ∑ b, a b := by
+  have hX (k : ℕ) : AEMeasurable (X k) μ := (h.measurable k).aemeasurable
+  have hid := ((h.exchangeable.contractable hX).identDistrib_coord (hX k) (hX 0)).measure_mem_eq
+    (measurableSet_singleton c)
+  have h0 : μ.real (X 0 ⁻¹' {c}) = a c / ∑ b, a b := by
+    simpa [polyaWordProb_def, Set.preimage] using h.word 1 fun _ => c
+  rw [← h0, measureReal_def, measureReal_def, ← hid]
+  rfl
+
+/-- **The joint law of two distinct draws.** Two distinct draws of a Pólya urn with total initial
+weight `A` have the colours `c` and `d` with probability `(a c / A) * (a d / (A + 1))` if `c ≠ d`,
+and `(a c / A) * ((a c + 1) / (A + 1))` if `c = d`. -/
+theorem IsPolyaUrn.measureReal_setOf_eq_and_eq [MeasurableSingletonClass ι]
+    (h : IsPolyaUrn μ X a) {i j : ℕ} (hij : i ≠ j) (c d : ι) :
+    μ.real {ω | X i ω = c ∧ X j ω = d} =
+      a c / (∑ b, a b) * ((a d + if c = d then 1 else 0) / (∑ b, a b + 1)) := by
+  wlog hlt : i < j generalizing i j c d
+  · simp only [and_comm (a := X i _ = c)]
+    rw [this hij.symm d c (hij.lt_or_gt.resolve_left hlt)]
+    rcases eq_or_ne c d with rfl | hcd
+    · rfl
+    · rw [ite_eq_right hcd, ite_eq_right hcd.symm]
+      ring
+  have hX (k : ℕ) : AEMeasurable (X k) μ := (h.measurable k).aemeasurable
+  have hid := ((h.exchangeable.contractable hX).identDistrib_pair (hX i) (hX j) (hX 0) (hX 1) hlt
+    one_pos).measure_mem_eq ((measurableSet_singleton c).prod (measurableSet_singleton d))
+  rw [Set.mk_preimage_prod, Set.mk_preimage_prod] at hid
+  have h01 : μ.real (X 0 ⁻¹' {c} ∩ X 1 ⁻¹' {d}) = polyaWordProb a ![c, d] := by
+    rw [← h.word 2]
+    congr 1
+    ext ω
+    simp [Fin.forall_fin_two]
+  calc μ.real {ω | X i ω = c ∧ X j ω = d}
+      = polyaWordProb a ![c, d] := by rw [← h01, measureReal_def, measureReal_def, ← hid]; rfl
+    _ = _ := by
+      simp [polyaWordProb_def, Fin.prod_univ_two, card_filter, Fin.sum_univ_two, mul_div_mul_comm,
+        -sum_boole]
+
 /-- **No two draws of a Pólya urn with at least two colours are independent.** With total initial
 weight `A`, two distinct draws both have colour `c` with probability
 `a c * (a c + 1) / (A * (A + 1))`, which exceeds the product `(a c / A) ^ 2` of the two single
@@ -275,41 +318,23 @@ probabilities because `a c < A`. In particular the draws are not mutually indepe
 hence independent. -/
 theorem IsPolyaUrn.not_indepFun [MeasurableSingletonClass ι] [Nontrivial ι]
     (h : IsPolyaUrn μ X a) (i j : ℕ) : ¬ IndepFun (X i) (X j) μ := by
-  wlog hle : i ≤ j generalizing i j
-  · exact fun hind => this j i (le_of_not_ge hle) hind.symm
   intro hind
   obtain ⟨c, d, hcd⟩ := exists_pair_ne ι
-  have hX (k : ℕ) : AEMeasurable (X k) μ := (h.measurable k).aemeasurable
-  have hcontr := h.exchangeable.contractable hX
   have hA : a c < ∑ b, a b :=
     single_lt_sum hcd.symm (mem_univ c) (mem_univ d) (h.pos d) fun b _ _ => (h.pos b).le
-  -- Each draw has colour `c` with probability `a c / A`.
-  have hone (k : ℕ) : μ.real (X k ⁻¹' {c}) = a c / ∑ b, a b := by
-    rw [measureReal_def, (hcontr.identDistrib_coord (hX k) (hX 0)).measure_mem_eq
-      (measurableSet_singleton c), ← measureReal_def]
-    simpa [polyaWordProb_def, Set.preimage] using h.word 1 fun _ => c
-  have hmul : μ.real (X i ⁻¹' {c} ∩ X j ⁻¹' {c}) = μ.real (X i ⁻¹' {c}) * μ.real (X j ⁻¹' {c}) := by
-    simpa only [measureReal_def, ENNReal.toReal_mul] using congrArg ENNReal.toReal
-      (hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton c)
-        (measurableSet_singleton c))
+  have hmul : μ.real {ω | X i ω = c ∧ X j ω = c} =
+      μ.real {ω | X i ω = c} * μ.real {ω | X j ω = c} :=
+    (congrArg ENNReal.toReal (hind.measure_inter_preimage_eq_mul _ _ (measurableSet_singleton c)
+      (measurableSet_singleton c))).trans ENNReal.toReal_mul
   have hc := h.pos c
   have hA0 := hc.trans hA
   have hp := (div_pos hc hA0).ne'
-  rcases hle.eq_or_lt with rfl | hlt
-  · rw [Set.inter_self, hone, eq_comm, mul_eq_left₀ hp, div_eq_one_iff_eq hA0.ne'] at hmul
+  rcases eq_or_ne i j with rfl | hij
+  · simp only [and_self] at hmul
+    rw [h.measureReal_setOf_eq, eq_comm, mul_eq_left₀ hp, div_eq_one_iff_eq hA0.ne'] at hmul
     exact hA.ne hmul
-  -- Two distinct draws both have colour `c` with probability `a c * (a c + 1) / (A * (A + 1))`.
-  have htwo : μ.real (X i ⁻¹' {c} ∩ X j ⁻¹' {c}) =
-      a c / (∑ b, a b) * ((a c + 1) / (∑ b, a b + 1)) := by
-    have hpair := (hcontr.identDistrib_pair (hX i) (hX j) (hX 0) (hX 1) hlt one_pos).measure_mem_eq
-      ((measurableSet_singleton c).prod (measurableSet_singleton c))
-    rw [Set.mk_preimage_prod, Set.mk_preimage_prod] at hpair
-    have hset : X 0 ⁻¹' {c} ∩ X 1 ⁻¹' {c} = {ω | ∀ k : Fin 2, X k ω = c} := by
-      ext ω
-      simp [Fin.forall_fin_two]
-    rw [measureReal_def, hpair, ← measureReal_def, hset, h.word 2 fun _ => c, polyaWordProb_def]
-    simp [Fin.prod_univ_two, filter_eq', mul_div_mul_comm]
-  rw [htwo, hone, hone] at hmul
+  rw [h.measureReal_setOf_eq_and_eq hij, h.measureReal_setOf_eq, h.measureReal_setOf_eq,
+    ite_eq_left rfl] at hmul
   have := mul_left_cancel₀ hp hmul
   rw [div_eq_div_iff (by positivity) hA0.ne'] at this
   linarith
