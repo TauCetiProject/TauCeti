@@ -240,8 +240,8 @@ noncomputable def actionTransportIsoInv {p q : Γ} {g : p ⟶ q} [IsIso g] {T : 
     T.toAdjunction i.symm
 
 /-- The isomorphism for the inverse arrow is the conjugate of the inverse of the given one. -/
--- This holds by definition. The functors of `actionTransportEquivalence (asIso g)` are by definition
--- the transports along `g` and `inv g`.
+-- This holds by definition. The functors of `actionTransportEquivalence (asIso g)` are, also by
+-- definition, the transports along `g` and `inv g`.
 private lemma actionTransportIsoInv_hom {p q : Γ} {g : p ⟶ q} [IsIso g] {T : C p ≌ C q}
     (i : L.actionTransport g ≅ T.functor) : (actionTransportIsoInv i).hom =
       conjugateEquiv (L.actionTransportEquivalence (asIso g)).toAdjunction T.toAdjunction i.inv :=

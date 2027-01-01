@@ -136,8 +136,8 @@ def arrowTransportIso : M.actionTransport (operFlowArrow he ξ hxy) ≅
   (operFlowCocycle hΦ hΦs h he).pullbackHomTransportIso φ (OperFlowGroupoid.homMk ξ hxy)
 
 /-- The identification of transport along the gauge transformation of the flow of `ξ` is the general
-one of `TauCeti.derivationLieAlgebra.FirstOrderCocycle.pullbackHomTransportIso`, for the arrow of `ξ`
-in the groupoid of flows. -/
+one of `TauCeti.derivationLieAlgebra.FirstOrderCocycle.pullbackHomTransportIso`, for the arrow of
+`ξ` in the groupoid of flows. -/
 -- The types of the two sides agree by definition, as in `arrowTransportIso`.
 theorem arrowTransportIso_eq :
     φ.arrowTransportIso ξ hxy =
