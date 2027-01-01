@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Faithful
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.BaseChange
 
 /-!
 # The Galois action on the pinned dual group
@@ -29,10 +30,16 @@ over `ℤ`.
 The action of `W` on the dual based root datum is the dual of
 `TauCeti.AbsoluteRootData.basedGaloisAction`, restricted along `f`.
 
+Let `K / k` be a field extension, and let `φ` be an embedding over `k` of the algebraic closure of
+`k` in that of `K`. The root datum of `D.baseChange φ` is that of `D`, so `G` and `G_K` have the same
+dual group. The absolute Galois group of `K` acts on it through restriction along `φ`.
+
 ## Main definitions
 
 * `TauCeti.AbsoluteRootData.descendSplittingField`: the action of the Galois group of the splitting
   field on the dual group, if `W` maps onto this group.
+* `TauCeti.AbsoluteRootData.restrictPinnedAction`: the action on the dual group of `G_K` given by
+  that for `G`.
 
 ## Main results
 
@@ -41,6 +48,8 @@ The action of `W` on the dual based root datum is the dual of
 * `TauCeti.AbsoluteRootData.pinnedAction_coordinate_eq_one_iff`: the action on the dual group is
   trivial exactly when the action on the based root datum is.
 * `TauCeti.AbsoluteRootData.isOpen_ker_pinnedAction_coordinate`: the action has open kernel.
+* `TauCeti.AbsoluteRootData.pinnedAction_baseChange_coordinate`: every lift for `G_K` is the
+  restriction of that for `G`.
 
 ## References
 
@@ -109,5 +118,51 @@ theorem descendSplittingField_coordinate_apply
     (hf : Function.Surjective (D.restrictSplittingField.comp f)) (w : W) :
     (D.descendSplittingField L hf).coordinate (D.restrictSplittingField (f w)) = L.coordinate w :=
   DFunLike.congr_fun (D.descendSplittingField_coordinate_comp L hf) w
+
+section BaseChange
+
+open Field.absoluteGaloisGroup (toAlgEquiv)
+
+variable {K : Type v} [Field K] [Algebra k K]
+  {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
+
+section Restrict
+
+variable {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
+  {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
+  {p : Pinning R H r} {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
+
+variable (φ) in
+/-- **The action on the dual group of `G_K` given by that for `G`**: the absolute Galois group
+of `K` acts through its restriction along `φ`. -/
+def restrictPinnedAction : N.PinnedAction
+    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction) :=
+  .ofIsPinnedIso (L.coordinate.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom))
+    fun σ ↦ by
+      rw [D.dualGaloisAction_baseChange]
+      exact L.isPinnedIso_coordinate _
+
+@[simp]
+theorem restrictPinnedAction_coordinate : (D.restrictPinnedAction φ L).coordinate =
+    L.coordinate.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) :=
+  PinnedAction.ofIsPinnedIso_coordinate _ _
+
+end Restrict
+
+variable {N : p.torus.RootModel p.borel D.base.flip}
+  (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
+  (L' : N.PinnedAction
+    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
+
+/-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
+theorem pinnedAction_baseChange_coordinate : L'.coordinate =
+    L.coordinate.comp
+        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
+  rw [Subsingleton.elim L' (D.restrictPinnedAction φ L), restrictPinnedAction_coordinate]
+
+end BaseChange
 
 end TauCeti.AbsoluteRootData

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Restriction
+import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 
 /-!
@@ -95,19 +96,21 @@ theorem geometricCharacterBaseChange_smul (σ : Field.absoluteGaloisGroup K)
     geometricCharacterBaseChange φ
         (Field.absoluteGaloisGroup.toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ) • χ) =
       σ • geometricCharacterBaseChange φ χ := by
+  let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
+  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) := .of_algHom φ
+  let τ := Field.absoluteGaloisGroup.toAlgEquiv σ
+  -- The structure map of the algebra structure just defined is `φ`, and the actions of the absolute
+  -- Galois groups are those of the algebra automorphisms, by definition.
+  have h : groupLikeScalarTowerHom (K := AlgebraicClosure K)
+      (Field.absoluteGaloisGroup.toAlgEquiv.symm (φ.restrictAbsoluteGaloisGroup σ) • χ) =
+        τ.restrictScalars k • groupLikeScalarTowerHom χ :=
+    groupLikeScalarTowerHom_smul _ _ (fun a ↦ (φ.restrictAbsoluteGaloisGroup_commutes σ a).symm) χ
   apply GroupLike.val_injective
-  rw [val_smul, val_geometricCharacterBaseChange, val_geometricCharacterBaseChange, val_smul]
-  induction χ.val using TensorProduct.inductionOn with
-  | add x y hx hy =>
-    rw [ScalarAut.smul_add_tensor, map_add, map_add, hx, hy, map_add, map_add,
-      ScalarAut.smul_add_tensor]
-  | tmul a h =>
-    rw [ScalarAut.smul_tmul, Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
-      Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul,
-      Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_symm_tmul, ScalarAut.smul_tmul]
-    -- `val_smul` states the action through `Field.absoluteGaloisGroup` as a type of algebra
-    -- automorphisms, which is `Field.absoluteGaloisGroup.toAlgEquiv` by definition.
-    exact congrArg (· ⊗ₜ[K] _) (φ.restrictAbsoluteGaloisGroup_commutes σ a)
+  rw [geometricCharacterBaseChange, MonoidHom.comp_apply, MonoidHom.comp_apply, h, val_smul,
+    MulEquiv.coe_toMonoidHom, BialgEquiv.val_mapGroupLike, BialgEquiv.val_mapGroupLike,
+    ScalarAut.val_smul, ← ScalarAut.rTensor_toLinearMap_eq_smul,
+    ← ScalarAut.rTensor_toLinearMap_eq_smul]
+  exact TensorProduct.baseChangeTowerBialgEquiv_symm_map k K H _ τ.toAlgHom _
 
 /-- **Dependence on the embedding of algebraic closures**: precomposing `φ` with an element `γ` of
 the absolute Galois group of `k` amounts to acting by `γ` first. -/
@@ -132,12 +135,16 @@ theorem geometricCharacterMap_geometricCharacterBaseChange (f : H ⟶ L)
     (χ : geometricCharacterGroup H) :
     geometricCharacterMap (baseChangeMap (K := K) f) (geometricCharacterBaseChange φ χ) =
       geometricCharacterBaseChange φ (geometricCharacterMap f χ) := by
+  let _ : Algebra (AlgebraicClosure k) (AlgebraicClosure K) := φ.toRingHom.toAlgebra
+  have : IsScalarTower k (AlgebraicClosure k) (AlgebraicClosure K) := .of_algHom φ
   apply GroupLike.val_injective
-  rw [val_geometricCharacterMap, val_geometricCharacterBaseChange,
-    val_geometricCharacterBaseChange, val_geometricCharacterMap]
-  induction χ.val using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a h => simp
+  simp only [geometricCharacterBaseChange, geometricCharacterMap_eq_mapGroupLike, hom_baseChangeMap,
+    MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, BialgHom.groupLikeScalarTowerHom_mapGroupLike,
+    BialgHom.val_mapGroupLike, BialgEquiv.val_mapGroupLike]
+  refine (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv k K L (AlgebraicClosure K)).injective <|
+    (DFunLike.congr_fun (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv_naturality K
+      (AlgebraicClosure K) f.hom) _).trans ?_
+  simp [-val_groupLikeScalarTowerHom]
 
 variable (hH : Submodule.span (AlgebraicClosure k)
   (Set.range (GroupLike.val (R := AlgebraicClosure k) (A := AlgebraicClosure k ⊗[k] H))) = ⊤)

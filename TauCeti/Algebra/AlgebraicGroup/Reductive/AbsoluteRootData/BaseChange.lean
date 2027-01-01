@@ -179,7 +179,8 @@ theorem torusGaloisAction_baseChange :
     characterMulEquiv_torusGaloisAction]
   refine ((characterMulEquiv_eq_iff _ _).mpr fun x ↦ ?_).symm
   rw [toMul_characterEquiv_baseChange, toMul_characterEquiv_baseChange, MonoidHom.comp_apply,
-    toMul_characterEquiv_weightEquiv_torusGaloisAction]
+    toMul_characterEquiv_weightEquiv_torusGaloisAction, MulDistribMulAction.toMulAut_apply,
+    MulDistribMulAction.toMulEquiv_apply]
   exact HopfIdeal.characterBaseChangeEquiv_smul _ _ φ σ _
 
 /-- **The Galois action on the based root datum of `G_K` is the restriction along `φ` of the action

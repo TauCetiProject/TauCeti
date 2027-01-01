@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.PinnedAction
 public import TauCeti.RepresentationTheory.Langlands.LGroup.ChangeOfPinning
 
 /-!
@@ -19,8 +19,9 @@ where `Γ_k` is the absolute Galois group.
 Let `K / k` be a field extension and let `φ` be an embedding over `k` of the algebraic closure of
 `k` in that of `K`, for example for a number field `k` and a completion `K`. The absolute root datum
 `D.baseChange φ` of `G_K` has the same root datum as `D`, so `G'` is also the dual group of `G_K`.
-This file shows that the L-group of `G_K` is the pullback of the L-group of `G` along the
-restriction `Γ_K → Γ_k` given by `φ`.
+The action of `Γ_K` on it is the restriction of that of `Γ_k` along `φ`
+(`TauCeti.AbsoluteRootData.pinnedAction_baseChange_coordinate`). This file shows that the L-group of
+`G_K` is the pullback of the L-group of `G` along this restriction `Γ_K → Γ_k`.
 
 Another embedding is `φ ∘ γ` with `γ` in `Γ_k`. The two L-groups of `G_K` are isomorphic through the
 action of `γ` on `G'`. This isomorphism is the change of pinning for the canonical equivalence
@@ -32,8 +33,6 @@ For the Weil form, restrict the lifts to the Weil groups with
 
 ## Main definitions
 
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.baseChange`: the lift for `G_K` given by
-  one for `G`.
 * `TauCeti.Langlands.LGroup.ofFieldExtension`: the homomorphism from the L-group of `G_K` to that
   of `G`.
 * `TauCeti.Langlands.LGroup.changeOfEmbedding`: the isomorphism between the L-groups of `G_K` for
@@ -41,8 +40,6 @@ For the Weil form, restrict the lifts to the Weil groups with
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootModel.PinnedAction.coordinate_eq_comp_restrictAbsoluteGaloisGroup`:
-  every lift for `G_K` is the restriction of that for `G`.
 * `TauCeti.Langlands.LGroup.existsUnique_ofFieldExtension_eq`: the L-group of `G_K` is a pullback.
 * `TauCeti.Langlands.LGroup.changeOfEmbedding_def`: the change of embedding is a change of pinning.
 * `TauCeti.Langlands.LGroup.ofFieldExtension_changeOfEmbedding`: the change of embedding is
@@ -69,54 +66,12 @@ variable {k K : Type u} [Field k] [Field K] [Algebra k K]
   {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : TauCeti.AbsoluteRootData G ι X Y}
   {φ : AlgebraicClosure k →ₐ[k] AlgebraicClosure K}
 
-section Restriction
-
-variable {R : Type w} [CommRing R] [ConnectedSpace (PrimeSpectrum R)]
-  {H : _root_.CommHopfAlgCat.{w} R} [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ}
-  {p : TauCeti.Pinning R H r}
-  {N : p.torus.RootModel p.borel D.base.flip}
-  (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
-
-namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
-
-variable (φ) in
-/-- **The lift for `G_K` given by one for `G`**, by restriction along `φ`. The extension is that of
-the ground field of `G`, as in `TauCeti.AbsoluteRootData.baseChange`. The pinned group and its
-coefficient ring `R` stay the same. -/
-def baseChange : N.PinnedAction
-    ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction) :=
-  .ofIsPinnedIso (L.coordinate.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom))
-    fun σ ↦ by
-      rw [D.dualGaloisAction_baseChange]
-      exact L.isPinnedIso_coordinate _
-
-@[simp]
-theorem baseChange_coordinate : (L.baseChange φ).coordinate =
-    L.coordinate.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) :=
-  ofIsPinnedIso_coordinate _ _
-
-end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
-
-end Restriction
-
 variable {R : Type w} [CommRing R] [IsDomain R] [CharZero R] {H : _root_.CommHopfAlgCat.{w} R}
   [Algebra.FiniteType R H] [Algebra.Smooth R H] {r : ℕ} {p : TauCeti.Pinning R H r}
   {N : p.torus.RootModel p.borel D.base.flip}
   (L : N.PinnedAction (D.base.dualGaloisAction D.basedGaloisAction))
   (L' : N.PinnedAction
     ((D.baseChange φ).base.dualGaloisAction (D.baseChange φ).basedGaloisAction))
-
-namespace TauCeti.SplitMaximalTorus.RootModel.PinnedAction
-
-/-- **The action on the dual group of `G_K` is the restriction of that for `G`**, for every lift. -/
-theorem coordinate_eq_comp_restrictAbsoluteGaloisGroup : L'.coordinate =
-    L.coordinate.comp
-        (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom) := by
-  rw [Subsingleton.elim L' (L.baseChange φ), baseChange_coordinate]
-
-end TauCeti.SplitMaximalTorus.RootModel.PinnedAction
 
 namespace TauCeti.Langlands.LGroup
 
@@ -126,12 +81,12 @@ variable (A : Type*) [CommRing A] [Algebra R A]
 of the algebraic closures: the identity of the dual group and the restriction `Γ_K → Γ_k`. -/
 def ofFieldExtension : LGroup L'.coordinate A →* LGroup L.coordinate A :=
   map (𝟙 H) (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom)
-    (fun σ ↦ by simp [L.coordinate_eq_comp_restrictAbsoluteGaloisGroup L']) A
+    (fun σ ↦ by simp [D.pinnedAction_baseChange_coordinate L L']) A
 
 /-- The definition of `ofFieldExtension`, in terms of the functoriality of the L-group. -/
 theorem ofFieldExtension_def : ofFieldExtension L L' A =
     map (𝟙 H) (toAlgEquiv.symm.toMonoidHom.comp φ.restrictAbsoluteGaloisGroup.toMonoidHom)
-      (fun σ ↦ by simp [L.coordinate_eq_comp_restrictAbsoluteGaloisGroup L']) A :=
+      (fun σ ↦ by simp [D.pinnedAction_baseChange_coordinate L L']) A :=
   (rfl)
 
 @[simp]
@@ -171,7 +126,10 @@ theorem mapValue_ofFieldExtension {B : Type*} [CommRing B] [Algebra R B] (f : A 
 /-- The homomorphism from the L-group of `G_K` to that of `G` is continuous. -/
 theorem continuous_ofFieldExtension [TopologicalSpace A] :
     Continuous (ofFieldExtension L L' A) :=
-  continuous_map _ _ _ A φ.restrictAbsoluteGaloisGroup.continuous_toFun
+  -- `toAlgEquiv` is the identity by definition, and the topology on `Field.absoluteGaloisGroup k`
+  -- is the Krull topology.
+  have h : Continuous (toAlgEquiv (k := k)).symm := continuous_id
+  continuous_map _ _ _ A (h.comp φ.restrictAbsoluteGaloisGroup.continuous_toFun)
 
 section Embedding
 

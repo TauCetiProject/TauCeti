@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
+import TauCeti.Algebra.Bialgebra.GroupLike.Lift
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
 # Adjoint weights and Weyl groups over a splitting field, with their Galois action
@@ -136,10 +138,13 @@ theorem characterRestriction_eq_domCongr_of_map_eq {k' H' A' : Type u} [Field k'
     f'.characterRestriction hK' x' =
       MonoidAlgebra.domCongr K K b.mapGroupLike (f.characterRestriction hK x) := by
   rw [characterRestriction_eq_iff, h, ← liftGroupLikeBialgHom_characterRestriction f hK]
-  induction f.characterRestriction hK x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | single χ c => simp
+  have hb := DFunLike.congr_fun (BialgHom.comp_liftGroupLikeBialgHom b.toBialgHom)
+    (f.characterRestriction hK x)
+  have hg : b.toBialgHom.mapGroupLike = b.mapGroupLike.toMonoidHom := by ext; simp
+  rw [BialgHom.comp_apply, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, hg,
+    ← MonoidAlgebra.domCongrBialgEquiv_toBialgHom, BialgEquiv.coe_toBialgHom] at hb
+  -- `MonoidAlgebra.domCongrBialgEquiv` has the function of `MonoidAlgebra.domCongr` by definition.
+  exact hb
 
 section Tower
 

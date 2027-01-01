@@ -71,7 +71,10 @@ theorem torusGaloisAction_baseChange_eq_one_of_mem_inertiaSubgroup {E : Type u} 
     (φ.comp i).exists_finiteUnramifiedSubextension_of_notMem_ramifiedSupport hv
   have h : φ (Field.absoluteGaloisGroup.toAlgEquiv (Field.absoluteGaloisGroup.toAlgEquiv.symm
       (φ.restrictAbsoluteGaloisGroup σ)) (i a)) = φ (i a) := by
-    rw [MulEquiv.apply_symm_apply, φ.restrictAbsoluteGaloisGroup_commutes]
+    rw [MulEquiv.apply_symm_apply, φ.restrictAbsoluteGaloisGroup_commutes,
+      Field.absoluteGaloisGroup.toRingEquiv_apply]
+    -- `mem_inertiaSubgroup_iff` states the action of `σ` without `toAlgEquiv`, which is the
+    -- identity by definition.
     exact mem_inertiaSubgroup_iff.mp hσ _ (M.le_maximalUnramifiedExtension (hM a))
   -- The structure map of the algebra structure just defined is `i`.
   have hi : algebraMap E (AlgebraicClosure F) a = i a := rfl
