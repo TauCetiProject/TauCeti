@@ -218,7 +218,7 @@ include hH hB hJeq hL hnd hJ hJc hKH₁ hKs₁ hKt₁
 private theorem exists_forall_norm_inv_sqrt_smul_fderiv_apply_le {E : ℝ} {a : Puncture → ℝ}
     {u : ℝ × ℝ → F} (hu : u ∈ ω.floerPairsOfPants K₁ J H B E a) :
     ∃ C, ∀ z, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ C :=
-  exists_forall_norm_inv_sqrt_smul_fderiv_apply_le_of_mem_floerPairsOfPants hKH₁
+  exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_apply_le_of_mem_floerPairsOfPants hKH₁
     hH hB (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames
       (fun z hz x _ ↦ (hJc z hz x).tames) (hJeq r)) hJeq hL hnd hKs₁ hKt₁ hJ hu (0, 1)
 

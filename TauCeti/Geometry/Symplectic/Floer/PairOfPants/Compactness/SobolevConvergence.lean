@@ -48,7 +48,7 @@ in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Limit`.
   `exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants`: a Floer
   pair of pants has bounded derivative in the cylindrical metric.
 * In the same namespace,
-  `exists_forall_norm_inv_sqrt_smul_fderiv_apply_le_of_mem_floerPairsOfPants`: the
+  `exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_apply_le_of_mem_floerPairsOfPants`: the
   same for the derivative in a fixed direction, with a bound on the whole plane.
 
 ## References
@@ -269,7 +269,7 @@ a Floer pair of pants `v` in `B` and data as in
 `exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le_of_mem_floerPairsOfPants`, the
 function `ρ^(-1/2) ‖dv(e)‖` is bounded for every direction `e`. The bound holds on the whole plane:
 the complement of `S` is finite, so the values there, which carry no information, do not matter. -/
-theorem exists_forall_norm_inv_sqrt_smul_fderiv_apply_le_of_mem_floerPairsOfPants
+theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_apply_le_of_mem_floerPairsOfPants
     {K : ℂ → V → ℂ →L[ℝ] ℝ} {J : ℝ × ℝ → V → AlmostComplexStructure V}
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)

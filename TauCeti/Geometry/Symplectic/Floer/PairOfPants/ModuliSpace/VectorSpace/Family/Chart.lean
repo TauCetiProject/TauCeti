@@ -12,11 +12,12 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Fredholm.LevelSet.Embedding
+import TauCeti.Analysis.Sobolev.Conformal.Decay
+import TauCeti.Analysis.Sobolev.Conformal.Increment
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Family.Sobolev
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Transversality.Truncation
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # Charts of the solutions of a regular family of Floer equations
@@ -86,20 +87,6 @@ private theorem coeFn_zero_ae_eq_orthonormalJet_sub_self [NormedSpace ℝ V] {q 
           orthonormalJet cylindricalWeight (w - w) :=
   (Lp.coeFn_zero ..).trans <| .of_eq <| funext fun z ↦ by simp [orthonormalJet_apply, Prod.ext_iff]
 
-omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
-/-- The Floer operator in jet form at `(ξ, p)` and `z` only depends on the data at `p` and `z` near
-the point `w(z) + ξ(z)`. -/
-private theorem floerConformalFamilyField_eq_of_eventually {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    {A A' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt Ks' Kt' : P → ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
-    {r : W1p V thricePuncturedSphereReal cylindricalWeight q × P} {z : ℝ × ℝ}
-    (h : ∀ᶠ y in 𝓝 (w z + continuousValue q hasBoundedGeometry_cylindricalWeight r.1 z),
-      A' r.2 z y = A r.2 z y ∧ Ks' r.2 z y = Ks r.2 z y ∧ Kt' r.2 z y = Kt r.2 z y) :
-    ω.floerConformalFamilyField hasBoundedGeometry_cylindricalWeight A' Ks' Kt' w r z =
-      ω.floerConformalFamilyField hasBoundedGeometry_cylindricalWeight A Ks Kt w r z := by
-  simp only [floerConformalFamilyField_def, floerConformalZerothOrder_def, floerZerothOrder_def,
-    h.self_of_nhds.1, ω.hamiltonianVectorField_congr_of_eventuallyEq (h.mono fun _ h ↦ h.2.1),
-    ω.hamiltonianVectorField_congr_of_eventuallyEq (h.mono fun _ h ↦ h.2.2)]
-
 variable (hO : IsOpen O)
   (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
     K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -139,7 +126,7 @@ private theorem exists_hasStrictFDerivAt_and_forall_eq_zero_iff {q : ℝ≥0∞}
           (fun p z y ↦ (J p z y).toLinearMap.toContinuousLinearMap)
           (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
           (fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) w p₀) (0, p₀) ∧
-      Φ (0, p₀) = 0 ∧ ∀ r, r.2 ∈ O → (∀ z ∈ thricePuncturedSphereReal,
+      ∀ r, r.2 ∈ O → (∀ z ∈ thricePuncturedSphereReal,
           w z + continuousValue q hasBoundedGeometry_cylindricalWeight r.1 z ∈ B) →
         (Φ r = 0 ↔ ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
           ω.floerConformalFamilyField hasBoundedGeometry_cylindricalWeight
@@ -165,7 +152,7 @@ private theorem exists_hasStrictFDerivAt_and_forall_eq_zero_iff {q : ℝ≥0∞}
       (areaMeasure thricePuncturedSphereReal cylindricalWeight) :=
     MemLp.zero.ae_eq ((ae_areaMeasure_mem hS.measurableSet).mono fun z hz ↦ by simp [hwF z hz])
   obtain ⟨C, hC⟩ :=
-    exists_forall_norm_inv_sqrt_smul_fderiv_apply_le_of_mem_floerPairsOfPants
+    exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_apply_le_of_mem_floerPairsOfPants
       (hKH p₀ hp₀) hH hB (fun r ↦ forall_apply_of_forall_positiveEndChart_eq ω.Tames
         (fun z hz x _ ↦ hJt p₀ hp₀ z hz x) (hJeq p₀ hp₀ r)) (hJeq p₀ hp₀) hL hnd
       (hKs.comp_prodMap_prodMk_right fun _ ↦ mk_mem_prod hp₀)
@@ -177,10 +164,7 @@ private theorem exists_hasStrictFDerivAt_and_forall_eq_zero_iff {q : ℝ≥0∞}
       areaMeasure_absolutelyContinuous) (fun z hz ↦ hR _ (hwB hz)) (fun z _ ↦ hC z)
     (fun z _ ↦ hM z) (hu 1).1 (hu 1).2
   rw [Nat.cast_zero, zero_add] at hsec
-  refine ⟨ω.floerConformalFamilySection hρ J' Ks' Kt' w, ?_,
-    hfam.floerConformalFamilySection_eq_zero hρ hq hqt hwd hC hwF' hp₀ hwd hwF
-      (coeFn_zero_ae_eq_orthonormalJet_sub_self w),
-    fun r hr hrB ↦ ?_⟩
+  refine ⟨ω.floerConformalFamilySection hρ J' Ks' Kt' w, ?_, fun r hr hrB ↦ ?_⟩
   · have h := (hfam.contDiffAt_floerConformalFamilySection hρ hq hqt hw₁.continuousOn hC hwF'
       (m := 1) (by simp) (r := (0, p₀)) hsec.contDiffAt hp₀).hasStrictFDerivAt_fderiv one_ne_zero
     rwa [hfam.fderiv_floerConformalFamilySection hρ hq hqt hwd hC hwF' hsec.contDiffAt hp₀ hw₁
@@ -193,7 +177,7 @@ private theorem exists_hasStrictFDerivAt_and_forall_eq_zero_iff {q : ℝ≥0∞}
     refine eventually_congr ?_
     filter_upwards [hrep, ae_areaMeasure_mem hS.measurableSet] with z hz hzS
     rw [hz, Pi.zero_apply]
-    exact Eq.congr_left <| floerConformalFamilyField_eq_of_eventually <|
+    exact Eq.congr_left <| ω.floerConformalFamilyField_congr_data_of_eventuallyEq hρ <|
       (eventually_nhdsSet_iff_forall.1 hag _ (hrB z hzS)).mono fun y h ↦ h r.2 z hzS
 
 variable [FiniteDimensional ℝ P]
@@ -224,37 +208,29 @@ private theorem exists_isEmbedding_and_hasStrictFDerivAt {q : ℝ≥0∞} [Fact 
   obtain ⟨⟨E, hw⟩, hwy⟩ := (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq hfw).1 hg₀
   obtain ⟨Ψ, hΨ, hΨp, hev, hrange⟩ := exists_isEmbedding_floerPairOfPantsFamilySpace hO hKH hH hB
     hJt hJeq hL hnd hKs hKt hJ hq hqt hp₀ ⟨E, hw⟩ hwy
-  obtain ⟨Φ, hΦ, hΦw, hΦ0⟩ := exists_hasStrictFDerivAt_and_forall_eq_zero_iff hO hKH hH hB hJt hJeq
+  obtain ⟨Φ, hΦ, hΦ0⟩ := exists_hasStrictFDerivAt_and_forall_eq_zero_iff hO hKH hH hB hJt hJeq
     hL hnd hKs hKt hJ hq hqt hp₀ hw
   rw [Set.ext_iff] at hrange
   have hΦΨ (f) : Φ (Ψ f) = 0 := by
     obtain ⟨h₁, h₂, h₃⟩ := (hrange _).1 (mem_range_self f)
     exact (hΦ0 _ h₁ h₂).2 h₃
   -- `w` itself is the zero solution.
-  have hf0 : Ψ ⟨(p₀, g₀), hmem⟩ = (0, p₀) := by
-    have hwB (z) (hz : z ∈ thricePuncturedSphereReal) : w z + continuousValue q hρ 0 z ∈ B := by
-      simpa using mapsTo_of_mem_floerPairsOfPants hw hz
-    obtain ⟨g, hg⟩ := (hrange (0, p₀)).2 ⟨hp₀, hwB, (hΦ0 _ hp₀ hwB).1 hΦw⟩
-    rw [← hg, show (⟨(p₀, g₀), hmem⟩ : ω.floerPairOfPantsFamilySpace K J H B O y) = g from
-      Subtype.ext (Prod.ext (by rw [← hΨp g, hg]) (ContinuousMap.ext fun z ↦ ?_))]
-    have h := hev g z
-    rw [hg, map_zero, FunLike.coe_zero, Pi.zero_apply, eq_comm, sub_eq_zero] at h
-    exact (hfw z).trans h.symm
+  have hf0 : Ψ ⟨(p₀, g₀), hmem⟩ = (0, p₀) :=
+    Prod.ext (eq_of_eqOn_continuousValue hρ hq hqt fun z hz ↦ by
+      rw [hev _ ⟨z, hz⟩, hfw, sub_self, map_zero, FunLike.coe_zero, Pi.zero_apply]) (hΨp _)
   -- The solutions `w + ξ` with `ξ` uniformly small take values in `B`.
-  obtain ⟨δ, hδ, hδB⟩ := (hB.of_isClosed_subset isClosed_closure
-    (hf₀.trans interior_subset)).exists_thickening_subset_open isOpen_interior hf₀
-  have hB' (x : W1p V thricePuncturedSphereReal cylindricalWeight q)
-      (hx : ‖continuousValue q hρ x‖ < δ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      w z + continuousValue q hρ x z ∈ B := by
-    refine interior_subset (hδB (Metric.mem_thickening_iff.2 ⟨w z, subset_closure
-      ⟨⟨z, hz⟩, hfw ⟨z, hz⟩⟩, ?_⟩))
-    simpa using ((continuousValue q hρ x).norm_coe_le_norm z).trans_lt hx
+  have hB' : ∀ᶠ x : W1p V thricePuncturedSphereReal cylindricalWeight q in 𝓝 0,
+      ∀ z ∈ thricePuncturedSphereReal, w z + continuousValue q hρ x z ∈ B := by
+    have hr : w '' thricePuncturedSphereReal = range g₀ := by
+      rw [image_eq_range]
+      exact congrArg range (funext fun z ↦ (hfw z).symm)
+    rw [← hr] at hf₀
+    exact eventually_forall_add_continuousValue_mem hρ
+      (hB.of_isClosed_subset isClosed_closure (hf₀.trans interior_subset)) hf₀
   refine ⟨Ψ, Φ, hΨ, hf0, hΨp, hΦ, hΦΨ, ?_⟩
-  have hc : Continuous fun r : W1p V thricePuncturedSphereReal cylindricalWeight q × P ↦
-      ‖continuousValue q hρ r.1‖ := ((continuousValue q hρ).continuous.comp continuous_fst).norm
-  filter_upwards [hc.continuousAt.eventually_lt_const (u := δ) (by simpa using hδ),
+  filter_upwards [continuous_fst.continuousAt.eventually hB',
     continuous_snd.continuousAt.eventually_mem (hO.mem_nhds hp₀)] with r hr hrO h0
-  exact (hrange r).2 ⟨hrO, hB' _ hr, (hΦ0 r hrO (hB' _ hr)).1 h0⟩
+  exact (hrange r).2 ⟨hrO, hr, (hΦ0 r hrO hr).1 h0⟩
 
 /-- **Charts at a regular solution of a family of Floer equations.** Let `(K_p, J_p)`, `p ∈ O`, be a
 smooth family of data on `S = ℂ ∖ {0, 1}` with values in `V` and the same ends for all `p`, with
@@ -289,7 +265,7 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsFamilySpace {q : ℝ≥0∞
     (Ks := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1)
     (Kt := fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I) hFred
   obtain ⟨e, he⟩ := exists_openPartialHomeomorph_of_isEmbedding_levelSet hΦ hF
-    hF.closedComplemented_ker hsurj (hi.trans hm) hΨ hΨ0 hΦΨ hr
+    hsurj (hi.trans hm) hΨ hΨ0 hΦΨ hr
   exact ⟨e.transHomeomorph (EuclideanSpace.equiv (Fin m) ℝ).symm.toHomeomorph, he⟩
 
 /-- **The space of solutions of a regular family is a manifold.** For data as in
@@ -355,7 +331,7 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsFamilySpace_snd_eq {q : ℝ
     hJt hJeq hL hnd hKs hKt hJ hq hqt f₀ hf₀ hfw
   rw [floerConformalExtendedOperator_def] at hΦ
   obtain ⟨e, he, hev⟩ := exists_openPartialHomeomorph_of_isEmbedding_levelSet_snd_eq hΦ hFred
-    hFred.closedComplemented_ker hsurj hn hΨ hΨ0 hΦΨ hr
+    hsurj hn hΨ hΨ0 hΦΨ hr
   exact ⟨e.transHomeomorph ((EuclideanSpace.equiv (Fin n) ℝ).symm.toHomeomorph.prodCongr
     (Homeomorph.refl P)), he, fun f hf ↦ (hev f hf).trans (hΨp f)⟩
 

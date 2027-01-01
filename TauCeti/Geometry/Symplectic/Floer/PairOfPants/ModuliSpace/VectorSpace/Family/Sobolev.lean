@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Family
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Sobolev.Conformal.Decay
+import TauCeti.Analysis.Sobolev.Conformal.Increment
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Family
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
@@ -74,21 +75,6 @@ variable {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
   {J : P → ℝ × ℝ → V → AlmostComplexStructure V}
   {Je : Puncture → ℝ → V → AlmostComplexStructure V} {B : Set V} {O : Set P} {L : Puncture → ℝ≥0}
   {y : Puncture → ℝ → V}
-
-/-- The map `x ↦ w + ξ` from `W^{1,q}_0(S, V)` to `C(S, V)`, for the continuous representative `ξ`
-of `x`, is continuous. -/
-private theorem exists_continuous_forall_apply_eq_add_continuousValue (q : ℝ≥0∞) [Fact (1 ≤ q)]
-    {w : ℝ × ℝ → V} (hw : ContinuousOn w thricePuncturedSphereReal) :
-    ∃ G : W1p V thricePuncturedSphereReal cylindricalWeight q → C(thricePuncturedSphereReal, V),
-      Continuous G ∧ ∀ x z,
-        G x z = w z + continuousValue q hasBoundedGeometry_cylindricalWeight x z := by
-  let w' : C(thricePuncturedSphereReal, V) := ⟨_, hw.domRestrict⟩
-  refine ⟨fun x ↦ w' + (continuousValue q
-    hasBoundedGeometry_cylindricalWeight x).toContinuousMap.restrict _, ?_, fun _ _ ↦ rfl⟩
-  exact continuous_const.add <| (ContinuousMap.continuous_restrict _).comp <|
-    ContinuousMap.continuous_of_continuous_uncurry _
-      (((continuousValue q hasBoundedGeometry_cylindricalWeight).continuous.comp
-        continuous_fst).eval continuous_snd)
 
 variable (hO : IsOpen O)
   (hKH : ∀ p ∈ O, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -284,18 +270,13 @@ private theorem exists_continuous_ae_eq_orthonormalJet_sub_family {q : ℝ≥0�
     (hJ.comp_prodMap_prodMk_right (hs (hmem f).1)) (hJ.comp_prodMap_prodMk_right (hs hp₀)) hqt
     (hu f) hw (huy f) hwy
   refine ⟨fun f ↦ ⟨(hj f).toLp _, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hqt
-    ((hu₂ f).sub hw₂) (hj f)⟩, ?_, fun f v hfv ↦ (hj f).coeFn_toLp.trans
-      (orthonormalJet_ae_eq_of_eqOn hS fun z hz ↦ ?_)⟩
-  · refine Continuous.subtype_mk (continuous_iff_seqContinuous.2 fun f g hfg ↦ ?_) _
-    refine (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun n ↦ hj (f n)) _ (hj g)).2 ?_
-    refine (tendsto_eLpNorm_orthonormalJet_sub_of_tendsto_family hO hKH hH hB hJt hJeq hL hnd hKs
+    ((hu₂ f).sub hw₂) (hj f)⟩, (continuous_toLp_orthonormalJet_sub hS
+      (fun f ↦ (hu₂ f).differentiableOn two_ne_zero) (hw₂.differentiableOn two_ne_zero) hj
+      fun g ↦ tendsto_of_seq_tendsto fun f hfg ↦ ?_).subtype_mk _, fun f v hfv ↦
+        (hj f).coeFn_toLp.trans (orthonormalJet_ae_eq_of_eqOn hS fun z hz ↦ ?_)⟩
+  · exact tendsto_eLpNorm_orthonormalJet_sub_of_tendsto_family hO hKH hH hB hJt hJeq hL hnd hKs
       hKt hJ hqt (fun n ↦ (f n).property) g.property ((continuous_subtypeVal.tendsto g).comp hfg)
-      (fun n ↦ hfu (f n)) (hfu g)).congr fun n ↦ eLpNorm_congr_ae ?_
-    filter_upwards [ae_areaMeasure_mem (ρ := cylindricalWeight) hS.measurableSet] with z hz
-    have hd (f) := ((hu₂ f).contDiffAt (hS.mem_nhds hz)).differentiableAt two_ne_zero
-    have hdw := (hw₂.contDiffAt (hS.mem_nhds hz)).differentiableAt two_ne_zero
-    simp only [Pi.sub_apply, orthonormalJet_apply, fderiv_sub (hd _) (hd _),
-      fderiv_sub (hd _) hdw, sub_apply, Prod.mk_sub_mk, ← smul_sub, sub_sub_sub_cancel_right]
+      (fun n ↦ hfu (f n)) (hfu g)
   · simp only [Pi.sub_apply, ← hfu f ⟨z, hz⟩, hfv ⟨z, hz⟩]
 
 include hO hKH hH hB hJt hJeq hL hnd hKs hKt hJ in
@@ -342,11 +323,10 @@ theorem exists_isEmbedding_floerPairOfPantsFamilySpace {q : ℝ≥0∞} [Fact (1
       continuousValue q hρ (Ψ f) z = f.val.2 z - w z := by
     obtain ⟨u, hfu, ⟨E', hu⟩, -⟩ := mem_floerPairOfPantsSpace.1 (hmem f).2
     rw [hfu]
-    exact eqOn_continuousValue_of_ae_eq hρ hq hqt
-      ((hsm (hmem f).1 hu).sub (hsm hp₀ hw)).continuousOn
-      ((hΨj f u hfu).mono fun z hz ↦ by rw [hz, orthonormalJet_apply, Pi.sub_apply]) z.property
+    exact eq_sub_of_add_eq' (eqOn_add_continuousValue hρ hq hqt
+      ((hsm (hmem f).1 hu).sub (hsm hp₀ hw)).continuousOn (hΨj f u hfu) z.property)
   obtain ⟨G, hG, hGx⟩ :=
-    exists_continuous_forall_apply_eq_add_continuousValue q (hsm hp₀ hw).continuousOn
+    exists_continuous_forall_apply_eq_add_continuousValue q hρ (hsm hp₀ hw).continuousOn
   refine ⟨fun f ↦ (Ψ f, f.val.1), .of_comp
     (hΨ.prodMk (continuous_fst.comp continuous_subtypeVal))
     (continuous_snd.prodMk (hG.comp continuous_fst)) ?_, fun _ ↦ rfl, hev,
@@ -368,13 +348,9 @@ theorem exists_isEmbedding_floerPairOfPantsFamilySpace {q : ℝ≥0∞} [Fact (1
   · -- A weak solution `w + ξ` is a Floer pair of pants with the same ends.
     obtain ⟨⟨E', hu⟩, huy⟩ := exists_add_continuousValue_mem_floerPairsOfPants_family hKH hH hB hJt
       hJeq hL hnd hKs hKt hJ hq hqt hp₀ hp hw hwy hxB hx
-    refine ⟨⟨(p, G x), mem_floerPairOfPantsFamilySpace.2 ⟨hp,
+    exact ⟨⟨(p, G x), mem_floerPairOfPantsFamilySpace.2 ⟨hp,
       (mem_floerPairOfPantsSpace_iff_of_forall_apply_eq (hGx x)).2 ⟨⟨E', hu⟩, huy⟩⟩⟩, Prod.ext
-        (Subtype.ext (Lp.ext ?_)) rfl⟩
-    have hξ : ContDiffOn ℝ 1 (continuousValue q hρ x) thricePuncturedSphereReal :=
-      ((hsm hp hu).sub (hsm hp₀ hw)).congr fun z _ ↦ (add_sub_cancel_left (w z) _).symm
-    refine (hΨj _ (fun z ↦ w z + continuousValue q hρ x z) (hGx x)).trans (.trans (.of_eq ?_)
-      (ae_eq_orthonormalJet_continuousValue hρ hq hqt hξ).symm)
-    exact congrArg _ (funext fun z ↦ add_sub_cancel_left (w z) _)
+        (eq_of_eqOn_continuousValue hρ hq hqt fun z hz ↦ by
+          rw [hev _ ⟨z, hz⟩, hGx, add_sub_cancel_left]) rfl⟩
 
 end TauCeti.SymplecticForm

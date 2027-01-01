@@ -10,6 +10,8 @@ public import Mathlib.Geometry.Manifold.ChartedSpace
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
+import TauCeti.Analysis.Sobolev.Conformal.Decay
+import TauCeti.Analysis.Sobolev.Conformal.Increment
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.SobolevConvergence
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Sobolev
@@ -243,31 +245,23 @@ theorem exists_openPartialHomeomorph_floerPairOfPantsSpace
       hL hnd hKs hKt hJ hp hpt hJC hJ' hJ'K hJ'u hG' hG'K hG'u hw hFred hsurj hn
   rw [Set.ext_iff] at hrange
   -- `w` itself is the zero solution.
-  have hf0 : Ψ f = 0 := by
-    obtain ⟨g, hg⟩ := (hrange 0).2 ⟨fun z hz ↦ by
-      simpa [hfw ⟨z, hz⟩] using apply_mem_of_mem_floerPairOfPantsSpace f.property ⟨z, hz⟩,
-        (hZ 0).1 h0⟩
-    rw [← hg, show f = g from Subtype.ext (ContinuousMap.ext fun z ↦ ?_)]
-    have h := hev g z
-    rw [hg, map_zero, FunLike.coe_zero, Pi.zero_apply, eq_comm, sub_eq_zero] at h
-    rw [h, hfw]
+  have hf0 : Ψ f = 0 := eq_of_eqOn_continuousValue hρ hp hpt fun z hz ↦ by
+    rw [hev f ⟨z, hz⟩, hfw, sub_self, map_zero, FunLike.coe_zero, Pi.zero_apply]
   -- The solutions `w + ξ` with `ξ` uniformly small take values in `B`.
-  obtain ⟨δ, hδ, hδB⟩ := (hB.of_isClosed_subset isClosed_closure
-    (hf.trans interior_subset)).exists_thickening_subset_open isOpen_interior hf
-  have hB' (x : W1p V thricePuncturedSphereReal cylindricalWeight p)
-      (hx : ‖continuousValue p hρ x‖ < δ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      w z + continuousValue p hρ x z ∈ B := by
-    refine interior_subset (hδB (Metric.mem_thickening_iff.2 ⟨w z, subset_closure
-      ⟨⟨z, hz⟩, hfw ⟨z, hz⟩⟩, ?_⟩))
-    simpa using ((continuousValue p hρ x).norm_coe_le_norm z).trans_lt hx
+  have hB' : ∀ᶠ x : W1p V thricePuncturedSphereReal cylindricalWeight p in 𝓝 0,
+      ∀ z ∈ thricePuncturedSphereReal, w z + continuousValue p hρ x z ∈ B := by
+    have hr : w '' thricePuncturedSphereReal = range f.val := by
+      rw [image_eq_range]
+      exact congrArg range (funext fun z ↦ (hfw z).symm)
+    rw [← hr] at hf
+    exact eventually_forall_add_continuousValue_mem hρ
+      (hB.of_isClosed_subset isClosed_closure (hf.trans interior_subset)) hf
   -- So `u ↦ u - w` is an embedding into the set of weak solutions, onto a neighbourhood of zero.
   have hΨZ (g) : Ψ g ∈ Z := (hZ _).2 ((hrange _).1 (mem_range_self g)).2
   have hnhds : range (codRestrict Ψ Z hΨZ) ∈ 𝓝 (codRestrict Ψ Z hΨZ f) := by
-    have hc : Continuous fun x : Z ↦ ‖continuousValue p hρ x.val‖ :=
-      ((continuousValue p hρ).continuous.comp continuous_subtypeVal).norm
-    filter_upwards [hc.continuousAt.eventually_lt_const (u := δ) (by simpa [hf0] using hδ)]
-      with x hx
-    obtain ⟨g, hg⟩ := (hrange x.val).2 ⟨hB' _ hx, (hZ _).1 x.property⟩
+    filter_upwards [continuous_subtypeVal.continuousAt.eventually
+      (show ∀ᶠ x in 𝓝 (Ψ f), _ from hf0 ▸ hB')] with x hx
+    obtain ⟨g, hg⟩ := (hrange x.val).2 ⟨hx, (hZ _).1 x.property⟩
     exact ⟨g, Subtype.ext hg⟩
   have hfφ : codRestrict Ψ Z hΨZ f ∈ φ.source := by
     rwa [show codRestrict Ψ Z hΨZ f = ⟨0, h0⟩ from Subtype.ext hf0]

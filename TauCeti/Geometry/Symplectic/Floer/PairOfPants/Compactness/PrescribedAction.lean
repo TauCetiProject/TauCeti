@@ -51,6 +51,9 @@ with `s → ∞` at the puncture.
   on `S`.
 * `TauCeti.SymplecticForm.mem_floerPairsOfPants_congr`: membership only depends on the values on
   `S`.
+* In the same namespace,
+  `floerOperator_eq_zero_of_eventually_nhdsSet_eq_of_mem_floerPairsOfPants`: a Floer pair of pants
+  in `B` solves the Floer equation of all data that agree with the given ones near `B`.
 * `TauCeti.SymplecticForm.floerPairsOfPants_mono`: the set of Floer pairs of pants is monotone in
   the target set and the energy bound.
 * `TauCeti.SymplecticForm.contDiffOn_of_mem_floerPairsOfPants`: Floer pairs of pants are as regular
@@ -234,6 +237,27 @@ theorem isComplexLinearMap_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → 
       (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V) :=
   (mem_floerPairsOfPants.1 hu).2.2.1 z hz
+
+/-- **Floer pairs of pants in `B` solve the Floer equation of all data that agree near `B`.** Data
+`(J', K'_s, K'_t)` that agree near `B` with the data `(J, K)` have the same Floer operator along
+maps into `B`, so it vanishes along every Floer pair of pants in `B` for `(J, K)`. -/
+theorem floerOperator_eq_zero_of_eventually_nhdsSet_eq_of_mem_floerPairsOfPants
+    {J' : ℝ × ℝ → V → V →L[ℝ] V} {Ks' Kt' : ℝ × ℝ → V → ℝ}
+    (hag : ∀ᶠ y in 𝓝ˢ B, ∀ z ∈ thricePuncturedSphereReal,
+      J' z y = (J z y).toLinearMap.toContinuousLinearMap ∧
+        Ks' z y = K (Complex.equivRealProdCLM.symm z) y 1 ∧
+        Kt' z y = K (Complex.equivRealProdCLM.symm z) y Complex.I)
+    {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a)
+    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) : ω.floerOperator J' Ks' Kt' u z = 0 := by
+  have hy := (eventually_nhdsSet_iff_forall.1 hag _ (mapsTo_of_mem_floerPairsOfPants hu hz)).mono
+    fun y h ↦ h z hz
+  rw [ω.floerOperator_congr_data_of_eventuallyEq u
+    (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+    (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+    (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+    hy.self_of_nhds.1 (hy.mono fun y h ↦ h.2.1) (hy.mono fun y h ↦ h.2.2),
+    floerOperator_eq_zero_iff]
+  exact isComplexLinearMap_of_mem_floerPairsOfPants hu hz
 
 /-- A Floer pair of pants of energy at most `E` has energy at most `E` over `S = ℂ ∖ {0, 1}`. -/
 theorem setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants {E : ℝ} {a : Puncture → ℝ}

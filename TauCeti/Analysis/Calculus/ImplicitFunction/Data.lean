@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Implicit
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.OpenPartialHomeomorph.Embedding
 
 -- Mathlib does not export equations relating the two implicit functions to the data.
@@ -229,28 +230,6 @@ section Coprod
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] [CompleteSpace F]
   {g : E × G → F} {T : G →L[𝕜] F} {b : E × G}
 
-omit [CompleteSpace E] [CompleteSpace F] [CompleteSpace G] in
-/-- The projection `(x, y) ↦ (P x, y)`, for a projection `P` onto the kernel of a surjective
-operator `D`, has a kernel complementary to that of `(x, y) ↦ D x + T y`. -/
-private theorem isCompl_ker_coprod_ker_prodMap (hr : D.range = ⊤) (P : E →L[𝕜] D.ker)
-    (hP : ∀ y : D.ker, P y = y) :
-    IsCompl (D.coprod T).ker (P.prodMap (ContinuousLinearMap.id 𝕜 G)).ker := by
-  refine ⟨Submodule.disjoint_def.2 ?_, Submodule.codisjoint_iff_exists_add_eq.2 ?_⟩
-  · rintro ⟨x, y⟩ h₁ h₂
-    obtain ⟨hx, rfl⟩ : P x = 0 ∧ y = 0 := by simpa using h₂
-    have hD : x ∈ D.ker := by simpa using h₁
-    have h := hP ⟨x, hD⟩
-    rw [hx] at h
-    simpa using (congrArg Subtype.val h).symm
-  · rintro ⟨x, y⟩
-    obtain ⟨v, hv⟩ := LinearMap.range_eq_top.1 hr (D x + T y)
-    replace hv : D v = D x + T y := hv
-    -- Move `v` in the kernel of `D` so that it is killed by `P`.
-    refine ⟨(x - (v - P v), y), (v - P v, 0), ?_, ?_, by simp⟩
-    · have h : D (P v) = 0 := (P v).property
-      simp [hv, h]
-    · simp [hP]
-
 /-- The implicit-function data for a map `g` of two variables whose derivative at `b` is
 `(x, y) ↦ D x + T y` with `D` surjective, and a given continuous projection `P` onto `ker D`: the
 map `(x, y) ↦ (g (x, y), (P x, y))` is a local homeomorphism near `b`. On a level set of `g` the
@@ -269,7 +248,7 @@ noncomputable def implicitFunctionDataOfCoprod (hg : HasStrictFDerivAt g (D.copr
     obtain ⟨v, hv⟩ := LinearMap.range_eq_top.1 hr z
     exact ⟨(v, 0), by simpa using hv⟩
   range_rightDeriv := LinearMap.range_eq_top.2 fun z ↦ ⟨(z.1, z.2), by simp [hP]⟩
-  isCompl_ker := isCompl_ker_coprod_ker_prodMap hr P hP
+  isCompl_ker := ContinuousLinearMap.isCompl_ker_coprod_ker_prodMap (hr ▸ le_top) P hP
 
 variable (hg : HasStrictFDerivAt g (D.coprod T) b) (hr : D.range = ⊤) (P : E →L[𝕜] D.ker)
   (hP : ∀ y : D.ker, P y = y)
@@ -283,11 +262,24 @@ theorem implicitFunctionDataOfCoprod_pt : (hg.implicitFunctionDataOfCoprod hr P 
 theorem implicitFunctionDataOfCoprod_leftFun :
     (hg.implicitFunctionDataOfCoprod hr P hP).leftFun = g := (rfl)
 
+/-- The left derivative of `HasStrictFDerivAt.implicitFunctionDataOfCoprod` is
+`(x, y) ↦ D x + T y`. -/
+@[simp]
+theorem implicitFunctionDataOfCoprod_leftDeriv :
+    (hg.implicitFunctionDataOfCoprod hr P hP).leftDeriv = D.coprod T := (rfl)
+
 /-- The right function of `HasStrictFDerivAt.implicitFunctionDataOfCoprod` projects the first
 variable to `ker D` and keeps the second. -/
 @[simp]
 theorem implicitFunctionDataOfCoprod_rightFun (x : E × G) :
     (hg.implicitFunctionDataOfCoprod hr P hP).rightFun x = (P x.1, x.2) := (rfl)
+
+/-- The right derivative of `HasStrictFDerivAt.implicitFunctionDataOfCoprod` is
+`(x, y) ↦ (P x, y)`. -/
+@[simp]
+theorem implicitFunctionDataOfCoprod_rightDeriv :
+    (hg.implicitFunctionDataOfCoprod hr P hP).rightDeriv =
+      P.prodMap (ContinuousLinearMap.id 𝕜 G) := (rfl)
 
 end Coprod
 

@@ -53,14 +53,12 @@ private theorem exists_halfSpaceChart_of_apply_zero_eq {s : Set M} {x : M} (hx :
       ⟨x, hx⟩ ∈ c.source ∧ (c ⟨x, hx⟩).val 0 = 0 := by
   have hmem : ∀ w ∈ (e.restrOpen U hU).source, w ∈ s ↔ 0 ≤ e.restrOpen U hU w 0 := fun w hw ↦ by
     rw [e.restrOpen_source] at hw
-    rw [hs w hw.2, ← he w hw.1]
-    rfl
+    rw [hs w hw.2, ← he w hw.1, e.coe_restrOpen]
   have hxs : x ∈ (e.restrOpen U hU).source := by
     rw [e.restrOpen_source]
     exact ⟨hxe, hxU⟩
   refine ⟨(e.restrOpen U hU).halfSpaceChart hmem ⟨x, hx⟩, by simpa using hxs, ?_⟩
-  rw [OpenPartialHomeomorph.coe_halfSpaceChart_apply hmem _ hxs]
-  exact (he x hxe).trans hq
+  rw [OpenPartialHomeomorph.coe_halfSpaceChart_apply hmem _ hxs, e.coe_restrOpen, he x hxe, hq]
 
 /-- **A point inside the interval.** A chart of `M` at a point `x` that has a neighbourhood
 contained in `s` gives a half-space chart of `s` at `x` in which `x` is not at height zero. -/
@@ -109,7 +107,7 @@ theorem exists_chartedSpace_euclideanHalfSpace_boundary_eq_of_range_eq_preimage_
       ⟨j x, hx⟩ ∈ c.source ∧ ((c ⟨j x, hx⟩).val 0 = 0 ↔ p (j x) = a ∨ p (j x) = b) by
     obtain ⟨c, hc, hc0⟩ := h
     exact ⟨hj.toHomeomorph.toOpenPartialHomeomorph.trans c, ⟨mem_univ _, hc⟩, hc0⟩
-  have hmem (w : M) : w ∈ range j ↔ a ≤ p w ∧ p w ≤ b := by rw [hr]; rfl
+  have hmem (w : M) : w ∈ range j ↔ a ≤ p w ∧ p w ≤ b := by rw [hr, mem_preimage, mem_Icc]
   obtain ⟨ha, hb⟩ := (hmem _).1 hx
   obtain ha | ha := ha.eq_or_lt
   · obtain ⟨e, hxe, he⟩ := hM' (j x) (.inl ha.symm)
@@ -124,7 +122,7 @@ theorem exists_chartedSpace_euclideanHalfSpace_boundary_eq_of_range_eq_preimage_
       (fun w (hw : a < p w) ↦ by
         rw [hmem, neg_nonneg, sub_nonpos, hb, and_iff_right hw.le])
       (e := e.transHomeomorph (Homeomorph.neg _)) (by simpa using hxe)
-      (fun w hw ↦ congrArg Neg.neg (he w (by simpa using hw)))
+      (fun w hw ↦ by simp [he w (by simpa using hw)])
     exact ⟨c, hc, iff_of_true hc0 (.inr hb)⟩
   · obtain ⟨e, hxe⟩ := hM (j x) ⟨ha, hb⟩
     obtain ⟨c, hc, hc0⟩ := exists_halfSpaceChart_of_isOpen_subset

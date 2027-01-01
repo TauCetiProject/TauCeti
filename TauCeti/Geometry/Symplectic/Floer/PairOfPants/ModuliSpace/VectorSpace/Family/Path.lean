@@ -39,8 +39,8 @@ solutions for the data at `a` and for the data at `b`:
   statement for the operators on `W^{1,q}`, `2 < q < ∞`, and for data tamed by `ω`;
 * `TauCeti.SymplecticForm.exists_chartedSpace_boundary_floerPairOfPantsFamilySpace_Icc_eq_of_sum_eq`
   is the statement for the operators on `W^{1,2}`, for compatible data in a complex inner product
-  space. The dimension is given by the Conley–Zehnder indices of the orbits. The regularity
-  hypotheses are those provided by
+  space. The dimension is given by the Conley–Zehnder indices of the orbits. Regularity is assumed
+  at all Floer pairs of pants in `B`, whatever their ends, as in
   `TauCeti.SymplecticForm.exists_path_forall_surjective_floerPairOfPantsExtendedOperator`.
 
 For indices with `ind D_{p,u} = 0` the space is one-dimensional. This is the space used to compare
@@ -216,14 +216,17 @@ the same ends for all `p`, with every structure `J_p(z, x)` compatible with `ω`
 `1`-periodic orbit in the compact set `B` of the Hamiltonians at the ends nondegenerate. Let
 `[a, b] ⊆ O`, `a < b`, and let `y_r` be orbits of the end Hamiltonians `H'_r`, with
 `∑ r, CZ(y_r) = dim_ℂ F + n`. Suppose that the image of every solution `(p, u)` with ends `y_r` and
-`p ∈ [a, b]` has its closure in the interior of `B`, that the path is regular, so that the extended
-operator on `W^{1,2}` is onto at these solutions, and that the data at `a` and at `b` are regular,
-so that the linearized operator on `W^{1,2}` is onto at the solutions with `p = a` and `p = b`.
+`p ∈ [a, b]` has its closure in the interior of `B`. Suppose that the path is regular: the extended
+operator on `W^{1,2}` is onto at every Floer pair of pants in `B` for the data at every
+`p ∈ [a, b]`, whatever its energy and its ends. Suppose also that the data at `a` and at `b` are
+regular: the linearized operator on `W^{1,2}` is onto at every Floer pair of pants in `B` for these
+data. A regular path between data that are regular in this sense is provided by
+`TauCeti.SymplecticForm.exists_path_forall_surjective_floerPairOfPantsExtendedOperator`.
 
-Then the space of these solutions, as a subspace of `ℝ × C(S, F)`, has an atlas modelled on the
-half-space of dimension `n + 1`, and its boundary consists of the solutions with `p = a` or `p = b`.
-The hypothesis `hHs` follows from the smoothness of the perturbation; it is there because the
-Conley–Zehnder indices in the statement refer to it. -/
+Then the space of the solutions with ends `y_r` and `p ∈ [a, b]`, as a subspace of `ℝ × C(S, F)`,
+has an atlas modelled on the half-space of dimension `n + 1`, and its boundary consists of the
+solutions with `p = a` or `p = b`. The hypothesis `hHs` follows from the smoothness of the
+perturbation; it is there because the Conley–Zehnder indices in the statement refer to it. -/
 theorem exists_chartedSpace_boundary_floerPairOfPantsFamilySpace_Icc_eq_of_sum_eq
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (hab : a < b) (habO : Icc a b ⊆ O)
     (hy : ∀ r t, HasDerivAt (y r)

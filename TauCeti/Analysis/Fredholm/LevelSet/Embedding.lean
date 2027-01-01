@@ -45,16 +45,16 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {X : Type*} [TopologicalSpace X] {x₀ : X} {c : F} {n : ℕ}
 
 /-- **Charts of a space embedded as a regular level set.** Let `f : E → F` be strictly
-differentiable at `a` and let its derivative be a surjective Fredholm operator of index `n` with
-complemented kernel. Let `Ψ : X → E` be an embedding into the level set `{z | f z = c}` with
-`Ψ x₀ = a`, whose range contains all the points of the level set near `a`. Then `X` is homeomorphic
-near `x₀` to an open subset of `𝕜ⁿ`. -/
+differentiable at `a` and let its derivative be a surjective Fredholm operator of index `n`. Let
+`Ψ : X → E` be an embedding into the level set `{z | f z = c}` with `Ψ x₀ = a`, whose range contains
+all the points of the level set near `a`. Then `X` is homeomorphic near `x₀` to an open subset of
+`𝕜ⁿ`. -/
 theorem exists_openPartialHomeomorph_of_isEmbedding_levelSet {f : E → F} {D : E →L[𝕜] F} {a : E}
-    (hf : HasStrictFDerivAt f D a) (hD : D.IsFredholm) (hker : D.ker.ClosedComplemented)
-    (hsurj : Surjective D) (hn : D.index = n) {Ψ : X → E} (hΨ : IsEmbedding Ψ) (hx₀ : Ψ x₀ = a)
-    (hc : ∀ x, f (Ψ x) = c) (hr : ∀ᶠ z in 𝓝 a, f z = c → z ∈ range Ψ) :
+    (hf : HasStrictFDerivAt f D a) (hD : D.IsFredholm) (hsurj : Surjective D)
+    (hn : D.index = n) {Ψ : X → E} (hΨ : IsEmbedding Ψ) (hx₀ : Ψ x₀ = a) (hc : ∀ x, f (Ψ x) = c)
+    (hr : ∀ᶠ z in 𝓝 a, f z = c → z ∈ range Ψ) :
     ∃ e : OpenPartialHomeomorph X (Fin n → 𝕜), x₀ ∈ e.source := by
-  obtain ⟨Q, hQ⟩ := hker
+  obtain ⟨Q, hQ⟩ := hD.closedComplemented_ker
   obtain ⟨e, he, -⟩ := (hf.implicitFunctionDataOfProj (LinearMap.range_eq_top.2 hsurj) Q
     hQ).exists_openPartialHomeomorph_of_isEmbedding hΨ (by simpa using hx₀) (by simpa using hc)
       (by simpa using hr)
@@ -63,19 +63,19 @@ theorem exists_openPartialHomeomorph_of_isEmbedding_levelSet {f : E → F} {D : 
 
 /-- **Charts that keep the parameter.** Let `G` be a Banach space of parameters, let
 `f : E × G → F` be strictly differentiable at `a` with derivative `(x, y) ↦ D x + T y`, and let `D`
-be a surjective Fredholm operator of index `n` with complemented kernel. Let `Ψ : X → E × G` be an
-embedding into the level set `{z | f z = c}` with `Ψ x₀ = a`, whose range contains all the points of
-the level set near `a`. Then `X` is homeomorphic near `x₀` to an open subset of `𝕜ⁿ × G`, by a
-homeomorphism whose second component is that of `Ψ`. -/
+be a surjective Fredholm operator of index `n`. Let `Ψ : X → E × G` be an embedding into the level
+set `{z | f z = c}` with `Ψ x₀ = a`, whose range contains all the points of the level set near `a`.
+Then `X` is homeomorphic near `x₀` to an open subset of `𝕜ⁿ × G`, by a homeomorphism whose second
+component is that of `Ψ`. -/
 theorem exists_openPartialHomeomorph_of_isEmbedding_levelSet_snd_eq {G : Type*}
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] [CompleteSpace G] {f : E × G → F} {D : E →L[𝕜] F}
     {T : G →L[𝕜] F} {a : E × G} (hf : HasStrictFDerivAt f (D.coprod T) a) (hD : D.IsFredholm)
-    (hker : D.ker.ClosedComplemented) (hsurj : Surjective D) (hn : D.index = n) {Ψ : X → E × G}
+    (hsurj : Surjective D) (hn : D.index = n) {Ψ : X → E × G}
     (hΨ : IsEmbedding Ψ) (hx₀ : Ψ x₀ = a) (hc : ∀ x, f (Ψ x) = c)
     (hr : ∀ᶠ z in 𝓝 a, f z = c → z ∈ range Ψ) :
     ∃ e : OpenPartialHomeomorph X ((Fin n → 𝕜) × G),
       x₀ ∈ e.source ∧ ∀ x ∈ e.source, (e x).2 = (Ψ x).2 := by
-  obtain ⟨Q, hQ⟩ := hker
+  obtain ⟨Q, hQ⟩ := hD.closedComplemented_ker
   obtain ⟨e, he, hev⟩ := (hf.implicitFunctionDataOfCoprod (LinearMap.range_eq_top.2 hsurj) Q
     hQ).exists_openPartialHomeomorph_of_isEmbedding hΨ (by simpa using hx₀) (by simpa using hc)
       (by simpa using hr)

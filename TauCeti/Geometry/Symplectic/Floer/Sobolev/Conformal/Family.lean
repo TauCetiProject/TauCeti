@@ -410,6 +410,20 @@ theorem floerConformalFamilyField_def (ω : SymplecticForm V) (hρ : HasBoundedG
           (w z + continuousValue p hρ r.1 z) :=
   (rfl)
 
+omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
+/-- The Floer operator of a family in jet form at `(ξ, q)` and `z` only depends on the data at `q`
+and `z` near the point `w(z) + ξ(z)`. -/
+theorem floerConformalFamilyField_congr_data_of_eventuallyEq (ω : SymplecticForm V)
+    (hρ : HasBoundedGeometry U ρ) {J' : P → ℝ × ℝ → V → V →L[ℝ] V} {Ks' Kt' : P → ℝ × ℝ → V → ℝ}
+    {r : ConformalSobolev.W1p V U ρ p × P} {z : ℝ × ℝ}
+    (h : ∀ᶠ y in 𝓝 (w z + continuousValue p hρ r.1 z),
+      J' r.2 z y = J r.2 z y ∧ Ks' r.2 z y = Ks r.2 z y ∧ Kt' r.2 z y = Kt r.2 z y) :
+    ω.floerConformalFamilyField hρ J' Ks' Kt' w r z =
+      ω.floerConformalFamilyField hρ J Ks Kt w r z := by
+  simp only [floerConformalFamilyField_def, floerConformalZerothOrder_def, floerZerothOrder_def,
+    h.self_of_nhds.1, ω.hamiltonianVectorField_congr_of_eventuallyEq (h.mono fun _ h ↦ h.2.1),
+    ω.hamiltonianVectorField_congr_of_eventuallyEq (h.mono fun _ h ↦ h.2.2)]
+
 /-- **The conformal Floer section of a family of data** around a reference map `w`, on
 `W^{1,p}_0(U, V)` for a weight `ρ` of bounded geometry on `U`: the class in `Lᵖ(U, ρ ds dt; V)` of
 the Floer operator `ρ^(-1/2) F_q(w + ξ)` of the data at `q` in jet form

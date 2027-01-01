@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.UniformFamily
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.PrescribedAction
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Family
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
@@ -446,28 +445,6 @@ theorem exists_isCompactlyVaryingFloerFamily_eventually_nhdsSet_eq {P : Type*}
         lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hJd z y).differentiableAt) (hK z)⟩
       exists_lipschitzWith_zerothOrder := ⟨L, fun z ↦
         lipschitzWith_of_nnNorm_fderiv_le (fun y ↦ (hGd z y).differentiableAt) (hL z)⟩ }
-
-/-- **Floer pairs of pants in `B` solve the Floer equation of truncated data.** Data
-`(J', K'_s, K'_t)` that agree near `B` with the data `(J, K)` have the same Floer operator along
-maps into `B`, so it vanishes along every Floer pair of pants in `B` for `(J, K)`. -/
-theorem floerOperator_eq_zero_of_eventually_nhdsSet_eq_of_mem_floerPairsOfPants
-    {ω : SymplecticForm V} {J : ℝ × ℝ → V → AlmostComplexStructure V} {J' : ℝ × ℝ → V → V →L[ℝ] V}
-    {Ks' Kt' : ℝ × ℝ → V → ℝ}
-    (hag : ∀ᶠ y in 𝓝ˢ B, ∀ z ∈ thricePuncturedSphereReal,
-      J' z y = (J z y).toLinearMap.toContinuousLinearMap ∧
-        Ks' z y = K (Complex.equivRealProdCLM.symm z) y 1 ∧
-        Kt' z y = K (Complex.equivRealProdCLM.symm z) y Complex.I)
-    {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a)
-    {z : ℝ × ℝ} (hz : z ∈ thricePuncturedSphereReal) : ω.floerOperator J' Ks' Kt' u z = 0 := by
-  have hy := (eventually_nhdsSet_iff_forall.1 hag _ (mapsTo_of_mem_floerPairsOfPants hu hz)).mono
-    fun y h ↦ h z hz
-  rw [ω.floerOperator_congr_data_of_eventuallyEq u
-    (J' := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (Ks' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt' := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-    hy.self_of_nhds.1 (hy.mono fun y h ↦ h.2.1) (hy.mono fun y h ↦ h.2.2),
-    floerOperator_eq_zero_iff]
-  exact isComplexLinearMap_of_mem_floerPairsOfPants hu hz
 
 /-- Let `J₁`, `Ks₁`, `Kt₁` be families over the pair of pants `S = ℂ ∖ {0, 1}` for which `J₁` and
 the zeroth-order term of the Floer operator are smooth, with derivatives in `y` bounded uniformly
