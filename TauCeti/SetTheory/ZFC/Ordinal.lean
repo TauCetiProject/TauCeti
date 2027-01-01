@@ -46,6 +46,9 @@ hierarchy `V_ α`.
 * `ZFSet.IsOrdinal.toZFSet_mem_iff_lt_rank`: a von Neumann ordinal belongs to a von Neumann
   ordinal exactly when its ordinal is strictly below the rank.
 * `ZFSet.exists_injective_of_small`: a `u`-small type injects into the universe `ZFSet.{u}`.
+* `ZFSet.isOrdinal_sUnion`: the union of a set of von Neumann ordinals is a von Neumann ordinal.
+* `ZFSet.existsUnique_least_isOrdinal`: every nonempty collection of von Neumann ordinals has a
+  unique least element for membership.
 -/
 
 public section
@@ -240,5 +243,24 @@ theorem exists_injective_of_small (I : Type v) [Small.{u} I] :
   ⟨fun i ↦ (embeddingToCardinal (equivShrink.{u} I i)).ord.toZFSet,
     Ordinal.toZFSet_injective.comp <| Cardinal.ord_injective.comp <|
       embeddingToCardinal.injective.comp (equivShrink I).injective⟩
+
+/-- The union of a set of von Neumann ordinals is a von Neumann ordinal. -/
+theorem isOrdinal_sUnion {x : ZFSet.{u}} (hx : ∀ y ∈ x, y.IsOrdinal) : (⋃₀ x).IsOrdinal :=
+  isOrdinal_iff_forall_mem_isOrdinal.2
+    ⟨IsTransitive.sUnion' fun y hy ↦ (hx y hy).isTransitive,
+      fun _ hz ↦ let ⟨y, hy, hzy⟩ := mem_sUnion.1 hz; (hx y hy).mem hzy⟩
+
+/-- Every nonempty collection of von Neumann ordinals has a unique least element with respect to
+membership. -/
+theorem existsUnique_least_isOrdinal {P : ZFSet.{u} → Prop}
+    (h : ∃ a : ZFSet.{u}, a.IsOrdinal ∧ P a) :
+    ∃! a : ZFSet.{u}, a.IsOrdinal ∧ P a ∧ ∀ b ∈ a, ¬ P b := by
+  obtain ⟨a, ⟨haO, haP⟩, hmin⟩ := mem_wf.has_min {a : ZFSet.{u} | a.IsOrdinal ∧ P a} h
+  refine ⟨a, ⟨haO, haP, fun b hba hbP ↦ hmin b ⟨haO.mem hba, hbP⟩ hba⟩,
+    fun a' ⟨ha'O, ha'P, hmin'⟩ ↦ ?_⟩
+  rcases ha'O.mem_trichotomous haO with hlt | rfl | hgt
+  · exact (hmin a' ⟨ha'O, ha'P⟩ hlt).elim
+  · rfl
+  · exact (hmin' a hgt haP).elim
 
 end ZFSet

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
-public import Mathlib.LinearAlgebra.RootSystem.Defs
+public import Mathlib.LinearAlgebra.RootSystem.Base
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
 # The cocharacter of a coweight
@@ -20,6 +21,8 @@ gives the cocharacter `P.coweightCocharacter y`, which pairs with a character `m
 * `RootPairing.coweightCocharacter`: the cocharacter of `D(M)` given by a coweight.
 * `RootPairing.pairing_ofAdd_coweightCocharacter`: its pairings with the characters.
 * `RootPairing.coweightCocharacter_bijective`: every cocharacter comes from exactly one coweight.
+* `RootPairing.pairing_ofAdd_root_ne_zero_of_forall_mem_support`: a cocharacter which is positive on
+  the simple roots is regular.
 
 ## References
 
@@ -51,6 +54,16 @@ theorem pairing_ofAdd_coweightCocharacter (m : M) (y : N) :
     DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.coweightCocharacter y) =
       P.toLinearMap m y := by
   simp [coweightCocharacter]
+
+/-- **A cocharacter which is positive on the simple roots is regular**: it pairs to a nonzero
+integer with every root. -/
+theorem pairing_ofAdd_root_ne_zero_of_forall_mem_support {b : P.Base}
+    {ψ : Multiplicative M →* Multiplicative ℤ}
+    (hψ : ∀ i ∈ b.support, 0 < DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) ψ)
+    (i : ι) : DiagonalizableGroup.pairing (Multiplicative.ofAdd (P.root i)) ψ ≠ 0 := by
+  simpa [DiagonalizableGroup.pairing_def] using P.map_root_ne_zero_of_forall_mem_support b
+    (f := AddMonoidHom.toMultiplicative.symm ψ)
+    (by simpa [DiagonalizableGroup.pairing_def] using hψ) i
 
 /-- The value of the cocharacter of a coweight at a character. -/
 @[simp]

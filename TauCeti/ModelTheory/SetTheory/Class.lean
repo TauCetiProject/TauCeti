@@ -53,9 +53,9 @@ larger classes, and Foundation and Extensionality are those of substructures.
 * `ZFClass.realize_extensionality_iff`: a class satisfies Extensionality exactly when its
   inherited membership relation is extensional.
 * `ZFClass.IsTransitive.realize_extensionality`: a transitive class satisfies Extensionality.
-* `ZFClass.model_zfc_univ`: the universal class is a model of ZFC.
 * `ZFClass.exists_countable_superset_elementaryEmbedding`: every countable class is contained in a
   countable class elementarily embedded in the universe via the inclusion.
+* `ZFClass.model_zfc_univ`: the universe class `Set.univ` satisfies ZFC.
 
 ## References
 
@@ -184,10 +184,6 @@ theorem IsTransitive.realize_extensionality (hC : C.IsTransitive) :
   ZFSet.realize_extensionality_substructure (S := C.toSubstructure) fun _ hx _ hy ↦
     hC.mem_trans hy hx
 
-/-- The universe of sets, as a class, is a model of ZFC. -/
-instance model_zfc_univ : (Set.univ : ZFClass.{u}) ⊨ Theory.zfc :=
-  inferInstanceAs ((⊤ : Language.set.ElementarySubstructure ZFSet.{u}) ⊨ Theory.zfc)
-
 open Cardinal in
 /-- Every countable class of sets is contained in a countable class that embeds elementarily
 into the universe via the inclusion map. -/
@@ -262,6 +258,10 @@ theorem IsTransitive.formula_realize_inclusion_comp {φ : Language.set.Formula �
   exact Iff.of_eq (congrArg _ (Subsingleton.elim _ _))
 
 end Absoluteness
+
+/-- The universe class `Set.univ` is a model of ZFC. -/
+instance model_zfc_univ : (Set.univ : ZFClass.{u}) ⊨ Theory.zfc :=
+  StrongHomClass.theory_model (Substructure.topEquiv (L := Language.set) (M := ZFSet.{u})).symm
 
 end ZFClass
 
