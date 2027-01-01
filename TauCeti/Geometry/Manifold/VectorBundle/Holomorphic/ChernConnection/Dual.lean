@@ -74,7 +74,7 @@ theorem _root_.MDifferentiableAt.toDual_symm_chernConnection_dual
     (.of_forall fun _ _ _ ↦ (StrongDual.inner_eq_inner_toDual_symm _ _).symm)
     (InnerProductSpace.toDual ℂ (V x)).symm.surjective
     (fun _ h ↦ h.toDual_symm_bundle) (fun φ s hφ hs v ↦ by
-      simpa only [InnerProductSpace.toDual_symm_apply] using hφ.dbarFunction_dual_apply hs v) hφ v
+      simpa only [InnerProductSpace.toDual_symm_apply] using hφ.dbarFunction_clm_apply hs v) hφ v
 
 /-- **The Chern connection of the dual bundle is the dual connection**: for sections `φ` of `V*` and
 `s` of `V` real differentiable at `x`, `(∇ φ)(s) = d(φ(s)) - φ(∇ s)` at `x`. -/

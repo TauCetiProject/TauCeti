@@ -22,9 +22,10 @@ the model fibres. Then the Cauchy–Riemann operators satisfy
 at every point where `s` and `t` are real differentiable (`ContinuousLinearMap.dbarSection_apply₂`).
 The two instances are the tensor product, `∂bar (s ⊗ t) = ∂bar s ⊗ t + s ⊗ ∂bar t`
 (`MDifferentiableAt.dbarSection_tmul`), and the evaluation of homomorphisms,
-`∂bar (φ s) = (∂bar φ) s + φ (∂bar s)` (`MDifferentiableAt.dbarSection_hom_apply`). The latter
+`∂bar (φ s) = (∂bar φ) s + φ (∂bar s)` (`MDifferentiableAt.dbarSection_clm_apply`). The latter
 contains the dual bundle, the homomorphisms to the trivial line bundle, where `φ s` is a function
-and the left side is `∂bar` on functions (`MDifferentiableAt.dbarFunction_dual_apply`).
+and the left side is `∂bar` on functions (`MDifferentiableAt.dbarFunction_clm_apply`).
+
 ## Implementation notes
 
 The fibres of the tensor product and of the bundle of homomorphisms are complex vector spaces. The
@@ -118,7 +119,7 @@ variable [iR : ∀ x, Module ℝ (V₁ x →L[ℂ] V₂ x)]
 /-- **The Leibniz rule for the evaluation of homomorphisms.** For a section `φ` of the holomorphic
 bundle of complex linear homomorphisms `V₁ → V₂` and a section `s` of `V₁`, both real differentiable
 at `x`, `∂bar (φ s) = (∂bar φ) s + φ (∂bar s)` at `x`. -/
-theorem _root_.MDifferentiableAt.dbarSection_hom_apply {φ : Π x : M, V₁ x →L[ℂ] V₂ x}
+theorem _root_.MDifferentiableAt.dbarSection_clm_apply {φ : Π x : M, V₁ x →L[ℂ] V₂ x}
     (hφ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F₁ →L[ℂ] F₂))
       (fun y ↦ TotalSpace.mk' (F₁ →L[ℂ] F₂) (E := fun y ↦ V₁ y →L[ℂ] V₂ y) y (φ y)) x)
     (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F₁)) (T% s) x)
@@ -152,7 +153,7 @@ variable [iR : ∀ x, Module ℝ (V₁ x →L[ℂ] Trivial M ℂ x)]
 /-- **The Leibniz rule for the pairing of the dual bundle with the bundle.** For a section `φ` of
 the dual bundle and a section `s` of `V₁`, both real differentiable at `x`, the function `φ(s)`
 satisfies `∂bar (φ(s)) = (∂bar φ)(s) + φ(∂bar s)` at `x`. -/
-theorem _root_.MDifferentiableAt.dbarFunction_dual_apply {φ : Π x : M, V₁ x →L[ℂ] Trivial M ℂ x}
+theorem _root_.MDifferentiableAt.dbarFunction_clm_apply {φ : Π x : M, V₁ x →L[ℂ] Trivial M ℂ x}
     (hφ : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F₁ →L[ℂ] ℂ))
       (fun y ↦ TotalSpace.mk' (F₁ →L[ℂ] ℂ) (E := fun y ↦ V₁ y →L[ℂ] Trivial M ℂ y) y (φ y)) x)
     (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F₁)) (T% s) x)
@@ -164,7 +165,7 @@ theorem _root_.MDifferentiableAt.dbarFunction_dual_apply {φ : Π x : M, V₁ x 
   rw [← dbarSection_trivial hφs]
   -- The values are in the fibre of `Trivial M ℂ`, which is `ℂ` by definition, with the same
   -- addition.
-  exact hφ.dbarSection_hom_apply hs v
+  exact hφ.dbarSection_clm_apply hs v
 
 end Dual
 
