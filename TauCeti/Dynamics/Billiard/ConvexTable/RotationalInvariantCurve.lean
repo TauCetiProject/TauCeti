@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Annulus.RotationalInvariantCurve
 public import TauCeti.Dynamics.Billiard.ConvexTable.BilliardMap
+public import TauCeti.Dynamics.Billiard.ConvexTable.ClosedCylinder
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Dynamics.Annulus.GraphTheorem
 import TauCeti.Dynamics.Billiard.ConvexTable.MonotoneTwist
@@ -51,8 +52,9 @@ namespace TauCeti.ConvexTable
 variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {C : Set (AddCircle ℓ × ℝ)}
 
 /-- A rotational invariant curve of the billiard ball map in the phase cylinder is a rotational
-invariant curve of its extension to the closed cylinder. -/
-private theorem isRotationalInvariantCurve_closedBilliardHomeomorph
+invariant curve of its extension to the closed cylinder
+(`TauCeti.ConvexTable.closedBilliardHomeomorph`). -/
+theorem isRotationalInvariantCurve_closedBilliardHomeomorph
     (hCA : C ⊆ univ ×ˢ Ioo 0 Real.pi) (hC : IsRotationalInvariantCurve T.billiardMap C) :
     IsRotationalInvariantCurve T.closedBilliardHomeomorph
       (Prod.map id ((↑) : Icc 0 Real.pi → ℝ) ⁻¹' C) := by
