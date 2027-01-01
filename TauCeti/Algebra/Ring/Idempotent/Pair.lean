@@ -35,8 +35,7 @@ theorem IsIdempotentElem.map_inj_of_commute {A B F : Type*} [Ring A] [Mul B] [Ze
     (hf : ∀ z, IsIdempotentElem z → f z = 0 → z = 0) {x y : A}
     (hx : IsIdempotentElem x) (hy : IsIdempotentElem y) (hxy : Commute x y) :
     f x = f y ↔ x = y := by
-  -- Adapt the absorption argument of IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson.
-  -- Zero detection (coefficientwise for monoid algebras) replaces radical membership.
+  -- Equal images force both complementary products a * (1 - b) and b * (1 - a) to vanish.
   have absorb {a b : A} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b)
       (hab : Commute a b) (h : f a = f b) : a = a * b := by
     rw [← sub_eq_zero, ← mul_one_sub]

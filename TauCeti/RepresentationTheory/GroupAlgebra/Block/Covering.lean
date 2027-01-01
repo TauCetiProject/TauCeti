@@ -114,6 +114,15 @@ theorem blockStabilizer_one :
   ext
   simp
 
+/-- Conjugating a subgroup block conjugates its stabilizer in the ambient group. -/
+theorem blockStabilizer_centerCongr_conjNormalAlgAut (g : G) (b : Subalgebra.center R R[N]) :
+    blockStabilizer (Subalgebra.centerCongr (conjNormalAlgAut R R N g) b) =
+      (blockStabilizer b).map (MulAut.conj g).toMonoidHom := by
+  let := MulAction.compHom R[N] (conjNormalAlgAut R R N)
+  rw [blockStabilizer_def, Subalgebra.centerCongr_apply_coe (conjNormalAlgAut R R N g) b,
+    blockStabilizer_def]
+  exact MulAction.stabilizer_smul_eq_stabilizer_map_conj g (b : R[N])
+
 /-- Covering is constant on conjugacy orbits of subgroup blocks. -/
 @[simp]
 theorem blockCovers_centerCongr_conjNormalAlgAut_iff {B : Subalgebra.center R R[G]} :
