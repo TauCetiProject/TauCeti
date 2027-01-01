@@ -63,6 +63,10 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   lowers each degree by the degree in the graph that these edges form.
 * `SimpleGraph.sum_ncard_edgeSet_induce_compl_singleton` — summing edge counts over vertex
   deletions counts each edge once for every vertex other than its two endpoints.
+* `SimpleGraph.card_edgeFinset_inter_sym2_insert` — a new vertex `x` adds to the edges inside a
+  finset `B` of vertices as many edges as `x` has neighbours in `B`.
+* `SimpleGraph.card_filter_exists_adj_add_card_filter_adj` — how the number of vertices of a finset
+  `B` with a neighbour in a set `T` changes when a vertex moves from `B` to `T`.
 * `SimpleGraph.card_edgeFinset_top_inter_sym2` — the complete graph has `(#s).choose 2` edges
   inside a finset `s` of vertices.
 * `SimpleGraph.card_edgeFinset_eq_card_choose_two_iff` — a graph on `n` vertices is complete
@@ -371,6 +375,43 @@ theorem card_vertexBoundary_singleton [DecidableEq V] (G : SimpleGraph V) [G.Loc
   rw [vertexBoundary_singleton, card_neighborFinset_eq_degree]
 
 end VertexBoundary
+
+/-- For `x ∉ B`, the edges inside `insert x B` are those inside `B` and those joining `x` to `B`. -/
+theorem card_edgeFinset_inter_sym2_insert {G : SimpleGraph V} [DecidableEq V]
+    [DecidableRel G.Adj] [Fintype G.edgeSet] {x : V} {B : Finset V} (hx : x ∉ B) :
+    #(G.edgeFinset ∩ (insert x B).sym2) = #(G.edgeFinset ∩ B.sym2) + #{y ∈ B | G.Adj x y} := by
+  simp only [inter_comm G.edgeFinset, ← filter_mem_eq_inter]
+  rw [← cons_eq_insert x B hx, sym2_cons, filter_disjUnion, card_disjUnion, filter_map, card_map,
+    add_comm]
+  simp [filter_insert]
+
+/-- Moving a vertex `x ∈ B` with a neighbour in `T` from `B` to `T`: the vertices of `B` with a
+neighbour in `T` lose `x` and gain the other neighbours of `x` in `B`. -/
+theorem card_filter_exists_adj_add_card_filter_adj {G : SimpleGraph V} [DecidableEq V]
+    [DecidableRel G.Adj] {x : V} {B : Finset V} {T : Set V}
+    [DecidablePred fun y ↦ ∃ u ∈ T, G.Adj u y] [DecidablePred fun y ↦ ∃ u ∈ insert x T, G.Adj u y]
+    (hxB : x ∈ B) (hxT : ∃ u ∈ T, G.Adj u x) :
+    #{y ∈ B | ∃ u ∈ T, G.Adj u y} + #{y ∈ B.erase x | G.Adj x y} =
+      #{y ∈ B.erase x | ∃ u ∈ insert x T, G.Adj u y} + 1 +
+        #{y ∈ B | (∃ u ∈ T, G.Adj u y) ∧ G.Adj x y} := by
+  have hunion : {y ∈ B.erase x | ∃ u ∈ insert x T, G.Adj u y} =
+      {y ∈ B | ∃ u ∈ T, G.Adj u y}.erase x ∪ {y ∈ B.erase x | G.Adj x y} := by
+    ext y
+    simp only [mem_filter, mem_erase, mem_union, Set.exists_mem_insert]
+    rw [and_or_left, or_comm, and_assoc]
+  have hinter : {y ∈ B | ∃ u ∈ T, G.Adj u y}.erase x ∩ {y ∈ B.erase x | G.Adj x y} =
+      {y ∈ B | (∃ u ∈ T, G.Adj u y) ∧ G.Adj x y} := by
+    ext y
+    have hne : G.Adj x y → y ≠ x := fun h ↦ h.ne'
+    simp only [mem_inter, mem_filter, mem_erase]
+    tauto
+  have hcard := card_union_add_card_inter ({y ∈ B | ∃ u ∈ T, G.Adj u y}.erase x)
+    {y ∈ B.erase x | G.Adj x y}
+  have hx : x ∈ ({y ∈ B | ∃ u ∈ T, G.Adj u y} : Finset V) := mem_filter.2 ⟨hxB, hxT⟩
+  have herase := card_erase_add_one hx
+  rw [hinter] at hcard
+  rw [hunion]
+  omega
 
 variable [Fintype V] [DecidableEq V]
 

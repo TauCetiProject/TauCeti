@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Data.Fin.VecNotation
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Subgraph
+import TauCeti.Order.Disjoint
 
 /-!
 # Graph minors
@@ -186,7 +187,7 @@ theorem IsMinor.of_top (h : G.IsMinor (⊤ : SimpleGraph U)) (f : W ↪ U) : G.I
 
 /-- **Coning off a complete minor**: if `K_t` is a minor of the subgraph induced on `s`, and `T` is
 a connected set disjoint from `s` such that every vertex of `s` has a neighbour in `T`, then
-`K_{t+1}` is a minor of `G`, with `T` as the additional branch set. -/
+`K_{t+1}` is a minor of `G`. -/
 theorem IsMinor.top_fin_succ {s T : Set V} {t : ℕ}
     (h : (G.induce s).IsMinor (⊤ : SimpleGraph (Fin t))) (hT : (G.induce T).Connected)
     (hdis : Disjoint T s) (hadj : ∀ x ∈ s, ∃ u ∈ T, G.Adj u x) :
@@ -201,13 +202,8 @@ theorem IsMinor.top_fin_succ {s T : Set V} {t : ℕ}
     obtain ⟨x, hx⟩ := M'.nonempty_branch i
     obtain ⟨u, hu, hux⟩ := hadj x (hM' i hx)
     exact ⟨u, hu, x, hx, hux⟩
-  refine ⟨MinorModel.mk (Fin.cons T M'.branch) ?_ ?_ ?_⟩
-  · intro i j hij
-    cases i using Fin.cases <;> cases j using Fin.cases
-    · exact absurd rfl hij
-    · exact hdis.mono_right (hM' _)
-    · exact (hdis.mono_right (hM' _)).symm
-    · exact M'.pairwise_disjoint (ne_of_apply_ne Fin.succ hij)
+  refine ⟨MinorModel.mk (Fin.cons T M'.branch)
+    (M'.pairwise_disjoint.disjoint_fin_cons fun i ↦ hdis.mono_right (hM' i)) ?_ ?_⟩
   · intro i
     cases i using Fin.cases
     exacts [hT, M'.connected _]

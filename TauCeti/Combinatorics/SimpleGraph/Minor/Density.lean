@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Minor.Basic
-public import Mathlib.Data.Set.Card
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Tactic.Linarith
-import TauCeti.Combinatorics.SimpleGraph.DeleteEdges
+import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
 # Dense graphs have complete minors
@@ -49,34 +47,6 @@ namespace SimpleGraph
 
 variable {V W : Type*} {G : SimpleGraph V}
 
-/-- Moving a vertex `x ∈ B` with a neighbour in `T` from `B` to `T`: the vertices of `B` with a
-neighbour in `T` lose `x` and gain the other neighbours of `x` in `B`. -/
-private theorem card_filter_exists_adj_add_card_filter_adj [DecidableEq V] [DecidableRel G.Adj]
-    {x : V} {B : Finset V} {T : Set V} [DecidablePred fun y ↦ ∃ u ∈ T, G.Adj u y]
-    [DecidablePred fun y ↦ ∃ u ∈ T ∪ {x}, G.Adj u y] (hxB : x ∈ B) (hxT : ∃ u ∈ T, G.Adj u x) :
-    #{y ∈ B | ∃ u ∈ T, G.Adj u y} + #{y ∈ B.erase x | G.Adj x y} =
-      #{y ∈ B.erase x | ∃ u ∈ T ∪ {x}, G.Adj u y} + 1 +
-        #{y ∈ B | (∃ u ∈ T, G.Adj u y) ∧ G.Adj x y} := by
-  have hunion : {y ∈ B.erase x | ∃ u ∈ T ∪ {x}, G.Adj u y} =
-      {y ∈ B | ∃ u ∈ T, G.Adj u y}.erase x ∪ {y ∈ B.erase x | G.Adj x y} := by
-    ext y
-    simp only [mem_filter, mem_erase, mem_union, Set.mem_union, Set.mem_singleton_iff,
-      or_and_right, exists_or, exists_eq_left]
-    rw [and_or_left, and_assoc]
-  have hinter : {y ∈ B | ∃ u ∈ T, G.Adj u y}.erase x ∩ {y ∈ B.erase x | G.Adj x y} =
-      {y ∈ B | (∃ u ∈ T, G.Adj u y) ∧ G.Adj x y} := by
-    ext y
-    have hne : G.Adj x y → y ≠ x := fun h ↦ h.ne'
-    simp only [mem_inter, mem_filter, mem_erase]
-    tauto
-  have hcard := card_union_add_card_inter ({y ∈ B | ∃ u ∈ T, G.Adj u y}.erase x)
-    {y ∈ B.erase x | G.Adj x y}
-  have hx : x ∈ ({y ∈ B | ∃ u ∈ T, G.Adj u y} : Finset V) := mem_filter.2 ⟨hxB, hxT⟩
-  have herase := card_erase_add_one hx
-  rw [hinter] at hcard
-  rw [hunion]
-  omega
-
 /-- Let `T` be a connected set disjoint from a finite set `B` of vertices. Contract `T` to one
 vertex and discard the vertices outside `T ∪ B`. If the resulting graph, on `#B + 1` vertices, has
 at least `m ≥ 1` edges per vertex, then some connected set dominates a nonempty set, disjoint from
@@ -115,10 +85,11 @@ private theorem exists_connected_of_mul_card_le [Fintype V] [DecidableEq V] [Dec
     obtain ⟨x, hxN, hx⟩ := hdeg
     obtain ⟨hxB, u, hu, hux⟩ := mem_filter.1 hxN
     have hcard := card_erase_add_one hxB
-    refine ih _ (by omega) (B.erase x) (T ∪ {x})
-      (connected_induce_union hT.preconnected (by simp) hu rfl hux) ?_ ?_ rfl
-    · rw [Set.disjoint_union_left]
-      exact ⟨hdis.mono_right (coe_subset.2 (erase_subset _ _)), by simp⟩
+    refine ih _ (by omega) (B.erase x) (insert x T) ?_ ?_ ?_ rfl
+    · rw [← Set.union_singleton]
+      exact connected_induce_union hT.preconnected (by simp) hu rfl hux
+    · rw [Set.disjoint_insert_left]
+      exact ⟨by simp, hdis.mono_right (coe_subset.2 (erase_subset _ _))⟩
     have hE := card_edgeFinset_inter_sym2_insert (G := G) (notMem_erase x B)
     rw [insert_erase hxB] at hE
     have hN' := card_filter_exists_adj_add_card_filter_adj hxB ⟨u, hu, hux⟩
@@ -143,9 +114,11 @@ theorem exists_connected_induce_forall_le_ncard_neighborSet_inter [Finite V] [No
     exists_connected_of_mul_card_le (G := G) hm (univ.erase v) {v} (by simp) (by simp) <| by
       have hE := card_edgeFinset_inter_sym2_insert (G := G) (notMem_erase v univ)
       rw [insert_erase (mem_univ v), sym2_univ, inter_univ] at hE
+      have hV := card_erase_add_one (mem_univ v)
       simp only [Set.mem_singleton_iff, exists_eq_left]
-      rwa [← hE, card_erase_add_one (mem_univ v), card_univ, ← Nat.card_eq_fintype_card,
-        ← Set.ncard_coe_finset, coe_edgeFinset]
+      rw [← hE, hV]
+      simpa only [edgeFinset_card, Set.fintypeCard_eq_ncard, Nat.card_eq_fintype_card, card_univ]
+        using h
   refine ⟨T, N, hT, hdis, hN, hadj, fun x hx ↦ (hdeg x hx).trans_eq ?_⟩
   rw [← Set.ncard_coe_finset]
   congr 1
@@ -178,15 +151,12 @@ theorem isMinor_top_of_two_pow_mul_natCard_le [Finite V] [Nonempty V] {t : ℕ}
     refine (ih (V := N) (G := G.induce N) ?_).top_fin_succ hT hdis hadj
     -- the degrees in `N` sum to twice the number of edges inside `N`
     have hdeg' (x : N) : 2 ^ (s + 1) ≤ (G.induce N).degree x := by
-      have himage : G.neighborSet x ∩ N = Subtype.val '' (G.induce N).neighborSet x := by
-        ext y
-        simp [and_comm]
-      refine (hdeg x x.property).trans_eq ?_
-      rw [himage, Set.ncard_image_of_injective _ Subtype.val_injective,
-        ← card_neighborFinset_eq_degree, ← Set.ncard_coe_finset, coe_neighborFinset]
+      rw [← ncard_neighborSet, neighborSet_induce]
+      exact (hdeg x x.property).trans_eq (Set.ncard_subtype (· ∈ N) (G.neighborSet x)).symm
     have hsum := card_nsmul_le_sum univ _ _ fun x _ ↦ hdeg' x
-    rw [sum_degrees_eq_twice_card_edges, card_univ, ← Nat.card_eq_fintype_card,
-      ← Set.ncard_coe_finset, coe_edgeFinset, smul_eq_mul, pow_succ] at hsum
+    simp only [sum_degrees_eq_twice_card_edges, card_univ, edgeFinset_card,
+      Set.fintypeCard_eq_ncard, smul_eq_mul, pow_succ] at hsum
+    rw [Nat.card_coe_set_eq]
     linarith
 
 /-- **Mader's bound** for an arbitrary excluded graph. A finite graph with at least one vertex and

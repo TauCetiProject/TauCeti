@@ -88,14 +88,7 @@ theorem quotientGraph_mono (hHG : H ≤ G) (S : Finset (Set V)) :
 
 /-! ### Quotient graphs and minors -/
 
-/-- A set of vertices of `G` is connected in `G` exactly when it is connected in the underlying
-simple graph. -/
-theorem connected_induce_iff_toSimpleGraph {A : Set V} (hA : A ⊆ V(G)) :
-    (G.induce A).Connected ↔ (G.toSimpleGraph.induce (Subtype.val ⁻¹' A)).Connected :=
-  connected_iff_toSimpleGraph_connected.trans (G.toSimpleGraphInduceIso A hA).connected_iff
-
-/-- The quotient graph of a connected family is a minor of the underlying simple graph. Its branch
-sets are the members of the family. -/
+/-- The quotient graph of a connected family is a minor of the underlying simple graph. -/
 theorem IsConnectedFamily.isMinor_quotientGraph (hS : G.IsConnectedFamily S) :
     G.toSimpleGraph.IsMinor (G.quotientGraph S) := by
   refine SimpleGraph.MinorModel.isMinor
@@ -120,21 +113,17 @@ theorem isMinor_toSimpleGraph_iff_exists_isConnectedFamily {W : Type*} [Finite W
   obtain ⟨M⟩ := SimpleGraph.isMinor_iff_nonempty.mp h
   have := Fintype.ofFinite W
   let b (w : W) : Set V := Subtype.val '' M.branch w
-  have hb {w w'} (h : w ≠ w') : Disjoint (b w) (b w') :=
+  have hb : Pairwise (Function.onFun Disjoint b) := fun w w' h ↦
     (disjoint_image_iff Subtype.val_injective).mpr (M.pairwise_disjoint h)
-  have hinj : Function.Injective b := fun w w' h ↦ by
-    by_contra hne
-    have := hb hne
-    rw [← h, disjoint_self] at this
-    exact ((M.nonempty_branch w).image _).ne_empty this
+  have hinj : Function.Injective b := Function.injective_iff_pairwise_ne.mpr <|
+    hb.mono fun w w' h ↦ h.ne ((M.nonempty_branch w).image _).ne_empty
   have hmem (w) : b w ∈ Finset.univ.image b := Finset.mem_image_of_mem b (Finset.mem_univ w)
   have hall {p : Set V → Prop} (h : ∀ w, p (b w)) : ∀ A ∈ Finset.univ.image b, p A := by
     simpa using h
   refine ⟨Finset.univ.image b, ⟨?_, hall fun w ↦ Subtype.coe_image_subset _ _, hall fun w ↦ ?_⟩,
     ⟨fun w ↦ ⟨b w, hmem w⟩, fun {w w'} h ↦ ?_⟩, ?_, ?_⟩
   · rw [Finset.coe_image, Finset.coe_univ, image_univ]
-    rintro _ ⟨w, rfl⟩ _ ⟨w', rfl⟩ h
-    exact hb (ne_of_apply_ne b h)
+    exact hb.range_pairwise
   · rw [connected_induce_iff_toSimpleGraph (Subtype.coe_image_subset _ _),
       preimage_image_eq _ Subtype.val_injective]
     exact M.connected w

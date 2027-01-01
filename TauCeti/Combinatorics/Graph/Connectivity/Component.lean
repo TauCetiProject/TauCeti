@@ -487,6 +487,12 @@ theorem connected_iff_toSimpleGraph_connected : G.Connected ↔ G.toSimpleGraph.
     exact mem_connectedComponentVertexSet_iff.mpr
       ⟨hy, SimpleGraph.ConnectedComponent.sound (hG ⟨y, hy⟩ vx)⟩
 
+/-- A set of vertices of `G` is connected in `G` exactly when it is connected in the underlying
+simple graph. -/
+theorem connected_induce_iff_toSimpleGraph {A : Set α} (hA : A ⊆ V(G)) :
+    (G.induce A).Connected ↔ (G.toSimpleGraph.induce (Subtype.val ⁻¹' A)).Connected :=
+  connected_iff_toSimpleGraph_connected.trans (G.toSimpleGraphInduceIso A hA).connected_iff
+
 /-- A simple graph is connected exactly when it is connected as a multigraph. This includes the
 case where the vertex type `α` is empty, when neither representation is connected. -/
 @[simp]

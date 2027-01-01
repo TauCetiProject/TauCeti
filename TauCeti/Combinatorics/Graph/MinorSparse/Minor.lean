@@ -6,21 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.MinorSparse.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Minor.Basic
 import TauCeti.Combinatorics.SimpleGraph.Minor.Density
 
 /-!
 # Minor-sparsity and minors
 
 Minor-sparsity of a multigraph is defined through the quotient graphs of its connected families.
-This file proves that it is a bound on the number of edges of every minor of the underlying simple
-graph, so that it passes to minors, and that excluding a minor gives minor-sparsity.
+This file proves that it is a bound on the number of edges of every finite minor of the underlying
+simple graph. Hence it passes to arbitrary minors, finite or not, and excluding a finite minor gives
+minor-sparsity.
 
 ## Main results
 
 * `Graph.isMinorSparse_iff_forall_isMinor`: a multigraph is `(c, k)`-minor-sparse if and only if
-  every minor of its underlying simple graph, on `n` vertices say, has at most `c (n + k)` edges.
-* `Graph.IsMinorSparse.of_isMinor`: minor-sparsity passes to minors.
+  every finite minor of its underlying simple graph, on `n` vertices say, has at most `c (n + k)`
+  edges.
+* `Graph.IsMinorSparse.of_isMinor`: minor-sparsity passes to minors, finite or not.
 * `Graph.isMinorSparse_of_not_isMinor`: a multigraph without a given minor on `t` vertices is
   `(2 ^ (t - 3), 0)`-minor-sparse.
 
@@ -35,16 +36,19 @@ namespace Graph
 
 variable {V E V' E' W : Type*} {G : Graph V E} {G' : Graph V' E'} {H : SimpleGraph W} {c k : ℝ}
 
-/-- A minor on `n` vertices of a `(c, k)`-minor-sparse multigraph has at most `c (n + k)` edges. -/
+/-- A finite minor, on `n` vertices say, of the underlying simple graph of a `(c, k)`-minor-sparse
+multigraph has at most `c (n + k)` edges. -/
 theorem IsMinorSparse.ncard_edgeSet_le_of_isMinor [Finite W] (hG : G.IsMinorSparse c k)
     (h : G.toSimpleGraph.IsMinor H) : (H.edgeSet.ncard : ℝ) ≤ c * (Nat.card W + k) := by
   obtain ⟨S, hS, f, hf⟩ := isMinor_toSimpleGraph_iff_exists_isConnectedFamily.mp h
   rw [Nat.card_eq_of_bijective f hf, Nat.card_eq_finsetCard]
   refine le_trans (mod_cast ?_) (isMinorSparse_iff.mp hG S hS)
-  exact Nat.card_le_card_of_injective _ (SimpleGraph.Hom.mapEdgeSet.injective f hf.1)
+  simpa only [Nat.card_coe_set_eq] using
+    Nat.card_le_card_of_injective _ (SimpleGraph.Hom.mapEdgeSet.injective f hf.1)
 
 /-- **The minor form of minor-sparsity.** A multigraph is `(c, k)`-minor-sparse if and only if every
-minor of its underlying simple graph, on `n` vertices say, has at most `c (n + k)` edges. By
+finite minor of its underlying simple graph, on `n` vertices say, has at most `c (n + k)` edges. It
+suffices to test minors on the vertex types `Fin n`; by
 `Graph.IsMinorSparse.ncard_edgeSet_le_of_isMinor` the bound then holds for minors on every finite
 vertex type. -/
 theorem isMinorSparse_iff_forall_isMinor : G.IsMinorSparse c k ↔
@@ -55,7 +59,7 @@ theorem isMinorSparse_iff_forall_isMinor : G.IsMinorSparse c k ↔
   let e := SimpleGraph.Iso.map S.equivFin (G.quotientGraph S)
   refine le_trans (mod_cast ?_) (h _ _ (hS.isMinor_quotientGraph.trans
     (.of_injective e.symm.toHom e.symm.injective)))
-  exact (Nat.card_congr e.mapEdgeSet).le
+  exact (Set.ncard_congr' e.mapEdgeSet).le
 
 /-- **Minor-sparsity passes to minors**: if the underlying simple graph of `G'` is a minor of that
 of `G`, then `G'` inherits minor-sparsity from `G`. -/
