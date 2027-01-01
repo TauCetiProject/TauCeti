@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
+import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.CartanDieudonne.SpecialOrthogonal
@@ -56,7 +57,9 @@ this transported form and hyperboloid.
   as a `MulAction.IsPretransitive` instance.
 * `TauCeti.RealHyperbolic.hyperbolicDist_mulVec`, `hyperbolicDist_smul`: `d(gx, gy) = d(x, y)`.
 * `TauCeti.RealHyperbolic.one_le_lorentz`, `lorentz_eq_one_iff`: `[x, y] ≥ 1` on `ℍⁿ`, with
-  equality only at `x = y`.
+  equality only at `x = y`; `one_le_apply_zero`: `x₀ ≥ 1` on `ℍⁿ`.
+* `TauCeti.RealHyperbolic.exists_eq_cons_cosh_arcosh_sinh_arcosh_smul`: polar coordinates
+  `x = (cosh t, sinh t • u)` on `ℍⁿ`, `n ≠ 0`, with `t = arcosh x₀` and `u` in the unit sphere.
 * `TauCeti.RealHyperbolic.hyperboloidEquiv`: `ℍⁿ ≃ TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n))`.
 * The global chart `hyperboloidChart` sends `y` to `(√(1 + |y|²), y)`. It is a closed embedding
   with range `ℍⁿ` (`isClosedEmbedding_hyperboloidChart`, `range_hyperboloidChart`).
@@ -124,6 +127,12 @@ theorem lorentz_eq_fst_mul_fst_sub_inner {n : ℕ} (x y : Fin (n + 1) → ℝ) :
       ⟪(coordEquiv n x).2, (coordEquiv n y).2⟫ := by
   rw [lorentz, minkowskiForm_apply]
   ring
+
+/-- The Lorentz form of `(s, p)` and `(t, q)` is `s t - ⟪p, q⟫`. -/
+theorem lorentz_cons_cons {n : ℕ} (s t : ℝ) (p q : EuclideanSpace ℝ (Fin n)) :
+    lorentz (Fin.cons s p.ofLp) (Fin.cons t q.ofLp) = s * t - ⟪p, q⟫ := by
+  simpa using lorentz_eq_fst_mul_fst_sub_inner ((coordEquiv n).symm (s, p))
+    ((coordEquiv n).symm (t, q))
 
 /-- The defining formula of `lorentz`. -/
 theorem lorentz_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
@@ -320,6 +329,30 @@ theorem one_le_lorentz {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperbo
   rw [lorentz]
   exact Hyperboloid.one_le_neg_minkowskiForm (mem_hyperboloid_iff_coordEquiv_mem.mp hx)
     (mem_hyperboloid_iff_coordEquiv_mem.mp hy)
+
+/-- The time coordinate of a point of `ℍⁿ` is at least `1`. -/
+theorem one_le_apply_zero {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) : 1 ≤ x 0 := by
+  simpa using one_le_lorentz (basePoint_mem_hyperboloid n) hx
+
+/-- **Polar coordinates on `ℍⁿ`**, `n ≠ 0`: a point `x` is `(cosh t, sinh t • u)` with
+`t = arcosh x₀`, its distance from the base point, and `u` in the unit sphere of `ℝⁿ`. -/
+theorem exists_eq_cons_cosh_arcosh_sinh_arcosh_smul {n : ℕ} (hn : n ≠ 0) {x : Fin (n + 1) → ℝ}
+    (hx : x ∈ hyperboloid n) :
+    ∃ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1,
+      x = Fin.cons (Real.cosh (Real.arcosh (x 0)))
+        (Real.sinh (Real.arcosh (x 0)) • (u : EuclideanSpace ℝ (Fin n))).ofLp := by
+  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero hn)
+  obtain ⟨e, he⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) zero_le_one
+  have h1 := one_le_apply_zero hx
+  have hnorm : ‖(coordEquiv n x).2‖ = Real.sinh (Real.arcosh (x 0)) := by
+    have h := (mem_hyperboloid.mp hx).1
+    rw [lorentz_eq_fst_mul_fst_sub_inner, real_inner_self_eq_norm_sq, coordEquiv_apply] at h
+    rw [← sq_eq_sq₀ (norm_nonneg _) (Real.sinh_nonneg_iff.mpr (Real.arcosh_nonneg h1)),
+      Real.sinh_sq, Real.cosh_arcosh h1, coordEquiv_apply]
+    linarith
+  refine ⟨sphereDirection ⟨e, mem_sphere_zero_iff_norm.mpr he⟩ (coordEquiv n x).2, ?_⟩
+  rw [← hnorm, norm_smul_sphereDirection, Real.cosh_arcosh h1]
+  exact ((coordEquiv n).symm_apply_apply x).symm
 
 /-- On `ℍⁿ`, `[x, y] = 1` exactly when `x = y`. -/
 theorem lorentz_eq_one_iff {n : ℕ} {x y : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n)

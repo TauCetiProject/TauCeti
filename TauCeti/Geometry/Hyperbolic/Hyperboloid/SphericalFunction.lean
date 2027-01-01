@@ -1,13 +1,14 @@
 /-
-Copyright (c) 2026 Tau Ceti. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tau Ceti
+Authors: The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 public import TauCeti.Geometry.Hyperbolic.Hyperboloid.Boost
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Jacobi.SphereIntegral
 
 /-!
@@ -18,16 +19,18 @@ For `λ ∈ ℂ` the spherical function of `ℍⁿ ⊆ Fin (n + 1) → ℝ` is t
 `φ_λ(x) = φ_λ^{(n/2 - 1, -1/2)}(arcosh x₀)`,
 
 the Jacobi function of the distance `arcosh x₀` from the base point `o`
-(`TauCeti.RealHyperbolic.sphericalFunction`). With `ρ = (n - 1) / 2`, it satisfies `φ_λ(o) = 1`,
-`φ_{-λ} = φ_λ` and `φ_{±iρ} = 1`, and it is invariant under the stabilizer `K` of `o`.
+(`TauCeti.RealHyperbolic.sphericalFunction`). It satisfies `φ_{-λ} = φ_λ` and is invariant under
+the stabilizer `K` of `o`. For `n ≠ 0` and `ρ = (n - 1) / 2` it is normalized by `φ_λ(o) = 1`, and
+`φ_{±iρ} = 1`. For `n = 0`, where `ℍ⁰ = {o}`, the definition gives the junk value `φ_λ = 0`.
 
 The main result is **Harish-Chandra's integral**
 (`TauCeti.RealHyperbolic.sphericalFunction_eq_average`): for `x ∈ ℍⁿ`,
 
 `φ_λ(x) = ∫ [x, (1, b)]^{-(iλ + ρ)} dσ(b)`,
 
-with `σ` the normalized rotation-invariant measure on the sphere `S^{n-1}` and `(1, b)` the point
-of the light cone over `b`. It writes `φ_λ` as an average of plane waves of `ℍⁿ`.
+with `(1, b)` the point of the light cone over `b` and, for `n ≠ 0`, `σ` the normalized
+rotation-invariant measure on the sphere `S^{n-1}`. It writes `φ_λ` as an average of plane waves of
+`ℍⁿ`. For `n = 0` the sphere is empty and both sides are `0`.
 
 ## References
 
@@ -35,6 +38,11 @@ of the light cone over `b`. It writes `φ_λ` as an average of plane waves of `�
   and §18.1, Example 1, pp. 611–613.
 * N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 2,
   Kluwer, 1993, §9.3.2 (5)–(7), pp. 47–48.
+
+The definition and the statements of the normalization and of Harish-Chandra's integral are adapted
+from B. Braams, `lean-SFVK` (<https://github.com/bjbraams/lean-SFVK>), file
+`SFVK/RankOne/Spherical.lean`. There the integral is stated for `n ≥ 2` and left unproved; its
+proof here is new.
 -/
 
 public section
@@ -58,12 +66,8 @@ theorem sphericalFunction_def (n : ℕ) (lam : ℂ) (x : Fin (n + 1) → ℝ) :
 /-- The first Jacobi parameter `α = n / 2 - 1` of `ℍⁿ` has `α + 1 ∉ {0, -1, -2, …}` for `n ≠ 0`. -/
 private theorem natCast_div_two_sub_one_add_one_ne_neg {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
     (n : ℂ) / 2 - 1 + 1 ≠ -k := by
-  intro h
-  have h' : ((n + 2 * k : ℕ) : ℂ) = 0 := by
-    push_cast
-    linear_combination 2 * h
-  have := Nat.cast_eq_zero.mp h'
-  omega
+  rw [sub_add_cancel]
+  exact ne_neg_natCast_of_re_pos (by simpa using Nat.pos_of_ne_zero hn) k
 
 /-- The spherical functions take the value `1` at the base point. For `n = 0` the definition gives
 the junk value `0`. -/
@@ -79,7 +83,8 @@ theorem sphericalFunction_neg_spectral (n : ℕ) (lam : ℂ) (x : Fin (n + 1) �
     sphericalFunction n (-lam) x = sphericalFunction n lam x := by
   simp [sphericalFunction_def]
 
-/-- `φ_{iρ} = 1` for `ρ = (n - 1) / 2`. -/
+/-- `φ_{iρ} = 1` for `n ≠ 0` and `ρ = (n - 1) / 2`. -/
+@[simp]
 theorem sphericalFunction_I_mul_rho {n : ℕ} (hn : n ≠ 0) (x : Fin (n + 1) → ℝ) :
     sphericalFunction n (I * (((n : ℂ) - 1) / 2)) x = 1 := by
   rw [sphericalFunction_def,
@@ -92,6 +97,7 @@ theorem differentiable_sphericalFunction (n : ℕ) (x : Fin (n + 1) → ℝ) :
   simpa only [sphericalFunction_def] using differentiable_jacobiFunction _ _ _
 
 /-- The spherical functions are invariant under the stabilizer `K` of the base point. -/
+@[simp]
 theorem sphericalFunction_smul_of_mem_rotationSubgroup {n : ℕ} {k : lorentzGroup n}
     (hk : k ∈ rotationSubgroup n) (lam : ℂ) (x : Fin (n + 1) → ℝ) :
     sphericalFunction n lam (k • x) = sphericalFunction n lam x := by
@@ -107,14 +113,9 @@ real `t`. -/
 theorem sphericalFunction_orbitMap_boost (n : ℕ) (lam : ℂ) (t : ℝ) :
     sphericalFunction (n + 1) lam (orbitMap (n + 1) (boost n t)) =
       jacobiFunction (((n + 1 : ℕ) : ℂ) / 2 - 1) (-1 / 2) lam t := by
-  rw [sphericalFunction_def, orbitMap_boost, Fin.cons_zero, ← Real.cosh_abs,
-    Real.arcosh_cosh (abs_nonneg t)]
+  rw [sphericalFunction_def, ← hyperbolicDist_basePoint_left,
+    hyperbolicDist_basePoint_orbitMap_boost]
   rcases abs_choice t with h | h <;> simp [h]
-
-/-- The time coordinate of a point of `ℍⁿ` is at least `1`. -/
-private theorem one_le_apply_zero {n : ℕ} {x : Fin (n + 1) → ℝ} (hx : x ∈ hyperboloid n) :
-    1 ≤ x 0 := by
-  simpa using one_le_lorentz (basePoint_mem_hyperboloid n) hx
 
 /-- The spherical functions are continuous on `ℍⁿ`. -/
 theorem continuousOn_sphericalFunction (n : ℕ) (lam : ℂ) :
@@ -124,35 +125,6 @@ theorem continuousOn_sphericalFunction (n : ℕ) (lam : ℂ) :
       fun x hx ↦ one_le_apply_zero hx
   rw [funext (sphericalFunction_def n lam)]
   exact (contDiff_jacobiFunction (n := 0) _ _ lam).continuous.comp_continuousOn h
-
-/-- In dimension `n ≠ 0`, a point `x = (cosh t, sinh t η)` of `ℍⁿ` in polar coordinates, with
-`t = arcosh x₀` and a unit vector `η`, pairs with `(1, b)` to `cosh t - sinh t ⟪η, b⟫`. -/
-private theorem exists_lorentz_cons_one_eq {n : ℕ} (hn : n ≠ 0) {x : Fin (n + 1) → ℝ}
-    (hx : x ∈ hyperboloid n) :
-    ∃ η : EuclideanSpace ℝ (Fin n), ‖η‖ = 1 ∧ ∀ b : EuclideanSpace ℝ (Fin n),
-      lorentz x (Fin.cons 1 b.ofLp) =
-        Real.cosh (Real.arcosh (x 0)) - Real.sinh (Real.arcosh (x 0)) * ⟪η, b⟫ := by
-  have : Nonempty (Fin n) := Fin.pos_iff_nonempty.mp (Nat.pos_of_ne_zero hn)
-  set t := Real.arcosh (x 0)
-  have hcosh : Real.cosh t = x 0 := Real.cosh_arcosh (one_le_apply_zero hx)
-  set v : EuclideanSpace ℝ (Fin n) := (coordEquiv n x).2 with hv
-  have hnorm : ‖v‖ = Real.sinh t := by
-    have h := (mem_hyperboloid.mp hx).1
-    rw [lorentz_eq_fst_mul_fst_sub_inner, real_inner_self_eq_norm_sq, ← hv] at h
-    have h0 : (coordEquiv n x).1 = x 0 := by simp
-    rw [← sq_eq_sq₀ (norm_nonneg _)
-      (Real.sinh_nonneg_iff.mpr (Real.arcosh_nonneg (one_le_apply_zero hx))), Real.sinh_sq, hcosh]
-    rw [h0] at h
-    linarith
-  obtain ⟨η, hη, hvη⟩ : ∃ η : EuclideanSpace ℝ (Fin n), ‖η‖ = 1 ∧ v = Real.sinh t • η := by
-    rcases eq_or_ne v 0 with h0 | h0
-    · obtain ⟨η, hη⟩ := exists_norm_eq (EuclideanSpace ℝ (Fin n)) zero_le_one
-      exact ⟨η, hη, by rw [← hnorm, h0, norm_zero, zero_smul]⟩
-    · exact ⟨‖v‖⁻¹ • v, norm_smul_inv_norm h0, by
-        rw [← hnorm, smul_inv_smul₀ (norm_ne_zero_iff.mpr h0)]⟩
-  refine ⟨η, hη, fun b ↦ ?_⟩
-  rw [lorentz_eq_fst_mul_fst_sub_inner, ← hv, hvη, real_inner_smul_left, hcosh]
-  simp
 
 /-- **Harish-Chandra's integral** for `ℍⁿ`: for `x ∈ ℍⁿ` and `ρ = (n - 1) / 2`,
 `φ_λ(x) = ∫ [x, (1, b)]^{-(iλ + ρ)} dσ(b)`, the average over the unit sphere `S^{n-1}` of `ℝⁿ` for
@@ -166,9 +138,13 @@ theorem sphericalFunction_eq_average (n : ℕ) (lam : ℂ) {x : Fin (n + 1) → 
         ∂(volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp [sphericalFunction_def, jacobiFunction_def, average_eq]
-  obtain ⟨η, hη, h⟩ := exists_lorentz_cons_one_eq hn hx
-  have hint := integral_cosh_sub_sinh_mul_inner_cpow_uniformSphereMeasure hη lam
-    (Real.arcosh (x 0))
+  obtain ⟨u, hu⟩ := exists_eq_cons_cosh_arcosh_sinh_arcosh_smul hn hx
+  have h (b : EuclideanSpace ℝ (Fin n)) : lorentz x (Fin.cons 1 b.ofLp) =
+      Real.cosh (Real.arcosh (x 0)) - Real.sinh (Real.arcosh (x 0)) *
+        ⟪(u : EuclideanSpace ℝ (Fin n)), b⟫ := by
+    conv_lhs => rw [hu, lorentz_cons_cons, real_inner_smul_left, mul_one]
+  have hint := integral_cosh_sub_sinh_mul_inner_cpow_uniformSphereMeasure (norm_eq_of_mem_sphere u)
+    lam (Real.arcosh (x 0))
   rw [finrank_euclideanSpace_fin] at hint
   rw [sphericalFunction_def, ← hint, average_eq', uniformSphereMeasure_def]
   simp only [h]

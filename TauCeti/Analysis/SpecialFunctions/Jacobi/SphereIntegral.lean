@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Tau Ceti. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tau Ceti
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -11,6 +11,8 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.CompactSupport
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Elementary
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Uniqueness
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Probability.Distributions.Uniform.Sphere.IntegrationByParts
 import TauCeti.Probability.Distributions.Uniform.Sphere.OneDimensional
 
@@ -30,13 +32,15 @@ it is `cos λt = (e^{iλt} + e^{-iλt}) / 2`.
 ## Proof
 
 Write `u(t)` for the left-hand side, `μ = iλ + ρ` and `p = cosh t - s sinh t` with `s = ⟪η, x⟫`.
-Then `p'' = p` and `p² - p'² = 1 - s²`, and differentiation under the integral sign gives
+Then `p'' = p` and `p² - p'² = 1 - s²`, and differentiation under the integral sign gives, for
+`t > 0`,
 
 `u'' + (d - 1) coth t u' + (λ² + ρ²) u
   = -(μ / sinh t) ∫ ((1 - s²) g'(s) - (d - 1) s g(s)) dσ(x)`, `g(s) = p^{-μ-1}`.
 
-The right-hand side vanishes by integration by parts on the sphere. Since `u(0) = 1`, the
-uniqueness of the regular solution of the Jacobi equation, valid for `d ≥ 2`, identifies `u`.
+The right-hand side vanishes by integration by parts on the sphere, so `u` satisfies the Jacobi
+equation on `(0, ∞)`. Since also `u` is continuous at `0` with `u(0) = 1`, the uniqueness of the
+regular solution of the Jacobi equation, valid for `d ≥ 2`, identifies `u`.
 
 ## References
 
@@ -147,29 +151,6 @@ private theorem kernel_equation {d μ R p p' s c S P : ℂ} (hS : S ≠ 0)
   linear_combination (S * P * p ^ 2) * hμ - (S * μ * (μ + 1) * P) * hp -
     (μ * (d - 1) * P * p) * hs
 
-/-- The Jacobi equation for the kernel, up to the integrand of the integration by parts. -/
-private theorem kernel₂_add_eq {η : E} (hη : ‖η‖ = 1) {d μ R : ℂ} (hμ : μ * (μ - (d - 1)) = -R)
-    {t : ℝ} (ht : 0 < t) (x : sphere (0 : E) 1) :
-    kernel₂ η μ t x + (d - 1) * (Real.cosh t / Real.sinh t) * kernel₁ η μ t x +
-        R * (base η t x : ℂ) ^ (-μ) =
-      -(μ / Real.sinh t) * ((1 - (⟪η, (x : E)⟫ : ℂ) ^ 2) *
-        ((-μ - 1) * (base η t x : ℂ) ^ (-μ - 1 - 1) * -(Real.sinh t : ℂ)) -
-          (d - 1) * ⟪η, (x : E)⟫ * (base η t x : ℂ) ^ (-μ - 1)) := by
-  have hS : (Real.sinh t : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sinh_pos_iff.mpr ht).ne'
-  have hcS : (Real.cosh t : ℂ) ^ 2 - (Real.sinh t : ℂ) ^ 2 = 1 := by
-    exact_mod_cast Real.cosh_sq_sub_sinh_sq t
-  have h0 : (base η t x : ℂ) ≠ 0 := ofReal_ne_zero.mpr (base_pos hη t x).ne'
-  have hP (a : ℂ) : (base η t x : ℂ) ^ a = (base η t x : ℂ) ^ (a - 1) * base η t x := by
-    rw [cpow_sub _ _ h0, cpow_one, div_mul_cancel₀ _ h0]
-  have hp : (base η t x : ℂ) ^ 2 - (base' η t x : ℂ) ^ 2 = 1 - (⟪η, (x : E)⟫ : ℂ) ^ 2 := by
-    simp only [base, base', ofReal_sub, ofReal_mul]
-    linear_combination (1 - (⟪η, (x : E)⟫ : ℂ) ^ 2) * hcS
-  have hs : (Real.cosh t : ℂ) * base' η t x + ⟪η, (x : E)⟫ = Real.sinh t * base η t x := by
-    simp only [base, base', ofReal_sub, ofReal_mul]
-    linear_combination -(⟪η, (x : E)⟫ : ℂ) * hcS
-  rw [kernel₁, kernel₂, hP (-μ), hP (-μ - 1)]
-  exact kernel_equation hS hμ hp hs
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- The first two derivatives of `t ↦ ∫ p(t, x)^{-μ} dσ(x)`. -/
@@ -207,50 +188,55 @@ private theorem integral_kernel_by_parts {η : E} (hη : ‖η‖ = 1) (μ : ℂ
   simpa only [base, real_smul, ofReal_sub, ofReal_mul, ofReal_pow, ofReal_one, ofReal_natCast]
     using h
 
-/-- The Jacobi equation for `u(t) = ∫ p(t, x)^{-μ} dσ(x)`, with `R = λ² + ρ²`. -/
+/-- For `t > 0`, the Jacobi equation for `u(t) = ∫ p(t, x)^{-μ} dσ(x)`, with `R = λ² + ρ²`. -/
 private theorem integral_kernel_equation {η : E} (hη : ‖η‖ = 1) {μ R : ℂ}
     (hμ : μ * (μ - ((finrank ℝ E : ℂ) - 1)) = -R) {t : ℝ} (ht : 0 < t) :
     ∫ x, kernel₂ η μ t x ∂uniformSphereMeasure E +
       ((finrank ℝ E : ℂ) - 1) * (Real.cosh t / Real.sinh t) *
         ∫ x, kernel₁ η μ t x ∂uniformSphereMeasure E +
       R * ∫ x, (base η t x : ℂ) ^ (-μ) ∂uniformSphereMeasure E = 0 := by
-  have hint {f : sphere (0 : E) 1 → ℂ} (hf : Continuous f) :
-      Integrable f (uniformSphereMeasure E) :=
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hi₀ : Integrable (fun x ↦ (base η t x : ℂ) ^ (-μ)) (uniformSphereMeasure E) :=
-    hint (continuous_base_cpow_left hη _ t)
+    (continuous_base_cpow_left hη _ t).integrable_of_compactSpace
   have hi₁ : Integrable (fun x ↦ kernel₁ η μ t x) (uniformSphereMeasure E) :=
-    hint ((continuous_kernel₁ hη μ).uncurry_left t)
+    ((continuous_kernel₁ hη μ).uncurry_left t).integrable_of_compactSpace
   have hi₂ : Integrable (fun x ↦ kernel₂ η μ t x) (uniformSphereMeasure E) :=
-    hint ((continuous_kernel₂ hη μ).uncurry_left t)
+    ((continuous_kernel₂ hη μ).uncurry_left t).integrable_of_compactSpace
   have hi₃ : Integrable (fun x ↦ kernel₂ η μ t x +
       ((finrank ℝ E : ℂ) - 1) * (Real.cosh t / Real.sinh t) * kernel₁ η μ t x)
       (uniformSphereMeasure E) := hi₂.add (hi₁.const_mul _)
-  have h := integral_congr_ae (μ := uniformSphereMeasure E)
-    (.of_forall fun x ↦ kernel₂_add_eq hη hμ ht x)
-  rwa [integral_const_mul, integral_kernel_by_parts hη μ t, mul_zero,
-    integral_add hi₃ (hi₀.const_mul _),
-    integral_add hi₂ (hi₁.const_mul _), integral_const_mul, integral_const_mul] at h
+  have hS : (Real.sinh t : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sinh_pos_iff.mpr ht).ne'
+  have hcS : (Real.cosh t : ℂ) ^ 2 - (Real.sinh t : ℂ) ^ 2 = 1 := by
+    exact_mod_cast Real.cosh_sq_sub_sinh_sq t
+  -- the Jacobi equation for the kernel, up to the integrand of the integration by parts
+  have hpt (x : sphere (0 : E) 1) :
+      kernel₂ η μ t x + ((finrank ℝ E : ℂ) - 1) * (Real.cosh t / Real.sinh t) * kernel₁ η μ t x +
+          R * (base η t x : ℂ) ^ (-μ) =
+        -(μ / Real.sinh t) * ((1 - (⟪η, (x : E)⟫ : ℂ) ^ 2) *
+          ((-μ - 1) * (base η t x : ℂ) ^ (-μ - 1 - 1) * -(Real.sinh t : ℂ)) -
+            ((finrank ℝ E : ℂ) - 1) * ⟪η, (x : E)⟫ * (base η t x : ℂ) ^ (-μ - 1)) := by
+    have hP (a : ℂ) : (base η t x : ℂ) ^ a = (base η t x : ℂ) ^ (a - 1) * base η t x := by
+      rw [mul_comm, mul_cpow_sub_one (ofReal_ne_zero.mpr (base_pos hη t x).ne')]
+    rw [kernel₁, kernel₂, hP (-μ), hP (-μ - 1)]
+    refine kernel_equation hS hμ ?_ ?_ <;> simp only [base, base', ofReal_sub, ofReal_mul]
+    · linear_combination (1 - (⟪η, (x : E)⟫ : ℂ) ^ 2) * hcS
+    · linear_combination -(⟪η, (x : E)⟫ : ℂ) * hcS
+  have h := integral_congr_ae (μ := uniformSphereMeasure E) (.of_forall hpt)
+  simpa only [integral_add hi₃ (hi₀.const_mul _),
+    integral_add hi₂ (hi₁.const_mul _), integral_const_mul, integral_kernel_by_parts hη μ t,
+    mul_zero] using h
 
 /-- The case of dimension one: the integral is the mean of `e^{iλt}` and `e^{-iλt}`. -/
 private theorem integral_base_cpow_of_finrank_eq_one {η : E} (hη : ‖η‖ = 1)
     (hd : finrank ℝ E = 1) (lam : ℂ) (t : ℝ) :
     ∫ x, (base η t x : ℂ) ^ (-(I * lam)) ∂uniformSphereMeasure E = cos (lam * t) := by
-  have hexp (r : ℝ) : ((Real.exp r : ℝ) : ℂ) ^ (-(I * lam)) = cexp (-(I * lam) * r) := by
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.mpr (Real.exp_pos r).ne'),
-      ← ofReal_log (Real.exp_pos r).le, Real.log_exp, mul_comm]
-  let e : sphere (0 : E) 1 := ⟨η, by simp [hη]⟩
-  have hself : ⟪η, η⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hη, one_pow]
-  have h₁ : base η t e = Real.exp (-t) := by
-    rw [base, hself, mul_one, Real.cosh_sub_sinh]
-  have h₂ : base η t (-e) = Real.exp t := by
-    rw [base, coe_neg_sphere, inner_neg_right, hself, mul_neg, mul_one, sub_neg_eq_add,
-      Real.cosh_add_sinh]
-  rw [uniformSphereMeasure_eq_of_finrank_eq_one hd e, integral_add_measure
-    ((integrable_dirac (by finiteness)).smul_measure (by finiteness))
-    ((integrable_dirac (by finiteness)).smul_measure (by finiteness)), integral_smul_measure,
-    integral_smul_measure, integral_dirac, integral_dirac, h₁, h₂, hexp, hexp, Complex.cos]
-  simp [real_smul]
+  have h := (ProbabilityTheory.HasLaw.id.inner_uniformSphereMeasure_of_finrank_eq_one hd
+    (⟨η, mem_sphere_zero_iff_norm.mpr hη⟩ : sphere (0 : E) 1)).integral_comp_rademacherMeasure
+      fun s ↦ ((Real.cosh t - Real.sinh t * s : ℝ) : ℂ) ^ (-(I * lam))
+  simp only [id_eq, mul_neg, mul_one, sub_neg_eq_add, Real.cosh_add_sinh, Real.cosh_sub_sinh,
+    ofReal_exp_cpow, real_smul] at h
+  simp only [base]
+  rw [h, Complex.cos]
+  push_cast
   ring_nf
 
 /-- **The Laplace integral of the Jacobi functions of real hyperbolic space.** Let `η` be a unit

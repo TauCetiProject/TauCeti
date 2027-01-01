@@ -1,12 +1,13 @@
 /-
-Copyright (c) 2026 Tau Ceti. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Tau Ceti
+Authors: The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.Probability.Distributions.Uniform.Sphere.PolarAngle
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
 /-!
 # Integration by parts for zonal functions on the sphere
@@ -41,17 +42,10 @@ private theorem hasDerivAt_one_sub_sq_rpow_smul {g : ℝ → F} {g' : F} {s : �
     HasDerivAt (fun s ↦ (1 - s ^ 2) ^ ((d - 1) / 2) • g s)
       ((1 - s ^ 2) ^ ((d - 3) / 2) • ((1 - s ^ 2) • g' - ((d - 1) * s) • g s)) s := by
   have hpos : 0 < 1 - s ^ 2 := by nlinarith [hs.1, hs.2]
-  have h := (((hasDerivAt_pow 2 s).const_sub 1).rpow_const (p := (d - 1) / 2) (.inl hpos.ne')).smul
-    hg
-  convert h using 1
-  have hexp : (1 - s ^ 2) ^ ((d - 1) / 2) = (1 - s ^ 2) ^ ((d - 3) / 2) * (1 - s ^ 2) := by
-    rw [← rpow_add_one hpos.ne']
-    ring_nf
-  rw [show (d - 1) / 2 - 1 = (d - 3) / 2 by ring, hexp, smul_sub, smul_smul, smul_smul,
-    sub_eq_add_neg, ← neg_smul]
-  congr 2
-  push_cast
-  ring
+  refine (((hasDerivAt_pow 2 s).const_sub 1).rpow_const_smul hg (.inl hpos.ne')).congr_deriv ?_
+  have hexp : (d - 1) / 2 - 1 = (d - 3) / 2 := by ring
+  rw [hexp]
+  module
 
 /-- **Integration by parts for zonal functions on the sphere.** Let `η` be a unit vector in
 dimension `d`, let `g` be continuous on `[-1, 1]` with derivative `g'` on `(-1, 1)`, and let `σ` be
