@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
-import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Probability.Distributions.Cauchy
+import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Holder
+import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
+import TauCeti.MeasureTheory.Integral.MaximalFunction.Indicator
 import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 
 /-!
@@ -41,7 +43,8 @@ convergence for smooth functions of compact support gives the convergence almost
   maximal Hilbert transform.
 * `TauCeti.exists_mul_volume_lt_enorm_hilbertTransform_le`: Kolmogorov's weak type `(1, 1)` bound
   for the principal value.
-* `TauCeti.ae_hasHilbertTransformAt_of_integrable`: the principal value of an integrable function
+* `MeasureTheory.Integrable.ae_hasHilbertTransformAt_of_integrable`:
+  the principal value of an integrable function
   exists almost everywhere.
 
 ## References
@@ -66,20 +69,6 @@ section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A truncation at `r` is bounded by `‖f‖₁ / (π r)`. -/
-private theorem enorm_hilbertTruncated_le {r : ℝ} (hr : 0 < r) (f : ℝ → E) (x : ℝ) :
-    ‖hilbertTruncated f r x‖ₑ ≤ ENNReal.ofReal r⁻¹ * ∫⁻ y, ‖f y‖ₑ := by
-  have hS : MeasurableSet {y : ℝ | r < |x - y|} := measurableSet_lt measurable_const (by fun_prop)
-  have hπ : ‖Real.pi⁻¹‖ₑ ≤ 1 := by
-    rw [← ofReal_norm, Real.norm_of_nonneg (by positivity)]
-    exact ENNReal.ofReal_le_one.2 (inv_le_one_of_one_le₀ (by linarith [Real.pi_gt_three]))
-  rw [hilbertTruncated_def, eNorm_smul]
-  refine (mul_le_of_le_one_left' hπ).trans ((eNorm_integral_le_lintegral_eNorm _).trans ?_)
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  refine (setLIntegral_mono' hS fun y (hy : r < |x - y|) ↦ ?_).trans (setLIntegral_le_lintegral _ _)
-  rw [eNorm_smul, ← ofReal_norm (x - y)⁻¹, norm_inv, Real.norm_eq_abs]
-  gcongr
-
 /-- For `|y - x| < r / 4` and `|x - z| > r`, the Hilbert kernels at `x` and at `y` differ by at most
 the Cauchy density of scale `r`. -/
 private theorem enorm_inv_pi_mul_sub_le_cauchyPDF {r : ℝ≥0} {x y z : ℝ}
@@ -101,9 +90,9 @@ private theorem enorm_inv_pi_mul_sub_le_cauchyPDF {r : ℝ≥0} {x y z : ℝ}
   have heq : (Real.pi * (x - z))⁻¹ - (Real.pi * (y - z))⁻¹ =
       Real.pi⁻¹ * ((y - x) / ((x - z) * (y - z))) := by
     field [abs_pos.1 hx0, abs_pos.1 hy0]
-  rw [cauchyPDF_def, cauchyPDFReal_def, ← ofReal_norm, heq, norm_mul, norm_div, norm_mul,
-    Real.norm_of_nonneg (inv_nonneg.2 Real.pi_pos.le), dist_comm, Real.dist_eq, sub_zero, mul_assoc]
-  simp only [Real.norm_eq_abs]
+  rw [← ofReal_norm, heq, dist_comm]
+  simp only [norm_mul, norm_div, Real.norm_of_nonneg (inv_nonneg.2 Real.pi_pos.le),
+    Real.norm_eq_abs, cauchyPDF_def, cauchyPDFReal_def, Real.dist_eq, sub_zero, mul_assoc]
   gcongr
 
 /-- Integration of `‖g‖` against the difference of the Hilbert kernels at `x` and at `y` over the
@@ -114,15 +103,6 @@ private theorem setLIntegral_enorm_inv_pi_mul_sub_smul_le {g : ℝ → E}
       maximalFunction volume g x := by
   have hr : 0 < r := by linarith [abs_nonneg (y - x)]
   lift r to ℝ≥0 using hr.le
-  have hanti : AntitoneOn (cauchyPDF 0 r) (Ici 0) := fun a (ha : 0 ≤ a) b _ hab ↦ by
-    simp only [cauchyPDF_def, cauchyPDFReal_def, sub_zero]
-    have : (0 : ℝ) < r := hr
-    gcongr
-  have hmass : ∫⁻ z, cauchyPDF 0 r (dist z x) = 1 := by
-    have h : ∀ z, cauchyPDF 0 r (dist z x) = cauchyPDF x r z := fun z ↦ by
-      simp [cauchyPDF_def, cauchyPDFReal_def, Real.dist_eq, sq_abs]
-    simp_rw [h]
-    exact lintegral_cauchyPDF_eq_one x (NNReal.coe_pos.1 hr).ne'
   calc _ ≤ ∫⁻ z in {z | (r : ℝ) < |x - z|}, cauchyPDF 0 r (dist z x) * ‖g z‖ₑ := by
         refine setLIntegral_mono' (measurableSet_lt measurable_const (by fun_prop)) fun z hz ↦ ?_
         rw [eNorm_smul]
@@ -130,8 +110,11 @@ private theorem setLIntegral_enorm_inv_pi_mul_sub_smul_le {g : ℝ → E}
         exact enorm_inv_pi_mul_sub_le_cauchyPDF hy hz
     _ ≤ ∫⁻ z, cauchyPDF 0 r (dist z x) * ‖g z‖ₑ := setLIntegral_le_lintegral _ _
     _ ≤ _ := by
-        simpa only [hmass, one_mul] using
-          lintegral_mul_le_lintegral_mul_maximalFunction (μ := volume) hanti hg x
+        have h := upperHalfPlanePoissonLIntegral_withDensity_le_maximalFunction g
+          (x + (r : ℝ) * Complex.I)
+        rw [upperHalfPlanePoissonLIntegral_withDensity hg] at h
+        simpa [upperHalfPlanePoissonKernel_add_mul_I_eq_cauchyPDFReal hr.le, cauchyPDF_def,
+          cauchyPDFReal_def, Real.dist_eq, sq_abs, mul_comm (‖g _‖ₑ)] using h
 
 /-- If the truncations of `g` converge at `x`, and the maximal Hilbert transform of `f - g` at `x`
 is at most `δ`, then the truncations of `f` oscillate by less than `3 δ` near the cutoff `0`. -/
@@ -209,11 +192,10 @@ private theorem lt_maximalFunction_indicator_of_le_volume_inter_ball {E : Set �
     (h : ENNReal.ofReal ρ ≤ volume (E ∩ ball x ρ)) :
     4⁻¹ < maximalFunction volume (E.indicator fun _ ↦ (1 : ℝ)) x := by
   have hb : ENNReal.ofReal ρ ≠ 0 := by simpa using hρ
-  refine lt_of_lt_of_le ?_ (setLAverage_le_maximalFunction volume _ x hρ)
-  simp only [eNorm_indicator_eq_indicator_eNorm, eNorm_one]
-  rw [setLAverage_eq, lintegral_indicator_const hE, one_mul, Measure.restrict_apply hE,
-    Real.volume_ball, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat,
-    ENNReal.lt_div_iff_mul_lt (.inl (by simp [hb])) (.inl (by finiteness))]
+  refine lt_of_lt_of_le ?_
+    (measure_inter_ball_div_le_maximalFunction_indicator_one (G := ℝ) (μ := volume) hE x ρ)
+  simp only [Real.volume_ball, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
+  rw [ENNReal.lt_div_iff_mul_lt (.inl (by simp [hb])) (.inl (by finiteness))]
   refine lt_of_lt_of_le ?_ h
   rw [← mul_assoc]
   refine (ENNReal.mul_lt_mul_left hb ENNReal.ofReal_ne_top ?_).trans_eq (one_mul _)
@@ -226,8 +208,8 @@ section Complete
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] {g : ℝ → F}
 
-/-- The Hilbert transform on `L²` of the part of `g` far from `x`, near `x`, compared with the
-truncation of `g` at `x`: they differ by at most the maximal function of `g` at `x`. -/
+/-- For the part `g₂` of `g` far from `x` and almost every `y` near `x`, the truncation satisfies
+`‖H^{(r)} g (x)‖ ≤ ‖R g₂ (y)‖ + M g (x)`. -/
 private theorem ae_enorm_hilbertTruncated_le_add_maximalFunction (hg : MemLp g 2)
     (hgc : HasCompactSupport g) (r x : ℝ)
     (hfar : MemLp ({z | r < |x - z|}.indicator g) 2) :
@@ -246,7 +228,7 @@ private theorem ae_enorm_hilbertTruncated_le_add_maximalFunction (hg : MemLp g 2
   filter_upwards [ae_rieszTransform_eq_integral (1 : ℝ) (hfar.toLp _) hK hzero] with y hy hyx
   rw [mem_ball, Real.dist_eq] at hyx
   have hr : 0 < r := by linarith [abs_nonneg (y - x)]
-  have hyS (z : ℝ) (hz : r < |x - z|) : r / 2 ≤ |y - z| := by
+  have hyS (z : ℝ) (hz : r < |x - z|) : r / 2 < |y - z| := by
     linarith [abs_sub_le x y z, abs_sub_comm x y]
   have hRy : rieszTransform F (1 : ℝ) (hfar.toLp _) y =
       ∫ z in {z | r < |x - z|}, (Real.pi * (y - z))⁻¹ • g z := by
@@ -255,20 +237,14 @@ private theorem ae_enorm_hilbertTruncated_le_add_maximalFunction (hg : MemLp g 2
     filter_upwards [hfar.coeFn_toLp] with z hz
     rw [hz, rieszKernel_real, one_div]
     by_cases hzr : z ∈ {z | r < |x - z|} <;> simp [hzr]
-  have hgi : Integrable g := memLp_one_iff_integrable.1
-    (hg.mono_exponent_of_measure_support_ne_top
-      (fun _ ↦ image_eq_zero_of_notMem_tsupport) hgc.isCompact.measure_lt_top.ne one_le_two)
   have hint₁ : IntegrableOn (fun z ↦ (Real.pi * (x - z))⁻¹ • g z) {z | r < |x - z|} := by
     simp only [mul_inv, mul_smul]
     exact (integrableOn_inv_sub_smul_of_memLp one_le_two ENNReal.ofNat_ne_top hg x hr).smul
       Real.pi⁻¹
   have hint₂ : IntegrableOn (fun z ↦ (Real.pi * (y - z))⁻¹ • g z) {z | r < |x - z|} := by
-    refine hgi.integrableOn.bdd_smul (φ := fun z ↦ (Real.pi * (y - z))⁻¹) (Real.pi * (r / 2))⁻¹
-      (by fun_prop) ?_
-    refine (ae_restrict_iff' hS).2 (.of_forall fun z hz ↦ ?_)
-    rw [norm_inv, norm_mul, Real.norm_of_nonneg Real.pi_pos.le, Real.norm_eq_abs]
-    gcongr
-    exact hyS z hz
+    simp only [mul_inv, mul_smul]
+    exact ((integrableOn_inv_sub_smul_of_memLp one_le_two ENNReal.ofNat_ne_top hg y
+      (half_pos hr)).mono_set fun z hz ↦ hyS z hz).smul Real.pi⁻¹
   have hsub : hilbertTruncated g r x - rieszTransform F (1 : ℝ) (hfar.toLp _) y =
       ∫ z in {z | r < |x - z|}, ((Real.pi * (x - z))⁻¹ - (Real.pi * (y - z))⁻¹) • g z := by
     simp only [sub_smul]
@@ -428,11 +404,6 @@ end Complete
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] {f : ℝ → F}
 
-/-- Without completeness the integrals defining the truncations are `0`. -/
-private theorem hilbertTruncated_eq_zero_of_not_completeSpace (hF : ¬CompleteSpace F) (f : ℝ → F)
-    (r x : ℝ) : hilbertTruncated f r x = 0 := by
-  rw [hilbertTruncated_def, integral_of_not_completeSpace hF, smul_zero]
-
 /-- The passage from compactly supported to integrable functions, for truncations bounded away
 from `0`. -/
 private theorem mul_volume_exists_lt_enorm_hilbertTruncated_le {C : ℝ≥0}
@@ -449,15 +420,13 @@ private theorem mul_volume_exists_lt_enorm_hilbertTruncated_le {C : ℝ≥0}
       ∫⁻ x, ‖(f - g) x‖ₑ ≤ t / (n + 1) ∧ ∫⁻ x, ‖g x‖ₑ ≤ 2 * ∫⁻ x, ‖f x‖ₑ := by
     rcases eq_or_ne (∫⁻ x, ‖f x‖ₑ) 0 with h0 | h0
     · exact ⟨0, HasCompactSupport.zero, continuous_zero, by simp [h0], by simp⟩
-    obtain ⟨g, hgc, hfg, hg, hg1⟩ := hf1.exists_hasCompactSupport_eLpNorm_sub_le
-      ENNReal.one_ne_top (ε := min (∫⁻ x, ‖f x‖ₑ) (t / (n + 1)))
-      (by simp [h0, ht, ENNReal.div_eq_zero_iff])
-    rw [eLpNorm_one_eq_lintegral_eNorm (hf1.sub hg1).aestronglyMeasurable] at hfg
+    obtain ⟨g, hgc, hfg, hg, _⟩ := hf.exists_hasCompactSupport_lintegral_sub_le
+      (ε := min (∫⁻ x, ‖f x‖ₑ) (t / (n + 1))) (by simp [h0, ht, ENNReal.div_eq_zero_iff])
     refine ⟨g, hgc, hg, hfg.trans (min_le_right _ _), ?_⟩
-    calc ∫⁻ x, ‖g x‖ₑ ≤ ∫⁻ x, (‖f x‖ₑ + ‖(f - g) x‖ₑ) := lintegral_mono fun x ↦ by
-          simpa using eNorm_sub_le (a := f x) (b := (f - g) x)
-      _ = _ := lintegral_add_left' hf1.aestronglyMeasurable.eNorm _
-      _ ≤ _ := by rw [two_mul]; exact add_le_add_right (hfg.trans (min_le_left _ _)) _
+    rw [two_mul]
+    refine (TauCeti.MeasureTheory.lintegral_enorm_le_lintegral_enorm_sub_add
+      hf.aestronglyMeasurable g).trans (add_le_add_left ?_ _)
+    simpa only [eNorm_sub_rev (g _) (f _)] using hfg.trans (min_le_left _ _)
   refine le_trans (mul_le_mul_right (measure_mono ?_) _)
     ((hC g (hg.memLp_of_hasCompactSupport hgc) hgc t).trans (mul_le_mul_right hgI _))
   rintro x ⟨r, hr, hx⟩
@@ -568,7 +537,8 @@ private theorem ae_eventually_dist_hilbertTruncated_lt (hf : Integrable f) {δ :
 /-- **Almost everywhere existence of the principal value.** For integrable `f` with values in a
 complex inner product space, the truncations `H^{(ε)} f (x)` converge to `H f (x)` as `ε → 0⁺` for
 almost every `x`. -/
-theorem ae_hasHilbertTransformAt_of_integrable (hf : Integrable f) :
+theorem _root_.MeasureTheory.Integrable.ae_hasHilbertTransformAt_of_integrable
+    (hf : Integrable f) :
     ∀ᵐ x, HasHilbertTransformAt f (hilbertTransform f x) x := by
   by_cases hF : CompleteSpace F
   swap

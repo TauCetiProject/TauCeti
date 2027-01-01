@@ -83,6 +83,17 @@ namespace TauCeti
 open Filter MeasureTheory Metric Set
 open scoped ENNReal Topology
 
+/-- The proportion of a ball covered by a measurable set is bounded by the maximal function
+of its indicator at the centre. -/
+theorem measure_inter_ball_div_le_maximalFunction_indicator_one {X G : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] [SeminormedAddCommGroup G] [One G] [NormOneClass G] {μ : Measure X}
+    {s : Set X} (hs : MeasurableSet s) (x : X) (r : ℝ) :
+    μ (s ∩ ball x r) / μ (ball x r) ≤ maximalFunction μ (s.indicator (1 : X → G)) x := by
+  by_cases hr : 0 < r
+  · rw [← setLAverage_enorm_indicator_one (G := G) hs]
+    exact setLAverage_le_maximalFunction μ _ x hr
+  · simp [ball_eq_empty.mpr (le_of_not_gt hr)]
+
 /-- The maximal function of the indicator of a measurable set is at most `1`: each of its
 averages is the proportion of a ball that the set covers. -/
 theorem maximalFunction_indicator_one_le_one {X G : Type*} [PseudoMetricSpace X]
