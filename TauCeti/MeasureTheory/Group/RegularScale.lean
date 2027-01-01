@@ -25,9 +25,9 @@ a scale `S ρ` behaves like a subgroup, up to small errors, with respect to the 
 * `MonotoneOn.exists_isRegularScale_measureReal`: if `μ.real (S c) ≤ 25 ^ d * μ.real (S (c / 2))`,
   then some `ρ ∈ [c / 2, c]` is regular with constant `200 * max 1 d`. The constant `25 ^ d` is the
   doubling constant of a Bohr set of rank `d`.
-* `TauCeti.IsRegularScale.measureReal_symmDiff_smul_le`: translating `S ρ` by an element of
-  `S (κ * ρ)` changes it by at most the proportion `2 * K * κ` of its measure. The measure need not
-  be invariant.
+* `TauCeti.IsRegularScale.measureReal_symmDiff_smul_le`: if `K ≥ 1` and `K * κ ≤ 1`,
+  then translating `S ρ` by an element `y` with `y, y⁻¹ ∈ S (κ * ρ)` changes it by at most the
+  proportion `2 * K * κ` of its measure. The measure need not be invariant.
 * `TauCeti.IsRegularScale.measure_mul_le_of_subset_left` and
   `TauCeti.IsRegularScale.measure_mul_le_of_subset_right`: a subset `X` of `S ρ` of relative density
   at least `τ` has small doubling relative to `S (κ * ρ)`, with constant `2 / τ`. The density of `X`
@@ -37,6 +37,9 @@ a scale `S ρ` behaves like a subgroup, up to small errors, with respect to the 
 
 * J. Bourgain, *On triples in arithmetic progression*, Geom. Funct. Anal. 9 (1999), 968–984.
 * T. Sanders, *On the Bogolyubov–Ruzsa lemma*, Anal. PDE 5 (2012), 627–655, Section 5.
+* OpenAI, [openai/math](https://github.com/openai/math) at commit `adc7f124` (Apache-2.0): the
+  constant `200 * max 1 d` is the one of its theorem on regular Bohr sets of rank `d` in `ℤ/N`,
+  which also has the resulting bound `400 * max 1 d * κ` for translations.
 -/
 
 public section

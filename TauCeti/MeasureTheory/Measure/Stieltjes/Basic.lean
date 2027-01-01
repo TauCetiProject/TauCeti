@@ -41,6 +41,10 @@ A monotone function agrees with its right-continuous version off the countable s
 discontinuities, hence almost everywhere for every measure that gives zero mass to singletons
 (`Monotone.stieltjesFunction_ae_eq`).
 
+The increments of a function that is monotone on `[a, b]`, and not necessarily continuous, are
+bounded by a Stieltjes measure of total mass `f b - f a`
+(`MonotoneOn.exists_measure_forall_sub_le_measure_Icc`).
+
 A Stieltjes function is continuous exactly at the points its measure does not charge
 (`StieltjesFunction.continuousAt_iff_measure_singleton_eq_zero`).
 -/
@@ -61,6 +65,33 @@ theorem Monotone.stieltjesFunction_ae_eq {R : Type*} [LinearOrder R] [Topologica
   filter_upwards [hf.countable_not_continuousAt.ae_notMem μ] with x hx
   rw [hf.stieltjesFunction_eq]
   exact hf.continuousWithinAt_Ioi_iff_rightLim_eq.1 (not_not.1 hx).continuousWithinAt
+
+/-- The increments of a monotone function on `[a, b]`, which need not be continuous, are bounded by
+a measure on `ℝ` of total mass `f b - f a`. -/
+theorem MonotoneOn.exists_measure_forall_sub_le_measure_Icc {f : ℝ → ℝ} {a b : ℝ}
+    (hf : MonotoneOn f (Icc a b)) (hab : a ≤ b) :
+    ∃ ν : Measure ℝ, ν univ = ENNReal.ofReal (f b - f a) ∧
+      ∀ u ∈ Icc a b, ∀ v ∈ Icc a b, ENNReal.ofReal (f v - f u) ≤ ν (Icc u v) := by
+  -- Extend `f` by constants, and let `g` be the Stieltjes function of the extension.
+  let F : ℝ → ℝ := IccExtend hab ((Icc a b).domRestrict f)
+  have hFf {x : ℝ} (hx : x ∈ Icc a b) : F x = f x := IccExtend_of_mem hab _ hx
+  have hFa {x : ℝ} (hx : x ≤ a) : F x = f a := IccExtend_of_le_left hab _ hx
+  have hFb {x : ℝ} (hx : b ≤ x) : F x = f b := IccExtend_of_right_le hab _ hx
+  have hF : Monotone F := (monotoneOn_iff_monotone.1 hf).IccExtend hab
+  let g := hF.stieltjesFunction
+  have hFg (x : ℝ) : F x ≤ g x := hF.le_rightLim le_rfl
+  have hgF {x y : ℝ} (hxy : x < y) : g x ≤ F y := hF.rightLim_le hxy
+  refine ⟨g.measure, ?_, fun u hu v hv ↦ ?_⟩
+  · refine g.measure_univ (tendsto_const_nhds.congr' ?_) (tendsto_const_nhds.congr' ?_)
+    · filter_upwards [Iio_mem_atBot a] with x hx
+      exact le_antisymm (hFa (le_of_lt hx) ▸ hFg x) (hFa le_rfl ▸ hgF hx)
+    · filter_upwards [Ici_mem_atTop b] with x hx
+      exact le_antisymm (hFb hx ▸ hFg x)
+        (hFb (le_add_of_le_of_nonneg hx zero_le_one) ▸ hgF (lt_add_one x))
+  · rw [g.measure_Icc]
+    have hlim : Function.leftLim g u ≤ F u :=
+      le_of_tendsto (g.mono.tendsto_leftLim u) (eventually_mem_nhdsWithin.mono fun _ ↦ hgF)
+    exact ENNReal.ofReal_le_ofReal (sub_le_sub (hFf hv ▸ hFg v) (hlim.trans_eq (hFf hu)))
 
 namespace StieltjesFunction
 

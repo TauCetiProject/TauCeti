@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.Stieltjes
 import TauCeti.MeasureTheory.Covering.Vitali
+import TauCeti.MeasureTheory.Measure.Stieltjes.Basic
 
 /-!
 # Points at which a monotone function is steep at some scale
@@ -26,37 +26,7 @@ simultaneously, outside a small set.
 
 public section
 
-open Filter MeasureTheory Metric Set Topology
-
-/-- The increments of a monotone function on `[a, b]`, which need not be continuous, are bounded by
-a measure on `ℝ` of total mass `f b - f a`. -/
-theorem MonotoneOn.exists_measure_forall_sub_le_measure_Icc {f : ℝ → ℝ} {a b : ℝ}
-    (hf : MonotoneOn f (Icc a b)) (hab : a ≤ b) :
-    ∃ ν : Measure ℝ, ν univ = ENNReal.ofReal (f b - f a) ∧
-      ∀ u ∈ Icc a b, ∀ v ∈ Icc a b, ENNReal.ofReal (f v - f u) ≤ ν (Icc u v) := by
-  -- Extend `f` by constants, and let `g` be the Stieltjes function of the extension.
-  let F : ℝ → ℝ := IccExtend hab ((Icc a b).domRestrict f)
-  have hFf {x : ℝ} (hx : x ∈ Icc a b) : F x = f x := IccExtend_of_mem hab _ hx
-  have hF : Monotone F := (monotoneOn_iff_monotone.1 hf).IccExtend hab
-  let g := hF.stieltjesFunction
-  have hFg (x : ℝ) : F x ≤ g x := hF.le_rightLim le_rfl
-  have hgF {x y : ℝ} (hxy : x < y) : g x ≤ F y := hF.rightLim_le hxy
-  refine ⟨g.measure, ?_, fun u hu v hv ↦ ?_⟩
-  · refine g.measure_univ (tendsto_const_nhds.congr' ?_) (tendsto_const_nhds.congr' ?_)
-    · filter_upwards [Iio_mem_atBot a] with x hx
-      have hx' : x < a := hx
-      refine le_antisymm ?_ ?_
-      · simpa [F, IccExtend_of_le_left, hx'.le] using hFg x
-      · simpa [hFf (left_mem_Icc.2 hab)] using hgF hx'
-    · filter_upwards [Ici_mem_atTop b] with x hx
-      have hx' : b ≤ x := hx
-      refine le_antisymm ?_ ?_
-      · simpa [F, IccExtend_of_right_le, hx'] using hFg x
-      · simpa [F, IccExtend_of_right_le, hx'.trans (lt_add_one x).le] using hgF (lt_add_one x)
-  · rw [g.measure_Icc]
-    have hlim : Function.leftLim g u ≤ F u :=
-      le_of_tendsto (g.mono.tendsto_leftLim u) (eventually_mem_nhdsWithin.mono fun _ ↦ hgF)
-    exact ENNReal.ofReal_le_ofReal (sub_le_sub (hFf hv ▸ hFg v) (hlim.trans_eq (hFf hu)))
+open MeasureTheory Metric Set
 
 /-- **The weak-type estimate for the slopes of a monotone function.** Let `f` be monotone on
 `[a, b]`, and suppose that for every `x ∈ s ⊆ [a, b]` some chord of the graph of `f` from `x` to

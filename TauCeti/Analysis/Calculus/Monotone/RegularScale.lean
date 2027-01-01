@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Exp
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Covering.MonotoneSlope
 
 /-!
@@ -21,15 +21,22 @@ at scale `ρ` is almost invariant under small translations.
 Not every scale is regular, but Bourgain proved that regular scales exist as soon as `f` does not
 grow too fast. If `f` is monotone on `[c / 2, c]` and `f c ≤ exp (K / 50) * f (c / 2)` with
 `K ≥ 8`, then some `ρ ∈ [c / 2, c]` is regular with constant `K`
-(`MonotoneOn.exists_isRegularScale`). If `ρ` is not regular, then `log ∘ f` has a chord of slope at
-least `2 * K / 3` at `ρ`. By the Vitali covering lemma, in the form of
-`MonotoneOn.mul_volume_le_of_forall_exists_mul_abs_sub_le`, the growth of `log ∘ f` would be too
-large if this happened at every point.
+(`MonotoneOn.exists_isRegularScale`). For the proof, rescale to the interval `[1 / 2, 1]` and
+suppose that `f` is positive there. If a scale `ρ ∈ [4 / 7, 8 / 9]` is not regular, then `log ∘ f`
+has a chord in `[1 / 2, 1]` of slope at least `2 * K / 3` at `ρ`. By the Vitali covering lemma, in
+the form of `MonotoneOn.mul_volume_le_of_forall_exists_mul_abs_sub_le`, the growth of `log ∘ f`
+would be too large if this happened at every `ρ ∈ [4 / 7, 8 / 9]`.
 
 ## References
 
 * J. Bourgain, *On triples in arithmetic progression*, Geom. Funct. Anal. 9 (1999), 968–984.
 * T. Sanders, *On the Bogolyubov–Ruzsa lemma*, Anal. PDE 5 (2012), 627–655, Lemma 5.2.
+* Y. Dillies and B. Bloom, [LeanAPAP](https://github.com/YaelDillies/LeanAPAP) (Apache-2.0), where
+  regular Bohr sets in finite abelian groups are defined by the same two inequalities, with
+  `K = 100 * rank`.
+* OpenAI, [openai/math](https://github.com/openai/math) at commit `adc7f124` (Apache-2.0), where the
+  theorem is proved for Bohr sets in `ℤ/N`, with `K = 200 * max 1 rank`, by the same covering
+  argument.
 -/
 
 public section
@@ -69,8 +76,9 @@ theorem isRegularScale_comp_mul_right_iff {f : ℝ → ℝ} {K ρ c : ℝ} :
     IsRegularScale (fun t ↦ f (t * c)) K ρ ↔ IsRegularScale f K (ρ * c) := by
   simp only [isRegularScale_iff, mul_assoc]
 
-/-- At a scale that is not regular for a positive function `f`, the logarithm of `f` has a chord
-of slope at least `2 * K / 3`. -/
+/-- Let `f` be positive on `[1 / 2, 1]`. At a scale `ρ ∈ [4 / 7, 8 / 9]` that is not regular for
+`f`, with constant `K ≥ 8`, the logarithm of `f` has a chord in `[1 / 2, 1]` of slope at least
+`2 * K / 3`. -/
 private theorem exists_mul_abs_sub_le_abs_log_sub {f : ℝ → ℝ} {K ρ : ℝ} (hK : 8 ≤ K)
     (hpos : ∀ t ∈ Icc (1 / 2 : ℝ) 1, 0 < f t) (hρ : ρ ∈ Icc (4 / 7 : ℝ) (8 / 9))
     (hreg : ¬ IsRegularScale f K ρ) :
