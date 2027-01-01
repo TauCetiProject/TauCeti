@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Embedding
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 
 /-!
@@ -92,6 +93,14 @@ variable (r) in
 theorem denseRange_smoothToSobolev : DenseRange (smoothToSobolev A r) :=
   (congrArg Dense (ContMDiffSection.trivialEquiv.symm.surjective.range_comp
     (A.ofContMDiffSection r))).mpr (A.denseRange_ofContMDiffSection r)
+
+/-- The continuous representative of the element of `H^r` of a smooth function is the function. -/
+@[simp]
+theorem continuousSection_smoothToSobolev (hr : Module.finrank ℝ (CoordinateSpace n) < 2 * r)
+    (g : C^∞⟮I₀, M; ℝ⟯) (x : M) :
+    A.continuousSection hr (smoothToSobolev A r g) x = g x := by
+  rw [smoothToSobolev_apply, continuousSection_ofContMDiffSection,
+    ContMDiffSection.trivialEquiv_symm_apply]
 
 variable {A} in
 /-- A smooth function which takes the same value at all points lies in the line of the constant

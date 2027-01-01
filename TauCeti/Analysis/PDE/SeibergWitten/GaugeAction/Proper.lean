@@ -250,9 +250,7 @@ private theorem exists_eq_const_aux {g : SobolevGaugeGroup A s}
   refine ⟨Circle.exp θ, ?_⟩
   simp only [gaugeParam, Pi.zero_apply, zpow_zero, Finset.prod_const_one, map_one, one_mul,
     ZeroMemClass.coe_zero, add_zero]
-  rw [← smoothToSobolev_const, ← SobolevGaugeGroup.ofSmooth_circleExp,
-    SobolevGaugeGroup.const_apply]
-  exact congrArg _ (ContMDiffMap.ext fun x ↦ by simp)
+  rw [← smoothToSobolev_const, SobolevGaugeGroup.exp_smoothToSobolev_const]
 
 end Surjective
 
