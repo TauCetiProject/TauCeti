@@ -362,9 +362,9 @@ end IsDedekindDomain
 
 variable [NumberField K]
 
-/-- **Only the `S`-part/`P`-part pair can contribute.**  Where `A` is `P ^ n` times an ideal `B` prime to
-`Sᶜ`, and `C` is that power of `P`, every pair of the antidiagonal of `A` other than `(B, C)`
-contributes zero to the convolution. -/
+/-- **Only the `S`-part/`P`-part pair can contribute.**  Where `A` is `P ^ n` times an ideal `B`
+prime to `Sᶜ`, and `C` is that power of `P`, every pair of the antidiagonal of `A` other than
+`(B, C)` contributes zero to the convolution. -/
 private theorem supportedPart_mul_eq_zero_of_ne {P : HeightOneSpectrum (𝓞 K)} (hPS : P ∈ Sᶜ)
     {A B C : (Ideal (𝓞 K))⁰} {n : ℕ} (hB : Ideal.IsPrimeTo (B : Ideal (𝓞 K)) Sᶜ)
     (hC : (C : Ideal (𝓞 K)) = P.asIdeal ^ n)
