@@ -96,6 +96,8 @@ example {L : Type*} [CommRing L] [IsDomain L] [Algebra (ZMod 3) L] {θ : L}
       · exact ⟨7, by rw [hn]; norm_num, ⟨1, by
           rw [map_one]; linear_combination -θ ^ 3 * h4 - (1 - θ) * hθ + θ * h3⟩, Nat.cast_ofNat⟩
     · rw [card_boseSet (hord.trans hn.symm), Nat.card_zmod]
+      -- `decide` cannot evaluate `Nat.card` inside the `ZMod` index, and rewriting the index
+      -- directly hits motive errors, so replace it by a variable and substitute its value.
       generalize Nat.card (ZMod 3) ^ 2 - 1 = N at hn
       subst hn
       decide
@@ -122,9 +124,8 @@ example {L : Type*} [Ring L] [Algebra (ZMod 2) L] : ¬ (boseSet (ZMod 2) (1 : L)
   intro h
   have := h.eq_and_eq_or_eq_and_eq (hmem 0 (by norm_num)) (hmem 2 (by norm_num))
     (hmem 1 (by norm_num)) (hmem 1 (by norm_num)) (by norm_num)
-  revert this
-  generalize Nat.card (ZMod 2) ^ 2 - 1 = N at hn
+  generalize Nat.card (ZMod 2) ^ 2 - 1 = N at hn this
   subst hn
-  decide
+  exact absurd this (by decide)
 
 end TauCeti

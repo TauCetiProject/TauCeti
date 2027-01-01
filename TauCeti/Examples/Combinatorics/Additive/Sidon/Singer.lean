@@ -62,6 +62,8 @@ example {L : Type*} [Field L] [Algebra (ZMod 2) L] {θ : L} (hθ : θ ^ 3 + θ +
     · exact .inr ⟨3, by rw [hn]; norm_num, ⟨1, by
         rw [map_one]; linear_combination -hθ + (θ + 1) * h2⟩, Nat.cast_ofNat⟩
   · rw [card_singerSet (hord.trans hn.symm), Nat.card_zmod]
+    -- `decide` cannot evaluate `Nat.card` inside the `ZMod` index, and rewriting the index
+    -- directly hits motive errors, so replace it by a variable and substitute its value.
     generalize Nat.card (ZMod 2) ^ 2 + Nat.card (ZMod 2) + 1 = N at hm
     subst hm
     decide
@@ -84,24 +86,16 @@ example {L : Type*} [Field L] [Algebra (ZMod 3) L] {θ : L} (hθ : θ ^ 3 - θ +
   have h13 : θ ^ 13 = -1 := by
     linear_combination (θ ^ 10 + θ ^ 8 - θ ^ 7 + θ ^ 6 - 2 * θ ^ 5 + 2 * θ ^ 4 - 3 * θ ^ 3 +
       4 * θ ^ 2 - 5 * θ + 7) * hθ + (4 * θ - 3 * θ ^ 2 - 2) * h3
-  -- The order divides `26`, and it is not `1`, `2` or `13`.
+  -- The only primes dividing `26 = 2 * 13` are `2` and `13`, and neither `θ ^ 13 = -1` nor
+  -- `θ ^ 2` is `1`.
   have hord : orderOf θ = 26 := by
-    have hdvd : orderOf θ ∈ Nat.divisors 26 :=
-      Nat.mem_divisors.2 ⟨orderOf_dvd_of_pow_eq_one (by linear_combination (θ ^ 13 - 1) * h13),
-        by norm_num⟩
-    rw [show Nat.divisors 26 = {1, 2, 13, 26} by decide] at hdvd
-    simp only [mem_insert, mem_singleton] at hdvd
-    rcases hdvd with h | h | h | h
-    · rw [orderOf_eq_one_iff] at h
-      subst h
-      exact absurd hθ (by norm_num)
-    · have := pow_orderOf_eq_one θ
-      rw [h] at this
-      exact absurd (by linear_combination hθ - θ * this : (1 : L) = 0) one_ne_zero
-    · have := pow_orderOf_eq_one θ
-      rw [h, h13] at this
-      exact absurd (by linear_combination h3 + this : (1 : L) = 0) one_ne_zero
-    · exact h
+    refine orderOf_eq_of_pow_and_pow_div_prime (by linear_combination (θ ^ 13 - 1) * h13)
+      fun p hp hpd h => one_ne_zero (α := L) ?_
+    obtain rfl | rfl : p = 2 ∨ p = 13 :=
+      (hp.dvd_mul.1 (show p ∣ 2 * 13 from hpd)).imp (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).1
+        (Nat.prime_dvd_prime_iff_eq hp (by decide)).1
+    · linear_combination h3 + h - h13
+    · linear_combination hθ - θ * h
   have hn : Nat.card (ZMod 3) ^ 3 - 1 = 26 := by simp
   have hm : Nat.card (ZMod 3) ^ 2 + Nat.card (ZMod 3) + 1 = 13 := by simp
   refine ⟨hord, (eq_of_subset_of_card_le ?_ ?_).symm⟩

@@ -41,8 +41,8 @@ modulo `q² + q + 1`, and a Sidon set of residues modulo `m`, read through its r
 * `TauCeti.exists_isSidon_sqrt_div_two_le`: `{1, …, N}` contains a Sidon set of at least
   `√N / 2` elements.
 * `TauCeti.sidonNumber_lt_sqrt_add_rpow_add_one`: `sidonNumber N < √N + N^(1/4) + 1`.
-* `TauCeti.sidonNumber_mul_sidonNumber_sub_one_le_two_mul`: the weaker counting bound
-  `sidonNumber N (sidonNumber N - 1) ≤ 2 (N - 1)`.
+* `TauCeti.sidonNumber_mul_sidonNumber_sub_one_le_two_mul`: the counting bound
+  `sidonNumber N * (sidonNumber N - 1) ≤ 2 * (N - 1)`.
 * `TauCeti.sidonNumber_isEquivalent`: `sidonNumber N` is asymptotic to `√N`.
 
 ## References
@@ -113,7 +113,7 @@ theorem sidonNumber_lt_sqrt_add_rpow_add_one (N : ℕ) :
   obtain ⟨A, hAN, hA, hcard⟩ := exists_isSidon_card_eq_sidonNumber N
   exact hcard ▸ hA.card_lt_sqrt_add_rpow_add_one hAN
 
-/-- The counting bound for `sidonNumber`: `sidonNumber N (sidonNumber N - 1) ≤ 2 (N - 1)`. -/
+/-- The counting bound for `sidonNumber`: `sidonNumber N * (sidonNumber N - 1) ≤ 2 * (N - 1)`. -/
 theorem sidonNumber_mul_sidonNumber_sub_one_le_two_mul (N : ℕ) :
     sidonNumber N * (sidonNumber N - 1) ≤ 2 * (N - 1) := by
   obtain ⟨A, hAN, hA, hcard⟩ := exists_isSidon_card_eq_sidonNumber N
