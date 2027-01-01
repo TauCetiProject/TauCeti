@@ -200,10 +200,14 @@ theorem pi_characterEquiv : (RootModel.pi M φ).characterEquiv =
     (LinearEquiv.piCongrRight fun k ↦ (M k).characterEquiv).trans φ.toIntLinearEquiv :=
   (rfl)
 
-/-- The identification of the characters in the root model of a product is `piCharacterEquiv`. -/
-private theorem pi_characterEquiv_eq :
-    (RootModel.pi M φ).characterEquiv = piCharacterEquiv M φ :=
-  (rfl)
+/-- The character of a weight of the factor `k` in the root model of a product is its character in
+the model of this factor, extended by zero to the other factors. The rule fires before the rewriting
+of `characterEquiv`. -/
+@[simp↓]
+theorem pi_characterEquiv_single (k : κ) (x : X k) :
+    (RootModel.pi M φ).characterEquiv (Pi.single k x) =
+      φ (Pi.single k ((M k).characterEquiv x)) := by
+  rw [pi_characterEquiv, ← piCharacterEquiv, piCharacterEquiv_single]
 
 /-- **The torus embedding of a product.** The component at `k` of the point of a homomorphism `t` on
 the weights of the orthogonal sum is the point of the restriction of `t` to the weights of `P k`.
@@ -224,13 +228,13 @@ theorem iteratedTensorProductPointsMulEquiv_torusPoints_pi {A : Type*} [CommRing
   rw [torusPointsMulEquiv_apply_single, LinearEquiv.symm_apply_apply,
     DiagonalizableGroup.pointsMap_apply]
   have hx := (SplitTorus.piInclusion_ofAdd φ k ((M k).characterEquiv x)).trans
-    (congrArg Multiplicative.ofAdd (piCharacterEquiv_single M φ k x).symm)
+    (congrArg Multiplicative.ofAdd (pi_characterEquiv_single M φ k x).symm)
   refine (congrArg ((RootModel.pi M φ).torusPointsMulEquiv t).ofConv
     ((MonoidAlgebra.mapDomainBialgHom_single _ _ _).trans
       (congrArg (MonoidAlgebra.single · 1) hx))).trans ?_
   refine (torusPointsMulEquiv_apply_single _ _ _).trans ?_
   rw [MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
-    AddMonoidHom.single_apply, pi_characterEquiv_eq, LinearEquiv.symm_apply_apply]
+    AddMonoidHom.single_apply, LinearEquiv.symm_apply_apply]
 
 end Torus
 
