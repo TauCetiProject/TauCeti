@@ -460,7 +460,7 @@ theorem lipschitzOnWith_wordMap (u : List (ℕ × Fin d)) :
     apply NNReal.eq
     rw [Real.coe_toNNReal _ (contractionRatio_pos d).le, contractionRatio_def]
     push_cast
-    rfl
+    ring
   rw [hratio]
   intro x hx x' hx'
   have hC : ((8 * (d + 1) ^ 2 * ((40 * d + 39) / (40 * d + 41)) ^ u.length : ℝ≥0) : ℝ≥0∞) =
