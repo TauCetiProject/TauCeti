@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.Ideal
+public import TauCeti.Analysis.CStarAlgebra.Ideal.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Action
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable
 public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
@@ -49,7 +49,7 @@ bimodules.
   unitary preserves it (`TauCeti.CStarModuleUnitary.conjStarAlgEquiv_mem_compactOperator_iff`).
 * `TauCeti.AdjointableMap.compactOperatorIdeal A E`: `K_A(E)` as a closed two-sided ideal of
   `AdjointableMap A E E`. For complete `E` it is therefore a nonunital C⋆-algebra, by
-  `TwoSidedIdeal.nonUnitalCStarAlgebra` in `TauCeti.Analysis.CStarAlgebra.Ideal`.
+  `TwoSidedIdeal.nonUnitalCStarAlgebra` in `TauCeti.Analysis.CStarAlgebra.Ideal.Basic`.
 * `TauCeti.AdjointableMap.rankOneIdeal A x y`: `θ_{x,y}` as an element of `K_A(E)`, with
   `star_rankOneIdeal`, `rankOneIdeal_mul_rankOneIdeal`, the continuous linear map
   `rankOneIdealLeft` (`x ↦ θ_{x,y}`), and `continuousLinearMap_ext_compactOperatorIdeal`:

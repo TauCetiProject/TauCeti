@@ -46,6 +46,8 @@ when the vectors `π a ξ` are dense in `H` for each `ξ ≠ 0`.
   irreducible representation have essential subspace `⊤`.
 * `NonUnitalStarAlgHom.isIrreducible_iff_forall_dense_range_apply`: a nonzero representation is
   irreducible exactly when every nonzero vector is cyclic.
+* `NonUnitalStarAlgHom.IsIrreducible.exists_apply_ne_zero_on_orbit`: a nonzero operator does not
+  vanish on the orbit of a nonzero vector.
 * `NonUnitalStarAlgHom.IsIrreducible.finrank_eq_one_of_forall_commute`: an irreducible
   representation with commuting operators is one-dimensional.
 * `NonUnitalStarAlgHom.isIrreducible_of_surjective`: a representation onto `H →L[ℂ] H` is
@@ -226,6 +228,17 @@ theorem IsIrreducible.dense_range_apply (hπ : π.IsIrreducible) {ξ : H} (hξ :
     exact (Submodule.eq_bot_iff _).1 h _ (K.le_topologicalClosure (hmem a))
   · rw [← hK]
     exact Submodule.dense_iff_topologicalClosure_eq_top.2 h
+
+/-- A nonzero operator cannot vanish on a dense orbit. -/
+theorem IsIrreducible.exists_apply_ne_zero_on_orbit (hπ : π.IsIrreducible)
+    {T : H →L[ℂ] H} (hT : T ≠ 0) {ξ : H} (hξ : ξ ≠ 0) : ∃ b, T (π b ξ) ≠ 0 := by
+  by_contra! h
+  have hz : Set.EqOn T (fun _ ↦ (0 : H)) (Set.range fun b ↦ π b ξ) := by
+    rintro _ ⟨b, rfl⟩
+    exact h b
+  refine hT (ContinuousLinearMap.ext fun x ↦ ?_)
+  rw [_root_.zero_apply]
+  exact hz.closure T.continuous continuous_const (hπ.dense_range_apply hξ x)
 
 /-- A nonzero star representation is irreducible exactly when every nonzero vector is cyclic. -/
 theorem isIrreducible_iff_forall_dense_range_apply :
