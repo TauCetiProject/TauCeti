@@ -32,6 +32,8 @@ derivative is `+∞` and the lower one is `-∞`, while on the other diagonal th
 - `ae_differentiableAt_of_dini`: a function is differentiable at almost every point where, on each
   of the two diagonals, one of the two Dini derivatives is finite on its unbounded side. This
   contains Lebesgue's theorem that monotone functions are differentiable almost everywhere.
+- `ae_differentiableAt_of_isBigO`: Stepanov's theorem on the real line, a function is
+  differentiable at almost every point `x` at which `f y - f x = O(y - x)`.
 
 ## Implementation notes
 
@@ -59,7 +61,7 @@ theorem.
 
 public section
 
-open Filter MeasureTheory Metric Set
+open Asymptotics Filter MeasureTheory Metric Set
 open scoped Topology
 
 namespace TauCeti.Real
@@ -241,5 +243,24 @@ theorem ae_differentiableAt_of_dini (f : ℝ → ℝ) : ∀ᵐ x,
   rcases hx with ⟨d, hd⟩ | h | h | h
   · exact (hasDerivAt_iff_dini.2 hd).differentiableAt
   all_goals simp [h] at h₁ h₂
+
+/-- **Stepanov's theorem on the real line.** An arbitrary `f : ℝ → ℝ` is differentiable at almost
+every point `x` at which `f y - f x = O(y - x)` as `y → x`. -/
+theorem ae_differentiableAt_of_isBigO (f : ℝ → ℝ) :
+    ∀ᵐ x, ((fun y ↦ f y - f x) =O[𝓝 x] fun y ↦ y - x) → DifferentiableAt ℝ f x := by
+  filter_upwards [ae_differentiableAt_of_dini f] with x hd hO
+  -- `|f y - f x| ≤ K |y - x|` near `x` bounds both upper Dini derivatives by `K`.
+  obtain ⟨K, hK⟩ := hO.bound
+  simp only [Real.norm_eq_abs] at hK
+  refine hd (.inl (ne_top_of_le_ne_top (EReal.coe_ne_top K)
+    (upperRightDini_le_of_eventually_sub_le fun c hc ↦ ?_)))
+    (.inl (ne_top_of_le_ne_top (EReal.coe_ne_top K)
+    (upperLeftDini_le_of_eventually_le_sub fun c hc ↦ ?_)))
+  · filter_upwards [nhdsWithin_le_nhds hK, self_mem_nhdsWithin] with y hy (hxy : x < y)
+    rw [abs_of_pos (sub_pos.2 hxy)] at hy
+    nlinarith [le_abs_self (f y - f x)]
+  · filter_upwards [nhdsWithin_le_nhds hK, self_mem_nhdsWithin] with y hy (hxy : y < x)
+    rw [abs_of_neg (sub_neg.2 hxy)] at hy
+    nlinarith [neg_abs_le (f y - f x)]
 
 end TauCeti.Real
