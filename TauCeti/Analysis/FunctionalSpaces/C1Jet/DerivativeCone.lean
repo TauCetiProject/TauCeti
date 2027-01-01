@@ -237,12 +237,19 @@ theorem add_smul_one_mem_derivativeCone (ha : 0 < a) (f : C1Jet ℝ K ℝ) {c : 
   exact ⟨(div_nonneg (norm_nonneg f.deriv) ha.le).trans this,
     hd.trans (hda.le.trans (mul_le_mul_of_nonneg_left this ha.le))⟩
 
-/-- The Hilbert distance in `C_a` from `1` to a nonzero element of `C_{κ a}`, in the case
-`0 ≤ κ`: the comparison `(1 - κ) min f • 1 ≤ f ≤ (1 + κ) max f • 1`. -/
-private theorem hilbertProjectiveDist_one_le_of_nonneg (hK : Convex ℝ K) (ha : 0 ≤ a) {κ : ℝ}
-    (hκ₀ : 0 ≤ κ) (hκ : κ < 1) (hf : f ∈ derivativeCone K (κ * a)) (hf₀ : f ≠ 0) :
+/-- **The Hilbert distance to the constants.** On a convex set, for `0 ≤ a` and `κ < 1`, every
+nonzero element `f` of `C_{κ a}` is at Hilbert distance at most
+`log ((1 + κ) / (1 - κ)) + κ a diam K` from the constant jet `1` in the cone `C_a`. -/
+theorem hilbertProjectiveDist_one_le_of_mem_derivativeCone (hK : Convex ℝ K) (ha : 0 ≤ a)
+    {κ : ℝ} (hκ : κ < 1) (hf : f ∈ derivativeCone K (κ * a)) (hf₀ : f ≠ 0) :
     (derivativeCone K a).hilbertProjectiveDist 1 f ≤
       ENNReal.ofReal (log ((1 + κ) / (1 - κ)) + κ * a * Metric.diam K) := by
+  wlog hκ₀ : 0 ≤ κ generalizing κ with H
+  · -- for `κ < 0`, `f` lies in `C_0`, where the case `κ = 0` gives the distance `0`
+    have hf' : f ∈ derivativeCone K (0 * a) :=
+      derivativeCone_mono (mul_le_mul_of_nonneg_right (not_le.1 hκ₀).le ha) hf
+    exact (H zero_lt_one hf' le_rfl).trans (by simp)
+  -- the comparison `(1 - κ) min f • 1 ≤ f ≤ (1 + κ) max f • 1`
   have hpos := value_pos_of_mem_derivativeCone hK hf hf₀
   obtain ⟨x₀, -⟩ := exists_value_ne_zero hf hf₀
   have : Nonempty K := ⟨x₀⟩
@@ -283,21 +290,6 @@ private theorem hilbertProjectiveDist_one_le_of_nonneg (hK : Convex ℝ K) (ha :
     gcongr
     rw [log_le_iff_le_exp (div_pos ((hpos xm).trans_le (hm xM)) (hpos xm))]
     exact (div_le_iff₀ (hpos xm)).2 hMm
-
-/-- **The Hilbert distance to the constants.** On a convex set, for `0 ≤ a` and `κ < 1`, every
-nonzero element `f` of `C_{κ a}` is at Hilbert distance at most
-`log ((1 + κ) / (1 - κ)) + κ a diam K` from the constant jet `1` in the cone `C_a`. -/
-theorem hilbertProjectiveDist_one_le_of_mem_derivativeCone (hK : Convex ℝ K) (ha : 0 ≤ a)
-    {κ : ℝ} (hκ : κ < 1) (hf : f ∈ derivativeCone K (κ * a)) (hf₀ : f ≠ 0) :
-    (derivativeCone K a).hilbertProjectiveDist 1 f ≤
-      ENNReal.ofReal (log ((1 + κ) / (1 - κ)) + κ * a * Metric.diam K) := by
-  rcases le_or_gt 0 κ with hκ₀ | hκ₀
-  · exact hilbertProjectiveDist_one_le_of_nonneg hK ha hκ₀ hκ hf hf₀
-  -- for `κ < 0`, `f` lies in `C_0`, where the case `κ = 0` gives the distance `0`
-  have hf' : f ∈ derivativeCone K (0 * a) :=
-    derivativeCone_mono (mul_le_mul_of_nonneg_right hκ₀.le ha) hf
-  refine (hilbertProjectiveDist_one_le_of_nonneg hK ha le_rfl zero_lt_one hf' hf₀).trans ?_
-  simp
 
 /-- **The Hilbert diameter of a smaller derivative cone.** On a convex set, for `0 ≤ a` and
 `κ < 1`, any two nonzero elements of `C_{κ a}` are at Hilbert distance at most
