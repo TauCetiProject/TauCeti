@@ -25,6 +25,7 @@ import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperTriangular.FinTwo
 import TauCeti.Topology.Instances.Matrix
+import TauCeti.Topology.Perfect
 
 /-!
 # Split orbital integrals and the unipotent integral on `GL₂` of a local field
@@ -320,22 +321,13 @@ theorem forall_averagedConstantTerm_diagonal_eq_zero_iff (hf : Continuous f) (hC
         ∫ g, f g ∂η.orbitalMeasure ν (centralizer_diagGL_of_injective ht).ge = 0 := by
   refine ⟨fun h t ht ↦ (integral_orbitalMeasure_diagonal_eq_zero_iff μ κ ν η hf hC hfC ht).2 (h t),
     fun h t ↦ ?_⟩
-  replace h {s : Fin 2 → Fˣ} (hs : s 0 ≠ s 1) :=
-    have hs' : Function.Injective s := by
-      simpa [Function.Injective, Fin.forall_fin_two, eq_comm] using hs
-    (integral_orbitalMeasure_diagonal_eq_zero_iff μ κ ν η hf hC hfC hs').1 (h s hs')
-  by_cases ht : t 0 = t 1
-  swap
-  · exact h ht
-  -- The matrices `diag(t₀, t₁ c)` with `c ≠ 1` are regular, and they tend to `diag(t₀, t₁)`.
-  have hcont := (continuous_averagedConstantTerm_diagonal μ κ hf hC hfC).comp
-    (continuous_const.mul (continuous_mulSingle (A := fun _ : Fin 2 ↦ Fˣ) 1) :
-      Continuous fun c : Fˣ ↦ t * Pi.mulSingle 1 c)
-  have hdense := (dense_compl_singleton (1 : F)).preimage
-    (IsOpenUnits.isOpenEmbedding_unitsVal (M := F)).isOpenMap
-  have := hcont.ext_on hdense continuous_const (g := fun _ ↦ 0)
-    fun c hc ↦ h (by simpa [ht] using hc)
-  simpa using congrFun this 1
+  have hu := IsOpenUnits.isOpenEmbedding_unitsVal (M := F)
+  have : PerfectSpace F := perfectSpace_iff_forall_not_isolated.2 inferInstance
+  have : PerfectSpace Fˣ := hu.isEmbedding.preperfect_range.1 hu.isOpen_range.preperfect
+  -- The regular elements are dense in the torus.
+  exact congrFun ((continuous_averagedConstantTerm_diagonal μ κ hf hC hfC).ext_on
+    dense_setOf_injective continuous_const fun s hs ↦
+      (integral_orbitalMeasure_diagonal_eq_zero_iff μ κ ν η hf hC hfC hs).1 (h s hs)) t
 
 end Orbital
 

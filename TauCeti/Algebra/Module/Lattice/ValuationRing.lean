@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.Module.Lattice
 import Mathlib.RingTheory.Finiteness.Cofinite
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.RingTheory.Valuation.FinsetDvd
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
@@ -47,6 +48,8 @@ nonzero multiple in `S`. Every lattice over `R` is free, so these lattices are f
   outside `𝔪 N`, it contains all multiples of `v` in `N`.
 * `Submodule.IsFullLattice.exists_smul_mem_notMem_maximalIdeal_smul`: a full lattice `L`
   contains a multiple of any nonzero vector outside `𝔪 L`.
+* `Submodule.exists_units_maximalIdeal_smul_lt_and_smul_lt`: over a discrete valuation ring, if
+  `𝔪 L ⊊ M ⊊ L`, then `M` and a multiple of `L` are in the opposite position.
 
 ## References
 
@@ -57,7 +60,7 @@ nonzero multiple in `S`. Every lattice over `R` is free, so these lattices are f
 public section
 
 open IsLocalRing Module
-open scoped TensorProduct
+open scoped Pointwise TensorProduct
 
 namespace Submodule
 
@@ -201,5 +204,16 @@ theorem IsFullLattice.exists_smul_mem_notMem_maximalIdeal_smul [IsFractionRing R
   have hu : IsUnimodular R (b.equivFun.symm z) :=
     isUnimodular_of_apply_eq_one (f := b.coord j) ((hr j).trans hz)
   exact hu.notMem_smul_top (maximalIdeal.isMaximal R).ne_top
+
+omit [ValuationRing R] in
+/-- Let `L` and `M` be submodules over a discrete valuation ring. If `𝔪 L ⊊ M ⊊ L`, then
+`𝔪 M ⊊ π L ⊊ M` for a nonzero scalar `π` of the fraction field which acts on submodules as the
+maximal ideal `𝔪` does. So `M` and the multiple `π L` of `L` are in the opposite position. -/
+theorem exists_units_maximalIdeal_smul_lt_and_smul_lt [IsFractionRing R K]
+    [IsDiscreteValuationRing R] {L M : Submodule R V} (h₁ : maximalIdeal R • L < M) (h₂ : M < L) :
+    ∃ π : Kˣ, maximalIdeal R • M < π • L ∧ π • L < M ∧
+      ∀ N : Submodule R V, maximalIdeal R • N = π • N := by
+  obtain ⟨-, π, -, -, h𝔪⟩ := exists_units_maximalIdeal_smul_eq R K V
+  exact ⟨π, h𝔪 M ▸ pointwise_smul_lt_pointwise_smul_iff.2 h₂, h𝔪 L ▸ h₁, h𝔪⟩
 
 end Submodule

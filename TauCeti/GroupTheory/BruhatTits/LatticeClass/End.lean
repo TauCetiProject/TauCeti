@@ -172,7 +172,8 @@ theorem graph_adj_iff_isToward_or_isToward (he : e ≠ 0) :
   refine ⟨?_, fun h ↦ h.elim IsToward.adj fun h ↦ h.adj.symm⟩
   rw [graph_adj_iff]
   rintro ⟨L, M, rfl, rfl, h₁, h₂⟩
-  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_maximalIdeal_smul_lt_and_smul_lt h₁ h₂
+  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_maximalIdeal_smul_lt_and_smul_lt (K := K) h₁ h₂
+  rw [← SubMulAction.val_smul π L] at h₃ h₄
   obtain ⟨a, ha, ha'⟩ :=
     IsFullLattice.exists_smul_mem_notMem_maximalIdeal_smul K he (L : Submodule O V)
   by_cases haM : a • e ∈ (M : Submodule O V)
@@ -187,7 +188,8 @@ theorem graph_adj_iff_isToward_or_isToward (he : e ≠ 0) :
 /-- An edge pointing towards an end points away from it when reversed. -/
 theorem IsToward.not_isToward (h : IsToward e x y) : ¬IsToward e y x := by
   obtain ⟨L, M, rfl, rfl, h₁, h₂, a, ha, ha'⟩ := h
-  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_maximalIdeal_smul_lt_and_smul_lt h₁ h₂
+  obtain ⟨π, h₃, h₄, h𝔪⟩ := exists_units_maximalIdeal_smul_lt_and_smul_lt (K := K) h₁ h₂
+  rw [← SubMulAction.val_smul π L] at h₃ h₄
   rw [← mk_smul π L, isToward_mk_mk_iff h₃ h₄]
   rintro ⟨b, hb, hb'⟩
   refine ha' ?_

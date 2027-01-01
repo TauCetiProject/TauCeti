@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 import Mathlib.LinearAlgebra.Dimension.Free
+import TauCeti.Algebra.Module.Lattice.ValuationRing
 
 /-!
 # Homothety classes of lattices and their adjacency graph
@@ -65,8 +66,6 @@ a tree, regular of degree `q + 1` when the residue field has `q` elements (*Tree
 * `TauCeti.LatticeClass.smulOfUnit_smul`: scalar automorphisms act trivially.
 * `MulAction.IsPretransitive (V ≃ₗ[K] V) (LatticeClass O K V)`: over a principal ideal domain,
   linear automorphisms act transitively on lattice classes.
-* `TauCeti.LatticeClass.exists_units_maximalIdeal_smul_lt_and_smul_lt`: if `𝔪 L ⊊ M ⊊ L`, then
-  `M` and a multiple of `L` are in the opposite position.
 * `TauCeti.LatticeClass.graph_adj_mk_iff`: adjacency of two classes, read on a fixed
   representative of the first one.
 * `LinearEquiv.map_restrictScalars_eq_of_smul_eq`: if a linear automorphism takes `L` to `L'`,
@@ -282,20 +281,6 @@ private theorem not_maximalIdeal_smul_lt_and_lt (a : Kˣ) (N : Submodule O V) :
     ¬(maximalIdeal O • N < a • N ∧ a • N < N) := fun ⟨h₁, h₂⟩ =>
   h₂.ne (Submodule.smul_eq_self_of_maximalIdeal_smul_lt Submodule.smul_le_right le_rfl h₁ h₂)
 
-/-- If `𝔪 L ⊊ M ⊊ L`, then `𝔪 M ⊊ π L ⊊ M` for a nonzero scalar `π` of `K` which acts on
-submodules as the maximal ideal `𝔪` does. So `M` and the multiple `π L` of `L` are in the opposite
-position. -/
-theorem exists_units_maximalIdeal_smul_lt_and_smul_lt {L M : fullLattices O K V}
-    (h₁ : maximalIdeal O • (L : Submodule O V) < M) (h₂ : (M : Submodule O V) < L) :
-    ∃ π : Kˣ, maximalIdeal O • (M : Submodule O V) < (π • L : fullLattices O K V) ∧
-      ((π • L : fullLattices O K V) : Submodule O V) < M ∧
-        ∀ N : Submodule O V, maximalIdeal O • N = π • N := by
-  obtain ⟨-, π, -, -, h𝔪⟩ := Submodule.exists_units_maximalIdeal_smul_eq O K V
-  refine ⟨π, ?_, ?_, h𝔪⟩
-  · rw [h𝔪, SubMulAction.val_smul]
-    exact Submodule.pointwise_smul_lt_pointwise_smul_iff.2 h₂
-  · rwa [SubMulAction.val_smul, ← h𝔪]
-
 variable (O K V) in
 /-- The **adjacency graph of lattice classes** over a discrete valuation ring `O` with fraction
 field `K`: two classes are adjacent when they have representatives `L` and `M` with
@@ -305,7 +290,9 @@ def graph : SimpleGraph (LatticeClass O K V) where
   Adj x y := ∃ L M : fullLattices O K V, mk L = x ∧ mk M = y ∧
     maximalIdeal O • (L : Submodule O V) < M ∧ (M : Submodule O V) < L
   symm := ⟨fun _ _ ⟨L, M, hL, hM, h₁, h₂⟩ => by
-    obtain ⟨π, h₃, h₄, -⟩ := exists_units_maximalIdeal_smul_lt_and_smul_lt h₁ h₂
+    -- The representatives `M` and `π L` of the two classes are in the opposite position.
+    obtain ⟨π, h₃, h₄, -⟩ := Submodule.exists_units_maximalIdeal_smul_lt_and_smul_lt (K := K) h₁ h₂
+    rw [← SubMulAction.val_smul π L] at h₃ h₄
     exact ⟨M, π • L, hM, (mk_smul _ _).trans hL, h₃, h₄⟩⟩
   loopless := ⟨fun _ ⟨L, M, hL, hM, h₁, h₂⟩ => by
     obtain ⟨a, rfl⟩ := mk_eq_mk_iff.1 (hM.trans hL.symm)
