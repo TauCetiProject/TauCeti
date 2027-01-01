@@ -42,10 +42,10 @@ to `H`.
 * `MonoidHom.isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder`: if moreover `d` has values in
   `ℤ` and `f` sends one element that is not in the kernel of `d` to an element of finite order, then
   it does so for every element.
-* `MonoidHom.exists_common_power_lift`: a common positive exponent and simultaneous lifts for
-  a finite set whose elements each have a positive power in the range.
 * `MonoidHom.exists_apply_eq_pow_of_injective`: the `e`-th power map factors through an injective
   homomorphism whose range contains all `e`-th powers.
+* `MulHom.exists_pos_forall_pow_mem_range`: if each element of a finite set has some positive power
+  in the range of a multiplicative map, one positive exponent works for the entire set.
 -/
 
 public section
@@ -111,23 +111,6 @@ theorem isOfFinOrder_apply_of_finite_image_ker_of_isOfFinOrder {G M : Type*} [Gr
   simp only [← f.coe_toHomUnits, Units.isOfFinOrder_val, map_zpow] at key hfx ⊢
   exact (TauCeti.isOfFinOrder_zpow_iff.1 (key.2 hfx.zpow)).resolve_right (toAdd_eq_zero.not.2 hx)
 
-/-- If each element of a finite set has some positive power in the range of a monoid
-homomorphism, one positive exponent works for the entire set, with simultaneous lifts. -/
-theorem exists_common_power_lift {A B : Type*} [Monoid A] [Monoid B] {F : Type*}
-    [FunLike F A B] [MonoidHomClass F A B] (f : F) (D : Finset B)
-    (hD : ∀ x ∈ D, ∃ n : ℕ, 0 < n ∧ x ^ n ∈ Set.range f) :
-    ∃ (m : ℕ) (lift : B → A), 0 < m ∧ ∀ x ∈ D, f (lift x) = x ^ m := by
-  classical
-  have hex (x : B) (hx : x ∈ D) : ∃ (n : ℕ) (a : A), 0 < n ∧ f a = x ^ n := by
-    obtain ⟨n, hn, a, ha⟩ := hD x hx
-    exact ⟨n, a, hn, ha⟩
-  choose! n a ha using hex
-  let m := ∏ x ∈ D, n x
-  refine ⟨m, fun x ↦ a x ^ (m / n x), Finset.prod_pos fun x hx ↦ (ha x hx).1, ?_⟩
-  intro x hx
-  have hd : n x ∣ m := Finset.dvd_prod_of_mem n hx
-  rw [map_pow, (ha x hx).2, ← pow_mul, Nat.mul_div_cancel' hd]
-
 /-- **Quasi-inverses.** If the range of an injective homomorphism `f : G →* H` to a commutative
 group contains the `e`-th power of every element, then there is a homomorphism `g : H →* G` such
 that both composites of `f` and `g` are the `e`-th power map. -/
@@ -139,3 +122,22 @@ theorem exists_apply_eq_pow_of_injective {G H : Type*} [Group G] [CommGroup H] {
   exact ⟨g, hg, fun x ↦ hf <| by rw [hg, map_pow]⟩
 
 end MonoidHom
+
+/-- If each element of a finite set has some positive power in the range of a multiplicative map
+into a monoid, one positive exponent works for the entire set. -/
+theorem MulHom.exists_pos_forall_pow_mem_range {A B F : Type*} [Mul A] [Monoid B] [FunLike F A B]
+    [MulHomClass F A B] (f : F) (D : Finset B)
+    (hD : ∀ x ∈ D, ∃ n : ℕ, 0 < n ∧ x ^ n ∈ Set.range f) :
+    ∃ m : ℕ, 0 < m ∧ ∀ x ∈ D, x ^ m ∈ Set.range f := by
+  have hpow {b : B} (hb : b ∈ Set.range f) {k : ℕ} (hk : 0 < k) : b ^ k ∈ Set.range f := by
+    induction k, hk using Nat.le_induction with
+    | base => simpa using hb
+    | succ k _ ih =>
+      obtain ⟨⟨x, hx⟩, y, hy⟩ := And.intro ih hb
+      exact ⟨x * y, by rw [map_mul, hx, hy, pow_succ]⟩
+  choose! n hn using hD
+  have hm : 0 < ∏ x ∈ D, n x := Finset.prod_pos fun x hx ↦ (hn x hx).1
+  refine ⟨_, hm, fun x hx ↦ ?_⟩
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem n hx
+  rw [hc, pow_mul]
+  exact hpow (hn x hx).2 (Nat.pos_of_mul_pos_left (hc ▸ hm))

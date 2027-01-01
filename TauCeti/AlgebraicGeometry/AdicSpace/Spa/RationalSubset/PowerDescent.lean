@@ -12,13 +12,11 @@ import TauCeti.Algebra.Group.Hom.Powers
 /-!
 # Rational descent along maps with dense power roots
 
-Let `f : A →+* B` be a continuous ring map preserving the plus rings, with `B` a Huber ring.
+Let `f : A →+* B` be a continuous map of Huber rings preserving the plus rings.
 Suppose the elements of `B` with some positive power in the range of `f` are dense.
 
 * `exists_mem_spaRationalFamily_spaComap_preimage_eq_of_dense_powerRoots` gives each rational
-  subset upstairs as the preimage of a rational subset downstairs when `A` is a Huber ring.
-* `isInducing_spaComap_of_dense_powerRoots` shows that pullback on adic spectra is inducing
-  for any topology on `A`. An open set downstairs suffices in this case.
+  subset of `Spa(B, B⁺)` as the preimage of a rational subset of `Spa(A, A⁺)`.
 
 The approximation step is `exists_subset_rationalSubset_image_eq_of_denseRange` in
 `Perturbation`. The dense-image case in `DenseRange` takes exponent one. See the Provenance
@@ -28,7 +26,6 @@ section of `DenseRange` for the correspondence with AINTLIB.
 
 * P. Scholze, *Perfectoid Spaces*, Proposition 6.11(i), for rational descent along the map
   from an affinoid algebra to its completed perfection.
-* `TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis` for the inducing criterion.
 -/
 
 public section
@@ -67,8 +64,9 @@ private theorem exists_power_presentation {ι : Type*} (S : ι → Finset A)
   have hsub : (S i).image f ⊆ G := by
     rw [Finset.image_subset_iff]
     exact fun x hx ↦ Finset.mem_image_of_mem Subtype.val (hi (Finset.mem_image_of_mem g hx))
-  obtain ⟨m, lift, hm, hl⟩ := MonoidHom.exists_common_power_lift f (insert t.val G)
+  obtain ⟨m, hm, hl⟩ := MulHom.exists_pos_forall_pow_mem_range f (insert t.val G)
     ((Finset.forall_mem_insert _ _ _).mpr ⟨t.property, hG⟩)
+  choose! lift hl using hl
   -- Include the actual powers of the padding, since arbitrary lifts can differ by kernel elements.
   refine ⟨i, (S i).image (· ^ m) ∪ G.image lift, lift t.val, Ideal.span_le.mpr ?_, ?_⟩
   · exact fun x hx ↦ ⟨m, Ideal.subset_span
@@ -100,17 +98,6 @@ theorem exists_mem_spaRationalFamily_spaComap_preimage_eq_of_dense_powerRoots
   have hP := P.property
   rw [isOpen_iff_span_setOf_isTopologicallyNilpotent_le_radical] at hP ⊢
   exact hP.trans (Ideal.radical_le_radical_iff.mpr hle)
-
-include hd in
-/-- For a continuous ring map preserving the plus rings with Huber target, pullback on adic
-spectra is inducing if elements with some positive power in the range are dense.
-The source ring can have any topology. -/
-theorem isInducing_spaComap_of_dense_powerRoots :
-    IsInducing (spaComap f hf Aplus Bplus hplus) :=
-  isInducing_spaComap_of_rational_preimage hf Aplus Bplus hplus fun _ hU ↦ by
-    obtain ⟨_, H, b, -, heq⟩ := exists_power_presentation hf hd Aplus Bplus hplus
-      (fun _ : Unit ↦ ∅) (fun _ _ ↦ ⟨(), by simp⟩) hU
-    exact ⟨_, isOpen_val_preimage_rationalSubset Aplus H b, heq⟩
 
 end TauCeti.ValuationSpectrum
 

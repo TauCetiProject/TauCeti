@@ -60,6 +60,8 @@ chirality is a parameter `ε` with `ε = -1`.
 * `TauCeti.SpinCStructure.contDiff_sobolevMonopoleMap`: the map is smooth.
 * `TauCeti.SpinCStructure.hasStrictFDerivAt_sobolevMonopoleMap`,
   `TauCeti.SpinCStructure.fderiv_sobolevMonopoleMap`: the derivative is the linearized map.
+* `TauCeti.SpinCStructure.continuous_sobolevMonopoleMapDeriv`: the linearized map depends
+  continuously on the connection and the spinor.
 
 The comparison with the map on smooth sections is in
 `TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.MonopoleMap.SmoothData`.
@@ -381,5 +383,14 @@ theorem fderiv_sobolevMonopoleMap
     fderiv ℝ (sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄) x =
       sobolevMonopoleMapDeriv hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x.1.1 x.1.2 :=
   (hasStrictFDerivAt_sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ x).hasFDerivAt.fderiv
+
+/-- **The linearized Seiberg–Witten map depends continuously on the pair `(θ, ψ)`**, for the
+operator norm. -/
+theorem continuous_sobolevMonopoleMapDeriv :
+    Continuous fun y : P₁.sobolevSpace r × P₂.sobolevSpace r ↦
+      sobolevMonopoleMapDeriv hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ y.1 y.2 :=
+  (((contDiff_sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄
+    (n := 1)).continuous_fderiv one_ne_zero).comp (.prodMk_left (0 : P₃.sobolevSpace t))).congr
+      fun y ↦ fderiv_sobolevMonopoleMap hs P₁ P₃ hr ht cov hcov hA' hε P₂ P₄ (y, 0)
 
 end TauCeti.SpinCStructure

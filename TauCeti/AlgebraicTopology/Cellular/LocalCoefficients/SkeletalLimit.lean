@@ -61,7 +61,7 @@ values in the restrictions `TauCeti.skeletonSystem C L n` of `L`. -/
 def isLimitSkeletonCochainComplexCone :
     IsLimit (LocalCoefficientSystem.cochainComplexCone (skeletonCocone C) L) :=
   LocalCoefficientSystem.isLimitCochainComplexCone L (isEmbedding_skeletonCocone_ι_app C)
-    fun _ hK ↦ exists_subset_range_skeletonCocone_ι_app C hK
+    fun _ hK _ ↦ exists_subset_range_skeletonCocone_ι_app C hK
 
 /-- The `n`-th term of the tower of cochain complexes of the skeleta is the cochain complex of the
 stage `skeletonLT C n` with values in `TauCeti.skeletonSystem C L n`. -/

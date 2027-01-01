@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Algebra.MvPolynomial.Rename
 
 /-!
 # Rescaling the variables of a multivariate polynomial
@@ -42,6 +43,9 @@ This criterion compares polynomial presentations of the quadric cone.
 * `MvPolynomial.pderiv_rescale`: the chain rule for a rescaling.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
 * `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
+* `MvPolynomial.rename_killCompl`, `MvPolynomial.rename_castSucc_aeval_snoc_zero`: discarding the
+  variables outside the range of an injective renaming, for instance the last of `n + 1` variables,
+  is rescaling them by `0`.
 * `MvPolynomial.eval_rescale_rename_map_rescale`: evaluating a polynomial after rescaling, a change
   of coefficients along a ring isomorphism, renaming and rescaling again.
 * `MvPolynomial.map_rescale`: rescaling commutes with a change of coefficients, which is applied to
@@ -165,6 +169,29 @@ theorem rescale_rename {τ : Type*} (e : σ → τ) (a : τ → R) (p : MvPolyno
     rescale a (rename e p) = rename e (rescale (a ∘ e) p) := by
   rw [← AlgHom.comp_apply, ← AlgHom.comp_apply]
   exact DFunLike.congr_fun (algHom_ext fun i ↦ by simp) p
+
+/-- Discarding the variables outside the range of an injective renaming, and renaming back, is
+rescaling these variables by `0`. -/
+theorem rename_killCompl {τ : Type*} {f : τ → σ} (hf : Function.Injective f)
+    [DecidablePred (· ∈ Set.range f)] (p : MvPolynomial σ R) :
+    rename f (killCompl hf p) = rescale (fun i ↦ if i ∈ Set.range f then 1 else 0) p := by
+  rw [← AlgHom.comp_apply]
+  refine DFunLike.congr_fun (algHom_ext fun i ↦ ?_) p
+  by_cases hi : i ∈ Set.range f
+  · obtain ⟨j, rfl⟩ := hi
+    simp
+  · simp [killCompl_X_of_notMem_range hf hi, hi]
+
+/-- Setting the last of `n + 1` variables to `0`, and regarding the result as a polynomial in all of
+them, is rescaling the last variable by `0`. -/
+theorem rename_castSucc_aeval_snoc_zero {n : ℕ} (p : MvPolynomial (Fin (n + 1)) R) :
+    rename Fin.castSucc (aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0) p) =
+      rescale (fun i ↦ if i = Fin.last n then 0 else 1) p := by
+  classical
+  rw [aeval_snoc_X_zero_eq_killCompl, rename_killCompl]
+  congr 2
+  ext i
+  induction i using Fin.lastCases <;> simp
 
 /-- Rescaling commutes with a change of coefficients `φ`: applying `φ` to the coefficients of the
 rescaling of `p` by `a` is rescaling `map φ p` by the images `φ (a i)`. -/

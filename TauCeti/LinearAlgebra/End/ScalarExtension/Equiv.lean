@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Equiv.AutCongr
-public import TauCeti.LinearAlgebra.End.ScalarExtension
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
@@ -15,14 +15,14 @@ import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 Let `M` be a module over a commutative semiring `R` and `φ : A →ₐ[R] B` a homomorphism of
 commutative `R`-algebras, with the induced map `φ_M : A ⊗[R] M → B ⊗[R] M`. A `B`-linear
 automorphism `g'` of `B ⊗[R] M` *extends* an `A`-linear automorphism `g` of `A ⊗[R] M` when
-`g' ∘ φ_M = φ_M ∘ g`. The extension is unique, since `M` spans `B ⊗[R] M` over `B`. This file
+`g' ∘ φ_M = φ_M ∘ g`. The extension is unique, since `M` spans `B ⊗[R] M` over `B`
+(`LinearEquiv.eq_of_forall_apply_rTensor`). This file
 shows that extension is compatible with conjugation by the scalar extension of an equivalence of
 modules `M ≃ N`, and with the canonical equivalences `A ⊗[K] (K ⊗[R] M) ≃ A ⊗[R] M` for `K`-algebras
 `A`. These facts identify functors of points given by automorphisms of scalar extensions.
 
 ## Main results
 
-* `LinearEquiv.eq_of_forall_apply_rTensor`: uniqueness of the extension.
 * `LinearEquiv.autCongr_baseChange_apply_rTensor`: conjugation by an equivalence of modules.
 * `LinearEquiv.autCongr_cancelBaseChange_symm_apply_rTensor`: scalar extension in two steps.
 -/
@@ -35,18 +35,6 @@ namespace LinearEquiv
 
 variable {R A B M N : Type*} [CommSemiring R] [CommSemiring B] [Algebra R B] [AddCommMonoid M]
   [Module R M] [AddCommMonoid N] [Module R N]
-
-/-- **Uniqueness of the extension**: two automorphisms of `B ⊗[R] M` that extend the same
-automorphism of `A ⊗[R] M` along `φ : A →ₐ[R] B` are equal. The algebra `A` need not be
-commutative. -/
-theorem eq_of_forall_apply_rTensor [Semiring A] [Algebra R A] {φ : A →ₐ[R] B}
-    {g : (A ⊗[R] M) ≃ₗ[A] (A ⊗[R] M)}
-    {g₁ g₂ : (B ⊗[R] M) ≃ₗ[B] (B ⊗[R] M)}
-    (h₁ : ∀ x, g₁ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (g x))
-    (h₂ : ∀ x, g₂ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (g x)) : g₁ = g₂ :=
-  toLinearMap_injective <|
-    (Module.End.eq_mapValue φ g.toLinearMap g₁.toLinearMap (LinearMap.ext h₁)).trans
-      (Module.End.eq_mapValue φ g.toLinearMap g₂.toLinearMap (LinearMap.ext h₂)).symm
 
 variable [CommSemiring A] [Algebra R A]
 

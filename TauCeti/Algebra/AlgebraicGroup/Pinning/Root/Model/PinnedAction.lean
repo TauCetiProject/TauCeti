@@ -19,6 +19,8 @@ action on the weight lattice. More precisely, `PinnedAction.pointsAction_cochara
 computes this action on the points of every cocharacter of the dual torus.
 For an arbitrary root model, `PinnedAction.pointsAction_cocharacterPoints_eq_coweightEquiv_symm` and
 `PinnedAction.cocharacter_comp_coordinate` express the action on cocharacters by the based action.
+For the dual torus, `PinnedAction.cocharacter_comp_coordinate_dualGaloisAction` is the form of the
+latter with the original action on weights.
 In coordinates, `PinnedAction.coordinateMap_comp_coordinate_inv` describes the restriction
 of a lift to the torus.
 For a trivial based action, `trivialLift` supplies the identity lift.
@@ -197,7 +199,7 @@ theorem PinnedAction.coordinateMap_comp_coordinate_inv {a : Q →* b.basedAut}
         (M.characterAut (a q : P.Aut)⁻¹).toMonoidHom : _ →ₐ[k] _) := by
     refine MonoidAlgebra.algHom_ext (fun x ↦ ?_) (by ext)
     obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
-    simp [ht]
+    simp [ht, -Multiplicative.ofAdd_smul]
   refine BialgHom.ext fun h ↦ ?_
   have := congr(($(L.pointsAction_torusPoints _ q t)).ofConv h)
   rw [CommHopfAlgCat.pointsAction_apply_apply, M.torusPoints_apply, M.torusPoints_apply, hs,
@@ -303,6 +305,18 @@ theorem PinnedAction.pointsAction_cocharacterPoints
     CommHopfAlgCat.pointsAction L.coordinate R q (N.cocharacterPoints x u) =
       N.cocharacterPoints (P.weightRepresentation (b.basedAut.subtype.comp a) q x) u := by
   rw [L.pointsAction_cocharacterPoints_eq_coweightEquiv_symm]
+  simp [RootPairing.Equiv.coweightEquiv_autFlip, ← RootPairing.Equiv.weightHom_apply_eq_smul]
+
+variable {N} in
+/-- The action on dual cocharacters in coordinates is the inverse of the original action on weights:
+composing the cocharacter of a weight `x` with `L.coordinate q` gives the cocharacter of
+`(a q)⁻¹ • x`. -/
+-- Not `@[simp]`: `PinnedAction.cocharacter_comp_coordinate` simplifies the left-hand side.
+theorem PinnedAction.cocharacter_comp_coordinate_dualGaloisAction
+    (L : N.PinnedAction (b.dualGaloisAction a)) (q : Q) (x : X) :
+    (N.cocharacter x).comp (L.coordinate q).asIso.hom.hom =
+      N.cocharacter ((a q : P.Aut)⁻¹ • x) := by
+  rw [L.cocharacter_comp_coordinate]
   simp [RootPairing.Equiv.coweightEquiv_autFlip, ← RootPairing.Equiv.weightHom_apply_eq_smul]
 
 end Dual
