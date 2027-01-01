@@ -57,7 +57,7 @@ theorem RingHom.denseRange_padicAlgCl {Ω : Type*} [Field Ω] [TauCeti.IsSolvabl
   have : TauCeti.IsSolvablyClosed e.fieldRange := .of_ringEquiv e.rangeRestrictFieldEquiv
   have := e.fieldRange.isSolvablyClosed_topologicalClosure
   -- the closure of the image is an intermediate field of `ℚ_pᵃˡᵍ / ℚ_p`, hence everything
-  have hS := e.fieldRange.algebraMap_mem_topologicalClosure_padicAlgCl
+  have hS := e.fieldRange.algebraMap_padic_mem_topologicalClosure (p := p)
   have := e.fieldRange.topologicalClosure.isSolvablyClosed_toIntermediateField hS
   have hC : ⊤ ≤ e.fieldRange.topologicalClosure.toIntermediateField hS :=
     (TauCeti.solvableClosure_eq_top_of_isNonarchimedeanLocalField ℚ_[p] (PadicAlgCl p)).ge.trans

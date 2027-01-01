@@ -20,7 +20,8 @@ import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 Every finite continuous quotient of the absolute Galois group of a nonarchimedean local field
 is solvable, by solvability of the Galois groups of finite extensions of local fields. Thus
 the maximal solvable quotients of the absolute Galois group separate its elements. In terms of
-fields, every Galois extension of a nonarchimedean local field is its own solvable closure.
+fields, the solvable closure of a nonarchimedean local field `K` in any Galois extension `E / K` is
+all of `E` (`TauCeti.solvableClosure_eq_top_of_isNonarchimedeanLocalField`).
 -/
 
 public section

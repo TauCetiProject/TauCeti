@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.SolvablyClosed
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 import TauCeti.Analysis.AbsoluteValue.RamificationComparison
-import TauCeti.Analysis.Normed.Field.SolvablyClosed
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.ArtinMap
+import TauCeti.NumberTheory.NumberField.ComplexEmbedding.IsReal
 import TauCeti.NumberTheory.NumberField.PlacesOver.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.PlacesOver.InfinitePlace.Comparison
 import TauCeti.NumberTheory.NumberField.PlacesOver.PadicEmbedding
@@ -22,9 +22,9 @@ import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 Let `Ω` be a solvably closed field algebraic over `ℚ`, for instance `ℚ^alg` or the maximal solvable
 extension of `ℚ`. Every embedding of `Ω` in `ℚ_pᵃˡᵍ` or `ℂ` has dense image
-(`RingHom.denseRange_padicAlgCl`, `RingHom.denseRange_complex`), so `Ω` is dense in every algebraic
-extension `L` for every place of `L`, finite or infinite, and an automorphism of `L` over `Ω` that
-fixes a place is trivial.
+(`RingHom.denseRange_padicAlgCl`, and `TauCeti.NumberField.denseRange_of_not_isReal` since `Ω` has
+no real embedding), so `Ω` is dense in every algebraic extension `L` for every place of `L`, finite
+or infinite, and an automorphism of `L` over `Ω` that fixes a place is trivial.
 
 Suppose that `Ω` is moreover normal over a field `K`, and let `w` be a place of a Galois extension
 `L / K` containing `Ω`, for instance an algebraic closure of `K`. Restriction to `Ω` maps the
@@ -84,7 +84,9 @@ theorem exists_apply_sub_algebraMap_lt (w : Place L) (x : L) {ε : ℝ} (hε : 0
       (e.comp (algebraMap Ω L)).denseRange_padicAlgCl.exists_dist_lt (e x) hε
     exact ⟨a, by rwa [he, map_sub, ← dist_eq_norm]⟩
   · obtain ⟨φ, hφ⟩ := w.exists_forall_apply_eq_norm hw
-    obtain ⟨a, ha⟩ := (φ.comp (algebraMap Ω L)).denseRange_complex.exists_dist_lt (φ x) hε
+    have hΩ : ¬ ComplexEmbedding.IsReal (φ.comp (algebraMap Ω L)) :=
+      fun h ↦ isEmptyElim h.embedding
+    obtain ⟨a, ha⟩ := (TauCeti.NumberField.denseRange_of_not_isReal hΩ).exists_dist_lt (φ x) hε
     exact ⟨a, by rwa [hφ, map_sub, ← dist_eq_norm]⟩
 
 /-- **Over a solvably closed field, decomposition groups are trivial.** If `Ω` is solvably closed

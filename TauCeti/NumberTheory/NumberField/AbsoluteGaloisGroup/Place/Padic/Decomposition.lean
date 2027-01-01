@@ -229,7 +229,7 @@ theorem range_restrictFixingSubgroup (e : Ω →+* PadicAlgCl p) :
   -- `ℚ_p(e(K))` lies in the closure of `e(K)`, a subfield containing `ℚ_p`
   let k := e.comp (algebraMap K Ω)
   have hT : M ≤ k.fieldRange.topologicalClosure.toIntermediateField
-      k.fieldRange.algebraMap_mem_topologicalClosure_padicAlgCl :=
+      k.fieldRange.algebraMap_padic_mem_topologicalClosure :=
     adjoin_le_iff.mpr fun _ hy ↦ subset_closure (by rwa [RingHom.coe_fieldRange])
   have h := hT hM
   rwa [← SetLike.mem_coe, Subfield.coe_toIntermediateField, Subfield.coe_topologicalClosure,
