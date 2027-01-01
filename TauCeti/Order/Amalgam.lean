@@ -72,6 +72,27 @@ def linearOrderAmalgamInl (b : B) : linearOrderAmalgamCarrier f g :=
 def linearOrderAmalgamInr (c : {c : C // c ∉ range g}) : linearOrderAmalgamCarrier f g :=
   (linearOrderAmalgamEquiv f g).symm (.inr c)
 
+/-- The inverse carrier equivalence sends the left summand to the first-factor inclusion. -/
+@[simp]
+theorem linearOrderAmalgamEquiv_symm_inl (b : B) :
+    (linearOrderAmalgamEquiv f g).symm (.inl b) = linearOrderAmalgamInl f g b := by
+  rw [linearOrderAmalgamInl]
+
+/-- The inverse carrier equivalence sends the right summand to the new-point inclusion. -/
+@[simp]
+theorem linearOrderAmalgamEquiv_symm_inr (c : {c : C // c ∉ range g}) :
+    (linearOrderAmalgamEquiv f g).symm (.inr c) = linearOrderAmalgamInr f g c := by
+  rw [linearOrderAmalgamInr]
+
+/-- Every amalgam point comes from the first factor or is a new point of the second factor. -/
+theorem exists_eq_linearOrderAmalgamInl_or_linearOrderAmalgamInr
+    (q : linearOrderAmalgamCarrier f g) :
+    (∃ b, q = linearOrderAmalgamInl f g b) ∨ (∃ c, q = linearOrderAmalgamInr f g c) := by
+  have hq := ((linearOrderAmalgamEquiv f g).symm_apply_apply q).symm
+  rcases h : linearOrderAmalgamEquiv f g q with b | c
+  · exact .inl ⟨b, by simpa only [h, linearOrderAmalgamEquiv_symm_inl] using hq⟩
+  · exact .inr ⟨c, by simpa only [h, linearOrderAmalgamEquiv_symm_inr] using hq⟩
+
 @[simp]
 theorem linearOrderAmalgamEquiv_linearOrderAmalgamInl (b : B) :
     linearOrderAmalgamEquiv f g (linearOrderAmalgamInl f g b) = .inl b :=
@@ -85,6 +106,11 @@ theorem linearOrderAmalgamEquiv_linearOrderAmalgamInr (c : {c : C // c ∉ range
 /-- The inclusion of the first factor into the amalgam is injective. -/
 theorem linearOrderAmalgamInl_injective : Function.Injective (linearOrderAmalgamInl f g) := by
   intro b b' h
+  simpa using congrArg (linearOrderAmalgamEquiv f g) h
+
+/-- The inclusion of the new points of the second factor into the amalgam is injective. -/
+theorem linearOrderAmalgamInr_injective : Function.Injective (linearOrderAmalgamInr f g) := by
+  intro c c' h
   simpa using congrArg (linearOrderAmalgamEquiv f g) h
 
 @[simp]
@@ -157,14 +183,17 @@ theorem range_linearOrderAmalgamInl_inter_range_linearOrderAmalgamGlue :
   classical
   let φ : range g → B := fun x => f ((Equiv.ofInjective g g.injective).symm x)
   let e := linearOrderAmalgamEquiv f g
+  have hinl : e ∘ linearOrderAmalgamInl f g = Sum.inl :=
+    funext (linearOrderAmalgamEquiv_linearOrderAmalgamInl f g)
+  have hbase : e ∘ (fun a => linearOrderAmalgamInl f g (f a)) = fun a => Sum.inl (f a) :=
+    funext fun a => linearOrderAmalgamEquiv_linearOrderAmalgamInl f g (f a)
   have hglue : e ∘ linearOrderAmalgamGlue f g =
-      Sum.map φ (id : ↥(range g)ᶜ → ↥(range g)ᶜ) ∘ (Equiv.Set.sumCompl (range g)).symm := rfl
+      Sum.map φ (id : ↥(range g)ᶜ → ↥(range g)ᶜ) ∘ (Equiv.Set.sumCompl (range g)).symm := by
+    funext c
+    simp only [e, φ, Function.comp_apply, linearOrderAmalgamGlue, Equiv.apply_symm_apply]
   apply e.injective.image_injective
-  rw [image_inter e.injective, ← range_comp, ← range_comp, ← range_comp, hglue,
+  rw [image_inter e.injective, ← range_comp, ← range_comp, ← range_comp, hinl, hglue, hbase,
     EquivLike.range_comp]
-  change range (Sum.inl : B → B ⊕ {c : C // c ∉ range g}) ∩
-      range (Sum.map φ (id : ↥(range g)ᶜ → ↥(range g)ᶜ)) =
-      range (fun a => (Sum.inl (f a) : B ⊕ {c : C // c ∉ range g}))
   rw [Set.range_inl_inter_range_map,
     ← (rangeFactorization_surjective (f := ⇑g)).range_comp]
   congr 1
@@ -267,26 +296,63 @@ theorem linearOrderAmalgamGlue_le_linearOrderAmalgamGlue_iff (c c' : C) :
   · rw [linearOrderAmalgamGlue_of_notMem f g hc, linearOrderAmalgamGlue_of_notMem f g hc',
       linearOrderAmalgamEquiv_linearOrderAmalgamInr,
       linearOrderAmalgamEquiv_linearOrderAmalgamInr, Sum.Lex.inr_le_inr_iff]
+    -- The right summand uses the order inherited from C on its subtype of new points.
     exact Iff.rfl
 
-/-- When two points from different factors outside the base determine the same cut, the point of
-the first factor precedes the point of the second. -/
+/-- Between new points of the second factor, the amalgam uses the second factor's order. -/
+@[simp]
+theorem linearOrderAmalgamInr_le_linearOrderAmalgamInr_iff
+    (c c' : {c : C // c ∉ range g}) :
+    linearOrderAmalgamInr f g c ≤ linearOrderAmalgamInr f g c' ↔ c ≤ c' := by
+  -- The subtype of new points inherits the order of the second factor.
+  change _ ↔ (c : C) ≤ (c' : C)
+  rw [← linearOrderAmalgamGlue_of_notMem f g c.property,
+    ← linearOrderAmalgamGlue_of_notMem f g c'.property]
+  exact linearOrderAmalgamGlue_le_linearOrderAmalgamGlue_iff f g c c'
+
+/-- A first-factor point precedes a new second-factor point when its base cut is contained in the
+second point's cut, with ties going to the first factor. -/
+@[simp]
+theorem linearOrderAmalgamInl_le_linearOrderAmalgamInr_iff (b : B)
+    (c : {c : C // c ∉ range g}) :
+    linearOrderAmalgamInl f g b ≤ linearOrderAmalgamInr f g c ↔
+      {a | f a ≤ b} ⊆ {a | g a ≤ (c : C)} := by
+  rw [linearOrderAmalgam_le_iff, linearOrderAmalgamCut_inl, linearOrderAmalgamCut_inr,
+    linearOrderAmalgamEquiv_linearOrderAmalgamInl, linearOrderAmalgamEquiv_linearOrderAmalgamInr]
+  simp only [Sum.Lex.inl_le_inr, and_true]
+  exact ⟨fun h => h.elim le_of_lt le_of_eq, lt_or_eq_of_le⟩
+
+/-- A new second-factor point precedes a first-factor point exactly when its base cut is strictly
+contained in the first point's cut. -/
+@[simp]
+theorem linearOrderAmalgamInr_le_linearOrderAmalgamInl_iff (c : {c : C // c ∉ range g})
+    (b : B) :
+    linearOrderAmalgamInr f g c ≤ linearOrderAmalgamInl f g b ↔
+      {a | g a ≤ (c : C)} ⊂ {a | f a ≤ b} := by
+  rw [linearOrderAmalgam_le_iff, linearOrderAmalgamCut_inl, linearOrderAmalgamCut_inr,
+    linearOrderAmalgamEquiv_linearOrderAmalgamInl, linearOrderAmalgamEquiv_linearOrderAmalgamInr]
+  simp only [Sum.Lex.not_inr_le_inl, and_false, or_false]
+
+/-- When a first-factor point and a new second-factor point determine the same cut, the first-factor
+point precedes the new point. -/
 theorem linearOrderAmalgamInl_le_linearOrderAmalgamInr_of_cut_eq {b : B}
     {c : {c : C // c ∉ range g}}
     (h : linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b) =
       linearOrderAmalgamCut f g (linearOrderAmalgamInr f g c)) :
     linearOrderAmalgamInl f g b ≤ linearOrderAmalgamInr f g c := by
-  rw [linearOrderAmalgam_le_iff, h]
-  exact .inr ⟨rfl, Sum.Lex.inl_le_inr _ _⟩
+  rw [linearOrderAmalgamInl_le_linearOrderAmalgamInr_iff]
+  rw [linearOrderAmalgamCut_inl, linearOrderAmalgamCut_inr] at h
+  exact h.le
 
-/-- When two points from different factors outside the base determine the same cut, the point of
-the second factor does not precede the point of the first. -/
+/-- With equal cuts, the new point of the second factor does not precede the point of the first
+factor. -/
 theorem not_linearOrderAmalgamInr_le_linearOrderAmalgamInl_of_cut_eq {b : B}
     {c : {c : C // c ∉ range g}}
     (h : linearOrderAmalgamCut f g (linearOrderAmalgamInl f g b) =
       linearOrderAmalgamCut f g (linearOrderAmalgamInr f g c)) :
     ¬ linearOrderAmalgamInr f g c ≤ linearOrderAmalgamInl f g b := by
-  rw [linearOrderAmalgam_le_iff, h]
-  exact fun h => h.elim (lt_irrefl _) (fun h' => Sum.Lex.not_inr_le_inl h'.2)
+  rw [linearOrderAmalgamInr_le_linearOrderAmalgamInl_iff]
+  rw [linearOrderAmalgamCut_inl, linearOrderAmalgamCut_inr] at h
+  exact fun hlt => (ne_of_lt hlt) h.symm
 
 end TauCeti

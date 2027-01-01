@@ -185,22 +185,22 @@ theorem exists_comp_eq_of_natCard_le {M N P : Type*}
     Sum.map_inl, Equiv.Set.sumCompl_apply_inl, l, Equiv.ofInjective_symm_apply]
 
 /-- The bundled structure of the empty language on `ULift (Fin k)` has exactly `k` elements. -/
-@[simp]
-theorem natCard_of_ulift_fin (k : ℕ) :
+private theorem natCard_of_ulift_fin (k : ℕ) :
     Nat.card (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
       Bundled.{w} Language.empty.Structure) = k := by
+  -- The coercion of the bundled structure to a type reduces to its underlying carrier.
   change Nat.card (ULift.{w} (Fin k)) = k
   simp
 
 /-- The bundled structure of the empty language on `ULift (Fin k)` is finite. -/
-theorem finite_of_ulift_fin (k : ℕ) :
+private theorem finite_of_ulift_fin (k : ℕ) :
     Finite (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
       Bundled.{w} Language.empty.Structure) :=
   inferInstanceAs (Finite (ULift.{w} (Fin k)))
 
 /-- In the empty language, the structure with `k` elements belongs to the class of finite
 structures with at most `m` elements when `k ≤ m`. -/
-theorem of_ulift_fin_mem_card_le {k m : ℕ} (h : k ≤ m) :
+private theorem of_ulift_fin_mem_card_le {k m : ℕ} (h : k ≤ m) :
     (@Bundled.of _ (ULift.{w} (Fin k)) Language.emptyStructure :
       Bundled.{w} Language.empty.Structure) ∈
       {M : Bundled.{w} Language.empty.Structure | Finite M ∧ Nat.card M ≤ m} :=

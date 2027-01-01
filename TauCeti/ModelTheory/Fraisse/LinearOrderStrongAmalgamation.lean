@@ -13,9 +13,9 @@ public import TauCeti.Order.Amalgam
 /-!
 # Strong amalgamation of linear orders
 
-Linear orders have strong amalgamation. The amalgam of two linear orders over a common base is the
-order-theoretic amalgam `TauCeti.linearOrderAmalgam`, viewed as a structure in the language of
-orders. The amalgam of finite linear orders is finite.
+Finite linear orders have strong amalgamation. The amalgam of two linear orders over a common
+base is the order-theoretic amalgam `TauCeti.linearOrderAmalgam`, viewed as a structure in the
+language of orders. The amalgam of finite linear orders is finite.
 
 ## Main definitions
 
