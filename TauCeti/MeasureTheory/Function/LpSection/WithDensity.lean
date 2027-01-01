@@ -98,6 +98,20 @@ def smulWithDensityEquiv (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
 variable (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯ˣ)
   (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖(g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x‖ ^ 2))
 
+omit [T2Space B] [CompactSpace B] [IsFiniteMeasure μ] [IsFiniteMeasure ν] [VectorBundle ℝ F E] in
+/-- The image of `f` under `TauCeti.LpSection.smulWithDensityEquiv` is `g f`, almost everywhere. -/
+theorem coeFn_smulWithDensityEquiv (f : LpSection ℂ F E 2 ν) :
+    ∀ᵐ x ∂μ, smulWithDensityEquiv g hν f x = (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x • f x :=
+  coeFn_aeSMulWithDensityEquiv _ _ hν f
+
+omit [T2Space B] [CompactSpace B] [IsFiniteMeasure μ] [IsFiniteMeasure ν] [VectorBundle ℝ F E] in
+/-- The image of `f` under the inverse of `TauCeti.LpSection.smulWithDensityEquiv` is `g⁻¹ f`,
+almost everywhere. -/
+theorem coeFn_smulWithDensityEquiv_symm (f : LpSection ℂ F E 2 μ) :
+    ∀ᵐ x ∂μ, (smulWithDensityEquiv g hν).symm f x =
+      ((g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x)⁻¹ • f x :=
+  coeFn_aeSMulWithDensityEquiv_symm _ _ hν f
+
 /-- On the class of a smooth section `u`, `TauCeti.LpSection.smulWithDensityEquiv` is the class of
 `g u`. -/
 @[simp]
@@ -107,7 +121,7 @@ theorem smulWithDensityEquiv_toLp (u : Cₛ^∞⟮I; F, E⟯) :
   have h : ⇑((g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) • u) = fun x ↦ (g : C^∞⟮I, B; 𝓘(ℝ, ℂ), ℂ⟯) x • u x :=
     funext (ContMDiffSection.smul_apply_of_normedAlgebra _ u)
   simp only [ContMDiffSection.toLp_apply, ofCompactlySupported_apply, h]
-  exact aeSMulWithDensityEquiv_mk _ _ hν _ _ _ _
+  exact aeSMulWithDensityEquiv_mk _ _ hν _ _
 
 /-- The inverse of `TauCeti.LpSection.smulWithDensityEquiv` is multiplication by `g⁻¹`: on the
 class of a smooth section `u`, it is the class of `g⁻¹ u`. -/

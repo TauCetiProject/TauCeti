@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Ergodic.MeasurePreserving
 public import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 public import TauCeti.Topology.VectorBundle.BundleMap.Homeomorph
 
@@ -70,13 +71,6 @@ variable {𝕜 M N P F F' F'' : Type*} [RCLike 𝕜]
   [∀ z, NormedSpace 𝕜 (E'' z)] [FiberBundle F'' E''] [VectorBundle 𝕜 F'' E'']
   [ContinuousFiberNorm F'' E'']
   {μ : Measure M} {ν : Measure N} {ρ : Measure P} {φ : M ≃ₜ N}
-
-omit [SecondCountableTopology M] [SecondCountableTopology N] in
-/-- The inverse of a measure-preserving homeomorphism is measure preserving. -/
-theorem _root_.MeasureTheory.MeasurePreserving.homeomorph_symm (hφ : MeasurePreserving φ μ ν) :
-    MeasurePreserving φ.symm ν μ :=
-  -- The coercions of `φ.toMeasurableEquiv` and of its inverse are `φ` and `φ.symm`.
-  MeasurePreserving.symm φ.toMeasurableEquiv hφ
 
 variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
@@ -176,7 +170,7 @@ isomorphism. -/
 theorem bundleIsoEquiv_symm :
     (bundleIsoEquiv p hφ A Φ hΦ).symm =
       bundleIsoEquiv p hφ.homeomorph_symm (fun y ↦ (bundleIsoFiber φ A y).symm) Φ.symm
-        (symm_apply_mk_eq_mk_bundleIsoFiber_symm hΦ) := by
+        (symm_apply_totalSpaceMk_eq_bundleIsoFiber_symm hΦ) := by
   -- Compare the inverses: both are transport along the maps `bundleIsoFiber φ A y`.
   refine LinearIsometryEquiv.symm_bijective.injective (DFunLike.coe_injective ?_)
   rw [LinearIsometryEquiv.symm_symm, coe_bundleIsoEquiv, coe_bundleIsoEquiv_symm]

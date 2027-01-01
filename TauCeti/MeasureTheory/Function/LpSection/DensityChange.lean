@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.LpSection.Basic
+public import TauCeti.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import TauCeti.MeasureTheory.Function.WeightL2Isometry
-import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The unitary change of density on `L²` sections
@@ -45,6 +45,8 @@ weight is `TauCeti.weightL2Isometry`.
 * `TauCeti.eLpNorm_norm_smul_eq_eLpNorm_withDensity`: the seminorm identity behind both.
 * `TauCeti.LpSection.coeFn_sqrtWithDensityEquiv`,
   `TauCeti.LpSection.coeFn_sqrtWithDensityEquiv_symm`: representatives of the images.
+* `TauCeti.LpSection.sqrtWithDensityEquiv_mk`, `TauCeti.LpSection.sqrtWithDensityEquiv_symm_mk`:
+  the values on classes of sections.
 * `TauCeti.integral_norm_sq_sqrt_smul`, `TauCeti.integral_inner_sqrt_smul`: the identities
   `∫ ‖√w s‖² dμ = ∫ ‖s‖² d(w μ)` and `∫ ⟪√w s, √w t⟫ dμ = ∫ ⟪s, t⟫ d(w μ)`.
 
@@ -64,22 +66,6 @@ open scoped ENNReal InnerProductSpace
 namespace TauCeti
 
 variable {𝕜 B F : Type*} [RCLike 𝕜] [MeasurableSpace B] {μ ν : Measure B}
-
-/-! ### Two mutually absolutely continuous measures -/
-
-/-- If `ν` has a density with respect to `μ`, then it is absolutely continuous with respect to
-`μ`. -/
-private theorem absolutelyContinuous_of_eq_withDensity {w : B → ℝ≥0∞} (hν : ν = μ.withDensity w) :
-    ν ≪ μ :=
-  hν ▸ withDensity_absolutelyContinuous μ w
-
-/-- If `ν = |g|² μ` for a measurable multiplier `g` which is nonzero almost everywhere, then `μ` is
-absolutely continuous with respect to `ν`. -/
-theorem absolutelyContinuous_of_eq_withDensity_norm_sq {g : B → 𝕜}
-    (hg : AEStronglyMeasurable g μ) (hg₀ : ∀ᵐ x ∂μ, g x ≠ 0)
-    (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2)) : μ ≪ ν :=
-  hν ▸ absolutelyContinuous_withDensity_ofReal (hg.norm.aemeasurable.pow_const 2)
-    (hg₀.mono fun _ hx ↦ pow_pos (norm_pos_iff.2 hx) 2)
 
 section Seminorm
 
@@ -121,6 +107,15 @@ theorem memLp_norm_smul_iff_withDensity (hg : AEStronglyMeasurable g μ) (s : �
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
     eLpNorm_norm_smul_eq_eLpNorm_withDensity hg s]
 
+/-- The norm of the section `g⁻¹ s` is square integrable for `|g|² μ` exactly when that of `s` is so
+for `μ`, if `g` is nonzero almost everywhere. -/
+theorem memLp_norm_inv_smul_iff_withDensity (hg : AEStronglyMeasurable g μ)
+    (hg₀ : ∀ᵐ x ∂μ, g x ≠ 0) (s : ∀ x, E x) :
+    MemLp (fun x ↦ ‖(g x)⁻¹ • s x‖) 2 (μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2)) ↔
+      MemLp (fun x ↦ ‖s x‖) 2 μ := by
+  rw [← memLp_norm_smul_iff_withDensity hg]
+  exact memLp_congr_ae <| hg₀.mono fun x hx ↦ by simp only [smul_inv_smul₀ hx]
+
 private theorem eLpNorm_smul_of_eq_withDensity (hg : AEStronglyMeasurable g μ)
     (hν : ν = μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2)) (s : ∀ x, E x) :
     eLpNorm (fun x ↦ ‖g x • s x‖) 2 μ = eLpNorm (fun x ↦ ‖s x‖) 2 ν := by
@@ -140,14 +135,6 @@ section Sections
 variable [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*}
   [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)]
   [FiberBundle F E] [VectorBundle 𝕜 F E]
-
-/-- For a density which is nonzero almost everywhere, a section is almost everywhere strongly
-measurable for the weighted measure exactly when it is for the reference measure. -/
-theorem aestronglyMeasurableSection_withDensity_iff {w : B → ℝ≥0∞} (hw : AEMeasurable w μ)
-    (hw₀ : ∀ᵐ x ∂μ, w x ≠ 0) {s : ∀ x, E x} :
-    AEStronglyMeasurableSection 𝕜 F (μ.withDensity w) s ↔ AEStronglyMeasurableSection 𝕜 F μ s :=
-  ⟨fun hs ↦ hs.mono_ac (withDensity_absolutelyContinuous' hw hw₀),
-    fun hs ↦ hs.mono_ac (withDensity_absolutelyContinuous μ w)⟩
 
 namespace LpSection
 
@@ -229,8 +216,8 @@ measurable multiplier `g : B → 𝕜` which is nonzero almost everywhere, and t
 multiplication by `g` is a linear isometric equivalence `L²(E, ν) ≃ₗᵢ[𝕜] L²(E, μ)`. Its inverse is
 multiplication by `g⁻¹`. The multiplier need not be bounded, nor bounded away from zero. -/
 def aeSMulWithDensityEquiv : LpSection 𝕜 F E 2 ν ≃ₗᵢ[𝕜] LpSection 𝕜 F E 2 μ :=
-  have hμν := absolutelyContinuous_of_eq_withDensity_norm_sq hg hg₀ hν
-  have hνμ := absolutelyContinuous_of_eq_withDensity hν
+  have hμν : μ ≪ ν := hν ▸ absolutelyContinuous_withDensity_norm_sq hg hg₀
+  have hνμ : ν ≪ μ := hν ▸ withDensity_absolutelyContinuous μ _
   have hg' : AEStronglyMeasurable (fun x ↦ (g x)⁻¹) ν := AEStronglyMeasurable.mono_ac hνμ hg.inv₀
   have h (s : ∀ x, E x) := eLpNorm_smul_of_eq_withDensity hg hν s
   have h' (s : ∀ x, E x) := eLpNorm_inv_smul_of_eq_withDensity hg hg₀ hν s
@@ -243,30 +230,48 @@ def aeSMulWithDensityEquiv : LpSection 𝕜 F E 2 ν ≃ₗᵢ[𝕜] LpSection �
 everywhere. -/
 theorem coeFn_aeSMulWithDensityEquiv (f : LpSection 𝕜 F E 2 ν) :
     ∀ᵐ x ∂μ, aeSMulWithDensityEquiv hg hg₀ hν f x = g x • f x :=
-  coeFn_smulₗᵢ hg (absolutelyContinuous_of_eq_withDensity_norm_sq hg hg₀ hν)
+  coeFn_smulₗᵢ hg (hν ▸ absolutelyContinuous_withDensity_norm_sq hg hg₀)
     (eLpNorm_smul_of_eq_withDensity hg hν) f
 
 /-- The image of `f` under the inverse of `TauCeti.LpSection.aeSMulWithDensityEquiv` is `g⁻¹ f`,
 almost everywhere for `μ`, and hence also for `ν`. -/
 theorem coeFn_aeSMulWithDensityEquiv_symm (f : LpSection 𝕜 F E 2 μ) :
     ∀ᵐ x ∂μ, (aeSMulWithDensityEquiv hg hg₀ hν).symm f x = (g x)⁻¹ • f x :=
+  have hμν : μ ≪ ν := hν ▸ absolutelyContinuous_withDensity_norm_sq hg hg₀
+  have hνμ : ν ≪ μ := hν ▸ withDensity_absolutelyContinuous μ _
   have h : ∀ᵐ x ∂ν, (aeSMulWithDensityEquiv hg hg₀ hν).symm f x = (g x)⁻¹ • f x :=
-    coeFn_smulₗᵢ (AEStronglyMeasurable.mono_ac (absolutelyContinuous_of_eq_withDensity hν) hg.inv₀)
-      (absolutelyContinuous_of_eq_withDensity hν) (eLpNorm_inv_smul_of_eq_withDensity hg hg₀ hν) f
-  h.filter_mono (absolutelyContinuous_of_eq_withDensity_norm_sq hg hg₀ hν).ae_le
+    coeFn_smulₗᵢ (AEStronglyMeasurable.mono_ac hνμ hg.inv₀) hνμ
+      (eLpNorm_inv_smul_of_eq_withDensity hg hg₀ hν) f
+  h.filter_mono hμν.ae_le
 
 /-- `TauCeti.LpSection.aeSMulWithDensityEquiv` sends the class of a section `s` to the class of
 `g s`. -/
+@[simp]
 theorem aeSMulWithDensityEquiv_mk {s : ∀ x, E x} (hs : AEStronglyMeasurableSection 𝕜 F ν s)
-    (hsp : MemLp (fun x ↦ ‖s x‖) 2 ν) (hs' : AEStronglyMeasurableSection 𝕜 F μ fun x ↦ g x • s x)
-    (hsp' : MemLp (fun x ↦ ‖g x • s x‖) 2 μ) :
-    aeSMulWithDensityEquiv hg hg₀ hν (mk s hs hsp) = mk (fun x ↦ g x • s x) hs' hsp' := by
+    (hsp : MemLp (fun x ↦ ‖s x‖) 2 ν) :
+    aeSMulWithDensityEquiv hg hg₀ hν (mk s hs hsp) =
+      mk (fun x ↦ g x • s x)
+        (.smul hg (hs.mono_ac (hν ▸ absolutelyContinuous_withDensity_norm_sq hg hg₀)))
+        ((memLp_norm_smul_iff_withDensity hg s).2 (hν ▸ hsp)) := by
+  have hμν : μ ≪ ν := hν ▸ absolutelyContinuous_withDensity_norm_sq hg hg₀
   refine (ext_iff _ _).2 ?_
   filter_upwards [coeFn_aeSMulWithDensityEquiv hg hg₀ hν (mk s hs hsp),
-    (coeFn_mk hs hsp).filter_mono
-      (absolutelyContinuous_of_eq_withDensity_norm_sq hg hg₀ hν).ae_le,
-    coeFn_mk hs' hsp'] with x h₁ h₂ h₃
+    (coeFn_mk hs hsp).filter_mono hμν.ae_le, coeFn_mk (.smul hg (hs.mono_ac hμν))
+      ((memLp_norm_smul_iff_withDensity hg s).2 (hν ▸ hsp))] with x h₁ h₂ h₃
   rw [h₁, h₂, h₃]
+
+/-- The inverse of `TauCeti.LpSection.aeSMulWithDensityEquiv` sends the class of a section `t` to
+the class of `g⁻¹ t`. -/
+@[simp]
+theorem aeSMulWithDensityEquiv_symm_mk {t : ∀ x, E x} (ht : AEStronglyMeasurableSection 𝕜 F μ t)
+    (htp : MemLp (fun x ↦ ‖t x‖) 2 μ) :
+    (aeSMulWithDensityEquiv hg hg₀ hν).symm (mk t ht htp) =
+      mk (fun x ↦ (g x)⁻¹ • t x)
+        (.smul (hg.inv₀.mono_ac (hν ▸ withDensity_absolutelyContinuous μ _))
+          (ht.mono_ac (hν ▸ withDensity_absolutelyContinuous μ _)))
+        (hν ▸ (memLp_norm_inv_smul_iff_withDensity hg hg₀ t).2 htp) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, aeSMulWithDensityEquiv_mk, mk_eq_mk_iff]
+  exact hg₀.mono fun x hx ↦ (smul_inv_smul₀ hx (t x)).symm
 
 end Multiplier
 
@@ -283,8 +288,9 @@ variable {w : B → ℝ≥0∞} (hw : AEMeasurable w μ) (hw₀ : ∀ᵐ x ∂μ
 
 variable (𝕜) in
 include hw in
-/-- The multiplier `√w` of a measurable density `w` is measurable. -/
-private theorem aestronglyMeasurable_sqrt_toReal :
+/-- The multiplier `√w` of an almost everywhere measurable density `w` is almost everywhere strongly
+measurable. -/
+theorem aestronglyMeasurable_sqrt_toReal :
     AEStronglyMeasurable (fun x ↦ ((√(w x).toReal : ℝ) : 𝕜)) μ :=
   RCLike.continuous_ofReal.comp_aestronglyMeasurable hw.ennreal_toReal.sqrt.aestronglyMeasurable
 
@@ -305,6 +311,33 @@ private theorem withDensity_eq_withDensity_norm_sq_sqrt :
   withDensity_congr_ae <| hw₁.mono fun x hx ↦ by
     simp only [RCLike.norm_ofReal, sq_abs, Real.sq_sqrt ENNReal.toReal_nonneg,
       ENNReal.ofReal_toReal hx]
+
+section Seminorm
+
+variable {E : B → Type*} [∀ x, SeminormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)]
+
+variable (𝕜) in
+include hw hw₁ in
+/-- The norm of the section `√w s` is square integrable for `μ` exactly when that of `s` is so for
+`w μ`. -/
+theorem memLp_norm_sqrt_smul_iff_withDensity (s : ∀ x, E x) :
+    MemLp (fun x ↦ ‖((√(w x).toReal : ℝ) : 𝕜) • s x‖) 2 μ ↔
+      MemLp (fun x ↦ ‖s x‖) 2 (μ.withDensity w) := by
+  rw [withDensity_eq_withDensity_norm_sq_sqrt 𝕜 hw₁,
+    memLp_norm_smul_iff_withDensity (aestronglyMeasurable_sqrt_toReal 𝕜 hw)]
+
+variable (𝕜) in
+include hw hw₀ hw₁ in
+/-- The norm of the section `(√w)⁻¹ s` is square integrable for `w μ` exactly when that of `s` is so
+for `μ`. -/
+theorem memLp_norm_inv_sqrt_smul_iff_withDensity (s : ∀ x, E x) :
+    MemLp (fun x ↦ ‖((√(w x).toReal : ℝ) : 𝕜)⁻¹ • s x‖) 2 (μ.withDensity w) ↔
+      MemLp (fun x ↦ ‖s x‖) 2 μ := by
+  rw [withDensity_eq_withDensity_norm_sq_sqrt 𝕜 hw₁,
+    memLp_norm_inv_smul_iff_withDensity (aestronglyMeasurable_sqrt_toReal 𝕜 hw)
+      (ae_sqrt_toReal_ne_zero 𝕜 hw₀ hw₁)]
+
+end Seminorm
 
 section Integral
 
@@ -364,14 +397,29 @@ theorem coeFn_sqrtWithDensityEquiv_symm (f : LpSection 𝕜 F E 2 μ) :
 
 /-- `TauCeti.LpSection.sqrtWithDensityEquiv` sends the class of a section `s` to the class of
 `√w s`. -/
+@[simp]
 theorem sqrtWithDensityEquiv_mk {s : ∀ x, E x}
     (hs : AEStronglyMeasurableSection 𝕜 F (μ.withDensity w) s)
-    (hsp : MemLp (fun x ↦ ‖s x‖) 2 (μ.withDensity w))
-    (hs' : AEStronglyMeasurableSection 𝕜 F μ fun x ↦ ((√(w x).toReal : ℝ) : 𝕜) • s x)
-    (hsp' : MemLp (fun x ↦ ‖((√(w x).toReal : ℝ) : 𝕜) • s x‖) 2 μ) :
+    (hsp : MemLp (fun x ↦ ‖s x‖) 2 (μ.withDensity w)) :
     sqrtWithDensityEquiv hw hw₀ hw₁ (mk s hs hsp) =
-      mk (fun x ↦ ((√(w x).toReal : ℝ) : 𝕜) • s x) hs' hsp' :=
-  aeSMulWithDensityEquiv_mk _ _ _ hs hsp hs' hsp'
+      mk (fun x ↦ ((√(w x).toReal : ℝ) : 𝕜) • s x)
+        (.smul (aestronglyMeasurable_sqrt_toReal 𝕜 hw)
+          ((aestronglyMeasurableSection_withDensity_iff hw hw₀).1 hs))
+        ((memLp_norm_sqrt_smul_iff_withDensity 𝕜 hw hw₁ s).2 hsp) :=
+  aeSMulWithDensityEquiv_mk _ _ _ hs hsp
+
+/-- The inverse of `TauCeti.LpSection.sqrtWithDensityEquiv` sends the class of a section `t` to the
+class of `(√w)⁻¹ t`. -/
+@[simp]
+theorem sqrtWithDensityEquiv_symm_mk {t : ∀ x, E x} (ht : AEStronglyMeasurableSection 𝕜 F μ t)
+    (htp : MemLp (fun x ↦ ‖t x‖) 2 μ) :
+    (sqrtWithDensityEquiv hw hw₀ hw₁).symm (mk t ht htp) =
+      mk (fun x ↦ ((√(w x).toReal : ℝ) : 𝕜)⁻¹ • t x)
+        (.smul ((aestronglyMeasurable_sqrt_toReal 𝕜 hw).inv₀.mono_ac
+            (withDensity_absolutelyContinuous μ w))
+          ((aestronglyMeasurableSection_withDensity_iff hw hw₀).2 ht))
+        ((memLp_norm_inv_sqrt_smul_iff_withDensity 𝕜 hw hw₀ hw₁ t).2 htp) :=
+  aeSMulWithDensityEquiv_symm_mk _ _ _ ht htp
 
 end LpSection
 

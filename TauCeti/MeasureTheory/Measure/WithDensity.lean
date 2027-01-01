@@ -105,6 +105,8 @@ requiring the reference measure itself to be sigma-finite.
   everywhere measurable, is the sum of the weighted measures.
 * `MeasureTheory.absolutelyContinuous_withDensity_ofReal`: a measure is absolutely continuous with
   respect to itself weighted by an almost-everywhere positive real density.
+* `MeasureTheory.absolutelyContinuous_withDensity_norm_sq`: the same for the squared norm of an
+  almost-everywhere nonzero function.
 * `MeasureTheory.absolutelyContinuous_withDensity_coe`: the same for an almost-everywhere positive
   density in `ℝ≥0`.
 * `MeasureTheory.ae_of_forall_lintegral_ne_top_ae_restrict`: weighted σ-finite localization
@@ -592,6 +594,14 @@ theorem absolutelyContinuous_withDensity_ofReal {α : Type*} [MeasurableSpace α
     {w : α → ℝ} (hwm : AEMeasurable w μ) (hwpos : ∀ᵐ x ∂μ, 0 < w x) :
     μ ≪ μ.withDensity fun x => ENNReal.ofReal (w x) :=
   withDensity_absolutelyContinuous' hwm.ennreal_ofReal (by simpa using hwpos)
+
+/-- A measure is absolutely continuous with respect to itself weighted by the squared norm of an
+almost everywhere nonzero function. -/
+theorem absolutelyContinuous_withDensity_norm_sq {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] {g : α → E} (hg : AEStronglyMeasurable g μ) (hg₀ : ∀ᵐ x ∂μ, g x ≠ 0) :
+    μ ≪ μ.withDensity fun x ↦ ENNReal.ofReal (‖g x‖ ^ 2) :=
+  absolutelyContinuous_withDensity_ofReal (hg.norm.aemeasurable.pow_const 2)
+    (hg₀.mono fun _ hx ↦ pow_pos (norm_pos_iff.2 hx) 2)
 
 /-- A measure is absolutely continuous with respect to itself weighted by an almost everywhere
 positive density in `ℝ≥0`. -/

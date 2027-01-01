@@ -24,6 +24,8 @@ import Mathlib.Order.SuccPred.IntervalSucc
   `MeasureTheory.MeasurePreserving.symm_restrict_of_preimage_eq` — a measure-preserving map, and
   the inverse of a measure-preserving measurable equivalence, preserve the measures restricted to
   `t = f ⁻¹' s` and `s`.
+* `MeasureTheory.MeasurePreserving.homeomorph_symm` — the inverse of a measure-preserving
+  homeomorphism is measure preserving.
 * `MeasureTheory.MeasurePreserving.isFiniteMeasure` — a finite source measure makes the target of
   a measure-preserving map finite.
 * `MeasureTheory.MeasurePreserving.neZero` — the source of a measure-preserving map onto a nonzero
@@ -79,6 +81,12 @@ measure-preserving between the restrictions of the measures to `s` and to `t`. -
 theorem symm_restrict_of_preimage_eq (e : α ≃ᵐ β) (he : MeasurePreserving e μ ν) {s : Set β}
     {t : Set α} (hts : t = e ⁻¹' s) : MeasurePreserving e.symm (ν.restrict s) (μ.restrict t) :=
   (hts ▸ he.restrict_preimage_emb e.measurableEmbedding s).symm e
+
+/-- The inverse of a measure-preserving homeomorphism is measure preserving. -/
+theorem homeomorph_symm [TopologicalSpace α] [BorelSpace α] [TopologicalSpace β] [BorelSpace β]
+    {φ : α ≃ₜ β} (hφ : MeasurePreserving φ μ ν) : MeasurePreserving φ.symm ν μ :=
+  -- The coercions of `φ.toMeasurableEquiv` and of its inverse are `φ` and `φ.symm`.
+  hφ.symm φ.toMeasurableEquiv
 
 /-- A finite source measure makes the target of a measure-preserving map finite. -/
 theorem isFiniteMeasure [IsFiniteMeasure μ] (hf : MeasurePreserving f μ ν) : IsFiniteMeasure ν :=

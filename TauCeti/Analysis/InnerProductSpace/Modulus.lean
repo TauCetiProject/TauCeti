@@ -49,6 +49,7 @@ No finite dimension is assumed. For linear maps between finite-dimensional space
 * `ContinuousLinearMap.eq_modulus_iff`: the modulus is the unique positive square root of
   `T† T`; in particular `ContinuousLinearMap.IsPositive.modulus_eq`: a positive operator is its
   own modulus.
+* `ContinuousLinearMap.modulus_eq_smul_one`: if `T† T = c ^ 2` with `0 ≤ c`, then `|T| = c`.
 * `ContinuousLinearMap.isPositive_iff_exists_eq_adjoint_comp_self`: an operator is positive exactly
   when it is a Gram operator `S† S`.
 * `ContinuousLinearMap.norm_modulus_apply`: `‖|T| x‖ = ‖T x‖`; consequently
@@ -166,6 +167,13 @@ theorem adjoint_modulus (T : E →L[𝕜] F) : T.modulus† = T.modulus :=
 /-- A positive operator is its own modulus. -/
 theorem IsPositive.modulus_eq {T : E →L[𝕜] E} (hT : T.IsPositive) : T.modulus = T :=
   (eq_modulus_iff.2 ⟨hT, by rw [hT.isSelfAdjoint.adjoint_eq]⟩).symm
+
+/-- If the source Gram operator of `T` is multiplication by `c ^ 2`, with `0 ≤ c`, then the modulus
+of `T` is multiplication by `c`. -/
+theorem modulus_eq_smul_one {T : E →L[𝕜] F} {c : ℝ} (hc : 0 ≤ c)
+    (h : T† ∘L T = ((c ^ 2 : ℝ) : 𝕜) • 1) : T.modulus = (c : 𝕜) • 1 := by
+  refine (eq_modulus_iff.2 ⟨isPositive_one.smul_of_nonneg (RCLike.ofReal_nonneg.2 hc), ?_⟩).symm
+  rw [h, ← mul_def, smul_mul_smul_comm, one_mul, ← RCLike.ofReal_mul, sq]
 
 /-- The modulus of the modulus is the modulus. -/
 @[simp]

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.BundleIso
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.BundleIso
 public import TauCeti.MeasureTheory.Function.LpSection.BundleIso.Basic
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 
@@ -56,10 +56,13 @@ theorem bundleIsoEquiv_ofCompactlySupported (hφμ : MeasurePreserving φ μ ν)
     (hφ : ContMDiff J I n φ.symm) (hΦn : ContMDiff (I.prod 𝓘(ℝ, F)) (J.prod 𝓘(ℝ, F')) n Φ)
     (hΦ : ∀ x v, Φ ⟨x, v⟩ = ⟨φ x, A x v⟩) (s : ContMDiffSection.compactlySupported I F n E) :
     bundleIsoEquiv p hφμ A Φ hΦ (ofCompactlySupported 𝕜 I p μ s) =
-      ofCompactlySupported 𝕜 J p ν ⟨ContMDiffSection.mapBundleIso hφ hΦn hΦ s.val,
+      ofCompactlySupported 𝕜 J p ν ⟨ContMDiffSection.mapBundleIso
+          (A := fun x ↦ (A x).toContinuousLinearEquiv) hφ hΦn hΦ s.val,
         ContMDiffSection.mapBundleIso_mem_compactlySupported hφ hΦn hΦ s.property⟩ := by
   rw [ofCompactlySupported_apply, ofCompactlySupported_apply, bundleIsoEquiv_mk]
   exact mk_eq_mk_iff.2 <| .of_forall fun y ↦
-    (ContMDiffSection.mapBundleIso_apply hφ hΦn hΦ s.val y).symm
+    (bundleIsoFiber_apply φ A y (s.val (φ.symm y))).trans
+      (ContMDiffSection.mapBundleIso_apply (A := fun x ↦ (A x).toContinuousLinearEquiv)
+        hφ hΦn hΦ s.val y).symm
 
 end TauCeti.LpSection

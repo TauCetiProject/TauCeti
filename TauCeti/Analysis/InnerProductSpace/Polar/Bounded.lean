@@ -54,7 +54,9 @@ on `T`.
   `ContinuousLinearMap.polarFactor_comp_adjoint_polarFactor_of_denseRange`: `U` is an isometry
   when `T` is injective, and a coisometry when `T` has dense range.
 * `ContinuousLinearMap.eq_polarFactor_iff`, `ContinuousLinearMap.eq_polarIsometryEquiv_iff`:
-  uniqueness of the polar factor and of the associated isometry equivalence.
+  uniqueness of the polar factor and of the associated isometry equivalence;
+  `ContinuousLinearMap.eq_polarIsometryEquiv_symm_iff`: the inverse of the latter is the only
+  isometry equivalence `e` for which `e T` is positive.
 * `ContinuousLinearMap.polarFactor_unitary_conj`,
   `ContinuousLinearMap.commute_polarFactor_of_mem_unitary`: unitary conjugation and commutation for
   the polar factor of an endomorphism.
@@ -404,6 +406,28 @@ theorem adjoint_polarFactor_apply_apply (x : E) : (T.polarFactor†) (T x) = T.m
 @[simp]
 theorem adjoint_polarFactor_comp : T.polarFactor† ∘L T = T.modulus :=
   ext T.adjoint_polarFactor_apply_apply
+
+/-- **Uniqueness of the inverse polar isometry.** For an injective operator `T` with dense range,
+the inverse of its polar isometry equivalence is the only linear isometric equivalence `e` for
+which `e T` is a positive operator. -/
+theorem eq_polarIsometryEquiv_symm_iff (hi : Function.Injective T) (hd : DenseRange T)
+    {e : F ≃ₗᵢ[𝕜] E} :
+    e = (T.polarIsometryEquiv hi hd).symm ↔ ((e : F →L[𝕜] E) ∘L T).IsPositive := by
+  constructor
+  · rintro rfl
+    rw [polarIsometryEquiv_symm_toContinuousLinearMap, adjoint_polarFactor_comp]
+    exact T.isPositive_modulus
+  · intro he
+    -- `e T` is a positive square root of `T† T`, hence the modulus of `T`.
+    have h : (e : F →L[𝕜] E) ∘L T = T.modulus := by
+      have hn := (adjoint_comp_self_eq_adjoint_comp_self_iff
+        (A := (e : F →L[𝕜] E) ∘L T) (T := T)).2 fun x ↦ e.norm_map (T x)
+      rw [he.isSelfAdjoint.adjoint_eq] at hn
+      exact eq_modulus_iff.2 ⟨he, hn⟩
+    have hs : e.symm = T.polarIsometryEquiv hi hd := (T.eq_polarIsometryEquiv_iff hi hd).2 <| by
+      rw [← h]
+      exact ext fun x ↦ e.symm_apply_apply (T x)
+    rw [← hs, LinearIsometryEquiv.symm_symm]
 
 /-- The adjoint of the polar decomposition: `|T| U† = T†`. -/
 @[simp]

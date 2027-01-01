@@ -29,6 +29,8 @@ homeomorphism `Φ` of the total spaces. In that case both `TauCeti.bundleIsoFibe
 
 ## Main results
 
+* `TauCeti.bundleIsoFiber_apply`, `TauCeti.bundleIsoFiber_symm_apply`: the values of
+  `TauCeti.bundleIsoFiber` and of its inverse.
 * `TauCeti.isContinuousBundleMap_bundleIsoFiber`,
   `TauCeti.isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph`: continuity in charts of
   the fibre maps of a bundle isomorphism and of their inverses.
@@ -72,11 +74,25 @@ theorem bundleIsoFiber_apply_symm_section (t : ∀ y, E' y) (y : N) :
     bundleIsoFiber φ A y ((A (φ.symm y)).symm (t (φ (φ.symm y)))) = t y := by
   rw [bundleIsoFiber_apply, LinearIsometryEquiv.apply_symm_apply, fiberCast_apply_section]
 
+/-- The inverse of `TauCeti.bundleIsoFiber φ A y` is the identification of the fibre over `y` with
+the fibre over `φ (φ⁻¹ y)`, followed by the inverse of `A (φ⁻¹ y)`. -/
+theorem bundleIsoFiber_symm_apply (y : N) (w : E' y) :
+    (bundleIsoFiber φ A y).symm w =
+      (A (φ.symm y)).symm (fiberCast (R := 𝕜) (φ.apply_symm_apply y).symm w) := by
+  rw [bundleIsoFiber, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
+    fiberCastₗᵢ_symm, coe_fiberCastₗᵢ]
+
+/-- The inverse of `TauCeti.bundleIsoFiber φ A y` sends the value at `y` of a section `t` of `E'` to
+the value at `φ⁻¹ y` of the section `x ↦ (A x)⁻¹ (t (φ x))`. -/
+theorem bundleIsoFiber_symm_apply_section (t : ∀ y, E' y) (y : N) :
+    (bundleIsoFiber φ A y).symm (t y) = (A (φ.symm y)).symm (t (φ (φ.symm y))) := by
+  rw [bundleIsoFiber_symm_apply, fiberCast_apply_section]
+
 variable {φ A}
 
 /-- If the maps `A x` are the restrictions to the fibres of a map `Φ` of total spaces, then so are
 the maps `TauCeti.bundleIsoFiber φ A y`. -/
-theorem apply_mk_eq_mk_bundleIsoFiber {Φ : TotalSpace F E → TotalSpace F' E'}
+theorem apply_totalSpaceMk_eq_bundleIsoFiber {Φ : TotalSpace F E → TotalSpace F' E'}
     (hΦ : ∀ x v, Φ ⟨x, v⟩ = ⟨φ x, A x v⟩) (y : N) (v : E (φ.symm y)) :
     Φ ⟨φ.symm y, v⟩ = ⟨y, bundleIsoFiber φ A y v⟩ := by
   rw [hΦ, bundleIsoFiber_apply]
@@ -91,16 +107,16 @@ include hΦ
 
 /-- If the maps `A x` are the restrictions to the fibres of a homeomorphism `Φ` of total spaces,
 then their inverses are the restrictions of the inverse of `Φ`. -/
-theorem symm_apply_mk_eq_mk_symm (x : M) (w : E' (φ x)) :
+theorem symm_apply_totalSpaceMk_eq_linearIsometryEquiv_symm (x : M) (w : E' (φ x)) :
     Φ.symm ⟨φ x, w⟩ = ⟨x, (A x).symm w⟩ :=
   Φ.symm_apply_eq.2 <| by rw [hΦ, LinearIsometryEquiv.apply_symm_apply]
 
 /-- If the maps `A x` are the restrictions to the fibres of a homeomorphism `Φ` of total spaces,
 then the inverse of `Φ` restricts to the inverses of the maps `TauCeti.bundleIsoFiber φ A y`. -/
-theorem symm_apply_mk_eq_mk_bundleIsoFiber_symm (y : N) (w : E' y) :
+theorem symm_apply_totalSpaceMk_eq_bundleIsoFiber_symm (y : N) (w : E' y) :
     Φ.symm ⟨y, w⟩ = ⟨φ.symm y, (bundleIsoFiber φ A y).symm w⟩ :=
   Φ.symm_apply_eq.2 <| by
-    rw [apply_mk_eq_mk_bundleIsoFiber hΦ, LinearIsometryEquiv.apply_symm_apply]
+    rw [apply_totalSpaceMk_eq_bundleIsoFiber hΦ, LinearIsometryEquiv.apply_symm_apply]
 
 variable [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   [FiberBundle F E] [VectorBundle 𝕜 F E] [FiberBundle F' E'] [VectorBundle 𝕜 F' E']
@@ -111,14 +127,15 @@ theorem isContinuousBundleMap_bundleIsoFiber :
     IsContinuousBundleMap 𝕜 F F' φ.symm
       fun y ↦ (bundleIsoFiber φ A y).toLinearIsometry.toContinuousLinearMap :=
   isContinuousBundleMap_of_continuous φ.symm.continuous Φ.continuous
-    (apply_mk_eq_mk_bundleIsoFiber hΦ)
+    (apply_totalSpaceMk_eq_bundleIsoFiber hΦ)
 
 /-- The inverses of the fibre maps of an isometric bundle isomorphism covering `φ` are a bundle map
 covering `φ` which is continuous in charts. -/
 theorem isContinuousBundleMap_linearIsometryEquiv_symm_of_homeomorph :
     IsContinuousBundleMap 𝕜 F' F φ
       fun x ↦ (A x).symm.toLinearIsometry.toContinuousLinearMap :=
-  isContinuousBundleMap_of_continuous φ.continuous Φ.symm.continuous (symm_apply_mk_eq_mk_symm hΦ)
+  isContinuousBundleMap_of_continuous φ.continuous Φ.symm.continuous
+    (symm_apply_totalSpaceMk_eq_linearIsometryEquiv_symm hΦ)
 
 end Homeomorph
 

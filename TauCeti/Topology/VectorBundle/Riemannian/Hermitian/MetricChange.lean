@@ -114,28 +114,8 @@ theorem metricChangeUnitary_symm_modulus_apply (v : E x) :
 `U : E' x ≃ₗᵢ[𝕜] E x` such that `U ∘ G x` is a positive operator. -/
 theorem eq_metricChangeUnitary_iff {U : E' x ≃ₗᵢ[𝕜] E x} :
     U = metricChangeUnitary G x ↔
-      ((U : E' x →L[𝕜] E x) ∘L (G x : E x →L[𝕜] E' x)).IsPositive := by
-  constructor
-  · rintro rfl
-    have h : (metricChangeUnitary G x : E' x →L[𝕜] E x) ∘L (G x : E x →L[𝕜] E' x) =
-        (G x : E x →L[𝕜] E' x).modulus :=
-      ContinuousLinearMap.ext fun v ↦ metricChangeUnitary_apply_apply G x v
-    rw [h]
-    exact ContinuousLinearMap.isPositive_modulus _
-  · intro hU
-    -- `U ∘ G x` is a positive square root of the Gram operator of `G x`.
-    have h : (U : E' x →L[𝕜] E x) ∘L (G x : E x →L[𝕜] E' x) =
-        (G x : E x →L[𝕜] E' x).modulus := by
-      have hn := (ContinuousLinearMap.adjoint_comp_self_eq_adjoint_comp_self_iff
-        (A := (U : E' x →L[𝕜] E x) ∘L (G x : E x →L[𝕜] E' x))
-        (T := (G x : E x →L[𝕜] E' x))).2 fun v ↦ U.norm_map (G x v)
-      rw [hU.isSelfAdjoint.adjoint_eq] at hn
-      exact ContinuousLinearMap.eq_modulus_iff.2 ⟨hU, hn⟩
-    refine LinearIsometryEquiv.ext fun w ↦ ?_
-    have hw := DFunLike.congr_fun h ((G x).symm w)
-    rw [ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
-      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply] at hw
-    rw [hw, metricChangeUnitary_apply]
+      ((U : E' x →L[𝕜] E x) ∘L (G x : E x →L[𝕜] E' x)).IsPositive :=
+  (G x : E x →L[𝕜] E' x).eq_polarIsometryEquiv_symm_iff _ _
 
 end Fiber
 
@@ -244,13 +224,10 @@ theorem modulus_metricChange_eq_smul_one {b : B} {c : ℝ} (hc : 0 ≤ c)
     (hgh : ∀ u v : E b, h.inner b u v = c ^ 2 * g.inner b u v) :
     (metricChange g h b : WithFiberMetric g b →L[ℝ] WithFiberMetric h b).modulus =
       c • (1 : WithFiberMetric g b →L[ℝ] WithFiberMetric g b) := by
-  refine (ContinuousLinearMap.eq_modulus_iff.2
-    ⟨ContinuousLinearMap.isPositive_one.smul_of_nonneg hc,
-      ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ ?_⟩).symm
-  rw [inner_adjoint_comp_metricChange, hgh u v, ← inner_eq g b u v]
-  simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply, _root_.one_apply_eq_self,
-    real_inner_smul_left]
-  ring
+  refine ContinuousLinearMap.modulus_eq_smul_one (𝕜 := ℝ) hc
+    (ContinuousLinearMap.ext fun u ↦ ext_inner_right ℝ fun v ↦ ?_)
+  rw [inner_adjoint_comp_metricChange, hgh u v, ← inner_eq g b u v, _root_.smul_apply,
+    _root_.one_apply_eq_self, real_inner_smul_left, RCLike.ofReal_real_eq_id, id_eq]
 
 end WithFiberMetric
 
