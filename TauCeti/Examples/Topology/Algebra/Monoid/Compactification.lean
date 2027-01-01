@@ -40,13 +40,13 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Comp
 
 /-- A compact Hausdorff group is its own compactification. -/
 example : G ≃ₜ* (⊤ : StarSubalgebra ℂ (G →ᵇ ℂ)).Compactification :=
-  compactificationMulEquiv injective_toCompactification_top
+  compactificationContinuousMulEquiv injective_toCompactification_top
 
 /-- Every continuous function on a compact Hausdorff group is almost periodic. -/
 example (f : G →ᵇ ℂ) :
     TotallyBounded (Set.range fun a ↦ f.compContinuous (ContinuousMap.mulLeft a)) := by
   let e : G ≃ₜ* (⊤ : StarSubalgebra ℂ (G →ᵇ ℂ)).Compactification :=
-    compactificationMulEquiv injective_toCompactification_top
+    compactificationContinuousMulEquiv injective_toCompactification_top
   have : ContinuousMul (⊤ : StarSubalgebra ℂ (G →ᵇ ℂ)).Compactification :=
     e.symm.toHomeomorph.isInducing.continuousMul e.symm
   exact Compactification.continuousMul_iff_totallyBounded.1 this f StarSubalgebra.mem_top

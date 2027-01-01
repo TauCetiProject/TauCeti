@@ -246,15 +246,15 @@ its points: the canonical homomorphism is an isomorphism of topological semigrou
 @[to_additive /-- A compact additive semigroup is its own compactification, for every `m`-admissible
 algebra that separates its points: the canonical homomorphism is an isomorphism of topological
 additive semigroups. -/]
-def compactificationMulEquiv [A.IsMAdmissible] [CompactSpace M]
+def compactificationContinuousMulEquiv [A.IsMAdmissible] [CompactSpace M]
     (hA : Injective A.toCompactification) : M ≃ₜ* A.Compactification where
   __ := (isHomeomorph_toCompactification hA).homeomorph
   map_mul' := Compactification.toCompactification_mul
 
 @[to_additive (attr := simp)]
-theorem coe_compactificationMulEquiv [A.IsMAdmissible] [CompactSpace M]
+theorem coe_compactificationContinuousMulEquiv [A.IsMAdmissible] [CompactSpace M]
     (hA : Injective A.toCompactification) :
-    ⇑(compactificationMulEquiv hA) = A.toCompactification :=
+    ⇑(compactificationContinuousMulEquiv hA) = A.toCompactification :=
   (rfl)
 
 variable {A} in
