@@ -179,13 +179,14 @@ section ChangeOfVariables
 /-- The statement of `Subalgebra.exists_isLocalHomeomorph_conj_prod`, which depends on the
 topologies of `K` and `A`. -/
 private def ConjProdFormula {K A : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-    [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A] [TopologicalSpace A] [MeasurableSpace Aˣ]
-    {E : Subalgebra K A} (P : A →ₗ[K] E) (g : A) (μ : Measure (Aˣ × E.toSubmonoid.units)) : Prop :=
+    [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A] [TopologicalSpace A]
+    {E : Subalgebra K A} (P : A →ₗ[K] E) (g : A) : Prop :=
   ∃ Θ : {p : Aˣ × E.toSubmonoid.units | IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0} →
       Aˣ × E.toSubmonoid.units,
     (∀ p, (Θ p).1 = p.val.1⁻¹ * p.val.2 * p.val.1 ∧
       ((Θ p).2 : Aˣ).val = P (p.val.1 * g)) ∧ IsLocalHomeomorph Θ ∧
-    ∀ G : Aˣ × E.toSubmonoid.units → ℝ≥0∞, Measurable G →
+    ∀ [MeasurableSpace Aˣ] [BorelSpace Aˣ] (μ : Measure (Aˣ × E.toSubmonoid.units))
+      [μ.IsHaarMeasure] (G : Aˣ × E.toSubmonoid.units → ℝ≥0∞), Measurable G →
       ∫⁻ p in {p : Aˣ × E.toSubmonoid.units |
           IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0},
         (normalizedAbsoluteValue K (E.weylDiscriminant p.2) : ℝ≥0) * G p ∂μ =
@@ -250,13 +251,10 @@ private theorem normalizedAbsoluteValue_det_conjProjDeriv {P : A →ₗ[K] E}
   simp only [map_mul, NNRat.cast_mul]
   exact (pow_left_inj₀ zero_le zero_le two_ne_zero).1 h'
 
-variable [MeasurableSpace Aˣ] [BorelSpace Aˣ]
-
 /-- The statement of `Subalgebra.exists_isLocalHomeomorph_conj_prod` for an algebra with an
 ultrametric norm. -/
 private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
-    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A)
-    (μ : Measure (Aˣ × E.toSubmonoid.units)) [μ.IsHaarMeasure] : ConjProdFormula P g μ := by
+    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) : ConjProdFormula P g := by
   classical
   have := isModuleTopologyOfFiniteDimensional (𝕜 := K) (E := A)
   have : ProperSpace A := FiniteDimensional.proper K A
@@ -293,13 +291,14 @@ private theorem conjProdFormula_of_normed {P : A →ₗ[K] E}
   have hΘθ (p : U) : unitsProdHom E (Θ p) = θ (unitsProdHom E p) := by
     rw [hΘ, unitsProdHom_apply]
     simp only [θ, Ring.inverse_unit]
-  have hδ : Measurable fun p : Aˣ × E.toSubmonoid.units ↦
-      (normalizedAbsoluteValue K (E.weylDiscriminant p.2) : ℝ≥0) :=
-    (E.continuous_normalizedAbsoluteValue_weylDiscriminant.comp continuous_snd).measurable
   refine ⟨Θ, fun p ↦ ⟨rfl, hτ p⟩,
     (isOpenEmbedding_unitsProdHom.comp hU.isOpenEmbedding_subtypeVal
       ).isLocalHomeomorph_of_hasStrictFDerivAt isOpenEmbedding_unitsProdHom hΘθ
-        fun p ↦ hθ p p.property, fun G hG ↦ ?_⟩
+        fun p ↦ hθ p p.property, ?_⟩
+  intro _ _ μ _ G hG
+  have hδ : Measurable fun p : Aˣ × E.toSubmonoid.units ↦
+      (normalizedAbsoluteValue K (E.weylDiscriminant p.2) : ℝ≥0) :=
+    (E.continuous_normalizedAbsoluteValue_weylDiscriminant.comp continuous_snd).measurable
   refine setLIntegral_mul_eq_lintegral_tsum_fiber_of_hasStrictFDerivAt
     isOpenEmbedding_unitsProdHom μ hU hΘθ hθ hδ (fun p ↦ ?_) hG
   have h := normalizedAbsoluteValue_det_conjProjDeriv hPl p.property.1 p.val.2
@@ -315,10 +314,9 @@ open scoped Matrix.Norms.Elementwise in
 topology of `A` is that of the largest matrix entry in the regular representation. -/
 private theorem conjProdFormula_of_normedField {K A : Type*} [NontriviallyNormedField K]
     [IsUltrametricDist K] [ValuativeRel K] [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A]
-    [FiniteDimensional K A] [tA : TopologicalSpace A] [IsModuleTopology K A] [MeasurableSpace Aˣ]
-    [BorelSpace Aˣ] {E : Subalgebra K A} [IsMulCommutative E] {P : A →ₗ[K] E}
-    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A)
-    (μ : Measure (Aˣ × E.toSubmonoid.units)) [μ.IsHaarMeasure] : ConjProdFormula P g μ := by
+    [FiniteDimensional K A] [tA : TopologicalSpace A] [IsModuleTopology K A]
+    {E : Subalgebra K A} [IsMulCommutative E] {P : A →ₗ[K] E}
+    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) : ConjProdFormula P g := by
   let b := Module.finBasis K A
   let _ : NormedRing (Matrix (Fin (Module.finrank K A)) (Fin (Module.finrank K A)) K) :=
     Matrix.elementwiseNormedRing
@@ -339,14 +337,13 @@ private theorem conjProdFormula_of_normedField {K A : Type*} [NontriviallyNormed
     fun x y ↦ (congrArg norm (map_add (Algebra.leftMulMatrix b) x y)).trans_le
       (IsUltrametricDist.norm_add_le_max _ _)
   have : CompleteSpace A := FiniteDimensional.completeSpace K A
-  exact conjProdFormula_of_normed hPl g μ
+  exact conjProdFormula_of_normed hPl g
 
 section Topological
 
 variable {K A : Type*} [Field K] [ValuativeRel K] [tK : TopologicalSpace K]
   [IsNonarchimedeanLocalField K] [Ring A] [Algebra K A] [FiniteDimensional K A]
-  [TopologicalSpace A] [IsModuleTopology K A] [MeasurableSpace Aˣ] [BorelSpace Aˣ]
-  {E : Subalgebra K A} [IsMulCommutative E]
+  [TopologicalSpace A] [IsModuleTopology K A] {E : Subalgebra K A} [IsMulCommutative E]
 
 /-- **The Weyl integration formula near a point.** Let `P : A → E` be a map that is linear over
 `E` from the left, for instance the projection of `Subalgebra.exists_bimodule_projection`. On the
@@ -354,24 +351,24 @@ open set of the `(x, t)` in `Aˣ × T` for which `P (x g)` is a unit and `D(t) �
 `(x, t) ↦ (x⁻¹ t x, P (x g))` to `Aˣ × T` is a local homeomorphism, and its Jacobian for the Haar
 measures is `|D(t)|`. -/
 theorem exists_isLocalHomeomorph_conj_prod {P : A →ₗ[K] E}
-    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A)
-    (μ : Measure (Aˣ × E.toSubmonoid.units)) [μ.IsHaarMeasure] :
+    (hPl : ∀ (e : E) (a : A), P (e * a) = e * P a) (g : A) :
     ∃ Θ : {p : Aˣ × E.toSubmonoid.units | IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0} →
         Aˣ × E.toSubmonoid.units,
       (∀ p, (Θ p).1 = p.val.1⁻¹ * p.val.2 * p.val.1 ∧
         ((Θ p).2 : Aˣ).val = P (p.val.1 * g)) ∧ IsLocalHomeomorph Θ ∧
-      ∀ G : Aˣ × E.toSubmonoid.units → ℝ≥0∞, Measurable G →
+      ∀ [MeasurableSpace Aˣ] [BorelSpace Aˣ] (μ : Measure (Aˣ × E.toSubmonoid.units))
+        [μ.IsHaarMeasure] (G : Aˣ × E.toSubmonoid.units → ℝ≥0∞), Measurable G →
         ∫⁻ p in {p : Aˣ × E.toSubmonoid.units |
             IsUnit (P (p.1 * g)) ∧ E.weylDiscriminant p.2 ≠ 0},
           (normalizedAbsoluteValue K (E.weylDiscriminant p.2) : ℝ≥0) * G p ∂μ =
         ∫⁻ q, ∑' p : Θ ⁻¹' {q}, G p ∂μ := by
   -- The topology of `K` is that of its normalized absolute value.
   have key (t : TopologicalSpace K) (_ : IsNonarchimedeanLocalField K) (_ : IsModuleTopology K A)
-      (ht : t = @normalizedNormedFieldTopology K _ _ tK _) : ConjProdFormula P g μ := by
+      (ht : t = @normalizedNormedFieldTopology K _ _ tK _) : ConjProdFormula P g := by
     subst ht
     let _ := @normalizedNontriviallyNormedField K _ _ tK _
     have : IsUltrametricDist K := @normalizedNormedField_isUltrametricDist K _ _ tK _
-    exact conjProdFormula_of_normedField hPl g μ
+    exact conjProdFormula_of_normedField hPl g
   exact key tK inferInstance inferInstance (normalizedNormedField_topology_eq K).symm
 
 end Topological

@@ -200,10 +200,7 @@ theorem isOpen_regularConjugates : IsOpen E.regularConjugates := by
   obtain ⟨t, ht, x, rfl⟩ := mem_regularConjugates.1 hy
   obtain ⟨P, hP, hPl, -⟩ := E.exists_bimodule_projection ht
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
-  have : LocallyCompactSpace E.toSubmonoid.units := E.isClosed_units.locallyCompactSpace
-  borelize Aˣ
   obtain ⟨Θ, hΘ, hloc, -⟩ := exists_isLocalHomeomorph_conj_prod hPl x⁻¹.val
-    ((haar : Measure Aˣ).prod (haar : Measure E.toSubmonoid.units))
   have hopen := (isOpenMap_fst.comp hloc.isOpenMap).isOpen_range
   refine Filter.mem_of_superset (hopen.mem_nhds ⟨⟨(x, t), ?_, ht⟩, (hΘ _).1⟩) ?_
   · rw [Units.mul_inv]
@@ -293,7 +290,7 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
           ∑' c : E.toSubmonoid.units.normalizerQuotient, C.indicator 1 ((c.out : Aˣ)⁻¹ * x) := by
   obtain ⟨_, _, _, _⟩ := topologicalProperties K A
   have : LocallyCompactSpace E.toSubmonoid.units := E.isClosed_units.locallyCompactSpace
-  obtain ⟨Θ, hΘ, hloc, hform⟩ := exists_isLocalHomeomorph_conj_prod hPl g (μ.prod ν)
+  obtain ⟨Θ, hΘ, hloc, hform⟩ := exists_isLocalHomeomorph_conj_prod hPl g
   let G (q : Aˣ × E.toSubmonoid.units) : ℝ≥0∞ := f (q.1⁻¹ * q.2 * q.1) * C.indicator β q.1
   have hG : Measurable G := by
     refine (hf.comp ?_).mul ((hβ.measurable.indicator hCm).comp measurable_fst)
@@ -301,7 +298,7 @@ private theorem exists_lintegral_eq_of_isUnit {P : A →ₗ[K] E}
   have hsum := hloc.measurable_tsum_fiber (hG.comp measurable_subtypeVal)
   refine ⟨fun y ↦ ∫⁻ p, ∑' z : Θ ⁻¹' {(y, p)}, G z.val ∂ν, hsum.lintegral_prod_right', ?_,
     fun y hy ↦ ?_, fun t x ht ↦ ?_⟩
-  · refine Eq.trans ?_ ((hform G hG).trans (lintegral_prod _ hsum.aemeasurable))
+  · refine Eq.trans ?_ ((hform (μ.prod ν) G hG).trans (lintegral_prod _ hsum.aemeasurable))
     refine (setLIntegral_eq_of_support_subset fun q hq ↦ ?_).symm
     obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 hq
     refine ⟨hCg _ (mem_of_indicator_ne_zero (mul_ne_zero_iff.1 h2).2), fun h0 ↦ h1 ?_⟩
