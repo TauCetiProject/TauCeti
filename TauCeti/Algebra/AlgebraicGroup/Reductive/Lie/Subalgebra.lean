@@ -303,7 +303,7 @@ theorem lieSubalgebra_algebraicHullHopfIdeal_of_hasCentralRadical [Algebra.Finit
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := DiagonalizableGroup.coordinateRing k G))
   have hσ : (derivationCompLieHom (B := k) (τ ≫ σ).hom).range =
       (derivationCompLieHom (B := k) τ.hom).range :=
-    τ.range_derivationCompLieHom_comp_mkQuotient_identityComponent
+    τ.range_derivationCompLieHom_comp_mkQuotient_identityComponent k
   have hZ' : ∀ z ∈ LieAlgebra.center k 𝔪,
       (z : Derivation k H (Bialgebra.CounitAlgebra k H k)) ∈
         (derivationCompLieHom (B := k) (τ ≫ σ).hom).range := fun z hz ↦ hσ.ge (hZ z hz)

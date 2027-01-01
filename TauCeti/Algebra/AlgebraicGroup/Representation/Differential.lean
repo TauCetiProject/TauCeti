@@ -25,6 +25,8 @@ Lie algebra at the identity. A counit-valued derivation acts by contraction of t
 This is the infinitesimal part of the existing action on dual-number points, and comodule
 morphisms intertwine the differentiated actions, and subcomodules are stable under them.
 Restriction along a group morphism commutes with differentiation.
+The comodule is thus a Lie module over the tangent Lie algebra
+(`TauCeti.Comodule.differentialLieRingModule`, not a global instance).
 Pairing the differentiated action with a functional recovers the tangent vector applied to the
 corresponding matrix coefficient.
 Over a field, if the Lie algebra is finite-dimensional and the differentiated action is faithful, it
@@ -73,6 +75,37 @@ noncomputable def differential :
   map_lie' {d e} := by
     rw [Derivation.toConv_algEquivSelf_comp_lie, map_sub, map_mul, map_mul,
       LieRing.of_associative_ring_bracket]
+
+/-- The structure of a Lie module over the tangent Lie algebra which the differentiated
+representation puts on a comodule. It is not an instance; activate it locally together with
+`differentialLieModule`. -/
+@[instance_reducible]
+noncomputable def differentialLieRingModule :
+    LieRingModule (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
+  LieRingModule.compLieHom M (differential (R := R) (H := H) (M := M))
+
+attribute [local instance] differentialLieRingModule
+
+/-- The Lie module structure `differentialLieRingModule` is linear over the base ring. -/
+theorem differentialLieModule :
+    LieModule R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M :=
+  LieModule.compLieHom M (differential (R := R) (H := H) (M := M))
+
+attribute [local instance] differentialLieModule
+
+/-- For the Lie module structure `differentialLieRingModule`, a tangent vector acts by the
+differentiated representation. -/
+theorem lie_eq_differential (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) (m : M) :
+    ⁅d, m⁆ = differential (R := R) (H := H) (M := M) d m := by
+  rw [LieRingModule.compLieHom_apply, Module.End.lie_apply]
+
+variable (R H M) in
+/-- The representation of the Lie module structure `differentialLieRingModule` is the differentiated
+representation. -/
+theorem toEnd_eq_differential :
+    LieModule.toEnd R (Derivation R H (Bialgebra.CounitAlgebra R H R)) M =
+      differential (R := R) (H := H) (M := M) :=
+  LieHom.ext fun d ↦ LinearMap.ext (lie_eq_differential d)
 
 end
 

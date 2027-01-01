@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
@@ -25,8 +27,8 @@ is enough to test the generators.
 The group `G` need not be connected or reductive. In general the condition concerns only the
 conjugates of the Levi subgroup `Z(λ)` of the given cocharacter. It has its usual meaning when `k`
 is an algebraically closed field and the identity component of `G` is reductive: then the
-`Z(pλp⁻¹)` are all Levi subgroups of `P(λ)`. Over an algebraically closed field, `Γ`
-satisfies the condition exactly when its Zariski closure does, because `P(λ)` and `Z(λ)` are closed.
+`Z(pλp⁻¹)` are all Levi subgroups of `P(λ)`. Over any field, `Γ` satisfies the condition exactly
+when the group of rational points of its Zariski closure does, because `P(λ)` and `Z(λ)` are closed.
 
 ## Main definitions
 
@@ -39,6 +41,9 @@ satisfies the condition exactly when its Zariski closure does, because `P(λ)` a
 * `Subgroup.isGCompletelyReducible_iff_exists_unipotent_limit_eq_conj`: in the criterion by limits,
   a point of the unipotent subgroup `U(λ)` is enough.
 * `Subgroup.isGCompletelyReducible_closure_range_iff`: the criterion for a family of generators.
+* `Subgroup.isGCompletelyReducible_quotientPointsSubgroup_vanishingIdeal_iff`: over a field, a
+  subgroup of `G(k)` is completely reducible exactly when the group of rational points of its
+  Zariski closure is.
 
 ## References
 
@@ -145,5 +150,31 @@ theorem isGCompletelyReducible_closure_range_iff {ι : Type*} (x : ι → WithCo
   · obtain ⟨q, hq, hlim⟩ := h fun i ↦ hS ⟨i, rfl⟩
     exact (exists_subset_levi_conjCocharacter_iff hS).mpr
       ⟨q, hq, by rintro _ ⟨i, rfl⟩; exact hlim i⟩
+
+section Closure
+
+variable {k H : Type*} [Field k] [CommRing H] [HopfAlgebra k H]
+
+/-- A subgroup of `G(k)` is completely reducible exactly when the group of rational points of its
+Zariski closure is: the subgroups `P(λ)` and `Z(λ)` are closed. -/
+@[simp]
+theorem isGCompletelyReducible_quotientPointsSubgroup_vanishingIdeal_iff
+    (Γ : Subgroup (WithConv (H →ₐ[k] k))) :
+    IsGCompletelyReducible (CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H)
+      (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k)) ↔ IsGCompletelyReducible Γ := by
+  have hle {J : HopfIdeal k H} {P : Subgroup (WithConv (H →ₐ[k] k))}
+      (hJ : CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H) J (CommAlgCat.of k k) =
+        P) : CommHopfAlgCat.quotientPointsSubgroup (CommHopfAlgCat.of k H)
+          (HopfIdeal.vanishingIdeal Γ) (CommAlgCat.of k k) ≤ P ↔ Γ ≤ P := by
+    subst hJ
+    exact ⟨(HopfIdeal.le_quotientPointsSubgroup_vanishingIdeal Γ).trans, fun h ↦
+      CommHopfAlgCat.quotientPointsSubgroup_le_of_le _
+        ((HopfIdeal.le_vanishingIdeal_iff Γ J).mpr h) _⟩
+  rw [isGCompletelyReducible_iff, isGCompletelyReducible_iff]
+  exact forall_congr' fun l ↦ imp_congr (hle (quotientPointsSubgroup_parabolicDefiningHopfIdeal l))
+    (exists_congr fun p ↦ and_congr_right fun _ ↦
+      hle (quotientPointsSubgroup_leviDefiningHopfIdeal (l.conjCocharacter p) (.of k k)))
+
+end Closure
 
 end Subgroup

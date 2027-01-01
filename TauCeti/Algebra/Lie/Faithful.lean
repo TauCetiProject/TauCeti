@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Abelian
+import Mathlib.Algebra.Lie.AdjointAction.Basic
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The faithfulness dictionary for Lie representations
@@ -53,6 +55,10 @@ the adjoint representation of `sl₂` in characteristic two
 * `LieModule.isFaithful_compLieHom_moduleEnd_iff` and
   `LieModule.isFaithful_compLieHom_moduleEnd_iff_ker_eq_bot`: the action through `ρ` is faithful
   exactly when `ρ` is injective, exactly when `ρ.ker = ⊥`.
+* `LieModule.finite_of_isFaithful`: a Lie algebra over a Noetherian ring with a faithful finite
+  representation is finite.
+* `LieModule.isNilpotent_ad_of_isNilpotent_toEnd`: an element acting nilpotently on a faithful
+  module is ad-nilpotent.
 -/
 
 public section
@@ -234,3 +240,21 @@ theorem compLieHom_comp (ψ : N →ₗ⁅R,L₂⁆ P) (φ : M →ₗ⁅R,L₂⁆
 end CompLieHom
 
 end LieModuleHom
+
+namespace LieModule
+
+/-- A Lie algebra over a Noetherian ring with a faithful finite representation is finite. -/
+theorem finite_of_isFaithful (R L M : Type*) [CommRing R] [IsNoetherianRing R] [LieRing L]
+    [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+    [IsFaithful R L M] [Module.Finite R M] : Module.Finite R L :=
+  .of_injective (toEnd R L M : L →ₗ[R] Module.End R M) IsFaithful.injective_toEnd
+
+/-- An element that acts nilpotently on a faithful module is ad-nilpotent. -/
+theorem isNilpotent_ad_of_isNilpotent_toEnd {R L : Type*} (M : Type*) [CommRing R] [LieRing L]
+    [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+    [IsFaithful R L M] {x : L} (hx : IsNilpotent (toEnd R L M x)) :
+    IsNilpotent (LieAlgebra.ad R L x) :=
+  (toEnd R L M).isNilpotent_ad_of_injective IsFaithful.injective_toEnd
+    (LieAlgebra.ad_nilpotent_of_nilpotent hx)
+
+end LieModule

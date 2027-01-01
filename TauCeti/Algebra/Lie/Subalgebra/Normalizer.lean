@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Normalizer
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 
 /-!
 # A Lie subalgebra as an ideal of a subalgebra that normalizes it
 
 A Lie subalgebra `T` of `L` is a Lie ideal of every Lie subalgebra `T'` of its normalizer, namely
 of `T'` cut down to the elements of `T`. This file names that ideal, and records when a sum of `T`
-and a normalizing subalgebra normalizes `T`.
+and a normalizing subalgebra normalizes `T`. Equivalences of Lie algebras are compatible with
+normalizers.
 
 ## Main definitions
 
@@ -29,6 +32,10 @@ and a normalizing subalgebra normalizes `T`.
   its normalizer normalizes `T`.
 * `LieSubalgebra.eq_of_le_of_isLieAbelian_of_normalizer_eq`: a self-normalizing subalgebra, such
   as a Cartan subalgebra, is not properly contained in an abelian subalgebra.
+* `LieSubalgebra.normalizer_map_lieEquiv`: an equivalence of Lie algebras carries the normalizer of
+  a subalgebra to the normalizer of its image.
+* `LieSubalgebra.map_normalizer_eq_self_of_forall_mem`: an automorphism mapping a finite-dimensional
+  subalgebra into itself normalises its normalizer.
 -/
 
 public section
@@ -86,5 +93,31 @@ theorem eq_of_le_of_isLieAbelian_of_normalizer_eq (hle : T ≤ T') [IsLieAbelian
     rwa [← coe_zero_iff_zero, coe_bracket] at h
   rw [hxy]
   exact zero_mem T
+
+section Equiv
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] (e : L ≃ₗ⁅R⁆ L') (H : LieSubalgebra R L)
+
+/-- An equivalence of Lie algebras carries the normalizer of a Lie subalgebra to the normalizer of
+its image. -/
+theorem normalizer_map_lieEquiv :
+    (H.map (e : L →ₗ⁅R⁆ L')).normalizer = H.normalizer.map (e : L →ₗ⁅R⁆ L') := by
+  ext x
+  rw [mem_map_submodule, Submodule.mem_map_equiv, mem_toSubmodule,
+    mem_normalizer_iff, mem_normalizer_iff]
+  have hsymm (y : L') : e.toLinearEquiv.symm y = e.symm y := rfl
+  simp only [mem_map_submodule, Submodule.mem_map_equiv, mem_toSubmodule, hsymm]
+  refine ⟨fun h y hy ↦ ?_, fun h y hy ↦ ?_⟩
+  · simpa [LieEquiv.map_lie] using h (e y) (by simpa using hy)
+  · simpa [LieEquiv.map_lie] using h _ hy
+
+end Equiv
+
+/-- An automorphism that maps a finite-dimensional Lie subalgebra into itself maps its normalizer
+onto itself. -/
+theorem map_normalizer_eq_self_of_forall_mem {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+    {σ : L ≃ₗ⁅K⁆ L} {H : LieSubalgebra K L} [FiniteDimensional K H] (h_mem : ∀ x ∈ H, σ x ∈ H) :
+    H.normalizer.map (σ : L →ₗ⁅K⁆ L) = H.normalizer := by
+  rw [← normalizer_map_lieEquiv, map_eq_self_of_forall_mem σ h_mem]
 
 end LieSubalgebra
