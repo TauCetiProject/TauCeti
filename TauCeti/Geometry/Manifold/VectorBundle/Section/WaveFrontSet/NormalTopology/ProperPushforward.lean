@@ -67,6 +67,8 @@ itself lie over `C`, so they contribute only covectors of `f_* (Γ, C)`.
   `f_* : supportedIn (densityChartReadings I 𝕜) Γ C →L[𝕜] 𝓓'_{f_* (Γ, C)}(Y)`.
 * `TauCeti.BundleTest.DensityWaveFrontSpace.toFunctional_pushforwardCLM`: it is
   `TauCeti.BundleTest.pushforward`.
+* `TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardSupportedInCLM`: the pushforward as a map
+  into the subspace of the distribution densities supported in `f(C)`.
 
 ## References
 
@@ -376,6 +378,29 @@ theorem toFunctional_pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
       pushforward (u : DensityWaveFrontSpace 𝕜 Γ).toFunctional f
         (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) :=
   (rfl)
+
+/-- **The pushforward, with the support of its values.** The pushforward
+`TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM` along a map `f` proper on `C`, as a
+continuous linear map from the members of `𝓓'_Γ(X)` supported in `C`, for a cone `Γ` whose covectors
+all lie over `C`, to the members of `𝓓'_{f_* (Γ, C)}(Y)` supported in `f(C)`. In this form it can be
+followed by the pushforward along a map proper on `f(C)`. -/
+def pushforwardSupportedInCLM (f : C^∞⟮I, X; J, Y⟯)
+    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C) :
+    supportedIn (densityChartReadings I 𝕜) Γ C →L[𝕜]
+      supportedIn (densityChartReadings J 𝕜) (f.covectorPushforward C Γ) (f '' C) :=
+  (pushforwardCLM hΓ hcone hΓ0 f hC hΓC).codRestrict _ fun u ↦ mem_supportedIn.2 <| by
+    rw [toFunctional_pushforwardCLM]
+    exact (dsupport_pushforward_subset _).trans (image_mono (mem_supportedIn.1 u.property))
+
+/-- The underlying element of `𝓓'_{f_* (Γ, C)}(Y)` is the pushforward
+`TauCeti.BundleTest.DensityWaveFrontSpace.pushforwardCLM`. -/
+@[simp]
+theorem coe_pushforwardSupportedInCLM (f : C^∞⟮I, X; J, Y⟯)
+    (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C)
+    (u : supportedIn (densityChartReadings I 𝕜) Γ C) :
+    (pushforwardSupportedInCLM hΓ hcone hΓ0 f hC hΓC u : DensityWaveFrontSpace 𝕜 _) =
+      pushforwardCLM hΓ hcone hΓ0 f hC hΓC u := by
+  rw [pushforwardSupportedInCLM, ContinuousLinearMap.coe_codRestrict_apply]
 
 end DensityWaveFrontSpace
 

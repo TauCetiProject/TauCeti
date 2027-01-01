@@ -173,9 +173,7 @@ private theorem analyticAt_sum_map_pow_filter_fiberSym {u : X → Z}
       (((f.fiberSym hp u y : Multiset Z).filter (· ∈ V i)).map fun a ↦ φ i a ^ j).sum =
       ((fiberMultiset f y).map fun x ↦ if u x ∈ V i then φ i (u x) ^ j else 0).sum := by
     rw [coe_fiberSym, Multiset.filter_map, Multiset.map_map]
-    induction fiberMultiset f y using Multiset.induction_on with
-    | empty => simp
-    | cons a M ih => by_cases ha : u a ∈ V i <;> simpa [ha] using ih
+    exact Multiset.sum_map_filter _ _ _
   simp only [hsum]
   exact analyticAt_sum_map_fiberMultiset_of_isProperMap f.holomorphic f.not_eventuallyConst
     (chart_mem_maximalAtlas y₀) (mem_chart_source ℂ y₀) (fun x hx ↦
@@ -214,7 +212,7 @@ theorem contMDiff_fiberSym [TopologicalSpace Z] [T2Space Z] [ChartedSpace ℂ Z]
   intro y₀
   set F := f.fiberSym hp u
   -- The chosen chart `C` at the tuple over `y₀` is built from disjoint coordinate patches `V i`.
-  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, hC⟩ := symChartAt_spec (K := ℂ) (F y₀)
+  obtain ⟨V, m, hm, hVo, hVsub, hVdisj, e, hne, -, -, hC⟩ := symChartAt_spec (K := ℂ) (F y₀)
   set C := symChartAt (K := ℂ) (F y₀)
   have hφ (i : ↥(symChartSupport (F y₀))) : chartAt ℂ (i : Z) ∈ atlas ℂ Z := chart_mem_atlas ℂ _
   have hsrc (s) : s ∈ C.source ↔ s ∈ range (Sym.sumSubtype V m hm) := by

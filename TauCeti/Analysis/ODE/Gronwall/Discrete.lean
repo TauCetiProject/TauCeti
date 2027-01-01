@@ -55,6 +55,8 @@ the current term in each sum gives the bound `2 C exp (2 K ∑ j < i, h j)` at `
   the product of the constants so far.
 * `TauCeti.discrete_gronwall_mul_add_pow_mul`: the bound `q ^ n u 0 + n q ^ (n - 1) τ` for a
   recursion `u (k + 1) ≤ q u k + q ^ k τ` whose forcing carries the homogeneous factor `q ^ k`.
+* `TauCeti.norm_sub_le_exp_sub_one_mul_of_norm_succ_sub_le`: a sequence whose steps are at most
+  `L k ‖d k‖` stays within `(exp (∑ k < n, L k) - 1) ‖d 0‖` of its initial value.
 * `TauCeti.le_mul_exp_of_le_add_mul_sum`: the discrete Grönwall inequality in sum form.
 * `TauCeti.le_mul_exp_of_le_add_mul_prefixSum`: the implicit sum form for finite sequences.
 -/
@@ -242,6 +244,29 @@ theorem discrete_gronwall_mul_add_pow_mul {R : Type*} [Semiring R] [PartialOrder
       _ = q ^ (n + 1) * u 0 + ↑(n + 1) * q ^ (n + 1 - 1) * τ := by
         rw [mul_add, ← mul_assoc, ← pow_succ', ← mul_assoc, hqn, Nat.add_sub_cancel,
           Nat.cast_succ, add_mul, add_mul, one_mul, add_assoc]
+
+/-- **Discrete Grönwall inequality for increments.** If the first `n` steps of a sequence `d` in a
+seminormed group satisfy `‖d (k + 1) - d k‖ ≤ L k ‖d k‖` with `0 ≤ L k`, then `d n` differs from
+`d 0` by at most `(exp (∑ k < n, L k) - 1) ‖d 0‖`. -/
+theorem norm_sub_le_exp_sub_one_mul_of_norm_succ_sub_le {E : Type*} [SeminormedAddCommGroup E]
+    {d : ℕ → E} {L : ℕ → ℝ} {n : ℕ} (hL : ∀ k < n, 0 ≤ L k)
+    (hd : ∀ k < n, ‖d (k + 1) - d k‖ ≤ L k * ‖d k‖) :
+    ‖d n - d 0‖ ≤ (exp (∑ k ∈ range n, L k) - 1) * ‖d 0‖ := by
+  -- The recursion holds for `u k = ‖d 0‖ + ‖d k - d 0‖`, which bounds `‖d k‖`.
+  have hu : ∀ k < n, ‖d 0‖ + ‖d (k + 1) - d 0‖ ≤
+      (1 + L k) * (‖d 0‖ + ‖d k - d 0‖) + 0 := fun k hk ↦ by
+    have h1 := norm_sub_le_norm_sub_add_norm_sub (d (k + 1)) (d k) (d 0)
+    have h2 := mul_le_mul_of_nonneg_left (norm_le_norm_add_norm_sub' (d k) (d 0)) (hL k hk)
+    linarith [hd k hk]
+  have hprod := discrete_gronwall_prod_of_le (u := fun k ↦ ‖d 0‖ + ‖d k - d 0‖) (b := fun _ ↦ 0)
+    (c := fun k ↦ 1 + L k) hu (fun k hk ↦ by linarith [hL k hk]) le_rfl
+  simp only [sub_self, norm_zero, add_zero, zero_mul, sum_const_zero] at hprod
+  have hexp : ∏ k ∈ range n, (1 + L k) ≤ exp (∑ k ∈ range n, L k) := by
+    rw [exp_sum]
+    refine prod_le_prod₀ (fun k hk ↦ ?_) fun k _ ↦ ?_
+    · linarith [hL k (mem_range.1 hk)]
+    · linarith [add_one_le_exp (L k)]
+  linarith [mul_le_mul_of_nonneg_left hexp (norm_nonneg (d 0))]
 
 /-- **Discrete Grönwall inequality in sum form.** Let `C, K ≥ 0` and let the first `n` steps
 `h k` be nonnegative. If `η k ≤ C + K ∑ j < k, h j η j` for every `k ≤ n`, then

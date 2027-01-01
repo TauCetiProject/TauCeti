@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Coinvariants
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Connected
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.AffineQuotient
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
+import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
 
 /-!
 # The unipotent radical of a dynamic parabolic
@@ -70,17 +70,11 @@ theorem isUnipotentRadicalCandidate_unipotentDefiningHopfIdeal_map_parabolic
       (FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l))
       (l.unipotentDefiningHopfIdeal.map
         (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H)
-          (parabolicDefiningHopfIdeal l)).hom) := by
-  -- By the third isomorphism theorem, the subgroup of `P(λ)` cut out by the image of the ideal
-  -- of `U(λ)` is `U(λ)` itself.
-  let e := (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H)
-    (parabolicDefiningHopfIdeal l)).quotientIsoQuotientQuotient rfl
-      (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)
-  exact .mk (isNormal_unipotentDefiningHopfIdeal_map_parabolic l)
-    ((geometricallyConnectedCommHopfAlgProperty k).prop_of_iso e
-      (geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l))
-    ((smoothUnipotentCommHopfAlgProperty k).prop_of_iso (ObjectProperty.isoMk _ e)
-      (smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l))
+          (parabolicDefiningHopfIdeal l)).hom) :=
+  .of_isNormal_map_mkQuotient (parabolicDefiningHopfIdeal_le_unipotentDefiningHopfIdeal l)
+    (isNormal_unipotentDefiningHopfIdeal_map_parabolic l)
+    (geometricallyConnectedCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
+    (smoothUnipotentCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal l)
 
 /-- **The kernel of the limit morphism `P(λ) → Z(λ)` is a connected normal smooth unipotent closed
 subgroup of the dynamic parabolic**, for a smooth affine group of finite type over a field: that

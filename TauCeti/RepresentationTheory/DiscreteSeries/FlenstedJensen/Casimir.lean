@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.DiscreteSeries.RightDeriv
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Calculus.RightLineDeriv.Integral
 import TauCeti.Analysis.Calculus.RightLineDeriv.PrincipalMinorProd
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.ParametricIntegral
 import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType.Order
@@ -165,14 +166,11 @@ theorem rightLineDerivCasimir_flenstedJensen (hl : l.Injective)
     (hpar : ∀ a, Even (l a + Fintype.card ι - 1)) {g : Matrix ι ι ℂ}
     (hg : ((compactPart ε g)⁻¹ * g).IsStrictlyAccretive) :
     rightLineDerivCasimir ℂ (flenstedJensen ε l) g = casimirValue l * flenstedJensen ε l g := by
-  have hc : Continuous (compactPart ε : Matrix ι ι ℂ → Matrix ι ι ℂ) := by
-    simp only [funext (compactPart_eq_inv_two_smul ε)]
-    fun_prop
   -- Near `g` the block diagonal factor of the splitting can be kept equal to that of `g`.
   have hev : flenstedJensen ε l =ᶠ[𝓝 g]
       fun x ↦ flenstedJensenIntegral ε l (compactPart ε g) ((compactPart ε g)⁻¹ * x) := by
-    filter_upwards [((ContinuousAt.matrix_inv hc.continuousAt hg.det_ne_zero_of_inv_mul).mul
-      continuousAt_id).eventually hg.eventually_nhds, hg.eventually_nhds_mul_left] with x hx hax
+    filter_upwards [hg.eventually_nhds_inv_compactPart_mul, hg.eventually_nhds_mul_left]
+      with x hx hax
     exact flenstedJensen_eq_flenstedJensenIntegral hl (fun a b ↦ by
       simpa using (hpar a).sub (hpar b)) hx (compactPart_mem_blockDiagonalSubalgebra ε g) hax
   rw [hev.rightLineDerivCasimir_eq, hev.eq_of_nhds,

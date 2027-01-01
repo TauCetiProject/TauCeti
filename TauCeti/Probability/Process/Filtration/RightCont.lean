@@ -17,6 +17,9 @@ for the right-continuation by a positive constant gives a stopping time for the 
 (`MeasureTheory.IsStoppingTime.add_const_of_rightCont`). Consequently, delaying a stopping time by a
 nonnegative constant gives a stopping time, for uncountable sets of times such as `ℝ≥0` too
 (`MeasureTheory.IsStoppingTime.add_const_of_nonneg`).
+
+If the measure is σ-finite on every σ-algebra of a filtration, then the same holds for its
+right-continuation.
 -/
 
 public section
@@ -36,6 +39,12 @@ theorem rightCont_le_of_lt [PartialOrder ι]
   split_ifs
   · exact iInf₂_le j hij
   · exact ℱ.mono hij.le
+
+/-- A measure which is σ-finite on every σ-algebra of a filtration is σ-finite on every σ-algebra
+of its right-continuation, since these are larger. -/
+instance [PartialOrder ι] {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ] :
+    SigmaFiniteFiltration μ ℱ.rightCont :=
+  ⟨fun i ↦ sigmaFiniteTrim_mono _ (ℱ.le_rightCont i)⟩
 
 end MeasureTheory.Filtration
 

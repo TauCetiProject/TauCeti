@@ -220,11 +220,10 @@ variable {R L L' M M' : Type*} [CommRing R]
   [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
   [AddCommGroup M'] [Module R M'] [LieRingModule L' M'] [LieModule R L' M']
 
-/-- When `e` intertwines the Lie module actions along `φ`, `cochainMap e φ n` intertwines the Lie
-derivatives on `n`-cochains. -/
-theorem cochainMap_lie (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L)
-    (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆) (n : ℕ) (x : L')
-    (ω : L [⋀^Fin n]→ₗ[R] M) :
+/-- When `e` intertwines the action of `φ x` with that of `x`, `cochainMap e φ n` intertwines the
+Lie derivatives along `φ x` and `x` on `n`-cochains. -/
+theorem cochainMap_lie (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L) {x : L'}
+    (he : ∀ m : M, e ⁅φ x, m⁆ = ⁅x, e m⁆) (n : ℕ) (ω : L [⋀^Fin n]→ₗ[R] M) :
     cochainMap e φ n ⁅φ x, ω⁆ = ⁅x, cochainMap e φ n ω⁆ := by
   ext v
   simp only [cochainMap_apply, lie_apply, map_sub, map_sum, he]
@@ -244,10 +243,10 @@ theorem cochainMap_d (e : M →ₗ[R] M') (φ : L' →ₗ⁅R⁆ L)
   induction n with
   | zero =>
     refine curryLeft_injective (LinearMap.ext fun x ↦ ?_)
-    rw [curryLeft_cochainMap, curryLeft_d_zero, curryLeft_d_zero, cochainMap_lie e φ he]
+    rw [curryLeft_cochainMap, curryLeft_d_zero, curryLeft_d_zero, cochainMap_lie e φ (he x)]
   | succ n ih =>
     refine curryLeft_injective (LinearMap.ext fun x ↦ ?_)
-    rw [curryLeft_cochainMap, curryLeft_d_succ, map_sub, cochainMap_lie e φ he, ih,
+    rw [curryLeft_cochainMap, curryLeft_d_succ, map_sub, cochainMap_lie e φ (he x), ih,
       curryLeft_d_succ, curryLeft_cochainMap]
 
 /-- `cochainMap` commutes with the Chevalley–Eilenberg differential as linear maps. -/

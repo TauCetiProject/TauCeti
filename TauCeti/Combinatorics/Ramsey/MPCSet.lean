@@ -42,8 +42,8 @@ their basic API.
 
 * `TauCeti.mpcRow_mono`, `TauCeti.mpcSet_mono`: rows and sets grow with `p`.
 * `TauCeti.mpcRow_zero_left`: for `p = 0`, the `j`-th row is `{c * x j}`.
-* `TauCeti.one_le_and_le_of_forall_mem_mpcSet`: if an `(m, p, c)`-set lies in `[1, n]`, then
-  `1 ≤ c ≤ n` and each generator lies in `[1, n]`.
+* `TauCeti.one_le_and_le_of_forall_mem_mpcSet`: if `m ≥ 1` and an `(m, p, c)`-set lies in
+  `[1, n]`, then `1 ≤ c ≤ n` and each generator lies in `[1, n]`.
 * `TauCeti.mpcRow_smul`, `TauCeti.mpcSet_smul`: scaling the generators by `d` scales each row and
   the whole set by `d`.
 * `TauCeti.natCast_mul_mem_mpcRow_mul`, `TauCeti.natCast_mul_mem_mpcSet_mul`: multiplying an
@@ -61,7 +61,8 @@ their basic API.
   `I` of indices lies in the row `I.min'` of the `(m, p, 1)`-set.
 * `TauCeti.mem_mpcSet_fin_two`: a `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with
   `|l| ≤ p` and of `c * x 1`. For `c = 1` it is an arithmetic progression with `2 p + 1` terms
-  together with its common difference.
+  together with its common difference; `TauCeti.mpcSet_one_one_fin_two` lists the four elements of
+  a `(2, 1, 1)`-set.
 
 ## References
 
@@ -141,8 +142,9 @@ theorem mpcRow_zero_left (c : ℕ) (x : Fin m → ℤ) (j : Fin m) :
 theorem natCast_mul_mem_mpcRow (x : Fin m → ℤ) (j : Fin m) : (c : ℤ) * x j ∈ mpcRow p c x j :=
   mpcRow_mono (Nat.zero_le p) x j (by rw [mpcRow_zero_left]; exact Set.mem_singleton _)
 
-/-- If an `(m, p, c)`-set lies in `[1, n]`, then `c ≥ 1`, each generator lies in `[1, n]`, and
-`c ≤ n`, because `c * x j` lies in the row `j`. -/
+/-- If an `(m, p, c)`-set lies in `[1, n]` and `j` is the index of one of its rows, then `c ≥ 1`,
+the generator `x j` lies in `[1, n]`, and `c ≤ n`, because `c * x j` lies in the row `j`. For
+`m = 0` there is no row, the set is empty, and `c` can be any natural number. -/
 theorem one_le_and_le_of_forall_mem_mpcSet {x : Fin m → ℤ} {n : ℤ}
     (hx : ∀ z ∈ mpcSet p c x, 1 ≤ z ∧ z ≤ n) (j : Fin m) :
     1 ≤ c ∧ 1 ≤ x j ∧ x j ≤ n ∧ c ≤ n := by
@@ -326,17 +328,28 @@ theorem mem_mpcSet_fin_two {x : Fin 2 → ℤ} {z : ℤ} :
     z ∈ mpcSet p c x ↔ (∃ l : ℤ, |l| ≤ p ∧ z = c * x 0 + l * x 1) ∨ z = c * x 1 := by
   rw [mem_mpcSet, Fin.exists_fin_two, mem_mpcRow_fin_two_zero, mem_mpcRow_fin_two_one]
 
-/-- Check: the generators `3, 1` give the `(2, 1, 1)`-set `{2, 3, 4, 1}`. -/
-theorem mpcSet_one_one_three_one : mpcSet 1 1 ![3, 1] = {2, 3, 4, 1} := by
+/-- A `(2, 1, 1)`-set consists of the four numbers `x 0 - x 1`, `x 0`, `x 0 + x 1` and `x 1`. -/
+theorem mpcSet_one_one_fin_two (x : Fin 2 → ℤ) :
+    mpcSet 1 1 x = {x 0 - x 1, x 0, x 0 + x 1, x 1} := by
   ext z
   simp only [mem_mpcSet_fin_two, abs_le, Set.mem_insert_iff, Set.mem_singleton_iff, Nat.cast_one,
-    Matrix.cons_val_zero, Matrix.cons_val_one, one_mul, mul_one]
+    one_mul]
   constructor
-  · rintro (⟨l, hl, rfl⟩ | rfl) <;> omega
+  · rintro (⟨l, ⟨hl₁, hl₂⟩, rfl⟩ | rfl)
+    · obtain rfl | rfl | rfl : l = -1 ∨ l = 0 ∨ l = 1 := by omega
+      · exact .inl (by omega)
+      · exact .inr (.inl (by omega))
+      · exact .inr (.inr (.inl (by omega)))
+    · exact .inr (.inr (.inr rfl))
   · rintro (rfl | rfl | rfl | rfl)
-    · exact .inl ⟨-1, by omega, rfl⟩
-    · exact .inl ⟨0, by omega, rfl⟩
-    · exact .inl ⟨1, by omega, rfl⟩
+    · exact .inl ⟨-1, by omega, by omega⟩
+    · exact .inl ⟨0, by omega, by omega⟩
+    · exact .inl ⟨1, by omega, by omega⟩
     · exact .inr rfl
+
+/-- Check: the generators `3, 1` give the `(2, 1, 1)`-set `{2, 3, 4, 1}`. -/
+theorem mpcSet_one_one_three_one : mpcSet 1 1 ![3, 1] = {2, 3, 4, 1} := by
+  rw [mpcSet_one_one_fin_two]
+  norm_num
 
 end TauCeti

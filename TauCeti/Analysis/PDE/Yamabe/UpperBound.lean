@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Algebra.Support
 
 /-!
-# The Yamabe quotient is at most the Yamabe constant of the sphere
+# The infimum of the Yamabe quotient is at most the Yamabe constant of the sphere
 
 Let `(M, g)` be a Riemannian manifold without boundary of dimension `n > 2`, and let
 `Q_g(u) = (∫ (aₙ |grad u|² + Scal_g u²) dV_g) / (∫ |u| ^ pₙ dV_g) ^ (2 / pₙ)` be its Yamabe

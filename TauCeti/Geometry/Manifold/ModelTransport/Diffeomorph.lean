@@ -35,6 +35,11 @@ Smoothness of maps out of `M` is unchanged as well
 `Diffeomorph.contMDiff_chartedSpaceComp_left_iff`). For instance, a model with corners described as
 a subset of `ℂ` can be compared with Mathlib's native half-spaces in this way.
 
+If the models are normed spaces and `Φ` is a continuous linear equivalence `A`, the identity of `M`
+has the derivative `A` from the original atlas to the new one
+(`ContinuousLinearEquiv.hasMFDerivAt_id_chartedSpaceComp`), and `A.symm` in the other direction
+(`ContinuousLinearEquiv.hasMFDerivAt_id_chartedSpaceComp_symm`).
+
 A diffeomorphism out of a product manifold `H × G` is also one out of the model `ModelProd H G`
 charted over itself, the chart structure of charts of manifolds modelled on `I.prod J`
 (`Diffeomorph.toModelProd`). The two charted spaces are equal (`chartedSpaceSelf_prod`) but not
@@ -308,6 +313,37 @@ theorem contMDiff_chartedSpaceComp_left_iff :
 end Left
 
 end Diffeomorph
+
+namespace ContinuousLinearEquiv
+
+variable (A : E ≃L[𝕜] E') {M : Type*} [TopologicalSpace M] [ChartedSpace E M] (x : M)
+
+/-- The derivative of the identity of `M`, from the original atlas to the atlas composed with `A`,
+is `A`. -/
+theorem hasMFDerivAt_id_chartedSpaceComp :
+    letI := A.toHomeomorph.chartedSpaceComp M
+    HasMFDerivAt 𝓘(𝕜, E) 𝓘(𝕜, E') (id : M → M) x (A : E →L[𝕜] E') := by
+  let := A.toHomeomorph.chartedSpaceComp M
+  refine ⟨continuousAt_id, ?_⟩
+  simp only [mfld_simps, hasFDerivWithinAt_univ]
+  refine A.hasFDerivAt.congr_of_eventuallyEq ?_
+  filter_upwards [chart_target_mem_nhds E x] with z hz
+  simp [Homeomorph.chartAt_chartedSpaceComp, hz]
+
+/-- The derivative of the identity of `M`, from the atlas composed with `A` to the original atlas,
+is the inverse of `A`. -/
+theorem hasMFDerivAt_id_chartedSpaceComp_symm :
+    letI := A.toHomeomorph.chartedSpaceComp M
+    HasMFDerivAt 𝓘(𝕜, E') 𝓘(𝕜, E) (id : M → M) x (A.symm : E' →L[𝕜] E) := by
+  let := A.toHomeomorph.chartedSpaceComp M
+  refine ⟨continuousAt_id, ?_⟩
+  simp only [mfld_simps, hasFDerivWithinAt_univ]
+  refine A.symm.hasFDerivAt.congr_of_eventuallyEq ?_
+  filter_upwards [chart_target_mem_nhds E' x] with z hz
+  rw [Homeomorph.chartAt_chartedSpaceComp] at hz
+  simp_all [Homeomorph.chartAt_chartedSpaceComp]
+
+end ContinuousLinearEquiv
 
 section ModelProd
 

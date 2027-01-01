@@ -72,6 +72,8 @@ these classes are closed under quotients and direct sums, and under submodules.
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
   and the divided powers `quantumDividedPower_e_smul_mem_weightSpace`,
   `quantumDividedPower_f_smul_mem_weightSpace`.
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_mem_weightSpace_reflection`:
+  `Fᵢ^(p) M_λ ⊆ M_(sᵢλ)` for `p = ⟨λ, hᵢ⟩ ≥ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_quantumDividedPower_f_smul_mem_weightSpace`: a word
   in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
@@ -396,6 +398,14 @@ theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ 
     quantumDividedPower d (f D q i) n • m ∈ weightSpace D q M (mu - n • D.root i) := by
   rw [quantumDividedPower_def, smul_assoc]
   exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
+
+/-- If `p = ⟨μ, hᵢ⟩ ≥ 0`, then `Fᵢ^(p)` maps `M_μ` into `M_(sᵢμ)`. -/
+theorem quantumDividedPower_f_smul_mem_weightSpace_reflection (i : ι) {mu : X}
+    (h : 0 ≤ D.pairing mu (D.coroot i)) {x : M} (hx : x ∈ weightSpace D q M mu) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (D.pairing mu (D.coroot i)).toNat • x ∈
+      weightSpace D q M (D.reflection i mu) := by
+  rw [D.reflection_apply, ← Int.toNat_of_nonneg h, natCast_zsmul, Int.toNat_natCast]
+  exact quantumDividedPower_f_smul_mem_weightSpace hx i _ _
 
 /-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
 theorem quantumDividedPower_e_succ_smul_eq_zero {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ)

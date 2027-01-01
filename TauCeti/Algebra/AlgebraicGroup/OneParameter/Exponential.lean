@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Bialgebra.Primitive
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Logarithm
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.OneParameter
 import TauCeti.Algebra.AlgebraicGroup.OneParameter.Basic
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Primitive
 import TauCeti.Algebra.Bialgebra.SymmetricAlgebra.Basic
 
 /-!
@@ -32,6 +34,8 @@ of `log u`, and its derivative at `0` is `log u`.
 
 * `TauCeti.Bialgebra.expPointBialgHom`: the homomorphism `t ↦ exp (t d)` from `𝔾ₐ`.
 * `TauCeti.Bialgebra.derivationComp_expPointBialgHom`: its derivative at `0` is `d`.
+* `Bialgebra.IsPrimitiveElem.expPointBialgHom_apply`: its composite with a homomorphism `f : G → 𝔾ₐ`
+  is multiplication by `d(f)`.
 * `BialgHom.derivationComp_eq_logPoint`: the derivative at `0` of a homomorphism from `𝔾ₐ` is the
   logarithm of its value at `1`.
 
@@ -72,6 +76,14 @@ of the additive group. -/
 theorem expPointBialgHom_apply (h : H) :
     expPointBialgHom d hd h = aeval (ι R R 1) (expPointPolynomial d hd h) :=
   expPointAt_apply d hd _ h
+
+/-- The composite of the exponential homomorphism `t ↦ exp (t d)` with the homomorphism to `𝔾ₐ`
+given by a primitive element `f` is the endomorphism `t ↦ d(f) t` of `𝔾ₐ`. -/
+theorem _root_.Bialgebra.IsPrimitiveElem.expPointBialgHom_apply {f : H}
+    (hf : _root_.Bialgebra.IsPrimitiveElem R f) :
+    expPointBialgHom d hd f = ι R R (CounitAlgebra.algEquivSelf R H R (d f)) := by
+  rw [TauCeti.Bialgebra.expPointBialgHom_apply, hf.expPointPolynomial_apply, map_mul, aeval_C,
+    aeval_X, ← Algebra.smul_def, ← map_smul, smul_eq_mul, mul_one]
 
 /-- The value of the exponential homomorphism at `t` is the point `exp (t d)`, in every commutative
 value algebra. -/

@@ -55,6 +55,8 @@ In terms of the Hodge star, `F ∧ ζ = ⟪ζ, ⋆F⟫ vol`, so
 
 * `TauCeti.Manifold.Orientation.localMass_formCurrent_le`:
   `localMass [F] U ≤ (j + l).choose j ∫_U ‖F‖ d(vol_g)`.
+* `TauCeti.Manifold.Orientation.localMass_formCurrent_le_of_norm_le`: if `‖F‖ ≤ A δ + K`, then
+  `localMass [F] U ≤ (j + l).choose j (A ∫_U δ + K Vol(U))`.
 * `TauCeti.Manifold.Orientation.mass_formCurrent_le`:
   `mass [F] ≤ (j + l).choose j ∫_M ‖F‖ d(vol_g)`.
 * `TauCeti.Manifold.Orientation.hasLocallyFiniteMass_formCurrent`: the current of a continuous
@@ -133,6 +135,23 @@ theorem localMass_formCurrent_le (hF : IsSmoothForm I 0 F) (U : Set M) :
     _ ≤ ∫⁻ x in U, C * ‖F x‖ₑ ∂riemannianVolume I M := lintegral_mono_set hsU
     _ = C * ∫⁻ x in U, ‖F x‖ₑ ∂riemannianVolume I M :=
         lintegral_const_mul' _ _ (ENNReal.natCast_ne_top _)
+
+/-- **The local mass of the current of a form with a pointwise bound.** On a manifold of dimension
+`j + l` oriented by `o`, with a continuous Riemannian metric, let `F` be a continuous `j`-form with
+`‖F x‖ ≤ A δ x + K` at every point, where `A ≥ 0`. Then the local mass of `[F]` on every set `U` is
+at most `(j + l).choose j (A ∫_U δ⁺ + K⁺ Vol(U))`. No regularity of `δ` is assumed. -/
+theorem localMass_formCurrent_le_of_norm_le (hF : IsSmoothForm I 0 F) {δ : M → ℝ} {A K : ℝ}
+    (hA : 0 ≤ A) (hle : ∀ x, ‖F x‖ ≤ A * δ x + K) (U : Set M) :
+    Current.localMass (o.formCurrent F) U ≤ (j + l).choose j *
+      (ENNReal.ofReal A * (riemannianVolume I M).withDensity (fun x ↦ ENNReal.ofReal (δ x)) U +
+        ENNReal.ofReal K * riemannianVolume I M U) := by
+  refine (o.localMass_formCurrent_le hF U).trans ?_
+  gcongr
+  rw [withDensity_apply' _ U, ← setLIntegral_const,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_add_right _ measurable_const]
+  refine lintegral_mono fun x ↦ ?_
+  rw [← ofReal_norm, ← ENNReal.ofReal_mul hA]
+  exact (ENNReal.ofReal_le_ofReal (hle x)).trans ENNReal.ofReal_add_le
 
 /-- **The mass of the current of a form.** On a manifold of dimension `j + l` oriented by `o`,
 with a continuous Riemannian metric, the current `[F] ζ = ∫_M F ∧ ζ` of a continuous `j`-form `F`

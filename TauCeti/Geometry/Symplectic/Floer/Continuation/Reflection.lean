@@ -37,6 +37,15 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
 
+/-- If a family `J` of almost complex structures is `Cⁿ`, then so is its reflection `J(-z)`. -/
+theorem Floer.contDiff_almostComplex_comp_neg {n : WithTop ℕ∞}
+    (hJ : ContDiff ℝ n
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) :
+    ContDiff ℝ n
+      fun p : (ℝ × ℝ) × V ↦ (J (-p.1) p.2).toLinearMap.toContinuousLinearMap :=
+  hJ.comp (g := fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (contDiff_fst.neg.prodMk contDiff_snd)
+
 /-- **The reflection exchanges the ends of Floer data.** If `(J, K_s, K_t)` are cylindrical near the
 ends along `u`, with end data `(J₋, H₋)` and `(J₊, H₊)`, then the reflected data `J(-z)`,
 `-K_s(-z)`, `-K_t(-z)` are cylindrical near the ends along `z ↦ u (-z)`, with end data

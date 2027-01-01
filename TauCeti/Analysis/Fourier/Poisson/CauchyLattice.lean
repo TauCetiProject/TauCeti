@@ -9,8 +9,13 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 
 import Mathlib.Analysis.Fourier.PoissonSummation
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Exp.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.PartialFraction
+import TauCeti.Analysis.SumIntegralComparisons
 import TauCeti.Probability.Distributions.Cauchy.Basic
 
 /-!
@@ -18,12 +23,16 @@ import TauCeti.Probability.Distributions.Cauchy.Basic
 
 For `y > 0`, Poisson summation identifies the two-sided exponential lattice
 sum with the lattice sum of its Cauchy Fourier transform. Combined with the
-geometric lattice series, this evaluates the full Cauchy lattice sum.
+geometric lattice series, this evaluates the full Cauchy lattice sum. The alternating Cauchy
+lattice sum is the partial-fraction expansion of `π / sin (π z)` at `z = y * I`.
 
 ## Main results
 
 * `TauCeti.tsum_exp_neg_mul_abs_int_eq_tsum_div`: the real-valued Poisson identity.
-* `TauCeti.tsum_int_inv_sq_add_sq`: the Cauchy lattice sum in exponential form.
+* `TauCeti.tsum_int_inv_sq_add_sq`, `TauCeti.hasSum_int_inv_sq_add_sq`: the Cauchy lattice sum in
+  exponential form, and its convergence, for `y ≠ 0`.
+* `TauCeti.hasSum_int_neg_one_zpow_mul_inv_sq_add_sq`: the alternating Cauchy lattice sum
+  `∑_{n ∈ ℤ} (-1) ^ n / (y² + n²) = π / (y sinh (π y))` for `y ≠ 0`.
 
 ## Provenance
 
@@ -92,9 +101,8 @@ theorem tsum_exp_neg_mul_abs_int_eq_tsum_div {y : ℝ} (hy : 0 < y) :
   simpa only [Complex.ofReal_tsum, Complex.ofReal_exp] using
     (tsum_cexp_neg_mul_abs_int_eq_tsum_div hy)
 
-/-- **Cauchy lattice sum.** For `y > 0`, the sum over integers of
-`1 / (y² + n²)` equals `(π / y) * (1 + exp (-2πy)) / (1 - exp (-2πy))`. -/
-theorem tsum_int_inv_sq_add_sq {y : ℝ} (hy : 0 < y) :
+/-- The Cauchy lattice sum for `y > 0`. -/
+private theorem tsum_int_inv_sq_add_sq_of_pos {y : ℝ} (hy : 0 < y) :
     (∑' n : ℤ, (y ^ 2 + (n : ℝ) ^ 2)⁻¹) =
       (Real.pi / y) *
         ((1 + Real.exp (-(2 * Real.pi * y))) /
@@ -135,6 +143,70 @@ theorem tsum_int_inv_sq_add_sq {y : ℝ} (hy : 0 < y) :
           ((1 + Real.exp (-(2 * Real.pi * y))) /
             (1 - Real.exp (-(2 * Real.pi * y)))) := by
       rw [heq]
+
+/-- **Convergence of the Cauchy lattice sum.** For `y ≠ 0`, the sum over the integers of
+`1 / (y² + n²)` converges to `(π / y) * (1 + e^{-2πy}) / (1 - e^{-2πy})`. -/
+theorem hasSum_int_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
+    HasSum (fun n : ℤ ↦ (y ^ 2 + (n : ℝ) ^ 2)⁻¹) ((Real.pi / y) *
+      ((1 + Real.exp (-(2 * Real.pi * y))) / (1 - Real.exp (-(2 * Real.pi * y))))) := by
+  wlog hy₀ : 0 < y generalizing y
+  · -- Both sides are even in `y`.
+    convert this (neg_ne_zero.mpr hy) (neg_pos.mpr (hy.lt_of_le (not_lt.mp hy₀))) using 1
+    · simp only [neg_sq]
+    · have hE : Real.exp (-(2 * Real.pi * y)) ≠ 1 := by simp [hy, Real.pi_ne_zero]
+      have h₁ : 1 - Real.exp (-(2 * Real.pi * y)) ≠ 0 := sub_ne_zero.mpr hE.symm
+      have h₂ : Real.exp (-(2 * Real.pi * y)) - 1 ≠ 0 := sub_ne_zero.mpr hE
+      have h₃ := Real.exp_pos (-(2 * Real.pi * y))
+      rw [mul_neg, Real.exp_neg (-(2 * Real.pi * y))]
+      generalize Real.exp (-(2 * Real.pi * y)) = E at *
+      field_simp
+      ring
+  rw [← tsum_int_inv_sq_add_sq_of_pos hy₀]
+  simpa only [add_zero, Real.rpow_neg_one, add_comm] using
+    (summable_int_add_sq_add_sq_rpow_neg 0 y (s := 1) (by norm_num)).hasSum
+
+/-- **Cauchy lattice sum.** For `y ≠ 0`, the sum over integers of
+`1 / (y² + n²)` equals `(π / y) * (1 + exp (-2πy)) / (1 - exp (-2πy))`. -/
+theorem tsum_int_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
+    (∑' n : ℤ, (y ^ 2 + (n : ℝ) ^ 2)⁻¹) = (Real.pi / y) *
+      ((1 + Real.exp (-(2 * Real.pi * y))) / (1 - Real.exp (-(2 * Real.pi * y)))) :=
+  (hasSum_int_inv_sq_add_sq hy).tsum_eq
+
+/-- **Alternating Cauchy lattice sum.** For `y ≠ 0`, the sum over the integers of
+`(-1) ^ n / (y² + n²)` equals `π / (y * sinh (π * y))`. -/
+theorem hasSum_int_neg_one_zpow_mul_inv_sq_add_sq {y : ℝ} (hy : y ≠ 0) :
+    HasSum (fun n : ℤ ↦ (-1 : ℝ) ^ n * (y ^ 2 + (n : ℝ) ^ 2)⁻¹)
+      (Real.pi / (y * Real.sinh (Real.pi * y))) := by
+  -- This is the expansion of `π / sin (π * z)` at `z = y * I`.
+  have hz : (y * Complex.I : ℂ) ∈ Complex.integerComplement :=
+    Complex.mem_integerComplement_of_im_ne_zero (by simpa using hy)
+  have hs : Real.sinh (Real.pi * y) ≠ 0 :=
+    Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_ne_zero hy)
+  have hy' : (y : ℂ) ≠ 0 := by exact_mod_cast hy
+  have h := (hasSumLocallyUniformlyOn_alternating_cotTerm.hasSum hz).div_const
+    (-2 * (y * Complex.I))
+  have hnat : HasSum (fun n : ℕ ↦ (-1 : ℝ) ^ (n + 1) * (y ^ 2 + ((n : ℝ) + 1) ^ 2)⁻¹)
+      (Real.pi / (2 * y * Real.sinh (Real.pi * y)) - 1 / (2 * y ^ 2)) := by
+    rw [← Complex.hasSum_ofReal]
+    convert h using 1
+    · funext n
+      rw [cotTerm_ofReal_mul_I]
+      push_cast
+      field_simp
+    · have hs' : (Complex.sinh (Real.pi * y) : ℂ) ≠ 0 := by exact_mod_cast hs
+      rw [← mul_assoc, Complex.sin_mul_I]
+      push_cast
+      field_simp
+      linear_combination (y * Real.pi - Complex.sinh (Real.pi * y)) * Complex.I_sq
+  convert HasSum.of_add_one_of_neg_add_one
+    (f := fun n : ℤ ↦ (-1 : ℝ) ^ n * (y ^ 2 + (n : ℝ) ^ 2)⁻¹)
+    (hnat.congr_fun fun n ↦ ?_) (hnat.congr_fun fun n ↦ ?_) using 1
+  · simp only [zpow_zero, Int.cast_zero]
+    field_simp
+    ring
+  · norm_cast
+  · rw [zpow_neg, ← inv_zpow, inv_neg_one, Int.cast_neg, neg_sq]
+    norm_cast
 
 end
 

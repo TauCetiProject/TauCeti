@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Discrete
+public import TauCeti.RepresentationTheory.Continuous.TopRep.Res
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.AllDegrees
 import TauCeti.RepresentationTheory.Coinduced.Precomp
 
@@ -169,11 +170,6 @@ theorem coindInflationEquiv_symm_apply_mk
   exact (LinearEquiv.eq_symm_apply _).1 h |>.symm
 
 variable [CompactSpace G]
-
-/-- The inflation of a discrete representation of `G ⧸ V` is discrete. -/
-local instance : DiscreteTopology (TopRep.res (QuotientGroup.mk' V.toSubgroup)
-    (discreteTopRep R (G ⧸ V.toSubgroup) (Rep.coind C.subtype B))).V :=
-  inferInstanceAs (DiscreteTopology (discreteTopRep R _ (Rep.coind C.subtype B)).V)
 
 /-- The inflation of `Coind_C^{G ⧸ V} B` to `G` is the coinduction to `G` of the inflation of `B`
 to the preimage of `C`. -/

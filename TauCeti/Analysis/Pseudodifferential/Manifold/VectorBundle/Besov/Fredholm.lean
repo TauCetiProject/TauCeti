@@ -212,23 +212,12 @@ end Besov
 
 section LittleBesov
 
-/-- The distributional sections represented by the elements of the little Besov space. -/
-private abbrev littleBesovToDistribution (t : ℝ) : B.littleBesovSpace φ t p →ₗ[ℝ]
-    BundleDistribution 𝓘(ℝ, CoordinateSpace n) M W F :=
-  B.besovToDistribution φ t p ∞ ∘ₗ (B.littleBesovSpace φ t p).subtype
-
-omit [NeZero n] [CompactSpace M] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
-  [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] [VectorBundle ℂ W F] in
-private theorem littleBesovToDistribution_injective (t : ℝ) :
-    Function.Injective (littleBesovToDistribution B φ p t) :=
-  (B.besovToDistribution_injective φ).comp Subtype.val_injective
-
 /-- The operator on the little Besov spaces is given by the action on distributional sections. -/
 private theorem extendBundleDistributionCLM_littleBesovToDistribution
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (u : A.littleBesovSpace φ s p) :
     (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM.toLinearMap
-        (littleBesovToDistribution A φ p s u) =
-      littleBesovToDistribution B φ p (s - m)
+        (A.littleBesovToDistribution φ s p u) =
+      B.littleBesovToDistribution φ (s - m) p
         ((A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap u) := by
   simp
 
@@ -237,17 +226,18 @@ private theorem exists_littleBesovToDistribution_eq
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) (y : B.littleBesovSpace φ (s - m) p)
     (h : (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u =
-      littleBesovToDistribution B φ p (s - m) y) :
-    ∃ x, littleBesovToDistribution A φ p s x = u :=
-  ⟨A.ofMemLittleBesov φ ((memLittleBesov_extendBundleDistributionCLM_iff A B hP hPe).1
-    (h ▸ (B.mem_littleBesovSpace_iff_memLittleBesov φ).1 y.property)), by simp⟩
+      B.littleBesovToDistribution φ (s - m) p y) :
+    ∃ x, A.littleBesovToDistribution φ s p x = u := by
+  rw [← LinearMap.mem_range, range_littleBesovToDistribution, mem_memLittleBesovSubmodule,
+    ← memLittleBesov_extendBundleDistributionCLM_iff A B hP hPe, h]
+  exact B.memLittleBesov_littleBesovToDistribution φ y
 
 omit [NeZero n] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
   [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)] [VectorBundle ℂ W F] in
 /-- Smooth sections are in the little Besov space. -/
 private theorem range_ofContMDiffSection_le_range_littleBesovToDistribution (t : ℝ) :
     LinearMap.range (ofContMDiffSection 𝓘(ℝ, CoordinateSpace n) W F) ≤
-      LinearMap.range (littleBesovToDistribution B φ p t) := by
+      LinearMap.range (B.littleBesovToDistribution φ t p) := by
   rintro _ ⟨f, rfl⟩
   exact ⟨⟨_, B.besovOfContMDiffSection_mem_littleBesovSpace φ t p f⟩, by simp⟩
 
@@ -265,7 +255,7 @@ theorem isFredholm_littleBesovSectionPseudodifferentialCLM
   hPe.isFredholm_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
     (Y := B.littleBesovSpace φ (s - m) p) hP
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
-    (littleBesovToDistribution_injective A φ p s) (littleBesovToDistribution_injective B φ p _)
+    (A.littleBesovToDistribution_injective φ) (B.littleBesovToDistribution_injective φ)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
     (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
 
@@ -284,9 +274,9 @@ theorem map_ker_littleBesovSectionPseudodifferentialCLM
   hPe.map_ker_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
     (Y := B.littleBesovSpace φ (s - m) p)
     (T := (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap)
-    (i := littleBesovToDistribution A φ p s) (j := littleBesovToDistribution B φ p (s - m)) hP
+    (i := A.littleBesovToDistribution φ s p) (j := B.littleBesovToDistribution φ (s - m) p) hP
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
-    (littleBesovToDistribution_injective A φ p s) (littleBesovToDistribution_injective B φ p _)
+    (A.littleBesovToDistribution_injective φ) (B.littleBesovToDistribution_injective φ)
     fun u ↦ by simp
 
 /-- **Solvability of elliptic equations on the little Besov spaces.** On a compact manifold of
@@ -300,13 +290,10 @@ theorem mem_range_littleBesovSectionPseudodifferentialCLM_iff
     S ∈ LinearMap.range (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap ↔
       ∀ ψ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
         (sectionPseudodifferentialCLM P hP).densityTranspose ψ = 0 →
-          B.besovToDistribution φ (s - m) p ∞ S ψ = 0 :=
-  hPe.mem_range_iff_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
-    (Y := B.littleBesovSpace φ (s - m) p)
-    (T := (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap)
-    (i := littleBesovToDistribution A φ p s) (j := littleBesovToDistribution B φ p (s - m)) hP
+          B.besovToDistribution φ (s - m) p ∞ S ψ = 0 := by
+  simpa using hPe.mem_range_iff_of_extendBundleDistributionCLM_apply_eq (S := S) hP
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
-    (littleBesovToDistribution_injective B φ p _)
+    (B.littleBesovToDistribution_injective φ)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
 
 /-- **The cokernel of an elliptic operator on the little Besov spaces.** On a compact manifold of
@@ -323,9 +310,9 @@ theorem finrank_quotient_range_littleBesovSectionPseudodifferentialCLM
   hPe.finrank_quotient_range_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
     (Y := B.littleBesovSpace φ (s - m) p)
     (T := (A.littleBesovSectionPseudodifferentialCLM B φ s p hP).toLinearMap)
-    (i := littleBesovToDistribution A φ p s) (j := littleBesovToDistribution B φ p (s - m)) hP
+    (i := A.littleBesovToDistribution φ s p) (j := B.littleBesovToDistribution φ (s - m) p) hP
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
-    (littleBesovToDistribution_injective B φ p _)
+    (B.littleBesovToDistribution_injective φ)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
     (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
 
@@ -341,7 +328,7 @@ theorem index_littleBesovSectionPseudodifferentialCLM
     hPe.index_of_extendBundleDistributionCLM_apply_eq (X := A.littleBesovSpace φ s p)
     (Y := B.littleBesovSpace φ (s - m) p) hP
     (extendBundleDistributionCLM_littleBesovToDistribution A B φ s p hP)
-    (littleBesovToDistribution_injective A φ p s) (littleBesovToDistribution_injective B φ p _)
+    (A.littleBesovToDistribution_injective φ) (B.littleBesovToDistribution_injective φ)
     (exists_littleBesovToDistribution_eq A B φ s p hP hPe)
     (range_ofContMDiffSection_le_range_littleBesovToDistribution B φ p _)
 

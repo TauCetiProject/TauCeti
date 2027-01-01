@@ -113,16 +113,27 @@ theorem RenormEvent.mono (h : μ.RenormEvent x α) (hμν : μ ≤ ν) : ν.Reno
   refine fun hν ↦ h ((connectedComponentIn_mono x ?_).trans hν)
   gcongr
 
+/-- Balls of positive radius centred in `ball x (10 * α)` that have mass `0` contribute nothing to
+the ball union in the renormalisation event. -/
+private theorem ballUnion_restrict_eq_empty (h : μ (ball x (10 * α) ×ˢ Ioi 0) = 0) :
+    (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion = ∅ := by
+  refine eq_empty_of_forall_notMem fun y hy ↦ mem_ballUnion_iff.1 hy ?_
+  refine measure_mono_null (t := univ ×ˢ Ioi 0)
+    (fun p hp ↦ ⟨mem_univ _, dist_nonneg.trans_lt hp⟩) ?_
+  rwa [restrict_prod_univ_apply_univ_prod μ _ measurableSet_Ioi]
+
+/-- Adding balls does not change the renormalisation event when none of the new balls of positive
+radius has its centre in `ball x (10 * α)`. -/
+theorem renormEvent_add_iff_of_measure_eq_zero (h : ν (ball x (10 * α) ×ˢ Ioi 0) = 0) :
+    (μ + ν).RenormEvent x α ↔ μ.RenormEvent x α := by
+  rw [renormEvent_iff, renormEvent_iff, restrict_add, ballUnion_add,
+    ballUnion_restrict_eq_empty h, union_empty]
+
 /-- The renormalisation event fails when no ball of positive radius has its centre in
 `ball x (10 * α)`. -/
 theorem not_renormEvent_of_measure_eq_zero (h : μ (ball x (10 * α) ×ˢ Ioi 0) = 0) :
     ¬ μ.RenormEvent x α := by
-  have h0 : (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion = ∅ := by
-    refine eq_empty_of_forall_notMem fun y hy ↦ mem_ballUnion_iff.1 hy ?_
-    refine measure_mono_null (t := univ ×ˢ Ioi 0)
-      (fun p hp ↦ ⟨mem_univ _, dist_nonneg.trans_lt hp⟩) ?_
-    rwa [restrict_prod_univ_apply_univ_prod μ _ measurableSet_Ioi]
-  rw [renormEvent_iff, not_not, h0, empty_union]
+  rw [renormEvent_iff, not_not, ballUnion_restrict_eq_empty h, empty_union]
   refine (connectedComponentIn_subset _ _).trans fun y hy ↦ ?_
   have := pos_of_mem_ball hy
   exact ball_subset_ball (by linarith) hy
