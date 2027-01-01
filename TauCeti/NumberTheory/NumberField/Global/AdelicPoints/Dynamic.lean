@@ -17,9 +17,9 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 Let `K` be the fraction field of a Dedekind domain, let `G = Spec H` be an affine group over `K` and
 let `l` be a cocharacter of `G`. The dynamic subgroups `P(l)`, `U(l)` and `Z(l)` are closed subgroup
 schemes of `G`. So a finite adelic point of `G` lies in one of them exactly when all its local
-components do: each of the groups `P(l)(𝔸_{K,f})`, `U(l)(𝔸_{K,f})` and `Z(l)(𝔸_{K,f})` is the product
-level `TauCeti.AdelicPoints.productLevel` of its local points. Statements about single points follow
-by `TauCeti.AdelicPoints.mem_productLevel`.
+components do: each of the groups `P(l)(𝔸_{K,f})`, `U(l)(𝔸_{K,f})` and `Z(l)(𝔸_{K,f})` is the
+product level `TauCeti.AdelicPoints.productLevel` of its local points. Statements about single
+points follow by `TauCeti.AdelicPoints.mem_productLevel`.
 
 ## Main results
 

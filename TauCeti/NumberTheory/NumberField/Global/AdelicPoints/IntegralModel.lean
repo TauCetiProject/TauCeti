@@ -142,9 +142,9 @@ theorem mem_localPoints_iff (v : HeightOneSpectrum R) (hv : v ∉ S)
 integral for the model exactly when its restriction to the coordinate algebra `𝓗` of the model comes
 from a point of `𝓗` with values in `O`. -/
 theorem mem_localPoints_iff_restrictPointsMulEquiv_mem_range (v : HeightOneSpectrum R) (hv : v ∉ S)
-    {O : Type*} [CommSemiring O] [Algebra (S.integer K) O] {φ : O →ₐ[S.integer K] v.adicCompletion K}
-    (hφ : Function.Injective φ) (hφr : φ.range = v.adicCompletionIntegersSubalgebra K hv)
-    {g : AdelicPoints.LocalPoints R K H v} :
+    {O : Type*} [CommSemiring O] [Algebra (S.integer K) O]
+    {φ : O →ₐ[S.integer K] v.adicCompletion K} (hφ : Function.Injective φ)
+    (hφr : φ.range = v.adicCompletionIntegersSubalgebra K hv) {g : AdelicPoints.LocalPoints R K H v} :
     g ∈ M.localPoints v hv ↔
       M.genericFiberEquiv.restrictPointsMulEquiv (v.adicCompletion K) g ∈
         (AlgHom.mapValue (H := M.coord) φ).range := by

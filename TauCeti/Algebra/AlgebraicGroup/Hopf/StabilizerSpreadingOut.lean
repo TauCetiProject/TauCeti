@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.FiniteType.GenericPointLifting
 
 /-!
@@ -53,19 +54,18 @@ variable {A : Type u} [CommRing A] {H : Type v} [CommRing H] [Bialgebra A H]
 with values in `B`. -/
 private noncomputable def translateSub {B : Type*} [CommRing B] [Algebra A B] (f : H)
     (x : WithConv (H →ₐ[A] B)) : B ⊗[A] H :=
-  Algebra.TensorProduct.map x.ofConv (.id A H) (Coalgebra.comul (R := A) f) - x.ofConv f ⊗ₜ 1
+  x.ofConv.translatedAlgHom f - x.ofConv f ⊗ₜ 1
 
 private theorem lift_translateSub {B C : Type*} [CommRing B] [Algebra A B] [CommRing C]
     [Algebra A C] (φ : B →ₐ[A] C) (u : WithConv (H →ₐ[A] C)) (f : H) (x : WithConv (H →ₐ[A] B)) :
     Algebra.TensorProduct.lift φ u.ofConv (fun _ _ ↦ .all _ _) (translateSub f x) =
       (AlgHom.mapValue φ x * u).ofConv f - (AlgHom.mapValue φ x).ofConv f := by
-  rw [translateSub, map_sub, AlgHom.convMul_apply]
-  congr 1
-  · generalize Coalgebra.comul (R := A) f = z
-    induction z with
-    | add a b ha hb => simp only [map_add, ha, hb]
-    | tmul a b => simp
-  · simp
+  have h : AlgHom.mapValue (Algebra.TensorProduct.lift φ u.ofConv fun _ _ ↦ .all _ _)
+      (toConv x.ofConv.translatedAlgHom) = AlgHom.mapValue φ x * u := by
+    rw [AlgHom.toConv_translatedAlgHom, map_mul]
+    congr 1 <;> ext <;> simp
+  rw [← h, translateSub, map_sub]
+  simp
 
 /-- The case in which finitely many translations, by points defined over a subring of finite type,
 suffice over `L`. -/
