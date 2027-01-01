@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Category.Orbibundle.Principal.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Submersion
-import TauCeti.Topology.FiberBundle.Trivialization
+public import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Invariant connections on principal orbibundles
@@ -73,6 +73,7 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory MulOpposite TauCeti.PrincipalBundle
+open TauCeti.Quiver (sourceMap)
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -92,11 +93,6 @@ namespace PrincipalOrbibundle
 
 /-! ### The source and action maps on the bundle over the arrows -/
 
-/-- The source map of the total arrows, as a smooth map. -/
-abbrev sourceMap (hs : ContMDiff J I ∞ (Quiver.Total.left : Quiver.Total C → C)) :
-    C^∞⟮J, Quiver.Total C; I, C⟯ :=
-  ⟨Quiver.Total.left, hs⟩
-
 section Lift
 
 variable [∀ x, Nonempty (P x)] (ρ : PrincipalOrbibundle J IG ∞ G P)
@@ -115,7 +111,8 @@ def sourceLift (z : ManifoldTotalSpace G ((sourceMap hs : Quiver.Total C → C) 
 `P` over its source, to the total space of `P`. -/
 def actLift (z : ManifoldTotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)) :
     ManifoldTotalSpace G P :=
-  let q := (ManifoldTotalSpace.homeomorph G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)).symm z
+  let q :=
+    (ManifoldTotalSpace.homeomorph G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)).symm z
   ManifoldTotalSpace.homeomorph G P ⟨q.proj.right, ρ.act q.proj.hom q.snd⟩
 
 omit [Group G] [TopologicalSpace G] [∀ x, TopologicalSpace (P x)] [FiberBundle G P]
@@ -123,9 +120,9 @@ omit [Group G] [TopologicalSpace G] [∀ x, TopologicalSpace (P x)] [FiberBundle
 /-- The point `p` of the fibre over the source of `a`, paired with `a`, is sent to `p`. -/
 @[simp]
 theorem sourceLift_homeomorph
-    (q : TotalSpace G ((Quiver.Total.left : Quiver.Total C → C) *ᵖ P)) :
+    (q : TotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)) :
     sourceLift G P hs (ManifoldTotalSpace.homeomorph G
-      ((Quiver.Total.left : Quiver.Total C → C) *ᵖ P) q) =
+      ((sourceMap hs : Quiver.Total C → C) *ᵖ P) q) =
         ManifoldTotalSpace.homeomorph G P ⟨q.proj.left, q.snd⟩ :=
   congrArg (fun q ↦ ManifoldTotalSpace.homeomorph G P (Pullback.lift (sourceMap hs) q))
     (Homeomorph.symm_apply_apply _ _)
@@ -134,9 +131,9 @@ omit [∀ x, Nonempty (P x)] in
 /-- The point `p` of the fibre over the source of `a`, paired with `a`, is sent to `a • p`. -/
 @[simp]
 theorem actLift_homeomorph
-    (q : TotalSpace G ((Quiver.Total.left : Quiver.Total C → C) *ᵖ P)) :
+    (q : TotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)) :
     ρ.actLift hs (ManifoldTotalSpace.homeomorph G
-      ((Quiver.Total.left : Quiver.Total C → C) *ᵖ P) q) =
+      ((sourceMap hs : Quiver.Total C → C) *ᵖ P) q) =
         ManifoldTotalSpace.homeomorph G P ⟨q.proj.right, ρ.act q.proj.hom q.snd⟩ :=
   congrArg (fun q : TotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P) ↦
     ManifoldTotalSpace.homeomorph G P ⟨q.proj.right, ρ.act q.proj.hom q.snd⟩)
@@ -154,20 +151,21 @@ theorem proj_sourceLift
 omit [∀ x, Nonempty (P x)] in
 /-- The map `(a, p) ↦ a • p` lies over the target map of the arrows. -/
 @[simp]
-theorem proj_actLift (z : ManifoldTotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)) :
+theorem proj_actLift
+    (z : ManifoldTotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)) :
     ManifoldTotalSpace.proj G P (ρ.actLift hs z) = (ManifoldTotalSpace.proj G _ z).right :=
   ManifoldTotalSpace.proj_homeomorph G _ _
 
 omit [∀ x, Nonempty (P x)] in
 /-- The map `(a, p) ↦ a • p` is the action of the arrows on the total space of `P`
 (`TauCeti.PrincipalOrbibundle.toGroupoidAction`), applied to the arrow `a` and the point `p`. -/
-theorem actLift_eq_act (z : ManifoldTotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)) :
+theorem actLift_eq_act
+    (z : ManifoldTotalSpace G ((sourceMap hs : Quiver.Total C → C) *ᵖ P)) :
     ρ.actLift hs z = ρ.toGroupoidAction.act (ManifoldTotalSpace.proj G _ z)
       (sourceLift G P hs z) (proj_sourceLift hs z).symm := by
   obtain ⟨⟨a, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G
     ((sourceMap hs : Quiver.Total C → C) *ᵖ P)).surjective z
-  simp only [ContMDiffMap.coeFn_mk, actLift_homeomorph, sourceLift_homeomorph,
-    ManifoldTotalSpace.proj_homeomorph]
+  simp only [actLift_homeomorph, sourceLift_homeomorph, ManifoldTotalSpace.proj_homeomorph]
   exact (ρ.toGroupoidAction_act_homeomorph a p).symm
 
 variable (G P) in
@@ -201,19 +199,20 @@ variable [IsManifold I ∞ C] [IsManifold J ∞ (Quiver.Total C)] [LieGroup IG �
 and a point of `P` over its source, agree. They are defined whether or not `P` is a principal
 bundle, that is without `TauCeti.PrincipalBundle G P`. -/
 def invariantForms : Submodule ℝ (SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V k) :=
-  have (x : C) := nonempty_fiber_of_nonempty G P x
-  LinearMap.eqLocus (SmoothForm.mpullback _ (contMDiff_sourceLift G P hs))
-    (SmoothForm.mpullback _ (ρ.contMDiff_actLift hs ht))
+  haveI (x : C) := nonempty_fiber_of_nonempty G P x
+  SmoothForm.mpullbackEqLocus (contMDiff_sourceLift G P hs) (ρ.contMDiff_actLift hs ht) V k
 
 variable {V k ρ hs ht}
 
 /-- Invariance is equality of the pullbacks along the source map and the action map. -/
-theorem mem_invariantForms_iff [∀ x, Nonempty (P x)]
-    {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V k} :
+@[simp]
+theorem mem_invariantForms_iff {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V k} :
     φ ∈ ρ.invariantForms hs ht V k ↔
+      haveI (x : C) := nonempty_fiber_of_nonempty G P x
       SmoothForm.mpullback _ (contMDiff_sourceLift G P hs) φ =
         SmoothForm.mpullback _ (ρ.contMDiff_actLift hs ht) φ :=
-  LinearMap.mem_eqLocus
+  haveI (x : C) := nonempty_fiber_of_nonempty G P x
+  SmoothForm.mem_mpullbackEqLocus_iff
 
 /-- **Invariance along smooth families.** If the arrows `a y` and the points `p y` of the fibres
 over their sources depend smoothly on `y`, an invariant form has the same pullbacks along
@@ -253,13 +252,15 @@ theorem mpullback_mem_invariantForms {EM HM M : Type*} [NormedAddCommGroup EM] [
   refine SmoothForm.mpullback_congr _ _ (funext fun z ↦ ?_) α
   obtain ⟨⟨a, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G
     ((sourceMap hs : Quiver.Total C → C) *ᵖ P)).surjective z
-  exact ((congrArg f (sourceLift_homeomorph hs ⟨a, p⟩)).trans (hfa a.hom p).symm).trans
-    (congrArg f (ρ.actLift_homeomorph hs ⟨a, p⟩)).symm
+  rw [Function.comp_apply, Function.comp_apply, sourceLift_homeomorph, actLift_homeomorph]
+  exact (hfa a.hom p).symm
 
 /-- **Invariant forms on the base and on the total space.** A form on the objects is invariant
 exactly when its pullback to the total space of a principal orbibundle is invariant. So a form on
 the objects to which an invariant form descends is invariant. -/
-@[simp]
+-- Of higher priority than `mem_invariantForms_iff`, so that invariance of a pulled back form is
+-- reduced to invariance on the objects rather than unfolded on the bundle over the arrows.
+@[simp high]
 theorem mpullback_proj_mem_invariantForms_iff {φ : SmoothForm I C V k} :
     SmoothForm.mpullback (ManifoldTotalSpace.proj G P)
         (ManifoldTotalSpace.contMDiff_proj ∞ G P I IG) φ ∈ ρ.invariantForms hs ht V k ↔
@@ -270,11 +271,11 @@ theorem mpullback_proj_mem_invariantForms_iff {φ : SmoothForm I C V k} :
   have hsub := ManifoldTotalSpace.isSubmersion_proj ∞ G
     ((sourceMap hs : Quiver.Total C → C) *ᵖ P) J IG
   -- Both maps to the total space of `P` lie over the source and target maps of the arrows.
-  have hl : ManifoldTotalSpace.proj G P ∘ sourceLift G P hs =
-      Quiver.Total.left ∘ ManifoldTotalSpace.proj G ((sourceMap hs : Quiver.Total C → C) *ᵖ P) :=
+  have hl : ManifoldTotalSpace.proj G P ∘ sourceLift G P hs = Quiver.Total.left ∘
+      ManifoldTotalSpace.proj G ((sourceMap hs : Quiver.Total C → C) *ᵖ P) :=
     funext (proj_sourceLift hs)
-  have hr : ManifoldTotalSpace.proj G P ∘ ρ.actLift hs =
-      Quiver.Total.right ∘ ManifoldTotalSpace.proj G ((sourceMap hs : Quiver.Total C → C) *ᵖ P) :=
+  have hr : ManifoldTotalSpace.proj G P ∘ ρ.actLift hs = Quiver.Total.right ∘
+      ManifoldTotalSpace.proj G ((sourceMap hs : Quiver.Total C → C) *ᵖ P) :=
     funext (ρ.proj_actLift hs)
   rw [mem_invariantForms_iff, Quiver.mem_invariantForms_iff,
     SmoothForm.mpullback_mpullback_of_comp_eq _ _ hp hs hl,
@@ -282,44 +283,6 @@ theorem mpullback_proj_mem_invariantForms_iff {φ : SmoothForm I C V k} :
   -- The projection of `s^* P` onto the arrows is a surjective submersion.
   exact (SmoothForm.mpullback_injective_of_surjective hp
     (ManifoldTotalSpace.proj_surjective G _) (hsub.surjective_mfderiv (by simp))).eq_iff
-
-/-- The exterior derivative of an invariant form is invariant. -/
-theorem mextDerivₗ_mem_invariantForms {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V k}
-    (hφ : φ ∈ ρ.invariantForms hs ht V k) :
-    mextDerivₗ (I.prod IG) k φ ∈ ρ.invariantForms hs ht V (k + 1) := by
-  have (x : C) := nonempty_fiber_of_nonempty G P x
-  rw [mem_invariantForms_iff] at hφ ⊢
-  rw [← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback, hφ]
-
-/-- A continuous linear map of the coefficients preserves invariance. -/
-theorem mapCoeff_mem_invariantForms {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-    (L : V →L[ℝ] W) {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V k}
-    (hφ : φ ∈ ρ.invariantForms hs ht V k) :
-    SmoothForm.mapCoeff L φ ∈ ρ.invariantForms hs ht W k := by
-  have (x : C) := nonempty_fiber_of_nonempty G P x
-  rw [mem_invariantForms_iff] at hφ ⊢
-  rw [SmoothForm.mpullback_mapCoeff, SmoothForm.mpullback_mapCoeff, hφ]
-
-/-- Wedge products, with any continuous bilinear coefficient pairing, preserve invariance. -/
-theorem wedgeWith_mem_invariantForms {V₁ V₂ V₃ : Type*} [NormedAddCommGroup V₁]
-    [NormedSpace ℝ V₁] [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [NormedAddCommGroup V₃]
-    [NormedSpace ℝ V₃] (μ : V₁ →L[ℝ] V₂ →L[ℝ] V₃) {l : ℕ}
-    {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V₁ k}
-    {η : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) V₂ l}
-    (hφ : φ ∈ ρ.invariantForms hs ht V₁ k) (hη : η ∈ ρ.invariantForms hs ht V₂ l) :
-    SmoothForm.wedgeWith μ φ η ∈ ρ.invariantForms hs ht V₃ (k + l) := by
-  have (x : C) := nonempty_fiber_of_nonempty G P x
-  rw [mem_invariantForms_iff] at hφ hη ⊢
-  rw [SmoothForm.mpullback_wedgeWith, SmoothForm.mpullback_wedgeWith, hφ, hη]
-
-/-- Wedge products of invariant real-valued forms are invariant. -/
-theorem wedge_mem_invariantForms {l : ℕ}
-    {φ : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) ℝ k}
-    {η : SmoothForm (I.prod IG) (ManifoldTotalSpace G P) ℝ l}
-    (hφ : φ ∈ ρ.invariantForms hs ht ℝ k) (hη : η ∈ ρ.invariantForms hs ht ℝ l) :
-    SmoothForm.wedge φ η ∈ ρ.invariantForms hs ht ℝ (k + l) := by
-  rw [SmoothForm.wedge_def]
-  exact wedgeWith_mem_invariantForms _ hφ hη
 
 end InvariantForms
 
@@ -367,7 +330,8 @@ theorem curvaturePairing_mem_invariantForms (hA : IsConnectionForm A)
     (hinv : A ∈ ρ.invariantForms hs ht EG 1) :
     hA.curvaturePairing hβ hL ∈ Quiver.invariantForms I J hs ht W 2 := by
   rw [← mpullback_proj_mem_invariantForms_iff (ρ := ρ), hA.mpullback_proj_curvaturePairing]
-  exact mapCoeff_mem_invariantForms L (gaugeCurvature_mem_invariantForms hinv)
+  have (x : C) := nonempty_fiber_of_nonempty G P x
+  exact SmoothForm.mapCoeff_mem_mpullbackEqLocus L (gaugeCurvature_mem_invariantForms hinv)
 
 omit [FiniteDimensional ℝ EG] in
 /-- **The difference of two invariant connections descends to an invariant form.** -/
@@ -377,7 +341,8 @@ theorem descendedPairing_sub_mem_invariantForms (hA : IsConnectionForm A)
     descendedPairing hL ⟨A - A', mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA')⟩ ∈
       Quiver.invariantForms I J hs ht W 1 := by
   rw [← mpullback_proj_mem_invariantForms_iff (ρ := ρ), mpullback_proj_descendedPairing]
-  exact mapCoeff_mem_invariantForms L (Submodule.sub_mem _ hinv hinv')
+  have (x : C) := nonempty_fiber_of_nonempty G P x
+  exact SmoothForm.mapCoeff_mem_mpullbackEqLocus L (Submodule.sub_mem _ hinv hinv')
 
 end Connection
 

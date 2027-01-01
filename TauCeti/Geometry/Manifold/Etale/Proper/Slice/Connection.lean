@@ -282,7 +282,8 @@ theorem mapCoeff_mextDerivₗ_sliceConnectionForm [FiniteDimensional ℝ E] [Fin
 with `(a • ·)^* A = Ad(a) ∘ A` and `A(ξ_M) = -ξ`, so that the slice connection is a connection form,
 and let `L` be an `Ad`-invariant continuous linear map on `𝔤`. Then the central curvature form
 `⟨L, F⟩` of the slice connection is the form `⟨L, d (σ^* A)⟩` on the objects. For a torus, `L` may
-be the identity, and the curvature of the slice connection is `d (σ^* A)`. -/
+be the identity: the curvature of the slice connection descends to `d (σ^* A)` on `X`, that is, it
+is the pullback of `d (σ^* A)` along the projection. -/
 theorem curvaturePairing_sliceConnectionForm_eq [FiniteDimensional ℝ E] [I.Boundaryless]
     [J.Boundaryless] {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
     {β : E →L[ℝ] E →L[ℝ] E} {hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆} {L : E →L[ℝ] W}

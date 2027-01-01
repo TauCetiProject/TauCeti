@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Category.Orbibundle.Principal.Connection
 public import TauCeti.Geometry.Manifold.Etale.Proper.Slice.Connection
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Trivial
 
 /-!
 # The principal orbibundle of a slice presentation
@@ -189,6 +188,8 @@ theorem mpullback_sliceBundleMap_mem_invariantForms {V : Type*} [NormedAddCommGr
   refine mpullback_mem_invariantForms _ (fun {x y} a t ↦ ?_) α
   rw [Function.comp_apply, Function.comp_apply, ManifoldTotalSpace.diffeomorphProd_homeomorph,
     ManifoldTotalSpace.diffeomorphProd_homeomorph, sliceOrbibundle_act]
+  -- The objects `x y` lie in the `InducedCategory` synonym `C` of `X`, and `sliceBundleMap_act`
+  -- reads them as points of `X`; the point `(x, t)` is `(x, t) : X × G` through this synonym.
   simpa only [GroupoidAction.act_inducedActionCategoryProd] using
     sliceBundleMap_act ⟨x, y, a⟩ (x, t) rfl
 

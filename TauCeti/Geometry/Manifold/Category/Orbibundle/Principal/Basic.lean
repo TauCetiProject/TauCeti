@@ -277,6 +277,11 @@ private def fibers : C ⥤ Type _ where
   map_id x := by ext p; simp
   map_comp a b := by ext p; simp
 
+/-- The functor of fibres sends an arrow to its action on the fibres. -/
+private theorem fibers_map_apply {x y : C} (a : x ⟶ y) (p : P x) :
+    (fibers ρ).map a p = ρ.act a p :=
+  TypeCat.ofHom_apply _ _
+
 /-- A principal orbibundle is a groupoid action on the projection of the total space of `P`: an
 arrow `a` sends a point over its source to its image under the action of `a`, over the target
 of `a`. -/
@@ -293,10 +298,14 @@ theorem toGroupoidAction_act (a : Quiver.Total C) (z : ManifoldTotalSpace G P)
     (h : a.left = ManifoldTotalSpace.proj G P z) :
     ρ.toGroupoidAction.act a z h = ManifoldTotalSpace.homeomorph G P ⟨a.right,
       ρ.act (Quiver.homOfEq a.hom h rfl) ((ManifoldTotalSpace.homeomorph G P).symm z).snd⟩ :=
-  -- The transported action is the action of the functor of fibres, read through the bijection.
+  -- The transported action is the action of the functor of fibres, read through the bijection
+  -- `(ManifoldTotalSpace.homeomorph G P).symm` followed by `⟨q.proj, q.snd⟩`, whose value at `z`
+  -- is `⟨(homeomorph.symm z).proj, (homeomorph.symm z).snd⟩` by unfolding `Equiv.trans`. The
+  -- fibre `(fibers ρ).obj x` is `P x` by definition, and `fibers_map_apply` identifies the map.
   (GroupoidAction.act_ofEquiv (p := Sigma.fst) (X := Σ x, (fibers ρ).obj x) _ _ a z h).trans <|
     congrArg (fun q : Σ x, P x ↦ ManifoldTotalSpace.homeomorph G P ⟨q.fst, q.snd⟩)
-      (GroupoidAction.act_sigma (fibers ρ) a _ h)
+      ((GroupoidAction.act_sigma (fibers ρ) a _ h).trans
+        (congrArg (Sigma.mk a.right) (fibers_map_apply ρ _ _)))
 
 /-- An arrow `a : x ⟶ y` sends the point `p` of the fibre over `x` to the point `a • p` of the
 fibre over `y`. -/
