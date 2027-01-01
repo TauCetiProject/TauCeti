@@ -184,6 +184,32 @@ theorem abs_im_add_three_le_mul_analyticConductorAt (d : AnalyticLFunctionData) 
     _ ≤ (d.conductor : ℝ) * (|s.im| + 3) ^ d.degree := le_mul_of_one_le_left (by positivity) hN
     _ ≤ _ := d.conductor_mul_height_pow_le hM hR hC s
 
+/-- The analytic conductor on `|Re s| ≤ B` at heights `|Im s| ≤ |T| + h` is controlled by its value
+at `iT`, uniformly in the conductor. -/
+theorem analyticConductorAt_le_pow_mul_analyticConductorAt_mul_I (d : AnalyticLFunctionData)
+    {B M h : ℝ} (hM : 0 ≤ M) (hh : 0 ≤ h)
+    (hR : ∀ μ ∈ d.gammaR, ‖μ‖ ≤ M) (hC : ∀ ν ∈ d.gammaC, ‖ν‖ ≤ M)
+    {s : ℂ} {T : ℝ} (hs : |s.re| ≤ B) (ht : |s.im| ≤ |T| + h) :
+    d.analyticConductorAt s ≤
+      ((1 + h / 3) * (B + M + 2) * (M + 2)) ^ d.degree * d.analyticConductorAt (T * I) := by
+  have hB : 0 ≤ B := (abs_nonneg _).trans hs
+  have hlo := d.conductor_mul_height_pow_le hM hR hC (T * I)
+  simp only [mul_I_im, ofReal_re] at hlo
+  have hsT : |s.im| + 3 ≤ (1 + h / 3) * (|T| + 3) := by
+    nlinarith [mul_nonneg hh (abs_nonneg T)]
+  calc d.analyticConductorAt s
+      ≤ (B + M + 2) ^ d.degree * d.conductor * (|s.im| + 3) ^ d.degree :=
+        d.analyticConductorAt_le hB hM hR hC hs
+    _ ≤ (B + M + 2) ^ d.degree * d.conductor * ((1 + h / 3) * (|T| + 3)) ^ d.degree := by
+        gcongr
+    _ = ((1 + h / 3) * (B + M + 2)) ^ d.degree * (d.conductor * (|T| + 3) ^ d.degree) := by
+        simp only [mul_pow]
+        ring
+    _ ≤ ((1 + h / 3) * (B + M + 2)) ^ d.degree *
+        ((M + 2) ^ d.degree * d.analyticConductorAt (T * I)) := by
+        gcongr
+    _ = _ := by simp only [mul_pow, mul_assoc]
+
 /-- Two-sided vertical-strip comparison, with constants chosen before the record. They depend
 only on the strip, degree and shift bound, not on the arithmetic conductor. -/
 theorem exists_analyticConductorAt_strip_bounds (a b : ℝ) (n : ℕ) {M : ℝ} (hM : 0 ≤ M) :
